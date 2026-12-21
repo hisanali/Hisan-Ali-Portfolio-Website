@@ -1,3 +1,5 @@
+import {stationParking} from './fuel-stations.js';
+import {salGrand} from './salalah-grand.js';
 import {bilad} from './bilad.js';
 import {quplaza} from './qurum-complex.js';
 import {mom} from './mall-muscat.js';
@@ -17,7 +19,8 @@ const regionalParking=Object.values(retailPlans).map(p=>{
   });
   return {x:p.x,z:p.z,cars};
 });
-regionalParking.push(bahja,mom,quplaza,bilad);
+regionalParking.push(...stationParking);
+regionalParking.push(bahja,mom,quplaza,bilad,salGrand);
 regionalParking.push({x:forecourt.x,z:forecourt.z,cars:forecourt.stalls.flatMap(([x,z],i)=>{
   const dir=i%4?1:-1;
   return (i*17)%13<6?[[forecourt.x+x,forecourt.z+z,.587*dir,-.81*dir,i*19]]:[];
@@ -350,7 +353,7 @@ export class Muscat {
     }
     if(agl>=650) {this.dirty=true;return;}
     this.dirty=false;
-    for(const plaza of [bahja,mom,quplaza])if(refresh && Math.hypot(x-plaza.x,z-plaza.z)<520){
+    for(const plaza of [bahja,mom,quplaza,salGrand])if(refresh && Math.hypot(x-plaza.x,z-plaza.z)<520){
       for(const [u,v,type,size,lift=0] of plaza.trees)
         this.put(type,u,terrain.surfaceAt(u,v)+lift-.15,v,1,0,0,size,size,size);
     }

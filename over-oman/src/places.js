@@ -1,3 +1,4 @@
+import {fuelPlaces} from './fuel-stations.js';
 // Named places, and the guided flights that link them.
 //
 // kind: city, town, peak, coast, desert, island, sea
@@ -18,6 +19,7 @@ const muscatSites = [
 export const PLACES = [
   ...muscatSites,
   ...branches,
+  ...fuelPlaces,
   { id: 'muscat', name: 'Muscat', ar: 'مسقط', lat: 23.6139, lon: 58.5922, kind: 'city', rank: 1, note: 'The capital, squeezed between dark volcanic hills and the Gulf of Oman.' },
   { id: 'muttrah', name: 'Muttrah', ar: 'مطرح', lat: 23.6200, lon: 58.5650, kind: 'town', rank: 2, note: 'The old harbour and its corniche, with the souq just behind the seafront.' },
   { id: 'seeb', name: 'Seeb', ar: 'السيب', lat: 23.6700, lon: 58.1890, kind: 'town', rank: 3 },

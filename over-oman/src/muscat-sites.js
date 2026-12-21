@@ -1,3 +1,4 @@
+import {salGrand,modelSalalah} from './salalah-grand.js';
 import {bilad,modelBilad} from './bilad.js';
 import {quplaza,modelQurum} from './qurum-complex.js';
 import {mom,modelMall} from './mall-muscat.js';
@@ -18,7 +19,7 @@ import * as THREE from '/evermile/vendor/three.module.js';
 import { plans } from './muscat-plans.js?v=2';
 
 const WHITE=11, GLASS=17, STONE=20, CLARET=21, GRAPHITE=22, TRIM=23, CREAM=24;
-const specialPlans={bilad,quplaza,mom,bahja};
+const specialPlans={salGrand,bilad,quplaza,mom,bahja};
 function site(id,r) {
   const {x,z,ring}=specialPlans[id]||blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||plans[id];
   const s={id,x,z,r,hero:1,a:[[0,0,Math.min(20,r/5)]],p:[],signs:[]};
@@ -55,7 +56,8 @@ function site(id,r) {
       }
     }
   }
-  if(id==="bilad")modelBilad(s,front,solid);
+  if(id==="salGrand")modelSalalah(s,solid);
+  else if(id==="bilad")modelBilad(s,front,solid);
   else if(id==="quplaza")modelQurum(s,front,solid);
   else if(id==="mom")modelMall(s,solid);
   else if(id==="bahja")modelBahja(s,front,solid);
@@ -100,7 +102,8 @@ export function addMuscatSites(data){
   data.claims.push(257659.29,-237518.92);
   data.claims.push(249567.51,-234367.02);
   data.claims.push(222450.07,-240548.79);
-  const replace=[['c64_-60',18],['c55_-61',14],['c58_-60',8],['c63_-59',27],['c54_-61',10],['c54_-61',11],['c62_-59',62],['c62_-59',65],['c62_-59',63],['c65_-59',37],['c64_-60',16]];
+  data.claims.push(-190150.65,490117.4);
+  const replace=[['c-48_122',23],['c64_-60',18],['c55_-61',14],['c58_-60',8],['c63_-59',27],['c54_-61',10],['c54_-61',11],['c62_-59',62],['c62_-59',65],['c62_-59',63],['c65_-59',37],['c64_-60',16]];
   for(const p of Object.values(retailPlans)){
     replace.push(...p.replace);
     for(const pair of p.overlaps)data.claims.push(...pair);
@@ -122,7 +125,7 @@ export function addMuscatSites(data){
     branch.id='bella-'+p.id;
     data.sites.push(branch);
   }
-  for(const [id,r] of Object.entries({bilad:146,quplaza:135,mom:335,bahja:155,zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
+  for(const [id,r] of Object.entries({salGrand:210,bilad:146,quplaza:135,mom:335,bahja:155,zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
     const s=site(id,r);
     if(id!=='qurm') data.claims.push(s.x,s.z);
     data.sites.push(s);

@@ -1,0 +1,5 @@
+# Salalah Grand Mall
+
+The model follows OpenStreetMap contributors’ [mall outline](https://www.openstreetmap.org/way/980196507), [parking structure](https://www.openstreetmap.org/way/1568643366) and four surface parking polygons (1568643364, 1568643365, 1570180221, 1570180222), under ODbL. It replaces the c-48_122 anchor 23 and the parking extrusion. The existing LuLu search pin is in the west wing.
+
+The [Times of Oman entrance photo](https://timesofoman.com/article/119859-governor-of-dhofar-to-inaugurate-salalah-grand-mall-on-monday) and [Oman Observer coverage](https://www.omanobserver.om/article/1123269/oman/governorates/salalah-grand-mall-officially-opens) informed the canopy, glass bands, masonry and palms. The [aerial view](https://www.google.com/maps/@?api=1&map_action=map&center=17.0350456,54.1640317&zoom=18&basemap=satellite) informed the roof volumes and shade rows. Ten nearby panorama requests yielded no street imagery. Heights, façade curvature, roof details, lighting and parking occupancy are visual approximations. No external photographs are included.

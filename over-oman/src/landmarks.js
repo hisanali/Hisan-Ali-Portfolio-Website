@@ -1,8 +1,9 @@
+import {addFuelStations,buildStation} from './fuel-stations.js';
 import {addCorniche} from './corniche.js';
 import {addWaterfront} from './waterfront.js?v=24';
 import {addAyjah} from './ayjah.js?v=24';
 import { refineForts } from './forts.js?v=24';
-import { grade } from './site-grades.js?v=31';
+import { grade } from './site-grades.js?v=32';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -11,7 +12,7 @@ import { grade } from './site-grades.js?v=31';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=31';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=32';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -112,7 +113,33 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if(s==52.){
+  if(s==62.){
+    float seam=smoothstep(.435,.495,abs(fract(u/.76)-.5));
+    albedo=vec3(.65,.67,.68)*(1.-.22*near*seam);
+    gloss=.18;
+  }else if(s>=55. && s<=61.){
+    if(s==55.)albedo=vec3(.008,.208,.566);
+    if(s==56.)albedo=vec3(.95,.619,.012);
+    if(s==57.)albedo=vec3(.692,.016,.021);
+    if(s==58.)albedo=vec3(.018,.45,.243);
+    if(s==59.)albedo=vec3(.017,.022,.026);
+    if(s==60.)albedo=vec3(.043,.198,.169);
+    if(s==61.)albedo=vec3(.87,.866,.83);
+    gloss=s==59. ? .06 : .3;
+    glow=s==60.?vec3(.12,.48,.38):albedo*(s==61. ? .047 : .14);
+  }else if(s==53. || s==54.){
+    if(s==53.){
+      float row=mod(v,3.32);
+      albedo=row<.93?vec3(.38,.125,.067):row<1.81?vec3(.72,.435,.20):row<2.62?vec3(.78,.642,.46):vec3(.43,.35,.30);
+      albedo*=1.-.17*near*step(.984,fract(u/1.74));
+      flood=.17;
+    }else{
+      vec2 frame=abs(fract(vec2(u/1.48,v/2.14))-.5);
+      albedo=mix(vec3(.097,.177,.253),vec3(.034,.046,.058),smoothstep(.45,.49,max(frame.x,frame.y)));
+      glass=.78; gloss=.68; glow=vec3(.026,.021,.019);
+    }
+    if(abs(vN.y)>.7)albedo=s==53.?vec3(.55,.53,.49):vec3(.046,.12,.218);
+  }else if(s==52.){
     albedo=vec3(.159,.152,.147)*(.95+.10*vnoise(vec2(u,v)*.37)+.13*near*(hash(floor(vec2(u,v)*58.))-.5));
     flood=.17;
   }else if(s==51.){
@@ -644,6 +671,7 @@ export class Landmarks {
     addWaterfront(d);
     addCorniche(d);
     addMuscatSites(d);
+    addFuelStations(d);
     // Boxes a landmark replaces, in a grid so a building tile can ask quickly.
     for (let i = 0; i < d.claims.length; i += 2) {
       const x = d.claims[i], z = d.claims[i + 1], k = Math.floor(x / 8) * 131072 + Math.floor(z / 8);
@@ -681,6 +709,7 @@ export class Landmarks {
 
   _build(site) {
     const def = site.def, m = new Mesher();
+    if(def.fuel && !def.p) buildStation(def);
     for (const p of def.p) {
       if (p[0] === 0) m.prism(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8] || []);
       else if(p[0]===1 && p[9]===13){
@@ -762,6 +791,8 @@ export class Landmarks {
       if (sp > 0) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) y = Math.max(y, this._ground(x + dx * sp, z + dz * sp) || 0);
       ay[i] = y; if (y < lo) lo = y; if (y > hi) hi = y;
     }
+    // The canopy is level. The independent dispenser islands follow the ground.
+    if(site.def.fuel && !site.def.shop)ay[0]=hi;
     const pos = site.mesh.geometry.attributes.position, arr = pos.array, base = site.baseY, anc = site.anc;
     for (let i = 0; i < base.length; i++) arr[i * 3 + 1] = base[i] + ay[anc[i]];
     pos.needsUpdate = true;
@@ -834,7 +865,7 @@ export class Landmarks {
     if (this.frame % 12 === 1) {
       let best = null, bd = Infinity;
       for (const s of this.sites) {
-        const d = Math.hypot(s.x - cx, s.z - cz) - s.r, range = s.hero ? this.heroRange : this.range;
+        const d = Math.hypot(s.x - cx, s.z - cz) - s.r, range = s.def.fuel ? 2300 : s.hero ? this.heroRange : this.range;
         s.d = d;
         if (s.state === 0 && d < range && d < bd) { best = s; bd = d; }
         else if (s.state === 1 && d > range * 1.3 + 500) this._drop(s);

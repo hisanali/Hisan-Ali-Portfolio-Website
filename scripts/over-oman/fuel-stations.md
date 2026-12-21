@@ -1,0 +1,9 @@
+# Petrol stations
+
+The December 2026 GCC OpenStreetMap extract was filtered to the Oman border. The generated fuel-plans.js records derive from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The 657 fuel records include duplicates and point features. Retain only identified brands and mapped building=roof outlines whose station tag, nearby pin or enclosing station polygon associates them with fuel. Exclude ordinary buildings even where they carry fuel tags. A generic building may be the shop. The canopy way ID is stored in id and the fuel node or way ID in source. Locality labels are nearby place names. Shop polygons are linked only where the source includes a named convenience shop.
+
+The dominant axis comes from the minimum rotated rectangle in projected metres. Pump island centres are estimates with a 1.32 by 2.82 metre half-clearance rectangle inside the canopy. The apron approximates four metres around it. The roof sits level at the highest support sample, and each island follows local terrain independently. Car positions represent sample occupancy. No fuel price or live availability is implied.
+
+References include [Mabela aerial context](https://www.google.com/maps/@?api=1&map_action=map&center=23.6573021,58.0936097&zoom=20&basemap=satellite), [Oman Oil](https://www.thenationalnews.com/uae/transport/oman-authorities-work-to-thwart-smuggling-after-uae-fuel-price-hike-1.48149), [Shell Oman](https://www.shelloman.com.om/en_om/motorists/inside-our-stations/shell-service-station.html) and [Al Maha](https://www.atheer.om/2024/10/31/041112/). The 18 panorama queries around nine sample locations yielded no usable Street View images. The models use brand-level references, not a survey of each individual station. No photographs are bundled.
+
+Run node scripts/over-oman/check-fuel.mjs to check all station models, island clearances, search records and vehicle placement.
