@@ -9,7 +9,7 @@ belongs to; a bridge that crosses nothing we draw (a wadi bridge) becomes a low 
 Input: roads.parquet (with level_rules), buildings.npz and, if present, infill.npz, from fetch_overture.py.
 Output, in the game's flat map (metres, +x east, +z south), one file per zoom-12 tile that has any:
   <x>_<y>.bin   'OOG1', paths, vertices, bytes of the roads underneath
-                per path:   class u8, flags u8 (1 = lit), vertices u16
+                per path:   class u8, flags u8 (1 = lit, 4 = slip road, 8 = a low bridge that keeps its barriers), vertices u16
                 per vertex: x, z from the tile's corner, height above the ground, and 0 on a solid ramp, 1 on an open span, 2 on a pier (float32 x4)
                 then the stretches of road that pass underneath, in the road tiles' own 'OOR1' layout,
                 measured from PAD metres outside the tile's corner so a neighbour's stretch still fits
@@ -73,14 +73,15 @@ def whole(v, f):
 gone = np.array([whole(f, lambda e: bool({'is_under_construction', 'is_tunnel', 'is_abandoned'} & set(e['values']))) or False for f in flg])
 rough = np.array([whole(s, lambda e: e['value'] in ROUGH) or False for s in surf]) | (np.array(T['class'].to_pylist()) == 'track')
 aisle = np.array([v == 'parking_aisle' for v in sub])
+link = np.array([(v == 'link') or (whole(f, lambda e: 'is_link' in e['values']) or False) for v, f in zip(sub, flg)])
 geom = shapely.from_wkb(T['geometry'].to_numpy(zero_copy_only=False))
 keep = np.flatnonzero((rc >= 0) & ~gone & ~aisle & (shapely.get_type_id(geom) == 1))
 geom = shapely.transform(geom[keep], project)
-rc, rough = rc[keep], rough[keep]
+rc, rough, link = rc[keep], rough[keep], link[keep]
 flg, lvl = [flg[k] for k in keep], [lvl[k] for k in keep]
 mid = shapely.get_coordinates(shapely.line_interpolate_point(geom, 0.5, normalized=True))
 keep = np.flatnonzero((rc <= 4) | shapely.contains_xy(border, mid[:, 0], mid[:, 1]))
-geom, rc, rough = geom[keep], rc[keep], rough[keep]
+geom, rc, rough, link = geom[keep], rc[keep], rough[keep], link[keep]
 flg, lvl = [flg[k] for k in keep], [lvl[k] for k in keep]
 length = shapely.length(geom)
 print('road segments', len(geom), flush=True)
@@ -122,7 +123,7 @@ parts = [[] for _ in merged]
 mids = [p[4].interpolate(0.5, normalized=True) for p in pieces]
 for n, (m, c) in enumerate(zip(mids, shapely.STRtree(merged).nearest(mids))): parts[c].append((float(merged[c].project(m)), n))
 for ln, pp in zip(merged, parts):
-    if pp: chains.append({'line': ln, 'cls': int(rc[pieces[max(pp, key=lambda q: pieces[q[1]][4].length)[1]][0]]), 'parts': sorted(pp), 'own': {pieces[n][0] for _, n in pp}})
+    if pp: chains.append({'line': ln, 'cls': int(rc[pieces[max(pp, key=lambda q: pieces[q[1]][4].length)[1]][0]]), 'link': bool(link[pieces[max(pp, key=lambda q: pieces[q[1]][4].length)[1]][0]]), 'parts': sorted(pp), 'own': {pieces[n][0] for _, n in pp}})
 piece_chain = {}
 for ci, c in enumerate(chains):
     for _, n in c['parts']: piece_chain[n] = ci
@@ -238,6 +239,7 @@ for ci in order:
         st = np.arange(0.0, L + STEP * 0.5, STEP); st[-1] = L
         if len(st) < 2: continue
         c['path'], c['st'], c['h'], c['open'] = line, st, np.full(len(st), LOW), np.zeros(len(st))
+        c['low'] = True
         stats['low'] += 1
     else:
         cross.sort()
@@ -272,7 +274,7 @@ for ci in order:
         r0 = min(ramp_reach(kq[0]), max(ks[0] - LEAD, 1.0)); r1 = min(ramp_reach(kq[-1]), max(P - ks[-1] - LEAD, 1.0))
         h = np.where(st < ks[0], kq[0] * (1 - smooth((ks[0] - LEAD - st) / r0)), h)
         h = np.where(st > ks[-1], kq[-1] * (1 - smooth((st - ks[-1] - LEAD) / r1)), h)
-        on = np.flatnonzero(h >= 0.25)
+        on = np.flatnonzero(h >= 0.1)
         if len(on) < 2: continue
         a, b = on[0], on[-1]
         path = shapely.ops.substring(path, st[a], st[b])
@@ -286,7 +288,7 @@ for ci in order:
         stats['raised'] += 1
     xy = shapely.get_coordinates(shapely.line_interpolate_point(c['path'], c['st']))
     m = xy[len(xy) // 2]
-    paths.append({'xy': xy, 'h': c['h'], 'open': c['open'], 'cls': cls, 'lit': lit_at(m[0], m[1]), 'tile': tile_index(m[0], m[1], ZOOM), 'under': c.get('under', [])})
+    paths.append({'xy': xy, 'h': c['h'], 'open': c['open'], 'cls': cls, 'lit': lit_at(m[0], m[1]), 'link': c['link'], 'low': c.get('low', False), 'tile': tile_index(m[0], m[1], ZOOM), 'under': c.get('under', [])})
 print(stats, 'km', round(sum(float(np.hypot(*np.diff(p['xy'], axis=0).T).sum()) for p in paths) / 1000), flush=True)
 
 # ---------------------------------------------------------------- tiles
@@ -297,7 +299,7 @@ for p in paths: tiles.setdefault(p['tile'], []).append(p)
 names, nv = [], 0
 for (tx, ty), items in tiles.items():
     ox, oz, size = tile_origin(tx, ty, ZOOM)
-    head = b''.join(struct.pack('<BBH', p['cls'], 1 if p['lit'] else 0, len(p['xy'])) for p in items)
+    head = b''.join(struct.pack('<BBH', p['cls'], (1 if p['lit'] else 0) | (4 if p['link'] else 0) | (8 if p['low'] else 0), len(p['xy'])) for p in items)
     body = b''.join(np.column_stack([p['xy'][:, 0] - ox, p['xy'][:, 1] - oz, p['h'], p['open']]).astype('<f4').tobytes() for p in items)
     lines = [u for p in items for u in p['under']]
     below = b''

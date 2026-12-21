@@ -540,10 +540,10 @@ const SPAN_VERT = /* glsl */`
 uniform sampler2D uShadow;
 uniform vec4 uSUv;
 uniform float uShadowAmt, uTile;
-attribute vec2 aUV;
+attribute vec3 aUV;
 attribute vec4 aInfo;
 varying vec3 vRel, vN;
-varying vec2 vUV;
+varying vec3 vUV;
 varying vec4 vInfo;
 varying float vLit;
 void main() {
@@ -562,7 +562,7 @@ uniform sampler2D uSky;
 uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor, uMoon;
 uniform float uCamY, uHaze, uLights;
 varying vec3 vRel, vN;
-varying vec2 vUV;
+varying vec3 vUV;
 varying vec4 vInfo;
 varying float vLit;
 float airPath(float h0, float h1, float dist, float H) {
@@ -582,11 +582,13 @@ void main() {
     // The road itself, marked as the painted roads are, between two kerbs.
     float px = fwidth(u) + 1e-4, d = abs(u);
     float fine = 1.0 - smoothstep(0.3, 1.1, px), dash = step(fract(s / 12.0), 0.34), mark = 0.0;
-    if (cls < 2.5) mark = stripe(d - (hw - 1.35), 0.11, px);
-    if (cls < 0.5) mark = max(mark, stripe(d - 1.85, 0.09, px) * dash);
-    else if (cls < 4.5) mark = max(mark, stripe(u, 0.09, px) * dash);
+    float slip = step(cls, 2.5) * step(hw, 4.5);
+    if (cls < 2.5 && slip < 0.5) mark = stripe(d - (hw - 0.85), 0.11, px);
+    if (cls < 0.5 && slip < 0.5) mark = max(mark, stripe(d - 1.85, 0.09, px) * dash);
+    else if (cls < 4.5 && slip < 0.5) mark = max(mark, stripe(u, 0.09, px) * dash);
     albedo = vec3(mix(0.15 + min(cls, 7.0) * 0.012, 0.86, mark * fine) * 0.44);      // the same tone the ground paint comes out at
-    albedo = mix(albedo, concrete, smoothstep(hw - 0.5 - px, hw - 0.5 + px, d));
+    // The kerb comes in as the road leaves the ground; at the foot of the ramp it is plain road, edge to edge.
+    albedo = mix(albedo, concrete, smoothstep(hw - 0.45 - px, hw - 0.45 + px, d) * vUV.z);
     if (lamps > 0.5) {
       float sp = cls < 2.5 ? 44.0 : 38.0, a = (fract(s / sp) - 0.5) * sp;
       float side = cls < 1.5 ? hw - 0.4 : (mod(floor(s / sp), 2.0) < 0.5 ? hw : -hw);
@@ -639,14 +641,16 @@ function spans(buf, size) {
   const paths = [], S = new Float32Array(nv);
   let o = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   // ref: which path vertex carries this one; negative means it stands on the ground under that vertex.
+  let rise = 0;      // how far the barriers and kerb have come in at the vertex being built: 0 at the foot of a ramp, 1 on the bridge
   const add = (x, z, k, dy, ground, nx, ny, nz, u, v, kind, hw, lit, cls) => {
-    pos.push(x, 0, z); nor.push(nx, ny, nz); uv.push(u, v); info.push(kind, hw, lit, cls); ref.push(ground ? -1 - k : k); off.push(dy);
+    pos.push(x, 0, z); nor.push(nx, ny, nz); uv.push(u, v, rise); info.push(kind, hw, lit, cls); ref.push(ground ? -1 - k : k); off.push(dy);
     return pos.length / 3 - 1;
   };
   const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
   for (let p = 0; p < np; p++) {
-    const cls = dv.getUint8(head + p * 4), lit = dv.getUint8(head + p * 4 + 1) & 1, m = dv.getUint16(head + p * 4 + 2, true);
-    const hw = (HALF[cls] || 3) + 0.5;
+    const cls = dv.getUint8(head + p * 4), fl = dv.getUint8(head + p * 4 + 1), lit = fl & 1, m = dv.getUint16(head + p * 4 + 2, true);
+    // As wide as the road is painted, so the deck carries straight on from it.
+    const hw = ((fl & 4) && cls <= 2) ? 4.0 : (HALF[cls] || 3);
     paths.push({ o, m });
     let along = 0, prev = null;
     for (let j = 0; j < m; j++) {
@@ -659,13 +663,17 @@ function spans(buf, size) {
       S[k] = along;
       if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
       const low = open > 0.5 ? -DECK : -(h + FOOT);
+      // No barrier where the ramp leaves the ground; it rises as the road does.
+      const up = (fl & 8) ? 1 : Math.min(1, Math.max(0, (h - 0.3) / 1.6));
+      rise = up * up * (3 - 2 * up);
+      const rail = RAIL * rise;
       const cur = {
         open,
         tl: add(x + lx * hw, z + lz * hw, k, 0, false, 0, 1, 0, hw, along, 0, hw, lit, cls),
         tr: add(x - lx * hw, z - lz * hw, k, 0, false, 0, 1, 0, -hw, along, 0, hw, lit, cls),
-        l0: add(x + lx * hw, z + lz * hw, k, RAIL, false, lx, 0, lz, RAIL, along, 1, hw, lit, cls),
+        l0: add(x + lx * hw, z + lz * hw, k, rail, false, lx, 0, lz, rail, along, 1, hw, lit, cls),
         l1: add(x + lx * hw, z + lz * hw, k, -DECK, open < 0.5, lx, 0, lz, low, along, 1, hw, lit, cls),
-        r0: add(x - lx * hw, z - lz * hw, k, RAIL, false, -lx, 0, -lz, RAIL, along, 1, hw, lit, cls),
+        r0: add(x - lx * hw, z - lz * hw, k, rail, false, -lx, 0, -lz, rail, along, 1, hw, lit, cls),
         r1: add(x - lx * hw, z - lz * hw, k, -DECK, open < 0.5, -lx, 0, -lz, low, along, 1, hw, lit, cls),
         ul: add(x + lx * hw, z + lz * hw, k, -DECK, open < 0.5, 0, -1, 0, hw, along, 3, hw, lit, cls),
         ur: add(x - lx * hw, z - lz * hw, k, -DECK, open < 0.5, 0, -1, 0, -hw, along, 3, hw, lit, cls),
@@ -686,7 +694,7 @@ function spans(buf, size) {
         castIdx.push(prev.c, prev.c + 1, cur.c + 1, prev.c, cur.c + 1, cur.c);
         if (!both) castIdx.push(prev.c, prev.c + 2, cur.c + 2, prev.c, cur.c + 2, cur.c, prev.c + 1, prev.c + 3, cur.c + 3, prev.c + 1, cur.c + 3, cur.c + 1);
       }
-      if (j === 0 || j === m - 1) {
+      if ((j === 0 || j === m - 1) && h > 0.5) {
         // The end wall, where a ramp starts with a step or a bridge stops short.
         const sgn = j === 0 ? -1 : 1;
         quad(add(x + lx * hw, z + lz * hw, k, RAIL, false, dx * sgn, 0, dz * sgn, RAIL, hw, 1, hw, lit, cls), add(x - lx * hw, z - lz * hw, k, RAIL, false, dx * sgn, 0, dz * sgn, RAIL, -hw, 1, hw, lit, cls),
@@ -713,7 +721,7 @@ function spans(buf, size) {
   const position = new THREE.Float32BufferAttribute(pos, 3);
   g.setAttribute('position', position);
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 3));
   g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
   g.setIndex(idx);
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, r = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 40;
@@ -774,7 +782,7 @@ export class Built {
     const s = terrain.shared;
     this.lightUniforms = { uSky: s.uSky, uSun: s.uSun, uSunColor: s.uSunColor, uSkyColor: s.uSkyColor, uGroundColor: s.uGroundColor, uMoon: s.uMoon, uCamY: s.uCamY, uHaze: s.uHaze, uLights: s.uLights, uRange: this.uRange };
     this.boxMaterial = new THREE.ShaderMaterial({ vertexShader: BOX_VERT, fragmentShader: BOX_FRAG, uniforms: {}, side: THREE.DoubleSide });
-    this.spanMaterial = new THREE.ShaderMaterial({ vertexShader: SPAN_VERT, fragmentShader: SPAN_FRAG, uniforms: {}, side: THREE.DoubleSide });
+    this.spanMaterial = new THREE.ShaderMaterial({ vertexShader: SPAN_VERT, fragmentShader: SPAN_FRAG, uniforms: {}, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.wipeMaterial = new THREE.ShaderMaterial({
       vertexShader: WIPE_VERT, fragmentShader: WIPE_FRAG, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
