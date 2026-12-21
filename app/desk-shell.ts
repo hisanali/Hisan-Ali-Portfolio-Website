@@ -90,9 +90,9 @@ export const sections: Section[] = [
   ] },
   { key: 'play', label: 'Play', href: '/games/', note: 'Games and 3D worlds', icon: 'play', color: '#ff4a26', menu: [
     { heading: 'Games' },
+    { label: 'Over Oman', href: '/over-oman/', hint: 'Flight simulator' },
     { label: 'Afterdark', href: '/afterdark/', hint: 'Open-world drive' },
     { label: 'Evermile', href: '/evermile/', hint: 'Endless drive' },
-    { label: 'Night Drift', href: '/nightdrift/', hint: 'Night racing' },
     { label: 'Football', href: '/football/', hint: '3D match' },
     { label: 'Chess', href: '/chess/', hint: 'Solo or online' },
     { heading: '3D worlds' },
@@ -252,7 +252,7 @@ function activeKeyAr(pathname: string) {
 function activeKey(pathname: string) {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   if (/^\/work\/(noctiluca|foundry)\//.test(path)) return 'play';
-  if (/^\/(games|tideworn|eight-worlds|afterdark|evermile|nightdrift|duneglider|reefdive|over-oman|football|chess|ludo|penalty)\//.test(path)) return 'play';
+  if (/^\/(games|tideworn|eight-worlds|afterdark|evermile|duneglider|reefdive|over-oman|football|chess|ludo|penalty)\//.test(path)) return 'play';
   if (/^\/(tools|lab|speed-test|growth-diagnostic)\//.test(path)) return 'tools';
   if (path.startsWith('/blog/')) return 'insights';
   for (const key of ['work', 'templates', 'services', 'about', 'contact']) if (path.startsWith(`/${key}/`)) return key;
@@ -402,7 +402,7 @@ export const deskFooter = `<footer class="d-foot">
       <nav aria-label="Explore"><h2>Explore</h2><a href="/">Home</a><a href="/work/">Work</a><a href="/templates/">Templates</a><a href="/services/">Services</a><a href="/blog/">Insights</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/gcc/">GCC markets</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a></nav>
       <nav aria-label="Services"><h2>Services</h2><a href="/services/#seo">SEO and local search</a><a href="/services/#google-ads">Google Ads</a><a href="/services/#meta-ads">Paid social</a><a href="/services/#social-media">Social media</a><a href="/services/#websites">Websites</a><a href="/services/#analytics">Analytics and CRO</a><a href="/growth-diagnostic/">Free check-up</a></nav>
       <nav aria-label="Tools"><h2>Tools</h2><a href="/tools/typing-trainer/">Typing Trainer</a><a href="/tools/pdf-editor/">PDF Editor</a><a href="/tools/packaging-studio/">Packaging Studio</a><a href="/tools/painting-drawing/">Canvas Studio</a><a href="/tools/rubiks-cube/">Cube Studio</a><a href="/speed-test/">Page Speed Test</a><a href="/tools/">All tools</a></nav>
-      <nav aria-label="Play and connect"><h2>Play</h2><a href="/afterdark/">Afterdark</a><a href="/evermile/">Evermile</a><a href="/nightdrift/">Night Drift</a><a href="/football/">Football</a><a href="/tideworn/">Tideworn</a><a href="/games/">All <!--play:count--><!--/play:count--> games</a><a href="/lab/">The Lab</a></nav>
+      <nav aria-label="Play and connect"><h2>Play</h2><a href="/over-oman/">Over Oman</a><a href="/afterdark/">Afterdark</a><a href="/evermile/">Evermile</a><a href="/football/">Football</a><a href="/tideworn/">Tideworn</a><a href="/games/">All <!--play:count--><!--/play:count--> games</a><a href="/lab/">The Lab</a></nav>
     </div>
     <div class="d-foot-low">
       <span>© 2026 Hisan Ali · Muscat, Oman</span>
