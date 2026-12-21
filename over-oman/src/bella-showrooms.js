@@ -1,3 +1,4 @@
+import {shopRow} from './shop-rows.js?v=24';
 // Modelled from Gobra storefront and Mabellah corner / side / evening photos.
 // Coordinates are metres along the mapped edge, measured from its first corner.
 // The frame and interior run behind the cladding so the view through each bay
@@ -5,7 +6,7 @@
 const IVORY=24, RED=21, GREY=22, BRASS=23, WHITE=11;
 const TILE=25, LIGHT=26, TURF=27, INTERIOR=28, STEEL=29;
 
-import {regionalBella} from './bella-regional.js';
+import {regionalBella} from './bella-regional.js?v=24';
 export function showroom(s,front,solid,plan) {
   s.windows=[];
   s.groundPaint=[];
@@ -72,7 +73,13 @@ export function showroom(s,front,solid,plan) {
     return {at,band,sign,L,window,labels};
   }
   const categories=[['CERAMICS','سيراميك'],['SHOWERS','دشات'],['SANITARY','صحية'],['FAUCETS','خلاطات'],['SINKS','مغاسل']];
-  if(plan){s.groundPaint.push(regionalBella(plan,facade(0),categories));return;}
+  if(plan){
+    const F=facade(0);
+    const labels=plan.id==='jaalan'?[categories[0],categories[1],categories[3],categories[4],categories[2]]:categories;
+    s.groundPaint.push(regionalBella(plan,F,labels));
+    shopRow(s,plan,F);
+    return;
+  }
   if(s.id==='gobra'){
     const {at,band,sign,L,window,labels}=facade(0);
     const c=L/2;

@@ -1,0 +1,10 @@
+# Muscat waterfront models
+
+The hand-built geometry uses local projected metres. Map outlines, roads and anchors © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The original scenery export is unchanged. Old extrusion anchors are replaced only at the expected coordinates. Recheck claims and anchor indexes if lm2 or the tile export changes. Photographs and panorama imagery are not distributed.
+
+* [Muscat Gate](https://www.openstreetmap.org/way/200263244). The two carriageways run through the openings. Compared [northwest](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6182171,58.5864039&heading=125) and [southeast](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6172834,58.5872077&heading=324) road views. Portal dimensions, masonry, upper gallery, steps and wing walls are estimated.
+* [Muttrah Fish Market](https://www.openstreetmap.org/way/668587843). The canopy follows the mapped crescent. Compared the [quay](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6245912,58.5618925&heading=275), [waterfront](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6248796,58.5623974&heading=40), an interior panorama and [entrance photos](https://www.google.com/maps/search/?api=1&query=Muttrah+Fish+Market+Oman). Roof curves and fin spacing are visual approximations.
+* [Riyam monument](https://www.openstreetmap.org/node/4668945190). Replaced the old offset pin. No usable panorama at tested positions. [Place photos](https://www.google.com/maps/search/?api=1&query=Riyam+Censer+Oman) and aerial context informed the gallery, dome and hilltop base.
+* [Bait Al Baranda](https://www.openstreetmap.org/way/273893092). No usable panorama at tested positions. [Museum photos](https://www.google.com/maps/search/?api=1&query=Bait+Al+Baranda+Muscat) informed the timber veranda and pointed windows. Side and rear detail is less certain.
+
+Parking occupancy is illustrative. Remaining background buildings, access lanes and rocky slopes are simplified.

@@ -1,15 +1,23 @@
+import {showroomParking} from './shop-rows.js?v=24';
+import {bellaPlans} from './bella-plans.js?v=24';
 import { localParking } from './mabellah.js';
 import { plans } from './muscat-plans.js?v=2';
-import {parkingRows} from './forecourts.js';
-import {retailPlans} from './retail-plans.js';
+import {parkingRows} from './forecourts.js?v=24';
+import {retailPlans} from './retail-plans.js?v=24';
 const regionalParking=Object.values(retailPlans).map(p=>{
   const [a,b,c,d]=p.ring,L=Math.hypot(c-a,d-b),dx=(c-a)/L,dz=(d-b)/L;
   const cars=parkingRows(p).filter(q=>q.taken).map(q=>{
     const t=q.d+0.12*Math.sin(q.seed),dir=q.seed%4?1:-1;
-    return [p.x+a+dx*q.u+dz*t,p.z+b+dz*q.u-dx*t,dir*dz,-dir*dx,q.seed];
+    return [p.x+a+dx*q.u+dz*t,p.z+b+dz*q.u-dx*t,dir*(q.across?dx:dz),dir*(q.across?dz:-dx),q.seed];
   });
   return {x:p.x,z:p.z,cars};
 });
+regionalParking.push(...Object.values(bellaPlans).map(showroomParking));
+// East lot by Gobra, two short rows and the rear parking strip.
+regionalParking.push({...plans.gobra,cars:[
+  [24,-7],[26.9,-7],[32.7,-7],[26.9,-1],[29.8,-1],[32.7,-1],
+  [21,11],[26.8,11],[32.6,11],[35.5,11],[41.3,11],[47.1,11]
+].map(([x,z],i)=>[plans.gobra.x+x,plans.gobra.z+z,.083,i%3?1:-1,11+i*31])});
 regionalParking.push({...plans.mabellah,cars:localParking(plans.mabellah)});
 // Cars visible in the forecourt on the west side by the castle.
 // Occupancy is illustrative. Offsets are relative to the castle pin.
@@ -327,6 +335,13 @@ export class Muscat {
     }
     if(agl>=650) {this.dirty=true;return;}
     this.dirty=false;
+    if(refresh && Math.hypot(x-343791,z+60629)<620){
+      // Route 35 median and junction crowns, estimated from aerial views.
+      for(const [dx,dz,size] of [[36,-62,1.22],[45,-49,1.06],[52,-40,1.3],[61,-29,1.35],[70,-17,1.2],[80,-5,1.25],[89,8,1.17],[42,35,1.06],[51,48,.92],[59,55,1.15],[72,65,1.09]]){
+        const u=343790.95+dx,v=-60629.42+dz;
+        this.put('tree',u,terrain.surfaceAt(u,v)-.2,v,1,0,0,size,size,size);
+      }
+    }
     if(refresh && Math.hypot(x-216825,z+241144)<650){
       // Crowns at the southeast kerb and beside the mosque, from the aerial view.
       for(const [u,v,size] of [[36,27,1.14],[34,30,0.79],[-24,50,0.87],[-32,63,0.71],[-31,70,0.82]]){

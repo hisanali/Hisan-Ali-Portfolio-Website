@@ -1,9 +1,9 @@
-import {retailPlans} from './retail-plans.js';
+import {retailPlans} from './retail-plans.js?v=24';
 // Bella showroom directory map links and © OpenStreetMap contributors (ODbL).
 // Each row ends with the Bella Maps link suffix, OSM element ID or
 // branch path from wowdeals.me/om/{brand}/.
 // These are navigation targets. They do not replace the mapped buildings.
-import {bellaPlans} from './bella-plans.js';
+import {bellaPlans} from './bella-plans.js?v=24';
 const brands={bella:['Bella Bathwares','بيلا'],lulu:['LuLu Hypermarket','اللولو'],nesto:['Nesto','نستو']};
 const rows=[
   ["bella", "Barka", "بركاء", 23.6702449, 57.8680425, "2hXnpNVUC3RLXJwdA"],
@@ -74,6 +74,7 @@ export const branches=rows.map(([brand,area,arabic,lat,lon,source])=>{
   const upcoming=brand==='nesto' && source.startsWith('bawshar/');
   return {
     id:brand+'-'+source.replace('/','-'), name:brands[brand][0]+' · '+area+(upcoming?' (planned)':''),
+    aliases:area.startsWith("Ja'alan")?'Jalan Jaalan Bani Bu Ali Buali بني بوعلي':'',
     ar:brands[brand][1]+' '+arabic, lat,lon,kind:'landmark',rank:3,searchOnly:true,bearing:[...Object.values(bellaPlans),...Object.values(retailPlans)].find(p=>p.source===source)?.bearing||180,
     note:upcoming?'Proposed location. Opening status unconfirmed.':undefined
   };

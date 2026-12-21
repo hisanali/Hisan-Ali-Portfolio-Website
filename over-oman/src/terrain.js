@@ -1,5 +1,5 @@
-import {retailPlans} from './retail-plans.js';
-import { grade, gradeShader } from './site-grades.js?v=21';
+import {retailPlans} from './retail-plans.js?v=24';
+import { grade, gradeShader } from './site-grades.js?v=24';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
@@ -11,7 +11,7 @@ import { plans } from './muscat-plans.js?v=2';
 
 // Local coordinates preserve millimetre-scale joints at large world offsets.
 // Al Ameen service lane, OSM way 961493841. Width and bay spacing estimated.
-import {bellaPlans} from './bella-plans.js';
+import {bellaPlans} from './bella-plans.js?v=24';
 const pavingFrames = [plans.gobra, plans.mabellah, plans.qurm,
   {x:250102.904,z:-233019.058,ring:[0,0,35.702,-23.698]},plans.nesto,plans.lulu,plans.avenues,...Object.values(bellaPlans),...Object.values(retailPlans)].map(({x,z,ring},i)=>{
   const k=i===1||i===4?2:i===6?8:0, dx=ring[k+2]-ring[k], dz=ring[k+3]-ring[k+1];
@@ -187,6 +187,16 @@ void main() {
     if(lane) stone=p.x>0.0 && p.x<42.84 && p.y> -3.1 && p.y<8.2;
     if(stone){
       vec3 base=albedo;
+      if(uPavingSite==3.0){
+        vec2 park=(cameraPosition.xz-vec2(257790.18,-237515.63))+vRel.xz;
+        float y=park.y+.0021*park.x*park.x;
+        if(abs(park.x)<76.0 && y>68.0 && y<97.0){
+          float chevron=abs(mod(park.x,13.0)-6.5)*.6;
+          float stripe=mod(y+chevron,5.8);
+          base=mix(vec3(.34,.30,.26),vec3(.46,.24,.18),step(stripe,2.8));
+          if(abs(stripe-3.)<.4)base=vec3(.52,.409,.26);
+        }
+      }
       if(uPavingSite<1.5){
         float centre=abs(p.x-6.5);
         float red=smoothstep(2.85,2.85+pixel,centre)*(1.0-smoothstep(5.4,5.4+pixel,centre));

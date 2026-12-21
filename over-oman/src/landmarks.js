@@ -1,6 +1,7 @@
-import {addAyjah} from './ayjah.js';
-import { refineForts } from './forts.js';
-import { grade } from './site-grades.js?v=21';
+import {addWaterfront} from './waterfront.js?v=24';
+import {addAyjah} from './ayjah.js?v=24';
+import { refineForts } from './forts.js?v=24';
+import { grade } from './site-grades.js?v=24';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -9,7 +10,7 @@ import { grade } from './site-grades.js?v=21';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=21';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=24';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -28,7 +29,7 @@ float arch(vec2 p, float hw, float spring) {
 }
 bool cut(float s, vec4 uv, float ny) {
   if (abs(ny) > 0.5) return false;
-  if (s==32.0 || s==33.0) {
+  if (s==42.0 || s==43.0) {
     float q=abs(fract(uv.x/1.22)-0.5);
     return uv.y>uv.z-0.78 && (q>0.33 || uv.y>uv.z-1.85*q*q);
   }
@@ -96,13 +97,13 @@ void main() {
   bool ameen=t>=1000.0;
   if (ameen) t-=1000.0;
   if (cut(s, vUv, vN.y)) discard;
-  bool heritage=s==32.0 || s==33.0;
+  bool heritage=s==42.0 || s==43.0;
   if(heritage)s=2.0;
   float dist = length(vRel);
   vec3 dir = vRel / dist, n = normalize(vN);
   if (dot(n, dir) > 0.0) n = -n;
   float u = vUv.x, v = vUv.y, H = vUv.z;
-  float roof = (s < 9.5 || s==35.0) && abs(vN.y) > 0.5 ? 1.0 : 0.0;
+  float roof = (s < 9.5 || s==45.0) && abs(vN.y) > 0.5 ? 1.0 : 0.0;
   float px = max(fwidth(u), fwidth(v)) + 1e-4;
   float far = smoothstep(0.25, 1.1, px);
   float near = 1.0 - far;
@@ -110,7 +111,13 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if(s==39.0){
+  if(s==40.0){
+    vec2 tile=vec2(u/1.35+.5*mod(floor(v/.61),2.),v/.61);
+    float joint=max(abs(fract(tile.x)-.5),abs(fract(tile.y)-.5));
+    albedo=vec3(.66,.45,.24)*(.84+.21*hash(floor(tile))+.08*vnoise(tile))*(1.-.18*near*step(.48,joint))*foot;
+  } else if(s==41.0){
+    albedo=vec3(.91,.89,.84);gloss=.21;
+  } else if(s==39.0){
     float grain=vnoise(vec2(u,v)*1.7)*0.24+vnoise(vec2(u,v)*.32)*.34;
     albedo=mix(vec3(.21,.15,.10),vec3(.72,.57,.37),grain+t*.32);
   } else if(s==38.0){
@@ -123,11 +130,11 @@ void main() {
     albedo=vec3(0.023,0.045,0.07);
     glass=1.0; gloss=0.7;
     glow=vec3(0.68,0.65,0.57);
-  } else if (s == 34.0) {
+  } else if (s == 44.0) {
     float plank=floor(u*5.0);
     albedo=vec3(0.105,0.043,0.016)*(0.72+0.4*hash(vec2(plank,0.0)));
     albedo*=1.0-0.5*step(fract(u*5.0),0.045)*near;
-  } else if (s == 35.0) {
+  } else if (s == 45.0) {
     vec2 flag=vec2(u*1.4+0.5*mod(floor(v*2.0),2.0),v*2.0);
     vec2 joint=abs(fract(flag)-0.5);
     albedo=vec3(0.51,0.38,0.24)*(0.89+0.15*hash(floor(flag)));
@@ -332,6 +339,10 @@ void main() {
   col += (albedo * vec3(1.0, 0.8, 0.52) * flood * 0.22 + glow) * uLights;
 
   if (uShowroom>0.5) {
+    // Diffuse daylight reflected from the pale forecourt into shaded fronts.
+    if(abs(s-34.0)<.5 || abs(s-21.0)<.5 || abs(s-22.0)<.5)
+      col+=albedo*.32*(1.0-uLights);
+    if(abs(s-28.0)<.5 || abs(s-25.0)<.5) col+=vec3(.046,.036,.025);
     float interior=step(24.5,s)*step(s,26.5);
     col*=mix(1.0,mix(0.22,0.92,interior),uLights);
     if(s<11.5 || abs(s-24.0)<0.5) col+=albedo*vec3(0.08,0.045,0.015)*uLights;
@@ -383,7 +394,11 @@ precision highp float;
 ${CUT_GLSL}
 varying vec4 vUv;
 varying vec3 vK;
-void main() { if (cut(floor(vK.x + 0.5), vUv, vK.y)) discard; gl_FragColor = vec4(0.0, 0.0, 1.0, 0.0); }`;
+void main() {
+  // Below-grade rock skirts would stamp a dark halo onto the hillside.
+  if (abs(vK.x-39.0)<0.5 || cut(floor(vK.x + 0.5), vUv, vK.y)) discard;
+  gl_FragColor = vec4(0.0, 0.0, 1.0, 0.0);
+}`;
 
 const PAINT_VERT = /* glsl */`
 attribute float aK;
@@ -421,6 +436,12 @@ SHAPES[15] = {seg:64,of:()=>[[null,[
   [.87,19.56/21],[1.05,19.6/21],[1.05,19.75/21],[1.01,19.78/21],
   [1.01,20.13/21],[1.08,20.17/21],[1.08,20.35/21],[.9,20.38/21],[.65,.99],[0,1]
 ]]]};
+SHAPES[19] = {seg:32,of:()=>[[null,[[1.44,0],[1.22,.58],[1,.97],[.94,1],[0,1]]]]};
+SHAPES[18] = {seg:72,of:()=>[
+  [36,[[.68,0],[.61,.05],[.38,.12],[.27,.2],[.3,.25],[.42,.27],[.4,.32],[.52,.35],[.9,.51],[1,.55],[1,.59],[.93,.62]]],
+  [17,[[.82,.61],[.82,.75]]],
+  [36,dome(.745,1,15,.85)]
+]};
 SHAPES[17] = {seg:7,of:()=>[[null,[[1,0],[.93,.66],[.67,.93],[.21,1],[0,1]]]]};
 SHAPES[16] = {seg:48,of:()=>[[null,[[1,0],[1,1],[0,1]]]]};
 SHAPES[14] = {seg:40,of:(r,h)=>{
@@ -444,8 +465,8 @@ class Mesher {
 
   // A plan pushed up from y0 by h: walls down into the ground unless it floats, a roof inside a parapet.
   prism(a, style, y0, h, tint, flags, ring, holes) {
-    const floating = flags & 1, top = y0 + h, bottom = floating ? y0 : -((style === FORT || style === 32) ? 16 : 5);
-    const parapet = floating || style === GLASS || style === METAL || style === PAVING || style === 35 || style === 39 || style === SHED ? 0 : (style === FORT || style === 32) ? 1.0 : 0.45;
+    const floating = flags & 1, top = y0 + h, bottom = floating ? y0 : -((style === FORT || style === 42) ? 16 : 5);
+    const parapet = floating || style === GLASS || style === METAL || style === PAVING || style === 45 || style === 39 || style === SHED ? 0 : (style === FORT || style === 42) ? 1.0 : 0.45;
     const roofY = top - Math.min(parapet, h * 0.5);
     for (const r of [ring, ...holes]) {
       const n = r.length / 2;
@@ -589,6 +610,7 @@ export class Landmarks {
     const d = await (await fetch(this.url)).json();
     refineForts(d);
     addAyjah(d);
+    addWaterfront(d);
     addMuscatSites(d);
     // Boxes a landmark replaces, in a grid so a building tile can ask quickly.
     for (let i = 0; i < d.claims.length; i += 2) {

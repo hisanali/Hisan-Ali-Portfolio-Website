@@ -26,7 +26,7 @@ export function regionalBella(p,F,categories){
   }else band(graphite,c,L,head,H-head,0.015,2.42);
   for(let j=0;j<bays;j++){
     const u=(j+0.5)*pitch,entry=j===door;
-    const blank=(id==='salalah'&&j===0)||(id==='jaalan'&&j===2);
+    const blank=(id==='salalah'&&j===0)||(id==='jaalan'&&j===3);
     if(!blank)window(u,pitch-0.32,sill,head-sill,-0.025,2.25,!entry);
     if(j)band(id==='ibri'||id==='sur'?red:graphite,j*pitch,0.32,0,head,0.095,2.5);
     if(entry){
@@ -39,6 +39,10 @@ export function regionalBella(p,F,categories){
     const d=(steps-j)*0.35;
     band(sand,c,L+0.2,0.003,(j+1)*sill/steps,d,d+0.12);
     band(white,c,L+0.2,(j+1)*sill/steps,0.018,d+0.02,0.055);
+  }
+  if(id==='jaalan'){
+    band(27,1.5*pitch,3.45,.012,.025,2.02,1.25);
+    band(27,1.5*pitch,3*pitch,.273,.018,.4,.32);
   }
   if(id==='sohar'){
     band(27,c,L,0.22,0.023,0.42,0.46);

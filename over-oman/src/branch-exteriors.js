@@ -1,6 +1,6 @@
-import {lots,parkingRows} from './forecourts.js';
-// Street-side detail follows each selected OSM edge, never a replacement
-// rectangular footprint. Remaining elevations are inferred from the shell.
+import {lots,parkingRows} from './forecourts.js?v=24';
+// Street-side detail follows the selected frontage. Source and precision
+// vary by branch. See retail-plans.js and the approach review.
 export function branchExterior(s,p,front,solid){
   const stone=20,red=21,dark=22,brass=23,ivory=24,steel=29,glass=17,white=11;
   const {style,height:h,ring}=p,{L,band,at,sign}=front(0);
@@ -11,7 +11,12 @@ export function branchExterior(s,p,front,solid){
   if(lots[style]){
     const depth=lots[style][0];
     s.groundPaint.push([18,[...at(0,reach),...at(L,reach),...at(L,depth),...at(0,depth)]]);
-    for(const {u,d} of parkingRows(p)){
+    for(const {u,d,across} of parkingRows(p)){
+      if(across){
+        band(white,u,5.04,.012,.014,d+1.34,.095);
+        band(white,u-2.52,.095,.012,.014,d+1.32,2.64);
+        continue;
+      }
       band(white,u-1.34,0.095,0.009,0.014,d+2.52,5.04);
       band(white,u,2.64,0.009,0.014,d+2.52,0.095);
     }
@@ -60,7 +65,37 @@ export function branchExterior(s,p,front,solid){
     }
   }
   let letterHeight=h+0.92,letterDepth=0.55,span=Math.min(29,L*0.26);
-  if(style==='fort'){
+  if(style==='sand'||style==='recess'){
+    const jalan=style==='sand';
+    const portalWidth=jalan?23:30;
+    const lift=jalan ? .64 : 1.4;
+    // Layered entrance and recessed glass behind the projecting roof edge.
+    band(stone,c,portalWidth+1,0,h+lift,2.14,2.42);
+    band(ivory,c,portalWidth,0,h+lift-.23,2.35,.3);
+    band(brass,c,portalWidth+1.65,h+lift-.42,.39,3.81,4.1);
+    glazed(c,13,.3,6.7,2.52);
+    portal(c,10.1,2.63);
+    for(const side of [-1,1]){
+      for(let i=0;i<4;i++){
+        const u=c+side*(portalWidth/2+5+i*10.7);
+        if(u>L-3||u<3)continue;
+        band(stone,u,6.7,.5,h-1.42,.45,.67);
+        band(ivory,u,6.16,.74,h-2.1,.59,.24);
+        if(i===1||i===3)band(steel,u,4.96,2.1,h-4.8,.66,.16);
+      }
+      for(let i=0;i<=7;i++)band(steel,c+side*(7.2+i*.87),.055,0,1.15,4.1,.055);
+      band(steel,c+side*10.23,6.23,1.08,.075,4.1,.075);
+    }
+    if(jalan){
+      const north=front(3);
+      north.band(stone,north.L/2,21,0,h+.5,1.46,1.82);
+      north.band(glass,north.L/2,12,.18,5.9,1.6);
+      north.band(brass,north.L/2,22,h,.52,2.45,2.74);
+    }else{
+      letterHeight=h-1.78;letterDepth=.85;
+      for(let i=-6;i<=6;i++)band(steel,c+i*1.5,.12,6.86,2.5,2.58);
+    }
+  }else if(style==='fort'){
     for(let j=0;j<15;j++){
       const u=L*(j+0.5)/15;
       if(Math.abs(u-c)<8)continue;

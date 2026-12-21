@@ -1,8 +1,8 @@
-import {retailPlans} from './retail-plans.js';
+import {retailPlans} from './retail-plans.js?v=24';
 // Local pads in projected metres. The two connected retail footprints share a
 // datum. Heights estimated from the local DEM. Blend outside the entrances;
 // include a ring of adjacent mesh vertices so triangles stay level at steps.
-import {bellaPlans} from './bella-plans.js';
+import {bellaPlans} from './bella-plans.js?v=24';
 const pads=[
   ...Object.values(retailPlans).map(p=>{
     const extent=axis=>Math.ceil(Math.max(...p.ring.filter((_,j)=>j%2===axis).map(Math.abs)))+44;

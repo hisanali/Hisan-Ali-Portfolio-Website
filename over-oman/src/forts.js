@@ -60,8 +60,8 @@ export function refineForts(data){
     if(!outer)continue;
     s.p=s.p.filter(p=>p[1]!==0);
     const prism=(style,h,ring,y=0)=>s.p.push([0,0,style,y,h,plan.tint,y?1:0,ring]);
-    prism(35,plan.court,outer);
-    function range(x,z,X,Z,w,h,style=32,y=0){
+    prism(45,plan.court,outer);
+    function range(x,z,X,Z,w,h,style=42,y=0){
       const len=Math.hypot(X-x,Z-z),dx=(z-Z)*w/len,dz=(X-x)*w/len;
       prism(style,h,[x,z,X,Z,X+dx,Z+dz,x+dx,z+dz],y);
     }
@@ -70,14 +70,14 @@ export function refineForts(data){
       range(outer[i],outer[i+1],outer[j],outer[j+1],1.55,plan.wall);
     }
     for(const row of plan.ranges)range(...row);
-    for(const [x,z,r,h] of plan.towers)s.p.push([1,0,33,x,z,-5,r,h+5,plan.tint,14]);
+    for(const [x,z,r,h] of plan.towers)s.p.push([1,0,43,x,z,-5,r,h+5,plan.tint,14]);
     range(...plan.gate);
     const [x,z,X,Z]=plan.gate,L=Math.hypot(X-x,Z-z);
     const point=(u,d)=>[(x+X)/2+((X-x)*u+(Z-z)*d)/L,(z+Z)/2+((Z-z)*u-(X-x)*d)/L];
     // Recessed timber double door, stepped arch, jambs and outer threshold.
     const trim=(u,w,d,t,y,h,style)=>range(...point(u-w/2,d),...point(u+w/2,d),t,h,style,y);
-    trim(0,3.2,.13,.18,0,3.5,34);
-    for(let i=0;i<10;i++)trim(0,3.2*Math.sqrt(1-(i/10)**2),.13,.2,3.49+i*.12,.13,34);
+    trim(0,3.2,.13,.18,0,3.5,44);
+    for(let i=0;i<10;i++)trim(0,3.2*Math.sqrt(1-(i/10)**2),.13,.2,3.49+i*.12,.13,44);
     for(const u of [-1.8,1.8])trim(u,.4,.42,.45,0,3.7,25);
     for(let i=0;i<4;i++)trim(0,4.6,2.6-i*.6,.66,0,.14*(i+1),25);
   }

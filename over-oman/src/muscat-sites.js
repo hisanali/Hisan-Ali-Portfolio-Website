@@ -1,11 +1,12 @@
+import {lakeside} from './qurum-walk.js';
 import {courtyards} from './courtyards.js';
-import {retailPlans} from './retail-plans.js';
+import {retailPlans} from './retail-plans.js?v=24';
 import { block } from './mabellah-plans.js';
 import { neighbourhood } from './mabellah.js';
-import {bellaPlans} from './bella-plans.js';
-import {branchExterior} from './branch-exteriors.js';
+import {bellaPlans} from './bella-plans.js?v=24';
+import {branchExterior} from './branch-exteriors.js?v=24';
 import { retail } from './retail.js?v=2';
-import { showroom } from './bella-showrooms.js?v=21';
+import { showroom } from './bella-showrooms.js?v=24';
 // Muscat landmark supplements. Plans are OpenStreetMap outlines. Heights, bays,
 // fascia positions and finishes are visual estimates, not engineering drawings.
 import * as THREE from '/evermile/vendor/three.module.js';
@@ -26,6 +27,28 @@ function site(id,r) {
     const sign=(text,colour,u,y,w,h,d)=>s.signs.push([text,colour,...at(u,d),y,w,h,Math.atan2(dz,-dx)]);
     return {at,band,sign,L};
   }
+  if(id==='gobra'){
+    // Western neighbours on 18 November Street. Keep the gaps between ways.
+    for(const [floorCount,outline] of [
+      [2,[-25.63,-13.54,-11.9,-12.46,-14.1,15.35,-27.83,14.26]], // 442652804
+      [6,[-44.38,-12.7,-31.15,-11.65,-33.27,15.08,-46.5,14.03]] // 442652810
+    ]){
+      const [x,z,X,Z]=outline,dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);
+      const at=(u,d)=>[x+(dx*u+dz*d)/L,z+(dz*u-dx*d)/L];
+      const band=(m,u,w,y,h,d)=>solid(m,y,h,[...at(u-w/2,d),...at(u+w/2,d),...at(u+w/2,d-.28),...at(u-w/2,d-.28)]);
+      solid(0,0,floorCount*3.6+.6,outline);
+      band(22,L/2,L,3.03,.82,.36);
+      for(let j=0;j<4;j++){
+        const c=L*(j+.5)/4;
+        band(17,c,L/4-.27,.18,2.86,.19);
+        band(29,c,.062,.18,2.86,.26);
+        for(let level=1;level<floorCount;level++){
+          band(17,c,1.7,level*3.6+1,1.86,.16);
+          band(36,c,2.02,level*3.6+.88,.13,.35);
+        }
+      }
+    }
+  }
   if(retailPlans[id])branchExterior(s,retailPlans[id],front,solid);
   else if(block[id])neighbourhood(s,front,solid);
   else if(bellaPlans[id]||id==='gobra'||id==='mabellah'){
@@ -39,6 +62,7 @@ function site(id,r) {
     s.p.push([1,0,WHITE,0,0,2.35,radius,radius*0.83,0,11]);
   } else if(id==='qurm'){
     s.groundPaint=[[12,plans.qurm.boundary],[16,ring,...plans.qurm.islands],...plans.qurm.paths];
+    lakeside(s,solid,ring);
     for(const points of plans.qurm.gazebos){
       const xy=Array.from({length:points.length/2},(_,i)=>points.slice(i*2,i*2+2));
       const avg=k=>xy.reduce((sum,p)=>sum+p[k],0)/xy.length;
@@ -46,7 +70,8 @@ function site(id,r) {
       solid(STONE,0,0.35,points,a);
       for(const [u,v] of xy) s.p.push([1,a,WHITE,u,v,0.3,0.13,2.8,0,12]);
       solid(CREAM,3.0,0.37,points,a);
-      s.p.push([1,a,23,x,z,3.35,1.65,1.82,0.35,0]);
+      s.p.push([1,a,20,x,z,3.35,1.65,1.42,0.35,11]);
+      s.p.push([1,a,23,x,z,4.73,.069,.52,.2,16]);
     }
   }
   return s;
@@ -60,6 +85,7 @@ export function addMuscatSites(data){
   // Remove legacy extrusions at the anchors replaced by individual models.
   // The older box on the west bank covers part of the lake. No building
   // appears within 42 m of its centre in the current OSM park extract.
+  data.claims.push(247251.12,-235360.42,247232.16,-235360.13);
   data.claims.push(257659.29,-237518.92);
   data.claims.push(249567.51,-234367.02);
   const replace=[['c54_-61',10],['c54_-61',11],['c62_-59',62],['c62_-59',65],['c62_-59',63],['c65_-59',37],['c64_-60',16]];
@@ -80,11 +106,11 @@ export function addMuscatSites(data){
   }
   for(const p of Object.values(bellaPlans)){
     for(const pair of p.claims)data.claims.push(...pair);
-    const branch=site(p.id,38);
+    const branch=site(p.id,p.id==='jaalan'?76:65);
     branch.id='bella-'+p.id;
     data.sites.push(branch);
   }
-  for(const [id,r] of Object.entries({gobra:24,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
+  for(const [id,r] of Object.entries({gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
     const s=site(id,r);
     if(id!=='qurm') data.claims.push(s.x,s.z);
     data.sites.push(s);

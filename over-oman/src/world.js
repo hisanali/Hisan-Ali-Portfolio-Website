@@ -1,4 +1,4 @@
-import { grade } from './site-grades.js?v=21';
+import { grade } from './site-grades.js?v=24';
 // What people built on the land: roads, towns and airfields.
 //
 // Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=21';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=22';
+import { Muscat, updatePlans } from './muscat.js?v=24';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -594,6 +594,8 @@ function ribbons(buf, size, ox=0, oz=0) {
     // Use the same along-road coordinates and side flags as the painted bays.
     const ax=ox+pts[2*s0]*k, az=oz+pts[2*s0+1]*k;
     const retail=c===9 && (f&24) && (
+      (Math.abs(ax-265387)<96 && Math.abs(az+238392)<68) ||
+      (Math.abs(ax-265219)<43 && Math.abs(az+238138)<42) ||
       (Math.abs(ax-247437)<390 && Math.abs(az+233697)<390) ||
       (Math.abs(ax-249700)<240 && Math.abs(az+234460)<280) ||
       (Math.abs(ax-265344)<108 && Math.abs(az+233182)<108) ||

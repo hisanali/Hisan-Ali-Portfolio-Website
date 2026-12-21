@@ -4,7 +4,7 @@
 // rank 1 shows from far away; rank 3 only when close.
 // elev (peaks only) is the published summit height in metres.
 
-import { branches } from './branch-directory.js?v=21';
+import { branches } from './branch-directory.js?v=24';
 const muscatSites = [
   { id: 'gobra', name: 'Bella Bathwares · Gobra', ar: 'بيلا الغبرة', lat: 23.5985234, lon: 58.3873937, bearing: 184 },
   { id: 'mabellah', name: 'Bella Bathwares · Mabellah', ar: 'بيلا المعبيلة', lat: 23.649679, lon: 58.0934382, bearing: 62 },
@@ -69,6 +69,10 @@ export const PLACES = [
   { id: 'airport', name: 'Muscat International Airport', ar: 'مطار مسقط الدولي', lat: 23.6011, lon: 58.2886, kind: 'landmark', rank: 2, note: 'The terminal opened in 2018, with three piers reaching out between the two runways.' },
   { id: 'ameen', name: 'Mohammed Al Ameen Mosque', ar: 'جامع محمد الأمين', lat: 23.5784, lon: 58.4140, kind: 'landmark', rank: 3, note: 'White marble on a hill above the expressway, floodlit after dark and seen from across the city.' },
   { id: 'opera', name: 'Royal Opera House Muscat', ar: 'دار الأوبرا السلطانية مسقط', lat: 23.6142, lon: 58.4680, kind: 'landmark', rank: 3, note: 'Opened in 2011, in pale stone with arcades in the Omani manner.' },
+  { id:'muscatgate', name:'Muscat Gate Museum', ar:'متحف بوابة مسقط', lat:23.6176594, lon:58.5868865, kind:'landmark', rank:3, bearing:149 },
+  { id:'fishmarket', name:'Muttrah Fish Market', ar:'سوق مطرح للأسماك', lat:23.6247707, lon:58.562303, kind:'landmark', rank:3, bearing:170 },
+  { id:'baranda', name:'Bait Al Baranda Museum', ar:'متحف بيت البرندة', lat:23.6229153, lon:58.5606775, kind:'landmark', rank:3, bearing:180 },
+  { id:'riyam', name:'Riyam Incense Burner', ar:'مبخرة ريام', lat:23.6238321, lon:58.5795651, kind:'landmark', rank:3, bearing:148 },
   { id: 'mutrahfort', name: 'Mutrah Fort', ar: 'قلعة مطرح', lat: 23.6205, lon: 58.5671, kind: 'landmark', rank: 3, note: 'A sixteenth-century fort on the rocks above the corniche.' },
   { id: 'alalam', name: 'Al Alam Palace', ar: 'قصر العلم', lat: 23.6151, lon: 58.5951, kind: 'landmark', rank: 3, note: 'The ceremonial palace, its gold and blue columns facing the old town, with the forts of Al Jalali and Al Mirani guarding the harbour on either side.' },
   { id:'rustaqfort', name:'Rustaq Fort', ar:'حصن الرستاق', lat:23.3918, lon:57.4263, kind:'landmark', rank:3, bearing:330 },
