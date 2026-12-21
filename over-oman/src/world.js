@@ -1,16 +1,19 @@
+import { grade } from './site-grades.js';
 // What people built on the land: roads, towns and airfields.
 //
 // Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
-// painted top-down into a stack of square pictures centred near the eye, each twice the width
-// of the one before. The ground shader lays them over the satellite picture, so a road follows
+// painted top-down into a stack of square pictures centred near the eye, each wider
+// than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
+import { Muscat, updatePlans } from './muscat.js?v=15';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
 
-export const OV_LEVELS = 8;
-const OV_BASE = 512;          // metres across the finest picture
+// Spend more texels on nearby roads, preserving the outer streaming radii.
+const OVERLAY_METRES = [256, 640, 1536, 4096, 8192, 16384, 32768, 65536];
+export const OV_LEVELS = OVERLAY_METRES.length;
 const STREET_LEVELS = 6;      // streets, roofs and shadows are painted into this many of the finest
 const TEX = 259;              // elevation samples per terrain tile side (see terrain.js)
 
@@ -61,6 +64,14 @@ void main() {
     else lum = 0.55;
   } else if (rough > 0.5) { lum = 0.74; cover *= 0.55; }
   else {
+    // Dust gathers at the margins, wheel paths polish the travelled lanes.
+    float margin = hw - d;
+    float laneWidth = cls < 0.5 && link < 0.5 ? 3.7 : min(hw, 3.6);
+    float axle = abs(mod(d, laneWidth) - laneWidth * 0.5);
+    float wear = 1.0 - smoothstep(0.12, 0.55, abs(axle - 0.82));
+    float dust = 1.0 - smoothstep(0.05, 1.1, margin);
+    lum += fine * (0.022 + dust * 0.14 - 0.035 * wear + 0.012 * sin(0.13 * s + seed));
+    if (cls < 7.5) lum += fine * 0.24 * band(margin, 0.14, 0.13);
     float dash = step(fract(s / 12.0), 0.34);
     if (cls < 2.5 && link < 0.5) mark = band(d, hw - 0.85, 0.11);
     if (cls < 0.5 && link < 0.5) mark = max(mark, band(d, 1.85, 0.09) * dash);
@@ -83,7 +94,7 @@ void main() {
       float pick = hash(id + 17.0), paint = pick < 0.5 ? 0.95 : pick < 0.74 ? 0.6 : pick < 0.87 ? 0.34 : 0.1;
       float glass = max(step(abs(t - 0.3), 0.07), step(abs(t - 0.76), 0.05)) * step(abs(a), 0.74);
       float car = mix(paint, 0.07, glass * (1.0 - smoothstep(0.35, 0.9, uTexel)));
-      lum = mix(lum, car, taken * body * close);
+      if(seed<128.0) lum = mix(lum, car, taken * body * close);
       // Too far to tell one car from the next: the rows keep their average tone.
       lum = mix(lum, 0.4, bays * out_ * (1.0 - close) * 0.5);
     }
@@ -98,7 +109,7 @@ void main() {
       if (cls > 7.5) glow = cls > 8.5 && hw > 4.0 ? (0.012 + 0.09 * exp(-r2 / 40.0)) * cover : 0.0;
     }
   }
-  gl_FragColor = vec4(mix(lum, 0.86, mark * fine) * cover, glow * step(0.001, cover), 0.0, cover);
+  gl_FragColor = vec4(mix(lum, 0.98, min(1.0, mark * 1.45) * fine) * cover, glow * step(0.001, cover), 0.0, cover);
 }`;
 
 const RUNWAY_VERT = /* glsl */`
@@ -208,7 +219,12 @@ void main() {
     col = mix(mix(soil, vec3(0.035, 0.1, 0.03), 0.42), detail, near); a = 0.9;
   }
   else if (vK < 15.5) { col = vec3(0.5, 0.43, 0.29); a = 0.9; }
-  else { col = vec3(0.03, 0.17, 0.23); a = 1.0; }
+  else if (vK < 16.5) { col = vec3(0.03, 0.17, 0.23); a = 1.0; }
+  else {
+    // Separate neutral path stone from the warmer showroom aprons.
+    col=vK<17.5 ? vec3(0.34,0.309,0.284) : vec3(0.328,0.318,0.308);
+    col*=0.92+0.1*patch_+0.06*speck; a=1.0;
+  }
   gl_FragColor = vec4(col * a, a);
 }`;
 
@@ -218,7 +234,9 @@ uniform float uTexel;
 attribute vec4 iPos, iDim;
 varying vec4 vL;
 varying float vSeed;
+attribute float iLow;
 void main() {
+  if (iLow < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 h = max(iDim.xy, vec2(uTexel * 0.6)) + uTexel;
   vec2 l = position.xy * h;
   float c = cos(iPos.w), s = sin(iPos.w);
@@ -244,7 +262,9 @@ void main() {
 const SHADE_VERT = /* glsl */`
 uniform vec2 uReach;
 attribute vec4 iPos, iDim;
+attribute float iLow;
 void main() {
+  if (iLow < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 l = position.xy * iDim.xy;
   float c = cos(iPos.w), s = sin(iPos.w);
   vec2 p = vec2(iPos.x + c * l.x - s * l.y, iPos.z + s * l.x + c * l.y) + uReach * iDim.z * position.z;
@@ -257,6 +277,7 @@ void main() { gl_FragColor = vec4(0.0, 0.0, 1.0, 0.0); }`;
 
 const BOX_VERT = /* glsl */`
 uniform sampler2D uShadow;
+uniform vec3 uSun;
 uniform vec4 uSUv;
 uniform float uShadowAmt, uTile, uRange;
 attribute vec4 iPos, iDim;
@@ -264,12 +285,20 @@ attribute float iLow;
 varying vec3 vRel, vN;
 varying vec4 vWall;
 varying vec4 vInfo;
-varying vec2 vHalf;
+varying vec2 vHalf, vSunXZ;
 void main() {
+  // Negative depth marks a box currently replaced by its actual OSM plan.
+  if (iLow < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float hl = iDim.x, hs = iDim.y, h = iDim.z;
   float c = cos(iPos.w), s = sin(iPos.w);
   // The box goes well into the ground so a building on a slope has no gap under it: as far as its lowest corner on a steep one.
   vec3 l = vec3(position.x * hl, position.y > 0.5 ? h : -max(2.0 + 0.3 * (hl + hs), iLow), position.z * hs);
+  // Near roof components sit on the slab. Retract vertically at the LOD boundary.
+  if (iDim.w >= 1280.0) {
+    float range = length((modelViewMatrix * vec4(iPos.xyz, 1.0)).xyz);
+    l.y = position.y * h * (1.0 - smoothstep(380.0, 540.0, range));
+    if (range >= 540.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  }
   vec4 mv = modelViewMatrix * vec4(iPos.x + c * l.x - s * l.z, iPos.y + l.y, iPos.z + s * l.x + c * l.z, 1.0);
   vec4 centre = modelViewMatrix * vec4(iPos.xyz, 1.0);
   vN = vec3(c * normal.x - s * normal.z, normal.y, s * normal.x + c * normal.z);
@@ -277,9 +306,10 @@ void main() {
   // Walls are measured along and up; the roof across its two sides.
   vWall = normal.y > 0.5 ? vec4(l.x, l.z, h, fract(iDim.w / 256.0)) : vec4(abs(normal.x) > 0.5 ? l.z : l.x, l.y, h, fract(iDim.w / 256.0));
   vHalf = vec2(hl, hs);
+  vSunXZ = vec2(c*uSun.x+s*uSun.z, c*uSun.z-s*uSun.x);
   // Shade from the mountains, read once for the whole building.
   float lit = texture2D(uShadow, (clamp(uSUv.xy + iPos.xz / uTile * uSUv.zw, 0.0, 1.0) * 256.0 + 1.5) / ${TEX.toFixed(1)}).r;
-  vInfo = vec4(mix(1.0, lit, uShadowAmt), floor(iDim.w / 256.0), length(centre.xyz), 0.0);
+  vInfo = vec4(mix(1.0, lit, uShadowAmt), floor(iDim.w / 256.0), length(centre.xyz), abs(normal.x) > 0.5 ? hs : hl);
   gl_Position = dot(centre.xyz, centre.xyz) > uRange * uRange ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
 }`;
 
@@ -292,13 +322,21 @@ uniform float uCamY, uHaze, uLights;
 varying vec3 vRel, vN;
 varying vec4 vWall;
 varying vec4 vInfo;
-varying vec2 vHalf;
+varying vec2 vHalf, vSunXZ;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float airPath(float h0, float h1, float dist, float H) {
   float dh = (h1 - h0) / H;
   float a = exp(-max(h0, 0.0) / H);
   return dist * (abs(dh) < 0.01 ? a : a * (1.0 - exp(-dh)) / dh);
+}
+
+// Intersect the roof-to-sun ray with a rooftop component in local metres.
+float roofShade(vec2 p, vec2 halfSize, vec2 ray, float height, float penumbra) {
+  vec2 a = (-halfSize-p) / ray, b = (halfSize-p) / ray;
+  vec2 enter = min(a,b), leave = max(a,b);
+  float path = min(height,min(leave.x,leave.y)) - max(0.0,max(enter.x,enter.y));
+  return smoothstep(-penumbra,penumbra,path);
 }
 
 void main() {
@@ -318,33 +356,84 @@ void main() {
   vec3 albedo;
   float glass = 0.0, win = 0.0, blur = 1.0, shown = 0.0;
   vec2 cell = vec2(0.0);
-  if (roof > 0.5) {
-    // A parapet round the edge, and here and there a water tank or a stair head.
+  float occlusion = 0.0;
+  float local = 1.0 - smoothstep(220.0, 850.0, dist);
+  if (kind > 4.5) {
+    albedo = wall * mix(0.82, 1.04, roof);
+    if (kind > 5.5) {
+      // Condensing unit with fan grille.
+      float fan = 1.0 - smoothstep(0.32, 0.46, length(vec2(u,v)));
+      albedo = mix(vec3(0.52,0.52,0.50), vec3(0.085), roof * fan);
+      albedo *= mix(0.62, 1.0, max(roof, step(0.78, v)));
+    }
+  } else if (roof > 0.5) {
     float px = max(fwidth(u), fwidth(v)) + 1e-4;
-    float rim = 1.0 - smoothstep(0.35 - px, 0.35 + px, min(vHalf.x - abs(u), vHalf.y - abs(v)));
-    albedo = mix(top, wall * 1.04, rim * (kind > 2.5 ? 0.0 : 1.0));
-    vec2 g = vec2(u, v) / 5.2 + seed * 17.0, c = floor(g), f = fract(g) - 0.5;
-    float box = step(0.72, hash(c + seed)) * (1.0 - smoothstep(0.2 - px / 5.2, 0.2 + px / 5.2, max(abs(f.x), abs(f.y))));
-    float inside = step(1.8, min(vHalf.x - abs(u), vHalf.y - abs(v)));
-    albedo = mix(albedo, mix(vec3(0.3), vec3(0.8), step(0.5, hash(c.yx))), box * inside * (1.0 - smoothstep(0.5, 2.0, px)) * (kind > 2.5 ? 0.0 : 1.0));
-    // Metal sheds are ribbed.
-    if (kind > 2.5 && kind < 3.5) albedo *= 1.0 - 0.12 * step(0.5, fract(v / 2.4)) * (1.0 - smoothstep(0.3, 1.2, px));
+    float edge = min(vHalf.x - abs(u), vHalf.y - abs(v));
+    float rim = 1.0 - smoothstep(0.26 - px, 0.26 + px, edge);
+    // Weathered screed, expansion joints and contact shade inside the coping.
+    vec2 seams = abs(fract(vec2(u,v) / 3.0) - 0.5) * 3.0;
+    float joint = 1.0 - smoothstep(0.01, 0.04 + px, min(seams.x,seams.y));
+    top *= 1.0 - local * (0.32 * exp(-max(0.0,edge) * 1.35) + 0.11 * joint / (1.0 + px * 18.0));
+    albedo = mix(top, wall * 1.04, rim);
+    if ((kind < 0.5 || abs(kind-2.0) < 0.5) && vHalf.x < 999.0 && vHalf.x >= 3.0 && vHalf.y >= 2.6 && dist < 540.0) {
+      float id = floor(seed*256.0+0.5);
+      float side = mod(id,2.0) > 0.5 ? 1.0 : -1.0;
+      vec2 ray = vSunXZ / max(0.12,uSun.y);
+      ray = mix(vec2(-1.0),vec2(1.0),step(vec2(0.0),ray))*max(abs(ray),vec2(0.001));
+      vec2 p = vec2(u*side,v);
+      ray.x *= side;
+      float soft = min(0.5,0.05+px*0.45);
+      vec2 hit = abs(p + ray * (0.45+mod(id,7.0)*0.055)) - vHalf + 0.22;
+      occlusion = smoothstep(-soft,soft,max(hit.x,hit.y))*(1.0-rim);
+      if (vHalf.x > 5.0 && vHalf.y > 4.0 && mod(id,5.0)>0.5)
+        occlusion = max(occlusion,roofShade(p-vHalf+vec2(2.8,2.4),vec2(1.85,1.48),ray,2.55,soft));
+      vec2 fan = p+vHalf-vec2(1.7,1.55);
+      if (mod(id,4.0)>0.5) occlusion = max(occlusion,roofShade(fan,vec2(0.64,0.52),ray,0.94,soft));
+      if (vHalf.x > 6.0 && id > 100.0) occlusion = max(occlusion,roofShade(fan-vec2(1.6,0.0),vec2(0.64,0.52),ray,0.94,soft));
+      occlusion *= 1.0 - smoothstep(380.0,540.0,dist);
+    }
+    if (kind > 2.5) albedo *= 1.0 - 0.15 * step(0.5, fract(v / 1.2)) * (1.0 - smoothstep(0.15, 0.6, px));
   } else {
-    // Windows, one row to a storey. Far off they blur into the wall's average tone.
-    vec2 g = vec2(u / 3.4 + seed * 3.0, (v - 0.35) / 3.3);
+    // Fit complete bays between corners, and full storeys below the parapet.
+    float span = max(0.1, vInfo.w * 2.0);
+    float bays = max(1.0, floor(span / (3.0 + tint * 1.5) + 0.5));
+    float levels = max(1.0, floor((h - 0.7) / 3.3 + 0.5));
+    vec2 g = vec2((u / span + 0.5) * bays, v * levels / max(1.0, h - 0.7));
     cell = floor(g);
     vec2 f = fract(g), px = fwidth(g) + 1e-4;
-    win = smoothstep(0.24 - px.x, 0.24 + px.x, f.x) * (1.0 - smoothstep(0.76 - px.x, 0.76 + px.x, f.x))
-        * smoothstep(0.28 - px.y, 0.28 + px.y, f.y) * (1.0 - smoothstep(0.76 - px.y, 0.76 + px.y, f.y));
-    shown = step(0.35, v) * step(v, h - 0.5) * (kind > 2.5 ? 0.0 : 1.0);
-    blur = smoothstep(0.3, 1.1, max(px.x, px.y));
-    glass = mix(win, 0.25, blur) * shown;
-    albedo = mix(wall, vec3(0.07, 0.1, 0.14), glass * 0.92);
-    albedo *= 1.0 - 0.16 * smoothstep(h - 0.9, h - 0.6, v) * (1.0 - blur);
-    albedo *= mix(0.74, 1.0, clamp(v / 3.5, 0.0, 1.0));
+    float x = abs(f.x - 0.5);
+    float width = 0.16 + tone * 0.09;
+    float crown = 0.79;
+    if (kind < 1.5 && tint > 0.46) crown -= 0.17 * pow(min(1.0,x / width), 2.0);
+    if (kind > 1.5 && kind < 2.5 && tint < 0.45) width = 0.39;
+    float opening = max(x - width, max(0.22 - f.y, f.y - crown));
+    float aa = max(px.x, px.y);
+    win = 1.0 - smoothstep(-aa*0.6, aa*0.6, opening);
+    shown = step(0.0, v) * step(v, h - 0.7) * (kind > 2.5 ? 0.0 : 1.0);
+    blur = smoothstep(0.22, 0.85, aa);
+    float detail = local * (1.0 - blur);
+    float surround = 1.0 - smoothstep(0.045-aa,0.045+aa,opening);
+    float mullion = 1.0 - smoothstep(0.012,0.025+aa,x);
+    float bay = step(0.64,fract((cell.x + 1.0) * 0.33333 + seed));
+    wall *= 1.0 - 0.19 * bay * step(1.5,kind) * shown;
+    wall *= 1.0 - 0.34 * surround * shown * detail;
+    glass = mix(win, 0.27, blur) * shown;
+    vec3 pane = mix(vec3(0.027,0.049,0.068),vec3(0.16,0.23,0.27),tint);
+    pane *= 0.55 + 0.6 * hash(cell + seed);
+    pane = mix(pane, wall, mullion * detail * 0.55);
+    albedo = mix(wall, pane, glass);
+    float ledge = 1.0 - smoothstep(0.025,0.055+aa,abs(f.y-0.94));
+    albedo *= 1.0 - detail * (0.35 * ledge * shown + 0.28 * exp(-abs(v-h+0.58)*6.0));
+    if (kind > 2.5) {
+      // Panel seams, lower loading bays and a high strip of shaded glazing.
+      float panel = 1.0 - smoothstep(0.02,0.06+px.x,x);
+      float door = step(0.52,fract(cell.x*0.381+seed)) * step(x,0.39) * step(v,3.4) * step(0.0,v);
+      albedo *= 1.0 - detail * (0.24*panel + 0.46*door + 0.54*step(abs(v-h+1.6),0.46)*step(x,0.42)*step(5.0,h));
+    }
+    albedo *= mix(0.48, 1.0, smoothstep(-0.4, 2.3, v));
   }
 
-  float ndl = max(dot(n, uSun), 0.0) * vInfo.x;
+  float ndl = max(dot(n, uSun), 0.0) * vInfo.x * (1.0 - occlusion);
   // Walls see half the sky and are crowded by their neighbours.
   vec3 col = albedo * 0.9 * (uSunColor * ndl + uSkyColor * mix(0.55, 1.0, roof) + uGroundColor * (1.0 - n.y) * 1.2
     + uMoon * (0.35 + 0.65 * max(dot(n, vec3(-0.42, 0.66, 0.62)), 0.0)));
@@ -479,7 +568,8 @@ for (let i = 1; i <= 7; i++) { const t = i / 7 * Math.PI / 2; DOME.push([Math.co
 const MINARET = [[1, 0], [0.82, 0.62], [1.25, 0.63], [1.25, 0.67], [0.7, 0.68], [0.62, 0.86], [0.95, 0.87], [0.95, 0.9], [0.5, 0.91], [0, 1]];
 
 // Roads arrive as runs of points; each becomes a ribbon whose width the picture's scale decides.
-function ribbons(buf, size) {
+function ribbons(buf, size, ox=0, oz=0) {
+  const parked=[];
   const dv = new DataView(buf), n = dv.getUint32(4, true), total = dv.getUint32(8, true);
   let o = 12;
   const cls = new Uint8Array(buf, o, n); o += n;
@@ -495,7 +585,11 @@ function ribbons(buf, size) {
   for (let i = n - 1; i >= 0; i--) {
     const c = cls[i], f = flg[i], m = cnt[i], s0 = starts[i];
     const hw = (f & 2) ? (c === 8 ? 1.9 : 2.4) : ((f & 4) && c <= 2) ? 4.0 : (c === 9 && (f & 24)) ? HALF[9] + BAY : HALF[c] || 3;
-    const code = c + 16 * f + 512 * (i % 97);
+    let code = c + 16 * f + 512 * (i % 97);
+    // Use the same along-road coordinates and side flags as the painted bays.
+    const ax=ox+pts[2*s0]*k, az=oz+pts[2*s0+1]*k;
+    const retail=c===9 && (f&24) && Math.abs(ax-249700)<240 && Math.abs(az+234460)<280;
+    if(retail) code+=65536;
     let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0;
     for (let j = 0; j < m; j++) {
       const x = pts[(s0 + j) * 2] * k, z = pts[(s0 + j) * 2 + 1] * k;
@@ -507,7 +601,22 @@ function ribbons(buf, size) {
         if (len > 0.05) { dx1 = ax / len; dz1 = az / len; break; }
       }
       if (used === 0) { dx0 = dx1; dz0 = dz1; }
-      else along += Math.hypot(x - px, z - pz);
+      else {
+        const length=Math.hypot(x-px,z-pz);
+        if(retail && length>5){
+          const dx=(x-px)/length,dz=(z-pz)/length;
+          for(let cell=Math.ceil((along+2.8)/2.6-0.5);(cell+0.5)*2.6<along+length-2.8;cell++){
+            const run=(cell+0.5)*2.6-along;
+            for(const side of [1,-1]){
+              if(!(f&(side>0?8:16))) continue;
+              const id=(Math.imul(i+3,731)+cell*337+side*137)>>>0;
+              if((id*97)%101>66) continue;
+              parked.push([ox+px+run*dx+side*5.5*dz,oz+pz+run*dz-side*5.5*dx,side*dz,-side*dx,id]);
+            }
+          }
+        }
+        along+=length;
+      }
       if (dx1 === 0 && dz1 === 0) { dx1 = dx0; dz1 = dz0; }
       // The mitre: left of travel is (dz, -dx) with north up.
       let nx = dz0 + dz1, nz = -(dx0 + dx1);
@@ -527,6 +636,7 @@ function ribbons(buf, size) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
+  g.userData.parked=parked;
   g.setAttribute('aN', new THREE.BufferAttribute(nrm.subarray(0, v * 2), 2));
   g.setAttribute('aS', new THREE.BufferAttribute(sty.subarray(0, v * 4), 4));
   g.setIndex(new THREE.BufferAttribute(idx.subarray(0, q), 1));
@@ -755,7 +865,7 @@ export class Built {
     const tex = this.target.texture;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
     tex.anisotropy = Math.min(opts.anisotropy || 8, renderer.capabilities.getMaxAnisotropy());
-    this.levels = Array.from({ length: OV_LEVELS }, (_, i) => ({ i, extent: OV_BASE * 2 ** i, x: 0, z: 0, valid: false, dirty: true, tx: 0, tz: 0, sun: 0 }));
+    this.levels = Array.from({ length: OV_LEVELS }, (_, i) => ({ i, extent: OVERLAY_METRES[i], x: 0, z: 0, valid: false, dirty: true, tx: 0, tz: 0, sun: 0 }));
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 60000);
     this.camera.up.set(0, 0, -1);
     this.scene = new THREE.Scene();
@@ -786,6 +896,17 @@ export class Built {
     });
     const s = terrain.shared;
     this.lightUniforms = { uSky: s.uSky, uSun: s.uSun, uSunColor: s.uSunColor, uSkyColor: s.uSkyColor, uGroundColor: s.uGroundColor, uMoon: s.uMoon, uCamY: s.uCamY, uHaze: s.uHaze, uLights: s.uLights, uRange: this.uRange };
+    this.planShade = this.shadeMaterial.clone();
+    this.planShade.uniforms = { uReach: this.uReach };
+    this.planShade.vertexShader = `
+      uniform vec2 uReach;
+      attribute vec4 wall;
+      void main() {
+        float h = normal.y > 0.5 ? wall.z : max(wall.y,0.0);
+        vec2 p = position.xz + uReach*h;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x,0.0,p.y,1.0);
+      }`;
+    this.muscat = new Muscat(this);
     this.boxMaterial = new THREE.ShaderMaterial({ vertexShader: BOX_VERT, fragmentShader: BOX_FRAG, uniforms: {}, side: THREE.DoubleSide });
     this.spanMaterial = new THREE.ShaderMaterial({ vertexShader: SPAN_VERT, fragmentShader: SPAN_FRAG, uniforms: {}, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.wipeMaterial = new THREE.ShaderMaterial({
@@ -899,7 +1020,7 @@ export class Built {
   }
 
   _roads(t, buf, set) {
-    const m = new THREE.Mesh(ribbons(buf, t.size), this.roadMaterial);
+    const m = new THREE.Mesh(ribbons(buf, t.size,t.ox,t.oz), this.roadMaterial);
     m.renderOrder = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
     this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
     t.meshes.push(m);
@@ -1003,7 +1124,7 @@ export class Built {
     const make = (base, material, order, parent) => {
       const g = new THREE.InstancedBufferGeometry();
       g.setIndex(base.index.clone()); for (const name of Object.keys(base.attributes)) g.setAttribute(name, base.attributes[name].clone());
-      g.setAttribute('iPos', t.iPos); g.setAttribute('iDim', t.iDim);
+      g.setAttribute('iPos', t.iPos); g.setAttribute('iDim', t.iDim); g.setAttribute('iLow', t.iLow);
       g.instanceCount = n; g.boundingSphere = sphere;
       const m = new THREE.Mesh(g, material);
       m.renderOrder = order;
@@ -1016,7 +1137,6 @@ export class Built {
     const mat = this.boxMaterial.clone();
     mat.uniforms = Object.assign({ uShadow: { value: this.terrain.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 }, uTile: { value: t.size } }, this.lightUniforms);
     t.boxes = make(this.box, mat, 0, this.group);
-    t.boxes.geometry.setAttribute('iLow', t.iLow);
     t.boxes.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
     t.boxes.visible = false;
     if (mosques) {
@@ -1067,7 +1187,7 @@ export class Built {
       const h = (H[p] * (1 - a) + H[p + 1] * a) * (1 - b) + (H[p + TEX] * (1 - a) + H[p + TEX + 1] * a) * b;
       let wet = ((S[q] * (1 - a) + S[q + 4] * a) * (1 - b) + (S[q + TEX * 4] * (1 - a) + S[q + TEX * 4 + 4] * a) * b) / 255;
       wet = Math.min(1, Math.max(0, (wet - 0.16) / 0.34)); wet = wet * wet * (3 - 2 * wet);
-      return h * ex * (1 - wet);
+      return grade(t.ox+lx,t.oz+lz,h*0.5*(1-wet))*this.terrain.exag;
     };
     const pos = t.pos, dim = t.dim;
     let lo = Infinity, hi = -Infinity;
@@ -1091,8 +1211,59 @@ export class Built {
     }
   }
 
+  // Batch only roofs near the viewer. Reuse the tile's lighting, shadow and
+  // instance layout. A buffer around the fade radius covers travel between scans.
+  _roofs(t, x, z) {
+    if (t.roofs && t.roofGround === t.ground && Math.hypot(x-t.rx,z-t.rz) < 100) return;
+    t.rx = x; t.rz = z; t.roofGround = t.ground;
+    const pos = t.pos, dim = t.dim;
+    const indices = [];
+    for (let i = 0; i < pos.length; i += 4) {
+      const k = Math.floor(dim[i+3] / 256);
+      if (t.low[i/4] < 0 || k === 1 || k > 2 || dim[i] < 3 || dim[i+1] < 2.6) continue;
+      if ((pos[i]-x)**2 + (pos[i+2]-z)**2 < 700**2) indices.push(i);
+    }
+    const capacity = indices.length * 7;
+    if (!t.roofs || t.roofs.geometry.attributes.iPos.count < capacity) {
+      const g = boxGeometry();
+      const count = Math.max(64, Math.ceil(capacity * 1.35));
+      for (const name of ['iPos','iDim','iLow']) {
+        const size = name === 'iLow' ? 1 : 4;
+        g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(count * size), size));
+      }
+      if (t.roofs) { t.roofs.geometry.dispose(); t.roofs.geometry = g; }
+      else {
+        t.roofs = new THREE.Mesh(g, t.boxes.material);
+        t.roofs.frustumCulled = false;
+        this._put(t.roofs, t.ox, t.oz, this.group);
+        t.meshes.push(t.roofs);
+      }
+    }
+    const g = t.roofs.geometry, { iPos, iDim } = g.attributes;
+    let n = 0;
+    for (const i of indices) {
+      const a = pos[i+3], c = Math.cos(a), s = Math.sin(a);
+      const l = dim[i], w = dim[i+1], seed = dim[i+3] % 256;
+      const part = (u,v,hl,hw,h,kind=5) => {
+        iPos.setXYZW(n, pos[i]+c*u-s*v, pos[i+1]+dim[i+2]-0.015, pos[i+2]+s*u+c*v, a);
+        iDim.setXYZW(n++, hl, hw, h, 256*kind+seed);
+      };
+      const height = 0.45 + (seed % 7) * 0.055;
+      for (const side of [-1,1]) {
+        part(0,side*(w-0.12),l,0.11,height);
+        part(side*(l-0.12),0,0.11,w-0.23,height);
+      }
+      const sign = seed % 2 ? 1 : -1;
+      if (l > 5 && w > 4 && seed % 5) part(sign*(l-2.8),w-2.4,1.85,1.48,2.55);
+      if (seed % 4) part(-sign*(l-1.7),1.55-w,0.64,0.52,0.94,6);
+      if (l > 6 && seed > 100) part(-sign*(l-3.3),1.55-w,0.64,0.52,0.94,6);
+    }
+    g.instanceCount = n;
+    iPos.needsUpdate = iDim.needsUpdate = true;
+  }
+
   _drop(set, t) {
-    for (const m of t.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
+    for (const m of t.meshes) { m.parent.remove(m); if (m !== t.detailShade) m.geometry.dispose(); if (m !== t.roofs && m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
     if (t.count) this.stats.buildings -= t.count;
     set.tiles.delete(t.key);
   }
@@ -1142,7 +1313,7 @@ export class Built {
     l.valid = true; l.dirty = false; l.sun = this.sunStamp;
   }
 
-  update(camera, dt) {
+  update(camera, dt, time) {
     if (!this.ready) return;
     this.frame++;
     const s = this.terrain.shared, sun = this.atmosphere.sun, cx = camera.position.x, cz = camera.position.z;
@@ -1156,6 +1327,8 @@ export class Built {
       else if (Math.abs(tx - l.x) > step * 1.01 || Math.abs(tz - l.z) > step * 1.01 || !this._holds(l, cx, cz)) { l.tx = tx; l.tz = tz; l.dirty = true; }
     }
     if (this.frame % 6 === 1) this._stream(cx, cz);
+    const agl = camera.position.y - this.terrain.heightAt(cx,cz);
+    this.muscat.update(camera,time,agl);
 
     // Building shadows swing with the sun; repaint when it has moved, but not every frame of a time-lapse.
     this.sunClock += dt;
@@ -1177,9 +1350,17 @@ export class Built {
       const dx = Math.max(t.ox - cx, 0, cx - t.ox - t.size), dz = Math.max(t.oz - cz, 0, cz - t.oz - t.size);
       const near = Math.hypot(dx, dz) < this.range;
       t.boxes.visible = near; if (t.domes) t.domes.visible = t.towers.visible = near;
+      if (t.roofs) t.roofs.visible = false;
+      if (t.detail) t.detail.visible = near;
       if (!near) continue;
       n++;
       if ((this.frame + t.x) % 20 === 0 || !t.ground) this._place(t);
+      const extra = this.muscat.loaded.get(t.x+'_'+t.y)?.data;
+      if (extra?.plans.length) updatePlans(this, t, extra.plans, cx-t.ox, cz-t.oz);
+      if (t.ground && dx*dx + dz*dz < 700*700 && agl < 850) {
+        this._roofs(t, cx-t.ox, cz-t.oz);
+        t.roofs.visible = true;
+      }
       if ((this.frame + t.x) % 10 === 0 && t.ground) {
         const sh = this.terrain.shadowFor(t.ground), u = t.boxes.material.uniforms;
         if (sh) { const k = 2 ** (12 - sh.z); u.uShadow.value = sh.shTex; u.uSUv.value.set((t.x - sh.x * k) / k, (t.y - sh.y * k) / k, 1 / k, 1 / k); u.uShadowAmt.value = this.terrain.sunUp && sh.shSun.dot(sun) > 0.9986 ? 1 : 0; }

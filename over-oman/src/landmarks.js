@@ -1,3 +1,4 @@
+import { grade } from './site-grades.js';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -6,6 +7,7 @@
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=5';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -48,11 +50,13 @@ void main() {
 }`;
 
 const FRAG = /* glsl */`
+
 precision highp float;
 ${SKY_GLSL}
 ${CUT_GLSL}
 uniform sampler2D uSky, uShMap;
 uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor, uMoon;
+uniform float uShowroom;
 uniform float uCamY, uHaze, uLights, uLit, uShOn, uShBias, uShTexel;
 varying vec3 vRel, vN;
 varying vec4 vUv, vSh;
@@ -83,6 +87,8 @@ float shadowed(float slope) {
 
 void main() {
   float s = floor(vSt.x + 0.5), t = vSt.y;
+  bool ameen=t>=1000.0;
+  if (ameen) t-=1000.0;
   if (cut(s, vUv, vN.y)) discard;
   float dist = length(vRel);
   vec3 dir = vRel / dist, n = normalize(vN);
@@ -96,7 +102,25 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if (s < 0.5 || abs(s - 9.0) < 0.5) {
+  if (s > 24.5) {
+    albedo = s<25.5 ? vec3(0.48,0.43,0.36) : s<26.5 ? vec3(0.98,0.91,0.65)
+      : s<27.5 ? vec3(0.066,0.235,0.041) : s<28.5 ? vec3(0.079,0.054,0.036)
+      : s<29.5 ? vec3(0.27,0.28,0.30) : vec3(0.01,0.08,0.32);
+    if(s<26.5) glow=vec3(1.0,0.55,0.19)*(s>25.5 ? 2.3 : 0.21);
+    if(abs(s-28.0)<0.5) glow=vec3(0.23,0.11,0.043);
+    if(s>30.5) albedo=s<31.5?vec3(0.06,0.34,0.34):s<32.5?vec3(0.36,0.58,0.59):vec3(0.95,0.61,0.03);
+    if(s>28.5){ gloss=0.65;shine=90.0; }
+  } else if (s > 19.5) {
+    albedo = s < 20.5 ? vec3(0.69,0.64,0.55) : s < 21.5 ? vec3(0.22,0.033,0.047)
+      : s < 22.5 ? vec3(0.112,0.112,0.127) : s < 23.5 ? vec3(0.49,0.36,0.18) : vec3(0.83,0.76,0.64);
+    vec2 joint=abs(fract(vec2(u/1.65,v/0.88))-0.5);
+    albedo*=1.0-0.18*near*(1.0-smoothstep(0.006,0.022+px*0.1,min(joint.x,joint.y)));
+    gloss=abs(s-21.0)<0.5 ? 0.57 : 0.16;
+    if (abs(s-21.0)<0.5) {
+      albedo*=vec3(0.79,0.77,0.84);
+      glow=vec3(0.035,0.003,0.002);
+    }
+  } else if (s < 0.5 || abs(s - 9.0) < 0.5) {
     // Ordinary buildings: the same whites, creams and sands as the rest of the town, on their true outlines.
     float tone = fract(t * 5.7), tint = fract(t * 11.3), shed = step(8.5, s);
     vec3 wall = mix(vec3(0.84, 0.82, 0.77), vec3(0.78, 0.68, 0.53), smoothstep(0.35, 0.95, t));
@@ -262,6 +286,17 @@ void main() {
   // After dark the monuments are floodlit from the ground and the windows show.
   col += (albedo * vec3(1.0, 0.8, 0.52) * flood * 0.22 + glow) * uLights;
 
+  if (uShowroom>0.5) {
+    float interior=step(24.5,s)*step(s,26.5);
+    col*=mix(1.0,mix(0.22,0.92,interior),uLights);
+    if(s<11.5 || abs(s-24.0)<0.5) col+=albedo*vec3(0.08,0.045,0.015)*uLights;
+  }
+  // Al Ameen's white marble takes on violet light after sunset; its domes glow amber.
+  if (ameen) {
+    float crown = step(10.5,s)*step(s,11.5);
+    vec3 accent=mix(vec3(0.033,0.019,0.116), vec3(0.58,0.21,0.014),crown);
+    col=mix(col,col*0.11+accent*albedo*(0.65+0.35*max(n.y,0.0)),uLights);
+  }
   float h1 = uCamY + vRel.y;
   float pathM = airPath(uCamY, h1, dist, 1300.0), pathR = airPath(uCamY, h1, dist, 8000.0);
   vec3 trans = exp(-(BETA_R * pathR + vec3(BETA_M * 1.1 * uHaze) * pathM));
@@ -335,6 +370,10 @@ const SHAPES = [
   { seg: 14, of: () => [[null, [[0.78, 0], [0.62, 0.06], [0.6, 0.5], [0.72, 0.68], [1.15, 0.84], [1.9, 0.95], [2.3, 1]]]] },
   { seg: 28, of: () => [[MINARET, [[1.09, 0], [1.09, 0.03], [1, 0.04], [1, 0.33], [1.06, 0.335], [1.06, 0.36]]], [null, dome(0.36, 0.925, 10)], [GOLD, [[0.07, 0.92], [0.03, 0.955], [0.05, 0.97], [0.02, 1], [0, 1]]]] },
 ];
+SHAPES[11] = { seg: 64, of: () => [[null, dome(0,1,22)]] };
+// Ceramic baths and basins. The profile returns down the inside of the rim.
+SHAPES[13] = { seg: 32, of: () => [[null, [[0.67,0],[0.74,0.04],[0.86,0.27],[0.98,0.81],[1,0.96],[0.99,1],[0.94,1],[0.91,0.8],[0.77,0.32],[0.63,0.18],[0,0.15]]]] };
+SHAPES[12] = { seg: 10, of: () => [[null, [[1,0],[1,1]]]] };
 SHAPES[1] = SHAPES[0]; SHAPES[5] = SHAPES[2];
 
 // Gathers solids into one mesh. Every corner remembers which patch of ground it stands on.
@@ -491,6 +530,7 @@ export class Landmarks {
 
   async init() {
     const d = await (await fetch(this.url)).json();
+    addMuscatSites(d);
     // Boxes a landmark replaces, in a grid so a building tile can ask quickly.
     for (let i = 0; i < d.claims.length; i += 2) {
       const x = d.claims[i], z = d.claims[i + 1], k = Math.floor(x / 8) * 131072 + Math.floor(z / 8);
@@ -523,29 +563,59 @@ export class Landmarks {
     let wet = ((S[q] * (1 - a) + S[q + 4] * a) * (1 - b) + (S[q + TEX * 4] * (1 - a) + S[q + TEX * 4 + 4] * a) * b) / 255;
     wet = Math.min(1, Math.max(0, (wet - 0.16) / 0.34)); wet = wet * wet * (3 - 2 * wet);
     this._tile = d;
-    return h * this.terrain.exag * 0.5 * (1 - wet);
+    return grade(wx,wz,h*0.5*(1-wet))*this.terrain.exag;
   }
 
   _build(site) {
     const def = site.def, m = new Mesher();
     for (const p of def.p) {
       if (p[0] === 0) m.prism(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8] || []);
+      else if(p[0]===1 && p[9]===13){
+        const start=m.pos.length;
+        m.lathe(p[1],13,p[2],p[3],p[4],p[5],p[6],p[7],p[8]);
+        const a=def.bayAngles[p[10]],c=Math.cos(a),sn=Math.sin(a);
+        for(let j=start;j<m.pos.length;j+=3){
+          const x=m.pos[j]-p[3],z=(m.pos[j+2]-p[4])*0.57;
+          m.pos[j]=p[3]+x*c-z*sn; m.pos[j+2]=p[4]+x*sn+z*c;
+          const nx=m.nor[j],nz=m.nor[j+2]/0.57;
+          m.nor[j]=nx*c-nz*sn;m.nor[j+2]=nx*sn+nz*c;
+        }
+      }
       else if (p[0] === 1) m.lathe(p[1], p[9], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
       else if (p[0] === 2) m.plane(p[1], p[2], p[3], p[4], p[5], p[6]);
       else if (p[0] === 3) m.mesh(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
+    }
+    if (def.id==='ameen') for(let i=0;i<m.anc.length;i++) {
+      if(m.anc[i]===0) m.st[i*2+1]+=1000;
     }
     const g = m.geometry();
     site.baseY = new Float32Array(m.pos.length / 3); for (let i = 0; i < site.baseY.length; i++) site.baseY[i] = m.pos[i * 3 + 1];
     site.anc = new Uint16Array(m.anc); site.ay = new Float32Array(def.a.length); site.tile = null;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), site.r + 150);
     site.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
-      uniforms: Object.assign({ uSM: { value: new THREE.Matrix4() }, uShOn: { value: 0 }, uShBias: { value: 0.0002 }, uLit: { value: 1 } }, this.light) });
+      uniforms: Object.assign({ uShowroom: {value:def.windows?1:0}, uSM: { value: new THREE.Matrix4() }, uShOn: { value: 0 }, uShBias: { value: 0.0002 }, uLit: { value: 1 } }, this.light) });
     const put = (mesh, parent) => {
       mesh.matrixAutoUpdate = false; mesh.position.set(site.x, 0, site.z); mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); mesh.matrixWorldNeedsUpdate = false;
       parent.add(mesh); return mesh;
     };
     site.mesh = put(new THREE.Mesh(g, site.material), this.group);
     site.mesh.visible = false;
+    attachSigns(site,this.light);
+    if (def.groundPaint) {
+      const water=new THREE.BufferGeometry(),positions=[],kinds=[],indices=[];
+      for(const [kind,...loops] of def.groundPaint){
+        const rings=loops.map(r=>Array.from({length:r.length/2},(_,i)=>new THREE.Vector2(r[2*i],r[2*i+1])));
+        const triangles=THREE.ShapeUtils.triangulateShape(rings[0],rings.slice(1));
+        const base=kinds.length;
+        for(const p of rings.flat()){positions.push(p.x,0,p.y);kinds.push(kind);}
+        for(const face of triangles) for(const i of face) indices.push(base+i);
+      }
+      water.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      water.setAttribute('aK',new THREE.Float32BufferAttribute(kinds,1));
+      water.setIndex(indices);
+      site.groundPaint=put(new THREE.Mesh(water,this.built.greenMaterial),this.built.green);
+      site.groundPaint.renderOrder=3;
+    }
     site.cast = put(new THREE.Mesh(g, this.castMaterial), this.built.streets);
     site.cast.frustumCulled = false; site.cast.renderOrder = 5;
     if (def.g && def.g.length) {
@@ -582,6 +652,7 @@ export class Landmarks {
     const pos = site.mesh.geometry.attributes.position, arr = pos.array, base = site.baseY, anc = site.anc;
     for (let i = 0; i < base.length; i++) arr[i * 3 + 1] = base[i] + ay[anc[i]];
     pos.needsUpdate = true;
+    for(const sign of site.mesh.children) sign.position.y=ay[0]+sign.userData.height;
     site.cy = (lo + hi) / 2;
     const bs = site.mesh.geometry.boundingSphere; bs.center.y = site.cy + 30; bs.radius = Math.hypot(site.r, (hi - lo) / 2 + 120);
     site.tile = tile; site.seated = true;
@@ -598,6 +669,10 @@ export class Landmarks {
   }
 
   _drop(site) {
+    for(const sign of site.mesh.children) {
+      sign.geometry.dispose(); sign.material.map?.dispose(); sign.material.dispose();
+    }
+    if(site.groundPaint){site.groundPaint.parent.remove(site.groundPaint);site.groundPaint.geometry.dispose();site.groundPaint=null;}
     for (const m of [site.mesh, site.cast, site.paint]) if (m) m.parent.remove(m);
     site.mesh.geometry.dispose(); site.material.dispose(); if (site.paint) site.paint.geometry.dispose();
     this.stats.sites--; this.stats.triangles -= site.mesh.geometry.index.count / 3;

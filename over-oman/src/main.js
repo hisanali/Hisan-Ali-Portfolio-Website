@@ -2,14 +2,14 @@
 
 import * as THREE from '/evermile/vendor/three.module.js';
 import { Atmosphere } from './atmosphere.js?v=12';
-import { Terrain } from './terrain.js?v=12';
-import { Built } from './world.js?v=12';
-import { Landmarks } from './landmarks.js?v=12';
+import { Terrain } from './terrain.js?v=16';
+import { Built } from './world.js?v=16';
+import { Landmarks } from './landmarks.js?v=19';
 import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=12';
 import { AircraftStage } from './aircraft.js?v=12';
-import { Hud } from './hud.js?v=12';
+import { Hud } from './hud.js?v=15';
 import { Sound } from './audio.js?v=12';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=12';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=15';
 import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=12';
 
 const $ = (s) => document.querySelector(s);
@@ -208,11 +208,11 @@ function takeControls(message) {
 async function goPlace(p) {
   closeSheets();
   $('#title').hidden = true;
-  const [bearing, agl] = STARTS[p.id] || [Math.round(Math.random() * 360), p.kind === 'peak' ? 900 : 700];
+  const [bearing, agl] = STARTS[p.id] || (p.bearing ? [p.bearing,115] : [Math.round(Math.random() * 360), p.kind === 'peak' ? 900 : 700]);
   await jump(() => {
     flight.cancelRoute(); state.tour = null; $('#tourbar').hidden = true; $('#caption').hidden = true;
     // Start a few kilometres short, facing the place.
-    const back = p.kind === 'landmark' ? 2600 : 7000, rad = bearing * Math.PI / 180;
+    const back = p.bearing ? 1250 : p.kind === 'landmark' ? 2600 : 7000, rad = bearing * Math.PI / 180;
     const x = lonToX(p.lon) - Math.sin(rad) * back, z = latToZ(p.lat) + Math.cos(rad) * back;
     flight.place(0, 0, agl, bearing, 130);
     flight.pos.x = x; flight.pos.z = z;
@@ -532,7 +532,7 @@ function frame(now) {
   const agl = camera.position.y - terrain.heightAt(camera.position.x, camera.position.z);
   camera.near = clamp(agl * 0.2, 4, 120); camera.far = 1600000; camera.updateProjectionMatrix();
   terrain.update(camera, state.time);
-  built.update(camera, dt);
+  built.update(camera, dt, state.time);
   landmarks.update(camera);
   renderer.clear();
   renderer.render(world, camera);

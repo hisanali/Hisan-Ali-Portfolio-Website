@@ -2,7 +2,7 @@
 
 import * as THREE from '/evermile/vendor/three.module.js';
 import { lonToX, latToZ, worldToTile } from './geo.js?v=12';
-import { PLACES } from './places.js?v=12';
+import { PLACES } from './places.js?v=15';
 
 const $ = (s) => document.querySelector(s);
 const fmt = new Intl.NumberFormat('en');

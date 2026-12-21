@@ -1,0 +1,24 @@
+// Local pads in projected metres. The two connected retail footprints share a
+// datum. Heights estimated from the local DEM. Blend outside the entrances;
+// include a ring of adjacent mesh vertices so triangles stay level at steps.
+const pads=[
+  [247271,-235365,29,41,5.55,34],
+  [216825,-241144,39,39,38.7,32],
+  [263632,-234854,55,46,35.5,35],
+  [249716,-234460,108,235,21,100]
+];
+
+export function grade(x,z,h){
+  for(const [cx,cz,w,d,y,fade] of pads){
+    const r=Math.max(Math.abs(x-cx)-w,Math.abs(z-cz)-d,0);
+    if(r>=fade) continue;
+    const t=r/fade;
+    return y+(h-y)*t*t*(3-2*t);
+  }
+  return h;
+}
+
+// Use the same equations for the rendered terrain and the CPU samplers.
+export const gradeShader=pads.map(([x,z,w,d,y,f])=>
+  `{vec2 e=abs(world-vec2(${x}.0,${z}.0))-vec2(${w}.0,${d}.0);
+    h=mix(${y.toFixed(2)}*uExag,h,smoothstep(0.0,${f}.0,max(e.x,e.y)));}`).join('\n');

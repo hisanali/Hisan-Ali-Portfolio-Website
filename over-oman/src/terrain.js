@@ -1,9 +1,21 @@
+import { grade, gradeShader } from './site-grades.js';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
+
+import { plans } from './muscat-plans.js?v=2';
+
+// Local coordinates preserve millimetre-scale joints at large world offsets.
+// Al Ameen service lane, OSM way 961493841. Width and bay spacing estimated.
+const pavingFrames = [plans.gobra, plans.mabellah, plans.qurm,
+  {x:250102.904,z:-233019.058,ring:[0,0,35.702,-23.698]},plans.nesto,plans.lulu,plans.avenues].map(({x,z,ring},i)=>{
+  const k=i===1||i===4?2:i===6?8:0, dx=ring[k+2]-ring[k], dz=ring[k+3]-ring[k+1];
+  const length=Math.hypot(dx,dz);
+  return {x:x+ring[k],z:z+ring[k+1],u:dx/length,v:dz/length};
+});
 
 const TEX = 259;              // elevation samples per tile side, with a one-sample border
 const ROOT_Z = 7;
@@ -48,7 +60,10 @@ void main() {
   vF = uUv.xy + position.xz * uUv.zw;
   vS = uSUv.xy + position.xz * uSUv.zw;
   vW = uOriginMod + position.xz * uSize;
-  float h = heightAt(vF) * uExag - step(position.y, -0.5) * uSkirt;
+  float h = heightAt(vF) * uExag;
+  vec2 world=modelMatrix[3].xz+position.xz*uSize;
+  ${gradeShader}
+  h -= step(position.y, -0.5) * uSkirt;
   vec4 mv = modelViewMatrix * vec4(position.x * uSize, h, position.z * uSize, 1.0);
   vRel = transpose(mat3(viewMatrix)) * mv.xyz;
   gl_Position = projectionMatrix * mv;
@@ -67,7 +82,8 @@ uniform float uPlaneShade;
 uniform vec4 uTowns[TOWNS];
 uniform highp sampler2DArray uOv, uOvT;
 uniform vec4 uOvC[OV_LEVELS];
-uniform float uOvShade;
+uniform float uOvShade, uPavingSite;
+uniform vec4 uPavingFrame;
 varying vec2 vF;
 varying vec2 vS;
 varying vec2 vW;
@@ -134,6 +150,51 @@ void main() {
   float paint = clamp(ov.a, 0.0, 1.0);
   float tone = ov.r / max(ov.a, 0.004);
   albedo = mix(albedo, vec3(tone * 0.44) * mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(0.3, 0.6, tone) * (1.0 - smoothstep(0.78, 0.9, tone))), paint);
+  // Resolve individual interlocks here, after the coarser ground atlas.
+  float pixel=max(0.001,length(fwidth(vRel.xz))*0.65);
+  if(uPavingSite>0.5 && dist<220.0){
+    vec2 delta=vRel.xz+uPavingFrame.xy, axis=uPavingFrame.zw;
+    vec2 p=vec2(dot(delta,axis),dot(delta,vec2(axis.y,-axis.x)));
+    bool lane=uPavingSite==4.0;
+    bool stone=green>0.96 && tint.r>0.27 && tint.r>tint.g && tint.r-tint.b<0.075;
+    if(lane) stone=p.x>0.0 && p.x<42.84 && p.y> -3.1 && p.y<8.2;
+    if(stone){
+      vec3 base=albedo;
+      if(uPavingSite<1.5){
+        float centre=abs(p.x-6.5);
+        float red=smoothstep(2.85,2.85+pixel,centre)*(1.0-smoothstep(5.4,5.4+pixel,centre));
+        base=mix(base,vec3(0.38,0.231,0.186),red*0.85);
+      }
+      if(lane){
+        float stripe=abs(mod(p.x,2.7)-1.35);
+        float line=(1.0-smoothstep(0.075,0.075+pixel,stripe))*step(3.1,p.y);
+        float curb=step(2.93,abs(p.y))*step(p.y,3.13);
+        base=mix(vec3(0.35,0.33,0.315),vec3(0.64,0.62,0.58),max(line,curb));
+      }
+      if(uPavingSite>=6.0){
+        float stripe=1.0-smoothstep(0.42,0.42+pixel,abs(mod(p.x,6.4)-3.2));
+        base=mix(base,vec3(0.49,0.27,0.215),0.64*stripe);
+      }
+      if(pixel<0.14){
+        // Alternating double blocks in the Gobra basket weave.
+        vec2 uv=p*10.0;
+        if(uPavingSite<1.5){
+          if(mod(dot(floor(uv*0.5),vec2(1.0)),2.0)>0.5) uv=uv.yx;
+        }else uv.x+=mod(floor(uv.y),2.0);
+        uv.x*=0.5;
+        vec2 edge=(0.5-abs(fract(uv)-0.5))*vec2(0.2,0.1);
+        float d=min(edge.x,edge.y);
+        float seam=(1.0-smoothstep(0.0,0.005+pixel,d))*min(1.0,0.009/pixel);
+        float bevel=1.0-smoothstep(0.0,0.012+pixel,d);
+        base*=1.0+(0.17*(hash(floor(uv))-0.5)-0.55*seam+0.066*bevel)*(1.0-smoothstep(0.035,0.14,pixel));
+      }
+      if(uPavingSite<1.5){
+        float r=min(length(p-vec2(4.5,5.1)),min(length(p-vec2(2.1,5.1)),length(p-vec2(3.8,8.1))));
+        base=mix(base,vec3(0.135,0.115,0.095)+0.08*step(r,0.27),1.0-smoothstep(0.31,0.31+pixel,r));
+      }
+      albedo=mix(albedo,base,(lane?1.0:1.0-paint)*(1.0-smoothstep(120.0,220.0,dist)));
+    }
+  }
   water *= (1.0 - paint) * (1.0 - green);
 
   // Up close the satellite picture runs out of pixels; broken rock at three scales carries on from it.
@@ -150,6 +211,17 @@ void main() {
   float rough = clamp(steep * 2.2, 0.2, 1.0) * (1.0 - 0.85 * sand) * (1.0 - paint) * (1.0 - 0.6 * green);
   vec2 relief = (d0.gb - 0.5) * 1.6 * near0 + (d1.gb - 0.5) * 2.2 * near + (d2.gb - 0.5) * 1.15 * mid;
   float grain = (d0.r - 0.5) * 0.4 * near0 + (d1.r - 0.5) * 0.55 * near + (d2.r - 0.5) * 0.35 * mid;
+  // World-anchored gravel and wind streaks. Reuse the mipmapped relief field
+  // so subpixel grain filters out in motion and adjacent tiles meet seamlessly.
+  vec4 grit = texture2D(uDetail, mat2(7.0, 4.0, -4.0, 7.0) * vW / 64.0);
+  float closeGround = 1.0 - smoothstep(95.0, 650.0, dist);
+  float bare = (1.0 - paint) * (1.0 - green) * (1.0 - water);
+  float dust = bare * (1.0 - smoothstep(0.12, 0.65, steep));
+  float gravel = (grit.r - 0.5) * 0.50 + (d0.r - 0.5) * 0.26;
+  float drift = texture2D(uDetail, vec2(vW.x + vW.y, vW.y - vW.x) / vec2(64.0, 16.0)).r - 0.5;
+  albedo *= 1.0 + closeGround * (dust * mix(gravel, drift * 0.48, sand) +
+    paint * (0.19 * (grit.r - 0.5) + 0.17 * (d0.r - 0.5)) + green * gravel * 0.46);
+  relief += (grit.gb - 0.5) * closeGround * bare * 0.95;
   // The Hajar is bedded limestone: steep faces break into level bands of harder and softer rock.
   float h1 = uCamY + vRel.y;
   float cliff = smoothstep(0.5, 1.15, steep) * (1.0 - smoothstep(9000.0, 40000.0, dist)) * (1.0 - sand) * smoothstep(0.42, 0.6, d2.r + (d1.r - 0.5) * 0.3);
@@ -408,6 +480,7 @@ export class Terrain {
       uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
       uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
       uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvT: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
+      uPavingSite:{value:0}, uPavingFrame:{value:new THREE.Vector4()},
       uOvC: { value: Array.from({ length: OV_LEVELS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
@@ -546,6 +619,46 @@ export class Terrain {
     }).catch(() => {}).finally(() => { t.shBusy = false; this.shadowBusy--; });
   }
 
+  // Contact height for tyres and paving. Mirror the bicubic vertex shader,
+  // then interpolate on the actual triangle chosen by makeGrid. Cache corner
+  // samples while the same terrain data backs this mesh.
+  surfaceAt(wx, wz) {
+    const [x,z] = worldToTile(wx,wz,16);
+    for (let level=16, div=1; level>=ROOT_Z; level--, div*=2) {
+      const tx=Math.floor(x/div), tz=Math.floor(z/div);
+      const mesh=this.meshes.get(level+'/'+tx+'/'+tz);
+      if (!mesh) continue;
+      const m=mesh.userData, t=m.data, n=this.grid;
+      if (m.sampleSource!==t) {
+        m.sampleSource=t;
+        m.samples=new Float32Array((n+1)**2).fill(NaN);
+      }
+      const f=(x/div-tx)*n, g=(z/div-tz)*n;
+      const i=Math.floor(f), j=Math.floor(g), a=f-i, b=g-j;
+      const corner=(u,v)=>{
+        const index=v*(n+1)+u;
+        if (!Number.isNaN(m.samples[index])) return m.samples[index];
+        const k=256/2**(level-t.z);
+        const px=(tx+u/n)*k-t.x*256+1, pz=(tz+v/n)*k-t.y*256+1;
+        const col=Math.floor(px), row=Math.floor(pz), hx=px-col, hz=pz-row;
+        const weights=q=>[-0.5*q*(1-q)**2,1-2.5*q*q+1.5*q**3,0.5*q+2*q*q-1.5*q**3,0.5*q*q*(q-1)];
+        const ax=weights(hx), az=weights(hz);
+        let height=0;
+        for(let r=0;r<4;r++) for(let c=0;c<4;c++)
+          height+=ax[c]*az[r]*t.heights[Math.min(TEX-1,row+r-1)*TEX+Math.min(TEX-1,col+c-1)];
+        const mask=t.sTex.image.data, p=4*(row*TEX+col)+2;
+        const wet=((1-hz)*((1-hx)*mask[p]+hx*mask[p+4])+hz*((1-hx)*mask[p+4*TEX]+hx*mask[p+4*TEX+4]))/255;
+        const size=mesh.material.uniforms.uSize.value;
+        return m.samples[index]=grade(mesh.position.x+u*size/n,mesh.position.z+v*size/n,
+          Math.max(height,0)*0.5*(1-THREE.MathUtils.smoothstep(wet,0.16,0.5)))*this.exag;
+      };
+      const sides=corner(i+1,j)*a+corner(i,j+1)*b;
+      return a+b<=1 ? sides+corner(i,j)*(1-a-b)
+        : corner(i+1,j)*(1-b)+corner(i,j+1)*(1-a)+corner(i+1,j+1)*(a+b-1);
+    }
+    return this.heightAt(wx,wz);
+  }
+
   // Ground height in world metres (already exaggerated) under a point, from the finest tile in memory.
   heightAt(wx, wz) {
     for (let z = this.manifest.zmax; z >= ROOT_Z; z--) {
@@ -556,7 +669,7 @@ export class Terrain {
       const u = (fx - x) * 256 + 1, v = (fy - y) * 256 + 1;
       const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = t.heights;
       const p = j * TEX + i;
-      return ((h[p] * (1 - a) + h[p + 1] * a) * (1 - b) + (h[p + TEX] * (1 - a) + h[p + TEX + 1] * a) * b) * 0.5 * this.exag;
+      return grade(wx,wz,((h[p] * (1 - a) + h[p + 1] * a) * (1 - b) + (h[p + TEX] * (1 - a) + h[p + TEX + 1] * a) * b) * 0.5) * this.exag;
     }
     return 0;
   }
@@ -614,6 +727,14 @@ export class Terrain {
       for (let i = 0; i < TOWNS; i++) { const t = this.towns[i]; if (t) list[i].set(t.x - cx, t.z - cz, t.r, t.w); else list[i].set(0, 0, 1, 0); }
     }
     s.uGroundColor.value.copy(a.groundColor);
+    s.uPavingSite.value=0;
+    for(const [i,f] of pavingFrames.entries()){
+      const dx=camera.position.x-f.x, dz=camera.position.z-f.z;
+      if(dx*dx+dz*dz>(i===2?1800*1800:400*400)) continue;
+      s.uPavingFrame.value.set(dx,dz,f.u,f.v);
+      s.uPavingSite.value=i+1;
+      break;
+    }
     s.uTime.value = time; s.uCamY.value = camera.position.y;
     this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m4);
@@ -700,7 +821,7 @@ export class Terrain {
         const u = mesh.material.uniforms;
         u.uSize.value = d.size; u.uSkirt.value = d.size * 0.02 + 15;
         u.uOriginMod.value.set(((d.ox % DETAIL_PERIOD) + DETAIL_PERIOD) % DETAIL_PERIOD, ((d.oz % DETAIL_PERIOD) + DETAIL_PERIOD) % DETAIL_PERIOD);
-        mesh.userData.data = null; mesh.userData.shade = undefined; mesh.userData.fresh = true;
+        mesh.userData.sampleSource = null; mesh.userData.data = null; mesh.userData.shade = undefined; mesh.userData.fresh = true;
         this.meshes.set(key, mesh); this.group.add(mesh);
       }
       if (mesh.userData.data !== d.data) {
