@@ -1,15 +1,16 @@
 // Over Oman: a flight over the real country.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { Atmosphere } from './atmosphere.js?v=3';
-import { Terrain } from './terrain.js?v=3';
-import { Built } from './world.js?v=3';
-import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=3';
-import { AircraftStage } from './aircraft.js?v=3';
-import { Hud } from './hud.js?v=3';
-import { Sound } from './audio.js?v=3';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=3';
-import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=3';
+import { Atmosphere } from './atmosphere.js?v=4';
+import { Terrain } from './terrain.js?v=4';
+import { Built } from './world.js?v=4';
+import { Landmarks } from './landmarks.js?v=4';
+import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=4';
+import { AircraftStage } from './aircraft.js?v=4';
+import { Hud } from './hud.js?v=4';
+import { Sound } from './audio.js?v=4';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=4';
+import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=4';
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -58,7 +59,9 @@ terrain.setTowns([
 const world = new THREE.Scene();
 // Roads, towns and airfields ride on the terrain.
 const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w1/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, anisotropy: touch ? 4 : 8 });
-world.add(atmosphere.dome, terrain.group, built.group);
+const landmarks = new Landmarks(renderer, terrain, atmosphere, built, { url: DATA + 'lm1/landmarks.json', range: touch ? 5500 : 9000, heroRange: touch ? 12000 : 20000, shadow: touch ? 1024 : 2048 });
+built.claimed = (x, z) => landmarks.claimed(x, z);
+world.add(atmosphere.dome, terrain.group, built.group, landmarks.group);
 
 const stage = new AircraftStage(renderer, atmosphere, { mapSize: touch ? 1024 : 2048 });
 const plane = stage.plane;
@@ -209,7 +212,7 @@ async function goPlace(p) {
   await jump(() => {
     flight.cancelRoute(); state.tour = null; $('#tourbar').hidden = true; $('#caption').hidden = true;
     // Start a few kilometres short, facing the place.
-    const back = 7000, rad = bearing * Math.PI / 180;
+    const back = p.kind === 'landmark' ? 2600 : 7000, rad = bearing * Math.PI / 180;
     const x = lonToX(p.lon) - Math.sin(rad) * back, z = latToZ(p.lat) + Math.cos(rad) * back;
     flight.place(0, 0, agl, bearing, 130);
     flight.pos.x = x; flight.pos.z = z;
@@ -266,7 +269,7 @@ for (const f of FLIGHTS) {
 
 // Map and logbook.
 let picked = null;
-const KINDS = { city: 'City', town: 'Town', peak: 'Mountain', coast: 'Coast', desert: 'Desert', island: 'Island', sea: 'Sea', canyon: 'Canyon' };
+const KINDS = { city: 'City', town: 'Town', peak: 'Mountain', coast: 'Coast', desert: 'Desert', island: 'Island', sea: 'Sea', canyon: 'Canyon', landmark: 'Landmark' };
 function pick(p) {
   picked = p;
   for (const el of document.querySelectorAll('.pin')) el.classList.toggle('on', el.dataset.id === p.id);
@@ -530,6 +533,7 @@ function frame(now) {
   camera.near = clamp(agl * 0.2, 4, 120); camera.far = 1600000; camera.updateProjectionMatrix();
   terrain.update(camera, state.time);
   built.update(camera, dt);
+  landmarks.update(camera);
   renderer.clear();
   renderer.render(world, camera);
   if (rig.mode !== 2) {
@@ -561,7 +565,8 @@ function frame(now) {
   bar.style.width = '18%';
   try {
     await Promise.all([terrain.init(), hud.loadMap(DATA)]);
-    built.init().catch(() => {});      // the land flies without its roads if they fail to load
+    // The landmarks come first so the town knows which of its boxes they replace; either can fail and the land still flies.
+    landmarks.init().catch(() => {}).then(() => built.init()).catch(() => {});
   } catch (err) {
     $('#ld-msg').textContent = 'The map could not be loaded. Check the connection and reload.';
     throw err;
@@ -584,5 +589,5 @@ function frame(now) {
   else if (tour) { state.tour = tour; setMode('tour'); $('#tour-name').textContent = tour.name; $('#tourbar').hidden = false; setTime(clock.presets[tour.time]); }
   else { $('#title').hidden = false; setMode('title'); }
   syncClock(true);
-  window.__oo = { stage, flight, terrain, built, rig, clock, state, setTime, takeControls, atmosphere };
+  window.__oo = { stage, flight, terrain, built, landmarks, rig, clock, state, setTime, takeControls, atmosphere };
 })();

@@ -51,6 +51,19 @@ export const PLACES = [
   { id: 'rubalkhali', name: 'Rub’ al Khali', ar: 'الربع الخالي', lat: 19.3000, lon: 54.0000, kind: 'desert', rank: 1, note: 'The Empty Quarter: the largest unbroken sand desert on Earth.' },
   { id: 'hallaniyat', name: 'Hallaniyat Islands', ar: 'جزر الحلانيات', lat: 17.5100, lon: 56.0200, kind: 'island', rank: 2 },
   { id: 'adam', name: 'Adam', ar: 'أدم', lat: 22.3800, lon: 57.5300, kind: 'town', rank: 3 },
+  // Landmarks, modelled on their real ground plans (see landmarks.js).
+  { id: 'grandmosque', name: 'Sultan Qaboos Grand Mosque', ar: 'جامع السلطان قابوس الأكبر', lat: 23.5838, lon: 58.3890, kind: 'landmark', rank: 2, note: 'Opened in 2001: a gilded dome fifty metres high, a main minaret of ninety, and four more at the corners of the arcades.' },
+  { id: 'airport', name: 'Muscat International Airport', ar: 'مطار مسقط الدولي', lat: 23.6011, lon: 58.2886, kind: 'landmark', rank: 2, note: 'The terminal opened in 2018, with three piers reaching out between the two runways.' },
+  { id: 'ameen', name: 'Mohammed Al Ameen Mosque', ar: 'جامع محمد الأمين', lat: 23.5784, lon: 58.4140, kind: 'landmark', rank: 3, note: 'White marble on a hill above the expressway, floodlit after dark and seen from across the city.' },
+  { id: 'opera', name: 'Royal Opera House Muscat', ar: 'دار الأوبرا السلطانية مسقط', lat: 23.6142, lon: 58.4680, kind: 'landmark', rank: 3, note: 'Opened in 2011, in pale stone with arcades in the Omani manner.' },
+  { id: 'mutrahfort', name: 'Mutrah Fort', ar: 'قلعة مطرح', lat: 23.6205, lon: 58.5671, kind: 'landmark', rank: 3, note: 'A sixteenth-century fort on the rocks above the corniche.' },
+  { id: 'alalam', name: 'Al Alam Palace', ar: 'قصر العلم', lat: 23.6151, lon: 58.5951, kind: 'landmark', rank: 3, note: 'The ceremonial palace, its gold and blue columns facing the old town, with the forts of Al Jalali and Al Mirani guarding the harbour on either side.' },
+  { id: 'nakhalfort', name: 'Nakhal Fort', ar: 'قلعة نخل', lat: 23.3946, lon: 57.8287, kind: 'landmark', rank: 3, note: 'A fort wrapped round a rock outcrop at the foot of the mountains.' },
+  { id: 'nizwafort', name: 'Nizwa Fort', ar: 'قلعة نزوى', lat: 22.9332, lon: 57.5300, kind: 'landmark', rank: 3, note: 'Built in the 1650s round a great drum of a tower.' },
+  { id: 'bahlafort', name: 'Bahla Fort', ar: 'قلعة بهلاء', lat: 22.9645, lon: 57.3008, kind: 'landmark', rank: 3, note: 'Mud-brick walls and towers on a stone base, on the World Heritage list since 1987.' },
+  { id: 'jabrin', name: 'Jabrin Castle', ar: 'حصن جبرين', lat: 22.9152, lon: 57.2490, kind: 'landmark', rank: 2, note: 'A seventeenth-century palace standing alone among the date palms.' },
+  { id: 'soharmosque', name: 'Sultan Qaboos Grand Mosque, Sohar', ar: 'جامع السلطان قابوس بصحار', lat: 24.3127, lon: 56.7569, kind: 'landmark', rank: 3, note: 'A newer grand mosque, with a tiled dome in turquoise and four minarets.' },
+  { id: 'salalahmosque', name: 'Sultan Qaboos Mosque, Salalah', ar: 'جامع السلطان قابوس بصلالة', lat: 17.0172, lon: 54.0939, kind: 'landmark', rank: 3, note: 'The great mosque in the middle of Salalah.' },
 ];
 
 // Guided flights. Each leg: [lat, lon, height above ground in metres, place id to caption (optional)].
@@ -74,6 +87,12 @@ export const FLIGHTS = [
     legs: [[23.660, 58.440, 900], [23.632, 58.545, 420, 'muttrah'], [23.622, 58.600, 380, 'muscat'], [23.565, 58.655, 450, 'qantab'], [23.525, 58.735, 380, 'khayran'], [23.440, 58.800, 700, 'sifah']],
   },
   {
+    id: 'landmarks', name: 'Landmarks of the capital',
+    blurb: 'Low past the airport, the Grand Mosque and the Opera House to Mutrah Fort and Al Alam Palace.',
+    speed: 120, time: 'morning',
+    legs: [[23.612, 58.225, 500], [23.596, 58.283, 300, 'airport'], [23.590, 58.345, 300], [23.5815, 58.386, 230, 'grandmosque'], [23.581, 58.412, 260, 'ameen'], [23.609, 58.464, 240, 'opera'], [23.630, 58.520, 320], [23.6245, 58.566, 230, 'mutrahfort'], [23.6195, 58.594, 220, 'alalam'], [23.598, 58.640, 500]],
+  },
+  {
     id: 'sands', name: 'The red sands',
     blurb: 'Low over the long dune ridges of the Sharqiyah Sands.',
     speed: 200, time: 'evening',
@@ -91,6 +110,8 @@ export const FLIGHTS = [
 export const STARTS = {
   muscat: [300, 700], khasab: [45, 900], khorsham: [80, 600], shams: [330, 900], ghul: [30, 700], akhdar: [300, 900],
   sands: [180, 500], salalah: [60, 800], masirah: [200, 900], sur: [120, 700], nizwa: [330, 900], rubalkhali: [250, 700],
+  grandmosque: [60, 260], airport: [300, 420], ameen: [200, 280], opera: [330, 260], mutrahfort: [200, 260], alalam: [10, 240],
+  nakhalfort: [200, 280], nizwafort: [60, 240], bahlafort: [330, 260], jabrin: [330, 240], soharmosque: [250, 260], salalahmosque: [20, 260],
 };
 
 // Built-up ground that lights up after dark: [lat, lon, radius km, strength]. Towns in PLACES are

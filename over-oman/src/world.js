@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=3';
-import { SKY_GLSL } from './atmosphere.js?v=3';
+import { tileOrigin, worldToTile } from './geo.js?v=4';
+import { SKY_GLSL } from './atmosphere.js?v=4';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -597,6 +597,8 @@ export class Built {
       pos[i * 4] = dv.getUint16(o, true) * k; pos[i * 4 + 2] = dv.getUint16(o + 2, true) * k; pos[i * 4 + 3] = dv.getUint8(o + 8) / 256 * Math.PI;
       dim[i * 4] = dv.getUint16(o + 4, true) * 0.05; dim[i * 4 + 1] = dv.getUint16(o + 6, true) * 0.05; dim[i * 4 + 2] = dv.getUint8(o + 9) * 0.5;
       dim[i * 4 + 3] = dv.getUint8(o + 11) + 256 * kind;
+      // A building that has been modelled as a landmark stands down: no box, no roof patch, no shadow of its own.
+      if (this.claimed && this.claimed(t.ox + pos[i * 4], t.oz + pos[i * 4 + 2])) { dim[i * 4] = dim[i * 4 + 1] = dim[i * 4 + 2] = 0; dim[i * 4 + 3] = dv.getUint8(o + 11); continue; }
       if (kind === 1) mosques++;
     }
     t.count = n; t.pos = pos; t.dim = dim;
