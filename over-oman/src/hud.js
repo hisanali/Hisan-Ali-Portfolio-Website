@@ -1,8 +1,8 @@
 // Instruments, the round map and the names that float over the land.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { lonToX, latToZ, worldToTile } from './geo.js?v=9';
-import { PLACES } from './places.js?v=9';
+import { lonToX, latToZ, worldToTile } from './geo.js?v=10';
+import { PLACES } from './places.js?v=10';
 
 const $ = (s) => document.querySelector(s);
 const fmt = new Intl.NumberFormat('en');

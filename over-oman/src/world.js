@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=9';
-import { SKY_GLSL } from './atmosphere.js?v=9';
+import { tileOrigin, worldToTile } from './geo.js?v=10';
+import { SKY_GLSL } from './atmosphere.js?v=10';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -260,6 +260,7 @@ uniform sampler2D uShadow;
 uniform vec4 uSUv;
 uniform float uShadowAmt, uTile, uRange;
 attribute vec4 iPos, iDim;
+attribute float iLow;
 varying vec3 vRel, vN;
 varying vec4 vWall;
 varying vec4 vInfo;
@@ -267,8 +268,8 @@ varying vec2 vHalf;
 void main() {
   float hl = iDim.x, hs = iDim.y, h = iDim.z;
   float c = cos(iPos.w), s = sin(iPos.w);
-  // The box goes well into the ground so a building on a slope has no gap under it.
-  vec3 l = vec3(position.x * hl, position.y > 0.5 ? h : -(2.0 + 0.3 * (hl + hs)), position.z * hs);
+  // The box goes well into the ground so a building on a slope has no gap under it: as far as its lowest corner on a steep one.
+  vec3 l = vec3(position.x * hl, position.y > 0.5 ? h : -max(2.0 + 0.3 * (hl + hs), iLow), position.z * hs);
   vec4 mv = modelViewMatrix * vec4(iPos.x + c * l.x - s * l.z, iPos.y + l.y, iPos.z + s * l.x + c * l.z, 1.0);
   vec4 centre = modelViewMatrix * vec4(iPos.xyz, 1.0);
   vN = vec3(c * normal.x - s * normal.z, normal.y, s * normal.x + c * normal.z);
@@ -991,6 +992,7 @@ export class Built {
     }
     t.count = n; t.pos = pos; t.dim = dim;
     t.iPos = new THREE.InstancedBufferAttribute(pos, 4); t.iDim = new THREE.InstancedBufferAttribute(dim, 4);
+    t.low = new Float32Array(n); t.iLow = new THREE.InstancedBufferAttribute(t.low, 1);
     const sphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
     const make = (base, material, order, parent) => {
       const g = new THREE.InstancedBufferGeometry();
@@ -1008,6 +1010,7 @@ export class Built {
     const mat = this.boxMaterial.clone();
     mat.uniforms = Object.assign({ uShadow: { value: this.terrain.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 }, uTile: { value: t.size } }, this.lightUniforms);
     t.boxes = make(this.box, mat, 0, this.group);
+    t.boxes.geometry.setAttribute('iLow', t.iLow);
     t.boxes.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
     t.boxes.visible = false;
     if (mosques) {
@@ -1065,11 +1068,15 @@ export class Built {
     for (let i = 0; i < t.count; i++) {
       const x = pos[i * 4], z = pos[i * 4 + 2], a = pos[i * 4 + 3], c = Math.cos(a), s = Math.sin(a), hl = dim[i * 4], hs = dim[i * 4 + 1];
       const ax = c * hl, az = s * hl, bx = -s * hs, bz = c * hs;
-      const y = Math.max(at(x, z), at(x + ax + bx, z + az + bz), at(x + ax - bx, z + az - bz), at(x - ax + bx, z - az + bz), at(x - ax - bx, z - az - bz));
+      const g0 = at(x, z), g1 = at(x + ax + bx, z + az + bz), g2 = at(x + ax - bx, z + az - bz), g3 = at(x - ax + bx, z - az + bz), g4 = at(x - ax - bx, z - az - bz);
+      // On the highest ground under it, so no corner is buried; on a steep slope cut into the hill instead of perched on its
+      // top edge, with the wall carried down to the lowest corner.
+      const y = Math.min(Math.max(g0, g1, g2, g3, g4), g0 + Math.max(3, 0.4 * dim[i * 4 + 2]));
       pos[i * 4 + 1] = y;
+      t.low[i] = y - Math.min(g0, g1, g2, g3, g4) + 1.5;
       if (y < lo) lo = y; if (y > hi) hi = y;
     }
-    t.iPos.needsUpdate = true;
+    t.iPos.needsUpdate = true; t.iLow.needsUpdate = true;
     if (t.count) { const b = t.boxes.geometry.boundingSphere; b.center.y = (lo + hi) / 2; b.radius = Math.hypot(t.size * 0.75, (hi - lo) / 2 + 150); }
     if (t.mosques) {
       const { dp, mp, list } = t.mosques;

@@ -1,11 +1,12 @@
 """Put the gap-filled tiles out under new names.
 
-The Sentinel-2 composite has gaps over land (cloud on the high peaks, bright roofs). The first
-build read every gap as sea, which left sea-level pits on the mountains. `build_tiles.py gaps`
-rebuilds the nodes that have such gaps; this pass runs the Copernicus repair over the result and
-writes whatever now differs from what is being served.
+The Sentinel-2 composite has gaps over land (cloud on the high peaks, bright roofs and sand on
+the shore). The first build read every gap as sea, which left sea-level pits on the mountains and
+fishing villages standing in the water; it also read some dark roofs as ponds. `build_tiles.py
+gaps` rebuilds the nodes concerned; this pass runs the Copernicus repair over the result and writes
+whatever now differs from what is being served.
 
-    python3 build_tiles.py gaps --to WORK/gaps
+    OVER_OMAN_BUILDINGS=<input-dir>/buildings.npz python3 build_tiles.py gaps --to WORK/gaps
     python3 publish_gaps.py WORK <over-oman/data/v1>
 
 Writes  h3/{z}/{x}/{y}.webp + h3/index.json   heights (served ahead of h2 and h)

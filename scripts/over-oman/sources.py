@@ -3,6 +3,7 @@
 Elevation: Mapzen/Tilezen "Terrarium" terrain tiles on AWS Open Data.
 Imagery:   ESA WorldCover 2021 Sentinel-2 annual RGB+NIR composites on AWS Open Data.
 Border:    Natural Earth 10m admin-0 (public domain).
+Survey:    Copernicus DEM GLO-30 on AWS Open Data, as a second opinion on where the sea is.
 
 Everything fetched is cached under CACHE so the build can be re-run offline.
 """
@@ -204,3 +205,54 @@ def s2_sample(lon, lat, ovr):
     out = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
     nearest = m[:, np.round(fy).astype(np.int32), np.round(fx).astype(np.int32)]
     return np.where(valid, out, nearest)
+
+
+# ---------- a second survey ----------
+
+COP30 = 'https://copernicus-dem-30m.s3.amazonaws.com/{n}/{n}.tif'
+
+
+def cop_cell(lat, lon):
+    """One degree of the Copernicus GLO-30 surface as an int16 memmap [3600, 3600] in decimetres,
+    north row first, or None over open sea where there is no cell."""
+    p = os.path.join(CACHE, 'cop30', 'N%02dE%03d' % (lat, lon))
+    if os.path.exists(p + '.npy'):
+        return np.load(p + '.npy', mmap_mode='r')
+    if os.path.exists(p + '.tif.none'):
+        return None
+    if not os.path.exists(p + '.tif'):
+        import urllib.error
+        n = 'Copernicus_DSM_COG_10_N%02d_00_E%03d_00_DEM' % (lat, lon)
+        try:
+            _fetch(COP30.format(n=n), p + '.tif')
+        except RuntimeError as e:
+            if '403' in str(e) or '404' in str(e):
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                open(p + '.tif.none', 'w').close()
+                return None
+            raise
+    import rasterio
+    a = rasterio.open(p + '.tif').read(1)
+    assert a.shape == (3600, 3600), (p, a.shape)
+    tmp = p + '.part%d.npy' % os.getpid()
+    np.save(tmp, np.clip(np.round(a * 10.0), -32000, 32000).astype(np.int16))
+    os.replace(tmp, p + '.npy')
+    return np.load(p + '.npy', mmap_mode='r')
+
+
+def cop_sample(lon, lat):
+    """Copernicus height in metres at the nearest sample to each lon/lat; 0 where there is no cell."""
+    lon = np.asarray(lon, np.float64)
+    lat = np.asarray(lat, np.float64)
+    out = np.zeros(lon.shape, np.float32)
+    lo, la = np.floor(lon).astype(np.int32), np.floor(lat).astype(np.int32)
+    for key in np.unique(la.astype(np.int64) * 1000 + lo):
+        cla, clo = int(key // 1000), int(key % 1000)
+        cell = cop_cell(cla, clo)
+        if cell is None:
+            continue
+        m = (la == cla) & (lo == clo)
+        r = np.clip(np.round((cla + 1 - lat[m]) * 3600).astype(np.int32), 0, 3599)
+        c = np.clip(np.round((lon[m] - clo) * 3600).astype(np.int32), 0, 3599)
+        out[m] = cell[r, c] / 10.0
+    return out

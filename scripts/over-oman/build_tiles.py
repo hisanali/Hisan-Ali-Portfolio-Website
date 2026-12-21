@@ -12,6 +12,8 @@ Usage:
   build_tiles.py plan            # choose nodes, print counts
   build_tiles.py build [--only z/x/y] [--jobs N]
   build_tiles.py gaps --to DIR   # rebuild the published nodes that have land the composite never saw
+
+OVER_OMAN_BUILDINGS names buildings.npz from fetch_overture.py; with it, a dark roof read as a pond is ground.
 """
 import argparse
 import json
@@ -51,6 +53,7 @@ HERO_BOXES = [
 OVR = {12: 2, 11: 4, 10: 8}          # composite decimation per zoom; 16 below
 ALBEDO_GAIN = 1.7
 SEA_LEVEL_MAX = 6.0                  # metres: water in the composite must also be this low
+SEA_SURVEY_MAX = 0.5                 # metres: a gap in the composite is sea where the Copernicus surface is this low
 
 
 def srgb(x):
@@ -106,12 +109,69 @@ def node_stats(z, x, y):
     return float(hi - lo), float(water.mean())
 
 
-def water_mask(a, h_land):
+def water_mask(a, h_land, lon=None, lat=None):
     # A gap in the composite is open sea only where the ground is at sea level too. The composite
-    # also has gaps over land (cloud on the high peaks, bright roofs), and those are ground.
+    # also has gaps over land (cloud on the high peaks, bright roofs and sand on the shore), and
+    # those are ground. On low ground a second survey says which it is, when positions are given.
     ndwi = (a[1] - a[3]) / np.maximum(a[1] + a[3], 1.0)
-    nodata = a[0] <= 0
-    return (nodata | (ndwi > 0.0)) & (h_land <= SEA_LEVEL_MAX)
+    low = h_land <= SEA_LEVEL_MAX
+    gap = (a[0] <= 0) & low
+    if lon is not None and gap.any():
+        gap[gap] = S.cop_sample(lon[gap], lat[gap]) <= SEA_SURVEY_MAX
+    return gap | ((ndwi > 0.0) & low)
+
+
+# Mapped buildings, to tell a dark roof from a pond: world x and z of each, sorted by zoom-10 tile.
+_built = None
+WORLD_W = 40075016.686 * math.cos(math.radians(21.5))
+WORLD_U0 = (56.0 + 180.0) / 360.0
+WORLD_V0 = (1.0 - math.asinh(math.tan(math.radians(21.5))) / math.pi) / 2.0
+POND_MAX = 250000.0                  # square metres: a larger sheet of water is not a roof
+
+
+def built():
+    global _built
+    if _built is None:
+        p = os.environ.get('OVER_OMAN_BUILDINGS')
+        if not p or not os.path.exists(p):
+            _built = (np.zeros(0, np.int64), np.zeros((0, 2)))
+        else:
+            rec = np.load(p)['rec']
+            u, v = rec[:, 0] / WORLD_W + WORLD_U0, rec[:, 1] / WORLD_W + WORLD_V0
+            key = np.floor(u * 1024).astype(np.int64) * 4096 + np.floor(v * 1024).astype(np.int64)
+            o = np.argsort(key, kind='stable')
+            _built = (key[o], np.column_stack([u[o], v[o]]))
+    return _built
+
+
+def roof_ponds(water, z, x, y, ss):
+    """Small sheets of 'water' wholly inside the tile that have a mapped building standing in them:
+    a dark roof or its shadow, read as water by its colour."""
+    key, uv = built()
+    if not len(key) or not water.any():
+        return None
+    n = water.shape[0]
+    s10 = 1 << (z - 10)
+    k = (x // s10) * 4096 + (y // s10)
+    a, b = np.searchsorted(key, [k, k + 1])
+    if a == b:
+        return None
+    # pixel of each building: pixel centres sit at (index + 0.5) / ss - 3 of a 512 px tile
+    px = ((uv[a:b, 0] * (1 << z) - x) * 512.0 + 3.0) * ss
+    py = ((uv[a:b, 1] * (1 << z) - y) * 512.0 + 3.0) * ss
+    ok = (px >= 0) & (px < n) & (py >= 0) & (py < n)
+    if not ok.any():
+        return None
+    lab, count = ndimage.label(water)
+    hit = np.unique(lab[py[ok].astype(int), px[ok].astype(int)])
+    hit = hit[hit > 0]
+    if not len(hit):
+        return None
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    size = np.bincount(lab.ravel(), minlength=count + 1)
+    metres = WORLD_W / ((1 << z) * 512.0 * ss)
+    hit = [i for i in hit if i not in edge and size[i] * metres * metres <= POND_MAX]
+    return np.isin(lab, hit) if hit else None
 
 
 def plan(verbose=True):
@@ -280,10 +340,13 @@ def build_node(key, want_colour=True):
     # Lowest ground within two samples: sea under a cliff still counts as sea level, while a
     # shadowed slope high in the mountains does not.
     h_at = ndimage.map_coordinates(ndimage.minimum_filter(h, 5 if z >= 11 else 7), [gy, gx], order=1, mode='nearest')
-    water = water_mask(a, h_at)
+    water = water_mask(a, h_at, lon, lat)
     # close pinholes and specks so the shore reads cleanly
     if z >= 10:
         water = ndimage.binary_opening(ndimage.binary_closing(water, iterations=1), iterations=1)
+        roofs = roof_ponds(water, z, x, y, ss)
+        if roofs is not None:
+            water &= ~roofs
     wf = water.astype(np.float32)
 
     def reduce(arr, f):
@@ -301,7 +364,7 @@ def build_node(key, want_colour=True):
     files = {'h': himg}
     # land the composite never saw
     hole = (a[0] <= 0) & ~water
-    files['gaps'] = int(hole.sum())
+    files['gaps'] = int(hole.sum()) + (int(roofs.sum()) if z >= 10 and roofs is not None else 0)
     if want_colour:
         land = np.clip(a[:3] / 10000.0 * ALBEDO_GAIN, 0.0, 1.0)          # linear albedo
         if hole.any():
@@ -361,6 +424,7 @@ def gaps(out, jobs):
     manifest = json.load(open(os.path.join(OUT, 'manifest.json')))
     items = [((int(z), x, y), c, out) for z, v in manifest['nodes'].items() for x, y, c in v]
     sea_fill()
+    print('mapped buildings', len(built()[0]), flush=True)
     hit = []
     with Pool(jobs) as pool:
         for i, (key, n) in enumerate(pool.imap_unordered(_gap_job, items, chunksize=4)):

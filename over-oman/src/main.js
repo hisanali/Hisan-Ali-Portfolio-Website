@@ -1,16 +1,16 @@
 // Over Oman: a flight over the real country.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { Atmosphere } from './atmosphere.js?v=9';
-import { Terrain } from './terrain.js?v=9';
-import { Built } from './world.js?v=9';
-import { Landmarks } from './landmarks.js?v=9';
-import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=9';
-import { AircraftStage } from './aircraft.js?v=9';
-import { Hud } from './hud.js?v=9';
-import { Sound } from './audio.js?v=9';
-import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=9';
-import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=9';
+import { Atmosphere } from './atmosphere.js?v=10';
+import { Terrain } from './terrain.js?v=10';
+import { Built } from './world.js?v=10';
+import { Landmarks } from './landmarks.js?v=10';
+import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=10';
+import { AircraftStage } from './aircraft.js?v=10';
+import { Hud } from './hud.js?v=10';
+import { Sound } from './audio.js?v=10';
+import { PLACES, FLIGHTS, STARTS, LIGHTS } from './places.js?v=10';
+import { sunPosition, sunTimes, sunVector, MUSCAT, lonToX, latToZ } from './geo.js?v=10';
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
