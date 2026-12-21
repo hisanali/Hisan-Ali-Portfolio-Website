@@ -51,7 +51,7 @@ assert((await toolsHub.text()).includes('hub-studios'), 'Tools hub is missing th
 const playHub = await fetch('https://hisanali.com/games/');
 assert(playHub.ok, `Play hub returned ${playHub.status}`);
 const playHtml = await playHub.text();
-assert(playHtml.includes('p-quick') && playHtml.includes('/nightdrift/'), 'Play hub is missing the quick games or Night Drift');
+assert(playHtml.includes('p-quick') && playHtml.includes('p-big is-lead" href="/over-oman/') && !playHtml.includes('/nightdrift/'), 'Play hub has an outdated game lineup');
 assert(playHtml.includes('href="/empire-street/"'), 'Play hub is missing Empire Street');
 const empireScript = (await readFile('.vercel/site-static/empire-street/index.html', 'utf8')).match(/src="\.\/(assets\/[^"]+\.js)"/)?.[1];
 assert(empireScript && (await fetch(`https://hisanali.com/empire-street/${empireScript}`)).ok, 'Empire Street game script is not live');

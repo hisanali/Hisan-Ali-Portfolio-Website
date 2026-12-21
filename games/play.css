@@ -123,19 +123,14 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 .p-big:hover .p-go, .p-big:focus-visible .p-go, .p-big.is-lead .p-go { opacity: 1; transform: none; }
 @media (hover: none) { .p-go { opacity: 1; transform: none; } }
 
-/* lead + stack */
-.p-drive { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+/* Featured games */
+
 .p-big.is-lead .p-big-img { flex: 1; aspect-ratio: auto; min-height: 300px; }
 .p-big.is-lead .p-big-txt { padding: 18px 20px 20px; }
 .p-big.is-lead .p-big-txt > b { font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -.045em; }
 .p-big.is-lead .p-big-txt > span:not(.p-tags) { max-width: 36em; font-size: 15.5px; }
 .p-big.is-lead .p-go { padding: 10px 14px; color: #0d1122; background: var(--sun); box-shadow: 0 3px 0 #b98700; font-size: 14px; }
-.p-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.p-stack .p-big-txt > span:not(.p-tags) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-/* a featured card in the stack runs its full width, the picture beside the words */
-.p-stack .p-big.is-wide { grid-column: 1 / -1; flex-direction: row; }
-.p-stack .p-big.is-wide .p-big-img { flex: 0 0 46%; aspect-ratio: auto; min-height: 176px; }
-.p-stack .p-big.is-wide .p-big-txt { flex: 1; align-content: center; }
+
 .p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .p-worlds .p-big-img { aspect-ratio: 16 / 10; }
 
@@ -145,9 +140,9 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 .p-build .p-big.is-lead .p-big-txt { flex: 1; align-content: center; padding: 26px 28px; }
 
 @media (max-width: 1100px) {
-  .p-drive { grid-template-columns: 1fr; }
+
   .p-big.is-lead .p-big-img { aspect-ratio: 16 / 9; min-height: 0; }
-  .p-stack { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
   .p-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
@@ -155,15 +150,15 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
   .p-build .p-big.is-lead .p-big-img { flex: none; }
   .p-build .p-big.is-lead .p-big-txt { padding: 18px 20px 20px; }
 }
-@media (max-width: 860px) { .p-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 @media (max-width: 560px) {
-  .p-stack, .p-grid { grid-template-columns: 1fr; gap: 12px; }
-  .p-stack .p-big, .p-grid .p-big { flex-direction: row; }
-  .p-stack .p-big-img, .p-grid .p-big-img { flex: 0 0 38%; aspect-ratio: auto; min-height: 128px; }
-  .p-stack .p-big-txt, .p-grid .p-big-txt { align-content: center; padding: 12px 14px; }
-  .p-stack .p-big-txt > b, .p-grid .p-big-txt > b { font-size: 19px; }
-  .p-stack .p-big-txt > span:not(.p-tags), .p-grid .p-big-txt > span:not(.p-tags) { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
-  .p-stack .p-tags, .p-grid .p-tags, .p-stack .p-go, .p-grid .p-go { display: none; }
+  .p-grid { grid-template-columns: 1fr; gap: 12px; }
+  .p-grid .p-big { flex-direction: row; }
+  .p-grid .p-big-img { flex: 0 0 38%; aspect-ratio: auto; min-height: 128px; }
+  .p-grid .p-big-txt { align-content: center; padding: 12px 14px; }
+  .p-grid .p-big-txt > b { font-size: 19px; }
+  .p-grid .p-big-txt > span:not(.p-tags) { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
+  .p-grid .p-tags, .p-grid .p-go { display: none; }
 }
 
 /* ---------- quick games library ---------- */
@@ -243,4 +238,43 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
   .p-worlds .p-big-txt > span:not(.p-tags) { display: none; }
   .p-worlds .p-big-img { flex: none; aspect-ratio: 16 / 10; min-height: 0; }
   .p-worlds .p-big-txt { padding: 10px 12px 12px; align-content: start; }
+}
+
+/* Flight and driving features, followed by three compact covers. */
+.p-drive { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; }
+.p-drive .p-big {
+  grid-column:span 4; min-height:clamp(190px,17vw,270px);
+  justify-content:flex-end; color:white; background:#0b1220; isolation:isolate;
+}
+.p-drive .is-lead { grid-column:span 7; }
+.p-drive .p-big:nth-child(2) { grid-column:span 5; }
+.p-drive .p-big:nth-child(-n+2) { min-height:clamp(370px,34vw,540px); }
+.p-drive .p-big .p-big-img { position:absolute; inset:0; aspect-ratio:auto; z-index:-1; }
+.p-drive .p-big-img::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(0deg,rgba(4,10,23,.96),rgba(4,10,23,.58) 24%,transparent 58%);
+}
+.p-drive .p-big .p-big-txt { padding:clamp(18px,2vw,34px); gap:7px; }
+.p-drive .p-big-txt > small { color:#fff; text-shadow:0 1px 5px #000; }
+.p-drive .p-big-txt > b { font-size:clamp(24px,2.3vw,36px); letter-spacing:-.045em; }
+.p-drive .p-big:nth-child(2) b { font-size:clamp(38px,4vw,68px); }
+.p-drive .is-lead .p-big-txt > b { font-size:clamp(52px,5.6vw,94px); line-height:1; }
+.p-drive .p-big .p-big-txt > span { display:none; }
+.p-drive .p-big:nth-child(-n+2) .p-big-txt > span:not(.p-tags) {
+  display:block; color:#f2f5ff; max-width:46ch; font-size:15px; line-height:1.4;
+}
+.p-drive .p-big .p-go { opacity:1; transform:none; top:16px; right:16px; }
+.p-drive .p-big:not(.is-lead) .p-go { background:white; color:#0d1122; }
+.p-drive .p-big:nth-child(2) .p-go { padding:10px 14px; font-size:14px; }
+.p-drive .p-big:nth-child(n+3) img { transform:scale(1.17); }
+.p-drive .p-big:nth-child(n+3):hover img { transform:scale(1.21); }
+@media (max-width:760px) {
+  .p-drive { grid-template-columns:1fr; gap:12px; }
+  .p-drive .p-big:nth-child(n) { grid-column:1; min-height:170px; }
+  .p-drive .is-lead .p-big-img img { height:84%; mask-image:linear-gradient(black 72%,transparent); }
+  .p-drive .is-lead .p-big-img { background:#070e1b; }
+  .p-drive .p-big.is-lead { min-height:clamp(330px,85vw,430px); }
+  .p-drive .p-big:nth-child(2) { min-height:clamp(260px,65vw,370px); }
+  .p-drive .p-big:nth-child(-n+2) .p-big-txt > span:not(.p-tags) { font-size:14px; }
+  .p-drive .p-big-img::after { background:linear-gradient(0deg,#060c19ed,rgba(4,10,23,.65) 29%,transparent 65%); }
 }
