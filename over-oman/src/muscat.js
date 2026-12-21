@@ -1,3 +1,4 @@
+import {bilad} from './bilad.js';
 import {quplaza} from './qurum-complex.js';
 import {mom} from './mall-muscat.js';
 import {bahja} from './bahja.js';
@@ -16,7 +17,7 @@ const regionalParking=Object.values(retailPlans).map(p=>{
   });
   return {x:p.x,z:p.z,cars};
 });
-regionalParking.push(bahja,mom,quplaza);
+regionalParking.push(bahja,mom,quplaza,bilad);
 regionalParking.push({x:forecourt.x,z:forecourt.z,cars:forecourt.stalls.flatMap(([x,z],i)=>{
   const dir=i%4?1:-1;
   return (i*17)%13<6?[[forecourt.x+x,forecourt.z+z,.587*dir,-.81*dir,i*19]]:[];

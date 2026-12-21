@@ -1,6 +1,6 @@
 import {quayGLSL} from './corniche-plan.js';
 import {retailPlans} from './retail-plans.js?v=24';
-import { grade, gradeShader } from './site-grades.js?v=30';
+import { grade, gradeShader } from './site-grades.js?v=31';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 

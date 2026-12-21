@@ -1,3 +1,4 @@
+import {bilad,modelBilad} from './bilad.js';
 import {quplaza,modelQurum} from './qurum-complex.js';
 import {mom,modelMall} from './mall-muscat.js';
 import {bahja,modelBahja} from './bahja.js';
@@ -17,8 +18,9 @@ import * as THREE from '/evermile/vendor/three.module.js';
 import { plans } from './muscat-plans.js?v=2';
 
 const WHITE=11, GLASS=17, STONE=20, CLARET=21, GRAPHITE=22, TRIM=23, CREAM=24;
+const specialPlans={bilad,quplaza,mom,bahja};
 function site(id,r) {
-  const {x,z,ring}=id==="quplaza"?quplaza:id==="mom"?mom:id==="bahja"?bahja:blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||plans[id];
+  const {x,z,ring}=specialPlans[id]||blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||plans[id];
   const s={id,x,z,r,hero:1,a:[[0,0,Math.min(20,r/5)]],p:[],signs:[]};
   const solid=(style,base,h,points,anchor=0)=>s.p.push([0,anchor,style,base,h,0.4,base>0?1:0,points]);
   // Each front follows one specific mapped edge. +depth points towards the street.
@@ -53,7 +55,8 @@ function site(id,r) {
       }
     }
   }
-  if(id==="quplaza")modelQurum(s,front,solid);
+  if(id==="bilad")modelBilad(s,front,solid);
+  else if(id==="quplaza")modelQurum(s,front,solid);
   else if(id==="mom")modelMall(s,solid);
   else if(id==="bahja")modelBahja(s,front,solid);
   else if(blocks[id])cityExterior(s,front,solid);
@@ -119,7 +122,7 @@ export function addMuscatSites(data){
     branch.id='bella-'+p.id;
     data.sites.push(branch);
   }
-  for(const [id,r] of Object.entries({quplaza:135,mom:335,bahja:155,zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
+  for(const [id,r] of Object.entries({bilad:146,quplaza:135,mom:335,bahja:155,zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
     const s=site(id,r);
     if(id!=='qurm') data.claims.push(s.x,s.z);
     data.sites.push(s);
