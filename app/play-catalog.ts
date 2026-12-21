@@ -29,10 +29,10 @@ type Quick = {
 /* 3D games that open on their own page */
 export const bigGames: Big[] = [
   { href: '/over-oman/', name: 'Over Oman', kind: 'Flight simulator', text: 'Fly a jet over the fjords of Musandam and the peaks of Jebel Shams, mapped from satellite imagery.', group: 'drive', img: '/games/thumbs/over-oman.webp', w: 1000, h: 750, tags: ['Flying', 'Real map'], tone: '#f2bd72' },
-  { href: '/afterdark/', name: 'Afterdark', kind: 'Driving · Open world', text: 'Race the clock or take a midnight drive along the coast.', group: 'drive', img: '/games/thumbs/afterdark-wide.webp', w: 1200, h: 675, tags: ['Open world', 'Day and night', 'Garage'], tone: '#35e8ff' },
+  { href: '/afterdark/', name: 'Afterdark', kind: 'Driving · Open world', text: 'Race the clock or take a midnight drive along the coast.', group: 'drive', img: '/games/thumbs/afterdark-wide.webp?v=cover2', w: 1200, h: 675, tags: ['Open world', 'Day and night', 'Garage'], tone: '#35e8ff' },
   { href: '/evermile/', name: 'Evermile', kind: 'Driving · Endless', text: 'Take the scenic route. An endless drive through open hills, changing seasons and times of day, in a coupe you can restyle.', group: 'drive', img: '/games/thumbs/sm/evermile.webp', w: 560, h: 420, tags: ['Endless', 'Seasons'], tone: '#e0843a' },
-  { href: '/duneglider/', name: 'Dune Glider', kind: 'Flying · Golden hour', text: 'Soar a hang glider over desert dunes. Dive for speed, climb the ridges, fly eighteen pylon gates and find the oasis.', group: 'drive', img: '/games/thumbs/sm/duneglider.webp', w: 560, h: 420, tags: ['Flying', 'Air race'], tone: '#ffb347' },
-  { href: '/reefdive/', name: 'Reef Dive', kind: 'Exploration · Underwater', text: 'Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish and watch your air.', group: 'drive', img: '/games/thumbs/sm/reefdive.webp', w: 560, h: 420, tags: ['Underwater', 'Pearls'], tone: '#3fd8ff' },
+  { href: '/duneglider/', name: 'Dune Glider', kind: 'Flying · Golden hour', text: 'Soar a hang glider over desert dunes. Dive for speed, climb the ridges, fly eighteen pylon gates and find the oasis.', group: 'drive', img: '/games/thumbs/sm/duneglider.webp?v=cover2', w: 560, h: 420, tags: ['Flying', 'Air race'], tone: '#ffb347' },
+  { href: '/reefdive/', name: 'Reef Dive', kind: 'Exploration · Underwater', text: 'Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish and watch your air.', group: 'drive', img: '/games/thumbs/sm/reefdive.webp?v=cover2', w: 560, h: 420, tags: ['Underwater', 'Pearls'], tone: '#3fd8ff' },
   { href: '/empire-street/', name: 'Empire Street', kind: 'Tycoon · 3D city', text: 'Start with one burger grill and build a business empire: coffee shops, cinemas, hotels and an airport across nine districts, and a home of your own. Day and night, a snowy winter and calm music. Play solo or share a room code with up to five friends to build and return to the same street.', group: 'build', img: '/games/thumbs/empire-street.webp', w: 1000, h: 750, tags: ['Online co-op', 'Saves progress', 'Phone first'], tone: '#ef5b45' },
   { href: '/football/', name: 'Football', kind: 'Football · 5, 7 or 11 a side', text: 'A full 3D match: dribble, pass, shoot and tackle against computer teams in a packed stadium.', group: 'match', img: '/games/thumbs/sm/football.webp', w: 560, h: 420, tags: ['Full match'], tone: '#0f7a3e' },
   { href: '/penalty/', name: 'Penalty', kind: 'Football · Shootout', text: 'Swipe to curl your shot past the keeper, then dive to save theirs. Five kicks each, then sudden death.', group: 'match', img: '/games/thumbs/sm/penalty.webp', w: 560, h: 420, tags: ['Swipe to shoot'], tone: '#2bd17e' },
@@ -91,7 +91,7 @@ function quickCard(game: Quick) {
    3D games link to their own page; quick games open in the player through data-open-game. */
 const consoleKeys = ['/over-oman/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', 'flight', '/penalty/', 'pong'];
 const consoleImg: Record<string, [string, number, number]> = {
-  '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp', 720, 405],
+  '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp?v=cover2', 720, 405],
 };
 function consoleSlides() {
   return consoleKeys.map((key, index) => {
