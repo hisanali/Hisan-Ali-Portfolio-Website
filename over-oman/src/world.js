@@ -6,8 +6,8 @@
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
 import * as THREE from '/evermile/vendor/three.module.js';
-import { tileOrigin, worldToTile } from './geo.js?v=7';
-import { SKY_GLSL } from './atmosphere.js?v=7';
+import { tileOrigin, worldToTile } from './geo.js?v=8';
+import { SKY_GLSL } from './atmosphere.js?v=8';
 
 export const OV_LEVELS = 8;
 const OV_BASE = 512;          // metres across the finest picture
@@ -620,8 +620,8 @@ void main() {
 }`;
 
 // On the ground pictures: the painted road is wiped from under an open span, and the deck throws its shadow.
-const WIPE_VERT = /* glsl */`void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, 0.0, position.z, 1.0); }`;
-const WIPE_FRAG = /* glsl */`precision highp float; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }`;
+const WIPE_VERT = /* glsl */`attribute float aOn; varying float vOn; void main() { vOn = aOn; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, 0.0, position.z, 1.0); }`;
+const WIPE_FRAG = /* glsl */`precision highp float; varying float vOn; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(vOn, 0.0, 1.0)); }`;
 const CAST_VERT = /* glsl */`
 uniform vec2 uReach;
 attribute float aLift;
@@ -636,14 +636,16 @@ function spans(buf, size) {
   const head = 16, vo = head + np * 4;
   const V = new Float32Array(buf.slice(vo, vo + nv * 16));
   const under = ub ? buf.slice(vo + nv * 16, vo + nv * 16 + ub) : null;
-  const pos = [], nor = [], uv = [], info = [], idx = [], ref = [], off = [];
+  const pos = [], nor = [], uv = [], info = [], idx = [], ref = [], off = [], flex = [];
   const wipe = [], wipeIdx = [], cast = [], lift = [], castIdx = [];
   const paths = [], S = new Float32Array(nv);
   let o = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   // ref: which path vertex carries this one; negative means it stands on the ground under that vertex.
   let rise = 0;      // how far the barriers and kerb have come in at the vertex being built: 0 at the foot of a ramp, 1 on the bridge
-  const add = (x, z, k, dy, ground, nx, ny, nz, u, v, kind, hw, lit, cls) => {
-    pos.push(x, 0, z); nor.push(nx, ny, nz); uv.push(u, v, rise); info.push(kind, hw, lit, cls); ref.push(ground ? -1 - k : k); off.push(dy);
+  // A vertex marked to give way hangs under the deck where the span is open and goes to the ground where it is not;
+  // which it is depends on the ground, so it is settled when the bridge is stood on the terrain.
+  const add = (x, z, k, dy, ground, nx, ny, nz, u, v, kind, hw, lit, cls, gives) => {
+    pos.push(x, 0, z); nor.push(nx, ny, nz); uv.push(u, v, rise); info.push(kind, hw, lit, cls); ref.push(ground ? -1 - k : k); off.push(dy); flex.push(gives ? 1 : 0);
     return pos.length / 3 - 1;
   };
   const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
@@ -672,11 +674,11 @@ function spans(buf, size) {
         tl: add(x + lx * hw, z + lz * hw, k, 0, false, 0, 1, 0, hw, along, 0, hw, lit, cls),
         tr: add(x - lx * hw, z - lz * hw, k, 0, false, 0, 1, 0, -hw, along, 0, hw, lit, cls),
         l0: add(x + lx * hw, z + lz * hw, k, rail, false, lx, 0, lz, rail, along, 1, hw, lit, cls),
-        l1: add(x + lx * hw, z + lz * hw, k, -DECK, open < 0.5, lx, 0, lz, low, along, 1, hw, lit, cls),
+        l1: add(x + lx * hw, z + lz * hw, k, -DECK, false, lx, 0, lz, low, along, 1, hw, lit, cls, true),
         r0: add(x - lx * hw, z - lz * hw, k, rail, false, -lx, 0, -lz, rail, along, 1, hw, lit, cls),
-        r1: add(x - lx * hw, z - lz * hw, k, -DECK, open < 0.5, -lx, 0, -lz, low, along, 1, hw, lit, cls),
-        ul: add(x + lx * hw, z + lz * hw, k, -DECK, open < 0.5, 0, -1, 0, hw, along, 3, hw, lit, cls),
-        ur: add(x - lx * hw, z - lz * hw, k, -DECK, open < 0.5, 0, -1, 0, -hw, along, 3, hw, lit, cls),
+        r1: add(x - lx * hw, z - lz * hw, k, -DECK, false, -lx, 0, -lz, low, along, 1, hw, lit, cls, true),
+        ul: add(x + lx * hw, z + lz * hw, k, -DECK, false, 0, -1, 0, hw, along, 3, hw, lit, cls, true),
+        ur: add(x - lx * hw, z - lz * hw, k, -DECK, false, 0, -1, 0, -hw, along, 3, hw, lit, cls, true),
         wl: wipe.push(x + lx * (hw + 0.4), 0, z + lz * (hw + 0.4)) / 3 - 1, wr: wipe.push(x - lx * (hw + 0.4), 0, z - lz * (hw + 0.4)) / 3 - 1,
       };
       // Shadow: the deck's own outline carried along the sun, and for a solid ramp the walls down to the ground.
@@ -688,9 +690,9 @@ function spans(buf, size) {
         quad(prev.tl, prev.tr, cur.tr, cur.tl);
         quad(prev.l0, prev.l1, cur.l1, cur.l0);
         quad(prev.r0, prev.r1, cur.r1, cur.r0);
-        const any = prev.open > 0.5 || cur.open > 0.5, both = prev.open > 0.5 && cur.open > 0.5;
-        if (any) quad(prev.ul, prev.ur, cur.ur, cur.ul);
-        if (both) wipeIdx.push(prev.wl, prev.wr, cur.wr, prev.wl, cur.wr, cur.wl);
+        const both = prev.open > 0.5 && cur.open > 0.5;
+        quad(prev.ul, prev.ur, cur.ur, cur.ul);
+        wipeIdx.push(prev.wl, prev.wr, cur.wr, prev.wl, cur.wr, cur.wl);
         castIdx.push(prev.c, prev.c + 1, cur.c + 1, prev.c, cur.c + 1, cur.c);
         if (!both) castIdx.push(prev.c, prev.c + 2, cur.c + 2, prev.c, cur.c + 2, cur.c, prev.c + 1, prev.c + 3, cur.c + 3, prev.c + 1, cur.c + 3, cur.c + 1);
       }
@@ -700,7 +702,8 @@ function spans(buf, size) {
         quad(add(x + lx * hw, z + lz * hw, k, RAIL, false, dx * sgn, 0, dz * sgn, RAIL, hw, 1, hw, lit, cls), add(x - lx * hw, z - lz * hw, k, RAIL, false, dx * sgn, 0, dz * sgn, RAIL, -hw, 1, hw, lit, cls),
           add(x - lx * hw, z - lz * hw, k, 0, true, dx * sgn, 0, dz * sgn, -(h + FOOT), -hw, 1, hw, lit, cls), add(x + lx * hw, z + lz * hw, k, 0, true, dx * sgn, 0, dz * sgn, -(h + FOOT), hw, 1, hw, lit, cls));
       }
-      if (open > 1.5) {
+      // On a stretch the map does not call open a pier stays folded into the ground unless the ground falls away beneath.
+      if (open > 1.5 || (open < 0.5 && j % 4 === 2 && j > 1 && j < m - 2)) {
         // A wall pier across most of the deck's width.
         const A = Math.max(1.3, hw * 0.6), B = 0.7;
         const corner = [[A, B], [A, -B], [-A, -B], [-A, B]].map(([ca, cb]) => [x + lx * ca + dx * cb, z + lz * ca + dz * cb]);
@@ -709,7 +712,7 @@ function spans(buf, size) {
         const pairs = [[3, 0, 0], [0, 1, 1], [1, 2, 2], [2, 3, 3]];
         for (const [i0, i1, f] of pairs) {
           const [nx, nz] = f === 0 ? face[0] : f === 1 ? face[1] : f === 2 ? face[2] : face[3];
-          quad(add(corner[i0][0], corner[i0][1], k, -DECK, false, nx, 0, nz, -DECK, 0, 2, hw, lit, cls), add(corner[i1][0], corner[i1][1], k, -DECK, false, nx, 0, nz, -DECK, 1, 2, hw, lit, cls),
+          quad(add(corner[i0][0], corner[i0][1], k, -DECK, false, nx, 0, nz, -DECK, 0, 2, hw, lit, cls, true), add(corner[i1][0], corner[i1][1], k, -DECK, false, nx, 0, nz, -DECK, 1, 2, hw, lit, cls, true),
             add(corner[i1][0], corner[i1][1], k, 0, true, nx, 0, nz, -(h + FOOT), 1, 2, hw, lit, cls), add(corner[i0][0], corner[i0][1], k, 0, true, nx, 0, nz, -(h + FOOT), 0, 2, hw, lit, cls));
         }
       }
@@ -727,11 +730,12 @@ function spans(buf, size) {
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, r = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 40;
   const flat = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), r);
   const wg = new THREE.BufferGeometry();
-  wg.setAttribute('position', new THREE.Float32BufferAttribute(wipe, 3)); wg.setIndex(wipeIdx); wg.boundingSphere = flat;
+  const on = new THREE.Float32BufferAttribute(new Float32Array(nv * 2), 1);
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(wipe, 3)); wg.setAttribute('aOn', on); wg.setIndex(wipeIdx); wg.boundingSphere = flat;
   const cg = new THREE.BufferGeometry();
   cg.setAttribute('position', new THREE.Float32BufferAttribute(cast, 3)); cg.setAttribute('aLift', new THREE.Float32BufferAttribute(lift, 1)); cg.setIndex(castIdx);
   cg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), r + 120);
-  return { deck: g, position, ref: Int32Array.from(ref), off: Float32Array.from(off), V, S, paths, ground: new Float32Array(nv), top: new Float32Array(nv), wipe: wipeIdx.length ? wg : null, cast: cg, under, cx, cz, r };
+  return { deck: g, position, ref: Int32Array.from(ref), off: Float32Array.from(off), flex: Uint8Array.from(flex), on, open: new Uint8Array(nv), V, S, paths, ground: new Float32Array(nv), top: new Float32Array(nv), wipe: wipeIdx.length ? wg : null, cast: cg, under, cx, cz, r };
 }
 
 
@@ -933,9 +937,18 @@ export class Built {
         if (G[k] < lo) lo = G[k]; if (y > hi) hi = y;
       }
     }
-    const pos = b.position.array, ref = b.ref, off = b.off;
-    for (let i = 0; i < ref.length; i++) { const r = ref[i]; pos[i * 3 + 1] = r >= 0 ? Y[r] + off[i] : G[-1 - r] - FOOT; }
+    // Open underneath where the map says so, and wherever the ground falls well away: a deck high over a wadi stands on piers, not on a wall.
+    const open = b.open, on = b.on.array;
+    let changed = false;
+    for (let k = 0; k < open.length; k++) {
+      const o = V[k * 4 + 3] > 0.5 || Y[k] - G[k] > (open[k] ? 7 : 8) ? 1 : 0;      // a little slack, so it does not flip as finer ground arrives
+      if (o !== open[k]) { open[k] = o; changed = true; }
+      on[k * 2] = on[k * 2 + 1] = o;
+    }
+    const pos = b.position.array, ref = b.ref, off = b.off, flex = b.flex;
+    for (let i = 0; i < ref.length; i++) { const r = ref[i]; pos[i * 3 + 1] = r < 0 ? G[-1 - r] - FOOT : flex[i] && !open[r] ? G[r] - FOOT : Y[r] + off[i]; }
     b.position.needsUpdate = true;
+    if (changed) { b.on.needsUpdate = true; for (const l of this.levels) if (l.i < STREET_LEVELS && this._touches(l, t)) l.dirty = true; }
     const s = b.deck.boundingSphere;
     s.center.y = (lo + hi) / 2; s.radius = Math.hypot(b.r, (hi - lo) / 2 + 20);
     t.deck.visible = true;
