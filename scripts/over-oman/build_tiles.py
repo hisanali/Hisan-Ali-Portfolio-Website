@@ -11,6 +11,7 @@ Each node of the quadtree is a web-mercator tile (z, x, y) with two files:
 Usage:
   build_tiles.py plan            # choose nodes, print counts
   build_tiles.py build [--only z/x/y] [--jobs N]
+  build_tiles.py gaps --to DIR   # rebuild the published nodes that have land the composite never saw
 """
 import argparse
 import json
@@ -106,9 +107,11 @@ def node_stats(z, x, y):
 
 
 def water_mask(a, h_land):
+    # A gap in the composite is open sea only where the ground is at sea level too. The composite
+    # also has gaps over land (cloud on the high peaks, bright roofs), and those are ground.
     ndwi = (a[1] - a[3]) / np.maximum(a[1] + a[3], 1.0)
     nodata = a[0] <= 0
-    return nodata | ((ndwi > 0.0) & (h_land <= SEA_LEVEL_MAX))
+    return (nodata | (ndwi > 0.0)) & (h_land <= SEA_LEVEL_MAX)
 
 
 def plan(verbose=True):
@@ -239,6 +242,27 @@ def paint_water(a, lon, lat, blur, seam):
     return (deep * (1 - t1) + mid * t1) * (1 - t2) + shallow * t2
 
 
+FILL_PAD = 96                        # colour pixels looked at beyond the tile when filling a gap
+
+
+def fill_gaps(land, hole, z, x, y, ss, ovr):
+    """Colour for land the composite never saw: carried in from the nearest ground that it did see,
+    then softened. Looks a little way past the tile so both sides of an edge fill alike."""
+    n, pad = land.shape[1], FILL_PAD * ss
+    px = (np.arange(n + 2 * pad) + 0.5 - pad) / ss - 3.0
+    lon = S.x2lon(x + px / 512.0, z)[None, :].repeat(len(px), 0)
+    lat = S.y2lat(y + px / 512.0, z)[:, None].repeat(len(px), 1)
+    a = S.s2_sample(lon, lat, ovr)
+    seen = (a[0] > 0) & ((a[1] - a[3]) <= 0.0)                  # ground, not water
+    if not seen.any():
+        land[:, hole] = np.array([0.42, 0.33, 0.24])[:, None]
+        return
+    wide = np.clip(a[:3] / 10000.0 * ALBEDO_GAIN, 0.0, 1.0)
+    iy, ix = ndimage.distance_transform_edt(~seen, return_distances=False, return_indices=True)
+    wide = ndimage.gaussian_filter(wide[:, iy, ix], (0, 3.0 * ss, 3.0 * ss))
+    land[:, hole] = wide[:, pad:-pad, pad:-pad][:, hole]
+
+
 def build_node(key, want_colour=True):
     z, x, y = key
     h = build_heights(z, x, y)                                   # 259^2
@@ -275,12 +299,13 @@ def build_node(key, want_colour=True):
     himg = np.dstack([(code >> 8).astype(np.uint8), (code & 255).astype(np.uint8),
                       np.round(wf259 * 255).astype(np.uint8)])
     files = {'h': himg}
+    # land the composite never saw
+    hole = (a[0] <= 0) & ~water
+    files['gaps'] = int(hole.sum())
     if want_colour:
         land = np.clip(a[:3] / 10000.0 * ALBEDO_GAIN, 0.0, 1.0)          # linear albedo
-        # the rare land pixel the composite never saw
-        hole = (a[0] <= 0) & ~water
         if hole.any():
-            land[:, hole] = np.array([0.42, 0.33, 0.24])[:, None]
+            fill_gaps(land, hole, z, x, y, ss, ovr)
         metres = 40075016.0 * math.cos(math.radians(float(lat[n // 2, 0]))) / (512 * ss * (1 << z))
         sea = paint_water(a, lon, lat, 1.2 * ss, max(1.0, 1800.0 / metres)).transpose(2, 0, 1)
         soft = ndimage.gaussian_filter(wf, 0.6 * ss)[None]
@@ -294,6 +319,8 @@ def save_node(key, files, out=OUT):
     z, x, y = key
     sizes = {}
     for kind, arr in files.items():
+        if kind == 'gaps':
+            continue
         d = os.path.join(out, kind, str(z), str(x))
         os.makedirs(d, exist_ok=True)
         p = os.path.join(d, '%d.webp' % y)
@@ -317,14 +344,51 @@ def _job(item):
         return key, {'error': repr(e)}
 
 
+def _gap_job(item):
+    key, colour, out = item
+    try:
+        files = build_node(key, bool(colour))
+        if files['gaps']:
+            save_node(key, files, out)
+        return key, files['gaps']
+    except Exception as e:
+        return key, repr(e)
+
+
+def gaps(out, jobs):
+    """Rebuild the nodes of the published manifest in which the composite has gaps over land, into
+    `out`. Published tiles are cached for a year, so they go out under new names, not over the old."""
+    manifest = json.load(open(os.path.join(OUT, 'manifest.json')))
+    items = [((int(z), x, y), c, out) for z, v in manifest['nodes'].items() for x, y, c in v]
+    sea_fill()
+    hit = []
+    with Pool(jobs) as pool:
+        for i, (key, n) in enumerate(pool.imap_unordered(_gap_job, items, chunksize=4)):
+            if isinstance(n, str):
+                print('FAILED', key, n, flush=True)
+            elif n:
+                hit.append(key)
+            if i % 100 == 0:
+                print(i, len(items), len(hit), flush=True)
+    hit.sort()
+    with open(os.path.join(out, 'nodes.json'), 'w') as f:
+        json.dump(['%d/%d/%d' % k for k in hit], f)
+    print('nodes with gaps over land:', len(hit))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['plan', 'build'])
+    ap.add_argument('cmd', choices=['plan', 'build', 'gaps'])
     ap.add_argument('--only')
+    ap.add_argument('--to')
     ap.add_argument('--jobs', type=int, default=4)
     args = ap.parse_args()
     if args.cmd == 'plan':
         plan()
+        return
+    if args.cmd == 'gaps':
+        os.makedirs(args.to, exist_ok=True)
+        gaps(args.to, args.jobs)
         return
     if args.only:
         key = tuple(int(v) for v in args.only.split('/'))
