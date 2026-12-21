@@ -1,3 +1,4 @@
+import {bahja} from './bahja.js';
 import {forecourt} from './city-blocks.js';
 import {showroomParking} from './shop-rows.js?v=24';
 import {bellaPlans} from './bella-plans.js?v=24';
@@ -13,6 +14,7 @@ const regionalParking=Object.values(retailPlans).map(p=>{
   });
   return {x:p.x,z:p.z,cars};
 });
+regionalParking.push(bahja);
 regionalParking.push({x:forecourt.x,z:forecourt.z,cars:forecourt.stalls.flatMap(([x,z],i)=>{
   const dir=i%4?1:-1;
   return (i*17)%13<6?[[forecourt.x+x,forecourt.z+z,.587*dir,-.81*dir,i*19]]:[];
@@ -345,6 +347,10 @@ export class Muscat {
     }
     if(agl>=650) {this.dirty=true;return;}
     this.dirty=false;
+    if(refresh && Math.hypot(x-bahja.x,z-bahja.z)<520){
+      for(const [u,v,type,size] of bahja.trees)
+        this.put(type,u,terrain.surfaceAt(u,v)-.15,v,1,0,0,size,size,size);
+    }
     if(refresh && Math.hypot(x-343791,z+60629)<620){
       // Route 35 median and junction crowns, estimated from aerial views.
       for(const [dx,dz,size] of [[36,-62,1.22],[45,-49,1.06],[52,-40,1.3],[61,-29,1.35],[70,-17,1.2],[80,-5,1.25],[89,8,1.17],[42,35,1.06],[51,48,.92],[59,55,1.15],[72,65,1.09]]){

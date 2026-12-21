@@ -1,0 +1,5 @@
+# Markaz Al Bahja
+
+The Seeb model uses [OpenStreetMap way 225248523](https://www.openstreetmap.org/way/225248523) © OpenStreetMap contributors, ODbL. Preserve the southeast edge first when refreshing the ring. Its local direction controls the entrances, parking strip and trees. The old cluster c58_-60 anchor 8 covers the same footprint.
+
+The [November 2016 entrance panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6138736,58.2475282&heading=334), [Savills frontage](https://search.savills.com/property-detail/omomn1612l281230) and [contractor photographs](https://www.altasnimgroup.com/project/markaz-al-bahja-muscat-oman) informed the arches, inset screens, forecourt and lettering. [Aerial context](https://www.google.com/maps/@?api=1&map_action=map&center=23.614116,58.2464423&zoom=18&basemap=satellite) informed the three round roof structures and connecting strips. Heights, finishes, glazing, planting, parking and equipment are visual estimates. No tenant claims or reference imagery are bundled.

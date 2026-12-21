@@ -1,4 +1,4 @@
-import { grade } from './site-grades.js?v=27';
+import { grade } from './site-grades.js?v=28';
 // What people built on the land: roads, towns and airfields.
 //
 // Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=27';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=27';
+import { Muscat, updatePlans } from './muscat.js?v=28';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -220,6 +220,7 @@ void main() {
   }
   else if (vK < 15.5) { col = vec3(0.5, 0.43, 0.29); a = 0.9; }
   else if (vK < 16.5) { col = vec3(0.03, 0.17, 0.23); a = 1.0; }
+  else if(vK>22.5){col=vec3(.316,.23,.175);a=1.;}
   else if(vK>21.5){col=vec3(.56,.27,.18);a=1.;}
   else if(vK>18.5){
     // The public Al Alam square, light marble walks, and other paved plazas.

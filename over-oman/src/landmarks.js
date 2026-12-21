@@ -2,7 +2,7 @@ import {addCorniche} from './corniche.js';
 import {addWaterfront} from './waterfront.js?v=24';
 import {addAyjah} from './ayjah.js?v=24';
 import { refineForts } from './forts.js?v=24';
-import { grade } from './site-grades.js?v=27';
+import { grade } from './site-grades.js?v=28';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -11,7 +11,7 @@ import { grade } from './site-grades.js?v=27';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=27';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=28';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -112,7 +112,16 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if(s==46.0 || s==47.0){
+  if(s==49. || s==50.){
+    vec2 uv=vec2(u,v);
+    albedo=vec3(.255,.099,.082)*(.86+.25*vnoise(uv*2.)+.1*hash(floor(uv*16.)));
+    if(s==50.){
+      vec2 f=abs(fract(uv/.29)-.5);
+      float opening=1.-smoothstep(.25,.34,f.x+f.y);
+      albedo*=.83-.56*(opening-.19)*(1.-smoothstep(.035,.15,px));
+    }
+    flood=.31;
+  }else if(s==46.0 || s==47.0){
     float grain=hash(floor(vec2(u,v)*72.));
     albedo=(s==46.?vec3(.58,.355,.235):vec3(.63,.323,.233))*(.96+.07*vnoise(vec2(u,v)*2.)+.19*(grain-.5)*near);
     if(s==46. && abs(vN.y)<.5 && H<1.1){

@@ -1,6 +1,6 @@
 import {quayGLSL} from './corniche-plan.js';
 import {retailPlans} from './retail-plans.js?v=24';
-import { grade, gradeShader } from './site-grades.js?v=27';
+import { grade, gradeShader } from './site-grades.js?v=28';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
@@ -177,6 +177,14 @@ void main() {
   albedo = mix(albedo, vec3(tone * 0.44) * mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(0.3, 0.6, tone) * (1.0 - smoothstep(0.78, 0.9, tone))), paint);
   // Resolve individual interlocks here, after the coarser ground atlas.
   float pixel=max(0.001,length(fwidth(vRel.xz))*0.65);
+  if(green>.95 && dist<150. && distance(tint.rgb,vec3(.316,.23,.175))<.011){
+    vec2 uv=vW/.315;
+    vec2 grid=vec2(1.,1.73205);
+    vec2 p=mod(uv,grid)-grid*.5,q=mod(uv+grid*.5,grid)-grid*.5;
+    vec2 cell=dot(p,p)<dot(q,q)?p:q;
+    float edge=max(abs(cell.x),dot(abs(cell),vec2(.5,.866)));
+    albedo*=1.+(.09*(hash(floor((uv-cell)*4.+.5))-.5)-.33*smoothstep(.435,.5,edge))*(1.-smoothstep(.02,.12,pixel))*(1.-paint);
+  }
   if(wharf.y>0.01 && green>.91 && tint.r>.49 && tint.g<.32 && dist<410.){
     vec2 p=vW/.23;
     vec2 edge=abs(fract(p)-.5);

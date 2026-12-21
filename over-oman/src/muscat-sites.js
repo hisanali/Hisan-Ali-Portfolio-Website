@@ -1,3 +1,4 @@
+import {bahja,modelBahja} from './bahja.js';
 import {blocks,cityExterior} from './city-blocks.js';
 import {lakeside} from './qurum-walk.js';
 import {courtyards} from './courtyards.js';
@@ -15,7 +16,7 @@ import { plans } from './muscat-plans.js?v=2';
 
 const WHITE=11, GLASS=17, STONE=20, CLARET=21, GRAPHITE=22, TRIM=23, CREAM=24;
 function site(id,r) {
-  const {x,z,ring}=blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||plans[id];
+  const {x,z,ring}=id==="bahja"?bahja:blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||plans[id];
   const s={id,x,z,r,hero:1,a:[[0,0,Math.min(20,r/5)]],p:[],signs:[]};
   const solid=(style,base,h,points,anchor=0)=>s.p.push([0,anchor,style,base,h,0.4,base>0?1:0,points]);
   // Each front follows one specific mapped edge. +depth points towards the street.
@@ -50,7 +51,8 @@ function site(id,r) {
       }
     }
   }
-  if(blocks[id])cityExterior(s,front,solid);
+  if(id==="bahja")modelBahja(s,front,solid);
+  else if(blocks[id])cityExterior(s,front,solid);
   else if(retailPlans[id])branchExterior(s,retailPlans[id],front,solid);
   else if(block[id])neighbourhood(s,front,solid);
   else if(bellaPlans[id]||id==='gobra'||id==='mabellah'){
@@ -90,7 +92,7 @@ export function addMuscatSites(data){
   data.claims.push(247251.12,-235360.42,247232.16,-235360.13);
   data.claims.push(257659.29,-237518.92);
   data.claims.push(249567.51,-234367.02);
-  const replace=[['c63_-59',27],['c54_-61',10],['c54_-61',11],['c62_-59',62],['c62_-59',65],['c62_-59',63],['c65_-59',37],['c64_-60',16]];
+  const replace=[['c58_-60',8],['c63_-59',27],['c54_-61',10],['c54_-61',11],['c62_-59',62],['c62_-59',65],['c62_-59',63],['c65_-59',37],['c64_-60',16]];
   for(const p of Object.values(retailPlans)){
     replace.push(...p.replace);
     for(const pair of p.overlaps)data.claims.push(...pair);
@@ -112,7 +114,7 @@ export function addMuscatSites(data){
     branch.id='bella-'+p.id;
     data.sites.push(branch);
   }
-  for(const [id,r] of Object.entries({zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
+  for(const [id,r] of Object.entries({bahja:155,zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
     const s=site(id,r);
     if(id!=='qurm') data.claims.push(s.x,s.z);
     data.sites.push(s);
