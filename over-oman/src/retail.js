@@ -19,8 +19,8 @@ export function retail(s,front,solid,ring){
         }
       }
     }
-    function column(u,d,r,y,h,style){
-      s.p.push([1,0,style,...at(u,d),y,r,h,0,12]);
+    function column(u,d,r,y,h,style,profile=12){
+      s.p.push([1,0,style,...at(u,d),y,r,h,0,profile]);
     }
     function doors(u,w,d){
       band(dark,u,w+0.7,0.01,4.7,d-0.16,0.6);
@@ -38,6 +38,34 @@ export function retail(s,front,solid,ring){
     }
     if(nesto){
       support(mid,51);
+      // Way 3708 roofscape. Equipment groupings estimated from the aerial
+      // view, with the west half kept clear and the mapped perimeter intact.
+      const roof=(m,u,v,w,d,y,h)=>band(m,u,w,height+y,h,-v+d/2,d);
+      for(const v of [.16,29.84])roof(white,mid,v,L,.26,0,.56);
+      for(const u of [.16,L-.16,mid])roof(cream,u,15,.26,29.65,0,.58);
+      for(const v of [10,19])roof(stone,mid,v,L-.6,.095,0,.035);
+      for(const u of [10,20,42,52])roof(stone,u,15,.08,29,0,.03);
+      roof(cream,28,27.2,5.25,4.8,0,2.3);
+      roof(white,28,27.2,5.52,5.08,2.3,.14);
+      for(const [x,v,count,dx,dv] of [[2,1.4,9,1.15,0],[33,1.55,14,1.24,0],[39,4.3,7,1.24,0],[54,18,7,0,1.25],[58,18,7,0,1.25]]){
+        roof(metal,x+dx*(count-1)/2,v+dv*(count-1)/2,dx*count+1,dv*count+1,0,.21);
+        for(let j=0;j<count;j++){
+          const u=x+j*dx,t=v+j*dv;
+          roof(white,u,t,1,1,.2,.81);
+          column(u,-t,.36,height+1,.07,dark,16);
+          column(u,-t,.1,height+1.06,.06,metal,16);
+        }
+      }
+      for(const [u,v,w,d] of [[48,8,3,5],[55,8,6,2],[37,5,2,3]]){
+        roof(cream,u,v,w,d,0,1.5);
+        roof(white,u,v,w+.18,d+.18,1.5,.12);
+        for(let j=0;j<5;j++)roof(metal,u,v-d/2,w*.86,.1,.28+j*.22,.08);
+      }
+      // Aisle opening at the east end. Keep the entrance walk unobstructed.
+      for(const z of [-45,-27])for(let j=0;j<20;j++){
+        const u=-42+(j+.5)*2.7;
+        solid(stone,0,.14,[u-.82,z,u+.82,z,u+.82,z+.21,u-.82,z+.21]);
+      }
       // Ivory cladding, fluted central screen, red wing, two dark portal bays.
       for(let j=0;j<25;j++){
         const u=mid+(j-12)*0.68;

@@ -11,7 +11,7 @@ import { grade } from './site-grades.js?v=25';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=24';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=26';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';

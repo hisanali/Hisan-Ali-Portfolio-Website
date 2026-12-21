@@ -5,7 +5,7 @@ import { block } from './mabellah-plans.js';
 import { neighbourhood } from './mabellah.js';
 import {bellaPlans} from './bella-plans.js?v=24';
 import {branchExterior} from './branch-exteriors.js?v=24';
-import { retail } from './retail.js?v=2';
+import { retail } from './retail.js?v=26';
 import { showroom } from './bella-showrooms.js?v=24';
 // Muscat landmark supplements. Plans are OpenStreetMap outlines. Heights, bays,
 // fascia positions and finishes are visual estimates, not engineering drawings.
