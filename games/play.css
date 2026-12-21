@@ -282,3 +282,7 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
   height:100%; max-height:78%; object-position:center 42%;
   mask-image:linear-gradient(black 82%,transparent);
 }
+
+/* Keep the mosque clear of the launch button. */
+.p-drive .is-lead img { object-position:center top; }
+.p-drive .is-lead .p-go { left:16px; right:auto; }
