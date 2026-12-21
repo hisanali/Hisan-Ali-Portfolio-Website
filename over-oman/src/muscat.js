@@ -11,6 +11,11 @@ const regionalParking=Object.values(retailPlans).map(p=>{
   return {x:p.x,z:p.z,cars};
 });
 regionalParking.push({...plans.mabellah,cars:localParking(plans.mabellah)});
+// Cars visible in the forecourt on the west side by the castle.
+// Occupancy is illustrative. Offsets are relative to the castle pin.
+regionalParking.push({x:366982,z:-119020.7,cars:[
+  [-23,-11,-.23,-.973,13],[-19,-14,.23,.973,42]
+].map(([x,z,...car])=>[366982+x,-119020.7+z,...car])});
 // Supplemental geometry from OpenStreetMap. All offsets in the files are
 // decimetres from the same z12 origin used by the base building tiles.
 import * as THREE from '/evermile/vendor/three.module.js';

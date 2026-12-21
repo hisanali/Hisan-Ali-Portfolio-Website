@@ -1,3 +1,5 @@
+import {addAyjah} from './ayjah.js';
+import { refineForts } from './forts.js';
 import { grade } from './site-grades.js?v=21';
 // The places people know: mosques, forts, airports, palaces.
 //
@@ -26,6 +28,10 @@ float arch(vec2 p, float hw, float spring) {
 }
 bool cut(float s, vec4 uv, float ny) {
   if (abs(ny) > 0.5) return false;
+  if (s==32.0 || s==33.0) {
+    float q=abs(fract(uv.x/1.22)-0.5);
+    return uv.y>uv.z-0.78 && (q>0.33 || uv.y>uv.z-1.85*q*q);
+  }
   if (abs(s - 2.0) < 0.5 || abs(s - 14.0) < 0.5) return uv.y > uv.z - 1.0 && fract(uv.x / 2.3) > 0.56;
   if (abs(s - 4.0) < 0.5) {
     float w = clamp(uv.z * 0.5, 3.4, 5.0), bx = (fract(uv.x / w) - 0.5) * w;
@@ -90,11 +96,13 @@ void main() {
   bool ameen=t>=1000.0;
   if (ameen) t-=1000.0;
   if (cut(s, vUv, vN.y)) discard;
+  bool heritage=s==32.0 || s==33.0;
+  if(heritage)s=2.0;
   float dist = length(vRel);
   vec3 dir = vRel / dist, n = normalize(vN);
   if (dot(n, dir) > 0.0) n = -n;
   float u = vUv.x, v = vUv.y, H = vUv.z;
-  float roof = s < 9.5 && abs(vN.y) > 0.5 ? 1.0 : 0.0;
+  float roof = (s < 9.5 || s==35.0) && abs(vN.y) > 0.5 ? 1.0 : 0.0;
   float px = max(fwidth(u), fwidth(v)) + 1e-4;
   float far = smoothstep(0.25, 1.1, px);
   float near = 1.0 - far;
@@ -102,7 +110,29 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if (s > 24.5) {
+  if(s==39.0){
+    float grain=vnoise(vec2(u,v)*1.7)*0.24+vnoise(vec2(u,v)*.32)*.34;
+    albedo=mix(vec3(.21,.15,.10),vec3(.72,.57,.37),grain+t*.32);
+  } else if(s==38.0){
+    albedo=mix(vec3(.87,.84,.77),vec3(.56,.43,.32),t*.8)*foot;
+    if(abs(vN.y)>.5)albedo*=.79;
+    else albedo*=.95+.07*vnoise(vec2(u*.8,v*.25));
+  } else if (s == 36.0) {
+    albedo=vec3(0.77,0.69,0.59)*(0.93+0.08*vnoise(vec2(u,v)*1.7));
+  } else if(s == 37.0){
+    albedo=vec3(0.023,0.045,0.07);
+    glass=1.0; gloss=0.7;
+    glow=vec3(0.68,0.65,0.57);
+  } else if (s == 34.0) {
+    float plank=floor(u*5.0);
+    albedo=vec3(0.105,0.043,0.016)*(0.72+0.4*hash(vec2(plank,0.0)));
+    albedo*=1.0-0.5*step(fract(u*5.0),0.045)*near;
+  } else if (s == 35.0) {
+    vec2 flag=vec2(u*1.4+0.5*mod(floor(v*2.0),2.0),v*2.0);
+    vec2 joint=abs(fract(flag)-0.5);
+    albedo=vec3(0.51,0.38,0.24)*(0.89+0.15*hash(floor(flag)));
+    albedo*=1.0-0.18*step(0.48,max(joint.x,joint.y))*near;
+  } else if (s > 24.5) {
     albedo = s<25.5 ? vec3(0.48,0.43,0.36) : s<26.5 ? vec3(0.98,0.91,0.65)
       : s<27.5 ? vec3(0.066,0.235,0.041) : s<28.5 ? vec3(0.079,0.054,0.036)
       : s<29.5 ? vec3(0.27,0.28,0.30) : vec3(0.01,0.08,0.32);
@@ -185,12 +215,20 @@ void main() {
   } else if (s < 2.5 || abs(s - 14.0) < 0.5) {
     // Sarooj, the mud and lime plaster of the forts: mottled, darker at the foot, streaked under the battlements.
     vec3 base = mix(mix(vec3(0.71, 0.57, 0.40), vec3(0.80, 0.70, 0.54), clamp(t / 0.8, 0.0, 1.0)), vec3(0.9, 0.87, 0.8), smoothstep(0.84, 0.9, t));
+    if(heritage)base=mix(vec3(0.49,0.24,0.13),vec3(0.72,0.56,0.36),t);
     float nz = vnoise(vec2(u, v) * 0.22 + t * 17.0), nz2 = vnoise(vec2(u * 1.3, v * 0.25) + 5.0);
     albedo = base * (0.84 + 0.26 * nz) * (0.94 + 0.1 * nz2);
     if (roof > 0.5) albedo = base * 0.82;
     else {
       vec2 g = vec2(u / 4.6 + t * 9.0, v / 3.4), c = floor(g), f = fract(g);
       float slit = step(hash(c), 0.3) * step(abs(f.x - 0.5), 0.07) * step(abs(f.y - 0.55), 0.17) * step(3.0, v) * step(v, H - 2.2);
+      if(heritage){
+        float below=H-v, bay=abs(fract(u/3.66)-0.5)*3.66;
+        float arched=length(vec2(bay,max(0.0,2.25-below)));
+        slit=max(step(arched,0.38)*step(below,3.08),step(abs(fract(u/1.22)-0.5),0.04)*step(1.3,below)*step(below,1.77));
+        albedo*=1.0-0.26*step(abs(below-3.4),0.07)*near;
+        albedo*=mix(0.85,1.04,smoothstep(0.0,2.0,v));
+      }
       albedo = mix(albedo, vec3(0.08, 0.06, 0.05), slit * near);
       albedo *= mix(0.72, 1.0, clamp(v / 4.0, 0.0, 1.0));
       albedo *= 1.0 - 0.14 * smoothstep(0.55, 1.0, vnoise(vec2(u * 0.8, 3.0))) * smoothstep(H - 6.0, H, v);
@@ -377,6 +415,18 @@ const SHAPES = [
   { seg: 14, of: () => [[null, [[0.78, 0], [0.62, 0.06], [0.6, 0.5], [0.72, 0.68], [1.15, 0.84], [1.9, 0.95], [2.3, 1]]]] },
   { seg: 28, of: () => [[MINARET, [[1.09, 0], [1.09, 0.03], [1, 0.04], [1, 0.33], [1.06, 0.335], [1.06, 0.36]]], [null, dome(0.36, 0.925, 10)], [GOLD, [[0.07, 0.92], [0.03, 0.955], [0.05, 0.97], [0.02, 1], [0, 1]]]] },
 ];
+SHAPES[15] = {seg:64,of:()=>[[null,[
+  [1.12,0],[1.02,4/21],[.95,9/21],[1,9.1/21],[1,9.3/21],[.95,9.4/21],
+  [.9,15/21],[1.06,15.25/21],[1.06,15.5/21],[.87,15.51/21],
+  [.87,19.56/21],[1.05,19.6/21],[1.05,19.75/21],[1.01,19.78/21],
+  [1.01,20.13/21],[1.08,20.17/21],[1.08,20.35/21],[.9,20.38/21],[.65,.99],[0,1]
+]]]};
+SHAPES[17] = {seg:7,of:()=>[[null,[[1,0],[.93,.66],[.67,.93],[.21,1],[0,1]]]]};
+SHAPES[16] = {seg:48,of:()=>[[null,[[1,0],[1,1],[0,1]]]]};
+SHAPES[14] = {seg:40,of:(r,h)=>{
+  const lip=1-1.35/h;
+  return [[null,[[1.12,0],[1,lip-2.3/h],[1.035,lip-2.2/h],[1,lip-2.08/h],[.98,1],[.87,1],[.87,lip],[0,lip]]]];
+}};
 SHAPES[11] = { seg: 64, of: () => [[null, dome(0,1,22)]] };
 // Ceramic baths and basins. The profile returns down the inside of the rim.
 SHAPES[13] = { seg: 32, of: () => [[null, [[0.67,0],[0.74,0.04],[0.86,0.27],[0.98,0.81],[1,0.96],[0.99,1],[0.94,1],[0.91,0.8],[0.77,0.32],[0.63,0.18],[0,0.15]]]] };
@@ -394,8 +444,8 @@ class Mesher {
 
   // A plan pushed up from y0 by h: walls down into the ground unless it floats, a roof inside a parapet.
   prism(a, style, y0, h, tint, flags, ring, holes) {
-    const floating = flags & 1, top = y0 + h, bottom = floating ? y0 : -(style === FORT ? 16 : 5);
-    const parapet = floating || style === GLASS || style === METAL || style === PAVING || style === SHED ? 0 : style === FORT ? 1.0 : 0.45;
+    const floating = flags & 1, top = y0 + h, bottom = floating ? y0 : -((style === FORT || style === 32) ? 16 : 5);
+    const parapet = floating || style === GLASS || style === METAL || style === PAVING || style === 35 || style === 39 || style === SHED ? 0 : (style === FORT || style === 32) ? 1.0 : 0.45;
     const roofY = top - Math.min(parapet, h * 0.5);
     for (const r of [ring, ...holes]) {
       const n = r.length / 2;
@@ -537,6 +587,8 @@ export class Landmarks {
 
   async init() {
     const d = await (await fetch(this.url)).json();
+    refineForts(d);
+    addAyjah(d);
     addMuscatSites(d);
     // Boxes a landmark replaces, in a grid so a building tile can ask quickly.
     for (let i = 0; i < d.claims.length; i += 2) {

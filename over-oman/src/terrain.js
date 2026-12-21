@@ -133,6 +133,18 @@ void main() {
   float edge = fwidth(sh.b) * 0.75 + 0.015;
   float water = smoothstep(0.5 - edge, 0.5 + edge, sh.b);
 
+  // The coarse mask joins the sea across the narrow lighthouse headland.
+  // Restore the landward side of the OSM shoreline beneath the access road.
+  vec2 tip=(cameraPosition.xz-vec2(366617.52,-119449.25))+vRel.xz;
+  float pointLand=0.0;
+  if(abs(tip.x-38.0)<66.0 && abs(tip.y+32.0)<65.0){
+    float west=mix(-6.4,-3.0,clamp((tip.y+65.8)/18.7,0.0,1.0));
+    west-=clamp((tip.y+47.1)/16.1,0.0,1.0)*4.5;
+    west-=clamp((tip.y+31.0)/21.9,0.0,1.0)*18.0;
+    float south=mix(36.3,12.8,smoothstep(17.0,60.7,tip.x));
+    pointLand=smoothstep(west,west+1.5,tip.x)*(1.0-smoothstep(south-1.0,south,tip.y))
+      *smoothstep(-84.0,-67.0,tip.y)*(1.0-smoothstep(69.0,95.0,tip.x));
+  }
   vec2 cf = clamp(f, 0.001, 0.999);
   vec3 albedo = texture2D(uColor, cf).rgb;
   // Unsharp mask against a blurrier level of the same picture brings the fine ground pattern forward.
@@ -142,6 +154,8 @@ void main() {
   albedo = pow(albedo, vec3(1.22)) * 1.08;
   albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, 1.28), 0.0);
 
+  albedo=mix(albedo,vec3(.54,.43,.31),pointLand*water);
+  water*=1.0-pointLand;
   // Asphalt, road markings and roofs go over the satellite picture.
   float reach;
   vec4 tint;
