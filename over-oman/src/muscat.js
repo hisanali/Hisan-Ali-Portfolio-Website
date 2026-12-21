@@ -1,3 +1,4 @@
+import {forecourt} from './city-blocks.js';
 import {showroomParking} from './shop-rows.js?v=24';
 import {bellaPlans} from './bella-plans.js?v=24';
 import { localParking } from './mabellah.js';
@@ -12,6 +13,10 @@ const regionalParking=Object.values(retailPlans).map(p=>{
   });
   return {x:p.x,z:p.z,cars};
 });
+regionalParking.push({x:forecourt.x,z:forecourt.z,cars:forecourt.stalls.flatMap(([x,z],i)=>{
+  const dir=i%4?1:-1;
+  return (i*17)%13<6?[[forecourt.x+x,forecourt.z+z,.587*dir,-.81*dir,i*19]]:[];
+})});
 regionalParking.push(...Object.values(bellaPlans).map(showroomParking));
 // Parallel parking along the harbour kerb, outside the travel lanes.
 regionalParking.push({x:265614.52,z:-237845.44,cars:[
