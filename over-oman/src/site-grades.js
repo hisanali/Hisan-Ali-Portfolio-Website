@@ -1,3 +1,4 @@
+import {quayHeight} from './corniche-plan.js';
 import {retailPlans} from './retail-plans.js?v=24';
 // Local pads in projected metres. The two connected retail footprints share a
 // datum. Heights estimated from the local DEM. Blend outside the entrances;
@@ -22,7 +23,7 @@ export function grade(x,z,h){
     const t=r/fade;
     return y+(h-y)*t*t*(3-2*t);
   }
-  return h;
+  return quayHeight(x,z,h);
 }
 
 // Use the same equations for the rendered terrain and the CPU samplers.

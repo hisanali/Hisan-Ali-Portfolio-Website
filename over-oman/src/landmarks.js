@@ -1,7 +1,8 @@
+import {addCorniche} from './corniche.js';
 import {addWaterfront} from './waterfront.js?v=24';
 import {addAyjah} from './ayjah.js?v=24';
 import { refineForts } from './forts.js?v=24';
-import { grade } from './site-grades.js?v=24';
+import { grade } from './site-grades.js?v=25';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -111,7 +112,20 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if(s==40.0){
+  if(s==46.0 || s==47.0){
+    float grain=hash(floor(vec2(u,v)*72.));
+    albedo=(s==46.?vec3(.58,.355,.235):vec3(.63,.323,.233))*(.96+.07*vnoise(vec2(u,v)*2.)+.19*(grain-.5)*near);
+    if(s==46. && abs(vN.y)<.5 && H<1.1){
+      vec2 f=abs(vec2(fract(u/.86)-.5,(v-.45)/.81));
+      float line=min(abs(max(f.x,f.y)-.4),abs(length(f)-.21));
+      albedo*=1.-.3*(1.-smoothstep(.014,.03+px,line))*near;
+    }
+    flood=.45;
+  }else if(s==48.){
+    vec2 grid=abs(fract(vec2(u*3.82,v*6.))-.5);
+    albedo=mix(vec3(.10,.245,.27),vec3(.026,.047,.052),smoothstep(.42,.48,max(grid.x,grid.y)));
+    gloss=.72;glass=.66;glow=vec3(.32,.22,.09);
+  }else if(s==40.0){
     vec2 tile=vec2(u/1.35+.5*mod(floor(v/.61),2.),v/.61);
     float joint=max(abs(fract(tile.x)-.5),abs(fract(tile.y)-.5));
     albedo=vec3(.66,.45,.24)*(.84+.21*hash(floor(tile))+.08*vnoise(tile))*(1.-.18*near*step(.48,joint))*foot;
@@ -611,6 +625,7 @@ export class Landmarks {
     refineForts(d);
     addAyjah(d);
     addWaterfront(d);
+    addCorniche(d);
     addMuscatSites(d);
     // Boxes a landmark replaces, in a grid so a building tile can ask quickly.
     for (let i = 0; i < d.claims.length; i += 2) {

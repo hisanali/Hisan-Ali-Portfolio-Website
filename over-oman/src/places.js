@@ -69,6 +69,8 @@ export const PLACES = [
   { id: 'airport', name: 'Muscat International Airport', ar: 'مطار مسقط الدولي', lat: 23.6011, lon: 58.2886, kind: 'landmark', rank: 2, note: 'The terminal opened in 2018, with three piers reaching out between the two runways.' },
   { id: 'ameen', name: 'Mohammed Al Ameen Mosque', ar: 'جامع محمد الأمين', lat: 23.5784, lon: 58.4140, kind: 'landmark', rank: 3, note: 'White marble on a hill above the expressway, floodlit after dark and seen from across the city.' },
   { id: 'opera', name: 'Royal Opera House Muscat', ar: 'دار الأوبرا السلطانية مسقط', lat: 23.6142, lon: 58.4680, kind: 'landmark', rank: 3, note: 'Opened in 2011, in pale stone with arcades in the Omani manner.' },
+  { id:'corniche', name:'Muttrah Corniche', ar:'كورنيش مطرح', aliases:'Matrah Corniche Mutrah harbour', lat:23.62071, lon:58.5645, kind:'landmark', rank:3, bearing:108 },
+  { id:'mutrahsouq', name:'Mutrah Souq', ar:'سوق مطرح', aliases:'Muttrah Souk', lat:23.6203496, lon:58.5645, kind:'landmark', rank:3, bearing:185 },
   { id:'muscatgate', name:'Muscat Gate Museum', ar:'متحف بوابة مسقط', lat:23.6176594, lon:58.5868865, kind:'landmark', rank:3, bearing:149 },
   { id:'fishmarket', name:'Muttrah Fish Market', ar:'سوق مطرح للأسماك', lat:23.6247707, lon:58.562303, kind:'landmark', rank:3, bearing:170 },
   { id:'baranda', name:'Bait Al Baranda Museum', ar:'متحف بيت البرندة', lat:23.6229153, lon:58.5606775, kind:'landmark', rank:3, bearing:180 },

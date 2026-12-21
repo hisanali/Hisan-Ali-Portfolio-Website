@@ -13,6 +13,11 @@ const regionalParking=Object.values(retailPlans).map(p=>{
   return {x:p.x,z:p.z,cars};
 });
 regionalParking.push(...Object.values(bellaPlans).map(showroomParking));
+// Parallel parking along the harbour kerb, outside the travel lanes.
+regionalParking.push({x:265614.52,z:-237845.44,cars:[
+  [-41,-27.5,.93,.368,5],[-21,-21,.96,.28,12],[-14,-19.2,.98,.2,4],
+  [8,-15.3,.995,.1,3],[15,-14.6,.995,.1,7],[29,-13.9,1,0,2],[36,-13.9,1,0,6],[47,-13.9,1,0,9]
+].map(([x,z,...car])=>[265614.52+x,-237845.44+z,...car])});
 // East lot by Gobra, two short rows and the rear parking strip.
 regionalParking.push({...plans.gobra,cars:[
   [24,-7],[26.9,-7],[32.7,-7],[26.9,-1],[29.8,-1],[32.7,-1],

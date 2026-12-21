@@ -1,5 +1,6 @@
+import {quayGLSL} from './corniche-plan.js';
 import {retailPlans} from './retail-plans.js?v=24';
-import { grade, gradeShader } from './site-grades.js?v=24';
+import { grade, gradeShader } from './site-grades.js?v=25';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
@@ -58,6 +59,7 @@ float heightAt(vec2 f) {
   return max(r, 0.0) * 0.5 * (1.0 - smoothstep(0.16, 0.5, wet));
 }
 
+${quayGLSL}
 void main() {
   vF = uUv.xy + position.xz * uUv.zw;
   vS = uSUv.xy + position.xz * uSUv.zw;
@@ -65,6 +67,8 @@ void main() {
   float h = heightAt(vF) * uExag;
   vec2 world=modelMatrix[3].xz+position.xz*uSize;
   ${gradeShader}
+  vec2 q=quay(world);
+  h=mix(h,1.85*uExag*smoothstep(-11.,3.,q.x),q.y);
   h -= step(position.y, -0.5) * uSkirt;
   vec4 mv = modelViewMatrix * vec4(position.x * uSize, h, position.z * uSize, 1.0);
   vRel = transpose(mat3(viewMatrix)) * mv.xyz;
@@ -123,6 +127,7 @@ vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint) {
   return acc;
 }
 
+${quayGLSL}
 void main() {
   float dist = length(vRel);
   vec3 dir = vRel / dist;
@@ -156,6 +161,10 @@ void main() {
 
   albedo=mix(albedo,vec3(.54,.43,.31),pointLand*water);
   water*=1.0-pointLand;
+  vec2 wharf=quay(cameraPosition.xz+vRel.xz);
+  float bay=wharf.y*(1.-smoothstep(-.4,.26,wharf.x));
+  albedo=mix(albedo,vec3(.009,.067,.093),bay);
+  water=mix(water,1.-smoothstep(-.4,.26,wharf.x),wharf.y);
   // Asphalt, road markings and roofs go over the satellite picture.
   float reach;
   vec4 tint;
@@ -168,6 +177,17 @@ void main() {
   albedo = mix(albedo, vec3(tone * 0.44) * mix(vec3(1.0), vec3(1.06, 1.0, 0.88), smoothstep(0.3, 0.6, tone) * (1.0 - smoothstep(0.78, 0.9, tone))), paint);
   // Resolve individual interlocks here, after the coarser ground atlas.
   float pixel=max(0.001,length(fwidth(vRel.xz))*0.65);
+  if(wharf.y>0.01 && green>.91 && tint.r>.49 && tint.g<.32 && dist<410.){
+    vec2 p=vW/.23;
+    vec2 edge=abs(fract(p)-.5);
+    float seam=smoothstep(.41,.49,max(edge.x,edge.y));
+    vec2 tile=abs(fract((floor(p)+.5)/18.)-.5);
+    float diamond=abs(tile.x+tile.y-.5);
+    vec3 paving=mix(vec3(.46,.228,.157),vec3(.62,.49,.329),step(.12,diamond));
+    paving=mix(paving,vec3(.31,.29,.265),step(.28,diamond));
+    paving*=1.+(.12*(hash(floor(p))-.5)-.21*seam)*(1.-smoothstep(.02,.17,pixel));
+    albedo=mix(albedo,paving,(1.-paint)*(1.-smoothstep(195.,405.,dist)));
+  }
   if(uCourtyard>0.5 && green>0.94 && tint.r>0.41 && dist<520.0){
     // Keep the road markings and roof shadows, but replace flat apron paint.
     float terracotta=1.0-step(0.26,tint.g);
@@ -328,7 +348,7 @@ void main() {
     vec3 sea = mix(body, sky, fres) + glint;
     // A thin run of surf along the shore.
     float surf = smoothstep(0.5, 0.56, sh.b) * (1.0 - smoothstep(0.56, 0.7, sh.b)) * (0.35 + 0.65 * texture2D(uWaves, vW / 256.0 + uTime * 0.01).r) * near;
-    sea = mix(sea, vec3(0.85) * (uSunColor * max(uSun.y, 0.0) * lit + uSkyColor), surf * 0.42);
+    sea = mix(sea, vec3(0.85) * (uSunColor * max(uSun.y, 0.0) * lit + uSkyColor), surf * 0.42 * (1. - wharf.y));
     col = mix(land, sea, water);
   }
 
