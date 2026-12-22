@@ -262,6 +262,21 @@ void main() {
       float fd = max(length(vec2(dot(across, gx), dot(across, gy))), 1e-4);
       float fs = max(length(vec2(dot(vec2(-across.y, across.x), gx), dot(vec2(-across.y, across.x), gy))), 1e-4);
       float W = min(trace.w, 1.0) * own, seed = kind.w;
+      // The strip just outside the asphalt is this road's own unless another road's surface lies on it: a side
+      // road, or a crossing the map gives no junction for. There the edge line and the kerb stop, and do not
+      // show as a sliver along the edge of the texels this road still holds.
+      float clear = 1.0;
+      if (m > -0.95 && m < 0.36) {
+        float size = max(length(place.yz), 1e-4);
+        vec2 pr = tc + place.yz / size * sign(x) * max(1.5, (0.3 - m) / size) - 0.5, pb = floor(pr), pf = pr - pb;
+        float same = 0.0;
+        for (int j = 0; j < 4; j++) {
+          vec2 o = vec2(float(j & 1), float(j >> 1));
+          vec4 k = texture(uTrB, vec3((pb + o + 0.5) / uTrace, trace.z));
+          same += (o.x > 0.5 ? pf.x : 1.0 - pf.x) * (o.y > 0.5 ? pf.y : 1.0 - pf.y) * step(abs(k.y - kind.y) + abs(k.w - kind.w) + abs(k.x - kind.x), 0.01);
+        }
+        clear = smoothstep(0.35, 0.85, same);
+      }
       // Paint wears: scoured thin in long patches, and chipped close to.
       float worn = 0.5 + 0.5 * tnoise(vW * 0.09 + seed);
       vec2 turned = mat2(0.28, 0.96, -0.96, 0.28) * vW;
@@ -276,7 +291,7 @@ void main() {
         white *= keep * (0.45 + 0.55 * worn);
         // The stop line, on the side that arrives at the junction.
         if (b256 > 0.5) white = max(white, (fromStart > 0.5 ? step(0.0, x) : step(x, 0.0)) * stripe(past, 1.525, 0.225, fs) * step(d, hw - 0.5) * 0.85);
-        if (cls < 4.5) yellow = stripe(d, hw - (cls < 2.5 ? (b64 > 0.5 ? 0.45 : 0.85) : 0.42), cls < 2.5 ? 0.075 : 0.06, fd) * keep;
+        if (cls < 4.5) yellow = stripe(d, hw - (cls < 2.5 ? (b64 > 0.5 ? 0.45 : 0.85) : 0.42), cls < 2.5 ? 0.075 : 0.06, fd) * keep * clear;
         albedo = mix(albedo, vec3(0.44, 0.432, 0.405), min(1.0, white * 1.45) * flake * W * step(m, 0.0));
         albedo = mix(albedo, mix(albedo * 1.15, vec3(0.50, 0.37, 0.045), 0.5 + 0.5 * tnoise(turned * 0.07 + seed * 2.3)), yellow * flake * W);
         if (lit > 0.5 && cls > 1.5 && cls < 4.5) {
@@ -288,10 +303,10 @@ void main() {
           // The footway itself, to a clean edge: the colour the painter chose for this street, laid block by block.
           float pick = hash(vec2(seed, 4.0));
           albedo = mix(albedo, laid(pick < 0.56 ? ${PAVER_GREY} : pick < 0.86 ? ${PAVER_RED} : ${PAVER_BUFF}, vW, pixel), stripe(m, 0.3 + 0.5 * fw, 0.5 * fw, fd) * W);
-          albedo = mix(albedo, albedo * 0.6, stripe(m, -0.045, 0.045, fd) * W * 0.8);
-          albedo = mix(albedo, concrete * (1.0 - 0.45 * joint), stripe(m, 0.15, 0.15, fd) * W);
-          albedo = mix(albedo, concrete * 1.08, stripe(m, 0.035, 0.03, fd) * W * 0.6);
-          albedo = mix(albedo, albedo * 0.55, stripe(m, 0.305, 0.012, fd) * W);
+          albedo = mix(albedo, albedo * 0.6, stripe(m, -0.045, 0.045, fd) * W * clear * 0.8);
+          albedo = mix(albedo, concrete * (1.0 - 0.45 * joint), stripe(m, 0.15, 0.15, fd) * W * clear);
+          albedo = mix(albedo, concrete * 1.08, stripe(m, 0.035, 0.03, fd) * W * clear * 0.6);
+          albedo = mix(albedo, albedo * 0.55, stripe(m, 0.305, 0.012, fd) * W * clear);
           albedo = mix(albedo, concrete * 0.94, stripe(m, 0.34 + fw, 0.06, fd) * W * 0.85);
         }
         if (cls > 7.5 && b256 > 0.5) {
@@ -437,16 +452,15 @@ void main() {
     }
   }
   // A shadow is painted texel by texel, all or nothing, so an edge that runs at a slant to the picture is a
-  // staircase, and magnified at the driver's feet the stairs show as saw teeth. Five taps on a turned grid, half a
-  // texel apart along either axis, average the stairs into an even ramp; the half-way line of that ramp is one
-  // straight edge with a narrow penumbra.
+  // staircase, and magnified at the driver's feet the stairs show as saw teeth. The picture's next size down has
+  // already averaged the stairs into part-covered texels; four taps of it, half of one of its texels out, blend
+  // those without a crease. The middle of that ramp is one straight edge with a narrow penumbra.
   float shadowed = ov.b;
   if (trace.z >= 0.0 && dist < 130.0) {
-    float t = 0.5 / float(textureSize(uOv, 0).x);
-    float ramp = 0.2 * (textureLod(uOv, trace.xyz, 0.0).b
-      + textureLod(uOv, vec3(trace.xy + t * vec2(3.0, 1.0), trace.z), 0.0).b + textureLod(uOv, vec3(trace.xy + t * vec2(-1.0, 3.0), trace.z), 0.0).b
-      + textureLod(uOv, vec3(trace.xy + t * vec2(-3.0, -1.0), trace.z), 0.0).b + textureLod(uOv, vec3(trace.xy + t * vec2(1.0, -3.0), trace.z), 0.0).b);
-    shadowed = mix(ov.b, smoothstep(0.3, 0.7, ramp), (1.0 - smoothstep(40.0, 130.0, dist)) * min(1.0, trace.w));
+    float t = 1.0 / float(textureSize(uOv, 0).x);
+    float ramp = 0.25 * (textureLod(uOv, vec3(trace.xy + vec2(t, t), trace.z), 1.0).b + textureLod(uOv, vec3(trace.xy + vec2(-t, t), trace.z), 1.0).b
+      + textureLod(uOv, vec3(trace.xy + vec2(t, -t), trace.z), 1.0).b + textureLod(uOv, vec3(trace.xy - vec2(t, t), trace.z), 1.0).b);
+    shadowed = mix(ov.b, smoothstep(0.22, 0.78, ramp), (1.0 - smoothstep(40.0, 130.0, dist)) * min(1.0, trace.w));
   }
   float shade = shadowed * uOvShade;
   lit *= 1.0 - shade;

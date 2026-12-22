@@ -1473,22 +1473,20 @@ export class Built {
     m.renderOrder = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
     this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
     t.meshes.push(m);
-    // The same ribbons painted again where they have something to add: what lies beside the asphalt, under every
-    // road surface (not for service roads, which have no verge); and the coloured parts (not for back streets,
-    // which have none).
+    // The same ribbons painted twice more: what lies beside the asphalt, under every road surface; and the coloured parts.
     const near = new THREE.BufferGeometry();
     for (const name of ['position', 'aN', 'aS', 'aT']) near.setAttribute(name, g.getAttribute(name));
     near.setIndex(new THREE.BufferAttribute(new Uint32Array(6), 1)); near.setDrawRange(0, 0);
     near.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size);
     t.ribbon = { g, near, meshes: [m], at: null };
     const again = (geometry, material, parent, order) => { const k = new THREE.Mesh(geometry, material); k.renderOrder = order; this._put(k, t.ox, t.oz, parent); t.meshes.push(k); if (geometry === g) t.ribbon.meshes.push(k); };
-    if (set !== this.sets.c) again(g, this.vergeMaterial, this.verges, 0.3);
-    if (set !== this.sets.b) again(g, this.roadTintMaterial, this.roadTints, set === this.sets.a ? 1 : 3);
+    again(g, this.vergeMaterial, this.verges, 0.3);
+    again(g, this.roadTintMaterial, this.roadTints, set === this.sets.a ? 1 : set === this.sets.b ? 2 : 3);
     if (g.userData.mouths) again(g.userData.mouths, this.mouthMaterial, this.verges, 2.6);
     if (this.traced) {
-      // In the painter's order: the kerbed roads with their margins; then every road surface, lesser first; then the corners.
+      // In the painter's order: every road with its margins, lesser first; then every road surface; then the corners.
       const order = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
-      if (set === this.sets.a) again(g, this.traceWide, this.traces, order);
+      again(g, this.traceWide, this.traces, order);
       again(g, this.traceRoad, this.traces, 10 + order);
       if (g.userData.mouths) again(g.userData.mouths, this.traceMouth, this.traces, 30);
     }
@@ -1518,8 +1516,8 @@ export class Built {
   _roadsFor(close) {
     for (const set of [this.sets.a, this.sets.b, this.sets.c]) for (const t of set.tiles.values()) {
       if (!t.ribbon) continue;
-      const g = close ? t.ribbon.near : t.ribbon.g;
-      for (const m of t.ribbon.meshes) m.geometry = g;
+      const g = close ? t.ribbon.near : t.ribbon.g, any = !close || t.ribbon.near.drawRange.count > 0;
+      for (const m of t.ribbon.meshes) { m.geometry = g; m.visible = any; }
     }
   }
 
