@@ -138,7 +138,7 @@ export function updatePlans(built, t, plans, x, z) {
   // Refresh the old rectangular ground paint as soon as the plans arrive.
   for (const level of built.levels) if (level.i<5 && built._touches(level,t)) level.dirty=true;
   t.iLow.needsUpdate=true;
-  t.roofGround=null;
+  t.roofGround=null; t.trimGround=null;
 }
 
 const VERT = `

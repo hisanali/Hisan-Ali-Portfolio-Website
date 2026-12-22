@@ -3,8 +3,8 @@
 import { Drive, roadStart } from './drive.js?v=1';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { Atmosphere } from './atmosphere.js?v=12';
-import { Terrain } from './terrain.js?v=32';
-import { Built } from './world.js?v=33';
+import { Terrain } from './terrain.js?v=33';
+import { Built } from './world.js?v=34';
 import { Landmarks } from './landmarks.js?v=33';
 import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=12';
 import { AircraftStage } from './aircraft.js?v=12';
@@ -61,7 +61,7 @@ terrain.setTowns([
 ]);
 const world = new THREE.Scene();
 // Roads, towns and airfields ride on the terrain.
-const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w2/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, anisotropy: touch ? 4 : 8 });
+const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w2/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, detailRange: touch ? 220 : 330, anisotropy: touch ? 4 : 8 });
 const landmarks = new Landmarks(renderer, terrain, atmosphere, built, { url: DATA + 'lm2/landmarks.json', range: touch ? 5500 : 9000, heroRange: touch ? 12000 : 20000, shadow: touch ? 1024 : 2048 });
 built.claimed = (x, z) => landmarks.claimed(x, z);
 world.add(atmosphere.dome, terrain.group, built.group, landmarks.group);
@@ -666,7 +666,7 @@ function frame(now) {
     lit: sunReach, ground: terrain.isWater(flight.pos.x, flight.pos.z) ? SEA : SAND, load: live ? flight.load : 0,
     camera, power: flight.throttle,
   });
-  terrain.setPlaneShadow(stage.shadowMatrix, stage.outline.texture, stage.lit * 0.9);
+  terrain.setPlaneShadow(stage.shadowMatrix, stage.outline.texture, driving ? 0 : stage.lit * 0.9);   // the parked aircraft must not shade the road in front of the car
 
   // The land, then the aircraft on a depth range of its own.
   const agl = camera.position.y - terrain.heightAt(camera.position.x, camera.position.z);

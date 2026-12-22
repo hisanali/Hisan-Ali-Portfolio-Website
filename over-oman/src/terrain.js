@@ -170,7 +170,10 @@ void main() {
   // Asphalt, road markings and roofs go over the satellite picture.
   float reach;
   vec4 tint;
-  vec4 ov = painted(vRel.xz, dFdx(vRel.xz), dFdy(vRel.xz), reach, tint);
+  // Seen from a car the road runs away at a shallow angle, and a filter that plays safe smears its lines
+  // into the asphalt. Close to the eye ask for a sharper level than the footprint alone would choose.
+  float crisp = mix(0.42, 1.0, smoothstep(30.0, 260.0, dist));
+  vec4 ov = painted(vRel.xz, dFdx(vRel.xz) * crisp, dFdy(vRel.xz) * crisp, reach, tint);
   // Lawns, palm groves and fields first, then the grey paint over them.
   float green = clamp(tint.a, 0.0, 1.0);
   albedo = mix(albedo, tint.rgb / max(tint.a, 0.004), green);

@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=32';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=33';
+import { Muscat, updatePlans } from './muscat.js?v=34';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -131,7 +131,7 @@ void main() {
     // Repairs: a trench or a patch relaid darker, older ones bleached paler. Back streets carry more of them.
     vec2 pc = vec2(floor(s / 19.0), seed + step(0.0, x) * 7.0);
     float ph = hash(pc), plen = 3.0 + 9.0 * hash(pc + 3.0), pin = fract(s / 19.0) * 19.0 - 2.0;
-    float patched = step(ph, cls > 4.5 ? 0.34 : 0.14) * step(0.0, pin) * step(pin, plen) * step(0.35, margin) * step(hash(pc + 9.0) * 0.5 * hw, d + 0.4);
+    float patched = step(ph, cls > 4.5 ? 0.34 : cls > 1.5 ? 0.14 : 0.07) * step(0.0, pin) * step(pin, plen) * step(0.35, margin) * step(hash(pc + 9.0) * 0.5 * hw, d + 0.4);
     lum += fine * patched * (hash(pc + 5.0) < 0.6 ? -0.035 : 0.03);
     float dash = step(fract(s / 12.0), 0.34), cityDash = step(fract(s / 9.0), 0.34);
     // The paint is worn: faded where tyres cross it and where sand has scoured it.
@@ -207,7 +207,8 @@ void main() {
     cover = (1.0 - smoothstep(reach * 0.5, reach, m)) * (0.5 + 0.2 * n2);
     lum = 0.62 + 0.1 * (n2 - 0.5);
   }
-  cover *= fine * whole * clamp((hw + 2.4 - d) / uTexel, 0.0, 1.0);
+  // Only beyond the asphalt's edge: the surface leaves gaps for the coloured lines, and nothing grey may fill them.
+  cover *= fine * whole * clamp((hw + 2.4 - d) / uTexel, 0.0, 1.0) * clamp(m / uTexel + 0.5, 0.0, 1.0);
   gl_FragColor = vec4(lum * cover, 0.0, 0.0, cover);
 }`;
 
@@ -449,6 +450,7 @@ void main() { gl_FragColor = vec4(0.0, 0.0, 1.0, 0.0); }`;
 
 const BOX_VERT = /* glsl */`
 uniform sampler2D uShadow;
+uniform float uTrim;
 uniform vec3 uSun;
 uniform vec4 uSUv;
 uniform float uShadowAmt, uTile, uRange;
@@ -467,9 +469,10 @@ void main() {
   vec3 l = vec3(position.x * hl, position.y > 0.5 ? h : -max(2.0 + 0.3 * (hl + hs), iLow), position.z * hs);
   // Near roof components sit on the slab. Retract vertically at the LOD boundary.
   if (iDim.w >= 1280.0) {
-    float range = length((modelViewMatrix * vec4(iPos.xyz, 1.0)).xyz);
-    l.y = position.y * h * (1.0 - smoothstep(380.0, 540.0, range));
-    if (range >= 540.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    // Roof fittings are seen from half a kilometre; balconies, canopies and wall units only from the street.
+    float range = length((modelViewMatrix * vec4(iPos.xyz, 1.0)).xyz), far = iDim.w >= 2048.0 ? uTrim : 540.0;
+    l.y = position.y * h * (1.0 - smoothstep(far * 0.7, far, range));
+    if (range >= far) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   }
   vec4 mv = modelViewMatrix * vec4(iPos.x + c * l.x - s * l.z, iPos.y + l.y, iPos.z + s * l.x + c * l.z, 1.0);
   vec4 centre = modelViewMatrix * vec4(iPos.xyz, 1.0);
@@ -490,13 +493,19 @@ precision highp float;
 ${SKY_GLSL}
 uniform sampler2D uSky;
 uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor, uMoon;
-uniform float uCamY, uHaze, uLights;
+uniform float uCamY, uHaze, uLights, uRegion;
 varying vec3 vRel, vN;
 varying vec4 vWall;
 varying vec4 vInfo;
 varying vec2 vHalf, vSunXZ;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+// An opening in a wall, in metres from the middle of its bay: negative inside. A round head takes the top corners off.
+float opening(vec2 p, float halfW, float sill, float head, float arch) {
+  float ax = abs(p.x), top = head - arch * (halfW - sqrt(max(halfW * halfW - min(ax, halfW) * min(ax, halfW), 0.0)));
+  return max(ax - halfW, max(sill - p.y, p.y - top));
+}
 float airPath(float h0, float h1, float dist, float H) {
   float dh = (h1 - h0) / H;
   float a = exp(-max(h0, 0.0) / H);
@@ -514,13 +523,20 @@ float roofShade(vec2 p, vec2 halfSize, vec2 ray, float height, float penumbra) {
 void main() {
   float dist = length(vRel);
   vec3 dir = vRel / dist, n = normalize(vN);
-  float seed = vWall.w, kind = vInfo.y, roof = step(0.5, n.y);
+  // The seed is one of 256 steps. Snap it: interpolation leaves its last bits unsteady, and a hash makes speckle of that.
+  float seed = floor(vWall.w * 256.0 + 0.5) / 256.0, kind = floor(vInfo.y + 0.5), roof = step(0.5, n.y);
   float u = vWall.x, v = vWall.y, h = vWall.z;
-  // Omani towns are white, cream and sand; sheds are grey metal.
-  float tone = fract(seed * 5.7), tint = fract(seed * 11.3);
-  vec3 wall = mix(vec3(0.84, 0.82, 0.77), vec3(0.78, 0.68, 0.53), smoothstep(0.35, 0.95, seed));
-  wall = mix(wall, vec3(0.70, 0.60, 0.52), step(0.84, tone) * 0.8);
-  wall = mix(wall, vec3(0.74, 0.76, 0.76), step(0.9, tint) * 0.7);
+  // Omani towns are white, cream and sand; sheds are grey metal. The mix shifts by region (uRegion: 0 the capital,
+  // 1 the coast, 2 the interior, 3 Dhofar): Muscat asks for white and its shades, the interior runs to sand and ochre.
+  float tone = fract(seed * 5.7), tint = fract(seed * 11.3), pick = fract(seed * 7.13 + 0.31), style = fract(seed * 3.7 + 0.13);
+  vec3 white = vec3(0.86, 0.85, 0.81), cream = vec3(0.83, 0.77, 0.66), sand = vec3(0.75, 0.63, 0.47), ochre = vec3(0.70, 0.53, 0.34);
+  vec3 pale = vec3(0.74, 0.76, 0.76), peach = vec3(0.80, 0.69, 0.59);
+  vec3 wall;
+  if (uRegion < 0.5) wall = pick < 0.6 ? white : pick < 0.9 ? cream : pick < 0.96 ? sand : pale;
+  else if (uRegion < 1.5) wall = pick < 0.44 ? white : pick < 0.78 ? cream : pick < 0.9 ? peach : sand;
+  else if (uRegion < 2.5) wall = pick < 0.24 ? white : pick < 0.56 ? cream : pick < 0.84 ? sand : ochre;
+  else wall = pick < 0.38 ? white : pick < 0.7 ? cream : pick < 0.86 ? peach : pale;
+  wall *= 0.93 + 0.12 * tone;
   vec3 top = mix(vec3(0.78, 0.77, 0.74), vec3(0.78, 0.72, 0.62), tint) * (0.8 + 0.26 * tone);
   if (kind > 2.5 && kind < 3.5) { wall = vec3(0.6, 0.61, 0.62) * (0.8 + 0.3 * tone); top = mix(vec3(0.62, 0.64, 0.66), vec3(0.5, 0.56, 0.6), step(0.6, tint)) * (0.8 + 0.3 * tone); }
   if (kind > 0.5 && kind < 1.5) { wall = vec3(0.86, 0.84, 0.78); top = vec3(0.74, 0.72, 0.66); }
@@ -532,11 +548,33 @@ void main() {
   float local = 1.0 - smoothstep(220.0, 850.0, dist);
   if (kind > 4.5) {
     albedo = wall * mix(0.82, 1.04, roof);
-    if (kind > 5.5) {
+    if (kind < 5.5) {
+      // A parapet, or the stair room. Some houses carry the stepped crenels of the old forts along the roof line.
+      // The builder marks those with a parapet between 0.8 and 1 m. Too far to draw a crenel, the wall is whole.
+      float run = roof > 0.5 && vHalf.y > vHalf.x ? v : u;
+      if (h > 0.8 && h < 1.0 && fwidth(run) < 0.33 && fract(run / 1.3 + 0.25) > 0.5 && (roof > 0.5 || v > h * 0.6)) discard;
+      albedo *= 1.0 - 0.1 * step(v, 0.06) * (1.0 - roof);
+    } else if (kind < 6.5) {
       // Condensing unit with fan grille.
       float fan = 1.0 - smoothstep(0.32, 0.46, length(vec2(u,v)));
       albedo = mix(vec3(0.52,0.52,0.50), vec3(0.085), roof * fan);
       albedo *= mix(0.62, 1.0, max(roof, step(0.78, v)));
+    } else if (kind < 7.5) {
+      // A roof water tank: white moulded plastic, ribbed, dust settled on the lid.
+      albedo = vec3(0.86, 0.86, 0.82) * (0.92 + 0.08 * step(0.5, fract(v * 3.4)));
+      albedo = mix(albedo, vec3(0.74, 0.69, 0.6), roof * 0.45);
+      albedo = mix(albedo, vec3(0.2), roof * (1.0 - smoothstep(0.16, 0.2, length(vec2(u, v)))));
+    } else if (kind < 8.5) {
+      // A balcony: rendered parapet with a coping, tiled floor inside, the slab dark from below.
+      albedo = n.y > 0.5 ? wall * 0.62 : n.y < -0.5 ? wall * 0.4 : wall * (1.0 + 0.06 * step(h - 0.09, v) - 0.2 * step(v, 0.14));
+    } else if (kind < 9.5) {
+      // A split unit's condenser bracketed to the wall.
+      float fan = 1.0 - smoothstep(0.19, 0.22, length(vec2(u - 0.08, v - h * 0.5)));
+      albedo = vec3(0.76, 0.76, 0.73) * (n.y > 0.5 ? 1.0 : 0.9);
+      albedo = mix(albedo, vec3(0.1), fan * (1.0 - abs(n.y)) * 0.85);
+    } else {
+      // A plain canopy slab over shop doors.
+      albedo = n.y < -0.5 ? wall * 0.42 : wall * 0.92;
     }
   } else if (roof > 0.5) {
     float px = max(fwidth(u), fwidth(v)) + 1e-4;
@@ -570,37 +608,91 @@ void main() {
     float span = max(0.1, vInfo.w * 2.0);
     float bays = max(1.0, floor(span / (3.0 + tint * 1.5) + 0.5));
     float levels = max(1.0, floor((h - 0.7) / 3.3 + 0.5));
-    vec2 g = vec2((u / span + 0.5) * bays, v * levels / max(1.0, h - 0.7));
+    float bayW = span / bays, storey = max(1.0, h - 0.7) / levels;
+    vec2 g = vec2((u / span + 0.5) * bays, v / storey);
     cell = floor(g);
     vec2 f = fract(g), px = fwidth(g) + 1e-4;
-    float x = abs(f.x - 0.5);
-    float width = 0.16 + tone * 0.09;
-    float crown = 0.79;
-    if (kind < 1.5 && tint > 0.46) crown -= 0.17 * pow(min(1.0,x / width), 2.0);
-    if (kind > 1.5 && kind < 2.5 && tint < 0.45) width = 0.39;
-    float opening = max(x - width, max(0.22 - f.y, f.y - crown));
     float aa = max(px.x, px.y);
-    win = 1.0 - smoothstep(-aa*0.6, aa*0.6, opening);
     shown = step(0.0, v) * step(v, h - 0.7) * (kind > 2.5 ? 0.0 : 1.0);
     blur = smoothstep(0.22, 0.85, aa);
     float detail = local * (1.0 - blur);
-    float surround = 1.0 - smoothstep(0.045-aa,0.045+aa,opening);
-    float mullion = 1.0 - smoothstep(0.012,0.025+aa,x);
-    float bay = step(0.64,fract((cell.x + 1.0) * 0.33333 + seed));
-    wall *= 1.0 - 0.19 * bay * step(1.5,kind) * shown;
-    wall *= 1.0 - 0.34 * surround * shown * detail;
-    glass = mix(win, 0.27, blur) * shown;
-    vec3 pane = mix(vec3(0.027,0.049,0.068),vec3(0.16,0.23,0.27),tint);
-    pane *= 0.55 + 0.6 * hash(cell + seed);
-    pane = mix(pane, wall, mullion * detail * 0.55);
-    albedo = mix(wall, pane, glass);
-    float ledge = 1.0 - smoothstep(0.025,0.055+aa,abs(f.y-0.94));
-    albedo *= 1.0 - detail * (0.35 * ledge * shown + 0.28 * exp(-abs(v-h+0.58)*6.0));
+    float x = abs(f.x - 0.5);
     if (kind > 2.5) {
-      // Panel seams, lower loading bays and a high strip of shaded glazing.
+      // Sheds: panel seams, lower loading bays and a high strip of shaded glazing.
       float panel = 1.0 - smoothstep(0.02,0.06+px.x,x);
       float door = step(0.52,fract(cell.x*0.381+seed)) * step(x,0.39) * step(v,3.4) * step(0.0,v);
-      albedo *= 1.0 - detail * (0.24*panel + 0.46*door + 0.54*step(abs(v-h+1.6),0.46)*step(x,0.42)*step(5.0,h));
+      albedo = wall * (1.0 - detail * (0.24*panel + 0.46*door + 0.54*step(abs(v-h+1.6),0.46)*step(x,0.42)*step(5.0,h)));
+      albedo *= 1.0 - detail * 0.28 * exp(-abs(v-h+0.58)*6.0);
+    } else {
+      // The opening of this bay, in metres: a window; on the ground floor of a block a shop front
+      // (arcaded in the interior towns); in the middle bay of a house its door.
+      vec2 p = vec2((f.x - 0.5) * bayW, f.y * storey);
+      float ground = step(cell.y, 0.5);
+      float halfW = bayW * (0.16 + tone * 0.09), sill = 0.24 * storey, head = 0.79 * storey, arch = 0.0, depth = 0.16;
+      if (kind < 1.5 && tint > 0.46) arch = 1.0;
+      if (kind > 1.5 && tint < 0.45) halfW = bayW * 0.39;
+      float shop = ground * step(1.5, kind) * step(0.3, style);
+      float door = ground * step(kind, 0.5) * step(abs(cell.x - floor(bays * 0.5)), 0.5);
+      if (shop > 0.5) { halfW = bayW * 0.41; sill = 0.1; head = min(2.8, storey - 0.55); depth = 0.3; arch = uRegion > 1.5 && uRegion < 2.5 ? 1.0 : 0.0; }
+      if (door > 0.5) { halfW = 0.62; sill = 0.0; head = 2.2; depth = 0.22; arch = step(0.5, tint); }
+      float aam = max(px.x * bayW, px.y * storey) * 0.6 + 1e-3;
+      float sd = opening(p, halfW, sill, head, arch);
+      win = 1.0 - smoothstep(-aam, aam, sd);
+      // The glass sits back in the wall: follow the sight line in to it, and where it meets the side of the
+      // opening first show the reveal instead: the sill catching the light, the head and far jamb in shade.
+      vec3 tangent = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
+      tangent *= sign(dot(dFdx(vRel), tangent) * dFdx(u) + dot(dFdy(vRel), tangent) * dFdy(u) + 1e-9);
+      vec2 slide = vec2(dot(dir, tangent), dir.y) * (depth / max(-dot(dir, n), 0.2)) * detail;
+      vec2 q = p + slide;
+      float sdq = opening(q, halfW, sill, head, arch);
+      float pane = win * (1.0 - smoothstep(-aam, aam, sdq));
+      float reveal = win - pane;
+      // What stands in the opening.
+      vec3 inside; float shine = 1.0;
+      if (door > 0.5) {
+        // A panelled door, timber or painted steel.
+        inside = mix(vec3(0.21, 0.13, 0.08), vec3(0.3, 0.31, 0.33), step(0.7, tone)) * (0.85 + 0.3 * step(0.5, fract(q.y / 0.55)) * step(abs(abs(q.x) - 0.3), 0.2));
+        shine = 0.0;
+      } else {
+        inside = mix(vec3(0.027,0.049,0.068),vec3(0.16,0.23,0.27),tint) * (0.55 + 0.6 * hash(cell + seed));
+        // Frame and mullions: white aluminium, or bronze.
+        vec3 frame = style < 0.55 ? vec3(0.78, 0.78, 0.76) : vec3(0.2, 0.15, 0.11);
+        float bars = shop > 0.5 ? step(0.47, abs(fract(q.x / 1.25) - 0.5)) * step(0.5, bayW) : step(abs(q.x), 0.028) * step(0.5, halfW);
+        float edgeBar = 1.0 - smoothstep(0.045, 0.06 + aam, -sdq);
+        inside = mix(inside, frame, max(bars, edgeBar) * detail);
+        // A third of the shops are shut: a ribbed roller shutter.
+        if (shop > 0.5 && hash(cell + seed * 31.0) < 0.34) { inside = vec3(0.5, 0.51, 0.52) * (0.82 + 0.18 * step(0.5, fract(q.y / 0.085))) * (0.9 + 0.2 * hash(cell)); shine = 0.0; }
+        // Drawn curtains or a blind behind some panes.
+        else if (shop < 0.5 && hash(cell * 1.7 + seed * 13.0) < 0.3) inside = mix(inside, vec3(0.62, 0.58, 0.5), 0.55 * step(q.y, sill + (head - sill) * (0.5 + 0.5 * hash(cell + 5.0))));
+      }
+      glass = mix(pane * shine, 0.27, blur) * shown;
+      // Recessed balcony bays on blocks, a string course under each floor, the parapet's shadow line.
+      float bay = step(0.64,fract((cell.x + 1.0) * 0.33333 + seed));
+      wall *= 1.0 - 0.15 * bay * step(1.5,kind) * shown * (1.0 - ground);
+      // Rain and dust run down from the roof line and from every sill; sand is splashed up from the ground.
+      float streak = smoothstep(0.42, 0.8, vnoise(vec2(u * 1.9 + seed * 40.0, v * 0.11)));
+      wall *= 1.0 - detail * (0.2 * streak * exp(-max(h - 0.7 - v, 0.0) * 0.45)
+        + 0.16 * (1.0 - smoothstep(0.0, 0.9, sill - p.y)) * step(p.y, sill) * step(abs(p.x), halfW) * (1.0 - shop) * (1.0 - door) * shown);
+      wall = mix(wall, vec3(0.66, 0.56, 0.43), 0.3 * local * (1.0 - smoothstep(0.0, 0.8, v)) * step(0.0, v));
+      // Above a shop front: a blank fascia board, and the shade it throws on the glass.
+      if (shop > 0.5) {
+        float board = step(head + 0.12, p.y) * step(p.y, head + 0.8) * step(abs(p.x), bayW * 0.47);
+        vec3 panel = mix(vec3(0.6, 0.61, 0.62), mix(vec3(0.5, 0.42, 0.33), vec3(0.36, 0.43, 0.5), hash(cell + 7.0)), 0.55 * step(0.45, hash(cell + seed * 3.0)));
+        wall = mix(wall, panel, board * detail * step(arch, 0.5));
+        inside *= 1.0 - 0.35 * smoothstep(head - 0.7, head, q.y);
+      }
+      // A projecting hood over the window on some houses.
+      float hood = step(style, 0.4) * step(kind, 0.5) * (1.0 - door) * step(head, p.y) * step(p.y, head + 0.1) * step(abs(p.x), halfW + 0.14) * shown;
+      vec3 side = wall * (q.y < sill ? 1.06 : q.y > head - arch * halfW ? 0.5 : 0.7);
+      albedo = mix(wall, mix(side, inside, pane / max(win, 1e-3)), win * shown);
+      // Far off, a wall keeps the average tone of its windows.
+      albedo = mix(albedo, mix(wall, inside, 0.27 * shown * (1.0 - door)), blur);
+      albedo *= 1.0 + 0.1 * hood * detail;
+      float ledge = 1.0 - smoothstep(0.025,0.055+aa,abs(f.y-0.94));
+      albedo *= 1.0 - detail * (0.3 * ledge * shown * step(0.45, style) + 0.28 * exp(-abs(v-h+0.58)*6.0));
+      win = pane * shine;
+      // Below the floor line on a slope: the foundation, rendered rough and left unpainted.
+      if (v < 0.0) albedo = mix(vec3(0.5, 0.47, 0.42), wall, 0.35) * (0.86 + 0.14 * vnoise(vec2(u * 2.0, v * 2.0)));
     }
     albedo *= mix(0.48, 1.0, smoothstep(-0.4, 2.3, v));
   }
@@ -709,6 +801,28 @@ function boxGeometry() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setIndex(idx);
+  return g;
+}
+
+// Wall fittings are seen from below, so their box has an underside.
+function trimGeometry() {
+  const g = boxGeometry(), pos = Array.from(g.attributes.position.array), nor = Array.from(g.attributes.normal.array), idx = Array.from(g.index.array), b = pos.length / 3;
+  pos.push(-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1); for (let i = 0; i < 4; i++) nor.push(0, -1, 0);
+  idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+
+// A water tank: a twelve-sided drum with a lid, unit radius and height, in the same layout as the box.
+function drumGeometry() {
+  const g = new THREE.InstancedBufferGeometry(), pos = [], nor = [], idx = [], N = 12;
+  for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(c, 0, s, c, 1, s); nor.push(c, 0, s, c, 0, s); }
+  for (let k = 0; k < N; k++) { const a = k * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  const lid = pos.length / 3;
+  pos.push(0, 1, 0); nor.push(0, 1, 0);
+  for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; pos.push(Math.cos(a), 1, Math.sin(a)); nor.push(0, 1, 0); }
+  for (let k = 0; k < N; k++) idx.push(lid, lid + 2 + k, lid + 1 + k);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return g;
 }
 
@@ -1062,6 +1176,19 @@ function spans(buf, size) {
 }
 
 
+// Which building tradition a place belongs to: 0 the capital (Seeb to Muscat and Ruwi), 1 the coast, 2 the interior, 3 Dhofar.
+const WORLD_W = 40075016.686 * Math.cos(21.5 * Math.PI / 180), WORLD_V0 = 0.5 - Math.log(Math.tan(Math.PI / 4 + 21.5 * Math.PI / 360)) / (2 * Math.PI);
+export function region(x, z) {
+  const lon = (x / WORLD_W + (56 + 180) / 360) * 360 - 180, lat = (2 * Math.atan(Math.exp((0.5 - (z / WORLD_W + WORLD_V0)) * 2 * Math.PI)) - Math.PI / 2) * 180 / Math.PI;
+  if (lat < 19.6) return 3;
+  if (lat > 23.42 && lat < 23.78 && lon > 57.98 && lon < 58.78) return 0;
+  // The Batinah plain and the Sharqiyah shore are coast; behind the Hajar is the interior.
+  if (lat > 23.35 + Math.max(0, 57.6 - lon) * 0.55 && lon < 58.2) return 1;
+  if (lon > 58.95 && lat < 23.0) return 1;
+  if (lat > 25.6) return 1;
+  return 2;
+}
+
 export class Built {
   constructor(renderer, terrain, atmosphere, opts = {}) {
     this.renderer = renderer; this.terrain = terrain; this.atmosphere = atmosphere;
@@ -1138,6 +1265,7 @@ export class Built {
     });
     this.domeMaterial = new THREE.ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: this.lightUniforms, side: THREE.DoubleSide });
     this.quad = quadGeometry(); this.sweep = sweepGeometry(); this.box = boxGeometry();
+    this.detailRange = opts.detailRange || 330;   // how far balconies, canopies and wall units are built
     this.dome = latheGeometry(DOME, 14); this.minaret = latheGeometry(MINARET, 8);
 
     this.sets = {
@@ -1387,7 +1515,7 @@ export class Built {
     make(this.quad, this.footMaterial, 4, this.streets);
     make(this.sweep, this.shadeMaterial, 5, this.streets);
     const mat = this.boxMaterial.clone();
-    mat.uniforms = Object.assign({ uShadow: { value: this.terrain.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 }, uTile: { value: t.size } }, this.lightUniforms);
+    mat.uniforms = Object.assign({ uShadow: { value: this.terrain.white }, uSUv: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadowAmt: { value: 0 }, uTile: { value: t.size }, uTrim: { value: this.detailRange }, uRegion: { value: region(t.ox + t.size / 2, t.oz + t.size / 2) } }, this.lightUniforms);
     t.boxes = make(this.box, mat, 0, this.group);
     t.boxes.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size * 0.75);
     t.boxes.visible = false;
@@ -1463,6 +1591,24 @@ export class Built {
     }
   }
 
+  // One instanced mesh of a tile's near fittings, grown when it runs out of room. It shares the tile's material,
+  // so the fittings take the same light, shade and wall colour as the buildings they belong to.
+  _fittings(t, name, base, count) {
+    let m = t[name];
+    if (!m || m.geometry.attributes.iPos.count < count) {
+      const g = base(), room = Math.max(64, Math.ceil(count * 1.35));
+      for (const [attr, size] of [['iPos', 4], ['iDim', 4], ['iLow', 1]]) g.setAttribute(attr, new THREE.InstancedBufferAttribute(new Float32Array(room * size), size));
+      if (m) { m.geometry.dispose(); m.geometry = g; }
+      else {
+        m = t[name] = new THREE.Mesh(g, t.boxes.material);
+        m.frustumCulled = false;
+        this._put(m, t.ox, t.oz, this.group);
+        t.meshes.push(m);
+      }
+    }
+    return m.geometry;
+  }
+
   // Batch only roofs near the viewer. Reuse the tile's lighting, shadow and
   // instance layout. A buffer around the fade radius covers travel between scans.
   _roofs(t, x, z) {
@@ -1475,47 +1621,96 @@ export class Built {
       if (t.low[i/4] < 0 || k === 1 || k > 2 || dim[i] < 3 || dim[i+1] < 2.6) continue;
       if ((pos[i]-x)**2 + (pos[i+2]-z)**2 < 700**2) indices.push(i);
     }
-    const capacity = indices.length * 7;
-    if (!t.roofs || t.roofs.geometry.attributes.iPos.count < capacity) {
-      const g = boxGeometry();
-      const count = Math.max(64, Math.ceil(capacity * 1.35));
-      for (const name of ['iPos','iDim','iLow']) {
-        const size = name === 'iLow' ? 1 : 4;
-        g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(count * size), size));
-      }
-      if (t.roofs) { t.roofs.geometry.dispose(); t.roofs.geometry = g; }
-      else {
-        t.roofs = new THREE.Mesh(g, t.boxes.material);
-        t.roofs.frustumCulled = false;
-        this._put(t.roofs, t.ox, t.oz, this.group);
-        t.meshes.push(t.roofs);
-      }
-    }
-    const g = t.roofs.geometry, { iPos, iDim } = g.attributes;
-    let n = 0;
+    const g = this._fittings(t, 'roofs', boxGeometry, indices.length * 7), { iPos, iDim } = g.attributes;
+    const tg = this._fittings(t, 'tanks', drumGeometry, indices.length * 4), tp = tg.attributes.iPos, td = tg.attributes.iDim;
+    let n = 0, tanks = 0;
     for (const i of indices) {
       const a = pos[i+3], c = Math.cos(a), s = Math.sin(a);
-      const l = dim[i], w = dim[i+1], seed = dim[i+3] % 256;
+      const l = dim[i], w = dim[i+1], seed = dim[i+3] % 256, kind = Math.floor(dim[i+3] / 256), roof = pos[i+1]+dim[i+2];
       const part = (u,v,hl,hw,h,kind=5) => {
-        iPos.setXYZW(n, pos[i]+c*u-s*v, pos[i+1]+dim[i+2]-0.015, pos[i+2]+s*u+c*v, a);
+        iPos.setXYZW(n, pos[i]+c*u-s*v, roof-0.015, pos[i+2]+s*u+c*v, a);
         iDim.setXYZW(n++, hl, hw, h, 256*kind+seed);
       };
-      const height = 0.45 + (seed % 7) * 0.055;
+      // Stepped crenels along the roof line: on houses and low blocks, most often in the interior towns.
+      const where = t.boxes.material.uniforms.uRegion.value, share = where === 2 ? 0.34 : where === 0 ? 0.2 : 0.12;
+      const crenel = dim[i+2] < 11 && ((seed * 37) % 256) / 256 < share;
+      const height = crenel ? 0.84 + (seed % 3) * 0.05 : 0.45 + (seed % 7) * 0.055;
       for (const side of [-1,1]) {
         part(0,side*(w-0.12),l,0.11,height);
         part(side*(l-0.12),0,0.11,w-0.23,height);
       }
-      const sign = seed % 2 ? 1 : -1;
-      if (l > 5 && w > 4 && seed % 5) part(sign*(l-2.8),w-2.4,1.85,1.48,2.55);
+      const sign = seed % 2 ? 1 : -1, stair = l > 5 && w > 4 && seed % 5;
+      if (stair) part(sign*(l-2.8),w-2.4,1.85,1.48,2.55);
       if (seed % 4) part(-sign*(l-1.7),1.55-w,0.64,0.52,0.94,6);
       if (l > 6 && seed > 100) part(-sign*(l-3.3),1.55-w,0.64,0.52,0.94,6);
+      // Water tanks: on the stair room where there is one, otherwise by the parapet. A block of flats has a row of them.
+      const count = kind === 2 ? 2 + seed % 3 : 1 + (seed % 4 === 0 ? 1 : 0), r = 0.55 + (seed % 5) * 0.04, tall = 1.25 + (seed % 3) * 0.2;
+      for (let j = 0; j < count; j++) {
+        let u, v, y = roof;
+        if (stair && j < 2) { u = sign*(l-2.8) + (j ? 0.9 : -0.9); v = w-2.4; y += 2.55; }
+        else { u = sign*(l-1.3) - sign*(stair ? 4.6 : 0) - sign*(j - (stair ? 2 : 0))*1.55; v = w-1.25; if (Math.abs(u) > l-1 || w < 2.2) continue; }
+        tp.setXYZW(tanks, pos[i]+c*u-s*v, y-0.01, pos[i+2]+s*u+c*v, a);
+        td.setXYZW(tanks++, r, r, tall, 256*7+seed);
+      }
     }
-    g.instanceCount = n;
+    g.instanceCount = n; tg.instanceCount = tanks;
+    iPos.needsUpdate = iDim.needsUpdate = tp.needsUpdate = td.needsUpdate = true;
+  }
+
+  // What stands out from the walls of the buildings nearest the eye: balconies on the flats and over a house door,
+  // a canopy over shop fronts, condensers bracketed under windows. The bays and storeys are the ones the wall
+  // shader draws, so each fitting sits on its own window.
+  _trim(t, x, z) {
+    if (t.trim && t.trimGround === t.ground && Math.hypot(x-t.tx,z-t.tz) < 45) return;
+    t.tx = x; t.tz = z; t.trimGround = t.ground;
+    const pos = t.pos, dim = t.dim, reach = (this.detailRange + 60) ** 2, items = [];
+    const fr = (v) => v - Math.floor(v);
+    for (let i = 0; i < pos.length; i += 4) {
+      const kind = Math.floor(dim[i+3] / 256);
+      if (t.low[i/4] < 0 || (kind !== 0 && kind !== 2) || dim[i] < 3 || dim[i+1] < 2.6) continue;
+      if ((pos[i]-x)**2 + (pos[i+2]-z)**2 > reach) continue;
+      const l = dim[i], w = dim[i+1], h = dim[i+2], sb = dim[i+3] % 256, seed = sb / 256;
+      const tint = fr(seed * 11.3), style = fr(seed * 3.7 + 0.13);
+      const levels = Math.max(1, Math.floor((h - 0.7) / 3.3 + 0.5)), storey = Math.max(1, h - 0.7) / levels;
+      const a = pos[i+3], c = Math.cos(a), s = Math.sin(a), first = items.length;
+      // face 0, 1: the long walls (at +w and -w); 2, 3: the short ones. u runs along the wall, out is how far the box stands off it.
+      const put = (face, u, half, out, y, tall, k) => {
+        if (items.length - first >= 18 * 9) return;
+        const side = face % 2 ? -1 : 1, long = face < 2, lx = long ? u : side * (l + out - 0.04), lz = long ? side * (w + out - 0.04) : u;   // let 4 cm into the wall, so the back never fights it
+        items.push(pos[i]+c*lx-s*lz, pos[i+1]+y, pos[i+2]+s*lx+c*lz, a, long ? half : out, long ? out : half, tall, 256*k+sb, 0);
+      };
+      for (let face = 0; face < 4; face++) {
+        const span = 2 * (face < 2 ? l : w), bays = Math.max(1, Math.floor(span / (3 + tint * 1.5) + 0.5)), bayW = span / bays;
+        const pick = (b, f, salt) => fr(Math.sin((b + 1) * 12.9898 + f * 78.233 + sb * 0.37 + face * 4.1 + salt) * 43758.5453);
+        if (kind === 2) {
+          if (face < 2 && levels >= 2) for (let b = 0; b < bays; b++) {
+            if (pick(b, 0, 1) > 0.4) continue;
+            for (let f = 1; f < levels && f < 7; f++) put(face, (b + 0.5) * bayW - span / 2, bayW * 0.42, 0.55, f * storey - 0.12, 1.07, 8);
+          }
+          // The shader gives these blocks shop fronts (style 0.3 and over); an arcade in the interior needs no canopy.
+          if (face < 2 && style >= 0.3 && t.boxes.material.uniforms.uRegion.value !== 2 && span > 8) put(face, 0, span / 2 - 0.3, 0.5, Math.min(2.8, storey - 0.55) + 0.03, 0.1, 10);
+        } else if (face === (sb % 2) && levels >= 2 && sb % 3) {
+          // A house: one balcony over the door.
+          put(face, (Math.floor(bays * 0.5) + 0.5) * bayW - span / 2, Math.min(bayW * 0.46, 1.7), 0.6, storey - 0.12, 1.07, 8);
+        }
+        for (let b = 0; b < bays; b++) for (let f = kind === 2 ? 1 : 0; f < levels && f < 6; f++) {
+          if (pick(b, f, 2) > (kind === 2 ? 0.2 : face < 2 ? 0.08 : 0.3)) continue;
+          put(face, (b + 0.5) * bayW - span / 2 + bayW * 0.3, 0.42, 0.16, f * storey + 0.12, 0.58, 9);
+        }
+      }
+    }
+    const count = items.length / 9, g = this._fittings(t, 'trim', trimGeometry, count), { iPos, iDim } = g.attributes;
+    for (let j = 0; j < count; j++) {
+      const o = j * 9;
+      iPos.setXYZW(j, items[o], items[o+1], items[o+2], items[o+3]);
+      iDim.setXYZW(j, items[o+4], items[o+5], items[o+6], items[o+7]);
+    }
+    g.instanceCount = count;
     iPos.needsUpdate = iDim.needsUpdate = true;
   }
 
   _drop(set, t) {
-    for (const m of t.meshes) { m.parent.remove(m); if (m !== t.detailShade) m.geometry.dispose(); if (m !== t.roofs && m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
+    for (const m of t.meshes) { m.parent.remove(m); if (m !== t.detailShade) m.geometry.dispose(); if (m !== t.roofs && m !== t.tanks && m !== t.trim && m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
     if (t.count) this.stats.buildings -= t.count;
     set.tiles.delete(t.key);
   }
@@ -1605,7 +1800,8 @@ export class Built {
       const dx = Math.max(t.ox - cx, 0, cx - t.ox - t.size), dz = Math.max(t.oz - cz, 0, cz - t.oz - t.size);
       const near = Math.hypot(dx, dz) < this.range;
       t.boxes.visible = near; if (t.domes) t.domes.visible = t.towers.visible = near;
-      if (t.roofs) t.roofs.visible = false;
+      if (t.roofs) t.roofs.visible = t.tanks.visible = false;
+      if (t.trim) t.trim.visible = false;
       if (t.detail) t.detail.visible = near;
       if (!near) continue;
       n++;
@@ -1614,7 +1810,11 @@ export class Built {
       if (extra?.plans.length) updatePlans(this, t, extra.plans, cx-t.ox, cz-t.oz);
       if (t.ground && dx*dx + dz*dz < 700*700 && agl < 850) {
         this._roofs(t, cx-t.ox, cz-t.oz);
-        t.roofs.visible = true;
+        t.roofs.visible = t.tanks.visible = true;
+        if (dx*dx + dz*dz < this.detailRange*this.detailRange && agl < 400) {
+          this._trim(t, cx-t.ox, cz-t.oz);
+          t.trim.visible = true;
+        }
       }
       if ((this.frame + t.x) % 10 === 0 && t.ground) {
         const sh = this.terrain.shadowFor(t.ground), u = t.boxes.material.uniforms;
