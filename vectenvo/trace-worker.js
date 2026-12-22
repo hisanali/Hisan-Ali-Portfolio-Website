@@ -55,11 +55,11 @@ function palette(bins,limit){
  }
  return result;
 }
-function trace({data,w,h,mode,levels,auto,cut,white,noise,smooth}){
+function trace({data,w,h,mode,levels,auto,cut,white,whiteCutoff=245,noise,smooth}){
  const labels=new Int32Array(w*h).fill(-1),hist=new Uint32Array(256),bins=new Map();
  for(let i=0;i<labels.length;i++){
   const j=i*4,r=data[j],g=data[j+1],b=data[j+2];
-  if(data[j+3]<128||white&&Math.min(r,g,b)>=245)continue;
+  if(data[j+3]<128||white&&Math.min(r,g,b)>=whiteCutoff)continue;
   if(mode==='Color'){
    const key=(r>>3)*1024+(g>>3)*32+(b>>3);
    const c=bins.get(key)||[0,0,0,0];

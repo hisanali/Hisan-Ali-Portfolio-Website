@@ -754,6 +754,7 @@ function rulers() {
 }
 let space = false;
 const exportsList = [
+  ['Legacy AI, EPS, DCS & Package…',exchangeDialog],
   ['Save AI via Illustrator…',illustratorExport],
   ['Print / Save as PDF…', printStudio],
   ['SVG  ·  Active artboard', click('save')],
@@ -769,6 +770,7 @@ const commands = {
     ['Open PDF or AI…', pdfImportDialog],
     ['Open Sample…', home],
     ['Place Linked Image…',()=>chooseLinked()],
+    ['Open EPS or DCS…',pdfImportDialog],
     ['Place Image…',()=>$('traceFile').click()],
     ['Close Document', () => closeDoc(current)],
     ...exportsList,
