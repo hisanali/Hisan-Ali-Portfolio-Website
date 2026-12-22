@@ -76,6 +76,28 @@ Run with synthetic touch events at 1180 × 820, then 820 × 1180:
   flying: pedals hidden, stick back.
 - No console errors and no failed requests in any run.
 
+## Merge with newer `main`
+
+After those pictures were made, `main` gained commit `0e3059d` (Mabelah showroom and forecourt
+rebuilt, start on Muscat time, throttle kept in the guided tour). It was merged into the branch
+with one conflict, in version numbers only. Checked on the merged code:
+
+- `merge-check-showroom-*.jpg`: the rebuilt Bella Bathwares showroom in Mabellah (23.649679,
+  58.0934382), current `main` on the left and the merged branch on the right. The showroom,
+  its signs, parked cars and bay lines are the same; the roads round it gain the lines, kerbs
+  and footway. Driver view 283 / 1,327,954 on `main`, 288 / 1,365,901 merged; low view
+  239 / 1,165,248 and 245 / 1,214,436.
+- Ruwi driver, Mabela driver and Mabela low were rendered again and match the pictures above
+  apart from moving traffic (184 / 948,756, 218 / 1,069,343, 205 / 848,765).
+- The touch check was run again with the same results and no errors.
+- The production build (not deployed) completes with 16,492 files.
+
+`main` no longer reads a time of day from the address, so the capture sets 14:00 itself.
+
+One thing seen in both columns of `merge-check-showroom-driver.jpg` and not changed here: the
+right-hand edge of the asphalt beside the showroom's parking is stepped. It is there on
+`main` as well.
+
 ## What these pictures cannot show
 
 - They were rendered in software (no graphics card), so they say nothing about frame rate.
