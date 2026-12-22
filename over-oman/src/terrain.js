@@ -424,7 +424,10 @@ void main() {
       lit *= 1.0 - min(1.0, cover * 1.15) * uPlaneShade * (1.0 - smoothstep(3.3, 5.5, lod)) * smoothstep(0.5, 0.36, length(pc));
     }
   }
-  float shade = ov.b * uOvShade;
+  // A shadow is painted texel by texel, all or nothing. Magnified at the driver's feet its edge would show as
+  // soft steps; taking the half-way line of the filtered picture instead gives one clean edge with a narrow penumbra.
+  float shadowed = mix(ov.b, smoothstep(0.3, 0.7, ov.b), 1.0 - smoothstep(40.0, 130.0, dist));
+  float shade = shadowed * uOvShade;
   lit *= 1.0 - shade;
   vec2 ls = slope * (1.0 + bed * 1.6) + relief * rough;
   vec3 n = normalize(vec3(-ls.x, 1.0, -ls.y));

@@ -69,6 +69,40 @@ How each was used:
   because the map does not hold them.
 - **Shop fronts carry a blank fascia board**; no names or logos are invented.
 
+## How the street detail is drawn
+
+- **Painted levels.** Roads, verges, pavers and shadows are painted top-down into a stack of
+  pictures laid over the terrain. The closest is 96 m across: 9.4 cm a texel on desktop (1024),
+  18.75 cm on touch devices (512). A 12 to 15 cm line cannot stay sharp at that size.
+- **The trace.** The two closest levels (96 m and 256 m) therefore also record, per texel, which
+  road lies there and where the texel sits on it: signed distance from the centre line, the
+  direction of the road, distance along, half width, class and how the road ends. Roads are
+  written in the painter's order (lesser first, corners last), so junction gaps and driveway
+  crossings come out as painted. From the trace the ground shader works out each screen pixel's
+  exact place on the road and draws lane dashes, yellow edge lines, stop lines, kerb units and
+  their joints, footway edges, dropped kerbs and car-park bay lines with box-filtered edges:
+  sharp close to, and fading to their true share of a pixel further off, so thin lines do not
+  flicker. Where a float picture cannot be drawn into, the painted lines are used as before.
+- **Asphalt.** Chippings (2 cm), grit (3 to 7 cm) and a mottle of mixes (1 to 4 m) are added in
+  the ground shader near the eye. Each fades out before it is smaller than a pixel.
+- **Nothing is mapped that the data does not hold.** The trace is built from the same `w2` road
+  lines and the `rj1` end records (made by `build_junctions.py` from those lines alone).
+
+## Known limits
+
+- The edge of unkerbed asphalt (back streets, rural roads) is still a painted edge, soft over
+  one texel, under a drift of dust or gravel.
+- Rounded junction corners and their kerb returns are painted, not traced.
+- Two roads that cross without either ending (no node at the crossing) keep their lines through
+  the crossing, as before.
+- On a slope everything painted lies on the terrain, so paving is flush by construction; a
+  building is set at one level and shows a rendered foundation on its downhill side rather than
+  stepping with the ground.
+- Buildings drawn from real outlines in the capital (not rectangles) get the new walls and
+  openings but no balconies or roof fittings: their shapes are not rectangles to hang them on.
+- Rendering here was done in software (no GPU), so frame times could not be measured. Draw
+  calls and triangle counts are reported instead; frame rate on a real iPad still needs checking.
+
 ## What would help
 
 Any of the following would let the assumptions above be checked and corrected:

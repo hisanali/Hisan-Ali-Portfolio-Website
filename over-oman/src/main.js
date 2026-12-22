@@ -61,7 +61,7 @@ terrain.setTowns([
 ]);
 const world = new THREE.Scene();
 // Roads, towns and airfields ride on the terrain.
-const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w2/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, detailRange: touch ? 220 : 330, anisotropy: touch ? 4 : 8 });
+const built = new Built(renderer, terrain, atmosphere, { base: DATA + 'w2/', size: touch ? 512 : 1024, range: touch ? 4200 : 7000, detailRange: touch ? 220 : 330, traceSize: touch ? 512 : 1024, anisotropy: touch ? 4 : 8 });
 const landmarks = new Landmarks(renderer, terrain, atmosphere, built, { url: DATA + 'lm2/landmarks.json', range: touch ? 5500 : 9000, heroRange: touch ? 12000 : 20000, shadow: touch ? 1024 : 2048 });
 built.claimed = (x, z) => landmarks.claimed(x, z);
 world.add(atmosphere.dome, terrain.group, built.group, landmarks.group);

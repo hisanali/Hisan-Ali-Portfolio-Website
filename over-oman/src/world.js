@@ -63,7 +63,7 @@ float frayed(float dEnd, float x, float seed) {
 
 const ROAD_HEAD = /* glsl */`
 precision highp float;
-uniform float uTexel, uField;
+uniform float uTexel, uField, uCars;
 varying vec4 vS, vT;
 ${BAND}
 ${ROAD_GLSL}
@@ -165,7 +165,8 @@ void main() {
       float pick = hash(id + 17.0), paint = pick < 0.5 ? 0.95 : pick < 0.74 ? 0.6 : pick < 0.87 ? 0.34 : 0.1;
       float glass = max(step(abs(t - 0.3), 0.07), step(abs(t - 0.76), 0.05)) * step(abs(a), 0.74);
       float car = mix(paint, 0.07, glass * (1.0 - smoothstep(0.35, 0.9, uTexel)));
-      if(seed<128.0) lum = mix(lum, car, taken * body * close);
+      // (From the driver's seat a car painted on the ground is a white patch: close to, the bays are left empty.)
+      if(seed<128.0) lum = mix(lum, car, taken * body * close * mix(1.0, uCars, uField));
       // Too far to tell one car from the next: the rows keep their average tone.
       lum = mix(lum, 0.4, bays * out_ * (1.0 - close) * 0.5);
     }
@@ -705,6 +706,18 @@ void main() {
         // Drawn curtains or a blind behind some panes.
         else if (shop < 0.5 && hash(cell * 1.7 + seed * 13.0) < 0.3) inside = mix(inside, vec3(0.62, 0.58, 0.5), 0.55 * step(q.y, sill + (head - sill) * (0.5 + 0.5 * hash(cell + 5.0))));
       }
+      // With the sun on the wall, the head and one jamb throw their shadow in onto whatever stands in the opening,
+      // and a sill stands out under each window with its own line of shade below.
+      float facing = dot(n, uSun), sillLine = 0.0, sillShade = 0.0;
+      if (facing > 0.04) {
+        vec2 thrown = vec2(dot(tangent, uSun), uSun.y) * (depth / max(facing, 0.12)) * detail;
+        inside *= mix(0.5, 1.0, 1.0 - smoothstep(-aam, aam, opening(q + thrown, halfW, sill, head, arch)));
+      }
+      if (shop < 0.5 && door < 0.5) {
+        float under = sill - p.y, wide = step(abs(p.x), halfW + 0.09);
+        sillLine = wide * step(0.0, under) * step(under, 0.07);
+        sillShade = wide * step(0.07, under) * (1.0 - smoothstep(0.07, 0.07 + 0.09 * clamp(uSun.y / max(facing, 0.2), 0.3, 3.0), under)) * step(0.0, facing);
+      }
       glass = mix(pane * shine, 0.27, blur) * shown;
       // Recessed balcony bays on blocks, a string course under each floor, the parapet's shadow line.
       float bay = step(0.64,fract((cell.x + 1.0) * 0.33333 + seed));
@@ -727,7 +740,7 @@ void main() {
       albedo = mix(wall, mix(side, inside, pane / max(win, 1e-3)), win * shown);
       // Far off, a wall keeps the average tone of its windows.
       albedo = mix(albedo, mix(wall, inside, 0.27 * shown * (1.0 - door)), blur);
-      albedo *= 1.0 + 0.1 * hood * detail;
+      albedo *= 1.0 + detail * shown * (0.1 * hood + 0.09 * sillLine - 0.26 * sillShade);
       float ledge = 1.0 - smoothstep(0.025,0.055+aa,abs(f.y-0.94));
       albedo *= 1.0 - detail * (0.3 * ledge * shown * step(0.45, style) + 0.28 * exp(-abs(v-h+0.58)*6.0));
       win = pane * shine;
@@ -1265,7 +1278,7 @@ export class Built {
     this.group.matrixAutoUpdate = false;
 
     // The trace of the roads for the closest levels (see TRACE_FRAG). It needs a float picture to draw into.
-    this.uTexel = { value: 1 }; this.uField = { value: 0 }; this.uPart = { value: 0 };
+    this.uTexel = { value: 1 }; this.uField = { value: 0 }; this.uPart = { value: 0 }; this.uCars = { value: 1 };
     this.traced = TRACE_LEVELS > 0 && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
     if (this.traced) {
       this.traceSize = opts.traceSize || 1024;
@@ -1273,15 +1286,15 @@ export class Built {
       this.traceA = make(); this.traceB = make();
       this.traces = new THREE.Scene(); this.traces.matrixAutoUpdate = false;
       const plain = { depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NoBlending };
-      const shared = (margin) => ({ uTexel: this.uTexel, uField: this.uField, uPart: this.uPart, uMargin: { value: margin } });
+      const shared = (margin) => ({ uTexel: this.uTexel, uField: this.uField, uCars: this.uCars, uPart: this.uPart, uMargin: { value: margin } });
       this.traceWide = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: TRACE_FRAG, uniforms: shared(2.6), ...plain });
       this.traceRoad = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: TRACE_FRAG, uniforms: shared(0), ...plain });
       this.traceMouth = new THREE.ShaderMaterial({ vertexShader: MOUTH_VERT, fragmentShader: TRACE_MOUTH_FRAG, ...plain });
     }
     this.uReach = { value: new THREE.Vector2() };
     this.uRange = { value: this.range };
-    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel, uField: this.uField, uMargin: { value: 0 } }, ...PREMULTIPLIED });
-    const wide = { uTexel: this.uTexel, uField: this.uField, uMargin: { value: 2.6 } };
+    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel, uField: this.uField, uCars: this.uCars, uMargin: { value: 0 } }, ...PREMULTIPLIED });
+    const wide = { uTexel: this.uTexel, uField: this.uField, uCars: this.uCars, uMargin: { value: 2.6 } };
     this.vergeMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: VERGE_FRAG, uniforms: wide, ...PREMULTIPLIED });
     this.roadTintMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROADTINT_FRAG, uniforms: wide, ...PREMULTIPLIED });
     this.mouthMaterial = new THREE.ShaderMaterial({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
@@ -1840,6 +1853,9 @@ export class Built {
     // Each picture sits ahead of the eye, where the ground on screen is, and moves in whole steps.
     const fwd = camera.getWorldDirection(this.v3), fx = fwd.x, fz = fwd.z;
     const agl = camera.position.y - this.terrain.heightAt(cx,cz);
+    // Parked cars painted on the ground read as cars from the air only: at street level the closest levels drop them.
+    const cars = agl < 14 ? 0 : 1;
+    if (cars !== this.uCars.value) { this.uCars.value = cars; for (const l of this.levels) if (l.i < TRACE_LEVELS) l.dirty = true; }
     for (const l of this.levels) {
       // The closest picture is for a driver or a very low pass; higher up it is left out.
       if (l.i === 0 && agl > CLOSE_AGL) { l.valid = false; l.dirty = false; continue; }
