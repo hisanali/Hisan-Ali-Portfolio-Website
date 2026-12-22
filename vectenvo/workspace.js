@@ -433,6 +433,7 @@ function closeDoc(i) {
   storeDoc();
   const d = docs[i];
   if (d.source !== d.saved && !confirm('Close ' + d.name + ' without saving?')) return;
+  discardDraft(d);
   docs.splice(i, 1);
   if (i === current) {
     current = -1;
@@ -442,6 +443,7 @@ function closeDoc(i) {
   syncWorkspace();
 }
 window.onbeforeunload = (e) => {
+  flushDrafts();
   storeDoc();
   if (docs.some((d) => d.source !== d.saved)) {
     e.preventDefault();
@@ -765,6 +767,7 @@ const exportsList = [
 $('export').onclick = () => menu($('export'), exportsList);
 const commands = {
   File: () => [
+    ['Recovery…',recoveryDialog],
     ['New Document…', () => boardDialog(true), null, '⌘N'],
     ['Document Setup…', () => boardDialog(false)],
     ['Open PDF or AI…', pdfImportDialog],
@@ -782,6 +785,7 @@ const commands = {
     ['Delete', selected && click('remove')],
   ],
   Object: () => [
+    ['Dimensions…',dimensionDialog],
     ['Transform…', selected && transformDialog],
     ['Transform Again', selected && docs[current]?.repeat && again, null, '⌘D'],
     ['Make Clipping Mask', canClip() && makeClip,null,'⌘7'],
@@ -901,6 +905,7 @@ const commands = {
       },
     ],
     ['Interface…',interfaceDialog],
+    ['Keyboard Increment…',nudgeSettings],
     ['Save Workspace',saveWorkspace],
     ['Restore Saved Workspace',restoreWorkspace],
     [page.classList.contains('sideHidden')?'Show Side Panels':'Hide Side Panels',()=>page.classList.toggle('sideHidden'),null,'⇧Tab'],
@@ -908,6 +913,7 @@ const commands = {
     ['Reset Essentials',()=>layout(1,true)],
   ],
   Help: () => [
+    ['Export Keyboard Shortcuts…',shortcutList],
     ['Find Command…', search, null, '⌘K'],
     ['Vectenvo Gallery', () => (location.href = '/templates/vectenvo/')],
   ],
@@ -1008,18 +1014,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (k.startsWith('arrow') && selected) {
     e.preventDefault();
-    const d = e.shiftKey ? 10 : 1;
-    edit((n) =>
-      transform(
-        n,
-        'translate(' +
-          [
-            k === 'arrowright' ? d : k === 'arrowleft' ? -d : 0,
-            k === 'arrowup' ? -d : k === 'arrowdown' ? d : 0,
-          ] +
-          ')',
-      ),
-    );
+    const d = nudgeStep*(e.shiftKey ? 10 : 1);
+    const dx=k==='arrowright'?d:k==='arrowleft'?-d:0;
+    const dy=k==='arrowup'?-d:k==='arrowdown'?d:0;
+    edit(n=>writeMatrix(transformBase(n),new DOMMatrix().translate(dx,dy)));
   }
   if (k === 'e' && e.shiftKey) {
     setTool('erase');
@@ -1180,7 +1178,7 @@ function renderTabs() {
   const pct = (camera.k * 100).toFixed(1);
   $('tabs').replaceChildren(
     ...docs.map((d, i) => {
-      const changed = i === current ? snapshot() !== saved : d.source !== d.saved;
+      const changed = i === current ? d.source !== saved : d.source !== d.saved;
       const b = btn(
         d.name + (changed ? '*' : '') + (i === current ? ' @ ' + pct + '% (RGB/Preview)' : ''),
         () => switchDoc(i),
@@ -1209,12 +1207,18 @@ try {
 } catch {}
 layout(preset);
 const startKey = new URLSearchParams(location.search).get('art');
-openDoc([...project.options].some((o) => o.value === startKey) ? startKey : 'blank');
+openDoc([...project.options].some((o) => o.value === startKey) ? startKey : 'blank').then(()=>{
+ try{if(localStorage.getItem('ve.savedLayout.1'))restoreWorkspace()}catch{}
+ recoveryTransaction('readonly',s=>s.count()).then(count=>{
+  if(count)$('hint').textContent='Local backups available in File → Recovery';
+ }).catch(recoveryError);
+});
 initBuilder();
 
 // Layout preferences are local to this installation, separate from artwork.
 function saveWorkspace(){
  const view={
+  outline:page.classList.contains('outline'),sideHidden:page.classList.contains('sideHidden'),
   preset,order,panel,width:page.style.getPropertyValue('--width'),
   single:page.classList.contains('single'),compact:page.classList.contains('compact'),
   rulers:!page.classList.contains('no-rulers'),grid:page.classList.contains('grid'),
@@ -1231,6 +1235,8 @@ function restoreWorkspace(){
   $('hint').textContent='Choose Save Workspace first';return;
  }
  layout(view.preset,true);
+ page.classList.toggle('outline',!!view.outline);
+ page.classList.toggle('sideHidden',!!view.sideHidden);
  if(/^\d+px$/.test(view.width))page.style.setProperty('--width',clamp(parseInt(view.width),250,430)+'px');
  page.classList.toggle('single',view.single);
  page.classList.toggle('grid',view.grid);

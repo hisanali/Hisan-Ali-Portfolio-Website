@@ -645,7 +645,7 @@ function boardDialog(create) {
       };
       rebuildBoards();
       fitBoards(true);
-      saved = snapshot();
+      docs[current].source = saved = snapshot();
       syncWorkspace();
     } else {
       const before = snapshot(),

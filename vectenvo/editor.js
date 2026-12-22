@@ -23,9 +23,17 @@ function remember(before, index = boardIndex, build = null) {
     $('hint').textContent = error.message;
     return;
   }
-  if (before === snapshot()) return;
+  const after=snapshot();
+  if (before === after) return;
+  queueDraft(after);
   historyBack.push({ source: before, index, build });
-  if (historyBack.length > 35) historyBack.shift();
+  let bytes=0;
+  for(let j=historyBack.length-1;j>=0;j--){
+    bytes+=historyBack[j].source.length*2;
+    if(j<historyBack.length-1&&(bytes>64*1024*1024||historyBack.length-j>35)){
+      historyBack.splice(0,j+1);break;
+    }
+  }
   historyNext.length = 0;
   refresh();
 }
@@ -118,6 +126,7 @@ function undo(from, to) {
   boardIndex = state.index;
   const focus = isolatedPaint ? Array.from(svg.children).indexOf(isolatedPaint) : -1;
   mount(state.source);
+  queueDraft(state.source);
   if (focus >= 0 && svg.children[focus]?.hasAttribute('data-live')) {
     isolatedPaint = svg.children[focus];
     isolatedPaint.setAttribute('data-isolated', '');
@@ -502,7 +511,7 @@ function exportArt(bitmap, all = false) {
     url = URL.createObjectURL(new Blob([content], { type: 'image/svg+xml' }));
   if (!bitmap) {
     download(url, 'svg');
-    if (all || sheetData.boards.length === 1) saved = snapshot();
+    if (all || sheetData.boards.length === 1) docs[current].source = saved = snapshot();
     renderTabs();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     return;
