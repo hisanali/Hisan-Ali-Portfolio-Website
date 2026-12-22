@@ -85,6 +85,19 @@ How each was used:
   flicker. Where a float picture cannot be drawn into, the painted lines are used as before.
 - **Asphalt.** Chippings (2 cm), grit (3 to 7 cm) and a mottle of mixes (1 to 4 m) are added in
   the ground shader near the eye. Each fades out before it is smaller than a pixel.
+- **Gravel and tracks.** Gravel carries stones of mixed sizes near the eye; a graded track has two
+  wheel paths pressed darker and a ridge of loose stone between them.
+- **Shadow edges.** A painted shadow is all or nothing in each texel, so a slanted edge is a
+  staircase, and at the driver's feet the stairs showed as saw teeth (clearest beside the Mabela
+  station canopy, before and after this work). Near the eye the ground shader now averages five
+  taps on a turned grid and takes the half-way line: one straight edge with a narrow penumbra.
+- **Repainting only what is near.** The two closest levels are repainted every few metres of
+  travel. Road tiles are nine kilometres across, and each repaint used to be handed every road
+  in them. Each tile now keeps a short list of the roads within 400 m of the eye (sorted again
+  after 110 m of travel) and the close levels draw only those. Measured in iPad settings at
+  Ruwi, one repaint of the closest level: 546,495 triangles in 30 draw calls before this work;
+  1,163,103 in 84 with the trace added; 509,133 in 88 with the short lists. Of what remains,
+  about 1,500 triangles are roads; the rest are building shadows and footprints, as before.
 - **Nothing is mapped that the data does not hold.** The trace is built from the same `w2` road
   lines and the `rj1` end records (made by `build_junctions.py` from those lines alone).
 
@@ -100,8 +113,16 @@ How each was used:
   stepping with the ground.
 - Buildings drawn from real outlines in the capital (not rectangles) get the new walls and
   openings but no balconies or roof fittings: their shapes are not rectangles to hang them on.
+- The shadow-edge filter straightens stairs up to about three texels long. An edge within a few
+  degrees of the picture's axes has longer, shallower stairs and keeps a faint ripple.
 - Rendering here was done in software (no GPU), so frame times could not be measured. Draw
   calls and triangle counts are reported instead; frame rate on a real iPad still needs checking.
+  The ground shader does more work per pixel near the eye than before (trace decode, grain,
+  shadow taps); the page's existing adaptive resolution (down to 0.6 of full size when frames run
+  slower than 26 ms) is the safety net, and is unchanged.
+- Touch was tested with synthetic touch events in a desktop browser engine at iPad sizes, not on
+  an iPad: Safari's own behaviour (memory limits, float render targets, thermal throttling) is
+  not covered. If half-float render targets are missing, the painted lines are used as before.
 
 ## What would help
 

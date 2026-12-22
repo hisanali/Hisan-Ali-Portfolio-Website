@@ -225,6 +225,13 @@ void main() {
     float mix_ = 0.6 * tnoise(r1 / 0.9) + 0.4 * tnoise(r2 / 4.3) - 0.5;
     albedo *= 1.0 + tar * (0.22 * chip * (1.0 - smoothstep(0.006, 0.02, pixel)) + 0.2 * grit * (1.0 - smoothstep(0.02, 0.09, pixel)) + 0.1 * mix_ * (1.0 - smoothstep(0.5, 2.2, pixel)));
   }
+  // Gravel and graded tracks: loose stone of mixed sizes, coarser and higher in contrast than asphalt.
+  float loose = paint * smoothstep(0.52, 0.6, tone) * (1.0 - smoothstep(0.8, 0.88, tone));
+  if (loose > 0.01 && dist < 300.0) {
+    vec2 r1 = mat2(0.8, 0.6, -0.6, 0.8) * vW, r2 = mat2(0.28, 0.96, -0.96, 0.28) * vW;
+    float stone = hash(floor(r1 / 0.034)) - 0.5, pebble = 0.6 * tnoise(r2 / 0.11) + 0.4 * tnoise(r1 / 0.05) - 0.5, drift = tnoise(r2 / 1.3) - 0.5;
+    albedo *= 1.0 + loose * (0.3 * stone * (1.0 - smoothstep(0.008, 0.03, pixel)) + 0.26 * pebble * (1.0 - smoothstep(0.03, 0.14, pixel)) + 0.12 * drift * (1.0 - smoothstep(0.6, 2.4, pixel)));
+  }
   // Lines, kerbs and bay markings, drawn from the trace of the roads rather than from a picture of them:
   // each pixel's distance from the centre line is worked out exactly, so a 12 cm line has a sharp edge
   // from the driver's seat whatever the size of a texel.
@@ -295,6 +302,11 @@ void main() {
           albedo = mix(albedo, vec3(0.29, 0.28, 0.26) * (0.94 + 0.12 * tnoise(vW * 2.3)), stripe(past, 0.15, 0.15, fs) * inside);
           albedo = mix(albedo, albedo * 0.62, stripe(past, 0.305, 0.012, fs) * inside);
         }
+      } else if (rough > 0.5 && cls < 8.5) {
+        // A graded track: two wheel paths pressed smooth and darker, a ridge of loose stone between them.
+        float wander = 0.18 * (tnoise(vW * 0.11 + seed) - 0.5);
+        float rut = stripe(d, 0.85 + wander, 0.27, fd + 0.12), ridge = stripe(x, wander, 0.3, fd + 0.2);
+        albedo *= 1.0 + W * (0.09 * ridge - 0.13 * rut) * step(d, hw);
       } else if (cls > 8.5 && cls < 9.5 && hw > 3.9) {
         // A car park: white lines between the bays and along their open end, on the sides the map gives bays to.
         float bays = x > 0.0 ? b64 : b256, lane = 2.9;
@@ -424,9 +436,18 @@ void main() {
       lit *= 1.0 - min(1.0, cover * 1.15) * uPlaneShade * (1.0 - smoothstep(3.3, 5.5, lod)) * smoothstep(0.5, 0.36, length(pc));
     }
   }
-  // A shadow is painted texel by texel, all or nothing. Magnified at the driver's feet its edge would show as
-  // soft steps; taking the half-way line of the filtered picture instead gives one clean edge with a narrow penumbra.
-  float shadowed = mix(ov.b, smoothstep(0.3, 0.7, ov.b), 1.0 - smoothstep(40.0, 130.0, dist));
+  // A shadow is painted texel by texel, all or nothing, so an edge that runs at a slant to the picture is a
+  // staircase, and magnified at the driver's feet the stairs show as saw teeth. Five taps on a turned grid, half a
+  // texel apart along either axis, average the stairs into an even ramp; the half-way line of that ramp is one
+  // straight edge with a narrow penumbra.
+  float shadowed = ov.b;
+  if (trace.z >= 0.0 && dist < 130.0) {
+    float t = 0.5 / float(textureSize(uOv, 0).x);
+    float ramp = 0.2 * (textureLod(uOv, trace.xyz, 0.0).b
+      + textureLod(uOv, vec3(trace.xy + t * vec2(3.0, 1.0), trace.z), 0.0).b + textureLod(uOv, vec3(trace.xy + t * vec2(-1.0, 3.0), trace.z), 0.0).b
+      + textureLod(uOv, vec3(trace.xy + t * vec2(-3.0, -1.0), trace.z), 0.0).b + textureLod(uOv, vec3(trace.xy + t * vec2(1.0, -3.0), trace.z), 0.0).b);
+    shadowed = mix(ov.b, smoothstep(0.3, 0.7, ramp), (1.0 - smoothstep(40.0, 130.0, dist)) * min(1.0, trace.w));
+  }
   float shade = shadowed * uOvShade;
   lit *= 1.0 - shade;
   vec2 ls = slope * (1.0 + bed * 1.6) + relief * rough;

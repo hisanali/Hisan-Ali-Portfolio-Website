@@ -14,6 +14,7 @@ import { PAVER_GREY, PAVER_RED, PAVER_BUFF } from './paving.js?v=1';
 
 // Spend more texels on nearby roads, preserving the outer streaming radii.
 // The first picture is only painted near the ground, for a driver or a very low pass.
+const NEAR_BOX = 400, NEAR_STEP = 110;   // the near roads: a box this far each way, sorted again after this much travel
 const TRACE_LEVELS = 2;        // how many of the closest levels carry a trace of the roads
 const OVERLAY_METRES = [96, 256, 640, 1536, 4096, 8192, 16384, 32768, 65536];
 const CLOSE_AGL = 150;        // above this the 96 m picture is switched off
@@ -919,6 +920,8 @@ function ribbons(buf, size, ox=0, oz=0, ends=null) {
   const pos = new Float32Array(total * 6), nrm = new Float32Array(total * 4), sty = new Float32Array(total * 8), end = new Float32Array(total * 8), idx = new Uint32Array(Math.max(0, total - n) * 6);
   const starts = new Uint32Array(n);
   for (let i = 0, p = 0; i < n; i++) { starts[i] = p; p += cnt[i]; }
+  // Each line's stretch of the index and the box it lies in, so the lines near a point can be picked out later.
+  const ranges = new Uint32Array(n * 2), boxes = new Float32Array(n * 4); let kept = 0;
   const k = size / 65535;
   let v = 0, q = 0;
   // Lesser roads first, so the main road is painted over the junction.
@@ -937,6 +940,7 @@ function ribbons(buf, size, ox=0, oz=0, ends=null) {
       (Math.abs(ax-168398)<105 && Math.abs(az+251893)<105));
     if(retail) code+=65536;
     let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0, sx = 0, sz = 0, sdx = 0, sdz = 0, ldx = 0, ldz = 0;
+    const q0 = q; let bx0 = 1e9, bz0 = 1e9, bx1 = -1e9, bz1 = -1e9;
     for (let j = 0; j < m; j++) {
       const x = pts[(s0 + j) * 2] * k, z = pts[(s0 + j) * 2 + 1] * k;
       if (j > 0 && Math.abs(x - px) + Math.abs(z - pz) < 0.05) continue;
@@ -970,6 +974,7 @@ function ribbons(buf, size, ox=0, oz=0, ends=null) {
       const len = Math.hypot(nx, nz);
       if (len < 0.2) { nx = dz1; nz = -dx1; } else { nx /= len; nz /= len; }
       const scale = 1 / Math.max(0.5, nx * dz1 - nz * dx1);
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z;
       for (let side = 1; side >= -1; side -= 2) {
         pos[v * 3] = x; pos[v * 3 + 2] = z;
         nrm[v * 2] = nx * scale; nrm[v * 2 + 1] = nz * scale;
@@ -980,6 +985,7 @@ function ribbons(buf, size, ox=0, oz=0, ends=null) {
       px = x; pz = z; dx0 = dx1; dz0 = dz1; used++;
     }
     if (used < 2) { v = first; continue; }
+    ranges[kept * 2] = q0; ranges[kept * 2 + 1] = q; boxes.set([bx0 - hw - 6, bz0 - hw - 6, bx1 + hw + 6, bz1 + hw + 6], kept * 4); kept++;
     // How the line ends, on every one of its points; and a rounded corner where it meets a road that runs through.
     const e = ends ? i * 4 : -1, s0b = e < 0 ? 0 : ends[e] * 0.25, k0 = e < 0 ? 0 : ends[e + 1], s1b = e < 0 ? 0 : ends[e + 2] * 0.25, k1 = e < 0 ? 0 : ends[e + 3];
     for (let t = first; t < v; t++) { end[t * 4] = along; end[t * 4 + 1] = s0b; end[t * 4 + 2] = s1b; end[t * 4 + 3] = k0 + 256 * k1; }
@@ -996,6 +1002,7 @@ function ribbons(buf, size, ox=0, oz=0, ends=null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
   g.userData.parked=parked;
+  g.userData.lines = { count: kept, ranges, boxes };
   g.setAttribute('aN', new THREE.BufferAttribute(nrm.subarray(0, v * 2), 2));
   g.setAttribute('aS', new THREE.BufferAttribute(sty.subarray(0, v * 4), 4));
   g.setAttribute('aT', new THREE.BufferAttribute(end.subarray(0, v * 4), 4));
@@ -1466,17 +1473,53 @@ export class Built {
     m.renderOrder = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
     this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
     t.meshes.push(m);
-    // The same ribbons painted twice more: what lies beside the asphalt, under every road surface; and the coloured parts.
-    const again = (geometry, material, parent, order) => { const k = new THREE.Mesh(geometry, material); k.renderOrder = order; this._put(k, t.ox, t.oz, parent); t.meshes.push(k); };
-    again(g, this.vergeMaterial, this.verges, 0.3);
-    again(g, this.roadTintMaterial, this.roadTints, set === this.sets.a ? 1 : set === this.sets.b ? 2 : 3);
+    // The same ribbons painted again where they have something to add: what lies beside the asphalt, under every
+    // road surface (not for service roads, which have no verge); and the coloured parts (not for back streets,
+    // which have none).
+    const near = new THREE.BufferGeometry();
+    for (const name of ['position', 'aN', 'aS', 'aT']) near.setAttribute(name, g.getAttribute(name));
+    near.setIndex(new THREE.BufferAttribute(new Uint32Array(6), 1)); near.setDrawRange(0, 0);
+    near.boundingSphere = new THREE.Sphere(new THREE.Vector3(t.size / 2, 0, t.size / 2), t.size);
+    t.ribbon = { g, near, meshes: [m], at: null };
+    const again = (geometry, material, parent, order) => { const k = new THREE.Mesh(geometry, material); k.renderOrder = order; this._put(k, t.ox, t.oz, parent); t.meshes.push(k); if (geometry === g) t.ribbon.meshes.push(k); };
+    if (set !== this.sets.c) again(g, this.vergeMaterial, this.verges, 0.3);
+    if (set !== this.sets.b) again(g, this.roadTintMaterial, this.roadTints, set === this.sets.a ? 1 : 3);
     if (g.userData.mouths) again(g.userData.mouths, this.mouthMaterial, this.verges, 2.6);
     if (this.traced) {
-      // In the painter's order: every road with its margins, lesser first; then every road surface; then the corners.
+      // In the painter's order: the kerbed roads with their margins; then every road surface, lesser first; then the corners.
       const order = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
-      again(g, this.traceWide, this.traces, order);
+      if (set === this.sets.a) again(g, this.traceWide, this.traces, order);
       again(g, this.traceRoad, this.traces, 10 + order);
       if (g.userData.mouths) again(g.userData.mouths, this.traceMouth, this.traces, 30);
+    }
+  }
+
+  // The roads of a tile that lie near the eye, as a short list of their own. The closest levels are repainted
+  // every few metres of travel, and must not be handed a whole tile nine kilometres across each time.
+  _nearRoads(t, x, z) {
+    const R = t.ribbon, L = R.g.userData.lines, half = NEAR_BOX;
+    if (R.at && Math.abs(x - R.at[0]) < NEAR_STEP && Math.abs(z - R.at[1]) < NEAR_STEP) return;
+    R.at = [x, z];
+    let count = 0;
+    const hit = (i) => L.boxes[i * 4] < x + half && L.boxes[i * 4 + 2] > x - half && L.boxes[i * 4 + 1] < z + half && L.boxes[i * 4 + 3] > z - half;
+    const outside = x + half < 0 || x - half > t.size || z + half < 0 || z - half > t.size;
+    if (!outside) for (let i = 0; i < L.count; i++) if (hit(i)) count += L.ranges[i * 2 + 1] - L.ranges[i * 2];
+    if (count > R.near.index.count) { R.near.setIndex(new THREE.BufferAttribute(new Uint32Array(Math.ceil(count * 1.5)), 1)); }
+    if (count) {
+      const out = R.near.index.array, src = R.g.index.array;
+      let q = 0;
+      for (let i = 0; i < L.count; i++) if (hit(i)) { const a = L.ranges[i * 2], b = L.ranges[i * 2 + 1]; out.set(src.subarray(a, b), q); q += b - a; }
+      R.near.index.clearUpdateRanges(); R.near.index.addUpdateRange(0, q); R.near.index.needsUpdate = true;
+    }
+    R.near.setDrawRange(0, count);
+  }
+
+  // Hand the road painters either the whole tile or only its near roads.
+  _roadsFor(close) {
+    for (const set of [this.sets.a, this.sets.b, this.sets.c]) for (const t of set.tiles.values()) {
+      if (!t.ribbon) continue;
+      const g = close ? t.ribbon.near : t.ribbon.g;
+      for (const m of t.ribbon.meshes) m.geometry = g;
     }
   }
 
@@ -1786,6 +1829,7 @@ export class Built {
   _drop(set, t) {
     for (const m of t.meshes) { m.parent.remove(m); if (m !== t.detailShade) m.geometry.dispose(); if (m !== t.roofs && m !== t.tanks && m !== t.trim && m.material.uniforms && m.material.uniforms.uTile) m.material.dispose(); }
     if (t.count) this.stats.buildings -= t.count;
+    if (t.ribbon) { t.ribbon.near.dispose(); t.ribbon = null; }
     set.tiles.delete(t.key);
   }
 
@@ -1815,7 +1859,8 @@ export class Built {
     cam.left = -h; cam.right = h; cam.top = h; cam.bottom = -h;
     cam.position.set(l.x, 30000, l.z); cam.lookAt(l.x, 0, l.z);
     cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    const traced = this.traced && l.i < TRACE_LEVELS;
+    const traced = this.traced && l.i < TRACE_LEVELS, close = l.extent <= 256;
+    if (close) this._roadsFor(true);
     this.uField.value = traced ? 1 : 0;
     this.uTexel.value = l.extent / this.size;
     this.streets.visible = l.i < STREET_LEVELS;
@@ -1840,6 +1885,7 @@ export class Built {
         r.render(this.traces, cam);
       }
     }
+    if (close) this._roadsFor(false);
     r.setRenderTarget(target);
     r.setClearColor(this.colour, alpha);
     r.autoClear = auto;
@@ -1876,6 +1922,7 @@ export class Built {
     s.uOvShade.value = 0.82 * THREE.MathUtils.smoothstep(sun.y, 0.03, 0.2);
     for (const l of this.levels) if (l.i < STREET_LEVELS && l.valid && l.sun !== this.sunStamp) l.dirty = true;
 
+    for (const set of [this.sets.a, this.sets.b, this.sets.c]) for (const t of set.tiles.values()) if (t.ribbon) this._nearRoads(t, cx - t.ox, cz - t.oz);
     let room = this.frame < 4 ? OV_LEVELS : 1;
     for (const l of this.levels) { if (room <= 0) break; if (l.dirty) { this._paint(l); room--; } }
     const list = s.uOvC.value;
