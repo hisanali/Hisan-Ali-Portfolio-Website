@@ -767,6 +767,7 @@ const exportsList = [
 $('export').onclick = () => menu($('export'), exportsList);
 const commands = {
   File: () => [
+    ['Placed Image Report…',placedImageReport],
     ['Recovery…',recoveryDialog],
     ['New Document…', () => boardDialog(true), null, '⌘N'],
     ['Document Setup…', () => boardDialog(false)],
@@ -785,6 +786,10 @@ const commands = {
     ['Delete', selected && click('remove')],
   ],
   Object: () => [
+    ['Grayscale Solid Colors',()=>productionAction('gray')],
+    ['Invert Solid Colors',()=>productionAction('invert')],
+    ['Reverse Brush Direction',()=>productionAction('brush')],
+    ['Reverse Paint Order',()=>productionAction('stack')],
     ['Add Anchor Points',insertMidpoints],
     ['Trim Line Ends to Crossing',trimLineEnds],
     ['Dimensions…',dimensionDialog],

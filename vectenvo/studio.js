@@ -144,3 +144,63 @@ function shortcutRows(){
 function shortcutList(){
  saveExchange(shortcutRows().join('\n'),'txt');
 }
+
+function productionAction(mode){
+ const before=snapshot();
+ function convert(value){
+  if(!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value))return value;
+  const digits=value.slice(1),rgb=parseInt(digits.length===3?digits.replace(/./g,'$&$&'):digits,16);
+  const gray=Math.round(((rgb>>16)*2126+((rgb>>8)&255)*7152+(rgb&255)*722)/10000);
+  return '#'+(mode==='gray'?gray*65793:rgb^0xffffff).toString(16).padStart(6,'0');
+ }
+ function solid(n){
+  for(const key of ['fill','stroke']){
+   const value=n.style[key]||n.getAttribute(key);
+   if(!value)continue;
+   if(n.style[key]){
+    const m=value.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+    if(m)n.style[key]=convert('#'+m.slice(1).map(v=>(+v).toString(16).padStart(2,'0')).join(''));
+   }else if(convert(value)!==value)n.setAttribute(key,convert(value));
+  }
+ }
+ for(const n of picked){
+  if(layerBlocked(n))continue;
+  if(mode==='brush'){
+   if(!n.dataset.brush)continue;
+   const s=JSON.parse(n.dataset.brush);
+   s.reverse=!s.reverse;paintBrush(n,s);
+  }else if(n.dataset.appearance){
+   const settings=JSON.parse(n.dataset.appearance),base=n.querySelector('[data-base-paint]')?.cloneNode(true);
+   if(!base)continue;
+   if(mode==='stack')settings.layers.reverse();
+   else{
+    solid(base);
+    for(const l of settings.layers)if(l.kind!=='Base')l.color=convert(l.color);
+   }
+   paintAppearance(n,base,settings);
+  }else if(mode!=='stack'&&n.matches('rect,path,circle,ellipse,polygon,polyline,line')){
+   solid(n);
+   if(n.dataset.brush)n.dataset.brushHash=brushHash(n);
+  }
+ }
+ setPicked([...picked]);remember(before);
+}
+function placedImageReport(){
+ const images=[...svg.querySelectorAll('image')].filter(n=>!n.closest('defs'));
+ const counts=new Map();
+ for(const n of images){
+  const key=n.dataset.fileName?.toLowerCase();
+  if(key)counts.set(key,(counts.get(key)||0)+1);
+ }
+ const report=document.createElement('textarea');
+ report.readOnly=true;report.rows=12;report.cols=54;report.setAttribute('aria-label','Placed images');
+ report.value=images.map(n=>{
+  const d=n.dataset,name=d.fileName||'Unnamed';
+  const status=d.linked?(imageHandles.has(d.linked)?'Linked · unchecked':'Relink to update'):
+   n.href.baseVal.startsWith('data:')?'Embedded':'External · unchecked';
+  return [name,status,d.pixels,counts.get(name.toLowerCase())>1?'duplicate name':''].filter(Boolean).join(' · ');
+ }).join('\n')||'No placed images.';
+ dialog('Placed images ('+images.length+')',report,document.createElement('br'),btn('Copy Report',async()=>{
+  try{await navigator.clipboard.writeText(report.value)}catch{report.select()}
+ }));
+}
