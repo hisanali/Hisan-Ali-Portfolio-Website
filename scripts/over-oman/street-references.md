@@ -129,6 +129,12 @@ How each was used:
   an iPad: Safari's own behaviour (memory limits, float render targets, thermal throttling) is
   not covered. If half-float render targets are missing, the painted lines are used as before.
 
+## Evidence
+
+Matched before/after pictures, draw counts and the touch check are in `evidence/streets/`
+(see its README). The capture method pins the car to the nearest mapped road and sets the
+aircraft's height explicitly, so each pair shows the same view.
+
 ## What would help
 
 Any of the following would let the assumptions above be checked and corrected:
