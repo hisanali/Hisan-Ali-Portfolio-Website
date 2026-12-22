@@ -94,7 +94,7 @@ export class Flight {
 
   routeProgress() { const r = this.route; return r ? r.path[r.i].d / r.length : 0; }
 
-  _autopilot(dt) {
+  _autopilot() {
     const r = this.route, path = r.path;
     // Advance to the nearest point ahead on the path.
     while (r.i < path.length - 1) {
@@ -123,15 +123,15 @@ export class Flight {
     const altWant = ahead + here.agl;
     const climb = clamp((altWant - this.pos.y) / (this.speed * 7), -0.2, 0.3);
     const y = clamp((climb - this.pitch) * 3.2, -1, 1);
-    this.throttle += (Math.pow(clamp((r.speed - V_MIN) / (V_MAX - V_MIN), 0, 1), 1 / 1.3) - this.throttle) * Math.min(1, dt);
     return { bank, y, auto: true };
   }
 
   update(dt, input) {
     let x = input.x || 0, y = input.y || 0;
     let auto = false, bank = x * MAX_BANK;
-    if (this.route) { const a = this._autopilot(dt); bank = a.bank; y = a.y; auto = !!a.auto; }
-    else this.throttle = clamp(this.throttle + (input.throttle || 0) * dt * 0.45, 0, 1);
+    if (this.route) { const a = this._autopilot(); bank = a.bank; y = a.y; auto = !!a.auto; }
+    // Guided flight sets initial power in fly(), then controls only bank and pitch.
+    this.throttle = clamp(this.throttle + (input.throttle || 0) * dt * 0.45, 0, 1);
 
     // Turn back from the edge of the map.
     const lat = this.lat, lon = this.lon;
