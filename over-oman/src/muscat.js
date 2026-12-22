@@ -7,7 +7,7 @@ import {bahja} from './bahja.js';
 import {forecourt} from './city-blocks.js';
 import {showroomParking} from './shop-rows.js?v=24';
 import {bellaPlans} from './bella-plans.js?v=24';
-import { localParking } from './mabellah.js?v=2';
+import { localParking } from './mabellah.js?v=3';
 import { plans } from './muscat-plans.js?v=2';
 import {parkingRows} from './forecourts.js?v=24';
 import {retailPlans} from './retail-plans.js?v=24';
@@ -404,7 +404,7 @@ export class Muscat {
     }
     if(refresh && Math.hypot(x-216825,z+241144)<650){
       // Crowns at the southeast kerb and beside the mosque, from the aerial view.
-      for(const [u,v,size] of [[36,27,1.14],[34,30,0.79],[-24,50,0.87],[-32,63,0.71],[-31,70,0.82]]){
+      for(const [u,v,size] of [[36,27,1.14],[34,30,0.79],[-34,61,0.69],[-33,69,0.72]]){
         this.put('tree',216824.95+u,terrain.surfaceAt(216824.95+u,-241144.34+v)-0.22,-241144.34+v,1,0,0,size,size,size);
       }
     }

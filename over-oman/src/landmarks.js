@@ -12,7 +12,7 @@ import { grade } from './site-grades.js?v=32';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=34';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=35';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -113,7 +113,26 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if(s==62.){
+  if(s==63. || s==64. || s==65.){
+    // Sandstone stretcher bond, patterned frieze and diamond screen.
+    vec2 cell=vec2(u/.43,v/.195);
+    cell.x+=.5*mod(floor(cell.y),2.);
+    vec2 seam=abs(fract(cell)-.5);
+    float joint=smoothstep(.423,.48,max(seam.x,seam.y));
+    albedo=mix(vec3(.56,.325,.211),vec3(.698,.483,.325),hash(floor(cell)));
+    if(H>5.)albedo=mix(albedo,vec3(.834,.718,.587),.62);
+    albedo*=1.-.39*joint*(1.-smoothstep(.035,.18,px));
+    if(s==64.){
+      vec2 p=abs(vec2(fract(u/.47)-.5,v/.72-.5));
+      float line=abs(p.x+p.y-.34);
+      albedo=mix(vec3(.35,.142,.076),vec3(.82,.62,.42),1.-smoothstep(.026,.065,line));
+      if(p.y>.345)albedo=vec3(.45,.226,.117);
+    }
+    if(s==65.){
+      vec2 p=abs(fract(vec2(u,v)*3.)-.5);
+      albedo=mix(vec3(.64,.436,.307),vec3(.105,.05,.035),1.-smoothstep(.27,.36,p.x+p.y));
+    }
+  }else if(s==62.){
     float seam=smoothstep(.435,.495,abs(fract(u/.76)-.5));
     albedo=vec3(.65,.67,.68)*(1.-.22*near*seam);
     gloss=.18;
@@ -494,6 +513,12 @@ SHAPES[15] = {seg:64,of:()=>[[null,[
   [.87,19.56/21],[1.05,19.6/21],[1.05,19.75/21],[1.01,19.78/21],
   [1.01,20.13/21],[1.08,20.17/21],[1.08,20.35/21],[.9,20.38/21],[.65,.99],[0,1]
 ]]]};
+// Al Shurah shaft. Keep the lantern open between the piers above the second balcony.
+SHAPES[20]={seg:10,of:()=>[[null,[
+  [1.83,0],[1.83,.017],[1.24,.025],[1,.066],[1,.071],[.97,.074],[.97,.29],
+  [1.08,.30],[1.08,.318],[1.25,.344],[1.25,.36],[1.17,.37],[.88,.37],
+  [.88,.66],[1.03,.68],[1.03,.696],[1.14,.705],[1.14,.723],[0,.723]
+]],[null,[[0,.83],[.64,.83],[.76,.857],[.76,.866],[0,.866]]]]};
 SHAPES[19] = {seg:32,of:()=>[[null,[[1.44,0],[1.22,.58],[1,.97],[.94,1],[0,1]]]]};
 SHAPES[18] = {seg:72,of:()=>[
   [36,[[.68,0],[.61,.05],[.38,.12],[.27,.2],[.3,.25],[.42,.27],[.4,.32],[.52,.35],[.9,.51],[1,.55],[1,.59],[.93,.62]]],
@@ -727,6 +752,7 @@ export class Landmarks {
       else if (p[0] === 2) m.plane(p[1], p[2], p[3], p[4], p[5], p[6]);
       else if (p[0] === 3) m.mesh(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
     }
+    def.detail?.(m);
     if (def.id==='ameen') for(let i=0;i<m.anc.length;i++) {
       if(m.anc[i]===0) m.st[i*2+1]+=1000;
     }

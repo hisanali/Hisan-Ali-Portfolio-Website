@@ -9,7 +9,7 @@ import {lakeside} from './qurum-walk.js';
 import {courtyards} from './courtyards.js';
 import {retailPlans} from './retail-plans.js?v=24';
 import { block } from './mabellah-plans.js';
-import { neighbourhood } from './mabellah.js?v=2';
+import { neighbourhood } from './mabellah.js?v=3';
 import {bellaPlans} from './bella-plans.js?v=24';
 import {branchExterior} from './branch-exteriors.js?v=24';
 import { retail } from './retail.js?v=26';

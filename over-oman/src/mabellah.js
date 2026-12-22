@@ -1,3 +1,4 @@
+import {alShurah} from './al-shurah.js';
 import {adjacent} from './mabelah-detail.js';
 import {block} from './mabellah-plans.js';
 const ivory=24,stone=20,steel=29,trim=23,glass=17,grey=22,white=11;
@@ -13,8 +14,8 @@ export function localParking(showroom){
     const {ring,x,z}=key==='bella'?showroom:block[key];
     const j=i*2,k=(j+2)%ring.length,dx=ring[k]-ring[j],dz=ring[k+1]-ring[j+1],l=Math.hypot(dx,dz);
     for(let b=0;b<n;b++){
-      if((key==='mb77'&&b===3)||(key==='mb14'&&b%4!==2))continue;
-      const seed=key==='bella'?(i===1?[0,3,1,0,6,2]:[4,1,3,0,3,2])[b]:cars.length*19+j+b*7;
+      if((key==='mb77'&&b===3)||(key==='mb14'&&![3,4,8].includes(b)))continue;
+      const seed=key==='mb14'?b-3:key==='bella'?(i===1?[0,3,1,0,6,2]:[4,1,3,0,3,2])[b]:cars.length*19+j+b*7;
       if(key!=='bella'&&seed%7===2&&b%3===0)continue;
       const u=start+2.61*b+1.27,off=d+Math.sin(seed)*0.22,dir=key==='bella'?-1:seed%3?1:-1;
       cars.push([x+ring[j]+(dx*u+dz*off)/l,z+ring[j+1]+(dz*u-dx*off)/l,dir*dz/l,-dir*dx/l,seed]);
@@ -37,7 +38,7 @@ export function neighbourhood(s,front,solid){
   s.hero=0;
   s.groundPaint=[];
   s.a[0]=[0,0,1.5];
-  solid(material,0,h,p.ring);
+  if(!masjid)solid(material,0,h,p.ring);
   function apron(i,depth){
     const {at,L}=front(i);
     s.groundPaint.push([17,[...at(0,0),...at(L,0),...at(L,depth),...at(0,depth)]]);
@@ -47,7 +48,7 @@ export function neighbourhood(s,front,solid){
     apron(i,d+(hotel?2.45:3.7));
     if(masjid||hotel){
       const {band}=front(i);
-      for(let j=0;j<=n;j++)band(white,start+j*2.61,0.084,0.008,0.014,d+2.45,4.9);
+      for(let j=masjid?1:0;j<=n;j++)band(white,start+j*2.61,0.084,0.008,0.014,d+2.45,4.9);
     }
   }
   if(s.id==='mb76'){
@@ -67,36 +68,8 @@ export function neighbourhood(s,front,solid){
   if(s.id==='shops10')apron(1,8);
   if(s.id==='shops9')apron(0,7);
   if(masjid){
-    apron(2,10);apron(0,6);apron(5,7);
-    const roof=front(4);
-    roof.band(stone,11,6.6,h-0.45,1.38,-11,7.8);
-    roof.band(ivory,11,6.8,h+0.88,0.14,-10.86,8.06);
-    for(let j=0;j<3;j++)roof.band(steel,21+2*j,1.26,h-0.45,1.22,-4.5,1.22);
-    // Al Shurah. Low stepped stone parapet and one tower near the north entry.
-    for(let i=0;i<6;i++){
-      const {band,L}=front(i);
-      band(trim,L/2,L,1.95,0.18,0.12);
-      band(stone,L/2,L,6.47,0.62,0.32,0.55);
-      band(trim,L/2,L,6.43,0.085,0.44);
-      const count=Math.round(L/4.5);
-      for(let j=0;j<count;j++){
-        const x=(j+0.5)*L/count;
-        const door=(i===4&&j===3)||(i===2&&j===2);
-        band(door?23:glass,x,2.06,door?0:2.2,door?4.54:2.34,0.105);
-        for(const side of [-1,1])band(white,x+side*1.17,0.26,0,4.62,0.21);
-        for(let a=0;a<7;a++){
-          const w=2.2-a*0.28;
-          band(glass,x,w,4.54+a*0.14,0.15,0.12);
-          for(const side of [-1,1])band(white,x+side*(w/2+0.08),0.25,4.54+a*0.14,0.16,0.24);
-        }
-        for(let a=-1;a<=1;a++)band(steel,x+a*0.45,0.055,2.22,2.32,0.15);
-      }
-      for(let u=0.45;u<L;u+=0.8)band(ivory,u,0.36,h,0.31,0.08,0.46);
-    }
-    s.p.push([1,0,white,14,-9,0,1.38,25.5,0.36,3]);
-    const {band}=front(4);
-    for(let j=0;j<3;j++)band(stone,15.9,5.7,j*0.13+0.001,0.13,1.3-j*0.36,1.45-j*0.36);
-    return;
+    apron(2,9);
+    return alShurah(s,front,solid);
   }
   for(let i=0;i<4;i++){
     const {band,L,at,sign}=front(i),mid=L/2;

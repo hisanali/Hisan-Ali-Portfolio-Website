@@ -215,6 +215,19 @@ void main() {
     if(lane) stone=p.x>0.0 && p.x<42.84 && p.y> -3.1 && p.y<8.2;
     // Both sides of the mapped Mabellah corner and the shared apron.
     bool bella=uPavingSite==2.0 && p.x>0. && p.x<33.25 && p.y> -20.47 && p.y<12.15 && (p.x>21.23 || p.y>0.);
+    // Apron on the north and west of Al Shurah. Keep road paint in front.
+    if(uPavingSite==2.0){
+      vec2 q=vRel.xz+(cameraPosition.xz-vec2(216817.4,-241083.41));
+      vec2 block=vec2(dot(q,vec2(.935,.355)),dot(q,vec2(-.355,.935)));
+      vec2 edge=abs(block+vec2(8.5,6.))-vec2(23.5,25.);
+      float boundary=length(max(edge,vec2(0.)))-6.;
+      if(boundary<.5){
+        float grain=hash(floor(q*18.))-.5;
+        float apron=(1.-paint)*(1.-smoothstep(130.,220.,dist))*(1.-smoothstep(-.45,.45,boundary));
+        albedo=mix(albedo,vec3(.265,.254,.242)*(1.+.12*grain*(1.-smoothstep(.03,.15,pixel))),apron);
+        green=max(green,apron);
+      }
+    }
     if(uPavingSite==2.0 && paint>.1 && dist<75.){
       float grain=hash(floor(p*35.))-.5;
       albedo*=1.+paint*.16*grain*(1.-smoothstep(.015,.09,pixel));
