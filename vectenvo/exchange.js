@@ -95,7 +95,7 @@ async function readLegacy(file){
  if(file.size>16000000)throw Error('Vector exchange limit is 16 MB.');
  const text=await file.text(),match=text.match(/^%%HiResBoundingBox:\s*(.+)$/m)||text.match(/^%%BoundingBox:\s*(.+)$/m);
  const [left,bottom,right,top]=(match?.[1]||'').trim().split(/\s+/).map(Number),w=right-left,h=top-bottom;
- if(!text.startsWith('%!PS')||!(w>0&&h>0&&w<=100000&&h<=100000))throw Error('Invalid EPS bounds.');
+ if(!text.startsWith('%!PS')||!(w>0&&h>0&&w<=100000&&h<=100000))throw Error(/\.ai$/i.test(file.name)?'Missing legacy AI bounds. Save with Create PDF Compatible File enabled.':'Invalid EPS bounds.');
  const root=document.createElementNS(ns,'svg'),layout=defaultLayout(),stack=[],args=[];
  layout.boards=[{name:'Imported',x:0,y:0,w,h}];attrs(root,{width:w,height:h,viewBox:[0,0,w,h].join(' ')});
  let s={color:'#000000',width:1,cap:'butt',join:'miter',d:''},skip=false,total=0;

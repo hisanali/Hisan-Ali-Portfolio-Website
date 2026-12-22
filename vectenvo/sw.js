@@ -1,9 +1,9 @@
 // Keep the editor and the bundled examples available without a connection.
-const cacheName = 'vectenvo-editor-v57';
+const cacheName = 'vectenvo-editor-v58';
 const root = self.registration.scope;
 const files = [
   '',
-  'fflate.js','exchange.js?v=57',
+  'fflate.js','exchange.js?v=58',
   'editor.css?v=54',
   'editor.js?v=45',
   'canvas.js?v=54',
