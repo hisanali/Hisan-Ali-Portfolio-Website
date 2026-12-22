@@ -1,14 +1,14 @@
 // Keep the editor and the bundled examples available without a connection.
-const cacheName = 'vectenvo-editor-v60';
+const cacheName = 'vectenvo-editor-v61';
 const root = self.registration.scope;
 const files = [
   '',
   'fflate.js','exchange.js?v=58',
   'editor.css?v=54',
-  'editor.js?v=60',
+  'editor.js?v=61',
   'canvas.js?v=60',
   'svgpath.js',
-  'drawing.js?v=37',
+  'drawing.js?v=61',
   'live-paint.js?v=37',
   'builder.js?v=37',
   'canvas-gradient.js?v=51',
@@ -18,17 +18,17 @@ const files = [
   'brush-tools.js?v=37',
   'appearance.js?v=52',
   'hierarchy.js?v=37',
-  'layers.js?v=37',
+  'layers.js?v=61',
   'symbols.js?v=37',
   'repeats.js?v=37',
-  'deform.js?v=37',
+  'deform.js?v=61',
   'trace.js?v=57',
   'trace-worker.js?v=57',
   'links.js?v=57',
   'print.js?v=39',
   'mesh-edit.js?v=46',
   'pdf-import.js?v=57','pdfjs-6.5.438/pdf.js','pdfjs-6.5.438/pdf.worker.js',
-  'studio.js?v=60','workspace.js?v=60',
+  'studio.js?v=61','workspace.js?v=61',
   'paper-core.js',
   'selection.js?v=60',
   'pathfinder.js?v=37',

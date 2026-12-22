@@ -495,8 +495,7 @@ document.onkeydown = (e) => {
     return;
   }
   if (['delete', 'backspace'].includes(k)) $('remove').click();
-  const name = { v: 'select', p: 'nib', m: 'rect', l: 'ellipse', t: 'text', escape: 'select' }[k];
-  if (name) setTool(name);
+  if (k === 'escape') setTool('select');
 };
 function download(url, ext) {
   const a = document.createElement('a');

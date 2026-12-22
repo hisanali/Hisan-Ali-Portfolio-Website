@@ -785,6 +785,8 @@ const commands = {
     ['Delete', selected && click('remove')],
   ],
   Object: () => [
+    ['Add Anchor Points',insertMidpoints],
+    ['Trim Line Ends to Crossing',trimLineEnds],
     ['Dimensions…',dimensionDialog],
     ['Transform…', selected && transformDialog],
     ['Transform Again', selected && docs[current]?.repeat && again, null, '⌘D'],
@@ -895,6 +897,9 @@ const commands = {
     ['Canvas Only', () => layout(page.classList.contains('canvas') ? preset : 2), null, 'Tab'],
   ],
   Window: () => [
+    ['Locate Selection',locateArtwork],
+    ['Expand All Layers',()=>foldTree(false)],
+    ['Collapse All Layers',()=>foldTree(true)],
     ...panelNames.map((k) => [cap(k), () => showPanel(k)]),
     ['Swatches', colors],
     ['Float Panel', panel && (() => place(panel, innerWidth / 2, 160))],
@@ -913,6 +918,7 @@ const commands = {
     ['Reset Essentials',()=>layout(1,true)],
   ],
   Help: () => [
+    ['Keyboard Shortcuts…',viewShortcuts],
     ['Export Keyboard Shortcuts…',shortcutList],
     ['Find Command…', search, null, '⌘K'],
     ['Vectenvo Gallery', () => (location.href = '/templates/vectenvo/')],

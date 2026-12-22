@@ -42,6 +42,10 @@ function warpMap(s,b){
   if(s.style==='Arc')y-=bend*L*k/2;
   if(s.style==='Wave')y-=bend*L*Math.sin(2*Math.PI*t)/4;
   if(s.style==='Bulge'||s.style==='Pinch')y+=(s.style==='Bulge'?1:-1)*bend*k*(r-.5)*H;
+  if(s.style==='Pin'){
+   const distance=Math.hypot(u-s.pinX,v-s.pinY)/s.pinRadius;
+   y+=bend*H*Math.max(0,1-distance*distance)**2;
+  }
   if(s.style==='Twist'){
    const dx=x-L/2,dy=y-H/2,a=bend*Math.PI*Math.max(0,1-2*Math.hypot(dx,dy)/Math.hypot(L,H));
    x=L/2+dx*Math.cos(a)-dy*Math.sin(a);y=H/2+dx*Math.sin(a)+dy*Math.cos(a);
@@ -83,6 +87,7 @@ function openDeform(){
  const padding=Math.max(w,h)*.34;
  function view(b,pad){preview.setAttribute('viewBox',[b.x-pad,b.y-pad,b.width+2*pad,b.height+2*pad].join(' '))}
  function draw(){
+  pins.hidden=s.mode!=='Warp'||s.style!=='Pin';
   const map=warpMap(s,box);
   data.forEach((parts,i)=>paths[i].setAttribute('d',pathString(parts.map(part=>({
    closed:part.closed,nodes:part.nodes.map(a=>({p:map(a.p),in:map(a.in),out:map(a.out)}))
@@ -119,11 +124,24 @@ function openDeform(){
  }
  for(const name of ['Envelope','Mesh','Perspective','Warp'])modes.append(btn(name,()=>mode(name)));
  const style=options.querySelector('select'),[amount,vertical]=options.querySelectorAll('input');
- for(const name of ['Arc','Wave','Bulge','Pinch','Twist'])style.add(new Option(name,name));
+ for(const name of ['Arc','Wave','Bulge','Pinch','Twist','Pin'])style.add(new Option(name,name));
+ const pins=document.createElement('div');
+ root.insertBefore(pins,footer);
+ function resetPin(){
+  pins.replaceChildren();
+  for(const [key,title,value] of [['pinX','Pin X',50],['pinY','Pin Y',50],['pinRadius','Radius',65]]){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.type='range';input.min=key==='pinRadius'?5:0;input.max=key==='pinRadius'?150:100;
+   input.value=value;s[key]=value/100;
+   input.oninput=()=>{s[key]=+input.value/100;draw()};
+   label.append(title,input);pins.append(label);
+  }
+ }
+ resetPin();
  style.onchange=()=>{s.style=style.value;draw()};
  amount.oninput=()=>{s.bend=clamp(+amount.value,-100,100);draw()};
  vertical.onchange=()=>{s.vertical=vertical.checked;draw()};
- footer.append(btn('Reset',()=>{s.grid=deformGrid();amount.value=s.bend=42;style.value=s.style='Arc';vertical.checked=s.vertical=false;mode(s.mode)}),
+ footer.append(btn('Reset',()=>{resetPin();s.grid=deformGrid();amount.value=s.bend=42;style.value=s.style='Arc';vertical.checked=s.vertical=false;mode(s.mode)}),
  btn('Cancel',()=>modal.close()),btn('Apply curves',()=>{
   if(s.mode==='Warp'&&!amount.reportValidity())return;
   const before=snapshot();

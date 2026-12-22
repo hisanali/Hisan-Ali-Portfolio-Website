@@ -73,7 +73,7 @@ async function recoveryDialog(){
 }
 function dimensionDialog(){
  const form=document.createElement('form');form.className='traceStudio';
- form.innerHTML='<label>Measure <select name="axis"><option>Both</option><option>Width</option><option>Height</option><option>Diagonal</option></select></label><label>Unit <select name="unit"><option>px</option><option>mm</option><option>cm</option><option>pt</option><option>in</option></select></label><label>Scale 1 to <input type="number" name="ratio" value="1" min="0.001" max="100000" step="any" required></label><label>Decimals <input type="number" name="digits" value="1" min="0" max="4" required></label><label>Offset (px) <input type="number" name="offset" value="-32" min="-10000" max="10000" step="any" required></label><output></output><button>Add dimensions</button>';
+ form.innerHTML='<label>Measure <select name="axis"><option>Both</option><option>Width</option><option>Height</option><option>Diagonal</option><option>Radius</option><option>Diameter</option></select></label><label>Unit <select name="unit"><option>px</option><option>mm</option><option>cm</option><option>pt</option><option>in</option></select></label><label>Scale 1 to <input type="number" name="ratio" value="1" min="0.001" max="100000" step="any" required></label><label>Decimals <input type="number" name="digits" value="1" min="0" max="4" required></label><label>Offset (px) <input type="number" name="offset" value="-32" min="-10000" max="10000" step="any" required></label><output></output><button>Add dimensions</button>';
  const b=board(),r=picked.length?worldBox():{x:b.x,y:b.y,width:b.w,height:b.h},out=form.querySelector('output');
  const value=k=>form.elements.namedItem(k).value;
  const label=l=>(l*Number(value('ratio'))*({px:1,mm:25.4/96,cm:2.54/96,pt:72/96,in:1/96})[value('unit')]).toFixed(clamp(+value('digits'),0,4))+' '+value('unit');
@@ -82,11 +82,13 @@ function dimensionDialog(){
  form.onsubmit=e=>{
   e.preventDefault();
   const offset=+value('offset'),axis=value('axis'),before=snapshot(),added=[];
-  if(Math.abs(offset)<6){out.textContent='Use an offset of at least 6 px in either direction.';return}
-  function draw(length,x,y,angle,d){
+  const radial=axis==='Radius'||axis==='Diameter';
+  if(radial&&Math.abs(r.width-r.height)>=.01){out.textContent='Use square bounds for circular artwork.';return}
+  if(!radial&&Math.abs(offset)<6){out.textContent='Use an offset of at least 6 px in either direction.';return}
+  function draw(length,x,y,angle,d,prefix=''){
    if(!length)return;
-   const g=document.createElementNS(ns,'g'),sign=Math.sign(d),a=Math.min(7,length/3);
-   attrs(g,{'data-dimension':label(length)});
+   const g=document.createElementNS(ns,'g'),sign=Math.sign(d)||1,a=Math.min(7,length/3);
+   attrs(g,{'data-dimension':prefix+label(length)});
    const line=document.createElementNS(ns,'path'),text=document.createElementNS(ns,'text');
    let path='M0 '+d+'H'+length;
    for(const k of [0,length]){
@@ -95,12 +97,16 @@ function dimensionDialog(){
    }
    attrs(line,{d:path,fill:'none',stroke:'#1765bd','stroke-width':1});
    attrs(text,{x:length/2,y:d+sign*14+4,'text-anchor':'middle',fill:'#1765bd','font-size':14});
-   text.textContent=label(length);g.append(line,text);appendToLayer(g);
+   text.textContent=prefix+label(length);g.append(line,text);appendToLayer(g);
    g.setAttribute('transform',(g.getAttribute('transform')||'')+' translate('+x+' '+y+') rotate('+angle+')');
    added.push(g);
   }
   if(axis==='Both'||axis==='Width')draw(r.width,r.x,r.y+(offset>0?r.height:0),0,offset);
   if(axis==='Both'||axis==='Height')draw(r.height,r.x+(offset>0?r.width:0),r.y+r.height,-90,offset);
+  if(radial){
+   const length=axis==='Diameter'?r.width:r.width/2;
+   draw(length,r.x+r.width-length,r.y+r.height/2,0,0,axis==='Diameter'?'Ø ':'R ');
+  }
   if(axis==='Diagonal')draw(Math.hypot(r.width,r.height),r.x,r.y,Math.atan2(r.height,r.width)*180/Math.PI,offset);
   if(!added.length){out.textContent='Choose a nonzero dimension.';return}
   modal.close();setPicked(added);remember(before);
@@ -117,8 +123,24 @@ function nudgeSettings(){
  form.onsubmit=e=>{e.preventDefault();nudgeStep=input.valueAsNumber;try{localStorage.setItem('ve.nudge',String(nudgeStep))}catch{}modal.close()};
  dialog('Keyboard Increment',form);
 }
-function shortcutList(){
+function viewShortcuts(){
+ const search=document.createElement('input'),list=document.createElement('textarea');
+ search.type='search';search.placeholder='Find shortcut';
+ list.readOnly=true;list.rows=15;list.cols=40;list.setAttribute('aria-label','Keyboard shortcuts');
+ search.oninput=()=>list.value=shortcutRows().filter(r=>r.toLowerCase().includes(search.value.toLowerCase())).join('\n');
+ search.oninput();
+ const copy=btn('Copy List',async()=>{
+  try{await navigator.clipboard.writeText(list.value);copy.textContent='Copied'}
+  catch{list.select();copy.textContent='Press ⌘C or Ctrl+C'}
+ });
+ dialog('Keyboard Shortcuts',search,document.createElement('br'),list,document.createElement('br'),copy,btn('Export…',shortcutList));
+ search.focus();
+}
+function shortcutRows(){
  const rows=Object.values(toolInfo).filter(r=>r[1]).map(r=>r.join('\t'));
  for(const [name,menu] of Object.entries(commands))for(const r of menu())if(r?.[3])rows.push(name+' / '+r[0]+'\t'+r[3]);
- saveExchange(rows.join('\n'),'txt');
+ return rows;
+}
+function shortcutList(){
+ saveExchange(shortcutRows().join('\n'),'txt');
 }

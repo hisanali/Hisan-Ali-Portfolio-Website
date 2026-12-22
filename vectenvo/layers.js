@@ -35,6 +35,18 @@ function layerMove(n,target,where){
   select(n);
  });
 }
+function foldTree(collapse){
+ for(const n of svg.querySelectorAll('g'))collapse?foldedLayers.add(n):foldedLayers.delete(n);
+ showPanel('layers');renderLayerTree();
+}
+function locateArtwork(){
+ for(let n=selected?.parentNode;n&&n!==svg;n=n.parentNode)foldedLayers.delete(n);
+ showPanel('layers');renderLayerTree();
+ requestAnimationFrame(()=>{
+  const label=$('layers').querySelector('[data-located]');
+  label?.focus();label?.scrollIntoView({block:'nearest'});
+ });
+}
 function renderLayerTree(){
  const panel=$('layers'),scroll=panel.scrollTop;
  if(!activeLayer?.isConnected)activeLayer=null;
@@ -104,6 +116,7 @@ function renderLayerTree(){
    }
   });
   label.className='layerLabel';if(layer)label.style.fontWeight='bold';
+  if(n===selected)label.dataset.located='true';
   row.append(label);
   control('Rename','M4 16L16 4L20 8L8 20H4ZM14 6L18 10',()=>{
    if(layerBlocked(n))return;
