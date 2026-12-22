@@ -14,6 +14,7 @@ import { PAVER_GREY, PAVER_RED, PAVER_BUFF } from './paving.js?v=1';
 
 // Spend more texels on nearby roads, preserving the outer streaming radii.
 // The first picture is only painted near the ground, for a driver or a very low pass.
+const TRACE_LEVELS = 2;        // how many of the closest levels carry a trace of the roads
 const OVERLAY_METRES = [96, 256, 640, 1536, 4096, 8192, 16384, 32768, 65536];
 const CLOSE_AGL = 150;        // above this the 96 m picture is switched off
 export const OV_LEVELS = OVERLAY_METRES.length;
@@ -62,7 +63,7 @@ float frayed(float dEnd, float x, float seed) {
 
 const ROAD_HEAD = /* glsl */`
 precision highp float;
-uniform float uTexel;
+uniform float uTexel, uField;
 varying vec4 vS, vT;
 ${BAND}
 ${ROAD_GLSL}
@@ -139,12 +140,13 @@ void main() {
     float lanes = 0.0;
     if (cls < 1.5 && link < 0.5) lanes = band(d, 1.85, 0.075) * dash;
     else if (cls < 4.5 && link < 0.5) lanes = band(x, 0.0, 0.07) * (cls < 2.5 ? dash : cityDash);
-    mark = lanes * (0.45 + 0.55 * worn) * (1.0 - inJunction);
+    // (Where the level carries a trace of the roads, uField, the ground shader draws lines and kerbs itself, exactly.)
+    mark = lanes * (0.45 + 0.55 * worn) * (1.0 - inJunction) * (1.0 - uField);
     // A stop line where a district road gives way to another.
     float approach = mix(step(x, 0.0), step(0.0, x), fromStart);
     if (cls > 1.5 && cls < 4.5 && link < 0.5 && jcls < 4.5)
-      mark = max(mark, joins * approach * step(setE + 1.3, dEnd) * step(dEnd, setE + 1.75) * step(d, hw - 0.5) * 0.85);
-    hole = yellowEdge(cls, link, rough, d, hw) * (1.0 - inJunction) * fine;
+      mark = max(mark, joins * approach * step(setE + 1.3, dEnd) * step(dEnd, setE + 1.75) * step(d, hw - 0.5) * 0.85 * (1.0 - uField));
+    hole = yellowEdge(cls, link, rough, d, hw) * (1.0 - inJunction) * fine * (1.0 - uField);
     if (cls > 8.5 && hw > ${(2.9 + 1).toFixed(1)}) {
       // A car-park aisle with its bays: the ribbon is as wide as aisle and bays together, and a
       // side the map gives no bays to is left unpainted beyond the aisle.
@@ -155,7 +157,7 @@ void main() {
       float g = s / 2.6, cell = floor(g), a = (fract(g) - 0.5) * 2.6, t = (d - lane - 0.35) / 4.5;
       float close = 1.0 - smoothstep(0.6, 1.7, uTexel);
       // White lines between the bays, and along their open end.
-      mark = bays * out_ * max(band(abs(a), 1.3, 0.06), band(d, lane + 0.1, 0.06)) * close;
+      mark = bays * out_ * max(band(abs(a), 1.3, 0.06), band(d, lane + 0.1, 0.06)) * close * (1.0 - uField);
       // Two bays in three are taken. Most cars in Oman are white or silver.
       vec2 id = vec2(cell, seed * 7.0 + step(0.0, x) * 3.0);
       float taken = step(hash(id), 0.64) * bays;
@@ -197,7 +199,7 @@ void main() {
     float kerb = clamp((0.3 - m) / uTexel + 0.5, 0.0, 1.0);
     float joint = 1.0 - smoothstep(0.015, 0.04 + uTexel * 0.5, 0.5 - abs(fract(s) - 0.5));
     lum = 0.6 - 0.12 * joint * (1.0 - smoothstep(0.1, 0.4, uTexel)) + 0.05 * (n2 - 0.5);
-    cover = max(kerb, band(m, 0.34 + footway(cls), 0.06) * 0.85);
+    cover = max(kerb, band(m, 0.34 + footway(cls), 0.06) * 0.85) * (1.0 - uField);
   } else if (vk < 2.5) {
     float reach = 0.35 + 1.0 * n;
     cover = (1.0 - smoothstep(reach * 0.35, reach, m)) * (0.34 + 0.2 * n2);
@@ -220,7 +222,7 @@ void main() {
   if (fine < 0.01 || cls > 8.5) discard;
   float w = max(hw, uTexel * 0.7), inside = clamp((w - d) / uTexel + 0.5, 0.0, 1.0);
   vec3 col = vec3(0.0); float a = 0.0;
-  float yl = yellowEdge(cls, link, rough, d, hw) * (1.0 - inJunction) * whole;
+  float yl = yellowEdge(cls, link, rough, d, hw) * (1.0 - inJunction) * whole * (1.0 - uField);
   if (yl > 0.0) {
     float worn = 0.45 + 0.55 * soft(vec2(s * 0.07, seed * 2.3 + sign(x)));
     col = mix(vec3(0.085, 0.082, 0.075), vec3(0.50, 0.37, 0.045), worn); a = yl;
@@ -276,6 +278,44 @@ void main() {
   }
   cover *= fine;
   gl_FragColor = vec4(lum * cover, 0.0, 0.0, cover);
+}`;
+
+// The trace: for the closest levels, what road lies under each texel and exactly where the texel's centre sits
+// on it. A painted line can be no sharper than its texel; from the trace the ground shader works out the distance
+// from the road's centre line for every pixel on screen, and draws lines and kerbs as sharp as the screen allows.
+// Two pictures, drawn one after the other (uPart): the place on the road, and what kind of road it is.
+// 0: across (m, signed), its change per texel right and up, along (m, wrapped to the road's own pattern length).
+// 1: half width, code (class, lit 16, unpaved 32, link 64, measured from the start 128, stop line 256, ends at a
+//    through road 512; for a car-park aisle 64 and 256 are bays on its two sides, for a lesser road 256 is a
+//    driveway crossing a footway and 64 that the footway is a wide one), metres past the joined road's
+//    edge, seed. Nothing is blended: the last road drawn owns the texel, in the painter's order.
+const TRACE_FRAG = /* glsl */`
+${ROAD_HEAD}
+uniform float uPart;
+void main() {
+  ${ROAD_READ}
+  if (uPart < 0.5) {
+    float period = cls > 8.5 && cls < 9.5 ? 31.2 : cls < 2.5 ? 12.0 : 9.0;
+    gl_FragColor = vec4(x, dFdx(x), dFdy(x), mod(s, period) - 0.5 * period);
+  } else {
+    float code = cls + 16.0 * lit + 32.0 * rough + 128.0 * fromStart + 512.0 * joins;
+    if (cls > 8.5 && cls < 9.5) code += 64.0 * mod(floor(fl / 8.0), 2.0) + 256.0 * mod(floor(fl / 16.0), 2.0);
+    else if (cls < 4.5) code += 64.0 * link + 256.0 * joins * step(1.5, cls) * (1.0 - link) * step(jcls, 4.5);
+    else code += 64.0 * step(jcls, 2.5) + 256.0 * apron;
+    gl_FragColor = vec4(hw, code, clamp(dEnd - setE, -30.0, 60.0), mod(seed, 128.0));
+  }
+}`;
+
+// A junction corner belongs to no one road: no lines are drawn across it.
+const TRACE_MOUTH_FRAG = /* glsl */`
+precision highp float;
+varying vec4 vM;
+varying vec2 vQ;
+void main() {
+  float t = vQ.y, d = abs(vQ.x), hw = vM.x, R = vM.y, tin = vM.z;
+  float u = clamp(R - t, 0.0, R), flare = t < 0.0 ? R : R - sqrt(max(R * R - u * u, 0.0));
+  if (d > hw + flare + 0.3 || t < -tin || t > R + 0.4) discard;
+  gl_FragColor = vec4(0.0);
 }`;
 
 const RUNWAY_VERT = /* glsl */`
@@ -1224,11 +1264,24 @@ export class Built {
     this.group = new THREE.Group();          // standing buildings, for the main scene
     this.group.matrixAutoUpdate = false;
 
-    this.uTexel = { value: 1 };
+    // The trace of the roads for the closest levels (see TRACE_FRAG). It needs a float picture to draw into.
+    this.uTexel = { value: 1 }; this.uField = { value: 0 }; this.uPart = { value: 0 };
+    this.traced = TRACE_LEVELS > 0 && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
+    if (this.traced) {
+      this.traceSize = opts.traceSize || 1024;
+      const make = () => { const t = new THREE.WebGLArrayRenderTarget(this.traceSize, this.traceSize, TRACE_LEVELS, { depthBuffer: false, type: THREE.HalfFloatType }); t.texture.minFilter = t.texture.magFilter = THREE.NearestFilter; t.texture.generateMipmaps = false; return t; };
+      this.traceA = make(); this.traceB = make();
+      this.traces = new THREE.Scene(); this.traces.matrixAutoUpdate = false;
+      const plain = { depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NoBlending };
+      const shared = (margin) => ({ uTexel: this.uTexel, uField: this.uField, uPart: this.uPart, uMargin: { value: margin } });
+      this.traceWide = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: TRACE_FRAG, uniforms: shared(2.6), ...plain });
+      this.traceRoad = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: TRACE_FRAG, uniforms: shared(0), ...plain });
+      this.traceMouth = new THREE.ShaderMaterial({ vertexShader: MOUTH_VERT, fragmentShader: TRACE_MOUTH_FRAG, ...plain });
+    }
     this.uReach = { value: new THREE.Vector2() };
     this.uRange = { value: this.range };
-    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel, uMargin: { value: 0 } }, ...PREMULTIPLIED });
-    const wide = { uTexel: this.uTexel, uMargin: { value: 2.6 } };
+    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel, uField: this.uField, uMargin: { value: 0 } }, ...PREMULTIPLIED });
+    const wide = { uTexel: this.uTexel, uField: this.uField, uMargin: { value: 2.6 } };
     this.vergeMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: VERGE_FRAG, uniforms: wide, ...PREMULTIPLIED });
     this.roadTintMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROADTINT_FRAG, uniforms: wide, ...PREMULTIPLIED });
     this.mouthMaterial = new THREE.ShaderMaterial({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
@@ -1284,6 +1337,7 @@ export class Built {
 
     s.uOv.value = tex;
     s.uOvT.value = tt;
+    if (this.traced) { s.uTrA.value = this.traceA.texture; s.uTrB.value = this.traceB.texture; s.uTrace.value = this.traceSize; }
   }
 
   async init() {
@@ -1404,6 +1458,13 @@ export class Built {
     again(g, this.vergeMaterial, this.verges, 0.3);
     again(g, this.roadTintMaterial, this.roadTints, set === this.sets.a ? 1 : set === this.sets.b ? 2 : 3);
     if (g.userData.mouths) again(g.userData.mouths, this.mouthMaterial, this.verges, 2.6);
+    if (this.traced) {
+      // In the painter's order: every road with its margins, lesser first; then every road surface; then the corners.
+      const order = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
+      again(g, this.traceWide, this.traces, order);
+      again(g, this.traceRoad, this.traces, 10 + order);
+      if (g.userData.mouths) again(g.userData.mouths, this.traceMouth, this.traces, 30);
+    }
   }
 
   // Bridges: the deck in the scene; on the ground pictures the road wiped from under it, the roads that pass below put back, and its shadow.
@@ -1741,6 +1802,8 @@ export class Built {
     cam.left = -h; cam.right = h; cam.top = h; cam.bottom = -h;
     cam.position.set(l.x, 30000, l.z); cam.lookAt(l.x, 0, l.z);
     cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const traced = this.traced && l.i < TRACE_LEVELS;
+    this.uField.value = traced ? 1 : 0;
     this.uTexel.value = l.extent / this.size;
     this.streets.visible = l.i < STREET_LEVELS;
     this.verges.visible = this.roadTints.visible = l.i < STREET_LEVELS && this.uTexel.value < 2.6;
@@ -1754,6 +1817,15 @@ export class Built {
       r.setRenderTarget(this.tint, l.i);
       r.clear(true, false, false);
       r.render(this.green, cam);
+    }
+    if (traced) {
+      this.uTexel.value = l.extent / this.traceSize;
+      for (const [part, to] of [[0, this.traceA], [1, this.traceB]]) {
+        this.uPart.value = part;
+        r.setRenderTarget(to, l.i);
+        r.clear(true, false, false);
+        r.render(this.traces, cam);
+      }
     }
     r.setRenderTarget(target);
     r.setClearColor(this.colour, alpha);
