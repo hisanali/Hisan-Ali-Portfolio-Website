@@ -10,11 +10,14 @@ import { Muscat, updatePlans } from './muscat.js?v=33';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
+import { PAVER_GREY, PAVER_RED, PAVER_BUFF } from './paving.js?v=1';
 
 // Spend more texels on nearby roads, preserving the outer streaming radii.
-const OVERLAY_METRES = [256, 640, 1536, 4096, 8192, 16384, 32768, 65536];
+// The first picture is only painted near the ground, for a driver or a very low pass.
+const OVERLAY_METRES = [96, 256, 640, 1536, 4096, 8192, 16384, 32768, 65536];
+const CLOSE_AGL = 150;        // above this the 96 m picture is switched off
 export const OV_LEVELS = OVERLAY_METRES.length;
-const STREET_LEVELS = 6;      // streets, roofs and shadows are painted into this many of the finest
+const STREET_LEVELS = 7;      // streets, roofs and shadows are painted into this many of the finest
 const TEX = 259;              // elevation samples per terrain tile side (see terrain.js)
 
 // Half-widths in metres by road class.
@@ -33,49 +36,115 @@ float sq(float x) { return x * x; }
 float band(float x, float c, float hw) { float w = max(hw, uTexel * 0.55); return clamp((w - abs(x - c)) / uTexel + 0.5, 0.0, 1.0) * min(1.0, hw / w); }
 `;
 
-const ROAD_VERT = /* glsl */`
+// What a road is, read back from the numbers its ribbon carries, and how it ends (see build_junctions.py).
+const ROAD_GLSL = /* glsl */`
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+// Beside the asphalt: 0 nothing, 1 a kerb and a paved footway, 2 a flush dusty margin, 3 a gravel shoulder.
+float vergeKind(float cls, float lit, float rough) {
+  if (rough > 0.5 || cls > 7.5) return 0.0;
+  if (lit > 0.5) return cls > 1.5 && cls < 4.5 ? 1.0 : cls > 4.5 ? 2.0 : 3.0;
+  return 3.0;
+}
+float footway(float cls) { return cls < 2.5 ? 1.7 : 1.4; }
+float shoulder(float cls) { return cls < 1.5 ? 2.0 : cls < 4.5 ? 1.3 : 0.75; }
+// Yellow edge lines on the classified roads (seen on Way 4203 in Ruwi; white is kept for lane lines).
+float yellowEdge(float cls, float link, float rough, float d, float hw) {
+  if (rough > 0.5 || cls > 4.5) return 0.0;
+  float off = cls < 2.5 ? (link > 0.5 ? 0.45 : 0.85) : 0.42;
+  return band(d, hw - off, cls < 2.5 ? 0.075 : 0.06);
+}
+// Asphalt that stops where the map stops it: frayed into the ground over its last few metres.
+float frayed(float dEnd, float x, float seed) {
+  return smoothstep(0.0, 1.0, (dEnd - 4.5 * soft(vec2(x * 0.8 + seed, seed * 3.1)) - 0.4) / 1.6);
+}
+`;
+
+const ROAD_HEAD = /* glsl */`
+precision highp float;
 uniform float uTexel;
+varying vec4 vS, vT;
+${BAND}
+${ROAD_GLSL}
+`;
+
+// Shared opening of the three road painters: class, flags, and the nearer end of the line.
+const ROAD_READ = /* glsl */`
+  float hw = vS.y, x = vS.x, d = abs(x), s = vS.z, m = d - hw;
+  float seed = floor(vS.w / 512.0 + 0.001), code = floor(vS.w - seed * 512.0 + 0.5), cls = mod(code, 16.0), fl = floor(code / 16.0);
+  float lit = mod(fl, 2.0), rough = mod(floor(fl / 2.0), 2.0), link = mod(floor(fl / 4.0), 2.0);
+  float fine = 1.0 - smoothstep(0.9, 2.6, uTexel);
+  float k1 = floor(vT.w / 256.0 + 0.01), k0 = floor(vT.w - k1 * 256.0 + 0.5);
+  float fromStart = step(s, vT.x - s), dEnd = min(s, vT.x - s), kE = mix(k1, k0, fromStart), setE = mix(vT.z, vT.y, fromStart);
+  float endKind = mod(kE, 8.0), jrough = mod(floor(kE / 8.0), 2.0), jcls = floor(kE / 16.0);
+  // Meets a paved road that runs through: from here to the end the line is inside that road or its corner.
+  float joins = step(1.5, endKind) * step(endKind, 2.5) * (1.0 - jrough);
+  float inJunction = joins * step(dEnd, setE + 3.0);
+  // A driveway crossing the footway of a kerbed street is laid in pale pavers.
+  float apron = joins * step(7.5, cls) * step(cls, 8.5) * lit * (1.0 - rough) * step(1.5, jcls) * step(jcls, 4.5);
+  float wedge = apron * step(setE + 0.3, dEnd) * step(dEnd, setE + 0.3 + footway(jcls)) * fine;
+  // Paved road ending at nothing, or carrying on as a track.
+  float fray = (1.0 - rough) * (endKind > 0.5 && endKind < 1.5 ? 1.0 : endKind > 2.5 && jrough > 0.5 ? 1.0 : 0.0);
+  float whole = mix(1.0, frayed(dEnd, x, seed), fray * step(cls, 8.5));
+`;
+
+const ROAD_VERT = /* glsl */`
+uniform float uTexel, uMargin;
 attribute vec2 aN;
-attribute vec4 aS;
-varying vec4 vS;
+attribute vec4 aS, aT;
+varying vec4 vS, vT;
 void main() {
   // A road thinner than a pixel is drawn a pixel wide and faint, so it neither vanishes nor crawls.
-  float w = max(aS.y, uTexel * 0.7) + uTexel;
+  float w = max(aS.y, uTexel * 0.7) + uTexel + uMargin;
   vS = vec4(w * aS.x, aS.y, aS.z, aS.w);
+  vT = aT;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(aN.x, 0.0, aN.y) * (w * aS.x), 1.0);
 }`;
 
 const ROAD_FRAG = /* glsl */`
-precision highp float;
-uniform float uTexel;
-varying vec4 vS;
-${BAND}
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${ROAD_HEAD}
 void main() {
-  float hw = vS.y, w = max(hw, uTexel * 0.7), x = vS.x, d = abs(x), s = vS.z;
+  ${ROAD_READ}
+  float w = max(hw, uTexel * 0.7);
   float edge = clamp((w - d) / uTexel + 0.5, 0.0, 1.0), thin = min(1.0, hw / w);
   float cover = edge * thin;
-  float seed = floor(vS.w / 512.0 + 0.001), code = floor(vS.w - seed * 512.0 + 0.5), cls = mod(code, 16.0), fl = floor(code / 16.0);
-  float lit = mod(fl, 2.0), rough = mod(floor(fl / 2.0), 2.0), link = mod(floor(fl / 4.0), 2.0);
-  float fine = 1.0 - smoothstep(0.9, 2.6, uTexel);
-  float lum = 0.15 + min(cls, 7.0) * 0.012, glow = 0.0, mark = 0.0;
+  float lum = 0.15 + min(cls, 7.0) * 0.012, glow = 0.0, mark = 0.0, hole = 0.0;
   if (cls > 9.5) {
     if (cls < 10.5) { lum = 0.17; mark = band(x, 0.0, 0.22) * 0.75; }
     else lum = 0.55;
-  } else if (rough > 0.5) { lum = 0.74; cover *= 0.55; }
-  else {
+  } else if (rough > 0.5) {
+    // A graded track: two wheel paths pressed darker and smoother, loose stone between and at the sides.
+    float n = soft(vec2(s * 0.3, x * 1.1 + seed * 5.0));
+    float ragged = clamp((hw * (0.8 + 0.4 * n) - d) / max(uTexel, 0.5) + 0.5, 0.0, 1.0);
+    float rut = 1.0 - smoothstep(0.25, 0.7, abs(d - 0.85));
+    lum = 0.74 - fine * (0.07 * rut - 0.05 * (n - 0.5) - 0.03 * soft(vec2(s * 2.1, x * 3.0)));
+    cover = mix(cover, ragged * thin, fine) * (0.5 + 0.1 * fine * rut);
+  } else {
     // Dust gathers at the margins, wheel paths polish the travelled lanes.
     float margin = hw - d;
-    float laneWidth = cls < 0.5 && link < 0.5 ? 3.7 : min(hw, 3.6);
+    float laneWidth = cls < 1.5 && link < 0.5 ? 3.7 : min(hw, 3.6);
     float axle = abs(mod(d, laneWidth) - laneWidth * 0.5);
     float wear = 1.0 - smoothstep(0.12, 0.55, abs(axle - 0.82));
-    float dust = 1.0 - smoothstep(0.05, 1.1, margin);
-    lum += fine * (0.022 + dust * 0.14 - 0.035 * wear + 0.012 * sin(0.13 * s + seed));
-    if (cls < 7.5) lum += fine * 0.24 * band(margin, 0.14, 0.13);
-    float dash = step(fract(s / 12.0), 0.34);
-    if (cls < 2.5 && link < 0.5) mark = band(d, hw - 0.85, 0.11);
-    if (cls < 0.5 && link < 0.5) mark = max(mark, band(d, 1.85, 0.09) * dash);
-    else if (cls < 4.5 && link < 0.5) mark = max(mark, band(x, 0.0, 0.09) * dash);
+    float country = 1.0 - lit;
+    float dust = 1.0 - smoothstep(0.05, 1.1 + 0.7 * country, margin + 0.5 * (soft(vec2(s * 0.21, seed)) - 0.5));
+    lum += fine * (0.022 + dust * (0.12 + 0.06 * country) - 0.035 * wear + 0.012 * sin(0.13 * s + seed));
+    // Repairs: a trench or a patch relaid darker, older ones bleached paler. Back streets carry more of them.
+    vec2 pc = vec2(floor(s / 19.0), seed + step(0.0, x) * 7.0);
+    float ph = hash(pc), plen = 3.0 + 9.0 * hash(pc + 3.0), pin = fract(s / 19.0) * 19.0 - 2.0;
+    float patched = step(ph, cls > 4.5 ? 0.34 : 0.14) * step(0.0, pin) * step(pin, plen) * step(0.35, margin) * step(hash(pc + 9.0) * 0.5 * hw, d + 0.4);
+    lum += fine * patched * (hash(pc + 5.0) < 0.6 ? -0.035 : 0.03);
+    float dash = step(fract(s / 12.0), 0.34), cityDash = step(fract(s / 9.0), 0.34);
+    // The paint is worn: faded where tyres cross it and where sand has scoured it.
+    float worn = 0.5 + 0.5 * soft(vec2(s * 0.09, seed * 1.7 + x));
+    float lanes = 0.0;
+    if (cls < 1.5 && link < 0.5) lanes = band(d, 1.85, 0.075) * dash;
+    else if (cls < 4.5 && link < 0.5) lanes = band(x, 0.0, 0.07) * (cls < 2.5 ? dash : cityDash);
+    mark = lanes * (0.45 + 0.55 * worn) * (1.0 - inJunction);
+    // A stop line where a district road gives way to another.
+    float approach = mix(step(x, 0.0), step(0.0, x), fromStart);
+    if (cls > 1.5 && cls < 4.5 && link < 0.5 && jcls < 4.5)
+      mark = max(mark, joins * approach * step(setE + 1.3, dEnd) * step(dEnd, setE + 1.75) * step(d, hw - 0.5) * 0.85);
+    hole = yellowEdge(cls, link, rough, d, hw) * (1.0 - inJunction) * fine;
     if (cls > 8.5 && hw > ${(2.9 + 1).toFixed(1)}) {
       // A car-park aisle with its bays: the ribbon is as wide as aisle and bays together, and a
       // side the map gives no bays to is left unpainted beyond the aisle.
@@ -108,8 +177,104 @@ void main() {
       // Back roads are dark; a car park is lit evenly from its masts.
       if (cls > 7.5) glow = cls > 8.5 && hw > 4.0 ? (0.012 + 0.09 * exp(-r2 / 40.0)) * cover : 0.0;
     }
+    cover *= mix(1.0, whole, fine) * (1.0 - wedge) * (1.0 - hole);
   }
   gl_FragColor = vec4(mix(lum, 0.98, min(1.0, mark * 1.45) * fine) * cover, glow * step(0.001, cover), 0.0, cover);
+}`;
+
+// Under the asphalt and out beyond its edge: the kerb, the gravel shoulder, the dusty margin of a back street.
+// Painted before any road surface, so wherever another road or a driveway crosses it the kerb is broken.
+const VERGE_FRAG = /* glsl */`
+${ROAD_HEAD}
+void main() {
+  ${ROAD_READ}
+  float vk = vergeKind(cls, lit, rough);
+  if (vk < 0.5 || fine < 0.01) discard;
+  float lum = 0.0, cover = 0.0;
+  float n = soft(vec2(s * 0.37, sign(x) * 9.0 + seed)), n2 = soft(vec2(s * 1.9, x * 2.3 + seed));
+  if (vk < 1.5) {
+    // Precast kerb units a metre long, pale concrete, and a thin edging at the back of the footway.
+    float kerb = clamp((0.3 - m) / uTexel + 0.5, 0.0, 1.0);
+    float joint = 1.0 - smoothstep(0.015, 0.04 + uTexel * 0.5, 0.5 - abs(fract(s) - 0.5));
+    lum = 0.6 - 0.12 * joint * (1.0 - smoothstep(0.1, 0.4, uTexel)) + 0.05 * (n2 - 0.5);
+    cover = max(kerb, band(m, 0.34 + footway(cls), 0.06) * 0.85);
+  } else if (vk < 2.5) {
+    float reach = 0.35 + 1.0 * n;
+    cover = (1.0 - smoothstep(reach * 0.35, reach, m)) * (0.34 + 0.2 * n2);
+    lum = 0.68 + 0.06 * (n2 - 0.5);
+  } else {
+    float reach = shoulder(cls) * (0.65 + 0.7 * n);
+    cover = (1.0 - smoothstep(reach * 0.5, reach, m)) * (0.5 + 0.2 * n2);
+    lum = 0.62 + 0.1 * (n2 - 0.5);
+  }
+  cover *= fine * whole * clamp((hw + 2.4 - d) / uTexel, 0.0, 1.0);
+  gl_FragColor = vec4(lum * cover, 0.0, 0.0, cover);
+}`;
+
+// The coloured parts of a street go into the colour pictures: yellow edge lines, footway pavers, driveway aprons.
+const ROADTINT_FRAG = /* glsl */`
+${ROAD_HEAD}
+void main() {
+  ${ROAD_READ}
+  if (fine < 0.01 || cls > 8.5) discard;
+  float w = max(hw, uTexel * 0.7), inside = clamp((w - d) / uTexel + 0.5, 0.0, 1.0);
+  vec3 col = vec3(0.0); float a = 0.0;
+  float yl = yellowEdge(cls, link, rough, d, hw) * (1.0 - inJunction) * whole;
+  if (yl > 0.0) {
+    float worn = 0.45 + 0.55 * soft(vec2(s * 0.07, seed * 2.3 + sign(x)));
+    col = mix(vec3(0.085, 0.082, 0.075), vec3(0.50, 0.37, 0.045), worn); a = yl;
+  }
+  if (wedge > 0.0) { col = ${PAVER_BUFF}; a = wedge * inside; }
+  if (vergeKind(cls, lit, rough) > 0.5 && vergeKind(cls, lit, rough) < 1.5) {
+    float fw = footway(cls);
+    float walk = clamp((m - 0.3) / uTexel + 0.5, 0.0, 1.0) * clamp((0.3 + fw - m) / uTexel + 0.5, 0.0, 1.0) * whole;
+    if (walk > a) { float pick = hash(vec2(seed, 4.0)); col = pick < 0.56 ? ${PAVER_GREY} : pick < 0.86 ? ${PAVER_RED} : ${PAVER_BUFF}; a = walk; }
+  }
+  a *= fine;
+  gl_FragColor = vec4(col * a, a);
+}`;
+
+// Where a side road meets a road that runs through: the corner is rounded, the through road's edge line and
+// kerb are broken across the opening, and a track spills a fan of gravel onto the asphalt.
+const MOUTH_VERT = /* glsl */`
+attribute vec4 aM;
+attribute vec2 aQ;
+varying vec4 vM;
+varying vec2 vQ;
+void main() { vM = aM; vQ = aQ; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const MOUTH_FRAG = /* glsl */`
+precision highp float;
+uniform float uTexel;
+varying vec4 vM;
+varying vec2 vQ;
+${BAND}
+${ROAD_GLSL}
+void main() {
+  // vQ = (across, out from the through road's edge); vM = (half width, corner radius, how far in, code).
+  float x = vQ.x, t = vQ.y, d = abs(x), hw = vM.x, R = vM.y, tin = vM.z;
+  float cls = mod(vM.w, 16.0), rough = mod(floor(vM.w / 16.0), 2.0), kerbed = mod(floor(vM.w / 32.0), 2.0), seed = floor(vM.w / 64.0);
+  float fine = 1.0 - smoothstep(0.9, 2.6, uTexel);
+  if (fine < 0.01) discard;
+  float u = clamp(R - t, 0.0, R), flare = t < 0.0 ? R : R - sqrt(max(R * R - u * u, 0.0));
+  float half_ = hw + flare;
+  float inside = clamp((half_ - d) / uTexel + 0.5, 0.0, 1.0);
+  float along = clamp((t + tin) / uTexel + 0.5, 0.0, 1.0) * clamp((R + 0.4 - t) / uTexel + 0.5, 0.0, 1.0);
+  float lum, cover;
+  if (rough > 0.5) {
+    float n = soft(vec2(x * 0.9 + seed, t * 0.9));
+    lum = 0.72 + 0.06 * (n - 0.5);
+    cover = inside * (1.0 - smoothstep(R * 0.3, R + 0.4, t)) * smoothstep(-tin - 0.2, 0.6 + 1.6 * n, t + tin * n) * (0.3 + 0.3 * n);
+  } else {
+    lum = 0.15 + min(cls, 7.0) * 0.012 + 0.02;
+    cover = inside * along;
+    // The kerb carried round the corner.
+    float lip = clamp((half_ + 0.3 - d) / uTexel + 0.5, 0.0, 1.0) * (1.0 - inside) * step(0.0, t) * along * kerbed;
+    lum = mix(lum, 0.6, lip / max(lip + cover, 0.001));
+    cover = max(cover, lip);
+  }
+  cover *= fine;
+  gl_FragColor = vec4(lum * cover, 0.0, 0.0, cover);
 }`;
 
 const RUNWAY_VERT = /* glsl */`
@@ -575,15 +740,16 @@ for (let i = 1; i <= 7; i++) { const t = i / 7 * Math.PI / 2; DOME.push([Math.co
 const MINARET = [[1, 0], [0.82, 0.62], [1.25, 0.63], [1.25, 0.67], [0.7, 0.68], [0.62, 0.86], [0.95, 0.87], [0.95, 0.9], [0.5, 0.91], [0, 1]];
 
 // Roads arrive as runs of points; each becomes a ribbon whose width the picture's scale decides.
-function ribbons(buf, size, ox=0, oz=0) {
-  const parked=[];
+// ends: four bytes a line (setback and kind at its start, then at its end), or nothing where that is not known.
+function ribbons(buf, size, ox=0, oz=0, ends=null) {
+  const parked=[], mouths=[];
   const dv = new DataView(buf), n = dv.getUint32(4, true), total = dv.getUint32(8, true);
   let o = 12;
   const cls = new Uint8Array(buf, o, n); o += n;
   const flg = new Uint8Array(buf, o, n); o += n; o += o & 1;
   const cnt = new Uint16Array(buf.slice(o, o + n * 2)); o += n * 2;
   const pts = new Uint16Array(buf.slice(o, o + total * 4));
-  const pos = new Float32Array(total * 6), nrm = new Float32Array(total * 4), sty = new Float32Array(total * 8), idx = new Uint32Array(Math.max(0, total - n) * 6);
+  const pos = new Float32Array(total * 6), nrm = new Float32Array(total * 4), sty = new Float32Array(total * 8), end = new Float32Array(total * 8), idx = new Uint32Array(Math.max(0, total - n) * 6);
   const starts = new Uint32Array(n);
   for (let i = 0, p = 0; i < n; i++) { starts[i] = p; p += cnt[i]; }
   const k = size / 65535;
@@ -603,7 +769,7 @@ function ribbons(buf, size, ox=0, oz=0) {
       (Math.abs(ax-265344)<108 && Math.abs(az+233182)<108) ||
       (Math.abs(ax-168398)<105 && Math.abs(az+251893)<105));
     if(retail) code+=65536;
-    let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0;
+    let along = 0, first = v, px = 0, pz = 0, dx0 = 0, dz0 = 0, used = 0, sx = 0, sz = 0, sdx = 0, sdz = 0, ldx = 0, ldz = 0;
     for (let j = 0; j < m; j++) {
       const x = pts[(s0 + j) * 2] * k, z = pts[(s0 + j) * 2 + 1] * k;
       if (j > 0 && Math.abs(x - px) + Math.abs(z - pz) < 0.05) continue;
@@ -613,9 +779,10 @@ function ribbons(buf, size, ox=0, oz=0) {
         const ax = pts[(s0 + t) * 2] * k - x, az = pts[(s0 + t) * 2 + 1] * k - z, len = Math.hypot(ax, az);
         if (len > 0.05) { dx1 = ax / len; dz1 = az / len; break; }
       }
-      if (used === 0) { dx0 = dx1; dz0 = dz1; }
+      if (used === 0) { dx0 = dx1; dz0 = dz1; sx = x; sz = z; sdx = dx1; sdz = dz1; }
       else {
         const length=Math.hypot(x-px,z-pz);
+        ldx = (x - px) / length; ldz = (z - pz) / length;
         if(retail && length>5){
           const dx=(x-px)/length,dz=(z-pz)/length;
           for(let cell=Math.ceil((along+2.8)/2.6-0.5);(cell+0.5)*2.6<along+length-2.8;cell++){
@@ -645,13 +812,45 @@ function ribbons(buf, size, ox=0, oz=0) {
       if (used > 0) { const a = v - 4; idx[q++] = a; idx[q++] = a + 1; idx[q++] = a + 2; idx[q++] = a + 1; idx[q++] = a + 3; idx[q++] = a + 2; }
       px = x; pz = z; dx0 = dx1; dz0 = dz1; used++;
     }
-    if (used < 2) v = first;
+    if (used < 2) { v = first; continue; }
+    // How the line ends, on every one of its points; and a rounded corner where it meets a road that runs through.
+    const e = ends ? i * 4 : -1, s0b = e < 0 ? 0 : ends[e] * 0.25, k0 = e < 0 ? 0 : ends[e + 1], s1b = e < 0 ? 0 : ends[e + 2] * 0.25, k1 = e < 0 ? 0 : ends[e + 3];
+    for (let t = first; t < v; t++) { end[t * 4] = along; end[t * 4 + 1] = s0b; end[t * 4 + 2] = s1b; end[t * 4 + 3] = k0 + 256 * k1; }
+    if (c > 8) continue;
+    const rough = (f & 2) ? 1 : 0;
+    for (const [kind, back, ex, ez, ux, uz] of [[k0, s0b, sx, sz, sdx, sdz], [k1, s1b, px, pz, -ldx, -ldz]]) {
+      // (ux, uz) runs from the end back along the line, away from the through road.
+      if ((kind & 7) !== 2 || (kind & 8) || along < back + 4) continue;
+      const jc = kind >> 4, R = c === 8 ? 1.4 : c >= 5 ? 3.2 : 5.0, tin = jc <= 2 ? 1.35 : 0.85;
+      const kerbed = (f & 1) && !rough && jc >= 2 && jc <= 4 && c <= 7 ? 1 : 0;
+      mouths.push(ex + ux * back, ez + uz * back, ux, uz, hw, rough ? Math.max(R, 4.5) : R, rough ? Math.min(back, 3.2) : tin, Math.min(c, 15) + 16 * rough + 32 * kerbed + 64 * (i % 97));
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
   g.userData.parked=parked;
   g.setAttribute('aN', new THREE.BufferAttribute(nrm.subarray(0, v * 2), 2));
   g.setAttribute('aS', new THREE.BufferAttribute(sty.subarray(0, v * 4), 4));
+  g.setAttribute('aT', new THREE.BufferAttribute(end.subarray(0, v * 4), 4));
+  if (mouths.length) {
+    // One quad to a corner, in the corner's own axes.
+    const count = mouths.length / 8, mp = new Float32Array(count * 12), mq = new Float32Array(count * 8), mm = new Float32Array(count * 16), mi = new Uint32Array(count * 6);
+    for (let j = 0; j < count; j++) {
+      const [cx, cz, ux, uz, half, R, tin, code] = mouths.slice(j * 8, j * 8 + 8), wide = half + R + 0.8;
+      [[-wide, -tin - 0.5], [wide, -tin - 0.5], [wide, R + 0.9], [-wide, R + 0.9]].forEach(([a, t], n) => {
+        const o = j * 4 + n;
+        mp[o * 3] = cx + ux * t + uz * a; mp[o * 3 + 2] = cz + uz * t - ux * a;
+        mq[o * 2] = a; mq[o * 2 + 1] = t;
+        mm[o * 4] = half; mm[o * 4 + 1] = R; mm[o * 4 + 2] = tin; mm[o * 4 + 3] = code;
+      });
+      mi.set([j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3], j * 6);
+    }
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); mg.setAttribute('aQ', new THREE.BufferAttribute(mq, 2)); mg.setAttribute('aM', new THREE.BufferAttribute(mm, 4));
+    mg.setIndex(new THREE.BufferAttribute(mi, 1));
+    mg.boundingSphere = new THREE.Sphere(new THREE.Vector3(size / 2, 0, size / 2), size * 0.75);
+    g.userData.mouths = mg;
+  }
   g.setIndex(new THREE.BufferAttribute(idx.subarray(0, q), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(size / 2, 0, size / 2), size * 0.75);
   return g;
@@ -883,14 +1082,17 @@ export class Built {
     this.camera.up.set(0, 0, -1);
     this.scene = new THREE.Scene();
     this.streets = new THREE.Group(); this.mains = new THREE.Group(); this.flat = new THREE.Group();
-    for (const g of [this.streets, this.mains, this.flat]) g.matrixAutoUpdate = false;
-    this.scene.add(this.flat, this.streets, this.mains);
+    // Kerbs, shoulders and corners, and the coloured parts of a street: only painted where a texel is small enough to show them.
+    this.verges = new THREE.Group(); this.roadTints = new THREE.Group();
+    for (const g of [this.streets, this.mains, this.flat, this.verges, this.roadTints]) g.matrixAutoUpdate = false;
+    this.scene.add(this.flat, this.streets, this.mains, this.verges);
     // The colour pictures: painted only for the levels that show streets.
     this.tint = new THREE.WebGLArrayRenderTarget(this.size, this.size, OV_LEVELS, { depthBuffer: false });
     const tt = this.tint.texture;
     tt.minFilter = THREE.LinearMipmapLinearFilter; tt.magFilter = THREE.LinearFilter; tt.generateMipmaps = true;
     tt.anisotropy = Math.min(opts.anisotropy || 8, renderer.capabilities.getMaxAnisotropy());
     this.green = new THREE.Scene(); this.green.matrixAutoUpdate = false;
+    this.green.add(this.roadTints);
     this.greens = 0;
     this.group = new THREE.Group();          // standing buildings, for the main scene
     this.group.matrixAutoUpdate = false;
@@ -898,7 +1100,11 @@ export class Built {
     this.uTexel = { value: 1 };
     this.uReach = { value: new THREE.Vector2() };
     this.uRange = { value: this.range };
-    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
+    this.roadMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROAD_FRAG, uniforms: { uTexel: this.uTexel, uMargin: { value: 0 } }, ...PREMULTIPLIED });
+    const wide = { uTexel: this.uTexel, uMargin: { value: 2.6 } };
+    this.vergeMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: VERGE_FRAG, uniforms: wide, ...PREMULTIPLIED });
+    this.roadTintMaterial = new THREE.ShaderMaterial({ vertexShader: ROAD_VERT, fragmentShader: ROADTINT_FRAG, uniforms: wide, ...PREMULTIPLIED });
+    this.mouthMaterial = new THREE.ShaderMaterial({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
     this.runwayMaterial = new THREE.ShaderMaterial({ vertexShader: RUNWAY_VERT, fragmentShader: RUNWAY_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
     this.areaMaterial = new THREE.ShaderMaterial({ vertexShader: AREA_VERT, fragmentShader: AREA_FRAG, ...PREMULTIPLIED });
     this.greenMaterial = new THREE.ShaderMaterial({ vertexShader: GREEN_VERT, fragmentShader: GREEN_FRAG, uniforms: { uTexel: this.uTexel }, ...PREMULTIPLIED });
@@ -961,6 +1167,9 @@ export class Built {
     if (d && d.tiles) for (const k of Object.keys(d.tiles)) this.dropped.set(+k, new Set(d.tiles[k]));
     this.sets.a.have = new Set(w.roadsA); this.sets.b.have = new Set(w.roadsB); this.sets.h.have = new Set(w.buildings);
     this.sets.c.have = new Set(w.roadsC || []); this.sets.p.have = new Set(w.areas || []);
+    // How each road ends, a pack to a zoom-10 tile, fetched with the first road tile that needs it.
+    this.ends = { have: new Set(), packs: new Map() };
+    await fetch(this.base + '../rj1/index.json').then(r => r.ok ? r.json() : null).then((j) => { if (j) this.ends.have = new Set(j.packs); }).catch(() => {});
     this._runways(w.runways);
     this.pad = 2048;
     fetch(this.base + '../br2/index.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((b) => { this.pad = b.pad || 2048; this.sets.g.have = new Set(b.tiles); }).catch(() => {});
@@ -1018,9 +1227,11 @@ export class Built {
     t.ox = o.x; t.oz = o.z; t.size = o.size;
     set.tiles.set(key, t);
     this.busy++;
-    fetch(`${this.base}${set.dir}${x}_${y}.bin`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then((buf) => {
+    const road = set === this.sets.a || set === this.sets.b || set === this.sets.c;
+    const tile = fetch(`${this.base}${set.dir}${x}_${y}.bin`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status)));
+    Promise.all([tile, road ? this._ends(set, x, y) : null]).then(([buf, ends]) => {
       if (set.tiles.get(key) !== t) return;
-      if (set === this.sets.h) this._buildings(t, buf); else if (set === this.sets.p) this._ground(t, buf); else if (set === this.sets.g) this._spans(t, buf); else this._roads(t, buf, set);
+      if (set === this.sets.h) this._buildings(t, buf); else if (set === this.sets.p) this._ground(t, buf); else if (set === this.sets.g) this._spans(t, buf); else this._roads(t, buf, set, ends);
       t.state = 'ready';
       // Whatever picture shows this ground must be painted again.
       for (const l of this.levels) if (l.i <= set.level && this._touches(l, t)) l.dirty = true;
@@ -1032,11 +1243,39 @@ export class Built {
     return t.ox < l.x + h && t.ox + t.size > l.x - h && t.oz < l.z + h && t.oz + t.size > l.z - h;
   }
 
-  _roads(t, buf, set) {
-    const m = new THREE.Mesh(ribbons(buf, t.size,t.ox,t.oz), this.roadMaterial);
+  // The end records for one road tile, out of its zoom-10 pack. Resolves to nothing if there is none.
+  _ends(set, x, y) {
+    const shift = set.zoom - 10, key = (x >> shift) * 8192 + (y >> shift), E = this.ends;
+    if (!E.have.has(key)) return Promise.resolve(null);
+    let pack = E.packs.get(key);
+    if (!pack) {
+      pack = fetch(`${this.base}../rj1/${x >> shift}_${y >> shift}.bin`).then(r => r.ok ? r.arrayBuffer() : null).then((buf) => {
+        const index = new Map();
+        if (!buf) return index;
+        const dv = new DataView(buf), n = dv.getUint32(4, true);
+        for (let i = 0; i < n; i++) {
+          const o = 8 + i * 16;
+          index.set(dv.getUint8(o) + ':' + dv.getUint16(o + 2, true) + ':' + dv.getUint16(o + 4, true), new Uint8Array(buf, dv.getUint32(o + 12, true), dv.getUint32(o + 8, true) * 4));
+        }
+        return index;
+      }).catch(() => new Map());
+      E.packs.set(key, pack);
+    }
+    const name = (set === this.sets.a ? 0 : set === this.sets.b ? 1 : 2) + ':' + x + ':' + y;
+    return pack.then(index => index.get(name) || null);
+  }
+
+  _roads(t, buf, set, ends) {
+    const g = ribbons(buf, t.size, t.ox, t.oz, ends);
+    const m = new THREE.Mesh(g, this.roadMaterial);
     m.renderOrder = set === this.sets.a ? 2 : set === this.sets.b ? 1 : 0.8;
     this._put(m, t.ox, t.oz, set === this.sets.a ? this.mains : this.streets);
     t.meshes.push(m);
+    // The same ribbons painted twice more: what lies beside the asphalt, under every road surface; and the coloured parts.
+    const again = (geometry, material, parent, order) => { const k = new THREE.Mesh(geometry, material); k.renderOrder = order; this._put(k, t.ox, t.oz, parent); t.meshes.push(k); };
+    again(g, this.vergeMaterial, this.verges, 0.3);
+    again(g, this.roadTintMaterial, this.roadTints, set === this.sets.a ? 1 : set === this.sets.b ? 2 : 3);
+    if (g.userData.mouths) again(g.userData.mouths, this.mouthMaterial, this.verges, 2.6);
   }
 
   // Bridges: the deck in the scene; on the ground pictures the road wiped from under it, the roads that pass below put back, and its shadow.
@@ -1309,6 +1548,7 @@ export class Built {
     cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     this.uTexel.value = l.extent / this.size;
     this.streets.visible = l.i < STREET_LEVELS;
+    this.verges.visible = this.roadTints.visible = l.i < STREET_LEVELS && this.uTexel.value < 2.6;
     const target = r.getRenderTarget(), auto = r.autoClear, alpha = r.getClearAlpha();
     r.getClearColor(this.colour);
     r.setRenderTarget(this.target, l.i);
@@ -1332,7 +1572,10 @@ export class Built {
     const s = this.terrain.shared, sun = this.atmosphere.sun, cx = camera.position.x, cz = camera.position.z;
     // Each picture sits ahead of the eye, where the ground on screen is, and moves in whole steps.
     const fwd = camera.getWorldDirection(this.v3), fx = fwd.x, fz = fwd.z;
+    const agl = camera.position.y - this.terrain.heightAt(cx,cz);
     for (const l of this.levels) {
+      // The closest picture is for a driver or a very low pass; higher up it is left out.
+      if (l.i === 0 && agl > CLOSE_AGL) { l.valid = false; l.dirty = false; continue; }
       const step = l.extent / 8;
       const tx = Math.round((cx + fx * l.extent * 0.3) / step) * step, tz = Math.round((cz + fz * l.extent * 0.3) / step) * step;
       if (!l.valid) { l.tx = tx; l.tz = tz; l.dirty = true; }
@@ -1340,7 +1583,6 @@ export class Built {
       else if (Math.abs(tx - l.x) > step * 1.01 || Math.abs(tz - l.z) > step * 1.01 || !this._holds(l, cx, cz)) { l.tx = tx; l.tz = tz; l.dirty = true; }
     }
     if (this.frame % 6 === 1) this._stream(cx, cz);
-    const agl = camera.position.y - this.terrain.heightAt(cx,cz);
     this.muscat.update(camera,time,agl);
 
     // Building shadows swing with the sun; repaint when it has moved, but not every frame of a time-lapse.
@@ -1349,7 +1591,7 @@ export class Built {
     const up = Math.max(sun.y, 0.16), flat = Math.hypot(sun.x, sun.z) || 1;
     this.uReach.value.set(-sun.x / flat, -sun.z / flat).multiplyScalar(Math.min(6, Math.sqrt(1 - up * up) / up));
     s.uOvShade.value = 0.82 * THREE.MathUtils.smoothstep(sun.y, 0.03, 0.2);
-    for (const l of this.levels) if (l.i < STREET_LEVELS && l.sun !== this.sunStamp) l.dirty = true;
+    for (const l of this.levels) if (l.i < STREET_LEVELS && l.valid && l.sun !== this.sunStamp) l.dirty = true;
 
     let room = this.frame < 4 ? OV_LEVELS : 1;
     for (const l of this.levels) { if (room <= 0) break; if (l.dirty) { this._paint(l); room--; } }

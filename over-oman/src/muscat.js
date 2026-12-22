@@ -136,7 +136,7 @@ export function updatePlans(built, t, plans, x, z) {
   g.setIndex(idx);
   t.detail.geometry.dispose(); t.detail.geometry=t.detailShade.geometry=g;
   // Refresh the old rectangular ground paint as soon as the plans arrive.
-  for (const level of built.levels) if (level.i<4 && built._touches(level,t)) level.dirty=true;
+  for (const level of built.levels) if (level.i<5 && built._touches(level,t)) level.dirty=true;
   t.iLow.needsUpdate=true;
   t.roofGround=null;
 }
@@ -425,7 +425,7 @@ export class Muscat {
       if(!refresh&&name!=='car'&&name!=='suv'&&name!=='shade') continue;
       if(mesh.userData.cast){
         if(mesh.userData.cast.count!==mesh.count){
-          for(const level of this.built.levels) if(level.i<3) level.dirty=true;
+          for(const level of this.built.levels) if(level.i<4) level.dirty=true;
         }
         mesh.userData.cast.count=mesh.count;
       }

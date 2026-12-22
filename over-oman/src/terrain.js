@@ -7,6 +7,7 @@ import { grade, gradeShader } from './site-grades.js?v=32';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
+import { PAVER_GLSL } from './paving.js?v=1';
 
 import { plans } from './muscat-plans.js?v=2';
 
@@ -24,7 +25,7 @@ const TEX = 259;              // elevation samples per tile side, with a one-sam
 const ROOT_Z = 7;
 const TOWNS = 32;              // lit places the ground shader can hold
 const DETAIL_PERIOD = 4096;   // metres; every tiling detail scale divides this
-const OV_LEVELS = 8;          // pictures of roads and towns laid over the ground (see world.js)
+const OV_LEVELS = 9;          // pictures of roads and towns laid over the ground (see world.js)
 
 const VERT = /* glsl */`
 uniform highp usampler2D uHeight;
@@ -128,6 +129,7 @@ vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint) {
 }
 
 ${quayGLSL}
+${PAVER_GLSL}
 void main() {
   float dist = length(vRel);
   vec3 dir = vRel / dist;
@@ -184,6 +186,14 @@ void main() {
     vec2 cell=dot(p,p)<dot(q,q)?p:q;
     float edge=max(abs(cell.x),dot(abs(cell),vec2(.5,.866)));
     albedo*=1.+(.09*(hash(floor((uv-cell)*4.+.5))-.5)-.33*smoothstep(.435,.5,edge))*(1.-smoothstep(.02,.12,pixel))*(1.-paint);
+  }
+  // Footways and driveway aprons laid by the street painter: single blocks near the eye, a mottle further out.
+  if (green > 0.9 && dist < 160.0 && paverTint(tint.rgb / max(tint.a, 0.004))) {
+    vec2 block = herringbone(vW);
+    float seam = 1.0 - smoothstep(0.0, 0.006 + pixel, block.y);
+    float close = 1.0 - smoothstep(0.02, 0.09, pixel);
+    albedo *= 1.0 + ((0.2 * (block.x - 0.5) - 0.34 * seam * min(1.0, 0.012 / pixel)) * close
+      + 0.1 * (hash(floor(vW / 0.7)) - 0.5) * (1.0 - smoothstep(0.08, 0.5, pixel))) * (1.0 - paint);
   }
   if(wharf.y>0.01 && green>.91 && tint.r>.49 && tint.g<.32 && dist<410.){
     vec2 p=vW/.23;
@@ -549,7 +559,7 @@ export class Terrain {
       uOvC: { value: Array.from({ length: OV_LEVELS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
-    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, STREET_LEVELS: 6, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, STREET_LEVELS: 7, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
     this.towns = [];
     this.shared.uPlaneOutline.value = this.white;
     this.shared.uOv.value.needsUpdate = true; this.shared.uOvT.value.needsUpdate = true;
