@@ -26,6 +26,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const size=()=>p.evaluate(()=>{const n=svg.querySelector('image');return [n.width.baseVal.value,n.height.baseVal.value]});
  assert.deepEqual(await size(),[360,360]);
  assert.ok(await p.evaluate(()=>{const s=serializeScene(extent(),true);return !s.includes('data-original')&&!s.includes('flower.png')}));
+ assert.ok(await p.evaluate(()=>{
+   const n=svg.querySelector('image'),name=n.dataset.fileName;
+   delete n.dataset.fileName;
+   const safe=!serializeScene(extent(),true).includes('data-original')&&snapshot().includes('data-original');
+   n.dataset.fileName=name;return safe;
+ }));
  await p.click('#undo');assert.deepEqual(await size(),[440,360]);
  await p.click('#redo');assert.deepEqual(await size(),[360,360]);
  await p.evaluate(()=>{showPanel('links');window.showOpenFilePicker=undefined});
