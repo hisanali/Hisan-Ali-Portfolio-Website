@@ -7,6 +7,7 @@ import { grade, gradeShader } from './site-grades.js?v=32';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
+import { PAVER_GLSL, PAVER_GREY, PAVER_RED, PAVER_BUFF } from './paving.js?v=1';
 
 import { plans } from './muscat-plans.js?v=2';
 
@@ -24,7 +25,7 @@ const TEX = 259;              // elevation samples per tile side, with a one-sam
 const ROOT_Z = 7;
 const TOWNS = 32;              // lit places the ground shader can hold
 const DETAIL_PERIOD = 4096;   // metres; every tiling detail scale divides this
-const OV_LEVELS = 8;          // pictures of roads and towns laid over the ground (see world.js)
+const OV_LEVELS = 9;          // pictures of roads and towns laid over the ground (see world.js)
 
 const VERT = /* glsl */`
 uniform highp usampler2D uHeight;
@@ -86,7 +87,8 @@ uniform mat4 uPlaneShadow;
 uniform sampler2D uPlaneOutline;
 uniform float uPlaneShade;
 uniform vec4 uTowns[TOWNS];
-uniform highp sampler2DArray uOv, uOvT;
+uniform highp sampler2DArray uOv, uOvT, uTrA, uTrB;
+uniform float uTrace;
 uniform vec4 uOvC[OV_LEVELS];
 uniform float uOvShade, uPavingSite, uCourtyard;
 uniform vec4 uPavingFrame;
@@ -96,6 +98,15 @@ varying vec2 vW;
 varying vec3 vRel;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+// How much of a pixel f metres across a stripe of half-width hw centred on c covers: sharp close to, and
+// fading to its true share of the pixel far off, so a thin line neither thickens nor flickers.
+float stripe(float x, float c, float hw, float f) { return clamp((min(x + 0.5 * f, c + hw) - max(x - 0.5 * f, c - hw)) / f, 0.0, 1.0); }
+// The same for a line broken into dashes: a share (duty) of every period is painted.
+float dashes(float s, float period, float duty, float f) {
+  float w = max(f / period, 1e-4), a = s / period - 0.5 * w, b = a + w;
+  return clamp((floor(b) * duty + min(fract(b), duty) - floor(a) * duty - min(fract(a), duty)) / w, 0.0, 1.0);
+}
 
 // Air between the eye and a point: thickness of a layer that thins with height.
 float airPath(float h0, float h1, float dist, float H) {
@@ -106,9 +117,11 @@ float airPath(float h0, float h1, float dist, float H) {
 
 // What is painted on the ground here: the finest picture that reaches this far, easing into the
 // next one out toward its edge. r = paint, g = lamplight, b = building shade, a = how much paint.
-vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint) {
+vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint, out vec4 trace) {
   vec4 acc = vec4(0.0);
   tint = vec4(0.0);
+  // Where this ground lies in the closest level that carries a trace of the roads (xy, layer z), and how much those levels count here.
+  trace = vec4(0.0, 0.0, -1.0, 0.0);
   float need = 1.0;
   for (int i = 0; i < OV_LEVELS; i++) {
     vec4 c = uOvC[i];
@@ -120,6 +133,7 @@ vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint) {
     vec2 ax = vec2(gx.x, -gx.y) * c.z, ay = vec2(gy.x, -gy.y) * c.z;
     acc += textureGrad(uOv, at, ax, ay) * w;
     if (i < STREET_LEVELS) tint += textureGrad(uOvT, at, ax, ay) * w;
+    if (i < TRACE_LEVELS) { if (trace.z < 0.0) trace.xyz = at; trace.w += w; }
     need -= w;
     if (need < 0.01) break;
   }
@@ -128,6 +142,14 @@ vec4 painted(vec2 p, vec2 gx, vec2 gy, out float reach, out vec4 tint) {
 }
 
 ${quayGLSL}
+${PAVER_GLSL}
+// A paved surface of one colour as it looks when a pixel is that many metres across: single blocks and their joints near
+// the eye, a mottle of batches further out, the plain colour beyond.
+vec3 laid(vec3 colour, vec2 p, float pixel) {
+  vec2 block = herringbone(p);
+  float seam = 1.0 - smoothstep(0.0, 0.006 + pixel, block.y), close = 1.0 - smoothstep(0.02, 0.09, pixel);
+  return colour * (1.0 + (0.2 * (block.x - 0.5) - 0.34 * seam * min(1.0, 0.012 / pixel)) * close + 0.1 * (hash(floor(p / 0.7)) - 0.5) * (1.0 - smoothstep(0.08, 0.5, pixel)));
+}
 void main() {
   float dist = length(vRel);
   vec3 dir = vRel / dist;
@@ -167,8 +189,8 @@ void main() {
   water=mix(water,1.-smoothstep(-.4,.26,wharf.x),wharf.y);
   // Asphalt, road markings and roofs go over the satellite picture.
   float reach;
-  vec4 tint;
-  vec4 ov = painted(vRel.xz, dFdx(vRel.xz), dFdy(vRel.xz), reach, tint);
+  vec4 tint, trace;
+  vec4 ov = painted(vRel.xz, dFdx(vRel.xz), dFdy(vRel.xz), reach, tint, trace);
   // Lawns, palm groves and fields first, then the grey paint over them.
   float green = clamp(tint.a, 0.0, 1.0);
   albedo = mix(albedo, tint.rgb / max(tint.a, 0.004), green);
@@ -184,6 +206,129 @@ void main() {
     vec2 cell=dot(p,p)<dot(q,q)?p:q;
     float edge=max(abs(cell.x),dot(abs(cell),vec2(.5,.866)));
     albedo*=1.+(.09*(hash(floor((uv-cell)*4.+.5))-.5)-.33*smoothstep(.435,.5,edge))*(1.-smoothstep(.02,.12,pixel))*(1.-paint);
+  }
+  // Footways and driveway aprons laid by the street painter: single blocks near the eye, a mottle further out.
+  if (green > 0.9 && dist < 160.0 && paverTint(tint.rgb / max(tint.a, 0.004))) {
+    vec2 block = herringbone(vW);
+    float seam = 1.0 - smoothstep(0.0, 0.006 + pixel, block.y);
+    float close = 1.0 - smoothstep(0.02, 0.09, pixel);
+    albedo *= 1.0 + ((0.2 * (block.x - 0.5) - 0.34 * seam * min(1.0, 0.012 / pixel)) * close
+      + 0.1 * (hash(floor(vW / 0.7)) - 0.5) * (1.0 - smoothstep(0.08, 0.5, pixel))) * (1.0 - paint);
+  }
+  // Asphalt close to is stone set in bitumen, not a flat grey: single chippings under the wheels, then a
+  // mottle of mixes and wear, each fading out before it would be smaller than a pixel.
+  float tar = paint * (1.0 - smoothstep(0.4, 0.52, tone));
+  if (tar > 0.01 && dist < 400.0) {
+    // (Each layer is turned against the last, so no grid shows through at a shallow angle.)
+    vec2 r1 = mat2(0.8, 0.6, -0.6, 0.8) * vW, r2 = mat2(0.28, 0.96, -0.96, 0.28) * vW;
+    float chip = hash(floor(r1 / 0.021)) - 0.5, grit = 0.6 * tnoise(r2 / 0.07) + 0.4 * tnoise(r1 / 0.033) - 0.5;
+    float mix_ = 0.6 * tnoise(r1 / 0.9) + 0.4 * tnoise(r2 / 4.3) - 0.5;
+    albedo *= 1.0 + tar * (0.22 * chip * (1.0 - smoothstep(0.006, 0.02, pixel)) + 0.2 * grit * (1.0 - smoothstep(0.02, 0.09, pixel)) + 0.1 * mix_ * (1.0 - smoothstep(0.5, 2.2, pixel)));
+  }
+  // Gravel and graded tracks: loose stone of mixed sizes, coarser and higher in contrast than asphalt.
+  float loose = paint * smoothstep(0.52, 0.6, tone) * (1.0 - smoothstep(0.8, 0.88, tone));
+  if (loose > 0.01 && dist < 300.0) {
+    vec2 r1 = mat2(0.8, 0.6, -0.6, 0.8) * vW, r2 = mat2(0.28, 0.96, -0.96, 0.28) * vW;
+    float stone = hash(floor(r1 / 0.034)) - 0.5, pebble = 0.6 * tnoise(r2 / 0.11) + 0.4 * tnoise(r1 / 0.05) - 0.5, drift = tnoise(r2 / 1.3) - 0.5;
+    albedo *= 1.0 + loose * (0.3 * stone * (1.0 - smoothstep(0.008, 0.03, pixel)) + 0.26 * pebble * (1.0 - smoothstep(0.03, 0.14, pixel)) + 0.12 * drift * (1.0 - smoothstep(0.6, 2.4, pixel)));
+  }
+  // Lines, kerbs and bay markings, drawn from the trace of the roads rather than from a picture of them:
+  // each pixel's distance from the centre line is worked out exactly, so a 12 cm line has a sharp edge
+  // from the driver's seat whatever the size of a texel.
+  if (uTrace > 0.5 && trace.w > 0.004) {
+    vec2 tc = trace.xy * uTrace, cell = floor(tc), off = tc - cell - 0.5;
+    vec3 at = vec3((cell + 0.5) / uTrace, trace.z);
+    vec4 kind = texture(uTrB, at);
+    if (kind.x > 0.5) {
+      // Texels change hands in steps where another road or a corner takes over. Weigh the four texels round
+      // this pixel by whether they are the same road, and the steps become one soft, straight end.
+      vec2 base = floor(tc - 0.5), fr = tc - 0.5 - base;
+      float own = 0.0;
+      for (int j = 0; j < 4; j++) {
+        vec2 o = vec2(float(j & 1), float(j >> 1));
+        vec4 k = texture(uTrB, vec3((base + o + 0.5) / uTrace, trace.z));
+        own += (o.x > 0.5 ? fr.x : 1.0 - fr.x) * (o.y > 0.5 ? fr.y : 1.0 - fr.y) * step(abs(k.y - kind.y) + abs(k.w - kind.w) + abs(k.x - kind.x), 0.01);
+      }
+      own = smoothstep(0.5, 1.0, own);
+      vec4 place = texture(uTrA, at);
+      float code = kind.y, cls = mod(code, 16.0), lit = mod(floor(code / 16.0), 2.0), rough = mod(floor(code / 32.0), 2.0);
+      float b64 = mod(floor(code / 64.0), 2.0), fromStart = mod(floor(code / 128.0), 2.0), b256 = mod(floor(code / 256.0), 2.0), joins = mod(floor(code / 512.0), 2.0);
+      float run = place.z * off.x - place.y * off.y;
+      float x = place.x + place.y * off.x + place.z * off.y, d = abs(x), hw = kind.x, m = d - hw;
+      float period = cls > 8.5 && cls < 9.5 ? 31.2 : cls < 2.5 ? 12.0 : 9.0, sAlong = place.w + 0.5 * period + run;
+      float past = kind.z + (fromStart > 0.5 ? run : -run);
+      // The size of this pixel on the ground, across the road and along it.
+      vec2 across = vec2(place.y, -place.z) / max(length(place.yz), 1e-5), gx = dFdx(vRel.xz), gy = dFdy(vRel.xz);
+      float fd = max(length(vec2(dot(across, gx), dot(across, gy))), 1e-4);
+      float fs = max(length(vec2(dot(vec2(-across.y, across.x), gx), dot(vec2(-across.y, across.x), gy))), 1e-4);
+      float W = min(trace.w, 1.0) * own, seed = kind.w;
+      // The strip just outside the asphalt is this road's own unless another road's surface lies on it: a side
+      // road, or a crossing the map gives no junction for. There the edge line and the kerb stop, and do not
+      // show as a sliver along the edge of the texels this road still holds.
+      float clear = 1.0;
+      if (m > -0.95 && m < 0.36) {
+        float size = max(length(place.yz), 1e-4);
+        vec2 pr = tc + place.yz / size * sign(x) * max(1.5, (0.3 - m) / size) - 0.5, pb = floor(pr), pf = pr - pb;
+        float same = 0.0;
+        for (int j = 0; j < 4; j++) {
+          vec2 o = vec2(float(j & 1), float(j >> 1));
+          vec4 k = texture(uTrB, vec3((pb + o + 0.5) / uTrace, trace.z));
+          same += (o.x > 0.5 ? pf.x : 1.0 - pf.x) * (o.y > 0.5 ? pf.y : 1.0 - pf.y) * step(abs(k.y - kind.y) + abs(k.w - kind.w) + abs(k.x - kind.x), 0.01);
+        }
+        clear = smoothstep(0.35, 0.85, same);
+      }
+      // Paint wears: scoured thin in long patches, and chipped close to.
+      float worn = 0.5 + 0.5 * tnoise(vW * 0.09 + seed);
+      vec2 turned = mat2(0.28, 0.96, -0.96, 0.28) * vW;
+      float flake = mix(1.0, 0.72 + 0.28 * smoothstep(0.25, 0.6, 0.6 * tnoise(turned * 21.0) + 0.4 * tnoise(turned * 5.3 + seed)), 1.0 - smoothstep(0.008, 0.04, pixel));
+      float keep = 1.0 - joins * step(past, 3.0);
+      if (rough < 0.5 && cls < 8.5) {
+        float white = 0.0, yellow = 0.0;
+        if (b64 < 0.5) {
+          if (cls < 1.5) white = stripe(d, 1.85, 0.075, fd) * dashes(sAlong, 12.0, 0.34, fs);
+          else if (cls < 4.5) white = stripe(x, 0.0, 0.07, fd) * dashes(sAlong, cls < 2.5 ? 12.0 : 9.0, 0.34, fs);
+        }
+        white *= keep * (0.45 + 0.55 * worn);
+        // The stop line, on the side that arrives at the junction.
+        if (b256 > 0.5) white = max(white, (fromStart > 0.5 ? step(0.0, x) : step(x, 0.0)) * stripe(past, 1.525, 0.225, fs) * step(d, hw - 0.5) * 0.85);
+        if (cls < 4.5) yellow = stripe(d, hw - (cls < 2.5 ? (b64 > 0.5 ? 0.45 : 0.85) : 0.42), cls < 2.5 ? 0.075 : 0.06, fd) * keep * clear;
+        albedo = mix(albedo, vec3(0.44, 0.432, 0.405), min(1.0, white * 1.45) * flake * W * step(m, 0.0));
+        albedo = mix(albedo, mix(albedo * 1.15, vec3(0.50, 0.37, 0.045), 0.5 + 0.5 * tnoise(turned * 0.07 + seed * 2.3)), yellow * flake * W);
+        if (lit > 0.5 && cls > 1.5 && cls < 4.5) {
+          // Precast kerb units a metre long with a joint between, dirt gathered at the foot, a shadowed gap
+          // behind, and a thin edging at the back of the footway.
+          float fw = cls < 2.5 ? 1.7 : 1.4;
+          vec3 concrete = vec3(0.31, 0.3, 0.275) * (0.92 + 0.16 * tnoise(vW * 2.3)) * (0.96 + 0.08 * hash(floor(vec2(sAlong, seed))));
+          float joint = dashes(sAlong + 0.011, 1.0, 0.022, fs) * (1.0 - smoothstep(0.02, 0.1, fs));
+          // The footway itself, to a clean edge: the colour the painter chose for this street, laid block by block.
+          float pick = hash(vec2(seed, 4.0));
+          albedo = mix(albedo, laid(pick < 0.56 ? ${PAVER_GREY} : pick < 0.86 ? ${PAVER_RED} : ${PAVER_BUFF}, vW, pixel), stripe(m, 0.3 + 0.5 * fw, 0.5 * fw, fd) * W);
+          albedo = mix(albedo, albedo * 0.6, stripe(m, -0.045, 0.045, fd) * W * clear * 0.8);
+          albedo = mix(albedo, concrete * (1.0 - 0.45 * joint), stripe(m, 0.15, 0.15, fd) * W * clear);
+          albedo = mix(albedo, concrete * 1.08, stripe(m, 0.035, 0.03, fd) * W * clear * 0.6);
+          albedo = mix(albedo, albedo * 0.55, stripe(m, 0.305, 0.012, fd) * W * clear);
+          albedo = mix(albedo, concrete * 0.94, stripe(m, 0.34 + fw, 0.06, fd) * W * 0.85);
+        }
+        if (cls > 7.5 && b256 > 0.5) {
+          // A driveway through the footway of a kerbed street: the kerb is dropped flush across it, and the
+          // crossing is laid in pale pavers from the road's edge to the back of the footway.
+          float fw = b64 > 0.5 ? 1.7 : 1.4, inside = stripe(x, 0.0, hw, fd) * W;
+          albedo = mix(albedo, laid(${PAVER_BUFF}, vW, pixel), stripe(past, 0.3 + 0.5 * fw, 0.5 * fw, fs) * inside);
+          albedo = mix(albedo, vec3(0.29, 0.28, 0.26) * (0.94 + 0.12 * tnoise(vW * 2.3)), stripe(past, 0.15, 0.15, fs) * inside);
+          albedo = mix(albedo, albedo * 0.62, stripe(past, 0.305, 0.012, fs) * inside);
+        }
+      } else if (rough > 0.5 && cls < 8.5) {
+        // A graded track: two wheel paths pressed smooth and darker, a ridge of loose stone between them.
+        float wander = 0.18 * (tnoise(vW * 0.11 + seed) - 0.5);
+        float rut = stripe(d, 0.85 + wander, 0.27, fd + 0.12), ridge = stripe(x, wander, 0.3, fd + 0.2);
+        albedo *= 1.0 + W * (0.09 * ridge - 0.13 * rut) * step(d, hw);
+      } else if (cls > 8.5 && cls < 9.5 && hw > 3.9) {
+        // A car park: white lines between the bays and along their open end, on the sides the map gives bays to.
+        float bays = x > 0.0 ? b64 : b256, lane = 2.9;
+        float lines = max(dashes(sAlong + 0.06, 2.6, 0.12 / 2.6, fs) * step(lane + 0.1, d), stripe(d, lane + 0.1, 0.06, fd)) * step(d, hw) * bays;
+        albedo = mix(albedo, vec3(0.44, 0.432, 0.405), lines * flake * (0.6 + 0.4 * worn) * W);
+      }
+    }
   }
   if(wharf.y>0.01 && green>.91 && tint.r>.49 && tint.g<.32 && dist<410.){
     vec2 p=vW/.23;
@@ -336,7 +481,18 @@ void main() {
       lit *= 1.0 - min(1.0, cover * 1.15) * uPlaneShade * (1.0 - smoothstep(3.3, 5.5, lod)) * smoothstep(0.5, 0.36, length(pc));
     }
   }
-  float shade = ov.b * uOvShade;
+  // A shadow is painted texel by texel, all or nothing, so an edge that runs at a slant to the picture is a
+  // staircase, and magnified at the driver's feet the stairs show as saw teeth. The picture's next size down has
+  // already averaged the stairs into part-covered texels; four taps of it, half of one of its texels out, blend
+  // those without a crease. The middle of that ramp is one straight edge with a narrow penumbra.
+  float shadowed = ov.b;
+  if (trace.z >= 0.0 && dist < 130.0) {
+    float t = 1.0 / float(textureSize(uOv, 0).x);
+    float ramp = 0.25 * (textureLod(uOv, vec3(trace.xy + vec2(t, t), trace.z), 1.0).b + textureLod(uOv, vec3(trace.xy + vec2(-t, t), trace.z), 1.0).b
+      + textureLod(uOv, vec3(trace.xy + vec2(t, -t), trace.z), 1.0).b + textureLod(uOv, vec3(trace.xy - vec2(t, t), trace.z), 1.0).b);
+    shadowed = mix(ov.b, smoothstep(0.22, 0.78, ramp), (1.0 - smoothstep(40.0, 130.0, dist)) * min(1.0, trace.w));
+  }
+  float shade = shadowed * uOvShade;
   lit *= 1.0 - shade;
   vec2 ls = slope * (1.0 + bed * 1.6) + relief * rough;
   vec3 n = normalize(vec3(-ls.x, 1.0, -ls.y));
@@ -575,14 +731,15 @@ export class Terrain {
       uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
       uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
       uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvT: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
+      uTrA: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uTrB: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uTrace: { value: 0 },
       uCourtyard:{value:0}, uPavingSite:{value:0}, uPavingFrame:{value:new THREE.Vector4()},
       uOvC: { value: Array.from({ length: OV_LEVELS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uTowns: { value: Array.from({ length: TOWNS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     };
-    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, STREET_LEVELS: 6, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: {}, defines: { TOWNS, OV_LEVELS, STREET_LEVELS: 7, TRACE_LEVELS: 2, PLANE_DEPTH: '40.0', PLANE_NEAR: '-20.0', PLANE_PXM: '6.1' } });
     this.towns = [];
     this.shared.uPlaneOutline.value = this.white;
-    this.shared.uOv.value.needsUpdate = true; this.shared.uOvT.value.needsUpdate = true;
+    this.shared.uOv.value.needsUpdate = true; this.shared.uOvT.value.needsUpdate = true; this.shared.uTrA.value.needsUpdate = true; this.shared.uTrB.value.needsUpdate = true;
   }
 
   // The aircraft's outline seen from the sun, and the matrix that takes a point (relative to the eye) into it.
