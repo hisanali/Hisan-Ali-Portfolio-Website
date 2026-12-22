@@ -36,10 +36,11 @@ async function openTrace(){
  levels=field('Colors / levels',null,2,64),resolution=field('Resolution (px)',null,32,800),
  noise=field('Noise (px²)',null,1,100),smooth=field('Smoothing %',null,0,100),white=field('Ignore white'),
  auto=field('Auto threshold'),threshold=field('Threshold',null,1,254);
+ const whiteCutoff=field('White threshold',null,128,255);whiteCutoff.value=245;
  auto.checked=true;threshold.value=128;
  preset.oninput=()=>{
   const [m,l,r,n,s,i,cut]=presets[preset.value];
-  mode.value=m;levels.value=l;resolution.value=r;noise.value=n;smooth.value=s;white.checked=i;auto.checked=!cut;threshold.value=cut||128;queue();
+  mode.value=m;levels.value=l;resolution.value=r;noise.value=n;smooth.value=s;white.checked=i;auto.checked=!cut;threshold.value=cut||128;whiteCutoff.value=presets[preset.value][7]||245;queue();
  };
  const key='vectenvo.trace.presets.1',custom=new Map();
  function add(name,values){
@@ -64,7 +65,7 @@ async function openTrace(){
   const name=prompt('Name this Image Trace preset')?.trim();
   if(!name)return;
   if(!unique(name))return alert('Choose a unique name up to 60 characters.');
-  const v=[mode.value,+levels.value,+resolution.value,+noise.value,+smooth.value,white.checked,auto.checked?null:+threshold.value];
+  const v=[mode.value,+levels.value,+resolution.value,+noise.value,+smooth.value,white.checked,auto.checked?null:+threshold.value,+whiteCutoff.value];
   if(!persist(new Map(custom).set(name,v)))return;
   add(name,v);preset.value=name;remove.disabled=false;
  });
@@ -92,7 +93,7 @@ async function openTrace(){
   stop();expand.disabled=true;
   const mono=mode.value==='Black & White';
   levels.parentNode.hidden=mono;auto.parentNode.hidden=!mono;threshold.parentNode.hidden=!mono||auto.checked;
-  white.parentNode.hidden=mono;
+  white.parentNode.hidden=mono;whiteCutoff.parentNode.hidden=mono||!white.checked;
   if([...fields.querySelectorAll('input')].some(n=>!n.parentNode.hidden&&!n.validity.valid)){status.textContent='Check the numeric ranges.';return}
   status.textContent='Tracing…';
   timer=setTimeout(()=>{
@@ -102,13 +103,13 @@ async function openTrace(){
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,w,h);
     const {data}=ctx.getImageData(0,0,w,h);
-    worker=new Worker('/vectenvo/trace-worker.js?v=33');
+    worker=new Worker('/vectenvo/trace-worker.js?v=57');
     worker.onerror=()=>{status.textContent='Trace unavailable. Try a smaller image.'};
     worker.onmessage=({data:result})=>{
      worker.terminate();paths=result.paths||[];render();expand.disabled=!paths.length;
      status.textContent=result.error||(!paths.length?'No paths found. Adjust the settings.':paths.length+' color paths · '+w+' × '+h+(mono?' · threshold '+result.cut:''));
     };
-    worker.postMessage({w,h,data,mode:mode.value,levels:+levels.value||2,cut:+threshold.value,auto:auto.checked,white:!mono&&white.checked,noise:+noise.value,smooth:+smooth.value},[data.buffer]);
+    worker.postMessage({w,h,data,mode:mode.value,levels:+levels.value||2,cut:+threshold.value,auto:auto.checked,white:!mono&&white.checked,whiteCutoff:+whiteCutoff.value,noise:+noise.value,smooth:+smooth.value},[data.buffer]);
    }catch{status.textContent='Unable to trace this image.'}
   },120);
  }

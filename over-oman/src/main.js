@@ -3,10 +3,10 @@
 import { Drive, roadStart } from './drive.js?v=1';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { Atmosphere } from './atmosphere.js?v=12';
-import { Terrain } from './terrain.js?v=35';
-import { Built } from './world.js?v=36';
-import { Landmarks } from './landmarks.js?v=33';
-import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=12';
+import { Terrain } from './terrain.js?v=36';
+import { Built } from './world.js?v=37';
+import { Landmarks } from './landmarks.js?v=34';
+import { Flight, ChaseCamera, V_MIN, V_MAX } from './flight.js?v=13';
 import { AircraftStage } from './aircraft.js?v=12';
 import { Hud } from './hud.js?v=33';
 import { Sound } from './audio.js?v=12';
@@ -99,12 +99,12 @@ const clock = (() => {
   const c = {
     dayStart, sunrise: toLocal(t.sunrise), sunset: toLocal(t.sunset), noon: toLocal(t.noon),
     now: () => ((Date.now() - dayStart) / 60000) % 1440,
-    minutes: 0, live: false,
+    minutes: 0, live: true,
     date: (m) => new Date(dayStart + m * 60000),
     label: (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
   };
   c.presets = { morning: c.sunrise + 75, midday: c.noon, evening: c.sunset - 55, dusk: c.sunset + 12, night: 23 * 60 };
-  c.minutes = c.presets.evening;
+  c.minutes = c.now();
   return c;
 })();
 const sun = new THREE.Vector3();
@@ -122,9 +122,12 @@ function setTime(m, live) {
   clock.live = !!live;
   syncClock(true);
 }
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) setTime(clock.now(), true);
+});
 let clockShown = '';
 function syncClock(force) {
-  const label = clock.label(clock.minutes), phase = phaseName();
+  const label = clock.label(Math.floor(clock.minutes)), phase = phaseName();
   if (!force && clockShown === label + phase) return;
   clockShown = label + phase;
   $('#clock-time').textContent = label; $('#clock-phase').textContent = phase;
@@ -246,7 +249,7 @@ async function startTour(f) {
   $('#title').hidden = true;
   await jump(() => {
     flight.fly(f);
-    setTime(clock.presets[f.time] || clock.presets.evening);
+    setTime(clock.now(), true);
     rig.mode = 0;
     state.tour = f;
     setMode('tour');
@@ -554,7 +557,7 @@ canvas.addEventListener('dblclick', () => { rig.yaw = 0; rig.tilt = 0; });
 {
   const el = $('#throttle'), rail = el.querySelector('.rail');
   let id = null;
-  const move = (e) => { const r = rail.getBoundingClientRect(); flight.throttle = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); if (state.mode === 'tour') takeControls('<b>You have the controls.</b>'); };
+  const move = (e) => { const r = rail.getBoundingClientRect(); flight.throttle = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); };
   el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); move(e); });
   el.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   const up = (e) => { if (e.pointerId === id) id = null; };
@@ -605,7 +608,7 @@ function savePhoto() {
   g.fillText('Over Oman', u * 2, h - u * 3.6);
   g.font = `400 ${u * 1.15}px Geist, sans-serif`; g.fillStyle = 'rgba(247,242,232,.8)';
   const where = $('#whereabouts').textContent;
-  g.fillText(`${where}  ·  ${clock.label(clock.minutes)} in Muscat`, u * 2, h - u * 1.7);
+  g.fillText(`${where}  ·  ${clock.label(Math.floor(clock.minutes))} in Muscat`, u * 2, h - u * 1.7);
   g.textAlign = 'right'; g.fillText('hisanali.com/over-oman', w - u * 2, h - u * 1.7);
   c.toBlob((blob) => {
     if (!blob) return;
@@ -634,7 +637,7 @@ function frame(now) {
     state.time += dt;
     readInput(dt);
     if (driving) { if (!findingRoad) drive.update(flight,input,pressed(' '),dt); }
-    else flight.update(dt, state.mode === 'fly' ? input : { x: 0, y: 0, throttle: 0 });
+    else flight.update(dt, state.mode === 'fly' || state.mode === 'tour' ? input : { x: 0, y: 0, throttle: 0 });
     clock.minutes = clock.live ? clock.now() : (clock.minutes + dt / 60) % 1440;
   }
   // Aircraft attitude: the nose sits a touch above the flight path, lifts a little more in a banked
@@ -715,7 +718,7 @@ function frame(now) {
   buildMap();
   const at = (query.get('at') || '').split(',').map(Number);
   const tour = FLIGHTS.find(f => f.id === query.get('flight'));
-  if (query.has('time')) setTime(+query.get('time'));
+  setTime(clock.now(), true);
   if (at.length >= 2 && at.every(Number.isFinite)) flight.place(at[0], at[1], at[2] || 800, at[3] || 0, 130);
   else if (tour) flight.fly(tour);
   else startDemo();
@@ -726,7 +729,7 @@ function frame(now) {
   if (at.length >= 2 && at.every(Number.isFinite)) flight.place(at[0], at[1], at[2] || 800, at[3] || 0, 130);
   bar.style.width = '100%';
   if (at.length >= 2 && at.every(Number.isFinite)) { setMode('fly'); if (query.has('clean')) body.classList.add('is-clean'); }
-  else if (tour) { state.tour = tour; setMode('tour'); $('#tour-name').textContent = tour.name; $('#tourbar').hidden = false; setTime(clock.presets[tour.time]); }
+  else if (tour) { state.tour = tour; setMode('tour'); $('#tour-name').textContent = tour.name; $('#tourbar').hidden = false; }
   else { $('#title').hidden = false; setMode('title'); }
   syncClock(true);
   window.__oo = { stage, flight, terrain, built, landmarks, rig, clock, state, setTime, takeControls, atmosphere };

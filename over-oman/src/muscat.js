@@ -7,7 +7,7 @@ import {bahja} from './bahja.js';
 import {forecourt} from './city-blocks.js';
 import {showroomParking} from './shop-rows.js?v=24';
 import {bellaPlans} from './bella-plans.js?v=24';
-import { localParking } from './mabellah.js';
+import { localParking } from './mabellah.js?v=2';
 import { plans } from './muscat-plans.js?v=2';
 import {parkingRows} from './forecourts.js?v=24';
 import {retailPlans} from './retail-plans.js?v=24';
@@ -183,7 +183,44 @@ function prototype(type) {
     for (let i=0;i<g.attributes.position.count;i++) paint.push(...colour);
   }
   const box=(x,y,z,l,h,w,c)=>add(new THREE.BoxGeometry(l,h,w),c,x,y,z);
-  if (type==='car' || type==='suv') {
+  if(type==='parkSedan'||type==='parkSUV'){
+    const suv=type==='parkSUV',r=suv?.36:.32,h=suv?1.73:1.45;
+    const body=[-1,0,0],rubber=[.013,.014,.017],silver=[.42,.43,.45],glass=[.024,.039,.058];
+    // Elliptical cross sections taper the bumpers, shoulders and windscreen.
+    function hull(rows,color){
+      const pts=[],idx=[],N=24;
+      for(const [y,x,l,w] of rows){
+        const k=pts.length/3;
+        for(let j=0;j<N;j++){
+          const t=j*2*Math.PI/N,curve=v=>Math.sign(v)*Math.pow(Math.abs(v),.36);
+          pts.push(x+l*curve(Math.cos(t)),y,w*curve(Math.sin(t)));
+          if(k){const a=k+j,b=k+(j+1)%N;idx.push(a-N,a,b,b,b-N,a-N);}
+        }
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(idx);g.computeVertexNormals();add(g,color,0,0,0);
+    }
+    hull([[.21,0,2.06,.78],[.34,0,2.28,.91],[.68,0,2.32,.94],[.87,-.04,2.23,.9],[1,-.37,1.84,.87],[1.02,-.37,.01,.01]],body);
+    hull([[.98,-.36,1.8,.88],[h-.1,-.44,suv?1.45:1.1,.75],[h-.04,-.44,suv?1.35:1,.72]],glass);
+    hull([[h-.06,-.44,suv?1.36:1.04,.73],[h,-.44,suv?1.23:.88,.64],[h+.025,-.44,.01,.01]],body);
+    for(const side of [-1,1]){
+      box(-.37,1.005,side*.877,3.1,.025,.024,silver);
+      box(.94,1.09,side*.945,.19,.115,.215,body);
+      box(-.36,(h+.94)/2,side*.807,.09,h-1,.045,rubber);
+      for(const x of [-1.17,.03])box(x,.865,side*.917,.18,.035,.04,silver);
+      for(const x of [-1.47,1.45]){
+        for(const [radius,z,c] of [[r,.88,rubber],[r*.68,1,silver],[r*.56,1.01,rubber],[r*.2,1.028,silver]])
+          add(new THREE.CylinderGeometry(radius,radius,z===.88?.245:.018,20).rotateX(Math.PI/2),c,x,r,side*z);
+        for(let j=0;j<5;j++)add(new THREE.BoxGeometry(.021,r*1.24,.014),silver,x,r,side*1.026,j*Math.PI/5);
+      }
+      box(-2.275,.735,side*.592,.08,.133,.48,[.67,.008,.014]);
+      box(-2.31,.755,side*.55,.025,.034,.31,[1.01,.22,.13]);
+      box(2.247,.72,side*.6,.085,.124,.46,[1.07,.99,.89]);
+    }
+    box(2.299,.55,0,.065,.25,.92,rubber);
+    for(const sign of [-1,1])box(sign*2.332,.57,0,.034,.145,.465,[.96,.52,.029]);
+    box(-2.285,.336,0,.067,.1,1.48,rubber);
+  } else if (type==='car' || type==='suv') {
     const tall=type==='suv', body=[-1,0,0], glass=[0.025,0.046,0.064], tyre=[0.016,0.014,0.012];
     const h=tall?1.74:1.42, r=tall?0.37:0.32;
     box(0,0.64,0,4.55,0.66,1.86,body);
@@ -245,6 +282,7 @@ function prototype(type) {
 }
 
 const paints=[0xfdfcf8,0xe9e6de,0xffffff,0xd6d7d6,0x90989d,0x26333f,0x383834,0x8c3731,0xcfc3b4].map(v=>new THREE.Color(v));
+const forecourtPaint=[0xeeeae7,0xb4b9c0,0xecebef,0xdcdcd8,0x525660,0x39414a,0x48484b].map(v=>new THREE.Color(v));
 const white=new THREE.Color();
 const pathLength=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function decode(data,x,z) {
@@ -319,7 +357,7 @@ export class Muscat {
   put(type,x,y,z,dx,dz,rise,sx,sy,sz,colour=white) {
     let mesh=this.pool[type];
     if(!mesh) {
-      const max=type==='walk'?3000:type==='tree'?900:type==='palm'?400:1200;
+      const max=type.startsWith('park')?24:type==='walk'?3000:type==='tree'?900:type==='palm'?400:1200;
       mesh=this.pool[type]=new THREE.InstancedMesh(prototype(type),type==='shade'?this.shade:this.material,max);
       mesh.frustumCulled=false; mesh.count=0;
       this.built.group.add(mesh);
@@ -349,7 +387,7 @@ export class Muscat {
     for(const [name,mesh] of Object.entries(this.pool)){
       mesh.visible=agl<650;
       if(mesh.userData.cast) mesh.userData.cast.visible=mesh.visible;
-      if(refresh||name==='car'||name==='suv'||name==='shade') mesh.count=0;
+      if(refresh||name.startsWith('park')||name==='car'||name==='suv'||name==='shade') mesh.count=0;
     }
     if(agl>=650) {this.dirty=true;return;}
     this.dirty=false;
@@ -395,7 +433,9 @@ export class Muscat {
       for(const [u,v,dx,dz,id,lift=0] of lot.cars){
         const a=terrain.surfaceAt(u-dx*1.5,v-dz*1.5), b=terrain.surfaceAt(u+dx*1.5,v+dz*1.5);
         this.put('shade',u,(a+b)/2+lift+0.044,v,3*dx,3*dz,b-a,5.6,1,2.8);
-        this.put(id%3?'car':'suv',u,(a+b)/2+lift+0.06,v,3*dx,3*dz,b-a,1,1,1,paints[id%paints.length]);
+        const close=lot.way===plans.mabellah.way && id<7 && Math.hypot(u-plans.mabellah.x,v-plans.mabellah.z)<23 && Math.hypot(x-u,z-v)<155;
+        const type=close?(id%3?'parkSedan':'parkSUV'):(id%3?'car':'suv');
+        this.put(type,u,(a+b)/2+lift+0.06,v,3*dx,3*dz,b-a,1,1,1,close?forecourtPaint[id]:paints[id%paints.length]);
       }
     }
     // Short Ruwi access road lacks aisle flags. Stay inside the two surveyed
@@ -422,7 +462,7 @@ export class Muscat {
       }
     }
     for(const [name,mesh] of Object.entries(this.pool)) {
-      if(!refresh&&name!=='car'&&name!=='suv'&&name!=='shade') continue;
+      if(!refresh&&!name.startsWith('park')&&name!=='car'&&name!=='suv'&&name!=='shade') continue;
       if(mesh.userData.cast){
         if(mesh.userData.cast.count!==mesh.count){
           for(const level of this.built.levels) if(level.i<4) level.dirty=true;
@@ -460,7 +500,8 @@ export class Muscat {
         if(Math.abs(a-b)>0.9) continue;
         const id=seed+i*13+lane*29;
         this.put('shade',u,(a+b)/2+0.045,v,3*dx,3*dz,b-a,6.2,1,2.95);
-        this.put(id%5<2?'suv':'car',u,(a+b)/2+0.07,v,sign*3*dx,sign*3*dz,sign*(b-a),1,1,1,paints[id%paints.length]);
+        const detailed=Math.abs(u-plans.mabellah.x)<55 && Math.abs(v-plans.mabellah.z)<55 && Math.hypot(u-x,v-z)<90;
+        this.put(detailed?(id%5<2?'parkSUV':'parkSedan'):(id%5<2?'suv':'car'),u,(a+b)/2+0.07,v,sign*3*dx,sign*3*dz,sign*(b-a),1,1,1,paints[id%paints.length]);
       }
     }
   }

@@ -118,6 +118,12 @@ function renderLinks(){
  const scroll=panel.scrollTop;
  const tools=document.createElement('div');tools.className='linkActions';
  tools.append(btn('Place linked…',()=>chooseLinked()),btn('Embed new…',()=>$('traceFile').click()));
+ tools.append(btn('Embed all',()=>{
+  const targets=[...svg.querySelectorAll('image[data-linked]')].filter(n=>!layerBlocked(n));
+  if(!targets.length)return;
+  const before=snapshot();for(const n of targets)delete n.dataset.linked;
+  remember(before);renderLinks();
+ }));
  panel.replaceChildren(tools);
  const images=[...svg.querySelectorAll('image')].filter(n=>!n.closest('defs,mask,pattern,clipPath'));
  if(!images.length)panel.append('Place a PNG, JPEG or WebP image.');

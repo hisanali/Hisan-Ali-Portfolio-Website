@@ -189,6 +189,23 @@ function removeNodes() {
   remember(before);
 }
 // De Casteljau subdivision preserves the original curve on both sides.
+function insertMidpoints(){
+ const models=picked.map(node=>({node,parts:parseShape(node)}));
+ if(!models.length||models.some(m=>!m.parts||layerBlocked(m.node)))return;
+ const before=snapshot();
+ setTool('select');
+ for(const model of models){
+  for(const part of model.parts){
+   const nodes=part.nodes;
+   part.nodes=nodes.flatMap((a,i)=>{
+    if(nodes.length<2||(!part.closed&&i===nodes.length-1))return [a];
+    return [a,splitAt(a,nodes[(i+1)%nodes.length],.5)];
+   });
+  }
+  syncShape(model);
+ }
+ setPicked(models.map(m=>m.node));remember(before);
+}
 function splitAt(a, b, t) {
   const p = lerp(a.p, a.out, t),
     q = lerp(a.out, b.in, t),
@@ -1037,3 +1054,21 @@ $('captureBrush').onclick=()=>{
  const tile=points.map(p=>[(p.x-x)/w-.5,(p.y-y)/h-.5]);
  brushDialog(null,{...brushDefaults,style:'Pattern',size:brushDefaults.size||24,pressure:pressureEnabled,motif:'Custom',tile});
 };
+
+// Compute in screen space so the two segments can have different parent transforms.
+function trimLineEnds(){
+ const lines=[...picked];
+ if(lines.length!==2||lines.some(n=>n.localName!=='line'||layerBlocked(n)))return;
+ const [[a,b],[c,d]]=lines.map(n=>[1,2].map(i=>
+  new DOMPoint(n['x'+i].baseVal.value,n['y'+i].baseVal.value).matrixTransform(n.getScreenCTM())));
+ const dx=b.x-a.x,dy=b.y-a.y,ex=d.x-c.x,ey=d.y-c.y,det=dx*ey-dy*ex;
+ if(Math.abs(det)<1e-10)return;
+ const t=((c.x-a.x)*ey-(c.y-a.y)*ex)/det,u=((c.x-a.x)*dy-(c.y-a.y)*dx)/det;
+ if(!(t>0&&t<1&&u>0&&u<1))return;
+ const before=snapshot(),point=new DOMPoint(a.x+t*dx,a.y+t*dy);
+ for(const n of lines){
+  const q=point.matrixTransform(n.getScreenCTM().inverse());
+  attrs(n,{x2:q.x,y2:q.y});
+ }
+ setPicked(lines);remember(before);
+}

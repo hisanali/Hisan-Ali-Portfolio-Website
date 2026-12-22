@@ -1,3 +1,4 @@
+import {attachFacades} from './mabelah-detail.js';
 import {salGrand,modelSalalah} from './salalah-grand.js';
 import {bilad,modelBilad} from './bilad.js';
 import {quplaza,modelQurum} from './qurum-complex.js';
@@ -8,11 +9,11 @@ import {lakeside} from './qurum-walk.js';
 import {courtyards} from './courtyards.js';
 import {retailPlans} from './retail-plans.js?v=24';
 import { block } from './mabellah-plans.js';
-import { neighbourhood } from './mabellah.js';
+import { neighbourhood } from './mabellah.js?v=2';
 import {bellaPlans} from './bella-plans.js?v=24';
 import {branchExterior} from './branch-exteriors.js?v=24';
 import { retail } from './retail.js?v=26';
-import { showroom } from './bella-showrooms.js?v=24';
+import { showroom } from './bella-showrooms.js?v=25';
 // Muscat landmark supplements. Plans are OpenStreetMap outlines. Heights, bays,
 // fascia positions and finishes are visual estimates, not engineering drawings.
 import * as THREE from '/evermile/vendor/three.module.js';
@@ -133,6 +134,7 @@ export function addMuscatSites(data){
 }
 
 export function attachSigns(site,light){
+  attachFacades(site,light);
   for(const [x,z,y,w,h,angle] of site.def.windows||[]){
     const material=new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,uniforms:{uLights:light.uLights},

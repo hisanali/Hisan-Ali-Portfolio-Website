@@ -1,3 +1,4 @@
+import {corner} from './mabelah-detail.js';
 import {shopRow} from './shop-rows.js?v=24';
 // Modelled from Gobra storefront and Mabellah corner / side / evening photos.
 // Coordinates are metres along the mapped edge, measured from its first corner.
@@ -129,44 +130,6 @@ export function showroom(s,front,solid,plan) {
       band(STEEL,u,0.045,1.15,0.045,1.46,1.29);
     }
   } else {
-    s.a[0]=[-10.4,4.8,0];
-    // Inset both street faces. The red second floor cantilevers over the doors.
-    const base=facade(1);
-    base.band(GREY,base.L/2-1.19,base.L-2.38,0,11.6,-2.38,18.12);
-    for(const i of [1,2]){
-      const {band,sign,L,window,labels}=facade(i);
-      const side=i===1?1:-1, width=L*0.57, rest=L-width;
-      const u=L/2+side*rest/2, wing=L/2-side*width/2;
-      const span=(style,x,w,y,h,d)=>band(style,x,w,y,h,d,2.45+d);
-      span(RED,u,width,3.35,1.36,0.33);
-      span(RED,u,width,7.34,4.64,0.33);
-      span(GREY,wing,rest,3.35,1.36,0);
-      span(GREY,wing,rest,7.34,1.81,0);
-      span(GREY,wing,rest,10.21,1.68,0);
-      for(const j of [-1,1]){
-        window(u+j*width*0.225,width*0.342,4.71,2.63,-0.11,1.71);
-        window(u+j*width*0.225,width*0.365,0.12,3.23,-0.48,1.59);
-        span(RED,u+j*width*0.45,width*0.108,4.71,2.63,0.33);
-        span(j===side?WHITE:RED,u+j*width*0.455,width*0.09,0,3.35,-0.39);
-        window(wing+j*rest*0.25,rest*0.36,0.1,3.25,-0.41,1.58);
-        span(GREY,wing+j*rest*0.465,rest*0.07,0,3.35,0);
-        window(wing+j*rest*0.25,rest*0.36,4.71,2.63,-0.12,1.89,i===1||j===-1);
-        span(GREY,wing+j*rest*0.465,rest*0.07,4.71,2.63,0);
-        window(wing+j*rest*0.24,1.09,9.15,1.06,-0.13,0.76,false);
-        span(GREY,wing+j*rest*0.405,rest*0.19,9.15,1.06,0);
-      }
-      span(GREY,wing,rest*0.36,9.15,1.06,0);
-      span(WHITE,wing,rest*0.14,4.71,2.63,0);
-      span(WHITE,wing,rest*0.14,0,3.35,0);
-      span(RED,u,width*0.11,4.71,2.63,0.33);
-      span(WHITE,u,width*0.09,0,3.35,-0.39);
-      band(GREY,L/2,L,11.96,0.12,0.4,0.66);
-      for(let j=0;j<6;j++) band(LIGHT,u+width*((j+0.5)/6-0.5),0.19,3.31,0.05,0.18,0.18);
-      sign('Bella','#ffffff',u-2.64,10.58,4.08,1.31,0.39);
-      sign('bathing luxury','#ffffff',u-2.64,9.91,2.74,0.37,0.39);
-      sign('WATER STUDIO','#ffffff',u+2.65,10.04,4.75,0.71,0.39);
-      labels(u,width*0.93,8.42,0.4,[categories[0],categories[1],categories[3],categories[4],categories[2]]);
-    }
-    base.band(GREY,3.85,3.25,11.6,1.81,-3.92,3.12);
+    corner(s,front,facade);
   }
 }

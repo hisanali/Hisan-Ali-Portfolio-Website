@@ -275,7 +275,7 @@ async function readPDFArtwork(file,range,flatten) {
 function pdfImportDialog() {
   const form=document.createElement('form');
   form.style.cssText='display:grid;gap:12px';
-  form.innerHTML='<input type="file" required accept=".pdf,.ai" aria-label="PDF or AI file">'+
+  form.innerHTML='<input type="file" required accept=".pdf,.ai,.eps,.dcs" aria-label="PDF or AI file">'+
     '<label>Pages · * for all, or 2–5<input name="pages" value="*" required></label>'+
     '<label><input type="checkbox" name="flat" style="width:auto"> Render all pages as images</label>'+
     '<div>Opens the PDF copy in compatible AI files. Simple text uses substitute fonts. Unsupported pages open as single images.</div>'+
@@ -286,7 +286,7 @@ function pdfImportDialog() {
     if(button.disabled)return;
     button.disabled=true;note.textContent='Reading pages…';
     try {
-      const result=await readPDFArtwork(file,form.elements.pages.value,form.elements.flat.checked);
+      const result=(await file.slice(0,4).text())==="%!PS"?await readLegacy(file):await readPDFArtwork(file,form.elements.pages.value,form.elements.flat.checked);
       if(!form.isConnected || !modal.open)return;
       if(project.disabled || drag || strokeGesture)throw Error('Finish the current edit first.');
       await openDoc();

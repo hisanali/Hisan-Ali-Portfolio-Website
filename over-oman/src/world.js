@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=32';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=34';
+import { Muscat, updatePlans } from './muscat.js?v=35';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';

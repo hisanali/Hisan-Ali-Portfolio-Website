@@ -358,8 +358,25 @@ void main() {
     bool lane=uPavingSite==4.0;
     bool stone=green>0.96 && tint.r>0.27 && tint.r>tint.g && tint.r-tint.b<0.075;
     if(lane) stone=p.x>0.0 && p.x<42.84 && p.y> -3.1 && p.y<8.2;
-    if(stone){
+    // Both sides of the mapped Mabellah corner and the shared apron.
+    bool bella=uPavingSite==2.0 && p.x>0. && p.x<33.25 && p.y> -20.47 && p.y<12.15 && (p.x>21.23 || p.y>0.);
+    if(uPavingSite==2.0 && paint>.1 && dist<75.){
+      float grain=hash(floor(p*35.))-.5;
+      albedo*=1.+paint*.16*grain*(1.-smoothstep(.015,.09,pixel));
+    }
+    if(stone || bella){
       vec3 base=albedo;
+      if(bella){
+        green=max(green,1.0-paint);
+        float border=min(33.25-p.x,12.15-p.y);
+        base=mix(vec3(.46,.431,.398),vec3(.35,.319,.302),smoothstep(.22,.25,border));
+        base*=.97+.06*hash(floor(p*vec2(4.,8.)));
+        // Contact shade under the two six-space parking rows.
+        bool west=p.x>21.23;
+        vec2 bay=west?vec2(-p.y-5.97,p.x-25.17):vec2(p.x-1.57,p.y-3.92);
+        bay.x-=2.61*clamp(floor(bay.x/2.61+.5),0.,5.);
+        base*=.48+.52*smoothstep(.63,1.4,length(bay/vec2(1.22,2.68)));
+      }
       if(uPavingSite==3.0){
         vec2 park=(cameraPosition.xz-vec2(257790.18,-237515.63))+vRel.xz;
         float y=park.y+.0021*park.x*park.x;

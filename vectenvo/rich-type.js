@@ -187,7 +187,7 @@ function setupStoryTools(section,field,s,update){
   reveal(start,start+lines[n-1].length);
  }));
  nav.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nav.lastElementChild.click()}};
- for(const [key,label] of Object.entries({upper:'UPPERCASE',lower:'lowercase',title:'Title Case',spaces:'Collapse spaces',trim:'Trim lines',punctuation:'Dashes and ellipses',bullets:'Bullets',numbers:'Number lines',clear:'Remove list markers'}))edit.add(new Option(label,key));
+ for(const [key,label] of Object.entries({upper:'UPPERCASE',lower:'lowercase',title:'Title Case',quotes:'Straighten quotes',spaces:'Collapse spaces',trim:'Trim lines',punctuation:'Dashes and ellipses',bullets:'Bullets',numbers:'Number lines',clear:'Remove list markers'}))edit.add(new Option(label,key));
  edit.title='Edit selected text or the entire story when nothing is selected';
  edit.onchange=()=>{
   const mode=edit.value;edit.value='';
@@ -199,6 +199,11 @@ function setupStoryTools(section,field,s,update){
     const value=mode==='upper'||mode==='title'&&first?c.toUpperCase():c.toLowerCase();
     if(value!==c)edits.push([i+a,i+a+c.length,value]);
     first=!/[\p{L}\p{N}'’]/u.test(c);
+   }
+  }else if(mode==='quotes'){
+   for(const m of s.text.slice(a,b).matchAll(/[“”‘’]/g)){
+    const i=a+m.index;
+    edits.push([i,i+1,'“”'.includes(m[0])?String.fromCharCode(34):"'"]);
    }
   }else if(['numbers','bullets','clear'].includes(mode)){
    a=a?s.text.lastIndexOf('\n',a-1)+1:0;

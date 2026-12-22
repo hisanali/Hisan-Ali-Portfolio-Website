@@ -1,9 +1,10 @@
+import {adjacent} from './mabelah-detail.js';
 import {block} from './mabellah-plans.js';
 const ivory=24,stone=20,steel=29,trim=23,glass=17,grey=22,white=11;
 // These rows follow the forecourts visible in the exterior photographs and
 // overhead views. Coordinates use the same directed way edges as the facades.
 const rows=[
-  ['bella',1,4.5,7,1.2],['bella',2,5.2,6,2.4],['mb74',2,5.2,6,1.4],
+  ['bella',1,3.92,6,0.3],['bella',2,3.94,6,4.7],['mb74',2,5.2,6,1.4],
   ['mb76',1,4.6,7,1.15],['mb77',0,3.45,7,1.1],['mb14',4,4.4,11,1.8]
 ];
 export function localParking(showroom){
@@ -12,10 +13,10 @@ export function localParking(showroom){
     const {ring,x,z}=key==='bella'?showroom:block[key];
     const j=i*2,k=(j+2)%ring.length,dx=ring[k]-ring[j],dz=ring[k+1]-ring[j+1],l=Math.hypot(dx,dz);
     for(let b=0;b<n;b++){
-      if((key==='mb77'&&b===3)||(key==='bella'&&i===2&&b===3)||(key==='mb14'&&b%4!==2))continue;
-      const seed=cars.length*19+j+b*7;
-      if(seed%7===2&&b%3===0)continue;
-      const u=start+2.61*b+1.27,off=d+Math.sin(seed)*0.22,dir=seed%3?1:-1;
+      if((key==='mb77'&&b===3)||(key==='mb14'&&b%4!==2))continue;
+      const seed=key==='bella'?(i===1?[0,3,1,0,6,2]:[4,1,3,0,3,2])[b]:cars.length*19+j+b*7;
+      if(key!=='bella'&&seed%7===2&&b%3===0)continue;
+      const u=start+2.61*b+1.27,off=d+Math.sin(seed)*0.22,dir=key==='bella'?-1:seed%3?1:-1;
       cars.push([x+ring[j]+(dx*u+dz*off)/l,z+ring[j+1]+(dz*u-dx*off)/l,dir*dz/l,-dir*dx/l,seed]);
     }
   }
@@ -61,6 +62,7 @@ export function neighbourhood(s,front,solid){
     s.groundPaint.push([17,[...at(-23,11.8),...at(L+7,11.8),...at(L+7,20.6),...at(-23,20.6)]]);
     for(let j=-7;j<11;j++)band(white,j*2.63,0.08,0.005,0.018,17.3,5);
   }
+  adjacent(s,front,h);
   if(s.id==='mb73')apron(2,9);
   if(s.id==='shops10')apron(1,8);
   if(s.id==='shops9')apron(0,7);

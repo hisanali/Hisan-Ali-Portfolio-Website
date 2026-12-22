@@ -58,6 +58,7 @@ function transformBase(n) {
 function writeMatrix({ n, parent, original }, matrix) {
   const local = parent.inverse().multiply(matrix).multiply(parent);
   n.setAttribute('transform', matrixString(local) + ' ' + original);
+  if(n.transform.baseVal.numberOfItems>12)n.transform.baseVal.consolidate();
 }
 function ordered() {
   return [...picked].sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));

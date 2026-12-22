@@ -21,6 +21,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const edit=label=>field('Edit text').selectOption({label});
  const range=(start,end)=>copy.evaluate((el,[a,b])=>{el.focus();el.setSelectionRange(a,b)},[start,end]);
  const selected=()=>copy.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd));
+ await copy.fill('“A” ‘B’');await range(0,0);await edit('Straighten quotes');
+ assert.equal(await copy.inputValue(),String.fromCharCode(34,65,34,32,39,66,39));
  await copy.fill('  fOo + bar...  \n  BAZ  ');await range(0,0);
  await edit('Trim lines');await edit('Title Case');assert.equal(await copy.inputValue(),'Foo + Bar...\nBaz');
  await edit('lowercase');assert.equal(await copy.inputValue(),'foo + bar...\nbaz');

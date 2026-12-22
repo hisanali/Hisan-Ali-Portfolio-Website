@@ -24,7 +24,7 @@ function extent() {
 function serializeScene(r, exporting=false) {
   const copy = svg.cloneNode(true);
   attrs(copy, { width: r.w, height: r.h, viewBox: [r.x, r.y, r.w, r.h].join(' ') });
-  if(exporting)for(const n of copy.querySelectorAll('image[data-file-name]')){
+  if(exporting)for(const n of copy.querySelectorAll('image')){
     for(const key of ['original','crop','linked','fileName','modified','pixels'])delete n.dataset[key];
   }
   copy.querySelectorAll('[data-isolated]').forEach((n) => n.removeAttribute('data-isolated'));
@@ -645,7 +645,7 @@ function boardDialog(create) {
       };
       rebuildBoards();
       fitBoards(true);
-      saved = snapshot();
+      docs[current].source = saved = snapshot();
       syncWorkspace();
     } else {
       const before = snapshot(),
