@@ -1,7 +1,8 @@
 # Tidewire realistic rebuild — handoff
 
 Branch: `claude/ecstatic-curie-g9evdk`. Everything is inside `tidewire/`. Nothing merged or deployed.
-**No Magnific calls are to be made** (owner's instruction). New 3D assets come from Blender.
+**Magnific rule (owner's instruction):** do not create anything new on Magnific (no generations, retries, rigging,
+animation, texture or map jobs). Downloading and using what was already created there is allowed. New 3D assets come from Blender.
 
 ## State at handoff (work in progress — the rebuild does NOT run yet)
 
@@ -52,7 +53,10 @@ Branch: `claude/ecstatic-curie-g9evdk`. Everything is inside `tidewire/`. Nothin
 - Character skinning is automatic bone-heat weighting; no manual weight painting, no fingers/face bones.
 - Meshy rigging/animation was never obtained (both rig jobs failed); all animation is authored in `build_characters.py`.
 - Not in the repo: the full-resolution Magnific downloads (~0.9 GB). They remain in the Magnific account
-  (Personal project). `assets/src` holds the decimated versions the pipeline needs.
+  (Personal project) and may be re-downloaded there if higher detail is wanted (e.g. 4096 px textures, denser
+  meshes); `tools/decimate-source.mjs` turns them into `assets/src` files. `assets/src` already holds the
+  decimated versions the pipeline needs. Existing creations: 8 vehicles (plus a part-split Marlin), 8 characters,
+  15 buildings, 4 ground textures, 1 palm frond image.
 
 ## Rebuilding assets on the Mac
 
