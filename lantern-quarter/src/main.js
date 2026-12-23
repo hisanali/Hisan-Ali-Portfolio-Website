@@ -1,0 +1,207 @@
+import * as THREE from '../vendor/three.module.js';
+import { castCamera, heightAt, placeName, resolve } from './layout.js';
+import { buildTextures } from './textures.js';
+import { bakeVolume, lamps, makeSky, Mirror, Post, U } from './gfx.js';
+import { buildCity } from './city.js';
+import { Crowd, wrap } from './crowd.js';
+import { Person, PLAYER } from './person.js';
+import { makeHalos, makeMarker, makeSmoke } from './fx.js';
+import { Sound } from './audio.js';
+import { Input } from './input.js';
+
+const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), DEV = P.has('dev');
+const canvas = $('view'), V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------------------------------------------------------- quality
+const TIERS = {
+  low: { pr: 1.1, msaa: 2, mirror: 0, shadow: 1024, walkers: 12, bloom: true },
+  medium: { pr: 1.25, msaa: 2, mirror: 0.34, shadow: 1536, walkers: 20, bloom: true },
+  high: { pr: 1.75, msaa: 4, mirror: 0.5, shadow: 2048, walkers: 30, bloom: true },
+};
+const saved = P.get('q') || localStorage.getItem('lq.quality') || 'auto';
+let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
+
+let renderer;
+function fail(msg) { $('load').hidden = true; $('fatal').hidden = false; $('fatal-msg').textContent = msg; }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+catch { fail('This browser could not start WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration turned on.'); throw new Error('webgl'); }
+renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the grade pass owns both
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload the page to carry on.'); });
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.08, 420), post = new Post(renderer), mirror = new Mirror(), sound = new Sound();
+const input = new Input(canvas, { stick: $('stick'), nub: $('nub'), run: $('b-run'), use: $('b-use') });
+
+const key = new THREE.DirectionalLight(0xb7a0b8, 1.35); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.035; key.shadow.radius = 3; scene.add(key, key.target);
+const KEYDIR = new V3(-0.42, 0.86, 0.30).normalize();
+scene.add(new THREE.HemisphereLight(0x7f93bd, 0x5a4030, 0.75)); scene.environmentIntensity = 0.95;
+const lampLight = new THREE.PointLight(0xffa24e, 1.1, 5, 1.4); scene.add(lampLight);
+
+function applyTier() {
+  const t = TIERS[tier]; const w = innerWidth, h = innerHeight, pr = Math.max(0.5, Math.min(devicePixelRatio || 1, t.pr) * dyn);
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
+  camera.aspect = w / h; camera.fov = w < h ? 66 : 52; camera.updateProjectionMatrix();
+  post.size(W, H, t.msaa, t.bloom); if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0;
+  if (key.shadow.mapSize.x !== t.shadow) { key.shadow.mapSize.set(t.shadow, t.shadow); key.shadow.map?.dispose(); key.shadow.map = null; } crowd?.setCount(t.walkers); $('q').value = choice;
+}
+
+// ---------------------------------------------------------------- world state
+let city, crowd, hero, smoke, halos, marker, T, parcel, heroLamp;
+const START = { x: 0.6, z: 52, yaw: Math.PI };
+const pl = { pos: new V3(START.x, 0, START.z), vel: new V3(), yaw: START.yaw, y: 0, grade: 0 };
+const cam = { yaw: Math.PI, pitch: 0.13, dist: 3.7, want: 3.7, zoom: 3.7, pivot: new V3(), shot: null };
+
+// ---------------------------------------------------------------- the errand
+const PEOPLE = {
+  marrow: { name: 'Marrow', at: [-4.95, 42.35], yaw: 1.9, look: { coat: 0x5a3228, skin: 0xb07a55, hair: 0x8a8078, beard: true, hat: 'cap', hatColor: 0x35504a, apron: 0x8a7a62, girth: 1.22, hem: 0.55, act: 'talk' } },
+  quill: { name: 'Warden Quill', at: [-28.3, -2.6], yaw: 1.4, look: { coat: 0x2c3c50, skin: 0x8a5a3c, hair: 0x1a1210, long: true, hat: 'brim', hatColor: 0x20262c, band: 0xc79a4a, brimR: 0.19, collar: true, hem: 0.34, act: 'talk' } },
+  ilya: { name: 'Ilya Venn', at: [34.95, 16.35], yaw: -1.9, look: { coat: 0x4a3a30, skin: 0xd0a888, hair: 0x6a625a, hat: 'wrap', wrap: 0x9a6a2c, apron: 0x3a2a20, hem: 0.6, act: 'work' } },
+  oona: { name: 'Oona, bell-keeper', at: [1.9, -42.6], yaw: 0.2, look: { coat: 0x5c5648, skin: 0x6a4430, hair: 0x8a8078, dress: 0x4a4438, hat: 'hood', wrap: 0x7a3426, hem: 0.12, height: 0.94, act: 'talk' } },
+};
+const MISSION = [
+  { who: 'marrow', text: 'Collect the waybill from Marrow', hint: 'Post counter, Tallow Row', say: ['There you are. The great lamp in Bellstair tower has gone dark, and there are boats still out in the fog.', 'A new glass mantle came in on the last tide. Take this waybill to Warden Quill on the quay and she will release it.'] },
+  { who: 'quill', text: 'Claim the lamp mantle from Warden Quill', hint: 'Slackwater Quay, west of Lamp Court', gain: true, say: ['Marrow’s seal, good. One lamp mantle, blown thin as breath. Carry it on your back and mind the crowd.', 'It needs a wick before it will hold a flame. Ilya Venn keeps a shop down Needle Lane, on the far side of the court.'] },
+  { who: 'ilya', text: 'Have Ilya fit the wick', hint: 'Lampwright’s shop, Needle Lane, east of Lamp Court', say: ['Hold it to the light… not a crack. You have careful feet, courier.', 'There. Trimmed and seated. Up the Bellstair with you, quick, before the dusk is gone.'] },
+  { who: 'oona', text: 'Deliver the mantle to the bell-keeper', hint: 'Top of the Bellstair, north of Lamp Court', say: ['You made it. Stand back now and shade your eyes.'] },
+];
+const g = { mode: 'load', step: 0, time: 0, line: 0, talk: null, fin: 0, near: null };
+const goal = () => MISSION[g.step], npc = () => PEOPLE[goal()?.who];
+
+function setObjective(pulse) {
+  const m = goal(); $('obj').hidden = !m; if (!m) { marker.visible = false; return; }
+  $('obj-n').textContent = `${g.step + 1} of ${MISSION.length}`; $('obj-t').textContent = m.text; $('obj-h').textContent = m.hint;
+  const n = npc(); marker.position.set(n.at[0], heightAt(...n.at), n.at[1]); marker.visible = true;
+  if (pulse) { $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new'); }
+}
+function reset() {
+  Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 3.7;
+  parcel.visible = false; hero.reach = 0; lit(0); $('talk').hidden = true; $('done').hidden = true; setObjective(true); input.reset(); $('b-run').setAttribute('aria-pressed', input.run);
+}
+function lit(k) { city.beacon.material.color.setRGB(0.12 + k * 16, 0.08 + k * 10.5, 0.05 + k * 5.2); beaconGlow.material.uniforms.k.value = k; U.uLamp.value = 1 + k * 0.22; }
+function play() { document.body.dataset.mode = 'play'; g.mode = 'play'; input.enabled = true; $('title').hidden = $('pause').hidden = $('done').hidden = true; $('hud').hidden = false; canvas.focus({ preventScroll: true }); }
+function begin() { sound.start(); reset(); play(); if (!input.touch) lock(); }
+function lock() { try { canvas.requestPointerLock?.()?.catch?.(() => { }); } catch { /* optional */ } }
+function pause(on = g.mode !== 'pause') {
+  if (on && g.mode === 'play') { g.mode = 'pause'; document.body.dataset.mode = 'pause'; input.enabled = false; input.reset(); input.k.clear(); $('pause').hidden = false; document.exitPointerLock?.(); $('p-resume').focus(); sound.pause(true); }
+  else if (!on && g.mode === 'pause') { sound.pause(false); play(); if (!input.touch) lock(); }
+}
+function talk() { const m = goal(), n = npc(); g.talk = m; g.line = 0; pl.vel.set(0, 0, 0); $('talk').hidden = false; $('talk-n').textContent = n.name; say(); sound.tone(330, 0.12, 0.05, 'triangle'); }
+function say() { $('talk-t').textContent = g.talk.say[g.line]; $('talk-c').textContent = g.line < g.talk.say.length - 1 ? 'Next' : 'Take it'; if (g.talk === MISSION[3]) $('talk-c').textContent = 'Hand it over'; }
+function advance() {
+  if (!g.talk) return false; if (++g.line < g.talk.say.length) { say(); sound.tone(392, 0.08, 0.035, 'triangle'); return true; }
+  const m = g.talk; g.talk = null; $('talk').hidden = true; if (m.gain) parcel.visible = true; g.step++; sound.chime();
+  if (g.step === MISSION.length) finale(); else setObjective(true); return true;
+}
+function finale() { g.fin = 0.001; parcel.visible = false; marker.visible = false; $('obj').hidden = true; g.mode = 'fin'; document.body.dataset.mode = 'fin'; input.enabled = false; input.reset(); document.exitPointerLock?.(); sound.bell(); }
+function results() {
+  g.mode = 'done'; document.body.dataset.mode = 'done'; const t = g.time, best = +localStorage.getItem('lq.best') || Infinity, rec = t < best; if (rec) localStorage.setItem('lq.best', t.toFixed(2));
+  $('d-time').textContent = clock(t); $('d-best').textContent = clock(Math.min(t, best)); $('d-rank').textContent = t < 100 ? 'Lightning in a long coat' : t < 160 ? 'A steady, trusted hand' : 'Unhurried, and nothing broken';
+  $('d-note').textContent = rec && best < Infinity ? 'A new best for this errand.' : t < 100 ? 'Marrow will be telling this one for weeks.' : 'Under 1:40 earns the top courier’s mark.'; $('hud').hidden = true; $('done').hidden = false; $('d-again').focus();
+}
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+input.on.use = () => { if (g.mode !== 'play') return; if (g.talk) advance(); else if (g.near) talk(); };
+input.on.click = () => g.talk ? advance() : false;
+input.on.pause = () => { if (g.mode === 'play') pause(true); else if (g.mode === 'pause') pause(false); };
+input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.35, 2.2, 5.6); };
+$('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
+$('d-stay').onclick = () => { play(); if (!input.touch) lock(); };
+$('q').onchange = e => { choice = e.target.value; localStorage.setItem('lq.quality', choice); if (choice !== 'auto') tier = choice; dyn = 1; applyTier(); };
+$('sens').value = input.sens; $('sens').oninput = e => { input.sens = +e.target.value; localStorage.setItem('lq.sens', input.sens); };
+$('snd').checked = sound.on; $('snd').onchange = e => sound.set(e.target.checked);
+addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+
+// ---------------------------------------------------------------- player and camera
+const tmp = new V3();
+function movePlayer(dt) {
+  const m = g.talk || g.mode !== 'play' ? { x: 0, y: 0, run: false } : input.move(), mag = Math.min(1, Math.hypot(m.x, m.y));
+  const top = m.run ? 5.0 : 2.35, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
+  const wx = (-m.y * s - m.x * c) * top, wz = (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
+  const ox = pl.pos.x, oz = pl.pos.z, d = Math.hypot(pl.vel.x, pl.vel.z) * dt, n = Math.max(1, Math.ceil(d / 0.12)); // sub-step so nothing tunnels
+  for (let i = 0; i < n; i++) { pl.pos.x += pl.vel.x * dt / n; pl.pos.z += pl.vel.z * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); resolve(pl.pos, 0.30); }
+  const v = Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = 0;
+  const face = g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
+  const h = heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
+  hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
+  hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, h > 0.05);
+  tmp.set(pl.pos.x + Math.cos(pl.yaw) * 0.75, pl.y + 0.75, pl.pos.z - Math.sin(pl.yaw) * 0.75); lampLight.position.copy(tmp).y += 0.05; return { v, mag, x: m.x };
+}
+function moveCamera(dt, mv) {
+  if (cam.shot) { cam.shot(dt); return; }
+  cam.yaw = wrap(cam.yaw - input.mx); cam.pitch = clamp(cam.pitch + input.my, -0.42, 0.72); input.mx = input.my = 0;
+  if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13, 0.8, dt); }
+  if (g.talk) { const n = npc(), a = Math.atan2(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) + 0.72; cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - Math.exp(-3 * dt))); cam.pitch = damp(cam.pitch, 0.08, 3, dt); }
+  const p = cam.pivot, fy = pl.y + 1.52; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  // shoulder offset first, itself collision-checked, then the boom
+  let off = 0.42; const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
+  const want = g.talk ? 2.9 : cam.zoom, hit = castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, 0.22); cam.dist = hit < cam.dist ? hit : damp(cam.dist, hit, 3.2, dt); // in at once, out gently
+  camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = cam.dist > 0.75;
+}
+
+// ---------------------------------------------------------------- HUD marker
+const proj = new V3();
+function hud() {
+  const n = goal() && g.mode === 'play' && !g.talk ? npc() : null, W = $('way'); $('place').textContent = placeName(pl.pos.x, pl.pos.z); $('time').textContent = clock(g.time);
+  if (!n) { W.hidden = true; } else {
+    const y = heightAt(...n.at), d = Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z); proj.set(n.at[0], y + 2.35, n.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > -0.1; proj.applyMatrix4(camera.projectionMatrix);
+    let x = proj.x, yy = proj.y; if (behind) { x = x > 0 ? -1 : 1; yy = -0.2; } const mx = 1 - 70 / innerWidth, my = 1 - 150 / innerHeight, edge = Math.abs(x) > mx || Math.abs(yy) > my; x = clamp(x, -mx, mx); yy = clamp(yy, -my, my); W.hidden = d < 3; W.classList.toggle('edge', edge); W.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - yy) / 2 * innerHeight).toFixed(1)}px)`; $('way-d').textContent = Math.round(d) + ' m';
+  }
+  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('prompt-t').textContent = `Speak with ${near.name}`; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
+}
+
+// ---------------------------------------------------------------- cinematic shots
+const TITLE = [[1.9, 1.75, 49.5], [-0.8, 2.6, 30]]; let tt = 0;
+function titleShot(dt) { tt += reduce ? 0 : dt; const w = Math.sin(tt * 0.07); camera.position.set(TITLE[0][0] + w * 0.9, TITLE[0][1] + Math.sin(tt * 0.11) * 0.12, TITLE[0][2] - (1 - Math.cos(tt * 0.05)) * 1.6); camera.lookAt(TITLE[1][0] - w * 0.6, TITLE[1][1], TITLE[1][2]); }
+function finShot(dt) { g.fin += dt; const t = Math.min(1, g.fin / 7.5), e = t * t * (3 - 2 * t); lit(clamp((g.fin - 1.1) / 1.6, 0, 1)); camera.position.set(-1.6 + e * 3.4, 5.6 + e * 2.0, -9 - e * 4.5); camera.lookAt(innerWidth > 900 ? e * 3.2 : 0, 9 + e * 3.6, -45); if (g.fin > 7.6 && g.mode === 'fin') results(); }
+
+let beaconGlow, mirrorHide = [];
+function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.z+=2.0; v.xy+=position.xy*8.0; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; uniform float k,uTime; void main(){ float r=length(q); if(r>1.0||k<=0.0) discard; float a=atan(q.y,q.x); float ray=0.75+0.25*sin(a*9.0+uTime*0.3)*sin(a*5.0-uTime*0.2); gl_FragColor=vec4(vec3(1.0,0.66,0.34)*pow(1.0-r,3.0)*ray*0.9*k,1.0); }' })); beaconGlow.position.copy(city.beacon.position); beaconGlow.frustumCulled = false; scene.add(beaconGlow); }
+
+// ---------------------------------------------------------------- loop
+let last = 0, slow = 0, fast = 0, ema = 16, hold = 0;
+function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, raw / 1000 || 0.016); adapt(raw); frame(dt); }
+function frame(dt) {
+  U.uTime.value += dt; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
+  const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
+  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; }
+  crowd.update(dt, pl.pos, camera.position); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z);
+  render();
+}
+const sh = new V3();
+function render() {
+  // the shadow box leads the view and snaps to texels
+  const f = camera.getWorldDirection(sh), tx = camera.position.x + f.x * 11, tz = camera.position.z + f.z * 11, q = 34 / key.shadow.mapSize.x * 4; key.target.position.set(Math.round(tx / q) * q, heightAt(tx, tz), Math.round(tz / q) * q); key.position.copy(key.target.position).addScaledVector(KEYDIR, 35); key.target.updateMatrixWorld();
+  renderer.info.reset(); renderer.shadowMap.needsUpdate = true;
+  if (U.uReflOn.value && camera.position.y < 9) mirror.render(renderer, scene, camera, mirrorHide);
+  post.render(scene, camera);
+}
+function adapt(ms) { // resolution first, then tier; only in auto
+  if (choice !== 'auto' || DEV || g.mode !== 'play' || ms > 400) return; ema += (ms - ema) * 0.05; if ((hold -= ms) > 0) return;
+  if (ema > 24) { slow += ms; fast = 0; } else if (ema < 14) { fast += ms; slow = 0; } else slow = fast = 0;
+  if (slow > 1500) { slow = 0; hold = 1500; if (dyn > 0.72) dyn -= 0.14; else if (tier !== 'low') { tier = tier === 'high' ? 'medium' : 'low'; dyn = 1; } else return; applyTier(); }
+  else if (fast > 6000) { fast = 0; hold = 2500; if (dyn < 1) dyn = Math.min(1, dyn + 0.14); else if (tier === 'medium' && !matchMedia('(pointer:coarse)').matches) { tier = 'high'; hold = 8000; } else return; applyTier(); }
+}
+
+// ---------------------------------------------------------------- boot
+const bar = k => { $('bar').style.transform = `scaleX(${k})`; }, rest = () => new Promise(r => setTimeout(r));
+async function boot() {
+  const t0 = performance.now(); T = await buildTextures(bar); $('load-t').textContent = 'Raising the market'; await rest();
+  city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(); bar(0.9); await rest();
+  makeSky(renderer, scene); halos = makeHalos(scene); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
+  crowd = new Crowd(scene, T, city, TIERS.high.walkers); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
+  hero = new Person(PLAYER, T); scene.add(hero.mesh);
+  { // brass hip lamp and the mantle case carried on the back
+    const bm = city.glow, L = new THREE.Group(), brass = city.mats.metal.clone(); brass.onBeforeCompile = city.mats.metal.onBeforeCompile; brass.customProgramCacheKey = () => 'brass'; brass.vertexColors = false; brass.color.set(0xa8783a);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.045, 0.10, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.5) })); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.05, 10), brass), base = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.018, 10), brass); cap.position.y = 0.072; base.position.y = -0.058; L.add(body, cap, base); L.position.set(0.255, -0.10, 0.02); hero.b.hips.add(L);
+    parcel = new THREE.Group(); const wood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.17), brass.clone()); wood.material.onBeforeCompile = brass.onBeforeCompile; wood.material.customProgramCacheKey = () => 'brass'; wood.material.color.set(0x7a4c2c); wood.material.metalness = 0; const pane = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.176), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.8, 0.34) })); parcel.add(wood, pane);
+    for (const y of [-0.18, 0.18]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.19), brass); b.position.y = y; parcel.add(b); } parcel.position.set(0, -0.02, -0.265); parcel.traverse(o => { o.castShadow = true; }); hero.b.chest.add(parcel); parcel.visible = false;
+  }
+  makeBeaconGlow(); mirrorHide = [city.water, smoke, marker, ...city.statics.filter(m => m.name === 'sett')]; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); $('load').hidden = true; $('title').hidden = false; $('start').focus();
+  document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
+  if (DEV) window.LQ = { g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
+  last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);
+}
+boot().catch(e => { console.error(e); fail('Something went wrong while building the district. Reload to try again.'); });
