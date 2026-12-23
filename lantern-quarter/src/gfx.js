@@ -13,14 +13,14 @@ export const U = {   // shared by every patched material
 };
 
 // ---- lamps -----------------------------------------------------------------
-export const lamps = [];
+export const lamps = [], PAPER = new THREE.Color(0xffe2c0); // lamplight leans towards white so timber and brick keep their own colours
 export function addLamp(x, y, z, color = 0xffa050, power = 1, radius = 8, halo = 1) {
-  lamps.push({ x, y, z, c: new THREE.Color(color), power, radius, halo });
+  lamps.push({ x, y, z, c: new THREE.Color(color).lerp(PAPER, 0.24), power, radius, halo });
 }
 const IRR_SCALE = 7;
 
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength. */
-export async function bakeVolume() {
+export async function bakeVolume(rooms = []) {
   const cs = 0.75, csy = 0.8, nx = 100, ny = 20, nz = 152, N = nx * ny * nz, o = U.uVolMin.value;
   U.uVolInv.value.set(1 / (nx * cs), 1 / (ny * csy), 1 / (nz * cs));
   const irr = new Float32Array(N * 3), dir = new Float32Array(N * 3);
@@ -68,6 +68,14 @@ export async function bakeVolume() {
       sky[(k * ny + j) * nx + i] = s / DIRS;
     }
   }
+  // shop rooms: the people inside are lit by that room's own two lamps
+  for (const s of rooms) {
+    const a = new THREE.Vector3(0.1, 0, -s.D).applyMatrix4(s.frame), b = new THREE.Vector3(s.w - 0.1, s.GH, -0.9).applyMatrix4(s.frame), L = s.lamps.map(l => [new THREE.Vector3(...l).applyMatrix4(s.frame), l[3]]), lo = a.clone().min(b), hi = a.clone().max(b), idx = (v, c) => Math.ceil((v - c) / cs - 0.5);
+    for (let k = idx(lo.z, o.z); o.z + (k + 0.5) * cs < hi.z; k++) for (let i = idx(lo.x, o.x); o.x + (i + 0.5) * cs < hi.x; i++) for (let j = 0; j < ny; j++) {
+      const y = o.y + (j + 0.5) * csy; if (y < lo.y - 0.6 || y > hi.y + 0.4) continue; const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, c = (k * ny + j) * nx + i; if (i < 0 || k < 0 || i >= nx || k >= nz) continue; irr.fill(0, c * 3, c * 3 + 3); dir.fill(0, c * 3, c * 3 + 3); sky[c] = 0.14;
+      for (const [p, w] of L) { const d2 = (p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2, e = w * 1.5 / (d2 + 0.6), d = Math.sqrt(d2) + 1e-3, t = (s.light.r + s.light.g + s.light.b) / 3 * e / d; irr[c * 3] += s.light.r * (e + 0.35); irr[c * 3 + 1] += s.light.g * (e + 0.35); irr[c * 3 + 2] += s.light.b * (e + 0.35); dir[c * 3] += (p.x - x) * t; dir[c * 3 + 1] += (p.y - y) * t; dir[c * 3 + 2] += (p.z - z) * t; }
+    }
+  }
   // bleed open values one cell into walls so filtering never picks up black
   const A = new Uint8Array(N * 4), B = new Uint8Array(N * 4), nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -96,15 +104,15 @@ uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float
 vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp, a.a); }
 vec3 airColor(vec3 d){
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);
-  vec3 c = mix(vec3(0.050,0.066,0.098), vec3(0.085,0.080,0.098), clamp(1.0-abs(d.y)*2.0,0.0,1.0));
-  return c + vec3(0.42,0.15,0.05)*pow(w,6.0)*exp(-max(d.y,0.0)*5.0);
+  vec3 c = mix(vec3(0.036,0.056,0.098), vec3(0.062,0.080,0.118), clamp(1.0-abs(d.y)*2.0,0.0,1.0));
+  return c + vec3(0.20,0.085,0.05)*pow(w,6.0)*exp(-max(d.y,0.0)*5.0);
 }
 vec3 applyAir(vec3 col, vec3 wp){
   vec3 v = wp-cameraPosition; float d = length(v); v /= max(d,1e-3);
   float hgt = exp(-max((wp.y+cameraPosition.y)*0.5-1.0,0.0)*0.05);
-  float f = 1.0-exp(-pow(d*0.0135*hgt,1.35));
+  float f = 1.0-exp(-pow(d*0.0125*hgt,1.45));
   vec3 mid = cameraPosition+v*min(d*0.6,16.0);
-  vec3 glow = volIrr(mid).rgb*0.017 + volIrr(cameraPosition+v*min(d*0.9,30.0)).rgb*0.013;
+  vec3 glow = volIrr(mid).rgb*0.0042 + volIrr(cameraPosition+v*min(d*0.9,30.0)).rgb*0.0034;
   return mix(col, airColor(v), f) + glow*(1.0-exp(-d*0.05));
 }
 `;
@@ -115,10 +123,11 @@ export function patch(mat, opt = {}) {
     for (const k in U) s.uniforms[k] = U[k];
     if (opt.uniforms) Object.assign(s.uniforms, opt.uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uTime; ${opt.wind ? 'attribute float aWind;' : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uTime; ${opt.wind ? 'attribute float aWind;' : ''}\n${opt.vpars || ''}`)
       .replace('#include <project_vertex>', `
         ${opt.wind ? `{ vec3 q = (modelMatrix*vec4(transformed,1.0)).xyz; float g = sin(uTime*1.3+q.x*0.6+q.z*0.5)+0.5*sin(uTime*2.7+q.x*1.7+q.y*2.0);
           transformed += vec3(0.05,0.015,0.045)*g*aWind; }` : ''}
+        ${opt.vmain || ''}
         #include <project_vertex>
         { vec4 q = vec4(transformed,1.0);
         #ifdef USE_INSTANCING
@@ -136,7 +145,7 @@ export function patch(mat, opt = {}) {
         float dl = clamp(length(dv),0.0,1.0); vec3 L = dv/max(dl,1e-3); float nl = dot(wN,L);
         float wrap = ${opt.wrap || '0.18'};
         float w = mix(0.42, clamp((nl+wrap)/(1.0+wrap),0.0,1.0)*1.25, dl*dl);
-        reflectedLight.directDiffuse += A.rgb*w*material.diffuseContribution*0.62;
+        reflectedLight.directDiffuse += A.rgb*w*material.diffuseContribution*0.56;
         vec3 vw = normalize(cameraPosition-vWP), Hh = normalize(L+vw); float nh = max(dot(wN,Hh),0.0);
         float a2 = max(pow(material.roughness,4.0),0.004), dd = nh*nh*(a2-1.0)+1.0;
         float fr = 0.04+0.96*pow(1.0-max(dot(vw,Hh),0.0),5.0);
@@ -198,7 +207,7 @@ void main(){
   vec3 d = normalize(vD); float y = max(d.y,0.0); float w = max(dot(normalize(vec3(d.x,0.0,d.z)), ${WEST}),0.0);
   vec3 c = mix(vec3(0.115,0.120,0.165), vec3(0.030,0.052,0.105), smoothstep(0.0,0.55,y));
   c = mix(c, vec3(0.019,0.032,0.070), smoothstep(0.4,1.0,y));
-  c += vec3(1.35,0.42,0.10)*pow(w,4.0)*exp(-y*9.0)*1.15 + vec3(0.42,0.13,0.13)*pow(w,1.6)*exp(-y*3.4)*0.42;
+  c += vec3(1.10,0.42,0.16)*pow(w,5.0)*exp(-y*10.0)*0.8 + vec3(0.30,0.13,0.17)*pow(w,1.6)*exp(-y*3.4)*0.34;
   vec2 q = d.xz/(y+0.16); float n = fbm(q*vec2(0.55,1.1)+vec2(uTime*0.006,3.0)), n2 = fbm(q*1.7+n*1.6);
   float cl = smoothstep(0.42,0.78,n*0.65+n2*0.4)*smoothstep(0.0,0.10,y);
   vec3 cc = vec3(0.040,0.046,0.070) + vec3(0.80,0.27,0.11)*pow(w,2.0)*exp(-y*3.4)*(0.3+n2);
@@ -263,12 +272,12 @@ export class Post {
       void main(){ vec2 c=vUv-0.5; float r2=dot(c*vec2(asp,1.0),c*vec2(asp,1.0));
         vec3 col=texture2D(t,vUv).rgb; if(bloom>0.0){ vec2 ca=c*r2*0.0016; col.r=texture2D(t,vUv+ca).r; col.b=texture2D(t,vUv-ca).b; }
         col += texture2D(b,vUv).rgb*bloom;
-        col *= 1.62*(1.0-0.42*smoothstep(0.10,1.0,r2));
+        col *= 1.72*(1.0-0.40*smoothstep(0.10,1.0,r2));
         col = aces(col);
         float l=dot(col,vec3(0.2126,0.7152,0.0722));
-        col = mix(vec3(l),col,1.05);
-        col += (1.0-smoothstep(0.0,0.35,l))*vec3(-0.006,0.004,0.013);     // cool shadows
-        col *= mix(vec3(1.0),vec3(1.035,1.0,0.955),smoothstep(0.3,0.9,l)); // warm lights
+        col = mix(vec3(l),col,0.98);
+        col += (1.0-smoothstep(0.0,0.35,l))*vec3(-0.010,0.004,0.022);     // cool shadows
+        col *= mix(vec3(1.0),vec3(1.01,1.0,0.98),smoothstep(0.3,0.9,l)); // warm lights
         col = pow(max(col,0.0),vec3(1.0/2.2));
         col += (h(vUv*vec2(1613.0,911.0)+fract(time)*7.0)-0.5)*0.022;
         gl_FragColor=vec4(col*fade,1.0); }`,
@@ -278,7 +287,7 @@ export class Post {
   size(w, h, samples, bloom) {
     this.rt?.dispose(); this.lv.forEach(x => x.dispose()); this.lv = [];
     this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
-    this.fin.uniforms.asp.value = w / h; this.fin.uniforms.bloom.value = bloom ? 0.40 : 0;
+    this.fin.uniforms.asp.value = w / h; this.fin.uniforms.bloom.value = bloom ? 0.24 : 0;
     if (bloom) for (let i = 0; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); this.lv.push(new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false })); }
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }

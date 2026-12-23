@@ -4,7 +4,8 @@ import { buildTextures } from './textures.js';
 import { bakeVolume, lamps, makeSky, Mirror, Post, U } from './gfx.js';
 import { buildCity } from './city.js';
 import { Crowd, wrap } from './crowd.js';
-import { Person, PLAYER } from './person.js';
+import { shootProbes } from './shops.js';
+import { loadPeople, Person, PLAYER } from './person.js';
 import { makeHalos, makeMarker, makeSmoke } from './fx.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
@@ -33,15 +34,15 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.08, 420), post = new Post(renderer), mirror = new Mirror(), sound = new Sound();
 const input = new Input(canvas, { stick: $('stick'), nub: $('nub'), run: $('b-run'), use: $('b-use') });
 
-const key = new THREE.DirectionalLight(0xb7a0b8, 1.35); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.035; key.shadow.radius = 3; scene.add(key, key.target);
+const key = new THREE.DirectionalLight(0x9db6e4, 2.0); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.035; key.shadow.radius = 3; scene.add(key, key.target);
 const KEYDIR = new V3(-0.42, 0.86, 0.30).normalize();
-scene.add(new THREE.HemisphereLight(0x7f93bd, 0x5a4030, 0.75)); scene.environmentIntensity = 0.95;
-const lampLight = new THREE.PointLight(0xffa24e, 1.1, 5, 1.4); scene.add(lampLight);
+scene.add(new THREE.HemisphereLight(0x7d9cd6, 0x3c3836, 1.15)); scene.environmentIntensity = 1.1;
+const lampLight = new THREE.PointLight(0xffb870, 0.55, 4, 1.5); scene.add(lampLight);
 
 function applyTier() {
   const t = TIERS[tier]; const w = innerWidth, h = innerHeight, pr = Math.max(0.5, Math.min(devicePixelRatio || 1, t.pr) * dyn);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
-  camera.aspect = w / h; camera.fov = w < h ? 66 : 52; camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = w < h ? 60 : 47; camera.updateProjectionMatrix();
   post.size(W, H, t.msaa, t.bloom); if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0;
   if (key.shadow.mapSize.x !== t.shadow) { key.shadow.mapSize.set(t.shadow, t.shadow); key.shadow.map?.dispose(); key.shadow.map = null; } crowd?.setCount(t.walkers); $('q').value = choice;
 }
@@ -50,14 +51,14 @@ function applyTier() {
 let city, crowd, hero, smoke, halos, marker, T, parcel, heroLamp;
 const START = { x: 0.6, z: 52, yaw: Math.PI };
 const pl = { pos: new V3(START.x, 0, START.z), vel: new V3(), yaw: START.yaw, y: 0, grade: 0 };
-const cam = { yaw: Math.PI, pitch: 0.13, dist: 3.7, want: 3.7, zoom: 3.7, pivot: new V3(), shot: null };
+const cam = { yaw: Math.PI, pitch: 0.13, dist: 2.3, want: 2.3, zoom: 2.3, pivot: new V3(), shot: null };
 
 // ---------------------------------------------------------------- the errand
 const PEOPLE = {
-  marrow: { name: 'Marrow', at: [-4.95, 42.35], yaw: 1.9, look: { coat: 0x5a3228, skin: 0xb07a55, hair: 0x8a8078, beard: true, hat: 'cap', hatColor: 0x35504a, apron: 0x8a7a62, girth: 1.22, hem: 0.55, act: 'talk' } },
-  quill: { name: 'Warden Quill', at: [-28.3, -2.6], yaw: 1.4, look: { coat: 0x2c3c50, skin: 0x8a5a3c, hair: 0x1a1210, long: true, hat: 'brim', hatColor: 0x20262c, band: 0xc79a4a, brimR: 0.19, collar: true, hem: 0.34, act: 'talk' } },
-  ilya: { name: 'Ilya Venn', at: [34.95, 16.35], yaw: -1.9, look: { coat: 0x4a3a30, skin: 0xd0a888, hair: 0x6a625a, hat: 'wrap', wrap: 0x9a6a2c, apron: 0x3a2a20, hem: 0.6, act: 'work' } },
-  oona: { name: 'Oona, bell-keeper', at: [1.9, -42.6], yaw: 0.2, look: { coat: 0x5c5648, skin: 0x6a4430, hair: 0x8a8078, dress: 0x4a4438, hat: 'hood', wrap: 0x7a3426, hem: 0.12, height: 0.94, act: 'talk' } },
+  marrow: { name: 'Marrow', at: [-4.95, 40.65], yaw: 1.7, look: { who: 'otto', apron: 0x9a8a70, hat: 'cap', hatColor: 0x35504a, girth: 1.12, act: 'talk' } },
+  quill: { name: 'Warden Quill', at: [-28.3, -2.6], yaw: 1.4, look: { who: 'tess', coat: 0x36465c, skin: 0xa8978a, hat: 'felt', hatColor: 0x20262c, height: 1.03, act: 'talk' } },
+  ilya: { name: 'Ilya Venn', at: [34.95, 16.35], yaw: -1.9, look: { who: 'bram', apron: 0x4a3a30, tint: 0xd8c8b0, act: 'work' } },
+  oona: { name: 'Oona, bell-keeper', at: [1.9, -42.6], yaw: 0.2, look: { who: 'nadia', skin: 0x847468, tint: 0xc08a78, height: 0.96, act: 'talk' } },
 };
 const MISSION = [
   { who: 'marrow', text: 'Collect the waybill from Marrow', hint: 'Post counter, Tallow Row', say: ['There you are. The great lamp in Bellstair tower has gone dark, and there are boats still out in the fog.', 'A new glass mantle came in on the last tide. Take this waybill to Warden Quill on the quay and she will release it.'] },
@@ -75,7 +76,7 @@ function setObjective(pulse) {
   if (pulse) { $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new'); }
 }
 function reset() {
-  Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 3.7;
+  Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 2.3;
   parcel.visible = false; hero.reach = 0; lit(0); $('talk').hidden = true; $('done').hidden = true; setObjective(true); input.reset(); $('b-run').setAttribute('aria-pressed', input.run);
 }
 function lit(k) { city.beacon.material.color.setRGB(0.12 + k * 16, 0.08 + k * 10.5, 0.05 + k * 5.2); beaconGlow.material.uniforms.k.value = k; U.uLamp.value = 1 + k * 0.22; }
@@ -104,7 +105,7 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 input.on.use = () => { if (g.mode !== 'play') return; if (g.talk) advance(); else if (g.near) talk(); };
 input.on.click = () => g.talk ? advance() : false;
 input.on.pause = () => { if (g.mode === 'play') pause(true); else if (g.mode === 'pause') pause(false); };
-input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.35, 2.2, 5.6); };
+input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.3, 1.5, 5.2); };
 $('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
 $('d-stay').onclick = () => { play(); if (!input.touch) lock(); };
 $('q').onchange = e => { choice = e.target.value; localStorage.setItem('lq.quality', choice); if (choice !== 'auto') tier = choice; dyn = 1; applyTier(); };
@@ -132,11 +133,11 @@ function moveCamera(dt, mv) {
   cam.yaw = wrap(cam.yaw - input.mx); cam.pitch = clamp(cam.pitch + input.my, -0.42, 0.72); input.mx = input.my = 0;
   if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13, 0.8, dt); }
   if (g.talk) { const n = npc(), a = Math.atan2(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) + 0.72; cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - Math.exp(-3 * dt))); cam.pitch = damp(cam.pitch, 0.08, 3, dt); }
-  const p = cam.pivot, fy = pl.y + 1.52; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
+  const p = cam.pivot, fy = pl.y + 1.50; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // shoulder offset first, itself collision-checked, then the boom
-  let off = 0.42; const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
-  const want = g.talk ? 2.9 : cam.zoom, hit = castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, 0.22); cam.dist = hit < cam.dist ? hit : damp(cam.dist, hit, 3.2, dt); // in at once, out gently
+  let off = innerWidth < innerHeight ? 0.30 : 0.50; const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
+  const want = g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10, hit = castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, 0.22); cam.dist = hit < cam.dist ? hit : damp(cam.dist, hit, 3.2, dt); // in at once, out gently
   camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = cam.dist > 0.75;
 }
 
@@ -165,8 +166,8 @@ function tick(now) { requestAnimationFrame(tick); const raw = now - last; last =
 function frame(dt) {
   U.uTime.value += dt; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
-  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; }
-  crowd.update(dt, pl.pos, camera.position); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z);
+  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
+  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); crowd.update(dt, pl.pos, camera.position); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z);
   render();
 }
 const sh = new V3();
@@ -187,19 +188,20 @@ function adapt(ms) { // resolution first, then tier; only in auto
 // ---------------------------------------------------------------- boot
 const bar = k => { $('bar').style.transform = `scaleX(${k})`; }, rest = () => new Promise(r => setTimeout(r));
 async function boot() {
-  const t0 = performance.now(); T = await buildTextures(bar); $('load-t').textContent = 'Raising the market'; await rest();
-  city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(); bar(0.9); await rest();
+  const t0 = performance.now(); let got = 0; const people = loadPeople(k => { got = k; }); people.catch(() => { }); T = await buildTextures(k => bar(k * 0.75)); $('load-t').textContent = 'Raising the market'; await rest();
+  city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(city.shops.list); bar(0.9); await rest();
   makeSky(renderer, scene); halos = makeHalos(scene); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
-  crowd = new Crowd(scene, T, city, TIERS.high.walkers); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
-  hero = new Person(PLAYER, T); scene.add(hero.mesh);
+  $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
+  crowd = new Crowd(scene, city, TIERS.high.walkers); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
+  hero = new Person(PLAYER); scene.add(hero.mesh);
   { // brass hip lamp and the mantle case carried on the back
     const bm = city.glow, L = new THREE.Group(), brass = city.mats.metal.clone(); brass.onBeforeCompile = city.mats.metal.onBeforeCompile; brass.customProgramCacheKey = () => 'brass'; brass.vertexColors = false; brass.color.set(0xa8783a);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.045, 0.10, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.5) })); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.05, 10), brass), base = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.018, 10), brass); cap.position.y = 0.072; base.position.y = -0.058; L.add(body, cap, base); L.position.set(0.255, -0.10, 0.02); hero.b.hips.add(L);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.045, 0.10, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.5) })); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.05, 10), brass), base = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.018, 10), brass); cap.position.y = 0.072; base.position.y = -0.058; L.add(body, cap, base); L.position.set(0.20, 0.0, 0.10); hero.b.hips.add(L);
     parcel = new THREE.Group(); const wood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.17), brass.clone()); wood.material.onBeforeCompile = brass.onBeforeCompile; wood.material.customProgramCacheKey = () => 'brass'; wood.material.color.set(0x7a4c2c); wood.material.metalness = 0; const pane = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.176), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.8, 0.34) })); parcel.add(wood, pane);
-    for (const y of [-0.18, 0.18]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.19), brass); b.position.y = y; parcel.add(b); } parcel.position.set(0, -0.02, -0.265); parcel.traverse(o => { o.castShadow = true; }); hero.b.chest.add(parcel); parcel.visible = false;
+    for (const y of [-0.18, 0.18]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.19), brass); b.position.y = y; parcel.add(b); } parcel.position.set(0, -0.06, -0.30); parcel.traverse(o => { o.castShadow = true; }); hero.b.chest.add(parcel); parcel.visible = false;
   }
-  makeBeaconGlow(); mirrorHide = [city.water, smoke, marker, ...city.statics.filter(m => m.name === 'sett')]; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
-  g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); $('load').hidden = true; $('title').hidden = false; $('start').focus();
+  makeBeaconGlow(); mirrorHide = [city.water, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
   document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
   if (DEV) window.LQ = { g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
   last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);

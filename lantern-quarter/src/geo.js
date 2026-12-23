@@ -1,12 +1,12 @@
 // Merges thousands of small parts into a few chunked meshes per material.
 import * as THREE from '../vendor/three.module.js';
 
-const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1 };
+const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
 export class Kit {
-  constructor() { this.b = new Map(); this.m = new THREE.Matrix4(); this.stack = []; this.tris = 0; }
+  constructor() { this.b = new Map(); this.m = new THREE.Matrix4(); this.stack = []; this.tris = 0; this.mute = false; this.tag = null; }
   frame(x, y, z, yaw = 0) { this.m.makeRotationY(yaw).setPosition(x, y, z); return this; }
   push(x, y, z, yaw = 0, pitch = 0, roll = 0) {
     this.stack.push(this.m.clone());
@@ -15,8 +15,9 @@ export class Kit {
   pop() { this.m.copy(this.stack.pop()); return this; }
   world(x, y, z) { return new THREE.Vector3(x, y, z).applyMatrix4(this.m); }
   buf(mat) {
-    const e = this.m.elements, k = mat + '|' + Math.floor(e[12] / CHUNK) + '|' + Math.floor(e[14] / CHUNK);
-    let b = this.b.get(k); if (!b) this.b.set(k, b = { mat, p: [], n: [], u: [], c: [], w: [], i: [] });
+    if (this.mute) return { p: [], n: [], u: [], c: [], w: [], i: [] }; // rehearsed, not built
+    const e = this.m.elements, k = this.tag !== null ? mat + '|' + this.tag : mat + '|' + Math.floor(e[12] / CHUNK) + '|' + Math.floor(e[14] / CHUNK);
+    let b = this.b.get(k); if (!b) this.b.set(k, b = { mat, tag: this.tag, p: [], n: [], u: [], c: [], w: [], i: [] });
     return b;
   }
   vert(b, x, y, z, nx, ny, nz, u, v, r, g, bl, w = 0) {
@@ -68,6 +69,21 @@ export class Kit {
   cyl(mat, x, y, z, r, h, seg = 8, color = 0xffffff, r2 = r, cap = true) {
     this.lathe(mat, x, y, z, cap ? [[r, 0], [r2, h], [r2 * 0.999, h], [0.001, h]] : [[r, 0], [r2, h]], seg, color);
   }
+  /** Box with softened edges, centred on x and z, standing on y. */
+  rbox(mat, x, y, z, w, h, d, r = 0.008, color = 0xffffff, ao = 1) {
+    const B = this.buf(mat), s = B.p.length / 3, H = [w / 2, h / 2, d / 2], k = 1 / METRES[mat], id = (a, i, j, l) => s + ((i * 4 + j * 2 + l) * 3) + a; _c.set(color); const { r: R, g: G, b: L } = _c; r = Math.min(r, w * 0.45, h * 0.45, d * 0.45);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let l = 0; l < 2; l++) { const S = [i * 2 - 1, j * 2 - 1, l * 2 - 1], m = j ? 1 : ao; for (let a = 0; a < 3; a++) { const p = S.map((q, b) => q * (H[b] - (b === a ? 0 : r))), n = S.map((q, b) => q * (b === a ? 1 : 0.32)), g = Math.hypot(...n), U = a === 0 ? p[2] : p[0], V = a === 1 ? p[2] : p[1]; this.vert(B, x + p[0], y + H[1] + p[1], z + p[2], n[0] / g, n[1] / g, n[2] / g, w > h ? V * k : U * k, w > h ? U * k : V * k, R * m, G * m, L * m); } }
+    const P = v => [B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]], C = this.world(x, y + H[1], z), T = (a, b, c) => { const p = P(a), q = P(b), t = P(c), u = [0, 1, 2].map(i => q[i] - p[i]), v = [0, 1, 2].map(i => t[i] - p[i]), o = [p[0] - C.x, p[1] - C.y, p[2] - C.z]; (u[1] * v[2] - u[2] * v[1]) * o[0] + (u[2] * v[0] - u[0] * v[2]) * o[1] + (u[0] * v[1] - u[1] * v[0]) * o[2] > 0 ? B.i.push(a, b, c) : B.i.push(a, c, b); this.tris++; }, F = (a, b, c, e) => { T(a, b, c); T(a, c, e); };
+    if (this.mute) return;
+    for (const q of [0, 1]) { F(id(0, q, 0, 0), id(0, q, 1, 0), id(0, q, 1, 1), id(0, q, 0, 1)); F(id(1, 0, q, 0), id(1, 1, q, 0), id(1, 1, q, 1), id(1, 0, q, 1)); F(id(2, 0, 0, q), id(2, 1, 0, q), id(2, 1, 1, q), id(2, 0, 1, q));
+      for (const t of [0, 1]) { F(id(0, q, t, 0), id(0, q, t, 1), id(1, q, t, 1), id(1, q, t, 0)); F(id(1, 0, q, t), id(1, 1, q, t), id(2, 1, q, t), id(2, 0, q, t)); F(id(0, q, 0, t), id(0, q, 1, t), id(2, q, 1, t), id(2, q, 0, t)); for (const v of [0, 1]) T(id(0, q, t, v), id(1, q, t, v), id(2, q, t, v)); } }
+  }
+  /** Merge a ready-made, vertex-coloured geometry. */
+  geo(mat, g, x, y, z, s, color = 0xffffff, rot) {
+    this.push(x, y, z, rot?.[1] || 0, rot?.[0] || 0, rot?.[2] || 0); const B = this.buf(mat), o = B.p.length / 3, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; _c.set(color); const { r, g: gr, b } = _c, S = Array.isArray(s) ? s : [s, s, s];
+    for (let i = 0; i < p.count; i++) this.vert(B, p.getX(i) * S[0], p.getY(i) * S[1], p.getZ(i) * S[2], n.getX(i), n.getY(i), n.getZ(i), 0, 0, r * (c ? c.getX(i) : 1), gr * (c ? c.getY(i) : 1), b * (c ? c.getZ(i) : 1));
+    if (g.index) for (let i = 0; i < g.index.count; i++) B.i.push(o + g.index.getX(i)); else for (let i = 0; i < p.count; i++) B.i.push(o + i); this.tris += (g.index ? g.index.count : p.count) / 3; this.pop();
+  }
   /** Tube through local points. */
   tube(mat, pts, r, seg = 4, color = 0xffffff, wind = 0) {
     const B = this.buf(mat), s = B.p.length / 3; _c.set(color);
@@ -108,7 +124,7 @@ export class Kit {
       g.setAttribute('color', new THREE.Uint16BufferAttribute(b.c.map(v => Math.min(1, v) * 65535), 3, true));
       if (wind.includes(b.mat)) g.setAttribute('aWind', new THREE.Uint8BufferAttribute(b.w.map(v => Math.min(1, Math.max(0, v)) * 255), 1, true));
       g.setIndex(b.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1));
-      const m = new THREE.Mesh(g, mats[b.mat]); m.castShadow = b.mat !== 'window'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = b.mat;
+      const m = new THREE.Mesh(g, mats[b.mat]); m.castShadow = b.mat !== 'window'; m.receiveShadow = true; m.userData.tag = b.tag; m.matrixAutoUpdate = false; m.name = b.mat;
       scene.add(m); out.push(m);
     }
     this.b.clear(); return out;
@@ -119,10 +135,15 @@ export class Kit {
 export class Instances {
   constructor(geo, mat) { this.geo = geo; this.mat = mat; this.l = []; }
   add(pos, sx, sy = sx, sz = sx, color = 0xffffff, ry = 0, boost = 1) { this.l.push({ pos, s: [sx, sy, sz], c: new THREE.Color(color).multiplyScalar(boost), ry }); }
+  /** One InstancedMesh per cell of a coarse grid, so whole streets can be culled. */
+  buildCells(scene, size, shadow) {
+    const m = new Map(); for (const e of this.l) { const k = Math.floor(e.pos.x / size) + '|' + Math.floor((e.pos.z + 8) / size); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
+    return [...m.values()].map(l => { const i = new Instances(this.geo, this.mat); i.l = l; return i.build(scene, shadow); });
+  }
   build(scene, shadow = false) {
     if (!this.l.length) return null;
     const im = new THREE.InstancedMesh(this.geo, this.mat, this.l.length), o = new THREE.Object3D();
-    this.l.forEach((e, i) => { o.position.copy(e.pos); o.scale.set(...e.s); o.rotation.set(0, e.ry, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, e.c); });
+    this.l.forEach((e, i) => { o.position.copy(e.pos); o.scale.set(...e.s); Array.isArray(e.ry) ? o.rotation.set(...e.ry, 'YXZ') : o.rotation.set(0, e.ry, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, e.c); });
     im.castShadow = shadow; im.receiveShadow = shadow; im.computeBoundingSphere(); scene.add(im); return im;
   }
 }

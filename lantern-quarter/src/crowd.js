@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { Person } from './person.js';
+import { Person, randomLook, APRON } from './person.js';
 import { heightAt, resolve, rng } from './layout.js';
 
 // routes: id -> [x, z, half-width of free drift]
@@ -13,30 +13,18 @@ export const NODES = {
 export const EDGES = 'a1a2 a2a3 a3a4 a4a5 a5a6 a6c1 c1c2 c1c7 c2c3 c1c6 c7c4 c3c8 c8c4 c4s1 c4c5 c5q1 c6q4 q1q2 q2q3 q3q4 q4q1 s1s2 s2t1 t1t2 t1t3 c3l1 l1l2 l2l3 l3l4 l4l5 l5l6 l6l7 l7l8 l8a4 c7c2'.split(' ').map(e => [e.slice(0, 2), e.slice(2)]);
 const ADJ = {}; for (const [a, b] of EDGES) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); }
 
-const COATS = [0x78604e, 0x5c6e70, 0x844c3c, 0x8a765a, 0x566678, 0x76735a, 0x94785c, 0x64545c, 0x9a7a52, 0x50625a];
-const BRIGHT = [0x8a3a26, 0x9a6a2c, 0x2f5c5c, 0x6a3a4c, 0x5c6a3a, 0x8c7a5a, 0x3c4c6a];
-const SKINS = [0xc89a78, 0xb07a55, 0x8a5a3c, 0xd0a888, 0x6a4430, 0xa06c48];
-const HAIRS = [0x1a1210, 0x3a2418, 0x6a625a, 0x2a1a12, 0x8a8078];
-export function randomLook(r) {
-  const o = { coat: r.pick(COATS), skin: r.pick(SKINS), hair: r.pick(HAIRS), trousers: r.pick([0x2a2622, 0x34302c, 0x2a3034]), height: r.range(0.92, 1.05), girth: r.range(0.94, 1.22), hem: r.pick([0.34, 0.42, 0.5]), detail: 0.8 };
-  const k = r();
-  if (k < 0.28) Object.assign(o, { dress: r.pick(BRIGHT), hem: 0.14, hat: r.pick(['hood', 'wrap', null]), wrap: r.pick(BRIGHT), long: true, height: r.range(0.9, 0.98), shawl: r.chance(0.5) ? r.pick(COATS) : 0 });
-  else if (k < 0.52) Object.assign(o, { hat: 'brim', hatColor: r.pick([0x2c2520, 0x4a4034, 0x5a4a38, 0x30363a]), band: r.pick(BRIGHT), brimR: r.range(0.18, 0.22), beard: r.chance(0.5), scarf: r.chance(0.4) ? r.pick(BRIGHT) : 0, collar: true });
-  else if (k < 0.74) Object.assign(o, { hat: 'cap', hatColor: r.pick([0x4a4034, 0x3a3a3a, 0x5a4632]), beard: r.chance(0.4), scarf: r.chance(0.6) ? r.pick(BRIGHT) : 0 });
-  else Object.assign(o, { hat: 'hood', wrap: r.pick([...BRIGHT, ...COATS]), hem: 0.3 });
-  return o;
-}
-
 export class Crowd {
-  constructor(scene, T, city, count) {
+  constructor(scene, city, count) {
     this.r = rng(77); this.scene = scene; this.list = []; const r = this.r;
-    const add = (o, x, z, yaw) => { const p = new Person(o, T); p.pos = new THREE.Vector3(x, heightAt(x, z), z); p.yaw = yaw; p.mesh.position.copy(p.pos); p.mesh.rotation.y = yaw; scene.add(p.mesh); this.list.push(p); p.pose(0.016, 0); return p; };
+    const add = (o, x, z, yaw) => { const p = new Person(o); p.pos = new THREE.Vector3(x, heightAt(x, z), z); p.yaw = yaw; p.mesh.position.copy(p.pos); p.mesh.rotation.y = yaw; scene.add(p.mesh); this.list.push(p); p.pose(0.016, 0); return p; };
     this.add = add;
     // stallholders face their customers
-    city.vendors.forEach((v, i) => { const b = city.browsers[i], yaw = Math.atan2(b.x - v.p.x, b.z - v.p.z); add({ ...randomLook(r), apron: r.pick([0x8a7a62, 0x5a4a3a, 0x4a5650]), hem: 0.6, act: r.chance(0.6) ? 'work' : 'talk', shawl: 0 }, v.p.x, v.p.z, yaw).fixed = true;
+    city.vendors.forEach((v, i) => { const b = city.browsers[i], yaw = Math.atan2(b.x - v.p.x, b.z - v.p.z); add({ ...randomLook(r, APRON), coat: 0, apron: r.pick([0x9a8a70, 0x5a4a3a, 0x4a5650, 0x6e3a2c, 0x3e4650]), act: r.chance(0.6) ? 'work' : 'talk' }, v.p.x, v.p.z, yaw).fixed = true;
       if (i % 5 < 3) { const p = add({ ...randomLook(r), act: r.chance(0.6) ? 'browse' : 'talk' }, b.x, b.z, yaw + Math.PI + r.range(-0.3, 0.3)); p.fixed = true; p.solid = true; } });
+    // someone behind every counter
+    for (const s of city.shops.list) for (const t of s.staff) { const q = new THREE.Vector3(t.x, 0, t.z).applyMatrix4(s.frame), p = add({ ...randomLook(r, APRON), coat: 0, apron: s.apron, act: r.chance(0.65) ? 'work' : 'listen' }, q.x, q.z, Math.atan2(s.n.x, s.n.z) + t.yaw); p.pos.y = q.y + 0.02; p.mesh.position.y = p.pos.y; p.fixed = true; p.shop = s; }
     for (const [x, z, y] of [[1.6, -7.2, 0.6], [2.5, -6.5, 3.8], [-22, -3.4, 2.2], [-21.2, -4.2, 5.3], [-3, -34.5, 1.2], [-2.0, -34.2, 4.4]]) { const p = add({ ...randomLook(r), act: 'talk' }, x, z, y); p.fixed = p.solid = true; }
-    for (const [x, z, y] of [[-1.55, -7.98, 0], [2.6, 6.75, Math.PI], [3.35, 6.75, Math.PI]]) add({ ...randomLook(r), hem: 0.55, dress: 0, shawl: 0, height: 0.97, act: 'sit' }, x, z, y).fixed = true;
+    for (const [x, z, y] of [[-1.55, -7.98, 0], [2.6, 6.75, Math.PI], [3.35, 6.75, Math.PI]]) add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y).fixed = true;
     const ids = Object.keys(NODES);
     this.walkers = [];
     for (let i = 0; i < count; i++) {
@@ -52,7 +40,7 @@ export class Crowd {
     this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
-      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = cd < 58; p.mesh.castShadow = cd < 24;
+      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; p.lod(cd); p.shadow(cd < 22);
       p.look = pd < 3.2 && p.act !== 'browse' ? wrap(Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - p.yaw) * 0.7 : p.look * 0.94; if (Math.abs(p.look) > 1.1) p.look *= 0.8;
       if (p.walk) {
         let dx = p.tx - p.pos.x, dz = p.tz - p.pos.z, d = Math.hypot(dx, dz);
