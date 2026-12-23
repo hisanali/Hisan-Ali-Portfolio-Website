@@ -1,0 +1,218 @@
+// The master plan of the rebuilt city, as data. x runs east and z runs south, in metres.
+// Everything else (terrain grading, meshes, collision, traffic, directions, the map) is
+// derived from this file through `network.ts` and `terrain.ts`. Nothing else may hold a
+// road position of its own.
+
+export type RoadKind = 'avenue' | 'street' | 'lane' | 'road' | 'bikeway' | 'path' | 'trail';
+
+export interface RoadSpec {
+  /** Kerb to centre line: the drivable half width. */
+  hw: number;
+  /** Centre of a traffic lane, measured from the centre line (0 when there is no traffic). */
+  lane: number;
+  /** Pavement beyond the kerb, left and right of the direction the edge is written in. */
+  wl: number; wr: number;
+  /** Painted cycle lane inside each kerb. */
+  bike: number;
+  /** Cruising speed for traffic, metres a second. */
+  speed: number;
+  maxGrade: number;
+}
+
+export const SPECS: Record<RoadKind, RoadSpec> = {
+  avenue: { hw: 4.9, lane: 1.72, wl: 3, wr: 3, bike: 1.4, speed: 7.4, maxGrade: 0.09 },
+  street: { hw: 3.5, lane: 1.72, wl: 2.4, wr: 2.4, bike: 0, speed: 6.2, maxGrade: 0.13 },
+  lane: { hw: 2.75, lane: 1.34, wl: 1.5, wr: 1.5, bike: 0, speed: 4.4, maxGrade: 0.14 },
+  road: { hw: 3.7, lane: 1.82, wl: 2.5, wr: 0.7, bike: 0, speed: 7.8, maxGrade: 0.14 },
+  bikeway: { hw: 1.6, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.16 },
+  path: { hw: 1.3, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.2 },
+  trail: { hw: 1.05, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.26 },
+};
+
+/** The city's extent. Beyond it only scenery is drawn. */
+export const BOUNDS = { x0: -308, z0: -344, x1: 332, z1: 268 };
+export const SEA_LEVEL = 0.4;
+
+export interface NodePlan { x: number; z: number; y: number; name: string }
+
+/** Road junctions. `y` is the height of the road surface there. */
+export const NODES: Record<string, NodePlan> = {
+  // The coast
+  cape: { x: -232, z: 150, y: 5.2, name: 'Cape Corner' },
+  beach: { x: -152, z: 166, y: 3.8, name: 'Beach Gate' },
+  promenade: { x: -78, z: 170, y: 3.8, name: 'Promenade' },
+  marina: { x: 40, z: 168, y: 3.8, name: 'Marina Gate' },
+  harbour: { x: 112, z: 164, y: 3.8, name: 'Harbour Corner' },
+  port: { x: 184, z: 158, y: 4, name: 'Port Gate' },
+  // Market Avenue, west to east
+  westgate: { x: -206, z: 36, y: 10.5, name: 'West Gate' },
+  oldtown: { x: -140, z: 50, y: 8, name: 'Old Town Square' },
+  clock: { x: -84, z: 36, y: 6.2, name: 'Clock Corner' },
+  bridge: { x: 6, z: 44, y: 5.4, name: 'Bridge Place' },
+  evening: { x: 66, z: 52, y: 5, name: 'Evening Square' },
+  station: { x: 126, z: 42, y: 5, name: 'Station Cross' },
+  link: { x: 188, z: 32, y: 4.8, name: 'Airport Link' },
+  terminal: { x: 238, z: 18, y: 4.6, name: 'Terminal Loop' },
+  // Lantern Street, through downtown
+  quay: { x: 8, z: 108, y: 4.4, name: 'Quay Corner' },
+  lantern: { x: 72, z: 110, y: 4.4, name: 'Lantern Corner' },
+  works: { x: 132, z: 102, y: 4.6, name: 'Works Corner' },
+  depot: { x: 184, z: 94, y: 4.6, name: 'Depot Corner' },
+  // Park Road
+  green: { x: -150, z: -48, y: 13, name: "Weaver's Green" },
+  mill: { x: -90, z: -70, y: 9.2, name: 'Mill Corner' },
+  parknorth: { x: 0, z: -84, y: 8.4, name: 'Park North' },
+  parkside: { x: 68, z: -68, y: 7.6, name: 'Parkside' },
+  orchard: { x: 130, z: -74, y: 9, name: 'Orchard Cross' },
+  hillfoot: { x: 190, z: -58, y: 8, name: 'Hillfoot' },
+  // The two valley routes and the pass
+  fork: { x: -172, z: -118, y: 21, name: 'Pine Fork' },
+  village: { x: 152, z: -146, y: 20, name: 'Hillside Village' },
+  summit: { x: -72, z: -288, y: 58, name: 'Summit Lookout' },
+  falls: { x: 66, z: -268, y: 51, name: 'Falls View' },
+};
+
+export type BridgeStyle = 'stone' | 'market' | 'timber' | 'pass' | 'foot';
+export interface RoadPlan {
+  key: string; name: string; kind: RoadKind; a: string; b: string;
+  /** Points the road passes through; a third number fixes its height there. */
+  via?: [number, number, number?][];
+  /** How the road crosses the river. `reach` is how far the span runs past the water's edge. */
+  bridge?: { style: BridgeStyle; reach: number };
+  /** Swap the wide and the narrow pavement of a valley road. */
+  flip?: boolean;
+}
+
+export const ROADS: RoadPlan[] = [
+  // Corniche
+  { key: 'corniche-w', name: 'Corniche', kind: 'avenue', a: 'cape', b: 'beach', via: [[-194, 166, 4.2]] },
+  { key: 'corniche-b', name: 'Corniche', kind: 'avenue', a: 'beach', b: 'promenade', via: [[-114, 175, 3.8]] },
+  { key: 'corniche-h', name: 'Harbour Bridge', kind: 'avenue', a: 'promenade', b: 'marina', via: [[-40, 162, 5], [-8, 160, 5.6], [16, 164, 4.8]], bridge: { style: 'stone', reach: 5 } },
+  { key: 'corniche-m', name: 'Corniche', kind: 'avenue', a: 'marina', b: 'harbour', via: [[76, 172, 3.8]] },
+  { key: 'corniche-e', name: 'Corniche', kind: 'avenue', a: 'harbour', b: 'port', via: [[148, 156, 3.8]] },
+  // Market Avenue
+  { key: 'market-w', name: 'Old Market Street', kind: 'lane', a: 'westgate', b: 'oldtown', via: [[-172, 52]] },
+  { key: 'market-o', name: 'Old Market Street', kind: 'street', a: 'oldtown', b: 'clock', via: [[-112, 50]] },
+  { key: 'market-b', name: 'Market Bridge', kind: 'avenue', a: 'clock', b: 'bridge', via: [[-62, 34, 6.4], [-38, 38, 6.8], [-14, 44, 6.2]], bridge: { style: 'market', reach: 4 } },
+  { key: 'market-d', name: 'Market Avenue', kind: 'avenue', a: 'bridge', b: 'evening', via: [[36, 42]] },
+  { key: 'market-e', name: 'Market Avenue', kind: 'avenue', a: 'evening', b: 'station', via: [[96, 54]] },
+  { key: 'market-l', name: 'Airport Road', kind: 'avenue', a: 'station', b: 'link', via: [[158, 30]] },
+  { key: 'market-t', name: 'Airport Road', kind: 'avenue', a: 'link', b: 'terminal', via: [[212, 32]] },
+  // Lantern Street
+  { key: 'lantern-w', name: 'Lantern Street', kind: 'street', a: 'quay', b: 'lantern', via: [[38, 100]] },
+  { key: 'lantern-e', name: 'Lantern Street', kind: 'street', a: 'lantern', b: 'works', via: [[102, 114]] },
+  { key: 'lantern-p', name: 'Lantern Street', kind: 'street', a: 'works', b: 'depot', via: [[158, 90]] },
+  // Park Road
+  { key: 'park-w', name: 'Park Road', kind: 'street', a: 'green', b: 'mill', via: [[-120, -66]] },
+  { key: 'park-b', name: 'Timber Bridge', kind: 'street', a: 'mill', b: 'parknorth', via: [[-62, -76, 9], [-36, -82, 9], [-14, -86, 8.8]], bridge: { style: 'timber', reach: 4 } },
+  { key: 'park-m', name: 'Park Road', kind: 'street', a: 'parknorth', b: 'parkside', via: [[34, -70]] },
+  { key: 'park-o', name: 'Park Road', kind: 'street', a: 'parkside', b: 'orchard', via: [[98, -78]] },
+  { key: 'park-e', name: 'Park Road', kind: 'street', a: 'orchard', b: 'hillfoot', via: [[160, -58]] },
+  // North and south, west bank
+  { key: 'cape', name: 'Cape Road', kind: 'road', a: 'cape', b: 'westgate', via: [[-252, 108], [-240, 66]], flip: true },
+  { key: 'westway', name: 'Westway', kind: 'street', a: 'westgate', b: 'green', via: [[-206, 0], [-184, -34]] },
+  { key: 'fig', name: 'Fig Lane', kind: 'lane', a: 'beach', b: 'oldtown', via: [[-160, 130], [-134, 96]] },
+  { key: 'bakers', name: "Bakers' Row", kind: 'lane', a: 'promenade', b: 'clock', via: [[-94, 134], [-74, 96], [-90, 66]] },
+  { key: 'chapel', name: 'Chapel Lane', kind: 'lane', a: 'oldtown', b: 'green', via: [[-152, 18], [-136, -14]] },
+  { key: 'mill', name: 'Mill Lane', kind: 'lane', a: 'clock', b: 'mill', via: [[-98, 2], [-88, -36]] },
+  { key: 'hill', name: 'Hill Road', kind: 'road', a: 'westgate', b: 'fork', via: [[-240, 6, 15], [-256, -44, 22], [-226, -96, 24]], flip: true },
+  // North and south, east bank
+  { key: 'quay-s', name: 'Quay Street', kind: 'street', a: 'marina', b: 'quay', via: [[30, 140]] },
+  { key: 'quay-n', name: 'Quay Street', kind: 'street', a: 'quay', b: 'bridge', via: [[-1, 76]] },
+  { key: 'harbour-s', name: 'Harbour Street', kind: 'street', a: 'harbour', b: 'lantern', via: [[90, 142]] },
+  { key: 'harbour-n', name: 'Harbour Street', kind: 'street', a: 'lantern', b: 'evening', via: [[62, 80]] },
+  { key: 'station-s', name: 'Station Road', kind: 'street', a: 'works', b: 'station', via: [[138, 72]] },
+  { key: 'port-s', name: 'Port Road', kind: 'street', a: 'port', b: 'depot', via: [[192, 126]] },
+  { key: 'port-n', name: 'Port Road', kind: 'street', a: 'depot', b: 'link', via: [[178, 64]] },
+  { key: 'cargo', name: 'Cargo Road', kind: 'road', a: 'port', b: 'terminal', via: [[224, 140], [240, 88], [232, 52]] },
+  { key: 'parkstreet', name: 'Park Street', kind: 'street', a: 'evening', b: 'parkside', via: [[60, 14], [76, -28]] },
+  { key: 'orchard', name: 'Orchard Road', kind: 'street', a: 'station', b: 'orchard', via: [[134, 4], [120, -38]] },
+  { key: 'airfield', name: 'Airfield Road', kind: 'street', a: 'link', b: 'hillfoot', via: [[204, -12]] },
+  // The valley routes, the pass and the bridge over the falls
+  { key: 'west-low', name: 'West Valley Road', kind: 'road', a: 'green', b: 'fork', via: [[-150, -84]] },
+  { key: 'west-high', name: 'West Valley Road', kind: 'road', a: 'fork', b: 'summit', bridge: undefined,
+    via: [[-196, -146], [-206, -166], [-188, -178], [-140, -166], [-108, -172], [-104, -192], [-130, -204], [-172, -206], [-200, -218], [-196, -240], [-164, -246], [-122, -240], [-94, -246], [-88, -266]] },
+  { key: 'pass', name: 'Falls Bridge', kind: 'road', a: 'summit', b: 'falls', via: [[-30, -286, 56], [8, -272, 53], [36, -264, 51.5]], bridge: { style: 'pass', reach: 13 } },
+  { key: 'east-high', name: 'East Valley Road', kind: 'road', a: 'village', b: 'falls', flip: true,
+    via: [[176, -170], [168, -192], [134, -186], [96, -178], [76, -192], [92, -210], [130, -216], [150, -232], [132, -250], [96, -252]] },
+  { key: 'east-low', name: 'East Valley Road', kind: 'road', a: 'orchard', b: 'village', via: [[124, -108], [134, -132]], flip: true },
+  { key: 'terrace', name: 'Terrace Road', kind: 'street', a: 'hillfoot', b: 'village', via: [[206, -92], [186, -128]] },
+];
+
+/** A path starts and ends at a path junction, or on the pavement of a road near a point. */
+export type PathEnd = string | { road: string; near: [number, number] };
+export interface PathPlan {
+  key: string; name: string; kind: RoadKind; a: PathEnd; b: PathEnd;
+  via?: [number, number, number?][];
+  bridge?: { style: BridgeStyle; reach: number };
+}
+
+export const PATH_NODES: Record<string, NodePlan> = {
+  willow: { x: -39, z: -20, y: 5.6, name: 'Willow Bank' },
+  lawn: { x: -10, z: 14, y: 5.8, name: 'Lawn Gate' },
+  gardens: { x: 34, z: 12, y: 5.8, name: 'Rose Gate' },
+  pond: { x: 42, z: -32, y: 6.4, name: 'Pond Corner' },
+  bandstand: { x: 2, z: -46, y: 6.8, name: 'Bandstand' },
+};
+
+export const PATHS: PathPlan[] = [
+  { key: 'river-s', name: 'River Path', kind: 'bikeway', a: { road: 'corniche-h', near: [22, 156] }, b: { road: 'market-b', near: [-10, 54] }, via: [[6, 142], [-8, 118], [-22, 92], [-20, 68]] },
+  { key: 'river-n', name: 'River Path', kind: 'bikeway', a: { road: 'market-b', near: [-14, 34] }, b: 'willow', via: [[-24, 14]] },
+  { key: 'river-p', name: 'River Path', kind: 'bikeway', a: 'willow', b: { road: 'park-b', near: [-12, -78] }, via: [[-36, -44], [-22, -64]] },
+  { key: 'willow', name: 'Willow Footbridge', kind: 'path', a: { road: 'mill', near: [-88, -20] }, b: 'willow', via: [[-74, -22, 6.4], [-58, -22, 6.4]], bridge: { style: 'foot', reach: 2.5 } },
+  { key: 'park-1', name: 'Park Loop', kind: 'path', a: 'lawn', b: 'gardens', via: [[12, 18]] },
+  { key: 'park-2', name: 'Park Loop', kind: 'path', a: 'gardens', b: 'pond', via: [[46, -8]] },
+  { key: 'park-3', name: 'Park Loop', kind: 'path', a: 'pond', b: 'bandstand', via: [[24, -48]] },
+  { key: 'park-4', name: 'Park Loop', kind: 'path', a: 'bandstand', b: 'lawn', via: [[-14, -26], [-16, -4]] },
+  { key: 'park-w', name: 'Willow Walk', kind: 'path', a: 'willow', b: 'bandstand', via: [[-20, -36]] },
+  { key: 'park-s', name: 'Bridge Gate', kind: 'path', a: 'lawn', b: { road: 'market-d', near: [18, 38] }, via: [[4, 26]] },
+  { key: 'park-e', name: 'Rose Gate', kind: 'path', a: 'gardens', b: { road: 'parkstreet', near: [58, 14] } },
+  { key: 'park-ne', name: 'Pond Gate', kind: 'path', a: 'pond', b: { road: 'park-m', near: [52, -66] } },
+  { key: 'park-n', name: 'North Gate', kind: 'path', a: 'bandstand', b: { road: 'park-m', near: [12, -76] } },
+  { key: 'tailor', name: "Tailor's Passage", kind: 'path', a: { road: 'fig', near: [-140, 104] }, b: { road: 'bakers', near: [-80, 104] }, via: [[-110, 112]] },
+  { key: 'chapel-steps', name: 'Chapel Steps', kind: 'path', a: { road: 'chapel', near: [-140, -8] }, b: { road: 'mill', near: [-100, 4] }, via: [[-118, -4]] },
+  { key: 'print', name: 'Print Alley', kind: 'path', a: { road: 'lantern-w', near: [36, 94] }, b: { road: 'market-d', near: [36, 50] }, via: [[30, 72]] },
+  { key: 'fountain', name: 'Fountain Passage', kind: 'path', a: { road: 'lantern-e', near: [100, 106] }, b: { road: 'market-e', near: [96, 62] }, via: [[104, 84]] },
+  { key: 'beachwalk', name: 'Beach Walk', kind: 'bikeway', a: { road: 'corniche-w', near: [-206, 172] }, b: { road: 'corniche-b', near: [-92, 182] }, via: [[-180, 186, 2.6], [-146, 191, 2.2], [-114, 192, 2.4]] },
+  { key: 'forest-w', name: 'Forest Trail', kind: 'trail', a: { road: 'west-low', near: [-146, -92] }, b: { road: 'east-low', near: [120, -106] },
+    via: [[-116, -108, 18], [-78, -132, 17], [-50, -156, 15.8], [-18, -160, 15.6], [14, -140, 14], [54, -122, 13], [90, -112, 13]], bridge: { style: 'foot', reach: 3 } },
+];
+
+/** The river, from the mountains to the ocean: x, z, half width, water level. */
+export const RIVER: [number, number, number, number][] = [
+  [14, -420, 4, 66], [12, -352, 4, 60], [10, -318, 4, 54], [20, -300, 4.4, 49],
+  [22, -286, 5.4, 33], [10, -248, 5, 27], [-24, -212, 5.4, 19.5], [-34, -170, 6, 12.8], [-12, -130, 6.4, 8.6],
+  [-34, -92, 7.2, 5.4], [-62, -46, 8, 3.9], [-60, 2, 8.6, 2.9], [-38, 44, 9, 2.1], [-46, 92, 10, 1.4],
+  [-28, 134, 12, 0.8], [-10, 164, 15, 0.46], [-4, 200, 20, 0.38], [0, 250, 32, 0.3],
+];
+
+/** The shoreline, west to east: x, z. South of it is the ocean. */
+export const COAST: [number, number][] = [
+  [-900, 40], [-460, 120], [-330, 160], [-280, 186], [-238, 200], [-190, 212], [-130, 217], [-70, 214], [-24, 206],
+  [24, 200], [80, 196], [150, 192], [216, 188], [290, 184], [360, 170], [520, 130], [900, 60],
+];
+
+export interface DistrictPlan { id: string; name: string; note: string; x: number; z: number; r: number; tint: number }
+export const DISTRICTS: DistrictPlan[] = [
+  { id: 'downtown', name: 'Downtown', note: 'Lantern Street, Harbour Street and Evening Square', x: 76, z: 82, r: 62, tint: 0xd99a5b },
+  { id: 'park', name: 'Central Park', note: 'Lawns, the pond and the river path', x: 14, z: -20, r: 46, tint: 0x7faf62 },
+  { id: 'oldtown', name: 'Old Town', note: "Bakers' Row, Fig Lane and Chapel Lane", x: -120, z: 46, r: 64, tint: 0xc77a58 },
+  { id: 'hill', name: 'West Hill', note: 'Hillside homes along Hill Road', x: -232, z: -30, r: 56, tint: 0xb9a36a },
+  { id: 'beach', name: 'Willow Beach', note: 'The broad beach below the Corniche', x: -140, z: 190, r: 62, tint: 0xe9cf93 },
+  { id: 'marina', name: 'Marina', note: 'Harbour Bridge and the boats', x: 66, z: 178, r: 48, tint: 0x6fa9b8 },
+  { id: 'orchard', name: 'Orchard Park', note: 'Family homes near the park', x: 130, z: -30, r: 46, tint: 0xa9bd6e },
+  { id: 'village', name: 'Hillside Village', note: 'Terraces below the mountain', x: 160, z: -128, r: 46, tint: 0xc08f6f },
+  { id: 'industry', name: 'Port & Works', note: 'Workshops, warehouses and the port', x: 158, z: 116, r: 48, tint: 0x8d99a0 },
+  { id: 'airport', name: 'Airport', note: 'The terminal and the runway by the sea', x: 262, z: 40, r: 60, tint: 0x9fb6c6 },
+  { id: 'mountain', name: 'Cloud Pass', note: 'Hairpins, the falls and the summit lookout', x: -40, z: -250, r: 90, tint: 0x7f94a0 },
+];
+
+/** Ground levelled for something other than a road: a rectangle turned by `rot`. */
+export interface PadPlan { key: string; x: number; z: number; w: number; d: number; rot: number; y: number }
+export const PADS: PadPlan[] = [
+  { key: 'runway', x: 296, z: 40, w: 44, d: 252, rot: 0, y: 4.4 },
+  { key: 'terminal', x: 260, z: 34, w: 36, d: 96, rot: 0, y: 4.5 },
+];
+
+/** Where a new visitor starts: on the pavement at Bridge Place, facing downtown. */
+export const SPAWN = { x: 17, z: 36.4, rot: 1.2 };
