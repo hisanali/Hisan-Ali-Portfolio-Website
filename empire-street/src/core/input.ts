@@ -11,9 +11,17 @@ export class Input {
   get enabled(){return this.active;}
   set enabled(value:boolean){
     this.active=value;
-    if(!value)this.reset();
+    if(!value){this.reset();this.showReverse(false);}
+  }
+  private reverseTouch:number|null=null;
+  private reverseButton=document.createElement('button');
+  get reversing(){return this.enabled&&(this.reverseTouch!==null||this.keys.has('r'));}
+  showReverse(show:boolean){
+    if(!show)this.reverseTouch=null;
+    if(this.reverseButton.hidden===show)this.reverseButton.hidden=!show;
   }
   private reset(){
+    this.reverseTouch=null;
     this.keys.clear();this.fingers.clear();this.pinch=0;this.release();
     this.x=this.y=0;this.keyboardTravel=false;
   }
@@ -42,6 +50,20 @@ export class Input {
   private pinch = 0;
 
   constructor(private area: HTMLElement) {
+    const reverse=this.reverseButton;
+    reverse.className='reverse-drive';
+    reverse.textContent='R · Reverse';
+    reverse.hidden=true;
+    reverse.onpointerdown=e=>{
+      if(!this.enabled||this.reverseTouch!==null)return;
+      e.preventDefault();
+      reverse.setPointerCapture(e.pointerId);
+      this.reverseTouch=e.pointerId;
+    };
+    reverse.onlostpointercapture=reverse.onpointerup=reverse.onpointercancel=e=>{
+      if(this.reverseTouch===e.pointerId)this.reverseTouch=null;
+    };
+    document.body.append(reverse);
     this.base = document.createElement('div');
     this.base.className = 'joy-base';
     this.knob = document.createElement('div');

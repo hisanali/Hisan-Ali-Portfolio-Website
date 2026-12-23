@@ -115,9 +115,17 @@ export function skyDome(horizon: THREE.Color) {
         if(spring>.001){
           float az=atan(-ray.x,ray.z);
           float alt=asin(clamp(ray.y,-1.,1.));
-          vec2 at=vec2(.5+.68*az+.018*sin(wind*4.),alt*1.38+.01);
-          float fade=smoothstep(.0,.075,alt)*(1.-smoothstep(.55,.70,alt))*(1.-smoothstep(.53,.70,abs(az)));
-          sky=mix(sky,texture2D(sakuraSky,at).rgb,fade*spring);
+          // Four mirrored banks meet continuously around the horizon.
+          float sweep=asin(sin(2.*az+wind*.16))/1.571;
+          vec2 at=vec2(.5+.48*sweep,alt*1.31+.04+.028*sin(3.*az+wind));
+          float fade=smoothstep(.0,.085,alt)*(1.-smoothstep(.51,.69,alt));
+          vec3 cloudPaint=texture2D(sakuraSky,at).rgb;
+          float pearl=dot(cloudPaint,vec3(.25,.62,.13));
+          float lowSun=1.-smoothstep(.0,.46,abs(sunDir.y));
+          vec3 tint=mix(vec3(1.),vec3(1.32,.72,.64),lowSun);
+          vec3 lit=mix(cloudPaint*tint,pearl*vec3(.51,.63,.82),cover);
+          vec3 dusk=pearl*vec3(.055,.075,.17)+horizon*.15;
+          sky=mix(sky,mix(dusk,lit,daylight),fade*spring*(.38+.62*daylight));
         }
         sky += beam*light*(1.-.9*opacity)*smoothstep(-.035,.045,ray.y);
         gl_FragColor = vec4(sky,1.);

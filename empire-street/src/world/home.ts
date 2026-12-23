@@ -243,7 +243,7 @@ export class Home {
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
     if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
     else if (this.level === 'upper') pl.y = HOME.storey;
-    else pl.y = pl.x>=620?-.12:ridgeHeight(pl.x) + bridgeRise(pl.x,pl.z) + (pl.x<westEdge+20?-.03:pl.z > 0 ? vehicleGround(pl.z) : 0);
+    else pl.y = pl.x>=620?-.12:ridgeHeight(pl.x,pl.z) + bridgeRise(pl.x,pl.z) + (pl.x<westEdge+20?-.03:pl.z > 0 || (pl.x>=-61 && pl.x<=477 && pl.z>=-34 && pl.z< -13) ? vehicleGround(pl.z) : 0);
   }
 
   private updateView() {

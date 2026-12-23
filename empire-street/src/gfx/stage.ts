@@ -1,3 +1,4 @@
+import {ridgeSlope} from '../config/ridge';
 import * as THREE from 'three';
 import { gradeWorld, skyDome } from './color-grade';
 import type { WeatherKind } from '../config/types';
@@ -316,6 +317,17 @@ export class Stage {
     return out.set(x - Math.sin(this.yaw) * ahead, 0, z - Math.cos(this.yaw) * ahead);
   }
 
+  overlook(x:number,y:number,z:number,dt:number,zoom=false){
+    const cam=this.camera;
+    this.focus.set(x,0,z);this.focusY=y;
+    this.behind=true;
+    cam.position.set(x,y+5.5,z-3.47);
+    cam.fov=zoom?23:Math.min(111,Math.max(44,2*Math.atan(.94/cam.aspect)*180/Math.PI));
+    cam.far=135;cam.updateProjectionMatrix();
+    cam.lookAt(zoom?(x< -426?-447:-398):-426,y-7,-290);
+    this.placeSun();this.fall(dt);
+  }
+
   snapTo(x: number, z: number) {
     this.behind = false;
     this.lead(this.focus, x, z);
@@ -401,8 +413,11 @@ export class Stage {
 
     const portrait=import.meta.env.DEV&&this.castCloseup;
     const distance=THREE.MathUtils.lerp(flat,portrait?(cam.aspect<1?1.55:1.22):2.8,mix);
-    const height=THREE.MathUtils.lerp(lift,portrait?1.49:1.32,mix);
-    const target=THREE.MathUtils.lerp(aim,portrait?1.38:.92,mix);
+    const onDeck=THREE.MathUtils.smoothstep(-z,212,219)*(1-THREE.MathUtils.smoothstep(Math.abs(x+426),9,14));
+    const grade=tracking&&!this.manualLook&&z< -44&&x< -210?Math.tan(ridgeSlope(x,z))*sx:0;
+    this.passPitch=THREE.MathUtils.damp(this.passPitch,grade,6,dt);
+    const height=THREE.MathUtils.lerp(lift,portrait?1.49:1.32,mix)+onDeck*.85+distance*this.passPitch*.72;
+    const target=THREE.MathUtils.lerp(aim,portrait?1.38:.92,mix)-ahead*this.passPitch*.72;
     const lead=ahead*(1-mix);
     cam.position.set(this.focus.x+sx*distance,this.focusY+height,this.focus.z+sz*distance);
     this.pitch=Math.atan2(height-target,distance+lead);
@@ -511,7 +526,9 @@ export class Stage {
   }
 
   /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
+  private skyBlend=0;
   private springLight=0;
+  private passPitch=0;
   private loadingSpringSky=false;
   private fall(dt: number) {
     const fog=this.scene.fog as THREE.Fog;
@@ -620,17 +637,18 @@ export class Stage {
     // shadow footprint stays inside its atlas even at the horizon.
     const east=clock<.27 || clock>.83
       ? -Math.cos(Math.PI*((clock+.17)%1)/.44) : Math.cos(angle);
-    const spring=(1-THREE.MathUtils.smoothstep(Math.hypot(Math.max(0,Math.abs(this.focus.x-6)-33),this.focus.z-90),26,52))
+    const garden=(1-THREE.MathUtils.smoothstep(Math.hypot(Math.max(0,Math.abs(this.focus.x-6)-33),this.focus.z-90),26,52))
       *day*(1-this.cloud)*(1-this.mist)*(1-cover);
+    const spring=Math.max(garden,.55*day*(1-this.cloud)*(1-this.mist)*(1-cover));
     this.springLight=spring;
-    if(spring>.001&&!this.loadingSpringSky){
+    if(!this.loadingSpringSky){
       this.loadingSpringSky=true;
       new THREE.TextureLoader().load(new URL('./sakura-sky.jpg',import.meta.url).href,texture=>{
         texture.colorSpace=THREE.SRGBColorSpace;
         dome.sakuraSky.value=texture;
       });
     }
-    dome.spring.value=dome.sakuraSky.value?spring:0;
+    dome.spring.value=this.skyBlend*(1-.68*this.mist)*(1-.4*cover);
     if(spring>0){
       this.sun.color.lerp(cA.set(0xffc18a),spring*.68);
       this.sun.intensity*=1+spring*.82;
@@ -689,6 +707,7 @@ export class Stage {
   }
 
   render(frameMs: number, dt: number) {
+    if(this.sky.material.uniforms.sakuraSky.value)this.skyBlend=Math.min(1,this.skyBlend+dt*.9);
     this.sky.visible = this.behind;
     this.frameAvg += (Math.min(100, frameMs) - this.frameAvg) * 0.05;
     // A paced 30 Hz browser keeps delivering 33 ms frames even at the

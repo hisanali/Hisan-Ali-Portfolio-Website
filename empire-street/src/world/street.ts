@@ -1364,7 +1364,8 @@ export class Street {
     const px = GATES[6].x;
     b.box(13.38, 0.02, 12.01, TERRAZZO, px, 0, -5.995);
     for (let i = 0; i < 6; i++) b.box(13.4, 0.006, 0.08, TERRAZZO_D, px, 0.02, -1 - i * 2);
-    // a globe on a plinth, ringed by flags
+    // Leave the centre aisle clear from the gate to the highway.
+    b.push(-4.9,0,0);
     b.cyl(1.3, 1.45, 0.6, 0x39404d, px, 0, -7.2, { seg: 16 });
     b.cyl(1.36, 1.36, 0.06, GILT, px, 0.6, -7.2, { seg: 16 });
     b.cyl(0.12, 0.16, 0.7, GILT, px, 0.66, -7.2, { seg: 8 });
@@ -1373,16 +1374,18 @@ export class Street {
       b.sphere(s, 0x57c785, px + x, y, -7.2 + z, { seg: 8, sz: 0.5 });
     }
     b.torus(1.2, 0.05, GILT, px, 2.3, -7.2, { rx: Math.PI / 2 - 0.4, seg: 24 });
+    b.pop();
     const flags = [0xe2507a, 0xffc23d, 0x4c8df6, 0x2fa66a, 0xe8503a, 0xa36bf2, 0x29b6c9];
     for (let i = 0; i < 7; i++) {
       const x = px - 6 + i * 1.52;
+      if(Math.abs(x-px)<3.4)continue;
       b.cyl(0.07, 0.07, 6.2, 0xdfe3ea, x, 0, -11.2, { seg: 6 });
       b.box(1.1, 0.68, 0.03, flags[i], x + 0.58, 5.2, -11.2);
       b.box(1.12, 0.16, 0.035, 0xffffff, x + 0.58, 5.46, -11.2);
     }
     M.topiary(b.push(px - 5.6, 0, -3.0), 1.1); b.pop();
     M.topiary(b.push(SKYLINE.visitorSecurity.x + 2.39, 0, -3.1), 1.1); b.pop();
-    M.bench(b.push(px - 4.0, 0, -6.0, Math.PI / 2)); b.pop();
+    this.obstacles.push({x0:px-6.35,x1:px-3.45,z0:-8.65,z1:-5.75});
     M.bench(b.push(px + 3.65, 0, -5.45, -Math.PI / 2)); b.pop();
     this.arch(b, GATES[6]);
     this.add(b);
@@ -1491,7 +1494,9 @@ export class Street {
       { x0: BEACH_SWIM.x1, x1: SEAFRONT.right, z0: -135, z1: BEACH_SWIM.z1 },
       { x0: BEACH_SWIM.x0, x1: BEACH_SWIM.x1, z0: -135, z1: BEACH_SWIM.z0 },
       { x0: WORLD_X0-3, x1: WORLD_X0, z0: -70, z1: 52 }, this.eastWall,
-      { x0: WORLD_X0-3, x1: SEAFRONT.left, z0: -135, z1: -68 },
+      { x0: WORLD_X0-3, x1: -631, z0: -244, z1: -68 },
+      { x0: -221, x1: SEAFRONT.left, z0: -244, z1: -68 },
+      { x0: -632, x1: -220, z0: -244, z1: -226 },
       { x0: SEAFRONT.right, x1: 620, z0: -135, z1: -68 },
       { x0: WORLD_X0-3, x1: -60, z0: 49, z1: 215 },
       { x0: -60, x1: -43, z0: 83, z1: 215 },

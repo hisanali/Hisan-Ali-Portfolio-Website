@@ -5,6 +5,7 @@ import {carMesh} from '../gfx/models';
 import {vehicleLamps,setCarSignals} from '../gfx/night';
 import {sweepGlass} from '../gfx/wipers';
 import {signMesh} from '../gfx/labels';
+import {tourTraffic,passCyclist} from './pass-traffic';
 import {ridgeHeight} from '../config/ridge';
 import {ROAD} from '../config/road';
 import type {Site} from './site';
@@ -118,11 +119,13 @@ class Resident{
 }
 
 export class CityLife{
+  private tours:ReturnType<typeof tourTraffic>;
   private residents:Resident[]=[];
   private neighbours=Array.from({length:16},()=>({...randomLook(),bag:0}));
   private shutters=new Map<Site,THREE.Mesh>();
   private stalls=[-40.8,-228,-460,-575];
   constructor(private street:Street,private scene:THREE.Scene){
+    this.tours=tourTraffic(scene,street);
     for(const [x,offset] of [[-591,0],[-511,9]])this.residents.push(new Resident(x,offset,scene,street));
     const b=new Builder();
     for(const x of this.stalls){
@@ -152,6 +155,20 @@ export class CityLife{
   }
   draw(chars:CharacterRenderer,sites:Site[],player:Point,clock:number,time:number,dt:number,blocked:Blocked){
     const rain=this.street.raining;
+    if(player.x< -130){
+      this.tours(dt,player,blocked);
+      if(clock>.24&&clock<.85){
+        for(let i=0;i<9;i++){
+          const q=passCyclist(time,i);
+          if(q.z>0||Math.hypot(q.x-player.x,q.z-player.z)>53)continue;
+          chars.draw(q.x,q.y,q.z,q.rot,this.neighbours[i],{...still,phase:time,pedal:time*6.9,wheel:time*15.23});
+        }
+        if(Math.hypot(player.x+445,player.z+215)<45){
+          chars.draw(-447,84,-215.5,0,seller,{...still,gesture:'pour',phase:time*2});
+          for(let k=0;k<3;k++)chars.draw(-439+k*5,84,-215+Math.sin(time*.6+k),.45*k,this.neighbours[k],{...still,phase:time*4,lookAround:.45*Math.cos(time+k)});
+        }
+      }
+    }
     // Only use seats actually built in the unlocked districts.
     if(Math.abs(player.z-15)<31)for(const [index,seat] of this.street.streetSeats.entries()){
       if(Math.abs(seat.x-player.x)>39||(!seat.stop&&(rain||clock<.247||clock>.86)))continue;
