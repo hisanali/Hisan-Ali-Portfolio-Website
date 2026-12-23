@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Beautiful Game · Training pitch</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Private training-pitch preview: one footballer, one ball, one goal.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="pitch" aria-label="Training pitch. Move with W A S D or arrows, hold Shift to sprint, J to pass, hold K to shoot."></canvas>
+<header><div><b>The Beautiful Game</b><span id="score"></span></div><nav><button id="cam" title="Change camera (C)"><i>Camera: </i><span id="view">Broadcast</span></button><button id="slow" aria-pressed="false" title="Slow motion (M)">Slow</button><button id="reset" title="Reset (R)">Reset</button><button id="info">Credits</button></nav></header>
+<p id="keys"><kbd>W A S D</kbd> or arrows to move · <kbd>Shift</kbd> sprint · <kbd>Q</kbd> walk · <kbd>J</kbd> pass · hold <kbd>K</kbd> to shoot · <kbd>C</kbd> camera · <kbd>M</kbd> slow motion · <kbd>R</kbd> reset</p>
+<p id="say" role="status"></p>
+<div id="power" aria-hidden="true"><i></i></div>
+<div id="touch"><div id="stick"><i id="nub"></i></div><div id="acts"><button data-hold="sprint">Sprint</button><button data-hold="pass">Pass</button><button data-hold="shoot">Shoot</button></div></div>
+<div id="load"><b>The Beautiful Game</b><span>Preparing the training pitch</span></div>
+<dialog id="credits"><h2>Credits and licences</h2>
+<p><b>Footballer.</b> Original face, build, kit, crest and boots made for this game. Body, eyes, hair and shoe base shapes come from the MakeHuman project and its community (CC0): MakeHuman team, MRT (shirt pattern), Cortu Johnstone (shorts pattern).</p>
+<p><b>Movement.</b> The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne. Retargeted, blended and foot-planted for this footballer.</p>
+<p><b>Sky and turf textures.</b> Poly Haven (CC0): Kloofendal 48d Partly Cloudy, Grass Ground.</p>
+<p><b>Rendering.</b> Three.js (MIT). The clubs, crest and ball are fictional.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<noscript>This preview needs JavaScript and WebGL.</noscript>
+<script type="module" src="game.js"></script>
+</body>
+</html>
