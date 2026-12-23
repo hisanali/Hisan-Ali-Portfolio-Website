@@ -2,7 +2,7 @@
 import { BRIDGE, CANAL, WALK } from './layout.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
-const NAMES = [['Tallow Row', 0, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17]];
+const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17]];
 /** s = pixels per metre; o: { player:[x,z,yaw], goal:[x,z], kept:Set, route:[[x,z]..] } */
 export function drawMap(cv, s, o = {}) {
   const X0 = -40, X1 = 39, Z0 = -47, Z1 = 58.5, W = (X1 - X0) * s, H = (Z1 - Z0) * s, dpr = o.dpr || 1; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);

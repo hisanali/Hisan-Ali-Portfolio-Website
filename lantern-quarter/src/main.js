@@ -168,7 +168,8 @@ function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(
 
 // ---------------------------------------------------------------- loop
 let last = 0, slow = 0, fast = 0, ema = 16, hold = 0;
-function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, raw / 1000 || 0.016); adapt(raw); frame(dt); }
+function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, Math.max(0.001, raw / 1000)); adapt(Math.max(0, raw)); // the first frame can be stamped before `last`
+  frame(dt); }
 function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);

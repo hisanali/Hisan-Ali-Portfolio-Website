@@ -33,10 +33,16 @@ export class Idle {
 }
 export const CHAIN = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'];
 function set(e, x, y, z) { e[0] = x; e[1] = y; e[2] = z; }
+// how far each joint may face away from the hips (radians): glances add to clips that already turn, and necks have limits
+const REACH = { Spine2: 0.55, Neck: 0.85, Head: 1.2 }, q4 = new Q();
+function hold(q, rig, i, lim) {
+  const r = (rig.unrest ||= [])[i] ||= new Q().setFromRotationMatrix(rig.restW[i]).invert(); T.set(0, 0, 1).applyQuaternion(q4.multiplyQuaternions(q, r));
+  const y = Math.atan2(T.x, T.z), m = Math.abs(y), k = lim * 0.6; if (m > k) q.premultiply(q4.setFromAxisAngle(UP, Math.sign(y) * (k + (lim - k) * (1 - Math.exp((k - m) / (lim - k)))) - y));
+}
 /** Apply the bends up the back, keeping each one in the wearer's axes; then shoulders and eyes. */
 export function flex(p, I, E, close) {
   const at = p.rig.at, bn = p.bones; q1.identity();
-  for (const n of CHAIN) { const o = bn[at[n]].quaternion, e = E[n]; q2.multiplyQuaternions(q1, o).premultiply(q3.setFromEuler(eu.set(e[0], e[1], e[2], 'YXZ'))); o.copy(q1.invert()).multiply(q2); q1.copy(q2); if (n === 'Spine2' && close) for (const [k, s] of [['LClavicle', 1], ['RClavicle', -1]]) { const c = bn[at[k]].quaternion; q2.multiplyQuaternions(q1, c).premultiply(q3.setFromAxisAngle(c0, s * I.lift)); c.copy(q3.copy(q1).invert()).multiply(q2); } }
+  for (const n of CHAIN) { const o = bn[at[n]].quaternion, e = E[n]; q2.multiplyQuaternions(q1, o).premultiply(q3.setFromEuler(eu.set(e[0], e[1], e[2], 'YXZ'))); if (REACH[n]) hold(q2, p.rig, at[n], REACH[n]); o.copy(q1.invert()).multiply(q2); q1.copy(q2); if (n === 'Spine2' && close) for (const [k, s] of [['LClavicle', 1], ['RClavicle', -1]]) { const c = bn[at[k]].quaternion; q2.multiplyQuaternions(q1, c).premultiply(q3.setFromAxisAngle(c0, s * I.lift)); c.copy(q3.copy(q1).invert()).multiply(q2); } }
   if (close && !p.isFar) for (const k of ['LEye', 'REye']) { const i = at[k]; if (i === undefined) continue; const o = bn[i].quaternion; q2.multiplyQuaternions(q1, o).premultiply(q3.setFromEuler(eu.set(-I.eyeY, I.eye, 0, 'YXZ'))); o.copy(q3.copy(q1).invert()).multiply(q2); }
 }
 const c0 = new V(0, 0, 1);

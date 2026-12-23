@@ -125,7 +125,7 @@ export class Person {
     // ---- standing: pick clips and crossfade between takes
     if (!this.clip || this.lastAct !== this.act || this.ct > this.clip.dur * this.loops) { const nx = this.idleClip(); this.prev = this.clip; this.pt = this.ct || 0; this.clip = nx; this.ct = this.prev ? 0 : Math.random() * nx.dur; this.loops = nx.dur < 5 ? 2 : 1; this.fade = this.prev ? 0 : 1; this.lastAct = this.act; }
     this.ct += dt * (this.o.pace || 1); this.pt += dt; this.fade = Math.min(1, this.fade + dt / 0.55); const wl = this.wloc = smooth(v, 0.05, 0.62), ws = 1 - wl, k = this.fade * this.fade * (3 - 2 * this.fade);
-    if (ws > 0) { const r = Math.min(1, this.reach); this.add(this.clip, (this.ct % this.clip.dur) / this.clip.dur, ws * k * (1 - r)); if (k < 1) this.add(this.prev, (this.pt % this.prev.dur) / this.prev.dur, ws * (1 - k) * (1 - r)); if (r > 0) this.add(c.take, 0.5 * r, ws * r); }
+    if (ws > 0) { const r = Math.min(1, this.reach); this.add(this.clip, (this.ct % this.clip.dur) / this.clip.dur, ws * k * (1 - r)); if (k < 1 && this.prev) this.add(this.prev, (this.pt % this.prev.dur) / this.prev.dur, ws * (1 - k) * (1 - r)); if (r > 0) this.add(c.take, 0.5 * r, ws * r); }
     // ---- moving: neighbours in speed, feet in phase
     if (wl > 0) {
       const a = S.stroll / c.stroll.dur, b = S.walk / c.walk.dur, d = S.run / c.run.dur, run = smooth(v, b * 1.25, d * 0.92), wk = smooth(v, a, b) * (1 - run), st = (1 - run) - wk, cyc = (S.stroll * st + S.walk * wk + S.run * run) * clamp(v / (a * st + b * wk + d * run), 0.62, 1.34) ** 0.55; // longer strides before faster ones

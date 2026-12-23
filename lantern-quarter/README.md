@@ -1,6 +1,6 @@
 # Lantern Quarter
 
-A third-person courier errand through a lamplit market at dusk. Static files only: no build step, no network requests beyond this folder.
+A third-person courier errand through a lamplit market at dusk. Static files only: no build step, and nothing is fetched from outside this folder.
 
 ## Preview
 
@@ -19,8 +19,8 @@ Then open http://localhost:8917/lantern-quarter/. To try it on a phone on the sa
 | Walk | W A S D or arrows | Left thumb |
 | Run | Hold Shift | Run button |
 | Look | Mouse (wheel for distance) | Right thumb |
-| Speak | E, Space, or click through | Speak button, then tap |
-| Pause, quality, sound | Esc or P | Pause button |
+| Speak or use | E, Space, or click through | Speak button, then tap |
+| Map, keepsakes, quality, sound | Esc or P | Pause button |
 
 `?q=low|medium|high` forces a picture quality. Automatic lowers resolution first, then quality, if frames run slow.
 
@@ -28,27 +28,63 @@ Then open http://localhost:8917/lantern-quarter/. To try it on a phone on the sa
 
 Marrow (Tallow Row), Warden Quill (Slackwater Quay), Ilya Venn (Needle Lane), Oona (top of the Bellstair). The clock stops during conversation; best time is kept in the browser. Afterwards, run it again or stay and wander.
 
+## Beyond the errand
+
+![Map of the quarter with the two tested loops](docs/map-routes.png)
+
+Two loops leave Tallow Row and return to it. Each takes about half a minute at a run.
+
+- **West:** Dyer's Arch, Halfmoon Garden, Heron Bridge, Slackwater towpath, then the quay and Lamp Court.
+- **East:** Cooper's Cut, Weighhouse Market, the Ropewalk, then Needle Lane.
+
+Each place has something to do, and a keepsake that appears on the pause map:
+
+| Place | Do | Keepsake |
+|---|---|---|
+| Heron Bridge landing | Float a wish lantern so that it passes under the arch | Paper wish |
+| Halfmoon Garden | Light the six garden lamps; the fireflies and barrel organ follow | Garden flame |
+| Weighhouse Market | Steady the Great Balance while it is level, three times running | True weight |
+
 ## How it is made
 
-Everything on screen is generated at load: city, people, textures, lettering and sound. There are no downloaded models or images. The only third-party code is three.js 0.188 (MIT, `vendor/`).
+The city, its shops and goods, textures, lettering and sound are generated at load. The people are skinned models, credited below.
 
 | File | Does |
 |---|---|
 | `src/layout.js` | District plan, collision, camera ray, building frontages. Change the plan here |
-| `src/city.js`, `src/geo.js` | Buildings, stalls, quay, tower, wires, merged into chunked meshes |
-| `src/gfx.js` | Baked light volume, wet paving, sky, fog, bloom and grade |
-| `src/textures.js` | Procedural surfaces, windows, signs |
-| `src/person.js`, `src/crowd.js` | Skinned characters, walk and run, pedestrian routes |
-| `src/main.js` | Player, camera, errand, quality, loop |
+| `src/city.js`, `src/places.js`, `src/geo.js` | The first district; the canal, garden and market; the geometry kit they share |
+| `src/shops.js`, `src/stock.js`, `src/produce.js`, `src/windows.js` | Furnished shop rooms and their goods, stall produce, rooms behind upper windows |
+| `src/gfx.js`, `src/fx.js`, `src/textures.js` | Baked light, wet paving, sky, bloom and grade; steam and particles; surfaces and signs |
+| `src/person.js`, `src/motion.js`, `src/cloth.js`, `src/crowd.js` | Skinned people; gait, foot planting and idles; coat simulation; routes and routines |
+| `src/pastimes.js`, `src/map.js` | The three pastimes; the pause map |
+| `src/main.js`, `src/input.js`, `src/audio.js` | Player, camera, errand, quality and loop; controls; sound |
 
-About 390 lamps light the street at a fixed cost: their light and direction are baked into two small 3D textures that every surface, person and wisp of steam samples.
+More than 450 lamps light the quarter at a fixed cost: their light and direction are baked into small 3D textures that every surface, person and wisp of steam samples.
+
+## Credits
+
+- **People and body motion:** adapted from the [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), copyright 2020 Microsoft, MIT licence (`assets/LICENSE-rocketbox.txt`). Changes: reduced meshes and textures, trimmed skeletons, new coats, hats, aprons and scarves, retimed clips.
+- **three.js 0.188:** MIT licence, in `vendor/`.
+
+The models were prepared in Blender 5.3 through its Python module. To rebuild them, clone Rocketbox, copy `tools/` into an empty working folder's subfolder, set `ROCKETBOX` to the clone, and run from that subfolder:
+
+```bash
+mkdir -p ../out
+python3 coat.py Male_Adult_07 ../coat 44 body && python3 coat.py Male_Adult_07 ../coat 36 sl
+python3 coat.py Female_Adult_09 ../coatf 40 body && python3 coat.py Female_Adult_09 ../coatf 32 sl
+python3 tailor.py Male_Adult_07 ../coat ../out/courier
+python3 wardrobe.py Male_Adult_03 ../coat ../out m && python3 wardrobe.py Female_Adult_09 ../coatf ../out f
+python3 clips.py ../out && python3 cast.py ../out
+```
+
+It needs `bpy`, `numpy`, `scipy` and `pillow`. The finished `.glb` files are already in `assets/`, so this is only for changing them.
 
 ## Tests
 
-With the server above running and Playwright available:
+With the server above running and Playwright available, from the repository root:
 
 ```bash
 node lantern-quarter/tests/playtest.cjs
 ```
 
-It plays the whole errand twice with real key presses, random-walks all six areas checking that neither player nor camera enters a wall, watches the crowd for a minute, and exercises touch.
+Add one or more names to run part of it: `errand`, `fuzz`, `fuzz2`, `west`, `east`, `pastimes`, `crowd`, `touch`. Together they play the errand twice with real key presses, walk both loops, earn all three keepsakes, random-walk every area checking that neither player nor camera enters a wall, watch the crowd for a minute, and exercise touch.

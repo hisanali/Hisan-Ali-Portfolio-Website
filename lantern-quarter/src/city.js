@@ -27,7 +27,7 @@ export function buildCity(scene, T) {
     sign: patch(new THREE.MeshStandardMaterial({ map: T.sign, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: T.sign, emissiveIntensity: 0.10 })),
     glass: patch(std('plain', { roughness: 0.32 }), { key: 'glaze' }),
     window: patch(std('plain', { roughness: 0.12 }), HOUSE),
-    leaf: patch(new THREE.MeshStandardMaterial({ map: leafAtlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.62 }), { key: 'leaf', wind: true, amp: '4.0', wrap: '0.8' }),
+    leaf: patch(new THREE.MeshStandardMaterial({ map: leafAtlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.62 }), { key: 'leaf', wind: true, amp: '4.0', wrap: '0.8', color: `if (fract(dot(floor(gl_FragCoord.xy), vec2(0.7548777, 0.5698403))) > smoothstep(0.7, 1.7, distance(cameraPosition, vWP))) discard; // thin out leaves at the lens` }),
     turf: patch(new THREE.MeshStandardMaterial({ map: turf(), vertexColors: true, roughness: 0.95 }), { key: 'turf' }),
     roof: patch(std('plain', { roughness: 0.18, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }), { key: 'roof' }),
   };
