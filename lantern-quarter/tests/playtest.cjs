@@ -68,13 +68,13 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     ok(s.min > 15 && s.clip === 0, 'crowd keeps moving for 60 s ' + JSON.stringify(s));
   };
   // in and out of both shops with the real keys, then with E held back and the thumb button instead
-  const doorway = `(id, dir) => { const L = LQ, s = lay.SHOPS.find(s => s.id === id), mid = s.door + s.dw / 2, a = lay.fromShop(s, mid, dir === 'in' ? 1.1 : -1.5), c = lay.fromShop(s, mid, 0); L.pl.pos.set(a[0], 0, a[1]); L.pl.vel.set(0, 0, 0); L.pl.yaw = L.cam.yaw = Math.atan2(c[0] - a[0], c[1] - a[1]); L.cam.pivot.set(a[0], 1.5, a[1]); step(30); return document.getElementById('prompt').hidden ? '' : document.getElementById('prompt-t').textContent; }`;
-  const leaf = `(id) => LQ.doors.list.find(d => d.s.id === id)`;
+  const doorway = `(id, dir) => { const L = LQ, s = lay.SHOPS.find(s => s.key === id), mid = s.door + s.dw / 2, a = lay.fromShop(s, mid, dir === 'in' ? 1.1 : -1.5), c = lay.fromShop(s, mid, 0); L.pl.pos.set(a[0], s.y, a[1]); L.pl.vel.set(0, 0, 0); L.pl.yaw = L.cam.yaw = Math.atan2(c[0] - a[0], c[1] - a[1]); L.cam.pivot.set(a[0], 1.5, a[1]); step(30); return document.getElementById('prompt').hidden ? '' : document.getElementById('prompt-t').textContent; }`;
+  const leaf = `(id) => LQ.doors.list.find(d => d.s.key === id)`;
   const through = async (p, id, dir, use, tag) => {
     const text = await p.evaluate(`(${doorway})('${id}','${dir}')`); ok(new RegExp(dir === 'in' ? '^Go into' : '^Leave').test(text), `${tag} ${id} ${dir}: prompt "${text}"`); await use();
     const r = await p.evaluate(`(() => { const L = LQ, d = (${leaf})('${id}'), s = d.s, w = { hand: 0, clip: 9, hop: 0, cam: 0, step: 0, seen: [] }; let lp = [L.pl.pos.x, L.pl.pos.z], lc = L.camera.position.clone(), n = 0, f = 0; L.input.k.delete('KeyW');
       step(60 * 14, i => { f = i; check(); const ph = L.doors.job?.phase; if (ph && w.seen.at(-1) !== ph) w.seen.push(ph); const q = [L.pl.pos.x, L.pl.pos.z], z = lay.toShop(s, ...q); if (i) { w.step = Math.max(w.step, Math.hypot(q[0] - lp[0], q[1] - lp[1])); w.cam = Math.max(w.cam, L.camera.position.distanceTo(lc)); } lp = q; lc.copy(L.camera.position); w.clip = Math.min(w.clip, L.doors.gap(d, z[0], z[1], d.a)); if (i > 60 && L.doors.job === null && n < 90 && d.a > 0.5) { L.input.k.add('KeyW'); n++; } else L.input.k.delete('KeyW'); if (n >= 90 && d.state === 'shut') return false; });
-      L.input.k.delete('KeyW'); const z = lay.toShop(s, L.pl.pos.x, L.pl.pos.z); return { ...w, z: +z[1].toFixed(2), sec: +(f / 60).toFixed(1), state: d.state, inside: lay.indoors(L.pl.pos.x, L.pl.pos.z)?.id ?? null, place: lay.placeName(L.pl.pos.x, L.pl.pos.z) }; })()`);
+      L.input.k.delete('KeyW'); const z = lay.toShop(s, L.pl.pos.x, L.pl.pos.z); return { ...w, z: +z[1].toFixed(2), sec: +(f / 60).toFixed(1), state: d.state, inside: lay.indoors(L.pl.pos.x, L.pl.pos.z)?.key ?? null, place: lay.placeName(L.pl.pos.x, L.pl.pos.z) }; })()`);
     ok(r.seen.join() === 'walk,reach,turn,swing' && (dir === 'in' ? r.z < -1.2 && r.inside === id : r.z > 0.8 && !r.inside), `${tag} ${id} ${dir}: walked through, "${r.place}", ${r.seen.join(' > ')}`);
     ok(r.state === 'shut', `${tag} ${id} ${dir}: closed itself, ${r.sec} s in all`); ok(r.step < 0.12 && r.clip > 0.2, `${tag} ${id} ${dir}: no teleport or clipping, longest step ${r.step.toFixed(3)} m, body to leaf ${r.clip.toFixed(2)} m, biggest camera move ${r.cam.toFixed(2)} m`);
     ok(r.cam < 0.5, `${tag} ${id} ${dir}: camera keeps up without a cut`);
@@ -88,7 +88,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
   const blocked = async () => {
     const { p, errs } = await open(); await p.click('#start');
     for (const id of ['post', 'lamps']) {
-      const r = await p.evaluate(`((id) => { const L = LQ, d = (${leaf})(id), s = d.s, out = {}; const put = (x, z) => { const a = lay.fromShop(s, x, z); L.pl.pos.set(a[0], 0, a[1]); L.pl.vel.set(0, 0, 0); }, where = () => lay.toShop(s, L.pl.pos.x, L.pl.pos.z), min = () => L.doors.gap(d, ...where(), d.a), mid = d.how.through;
+      const r = await p.evaluate(`((id) => { const L = LQ, d = (${leaf})(id), s = d.s, out = {}; const put = (x, z) => { const a = lay.fromShop(s, x, z); L.pl.pos.set(a[0], s.y, a[1]); L.pl.vel.set(0, 0, 0); }, where = () => lay.toShop(s, L.pl.pos.x, L.pl.pos.z), min = () => L.doors.gap(d, ...where(), d.a), mid = d.how.through;
         // someone standing on the sill keeps it open for as long as they like
         L.reset(); L.play(); put(mid, -0.27); d.state = 'open'; d.a = 1.66; step(600); out.sill = [d.state, +d.a.toFixed(2)]; put(mid, 2.4); step(420); out.after = d.state;
         // stepping back under a closing leaf stops it, and nobody is shoved into a wall or shut in

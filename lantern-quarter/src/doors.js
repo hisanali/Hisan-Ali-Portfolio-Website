@@ -4,17 +4,16 @@ import { FRONT, fromShop, indoors, SILL, toShop } from './layout.js';
 // The working doors of the shops one can walk into. Each is a leaf on a real hinge with a sprung lever, moved by the hand that
 // holds it; it slows for its own weight, never moves into anybody, and lets itself shut once everyone is clear.
 
-const V = THREE.Vector3, Q = THREE.Quaternion, BRASS = 0xb08a48, WIDE = 1.66, HOLD = 0.8, PIVOT = -FRONT + 0.03;
+const V = THREE.Vector3, Q = THREE.Quaternion, BRASS = 0xb08a48, WIDE = 1.62, HOLD = 0.98, PULL = 0.86, PIVOT = -FRONT + 0.03;
 const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, ease = t => t * t * (3 - 2 * t), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** How one stands to work each door, in the shop's frame: outside to push, inside to pull, and the way through. */
-const HOW = {
-  post: { hinge: -1, out: [1.50, 0.22, 0.02], in: [2.00, -0.83, -0.10], pull: HOLD, face: [0.02, 0.10], through: 1.46, bell: true, pitch: 1 },
-  lamps: { hinge: 1, out: [1.26, 0.29, -0.40], in: [0.90, -0.61, 5], pull: 0.33, face: [-0.50, -0.42], through: 1.50, bell: false, pitch: 0.72 },
-};
+/** How one stands to work a door, in the shop's frame. Every leaf hangs on the left as seen from the street and opens inwards, so
+ *  the lever comes to the right hand from both sides: pushed on the way in, pulled on the way out. */
+const PITCH = { post: 1, lamps: 0.72 }, BELLS = new Set(['post', 'bakery', 'physic', 'tea', 'candles', 'curio', 'maps', 'books', 'seed', 'stamps', 'quilts', 'umbrellas', 'clocks']);
+const stance = s => ({ hinge: -1, out: [s.door + 0.56, 0.30, 0.0], in: [s.door + 1.16, -0.86, -0.12], face: [0.0, 0.10], through: s.door + 0.61, bell: BELLS.has(s.id), pitch: PITCH[s.key] ?? 0.76 + ((s.key.charCodeAt(1) * 3 + s.key.length) % 7) * 0.05 });
 
 function hang(scene, room, city) {
-  const s = room.walk, how = HOW[s.id], g = new THREE.Group(), leaf = new THREE.Group(), n = -how.hinge, w = s.dw - 0.012, h = 2.2 - SILL - 0.012, t = 0.05, K = new Kit(), P = room.paint, W = room.trim; K.tag = 0;
+  const s = room.walk, how = stance(s), g = new THREE.Group(), leaf = new THREE.Group(), n = -how.hinge, w = s.dw - 0.012, h = 2.2 - SILL - 0.012, t = 0.05, K = new Kit(), P = room.paint, W = room.trim; K.tag = 0;
   g.applyMatrix4(room.frame); leaf.position.set(how.hinge < 0 ? s.door + 0.006 : s.door + s.dw - 0.006, SILL + 0.006, PIVOT); g.add(leaf); scene.add(g);
   { const k = new Kit(), z = PIVOT + t / 2 + 0.004; k.tag = 0; for (const x of [s.door, s.door + s.dw - 0.028]) k.box('wood', x, SILL, z, 0.028, 2.2 - SILL, 0.022, W); k.box('wood', s.door, 2.2 - 0.034, z, s.dw, 0.034, 0.022, W, { swap: true }); k.build(g, city.mats); } // the bead the leaf shuts against
   // the leaf, laid out from the hinge edge; z 0 is the pin, the street side is +z
@@ -38,8 +37,8 @@ function hang(scene, room, city) {
 }
 
 export class Doors {
-  constructor(scene, city, sound) { this.list = city.shops.list.filter(r => r.walk).map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1) }; }
-  reset() { this.job = null; this.hand.k = 0; this.k = 0; this.shop = null; this.squeeze = 0; for (const d of this.list) { d.a = d.v = d.lever = d.clear = d.ba = d.bv = 0; d.held = false; d.state = 'shut'; this.pose(d); } }
+  constructor(scene, city, sound) { this.list = city.shops.list.filter(r => r.walk).map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
+  reset() { this.job = null; this.show = this.pass = 0; this.hand.k = this.hand.lean = this.hand.twist = this.hand.nod = 0; this.k = 0; this.shop = null; this.squeeze = 0; for (const d of this.list) { d.a = d.v = d.lever = d.clear = d.ba = d.bv = 0; d.held = false; d.state = 'shut'; this.pose(d); } }
   yaw(d, dx, dz) { const a = fromShop(d.s, 0, 0), b = fromShop(d.s, dx, dz); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
   /** Distance from a point in the shop's frame to the leaf at angle `a`, and the nearest point on it. */
   gap(d, x, z, a) { const cx = d.n * Math.cos(a), cz = -Math.sin(a), px = x - d.hx, pz = z - PIVOT, t = clamp(px * cx + pz * cz, 0, d.w); this.nx = px - cx * t; this.nz = pz - cz * t; return Math.hypot(this.nx, this.nz); }
@@ -68,25 +67,32 @@ export class Doors {
     const j = this.job; if (!j) return null; const { d, out } = j, [x, z] = toShop(d.s, pl.pos.x, pl.pos.z); j.t += dt; let tx = j.at[0], tz = j.at[1], turn = this.yaw(d, j.at[2] * 1.0, out ? -1 : 1), top = 1.5;
     if (m.mag > 0.4) { const to = this.yaw(d, d.s.door + d.s.dw / 2 - x, (out ? -0.6 : 0.6) - z), go = Math.atan2(-m.y * Math.sin(yaw) - m.x * Math.cos(yaw), -m.y * Math.cos(yaw) + m.x * Math.sin(yaw)); j.away = Math.cos(go - to) < -0.3 ? j.away + dt : 0; } else j.away = 0;
     if (j.away > 0.12) { this.let(j); return null; } // walking off lets go
-    if (j.phase === 'walk') { const e = Math.hypot(tx - x, tz - z), w = Math.abs(wrap(turn - pl.yaw)); if (e < 0.07 && w < 0.35) { j.phase = 'reach'; j.t = 0; } else if (j.t > 2) { if (e < 0.22) { j.phase = 'reach'; j.t = 0; } else { this.let(j); return null; } } }
-    else if (j.phase === 'reach') { if (j.t > 0.42) { j.phase = 'turn'; j.t = 0; this.sound.latch(0, d.how.pitch); } }
-    else if (j.phase === 'turn') { d.lever = ease(Math.min(1, j.t / 0.24)); if (j.t > 0.30) { j.phase = 'swing'; j.t = 0; d.held = true; d.state = 'opening'; d.stuck = 0; } }
+    if (j.phase === 'walk') { const e = Math.hypot(tx - x, tz - z), w = Math.abs(wrap(turn - pl.yaw)); j.arm = e < 0.6 && w < 0.8; // the hand goes out over the last step
+      if (e < 0.09 && w < 0.35 && this.hand.k > 0.55) { j.phase = 'reach'; j.t = 0; } else if (j.t > 2) { if (e < 0.24) { j.phase = 'reach'; j.t = 0; } else { this.let(j); return null; } } }
+    else if (j.phase === 'reach') { if (this.hand.k >= 1) { j.phase = 'turn'; j.t = 0; this.sound.latch(0, d.how.pitch); } }
+    else if (j.phase === 'turn') { d.lever = ease(Math.min(1, j.t / 0.14)); if (j.t > 0.15) { j.phase = 'swing'; j.t = 0; d.held = true; d.state = 'opening'; d.stuck = 0; } }
     else if (j.phase === 'swing') {
-      if (out) { const u = ease(clamp((d.a - 0.12) / 0.75, 0, 1)); tx += (d.how.through - tx) * Math.min(1, u * 1.6); tz -= d.lx * Math.sin(Math.min(d.a + d.v * 0.14, HOLD)); top = 1.5; turn = this.yaw(d, d.how.face[0] * (1 - u) + d.how.face[1] * u, -1); } else { const u = d.how.pull < HOLD ? 0 : ease(clamp((d.a - 0.25) / 0.55, 0, 1)), hx = d.hx + d.n * d.lx * Math.cos(d.a), hz = PIVOT - d.lx * Math.sin(d.a); turn = this.yaw(d, j.at[2] * (1 - u) + (hx - x) * u, 1 - u + Math.max(0.12, hz - z + 0.25) * u); }
-      if (d.a > (out ? HOLD : d.how.pull) || d.stuck > 0.9 || j.t > 3) { this.let(j); return null; }
+      if (out) { const u = ease(clamp((d.a - 0.10) / 0.6, 0, 1)); tx += (d.how.through - tx) * u; tz -= d.lx * Math.sin(Math.min(d.a + d.v * 0.12, HOLD)) * 0.97; top = 1.6; turn = this.yaw(d, d.how.face[0] * (1 - u) + d.how.face[1] * u, -1); }
+      else { const u = ease(clamp((d.a - 0.2) / 0.6, 0, 1)); tx += 0.05 * u; tz -= 0.07 * Math.sin(Math.min(1, d.a / PULL) * Math.PI); const hx = d.hx + d.n * d.lx * Math.cos(d.a), hz = PIVOT - d.lx * Math.sin(d.a); turn = this.yaw(d, j.at[2] * (1 - u) + (hx - x) * u * 0.8, 1 - u + Math.max(0.3, hz - z + 0.45) * u); } // drawn past one's side, leaning back a little
+      if (d.a > (out ? HOLD : PULL)) { d.held = false; d.state = 'open'; j.phase = 'pass'; j.t = 0; } else if (d.stuck > 0.9 || j.t > 3) { this.let(j); return null; }
     }
-    const ex = tx - x, ez = tz - z, e = Math.hypot(ex, ez), v = Math.min(top, e * (j.phase === 'swing' ? 9 : 5.5)) / (e || 1), a = fromShop(d.s, 0, 0), b = fromShop(d.s, ex * v, ez * v); return { vx: b[0] - a[0], vz: b[1] - a[1], yaw: j.phase === 'walk' && e > 0.35 ? Math.atan2(b[0] - a[0], b[1] - a[1]) : turn };
+    if (j.phase === 'pass') { // and on through, unless the player would rather steer
+      const end = out ? -1.25 : 0.95; tx = d.how.through; tz = out ? end - 0.4 : z < -0.52 && Math.abs(x - tx) > 0.10 ? -0.50 : end + 0.4; top = 1.45; turn = this.yaw(d, clamp(tx - x, -0.7, 0.7), clamp(tz - z, -1, 1) || (out ? -1 : 1)); if (m.mag > 0.4 && (out ? z < -0.42 : z > -0.18) || (out ? z < end : z > end) || j.t > 2.4 || d.stuck > 0.9) { this.let(j); return null; }
+    }
+    const ex = tx - x, ez = tz - z, e = Math.hypot(ex, ez), v = Math.min(top, e * (j.phase === 'swing' ? 9 : 4.5)) / (e || 1), a = fromShop(d.s, 0, 0), b = fromShop(d.s, ex * v, ez * v); return { vx: b[0] - a[0], vz: b[1] - a[1], yaw: j.phase === 'walk' && e > 0.45 ? Math.atan2(b[0] - a[0], b[1] - a[1]) : turn };
   }
+  /** Handles, bolts and bells are not worth drawing from across the square, nor a leaf from behind its own wall. */
+  trim(d, cam) { const [x, z] = toShop(d.s, cam.x, cam.z), far = Math.hypot(x - d.hx, z), fine = far < 13; d.leaf.visible = d.room.inside || z > PIVOT - 0.1; d.spin.visible = d.bolt.visible = fine; if (d.bell) d.bell.parent.visible = fine && (d.room.inside || z > 0); if (d.soft !== fine) { d.soft = fine; d.leaf.traverse(m => { if (m.isMesh && m.name !== 'pane') m.castShadow = fine; }); } }
   let(j) { j.d.held = false; if (j.d.state === 'opening') j.d.state = 'open'; this.job = null; }
   update(dt, pl, crowd, cam) {
     const inside = indoors(pl.pos.x, pl.pos.z); this.shop = inside; this.k = damp(this.k, inside ? 1 : 0, 2.6, dt); this.open = 0; this.squeeze = damp(this.squeeze, 0, this.list.some(d => d.state === 'closing') ? 0.4 : 2.4, dt);
-    for (const d of this.list) { const [x, z] = toShop(d.s, pl.pos.x, pl.pos.z), near = Math.abs(x - d.hx) < 9 && Math.abs(z) < 12; if (!near && d.state === 'shut') continue; this.move(d, dt, x, z, crowd, cam); if (inside === d.s || (Math.abs(x - d.hx) < 3 && Math.abs(z) < 3)) this.open = Math.max(this.open, Math.min(1, d.a / 1.2)); }
+    for (const d of this.list) { const [x, z] = toShop(d.s, pl.pos.x, pl.pos.z), near = Math.abs(x - d.hx) < 9; this.trim(d, cam); if (!(near && Math.abs(z) < 12) && d.state === 'shut') continue; this.move(d, dt, x, z, crowd, cam); if (inside === d.s || (Math.abs(x - d.hx) < 3 && Math.abs(z) < 3)) this.open = Math.max(this.open, Math.min(1, d.a / 1.2)); }
     this.fingers(dt, pl);
   }
   move(d, dt, x, z, crowd, cam) {
     const S = this.sound, was = d.a, bodies = [[x, z, 0.26]]; for (const p of crowd.list) { if (p.off || !p.pos) continue; const q = toShop(d.s, p.pos.x, p.pos.z); if (Math.abs(q[0] - d.hx) < 2 && q[1] > -2 && q[1] < 1) bodies.push([q[0], q[1], 0.25]); }
     if (!d.held) d.lever = damp(d.lever, d.state === 'closing' && d.a < 0.05 && d.a > 0.004 ? 0.35 : 0, 14, dt);
-    if (d.state === 'opening' || d.state === 'open') { const top = d.held ? 1.18 : 1.05, want = Math.max(0, Math.min(top, (WIDE - d.a) * 2.4)); d.v = damp(d.v, want, d.held ? 3.0 : 2.2, dt); } // slow to start: it is an oak door
+    if (d.state === 'opening' || d.state === 'open') { if (d.held) d.v = damp(d.v, Math.min(1.6, 0.62 + d.a * 3.2), 6, dt); else d.v = d.a < 0.5 ? damp(d.v, 0, 1.2, dt) : Math.min(damp(d.v, 0, 0.35, dt), (WIDE - d.a) * 2.8); } // slow to start: it is an oak door
     else if (d.state === 'closing') d.v = damp(d.v, -clamp(0.10 + d.a * 0.62, 0.12, 0.8), 2.4, dt); else d.v = 0;
     let a = clamp(d.a + d.v * dt, 0, WIDE); d.stuck = Math.max(0, d.stuck - dt * 0.5); for (const [bx, bz, r] of bodies) { const g = this.gap(d, bx, bz, a); if (g < r + 0.035 && g < this.gap(d, bx, bz, d.a) - 1e-6) { a = d.a; d.v = 0; d.stuck += dt * 1.5; if (d.state === 'closing') { d.state = 'open'; d.clear = 0; } } } d.a = a;
     // shut itself once nobody is in the doorway or the sweep of the leaf, and the camera has come through too
@@ -100,14 +106,16 @@ export class Doors {
   pose(d) { d.leaf.rotation.y = d.n * d.a; d.spin.rotation.z = d.n * d.lever * 0.62; d.bolt.position.x = (d.n > 0 ? d.w - 0.016 : -d.w - 0.014) - d.n * 0.012 * d.lever; if (d.bell) d.bell.rotation.x = d.ba; }
   /** Where the working hand should be: over the lever, wherever the door has got to. */
   fingers(dt, pl) {
-    const h = this.hand, j = this.job, on = j && j.phase !== 'walk'; h.k = on ? Math.min(1, h.k + dt / 0.40) : Math.max(0, h.k - dt / 0.34); if (on) h.j = j; if (h.k <= 0 || !h.j) return; const { d, out } = h.j, side = out ? 1 : -1; d.g.updateMatrixWorld();
+    const h = this.hand, j = this.job, on = j && (j.phase === 'walk' ? j.arm : j.phase === 'swing' ? j.out || j.d.a < 0.62 : j.phase !== 'pass'); h.k = on ? Math.min(1, h.k + dt / 0.32) : Math.max(0, h.k - dt / 0.42);
+    { const sw = j && j.phase === 'swing' ? 1 : 0, o = !j || j.out ? 1 : -1; h.lean = damp(h.lean, on ? (o > 0 ? 0.075 + 0.05 * sw : 0.05 - 0.09 * sw) : 0, 7, dt); h.twist = damp(h.twist, on ? (o > 0 ? 0.16 + 0.14 * sw : 0.20 - 0.34 * sw) : 0, 6, dt); h.nod = damp(h.nod, j && (j.phase === 'walk' || j.phase === 'reach' || j.phase === 'turn') ? 0.26 : 0, 5, dt); }
+    this.show = damp(this.show, j && j.phase !== 'pass' && !(j.phase === 'swing' && j.d.a > 0.12) ? 1 : 0, 4, dt); this.pass = damp(this.pass, j && (j.phase === 'pass' || (j.phase === 'swing' && j.d.a > 0.3)) ? 1 : 0, 4, dt); if (on) h.j = j; if (h.k <= 0 || !h.j) return; const { d, out } = h.j, side = out ? 1 : -1; d.g.updateMatrixWorld();
     h.at.set(-d.n * 0.068, 0.004, side * 0.088).applyMatrix4(d.spin.matrixWorld); h.dir.set(0, 0, -side).transformDirection(d.leaf.matrixWorld); }
 }
 
 const a = new V(), b = new V(), c = new V(), F = new V(), L = new V(), U = new V(), T = new V(), E = new V(), pole = new V(), q = new Q(), q2 = new Q(), inv = new Q(), M = new THREE.Matrix4(), N = new THREE.Matrix4(), UP = new V(0, 1, 0);
 /** Two-bone reach of the right arm onto a handle, hand laid over it palm down and the fingers closed round it. Works on `p.W` after the feet. */
 export function holdHandle(p, h) {
-  const k = ease(clamp(h.k, 0, 1)); if (k <= 0) return; const W = p.W, A = p.rig.at, bn = p.bones, par = p.rig.par, iU = A.RUpperArm, iF = A.RForearm, iH = A.RHand, S = W[iU].p, m = p.mesh; m.updateMatrixWorld(); inv.copy(m.quaternion).invert();
+  const W = p.W, A = p.rig.at, bn = p.bones, par = p.rig.par; brace(p, h); const k = ease(clamp(h.k, 0, 1)); if (k <= 0) return; const iU = A.RUpperArm, iF = A.RForearm, iH = A.RHand, S = W[iU].p, m = p.mesh; m.updateMatrixWorld(); inv.copy(m.quaternion).invert();
   F.copy(h.dir).applyQuaternion(inv).normalize(); T.copy(h.at).sub(m.position).applyQuaternion(inv).divide(m.scale);
   const lift = Math.sin(Math.PI * Math.min(1, h.k)) * 0.05; T.addScaledVector(F, -0.088 - lift).addScaledVector(UP, 0.030 + lift * 0.5); a.copy(W[iH].p); T.lerpVectors(a, T, k); // wrist, coming in from above and behind the lever
   { const iC = A.RClavicle, C = W[iC].p, l = S.distanceTo(W[iF].p) + W[iF].p.distanceTo(W[iH].p), far = clamp(T.distanceTo(S) - l * 0.93, 0, 0.07) * k; if (far > 1e-4) { a.subVectors(S, C).normalize(); b.subVectors(T, S).setLength(far).add(S).sub(C).normalize(); q.setFromUnitVectors(a, b); bn[iC].quaternion.copy(inv.copy(W[par[iC]].q).invert()).multiply(q.multiply(W[iC].q)); p.fk(); } } // the shoulder goes forward for the last few centimetres
@@ -115,9 +123,15 @@ export function holdHandle(p, h) {
   const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), r = Math.sqrt(Math.max(0, l1 * l1 - u * u)); pole.set(-0.55, -1, -0.35).normalize(); b.subVectors(W[iF].p, S).normalize(); pole.lerp(b, 1 - k); pole.addScaledVector(c, -pole.dot(c)).normalize(); E.copy(S).addScaledVector(c, u).addScaledVector(pole, r);
   q.setFromUnitVectors(a.subVectors(W[iF].p, S).normalize(), b.subVectors(E, S).normalize()); a.subVectors(W[iH].p, W[iF].p).normalize(); W[iU].q.premultiply(q); q2.setFromUnitVectors(a.applyQuaternion(q), b.subVectors(T, E).normalize()); W[iF].q.premultiply(q).premultiply(q2);
   // the hand: fingers over the bar, index towards the player's left
-  { const cur = basis(M, a.subVectors(W[A.RFinger2].p, W[iH].p), b.subVectors(W[A.RFinger1].p, W[A.RFinger4].p)); q.setFromRotationMatrix(cur).invert(); F.addScaledVector(UP, -0.35).normalize(); L.crossVectors(UP, F); q2.setFromRotationMatrix(basis(N, F, L)).multiply(q); q2.multiply(W[iH].q); W[iH].q.slerp(q2, k); }
+  { const cur = basis(M, a.subVectors(W[A.RFinger2].p, W[iH].p), b.subVectors(W[A.RFinger1].p, W[A.RFinger4].p)); q.setFromRotationMatrix(cur).invert(); F.addScaledVector(UP, -0.35).addScaledVector(b.subVectors(T, E).normalize(), 0.75).normalize(); L.crossVectors(UP, F); q2.setFromRotationMatrix(basis(N, F, L)).multiply(q); q2.multiply(W[iH].q); W[iH].q.slerp(q2, k); }
   const set = (i, w) => { bn[i].quaternion.copy(inv.copy(W[par[i]].q).invert()).multiply(w); }; set(iU, W[iU].q); set(iF, W[iF].q); set(iH, W[iH].q);
   const grip = ease(clamp((h.k - 0.45) / 0.55, 0, 1)), amt = [0.55, 0.95, 0.6]; p.fk(); a.subVectors(W[A.RFinger2].p, W[iH].p).normalize(); b.subVectors(W[A.RFinger1].p, W[A.RFinger4].p); b.addScaledVector(a, -b.dot(a)).normalize(); U.crossVectors(b, a); c.crossVectors(a, U).normalize();
   for (let jn = 0; jn < 3; jn++) { q2.setFromAxisAngle(c, amt[jn] * grip); for (const f of [1, 2, 3, 4]) { const i = A['RFinger' + f + ['', '1', '2'][jn]]; if (i === undefined) continue; q.copy(W[i].q).premultiply(q2); set(i, q); } p.fk(); }
 }
+/** The back and shoulders go with the arm: into a push, away from a pull, eyes down to the lever. */
+function brace(p, h) {
+  if (Math.abs(h.lean) + Math.abs(h.twist) + Math.abs(h.nod) < 2e-3) return; const W = p.W, A = p.rig.at, par = p.rig.par, bn = p.bones, turn = (i, x, y) => { q.setFromAxisAngle(X, x); q2.setFromAxisAngle(UP, y).multiply(q).multiply(W[i].q); bn[i].quaternion.copy(inv.copy(W[par[i]].q).invert()).multiply(q2); p.fk(); };
+  for (const n of ['Spine', 'Spine1', 'Spine2']) if (A[n] !== undefined) turn(A[n], h.lean / 3, h.twist / 3); turn(A.Head, h.nod - h.lean * 0.6, -h.twist * 0.8 - h.nod * 0.5);
+}
+const X = new V(1, 0, 0);
 function basis(M, f, l) { f.normalize(); l.addScaledVector(f, -l.dot(f)).normalize(); return M.makeBasis(f, l, U.crossVectors(f, l)); }

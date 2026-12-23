@@ -140,13 +140,13 @@ export function buildCity(scene, T) {
   function board(i, x, y, z, w, own = false) { if (i > 1 && !own) i = 2 + (nb++ * 7) % 30; const h = w / 4, u = (i & 3) / 4, v = 1 - ((i >> 2) + 1) / 16; K.quad('sign', [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [u, v, u + 0.25, v + 0.0625]); K.box('wood', x - 0.04, y - 0.04, z - 0.07, w + 0.08, h + 0.08, 0.06, 0x3a2a20, { swap: true }); }
   function banner(i, x, y, z, h = 1.9) { // hung perpendicular to the wall
     i = (nv++ * 5) % 16; const w = h / 4, u = i / 16; K.tube('metal', [[x, y + h + 0.08, z], [x, y + h + 0.08, z + w + 0.3]], 0.02, 5, 0x222222); K.box('metal', x - 0.04, y + h + 0.01, z - 0.005, 0.08, 0.14, 0.02, 0x222222); for (const Z of [z + 0.28, z + w + 0.12]) K.tube('metal', [[x, y + h + 0.08, Z], [x, y + h + 0.01, Z]], 0.009, 4, 0x222222);
-    K.box('wood', x - 0.03, y - 0.03, z + 0.17, 0.05, h + 0.06, w + 0.06, 0x31241c, { skip: 'lr' });
+    K.box('wood', x - 0.03, y - 0.03, z + 0.17, 0.05, h + 0.06, w + 0.06, 0x31241c);
     K.quad('sign', [x + 0.021, y, z + 0.2 + w], [x + 0.021, y, z + 0.2], [x + 0.021, y + h, z + 0.2], [x + 0.021, y + h, z + 0.2 + w], [u, 0.25, u + 0.0625, 0.5]);
     K.quad('sign', [x - 0.032, y, z + 0.2], [x - 0.032, y, z + 0.2 + w], [x - 0.032, y + h, z + 0.2 + w], [x - 0.032, y + h, z + 0.2], [u, 0.25, u + 0.0625, 0.5]);
   }
   function wallLamp(x, y, z, pow = 1) {
     K.tube('metal', [[x, y, z], [x, y + 0.22, z + 0.12], [x, y + 0.24, z + 0.4], [x, y + 0.12, z + 0.44]], 0.017, 5, 0x1f1d1c);
-    K.box('metal', x - 0.045, y - 0.07, z - 0.025, 0.09, 0.16, 0.035, 0x26221f); K.lathe('metal', x, y - 0.07, z + 0.44, [[0.001, 0], [0.024, 0], [0.03, 0.04], [0.022, 0.09]], 8, 0x3a3228);
+    K.box('metal', x - 0.045, y - 0.07, z - 0.025, 0.09, 0.16, 0.035, 0x26221f); K.lathe('metal', x, y - 0.07, z + 0.44, [[0.001, 0], [0.024, 0], [0.03, 0.04], [0.022, 0.09], [0.018, 0.17]], 8, 0x3a3228);
     K.lathe('metal', x, y - 0.24, z + 0.44, [[0.02, 0.36], [0.05, 0.33], [0.17, 0.27], [0.15, 0.26], [0.10, 0.25]].reverse(), 8, 0x26221f);
     K.lathe('metal', x, y - 0.32, z + 0.44, [[0.02, 0], [0.09, 0.02], [0.09, 0.05]], 8, 0x26221f);
     for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78; K.tube('metal', [[x + Math.cos(a) * 0.085, y - 0.28, z + 0.44 + Math.sin(a) * 0.085], [x + Math.cos(a) * 0.11, y + 0.025, z + 0.44 + Math.sin(a) * 0.11]], 0.007, 3, 0x26221f); }
@@ -163,13 +163,13 @@ export function buildCity(scene, T) {
     // ---- ground floor
     const shop = r.chance(trader ? 0.8 : 0.3) && w > 3.6 && !noShop, holes = [], gm = S.mat === 'wood' ? 'brick' : r.chance(0.3) ? 'stone' : S.mat, gc = gm === S.mat ? S.col : 0xa89a88;
     if (shop) {
-      let sw = Math.min(w - 1.0, r.range(2.8, 4.4)), sx = r.range(0.4, w - sw - 0.4); const i = r.int(0, 3), sh = 2.3, plot = K.world(0, 0, 0), walk = SHOPS.find(s => Math.hypot(plot.x - s.ox, plot.z - s.oz) < 1) || null;
-      const cells = Math.max(1, Math.round(sw / 2.2)), at = K.world(0, 0, 0), id = Math.hypot(at.x + 6, at.z - 44.8) < 1 ? 'post' : Math.hypot(at.x - 36, at.z - 10.8) < 1 ? 'lamps' : ORDER[ns++ % ORDER.length];
+      let sw = Math.min(w - 1.0, r.range(2.8, 4.4)), sx = r.range(0.4, w - sw - 0.4); const i = r.int(0, 3), sh = 2.3, plot = K.world(0, 0, 0), walk = SHOPS.find(s => Math.hypot(plot.x - s.ox, plot.z - s.oz) < 0.3) || null;
+      const cells = Math.max(1, Math.round(sw / 2.2)), at = K.world(0, 0, 0), own = walk && (walk.key === 'post' || walk.key === 'lamps') ? null : ORDER[ns++ % ORDER.length], id = walk ? walk.id : own;
       { // the street dressing after this point was laid out from these draws; keep them in step
         const skip = n => { while (n--) d2(); }; skip(cells + 1); for (let x = sx + 0.18; x < sx + sw - 0.12; x += d2.range(0.17, 0.4)) if (d2.chance(0.8)) skip(8); skip(cells * 2); for (let q = 0; q < cells; q++) r(); }
       if (walk) [sx, sw] = walk.win; holes.push({ x: sx, w: sw, y: 0.45, h: sh, deep: walk ? FRONT : 0.5 });
       const dx = walk ? walk.door : sx > 1.5 ? sx - 1.25 : sx + sw + 0.35, hasDoor = dx > 0.15 && dx + 0.95 < w, win = { x: sx, y: 0.45, w: sw, h: sh }, q = rng(911 + rooms.length * 37), bar = new THREE.Color(S.paint).multiplyScalar(1.3), nb = Math.max(2, Math.round(sw / 1.15));
-      const room = furnish(id, w, GH, win, hasDoor ? dx : null, q, walk); room.frame = K.m.clone(); if (walk) { room.walk = walk; room.paint = S.paint; room.trim = S.wood; } rooms.push(room); if (room.steam) smoke.push({ p: room.steam.clone().applyMatrix4(K.m), k: 0 });
+      const room = furnish(id, w, GH, win, hasDoor ? dx : null, q, walk); room.frame = K.m.clone(); room.plan = [sx, sw, dx, hasDoor]; if (walk) { room.walk = walk; room.paint = S.paint; room.trim = S.wood; } rooms.push(room); if (room.steam) smoke.push({ p: room.steam.clone().applyMatrix4(K.m), k: 0 });
       for (let q = 1; q < nb; q++) K.box('wood', sx + q * sw / nb - 0.017, 0.45, -0.2, 0.034, sh, 0.05, bar); K.box('wood', sx, 0.45 + sh * 0.79, -0.195, sw, 0.034, 0.045, bar, { swap: true });
       for (const [x, y, u, v] of [[sx, 0.45, sw, 0.05], [sx, 0.45 + sh - 0.05, sw, 0.05], [sx, 0.45, 0.05, sh], [sx + sw - 0.05, 0.45, 0.05, sh]]) K.box('wood', x, y, -0.21, u, v, 0.07, bar, { swap: u > v });
       panes.push({ frame: K.m.clone(), x: sx + 0.04, y: 0.49, z: -0.185, w: sw - 0.08, h: sh - 0.08 });
@@ -177,7 +177,7 @@ export function buildCity(scene, T) {
       for (const X of [sx - 0.14, sx + sw]) K.box('wood', X, 0, 0, 0.14, 0.45 + sh + 0.1, 0.12, S.paint, { ao: 0.5 });
       K.box('wood', sx - 0.2, 0.45 + sh, 0, sw + 0.4, 0.16, 0.16, S.paint, { swap: true });
       lamp(sx + sw / 2, 1.9, 0.5, 0xffa65a, 0.75, 6.5, 0);
-      if (r.chance(0.75)) r.int(2, 7); board(TRADES[id].sign, sx + sw / 2 - 1.05, 0.45 + sh + 0.2, 0.18, 2.1, true);
+      if (r.chance(0.75)) r.int(2, 7); board(walk?.sign ?? TRADES[id].sign, sx + sw / 2 - 1.05, 0.45 + sh + 0.2, 0.18, 2.1, true);
       if (r.chance(kind === 'lane' ? 0.4 : 0.55)) awning(sx - 0.15, GH + 0.1, 0.02, sw + 0.3, r.range(0.9, 1.35), 0.55, r.pick(CLOTHS));
       if (walk) { holes.push({ x: dx, w: walk.dw, y: 0, h: 2.2, deep: FRONT }); K.box('stone', dx, -0.02, -FRONT - 0.02, walk.dw, 0.02 + SILL, FRONT + 0.05, 0x8a8276); K.box('wood', dx - 0.1, 2.2, 0, 1.15, 0.14, 0.1, S.wood, { swap: true }); for (const X of [dx - 0.1, dx + walk.dw]) K.box('wood', X, 0, 0, 0.1, 2.2, 0.06, S.paint, { ao: 0.5 }); } // its leaf is hung by doors.js
       else if (hasDoor) door(dx, true);
@@ -265,9 +265,9 @@ export function buildCity(scene, T) {
     K.box('brick', cx, top, cz, 0.62, ch, 0.62, 0x9c8478); K.box('brick', cx - 0.06, top + ch, cz - 0.06, 0.74, 0.14, 0.74, 0x8a7468);
     for (const q of [0.16, 0.46]) K.cyl('plain', cx + q, top + ch + 0.1, cz + 0.31, 0.09, 0.4, 7, 0x8a4a34, 0.07);
     if (r.chance(0.4)) smoke.push({ p: K.world(cx + 0.3, top + ch + 0.6, cz + 0.3), k: 1 });
-    if (r.chance(0.3)) { const tx = r.range(0.8, w - 0.8); for (const [a, b] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) K.tube('wood', [[tx + a, top - 0.05, -2 + b], [tx + a * 0.8, top + 2.55, -2 + b * 0.8]], 0.05, 4, 0x4a3a2e); for (const q of [-0.5, 0, 0.5]) K.box('wood', tx - 0.8, top + 2.5, -2.06 + q, 1.6, 0.11, 0.12, 0x4a3a2e, { swap: true }); for (const y of [0.35, 1.05]) K.lathe('metal', tx, top + 2.6 + y, -2, [[0.755, 0], [0.76, 0.05]], 12, 0x35302c); K.cyl('wood', tx, top + 2.6, -2, 0.75, 1.5, 12, 0x7a6450); K.lathe('iron', tx, top + 4.1, -2, [[0.74, 0.02], [0.85, -0.04], [0.02, 0.55]], 12, 0x8a7a6c); }
+    if (r.chance(0.3)) { const tx = r.range(0.8, w - 0.8); for (const [a, b] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) K.tube('wood', [[tx + a, top - 0.05, -2 + b], [tx + a * 0.8, top + 2.55, -2 + b * 0.8]], 0.05, 4, 0x4a3a2e); for (const q of [-0.5, 0, 0.5]) K.box('wood', tx - 0.8, top + 2.5, -2.06 + q, 1.6, 0.11, 0.12, 0x4a3a2e, { swap: true }); for (const y of [0.35, 1.05]) K.lathe('metal', tx, top + 2.6 + y, -2, [[0.74, 0], [0.762, 0], [0.762, 0.05], [0.74, 0.05]], 12, 0x35302c); K.cyl('wood', tx, top + 2.6, -2, 0.75, 1.5, 12, 0x7a6450); K.lathe('iron', tx, top + 4.1, -2, [[0.74, -0.02], [0.85, -0.04], [0.02, 0.55]], 12, 0x8a7a6c); }
     // ---- pipes, cables, blade signs
-    for (let n = r.int(1, 3); n--;) { const px = r.pick([0.09, w - 0.09, r.range(0.2, w - 0.2)]); if (Math.min(px, w - px) < 0.12) K.tube('metal', [[px, GH + 0.05, jet + 0.08], [px, top - 0.4, jet + 0.08], ...(rt < 0.45 ? [[px, top - 0.16, jet + ov + 0.03]] : [[px, top - 0.05, jet + 0.08], [px, top + 0.03, jet - 0.04]])], 0.05, 6, 0x4a3c32); for (let y = GH + 0.6; y < top - 0.5; y += 1.4) K.box('metal', px - 0.07, y, jet - 0.005, 0.14, 0.04, 0.1, 0x35302c); }
+    for (let n = r.int(1, 3); n--;) { const px = r.pick([0.09, w - 0.09, r.range(0.2, w - 0.2)]); if (Math.min(px, w - px) >= 0.12) continue; K.tube('metal', [[px, GH + 0.05, jet + 0.08], [px, top - 0.4, jet + 0.08], ...(rt < 0.45 ? [[px, top - 0.16, jet + ov + 0.03]] : [[px, top - 0.05, jet + 0.08], [px, top + 0.03, jet - 0.04]])], 0.05, 6, 0x4a3c32); for (let y = GH + 0.6; y < top - 0.5; y += 1.4) K.box('metal', px - 0.07, y, jet - 0.005, 0.14, 0.04, 0.1, 0x35302c); }
     if (jet) K.tube('metal', [[0.09, GH + 0.05, jet + 0.08], [0.09, GH - 0.35, 0.09], [0.09, 0.16, 0.09], [0.09, 0.05, 0.17]], 0.05, 6, 0x4a3c32); if (jet) for (const y of [0.7, 2.2]) K.box('metal', 0.02, y, -0.005, 0.14, 0.04, 0.11, 0x35302c);
     if (r.chance(trader ? 0.6 : 0.45)) { const sy = GH + r.range(0.3, 0.9); banner(r.int(0, 7), r.chance(0.5) ? 0.3 : w - 0.3, sy, jet, kind === 'lane' ? 1.4 : 2); }
     { const y = GH + r.range(0, 0.4), z = jet + (timber ? 0.06 : 0.018), n = Math.max(3, Math.round(w / 1.1)); // three house cables clipped to the wall, through the meter box
@@ -310,7 +310,7 @@ export function buildCity(scene, T) {
   }
   // ---------------------------------------------------------------- background massing
   const back = (x, z, w, d, h, y = 0) => {
-    K.frame(x, y, z); const c = new THREE.Color(r.pick(PLASTER)).multiplyScalar(0.6), m = r.pick(['plaster', 'brick', 'plaster']); K.box(m, -w / 2, 0, -d / 2, w, h, d, c, { skip: 'b' });
+    K.frame(x, y, z); const c = new THREE.Color(r.pick(PLASTER)).multiplyScalar(0.6), m = r.pick(['plaster', 'brick', 'plaster']), lift = SHOPS.some(({ box: b }) => b[0] < x + w / 2 && b[2] > x - w / 2 && b[1] < z + d / 2 && b[3] > z - d / 2) ? 4 : 0; K.box(m, -w / 2, lift, -d / 2, w, h - lift, d, c, { skip: 'b' }); // clear of any shop that runs back underneath
     for (let s = 0; s < 4; s++) {
       K.push(0, 0, 0, s * Math.PI / 2); const W = s & 1 ? d : w, D = s & 1 ? w : d;
       for (let yy = h - 2.6; yy > 7; yy -= 2.9) for (let q = -W / 2 + 0.8; q < W / 2 - 1; q += 1.9) if (r.chance(0.55)) { K.box('wood', q - 0.07, yy - 0.07, D / 2, 1.04, 1.54, 0.05, 0x4a3a30, { skip: 'd' }); glass(q, yy, 0.9, 1.4, D / 2 + 0.06, r.chance(0.42)); }
@@ -373,7 +373,7 @@ export function buildCity(scene, T) {
   // ---------------------------------------------------------------- stalls
   const place = (x, z, yaw, f, y = 0) => { K.frame(x, y, z, yaw); f(); };
   const vendors = [], browsers = [];
-  const tag = (x, y, z, i = d2.int(0, 15), s = 0.17) => { const u = 0.625 + (i & 1) / 16, v = 0.25 - ((i >> 1) + 1) / 32; K.tube('wood', [[x, y - 0.22, z], [x, y + 0.03, z - 0.005]], 0.005, 4, 0x8a7454); K.quad('sign', [x - s / 2, y, z], [x + s / 2, y, z], [x + s / 2, y + s / 2, z - 0.02], [x - s / 2, y + s / 2, z - 0.02], [u, v, u + 0.0625, v + 1 / 32]); };
+  const tag = (x, y, z, i = d2.int(0, 15), s = 0.17) => { const u = 0.625 + (i & 1) / 16, v = 0.25 - ((i >> 1) + 1) / 32; K.tube('wood', [[x, y - 0.26, z], [x, y + 0.03, z - 0.005]], 0.005, 4, 0x8a7454); K.quad('sign', [x - s / 2, y, z], [x + s / 2, y, z], [x + s / 2, y + s / 2, z - 0.02], [x - s / 2, y + s / 2, z - 0.02], [u, v, u + 0.0625, v + 1 / 32]); };
   const slate = (x, y, z, i, s = 0.42) => { const u = 0.75 + i * 0.125; K.push(x, y, z, 0, -0.06); K.quad('sign', [-s / 2, 0, 0.004], [s / 2, 0, 0.004], [s / 2, s * 2, 0.004], [-s / 2, s * 2, 0.004], [u, 0, u + 0.125, 0.25]); K.box('wood', -s / 2 - 0.03, -0.03, -0.03, s + 0.06, s * 2 + 0.06, 0.032, 0x4a3626); K.pop(); };
   // what goes in a crate: [shape, size, colours, layers]
   const GROW = [['apple', 0.043, [0xa8281c, 0xb8451e, 0x9aa03a], 3], ['orange', 0.046, [0xd8741c, 0xcf6418], 3], ['lemon', 0.04, [0xd8b43a], 3], ['cabbage', 0.105, [0xdfe8c0, 0x9a6a8a], 1], ['aubergine', 0.075, [0x3a1c38, 0x44203c], 2], ['pepper', 0.052, [0xb0281a, 0x4f7a2c, 0xd09024], 2], ['root', 0.05, [0xa8855c, 0x8f6a48], 3], ['onion', 0.047, [0xb06c34, 0x8a3048, 0xd8c8a0], 3], ['apple', 0.03, [0x6a2440, 0x8a1c24], 4], ['pumpkin', 0.115, [0xc86a24, 0xa8803c, 0x6f7a4c], 1], ['carrot', 0.105, [0xffffff], 2], ['leek', 0.11, [0xffffff], 2]];
@@ -473,10 +473,10 @@ export function buildCity(scene, T) {
 
   // ---------------------------------------------------------------- loose props
   K.frame(0, 0, 0);
-  for (const [x, z] of [[-5.5, 48.4], [5.5, 46.8], [5.4, 40.2], [-5.4, 17.5], [15.4, 9.4], [15.3, 8.7], [-15.4, 9.3], [-15.3, -16.8], [35.4, -5.4], [34.8, -5.5], [32, 20.6], [32, 21.3], [35.5, 29.4], [20, -5.5], [26.4, -2.1], [16, 26], [23, 29.5], [-29.2, -13.2], [-28.5, -13.4], [-17, -13.4], [7.4, 29.4]]) barrel(x, z, r.range(0.9, 1.12));
+  for (const [x, z] of [[-5.5, 48.4], [5.5, 48.15], [5.4, 39.3], [-5.4, 17.5], [15.4, 9.4], [15.3, 8.7], [-15.4, 9.3], [-15.3, -16.8], [35.4, -5.4], [34.8, -5.5], [32, 20.6], [32, 21.3], [35.5, 29.4], [20, -5.5], [26.4, -2.1], [16, 26], [23, 29.5], [-29.2, -13.2], [-28.5, -13.4], [-17, -13.4], [7.4, 29.4]]) barrel(x, z, r.range(0.9, 1.12));
   for (const [x, z, n] of [[-5.5, 30.4, 3], [5.2, 30.4, 2], [14.6, -17.4, 4], [-15.2, 8.3, 2], [32, 8.4, 3], [28.5, -5.4, 2], [12, 29.4, 2], [-24, 5.2, 4]]) sacks(x, z, n);
   for (const [x, z, s] of [[-5.4, 18.2, 0.55], [5.4, 18.3, 0.6], [15.4, 1, 0.6], [15.3, 1.8, 0.5], [35.5, 4, 0.6], [35.4, 24, 0.55], [21, 26, 0.5], [-21, -13.4, 0.6], [-20.2, -13.5, 0.5], [-25.6, -13.4, 0.6], [11.4, -27, 0.6]]) box(x, z, s);
-  cart(13.6, 5, 0.1); cart(-23.5, -12.4, E); cart(27.5, 26.3, E);
+  cart(13.6, 5, 0.1); cart(-24.9, -12.4, E); cart(27.5, 26.3, E);
   // benches round the court
   for (const [x, z, yaw] of [[-1.2, -8, 0.0], [3, 6.8, Math.PI], [-11, -3, E]]) { K.push(x, 0, z, yaw); for (let i = 0; i < 4; i++) K.box('wood', -0.8, 0.44, -0.2 + i * 0.12, 1.6, 0.04, 0.1, 0x7a5a40, { swap: true }); for (const s of [-0.65, 0.6]) K.box('metal', s, 0, -0.18, 0.05, 0.44, 0.42, 0x2a2826); K.pop(); const w = Math.abs(Math.cos(yaw)) > 0.5; addCollider({ x0: x - (w ? 0.8 : 0.25), x1: x + (w ? 0.8 : 0.25), z0: z - (w ? 0.25 : 0.8), z1: z + (w ? 0.25 : 0.8), y0: 0, y1: 0.5, cam: false }); }
   // street lamps
@@ -582,12 +582,12 @@ export function buildCity(scene, T) {
       for (const [dy, dz] of [[0, 0], [0, 0.35], [0, -0.35], [-0.2, 0], [0.2, 0], [0, 0.7], [0, -0.7], [-0.2, 0.5], [-0.2, -0.5], [0.3, 0.5], [0.3, -0.5], [0, 1.1], [0, -1.1], [-0.3, 1], [-0.3, -1], [0.4, 1], [0.4, -1], [0, 1.6], [0, -1.6]]) { const Y = y + dy, Z = z + dz, a = rig.face([s * 4.6, Y + 0.34 + w / 4, Z], [s, 0, 0], 2, 0.05), b = rig.face([s * 4.6, Y + 0.8 + w / 4, Z], [s, 0, 0], 2, 0.05); if (!a || !b || Math.abs(a[0] - b[0]) > 0.01) continue; let ok = true;
         for (const e of [-0.1, 0, 0.1]) for (const h of [-0.1, w / 8, w / 4 + 0.1, w / 4 + 0.4]) if (rig.hit([a[0] - s * 0.1, Y + h, Z + e], [a[0] - s * (w + 0.5), Y + h, Z + e])) ok = false; if (ok) { F = a; y = Y; break; } }
       K.mute = !F; if (F) K.frame(F[0], 0, F[2], s < 0 ? E : W); for (const [Y, e] of [[y + 0.34 + w / 4, 0.1], [y + 0.8 + w / 4, 0.08]]) K.box('metal', -0.03, Y - e / 2, -0.004, 0.06, e, 0.016, 0x1c1a18); K.tube('metal', [[0, y + 0.34 + w / 4, 0], [0, y + 0.34 + w / 4, w + 0.35]], 0.02, 5, 0x1c1a18); K.tube('metal', [[0, y + 0.8 + w / 4, 0], [0, y + 0.35 + w / 4, w * 0.8]], 0.011, 4, 0x1c1a18); for (const t of [0.35, w + 0.12]) K.tube('metal', [[0, y + w / 4, t], [0, y + 0.34 + w / 4, t]], 0.007, 3, 0x1c1a18);
-      const h = w / 4, u = (id & 3) / 4, v = 1 - ((id >> 2) + 1) / 16, uv = [u, v, u + 0.25, v + 0.0625], tilt = q.range(-0.03, 0.03); K.box('wood', -0.02, y - 0.03, 0.2, 0.04, h + 0.06, w + 0.06, 0x3a2a20, { skip: 'lr' });
+      const h = w / 4, u = (id & 3) / 4, v = 1 - ((id >> 2) + 1) / 16, uv = [u, v, u + 0.25, v + 0.0625], tilt = q.range(-0.03, 0.03); K.box('wood', -0.02, y - 0.03, 0.2, 0.04, h + 0.06, w + 0.06, 0x3a2a20);
       K.quad('sign', [0.022, y - tilt, 0.23 + w], [0.022, y, 0.23], [0.022, y + h, 0.23], [0.022, y + h - tilt, 0.23 + w], uv); K.quad('sign', [-0.022, y, 0.23], [-0.022, y - tilt, 0.23 + w], [-0.022, y + h - tilt, 0.23 + w], [-0.022, y + h, 0.23], uv); K.mute = false; };
     let id = 3; for (const [s, z, y, w] of [[1, 47.4, 3.0, 1.3], [-1, 48.9, 3.25, 1.05], [-1, 37.4, 3.1, 1.4], [1, 40.4, 3.35, 1.1], [1, 33.6, 2.95, 1.3], [-1, 30.9, 3.3, 1.2], [-1, 24.6, 3.0, 1.35], [1, 28.4, 3.5, 1.5], [1, 18.2, 3.05, 1.2], [-1, 18.4, 3.4, 1.3], [1, 12.4, 3.1, 1.2]]) { hung(s, z, y, w, id); id = 2 + (id * 3 + 5) % 30; }
     // paste-ups, slates and pots of green against the walls
     for (const [s, z, k] of [[1, 41.2, 0], [1, 41.65, 3], [-1, 36.2, 1], [-1, 23.2, 4], [-1, 23.65, 0], [1, 30.2, 2], [1, 12.2, 1], [-1, 48.2, 2]]) { const w = 0.42, y = q.range(1.25, 1.5), u = k / 8, t = q.range(-0.02, 0.02), F = rig.face([s * 5.2, y + 0.42, z], [s, 0, 0], 1.4, 0.23); if (!F) continue; K.frame(F[0], 0, z, s < 0 ? E : W); K.quad('sign', [-w / 2, y, 0.005], [w / 2, y + t, 0.005], [w / 2 - t, y + w * 2, 0.005], [-w / 2 - t, y + w * 2, 0.005], [u, 0, u + 0.125, 0.25]); }
-    for (const [x, z] of [[-5.55, 35.8], [5.6, 35.75], [5.55, 40.9], [-5.6, 25.0], [5.6, 11.6]]) { K.frame(x, 0, z); const s = q.range(0.8, 1.1); K.lathe('plain', 0, 0, 0, [[0.17 * s, 0, 0.5], [0.24 * s, 0.32 * s], [0.27 * s, 0.34 * s], [0.27 * s, 0.4 * s], [0.22 * s, 0.4 * s], [0.02, 0.36 * s]], 12, 0x8a5238); plants(-0.12, 0.38 * s, 0, 0.24, 18); solid(-0.22, -0.22, 0.44, 0.44, 0.6); }
+    for (const [x, z] of [[-5.55, 35.8], [5.6, 35.75], [5.55, 41.05], [-5.6, 25.0], [5.6, 12.0]]) { K.frame(x, 0, z); const s = q.range(0.8, 1.1); K.lathe('plain', 0, 0, 0, [[0.17 * s, 0, 0.5], [0.24 * s, 0.32 * s], [0.27 * s, 0.34 * s], [0.27 * s, 0.4 * s], [0.22 * s, 0.4 * s], [0.02, 0.36 * s]], 12, 0x8a5238); plants(-0.12, 0.38 * s, 0, 0.24, 18); solid(-0.22, -0.22, 0.44, 0.44, 0.6); }
     // a barrow of greens and stacked empties break up the long walls
     for (const [x, z, n] of [[5.5, 35.0, 3], [-5.5, 28.9, 2], [-5.45, 47.0, 3], [5.5, 17.0, 2]]) for (let k = 0; k < n; k++) { K.frame(x, k * 0.27, z + q.range(-0.05, 0.05), (x < 0 ? E : W) + q.range(-0.12, 0.12)); crop1(0, 0.0, 0, 0.56, 0.4, 0, k === n - 1 ? GROW[[3, 9, 0, 6][(z | 0) % 4]] : ['root', 0.05, [0x5a4430], 0]); if (!k) solid(-0.3, -0.24, 0.6, 0.48, 0.8); }
   }
@@ -598,7 +598,7 @@ export function buildCity(scene, T) {
   const statics = K.build(scene, mats, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
   const boats = new Boats(scene, mats, fleet, { geo: lanternGeo, mat: paper.mat }, T); for (const o of fleet) if (o.garden) places.groups.garden.push(o.g);
-  for (const m of rooms) if (m.walk) for (const [x0, z0, x1, z1, y1] of m.solid) shopCollider(m.walk, x0, z0, x1, z1, { y1 });
+  for (const m of rooms) if (m.walk) for (const [x0, z0, x1, z1, y1, y0 = -5] of m.solid) shopCollider(m.walk, x0, z0, x1, z1, { y0: m.walk.y + y0, y1: m.walk.y + y1 });
   const shops = makeShops(scene, T, rooms), B = (x, z, id) => { const w = WALK.find(w => w.id === id), y = w.id === 'terr' ? TERRACE_Y : 0; return { pos: new THREE.Vector3(x, y + 1.9, z), lo: new THREE.Vector3(w.x0, y, w.z0), hi: new THREE.Vector3(w.x1, y + 13, w.z1), id }; };
   const probes = [B(0, 48, 'row'), B(0, 36, 'row'), B(0, 22, 'row'), B(4, -3, 'court'), B(-23, -4, 'quay'), B(33.7, 2, 'laneE'), B(33.7, 17, 'laneE'), B(23, 27.7, 'laneS'), B(0, -34, 'terr')];
   for (const p of panes) { const c = new THREE.Vector3(p.x + p.w / 2, 1.5, 0.2).applyMatrix4(p.frame); let best = 1e9; for (const q of probes) { const inside = c.x > q.lo.x && c.x < q.hi.x && c.z > q.lo.z && c.z < q.hi.z, d = c.distanceTo(q.pos) + (inside ? 0 : 100); if (d < best) { best = d; p.probe = q; } } }

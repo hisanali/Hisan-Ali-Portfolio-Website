@@ -143,17 +143,24 @@ function movePlayer(dt) {
   hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, h > 0.05);
   G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = (0.55 - 0.25 * doors.k) * (1 - 0.6 * doors.hand.k); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
 }
+// the boom also feels a little to either side, so an edge about to swing across the view draws the camera in beforehand instead of all at once
+let aside = 1; // but not while going in at a door, where the frame is meant to pass close by
+function feel(x, y, z, yaw, cp, sp, want, slim, dt) {
+  aside = damp(aside, (doors.job ? doors.job.out : doors.brink(pl.pos) > 0.05) ? 0 : 1, 7, dt); let best = want;
+  for (let i = -4; i <= 4; i++) { const a = yaw + i * 0.1, ease = i ? Math.abs(i) * 0.17 + (1 - aside) * 2.4 : 0; if (ease < best) best = Math.min(best, castCamera(x, y, z, -Math.sin(a) * cp, sp, -Math.cos(a) * cp, want, slim) + ease); }
+  return best;
+}
 function moveCamera(dt, mv) {
   if (cam.shot) { cam.shot(dt); return; }
   cam.yaw = wrap(cam.yaw - input.mx); cam.pitch = clamp(cam.pitch + input.my, -0.42, 0.72); input.mx = input.my = 0;
   if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13, 0.8, dt); }
   if (g.talk) { const n = npc(), a = Math.atan2(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) + 0.72; cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - Math.exp(-3 * dt))); cam.pitch = damp(cam.pitch, 0.08, 3, dt); }
-  const line = mv.v > 0.5 && performance.now() - input.lastLook > 700 ? doors.line(pl) : null; if (line != null) cam.yaw = wrap(cam.yaw + wrap(line - cam.yaw) * (1 - Math.exp(-4 * dt)));
+  const job = doors.job, mine = performance.now() - input.lastLook > 700, line = !mine ? null : job ? doors.yaw(job.d, 0, job.out ? -1 : 1) + 0.34 * doors.show : mv.v > 0.5 ? doors.line(pl) : null; if (line != null) cam.yaw = wrap(cam.yaw + wrap(line - cam.yaw) * (1 - Math.exp(-4 * dt)));
   const p = cam.pivot, fy = pl.y + 1.50; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // shoulder offset first, itself collision-checked, then the boom
-  const near = tight = damp(tight, Math.max(doors.k, doors.brink(pl.pos), doors.brink(camera.position, 9)), 5, dt), slim = 0.22 - 0.12 * near; let off = (innerWidth < innerHeight ? 0.30 : 0.50) * (1 - 0.8 * near); const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
-  const want = Math.max(0.95, (g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10 * (1 - near)) * (1 - 0.30 * near) * (1 - 0.5 * doors.squeeze)), hit = doors.cast(ox, oz, -s * cp, -c * cp, castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, slim), 0.10); cam.dist = hit < cam.dist ? Math.min(damp(cam.dist, hit, 16, dt), hit + slim * 0.6) : damp(cam.dist, hit, 3.2, dt); // in quickly and never past the wall itself, out gently
+  const near = tight = damp(tight, Math.max(doors.k, doors.brink(pl.pos), doors.brink(camera.position, 9)), 5, dt), slim = 0.22 - 0.12 * near; let off = (innerWidth < innerHeight ? 0.30 : 0.50) * (1 - 0.8 * near) * (1 - doors.pass); off += ((innerWidth < innerHeight ? 0.42 : 0.66) - off) * doors.show; /* over the right shoulder while the hand is on a door */ const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
+  const want = Math.max(0.95, (g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10 * (1 - near)) * (1 - 0.30 * near) * (1 - 0.5 * doors.squeeze) * (1 - 0.14 * doors.pass)), hit = doors.cast(ox, oz, -s * cp, -c * cp, feel(ox, p.y, oz, cam.yaw, cp, sp, want, slim, dt), 0.10); cam.dist = hit < cam.dist ? Math.min(damp(cam.dist, hit, 16, dt), hit + slim * 0.6) : damp(cam.dist, hit, 3.2, dt); // in quickly and never past the wall itself, out gently
   camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = hero.gear.lamp.visible = cam.dist > 0.75; const fov = (innerWidth < innerHeight ? 60 : 47) + near * 7; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 

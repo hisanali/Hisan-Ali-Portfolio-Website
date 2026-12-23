@@ -21,17 +21,67 @@ export const WALK = [
   { id: 'cutS',   x0: 19.5,  z0: 30,   x1: 22,  z1: 37, own: true },
   { id: 'hall',   x0: 13,    z0: 37,   x1: 31,  z1: 55, own: true },
 ];
-/** Shops one can walk into. (ox, oz) is the left end of the shopfront as seen from the street, n the way it faces along x.
- *  Their own frame: x along the front, z = 0 at the wall face, inside is -z. */
+/** Shops one can walk into. (ox, oz) is the left end of the shopfront as seen from the street and (nx, nz) the way it faces.
+ *  Their own frame: x along the front, z = 0 at the wall face, inside is -z. `win` is where the window starts and its width;
+ *  `plan` is where the counter stands; `flip` when the door is right of the window. */
+const shop = (key, id, name, short, ox, oz, nx, nz, w, door, win, plan, o) => ({ key, id, name, short, ox, oz, nx, nz, y: 0, w, x0: 0.14, x1: w - 0.14, D: 4.8, door, dw: 0.95, win, plan, flip: win[0] < door, ...o });
 export const SHOPS = [
-  { id: 'post', name: 'Marrow’s Post Room', short: 'Marrow’s', ox: -6, oz: 44.8, n: 1, x0: 0.14, x1: 4.157, D: 4.8, door: 0.85, dw: 0.95, win: [2.4, 1.6] },
-  { id: 'lamps', name: 'Ilya’s Lampworks', short: 'Ilya’s', ox: 36, oz: 10.8, n: -1, x0: 0.14, x1: 5.088, D: 4.8, door: 1.15, dw: 0.95, win: [2.65, 2.3] },
+  shop('post', 'post', 'Marrow’s Post Room', 'Marrow’s', -6, 44.8, 1, 0, 4.297, 0.85, [2.4, 1.6], 'back'),
+  shop('lamps', 'lamps', 'Ilya’s Lampworks', 'Ilya’s', 36, 10.8, -1, 0, 5.228, 1.15, [2.65, 2.3], 'side'),
+  // Tallow Row
+  shop('clocks', 'clocks', 'Clocks Mended', 'the clock-mender’s', -6, 56, 1, 0, 5.84, 0.5, [2.1, 3.2], 'side'),
+  shop('paper', 'stamps', 'Paper & Ink', 'Paper & Ink', -6, 50.16, 1, 0, 5.36, 0.55, [2.15, 2.75], 'back', { sign: 4 }),
+  shop('cobbler', 'cobbler', 'E. Pell, Cobbler', 'Pell’s', -6, 40.503, 1, 0, 6.933, 2.2, [3.75, 2.75], 'back'),
+  shop('bakery', 'bakery', 'The Bakery', 'the bakery', -6, 33.57, 1, 0, 4.426, 1.15, [2.62, 1.55], 'back'),
+  shop('tailor', 'tailor', 'Vesper Tailors', 'Vesper Tailors', -6, 29.145, 1, 0, 5.06, 0.5, [2.05, 2.7], 'open'),
+  shop('noodles', 'noodles', 'Noodles Till Late', 'the noodle bar', 6, 10, -1, 0, 4.806, 0.72, [2.25, 2.2], 'side', { x0: 0.6, D: 3.5 }),
+  shop('maps', 'maps', 'Second-hand Maps', 'the map shop', 6, 14.806, -1, 0, 5.407, 3.74, [0.5, 2.8], 'open'),
+  shop('physic', 'physic', 'Tinctures', 'the physic shop', 6, 20.213, -1, 0, 5.287, 3.1, [0.45, 2.25], 'back', { x1: 4.6 }),
+  shop('tea', 'tea', 'Harbour Teas', 'Harbour Teas', 6, 36.631, -1, 0, 4.905, 3.2, [0.45, 2.35], 'side'),
+  shop('curio', 'curio', 'Brass & Bone', 'Brass & Bone', 6, 41.536, -1, 0, 4.756, 3.1, [0.45, 2.25], 'open'),
+  shop('candles', 'candles', 'Wicks, Tallow & Wax', 'the chandler’s', 6, 46.291, -1, 0, 4.391, 0.45, [2.0, 2.0], 'side'),
+  shop('umbrellas', 'umbrellas', 'Umbrellas', 'the umbrella shop', 6, 50.682, -1, 0, 5.318, 3.66, [0.5, 2.7], 'open'),
+  // Lamp Court
+  shop('kettle', 'kettle', 'The Low Kettle', 'the Low Kettle', -6, 10, 0, -1, 5.202, 3.56, [1.0, 2.1], 'eat', { x0: 0.69 }),
+  shop('coin', 'coin', 'Old Coin Bought', 'the coin dealer’s', 16, 10, 0, -1, 6.33, 4.65, [1.1, 3.0], 'back'),
+  shop('stamps', 'stamps', 'Stamps & Seals', 'the seal-cutter’s', 16, -18, -1, 0, 7.177, 5.465, [1.6, 3.4], 'back'),
+  shop('pots', 'pots', 'Pots & Crockery', 'the crockery shop', 16, -10.823, -1, 0, 4.823, 0.35, [1.9, 2.1], 'open', { x1: 4.14 }),
+  shop('books', 'books', 'Books Bought & Sold', 'the bookshop', 16, 5.009, -1, 0, 4.991, 0.6, [2.15, 2.4], 'open'),
+  shop('piano', 'piano', 'Pianos Tuned', 'the piano tuner’s', -16, -18, 0, 1, 5.791, 4.1, [0.6, 3.0], 'open'),
+  shop('knives', 'knives', 'Knives Ground', 'the knife-grinder’s', -10.209, -18, 0, 1, 5.209, 0.35, [1.9, 2.4], 'side', { x1: 4.52 }),
+  shop('rope', 'rope', 'Rope & Sailcloth', 'the ropemaker’s', 5, -18, 0, 1, 6.719, 5.08, [1.2, 3.4], 'side', { x0: 0.69 }),
+  // Slackwater Quay
+  shop('fish', 'fish', 'Salt Fish Daily', 'the fishmonger’s', -30, -14, 0, 1, 4.423, 2.76, [0.45, 1.9], 'side'),
+  shop('eels', 'eels', 'Eels', 'the eel shop', -25.577, -14, 0, 1, 4.656, 2.6, [0.45, 1.75], 'back'),
+  shop('shiplamps', 'lamps', 'Ship Lamps', 'the ship-lamp maker’s', -20.921, -14, 0, 1, 4.921, 2.35, [0.4, 1.6], 'side', { x1: 4.23, sign: 7 }),
+  shop('heron', 'kettle', 'The Heron Coffee Room', 'the Heron', -16, 6, 0, -1, 6.169, 0.95, [2.55, 2.9], 'eat', { x0: 0.69, sign: 24 }),
+  shop('physic2', 'physic', 'Quayside Tinctures', 'the quayside physic', -22.169, 6, 0, -1, 4.431, 2.77, [0.45, 1.95], 'side'),
+  // Needle Lane
+  shop('rope2', 'rope', 'Lane Rope & Sailcloth', 'the lane ropemaker’s', 36, -6, -1, 0, 4.226, 2.57, [0.45, 1.75], 'back'),
+  shop('curio2', 'curio', 'Brass & Bone, Needle Lane', 'Brass & Bone', 36, 2.449, -1, 0, 4.371, 2.72, [0.45, 1.9], 'back'),
+  shop('wicks', 'lamps', 'Oil & Wicks', 'Oil & Wicks', 36, 6.821, -1, 0, 3.979, 0.35, [1.9, 1.75], 'back', { sign: 10 }),
+  shop('rooms', 'rooms', 'Rooms by the Week', 'the lodging house', 36, 21.593, -1, 0, 3.895, 0.35, [1.88, 1.7], 'back'),
+  shop('bakery2', 'bakery', 'Needle Lane Bakery', 'the lane bakery', 31.5, 20.958, 1, 0, 4.684, 3.02, [0.45, 2.15], 'side'),
+  shop('seed', 'seed', 'Seed & Grain', 'the seed merchant’s', 31.5, 7.553, 1, 0, 5.155, 0.4, [1.95, 2.85], 'side'),
+  shop('clocks2', 'clocks', 'Clocks Mended, Needle Lane', 'the lane clock-mender’s', 31.5, 2.398, 1, 0, 3.898, 0.3, [1.82, 1.3], 'back', { x1: 3.22 }),
+  shop('boots', 'cobbler', 'Boots Resoled', 'the boot-mender’s', 11.074, 25.5, 0, 1, 5.483, 0.45, [2.0, 2.9], 'side', { sign: 14 }),
+  shop('coats', 'tailor', 'Coats Turned', 'the coat-turner’s', 36, 30, 0, -1, 5.209, 3.54, [0.6, 2.5], 'back', { sign: 17 }),
+  shop('noodles2', 'noodles', 'Needle Lane Noodles', 'the lane noodle bar', 30.791, 30, 0, -1, 4.26, 0.35, [1.9, 2.0], 'back'),
+  shop('candles2', 'candles', 'Needle Lane Candles', 'the lane chandler’s', 26.532, 30, 0, -1, 3.73, 0.35, [1.88, 1.5], 'back'),
+  shop('books2', 'books', 'Needle Lane Books', 'the lane bookshop', 19.037, 30, 0, -1, 3.756, 0.35, [1.88, 1.5], 'back'),
+  // Bellstair Terrace
+  shop('quilts', 'quilts', 'Quilter & Daughter', 'the quilter’s', -12, -26, 1, 0, 4.542, 2.88, [0.45, 2.05], 'back', { y: 3 }),
+  shop('teas', 'tea', 'Harbour Teas, Bellstair', 'the terrace tea room', 12, -38.129, -1, 0, 6.787, 0.4, [2.0, 4.1], 'eat', { y: 3 }),
 ];
 export const FRONT = 0.3, SILL = 0.022; // thickness of the shopfront wall, height of the boards
-export const toShop = (s, X, Z) => [-s.n * (Z - s.oz), s.n * (X - s.ox)], fromShop = (s, x, z) => [s.ox + s.n * z, s.oz - s.n * x];
+export const toShop = (s, X, Z) => { const dx = X - s.ox, dz = Z - s.oz; return [s.nz * dx - s.nx * dz, s.nx * dx + s.nz * dz]; };
+export const fromShop = (s, x, z) => [s.ox + s.nz * x + s.nx * z, s.oz - s.nx * x + s.nz * z];
+/** Bounds of a stretch of a shop's own floor, in the street's frame: [x0, z0, x1, z1]. */
+export const shopRect = (s, x0, z0, x1, z1) => { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };
+for (const s of SHOPS) s.box = shopRect(s, s.x0, -s.D, s.x1, 0);
 /** The shop whose floor (doorway included) this point is on, if any. */
 export function indoors(X, Z) {
-  for (const s of SHOPS) { const z = s.n * (X - s.ox); if (z >= 0 || z < -s.D) continue; const x = -s.n * (Z - s.oz); if (z < -FRONT ? x > s.x0 && x < s.x1 : x > s.door && x < s.door + s.dw) return s; }
+  for (let i = 0; i < SHOPS.length; i++) { const s = SHOPS[i], b = s.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (z >= 0 || z < -s.D) continue; if (z < -FRONT ? x > s.x0 && x < s.x1 : x > s.door && x < s.door + s.dw) return s; }
   return null;
 }
 export const CANAL = { x0: -30, z0: 14.5, x1: -16, z1: 19.5 };
@@ -59,14 +109,15 @@ export function placeName(x, z) {
 }
 
 export function heightAt(x, z) {
-  if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : indoors(x, z) ? SILL : 0; }
+  const shop = indoors(x, z); if (shop) return shop.y + SILL;
+  if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
   if (z <= -26) return TERRACE_Y;
   return ((-18 - z) / 8) * TERRACE_Y;
 }
 
 /** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
 export function floorAt(x, z) {
-  if (z < -18 && z > -26) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
+  if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
   return heightAt(x, z);
 }
 
@@ -107,10 +158,12 @@ export function addCollider(c) {
 export function shopCollider(s, x0, z0, x1, z1, o) { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return addCollider({ x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]), ...o }); }
 /** The whole grid cells a shop is carved out of. */
 function plot(s) { const a = fromShop(s, s.x0, -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
-for (const s of SHOPS) { // and the exact walls that stand in the carved cells
-  const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw;
-  shopCollider(s, l, b, s.x0, 0); shopCollider(s, s.x1, b, r, 0); shopCollider(s, l, b, r, -s.D); shopCollider(s, s.x0, -FRONT, s.door, 0); shopCollider(s, e, -FRONT, s.x1, 0);
-  shopCollider(s, s.door, -FRONT, e, 0, { y0: 2.2, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: 3.06, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
+const minus = (r, q) => q[0] >= r[2] - 1e-6 || q[2] <= r[0] + 1e-6 || q[1] >= r[3] - 1e-6 || q[3] <= r[1] + 1e-6 ? [r] : [[r[0], r[1], q[0], r[3]], [q[2], r[1], r[2], r[3]], [Math.max(r[0], q[0]), r[1], Math.min(r[2], q[2]), q[1]], [Math.max(r[0], q[0]), q[3], Math.min(r[2], q[2]), r[3]]].filter(p => p[2] - p[0] > 1e-4 && p[3] - p[1] > 1e-4);
+for (const s of SHOPS) { // and the exact walls that stand in the carved cells, less any neighbour's floor and the street
+  const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw, y = s.y;
+  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
+  shopCollider(s, s.x0, -FRONT, s.door, 0); shopCollider(s, e, -FRONT, s.x1, 0);
+  shopCollider(s, s.door, -FRONT, e, 0, { y0: y + 2.2, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: y + 3.06, body: false }); if (y) shopCollider(s, s.x0, -s.D, s.x1, 0, { y1: y - 0.2, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
 }
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
 {

@@ -220,8 +220,8 @@ function glyph(g, x, y, s, r) {
 }
 // 2048x2048. Top half: 32 boards (4 x 8, 512x128). Then 16 blades (128x512), then 8 cells of 256x512:
 // 0-4 posters, 5 price tickets (2 x 8), 6-7 chalked slates.
-const NAMES = ['MARROW · LETTERS & PARCELS', 'ILYA VENN · LAMPWRIGHT', 'HARBOUR TEAS', 'E. PELL · COBBLER', null, 'CLOCKS MENDED', 'ROPE & SAILCLOTH', null, 'SALT FISH DAILY', 'THE LOW KETTLE', null, 'TINCTURES', 'BRASS & BONE', 'WICKS · TALLOW · WAX', null, 'NOODLES TILL LATE',
-  'QUILTER & DAUGHTER', null, 'SECOND-HAND MAPS', 'KNIVES GROUND', 'ROOMS BY THE WEEK', null, 'VESPER TAILORS', 'SEED & GRAIN', null, 'PIANOS TUNED', 'OLD COIN BOUGHT', 'BREAD', null, 'UMBRELLAS', 'STAMPS & SEALS', 'EELS'];
+const NAMES = ['MARROW · LETTERS & PARCELS', 'ILYA VENN · LAMPWRIGHT', 'HARBOUR TEAS', 'E. PELL · COBBLER', 'PAPER & INK', 'CLOCKS MENDED', 'ROPE & SAILCLOTH', 'SHIP LAMPS', 'SALT FISH DAILY', 'THE LOW KETTLE', 'OIL & WICKS', 'TINCTURES', 'BRASS & BONE', 'WICKS · TALLOW · WAX', 'BOOTS RESOLED', 'NOODLES TILL LATE',
+  'QUILTER & DAUGHTER', 'COATS TURNED', 'SECOND-HAND MAPS', 'KNIVES GROUND', 'ROOMS BY THE WEEK', 'POTS & CROCKERY', 'VESPER TAILORS', 'SEED & GRAIN', 'HERON COFFEE ROOM', 'PIANOS TUNED', 'OLD COIN BOUGHT', 'BREAD', 'BOOKS BOUGHT & SOLD', 'UMBRELLAS', 'STAMPS & SEALS', 'EELS'];
 function signAtlas() {
   const [c, g] = canvas(2048, 2048, '#222'), r = rng(909);
   const pal = [['#16302f', '#e8c987'], ['#3a1a14', '#f0c27a'], ['#b9a987', '#4e2418'], ['#22283a', '#d9b98a'], ['#5c1f16', '#e8cfa0'], ['#2c2a1a', '#d49a50'], ['#a88a54', '#2a1710'], ['#1d3a2c', '#d8c89e'], ['#8d9488', '#26302e'], ['#43474a', '#c8c0ac'], ['#6a3a22', '#e4c795'], ['#2b4756', '#d8cfb4']];

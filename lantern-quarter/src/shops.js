@@ -84,7 +84,8 @@ export function stockShops(maker, crop) { G = maker(extras({ ...GOODS }), crop);
 
 /** Everything behind one shopfront, in the facade's own frame: x along the street, z = 0 at the wall, inside is -z. */
 export function furnish(id, w, GH, win, door, q, walk = null) {
-  const S = TRADES[id], K = new Room(), H = Math.min(3.25, GH - 0.12), D = walk ? walk.D : 3.4, solid = [], bench = id === 'lamps', X0 = 0.14, X1 = w - 0.14, W = X1 - X0, trim = S.trim, lamps = [], staff = [], mid = win.x + win.w / 2;
+  const S = TRADES[id], K = new Room(), H = Math.min(3.25, GH - 0.12), D = walk ? walk.D : 3.4, solid = [], own = walk && (walk.key === 'post' || walk.key === 'lamps'), plan = walk?.plan, flip = !!walk?.flip, bench = plan === 'side', X0 = walk ? walk.x0 : 0.14, X1 = walk ? walk.x1 : w - 0.14, FAR = flip ? X0 : X1, NEAR = flip ? X1 : X0, IN = flip ? 1 : -1, // from the far wall back towards the door
+    span = (a, b) => a < b ? [a, b] : [b, a], W = X1 - X0, trim = S.trim, lamps = [], staff = [], mid = win.x + win.w / 2;
   const wood = new THREE.Color(trim), pale = c => new THREE.Color(c);
   const put = (name, x, y, z, yaw = 0, fine = 0.8, k = 1) => { const it = G[name](K, q); K.layer = 'stock'; K.fine = fine; K.push(x, y, z, yaw); it.go(); if (!it.hang && !it.wall && it.h > 0.1) { const s = 0.42; K.shade(-it.w * s, 0, -it.d * s, it.w * s * 2, it.h * 0.94, it.d * s * 2); } K.pop(); K.layer = 'shell'; K.fine = 1; return it; };
   /** Line goods up between x0 and x1; runs of the same thing, the way shelves are stocked. */
@@ -111,17 +112,18 @@ export function furnish(id, w, GH, win, door, q, walk = null) {
     row(S.window, wx0 + 0.05, wx1 - 0.03, by, -0.42, 0.34, 0.46, 1, [0.05, 0.2], 0.16); const rh = 0.17, seg = [[wx0 + 0.04, wx0 + win.w * 0.33], [wx1 - win.w * 0.33, wx1 - 0.04]];
     for (const [a, b] of seg) { K.block('wood', a, by, -0.86, b - a, rh, 0.27, wood.clone().multiplyScalar(1.5)); row(S.window, a + 0.02, b, by + rh, -0.72, 0.32, 0.48, 1, [0.04, 0.12]); }
   }
-  { K.tube('brass', [[wx0 - 0.02, win.y + win.h - 0.16, -0.5], [wx1 + 0.02, win.y + win.h - 0.16, -0.5]], 0.011, 6, 0xa8843a); if (S.hang) { const n = S.hang.length, big = S.hang[0] === 'quilt' || S.hang[0] === 'parasol'; S.hang.forEach((h, i) => put(h, big ? (n < 2 ? wx0 + 0.55 : i ? wx1 - 0.48 : wx0 + 0.48) : wx0 + (wx1 - wx0) * (i + 0.5) / n + q.range(-0.08, 0.08), win.y + win.h - 0.17, -0.5, q.range(-0.2, 0.2), 1)); } }
+  { { const y = win.y + win.h - 0.16, a = wx0 - 0.06, b = wx1 + 0.06, r = 0.05; K.tube('brass', walk ? [[a, y, -FRONT - 0.02], [a, y, -0.5 + r], [a + r * 0.3, y, -0.5 + r * 0.3], [a + r, y, -0.5], [b - r, y, -0.5], [b - r * 0.3, y, -0.5 + r * 0.3], [b, y, -0.5 + r], [b, y, -FRONT - 0.02]] : [[a, y, -0.5], [b, y, -0.5]], 0.011, 6, 0xa8843a); if (walk) for (const x of [a, b]) K.box('brass', x - 0.025, y - 0.04, -FRONT - 0.034, 0.05, 0.08, 0.01, 0xa8843a); } /* the rail is screwed back to the window frame */ if (S.hang) { const n = S.hang.length, big = S.hang[0] === 'quilt' || S.hang[0] === 'parasol'; S.hang.forEach((h, i) => put(h, big ? (n < 2 ? wx0 + 0.55 : i ? wx1 - 0.48 : wx0 + 0.48) : wx0 + (wx1 - wx0) * (i + 0.5) / n + q.range(-0.08, 0.08), win.y + win.h - 0.17, -0.5, q.range(-0.2, 0.2), 1)); } }
   // ---- counter with panelled front
-  let cw = Math.min(2.9, W * 0.62), cz = -2.12; const door0 = door === null ? X1 : door + 0.475, left = walk ? true : door0 > w / 2, ch = 0.94, cd = 0.5; let cx = left ? X0 + 0.5 : X1 - 0.5 - cw;
-  if (walk) { [cx, cz, cw] = bench ? [-4.36, 0.82, 2.94] : [1.2, -3.5, X1 - 1.25]; if (bench) K.push(X1, 0, 0, -Math.PI / 2); } // Ilya's runs down the right-hand wall, Marrow's across the room
-  if (S.solo) { put(S.solo, mid, 0.02, -1.85, q.range(-0.25, 0.25), 1); staff.push({ x: mid + (left ? 1.15 : -1.15), z: -1.75, yaw: left ? -0.5 : 0.5, back: false }); }
+  let cw = Math.min(2.9, W * 0.62), cz = -2.12; const door0 = door === null ? X1 : door + 0.475, left = walk ? !flip : door0 > w / 2, ch = 0.94, cd = 0.5; let cx = left ? X0 + 0.5 : X1 - 0.5 - cw;
+  if (walk) { cz = -(D - 1.3); if (bench) { cz = 0.82; cw = D - 1.86; cx = flip ? 1.42 : -(D - 0.44); K.push(FAR, 0, 0, flip ? Math.PI / 2 : -Math.PI / 2); } // down the wall away from the door
+    else if (plan === 'open') { cw = Math.min(1.6, W * 0.36); cx = flip ? X0 + 0.05 : X1 - 0.05 - cw; } else { cw = W - 1.11; cx = flip ? X0 + 0.05 : X0 + 1.06; } } // a desk in the corner, or right across the room
+  if (S.solo && !walk) { put(S.solo, mid, 0.02, -1.85, q.range(-0.25, 0.25), 1); staff.push({ x: mid + (left ? 1.15 : -1.15), z: -1.75, yaw: left ? -0.5 : 0.5, back: false }); }
   else {
     K.block('wood', cx, 0.02, cz, cw, ch - 0.05, cd, wood); K.block('wood', cx - 0.05, ch - 0.03, cz - 0.03, cw + 0.1, 0.045, cd + 0.09, 0x94785c); const n = Math.max(2, Math.round(cw / 0.55)); for (let i = 0; i < n; i++) { const a = cx + 0.05 + i * (cw - 0.05) / n, b = (cw - 0.05) / n - 0.05; for (const [x, y, u, v] of [[a, 0.14, b, 0.05], [a, ch - 0.16, b, 0.05], [a, 0.14, 0.05, ch - 0.26], [a + b - 0.05, 0.14, 0.05, ch - 0.26]]) K.box('wood', x, y, cz + cd, u, v, 0.022, wood.clone().multiplyScalar(1.15), { skip: 'd' }); } K.box('wood', cx - 0.01, 0.02, cz + cd, cw + 0.02, 0.1, 0.035, wood.clone().multiplyScalar(0.8), { skip: 'd', swap: true });
-    const order = [...S.counter]; if (!order.includes('till') && q.chance(0.6)) order.push('till'); let x = cx + 0.08; for (const n of order) { const it = G[n](K, q); if (x + it.w > cx + cw - 0.02) continue; const slack = Math.max(0, (cw - 0.1) / order.length - it.w); put(n, x + it.w / 2 + slack * q.range(0.1, 0.5), ch + 0.015, cz + cd * 0.5 + q.range(-0.02, 0.06), q.range(-0.25, 0.25), 1); x += it.w + Math.max(0.03, slack * 0.75); }
+    const order = S.solo ? ['ledger', 'mantel', 'bell'] : [...S.counter]; if (!order.includes('till') && q.chance(0.6)) order.push('till'); let x = cx + 0.08; for (const n of order) { const it = G[n](K, q); if (x + it.w > cx + cw - 0.02) continue; const slack = Math.max(0, (cw - 0.1) / order.length - it.w); put(n, x + it.w / 2 + slack * q.range(0.1, 0.5), ch + 0.015, cz + cd * 0.5 + q.range(-0.02, 0.06), q.range(-0.25, 0.25), 1); x += it.w + Math.max(0.03, slack * 0.75); }
     if (!walk) staff.push({ x: cx + cw * q.range(0.35, 0.65), z: cz - 0.36, yaw: q.range(-0.12, 0.12), back: true });
   }
-  if (walk) { if (bench) K.pop(); staff.push(bench ? { x: X1 - 0.42, z: -2.9, yaw: -Math.PI / 2 + 0.1, back: true } : { x: 2.35, z: -3.95, yaw: 0.05, back: true }); floor(); }
+  if (walk) { if (bench) K.pop(); staff.push(bench ? { x: FAR + IN * 0.42, z: -(D * 0.6 + 0.02), yaw: IN * (Math.PI / 2 - 0.1), back: true } : { x: own ? 2.35 : cx + cw * q.range(0.4, 0.6), z: -(D - 0.85), yaw: 0.05, back: true }); floor(); }
   // ---- wall of shelves behind, with a cupboard base; a back door where there is room
   const bdoor = W > 5.2 ? (left ? X1 - 1.05 : X0 + 0.15) : null, sx0 = bdoor !== null && !left ? X0 + 1.2 : X0 + 0.04, sx1 = bdoor !== null && left ? X1 - 1.2 : X1 - 0.04, sd = 0.3, zb = -D + 0.02, base = 0.78;
   if (bdoor !== null) { K.box('wood', bdoor - 0.07, 0.02, -D, 1.04, 2.14, 0.05, wood.clone().multiplyScalar(1.3), { skip: 'd' }); K.box('wood', bdoor, 0.03, -D + 0.012, 0.9, 2.05, 0.055, 0x6a4a34, { skip: 'd' }); for (const [y, h] of [[0.2, 0.75], [1.12, 0.8]]) for (const x of [0.1, 0.5]) K.box('wood', bdoor + x, y, -D + 0.067, 0.3, h, 0.014, 0x7a583e, { skip: 'd' }); K.lathe('brass', bdoor + 0.82, 1.0, -D + 0.09, [[0.022, -0.02], [0.026, 0], [0.001, 0.022]], 8, 0xc09a48); }
@@ -137,7 +139,8 @@ export function furnish(id, w, GH, win, door, q, walk = null) {
   row(S.shelf.filter(n => n !== 'letters'), sx0 + 0.1, sx1 - 0.1, topH + 0.06, zb + sd * 0.5, sd, H - topH - 0.2, 0.5, [0.05, 0.3], 0.25);
   // ---- side walls: shelves on one, pictures and rails on the other
   for (const s of [0, 1]) {
-    const shelved = (s === 0) === left || W > 4.4; K.push(s ? X1 : X0, 0, 0, s ? -Math.PI / 2 : Math.PI / 2); const far = walk && bench ? 4.2 : 2.75, a = s ? -far : walk ? 1.3 : 0.98, b = s ? (walk && bench ? -1.5 : -0.98) : far;
+    const shelved = (s === 0) === left || plan !== 'eat' && !own || plan !== 'eat' && W > 4.4; K.push(s ? X1 : X0, 0, 0, s ? -Math.PI / 2 : Math.PI / 2); const away = !walk || !!s !== flip, d1 = !walk ? 2.75 : bench || plan === 'open' && !away ? D - 0.6 : D - 2.05, d0 = !walk ? 0.98 : !away ? 1.3 : bench ? 1.5 : 0.98, a = s ? -d1 : d0, b = s ? -d0 : d1;
+    if (walk && !own && shelved && !(away && (bench || plan === 'eat'))) solid.push([s ? X1 - 0.25 : X0, -d1, s ? X1 : X0 + 0.25, -d0, 2.2, 1.0]);
     if (shelved) { for (const y of [1.05, 1.42, 1.79]) { K.block('wood', a, y, 0.01, b - a, 0.026, 0.23, wood.clone().multiplyScalar(1.3)); row(S.side, a + 0.05, b - 0.03, y + 0.026, 0.125, 0.23, 0.33, 0.55, [0.02, 0.1], 0.12); } for (const x of [a + 0.15, (a + b) / 2, b - 0.17]) for (const y of [1.05, 1.42, 1.79]) K.tube('metal', [[x, y - 0.13, 0.012], [x, y - 0.045, 0.06], [x, y - 0.004, 0.17]], 0.006, 4, 0x2c2a28); }
     let x = a + 0.1; for (const n of S.wall_) { const it = G[n](K, q); if (it.h > 1 || x + it.w > b) break; const hang = it.hang; put(n, x + it.w / 2, shelved ? Math.min(2.28, H - it.h - 0.15) + (hang ? it.h : 0) : 1.75 - it.h / 2 + (hang ? it.h : 0) + q.range(-0.05, 0.1), 0.02, 0, 0.9); x += it.w + q.range(0.08, 0.2); }
     K.pop();
@@ -145,21 +148,38 @@ export function furnish(id, w, GH, win, door, q, walk = null) {
   // ---- on the floor
   if (!walk) { const spots = left ? [[X1 - 0.38, -1.35], [X1 - 0.36, -2.0], [X1 - 0.4, -2.6], [cx - 0.24, -1.3]] : [[X0 + 0.38, -1.35], [X0 + 0.36, -2.0], [X0 + 0.4, -2.6], [cx + cw + 0.24, -1.3]]; S.floor_.forEach((n, i) => { const it = G[n](K, q), p = spots[i]; if (p[0] - it.w / 2 > X0 && p[0] + it.w / 2 < X1) put(n, p[0], 0.025, p[1], (left ? -1 : 1) * q.range(0.1, 0.5) * (n === 'longcase' ? 2.2 : 1), 1); }); }
   // ---- fittings: one shade over the floor, one over the shelves
-  const L1 = walk ? [bench ? 1.95 : 2.1, 2.36, -2.05] : [mid + q.range(-0.25, 0.25), 2.22, -1.22], L2 = walk ? (bench ? [3.35, 2.36, -3.5] : [2.75, 2.3, -3.85]) : [cx + cw * (left ? 0.68 : 0.32), 2.28, -2.5]; let hot = 0;
+  const L1 = walk ? [own ? (bench ? 1.95 : 2.1) : (NEAR + FAR + (bench ? IN * 1.38 : 0)) / 2, 2.36, -Math.min(2.05, D - 1.6)] : [mid + q.range(-0.25, 0.25), 2.22, -1.22], L2 = walk ? (bench ? [FAR + IN * 1.738, 2.36, -(D - 1.3)] : [own ? 2.75 : cx + cw / 2, 2.3, -(D - 0.95)]) : [cx + cw * (left ? 0.68 : 0.32), 2.28, -2.5]; let hot = 0;
   for (const [x, y, z] of [L1, L2]) { K.tube('metal', [[x, H, z], [x, y + 0.16, z]], 0.007, 5, 0x1c1a18); const sc = q.pick([0x35504a, 0x8a3a2a, 0xc8bc9c, 0x3a3a38]); K.lathe('gloss', x, y, z, [[0.17, 0], [0.165, 0.012], [0.12, 0.075], [0.05, 0.125], [0.028, 0.17], [0.001, 0.172]], 20, sc); K.lathe('shade', x, y, z, [[0.045, 0.12], [0.116, 0.072], [0.166, 0.002]], 20, 0xffe0b8); K.lathe('glow', x, y - 0.005, z, [[0.001, 0], [0.028, 0.014], [0.036, 0.042], [0.02, 0.075], [0.014, 0.1]], 12, S.light); hot++; }
   lamps.push([...L1, walk ? (bench ? 3.3 : 2.7) : 2.5], [...L2, walk ? 2.4 : 1.9]);
   /** The inside of the shopfront, which only a visitor sees. */
   function front() {
     const e = door + walk.dw, wr = win.x + win.w, top = win.y + win.h, z = -FRONT, wc2 = pale(S.wall), t = wood.clone().multiplyScalar(1.15), f = (a, b, y0, y1) => K.panel('plaster', [b, y0, z], [-1, 0, 0], [0, 1, 0], b - a, y1 - y0, wc2);
-    f(X0, door, 0, H); f(door, e, 2.2, H); f(e, win.x, 0, H); f(win.x, wr, top, H); f(wr, X1, 0, H);
+    { let x = X0; for (const [a, b, y] of [[door, e, 2.2], [win.x, wr, top]].sort((m, n) => m[0] - n[0])) { if (a > x + 1e-3) f(x, a, 0, H); f(a, b, y, H); x = b; } if (X1 > x + 1e-3) f(x, X1, 0, H); }
     for (const [x, y, u, v] of [[door - 0.09, 0, 0.09, 2.29], [e, 0, 0.09, 2.29], [door, 2.2, walk.dw, 0.09], [win.x - 0.07, win.y, 0.07, win.h + 0.07], [wr, win.y, 0.07, win.h + 0.07], [win.x, top, win.w, 0.07]]) K.box('wood', x, y, z - 0.025, u, v, 0.03, t, { swap: u > v });
-    for (const [a, b] of [[X0, door - 0.09], [e + 0.09, win.x]]) { K.box('wood', a, 0, z - 0.025, b - a, 0.13, 0.025, wood, { swap: true }); K.box('wood', a, 0.92, z - 0.03, b - a, 0.05, 0.03, wood, { swap: true }); K.box('wood', a, 0.13, z - 0.012, b - a, 0.79, 0.012, wood); } K.box('wood', X0, H - 0.09, z - 0.05, W, 0.09, 0.05, wood, { swap: true });
-    for (const x of [win.x + 0.03, wr - 0.06]) K.box('wood', x, 0.02, -0.88, 0.03, win.y, 0.58, wood); solid.push([win.x - (bench ? 0.36 : 0), -0.9, wr, -FRONT, 1.0]);
+    for (const [a, b] of (flip ? [[X0, win.x], [wr, door - 0.09], [e + 0.09, X1]] : [[X0, door - 0.09], [e + 0.09, win.x], [wr, X1]])) { if (b - a < 0.02) continue; K.box('wood', a, 0, z - 0.025, b - a, 0.13, 0.025, wood, { swap: true }); K.box('wood', a, 0.92, z - 0.03, b - a, 0.05, 0.03, wood, { swap: true }); K.box('wood', a, 0.13, z - 0.012, b - a, 0.79, 0.012, wood); } K.box('wood', X0, H - 0.09, z - 0.05, W, 0.09, 0.05, wood, { swap: true });
+    for (const x of [win.x + 0.03, wr - 0.06]) K.box('wood', x, 0.02, -0.88, 0.03, win.y, 0.58, wood); solid.push([win.x, -0.9, wr, -FRONT, 1.0]); if (!own) { rug(); K.box('cloth', door + 0.1, 0.022, -0.86, 0.75, 0.014, 0.46, 0x4a4034); return; }
     const [rx, rz, rw, rd, rc] = bench ? [1.0, -1.15, 1.9, 1.25, 0x6e3226] : [1.0, -1.2, 2.2, 1.4, 0x35504a]; K.panel('cloth', [rx, 0.03, rz], [1, 0, 0], [0, 0, -1], rw, rd, rc, 0.2); for (const [a, b] of [[0.05, 0.035], [0.13, 0.014]]) for (const [x, d, u, v] of [[a, a, rw - a * 2, b], [a, rd - a - b, rw - a * 2, b], [a, a, b, rd - a * 2], [rw - a - b, a, b, rd - a * 2]]) K.quad('cloth', [rx + x, 0.032, rz - d], [rx + x + u, 0.032, rz - d], [rx + x + u, 0.032, rz - d - v], [rx + x, 0.032, rz - d - v], [0, 0, 1, 1], 0xc8a868);
     K.box('cloth', door + 0.1, 0.022, -0.86, 0.75, 0.014, 0.46, 0x4a4034); // a mat to wipe one's boots on
   }
+  function rug() { if (S.floor !== 'wood') return; const [a, b] = span(NEAR, FAR + (bench ? IN * 1.4 : plan === 'open' ? IN * 1.8 : 0)), rw = Math.min(2.2, (b - a) * 0.6), rd = Math.min(1.4, D - 2.6), x0 = (a + b - rw) / 2, z0 = -1.2, P = (m, x, y, d, u, v, c) => K.quad(m, [x0 + x, y, z0 - d], [x0 + x + u, y, z0 - d], [x0 + x + u, y, z0 - d - v], [x0 + x, y, z0 - d - v], [0, 0, 1, 1], c);
+    K.panel('cloth', [x0, 0.03, z0], [1, 0, 0], [0, 0, -1], rw, rd, q.pick([0x54302a, 0x3a4a44, 0x36424e, 0x5c4630, 0x4a3440]), 0.2); for (const [i, t] of [[0.05, 0.035], [0.13, 0.014]]) for (const r of [[i, i, rw - i * 2, t], [i, rd - i - t, rw - i * 2, t], [i, i, t, rd - i * 2], [rw - i - t, i, t, rd - i * 2]]) P('cloth', r[0], 0.032, r[1], r[2], r[3], 0xc8a868); }
   /** What stands about in a room that can be walked round, kept clear of the way from the door. */
-  function floor() {
+  function floor() { if (own) return floor0();
+    const lid = wood.clone().multiplyScalar(1.2), keep = [door - 0.12, -1.75, door + 1.55, -FRONT, 9]; solid.push([X0, -D, X1, -D + 0.44, 3]);
+    const hits = (r, h, list) => list.some(o => h > (o[5] ?? 0) && r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]);
+    const stand = (n, x, z, yaw, g = 0) => { const it = G[n](K, q), side = Math.abs(Math.sin(yaw)) > 0.7, a = (side ? it.d : it.w) / 2, b = (side ? it.w : it.d) / 2, r = [x - a - g, z - b - g, x + a + g, z + b + g]; if (r[0] < X0 || r[2] > X1 || r[1] < -D || hits(r, it.h, [keep, ...solid])) return false; put(n, x, 0.025, z, yaw, 1); solid.push([x - a * 0.86, z - b * 0.86, x + a * 0.86, z + b * 0.86, Math.max(0.8, it.h)]); return true; };
+    const bench2 = (x, z, tw, td, stock) => { K.block('wood', x, 0.72, z, tw, 0.05, td, 0x8a6a4a); K.block('wood', x + 0.06, 0.2, z + 0.06, tw - 0.12, 0.03, td - 0.12, lid); for (const u of [x + 0.03, x + tw - 0.09]) for (const v of [z + 0.03, z + td - 0.09]) K.block('wood', u, 0.02, v, 0.06, 0.7, 0.06, wood); for (const v of [z + 0.03, z + td - 0.05]) K.box('wood', x + 0.05, 0.62, v, tw - 0.1, 0.1, 0.02, lid, { swap: true });
+      const n = td > 0.9 ? 3 : 2; for (let i = 0; i < n; i++) row(stock, x + 0.05, x + tw - 0.03, 0.775, z + td * (i + 0.5) / n, td / n + 0.02, 0.5, 1, [0.02, 0.09], 0.03); row(stock, x + 0.1, x + tw - 0.08, 0.235, z + td / 2, td * 0.5, 0.4, 0.7, [0.05, 0.2]); solid.push([x, z, x + tw, z + td, 1.15]); };
+    const goods = [...new Set([...S.window, ...S.shelf])].filter(n => n !== 'umbrella');
+    if (bench) { const [a, b] = span(FAR, FAR + IN * 1.38), [u, v] = span(FAR + IN * 0.02, FAR + IN * 0.8); K.block('wood', u, 0.1, -1.46, v - u, 0.8, 0.04, lid); solid.push([a, -D, b, -1.36, 1.15]); const c = (NEAR + FAR + IN * 1.38) / 2; if (W - 1.38 >= 3) bench2(c - 0.36, -D + 1.3, 0.72, 1.05, goods); }
+    else if (plan === 'open') { const [a, b] = span(FAR, FAR + IN * (cw + 0.12)); solid.push([a, -D, b, cz + cd + 0.06, 1.15]); const [ta, tb] = span(FAR + IN * 1.12, FAR + IN * 1.86); if (S.solo) { const z = -2.0; if (!stand('piano', FAR + IN * 0.62, z, IN * Math.PI / 2)) stand('piano', (X0 + X1) / 2, -2.2, 0); stand('stool', FAR + IN * 1.25, z, 0.3); stand('piano', NEAR - IN * 0.62, -2.9, -IN * Math.PI / 2); stand('stool', NEAR - IN * 1.25, -2.9, 0.2); } else bench2(ta, -D + 2.3, tb - ta, D - 3.95, goods); }
+    else { const [a, b] = span(NEAR, NEAR - IN * 1.04); K.block('wood', a + 0.02, 0.1, cz + 0.4, b - a - 0.04, 0.78, 0.04, lid); K.block('wood', a + 0.01, 0.91, cz + 0.04, b - a - 0.02, 0.035, 0.46, 0x94785c); solid.push([X0, cz - 0.06, X1, cz + 0.54, 1.15]);
+      if (plan === 'eat') for (let i = 0, x = FAR + IN * 0.5; i < 3 && Math.abs(x - NEAR) > 2.3; i++, x += IN * 1.75) { stand('table', x, -1.92, q.range(0, 6)); if (i) { stand('stool', x - 0.52, -1.95, 0.2); stand('stool', x + 0.52, -1.88, 0.5); } else { stand('stool', x, -1.4, 0.2); stand('stool', x, -2.45, 0.5); } }
+      else if (W > 5) { const x = FAR + IN * 1.75; bench2(x - 0.6, -2.22, 1.2, 0.62, goods); } }
+    // the rest of the floor stock goes against whichever wall has room
+    const things = S.floor_.filter(n => !(plan === 'eat' && (n === 'table' || n === 'stool')) && !(S.solo && n === 'stool')); for (const n of things) { const it = G[n](K, q), w2 = Math.max(it.w, it.d) / 2 + 0.03; let ok = false; for (const wall of [NEAR, FAR]) { const away = wall === NEAR ? -IN : IN, face = away > 0 ? Math.PI / 2 : -Math.PI / 2, turn = n === 'longcase' || n === 'safe' || n === 'whet', off = turn ? it.d / 2 + 0.03 : w2; for (let z = -1.05; !ok && z > -D + 0.7; z -= 0.12) ok = stand(n, wall + away * off, z, turn ? face : 0, 0.02); if (ok) break; } }
+  }
+  function floor0() {
     const lid = wood.clone().multiplyScalar(1.2), prop = (n, x, z, yaw, h = 0.8) => { const it = put(n, x, 0.025, z, yaw, 1), r = Math.max(it.w, it.d) * 0.42; solid.push([x - r, z - r, x + r, z + r, Math.max(h, it.h)]); };
     solid.push([X0, -D, X1, -D + 0.44, 3]); // cupboards along the back
     if (bench) {
@@ -173,7 +193,7 @@ export function furnish(id, w, GH, win, door, q, walk = null) {
       prop('sack', X1 - 0.34, -1.2, 0.4); prop('parcel', X1 - 0.32, -2.76, 0.2); solid.push([X0, -2.8, X0 + 0.25, -1.3, 2.2]);
     }
   }
-  return { id, K, w, solid, GH: H, lamps, light: new THREE.Color(S.light), staff, D, apron: S.apron, steam: S.steam && !S.solo ? new V3(cx + 0.3, ch + 0.35, cz + 0.25) : null };
+  return { id, K, w, solid, GH: H, lamps, light: new THREE.Color(S.light), staff, D, apron: S.apron, walk, steam: S.steam ? bench ? new V3(FAR + IN * 1.07, ch + 0.35, flip ? -(cx + 0.3) : cx + 0.3) : new V3(cx + 0.3, ch + 0.35, cz + 0.25) : null };
 }
 
 // ---------------------------------------------------------------- light
@@ -234,7 +254,7 @@ export function makeShops(scene, T, list, glassPanes) {
   }
   return { list: shops, tris: shops.reduce((a, s) => a + s.tris, 0),
     /** Rooms behind the viewer's side of a wall, or far off, cost nothing. */
-    update(cam, far = 46, detail = 24) { for (const s of shops) { const dx = cam.x - s.c.x, dz = cam.z - s.c.z, f = dx * s.n.x + dz * s.n.z, d = Math.hypot(dx, dz); s.d = d; const L = s.walk && toShop(s.walk, cam.x, cam.z); s.inside = !!L && L[1] < 0.15 && L[1] > -s.D && L[0] > 0 && L[0] < s.w; s.g.visible = s.inside || f > 0.05 && d < far && f / d > 0.04 && Math.abs(cam.y - s.c.y) < 14; s.stock.visible = d < detail; } } };
+    update(cam, far = 46, detail = 24) { for (const s of shops) { const dx = cam.x - s.c.x, dz = cam.z - s.c.z, f = dx * s.n.x + dz * s.n.z, d = Math.hypot(dx, dz); s.d = d; const L = s.walk && toShop(s.walk, cam.x, cam.z); s.inside = !!L && L[1] < 0.15 && L[1] > -s.D && L[0] > s.walk.x0 - 0.05 && L[0] < s.walk.x1 + 0.05 && Math.abs(cam.y - s.walk.y - 1.6) < 2.2; s.g.visible = s.inside || f > 0.05 && d < far && f / d > 0.04 && Math.abs(cam.y - s.c.y) < 14; s.stock.visible = d < detail; } } };
 }
 
 // ---------------------------------------------------------------- window glass: reflections of the actual street

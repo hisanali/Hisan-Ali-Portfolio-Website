@@ -86,7 +86,7 @@ export function buildPlaces(c) {
     K.frame(-9.5, 0, 21); droplight(0, 2.35, 0, 0.17, A, 0.9); droplight(-2.6, 2.45, 0.9, 0.13, 0xff946a, 0.5); K.frame(-28.25, 0, 9.5); droplight(0, 2.4, 0, 0.16, A, 0.8);
     // dyed skeins drying under Dyer's Arch
     for (let i = 0; i < 9; i++) { const dye = q.pick([0x8a2e2a, 0x2c5a7a, 0xc08a30, 0x5a3a6a, 0x3f7a5a]), z = 22.32, x = -12.4 + i * 0.66; K.frame(x, 0, z); K.sheet('cloth', 6, 6, (u, v) => [u * 0.42, 2.6 - v * 1.15 + Math.sin(u * PI) * -0.08 * v, -Math.sin(u * 19) * 0.022 - 0.03], (u, v) => new THREE.Color(dye).multiplyScalar(0.75 + 0.35 * Math.sin(u * 19) ** 2), (u, v) => v * 0.6, 0.5, 1.1); }
-    K.tube('wood', [[-6.75, 2.62, -0.02], [1.15, 2.62, -0.02]], 0.025, 5, 0x5a4636);
+    K.tube('wood', [[-5.92, 2.62, -0.02], [1.14, 2.62, -0.02]], 0.025, 8, 0x5a4636); for (const X of [-5.4, -2.35, 0.62]) K.tube('metal', [[X, 2.97, -0.02], [X, 2.66, -0.02], [X + 0.035, 2.6, -0.02], [X, 2.585, -0.02]], 0.009, 5, 0x26221f);
   });
 
   // ================================================================ canal and bridge
@@ -180,7 +180,7 @@ export function buildPlaces(c) {
     K.frame(9, 0, 33); droplight(0, 2.35, 0, 0.17, A, 0.9); K.frame(14, 0, 33.5); droplight(0, 2.35, 0, 0.17, G, 0.9); K.frame(20.75, 0, 32.4); droplight(0, 2.35, 0, 0.16, A, 0.8); K.frame(20.75, 0, 35.4); droplight(0, 2.4, 0, 0.13, 0xff946a, 0.6);
     // coopers' staves and hoops along the first cut; coils of rope along the second
     for (let i = 0; i < 4; i++) barrel0(7.4 + i * 0.72, 34.1); K.frame(12.4, 0, 31.62); for (let i = 0; i < 12; i++) { K.push(i * 0.17, 0, 0.04, 0, -0.1); K.box('wood', 0, 0, 0, 0.11, q.range(1.5, 2.1), 0.025, q.pick([0x8a6a48, 0x7a5a3e, 0x9a7a54])); K.pop(); }
-    for (let i = 0; i < 7; i++) { K.frame(19.5, 1.2 + (i % 2) * 0.75, 31.2 + i * 0.8, E); const p = []; for (let j = 0; j <= 60; j++) { const a = j / 60 * TAU * 5, R = 0.2 + 0.022 * Math.sin(j * 1.7); p.push([Math.cos(a) * R, Math.sin(a) * R * 1.25, 0.03 + j * 0.0016]); } K.tube('cloth', p, 0.016, 4, q.pick([0xb09a70, 0x9a8458, 0xc0ac84])); K.box('wood', -0.03, 0.2, 0, 0.06, 0.05, 0.16, 0x4a3a2e); }
+    for (let i = 0; i < 7; i++) { K.frame(19.5, 1.2 + (i % 2) * 0.75, 31.2 + i * 0.8, E); const p = []; for (let j = 0; j <= 130; j++) { const a = j / 130 * TAU * 5, R = 0.2 + 0.016 * Math.sin(a * 0.83 + i); p.push([Math.cos(a) * R, Math.sin(a) * R * 1.25, 0.03 + j * 0.00074]); } K.tube('cloth', p, 0.016, 4, q.pick([0xb09a70, 0x9a8458, 0xc0ac84])); K.box('wood', -0.03, 0.2, 0, 0.06, 0.05, 0.16, 0x4a3a2e); }
   });
   zone('hall', () => {
     pave(13, 37, 31, 55, 0, 0xf4ead8);
