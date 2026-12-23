@@ -36,10 +36,9 @@ export function makeSmoke(scene, src) {
   m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m;
 }
 
-/** Tall soft marker over the current objective, plus a ring on the ground. */
+/** A soft pool of lantern light where the errand leads. */
 export function makeMarker(scene) {
   const g = new THREE.Group(), mk = (geo, f) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: U.uTime }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: f })); g.add(m); return m; };
-  const c = mk(new THREE.CylinderGeometry(0.16, 0.05, 3.2, 20, 1, true), 'varying vec2 vUv; uniform float uTime; void main(){ float a=pow(1.0-vUv.y,1.6)*smoothstep(0.0,0.06,vUv.y)*(0.75+0.25*sin(vUv.y*22.0-uTime*3.0)); gl_FragColor=vec4(vec3(1.0,0.62,0.24)*a*0.32,1.0); }'); c.position.y = 3.9;
-  const r = mk(new THREE.RingGeometry(0.5, 0.95, 40), 'varying vec2 vUv; uniform float uTime; void main(){ float r=length(vUv-0.5)*2.0; float a=smoothstep(0.53,0.6,r)*(1.0-smoothstep(0.6,1.0,r)); gl_FragColor=vec4(vec3(1.0,0.6,0.22)*a*(0.9+0.4*sin(uTime*3.0)),1.0); }'); r.rotation.x = -Math.PI / 2; r.position.y = 0.04;
+  const r = mk(new THREE.CircleGeometry(1.25, 40), 'varying vec2 vUv; uniform float uTime; void main(){ float r=min(1.0,length(vUv-0.5)*2.0), a=pow(1.0-r*r,2.0); gl_FragColor=vec4(vec3(1.0,0.58,0.22)*a*(0.15+0.03*sin(uTime*1.7)),1.0); }'); r.rotation.x = -Math.PI / 2; r.position.y = 0.04;
   g.renderOrder = 7; scene.add(g); return g;
 }
