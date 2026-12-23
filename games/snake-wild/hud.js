@@ -67,6 +67,9 @@ export class Controls {
     const up = (e) => { if (this.stick?.id !== e.pointerId) return; this.stick = null; this.drop(); };
     this.drop = () => { pad.classList.remove('is-on'); pad.style.left = pad.style.top = ''; knob.style.transform = ''; };
     zone.addEventListener('pointerdown', down); zone.addEventListener('pointermove', (e) => { if (this.stick?.id === e.pointerId) steer(e); }); zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+    // iOS can still read quick taps or two thumbs as a zoom. Hold buttons and the view act on pointer events, so their touches can be cancelled safely.
+    hud.root.addEventListener('touchend', (e) => { if (e.cancelable && (e.target === zone || e.target.closest('[data-hold]'))) e.preventDefault(); }, { passive: false });
+    for (const n of ['gesturestart', 'dblclick']) hud.root.addEventListener(n, (e) => e.preventDefault(), { passive: false });
     hud.root.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold, set = (on) => (e) => { e.preventDefault(); b.classList.toggle('is-on', on); if (k === 'strike') { if (on) this.strike = true; } else this.held.sprint = on; }; b.addEventListener('pointerdown', set(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, set(false)); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
   }
   browse(dir) { const list = [...this.hud.root.querySelectorAll('.wild-menu button, .wild-panel button')].filter((b) => b.offsetParent && !b.hidden), i = list.indexOf(document.activeElement); if (!list.length) return; const rtl = document.documentElement.dir === 'rtl', next = dir === 'down' || dir === (rtl ? 'left' : 'right') ? 1 : -1; list[(i + (i < 0 ? 1 : next) + list.length) % list.length].focus(); }
