@@ -44,7 +44,7 @@ import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
 import { ROAD } from '../config/road';
 import { DRIVE_EXIT_Z, FAR_FRONT, placeRoadCar } from './street';
-import { Mirror } from './mirror';
+import { Placement } from './placement';
 import { buildShell, type Shell } from './shell';
 
 export interface Ctx {
@@ -93,6 +93,11 @@ export interface Ctx {
   toast(text: string, kind?: string): void;
   onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
+}
+
+/** A lot away from the original street: where the shop stands and how people and cars reach it. */
+export interface Lot {
+  place: Placement;
 }
 
 interface Zone { x: number; z: number; r: number }
@@ -403,26 +408,33 @@ export class Site {
   freshMult = 1;
 
   /**
-   * A shop across the road runs in a frame of its own, laid out like one on this side; the mirror
-   * turns what it shows and what it is shown. Null for a shop on the near side.
+   * A shop across the road, or on a lot of its own, runs in a frame laid out like the near side's;
+   * its placement moves what it shows and what it is shown. Null for a shop on the near side.
    */
-  readonly mirror: Mirror | null = null;
-  private tickMirror?: (dt: number) => void;
+  readonly place: Placement | null = null;
+  private tickPlaced?: (dt: number) => void;
+  /** Holds what the shop puts on the ground outside its own building: vehicles and forklifts. */
+  private yard: THREE.Object3D;
 
-  constructor(public def: BusinessDef, private ctx: Ctx) {
+  constructor(public def: BusinessDef, private ctx: Ctx, readonly lot: Lot | null = null) {
     this.save = ctx.save.sites[def.id];
     this.x0 = def.lotX;
     this.depth = def.shell.d;
-    if (def.side === 'south') {
+    this.yard = ctx.stage.scene;
+    if (lot) this.place = lot.place;
+    else if (def.side === 'south') {
       const walkIn = !def.shell.expand && !def.shell.forecourt && !def.shell.westDoor && !def.driveway && !def.departures
         && def.stations.every((d) => d.type !== 'service' || !vehicular(d)) && def.staff.every((d) => !d.vehicle);
       if (!walkIn) throw new Error(`${def.id}: a shop across the road is walk-in only`);
-      this.mirror = new Mirror(def.lotX, def.shell.w, FAR_FRONT);
-      const view = this.mirror.wrap(ctx);
+      this.place = Placement.opposite(def.lotX, def.shell.w, FAR_FRONT);
+    }
+    if (this.place) {
+      const view = this.place.wrap(ctx), corner = this.place.toWorld({ x: def.lotX, z: 0 });
       this.ctx = view.ctx;
-      this.tickMirror = view.tick;
-      this.group.position.set(def.lotX + def.shell.w, 0, FAR_FRONT);
-      this.group.rotation.y = Math.PI;
+      this.tickPlaced = view.tick;
+      this.group.position.set(corner.x, this.place.floor, corner.z);
+      this.group.rotation.y = this.place.turn;
+      if (lot) ctx.stage.scene.add(this.yard = this.place.frame());
     } else this.group.position.set(def.lotX, 0, 0);
     ctx.stage.scene.add(this.group);
     for (const p of def.products) this.products.set(p.id, p);
@@ -436,7 +448,7 @@ export class Site {
   // ---- queries ------------------------------------------------------------
 
   doorBusy(){ const [a,b]=this.def.shell.door, x=this.wx((a+b)/2); return this.customers.some(c=>Math.abs(c.x-x)<2.4 && Math.abs(c.z)<3.5)
-    || this.ctx.friends?.().some(p=>Math.hypot(p.x-this.doorFront().x,p.z-(this.south?FAR_FRONT:0))<4); }
+    || this.ctx.friends?.().some(p=>Math.hypot(p.x-x,p.z)<4); }
   get owned() { return this.save.owned; }
   get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
   /** West edge of everything the business uses, forecourt included. */
@@ -458,25 +470,26 @@ export class Site {
   }
 
   /** Which side of the road the shop is on. */
-  get south() { return !!this.mirror; }
+  get south() { return this.def.side === 'south'; }
 
   /** A point in the shop's own frame, on the street (the same point on this side of the road). */
   toWorld(p: { x: number; z: number }): { x: number; z: number } {
-    return this.mirror ? this.mirror.pt(p) : { x: p.x, z: p.z };
+    return this.place ? this.place.toWorld(p) : { x: p.x, z: p.z };
   }
 
   /** What stands in the player's way, on the street. */
   get worldObstacles(): AABB[] {
-    const m = this.mirror;
-    return m ? this.obstacles.map((o) => m.box(o)) : this.obstacles;
+    const m = this.place;
+    return m ? this.obstacles.map((o) => m.boxOut(o)) : this.obstacles;
   }
 
   /** A walking route inside the shop between two points on the street, as [x, z, x, z…]. */
   findPath(x: number, z: number, tx: number, tz: number): number[] {
-    const m = this.mirror;
+    const m = this.place;
     if (!m) return this.nav.findPath(x, z, tx, tz);
-    const path = this.nav.findPath(m.x(x), m.z(z), m.x(tx), m.z(tz));
-    for (let i = 0; i < path.length; i += 2) { path[i] = m.x(path[i]); path[i + 1] = m.z(path[i + 1]); }
+    const from = m.in({ x, z }), to = m.in({ x: tx, z: tz });
+    const path = this.nav.findPath(from.x, from.z, to.x, to.z);
+    for (let i = 0; i < path.length; i += 2) { const p = m.out({ x: path[i], z: path[i + 1] }); path[i] = p.x; path[i + 1] = p.z; }
     return path;
   }
 
@@ -484,7 +497,7 @@ export class Site {
   doorFront(): { x: number; z: number; rot: number } {
     const door = this.def.shell.door;
     const p = this.toWorld({ x: this.wx((door[0] + door[1]) / 2), z: 1.7 });
-    return { ...p, rot: this.mirror ? 0 : Math.PI };
+    return { ...p, rot: this.south && !this.lot ? 0 : Math.PI + (this.place?.turn ?? 0) };
   }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
@@ -518,8 +531,10 @@ export class Site {
 
   /** Where a light at a point in the shop's frame shines on the street: [x, z, facing]. */
   private lamp(x: number, z: number, yaw = 0): [number, number, number] {
-    const m = this.mirror;
-    return m ? [m.x(x), m.z(z), m.rot(yaw)] : [x, z, yaw];
+    const m = this.place;
+    if (!m) return [x, z, yaw];
+    const p = m.toWorld({ x, z });
+    return [p.x, p.z, yaw + m.turn];
   }
 
   upgradeLevel(id: string) { return this.save.upgrades[id] ?? 0; }
@@ -1165,7 +1180,7 @@ export class Site {
 
   private stairBlock?: AABB;
   stairRoute(world?: AABB) {
-    this.stairBlock=world && this.mirror ? this.mirror.box(world) : world;
+    this.stairBlock=world && this.place ? this.place.boxIn(world) : world;
     this.refreshRoutes();
   }
 
@@ -1221,7 +1236,7 @@ export class Site {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
       mesh.rotation.x = -Math.PI / 2;
       // Across the road the shop is turned round: turn the writing back to face the camera.
-      if (this.mirror) mesh.rotation.z = Math.PI;
+      if (this.place) mesh.rotation.z = -this.place.turn;
       mesh.position.set(def.pad[0], 0.035, def.pad[1]);
       mesh.renderOrder = 2;
       this.group.add(mesh);
@@ -1375,7 +1390,7 @@ export class Site {
       const rig = M.forkliftMesh();
       rig.visible = false;
       e.rig = rig;
-      this.ctx.stage.scene.add(rig);
+      this.yard.add(rig);
     }
     const door = this.def.shell.door;
     if (atHome) {
@@ -2078,7 +2093,7 @@ export class Site {
       car.order = order;
       car.vip = vip;
       if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
-      this.ctx.stage.scene.add(car.mesh);
+      this.yard.add(car.mesh);
       s.cars.push(car);
       this.cars.push(car);
       const slotX = this.wx(s.def.carSlots![s.cars.length - 1][0]);
@@ -3427,7 +3442,7 @@ export class Site {
   }
 
   update(dt: number, time: number) {
-    this.tickMirror?.(dt);
+    this.tickPlaced?.(dt);
     this.claw?.update(dt);
     this.animateProps(dt);
     this.updatePads(dt, time);
@@ -3711,7 +3726,7 @@ export class Site {
     if (!pile) return;
     pile.pile.topPos(v1);
     pile.set(remaining);
-    const who = collector && this.mirror ? this.mirror.actor(collector) : collector;
+    const who = collector && this.place ? this.place.actor(collector) : collector;
     if (who) this.ctx.flights.launch('cash', v1, () => v2.set(who.x, who.y + 1.1, who.z), null, 0.2, 0.9);
   }
 
@@ -3829,8 +3844,8 @@ export class Site {
   /** Snapshot of everything interactive, for the automated playtest bot. */
   debugTargets() {
     const t = this.localTargets();
-    const m = this.mirror;
-    if (m) for (const list of Object.values(t)) if (Array.isArray(list)) for (const p of list) if (typeof p === 'object') m.v(p);
+    const m = this.place;
+    if (m) for (const list of Object.values(t)) if (Array.isArray(list)) for (const p of list) if (typeof p === 'object') m.out(p);
     return t;
   }
 
@@ -3862,7 +3877,7 @@ export class Site {
 
   /** True when one of this business's customers' vehicles (`cars`) or customers on foot stands in the box. */
   occupied(x0: number, x1: number, z0: number, z1: number, cars: boolean): boolean {
-    if (this.mirror) ({ x0, x1, z0, z1 } = this.mirror.box({ x0, x1, z0, z1 }));
+    if (this.place) ({ x0, x1, z0, z1 } = this.place.boxIn({ x0, x1, z0, z1 }));
     if (cars) {
       for (const c of this.cars) if (c.x > x0 - 2 && c.x < x1 + 2 && c.z > z0 && c.z < z1) return true;
       return false;
