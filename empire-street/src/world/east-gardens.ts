@@ -1,3 +1,4 @@
+import {paperBloom} from '../gfx/garden-planting';
 import type {Builder} from '../gfx/builder';
 import type {NightBuilder} from '../gfx/night';
 import {floweringTree,tree} from '../gfx/trees';
@@ -37,7 +38,8 @@ export function landscape(c:CanvasRenderingContext2D,b:Builder,lights:NightBuild
       for(let k=-3;k<=3;k++){
         const px=x+u-.48*k*Math.sin(a),pz=z+v+.48*k*Math.cos(a);
         b.sphere(.51,k%2?0x426734:0x557f43,px,.09,pz,{sy:.71,seg:6,rings:4});
-        b.sphere(.17,[0xffbd62,0xf68978,0xffe4da][(j+i)%3],px,.41,pz,{sy:.8,seg:5,rings:3});
+        for(const side of [-1,1])paperBloom(b,px+.14*side,.45,pz+.07*side,
+          [0xffbd62,0xf68978,0xffe4da][(j+i)%3],.16+.03*side,k+side);
       }
     }
     c.restore();
@@ -62,6 +64,14 @@ export function landscape(c:CanvasRenderingContext2D,b:Builder,lights:NightBuild
       const a=Math.PI*j/4,px=x+2.78*Math.sin(a),pz=z+2.78*Math.cos(a);
       b.cyl(.098,.138,2.86,wood,px,-.03,pz,{seg:8});
       b.cyl(.19,.22,.34,0xb38964,px,-.03,pz,{seg:8});
+      // Turned capitals, copper roof seams and a timber fan below each eave.
+      b.lathe([[.11,0],[.18,.05],[.13,.12],[.22,.26]],0xdca664,px,2.42,pz,{seg:8});
+      b.push(x,0,z,a);
+      b.box(.074,.065,3.12,0xc18b55,0,3.55,2.24,{rx:.409});
+      for(const side of [-1,1]){
+        b.box(.09,.68,.1,wood,side*.22,2.19,2.69,{rz:-side*.73,ry:side*.39});
+      }
+      b.pop();
       block(px,pz,.34,.34);
       b.box(.35,.11,1.26,wood,px,2.67,pz,{ry:a});
     }
@@ -75,6 +85,14 @@ export function landscape(c:CanvasRenderingContext2D,b:Builder,lights:NightBuild
       const px=x+2.64*Math.sin(a),pz=z+2.64*Math.cos(a);
       b.cyl(.023,.023,.31,wood,px,2.49,pz,{seg:5});
       b.sphere(.14,0xffd59c,px,2.43,pz,{seg:6,sy:1.3,rings:4});
+      b.cyl(.07,.185,.10,0xb77336,px,2.56,pz,{seg:8});
+      b.cyl(.13,.045,.07,0xb77336,px,2.23,pz,{seg:8});
+      b.push(x,0,z,a);
+      b.box(2.16,.12,.13,0xd5a263,0,2.66,2.57);
+      for(let t=-4;t<=4;t++){
+        b.cyl(.11,.047,.16+.005*t*t,t%2?tile:wood,t*.22,2.71-.005*t*t,3.25,{seg:6});
+      }
+      b.pop();
       lights.halo(px,2.43,pz,.39,0xffbc64,.76);
     }
     b.cyl(.21,.21,.48,0xffefbd,x,2.27,z,{seg:8});

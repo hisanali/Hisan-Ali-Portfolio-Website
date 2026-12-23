@@ -21,15 +21,7 @@ export function flowerDrift(b: Builder, x: number, z: number, salvia: boolean, s
         b.lathe([[0.045, 0], [0.078, 0.06], [0.057, 0.10], [0.067, 0.14], [0.018, 0.25]],
           j % 2 ? 0x8167aa : 0xa08bc2, tx, y - 0.055, tz, { seg: 5 });
       } else {
-        const petals = new THREE.Shape();
-        for (let k = 0; k < 12; k++) {
-          const t = k * Math.PI / 6 + a, r = k % 2 ? 0.052 : 0.096;
-          const vx = Math.cos(t) * r, vy = Math.sin(t) * r;
-          if (k === 0) petals.moveTo(vx, vy); else petals.lineTo(vx, vy);
-        }
-        petals.closePath();
-        b.custom(new THREE.ShapeGeometry(petals).rotateX(-Math.PI / 2), j % 2 ? 0xfff0c8 : 0xffe4b5, tx, y, tz);
-        b.cone(0.038, 0.023, 0xcf9241, tx, y, tz, { seg: 5 });
+        paperBloom(b, tx, y, tz, j % 2 ? 0xfff0c8 : 0xffe4b5, .1, a);
       }
     }
   }
@@ -49,4 +41,23 @@ export function grasses(b: Builder, x: number, z: number, seed: number) {
     blade.computeVertexNormals();
     b.custom(blade, [0x81945c, 0xa7ab68, 0x6e8551][i % 3], x + 0.07 * Math.cos(a), 0.055, z - 0.07 * Math.sin(a), { ry: a });
   }
+}
+
+// A cupped, folded paper corolla. Tilt the whole head, including its pollen centre.
+export function paperBloom(b: Builder, x:number, y:number, z:number, color:number, r:number, turn:number) {
+  const points = [0,0,0], triangles:number[] = [];
+  for(let k=0;k<18;k++){
+    const a=k*Math.PI/9, notch=k%3===0, radius=notch?.46:1;
+    points.push(radius*Math.sin(a),notch?.08:.32+.12*Math.sin(a*2),radius*Math.cos(a));
+    triangles.push(0,k+1,(k+1)%18+1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  g.setIndex(triangles);
+  g.computeVertexNormals();
+  b.push(x,y,z,turn,r);
+  const tilt=.52+.27*Math.sin(turn*3);
+  b.custom(g,color,0,0,0,{rx:tilt});
+  b.sphere(.37,0xe99832,0,.13*Math.cos(tilt),.13*Math.sin(tilt),{seg:5,rings:3,sy:.7,rx:tilt});
+  b.pop();
 }

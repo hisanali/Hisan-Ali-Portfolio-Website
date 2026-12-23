@@ -29,18 +29,24 @@ class Foliage {
 // Uneven drooping boughs with brighter new growth at the crown.
 export function spruce(b:Builder,x:number,y:number,z:number,s:number){
   const random=seed(x,z),mesh=new Foliage(),blue=random()<.42;
-  const spread=s*(.82+.33*random()),h=s*(.87+.23*random());
+  const shape=Math.floor(random()*4), larch=random()<.046;
+  const spread=s*(.78+.25*random())*(shape===0?.8:1),h=s*(.88+.23*random())*(shape===1?.85:1);
+  const lean=(shape===2?.27:.09)*h*Math.sin(x+z);
   b.cyl(.09*s,.18*s,h*1.6,0x694837,x,y,z,{seg:6});
   for(let j=0;j<4;j++){
     const a=random()*6.28,r=spread*(1.42-j*.216),base=h*(.72+j*.83);
-    const tint=new Color(blue?0x255b58:0x27593d).lerp(new Color(blue?0x68a79a:0x92b95a),j*.17);
-    const tip=mesh.point(.1*h,base+h*(j===3?1.93:2.27),0,tint.clone().multiplyScalar(1.28));
-    const bottom=mesh.point(0,base+.22*h,0,tint.clone().multiplyScalar(.42));
+    const tint=new Color(larch?0x8b5626:blue?0x275957:0x335d41)
+      .lerp(new Color(larch?0xffbc46:blue?0x6ca999:0xa6c367),j*.19);
+    const cx=lean*j*.3,cz=.09*h*Math.cos(a);
+    const tip=mesh.point(cx+lean*.3,base+h*(j===3?1.84:2.17),cz,tint.clone().multiplyScalar(1.32));
+    const bottom=mesh.point(cx,base+.22*h,cz,tint.clone().multiplyScalar(.53));
     for(let k=0;k<12;k++){
-      const t=a+k*Math.PI/6,rad=r*(k%2?.68:.91+.18*random());
-      const p=mesh.point(Math.sin(t)*rad,base+(k%2?.29:random()*.14)*h,Math.cos(t)*rad,tint.clone().multiplyScalar(k%2?.71:1.08));
-      const next=k===11?bottom+1:p+1;
-      mesh.faces.push(tip,p,next,bottom,next,p);
+      const t=a+k*Math.PI/6,rad=r*(k%2?.65:.87+.19*random());
+      const dx=Math.sin(t)*rad,dz=Math.cos(t)*rad;
+      const p=mesh.point(cx+dx,base+(k%2?.34:random()*.18)*h,cz+dz,tint.clone().multiplyScalar(k%2?.76:1.1));
+      mesh.point(cx+dx*.76,base+(.75+.09*Math.cos(t*3))*h,cz+dz*.76,tint.clone().multiplyScalar(k%2?.89:1.22));
+      const next=k===11?bottom+1:p+2;
+      mesh.faces.push(tip,p+1,next+1,p,next,p+1,next,next+1,p+1,bottom,next,p);
     }
   }
   mesh.add(b,x,y,z);

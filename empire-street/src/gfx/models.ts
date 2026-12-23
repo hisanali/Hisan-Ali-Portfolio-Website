@@ -845,9 +845,23 @@ export function tableCandle(b: Builder) {
 }
 
 export function bench(b: Builder) {
-  b.box(1.6, 0.08, 0.5, WOOD, 0, 0.42, 0, { r: 0.03 });
-  b.box(1.6, 0.4, 0.07, WOOD, 0, 0.56, -0.24, { r: 0.03, rx: -0.12 });
-  for (const x of [-0.65, 0.65]) b.box(0.08, 0.42, 0.46, 0x39404d, x, 0, 0);
+  const iron = 0x294243;
+  for (let i = -1; i <= 1; i++) {
+    const stain = i === 0 ? WOOD : 0xa46a40;
+    b.box(1.6, .07, .152, stain, 0, .43, i * .167);
+    b.box(1.6, .116, .06, stain, 0, .7 + i * .14, -.23 - i * .015, { rx: -.11 });
+  }
+  for (const x of [-.66, .66]) {
+    b.box(.07, .065, .48, iron, x, .37, 0);
+    b.box(.06, .57, .05, iron, x, .36, -.274, { rx: -.11 });
+    for (const side of [-1, 1]) {
+      b.box(.065, .39, .065, iron, x, 0, .156 * side, { rx: -.21 * side });
+      b.box(.11, .045, .12, iron, x, 0, .19 * side);
+    }
+    b.box(.05, .17, .05, iron, x, .5, .15);
+    b.box(.089, .05, .39, iron, x, .65, -.01);
+    b.sphere(.024, 0xe2b36e, x, .90, -.214, { seg: 5, rings: 3 });
+  }
 }
 
 export function hydrant(b: Builder) {

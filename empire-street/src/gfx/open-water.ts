@@ -22,8 +22,8 @@ vec3 rippleLight(vec3 base, vec2 point, float t, float energy, vec3 sky, vec3 ey
   vec3 viewRay=normalize(eye);
   float edge=1.-clamp(dot(n,viewRay),0.,1.);
   float shine=pow(max(0.,dot(reflect(-viewRay,n),normalize(vec3(-12.,26.,11.)))),68.);
-  vec3 reflected=sky*(.68+.22*b+.1*c*fine);
-  vec3 color=mix(base*(1.+slope*.20),reflected,.08+.54*edge*edge);
+  vec3 reflected=sky*(.57+.16*b+.07*c*fine);
+  vec3 color=mix(base*(.91+.19*smoothstep(-.3,.35,slope)),reflected,.045+.29*edge*edge);
   color+=vec3(.86,.96,1.)*(shine*.55+.24*smoothstep(.67,.95,slope)*fine*(.5+.5*sin(point.x*2.2+t)));
   return color;
 }
@@ -50,10 +50,12 @@ export function openWater(scene:THREE.Object3D,kind:Kind,x:number,y:number,z:num
         ${kind==='lake'||kind==='falls'?'if(reach<0.) discard;':''}
         float shallow=1.-smoothstep(.05,5.6+chop,reach);
         vec3 bed=mix(diffuseColor.rgb,vec3(.12,.56,.47),shallow*.91);
+        bed*=.86+.14*smoothstep(-.22,.18,chop);
         float breaker=sin(reach*4.2+wt*2.2+chop*.55);
         float froth=(1.-smoothstep(.02,.28,abs(reach-.22))+.29*smoothstep(.66,1.,breaker)*shallow*smoothstep(-.65,.75,sin(wp.x*2.1+wp.y*1.3+wt)))*(.53+.24*chop);
-        ${kind==='falls'?`float radius=length(localPos-vec2(0.,2.7));
-          froth+=smoothstep(.39,.99,sin(radius*4.6-wt*3.8+chop))*(1.-smoothstep(1.,10.,radius))*.63;`:''}
+        ${kind==='falls'?`float radius=length(vec2(localPos.x-((wp.x < -550.)?0.:(localPos.x<-.5?-3.:2.)),localPos.y-.9));
+          froth+=.64*(1.-smoothstep(1.8,3.1,radius+chop*.35));
+          froth+=smoothstep(.39,.99,sin(radius*4.6-wt*3.8+chop*1.7))*(1.-smoothstep(1.,8.,radius))*(.33+.16*chop);`:''}
         bed=mix(bed,vec3(.76,.96,.88),clamp(froth,0.,.78));
         diffuseColor.rgb=rippleLight(bed,wp,wt,${kind==='bay'?'1.12':'.68'}+.42*storm,skyTint,cameraPosition-surfacePos);
       `);

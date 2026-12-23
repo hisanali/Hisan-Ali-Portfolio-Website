@@ -311,6 +311,18 @@ export function buildBeachfront(scene: THREE.Scene) {
     familyMat(b, s.x, s.z, s.dye, i ? 0.21 : -0.13);
     parasol(b, s.x - 1.22, s.z - 0.98, s.dye, i * 0.6);
   }
+  // Rope-bound timber edging and hammered brass pins on the beach walk.
+  for(const side of [-1,1]){
+    const px=BEACH_LANE+side*.61;
+    for(let i=0;i<14;i++) b.cyl(.027,.027,.012,0x97663c,px,-.019,-19.03-COAST_OFFSET-i*.31,{seg:6});
+    for(const i of [0,9,13]){
+      const pz=-19.03-COAST_OFFSET-i*.31;
+      const x=px+side*.19;
+      b.cyl(.072,.09,.37,timber,x,-.09,pz,{seg:9});
+      for(let k=0;k<3;k++)b.cyl(.088,.088,.026,k===1?0xc59665:linen,x,.151+.031*k,pz,{seg:9});
+      b.cyl(.066,.08,.036,teal,x,.28,pz,{seg:9});
+    }
+  }
   shoreDetails(b);
   castle(b);
   lookoutChair(b, night);
@@ -343,7 +355,10 @@ export function buildBeachfront(scene: THREE.Scene) {
   ]) {
     b.cyl(0.068, 0.085, 0.72, teal, x, -0.08, z, { seg: 8 });
     b.cyl(0.087, 0.076, 0.14, linen, x, 0.64, z, { seg: 8 });
-    b.cyl(0.11, 0.105, 0.045, timber, x, 0.78, z, { seg: 8 });
+    b.cyl(.038,.145,.11,timber,x,.78,z,{seg:8});
+    b.sphere(.039,0xffc468,x,.9,z,{seg:6,rings:4});
+    for(let i=0;i<4;i++)b.cyl(.012,.012,.16,teal,x+.083*Math.cos(i*tau/4),.63,z+.083*Math.sin(i*tau/4),{seg:4});
+    for(const y of [.48,.53,.6])b.cyl(.084,.084,.029,0xd5a768,x,y,z,{seg:8});
     night.fixture(x, 0.7, z, 0.27, 0xffd596, 3, 0.5);
   }
   b.addSpatialMeshes(scene, 12);

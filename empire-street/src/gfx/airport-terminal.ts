@@ -1,3 +1,4 @@
+import {wingBadge} from './airport-architecture';
 import * as THREE from 'three';
 import { SKYLINE, type skylineFlight } from '../config/airfield';
 import type { ThemeDef } from '../config/types';
@@ -102,6 +103,28 @@ export function terminalFitout(group: THREE.Group, board: DepartureBoard, theme:
   const b = new Builder(),
     lights = new NightBuilder(),
     glow = new Builder();
+  // Folded enamel marquees flank the central departures sign. Keep the apron sightline open.
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+      const cx=20+side*(5.32+i*4.13);
+      b.box(4.08,.51,1.04,i%2?teal:0x36636b,cx,3.14,.29,{r:.085});
+      b.box(4.08,.076,.12,brass,cx,3.2,.81,{r:.022});
+      b.box(4.08,.085,.16,ivory,cx,3.54,.79,{r:.025});
+      const u=cx-side*1.99;
+      b.box(.14,2.98,.24,navy,u,.18,.24);
+      b.box(.23,.56,.31,brass,u,2.98,.7,{r:.045});
+      b.box(.095,2.79,.08,brass,u,.24,.386);
+      b.box(.32,.52,.42,teal,u,0,.24,{r:.055});
+      glow.box(1.52,.055,.11,0xffdf9e,cx,3.09,.55);
+    }
+    for(let j=0;j<3;j++){
+      const u=20+side*(3.65+j*.34);
+      b.box(.29,1.12-j*.22,.34,navy,u,3.39,.33,{r:.05});
+      b.box(.16,.96-j*.22,.08,brass,u,3.46,.52);
+    }
+  }
+  wingBadge(b,20,4.81,.38,1.03);
+  b.cyl(.59,.59,.1,navy,20,4.76,.29,{rx:Math.PI/2,seg:24});
   // A shallow cantilever over the street doors keeps the opening and its aisle visible.
   for (const side of [-1, 1]) {
     const x = 20 + side * 2.38;

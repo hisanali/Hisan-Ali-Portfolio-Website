@@ -21,19 +21,23 @@ const surfColor = `
     if (depth > 0.) {
       vec2 seaXZ=vec2(wakePoint.x,-wakePoint.y);
       vec3 ocean=rippleLight(diffuseColor.rgb,seaXZ,poolClock,1.23,waterSky,cameraPosition-vec3(seaXZ.x,-.075,seaXZ.y));
+      ocean=mix(ocean,vec3(.08,.53,.48),.31*(1.-smoothstep(1.,8.,depth)));
       float rolling=sin(depth*1.76+poolClock*1.82+sin(wakePoint.x*.45+poolClock*.3)*.63);
       float spray=smoothstep(.78,.99,rolling)*(.5+.5*sin(wakePoint.x*1.43-depth+poolClock))*(1.-smoothstep(2.,8.,depth));
+      float scallops=sin(wakePoint.x*3.4+depth*5.)+.55*sin(wakePoint.x*6.7+poolClock);
+      float curl=smoothstep(.91,.985,rolling+.07*scallops)*smoothstep(.15,.8,scallops);
+      ocean=mix(ocean,vec3(.81,.98,.91),curl*.62*(1.-smoothstep(2.,9.,depth)));
       diffuseColor.rgb=mix(diffuseColor.rgb,ocean+vec3(.25,.30,.27)*spray,smoothstep(0.,1.1,depth));
     }
     float side = sin(wakePoint.x*.84 + poolClock*.33) + .45*sin(wakePoint.x*1.70 - poolClock*.43);
     float runup = .25 + .25*sin(poolClock*.89 + wakePoint.x*.22) + side*.10;
     float lace = .68 + .32*sin(wakePoint.x*2.80 + poolClock*.77);
-    float fringe = (1.0-smoothstep(.015,.17,abs(depth-runup)))*lace;
+    float fringe = (1.0-smoothstep(.07,.2,abs(depth-runup+.05*sin(wakePoint.x*5.))))*lace;
     float crest = (1.0-smoothstep(.035,.20,abs(depth-1.15-runup*.9-side*.09))) * (.37+.28*side);
     float swell = sin(wakePoint.y*2.1 - poolClock*1.10 + side*.52) +
                   .55*sin(wakePoint.y*3.5 - wakePoint.x*.18 - poolClock*.91);
     float glint = smoothstep(1.19,1.52,swell)*smoothstep(1.1,3.0,depth);
-    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.88,.96,.87),clamp(fringe*.67+crest*.48,0.0,.74));
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.88,.96,.87),clamp(fringe*.92+crest*.63,0.0,.74));
     diffuseColor.rgb += vec3(.035,.076,.070)*glint;
     if (depth > .4 && depth < 5.0) {
       vec2 sand = wakePoint*vec2(1.25,1.72);
