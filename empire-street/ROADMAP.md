@@ -446,7 +446,8 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 4 (done): your home, seven neighbourhoods, gardens, garages, pools and apartment houses.
 - Phase 5 (done): Central Park with its pond, playground, rose garden and bandstand; river banks,
   jetties, outdoor dining and 108 seats that work.
-- Phases 6 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 6 (done): the broad beach, the Long Pier, Lantern Marina and its lighthouse, the coast road, and swimming in the sea.
+- Phases 7 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 

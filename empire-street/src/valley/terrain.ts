@@ -6,7 +6,7 @@ import { Lots } from './lots';
 import { BOUNDS, COAST, PADS, SEA_LEVEL } from './plan';
 import { KERB, Network, riverAt, type Hit } from './network';
 import type { Paving } from './paving';
-import { DECKS, POND, deckAt, pondAt } from './parkland';
+import { DECKS, POND, deckAt, deckY, pondAt } from './parkland';
 
 export const GRID = 3;
 const MARGIN = 27;
@@ -142,7 +142,10 @@ export class Terrain {
         const w = l.place.toWorld({ x, z });
         press(w.x, w.z, l.surface(x, z));
       }
-      for (const d of DECKS) for (let u = -d.hw; u <= d.hw + 0.01; u += d.hw / 6) for (let v = -d.hd; v <= d.hd + 0.01; v += d.hd / 6) press(d.x + u * d.c + v * d.s, d.z - u * d.s + v * d.c, d.y - 0.12);
+      for (const d of DECKS) {
+        const nu = Math.max(12, Math.ceil(d.hw / 0.4)), nv = Math.max(12, Math.ceil(d.hd / 0.4));
+        for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = d.hw * (2 * i / nu - 1), v = d.hd * (2 * j / nv - 1), x = d.x + u * d.c + v * d.s, z = d.z - u * d.s + v * d.c; press(x, z, deckY(d, x, z) - 0.12); }
+      }
     }
   }
 
@@ -163,7 +166,7 @@ export class Terrain {
     const lot = this.lots.height(x, z);
     if (lot !== undefined) return lot;
     const deck = deckAt(x, z);
-    if (deck) return deck.y;
+    if (deck) return deckY(deck, x, z);
     const stone = this.paving?.height(x, z);
     if (stone !== undefined) return stone;
     const y = this.meshHeight(x, z);
@@ -176,8 +179,9 @@ export class Terrain {
   }
 
   /** Depth of water over open ground here; zero or less on dry land. */
-  depth(x: number, z: number) {
-    if (deckAt(x, z)) return -1;
+  depth(x: number, z: number) { return deckAt(x, z) ? -1 : this.water(x, z); }
+  /** The same, whatever has been built over the water. */
+  water(x: number, z: number) {
     const y = this.landHeight(x, z), r = riverAt(x, z);
     const sea = z > coastZ(x) - 40 ? SEA_LEVEL - y : -1;
     return Math.max(sea, r.d < 1.6 ? r.level - y : -1, pondAt(x, z) < 1.7 ? POND.level - y : -1);

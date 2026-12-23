@@ -1,10 +1,10 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park coast save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'park', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'park', 'coast', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -172,8 +172,8 @@ try {
       const inTown = (x, z) => TOWNS.some(t => polyDistance(t.poly, x, z) < 0) || PLAZAS.some(p => polyDistance(p.poly, x, z) < 6);
       for (const { o, h, ry } of s.shops) { if (!inTown(o.x, o.z)) continue; out.doorsTried++; const u = doorway(h).x, v = h.d / 2 + (h.ground === 'arcade' ? 1.2 : 0.75), x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c; if (!near(x, z, 0.5)) out.doors.push(x.toFixed(0) + ',' + z.toFixed(0)); }
       // Some people belong on something: a swing, a rug, a boat, or a jetty with their legs over the edge.
-      const aloft = new Set(['swing', 'seesaw', 'slide', 'row', 'ride']), on = new Set([...aloft, 'picnic', 'dig', 'fish']);
-      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z) - (p.doing === 'fish' ? 0.43 : 0); if (!aloft.has(p.doing) && Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !on.has(p.doing) && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
+      const aloft = new Set(['swing', 'seesaw', 'slide', 'row', 'ride', 'bathe', 'float']), on = new Set([...aloft, 'picnic', 'dig', 'fish', 'sun']);
+      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z) - (p.doing === 'fish' ? 0.43 : 0); if ((p.doing === 'bathe' || p.doing === 'float') ? y - p.y > 0.02 || terrain.water(p.x, p.z) < 0.7 : !aloft.has(p.doing) && Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !on.has(p.doing) && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
       // The same design never stands next door to itself.
       for (const a of s.shops) for (const b of s.shops) if (a !== b && a.kind === b.kind && a.h.style !== 'works' && a.h.style !== 'home' && inTown(a.o.x, a.o.z) && Math.hypot(a.o.x - b.o.x, a.o.z - b.o.z) < (a.h.w + b.h.w) / 2 + 2) out.twins.push(a.kind + ' ' + a.o.x.toFixed(0) + ',' + a.o.z.toFixed(0));
       out.kinds = new Set(s.shops.filter(q => inTown(q.o.x, q.o.z)).map(q => q.kind)).size;
@@ -499,6 +499,111 @@ try {
     check(r.stick, 'moving off gets the player up');
     check(r.day.swing && r.day.slide && r.day.seesaw === 2, 'children play by day');
     check(!['swing', 'slide', 'seesaw', 'dig', 'kite'].some(d => r.dusk[d] || r.rain[d]) && r.band.every(n => n === 2), 'the playground empties at night and in the rain, and the band plays on');
+    await page.close();
+  }
+
+  if (want('coast')) {
+    console.log('Coast');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const { PIER, QUAY, SPINES, FINGERS, LIGHT, LOOKOUT, CAFE, RAFT, MOLE, COAST_DECKS, FLOAT } = await import('/src/valley/coast.ts'), { deckAt } = await import('/src/valley/parkland.ts'), { coastZ } = await import('/src/valley/terrain.ts');
+      const v = __valley, { net, terrain, sea } = v, c = v.scenery.coast, p = v.player, solids = v.scenery.solids;
+      const out = { missed: c.missed, trips: [], tripsBad: [], wet: [], swims: 0, swimBad: [], limit: [], dives: 0, diveBad: [], lost: [], metres: 0, seats: c.perches.length, badSeats: [], roads: [], blocked: [], berths: [] };
+      v.draw = () => {}; const began = performance.now(), took = out.took = [], lap = n => took.push(`${n} ${((performance.now() - began) / 1000).toFixed(0)}s`);
+      const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } }, at = () => `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
+      const ashore = (x, z) => { sea.active = false; sea.jump = undefined; p.waterPose = undefined; put(x, z); p.y = terrain.ground(x, z); sim(0.1); };
+      const drowned = () => !sea.active && terrain.water(p.x, p.z) > 0.5 && !deckAt(p.x, p.z, 0.02);
+      // Everywhere built out over the water is reached on foot from the pavement, there and back, without a jump.
+      const trip = (name, stops) => {
+        ashore(...stops[0]);
+        for (const way of [stops.slice(1), stops.slice(0, -1).reverse()]) for (const [x, z] of way) { walk(lot, x, z, 40, 0.5); if (Math.hypot(p.x - x, p.z - z) > 0.8 || sea.active) { out.tripsBad.push(`${name} at ${at()} going to ${x},${z}`); return; } }
+        out.trips.push(name);
+      };
+      trip('pier', [[PIER.x, 187], [PIER.x, 199], [PIER.x, 249]]);
+      for (const s of [-1, 1]) trip('pier steps ' + s, [[PIER.x + s * 9, 207], [PIER.x, 207], [PIER.x, 187]]);
+      trip('beach café', [[CAFE.x, 189], [CAFE.x, 196.4]]);
+      trip('lookout', [[LOOKOUT.x, 179], [LOOKOUT.x, 187], [LOOKOUT.x - 5.5, 191], [LOOKOUT.x - 5.5, 199]]);
+      for (const x of SPINES) trip('pontoon ' + x, [[x, 177], [x, 190], [x, 206], [x, 242]]);
+      for (const x of SPINES) for (const z of FINGERS) for (const s of [-1, 1]) trip(`finger ${x}:${z}:${s}`, [[x, z], [x + s * 5.8, z]]);
+      trip('lighthouse', [[109, 176], ...MOLE.slice(0, -1), [LIGHT.x + 3.9, LIGHT.z - 0.8]]);
+      lap('walks');
+      // Pushing against any edge never drops a walker in the sea.
+      for (const d of COAST_DECKS) for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6; if (solids.push({ x: d.x, z: d.z }, 0.3)) continue;
+        ashore(d.x, d.z); walk(lot, d.x + 30 * Math.sin(a), d.z + 30 * Math.cos(a), 2.4, 0.5);
+        if (drowned()) out.wet.push(`${d.key} ${at()}`);
+      }
+      lap('edges');
+      // Wade in from the sand all along the beach, swim out, be turned back at the buoys, and walk out again.
+      for (let x0 = -222; x0 < -46; x0 += 7) {
+        // Between the parasols, as anybody would.
+        const clear = x => [...Array(20)].every((_, i) => !solids.push({ x, z: coastZ(x) - 9 + i }, 0.5) && !deckAt(x, coastZ(x) - 9 + i, 1)), x = [0, 1, -1, 2, -2, 3, -3].map(o => x0 + o).find(clear); if (x === undefined) continue;
+        const z0 = coastZ(x) - 9;
+        ashore(x, z0); walk(lot, x, coastZ(x) + 14, 14, 1); out.swims++;
+        if (!sea.active) { out.swimBad.push(`${x} never swam, ${at()}`); continue; }
+        walk(lot, p.x, 300, 16, 1); if (!sea.active || p.z > coastZ(p.x) + 41 || p.z < coastZ(p.x) + 30 && !deckAt(p.x, p.z, 1)) out.limit.push(at());
+        walk(lot, p.x, coastZ(p.x) - 8, 34, 1); if (sea.active || Math.abs(p.y - terrain.ground(p.x, p.z)) > 0.05) out.swimBad.push(`${x} never came out, ${at()}`);
+      }
+      lap('swims');
+      // Beneath the pier and out at the other side.
+      ashore(PIER.x - 12, coastZ(PIER.x) - 6); walk(lot, PIER.x - 12, 233, 20, 0.6); walk(lot, PIER.x + 12, 231, 20, 0.8); out.under = sea.active && Math.abs(p.x - PIER.x - 12) < 1.2;
+      // Off every pontoon and the raft, and up again.
+      const press = () => { v.useVehicle(false); sim(0.9); };
+      for (const x of SPINES) for (const s of [-1, 1]) for (const z of [212, 220, 228, 236]) {
+        ashore(x + s * 0.8, z); const spot = sea.spot(); if (!spot) continue; out.dives++; press();
+        if (!sea.active || deckAt(p.x, p.z, 0.1)) { out.diveBad.push(`in ${x},${z} ${at()}`); continue; }
+        press(); if (sea.active || Math.abs(p.y - FLOAT) > 0.06) out.diveBad.push(`out ${x},${z} ${at()} y${p.y.toFixed(2)}`);
+      }
+      ashore(RAFT.x, 208); walk(lot, RAFT.x, RAFT.z - 3.2, 22, 0.5); const near = sea.spot()?.label; press(); out.raft = near === 'Climb out' && !sea.active && Math.abs(p.y - FLOAT) < 0.06; walk(lot, RAFT.x + 1.7, RAFT.z, 2, 0.3); const off = sea.spot()?.label; press(); out.raftOff = off === 'Dive in' && sea.active;
+      lap('dives');
+      // A long wandering swim from each kind of place: always in water, always able to come away again.
+      let seed = 7; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      for (const [x, z] of [[-157, 222], [-122, 236], [-60, 222], [60, 213], [73, 230], [99, 222], [30, 214], [150, 205], [-215, 215]]) {
+        ashore(x, z); if (deckAt(x, z, 0.4)) { press(); } else { sea.active = true; p.waterPose = 'swim'; }
+        for (let i = 0; i < 40; i++) {
+          const a = rand() * 7, x0 = p.x, z0 = p.z; walk(lot, p.x + 12 * Math.sin(a), p.z + 12 * Math.cos(a), 3, 0.5); out.metres += Math.hypot(p.x - x0, p.z - z0);
+          if (!Number.isFinite(p.x + p.y + p.z) || drowned() || (sea.active && deckAt(p.x, p.z, 0.1, d => d.kind !== 'pier' && d.kind !== 'steps'))) { out.lost.push(`${x},${z} → ${at()}`); break; }
+        }
+        // Whatever the corner, one of twelve directions leads out of it.
+        const x1 = p.x, z1 = p.z; let free = 0; for (let i = 0; i < 12 && free < 1.5; i++) { walk(lot, x1 + 9 * Math.sin(i * 0.524), z1 + 9 * Math.cos(i * 0.524), 1.4, 0.3); free = Math.max(free, Math.hypot(p.x - x1, p.z - z1)); } if (free < 1.5) out.lost.push('stuck at ' + at());
+      }
+      lap('wander');
+      // The game closed out at sea opens again on the shore.
+      ashore(-180, coastZ(-180) - 6); walk(lot, -180, coastZ(-180) + 12, 14, 1); const swam = sea.active; Object.getPrototypeOf(v).persist.call(v); const s = v.save; out.saved = swam && terrain.water(s.x, s.z) < 0.55 && Math.hypot(s.x + 180, s.z - coastZ(-180)) < 12;
+      ashore(0, 170); v.persist();
+      // Seats, loungers, towels and fishing places.
+      const say = {};
+      for (const q of c.perches) {
+        ashore(q.outX, q.outZ); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
+        v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1);
+        if (!sat || v.seats.sitting || sea.active || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}${sea.active ? ' swam' : ''}`);
+      }
+      out.say = say;
+      lap('seats');
+      // The coast road and the Beach Walk run clear and joined from one end to the other.
+      const road = net.edges.filter(e => e.key.includes('corniche') || e.name === 'Beach Walk');
+      for (const e of road) { out.roads.push(e.key); for (const lat of e.foot ? [0] : [-e.hw * 0.5, e.hw * 0.5]) for (let q = e.t0 + 0.5; q < e.t1 - 0.5; q += 0.5) { const f = net.frame(e, q, lat); if (solids.push({ x: f.x, z: f.z }, e.foot ? 0.5 : 1.1)) out.blocked.push(`${e.key} ${f.x.toFixed(0)},${f.z.toFixed(0)}`); } }
+      const from = { x: -232, z: 150 }, to = { x: 184, z: 158 }, way = net.route(from.x, from.z, to.x, to.z), back = net.route(to.x, to.z, from.x, from.z); out.route = [way, back].map(w => Math.round(w?.length ?? 0));
+      lap('roads');
+      const count = (x, z, night, wet) => { v.folk.draw(v.chars, 10, x, z, night, wet); return v.folk.shown.reduce((o, f) => (o[f.doing] = (o[f.doing] ?? 0) + 1, o), {}); };
+      v.chars.begin(v.stage.camera); out.day = count(-165, 205, 0, false); out.dusk = count(-165, 205, 1, false); out.rain = count(-165, 205, 0, true); out.fire = count(c.fires[0].x, c.fires[0].z, 1, false); out.marina = count(72, 200, 0, false); v.chars.end();
+      return out;
+    });
+    console.log('        ' + JSON.stringify(r.say)); console.log('        ' + JSON.stringify({ day: r.day, night: r.dusk, rain: r.rain, fire: r.fire, marina: r.marina, route: r.route, took: r.took }));
+    check(!r.missed.length, `everything by the sea found its place ${r.missed}`);
+    check(r.trips.length > 20 && !r.tripsBad.length, `${r.trips.length} walks out over the water and back, to the pier head, every pontoon and the lighthouse ${r.tripsBad.slice(0, 5).join('; ')}`);
+    check(!r.wet.length, `nobody can walk off an edge into the sea ${r.wet.slice(0, 6)}`);
+    check(r.swims > 18 && !r.swimBad.length, `${r.swims} swims from the sand and back ${r.swimBad.slice(0, 5).join('; ')}`);
+    check(!r.limit.length, `the buoys are as far as anybody swims ${r.limit.slice(0, 5)}`);
+    check(r.under, 'the pier can be swum beneath');
+    check(r.dives >= 8 && !r.diveBad.length, `${r.dives} dives from the pontoons and back up ${r.diveBad.slice(0, 5)}`);
+    check(r.raft && r.raftOff, 'the raft can be climbed and dived from');
+    check(r.metres > 1200 && !r.lost.length, `${Math.round(r.metres)} m of wandering swims, nobody lost or stuck ${r.lost}`);
+    check(r.saved, 'a game closed out at sea opens again on the shore');
+    check(r.seats >= 40 && !r.badSeats.length, `${r.seats} seats by the sea can be used and left ${r.badSeats.slice(0, 6).join('; ')}`);
+    check(r.roads.length >= 6 && !r.blocked.length, `the coast road and the Beach Walk are clear, ${r.roads.length} stretches ${[...new Set(r.blocked)].slice(0, 8)}`);
+    check(r.route.every(n => n > 1), 'the coast road joins the western cape to the port, both ways');
+    check(r.day.sun && r.day.volley && !['sun', 'volley', 'bathe', 'float'].some(d => r.dusk[d] || r.rain[d]) && r.fire.sit > 1, 'the beach is busy by day, empty in the rain, and has its campfire at night');
     await page.close();
   }
 

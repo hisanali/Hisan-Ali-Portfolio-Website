@@ -7,19 +7,22 @@ import { randomLook, type CharacterRenderer, type Look, type Pose } from '../gfx
 import { guitar } from '../gfx/garden-promenade';
 import { wallMaterial } from './flock';
 import { SEESAW_LONG, SWING_LONG } from './park-kit';
-import { playtime, rowing, seesawTilt, sliding, stroke, swingAngle } from './motion';
+import { VOLLEY, playtime, rowing, seesawTilt, sliding, stroke, swingAngle, volleyAt } from './motion';
 
 export type Doing = 'sit' | 'talk' | 'listen' | 'play' | 'browse' | 'sell' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'
-  | 'picnic' | 'paint' | 'fish' | 'row' | 'ride' | 'swing' | 'seesaw' | 'dig' | 'slide' | 'kite' | 'sing';
+  | 'picnic' | 'paint' | 'fish' | 'row' | 'ride' | 'swing' | 'seesaw' | 'dig' | 'slide' | 'kite' | 'sing'
+  | 'sun' | 'volley' | 'bathe' | 'gaze' | 'stroll' | 'float';
 export interface Place { x: number; y: number; z: number; ry: number; doing: Doing; seat?: number; raised?: boolean;
   /** A child. Children, and everybody at a game, go home at dusk and in the rain. */
   child?: boolean;
   /** Which of two swings, or which end of the see-saw. */
   index?: number;
+  /** How far a stroll goes, in metres, straight ahead and back. */
+  reach?: number;
   /** How keen they are to be out: 0 always, 1 only on the busiest evening. Left out, it is dealt round. */
   from?: number }
 interface Person extends Place { look: Look; from: number; beat: number }
-const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite']);
+const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite', 'sun', 'volley', 'bathe', 'float']);
 const NEAR = 46;
 
 export class Folk {
@@ -35,7 +38,7 @@ export class Folk {
     }
   }
   private near: { p: Person; d: number }[] = [];
-  private spot = { x: 0, y: 0, z: 0, ry: 0, sit: false, walk: false }; private pose3 = new THREE.Object3D();
+  private ball = { x: 0, y: 0, z: 0, from: 0, to: 0, u: 0 }; private spot = { x: 0, y: 0, z: 0, ry: 0, sit: false, walk: false }; private pose3 = new THREE.Object3D();
 
   /** `evening` runs from 0 by day to 1 at night; rain sends most people home. */
   private shown: Person[] = [];
@@ -84,7 +87,24 @@ export class Folk {
         chars.draw(at.x + Math.sin(at.ry) * v, at.y + 0.29 - 0.45 * k, at.z + Math.cos(at.ry) * v, at.ry + (row ? Math.PI : 0), p.look, { ...pose, sitting: true, ...(row ? { row: stroke(t), lookAround: 0 } : { lap: true }) });
         continue;
       }
-      if (p.doing === 'picnic' || p.doing === 'dig') {
+      if (p.doing === 'bathe' || p.doing === 'float') {
+        // Somebody swimming an easy oval off the beach, or just treading water and looking about.
+        const u = t * 0.21 + p.beat, r = p.doing === 'bathe' ? 3.2 : 0.35, x = p.x + r * Math.cos(u), z = p.z + r * 0.6 * Math.sin(u), swims = p.doing === 'bathe';
+        chars.draw(x, p.y + 0.04 * Math.sin(t * 1.4 + p.beat), z, swims ? Math.atan2(-Math.sin(u), 0.6 * Math.cos(u)) : p.ry + 0.5 * Math.sin(u), p.look, { ...pose, phase: t * (swims ? 4 : 1.8) + p.beat, stride: swims ? 0.8 : 0.1, water: 'swim' });
+        continue;
+      }
+      if (p.doing === 'volley') {
+        volleyAt(t, this.ball); const k = p.index ?? 0, due = this.ball.to === k ? this.ball.u : 0, just = this.ball.from === k ? 1 - this.ball.u : 0, up = Math.max(0, due - 0.8) / 0.2, down = Math.max(0, just - 0.8) / 0.2, side = Math.sin(t * 0.9 + k * 2) * 0.25;
+        chars.draw(p.x + side, p.y + 0.28 * Math.max(up, down), p.z, Math.atan2(this.ball.x - VOLLEY[k][0], this.ball.z - VOLLEY[k][1]), p.look, { ...pose, stride: 0.2, phase: t * 6 + k, reach: 0.25 + 0.75 * Math.max(up, down), wave: Math.max(up, down) > 0.4 ? 1 : 0, lookAround: 0 });
+        continue;
+      }
+      if (p.doing === 'stroll') {
+        // There and back, with a pause at each end to look at the view.
+        const l = p.reach ?? 10, turn = l / 1.15 + 3.5, u = (t + p.beat * 9) % (turn * 2), k = Math.min(1, (u % turn) * 1.15 / l), back = u > turn, d = back ? l * (1 - k) : l * k, walking = k < 1;
+        chars.draw(p.x + Math.sin(p.ry) * d, p.y, p.z + Math.cos(p.ry) * d, p.ry + (back ? Math.PI : 0), p.look, { ...pose, phase: walking ? t * 5.4 + p.beat : slow, stride: walking ? 0.55 : 0 });
+        continue;
+      }
+      if (p.doing === 'picnic' || p.doing === 'dig' || p.doing === 'sun') {
         chars.draw(p.x, p.y - 0.16 * p.look.scale - 0.05, p.z, p.ry, p.look, { ...pose, groundSit: true, picnicSnack: p.doing === 'picnic' || undefined, reach: p.doing === 'dig' ? 0.45 + 0.4 * Math.sin(t * 2.6 + p.beat) : undefined });
         continue;
       }

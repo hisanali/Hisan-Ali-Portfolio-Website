@@ -216,6 +216,22 @@ export class AudioSystem {
     for (let i = 0; i < notes; i++) { const f = base * (1 - 0.07 * i + 0.05 * Math.random()); this.tone(f, .07 + Math.random() * .05, 'sine', .02 * volume, i * .13 + Math.random() * .02, f * (Math.random() < .5 ? 1.18 : .86)); }
   }
   private nextBird = 0;
+  /** Waves: a slow breath in, a longer one out. `near` is 1 at the water's edge. */
+  surf(near: number, day: boolean) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0) return;
+    if (ctx.currentTime >= this.nextWave) {
+      this.nextWave = ctx.currentTime + 4.2 + Math.random() * 2.6;
+      this.hiss(1.5, .018 * near, 520 + 160 * Math.random()); setTimeout(() => this.hiss(2.3, .03 * near, 900 + 300 * Math.random()), 900);
+    }
+    if (day && near > .25 && ctx.currentTime >= this.nextGull) {
+      this.nextGull = ctx.currentTime + 9 + Math.random() * 16;
+      const f = 1050 + Math.random() * 260, calls = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < calls; i++) this.tone(f * (1 - .05 * i), .26, 'triangle', .009 * near, i * .34, f * .72);
+    }
+  }
+  private nextWave = 0;
+  private nextGull = 4;
   gardenWater(distance: number) {
     const ctx = this.ctx;
     if (!ctx || !this.sfxOn || distance >= 8 || ctx.currentTime < this.nextTrickle) return;

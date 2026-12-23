@@ -33,3 +33,12 @@ export function kiteAt(t: number, hand: { x: number; y: number; z: number }, out
   out.x = hand.x - 6.5 + 1.7 * Math.sin(t * 0.43); out.y = hand.y + 10.5 + 0.9 * Math.sin(t * 0.71 + 1); out.z = hand.z - 5.5 + 1.1 * Math.sin(t * 0.37 + 2);
   return out;
 }
+
+/** Where the four at the volleyball net stand, and the ball's way between them, local to the net. */
+export const VOLLEY: [number, number][] = [[-2, -3], [2.1, -2.7], [-1.9, 2.8], [2, 3.1]];
+const RALLY = [0, 2, 1, 3, 2, 0, 3, 1];
+export function volleyAt(t: number, out: { x: number; y: number; z: number; from: number; to: number; u: number }) {
+  const n = t / 1.55, i = Math.floor(n), u = n - i; out.from = RALLY[((i % 8) + 8) % 8]; out.to = RALLY[(((i + 1) % 8) + 8) % 8]; out.u = u;
+  const a = VOLLEY[out.from], b = VOLLEY[out.to]; out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; out.y = 1.95 + 6.4 * u * (1 - u);
+  return out;
+}

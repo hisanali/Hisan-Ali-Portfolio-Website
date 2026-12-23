@@ -13,9 +13,9 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
 | 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
 | 4. Neighbourhoods and homes | done: playable and tested | `e1c668de3` |
-| 5. River, bridges, Central Park | done: playable and tested | |
-| 6. Beach, corniche, marina | in progress | |
-| 7. Mountains, falls, trails, summit view | not started | |
+| 5. River, bridges, Central Park | done: playable and tested | `e11eb67cf` |
+| 6. Beach, corniche, marina | done: playable and tested | |
+| 7. Mountains, falls, trails, summit view | in progress | |
 | 8. Airport, station, industry | not started | |
 | 9. Traffic on real routes | not started | |
 | 10. People with routines | not started | |
@@ -191,6 +191,40 @@ now moved. Looked at by day, sunset and night, on desktop and phone.
 - Birdsong, water and the guitar are wired up but have not been judged by ear.
 - The rowing boat cannot be taken out by the player.
 - Friends do not see you sitting in the park yet (Phase 13).
+
+## Phase 6
+
+The city meets the sea. Walk down the Beach Walk, out along a pier, round a working marina to the lighthouse, or straight into the water.
+
+- [x] A broad beach: parasols in loose rows with loungers and towels, painted huts, a lifeguard, volleyball, a surf school, sandcastles and an ice cream cart
+- [x] The Long Pier, 62 m, with steps down to the sand on both sides, a pavilion, benches and people fishing from the end
+- [x] Driftwood Café on its own deck, and a lookout terrace with telescopes, tables and steps to the sand
+- [x] Lantern Marina: a stone quay with stalls, tables and music, two floating walkways, boats that ride the water, a breakwater and a lighthouse whose beam turns at night
+- [x] Swimming in the sea: walk in until it is too deep to stand, swim out to the buoys, beneath the pier or to the raft, and dive from any pontoon with F
+- [x] A fishermen's beach with net sheds, creels and boats drawn up; a cove with a campfire after dark
+- [x] Yachts under sail far out, gulls that take off when approached, crabs, channel marks; the sound of waves close to the shore
+- [x] The Corniche joins it all, from the western cape over Harbour Bridge to the port, for cars, bicycles and walkers
+- [x] The city map draws the pier, the café, the quay, the pontoons and the breakwater
+
+**How it was checked** (`npm run test:valley`, new `coast` part): everything placed; 24 walks out over the water and back, to the pier head, every
+pontoon and the lighthouse; pushing at every edge of every deck in twelve directions never drops a walker in the sea; 24 swims from the sand,
+turned back at the buoys and walked out again; beneath the pier; 14 dives and climbs; the raft; 1.9 km of wandering swims with nobody lost or stuck;
+a game closed out at sea opens on the shore; 73 seats; the coast road and the Beach Walk clear from end to end; the beach empties in the rain.
+
+**Found and fixed on the way:** where the seabed shelves gently a walker was stopped before the water was deep enough to swim, and stuck at the edge;
+a set of loungers stood through the café deck; a planter stood across a gangway; three people stood inside things.
+
+**Preview:** [beach and pier](phase6/1-beach-and-pier.jpg), [parasols](phase6/2-parasols.jpg), [marina](phase6/3-marina.jpg), [swimming](phase6/4-sea-swim.jpg),
+[marina at night](phase6/5-marina-night.jpg), [campfire](phase6/6-campfire.jpg), [pier head](phase6/7-pier-head.jpg), [on a phone](phase6/8-phone.jpg).
+
+**Places to try:** `at=-150,196,0` beach, `at=-122,212,0&view=behind` pier, `at=-90,196,0` café, `at=72,190,0&view=behind` marina,
+`at=60,226,0&view=behind` pontoon, `at=69,251,0` lighthouse, `night&at=-214,197` campfire.
+
+**Known limits, and where they are dealt with**
+- Waves and gulls are wired up but have not been judged by ear.
+- Boats cannot be taken out by the player.
+- Wide views of the beach with the old town behind it reach 460 draw calls from a free camera, 335 in play (Phase 11).
+- Friends do not see you swimming yet (Phase 13).
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),

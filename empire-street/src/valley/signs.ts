@@ -6,7 +6,7 @@ import { nightIntensity } from '../gfx/night';
 import type { Trade } from './details';
 import { sight, SIGHT_CUT } from './flock';
 
-type Board = Trade | 'place';
+type Board = Trade | 'place' | 'coast';
 const NAMES: Record<Board, string[]> = {
   bread: ['Marlow & Rye', 'The Proving Drawer', 'Oat & Ember', 'Loaf Story', 'Crumb Corner'],
   tea: ['Kettle & Finch', 'The Second Cup', 'Steep House', 'Saffron Tea Room', 'Willow & Whistle'],
@@ -27,8 +27,9 @@ const NAMES: Record<Board, string[]> = {
   toy: ['The Tin Rocket', 'Button Bear Toys', 'Spinning Top', 'Marble & Kite', 'Little Clockwork'],
   frame: ['The Crooked Frame', 'Gallery Nine', 'Paint & Patience', 'Studio Marigold', 'Canvas & Clay'],
   place: ['The Boathouse', 'Willow Tables', 'Rose Garden', 'Bandstand Green', 'The Great Lawn'],
+  coast: ['Driftwood Café', 'The Long Pier', 'Lantern Marina', 'Surf School', 'Harbour Catch'],
 };
-const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 24;
+const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 28;
 const FACES = ['700 40px Georgia, "Times New Roman", serif', 'italic 700 40px Georgia, "Times New Roman", serif', '800 38px "Trebuchet MS", "Segoe UI", system-ui, sans-serif', '700 38px "Palatino Linotype", Palatino, Georgia, serif', '800 36px system-ui, sans-serif'];
 
 export class Signs {
@@ -55,7 +56,7 @@ export class Signs {
 
   mesh(small: boolean) {
     const canvas = document.createElement('canvas'), k = small ? 0.5 : 1;
-    canvas.width = 2048 * k; canvas.height = 1536 * k;
+    canvas.width = 2048 * k; canvas.height = ROWS * 64 * k;
     const g = canvas.getContext('2d')!;
     g.scale(k, k); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     TRADES.forEach((trade, t) => NAMES[trade].forEach((name, i) => {

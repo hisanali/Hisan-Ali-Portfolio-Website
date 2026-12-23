@@ -2,6 +2,10 @@
 // the water, the map and the scenery all read these numbers, so none of them can disagree.
 
 import { river } from './network';
+import { deck, deckY, type Deck } from './deck';
+import { COAST_DECKS } from './coast';
+
+export { deckY, type Deck };
 
 /** The pond: a soft, uneven oval that the land is dug out to hold. */
 export const POND = { x: 26, z: -27, rx: 10.2, rz: 7.8, level: 5.72, reach: 14 };
@@ -28,9 +32,6 @@ export function bankAt(z: number, side: 1 | -1, out = 0) {
   return { x: river.x[i] - river.tz[i] * lat, z: river.z[i] + river.tx[i] * lat, level: river.level[i], ry: Math.atan2(side * river.tz[i], -side * river.tx[i]) };
 }
 
-/** A walkable timber floor. Local +z is its outer edge; `y` is settled once the land is known. */
-export interface Deck { key: string; kind: 'jetty' | 'terrace' | 'stage'; x: number; z: number; ry: number; hw: number; hd: number; y: number; c: number; s: number; from?: [number, number]; lift: number }
-const deck = (key: string, kind: Deck['kind'], x: number, z: number, ry: number, hw: number, hd: number, o: { y?: number; from?: [number, number]; lift?: number }): Deck => ({ key, kind, x, z, ry, hw, hd, y: o.y ?? 0, from: o.from, lift: o.lift ?? 0, c: Math.cos(ry), s: Math.sin(ry) });
 const jetty = (key: string, z: number, side: 1 | -1, out: number, back = 1.3) => {
   const b = bankAt(z, side), m = (out - back) / 2;
   return deck(key, 'jetty', b.x + Math.sin(b.ry) * m, b.z + Math.cos(b.ry) * m, b.ry, 0.95, (out + back) / 2, { y: b.level + 0.36 });
@@ -45,15 +46,26 @@ export const DECKS: Deck[] = [
   jetty('mill-jetty', -14, -1, 4.6), jetty('print-jetty', 67, 1, 5), jetty('quay-jetty', 124, -1, 5.6), jetty('old-jetty', 128, 1, 5.2),
   // The bandstand's floor. Its shape is round, so only `hw` counts.
   deck('bandstand', 'stage', -9, -56, 0, 3.0, 3.0, { from: [-9, -56], lift: 0.62 }),
+  ...COAST_DECKS,
 ];
-export function deckAt(x: number, z: number, grow = 0) {
-  for (const d of DECKS) {
-    const dx = x - d.x, dz = z - d.z;
-    if (Math.abs(dx) + Math.abs(dz) > 12) continue;
-    if (d.kind === 'stage') { if (Math.hypot(dx, dz) <= d.hw + grow) return d; continue; }
-    if (Math.abs(dx * d.c - dz * d.s) <= d.hw + grow && Math.abs(dx * d.s + dz * d.c) <= d.hd + grow) return d;
+/** Every deck by the 8 metre squares it touches, so that a look-up reads only the few nearby. */
+const near = new Map<number, Deck[]>(), CELL = 8, GROW = 3, cell = (i: number, j: number) => (i + 200) * 1000 + j + 200;
+for (const d of DECKS) {
+  const rx = Math.abs(d.c) * d.hw + Math.abs(d.s) * d.hd + GROW, rz = Math.abs(d.s) * d.hw + Math.abs(d.c) * d.hd + GROW;
+  for (let i = Math.floor((d.x - rx) / CELL); i <= Math.floor((d.x + rx) / CELL); i++) for (let j = Math.floor((d.z - rz) / CELL); j <= Math.floor((d.z + rz) / CELL); j++) {
+    const k = cell(i, j), c = near.get(k); if (c) c.push(d); else near.set(k, [d]);
   }
-  return undefined;
+}
+/** The deck underfoot, or the highest where two meet. `grow` widens every deck by up to three metres. */
+export function deckAt(x: number, z: number, grow = 0, only?: (d: Deck) => boolean) {
+  let best: Deck | undefined, top = -Infinity;
+  for (const d of near.get(cell(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
+    const dx = x - d.x, dz = z - d.z;
+    if (d.round ? Math.hypot(dx, dz) > d.hw + grow : Math.abs(dx * d.c - dz * d.s) > d.hw + grow || Math.abs(dx * d.s + dz * d.c) > d.hd + grow) continue;
+    if (only && !only(d)) continue;
+    const y = deckY(d, x, z); if (y > top) { top = y; best = d; }
+  }
+  return best;
 }
 
 /** The parts of the park with a shape of their own. Distances are negative inside. */
