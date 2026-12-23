@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { lamps, U, VOL_GLSL } from './gfx.js';
 
 const quadGeo = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
-const volU = () => Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime'].map(k => [k, U[k]]));
+const volU = () => Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard'].map(k => [k, U[k]]));
 
 /** Soft halo in the damp air around every lamp. */
 export function makeHalos(scene) {

@@ -1,10 +1,15 @@
 // Merges thousands of small parts into a few chunked meshes per material.
 import * as THREE from '../vendor/three.module.js';
 
-const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1 };
+const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
+/** A folded or pinched face can leave a zero normal or a missing uv; either one turns into a white flare once normalised. */
+export function tidy(b) {
+  const n = b.n, u = b.u; for (let i = 0; i < n.length; i += 3) if (!(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2] > 0.01)) { n[i] = 0; n[i + 1] = 1; n[i + 2] = 0; }
+  for (let i = 0; i < u.length; i++) if (!Number.isFinite(u[i])) u[i] = 0;
+}
 export class Kit {
   constructor() { this.b = new Map(); this.m = new THREE.Matrix4(); this.stack = []; this.tris = 0; this.mute = false; this.tag = null; }
   frame(x, y, z, yaw = 0) { this.m.makeRotationY(yaw).setPosition(x, y, z); return this; }
@@ -118,7 +123,7 @@ export class Kit {
     const out = [];
     for (const b of this.b.values()) {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+      tidy(b); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
       g.setAttribute('normal', new THREE.Int8BufferAttribute(b.n.map(v => Math.round(v * 127)), 3, true));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
       g.setAttribute('color', new THREE.Uint16BufferAttribute(b.c.map(v => Math.min(1, v) * 65535), 3, true));

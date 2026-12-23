@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { castCamera, heightAt, placeName, resolve } from './layout.js';
+import { castCamera, heightAt, placeName, resolve, zoneOf } from './layout.js';
 import { buildTextures } from './textures.js';
 import { bakeVolume, lamps, makeSky, Mirror, Post, U } from './gfx.js';
 import { buildCity } from './city.js';
@@ -10,6 +10,8 @@ import { WIND } from './cloth.js';
 import { makeHalos, makeMarker, makeSmoke } from './fx.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
+import { KEEPS, Pastimes } from './pastimes.js';
+import { drawMap } from './map.js';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), DEV = P.has('dev');
 const canvas = $('view'), V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
@@ -17,9 +19,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- quality
 const TIERS = {
-  low: { pr: 1.1, msaa: 2, mirror: 0, shadow: 1024, walkers: 12, bloom: true },
-  medium: { pr: 1.25, msaa: 2, mirror: 0.34, shadow: 1536, walkers: 20, bloom: true },
-  high: { pr: 1.75, msaa: 4, mirror: 0.5, shadow: 2048, walkers: 30, bloom: true },
+  low: { pr: 1.1, msaa: 2, mirror: 0, shadow: 1024, walkers: 14, bloom: true },
+  medium: { pr: 1.25, msaa: 2, mirror: 0.34, shadow: 1536, walkers: 24, bloom: true },
+  high: { pr: 1.75, msaa: 4, mirror: 0.5, shadow: 2048, walkers: 38, bloom: true },
 };
 const saved = P.get('q') || localStorage.getItem('lq.quality') || 'auto';
 let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
@@ -68,6 +70,8 @@ const MISSION = [
   { who: 'oona', text: 'Deliver the mantle to the bell-keeper', hint: 'Top of the Bellstair, north of Lamp Court', say: ['You made it. Stand back now and shade your eyes.'] },
 ];
 const g = { mode: 'load', step: 0, time: 0, line: 0, talk: null, fin: 0, near: null };
+let past, noteT = 0;
+function note(a, b = '') { $('note').hidden = false; $('note-a').textContent = a; $('note-b').textContent = b; $('note').classList.remove('new'); void $('note').offsetWidth; $('note').classList.add('new'); noteT = b ? 5 : 2.6; }
 const goal = () => MISSION[g.step], npc = () => PEOPLE[goal()?.who];
 
 function setObjective(pulse) {
@@ -85,9 +89,10 @@ function play() { document.body.dataset.mode = 'play'; g.mode = 'play'; input.en
 function begin() { sound.start(); reset(); play(); if (!input.touch) lock(); }
 function lock() { try { canvas.requestPointerLock?.()?.catch?.(() => { }); } catch { /* optional */ } }
 function pause(on = g.mode !== 'pause') {
-  if (on && g.mode === 'play') { g.mode = 'pause'; document.body.dataset.mode = 'pause'; input.enabled = false; input.reset(); input.k.clear(); $('pause').hidden = false; document.exitPointerLock?.(); $('p-resume').focus(); sound.pause(true); }
+  if (on && g.mode === 'play') { g.mode = 'pause'; document.body.dataset.mode = 'pause'; input.enabled = false; input.reset(); input.k.clear(); $('pause').hidden = false; atlas(); document.exitPointerLock?.(); $('p-resume').focus({ preventScroll: true }); $('pause').scrollTop = 0; sound.pause(true); }
   else if (!on && g.mode === 'pause') { sound.pause(false); play(); if (!input.touch) lock(); }
 }
+function atlas() { const n = goal() && npc(), W = Math.min(innerWidth - 80, 380), H = innerHeight - (innerWidth > 760 ? 110 : 330), s = Math.max(1.9, Math.min(W / 79, H / 105.5)); $('map').style.width = 79 * s + 'px'; drawMap($('map'), s, { dpr: Math.min(3, devicePixelRatio || 1), player: [pl.pos.x, pl.pos.z, pl.yaw], goal: n && n.at }); $('keeps').replaceChildren(...Object.entries(KEEPS).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); li.className = past.got.has(k) ? 'got' : ''; b.textContent = v.name; li.append(b, past.got.has(k) ? 'Found' : v.how); return li; })); }
 function talk() { const m = goal(), n = npc(); g.talk = m; g.line = 0; pl.vel.set(0, 0, 0); $('talk').hidden = false; $('talk-n').textContent = n.name; say(); sound.tone(330, 0.12, 0.05, 'triangle'); }
 function say() { $('talk-t').textContent = g.talk.say[g.line]; $('talk-c').textContent = g.line < g.talk.say.length - 1 ? 'Next' : 'Take it'; if (g.talk === MISSION[3]) $('talk-c').textContent = 'Hand it over'; }
 function advance() {
@@ -103,7 +108,7 @@ function results() {
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
-input.on.use = () => { if (g.mode !== 'play') return; if (g.talk) advance(); else if (g.near) talk(); };
+input.on.use = () => { if (g.mode !== 'play') return; if (g.talk) advance(); else if (g.near) g.near.use ? g.near.use() : talk(); };
 input.on.click = () => g.talk ? advance() : false;
 input.on.pause = () => { if (g.mode === 'play') pause(true); else if (g.mode === 'pause') pause(false); };
 input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.3, 1.5, 5.2); };
@@ -150,7 +155,7 @@ function hud() {
     const y = heightAt(...n.at), d = Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z); proj.set(n.at[0], y + 2.35, n.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > -0.1; proj.applyMatrix4(camera.projectionMatrix);
     let x = proj.x, yy = proj.y; if (behind) { x = x > 0 ? -1 : 1; yy = -0.2; } const mx = 1 - 70 / innerWidth, my = 1 - 150 / innerHeight, edge = Math.abs(x) > mx || Math.abs(yy) > my; x = clamp(x, -mx, mx); yy = clamp(yy, -my, my); W.hidden = d < 3; W.classList.toggle('edge', edge); W.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - yy) / 2 * innerHeight).toFixed(1)}px)`; $('way-d').textContent = Math.round(d) + ' m';
   }
-  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('prompt-t').textContent = `Speak with ${near.name}`; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
+  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk ? past.near(pl.pos) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
 }
 
 // ---------------------------------------------------------------- cinematic shots
@@ -165,11 +170,17 @@ function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(
 let last = 0, slow = 0, fast = 0, ema = 16, hold = 0;
 function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, raw / 1000 || 0.016); adapt(raw); frame(dt); }
 function frame(dt) {
-  U.uTime.value += dt; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
+  U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
   for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
-  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); crowd.update(dt, pl.pos, camera.position); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z);
+  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
   render();
+}
+// The garden and the weighhouse are only reachable by sight through their gateways, so they are drawn only from there.
+const zone = { hall: true, garden: true };
+function zones(c) {
+  const garden = c.y > 9 || (c.x < -13 && c.z > 12) || (c.x < 6.6 && c.z > 13.5 && c.z < 28.5) || (c.x < -18 && c.z > -22) || (c.x < -5.5 && c.z > 18), hall = c.y > 9 || (c.x > 12 && c.z > 24);
+  if (garden !== zone.garden) { zone.garden = garden; for (const m of city.places.zones.garden) m.visible = garden; } if (hall !== zone.hall) { zone.hall = hall; for (const m of city.places.zones.hall) m.visible = hall; }
 }
 const sh = new V3();
 function render() {
@@ -201,10 +212,11 @@ async function boot() {
     parcel = new THREE.Group(); const wood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.17), brass.clone()); wood.material.onBeforeCompile = brass.onBeforeCompile; wood.material.customProgramCacheKey = () => 'brass'; wood.material.color.set(0x7a4c2c); wood.material.metalness = 0; const pane = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.176), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.8, 0.34) })); parcel.add(wood, pane);
     for (const y of [-0.18, 0.18]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.19), brass); b.position.y = y; parcel.add(b); } parcel.position.set(0, -0.06, -0.30); parcel.traverse(o => { o.castShadow = true; }); hero.b.chest.add(parcel); parcel.visible = false;
   }
-  makeBeaconGlow(); mirrorHide = [city.water, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
+  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
   g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
   document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
-  if (DEV) window.LQ = { wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
+  if (DEV) window.LQ = { past, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
   last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);
 }
 boot().catch(e => { console.error(e); fail('Something went wrong while building the district. Reload to try again.'); });

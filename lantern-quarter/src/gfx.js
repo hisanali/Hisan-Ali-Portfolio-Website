@@ -8,7 +8,7 @@ const WEST = 'vec3(-0.9455,0.0,-0.3253)';
 export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-37, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
-  uLamp: { value: 1 }, uTime: { value: 0 },
+  uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
 };
 
@@ -100,8 +100,8 @@ export async function bakeVolume(rooms = []) {
 // ---- shared GLSL -------------------------------------------------------------
 export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
-uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime;
-vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp, a.a); }
+uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard;
+vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);
   vec3 c = mix(vec3(0.036,0.056,0.098), vec3(0.062,0.080,0.118), clamp(1.0-abs(d.y)*2.0,0.0,1.0));
@@ -123,10 +123,12 @@ export function patch(mat, opt = {}) {
     for (const k in U) s.uniforms[k] = U[k];
     if (opt.uniforms) Object.assign(s.uniforms, opt.uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uTime; ${opt.wind ? 'attribute float aWind;' : ''}\n${opt.vpars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uTime; ${opt.wind ? 'attribute float aWind; uniform float uWind;' : ''}\n${opt.vpars || ''}`)
       .replace('#include <project_vertex>', `
-        ${opt.wind ? `{ vec3 q = (modelMatrix*vec4(transformed,1.0)).xyz; float g = sin(uTime*1.3+q.x*0.6+q.z*0.5)+0.5*sin(uTime*2.7+q.x*1.7+q.y*2.0);
-          transformed += vec3(0.05,0.015,0.045)*g*aWind; }` : ''}
+        ${opt.wind ? `{ vec3 q = (modelMatrix*vec4(transformed,1.0)).xyz; float t = uTime; // the same gusts that move the coats, see windAt in cloth.js
+          float gu = max(0.0, sin(t*0.43+q.x*0.06-q.z*0.04)*0.7+sin(t*0.97+q.z*0.11)*0.45), s = (0.45+gu*gu*2.6)*uWind;
+          float g = sin(t*1.3+q.x*0.6+q.z*0.5)+0.5*sin(t*2.7+q.x*1.7+q.y*2.0)+0.3*sin(t*5.3+q.x*2.3+q.z*1.9)*min(s,1.6);
+          transformed += (vec3(0.93,0.0,0.35)*s*0.020+vec3(0.05,0.015,0.045)*g*(0.45+0.4*min(s,2.5)))*aWind*${opt.amp || '1.0'}; }` : ''}
         ${opt.vmain || ''}
         #include <project_vertex>
         { vec4 q = vec4(transformed,1.0);
@@ -162,7 +164,7 @@ export function patch(mat, opt = {}) {
     if (opt.end) f = f.replace('#include <opaque_fragment>', `${opt.end}\n#include <opaque_fragment>`);
     s.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => JSON.stringify([opt.key || '', !!opt.wind, mat.type]);
+  mat.customProgramCacheKey = () => JSON.stringify([opt.key || '', !!opt.wind, mat.type, !!mat.alphaTest]);
   mat.toneMapped = false;
   return mat;
 }

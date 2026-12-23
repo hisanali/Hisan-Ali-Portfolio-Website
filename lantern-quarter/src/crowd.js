@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Person, randomLook, APRON } from './person.js';
-import { heightAt, resolve, rng } from './layout.js';
+import { heightAt, resolve, rng, zoneOf } from './layout.js';
+import { BENCHES, TABLES } from './places.js';
 
 // routes: id -> [x, z, half-width of free drift]
 export const NODES = {
@@ -9,8 +10,10 @@ export const NODES = {
   q1: [-17.5, -5, 1.6], q2: [-24, -8.5, 1.5], q3: [-26, -2, 1.5], q4: [-20, 0.5, 1.4],
   s1: [0, -17, 2], s2: [0, -27.5, 2], t1: [0, -34, 2], t2: [-5, -39, 1.0], t3: [5, -37, 0.9],
   l1: [17.5, -3.7, 0.7], l2: [25, -3.7, 0.7], l3: [33.7, -3.7, 0.7], l4: [33.7, 8, 0.7], l5: [33.7, 18, 0.7], l6: [33.7, 27.7, 0.7], l7: [24, 27.9, 0.4], l8: [13, 27.7, 0.7],
+  w0: [-26.5, 3.5, 0.7], w1: [-28.2, 6, 0.4], w2: [-28.2, 12.6, 0.4], w3: [-28.2, 17, 0.35], w4: [-28.2, 23.4, 0.5], w5: [-27, 30, 0.45], w6: [-21.5, 35.7, 0.5], w7: [-15.6, 29.3, 0.4], w8: [-15.6, 21.8, 0.6], w9: [-9.5, 21, 0.7], wa: [-21.5, 23.2, 0.8], wb: [-26.2, 34.2, 0.4], wc: [-17.6, 34.4, 0.35],
+  m1: [7.6, 33, 0.5], m2: [14, 33, 0.4], m3: [14, 38.6, 0.4], m4: [17.4, 40.2, 0.4], m5: [17.4, 50, 0.4], m6: [22, 51.9, 0.4], m7: [26.9, 50, 0.3], m8: [26.9, 41, 0.3], m9: [20.75, 38.6, 0.5], mr: [20.75, 31, 0.5], ms: [20.75, 28.6, 0.5],
 };
-export const EDGES = 'a1a2 a2a3 a3a4 a4a5 a5a6 a6c1 c1c2 c1c7 c2c3 c1c6 c7c4 c3c8 c8c4 c4s1 c4c5 c5q1 c6q4 q1q2 q2q3 q3q4 q4q1 s1s2 s2t1 t1t2 t1t3 c3l1 l1l2 l2l3 l3l4 l4l5 l5l6 l6l7 l7l8 l8a4 c7c2'.split(' ').map(e => [e.slice(0, 2), e.slice(2)]);
+export const EDGES = 'a1a2 a2a3 a3a4 a4a5 a5a6 a6c1 c1c2 c1c7 c2c3 c1c6 c7c4 c3c8 c8c4 c4s1 c4c5 c5q1 c6q4 q1q2 q2q3 q3q4 q4q1 s1s2 s2t1 t1t2 t1t3 c3l1 l1l2 l2l3 l3l4 l4l5 l5l6 l6l7 l7l8 l8a4 c7c2 q3w0 w0w1 w1w2 w2w3 w3w4 w4w5 w5wb wbw6 w6wc wcw7 w7w8 w8w9 w9a5 w4wa waw8 a3m1 m1m2 m2m3 m3m4 m4m5 m5m6 m6m7 m7m8 m8m9 m9m4 m9mr mrms msl7 msl8'.split(' ').map(e => [e.slice(0, 2), e.slice(2)]);
 const ADJ = {}; for (const [a, b] of EDGES) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); }
 
 export class Crowd {
@@ -25,6 +28,11 @@ export class Crowd {
     for (const s of city.shops.list) for (const t of s.staff) { const q = new THREE.Vector3(t.x, 0, t.z).applyMatrix4(s.frame), p = add({ ...randomLook(r, APRON), coat: 0, apron: s.apron, act: r.chance(0.65) ? 'work' : 'listen' }, q.x, q.z, Math.atan2(s.n.x, s.n.z) + t.yaw); p.pos.y = q.y + 0.02; p.mesh.position.y = p.pos.y; p.fixed = true; p.shop = s; }
     for (const [x, z, y] of [[1.6, -7.2, 0.6], [2.5, -6.5, 3.8], [-22, -3.4, 2.2], [-21.2, -4.2, 5.3], [-3, -34.5, 1.2], [-2.0, -34.2, 4.4]]) { const p = add({ ...randomLook(r), act: 'talk' }, x, z, y); p.fixed = p.solid = true; }
     for (const [x, z, y] of [[-1.55, -7.98, 0], [2.6, 6.75, Math.PI], [3.35, 6.75, Math.PI]]) add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y).fixed = true;
+    // the garden, the bridge and the weighhouse have their own regulars
+    const role = (o, x, z, y, solid = true) => { const p = add({ ...randomLook(r, o.as && [o.as]), ...o }, x, z, y); p.fixed = true; p.solid = solid; return p; };
+    role({ as: 'iris', coat: 0, apron: 0x4a5a3a, act: 'work' }, -14.85, 38.3, Math.PI / 2); role({ as: 'karl', coat: 0, act: 'work' }, -19.4, 38.85, Math.PI); role({ act: 'listen' }, -20.6, 36.9, 0.6); role({ act: 'browse' }, -27.42, 16.7, -Math.PI / 2); role({ as: 'otto', coat: 0, apron: 0x5a4a3a, act: 'work' }, 22.0, 44.55, 0); role({ as: 'tess', act: 'listen' }, 23.3, 43.9, -0.5); role({ act: 'talk' }, 27.9, 53.0, -2.2); role({ act: 'listen' }, 27.2, 52.2, 0.8);
+    const seat = (x, z, y) => { const p = add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y); p.fixed = true; };
+    for (const [i, s] of [[0, -0.38], [0, 0.4], [2, 0.1], [3, -0.35]]) { const [x, z, y] = BENCHES[i], Y = i < 2 ? -Math.PI / 2 : y; seat(x + Math.cos(y) * s, z - Math.sin(y) * s, Y); } for (const [i, s] of [[0, 1], [0, -1], [1, 1], [3, -1]]) seat(TABLES[i][0] + s * 0.78, TABLES[i][1], -s * Math.PI / 2);
     const ids = Object.keys(NODES);
     this.walkers = [];
     for (let i = 0; i < count; i++) {
@@ -36,11 +44,11 @@ export class Crowd {
   }
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
   setCount(n) { this.walkers.forEach((p, i) => { p.off = i >= n; p.mesh.visible = !p.off; }); }
-  update(dt, player, cam) {
-    this.frame++; const q = { x: 0, z: 0 };
+  update(dt, player, cam, zone = { hall: true, garden: true }) {
+    const cz = zoneOf(cam.x, cam.z); this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
-      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; p.lod(cd); p.shadow(cd < 22);
+      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main')) p.mesh.visible = false; } p.lod(cd); p.shadow(cd < 22);
       p.look = pd < 3.2 && p.act !== 'browse' ? wrap(Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - p.yaw) * 0.7 : p.look * 0.94; if (Math.abs(p.look) > 1.1) p.look *= 0.8;
       if (p.walk) {
         let dx = p.tx - p.pos.x, dz = p.tz - p.pos.z, d = Math.hypot(dx, dz);

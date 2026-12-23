@@ -19,6 +19,7 @@
   <div id="stat"><span id="place"></span><span id="time" aria-label="Errand time">0:00</span><button id="b-pause" aria-label="Pause"><i></i><i></i></button></div>
   <div id="way" hidden><b></b><span id="way-d"></span></div>
   <div id="prompt" hidden><kbd>E</kbd><span id="prompt-t"></span></div>
+  <div id="note" hidden aria-live="polite"><span id="note-a"></span><span id="note-b"></span></div>
   <button id="talk" hidden><span id="talk-n"></span><span id="talk-t"></span><span id="talk-c"></span></button>
   <div id="stick"><div id="nub"></div></div>
   <button id="b-run" aria-pressed="false">Run</button>
@@ -32,17 +33,19 @@
   <p class="lede">The great lamp in Bellstair tower has gone dark, and the boats are still out. Carry a new mantle across the market before the dusk is gone.</p>
   <button id="start" class="go">Take the errand</button>
   <dl class="keys">
-    <div><dt>Walk</dt><dd>W A S D or arrows</dd></div><div><dt>Run</dt><dd>Shift</dd></div><div><dt>Look</dt><dd>Mouse</dd></div><div><dt>Speak</dt><dd>E or Space</dd></div><div><dt>Pause</dt><dd>Esc</dd></div>
+    <div><dt>Walk</dt><dd>W A S D or arrows</dd></div><div><dt>Run</dt><dd>Shift</dd></div><div><dt>Look</dt><dd>Mouse</dd></div><div><dt>Speak or use</dt><dd>E or Space</dd></div><div><dt>Map and pause</dt><dd>Esc</dd></div>
   </dl>
   <p class="keys-t">Left thumb walks, right thumb looks.</p>
 </section>
 
 <section id="pause" class="panel" hidden role="dialog" aria-label="Paused">
-  <h2>Paused</h2>
+  <canvas id="map" role="img" aria-label="Map of the quarter showing you and your next stop"></canvas>
+  <div class="side"><h2>Paused</h2>
+  <div class="btns"><button id="p-resume" class="go">Keep going</button><button id="p-restart" class="quiet">Start the errand again</button></div>
+  <ul id="keeps" aria-label="Keepsakes"></ul>
   <label>Picture quality<select id="q"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
   <label>Look speed<input id="sens" type="range" min="0.4" max="2" step="0.1"></label>
-  <label class="row">Sound<input id="snd" type="checkbox"></label>
-  <div class="btns"><button id="p-resume" class="go">Keep going</button><button id="p-restart" class="quiet">Start the errand again</button></div>
+  <label class="row">Sound<input id="snd" type="checkbox"></label></div>
 </section>
 
 <section id="done" class="panel" hidden role="dialog" aria-label="Errand complete">

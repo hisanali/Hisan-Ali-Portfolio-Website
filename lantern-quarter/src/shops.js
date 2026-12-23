@@ -1,6 +1,6 @@
 // Furnished rooms behind every shop window: joinery, stock, lamps with traced shadows, staff spots, glass.
 import * as THREE from '../vendor/three.module.js';
-import { Kit } from './geo.js';
+import { Kit, tidy } from './geo.js';
 import { GOODS, cellUV, print } from './stock.js';
 import { U, VOL_GLSL } from './gfx.js';
 
@@ -184,7 +184,7 @@ vec3 roomLight(vec3 p, vec3 N, vec3 E, vec3 alb, float rough, float metal, vec2 
 export const PORTAL = 'float pz = uCam.z/(uCam.z-vL.z); float px = uCam.x+(vL.x-uCam.x)*pz; if (uCam.z<0.0 || px<0.0 || px>uRD.x) discard;';
 
 export function makeShops(scene, T, list, glassPanes) {
-  const mats = {}, uni = { uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime'].map(k => [k, U[k]]));
+  const mats = {}, uni = { uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard'].map(k => [k, U[k]]));
   for (const k of new Set(Object.values(FINISH).map(f => f[0]))) mats[k] = new THREE.ShaderMaterial({
     vertexColors: true, side: k === 'cloth' ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, uniforms: { ...vol, ...uni, map: { value: T[k].map || T[k] } },
     vertexShader: `attribute vec3 aF; attribute vec4 aV; varying vec3 vL, vWP, vN, vC, vF; varying vec3 vV; varying vec2 vT; void main(){ vL=position; vN=normal; vC=color; vF=aF; vV=aV.xyz; vT=uv; vec4 w=modelMatrix*vec4(position,1.0); vWP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
@@ -195,7 +195,7 @@ export function makeShops(scene, T, list, glassPanes) {
   for (const s of list) {
     const g = new THREE.Group(), stock = new THREE.Group(), K = s.K; g.matrixAutoUpdate = false; g.matrix.copy(s.frame); g.matrixWorldNeedsUpdate = true; g.add(stock); const back = s.frame.clone().invert(), local = new V3(); s.uni = uni; let tris = 0;
     for (const b of K.b.values()) {
-      const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); o.setAttribute('normal', new THREE.Int8BufferAttribute(b.n.map(v => Math.round(v * 127)), 3, true)); o.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); o.setAttribute('color', new THREE.Uint8BufferAttribute(b.c.map(v => Math.min(1, v) * 255), 3, true)); o.setAttribute('aF', new THREE.Uint8BufferAttribute(b.f.map(v => v * 255), 3, true)); o.setAttribute('aV', new THREE.Uint8BufferAttribute(trace(b, K.occ, s.lamps), 4, true));
+      tidy(b); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); o.setAttribute('normal', new THREE.Int8BufferAttribute(b.n.map(v => Math.round(v * 127)), 3, true)); o.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); o.setAttribute('color', new THREE.Uint8BufferAttribute(b.c.map(v => Math.min(1, v) * 255), 3, true)); o.setAttribute('aF', new THREE.Uint8BufferAttribute(b.f.map(v => v * 255), 3, true)); o.setAttribute('aV', new THREE.Uint8BufferAttribute(trace(b, K.occ, s.lamps), 4, true));
       o.setIndex(b.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1)); const m = new THREE.Mesh(o, mats[b.mat]); m.name = 'room'; tris += b.i.length / 3;
       m.onBeforeRender = (r, sc, cam) => { uni.uRA.value.fromArray(s.lamps[0]); uni.uRB.value.fromArray(s.lamps[1]); uni.uRC.value.copy(s.light); uni.uRD.value.set(s.w, s.GH, s.D, 0); uni.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(back); m.material.uniformsNeedUpdate = true; };
       (b.layer === 'stock' ? stock : g).add(m);
@@ -212,7 +212,7 @@ export function makeGlass(scene, panes, probes) {
   const out = []; for (const p of probes) { const mine = panes.filter(q => q.probe === p); if (!mine.length) continue;
     const K = new Kit(); K.tag = 0; for (const q of mine) { K.m.copy(q.frame); K.quad('plain', [q.x, q.y, q.z], [q.x + q.w, q.y, q.z], [q.x + q.w, q.y + q.h, q.z], [q.x, q.y + q.h, q.z], [0, 0, q.w, q.h]); }
     const b = [...K.b.values()][0], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setIndex(b.i);
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime'].map(k => [k, U[k]])), cube: { value: p.rt?.texture ?? null }, uP: { value: p.pos }, uLo: { value: p.lo }, uHi: { value: p.hi } },
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard'].map(k => [k, U[k]])), cube: { value: p.rt?.texture ?? null }, uP: { value: p.pos }, uLo: { value: p.lo }, uHi: { value: p.hi } },
       vertexShader: 'varying vec3 vWP, vN; varying vec2 vT; void main(){ vT=uv; vWP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }',
       fragmentShader: `${VOL_GLSL} uniform samplerCube cube; uniform vec3 uP,uLo,uHi; varying vec3 vWP,vN; varying vec2 vT; float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
         void main(){ vec3 V=normalize(vWP-cameraPosition), N=normalize(vN); vec2 w=vec2(vn(vT*2.1+vWP.xz)-0.5, vn(vT*1.7+9.0+vWP.xz)-0.5); N=normalize(N+(vec3(-N.z,0.0,N.x)*w.x+vec3(0,1,0)*w.y)*0.022); float c=max(-dot(V,N),0.0), F=0.055+0.945*pow(1.0-c,4.6); vec3 R=reflect(V,N);

@@ -9,11 +9,33 @@ export const WALK = [
   { id: 'laneN',  x0: 16,  z0: -6,   x1: 36,  z1: -1.5 },  // Needle Lane, three legs
   { id: 'laneE',  x0: 31.5, z0: -6,  x1: 36,  z1: 30 },
   { id: 'laneS',  x0: 6,   z0: 25.5, x1: 36,  z1: 30 },
+  // west loop: quay, towpath arch, landing, Heron Bridge, Halfmoon Garden, Dyer's Arch, Tallow Row
+  { id: 'tow',    x0: -29.5, z0: 6,    x1: -27, z1: 13, own: true },
+  { id: 'landing', x0: -30,  z0: 13,   x1: -16, z1: 14.5, own: true },
+  { id: 'bridge', x0: -29.5, z0: 14.5, x1: -27, z1: 19.5, own: true },
+  { id: 'garden', x0: -30,   z0: 19.5, x1: -13, z1: 40, own: true },
+  { id: 'cutW',   x0: -13,   z0: 19.5, x1: -6,  z1: 22.5, own: true },
+  // east loop: Tallow Row, Cooper's Cut, Weighhouse Market, Ropewalk, Needle Lane
+  { id: 'cutE',   x0: 6,     z0: 31.5, x1: 15,  z1: 34.5, own: true },
+  { id: 'cutE2',  x0: 13,    z0: 34.5, x1: 15,  z1: 37, own: true },
+  { id: 'cutS',   x0: 19.5,  z0: 30,   x1: 22,  z1: 37, own: true },
+  { id: 'hall',   x0: 13,    z0: 37,   x1: 31,  z1: 55, own: true },
 ];
+export const CANAL = { x0: -30, z0: 14.5, x1: -16, z1: 19.5 };
+export const BRIDGE = { x0: -29.5, x1: -27, z: 17, half: 4.2, rise: 1.1 };
 export const TERRACE_Y = 3;
 export const STEPS = 18;
 
+/** Three districts that cannot see into each other except through their gateways. */
+export function zoneOf(x, z) { return x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
+  if (x >= 13 && z >= 37) return 'Weighhouse Market';
+  if (z > 30 && x > 15.5) return 'The Ropewalk';
+  if (z > 31 && x > 6) return 'Cooper’s Cut';
+  if (z > 6 && x < -26.5 && z < 12.8) return 'Slackwater Towpath';
+  if (x < -13 && z > 12.5 && z < 21.2 && (x < -26.5 || z < 15)) return 'Heron Bridge';
+  if (x < -13 && z > 19) return 'Halfmoon Garden';
+  if (x < -6 && z > 19) return 'Dyer’s Arch';
   if (z < -26) return 'Bellstair Terrace';
   if (z < -18) return 'The Bellstair';
   if (x < -16) return 'Slackwater Quay';
@@ -23,7 +45,7 @@ export function placeName(x, z) {
 }
 
 export function heightAt(x, z) {
-  if (z >= -18) return 0;
+  if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
   if (z <= -26) return TERRACE_Y;
   return ((-18 - z) / 8) * TERRACE_Y;
 }
@@ -46,7 +68,8 @@ export function isOpen(x, z) {
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water is not walkable but does not block light
-export function blocksLight(x, z) { return !isOpen(x, z) && !(x < -30 && z > -30 && z < 20); }
+export function isWater(x, z) { return (x < -30 && z > -30 && z < 44) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function blocksLight(x, z) { return !isOpen(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
 // {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera}
@@ -67,15 +90,15 @@ export function addCollider(c) {
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
 {
   const solid = new Uint8Array(GW * GH);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : 1;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) ? 2 : 1;
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    if (!solid[j * GW + i]) continue;
-    let w = 1; while (i + w < GW && solid[j * GW + i + w]) w++;
+    const kind = solid[j * GW + i]; if (!kind) continue;
+    let w = 1; while (i + w < GW && solid[j * GW + i + w] === kind) w++;
     let h = 1;
-    outer: while (j + h < GH) { for (let k = 0; k < w; k++) if (!solid[(j + h) * GW + i + k]) break outer; h++; }
+    outer: while (j + h < GH) { for (let k = 0; k < w; k++) if (solid[(j + h) * GW + i + k] !== kind) break outer; h++; }
     for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) solid[(j + b) * GW + i + a] = 0;
     const x0 = GX0 + i * CELL, z0 = GZ0 + j * CELL, x1 = x0 + w * CELL, z1 = z0 + h * CELL;
-    if (x1 <= -30) { addCollider({ x0, z0, x1, z1, cam: false }); continue; }   // water: camera may drift over it
+    if (kind === 2) { addCollider({ x0, z0, x1, z1, cam: false }); continue; }   // water: camera may drift over it
     addCollider({ x0, z0, x1, z1 });
   }
 }
