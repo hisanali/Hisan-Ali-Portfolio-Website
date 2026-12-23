@@ -63,6 +63,7 @@ The city, its shops and goods, textures, lettering and sound are generated at lo
 | `src/boats.js`, `src/gear.js` | Planked boats, their motion on the swell and their mooring lines; the courier's lantern, case and straps |
 | `src/person.js`, `src/motion.js`, `src/cloth.js`, `src/crowd.js` | Skinned people; gait, foot planting and idles; coat simulation; routes and routines |
 | `src/pastimes.js`, `src/map.js` | The three pastimes; the pause map |
+| `src/lining.js`, `src/fit.js` | Shirt collar inside a coat, layers kept in order at the neck, sleeve seams, hat crown |
 | `src/main.js`, `src/input.js`, `src/audio.js` | Player, camera, errand, quality and loop; controls; sound |
 
 More than 450 lamps light the quarter at a fixed cost: their light and direction are baked into small 3D textures that every surface, person and wisp of steam samples.

@@ -6,6 +6,8 @@ import { patch, U } from './gfx.js';
 import { Cloth, clothe, readCloth } from './cloth.js';
 import { Idle, Feet, flex } from './motion.js';
 import { closeCollar, Gear } from './gear.js';
+import { neckLining } from './lining.js';
+import { overShirt, pressCrown, setSleeves } from './fit.js';
 
 const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, Q = THREE.Quaternion, V = THREE.Vector3;
 export const MALE = ['bram', 'otto', 'milo', 'hugo', 'karl', 'emil', 'finn'], FEMALE = ['vera', 'nadia', 'tess', 'iris', 'june', 'lena'];
@@ -37,10 +39,12 @@ export async function loadPeople(step) {
     for (const a of G['clips-' + s].animations) rig.clips[a.name] = readClip(a, rig);
     for (const k of ['stroll', 'walk', 'run']) rig.clips[k].off = footPhase(rig, rig.clips[k]);
     rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
+    if (s === 'm') { closeCollar(w.coat0.geometry, rig); closeCollar(w.coat1.geometry, rig); }
+    pressCrown(w.hat.geometry); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
     rig.coat = readCloth(w.coat0.geometry, rig.core, 20, 7); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
-  lib.courier = meshes(G.courier); closeCollar(lib.courier.coat.geometry, lib.m); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 30, 10); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
+  lib.courier = meshes(G.courier); closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 30, 10); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
 }
 const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
 /** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
@@ -92,6 +96,8 @@ function press(P, rig) {
 function cut(m, coat, hat, rig) { // triangles are ordered: hidden by a coat, then the rest
   const k = m.uuid + (coat ? 'c' : '') + (hat ? 'h' : ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (hat) o.setAttribute('position', press(o.attributes.position, rig)); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count; o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
 }
+const LINED = new Map(), LINEN = [0xd8d0c0, 0xb8c0c4, 0xc8b8a0, 0x8a9098]; // shirts seen at the neck of a coat
+const lined = (k, body, coat, rig) => { if (!LINED.has(k)) LINED.set(k, neckLining(body, coat, rig)); return LINED.get(k); };
 export class Person {
   constructor(o) {
     const hero = o.who === 'courier', sex = hero ? 'm' : sexOf(o.who), R = this.rig = lib[sex], swing = hero || o.coat || o.apron; this.o = o; this.sex = sex; this.swing = !!swing;
@@ -99,10 +105,10 @@ export class Person {
     this.mesh = new THREE.Group(); this.mesh.add(bones[0]); this.skeleton = new THREE.Skeleton(bones, R.inv.slice(0, n)); this.near = []; this.far = []; this.both = []; const sphere = new THREE.Sphere(new V(0, 0.95, 0), 1.3);
     this.cloths = []; const body = hero ? lib.courier.body.geometry : lib.who[o.who].lod0.geometry, hang = (D, drag) => { const c = new Cloth(D, 6); c.lr.set(girths(body, R)); c.drag = drag; if (hero) c.sub = 6; else c.sub = 4; this.cloths.push(c); return c; };
     const wear = (geo, mat, list, cl) => { if (cl) { clothe(mat, cl.tex, mat.onBeforeCompile); } const s = new THREE.SkinnedMesh(geo, mat); s.bind(this.skeleton, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = s.receiveShadow = true; if (cl) s.customDepthMaterial = clothe(new THREE.MeshDepthMaterial(), cl.tex); this.mesh.add(s); list.push(s); return s; };
-    if (hero) { const c = lib.courier; wear(c.body.geometry, dyed(c.body.material), this.both); wear(c.coat.geometry, dyed(c.coat.material, 0xffffff, 0xffffff, true), this.both, hang(lib.heroCoat, 1.1)); }
+    if (hero) { const c = lib.courier; wear(c.body.geometry, dyed(c.body.material), this.both); wear(c.coat.geometry, dyed(c.coat.material, 0xffffff, 0xffffff, true), this.both, hang(lib.heroCoat, 1.1)); wear(lined('courier', c.body.geometry, c.coat.geometry, lib.m), dyed(R.wardrobe.coat0.material, 0x8a4a38, 0x8a4a38, true), this.both); }
     else {
       const w = lib.who[o.who], coat = !!o.coat, hat = !!o.hat, m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); wear(cut(w.lod0, coat, hat, R), m, this.near); wear(cut(w.lod1, coat, hat, R), m, this.far); const W = R.wardrobe;
-      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); }
+      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); const t = LINEN[o.who.charCodeAt(1) % LINEN.length]; wear(lined(o.who, cut(w.lod0, coat, hat, R), W.coat0.geometry, R), dyed(W.coat0.material, t, t, true), this.near); }
       if (o.apron) wear(W.apron.geometry, dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
     }
     this.lod(0); const h = o.height || 1; this.h = h; this.mesh.scale.set(h * (o.girth || 1), h, h * (o.girth || 1));
