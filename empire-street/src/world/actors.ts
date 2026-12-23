@@ -105,7 +105,7 @@ export class Actor {
     this.pedal = (this.pedal + distance * 1.5 * effort / scale) % (2 * Math.PI);
     // The wheel points into the curve. The faster the bicycle travels, the more it banks.
     const yawRate = turn / dt;
-    const steer = THREE.MathUtils.clamp(Math.atan2(yawRate * 0.94 * scale, Math.max(1, speed)), -0.36, 0.36);
+    const steer = THREE.MathUtils.clamp(Math.atan2(yawRate * Math.sign(speed) * 0.94 * scale, Math.max(1, Math.abs(speed))), -0.36, 0.36);
     const bank = THREE.MathUtils.clamp(-yawRate * speed * 0.012, -0.17, 0.17);
     this.steer = THREE.MathUtils.damp(this.steer, steer, 11, dt);
     this.bank = THREE.MathUtils.damp(this.bank, bank, 8, dt);
@@ -382,16 +382,19 @@ export class Player extends Actor {
     const inputSpeed = Math.hypot(tx, tz);
     const speed = Math.hypot(this.vx, this.vz);
     const oldHeading = this.rot;
-    const keyboard=input.bikeSteering;
-    const brake=keyboard && input.y<0;
+    const signed=this.vx*Math.sin(oldHeading)+this.vz*Math.cos(oldHeading);
+    const keyboard=input.bikeSteering||input.reversing;
+    const backing=input.reversing||(keyboard&&input.y<0);
+    const brake=input.braking;
     const pedaling = keyboard ? input.y>0 : inputSpeed > 0.05;
     let target = 0;
     // Steering is relative to the front wheel. Camera lag must never feed
     // back into the handlebars when the rider releases a turn.
     this.bikeTurn=keyboard ? THREE.MathUtils.damp(this.bikeTurn,Math.sign(input.x),input.x?10:22,dt) : 0;
     if(keyboard){
-      this.rot-=this.bikeTurn*(2.32-1.04*Math.min(1,speed/max))*dt;
-      if(pedaling)target=max;
+      this.rot-=Math.sign(signed)*Math.min(1,speed/.65)*this.bikeTurn*(2.32-1.04*Math.min(1,speed/max))*dt;
+      if(backing)target=-Math.min(max*.35,2.9);
+      else if(pedaling)target=max;
     }else if (pedaling) {
       const desired = Math.atan2(tx, tz);
       const delta = Math.atan2(Math.sin(desired - this.rot), Math.cos(desired - this.rot));
@@ -400,8 +403,9 @@ export class Player extends Actor {
       this.rot += THREE.MathUtils.clamp(delta, -maxTurn, maxTurn);
       target = inputSpeed * (0.20 + 0.80 * Math.max(0, Math.cos(delta)));
     }
-    const rate = brake ? 21 : !pedaling ? 5.5 : target < speed ? 14 : 10.5;
-    const next = speed + THREE.MathUtils.clamp(target - speed, -rate * dt, rate * dt);
+    if(brake||signed*target<0)target=0;
+    const rate = brake || (target===0 && (backing||pedaling)) ? 21 : backing||!pedaling ? 5.5 : target < speed ? 14 : 10.5;
+    const next = signed + THREE.MathUtils.clamp(target - signed, -rate * dt, rate * dt);
     const startX = this.x, startZ = this.z;
     const dx = Math.sin(this.rot), dz = Math.cos(this.rot);
     this.x += dx * next * dt;
@@ -422,16 +426,17 @@ export class Player extends Actor {
       }
       if (hitCar) resolveCircle(this, .38, obstacles);
     }
-    const distance = Math.min(next * dt, Math.max(0, (this.x - startX) * dx + (this.z - startZ) * dz));
-    const actual = dt > 0 ? distance / dt : 0;
-    this.vx = actual * dx;
-    this.vz = actual * dz;
+    const distance = THREE.MathUtils.clamp((this.x-startX)*dx+(this.z-startZ)*dz,Math.min(0,next*dt),Math.max(0,next*dt));
+    const velocity = dt > 0 ? distance / dt : 0;
+    const actual=Math.abs(velocity);
+    this.vx = velocity * dx;
+    this.vz = velocity * dz;
     // Sense actual deceleration, including slowing at an obstruction. Hold through the last part of a stop.
     if (speed > .75 && speed - actual > 2.5 * dt) this.brakeHold = .55;
     else if (actual > .75 && actual - speed > 1.5 * dt) this.brakeHold = 0;
     else this.brakeHold = Math.max(0, this.brakeHold - dt);
     this.updateBrakeLight(dt, this.brakeHold > 0);
-    const effort = pedaling && target >= speed - .12 ? 1 : 0;
+    const effort = backing && distance<0 ? 1 : pedaling && target >= speed - .12 ? 1 : 0;
     this.rollBicycle(dt, distance, this.rot - oldHeading, effort);
     this.rot = Math.atan2(Math.sin(this.rot), Math.cos(this.rot));
     this.speed = max;

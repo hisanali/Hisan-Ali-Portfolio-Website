@@ -50,7 +50,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   const search=get<HTMLInputElement>('input'), results=get('.atlas-results'), management=get('[data-business]');
   records.querySelector('.section')?.remove();
   body.append(atlas,records);
-  const symbols:Record<string,string>={home:'home',marina:'drop',motors:'wrench','lantern-yard':'music',solstice:'bed',willow:'drop',orchard:'sun',promenade:'shoe','ember-ridge':'fire','falls-express':'go','beach-lane':'sun','terminal-two':'plane','south-court':'star','airport-terrace':'plane','airport-security':'plane','sunset-wheel':'star','twin-falls':'drop','fir-lake':'drop'};
+  const symbols:Record<string,string>={home:'home','cloud-peak':'star','sunset-valley':'sun','cedar-pass':'go',marina:'drop',motors:'wrench','lantern-yard':'music',solstice:'bed',willow:'drop',orchard:'sun',promenade:'shoe','ember-ridge':'fire','falls-express':'go','beach-lane':'sun','terminal-two':'plane','south-court':'star','airport-terrace':'plane','airport-security':'plane','sunset-wheel':'star','twin-falls':'drop','fir-lake':'drop'};
   const places=Array.from(records.querySelectorAll<HTMLButtonElement>('[data-act="travel"]')).flatMap(button=>{
     const id=button.dataset.id!,site=g.sites.find(s=>s.def.id===id);
     const at=site?.doorFront()??landmarks[id];
@@ -76,12 +76,12 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     info.replaceChildren(main,go);
   }
   const pass=scenicRoad().map(p=>p.join(',')).join(' ');
-  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H468',...eastRoutes,'M-34 53V78H46V53','M6 53V114','M'+pass,...southLinks.map(x=>'M'+x+' 8.5V'+(courts.includes(x)?29:53))];
+  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-58 8.5V-20Q-58 -26.5 -51.5 -26.5H468Q474.6 -26.5 474.6 -20V8.5',...eastRoutes,'M-34 53V78H46V53','M6 53V114','M'+pass,...southLinks.map(x=>'M'+x+' 8.5V'+(courts.includes(x)?29:53))];
   const geography=`
     <defs><pattern id="woods" width="23" height="19" patternUnits="userSpaceOnUse"><path d="M3 4l4 1 3 4-5 2-4-2ZM11 15l3-6 6 3-2 5Z" fill="#21453e"/><circle cx="15" cy="4" r="2.3" fill="#295046"/></pattern></defs>
-    <rect x="-700" y="-170" width="1650" height="400" fill="#172d32"/>
-    <path fill="#183b38" d="M-700 -170H950V-117Q540 -35 343 -95T-240 -80L-310 100H-700Z"/>
-    <rect x="-700" y="-170" width="610" height="400" fill="url(#woods)"/>
+    <rect x="-700" y="-250" width="1650" height="500" fill="#172d32"/>
+    <path fill="#183b38" d="M-700 -250H950V-117Q540 -35 343 -95T-240 -80L-310 100H-700Z"/>
+    <rect x="-700" y="-250" width="610" height="500" fill="url(#woods)"/>
     <path fill="#283c48" d="M-72 -38H613V46H-72Z"/>
     <path fill="#21463f" d="M0 17H476V44H0Z"/>
     ${coastDetail()}
@@ -105,8 +105,13 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     <path d="M681 43v6M697 43v6" stroke="#488257" stroke-width="3"/>
     ${eastBlocks.concat([[746,94,14,12,12]]).map(([x,z,w,d])=>'<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="#4b626c" stroke="#324751" stroke-width="3"/>').join('')}
     ${roadwayDetail(streets)}
+    <path d="M${pass}" stroke="#f5bb59" stroke-width=".72" fill="none"/>
+    <circle cx="-426" cy="-206" r="5" fill="#fac875" stroke="#fdf3d5" stroke-width="1"/>
+    <g fill="#ebffec" font-family="system-ui" font-weight="800" font-size="6" text-anchor="middle">
+      <text x="-308" y="-222">PINE PASS</text><text x="-544" y="-222">SUNSET VALLEY</text>
+    </g>
     ${islands.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r="7" fill="#669879" stroke="#fff7e0" stroke-width="6"/>').join('')}`;
-  const camera = state.camera ??= {x:g.player.x,z:g.player.z,scale:Math.min(5,Math.max(2.6,innerWidth/190))};
+  const camera = state.camera ??= {x:g.player.x,z:g.player.z,scale:5};
   const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
   land.innerHTML=`<svg class="terrain" aria-hidden="true">${geography}</svg><div class="locator" aria-label="You"></div>`;
   const terrain=get<HTMLElement>('.terrain'),you=get('.locator');
@@ -128,26 +133,31 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     land.append(el);
     return {el,z:Number(z),start:Number(start),end:Number(end)};
   });
-  const labels=regions.map(([name,a,b])=>{
+  const labels=regions.map(([name,a,b],index)=>{
     const label=document.createElement('button');
     label.textContent=name;
     label.className='borough';
     const x=(a+b)/2;
-    label.onclick=()=>{camera.x=x;camera.z=20;camera.scale=Math.max(2,land.clientWidth/(b-a));paint();};
+    label.onclick=()=>{info.textContent='Tap a pin';camera.x=x;camera.z=index===0?-88:20;camera.scale=index===0?Math.min(land.clientWidth/460,land.clientHeight/370):Math.max(2,land.clientWidth/(b-a));paint();};
     land.append(label);
     return {label,x};
   });
   const controls=document.createElement('div');
   controls.className='zoom-stack';
-  controls.innerHTML='<button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Show whole world">'+ICON.map+'</button>';
+  controls.innerHTML='<button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Show whole world">All</button>';
   land.after(controls);
   function paint(){
     const w=land.clientWidth,h=land.clientHeight;
     if(!w||!h)return;
-    const minimum=Math.min(w/1660,h/410);
+    const minimum=Math.min(w/1660,h/510);
     const k=camera.scale=clamp(camera.scale,minimum,14);
-    const overview=k<=Math.max(minimum,1.54);
-    const x=camera.x=clamp(camera.x,-648,940),z=camera.z=clamp(camera.z,-130,200);
+    atlas.classList.toggle('mountains',camera.x< -210&&camera.z< -45);
+    const overview=k<=Math.max(minimum,1.54)&&!(camera.x< -210&&camera.z< -45);
+    atlas.classList.toggle('overview',overview);
+    controls.lastElementChild!.textContent=overview?'Local':'All';
+    controls.lastElementChild!.setAttribute('aria-label',overview?'Show nearby places':'Show whole world');
+    if(!state.selected) info.textContent=overview?'Tap a district':'Tap a pin';
+    const x=camera.x=clamp(camera.x,-648,940),z=camera.z=clamp(camera.z,-228,200);
     terrain.setAttribute('viewBox',[x-w/2/k,z-h/2/k,w/k,h/k].join(' '));
     function position(el:HTMLElement,a:number,b:number){
       const u=w/2+(a-x)*k,v=h/2+(b-z)*k;
@@ -183,12 +193,12 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
       if(v!==anchorY)pin.style.top=v+'px';
       const active=p.id===state.selected;
       pin.classList.toggle('selected',active);
-      const nearControls=u>w-69&&Math.abs(v-(h<=500?74:h/2))<96;
-      pin.hidden=overview||!active&&(nearControls||occupied.some(([a,b])=>Math.abs(a-u)<36&&Math.abs(b-v)<38));
+      const nearControls=!atlas.classList.contains('mountains')&&u>w-86&&Math.abs(v-(innerHeight<=540?74:h/2))<96;
+      pin.hidden=overview||!active&&(nearControls||occupied.some(([a,b])=>Math.abs(a-u)<48&&Math.abs(b-v)<48));
       if(pin.hidden)continue;
       const ly=v+(below?1:-1)*30;
       pin.classList.toggle('below',below);
-      pin.lastElementChild!.toggleAttribute('hidden',!active&&(k<2.3||u<41||u>w-41||Math.abs(ly-playerY)<18&&Math.abs(u-playerX)<65||occupied.some(([a,b,c])=>Math.abs(a-u)<123&&(Math.abs(c-ly)<22||Math.abs(b-ly)<28))));
+      pin.lastElementChild!.toggleAttribute('hidden',!active&&((k<2.3&&p.id!=='cloud-peak')||u<41||u>w-41||Math.abs(ly-playerY)<18&&Math.abs(u-playerX)<65||occupied.some(([a,b,c])=>Math.abs(a-u)<123&&(Math.abs(c-ly)<22||Math.abs(b-ly)<28))));
       occupied.push([u,v,pin.lastElementChild!.hasAttribute('hidden')?Infinity:ly]);
     }
     const metres=[1,2,5,10,20,50,100,200,500].find(n=>n*k>=36)??500;
@@ -197,14 +207,14 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   }
   function focusPlace(p:Place){
     search.value=state.query='';results.hidden=true;search.blur();
-    Object.assign(camera,{x:p.at.x,z:p.at.z,scale:Math.max(5,camera.scale)});
+    Object.assign(camera,{x:p.at.x,z:p.at.z,scale:Math.max(6,camera.scale)});
     select(p);paint();
   }
   const pointers=new Map<number,{x:number,y:number}>();
   let moved=false,startX=0,startY=0;
   function zoom(f:number,u=0,v=0){
     const old=camera.scale;
-    camera.scale=clamp(old*f,Math.min(land.clientWidth/1660,land.clientHeight/410),14);
+    camera.scale=clamp(old*f,Math.min(land.clientWidth/1660,land.clientHeight/510),14);
     camera.x+=u*(1/old-1/camera.scale);camera.z+=v*(1/old-1/camera.scale);
     paint();
   }
@@ -222,7 +232,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     const prev=pointers.get(e.pointerId);
     if(!prev)return;
     const other=[...pointers.values()].find(p=>p!==prev);
-    if(!other&&!moved&&Math.hypot(e.clientX-startX,e.clientY-startY)<5)return;
+    if(!other&&!moved&&Math.hypot(e.clientX-startX,e.clientY-startY)<9)return;
     moved=true;
     const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
     const divisor=(other?2:1)*camera.scale;
@@ -239,9 +249,17 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
   land.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation();},true);
   controls.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
     if(i<2)zoom(i ? .65 : 1.55);
-    else{Object.assign(camera,{x:146,z:24,scale:0});paint();}
+    else{
+      state.selected=undefined;
+      info.textContent='Tap a pin';
+      Object.assign(camera,atlas.classList.contains('overview')
+        ?{x:g.player.x,z:g.player.z,scale:5}:{x:146,z:-12,scale:0});
+      paint();
+    }
   });
   get('[data-center]').onclick=()=>{
+    state.selected=undefined;
+    info.textContent='Tap a pin';
     Object.assign(camera,{x:g.player.x,z:g.player.z,scale:5});paint();
   };
   const observer=new ResizeObserver(()=>{
@@ -257,7 +275,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     paint();
   }
   management.onclick=()=>{state.manage=!state.manage;display();};
-  info.textContent='Select a place · Drag to explore';
+  info.textContent='Tap a pin';
   const current=places.find(p=>p.id===state.selected);
   if(current)select(current);
   display();

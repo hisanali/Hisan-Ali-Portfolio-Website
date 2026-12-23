@@ -689,7 +689,7 @@ export class CharacterRenderer {
     // Orient the entire rig in road space, including the pedals and rider.
     // The world grade comes before heading and local steering lean.
     q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
-    q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x)));
+    q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x,z)));
     root.compose(p.set(x,y,z),q,s.set(sc,sc,sc));
     this.add('bicycle', 0xffffff, root);
     xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
@@ -754,7 +754,7 @@ export class CharacterRenderer {
 
     if(pose.passenger){
       q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
-      q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x)));
+      q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x,z)));
       root.compose(p.set(x,y,z),q,s.set(sc,sc,sc));
     }
     if (pose.water === 'swim') {

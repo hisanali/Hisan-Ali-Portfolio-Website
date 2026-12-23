@@ -680,7 +680,7 @@ export class OnlineRoom {
       actor.bank = rider.bank;
       actor.vx = actor.vz = actor.stride = 0;
       const seatSide = -Math.sin(rider.bank) * (.71 * scale - .56 * actor.look.scale);
-      const grade=ridgeSlope(rider.x);
+      const grade=ridgeSlope(rider.x,rider.z);
       const dx=-Math.sin(rider.rot)*.48*scale+Math.cos(rider.rot)*seatSide;
       const dy=Math.cos(rider.bank)*(.71*scale-.56*actor.look.scale);
       actor.x=rider.x+dx*Math.cos(grade)-dy*Math.sin(grade);
@@ -799,7 +799,7 @@ export class OnlineRoom {
       actor.updateBrakeLight(dt, member.info.braking === true);
       if (actor.cycling) {
         const distance = Math.hypot(actor.x - oldX, actor.z - oldZ);
-        if (distance < 3) actor.rollBicycle(dt, distance, actor.rot - oldRot, target.stride > .08 ? 1 : 0);
+        if (distance < 3) actor.rollBicycle(dt, (actor.x-oldX)*Math.sin(actor.rot)+(actor.z-oldZ)*Math.cos(actor.rot), actor.rot - oldRot, target.stride > .08 ? 1 : 0);
       }
       if(actor.cycling||actor.carSeat)actor.animate(dt,target.stride,4);
       else actor.animateTravel(dt,target.stride,Math.hypot(actor.x-oldX,actor.z-oldZ));
