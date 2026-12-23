@@ -51,7 +51,7 @@ export class Crowd {
     const cz = zoneOf(cam.x, cam.z); this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
-      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } p.lod(cd); p.shadow(cd < 22);
+      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } if (cd < 0.42 && cam.y < p.mesh.position.y + 1.95) p.mesh.visible = false; /* never look out from inside somebody */ p.lod(cd); p.shadow(cd < 22);
       p.look = pd < 3.2 && p.act !== 'browse' ? wrap(Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - p.yaw) * 0.7 : p.look * 0.94; if (Math.abs(p.look) > 1.1) p.look *= 0.8;
       if (p.trade || p.job) p.look *= 0.9;
       if (p.walk && p.busy) { const w = wrap(p.errand.front - p.yaw); p.yaw += w * (1 - Math.exp(-6 * dt)); p.mesh.rotation.y = p.yaw; const k = 1 - Math.exp(-6 * dt); p.pos.x += (p.errand.wx - p.pos.x) * k; p.pos.z += (p.errand.wz - p.pos.z) * k; p.mesh.position.x = p.pos.x; p.mesh.position.z = p.pos.z; p.v = 0; p.tr = Math.abs(w) > 0.05 ? w * 3 : 0; }

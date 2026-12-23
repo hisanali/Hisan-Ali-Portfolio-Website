@@ -81,8 +81,8 @@ export class Ferry {
   }
   /** Room for the ferryman to go by: the passenger moves over to the far side. */
   room(dt) { const w = this.worker.at; if (!w.boat || w.x > 0.9) return; const dx = this.lx - w.x, dz = this.lz - w.z, d = Math.abs(dz); if (d < 1.0) this.lx += clamp(ROOM[0] - this.lx, -0.9 * dt, 0) * Math.min(1, (1.0 - d) * 4); const e = Math.hypot(dx, dz); if (e < 0.50 && e > 1e-3) { const k = Math.min(0.50 - e, 1.2 * dt); this.lx += dx / e * k; this.lz += dz / e * k; } }
-  /** Keep the boom clear of the oarsman. */
-  boom(x, z, dx, dz, want) { const m = this.man.pos; let d = want; for (let i = 0; i < 24 && d > 0.95; i++) { if (Math.hypot(x + dx * d - m.x, z + dz * d - m.z) > 0.72) break; d -= 0.08; } return d; }
+  /** Keep the boom clear of the oarsman: it draws in by degrees as he comes near its line, so he can walk behind you and the view never jumps. */
+  boom(x, z, dx, dz, want) { const l = Math.hypot(dx, dz) || 1, m = this.man.pos, mx = m.x - x, mz = m.z - z, u = (mx * dx + mz * dz) / l, s = Math.abs(mx * dz - mz * dx) / l, e = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); }, k = e((1.5 - s) / 1.1) * e(u / 1.1), near = Math.min(want, Math.max(Math.min(want, 0.95), (u - 0.72) / l)); return want + (near - want) * k; }
 }
 const V1 = new V(), ZX = new V(), ZY = new V(), UP = new V(0, 1, 0), FWD = new V(0, 0, 1), q = new Q(), M = new THREE.Matrix4();
 
