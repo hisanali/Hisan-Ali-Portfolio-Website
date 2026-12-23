@@ -802,6 +802,19 @@ export function streetLamp(b: Builder, glow: Builder, night: NightBuilder, x: nu
   b.cyl(0.134, 0.146, 0.045, edge, 0, 0.576, 0, { seg: 10 });
   b.box(0.116, 0.27, 0.026, edge, 0, 0.22, -0.134, { r: 0.01 });
   b.custom(streetLampArm.clone(), iron, 0, 0, 0);
+  for(const level of [.64,2.92,3.38])b.cyl(.096,.108,.053,0xc69752,0,level,0,{seg:10});
+  // Paired chains and a glazed basket on alternate lamps, above head height.
+  if(Math.abs(Math.round(x))%3!==0){
+    b.box(.078,.076,.615,iron,0,2.91,-.253);
+    for(const s of [-1,1])b.cyl(.009,.009,.435,edge,s*.107,2.509,-.476,{rz:s*.51,seg:5});
+    b.lathe([[.093,0],[.214,.133],[.232,.186],[.18,.19]],0xb26548,0,2.253,-.476,{seg:9});
+    b.cyl(.229,.23,.036,0xffd697,0,2.412,-.476,{seg:9});
+    for(let i=0;i<7;i++){
+      const px=.198*Math.sin(i*6.283/7),pz=-.476+.188*Math.cos(i*6.283/7);
+      b.sphere(.118,i%2?0x326746:0x598340,px,2.45,pz,{seg:6,rings:4});
+      b.sphere(.067,i%2?0xffce67:0xe57764,px*1.18,2.537,pz,{seg:5,rings:3});
+    }
+  }
   // The hood shades the top while the six opal panes remain visible from the player's camera.
   const top = glassBase + glassHeight;
   b.lathe([[0.28, 0], [0.356, 0.025], [0.356, 0.066], [0.25, 0.102], [0.11, 0.18], [0.053, 0.20]],

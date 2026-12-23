@@ -155,9 +155,13 @@ export function highStreet(b:Builder,w:number,h:number,seed:number,step:number,r
     }else{
       for(const s of [-1,1]){
         const cx=w*.245*s;
-        b.box(w*.32,.09,.75,tile,cx,y+step*.74,.44,{rx:.32});
-        b.box(w*.32,.15,.07,tile,cx,y+step*.74-.22,.79);
-        b.box(w*.32,.04,.08,bone,cx,y+step*.74-.21,.79);
+        const stripe=w*.32/7;
+        for(let k=-3;k<=3;k++){
+          const paint=k%2?tile:bone;
+          b.box(stripe,.082,.77,paint,cx+k*stripe,y+step*.74,.44,{rx:.32});
+          b.box(stripe,.17,.072,paint,cx+k*stripe,y+step*.74-.234,.793);
+        }
+        b.box(w*.33,.037,.084,bronze,cx,y+step*.74-.097,.806);
       }
     }
   }
