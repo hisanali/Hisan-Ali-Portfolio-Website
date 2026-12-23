@@ -364,10 +364,10 @@ export class Stage {
     const cam=this.camera;
     this.focus.set(x,0,z);this.focusY=y;
     this.behind=true;
-    cam.position.set(x,y+5.5,z-3.47);
-    cam.fov=zoom?23:Math.min(111,Math.max(44,2*Math.atan(.94/cam.aspect)*180/Math.PI));
-    cam.far=135;cam.updateProjectionMatrix();
-    cam.lookAt(zoom?(x< -426?-447:-398):-426,y-7,-290);
+    cam.position.set(x,y+(zoom?7:10),z-2.4);
+    cam.fov=zoom?23:Math.min(78,Math.max(56,2*Math.atan(.61/cam.aspect)*180/Math.PI));
+    cam.far=185;cam.updateProjectionMatrix();
+    cam.lookAt(zoom?(x< -426?-447:-398):-426,y-(zoom?10:6),-290);
     this.placeSun();this.fall(dt);
   }
 

@@ -1,5 +1,5 @@
 import { PLAYER_CONNECTED } from './session';
-import { OUTFITS, cast, portraitUrl, type Profile, type Outfit } from './avatar';
+import { OUTFITS, cast, cityCharacters, DEFAULT_CHARACTER, portraitUrl, type Profile, type Outfit } from './avatar';
 import type { Welcome } from './types';
 
 export interface Entry {
@@ -91,8 +91,11 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
   }
   let joining = !!(invite || last);
   let gender = prior.gender ?? 'male';
-  let character=prior.character!==undefined && prior.character>=8 && cast[prior.character]?prior.character:undefined;
-  let outfit = prior.outfit && OUTFITS[prior.outfit] ? prior.outfit : undefined;
+  const savedOutfit = prior.outfit && Object.prototype.hasOwnProperty.call(OUTFITS,prior.outfit) ? prior.outfit : undefined;
+  let character = prior.character!==undefined && cityCharacters.includes(prior.character)
+    ? prior.character : savedOutfit ? undefined : DEFAULT_CHARACTER;
+  // The room protocol requires a base outfit even with a city character selected.
+  let outfit: Outfit = savedOutfit ?? 'courier';
   boot.className = 'online-lobby';
   boot.innerHTML = `<main class="room-card">
     <div class="room-heading"><a href="${location.pathname}" aria-label="Back to title">‹</a><span>Empire Street</span></div>
@@ -100,7 +103,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     <form><div class="room-modes"><button type="button" data-mode="create">Create room</button><button type="button" data-mode="join">Join room</button></div>
       <label class="room-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
       <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Your display name" autocomplete="nickname"></label>
-      <fieldset><legend>City characters</legend><div class="outfits city-cast">${[13,12,8,9,10,11].map(i=>`<label style="--paper:#ece8df;--accent:#326b60"><input type="radio" name="outfit" value="${i}"><span><img alt="" src="${portraitUrl(i)}"><b>${cast[i].label}</b></span></label>`).join('')}</div></fieldset>
+      <fieldset><legend>City characters</legend><div class="outfits city-cast">${cityCharacters.map(i=>`<label style="--paper:#ece8df;--accent:#326b60"><input type="radio" name="outfit" value="${i}"><span><img alt="" src="${portraitUrl(i)}"><b>${cast[i].label}</b></span></label>`).join('')}</div></fieldset>
       <fieldset><legend>Custom character</legend><div class="gender-options"><label><input type="radio" name="gender" value="male" required><span>Male</span></label><label><input type="radio" name="gender" value="female"><span>Female</span></label></div></fieldset>
       <fieldset><legend>Outfit</legend><div class="outfits">${(Object.keys(OUTFITS) as Outfit[]).map((id) => `<label style="--paper:${OUTFITS[id].paper};--accent:${OUTFITS[id].color}"><input type="radio" name="outfit" value="${id}" required><span><img alt=""><b>${OUTFITS[id].name}</b></span></label>`).join('')}</div></fieldset>
       <div class="room-error" role="status"></div><button type="submit" class="room-go"></button>
@@ -146,7 +149,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     b.checked = b.value === gender;
     b.onchange = () => {
       gender = b.value as Profile['gender'];
-      if(character!==undefined)form.querySelector<HTMLInputElement>('[name=outfit][value="'+(outfit??'courier')+'"]')?.click();
+      if(character!==undefined)form.querySelector<HTMLInputElement>('[name=outfit][value="'+outfit+'"]')?.click();
       pictures();
     };
   });
@@ -158,13 +161,12 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         character=undefined;
       }else{
         character=Number(b.value);
-        outfit??='courier';
       }
     };
   });
   pictures();
   const join = async (resume = false) => {
-    if (submit.disabled || !gender || !outfit) return;
+    if (submit.disabled || !gender) return;
     const profile = { name: name.value.trim(), gender, outfit, character };
     if (!profile.name) {
       status.textContent = 'Enter a name for your player.';
