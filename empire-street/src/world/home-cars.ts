@@ -2,6 +2,7 @@ import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {promenadePalms,isBoat,landing,sea,cays} from '../config/marina';
 import {vessel} from './marina';
 import {modelFor} from '../config/motors';
+import {cabin,steeringWheel as rim} from '../gfx/car-seats';
 import {carGeometry} from '../gfx/models';
 import {Builder} from '../gfx/builder';
 import { sweepGlass } from '../gfx/wipers';
@@ -61,6 +62,7 @@ function alloyWheels(sport:boolean) {
 }
 
 interface Car extends HomeCarState {
+  spokes?: THREE.Mesh;
   wheels?: ReturnType<typeof alloyWheels>;
   finish?:number;
   owner: number;
@@ -329,6 +331,18 @@ export class HomeCars {
       car.wheels=alloyWheels(model.bay==='veloRS');
       mesh.add(car.wheels.rims);
     }
+    if(!isBoat(bay)&&(kind==='car'||kind==='taxi')){
+      const b=new Builder();
+      b.box(.319,.033,.028,0x252833,0,-.016,0,{r:.009});
+      b.box(.041,.155,.027,0x252833,0,-.155,0,{r:.01});
+      for(const side of [-1,1]) b.box(.068,.012,.006,0xb5bcc3,side*.094,-.006,-.015);
+      b.box(.031,.009,.005,0xf4c758,0,.133,-.022);
+      car.spokes=b.mesh();
+      car.spokes.name='steering-spokes';
+      car.spokes.position.set(-cabin.side,rim.y,rim.z);
+      car.spokes.rotation.x=rim.tilt;
+      mesh.add(car.spokes);
+    }
     car.lights=0;
     car.trim=fittings(car);
     if(!isBoat(bay))mesh.add(car.trim);
@@ -495,6 +509,13 @@ export class HomeCars {
     p.carSeat = seat;
     p.seatIndex=index;
     p.seatSlope=ridgeSlope(c.x);
+    if(seat==='driver' && c.spokes){
+      const travel=(c.x-c.mesh.position.x)*Math.sin(c.rot)+(c.z-c.mesh.position.z)*Math.cos(c.rot);
+      const keyboard=this.mine(c.owner)&&this.game.stage.behind&&(this.game.input.keyboardTravel||this.steering!==0);
+      const curvature=Math.abs(travel)>.001&&Math.abs(travel)<5?Math.sin(c.rot-c.mesh.rotation.y)/travel:0;
+      const turn=keyboard?-this.steering*.34:THREE.MathUtils.clamp(Math.atan(2.31*curvature),-.34,.34);
+      p.wheelAngle=c.spokes.rotation.z=-turn*1.85;
+    }else p.wheelAngle=0;
     const kind = vehicleKind(c.bay);
     p.seatForward = {car:0, taxi:0, bus:1.78, truck:2.17, van:1.28, pickup:.75}[kind];
     p.cycling = false;
@@ -789,6 +810,7 @@ export class HomeCars {
           }
         }
       }
+      if(!c.driving&&c.spokes)c.spokes.rotation.z=0;
       if(c.wheels){
         const dx=c.x-c.mesh.position.x, dz=c.z-c.mesh.position.z;
         const travel=dx*Math.sin(c.rot)+dz*Math.cos(c.rot);

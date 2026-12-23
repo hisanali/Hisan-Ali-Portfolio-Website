@@ -84,7 +84,8 @@ try {
     const after=c.rot;
     for(let i=0;i<10;i++) frame();
     if(Math.abs(c.rot-after)>.002) throw Error('Steering drift');
-    if(!(c.fuel<1 && c.dirt>0))throw Error('Travel did not use fuel');
+    if(!(c.fuel<1))throw Error('Travel did not use fuel');
+    if(c.dirt!==0)throw Error('Clean asphalt left dirt on the van');
     input.keys.clear();
     input.keys.add('s');
     frame();

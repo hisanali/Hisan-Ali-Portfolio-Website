@@ -99,7 +99,7 @@ export function fleetMesh(kind:VehicleKind,color:number):THREE.Mesh {
   panes.box(1.42,1.14,.019,0x95c1ce,0,.865,-1.22,{rx:.37});
   taxi.add(panes.mesh(MAT.glass,false));
   b.box(1.58,.115,1.62,CAB_PAINT,0,1.92,-.36,{r:.056});
-  b.box(1.38,.046,1.39,CAB_PAINT,0,2.024,-.36,{r:.021});
+  b.sphere(1,0xffedc3,0,2.006,-.36,{sx:.789,sy:.096,sz:.816,seg:18,rings:8});
   b.box(.81,.063,.34,trim,0,2.06,-.31,{r:.03});
   b.box(.74,.24,.25,0xffeeae,0,2.115,-.31,{r:.04});
   taxi.add(b.mesh(MAT.solid,true));

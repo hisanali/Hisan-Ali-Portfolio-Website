@@ -1,4 +1,4 @@
-import {cabin as cabinSize,seatZ} from './car-seats';
+import {cabin as cabinSize,seatZ,steeringWheel as rim} from './car-seats';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carGroundShadow } from './car-shadow';
@@ -944,6 +944,72 @@ function carCabin(color: number, rear: number, roofRear: number, roofFront: numb
 }
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
+// Rounded body panels share the existing axles, cabin and lamp locations.
+function coachwork(b:Builder,paint:number,separateWheels:boolean){
+  const nickel=0xd8d1be, ink=0x23252b, cab=paint===CAB_PAINT;
+  const enamel=cab?0xffe5ac:shade(paint,.09);
+  const dark=shade(paint,-.32);
+  // Crowns run into the beltline just below the windscreen and the folded top.
+  b.sphere(1,paint,0,.744,1.193,{sx:.785,sy:.183,sz:.656,seg:20,rings:10});
+  b.sphere(1,paint,0,.754,-1.53,{sx:.805,sy:.18,sz:.358,seg:18,rings:10});
+  const spine=new THREE.EllipseCurve(1.193,.744,.656,.183,.48,Math.PI-.73);
+  const crest=spine.getPoints(12).map(({x,y})=>new THREE.Vector3(0,y,x));
+  b.custom(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(crest),16,.012,5),nickel,0,0,0);
+  b.sphere(.038,nickel,0,.837,1.772,{sy:1.37,seg:10});
+  b.box(1.41,.105,.22,cab?paint:0x3c3530,0,.851,-1.33,{r:.05});
+  for(const side of [-1,1]){
+    for(const z of [-1.17,1.14]){
+      // Rolled lip and a dark reveal, built as half rings above the tyre.
+      for(const [radius,tube,x,tint] of [[.389,.048,.921,dark],[.469,.096,.862,paint],[.382,.013,.968,nickel]]){
+        b.custom(new THREE.TorusGeometry(radius,tube,6,16,Math.PI),tint,side*x,.335,z,{ry:side*Math.PI/2});
+      }
+      if(!separateWheels){
+        b.cyl(.335,.335,.222,ink,side*.824,.224,z,{rz:Math.PI/2,seg:24});
+        b.torus(.233,.035,0xf5e4bc,side*.936,.335,z,{ry:Math.PI/2,seg:22,rings:5});
+        b.cyl(.205,.205,.025,dark,side*.944,.3225,z,{rz:Math.PI/2,seg:20});
+        b.torus(.178,.014,nickel,side*.963,.335,z,{ry:Math.PI/2,seg:18,rings:4});
+        b.sphere(.135,nickel,side*.965,.335,z,{sx:.32,seg:12,rings:8});
+        b.sphere(.051,paint,side*1.005,.335,z,{sx:.23,seg:10});
+      }
+    }
+    // Piping, split doors and enamel mirror shells.
+    b.box(.11,.071,1.36,dark,side*.891,.311,0,{r:.035});
+    b.box(.027,.025,1.34,nickel,side*.945,.356,0,{r:.012});
+    b.box(.032,.021,1.58,nickel,side*.891,.789,-.126,{r:.009});
+    b.box(.018,.382,.014,dark,side*.889,.416,-.363);
+    for(const z of [-.545,-.202]){
+      b.box(.042,.054,.171,dark,side*.892,.703,z,{r:.02});
+      b.box(.048,.028,.134,nickel,side*.913,.724,z,{r:.013});
+    }
+    b.box(.18,.033,.045,nickel,side*.882,.914,.542,{rz:side*.38});
+    b.sphere(.117,paint,side*.974,.976,.553,{sy:.68,sz:.66,seg:12});
+    b.sphere(.096,0xbad5db,side*.974,.976,.502,{sy:.61,sz:.19,seg:10});
+    // Round glass lamps in nested bezels and small amber indicators.
+    for(const end of [-1,1]){
+      const x=side*.602, y=end===1?.604:.615;
+      b.sphere(.203,paint,x,y,end*1.731,{sz:.89,seg:16});
+      b.torus(.145,.022,nickel,x,y,end*1.868,{seg:16,rings:6});
+      b.sphere(.136,end===1?0xffebbb:0xbb3031,x,y,end*1.876,{sz:.46,seg:16,rings:8});
+      b.sphere(.033,end===1?0xfffaf1:0xff967e,x-.044,y+.049,end*1.932,{sz:.34,seg:8});
+      b.box(.056,.071,.143,0xe78a34,side*.886,.524,end*1.666,{r:.026});
+      b.box(.09,.162,.107,ink,side*.44,.277,end*1.91,{r:.034});
+    }
+    b.cyl(.063,.063,.167,nickel,side*.594,.211,-1.821,{rx:Math.PI/2,seg:12});
+    b.cyl(.047,.047,.17,ink,side*.594,.227,-1.831,{rx:Math.PI/2,seg:12});
+  }
+  for(const end of [-1,1])b.box(1.689,.091,.14,nickel,0,.318,end*1.838,{r:.043});
+  b.box(.776,.341,.109,nickel,0,.441,1.845,{r:.053});
+  b.box(.722,.298,.076,ink,0,.463,1.876,{r:.037});
+  if(cab)for(let j=-5;j<=5;j++)b.box(.017,.254,.019,nickel,j*.059,.482,1.917);
+  else for(let j=0;j<5;j++)b.box(.67,.016,.021,nickel,0,.497+j*.056,1.917);
+  b.sphere(.074,nickel,0,.628,1.936,{sz:.32});
+  b.sphere(.052,dark,0,.628,1.953,{sz:.29});
+  b.box(.48,.166,.048,ink,0,.462,-1.874,{r:.022});
+  b.box(.414,.115,.024,0xffdfa3,0,.485,-1.899,{r:.012});
+  b.box(.722,.026,.033,nickel,0,.695,-1.876,{r:.012});
+  b.sphere(.059,enamel,0,.709,-1.897,{sz:.51});
+}
+
 export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
   const key = separateWheels ? 0x1000000 + color : open ? -color : color;
@@ -970,8 +1036,9 @@ export function carGeometry(color: number, open = false, separateWheels = false)
       b.box(.083,.04,1.82,0x21282e,side*.796,.876,-.32,{r:.016});
     }
   }else b.box(1.78, 0.53, 3.7, color, 0, 0.285, 0, { r: 0.16 });
-  b.box(1.45, 0.055, 0.73, color, 0, 0.785, 1.29, { r: 0.025 });
-  for (const side of [-1, 1]) {
+  if(open) coachwork(b,color,separateWheels);
+  else b.box(1.45, 0.055, 0.73, color, 0, 0.785, 1.29, { r: 0.025 });
+  if(!open)for (const side of [-1, 1]) {
     const x = side * 0.82;
     if (!separateWheels) for (const z of [-1.17, 1.14]) {
       b.cyl(0.335, 0.335, 0.23, 0x272b31, x, 0.335 - 0.115, z, { rz: Math.PI / 2, seg: 12 });
@@ -980,21 +1047,21 @@ export function carGeometry(color: number, open = false, separateWheels = false)
     }
     b.box(0.19, 0.105, 0.23, color, side * 0.823, 0.865, 0.61, { r: 0.045 });
     b.box(0.035, 0.044, 0.18, trim, side * 0.882, 0.685, -0.15);
-    if (!open) {
-      b.box(.034,.052,1.47,trim,side*.887,.36,0);
-      b.box(.016,.022,1.53,0xb4c2c6,side*.893,.73,0);
-      b.box(.012,.34,.016,trim,side*.893,.395,-.38);
-      b.box(.34,.035,.023,0xfff2cd,side*.565,.641,1.875);
-      b.box(.27,.038,.035,0xff8174,side*.585,.62,-1.872);
-      b.box(.075,.027,.58,shade(color,.13),side*.52,.833,1.3,{ry:side*-.13});
-    }
+    b.box(.034,.052,1.47,trim,side*.887,.36,0);
+    b.box(.016,.022,1.53,0xb4c2c6,side*.893,.73,0);
+    b.box(.012,.34,.016,trim,side*.893,.395,-.38);
+    b.box(.34,.035,.023,0xfff2cd,side*.565,.641,1.875);
+    b.box(.27,.038,.035,0xff8174,side*.585,.62,-1.872);
+    b.box(.075,.027,.58,shade(color,.13),side*.52,.833,1.3,{ry:side*-.13});
     if (wagon) b.box(0.065, 0.06, 1.43, trim, side * 0.47, height - 0.01, -0.5, { r: 0.02 });
     b.box(0.43, 0.135, 0.085, 0xffedce, side * 0.58, 0.52, 1.837, { r: 0.028 });
     b.box(0.43, 0.14, 0.085, 0xcc4542, side * 0.58, 0.53, -1.837, { r: 0.028 });
   }
-  b.box(0.87, 0.11, 0.06, trim, 0, 0.455, 1.852, { r: 0.025 });
-  b.box(1.47, 0.1, 0.115, trim, 0, 0.335, -1.82, { r: 0.035 });
-  b.box(0.36, 0.115, 0.035, 0xf2e6cb, 0, 0.51, -1.858);
+  if(!open){
+    b.box(0.87, 0.11, 0.06, trim, 0, 0.455, 1.852, { r: 0.025 });
+    b.box(1.47, 0.1, 0.115, trim, 0, 0.335, -1.82, { r: 0.035 });
+    b.box(0.36, 0.115, 0.035, 0xf2e6cb, 0, 0.51, -1.858);
+  }
   if (open) {
     // Two rows of leather seats inside a low beltline leave both players visible from above.
     b.box(1.49,.06,1.92,0x27272e,0,.48,-.32);
@@ -1005,47 +1072,17 @@ export function carGeometry(color: number, open = false, separateWheels = false)
         const z=seatZ(row), leather=0x99563c;
         b.box(.60,.17,.54,leather,x,cabinSize.cushion-.17,z,{r:.055});
         b.box(.47,.045,.47,0xd49b69,x,cabinSize.cushion-.044,z+.018,{r:.021});
-        b.box(.58,.53,.12,leather,x,.67,z-.221,{rx:-.13,r:.048});
+        b.box(.58,.59,.12,leather,x,.67,z-.221,{rx:-.13,r:.048});
         b.box(.44,.39,.046,0xc68b60,x,.743,z-.166,{rx:-.13,r:.02});
-        b.box(.31,.17,.115,leather,x,1.19,z-.265,{r:.045});
+        b.box(.31,.205,.115,leather,x,1.245,z-.249,{r:.045});
       }
       if(color!==CAB_PAINT)b.box(.069,.72,.069,trim,side*.73,.84,.545,{rx:-.27});
     }
     b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
     if(color!==CAB_PAINT)b.box(1.50,.055,.065,trim,0,1.53,.45);
-    b.custom(new THREE.TorusGeometry(.143,.022,6,16),trim,-cabinSize.side,1.02,.34,{rx:-.37});
-    b.box(.035,.21,.04,trim,-cabinSize.side,.89,.35,{rx:-.37});
-    b.box(.54,.08,.052,0x252834,0,.583,-1.854);
-    for(const side of [-1,1]){
-      b.box(.41,.037,.022,0xffddb2,side*.575,.622,1.889);
-      b.box(.43,.037,.024,0xff7764,side*.58,.625,-1.89);
-    }
-    b.box(1.45,.15,.46,color,0,.80,-1.44,{r:.06});
-    // Recessed grille, brow and wraparound corner markers.
-    b.box(.87,.155,.056,0x202931,0,.485,1.862,{r:.025});
-    for(const y of [.513,.562,.611])b.box(.78,.012,.019,0x89959b,0,y,1.892);
-    b.box(.142,.085,.032,0xe8c78f,0,.553,1.902,{r:.013});
-    b.box(1.5,.058,.11,trim,0,.321,1.82,{r:.026});
-    b.box(1.57,.14,.042,0x562c33,0,.566,-1.852,{r:.017});
-    for(const s of [-1,1]){
-      b.box(.31,.082,.043,0x222933,s*.61,.37,1.858,{r:.018});
-      b.box(.25,.024,.018,0xffedc6,s*.61,.397,1.886);
-      b.box(.05,.102,.27,0xffae51,s*.878,.545,1.63,{r:.021});
-      b.box(.05,.104,.32,0xb83336,s*.878,.55,-1.61,{r:.021});
-      b.box(.042,.055,1.43,0x283340,s*.887,.365,0);
-      b.box(.042,.032,1.4,0xabbec0,s*.888,.423,0);
-      b.box(.025,.32,.02,0x364047,s*.889,.47,-.48);
-      b.box(.046,.04,.18,0xd9cfbb,s*.892,.71,-.32);
-      b.box(.405,.032,.018,0xff473f,s*.58,.574,-1.894);
-    }
-    // Twin exhaust tips and a shaped lip above the rear deck.
-    for(const side of [-1,1]){
-      b.cyl(.072,.072,.18,0xb4bbc0,.56*side,.22,-1.83,{rx:Math.PI/2,seg:10});
-      b.cyl(.05,.05,.19,trim,.56*side,.215,-1.84,{rx:Math.PI/2,seg:10});
-      b.box(.36,.055,.95,color,side*.49,.812,1.22,{rx:.045,r:.025});
-    }
-    b.box(1.49,.065,.145,color,0,.81,-1.69,{r:.032,rx:.13});
-    b.box(.55,.05,.045,0xc93135,0,.722,-1.85);
+    b.custom(new THREE.TorusGeometry(rim.radius,.021,8,24),trim,-cabinSize.side,rim.y,rim.z,{rx:rim.tilt});
+    b.box(.066,.075,.33,trim,-cabinSize.side,.981,.449,{rx:.70,r:.02});
+    b.cyl(.057,.057,.054,trim,-cabinSize.side,rim.y-.027,rim.z,{rx:Math.PI/2+rim.tilt,seg:16});
     const geometry = b.geometry();
     carCache.set(key, geometry);
     return geometry;
