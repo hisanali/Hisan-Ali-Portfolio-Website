@@ -10,7 +10,18 @@ export const U = {   // shared by every patched material
   uVolMin: { value: new THREE.Vector3(-37, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
+  uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
 };
+export const WATER_Y = -0.75, HULLS = 7;
+// Four crossing swells: [direction x, z, wavelength, height, phase]. The water mesh, its shading and the boats all read these.
+const SWELL = [[-0.82, 0.57, 7.3, 0.020, 0], [-0.31, 0.95, 4.7, 0.014, 1.7], [-0.97, -0.24, 2.9, 0.008, 4.1], [0.44, 0.90, 1.9, 0.0045, 2.6]].map(([x, z, l, a, f]) => { const k = 6.28318 / l, n = Math.hypot(x, z); return { x: x / n * k, z: z / n * k, a, w: Math.sqrt(9.81 * k) * 0.72, f }; });
+const calm = x => { const t = Math.min(1, Math.max(0, (x + 34) / 5)); return 1 - 0.5 * t * t * (3 - 2 * t); }; // the basin and canal lie quieter than the river
+/** Height of the water above its resting level. */
+export function waveAt(x, z, t) { let h = 0; for (const s of SWELL) h += s.a * Math.sin(x * s.x + z * s.z - t * s.w + s.f); return h * calm(x); }
+const WAVE_GLSL = `
+float wcalm(float x){ return 1.0-0.5*smoothstep(-34.0,-29.0,x); }
+float waveAt(vec2 p){ return wcalm(p.x)*(${SWELL.map(s => `${s.a.toFixed(4)}*sin(p.x*${s.x.toFixed(4)}+p.y*${s.z.toFixed(4)}-uTime*${s.w.toFixed(4)}+${s.f.toFixed(2)})`).join('+')}); }
+vec2 waveGrad(vec2 p){ return wcalm(p.x)*(${SWELL.map(s => `vec2(${(s.x * s.a).toFixed(5)},${(s.z * s.a).toFixed(5)})*cos(p.x*${s.x.toFixed(4)}+p.y*${s.z.toFixed(4)}-uTime*${s.w.toFixed(4)}+${s.f.toFixed(2)})`).join('+')}); }`;
 
 // ---- lamps -----------------------------------------------------------------
 export const lamps = [], PAPER = new THREE.Color(0xffe2c0); // lamplight leans towards white so timber and brick keep their own colours
@@ -189,14 +200,39 @@ float gWet, gPud;`,
       reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, rcol, k); reflectedLight.directDiffuse *= 1.0-k*0.6; }`,
 };
 export function patchWet(mat) { return patch(mat, { key: 'wet', ...WET }); }
+// Each hull: xz + heading, then half length, half beam, how hard it is working against the water.
+export const HULL = { uHull: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(0, 999, 0, 1)) }, uHullS: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(1, 1, 0, 0)) } };
 export function makeWater() {
   const m = new THREE.MeshStandardMaterial({ color: 0x070d10, roughness: 0.08, metalness: 0 });
-  return patch(m, { key: 'water', pars: WET.pars,
-    normal: `{ vec2 p = vWP.xz; float t = uTime*0.5; float a = vn(p*1.1+t)-vn(p*1.1+vec2(0.3,0.0)+t), b = vn(p*1.3-t*0.8)-vn(p*1.3+vec2(0.0,0.3)-t*0.8);
-      float c = vn(p*3.6+t*1.6)-vn(p*3.6+vec2(0.2,0.1)+t*1.6); normal = normalize((viewMatrix*vec4(normalize(vec3(a*0.55+c*0.25,1.0,b*0.55+c*0.25)),0.0)).xyz); }`,
-    lit: `if (uReflOn > 0.5) { vec4 rc = uReflM*vec4(vWP.x,0.0,vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.35,0.5);
-      float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
-      reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.2,0.0,1.0)); }` });
+  return patch(m, { key: 'water', uniforms: HULL, vpars: WAVE_GLSL, vmain: 'transformed.z += waveAt((modelMatrix*vec4(transformed,1.0)).xz);',
+    pars: `${WET.pars} ${WAVE_GLSL} uniform sampler2D uReflW; uniform mat4 uReflWM; uniform float uReflWOn; uniform vec4 uHull[${HULLS}], uHullS[${HULLS}]; float gShade, gFoam;
+      float beam(float t, float b){ return t>0.0 ? b*pow(max(1.0-pow(min(t,1.0),2.3),0.0),0.8)+0.02 : b*(1.0-0.45*pow(min(-t,1.0),2.2)); }`,
+    normal: `{ vec2 p = vWP.xz, gr = waveGrad(p); float t = uTime*0.5; float a = vn(p*1.1+t)-vn(p*1.1+vec2(0.3,0.0)+t), b = vn(p*1.3-t*0.8)-vn(p*1.3+vec2(0.0,0.3)-t*0.8);
+      float c = vn(p*3.6+t*1.6)-vn(p*3.6+vec2(0.2,0.1)+t*1.6); vec2 sl = vec2(a*0.42+c*0.22,b*0.42+c*0.22)-gr*1.5; gShade = 1.0; gFoam = 0.0;
+      for (int i=0;i<${HULLS};i++) { vec4 H = uHull[i], S = uHullS[i]; vec2 d = p-H.xy; if (dot(d,d) > (S.x+3.2)*(S.x+3.2)) continue;
+        vec2 l = vec2(d.x*H.w-d.y*H.z, d.x*H.z+d.y*H.w); float tt = l.y/S.x, bm = beam(clamp(tt,-1.0,1.0),S.y*0.93), ax = abs(l.x);
+        if (abs(tt) < 0.985 && ax < bm-0.035) discard; // nothing but boat here
+        vec2 o = vec2(max(ax-bm,0.0)*sign(l.x), max(abs(l.y)-S.x*0.985,0.0)*sign(l.y)); float r = length(o); vec2 n = r > 1e-4 ? o/r : vec2(sign(l.x),0.0);
+        float e = S.z*exp(-r*1.5), ph = r*15.0-uTime*4.6+l.y*0.7+S.w; float rp = cos(ph)+0.45*cos(r*27.0-uTime*7.3+l.y*1.3); vec2 w = n*rp*e; // rings shed as she rocks
+        sl += vec2(w.x*H.w+w.y*H.z, -w.x*H.z+w.y*H.w); gShade *= 1.0-0.62*exp(-r*5.5); gFoam += smoothstep(0.045,0.0,r)*(0.35+0.65*vn(l*9.0+uTime*0.6))*0.6; }
+      normal = normalize((viewMatrix*vec4(normalize(vec3(sl.x,1.0,sl.y)),0.0)).xyz); }`,
+    lit: `reflectedLight.directDiffuse += A.rgb*gFoam*0.05; reflectedLight.directDiffuse *= gShade;
+      if (uReflWOn > 0.5) { vec4 rc = uReflWM*vec4(vWP.x,${WATER_Y.toFixed(2)},vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.30,0.42);
+        float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uReflW, ruv+vec2(0.0,(float(i)-1.5)*0.007), 0.8).rgb;
+        reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.35+0.05,0.0,1.0)); }
+      else if (uReflOn > 0.5) { vec4 rc = uReflM*vec4(vWP.x,0.0,vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.35,0.5);
+        float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
+        reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.2,0.0,1.0)); }
+      reflectedLight.indirectSpecular *= mix(0.72,1.0,gShade);` });
+}
+/** Boat timber. Vertex colour is the paint; wear, drips and the wet line at the actual water surface come from here. */
+export function makeTimber(mat, paint) {
+  return patch(mat, { key: paint ? 'hull' : 'timber', pars: `${WET.pars} ${WAVE_GLSL} float gSoak;`,
+    color: `{ vec3 pc = max(vColor.rgb,vec3(0.012)), tx = diffuseColor.rgb/pc; vec2 q = vMapUv; float g1 = vn(q*vec2(23.0,2.6)), g2 = vn(q*vec2(74.0,7.0)+3.0), g3 = vn(q*vec2(3.0,1.1)+7.0), lum = dot(tx,vec3(0.333));
+      ${paint ? `float worn = smoothstep(0.60,0.68,g1*0.42+g2*0.30+g3*0.36); vec3 coat = pc*(0.78+0.5*lum)*(0.86+0.28*g3), bare = tx*vec3(0.36,0.31,0.25); diffuseColor.rgb = mix(coat, bare, worn); diffuseColor.rgb *= 1.0-0.28*smoothstep(0.55,0.62,g1*0.42+g2*0.30+g3*0.36)*(1.0-worn);`
+      : `diffuseColor.rgb *= mix(vec3(0.72,0.75,0.78),vec3(1.08,1.0,0.92),g3)*(0.80+0.34*g2);`}
+      float h = vWP.y-(${WATER_Y.toFixed(2)})-waveAt(vWP.xz)-0.05*g1; gSoak = ${paint ? '1.0-smoothstep(0.0,0.085,h)' : '0.0'}; diffuseColor.rgb *= 1.0-0.5*gSoak; }`,
+    rough: `roughnessFactor = mix(clamp(roughnessFactor*${paint ? '0.8' : '0.95'},0.3,1.0), 0.16, gSoak);` });
 }
 
 // ---- sky ---------------------------------------------------------------------
@@ -232,24 +268,28 @@ export function makeSky(renderer, scene) {
 
 // ---- mirror pass for y = 0 -----------------------------------------------------
 export class Mirror {
-  constructor() { this.cam = new THREE.PerspectiveCamera(); this.rt = null; this.t = new THREE.Vector3(); }
+  /** y: level of the reflecting plane; layer: draw only what is marked with it. */
+  constructor(y = 0, layer = null, names = ['uRefl', 'uReflM', 'uReflOn']) { this.cam = new THREE.PerspectiveCamera(); this.rt = null; this.t = new THREE.Vector3(); this.y = y; this.n = names; if (layer !== null) this.cam.layers.set(layer); this.clip = layer !== null; this.pl = new THREE.Vector4(); this.q = new THREE.Vector4(); }
   size(w, h) {
     this.rt?.dispose();
     this.rt = new THREE.WebGLRenderTarget(Math.max(64, w | 0), Math.max(64, h | 0), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
-    U.uRefl.value = this.rt.texture;
+    U[this.n[0]].value = this.rt.texture;
   }
   render(renderer, scene, cam, hide) {
     const c = this.cam, d = cam.getWorldDirection(this.t);
-    c.position.set(cam.position.x, -cam.position.y, cam.position.z);
-    c.up.set(0, -1, 0).reflect(new THREE.Vector3(0, 1, 0)); c.up.set(0, 1, 0);
+    c.position.set(cam.position.x, 2 * this.y - cam.position.y, cam.position.z);
+    c.up.set(0, 1, 0);
     c.lookAt(c.position.x + d.x, c.position.y - d.y, c.position.z + d.z);
     // looking up from below with +Y up gives an image flipped in Y relative to the main view; the matrix accounts for it
-    c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = 90; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    U.uReflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = this.clip ? 170 : 90; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    U[this.n[1]].value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    if (this.clip) { // slide the near plane onto the water so nothing below it is seen
+      const e = c.matrixWorldInverse.elements, p = this.pl.set(e[4], e[5], e[6], 0); p.w = -(p.x * (e[4] * (this.y - 0.02) + e[12]) + p.y * (e[5] * (this.y - 0.02) + e[13]) + p.z * (e[6] * (this.y - 0.02) + e[14]));
+      const P = c.projectionMatrix.elements, q = this.q.set((Math.sign(p.x) + P[8]) / P[0], (Math.sign(p.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); p.multiplyScalar(2 / p.dot(q)); P[2] = p.x; P[6] = p.y; P[10] = p.z + 1; P[14] = p.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); }
     const vis = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
-    const on = U.uReflOn.value; U.uReflOn.value = 0;
+    const on = U.uReflOn.value, w = U.uReflWOn.value; U.uReflOn.value = U.uReflWOn.value = 0;
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null);
-    U.uReflOn.value = on; hide.forEach((o, i) => o.visible = vis[i]);
+    U.uReflOn.value = on; U.uReflWOn.value = w; hide.forEach((o, i) => o.visible = vis[i]);
   }
 }
 

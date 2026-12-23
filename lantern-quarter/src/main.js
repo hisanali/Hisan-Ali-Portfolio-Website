@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.js';
 import { castCamera, heightAt, placeName, resolve, zoneOf } from './layout.js';
 import { buildTextures } from './textures.js';
-import { bakeVolume, lamps, makeSky, Mirror, Post, U } from './gfx.js';
+import { bakeVolume, lamps, makeSky, Mirror, Post, U, WATER_Y } from './gfx.js';
 import { buildCity } from './city.js';
 import { Crowd, wrap } from './crowd.js';
 import { shootProbes } from './shops.js';
-import { loadPeople, Person, PLAYER } from './person.js';
+import { loadPeople, outfit, Person, PLAYER } from './person.js';
 import { WIND } from './cloth.js';
 import { makeHalos, makeMarker, makeSmoke } from './fx.js';
 import { Sound } from './audio.js';
@@ -20,9 +20,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- quality
 const TIERS = {
-  low: { pr: 1.1, msaa: 2, mirror: 0, shadow: 1024, walkers: 14, bloom: true },
-  medium: { pr: 1.25, msaa: 2, mirror: 0.34, shadow: 1536, walkers: 24, bloom: true },
-  high: { pr: 1.75, msaa: 4, mirror: 0.5, shadow: 2048, walkers: 38, bloom: true },
+  low: { pr: 1.1, msaa: 2, mirror: 0, pool: 0.3, shadow: 1024, walkers: 14, bloom: true },
+  medium: { pr: 1.25, msaa: 2, mirror: 0.34, pool: 0.4, shadow: 1536, walkers: 24, bloom: true },
+  high: { pr: 1.75, msaa: 4, mirror: 0.5, pool: 0.5, shadow: 2048, walkers: 38, bloom: true },
 };
 const saved = P.get('q') || store.get('lq.quality') || 'auto';
 let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
@@ -35,7 +35,7 @@ renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.Li
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload the page to carry on.'); });
 
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.08, 420), post = new Post(renderer), mirror = new Mirror(), sound = new Sound();
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.08, 420), post = new Post(renderer), mirror = new Mirror(), pool = new Mirror(WATER_Y, 2, ['uReflW', 'uReflWM', 'uReflWOn']), sound = new Sound();
 const input = new Input(canvas, { stick: $('stick'), nub: $('nub'), run: $('b-run'), use: $('b-use') });
 
 const key = new THREE.DirectionalLight(0x9db6e4, 2.0); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.035; key.shadow.radius = 3; scene.add(key, key.target);
@@ -47,7 +47,8 @@ function applyTier() {
   const t = TIERS[tier]; const w = innerWidth, h = innerHeight, pr = Math.max(0.5, Math.min(devicePixelRatio || 1, t.pr) * dyn);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
   camera.aspect = w / h; camera.fov = w < h ? 60 : 47; camera.updateProjectionMatrix();
-  post.size(W, H, t.msaa, t.bloom); if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0;
+  post.size(W, H, t.msaa, t.bloom); if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0; pool.size(W * t.pool, H * t.pool); // on the lowest tier the water still holds the sky, the boats and their lanterns
+  for (const m of city.statics) if (m.name !== 'sett') t.mirror ? m.layers.enable(2) : m.layers.disable(2);
   if (key.shadow.mapSize.x !== t.shadow) { key.shadow.mapSize.set(t.shadow, t.shadow); key.shadow.map?.dispose(); key.shadow.map = null; } crowd?.setCount(t.walkers); $('q').value = choice;
 }
 
@@ -133,7 +134,7 @@ function movePlayer(dt) {
   const h = heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
   hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
   hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, h > 0.05);
-  tmp.set(pl.pos.x + Math.cos(pl.yaw) * 0.75, pl.y + 0.75, pl.pos.z - Math.sin(pl.yaw) * 0.75); lampLight.position.copy(tmp).y += 0.05; return { v, mag, x: m.x };
+  hero.gear.hang(hero, dt); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
 }
 function moveCamera(dt, mv) {
   if (cam.shot) { cam.shot(dt); return; }
@@ -145,7 +146,7 @@ function moveCamera(dt, mv) {
   // shoulder offset first, itself collision-checked, then the boom
   let off = innerWidth < innerHeight ? 0.30 : 0.50; const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
   const want = g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10, hit = castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, 0.22); cam.dist = hit < cam.dist ? hit : damp(cam.dist, hit, 3.2, dt); // in at once, out gently
-  camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = cam.dist > 0.75;
+  camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = hero.gear.lamp.visible = cam.dist > 0.75;
 }
 
 // ---------------------------------------------------------------- HUD marker
@@ -164,7 +165,7 @@ const TITLE = [[1.9, 1.75, 49.5], [-0.8, 2.6, 30]]; let tt = 0;
 function titleShot(dt) { tt += reduce ? 0 : dt; const w = Math.sin(tt * 0.07); camera.position.set(TITLE[0][0] + w * 0.9, TITLE[0][1] + Math.sin(tt * 0.11) * 0.12, TITLE[0][2] - (1 - Math.cos(tt * 0.05)) * 1.6); camera.lookAt(TITLE[1][0] - w * 0.6, TITLE[1][1], TITLE[1][2]); }
 function finShot(dt) { g.fin += dt; const t = Math.min(1, g.fin / 7.5), e = t * t * (3 - 2 * t); lit(clamp((g.fin - 1.1) / 1.6, 0, 1)); camera.position.set(-1.6 + e * 3.4, 5.6 + e * 2.0, -9 - e * 4.5); camera.lookAt(innerWidth > 900 ? e * 3.2 : 0, 9 + e * 3.6, -45); if (g.fin > 7.6 && g.mode === 'fin') results(); }
 
-let beaconGlow, mirrorHide = [];
+let beaconGlow, mirrorHide = [], poolHide = [];
 function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.z+=2.0; v.xy+=position.xy*8.0; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; uniform float k,uTime; void main(){ float r=length(q); if(r>1.0||k<=0.0) discard; float a=atan(q.y,q.x); float ray=0.75+0.25*sin(a*9.0+uTime*0.3)*sin(a*5.0-uTime*0.2); gl_FragColor=vec4(vec3(1.0,0.66,0.34)*pow(1.0-r,3.0)*ray*0.9*k,1.0); }' })); beaconGlow.position.copy(city.beacon.position); beaconGlow.frustumCulled = false; scene.add(beaconGlow); }
 
 // ---------------------------------------------------------------- loop
@@ -175,7 +176,7 @@ function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
   for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
-  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
+  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); city.boats.update(dt); past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
   render();
 }
 // The garden and the weighhouse are only reachable by sight through their gateways, so they are drawn only from there.
@@ -190,6 +191,8 @@ function render() {
   const f = camera.getWorldDirection(sh), tx = camera.position.x + f.x * 11, tz = camera.position.z + f.z * 11, q = 34 / key.shadow.mapSize.x * 4; key.target.position.set(Math.round(tx / q) * q, heightAt(tx, tz), Math.round(tz / q) * q); key.position.copy(key.target.position).addScaledVector(KEYDIR, 35); key.target.updateMatrixWorld();
   renderer.info.reset(); renderer.shadowMap.needsUpdate = true;
   if (U.uReflOn.value && camera.position.y < 9) mirror.render(renderer, scene, camera, mirrorHide);
+  const wet = camera.position.y < 9 && camera.position.x < -4 && (zone.garden || camera.position.x < -12); U.uReflWOn.value = wet ? 1 : 0;
+  if (wet) { renderer.shadowMap.needsUpdate = false; pool.render(renderer, scene, camera, poolHide); renderer.shadowMap.needsUpdate = true; }
   post.render(scene, camera);
 }
 function adapt(ms) { // resolution first, then tier; only in auto
@@ -208,14 +211,9 @@ async function boot() {
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
   hero = new Person(PLAYER); scene.add(hero.mesh);
-  { // brass hip lamp and the mantle case carried on the back
-    const bm = city.glow, L = new THREE.Group(), brass = city.mats.metal.clone(); brass.onBeforeCompile = city.mats.metal.onBeforeCompile; brass.customProgramCacheKey = () => 'brass'; brass.vertexColors = false; brass.color.set(0xa8783a);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.045, 0.10, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.5) })); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.05, 10), brass), base = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.018, 10), brass); cap.position.y = 0.072; base.position.y = -0.058; L.add(body, cap, base); L.position.set(0.20, 0.0, 0.10); hero.b.hips.add(L);
-    parcel = new THREE.Group(); const wood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.17), brass.clone()); wood.material.onBeforeCompile = brass.onBeforeCompile; wood.material.customProgramCacheKey = () => 'brass'; wood.material.color.set(0x7a4c2c); wood.material.metalness = 0; const pane = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.176), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.8, 0.34) })); parcel.add(wood, pane);
-    for (const y of [-0.18, 0.18]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.19), brass); b.position.y = y; parcel.add(b); } parcel.position.set(0, -0.06, -0.30); parcel.traverse(o => { o.castShadow = true; }); hero.b.chest.add(parcel); parcel.visible = false;
-  }
+  const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
   { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
-  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; poolHide = [city.water, city.places.canal, city.places.pool]; for (const o of [...city.boats.list.map(b => b.g), ...city.parts.filter(Boolean)]) o.traverse(m => m.layers.enable(2)); scene.traverse(o => { if (o.isLight || o.renderOrder === -10) o.layers.enable(2); }); hero.mesh.traverse(o => o.layers.enable(2)); applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
   g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
   document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
   if (DEV) window.LQ = { past, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };

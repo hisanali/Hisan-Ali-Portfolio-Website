@@ -4,6 +4,7 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { patch, U } from './gfx.js';
 import { Cloth, clothe, readCloth } from './cloth.js';
 import { Idle, Feet, flex } from './motion.js';
+import { closeCollar, Gear } from './gear.js';
 
 const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, Q = THREE.Quaternion, V = THREE.Vector3;
 export const MALE = ['bram', 'otto', 'milo', 'hugo', 'karl', 'emil', 'finn'], FEMALE = ['vera', 'nadia', 'tess', 'iris', 'june', 'lena'];
@@ -38,7 +39,7 @@ export async function loadPeople(step) {
     rig.coat = readCloth(w.coat0.geometry, rig.core, 20, 7); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
-  lib.courier = meshes(G.courier); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 30, 10); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
+  lib.courier = meshes(G.courier); closeCollar(lib.courier.coat.geometry, lib.m); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 30, 10); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
 }
 const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
 /** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
@@ -138,7 +139,7 @@ export class Person {
     // ---- life on top of the clip: lean, breath, weight, glances; then feet on the ground; then cloth
     this.lean = damp(this.lean, wl * (0.02 + grade * 0.16) + (this.run || 0) * 0.05, 6, dt); const I = this.life, A = R.at, close = this.d < 15; I.think(this, dt, wl); if (close && this.act !== 'sit') { bn[0].position.x += I.hip * 0.034; bn[0].position.y -= Math.abs(I.hip) * 0.006; } flex(this, I, I.bend(this, wl, close), close);
     if (!this.isFar) { const l = I.lid; for (const n of ['LEyeBlinkTop', 'REyeBlinkTop']) { const i = A[n]; if (i !== undefined) { const d = this.lid ??= new V(0, -1, 0).applyQuaternion(tq.setFromRotationMatrix(R.restW[A.Head]).invert()); bn[i].position.copy(R.rp[i]).addScaledVector(d, l * 0.0085 - I.eyeY * 0.006); } } this.talking = damp(this.talking, this.speak ? 1 : 0, 8, dt); if (this.talking > 0.02) { const j = bn[A.MJaw]; if (j) j.quaternion.multiply(tq.setFromAxisAngle(Z.set(0, 0, 1), -this.talking * 0.05 * (1 + Math.sin(this.t * 13) * Math.sin(this.t * 5.1)))); } }
-    const cl = this.cloths.length > 0; if (!cl && !this.prop && !close) return; this.fk(); if (close && this.act !== 'sit') this.feet.solve(this, dt, wl); else this.feet.reset();
+    const cl = this.cloths.length > 0; if (!cl && !this.prop && !close) return; if (this.gear) this.gear.grip(this); this.fk(); if (close && this.act !== 'sit') this.feet.solve(this, dt, wl); else this.feet.reset();
     if (cl) { const W = this.W, L = LIMBS; PEL.compose(W[A.Pelvis].p, W[A.Pelvis].q, ONE).multiply(R.inv[A.Pelvis]); for (const c of this.cloths) c.step(dt, U.uTime.value, this.mesh, PEL, (i, a, b) => { a.copy(W[A[L[i][0]]].p); b.copy(W[A[L[i][1]]].p); }); }
     if (this.prop) { const h = this.W[A.LHand]; this.prop.position.copy(h.p).add(tv.set(0, -0.055, 0.01)); this.prop.rotation.set(Math.sin(this.phase * 12.566) * 0.05 * wl, 0.35, Math.sin(this.phase * 6.283) * 0.04 * wl); }
   }
@@ -146,6 +147,7 @@ export class Person {
 }
 const PEL = new THREE.Matrix4(), ONE = new V(1, 1, 1);
 export const PLAYER = { who: 'courier' };
+export const outfit = (hero, mats) => new Gear(hero, lib.courier.coat.geometry, mats);
 
 // ---------------------------------------------------------------- casting
 const TINTS = [0xffffff, 0xd8c8b0, 0xb8c4c8, 0xe0b098, 0xb4b89a, 0xc8b0bc, 0xa8a49c, 0xf0d8b0], COATS = [0x4a4e54, 0x5e4a3a, 0x3c4a5c, 0x6a3e34, 0x5a5c44, 0x8a7050, 0x3e3c3a, 0x74685a, 0x4c5a56], FELTS = [0x2c2622, 0x3e342a, 0x2a2e34, 0x4a3a2c, 0x35302e], SKINS = [0xffffff, 0xffffff, 0xf2e2d6, 0xd2beb0, 0xa8978a, 0x847468];

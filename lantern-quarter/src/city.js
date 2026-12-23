@@ -6,6 +6,7 @@ import { produce } from './produce.js';
 import { addLamp, lamps, patch, patchWet, makeWater, U } from './gfx.js';
 import { produceGoods } from './stock.js';
 import { furnish, makeGlass, makeShops, ORDER, stockShops, TRADES } from './shops.js';
+import { Boats } from './boats.js';
 import { HOUSE } from './windows.js';
 import { buildPlaces, leafAtlas, turf } from './places.js';
 
@@ -466,15 +467,22 @@ export function buildCity(scene, T) {
   K.frame(-30, 0, -4);
   K.box('stone', -0.35, -2.2, -10, 0.6, 2.28, 20, 0xa89c8a, { skip: 'b' });
   for (let z = -9; z <= 9.1; z += 2.25) { K.cyl('metal', 0.15, 0.08, z, 0.09, 0.62, 8, 0x262626, 0.07); K.lathe('metal', 0.15, 0.7, z, [[0.1, 0], [0.12, 0.05], [0.02, 0.12]], 8, 0x262626); if (z < 9) { const p = []; for (let i = 0; i <= 8; i++) p.push([0.15, 0.62 - Math.sin(i / 8 * Math.PI) * 0.22, z + 2.25 * i / 8]); K.tube('metal', p, 0.018, 4, 0x1e1e1e); } }
-  // moored boats
-  const boat = (x, z, yaw, L, c, canopy) => {
-    K.frame(x, -0.85, z, yaw); if (L > 5.5) { const mh = 6.2 + r(); K.lathe('wood', 0, 0.3, -L * 0.12, [[0.075, 0], [0.035, mh]], 7, 0x5a4434); K.push(0, mh * 0.62, -L * 0.12, 0, 0.5); K.tube('wood', [[0, 0, -1.9], [0, 0, 2.3]], 0.045, 5, 0x5a4434); K.sheet('cloth', 10, 3, (u, v) => [Math.sin(v * 3.14) * 0.16, -0.05 - v * (0.26 + 0.05 * Math.sin(u * 30)), -1.8 + u * 4], 0x8a7a60, null, 3, 0.4); K.pop(); K.tube('metal', [[0, mh, -L * 0.12], [0, 0.9, L * 0.48]], 0.011, 3, 0x141414); K.tube('metal', [[0, mh, -L * 0.12], [0, 0.9, -L * 0.48]], 0.011, 3, 0x141414); lantern(0, mh * 0.8, -L * 0.12 + 0.24, 0.15, AMBER, 0.8); } const hull = (u, v) => { const t = u * 2 - 1, wd = (1 - Math.pow(Math.abs(t), 2.6)) * 0.95, a = (v - 0.5) * Math.PI; return [Math.sin(a) * wd, 0.15 - Math.cos(a) * 0.6 + Math.pow(Math.abs(t), 3) * 0.55 + 0.5, t * L / 2]; };
-    K.sheet('cloth', 18, 10, hull, (u, v) => Math.abs(v - 0.5) > 0.38 ? 0xb09a72 : c, null, 3, 1);
-    for (const t of [-0.45, 0, 0.45]) K.box('wood', -0.8, 0.42, t * L / 2, 1.6, 0.06, 0.3, 0x7a5a40, { swap: true });
-    if (canopy) { K.sheet('cloth', 10, 8, (u, v) => [Math.cos(v * Math.PI) * -0.95, 0.6 + Math.sin(v * Math.PI) * 1.15, (u - 0.5) * L * 0.42], u => (u * 5 | 0) & 1 ? 0x8a6a42 : 0x7a4a34, null, 2, 2); lantern(0, 1.45, L * 0.26, 0.16, AMBER, 1.0); lantern(0, 1.35, -L * 0.28, 0.14, ROSE, 0.5); } else lantern(0, 1.3, L * 0.4, 0.13, GOLD, 0.6);
+  // moored boats: built in boats.js and afloat. The old draws are kept so the rest of the quarter is laid out as it was.
+  const fleet = [], iron = [];
+  /** ties: where the bow and stern lines are made fast; side: which gunwale carries the stern cleat and fenders. */
+  const boat = (x, z, yaw, L, paint, trim, canopy, side, ties, more = {}) => {
+    const big = L > 5.5, o = { x, z, yaw, L, B: big ? 1.9 : 1.55, F: big ? 0.56 : 0.46, D: big ? 0.30 : 0.24, paint, trim, canopy, side, ties, seed: 71 + fleet.length * 13, cloth: [[0x8a6a42, 0x7a4a34], [0x4d5a48, 0x8c7c58], [0x5c4638, 0x9a8256]][fleet.length % 3], lights: [], ...more };
+    K.frame(x, -0.85, z, yaw); if (big) o.mast = 4.9 + r();
+    const lamp = (lx, ly, lz, s, c, light) => { r(); const p = K.world(lx, ly + 0.1, lz); addLamp(p.x, p.y, p.z, c, light, 6.5, 0.7 + s); o.lights.push([lx, ly, lz, s, c]); };
+    if (canopy) { lamp(0, 1.28, -L * 0.08, 0.15, AMBER, 1.0); lamp(0, 1.34, -L * 0.37, 0.13, ROSE, 0.5); } else lamp(0, 1.12, L * 0.36, 0.12, GOLD, 0.6);
+    if (big) { r(); const p = K.world(0, o.mast * 0.8, -L * 0.02 + 0.2); addLamp(p.x, p.y, p.z, AMBER, 0.8, 6.5, 0.85); o.lights.push([0, o.mast * 0.8, -L * 0.02 + 0.2, 0.14, AMBER]); }
+    fleet.push(o);
   };
-  boat(-32.3, -9, 0.06, 6.5, 0x2c4a48, true); boat(-32.1, -1.4, -0.05, 5, 0x5a2a20, false); boat(-34.6, 1.8, 0.4, 6, 0x3a3428, true); boat(-41, -6, 1.2, 7, 0x2c3a44, true); boat(-52, 5, 0.5, 7, 0x44302a, true);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 260), makeWater()); water.rotation.x = -Math.PI / 2; water.position.set(-130, -0.75, -10); scene.add(water);
+  const Q = -29.74, stake = (x, z) => { K.frame(x, -2.4, z); K.lathe('wood', 0, 0, 0, [[0.13, 0, 0.3], [0.125, 1.7, 0.35], [0.12, 1.85, 0.8], [0.115, 2.75], [0.06, 2.86], [0.001, 2.87]], 9, 0x6a5844); K.lathe('metal', 0, 2.35, 0, [[0.13, 0], [0.13, 0.05]], 9, 0x2a2622); return [x, -0.12, z]; };
+  boat(-31.55, -9.1, 0.05, 6.5, 0x2c5450, 0xa8884c, true, 1, [[Q, 0.62, -6.25], [Q, 0.62, -13]]); boat(-31.3, -1.3, -0.04, 5, 0x6e3022, 0xb8a888, false, 1, [[Q, 0.62, 0.5], [Q, 0.62, -4]]); boat(-31.75, 5.0, 0.10, 6, 0x4a4636, 0x7a3a26, true, 1, [[Q, 0.62, 5]  , [Q, 0.62, 0.5]], { z: 3.3 }); boat(-41, -6, 1.2, 7, 0x33485c, 0xb09a6a, true, 1, [stake(-37.0, -4.0), stake(-45.2, -8.2)]); boat(-52, 5, 0.5, 7, 0x5a3c2e, 0x8a9484, true, 1, [stake(-49.6, 9.4), stake(-54.6, 0.9)]);
+  const waterMat = makeWater(); // finely divided only where the swell can be seen
+  const wgeo = (() => { const X = [-150, -90, -70], Z = [-140, -60, -40]; for (let x = -60; x < -30.1; x += 0.6) X.push(x); X.push(-30); for (let z = -30; z <= 22; z += 0.6) Z.push(z); Z.push(40, 120); const g = new THREE.PlaneGeometry(1, 1, X.length - 1, Z.length - 1), p = g.attributes.position; for (let j = 0, n = 0; j < Z.length; j++) for (let i = 0; i < X.length; i++, n++) p.setXYZ(n, X[i], -Z[j], 0); g.computeBoundingSphere(); return g; })();
+  const water = new THREE.Mesh(wgeo, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.75, 0); water.receiveShadow = true; scene.add(water);
   // far shore silhouettes with lights
   for (let L = 0; L < 2; L++) for (let i = 0; i < 40; i++) { // two ranks of roofs, stepped back
     const th = -1.62 + i * 0.081 + r() * 0.03, R = (L ? 112 : 86) + r() * 9, h = r.range(3, 8) * (L ? 1.7 : 1) * (r.chance(0.15) ? 1.6 : 1), w = r.range(5, 10); K.frame(-20 - Math.cos(th) * R, -1.2, -4 + Math.sin(th) * R, Math.PI / 2 + th);
@@ -547,10 +555,11 @@ export function buildCity(scene, T) {
   const places = buildPlaces({ K, scene, mats, plots, PASS, rng, get r() { return r; }, get d2() { return d2; }, lamp, lantern, bulb, glass, band, building, stall, place, box, barrel, sacks, post, plants, railing, wallLamp, board, banner, solid, camBox, put, crop1, strung, slate, laundry, string, pave, boat, awning, smoke, vendors, browsers, water, E, W });
   const statics = K.build(scene, mats, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
+  const boats = new Boats(scene, mats, fleet, { geo: lanternGeo, mat: paper.mat }, T); for (const o of fleet) if (o.garden) places.groups.garden.push(o.g);
   const shops = makeShops(scene, T, rooms), B = (x, z, id) => { const w = WALK.find(w => w.id === id), y = w.id === 'terr' ? TERRACE_Y : 0; return { pos: new THREE.Vector3(x, y + 1.9, z), lo: new THREE.Vector3(w.x0, y, w.z0), hi: new THREE.Vector3(w.x1, y + 13, w.z1), id }; };
   const probes = [B(0, 48, 'row'), B(0, 36, 'row'), B(0, 22, 'row'), B(4, -3, 'court'), B(-23, -4, 'quay'), B(33.7, 2, 'laneE'), B(33.7, 17, 'laneE'), B(23, 27.7, 'laneS'), B(0, -34, 'terr')];
   for (const p of panes) { const c = new THREE.Vector3(p.x + p.w / 2, 1.5, 0.2).applyMatrix4(p.frame); let best = 1e9; for (const q of probes) { const inside = c.x > q.lo.x && c.x < q.hi.x && c.z > q.lo.z && c.z < q.hi.z, d = c.distanceTo(q.pos) + (inside ? 0 : 100); if (d < best) { best = d; p.probe = q; } } }
   const glassware = makeGlass(scene, panes, probes);
   const parts = [bulbs.build(scene), paper.build(scene), ...Object.values(crop).flatMap(i => i.buildCells(scene, 40, true))];
-  return { statics, parts, water, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris };
+  return { statics, parts, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
 }

@@ -95,7 +95,7 @@ export function buildPlaces(c) {
     const wy = -0.75, CX = (CANAL.x0 + CANAL.x1) / 2, L = CANAL.x1 - CANAL.x0, bank = (x, z, yaw, w) => { K.frame(x, 0, z, yaw); K.wall('stone', 0, -2, w, 0.06, 0, 0x98907f, q() * 3, 0.5); K.box('stone', 0, -0.04, -0.34, w, 0.12, 0.42, 0xb0a694); for (let i = 0.6; i < w; i += 2.4) { K.lathe('metal', i, -0.4, 0.05, [[0.08, -0.02], [0.1, 0], [0.08, 0.02]], 10, 0x2a2826); } K.quad('stone', [0, wy - 0.05, 0.012], [w, wy - 0.05, 0.012], [w, wy + 0.2, 0.012], [0, wy + 0.2, 0.012], [0, 0, w / 3, 0.08], 0x4a5238); };
     bank(-30, 14.5, 0, 14); bank(-16, 19.5, PI, 14); // both banks
     K.frame(-30, 0, 19.5); K.box('stone', -0.35, -2, 0, 0.42, 2.1, 21, 0xa89c8a, { skip: 'b' }); K.box('stone', -0.35, -2, -6.5, 0.42, 2.1, 1.5, 0xa89c8a, { skip: 'b' }); K.box('stone', -0.35, -2, -13.5, 0.42, 2.1, 7, 0xa89c8a, { skip: 'b' });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 5), water.material); m.rotation.x = -PI / 2; m.position.set(CX, wy, 17); scene.add(m); c.canal = m;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 5, 28, 10), water.material); m.rotation.x = -PI / 2; m.position.set(CX, wy, 17); scene.add(m); c.canal = m;
     // the bridge: an elliptical barrel with a stone face, setts on the back, parapets with a heron on each pier
     const H = 1.02, ring = z => { const t = (z - 17) / 2.35; return Math.abs(t) < 1 ? wy - 0.2 + (H + 0.35 + 0.2) * Math.sqrt(1 - t * t) : -2; }, N = 40, z0 = 12.8, z1 = 21.2, top = z => heightAt(-28, z);
     K.frame(-28.25, 0, 17);
@@ -114,7 +114,7 @@ export function buildPlaces(c) {
     K.frame(-21.5, 0, 13.42); for (const [x, z] of [[-0.62, -0.2], [0.58, -0.2], [-0.62, 0.2], [0.58, 0.2]]) K.box('wood', x, 0, z - 0.02, 0.05, 0.74, 0.05, 0x59402f); K.box('wood', -0.7, 0.74, -0.27, 1.4, 0.045, 0.54, 0x7d5a3e, { swap: true }); solid(-0.7, -0.27, 1.4, 0.54, 0.8);
     for (let i = 0; i < 8; i++) paperBoat(K, -0.54 + (i % 4) * 0.35, 0.79, -0.12 + (i >> 2) * 0.24, 0.85, q.range(-0.4, 0.4), q.pick([0xf0e0c0, 0xe8c8a0, 0xd8e0dc])); lantern(-0.62, 1.0, 0.1, 0.09, G, 0.5); nameBoard(7, -0.6, 0.3, 0.27, 1.2);
     wallLampAt(-24.2, 13, 0, 0.9); wallLampAt(-18.4, 13, 0, 0.8); barrel0(-16.5, 13.5); barrel0(-17.2, 13.4); sacks0(-18.6, 13.35);
-    boat(-22.5, 18.55, E, 4.6, 0x35504a, false); boat(-18.2, 15.3, E + 0.03, 4, 0x5a2a20, false);
+    boat(-22.6, 18.5, E, 4.6, 0x35605a, 0xc0ae84, false, -1, [[-19.9, -0.4, 19.42], [-25.3, -0.4, 19.42]], { garden: true, wall: 19.5, axis: 'z' }); boat(-18.6, 15.45, E + 0.02, 4, 0x74321f, 0x4a5a4c, false, 1, [[-16.3, -0.4, 14.58], [-20.9, -0.4, 14.58]], { garden: true, wall: 14.5, axis: 'z' });
     string([-26.6, 4.4, 13.05], [-26, 4.1, 21], 0.6, 'paper'); string([-22, 5.0, 13.05], [-20, 4.4, 22.4], 0.7, 'bulbs'); string([-17.6, 5.2, 13.05], [-15.6, 4.8, 22.4], 0.5, 'laundry');
   });
   function tint2() { return q.pick([0xc4b8a2, 0xb0a490, 0xa89c88, 0xbcae98]); }
