@@ -1,3 +1,4 @@
+import {sakura} from "./sakura";
 import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {skyLife} from './sky-life';
 import {cityBlock} from '../gfx/city-block';
@@ -289,7 +290,8 @@ export class Street {
   private tickerLine = '';
 
   private signals: {x:number, lenses:THREE.Mesh[], stop:boolean}[]=[];
-  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void) {
+  private crossing: ReturnType<typeof sakura>;
+  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void) {
     this.gardenVisit = new ParkingVisit(stage.scene,true,70);
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
     this.trackRoadVehicle(this.gardenVisit.car);
@@ -308,6 +310,7 @@ export class Street {
     stage.scene.add(this.fountain.mesh);
     this.buildCollision();
     eastDistrict(stage.scene,this.obstacles,stage.roadWetness);
+    this.crossing=sakura(stage.scene,this.obstacles,crossingSound);
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
@@ -1481,7 +1484,10 @@ export class Street {
       { x0: WORLD_X0-3, x1: SEAFRONT.left, z0: -135, z1: -68 },
       { x0: SEAFRONT.right, x1: 620, z0: -135, z1: -68 },
       { x0: WORLD_X0-3, x1: -60, z0: 49, z1: 215 },
-      { x0: -60, x1: 620, z0: 83, z1: 215 },
+      { x0: -60, x1: -43, z0: 83, z1: 215 },
+      { x0: 55, x1: 620, z0: 83, z1: 215 },
+      { x0: -43, x1: 55, z0: 115, z1: 215 },
+      ...[-1,1].map(s=>({x0:6+s*41-8,x1:6+s*41+8,z0:96,z1:115})),
       { x0: 620, x1: WORLD_END+3, z0:-135, z1:-130 },
       { x0: 620, x1: WORLD_END+3, z0:210, z1:215 },
       { x0:533.5,x1:545.5,z0:-12.5,z1:-.5 },
@@ -1543,6 +1549,7 @@ export class Street {
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    this.crossing(seconds,rider,friends);
     this.birds(seconds,playerX,rider?.z??0,this.stage.night,this.raining);
     this.scenery(seconds,playerX,rider?.z??0);
     this.updateHighway?.(dt,playerX,rider,friends);

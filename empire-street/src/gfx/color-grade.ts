@@ -69,6 +69,7 @@ export function skyDome(horizon: THREE.Color) {
     uniforms: {
       horizon: {value:horizon}, zenith: {value:new THREE.Color()},
       clouds: {value:cloudField()}, sunDir: {value:new THREE.Vector3()},
+      sakuraSky:{value:null as THREE.Texture|null}, spring:{value:0},
       wind: {value:0}, cover: {value:0}, daylight: {value:1}, haze: {value:0}
     },
     side: THREE.BackSide, depthWrite: false, toneMapped: false,
@@ -82,7 +83,8 @@ export function skyDome(horizon: THREE.Color) {
     fragmentShader: `
       varying vec3 direction;
       uniform vec3 horizon, zenith, sunDir;
-      uniform sampler2D clouds;
+      uniform sampler2D clouds,sakuraSky;
+      uniform float spring;
       uniform float wind, cover, daylight, haze;
       void main() {
         vec3 ray = normalize(direction);
@@ -110,6 +112,13 @@ export function skyDome(horizon: THREE.Color) {
         float glow = exp(-radius*5.0)*(.46+.58*shafts) + exp(-radius*19.)*1.25;
         float disk = 1.-smoothstep(.026,.030,radius);
         vec3 beam = sunlight*glow + vec3(2.6,2.3,1.8)*disk;
+        if(spring>.001){
+          float az=atan(-ray.x,ray.z);
+          float alt=asin(clamp(ray.y,-1.,1.));
+          vec2 at=vec2(.5+.68*az+.018*sin(wind*4.),alt*1.38+.01);
+          float fade=smoothstep(.0,.075,alt)*(1.-smoothstep(.55,.70,alt))*(1.-smoothstep(.53,.70,abs(az)));
+          sky=mix(sky,texture2D(sakuraSky,at).rgb,fade*spring);
+        }
         sky += beam*light*(1.-.9*opacity)*smoothstep(-.035,.045,ray.y);
         gl_FragColor = vec4(sky,1.);
         #include <colorspace_fragment>

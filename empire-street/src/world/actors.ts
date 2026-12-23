@@ -1,3 +1,4 @@
+import {kitStep} from './kit-motion';
 import {inFlat} from '../config/east';
 import { restExit, type RestSpot } from '../config/rest';
 import type { BorrowedKite } from '../config/kites';
@@ -39,6 +40,9 @@ export class Actor {
   phase = Math.random() * 6;
   stride = 0;
   runBlend = 0;
+  bagSwing=0;
+  turnLean=0;
+  strapGrip=1;
   hop = 0;
   protected reachTime = 0;
   protected reachAngle = 0;
@@ -132,6 +136,7 @@ export class Actor {
 
   /** Advance along the current path. */
   step(dt: number) {
+    const fromX=this.x,fromZ=this.z;
     let moving = false;
     if (!this.arrived) {
       let budget = this.speed * dt;
@@ -158,7 +163,15 @@ export class Actor {
     }
     const facing = this.reachTime > 0 ? this.reachAngle : this.faceAfter;
     if (this.arrived && facing !== null) this.rot = angleLerp(this.rot, facing, dt * 12);
-    this.animate(dt, moving || this.jog ? 1 : 0, this.speed);
+    this.animateTravel(dt,moving||this.jog?1:0,Math.hypot(this.x-fromX,this.z-fromZ));
+  }
+
+  animateTravel(dt:number,target:number,distance:number){
+    const phase=this.phase;
+    this.animate(dt,target,this.speed);
+    const speed=distance/Math.max(.001,dt);
+    this.runBlend=THREE.MathUtils.damp(this.runBlend,THREE.MathUtils.smoothstep(speed,2.15,4.55),10,dt);
+    this.phase=phase+Math.PI*Math.min(distance,dt*8)/(kitStep(this.runBlend)*this.look.scale)+dt*(1-this.stride);
   }
 
   animate(dt: number, target: number, speed: number) {
@@ -227,7 +240,10 @@ export class Actor {
       pose.curling = this.curling || undefined;
       pose.wiping = this.wiping || undefined;
       pose.stride = this.stride;
-      pose.run = this.runBlend * this.stride;
+      pose.run = this.look.kit ? this.runBlend : this.runBlend * this.stride;
+      pose.bagSwing=this.bagSwing;
+      pose.turnLean=this.turnLean;
+      pose.strapGrip=this.strapGrip;
       pose.carrying = !this.carSeat && (this.groceryBasket || this.stack.count > 0);
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
       if (this.kiteLanding && Date.now() >= this.kiteLanding.until) this.kiteLanding = undefined;
@@ -274,10 +290,11 @@ export class Player extends Actor {
   braking = false;
   private brakeHold = 0;
   private stepDist = 0;
+  private swingSpeed=0;
   onStep: (() => void) | null = null;
 
   constructor(pool: ItemPool) {
-    super(pool, PLAYER_LOOK);
+    super(pool, {...PLAYER_LOOK,kit:true});
   }
 
   capacity(level: number) { return playerCarry(level); }
@@ -292,7 +309,8 @@ export class Player extends Actor {
     if (this.passenger) return;
     const walking=playerSpeed(speedLevel);
     const sprint=!this.cycling && input.sprinting;
-    const max=this.cycling ? Math.min(16,walking*2.8)*bikeScale : walking*(sprint?1.65:1);
+    const footSpeed=this.look.kit ? (sprint?4.8:2.02)*(walking/playerSpeed(0)) : walking*(sprint?1.65:1);
+    const max=this.cycling ? Math.min(16,walking*2.8)*bikeScale : footSpeed;
     if(this.cycling)this.runBlend=0;
     // "Up" on the stick walks into the screen whichever way the camera is turned.
     const cos = Math.cos(yaw);
@@ -305,7 +323,7 @@ export class Player extends Actor {
     }
     // Snappy acceleration, slightly softer stop: feels responsive under a thumb.
     const accel = (tx !== 0 || tz !== 0) ? 16 : 13;
-    const beforeX=this.x,beforeZ=this.z;
+    const beforeX=this.x,beforeZ=this.z,heading=this.rot;
     const k = 1-Math.exp(-dt*accel);
     this.vx += (tx - this.vx) * k;
     this.vz += (tz - this.vz) * k;
@@ -330,6 +348,24 @@ export class Player extends Actor {
     // Keep idle breathing separate from the rapid leg cycle.
     const phase=this.phase;
     this.animate(dt,motion,Math.min(4.2,max));
+    if(this.look.kit||this.look.portrait!==undefined){
+      const speed=travelled/Math.max(dt,.0001);
+      this.runBlend=THREE.MathUtils.damp(this.runBlend,THREE.MathUtils.smoothstep(speed,2.15,4.55),14,dt);
+      this.strapGrip=THREE.MathUtils.damp(this.strapGrip,sprint&&motion>.3?0:1,8,dt);
+      const step=kitStep(this.runBlend)*this.look.scale;
+      this.phase=phase+Math.PI*Math.min(travelled,max*dt)/step+dt*(1-this.stride);
+      if(motion>.02&&Math.floor(phase/Math.PI)!==Math.floor(this.phase/Math.PI))this.onStep?.();
+      const yawRate=Math.sin(this.rot-heading)/Math.max(dt,.001);
+      this.turnLean=THREE.MathUtils.damp(this.turnLean,THREE.MathUtils.clamp(-yawRate*.03,-.18,.18)*motion,9,dt);
+      // Damped pendulum driven by the shoulder, substepped for slow devices.
+      const target=this.stride*(.12+.15*this.runBlend)*Math.sin(this.phase);
+      const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
+      for(let i=0;i<steps;i++){
+        this.swingSpeed+=((target-this.bagSwing)*112-13*this.swingSpeed)*h;
+        this.bagSwing+=this.swingSpeed*h;
+      }
+      return;
+    }
     this.runBlend=THREE.MathUtils.damp(this.runBlend,sprint?motion:0,14,dt);
     const stepLength=1.23+.32*this.runBlend;
     this.phase=phase+Math.min(travelled*Math.PI/stepLength,dt*(12+4*this.runBlend))+dt*(1-this.stride);

@@ -36,7 +36,7 @@ try {
       start(sx,sz,tx-sx,tz-sz,drive);
       const actor = drive ? car : p;
       for (const [x,z] of points.slice(1)) {
-        for (let i=0; i<1200; i++) {
+        for (let i=0; i<(drive?1200:3000); i++) {
           const dx=x-actor.x, dz=z-actor.z, distance=Math.hypot(dx,dz);
           if (distance < (drive ? .44 : .16)) break;
           const power = drive ? Math.min(.48,Math.max(.13,distance*.17)) : 1;
@@ -51,6 +51,38 @@ try {
     for (const drive of [true,false]) for (const z of [29,53]) {
       follow((drive?'drive':'walk')+' Southside to East Bay via '+z,[[603,z],[640,z],[640,8.5],[660,8.5]],drive);
     }
+    g.street.crossing(2,p);
+    for(const drive of [false,true]){
+      for(const x of [-34,46])follow('Market loop '+x+' '+drive,[[x-1,53],[x-1,65],[x,78],[6,78]],drive);
+      follow('Sakura crossing '+drive,[[6,53],[6,90],[6,110]],drive);
+    }
+    const local=g.stage.scene.getObjectByName('Sakura local');
+    const arms=g.stage.scene.getObjectByName('Sakura Crossing').children.filter(m=>m.name==='Sakura barrier');
+    if(arms.length!==4)throw Error('missing crossing arm');
+    for(let frame=0;frame<=26*30;frame++){
+      const t=frame/30;
+      g.street.crossing(t,p);
+      for(const arm of arms){
+        const positions=arm.geometry.getAttribute('position');
+        const {sin,cos}=Math, angle=arm.rotation.z;
+        let low=Infinity,high=-Infinity;
+        for(let j=0;j<positions.count;j++){
+          const y=arm.position.y+positions.getX(j)*sin(angle)+positions.getY(j)*cos(angle);
+          low=Math.min(y,low);high=Math.max(y,high);
+        }
+        if(low<.8||high>4.8||(t>=6&&t<=13&&high>1)||(t<4&&high<4.5))
+          throw Error('Sakura arm height '+[t,low,high]);
+      }
+    }
+    results.push('all four barriers clear pavement and wires throughout the cycle');
+    g.street.crossing(10,p);
+    if(!local.visible||h.canDrive(6,96.12,0,1))throw Error('Sakura gate interlock');
+    g.street.crossing(31.5,{x:6,z:99});
+    g.street.crossing(36,p);
+    if(local.visible)throw Error('train entered occupied crossing');
+    g.street.crossing(62,p);
+    if(!local.visible)throw Error('next train did not resume');
+    g.street.crossing(70,p);
     const route = [[-36,6.8],[-64,6.8],[-89,6.8],[-110,6.8],[-137,6.8],[-149,6.8]];
     for (const drive of [true,false]) {
       follow((drive?'drive':'walk')+' up Pine Ridge',route,drive);

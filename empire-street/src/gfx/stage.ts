@@ -121,6 +121,9 @@ export class Stage {
   private drops = 0;
   chase = false;
   behind = false;
+  // Development character preview releases to the normal chase camera on movement.
+  kitPreview=false;
+  private kitBlend=0;
   private boom = 0;
   private boomHold=0;
   private bearing = 0;
@@ -322,6 +325,11 @@ export class Stage {
     const {x,y,z,rot} = p;
     const driving = !!p.carSeat;
     const first = !this.behind;
+    if(this.kitPreview){
+      if(first)this.kitBlend=1;
+      if(first)p.rot=Math.PI;
+      if(driving||p.cycling||Math.hypot(p.vx,p.vz)>.01||this.manualLook)this.kitPreview=false;
+    }
     this.behind = true;
     this.homeBlend = this.terminalBlend = 0;
     this.observingRunway = false;
@@ -329,7 +337,9 @@ export class Stage {
     this.zoomNow += (this.zoom-this.zoomNow)*(1-Math.exp(-dt*7));
     if (Math.abs(this.zoomNow-this.zoom)<.001) this.zoomNow=this.zoom;
     const framing=THREE.MathUtils.clamp(((driving?this.zoomNow:streetZoom(this.zoomNow))-ZOOM_DEFAULT)/.32,-1,1.25);
-    const fov = (cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6;
+    if(!this.kitPreview)this.kitBlend=Math.max(0,this.kitBlend-dt*1.75);
+    const mix=THREE.MathUtils.smoothstep(this.kitBlend,0,1);
+    const fov=THREE.MathUtils.lerp((cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6,cam.aspect<1?54:46,mix);
     if (first || cam.fov !== fov) {
       cam.fov = fov;
       cam.near = .14;
@@ -341,7 +351,7 @@ export class Stage {
     // Walking direction must never steer the camera. A fixed screen basis
     // keeps a held diagonal straight even as the character turns to face it.
     const tracking=driving || p.cycling || p.passenger;
-    if(first || tracking)this.bearing=rot+Math.PI;
+    if(first || tracking)this.bearing=this.kitPreview?Math.PI:rot+Math.PI;
     if(first || !tracking){this.orbitX=0;if(first)this.orbitY=0;}
     const delta = !first && (this.manualLook || !tracking) ? 0 : this.bearing + this.orbitX - this.yaw;
     const turn = Math.atan2(Math.sin(delta),Math.cos(delta));
@@ -387,10 +397,14 @@ export class Stage {
     this.focus.x=x;
     this.focus.z=z;
     this.focusY += (y-this.focusY)*(first?1:1-Math.exp(-dt*8));
-    cam.position.set(this.focus.x+sx*flat,this.focusY+lift,this.focus.z+sz*flat);
 
-    this.pitch=Math.atan2(lift-aim,flat+ahead);
-    cam.lookAt(this.focus.x-sx*ahead,this.focusY+aim,this.focus.z-sz*ahead);
+    const distance=THREE.MathUtils.lerp(flat,2.8,mix);
+    const height=THREE.MathUtils.lerp(lift,1.32,mix);
+    const target=THREE.MathUtils.lerp(aim,.92,mix);
+    const lead=ahead*(1-mix);
+    cam.position.set(this.focus.x+sx*distance,this.focusY+height,this.focus.z+sz*distance);
+    this.pitch=Math.atan2(height-target,distance+lead);
+    cam.lookAt(this.focus.x-sx*lead,this.focusY+target,this.focus.z-sz*lead);
     this.placeSun();
     this.fall(dt);
   }
@@ -495,12 +509,16 @@ export class Stage {
   }
 
   /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
+  private springLight=0;
+  private loadingSpringSky=false;
   private fall(dt: number) {
     const fog=this.scene.fog as THREE.Fog;
     // Feather the horizon gradually. Leave the play area clear from above.
     const veil=Math.min(1,this.mist+.32*this.wet+.14*this.hot);
     fog.near=this.behind ? THREE.MathUtils.lerp(18,6,veil) : this.clearNear-12*veil;
     fog.far=this.behind ? THREE.MathUtils.lerp(68,35,veil) : this.clearFar-44*veil;
+    fog.near+=this.springLight*5;
+    fog.far+=this.springLight*17;
     setCarShadowLight(SUN_DIR,this.sun.intensity,fog);
     this.snowfall.update(dt, this.flakes, this.focus.x, this.focus.z, 22 * Math.max(1, this.zoomNow), 1 - this.night);
     const on = this.wet > 0.02;
@@ -600,7 +618,24 @@ export class Stage {
     // shadow footprint stays inside its atlas even at the horizon.
     const east=clock<.27 || clock>.83
       ? -Math.cos(Math.PI*((clock+.17)%1)/.44) : Math.cos(angle);
-    SUN_DIR.set(-.65*east,-1,-.18-.27*Math.max(0,Math.sin(angle))).normalize();
+    const spring=(1-THREE.MathUtils.smoothstep(Math.hypot(Math.max(0,Math.abs(this.focus.x-6)-33),this.focus.z-90),26,52))
+      *day*(1-this.cloud)*(1-this.mist)*(1-cover);
+    this.springLight=spring;
+    if(spring>.001&&!this.loadingSpringSky){
+      this.loadingSpringSky=true;
+      new THREE.TextureLoader().load(new URL('./sakura-sky.jpg',import.meta.url).href,texture=>{
+        texture.colorSpace=THREE.SRGBColorSpace;
+        dome.sakuraSky.value=texture;
+      });
+    }
+    dome.spring.value=dome.sakuraSky.value?spring:0;
+    if(spring>0){
+      this.sun.color.lerp(cA.set(0xffc18a),spring*.68);
+      this.sun.intensity*=1+spring*.82;
+      this.hemi.color.lerp(cB.set(0xbcc8fa),spring*.52);
+      this.hemi.intensity*=1-.19*spring;
+    }
+    SUN_DIR.set(-(.65+.58*spring)*east,-1,-.18-.27*Math.max(0,Math.sin(angle))).normalize();
     SUN_Z.copy(SUN_DIR).negate();
     SUN_X.crossVectors(WORLD_UP,SUN_Z).normalize();
     SUN_Y.crossVectors(SUN_Z,SUN_X);
@@ -615,6 +650,13 @@ export class Stage {
     zenith.set(0x08112b).lerp(cA.set(0x3187da),day)
       .lerp(cB.set(0x725fa7),twilight*.88)
       .lerp(bg,Math.min(1,this.mist*.8+this.cloud*.62+cover*.35));
+    if(spring>0){
+      const mist=this.scene.fog as THREE.Fog;
+
+      mist.color.lerp(cA.set(0x948da0),spring*.88);
+      zenith.lerp(cB.set(0x204480),spring*.87);
+      dome.horizon.value.lerp(cA.set(0x7192bd),spring*.85);
+    }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }
 

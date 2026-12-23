@@ -74,7 +74,7 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     info.replaceChildren(main,go);
   }
   const pass=scenicRoad().map(p=>p.join(',')).join(' ');
-  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H468',...eastRoutes,'M'+pass,...Array.from({length:9},(_,i)=>275+i*40).map(x=>'M'+x+' 8.5V'+([315,435,555].includes(x)?29:53))];
+  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H468',...eastRoutes,'M-34 53V78H46V53','M6 53V114','M'+pass,...Array.from({length:9},(_,i)=>275+i*40).map(x=>'M'+x+' 8.5V'+([315,435,555].includes(x)?29:53))];
   const geography=`
     <defs><pattern id="woods" width="19" height="16" patternUnits="userSpaceOnUse"><path d="M1 7l3 -5 3 5M10 14l3 -5 3 5" fill="#24504a"/></pattern></defs>
     <rect x="-700" y="-170" width="1650" height="400" fill="#172d32"/>

@@ -1,3 +1,4 @@
+import {castReady,castMaterial} from '../gfx/market-cast';
 import { PLAYER_CONNECTED } from './session';
 import { OUTFITS, wardrobePhotos, type Profile, type Outfit } from './avatar';
 import type { Welcome } from './types';
@@ -136,7 +137,9 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     status.textContent = 'You continued playing in another window.';
   }
   const gallery = new Map<string, Record<string, string>>();
-  const pictures = () => {
+  castMaterial();
+  const pictures = async () => {
+    await castReady;
     const g = gender || 'male';
     if (!gallery.has(g)) gallery.set(g, wardrobePhotos(g));
     form.querySelectorAll<HTMLInputElement>('[name=outfit]').forEach((b) => {

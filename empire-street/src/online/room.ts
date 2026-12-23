@@ -788,7 +788,8 @@ export class OnlineRoom {
         const distance = Math.hypot(actor.x - oldX, actor.z - oldZ);
         if (distance < 3) actor.rollBicycle(dt, distance, actor.rot - oldRot, target.stride > .08 ? 1 : 0);
       }
-      actor.animate(dt, target.stride, 4);
+      if(actor.cycling||actor.carSeat)actor.animate(dt,target.stride,4);
+      else actor.animateTravel(dt,target.stride,Math.hypot(actor.x-oldX,actor.z-oldZ));
     }
     const now = performance.now();
     if (now >= this.heartbeat) {
