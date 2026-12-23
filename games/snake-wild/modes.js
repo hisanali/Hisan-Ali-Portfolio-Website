@@ -71,11 +71,11 @@ export class Survival extends Mode {
       if (k.moved >= k.reach - .01 || (d > .1 && p.odometer - before < d * .3)) { k.phase = 'recover'; k.t = 0; p.speed = 0; }
     } else { p.mouthTo = k.hit && k.t < .5 ? .35 * (1 + Math.sin(k.t * 26)) * .5 : 0; p.liftTo = 0; p.lookAt = null; p.slack = damp(p.slack, 0, 9, dt); if (k.t > (k.hit ? .42 : .3)) { this.strike = null; this.cool = .22; p.mouthTo = 0; } }
   }
-  feed(q) { const mouse = this.capture(q); this.energy = Math.min(100, this.energy + (mouse ? 36 : 24)); this.python.grow((mouse ? 1.7 : 1) * clamp(1.2 - this.python.grown / 60, .12, 1)); this.score += mouse ? 20 : 10; this.tell('score'); }
+  feed(q) { const mouse = this.capture(q); this.energy = Math.min(100, this.energy + (mouse ? 50 : 32)); this.full = Math.max(this.full || 0, mouse ? 9 : 5); this.python.grow((mouse ? 1.7 : 1) * clamp(1.2 - this.python.grown / 60, .12, 1)); this.score += mouse ? 20 : 10; this.tell('score'); }
   step(dt, input, camYaw) {
     const p = this.python; if (this.over) { p.steer(dt, { want: null, speed: 0, sway: 0 }); p.slack = damp(p.slack, 0, 5, dt); p.dead = damp(p.dead, 1, 4, dt); p.update(dt); this.hawking(dt); return; }
     this.time += dt; this.cool -= dt; const moving = input.angle != null, sprint = moving && input.sprint && this.energy > 4;
-    if (input.strike && !this.strike && this.cool <= 0) { this.strike = { phase: 'load', t: 0, aim: this.target() }; this.energy -= 1.2; this.idle = 0; this.coiling = 0; }
+    if (input.strike && !this.strike && this.cool <= 0) { this.strike = { phase: 'load', t: 0, aim: this.target() }; this.energy -= .5; this.idle = 0; this.coiling = 0; }
     if (this.strike) this.striking(dt);
     else if (moving) { this.idle = 0; this.coiling = 0; p.liftTo = 0; p.lookAt = null; this.want = camYaw + input.angle; const slow = 1 - (input.force != null ? 1 - clamp(input.force, .35, 1) : 0); p.steer(dt, { want: this.want, speed: (sprint ? 8.7 : 4.7) * slow * (1 - .12 * this.cover), agility: sprint ? 4.2 : 3.7, sway: sprint ? .42 : .56, accel: 3.4, solid: true }); }
     else {
@@ -89,7 +89,8 @@ export class Survival extends Mode {
     const threat = { x: p.pos.x, z: p.pos.z, noise: (.16 + clamp(p.speed / 4.7, 0, 1) * .5 + smooth(5, 8.5, p.speed) * 1.15 + (this.strike?.phase === 'launch' ? .4 : 0)) * (1 - this.cover * .5) };
     this.prey.forEach((q) => { const hop = q.hop; q.update(dt, threat, this.open); if (q.hop && !hop) this.sound.hop(q.x, q.z); });
     for (const q of [...this.prey]) if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 42) { this.prey.splice(this.prey.indexOf(q), 1); q.remove(); } if (this.prey.length < 11) this.populate(this.prey.length < 6 ? 14 : 22);
-    this.energy -= dt * (1.15 + this.time * .008 + (this.time / 170) ** 2 * .9 + (sprint ? 2.1 : 0)); this.points = (this.points || 0) + dt; if (this.points >= 1) { this.points -= 1; this.score += 1; this.tell('score'); }
+    // A meal holds hunger off for a few seconds; after that it rises gently and levels out, so regular eating always keeps up.
+    this.full = Math.max(0, (this.full || 0) - dt); this.energy -= dt * ((this.full ? 0 : .95 + Math.min(.6, this.time * .0025)) + (sprint ? 1.1 : 0)); this.points = (this.points || 0) + dt; if (this.points >= 1) { this.points -= 1; this.score += 1; this.tell('score'); }
     this.jolt = Math.max(0, this.jolt - dt); this.stream(dt); this.pools(); this.hawking(dt); if (this.energy <= 0) { this.energy = 0; this.end(this.struck > 0 ? 'hawk' : 'hunger'); } this.struck = Math.max(0, (this.struck || 0) - dt);
   }
   // The shadow is the warning: it sweeps in, circles tighter, then the bird commits unless the python is under the ferns.
