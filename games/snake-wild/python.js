@@ -166,7 +166,7 @@ export class Python {
 
   reset(x, z, heading, length) {
     this.pos.x = x; this.pos.z = z; this.heading = this.travel = this.headYaw = heading; this.length = this.grown = length; this.bulges.length = 0; this.was?.fill(0); this.seen = undefined;
-    this.out = this.wary = this.trapped = this.amp = this.side = this.slack = this.speed = this.drag = this.mouth = this.mouthTo = this.lift = this.liftTo = this.dead = this.spin = 0; this.phase = 0; this.stretch = 1; this.rem = 0; this.at = 0; this.lookAt = null;
+    this.out = this.wary = this.trapped = this.amp = this.side = this.slack = this.speed = this.drag = this.mouth = this.mouthTo = this.lift = this.liftTo = this.dead = this.spin = this.ahead = this.swerve = 0; this.phase = 0; this.stretch = 1; this.rem = 0; this.at = 0; this.lookAt = null;
     // Lay the waiting body out in the S-curves it would have left behind it.
     let h = heading, px = x, pz = z;
     for (let i = 0; i < CAP; i++) { const k = (CAP - i) % CAP; this.px[k] = px; this.pz[k] = pz; h = heading + Math.sin(-i * STEP * TAU / 7.4) * .62 * smooth(0, 2, i * STEP); px -= Math.cos(h) * STEP; pz -= Math.sin(h) * STEP; }
@@ -313,21 +313,42 @@ export class Python {
     const base = this.base ||= new Float32Array(N + 1); base.set(y);
     if (this.overlap) for (let i = N; i >= 0; i--) {
       const x = c[i * 3], z = c[i * 3 + 2]; let top = y[i];
-      for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = (r[i] + r[j]) * .93 + (S[i] < 1.5 ? this.speed * .07 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(need * need - d2) * .86; if (h > top) top = h; } }
+      for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = (r[i] + r[j]) * .97 + (S[i] < 1.5 ? this.speed * .07 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(need * need - d2) * .94; if (h > top) top = h; } }
       y[i] = top; if (i < N) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * .62);
     }
+    if (this.overlap) y[0] = this.climb(y[0]);
     for (let i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - (S[i] - S[i - 1]) * .62);
     // Lift belongs to a place on the ground, so carry last frame's lift back along the body and ease from there. Nothing pops.
-    const lifts = this.lifts ||= new Float32Array(N + 1), was = this.was ||= new Float32Array(N + 1), wasS = this.wasS ||= new Float32Array(N + 1), gone = this.odometer - (this.seen ?? this.odometer), k = dt ? 1 - Math.exp(-11 * dt) : 1; this.seen = this.odometer;
-    for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && wasS[j + 1] < at) j++; const f = at <= 0 || !wasS[N] ? 0 : clamp((at - wasS[j]) / (wasS[j + 1] - wasS[j] || 1)), p0 = at <= 0 ? was[0] : lerp(was[j], was[j + 1], f); lifts[i] = p0 + (y[i] - base[i] - p0) * k; y[i] = base[i] + lifts[i]; }
+    const lifts = this.lifts ||= new Float32Array(N + 1), was = this.was ||= new Float32Array(N + 1), wasS = this.wasS ||= new Float32Array(N + 1), gone = this.odometer - (this.seen ?? this.odometer), k = dt ? 1 - Math.exp(-(this.dart ? 34 : sl > .05 ? 20 : 12 + this.speed * 2) * dt) : 1; this.seen = this.odometer;
+    for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && wasS[j + 1] < at) j++; const f = at <= 0 || !wasS[N] ? 0 : clamp((at - wasS[j]) / (wasS[j + 1] - wasS[j] || 1)), p0 = at <= 0 ? was[0] : lerp(was[j], was[j + 1], f); lifts[i] = p0 + (y[i] - base[i] - p0) * k; y[i] = base[i] + lifts[i]; } const rest = this.rests ||= new Float32Array(N + 1); rest.set(y);
     was.set(lifts); wasS.set(S);
     // It bridges hollows and rounds over ridges: no vertical bend tighter than its muscles allow.
     { const tmp = this.tmp; tmp.set(y); for (let i = 0; i <= N; i++) { const k = .42 / r[i]; for (const e of [-1, 1]) for (let j = i + e; j >= 0 && j <= N; j += e) { const d = Math.abs(S[j] - S[i]); if (d > 1.3) break; const h = tmp[j] - d * d * k; if (h > y[i]) y[i] = h; } } }
     this.raw.set(y); const tmp = this.tmp, soft = Math.round(clamp((.2 / (L / N)) ** 2 * 2, 5, 24));
     for (let pass = 0; pass < soft; pass++) { tmp.set(y); for (let i = 1; i < N; i++) y[i] = tmp[i - 1] * .25 + tmp[i] * .5 + tmp[i + 1] * .25; }
     for (let i = 0; i <= N; i++) { y[i] = Math.max(y[i], this.raw[i] - .035); if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; }
-    { const y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) y[i] = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), base[i] - r[i] * .12); }
+    { const y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) y[i] = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), rest[i] - r[i] * .12); }
     for (let i = 0; i <= N; i++) c[i * 3 + 1] = y[i];
+  }
+
+  // Its own body lies ahead: the head comes up in good time and passes over. Returns how high the neck must be; `brow` holds what the head itself has to clear.
+  climb(y0) {
+    const c = this.c, y = this.y, r = this.r, S = this.s, N = this.rings, hl = this.headLength, hx = Math.cos(this.headYaw), hz = Math.sin(this.headYaw), reach = hl * 1.05 + Math.max(this.speed * .32, this.ahead || 0), brow = this.brow ||= []; brow.length = 0;
+    let first = 0; while (first < N && S[first] < this.girth * 5 + 1) first++;
+    const bend = this.ahead ? 0 : clamp(this.spin / Math.max(this.speed, 1.5), -.7, .7); let x = c[0], z = c[2], yaw = this.headYaw; // past the snout it looks along the curve it is turning, not straight on
+    for (let a = 0; a <= reach; a += .12) {
+      if (a <= hl) { x = c[0] + hx * a; z = c[2] + hz * a; } else { yaw += bend * .12; x += Math.cos(yaw) * .12; z += Math.sin(yaw) * .12; }
+      const q = a / hl, w = hl * (q < .6 ? .3 : q < 1 ? lerp(.3, .14, (q - .6) / .4) : .22 + Math.min(.16, (q - 1) * .12)); let h = -9;
+      for (let j = first; j <= N; j += 2) { const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = w + r[j] + .03, d2 = dx * dx + dz * dz; if (d2 < need * need) h = Math.max(h, Math.max(y[j], c[j * 3 + 1] || 0) + Math.sqrt(1 - d2 / (need * need)) * (w * .6 + r[j] + .03)); }
+      if (h < -8) continue; if (a <= hl) brow.push(a, h); y0 = Math.max(y0, h - a * (this.ahead ? .1 : .5));
+    }
+    return y0;
+  }
+  // The smallest change of course that keeps the way ahead clear of its own body.
+  around(want, reach) {
+    let best = -1, pick = want; const from = this.girth * 7 + 2.2;
+    for (let k = 0; k <= 9; k++) for (const e of k ? [this.swerve || 1, -(this.swerve || 1)] : [1]) { const a = want + e * k * .22; let x = this.pos.x, z = this.pos.z, h = this.travel, d = 0; for (; d < reach; d += .6) { h += clamp(wrap(a - h), -.3, .3); x += Math.cos(h) * .6; z += Math.sin(h) * .6; if (this.touches(x, z, this.girth + .3, from)) break; } if (d - k * .05 > best) { best = d - k * .05; pick = a; if (k) this.turned = e; } if (d >= reach) { this.swerve = k ? e : 0; return a; } }
+    this.swerve = this.turned; return pick;
   }
 
   // A sideways shift is only taken as far as there is room for it, and never past the inside of a bend.
@@ -384,7 +405,8 @@ export class Python {
     const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.height(f.x, f.z), WATER - .05), base = this.y[0] + .035 * hl;
     const need = Math.atan2(ground + hl * .165 - base, hl * .7), slope = Math.atan2(this.y[0] - this.y[8], this.s[8]) * .55;
     const pitch = Math.max(need, this.dead ? -.4 : Math.max(-.32, slope) - this.lift * .22 + noise(this.time * .4, 9) * .05);
-    this.pitch = damp(this.pitch, pitch, 12, dt);
+    let over = pitch; if (this.overlap && this.brow) for (let i = 0; i < this.brow.length; i += 2) if (this.brow[i] > hl * .2) over = Math.max(over, Math.min(.8, Math.atan2(this.brow[i + 1] - base, this.brow[i])));
+    this.pitch = damp(this.pitch, over, over > pitch ? 24 : 12, dt);
     this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.setScalar(hl); headSize.value = hl; this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ');
     this.headShade.position.set(lerp(this.pos.x, f.x, .5), ground + .05, lerp(this.pos.z, f.z, .5)); this.headShade.rotation.y = -this.headYaw; this.headShade.scale.set(hl * .72, 1, hl * .46); this.headShade.visible = base - ground < .8 && ground > WATER - .04;
     this.lower.rotation.x = this.lowerShell.userData.jaw.value = this.mouth * .72; this.upper.rotation.x = this.upperShell.userData.jaw.value = -this.mouth * .4; this.upperShell.userData.teeth.visible = this.lowerShell.userData.teeth.visible = this.mouth > .08;

@@ -59,7 +59,7 @@ export class Survival extends Mode {
   target() { const p = this.python, s = p.snout; let best = null, score = 1e9; for (const q of this.prey) { const d = Math.hypot(q.x - s.x, q.z - s.z), off = Math.abs(wrap(Math.atan2(q.z - p.pos.z, q.x - p.pos.x) - p.headYaw)); if (d > REACH + 1.4 || off > .75) continue; if (d + off * 4 < score) { score = d + off * 4; best = q; } } return best; }
   // Coil, launch, and gather the body up again. The body behind the neck holds its ground throughout.
   striking(dt) {
-    const k = this.strike, p = this.python; k.t += dt; p.dart = k.phase === 'launch';
+    const k = this.strike, p = this.python; k.t += dt; p.dart = k.phase === 'launch'; p.ahead = k.phase === 'load' ? REACH : k.phase === 'launch' ? k.reach - k.moved : 0;
     if (k.phase === 'load') {
       if (k.aim) p.lookAt = k.aim; // only the head turns; the launch itself curves toward the prey
       p.speed = damp(p.speed, 0, 9, dt); k.coil = p.gather; p.slack = Math.min(k.coil, p.slack + dt * 10); p.liftTo = .5; p.mouthTo = k.t > .1 ? .7 : 0; if (p.speed > .2) p.steer(dt, { want: null, speed: 0, sway: 0, solid: true });
@@ -121,5 +121,5 @@ export class Survival extends Mode {
 // A calm documentary shot behind the menu.
 export class Attract extends Mode {
   constructor(...a) { super(...a, 'attract'); this.world.ring.visible = false; this.python.reset(-4, 3, .1, 13); this.spawn('frog', 2.6, -3.2); }
-  step(dt) { const p = this.python, h = p.pos; this.time += dt; const out = Math.max(0, Math.hypot((h.x + 5) / 1.3, h.z) - 5), home = Math.atan2(-h.z, -5 - h.x), want = out > 0 ? p.travel + clamp(wrap(home - p.travel), -.5, .5) : p.travel + .25 * Math.sin(this.time * .3); p.steer(dt, { want, speed: 1.35 + .5 * Math.sin(this.time * .5), sway: .55, agility: .9, accel: 1 }); p.update(dt); this.prey.forEach((q) => q.update(dt, null, (x, z) => arenaDistance(x, z) < -2 && streamDistance(x, z) > .5 && Math.hypot(x - h.x, z - h.z) > 4, true)); this.stream(dt); this.pools(); }
+  step(dt) { const p = this.python, h = p.pos; this.time += dt; const out = Math.max(0, Math.hypot((h.x + 5) / 1.3, h.z) - 5), home = Math.atan2(-h.z, -5 - h.x), want = out > 0 ? p.travel + clamp(wrap(home - p.travel), -.5, .5) : p.travel + .25 * Math.sin(this.time * .3); if ((this.look = (this.look || 0) - dt) <= 0) { this.look = .12; this.veer = wrap(p.around(want, 7) - want); } p.steer(dt, { want: want + this.veer, solid: true, speed: 1.35 + .5 * Math.sin(this.time * .5), sway: .55, agility: .9, accel: 1 }); p.update(dt); this.prey.forEach((q) => q.update(dt, null, (x, z) => arenaDistance(x, z) < -2 && streamDistance(x, z) > .5 && Math.hypot(x - h.x, z - h.z) > 4, true)); this.stream(dt); this.pools(); }
 }

@@ -1,86 +1,16 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Frog, Rat, blend, blob, both, capsule, sculpt } from './animals.js';
 import { jungle } from './shading.js';
 import { TAU, clamp, damp, lerp, noise, random, smooth, wrap } from './util.js';
 
-const capsule = (a, b, ra, rb = ra) => (x, y, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - lerp(ra, rb, t); };
-const blob = (c, r, tilt = 0) => (x, y, z) => { y -= c[1]; z -= c[2]; const cs = Math.cos(tilt), sn = Math.sin(tilt), yy = cs * y - sn * z, zz = sn * y + cs * z; x -= c[0]; const k = Math.hypot(x / r[0], yy / r[1], zz / r[2]), g = Math.hypot(x / r[0] ** 2, yy / r[1] ** 2, zz / r[2] ** 2); return g > 1e-6 ? k * (k - 1) / g : -Math.min(...r); };
-const blend = (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); };
-const both = (f) => [f(1), f(-1)];
-
-// Sculpts a smooth creature from a distance field (surface nets) with colours painted from position.
-function sculpt(sdf, paint, lo, hi, cell) {
-  const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), at = (i, j, k) => (k * n[1] + j) * n[0] + i, f = new Float32Array(n[0] * n[1] * n[2]);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
-  const id = new Int32Array(f.length).fill(-1), pos = [], col = [], nor = [], index = [];
-  for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
-    let sx = 0, sy = 0, sz = 0, c = 0;
-    const edge = (a, b) => { const u = f[at(i + a[0], j + a[1], k + a[2])], v = f[at(i + b[0], j + b[1], k + b[2])]; if ((u < 0) === (v < 0)) return; const t = u / (u - v); sx += lerp(a[0], b[0], t); sy += lerp(a[1], b[1], t); sz += lerp(a[2], b[2], t); c++; };
-    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { edge([0, a, b], [1, a, b]); edge([a, 0, b], [a, 1, b]); edge([a, b, 0], [a, b, 1]); }
-    if (!c) continue;
-    const x = lo[0] + (i + sx / c) * cell, y = lo[1] + (j + sy / c) * cell, z = lo[2] + (k + sz / c) * cell, e = cell * .6;
-    id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); col.push(...paint(x, y, z));
-    const g = new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); nor.push(g.x, g.y, g.z);
-  }
-  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? index.push(a, c, b, a, d, c) : index.push(a, b, c, a, c, d); };
-  for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
-    const s = f[at(i, j, k)] < 0;
-    if (s !== f[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
-    if (s !== f[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !s);
-    if (s !== f[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !s);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(index); return g;
-}
-
-function frog(leap) {
-  const body = leap ? [blob([0, .3, -.02], [.17, .145, .32], -.18), blob([0, .36, .28], [.165, .105, .17], -.1)] : [blob([0, .235, -.05], [.2, .165, .29], -.42), blob([0, .33, .2], [.178, .115, .175], -.1)];
-  const eyes = both((s) => leap ? [s * .115, .445, .31] : [s * .125, .425, .23]);
-  const limbs = both((s) => leap
-    ? [capsule([s * .12, .25, -.2], [s * .2, .24, -.46], .082, .055), capsule([s * .2, .24, -.46], [s * .13, .19, -.78], .05, .03), capsule([s * .13, .19, -.78], [s * .17, .15, -1.02], .028, .02), capsule([s * .14, .24, .14], [s * .2, .13, -.03], .042, .028), capsule([s * .2, .13, -.03], [s * .17, .1, -.13], .026)]
-    : [capsule([s * .13, .17, -.2], [s * .33, .19, .02], .092, .058), capsule([s * .33, .19, .02], [s * .25, .07, -.27], .05, .032), capsule([s * .25, .06, -.27], [s * .37, .03, .0], .03, .022), capsule([s * .37, .03, 0], [s * .42, .02, .11], .018), capsule([s * .37, .03, 0], [s * .34, .02, .13], .018), capsule([s * .15, .22, .1], [s * .25, .13, .15], .048, .034), capsule([s * .25, .13, .15], [s * .23, .03, .25], .03, .022), capsule([s * .23, .025, .25], [s * .29, .02, .33], .017), capsule([s * .23, .025, .25], [s * .19, .02, .35], .017)]).flat();
-  const sdf = (x, y, z) => { let d = blend(body[0](x, y, z), body[1](x, y, z), .09); for (const e of eyes) d = blend(d, Math.hypot(x - e[0], y - e[1], z - e[2]) - .058, .035); for (const l of limbs) d = blend(d, l(x, y, z), .035); return d; };
-  const paint = (x, y, z) => {
-    const top = smooth(.1, .4, y), n = noise(x * 13 + 5, z * 13) * .1; return [lerp(.42, .60, top) * (1 + n), lerp(.20, .115, top) * (1 + n * 1.6), .004];
-  };
-  return sculpt(sdf, paint, [-.5, -.03, leap ? -1.1 : -.4], [.5, .53, .5], .0215);
-}
-
-function mouseBody() {
-  const parts = [blob([0, .25, -.14], [.2, .205, .33], .06), blob([0, .27, .18], [.145, .14, .2]), capsule([0, .25, .28], [0, .205, .5], .095, .028)], ears = both((s) => blob([s * .125, .42, .14], [.082, .092, .026], -.25)), sockets = both((s) => blob([s * .13, .43, .165], [.058, .066, .022], -.25));
-  const sdf = (x, y, z) => { let d = blend(blend(parts[0](x, y, z), parts[1](x, y, z), .1), parts[2](x, y, z), .07); for (const e of ears) d = blend(d, e(x, y, z), .025); return d + noise(x * 46, z * 38 + y * 40) * .0035; };
-  const paint = (x, y, z) => {
-    if (Math.hypot(x, y - .212, z - .53) < .028) return [.5, .2, .18];
-    if (sockets.some((e) => e(x, y, z) < .012)) return [.36, .17, .13];
-    const t = smooth(.1, .24, y + noise(x * 20, z * 20) * .02), n = 1 + noise(x * 40, z * 26 + y * 34) * .22, back = 1 - .25 * smooth(.3, .44, y); return [lerp(.42, .185 * back, t) * n, lerp(.34, .098 * back, t) * n, lerp(.25, .044 * back, t) * n];
-  };
-  return sculpt(sdf, paint, [-.27, -.0, -.54], [.27, .56, .58], .0205);
-}
-
-function paw(front) { const g = new THREE.CapsuleGeometry(front ? .026 : .034, front ? .12 : .13, 3, 7), f = new THREE.SphereGeometry(1, 8, 6); g.translate(0, -.07, 0); f.scale(.032, .018, front ? .05 : .075); f.translate(0, -.15, .035); return mergeGeometries([g, f]); }
-
-const skin = { frog: null, mouse: null };
-function models() {
-  if (skin.frog) return skin;
-  const wet = jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, envMapIntensity: 1.25 }), { tag: 'frog' }), fur = jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88 }), { tag: 'mouse', end: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5) * .5;' });
-  const pink = jungle(new THREE.MeshStandardMaterial({ color: 0xc58373, roughness: .6 }), { tag: 'paw' });
-  const eye = new THREE.SphereGeometry(1, 14, 10), black = jungle(new THREE.MeshStandardMaterial({ color: 0x050403, roughness: .05, envMapIntensity: 2 }), { tag: 'bead' });
-  return Object.assign(skin, { frog: { eye, black, sit: frog(false), leap: frog(true), mat: wet }, mouse: { eye, black, body: mouseBody(), mat: fur, pink, front: paw(true), back: paw(false) } });
-}
-
 export class Prey {
   constructor(scene, terrain, kind) {
-    const m = models()[kind]; this.kind = kind; this.scene = scene; this.terrain = terrain; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.x = this.z = 0; this.y = 0; this.yaw = Math.random() * TAU; this.t = Math.random() * 9; this.fear = 0; this.wait = 1 + Math.random() * 3; this.hop = null; this.flee = 0; this.speed = 0; this.gone = false; this.size = kind === 'frog' ? .92 : 1;
-    const add = (g, mat, to = this.body) => { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
-    if (kind === 'frog') { this.sit = add(m.sit, m.mat); this.leap = add(m.leap, m.mat); this.leap.visible = false; this.eyes = both((s) => { const e = add(m.eye, m.black); e.scale.setScalar(.053); return e; }); this.seat(false); }
-    else {
-      add(m.body, m.mat); both((s) => { const e = add(m.eye, m.black); e.scale.setScalar(.031); e.position.set(s * .108, .292, .318); }); this.legs = [[.1, .17, .16, 1], [-.1, .17, .16, 1], [.13, .16, -.26, 0], [-.13, .16, -.26, 0]].map(([x, y, z, f]) => { const o = add(f ? m.front : m.back, m.pink); o.position.set(x, y, z); return o; });
-      const g = new THREE.BufferGeometry(), n = 14, ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 5 * 3), 3)); for (let i = 0; i < n - 1; i++) for (let k = 0; k < 5; k++) { const a = i * 5 + k, b = i * 5 + (k + 1) % 5; ix.push(a, b, a + 5, b, b + 5, a + 5); } g.setIndex(ix); this.tail = add(g, m.pink); this.tail.frustumCulled = false;
-    }
+    this.kind = kind; this.scene = scene; this.terrain = terrain; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.x = this.z = 0; this.y = 0; this.yaw = Math.random() * TAU; this.t = Math.random() * 9; this.fear = 0; this.wait = 1 + Math.random() * 3; this.hop = null; this.flee = 0; this.speed = 0; this.gone = false; this.size = kind === 'frog' ? 1.08 : 1.1;
+    this.model = kind === 'frog' ? new Frog() : new Rat(); this.body.add(this.model.root); this.gait = {};
     this.group.scale.setScalar(this.size); scene.add(this.group);
   }
-  seat(leap) { this.eyes.forEach((e, i) => e.position.set((i ? -1 : 1) * (leap ? .132 : .142), leap ? .452 : .434, leap ? .325 : .247)); }
   place(x, z) { this.x = x; this.z = z; this.y = this.terrain.height(x, z); this.hop = null; this.fear = this.flee = 0; this.gone = false; this.group.visible = true; this.group.position.set(x, this.y, z); }
-  remove() { this.scene.remove(this.group); this.gone = true; this.tail?.geometry.dispose(); }
+  remove() { this.scene.remove(this.group); this.gone = true; this.model.dispose(); }
   jump(angle, distance, time) { this.hop = { t: 0, time, x0: this.x, z0: this.z, x1: this.x + Math.cos(angle) * distance, z1: this.z + Math.sin(angle) * distance, y0: this.y, high: distance * .32 }; this.yaw = angle; const p = { x: this.hop.x1, z: this.hop.z1 }; this.terrain.resolve(p, .5); this.hop.x1 = p.x; this.hop.z1 = p.z; }
   // threat: { x, z, noise } – noise comes from the python's speed and is muffled by cover.
   update(dt, threat, allowed, calm) {
@@ -91,22 +21,22 @@ export class Prey {
     const choose = (r) => { const base = fleeing ? away + (Math.random() - .5) * .9 : Math.random() * TAU; for (let i = 0; i < 9; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .5; if (ok(a, r)) return a; } return null; };
     if (this.kind === 'frog') {
       if (this.hop) {
-        const h = this.hop; h.t += dt / h.time; const q = clamp(h.t); this.x = lerp(h.x0, h.x1, q); this.z = lerp(h.z0, h.z1, q); const g = this.terrain.height(h.x1, h.z1); this.y = Math.max(lerp(h.y0, g, q) + Math.sin(q * Math.PI) * h.high, this.terrain.height(this.x, this.z)); this.body.rotation.x = -Math.cos(q * Math.PI) * .5;
-        this.sit.visible = q > .88 || q < .06; this.leap.visible = !this.sit.visible; this.seat(this.leap.visible); if (h.t >= 1) { this.hop = null; this.landed = .22; this.wait = fleeing ? .1 : calm ? 3 + Math.random() * 4 : 1.8 + Math.random() * 3.4; }
-      } else { this.sit.visible = true; this.leap.visible = false; this.seat(false); this.body.rotation.x = damp(this.body.rotation.x, -this.fear * .16, 12, dt); this.wait -= dt; this.y = damp(this.y, this.terrain.height(this.x, this.z), 14, dt); if (this.wait <= 0) { const r = fleeing ? 2.9 : calm ? 1 : 1.5, a = choose(r); if (a != null) this.jump(a, r, fleeing ? .33 : .36); else this.wait = .5; } }
-      this.landed = Math.max(0, (this.landed || 0) - dt); const squash = Math.sin(this.landed / .22 * Math.PI) * .2, throat = Math.sin(this.t * 7) * .012; this.body.scale.set(1 + squash * .6 + throat, 1 - squash - throat, 1 + squash * .3);
-      if (!this.hop && !this.flee) this.body.rotation.y = damp(this.body.rotation.y, noise(this.t * .35, 5) > .25 ? .28 : noise(this.t * .35, 5) < -.25 ? -.28 : 0, 7, dt); else this.body.rotation.y = damp(this.body.rotation.y, 0, 14, dt);
-      this.blink = (this.blink ?? 2) - dt; if (this.blink < -.16) this.blink = 2 + Math.random() * 4; const lid = this.blink < 0 ? 1 - .85 * Math.sin(-this.blink / .16 * Math.PI) : 1; this.eyes.forEach((e) => { e.scale.y = .053 * lid; if (lid < 1) e.position.y -= .02 * (1 - lid); });
+        const h = this.hop; h.t += dt / h.time; const q = clamp(h.t); this.x = lerp(h.x0, h.x1, q); this.z = lerp(h.z0, h.z1, q); const g = this.terrain.height(h.x1, h.z1); this.y = Math.max(lerp(h.y0, g, q) + Math.sin(q * Math.PI) * h.high, this.terrain.height(this.x, this.z)); this.body.rotation.x = -Math.cos(q * Math.PI) * .5 * smooth(0, .12, q) * smooth(1, .85, q); if (h.t >= 1) { this.hop = null; this.landed = .22; this.wait = fleeing ? .1 : calm ? 3 + Math.random() * 4 : 1.8 + Math.random() * 3.4; }
+      } else { this.body.rotation.x = damp(this.body.rotation.x, 0, 20, dt); this.wait -= dt; this.y = damp(this.y, this.terrain.height(this.x, this.z), 14, dt); if (this.wait <= 0) { const r = fleeing ? 2.9 : calm ? 1 : 1.5, a = choose(r); if (a != null) this.jump(a, r, fleeing ? .33 : .36); else this.wait = .5; } }
+      // Folds deep to land and just before it goes; between hops the throat flutters, the eyes blink and it shifts its gaze.
+      this.landed = Math.max(0, (this.landed || 0) - dt); const still = !this.hop && !this.flee, ready = still && this.wait < .18 ? 1 - this.wait / .18 : 0, glance = noise(this.t * .35, 5);
+      this.crouch = damp(this.crouch || 0, Math.max(Math.sin(this.landed / .22 * Math.PI) * 1.2, ready * .9, this.fear * .7), 22, dt); this.look = damp(this.look || 0, still ? (glance > .25 ? .16 : glance < -.25 ? -.16 : 0) : 0, 6, dt);
+      this.blink = (this.blink ?? 2) - dt; if (this.blink < -.2) this.blink = 2 + Math.random() * 4;
+      this.model.pose({ air: this.hop ? clamp(this.hop.t) : null, crouch: this.crouch, throat: .5 + .5 * Math.sin(this.t * (13 + this.fear * 6)) * smooth(-.4, .2, noise(this.t * .5, 9)), blink: this.blink < 0 ? Math.sin(-this.blink / .2 * Math.PI) : 0, look: this.look });
     } else {
       this.wait -= dt; let want = 0;
       if (fleeing) { want = 6.1; if (this.wait <= 0) { this.goal = choose(3) ?? away + Math.PI; this.wait = .35 + Math.random() * .3; } }
       else if (this.wait <= 0) { this.run = this.run ? 0 : 1; this.goal = choose(2.5) ?? this.yaw + Math.PI; this.wait = this.run ? .5 + Math.random() * 1.1 : 1.4 + Math.random() * 2.8; }
       if (!fleeing) want = this.run ? 1.9 : 0; if (calm && want) want = 2.6; if (want && !ok(this.goal ?? this.yaw, 1.2)) this.goal = choose(2) ?? this.yaw + Math.PI;
-      this.speed = damp(this.speed, want, 9, dt); if (want) this.yaw += wrap((this.goal ?? this.yaw) - this.yaw) * (1 - Math.exp(-9 * dt)); this.x += Math.cos(this.yaw) * this.speed * dt; this.z += Math.sin(this.yaw) * this.speed * dt; this.terrain.resolve(this, .35); this.stride = (this.stride || 0) + this.speed * dt * 7.5;
+      this.speed = damp(this.speed, want, 9, dt); if (want) this.yaw += wrap((this.goal ?? this.yaw) - this.yaw) * (1 - Math.exp(-9 * dt)); this.x += Math.cos(this.yaw) * this.speed * dt; this.z += Math.sin(this.yaw) * this.speed * dt; this.terrain.resolve(this, .35); this.stride = (this.stride || 0) + this.speed * dt * 12;
       const run = smooth(.2, 2.5, this.speed), up = !run && Math.sin(this.t * .7) > .55 ? 1 : 0; this.upright = damp(this.upright || 0, Math.max(up, this.fear * .6) * (1 - run), 6, dt); this.y = damp(this.y, this.terrain.height(this.x, this.z), 18, dt);
-      const calmly = (1 - run) * (1 - this.fear); this.body.rotation.y = damp(this.body.rotation.y, noise(this.t * .6, 8) * .5 * calmly, 9, dt); const sniff = Math.sin(this.t * 26) * .018 * smooth(-.1, .3, noise(this.t * .9, 2)) * calmly, wash = this.upright * smooth(.05, .3, noise(this.t * .5, 4)) * calmly;
-      this.body.rotation.x = -this.upright * .45 + Math.sin(this.stride) * .09 * run + sniff; this.body.position.y = this.upright * .08 + Math.abs(Math.sin(this.stride)) * .05 * run; this.legs.forEach((l, i) => { l.rotation.x = Math.sin(this.stride + (i > 1 ? 2.2 : 0) + (i % 2) * .5) * .95 * run + this.upright * (i < 2 ? -.5 : .45) - (i < 2 ? wash * (1.1 + .35 * Math.sin(this.t * 17 + i * .6)) : 0); });
-      const p = this.tail.geometry.attributes.position; for (let i = 0; i < 14; i++) { const q = i / 13, x = Math.sin(q * 4.2 - this.t * 3 - this.stride * .2) * q * .11, y = .17 - smooth(0, .4, q) * .13 + .02, z = -.42 - q * .72, r = lerp(.026, .006, q); for (let k = 0; k < 5; k++) p.setXYZ(i * 5 + k, x + Math.cos(k / 5 * TAU) * r, y + Math.sin(k / 5 * TAU) * r, z); } p.needsUpdate = true; this.tail.geometry.computeVertexNormals();
+      const calmly = (1 - run) * (1 - this.fear), spin = wrap(this.yaw - (this.faced ?? this.yaw)) / Math.max(dt, .001); this.faced = this.yaw; this.bent = damp(this.bent || 0, clamp(-spin * .07, -.5, .5), 8, dt); this.wash = damp(this.wash || 0, this.upright > .5 && noise(this.t * .5, 4) > .1 ? calmly : 0, 6, dt); this.gazed = damp(this.gazed || 0, noise(this.t * .6, 8) * .7 * calmly, 9, dt);
+      this.model.pose({ t: this.t, stride: this.stride, run: smooth(.1, .9, this.speed), gallop: smooth(2.6, 4.6, this.speed), upright: this.upright, wash: this.wash, lookY: this.gazed, sniff: Math.sin(this.t * 26) * .022 * smooth(-.1, .3, noise(this.t * .9, 2)) * (.3 + calmly), turn: this.bent, breath: Math.sin(this.t * 9) * .008 });
     }
     this.group.position.set(this.x, this.y, this.z); this.group.rotation.y = Math.PI / 2 - this.yaw;
   }

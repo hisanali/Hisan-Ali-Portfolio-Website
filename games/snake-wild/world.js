@@ -123,7 +123,7 @@ export class World {
     this.setTier(this.tier, true);
   }
   setTier(i, force) {
-    i = clamp(i, 0, 2); if (i === this.tier && !force) return; this.tier = i; const q = this.quality = TIERS[i]; if (this.flora) this.flora.x = 1e9;
+    i = clamp(i, 0, 2); if (i === this.tier && !force) return; this.tier = this.scene.userData.tier = i; const q = this.quality = TIERS[i]; if (this.flora) this.flora.x = 1e9;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
   }
   resize(w = this.w, h = this.h) {
