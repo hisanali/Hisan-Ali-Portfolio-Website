@@ -25,6 +25,8 @@ import { overlap, pushOut, solid, type Solid } from './solids';
 const KEY = 'empire-valley-shops';
 /** Metres from a shop at which its people get to work, and at which they stop. */
 const LIVE_NEAR = 46, LIVE_LEAVE = 62;
+/** Past this distance from a shop's plot its rooms are not drawn. */
+const ROOMS_NEAR = 42;
 /** Half length and half width of the vehicles that call at the shops. */
 const HALF: Record<string, [number, number]> = { car: [1.86, 0.95], taxi: [1.86, 0.95], van: [2.35, 1], pickup: [2.2, 0.98], scooter: [0.95, 0.4], truck: [3, 1.1] };
 
@@ -224,7 +226,10 @@ export class Shops extends Empire implements HudHost {
     const p = this.player, eye = this.stage.camera.position;
     for (const { lot } of this.sites) {
       const l = lot as Lot | undefined;
-      if (!l?.cutaway || Math.hypot(l.x - p.x, l.z - p.z) > l.r + 30) continue;
+      if (!l?.cutaway) continue;
+      const off = Math.hypot(l.x - p.x, l.z - p.z) - l.r;
+      l.settle(Math.min(off, Math.hypot(l.x - eye.x, l.z - eye.z) - l.r) > ROOMS_NEAR);
+      if (off > 30) continue;
       const e = l.place.toLocal(eye);
       l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase);
     }

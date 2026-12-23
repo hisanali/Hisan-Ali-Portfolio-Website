@@ -60,8 +60,9 @@ export class Cutaway {
   #else
     vCutW = (modelMatrix * vec4(transformed, 1.)).xyz;
   #endif`);
-      const reach = REACH.toFixed(2);
-      shader.fragmentShader = 'varying vec3 vCutW; uniform vec4 uCut, uCutBox; uniform float uCutTop, uSight; uniform mat4 uCutFrame; uniform vec3 uEye, uWho;\n'
+      // Walls already open a hole in front of the player; that part is only added where it is missing.
+      const reach = REACH.toFixed(2), sees = /uniform[^;]*\buEye\b/.test(shader.fragmentShader);
+      shader.fragmentShader = 'varying vec3 vCutW; uniform vec4 uCut, uCutBox; uniform float uCutTop; uniform mat4 uCutFrame;\n' + (sees ? '' : 'uniform vec3 uEye, uWho; uniform float uSight;\n')
         + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       vec3 cutAt = (uCutFrame * vec4(vCutW, 1.)).xyz;
       float cutLine = uCutTop;
@@ -72,7 +73,7 @@ export class Cutaway {
       cutLine = min(cutLine, min(min(cutBy.x, cutBy.y), min(cutBy.z, cutBy.w)));
       if (cutAt.y > cutLine) discard;
       ${closed ? 'if (!gl_FrontFacing && cutLine > 50.) discard;' : ''}
-      ${SIGHT_CUT.replace(/vSnowW/g, 'vCutW')}`)
+      ${sees ? '' : SIGHT_CUT.replace(/vSnowW/g, 'vCutW')}`)
           .replace('#include <opaque_fragment>', closed ? 'if (!gl_FrontFacing) outgoingLight = vec3(.62, .47, .34) * (.35 + .65 * clamp(dot(outgoingLight, vec3(.7)), 0., 1.));\n#include <opaque_fragment>' : '#include <opaque_fragment>');
     };
     this.made.set(base, mat);
@@ -81,6 +82,8 @@ export class Cutaway {
 
   /** `who` and `eye` are in the shop's own frame, with heights above its floor. */
   update(dt: number, who: { x: number; z: number }, eye: { x: number; y: number; z: number }, over: boolean) {
+    // Lamps fade up at dusk on the shared material; the copies here follow it.
+    for (const [from, to] of this.made) if (from.transparent) { to.opacity = from.opacity; to.visible = from.visible; }
     const b = this.bounds, inside = who.x > b.x0 - 0.1 && who.x < b.x1 + 0.1 && who.z > b.z0 - 0.1 && who.z < b.z1 + 0.35;
     const near = Math.max(b.x0 - who.x, who.x - b.x1, b.z0 - who.z, who.z - b.z1);
     // From overhead the roof also lifts for someone right beside the building.

@@ -2,23 +2,25 @@
 // a place along a road; its exact position, facing and floor height all come from that road, so it
 // follows if the street is ever moved.
 
+import type * as THREE from 'three';
 import { BUSINESSES } from '../config/businesses';
 import type { BusinessDef } from '../config/types';
 import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
+import { disposeObject } from '../gfx/builder';
 import { LOTS, PLAZAS, type LotPlan } from './plan';
 import type { Edge, Network } from './network';
 import type { Shell } from '../world/shell';
 import type { Site } from '../world/site';
 import type { Access } from './access';
+import { CEILING } from './carcass';
 import { Cutaway } from './cutaway';
+import { buildExterior } from './exteriors';
 import { solid, type Solid } from './solids';
 
 /** How vehicles use a lot: not at all, along a loading yard in front, or round the building. */
 export type LotKind = 'walk' | 'yard' | 'drive';
 const COLUMN = 0.5;
-/** Where the ground floor ends and whatever is built above it begins. */
-export const CEILING = 3.62;
 /** How far the land mesh is kept beneath a shop's floor. */
 const SUNK = 0.14;
 /** Over how many metres the paving comes down to meet the pavement, where there is room. */
@@ -60,6 +62,22 @@ export class Lot {
     const X = this.def.lotX, bounds = { x0: X, x1: X + shell.width, z0: -site.depth, z1: 0 };
     if (this.cutaway) this.cutaway.resize(bounds); else this.cutaway = new Cutaway(this.place, bounds, CEILING);
     this.cutaway.dress(shell.group);
+    if (this.outside) { this.outside.removeFromParent(); disposeObject(this.outside); }
+    const made = buildExterior(this.def, shell.width, site.depth, site.owned ? Math.min(2, site.upgradeLevel('upperFloors')) : 0, site.owned);
+    if (!made) return;
+    this.outside = this.place.frame(); this.blinds = made.far; this.inside = site.group;
+    for (const g of [made.group, made.far]) { g.position.x = X; this.outside.add(g); }
+    this.cutaway.dress(this.outside);
+    site.group.parent!.add(this.outside);
+    this.settle(this.far);
+  }
+  private outside?: THREE.Group; private blinds?: THREE.Group; private inside?: THREE.Group;
+  private far = false;
+  /** From further down the street the rooms are not drawn. Blinds and lamplight fill the windows instead. */
+  settle(far: boolean) {
+    this.far = far;
+    if (this.blinds) this.blinds.visible = far;
+    if (this.inside) this.inside.visible = !far || !this.blinds;
   }
   /** Where the pavement begins and how high it is there, for each half metre along the front. */
   private front: Float32Array; private rim: Float32Array;
