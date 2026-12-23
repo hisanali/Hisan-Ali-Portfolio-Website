@@ -119,7 +119,7 @@ async function run() {
   let pulseTimer; function pulse(kind) { const c = $('#count'); c.dataset.pulse = kind; clearTimeout(pulseTimer); pulseTimer = setTimeout(() => { c.dataset.pulse = ''; }, 600); }
 
   // ---------- Controls ----------
-  const keys = new Set(), map = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
+  const keys = new Set(), map = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'd', KeyW: 'd', ArrowDown: 'u', KeyS: 'u' };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (map[e.code]) { keys.add(map[e.code]); if (state === 'fly') e.preventDefault(); }
