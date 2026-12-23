@@ -59,5 +59,15 @@
  "This game needs WebGL 2. Try a current version of Chrome, Safari, Firefox or Edge.": "تحتاج هذه اللعبة إلى WebGL 2. جرّب إصدارًا حديثًا من Chrome أو Safari أو Firefox أو Edge.",
  "The desert could not load. Refresh the page to try again.": "تعذّر تحميل الصحراء. حدّث الصفحة وحاول مجددًا.",
  "Dune Glider needs JavaScript.": "تحتاج اللعبة إلى JavaScript.",
- "<0>0</0> m": "<0>0</0> م"
+ "<0>0</0> m": "<0>0</0> م",
+ "Loop": "حلقة",
+ "Roll": "دوران",
+ "Look around": "انظر حولك",
+ "Second finger": "إصبع ثانٍ",
+ "Space": "مسافة",
+ "Too slow. Dive for speed first.": "السرعة منخفضة. انقضّ أولًا لتكتسب السرعة.",
+ "Too low for that. Climb higher before you loop or roll.": "الارتفاع لا يكفي. اصعد أكثر قبل الحلقة أو الدوران.",
+ "Fast enough to loop. Tap Loop or Roll.": "السرعة تكفي لحلقة. اضغط «حلقة» أو «دوران».",
+ "Fast enough to loop. Press Space, or Q and E to roll.": "السرعة تكفي لحلقة. اضغط مفتاح المسافة، أو Q وE للدوران.",
+ "Drag": "اسحب"
 }

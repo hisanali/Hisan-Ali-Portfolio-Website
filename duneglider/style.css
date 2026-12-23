@@ -29,6 +29,10 @@ body:not([data-state=fly]):not([data-state=paused]) #btn-pause { display:none; }
 #marker { position:fixed; z-index:9; left:0; top:0; pointer-events:none; } #marker svg { position:absolute; left:-10px; top:-20px; fill:var(--red); stroke:var(--cream); stroke-width:1.6; } #marker span { position:absolute; bottom:22px; left:0; transform:translateX(-50%); white-space:nowrap; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px rgba(42,20,8,.8); }
 #hint { position:fixed; z-index:11; left:50%; bottom:var(--foot); transform:translate(-50%, 8px); width:max-content; max-width:min(88vw, 480px); padding:11px 18px; border-radius:12px; background:var(--shade); font-size:16px; font-weight:500; line-height:1.4; text-align:center; text-wrap:balance; opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; } #hint.on { opacity:1; transform:translate(-50%, 0); }
 body:not([data-state=fly]) #hint { opacity:0; }
+#stunts { position:fixed; z-index:12; right:var(--edge); bottom:calc(var(--foot) + 88px); display:none; flex-direction:column; gap:10px; } #stunts button { width:64px; height:64px; border-radius:50%; background:var(--shade); font-size:15px; font-weight:700; touch-action:manipulation; } #stunts button:active { background:var(--red); }
+@media (pointer:coarse) { body[data-state=fly] #stunts { display:flex; } }
+@media (max-width:760px) and (min-height:521px) { #stunts { bottom:calc(var(--foot) + 180px); } }
+@media (max-height:520px) { #stunts { flex-direction:row; } #stunts button { width:56px; height:56px; } }
 #stick { position:fixed; z-index:8; left:0; top:0; pointer-events:none; } #stick i { position:absolute; width:148px; height:148px; margin:-74px; border-radius:50%; border:2px solid rgba(251,243,228,.4); } #stick b { position:absolute; width:52px; height:52px; margin:-26px; border-radius:50%; background:rgba(251,243,228,.62); }
 
 /* Title, pause, result */
