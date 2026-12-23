@@ -104,6 +104,7 @@ export class Habits {
       }
     }
   }
+  get bit() { return BIT; }
   *pipe(S) {
     const A = S.A, r = S.r, P = this.thing(S, pipe()), G = { at: [0, 0, 0], f: [0.36, 0.06, 0.93], s: [0.02, 1, -0.07] }, K = 0.66, W = 0.018; mount(A, 'R', P, hand(G.at, G.f, G.s, K, W), [0.004, 0.034, 0.016]); P.scale.setScalar(1.18);
     const knee = () => A.bring('R', [-0.17, 0.735, 0.35], rot(-0.12, 0.35, -0.12), K, W), lips = () => { const m = A.mouth(); return A.bring('R', [m[0] - BIT[0] * 1.18 - 0.004, m[1] - BIT[1] * 1.18 - 0.001, m[2] - BIT[2] * 1.18 - 0.005], rot(), K, W); };

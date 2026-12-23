@@ -193,7 +193,7 @@ function tick(now) { requestAnimationFrame(tick); const raw = now - last; last =
   frame(dt); }
 function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
-  ferry.step(dt); city.boats.update(dt); ferry.sit(dt); // the river first, so whoever stands in the boat stands where it is now
+  ferry.step(dt); city.boats.update(dt); ferry.sit(dt, pl.pos); // the river first, so whoever stands in the boat stands where it is now
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
   for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
   city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
@@ -237,7 +237,7 @@ async function boot() {
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
   hero = new Person(PLAYER); scene.add(hero.mesh);
-  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); ferry = new Ferry(scene, city.boats, sound, folk.man); hero.hold = doors.hand; G_HERO.on = true;
+  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); ferry = new Ferry(scene, city.boats, sound, folk.man, crowd.habits); hero.hold = doors.hand; G_HERO.on = true;
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
   { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
   wares();

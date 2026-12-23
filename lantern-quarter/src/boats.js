@@ -5,7 +5,7 @@ import { HULL, makeTimber, U, WATER_Y, waveAt } from './gfx.js';
 import { rng } from './layout.js';
 
 /** The ferry's own shapes, shared with ferry.js: heights of the boarding step, and where the oar lies in its crutch. */
-export const DECK = { sole: 0.16, step: 0.32, side: 0.49, x0: 0.34, x1: 0.68, x2: 1.10, z0: 0.12, z1: 0.88 }, PIVOT = new THREE.Vector3(-0.985, 0.875, -1.86), OAR = 4.2;
+export const DECK = { seat: 0.445, bench: 1.452,  sole: 0.16, step: 0.32, side: 0.49, x0: 0.34, x1: 0.68, x2: 1.10, z0: 0.12, z1: 0.88 }, PIVOT = new THREE.Vector3(-0.985, 0.875, -1.86), OAR = 4.2;
 const V3 = THREE.Vector3, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), G = 9.81;
 const TIMBER = [0x8e7a62, 0x7f6e5a, 0x9a8468, 0x75665a], IRON = 0x34302c, ROPE = 0xa58c62;
 
@@ -77,7 +77,7 @@ function build(o, mats, lantern) {
   const ol = Math.min(2.9, L * 0.52), oy = seat + 0.056; if (fer) ; else oar(-0.26, oy, -L * 0.22, -0.13, oy + 0.01, -L * 0.22 + ol, 0.12); if (fer) ; else if (big || o.seed & 1) oar(0.13, oy, -L * 0.23, 0.02, oy + 0.052, -L * 0.23 + ol, -0.1); else { const z = lock * L / 2; oar(0.12, seat + 0.24, z - 0.25, lx + 1.25, -0.02 + 0.10, z + 1.35, 0.5); }
   // ---- ropes: a coil on the sole, turns on the cleats, fenders over the side
   const coil = (x, y, z, r, turns, th = 0.013) => { const p = [], n = turns * 14; for (let i = 0; i <= n; i++) { const a = i / 14 * PI * 2, w = r - (i % 42) / 42 * 0.035; p.push([x + Math.cos(a) * w * (1 + 0.03 * Math.sin(a * 2.3)), y + 0.013 + i / n * turns * 0.017, z + Math.sin(a) * w]); } p.push([x + r * 1.3, y + 0.012, z + r * 0.4], [x + r * 1.7, y + 0.012, z - r * 0.3]); K.tube('rope', p, th, 6, ROPE); };
-  coil(0.02, sole, 0.62 * L / 2 - 0.1, 0.13, big ? 6 : 4); if (big) coil(-0.12, seat + 0.028, -0.86 * L / 2, 0.12, 4);
+  if (!fer) coil(0.02, sole, 0.62 * L / 2 - 0.1, 0.13, big ? 6 : 4); if (big && !fer) coil(-0.12, seat + 0.028, -0.86 * L / 2, 0.12, 4);
   for (const c of o.cleats) for (let i = 0; i < 3; i++) K.tube('rope', Array.from({ length: 13 }, (_, j) => { const a = j / 12 * PI * 2; return [c[0] + Math.sin(a * 2) * 0.026, c[1] + 0.040 + i * 0.012, c[2] + Math.cos(a) * 0.075]; }), 0.0105, 5, shade(ROPE, 0.94));
   for (const t of big ? [-0.55, -0.05, 0.42] : [-0.4, 0.3]) { const s = o.side || 1, p = hull(o, t, 1), top = p[1], x = s * (hull(o, t, 0.8)[0] + 0.095), z = t * L / 2; K.tube('rope', [[s * (p[0] - 0.05), top + 0.036, z], [s * (p[0] + 0.03), top + 0.034, z], [x, top - 0.06, z], [x, top - 0.12, z]], 0.008, 5, ROPE); K.lathe('rope', x, top - 0.44, z, [[0.012, -0.03], [0.035, 0], [0.058, 0.05], [0.062, 0.16], [0.056, 0.27], [0.03, 0.32], [0.014, 0.35]].map(([r, y], i) => [r, y, i & 1 ? 0.72 : 1]), 10, shade(ROPE, 0.72)); }
   // bailer and cargo
@@ -135,7 +135,7 @@ export class Boats {
     const own = { ...mats, hull: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true, side: THREE.DoubleSide }), true), timber: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true }), false), rope: makeRope(mats) };
     this.dry = list.filter(o => o.up).map(o => { const g = build(o, own, lantern); scene.add(g); return g; }); list = list.filter(o => !o.up);
     this.list = list.map((o, i) => { const g = build(o, own, lantern); g.position.set(o.x, WATER_Y, o.z); g.rotation.order = 'YXZ'; scene.add(g); return Object.assign(o, { g, i, y: 0, pitch: 0, roll: 0, dx: 0, dz: 0, dw: 0, vy: 0, vp: 0, vr: 0, vx: 0, vz: 0, vw: 0, work: 0.3, zc: 0, off: Math.random() * 0 + i * 1.7, len: null }); });
-    this.lines = new Lines(scene, own.rope, list.length * 2); this.t = 0; this.a = new V3(); this.b = new V3(); this.m = new THREE.Matrix4(); this.tris = this.list.reduce((s, b) => s + b.tris, 0);
+    this.rope = own.rope; this.lines = new Lines(scene, own.rope, list.length * 2); this.t = 0; this.a = new V3(); this.b = new V3(); this.m = new THREE.Matrix4(); this.tris = this.list.reduce((s, b) => s + b.tris, 0);
     for (const o of this.list) { this.place(o); o.len = o.ties.map((t, i) => this.end(o, i, this.a).distanceTo(this.b.set(...t)) * 1.035 + 0.05); } // made fast with a hand's breadth of slack
     for (let i = 0; i < 360; i++) this.step(-6 + i * STEP); this.draw();
   }
@@ -160,7 +160,7 @@ export class Boats {
   update(dt, cam) { this.acc = Math.min(0.1, (this.acc || 0) + dt); let n = 0; while (this.acc >= STEP - 1e-6) { this.acc -= STEP; this.step(U.uTime.value - this.acc); n++; } this.draw(cam); }
   draw() {
     const H = HULL.uHull.value, S = HULL.uHullS.value;
-    for (const o of this.list) { this.place(o); for (const l of o.swing) l.h.rotation.set(l.b - o.pitch, 0, l.a - o.roll); const y = o.yaw + o.dw; H[o.i].set(o.x + o.dx, o.z + o.dz, Math.sin(y), Math.cos(y)); S[o.i].set(o.L / 2, o.B / 2, 0.10 + o.work * 0.34, o.off); for (let i = 0; i < 2; i++) this.lines.set(o.i * 2 + i, this.end(o, i, this.a), this.b.set(...o.ties[i]), o.show?.[i] ?? o.len?.[i] ?? 0, 0.013, o.edge); }
+    for (const o of this.list) { this.place(o); for (const l of o.swing) l.h.rotation.set(l.b - o.pitch, 0, l.a - o.roll); const y = o.yaw + o.dw; H[o.i].set(o.x + o.dx, o.z + o.dz, Math.sin(y), Math.cos(y)); S[o.i].set(o.L / 2, o.B / 2, 0.10 + o.work * 0.34, o.off); if (!o.ferry) for (let i = 0; i < 2; i++) this.lines.set(o.i * 2 + i, this.end(o, i, this.a), this.b.set(...o.ties[i]), o.show?.[i] ?? o.len?.[i] ?? 0, 0.013, o.edge); }
     this.lines.done();
   }
 }
