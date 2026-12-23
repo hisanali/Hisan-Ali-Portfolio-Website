@@ -1,0 +1,246 @@
+// Phase 1 of the rebuilt city: the shared road graph, the land beneath it, and getting about.
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land drive ride walk traffic save)
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const problems = [], errors = [];
+const want = n => !only.length || only.includes(n);
+const check = (ok, text) => { console.log(`${ok ? '  ok  ' : ' FAIL '} ${text}`); if (!ok) problems.push(text); };
+const open = async (query = '') => {
+  const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' || /NaN/.test(m.text())) errors.push(m.text()); });
+  await page.goto(new URL('?world=valley&fresh&day' + query, url).href);
+  await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+  // The tests step the game themselves, so the drawn loop only idles.
+  await page.evaluate(() => { const v = __valley; v.stop(); v.input.update = () => {}; v.persist = () => {}; });
+  return page;
+};
+
+try {
+  if (want('plan')) {
+    console.log('Plan');
+    const page = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const { net } = __valley, out = { lanes: [], grades: [], ends: [], turns: [], dead: [], cut: [], cross: [], heights: [], kinds: {} };
+      const roads = net.edges.filter(e => !e.foot);
+      const wide = { avenue: 2.35, street: 1.9, lane: 1.9, road: 1.9 };
+      for (const e of net.edges) {
+        out.kinds[e.kind] = Math.round((out.kinds[e.kind] ?? 0) + e.length);
+        // A 1.9 m vehicle in its lane clears both the kerb and the middle of the road.
+        if (!e.foot && (e.spec.lane + 0.95 > e.hw + 0.02 || e.spec.lane - 0.95 < -0.02)) out.lanes.push(`${e.key} lane ${e.spec.lane} of ${e.hw}`);
+        for (let i = 1; i < e.n; i++) { const g = Math.abs(e.y[i] - e.y[i - 1]) / e.step; if (g > e.spec.maxGrade + 0.002) { out.grades.push(`${e.key} ${g.toFixed(3)}`); break; } }
+        for (const [id, s] of [[e.a, 0], [e.b, e.length]]) {
+          const j = net.junctions.get(id), f = net.frame(e, s, 0);
+          if (!j) { if (!net.landings.some(l => l.node === id)) out.ends.push(`${e.key}: nothing at ${id}`); continue; }
+          if (Math.hypot(f.x - j.node[0], f.z - j.node[1]) > 0.6) out.ends.push(`${e.key} stops ${Math.hypot(f.x - j.node[0], f.z - j.node[1]).toFixed(1)} m from ${id}`);
+          const m = net.frame(e, id === e.a ? e.t0 : e.t1, 0);
+          if (Math.abs(m.y - j.y) > 0.03) out.heights.push(`${e.key} meets ${id} ${(m.y - j.y).toFixed(2)} m out`);
+        }
+      }
+      // Every landing of a path on a road is level with that road.
+      for (const l of net.landings) { const f = net.frame(l.edge, l.s, 0), j = net.junctions.get(l.node); if (j && Math.abs(j.y - f.y) > 0.6) out.heights.push(`${l.node} lands ${(j.y - f.y).toFixed(2)} m out`); }
+      for (const e of net.edges) if (e.foot) for (let s = e.t0; s <= e.t1; s += 0.5) { const f = net.frame(e, s, 0), h = net.query(f.x, f.z, true); if (h && h.kerb < -0.1 && Math.abs(h.y - f.y) < 3) { out.cross.push(`${e.key} runs into ${h.edge?.key ?? h.junction.id}`); break; } }
+      // Turns, swept with the longest vehicle allowed on that road.
+      for (const j of net.junctions.values()) {
+        if (j.foot) continue;
+        const arms = j.arms.filter(a => !a.edge.foot);
+        if (arms.length < 2) out.dead.push(j.id);
+        if (arms.length > 1 && !(net.query(j.x, j.z, true)?.kerb < -0.5)) out.turns.push(`${j.id}: its middle is off the carriageway`);
+        for (const from of arms) for (const to of arms) {
+          if (from === to) continue;
+          const t = __valley.traffic.turnFor(j, from, to), n = t.line.length / 2, half = from.edge.kind === 'lane' || to.edge.kind === 'lane' ? 1.86 : 2.6;
+          let radius = Infinity, over = 0;
+          for (let i = 1; i < n - 1; i++) {
+            const [ax, az, bx, bz, cx, cz] = t.line.slice(i * 2 - 2, i * 2 + 4), a = Math.atan2(bx - ax, bz - az), b = Math.atan2(cx - bx, cz - bz), d = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+            radius = Math.min(radius, Math.hypot(cx - bx, cz - bz) / Math.max(1e-4, d));
+            const s = Math.sin((a + b) / 2), c = Math.cos((a + b) / 2);
+            for (const v of [-half * 0.75, 0, half * 0.75]) for (const u of [-0.9, 0.9]) { const h = net.query(bx + s * v + c * u, bz + c * v - s * u, true); over = Math.max(over, h ? h.kerb : 9); }
+          }
+          if (radius < 3 || over > 0.35) out.turns.push(`${j.id}: ${from.edge.key} to ${to.edge.key}, radius ${radius.toFixed(1)}, over the kerb ${over.toFixed(2)}`);
+        }
+      }
+      // Two separate approaches: closing any one road never cuts off a junction.
+      const nodes = [...net.junctions.values()].filter(j => !j.foot).map(j => j.id);
+      for (const shut of roads) {
+        const seen = new Set([nodes[0]]), q = [nodes[0]];
+        while (q.length) { const id = q.pop(); for (const e of roads) if (e !== shut && (e.a === id || e.b === id)) { const o = e.a === id ? e.b : e.a; if (!seen.has(o)) { seen.add(o); q.push(o); } } }
+        if (seen.size < nodes.length) out.cut.push(`${shut.key} cuts off ${nodes.filter(n => !seen.has(n))}`);
+      }
+      out.count = [roads.length, net.edges.length - roads.length, nodes.length, Math.round(net.edges.reduce((n, e) => n + e.length, 0))];
+      out.bridges = net.edges.filter(e => e.span).map(e => `${e.name} (${e.span.style})`);
+      return out;
+    });
+    console.log(`      ${r.count[0]} roads, ${r.count[1]} paths, ${r.count[2]} road junctions, ${r.count[3]} m in all`, JSON.stringify(r.kinds));
+    console.log('      bridges:', r.bridges.join(', '));
+    check(!r.lanes.length, `every lane holds a 1.9 m vehicle ${r.lanes}`);
+    check(!r.grades.length, `every slope is within its limit ${r.grades}`);
+    check(!r.ends.length, `every road and path ends at a junction or a landing ${r.ends}`);
+    check(!r.heights.length, `every end is level with what it meets ${r.heights}`);
+    check(!r.cross.length, `no path runs into a carriageway ${r.cross}`);
+    check(!r.turns.length, `every junction turn is drivable\n        ${r.turns.join('\n        ')}`);
+    check(!r.dead.length, `no road simply stops ${r.dead}`);
+    check(!r.cut.length, `every junction has at least two separate approaches ${r.cut}`);
+    await page.close();
+  }
+
+  if (want('land')) {
+    console.log('Land');
+    const page = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const { net, terrain, scenery } = __valley, bad = []; let worst = -9, where = '', n = 0;
+      for (const e of net.edges) for (let s = e.t0; s <= e.t1; s += 0.7) for (let l = -e.left; l <= e.right + 0.01; l += 0.45) {
+        const f = net.frame(e, s, l), over = terrain.meshHeight(f.x, f.z) - f.y; n++;
+        if (over > worst) { worst = over; where = `${e.key} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`; }
+      }
+      for (const j of net.junctions.values()) for (let x = -j.radius; x <= j.radius; x += 0.5) for (let z = -j.radius; z <= j.radius; z += 0.5) {
+        const h = net.query(j.x + x, j.z + z); if (h?.junction !== j || h.d > 0) continue;
+        const over = terrain.meshHeight(j.x + x, j.z + z) - j.y; n++;
+        if (over > worst) { worst = over; where = `junction ${j.id}`; }
+      }
+      // Nothing solid stands on a carriageway, a pavement's clear strip or a path.
+      const seen = new Set();
+      for (const e of net.edges) for (let s = e.t0 + 1; s <= e.t1 - 1; s += 1) {
+        const c = net.frame(e, s, 0);
+        for (const o of scenery.solids.near(c.x, c.z, 9)) {
+          if (seen.has(o)) continue;
+          for (let l = -e.hw + 0.1; l <= e.hw - 0.1; l += 0.5) {
+            const x = c.x - c.tz * l - o.x, z = c.z + c.tx * l - o.z, u = x * o.c - z * o.s, v = x * o.s + z * o.c;
+            if (Math.abs(u) < o.hw && Math.abs(v) < o.hd) { seen.add(o); bad.push(`${e.key} s${s | 0} (${c.x | 0},${c.z | 0}) ${o.hw.toFixed(1)}x${o.hd.toFixed(1)}`); break; }
+          }
+        }
+      }
+      return { worst, where, n, bad };
+    });
+    check(r.worst < 0.01, `no land shows through any road, pavement or path: ${r.n} samples, closest ${(-r.worst * 100).toFixed(1)} cm below (${r.where})`);
+    check(!r.bad.length, `nothing solid stands in a carriageway or path ${r.bad.slice(0, 12).join('; ')} ${r.bad.length}`);
+    await page.close();
+  }
+
+  // One traveller, three ways. The line covers the network in both directions; no step may jump.
+  const travel = mode => page => page.evaluate(mode => {
+    const v = __valley, { net, player: p, car } = v, dt = 1 / 30, drive = mode === 'drive';
+    const edges = net.edges.filter(e => drive ? !e.foot : mode === 'ride' ? e.kind !== 'trail' : true);
+    // A tour that uses every edge both ways: go on to an unused direction, else to the nearest one.
+    const left = new Set(edges.flatMap(e => [e.key + '+', e.key + '-'])), tour = [];
+    const jump = new Map();   // path landings join the road they meet
+    for (const l of net.landings) { const e = l.edge; for (const [n, s] of [[e.a, 0], [e.b, e.length]]) { (jump.get(l.node) ?? jump.set(l.node, []).get(l.node)).push([n, e, l.s, s]); (jump.get(n) ?? jump.set(n, []).get(n)).push([l.node, e, s, l.s]); } }
+    const exits = id => [...edges.filter(e => e.a === id).map(e => [e.b, e, 0, e.length]), ...edges.filter(e => e.b === id).map(e => [e.a, e, e.length, 0]), ...(drive ? [] : jump.get(id) ?? [])];
+    let at = 'bridge', came = null;
+    const whole = ([, e, a, b]) => a === 0 && b === e.length ? e.key + '+' : a === e.length && b === 0 ? e.key + '-' : '';
+    while (left.size) {
+      const q = [[at, came, []]], seen = new Set(); let found = null;
+      while (q.length && !found) {
+        const [id, last, way] = q.shift();
+        for (const x of exits(id)) {
+          if (x[1] === last && way.length + tour.length && !(net.junctions.get(id)?.arms.length < 2)) continue;
+          const next = [...way, x]; if (left.has(whole(x))) { found = next; break; }
+          const k = x[0] + '|' + x[1].key + x[2]; if (!seen.has(k)) { seen.add(k); q.push([x[0], x[1], next]); }
+        }
+      }
+      if (!found) break;
+      for (const x of found) { tour.push(x); left.delete(whole(x)); at = x[0]; came = x[1]; }
+    }
+    const line = [];
+    for (const [, e, a, b] of tour) {
+      const dir = Math.sign(b - a), lat = drive ? -dir * e.spec.lane : e.foot ? 0 : -dir * (mode === 'ride' && e.spec.bike ? e.hw - e.spec.bike / 2 : mode === 'ride' ? e.spec.lane : (dir > 0 ? (e.hw + e.left) / 2 : (e.hw + e.right) / 2));
+      const from = Math.min(Math.max(a, e.t0), e.t1), to = Math.min(Math.max(b, e.t0), e.t1);
+      for (let s = from; dir > 0 ? s < to : s > to; s += dir * 1.5) { const f = net.frame(e, s, lat); line.push([f.x, f.z, e.key, f.y]); }
+    }
+    const start = line[0], second = line[2];
+    const rot = Math.atan2(second[0] - start[0], second[1] - start[1]);
+    if (drive) { car.put(start[0], start[1], rot); car.driving = true; car.seat(p); } else { p.x = start[0]; p.z = start[1]; p.rot = rot; p.bikeSelected = mode === 'ride'; }
+    p.y = v.terrain.ground(p.x, p.z); v.lastGood.x = p.x; v.lastGood.z = p.z; v.step = 0; v.car.x = drive ? v.car.x : 9999; if (!drive) v.car.box.x = 9999;
+    v.input.sprinting = mode === 'walk'; v.stage.setView('straight'); v.stage.behind = false;
+    let i = 0, reached = 0, time = 0, far = 0, worst = 0, rise = 0, riseAt = '', stuck = 0, off = 0, offAt = '', wet = 0, low = 0; const jams = [];
+    const top = drive ? 11 : mode === 'ride' ? 16 : 5;
+    while (i < line.length - 1 && time < 9000) {
+      const reach = drive ? 5.5 + car.speed * 0.45 : mode === 'ride' ? 3.6 : 1.7;
+      let n = 0; while (i < line.length - 1 && Math.hypot(line[i][0] - p.x, line[i][1] - p.z) < reach && n++ < 40) i++;
+      const dx = line[i][0] - p.x, dz = line[i][1] - p.z, d = Math.hypot(dx, dz) || 1, yaw = v.stage.yaw;
+      // Look ahead and ease off for bends, as a person would.
+      const g = line[Math.min(line.length - 1, i + 7)], bend = Math.abs(Math.atan2(Math.sin(Math.atan2(g[0] - p.x, g[1] - p.z) - p.rot), Math.cos(Math.atan2(g[0] - p.x, g[1] - p.z) - p.rot)));
+      const k = drive ? Math.max(0.34, 0.85 - bend * 0.8) : mode === 'ride' ? Math.max(0.3, 0.6 - bend * 0.35) : 1;
+      v.input.x = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * k; v.input.y = (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d * k;
+      v.input.braking = drive && car.speed > 11 * k + 0.6;
+      const x = p.x, z = p.z, y = p.y; v.advance(dt); time += dt;
+      const move = Math.hypot(p.x - x, p.z - z); far += move; worst = Math.max(worst, move);
+      if (Math.abs(p.y - y) > rise) { rise = Math.abs(p.y - y); riseAt = `${line[i][2]} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`; }
+      const h = net.query(p.x, p.z, drive), out = h ? (drive ? h.kerb + 0.9 : h.d) : 9; if (out > off) { off = out; offAt = `${line[i][2]} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`; }
+      low = Math.min(low, p.y - v.terrain.ground(p.x, p.z));
+      if (v.terrain.depth(p.x, p.z) > 0.3 && !h?.span) wet++;
+      stuck = i === reached ? stuck + dt : 0; reached = i;   // no progress along the route, however much it wriggles
+      if (stuck > (mode === 'walk' ? 22 : 6)) { jams.push(`${line[i][2]} (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) rot ${p.rot.toFixed(3)}${drive ? `, ${car.speed.toFixed(2)} m/s, ${car.fits(car.x, car.z, car.rot, []) ? 'clear' : 'over'}` : ''}, wants (${line[i][0].toFixed(1)}, ${line[i][1].toFixed(1)})`); if (jams.length > 14) break;
+        i = Math.min(line.length - 2, i + 8); const a = line[i], b = line[i + 1], r = Math.atan2(b[0] - a[0], b[1] - a[1]); if (drive) { car.put(a[0], a[1], r); car.seat(p); } else { p.x = a[0]; p.z = a[1]; p.y = v.terrain.ground(a[0], a[1]); p.vx = p.vz = 0; } v.lastGood.x = p.x; v.lastGood.z = p.z; stuck = 0; }
+    }
+    return { done: i >= line.length - 1, unreached: [...left], far: Math.round(far), time: Math.round(time), speed: far / time, step: worst, limit: top * dt * 1.15, rise, riseAt, off, offAt, wet, low, jams, edges: edges.length, runs: tour.length };
+  }, mode);
+  for (const [mode, name, most] of [['drive', 'Driving', 1.25], ['ride', 'Cycling', 1.5], ['walk', 'Walking', 2.5]]) if (want(mode)) {
+    console.log(name);
+    const page = await open('&quiet'), r = await travel(mode)(page);
+    console.log(`      ${r.far} m over ${r.edges} streets and paths in ${r.time} s of play, ${r.speed.toFixed(1)} m/s`);
+    check(!r.unreached.length, `the tour covers every one in both directions ${r.unreached}`);
+    check(r.done && !r.jams.length, `it gets all the way round without sticking ${r.jams.length ? r.jams.length + '\n        ' + r.jams.join('\n        ') : ''}`);
+    check(r.step <= r.limit || r.jams.length > 0, `no step is a jump: longest ${r.step.toFixed(2)} m, limit ${r.limit.toFixed(2)}`);
+    check(r.rise < 0.28, `height changes smoothly: most in a step ${r.rise.toFixed(2)} m at ${r.riseAt}`);
+    check(r.off < most, `it stays on the road or path: farthest over ${r.off.toFixed(2)} m at ${r.offAt}`);
+    check(r.wet === 0, `it never wades ${r.wet || ''}`);
+    check(r.low > -0.52, `it never sinks into the ground: lowest ${r.low.toFixed(2)} m`);
+    await page.close();
+  }
+
+  if (want('traffic')) {
+    console.log('Traffic');
+    const page = await open();
+    const r = await page.evaluate(() => {
+      const v = __valley, { traffic, net } = v, dt = 1 / 30, hits = new Map(), jams = new Map(), off = new Map(); let jump = 0, spin = 0, far = 0, moving = 0, n = 0;
+      const last = traffic.cars.map(c => [c.x, c.z, c.rot, c.y]);
+      const axes = o => [[o.c, -o.s, o.hw], [o.s, o.c, o.hd]];
+      const deep = (a, b) => { let least = 9; for (const [x, z] of [...axes(a), ...axes(b)]) { const span = o => axes(o).reduce((q, [u, w, h]) => q + Math.abs(u * x + w * z) * h, 0); least = Math.min(least, span(a) + span(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return least; };
+      const minutes = 12;
+      for (let t = 0; t < minutes * 1800; t++) {
+        traffic.update(dt, [], [], 0, 0, t * dt);
+        traffic.cars.forEach((c, i) => {
+          const l = last[i], move = Math.hypot(c.x - l[0], c.z - l[1]); jump = Math.max(jump, move); far += move; if (c.v > 0.3) moving++; n++;
+          spin = Math.max(spin, Math.abs(Math.atan2(Math.sin(c.rot - l[2]), Math.cos(c.rot - l[2])))); last[i] = [c.x, c.z, c.rot, c.y];
+          if (c.waited > 45) jams.set(c.id, `${c.kind} ${c.id} on ${c.edge.key}, ${Math.round(c.waited)} s, ${c.x | 0},${c.z | 0}`);
+          if (t % 6 === 0) {
+            for (let k = i + 1; k < traffic.cars.length; k++) { const o = traffic.cars[k]; if (Math.abs(o.x - c.x) < 6 && Math.abs(o.z - c.z) < 6 && Math.abs(o.y - c.y) < 2) { const d = deep(c.box, o.box); if (d > 0.12) { const key = c.id + '-' + o.id, was = hits.get(key); if (!was || d > was.d) hits.set(key, { d, n: (was?.n ?? 0) + 1, at: `${c.kind} ${c.turn ? 'turning' : c.edge.key} and ${o.kind} ${o.turn ? 'turning' : o.edge.key} at ${c.x | 0},${c.z | 0}` }); else was.n++; } } }
+            // Its corners, not its centre: the invisible seam between a road and a junction also counts as an edge.
+            const b = c.box; let over = -9; for (const q of [-0.75, 0, 0.75]) for (const u of [-0.95, 0.95]) over = Math.max(over, net.query(c.x + b.s * b.hd * q + b.c * b.hw * u, c.z + b.c * b.hd * q - b.s * b.hw * u, true)?.kerb ?? 9);
+            if (over > 0.4 && over > (off.get(c.id)?.over ?? 0)) off.set(c.id, { over, at: `${c.kind} ${over.toFixed(2)} m over at ${c.x.toFixed(0)},${c.z.toFixed(0)} ${c.turn ? 'turning at ' + c.turn.junction?.id : 'on ' + c.edge.key}` });
+          }
+        });
+      }
+      return { cars: traffic.cars.length, hits: [...hits.values()], jams: [...jams.values()], off: [...off.values()].map(o => o.at), jump, spin, minutes, speed: far / n / dt, moving: moving / n };
+    });
+    console.log(`      ${r.cars} vehicles for ${r.minutes} minutes, ${r.speed.toFixed(1)} m/s on average, moving ${(r.moving * 100).toFixed(0)}% of the time`);
+    check(!r.hits.length, `no two vehicles overlap ${r.hits.map(h => `\n        ${h.d.toFixed(2)} m, ${h.n}x: ${h.at}`).slice(0, 14).join('')}`);
+    check(!r.jams.length, `nobody waits more than 45 s ${r.jams}`);
+    check(!r.off.length, `everybody stays on the carriageway ${r.off.slice(0, 12).map(o => '\n        ' + o).join('')}`);
+    check(r.jump < 0.5 && r.spin < 0.2, `no vehicle jumps or snaps round: ${r.jump.toFixed(2)} m, ${r.spin.toFixed(2)} rad`);
+    await page.close();
+  }
+
+  if (want('save')) {
+    console.log('Saves');
+    const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
+    const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+    check(!(await page.evaluate(() => !!window.__valley)), 'the original world is what opens by default');
+    await page.goto(new URL('?world=valley&quiet&at=-140,60', url).href); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const at = await page.evaluate(() => { const v = __valley; v.stop(); v.player.bikeSelected = true; v.guide.to(8, 108, 'Quay Corner'); v.persist(); return [v.player.x, v.player.z]; });
+    await page.goto(new URL('?world=valley&quiet', url).href); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
+    check(Math.hypot(back.x - at[0], back.z - at[1]) < 0.5 && back.bike && back.goal === 'Quay Corner', `place, bicycle and destination come back ${JSON.stringify(back)}`);
+    const after = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'empire-valley-test').sort()));
+    check(after === before, 'the original game\'s storage is untouched');
+    await page.close();
+  }
+  check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 4)}`);
+} finally { await browser.close(); }
+assert.equal(problems.length, 0, `${problems.length} checks failed`);
+console.log('Phase 1 passes');

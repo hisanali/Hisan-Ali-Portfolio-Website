@@ -217,7 +217,9 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
       if (e.span && s > e.span.s0 - 2 && s < e.span.s1 + 2) continue;
       const wide = side > 0 ? e.right : e.left, use: 1 | -1 = wide - e.hw < 1.2 && road ? -side as 1 | -1 : side, w = use > 0 ? e.right : e.left;
       const lat = road ? use * (e.kind === 'lane' ? w - 0.2 : e.hw + 0.36) : use * (w + 0.32), p = net.frame(e, s, lat), y = road ? p.y + KERB : land(p.x, p.z);
-      const ry = Math.atan2(use * p.tz, -use * p.tx);
+      const ry = Math.atan2(use * p.tz, -use * p.tx), over = net.query(p.x, p.z);
+      // Never in another street's carriageway, nor in the middle of a path that joins here.
+      if (over && (road ? over.kerb < 0.12 : over.d < 0.12)) continue;
       flock.add(road ? 'lamp' : 'pathlamp', p.x, y, p.z, ry);
       solids.add(solid(p.x, p.z, 0.1, 0.1));
       if (road) night.fixture(p.x + Math.sin(ry) * 0.66, y + 3.12, p.z + Math.cos(ry) * 0.66, 0.42, 0xffdca4, e.kind === 'road' ? 8.4 : 7.6, 0.9);
@@ -279,12 +281,14 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
     if (d.id === 'airport') continue;
     const near = net.nearest(d.x, d.z, true), e = near.edge, s = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
     if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
-    const side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, p = net.frame(e, s, side * (e.hw + 0.5)), ry = Math.atan2(-p.tx, -p.tz) + 0;
+    const side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);
+    // One post at the kerb with the board overhead, so the pavement stays clear.
+    const post = net.frame(e, s, side * (e.hw + 0.35));
     statics.push(p.x, p.y + KERB, p.z, ry);
-    for (const u of [-0.7, 0.7]) statics.box(0.1, 2.75, 0.1, 0x6d4d38, u, 0, 0, { r: 0.02 });
+    statics.box(0.13, 2.95, 0.13, 0x6d4d38, -side * 0.8, 0, 0, { r: 0.02 });
     statics.box(1.9, 0.56, 0.08, 0x7d5740, 0, 2.2, 0, { r: 0.03 }); statics.box(2.1, 0.09, 0.26, shade(d.tint, -0.1), 0, 2.76, 0, { r: 0.03 });
     statics.pop();
-    solids.add(solid(p.x, p.z, 0.8, 0.08, ry));
+    solids.add(solid(post.x, post.z, 0.1, 0.1));
     for (const back of [0, 1]) {
       const face = signMesh(d.name, '#3b4d46', '#f7e8c6', 1.76, 0.44), a = ry + back * Math.PI;
       face.position.set(p.x + Math.sin(a) * 0.055, p.y + KERB + 2.48, p.z + Math.cos(a) * 0.055); face.rotation.y = a;

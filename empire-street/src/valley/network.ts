@@ -34,6 +34,8 @@ export interface Arm { edge: Edge; atStart: boolean; ux: number; uz: number; ang
 export interface Junction {
   id: string; name: string; x: number; y: number; z: number; foot: boolean; arms: Arm[];
   /** Outlines, clockwise from above: the carriageway and the pavement's outer edge. */
+  /** Where the plan puts it, which every arm's centreline runs to. */
+  node: [number, number];
   kerb: number[]; outer: number[];
   /** Matching corner curves, one for each gap between neighbouring arms. */
   corners: { kerb: number[]; outer: number[] }[];
@@ -297,7 +299,7 @@ export class Network {
         const t = Math.min(trims[i], foot ? 6 : 19, p.edge.length * 0.4);
         if (p.atStart) p.edge.t0 = t; else p.edge.t1 = p.edge.length - t;
       });
-      this.junctions.set(id, { id, name: n.name, x: n.x, y: n.y, z: n.z, foot, arms, kerb: [], outer: [], corners: [], radius: 0 });
+      this.junctions.set(id, { id, name: n.name, x: n.x, y: n.y, z: n.z, node: [n.x, n.z], foot, arms, kerb: [], outer: [], corners: [], radius: 0 });
     }
   }
 
@@ -323,12 +325,23 @@ export class Network {
       j.corners.push({ kerb, outer });
       j.kerb.push(...kerb); j.outer.push(...outer);
     });
+    // The surface fans out from the middle, so on a tight bend that must be the paved shape's own middle.
+    if (!j.foot && polygonDistance(j.kerb, j.x, j.z) > -1.5) {
+      let area = 0, cx = 0, cz = 0;
+      for (let i = 0, n = j.kerb.length; i < n; i += 2) {
+        const x0 = j.kerb[i], z0 = j.kerb[i + 1], x1 = j.kerb[(i + 2) % n], z1 = j.kerb[(i + 3) % n], w = x0 * z1 - x1 * z0;
+        area += w; cx += (x0 + x1) * w; cz += (z0 + z1) * w;
+      }
+      if (Math.abs(area) > 1) { j.x = cx / (3 * area); j.z = cz / (3 * area); }
+    }
     for (let i = 0; i < j.outer.length; i += 2) j.radius = Math.max(j.radius, Math.hypot(j.outer[i] - j.x, j.outer[i + 1] - j.z));
   }
 
   /** Flat at both ends, even slopes between fixed heights, then rounded into gentle crests and dips. */
   private grade(e: Edge, ya: number, yb: number, via: [number, number, number?][]) {
-    const knots: [number, number][] = [[0, ya], [Math.max(0.5, e.t0), ya]];
+    // Level as far as the first and last samples inside the ribbon, so each mouth meets its junction exactly.
+    const lo = Math.ceil(e.t0 / e.step), hi = Math.floor(e.t1 / e.step);
+    const knots: [number, number][] = [[0, ya], [Math.max(0.5, lo * e.step), ya]];
     let from = 0;
     for (const v of via) {
       let best = Infinity, at = from;
@@ -340,7 +353,7 @@ export class Network {
       from = at;
       if (v[2] !== undefined) knots.push([at * e.step, v[2]]);
     }
-    knots.push([Math.min(e.length - 0.5, e.t1), yb], [e.length, yb]);
+    knots.push([Math.min(e.length - 0.5, hi * e.step), yb], [e.length, yb]);
     let k = 0;
     for (let i = 0; i < e.n; i++) {
       const s = i * e.step;
@@ -348,7 +361,6 @@ export class Network {
       const [s0, y0] = knots[k], [s1, y1] = knots[k + 1];
       e.y[i] = y0 + (y1 - y0) * Math.min(1, Math.max(0, (s - s0) / Math.max(1e-6, s1 - s0)));
     }
-    const lo = Math.ceil(e.t0 / e.step), hi = Math.floor(e.t1 / e.step);
     for (let pass = 0; pass < 26; pass++) {
       const old = e.y.slice();
       for (let i = lo + 1; i < hi; i++) e.y[i] = (old[i - 1] + 2 * old[i] + old[i + 1]) / 4;

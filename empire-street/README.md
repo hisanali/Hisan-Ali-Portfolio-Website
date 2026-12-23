@@ -81,11 +81,19 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:shop-stairs` | Walk both flights of stairs in every shop, check the aisles, doors and visitors, check that each kind of business has its own upstairs room and seating, and that fronts and roofs vary: open and closed storeys, and no two neighbours alike (dev server must be running; set `ES_BROWSER=chromium` where WebKit is not installed) |
 | `npm run test:flight` | Check holiday flights: the prompt at the gate, paying the fare and boarding, the take-off and landing, the passport stamp and first-visit bonus, walking on the island and its shoreline, flying home, the map from the island, and reopening a game closed on holiday (dev server must be running) |
 | `npm run test:across` | Check the shops across the road: crossing over, buying Lucky Noodle on its pad, carrying noodles and serving customers who come along the far pavement, staff in all three, travel from the map, the shop the camera follows switching with the side of the road, the claw machine and the plush collection, the map tags, the shops never hiding the player from the camera, and a reload (dev server must be running) |
+| `npm run test:valley` | Check the valley, the new world in development: every road and path joins up, no land shows through, every turn is drivable, then drive, cycle and walk all of it both ways, watch the traffic for 12 minutes and reload (dev server must be running; add parts after `--`, such as `plan land`) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
 | `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
+
+### The valley (in development)
+
+A new, connected world is being built beside the original one. It only exists in the dev server:
+open http://localhost:5183/?world=valley. It keeps its own test save, and the original street,
+its saves and its online rooms are untouched. The plan, flags, keys and progress are in
+[docs/world-rebuild/CHECKLIST.md](docs/world-rebuild/CHECKLIST.md).
 
 ## Controls
 

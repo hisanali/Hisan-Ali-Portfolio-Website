@@ -12,6 +12,8 @@ export const NX = Math.round((BOUNDS.x1 - BOUNDS.x0 + 2 * MARGIN) / GRID) + 1;
 export const NZ = Math.round((BOUNDS.z1 - BOUNDS.z0 + 2 * MARGIN) / GRID) + 1;
 /** How far the land mesh is tucked beneath a road, and how wide the verge that hides it is. */
 const TUCK = 0.5;
+/** Every road and path keeps at least this much air above the land mesh. */
+const CLEAR = 0.06;
 export const VERGE = 1.7;
 export const VERGE_DROP = 0.5;
 
@@ -96,6 +98,29 @@ export class Terrain {
     for (let i = 0; i < n; i++) {
       this.land[i] = base[i] + offset[i];
       this.mesh[i] = this.land[i] - (tucked[i] ? TUCK : 0);
+    }
+    this.clear();
+  }
+
+  /** Three-metre triangles can cut the corner of a steep bend. Lower any that reach a road or path. */
+  private clear() {
+    const press = (x: number, z: number, y: number) => {
+      const over = this.meshHeight(x, z) - (y - CLEAR);
+      if (over <= 0) return;
+      const ix = Math.floor((x - X0) / GRID), iz = Math.floor((z - Z0) / GRID), i = iz * NX + ix;
+      const u = (x - X0) / GRID - ix, v = (z - Z0) / GRID - iz;
+      for (const k of [i, u > v ? i + 1 : i + NX, i + NX + 1]) this.mesh[k] -= over;
+    };
+    for (let pass = 0; pass < 2; pass++) {
+      for (const e of this.net.edges) for (let s = e.t0; s <= e.t1; s += 0.75) {
+        if (e.span && s > e.span.s0 - 0.5 && s < e.span.s1 + 0.5) continue;
+        const c = this.net.frame(e, s, 0);
+        for (let lat = -e.left; lat <= e.right + 0.01; lat += 0.5) press(c.x - c.tz * lat, c.z + c.tx * lat, c.y);
+      }
+      for (const j of this.net.junctions.values()) for (let x = j.x - j.radius; x <= j.x + j.radius; x += 0.45) for (let z = j.z - j.radius; z <= j.z + j.radius; z += 0.45) {
+        const hit = this.net.query(x, z);
+        if (hit?.junction === j && hit.d <= 0.2) press(x, z, j.y);
+      }
     }
   }
 

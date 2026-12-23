@@ -57,13 +57,24 @@ export class Traffic {
     // Arriving on the left of the arm we leave by; leaving on the left of the arm we join.
     const a = this.net.mouth(from, from.edge.spec.lane), b = this.net.mouth(to, -to.edge.spec.lane);
     const ax = -a.tx, az = -a.tz, chord = Math.hypot(b.x - a.x, b.z - a.z), angle = Math.atan2(ax * b.tz - az * b.tx, ax * b.tx + az * b.tz);
-    const k = chord * (0.35 + 0.09 * Math.abs(angle)), line: number[] = [];
-    let length = 0;
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14, m = 1 - t, p = m * m * m, q = 3 * m * m * t, r = 3 * m * t * t, w = t * t * t;
-      const x = p * a.x + q * (a.x + ax * k) + r * (b.x - b.tx * k) + w * b.x, z = p * a.z + q * (a.z + az * k) + r * (b.z - b.tz * k) + w * b.z;
-      if (i) length += Math.hypot(x - line[line.length - 2], z - line[line.length - 1]);
-      line.push(x, z);
+    // Try a few swings through the junction and keep the one whose sweep stays off the kerb and turns widest.
+    let line: number[] = [], length = 0, best = Infinity;
+    for (const swing of [0.35 + 0.09 * Math.abs(angle), 0.3, 0.36, 0.42, 0.48, 0.55]) {
+      const k = chord * swing, l: number[] = [];
+      let run = 0, tight = 0, over = 0.1, was = Math.atan2(ax, az);
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14, m = 1 - t, p = m * m * m, q = 3 * m * m * t, r = 3 * m * t * t, w = t * t * t;
+        const x = p * a.x + q * (a.x + ax * k) + r * (b.x - b.tx * k) + w * b.x, z = p * a.z + q * (a.z + az * k) + r * (b.z - b.tz * k) + w * b.z;
+        if (i) {
+          const px = l[l.length - 2], pz = l[l.length - 1], h = Math.atan2(x - px, z - pz), part = Math.hypot(x - px, z - pz);
+          run += part; tight = Math.max(tight, Math.abs(Math.atan2(Math.sin(h - was), Math.cos(h - was))) / Math.max(0.05, part)); was = h;
+          const s = Math.sin(h), c = Math.cos(h);
+          for (const v of [-1.9, 0, 1.9]) for (const u of [-0.9, 0.9]) over = Math.max(over, this.net.query(x + s * v + c * u, z + c * v - s * u, true)?.kerb ?? 5);
+        }
+        l.push(x, z);
+      }
+      const score = over * 2 + tight;
+      if (score < best - 0.02) { best = score; line = l; length = run; }
     }
     const turn = { line, length, junction: j, from, to, bend: angle };
     this.turns.set(key, turn);

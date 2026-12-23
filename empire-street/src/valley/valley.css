@@ -3,7 +3,7 @@
 .vl button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .vl-place { position: absolute; left: calc(14px + var(--safe-l, 0px)); top: calc(12px + var(--safe-t, 0px)); padding: 8px 14px 9px; background: var(--paper); border-radius: 14px; box-shadow: 0 3px 0 rgba(60, 46, 30, .16), 0 8px 20px rgba(40, 30, 20, .14); max-width: 46vw; }
 .vl-place strong { display: block; font-size: 16px; line-height: 1.2; }
-.vl-place span { display: block; font-size: 12.5px; color: var(--ink-soft); font-weight: 700; }
+.vl-place span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; color: var(--ink-soft); font-weight: 700; }
 .vl-top { position: absolute; right: calc(14px + var(--safe-r, 0px)); top: calc(12px + var(--safe-t, 0px)); display: flex; gap: 8px; }
 .vl-top button, .vl-modes button { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 15px; background: var(--paper); box-shadow: 0 3px 0 rgba(60, 46, 30, .18), 0 8px 18px rgba(40, 30, 20, .14); font-weight: 800; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .vl-top button:active, .vl-modes button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(60, 46, 30, .18); }

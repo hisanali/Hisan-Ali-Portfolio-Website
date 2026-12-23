@@ -433,6 +433,14 @@ over it. Saves are now tied to a game id instead of compared by play time.
 - Shops across the road in Commercial Street, Downtown and the districts beyond.
 - More things to do yourself, like the claw machine: a photo booth, a shooting gallery.
 
+## The world rebuild (in progress)
+
+A compact river valley to explore, built phase by phase behind `?world=valley` in the dev server.
+
+- Phase 1 (done): the master plan, 44 connected roads and 19 paths, four road bridges, traffic,
+  walking, cycling, driving, the map and directions.
+- Phases 2 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling

@@ -107,7 +107,7 @@ export class PlayerCar {
         this.x = x; this.z = z; this.rot = wrap(h);
         return true;
       };
-      if (!go(heading, distance) && !go(this.rot, distance) && !this.glance(distance, others)) {
+      if (!go(heading, distance) && !go(this.rot, distance) && !this.glance(heading, distance, others)) {
         if (heading !== this.rot) go(heading, 0);
         this.stopped = Math.sign(this.speed);
         this.speed = 0;
@@ -120,13 +120,20 @@ export class PlayerCar {
     this.show();
   }
 
-  /** A kerb met at a shallow angle turns the car along itself instead of stopping it dead. */
-  private glance(distance: number, others: Solid[]) {
-    for (const turn of [0.035, -0.035, 0.08, -0.08, 0.15, -0.15]) {
-      const h = this.rot + turn, slow = distance * (1 - Math.abs(turn) * 2.4), x = this.x + Math.sin(h) * slow, z = this.z + Math.cos(h) * slow;
+  /** A kerb met at an angle scrubs the car back towards the road instead of pinning it there. */
+  private glance(want: number, distance: number, others: Solid[]) {
+    const hit = this.net.query(this.x, this.z, true);
+    if (!hit) return false;
+    // Towards the middle of the street, or of the junction.
+    let nx = 0, nz = 0;
+    if (hit.edge) { const f = this.net.frame(hit.edge, hit.s, 0), k = -Math.sign(hit.lat); nx = -f.tz * k; nz = f.tx * k; }
+    else if (hit.junction) { nx = hit.junction.x - this.x; nz = hit.junction.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
+    const steer = THREE.MathUtils.clamp(wrap(want - this.rot), -0.07, 0.07), scrub = THREE.MathUtils.clamp(Math.abs(distance) * 0.7, 0.03, 0.09);
+    for (const push of [0, scrub * 0.4, scrub]) for (const turn of [steer, steer / 2, 0, 0.012, -0.012, 0.035, -0.035, 0.08, -0.08, 0.15, -0.15]) {
+      const h = this.rot + turn, slow = distance * (1 - Math.abs(turn) * 2.4), x = this.x + Math.sin(h) * slow + nx * push, z = this.z + Math.cos(h) * slow + nz * push;
       if (!this.fits(x, z, h, others)) continue;
       this.x = x; this.z = z; this.rot = wrap(h);
-      this.speed *= 1 - Math.abs(turn) * 0.35;
+      this.speed *= 1 - Math.abs(turn) * 0.35 - push * 0.3;
       return true;
     }
     return false;

@@ -198,7 +198,10 @@ export class Valley {
     if (this.nearCar) { p.bikeSelected = p.cycling = false; c.driving = true; c.seat(p); return; }
     if (!fetch) return this.say('Your car is parked elsewhere. Find it on the map.');
     const at = c.space(p.x, p.z, this.traffic.boxes(p.x, p.z, 60));
-    if (at) { c.put(at.x, at.z, at.rot); this.say('Your car is waiting at the kerb'); }
+    if (!at) return;
+    c.put(at.x, at.z, at.rot); this.say('Your car is waiting at the kerb');
+    // Show the way to it, unless directions to somewhere else are already running.
+    if (!this.guide.goal && !this.nearCar) this.guide.to(at.x, at.z, 'your car');
   }
 
   // ---- movement ----------------------------------------------------------------------------------
@@ -289,7 +292,7 @@ export class Valley {
     for (const d of DISTRICTS) { const q = Math.hypot(d.x - p.x, d.z - p.z) / d.r; if (q < best) { best = q; area = d; } }
     const h = Math.floor(this.save.clock * 24), m = Math.floor(this.save.clock * 1440 / 10) * 10 % 60, clock = `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
     const set = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
-    set(this.name, best < 1.7 ? area.name : 'The Valley'); set(this.where, `${road ? road.edge.name + ' · ' : ''}${clock}`);
+    set(this.name, best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${road ? ' · ' + road.edge.name : ''}`);
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
     set(this.carButton.querySelector('span')!, p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
