@@ -28,8 +28,8 @@ function build(o, mats, lantern) {
   const skin = (mat, nu, nv, f, c, su, sv, flip = false) => { const b = K.buf(mat), s = b.u.length, du = q(), dv = q(); K.sheet(mat, nu, nv, flip ? (u, v) => f(1 - u, v) : f, flip && typeof c === 'function' ? (u, v) => c(1 - u, v) : c, null, su, sv); for (let i = s; i < b.u.length; i += 2) { b.u[i] += du; b.u[i + 1] += dv; } };
   /** A squared timber swept along points; w across (x), h up (y) in the frame of the path. */
   const spar = (mat, pts, w, h, c, up = [0, 1, 0]) => { const F = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], t = new V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), U = new V3(...(typeof up === 'function' ? up(i) : up)), s = new V3().crossVectors(U, t).normalize(), n = new V3().crossVectors(t, s), W = typeof w === 'function' ? w(i) : w, H = typeof h === 'function' ? h(i) : h; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [p[0] + s.x * x * W / 2 + n.x * y * H / 2, p[1] + s.y * x * W / 2 + n.y * y * H / 2, p[2] + s.z * x * W / 2 + n.z * y * H / 2]); });
-    let l = q(); for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]) / 2; for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; K.quad(mat, F[i][f], F[i][e], F[i + 1][e], F[i + 1][f], [0.02 + e * 0.1, l, 0.08 + e * 0.1, l + d], e === 0 ? shade(c, 0.6) : c); } l += d; }
-    K.quad(mat, F[0][0], F[0][1], F[0][2], F[0][3], [0, 0, 0.05, 0.05], c); const z = F.at(-1); K.quad(mat, z[1], z[0], z[3], z[2], [0, 0, 0.05, 0.05], c); };
+    let l = q(); for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]) / 2; for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; K.quad(mat, F[i][e], F[i][f], F[i + 1][f], F[i + 1][e], [0.02 + e * 0.1, l, 0.08 + e * 0.1, l + d], e === 0 ? shade(c, 0.6) : c); } l += d; }
+    K.quad(mat, F[0][1], F[0][0], F[0][3], F[0][2], [0, 0, 0.05, 0.05], c); const z = F.at(-1); K.quad(mat, z[0], z[1], z[2], z[3], [0, 0, 0.05, 0.05], c); };
   const ease = t => t * t * (3 - 2 * t), noise = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
 
   // ---- planking: each strake laps the one below, so its lower edge stands proud
@@ -111,7 +111,7 @@ const STEP = 1 / 60;
 export class Boats {
   /** list: { x, z, yaw, L, B, paint, trim, canopy, mast, seed, side, lights, ties:[[x,y,z],[x,y,z]], wall? } */
   constructor(scene, mats, list, lantern, T) {
-    const own = { ...mats, hull: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true }), true), timber: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true }), false), rope: makeRope(mats) };
+    const own = { ...mats, hull: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true, side: THREE.DoubleSide }), true), timber: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true }), false), rope: makeRope(mats) };
     this.list = list.map((o, i) => { const g = build(o, own, lantern); g.position.set(o.x, WATER_Y, o.z); g.rotation.order = 'YXZ'; scene.add(g); return Object.assign(o, { g, i, y: 0, pitch: 0, roll: 0, dx: 0, dz: 0, dw: 0, vy: 0, vp: 0, vr: 0, vx: 0, vz: 0, vw: 0, work: 0.3, zc: 0, off: Math.random() * 0 + i * 1.7, len: null }); });
     this.lines = new Lines(scene, own.rope, list.length * 2); this.t = 0; this.a = new V3(); this.b = new V3(); this.m = new THREE.Matrix4(); this.tris = this.list.reduce((s, b) => s + b.tris, 0);
     for (const o of this.list) { this.place(o); o.len = o.ties.map((t, i) => this.end(o, i, this.a).distanceTo(this.b.set(...t)) * 1.035 + 0.05); } // made fast with a hand's breadth of slack

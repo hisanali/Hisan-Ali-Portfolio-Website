@@ -149,7 +149,7 @@ export function patch(mat, opt = {}) {
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\n${opt.pars || ''}`)
-      .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = applyAir(gl_FragColor.rgb, vWP);`)
+      .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       {
@@ -301,7 +301,7 @@ export class Post {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
     const mk = (f, u, extra) => new THREE.ShaderMaterial({ vertexShader: FSV, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
     this.down = mk(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
-      vec3 s(vec2 o){ vec3 c = min(texture2D(t,vUv+o*px).rgb, vec3(24.0)); if(first>0.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(0.75,2.6,l); c/=1.0+l*0.10; } return c; }
+      vec3 s(vec2 o){ vec3 c = clamp(texture2D(t,vUv+o*px).rgb, 0.0, 24.0); if(first>0.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(0.75,2.6,l); c/=1.0+l*0.10; } return c; }
       void main(){ vec3 c=s(vec2(0.0))*4.0; c+=s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)); gl_FragColor=vec4(c/8.0,1.0); }`,
       { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
     this.up = mk(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float g;
@@ -313,7 +313,7 @@ export class Post {
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
       void main(){ vec2 c=vUv-0.5; float r2=dot(c*vec2(asp,1.0),c*vec2(asp,1.0));
         vec3 col=texture2D(t,vUv).rgb; if(bloom>0.0){ vec2 ca=c*r2*0.0016; col.r=texture2D(t,vUv+ca).r; col.b=texture2D(t,vUv-ca).b; }
-        col += texture2D(b,vUv).rgb*bloom;
+        col = max(col,0.0) + texture2D(b,vUv).rgb*bloom;
         col *= 1.72*(1.0-0.40*smoothstep(0.10,1.0,r2));
         col = aces(col);
         float l=dot(col,vec3(0.2126,0.7152,0.0722));
