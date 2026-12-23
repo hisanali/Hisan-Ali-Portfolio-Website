@@ -74,6 +74,8 @@ export function showroom(s,front,solid,plan) {
     return {at,band,sign,L,window,labels};
   }
   const categories=[['CERAMICS','سيراميك'],['SHOWERS','دشات'],['SANITARY','صحية'],['FAUCETS','خلاطات'],['SINKS','مغاسل']];
+  // Wording on the Gobra plaques, read from the November 2026 street photograph.
+  const gobraLabels=[['CERAMICS','سيراميك'],['SHOWERS','دشاش'],['SANITARY','صحي'],['FAUCETS','حنفيات'],['SINKS','مغسلة']];
   if(plan){
     const F=facade(0);
     const labels=plan.id==='jaalan'?[categories[0],categories[1],categories[3],categories[4],categories[2]]:categories;
@@ -102,13 +104,15 @@ export function showroom(s,front,solid,plan) {
     band(IVORY,c,4.15,7.98,1.42,-0.19,4.25);
     band(GREY,c,4.5,9.40,0.18,-0.05,4.55);
     band(GREY,c,0.36,8.15,0.24,-0.16,0.05);
-    labels(c*1.66,3.64,3.25,0.17,categories.slice(0,2));
-    labels(c,1.8,3.25,0.17,[categories[2]]);
-    labels(c*0.34,3.64,3.25,0.17,categories.slice(3));
+    labels(c*1.66,3.64,3.25,0.17,gobraLabels.slice(0,2));
+    labels(c,1.8,3.25,0.17,[gobraLabels[2]]);
+    labels(c*0.34,3.64,3.25,0.17,gobraLabels.slice(3));
     sign('Bella','#1356ac',L*0.845,7.21,3.45,1.03,0.56);
     sign('bathing luxury','#162443',L*0.845,6.62,2.13,0.30,0.56);
     sign('بيلا','#1356ac',L*0.155,7.23,3.35,1.07,0.56);
-    sign('صناعة الفخامة','#162443',L*0.155,6.62,2.45,0.36,0.56);
+    sign('حمامات فاخرة','#162443',L*0.155,6.62,2.45,0.36,0.56);
+    // Three tilted tiles beside the Arabic name.
+    for(const [u,y] of [[4.0,7.5],[3.55,7.5],[3.55,7.05]]) band(30,u,0.4,y,0.4,0.6,0.08);
     sign('WATER STUDIO','#1356ac',c,6.8,3.64,0.51,0.56);
     band(30,c,0.75,7.46,0.13,0.60,0.10);
     band(30,c-0.28,0.17,7.16,0.51,0.61,0.11);

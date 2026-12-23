@@ -10,7 +10,9 @@ const pads=[
     return [Math.round(p.x),Math.round(p.z),extent(0),extent(1),p.base,60];
   }),
   ...Object.values(bellaPlans).map(p=>[Math.round(p.x),Math.round(p.z),45,45,p.base,45]),
-  [247271,-235365,29,41,5.55,34],
+  // Both sides of 18 November Street at Gobra. The elevation model carries the
+  // roofs here; 4.3 m is the open ground east and north of the block.
+  [247245,-235397,71,73,4.3,34],
   [216825,-241144,78,96,38.7,32],
   [263660,-234854,85,46,35.5,48],
   [-190158,490053,166,115,13.9,65],
