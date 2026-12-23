@@ -8,6 +8,9 @@ import { Builder, MAT } from './builder';
 // Instanced, pooled rendering for every small physical object: products on trays,
 // stacks carried by characters, flying items and cash bundles.
 
+// The display version stays large enough to read across the counter.
+export const handBurgerScale=.58;
+const carriedHeight=(kind:ItemKind)=>kind==='burger'?.225*handBurgerScale:ITEM_HEIGHT[kind];
 export const ITEM_HEIGHT: Record<ItemKind, number> = {
   burger: 0.2, coffee: 0.3, beans: 0.25, croissant: 0.17, dough: 0.15, pizza: 0.075, bread: 0.19, donut: 0.13,
   produce: 0.22, fruit: 0.17, milk: 0.3, snack: 0.13, icecream: 0.3, shake: 0.31, soap: 0.26, wax: 0.16,
@@ -697,7 +700,7 @@ export class CarryStack {
   /** Top of the stack in world space (where the next item lands). */
   top(baseX: number, baseY: number, baseZ: number, out: THREE.Vector3): THREE.Vector3 {
     let y = baseY;
-    for (const it of this.items) y += ITEM_HEIGHT[it.kind];
+    for (const it of this.items) y += carriedHeight(it.kind);
     return out.set(baseX, y, baseZ);
   }
 
@@ -726,10 +729,10 @@ export class CarryStack {
       if (!basket) {
         px = it.x;
         pz = it.z;
-        y += ITEM_HEIGHT[it.kind];
+        y += carriedHeight(it.kind);
       }
       const shown = visible && (!basket || i === this.items.length - 1);
-      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, shown ? 1 : 0);
+      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, shown ? (it.kind==='burger'?handBurgerScale:1) : 0);
     }
   }
 

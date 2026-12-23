@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/game';
 import type { SaveData } from '../core/state';
 import { bus } from '../core/state';
-import { ITEM_HEIGHT, type Flights, type ItemPool } from '../gfx/items';
+import { handBurgerScale, ITEM_HEIGHT, type Flights, type ItemPool } from '../gfx/items';
 import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look } from '../gfx/characters';
 import type { Bubbles } from '../gfx/labels';
@@ -1070,7 +1070,7 @@ export class OnlineRoom {
         const burger=kind==='burger'&&!pose.sitting&&!pose.mealTray&&!pose.groceryBasket;
         const front = table ? 0.68 : look.scale * (burger?burgerHold.front:.46);
         const itemY = table ? TRAY_TABLE_Y : y + look.scale * (pose.sitting ? 0.68 : burger?burgerHold.height:.74);
-        this.pool.set(kind, item.slot, x + Math.sin(rot) * front, itemY, z + Math.cos(rot) * front, rot);
+        this.pool.set(kind, item.slot, x + Math.sin(rot) * front, itemY, z + Math.cos(rot) * front, rot, burger?handBurgerScale:1);
       }
     }
     for (const car of scene.cars) {

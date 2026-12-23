@@ -135,6 +135,6 @@ export function bicycleCrank(b: Builder) {
   for (const side of [-1, 1]) {
     const z = -side * 0.1;
     tube(b, [side * 0.085, 0, 0], [side * 0.085, 0, z], 0.012, steel);
-    b.box(0.085, 0.022, 0.061, tyre, side * 0.12, -0.011, z, { r: 0.009 });
+    tube(b,[side*.085,0,z],[side*.12,0,z],.009,steel);
   }
 }

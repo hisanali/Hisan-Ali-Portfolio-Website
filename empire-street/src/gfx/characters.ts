@@ -171,7 +171,7 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 type PartName =
   | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
+  | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   ...cuts.map(name=>({name,per:1,shadow:true})),
@@ -182,7 +182,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   ...woodlandParts.map(name=>({name,per:2,shadow:true})),
   ...(['coat','wrap','boot','pinafore','pleats'] as const).map(name=>({name,per:name==='boot'?2:1,shadow:true})),
   { name:'umbrella',per:1,shadow:true },
-  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
+  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name:'bikePedal',per:2,shadow:false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'pup', per: 1, shadow: true }, { name: 'paw', per: 5, shadow: false }, { name: 'lead', per: 1, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true }, { name: 'hazelHead', per: 1, shadow: true }, { name: 'umberHead', per: 1, shadow: true },
@@ -261,6 +261,11 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
     case 'bikeFork':
       bicycleFork(b);
       return b.geometry().translate(0, 0, -STEER_Z);
+    case 'bikePedal':
+      b.box(.098,.022,.076,0x293137,0,-.011,0,{r:.007});
+      b.box(.01,.012,.052,0xefaa43,.046,-.006,0);
+      b.box(.01,.012,.052,0xefaa43,-.046,-.006,0);
+      break;
     case 'bikeCrank': bicycleCrank(b); break;
     case 'bikeWheel': bicycleWheel(b); break;
     case 'dumbbell':
@@ -389,8 +394,8 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
         const z=(i-1.5)*.019;
         cord(b,[[0,-.021,z],[-side*.047,-.016,z],[-side*(.075+.01*Math.sin(i)),-.009,z]],.011,W,.76,5);
       }
-      b.sphere(.011, W,side*.061,.046,.027);
-      cord(b,[[side*.022,-.022,.014],[side*.053,.003,.021],[side*.061,.046,.027]],.016,W,.74,6);
+      b.sphere(.011, W,side*.047,.04,.027);
+      cord(b,[[side*.022,-.022,.014],[side*.042,.003,.021],[side*.047,.04,.027]],.016,W,.74,6);
       break;
     }
     case 'hand': {
@@ -533,7 +538,7 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
   return out.multiplyMatrices(parent, local);
 }
 
-export const burgerHold={height:.95,front:.38};
+export const burgerHold={height:.96,front:.31};
 const palm=new THREE.Matrix4(),shoulder=new THREE.Vector3(),wrist=new THREE.Vector3();
 const bend=new THREE.Vector3(),axis=new THREE.Vector3(),pole=new THREE.Vector3();
 const downArm=new THREE.Vector3(0,-1,0),along=new THREE.Vector3();
@@ -694,6 +699,10 @@ export class CharacterRenderer {
     this.add('bikeWheel', 0xffffff, lower);
     xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
     this.add('bikeCrank', 0xffffff, joint);
+    for(const side of [-1,1]){
+      xform(lower,joint,side*.12,0,-side*.1,-pose.pedal!,0,0);
+      this.add('bikePedal',0xffffff,lower);
+    }
   }
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3, leftHand?: THREE.Vector3) {
@@ -757,7 +766,7 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.042 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const kit=!!look.kit;
@@ -908,8 +917,8 @@ export class CharacterRenderer {
       let knee: number;
       if (cycling) {
         const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
-        const down = HIP + SADDLE_LIFT - (0.34 - Math.sin(phase) * 0.10);
-        const forward = 0.13 + Math.cos(phase) * 0.10;
+        const down = HIP + SADDLE_LIFT - (.391 - Math.sin(phase) * 0.10);
+        const forward = .077 + Math.cos(phase) * 0.10;
         const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
         thigh = -Math.atan2(forward, down) - bend;
         knee = 2 * bend;
@@ -938,12 +947,12 @@ export class CharacterRenderer {
         thigh=-Math.atan2(forward,down)-bend;
         knee=2*bend;
       }
-      xform(joint, root, side * HIP_X * (cycling?1:kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands?side*.15*still:0, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
+      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands?side*.15*still:0, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
       joint.scale(s.set(1,1+rise/HIP,1));
       this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint);
       xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
       this.add(kit?'kitShin':'legL', kit?0xffffff:shinColor, lower);
-      if(!sitting && !pose.water){
+      if((cycling||!sitting) && !pose.water){
         xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
         xform(lower,joint,0,THIGH,0,0,0,0);
       }
@@ -970,7 +979,7 @@ export class CharacterRenderer {
           wrist.set(0,.035,-.024).applyMatrix4(palm);
         }else{
           palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
-          xform(palm,palm,side*.143/sc,burgerHold.height,burgerHold.front,0,0,0);
+          xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,0,0,0);
           wrist.set(side*.019,-.02,-.034).applyMatrix4(palm);
         }
         reachGrip(side,sc);

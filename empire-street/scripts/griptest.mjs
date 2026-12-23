@@ -22,7 +22,7 @@ try{
         hands.forEach((hand,i)=>{
           const side=i?-1:1;
           let want;
-          if(pose.carrying)want=new T.Vector3(side*.143,.95*look.scale,.38*look.scale);
+          if(pose.carrying)want=new T.Vector3(side*.068,.96*look.scale,.31*look.scale);
           else if(pose.carSeat)want=new T.Vector3(-.39+side*.143,1.02,.34).applyEuler(new T.Euler(0,0,.13));
           else{
             want=new T.Vector3(side*HANDLE.x,HANDLE.y,HANDLE.z-HANDLE.length/2-STEER_Z);
