@@ -131,6 +131,7 @@ export class HomeCars {
   private cars = new Map<number, Car>();
   private baysDirty = true;
   private speed = 0;
+  private stoppedDirection = 0;
   dashboard:Dashboard;
   private steering = 0;
   private reversing = false;
@@ -463,6 +464,7 @@ export class HomeCars {
       this.place(driver, c, 'driver');
       if (this.mine(owner)) {
         this.speed = 0;
+        this.stoppedDirection = 0;
         this.steering = 0;
         this.reversing = false;
       }
@@ -674,6 +676,19 @@ export class HomeCars {
       this.request('park', c);
       return true;
     }
+    // A held pedal must not keep restarting the motor against the same bumper.
+    // Probe ahead only in the blocked direction so reverse remains immediate.
+    if (this.stoppedDirection && Math.sign(target)!==this.stoppedDirection) this.stoppedDirection=0;
+    if (!isBoat(c.bay) && Math.abs(this.speed)>.0001) {
+      const direction=Math.sign(this.speed);
+      const probe=direction*(Math.abs(this.speed)*dt+(this.stoppedDirection?.68:.24));
+      const next=vehicleBody({...c,x:c.x+Math.sin(heading)*probe,z:c.z+Math.cos(heading)*probe,rot:heading});
+      const from=vehicleBody(c);
+      if(this.game.street.blocksVehicle(next,from)||this.blocksVehicle(next,from,c.owner)){
+        this.stoppedDirection=direction;
+        this.speed=0;
+      }else this.stoppedDirection=0;
+    }
     const distance = this.speed * dt;
     if (Math.abs(distance) > 0.00001) {
       const x = c.x + Math.sin(heading) * distance,
@@ -699,7 +714,7 @@ export class HomeCars {
       }
     }
     const turn=steer || Math.sin(startRot-c.rot)/dt*Math.sign(this.speed);
-    if(!isBoat(c.bay))this.dashboard.tick(c,dt,Math.hypot(c.x-startX,c.z-startZ),this.speed,turn,input.braking || braking && Math.abs(this.speed)>.2);
+    if(!isBoat(c.bay))this.dashboard.tick(c,dt,Math.hypot(c.x-startX,c.z-startZ),this.speed,turn,!!this.stoppedDirection || input.braking || braking && Math.abs(this.speed)>.2);
     this.place(p, c, 'driver');
     p.vx = Math.sin(c.rot) * this.speed;
     p.vz = Math.cos(c.rot) * this.speed;
@@ -750,8 +765,11 @@ export class HomeCars {
   trafficLimit(x: number) {
     let limit = -Infinity;
     for (const c of this.cars.values()) {
-      if (c.mesh.visible && Math.abs(c.z - ROAD.westbound) < 2.45 && c.x <= x)
-        limit = Math.max(limit, Math.min(x, c.x + 4.2));
+      if (!c.mesh.visible || isBoat(c.bay) || c.x>x || x-c.x>24) continue;
+      const {length,width,rot}=vehicleBody(c);
+      const sin=Math.abs(Math.sin(rot)),cos=Math.abs(Math.cos(rot));
+      if (Math.abs(c.z-ROAD.westbound)<.99+width*cos+length*sin)
+        limit=Math.max(limit,c.x+length*sin+width*cos+2.75);
     }
     return limit;
   }

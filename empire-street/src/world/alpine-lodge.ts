@@ -1,3 +1,4 @@
+import {spruce} from '../gfx/understory';
 import * as THREE from 'three';
 import {Builder} from '../gfx/builder';
 import {NightBuilder} from '../gfx/night';
@@ -73,8 +74,7 @@ export function alpineLodge(scene:THREE.Scene, solid:AABB[]){
     }
     for(let j=0;j<4;j++){
       const x=-550+side*(2.2+j*.82),z=-27-j%2;
-      b.cyl(.12,.24,2.1,wood,x,y,z);
-      for(let k=0;k<3;k++)b.cyl(.04,1.3-k*.22,2.4,k%2?0x246154:0x174939,x,y+.7+k*.85,z,{seg:8});
+      spruce(b,x,y,z,.76+.1*j);
     }
   }
   for(let i=-8;i<=8;i++){

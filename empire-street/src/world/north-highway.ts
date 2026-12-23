@@ -108,15 +108,17 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
       for(let i=0;i<cars.length;i++){
         const car=cars[i],mesh=car.mesh,p=mesh.position;
         const gap=(length+cars[(i+1)%cars.length].d-car.d)%length;
-        const ahead=at(car.d+Math.min(7,3+car.speed*.5));
+        const ahead=at(car.d+Math.min(7,1.6+car.speed*car.speed/20));
+        const near=at(car.d+(car.speed===0?1.35:.74)+car.speed*dt);
         const crossing=(q:Point)=>Math.hypot(q.x-ahead.x,q.z-ahead.z)<2.75;
         const slow=Math.min(p.x-start,end-p.x)<9;
-        const stop=gap<7||!!(player&&crossing(player))||friends?.some(crossing)||blocked(mesh,ahead.x,ahead.z,ahead.rot);
-        const target=stop?0:slow?3:residential?5.6:r>3?8:10;
+        const stop=gap<(car.speed===0?6.7:5.6)||!!(player&&crossing(player))||friends?.some(crossing)||blocked(mesh,ahead.x,ahead.z,ahead.rot);
+        const cruise=slow?3:residential?5.6:r>3?8:10;
+        const target=stop?0:Math.min(cruise,Math.sqrt(16*Math.max(0,gap-5.6)));
         car.speed+=THREE.MathUtils.clamp(target-car.speed,-11*dt,3*dt);
         const distance=(car.d+car.speed*dt)%length;
         const next=at(distance);
-        if(blocked(mesh,next.x,next.z,next.rot))car.speed=0;
+        if(blocked(mesh,near.x,near.z,near.rot)||blocked(mesh,next.x,next.z,next.rot))car.speed=0;
         else{
           car.d=distance;mesh.position.set(next.x,-.12,next.z);mesh.rotation.y=next.rot;
         }

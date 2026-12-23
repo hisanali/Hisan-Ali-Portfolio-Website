@@ -146,7 +146,7 @@ const TERRAZZO = 0xf1e4e8;
 const TERRAZZO_D = 0xe2cfd5;
 const TARMAC = 0x737a87;
 
-interface Traffic { mesh: THREE.Mesh; x: number; speed: number; bounds: AABB }
+interface Traffic { velocity:number; mesh: THREE.Mesh; x: number; speed: number; bounds: AABB }
 interface RoadUser { x: number; z: number; passenger: boolean }
 
 function carBounds(x: number, z: number): AABB {
@@ -323,7 +323,7 @@ export class Street {
       mesh.rotation.y = -Math.PI / 2;
       mesh.add(vehicleLamps('car', 0.01));
       const x = -30 + i * 42;
-      const t = { mesh, x, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
+      const t = { mesh, x, velocity:0, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
       this.roadVehicles.push(t.bounds);
       mesh.position.set(t.x, -0.12, ROAD.westbound);
       this.traffic.push(t);
@@ -1568,6 +1568,7 @@ export class Street {
     this.plough = x;
   }
 
+  homeVehicleBlocked?: (next:Body,from?:Body)=>boolean;
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
@@ -1611,8 +1612,10 @@ export class Street {
     for (const t of this.traffic) {
       if (t.x >= playerX - reach && t.x <= playerX + 2*reach) continue;
       while (this.traffic.some(other => other !== t && Math.abs(other.x-entry)<7) ||
+        this.homeVehicleBlocked?.(meshBody(t.mesh,entry,ROAD.westbound,t.mesh.rotation.y)) ||
         this.blocksVehicle(meshBody(t.mesh,entry,ROAD.westbound,t.mesh.rotation.y),undefined,t.mesh,t.bounds)) entry += 9;
       t.x = entry;
+      t.velocity=0;
       t.speed = 5 + Math.random() * 3;
       entry += 14 + Math.random() * 10;
     }
@@ -1624,15 +1627,22 @@ export class Street {
       limit = Math.max(limit, yieldingLimit(t.x, rider));
       if (friends) for (const friend of friends) limit = Math.max(limit, yieldingLimit(t.x, friend));
       for(const s of this.signals) if(s.stop && t.x>=s.x+4.55) limit=Math.max(limit,s.x+4.55);
-      const speed=Math.min(t.speed,Math.sqrt(8*Math.max(0,t.x-limit)));
-      const proposedX = Math.min(t.x, Math.max(t.x - speed * dt, limit));
-      const next = meshBody(t.mesh,proposedX,ROAD.westbound,t.mesh.rotation.y);
-      if (!this.blocksVehicle(next,boxBody(t.bounds),t.mesh,t.bounds)) t.x = proposedX;
+      const target=Math.min(t.speed,Math.sqrt(8*Math.max(0,t.x-limit)));
+      const old=t.velocity;
+      t.velocity=Math.min(target,old+3*dt);
+      const from=meshBody(t.mesh,t.x,ROAD.westbound,-Math.PI/2);
+      const blocked=(step:number)=>{
+        const next={...from,x:from.x-step};
+        return this.blocksVehicle(next,from,t.mesh,t.bounds)||this.homeVehicleBlocked?.(next,from);
+      };
+      // Service vehicles can turn across the lane between two traffic ticks.
+      if(t.velocity>0 && blocked(t.velocity*dt+(old===0?1.1:.62)))t.velocity=0;
+      t.x-=Math.min(t.velocity*dt,Math.max(0,t.x-limit));
       t.bounds.x0 = t.x - 1.85;
       t.bounds.x1 = t.x + 1.85;
       ahead = t.x;
       sweepGlass(t.mesh,this.raining && Math.abs(playerX-t.x)<45,seconds);
-      setCarSignals(t.mesh,false,1-speed/t.speed);
+      setCarSignals(t.mesh,false,t.velocity<old || t.velocity===0 ? 1 : 0);
       placeRoadCar(t.mesh,t.x,ROAD.westbound,-Math.PI/2);
     }
   }

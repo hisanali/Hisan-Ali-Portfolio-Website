@@ -1,3 +1,4 @@
+import {relief,skyline} from '../gfx/alpine-relief';
 import {gradedRoad} from './ridge';
 import {roadSurface} from '../gfx/surfaces';
 import {drift,spruce,tussock} from '../gfx/understory';
@@ -108,17 +109,39 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
     if(z>=-69&&z<=49)block(x,z,.25,.25);
     if(i%3===0)b.sphere(1.3,0x81907c,x+.8,height(x)-.42,z,{seg:6,rings:4,sy:.75});
   }
+  const peaks=new Builder();
   for(let i=0;i<32;i++){
     const x=-222-15*i,z=-96+random()*7,h=17+random()*38;
     for(const bank of [z,83]){
       const base=height(x)-6;
-      b.cyl(8,29,h,i%2?0x576774:0x68797e,x,base,bank,{seg:7,sx:1.46});
-      b.cyl(.15,8.1,h*.32,0xf4f5eb,x,base+h,bank,{seg:7,sx:1.46});
-      b.cyl(2.4,19,h*.75,0x516968,x+5,base,bank*.91,{seg:6,sx:1.5});
+      relief(peaks,x,base,bank,34,h*(bank>0?1.24:1.35),bank>0?23:19);
+      relief(peaks,x+6,base,bank>0?72:-82,24,h*.48,11,false);
     }
+  }
+  scene.add(skyline(peaks));
+  // Plant beyond the hairpin verge. No changes to the obstacle RNG stream.
+  for(let i=0;i<92;i++){
+    const x=-232-4.3*i, z=-69.8-1.4*Math.sin(i*.72);
+    if(i%7<2)continue;
+    pine(x,z,.71+.51*Math.sin(i*1.72)**2);
+    if(i%3===0)pine(x+1.6,z+.7,.53);
   }
   // Graded meadow between the two hairpins. Leave the centre of the pass open.
   const meadow=(x:number)=>height(x)-.045;
+  // Ribbon the verge with small drifts. Check every leg of the switchback,
+  // since the inside of one turn can face the outside of another.
+  for(let i=3;i<edges.length-3;i+=3){
+    const side=Math.cos(i*2.17)>0?1:-1;
+    const {x,y:z}=edges[i](side*(7.5+.45*Math.sin(i)));
+    if(z>-3||Math.abs(x+486)<25&&z>-57||samples.some(p=>(p.x-x)**2+(p.y-z)**2<49))continue;
+    tussock(b,x,z,1.85,meadow);
+    if(i%2)drift(b,x,meadow(x),z,1.14,'alpine',meadow);
+    if(i%5===0)for(let j=-1;j<=1;j++){
+      const px=x+.43*j;
+      b.sphere(.39-.1*Math.abs(j),j===0?0x868572:0xabad89,px,meadow(px)-.11,z+.15*j,
+        {sy:.76,seg:6,rings:4,ry:j+i});
+    }
+  }
   for(let k=0;k<46;k++){
     const x=-402+k*2.18,z=-24+Math.sin(k*1.87)*3.26;
     const y=meadow(x);

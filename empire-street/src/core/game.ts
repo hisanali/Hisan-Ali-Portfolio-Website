@@ -339,6 +339,7 @@ export class Game {
     this.input.onTap = (x,y) => this.homeCars.tap(x,y);
     this.street.updateHighway=northHighway(this.stage.scene,this.street,this.vehicleBlocked,this.stage.roadWetness);
     this.street.updateBay=bayTraffic(this.stage.scene,this.street,this.vehicleBlocked);
+    this.street.homeVehicleBlocked = (next,from) => this.homeCars.blocksVehicle(next,from);
     this.street.homeCarLimit = x => this.homeCars.trafficLimit(x);
     // A soft ring on the ground keeps the player easy to find when the camera is far out.
     this.ring = new THREE.Mesh(
