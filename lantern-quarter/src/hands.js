@@ -39,7 +39,7 @@ export class Act {
     for (const k of ['R', 'L']) { const h = this[k], u = ease((h.t += dt) / h.ramp), o = h.from; if (!h.to) { h.w = o.w * (1 - u); h.c.copy(o.c); h.far = 0; continue; } const t = typeof h.to === 'function' ? h.to(h.t) : h.to;
       if (t.own) { T.set(...t.at); F.set(...t.f); L.set(...t.s); } else { this.own(t.at, T); F.set(...t.f).applyQuaternion(this.mq).applyQuaternion(this.inv); L.set(...t.s).applyQuaternion(this.mq).applyQuaternion(this.inv); }
       q.setFromRotationMatrix(basis(M, F, L)); h.ax = t.ax ?? 0; h.fix = t.fix; if (o.w < 0.02) { h.c.copy(T); h.q.copy(q); h.w = u; h.curl = t.curl; h.r = t.r; continue; }
-      h.w = o.w + (1 - o.w) * u; const d = o.c.distanceTo(T); h.c.lerpVectors(o.c, T, u); if (typeof h.to !== 'function' || u < 1) h.c.y += Math.sin(PI * u) * Math.min(0.1, d * h.arc); h.q.slerpQuaternions(o.q, q, u); h.curl = o.curl + (t.curl - o.curl) * u; h.r = o.r + (t.r - o.r) * u; }
+      h.w = o.w + (1 - o.w) * u; const d = o.c.distanceTo(T); h.c.lerpVectors(o.c, T, u); if (typeof h.to !== 'function' || u < 1) h.c.y += Math.sin(PI * u) * Math.min(0.1, d * h.arc); if (this.edge && u < 1) this.round(h.c, o.c, T, u); h.q.slerpQuaternions(o.q, q, u); h.curl = o.curl + (t.curl - o.curl) * u; h.r = o.r + (t.r - o.r) * u; }
   }
   body(dt) {
     const p = this.p, W = p.W, A = p.rig.at, par = p.rig.par, bn = p.bones, w = this.want, k = 5; this.lean = damp(this.lean, w.lean, k, dt); this.twist = damp(this.twist, w.twist, k, dt); this.nod = damp(this.nod, w.nod, k, dt); this.tilt = damp(this.tilt, w.tilt, k, dt);
@@ -56,9 +56,10 @@ export class Act {
   reach(k) {
     const h = this[k], p = this.p, W = p.W, A = p.rig.at, bn = p.bones, par = p.rig.par, e = k === 'L', sg = e ? 1 : -1, iC = A[k + 'Clavicle'], iU = A[k + 'UpperArm'], iF = A[k + 'Forearm'], iH = A[k + 'Hand'], S = W[iU].p, set = (i, w) => { bn[i].quaternion.copy(qi.copy(W[par[i]].q).invert()).multiply(w); }, w = h.w;
     { const g = (this.lean + this.bend.z + (p.squat?.tip || 0)) * 0.95 * (1 - w); if (Math.abs(g) > 0.01) { q.setFromAxisAngle(X, -g); set(iU, q2.copy(W[iU].q).premultiply(q)); p.fk(); } } // an arm with nothing to do hangs, however far the back is bent
+    if (this.edge && w < 1) { this.off(iU, iH, set, 1); } // and it hangs on this side of the counter, not in it
     if (w > 0.002) {
-      const l1 = S.distanceTo(W[iF].p), l2 = W[iF].p.distanceTo(W[iH].p); this.wrist(h, S, l1, l2, sg); T.copy(WR); if (w < 1) T.lerpVectors(W[iH].p, T, w);
-      { const C = W[iC].p, l = S.distanceTo(W[iF].p) + W[iF].p.distanceTo(W[iH].p), far = clamp(T.distanceTo(S) - l * 0.93, 0, 0.1) * w; if (far > 1e-4) { a.subVectors(S, C).normalize(); b.subVectors(T, S).setLength(far).add(S).sub(C).normalize(); q2.setFromUnitVectors(a, b).multiply(W[iC].q); set(iC, q2); p.fk(); this.again(); T.copy(WR); if (w < 1) T.lerpVectors(W[iH].p, T, w); } }
+      const l1 = S.distanceTo(W[iF].p), l2 = W[iF].p.distanceTo(W[iH].p); this.wrist(h, S, l1, l2, sg); T.copy(WR); this.rise(W[iH].p, w);
+      { const C = W[iC].p, l = S.distanceTo(W[iF].p) + W[iF].p.distanceTo(W[iH].p), far = clamp(T.distanceTo(S) - l * 0.93, 0, 0.1) * w; if (far > 1e-4) { a.subVectors(S, C).normalize(); b.subVectors(T, S).setLength(far).add(S).sub(C).normalize(); q2.setFromUnitVectors(a, b).multiply(W[iC].q); set(iC, q2); p.fk(); this.again(); T.copy(WR); this.rise(W[iH].p, w); } }
       c.subVectors(T, S); let D = c.length(); h.far = D / (l1 + l2); h.way.copy(T); h.short = Math.max(0, D - (l1 + l2) * 0.995); D = Math.min(D, (l1 + l2) * 0.995); c.normalize(); T.copy(S).addScaledVector(c, D);
       const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), r = Math.sqrt(Math.max(0, l1 * l1 - u * u)); pole.set(sg * 0.62, -1, -0.35).normalize(); if (w < 1) { b.subVectors(W[iF].p, S).normalize(); pole.lerp(b, 1 - w); } pole.addScaledVector(c, -pole.dot(c)).normalize(); pole.applyAxisAngle(c, h.sw * w); E.copy(S).addScaledVector(c, u).addScaledVector(pole, r);
       q1.setFromUnitVectors(a.subVectors(W[iF].p, S).normalize(), b.subVectors(E, S).normalize()); a.subVectors(W[iH].p, W[iF].p).normalize(); W[iU].q.premultiply(q1); q2.setFromUnitVectors(a.applyQuaternion(q1), b.subVectors(T, E).normalize()); W[iF].q.premultiply(q1).premultiply(q2);
@@ -73,6 +74,17 @@ export class Act {
     // where the palm really ended up, in the world
     this.palm(k, M); F.setFromMatrixColumn(M, 0); L.setFromMatrixColumn(M, 1); N.crossVectors(F, L); if (!e) N.negate(); const m = p.mesh; h.at.copy(W[iH].p).addScaledVector(F, PALM).addScaledVector(N, SKIN + h.r).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position); q.setFromRotationMatrix(M); h.aq.copy(m.quaternion).multiply(q); if (w > 0.002) q.slerp(h.q, w); h.dq.copy(m.quaternion).multiply(q); this.follow(k);
   }
+  /** Someone at work behind a counter keeps an idle arm clear of it: `edge` is { z, y }, its near edge and its top in the script's own space. */
+  off(iU, iH, set, k) {
+    const p = this.p, W = p.W, S = W[iU].p, H = W[iH].p; this.own([0, this.edge.y, this.edge.z], a); b.set(0, 0, 1).applyQuaternion(this.mq).applyQuaternion(this.inv); c.subVectors(H, W[p.rig.par[iH]].p).normalize().multiplyScalar(0.17).add(H);
+    const deep = c.clone().sub(a).dot(b) + 0.05, low = clamp((a.y + 0.10 - c.y) / 0.12, 0, 1); if (deep <= 0 || !low) return; const g = Math.min(0.75, Math.asin(Math.min(0.9, deep / Math.max(0.2, S.y - c.y)))) * low * k; q.setFromAxisAngle(a.crossVectors(UP, b).normalize(), g); set(iU, q2.copy(W[iU].q).premultiply(q)); p.fk();
+  }
+  /** From under the counter to the top of it, or back: out past the edge and round, never up through the boards. */
+  round(at, from, to, u) {
+    this.own([0, this.edge.y, this.edge.z], a); if (from.y < a.y - 0.08 === to.y < a.y - 0.08) return; b.set(0, 0, 1).applyQuaternion(this.mq).applyQuaternion(this.inv); const deep = c.copy(at).sub(a).dot(b) + 0.10, y = clamp((at.y - a.y + 0.34) / 0.12, 0, 1) * clamp((a.y + 0.14 - at.y) / 0.10, 0, 1); if (deep > 0) at.addScaledVector(b, -deep * ease(y) * Math.min(1, Math.sin(PI * u) * 2.2));
+  }
+  /** Between hanging and working: at a counter the hand comes up first and then over, and goes back the same way. */
+  rise(from, w) { if (w >= 1) return; if (!this.edge) { T.lerpVectors(from, T, w); return; } const y = from.y + (T.y - from.y) * (1 - Math.pow(1 - w, 3)); T.lerpVectors(from, T, Math.pow(w, 2.3)); T.y = y; }
   /** A wrist only bends so far. What is held stays where the work needs it; the hand goes round it, and the elbow out or in, until hand and forearm
    *  lie in an easy line. Leaves the wrist's place in WR and the way the hand is turned in HQ. */
   wrist(h, S, l1, l2, sg) {
