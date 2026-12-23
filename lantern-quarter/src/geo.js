@@ -1,7 +1,7 @@
 // Merges thousands of small parts into a few chunked meshes per material.
 import * as THREE from '../vendor/three.module.js';
 
-const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, rope: 1 };
+const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, rope: 1, meat: 1, ticket: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -99,8 +99,8 @@ export class Kit {
   }
   /** Merge a ready-made, vertex-coloured geometry. */
   geo(mat, g, x, y, z, s, color = 0xffffff, rot) {
-    this.push(x, y, z, rot?.[1] || 0, rot?.[0] || 0, rot?.[2] || 0); const B = this.buf(mat), o = B.p.length / 3, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; _c.set(color); const { r, g: gr, b } = _c, S = Array.isArray(s) ? s : [s, s, s];
-    for (let i = 0; i < p.count; i++) this.vert(B, p.getX(i) * S[0], p.getY(i) * S[1], p.getZ(i) * S[2], n.getX(i), n.getY(i), n.getZ(i), 0, 0, r * (c ? c.getX(i) : 1), gr * (c ? c.getY(i) : 1), b * (c ? c.getZ(i) : 1));
+    this.push(x, y, z, rot?.[1] || 0, rot?.[0] || 0, rot?.[2] || 0); const B = this.buf(mat), o = B.p.length / 3, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, t = g.attributes.uv; _c.set(color); const { r, g: gr, b } = _c, S = Array.isArray(s) ? s : [s, s, s];
+    for (let i = 0; i < p.count; i++) this.vert(B, p.getX(i) * S[0], p.getY(i) * S[1], p.getZ(i) * S[2], n.getX(i), n.getY(i), n.getZ(i), t ? t.getX(i) : 0, t ? t.getY(i) : 0, r * (c ? c.getX(i) : 1), gr * (c ? c.getY(i) : 1), b * (c ? c.getZ(i) : 1));
     if (g.index) for (let i = 0; i < g.index.count; i++) B.i.push(o + g.index.getX(i)); else for (let i = 0; i < p.count; i++) B.i.push(o + i); this.tris += (g.index ? g.index.count : p.count) / 3; this.pop();
   }
   /** Tube through local points. */
