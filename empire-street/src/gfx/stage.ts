@@ -123,6 +123,7 @@ export class Stage {
   behind = false;
   // Development character preview releases to the normal chase camera on movement.
   kitPreview=false;
+  castCloseup=false;
   private kitBlend=0;
   private boom = 0;
   private boomHold=0;
@@ -398,9 +399,10 @@ export class Stage {
     this.focus.z=z;
     this.focusY += (y-this.focusY)*(first?1:1-Math.exp(-dt*8));
 
-    const distance=THREE.MathUtils.lerp(flat,2.8,mix);
-    const height=THREE.MathUtils.lerp(lift,1.32,mix);
-    const target=THREE.MathUtils.lerp(aim,.92,mix);
+    const portrait=import.meta.env.DEV&&this.castCloseup;
+    const distance=THREE.MathUtils.lerp(flat,portrait?(cam.aspect<1?1.55:1.22):2.8,mix);
+    const height=THREE.MathUtils.lerp(lift,portrait?1.49:1.32,mix);
+    const target=THREE.MathUtils.lerp(aim,portrait?1.38:.92,mix);
     const lead=ahead*(1-mix);
     cam.position.set(this.focus.x+sx*distance,this.focusY+height,this.focus.z+sz*distance);
     this.pitch=Math.atan2(height-target,distance+lead);

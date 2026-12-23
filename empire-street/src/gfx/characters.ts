@@ -1,4 +1,4 @@
-import {pinnedHair,baker} from './atelier';
+import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
 import {castMaterial,castHead,castLoaded,faceData,faceIndex,castLook} from './market-cast';
 import {kitGait} from '../world/kit-motion';
 import {cord,kitBlink,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
@@ -169,11 +169,12 @@ export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
-  | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
+  ...cuts.map(name=>({name,per:1,shadow:true})),
   {name:'pinnedHair',per:1,shadow:true},
   {name:'courierJacket',per:1,shadow:true},
   {name:'castHead',per:1,shadow:true},
@@ -219,8 +220,14 @@ function gradient(geo: THREE.BufferGeometry, y0: number, y1: number, k0: number,
 function isWoodlandPart(name:PartName):name is WoodlandPart{
   return woodlandParts.some(part=>part===name);
 }
+function isCut(name:PartName):name is Cut {
+  return cuts.some(cut=>cut===name);
+}
+const cutByFace = ['quiff','coils','copperWave','silverSweep','pageBob','halo','pinnedHair','pageBob'] as const;
+
 function partGeometry(name: PartName): THREE.BufferGeometry {
   const b = new Builder();
+  if(isCut(name))return cutMesh(name);
   if(name==='pinnedHair')return pinnedHair();
   if(name==='pinafore')return baker();
   if(name==='courierJacket'){
@@ -567,6 +574,7 @@ export class CharacterRenderer {
     const weave=name==='legU'||name==='legL'?'kitThigh':'kitJacket';
     const finish=name==='castHead'?castMaterial():isKit(name)?kitMaterial(name):this.material===MAT.instancedVC && (face||fabric)?(face?puppetFinish(name):kitMaterial(weave)):this.material;
     const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
+    if(name==='castHead')mesh.geometry.setAttribute('emotion',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*4),4).setUsage(THREE.DynamicDrawUsage));
     if(name==='castHead')mesh.geometry.setAttribute('portrait',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*3),3).setUsage(THREE.DynamicDrawUsage));
     if (name === 'bikeLamp') {
       const levels = new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1);
@@ -782,15 +790,25 @@ export class CharacterRenderer {
       headM.scale(s.set(scale*.94,.78,.76));
       const batch=this.meshes.get('castHead')??this.createBatch('castHead');
       if(batch.count<this.capacity){
-        const lid=(this.blinkTime+own+look.shirt%17+identity)%4.37;
-        faceData(batch,batch.count,identity,pose.lying?1:this.capacity===1?0:1-THREE.MathUtils.smoothstep(Math.abs(lid-2),.026,.104));
+        const time=this.blinkTime+own+look.shirt%17+identity;
+        const lid=time%(3.28+identity*.293);
+        faceData(batch,batch.count,identity,pose.lying?1:this.capacity===1?0:1-THREE.MathUtils.smoothstep(Math.abs(lid-2),.026,.104),this.capacity===1?0:time,pose.lying||riding?1:st,!!pose.wave);
         this.add('castHead',look.skin,headM);
       }
     }else this.add(pose.lying||blink?'sleepingHead':expression===1?'hazelHead':expression===2?'umberHead':'head', look.skin, headM);
     const style = (look.hairStyle ?? SHORT) % HAIR_STYLES;
     const visor = look.hat === 'cap' && cut === 'cashier';
     const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'beret' || look.hat === 'chef' || look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap');
-    if (costume==='bistro'&&identity===6&&!hatted) this.add('pinnedHair',0xffffff,headM);
+    if (look.portrait!==undefined && look.hat!=='swimcap' && !pose.lying){
+      const hairPart=hatted?(style===PONYTAIL?'capTail':'capWaves'):cutByFace[identity];
+      if(hairPart==='capTail'){
+        xform(joint,headM,0,0,0,.055*st*sw,.09*st*cw,0);
+        this.add(hairPart,0xffffff,joint);
+      }else if(hairPart==='quiff'){
+        this.add('scalp',look.hair,headM);
+        this.add('quiff',look.hair,headM);
+      }else this.add(hairPart,0xffffff,headM);
+    }
     else {
       if (look.hat !== 'swimcap' || pose.lying) this.add('scalp', look.hair, headM);
       if (style === BOB || identity===5 && style===CURLY) this.add('bob', look.hair, headM);
@@ -1091,7 +1109,10 @@ export class CharacterRenderer {
 
   end() {
     for (const mesh of this.meshes.values()) {
-      if(mesh.count&&mesh.geometry.attributes.portrait)mesh.geometry.attributes.portrait.needsUpdate=true;
+      if(mesh.count&&mesh.geometry.attributes.portrait){
+        mesh.geometry.attributes.portrait.needsUpdate=true;
+        mesh.geometry.attributes.emotion.needsUpdate=true;
+      }
       const n = mesh.count;
       mesh.visible = n > 0;
       if (!n) continue;

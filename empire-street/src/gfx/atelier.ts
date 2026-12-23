@@ -84,3 +84,90 @@ export function baker(){
   for(const a of [-.7,0,.7])b.sphere(.006,0x67341b,.035+a*.021,.241,.188,{sy:2,rz:a});
   return b.geometry();
 }
+
+// One reusable mesh per cut. Sweep each lock from inside the crown to a
+// tapered tip so the parting and the nape hold up in profile and chase view.
+export const cuts=['capWaves','capTail','coils','halo','pageBob','silverSweep','copperWave'] as const;
+export type Cut=typeof cuts[number];
+export function cutMesh(style:Cut){
+  const b=new Builder();
+  const palette=style==='silverSweep'?[0x655952,0x92857c,0xc5b7ab]:
+    style==='copperWave'?[0x78301a,0xa64c23,0xd07d3d]:
+    style==='coils'||style==='halo'?[0x201419,0x382124,0x573734]:
+    style==='pageBob'?[0x1e151b,0x322326,0x513331]:[0x321c18,0x502a1d,0x77462c];
+  const lock=(points:Point[],r:number,i:number)=>{
+    cord(b,points,r,palette[i%3===0?0:1],.11,8);
+    if(i%2===0)cord(b,points.map(([x,y,z],k)=>[x,y+r*.84*(1-(k/points.length)**2),z+r*.43]),r*.12,palette[2],.12,7);
+  };
+  const cap=style==='capWaves'||style==='capTail';
+  const bob=style==='pageBob';
+  const halo=style==='halo';
+  b.sphere(.236,palette[0],0,cap?.008:.048,-.055,{sx:.97,sy:cap?.87:1.03,sz:.92,seg:16,rings:11});
+  for(const s of [-1,1]){
+    for(let j=0;j<5;j++){
+      const z=.084-j*.052;
+      lock([[s*.16,.12,z],[s*.214,.069,z+.016],[s*.219,.023,z],[s*.20,-.021-j*.017,z-.042],[s*.175,-.041-j*.017,z-.075]],.044,j);
+    }
+    if(bob||style==='capTail'||halo)b.sphere(.013,0xe4b576,s*.228,-.11,.046,{seg:7});
+  }
+  if(cap){
+    for(let i=-4;i<=4;i++){
+      const x=i*.037;
+      lock([[x,.08,-.175],[x+.034,.027,-.221],[x,-.075,-.207],[x-.023,-.146,-.171],[x+.014,-.161,-.135]],.046,i+4);
+    }
+    if(style==='capTail'){
+      for(let i=0;i<9;i++){
+        const x=.061*Math.cos(i*.7),z=.052*Math.sin(i*.7);
+        lock([[0,.019,-.193],[x,.024,-.29+z],[x-.02,-.105,-.328+z],[x+.014,-.25,-.33+z],[x+.047,-.316,-.375+z]],.04,i);
+      }
+      b.torus(.082,.018,0xc98231,0,.01,-.266,{seg:12});
+    }
+  }else if(style==='coils'||halo){
+    for(let row=0;row<3;row++){
+      const n=[8,13,11][row];
+      for(let j=0;j<n;j++){
+        const a=j*6.283/n+row*.31;
+        if(row===2&&Math.cos(a)>.53)continue;
+        const radius=[.125,.217,halo?.27:.222][row];
+        const y=[.252,.177,halo?.005:.047][row]+.017*Math.sin(j*7);
+        const points:Point[]=[];
+        for(let k=0;k<9;k++){
+          const t=k*1.02,d=radius-.041*Math.cos(t);
+          points.push([d*Math.sin(a)+.045*Math.sin(t)*Math.cos(a),y+.054*Math.cos(t)-k*.008,d*Math.cos(a)-.045*Math.sin(t)*Math.sin(a)]);
+        }
+        const r=(halo?.088:.074)+.007*Math.sin(j*4);
+        b.sphere(r,palette[j%2],radius*Math.sin(a),y-.025,radius*Math.cos(a),{seg:8,rings:6});
+        cord(b,points,.024,palette[j%3?1:2],.52,14);
+      }
+    }
+    if(halo)for(let i=0;i<12;i++){
+      b.push(0,0,0,1.07+i*.37);
+      lock([[0,.08,.21],[.051,-.057,.28],[0,-.132,.265],[-.064,-.186,.212],[.04,-.227,.184]],.081,i);
+      b.pop();
+    }
+  }else if(bob){
+    for(let i=0;i<23;i++){
+      const a=.94+i*.2;
+      b.push(0,0,0,a);
+      lock([[.024,.232,.058],[0,.176,.188],[-.014,.023,.246],[.013,-.136,.247],[.036,-.237+.024*Math.cos(5*a),.168]],.053,i);
+      b.pop();
+    }
+    for(const s of [-1,1])for(let j=0;j<5;j++){
+      const h=.254-.018*j;
+      lock([[.029,h,.074],[s*.113,h-.014,.145],[s*.18,h-.084,.157],[s*.215,.034,.095],[s*.196,-.145+j*.022,.115]],.032,j);
+    }
+  }else{
+    const grey=style==='silverSweep';
+    for(let i=-6;i<=6;i++){
+      const x=i*.029, y=.26-.078*(i/6)**2, z=.205-.077*(i/6)**2;
+      lock([[x,.091,-.168],[x-.034,y,-.087],[x+.024,y+.019,.064],[x+.043,y-.028,z],[x-.021,y-.082,z+.004]],.052,i+6);
+    }
+    for(let j=0;j<6;j++){
+      const h=.272-j*.015;
+      lock([[.145,.174,.063],[.058,h,.153],[-.052,h+.012,.192],[-.155,h-.07,.163],[-.209,.051,.076]],.029,j);
+    }
+    if(grey)for(const s of [-1,1])for(let j=0;j<3;j++)
+      cord(b,[[s*.146,.174,.116],[s*.21,.117,.082-j*.027],[s*.225,.039,.012-j*.028],[s*.197,-.02,-.095]],.009,0xcfc3b3,.1,7);
+  }
+  return b.geometry();
+}

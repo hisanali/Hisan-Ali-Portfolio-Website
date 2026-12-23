@@ -1,7 +1,7 @@
 import './styles.css';
 import './online/style.css';
 import { fitInstalledViewport } from './ui/viewport';
-import {avatarLook, OUTFITS, type Outfit} from './online/avatar';
+import {OUTFITS, type Outfit} from './online/avatar';
 import {enterOnline} from './online/lobby';
 import {OnlineRoom} from './online/room';
 import { BUILD, VERSION } from './config/version';
@@ -74,7 +74,7 @@ async function main() {
       game.player.rot=params.get('floors')==='sakura'?0:Math.PI;
       const outfit=params.get('cast') as Outfit;
       if(Object.prototype.hasOwnProperty.call(OUTFITS,outfit)){
-        game.player.look=avatarLook({name:'Preview',gender:params.has('female')?'female':'male',outfit});
+        (await import('./debug/cast-preview')).previewCast(game,outfit,params.has('female'));
       }
       game.stage.kitPreview=params.has('kit')||!!outfit;
     }
