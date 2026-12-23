@@ -62,7 +62,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   bed.setIndex(triangles);
   bed.computeVertexNormals();
   asphalt.geometry.dispose();
-  const bend=new THREE.Mesh(bed,asphalt.material);bend.receiveShadow=true;scene.add(bend);
+  const bend=new THREE.Mesh(bed,asphalt.material);bend.name='Pass asphalt';bend.receiveShadow=true;scene.add(bend);
   for(const d of [-4.36,4.36])ribbon(d-.07,d+.07,0xfff3d8,.019);
   ribbon(-.09,.09,0xffc75b,.021);
   const g=new THREE.BufferGeometry();

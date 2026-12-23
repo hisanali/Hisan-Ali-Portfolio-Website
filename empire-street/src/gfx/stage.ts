@@ -1,4 +1,4 @@
-import {ridgeSlope} from '../config/ridge';
+import {ridgeHeight,ridgeSlope} from '../config/ridge';
 import * as THREE from 'three';
 import { gradeWorld, skyDome } from './color-grade';
 import type { WeatherKind } from '../config/types';
@@ -66,6 +66,7 @@ export const ZOOMS: { id: number; name: string }[] = [
 const SUN_DIR = new THREE.Vector3(12, -26, -11).normalize();
 const SUN_DIST = Math.hypot(12, 26, 11);
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const cApex=new THREE.Vector3(.35,-1,1.05).normalize();
 const SUN_Z = SUN_DIR.clone().negate();
 const SUN_X = new THREE.Vector3().crossVectors(WORLD_UP, SUN_Z).normalize();
 const SUN_Y = new THREE.Vector3().crossVectors(SUN_Z, SUN_X);
@@ -311,26 +312,69 @@ export class Stage {
     this.resize();
   }
 
-  /** The point the camera looks at sits ahead of the player, into the screen, and further ahead when zoomed out. */
-  private lead(out: THREE.Vector3, x: number, z: number) {
-    const ahead = 2.6 + 4.2 * (this.zoomNow - ZOOM_MIN) + 5.4 * this.terminalBlend;
-    return out.set(x - Math.sin(this.yaw) * ahead, 0, z - Math.cos(this.yaw) * ahead);
+  private lastStreetX = NaN;
+  private lastStreetZ = NaN;
+  private lookX = 0;
+  private lookZ = 0;
+  private guideX = 0;
+  private guideZ = 0;
+
+  // Track translation directly. Smooth only the look-ahead, including when reversing.
+  private trackStreet(x:number,z:number,dt:number,y:number) {
+    const dx=x-this.lastStreetX, dz=z-this.lastStreetZ;
+    this.lastStreetX=x;
+    this.lastStreetZ=z;
+    const travel=Math.hypot(dx,dz);
+    if(!Number.isFinite(travel) || travel>Math.max(2,dt*50)){
+      this.guideX=this.guideZ=this.lookX=this.lookZ=0;
+      this.focus.set(x,0,z);
+      this.focusY=y;
+      return;
+    }
+    const speed=travel/Math.max(.001,dt);
+    const halfHeight=this.camOffset.length()*Math.tan(this.camera.fov*Math.PI/360);
+    const span=halfHeight*Math.min(1,this.camera.aspect);
+    const distance=span*(.18+.13*THREE.MathUtils.smoothstep(speed,5,17))
+      *THREE.MathUtils.smoothstep(speed,.15,3);
+    const scale=distance/Math.max(.00001,travel);
+    // Two cascaded exponential filters, integrated together for a constant
+    // target over this frame. A reversal ramps in without swinging past it.
+    const step=dt*(speed<.15?6:10);
+    const decay=Math.exp(-step);
+    const tx=dx*scale,tz=dz*scale;
+    this.lookX=tx+decay*(this.lookX-tx+step*(this.guideX-tx));
+    this.lookZ=tz+decay*(this.lookZ-tz+step*(this.guideZ-tz));
+    this.guideX=tx+decay*(this.guideX-tx);
+    this.guideZ=tz+decay*(this.guideZ-tz);
+    this.focus.set(x+this.lookX,0,z+this.lookZ);
+    // Follow the road surface at the framing point without pitching the camera.
+    // Ignore abrupt drops beyond the guardrails and retain the rider's ground offset.
+    let rise=0;
+    if(x < -80 && z < 20){
+      const ground=ridgeHeight(x,z);
+      const cap=.22*Math.hypot(this.lookX,this.lookZ);
+      const weight=(1-THREE.MathUtils.smoothstep(Math.abs(y-ground),.4,1.5))
+        *(1-THREE.MathUtils.smoothstep(z,12,20));
+      rise=weight*THREE.MathUtils.clamp(ridgeHeight(this.focus.x,this.focus.z)-ground,-cap,cap);
+    }
+    this.focusY+=(y+rise-this.focusY)*(1-Math.exp(-dt*(7+5*THREE.MathUtils.smoothstep(Math.abs(rise),0,.15))));
   }
 
   overlook(x:number,y:number,z:number,dt:number,zoom=false){
     const cam=this.camera;
     this.focus.set(x,0,z);this.focusY=y;
     this.behind=true;
-    cam.position.set(x,y+5.5,z-3.47);
-    cam.fov=zoom?23:Math.min(111,Math.max(44,2*Math.atan(.94/cam.aspect)*180/Math.PI));
-    cam.far=135;cam.updateProjectionMatrix();
-    cam.lookAt(zoom?(x< -426?-447:-398):-426,y-7,-290);
+    cam.position.set(x,y+(zoom?7:10),z-2.4);
+    cam.fov=zoom?23:Math.min(78,Math.max(56,2*Math.atan(.61/cam.aspect)*180/Math.PI));
+    cam.far=185;cam.updateProjectionMatrix();
+    cam.lookAt(zoom?(x< -426?-447:-398):-426,y-(zoom?10:6),-290);
     this.placeSun();this.fall(dt);
   }
 
   snapTo(x: number, z: number) {
     this.behind = false;
-    this.lead(this.focus, x, z);
+    this.focus.set(x,0,z);
+    this.lastStreetX=NaN;
     this.shadowAge = Infinity;
   }
 
@@ -430,7 +474,7 @@ export class Stage {
   private focusY = 0;
 
   follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
-    if (this.behind) { this.behind=false;  this.place(); }
+    if (this.behind) { this.behind=false; this.lastStreetX=NaN; this.place(); }
     const k = 1 - Math.exp(-dt * 5.5);
     const centered = area === 'scope';
     const shop = area === 'terminal' ? 1 : 0;
@@ -448,7 +492,7 @@ export class Stage {
       if (Math.abs(shop - this.terminalBlend) < .004 || centered) this.terminalBlend = shop;
       rigChanged = true;
     }
-    this.focusY += (y + .65 * this.terminalBlend - this.focusY) * (1 - Math.exp(-dt * 7));
+    if(area!=='street')this.focusY += (y + .65 * this.terminalBlend - this.focusY) * (1 - Math.exp(-dt * 7));
     if (this.zoomNow !== this.zoom) {
       this.zoomNow += (this.zoom - this.zoomNow) * (1 - Math.exp(-dt * 9));
       if (Math.abs(this.zoom - this.zoomNow) < 0.002) this.zoomNow = this.zoom;
@@ -461,11 +505,16 @@ export class Stage {
       this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
       this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
     }
-    if (centered || home) this.aim.set(x,0,z);
-    else this.lead(this.aim, x, z);
-    this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || rigChanged;
-    this.focus.x += (this.aim.x - this.focus.x) * k;
-    this.focus.z += (this.aim.z - this.focus.z) * k;
+    this.aim.copy(this.focus);
+    if(area==='street'){
+      this.trackStreet(x,z,dt,y);
+    }else{
+      this.lastStreetX=NaN;
+      const ahead=shop ? 2.6+4.2*(this.zoomNow-ZOOM_MIN)+5.4*this.terminalBlend : 0;
+      this.focus.x+=(x-Math.sin(this.yaw)*ahead-this.focus.x)*k;
+      this.focus.z+=(z-Math.cos(this.yaw)*ahead-this.focus.z)*k;
+    }
+    this.cameraMoving = this.aim.distanceToSquared(this.focus) > .000001 || rigChanged;
     this.camera.position.set(this.focus.x + this.camOffset.x, this.camOffset.y + this.focusY, this.focus.z + this.camOffset.z);
     this.camera.lookAt(this.focus.x, 0.6 + this.focusY, this.focus.z);
     this.placeSun();
@@ -595,6 +644,11 @@ export class Stage {
     this.night = Math.max(0, Math.min(1, (1.5 - sunI) / 1.0));
     // Weather on top of the time of day. Clouds only matter while there is daylight to block.
     const day = 1 - this.night;
+    const lunar=THREE.MathUtils.smoothstep(this.night,.36,1);
+    this.sun.color.lerp(cA.set(0xc9d9ff),lunar*.84);
+    this.sun.intensity+=.26*lunar;
+    this.hemi.color.lerp(cB.set(0x91a9ee),lunar*.46);
+    this.hemi.intensity*=1-.11*lunar;
     const bg = this.scene.background as THREE.Color;
     if (this.cloud > 0.001) {
       bg.lerp(cA.copy(STORM_NIGHT).lerp(OVERCAST,day), this.cloud * (0.57 + 0.38 * day));
@@ -656,6 +710,7 @@ export class Stage {
       this.hemi.intensity*=1-.19*spring;
     }
     SUN_DIR.set(-(.65+.58*spring)*east,-1,-.18-.27*Math.max(0,Math.sin(angle))).normalize();
+    SUN_DIR.lerp(cApex,lunar).normalize();
     SUN_Z.copy(SUN_DIR).negate();
     SUN_X.crossVectors(WORLD_UP,SUN_Z).normalize();
     SUN_Y.crossVectors(SUN_Z,SUN_X);

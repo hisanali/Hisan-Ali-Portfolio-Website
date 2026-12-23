@@ -97,12 +97,32 @@ export class AudioSystem {
     src.start(t, Math.random() * 0.5, dur + 0.05);
   }
 
-  /** Item picked up or put down; pitch climbs with the stack. */
+  // Schedule one sweep at a time so a pause or departure cannot leave a siren running.
+  private nextSweep=0;
+  siren(volume:number,approaching:boolean) {
+    const ctx=this.ctx;
+    if(!ctx || !this.sfxOn || ctx.state!=='running' || volume<.02 || ctx.currentTime<this.nextSweep)return;
+    const t=ctx.currentTime, pitch=approaching?1.03:.97;
+    this.nextSweep=t+.88;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.frequency.setValueAtTime(540*pitch,t);
+    osc.frequency.exponentialRampToValueAtTime(930*pitch,t+.34);
+    osc.frequency.exponentialRampToValueAtTime(540*pitch,t+.88);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(.065*volume,t+.12);
+    gain.gain.setValueAtTime(.065*volume,t+.61);
+    gain.gain.linearRampToValueAtTime(0,t+.88);
+    osc.connect(gain).connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t+.89);
+  }
+
   horn(volume=1) {
     if(volume<=0)return;
     this.tone(350,.24,'triangle',.23*volume);
     this.tone(440,.26,'triangle',.19*volume,.012);
   }
+  /** Item picked up or put down; pitch climbs with the stack. */
   pop(index = 0) { this.tone(430 + Math.min(index, 16) * 34, 0.07, 'sine', 0.22, 0, 640 + Math.min(index, 16) * 34); }
   drop(index = 0) { this.tone(360 + Math.min(index, 16) * 22, 0.06, 'triangle', 0.16); }
   coin(index = 0) {

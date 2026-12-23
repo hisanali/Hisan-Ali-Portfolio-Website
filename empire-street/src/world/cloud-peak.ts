@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {bends,passes,rows,peakY,ridgeHeight as h} from '../config/ridge';
+import {bends,passes,rows,peakY,scenicRoad,ridgeHeight as h} from '../config/ridge';
 import {Builder,MAT} from '../gfx/builder';
 import {relief} from '../gfx/alpine-relief';
 import {spruce} from '../gfx/understory';
@@ -10,16 +10,31 @@ import type {AABB} from './nav';
 
 const stone=0x877e74,cream=0xffedc7,oak=0x865139,iron=0x283c44,teal=0x13605b,rust=0xb9472c;
 const span=(x:number,z:number)=>Math.max(0,Math.min(1,(23-Math.abs(x+544))/5,(10-Math.abs(z+132))/4));
+// Distance to the actual polylines, including the insides of all twelve turns.
+function roadDistance(x:number,z:number){
+  const road=scenicRoad();
+  let best=32*32;
+  for(let i=1;i<road.length;i++){
+    const [a,b]=road[i-1],[c,d]=road[i];
+    if(x<Math.min(a,c)-32||x>Math.max(a,c)+32||z<Math.min(b,d)-32||z>Math.max(b,d)+32)continue;
+    const dx=c-a,dz=d-b;
+    const t=THREE.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1);
+    best=Math.min(best,(x-a-t*dx)**2+(z-b-t*dz)**2);
+  }
+  return Math.sqrt(best);
+}
 function hillside(scene:THREE.Scene){
   // Match the lane planes through the full shoulder. Steeper slopes start beyond the rail.
   const pos:number[]=[],rgb:number[]=[],indices:number[]=[];
-  const color=new THREE.Color();
+  const color=new THREE.Color(),granite=new THREE.Color(stone),frost=new THREE.Color(0xe5ede6);
   const stride=221;
   for(let j=0;j<=95;j++)for(let i=0;i<stride;i++){
     const x=-640+2*i,z=-44-2*j,y=h(x,z);
-    const cliff=Math.abs(h(x,z+1)-h(x,z-1))>.9;
+    const steep=THREE.MathUtils.smoothstep(Math.abs(h(x,z+1)-h(x,z-1)),.42,2.3);
     const valley=span(x,z);
-    color.set(cliff?stone:y>70?0x809377:0x699453).multiplyScalar(.93+.07*Math.cos(i*2.6+j*.7));
+    color.set(y>70?0x809377:0x699453).lerp(granite,steep);
+    color.lerp(frost,THREE.MathUtils.smoothstep(y+2.4*Math.sin(i*.34)+Math.cos(j),78,86)*.65*(1-steep));
+    color.multiplyScalar(.94+.06*Math.cos(i*2.6+j*.7));
     pos.push(x,y-.14-12*valley-21*Math.max(0,(-226-z)/8),z);rgb.push(color.r,color.g,color.b);
     if(i&&j){const k=j*stride+i;indices.push(k-stride-1,k-stride,k,k-stride-1,k,k-1)}
   }
@@ -27,7 +42,7 @@ function hillside(scene:THREE.Scene){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geo.setIndex(indices);geo.computeVertexNormals();
-  const ground=new THREE.Mesh(geo,MAT.solid);ground.receiveShadow=true;scene.add(ground);
+  const ground=new THREE.Mesh(geo,MAT.solid);ground.name='Pass hillside';ground.receiveShadow=true;scene.add(ground);
 }
 
 export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
@@ -40,8 +55,8 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
     panel.position.set(x,y+2.1,z);panel.rotation.y=yaw;scene.add(panel);
     for(const side of [-1,1])b.box(.14,2.36,.14,oak,x+Math.cos(yaw)*side*w*.36,y-.18,z-Math.sin(yaw)*side*w*.36);
   }
-  sign('PINE PASS','6 BENDS   /   CLOUD PEAK',-251,-13,0,4.7);
-  sign('SUNSET VALLEY','LAKE ROAD   /   CLOUD PEAK',-605,-11,0,4.6,'#923f2b');
+  sign('PINE PASS','6 BENDS   /   CLOUD PEAK',-253,-13,0,4.7);
+  sign('SUNSET VALLEY','LAKE ROAD   /   CLOUD PEAK',-603,-11,0,4.6,'#923f2b');
   for(const {x,z,r,side,index,pass} of bends){
     const point=(a:number,d:number)=>({x:x+side*(r+d)*Math.sin(a),z:z+(r+d)*Math.cos(a)});
     for(let i=0;i<24;i++){
@@ -69,8 +84,9 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
   }
   // Soft silhouettes on the distant rim. Keep them outside both road corridors.
   for(let i=0;i<18;i++){
-    const x=-446+Math.sin(i*2.79)*16,z=-75-i*6.1;
-    relief(b,x,h(x,z)-6,z,9+Math.cos(i*2)*2,15+8*Math.sin(i*4)**2,9,i%3===1);
+    const x=-432+Math.sin(i*2.79)*6,z=-75-i*6.1;
+    const radius=Math.min(roadDistance(x,z)-7,10+Math.cos(i*2)*2);
+    if(radius>3)relief(b,x,h(x,z)-6,z,radius,13+9*Math.sin(i*4)**2,radius,i%3===1);
   }
   // Terraced pine belts, roadside masonry and an open line of sight at each apex.
   for(let side=0;side<2;side++)for(let i=1;i<=6;i++){
@@ -102,6 +118,15 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
       if(j%3===0)spruce(b,x,base-.1,z+1,1+Math.sin(j)**2*.5);
     }
   }
+  // Break up the long summit cut with granite shelves and wind-shaped tree groups.
+  for(let i=0;i<62;i++){
+    const x=-584+5.1*i,z=-195+Math.sin(i*2.31)*1.3;
+    if(roadDistance(x,z)<9)continue;
+    const base=h(x,z);
+    b.sphere(3.4,i%3?0x817e74:0x777a72,x,base-.8,z,
+      {sx:1.23,sy:.85+.55*Math.cos(i)**2,sz:.83,seg:7,rings:5});
+    if(i%4!==0&&roadDistance(x,z-2)>8)spruce(b,x,h(x,z-2)-.45,z-2,.84+.57*Math.sin(i)**2);
+  }
   // An open-sided stone avalanche gallery with amber lamps on Pine Pass.
   for(let i=0;i<=6;i++){
     const x=-336+i*4,y=h(x,-108);
@@ -120,7 +145,7 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
   for(let i=-2;i<=2;i++){
     const x=-544+i*9,y=h(x,-132);
     for(const s of [-1,1]){
-      b.box(1.17,13,1.16,stone,x,y-13,-132+s*3.86);
+      b.box(1.17,12.65,1.16,stone,x,y-13,-132+s*3.86);
       b.box(.17,1,.17,iron,x,y,-132+s*5.1);
       b.box(9.2,.12,.16,iron,x,y+.9,-132+s*5.1,{rz:Math.atan((h(x+4,-132)-h(x-4,-132))/8)});
     }
@@ -152,8 +177,9 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
   // Broken granite shoulders at the two lower gateways, away from both carriageways.
   for(const x of [-244,-612])for(let i=-4;i<=4;i++){
     const px=x+i*3.8,z=-72+Math.sin(3*i);
+    if(roadDistance(px,z)<12)continue;
     relief(b,px,h(px,-60)-1,z,6,8+4*Math.cos(i*4),5.4,false);
-    spruce(b,px,h(px,-60)-.16,-66.8+.7*Math.sin(i),1.05+.4*Math.cos(i)**2);
+    if(roadDistance(px,-68)>8)spruce(b,px,h(px,-60)-.16,-68,1.05+.4*Math.cos(i)**2);
   }
   // Cascade on the uphill side of the viaduct. The lower run disappears
   // into the gorge, while the lip stays visible at driver eye height.
@@ -192,8 +218,8 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
  sign:(name:string,sub:string,x:number,z:number,yaw:number,w?:number,color?:string)=>void){
   const y=peakY;
   sign('CLOUD PEAK','CITY OVERLOOK   /   SKY CAFÉ',-426,-213,0,6);
-  sign('SUNSET VALLEY','DOWN TO FIR LAKE',-456,-213,Math.PI/2,5,'#91392a');
-  sign('PINE PASS','DOWN TO EMPIRE STREET',-397,-213,-Math.PI/2,5);
+  sign('SUNSET VALLEY','DOWN TO FIR LAKE',-456,-215,Math.PI/2,5,'#91392a');
+  sign('PINE PASS','DOWN TO EMPIRE STREET',-397,-215,-Math.PI/2,5);
   b.box(65,.15,15,0xb7a990,-426,y-.18,-218.5);
   b.box(27,.18,9,0x505666,-405,y-.19,-216);
   for(let i=0;i<9;i++)b.box(.11,.02,5,cream,-417+i*3,y,-217);
@@ -207,13 +233,51 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
   b.box(22,.07,.12,oak,-426,y+1.05,-225.7);
   const glass=new THREE.Mesh(new THREE.BoxGeometry(22,1,.04),new THREE.MeshBasicMaterial({color:0x6dd9ee,transparent:true,opacity:.21,depthWrite:false}));
   glass.position.set(-426,y+.51,-225.7);scene.add(glass);
+  // Flush brass compass rose, north towards the water.
+  const brass=0xefbd69;
+  b.cyl(2.42,2.42,.024,0x254551,-426,y+.014,-220.5,{seg:64});
+  for(const r of [2.06,2.38])b.torus(r,.025,brass,-426,y+.04,-220.5,{rx:Math.PI/2,seg:64,rings:5});
+  for(let i=0;i<32;i++){
+    b.push(-426,y+.04,-220.5,i*Math.PI/16);
+    b.box(i%4?.035:.085,.015,i%4?.11:.23,brass,0,0,-2.22);
+    if(i%4===0){
+      const length=i%8?1.25:1.96;
+      for(const side of [-1,1])b.fin([[0,.16],[side*.32,.4],[0,length]],.012,side>0?brass:i===0?rust:cream,0,.013,0,{rx:-Math.PI/2});
+    }
+    b.pop();
+  }
+  b.cyl(.38,.38,.016,brass,-426,y+.066,-220.5,{seg:24});
   for(const x of [-433,-419]){
+    for(const side of [-1,1]){
+      b.box(.34,.39,.34,iron,x+side*1.48,y,-222);
+      b.box(.28,.22,.28,cream,x+side*1.48,y+.39,-222);
+      b.box(.38,.06,.38,oak,x+side*1.48,y+.61,-222);
+      night.halo(x+side*1.48,y+.51,-222,.79,0xffbb63,.8);
+      night.pool(x+side*1.48,-222,1.36,0xffaf58,{y:y+.055,strength:.43});
+    }
     b.box(2.32,.15,.68,oak,x,y+.46,-222);
     for(const k of [-1,1])b.box(.14,.51,.53,iron,x+k*.84,y,-222);
     for(let i=0;i<3;i++)b.box(2.32,.13,.1,oak,x,y+.68+i*.16,-221.68);
     block(x,-222,2.35,.66);
     b.cyl(.06,.16,1.28,iron,x+1.9,y,-224);
     b.cyl(.18,.09,.68,0xe9ac51,x+1.9,y+1.31,-224,{rx:1.76});
+  }
+  // Alpine garden frames the view without crossing the telescope or bench sightlines.
+  for(const side of [-1,1]){
+    const x=-426+side*10.4;
+    for(const z of [-224,-217]){
+      b.box(1.08,.44,2.5,oak,x,y,z);
+      b.box(1.14,.1,2.56,iron,x,y+.41,z);
+      for(let j=-3;j<=3;j++){
+        b.sphere(.34,0x37654f,x,y+.55,z+j*.32,{seg:6});
+        b.sphere(.14,j%2?0xdf885e:0xffefbc,x+.18*Math.sin(j),y+.82,z+j*.32,{seg:5});
+      }
+      block(x,z,1.08,2.5);
+    }
+    for(let j=0;j<4;j++){
+      const px=x+side*(1.8+j*1.36);
+      spruce(b,px,y-.3,-225+Math.sin(j),.73+.5*Math.cos(j)**2);
+    }
   }
   // Timber café with serving hatch, pitched metal roof and sheltered tables.
   const cx=-450;
@@ -255,19 +319,22 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
 
   // A distant scale model. Keep the skyline and its traffic out of nearby collision lists.
   const vista=new THREE.Group(),city=new Builder(),glow=new Builder();
-  vista.position.set(-426,y-11,-290);
+  vista.position.set(-426,y-14,-290);
   const mapX=(x:number)=>(x-242)*.127;
   const windowColor=0xffca78;
-  city.box(198,.38,95,0x387e9d,0,-.64,0);
-  for(let i=0;i<140;i++){
-    const x=79*Math.sin(5.3*i),z=16+(i*17%29);
-    city.box(.6+Math.cos(i)**2*2,.025,.1,0x76bcc3,x,-.25,z);
+  city.box(280,.38,150,0x237b94,0,-.64,-2);
+  for(let i=0;i<240;i++){
+    const x=79*Math.sin(5.3*i),z=20+(i*17%31);
+    city.box(.6+Math.cos(i)**2*2,.025,.1,0x4c98aa,x,-.25,z);
   }
 
   for(let i=-14;i<=14;i++){
     const x=i*4.5;
-    relief(city,x,-.69,35+Math.sin(i*.45)*4,9,2+Math.cos(i*5),9,false);
-    for(let k=0;k<4;k++)spruce(city,x+k-1.9,1,36+Math.sin(i*.45)*4+Math.sin(i*3+k)*1.5,.32+.25*Math.cos(i+k)**2);
+    relief(city,x,-.69,39+Math.sin(i*.45)*4,10,5+3*Math.cos(i*5),11,false);
+    for(let k=0;k<7;k++){
+      const dx=k*.61-1.8;
+      spruce(city,x+dx,3.4+2.2*Math.cos(i*5)-Math.abs(dx)*.6,39+Math.sin(i*.45)*4+Math.sin(i*3+k)*1.5,.43+.34*Math.cos(i+k)**2);
+    }
   }
   city.box(118,.38,31,0x6d9173,0,-.49,3);
   city.box(23,.22,5,0xe1bd80,1,-.38,-13);
@@ -285,10 +352,15 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
   for(let i=0;i<126;i++){
     const x=(i%42)*2.53-52,z=[-9,-4,5.73][Math.floor(i/42)];
     if(x>25&&z<0||Math.abs(x)<9&&z===-9)continue;
-    const size=(.72+Math.sin(i*72)**6*5.8)*(z>0?.45:1);
+    const density=Math.exp(-((x+9)**2)/105)+.68*Math.exp(-((x-19)**2)/52);
+    const size=(1+Math.sin(i*72)**6*4+density*(4+7*Math.cos(i*5)**2))*(z>0?.35:1);
     const w=1.3+.65*Math.cos(i)**2;
     city.box(w,size,1.6,[0x485d78,0x8194a6,0xc8ad91,0x74859a][i%4],x,-.08,z);
-    city.box(w+.09,.13,1.69,cream,x,size-.11,z);
+    city.box(w+.09,.13,1.69,i%3?0xafbdc6:cream,x,size-.11,z);
+    if(size>4){
+      city.box(w*.63,.46,1.19,iron,x,size+.02,z);
+      if(i%2)glow.box(.09,.09,.09,0xff6343,x,size+.48,z);
+    }
     for(let j=.3;j<size-.12;j+=.51){
       city.box(w+.01,.19,1.62,0x385877,x,j,z);
       if(Math.sin(i+j)>0)glow.box(w*.68,.13,.03,windowColor,x,j,z+.82);
@@ -303,10 +375,70 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
     const a=i*Math.PI/9;
     glow.box(.2,.2,.19,0xffaa55,mapX(-69)+1.45*Math.sin(a),1.62+1.45*Math.cos(a),3);
   }
-  for(let i=0;i<19;i++){
-    relief(city,-81+i*9,-3,-24-5*Math.cos(i),16,8+15*Math.sin(i*4.3)**4,13);
-    relief(city,-78+i*9,-2,-17-3*Math.cos(i),10,4+5*Math.sin(i*7)**4,7,false);
+  // Layered ridgelines recede into the sky behind the harbour.
+  for(let layer=0;layer<3;layer++){
+    const pos:number[]=[],idx:number[]=[],rgb:number[]=[];
+    const shade=new THREE.Color([0x416761,0x627d92,0x93adc4][layer]);
+    for(let j=0;j<=144;j++){
+      const x=2*j-144,t=x*.078+layer*4.2;
+      const height=4+layer*3+Math.sin(t)*2+Math.cos(t*2.7)*1.2+Math.sin(t*6.2)*.95;
+      for(let k=0;k<4;k++){
+        const amount=k/3;
+        pos.push(x,amount*(height+1)-1,-13-layer*16-amount*(10+4*Math.cos(t)));
+        const tint=shade.clone().multiplyScalar(.74+.34*amount+.06*Math.sin(j*4));
+        rgb.push(tint.r,tint.g,tint.b);
+        const n=j*4+k;
+        if(j&&k)idx.push(n-5,n-1,n,n-5,n,n-4);
+      }
+    }
+    const ridge=new THREE.BufferGeometry();
+    ridge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    ridge.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    ridge.setIndex(idx);ridge.computeVertexNormals();
+    city.custom(ridge,null,0,0,0);
   }
+  // Stepped landmark tower and lit crown above the central business district.
+  for(let j=0;j<4;j++){
+    const w=3.2-j*.58;
+    city.box(w,4,w,0x304e69,-4,j*4,-9);
+    for(let i=0;i<7;i++)glow.box(w+.04,.06,w+.04,0xffcd86,-4,j*4+i*.55+.3,-9);
+  }
+  city.cyl(.03,.19,2.6,cream,-4,16,-9);
+  glow.sphere(.14,0xff644d,-4,18.6,-9);
+  // A suspension bridge follows the eastern headland into the foreground forest.
+  const bridgeX=(z:number)=>23+(z-17)*.31;
+  city.box(1.36,.27,33,iron,bridgeX(32),1,32,{ry:.3});
+  for(const side of [-1,1]){
+    for(const z of [24,40]){
+      city.box(.26,7,.38,rust,bridgeX(z)+side*.56,-.45,z);
+      glow.sphere(.1,windowColor,bridgeX(z)+side*.56,6.6,z);
+    }
+    for(let z=17;z<=47;z++){
+      const h=1.4+3.7*((z-32)/8)**2;
+      const top=z<24?5.1-(24-z)*.6:z>40?5.1-(z-40)*.6:h;
+      city.box(.048,top,.048,cream,bridgeX(z)+side*.56,1.25,z);
+      glow.sphere(.09,windowColor,bridgeX(z)+side*.56,1.25+top,z);
+    }
+  }
+  // Sunlit sailboats and their wakes in the open channel.
+  for(const [x,z] of [[-23,26],[-19,24],[-4,28],[12,23],[16,25]]){
+    city.sphere(.9,iron,x,-.19,z,{sy:.26,sz:.39,seg:8});
+    city.cyl(.026,.03,1.9,oak,x,0,z);
+    city.fin([[0,0],[.74,0],[0,1.68]],.05,cream,x,.1,z);
+    city.fin([[-.62,0],[-.1,0],[-.1,1.24]],.05,x>0?rust:0xffbd57,x,.1,z);
+    for(const side of [-1,1])city.box(2.28,.014,.08,0xa2d3dc,x-1.37,-.22,z+side*.47,{ry:side*.21});
+  }
+  // Broken streaks below the quay lights, in one batch after dusk.
+  const reflections=new Builder();
+  for(let i=0;i<38;i++){
+    const x=i*2.5-47;
+    for(let j=0;j<9;j++){
+      const z=20+1.9*Math.sin((x+55)*.159)+j*(.21+.46*Math.sin(i)**2);
+      reflections.box(.55-j*.04,.01,.13,i%3?0xffb65a:0x7fddff,x+.39*Math.sin(j*4+i),-.235,z);
+    }
+  }
+  const shimmer=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,transparent:true,depthWrite:false});
+  vista.add(reflections.mesh(shimmer,false));
   // The waterfront has a curved strand, a planted quay and three piers.
   for(let i=0;i<84;i++){
     const x=i*1.32-55,z=17+1.9*Math.sin(i*.21);
@@ -319,6 +451,11 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
       city.box(1.55,.18,1.72,teal,x,.65,11);
       glow.box(1.2,.15,.03,windowColor,x,.22,11.82);
     }
+  }
+  // Keep the quay illuminated from the water side after dark.
+  for(let i=0;i<84;i++){
+    const x=i*1.32-55,z=17+1.9*Math.sin(i*.21);
+    glow.box(.36,.08,.08,0xffbc65,x,.04,z+1.97);
   }
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,fog:false});
   const lit=new THREE.MeshBasicMaterial({vertexColors:true,fog:false});
@@ -337,9 +474,13 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
   return (t:number,x:number,z:number)=>{
     vista.visible=z< -186&&Math.abs(x+426)<80;
     if(!vista.visible)return;
+    shimmer.opacity=nightIntensity.value*(.78+.09*Math.sin(t*1.9));
     const phase=t%51;
-    jet.position.set(-48+phase*2,.37+Math.max(0,36-phase)*.25,-9);
-    lit.color.setScalar(.33+nightIntensity.value*1.6);
+    // Final approach from open water on the runway side of the skyline.
+    jet.rotation.y=Math.PI;
+    jet.position.set(100-phase*1.41,.37+Math.max(0,41-phase)*.32,-9);
+    jet.visible=phase<50;
+    lit.color.setScalar(.33+nightIntensity.value*2.3);
     cars.forEach((car,i)=>car.position.set(((i*17+t*(1.5+i%3))%106-53)*(i%2?1:-1),.02,1+(i%2?.33:-.33)+(i%3-1)*7));
   };
 }

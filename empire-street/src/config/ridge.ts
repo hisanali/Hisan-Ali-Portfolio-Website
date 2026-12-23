@@ -71,6 +71,16 @@ function flank(x:number,pass:number,z:number){
 }
 function mountainHeight(x:number,z:number){
   const grade=terrace(x,z);
+  // Each hairpin joins two traverses at a common elevation. Keep that landing
+  // level through the widened shoulders, including where the two banks blend.
+  for(const b of bends){
+    const along=(x-b.x)*b.side;
+    if(along<0||along>b.r+12||Math.abs(z-b.z)>b.r+12)continue;
+    const outside=Math.abs(Math.hypot(along,z-b.z)-b.r);
+    if(outside>=12)continue;
+    const landing=level(b.x,b.pass,b.index);
+    return landing+(grade-landing)*smooth((outside-8)/4);
+  }
   if(z> -66||z< -200)return grade;
   // Local drops only beyond each guardrail. The opposite side of the
   // mountain must not inherit a cut belonging to a distant corner.

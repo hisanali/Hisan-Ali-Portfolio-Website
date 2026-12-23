@@ -61,4 +61,7 @@ cast.push(
   {label:'Kit',look:{...PLAYER_LOOK,kit:true}},
   {label:'Neighbour',look:{...staffLook({shirt:0x946da9,pants:0x343c53,hat:'none'},3),apron:0,attire:'hoodie',sleeves:true}}
 );
+// Presentation order is independent of the saved and network character IDs.
+export const DEFAULT_CHARACTER=12; // Kit
+export const cityCharacters=[DEFAULT_CHARACTER,13,8,9,10,11];
 export const portraitUrl=(slot:number)=>import.meta.env.BASE_URL+'portraits/'+slot+'.webp';

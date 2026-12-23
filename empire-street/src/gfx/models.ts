@@ -1417,8 +1417,9 @@ export function tenantUnit(b: Builder, theme: ThemeDef, shop: string, color: num
 const vanCache = new Map<number, THREE.BufferGeometry>();
 
 /** Box van for furniture deliveries. Faces +z. */
-export function vanMesh(color: number): THREE.Mesh {
-  let g = vanCache.get(color);
+export function vanMesh(color: number, medical=false): THREE.Mesh {
+  const key=medical?color+0x1000000:color;
+  let g = vanCache.get(key);
   if (!g) {
     const b = new Builder();
     // A rounded high-roof delivery van with a tapered windscreen and split rear doors.
@@ -1444,11 +1445,18 @@ export function vanMesh(color: number): THREE.Mesh {
       b.box(.04,.32,2.39,color,.917*side,.83,-.70,{r:.02});
       b.box(.06,.05,2.12,body,.925*side,.99,-.72);
       b.box(.066,.093,2.32,trim,.623*side,1.966,-.66,{r:.027});
+      if(medical){
+        b.box(.036,.16,2.5,0xf7bd43,.935*side,.736,-.68);
+        b.cyl(.34,.34,.035,0x0d6675,.94*side,1.37,-1.28,{rz:Math.PI/2,seg:20});
+        for(const a of [0,Math.PI/3,-Math.PI/3])b.box(.024,.105,.52,body,.969*side,1.336,-1.28,{rx:a});
+        for(let j=0;j<4;j++)b.box(.155,.28,.03,j%2?0xffc845:color,(.14+j*.165)*side,.77,-2.18,{rz:side*.42});
+      }else{
       b.box(.047,.097,2.49,color,.919*side,1.346,-.681,{r:.02});
       b.cyl(.306,.306,.049,color,.938*side,1.369,-.681,{rz:Math.PI/2,seg:18});
       b.torus(.252,.013,body,.969*side,1.394,-.681,{ry:Math.PI/2,seg:18,rings:4});
       b.box(.023,.207,.307,body,.97*side,1.293,-.681,{r:.01});
       for(const sign of [-1,1])b.box(.022,.019,.183,color,.985*side,1.427,-.681+.075*sign,{rx:sign*.51});
+      }
       b.box(.76,1.07,.04,0xe2dfd5,.39*side,.70,-2.145,{r:.02});
       b.box(.69,.55,.055,0x354854,.39*side,1.13,-2.16,{r:.027});
       b.box(.58,.07,.03,0x658493,.39*side,1.54,-2.19);
@@ -1458,11 +1466,15 @@ export function vanMesh(color: number): THREE.Mesh {
     }
     b.box(.48,.14,.05,0xffda89,0,.51,-2.17);
     b.box(.55,.06,.07,0xda4540,0,1.80,-2.12);
-    for(let i=-1;i<=1;i++)b.box(1.48,.067,.092,0xae7240,0,2.056,-.662+i*.77,{r:.027});
+    if(medical){
+      b.box(1.41,.105,.36,trim,0,2.035,.21,{r:.04});
+      b.box(1.54,.09,.39,trim,0,1.969,-1.64,{r:.03});
+      for(const a of [0,Math.PI/2])b.box(.23,.029,.82,0x137790,0,2.099,-.64,{ry:a});
+    }else for(let i=-1;i<=1;i++)b.box(1.48,.067,.092,0xae7240,0,2.056,-.662+i*.77,{r:.027});
     b.box(1.6, 0.14, 0.1, 0x30333d, 0, 0.3, 2.12, { r: 0.04 });
     b.box(1.7, 0.14, 0.1, 0x30333d, 0, 0.3, -2.16, { r: 0.04 });
     g = b.geometry();
-    vanCache.set(color, g);
+    vanCache.set(key, g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true;

@@ -148,6 +148,54 @@ const TERRAZZO = 0xf1e4e8;
 const TERRAZZO_D = 0xe2cfd5;
 const TARMAC = 0x737a87;
 
+function medicalVan(){
+  const mesh=M.vanMesh(0xd6422e,true);
+  mesh.name='City ambulance';
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const brakes=new THREE.MeshBasicMaterial({color:0x981d22});
+  const rear=new Builder();
+  for(const side of [-1,1])rear.box(.11,.32,.024,0xffffff,.817*side,.64,-2.18);
+  mesh.add(rear.mesh(brakes,false));
+  const lights=[-1,1].map(side=>{
+    const panel=signMesh('AMBULANCE','#0c5261','#ffffff',1.36,.34);
+    panel.position.set(side*.958,1.38,-.135);
+    panel.rotation.y=side*Math.PI/2;
+    mesh.add(panel);
+    const color=side===1?0xff382e:0x328bff;
+    const lens=new THREE.MeshBasicMaterial({color});
+    const bar=new Builder();
+    bar.box(.59,.16,.32,0xffffff,side*.36,2.14,.21,{r:.049});
+    bar.box(.54,.14,.31,0xffffff,side*.445,2.055,-1.64,{r:.04});
+    bar.box(.19,.078,.05,0xffffff,side*.29,.74,2.14);
+    const halo=new NightBuilder();
+    halo.halo(side*.39,2.22,.21,.98,color,.88);
+    halo.halo(side*.47,2.13,-1.64,.79,color,.74);
+    halo.pool(side*1.03,.25,1.48,color,{y:.024,strength:.22});
+    const glow=halo.build();
+    mesh.add(bar.mesh(lens,false),glow);
+    // Pool and halo materials are shared across the city.
+    const tint=glow.children.map(child=>{
+      const attribute=(child as THREE.Mesh).geometry.getAttribute('color') as THREE.BufferAttribute;
+      return {attribute,base:attribute.array.slice()};
+    });
+    return {side,lens,glow,tint};
+  });
+  return {mesh,update(time:number,night:number,range:number,stopping:boolean){
+    brakes.color.set(stopping?0xff3826:0x981d22);
+    const strength=THREE.MathUtils.smoothstep(night,.35,.88)*(1-THREE.MathUtils.smoothstep(range,35,65));
+    const wave=reduced.matches?0:Math.sin(time*5.8);
+    for(const {side,lens,glow,tint} of lights){
+      const pulse=(1+wave*side)*.5;
+      lens.color.set(side===1?0xff382e:0x328bff).multiplyScalar(.28+strength*(.42+1.6*pulse));
+      glow.visible=strength>.01;
+      if(glow.visible)for(const {attribute,base} of tint){
+        for(let j=0;j<base.length;j++)attribute.array[j]=base[j]*strength*(.12+.88*pulse);
+        attribute.needsUpdate=true;
+      }
+    }
+  }};
+}
+
 interface Traffic { velocity:number; mesh: THREE.Mesh; x: number; speed: number; bounds: AABB }
 interface RoadUser { x: number; z: number; passenger: boolean }
 
@@ -271,6 +319,7 @@ export class Street {
   updateHighway?:ReturnType<typeof import('./north-highway').northHighway>;
   updateBay?:ReturnType<typeof import('./bay-traffic').bayTraffic>;
   private traffic: Traffic[] = [];
+  private ambulance=medicalVan();
   private fountain = gardenWater();
   /** Where the westbound snowplough is: the traffic behind it queues instead of driving through. */
   private plough: number | null = null;
@@ -300,7 +349,8 @@ export class Street {
 
   private signals: {x:number, lenses:THREE.Mesh[], stop:boolean}[]=[];
   private crossing: ReturnType<typeof sakura>;
-  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void) {
+  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void,
+    private siren?:(volume:number,approaching:boolean)=>void) {
     this.gardenVisit = new ParkingVisit(stage.scene,true,70);
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
     this.trackRoadVehicle(this.gardenVisit.car);
@@ -321,9 +371,9 @@ export class Street {
     eastDistrict(stage.scene,this.obstacles,stage.roadWetness);
     this.crossing=sakura(stage.scene,this.obstacles,crossingSound);
     for (let i = 0; i < 4; i++) {
-      const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
+      const mesh = i===1?this.ambulance.mesh:M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
-      mesh.add(vehicleLamps('car', 0.01));
+      mesh.add(vehicleLamps(i===1?'van':'car', 0.01));
       const x = -30 + i * 42;
       const t = { mesh, x, velocity:0, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
       this.roadVehicles.push(t.bounds);
@@ -1631,11 +1681,21 @@ export class Street {
       // Service vehicles can turn across the lane between two traffic ticks.
       if(t.velocity>0 && blocked(t.velocity*dt+(old===0?1.1:.62)))t.velocity=0;
       t.x-=Math.min(t.velocity*dt,Math.max(0,t.x-limit));
-      t.bounds.x0 = t.x - 1.85;
-      t.bounds.x1 = t.x + 1.85;
+      const medical=t.mesh===this.ambulance.mesh;
+      if(medical){
+        const dx=t.x-playerX;
+        const range=Math.hypot(dx,ROAD.westbound-(rider?.z??0));
+        this.ambulance.update(seconds,this.stage.night,range,t.velocity<old||t.velocity===0);
+        if(this.stage.night>.55 && range<29 && t.velocity>1){
+          const volume=(1-THREE.MathUtils.smoothstep(range,3,29))*this.stage.night;
+          this.siren?.(volume,dx>0);
+        }
+      }
+      t.bounds.x0 = t.x - (medical?2.22:1.85);
+      t.bounds.x1 = t.x + (medical?2.22:1.85);
       ahead = t.x;
       sweepGlass(t.mesh,this.raining && Math.abs(playerX-t.x)<45,seconds);
-      setCarSignals(t.mesh,false,t.velocity<old || t.velocity===0 ? 1 : 0);
+      if(!medical)setCarSignals(t.mesh,false,t.velocity<old || t.velocity===0 ? 1 : 0);
       placeRoadCar(t.mesh,t.x,ROAD.westbound,-Math.PI/2);
     }
   }

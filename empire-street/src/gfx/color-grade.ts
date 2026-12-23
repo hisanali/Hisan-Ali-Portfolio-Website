@@ -127,6 +127,20 @@ export function skyDome(horizon: THREE.Color) {
           vec3 dusk=pearl*vec3(.055,.075,.17)+horizon*.15;
           sky=mix(sky,mix(dusk,lit,daylight),fade*spring*(.38+.62*daylight));
         }
+        float darkness=1.-smoothstep(.0,.55,daylight);
+        if(darkness>.001 && y>.0){
+          float visibility=darkness*(1.-.87*cover)*(1.-.93*haze)*smoothstep(.01,.17,y);
+          vec3 moon=normalize(vec3(-.35,.35,-1.05));
+          float dist=length(ray-moon);
+          float rim=1.-smoothstep(.032,.036,dist);
+          float cloudMask=1.-.79*opacity;
+          sky+=visibility*cloudMask*vec3(.68,.81,1.)*(rim*1.35+.23*exp(-dist*10.)+.27*exp(-dist*37.));
+          vec3 grid=ray*83.;
+          vec3 cell=floor(grid);
+          float hash=fract(sin(dot(cell,vec3(17.13,61.7,47.6)))*4375.72);
+          float pin=1.-smoothstep(.025,.145,length(fract(grid)-.5));
+          sky+=vec3(.79,.91,1.)*pin*step(.79,hash)*visibility*cloudMask;
+        }
         sky += beam*light*(1.-.9*opacity)*smoothstep(-.035,.045,ray.y);
         gl_FragColor = vec4(sky,1.);
         #include <colorspace_fragment>

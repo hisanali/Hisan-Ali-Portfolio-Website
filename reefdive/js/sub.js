@@ -2,6 +2,7 @@ import * as THREE from '/templates/lib/three.module.min.js';
 import { clamp, lerp } from './world.js?v=1';
 import { shared, WATER, water } from './water.js?v=1';
 import { Shape, place } from './shapes.js?v=1';
+import { makeCabin } from './pilot.js?v=1';
 import { canvasTexture, glowMap } from './textures.js?v=1';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), YEL = 0xf5ae08, INK = 0x15191c, GREY = 0x5b6468, STEEL = 0x9aa4a6;
 
@@ -44,8 +45,7 @@ export function makeSub(tex, high) {
   m.tube([V(0.62, -0.78, -0.75), V(0.72, -0.72, -1.25)], () => 0.055, 8, (w, k) => k.set(INK)); m.tube([V(0.72, -0.72, -1.25), V(0.42, -0.86, -1.62)], () => 0.042, 8, (w, k) => k.set(STEEL)); for (const s of [-1, 1]) m.tube([V(0.42, -0.86, -1.62), V(0.36 + s * 0.06, -0.88, -1.72), V(0.33 + s * 0.02, -0.89, -1.82)], () => 0.016, 5, (w, k) => k.set(INK)); add(m, new THREE.SphereGeometry(0.07, 10, 8), INK, 0.72, -0.72, -1.25);
   add(m, new THREE.CylinderGeometry(0.1, 0.1, 0.16, 16), INK, -0.4, -1.08, -0.72); add(y, new THREE.SphereGeometry(0.1, 14, 8), 0xc33a22, -0.4, -1.16, -0.72);
   // Cabin
-  const inside = new Shape(); inside.add(new THREE.SphereGeometry(0.94, 24, 14).scale(1, 1, 0.35), 0x23292b, place(0, 0, -0.62)); add(inside, new THREE.BoxGeometry(0.56, 0.62, 0.14), 0x33393a, 0, -0.1, -0.72, -0.12); add(inside, new THREE.BoxGeometry(0.58, 0.12, 0.5), 0x33393a, 0, -0.45, -0.95); add(inside, new THREE.CapsuleGeometry(0.17, 0.3, 4, 12), 0x1f5f86, 0, -0.1, -0.95, 0, 0, 0, 1.15, 1, 0.8); add(inside, new THREE.SphereGeometry(0.135, 16, 12), 0xb27a58, 0, 0.3, -0.98); inside.add(new THREE.SphereGeometry(0.148, 16, 8, 0, 6.3, 0, 1.5), 0xc33a22, place(0, 0.32, -0.97)); for (const s of [-1, 1]) inside.tube([V(s * 0.2, 0.05, -0.98), V(s * 0.3, -0.18, -1.12), V(s * 0.22, -0.24, -1.4)], () => 0.05, 7, (w, k) => k.set(w > 0.85 ? 0xb27a58 : 0x1f5f86)); add(inside, new THREE.BoxGeometry(0.8, 0.12, 0.26), INK, 0, -0.38, -1.5, 0.5);
-  const cabin = new THREE.Mesh(inside.build(), water(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), { echo: 0, end: 'outgoingLight += diffuseColor.rgb * vec3(.10,.085,.05);' })); body.add(cabin);
+  body.add(makeCabin()); let pilot = null; root.board = person => { pilot = person; person.root.visible = hull.visible; body.add(person.root); };
   const hull = new THREE.Mesh(y.build(), paint), kit = new THREE.Mesh(m.build(), metal); hull.castShadow = kit.castShadow = true; hull.receiveShadow = true; body.add(hull, kit);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.985, 40, 24, 0, Math.PI * 2, 0, 1.62).rotateX(-Math.PI / 2), water(new THREE.MeshStandardMaterial({ color: 0x9fdce0, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.2, envMapIntensity: 2.4, depthWrite: false }), { echo: 0, end: 'float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.5); diffuseColor.a = mix(.10, .62, fr); outgoingLight = outgoingLight * 1.4 + ambient * vec3(.16,.34,.36) * fr;' })); dome.position.z = -0.96; dome.renderOrder = 3; body.add(dome);
   // Lettering
@@ -70,11 +70,12 @@ export function makeSub(tex, high) {
   let drawn = -1; cockpit.draw = (t, info) => { if (t - drawn < 0.12 && t > drawn) return; drawn = t; sg.fillStyle = '#04161a'; sg.fillRect(0, 0, 512, 192); sg.strokeStyle = '#1d6d72'; sg.lineWidth = 2; for (const r of [28, 56, 84]) { sg.beginPath(); sg.arc(110, 96, r, 0, 7); sg.stroke(); } const a = t * 1.4; const g = sg.createConicGradient ? sg.createConicGradient(a, 110, 96) : null; if (g) { g.addColorStop(0, 'rgba(70,240,220,0)'); g.addColorStop(0.82, 'rgba(70,240,220,0)'); g.addColorStop(1, 'rgba(70,240,220,.55)'); sg.fillStyle = g; sg.beginPath(); sg.arc(110, 96, 84, 0, 7); sg.fill(); } if (info.echo > 0) { sg.fillStyle = `rgba(255,190,70,${info.echo})`; sg.beginPath(); sg.arc(110 + Math.sin(info.rel) * 62, 96 - Math.cos(info.rel) * 62, 9, 0, 7); sg.fill(); } sg.fillStyle = '#7ff0e2'; sg.font = '600 54px Geist, Arial'; sg.fillText(info.depth + ' m', 236, 78); sg.fillStyle = '#ffc35c'; sg.fillText(info.battery + '%', 236, 150); st.needsUpdate = true; };
 
   let spin = 0, spinV = 0, bright = 0; root.body = body; root.spot = spot; root.cone = cone; root.cockpit = cockpit;
-  root.pose = (s, dt, time, cockpitView) => {
+  root.pose = (s, dt, time, cockpitView, camera) => {
     root.position.set(s.x, s.y, s.z); root.rotation.set(0, s.yaw, 0); body.rotation.set(s.pitch, 0, s.roll); body.position.y = s.bob;
     spin += (Math.abs(s.thrust) * 26 + 1.2) * Math.sign(s.thrust || 1) * dt; spinV += (Math.abs(s.lift) * 26 + 0.8) * Math.sign(s.lift || 1) * dt; props[0].rotation.z = spin; props[1].rotation.z = -spin; props[2].rotation.z = spinV; props[3].rotation.z = -spinV;
     bright = lerp(bright, s.lights, 1 - Math.exp(-dt * 7)); spot.intensity = bright * (150 + 490 * clamp((-s.y - 14) / 30, 0, 1)); for (const l of lampGlow) l.material.opacity = bright * 0.9; for (const l of lenses) l.material.color.setRGB(1, 0.95, 0.85).multiplyScalar(0.12 + bright * 1.4); cone.material.uniforms.uK.value = bright * clamp((-s.y - 12) / 26, 0.08, 1); cone.visible = bright > 0.02 && !cockpitView;
-    const blink = time % 1.6 < 0.09 || (time % 1.6 > 0.2 && time % 1.6 < 0.27); strobe.material.opacity = blink ? 1 : 0; tail.material.opacity = 0.6;
+    const blink = time % 1.6 < 0.09 || (time % 1.6 > 0.2 && time % 1.6 < 0.27); if (pilot) { pilot.root.visible = !cockpitView && Math.sin(s.yaw) * (s.x - camera.position.x) + Math.cos(s.yaw) * (s.z - camera.position.z) > -0.4; if (pilot.root.visible) pilot.pose(s, dt, time); }
+    strobe.material.opacity = blink ? 1 : 0; tail.material.opacity = 0.6;
     root.updateMatrixWorld(); shared.uLamp.value.setFromMatrixPosition(spot.matrixWorld); shared.uLampDir.value.setFromMatrixPosition(spot.target.matrixWorld).sub(shared.uLamp.value).normalize(); shared.uLampOn.value = bright;
   };
   root.exterior = on => { for (const o of body.children) if (o !== spot && o !== spot.target && o !== cone) o.visible = on; cockpit.visible = !on; }; return root;

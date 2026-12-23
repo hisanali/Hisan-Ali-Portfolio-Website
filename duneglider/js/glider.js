@@ -1,5 +1,6 @@
 // A flex-wing hang glider built from its real parts: battened double-surface sail, tubes, rigging, pilot in a pod harness.
 // Local axes: +x forward, +y up, +z right wing.
+import { makeRider } from './rider.js?v=1';
 import * as THREE from '/templates/lib/three.module.min.js';
 import { limb, merge, tube, v3, canvasTexture } from './shapes.js?v=1';
 import { sunDir } from './sky.js?v=1';
@@ -89,32 +90,18 @@ export function makeGlider(tuneMaterial) {
 
   // Pilot, hung from the keel so the body swings against the wing.
   const hang = v3(0.02, -0.04, 0), body = [], Y = -1.17; pilot.position.copy(hang);
-  const pod = new THREE.LatheGeometry([[0, -1.72], [0.05, -1.7], [0.085, -1.55], [0.12, -1.25], [0.165, -0.85], [0.205, -0.42], [0.225, -0.05], [0.215, 0.22], [0.185, 0.38], [0.12, 0.47], [0, 0.49]].map(p => new THREE.Vector2(p[0], p[1])), 28);
-  pod.rotateZ(-Math.PI / 2); { const p = pod.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, p.getZ(i) * 1.12); p.setY(i, p.getY(i) * 0.98 + Y - (x < -0.6 ? (x + 0.6) * -0.05 : 0)); } } pod.computeVertexNormals();
-  { const p = pod.attributes.position, c = new Float32Array(p.count * 3), col = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) - Y, x = p.getX(i); col.set(y > 0.1 && x < 0.2 ? '#2b3038' : x > 0.18 ? '#a8261b' : x < -1.45 ? '#111317' : Math.abs(y + 0.015) < 0.02 ? CREAM : '#a8261b'); c.set([col.r, col.g, col.b], i * 3); } pod.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  // The harness pod: an open sleeve the pilot lies in, laced along the back.
+  const pod = new THREE.LatheGeometry(new THREE.SplineCurve([[0.004, -1.74], [0.05, -1.7], [0.085, -1.55], [0.12, -1.25], [0.165, -0.85], [0.197, -0.42], [0.205, -0.05], [0.2, 0.12], [0.196, 0.2], [0.19, 0.215], [0.178, 0.205], [0.172, 0.05], [0.16, -0.3]].map(p => new THREE.Vector2(p[0], p[1]))).getPoints(90), 72);
+  pod.rotateZ(-Math.PI / 2); { const p = pod.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), a = Math.atan2(p.getY(i), p.getZ(i)); p.setZ(i, p.getZ(i) * 1.13); p.setY(i, p.getY(i) * 0.9 + Y - 0.012 - (x < -0.6 ? (x + 0.6) * -0.05 : 0) + Math.sin(x * 42 + Math.sin(a * 3) * 0.7) * 0.0022); } } pod.computeVertexNormals();
+  { const p = pod.attributes.position, c = new Float32Array(p.count * 3), col = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), up = -Math.sin(Math.floor(i / 91) / 72 * Math.PI * 2); col.set(x > 0.185 ? '#15171a' : x < -1.5 ? '#111317' : up > 0.45 ? '#23272e' : Math.abs(up + 0.06) < 0.12 ? CREAM : '#a8261b'); c.set([col.r, col.g, col.b], i * 3); } pod.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
   body.push([pod]);
-  const chest = v3(0.42, Y + 0.03, 0), head = v3(0.735, Y + 0.13, 0); // upper body and head
-  body.push([limb(v3(0.22, Y + 0.03, 0), chest, 0.2, 0.165, 18), '#3c4854']);
-  body.push([limb(v3(0.5, Y + 0.06, 0), v3(0.62, Y + 0.12, 0), 0.075, 0.07), '#b98363']);
-  const face = new THREE.SphereGeometry(0.098, 20, 14); face.scale(1.05, 1.15, 0.92); face.translate(head.x + 0.015, head.y - 0.03, 0); body.push([face, '#b98363']);
-  for (const m of [1, -1]) body.push([limb(v3(0.4, Y + 0.05, m * 0.14), v3(0.44, Y + 0.04, m * 0.225), 0.09, 0.082), '#3c4854']);
   // Harness lines up to the keel
-  for (const [x, z] of [[0.36, 0.12], [0.36, -0.12], [-0.35, 0.1], [-0.35, -0.1], [-0.9, 0]]) body.push([tube([v3(0, 0, 0), v3(x, Y + (x < -0.8 ? 0.13 : 0.2), z)], 0.006, 5), '#20242a']);
-  body.push([limb(v3(-0.25, Y + 0.24, 0), v3(0.12, Y + 0.24, 0), 0.075, 0.09), '#23272e']); // parachute and drag-chute pack
+  for (const [x, z] of [[0.3, 0.13], [0.3, -0.13], [-0.35, 0.1], [-0.35, -0.1], [-0.9, 0]]) body.push([tube([v3(0, 0, 0), v3(x, Y + (x < -0.8 ? 0.1 : x > 0 ? 0.13 : 0.16), z)], 0.006, 5), '#20242a']);
+  body.push([limb(v3(-0.42, Y + 0.17, 0), v3(-0.12, Y + 0.18, 0), 0.055, 0.065), '#23272e']); // parachute and drag-chute pack
   const suit = tuneMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 }));
-  const gloss = tuneMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.05 }));
   add(merge(body), suit, pilot);
-  const headGroup = new THREE.Group(); headGroup.position.copy(head); pilot.add(headGroup);
-  const shell = new THREE.SphereGeometry(0.142, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.62); shell.rotateZ(0.42); shell.scale(1.16, 1, 0.94);
-  const visor = new THREE.SphereGeometry(0.136, 22, 12, Math.PI * 0.72, Math.PI * 0.56, Math.PI * 0.38, Math.PI * 0.27); visor.scale(1.12, 1, 0.95);
-  const stripe = new THREE.TorusGeometry(0.143, 0.009, 6, 30, Math.PI * 0.95); stripe.scale(1.16, 1, 1); stripe.rotateZ(0.05);
-  add(merge([[shell, '#f2ede2'], [visor, '#101418'], [stripe, RED]]), gloss, headGroup);
-
-  // Arms are re-posed every frame so the hands never leave the bar.
-  const armMat = suit, arms = [1, -1].map(m => ({ m, upper: add(limb(v3(0, 0, 0), v3(0, 1, 0), 0.062, 0.05).scale(1, 1, 1), armMat, frame), fore: add(limb(v3(0, 0, 0), v3(0, 1, 0), 0.05, 0.036), armMat, frame), hand: add(limb(v3(0, 0, -0.035), v3(0, 0, 0.035), 0.042, 0.042), armMat, frame) }));
-  for (const a of arms) for (const [mesh, c] of [[a.upper, '#3c4854'], [a.fore, '#3c4854'], [a.hand, '#17191d']]) { const n = mesh.geometry.attributes.position.count, col = new THREE.Color(c), d = new Float32Array(n * 3); for (let i = 0; i < n; i++) d.set([col.r, col.g, col.b], i * 3); mesh.geometry.setAttribute('color', new THREE.BufferAttribute(d, 3)); }
-  const up = v3(0, 1, 0), t1 = v3(), t2 = v3(), t3 = v3(), t4 = v3();
-  const place = (mesh, a, b, k) => { mesh.position.copy(a); t4.subVectors(b, a); const l = t4.length(); mesh.quaternion.setFromUnitVectors(up, t4.divideScalar(l)); mesh.scale.set(1, l / k, 1); };
+  let rider = null; root.board = data => { rider = makeRider(data, tuneMaterial); pilot.add(rider.root); rider.root.traverse(o => o.layers.enable(1)); };
+  const hands = [v3(), v3()];
 
   let sway = 0, push = 0, stand = 0;
   root.pose = (f, dt, wingLit) => {
@@ -125,13 +112,10 @@ export function makeGlider(tuneMaterial) {
     sway += (f.stickX * 0.24 - f.phiRate * 0.03 - sway) * k; push += (f.stickY - push) * k; stand += (landing - stand) * (1 - Math.exp(-dt * 3));
     // Weight shift: pull in to dive, push out to climb, swing towards the turn.
     pilot.rotation.set(-sway * 0.9, sway * 0.35, push * (push > 0 ? 0.13 : 0.2) * -1 + stand * 0.62, 'YZX');
-    pilot.position.set(hang.x + 0.02, hang.y - (stand > 0 ? stand * -0.12 : 0), 0); pilot.updateMatrix();
-    headGroup.rotation.set(0, -f.stickX * 0.5, 0.28 - f.theta * 0.4 - stand * 0.5);
-    for (const a of arms) {
-      const sh = t1.set(0.44, Y + 0.03, a.m * 0.235).applyMatrix4(pilot.matrix), hand = t2.set(bx + 0.01, bar + 0.012 + stand * 0.5, a.m * (0.3 + stand * 0.24)); if (stand > 0) hand.x -= stand * 0.1;
-      const mid = t3.addVectors(sh, hand).multiplyScalar(0.5), gap = sh.distanceTo(hand), bend = Math.sqrt(Math.max(0.0004, 0.31 * 0.31 - gap * gap / 4)); mid.y -= bend * 0.35; mid.z += a.m * bend * 0.85; mid.x -= bend * 0.4;
-      place(a.upper, sh, mid, 1); place(a.fore, mid, hand, 1); a.hand.position.copy(hand);
-    }
+    pilot.position.set(hang.x + 0.02 - Math.max(0, stand) * 0.7, hang.y - (stand > 0 ? stand * -0.12 : 0), 0); pilot.updateMatrix();
+    if (!rider) return;
+    [1, -1].forEach((m, i) => { const u = Math.max(0, stand); hands[i].set(bx + 0.01 - u * 0.082, bar + u * 0.77, m * (0.3 + u * 0.165)); });
+    rider.pose(f, dt, stand, pilot, hands);
   };
   root.traverse(o => o.layers.enable(1));
   return root;

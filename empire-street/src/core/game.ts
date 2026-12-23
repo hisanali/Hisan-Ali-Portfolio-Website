@@ -260,7 +260,7 @@ export class Game {
     this.player.x = Math.min(WORLD_END - .38, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
-    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency), (t,v)=>this.audio.crossing(t,v));
+    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency), (t,v)=>this.audio.crossing(t,v), (v,approaching)=>this.audio.siren(v,approaching));
     this.shopFloors = new ShopFloors(this);
     this.fishing=new WillowFishing(this.stage.scene,floatLayer,room);
     this.southside=new Southside(this);

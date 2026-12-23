@@ -1,4 +1,4 @@
-import {cast,portraitUrl} from '../online/avatar';
+import {cast,cityCharacters,portraitUrl} from '../online/avatar';
 import {cameraSample} from './atlas-art';
 import {eastPlaces} from '../config/east';
 import {interiors} from './interiors';
@@ -847,7 +847,7 @@ export class Hud {
     const choices=this.sheetBody.querySelector<HTMLElement>('[data-characters]');
     if(choices){
       const current=g.player.look;
-      choices.innerHTML=cast.map((_,i)=>cast.length-1-i).map(i=>{
+      choices.innerHTML=[...cityCharacters,7,6,5,4,3,2,1,0].map(i=>{
         const {label,look}=cast[i];
         const selected=look.kit?!!current.kit:!current.kit&&look.portrait===current.portrait&&look.shirt===current.shirt;
         return `<button data-act="character" data-id="${i}" aria-pressed="${selected}"><img src="${portraitUrl(i)}" alt="">${label}</button>`;
