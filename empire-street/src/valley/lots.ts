@@ -8,12 +8,17 @@ import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
 import { LOTS, PLAZAS, type LotPlan } from './plan';
 import type { Edge, Network } from './network';
+import type { Shell } from '../world/shell';
+import type { Site } from '../world/site';
 import type { Access } from './access';
+import { Cutaway } from './cutaway';
 import { solid, type Solid } from './solids';
 
 /** How vehicles use a lot: not at all, along a loading yard in front, or round the building. */
 export type LotKind = 'walk' | 'yard' | 'drive';
 const COLUMN = 0.5;
+/** Where the ground floor ends and whatever is built above it begins. */
+export const CEILING = 3.62;
 /** How far the land mesh is kept beneath a shop's floor. */
 const SUNK = 0.14;
 /** Over how many metres the paving comes down to meet the pavement, where there is room. */
@@ -49,6 +54,13 @@ export class Lot {
   readonly x: number; readonly z: number; readonly r: number;
   /** How customers get here. Set once the city has traffic. */
   access?: Access;
+  /** Opens the building up for whoever is inside. */
+  cutaway?: Cutaway;
+  dress(shell: Shell, site: Site) {
+    const X = this.def.lotX, bounds = { x0: X, x1: X + shell.width, z0: -site.depth, z1: 0 };
+    if (this.cutaway) this.cutaway.resize(bounds); else this.cutaway = new Cutaway(this.place, bounds, CEILING);
+    this.cutaway.dress(shell.group);
+  }
   /** Where the pavement begins and how high it is there, for each half metre along the front. */
   private front: Float32Array; private rim: Float32Array;
 

@@ -296,7 +296,7 @@ export class Valley {
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
     this.car.signals();
     beginBicycleLights();
-    shops.drawBefore();
+    shops.drawBefore(dt);
     chars.begin(stage.camera);
     p.draw(chars, dt);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet);

@@ -99,6 +99,8 @@ export interface Ctx {
 export interface Lot {
   place: Placement;
   access?: LotAccess;
+  /** Called with the building each time it is put up. */
+  dress?(shell: Shell, site: Site): void;
 }
 /** A vehicle sent for by a business, which comes by road and is handed over where it turns in. */
 export interface Visit {
@@ -1015,6 +1017,7 @@ export class Site {
   private rebuildShell() {
     if (this.shell) disposeObject(this.shell.group);
     this.shell = buildShell(this.def, this.expanded, this.owned, this.theme, this.lot ? (x, z) => this.lamp(x, z) : undefined);
+    this.lot?.dress?.(this.shell, this);
     this.group.add(this.shell.group);
     this.x1 = this.x0 + this.shell.width;
     // manager desk appears with the manager

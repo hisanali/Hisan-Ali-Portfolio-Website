@@ -220,7 +220,14 @@ export class Shops extends Empire implements HudHost {
   }
 
   // ---- drawing -----------------------------------------------------------------------------------
-  drawBefore() {
+  drawBefore(dt: number) {
+    const p = this.player, eye = this.stage.camera.position;
+    for (const { lot } of this.sites) {
+      const l = lot as Lot | undefined;
+      if (!l?.cutaway || Math.hypot(l.x - p.x, l.z - p.z) > l.r + 30) continue;
+      const e = l.place.toLocal(eye);
+      l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase);
+    }
     const film = this.save.clock * ECON.day.length;
     for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 60) s.drawEquipment(this.time, film, false);
     this.bubbles.begin();
