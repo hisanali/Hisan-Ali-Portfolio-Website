@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+<!-- The body tags are left out (they are optional in HTML) and the closing head tag is in capitals on purpose: the site build looks for them to add its own header, footer and styles, and this game fills the screen. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -11,8 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f1a1a'/%3E%3Cellipse cx='16' cy='17' rx='8' ry='9' fill='%23ffa24e'/%3E%3Cpath d='M12 7h8v2h-8zM12 25h8v2h-8zM15 3h2v4h-2z' fill='%23c9a45a'/%3E%3C/svg%3E">
 <link rel="modulepreload" href="vendor/three.module.js">
 <link rel="stylesheet" href="style.css">
-</head>
-<body data-mode="load">
+</HEAD>
 <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
@@ -30,7 +30,7 @@
 <section id="load" class="cover"><p id="load-t">Laying the setts</p><div class="track"><div id="bar"></div></div></section>
 
 <section id="title" class="front" hidden>
-  <h1>Lantern<br>Quarter</h1>
+  <h1>Lantern <br>Quarter</h1>
   <p class="lede">The great lamp in Bellstair tower has gone dark, and the boats are still out. Carry a new mantle across the market before the dusk is gone.</p>
   <button id="start" class="go">Take the errand</button>
   <dl class="keys">
@@ -61,5 +61,4 @@
 <section id="fatal" class="cover" hidden role="alert"><p id="fatal-msg"></p><button id="r-load" class="go">Reload</button></section>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#eee">Lantern Quarter needs JavaScript.</p></noscript>
 <script type="module" src="src/main.js"></script>
-</body>
 </html>

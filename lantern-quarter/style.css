@@ -78,3 +78,10 @@ body:has(#talk:not([hidden])) :is(#stick,#b-run,#b-use){visibility:hidden}
 @media (max-width:700px){#done{right:16px;left:16px;width:auto;top:auto;bottom:var(--b);transform:none}#place{display:none}.front{background:linear-gradient(0deg,#070b0ef0 0,#070b0eb0 45%,#070b0e00 80%)}}
 @media (max-height:470px){.front h1{font-size:58px}.front h1 br{display:none}.lede{margin:10px 0 14px}.keys,.keys-t{margin-top:12px}#talk-t{font-size:17px}#talk{padding:12px 16px}.panel{padding:16px 22px;gap:9px}.panel h2{font-size:25px}}
 @media (prefers-reduced-motion:reduce){#obj.new,#note.new{animation:none}}
+/* On hisanali.com the site adds its cookie notice: kept up in the corner, clear of the buttons and the touch stick, and its reopening tab stays off the screen while walking. */
+body>.journey-privacy{inset:var(--t) var(--r) auto auto;width:min(330px,calc(100vw - 32px));max-width:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+body>.journey-privacy .jp-panel{width:100%;max-width:none;margin:0;box-sizing:border-box;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;background:#0f1a1af2;border-color:#ecd6a433}
+body>.journey-privacy .jp-panel[hidden]{display:none}
+body[data-mode=play]>.journey-privacy,body[data-mode=fin]>.journey-privacy{top:calc(var(--t) + 52px)}
+body[data-mode=play]>.journey-privacy .jp-open,body[data-mode=fin]>.journey-privacy .jp-open,body[data-mode=load]>.journey-privacy .jp-open{display:none}
+@media (max-width:700px){body[data-mode=play]>.journey-privacy,body[data-mode=fin]>.journey-privacy{top:calc(var(--t) + 108px)}}
