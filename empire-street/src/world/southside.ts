@@ -1,3 +1,4 @@
+import {paperBloom} from '../gfx/garden-planting';
 import {tree,floweringTree} from '../gfx/trees';
 import {bench} from '../gfx/models';
 import {kitStep} from './kit-motion';
@@ -215,8 +216,7 @@ export class Southside {
           const px=cx+(i-4)*.522;
           const top=.32+.092*Math.sin(i*5+seed);
           b.sphere(.407,i%2?0x3a7450:0x517e42,px,top-.116,60.29,{seg:7,rings:4,sy:.79,sz:.86});
-          for(const q of [-1,1])b.sphere(.097,[0xf87754,0xffce65,0xffedd0][(i+seed+q+3)%3],
-            px+.12*q,top+.123+.046*q,60.064+.071*q,{seg:6,rings:4});
+          for(const q of [-1,1])paperBloom(b,px+.12*q,top+.135+.032*q,60.064+.071*q,[0xf87754,0xffce65,0xffedd0][(i+seed+q+3)%3],.125+.016*q,i+q+3);
         }
         // Painted slats stay within the planter footprint and leave the front path clear.
         for(let i=0;i<13;i++)b.box(.235,.42+.053*Math.cos(i*.52),.062,cream,cx+(i-6)*.383,-.16,59.933,{r:.03});

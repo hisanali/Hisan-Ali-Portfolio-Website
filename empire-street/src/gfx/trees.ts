@@ -91,7 +91,7 @@ function canopy(
   }
 
   // Lower outer lobes and a higher central lobe leave small pockets of shade between them.
-  const count = foliage === 'park' ? 2 : 4;
+  const count = foliage === 'park' ? 3 : 4;
   for (let k = 0; k < count; k++) {
     const a = turn + k * 2.38,
       centre = k === count - 1;
@@ -101,34 +101,35 @@ function canopy(
     const cy = centre ? 0.31 : -0.05 + 0.16 * Math.cos(a * 2);
     const radius = (foliage === 'park' ? 0.97 : 0.78) + 0.08 * Math.sin(a);
     const localTone = 0.93 + 0.09 * Math.cos(k + turn);
-    const tips = leaf.clone();
+    const tips = leaf.clone().lerp(new Color(0xc4c962), 0.17 + 0.08 * Math.cos(a));
     if (foliage === 'flowers') {
       // Some terminal branches are in full bloom; older inner leaves remain green below.
       tips.lerp(new Color(centre ? 0xd898a4 : 0xcc8f9c), centre ? 0.8 : k % 2 ? 0.15 : 0.57);
     }
-    const bottom = vertex(cx, cy - 0.73, cz, leaf, 0.58);
+    const bottom = vertex(cx, cy - 0.73, cz, leaf, 0.74);
     const sides = 7;
     for (const [spread, level] of [
-      [1, -0.22],
-      [0.81, 0.51],
+      [0.70, -0.51],
+      [1, 0],
+      [0.71, 0.58],
     ]) {
       for (let i = 0; i < sides; i++) {
         const u = (TAU * i) / sides + a,
           lobe = 1 + 0.12 * Math.sin(u * 3 + turn);
         const lx = cx + radius * spread * Math.cos(u) * lobe;
         const lz = cz + radius * spread * Math.sin(u) * lobe;
-        const ly = cy + level + 0.16 * Math.sin(u * 2 + a);
-        vertex(lx, ly, lz, level > 0 ? tips : leaf, localTone * ((level > 0 ? 1.17 : 0.77) + 0.14 * Math.sin(u)));
+        const ly = cy + level + 0.1 * Math.sin(u * 2 + a);
+        vertex(lx, ly, lz, level > 0 ? tips : leaf, localTone * ((level > 0 ? 1.1 : level === 0 ? 1 : 0.85) + 0.14 * Math.sin(u)));
       }
     }
     const top = vertex(cx + 0.09, cy + 0.83, cz - 0.04, tips, localTone * 1.27);
     for (let i = 0; i < sides; i++) {
       const p = bottom + 1 + i,
         n = bottom + 1 + ((i + 1) % sides);
-      faces.push(bottom, p, n, p, p + sides, n, n, p + sides, n + sides, top, n + sides, p + sides);
+      faces.push(bottom, p, n, p, p + sides, n, n, p + sides, n + sides, p+sides, p+2*sides, n+sides, n+sides, p+2*sides, n+2*sides, top, n+2*sides, p+2*sides);
     }
     if (foliage === 'flowers') {
-      const rim = (bottom + 1 + sides + ((2 * k + 1) % sides)) * 3;
+      const rim = (bottom + 1 + 2*sides + ((2 * k + 1) % sides)) * 3;
       flowers(points[rim], points[rim + 1] + 0.03, points[rim + 2], a, k);
       if (centre) flowers(cx + 0.09, cy + 0.86, cz - 0.04, a + 1, k + 1);
     }
@@ -177,9 +178,9 @@ export function tree(b: Builder, s = 1, seed = 0, foliage: 'street' | 'park' = '
     5,
   );
   canopy(b, -0.81, 2.07, -0.12, 0.75 * spread, 0.42, 0.67, shade(leaf, -0.14), turn + 0.9, foliage);
-  canopy(b, 0.84, 2.49, 0.21, 0.81 * spread, 0.44, 0.65, leaf, turn + 1.9, foliage);
-  canopy(b, 0.06, 2.59, -0.4, 0.94, 0.52, 0.76, shade(leaf, 0.055), turn + 0.2, foliage);
-  if (foliage === 'street') canopy(b, -0.24, 2.91, -0.41, 0.75, 0.39, 0.65, leaf, turn + 2.7, foliage);
+  canopy(b, 0.84, 2.49, 0.21, 0.81 * spread, 0.61, 0.65, leaf, turn + 1.9, foliage);
+  canopy(b, 0.06, 2.59, -0.4, 0.94, 0.74 + 0.17 * Math.sin(turn), 0.76, shade(leaf, 0.055), turn + 0.2, foliage);
+  if (foliage === 'street') canopy(b, -0.24, 3.03 + 0.23 * Math.cos(turn), -0.23, 0.75, 0.58, 0.65, leaf, turn + 2.7, foliage);
   b.pop();
 }
 

@@ -62,6 +62,7 @@ async function main() {
       save.clock=.42;
     }
     const preview=params.get('fleet');
+    if(preview==='park'){save.pos.x=830;save.pos.z=110;save.clock=.36}
     if(preview==='flowers'||preview==='noodles'||preview==='hill'||preview==='cab'){
       const [x,z]=preview==='flowers'?[69,55]:preview==='noodles'?[11,10]:preview==='cab'?[9,5]:[-92,6];
       save.pos.x=x;save.pos.z=z;save.clock=.34;
@@ -84,7 +85,7 @@ async function main() {
       game.stage.kitPreview=params.has('kit')||!!outfit;
     }
     if (params.has('fleet')) game.player.rot = params.has('sunset') ? -Math.PI/2 : Math.PI/2;
-    if(preview==='flowers'||preview==='noodles')game.player.rot=0;
+    if(preview==='park'||preview==='flowers'||preview==='noodles')game.player.rot=0;
     if(preview==='hill')game.player.rot=-Math.PI/2;
     if(preview==='cab')game.player.rot=2.35;
     game.persist = () => {};
