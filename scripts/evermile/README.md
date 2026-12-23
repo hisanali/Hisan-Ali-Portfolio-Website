@@ -20,14 +20,3 @@ Animals retain the existing pool, behavior and collision roots. Their detailed m
 ## Supplied imports
 
 Run `Blender --background --python scripts/evermile/import-supplied.py` with Blender 4.5 to reproduce the supplied W201, locomotive, horse, fox and bighorn assets. The horse/fox conversion preserves the original glTF rig data and patches materials without resampling their control rigs. Bighorn retains its original horn bone parenting; its breathing take is the runtime Idle. The car and train wheels are separated into named rotors. Source files and license notes remain alongside the pipeline and in `evermile/ASSET-CREDITS.md`. Domestic sheep are no longer registered or spawned; old files are retained only as archived source/output.
-
-## Extra townspeople
-
-```sh
-/Applications/Blender.app/Contents/MacOS/Blender --background --python scripts/evermile/build-tidewire-citizens.py
-node scripts/evermile/pack-tidewire-citizens.mjs
-```
-
-The first command retargets the Vanguard's Idle/Walk/Run onto the eight characters in
-`source/tidewire-characters/`; the second compresses textures and writes `evermile/assets/models/citizen-tw-*.glb`
-(needs `@gltf-transform/core`, `/extensions`, `/functions`, `meshoptimizer` and `sharp`).

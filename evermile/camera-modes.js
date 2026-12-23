@@ -1,6 +1,6 @@
 // The cinematic camera, split out of main.js: roadside tripod, low tracker ahead, side tracker, helicopter orbit
 // and low rear quarter, cut together as you drive. The game hands in its camera and state through initCinematic.
-import {clamp, damp} from './math.js?v=20261223-citizens1';
+import {clamp, damp} from './math.js?v=20260927-train1';
 let g = null;
 export function initCinematic(game) { g = game; }
 // Cinematic: a roadside tripod the car sweeps past, a low tracking shot from ahead, a side tracker, a slow helicopter

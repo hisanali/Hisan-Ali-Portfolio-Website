@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {Vehicle} from './vehicle.js?v=20261223-citizens1';
+import {Vehicle} from './vehicle.js?v=20260927-train1';
 import {clone as cloneSkin} from './vendor/utils/SkeletonUtils.js';
-import {fitCitizen} from './citizen-assets.js?v=20261223-citizens1';
+import {fitCitizen} from './citizen-assets.js?v=20260927-train1';
 import {DriveRoom,roomCode,cleanCode,VEHICLES} from './multiplayer-room.js?v=20261010-mp2';
 const labels={coupe:'Sports coupé',mercedes:'Mercedes W201',grcorolla:'Toyota GR Corolla',landcruiser:'Land Cruiser',coach:'Coach',bike:'Motorcycle'};
 export class Multiplayer {
