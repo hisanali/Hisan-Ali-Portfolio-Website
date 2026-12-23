@@ -13,8 +13,8 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
 | 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
 | 4. Neighbourhoods and homes | done: playable and tested | `e1c668de3` |
-| 5. River, bridges, Central Park | in progress | |
-| 6. Beach, corniche, marina | not started | |
+| 5. River, bridges, Central Park | done: playable and tested | |
+| 6. Beach, corniche, marina | in progress | |
 | 7. Mountains, falls, trails, summit view | not started | |
 | 8. Airport, station, industry | not started | |
 | 9. Traffic on real routes | not started | |
@@ -159,6 +159,38 @@ Looked at from the street, from above and from the gardens, by day, sunset and n
 - Residents stay in their gardens at all hours (Phase 10 gives them a day).
 - Busiest residential view: 306 draw calls and 646k triangles, measured with software rendering only (Phase 11).
 - Friends cannot visit your home in the valley yet (Phase 13).
+
+## Phase 5
+
+The middle of the city slows down. Central Park has a pond, a playground, a rose garden and a bandstand, and the river has jetties,
+willows and tables over the water. There are 108 places to sit, and every one of them works.
+
+- [x] A pond with its own banks, a boathouse with a terrace, a jetty, water lilies, swans and a rowing boat that goes round
+- [x] A playground on real sand: slide, swings, see-saw, climbing frame, spring horses and sandcastles, with children who use them
+- [x] A walled rose garden, a bandstand with a guitarist, chess tables, a kite, painters and five picnic groups
+- [x] Willow Tables: outdoor dining on posts above the river, with a kitchen kiosk and strings of lights
+- [x] Four jetties with moored boats and people fishing; natural banks with reeds, lilies, rocks, weeping willows and two gravel beaches
+- [x] Benches that look over the water; walking loops round the pond and along both banks; the four road bridges and the footbridges between them
+- [x] Sit on any free bench, chair, rug, jetty or swing with F (or the button); push the stick to get up
+- [x] Ducks, swans, robins that hop away, butterflies and birds overhead
+- [x] Families go home at dusk and in the rain; the band plays on
+
+**How it was checked** (`npm run test:valley`, new `park` part): everything placed; every jetty, terrace and the bandstand can be walked on;
+nobody can walk into the pond or river; the pond stays inside its banks; 13 park and river paths are clear for their full width; all 108 seats
+sit down and stand up on clear ground; the playground empties at night and in rain. The full valley run found one gardener standing in a rose bed,
+now moved. Looked at by day, sunset and night, on desktop and phone.
+
+**Preview:** [the park from above](phase5/1-park-from-above.jpg), [pond and boathouse](phase5/2-pond-and-boathouse.jpg), [playground](phase5/3-playground.jpg),
+[Willow Tables](phase5/4-willow-tables.jpg), [rose garden](phase5/5-rose-garden.jpg), [bandstand at night](phase5/6-bandstand-night.jpg),
+[boathouse at night](phase5/7-boathouse-night.jpg), [on a phone](phase5/8-phone.jpg).
+
+**Places to try:** `at=14,-34,1.2` pond and boathouse, `at=-1,-16,3` playground, `at=27,4` rose garden, `at=-9,-46,3` bandstand,
+`at=-41,1,1&view=behind` Willow Tables.
+
+**Known limits, and where they are dealt with**
+- Birdsong, water and the guitar are wired up but have not been judged by ear.
+- The rowing boat cannot be taken out by the player.
+- Friends do not see you sitting in the park yet (Phase 13).
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),

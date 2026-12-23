@@ -171,7 +171,9 @@ try {
       }
       const inTown = (x, z) => TOWNS.some(t => polyDistance(t.poly, x, z) < 0) || PLAZAS.some(p => polyDistance(p.poly, x, z) < 6);
       for (const { o, h, ry } of s.shops) { if (!inTown(o.x, o.z)) continue; out.doorsTried++; const u = doorway(h).x, v = h.d / 2 + (h.ground === 'arcade' ? 1.2 : 0.75), x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c; if (!near(x, z, 0.5)) out.doors.push(x.toFixed(0) + ',' + z.toFixed(0)); }
-      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z); if (Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
+      // Some people belong on something: a swing, a rug, a boat, or a jetty with their legs over the edge.
+      const aloft = new Set(['swing', 'seesaw', 'slide', 'row', 'ride']), on = new Set([...aloft, 'picnic', 'dig', 'fish']);
+      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z) - (p.doing === 'fish' ? 0.43 : 0); if (!aloft.has(p.doing) && Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !on.has(p.doing) && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
       // The same design never stands next door to itself.
       for (const a of s.shops) for (const b of s.shops) if (a !== b && a.kind === b.kind && a.h.style !== 'works' && a.h.style !== 'home' && inTown(a.o.x, a.o.z) && Math.hypot(a.o.x - b.o.x, a.o.z - b.o.z) < (a.h.w + b.h.w) / 2 + 2) out.twins.push(a.kind + ' ' + a.o.x.toFixed(0) + ',' + a.o.z.toFixed(0));
       out.kinds = new Set(s.shops.filter(q => inTown(q.o.x, q.o.z)).map(q => q.kind)).size;

@@ -444,7 +444,9 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 3 (done): the 20 businesses, each with its own building, address, customers, vehicles,
   staff, stairs, upstairs room and roof.
 - Phase 4 (done): your home, seven neighbourhoods, gardens, garages, pools and apartment houses.
-- Phases 5 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 5 (done): Central Park with its pond, playground, rose garden and bandstand; river banks,
+  jetties, outdoor dining and 108 seats that work.
+- Phases 6 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 

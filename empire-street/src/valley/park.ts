@@ -163,7 +163,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
     clutter.put(ax, land(ax, az), az, g, b => K.roseArch(b, i)); for (const s of [-1, 1]) { const q = local({ x: ax, z: az }, g, s * 0.98, 0); solids.add(solid(q.x, q.z, 0.12, 0.4, g)); }
     for (const s of [-1, 1]) if (!bench('rose bench', ROSES.x + Math.sin(a + s * 0.17) * 7.62, ROSES.z + Math.cos(a + s * 0.17) * 7.62, a + s * 0.17 + Math.PI, (i + s) % 3 === 0)) missed.push('rose bench ' + i);
   }
-  who(ROSES.x + 1.9, ROSES.z + 0.6, -1.4, 'tend'); who(ROSES.x + 0.7, ROSES.z + 2.9, 0.75, 'water');
+  who(ROSES.x + 1.9, ROSES.z + 0.6, -1.4, 'tend'); who(ROSES.x + 0.9, ROSES.z + 2.05, 0.75, 'water');
 
   // ---- the playground ------------------------------------------------------------------------------
   drape.lay(sandAt, SAND.x - 7, SAND.z - 6, SAND.x + 7, SAND.z + 6, [0xe6cb94, 0xd8b87d]);
@@ -216,7 +216,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
     if (!done) missed.push('willow kitchen');
     const near = net.nearest(-34, 5.4, false), e = near.edge, a = local(quay, quay.ry, 0, -quay.hd), b = net.frame(e, near.s, 0), l = Math.hypot(b.x - a.x, b.z - a.z), ry = Math.atan2(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(l / 0.95));
     for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; if ((net.query(x, z)?.d ?? 9) < 0.3) continue; flock.lay('path-flags', x, terrain.meshHeight(x, z), z, ry, 1.3, 1, 0, (terrain.meshHeight(x + Math.sin(ry) * 0.4, z + Math.cos(ry) * 0.4) - terrain.meshHeight(x - Math.sin(ry) * 0.4, z - Math.cos(ry) * 0.4)) / 0.8); kept.push([x, z, 1.3]); }
-    const s = local(quay, quay.ry, 2.1, -quay.hd - 0.9); put('willow sign', s.x, s.z, Math.PI / 2, 0.85, 0.12, (g, lit) => { K.board(g, lit); g.box(1.5, 0.8, 0.02, 0x3f6b62, 0, 0.95, 0.04); });
+    const s = local(quay, quay.ry, 2.1, -quay.hd - 0.9); put('willow sign', s.x, s.z, Math.PI / 2, 0.85, 0.12, (g, lit) => { K.board(g, lit); g.box(1.5, 0.8, 0.02, 0x3f6b62, 0, 0.95, 0.04); K.chalkMenu(g, 0.055); });
   }
   for (const [z, out] of [[-5.5, 1.9], [20.5, 2.6]] as const) { const p = bankAt(z, -1, out); if (free(p.x, p.z, 0.5, 1)) { flock.add('willow' + (z > 0 ? 0 : 1), p.x, land(p.x, p.z) - 0.15, p.z, p.ry - Math.PI / 2, 1.1); solids.add(solid(p.x, p.z, 0.3, 0.3)); } else missed.push('river willow ' + z); }
 

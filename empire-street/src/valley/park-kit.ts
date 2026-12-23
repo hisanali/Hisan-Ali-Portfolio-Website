@@ -196,6 +196,14 @@ export function iceCart(b: Builder, lit: Builder) {
   for (const s of [-1, 1]) { b.torus(0.3, 0.035, DARK, -0.45, 0.31, s * 0.44, { seg: 14, rings: 5 }); for (let i = 0; i < 4; i++) b.box(0.03, 0.56, 0.03, DARK, -0.45, 0.03, s * 0.44, { rz: i * Math.PI / 4 }); b.box(0.07, 0.4, 0.07, DARK, 0.6, 0, s * 0.3); b.box(0.05, 1.4, 0.05, WHITE, 0.66, 1.05, s * 0.32); b.box(0.05, 1.4, 0.05, WHITE, -0.66, 1.05, s * 0.32); }
   for (let i = 0; i < 8; i++) b.box(0.22, 0.05, 1.15, i % 2 ? WHITE : 0xe3a3ab, -0.77 + i * 0.22, 2.42 - 0.05 * Math.abs(i - 3.5), 0); lit.sphere(0.08, 0xffd592, 0, 2.28, 0, { seg: 7, rings: 5 }); b.box(0.5, 0.05, 0.05, WOOD, -1.0, 0.98, 0); b.cone(0.13, 0.4, 0xd8a45c, 0.95, 1.4, 0, { rx: Math.PI, seg: 8 }); b.sphere(0.15, 0xe3a3ab, 0.95, 1.86, 0, { seg: 8, rings: 6 }); b.cyl(0.02, 0.02, 1.05, WHITE, 0.95, 0.4, 0, { seg: 5 });
 }
+/** A menu in chalk: a cup with steam, a slice of cake, and what they cost. */
+export function chalkMenu(b: Builder, z: number) {
+  const CHALK = 0xf2ecd9, PINK = 0xe8a7a0, line = (x: number, y: number, w: number, h = 0.028, c = CHALK, rz = 0) => b.box(w, h, 0.008, c, x, y, z, { rz });
+  line(0, 1.63, 0.62, 0.05, PINK); line(-0.42, 1.62, 0.12); line(0.42, 1.62, 0.12);
+  // The cup, its handle and saucer, and two curls of steam.
+  line(-0.48, 1.2, 0.26, 0.15); b.torus(0.05, 0.014, CHALK, -0.32, 1.28, z, { seg: 10 }); line(-0.48, 1.15, 0.38); line(-0.54, 1.4, 0.022, 0.1, CHALK, 0.25); line(-0.44, 1.4, 0.022, 0.1, CHALK, -0.25);
+  for (const [i, w] of [0.44, 0.34, 0.4, 0.28].entries()) { line(-0.02 + w / 2, 1.45 - i * 0.12, w); line(0.58, 1.45 - i * 0.12, 0.1, 0.028, PINK); }
+}
 export function board(b: Builder, lit: Builder) { for (const s of [-1, 1]) b.box(0.11, 2.2, 0.11, DARK, s * 0.72, -0.2, 0); b.box(1.72, 1.0, 0.07, WOOD, 0, 0.85, 0, { r: 0.02 }); b.box(1.95, 0.09, 0.34, 0x7d5140, 0, 2.0, 0); lit.box(1.5, 0.03, 0.06, 0xffd592, 0, 1.94, 0.09); }
 
 // ---- water's edge -----------------------------------------------------------------------------------------
