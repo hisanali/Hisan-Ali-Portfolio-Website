@@ -232,7 +232,7 @@ async function boot() {
   city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(city.shops.list); bar(0.9); await rest();
   makeSky(renderer, scene); halos = makeHalos(scene); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
-  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
+  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
   hero = new Person(PLAYER); scene.add(hero.mesh);
   doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); ferry = new Ferry(scene, city.boats, sound, folk.man); hero.hold = doors.hand; G_HERO.on = true;
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };

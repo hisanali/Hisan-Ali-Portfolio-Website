@@ -3,6 +3,7 @@ import { Person, randomLook, APRON } from './person.js';
 import { heightAt, resolve, rng, zoneOf } from './layout.js';
 import { BENCHES, TABLES } from './places.js';
 import { Trades } from './trades.js';
+import { Habits } from './habits.js';
 
 // routes: id -> [x, z, half-width of free drift]
 export const NODES = {
@@ -41,7 +42,7 @@ export class Crowd {
       const e = EDGES[(i * 7 + 3) % EDGES.length], t = r(), A = NODES[e[0]], C = NODES[e[1]], p = add(o, A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t, 0);
       Object.assign(p, { walk: r.range(0.95, 1.5), vx: 0, vz: 0, pause: 0, stuck: 0, solid: true }); this.route(p, ...(r.chance(0.5) ? e : [e[1], e[0]])); this.walkers.push(p);
     }
-    this.frame = 0; this.trades = new Trades(scene, city, this);
+    this.frame = 0; this.trades = new Trades(scene, city, this); this.habits = new Habits(scene, this);
   }
   nearest(x, z) { let b = null, d = 9e9; for (const k in NODES) { const n = NODES[k], e = Math.hypot(n[0] - x, n[1] - z); if (e < d && ADJ[k]) { d = e; b = k; } } return b; }
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
@@ -71,9 +72,9 @@ export class Crowd {
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
       }
-      if (!p.mesh.visible) continue; p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every) continue; p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if (p.walk && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
+      if (!p.mesh.visible) continue; p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every) continue; p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if ((p.walk || p.job && p.v > 0.3) && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
     }
-    this.trades.update(dt, cam, player);
+    this.trades.update(dt, cam, player); this.habits.update(dt, player);
   }
   /** More routes, laid once everyone else has theirs. */
   lay(nodes, edges) { Object.assign(NODES, nodes); for (const [a, b] of edges) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); } }

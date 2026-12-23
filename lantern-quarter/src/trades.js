@@ -40,8 +40,8 @@ function* until(f, max = 9, o = {}) { let t = 0; while (!f() && t < max) { yield
 
 // ------------------------------------------------------------------ the cook
 const POT = [-0.75, 1.0, 0.26], STACK = [0.02, 1.032, 0.16], DISH = [-0.43, 1.10, 0.15], PASS = [-0.14, 1.13, 0.38], DOWN = [-0.20, 0.912, 0.40], CLOTH = [-0.40, TOP + 0.028, -0.01];
-const ROLL = 1.2; // a spoon lies turned in the fingers, so its bowl stays level with the palm down
-const wall = (B, m = 1) => hand([B[0] + 0.075 * m, B[1] + 0.060, B[2] - 0.012 * m], [0.472 * m, -0.351, m], [0.027 * m, 1, 0.501 * m], 0.387, 0); // fitted: every finger lies along the outside of the bowl, the thumb on its rim
+export const ROLL = 1.2; // a spoon lies turned in the fingers, so its bowl stays level with the palm down
+export const wall = (B, m = 1) => hand([B[0] + 0.075 * m, B[1] + 0.060, B[2] - 0.012 * m], [0.472 * m, -0.351, m], [0.027 * m, 1, 0.501 * m], 0.387, 0); // fitted: every finger lies along the outside of the bowl, the thumb on its rim
 function* cook(A, S) {
   const r = S.r, L = S.ladle, dip = [0, 0, 1], held = (b, d) => { tmp.set(...d).normalize(); const f = -tmp.z, y = [tmp.x * f, tmp.y * f, 1 + tmp.z * f], l = Math.hypot(...y); return tool([b[0] + tmp.x * 0.24 - y[0] / l * 0.05, b[1] + tmp.y * 0.24 - y[1] / l * 0.05, b[2] + tmp.z * 0.24 - y[2] / l * 0.05], d, dip, 0, 1, 0.006); };
   const cup = () => { const a = S.ang, q = 0.150 + 0.022 * Math.sin(a * 0.31); return [POT[0] + Math.cos(a) * q, POT[1] - 0.008, POT[2] + Math.sin(a) * q * 0.9]; }, stirring = () => { const b = cup(), a = S.ang; return held(b, [POT[0] + 0.07 + Math.cos(a) * 0.03 - b[0], 0.26, POT[2] - 0.10 + Math.sin(a) * 0.03 - b[2]]); };
@@ -171,6 +171,8 @@ greengrocer.setup = S => {
 
 // ------------------------------------------------------------------ people who come to buy
 /** Script frame is the stall's; the customer looks along -z, so their left hand is on the -x side. */
+/** The hand that puts a spoon's tip there: d along the spoon, e the way its hollow looks. */
+export const spoonAt = (tip, d, e) => { const u = new V(...d).normalize(); e = new V(...e).addScaledVector(u, -new V(...e).dot(u)).applyAxisAngle(u, ROLL).toArray(); return tool([tip[0] - u.x * 0.105, tip[1] - u.y * 0.105, tip[2] - u.z * 0.105], d, e, 0.3, 0.85, 0.004); };
 function* customer(A, S) {
   const p = A.p, r = S.T.r, me = S.cust, spot = S.spot, own = (x, y, z) => [spot[0] - x, y, spot[1] - z], say = function* (d) { p.speak = true; yield wait(d, { look: () => me.other() }); p.speak = false; }, busyL = !!p.prop; me.near = true;
   yield wait(0.7, { look: [spot[0], 1.0, 0.4] });
@@ -182,7 +184,7 @@ function* customer(A, S) {
   if (S.type === 'cook') {
     const B = S.offer, c0 = S.at(B); yield { d: 0.8, L: wall(c0, -1), look: c0, lean: 0.22 }; A.grab('L', B); S.taken = true; yield wait(0.12); const hold = own(0.05, 1.14, 0.30), keep = () => A.bring('L', hold, rot()); yield { d: 0.8, L: keep(), look: hold, lean: 0.02 }; me.eating = true; yield { d: 0.3, nod: 0.12, look: () => me.other() }; yield { d: 0.3, nod: 0 };
     const sp = S.spoon, up = (at, d, e) => A.bring('R', at, aim(d, e)); { const s = S.at(sp), q = S.turn(sp), d = new V(0, 1, 0).applyQuaternion(q), e = new V(0, 0, 1).applyQuaternion(q); e.applyAxisAngle(d, ROLL); yield { d: 0.6, R: tool(s, d.toArray(), e.toArray(), 0.3, 0.85, 0.004), look: hold }; } S.off(sp); A.wield('R', sp, 0.3); A.R.held.q.multiply(new Q().setFromAxisAngle(new V(0, 1, 0), -ROLL)); const n = r.int(6, 10);
-    const by = (tip, d, e) => { const u = new V(...d).normalize(); e = new V(...e).addScaledVector(u, -new V(...e).dot(u)).applyAxisAngle(u, ROLL).toArray(); return tool([tip[0] - u.x * 0.105, tip[1] - u.y * 0.105, tip[2] - u.z * 0.105], d, e, 0.3, 0.85, 0.004); };
+    const by = spoonAt;
     for (let i = 0; i < n; i++) { const b = hold, dig = [b[0] - 0.01, b[1] + 0.028 + 0.02 * B.level, b[2]]; yield { d: 0.5, R: by(add(dig, [0.02, 0.0, 0.01]), [-0.55, -0.75, -0.1], [-0.5, 0.75, 0]), look: b, arc: 0.05 }; yield { d: 0.3, R: by(add(dig, [-0.025, 0.004, 0]), [-0.8, -0.35, -0.05], [-0.3, 0.9, 0]) }; B.fill(Math.max(0, B.level - 0.96 / n)); sp.sip.visible = true; yield { d: 0.7, arc: 0, ramp: 0.65, R: () => { const m = A.mouth(); return by([m[0] + 0.003, m[1] - 0.005, m[2] - 0.010], [-0.45, 0.10, 0.88], [0, 1, 0]); }, lean: 0.10 }; yield wait(0.25, { nod: 0.03 }); sp.sip.visible = false; yield { d: 0.45, R: by(add(b, [0.09, 0.13, 0.02]), [-0.7, -0.35, 0], [-0.2, 0.9, 0]), lean: 0.03, nod: 0 }; p.speak = true; yield { d: r.range(0.7, 1.8), look: r.chance(0.5) ? null : r.chance(0.5) ? () => me.other() : hold }; p.speak = false; }
     { yield { d: 0.5, R: by(add(hold, [-0.02, 0.03, 0.0]), [-0.75, -0.6, 0], [-0.4, 0.8, 0]), look: hold }; A.drop('R'); S.ride(sp, B); yield { d: 0.4, R: null }; } yield { d: 0.9, L: A.bring('L', [DOWN[0], DOWN[1], DOWN[2]], rot()), look: DOWN, lean: 0.48, twist: -0.15 }; A.drop('L'); S.put(B, DOWN); S.sound('cup', 0.3); S.back = B; yield { d: 0.6, L: null, lean: 0.03, twist: 0, look: () => me.other(), nod: 0.12 }; yield wait(0.5, { nod: 0 });
   } else {
@@ -205,6 +207,6 @@ export class Trades {
   cancel(p) { const S = p.errand; if (!S) return; p.errand = null; p.busy = false; if (S.cust?.p === p) S.cust = null; S.rest = 6; }
   update(dt, cam, player) {
     for (const S of this.stalls) { S.rest -= dt; const d = Math.hypot(S.seller.pos.x - cam.x, S.seller.pos.z - cam.z); S.g.visible = S.seller.mesh.visible && d < 34; S.seller.solid = false; }
-    this.out = this.out.filter(e => { const d = Math.hypot(e.p.pos.x - cam.x, e.p.pos.z - cam.z); e.o.visible = e.p.mesh.visible && d < 34; if (d < 40) return true; e.o.removeFromParent(); e.o.traverse(m => m.geometry && !m.geometry.keep && 0); e.p.goods = null; e.p.fist = false; if (e.p.grasp) e.p.grasp = null; return false; });
+    this.out = this.out.filter(e => { const d = Math.hypot(e.p.pos.x - cam.x, e.p.pos.z - cam.z); e.o.visible = e.p.mesh.visible && d < 34; if (d < 40) return true; e.o.removeFromParent(); e.o.traverse(m => m.geometry?.own && m.geometry.dispose()); e.p.goods = null; e.p.fist = false; if (e.p.grasp) e.p.grasp = null; return false; });
   }
 }
