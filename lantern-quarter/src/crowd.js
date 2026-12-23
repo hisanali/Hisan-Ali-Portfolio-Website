@@ -65,7 +65,7 @@ export class Crowd {
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
       }
-      if (!p.mesh.visible) continue; p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every) continue; p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0;
+      if (!p.mesh.visible) continue; p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every) continue; p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if (p.walk && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
     }
   }
   /** keep the player out of bodies: soft circle push */

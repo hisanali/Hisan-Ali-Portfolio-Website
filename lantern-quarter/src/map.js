@@ -1,5 +1,5 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
-import { BRIDGE, CANAL, WALK } from './layout.js';
+import { BRIDGE, CANAL, SHOPS, WALK, fromShop } from './layout.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
 const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17]];
@@ -17,6 +17,8 @@ export function drawMap(cv, s, o = {}) {
   const ring = (r, a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w * s; g.beginPath(); g.arc(X(GARDEN.x), Z(GARDEN.z), r * s, a, b); g.stroke(); }; ring(3.65, 0.38, 2.76, '#5c7a45', 1.8); ring(3.65, 3.52, 5.9, '#5c7a45', 1.8);
   const dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Z(z), r * s, 0, 7); g.fill(); }; dot(GARDEN.x, GARDEN.z, 1.5, '#4d7f8c'); dot(-27.2, 36, 2.2, '#5c7a45'); dot(-16.2, 34.6, 1.5, '#6d8a4c'); dot(-14.7, 27.4, 1.2, '#6d8a4c'); for (const [x, z] of LAMPS) dot(x, z, 0.35, '#7a3a1c'); for (const [x, z] of BENCHES) dot(x, z, 0.4, '#7a6547');
   for (const x of [18.5, 25.5]) for (const z of [41.5, 46, 50.5]) dot(x, z, 0.35, '#5a4a30'); g.strokeStyle = '#7a3a1c'; g.lineWidth = s * 0.35; g.beginPath(); g.moveTo(X(SCALE.x - 2.2), Z(SCALE.z)); g.lineTo(X(SCALE.x + 2.2), Z(SCALE.z)); g.stroke(); dot(SCALE.x, SCALE.z, 0.8, '#7a3a1c');
+  // a small lit doorway for every shop that can be walked into
+  for (const q of SHOPS) { const [x, z] = fromShop(q, q.door + q.dw / 2, 0), k = Math.max(2.3, s * 0.55), ax = Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
   if (o.route) { g.strokeStyle = '#a63f26'; g.lineWidth = Math.max(2, s * 0.35); g.setLineDash([s, s * 0.7]); g.beginPath(); for (const [x, z] of o.route) g.lineTo(X(x), Z(z)); g.stroke(); g.setLineDash([]); }
   const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; for (const [t, x, z, v] of NAMES) { g.save(); g.translate(X(x), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = t === 'Heron Bridge' ? '#2f5663' : '#cdbb95'; g.fillStyle = t === 'Heron Bridge' ? '#f0e2c6' : '#20180c'; const m = Math.min(1, W / 4.1 / g.measureText(t).width * 1.35); g.scale(m, m); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
   if (o.goal) { const [x, z] = o.goal; g.save(); g.translate(X(x), Z(z)); g.rotate(Math.PI / 4); g.fillStyle = '#a63f26'; g.strokeStyle = '#f0e2c6'; g.lineWidth = 2; const k = Math.max(5, s); g.fillRect(-k, -k, 2 * k, 2 * k); g.strokeRect(-k, -k, 2 * k, 2 * k); g.restore(); }

@@ -47,11 +47,11 @@ Each place has something to do, and a keepsake that appears on the pause map:
 
 ## Shops you can walk into
 
-Marrow's Post Room (Tallow Row) and Ilya's Lampworks (Needle Lane) are open. At the door, press E or Space, or tap the button; the door swings shut behind you, and waits for anyone in the way.
+Forty-one shops are open, in every street of the quarter; each has a yellow doorway on the pause map. At the door, press E or Space, or tap the button; the door swings shut behind you, and waits for anyone in the way.
 
 ## How it is made
 
-The city, its shops and goods, textures, lettering and sound are generated at load. The people are skinned models, credited below.
+The city, its shops and goods, textures and lettering are generated at load. The sounds are recordings and the people skinned models, credited below.
 
 | File | Does |
 |---|---|
@@ -63,14 +63,17 @@ The city, its shops and goods, textures, lettering and sound are generated at lo
 | `src/boats.js`, `src/gear.js` | Planked boats, their motion on the swell and their mooring lines; the courier's lantern, case and straps |
 | `src/person.js`, `src/motion.js`, `src/cloth.js`, `src/crowd.js` | Skinned people; gait, foot planting and idles; coat simulation; routes and routines |
 | `src/pastimes.js`, `src/map.js` | The three pastimes; the pause map |
+| `src/rig.js`, `src/basket.js` | Overhead lines made fast to real walls; woven baskets with their goods |
 | `src/lining.js`, `src/fit.js` | Shirt collar inside a coat, layers kept in order at the neck, sleeve seams, hat crown |
-| `src/main.js`, `src/input.js`, `src/audio.js` | Player, camera, errand, quality and loop; controls; sound |
+| `src/audio.js`, `src/samples.js` | Where and when each sound plays; the recordings themselves, kept in the page |
+| `src/main.js`, `src/input.js` | Player, camera, errand, quality and loop; controls |
 
 More than 450 lamps light the quarter at a fixed cost: their light and direction are baked into small 3D textures that every surface, person and wisp of steam samples.
 
 ## Credits
 
 - **People and body motion:** adapted from the [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), copyright 2020 Microsoft, MIT licence (`assets/LICENSE-rocketbox.txt`). Changes: reduced meshes and textures, trimmed skeletons, new coats, hats, aprons and scarves, retimed clips.
+- **Sounds**, all CC0 1.0, shortened and levelled. From Freesound: floorboard steps (conleec, 148466), paving steps (cris, 167685), door (amholma, 344360), hinge (JarredGibb, 219499), clock (olver, 130388), fire (ahriik, 508110), stream (Nox_Sound, 548373), wind (keweldog, 181801), crickets (sengjinn, 175020), drip (beskhu, 273870), bowl used for the bells and barrel organ (dersinnsspace, 421829). From [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit): shop bell, coins, wood, paper, glass and splash.
 - **three.js 0.188:** MIT licence, in `vendor/`.
 
 The models were prepared in Blender 5.3 through its Python module. To rebuild them, clone Rocketbox, copy `tools/` into an empty working folder's subfolder, set `ROCKETBOX` to the clone, and run from that subfolder:
@@ -94,4 +97,4 @@ With the server above running and Playwright available, from the repository root
 node lantern-quarter/tests/playtest.cjs
 ```
 
-Add one or more names to run part of it: `errand`, `fuzz`, `fuzz2`, `west`, `east`, `pastimes`, `crowd`, `touch`, `doors`, `blocked`, `boats`. Together they play the errand twice with real key presses, walk both loops, earn all three keepsakes, random-walk every area checking that neither player nor camera enters a wall, watch the crowd for a minute, exercise touch, go in and out of both shops, stand in their doorways, and check that every boat moves without straining her moorings.
+Add one or more names to run part of it: `errand`, `fuzz`, `fuzz2`, `west`, `east`, `pastimes`, `crowd`, `touch`, `doors`, `blocked`, `boats`. Together they play the errand twice with real key presses, walk both loops, earn all three keepsakes, random-walk every area checking that neither player nor camera enters a wall, watch the crowd for a minute, exercise touch, go in and out of nine shops (`LQ_SHOPS=books,kettle` picks others), stand in doorways, and check that every boat moves without straining her moorings.

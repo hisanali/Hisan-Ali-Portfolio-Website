@@ -31,12 +31,12 @@ export class Pastimes {
   }
   near(p) { let best = null, bd = 9; for (const s of this.spots) { if (s.off?.()) continue; const d = Math.hypot(p.x - s.at[0], p.z - s.at[1]); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
   keep(k) { if (this.got.has(k)) return false; this.got.add(k); store.set('lq.keep', JSON.stringify([...this.got])); this.sound.chime(); this.say(`Keepsake found: ${KEEPS[k].name}`, this.got.size === 3 ? 'All three are yours. The quarter knows you now.' : `${this.got.size} of 3`); return true; }
-  float() { const b = this.boats[this.next++ % 8]; b.age = 0; b.visible = true; b.under = false; b.position.set(TABLE[0] + (Math.random() - 0.5) * 0.7, -0.735, 15.15); b.z1 = 16.3 + Math.random() * 1.4; b.s = Math.random() * 6; this.sound.tone(523, 0.5, 0.05, 'triangle'); this.sound.tone(784, 0.8, 0.04, 'sine', 0.09); this.say('It takes the slow current.', 'Walk up the bridge and watch it go under.'); }
-  light(i) { if (this.lit[i]) return; this.lit[i] = true; const n = this.lit.filter(Boolean).length; this.sound.tone(392 * 2 ** ([0, 2, 4, 7, 9, 12][n - 1] / 12), 0.9, 0.07, 'triangle'); if (n < 6) this.say(`${n} of 6 lamps lit`); else if (!this.keep('flame')) this.say('The garden is awake'); else this.pl.flies.visible = true; }
+  float() { const b = this.boats[this.next++ % 8]; b.age = 0; b.visible = true; b.under = false; b.position.set(TABLE[0] + (Math.random() - 0.5) * 0.7, -0.735, 15.15); b.z1 = 16.3 + Math.random() * 1.4; b.s = Math.random() * 6; this.sound.drop(); this.say('It takes the slow current.', 'Walk up the bridge and watch it go under.'); }
+  light(i) { if (this.lit[i]) return; this.lit[i] = true; const n = this.lit.filter(Boolean).length; this.sound.note(392 * 2 ** ([0, 2, 4, 7, 9, 12][n - 1] / 12), 1.4, 0.3); if (n < 6) this.say(`${n} of 6 lamps lit`); else if (!this.keep('flame')) this.say('The garden is awake'); else this.pl.flies.visible = true; }
   steady() {
     if (this.rest > 0) return; const e = Math.abs(this.angle); this.good = e < 0.032; this.rest = this.good ? 1.1 : 0.9;
-    if (this.good) { this.run++; this.sound.tone([587, 698, 880][Math.min(2, this.run - 1)], 1.4, 0.10); this.sound.tone([1174, 1396, 1760][Math.min(2, this.run - 1)], 1.0, 0.03); if (this.run >= 3) { this.run = 0; this.rest = 3; if (!this.keep('weight')) this.say('Three in a row. True as ever.'); } else this.say(`Level. ${this.run} of 3`); }
-    else { this.run = 0; this.sound.tone(150, 0.35, 0.09, 'triangle'); this.say(this.angle > 0 ? 'The weights are high. Start again.' : 'The grain is high. Start again.'); }
+    if (this.good) { this.run++; this.sound.coin(); this.sound.note([587, 698, 880][Math.min(2, this.run - 1)], 1.6, 0.3); if (this.run >= 3) { this.run = 0; this.rest = 3; if (!this.keep('weight')) this.say('Three in a row. True as ever.'); } else this.say(`Level. ${this.run} of 3`); }
+    else { this.run = 0; this.sound.knock(); this.say(this.angle > 0 ? 'The weights are high. Start again.' : 'The grain is high. Start again.'); }
   }
   update(dt, p, zone) {
     this.t += dt; const P = this.pl;

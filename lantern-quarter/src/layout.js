@@ -213,6 +213,8 @@ export function resolve(p, r, player = false) {
   }
   return hit;
 }
+/** Is this point inside something the camera must stay out of? */
+export function walled(x, y, z) { for (const c of gather(x, z, x, z)) if (c.cam && x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && y > c.y0 && y < c.y1) return true; return false; }
 /** Distance along a unit ray to the first camera blocker, each box grown by pad. */
 export function castCamera(ox, oy, oz, dx, dy, dz, max, pad) {
   let best = max;
