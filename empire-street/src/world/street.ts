@@ -349,7 +349,8 @@ export class Street {
 
   private signals: {x:number, lenses:THREE.Mesh[], stop:boolean}[]=[];
   private crossing: ReturnType<typeof sakura>;
-  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void) {
+  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void,
+    private siren?:(volume:number,approaching:boolean)=>void) {
     this.gardenVisit = new ParkingVisit(stage.scene,true,70);
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
     this.trackRoadVehicle(this.gardenVisit.car);
@@ -1681,7 +1682,15 @@ export class Street {
       if(t.velocity>0 && blocked(t.velocity*dt+(old===0?1.1:.62)))t.velocity=0;
       t.x-=Math.min(t.velocity*dt,Math.max(0,t.x-limit));
       const medical=t.mesh===this.ambulance.mesh;
-      if(medical)this.ambulance.update(seconds,this.stage.night,Math.abs(t.x-playerX),t.velocity<old||t.velocity===0);
+      if(medical){
+        const dx=t.x-playerX;
+        const range=Math.hypot(dx,ROAD.westbound-(rider?.z??0));
+        this.ambulance.update(seconds,this.stage.night,range,t.velocity<old||t.velocity===0);
+        if(this.stage.night>.55 && range<29 && t.velocity>1){
+          const volume=(1-THREE.MathUtils.smoothstep(range,3,29))*this.stage.night;
+          this.siren?.(volume,dx>0);
+        }
+      }
       t.bounds.x0 = t.x - (medical?2.22:1.85);
       t.bounds.x1 = t.x + (medical?2.22:1.85);
       ahead = t.x;

@@ -312,10 +312,33 @@ export class Stage {
     this.resize();
   }
 
-  /** The point the camera looks at sits ahead of the player, into the screen, and further ahead when zoomed out. */
-  private lead(out: THREE.Vector3, x: number, z: number) {
-    const ahead = 2.6 + 4.2 * (this.zoomNow - ZOOM_MIN) + 5.4 * this.terminalBlend;
-    return out.set(x - Math.sin(this.yaw) * ahead, 0, z - Math.cos(this.yaw) * ahead);
+  private lastStreetX = NaN;
+  private lastStreetZ = NaN;
+  private lookX = 0;
+  private lookZ = 0;
+
+  // Track translation directly. Smooth only the look-ahead, including when reversing.
+  private trackStreet(x:number,z:number,dt:number,y:number) {
+    const dx=x-this.lastStreetX, dz=z-this.lastStreetZ;
+    this.lastStreetX=x;
+    this.lastStreetZ=z;
+    const travel=Math.hypot(dx,dz);
+    if(!Number.isFinite(travel) || travel>Math.max(2,dt*50)){
+      this.lookX=this.lookZ=0;
+      this.focus.set(x,0,z);
+      this.focusY=y;
+      return;
+    }
+    const speed=travel/Math.max(.001,dt);
+    const halfHeight=this.camOffset.length()*Math.tan(this.camera.fov*Math.PI/360);
+    const span=halfHeight*Math.min(1,this.camera.aspect);
+    const distance=span*(.18+.13*THREE.MathUtils.smoothstep(speed,5,17))
+      *THREE.MathUtils.smoothstep(speed,.15,3);
+    const scale=distance/Math.max(.00001,travel);
+    const ease=1-Math.exp(-dt*(speed<.15?3:5));
+    this.lookX+=(dx*scale-this.lookX)*ease;
+    this.lookZ+=(dz*scale-this.lookZ)*ease;
+    this.focus.set(x+this.lookX,0,z+this.lookZ);
   }
 
   overlook(x:number,y:number,z:number,dt:number,zoom=false){
@@ -331,7 +354,8 @@ export class Stage {
 
   snapTo(x: number, z: number) {
     this.behind = false;
-    this.lead(this.focus, x, z);
+    this.focus.set(x,0,z);
+    this.lastStreetX=NaN;
     this.shadowAge = Infinity;
   }
 
@@ -431,7 +455,7 @@ export class Stage {
   private focusY = 0;
 
   follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
-    if (this.behind) { this.behind=false;  this.place(); }
+    if (this.behind) { this.behind=false; this.lastStreetX=NaN; this.place(); }
     const k = 1 - Math.exp(-dt * 5.5);
     const centered = area === 'scope';
     const shop = area === 'terminal' ? 1 : 0;
@@ -462,11 +486,16 @@ export class Stage {
       this.camOffset.x = Math.sin(this.yaw) * this.flatDistance;
       this.camOffset.z = Math.cos(this.yaw) * this.flatDistance;
     }
-    if (centered || home) this.aim.set(x,0,z);
-    else this.lead(this.aim, x, z);
-    this.cameraMoving = this.aim.distanceToSquared(this.focus) > 0.0025 || rigChanged;
-    this.focus.x += (this.aim.x - this.focus.x) * k;
-    this.focus.z += (this.aim.z - this.focus.z) * k;
+    this.aim.copy(this.focus);
+    if(area==='street'){
+      this.trackStreet(x,z,dt,y);
+    }else{
+      this.lastStreetX=NaN;
+      const ahead=shop ? 2.6+4.2*(this.zoomNow-ZOOM_MIN)+5.4*this.terminalBlend : 0;
+      this.focus.x+=(x-Math.sin(this.yaw)*ahead-this.focus.x)*k;
+      this.focus.z+=(z-Math.cos(this.yaw)*ahead-this.focus.z)*k;
+    }
+    this.cameraMoving = this.aim.distanceToSquared(this.focus) > .000001 || rigChanged;
     this.camera.position.set(this.focus.x + this.camOffset.x, this.camOffset.y + this.focusY, this.focus.z + this.camOffset.z);
     this.camera.lookAt(this.focus.x, 0.6 + this.focusY, this.focus.z);
     this.placeSun();
