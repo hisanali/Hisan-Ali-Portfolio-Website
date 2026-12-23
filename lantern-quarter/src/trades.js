@@ -164,7 +164,7 @@ function* greengrocer(A, S) {
   }
 }
 greengrocer.setup = S => {
-  const bx = S.bx = S.v.bench, y = S.by0 = TOP + 0.202; S.stand = [bx - 0.13, -0.30]; S.spot = [bx + 0.06, 1.10]; S.bagAt = [bx - 0.12, y + 0.004, 0.07]; S.scaleAt = [bx + 0.11, y, 0.08]; S.loose = S.v.loose.map(e => S.add(goods(e))); S.show = S.v.show.map(e => S.add(goods(e))); S.sc = S.add(scale()); S.put(S.sc, S.scaleAt); S.world = p => new V(...p).applyMatrix4(S.m); S.rag = S.add(rag(0xa89468)); S.rag.visible = false;
+  const bx = S.bx = S.v.bench, y = S.by0 = TOP + 0.202; S.stand = [bx - 0.13, -0.30]; S.spot = [bx + 0.06, 1.10]; S.bagAt = [bx - 0.12, y + 0.004, 0.07]; S.scaleAt = [bx + 0.11, y, 0.08]; S.loose = S.v.loose.map(e => S.add(goods(e))).filter(o => { const h = S.at(o.home.p); return Math.hypot(h[0] - S.stand[0], h[2] - S.stand[1]) < 0.72; }); /* only what the seller can reach without lying across the crates */ S.show = S.v.show.map(e => S.add(goods(e))); S.sc = S.add(scale()); S.put(S.sc, S.scaleAt); S.world = p => new V(...p).applyMatrix4(S.m); S.rag = S.add(rag(0xa89468)); S.rag.visible = false;
   const spare = S.add(new THREE.Group()); for (let i = 0; i < 4; i++) { const b = new Bag(); b.o.position.y = -0.002 * i; b.o.rotation.y = i * 0.04 - 0.06; spare.add(b.o); } S.put(spare, add(S.bagAt, [0, 0.006, -0.03]), rot(PI / 2)); S.fresh = () => { S.bag = new Bag(); S.add(S.bag.o); S.bag.o.visible = false; S.inside = []; }; S.fresh();
   S.live = dt => { S.sc.update(Math.min(dt, 0.04)); if (S.onPan) S.onPan.position.y = S.sc.position.y + 0.142 - 0.012 * S.sc.w; };
 };

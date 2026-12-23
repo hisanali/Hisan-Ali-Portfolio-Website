@@ -18,14 +18,14 @@ const lib = { m: null, f: null, who: {} };
 
 // alpha in the character sheets marks what may be dyed: 1 cloth, about 0.78 skin and hair, below 0.5 cut away
 const DYE = {
-  key: 'person', wrap: '0.42', pars: 'uniform vec3 uTint, uSkin;',
-  lit: `if (vMapUv.x > 0.667 && vMapUv.x < 0.734 && vMapUv.y > 0.30 && vMapUv.y < 0.5 && (vMapUv.x < 0.698 && vMapUv.y > 0.37 || sampledDiffuseColor.r > sampledDiffuseColor.g * 3.0)) { vec3 in_ = vec3(1.0,0.5,0.42); reflectedLight.directDiffuse *= in_; reflectedLight.indirectDiffuse *= in_; reflectedLight.directSpecular *= 0.15; reflectedLight.indirectSpecular *= 0.05; } { float l = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b); reflectedLight.directDiffuse *= l > 0.32 ? (0.32+(l-0.32)/(1.0+(l-0.32)*2.2))/l : 1.0; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.6)); }`, // right beside a lamp a face warms but keeps its features
-  color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a); diffuseColor.rgb *= mix(uSkin, uTint, cl); }`,
+  key: 'person', wrap: '0.42', vpars: 'varying vec2 vBind;', vmain: 'vBind = vec2(abs(position.x), position.y);', pars: 'uniform vec3 uTint, uSkin; uniform float uMouth, uSock; varying vec2 vBind;',
+  lit: `if (uMouth > 0.5 && sampledDiffuseColor.a < 0.9 && vMapUv.x > 0.667 && vMapUv.x < 0.734 && vMapUv.y > 0.30 && vMapUv.y < 0.5 && (vMapUv.x < 0.698 && vMapUv.y > 0.37 || sampledDiffuseColor.r > sampledDiffuseColor.g * 3.0)) { vec3 in_ = vec3(1.0,0.5,0.42); reflectedLight.directDiffuse *= in_; reflectedLight.indirectDiffuse *= in_; reflectedLight.directSpecular *= 0.15; reflectedLight.indirectSpecular *= 0.05; } { float l = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b); reflectedLight.directDiffuse *= l > 0.32 ? (0.32+(l-0.32)/(1.0+(l-0.32)*2.2))/l : 1.0; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.6)); }`, // right beside a lamp a face warms but keeps its features
+  color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a), bare = max(1.0-cl, smoothstep(0.26,0.40,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,1e-3))*smoothstep(0.02,0.05,diffuseColor.r)); diffuseColor.rgb *= mix(uSkin, uTint, cl); if (uSock > 0.5 && vBind.y < 0.86 && vBind.x < 0.27) diffuseColor.rgb = mix(vec3(0.030,0.026,0.031)*(0.86+0.28*smoothstep(0.2,0.8,abs(fract(vBind.x*160.0)-0.5)*2.0)), diffuseColor.rgb, 1.0-bare); }`,
 };
 function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
   if (inside) m.side = THREE.DoubleSide;
-  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) } } });
+  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 } } });
 }
 
 // ---------------------------------------------------------------- loading
@@ -46,7 +46,8 @@ export async function loadPeople(step) {
     evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
-  lib.courier = meshes(G.courier); closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
+  lib.courier = meshes(G.courier); for (const o of [...Object.values(lib.who), { body: lib.courier.body }]) for (const m of Object.values(o)) m.material.userData.mouth = true; for (const k of ['lena', 'june']) for (const m of Object.values(lib.who[k])) m.material.userData.sock = true; /* wool stockings under a knee-length skirt: nobody sells fish at dusk with bare knees */ // only a head has a mouth to shade: the same corner of a coat's sheet is cloth
+  closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
 }
 const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
 /** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
