@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {clone as cloneSkin} from './vendor/utils/SkeletonUtils.js';
-import {fitCitizen} from './citizen-assets.js?v=20260927-train1';
-import {clamp, damp, angleDifference} from './math.js?v=20260927-train1';
+import {fitCitizen} from './citizen-assets.js?v=20261223-citizens1';
+import {clamp, damp, angleDifference} from './math.js?v=20261223-citizens1';
 import {findBones, tuck, crouch, seat, hipsIn} from './pose.js?v=20261105-pose1';
 
 // You, on foot: one of the rigged civilians. Movement is relative to the camera: W walks where the camera looks,

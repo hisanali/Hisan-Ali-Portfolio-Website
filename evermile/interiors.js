@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {scanned, maps} from './materials.js?v=20261103-realism1';
-import {canvasTexture} from './scenery.js?v=20260927-train1';
+import {canvasTexture} from './scenery.js?v=20261223-citizens1';
 import {clone as cloneSkin} from './vendor/utils/SkeletonUtils.js';
-import {fitCitizen} from './citizen-assets.js?v=20260927-train1';
+import {fitCitizen} from './citizen-assets.js?v=20261223-citizens1';
 
 // Rooms you walk into: a shop, a café, the petrol-station shop. Each is built once as a small cell well below the
 // world (the door you came in by leads back out), furnished for what it sells, with a shopkeeper behind the counter.

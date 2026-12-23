@@ -1,6 +1,6 @@
 // The phone (map, journey, jobs, postcards, home) and today's road: the snapshot the phone draws, opening and
 // closing it, and the shared board. Split out of main.js; the game hands in its live state through initPhone.
-import {DESTINATIONS} from './destinations.js?v=20260927-train1';
+import {DESTINATIONS} from './destinations.js?v=20261223-citizens1';
 import {summary, bagText, saveJourney, dropJob, dailySeed, recordDaily, dailyBest, timeLeft, loadPostcards} from './journey.js?v=20261105-explore1';
 import {renderPhone} from './phone.js?v=20261105-explore1';
 import {fetchBoard, submitDrive} from './leaderboard.js?v=20261105-life1';

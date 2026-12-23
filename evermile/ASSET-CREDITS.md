@@ -221,3 +221,13 @@ The on-foot player can wear any of the Quaternius civilian outfits (CC0, listed 
 [2013 Ford Shelby GT500 - Patrol](https://sketchfab.com/3d-models/2013-ford-shelby-gt500-patrol-6cef8f01bd924bac8e28903c8d5e7596) by Ddiaz Design, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The Afterdark version (`car-police-gt500.glb`) scales the model to the real car, splits its wheels for steering and rotation, removes the manufacturer badges, repaints the livery and number plate as Port Aurora Police, splits the light bar into red and blue heads and compresses the geometry and textures. The adapted model is shared under the same licence, CC BY-NC-SA 4.0, for non-commercial use.
 
 The 2020 Ford Police Interceptor Utility (`car-police-interceptor.glb`) was supplied by the site owner; its original author and licence are not recorded in the file. The Afterdark version scales it to the real vehicle, groups its wheels, bakes in the Port Aurora Police livery (`scripts/afterdark-police-livery.py`), simplifies the geometry and compresses it.
+
+## Eight extra townspeople (`citizen-tw-*.glb`)
+
+Windbreaker, Tourist, Sundress, Linen suit, Tracksuit, Fisherman, Skater and Officer are original characters
+generated for this portfolio with Magnific (image-to-3D, on the owner's account) and skinned to a 22-bone
+skeleton in Blender. They do not depict real people. Their Idle, Walk and Run are the Mixamo Vanguard clips
+already credited above, retargeted bone by bone with `scripts/evermile/build-tidewire-citizens.py` and packed
+with `scripts/evermile/pack-tidewire-citizens.mjs`; the skinned sources are in
+`scripts/evermile/source/tidewire-characters/`. All eight can be chosen as your on-foot outfit; seven of them
+also walk the towns (the uniformed officer is outfit-only).

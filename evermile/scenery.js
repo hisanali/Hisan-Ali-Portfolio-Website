@@ -1,9 +1,9 @@
-import {RoadsideModels} from './roadside-models.js?v=20260927-train1';
+import {RoadsideModels} from './roadside-models.js?v=20261223-citizens1';
 import * as T from './vendor/three.module.js';
 import {scanned} from './materials.js?v=20261103-realism1';
 import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
-import {GlowPoints} from './glow.js?v=20260927-train1';
-import {random} from './math.js?v=20260927-train1';
+import {GlowPoints} from './glow.js?v=20261223-citizens1';
+import {random} from './math.js?v=20261223-citizens1';
 
 // Places people live and cross: towns with shops, strip lights and street lamps, cottages with gardens,
 // river bridges, and boats on the water. Everything static in a chunk is merged into a handful of meshes.
