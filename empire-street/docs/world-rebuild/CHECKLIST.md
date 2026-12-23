@@ -12,8 +12,8 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `46d900319` |
 | 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
 | 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
-| 4. Neighbourhoods and homes | done: playable and tested | see Phase 4 |
-| 5. River, bridges, Central Park | not started | |
+| 4. Neighbourhoods and homes | done: playable and tested | `e1c668de3` |
+| 5. River, bridges, Central Park | in progress | |
 | 6. Beach, corniche, marina | not started | |
 | 7. Mountains, falls, trails, summit view | not started | |
 | 8. Airport, station, industry | not started | |
