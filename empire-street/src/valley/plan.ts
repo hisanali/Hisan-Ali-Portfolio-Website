@@ -66,8 +66,8 @@ export const NODES: Record<string, NodePlan> = {
   orchard: { x: 130, z: -74, y: 9, name: 'Orchard Cross' },
   hillfoot: { x: 190, z: -58, y: 8, name: 'Hillfoot' },
   // The two valley routes and the pass
-  fork: { x: -172, z: -118, y: 21, name: 'Pine Fork' },
-  village: { x: 152, z: -146, y: 20, name: 'Hillside Village' },
+  fork: { x: -172, z: -118, y: 20.4, name: 'Pine Fork' },
+  village: { x: 152, z: -146, y: 17.6, name: 'Hillside Village' },
   summit: { x: -72, z: -288, y: 58, name: 'Summit Lookout' },
   falls: { x: 66, z: -268, y: 51, name: 'Falls View' },
 };
@@ -115,7 +115,7 @@ export const ROADS: RoadPlan[] = [
   { key: 'bakers', name: "Bakers' Row", kind: 'lane', a: 'promenade', b: 'clock', via: [[-94, 134], [-74, 96], [-90, 66]] },
   { key: 'chapel', name: 'Chapel Lane', kind: 'lane', a: 'oldtown', b: 'green', via: [[-152, 18], [-136, -14]] },
   { key: 'mill', name: 'Mill Lane', kind: 'lane', a: 'clock', b: 'mill', via: [[-98, 2], [-88, -36]] },
-  { key: 'hill', name: 'Hill Road', kind: 'road', a: 'westgate', b: 'fork', via: [[-240, 6, 15], [-256, -44, 22], [-226, -96, 24]], flip: true },
+  { key: 'hill', name: 'Hill Road', kind: 'road', a: 'westgate', b: 'fork', via: [[-240, 6, 13.6], [-256, -44, 19.4], [-226, -96, 22.6]], flip: true },
   // North and south, east bank
   { key: 'quay-s', name: 'Quay Street', kind: 'street', a: 'marina', b: 'quay', via: [[30, 140]] },
   { key: 'quay-n', name: 'Quay Street', kind: 'street', a: 'quay', b: 'bridge', via: [[-1, 76]] },
@@ -131,10 +131,10 @@ export const ROADS: RoadPlan[] = [
   // The valley routes, the pass and the bridge over the falls
   { key: 'west-low', name: 'West Valley Road', kind: 'road', a: 'green', b: 'fork', via: [[-150, -84]] },
   { key: 'west-high', name: 'West Valley Road', kind: 'road', a: 'fork', b: 'summit', bridge: undefined,
-    via: [[-196, -146], [-206, -166], [-188, -178], [-140, -166], [-108, -172], [-104, -192], [-130, -204], [-172, -206], [-200, -218], [-196, -240], [-164, -246], [-122, -240], [-94, -246], [-88, -266]] },
+    via: [[-198, -144], [-210, -160], [-196, -177], [-140, -166], [-110, -166], [-97, -179], [-108, -197], [-134, -204], [-172, -206], [-198, -213], [-207, -228], [-194, -244], [-164, -246], [-122, -240], [-94, -246], [-88, -266]] },
   { key: 'pass', name: 'Falls Bridge', kind: 'road', a: 'summit', b: 'falls', via: [[-30, -286, 56], [8, -272, 53], [36, -264, 51.5]], bridge: { style: 'pass', reach: 13 } },
   { key: 'east-high', name: 'East Valley Road', kind: 'road', a: 'village', b: 'falls', flip: true,
-    via: [[176, -170], [168, -192], [134, -186], [96, -178], [76, -192], [92, -210], [130, -216], [150, -232], [132, -250], [96, -252]] },
+    via: [[174, -164], [180, -180], [166, -193], [134, -186], [96, -176], [77, -181], [74, -199], [92, -212], [130, -216], [150, -224], [154, -240], [134, -252], [96, -252]] },
   { key: 'east-low', name: 'East Valley Road', kind: 'road', a: 'orchard', b: 'village', via: [[124, -108], [134, -132]], flip: true },
   { key: 'terrace', name: 'Terrace Road', kind: 'street', a: 'hillfoot', b: 'village', via: [[206, -92], [186, -128]] },
 ];
@@ -180,8 +180,8 @@ export const PATHS: PathPlan[] = [
 
 /** The river, from the mountains to the ocean: x, z, half width, water level. */
 export const RIVER: [number, number, number, number][] = [
-  [14, -420, 4, 66], [12, -352, 4, 60], [10, -318, 4, 54], [20, -300, 4.4, 49],
-  [22, -286, 5.4, 33], [10, -248, 5, 27], [-24, -212, 5.4, 19.5], [-34, -170, 6, 12.8], [-12, -130, 6.4, 8.6],
+  [14, -420, 4, 66], [12, -352, 4, 60], [10, -318, 4, 54], [21, -297, 4.4, 49],
+  [21.6, -291, 5.4, 34], [20, -276, 5.6, 31.5], [10, -248, 5, 27], [-24, -212, 5.4, 19.5], [-34, -170, 6, 12.8], [-12, -130, 6.4, 8.6],
   [-34, -92, 7.2, 5.4], [-62, -46, 8, 3.9], [-60, 2, 8.6, 2.9], [-38, 44, 9, 2.1], [-46, 92, 10, 1.4],
   [-28, 134, 12, 0.8], [-10, 164, 15, 0.46], [-4, 200, 20, 0.38], [0, 250, 32, 0.3],
 ];

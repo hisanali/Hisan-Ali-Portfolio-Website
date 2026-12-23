@@ -3,6 +3,7 @@ import * as THREE from 'three';
 // One clock and sky sample for all open water. No extra scene renders.
 export const horizon={value:new THREE.Color()};
 const seconds={value:0}, wind={value:0};
+export const waterClock={seconds,wind};
 export function waterWeather(time:number,scene:THREE.Scene,rain:boolean){
   seconds.value=time;
   if(scene.background instanceof THREE.Color)horizon.value.copy(scene.background);

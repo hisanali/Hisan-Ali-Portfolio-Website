@@ -188,14 +188,17 @@ function bakeSpill() {
 }
 
 // Static world meshes already provide their world position and normal for snow shading.
+/** Lamplight fades out by this height above sea level. A hilly map raises it. */
+export const spillCeiling = { value: 5 };
+
 export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUniforms) {
-  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
+  Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity, uSpillTop: spillCeiling });
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill;')
+    .replace('#include <common>', '#include <common>\nuniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; uniform float uSpillTop;')
     .replace('#include <opaque_fragment>', `
-      if (uNightSpill > 0.0 && vSnowW.y < 5.0) {
+      if (uNightSpill > 0.0 && vSnowW.y < uSpillTop) {
         float spill = texture2D(uSpill, (vSnowW.xz - uBounds.xy) * uBounds.zw).r;
-        float heightFade = 1.0 - smoothstep(2.5, 5.0, vSnowW.y);
+        float heightFade = 1.0 - smoothstep(uSpillTop - 2.5, uSpillTop, vSnowW.y);
         float facing = smoothstep(-0.85, 0.25, normalize(vSnowN).y);
         outgoingLight += diffuseColor.rgb * vec3(1.06, 0.71, 0.41) * spill * uNightSpill * heightFade * facing;
       }
