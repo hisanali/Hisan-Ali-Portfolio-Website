@@ -65,6 +65,8 @@ export function doorstep(t: Town, lot: Lot) {
   const put = (u: number, half: number, f: (b: Builder, lit: Builder) => void, deep = 0.24, turn = 0) => {
     const x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c, hit = t.net.query(x, z);
     if (Math.abs(u - door) < half + 0.95 || Math.abs(u) + half > h.w / 2 - 0.1 || (hit && hit.d < deep + 0.06)) return false;
+    // Nothing with legs goes where the street falls away along the front.
+    for (const e of [-half, 0, half]) if (Math.abs(t.terrain.ground(x + e * o.c, z - e * o.s) - y) > 0.12) return false;
     const s = solid(x, z, half, deep, ry);
     if (t.solids.near(x, z, 1).some(q => q !== o && Math.hypot(q.x - x, q.z - z) < half + 0.5 && !q.tall)) return false;
     t.clutter.put(x, y, z, ry + turn, f); t.solids.add(s); return true;

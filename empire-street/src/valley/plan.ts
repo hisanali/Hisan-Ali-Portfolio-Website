@@ -120,7 +120,7 @@ export const ROADS: RoadPlan[] = [
   { key: 'quay-s', name: 'Quay Street', kind: 'street', a: 'marina', b: 'quay', via: [[30, 140]] },
   { key: 'quay-n', name: 'Quay Street', kind: 'street', a: 'quay', b: 'bridge', via: [[-1, 76]] },
   { key: 'harbour-s', name: 'Harbour Street', kind: 'street', a: 'harbour', b: 'lantern', via: [[90, 142]] },
-  { key: 'harbour-n', name: 'Harbour Street', kind: 'street', a: 'lantern', b: 'evening', via: [[62, 80]] },
+  { key: 'harbour-n', name: 'Harbour Street', kind: 'street', a: 'lantern', b: 'evening', via: [[65, 80]] },
   { key: 'station-s', name: 'Station Road', kind: 'street', a: 'works', b: 'station', via: [[138, 72]] },
   { key: 'port-s', name: 'Port Road', kind: 'street', a: 'port', b: 'depot', via: [[192, 126]] },
   { key: 'port-n', name: 'Port Road', kind: 'street', a: 'depot', b: 'link', via: [[178, 64]] },
@@ -228,6 +228,40 @@ export const PLAZAS: PlazaPlan[] = [
   { key: 'oldtown', name: 'Old Town Square', poly: [[-134, 25], [-128, 22], [-109, 23], [-106, 46], [-134, 46]], tone: 0xb98f70, cx: -120, cz: 34, laid: 'rings' },
   { key: 'clock', name: 'Clock Corner', poly: [[-109, 23], [-90, 18], [-86, 38], [-102, 46], [-106, 46]], tone: 0xc09a7c, cx: -97, cz: 34, laid: 'slabs' },
   { key: 'print', name: 'Print Court', poly: [[20, 64], [27, 61], [45, 63], [47, 76], [43, 86], [24, 87], [19, 78]], tone: 0xa9947a, cx: 38, cz: 74, laid: 'setts' },
+];
+
+/**
+ * Where a business stands. On a street: how far along which road, and on which side of it (1 is right
+ * of the way the road is written). On a square: the middle of its front, and the way it faces.
+ */
+export type LotPlan = { id: string; setback?: number } & (
+  { road: string; at: number; side: 1 | -1; square?: undefined } |
+  { square: string; x: number; z: number; face: number });
+export const LOTS: LotPlan[] = [
+  // Downtown
+  { id: 'burger', road: 'harbour-n', at: 28, side: 1 },
+  { id: 'boba', road: 'market-d', at: 13, side: 1 },
+  { id: 'coffee', road: 'quay-n', at: 22, side: 1 },
+  { id: 'noodles', road: 'lantern-w', at: 26, side: 1 },
+  { id: 'arcade', road: 'lantern-e', at: 41, side: 1 },
+  { id: 'electronics', road: 'lantern-e', at: 52, side: -1 },
+  { id: 'fashion', road: 'harbour-s', at: 27, side: 1 },
+  { id: 'pizza', road: 'quay-s', at: 24, side: 1 },
+  { id: 'cinema', square: 'evening', x: 87.5, z: 18.1, face: 0 },
+  // Old Town and the parks
+  { id: 'bakery', road: 'bakers', at: 100, side: 1 },
+  { id: 'supermarket', road: 'park-e', at: 46, side: -1 },
+  // The coast
+  { id: 'icecream', road: 'corniche-b', at: 16, side: -1 },
+  { id: 'gym', road: 'corniche-b', at: 44, side: -1 },
+  { id: 'hotel', road: 'corniche-m', at: 25, side: -1 },
+  { id: 'mall', road: 'corniche-e', at: 27, side: -1 },
+  { id: 'carwash', road: 'corniche-e', at: 59, side: -1 },
+  // The main road and the port
+  { id: 'petrol', road: 'market-l', at: 43, side: -1 },
+  { id: 'furniture', road: 'port-n', at: 35, side: -1 },
+  { id: 'factory', road: 'port-s', at: 49, side: 1 },
+  { id: 'warehouse', road: 'cargo', at: 125, side: -1 },
 ];
 
 /** Where a new visitor starts: on the pavement at Bridge Place, facing downtown. */

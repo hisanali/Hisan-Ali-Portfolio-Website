@@ -2,6 +2,7 @@
 // pad, then baked into a grid. The mesh, footing, water depth and map all sample that same grid,
 // so what is drawn is what is walked on. No rendering code lives here.
 
+import { Lots } from './lots';
 import { BOUNDS, COAST, PADS, SEA_LEVEL } from './plan';
 import { KERB, Network, riverAt, type Hit } from './network';
 import type { Paving } from './paving';
@@ -71,7 +72,12 @@ export class Terrain {
   readonly mesh = new Float32Array(NX * NZ);
   /** Squares and courts laid over the land, once they are built. */
   paving?: Paving;
-  constructor(readonly net: Network) { this.bake(); }
+  /** Plots for the businesses, each levelled to its own floor. */
+  readonly lots: Lots;
+  constructor(readonly net: Network) {
+    this.lots = new Lots(net, natural, (x, z) => this.ground(x, z));
+    this.bake();
+  }
 
   private bake() {
     const n = NX * NZ, base = new Float32Array(n), offset = new Float32Array(n), fixed = new Uint8Array(n), tucked = new Uint8Array(n);
@@ -79,7 +85,8 @@ export class Terrain {
       const i = iz * NX + ix, x = X0 + ix * GRID, z = Z0 + iz * GRID;
       base[i] = natural(x, z);
       const hit = this.net.query(x, z);
-      const water = riverAt(x, z);
+      const water = riverAt(x, z), bed = this.lots.bed(x, z, 4.3);
+      if (bed !== undefined && !(hit && hit.d < (this.lots.distance(x, z) < 0 ? 0.25 : 2.4))) { fixed[i] = 1; offset[i] = bed - base[i]; continue; }
       if (hit && !hit.span && hit.d < 2.4 && !(water.d < -0.5 && hit.d > 0.5)) {
         fixed[i] = 1; offset[i] = hit.y - 0.05 - base[i];
         if (hit.d < 0.25) tucked[i] = 1;
@@ -124,6 +131,10 @@ export class Terrain {
         const hit = this.net.query(x, z);
         if (hit?.junction === j && hit.d <= 0.2) press(x, z, j.y);
       }
+      for (const l of this.lots.all) for (let x = l.rect.x0; x <= l.rect.x1; x += 0.75) for (let z = l.rect.z0, end = l.edgeAt(x).z; z <= end; z += 0.75) {
+        const w = l.place.toWorld({ x, z });
+        press(w.x, w.z, l.surface(x, z));
+      }
     }
   }
 
@@ -141,6 +152,8 @@ export class Terrain {
   /** Where feet and wheels rest, on whatever is there: carriageway, pavement, deck, verge or open ground. */
   ground(x: number, z: number, hit: Hit | undefined = this.net.query(x, z)) {
     if (hit && hit.d <= 0) return hit.y;
+    const lot = this.lots.height(x, z);
+    if (lot !== undefined) return lot;
     const stone = this.paving?.height(x, z);
     if (stone !== undefined) return stone;
     const y = this.meshHeight(x, z);

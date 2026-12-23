@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { lightStreetSurfaces } from '../gfx/night';
 import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
+import type { Lot } from './lots';
 import { polyDistance } from './paving';
 import { KERB, type Edge, type Junction, type Network } from './network';
 import { GRID, NX, NZ, VERGE, VERGE_DROP, X0, Z0, clamp01, coastZ, fbm, noise, smooth, type Terrain } from './terrain';
@@ -172,6 +173,7 @@ export class Ground {
     for (const e of net.edges) this.ribbon(e);
     for (const j of net.junctions.values()) this.junction(j);
     this.pave();
+    for (const l of terrain.lots.all) this.plot(l);
     for (const [key, sheet] of this.sheets) {
       const mesh = new THREE.Mesh(sheet.geometry(), groundMaterial);
       mesh.name = 'ground:' + key;
@@ -216,6 +218,9 @@ export class Ground {
   /** Passages through the paved quarters are laid in stone; paths through the grass are earth. */
   private inTown(e: Edge) { const m = this.net.frame(e, (e.t0 + e.t1) / 2, e.hw + 1.2); return !!this.terrain.paving?.covers(m.x, m.z, 0); }
 
+  /** Is the ground here paved or part of a plot, so that no grass verge runs beside the pavement? */
+  private built(x: number, z: number) { return !!this.terrain.paving?.covers(x, z, 0.05) || this.terrain.lots.distance(x, z) < 0; }
+
   private pave() {
     const c = new THREE.Color(), dark = new THREE.Color(0x6f7350);
     type Tile = { x: number; y: number; z: number };
@@ -256,6 +261,46 @@ export class Ground {
       }
       for (const q of pieces) lay(town, q, tile);
     });
+  }
+
+  /** A business's own ground: paving or tarmac at its floor level, coming down to meet the pavement, with a stone edge. */
+  private plot(l: Lot) {
+    const { x0, x1, z0 } = l.rect, X = l.def.lotX, shell = l.def.shell, end = X + shell.w + (shell.expand?.w ?? 0), sheet = this.sheet(l.x, l.z), c = new THREE.Color();
+    const yard = l.kind !== 'walk', tar = 0x5f5d63, stone = paving(l.x, l.z);
+    const out = (x: number, y: number, z: number, nx: number, ny: number, nz: number, hex: number, surf: Surf) => {
+      const w = l.place.toWorld({ x, z }), cs = Math.cos(l.place.turn), sn = Math.sin(l.place.turn);
+      c.setHex(hex).multiplyScalar(0.93 + 0.14 * noise(w.x * 0.2, w.z * 0.2 + 7));
+      return sheet.vertex(w.x, y, w.z, nx * cs + nz * sn, ny, nz * cs - nx * sn, c, x, z, 0, surf, 99, 99, 99);
+    };
+    // Columns meet the edges of the building and its driveways exactly; rows follow the pavement's curve.
+    const xs = [x0, x1, X - 0.4, end + 0.4]; for (let x = Math.ceil(x0) + 0.5; x < x1; x++) xs.push(x);
+    const cols = [...new Set(xs.filter(x => x >= x0 && x <= x1))].sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.05);
+    const front = (x: number) => l.edgeAt(x).z + (l.edge ? 0.06 : 0.5), rows = [z0, -shell.d - 0.4, -shell.d / 2, 0];
+    const tops = l.setback > 2 ? [0.35, 0.7, 0.8, 0.87, 0.94, 1] : [0.33, 0.66, 1];
+    const at = (x: number, k: number) => k < rows.length ? rows[k] : front(x) * tops[k - rows.length];
+    const n = rows.length + tops.length;
+    for (let i = 0; i < cols.length - 1; i++) for (let k = 0; k < n - 1; k++) {
+      const a = cols[i], b = cols[i + 1], mid = (a + b) / 2, beside = mid < X - 0.4 || mid > end + 0.4, behind = rows[k + 1] <= -shell.d;
+      const face = yard && (beside || behind || (l.kind === 'yard' && k >= 3)) ? Surf.Asphalt : l.kind === 'yard' || k < 3 ? Surf.Slabs : l.x < -50 ? Surf.Setts : Surf.Slabs;
+      const hex = face === Surf.Asphalt ? tar : stone;
+      const p = [[a, at(a, k)], [b, at(b, k)], [b, at(b, k + 1)], [a, at(a, k + 1)]].map(([x, z]) => out(x, k + 1 < rows.length ? l.floor - 0.012 : l.surface(x, z) - (l.edge ? 0.012 : 0), z, 0, 1, 0, hex, face));
+      sheet.idx.push(p[0], p[2], p[1], p[0], p[3], p[2]);
+    }
+    // A stone edge down to the earth at the back and sides.
+    const side = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number) => {
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2));
+      for (let i = 0; i < n; i++) {
+        const pt = (t: number) => [ax + (bx - ax) * t, az + (bz - az) * t], [x, z] = pt(i / n), [u, v] = pt((i + 1) / n);
+        const yp = l.surface(x, z) + 0.05, yq = l.surface(u, v) + 0.05, w = 0.22;
+        const lip = [out(x, yp, z, 0, 1, 0, 0xb7ab98, Surf.Kerb), out(u, yq, v, 0, 1, 0, 0xb7ab98, Surf.Kerb), out(u - nx * w, yq, v - nz * w, 0, 1, 0, 0xb7ab98, Surf.Kerb), out(x - nx * w, yp, z - nz * w, 0, 1, 0, 0xb7ab98, Surf.Kerb)];
+        const face = [out(x, yp, z, nx, 0.3, nz, 0xa99c88, Surf.Kerb), out(u, yq, v, nx, 0.3, nz, 0xa99c88, Surf.Kerb), out(u, yq - 0.9, v, nx, 0.3, nz, 0xa99c88, Surf.Kerb), out(x, yp - 0.9, z, nx, 0.3, nz, 0xa99c88, Surf.Kerb)];
+        const inner = [out(x - nx * w, yp, z - nz * w, -nx, 0.3, -nz, 0xa99c88, Surf.Kerb), out(u - nx * w, yq, v - nz * w, -nx, 0.3, -nz, 0xa99c88, Surf.Kerb), out(u - nx * w, yq - 0.09, v - nz * w, -nx, 0.3, -nz, 0xa99c88, Surf.Kerb), out(x - nx * w, yp - 0.09, z - nz * w, -nx, 0.3, -nz, 0xa99c88, Surf.Kerb)];
+        sheet.idx.push(lip[0], lip[1], lip[2], lip[0], lip[2], lip[3], face[0], face[2], face[1], face[0], face[3], face[2], inner[0], inner[1], inner[2], inner[0], inner[2], inner[3]);
+      }
+    };
+    side(x1, z0, x0, z0, 0, -1);
+    side(x0, z0, x0, Math.max(z0 + 1, l.edgeAt(x0).z - 0.1), -1, 0);
+    side(x1, Math.max(z0 + 1, l.edgeAt(x1).z - 0.1), x1, z0, 1, 0);
   }
 
   /** Mountains and sea floor beyond the playable land, drawn coarsely. */
@@ -327,7 +372,7 @@ export class Ground {
       const spanned = !!e.span && s0 >= e.span.s0 - 0.01 && s1 <= e.span.s1 + 0.01;
       const sheet = this.sheet((f0.x + f1.x) / 2, (f0.z + f1.z) / 2);
       const g = (f1.y - f0.y) / Math.max(0.1, s1 - s0);
-      const bare = (side: number) => [f0, f1].every(f => { const lat = side > 0 ? e.right + 0.5 : -e.left - 0.5; return this.terrain.paving?.covers(f.x - f.tz * lat, f.z + f.tx * lat, 0.05); });
+      const bare = (side: number) => [f0, f1].every(f => { const lat = side > 0 ? e.right + 0.5 : -e.left - 0.5; return this.built(f.x - f.tz * lat, f.z + f.tx * lat); });
       for (const q of strips) {
         if (q.verge && (spanned || bare(q.a + q.b))) continue;
         const planks = spanned && (e.span!.style === 'timber' || e.span!.style === 'foot') && q.surf !== Surf.Kerb;
@@ -391,7 +436,7 @@ export class Ground {
         row.push(up(ox, j.y + lift, oz, gc, Surf.Land), up(ox + bx * VERGE, j.y + lift - VERGE_DROP, oz + bz * VERGE, gc, Surf.Land));
         ids.push(row);
       }
-      const bare = (k: number) => { const x = outer[2 * k], z = outer[2 * k + 1], l = Math.hypot(x - j.x, z - j.z) || 1; return !!this.terrain.paving?.covers(x + (x - j.x) / l * 0.5, z + (z - j.z) / l * 0.5, 0.05); };
+      const bare = (k: number) => { const x = outer[2 * k], z = outer[2 * k + 1], l = Math.hypot(x - j.x, z - j.z) || 1; return this.built(x + (x - j.x) / l * 0.5, z + (z - j.z) / l * 0.5); };
       for (let k = 0; k < n - 1; k++) for (let c = 0; c + 1 < ids[k].length; c += 2) {
         if (c === ids[k].length - 2 && bare(k) && bare(k + 1)) continue;
         const a = ids[k][c], b = ids[k][c + 1], d = ids[k + 1][c], f = ids[k + 1][c + 1];

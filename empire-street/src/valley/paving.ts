@@ -85,7 +85,7 @@ export class Paving {
       const wobble = (noise(x * 0.31, z * 0.31) - 0.5) * 1.7;
       let v = Math.max(polyDistance(town.poly, x, z), street[k] - town.depth + wobble);
       for (const p of plazas) v = Math.min(v, polyDistance(p.poly, x, z) - 2.6);
-      f[k] = Math.max(v, (back[k] ? 0.12 : -UNDER) - road[k]);
+      f[k] = Math.max(v, (back[k] ? 0.12 : -UNDER) - road[k], -0.04 - this.terrain.lots.distance(x, z));
     }
     return { town, ix, iz, nx, nz, f, h };
   }

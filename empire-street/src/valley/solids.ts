@@ -48,6 +48,11 @@ export class Solids {
       }
     return o;
   }
+  remove(o: Solid) {
+    const i = this.all.indexOf(o);
+    if (i >= 0) this.all.splice(i, 1);
+    for (const list of this.cells.values()) { const k = list.indexOf(o); if (k >= 0) list.splice(k, 1); }
+  }
   private found: Solid[] = [];
   near(x: number, z: number, r: number) {
     const out = this.found;

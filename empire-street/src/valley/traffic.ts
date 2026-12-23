@@ -18,6 +18,8 @@ export interface Car {
   edge: Edge; dir: 1 | -1; s: number; turn?: Turn; t: number; next: Turn;
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
+  /** At a junction with its way out clear, waiting for a turn. */
+  asking: boolean;
 }
 export interface Obstacle { x: number; z: number; r: number }
 
@@ -41,7 +43,7 @@ export class Traffic {
       const s = Math.min(e.t1 - 7, Math.max(e.t0 + 7, at)), dir: 1 | -1 = this.random() < 0.5 ? 1 : -1;
       const kind = kinds[i % kinds.length], p = net.frame(e, s, -dir * e.spec.lane);
       if (Math.hypot(p.x - avoid.x, p.z - avoid.z) < 16) continue;
-      const car: Car = { id: i, kind, color: CAR_COLORS[(i * 5 + 1) % CAR_COLORS.length], edge: e, dir, s, t: 0, next: undefined as unknown as Turn, v: e.spec.speed * 0.6, x: p.x, y: p.y, z: p.z, rot: 0, pitch: 0, waited: 0, box: solid(p.x, p.z, 0.95, LONG[kind] ?? 1.9), length: LONG[kind] ?? 1.9, brake: false, blink: 0, moved: 0, shift: 0 };
+      const car: Car = { id: i, kind, color: CAR_COLORS[(i * 5 + 1) % CAR_COLORS.length], edge: e, dir, s, t: 0, next: undefined as unknown as Turn, v: e.spec.speed * 0.6, x: p.x, y: p.y, z: p.z, rot: 0, pitch: 0, waited: 0, box: solid(p.x, p.z, 0.95, LONG[kind] ?? 1.9), length: LONG[kind] ?? 1.9, brake: false, blink: 0, moved: 0, shift: 0, asking: false };
       if (this.cars.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 11)) continue;
       car.next = this.choose(car);
       this.place(car);
@@ -152,8 +154,12 @@ export class Traffic {
           const list = this.hold.get(car.next.junction) ?? [];
           if (left < 9 && !list.some(h => h.car === car)) {
             const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < car.length + o.length + 2.2 && o.v < 1.5);
-            if (!busy && !list.some(h => this.conflict(h.turn, car.next))) { list.push({ car, turn: car.next }); this.hold.set(car.next.junction, list); }
+            car.asking = !busy;
+            // Whoever has stood here longest goes next; a steady stream on the main road can't shut out a side street.
+            const after = this.cars.some(o => o !== car && o.asking && o.next.junction === car.next.junction && o.waited > Math.max(5, car.waited) && this.conflict(o.next, car.next));
+            if (!busy && !after && !list.some(h => this.conflict(h.turn, car.next))) { list.push({ car, turn: car.next }); this.hold.set(car.next.junction, list); }
           }
+          if (list.some(h => h.car === car)) car.asking = false;
           if (!list.some(h => h.car === car)) stopFor(left - car.length - 0.7);
         }
       }

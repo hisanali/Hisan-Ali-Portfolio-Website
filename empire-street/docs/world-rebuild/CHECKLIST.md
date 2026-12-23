@@ -10,7 +10,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | Phase | State | Checkpoint |
 |---|---|---|
 | 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `46d900319` |
-| 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `phase 2` commit |
+| 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
 | 3. Every shop redesigned and placed | not started | |
 | 4. Neighbourhoods and homes | not started | |
 | 5. River, bridges, Central Park | not started | |

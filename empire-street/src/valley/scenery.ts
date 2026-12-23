@@ -193,6 +193,9 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
     if (yard) solids.add(solid(x + yard.x * o.c + yard.z * o.s, z - yard.x * o.s + yard.z * o.c, yard.hw, yard.hd, ry));
     flock.add('house' + i, x, y, z, ry, 1, new THREE.Color(warm, warm * (0.97 + rand() * 0.05), warm * (0.94 + rand() * 0.09)).getHex());
   };
+  // The businesses' own plots, and the pavement in front of their doors and gates, are kept clear.
+  const claims = terrain.lots.all.flatMap(l => l.claims());
+  for (const o of claims) solids.add(o);
   houses += corners(town, net.junctions);
   // Houses that face the squares, wherever a side of one isn't a street.
   for (const p of PLAZAS) for (let k = 0; k < p.poly.length; k++) {
@@ -262,7 +265,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       const lat = road ? use * (e.kind === 'lane' ? w - 0.2 : e.hw + 0.36) : use * (w + 0.32), p = net.frame(e, s, lat), y = road ? p.y + KERB : land(p.x, p.z);
       const ry = Math.atan2(use * p.tz, -use * p.tx), over = net.query(p.x, p.z);
       // Never in another street's carriageway, nor in the middle of a path that joins here.
-      if (over && (road ? over.kerb < 0.12 : over.d < 0.12)) continue;
+      if (over && (road ? over.kerb < 0.12 : over.d < 0.12) || claims.some(o => pushTest(o, p.x, p.z, 0.15))) continue;
       flock.add(road ? 'lamp' : 'pathlamp', p.x, y, p.z, ry);
       solids.add(solid(p.x, p.z, 0.1, 0.1));
       if (road) night.fixture(p.x + Math.sin(ry) * 0.66, y + 3.12, p.z + Math.cos(ry) * 0.66, 0.42, 0xffdca4, e.kind === 'road' ? 8.4 : 7.6, 0.9);
@@ -322,6 +325,8 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) flock.add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
     }
   }
+
+  for (const o of claims) solids.remove(o);
 
   // ---- signposts at each district ----------------------------------------------------------------
   for (const d of DISTRICTS) {
