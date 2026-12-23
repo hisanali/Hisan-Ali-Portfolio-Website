@@ -85,6 +85,7 @@ cook.setup = S => {
 };
 
 // ------------------------------------------------------------------ the fishmonger
+const reach = p => (p.rig.rp[p.rig.at.LForearm].length() + p.rig.rp[p.rig.at.LHand].length()) * p.h; // shoulder to wrist
 const BT = TOP + 0.222, BOARD = [0.26, BT, 0.11], PILE = [0.82, TOP + 0.206, 0.04], KREST = [-0.16, TOP + 0.212, -0.02], TUB = [-0.27, TOP + 0.196, 0.06], STEEL = [1.05, TOP + 0.212, 0.0], RAG = [0.40, BT + 0.027, -0.035];
 const over = (c, r = 0.028, y = 0, curl = 0.7) => hand([c[0], c[1] + y, c[2]], [0.25, -0.35, 0.9], [-1, 0, 0.28], curl, r); // left palm coming down from above
 const GRIP = 0.92; // a knife lies slantwise in the fist, nearly in line with the forearm
@@ -127,7 +128,7 @@ function* fishmonger(A, S) {
   }
 }
 fishmonger.setup = S => {
-  S.stand = [0.30, -0.30]; S.spot = [0.52, 1.10]; S.loose = S.v.loose.map(e => S.add(goods(e))); S.knife = S.add(knife()); S.steel = S.add(steel()); S.put(S.steel, STEEL, aim([0, 0, 1], [1, 0, 0])); S.put(S.add(tub()), TUB); S.rag = S.add(rag()); S.put(S.rag, RAG); S.nh = 0;
+  S.stand = [reach(S.seller) < 0.5 ? 0.41 : 0.30, -0.30]; S.spot = [0.52, 1.10]; S.loose = S.v.loose.map(e => S.add(goods(e))); S.knife = S.add(knife()); S.steel = S.add(steel()); S.put(S.steel, STEEL, aim([0, 0, 1], [1, 0, 0])); S.put(S.add(tub()), TUB); S.rag = S.add(rag()); S.put(S.rag, RAG); S.nh = 0;
   S.cuts = S.add(new THREE.Group()); S.meat = S.add(new THREE.Group()); S.pieces = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(); m.receiveShadow = m.castShadow = true; S.cuts.add(m); return m; }); S.len = 0.3; S.cuts.visible = S.meat.visible = false;
   S.heads = S.add(new THREE.Group()); S.put(S.heads, TUB); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(cuts('bream')[0], painted('sea', new THREE.Color(0xffffff))); m.scale.setScalar(0.28); const q = rot(0.5 * i, i * 1.7, 0.4); m.quaternion.copy(q); m.position.set(0.02 * Math.cos(i * 2), 0.03 + i * 0.013, 0.02 * Math.sin(i * 2)).sub(tmp.set(0.39 * 0.28, 0, 0).applyQuaternion(q)); m.visible = i < 2; m.receiveShadow = true; S.heads.add(m); }
   S.shape = (k, len, mat) => { S.len = len; S.cuts.scale.setScalar(len); S.pieces.forEach((p, i) => { p.geometry = cuts(k)[i]; p.material = mat; p.userData.x = 0; }); };
