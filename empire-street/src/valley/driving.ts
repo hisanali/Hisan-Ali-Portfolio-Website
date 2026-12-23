@@ -18,6 +18,8 @@ const KERB_ROOM = 0.16;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
+  /** The player's chosen top speed, 1 = as fast as the car goes. */
+  pace = 1;
   x = 0; y = 0; z = 0; rot = 0; pitch = 0; roll = 0; speed = 0;
   driving = false;
   readonly mesh = carMesh(CAR_COLORS[3], true);
@@ -83,7 +85,7 @@ export class PlayerCar {
     this.steering += (steer - this.steering) * (1 - Math.exp(-dt * (steer ? 9 : 21)));
     if (Math.abs(this.steering) < 0.001) this.steering = 0;
     if (keyboard) {
-      if (!input.braking) target = input.reversing || input.y < 0 ? -3.7 : input.y > 0 ? CAR.top : 0;
+      if (!input.braking) target = input.reversing || input.y < 0 ? -3.7 : input.y > 0 ? CAR.top * this.pace : 0;
       heading -= Math.sign(this.speed) * this.steering * Math.min(1, Math.abs(this.speed) / 2) * 2.05 / (1 + 0.035 * Math.abs(this.speed)) * dt;
     } else if (!input.braking && strength > 0.025) {
       let delta = wrap(Math.atan2(dx, dz) - this.rot);
@@ -91,7 +93,7 @@ export class PlayerCar {
       if (this.reversing) delta -= Math.sign(delta) * Math.PI;
       const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * 2.05 * dt;
       heading += behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
-      target = (this.reversing ? -3.7 : CAR.top) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
+      target = (this.reversing ? -3.7 : CAR.top * this.pace) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     target *= THREE.MathUtils.clamp(1 - Math.tan(this.pitch) * Math.sign(target) * 1.65, 0.65, 1.16);
     const slowing = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);

@@ -1236,7 +1236,7 @@ export class Site {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
       mesh.rotation.x = -Math.PI / 2;
       // Across the road the shop is turned round: turn the writing back to face the camera.
-      if (this.place) mesh.rotation.z = -this.place.turn;
+      if (this.place && !this.lot) mesh.rotation.z = -this.place.turn;
       mesh.position.set(def.pad[0], 0.035, def.pad[1]);
       mesh.renderOrder = 2;
       this.group.add(mesh);

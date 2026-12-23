@@ -31,7 +31,7 @@ async function main() {
     // The rebuilt city, in development. It keeps a save of its own and leaves the game's alone.
     play.textContent = 'Building the valley…';
     const { Valley } = await import('./valley/valley');
-    const valley = new Valley(document.getElementById('game')!, document.getElementById('ui')!, params);
+    const valley = new Valley(document.getElementById('game')!, document.getElementById('ui')!, params, document.getElementById('float-layer')!);
     (window as any).__valley = valley;
     valley.start();
     boot.remove();

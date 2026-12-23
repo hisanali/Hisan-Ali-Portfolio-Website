@@ -3,16 +3,14 @@
 
 import * as THREE from 'three';
 import './valley.css';
-import { AudioSystem } from '../core/audio';
 import { Input } from '../core/input';
-import { ECON } from '../config/economy';
 import type { WeatherKind } from '../config/types';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { CharacterRenderer, worldTilt } from '../gfx/characters';
 import { ItemPool } from '../gfx/items';
 import { setNight, spillCeiling } from '../gfx/night';
 import { waterWeather } from '../gfx/open-water';
-import { Stage } from '../gfx/stage';
+import { type CameraView, Stage } from '../gfx/stage';
 import { cast } from '../online/avatar';
 import { Player } from '../world/actors';
 import { DISTRICTS, SPAWN } from './plan';
@@ -29,13 +27,13 @@ import { PlayerCar } from './driving';
 import { Traffic } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, type Marker } from './map';
+import { Shops } from './shops';
+import { ValleyHud } from './hud';
 
 const KEY = 'empire-valley-test';
-interface Save { v: 1; x: number; z: number; rot: number; clock: number; bike: boolean; view: 'chase' | 'straight'; zoom: number; car?: { x: number; z: number; rot: number }; goal?: { x: number; z: number; name: string } }
+interface Save { v: 1; x: number; z: number; rot: number; clock: number; bike: boolean; view: CameraView; zoom: number; car?: { x: number; z: number; rot: number }; goal?: { x: number; z: number; name: string } }
 const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
-  map: icon('<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/>'),
-  view: icon('<rect x="3" y="7" width="13" height="10" rx="2.5"/><path d="m16 11 5-3v8l-5-3"/>'),
   bike: icon('<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="m6 16 4-7h5l3 7M10 9l3 7H6M15 9l-1-3h3"/>'),
   car: icon('<path d="M4 16v-3.5l2-5A2 2 0 0 1 8 6h8a2 2 0 0 1 2 1.5l2 5V16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4.5 12h15M7 17v2M17 17v2"/>'),
   left: icon('<path d="M19 20v-6a4 4 0 0 0-4-4H5M10 5l-5 5 5 5"/>'),
@@ -49,20 +47,22 @@ export class Valley {
   readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic; readonly car: PlayerCar; readonly guide: Guide;
   readonly map: CityMap;
   readonly folk: Folk;
-  private chars: CharacterRenderer; private items: ItemPool; private audio = new AudioSystem();
+  private chars: CharacterRenderer; private items: ItemPool;
+  readonly shops: Shops; readonly hud: ValleyHud;
+  private get audio() { return this.shops.audio; }
   save: Save;
-  time = 0; clockFixed = false; weather: WeatherKind = 'sunny';
+  time = 0; clockFixed = false; weather: WeatherKind | undefined;
   private last = 0; private frameId = 0; private step = 0;
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
   private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement;
-  private toastUntil = 0; private uiAt = 0; private saveAt = 5; private shown = '';
+  private toastUntil = 0; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people = [{ x: 0, z: 0, r: 0.42 }];
   frames = { count: 0, ms: 0 };
   timeScale = 1;
 
-  constructor(private host: HTMLElement, layer: HTMLElement, params: URLSearchParams) {
+  constructor(host: HTMLElement, layer: HTMLElement, params: URLSearchParams, floats: HTMLElement) {
     this.save = this.load(params);
     const stage = this.stage = new Stage(host);
     this.input = new Input(host);
@@ -101,12 +101,22 @@ export class Valley {
       const s = Math.sin(ry), c = Math.cos(ry), pitch = Math.atan(this.terrain.slope(x, z, s, c, 0.5));
       return out.setFromAxisAngle(axis.set(c, 0, -s), -pitch);
     };
+    this.shops = new Shops({
+      stage, input: this.input, player: p, items: this.items, chars: this.chars,
+      vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); if (Math.hypot(this.car.x - x, this.car.z - z) < r) out.push(this.car.box); return out; },
+      ground: (x, z) => this.terrain.ground(x, z),
+      viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
+      leaving: () => this.persist(),
+    }, this.terrain.lots, floats, params);
+    this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
+    if (this.clockFixed) this.shops.held.clock = this.save.clock;
     this.wire();
     this.build(layer);
     this.map = new CityMap(this.ui, drawCity(this.net, this.terrain, this.scenery.lots), this.net, id => { const d = DISTRICTS.find(q => q.id === id)!; this.go(d.x, d.z, d.name); }, () => this.showMap(false));
     this.map.onPick = (x, z) => { const hit = this.net.nearest(x, z, !!p.carSeat); this.go(x, z, hit?.edge.name ?? 'the marked spot'); };
-    stage.setWeather(this.weather, 0, true);
-    stage.setView(this.save.view); stage.setZoom(this.save.zoom, true); stage.setQuality('auto'); stage.snapTo(p.x, p.z);
+    stage.setWeather(this.weather ?? this.shops.weather, 0, true);
+    stage.setView(this.save.view); stage.setZoom(this.save.zoom, true); stage.setQuality(this.shops.save.settings.quality); stage.snapTo(p.x, p.z);
+    this.hud = new ValleyHud(this.shops, layer, this);
     document.body.classList.add('game-active');
   }
 
@@ -140,24 +150,18 @@ export class Valley {
     input.canOrbit = () => stage.behind; input.onOrbit = (dx, dy) => stage.orbit(dx, dy);
     input.onZoom = f => stage.setZoom(stage.zoom * f, false);
     input.driving = () => this.player.carSeat === 'driver';
+    // The interface handles the rest of the keys; these only matter while the city map is up.
     window.addEventListener('keydown', e => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === 'escape') this.showMap(false);
-      else if (k === 'm') this.showMap(!this.map.open);
-      else if (this.map.open) return;
-      else if (k === 'f' || k === 'e') this.useVehicle();
-      else if (k === 'c') this.toggleView();
-      else if (k === 'b') this.toggleBike();
+      if (!this.map.open || e.repeat || !/^(escape|m)$/i.test(e.key)) return;
+      e.preventDefault(); this.showMap(false);
     });
-    window.addEventListener('pagehide', () => this.persist());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.persist(); this.audio.suspend(); } else this.audio.resume(); });
+    window.addEventListener('pagehide', () => this.shops.persist());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.shops.persist(); this.audio.suspend(); } else { this.audio.resume(); this.shops.back(); } });
   }
   private build(layer: HTMLElement) {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-place"><strong></strong><span></span></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
-      <div class="vl-top"><button type="button" class="vl-view" aria-label="Change camera">${ICONS.view}</button><button type="button" class="vl-mapb" aria-label="Open map">${ICONS.map}<span>Map</span></button></div>
       <div class="vl-modes"><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car">${ICONS.car}<span></span></button></div>
       <div class="vl-toast" role="status"></div>`;
     layer.append(ui);
@@ -166,8 +170,6 @@ export class Valley {
     this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.toast = $('.vl-toast');
     this.input.bindTapTarget(this.bikeButton, () => this.toggleBike());
     this.input.bindTapTarget(this.carButton, () => this.useVehicle(true));
-    $('.vl-view').onclick = () => this.toggleView();
-    $('.vl-mapb').onclick = () => this.showMap(true);
     $('.vl-guide button').onclick = () => { this.guide.clear(); this.banner.hidden = true; };
   }
   say(text: string, seconds = 2.6) { this.toast.textContent = text; this.toast.classList.add('on'); this.toastUntil = performance.now() + seconds * 1000; }
@@ -184,7 +186,6 @@ export class Valley {
     out.push({ kind: 'player', x: p.x, z: p.z, rot: p.rot, color: '#2b2d42' });
     return out;
   }
-  toggleView() { this.save.view = this.stage.chase ? 'straight' : 'chase'; this.stage.setView(this.save.view); this.stage.setZoom(this.stage.zoom, true); }
   toggleBike() {
     const p = this.player;
     if (p.carSeat) return this.say('Park the car first');
@@ -213,6 +214,7 @@ export class Valley {
   private touching(q: { x: number; z: number }) {
     let hit = this.scenery.solids.push(q, 0.38);
     for (const o of this.cars) hit = pushOut(q, 0.38, o) || hit;
+    for (const o of this.shops.solidsNear(q.x, q.z)) hit = pushOut(q, 0.38, o) || hit;
     return hit;
   }
   private constrain() {
@@ -236,12 +238,12 @@ export class Valley {
   advance(dt: number) {
     const { player: p, stage, input, car } = this;
     this.time += dt;
-    if (!this.clockFixed) this.save.clock = (this.save.clock + dt / ECON.day.length) % 1;
     input.update();
     this.cars = this.traffic.boxes(p.x, p.z, 12); if (!p.carSeat) this.cars.push(car.box);
     input.showReverse(!!p.carSeat || p.bikeSelected);
     const oldX = p.x, oldZ = p.z;
     if (p.carSeat) {
+      car.pace = this.shops.save.settings.vehicleSpeed / 100;
       car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, this.traffic.boxes(car.x, car.z, 14));
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
     } else {
@@ -250,7 +252,7 @@ export class Valley {
       input.walkingWithKeys = input.keyboardTravel && !riding;
       if (was && !input.keyboardTravel && !input.x && !input.y && !riding) p.vx = p.vz = 0;
       const before = p.y - this.step;
-      p.move(dt, input, 0, [], stage.yaw, [], riding, 1);
+      p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
       const y = this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
       // A kerb or a step is taken with the legs: the body eases over it instead of jumping.
       if (Math.abs(rise) > 0.06 + 0.35 * moved) this.step -= rise;
@@ -260,14 +262,15 @@ export class Valley {
       car.braking = false;
     }
     this.people[0].x = p.x; this.people[0].z = p.z; this.people[0].r = p.carSeat ? 0 : 0.42;
-    this.traffic.update(dt, p.carSeat ? [] : this.people, [car.box], p.x, p.z, this.time);
-    this.saveAt -= dt; if (this.saveAt < 0) { this.saveAt = 5; this.persist(); }
+    this.traffic.update(dt, p.carSeat ? [] : this.people, [car.box, ...this.shops.vehiclesNear(p.x, p.z, 90)], p.x, p.z, this.time);
+    this.shops.tick(dt); this.save.clock = this.shops.save.clock;
+    this.audio.setMood(this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
   // ---- drawing -----------------------------------------------------------------------------------
   draw(dt: number, frameMs: number) {
-    const { stage, player: p, chars } = this, wet = this.weather === 'rain' || this.weather === 'drizzle' || this.weather === 'squall';
-    stage.setWeather(this.weather, dt); stage.setPower(true, dt); stage.setTime(this.save.clock);
+    const { stage, player: p, chars, shops } = this, sky = this.weather ?? shops.weather, wet = sky === 'rain' || sky === 'drizzle' || sky === 'squall';
+    stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setTime(this.save.clock);
     waterWeather(this.time, stage.scene, wet);
     setNight(stage.night, stage.haloScale);
     setWet(stage.roadWetness.value);
@@ -280,10 +283,14 @@ export class Valley {
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
     this.car.signals();
     beginBicycleLights();
+    shops.drawBefore();
     chars.begin(stage.camera);
     p.draw(chars, dt);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet);
+    shops.draw(dt);
     chars.end();
+    shops.drawAfter(dt);
+    this.items.flush();
     const advice = this.guide.update(dt, p.x, p.z, !!p.carSeat, p.carSeat ? 1.6 : 0, this.time);
     this.refresh(advice);
     stage.render(frameMs, dt);

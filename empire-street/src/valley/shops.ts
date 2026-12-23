@@ -1,0 +1,254 @@
+// The businesses in the valley: the same shops, prices, staff and progress as on the original
+// street, each on its own plot. Keeps a test save of its own and never touches the live game's.
+
+import * as THREE from 'three';
+import { BUSINESSES } from '../config/businesses';
+import { ECON } from '../config/economy';
+import type { UnlockDef } from '../config/types';
+import { rollDaily, rollWeekly } from '../core/daily';
+import { Empire } from '../core/empire';
+import type { Input } from '../core/input';
+import { fillMissions } from '../core/missions';
+import { bus, freshSave, migrate, type SaveData } from '../core/state';
+import { MAT } from '../gfx/builder';
+import type { CharacterRenderer } from '../gfx/characters';
+import { FloatText, Particles } from '../gfx/fx';
+import { Flights, type ItemPool } from '../gfx/items';
+import { Bubbles } from '../gfx/labels';
+import type { CameraView, Stage } from '../gfx/stage';
+import type { HudHost } from '../ui/hud-core';
+import type { Player } from '../world/actors';
+import { type Ctx, Site } from '../world/site';
+import type { Lot, Lots } from './lots';
+import { overlap, pushOut, solid, type Solid } from './solids';
+
+const KEY = 'empire-valley-shops';
+/** Metres from a shop at which its people get to work, and at which they stop. */
+const LIVE_NEAR = 46, LIVE_LEAVE = 62;
+/** Half length and half width of the vehicles that call at the shops. */
+const HALF: Record<string, [number, number]> = { car: [1.86, 0.95], taxi: [1.86, 0.95], van: [2.35, 1], pickup: [2.2, 0.98], scooter: [0.95, 0.4], truck: [3, 1.1] };
+
+/** What the shops need from the valley round them. */
+export interface Surroundings {
+  stage: Stage; input: Input; player: Player; items: ItemPool; chars: CharacterRenderer;
+  /** Cars that are about: the traffic and the player's own. */
+  vehicles(x: number, z: number, r: number): Solid[];
+  ground(x: number, z: number): number;
+  viewChanged(view: CameraView, zoom: number): void;
+  leaving(): void;
+}
+
+const at = new THREE.Vector3();
+
+export class Shops extends Empire implements HudHost {
+  readonly stage: Stage; readonly input: Input;
+  readonly bubbles: Bubbles;
+  /** Hold the clock and the weather still, for looking at a scene. */
+  held: { clock?: number; weather?: SaveData['weather']['kind'] } = {};
+  private vehicles: THREE.Mesh[] = [];
+  private marker: THREE.Mesh; private pointer = document.createElement('div'); private proj = new THREE.Vector3();
+  private blocks: Solid[] = [];
+
+  constructor(private around: Surroundings, readonly lots: Lots, floatLayer: HTMLElement, params: URLSearchParams) {
+    super();
+    const { stage, input, player } = around;
+    this.stage = stage; this.input = input; this.player = player;
+    this.save = Shops.load(params);
+    this.seasonOverride = 'summer';
+    this.flights = new Flights(around.items); this.particles = new Particles(stage.scene);
+    this.floats = new FloatText(floatLayer); this.bubbles = new Bubbles(stage.scene);
+    const { settings } = this.save;
+    this.audio.sfxOn = settings.sfx; this.audio.musicOn = settings.music; this.audio.hapticsOn = settings.haptics;
+    this.openGates = this.countGates();
+    const ctx: Ctx = {
+      stage, items: around.items, flights: this.flights, particles: this.particles, floats: this.floats, chars: around.chars, bubbles: this.bubbles,
+      audio: this.audio, save: this.save, player,
+      streetObstacles: [], trafficEntry: x => x, vehicleBlocked: this.vehicleBlocked, trackRoadVehicle: mesh => { this.vehicles.push(mesh); },
+      raining: () => this.wetWeather,
+      ...this.economy(),
+    };
+    for (const lot of lots.all) this.sites.push(new Site(lot.def, ctx, lot));
+    this.pickActive(true);
+    fillMissions(this.save, this.incomeRate);
+    rollDaily(this.save, this.incomeRate, this.today());
+    rollWeekly(this.save, this.incomeRate, this.today());
+    this.checkAchievements(true);
+    const arrow = new THREE.ConeGeometry(0.34, 0.7, 4).rotateX(Math.PI), n = arrow.attributes.position.count, tint = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) tint.set([1, 0.76, 0.12], i * 3);
+    arrow.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+    this.marker = new THREE.Mesh(arrow, MAT.glow);
+    this.marker.visible = false;
+    stage.scene.add(this.marker);
+    this.pointer.className = 'edge-pointer';
+    this.pointer.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l8 10h-5v8H9v-8H4z" fill="currentColor"/></svg>';
+    floatLayer.append(this.pointer);
+    this.computeOffline();
+  }
+
+  // ---- saving ------------------------------------------------------------------------------------
+  private static load(params: URLSearchParams): SaveData {
+    let save: SaveData | undefined;
+    if (!params.has('fresh')) try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (raw) save = migrate(raw); } catch { /* start afresh */ }
+    save ??= freshSave();
+    // For looking round: ?own=all or ?own=bakery,gym opens shops fully fitted out, ?cash=5000 fills the till.
+    const own = params.get('own'), cash = Number(params.get('cash'));
+    if (own) for (const def of BUSINESSES) {
+      if (own !== 'all' && !own.split(',').includes(def.id)) continue;
+      const s = save.sites[def.id];
+      s.owned = true;
+      for (const q of [...def.stations, ...def.staff]) if (q.unlock) s.unlocked[q.id] = true;
+      if (def.shell.expand) s.unlocked[def.shell.expand.id] = true;
+      if (own === 'all') save.lifetime = Math.max(save.lifetime, 25e12);
+    }
+    if (cash > 0) save.cash = cash;
+    return save;
+  }
+  persist() {
+    for (const s of this.sites) s.persist();
+    this.save.pos.x = this.player.x; this.save.pos.z = this.player.z; this.save.lastSeen = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
+    this.around.leaving();
+  }
+  protected switchTo(save: SaveData) {
+    this.save = save; save.lastSeen = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* storage may be full or blocked */ }
+    this.persist = () => {};
+    location.reload();
+  }
+  resetProgress() {
+    this.persist = () => {};
+    try { localStorage.removeItem(KEY); } catch { /* storage may be blocked */ }
+    location.reload();
+  }
+  offlineCapHours() { return ECON.automation.offlineCapHours; }
+  /** The page was hidden and is back: pay out what the managers made meanwhile. */
+  back() { this.computeOffline(); if (this.offline) bus.emit('offline'); }
+
+  // ---- settings ----------------------------------------------------------------------------------
+  setView(view: CameraView) { this.save.settings.view = view; this.stage.setView(view); this.stage.setZoom(this.stage.zoom, true); this.stage.snapTo(this.player.x, this.player.z); this.around.viewChanged(view, this.stage.zoom); }
+  setZoom(zoom: number) { this.stage.setZoom(zoom); this.save.settings.zoom = this.stage.zoom; this.around.viewChanged(this.save.settings.view, this.stage.zoom); }
+  setQuality(quality: 'auto' | 'low' | 'high') { this.save.settings.quality = quality; this.stage.setQuality(quality); this.persist(); }
+  setTravelSpeed(key: 'bikeSpeed' | 'vehicleSpeed', value: number) { if (value === 60 || value === 80 || value === 100) { this.save.settings[key] = value; this.persist(); } }
+
+  // ---- shops -------------------------------------------------------------------------------------
+  site(id: string) { return this.sites.find(s => s.def.id === id); }
+  /** Metres from a point to the shop's own ground. */
+  private away(s: Site, x: number, z: number) { return Math.max(0, (s.lot as Lot).distance(x, z) - 2); }
+
+  protected onUnlock(site: Site, id: string, def: UnlockDef) {
+    for (const s of this.sites) s.refreshPads();
+    this.pickActive(true);
+    bus.emit('toast', { text: id === '@buy' ? `${site.def.name} is yours!` : `${def.label} unlocked`, kind: 'gold' });
+    this.goalTimer = 0;
+    bus.emit('change');
+    this.persist();
+  }
+  protected override onDistrictOpened() { this.pickActive(true); }
+
+  private pickActive(force = false) {
+    const p = this.player;
+    let best = this.sites[0], near = Infinity;
+    for (const s of this.sites) {
+      if (!s.owned) continue;
+      const d = Math.hypot((s.lot as Lot).x - p.x, (s.lot as Lot).z - p.z) - (s.lot as Lot).r - (s === this.activeSite ? 4 : 0);
+      if (d < near) { near = d; best = s; }
+    }
+    if (force || best !== this.activeSite) {
+      this.activeSite = best;
+      for (const s of this.sites) s.setActive(s === best);
+      bus.emit('change');
+    }
+    for (const s of this.sites) {
+      const d = Math.hypot((s.lot as Lot).x - p.x, (s.lot as Lot).z - p.z) - (s.lot as Lot).r;
+      s.setLive(s.owned && d < (s.live ? LIVE_LEAVE : LIVE_NEAR));
+    }
+  }
+
+  /** What stands in the player's way in and round the shops near a point. */
+  solidsNear(x: number, z: number) {
+    const out = this.blocks; out.length = 0;
+    for (const s of this.sites) {
+      const lot = s.lot as Lot;
+      if (Math.hypot(x - lot.x, z - lot.z) > lot.r + 3) continue;
+      const p = lot.place.toLocal({ x, z });
+      for (const o of s.obstacles) {
+        if (p.x < o.x0 - 1.2 || p.x > o.x1 + 1.2 || p.z < o.z0 - 1.2 || p.z > o.z1 + 1.2) continue;
+        const c = lot.place.toWorld({ x: (o.x0 + o.x1) / 2, z: (o.z0 + o.z1) / 2 });
+        out.push(solid(c.x, c.z, (o.x1 - o.x0) / 2, (o.z1 - o.z0) / 2, lot.place.turn));
+      }
+    }
+    for (const mesh of this.vehicles) { const b = this.box(mesh); if (Math.hypot(b.x - x, b.z - z) < 6) out.push(b); }
+    return out;
+  }
+  /** Shop vehicles round a point, for the traffic to mind. */
+  vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r); }
+
+  private box(mesh: THREE.Mesh, x = mesh.position.x, z = mesh.position.z, rot = mesh.rotation.y): Solid {
+    const yard = mesh.parent, half = HALF[mesh.userData.vehicle?.kind === 'car' && mesh.userData.vehicle.pickup ? 'pickup' : mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car;
+    // A yard is a plain turned frame, so its matrix can be worked out without waiting for a render.
+    const c = yard ? Math.cos(yard.rotation.y) : 1, s = yard ? Math.sin(yard.rotation.y) : 0;
+    return solid((yard?.position.x ?? 0) + x * c + z * s, (yard?.position.z ?? 0) - x * s + z * c, half[1], half[0], rot + (yard?.rotation.y ?? 0));
+  }
+  private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number) => {
+    const half = HALF[mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car, me = solid(x, z, half[1], half[0], rot);
+    const p = this.player;
+    if (!p.carSeat && pushOut({ x: p.x, z: p.z }, 0.42, me)) return true;
+    for (const o of this.around.vehicles(x, z, 9)) if (overlap(me, o, 0.15)) return true;
+    for (const other of this.vehicles) if (other !== mesh && overlap(me, this.box(other), 0.15)) return true;
+    return false;
+  };
+
+  // ---- each step ---------------------------------------------------------------------------------
+  time = 0;
+  tick(dt: number) {
+    const { save } = this;
+    this.time += dt;
+    this.vehicles = this.vehicles.filter(m => m.parent);
+    this.tickTill(dt);
+    this.tickDay(dt);
+    if (this.held.clock !== undefined) save.clock = this.held.clock;
+    this.pickActive();
+    for (const s of this.sites) s.update(dt, this.time);
+    this.flights.update(dt); this.particles.update(dt);
+    this.tickBins();
+    this.tickBusiness(dt);
+    if (this.held.weather) save.weather.kind = this.held.weather;
+    this.tickRecords(dt);
+  }
+
+  // ---- drawing -----------------------------------------------------------------------------------
+  drawBefore() {
+    const film = this.save.clock * ECON.day.length;
+    for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 60) s.drawEquipment(this.time, film, false);
+    this.bubbles.begin();
+  }
+  /** Between the character renderer's begin and end. */
+  draw(dt: number) {
+    for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90) s.draw(dt);
+    if (this.powerSite) { const m = this.powerSite.worldMeter(); this.bubbles.draw(m.x, this.around.ground(m.x, m.z) + 2.25, m.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08); }
+  }
+  drawAfter(dt: number) {
+    const { stage, player: p } = this, goal = p.carSeat ? null : this.goal;
+    this.bubbles.end();
+    this.audio.setEquipment(this.activeSite.equipmentNoise());
+    let off = false;
+    this.marker.visible = !!goal;
+    if (goal) {
+      const y = this.around.ground(goal.x, goal.z);
+      this.marker.position.set(goal.x, y + 2.3 + Math.sin(this.time * 5) * 0.22, goal.z); this.marker.rotation.y = this.time * 2.4;
+      const v = this.proj.set(goal.x, y + 0.5, goal.z), front = at.copy(v).applyMatrix4(stage.camera.matrixWorldInverse).z < 0;
+      v.project(stage.camera);
+      // Behind the camera a point projects the wrong way round.
+      if (!front) { v.x = -v.x; v.y = -Math.abs(v.y) - 1; }
+      // Only point the way once the goal is close: further off the marker and the map do it.
+      off = Math.hypot(goal.x - p.x, goal.z - p.z) < 60 && (!front || Math.abs(v.x) > 0.92 || v.y > 0.78 || v.y < -0.7);
+      if (off) {
+        const px = Math.max(-0.82, Math.min(0.82, v.x)), py = Math.max(-0.52, Math.min(0.66, v.y));
+        this.pointer.style.transform = `translate(-50%, -50%) translate(${((px * 0.5 + 0.5) * stage.width).toFixed(0)}px, ${((-py * 0.5 + 0.5) * stage.height).toFixed(0)}px) rotate(${Math.atan2(v.x - px, v.y - py).toFixed(2)}rad)`;
+      }
+    }
+    this.pointer.style.display = off ? 'block' : 'none';
+    this.floats.update(dt, stage.camera, stage.width, stage.height);
+    bus.emit('frame', dt);
+  }
+}
