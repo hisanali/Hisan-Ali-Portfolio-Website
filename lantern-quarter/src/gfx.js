@@ -206,11 +206,11 @@ export function makeWater() {
   const m = new THREE.MeshStandardMaterial({ color: 0x070d10, roughness: 0.08, metalness: 0 });
   return patch(m, { key: 'water', uniforms: HULL, vpars: WAVE_GLSL, vmain: 'transformed.z += waveAt((modelMatrix*vec4(transformed,1.0)).xz);',
     pars: `${WET.pars} ${WAVE_GLSL} uniform sampler2D uReflW; uniform mat4 uReflWM; uniform float uReflWOn; uniform vec4 uHull[${HULLS}], uHullS[${HULLS}]; float gShade, gFoam;
-      float beam(float t, float b){ return t>0.0 ? b*pow(max(1.0-pow(min(t,1.0),2.3),0.0),0.8)+0.02 : b*(1.0-0.45*pow(min(-t,1.0),2.2)); }`,
+      float beam(float t, float b){ float s = min(abs(t),1.0); return t>0.0 ? (b*pow(max(1.0-pow(s,2.3),0.0),0.8)+0.02)*(1.0-0.42*s*s*s) : b*(1.0-0.45*pow(s,2.2))*(1.0-0.26*s*s*s-0.38*pow(s,14.0)); } // the hull's half width where the water meets it, not at the rail`,
     normal: `{ vec2 p = vWP.xz, gr = waveGrad(p); float t = uTime*0.5; float a = vn(p*1.1+t)-vn(p*1.1+vec2(0.3,0.0)+t), b = vn(p*1.3-t*0.8)-vn(p*1.3+vec2(0.0,0.3)-t*0.8);
       float c = vn(p*3.6+t*1.6)-vn(p*3.6+vec2(0.2,0.1)+t*1.6); vec2 sl = vec2(a*0.42+c*0.22,b*0.42+c*0.22)-gr*1.5; gShade = 1.0; gFoam = 0.0;
       for (int i=0;i<${HULLS};i++) { vec4 H = uHull[i], S = uHullS[i]; vec2 d = p-H.xy; if (dot(d,d) > (S.x+3.2)*(S.x+3.2)) continue;
-        vec2 l = vec2(d.x*H.w-d.y*H.z, d.x*H.z+d.y*H.w); float tt = l.y/S.x, bm = beam(clamp(tt,-1.0,1.0),S.y*0.93), ax = abs(l.x);
+        vec2 l = vec2(d.x*H.w-d.y*H.z, d.x*H.z+d.y*H.w); float tt = l.y/S.x, bm = beam(clamp(tt,-1.0,1.0),S.y*0.80), ax = abs(l.x);
         if (abs(tt) < 0.985 && ax < bm-0.035) discard; // nothing but boat here
         vec2 o = vec2(max(ax-bm,0.0)*sign(l.x), max(abs(l.y)-S.x*0.985,0.0)*sign(l.y)); float r = length(o); vec2 n = r > 1e-4 ? o/r : vec2(sign(l.x),0.0);
         float e = S.z*exp(-r*1.5), ph = r*15.0-uTime*4.6+l.y*0.7+S.w; float rp = cos(ph)+0.45*cos(r*27.0-uTime*7.3+l.y*1.3); vec2 w = n*rp*e; // rings shed as she rocks
