@@ -1,3 +1,4 @@
+import {buildPass} from './cloud-peak';
 import {relief,skyline} from '../gfx/alpine-relief';
 import {gradedRoad} from './ridge';
 import {roadSurface} from '../gfx/surfaces';
@@ -17,17 +18,19 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   gradedRoad(scene,westEdge+20,-208,2.2,13.7,wet);
   const b=new Builder(), wood=0x774834;
   const lights=new NightBuilder();
+  const updatePass=buildPass(scene,obstacles);
   const route=scenicRoad(), samples:THREE.Vector2[]=[];
   for(let i=1;i<route.length;i++){
     const a=new THREE.Vector2(...route[i-1]), end=new THREE.Vector2(...route[i]);
-    const count=Math.ceil(a.distanceTo(end)/2);
+    const count=Math.ceil(a.distanceTo(end)/.95);
     for(let j=0;j<count;j++)samples.push(a.clone().lerp(end,j/count));
   }
   samples.push(new THREE.Vector2(-612,4));
   const vertices:number[]=[], colors:number[]=[];
   const edges=samples.map((p,i)=>{
     const tangent=samples[Math.min(i+1,samples.length-1)].clone().sub(samples[Math.max(i-1,0)]).normalize();
-    return (d:number)=>new THREE.Vector2(p.x-d*tangent.y,p.y+d*tangent.x);
+    const widen=1+.16*Math.abs(tangent.y)*THREE.MathUtils.smoothstep(-p.y,60,68);
+    return (d:number)=>new THREE.Vector2(p.x-d*widen*tangent.y,p.y+d*widen*tangent.x);
   });
   function ribbon(a:number,c:number,tint:number,y:number,dash=false){
     const color=new THREE.Color(tint);
@@ -35,7 +38,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
       if(dash && i%4>1)continue;
       const l=edges[i-1](a),r=edges[i-1](c),u=edges[i](a),v=edges[i](c);
       for(const p of [l,r,u,r,v,u]){
-        vertices.push(p.x,height(p.x)+y-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
+        vertices.push(p.x,height(p.x,p.y)+y-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
         colors.push(color.r,color.g,color.b);
       }
     }
@@ -48,7 +51,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
     if(i)length+=sample.distanceTo(samples[i-1]);
     for(const offset of [-4.8,4.8]){
       const p=edges[i](offset);
-      coords.push(p.x,height(p.x)-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
+      coords.push(p.x,height(p.x,p.y)-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
       uv.push(length/16,offset<0?1:0);
     }
     const k=2*i;
@@ -59,9 +62,9 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   bed.setIndex(triangles);
   bed.computeVertexNormals();
   asphalt.geometry.dispose();
-  const bend=new THREE.Mesh(bed,asphalt.material);bend.receiveShadow=true;scene.add(bend);
+  const bend=new THREE.Mesh(bed,asphalt.material);bend.name='Pass asphalt';bend.receiveShadow=true;scene.add(bend);
   for(const d of [-4.36,4.36])ribbon(d-.07,d+.07,0xfff3d8,.019);
-  ribbon(-.09,.09,0xffc75b,.021,true);
+  ribbon(-.09,.09,0xffc75b,.021);
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
@@ -72,6 +75,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   for(let i=4;i<edges.length-4;i+=5){
     for(const side of [-1,1]){
       const {x,y:z}=edges[i](side*5.18);
+      if(z< -52||z> -6)continue;
       b.box(.13,.78,.13,0xffefd2,x,height(x),z);
       b.box(.15,.17,.15,0xe69132,x,height(x)+.5,z);
     }
@@ -81,7 +85,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
     function band(left:number,right:number,level:number,color:number){
       b.fin([[-2,-1],[0,-1],[0,y+level],[-2,h+level]],right-left,color,x,0,(left+right)/2);
     }
-    band(-97,2.2,-.045,0x71955b);
+    band(-44,2.2,-.045,0x71955b);
     if(x<=westEdge+20)band(2.2,13.7,-.033,0x505967);
     band(13.7,83,-.045,0x799e61);
     if(x<westEdge+22)continue;
@@ -100,7 +104,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<680;i++){
     const x=-216-random()*462,z=random()*119-76;
-    if(Math.hypot(x-westEdge-11,z-8)<11 || x< -427&&x> -604&&z> -13 || z>-2&&z<19 || z>16&&x< -435 || Math.hypot(x+368,z+22)<5 || samples.some(p=>(p.x-x)**2+(p.y-z)**2<53))continue;
+    if(Math.abs(x+582)<24&&Math.abs(z+40)<10||z< -64||Math.hypot(x-westEdge-11,z-8)<11 || x< -427&&x> -604&&z> -13 || z>-2&&z<19 || z>16&&x< -435 || Math.hypot(x+368,z+22)<5 || samples.some(p=>(p.x-x)**2+(p.y-z)**2<53))continue;
     const scale=.65+random()*1.68;
     if(x> -567&&x< -533&&z> -31&&z<0)continue;
     if(Math.abs(x+486)<23&&z> -56&&z< -15)continue;
@@ -112,7 +116,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   const peaks=new Builder();
   for(let i=0;i<32;i++){
     const x=-222-15*i,z=-96+random()*7,h=17+random()*38;
-    for(const bank of [z,83]){
+    for(const bank of [83]){
       const base=height(x)-6;
       relief(peaks,x,base,bank,34,h*(bank>0?1.24:1.35),bank>0?23:19);
       relief(peaks,x+6,base,bank>0?72:-82,24,h*.48,11,false);
@@ -122,7 +126,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   // Plant beyond the hairpin verge. No changes to the obstacle RNG stream.
   for(let i=0;i<92;i++){
     const x=-232-4.3*i, z=-69.8-1.4*Math.sin(i*.72);
-    if(i%7<2)continue;
+    if(i%7<2||x> -636&&x< -213)continue;
     pine(x,z,.71+.51*Math.sin(i*1.72)**2);
     if(i%3===0)pine(x+1.6,z+.7,.53);
   }
@@ -133,7 +137,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   for(let i=3;i<edges.length-3;i+=3){
     const side=Math.cos(i*2.17)>0?1:-1;
     const {x,y:z}=edges[i](side*(7.5+.45*Math.sin(i)));
-    if(z>-3||Math.abs(x+486)<25&&z>-57||samples.some(p=>(p.x-x)**2+(p.y-z)**2<49))continue;
+    if(z< -62||z>-3||Math.abs(x+486)<25&&z>-57||samples.some(p=>(p.x-x)**2+(p.y-z)**2<49))continue;
     tussock(b,x,z,1.85,meadow);
     if(i%2)drift(b,x,meadow(x),z,1.14,'alpine',meadow);
     if(i%5===0)for(let j=-1;j<=1;j++){
@@ -286,6 +290,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
   const lodge=alpineLodge(scene,obstacles);
   return (time:number,px:number,pz:number)=>{
     lodge(time,px,pz);
+    updatePass(time,px,pz);
 
     flow.value=time;
   };

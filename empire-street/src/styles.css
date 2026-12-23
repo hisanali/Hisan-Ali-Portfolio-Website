@@ -637,8 +637,8 @@ button.motor-sales.marina-return:not([hidden]) {
 .sheet-jumps button{background:#fff;color:#28495a;border:1px solid #d6e3ea}
 .sheet[data-panel=missions] .mission-goal .row{background:#fff1cf;border-left:4px solid #eaaa37}
 .sheet[data-panel=rides] .tab{min-height:54px}
-.sheet[data-panel=map]{width:100%;max-height:none;inset:0;transform:translateY(102%);border-radius:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);background:#102331}
-.sheet[data-panel=map].on{transform:none}
+.sheet[data-panel=map]{width:min(820px,92vw,calc(100vw - var(--safe-l) - var(--safe-r) - 20px));height:min(620px,76dvh);max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 24px);inset:auto auto max(6dvh,var(--safe-b)) 50%;transform:translate(-50%,120dvh);border-radius:22px;padding:0;background:#102331}
+.sheet[data-panel=map].on{transform:translateX(-50%)}
 .sheet[data-panel=map] .sheet-body{padding:0;flex:1;background:#eef3f4}
 .navigator.atlas{position:relative;display:block;padding:0;height:100%;background:#172d32}
 .navigator .chart,.navigator .atlas-board,.navigator .terrain{position:absolute;inset:0;width:100%;height:100%;border-radius:0;background:none}
@@ -691,3 +691,40 @@ button.motor-sales.marina-return:not([hidden]) {
 .cast-choice button{flex:0 0 98px;background:#ede5d8;color:#3e3841;border:2px solid transparent;border-radius:14px;font:inherit;font-size:12px;scroll-snap-align:start;padding:3px 1px 7px}
 .cast-choice button[aria-pressed=true]{background:#d5eee5;border-color:#26816a;color:#125745}
 .cast-choice img{display:block;width:92px;height:100px;margin:auto;object-fit:contain}
+
+.reverse-drive{position:fixed;bottom:calc(var(--safe-b) + 18px);left:calc(var(--safe-l) + 16px);min-height:46px;padding:0 16px;background:#102331df;color:white;border:1px solid #ffffff66;border-radius:25px;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.reverse-drive:active{background:#ffe3a7;color:#102331}
+.sheet[data-panel=map] .sheet-close{min-width:44px;min-height:44px}
+.navigator .marker{width:48px;height:48px}
+.navigator .marker i{width:33px;height:33px}
+.navigator .marker span{bottom:88%;pointer-events:auto;background:#102331e8;padding:3px 6px;border-radius:7px;font-size:13px}
+.navigator .marker.below span{top:88%;bottom:auto}
+.navigator .marker.selected span{color:#ffe3a7}
+.navigator .atlas-results{max-height:calc(100% - 76px);overflow:auto}
+.navigator .atlas-search input{font-size:16px}
+.navigator .metric{display:none}
+.navigator .zoom-stack{z-index:3}
+.navigator .zoom-stack button:last-child{font-size:12px}
+.navigator .place-info:empty{display:none}
+@media(max-height:540px){
+ .sheet[data-panel=map]{height:84dvh}
+ .navigator .explore-bar{width:min(410px,100% - 88px)}
+ .navigator .zoom-stack{top:10px;transform:none}
+ .navigator .place-info{padding:5px 10px;bottom:6px}
+ .navigator [data-business]{bottom:6px}
+}
+.navigator .borough{min-height:44px;min-width:60px;font-size:12px;border:1px solid #ffffff42}
+.navigator.overview .zoom-stack{top:66px;transform:none;display:flex}
+.navigator.overview .zoom-stack button:last-child{width:58px}
+@media(max-height:540px){
+ .navigator.overview .zoom-stack{top:10px}
+ .navigator.overview .explore-bar{width:min(410px,100% - 194px)}
+ .navigator.overview .explore-bar button{font-size:0;gap:0}
+ .navigator.overview .borough{min-height:40px;padding:4px}
+}
+.navigator.mountains .zoom-stack{top:66px;transform:none;display:flex}
+@media(max-height:540px){
+ .navigator.mountains .zoom-stack{top:10px}
+ .navigator.mountains .explore-bar{width:min(410px,100% - 194px)}
+ .navigator.mountains .explore-bar button{font-size:0;gap:0}
+}

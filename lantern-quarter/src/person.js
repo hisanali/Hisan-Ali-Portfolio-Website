@@ -1,0 +1,162 @@
+// People: skinned characters, motion-captured clips blended by speed, coats that swing, tints that vary.
+import { holdHandle } from './doors.js';
+import * as THREE from '../vendor/three.module.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { patch, U } from './gfx.js';
+import { Cloth, clothe, readCloth } from './cloth.js';
+import { Idle, Feet, flex } from './motion.js';
+import { closeCollar, Gear } from './gear.js';
+import { neckLining, scarf, tuckNeck } from './lining.js';
+import { evenShade, overShirt, pressCrown, setSleeves } from './fit.js';
+import { basket, carry } from './basket.js';
+
+const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, Q = THREE.Quaternion, V = THREE.Vector3;
+export const MALE = ['bram', 'otto', 'milo', 'hugo', 'karl', 'emil', 'finn'], FEMALE = ['vera', 'nadia', 'tess', 'iris', 'june', 'lena'];
+const COATABLE = new Set(['milo', 'hugo', 'emil', 'vera', 'tess', 'june', 'lena', 'iris']), sexOf = n => FEMALE.includes(n) ? 'f' : 'm';
+export const APRON = ['bram', 'otto', 'emil', 'hugo', 'milo', 'iris', 'june', 'lena', 'vera', 'tess'];
+const lib = { m: null, f: null, who: {} };
+
+// alpha in the character sheets marks what may be dyed: 1 cloth, about 0.78 skin and hair, below 0.5 cut away
+const DYE = {
+  key: 'person', wrap: '0.42', pars: 'uniform vec3 uTint, uSkin;',
+  lit: `{ float l = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b); reflectedLight.directDiffuse *= l > 0.32 ? (0.32+(l-0.32)/(1.0+(l-0.32)*2.2))/l : 1.0; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.6)); }`, // right beside a lamp a face warms but keeps its features
+  color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a); diffuseColor.rgb *= mix(uSkin, uTint, cl); }`,
+};
+function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
+  const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
+  if (inside) m.side = THREE.DoubleSide;
+  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) } } });
+}
+
+// ---------------------------------------------------------------- loading
+export async function loadPeople(step) {
+  const L = new GLTFLoader(), url = n => new URL(`../assets/${n}.glb`, import.meta.url).href, all = ['clips-m', 'clips-f', 'wardrobe-m', 'wardrobe-f', 'courier', ...MALE, ...FEMALE]; let n = 0;
+  L.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-images' }; }); // image elements, since strict pages refuse fetch() on blob: links
+  const get = async k => { const g = await L.loadAsync(url(k)); step?.(++n / all.length); return g; }, G = Object.fromEntries(await Promise.all(all.map(async k => [k, await get(k)])));
+  const meshes = g => { const o = {}; g.scene.traverse(m => { if (m.isSkinnedMesh) { const t = m.material.map; for (const x of [t, m.material.normalMap]) if (x) x.anisotropy = 4; o[m.name] = m; } }); return o; };
+  for (const s of ['m', 'f']) {
+    const w = meshes(G['wardrobe-' + s]), sk = w.coat0.skeleton, names = sk.bones.map(b => b.name), par = sk.bones.map(b => sk.bones.indexOf(b.parent));
+    const rig = { names, par, inv: sk.boneInverses, at: Object.fromEntries(names.map((k, i) => [k, i])), rp: sk.bones.map(b => b.position.clone()), rq: new Float32Array(names.length * 4), core: names.findIndex(k => k.startsWith('Skirt')), wardrobe: w };
+    sk.bones.forEach((b, i) => b.quaternion.toArray(rig.rq, i * 4)); rig.restW = sk.boneInverses.map(m => m.clone().invert()); rig.clips = {};
+    for (const a of G['clips-' + s].animations) rig.clips[a.name] = readClip(a, rig);
+    for (const k of ['stroll', 'walk', 'run']) rig.clips[k].off = footPhase(rig, rig.clips[k]);
+    rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
+    { const c = s === 'm' ? [0.074, 0.52] : [0.086, 0.42]; closeCollar(w.coat0.geometry, rig, ...c); closeCollar(w.coat1.geometry, rig, ...c); }
+    pressCrown(w.hat.geometry); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
+    evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
+  }
+  for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
+  lib.courier = meshes(G.courier); closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
+}
+const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
+/** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
+function girths(geo, rig) {
+  if (geo.girths) return geo.girths; const P = geo.attributes.position, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, bag = LIMBS.map(() => [[], []]), a = new V(), d = new V(), p = new V(), own = LIMBS.map(l => rig.at[l[0]]);
+  for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const l = own.indexOf(J.getComponent(i, k)); if (l < 0) continue; a.setFromMatrixPosition(rig.restW[own[l]]); d.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][1]]]).sub(a); p.fromBufferAttribute(P, i).sub(a); const t = p.dot(d) / d.lengthSq(); if (t < 0.02 || t > 1) continue; bag[l][t < 0.5 ? 0 : 1].push(p.addScaledVector(d, -t).length()); }
+  return geo.girths = Float32Array.from(bag.flatMap((b, l) => b.map(v => { v.sort((x, y) => x - y); return clamp(v[v.length * 0.88 | 0] || 0.05, 0.045, l % 3 ? 0.08 : 0.105) + 0.022; })));
+}
+/** Draw the legs in a little where a coat covers them, so trouser cloth never competes with the lining. */
+function slim(geo, rig, hem) {
+  const P = geo.attributes.position, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, o = new Float32Array(P.count * 3), a = new V(), d = new V(), p = new V();
+  for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const y = p.y; let k = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const l = LIMBS.findIndex(x => rig.at[x[0]] === J.getComponent(i, k)); if (l >= 0 && l % 3 < 2) { const f = smooth(y, hem - 0.16, hem + 0.03) * (1 - smooth(y, 0.80, 0.92)); if (f > 0) { a.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][0]]]); d.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][1]]]).sub(a); a.addScaledVector(d, clamp(d.dot(p.clone().sub(a)) / d.lengthSq(), 0, 1)); const r = p.distanceTo(a), lim = l % 3 ? 0.068 : 0.066 + 0.03 * smooth(y, 0.6, 0.85); if (r > lim) p.lerp(a, f * (1 - lim / r)); } } p.toArray(o, i * 3); }
+  return new THREE.BufferAttribute(o, 3);
+}
+/** The courier's shirt sits a finger's width inside the coat, so it cannot show at the shoulder seams mid-swing. */
+function tuck(geo, rig) { const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, free = new Set(['Neck', 'Head', 'MJaw', 'LHand', 'RHand'].map(k => rig.at[k])); for (let i = 0; i < P.count; i++) { let k = 0, w = 0; for (let j = 0; j < 4; j++) { if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const b = J.getComponent(i, j); if (free.has(b) || (b >= rig.at.LFinger0 && b <= rig.at.LFinger42) || (b >= rig.at.RFinger0 && b <= rig.at.RFinger42)) w += Wt.getComponent(i, j); } const y = P.getY(i), f = smooth(y, 0.86, 0.96) * (1 - smooth(y, 1.40, 1.46)) * Math.max(0, 1 - w * 3) * 0.018; if (f > 0) P.setXYZ(i, P.getX(i) - N.getX(i) * f, y - N.getY(i) * f, P.getZ(i) - N.getZ(i) * f); } }
+function readClip(a, rig) {
+  const T = a.tracks[0].times, n = T.length, B = rig.core, q = new Float32Array(n * B * 4), p = new Float32Array(n * 3);
+  for (let f = 0; f < n; f++) q.set(rig.rq.subarray(0, B * 4), f * B * 4);
+  for (const t of a.tracks) { const [bone, prop] = t.name.split('.'), i = rig.at[bone]; if (i === undefined) continue; if (prop === 'position') p.set(t.values); else for (let f = 0; f < n; f++) for (let c = 0; c < 4; c++) q[(f * B + i) * 4 + c] = t.values[f * 4 + c]; }
+  return { n, B, q, p, dur: T[n - 1], off: 0, name: a.name };
+}
+/** Where in the cycle the left foot reaches furthest forward, and how far a stride carries the body. */
+function footPhase(rig, c) {
+  const best = { at: 0 }, m = new THREE.Matrix4(), w = new THREE.Matrix4(), one = new V(1, 1, 1), chain = ['Pelvis', 'Spine', 'LThigh', 'LCalf', 'LFoot'].map(k => rig.at[k]); let lo = 9, hi = -9;
+  for (let f = 0; f < c.n; f++) { w.identity(); for (const i of chain) w.multiply(m.compose(i === rig.at.Pelvis ? new V().fromArray(c.p, f * 3) : rig.rp[i], new Q().fromArray(c.q, (f * c.B + i) * 4), one)); const z = w.elements[14]; if (z > hi) { hi = z; best.at = f / (c.n - 1); } lo = Math.min(lo, z); }
+  c.reach = hi - lo; return best.at;
+}
+/** Metres travelled in one full cycle, measured from the captured root motion. */
+const STRIDE = { m: { stroll: 1.09, walk: 1.50, run: 2.36 }, f: { stroll: 1.30, walk: 1.60, run: 2.63 } };
+
+// ---------------------------------------------------------------- one person
+const tq = new Q(), tv = new V(), Z = new V(), acc = new Float32Array(80 * 4), accP = new V();
+const SHARE = new Map(); // geometry variants with hidden triangles left out
+/** Hair flattens inside the crown of a hat, so none pokes through and no gap opens under the brim. */
+function press(P, rig) {
+  const f = rig === lib.f, zc = f ? -0.057 : 0.018, brim = f ? 1.648 : 1.708, top = f ? 1.728 : 1.79, o = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i) - zc; const w = smooth(y, brim - 0.02, brim + 0.012); if (w > 0) { const t = clamp((y - brim) / (top - brim), 0, 1), r = Math.hypot(x / 0.080, z / 0.100), lim = Math.sqrt(1 - t * t * 0.55); if (r > lim) { const k = 1 + (lim / r - 1) * w; x *= k; z *= k; } y = Math.min(y, top); } o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z + zc; }
+  return new THREE.BufferAttribute(o, 3);
+}
+function cut(m, coat, hat, rig) { // triangles are ordered: hidden by a coat, then the rest
+  const k = m.uuid + (coat ? 'c' : '') + (hat ? 'h' : ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (coat && (rig === lib.f || m === lib.who.hugo.lod0 || m === lib.who.hugo.lod1)) o.setAttribute('position', tuckNeck(o.attributes.position, rig)); if (hat) o.setAttribute('position', press(o.attributes.position, rig)); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count; o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
+}
+const LINED = new Map(), LINEN = [0xd8d0c0, 0xb8c0c4, 0xc8b8a0, 0x8a9098]; // shirts seen at the neck of a coat
+const WOOL = [0x8a3a2c, 0x9a7a3c, 0x40586a, 0x6a6a4a, 0x7c5a6a, 0xa89c84]; // scarves
+const lined = (k, body, coat, rig, wrap) => { if (!LINED.has(k)) LINED.set(k, (wrap ? scarf : neckLining)(body, coat, rig)); return LINED.get(k); };
+export class Person {
+  constructor(o) {
+    const hero = o.who === 'courier', sex = hero ? 'm' : sexOf(o.who), R = this.rig = lib[sex], swing = hero || o.coat || o.apron; this.o = o; this.sex = sex; this.swing = !!swing;
+    const n = R.core, bones = this.bones = []; for (let i = 0; i < n; i++) { const b = new THREE.Bone(); b.name = R.names[i]; b.position.copy(R.rp[i]); b.quaternion.fromArray(R.rq, i * 4); bones.push(b); if (R.par[i] >= 0) bones[R.par[i]].add(b); }
+    this.mesh = new THREE.Group(); this.mesh.add(bones[0]); this.skeleton = new THREE.Skeleton(bones, R.inv.slice(0, n)); this.near = []; this.far = []; this.both = []; const sphere = new THREE.Sphere(new V(0, 0.95, 0), 1.3);
+    this.cloths = []; const body = hero ? lib.courier.body.geometry : lib.who[o.who].lod0.geometry, hang = (D, drag) => { const c = new Cloth(D, 6); c.lr.set(girths(body, R)); c.drag = drag; if (hero) c.sub = 6; else c.sub = 4; this.cloths.push(c); return c; };
+    const wear = (geo, mat, list, cl) => { if (cl) { clothe(mat, cl.tex, mat.onBeforeCompile); } const s = new THREE.SkinnedMesh(geo, mat); s.bind(this.skeleton, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = s.receiveShadow = true; if (cl) s.customDepthMaterial = clothe(new THREE.MeshDepthMaterial(), cl.tex); this.mesh.add(s); list.push(s); return s; };
+    if (hero) { const c = lib.courier; wear(c.body.geometry, dyed(c.body.material), this.both); wear(c.coat.geometry, dyed(c.coat.material, 0xffffff, 0xffffff, true), this.both, hang(lib.heroCoat, 1.3)); wear(lined('courier', c.body.geometry, c.coat.geometry, lib.m), dyed(R.wardrobe.coat0.material, 0x8a4a38, 0x8a4a38, true), this.both); }
+    else {
+      const w = lib.who[o.who], coat = !!o.coat, hat = !!o.hat, m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); wear(cut(w.lod0, coat, hat, R), m, this.near); wear(cut(w.lod1, coat, hat, R), m, this.far); const W = R.wardrobe;
+      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); const wrap = sex === 'f' || o.who === 'hugo', t = wrap ? WOOL[(o.who.charCodeAt(1) + (o.coat >> 3)) % WOOL.length] : LINEN[o.who.charCodeAt(1) % LINEN.length]; wear(lined(o.who, cut(w.lod0, coat, hat, R), W.coat0.geometry, R, wrap), dyed(W.coat0.material, t, t, true), this.near); }
+      if (o.apron) wear(W.apron.geometry, dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
+    }
+    this.lod(0); const h = o.height || 1; this.h = h; this.mesh.scale.set(h * (o.girth || 1), h, h * (o.girth || 1));
+    this.b = { hips: this.mount('Pelvis'), chest: this.mount('Spine2'), head: this.mount('Head') }; this.act = o.act || 'free'; this.t = Math.random() * 40; this.phase = Math.random(); this.speed = 0; this.turn = 0; this.look = 0; this._look = 0; this.reach = 0; this.lean = 0; this.stepped = false; this.wloc = 0; this.blink = 2; this.talking = 0; this.fade = 1; this.clip = null; this.prev = null;
+    if (o.basket) { this.prop = basket(o.basket); this.mesh.add(this.prop); }
+    this.life = new Idle(); this.feet = new Feet(); this.d = 0; this.W = R.names.slice(0, n).map(() => ({ p: new V(), q: new Q() }));
+  }
+  /** A group whose axes are the character's own (x left, y up, z forward), carried by a bone. */
+  mount(bone) { const i = this.rig.at[bone], g = new THREE.Group(); g.quaternion.setFromRotationMatrix(this.rig.restW[i]).invert(); this.bones[i].add(g); return g; }
+  lod(d) { this.d = d; const f = d > (this.isFar ? 8 : 9); if (f === this.isFar) return; this.isFar = f; for (const m of this.near) m.visible = !f; for (const m of this.far) m.visible = f; }
+  shadow(on) { if (on === this.sh) return; this.sh = on; this.mesh.traverse(m => { if (m.isMesh) m.castShadow = on; }); }
+  add(c, u, w) { // accumulate a sampled clip
+    if (w < 1e-3) return; const f = clamp(u, 0, 1) * (c.n - 1), a = Math.min(c.n - 2, f | 0), k = f - a, B = c.B, q = c.q; let i = a * B * 4, j = i + B * 4; const e = B * 4;
+    for (let o = 0; o < e; o += 4, i += 4, j += 4) { const x = q[i] + (q[j] - q[i]) * k, y = q[i + 1] + (q[j + 1] - q[i + 1]) * k, z = q[i + 2] + (q[j + 2] - q[i + 2]) * k, v = q[i + 3] + (q[j + 3] - q[i + 3]) * k, s = acc[o] * x + acc[o + 1] * y + acc[o + 2] * z + acc[o + 3] * v < 0 ? -w : w; acc[o] += x * s; acc[o + 1] += y * s; acc[o + 2] += z * s; acc[o + 3] += v * s; }
+    const p = c.p; i = a * 3; accP.x += (p[i] + (p[i + 3] - p[i]) * k) * w; accP.y += (p[i + 1] + (p[i + 4] - p[i + 1]) * k) * w; accP.z += (p[i + 2] + (p[i + 5] - p[i + 2]) * k) * w;
+  }
+  idleClip() {
+    const c = this.rig.clips, r = Math.random(); switch (this.act) { case 'work': return c.table; case 'talk': return r < 0.4 ? c.talk : r < 0.75 ? c.talk2 : c.listen; case 'listen': return r < 0.6 ? c.listen : c.idle; case 'browse': return r < 0.4 ? c.think : r < 0.8 ? c.lookabout : c.idle; case 'sit': return c.sit; default: return r < 0.7 ? c.idle : c.lookabout; }
+  }
+  /** speed m/s; turn rad/s; advances and writes the pose. */
+  pose(dt, speed, turn = 0, grade = 0) {
+    const R = this.rig, c = R.clips, S = STRIDE[this.sex], sp = this.speed = damp(this.speed, speed, 12, dt), v = sp / this.h; this.t += dt; this.turn = damp(this.turn, turn, 8, dt); acc.fill(0); accP.set(0, 0, 0);
+    // ---- standing: pick clips and crossfade between takes
+    if (!this.clip || this.lastAct !== this.act || this.ct > this.clip.dur * this.loops) { const nx = this.idleClip(); this.prev = this.clip; this.pt = this.ct || 0; this.clip = nx; this.ct = this.prev ? 0 : Math.random() * nx.dur; this.loops = nx.dur < 5 ? 2 : 1; this.fade = this.prev ? 0 : 1; this.lastAct = this.act; }
+    this.ct += dt * (this.o.pace || 1); this.pt += dt; this.fade = Math.min(1, this.fade + dt / 0.55); const wl = this.wloc = smooth(v, 0.05, 0.62), ws = 1 - wl, k = this.fade * this.fade * (3 - 2 * this.fade);
+    if (ws > 0) { const r = Math.min(1, this.reach); this.add(this.clip, (this.ct % this.clip.dur) / this.clip.dur, ws * k * (1 - r)); if (k < 1 && this.prev) this.add(this.prev, (this.pt % this.prev.dur) / this.prev.dur, ws * (1 - k) * (1 - r)); if (r > 0) this.add(c.take, 0.5 * r, ws * r); }
+    // ---- moving: neighbours in speed, feet in phase
+    if (wl > 0) {
+      const a = S.stroll / c.stroll.dur, b = S.walk / c.walk.dur, d = S.run / c.run.dur, run = smooth(v, b * 1.25, d * 0.92), wk = smooth(v, a, b) * (1 - run), st = (1 - run) - wk, cyc = (S.stroll * st + S.walk * wk + S.run * run) * clamp(v / (a * st + b * wk + d * run), 0.62, 1.34) ** 0.55; // longer strides before faster ones
+      const p0 = this.phase; this.phase = (this.phase + dt * v / cyc) % 1; const ph = this.phase; this.add(c.stroll, (ph + c.stroll.off) % 1, wl * st); this.add(c.walk, (ph + c.walk.off) % 1, wl * wk); this.add(c.run, (ph + c.run.off) % 1, wl * run); this.run = run;
+      const hit = x => (p0 <= x && ph > x) || (ph < p0 && (x >= p0 || x < ph)); this.stepped = v > 0.4 && (hit(0.03) || hit(0.53));
+    } else { this.stepped = false; this.run = 0; }
+    const bn = this.bones, B = R.core; for (let i = 0; i < B; i++) { const o = i * 4, l = 1 / (Math.hypot(acc[o], acc[o + 1], acc[o + 2], acc[o + 3]) || 1); bn[i].quaternion.set(acc[o] * l, acc[o + 1] * l, acc[o + 2] * l, acc[o + 3] * l); }
+    bn[0].position.copy(accP); if (grade > 0) bn[0].position.y -= grade * 0.05 * wl;
+    // ---- life on top of the clip: lean, breath, weight, glances; then feet on the ground; then cloth
+    this.lean = damp(this.lean, wl * (0.02 + grade * 0.16) + (this.run || 0) * 0.05, 6, dt); const I = this.life, A = R.at, close = this.d < 15; I.think(this, dt, wl); if (close && this.act !== 'sit') { bn[0].position.x += I.hip * 0.034; bn[0].position.y -= Math.abs(I.hip) * 0.006; } flex(this, I, I.bend(this, wl, close), close);
+    if (!this.isFar) { const l = I.lid; for (const n of ['LEyeBlinkTop', 'REyeBlinkTop']) { const i = A[n]; if (i !== undefined) { const d = this.lid ??= new V(0, -1, 0).applyQuaternion(tq.setFromRotationMatrix(R.restW[A.Head]).invert()); bn[i].position.copy(R.rp[i]).addScaledVector(d, l * 0.0085 - I.eyeY * 0.006); } } this.talking = damp(this.talking, this.speak ? 1 : 0, 8, dt); if (this.talking > 0.02) { const j = bn[A.MJaw]; if (j) j.quaternion.multiply(tq.setFromAxisAngle(Z.set(0, 0, 1), -this.talking * 0.05 * (1 + Math.sin(this.t * 13) * Math.sin(this.t * 5.1)))); } }
+    const cl = this.cloths.length > 0; if (!cl && !this.prop && !close) return; if (this.gear) this.gear.grip(this); this.fk(); if (close && this.act !== 'sit') this.feet.solve(this, dt, wl); else this.feet.reset(); if (this.prop) carry(this, wl, dt); if (this.hold) holdHandle(this, this.hold);
+    if (cl) { const W = this.W, L = LIMBS; PEL.compose(W[A.Pelvis].p, W[A.Pelvis].q, ONE).multiply(R.inv[A.Pelvis]); for (const c of this.cloths) { c.load = this.gear ? 0.076 : this.prop ? 0.122 : 0; c.step(dt, U.uTime.value, this.mesh, PEL, (i, a, b) => { if (i === L.length) { a.copy(W[A.LFinger2].p).add(W[A.LFinger3].p).multiplyScalar(0.5); b.copy(a); if (this.gear) { a.y -= 0.07; b.y -= 0.25; } else { a.y -= 0.2; b.y -= 0.2; a.z -= 0.07; b.z += 0.07; } return; } a.copy(W[A[L[i][0]]].p); b.copy(W[A[L[i][1]]].p); }); } }
+  }
+  fk() { const R = this.rig, W = this.W, bn = this.bones; for (let i = 0; i < R.core; i++) { const p = R.par[i], w = W[i]; if (p < 0) { w.p.copy(bn[i].position); w.q.copy(bn[i].quaternion); } else { w.q.multiplyQuaternions(W[p].q, bn[i].quaternion); w.p.copy(bn[i].position).applyQuaternion(W[p].q).add(W[p].p); } } }
+}
+const PEL = new THREE.Matrix4(), ONE = new V(1, 1, 1);
+export const PLAYER = { who: 'courier' };
+export const outfit = (hero, mats) => new Gear(hero, lib.courier.coat.geometry, mats);
+
+// ---------------------------------------------------------------- casting
+const TINTS = [0xffffff, 0xd8c8b0, 0xb8c4c8, 0xe0b098, 0xb4b89a, 0xc8b0bc, 0xa8a49c, 0xf0d8b0], COATS = [0x4a4e54, 0x5e4a3a, 0x3c4a5c, 0x6a3e34, 0x5a5c44, 0x8a7050, 0x3e3c3a, 0x74685a, 0x4c5a56], FELTS = [0x2c2622, 0x3e342a, 0x2a2e34, 0x4a3a2c, 0x35302e], SKINS = [0xffffff, 0xffffff, 0xf2e2d6, 0xd2beb0, 0xa8978a, 0x847468];
+let deck = [];
+export function randomLook(r, pool) {
+  if (!deck.length) { deck = [...MALE, ...FEMALE, ...MALE.slice(0, 5), 'nadia', 'tess', 'iris']; for (let i = deck.length - 1; i > 0; i--) { const j = r.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; } }
+  if (pool) { const i = deck.findIndex(n => pool.includes(n)); if (i >= 0) deck.push(...deck.splice(i, 1)); else deck.push(r.pick(pool)); }
+  const who = deck.pop(), m = sexOf(who) === 'm', o = { who, tint: r.pick(TINTS), skin: r.pick(SKINS), height: r.range(0.95, 1.04), girth: r.range(0.97, 1.08), pace: r.range(0.9, 1.1) };
+  if (COATABLE.has(who) && r.chance(0.62)) { const c = r.pick(COATS); if (who !== 'milo') o.coat = c; } if (m ? r.chance(0.6) : who !== 'nadia' && who !== 'lena' && r.chance(0.22)) { o.hat = m && r.chance(0.45) ? 'cap' : 'felt'; o.hatColor = r.pick(FELTS); }
+  return o;
+}

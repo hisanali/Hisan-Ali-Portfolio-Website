@@ -97,7 +97,7 @@ function chassisHeight(c:Car) {
   const base=ground(x,z);
   if (isBoat(c.bay) || x>=624) return base;
   const body=vehicleBody(c), sin=Math.sin(rot), cos=Math.cos(rot);
-  const grade=Math.tan(ridgeSlope(x));
+  const grade=Math.tan(ridgeSlope(x,z));
   let y=base;
   for(const axle of [-1,1]) for(const side of [-1,1]){
     const along=axle*body.length*.65, across=side*body.width*.82;
@@ -109,7 +109,7 @@ function chassisHeight(c:Car) {
 function ground(x: number, z: number) {
   if (x >= 620) return -.12;
   if (x < westEdge+20) return ridgeHeight(x)-.03;
-  if (x < -208 && z < 0) return ridgeHeight(x);
+  if (x < -208 && z < 0) return ridgeHeight(x,z);
   if (x <= -80) return ridgeHeight(x) + vehicleGround(z);
   const {left, right, front, back} = gardenBay;
   if (x >= left && x <= right && z >= front && z <= back) return .057;
@@ -510,7 +510,7 @@ export class HomeCars {
     p.y = chassisHeight(c);
     p.carSeat = seat;
     p.seatIndex=index;
-    p.seatSlope=ridgeSlope(c.x);
+    p.seatSlope=ridgeSlope(c.x,c.z);
     if(seat==='driver' && c.spokes){
       const travel=(c.x-c.mesh.position.x)*Math.sin(c.rot)+(c.z-c.mesh.position.z)*Math.cos(c.rot);
       const keyboard=this.mine(c.owner)&&this.game.stage.behind&&(this.game.input.keyboardTravel||this.steering!==0);
@@ -643,14 +643,14 @@ export class HomeCars {
       heading = c.rot;
     // Keyboard driving in rear view has separate pedals and steering. A held
     // steering key can turn the wheels at rest without rolling the vehicle.
-    const keyboard = this.game.stage.behind && input.keyboardTravel;
+    const keyboard = input.reversing || (this.game.stage.behind && input.keyboardTravel);
     const heavy = vehicleBody(c).length > 2.5;
     const topSpeed=c.bay==='speedboat'?17:c.bay==='yacht'?11:modelFor(c.bay)?.speed ?? (heavy?8.4:10.7);
     const steer = keyboard && !this.parking ? Math.sign(input.x) : 0;
     this.steering += (steer-this.steering)*(1-Math.exp(-dt*(steer ? 9 : 21)));
     if (Math.abs(this.steering)<.001) this.steering=0;
     if (keyboard && !this.parking) {
-      if (!input.braking) target = input.y < 0 ? -3.7 : input.y > 0 ? topSpeed : 0;
+      if (!input.braking) target = input.reversing || input.y < 0 ? -3.7 : input.y > 0 ? topSpeed : 0;
       const grip = Math.min(1, Math.abs(this.speed)/2);
       const rate = (heavy ? 1.5 : 2.05) / (1 + .035*Math.abs(this.speed));
       heading -= Math.sign(this.speed)*this.steering*grip*rate*dt;
@@ -665,6 +665,10 @@ export class HomeCars {
       target = (this.reversing ? -3.7 : topSpeed) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     target *= this.game.save.settings.vehicleSpeed/100;
+    if(c.x< -210 && c.z< -48 && target!==0){
+      const grade=Math.tan(ridgeSlope(c.x,c.z))*Math.sin(c.rot)*Math.sign(target);
+      target*=THREE.MathUtils.clamp(1-grade*1.65,.65,1.16);
+    }
     if(c.fuel===0) target=THREE.MathUtils.clamp(target,-2,2);
     const startX=c.x,startZ=c.z,startRot=c.rot;
     const braking = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
@@ -840,7 +844,7 @@ export class HomeCars {
         c.wheels.roll(distance,c.driving?turn:0);
       }
       c.mesh.position.set(c.x, chassisHeight(c), c.z);
-      c.mesh.rotation.set(0,c.rot,ridgeSlope(c.x),'ZXY');
+      c.mesh.rotation.set(0,c.rot,ridgeSlope(c.x,c.z),'ZXY');
       c.lamps.visible = c.driving && !isBoat(c.bay);
       if(isBoat(c.bay)){
         const wake=c.mesh.getObjectByName('wake')!;

@@ -11,18 +11,24 @@ try{
   const result=await page.evaluate(async()=>{
     const g=window.__es;
     g.running=false;
-    const {scenicRoad,highlands}=await import('/src/config/ridge.ts');
+    const {scenicRoad,highlands,ridgeHeight,peakY,bends}=await import('/src/config/ridge.ts');
     const {vehicleBody}=await import('/src/online/home-car.ts');
     const {boxBody,blocksMove}=await import('/src/world/vehicle-contact.ts');
     const pts=scenicRoad();
     const barriers=g.roadObstacles().map(boxBody);
-    let distance=0,hits=0;
+    let distance=0,hits=0,maxGrade=0;const trouble=[];
     for(let i=1;i<pts.length;i++){
       const [a,b]=pts[i-1],[x,z]=pts[i],length=Math.hypot(x-a,z-b);
       distance+=length;
       for(let d=0;d<length;d+=.45){
         const car=vehicleBody({x:a+(x-a)*d/length,z:b+(z-b)*d/length,rot:Math.atan2(x-a,z-b)});
-        if(barriers.some(o=>blocksMove(car,o)))hits++;
+        for(const offset of [-2.1,0,2.1]){
+          const truck={...car,x:car.x+offset*Math.cos(car.rot),z:car.z-offset*Math.sin(car.rot),width:1.23,length:3.45};
+          const hit=barriers.find(o=>Math.abs(o.x-truck.x)<o.width+5&&Math.abs(o.z-truck.z)<o.length+5&&blocksMove(truck,o));
+          if(hit){hits++;if(trouble.length<4)trouble.push({truck,hit});}
+          const rise=ridgeHeight(truck.x+Math.sin(car.rot),truck.z+Math.cos(car.rot))-ridgeHeight(truck.x,truck.z);
+          maxGrade=Math.max(maxGrade,Math.abs(rise));
+        }
       }
     }
     const places=[];
@@ -46,10 +52,13 @@ try{
     const shutter=g.cityLife.shutters.get(g.sites[0]);
     const closed=shutter?.visible;
     draw(.01,p.x);
-    return {distance,hits,places,rain,locations,closed,open:!shutter?.visible};
+    return {distance,hits,maxGrade,trouble,peakY,bendCount:bends.length,places,rain,locations,closed,open:!shutter?.visible};
   });
   console.log(result);
-  assert.ok(result.distance>600);
+  assert.ok(result.distance>1500);
+  assert.equal(result.bendCount,12);
+  assert.equal(result.places.find(([id])=>id==='cloud-peak')[2],result.peakY);
+  assert.ok(result.maxGrade<.26);
   assert.equal(result.hits,0);
   assert.ok(result.places.some(([id,x,y])=>id==='bell-vale' && x===-486 && y===26));
   assert.ok(result.places.slice(0,3).every(p=>p[1]<-208&&p[2]>8));

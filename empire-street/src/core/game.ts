@@ -260,7 +260,7 @@ export class Game {
     this.player.x = Math.min(WORLD_END - .38, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
-    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency), (t,v)=>this.audio.crossing(t,v));
+    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency), (t,v)=>this.audio.crossing(t,v), (v,approaching)=>this.audio.siren(v,approaching));
     this.shopFloors = new ShopFloors(this);
     this.fishing=new WillowFishing(this.stage.scene,floatLayer,room);
     this.southside=new Southside(this);
@@ -1143,7 +1143,7 @@ export class Game {
       this.player.vx = 0;
       this.player.vz = 0;
       this.player.rot = siteId==='sakura'||siteId==='twin-falls'||siteId==='fir-lake'?0:Math.PI;
-      this.player.y=ridgeHeight(this.player.x);
+      this.player.y=ridgeHeight(this.player.x,this.player.z);
       this.stage.snapTo(this.player.x, this.player.z);
       this.pickActiveSite(true);
       this.goalTimer = 0;
@@ -2060,7 +2060,10 @@ export class Game {
     } else if (this.airport.insideTerminal) {
       stage.follow(this.player.x, this.player.z, dt, this.player.y, 'terminal', this.airport.windowBearing);
     } else if (this.player.restSpot?.kind === 'ridge') {
-      stage.follow(summit.x, summit.z-4, dt, summit.height, 'terminal', 0);
+      const seat=this.player.restSpot;
+      if(seat.group.startsWith('peak-'))stage.overlook(seat.x,seat.y,seat.z,dt,seat.id.startsWith('scope-'));
+      else if(seat.group.startsWith('cafe-'))stage.follow(seat.x,-220,dt,seat.y,'scope');
+      else stage.follow(summit.x, summit.z-4, dt, summit.height, 'terminal', 0);
     } else if (this.player.restSpot?.kind === 'living') {
       stage.follow(-24.5, -11, dt, .5, 'home');
     } else if (this.player.restSpot?.kind === 'dining') {
@@ -2137,8 +2140,9 @@ export class Game {
     }
     this.gardenGames.update();
     this.updateClawButton();
+    this.input.showReverse(this.input.enabled && (this.player.carSeat==='driver'||(this.player.cycling&&!this.player.passenger)));
     this.ring.visible = !this.player.aboard && !this.player.trainExit && !this.player.boatExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
-    this.ring.rotation.z=ridgeSlope(this.player.x);
+    this.ring.rotation.z=ridgeSlope(this.player.x,this.player.z);
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();

@@ -1,0 +1,270 @@
+// District plan: x = east, z = south, metres. Everything else (collision, facades,
+// light occlusion, crowd routes) derives from these rectangles.
+export const WALK = [
+  { id: 'row',    x0: -6,  z0: 10,   x1: 6,   z1: 56 },    // Tallow Row, the market street
+  { id: 'court',  x0: -16, z0: -18,  x1: 16,  z1: 10 },    // Lamp Court
+  { id: 'quay',   x0: -30, z0: -14,  x1: -16, z1: 6 },     // Slackwater Quay
+  { id: 'stair',  x0: -5,  z0: -26,  x1: 5,   z1: -18 },   // Bellstair
+  { id: 'terr',   x0: -12, z0: -44,  x1: 12,  z1: -26 },   // upper terrace
+  { id: 'laneN',  x0: 16,  z0: -6,   x1: 36,  z1: -1.5 },  // Needle Lane, three legs
+  { id: 'laneE',  x0: 31.5, z0: -6,  x1: 36,  z1: 30 },
+  { id: 'laneS',  x0: 6,   z0: 25.5, x1: 36,  z1: 30 },
+  // west loop: quay, towpath arch, landing, Heron Bridge, Halfmoon Garden, Dyer's Arch, Tallow Row
+  { id: 'tow',    x0: -29.5, z0: 6,    x1: -27, z1: 13, own: true },
+  { id: 'landing', x0: -30,  z0: 13,   x1: -16, z1: 14.5, own: true },
+  { id: 'bridge', x0: -29.5, z0: 14.5, x1: -27, z1: 19.5, own: true },
+  { id: 'garden', x0: -30,   z0: 19.5, x1: -13, z1: 40, own: true },
+  { id: 'cutW',   x0: -13,   z0: 19.5, x1: -6,  z1: 22.5, own: true },
+  // east loop: Tallow Row, Cooper's Cut, Weighhouse Market, Ropewalk, Needle Lane
+  { id: 'cutE',   x0: 6,     z0: 31.5, x1: 15,  z1: 34.5, own: true },
+  { id: 'cutE2',  x0: 13,    z0: 34.5, x1: 15,  z1: 37, own: true },
+  { id: 'cutS',   x0: 19.5,  z0: 30,   x1: 22,  z1: 37, own: true },
+  { id: 'hall',   x0: 13,    z0: 37,   x1: 31,  z1: 55, own: true },
+];
+/** Shops one can walk into. (ox, oz) is the left end of the shopfront as seen from the street and (nx, nz) the way it faces.
+ *  Their own frame: x along the front, z = 0 at the wall face, inside is -z. `win` is where the window starts and its width;
+ *  `plan` is where the counter stands; `flip` when the door is right of the window. */
+const shop = (key, id, name, short, ox, oz, nx, nz, w, door, win, plan, o) => ({ key, id, name, short, ox, oz, nx, nz, y: 0, w, x0: 0.14, x1: w - 0.14, D: 4.8, door, dw: 0.95, win, plan, flip: win[0] < door, ...o });
+export const SHOPS = [
+  shop('post', 'post', 'Marrow’s Post Room', 'Marrow’s', -6, 44.8, 1, 0, 4.297, 0.85, [2.4, 1.6], 'back'),
+  shop('lamps', 'lamps', 'Ilya’s Lampworks', 'Ilya’s', 36, 10.8, -1, 0, 5.228, 1.15, [2.65, 2.3], 'side'),
+  // Tallow Row
+  shop('clocks', 'clocks', 'Clocks Mended', 'the clock-mender’s', -6, 56, 1, 0, 5.84, 0.5, [2.1, 3.2], 'side'),
+  shop('paper', 'stamps', 'Paper & Ink', 'Paper & Ink', -6, 50.16, 1, 0, 5.36, 0.55, [2.15, 2.75], 'back', { sign: 4 }),
+  shop('cobbler', 'cobbler', 'E. Pell, Cobbler', 'Pell’s', -6, 40.503, 1, 0, 6.933, 2.2, [3.75, 2.75], 'back'),
+  shop('bakery', 'bakery', 'The Bakery', 'the bakery', -6, 33.57, 1, 0, 4.426, 1.15, [2.62, 1.55], 'back'),
+  shop('tailor', 'tailor', 'Vesper Tailors', 'Vesper Tailors', -6, 29.145, 1, 0, 5.06, 0.5, [2.05, 2.7], 'open'),
+  shop('noodles', 'noodles', 'Noodles Till Late', 'the noodle bar', 6, 10, -1, 0, 4.806, 0.72, [2.25, 2.2], 'side', { x0: 0.6, D: 3.5 }),
+  shop('maps', 'maps', 'Second-hand Maps', 'the map shop', 6, 14.806, -1, 0, 5.407, 3.74, [0.5, 2.8], 'open'),
+  shop('physic', 'physic', 'Tinctures', 'the physic shop', 6, 20.213, -1, 0, 5.287, 3.1, [0.45, 2.25], 'back', { x1: 4.6 }),
+  shop('tea', 'tea', 'Harbour Teas', 'Harbour Teas', 6, 36.631, -1, 0, 4.905, 3.2, [0.45, 2.35], 'side'),
+  shop('curio', 'curio', 'Brass & Bone', 'Brass & Bone', 6, 41.536, -1, 0, 4.756, 3.1, [0.45, 2.25], 'open'),
+  shop('candles', 'candles', 'Wicks, Tallow & Wax', 'the chandler’s', 6, 46.291, -1, 0, 4.391, 0.45, [2.0, 2.0], 'side'),
+  shop('umbrellas', 'umbrellas', 'Umbrellas', 'the umbrella shop', 6, 50.682, -1, 0, 5.318, 3.66, [0.5, 2.7], 'open'),
+  // Lamp Court
+  shop('kettle', 'kettle', 'The Low Kettle', 'the Low Kettle', -6, 10, 0, -1, 5.202, 3.56, [1.0, 2.1], 'eat', { x0: 0.69 }),
+  shop('coin', 'coin', 'Old Coin Bought', 'the coin dealer’s', 16, 10, 0, -1, 6.33, 4.65, [1.1, 3.0], 'back'),
+  shop('stamps', 'stamps', 'Stamps & Seals', 'the seal-cutter’s', 16, -18, -1, 0, 7.177, 5.465, [1.6, 3.4], 'back'),
+  shop('pots', 'pots', 'Pots & Crockery', 'the crockery shop', 16, -10.823, -1, 0, 4.823, 0.35, [1.9, 2.1], 'open', { x1: 4.14 }),
+  shop('books', 'books', 'Books Bought & Sold', 'the bookshop', 16, 5.009, -1, 0, 4.991, 0.6, [2.15, 2.4], 'open'),
+  shop('piano', 'piano', 'Pianos Tuned', 'the piano tuner’s', -16, -18, 0, 1, 5.791, 4.1, [0.6, 3.0], 'open'),
+  shop('knives', 'knives', 'Knives Ground', 'the knife-grinder’s', -10.209, -18, 0, 1, 5.209, 0.35, [1.9, 2.4], 'side', { x1: 4.52 }),
+  shop('rope', 'rope', 'Rope & Sailcloth', 'the ropemaker’s', 5, -18, 0, 1, 6.719, 5.08, [1.2, 3.4], 'side', { x0: 0.69 }),
+  // Slackwater Quay
+  shop('fish', 'fish', 'Salt Fish Daily', 'the fishmonger’s', -30, -14, 0, 1, 4.423, 2.76, [0.45, 1.9], 'side'),
+  shop('eels', 'eels', 'Eels', 'the eel shop', -25.577, -14, 0, 1, 4.656, 2.6, [0.45, 1.75], 'back'),
+  shop('shiplamps', 'lamps', 'Ship Lamps', 'the ship-lamp maker’s', -20.921, -14, 0, 1, 4.921, 2.35, [0.4, 1.6], 'side', { x1: 4.23, sign: 7 }),
+  shop('heron', 'kettle', 'The Heron Coffee Room', 'the Heron', -16, 6, 0, -1, 6.169, 0.95, [2.55, 2.9], 'eat', { x0: 0.69, sign: 24 }),
+  shop('physic2', 'physic', 'Quayside Tinctures', 'the quayside physic', -22.169, 6, 0, -1, 4.431, 2.77, [0.45, 1.95], 'side'),
+  // Needle Lane
+  shop('rope2', 'rope', 'Lane Rope & Sailcloth', 'the lane ropemaker’s', 36, -6, -1, 0, 4.226, 2.57, [0.45, 1.75], 'back'),
+  shop('curio2', 'curio', 'Brass & Bone, Needle Lane', 'Brass & Bone', 36, 2.449, -1, 0, 4.371, 2.72, [0.45, 1.9], 'back'),
+  shop('wicks', 'lamps', 'Oil & Wicks', 'Oil & Wicks', 36, 6.821, -1, 0, 3.979, 0.35, [1.9, 1.75], 'back', { sign: 10 }),
+  shop('rooms', 'rooms', 'Rooms by the Week', 'the lodging house', 36, 21.593, -1, 0, 3.895, 0.35, [1.88, 1.7], 'back'),
+  shop('bakery2', 'bakery', 'Needle Lane Bakery', 'the lane bakery', 31.5, 20.958, 1, 0, 4.684, 3.02, [0.45, 2.15], 'side'),
+  shop('seed', 'seed', 'Seed & Grain', 'the seed merchant’s', 31.5, 7.553, 1, 0, 5.155, 0.4, [1.95, 2.85], 'side'),
+  shop('clocks2', 'clocks', 'Clocks Mended, Needle Lane', 'the lane clock-mender’s', 31.5, 2.398, 1, 0, 3.898, 0.3, [1.82, 1.3], 'back', { x1: 3.22 }),
+  shop('boots', 'cobbler', 'Boots Resoled', 'the boot-mender’s', 11.074, 25.5, 0, 1, 5.483, 0.45, [2.0, 2.9], 'side', { sign: 14 }),
+  shop('coats', 'tailor', 'Coats Turned', 'the coat-turner’s', 36, 30, 0, -1, 5.209, 3.54, [0.6, 2.5], 'back', { sign: 17 }),
+  shop('noodles2', 'noodles', 'Needle Lane Noodles', 'the lane noodle bar', 30.791, 30, 0, -1, 4.26, 0.35, [1.9, 2.0], 'back'),
+  shop('candles2', 'candles', 'Needle Lane Candles', 'the lane chandler’s', 26.532, 30, 0, -1, 3.73, 0.35, [1.88, 1.5], 'back'),
+  shop('books2', 'books', 'Needle Lane Books', 'the lane bookshop', 19.037, 30, 0, -1, 3.756, 0.35, [1.88, 1.5], 'back'),
+  // Bellstair Terrace
+  shop('quilts', 'quilts', 'Quilter & Daughter', 'the quilter’s', -12, -26, 1, 0, 4.542, 2.88, [0.45, 2.05], 'back', { y: 3 }),
+  shop('teas', 'tea', 'Harbour Teas, Bellstair', 'the terrace tea room', 12, -38.129, -1, 0, 6.787, 0.4, [2.0, 4.1], 'eat', { y: 3 }),
+];
+export const FRONT = 0.3, SILL = 0.022; // thickness of the shopfront wall, height of the boards
+export const toShop = (s, X, Z) => { const dx = X - s.ox, dz = Z - s.oz; return [s.nz * dx - s.nx * dz, s.nx * dx + s.nz * dz]; };
+export const fromShop = (s, x, z) => [s.ox + s.nz * x + s.nx * z, s.oz - s.nx * x + s.nz * z];
+/** Bounds of a stretch of a shop's own floor, in the street's frame: [x0, z0, x1, z1]. */
+export const shopRect = (s, x0, z0, x1, z1) => { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };
+for (const s of SHOPS) s.box = shopRect(s, s.x0, -s.D, s.x1, 0);
+/** The shop whose floor (doorway included) this point is on, if any. */
+export function indoors(X, Z) {
+  for (let i = 0; i < SHOPS.length; i++) { const s = SHOPS[i], b = s.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (z >= 0 || z < -s.D) continue; if (z < -FRONT ? x > s.x0 && x < s.x1 : x > s.door && x < s.door + s.dw) return s; }
+  return null;
+}
+export const CANAL = { x0: -30, z0: 14.5, x1: -16, z1: 19.5 };
+export const BRIDGE = { x0: -29.5, x1: -27, z: 17, half: 4.2, rise: 1.1 };
+export const TERRACE_Y = 3;
+export const STEPS = 18;
+
+/** Three districts that cannot see into each other except through their gateways. */
+export function zoneOf(x, z) { return x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
+export function placeName(x, z) {
+  const shop = indoors(x, z); if (shop) return shop.name;
+  if (x >= 13 && z >= 37) return 'Weighhouse Market';
+  if (z > 30 && x > 15.5) return 'The Ropewalk';
+  if (z > 31 && x > 6) return 'Cooper’s Cut';
+  if (z > 6 && x < -26.5 && z < 12.8) return 'Slackwater Towpath';
+  if (x < -13 && z > 12.5 && z < 21.2 && (x < -26.5 || z < 15)) return 'Heron Bridge';
+  if (x < -13 && z > 19) return 'Halfmoon Garden';
+  if (x < -6 && z > 19) return 'Dyer’s Arch';
+  if (z < -26) return 'Bellstair Terrace';
+  if (z < -18) return 'The Bellstair';
+  if (x < -16) return 'Slackwater Quay';
+  if (x > 16 || (x > 6 && z > 12)) return 'Needle Lane';
+  if (z > 10) return 'Tallow Row';
+  return 'Lamp Court';
+}
+
+export function heightAt(x, z) {
+  const shop = indoors(x, z); if (shop) return shop.y + SILL;
+  if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
+  if (z <= -26) return TERRACE_Y;
+  return ((-18 - z) / 8) * TERRACE_Y;
+}
+
+/** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
+export function floorAt(x, z) {
+  if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
+  return heightAt(x, z);
+}
+
+// ---- walk grid ------------------------------------------------------------
+export const CELL = 0.5, GX0 = -44, GZ0 = -60, GW = 192, GH = 256;
+export const open = new Uint8Array(GW * GH);
+for (const r of WALK) {
+  for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
+    open[((z - GZ0) / CELL | 0) * GW + ((x - GX0) / CELL | 0)] = 1;
+}
+/** Floor one can stand on: the streets, and the rooms behind the working doors. */
+export function isOpen(x, z) { return outdoors(x, z) || !!indoors(x, z); }
+function outdoors(x, z) {
+  const i = Math.floor((x - GX0) / CELL), j = Math.floor((z - GZ0) / CELL);
+  return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
+}
+// open water is not walkable but does not block light
+export function isWater(x, z) { return (x < -30 && z > -30 && z < 44) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function blocksLight(x, z) { return !outdoors(x, z) && !isWater(x, z); }
+
+// ---- colliders ------------------------------------------------------------
+// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player}
+export const colliders = [];
+const HASH = 4, hash = new Map();
+const key = (i, j) => i * 4096 + j;
+export function addCollider(c) {
+  const o = { y0: -5, y1: 50, body: true, cam: true, ...c };
+  colliders.push(o);
+  for (let i = Math.floor(o.x0 / HASH); i <= Math.floor(o.x1 / HASH); i++)
+    for (let j = Math.floor(o.z0 / HASH); j <= Math.floor(o.z1 / HASH); j++) {
+      const k = key(i + 100, j + 100);
+      if (!hash.has(k)) hash.set(k, []);
+      hash.get(k).push(o);
+    }
+  return o;
+}
+/** Add a collider given in a shop's own frame. */
+export function shopCollider(s, x0, z0, x1, z1, o) { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return addCollider({ x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]), ...o }); }
+/** The whole grid cells a shop is carved out of. */
+function plot(s) { const a = fromShop(s, s.x0, -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
+const minus = (r, q) => q[0] >= r[2] - 1e-6 || q[2] <= r[0] + 1e-6 || q[1] >= r[3] - 1e-6 || q[3] <= r[1] + 1e-6 ? [r] : [[r[0], r[1], q[0], r[3]], [q[2], r[1], r[2], r[3]], [Math.max(r[0], q[0]), r[1], Math.min(r[2], q[2]), q[1]], [Math.max(r[0], q[0]), q[3], Math.min(r[2], q[2]), r[3]]].filter(p => p[2] - p[0] > 1e-4 && p[3] - p[1] > 1e-4);
+for (const s of SHOPS) { // and the exact walls that stand in the carved cells, less any neighbour's floor and the street
+  const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw, y = s.y;
+  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
+  shopCollider(s, s.x0, -FRONT, s.door, 0); shopCollider(s, e, -FRONT, s.x1, 0);
+  shopCollider(s, s.door, -FRONT, e, 0, { y0: y + 2.2, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: y + 3.06, body: false }); if (y) shopCollider(s, s.x0, -s.D, s.x1, 0, { y1: y - 0.2, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
+}
+// Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
+{
+  const solid = new Uint8Array(GW * GH);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) ? 2 : 1;
+  for (const s of SHOPS) { const [X, Z, X1, Z1] = plot(s); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const kind = solid[j * GW + i]; if (!kind) continue;
+    let w = 1; while (i + w < GW && solid[j * GW + i + w] === kind) w++;
+    let h = 1;
+    outer: while (j + h < GH) { for (let k = 0; k < w; k++) if (solid[(j + h) * GW + i + k] !== kind) break outer; h++; }
+    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) solid[(j + b) * GW + i + a] = 0;
+    const x0 = GX0 + i * CELL, z0 = GZ0 + j * CELL, x1 = x0 + w * CELL, z1 = z0 + h * CELL;
+    if (kind === 2) { addCollider({ x0, z0, x1, z1, cam: false }); continue; }   // water: camera may drift over it
+    addCollider({ x0, z0, x1, z1 });
+  }
+}
+const _near = [], _seen = new Set();
+function gather(x0, z0, x1, z1) {
+  _near.length = 0; _seen.clear();
+  for (let i = Math.floor(x0 / HASH); i <= Math.floor(x1 / HASH); i++)
+    for (let j = Math.floor(z0 / HASH); j <= Math.floor(z1 / HASH); j++) {
+      const l = hash.get(key(i + 100, j + 100));
+      if (l) for (const c of l) if (!_seen.has(c)) { _seen.add(c); _near.push(c); }
+    }
+  return _near;
+}
+/** Push a circle out of all solid bodies. Mutates p, returns true when it touched something. */
+export function resolve(p, r, player = false) {
+  let hit = false;
+  for (let it = 0; it < 3; it++) {
+    let moved = false;
+    for (const c of gather(p.x - r, p.z - r, p.x + r, p.z + r)) {
+      if (!c.body || (player && c.npc)) continue;
+      const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1));
+      let dx = p.x - nx, dz = p.z - nz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; }
+      else { // centre is inside: leave by the shallowest side
+        const a = p.x - c.x0, b = c.x1 - p.x, e = p.z - c.z0, f = c.z1 - p.z, m = Math.min(a, b, e, f);
+        if (m === a) p.x = c.x0 - r; else if (m === b) p.x = c.x1 + r; else if (m === e) p.z = c.z0 - r; else p.z = c.z1 + r;
+      }
+      moved = hit = true;
+    }
+    if (!moved) break;
+  }
+  return hit;
+}
+/** Is this point inside something the camera must stay out of? */
+export function walled(x, y, z) { for (const c of gather(x, z, x, z)) if (c.cam && x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && y > c.y0 && y < c.y1) return true; return false; }
+/** Distance along a unit ray to the first camera blocker, each box grown by pad. */
+export function castCamera(ox, oy, oz, dx, dy, dz, max, pad) {
+  let best = max;
+  const ex = ox + dx * max, ez = oz + dz * max;
+  for (const c of gather(Math.min(ox, ex) - pad, Math.min(oz, ez) - pad, Math.max(ox, ex) + pad, Math.max(oz, ez) + pad)) {
+    if (!c.cam) continue;
+    // starting inside the padding (hugging a wall): fall back to the bare box
+    const inside = ox > c.x0 - pad && ox < c.x1 + pad && oz > c.z0 - pad && oz < c.z1 + pad && oy > c.y0 - pad && oy < c.y1 + pad, away = Math.max(c.x0 - ox, ox - c.x1, c.z0 - oz, oz - c.z1, c.y0 - oy, oy - c.y1), g = inside ? 0.04 : Math.min(pad, Math.max(0.04, away * 0.55)); // a wall one is brushing past closes in gradually, not all at once
+    let t0 = 0, t1 = best;
+    const slab = (o, d, lo, hi) => {
+      if (Math.abs(d) < 1e-7) { if (o < lo || o > hi) t1 = -1; return; }
+      let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a];
+      if (a > t0) t0 = a; if (b < t1) t1 = b;
+    };
+    slab(ox, dx, c.x0 - g, c.x1 + g); slab(oy, dy, c.y0 - g, c.y1 + g); slab(oz, dz, c.z0 - g, c.z1 + g);
+    if (t0 <= t1 && t0 < best && t0 > 0) best = t0;
+  }
+  // stairs and terrace floor
+  for (let i = 1; i <= 12; i++) {
+    const t = best * i / 12;
+    if (oy + dy * t < heightAt(ox + dx * t, oz + dz * t) + pad) { best = best * (i - 1) / 12; break; }
+  }
+  return best;
+}
+
+// ---- frontages: wall lines that receive building facades --------------------
+// a -> b runs left to right as seen from the street; n points into the street.
+const F = (ax, az, bx, bz, y, kind) => ({ ax, az, bx, bz, y, kind });
+export const FRONTAGES = [
+  F(-6, 56, -6, 10, 0, 'market'), F(6, 10, 6, 25.5, 0, 'market'), F(6, 30, 6, 56, 0, 'market'),
+  F(6, 56, -6, 56, 0, 'gate'),
+  F(-6, 10, -16, 10, 0, 'court'), F(16, 10, 6, 10, 0, 'court'),
+  F(16, -18, 16, -6, 0, 'court'), F(16, -1.5, 16, 10, 0, 'court'),
+  F(-16, -18, -5, -18, 0, 'court'), F(5, -18, 16, -18, 0, 'court'),
+  F(-16, 10, -16, 6, 0, 'narrow'), F(-16, -14, -16, -18, 0, 'narrow'),
+  F(-30, -14, -16, -14, 0, 'quay'), F(-16, 6, -30, 6, 0, 'quay'),
+  F(16, -6, 36, -6, 0, 'lane'), F(31.5, -1.5, 16, -1.5, 0, 'lane'),
+  F(36, -6, 36, 30, 0, 'lane'), F(31.5, 25.5, 31.5, -1.5, 0, 'lane'),
+  F(6, 25.5, 31.5, 25.5, 0, 'lane'), F(36, 30, 6, 30, 0, 'lane'),
+  F(-12, -26, -12, -44, 3, 'terr'), F(12, -44, 12, -26, 3, 'terr'),
+  F(-5, -26, -12, -26, 3, 'terr'), F(12, -26, 5, -26, 3, 'terr'),
+  F(-12, -44, -4.5, -44, 3, 'terr'), F(4.5, -44, 12, -44, 3, 'terr'),
+];
+
+export function rng(seed) {
+  let s = seed >>> 0;
+  const f = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  f.range = (a, b) => a + f() * (b - a);
+  f.int = (a, b) => Math.floor(a + f() * (b - a + 1));
+  f.pick = a => a[Math.floor(f() * a.length)];
+  f.chance = p => f() < p;
+  return f;
+}

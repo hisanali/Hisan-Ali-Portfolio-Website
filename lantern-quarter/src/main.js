@@ -1,0 +1,238 @@
+import * as THREE from '../vendor/three.module.js';
+import { castCamera, walled, heightAt, placeName, resolve, zoneOf } from './layout.js';
+import { buildTextures } from './textures.js';
+import { bakeVolume, lamps, makeSky, Mirror, Post, U, WATER_Y } from './gfx.js';
+import { buildCity } from './city.js';
+import { Crowd, wrap } from './crowd.js';
+import { G_HERO, shootProbes } from './shops.js';
+import { loadPeople, outfit, Person, PLAYER } from './person.js';
+import { WIND } from './cloth.js';
+import { Doors } from './doors.js';
+import { makeHalos, makeMarker, makeSmoke } from './fx.js';
+import { Sound } from './audio.js';
+import { Input } from './input.js';
+import { KEEPS, Pastimes } from './pastimes.js';
+import { drawMap } from './map.js';
+import { store } from './store.js';
+
+const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), DEV = P.has('dev');
+const canvas = $('view'), V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------------------------------------------------------- quality
+const TIERS = {
+  low: { pr: 1.1, msaa: 2, mirror: 0, pool: 0.3, shadow: 2048, walkers: 14, bloom: true },
+  medium: { pr: 1.25, msaa: 2, mirror: 0.34, pool: 0.4, shadow: 2560, walkers: 24, bloom: true },
+  high: { pr: 1.75, msaa: 4, mirror: 0.5, pool: 0.5, shadow: 3072, walkers: 38, bloom: true },
+};
+const saved = P.get('q') || store.get('lq.quality') || 'auto';
+let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
+
+let renderer;
+function fail(msg) { $('load').hidden = true; $('fatal').hidden = false; $('fatal-msg').textContent = msg; }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+catch { fail('This browser could not start WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration turned on.'); throw new Error('webgl'); }
+{ // twelve taps instead of five: small shadows on faces and shoulders then end softly rather than in blocks
+  const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('shadow = (', C[k].indexOf('getShadow')), e = ') * 0.2;', b = C[k].indexOf(e, a); if (a > 0 && b > a) C[k] = C[k].slice(0, a) + 'shadow = 0.0; for ( int i = 0; i < 12; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, phi ) * radius, shadowCoord.z ) ); shadow /= 12.0;' + C[k].slice(b + e.length);
+}
+renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the grade pass owns both
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload the page to carry on.'); });
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.08, 420), post = new Post(renderer), mirror = new Mirror(), pool = new Mirror(WATER_Y, 2, ['uReflW', 'uReflWM', 'uReflWOn']), sound = new Sound();
+const input = new Input(canvas, { stick: $('stick'), nub: $('nub'), run: $('b-run'), use: $('b-use') });
+
+const key = new THREE.DirectionalLight(0x9db6e4, 2.0); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.024; key.shadow.radius = 3.5; scene.add(key, key.target);
+const KEYDIR = new V3(-0.42, 0.86, 0.30).normalize();
+scene.add(new THREE.HemisphereLight(0x7d9cd6, 0x3c3836, 1.15)); scene.environmentIntensity = 1.1;
+const lampLight = new THREE.PointLight(0xffb870, 0.55, 4, 1.5); scene.add(lampLight);
+
+function applyTier() {
+  const t = TIERS[tier]; const w = innerWidth, h = innerHeight, pr = Math.max(0.5, Math.min(devicePixelRatio || 1, t.pr) * dyn);
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
+  camera.aspect = w / h; camera.fov = w < h ? 60 : 47; camera.updateProjectionMatrix();
+  post.size(W, H, t.msaa, t.bloom); if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0; pool.size(W * t.pool, H * t.pool); // on the lowest tier the water still holds the sky, the boats and their lanterns
+  for (const m of city.statics) if (m.name !== 'sett') t.mirror ? m.layers.enable(2) : m.layers.disable(2);
+  if (key.shadow.mapSize.x !== t.shadow) { key.shadow.mapSize.set(t.shadow, t.shadow); key.shadow.map?.dispose(); key.shadow.map = null; } crowd?.setCount(t.walkers); $('q').value = choice;
+}
+
+// ---------------------------------------------------------------- world state
+let city, crowd, hero, smoke, halos, marker, T, parcel, heroLamp;
+const START = { x: 0.6, z: 52, yaw: Math.PI };
+const pl = { pos: new V3(START.x, 0, START.z), vel: new V3(), yaw: START.yaw, y: 0, grade: 0 };
+const cam = { yaw: Math.PI, pitch: 0.13, dist: 2.3, want: 2.3, zoom: 2.3, pivot: new V3(), shot: null };
+
+// ---------------------------------------------------------------- the errand
+const PEOPLE = {
+  marrow: { name: 'Marrow', at: [-4.95, 40.65], yaw: 1.7, look: { who: 'otto', apron: 0x9a8a70, hat: 'cap', hatColor: 0x35504a, girth: 1.12, act: 'talk' } },
+  quill: { name: 'Warden Quill', at: [-28.3, -2.6], yaw: 1.4, look: { who: 'tess', coat: 0x36465c, skin: 0xa8978a, hat: 'felt', hatColor: 0x20262c, height: 1.03, act: 'talk' } },
+  ilya: { name: 'Ilya Venn', at: [34.95, 16.35], yaw: -1.9, look: { who: 'bram', apron: 0x4a3a30, tint: 0xd8c8b0, act: 'work' } },
+  oona: { name: 'Oona, bell-keeper', at: [1.9, -42.6], yaw: 0.2, look: { who: 'nadia', skin: 0x847468, tint: 0xc08a78, height: 0.96, act: 'talk' } },
+};
+const MISSION = [
+  { who: 'marrow', text: 'Collect the waybill from Marrow', hint: 'Post counter, Tallow Row', say: ['There you are. The great lamp in Bellstair tower has gone dark, and there are boats still out in the fog.', 'A new glass mantle came in on the last tide. Take this waybill to Warden Quill on the quay and she will release it.'] },
+  { who: 'quill', text: 'Claim the lamp mantle from Warden Quill', hint: 'Slackwater Quay, west of Lamp Court', gain: true, say: ['Marrow’s seal, good. One lamp mantle, blown thin as breath. Carry it on your back and mind the crowd.', 'It needs a wick before it will hold a flame. Ilya Venn keeps a shop down Needle Lane, on the far side of the court.'] },
+  { who: 'ilya', text: 'Have Ilya fit the wick', hint: 'Lampwright’s shop, Needle Lane, east of Lamp Court', say: ['Hold it to the light… not a crack. You have careful feet, courier.', 'There. Trimmed and seated. Up the Bellstair with you, quick, before the dusk is gone.'] },
+  { who: 'oona', text: 'Deliver the mantle to the bell-keeper', hint: 'Top of the Bellstair, north of Lamp Court', say: ['You made it. Stand back now and shade your eyes.'] },
+];
+const g = { mode: 'load', step: 0, time: 0, line: 0, talk: null, fin: 0, near: null };
+let past, noteT = 0;
+function note(a, b = '') { $('note').hidden = false; $('note-a').textContent = a; $('note-b').textContent = b; $('note').classList.remove('new'); void $('note').offsetWidth; $('note').classList.add('new'); noteT = b ? 5 : 2.6; }
+const goal = () => MISSION[g.step], npc = () => PEOPLE[goal()?.who];
+
+function setObjective(pulse) {
+  const m = goal(); $('obj').hidden = !m; if (!m) { marker.visible = false; return; }
+  $('obj-n').textContent = `${g.step + 1} of ${MISSION.length}`; $('obj-t').textContent = m.text; $('obj-h').textContent = m.hint;
+  const n = npc(); marker.position.set(n.at[0], heightAt(...n.at), n.at[1]); marker.visible = true;
+  if (pulse) { $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new'); }
+}
+function reset() {
+  doors.reset(); tight = 0;
+  Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 2.3;
+  parcel.visible = false; hero.reach = 0; lit(0); $('talk').hidden = true; $('done').hidden = true; setObjective(true); input.reset(); $('b-run').setAttribute('aria-pressed', input.run);
+}
+function lit(k) { city.beacon.material.color.setRGB(0.12 + k * 16, 0.08 + k * 10.5, 0.05 + k * 5.2); beaconGlow.material.uniforms.k.value = k; U.uLamp.value = 1 + k * 0.22; }
+function play() { document.body.dataset.mode = 'play'; g.mode = 'play'; input.enabled = true; $('title').hidden = $('pause').hidden = $('done').hidden = true; $('hud').hidden = false; canvas.focus({ preventScroll: true }); }
+function begin() { sound.start(); reset(); play(); if (!input.touch) lock(); }
+function lock() { try { canvas.requestPointerLock?.()?.catch?.(() => { }); } catch { /* optional */ } }
+function pause(on = g.mode !== 'pause') {
+  if (on && g.mode === 'play') { g.mode = 'pause'; document.body.dataset.mode = 'pause'; input.enabled = false; input.reset(); input.k.clear(); $('pause').hidden = false; atlas(); document.exitPointerLock?.(); $('p-resume').focus({ preventScroll: true }); $('pause').scrollTop = 0; sound.pause(true); }
+  else if (!on && g.mode === 'pause') { sound.pause(false); play(); if (!input.touch) lock(); }
+}
+function atlas() { const n = goal() && npc(), W = Math.min(innerWidth - 80, 380), H = innerHeight - (innerWidth > 760 ? 110 : 330), s = Math.max(1.9, Math.min(W / 79, H / 105.5)); $('map').style.width = 79 * s + 'px'; drawMap($('map'), s, { dpr: Math.min(3, devicePixelRatio || 1), player: [pl.pos.x, pl.pos.z, pl.yaw], goal: n && n.at }); $('keeps').replaceChildren(...Object.entries(KEEPS).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); li.className = past.got.has(k) ? 'got' : ''; b.textContent = v.name; li.append(b, past.got.has(k) ? 'Found' : v.how); return li; })); }
+function talk() { const m = goal(), n = npc(); g.talk = m; g.line = 0; pl.vel.set(0, 0, 0); $('talk').hidden = false; $('talk-n').textContent = n.name; say(); sound.page(); }
+function say() { $('talk-t').textContent = g.talk.say[g.line]; $('talk-c').textContent = g.line < g.talk.say.length - 1 ? 'Next' : 'Take it'; if (g.talk === MISSION[3]) $('talk-c').textContent = 'Hand it over'; }
+function advance() {
+  if (!g.talk) return false; if (++g.line < g.talk.say.length) { say(); sound.page(); return true; }
+  const m = g.talk; g.talk = null; $('talk').hidden = true; if (m.gain) parcel.visible = true; g.step++; sound.chime();
+  if (g.step === MISSION.length) finale(); else setObjective(true); return true;
+}
+function finale() { g.fin = 0.001; parcel.visible = false; marker.visible = false; $('obj').hidden = true; g.mode = 'fin'; document.body.dataset.mode = 'fin'; input.enabled = false; input.reset(); document.exitPointerLock?.(); sound.bell(); }
+function results() {
+  g.mode = 'done'; document.body.dataset.mode = 'done'; const t = g.time, best = +store.get('lq.best') || Infinity, rec = t < best; if (rec) store.set('lq.best', t.toFixed(2));
+  $('d-time').textContent = clock(t); $('d-best').textContent = clock(Math.min(t, best)); $('d-rank').textContent = t < 100 ? 'Lightning in a long coat' : t < 160 ? 'A steady, trusted hand' : 'Unhurried, and nothing broken';
+  $('d-note').textContent = rec && best < Infinity ? 'A new best for this errand.' : t < 100 ? 'Marrow will be telling this one for weeks.' : 'Under 1:40 earns the top courier’s mark.'; $('hud').hidden = true; $('done').hidden = false; $('d-again').focus();
+}
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+input.on.use = () => { if (g.mode !== 'play') return; if (g.talk) advance(); else if (g.near) g.near.use ? g.near.use() : talk(); };
+input.on.click = () => g.talk ? advance() : false;
+input.on.pause = () => { if (g.mode === 'play') pause(true); else if (g.mode === 'pause') pause(false); };
+input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.3, 1.5, 5.2); };
+$('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
+$('d-stay').onclick = () => { play(); if (!input.touch) lock(); };
+$('q').onchange = e => { choice = e.target.value; store.set('lq.quality', choice); if (choice !== 'auto') tier = choice; dyn = 1; applyTier(); };
+$('sens').value = input.sens; $('sens').oninput = e => { input.sens = +e.target.value; store.set('lq.sens', input.sens); };
+$('snd').checked = sound.on; $('snd').onchange = e => sound.set(e.target.checked);
+addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+
+// ---------------------------------------------------------------- player and camera
+const tmp = new V3();
+function movePlayer(dt) {
+  const m = g.talk || g.mode !== 'play' ? { x: 0, y: 0, run: false } : input.move(), mag = Math.min(1, Math.hypot(m.x, m.y));
+  const lead = doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
+  const top = (m.run ? 5.0 : 2.35) * (1 - 0.32 * doors.k * (m.run ? 1.35 : 0.6)), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
+  const wx = lead ? lead.vx : (-m.y * s - m.x * c) * top, wz = lead ? lead.vz : (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 || lead ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
+  if (mag > 0.05 && !lead) { tmp.set(pl.vel.x, 0, pl.vel.z); doors.funnel(pl.pos, tmp); drift.set(tmp.x - pl.vel.x, 0, tmp.z - pl.vel.z); } else drift.set(0, 0, 0);
+  const ox = pl.pos.x, oz = pl.pos.z, d = Math.hypot(pl.vel.x, pl.vel.z) * dt, n = Math.max(1, Math.ceil(d / 0.12)); // sub-step so nothing tunnels
+  for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); resolve(pl.pos, 0.30, true); }
+  const v = Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = 0;
+  const face = lead ? lead.yaw : g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
+  const h = heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
+  hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
+  hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3);
+  G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = (0.55 - 0.25 * doors.k) * (1 - 0.6 * doors.hand.k); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
+}
+// the boom also feels a little to either side, so an edge about to swing across the view draws the camera in beforehand instead of all at once
+let aside = 1; // but not while going in at a door, where the frame is meant to pass close by
+function feel(x, y, z, yaw, cp, sp, want, slim, dt) {
+  aside = damp(aside, (doors.job ? doors.job.out : doors.brink(pl.pos) > 0.05) ? 0 : 1, 7, dt); let best = want;
+  for (let i = -4; i <= 4; i++) { const a = yaw + i * 0.1, ease = i ? Math.abs(i) * 0.17 + (1 - aside) * 2.4 : 0; if (ease < best) best = Math.min(best, castCamera(x, y, z, -Math.sin(a) * cp, sp, -Math.cos(a) * cp, want, slim) + ease); }
+  return best;
+}
+function moveCamera(dt, mv) {
+  if (cam.shot) { cam.shot(dt); return; }
+  cam.yaw = wrap(cam.yaw - input.mx); cam.pitch = clamp(cam.pitch + input.my, -0.42, 0.72); input.mx = input.my = 0;
+  if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13, 0.8, dt); }
+  if (g.talk) { const n = npc(), a = Math.atan2(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) + 0.72; cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - Math.exp(-3 * dt))); cam.pitch = damp(cam.pitch, 0.08, 3, dt); }
+  const job = doors.job, mine = performance.now() - input.lastLook > 700, line = !mine ? null : job ? doors.yaw(job.d, 0, job.out ? -1 : 1) + 0.34 * doors.show : mv.v > 0.5 ? doors.line(pl) : null; if (line != null) cam.yaw = wrap(cam.yaw + wrap(line - cam.yaw) * (1 - Math.exp(-4 * dt)));
+  const p = cam.pivot, fy = pl.y + 1.50; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  // shoulder offset first, itself collision-checked, then the boom
+  const near = tight = damp(tight, Math.max(doors.k, doors.brink(pl.pos), doors.brink(camera.position, 9)), 5, dt), slim = 0.22 - 0.12 * near; let off = (innerWidth < innerHeight ? 0.30 : 0.50) * (1 - 0.8 * near) * (1 - doors.pass); off += ((innerWidth < innerHeight ? 0.42 : 0.66) - off) * doors.show; /* over the right shoulder while the hand is on a door */ const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
+  const want = Math.max(0.95, (g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10 * (1 - near)) * (1 - 0.30 * near) * (1 - 0.5 * doors.squeeze) * (1 - 0.14 * doors.pass)), hit = doors.cast(ox, oz, -s * cp, -c * cp, feel(ox, p.y, oz, cam.yaw, cp, sp, want, slim, dt), 0.10); cam.dist = hit < cam.dist ? Math.min(damp(cam.dist, hit, 16, dt), hit + slim * 0.6) : damp(cam.dist, hit, 3.2, dt); // in quickly and never past the wall itself, out gently
+  camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); { const C = camera.position, X = pl.pos.x, Z = pl.pos.z, dx = C.x - X, dy = C.y - fy, dz = C.z - Z, l = Math.hypot(dx, dy, dz); if (l > 0.01 && walled(C.x, C.y, C.z)) { const h = castCamera(X, fy, Z, dx / l, dy / l, dz / l, l, 0.05); C.set(X + dx / l * h, fy + dy / l * h, Z + dz / l * h); } } /* the pivot trails the player, so on a tight corner the last word is the line from the head */ camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = hero.gear.lamp.visible = cam.dist > 0.75; const fov = (innerWidth < innerHeight ? 60 : 47) + near * 7; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
+// ---------------------------------------------------------------- HUD marker
+const proj = new V3();
+function hud() {
+  const n = goal() && g.mode === 'play' && !g.talk ? npc() : null, W = $('way'); $('place').textContent = placeName(pl.pos.x, pl.pos.z); $('time').textContent = clock(g.time);
+  if (!n) { W.hidden = true; } else {
+    const y = heightAt(...n.at), d = Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z); proj.set(n.at[0], y + 2.35, n.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > -0.1; proj.applyMatrix4(camera.projectionMatrix);
+    let x = proj.x, yy = proj.y; if (behind) { x = x > 0 ? -1 : 1; yy = -0.2; } const mx = 1 - 70 / innerWidth, my = 1 - 150 / innerHeight, edge = Math.abs(x) > mx || Math.abs(yy) > my; x = clamp(x, -mx, mx); yy = clamp(yy, -my, my); W.hidden = d < 3; W.classList.toggle('edge', edge); W.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - yy) / 2 * innerHeight).toFixed(1)}px)`; $('way-d').textContent = Math.round(d) + ' m';
+  }
+  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk ? past.near(pl.pos) ?? doors.near(pl.pos, pl.yaw) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
+}
+
+// ---------------------------------------------------------------- cinematic shots
+const TITLE = [[1.9, 1.75, 49.5], [-0.8, 2.6, 30]]; let tt = 0;
+function titleShot(dt) { tt += reduce ? 0 : dt; const w = Math.sin(tt * 0.07); camera.position.set(TITLE[0][0] + w * 0.9, TITLE[0][1] + Math.sin(tt * 0.11) * 0.12, TITLE[0][2] - (1 - Math.cos(tt * 0.05)) * 1.6); camera.lookAt(TITLE[1][0] - w * 0.6, TITLE[1][1], TITLE[1][2]); }
+function finShot(dt) { g.fin += dt; const t = Math.min(1, g.fin / 7.5), e = t * t * (3 - 2 * t); lit(clamp((g.fin - 1.1) / 1.6, 0, 1)); camera.position.set(-1.6 + e * 3.4, 5.6 + e * 2.0, -9 - e * 4.5); camera.lookAt(innerWidth > 900 ? e * 3.2 : 0, 9 + e * 3.6, -45); if (g.fin > 7.6 && g.mode === 'fin') results(); }
+
+const drift = new V3(); let doors, tight = 0, beaconGlow, mirrorHide = [], poolHide = [];
+function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.z+=2.0; v.xy+=position.xy*8.0; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; uniform float k,uTime; void main(){ float r=length(q); if(r>1.0||k<=0.0) discard; float a=atan(q.y,q.x); float ray=0.75+0.25*sin(a*9.0+uTime*0.3)*sin(a*5.0-uTime*0.2); gl_FragColor=vec4(vec3(1.0,0.66,0.34)*pow(1.0-r,3.0)*ray*0.9*k,1.0); }' })); beaconGlow.position.copy(city.beacon.position); beaconGlow.frustumCulled = false; scene.add(beaconGlow); }
+
+// ---------------------------------------------------------------- loop
+let last = 0, slow = 0, fast = 0, ema = 16, hold = 0;
+function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, Math.max(0.001, raw / 1000)); adapt(Math.max(0, raw)); // the first frame can be stamped before `last`
+  frame(dt); }
+function frame(dt) {
+  U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
+  const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
+  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
+  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); city.boats.update(dt); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
+  render();
+}
+// The garden and the weighhouse are only reachable by sight through their gateways, so they are drawn only from there.
+const zone = { hall: true, garden: true };
+function zones(c) {
+  const garden = c.y > 9 || (c.x < -13 && c.z > 12) || (c.x < 6.6 && c.z > 13.5 && c.z < 28.5) || (c.x < -18 && c.z > -22) || (c.x < -5.5 && c.z > 18), hall = c.y > 9 || (c.x > 12 && c.z > 24);
+  if (garden !== zone.garden) { zone.garden = garden; for (const m of city.places.zones.garden) m.visible = garden; } if (hall !== zone.hall) { zone.hall = hall; for (const m of city.places.zones.hall) m.visible = hall; }
+}
+const sh = new V3();
+function render() {
+  // the shadow box leads the view and snaps to texels
+  const f = camera.getWorldDirection(sh), tx = camera.position.x + f.x * 11, tz = camera.position.z + f.z * 11, q = 34 / key.shadow.mapSize.x * 4; key.target.position.set(Math.round(tx / q) * q, heightAt(tx, tz), Math.round(tz / q) * q); key.position.copy(key.target.position).addScaledVector(KEYDIR, 35); key.target.updateMatrixWorld();
+  renderer.info.reset(); renderer.shadowMap.needsUpdate = true;
+  if (U.uReflOn.value && camera.position.y < 9) mirror.render(renderer, scene, camera, mirrorHide);
+  const wet = camera.position.y < 9 && camera.position.x < -4 && (zone.garden || camera.position.x < -12); U.uReflWOn.value = wet ? 1 : 0;
+  if (wet) { renderer.shadowMap.needsUpdate = false; pool.render(renderer, scene, camera, poolHide); renderer.shadowMap.needsUpdate = true; }
+  post.render(scene, camera);
+}
+function adapt(ms) { // resolution first, then tier; only in auto
+  if (choice !== 'auto' || DEV || g.mode !== 'play' || ms > 400) return; ema += (ms - ema) * 0.05; if ((hold -= ms) > 0) return;
+  if (ema > 24) { slow += ms; fast = 0; } else if (ema < 14) { fast += ms; slow = 0; } else slow = fast = 0;
+  if (slow > 1500) { slow = 0; hold = 1500; if (dyn > 0.72) dyn -= 0.14; else if (tier !== 'low') { tier = tier === 'high' ? 'medium' : 'low'; dyn = 1; } else return; applyTier(); }
+  else if (fast > 6000) { fast = 0; hold = 2500; if (dyn < 1) dyn = Math.min(1, dyn + 0.14); else if (tier === 'medium' && !matchMedia('(pointer:coarse)').matches) { tier = 'high'; hold = 8000; } else return; applyTier(); }
+}
+
+// ---------------------------------------------------------------- boot
+const bar = k => { $('bar').style.transform = `scaleX(${k})`; }, rest = () => new Promise(r => setTimeout(r));
+async function boot() {
+  const t0 = performance.now(); let got = 0; const people = loadPeople(k => { got = k; }); people.catch(() => { }); T = await buildTextures(k => bar(k * 0.75)); $('load-t').textContent = 'Raising the market'; await rest();
+  city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(city.shops.list); bar(0.9); await rest();
+  makeSky(renderer, scene); halos = makeHalos(scene); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
+  $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
+  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
+  hero = new Person(PLAYER); scene.add(hero.mesh);
+  doors = new Doors(scene, city, sound); hero.hold = doors.hand; G_HERO.on = true;
+  const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
+  { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
+  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...doors.list.map(d => d.room.doorPane), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; poolHide = [city.water, city.places.canal, city.places.pool]; for (const o of [...city.boats.list.map(b => b.g), ...city.parts.filter(Boolean)]) o.traverse(m => m.layers.enable(2)); scene.traverse(o => { if (o.isLight || o.renderOrder === -10) o.layers.enable(2); }); hero.mesh.traverse(o => o.layers.enable(2)); applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
+  document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
+  if (DEV) window.LQ = { past, doors, sound, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
+  last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);
+}
+boot().catch(e => { console.error(e); fail('Something went wrong while building the district. Reload to try again.'); });

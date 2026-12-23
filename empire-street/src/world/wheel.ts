@@ -23,6 +23,7 @@ export class SunsetWheel {
     for(let i=-8;i<=8;i++) base.box(.95,.025,4.1,i%2?0xc28b61:0xcf9a70,i,.016,3);
     for(let i=0;i<18;i++){
       const x=-17+2*i,z=-12-3*Math.sin(i*5);
+      if(w.x+x>=-62)continue; // leave the Pine Ridge junction clear
       base.cyl(.18,.26,2.3,0x74563f,x,-.17,z);
       for(let j=0;j<3;j++) base.cyl(.08,1.7-j*.3,2.6,[0x22584c,0x34775b,0x549861][j],x,1+j*1.1+Math.sin(i),z,{seg:8});
       obstacles.push({x0:w.x+x-.22,x1:w.x+x+.22,z0:w.z+z-.22,z1:w.z+z+.22});

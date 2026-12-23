@@ -62,6 +62,13 @@ async function main() {
       save.clock=.42;
     }
     const preview=params.get('fleet');
+    if(preview==='peak'||preview==='pass'||preview==='valley'){
+      save.pos.x=preview==='peak'?-426:preview==='pass'?-244:-612;
+      save.pos.z=preview==='peak'?-219:-32;
+      save.clock=params.has('night')?.93:params.has('sunset')?.77:.39;
+    }
+    if(preview==='loop'){save.pos.x=-58;save.pos.z=7;save.clock=params.has('sunset')?.78:.38}
+    if(preview==='rescue'){save.pos.x=1;save.pos.z=13.6;save.clock=.94;}
     if(preview==='airport'){save.pos.x=480.8;save.pos.z=-14;save.clock=.41;save.sites.airport.owned=true}
     if(preview==='alpine'){save.pos.x=-149;save.pos.z=1.3;save.clock=.37}
     if(preview==='coast'){save.pos.x=267;save.pos.z=-61;save.clock=.4}
@@ -89,7 +96,12 @@ async function main() {
     }
     if (params.has('fleet')) game.player.rot = params.has('sunset') ? -Math.PI/2 : Math.PI/2;
     if(preview==='park'||preview==='flowers'||preview==='noodles')game.player.rot=0;
-    if(preview==='airport'||preview==='coast'||preview==='alpine')game.player.rot=Math.PI;
+    if(preview==='rescue'||preview==='peak'||preview==='pass'||preview==='valley'||preview==='airport'||preview==='coast'||preview==='alpine')game.player.rot=Math.PI;
+    if(params.has('drive')&&(preview==='pass'||preview==='valley'||preview==='peak')){
+      const x=preview==='peak'?-426:save.pos.x;
+      game.homeCars.apply(-5,{x,z:preview==='peak'?-206:save.pos.z,rot:preview==='peak'?-Math.PI/2:Math.PI,bay:'ridgeEast',driving:true,fuel:100});
+    }
+    if(preview==='loop'){game.player.rot=Math.PI;game.selectBicycle(true)}
     if(preview==='hill')game.player.rot=-Math.PI/2;
     if(preview==='cab')game.player.rot=2.35;
     game.persist = () => {};

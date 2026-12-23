@@ -58,12 +58,38 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
         }
       }
     }
-    // Taper the yellow lines around the two return pockets.
-    for(const end of [left+8,right-8]){
-      for(let i=0;i<16;i++){
-        const a=(i+.5)*Math.PI/16;
-        b.box(.11,.012,.77,paint,end+(end<mid?-1:1)*3.76*Math.sin(a),-.114,middle+3.76*Math.cos(a),{ry:(end<mid?-1:1)*a+Math.PI/2});
+    // Continuous grade across the alley, gate plaza and dropped kerb.
+    for(const [x,side] of [[-58,-1],[474.6,1]]){
+      const bend=6.6, half=2.22;
+      const sample=(d:number,offset:number,lift:number)=>{
+        const angle=Math.max(0,-d/bend);
+        const px=x+side*((bend+offset)*Math.cos(angle)-bend);
+        const z=middle+bend+(d<0?-(bend+offset)*Math.sin(angle):d);
+        const h=.037-.149*(1-THREE.MathUtils.smoothstep(z,-15.4,-13)+THREE.MathUtils.smoothstep(z,2.12,2.62));
+        return [px,h+lift,z];
+      };
+      function ribbon(a:number,c:number,lo:number,hi:number,color:number,lift:number){
+        const vertices:number[]=[];
+        const count=Math.ceil((c-a)/.12);
+        for(let j=0;j<=count;j++){
+          const d=a+(c-a)*j/count;
+          vertices.push(...sample(d,lo,lift),...sample(d,hi,lift));
+        }
+        const indices:number[]=[];
+        for(let i=0;i<count*2;i+=2){
+          if(side>0)indices.push(i,i+2,i+1,i+1,i+2,i+3);
+          else indices.push(i,i+1,i+2,i+1,i+3,i+2);
+        }
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+        g.setIndex(indices);g.computeVertexNormals();
+        b.custom(g,color,0,0,0);
       }
+      const start=-bend*Math.PI/2;
+      ribbon(start,23,-half,half,0x434d59,0);
+      for(const edge of [-2.08,2.08])ribbon(start,22,edge-.05,edge+.05,paint,.009);
+      for(let d=start;d<21;d+=3.4)ribbon(d,d+1.62,-.052,.052,0xffc563,.012);
+      for(let i=-3;i<=3;i++)ribbon(19.8,21.05,i*.54-.15,i*.54+.15,paint,.017);
     }
     for(const x of [left+25,right-25]){
       for(let i=0;i<18;i++)b.box(2.45,.012,.36,paint,x,-.099,-33.55+i*.81);

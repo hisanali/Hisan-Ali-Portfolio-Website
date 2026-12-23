@@ -1,7 +1,7 @@
 import { COAST_OFFSET } from './coast';
 import { flats, gardens } from './east';
 import { wheel } from './wheel';
-import { summit,tram } from './ridge';
+import { summit,tram,peakY } from './ridge';
 import { SKYLINE } from './airfield';
 import { HOME } from './home';
 import { picnicMat } from './picnic';
@@ -93,6 +93,18 @@ export const ridgeSeats: RestSpot[] = [-1,1].map(side => ({
   x: summit.x + side*.4, z: summit.z, y: summit.height+.045, rot: Math.PI,
   exitX: summit.x + side*.4, exitZ: summit.z+.96,
 }));
+for(const x of [-433,-419])for(const side of [-1,1])ridgeSeats.push({
+  id:'peak-'+x+'-'+side,group:'peak-'+x,kind:'ridge',label:'Watch the city',
+  x:x+side*.45,z:-222,y:peakY+.045,rot:Math.PI,exitX:x+side*.45,exitZ:-221
+});
+for(const x of [-442,-439])for(const side of [-1,1])ridgeSeats.push({
+  id:'cafe-'+x+'-'+side,group:'cafe-'+x,kind:'ridge',label:'Sit at Sky Café',
+  x,z:-220+side*1.2,y:peakY+.045,rot:side>0?Math.PI:0,exitX:x+1,exitZ:-220+side*1.2
+});
+for(const x of [-433,-419])ridgeSeats.push({
+  id:'scope-'+Math.abs(x),group:'peak-scope-'+x,kind:'ridge',label:'Use telescope',
+  x:x+1.9,z:-223.5,y:peakY+.045,rot:Math.PI,exitX:x+1.9,exitZ:-223
+});
 export const cabins: RestSpot[][] = Array.from({length:wheel.count},(_,i)=>[-1,1].map((side): RestSpot=>({
   id:'wheel-'+i+(side<0?'-left':'-right'),group:'wheel-'+i,kind:'wheel',label:'Ride Sunset Wheel',
   x:wheel.x+side*.45,y:0,z:wheel.z+1.44,rot:0,exitX:wheel.x+side*.65,exitZ:wheel.z+2.35,
@@ -129,13 +141,13 @@ export const restById = (id: unknown) => sharedSpots.find((spot) => spot.id === 
 export const onBeachSeat = (x: number, z: number) =>
   Math.abs(z - beachBenchZ) < 0.035 && beachSeats.some((seat) => Math.abs(seat.x - x) < 0.035);
 
-export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind==='gondola'?s.y:s.kind==='fishing'||s.kind==='lake'||s.kind==='cruise'?-.12:s.kind==='loft'||s.kind==='penthouse'?s.y-.075:s.kind === 'ridge' ? summit.height : s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
+export const restExit = (s: RestSpot) => ({ x: s.exitX, y: s.kind==='gondola'?s.y:s.kind==='fishing'||s.kind==='lake'||s.kind==='cruise'?-.12:s.kind==='loft'||s.kind==='penthouse'?s.y-.075:s.kind === 'ridge' ? s.y-.045 : s.kind === 'bed' || s.kind === 'toilet' ? HOME.storey : 0, z: s.exitZ });
 
 export function canReachSpot(p: { x: number; y: number; z: number }, s: RestSpot) {
   if(s.kind==='gondola')return Math.abs(p.y-s.y)<.4 && Math.hypot(p.x-s.x,p.z-s.z)<2.45;
   if(s.kind==='fishing'||s.kind==='cruise'||s.kind==='lake'||s.kind==='loft'||s.kind==='penthouse')return Math.abs(p.y-s.y)<.35 && Math.hypot(p.x-s.x,p.z-s.z)<1.85;
   if (s.kind === 'wheel') return Math.abs(p.y)<.4 && Math.hypot(p.x-wheel.x,p.z-wheel.z-2)<2.25;
-  if (s.kind === 'ridge') return Math.abs(p.y-summit.height)<.35 && Math.hypot(p.x-s.x,p.z-s.z)<2.5;
+  if (s.kind === 'ridge') return Math.abs(p.y-s.y)<.35 && Math.hypot(p.x-s.x,p.z-s.z)<2.5;
   if (s.kind === 'living' || s.kind === 'dining')
     return Math.abs(p.y) < .35 && Math.hypot(p.x - s.x, p.z - s.z) < 2.05;
   if (s.kind === 'portrait') return Math.abs(p.y) < .48 && Math.hypot(p.x - s.x, p.z - s.z) < 2.85;
