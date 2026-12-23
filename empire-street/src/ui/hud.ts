@@ -320,7 +320,7 @@ export class Hud {
     }
     this.lastEvent = ev ? ev.kind : '';
 
-    const goal = g.flight.away || g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
+    const goal = g.stage.kitPreview || g.flight.away || g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
     const key = goal ? `${goal.text}|${goal.cost}` : '';
     if (key !== this.lastGoal) {
       this.lastGoal = key;

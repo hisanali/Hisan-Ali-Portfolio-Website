@@ -1,3 +1,4 @@
+import {southLinks,courts,southMarkets,southHomes} from '../config/southside';
 import * as THREE from 'three';
 import type {Game} from '../core/game';
 import {Builder} from '../gfx/builder';
@@ -9,7 +10,7 @@ import {randomLook,type CharacterRenderer} from '../gfx/characters';
 const cream=0xffedce,ink=0x283d48,glass=0x568597;
 const shops=['Orchid Books','Copper Roasters','Mint Grocer','Bluebird Records','Hearth Bakery','Field Florist','Sunset Cycles','Palm Juice'];
 const paints=[0xd98b62,0x337369,0xd9a343,0x365781,0xb5503c,0xa4647b];
-const courts=[315,435,555];
+
 const ballAt=(x:number)=>({x,z:40,vx:0,vz:0});
 export class Southside {
   private buildings:THREE.Mesh[]=[];
@@ -58,7 +59,7 @@ export class Southside {
         solid(x,z+4.48,.2,.2);
       }
     }
-    for(let x=275;x<620;x+=40){
+    for(const x of southLinks){
       for(const [z,d] of [[19.35,11.3],[41,16]]){
         if(z===41&&courts.includes(x))continue;
         b.box(6,.029,d,0x646970,x,-.094,z);
@@ -156,17 +157,15 @@ export class Southside {
         for(let i=0;i<5;i++)b.sphere(.15,[0xe77f67,0xffce65,0xfbf1e2][(i+seed)%3],x+side*(2.5+i),.23,60.3,{seg:5,rings:3});
       }
     };
-    for(let i=0;i<33;i++){
-      const x=-41+i*20;
-      build(x,67+i%3,i,i%5===2||i%8===3);
-      if(i%5!==2&&i%8!==3)plant(x+6.4,64,i+1);
+    for(const {x,z,high,seed} of southHomes){
+      build(x,z,seed,high);
+      if(!high)plant(x+6.4,64,seed+1);
     }
     // Gardens continue behind the homes, with a perimeter walk and a tree line.
-    b.box(670,.058,2.3,0xd1be9e,280,-.184,76);
-    for(let i=0;i<82;i++)plant(-51+i*8.1,80+Math.sin(i*3.8),i);
+    b.box(560,.058,2.3,0xd1be9e,335,-.184,76);
+    for(let i=14;i<82;i++)plant(-51+i*8.1,80+Math.sin(i*3.8),i);
     // Smaller shopfronts, produce stands and play courts between the two streets.
-    for(let i=0;i<8;i++){
-      const x=295+i*40;
+    for(const [i,x] of southMarkets.entries()){
       this.markets.push(x);
       for(let j=0;j<12;j++)b.box(31,.036,.989,j%2?0xd4bda6:0xddc8ac,x,-.165,35.5+j);
       for(const side of [-1,1])for(let k=0;k<4;k++)b.box(.06,.013,11.8,0xb09077,x+side*(7.1+k*.21),-.126,41);
@@ -252,6 +251,16 @@ export class Southside {
     for(const m of this.buildings){
       m.visible=Math.abs(p.x-m.position.x)<115&&Math.abs(p.z-m.position.z)<105;
       if(m.visible)this.g.stage.cutVehicle(m,p);
+    }
+    // Each pair stays on one pavement, clear of the three side streets.
+    if(Math.abs(p.x-6)<75&&Math.abs(p.z-78)<54){
+      for(let i=0;i<8;i++){
+        const side=i<4?-1:1, t=time*.14+i*1.87;
+        const x=6+side*20+11*Math.sin(t);
+        chars.draw(x,-.11,78+(i%2?1:-1)*(4.08+(i%4)*.19),
+          Math.sign(Math.cos(t))*Math.PI/2,this.looks[16+i],
+          {phase:time*7+i,stride:Math.abs(Math.cos(t)),hop:0,sitting:false,carrying:false});
+      }
     }
     let stop=-1;
     for(const [i,x] of this.markets.entries()){

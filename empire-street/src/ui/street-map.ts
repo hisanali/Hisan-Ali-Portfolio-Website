@@ -1,3 +1,5 @@
+import {southLinks,courts} from '../config/southside';
+import {districtDetail,roadwayDetail,coastDetail} from './map-detail';
 import { eastPlaces,eastRoutes,eastBlocks,islands } from '../config/east';
 import type { Game } from '../core/game';
 import { HOME } from '../config/home';
@@ -74,15 +76,15 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     info.replaceChildren(main,go);
   }
   const pass=scenicRoad().map(p=>p.join(',')).join(' ');
-  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H468',...eastRoutes,'M'+pass,...Array.from({length:9},(_,i)=>275+i*40).map(x=>'M'+x+' 8.5V'+([315,435,555].includes(x)?29:53))];
+  const streets=['M-648 8.5 H620','M-54 53H620','M270 29H620','M-56 -26.5H468',...eastRoutes,'M-34 53V78H46V53','M6 53V114','M'+pass,...southLinks.map(x=>'M'+x+' 8.5V'+(courts.includes(x)?29:53))];
   const geography=`
-    <defs><pattern id="woods" width="19" height="16" patternUnits="userSpaceOnUse"><path d="M1 7l3 -5 3 5M10 14l3 -5 3 5" fill="#24504a"/></pattern></defs>
+    <defs><pattern id="woods" width="23" height="19" patternUnits="userSpaceOnUse"><path d="M3 4l4 1 3 4-5 2-4-2ZM11 15l3-6 6 3-2 5Z" fill="#21453e"/><circle cx="15" cy="4" r="2.3" fill="#295046"/></pattern></defs>
     <rect x="-700" y="-170" width="1650" height="400" fill="#172d32"/>
     <path fill="#183b38" d="M-700 -170H950V-117Q540 -35 343 -95T-240 -80L-310 100H-700Z"/>
     <rect x="-700" y="-170" width="610" height="400" fill="url(#woods)"/>
-    <path fill="#25353f" d="M-72 -38H613V46H-72Z"/>
+    <path fill="#283c48" d="M-72 -38H613V46H-72Z"/>
     <path fill="#21463f" d="M0 17H476V44H0Z"/>
-    <path d="M-56 -167H446V-66H-56Z" fill="#12526a" stroke="#397786" stroke-width="7"/>
+    ${coastDetail()}
     <rect x="${HOME.hx0}" y="${HOME.hz0}" width="${HOME.hx1-HOME.hx0}" height="${HOME.hz1-HOME.hz0}" fill="#536a73" stroke="#76919b"/>
     <path d="M-80 -16.2H620 ${BEACH_ACCESSES.map(({x})=>'M'+x+' -39V8.5').join(' ')}" fill="none" stroke="#637d88" stroke-width="4.6"/>
     <path d="M244 -39H300.4" stroke="#44d0bd" stroke-width="1.8"/>
@@ -92,17 +94,17 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
     ${valePaths.map(([x,z,w,d])=>'<rect fill="#edd4ad" x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'"/>').join('')}
     ${valeHomes.map(([x,z])=>'<rect fill="#af5d48" x="'+(x-3.3)+'" y="'+(z-3)+'" width="6.6" height="6"/>').join('')}
     <circle cx="-486" cy="-39" r="2" fill="#235450"/>
-    ${g.sites.map(s=>'<rect x="'+s.left+'" y="'+(s.south?18:-11)+'" width="'+(s.x1-s.left-1)+'" height="12" fill="#4b626c" stroke="#6b8188"/>').join('')}
+    ${districtDetail(g)}
     <rect x="733" y="120" width="34" height="14" fill="#cd774c" stroke="#fff0cb" stroke-width="2"/>
     <rect x="866" y="21" width="44" height="169" fill="#12526a"/><path d="M866 57H876" stroke="#c59a71" stroke-width="13"/><circle cx="886" cy="106" r="6" fill="#eed69d"/><circle cx="880" cy="157" r="8" fill="#eed69d"/>
-    ${g.street.northBlocks.map(({x,z,w,h})=>'<rect x="'+(x-w/2)+'" y="'+(z-4)+'" width="'+w+'" height="8" fill="'+(h>=14?'#7996a0':'#bb876c')+'" stroke="#f0e3c9" stroke-width=".8"/>').join('')}
+    ${g.street.northBlocks.map(({x,z,w,h})=>'<rect x="'+(x-w/2)+'" y="'+(z-4)+'" width="'+w+'" height="8" fill="'+(h>=14?'#566f80':'#786e67')+'" stroke="#93a0a4" stroke-width=".35"/>').join('')}
     <rect x="674" y="72" width="29" height="31" fill="#edd4ad"/>
     <path d="M683 76v23M695 76v23" stroke="#b94f37" stroke-width="3" stroke-dasharray="5 4"/>
     <rect x="675" y="18" width="27" height="34" fill="#ead6ae"/>
     <circle cx="689" cy="46" r="4" fill="#c28051" stroke="#fff0cb"/>
     <path d="M681 43v6M697 43v6" stroke="#488257" stroke-width="3"/>
     ${eastBlocks.concat([[746,94,14,12,12]]).map(([x,z,w,d])=>'<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="#4b626c" stroke="#324751" stroke-width="3"/>').join('')}
-    ${['#16262f','#93a9b1','#d7e7ee'].map((color,i)=>'<g fill="none" stroke="'+color+'" stroke-width="'+[9,7,.36][i]+'" stroke-linejoin="round">'+streets.map(d=>'<path d="'+d+'"/>').join('')+'</g>').join('')}
+    ${roadwayDetail(streets)}
     ${islands.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r="7" fill="#669879" stroke="#fff7e0" stroke-width="6"/>').join('')}`;
   const camera = state.camera ??= {x:g.player.x,z:g.player.z,scale:Math.min(5,Math.max(2.6,innerWidth/190))};
   const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -152,12 +154,18 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
       el.style.left=u+'px';el.style.top=v+'px';
       return [u,v];
     }
-    position(you,g.player.x,g.player.z);
+    const [playerX,playerY]=position(you,g.player.x,g.player.z);
+    terrain.classList.toggle('distant',k<2.5);
     you.style.rotate=(180-g.player.rot*180/Math.PI)+'deg';
     for(const {el,z:roadZ,start,end} of roadNames){
-      const left=Math.max(start,x-w/2/k),right=Math.min(end,x+w/2/k);
+      const left=Math.max(start,x-w/2/k),right=Math.min(end,x+(w/2-64)/k);
       el.hidden=k<2.6||(right-left)*k<210;
-      position(el,(left+right)/2,roadZ);
+      let middle=(left+right)/2;
+      if(Math.abs(roadZ-g.player.z)*k<28&&Math.abs(middle-g.player.x)*k<92){
+        middle=(g.player.x-left>right-g.player.x)?(left+g.player.x)/2:(right+g.player.x)/2;
+        if(Math.abs(middle-g.player.x)*k<82)el.hidden=true;
+      }
+      position(el,middle,roadZ);
     }
     const occupied:number[][]=[];
     for(const [index,{label,x:cx}] of labels.entries()){
@@ -169,15 +177,18 @@ export function streetMap(body:HTMLElement,g:Game,state:AtlasState) {
       if(compact)label.style.left=clamp(u,35,w-38)+'px';
     }
     for(const {p,pin} of [...pins].sort((a,b)=>Number(b.p.id===state.selected)-Number(a.p.id===state.selected))){
-      const [u,v]=position(pin,p.at.x,p.at.z);
+      const [u,anchorY]=position(pin,p.at.x,p.at.z);
+      const below=p.at.z>8;
+      const v=Math.hypot(u-playerX,anchorY-playerY)<30?playerY+(below?1:-1)*32:anchorY;
+      if(v!==anchorY)pin.style.top=v+'px';
       const active=p.id===state.selected;
       pin.classList.toggle('selected',active);
-      pin.hidden=overview||!active&&(occupied.some(([a,b])=>Math.abs(a-u)<36&&Math.abs(b-v)<38));
+      const nearControls=u>w-69&&Math.abs(v-(h<=500?74:h/2))<96;
+      pin.hidden=overview||!active&&(nearControls||occupied.some(([a,b])=>Math.abs(a-u)<36&&Math.abs(b-v)<38));
       if(pin.hidden)continue;
-      const below=p.at.z>8;
       const ly=v+(below?1:-1)*30;
       pin.classList.toggle('below',below);
-      pin.lastElementChild!.toggleAttribute('hidden',!active&&(k<2.3||occupied.some(([a,b,c])=>Math.abs(a-u)<123&&(Math.abs(c-ly)<22||Math.abs(b-ly)<28))));
+      pin.lastElementChild!.toggleAttribute('hidden',!active&&(k<2.3||u<41||u>w-41||Math.abs(ly-playerY)<18&&Math.abs(u-playerX)<65||occupied.some(([a,b,c])=>Math.abs(a-u)<123&&(Math.abs(c-ly)<22||Math.abs(b-ly)<28))));
       occupied.push([u,v,pin.lastElementChild!.hasAttribute('hidden')?Infinity:ly]);
     }
     const metres=[1,2,5,10,20,50,100,200,500].find(n=>n*k>=36)??500;

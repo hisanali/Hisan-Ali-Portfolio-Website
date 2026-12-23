@@ -1,9 +1,10 @@
+import {castLook} from '../gfx/market-cast';
 import * as THREE from 'three';
 import { CharacterRenderer, PLAYER_LOOK, type Look } from '../gfx/characters';
 
 export const OUTFITS = {
   courier: { name: 'Courier', color: '#34887b', paper: '#d6ece4' },
-  varsity: { name: 'Varsity', color: '#be553c', paper: '#f8e2ce' },
+  varsity: { name: 'Varsity', color: '#235254', paper: '#e2eee6' },
   bistro: { name: 'Bistro', color: '#9c6928', paper: '#f4e7b9' },
   midnight: { name: 'Midnight', color: '#635590', paper: '#e9e2f4' },
 };
@@ -16,12 +17,13 @@ export interface Profile {
 
 export function avatarLook(profile: Profile): Look {
   const female = profile.gender === 'female';
-  const base: Look = { ...PLAYER_LOOK, hairStyle: female ? 1 : 5, hat: 'none', bag: 0, skin: 0xd99c71 };
+  const index={courier:0,varsity:1,bistro:2,midnight:3}[profile.outfit]+(female?4:0);
+  const base: Look = { ...PLAYER_LOOK, costume:profile.outfit, hairStyle: female ? 1 : 5, hat: 'none', bag: 0, ...castLook(index) };
   switch (profile.outfit) {
     case 'courier':
       return {
         ...base,
-        shirt: 0x2f9989,
+        attire: 'knit', shirt: 0x2f9989,
         pants: 0x263c48,
         bag: 0xe5a944,
         hat: 'cap',
@@ -29,7 +31,7 @@ export function avatarLook(profile: Profile): Look {
         hairStyle: female ? 2 : 0,
       };
     case 'varsity':
-      return { ...base, shirt: 0xc54a37, pants: 0x405774, sleeves: true, shoes: 0xffeaca };
+      return { ...base, woodland:true,hairStyle:4,attire: 'hoodie', shirt: 0x235254, pants: 0x405774, sleeves: true, shoes: 0xffeaca };
     case 'bistro':
       return { ...base, shirt: 0xfff1d8, pants: 0x554439, apron: 0xc58d3b, hairStyle: female ? 3 : 4 };
     case 'midnight':

@@ -685,3 +685,5 @@ button.motor-sales.marina-return:not([hidden]) {
 .road-name{position:absolute;transform:translate(-50%,-50%);font:800 10px/1 system-ui;letter-spacing:1.4px;text-transform:uppercase;color:#132f3c;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #dcf3fc}
 @media(max-width:620px){.navigator .explore-bar button{font-size:0;gap:0}}
 @media(max-height:670px) and (orientation:portrait){.hud .side{transform:translateY(-48%)}.hud .side-btn{height:41px}}
+.terrain.distant .street-fine{display:none}
+.navigator .road-name{color:#fff4db;text-shadow:0 1px 2px #162833,0 0 4px #162833,0 0 6px #162833;letter-spacing:1.15px}

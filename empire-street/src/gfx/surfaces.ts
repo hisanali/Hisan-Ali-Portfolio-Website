@@ -370,12 +370,25 @@ export function pavedStrip(length: number, width: number, period: number, base: 
   const ctx = canvas.getContext('2d')!;
   ctx.scale(canvas.width / period, canvas.height / width);
   rect(ctx, 0, 0, period, width, base);
-  const line = nearSidewalk ? 0.05 : 0.035;
-  for (const x of [0, period]) rect(ctx, x - line / 2, 0, line, width, joint);
-  if (nearSidewalk) {
-    rect(ctx, 0, width / 2 - 0.025, period, 0.05, joint);
-    rect(ctx, 0, width - 0.6, period, 0.6, joint);
-    for (const x of [0.5, 1.5]) rect(ctx, x - 0.02, width - 0.6, 0.04, 0.6, 0xb9b3a6);
+  const random=rng(812),edge=.51;
+  // Two staggered courses with a contrasting band beneath the lamp posts.
+  const start=nearSidewalk?0:edge,run=(width-edge)/2;
+  for(let row=0;row<2;row++){
+    const y=start+row*run;
+    rect(ctx,0,y,period,.018,joint);
+    for(let j=-1;j<3;j++){
+      const x=(j+row*.5)*period/2;
+      rect(ctx,x,y,.018,run,joint);
+      ctx.fillStyle='rgba(89,72,50,'+random()*.083+')';
+      ctx.fillRect(x+.018,y+.018,period/2-.018,run-.018);
+    }
+  }
+  const band=nearSidewalk?width-edge:0;
+  rect(ctx,0,band,period,edge,0x938e83);
+  for(let j=0;j<6;j++)rect(ctx,j*period/6+.009,band+.025,period/6-.018,edge-.05,j%3?0xbfb5a5:0xb6ac9c);
+  for(let j=0;j<460;j++){
+    ctx.fillStyle=random()<.5?'#4637211a':'#fff9ea35';
+    ctx.fillRect(random()*period,random()*width,.022,.019);
   }
   return repeatingStrip(canvas, length, width, period);
 }
@@ -394,9 +407,13 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
     const gutter = z < nearZ + .27 || z > farZ - .33;
     const base = gutter ? [73, 79, 80] : cycle ? [69, 115, 99] : parking ? [103, 102, 100] : [91, 97, 102];
     const tyreTrack = Math.min(...(lanes??[ROAD.eastbound,ROAD.westbound]).flatMap(v=>[v-.72,v+.72]).map(centre => Math.abs(z - centre)));
-    const wear = 6 * Math.max(0, 1 - tyreTrack / 0.36);
+    const wear = 10 * Math.max(0, 1 - tyreTrack / 0.36);
     for (let x = 0; x < canvas.width; x++) {
-      const grain = (random() - 0.5) * 14 - wear + 1.7*Math.sin(row*.46+Math.sin(x*Math.PI/256));
+      // Integer harmonics meet at the repeat seam. Broad changes in the
+      // aggregate remain visible after mipmapping at a shallow angle.
+      const u=x*Math.PI/256;
+      const aggregate=2.7*Math.sin(3*u+row*.063)+1.8*Math.cos(7*u-row*.14)+1.1*Math.sin(19*u+row*.31);
+      const grain=(random()-.5)*20-wear+aggregate-(gutter?9:0);
       const i = 4 * (row * canvas.width + x);
       pixels.data[i] = base[0] + grain;
       pixels.data[i + 1] = base[1] + grain;
@@ -405,6 +422,19 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
     }
   }
   ctx.putImageData(pixels, 0, 0);
+  // Scuffed longitudinal joints separate the resurfaced travel lanes.
+  const edges=lanes?lanes.slice(1).map((v,i)=>(v+lanes[i])/2):[ROAD.parkingEdge,ROAD.centre,ROAD.cycleEdge];
+  for(const edge of edges){
+    const y=(edge-nearZ)*canvas.height/(farZ-nearZ);
+    ctx.strokeStyle='rgba(23,30,34,.37)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(0,y);
+    for(let i=1;i<=64;i++)ctx.lineTo(i*8,y+(i===64?0:random()-.5));
+    ctx.stroke();
+  }
+  for(let i=0;i<900;i++){
+    ctx.fillStyle=i%3?'rgba(21,29,32,.22)':'rgba(225,214,185,.2)';
+    ctx.fillRect(random()*512,random()*256,.6+random()*1.6,.9);
+  }
   // Drain grates and sealed patches are baked into the mipmapped road texture.
   for(const y of [1,246]){
     ctx.fillStyle='#343e44';ctx.fillRect(105,y,23,9);

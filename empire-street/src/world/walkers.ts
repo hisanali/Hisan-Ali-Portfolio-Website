@@ -1,3 +1,4 @@
+import {kitStep} from './kit-motion';
 import type {Site} from './site';
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
 import { type CharacterRenderer, type Look, type Pose, randomLook } from '../gfx/characters';
@@ -95,6 +96,7 @@ export class Walkers {
     for (let i = 0; i < out; i++) {
       const w = this.list[i];
       if (w.away) { w.away = false; this.reset(w, playerX); }
+      const prevX=w.x,prevZ=w.z;
       if (w.rest > 0) {
         w.rest -= dt;
       } else {
@@ -130,7 +132,8 @@ export class Walkers {
       if(w.browsing && Math.hypot(w.x-playerX,w.z-playerZ)<2)w.rest=0;
       const target = w.rest > 0 ? 0 : 1;
       w.stride += (target - w.stride) * Math.min(1, dt * 10);
-      w.phase += dt * (4.2 + w.speed * 1.9) * (0.25 + w.stride);
+      const travel=Math.min(dt*w.speed*1.5,Math.hypot(w.x-prevX,w.z-prevZ));
+      w.phase+=travel*Math.PI/(kitStep(w.activity==='run'?1:0)*w.look.scale)+dt*(1-w.stride);
       pose.jogging = w.activity === 'run';
       pose.groceryBasket = w.activity === 'shop';
       pose.dog = w.activity === 'dog';
