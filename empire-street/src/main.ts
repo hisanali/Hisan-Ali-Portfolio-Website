@@ -27,6 +27,16 @@ const SWITCHED = 'empire-street-switch';
 
 async function main() {
   const params = new URLSearchParams(window.location.search);
+  if (import.meta.env.DEV && params.get('world') === 'valley') {
+    // The rebuilt city, in development. It keeps a save of its own and leaves the game's alone.
+    play.textContent = 'Building the valley…';
+    const { Valley } = await import('./valley/valley');
+    const valley = new Valley(document.getElementById('game')!, document.getElementById('ui')!, params);
+    (window as any).__valley = valley;
+    valley.start();
+    boot.remove();
+    return;
+  }
   if (import.meta.env.DEV && (params.has('fleet') || params.has('cars') || params.has('floors') || params.has('wheel') || params.has('ridge') || params.has('friends'))) {
     // Isolated development walkthrough. Never load or write the player's save.
     const save = freshSave();

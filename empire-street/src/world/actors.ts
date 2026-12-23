@@ -66,13 +66,17 @@ export class Actor {
   waterPose?: WaterPose;
   seatIndex=0;
   seatSlope=0;
+  /** Nose-up angle of the car, on a hilly map only. */
+  seatPitch?:number;
+  /** Set on a map where high ground is not an upper floor. */
+  openGround=false;
   wheelAngle=0;
   seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
   /** In a seat on a holiday flight: out of sight until the aircraft lands. */
   aboard = false;
-  get onShopFloor() { return !!this.shopExit || (!inFlat(this) && this.x >= 0 && this.y >= 3.75 && !this.carSeat); }
+  get onShopFloor() { return !!this.shopExit || !this.openGround && (!inFlat(this) && this.x >= 0 && this.y >= 3.75 && !this.carSeat); }
   get unavailable() { return !!(this.onShopFloor || this.trainExit || this.boatExit || this.passenger || this.carSeat || this.waterPose || this.restSpot || this.aboard); }
   passenger = false;
   rearOccupied = false;
@@ -231,6 +235,7 @@ export class Actor {
       pose.carSeat = this.carSeat;
       pose.carSlot=this.seatIndex;
       pose.carSlope=this.seatSlope;
+      pose.carPitch=this.seatPitch;
       pose.wheelAngle=this.wheelAngle;
       pose.passenger = this.passenger || undefined;
       pose.wheel = this.cycling ? this.wheel : undefined;
@@ -296,6 +301,8 @@ export class Player extends Actor {
   private stepDist = 0;
   private swingSpeed=0;
   onStep: (() => void) | null = null;
+  /** Keeps the player on walkable ground, on maps that check more than boxes. */
+  constrain?: (p: Player) => void;
 
   constructor(pool: ItemPool) {
     super(pool, {...PLAYER_LOOK,kit:true});
@@ -338,6 +345,7 @@ export class Player extends Actor {
       this.z += this.vz * dt;
       resolveCircle(this, 0.38, obstacles);
       resolveCircle(this, 0.38, roadVehicles);
+      this.constrain?.(this);
       if (sp > 0.6) this.rot = angleLerp(this.rot, Math.atan2(this.vx, this.vz), dt * 14);
 
     } else {
@@ -426,6 +434,7 @@ export class Player extends Actor {
       }
       if (hitCar) resolveCircle(this, .38, obstacles);
     }
+    this.constrain?.(this);
     const distance = THREE.MathUtils.clamp((this.x-startX)*dx+(this.z-startZ)*dz,Math.min(0,next*dt),Math.max(0,next*dt));
     const velocity = dt > 0 ? distance / dt : 0;
     const actual=Math.abs(velocity);

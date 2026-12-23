@@ -187,10 +187,10 @@ function bakeSpill() {
   spillDirty = false;
 }
 
-// Static world meshes already provide their world position and normal for snow shading.
 /** Lamplight fades out by this height above sea level. A hilly map raises it. */
 export const spillCeiling = { value: 5 };
 
+// Static world meshes already provide their world position and normal for snow shading.
 export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUniforms) {
   Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity, uSpillTop: spillCeiling });
   shader.fragmentShader = shader.fragmentShader

@@ -9,7 +9,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 
 | Phase | State | Checkpoint |
 |---|---|---|
-| 1. Master plan, connected roads and paths, playable loop | in progress | |
+| 1. Master plan, connected roads and paths, playable loop | playable; acceptance tests and clearance fixes in progress | early checkpoint |
 | 2. Downtown blocks, plazas, old town lanes, one dressed block | not started | |
 | 3. Every shop redesigned and placed | not started | |
 | 4. Neighbourhoods and homes | not started | |
@@ -24,3 +24,20 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 13. Save and room migration, multiplayer, regression | not started | |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
+
+## Phase 1
+
+Playable: spawn by the park, walk, cycle, drive, take the map, pick a place, follow the arrows, resume on reload.
+Checked with real keys at the early checkpoint: get in, drive, brake, get out, walk, cycle, map, guidance, resume.
+The original world still opens and its save is untouched. The production build contains no valley code.
+
+- [ ] Terrain intrusion on the full road width (4 of 98,793 samples, worst 0.17 m on the east hairpins)
+- [ ] Automated acceptance test: lanes, junction turns, heights, endpoints, two approaches to each district
+- [ ] Walk, cycle and drive the loop both ways without a jump in position
+- [ ] Traffic soak: no overlaps, no stuck queues
+- [ ] Night, rain and phone review of every district
+- [ ] Overhead plan and street previews in the docs
+
+**Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z`), `quiet` (no traffic).
+**Keys:** WASD or drag, Shift sprint, F car, B bicycle, R reverse, Space brake, M map, C camera.

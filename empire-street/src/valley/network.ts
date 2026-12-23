@@ -155,7 +155,8 @@ function polygonDistance(p: number[], x: number, z: number) {
 function corner(x0: number, z0: number, ux: number, uz: number, x1: number, z1: number, vx: number, vz: number) {
   const chord = Math.hypot(x1 - x0, z1 - z0), k = 0.39 * chord;
   const out: number[] = [];
-  const N = chord < 1 ? 2 : 8;
+  // Always the same count, so that a corner's kerb and its outer edge can be joined point for point.
+  const N = 8;
   for (let i = 0; i <= N; i++) {
     const t = i / N, m = 1 - t;
     const a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, d = t * t * t;
