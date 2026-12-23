@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+import { SUN, Trail, WORLD, canopyTexture, jungle, shared } from './shading.js';
+import { Terrain, WATER, buildGround, buildRing, buildRoots, streamHalf, streamX } from './terrain.js';
+import { Flora, loadAssets } from './flora.js';
+import { Python } from './python.js';
+import { TAU, clamp, damp, fbm, lerp, noise, random, smooth } from './util.js';
+
+export const TIERS = [
+  { name: 'low', dpr: .8, shadow: 1024, grass: .34, plants: .55, reach: .72, rings: 190, motes: 60 },
+  { name: 'medium', dpr: 1.15, shadow: 1536, grass: .62, plants: .8, reach: .86, rings: 240, motes: 140 },
+  { name: 'high', dpr: 1.7, shadow: 2048, grass: 1, plants: 1, reach: 1, rings: 300, motes: 240 }
+];
+
+function waterNormals() {
+  const n = 256, c = document.createElement('canvas'), g = c.getContext('2d'), im = g.createImageData(n, n), h = new Float32Array(n * n), rnd = random(2), waves = Array.from({ length: 34 }, () => [Math.round(rnd.range(-9, 9)), Math.round(rnd.range(-9, 9)), rnd() * TAU]);
+  c.width = c.height = n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (const w of waves) v += Math.sin((x * w[0] + y * w[1]) / n * TAU + w[2]) / (2 + Math.hypot(w[0], w[1])); h[y * n + x] = v; }
+  const at = (x, y) => h[(y + n) % n * n + (x + n) % n];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, a = (at(x - 1, y) - at(x + 1, y)) * 5, b = (at(x, y - 1) - at(x, y + 1)) * 5, l = 1 / Math.hypot(a, b, 1); im.data[i] = 127 + a * l * 127; im.data[i + 1] = 127 + b * l * 127; im.data[i + 2] = 127 + l * 127; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function environment(renderer) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), rnd = random(8); c.width = 512; c.height = 256;
+  const f = g.createLinearGradient(0, 0, 0, 256); f.addColorStop(0, '#8fae86'); f.addColorStop(.35, '#4e6b45'); f.addColorStop(.52, '#26361f'); f.addColorStop(1, '#17130b'); g.fillStyle = f; g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 420; i++) { const y = Math.pow(rnd(), 1.2) * 130, r = rnd.range(3, 15); g.fillStyle = rnd() < .36 ? `rgba(240,250,220,${rnd.range(.3, .95)})` : `rgba(18,38,12,${rnd.range(.3, .7)})`; g.beginPath(); g.ellipse(rnd() * 512, y, r, r * .6, rnd() * 3, 0, TAU); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  const p = new THREE.PMREMGenerator(renderer), out = p.fromEquirectangular(t).texture; t.dispose(); p.dispose(); return out;
+}
+
+class Water {
+  constructor(tex) {
+    const pos = [], index = [], rows = 160, cols = 8;
+    for (let i = 0; i <= rows; i++) { const z = (i / rows - .5) * WORLD; for (let j = 0; j <= cols; j++) pos.push(streamX(z) + (j / cols * 2 - 1) * (streamHalf(z) + 2.6), WATER, z); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j; index.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals();
+    this.rings = Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, 9, 0)); this.next = 0;
+    this.mesh = new THREE.Mesh(g, jungle(new THREE.MeshStandardMaterial({ color: 0x2c3a24, transparent: true, roughness: .07, metalness: 0, envMapIntensity: 1.35, depthWrite: false }), {
+      tag: 'water', uniforms: { uWaves: { value: waterNormals() }, uRings: { value: this.rings } },
+      vertexHead: 'varying vec3 vW;', vertex: 'vW = position;',
+      fragmentHead: 'uniform sampler2D uWaves, uHeight; uniform vec4 uRings[14]; varying vec3 vW; float jDepth, jFoam;',
+      color: /* glsl */`{ float h = texture2D(uHeight, (vW.xz / ${WORLD}. + .5) * (256. / 257.) + .5 / 257.).r; jDepth = vW.y - h;
+        if (jDepth < .004) discard;
+        float n = texture2D(uWaves, vW.xz * .21 + vec2(0., -uTime * .06)).r; jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .10) * .42;
+        diffuseColor.rgb = mix(vec3(.13, .14, .07), vec3(.03, .075, .055), smoothstep(.05, .42, jDepth)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .46, .36), jFoam);
+        diffuseColor.a = smoothstep(0., .07, jDepth) * mix(.22, .58, smoothstep(.04, .45, jDepth)); }`,
+      normal: /* glsl */`{ vec2 p = vW.xz; vec3 a = texture2D(uWaves, p * .16 + vec2(.015, -.085) * uTime).xyz * 2. - 1., b = texture2D(uWaves, p.yx * .34 + vec2(-.13, .03) * uTime).xyz * 2. - 1.;
+        vec2 s = a.xy * .20 + b.xy * .14;
+        for (int i = 0; i < 14; i++) { vec4 r = uRings[i]; if (r.z > 2.6) continue; vec2 d = p - r.xy; float l = length(d), w = l - r.z * 1.55; s += d / max(l, .05) * cos(w * 9.) * exp(-w * w * 5.) * r.w * exp(-r.z * 1.5) * 1.1; }
+        normal = normalize((viewMatrix * vec4(-s.x, 1., -s.y, 0.)).xyz); }`
+    }));
+    this.mesh.receiveShadow = true; this.mesh.renderOrder = 2;
+  }
+  ripple(x, z, strength) { this.rings[this.next].set(x, z, 0, strength); this.next = (this.next + 1) % 14; }
+  update(dt) { for (const r of this.rings) r.z += dt; }
+}
+
+class Butterflies {
+  constructor(scene, count = 12) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128;
+    const wing = (path, a) => { g.beginPath(); path(); g.closePath(); g.fillStyle = '#0b0c12'; g.fill(); g.save(); g.clip(); const f = g.createRadialGradient(10, 62, 4, 30, 62, a); f.addColorStop(0, '#0d3f9e'); f.addColorStop(.45, '#1f7df2'); f.addColorStop(.72, '#46b4ff'); f.addColorStop(.86, '#0c1c44'); f.addColorStop(1, '#08090d'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(6,14,40,.5)'; g.lineWidth = 1.4; for (let i = -4; i < 6; i++) { g.beginPath(); g.moveTo(4, 62); g.lineTo(124, 62 + i * 20); g.stroke(); } g.restore(); };
+    wing(() => { g.moveTo(2, 62); g.bezierCurveTo(30, 6, 96, -4, 122, 12); g.bezierCurveTo(124, 40, 84, 66, 2, 68); }, 108); wing(() => { g.moveTo(2, 62); g.bezierCurveTo(60, 60, 104, 66, 96, 98); g.bezierCurveTo(74, 128, 26, 118, 2, 70); }, 88);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+    const geo = new THREE.BufferGeometry(), v = [], u = [], ix = [];
+    for (const e of [-1, 1]) { const at = v.length / 3; v.push(0, 0, .5, e, 0, .5, 0, 0, -.5, e, 0, -.5); u.push(0, 1, 1, 1, 0, 0, 1, 0); ix.push(at, at + 2, at + 1, at + 1, at + 2, at + 3); }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); geo.setIndex(ix); geo.computeVertexNormals();
+    const phase = new Float32Array(count); geo.setAttribute('aFlap', new THREE.InstancedBufferAttribute(phase, 1).setUsage(THREE.DynamicDrawUsage)); this.phase = phase;
+    const mat = jungle(new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, alphaTest: .5, roughness: .3, emissive: 0x0a2a66, emissiveMap: map, emissiveIntensity: .9 }), { tag: 'butterfly', vertexHead: 'attribute float aFlap;', vertex: 'transformed = vec3(cos(aFlap) * transformed.x, sin(aFlap) * abs(transformed.x), transformed.z);' });
+    this.mesh = new THREE.InstancedMesh(geo, mat, count); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.customDepthMaterial = mat.userData.depth; scene.add(this.mesh);
+    const rnd = random(6); this.list = Array.from({ length: count }, () => ({ a: rnd() * TAU, x: rnd.range(-22, 22), z: rnd.range(-14, 14), y: rnd.range(1, 2.6), t: rnd() * 50, flap: 0 }));
+  }
+  update(dt, focus, terrain) {
+    const m = new THREE.Object3D(); m.rotation.order = 'YXZ';
+    this.list.forEach((b, i) => {
+      b.t += dt; const glide = smooth(.2, .7, noise(b.t * .6, i)); b.flap += dt * lerp(19, 3, glide); this.phase[i] = lerp(Math.sin(b.flap) * 1.15 + .3, .32, glide * .8);
+      b.a += noise(b.t * .55, i * 7) * dt * 3.4; const far = Math.hypot(b.x - focus.x, b.z - focus.z); if (far > 15) b.a += Math.sin(Math.atan2(focus.z - b.z, focus.x - b.x) - b.a) * dt * 2.4; if (far > 36) { b.x = focus.x + Math.cos(i * 2.4) * 24; b.z = focus.z + Math.sin(i * 2.4) * 24; }
+      b.x += Math.cos(b.a) * dt * 2.1; b.z += Math.sin(b.a) * dt * 2.1; const y = Math.max(terrain.groundHeight(b.x, b.z), WATER) + 1.5 + noise(b.t * .4, i * 3) * 1.2 + Math.sin(b.flap) * .05;
+      b.y = damp(b.y, y, 3, dt); m.position.set(b.x, b.y, b.z); m.rotation.set(-.2, Math.PI / 2 - b.a, 0); m.scale.setScalar(.28 + (i % 4) * .04); m.updateMatrix(); this.mesh.setMatrixAt(i, m.matrix);
+    });
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.geometry.attributes.aFlap.needsUpdate = true;
+  }
+}
+
+function air(scene) {
+  const n = 240, rnd = random(14), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = rnd() * 26; p[i * 3 + 1] = rnd.range(.2, 7); p[i * 3 + 2] = rnd() * 26; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const u = { uTime: shared.uTime, uGobo: shared.uGobo, uSun: shared.uSun, uAt: { value: new THREE.Vector3() }, uScale: { value: 1 } };
+  const motes = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uTime, uScale; uniform vec3 uAt, uSun; uniform sampler2D uGobo; varying float vA;
+      void main() { vec3 q = position + vec3(sin(uTime * .21 + position.z) * .8, sin(uTime * .33 + position.x * 3.) * .5, cos(uTime * .17 + position.x) * .8); q.xz = uAt.xz + mod(q.xz - uAt.xz, 26.) - 13.;
+        vec2 s = q.xz - uSun.xz / uSun.y * q.y; vA = smoothstep(.2, .8, textureLod(uGobo, s / 38., 2.).r) * (.4 + .6 * sin(uTime * 1.3 + position.x * 9.) * .5 + .3); vec4 v = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uScale * (.6 + fract(position.x * 7.)) / -v.z; }`,
+    fragmentShader: 'varying float vA; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .95, .7) * vA * smoothstep(.5, .05, d) * .55, 1.); }' }));
+  motes.frustumCulled = false; scene.add(motes);
+  const sg = new THREE.PlaneGeometry(1, 1), shafts = new THREE.InstancedMesh(sg, new THREE.ShaderMaterial({ uniforms: { ...u, uShow: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform vec3 uSun; varying vec2 vUv; varying float vId; uniform sampler2D uGobo; varying float vFar;
+      void main() { vec3 o = instanceMatrix[3].xyz; float w = instanceMatrix[0].x; vUv = uv; vId = o.x; vec3 up = normalize(uSun), to = cameraPosition - o; vec3 side = normalize(cross(up, to));
+        vec3 q = o + up * uv.y * 24. + side * (uv.x - .5) * w * (1. + uv.y * .5); vec4 v = viewMatrix * vec4(q, 1.); vFar = smoothstep(4., 11., -v.z); gl_Position = projectionMatrix * v; }`,
+    fragmentShader: 'uniform float uTime, uShow; varying vec2 vUv; varying float vId, vFar; void main() { float x = abs(vUv.x - .5) * 2., s = .75 + .25 * sin(vUv.x * 17. + vId + uTime * .2); float a = smoothstep(1., .1, x) * s * smoothstep(0., .1, vUv.y) * smoothstep(1., .25, vUv.y) * vFar * (.7 + .3 * sin(uTime * .3 + vId * 3.)); gl_FragColor = vec4(vec3(.95, .92, .62) * a * .085 * uShow, 1.); }' }), 40);
+  const m = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { m.makeScale(rnd.range(.8, 2.8), 1, 1); m.setPosition(rnd.range(-50, 50), 0, rnd.range(-50, 50)); shafts.setMatrixAt(i, m); } shafts.frustumCulled = false; shafts.renderOrder = 4; scene.add(shafts);
+  return { motes, shafts, at: u.uAt.value, scale: u.uScale };
+}
+
+export class World {
+  constructor(canvas, tier) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.22; this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x4a6446); this.scene.fog = new THREE.FogExp2(0x4a6446, .02);
+    this.camera = new THREE.PerspectiveCamera(46, 1, .3, 170); this.focus = new THREE.Vector3(); this.tier = tier; this.quality = TIERS[tier]; this.time = 0;
+  }
+  async load(base, onProgress) {
+    const { scene, renderer } = this; shared.uGobo.value = canopyTexture();
+    this.assets = await loadAssets(base, onProgress); const { tex } = this.assets;
+    scene.environment = environment(renderer); scene.environmentIntensity = .62;
+    this.sun = new THREE.DirectionalLight(0xffe7b4, 5.4); this.sun.castShadow = true; this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .035; scene.add(this.sun, this.sun.target);
+    scene.add(new THREE.HemisphereLight(0xb9d6b4, 0x4a4426, 2.3));
+    this.terrain = new Terrain(); this.trail = new Trail();
+    const ground = buildGround(this.terrain, tex); scene.add(ground, buildRoots(this.terrain, tex)); this.ring = buildRing(this.terrain, tex); scene.add(this.ring);
+    this.flora = new Flora(scene, this.terrain, this.assets); this.water = new Water(tex); scene.add(this.water.mesh);
+    this.python = new Python(scene, this.terrain, this.trail); this.butterflies = new Butterflies(scene); this.air = air(scene);
+    this.setTier(this.tier, true);
+  }
+  setTier(i, force) {
+    i = clamp(i, 0, 2); if (i === this.tier && !force) return; this.tier = i; const q = this.quality = TIERS[i]; if (this.flora) this.flora.x = 1e9;
+    this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
+  }
+  resize(w = this.w, h = this.h) {
+    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05;
+  }
+  // The sun's shadow volume follows the action and snaps to texels so shadows never crawl.
+  light(x, z, span) {
+    const s = this.sun, c = s.shadow.camera; if (c.right !== span) { c.left = c.bottom = -span; c.right = c.top = span; c.near = 1; c.far = 90; c.updateProjectionMatrix(); }
+    const k = span * 2 / this.quality.shadow, dir = SUN, right = new THREE.Vector3(0, 0, 1).cross(dir).normalize(), up = dir.clone().cross(right), p = new THREE.Vector3(x, 0, z), a = Math.round(p.dot(right) / k) * k, b = Math.round(p.dot(up) / k) * k;
+    s.target.position.copy(right).multiplyScalar(a).addScaledVector(up, b); s.position.copy(s.target.position).addScaledVector(dir, 48); s.shadow.camera.up.copy(up);
+  }
+  update(dt, focus, span) {
+    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); this.trail.update(dt); this.water.update(dt); this.butterflies.update(dt, focus, this.terrain); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
+  }
+  render() {
+    this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);
+  }
+}

@@ -76,7 +76,7 @@
   const searchLabel = $('[data-lx-search-label]');
 
   if (searchBox && input && panel && list) {
-    const popular = ['Cube Studio', 'Canvas Studio', 'Growth Diagnostic', 'PDF Merger', 'Image Converter', 'Snake Circuit'];
+    const popular = ['Cube Studio', 'Canvas Studio', 'Growth Diagnostic', 'PDF Merger', 'Image Converter', 'Snake — Into the Wild'];
     const stopWords = new Set(['a', 'an', 'and', 'the', 'my', 'me', 'i', 'to', 'for', 'of', 'with', 'some', 'please', 'want', 'need', 'how', 'do', 'can', 'in', 'on', 'into', 'from', 'this', 'it', 'is']);
     let results = [];
     let active = -1;

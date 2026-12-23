@@ -1,0 +1,245 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { WORLD, jungle, shared } from './shading.js';
+import { clamp, fbm, lerp, noise, random, smooth, TAU } from './util.js';
+
+export const ARENA = { x: 18, z: 12, corner: 5 };
+export const RANGE = 60;
+export const WATER = -.24;
+const G = 257, S = 1024;
+
+export const streamX = (z) => 7.5 + 4.6 * Math.sin(z * .062) + 1.7 * Math.sin(z * .16 + 1);
+export const streamHalf = (z) => 2.35 + .5 * Math.sin(z * .13 + 2);
+export function streamDistance(x, z) { const s = (streamX(z + .5) - streamX(z - .5)); return Math.abs(x - streamX(z)) / Math.sqrt(1 + s * s) - streamHalf(z); }
+// Signed distance to the Classic clearing (rounded rectangle); negative inside.
+export function arenaDistance(x, z) {
+  const qx = Math.abs(x) - ARENA.x + ARENA.corner, qz = Math.abs(z) - ARENA.z + ARENA.corner;
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - ARENA.corner;
+}
+
+function groundAt(x, z) {
+  const d = streamDistance(x, z), a = arenaDistance(x, z);
+  let h = .34 + fbm(x * .055, z * .055, 3) * lerp(.45, 1.7, smooth(0, 14, a)) + fbm(x * .22 + 40, z * .22, 2) * .24;
+  h = Math.max(h, .06 + h * .25);
+  const edge = Math.hypot(x, z);
+  h += smooth(RANGE - 6, RANGE + 12, edge) * 3.2;
+  const bed = -.62 + noise(x * .5, z * .5) * .07;
+  return lerp(bed, h, smooth(-1.5, 1.1, d + noise(x * .35, z * .35) * .35));
+}
+
+export class Terrain {
+  constructor() {
+    this.ground = new Float32Array(G * G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) this.ground[j * G + i] = groundAt((i / (G - 1) - .5) * WORLD, (j / (G - 1) - .5) * WORLD);
+    this.top = new Float32Array(S * S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) this.top[j * S + i] = this.groundHeight((i / (S - 1) - .5) * WORLD, (j / (S - 1) - .5) * WORLD);
+    this.solids = [];
+    this.layout();
+  }
+
+  static sample(map, n, x, z) {
+    const u = clamp((x / WORLD + .5) * (n - 1), 0, n - 1.001), v = clamp((z / WORLD + .5) * (n - 1), 0, n - 1.001);
+    const i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * n + i;
+    return (map[k] * (1 - fu) + map[k + 1] * fu) * (1 - fv) + (map[k + n] * (1 - fu) + map[k + n + 1] * fu) * fv;
+  }
+  groundHeight(x, z) { return Terrain.sample(this.ground, G, x, z); }
+  height(x, z) { return Terrain.sample(this.top, S, x, z); }
+
+  stamp(x, y, z, r) {
+    const k = (S - 1) / WORLD, cx = (x / WORLD + .5) * (S - 1), cz = (z / WORLD + .5) * (S - 1), rr = r * k;
+    for (let j = Math.max(0, Math.ceil(cz - rr)); j <= Math.min(S - 1, cz + rr); j++) for (let i = Math.max(0, Math.ceil(cx - rr)); i <= Math.min(S - 1, cx + rr); i++) {
+      const d2 = (i - cx) ** 2 + (j - cz) ** 2;
+      if (d2 < rr * rr) { const at = j * S + i; this.top[at] = Math.max(this.top[at], y + Math.sqrt(rr * rr - d2) / k); }
+    }
+  }
+
+  layout() {
+    const rnd = random(77);
+    const clear = (x, z, r, list) => list.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+    this.trees = []; this.cover = []; this.rocks = [];
+    // Framing trees close to the clearing, then a looser stand through the rest of the forest.
+    const place = (x, z, r) => { if (arenaDistance(x, z) > r + 1.6 && streamDistance(x, z) > r + .6 && clear(x, z, r + 2.6, this.trees)) this.trees.push({ x, z, r, kind: Math.floor(rnd() * 3), turn: rnd() * TAU, tall: rnd.range(.9, 1.2) }); };
+    for (let i = 0; i < 70; i++) { const a = rnd() * TAU, e = rnd.range(3, 9); place(Math.cos(a) * (ARENA.x + e), Math.sin(a) * (ARENA.z + e), rnd.range(.8, 1.6)); }
+    for (let i = 0; i < 260; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * RANGE; place(Math.cos(a) * d, Math.sin(a) * d, rnd.range(.8, 2)); }
+    for (let i = 0; i < 90; i++) { const a = i / 90 * TAU, d = RANGE + rnd.range(1, 11); place(Math.cos(a) * d, Math.sin(a) * d, rnd.range(1, 2.2)); }
+    for (const t of this.trees) this.solids.push({ x: t.x, z: t.z, r: t.r * 1.25 });
+    // Fern thickets: the only places a hawk cannot see into.
+    for (let i = 0; i < 900 && this.cover.length < 17; i++) {
+      const a = rnd() * TAU, d = Math.sqrt(rnd()) * (RANGE - 6), x = Math.cos(a) * d, z = Math.sin(a) * d, r = rnd.range(3.6, 5);
+      if (arenaDistance(x, z) > r + .8 && streamDistance(x, z) > r + .5 && this.cover.every((o) => Math.hypot(o.x - x, o.z - z) > 15) && this.trees.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 2.2)) this.cover.push({ x, z, r });
+    }
+    for (let i = 0; i < 400 && this.rocks.length < 64; i++) {
+      const bank = rnd() < .62, z = rnd.range(-RANGE, RANGE), side = rnd() < .5 ? -1 : 1;
+      const x = bank ? streamX(z) + side * (streamHalf(z) + rnd.range(-.9, 1.6)) : rnd.range(-RANGE, RANGE), inside = arenaDistance(x, z) < 1.5;
+      const r = inside ? rnd.range(.28, .5) : rnd.range(.6, 1.9);
+      if (Math.hypot(x, z) > RANGE || (inside && !bank) || !clear(x, z, r + .5, this.trees) || !clear(x, z, r + 1, this.cover) || !clear(x, z, r + .8, this.rocks)) continue;
+      this.rocks.push({ x, z, r, kind: Math.floor(rnd() * 5), turn: rnd() * TAU });
+      const y = this.groundHeight(x, z);
+      if (inside) this.stamp(x, y - r * .45, z, r * .95); else this.solids.push({ x, z, r: r * .88 });
+    }
+    this.logs = [];
+    for (let i = 0; i < 300 && this.logs.length < 9; i++) {
+      const a = rnd() * TAU, d = rnd.range(24, RANGE - 6), x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (arenaDistance(x, z) < 5 || streamDistance(x, z) < 4 || !clear(x, z, 4.5, this.trees) || !clear(x, z, 3, this.cover) || !clear(x, z, 3, this.rocks) || !clear(x, z, 10, this.logs)) continue;
+      const turn = rnd() * TAU, stump = this.logs.length % 3 === 2, scale = rnd.range(2.1, 2.7);
+      this.logs.push({ x, z, r: 2, turn, stump, scale });
+      if (stump) this.solids.push({ x, z, r: 1.5 });
+      else for (let k = -3; k <= 3; k++) this.solids.push({ x: x + Math.cos(turn) * k * .42 * scale, z: z - Math.sin(turn) * k * .42 * scale, r: .62 });
+    }
+    this.roots = [];
+    const root = (x, z, a, len, r, low) => {
+      const pts = [], bend = rnd.range(-.05, .05); let h = a;
+      for (let d = 0; d <= len; d += .3) {
+        const t = d / len, rr = r * Math.pow(1 - t, .75) + .035, y = this.groundHeight(x, z);
+        pts.push({ x, y: y - rr * (low ? .42 : .2) + Math.max(0, noise(d * .5 + x, z)) * rr * .6 - smooth(.8, 1, t) * rr * 1.4, z, r: rr });
+        h += bend + noise(d * .55 + a * 9, len) * .16; x += Math.cos(h) * .3; z += Math.sin(h) * .3;
+      }
+      for (const p of pts) this.stamp(p.x, p.y, p.z, p.r);
+      this.roots.push(pts);
+    };
+    for (const t of this.trees) if (Math.hypot(t.x, t.z) < RANGE) {
+      const near = arenaDistance(t.x, t.z) < 9, n = near ? 5 : 3;
+      for (let i = 0; i < n; i++) { const a = t.turn + (i + rnd.range(-.25, .25)) / n * TAU; root(t.x + Math.cos(a) * t.r * 1.15, t.z + Math.sin(a) * t.r * 1.15, a, rnd.range(3.5, near ? 11 : 7), t.r * rnd.range(.2, .3), false); }
+    }
+    root(-19, -5, .32, 15, .27, true); root(-5, 13, -1.05, 11, .25, true); root(17, 8.5, -2.75, 9, .24, true); root(-14, 13, -.9, 10, .2, true);
+  }
+
+  // Keep a circle out of trunks, boulders and logs; returns true when it had to be moved.
+  resolve(p, r) {
+    let hit = false;
+    for (const s of this.solids) {
+      const dx = p.x - s.x, dz = p.z - s.z, need = s.r + r, d2 = dx * dx + dz * dz;
+      if (d2 < need * need) { const d = Math.sqrt(d2) || .001; p.x = s.x + dx / d * need; p.z = s.z + dz / d * need; hit = true; }
+    }
+    const d = Math.hypot(p.x, p.z);
+    if (d > RANGE) { p.x *= RANGE / d; p.z *= RANGE / d; hit = true; }
+    return hit;
+  }
+  coverAt(x, z) { let v = 0; for (const c of this.cover) v = Math.max(v, smooth(c.r + .2, c.r - 1.2, Math.hypot(c.x - x, c.z - z))); return v; }
+}
+
+// Tube with a varying radius and slightly irregular section; used for roots, vines and the arena's root ring.
+export function limb(points, sides, uvScale, rough = .12) {
+  const n = points.length, pos = new Float32Array(n * (sides + 1) * 3), uv = new Float32Array(n * (sides + 1) * 2), index = [];
+  const p = (i) => points[clamp(i, 0, n - 1)], t = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(); let along = 0;
+  for (let i = 0; i < n; i++) {
+    const a = p(i - 1), b = p(i + 1), c = p(i);
+    t.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize(); up.set(0, 1, 0); if (Math.abs(t.y) > .9) up.set(1, 0, 0);
+    side.crossVectors(t, up).normalize(); up.crossVectors(side, t);
+    if (i) along += Math.hypot(c.x - p(i - 1).x, c.y - p(i - 1).y, c.z - p(i - 1).z);
+    for (let k = 0; k <= sides; k++) {
+      const th = k / sides * TAU, r = c.r * (1 + rough * (noise(Math.cos(th) * 1.4 + along * .5 + c.r * 90, Math.sin(th) * 1.4 + along * .3) + .5 * noise(Math.cos(th) * 3 + along * 1.4, Math.sin(th) * 3)));
+      const at = i * (sides + 1) + k, cs = Math.cos(th) * r, sn = Math.sin(th) * r;
+      pos[at * 3] = c.x + side.x * cs + up.x * sn; pos[at * 3 + 1] = c.y + side.y * cs + up.y * sn; pos[at * 3 + 2] = c.z + side.z * cs + up.z * sn;
+      uv[at * 2] = k / sides * Math.max(1, Math.round(c.r * TAU * uvScale)); uv[at * 2 + 1] = along * uvScale;
+      if (i < n - 1 && k < sides) { const q = at + sides + 1; index.push(at, at + 1, q, at + 1, q + 1, q); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
+  return g;
+}
+
+export const MOSS_HEAD = 'uniform sampler2D uMoss, uMossN; varying vec2 vJ; float jMoss; vec3 jUp;';
+export const mossUniforms = (tex) => ({ uMoss: { value: tex.moss_d }, uMossN: { value: tex.moss_n } });
+// Living moss gathers on the upward faces of bark and rock.
+export const mossColor = (amount, tile = '1.1') => /* glsl */`
+  { vec3 w = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); jUp = normalize((vec4(normalize(vNormal), 0.) * viewMatrix).xyz);
+    vec4 m = texture2D(uMoss, w.xz / ${tile} + w.y * .4);
+    float n = texture2D(uMoss, w.xz * .11 + w.y * .07).g;
+    jMoss = smoothstep(.15, .75, jUp.y * .9 + n * 1.5 - .55 + ${amount}) * smoothstep(.05, .5, m.g + .25);
+    diffuseColor.rgb = mix(diffuseColor.rgb, m.rgb * vec3(.95, 1.12, .62), jMoss); }`;
+
+export function buildGround(terrain, tex) {
+  const g = new THREE.PlaneGeometry(WORLD, WORLD, G - 1, G - 1); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, mix = new Float32Array(G * G * 3), field = new Uint16Array(G * G * 4), half = THREE.DataUtils.toHalfFloat;
+  for (let i = 0; i < G * G; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = terrain.ground[i], d = streamDistance(x, z), a = arenaDistance(x, z);
+    p.setY(i, y);
+    const moss = smooth(-.22, .16, fbm(x * .09 + 7, z * .09, 3) + smooth(4.5, .5, d) * .16 - .02);
+    mix[i * 3] = moss; mix[i * 3 + 1] = smooth(1.5, -.3, d); mix[i * 3 + 2] = .82 + .3 * fbm(x * .3, z * .3, 2);
+    // Grass: tall outside the clearing, only low tufts where Classic is played.
+    let grass = smooth(-.26, .16, fbm(x * .16 + 90, z * .16, 3) + .06) * smooth(.1, .9, d);
+    grass *= a < 0 ? .40 + .3 * smooth(-3, 0, a) : lerp(.62, 1, smooth(0, 5, a));
+    for (const t of terrain.trees) { const q = Math.hypot(t.x - x, t.z - z); if (q < t.r + 1) grass *= smooth(t.r * .9, t.r + 1, q); }
+    field[i * 4] = half(y); field[i * 4 + 1] = half(grass); field[i * 4 + 2] = half(moss); field[i * 4 + 3] = half(1);
+  }
+  g.setAttribute('aMix', new THREE.BufferAttribute(mix, 3)); g.computeVertexNormals();
+  const heights = new THREE.DataTexture(field, G, G, THREE.RGBAFormat, THREE.HalfFloatType);
+  heights.minFilter = heights.magFilter = THREE.LinearFilter; heights.needsUpdate = true; shared.uHeight.value = heights;
+  const uv = g.attributes.uv; for (let i = 0; i < G * G; i++) uv.setXY(i, p.getX(i) / 7.5, p.getZ(i) / 7.5);
+  const m = new THREE.MeshStandardMaterial({ map: tex.ground_d, normalMap: tex.ground_n, roughness: .96, normalScale: new THREE.Vector2(1, 1) });
+  jungle(m, {
+    tag: 'ground', uniforms: mossUniforms(tex),
+    vertexHead: 'attribute vec3 aMix; varying vec3 vMix;', vertex: 'vMix = aMix;',
+    fragmentHead: 'uniform sampler2D uMoss, uMossN; varying vec3 vMix; float jMoss;',
+    color: /* glsl */`{
+      vec2 q = mat2(.8, -.6, .6, .8) * vMapUv * .43 + .3;
+      vec3 far = texture2D(map, q).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, far, .32);
+      vec3 m = texture2D(uMoss, vMapUv * 2.1).rgb;
+      jMoss = smoothstep(.32, .68, vMix.x + (m.g - .3) * .9 - dot(diffuseColor.rgb, vec3(.5)) * .5);
+      diffuseColor.rgb = mix(diffuseColor.rgb, m * vec3(1.0, 1.32, .62), jMoss * .92);
+      diffuseColor.rgb *= vMix.z * mix(1., .62, vMix.y); }`,
+    rough: 'roughnessFactor = mix(roughnessFactor, .42, vMix.y);',
+    normal: 'normal = normalize(tbn * (mix(texture2D(normalMap, vNormalMapUv).xyz, texture2D(uMossN, vNormalMapUv * 2.1).xyz, jMoss) * 2. - 1.));'
+  });
+  return tiled(g, m, 6, false);
+}
+
+export function barkMaterial(tex, amount = '.0', cut = true, tag = 'bark') {
+  return jungle(new THREE.MeshStandardMaterial({ map: tex.bark_d, normalMap: tex.bark_n, roughness: .92 }), {
+    tag: tag + amount, cut, uniforms: mossUniforms(tex), fragmentHead: MOSS_HEAD.replace('varying vec2 vJ;', ''), color: mossColor(amount) });
+}
+
+// Splits a world-sized mesh into tiles that share one set of vertices, so whatever is off screen is never drawn.
+export function tiled(geometry, material, count, castShadow) {
+  const p = geometry.attributes.position.array, idx = geometry.index.array, bins = Array.from({ length: count * count }, () => []), group = new THREE.Group();
+  for (let i = 0; i < idx.length; i += 3) {
+    const cell = (o) => clamp(((p[idx[i] * 3 + o] + p[idx[i + 1] * 3 + o] + p[idx[i + 2] * 3 + o]) / 3 / WORLD + .5) * count | 0, 0, count - 1);
+    bins[cell(2) * count + cell(0)].push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  for (const bin of bins) {
+    if (!bin.length) continue;
+    const g = new THREE.BufferGeometry(), box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]);
+    g.setIndex(bin); for (const i of bin) box.expandByPoint(v.fromArray(p, i * 3)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(g, material); mesh.castShadow = castShadow; mesh.receiveShadow = true; group.add(mesh);
+  }
+  return group;
+}
+
+export function buildRoots(terrain, tex) {
+  return tiled(mergeGeometries(terrain.roots.map((pts) => limb(pts, 7, .45))), barkMaterial(tex, '.12', false, 'root'), 6, true);
+}
+
+// Classic's edge: a tangle of moss-covered roots around the clearing.
+export function buildRing(terrain, tex) {
+  const parts = [], rnd = random(12), at = (t, out) => {
+    const sx = ARENA.x - ARENA.corner, sz = ARENA.z - ARENA.corner, c = ARENA.corner, arc = c * Math.PI / 2, total = 4 * (sx + sz) + 4 * arc;
+    let d = ((t % 1) + 1) % 1 * total;
+    const legs = [[2 * sz, 1, 0, 0, 1], [arc, 1, 1, 0], [2 * sx, 0, 1, -1, 0], [arc, -1, 1, 1], [2 * sz, -1, 0, 0, -1], [arc, -1, -1, 2], [2 * sx, 0, -1, 1, 0], [arc, 1, -1, 3]];
+    for (const l of legs) {
+      if (d > l[0]) { d -= l[0]; continue; }
+      if (l.length === 5) return [l[1] * (ARENA.x + out) + l[3] * (d - sx), l[2] * (ARENA.z + out) + l[4] * (d - sz)];
+      const a = (l[3] + d / arc) * Math.PI / 2; return [l[1] * sx + Math.cos(a) * (c + out), l[2] * sz + Math.sin(a) * (c + out)];
+    }
+    return [ARENA.x, 0];
+  };
+  for (let k = 0; k < 3; k++) {
+    const pts = [], n = 300, base = [.5, .3, .24][k];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, w = Math.sin(t * TAU * (5 + k * 2) + k * 2) * (k ? .42 : .14), [x, z] = at(t, .75 + (k - .6) * .24 + w), y = Math.max(terrain.groundHeight(x, z), WATER - .1);
+      pts.push({ x, z, y: y + base * .35 + (k ? .22 + .3 * Math.sin(t * TAU * (7 + k * 3) + k) : 0), r: base * (1 + .28 * Math.sin(t * TAU * 6 + k) * Math.cos(t * TAU)) });
+    }
+    parts.push(limb(pts, 10, .4, .2));
+  }
+  for (let i = 0; i < 40; i++) {
+    const t = rnd(), [x, z] = at(t, .8), a = rnd() * TAU, len = rnd.range(1.2, 2.6), pts = [];
+    const y = Math.max(terrain.groundHeight(x, z), WATER) + .35;
+    for (let j = 0; j <= 7; j++) { const q = j / 7 - .5; pts.push({ x: x + Math.cos(a) * q * len, z: z + Math.sin(a) * q * len * .6, y: y - q * q * 2.4 + .1, r: .13 * (1 - Math.abs(q)) + .03 }); }
+    parts.push(limb(pts, 6, .6));
+  }
+  const mesh = new THREE.Mesh(mergeGeometries(parts), barkMaterial(tex, '.34', false, 'ring'));
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}

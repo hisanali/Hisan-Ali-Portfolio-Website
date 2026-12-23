@@ -1,0 +1,117 @@
+import * as THREE from 'three';
+import { shared } from './shading.js';
+import { ARENA, RANGE, WATER, arenaDistance, streamDistance, streamX } from './terrain.js';
+import { Hawk, Prey } from './critters.js';
+import { TAU, clamp, damp, lerp, smooth, wrap } from './util.js';
+
+class Mode {
+  constructor(world, sound, tell, name) { this.name = name; this.world = world; this.python = world.python; this.terrain = world.terrain; this.sound = sound; this.tell = tell; this.prey = []; this.time = 0; this.score = 0; this.eaten = 0; this.over = null; this.wet = 0; }
+  spawn(kind, x, z) { const p = new Prey(this.world.scene, this.terrain, kind); if (this.name === 'classic') p.group.scale.multiplyScalar(1.7); p.place(x, z); this.prey.push(p); return p; }
+  dispose() { this.prey.forEach((p) => p.remove()); this.prey = []; shared.uPools.value.forEach((v) => { v.z = 0; }); shared.uHawk.value.w = 0; }
+  // Up to six sunlit pools follow the closest animals.
+  pools() { const h = this.python.pos, near = this.prey.map((p) => [Math.hypot(p.x - h.x, p.z - h.z), p]).sort((a, b) => a[0] - b[0]); shared.uPools.value.forEach((v, i) => { const p = near[i]?.[1]; if (p) v.set(p.x, p.z, this.name === 'classic' ? 1.35 : .5); else v.z = 0; }); }
+  capture(p) { this.prey.splice(this.prey.indexOf(p), 1); p.remove(); this.eaten++; const mouse = p.kind === 'mouse'; this.python.swallow(mouse ? .5 : .36); this.sound.gulp(p.x, p.z); return mouse; }
+  end(reason) { if (this.over) return; this.over = reason; this.python.liftTo = 0; this.python.mouthTo = 0; this.sound.thud(); this.tell('over', reason); }
+  stream(dt) {
+    const p = this.python; this.wet -= dt; if (this.wet > 0 || p.speed < .4) return; this.wet = .17; const o = {}; let splash = false;
+    for (let s = 0; s < p.length; s += 2.3) { p.path(s, o); if (this.terrain.height(o.x, o.z) < WATER - .08 && Math.random() < .55) { this.world.water.ripple(o.x, o.z, .35 + p.speed * .06); if (!s) splash = true; } } if (splash) { const q = p.snout; this.sound.splash(q.x, q.z); }
+  }
+}
+
+export class Classic extends Mode {
+  constructor(...a) {
+    super(...a, 'classic'); this.python.overlap = true; this.python.reset(-11, .5, 0, 8.4); this.want = 0; this.world.ring.visible = true; this.food(3, 0);
+  }
+  open(x, z) { return arenaDistance(x, z) < -1.9 && streamDistance(x, z) > .5; }
+  food(px, pz) {
+    let x = px, z = pz;
+    for (let i = 0; i < 200 && (px == null || i); i++) { x = (Math.random() * 2 - 1) * ARENA.x; z = (Math.random() * 2 - 1) * ARENA.z; const h = this.python.pos; if (this.open(x, z) && Math.hypot(x - h.x, z - h.z) > 6 && !this.python.touches(x, z, 1.1, 0)) break; }
+    if (px != null && !this.open(px, pz)) { x = -1; z = 0; } this.spawn('frog', x, z);
+  }
+  step(dt, input) {
+    const p = this.python; if (this.over) { p.steer(dt, { want: null, speed: 0, sway: 0 }); p.dead = damp(p.dead, 1, 5, dt); p.update(dt); return; }
+    this.time += dt; if (input.angle != null) this.want = input.angle;
+    const pace = 5.1 + Math.min(3, this.eaten * .085), s0 = p.snout, near = this.prey.reduce((m, q) => Math.min(m, Math.hypot(q.x - s0.x, q.z - s0.z)), 99);
+    p.steer(dt, { want: this.want, speed: pace * (input.sprint ? 1.5 : 1), agility: 4.1 + pace * .16, sway: .40, accel: 5 }); p.mouthTo = near < 1.9 ? .55 : 0; p.update(dt);
+    for (const q of [...this.prey]) {
+      q.update(dt, null, (x, z) => this.open(x, z) && !p.touches(x, z, .6, 0), true); if (q.hop && !q.heard) { q.heard = true; this.sound.hop(q.x, q.z); } if (!q.hop) q.heard = false;
+      const s = p.snout; if (Math.hypot(q.x - s.x, q.z - s.z) < .62 + p.girth) { const mouse = this.capture(q); this.score += mouse ? 3 : 1; p.grow(mouse ? 3.4 : 2.2); this.tell('score'); if (!mouse) { this.food(); if (this.eaten % 5 === 0) { this.food(); const f = this.prey.pop(), m = this.spawn('mouse', f.x, f.z); f.remove(); m.leaves = 11; } } }
+      else if (q.leaves && (q.leaves -= dt) <= 0) { this.prey.splice(this.prey.indexOf(q), 1); q.remove(); }
+    }
+    this.stream(dt); this.pools();
+    const s = p.snout; if (arenaDistance(s.x, s.z) > -.1) return this.end('edge');
+    if (p.touches(s.x, s.z, p.girth * .3, p.girth * 7 + 2.6)) this.end('tail');
+  }
+}
+
+const REACH = 4.6;
+export class Survival extends Mode {
+  constructor(...a) {
+    super(...a, 'survival'); this.python.reset(-9, 5, -.3, 8.6); this.world.ring.visible = false; this.energy = 100; this.want = -.3; this.idle = 0; this.strike = null; this.cool = 0; this.cover = 0; this.evaded = 0; this.coiling = 0;
+    this.hawk = new Hawk(this.world.scene); this.danger = { state: 'away', t: 26 }; this.jolt = 0;
+    this.spawn('frog', -1, 2.5); this.spawn('mouse', 1.5, -5); for (let i = 0; i < 9; i++) this.populate(12);
+  }
+  dispose() { super.dispose(); this.world.scene.remove(this.hawk.group); }
+  open = (x, z) => Math.hypot(x, z) < RANGE - 3 && streamDistance(x, z) > .3 && this.terrain.solids.every((s) => Math.hypot(s.x - x, s.z - z) > s.r + .7);
+  populate(min = 20) {
+    const h = this.python.pos; for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, d = min + Math.random() * 17, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; if (this.open(x, z) && this.prey.every((p) => Math.hypot(p.x - x, p.z - z) > 6)) { const frogs = this.prey.filter((p) => p.kind === 'frog').length; this.spawn(frogs < 7 && (this.prey.length - frogs >= 4 || Math.random() < .64) ? 'frog' : 'mouse', x, z); return; } }
+  }
+  target() { const p = this.python, s = p.snout; let best = null, score = 1e9; for (const q of this.prey) { const d = Math.hypot(q.x - s.x, q.z - s.z), off = Math.abs(wrap(Math.atan2(q.z - p.pos.z, q.x - p.pos.x) - p.headYaw)); if (d > REACH + 1.4 || off > .75) continue; if (d + off * 4 < score) { score = d + off * 4; best = q; } } return best; }
+  // Coil, launch, and gather the body up again. The body behind the neck holds its ground throughout.
+  striking(dt) {
+    const k = this.strike, p = this.python; k.t += dt;
+    if (k.phase === 'load') {
+      if (k.aim) { const o = k.aim, a = Math.atan2(o.z - p.pos.z, o.x - p.pos.x); p.travel = p.heading = p.travel + clamp(wrap(a - p.travel), -7 * dt, 7 * dt); p.lookAt = o; }
+      p.speed = damp(p.speed, 0, 9, dt); p.slack = Math.min(2.3, p.slack + dt * 14); p.liftTo = .5; p.mouthTo = k.t > .1 ? .7 : 0; if (p.speed > .2) p.steer(dt, { want: null, speed: 0, sway: 0, solid: true });
+      if (k.t > .19) { k.phase = 'launch'; k.t = 0; k.moved = 0; k.from = p.length - p.slack; k.reach = k.aim && !k.aim.gone ? clamp(Math.hypot(k.aim.x - p.pos.x, k.aim.z - p.pos.z) - p.headLength * .35, 1.4, REACH + .8) : REACH; p.heading = p.travel; this.sound.strike(); }
+    } else if (k.phase === 'launch') {
+      const v = lerp(38, 22, clamp(k.moved / k.reach)), d = Math.min(v * dt, k.reach - k.moved), before = p.odometer; for (let q = 0; q < d; q += .04) p.advance(Math.cos(p.heading) * Math.min(.04, d - q), Math.sin(p.heading) * Math.min(.04, d - q), true);
+      k.moved += d; p.slack = Math.max(0, 2.3 * (1 - k.moved / k.reach * 1.1)); p.stretch = clamp((k.from + k.moved) / (p.length - p.slack), 1, 1.13); p.mouthTo = 1; p.liftTo = .28;
+      const s = p.snout; for (const q of [...this.prey]) if (Math.hypot(q.x - s.x, q.z - s.z) < 1.05) { this.feed(q); k.hit = true; k.moved = k.reach; break; }
+      if (k.moved >= k.reach - .01 || (d > .1 && p.odometer - before < d * .3)) { k.phase = 'recover'; k.t = 0; p.speed = 0; }
+    } else { p.mouthTo = k.hit && k.t < .5 ? .35 * (1 + Math.sin(k.t * 26)) * .5 : 0; p.liftTo = 0; p.lookAt = null; p.slack = damp(p.slack, 0, 9, dt); if (k.t > (k.hit ? .42 : .3)) { this.strike = null; this.cool = .22; p.mouthTo = 0; } }
+  }
+  feed(q) { const mouse = this.capture(q); this.energy = Math.min(100, this.energy + (mouse ? 36 : 24)); this.python.grow((mouse ? 1.7 : 1) * clamp(1.2 - this.python.grown / 60, .12, 1)); this.score += mouse ? 20 : 10; this.tell('score'); }
+  step(dt, input, camYaw) {
+    const p = this.python; if (this.over) { p.steer(dt, { want: null, speed: 0, sway: 0 }); p.slack = damp(p.slack, 0, 5, dt); p.dead = damp(p.dead, 1, 4, dt); p.update(dt); this.hawking(dt); return; }
+    this.time += dt; this.cool -= dt; const moving = input.angle != null, sprint = moving && input.sprint && this.energy > 4;
+    if (input.strike && !this.strike && this.cool <= 0) { this.strike = { phase: 'load', t: 0, aim: this.target() }; this.energy -= 1.2; this.idle = 0; this.coiling = 0; }
+    if (this.strike) this.striking(dt);
+    else if (moving) { this.idle = 0; this.coiling = 0; p.liftTo = 0; p.lookAt = null; this.want = camYaw + input.angle; const slow = 1 - (input.force != null ? 1 - clamp(input.force, .35, 1) : 0); p.steer(dt, { want: this.want, speed: (sprint ? 8.7 : 4.7) * slow * (1 - .12 * this.cover), agility: sprint ? 4.2 : 3.7, sway: sprint ? .42 : .56, accel: 3.4, solid: true }); }
+    else {
+      this.idle += dt; const rest = this.idle > 5 && this.coiling < p.length * .82 + 3;
+      if (rest) { this.coiling += p.speed * dt; const t = clamp(this.coiling / (p.length * .82)), radius = lerp(1.9 + p.length * .045, p.girth * 2.1, t); p.steer(dt, { want: p.travel + 1, speed: 2.1 * (1 - t * .55), agility: p.speed / radius, sway: 0, accel: 2, solid: true }); }
+      else { p.steer(dt, { want: null, speed: 0, accel: 2.4, sway: .5, solid: true }); const t = this.target(); p.lookAt = t; p.liftTo = this.idle > 1.2 ? .55 : .12; }
+    }
+    if (!this.strike) p.slack = p.slack < .01 ? 0 : damp(p.slack, 0, 9, dt);
+    p.update(dt); const s = p.snout; this.cover = this.terrain.coverAt(p.pos.x, p.pos.z);
+    for (const q of [...this.prey]) if (!this.strike && Math.hypot(q.x - s.x, q.z - s.z) < .62 + p.girth * .5) this.feed(q);
+    const threat = { x: p.pos.x, z: p.pos.z, noise: (.16 + clamp(p.speed / 4.7, 0, 1) * .5 + smooth(5, 8.5, p.speed) * 1.15 + (this.strike?.phase === 'launch' ? .4 : 0)) * (1 - this.cover * .5) };
+    this.prey.forEach((q) => { const hop = q.hop; q.update(dt, threat, this.open); if (q.hop && !hop) this.sound.hop(q.x, q.z); });
+    for (const q of [...this.prey]) if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 42) { this.prey.splice(this.prey.indexOf(q), 1); q.remove(); } if (this.prey.length < 11) this.populate(this.prey.length < 6 ? 14 : 22);
+    this.energy -= dt * (1.15 + this.time * .008 + (this.time / 170) ** 2 * .9 + (sprint ? 2.1 : 0)); this.points = (this.points || 0) + dt; if (this.points >= 1) { this.points -= 1; this.score += 1; this.tell('score'); }
+    this.jolt = Math.max(0, this.jolt - dt); this.stream(dt); this.pools(); this.hawking(dt); if (this.energy <= 0) { this.energy = 0; this.end(this.struck > 0 ? 'hawk' : 'hunger'); } this.struck = Math.max(0, (this.struck || 0) - dt);
+  }
+  // The shadow is the warning: it sweeps in, circles tighter, then the bird commits unless the python is under the ferns.
+  hawking(dt) {
+    const h = this.danger, p = this.python.pos, u = shared.uHawk.value; h.t -= dt; h.age = (h.age || 0) + dt;
+    if (h.state === 'away') { u.w = Math.max(0, u.w - dt * 1.5); if (!this.over && h.t <= 0) { h.state = 'circling'; h.t = h.total = Math.max(5.4, 7.4 - this.time * .008); h.a = Math.random() * TAU; h.age = 0; this.sound.cry(p.x + Math.cos(h.a) * 16, p.z + Math.sin(h.a) * 16); this.tell('hawk', 'warn'); } return; }
+    if (h.state === 'circling') {
+      const q = 1 - h.t / h.total, r = lerp(13, 1.7, smooth(0, .95, q)); h.a += dt * lerp(.55, 1.5, q); const x = p.x + Math.cos(h.a) * r, z = p.z + Math.sin(h.a) * r; h.x = damp(h.x ?? x, x, 6, dt); h.z = damp(h.z ?? z, z, 6, dt); u.set(h.x, h.z, -h.a, Math.min(.86, u.w + dt)); const s = shared.uSun.value, alt = 15; this.hawk.group.visible = true; this.hawk.pose(h.x + s.x / s.y * alt, alt, h.z + s.z / s.y * alt, h.a + Math.PI / 2, 0, this.time * 5); this.exposed = lerp(this.exposed ?? 1, 1 - this.cover, 1 - Math.exp(-4 * dt));
+      if (h.t <= 0) { if (this.cover > .5) { h.state = 'leaving'; h.t = 2.4; this.score += 15; this.evaded++; this.tell('score'); this.tell('hawk', 'safe'); } else { h.state = 'diving'; h.t = .62; h.fx = this.hawk.group.position.clone(); this.sound.cry(h.x, h.z); } }
+    } else if (h.state === 'diving') {
+      const q = 1 - h.t / .62, f = h.fx, yaw = Math.atan2(p.z - f.z, p.x - f.x); this.hawk.pose(lerp(f.x, p.x, q), lerp(f.y, 1.1, q * q * .4 + q * .6), lerp(f.z, p.z, q), yaw, -.9 * (1 - q), 1.2, 1 - q * .4); u.set(lerp(h.x, p.x, q), lerp(h.z, p.z, q), Math.PI / 2 - yaw, .9);
+      if (h.t <= 0) { if (this.cover > .72) { this.tell('hawk', 'safe'); this.score += 15; this.evaded++; } else if (!this.over) { this.energy -= 50; this.struck = .5; this.jolt = .5; this.sound.thud(); this.tell('hawk', 'hit'); } h.state = 'leaving'; h.t = 2.4; h.a = yaw - Math.PI / 2; h.x = p.x; h.z = p.z; h.low = true; }
+    } else {
+      const q = 1 - h.t / 2.4, d = q * q * 26 + q * 5, dir = h.a + Math.PI / 2, y = h.low ? 1.1 + q * 17 : 15; h.ox ??= h.x; h.oz ??= h.z; const x = h.ox + Math.cos(dir) * d, z = h.oz + Math.sin(dir) * d; this.hawk.pose(x, y, z, dir, h.low ? .5 : 0, this.hawk.t = (this.hawk.t || 0) + dt * 12); u.set(x, z, -h.a, Math.max(0, .85 * (1 - q)));
+      if (h.t <= 0) { this.hawk.group.visible = false; this.danger = { state: 'away', t: Math.max(15, 30 - this.time * .05) * (.8 + Math.random() * .4) }; this.tell('hawk', 'clear'); }
+    }
+  }
+  nearestCover() { const p = this.python.pos; let best = null, d = 1e9; for (const c of this.terrain.cover) { const q = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (q < d) { d = q; best = c; } } return { x: best.x, z: best.z, d }; }
+}
+
+// A calm documentary shot behind the menu.
+export class Attract extends Mode {
+  constructor(...a) { super(...a, 'attract'); this.world.ring.visible = false; this.python.reset(-4, 3, .1, 13); this.spawn('frog', 2.6, -3.2); }
+  step(dt) { const p = this.python, h = p.pos; this.time += dt; const out = Math.max(0, Math.hypot((h.x + 5) / 1.3, h.z) - 5), home = Math.atan2(-h.z, -5 - h.x), want = out > 0 ? p.travel + clamp(wrap(home - p.travel), -.5, .5) : p.travel + .25 * Math.sin(this.time * .3); p.steer(dt, { want, speed: 1.35 + .5 * Math.sin(this.time * .5), sway: .55, agility: .9, accel: 1 }); p.update(dt); this.prey.forEach((q) => q.update(dt, null, (x, z) => arenaDistance(x, z) < -2 && streamDistance(x, z) > .5 && Math.hypot(x - h.x, z - h.z) > 4, true)); this.stream(dt); this.pools(); }
+}
