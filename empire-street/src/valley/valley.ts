@@ -33,7 +33,10 @@ import { Shops } from './shops';
 import { ValleyHud } from './hud';
 
 const KEY = 'empire-valley-test';
-interface Save { v: 1; x: number; z: number; rot: number; clock: number; bike: boolean; view: CameraView; zoom: number; car?: { x: number; z: number; rot: number }; goal?: { x: number; z: number; name: string } }
+interface Parked { x: number; z: number; rot: number }
+interface Save { v: 1; x: number; z: number; rot: number; clock: number; bike: boolean; view: CameraView; zoom: number; car?: Parked; fleet?: Parked[]; goal?: { x: number; z: number; name: string } }
+/** The house cars: teal, and an old ochre. */
+const HOUSE_PAINT = [0x297780, 0xc89049];
 const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   bike: icon('<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="m6 16 4-7h5l3 7M10 9l3 7H6M15 9l-1-3h3"/>'),
@@ -46,7 +49,9 @@ const ICONS = {
 
 export class Valley {
   readonly stage: Stage; readonly input: Input; readonly net = new Network(); readonly terrain = new Terrain(this.net);
-  readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic; readonly car: PlayerCar; readonly guide: Guide;
+  readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic;
+  /** The car the player drives, out of all the cars they own. */
+  car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
   readonly map: CityMap;
   readonly folk: Folk;
   private chars: CharacterRenderer; private items: ItemPool;
@@ -74,7 +79,7 @@ export class Valley {
     this.scenery = buildScenery(this.net, this.terrain, Math.min(innerWidth, innerHeight) < 600);
     scene.add(this.scenery.group);
     this.car = new PlayerCar(this.net, this.terrain, this.scenery.solids);
-    scene.add(this.car.mesh);
+    this.fleet.push(this.car); scene.add(this.car.mesh);
     const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.scenery.flock.detail = phone ? 0.72 : 1;
     this.traffic = new Traffic(this.net, this.terrain, params.has('quiet') ? 0 : 46, this.save);
@@ -116,7 +121,8 @@ export class Valley {
     for (const lot of this.terrain.lots.all) lot.access = new Access(lot, this.net, this.terrain, this.traffic, this.traffic.hidden);
     this.shops = new Shops({
       stage, input: this.input, player: p, items: this.items, chars: this.chars,
-      vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); if (Math.hypot(this.car.x - x, this.car.z - z) < r) out.push(this.car.box); return out; },
+      vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); for (const c of this.fleet) if (Math.hypot(c.x - x, c.z - z) < r) out.push(c.box); return out; },
+      cars: () => this.fleet.map(c => c.box),
       ground: (x, z) => this.terrain.ground(x, z),
       riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
       viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
@@ -124,10 +130,13 @@ export class Valley {
     }, this.terrain.lots, floats, params);
     this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
     if (this.clockFixed) this.shops.held.clock = this.save.clock;
+    this.stock();
     this.wire();
     this.build(layer);
     this.map = new CityMap(this.ui, drawCity(this.net, this.terrain, this.scenery.lots), this.net, id => { const d = DISTRICTS.find(q => q.id === id)!; this.go(d.x, d.z, d.name); }, () => this.showMap(false));
     this.map.onPick = (x, z, reach) => {
+      const h = this.shops.lots.home;
+      if (Math.hypot(h.x - x, h.z - z) < reach) return this.goHome();
       const shop = this.shops.lots.all.map(l => ({ s: this.shops.site(l.def.id)!, d: Math.hypot(l.x - x, l.z - z) })).sort((a, b) => a.d - b.d)[0];
       if (shop && shop.d < reach) { const d = shop.s.doorFront(); return this.go(d.x, d.z, shop.s.def.name); }
       const hit = this.net.nearest(x, z, !!p.carSeat); this.go(x, z, hit?.edge.name ?? 'the marked spot');
@@ -155,10 +164,19 @@ export class Valley {
     return save;
   }
   persist() {
-    const p = this.player, c = this.car;
-    const at = p.shopExit ?? p;
-    Object.assign(this.save, { x: at.x, z: at.z, rot: p.rot, bike: p.bikeSelected, zoom: this.stage.zoom, car: { x: c.x, z: c.z, rot: c.rot }, goal: this.guide.goal });
+    const p = this.player, [first, ...others] = this.fleet;
+    const at = p.shopExit ?? this.shops.home.resting ?? p, park = (o: PlayerCar) => ({ x: o.x, z: o.z, rot: o.rot });
+    Object.assign(this.save, { x: at.x, z: at.z, rot: p.rot, bike: p.bikeSelected, zoom: this.stage.zoom, car: park(first), fleet: others.length ? others.map(park) : undefined, goal: this.guide.goal });
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
+  }
+
+  /** The two house cars come with the garage. Each is one the player can drive, and stays where it is left. */
+  private stock() {
+    if (!this.shops.home.has('car') || this.fleet.length > 1) return;
+    HOUSE_PAINT.forEach((paint, i) => {
+      const c = new PlayerCar(this.net, this.terrain, this.scenery.solids, paint), at = this.save.fleet?.[i] ?? this.shops.home.bay(i);
+      c.put(at.x, at.z, at.rot); this.fleet.push(c); this.stage.scene.add(c.mesh);
+    });
   }
 
   // ---- controls ----------------------------------------------------------------------------------
@@ -193,6 +211,7 @@ export class Valley {
   }
   say(text: string, seconds = 2.6) { this.toast.textContent = text; this.toast.classList.add('on'); this.toastUntil = performance.now() + seconds * 1000; }
   go(x: number, z: number, name: string) { this.guide.to(x, z, name); this.showMap(false); this.say(`Guiding you to ${name}`); }
+  goHome() { const g = this.shops.home.gate; this.go(g.x, g.z, this.shops.home.has('plot') ? 'your home' : 'the plot for sale'); }
   showMap(on: boolean) {
     if (on === this.map.open) return;
     this.input.enabled = !on; if (on) this.input.release();
@@ -200,8 +219,10 @@ export class Valley {
     this.map.show(on, this.player.x, this.player.z);
   }
   markers(): Marker[] {
-    const p = this.player, g = this.guide.goal, out: Marker[] = [{ kind: 'car', x: this.car.x, z: this.car.z, rot: this.car.rot, color: '#3d7ea6' }];
+    const p = this.player, g = this.guide.goal, out: Marker[] = this.fleet.map((c, i) => ({ kind: 'car', x: c.x, z: c.z, rot: c.rot, color: ['#3d7ea6', '#297780', '#c89049'][i] }));
     for (const l of this.shops.lots.all) out.unshift({ kind: 'shop', id: l.def.id, x: l.x, z: l.z, color: l.def.theme.signBg, label: l.def.name, owned: this.shops.site(l.def.id)!.owned });
+    const h = this.shops.lots.home;
+    out.unshift({ kind: 'home', id: 'home', x: h.x, z: h.z, color: '#c25b45', label: this.shops.home.has('plot') ? 'Home' : 'Plot for sale', owned: this.shops.home.has('plot') });
     if (g) out.push({ kind: 'goal', x: g.x, z: g.z, color: '#ef5b45' });
     out.push({ kind: 'player', x: p.x, z: p.z, rot: p.rot, color: '#2b2d42' });
     return out;
@@ -209,23 +230,32 @@ export class Valley {
   toggleBike() {
     const p = this.player;
     if (p.carSeat) return this.say('Park the car first');
-    if (this.shops.above) return this.say('No cycling upstairs');
+    if (this.shops.above || this.shops.home.busy) return this.say('No cycling in here');
     p.bikeSelected = !p.bikeSelected; p.vx = p.vz = 0; if (!p.bikeSelected) p.cycling = false;
   }
-  get nearCar() { return Math.hypot(this.player.x - this.car.x, this.player.z - this.car.z) < 3.6; }
+  /** The closest of the player's cars, if it is within a few steps. */
+  get nearCar() {
+    const p = this.player; let best: PlayerCar | undefined, near = 3.6;
+    for (const c of this.fleet) { const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < near && Math.abs(p.y - c.y) < 1.5) { near = d; best = c; } }
+    return best;
+  }
+  /** The player's cars that are standing still. */
+  private parked() { return this.fleet.filter(c => c !== this.car).map(c => c.box); }
   /** F gets in and out. The button also brings the car round when it is parked far away. */
   useVehicle(fetch = false) {
-    const p = this.player, c = this.car, up = this.shops.above;
+    const p = this.player, c = this.car, up = this.shops.above, home = this.shops.home;
     if (up) { if (p.sitting || up.diningSeat()) up.dine(); else if (!fetch) this.say('Take the stairs back down to the street'); return; }
+    if (home.busy || (!p.carSeat && home.spot())) { if (p.restSpot || home.spot()) home.rest(); else if (!fetch && home.level !== 'ground') this.say('Take the stairs back down first'); return; }
     if (p.carSeat) {
       if (Math.abs(c.speed) > 2.2) return this.say('Slow down to get out');
-      c.leave(p, (x, z) => { const q = { x, z }; return this.terrain.canStep(c.x, c.z, x, z) && !this.scenery.solids.push(q, 0.38) && !this.traffic.boxes(x, z, 6).some(o => pushOut(q, 0.38, o)); });
+      c.leave(p, (x, z) => { const q = { x, z }; return this.terrain.canStep(c.x, c.z, x, z) && !this.scenery.solids.push(q, 0.38) && ![...this.traffic.boxes(x, z, 6), ...home.solids(x, z), ...this.parked()].some(o => pushOut(q, 0.38, o)); });
       this.lastGood = { x: p.x, z: p.z }; this.step = 0;
       return;
     }
-    if (this.nearCar) { p.bikeSelected = p.cycling = false; c.driving = true; c.seat(p); return; }
+    const near = this.nearCar;
+    if (near) { this.car = near; p.bikeSelected = p.cycling = false; near.driving = true; near.seat(p); return; }
     if (!fetch) return this.say('Your car is parked elsewhere. Find it on the map.');
-    const at = c.space(p.x, p.z, this.traffic.boxes(p.x, p.z, 60));
+    const at = c.space(p.x, p.z, [...this.traffic.boxes(p.x, p.z, 60), ...this.parked()]);
     if (!at) return;
     c.put(at.x, at.z, at.rot); this.say('Your car is waiting at the kerb');
     // Show the way to it, unless directions to somewhere else are already running.
@@ -242,7 +272,7 @@ export class Valley {
   private constrain() {
     const p = this.player, from = this.lastGood;
     // Upstairs the rooms keep people off their own furniture.
-    if (this.shops?.above) return;
+    if (this.shops?.above || this.shops?.home.busy) return;
     if (Math.hypot(p.x - from.x, p.z - from.z) > 3) { from.x = p.x; from.z = p.z; return; }
     const wantX = p.x - from.x, wantZ = p.z - from.z;
     const attempt = (dx: number, dz: number) => {
@@ -263,14 +293,14 @@ export class Valley {
     const { player: p, stage, input, car } = this;
     this.time += dt;
     input.update();
-    this.cars = this.traffic.boxes(p.x, p.z, 12); if (!p.carSeat) this.cars.push(car.box);
+    this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.fleet) if (!p.carSeat || c !== car) this.cars.push(c.box);
     input.showReverse(!!p.carSeat || p.bikeSelected);
     const oldX = p.x, oldZ = p.z;
     if (p.carSeat) {
       car.pace = this.shops.save.settings.vehicleSpeed / 100;
-      car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, this.traffic.boxes(car.x, car.z, 14));
+      car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, [...this.traffic.boxes(car.x, car.z, 14), ...this.parked(), ...this.shops.home.solids(car.x, car.z)]);
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
-    } else if (this.shops.climb(dt)) {
+    } else if (this.shops.home.step(dt) || this.shops.climb(dt)) {
       this.lastGood.x = p.x; this.lastGood.z = p.z; this.step = 0;
     } else {
       const riding = p.bikeSelected, was = input.walkingWithKeys;
@@ -287,10 +317,11 @@ export class Valley {
       if (!moved && this.touching({ x: p.x, z: p.z })) this.constrain();
       car.braking = false;
     }
+    this.shops.home.live(dt, this.time, oldX, oldZ);
     this.people[0].x = p.x; this.people[0].z = p.z; this.people[0].r = p.carSeat ? 0 : 0.42;
-    this.traffic.update(dt, p.carSeat ? [] : this.people, [car.box, ...this.shops.vehiclesNear(p.x, p.z, 90)], p.x, p.z, this.time);
+    this.traffic.update(dt, p.carSeat ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(p.x, p.z, 90)], p.x, p.z, this.time);
     this.shops.tick(dt); this.save.clock = this.shops.save.clock;
-    this.audio.setMood(this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
+    this.audio.setMood(this.shops.home.inside() ? 'home' : this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
   // ---- drawing -----------------------------------------------------------------------------------
@@ -301,13 +332,14 @@ export class Valley {
     setNight(stage.night, stage.haloScale);
     setWet(stage.roadWetness.value);
     const lantern = this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
-    if (stage.chase) stage.followBehind(p, dt, shops.above ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
+    if (stage.chase) stage.followBehind(p, dt, shops.above || shops.home.busy ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? 0.75 : 2.7;
     this.scenery.flock.update(stage.camera, p.x, p.z);
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
-    this.car.signals();
+    for (const c of this.fleet) c.signals();
+    if (this.fleet.length < 2) this.stock();
     beginBicycleLights();
     shops.drawBefore(dt);
     chars.begin(stage.camera);
@@ -335,11 +367,11 @@ export class Valley {
     set(this.name, best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${road ? ' · ' + road.edge.name : ''}`);
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
-    const up = this.shops.above, seat = !!up && (p.sitting || !!up.diningSeat());
-    this.bikeButton.hidden ||= !!up; this.carButton.hidden = !!up && !seat;
-    set(this.carButton.querySelector('span')!, up ? p.sitting ? 'Stand up' : 'Sit down' : p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
+    const above = this.shops.above, home = this.shops.home, rest = p.carSeat ? undefined : home.spot(), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
+    this.bikeButton.hidden ||= up; this.carButton.hidden = up && !seat;
+    set(this.carButton.querySelector('span')!, up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
     this.carButton.dataset.seat = String(seat);
-    this.carButton.classList.toggle('vl-drive', !up && !p.carSeat && this.nearCar);
+    this.carButton.classList.toggle('vl-drive', !up && !p.carSeat && !!this.nearCar);
     if (a && a.turn !== 'there') {
       this.banner.hidden = false; set(this.bannerText, a.text);
       const metres = (v: number) => v < 100 ? `${Math.max(5, Math.round(v / 5) * 5)} m` : `${Math.round(v / 10) * 10} m`;

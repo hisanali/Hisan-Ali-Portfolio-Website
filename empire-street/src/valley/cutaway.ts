@@ -26,7 +26,7 @@ export class Cutaway {
   private readonly made = new Map<THREE.Material, THREE.Material>();
   private readonly amount = [0, 0, 0, 0, 0];
 
-  constructor(place: Placement, private bounds: { x0: number; x1: number; z0: number; z1: number }, private ceiling: number) {
+  constructor(place: Placement, private bounds: { x0: number; x1: number; z0: number; z1: number }, private ceiling: number, private storeyHeight = levels[1]) {
     const g = place.frame();
     g.updateMatrixWorld(true);
     this.frame.value.copy(g.matrixWorld).invert();
@@ -87,7 +87,7 @@ export class Cutaway {
   update(dt: number, who: { x: number; z: number }, eye: { x: number; y: number; z: number }, over: boolean, storey = 0) {
     // Up on the roof there is nothing overhead to clear, and only a parapet round the edge.
     const roof = storey > 1;
-    this.base.value = THREE.MathUtils.damp(this.base.value, storey ? levels[1] : 0, 9, dt);
+    this.base.value = THREE.MathUtils.damp(this.base.value, storey ? this.storeyHeight : 0, 9, dt);
     // Lamps fade up at dusk on the shared material; the copies here follow it.
     for (const [from, to] of this.made) if (from.transparent) { to.opacity = from.opacity; to.visible = from.visible; }
     const b = this.bounds, inside = who.x > b.x0 - 0.1 && who.x < b.x1 + 0.1 && who.z > b.z0 - 0.1 && who.z < b.z1 + 0.35;

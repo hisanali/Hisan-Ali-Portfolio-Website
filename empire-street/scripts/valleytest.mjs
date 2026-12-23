@@ -1,5 +1,5 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -355,6 +355,53 @@ try {
     }
     check(!bad.length, `up to the first floor and the roof and down again in all ${ids.length} shops ${bad}`);
     check(sat > 5, `people can sit down upstairs (${sat} shops)`);
+    await page.close();
+  }
+
+  if (want('home')) {
+    console.log('The home');
+    const page = await open(); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, h = v.shops.home, lot = v.shops.lots.home, save = v.shops.save, out = {};
+      const stand = (x, z) => { const w = lot.place.toWorld({ x, z }); put(w.x, w.z); sim(0.2); };
+      const q = () => lot.place.toLocal(v.player), up = () => { if (!h.inside()) stand(-20.6, -9.6); walk(lot, -20.6, -9.6); walk(lot, -20.6, -12.15); const y = walk(lot, -13.8, -12.15); walk(lot, -13.9, -10); walk(lot, -20, -9); return y; }, down = () => { if (q().x < -22.4) walk(lot, -23.6, -8.2); walk(lot, -20, -8.6); walk(lot, -13.9, -10); walk(lot, -13.9, -12.15); return walk(lot, -20.6, -12.15); };
+      // Buy each piece by standing on its pad, in the order the pads come up.
+      stand(-20, 1.5); const order = []; out.stuck = [];
+      for (let i = 0; i < 20 && h.progress().built < h.progress().total; i++) {
+        const pads = h.padList(), p = pads.find(o => !o.floor) ?? pads[0]; if (!p) break;
+        save.cash = 1e12; const { x, z } = p;
+        if (p.floor && h.level === 'ground') up(); else if (p.floor) { walk(lot, q().x, -9.4); walk(lot, x < -22 ? -21 : x > -16 ? -15 : -19, -9.4); } if (!p.floor && h.level !== 'ground') down();
+        if (!p.floor && h.has('ground') && (z > -4 || x > -13)) stand(x, z); else if (h.has('ground')) { if (!h.inside()) { stand(-20, -5.5); } walk(lot, x, z, 9, 0.3); } else walk(lot, x, z, 9, 0.3);
+        for (let k = 0; k < 40 && !h.has(p.id); k++) { save.cash = 1e12; sim(0.25); }
+        if (h.has(p.id)) order.push(p.id); else { out.stuck.push([p.id, h.level, +q().x.toFixed(1), +q().z.toFixed(1)]); break; }
+      }
+      out.built = order.length; out.total = h.progress().total; out.bonus = h.incomeMult(); out.hours = v.shops.offlineCapHours();
+      if (out.stuck.length) return out;
+      // In by the gate and the front door, up to bed and down again.
+      if (h.level !== 'ground') down(); stand(-20, 1.6); walk(lot, -20, -3); out.door = walk(lot, -20, -6); out.inside = h.inside();
+      walk(lot, -20, -6); walk(lot, -20.6, -9.6);
+      out.up = up(); out.level = h.level; walk(lot, -23.6, -8.2); walk(lot, -23.6, -9.7);
+      const bed = h.spot(); out.bed = bed?.kind; if (bed) { v.useVehicle(); sim(1); out.lying = !!v.player.lying; const e = h.resting; out.saves = h.plot.surface(e.x, e.z); v.useVehicle(); sim(0.4); out.rose = !v.player.restSpot && h.level; }
+      out.down = down(); out.ground = h.level;
+      stand(-24, -8.1); const sofa = h.spot(); out.sofa = sofa?.kind; if (sofa) { v.useVehicle(); sim(0.5); out.sat = v.player.restSpot?.kind; v.useVehicle(); sim(0.3); out.stood = !v.player.restSpot; }
+      // Into the pool, across it, and out.
+      stand(-28.2, -9); walk(lot, -31, -9, 1.2); sim(1); out.swim = v.player.waterPose; out.depth = +(v.player.y - lot.floor).toFixed(2); walk(lot, -39, -9, 6); sim(1); out.dry = !v.player.waterPose; out.deck = +(v.player.y - lot.floor).toFixed(2); out.at = +q().x.toFixed(1);
+      // Drive a house car out of the garage, onto the road and back in.
+      out.fleet = v.fleet.length; stand(-10, -2); sim(3); out.revealed = h.garageRevealed; walk(lot, -12, -5.2, 5);
+      const car = v.fleet[1]; const w = lot.place.toWorld({ x: -11.6, z: -5.4 }); put(w.x, w.z); sim(2);
+      out.near = v.nearCar === car; v.useVehicle(); out.drives = v.car === car && !!v.player.carSeat;
+      const drive = (x, z, t, gas) => { const g = v.input.update; v.input.update = () => { const p = lot.place.toLocal(v.car); const Y = v.stage.chase ? v.car.rot + Math.PI : v.stage.yaw; const a = lot.place.toWorld({ x, z }); const dx = a.x - v.car.x, dz = a.z - v.car.z, d = Math.hypot(dx, dz) || 1; v.input.x = (dx * Math.cos(Y) - dz * Math.sin(Y)) / d * gas; v.input.y = (-dx * Math.sin(Y) - dz * Math.cos(Y)) / d * gas; if (Math.abs(p.z - z) < 0.6) v.input.x = v.input.y = 0; }; sim(t); v.input.update = g; sim(0.6); return lot.place.toLocal(v.car); };
+      const a = drive(-10, 6, 8, 0.6); out.outside = +a.z.toFixed(1); out.road = +(v.net.query(v.car.x, v.car.z, true)?.kerb ?? 9).toFixed(1);
+      // Back in nose first, park, and step out.
+      const f = lot.place.toWorld({ x: -9.4, z: 1.2 }); v.car.put(f.x, f.z, lot.place.turn + Math.PI + 0.12); sim(1.5); out.parked = +drive(-10, -7.4, 6, 0.4).z.toFixed(1); v.useVehicle(); sim(0.5); out.out = !v.player.carSeat && q().z < -4.5;
+      return out;
+    });
+    console.log('        ' + JSON.stringify(r));
+    check(r.built === r.total && !r.stuck.length, `every piece of the home bought on its pad, ${r.built} of ${r.total} ${JSON.stringify(r.stuck)}`);
+    check(r.inside && Math.abs(r.door - 0.05) < 0.1 && Math.abs(r.up - 3) < 0.1 && r.level === 'upper' && Math.abs(r.down) < 0.15 && r.ground === 'ground', 'in by the front door, up the stairs and down again');
+    check(r.bed === 'bed' && r.lying && r.saves && r.rose === 'upper' && r.sofa === 'living' && r.sat === 'living' && r.stood, 'a bed to lie on and a sofa to sit on, and up again');
+    check(r.swim === 'swim' && r.depth < -0.3 && r.dry && Math.abs(r.deck) < 0.2, 'into the pool, across it and out');
+    check(r.fleet === 3 && r.revealed && r.near && r.drives && r.outside > 2.5 && r.road < 0 && r.parked < -6.2 && r.out, 'a house car drives out of the garage to the road, and back in');
     await page.close();
   }
 

@@ -131,7 +131,7 @@ export class Terrain {
         const hit = this.net.query(x, z);
         if (hit?.junction === j && hit.d <= 0.2) press(x, z, j.y);
       }
-      for (const l of this.lots.all) for (let x = l.rect.x0; x <= l.rect.x1; x += 0.75) for (let z = l.rect.z0, end = l.edgeAt(x).z; z <= end; z += 0.75) {
+      for (const l of this.lots.plots) for (let x = l.rect.x0; x <= l.rect.x1; x += 0.75) for (let z = l.rect.z0, end = l.edgeAt(x).z; z <= end; z += 0.75) {
         const w = l.place.toWorld({ x, z });
         press(w.x, w.z, l.surface(x, z));
       }

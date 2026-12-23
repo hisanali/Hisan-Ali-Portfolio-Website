@@ -2,6 +2,7 @@
 // is new is that wheels stay on the carriageway and the body leans with the slope.
 
 import * as THREE from 'three';
+import { HOME } from '../config/home';
 import type { Input } from '../core/input';
 import type { Player } from '../world/actors';
 import { Builder } from '../gfx/builder';
@@ -22,7 +23,7 @@ export class PlayerCar {
   pace = 1;
   x = 0; y = 0; z = 0; rot = 0; pitch = 0; roll = 0; speed = 0;
   driving = false;
-  readonly mesh = carMesh(CAR_COLORS[3], true);
+  readonly mesh: THREE.Mesh;
   readonly box: Solid = solid(0, 0, CAR.width, CAR.length);
   private wheel: THREE.Mesh;
   private steering = 0;
@@ -30,7 +31,8 @@ export class PlayerCar {
   private stopped = 0;
   braking = false;
 
-  constructor(private net: Network, private terrain: Terrain, private solids: Solids) {
+  constructor(private net: Network, private terrain: Terrain, private solids: Solids, paint: number = CAR_COLORS[3]) {
+    this.mesh = carMesh(paint, true);
     this.mesh.rotation.order = 'YXZ';
     this.mesh.add(vehicleLamps('car'));
     const b = new Builder();
@@ -48,7 +50,7 @@ export class PlayerCar {
     const s = Math.sin(rot), c = Math.cos(rot);
     for (const v of [CAR.length, CAR.length / 2, 0, -CAR.length / 2, -CAR.length]) for (const u of [-CAR.width, CAR.width]) {
       const hit = this.net.query(x + s * v + c * u, z + c * v - s * u, true);
-      if (!hit || hit.kerb > KERB_ROOM) return false;
+      if ((!hit || hit.kerb > KERB_ROOM) && !this.terrain.lots.home.drives(x + s * v + c * u, z + c * v - s * u)) return false;
     }
     const body = solid(x, z, CAR.width, CAR.length, rot);
     return !this.solids.hits(body) && !others.some(o => overlap(body, o));
@@ -124,11 +126,12 @@ export class PlayerCar {
 
   /** A kerb met at an angle scrubs the car back towards the road instead of pinning it there. */
   private glance(want: number, distance: number, others: Solid[]) {
-    const hit = this.net.query(this.x, this.z, true);
-    if (!hit) return false;
+    const hit = this.net.query(this.x, this.z, true), home = this.terrain.lots.home;
     // Towards the middle of the street, or of the junction.
     let nx = 0, nz = 0;
-    if (hit.edge) { const f = this.net.frame(hit.edge, hit.s, 0), k = -Math.sign(hit.lat); nx = -f.tz * k; nz = f.tx * k; }
+    if (home.drives(this.x, this.z)) { const p = home.place.toLocal(this), to = home.place.toWorld({ x: (HOME.garage.x0 + HOME.garage.x1) / 2, z: p.z }); nx = to.x - this.x; nz = to.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
+    else if (!hit) return false;
+    else if (hit.edge) { const f = this.net.frame(hit.edge, hit.s, 0), k = -Math.sign(hit.lat); nx = -f.tz * k; nz = f.tx * k; }
     else if (hit.junction) { nx = hit.junction.x - this.x; nz = hit.junction.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
     const steer = THREE.MathUtils.clamp(wrap(want - this.rot), -0.07, 0.07), scrub = THREE.MathUtils.clamp(Math.abs(distance) * 0.7, 0.03, 0.09);
     for (const push of [0, scrub * 0.4, scrub]) for (const turn of [steer, steer / 2, 0, 0.012, -0.012, 0.035, -0.035, 0.08, -0.08, 0.15, -0.15]) {

@@ -6,7 +6,7 @@ import { riverAt, type Edge, type Network } from './network';
 import { coastZ, type Terrain } from './terrain';
 import type { Solid } from './solids';
 
-export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' | 'shop'; id?: string; owned?: boolean }
+export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' | 'shop' | 'home'; id?: string; owned?: boolean }
 const SCALE = 3, W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0;
 const ROAD: Record<string, string> = { avenue: '#fff4d6', street: '#fffaf0', lane: '#f6ecd6', road: '#f3e4c2', bikeway: '#d98c62', path: '#a9825a', trail: '#8a7050' };
 
@@ -137,7 +137,7 @@ export class CityMap {
       used.push([x, y, ex, ey]);
       g.save(); g.translate(x, y); g.rotate(angle); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,250,238,.92)'; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore();
     };
-    const shops = this.markers.filter(m => m.kind === 'shop'), pin = Math.min(1, 0.55 + k * 0.32);
+    const shops = this.markers.filter(m => m.kind === 'shop' || m.kind === 'home'), pin = Math.min(1, 0.55 + k * 0.32);
     for (const m of shops) used.push([X(m.x), Y(m.z), 9 * pin, 9 * pin]);
     for (const d of DISTRICTS) for (const dy of [0, -17, 17, -32, 32, 46, 60]) { const n = used.length; words(d.name, X(d.x), Y(d.z) + dy, 14, '#3c3a35'); if (used.length > n) break; }
     if (k > 1.35) for (const m of shops) if (m.label) words(m.label, X(m.x), Y(m.z) + 17, 11.5, m.owned ? '#22504a' : '#5d564c');
@@ -160,6 +160,11 @@ export class CityMap {
         g.scale(pin, pin); g.fillStyle = m.owned ? m.color : '#a79f92'; g.beginPath(); g.arc(0, 0, 8.5, 0, 7); g.stroke(); g.fill();
         g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(-5, -4); g.lineTo(5, -4); g.lineTo(5.6, -.4); g.lineTo(-5.6, -.4); g.closePath(); g.fill();
         g.fillRect(-4.2, .6, 8.4, 3.8); g.fillStyle = m.owned ? m.color : '#a79f92'; g.fillRect(-.2, 1.4, 2.6, 3);
+      }
+      else if (m.kind === 'home') {
+        g.scale(pin, pin); g.beginPath(); g.arc(0, 0, 9.5, 0, 7); g.stroke(); g.fill();
+        g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(0, -5.8); g.lineTo(6.2, -.4); g.lineTo(4.2, -.4); g.lineTo(4.2, 4.8); g.lineTo(-4.2, 4.8); g.lineTo(-4.2, -.4); g.lineTo(-6.2, -.4); g.closePath(); g.fill();
+        g.fillStyle = m.color; g.fillRect(-1.3, 1, 2.6, 3.8);
       }
       else { g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); }
       g.restore();

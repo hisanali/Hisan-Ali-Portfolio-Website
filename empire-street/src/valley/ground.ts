@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { lightStreetSurfaces } from '../gfx/night';
 import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
-import type { Lot } from './lots';
+import type { Plot } from './lots';
 import { polyDistance } from './paving';
 import { KERB, type Edge, type Junction, type Network } from './network';
 import { GRID, NX, NZ, VERGE, VERGE_DROP, X0, Z0, clamp01, coastZ, fbm, noise, smooth, type Terrain } from './terrain';
@@ -173,7 +173,7 @@ export class Ground {
     for (const e of net.edges) this.ribbon(e);
     for (const j of net.junctions.values()) this.junction(j);
     this.pave();
-    for (const l of terrain.lots.all) this.plot(l);
+    for (const l of terrain.lots.plots) this.plot(l);
     for (const [key, sheet] of this.sheets) {
       const mesh = new THREE.Mesh(sheet.geometry(), groundMaterial);
       mesh.name = 'ground:' + key;
@@ -264,8 +264,8 @@ export class Ground {
   }
 
   /** A business's own ground: paving or tarmac at its floor level, coming down to meet the pavement, with a stone edge. */
-  private plot(l: Lot) {
-    const { x0, x1, z0 } = l.rect, X = l.def.lotX, shell = l.def.shell, end = X + shell.w + (shell.expand?.w ?? 0), sheet = this.sheet(l.x, l.z), c = new THREE.Color();
+  private plot(l: Plot) {
+    const { x0, x1, z0 } = l.rect, X = l.a, end = l.b, deep = l.depth, sheet = this.sheet(l.x, l.z), c = new THREE.Color();
     const yard = l.kind !== 'walk', tar = 0x5f5d63, stone = paving(l.x, l.z);
     const out = (x: number, y: number, z: number, nx: number, ny: number, nz: number, hex: number, surf: Surf) => {
       const w = l.place.toWorld({ x, z }), cs = Math.cos(l.place.turn), sn = Math.sin(l.place.turn);
@@ -275,12 +275,12 @@ export class Ground {
     // Columns meet the edges of the building and its driveways exactly; rows follow the pavement's curve.
     const xs = [x0, x1, X - 0.4, end + 0.4]; for (let x = Math.ceil(x0) + 0.5; x < x1; x++) xs.push(x);
     const cols = [...new Set(xs.filter(x => x >= x0 && x <= x1))].sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.05);
-    const front = (x: number) => l.edgeAt(x).z + (l.edge ? 0.06 : 0.5), rows = [z0, -shell.d - 0.4, -shell.d / 2, 0];
+    const front = (x: number) => l.edgeAt(x).z + (l.edge ? 0.06 : 0.5), rows = [z0, -deep - 0.4, -deep / 2, 0];
     const tops = l.setback > 2 ? [0.35, 0.7, 0.8, 0.87, 0.94, 1] : [0.33, 0.66, 1];
     const at = (x: number, k: number) => k < rows.length ? rows[k] : front(x) * tops[k - rows.length];
     const n = rows.length + tops.length;
     for (let i = 0; i < cols.length - 1; i++) for (let k = 0; k < n - 1; k++) {
-      const a = cols[i], b = cols[i + 1], mid = (a + b) / 2, beside = mid < X - 0.4 || mid > end + 0.4, behind = rows[k + 1] <= -shell.d;
+      const a = cols[i], b = cols[i + 1], mid = (a + b) / 2, beside = mid < X - 0.4 || mid > end + 0.4, behind = rows[k + 1] <= -deep;
       const face = yard && (beside || behind || (l.kind === 'yard' && k >= 3)) ? Surf.Asphalt : l.kind === 'yard' || k < 3 ? Surf.Slabs : l.x < -50 ? Surf.Setts : Surf.Slabs;
       const hex = face === Surf.Asphalt ? tar : stone;
       const p = [[a, at(a, k)], [b, at(b, k)], [b, at(b, k + 1)], [a, at(a, k + 1)]].map(([x, z]) => out(x, k + 1 < rows.length ? l.floor - 0.012 : l.surface(x, z) - (l.edge ? 0.012 : 0), z, 0, 1, 0, hex, face));

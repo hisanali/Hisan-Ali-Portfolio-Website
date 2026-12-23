@@ -194,7 +194,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
     flock.add('house' + i, x, y, z, ry, 1, new THREE.Color(warm, warm * (0.97 + rand() * 0.05), warm * (0.94 + rand() * 0.09)).getHex());
   };
   // The businesses' own plots, and the pavement in front of their doors and gates, are kept clear.
-  const claims = terrain.lots.all.flatMap(l => l.claims());
+  const claims = terrain.lots.plots.flatMap(l => l.claims());
   for (const o of claims) solids.add(o);
   houses += corners(town, net.junctions);
   // Houses that face the squares, wherever a side of one isn't a street.

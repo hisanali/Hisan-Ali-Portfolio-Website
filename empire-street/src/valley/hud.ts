@@ -33,7 +33,11 @@ export class ValleyHud extends HudCore<Shops> {
         <button class="buy" data-act="car">${p.carSeat ? 'Get out' : v.nearCar ? 'Drive' : 'Bring it here'}</button></div>`;
   }
   protected places() {
-    return `<button class="buy big" data-act="citymap">${ICON.map} Open the city map</button>
+    const home = this.game.home, n = home.progress();
+    return `<div class="row"><div class="row-main"><div class="row-title">${home.has('plot') ? 'Your home' : 'A plot for your home'}</div>
+        <div class="row-sub">${home.has('plot') ? `Park Road · ${n.built} of ${n.total} built · all income +${n.comfort}%` : 'For sale on Park Road, across from Central Park'}</div></div>
+        <button class="buy" data-act="home">Show me the way</button></div>
+      <button class="buy big" data-act="citymap">${ICON.map} Open the city map</button>
       <div class="note">Tap the arrow beside a business and signs on the road will show you the way there.</div>`;
   }
   protected chart() { /* the city map is its own screen here */ }
@@ -45,6 +49,7 @@ export class ValleyHud extends HudCore<Shops> {
     const v = this.valley, p = this.game.player;
     if (action === 'transport') { this.closeSheet(); if ((id === 'bicycle') !== p.bikeSelected || p.carSeat) v.toggleBike(); }
     else if (action === 'car') { this.closeSheet(); v.useVehicle(true); }
+    else if (action === 'home') { this.closeSheet(); v.goHome(); }
     else if (action === 'citymap') { this.closeSheet(); v.showMap(true); }
     else if (action === 'travel') {
       const site = this.game.site(id);

@@ -237,6 +237,8 @@ export const PLAZAS: PlazaPlan[] = [
 export type LotPlan = { id: string; setback?: number } & (
   { road: string; at: number; side: 1 | -1; square?: undefined } |
   { square: string; x: number; z: number; face: number });
+/** The player's own plot, across the road from Central Park. */
+export const HOME_PLOT: LotPlan = { id: 'home', road: 'park-m', at: 32, side: -1 };
 export const LOTS: LotPlan[] = [
   // Downtown
   { id: 'burger', road: 'harbour-n', at: 28, side: 1 },

@@ -1,0 +1,192 @@
+// The player's own home, on its plot across the road from Central Park. It is the same house, with
+// the same pads and prices, as on the original street. It runs in the plot's own frame, and opens
+// up for a camera that can look from any side.
+
+import * as THREE from 'three';
+import { HOME, type HomePiece } from '../config/home';
+import { bedSpots, canReachSpot, closestSpot, dinnerSeats, type RestSpot, restById, sofaSeats, toiletSpot } from '../config/rest';
+import type { AudioSystem } from '../core/audio';
+import type { Input } from '../core/input';
+import type { SaveData } from '../core/state';
+import type { Particles } from '../gfx/fx';
+import type { Flights, ItemPool } from '../gfx/items';
+import type { Stage } from '../gfx/stage';
+import type { Player } from '../world/actors';
+import { Home } from '../world/home';
+import { resolveCircle } from '../world/nav';
+import type { Ctx } from '../world/site';
+import { SwimArea } from '../world/swimming';
+import { Cutaway } from './cutaway';
+import type { HomePlot } from './lots';
+import { overlap, solid, type Solid } from './solids';
+
+/** Metres from the plot at which the house comes to life, and past which it isn't drawn. */
+const NEAR = 40, FAR = 170;
+
+export interface Household {
+  stage: Stage; input: Input; player: Player; save: SaveData;
+  items: ItemPool; flights: Flights; particles: Particles; audio: AudioSystem;
+  toast(text: string, kind?: string): void;
+  built(piece: HomePiece): void;
+  /** The cars the player owns. */
+  cars(): Solid[];
+}
+
+export class Residence extends Home {
+  readonly group: THREE.Group;
+  private readonly me: Player;
+  private readonly tick: (dt: number) => void;
+  private readonly cutaway: Cutaway;
+  private readonly pool = new SwimArea(HOME.water);
+  private readonly door: Solid;
+  /** Its walls have been put up again since the cutaway last saw them. */
+  private stale = true;
+  private laid = -1;
+  private blocks: Solid[] = [];
+
+  constructor(private readonly folks: Household, readonly plot: HomePlot) {
+    const { place } = plot, group = place.frame(), seen = place.actor(folks.player);
+    // Seats are kept in world terms while someone uses them; the house knows them by name.
+    const me = new Proxy(seen, {
+      get(t, k) { return k === 'restSpot' ? t.restSpot && restById(t.restSpot.id) : Reflect.get(t, k, t); },
+      set(t, k, v) { return Reflect.set(t, k, v, t); },
+    });
+    const g = HOME.garage, mid = place.toWorld({ x: (g.x0 + g.x1) / 2, z: g.z1 }), door = solid(mid.x, mid.z, 2, 0.5, place.turn);
+    const world = place.wrap({ ...folks, floats: {}, chars: {}, bubbles: {} } as unknown as Ctx);
+    super({
+      stage: { scene: group } as unknown as Stage, get save() { return folks.save; }, player: me,
+      flights: world.ctx.flights, particles: world.ctx.particles, audio: folks.audio, toast: folks.toast,
+      garageDoorOccupied: () => folks.cars().some(c => overlap(c, door, 0.1)), onBuilt: folks.built,
+    });
+    this.group = group; this.me = me; this.tick = world.tick; this.door = door;
+    this.cutaway = new Cutaway(place, { x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 }, HOME.storey - 0.02, HOME.storey);
+    folks.stage.scene.add(group);
+    this.lay();
+  }
+
+  protected override rebuild() { super.rebuild(); this.stale = true; }
+  /** The valley sets people on the ground itself. */
+  protected override ontoGround() { /* the terrain knows how high it is */ }
+  /** Walls stay up here. The ones in the way are cut down as the camera moves round. */
+  protected override updateView() {
+    const inside = this.inside(), up = this.me.y > HOME.storey * 0.6, view = !inside ? 'out' : up ? 'up' : 'down';
+    if (this.bedroomWall) this.bedroomWall.visible = view !== 'up' || this.me.x > -22.12;
+    if (this.bathroomWall) this.bathroomWall.visible = view !== 'up' || this.me.x < -16.2 || this.me.z < -8.86;
+    if (view === this.view) return;
+    this.view = view;
+    const g = this.groups;
+    g.roof.visible = g.flatRoof.visible = view === 'out';
+    g.groundCut.visible = true;
+    g.groundStub.visible = g.upperStub.visible = false;
+    g.upper.visible = g.upperCut.visible = view !== 'down';
+  }
+
+  /** Tell the ground what has been laid on it. */
+  private lay() {
+    this.laid = this.version;
+    const { driveway: d, garage: g, deck: k } = HOME, tops = this.plot.tops = [] as HomePlot['tops'];
+    if (this.has('ground')) tops.push({ x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1, y: 0.05 }, { x0: HOME.door - 1.1, x1: HOME.door + 1.1, z0: HOME.hz1, z1: HOME.hz1 + 0.81, y: 0.12 });
+    if (this.has('garage')) tops.push({ x0: d.x0, x1: d.x1, z0: d.back, z1: 0, y: 0.1 }, { x0: g.x0, x1: g.x1, z0: g.z0, z1: d.back, y: 0.09 });
+    if (this.has('pool')) tops.push({ ...k, y: 0.1 });
+    if (this.has('plot')) tops.push({ x0: HOME.door - 0.82, x1: HOME.door + 0.82, z0: HOME.hz1, z1: 0, y: 0.1 });
+  }
+
+  // ---- getting about -----------------------------------------------------------------------------
+  /** Metres from a point to the plot. */
+  private off(x: number, z: number) { return Math.hypot(this.plot.x - x, this.plot.z - z) - this.plot.r; }
+  /** On the stairs, upstairs, in the pool or resting: the house looks after where the player is. */
+  get busy() { const p = this.folks.player; return this.level !== 'ground' || !!p.waterPose || !!p.restSpot; }
+  /** Take a step where the house is in charge. False on open ground. */
+  step(dt: number) {
+    if (!this.busy) return false;
+    const { player, input, stage, save } = this.folks, { me } = this;
+    if (player.restSpot) {
+      if (Math.hypot(input.x, input.y) < 0.3) { player.animate(dt, 0, 1); return true; }
+      this.rise();
+      return true;
+    }
+    if (player.waterPose) { this.pool.move(me, dt, input, stage.yaw - this.plot.place.turn); return true; }
+    player.move(dt, input, save.playerUp.playerSpeed ?? 0, [], stage.yaw);
+    const q = { x: me.x, z: me.z };
+    resolveCircle(q, 0.38, this.obstacles());
+    me.x = q.x; me.z = q.z;
+    return true;
+  }
+  /** After any step: stairs, doors, pads and the pool's edge. */
+  live(dt: number, time: number, oldX: number, oldZ: number) {
+    const p = this.folks.player;
+    if (this.off(p.x, p.z) > NEAR) return;
+    if (this.has('pool') && this.level === 'ground' && !p.waterPose && !p.restSpot && !p.carSeat) {
+      const old = this.plot.place.toLocal({ x: oldX, z: oldZ });
+      this.pool.enter(this.me, old.x, old.z);
+    }
+    this.update(dt, time);
+    if (this.laid !== this.version) this.lay();
+    this.tick(dt);
+  }
+
+  /** What stands in the way near a point: for feet, and for the player's cars. */
+  solids(x: number, z: number) {
+    const out = this.blocks, { place } = this.plot; out.length = 0;
+    if (this.off(x, z) > 4) return out;
+    const p = place.toLocal({ x, z });
+    for (const o of this.ground) {
+      if (p.x < o.x0 - 3 || p.x > o.x1 + 3 || p.z < o.z0 - 3 || p.z > o.z1 + 3) continue;
+      const c = place.toWorld({ x: (o.x0 + o.x1) / 2, z: (o.z0 + o.z1) / 2 });
+      out.push(solid(c.x, c.z, (o.x1 - o.x0) / 2, (o.z1 - o.z0) / 2, place.turn));
+    }
+    return out;
+  }
+  /** Where to find the player again after a break: at the foot of the stairs, not upstairs. */
+  get resting() {
+    const p = this.folks.player, s = p.restSpot;
+    if (s) return this.level === 'ground' ? { x: s.exitX, z: s.exitZ } : this.plot.place.toWorld(this.restPosition());
+    return this.level === 'ground' ? undefined : this.plot.place.toWorld(this.restPosition());
+  }
+  /** The gate onto the street. */
+  get gate() { return this.plot.place.toWorld({ x: HOME.door, z: 1.4 }); }
+  /** Places for the player's other cars: in the garage, and beside the drive. */
+  bay(i: number) { const p = this.plot.place.toWorld(i ? { x: -14.3, z: -2.15 } : { x: -10, z: -7.75 }); return { ...p, rot: this.plot.place.turn }; }
+
+  // ---- resting -----------------------------------------------------------------------------------
+  /** A seat or a bed within reach. */
+  spot(): RestSpot | undefined {
+    const p = this.me;
+    if (p.unavailable || p.stack.count || !this.inside()) return undefined;
+    if (this.level === 'upper') {
+      if (this.has('bathroom') && canReachSpot(p, toiletSpot)) return toiletSpot;
+      return this.has('bedroom') ? closestSpot(bedSpots, p.x, p.z, s => !canReachSpot(p, s)) : undefined;
+    }
+    const seats = p.x < -21 ? sofaSeats : dinnerSeats;
+    return this.level === 'ground' && this.has(seats[0].kind) ? closestSpot(seats, p.x, p.z, s => !canReachSpot(p, s)) : undefined;
+  }
+  /** Sit or lie down there, or get up again. */
+  rest() {
+    if (this.folks.player.restSpot) return this.rise();
+    const s = this.spot();
+    if (!s) return;
+    const { place, floor } = this.plot, at = place.toWorld(s), out = place.toWorld({ x: s.exitX, z: s.exitZ });
+    this.folks.player.restAt({ ...s, x: at.x, z: at.z, y: floor + s.y, rot: s.rot + place.turn, exitX: out.x, exitZ: out.z });
+  }
+  private rise() {
+    const p = this.folks.player;
+    p.restAt(undefined);
+    p.y = this.plot.floor + (this.level === 'upper' ? HOME.storey : 0.05);
+  }
+
+  // ---- drawing -----------------------------------------------------------------------------------
+  tend(dt: number, film: number) {
+    const { stage, player: p } = this.folks, eye = stage.camera.position, { place, floor } = this.plot, off = this.off(p.x, p.z);
+    this.group.visible = Math.min(off, this.off(eye.x, eye.z)) < FAR;
+    if (off > NEAR) return;
+    if (this.stale) {
+      this.stale = false;
+      // Build pads are flat on the floor and never in the way.
+      for (const pad of this.pads) (pad.mesh.material as THREE.Material).userData.cutaway = true;
+      this.cutaway.dress(this.group);
+    }
+    const e = place.toLocal(eye), y = p.y - floor;
+    this.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : this.me, { x: e.x, y: eye.y - floor, z: e.z }, !stage.chase, y > HOME.storey * 0.6 && this.inside() ? 1 : 0);
+    this.showProgram(film);
+  }
+}

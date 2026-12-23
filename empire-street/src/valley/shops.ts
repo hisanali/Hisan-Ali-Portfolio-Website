@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BUSINESSES } from '../config/businesses';
 import { ECON } from '../config/economy';
+import { HOME_PIECES } from '../config/home';
 import type { UnlockDef } from '../config/types';
 import { rollDaily, rollWeekly } from '../core/daily';
 import { Empire } from '../core/empire';
@@ -20,6 +21,7 @@ import type { HudHost } from '../ui/hud-core';
 import type { Player } from '../world/actors';
 import { type Ctx, Site } from '../world/site';
 import type { Lot, Lots } from './lots';
+import { Residence } from './residence';
 import { Upstairs } from './upstairs';
 import { overlap, pushOut, solid, type Solid } from './solids';
 
@@ -36,6 +38,8 @@ export interface Surroundings {
   stage: Stage; input: Input; player: Player; items: ItemPool; chars: CharacterRenderer;
   /** Cars that are about: the traffic and the player's own. */
   vehicles(x: number, z: number, r: number): Solid[];
+  /** The player's cars, wherever they are parked. */
+  cars(): Solid[];
   ground(x: number, z: number): number;
   /** People on scooters out on the roads. */
   riders(): { x: number; y: number; z: number; rot: number; rider?: Look }[];
@@ -54,6 +58,7 @@ export class Shops extends Empire implements HudHost {
   private vehicles: THREE.Mesh[] = [];
   private marker: THREE.Mesh; private pointer = document.createElement('div'); private proj = new THREE.Vector3();
   private blocks: Solid[] = [];
+  readonly home: Residence;
   /** The floors above the shops near the player. */
   private readonly floors = new Map<Site, Upstairs>();
 
@@ -75,6 +80,15 @@ export class Shops extends Empire implements HudHost {
       raining: () => this.wetWeather,
       ...this.economy(),
     };
+    this.home = new Residence({
+      stage, input, player, save: this.save, items: around.items, flights: this.flights, particles: this.particles, audio: this.audio,
+      toast: (text, kind) => bus.emit('toast', { text, kind }), cars: () => around.cars(),
+      built: () => {
+        for (const s of this.sites) s.applyUpgrades();
+        this.addXp(5); this.track('home', 1);
+        bus.emit('change'); this.persist();
+      },
+    }, lots.home);
     for (const lot of lots.all) this.sites.push(new Site(lot.def, ctx, lot));
     this.pickActive(true);
     fillMissions(this.save, this.incomeRate);
@@ -99,7 +113,8 @@ export class Shops extends Empire implements HudHost {
     if (!params.has('fresh')) try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (raw) save = migrate(raw); } catch { /* start afresh */ }
     save ??= freshSave();
     // For looking round: ?own=all or ?own=bakery,gym opens shops fully fitted out, ?floors=2 adds the
-    // storeys above them, ?cash=5000 fills the till.
+    // storeys above them, ?home builds the player's house, ?cash=5000 fills the till.
+    if (params.has('home')) for (const p of HOME_PIECES) if (params.get('home') !== 'plot' || p.id === 'plot') save.home.built[p.id] = true;
     const own = params.get('own'), floors = Math.min(2, Number(params.get('floors')) || 0), cash = Number(params.get('cash'));
     if (own) for (const def of BUSINESSES) {
       if (own !== 'all' && !own.split(',').includes(def.id)) continue;
@@ -114,7 +129,7 @@ export class Shops extends Empire implements HudHost {
   }
   persist() {
     for (const s of this.sites) s.persist();
-    const out = this.player.shopExit ?? this.player;
+    const out = this.player.shopExit ?? this.home.resting ?? this.player;
     this.save.pos.x = out.x; this.save.pos.z = out.z; this.save.lastSeen = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
     this.around.leaving();
@@ -130,7 +145,8 @@ export class Shops extends Empire implements HudHost {
     try { localStorage.removeItem(KEY); } catch { /* storage may be blocked */ }
     location.reload();
   }
-  offlineCapHours() { return ECON.automation.offlineCapHours; }
+  offlineCapHours() { return ECON.automation.offlineCapHours + this.home.offlineHours(); }
+  protected override homeMult() { return this.home?.incomeMult() ?? 1; }
   /** The page was hidden and is back: pay out what the managers made meanwhile. */
   back() { this.computeOffline(); if (this.offline) bus.emit('offline'); }
 
@@ -188,6 +204,7 @@ export class Shops extends Empire implements HudHost {
       }
     }
     for (const f of this.floors.values()) f.solids(out);
+    out.push(...this.home.solids(x, z));
     for (const mesh of this.vehicles) { const b = this.box(mesh); if (Math.hypot(b.x - x, b.z - z) < 6) out.push(b); }
     return out;
   }
@@ -247,6 +264,14 @@ export class Shops extends Empire implements HudHost {
     this.tickBusiness(dt);
     if (this.held.weather) save.weather.kind = this.held.weather;
     this.tickRecords(dt);
+    this.homeHint();
+  }
+
+  /** Once the first shop is doing well, the plot across from the park is pointed out. */
+  private homeHint() {
+    if (this.save.flags['@homeHint'] || this.home.has('plot') || this.save.lifetime < 8_000) return;
+    this.save.flags['@homeHint'] = true;
+    bus.emit('toast', { text: 'A plot is for sale on Park Road, across from Central Park: build your own home there', kind: 'blue' });
   }
 
   // ---- drawing -----------------------------------------------------------------------------------
@@ -264,6 +289,7 @@ export class Shops extends Empire implements HudHost {
     }
     const film = this.save.clock * ECON.day.length;
     for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 60) s.drawEquipment(this.time, film, false);
+    this.home.tend(dt, film);
     this.bubbles.begin();
   }
   /** Between the character renderer's begin and end. */
