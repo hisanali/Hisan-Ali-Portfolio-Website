@@ -6,33 +6,50 @@ import { Builder } from '../gfx/builder';
 import { randomLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { guitar } from '../gfx/garden-promenade';
 import { wallMaterial } from './flock';
+import { SEESAW_LONG, SWING_LONG } from './park-kit';
+import { playtime, rowing, seesawTilt, sliding, stroke, swingAngle } from './motion';
 
-export type Doing = 'sit' | 'talk' | 'listen' | 'play' | 'browse' | 'sell' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill';
-export interface Place { x: number; y: number; z: number; ry: number; doing: Doing; seat?: number; raised?: boolean }
+export type Doing = 'sit' | 'talk' | 'listen' | 'play' | 'browse' | 'sell' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'
+  | 'picnic' | 'paint' | 'fish' | 'row' | 'ride' | 'swing' | 'seesaw' | 'dig' | 'slide' | 'kite' | 'sing';
+export interface Place { x: number; y: number; z: number; ry: number; doing: Doing; seat?: number; raised?: boolean;
+  /** A child. Children, and everybody at a game, go home at dusk and in the rain. */
+  child?: boolean;
+  /** Which of two swings, or which end of the see-saw. */
+  index?: number;
+  /** How keen they are to be out: 0 always, 1 only on the busiest evening. Left out, it is dealt round. */
+  from?: number }
 interface Person extends Place { look: Look; from: number; beat: number }
+const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite']);
 const NEAR = 46;
 
 export class Folk {
   readonly people: Person[];
-  private instrument?: THREE.Mesh; private player?: Person;
+  private instruments?: THREE.InstancedMesh;
   constructor(scene: THREE.Object3D, places: Place[], private most: number) {
-    this.people = places.map((p, i) => ({ ...p, look: { ...randomLook(), bag: 0 }, beat: i * 1.7, from: p.doing === 'play' || p.doing === 'sell' ? 0 : ((i * 0.618034) % 1) }));
-    this.player = this.people.find(p => p.doing === 'play');
-    if (this.player) {
+    this.people = places.map((p, i) => ({ ...p, look: { ...randomLook(), bag: 0 }, beat: i * 1.7, from: p.from ?? (p.doing === 'play' || p.doing === 'sell' || p.doing === 'sing' ? 0 : ((i * 0.618034) % 1)) }));
+    for (const p of this.people) if (p.child) { p.look.scale = 0.66 + 0.07 * ((p.beat * 0.37) % 1); p.look.apron = 0; }
+    const players = this.people.filter(p => p.doing === 'play').length;
+    if (players) {
       const b = new Builder(); guitar(b);
-      this.instrument = new THREE.Mesh(b.geometry(), wallMaterial); this.instrument.castShadow = true; this.instrument.scale.set(-1.16, 1.14, 1.05); scene.add(this.instrument);
+      this.instruments = new THREE.InstancedMesh(b.geometry(), wallMaterial, players); this.instruments.castShadow = true; this.instruments.frustumCulled = false; this.instruments.count = 0; scene.add(this.instruments);
     }
   }
   private near: { p: Person; d: number }[] = [];
+  private spot = { x: 0, y: 0, z: 0, ry: 0, sit: false, walk: false }; private pose3 = new THREE.Object3D();
 
   /** `evening` runs from 0 by day to 1 at night; rain sends most people home. */
-  draw(chars: CharacterRenderer, t: number, x: number, z: number, evening: number, wet: boolean) {
-    const share = wet ? 0.16 : 0.52 + 0.4 * evening;
+  private shown: Person[] = [];
+  /** Is somebody already in this seat? */
+  at(x: number, z: number) { return this.shown.some(p => Math.hypot(p.x - x, p.z - z) < 0.45); }
+  draw(chars: CharacterRenderer, t: number, x: number, z: number, evening: number, wet: boolean, sitting = false) {
+    this.shown.length = 0;
+    const share = wet ? 0.16 : 0.52 + 0.4 * evening, games = playtime(evening, wet), at = this.spot;
+    let playing = 0;
     this.near.length = 0;
-    for (const p of this.people) { const d = Math.hypot(p.x - x, p.z - z); if (d < NEAR && p.from < share) this.near.push({ p, d }); }
+    for (const p of this.people) { const d = Math.hypot(p.x - x, p.z - z); if (d < NEAR && p.from < share && !(sitting && d < 0.5) && (games || !(p.child || DAYTIME.has(p.doing)))) this.near.push({ p, d }); }
     this.near.sort((a, b) => a.d - b.d);
-    if (this.instrument) this.instrument.visible = this.near.slice(0, this.most).some(q => q.p === this.player);
     for (const { p } of this.near.slice(0, this.most)) {
+      this.shown.push(p);
       const slow = t * 1.6 + p.beat, pose: Pose = { phase: slow, stride: 0, carrying: false, sitting: p.doing === 'sit', hop: 0, lookAround: 0.35 * Math.sin(t * 0.37 + p.beat * 2) };
       let ry = p.ry;
       if (p.doing === 'swim') {
@@ -46,19 +63,50 @@ export class Folk {
         chars.draw(p.x, p.y + up, p.z, p.ry + Math.sin(t * 0.4) * 1.2, p.look, { ...pose, hop: 0.3 * (1 - u), wave: up > 0.5 ? 1 : 0, lookAround: 0 });
         continue;
       }
+      if (p.doing === 'swing') {
+        const a = swingAngle(t, p.index ?? 0), k = p.look.scale, r = SWING_LONG - 0.02;
+        chars.draw(p.x - Math.sin(a) * r * Math.sin(p.ry), p.y - Math.cos(a) * r - 0.45 * k, p.z - Math.sin(a) * r * Math.cos(p.ry), p.ry, p.look, { ...pose, sitting: true, lap: true });
+        continue;
+      }
+      if (p.doing === 'seesaw') {
+        const side = p.index ? -1 : 1, a = seesawTilt(t) * side, k = p.look.scale;
+        chars.draw(p.x + Math.sin(p.ry) * side * SEESAW_LONG, p.y + 0.1 + Math.sin(a) * SEESAW_LONG - 0.42 * k, p.z + Math.cos(p.ry) * side * SEESAW_LONG, p.ry + (side > 0 ? Math.PI : 0), p.look, { ...pose, sitting: true, lap: true });
+        continue;
+      }
+      if (p.doing === 'slide') {
+        sliding(t, at); const k = p.look.scale;
+        chars.draw(p.x + at.x, p.y + at.y - (at.sit ? 0.42 * k : 0), p.z + at.z, at.ry, p.look, { ...pose, sitting: at.sit, stride: at.walk ? 0.7 : 0, phase: at.walk ? t * 7 : slow, wave: at.sit ? 1 : 0, lookAround: 0 });
+        continue;
+      }
+      if (p.doing === 'row' || p.doing === 'ride') {
+        // The rower faces the stern, and the guest there looks where they are going.
+        rowing(t, at); const row = p.doing === 'row', v = row ? 0.0 : -0.92, k = p.look.scale;
+        chars.draw(at.x + Math.sin(at.ry) * v, at.y + 0.29 - 0.45 * k, at.z + Math.cos(at.ry) * v, at.ry + (row ? Math.PI : 0), p.look, { ...pose, sitting: true, ...(row ? { row: stroke(t), lookAround: 0 } : { lap: true }) });
+        continue;
+      }
+      if (p.doing === 'picnic' || p.doing === 'dig') {
+        chars.draw(p.x, p.y - 0.16 * p.look.scale - 0.05, p.z, p.ry, p.look, { ...pose, groundSit: true, picnicSnack: p.doing === 'picnic' || undefined, reach: p.doing === 'dig' ? 0.45 + 0.4 * Math.sin(t * 2.6 + p.beat) : undefined });
+        continue;
+      }
+      if (p.doing === 'fish') { pose.sitting = pose.lap = true; pose.lookAround = 0.12 * Math.sin(t * 0.3 + p.beat); }
+      if (p.doing === 'paint') pose.reach = 0.55 + 0.25 * Math.sin(t * 1.9 + p.beat);
+      if (p.doing === 'kite') { pose.reach = 0.8 + 0.08 * Math.sin(t * 1.3); pose.lookAround = 0; ry += 0.12 * Math.sin(t * 0.43); }
+      if (p.doing === 'sing') { pose.gesture = Math.sin(t * 0.9) > 0.3 ? 'clap' : undefined; pose.reach = 0.35 + 0.3 * Math.sin(t * 1.6); ry += 0.2 * Math.sin(t * 0.6); }
       if (p.doing === 'water' || p.doing === 'grill') { pose.gesture = 'pour'; ry += 0.3 * Math.sin(t * 0.4 + p.beat); }
       if (p.doing === 'tend') { pose.gesture = Math.sin(t * 0.3 + p.beat) > -0.5 ? 'inspect' : undefined; ry += 0.25 * Math.sin(t * 0.23 + p.beat); }
       if (p.doing === 'stand') pose.reach = 0.5 + 0.5 * Math.sin(t * 0.8 + p.beat);
       if (p.doing === 'play') {
-        const phase = t * Math.PI * 3.2, bob = Math.cos(phase), m = this.instrument!;
+        const phase = t * Math.PI * 3.2 + p.beat, bob = Math.cos(phase), o = this.pose3;
         chars.draw(p.x, p.y, p.z, ry, p.look, { ...pose, phase, gesture: 'strum' });
-        m.position.set(p.x + 0.005 * Math.cos(ry) + 0.32 * Math.sin(ry), p.y + 0.975 + 0.015 * bob, p.z - 0.005 * Math.sin(ry) + 0.32 * Math.cos(ry));
-        m.rotation.set(-0.34, ry, 0.2 + 0.023 * bob, 'YXZ');
+        o.position.set(p.x + 0.005 * Math.cos(ry) + 0.32 * Math.sin(ry), p.y + 0.975 + 0.015 * bob, p.z - 0.005 * Math.sin(ry) + 0.32 * Math.cos(ry));
+        o.rotation.set(-0.34, ry, 0.2 + 0.023 * bob, 'YXZ'); o.scale.set(-1.16, 1.14, 1.05); o.updateMatrix();
+        this.instruments!.setMatrixAt(playing++, o.matrix);
         continue;
       }
       if (p.doing === 'listen' && Math.sin(t * 0.21 + p.beat) > 0.1) pose.gesture = 'clap';
       if (p.doing === 'talk') { ry += 0.12 * Math.sin(t * 0.5 + p.beat); if (Math.sin(t * 0.33 + p.beat * 3) > 0.72) pose.wave = 1; }
       chars.draw(p.x, p.y + (p.seat ?? 0), p.z, ry, p.look, pose);
     }
+    if (this.instruments) { this.instruments.count = playing; this.instruments.visible = playing > 0; this.instruments.instanceMatrix.needsUpdate = true; }
   }
 }

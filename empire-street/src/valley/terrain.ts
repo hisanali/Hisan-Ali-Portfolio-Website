@@ -6,6 +6,7 @@ import { Lots } from './lots';
 import { BOUNDS, COAST, PADS, SEA_LEVEL } from './plan';
 import { KERB, Network, riverAt, type Hit } from './network';
 import type { Paving } from './paving';
+import { DECKS, POND, deckAt, pondAt } from './parkland';
 
 export const GRID = 3;
 const MARGIN = 27;
@@ -94,6 +95,9 @@ export class Terrain {
         const t = clamp01(-water.d / water.hw), depth = Math.min(2.4, 0.6 + water.hw * 0.16);
         const bed = water.level - 0.22 - depth * (1 - (1 - t) ** 2);
         fixed[i] = 1; offset[i] = (water.d < 0 ? bed : water.level + 0.08 + 0.28 * water.d) - base[i];
+      } else if (pondAt(x, z) < 1.7) {
+        const d = pondAt(x, z), t = clamp01(-d / 5);
+        fixed[i] = 1; offset[i] = (d < 0 ? POND.level - 0.2 - 1.15 * (1 - (1 - t) ** 2) : POND.level + 0.14 + 0.2 * d) - base[i];
       } else {
         const pad = PADS.find(p => Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2);
         if (pad) { fixed[i] = 1; offset[i] = pad.y - base[i]; }
@@ -107,8 +111,11 @@ export class Terrain {
     }
     for (let i = 0; i < n; i++) {
       this.land[i] = base[i] + offset[i];
+      // The meadow dips lower than the pond to the south, so the pond has a low rim there.
+      if (!fixed[i] && this.land[i] < POND.level + 0.42) { const d = pondAt(X0 + (i % NX) * GRID, Z0 + Math.floor(i / NX) * GRID); if (d < 9) this.land[i] = Math.max(this.land[i], POND.level + 0.42 - 0.06 * d); }
       this.mesh[i] = this.land[i] - (tucked[i] ? TUCK : 0);
     }
+    for (const d of DECKS) if (d.from) d.y = this.landHeight(d.from[0], d.from[1]) + d.lift;
     this.clear();
   }
 
@@ -135,6 +142,7 @@ export class Terrain {
         const w = l.place.toWorld({ x, z });
         press(w.x, w.z, l.surface(x, z));
       }
+      for (const d of DECKS) for (let u = -d.hw; u <= d.hw + 0.01; u += d.hw / 6) for (let v = -d.hd; v <= d.hd + 0.01; v += d.hd / 6) press(d.x + u * d.c + v * d.s, d.z - u * d.s + v * d.c, d.y - 0.12);
     }
   }
 
@@ -154,6 +162,8 @@ export class Terrain {
     if (hit && hit.d <= 0) return hit.y;
     const lot = this.lots.height(x, z);
     if (lot !== undefined) return lot;
+    const deck = deckAt(x, z);
+    if (deck) return deck.y;
     const stone = this.paving?.height(x, z);
     if (stone !== undefined) return stone;
     const y = this.meshHeight(x, z);
@@ -167,9 +177,10 @@ export class Terrain {
 
   /** Depth of water over open ground here; zero or less on dry land. */
   depth(x: number, z: number) {
+    if (deckAt(x, z)) return -1;
     const y = this.landHeight(x, z), r = riverAt(x, z);
     const sea = z > coastZ(x) - 40 ? SEA_LEVEL - y : -1;
-    return Math.max(sea, r.d < 1.6 ? r.level - y : -1);
+    return Math.max(sea, r.d < 1.6 ? r.level - y : -1, pondAt(x, z) < 1.7 ? POND.level - y : -1);
   }
 
   /** May somebody on foot or on a bicycle move from one spot to the next? */

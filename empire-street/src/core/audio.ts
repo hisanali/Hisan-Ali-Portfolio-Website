@@ -207,6 +207,15 @@ export class AudioSystem {
     this.hiss(0.05, 0.035, 900 + Math.random() * 300);
   }
 
+  /** A bird somewhere in the trees: two or three falling notes, now and then. */
+  birdsong(volume: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || volume <= 0 || ctx.currentTime < this.nextBird) return;
+    this.nextBird = ctx.currentTime + 2.5 + Math.random() * 6;
+    const base = 2300 + Math.random() * 1300, notes = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < notes; i++) { const f = base * (1 - 0.07 * i + 0.05 * Math.random()); this.tone(f, .07 + Math.random() * .05, 'sine', .02 * volume, i * .13 + Math.random() * .02, f * (Math.random() < .5 ? 1.18 : .86)); }
+  }
+  private nextBird = 0;
   gardenWater(distance: number) {
     const ctx = this.ctx;
     if (!ctx || !this.sfxOn || distance >= 8 || ctx.currentTime < this.nextTrickle) return;

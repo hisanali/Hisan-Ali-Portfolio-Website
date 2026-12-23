@@ -6,7 +6,8 @@ import { nightIntensity } from '../gfx/night';
 import type { Trade } from './details';
 import { sight, SIGHT_CUT } from './flock';
 
-const NAMES: Record<Trade, string[]> = {
+type Board = Trade | 'place';
+const NAMES: Record<Board, string[]> = {
   bread: ['Marlow & Rye', 'The Proving Drawer', 'Oat & Ember', 'Loaf Story', 'Crumb Corner'],
   tea: ['Kettle & Finch', 'The Second Cup', 'Steep House', 'Saffron Tea Room', 'Willow & Whistle'],
   book: ['Dog-Eared Books', 'The Paper Lantern', 'Foxglove Reads', 'Second Chapter', 'Ink & Idle'],
@@ -25,8 +26,9 @@ const NAMES: Record<Trade, string[]> = {
   wool: ['Knit & Nettle', 'The Yarn Basket', 'Lambswool Lane', 'Loop & Purl', 'Moth & Mitten'],
   toy: ['The Tin Rocket', 'Button Bear Toys', 'Spinning Top', 'Marble & Kite', 'Little Clockwork'],
   frame: ['The Crooked Frame', 'Gallery Nine', 'Paint & Patience', 'Studio Marigold', 'Canvas & Clay'],
+  place: ['The Boathouse', 'Willow Tables', 'Rose Garden', 'Bandstand Green', 'The Great Lawn'],
 };
-const TRADES = Object.keys(NAMES) as Trade[], COLS = 4, ROWS = 24;
+const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 24;
 const FACES = ['700 40px Georgia, "Times New Roman", serif', 'italic 700 40px Georgia, "Times New Roman", serif', '800 38px "Trebuchet MS", "Segoe UI", system-ui, sans-serif', '700 38px "Palatino Linotype", Palatino, Georgia, serif', '800 36px system-ui, sans-serif'];
 
 export class Signs {
@@ -39,7 +41,7 @@ export class Signs {
   next(trade: Trade) { const n = this.used[trade] ?? 0; this.used[trade] = n + 1; return n % NAMES[trade].length; }
 
   /** Paint a name on a board centred at x, y, z that faces `ry`. */
-  add(trade: Trade, which: number, x: number, y: number, z: number, ry: number, w: number, h: number, dark: boolean) {
+  add(trade: Board, which: number, x: number, y: number, z: number, ry: number, w: number, h: number, dark: boolean) {
     const cell = TRADES.indexOf(trade) * 5 + which, wide = Math.min(w, h * 8), tall = wide / 8;
     const u = (cell % COLS) / COLS, v = 1 - Math.floor(cell / COLS) / ROWS, c = Math.cos(ry), s = Math.sin(ry), base = this.pos.length / 3;
     this.names.push(NAMES[trade][which]);

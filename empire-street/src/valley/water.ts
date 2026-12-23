@@ -6,6 +6,7 @@ import { horizon, rippleLight, waterClock } from '../gfx/open-water';
 import { SEA_LEVEL } from './plan';
 import { river } from './network';
 import { Terrain, coastZ } from './terrain';
+import { POND, pondAt } from './parkland';
 
 const material = new THREE.MeshLambertMaterial({ color: 0x2b7f86 });
 material.customProgramCacheKey = () => 'valley-water';
@@ -79,6 +80,17 @@ export function buildWater(terrain: Terrain) {
     }
     finish('river');
     part = stop;
+  }
+
+  // The pond is a flat sheet a little larger than itself; the land cuts its shoreline.
+  {
+    const { x, z, rx, rz, level } = POND, nx = 14, nz = 12, w = rx + 2.6, h = rz + 2.6;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const px = x + (2 * i / nx - 1) * w, pz = z + (2 * j / nz - 1) * h;
+      pos.push(px, level, pz); flow.push(px, pz * 0.4, -pondAt(px, pz), 0);
+      if (i && j) { const d = j * (nx + 1) + i, a = d - nx - 2; if (Math.min(pondAt(px, pz), pondAt(px - 2 * w / nx, pz - 2 * h / nz)) < 1.5) idx.push(a, d, a + 1, a, d - 1, d); }
+    }
+    finish('pond');
   }
 
   // The sea is fine near the shore, where depth colours it, and coarse out to the horizon.

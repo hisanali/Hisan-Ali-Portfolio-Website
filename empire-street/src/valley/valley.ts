@@ -15,7 +15,8 @@ import { type CameraView, Stage } from '../gfx/stage';
 import { cast } from '../online/avatar';
 import { Player } from '../world/actors';
 import { DISTRICTS, SPAWN } from './plan';
-import { Network } from './network';
+import { Network, riverAt } from './network';
+import { ROSES, pondAt } from './parkland';
 import { Terrain } from './terrain';
 import { Paving } from './paving';
 import { Ground, setWet } from './ground';
@@ -23,6 +24,8 @@ import { buildWater } from './water';
 import { buildScenery, type Scenery } from './scenery';
 import { sight } from './flock';
 import { Folk } from './folk';
+import { Seats } from './seats';
+import { Wildlife } from './wildlife';
 import { pushOut, type Solid } from './solids';
 import { PlayerCar } from './driving';
 import { Traffic } from './traffic';
@@ -55,7 +58,7 @@ export class Valley {
   /** The car the player drives, out of all the cars they own. */
   car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
   readonly map: CityMap;
-  readonly folk: Folk;
+  readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats;
   private chars: CharacterRenderer; private items: ItemPool;
   readonly shops: Shops; readonly hud: ValleyHud;
   private get audio() { return this.shops.audio; }
@@ -91,8 +94,10 @@ export class Valley {
     scene.add(this.guide.arrows);
     this.items = new ItemPool(scene);
     this.chars = new CharacterRenderer(scene);
-    this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 10 : 18);
+    this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 14 : 26);
+    this.wildlife = new Wildlife(this.scenery.park.moving, this.terrain); scene.add(this.wildlife.group);
     const p = this.player = new Player(this.items);
+    this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z));
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }
     p.openGround = true; p.x = this.save.x; p.z = this.save.z; p.rot = this.save.rot; p.bikeSelected = this.save.bike;
     p.y = this.terrain.ground(p.x, p.z);
@@ -232,6 +237,7 @@ export class Valley {
   toggleBike() {
     const p = this.player;
     if (p.carSeat) return this.say('Park the car first');
+    if (this.seats.sitting) this.seats.stand();
     if (this.shops.above || this.shops.home.busy) return this.say('No cycling in here');
     p.bikeSelected = !p.bikeSelected; p.vx = p.vz = 0; if (!p.bikeSelected) p.cycling = false;
   }
@@ -247,6 +253,8 @@ export class Valley {
   useVehicle(fetch = false) {
     const p = this.player, c = this.car, up = this.shops.above, home = this.shops.home;
     if (up) { if (p.sitting || up.diningSeat()) up.dine(); else if (!fetch) this.say('Take the stairs back down to the street'); return; }
+    if (this.seats.sitting) { this.seats.stand(); this.lastGood = { x: p.x, z: p.z }; return; }
+    if (!p.carSeat && !home.busy && !home.spot() && !this.nearCar && this.seats.sit()) return;
     if (home.busy || (!p.carSeat && home.spot())) { if (p.restSpot || home.spot()) home.rest(); else if (!fetch && home.level !== 'ground') this.say('Take the stairs back down first'); return; }
     if (p.carSeat) {
       if (Math.abs(c.speed) > 2.2) return this.say('Slow down to get out');
@@ -302,7 +310,7 @@ export class Valley {
       car.pace = this.shops.save.settings.vehicleSpeed / 100;
       car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, [...this.traffic.boxes(car.x, car.z, 14), ...this.parked(), ...this.shops.home.solids(car.x, car.z)]);
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
-    } else if (this.shops.home.step(dt) || this.shops.climb(dt)) {
+    } else if (this.seats.step(dt, this.time, Math.hypot(input.x, input.y)) || this.shops.home.step(dt) || this.shops.climb(dt)) {
       this.lastGood.x = p.x; this.lastGood.z = p.z; this.step = 0;
     } else {
       const riding = p.bikeSelected, was = input.walkingWithKeys;
@@ -346,7 +354,9 @@ export class Valley {
     shops.drawBefore(dt);
     chars.begin(stage.camera);
     p.draw(chars, dt);
-    this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet);
+    this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
+    this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
+    this.listen(wet);
     shops.draw(dt);
     chars.end();
     shops.drawAfter(dt);
@@ -354,6 +364,14 @@ export class Valley {
     const advice = this.guide.update(dt, p.x, p.z, !!p.carSeat, p.carSeat ? 1.6 : 0, this.time);
     this.refresh(advice);
     stage.render(frameMs, dt);
+  }
+  /** Water, birds and the band, by where the player is standing. */
+  private listen(wet: boolean) {
+    const { x, z } = this.player, up = this.shops.above || this.shops.home.inside();
+    if (up) return;
+    this.audio.gardenWater(Math.max(0, Math.min(riverAt(x, z).d, pondAt(x, z), Math.hypot(x - ROSES.x, z - ROSES.z) - 1)));
+    const stage = this.scenery.park.stage; this.audio.gardenGuitar((x - stage.x) * 0.5, (z - stage.z) * 0.5, this.time);
+    if (!wet && this.stage.night < 0.35) this.audio.birdsong(z < -100 ? 1 : x > -60 && x < 60 && z > -70 && z < 34 ? 0.9 : 0.35);
   }
   private refresh(a: Advice | undefined) {
     const now = performance.now();
@@ -369,7 +387,7 @@ export class Valley {
     set(this.name, best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${road ? ' · ' + road.edge.name : ''}`);
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
-    const above = this.shops.above, home = this.shops.home, rest = p.carSeat ? undefined : home.spot(), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
+    const above = this.shops.above, home = this.shops.home, rest = p.carSeat ? undefined : home.spot() ?? (this.nearCar || above ? undefined : this.seats.spot()), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
     this.bikeButton.hidden ||= up; this.carButton.hidden = up && !seat;
     set(this.carButton.querySelector('span')!, up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
     this.carButton.dataset.seat = String(seat);

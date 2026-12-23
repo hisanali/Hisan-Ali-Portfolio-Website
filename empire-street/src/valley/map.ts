@@ -3,6 +3,7 @@
 
 import { BOUNDS, DISTRICTS, PADS, SEA_LEVEL, PLAZAS } from './plan';
 import { riverAt, type Edge, type Network } from './network';
+import { pondAt } from './parkland';
 import { coastZ, type Terrain } from './terrain';
 import type { Solid } from './solids';
 
@@ -22,7 +23,7 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
     const river = riverAt(x, z), sea = z > coastZ(x) - 30 && y < SEA_LEVEL;
     let r: number, gr: number, b: number;
     if (sea) { const deep = Math.min(1, (SEA_LEVEL - y) / 7); r = 142 - 50 * deep; gr = 194 - 40 * deep; b = 201 - 22 * deep; }
-    else if (river.d < 0) { r = 128; gr = 187; b = 199; }
+    else if (river.d < 0 || pondAt(x, z) < 0) { r = 128; gr = 187; b = 199; }
     else if (z > coastZ(x) - 24) { r = 240; gr = 221; b = 172; }
     else {
       const up = Math.min(1, Math.max(0, (y - 6) / 74)), shade = Math.max(-0.22, Math.min(0.2, (terrain.landHeight(x + 3, z + 3) - terrain.landHeight(x - 3, z - 3)) * 0.042));

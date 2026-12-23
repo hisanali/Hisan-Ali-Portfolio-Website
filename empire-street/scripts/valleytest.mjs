@@ -1,10 +1,10 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'park', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -446,6 +446,57 @@ try {
     check(r.backs.length <= r.deep * 0.08, `${r.deep - r.backs.length} of ${r.deep} back gardens can be walked round to ${r.backs.slice(0, 8)}`);
     check(!r.drives.length, `every drive meets the street with nothing in the way ${r.drives.slice(0, 6)}`);
     check(r.walked === r.roads, `in at a gate and out again in ${r.walked} of ${r.roads} neighbourhoods ${r.stuck}`);
+    await page.close();
+  }
+
+  if (want('park')) {
+    console.log('Park and river');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const { DECKS, POND, pondAt, bankAt } = await import('/src/valley/parkland.ts');
+      const v = __valley, { net, terrain } = v, k = v.scenery.park, p = v.player, solids = v.scenery.solids, out = { missed: k.missed, seats: k.perches.length, badSeats: [], decks: [], wet: [], paths: [], leak: 0, blocked: [], cut: [] };
+      const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } };
+      // Every deck is reached on foot from its landward side, and holds the walker up.
+      for (const d of DECKS) {
+        const from = d.kind === 'stage' ? { x: d.x, z: d.z + d.hw + 1.6 } : { x: d.x - d.s * (d.hd + 1.4), z: d.z - d.c * (d.hd + 1.4) }, to = d.kind === 'stage' ? { x: d.x, z: d.z + 1.5 } : { x: d.x - d.s * d.hd * 0.55, z: d.z - d.c * d.hd * 0.55 };
+        if (d.key === 'boathouse') { const e = [[d.x - 1.4, d.z + d.hw + 1.6], [d.x - 1.4, d.z - d.hw - 1.6]].map(([x, z]) => { put(x, z); sim(0.2); walk(lot, d.x - 1.4, d.z + Math.sign(z - d.z) * 3.4, 5, 0.4); return Math.abs(p.y - d.y) < 0.05; }); if (!e.some(Boolean)) out.decks.push(d.key); continue; }
+        put(from.x, from.z); sim(0.2); walk(lot, to.x, to.z, 5, 0.4);
+        if (Math.hypot(p.x - to.x, p.z - to.z) > 0.6 || Math.abs(p.y - d.y) > 0.05) out.decks.push(`${d.key} ${p.x.toFixed(1)},${p.z.toFixed(1)} y${(p.y - d.y).toFixed(2)}`);
+      }
+      const sunk = () => terrain.depth(p.x, p.z) > 0.5 && !((net.query(p.x, p.z)?.d ?? 9) <= 0);
+      // Nobody can walk into the pond or the river.
+      for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; put(POND.x + 15 * Math.cos(a), POND.z + 13 * Math.sin(a)); sim(0.1); walk(lot, POND.x + 2, POND.z, 4, 0.5); if (sunk()) out.wet.push('pond ' + i); }
+      for (let z = -55; z < 150; z += 9) for (const s of [1, -1]) { const b = bankAt(z, s, 3), c = bankAt(z, s, -4); put(b.x, b.z); sim(0.1); walk(lot, c.x, c.z, 3, 0.5); if (sunk()) out.wet.push('river ' + z); }
+      // The water stays in its banks.
+      for (let x = POND.x - 14; x < POND.x + 14; x += 0.5) for (let z = POND.z - 12; z < POND.z + 12; z += 0.5) { const d = pondAt(x, z); if (d > 2 && d < 8 && terrain.meshHeight(x, z) < POND.level) out.leak++; }
+      // Paths are clear for a walker with room to pass, along their whole length.
+      const paths = net.edges.filter(e => e.foot && /river|park|willow|gate/.test(e.key));
+      for (const e of paths) { out.paths.push(e.key); for (let s = e.t0 + 0.5; s < e.t1 - 0.5; s += 0.5) { const q = net.frame(e, s, 0); if (solids.push({ x: q.x, z: q.z }, 0.5)) out.blocked.push(`${e.key} ${q.x.toFixed(0)},${q.z.toFixed(0)}`); if (terrain.meshHeight(q.x, q.z) > q.y && !e.span) out.cut.push(e.key); } }
+      // Every seat: walk up, sit, get up on clear ground.
+      const say = {};
+      for (const q of k.perches) {
+        put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
+        v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1);
+        if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)}`);
+      }
+      out.say = say;
+      // Pushing the stick gets up too, and a seat is remembered as the ground beside it.
+      const q = k.perches[0]; put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; v.useVehicle(false); const was = v.seats.sitting; walk(lot, q.outX + 1, q.outZ, 0.5); out.stick = was && !v.seats.sitting;
+      // Games stop for the night and for rain; music and supper do not.
+      const count = (x, z, night, wet) => { v.folk.draw(v.chars, 10, x, z, night, wet); return v.folk.shown.reduce((o, f) => (o[f.doing] = (o[f.doing] ?? 0) + 1, o), {}); };
+      v.chars.begin(v.stage.camera); out.day = count(-3, -30, 0, false); out.dusk = count(-3, -30, 1, false); out.rain = count(-3, -30, 0, true); out.band = [[0, false], [1, false], [0, true]].map(([n, w]) => count(k.stage.x, k.stage.z, n, w).play); v.chars.end();
+      return out;
+    });
+    console.log('        ' + JSON.stringify(r.say)); console.log('        ' + JSON.stringify({ day: r.day, night: r.dusk, rain: r.rain }));
+    check(!r.missed.length, `everything in the park found its place ${r.missed}`);
+    check(!r.decks.length, `every jetty, terrace and the bandstand can be walked on to ${r.decks}`);
+    check(!r.wet.length, `nobody can walk into the pond or the river ${r.wet.slice(0, 6)}`);
+    check(!r.leak, `the pond stays inside its banks ${r.leak || ''}`);
+    check(r.paths.length >= 10 && !r.blocked.length && !r.cut.length, `${r.paths.length} park and river paths are clear from end to end ${[...new Set(r.blocked)].slice(0, 8)} ${[...new Set(r.cut)]}`);
+    check(r.seats >= 90 && !r.badSeats.length, `${r.seats} seats can be sat in and left ${r.badSeats.slice(0, 6)}`);
+    check(r.stick, 'moving off gets the player up');
+    check(r.day.swing && r.day.slide && r.day.seesaw === 2, 'children play by day');
+    check(!['swing', 'slide', 'seesaw', 'dig', 'kite'].some(d => r.dusk[d] || r.rain[d]) && r.band.every(n => n === 2), 'the playground empties at night and in the rain, and the band plays on');
     await page.close();
   }
 
