@@ -21,7 +21,7 @@ import { eastPlaces,flats,inFlat } from '../config/east';
 import { Apartments } from '../world/apartments';
 import {collections,furnish,rooms,installed} from '../config/interiors';
 import { CityLife } from '../world/city-life';
-import { summit, inLodge, highlands, ridgeHeight } from '../config/ridge';
+import { summit, inLodge, highlands, ridgeHeight, ridgeSlope } from '../config/ridge';
 import { HolidayFlight } from '../world/flight';
 import { SkylineAirport } from '../world/skyline';
 import { SKYLINE } from '../config/airfield';
@@ -2138,6 +2138,7 @@ export class Game {
     this.gardenGames.update();
     this.updateClawButton();
     this.ring.visible = !this.player.aboard && !this.player.trainExit && !this.player.boatExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
+    this.ring.rotation.z=ridgeSlope(this.player.x);
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);
     this.ring.scale.setScalar(1 + Math.sin(this.player.phase * 0.9) * 0.04);
     this.chars.end();

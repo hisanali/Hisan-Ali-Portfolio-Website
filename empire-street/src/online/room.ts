@@ -1,3 +1,4 @@
+import {ridgeSlope} from '../config/ridge';
 import { Together, available } from '../world/together';
 import type { GlassAction } from '../config/glassworks';
 import type { BoatAction } from '../config/boating';
@@ -679,9 +680,12 @@ export class OnlineRoom {
       actor.bank = rider.bank;
       actor.vx = actor.vz = actor.stride = 0;
       const seatSide = -Math.sin(rider.bank) * (.71 * scale - .56 * actor.look.scale);
-      actor.x = rider.x - Math.sin(rider.rot) * 0.48 * scale + Math.cos(rider.rot) * seatSide;
+      const grade=ridgeSlope(rider.x);
+      const dx=-Math.sin(rider.rot)*.48*scale+Math.cos(rider.rot)*seatSide;
+      const dy=Math.cos(rider.bank)*(.71*scale-.56*actor.look.scale);
+      actor.x=rider.x+dx*Math.cos(grade)-dy*Math.sin(grade);
       actor.z = rider.z - Math.cos(rider.rot) * 0.48 * scale - Math.sin(rider.rot) * seatSide;
-      actor.y = rider.y + Math.cos(rider.bank) * (0.71 * scale - 0.56 * actor.look.scale);
+      actor.y=rider.y+dx*Math.sin(grade)+dy*Math.cos(grade);
     }
     this.hopOff.hidden = !this.game.player.passenger;
     this.game.homeCars.follow();

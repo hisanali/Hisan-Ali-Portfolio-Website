@@ -303,7 +303,7 @@ export const PLANE_LIGHTS = {
  */
 function planeGeometry(livery: number): THREE.BufferGeometry {
   const b = new Builder();
-  const WHITE = 0xe5e9ec;
+  const WHITE = 0xfff4da;
   const GREY = 0xd3d9e0;
   const DARK = 0x253445;
   const GOLD = 0xf2b134;
@@ -363,8 +363,12 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
   const wy = 0.28;
   const wz = Math.sqrt(R * R - wy * wy);
   for (const x of cabinWindows) {
-    for (const s of [-1, 1])
-      b.box(0.196, 0.29, 0.06, DARK, x, Y + wy - 0.145, s * (wz - 0.015), { r: 0.05, rx: s * -0.19 });
+    for (const s of [-1, 1]) {
+      const rx = s * -.19;
+      b.box(.245,.345,.054,0xaeb6ae,x,Y+wy-.1725,s*wz,{r:.026,rx});
+      b.box(.184,.27,.042,DARK,x,Y+wy-.135,s*(wz+.026),{r:.02,rx});
+      b.box(.123,.033,.014,0x92bcc1,x,Y+wy+.063,s*(wz+.033),{rx});
+    }
   }
   // doors: a curved panel with a dark outline, front and back, on both sides
   for (const x of [AIRLINER.doorX, -5.2]) {
@@ -451,8 +455,8 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
       ].map(([r, h]) => new THREE.Vector2(r, h)),
       32,
     );
-    b.custom(nacelle, 0xdce2e7, -0.85, ey, ez, along);
-    b.custom(new THREE.CylinderGeometry(0.635, 0.631, 0.27, 32, 1, true), livery, 1.17, ey, ez, along);
+    b.custom(nacelle, livery, -0.85, ey, ez, along);
+    b.custom(new THREE.CylinderGeometry(0.635, 0.631, 0.094, 32, 1, true), GOLD, 1.17, ey, ez, along);
     const throat = new THREE.LatheGeometry(
       [
         [0.527, 2.42],
@@ -489,19 +493,17 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
     finRoot,
     0,
   );
-  b.fin(
-    [
-      [-9.6, 1.6],
-      [-10.75, 1.6],
-      [-11.25, 3.0],
-      [-10.25, 3.0],
-    ],
-    0.27,
-    GOLD,
-    0,
-    finRoot,
-    0,
-  ); // the airline's mark
+  // Raised sunburst on both sides of the fin, kept inside its swept outline.
+  for(const side of [-1,1]){
+    b.cyl(.52,.52,.038,GOLD,-10.33,finRoot+2.28-.019,side*.142,{seg:20,rx:Math.PI/2});
+    b.fin([[-10.78,2.26],[-10.4,2.38],[-10.28,2.72],[-10.18,2.39],
+      [-9.91,2.28],[-10.22,2.22],[-10.34,1.88],[-10.44,2.19]],.022,WHITE,0,finRoot,side*.171);
+    for(let j=0;j<3;j++){
+      const v=.9+.25*j;
+      b.fin([[-10.9,v],[-8.1-.28*j,v+.08],[-8.26-.28*j,v+.19],[-10.94,v+.14]],
+        .027,j===1?GOLD:WHITE,0,finRoot,side*.136);
+    }
+  }
   b.fin(
     [
       [-6.8, 0],
@@ -560,7 +562,15 @@ function planeGeometry(livery: number): THREE.BufferGeometry {
       b.box(0.14, 0.048, 0.028, 0x657a89, x + 0.2, 2.47, s * 1.534, { r: 0.008 });
       b.box(0.15, 0.2, 0.026, 0x486373, x, 2.73, s * 1.488, { rx: s * -0.2, r: 0.031 });
     }
-  return b.geometry();
+  const geo=b.geometry();
+  const {position,color}=geo.attributes;
+  const paint=new THREE.Color(WHITE),shadow=new THREE.Color(0x91abb6),tone=new THREE.Color();
+  for(let i=0;i<position.count;i++){
+    if(Math.abs(color.getY(i)-paint.g)>.001 || Math.abs(color.getZ(i)-paint.b)>.001)continue;
+    tone.copy(shadow).lerp(paint,THREE.MathUtils.smoothstep(position.getY(i),1.04,3.18));
+    color.setXYZ(i,tone.r,tone.g,tone.b);
+  }
+  return geo;
 }
 
 /** Livery follows the curve of the fuselage. The rear cargo hatch opens towards the belt, away from the bridge. */

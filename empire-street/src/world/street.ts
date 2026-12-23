@@ -1,3 +1,5 @@
+import {ridgeInn} from '../gfx/ridge-inn';
+import {airfieldBuildings} from '../gfx/airport-architecture';
 import {southLinks} from '../config/southside';
 import {sakura} from "./sakura";
 import { SEAFRONT, COAST_OFFSET } from '../config/coast';
@@ -552,7 +554,7 @@ export class Street {
     }
     b.box(0.2, 0.16, 12.6, 0xe8e2d2, dw.x0 - 0.1, 0, -6.3);
     // far west, past the home plot
-    M.backdropBuilding(b.push(-49, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
+    ridgeInn(b,this.stage.scene);
     this.add(b);
   }
 
@@ -1439,24 +1441,10 @@ export class Street {
     this.stage.scene.add(windsock.group); this.windsock = windsock.sock;
     b.box(37,.06,18,0x747e82,ax1+48,-.19,-88);
     const tx = ax1 + 26, tz = -88;
-    b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, tz, { seg: 14 });
-    b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, tz, { seg: 14 });
-    b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, tz, { seg: 14 });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      b.box(0.12, 2.2, 0.12, 0x39404d, tx + Math.cos(a) * 2.68, 16.6, tz + Math.sin(a) * 2.68);
-    }
-    b.cyl(2.9, 2.9, 0.4, 0x39404d, tx, 18.8, tz, { seg: 14 });
-    b.cyl(0.08, 0.08, 2.4, 0xdfe3ea, tx, 19.2, tz, { seg: 6 });
+    airfieldBuildings(this.stage.scene,b,glow,tx,tz);
     glow.sphere(0.2, 0xff5a4a, tx, 21.7, tz, { seg: 8 });
     runway.halo(tx, 21.7, tz, 1.4, 0xff5a4a, 1.0);
     this.stage.scene.add(runway.build());
-    glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, tz+2.7);
-    const hx = ax1 + 52, hz = -89;
-    b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, hz);
-    b.box(22.4, 1.6, 14.4, 0xb5bcc6, hx, 8.2, hz, { r: 0.6 });
-    b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, hz+7.05);
-    for (let i = 1; i < 6; i++) b.box(0.12, 7, 0.14, 0x9aa4b0, hx - 8 + i * (16 / 6), -0.16, hz+7.1);
     // the far end: a multi-storey car park across the end of the street
     const ex = 539.5;
     b.box(12, 0.5, 12, TERRAZZO_D, ex, 0, -6.5);
