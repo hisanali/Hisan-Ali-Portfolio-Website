@@ -62,6 +62,7 @@ async function main() {
       save.clock=.42;
     }
     const preview=params.get('fleet');
+    if(preview==='coast'){save.pos.x=267;save.pos.z=-61;save.clock=.4}
     if(preview==='park'){save.pos.x=830;save.pos.z=110;save.clock=.36}
     if(preview==='flowers'||preview==='noodles'||preview==='hill'||preview==='cab'){
       const [x,z]=preview==='flowers'?[69,55]:preview==='noodles'?[11,10]:preview==='cab'?[9,5]:[-92,6];
@@ -86,6 +87,7 @@ async function main() {
     }
     if (params.has('fleet')) game.player.rot = params.has('sunset') ? -Math.PI/2 : Math.PI/2;
     if(preview==='park'||preview==='flowers'||preview==='noodles')game.player.rot=0;
+    if(preview==='coast')game.player.rot=Math.PI;
     if(preview==='hill')game.player.rot=-Math.PI/2;
     if(preview==='cab')game.player.rot=2.35;
     game.persist = () => {};
