@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SUN, Trail, WORLD, canopyTexture, jungle, shared } from './shading.js';
-import { Terrain, WATER, buildGround, buildRing, buildRoots, streamHalf, streamX } from './terrain.js';
+import { Terrain, WATER, buildGround, buildRing, buildRoots, streamX } from './terrain.js';
+import { Water } from './water.js';
 import { Flora, loadAssets } from './flora.js';
 import { Python } from './python.js';
 import { TAU, clamp, damp, fbm, lerp, noise, random, smooth } from './util.js';
@@ -11,48 +12,12 @@ export const TIERS = [
   { name: 'high', dpr: 1.7, shadow: 2048, grass: 1, plants: 1, reach: 1, rings: 300, motes: 240 }
 ];
 
-function waterNormals() {
-  const n = 256, c = document.createElement('canvas'), g = c.getContext('2d'), im = g.createImageData(n, n), h = new Float32Array(n * n), rnd = random(2), waves = Array.from({ length: 34 }, () => [Math.round(rnd.range(-9, 9)), Math.round(rnd.range(-9, 9)), rnd() * TAU]);
-  c.width = c.height = n;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (const w of waves) v += Math.sin((x * w[0] + y * w[1]) / n * TAU + w[2]) / (2 + Math.hypot(w[0], w[1])); h[y * n + x] = v; }
-  const at = (x, y) => h[(y + n) % n * n + (x + n) % n];
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, a = (at(x - 1, y) - at(x + 1, y)) * 5, b = (at(x, y - 1) - at(x, y + 1)) * 5, l = 1 / Math.hypot(a, b, 1); im.data[i] = 127 + a * l * 127; im.data[i + 1] = 127 + b * l * 127; im.data[i + 2] = 127 + l * 127; im.data[i + 3] = 255; }
-  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-}
-
 function environment(renderer) {
   const c = document.createElement('canvas'), g = c.getContext('2d'), rnd = random(8); c.width = 512; c.height = 256;
   const f = g.createLinearGradient(0, 0, 0, 256); f.addColorStop(0, '#8fae86'); f.addColorStop(.35, '#4e6b45'); f.addColorStop(.52, '#26361f'); f.addColorStop(1, '#17130b'); g.fillStyle = f; g.fillRect(0, 0, 512, 256);
   for (let i = 0; i < 420; i++) { const y = Math.pow(rnd(), 1.2) * 130, r = rnd.range(3, 15); g.fillStyle = rnd() < .36 ? `rgba(240,250,220,${rnd.range(.3, .95)})` : `rgba(18,38,12,${rnd.range(.3, .7)})`; g.beginPath(); g.ellipse(rnd() * 512, y, r, r * .6, rnd() * 3, 0, TAU); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
   const p = new THREE.PMREMGenerator(renderer), out = p.fromEquirectangular(t).texture; t.dispose(); p.dispose(); return out;
-}
-
-class Water {
-  constructor(tex) {
-    const pos = [], index = [], rows = 160, cols = 8;
-    for (let i = 0; i <= rows; i++) { const z = (i / rows - .5) * WORLD; for (let j = 0; j <= cols; j++) pos.push(streamX(z) + (j / cols * 2 - 1) * (streamHalf(z) + 2.6), WATER, z); }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j; index.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals();
-    this.rings = Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, 9, 0)); this.next = 0;
-    this.mesh = new THREE.Mesh(g, jungle(new THREE.MeshStandardMaterial({ color: 0x2c3a24, transparent: true, roughness: .07, metalness: 0, envMapIntensity: 1.35, depthWrite: false }), {
-      tag: 'water', uniforms: { uWaves: { value: waterNormals() }, uRings: { value: this.rings } },
-      vertexHead: 'varying vec3 vW;', vertex: 'vW = position;',
-      fragmentHead: 'uniform sampler2D uWaves, uHeight; uniform vec4 uRings[14]; varying vec3 vW; float jDepth, jFoam;',
-      color: /* glsl */`{ float h = texture2D(uHeight, (vW.xz / ${WORLD}. + .5) * (256. / 257.) + .5 / 257.).r; jDepth = vW.y - h;
-        if (jDepth < .004) discard;
-        float n = texture2D(uWaves, vW.xz * .21 + vec2(0., -uTime * .06)).r; jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .10) * .42;
-        diffuseColor.rgb = mix(vec3(.13, .14, .07), vec3(.03, .075, .055), smoothstep(.05, .42, jDepth)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .46, .36), jFoam);
-        diffuseColor.a = smoothstep(0., .07, jDepth) * mix(.22, .58, smoothstep(.04, .45, jDepth)); }`,
-      normal: /* glsl */`{ vec2 p = vW.xz; vec3 a = texture2D(uWaves, p * .16 + vec2(.015, -.085) * uTime).xyz * 2. - 1., b = texture2D(uWaves, p.yx * .34 + vec2(-.13, .03) * uTime).xyz * 2. - 1.;
-        vec2 s = a.xy * .20 + b.xy * .14;
-        for (int i = 0; i < 14; i++) { vec4 r = uRings[i]; if (r.z > 2.6) continue; vec2 d = p - r.xy; float l = length(d), w = l - r.z * 1.55; s += d / max(l, .05) * cos(w * 9.) * exp(-w * w * 5.) * r.w * exp(-r.z * 1.5) * 1.1; }
-        normal = normalize((viewMatrix * vec4(-s.x, 1., -s.y, 0.)).xyz); }`
-    }));
-    this.mesh.receiveShadow = true; this.mesh.renderOrder = 2;
-  }
-  ripple(x, z, strength) { this.rings[this.next].set(x, z, 0, strength); this.next = (this.next + 1) % 14; }
-  update(dt) { for (const r of this.rings) r.z += dt; }
 }
 
 class Butterflies {
@@ -78,6 +43,45 @@ class Butterflies {
       b.y = damp(b.y, y, 3, dt); m.position.set(b.x, b.y, b.z); m.rotation.set(-.2, Math.PI / 2 - b.a, 0); m.scale.setScalar(.28 + (i % 4) * .04); m.updateMatrix(); this.mesh.setMatrixAt(i, m.matrix);
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.geometry.attributes.aFlap.needsUpdate = true;
+  }
+}
+
+// Leaves let go of the canopy, rock down through the light, and settle; on the stream they ride the current.
+class Drift {
+  constructor(scene, { material, shapes }) {
+    this.sets = [0, 3].map((k) => { const m = new THREE.InstancedMesh(shapes[k], jungle(new THREE.MeshLambertMaterial({ map: material.map, side: THREE.DoubleSide, alphaTest: .4 }), { tag: 'drift', color: 'diffuseColor.rgb *= vec3(1.2, 1.2, .95);' }), 11); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); return m; });
+    this.list = Array.from({ length: 22 }, (_, i) => ({ state: 'wait', t: i * .8, i })); this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ';
+  }
+  update(dt, focus, terrain, water) {
+    const o = this.o; for (const l of this.list) {
+      l.t -= dt; let grow = 1;
+      if (l.state === 'wait') { if (l.t <= 0) { const a = Math.random() * TAU, d = 2 + Math.sqrt(Math.random()) * 13; l.x = focus.x + Math.cos(a) * d; l.z = focus.z + Math.sin(a) * d; l.y = 7 + Math.random() * 3; l.a = Math.random() * TAU; l.p = Math.random() * TAU; l.size = .26 + Math.random() * .24; l.rate = 2.1 + Math.random() * .9; l.state = 'fall'; l.born = 0; } grow = 0; }
+      else if (l.state === 'fall') {
+        l.p += dt * l.rate; l.born += dt; grow = smooth(0, .5, l.born); const c = Math.cos(l.p); l.x += (Math.cos(l.a) * c * 1.25 + .28) * dt; l.z += (Math.sin(l.a) * c * 1.25 + .19) * dt; l.y -= (.55 + .75 * c * c) * dt; l.a += dt * .35; l.tip = Math.sin(l.p) * .75;
+        const g = terrain.height(l.x, l.z), wet = g < WATER - .03, floor = Math.max(g, WATER) + .03; if (l.y <= floor) { l.y = floor; l.state = wet ? 'float' : 'rest'; l.t = 14 + Math.random() * 12; if (wet) water.ripple(l.x, l.z, .22); }
+      } else {
+        l.tip = damp(l.tip, 0, 5, dt); grow = smooth(0, 1.5, l.t);
+        if (l.state === 'float') { const off = l.x - streamX(l.z); l.z += .42 * dt; l.x = streamX(l.z) + off * (1 - dt * .05) + Math.sin(l.p += dt) * .03 * dt; l.a += dt * .22; l.y = WATER + .025 + Math.sin(l.p * 1.7) * .008; if (terrain.height(l.x, l.z) > WATER) l.state = 'rest'; }
+        if (l.t <= 0) { l.state = 'wait'; l.t = Math.random() * 5; }
+      }
+      if (grow) { o.position.set(l.x, l.y, l.z); o.rotation.set(l.tip || 0, -l.a, (l.tip || 0) * .4); } o.scale.setScalar(Math.max(.0001, grow * (l.size || 0))); o.updateMatrix(); this.sets[l.i % 2].setMatrixAt(l.i >> 1, o.matrix);
+    }
+    for (const m of this.sets) m.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// A break of sun over the nearest hiding place, shown only while a hawk is about.
+class Beacon {
+  constructor(scene) {
+    const g = new THREE.CylinderGeometry(.92, 1, 1, 40, 1, true); g.translate(0, .5, 0); this.uniforms = { uShow: { value: 0 }, uTime: shared.uTime };
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vUv; varying float vEdge; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vec3 n = normalize(mat3(modelMatrix) * vec3(position.x, 0., position.z)); vEdge = abs(dot(n, normalize(cameraPosition - w.xyz))); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform float uShow, uTime; varying vec2 vUv; varying float vEdge; void main() { float rim = smoothstep(.10, .0, vUv.y) * .5, fall = pow(1. - vUv.y, 1.6); float ray = .75 + .25 * sin(vUv.x * 94. + uTime * .3); gl_FragColor = vec4(vec3(1., .93, .48) * (fall * ray * (.10 + .10 * vEdge) + rim) * uShow, 1.); }' }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; this.show = 0; scene.add(this.mesh);
+  }
+  update(dt, at, terrain) { // at: { x, z, r, level } or null
+    const u = shared.uCover.value; if (at) { this.mesh.position.set(at.x, terrain.groundHeight(at.x, at.z) - .1, at.z); this.mesh.scale.set(at.r, 11, at.r); u.x = at.x; u.y = at.z; u.z = at.r; }
+    this.show = damp(this.show, at ? at.level : 0, 5, dt); if (this.show < .01) this.show = 0; u.w = this.show; this.uniforms.uShow.value = this.show * (.8 + .2 * Math.sin(shared.uTime.value * 4.2)); this.mesh.visible = this.show > 0;
   }
 }
 
@@ -114,8 +118,8 @@ export class World {
     scene.add(new THREE.HemisphereLight(0xb9d6b4, 0x4a4426, 2.3));
     this.terrain = new Terrain(); this.trail = new Trail();
     const ground = buildGround(this.terrain, tex); scene.add(ground, buildRoots(this.terrain, tex)); this.ring = buildRing(this.terrain, tex); scene.add(this.ring);
-    this.flora = new Flora(scene, this.terrain, this.assets); this.water = new Water(tex); scene.add(this.water.mesh);
-    this.python = new Python(scene, this.terrain, this.trail); this.butterflies = new Butterflies(scene); this.air = air(scene);
+    this.flora = new Flora(scene, this.terrain, this.assets); this.water = new Water(scene);
+    this.python = new Python(scene, this.terrain, this.trail); this.butterflies = new Butterflies(scene); this.air = air(scene); this.drift = new Drift(scene, this.flora.litter); this.beacon = new Beacon(scene); this.shelter = null;
     this.setTier(this.tier, true);
   }
   setTier(i, force) {
@@ -123,7 +127,7 @@ export class World {
     this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
   }
   resize(w = this.w, h = this.h) {
-    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05;
+    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05; this.water.scale.value = this.renderer.domElement.height * 1.2;
   }
   // The sun's shadow volume follows the action and snaps to texels so shadows never crawl.
   light(x, z, span) {
@@ -132,7 +136,7 @@ export class World {
     s.target.position.copy(right).multiplyScalar(a).addScaledVector(up, b); s.position.copy(s.target.position).addScaledVector(dir, 48); s.shadow.camera.up.copy(up);
   }
   update(dt, focus, span) {
-    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); this.trail.update(dt); this.water.update(dt); this.butterflies.update(dt, focus, this.terrain); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
+    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); this.trail.update(dt); this.water.update(dt, this.python, this.terrain); this.butterflies.update(dt, focus, this.terrain); this.drift.update(dt, focus, this.terrain, this.water); this.beacon.update(dt, this.shelter, this.terrain); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
   }
   render() {
     this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);

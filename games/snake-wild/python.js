@@ -3,6 +3,7 @@ import { jungle, shared } from './shading.js';
 import { WATER } from './terrain.js';
 import { TAU, clamp, damp, lerp, noise, random, smooth, turn, wrap } from './util.js';
 
+const hermite = (a, ta, b, tb, u) => { const v = u * u, w = v * u; return (2 * w - 3 * v + 1) * a + (w - 2 * v + u) * ta + (3 * v - 2 * w) * b + (w - v) * tb; };
 const STEP = .05, CAP = 2600, SIDES = 22, GATHER = 5.2;
 const curve = (keys) => (t) => {
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
@@ -36,6 +37,7 @@ function scaleTextures() {
   };
 }
 
+const headSize = { value: 1 }, wetSkin = { value: 0 };
 const skinCode = /* glsl */`
 vec3 jSkin(float d, float s, vec2 uv) {
   vec4 k = texture2D(uScale, uv);
@@ -49,10 +51,13 @@ vec3 jSkin(float d, float s, vec2 uv) {
   return c * mix(.30, 1.08, smoothstep(.0, .75, k.r));
 }`;
 
+// The head opens at the back with the same round section the neck ends in; the body's first rings are fitted to it.
+const NAPE = { w: .212, top: .196, low: .186 };
+
 function headShell(upper, tex) {
-  const W = curve([[0, .225], [.1, .275], [.24, .355], [.38, .345], [.54, .275], [.7, .222], [.84, .196], [1, .172]]);
-  const T = curve([[0, .2], [.14, .238], [.32, .262], [.48, .245], [.64, .222], [.76, .168], [.88, .138], [1, .118]]), B = curve([[0, .2], [.2, .178], [.4, .148], [.6, .122], [.8, .098], [1, .078]]);
-  const nu = 56, nv = 34, pos = [], col = [], uv = [], index = [], bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+  const W = curve([[0, NAPE.w], [.1, .234], [.26, .318], [.4, .328], [.54, .275], [.7, .222], [.84, .196], [1, .172]]);
+  const T = curve([[0, NAPE.top], [.14, .220], [.32, .252], [.48, .245], [.64, .222], [.76, .168], [.88, .138], [1, .118]]), B = curve([[0, NAPE.low], [.2, .176], [.4, .148], [.6, .122], [.8, .098], [1, .078]]);
+  const jaw = { value: 0 }, nu = 56, nv = 34, pos = [], col = [], dim = [], uv = [], index = [], bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
   for (let i = 0; i <= nu; i++) {
     const q = i / nu, t = 1 - Math.pow(1 - q, 1.35), cap = t > .86 ? Math.pow(Math.max(0, 1 - ((t - .86) / .14) ** 2), .5) : 1, z = -.06 + t * 1.06;
     for (let j = 0; j <= nv; j++) {
@@ -62,30 +67,39 @@ function headShell(upper, tex) {
         out += .034 * bump(t, .2, .11) * bump(m, .5, .24) - .03 * bump(m, 0, .16) * smooth(.52, .3, t) + .036 * bump(t, .635, .1) * bump(m, .44, .13) - .022 * bump(t, .8, .07) * bump(m, .52, .2) - .012 * bump(t, .655, .06) * bump(m, .72, .13);
         const nostril = bump(t, .945, .014) * bump(m, .5, .055); out -= nostril * .022; dark += nostril;
         for (const p of [.79, .84, .885, .925]) { const pit = bump(t, p, .011) * bump(m, .9, .032); out -= pit * .018; dark += pit * .85; }
-        lip = smooth(.78, .97, m);
+        lip = smooth(.78, .97, m) * smooth(.12, .4, t);
       } else { out += .02 * bump(t, .2, .13) * bump(m, .7, .3); for (const p of [.5, .56, .62, .68]) { const pit = bump(t, p, .012) * bump(m, .9, .04); out -= pit * .012; dark += pit * .6; } }
-      const x = Math.sign(cs) * Math.pow(Math.abs(cs), .78) * (w + out * Math.abs(cs)), y = (upper ? 1 : -1) * Math.pow(sn, .8) * (h + out * sn) + (upper ? -.006 : .002);
-      pos.push(x, y + (t - .5) * .012, z); shade = 1 - .8 * clamp(dark); if (m > .985) shade *= .4;
+      const round = lerp(1, .79, smooth(0, .3, t)), x = Math.sign(cs) * Math.pow(Math.abs(cs), round) * (w + out * Math.abs(cs)), y = (upper ? 1 : -1) * Math.pow(Math.abs(sn), round) * (h + out * sn) + (upper ? -.006 : .002);
+      pos.push(x, y + (t - .5) * .012, z); shade = 1 - .8 * clamp(dark); if (m > .985) shade *= lerp(1, .4, smooth(.16, .42, t));
       const green = new THREE.Color(.036, .19, .026).lerp(new THREE.Color(.13, .35, .035), smooth(.2, .75, m)); const pale = new THREE.Color(.56, .60, .19);
       const c = upper ? green.lerp(pale, lip * .75) : new THREE.Color(.32, .47, .08).lerp(new THREE.Color(.74, .70, .34), smooth(.95, .5, m));
-      const speck = upper ? smooth(.55, .8, noise(x * 26 + 40, z * 26)) * .35 * smooth(.9, .5, t) : 0; c.lerp(new THREE.Color(.62, .72, .4), speck); c.multiplyScalar(shade);
-      col.push(c.r, c.g, c.b); uv.push(j / nv * 1.7, z * 1.7);
+      const speck = upper ? smooth(.55, .8, noise(x * 26 + 40, z * 26)) * .35 * smooth(.9, .5, t) : 0; c.lerp(new THREE.Color(.62, .72, .4), speck);
+      col.push(c.r, c.g, c.b, smooth(.1, .55, t) * (upper ? lerp(.3, .85, lip) : .6)); dim.push(shade);
+      uv.push((upper ? a + Math.PI / 2 : Math.PI / 2 - a) / TAU * 5, z); // the same way round as the body's scales
       if (i < nu && j < nv) { const k = i * (nv + 1) + j; if (upper) index.push(k, k + 1, k + nv + 1, k + 1, k + nv + 2, k + nv + 1); else index.push(k, k + nv + 1, k + 1, k + 1, k + nv + 1, k + nv + 2); }
     }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
-  const mat = jungle(new THREE.MeshStandardMaterial({ vertexColors: true, normalMap: tex.normal, normalScale: new THREE.Vector2(.5, .5), roughness: .4, side: THREE.DoubleSide }), {
-    tag: 'head', uniforms: { uScale: { value: tex.shade } }, fragmentHead: 'uniform sampler2D uScale;', color: 'vec4 hk = texture2D(uScale, vNormalMapUv); float tip = smoothstep(1.62, 1.34, vNormalMapUv.y); diffuseColor.rgb *= mix(1., mix(.5, 1.1, smoothstep(0., .8, hk.r)) * (.82 + .36 * hk.g), tip); if (!gl_FrontFacing) diffuseColor.rgb = vec3(.42, .13, .12);', normal: 'normal = normalize(tbn * vec3((texture2D(normalMap, vNormalMapUv).xy * 2. - 1.) * normalScale * smoothstep(1.62, 1.34, vNormalMapUv.y), 1.));' });
-  const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aTint', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('aDim', new THREE.Float32BufferAttribute(dim, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
+  // The jaws bend open from the throat instead of hinging, so the skin at the back of the head never parts from the neck.
+  const bend = (v, o) => `{ float a = uJaw * smoothstep(.02, .48, position.z), c = cos(a), s = sin(a); ${v} = vec3(${v}.x, c * ${v}.y - s * (${v}.z - ${o}), s * ${v}.y + c * (${v}.z - ${o}) + ${o}); }`;
+  const hinge = { uniforms: { uJaw: jaw, uScale: { value: tex.shade }, uLen: headSize, uWet: wetSkin }, vertexNormal: bend('objectNormal', '0.') };
+  const mat = jungle(new THREE.MeshStandardMaterial({ normalMap: tex.normal, normalScale: new THREE.Vector2(.72, .72), roughness: .4, side: THREE.DoubleSide }), {
+    ...hinge, tag: 'head', vertexHead: 'uniform float uJaw, uLen; attribute vec4 aTint; attribute float aDim; varying vec4 vTint; varying float vDim;',
+    vertex: `${bend('transformed', '.12')} vTint = aTint; vDim = aDim;\n#ifdef USE_NORMALMAP\nvNormalMapUv = vec2(uv.x, -(uv.y + .32 * uv.y * max(0., uv.y)) * uLen / .62);\n#endif`,
+    fragmentHead: `uniform float uWet; uniform sampler2D uScale; varying vec4 vTint; varying float vDim;\n${skinCode}`,
+    color: /* glsl */`{ vec4 hk = texture2D(uScale, vNormalMapUv); vec3 skin = jSkin(abs(mod(vNormalMapUv.x, 5.) - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv);
+      vec3 tint = vTint.rgb * mix(.42, 1.1, smoothstep(0., .8, hk.r)) * (.82 + .36 * hk.g); diffuseColor.rgb = mix(skin, tint, vTint.a) * vDim; if (!gl_FrontFacing) diffuseColor.rgb = vec3(.42, .13, .12); }`,
+    rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet);' });
+  const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.customDepthMaterial = mat.userData.depth; mesh.userData.jaw = jaw;
   // Mouth lining
   const lp = [], li = [];
   for (let i = 0; i <= 16; i++) { const t = i / 16 * .955, cap = t > .86 ? Math.sqrt(Math.max(0, 1 - ((t - .86) / .14) ** 2)) : 1; for (let j = 0; j <= 8; j++) { const e = j / 4 - 1; lp.push(e * W(t) * cap * .93, (upper ? 1 : -1) * ((1 - e * e) * (upper ? .1 : .05) * cap + .004) + (t - .5) * .012, -.06 + t * 1.06); if (i < 16 && j < 8) { const k = i * 9 + j; li.push(k, k + 1, k + 9, k + 1, k + 10, k + 9); } } }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setIndex(li); lg.computeVertexNormals();
-  mesh.add(new THREE.Mesh(lg, jungle(new THREE.MeshStandardMaterial({ color: 0xd88a86, roughness: .32, side: THREE.DoubleSide }), { tag: 'mouth' })));
+  mesh.add(new THREE.Mesh(lg, jungle(new THREE.MeshStandardMaterial({ color: 0xd88a86, roughness: .32, side: THREE.DoubleSide }), { ...hinge, tag: 'mouth', vertexHead: 'uniform float uJaw;', vertex: bend('transformed', '.12') })));
   const teeth = [], tooth = new THREE.ConeGeometry(.0085, .06, 5); tooth.translate(0, .03, 0);
   const white = jungle(new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: .3 }), { tag: 'tooth' });
   for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const t = .5 + i * .05, o = new THREE.Mesh(tooth, white), cap = t > .86 ? Math.sqrt(1 - ((t - .86) / .14) ** 2) : 1; o.position.set(e * W(t) * cap * .84, 0, -.06 + t * 1.06); o.rotation.x = upper ? Math.PI + .5 : -.5; o.scale.setScalar(i > 5 ? 1.25 : 1); teeth.push(o); }
-  const rack = new THREE.Group(); rack.add(...teeth); mesh.add(rack); mesh.userData.teeth = rack; rack.visible = false;
+  const rack = new THREE.Group(); rack.add(...teeth); mesh.userData.teeth = rack; rack.visible = false;
   return mesh;
 }
 
@@ -122,9 +136,11 @@ export class Python {
       const [x, y] = point(f), a = point(f - .02), b = point(f + .02), nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1; const s = (nx * x + ny * y) < 0 ? -1 : 1; return { x, y, nx: nx / l * s, ny: ny / l * s };
     });
     if (!this.material) this.material = jungle(new THREE.MeshStandardMaterial({ normalMap: this.textures.normal, normalScale: new THREE.Vector2(.72, .72), roughness: .4 }), {
-      tag: 'python', uniforms: { uScale: { value: this.textures.shade } }, fragmentHead: `uniform sampler2D uScale;\n${skinCode}`,
+      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin }, fragmentHead: `uniform float uWet; uniform sampler2D uScale;\n${skinCode}`,
+      // Below the surface the body looks bent and unsteady, as things in moving water do.
+      vertex: `{ float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10; }`,
       color: 'diffuseColor.rgb = jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv);',
-      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r));' });
+      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet);' });
     this.mesh = new THREE.Mesh(g, this.material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     // Soft contact shadow pressed into the leaf litter under the body.
     const s = new THREE.BufferGeometry(), si = []; s.setAttribute('position', dyn((N + 1) * 5, 3)); s.setAttribute('color', dyn((N + 1) * 5, 4));
@@ -138,8 +154,9 @@ export class Python {
   buildHead() {
     this.head = new THREE.Group(); this.upper = new THREE.Group(); this.lower = new THREE.Group();
     const up = this.upperShell = headShell(true, this.textures), low = this.lowerShell = headShell(false, this.textures);
-    up.position.z = low.position.z = -.12; this.upper.position.z = this.lower.position.z = .12;
-    up.add(eyeMesh(1), eyeMesh(-1)); this.upper.add(up); this.lower.add(low); this.head.add(this.upper, this.lower);
+    // Skin bends in the shader; eyes and teeth ride on groups that turn about the same point.
+    const ride = (group, ...parts) => { const inner = new THREE.Group(); inner.position.z = -.12; group.position.z = .12; inner.add(...parts); group.add(inner); };
+    ride(this.upper, eyeMesh(1), eyeMesh(-1), up.userData.teeth); ride(this.lower, low.userData.teeth); this.head.add(up, low, this.upper, this.lower);
     const n = 14, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 2 * 6), 3)); const index = [];
     for (let f = 0; f < 2; f++) for (let i = 0; i < n - 1; i++) { const a = (f * n + i) * 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(index); this.tongueMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x17131c, side: THREE.DoubleSide })); this.tongueMesh.frustumCulled = false; this.head.add(this.tongueMesh);
@@ -160,7 +177,7 @@ export class Python {
   get headLength() { return .62 + this.girth * 1.42; }
   get snout() { const l = this.headLength * .72; return { x: this.pos.x + Math.cos(this.headYaw) * l, z: this.pos.z + Math.sin(this.headYaw) * l }; }
   radius(s) {
-    const g = this.girth, t = s / this.length; let r = g * lerp(.6, 1, smooth(.2, Math.min(5.5, this.length * .3), s)) * Math.pow(clamp((1 - t) / .42), .72);
+    const g = this.girth, t = s / this.length; let r = g * lerp(.63, 1, smooth(.2, Math.min(5.5, this.length * .3), s)) * Math.pow(clamp((1 - t) / .42), .72);
     r = Math.max(r, .028 + .05 * (1 - t));
     for (const b of this.bulges) { const d = (s - b.s) / b.w; r += b.size * Math.exp(-d * d) * smooth(0, .15, 1 - t); }
     return r;
@@ -176,6 +193,7 @@ export class Python {
 
   // Head-led movement. The body simply occupies the path the head has taken.
   steer(dt, { want, speed, agility = 3.6, sway = .5, accel = 4, solid = false }) {
+    if (solid) speed *= 1 - .16 * (this.swim || 0); // water drags
     this.speed = damp(this.speed, speed, speed > this.speed ? accel : accel * 1.5, dt);
     if (this.speed < .02) { this.speed = 0; this.spin = damp(this.spin, 0, 8, dt); return; }
     agility = Math.min(agility, Math.max(this.speed, .5) / (this.girth * 2.15)); // never turn inside its own width
@@ -204,12 +222,14 @@ export class Python {
 
   update(dt) {
     this.time += dt; this.length = Math.min(this.grown, this.length + dt * 1.5);
+    const q = this.snout; this.swim = damp(this.swim || 0, smooth(-.12, -.42, this.terrain.height(q.x, q.z) - WATER), 5, dt); this.stroke = (this.stroke || 0) + (this.speed * 1.5 + .7) * dt; this.rest = damp(this.rest || 0, this.speed < .6 ? 1 : 0, 1.4, dt);
+    this.wetness = this.swim > .3 ? damp(this.wetness || 0, 1, 4, dt) : Math.max(0, (this.wetness || 0) - dt / 9); wetSkin.value = this.wetness;
     for (const b of this.bulges) { b.age += dt; b.s += dt * (1.1 + this.length * .035); b.size *= Math.exp(-dt * .12); }
     this.bulges = this.bulges.filter((b) => b.s < this.length * .55 && b.age < 9);
     this.mouth = damp(this.mouth, this.mouthTo, this.mouthTo > this.mouth ? 26 : 12, dt); this.lift = damp(this.lift, this.liftTo, 7, dt);
     // While striking, the coils stay anchored: the neck pays out first and the body is drawn up afterwards.
     this.stretch = damp(this.stretch, 1, 4.5, dt);
-    this.shape(dt); this.pose(dt); this.flick(dt);
+    this.shape(dt); this.pose(dt); this.skin(); this.flick(dt);
     const p = {}; for (let s = 0; s < this.length; s += .7) { this.path(s, p); this.trail.press(p.x, p.z, this.radius(s) + .75, clamp(this.radius(s) * 2.2)); }
   }
 
@@ -226,10 +246,18 @@ export class Python {
       for (let i = 0; i <= N && S[i] < span + sl; i++) { const a = Math.max(0, i - 1), b = i + 1, dx = c[a * 3] - c[b * 3], dz = c[a * 3 + 2] - c[b * 3 + 2], l = Math.hypot(dx, dz) || 1, u = S[i] / (span + sl), o = amp * Math.sin(u * waves * TAU) * Math.pow(Math.sin(Math.PI * u), .6); ox.push(-dz / l * o); oz.push(dx / l * o); }
       ox.forEach((v, i) => { c[i * 3] += v; c[i * 3 + 2] += oz[i]; });
     }
-    for (let i = 0; i <= N && S[i] < 1.8; i++) { const w = (1 - smooth(0, 1.8, S[i])) * .85; c[i * 3] = lerp(c[i * 3], this.pos.x - hx * S[i], w); c[i * 3 + 2] = lerp(c[i * 3 + 2], this.pos.z - hz * S[i], w); }
+    // Afloat, it swims: a wave runs back down the body faster than the body moves forward, widening toward the tail.
+    { const deep = this.deep ||= new Float32Array(4096); let any = false; for (let i = 0; i <= N; i++) { deep[i] = smooth(-.15, -.5, t.groundHeight(c[i * 3], c[i * 3 + 2]) - WATER); any ||= deep[i] > 0; } this.floating = any;
+      if (any) { const ox = [], push = .35 + .65 * smooth(.3, 3, this.speed); for (let i = 0; i <= N; i++) { if (!deep[i]) { ox.push(0, 0); continue; } const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, o = deep[i] * push * (.10 + .20 * S[i] / L) * smooth(1, 4, S[i]) * Math.sin(S[i] * 1.25 - this.stroke) * (1 - this.dead); ox.push(-dz / l * o, dx / l * o); } for (let i = 0; i <= N; i++) { c[i * 3] += ox[i * 2]; c[i * 3 + 2] += ox[i * 2 + 1]; } } }
+    // The neck leaves the head along its own axis and eases into the travelled path, with no corner at either end.
+    const reach = Math.min(1.5 + this.girth * 1.5, L * .34); let nk = 2; while (nk < N - 3 && S[nk] < reach) nk++; this.nk = nk; const Sn = S[nk];
+    { const nx = c[nk * 3], nz = c[nk * 3 + 2], gx = c[(nk + 2) * 3] - c[(nk - 2) * 3], gz = c[(nk + 2) * 3 + 2] - c[(nk - 2) * 3 + 2], l = Sn / (Math.hypot(gx, gz) || 1);
+      for (let i = 0; i < nk; i++) { const u = S[i] / Sn; c[i * 3] = hermite(this.pos.x, -hx * Sn, nx, gx * l, u); c[i * 3 + 2] = hermite(this.pos.z, -hz * Sn, nz, gz * l, u); } }
     for (let i = 0; i <= N; i++) {
       const x = c[i * 3], z = c[i * 3 + 2], a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, e = r[i] * .6 / l;
-      const g = Math.max(t.height(x, z), t.height(x - dz * e, z + dx * e) - r[i] * .16, t.height(x + dz * e, z - dx * e) - r[i] * .16); y[i] = Math.max(g, WATER - r[i] * 1.12) + r[i] * .7;
+      const g = Math.max(t.height(x, z), t.height(x - dz * e, z + dx * e) - r[i] * .16, t.height(x + dz * e, z - dx * e) - r[i] * .16); y[i] = g + r[i] * .7;
+      // It rides low: head clear of the surface, back awash, tail trailing deeper, and it settles further when it stops swimming.
+      if (this.floating) { const s = S[i], back = smooth(.4, 3.4, s), ride = WATER + lerp(.13 * this.headLength, -r[i] * (.5 + .22 * s / L + .22 * this.rest), back) + (.022 + .02 * back) * Math.sin(this.time * 1.7 - s * .75) - this.dead * .25 * back; y[i] = Math.max(y[i], ride); }
     }
     // Settle over roots and over its own coils: later parts of the path lie on top of earlier ones.
     const base = this.base ||= new Float32Array(N + 1); base.set(y);
@@ -245,18 +273,30 @@ export class Python {
     was.set(lifts); wasS.set(S);
     this.raw.set(y); const tmp = this.tmp;
     for (let pass = 0; pass < 5; pass++) { tmp.set(y); for (let i = 1; i < N; i++) y[i] = tmp[i - 1] * .25 + tmp[i] * .5 + tmp[i + 1] * .25; }
-    for (let i = 0; i <= N; i++) { y[i] = Math.max(y[i], this.raw[i] - .035); if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; c[i * 3 + 1] = y[i]; }
+    for (let i = 0; i <= N; i++) { y[i] = Math.max(y[i], this.raw[i] - .035); if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; }
+    { const y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) y[i] = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), base[i] - r[i] * .12); }
+    for (let i = 0; i <= N; i++) c[i * 3 + 1] = y[i];
+  }
+
+  // Wrap the skin around the settled spine. The first rings turn into the back of the head: same axis, same section, same scales.
+  skin() {
+    const N = this.rings, c = this.c, y = this.y, r = this.r, S = this.s, t = this.terrain, hl = this.headLength, e = this.head.matrix.elements, H = this.head.position, still = 1 - smooth(.2, 2, this.speed), wide = this.wide ||= new Float32Array(4096), join = (s) => 1 - smooth(.06 * hl, .06 * hl + .95, s);
+    for (let i = 0; i <= N && S[i] < 2.2; i++) { const w = join(S[i]), k = w * w * w; for (let a = 0; a < 3; a++) c[i * 3 + a] = lerp(c[i * 3 + a], H.getComponent(a) - e[8 + a] / hl * S[i], k); }
+    for (let i = 0; i <= N; i++) wide[i] = lerp(r[i], NAPE.w * hl, join(S[i]));
 
     const g = this.mesh.geometry, P = g.attributes.position.array, M = g.attributes.normal.array, U = g.attributes.uv.array, D = this.shade.geometry.attributes.position.array, A = this.shade.geometry.attributes.color.array, sec = this.section, row = SIDES + 1;
     for (let i = 0; i <= N; i++) {
       const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3; let tx = c[a] - c[b], ty = c[a + 1] - c[b + 1], tz = c[a + 2] - c[b + 2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
-      let sx = -tz, sz = tx; l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l; const ux = -ty * sz, uy = tz * -sx + tx * sz, uz = ty * sx, uu = Math.sign(uy) || 1; // up = side x tangent, kept upward
+      let sx = -tz, sy = 0, sz = tx; l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l; let ux = -ty * sz, uy = tz * -sx + tx * sz, uz = ty * sx; if (uy < 0) { ux = -ux; uy = -uy; uz = -uz; } // up = side x tangent, kept upward
+      const w = join(S[i]); if (w > 0) { sx = lerp(sx, -e[0] / hl, w); sy = lerp(0, -e[1] / hl, w); sz = lerp(sz, -e[2] / hl, w); ux = lerp(ux, e[4] / hl, w); uy = lerp(uy, e[5] / hl, w); uz = lerp(uz, e[6] / hl, w); }
+      const ia = Math.max(0, i - 1), ib = Math.min(N, i + 1), taper = clamp((wide[ib] - wide[ia]) / (S[ib] - S[ia] || 1), -.7, .7), fit = hl * (S[i] < .05 * hl ? .97 : .997); // tucked just inside the head where they overlap
       const a2 = Math.max(0, i - 4) * 3, b2 = Math.min(N, i + 4) * 3, bend = wrap(Math.atan2(c[a2 + 2] - c[i * 3 + 2], c[a2] - c[i * 3]) - Math.atan2(c[i * 3 + 2] - c[b2 + 2], c[i * 3] - c[b2])) || 0;
-      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) : 0, breath = 1 + .014 * Math.sin(this.time * 1.7) * smooth(1, 4, S[i]), R = r[i] * breath, x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
+      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath, x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
       for (let k = 0; k < row; k++) {
-        const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x, px = q.x * R * swell, py = q.y * R;
-        P[at * 3] = x + sx * px + ux * uu * py; P[at * 3 + 1] = yy + uy * uu * py; P[at * 3 + 2] = z + sz * px + uz * uu * py;
-        M[at * 3] = sx * q.nx + ux * uu * q.ny; M[at * 3 + 1] = uy * uu * q.ny; M[at * 3 + 2] = sz * q.nx + uz * uu * q.ny;
+        const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny;
+        if (w > 0) { const f = k / SIDES * TAU, ex = -Math.sin(f), ey = -Math.cos(f), high = ey < 0 ? NAPE.low : NAPE.top; px = lerp(px, ex * NAPE.w * fit, w); py = lerp(py, ey * high * fit, w); nx = lerp(nx, ex, w); ny = lerp(ny, ey, w); }
+        P[at * 3] = x + sx * px + ux * py; P[at * 3 + 1] = yy + sy * px + uy * py; P[at * 3 + 2] = z + sz * px + uz * py;
+        M[at * 3] = sx * nx + ux * ny + tx * taper; M[at * 3 + 1] = sy * nx + uy * ny + ty * taper; M[at * 3 + 2] = sz * nx + uz * ny + tz * taper;
         U[at * 2] = k / SIDES * 5; U[at * 2 + 1] = v;
       }
       const dark = .62 * smooth(1.4, .1, y[i] - r[i] - Math.max(t.height(x, z), WATER)) * smooth(-.5, -.12, t.height(x, z)) * (i && i < N ? 1 : 0);
@@ -267,17 +307,17 @@ export class Python {
   }
 
   pose(dt) {
-    let aim = this.speed > .1 ? this.travel + wrap(this.heading - this.travel) * .45 + clamp(this.spin * .07, -.35, .35) : this.travel + noise(this.time * .32, 3) * .5 * (this.dead ? 0 : 1);
+    let aim = this.speed > .1 ? this.travel + wrap(this.heading - this.travel) * .45 + clamp(this.spin * .07, -.35, .35) + noise(this.time * .8, 21) * .09 : this.travel + noise(this.time * .32, 3) * .5 * (this.dead ? 0 : 1);
     if (this.lookAt) aim = this.heading + clamp(wrap(Math.atan2(this.lookAt.z - this.pos.z, this.lookAt.x - this.pos.x) - this.heading), -.9, .9);
     this.headYaw = this.headYaw + wrap(aim - this.headYaw) * (1 - Math.exp(-11 * dt));
     const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.height(f.x, f.z), WATER - .05), base = this.y[0] + .035 * hl;
     const need = Math.atan2(ground + hl * .165 - base, hl * .7), slope = Math.atan2(this.y[0] - this.y[8], this.s[8]) * .55;
     const pitch = Math.max(need, this.dead ? -.4 : Math.max(-.32, slope) - this.lift * .22 + noise(this.time * .4, 9) * .05);
     this.pitch = damp(this.pitch, pitch, 12, dt);
-    this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.setScalar(hl); this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ');
+    this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.setScalar(hl); headSize.value = hl; this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ');
     this.headShade.position.set(lerp(this.pos.x, f.x, .5), ground + .05, lerp(this.pos.z, f.z, .5)); this.headShade.rotation.y = -this.headYaw; this.headShade.scale.set(hl * .72, 1, hl * .46); this.headShade.visible = base - ground < .8 && ground > WATER - .04;
-    this.lower.rotation.x = this.mouth * .72; this.upper.rotation.x = -this.mouth * .4; this.upperShell.userData.teeth.visible = this.lowerShell.userData.teeth.visible = this.mouth > .08;
-    this.head.updateMatrixWorld();
+    this.lower.rotation.x = this.lowerShell.userData.jaw.value = this.mouth * .72; this.upper.rotation.x = this.upperShell.userData.jaw.value = -this.mouth * .4; this.upperShell.userData.teeth.visible = this.lowerShell.userData.teeth.visible = this.mouth > .08;
+    this.head.updateMatrix(); this.head.updateMatrixWorld();
   }
 
   flick(dt) {

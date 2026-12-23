@@ -23,7 +23,7 @@ export class Hud {
       <div class="wild-hud" hidden>
         <div class="wild-score"><p><span>Score</span> <b data-score>0</b></p><p class="wild-best"><span>Best</span> <b data-top>0</b></p>
           <div class="wild-hunger" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
-        <div class="wild-alert" role="status"><span class="wild-point">${ICONS.arrow}</span><span data-alert></span></div>
+        <div class="wild-alert" role="status"><span class="wild-point">${ICONS.arrow}</span><span data-alert></span><i class="wild-clock" hidden></i></div>
       </div>
       <div class="wild-tools"><button type="button" data-act="camera" aria-label="Change camera">${ICONS.camera}</button><button type="button" data-act="sound" aria-label="Sound" aria-pressed="true">${ICONS.sound}</button><button type="button" data-act="pause" aria-label="Pause">${ICONS.pause}</button></div>
       <div class="wild-touch" dir="ltr" hidden><div class="wild-stick"><i></i></div><div class="wild-actions"><button type="button" data-hold="sprint" aria-label="Sprint">${ICONS.sprint}</button><button type="button" data-hold="strike" aria-label="Strike">${ICONS.strike}</button></div></div>
@@ -41,7 +41,8 @@ export class Hud {
   best(scores) { for (const k of ['classic', 'survival']) this.q(`[data-best="${k}"]`).textContent = scores[k]; }
   score(v, best) { this.q('[data-score]').textContent = v; this.q('[data-top]').textContent = Math.max(v, best); }
   energy(v) { v = Math.round(v); if (v === this.shown) return; this.shown = v; this.bar.style.transform = `scaleX(${v / 100})`; this.bar.parentNode.setAttribute('aria-valuenow', v); this.bar.parentNode.classList.toggle('is-low', v < 26); }
-  say(text, tone = '', seconds = 0) { clearTimeout(this.timer); if (this.said !== text) { this.said = text; this.q('[data-alert]').textContent = text; } this.alert.dataset.tone = tone; this.alert.classList.toggle('is-on', !!text); if (seconds) this.timer = setTimeout(() => this.say(''), seconds * 1000); }
+  say(text, tone = '', seconds = 0) { clearTimeout(this.timer); if (text && this.said !== text) { this.said = text; this.q('[data-alert]').textContent = text; } this.alert.dataset.tone = tone; this.alert.classList.toggle('is-on', !!text); if (seconds) this.timer = setTimeout(() => this.say(''), seconds * 1000); }
+  clock(v) { const c = this.q('.wild-clock'); c.hidden = v == null; if (v != null) c.style.transform = `scaleX(${v})`; }
   aim(angle) { this.point.hidden = angle == null; if (angle != null) this.point.style.transform = `rotate(${angle}rad)`; }
   panel(head, { score, record, over }) { this.q('[data-head]').textContent = head; this.q('[data-final]').textContent = score; this.q('.wild-record').hidden = !record; this.q('[data-act="resume"]').hidden = over; this.q('[data-act="retry"]').textContent = over ? 'Play again' : 'Restart'; this.q('[data-act="retry"]').classList.toggle('is-main', over); }
   sound(on) { this.q('[data-act="sound"]').setAttribute('aria-pressed', on); }

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { WORLD, jungle, shared } from './shading.js';
+import { LEVEL, WORLD, jungle, shared } from './shading.js';
 import { clamp, fbm, lerp, noise, random, smooth, TAU } from './util.js';
 
 export const ARENA = { x: 18, z: 12, corner: 5 };
 export const RANGE = 60;
-export const WATER = -.24;
+export const WATER = LEVEL;
 const G = 257, S = 1024;
 
 export const streamX = (z) => 7.5 + 4.6 * Math.sin(z * .062) + 1.7 * Math.sin(z * .16 + 1);
@@ -23,7 +23,7 @@ function groundAt(x, z) {
   h = Math.max(h, .06 + h * .25);
   const edge = Math.hypot(x, z);
   h += smooth(RANGE - 6, RANGE + 12, edge) * 3.2;
-  const bed = -.62 + noise(x * .5, z * .5) * .07;
+  const bed = -.62 - .55 * smooth(-.7, -2.1, d) + noise(x * .5, z * .5) * .09; // shallow edges, a channel deep enough to swim
   return lerp(bed, h, smooth(-1.5, 1.1, d + noise(x * .35, z * .35) * .35));
 }
 
@@ -172,16 +172,18 @@ export function buildGround(terrain, tex) {
   jungle(m, {
     tag: 'ground', uniforms: mossUniforms(tex),
     vertexHead: 'attribute vec3 aMix; varying vec3 vMix;', vertex: 'vMix = aMix;',
-    fragmentHead: 'uniform sampler2D uMoss, uMossN; varying vec3 vMix; float jMoss;',
+    fragmentHead: 'uniform sampler2D uMoss, uMossN; varying vec3 vMix; float jMoss; vec2 jBend;',
     color: /* glsl */`{
-      vec2 q = mat2(.8, -.6, .6, .8) * vMapUv * .43 + .3;
+      // Seen through moving water the stream bed shifts and shivers.
+      vec3 jw = jWorld(); float under = clamp(${WATER} - jw.y, 0., .9); jBend = (jSwell(jw.xz) * .05 + jPond(jw.xz).xy * .55) * under / 7.5; vec2 jUv = vMapUv + jBend; diffuseColor.rgb = texture2D(map, jUv).rgb;
+      vec2 q = mat2(.8, -.6, .6, .8) * jUv * .43 + .3;
       vec3 far = texture2D(map, q).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, far, .32);
-      vec3 m = texture2D(uMoss, vMapUv * 2.1).rgb;
+      vec3 m = texture2D(uMoss, jUv * 2.1).rgb;
       jMoss = smoothstep(.32, .68, vMix.x + (m.g - .3) * .9 - dot(diffuseColor.rgb, vec3(.5)) * .5);
       diffuseColor.rgb = mix(diffuseColor.rgb, m * vec3(1.0, 1.32, .62), jMoss * .92);
       diffuseColor.rgb *= vMix.z * mix(1., .62, vMix.y); }`,
     rough: 'roughnessFactor = mix(roughnessFactor, .42, vMix.y);',
-    normal: 'normal = normalize(tbn * (mix(texture2D(normalMap, vNormalMapUv).xyz, texture2D(uMossN, vNormalMapUv * 2.1).xyz, jMoss) * 2. - 1.));'
+    normal: 'normal = normalize(tbn * (mix(texture2D(normalMap, vNormalMapUv + jBend).xyz, texture2D(uMossN, (vNormalMapUv + jBend) * 2.1).xyz, jMoss) * 2. - 1.));'
   });
   return tiled(g, m, 6, false);
 }

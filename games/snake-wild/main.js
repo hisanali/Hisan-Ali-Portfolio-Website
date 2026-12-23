@@ -5,7 +5,7 @@ import { ARENA, WATER, streamX } from './terrain.js';
 import { Attract, Classic, Survival } from './modes.js';
 import { Controls, Hud } from './hud.js';
 import { Sound } from './audio.js';
-import { clamp, damp, lerp, wrap } from './util.js';
+import { clamp, damp, lerp, smooth, wrap } from './util.js';
 
 const REASONS = { edge: 'You left the clearing', tail: 'You ran into your own tail', hunger: 'You went hungry', hawk: 'The hawk caught you' };
 const memory = { get: (k, d) => { try { return localStorage.getItem(`snake-wild-${k}`) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(`snake-wild-${k}`, v); } catch { /* private browsing */ } } };
@@ -35,9 +35,10 @@ export class Game {
     for (let d = 26; d < 100; d += .5) { c.position.set(0, d * .972, d * .235); c.lookAt(0, 0, 0); c.updateMatrixWorld(); if (corners.every((p) => { const q = p.clone().project(c); return Math.abs(q.x) < .97 && q.y < .93 && q.y > -.97; })) { this.arenaDistance = d; return; } } this.arenaDistance = 100;
   }
   start(name) {
-    this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
+    this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.hud.clock(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
     this.mode = new Kind(this.world, this.sound, (what, detail) => this.hear(what, detail)); this.yaw = this.world.python.heading; this.cut = true; this.fell = 0;
     if (name !== 'attract') { this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
+    if (name === 'survival' && !+memory.get('hid', 0)) this.hud.say('When a hawk circles, hide in tall ferns', '', 6); // until it has worked once
   }
   act(a) {
     if (!this.ready) return; const playing = this.mode?.name;
@@ -54,13 +55,14 @@ export class Game {
   hear(what, detail) {
     const name = this.mode.name, h = this.hud;
     if (what === 'score') { h.score(this.mode.score, this.scores[name]); this.onScore(this.mode.score); }
-    else if (what === 'hawk') { if (detail === 'warn') h.say('Hawk above. Take cover', 'warn'); else if (detail === 'safe') h.say('The hawk lost you', 'safe', 2.4); else if (detail === 'hit') h.say('The hawk struck', 'warn', 2); if (detail !== 'warn') h.aim(null); }
-    else if (what === 'over') { const s = this.mode.score, record = s > this.scores[name]; if (record) { this.scores[name] = s; memory.set(`best-${name}`, s); } this.fell = .85; this.record = record; h.say(''); h.aim(null); this.controls.clear(); }
+    else if (what === 'hawk') { if (detail === 'warn') h.say('Hawk! Hide in the lit ferns', 'warn'); else if (detail === 'safe') { h.say('The hawk lost you', 'safe', 2.4); memory.set('hid', 1); } else if (detail === 'hit') h.say('Caught in the open. Hide in ferns next time', 'warn', 3.2); if (detail !== 'warn') { h.aim(null); h.clock(null); } }
+    else if (what === 'over') { const s = this.mode.score, record = s > this.scores[name]; if (record) { this.scores[name] = s; memory.set(`best-${name}`, s); } this.fell = .85; this.record = record; h.say(''); h.aim(null); h.clock(null); this.controls.clear(); }
   }
   // One simulation tick; also the entry point for the automated play tests.
   tick(dt, input) {
     const m = this.mode; if (this.state === 'paused') return;
-    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); if (m.danger.state === 'circling' || m.danger.state === 'diving') { const c = m.nearestCover(), p = this.world.python.pos; if (m.cover > .5) { this.hud.say('Hidden. Stay still', 'safe'); this.hud.aim(null); } else { this.hud.say('Hawk above. Take cover', 'warn'); this.hud.aim(Math.atan2(c.z - p.z, c.x - p.x) - this.yaw - Math.PI / 2); } } }
+    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); const r = m.refuge(), p = this.world.python.pos;
+      if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say('Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } } }
     else m.step(dt, input);
     if (this.state === 'playing' && m.over && (this.fell -= dt) <= 0) { this.state = 'over'; this.hud.panel(REASONS[m.over], { score: m.score, record: this.record, over: true }); this.hud.state('over', m.name); this.hud.q('[data-act="retry"]').focus({ preventScroll: true }); }
   }
@@ -77,8 +79,10 @@ export class Game {
     } else {
       const a = p.travel + 1.15 + Math.sin(w.time * .07) * .5, d = portrait ? 8.8 : 6.6; fov = 36; rate = .9; cut = .6; fog = .024; eye.set(h.x + Math.cos(a) * d, 1.55 + .35 * Math.sin(w.time * .11), h.z + Math.sin(a) * d); eye.y += Math.max(WATER, w.terrain.groundHeight(eye.x, eye.z)) * .8; aim.copy(head); aim.y += .1; const side = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)); if (portrait) aim.y -= .95; else aim.addScaledVector(side, document.documentElement.dir === 'rtl' ? 1.05 : -1.05); const on = portrait ? 1.15 : .5; aim.x += Math.cos(p.travel) * on; aim.z += Math.sin(p.travel) * on; if (this.still) rate = 3;
     }
-    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); this.cut = false; if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
-    c.position.copy(this.eye); c.lookAt(this.aim); shared.uCut.value = cut; w.scene.fog.density = snap ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, m.name === 'classic' ? 1.62 : 1.22, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, m.name === 'classic' ? .66 : 1, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
+    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); this.cut = false; 
+    if (!this.still && m.name === 'survival') { this.rush = damp(this.rush || 0, smooth(5.4, 8.2, p.speed), 3, dt); fov += 5 * this.rush; } // the view opens up in a sprint
+    if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
+    c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; w.scene.fog.density = snap ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, m.name === 'classic' ? 1.62 : 1.22, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, m.name === 'classic' ? .66 : 1, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
   }
   advance(dt, input) {
     const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false } : input);

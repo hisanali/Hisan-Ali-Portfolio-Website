@@ -95,6 +95,8 @@ export class Prey {
         this.sit.visible = q > .88 || q < .06; this.leap.visible = !this.sit.visible; this.seat(this.leap.visible); if (h.t >= 1) { this.hop = null; this.landed = .22; this.wait = fleeing ? .1 : calm ? 3 + Math.random() * 4 : 1.8 + Math.random() * 3.4; }
       } else { this.sit.visible = true; this.leap.visible = false; this.seat(false); this.body.rotation.x = damp(this.body.rotation.x, -this.fear * .16, 12, dt); this.wait -= dt; this.y = damp(this.y, this.terrain.height(this.x, this.z), 14, dt); if (this.wait <= 0) { const r = fleeing ? 2.9 : calm ? 1 : 1.5, a = choose(r); if (a != null) this.jump(a, r, fleeing ? .33 : .36); else this.wait = .5; } }
       this.landed = Math.max(0, (this.landed || 0) - dt); const squash = Math.sin(this.landed / .22 * Math.PI) * .2, throat = Math.sin(this.t * 7) * .012; this.body.scale.set(1 + squash * .6 + throat, 1 - squash - throat, 1 + squash * .3);
+      if (!this.hop && !this.flee) this.body.rotation.y = damp(this.body.rotation.y, noise(this.t * .35, 5) > .25 ? .28 : noise(this.t * .35, 5) < -.25 ? -.28 : 0, 7, dt); else this.body.rotation.y = damp(this.body.rotation.y, 0, 14, dt);
+      this.blink = (this.blink ?? 2) - dt; if (this.blink < -.16) this.blink = 2 + Math.random() * 4; const lid = this.blink < 0 ? 1 - .85 * Math.sin(-this.blink / .16 * Math.PI) : 1; this.eyes.forEach((e) => { e.scale.y = .053 * lid; if (lid < 1) e.position.y -= .02 * (1 - lid); });
     } else {
       this.wait -= dt; let want = 0;
       if (fleeing) { want = 6.1; if (this.wait <= 0) { this.goal = choose(3) ?? away + Math.PI; this.wait = .35 + Math.random() * .3; } }
@@ -102,7 +104,8 @@ export class Prey {
       if (!fleeing) want = this.run ? 1.9 : 0; if (calm && want) want = 2.6; if (want && !ok(this.goal ?? this.yaw, 1.2)) this.goal = choose(2) ?? this.yaw + Math.PI;
       this.speed = damp(this.speed, want, 9, dt); if (want) this.yaw += wrap((this.goal ?? this.yaw) - this.yaw) * (1 - Math.exp(-9 * dt)); this.x += Math.cos(this.yaw) * this.speed * dt; this.z += Math.sin(this.yaw) * this.speed * dt; this.terrain.resolve(this, .35); this.stride = (this.stride || 0) + this.speed * dt * 7.5;
       const run = smooth(.2, 2.5, this.speed), up = !run && Math.sin(this.t * .7) > .55 ? 1 : 0; this.upright = damp(this.upright || 0, Math.max(up, this.fear * .6) * (1 - run), 6, dt); this.y = damp(this.y, this.terrain.height(this.x, this.z), 18, dt);
-      this.body.rotation.x = -this.upright * .45 + Math.sin(this.stride) * .09 * run; this.body.position.y = this.upright * .08 + Math.abs(Math.sin(this.stride)) * .05 * run; this.legs.forEach((l, i) => { l.rotation.x = Math.sin(this.stride + (i > 1 ? 2.2 : 0) + (i % 2) * .5) * .95 * run + this.upright * (i < 2 ? -.5 : .45); });
+      const calmly = (1 - run) * (1 - this.fear); this.body.rotation.y = damp(this.body.rotation.y, noise(this.t * .6, 8) * .5 * calmly, 9, dt); const sniff = Math.sin(this.t * 26) * .018 * smooth(-.1, .3, noise(this.t * .9, 2)) * calmly, wash = this.upright * smooth(.05, .3, noise(this.t * .5, 4)) * calmly;
+      this.body.rotation.x = -this.upright * .45 + Math.sin(this.stride) * .09 * run + sniff; this.body.position.y = this.upright * .08 + Math.abs(Math.sin(this.stride)) * .05 * run; this.legs.forEach((l, i) => { l.rotation.x = Math.sin(this.stride + (i > 1 ? 2.2 : 0) + (i % 2) * .5) * .95 * run + this.upright * (i < 2 ? -.5 : .45) - (i < 2 ? wash * (1.1 + .35 * Math.sin(this.t * 17 + i * .6)) : 0); });
       const p = this.tail.geometry.attributes.position; for (let i = 0; i < 14; i++) { const q = i / 13, x = Math.sin(q * 4.2 - this.t * 3 - this.stride * .2) * q * .11, y = .17 - smooth(0, .4, q) * .13 + .02, z = -.42 - q * .72, r = lerp(.026, .006, q); for (let k = 0; k < 5; k++) p.setXYZ(i * 5 + k, x + Math.cos(k / 5 * TAU) * r, y + Math.sin(k / 5 * TAU) * r, z); } p.needsUpdate = true; this.tail.geometry.computeVertexNormals();
     }
     this.group.position.set(this.x, this.y, this.z); this.group.rotation.y = Math.PI / 2 - this.yaw;
@@ -137,8 +140,8 @@ export class Hawk {
     this.group = new THREE.Group(); const b = new THREE.Mesh(body, jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), { tag: 'hawk' })), t = new THREE.PlaneGeometry(1.5, 1); t.rotateX(-Math.PI / 2); t.rotateY(Math.PI); t.translate(0, .02, -.95); t.setAttribute('uv', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 1, 0, 1], 2)); this.tail = new THREE.Mesh(t, feathers(plumage(true)));
     this.group.add(b, this.wings, this.tail); this.group.scale.setScalar(1.35); this.group.visible = false; scene.add(this.group);
   }
-  pose(x, y, z, yaw, pitch, flap, fold = 0) {
-    this.group.position.set(x, y, z); this.group.rotation.set(-pitch, Math.PI / 2 - yaw, 0, 'YXZ'); const p = this.wings.geometry.attributes.position, r = this.rest;
-    for (let i = 0; i < p.count; i++) { const w = Math.abs(r[i * 3]); p.setXYZ(i, r[i * 3] * (1 - fold * .35), r[i * 3 + 1] + Math.sin(flap - w * .5) * w * w * .16 + w * .06, r[i * 3 + 2] - fold * w * .28); } p.needsUpdate = true; this.wings.geometry.computeVertexNormals();
+  pose(x, y, z, yaw, pitch, flap, fold = 0, roll = 0, beat = 1) {
+    this.group.position.set(x, y, z); this.group.rotation.set(-pitch, Math.PI / 2 - yaw, roll, 'YXZ'); const p = this.wings.geometry.attributes.position, r = this.rest;
+    for (let i = 0; i < p.count; i++) { const w = Math.abs(r[i * 3]); p.setXYZ(i, r[i * 3] * (1 - fold * .35), r[i * 3 + 1] + Math.sin(flap - w * .5) * w * w * .16 * beat + w * w * .035 * (1 - beat) + w * .06, r[i * 3 + 2] - fold * w * .28); } p.needsUpdate = true; this.wings.geometry.computeVertexNormals();
   }
 }

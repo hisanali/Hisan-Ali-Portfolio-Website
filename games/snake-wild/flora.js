@@ -177,12 +177,15 @@ export class Flora {
     // Small seedlings inside the clearing: detail without hiding the snake or its prey.
     for (let i = 0; i < 90; i++) { const x = rnd.range(-ARENA.x, ARENA.x), z = rnd.range(-ARENA.z, ARENA.z); if (arenaDistance(x, z) > -.8 || streamDistance(x, z) < .3) continue; if (i % 3) ferns[2 + i % 2].add(x, y(x, z) - .03, z, rnd.range(.7, 1.35), rnd() * TAU, 0, 0, .8); else leaves[2].add(x, y(x, z) - .02, z, rnd.range(.22, .4), rnd() * TAU); }
 
-    const litterMat = jungle(new THREE.MeshLambertMaterial({ map: tex.litter, side: THREE.DoubleSide, alphaTest: .4 }), { tag: 'litter', sway: 0, color: 'diffuseColor.rgb *= 1.15;' });
+    const litterMat = jungle(new THREE.MeshLambertMaterial({ map: tex.litter, side: THREE.DoubleSide, alphaTest: .4 }), { tag: 'litter', sway: 0, color: 'diffuseColor.rgb *= 1.15;',
+      // Fallen leaves are nudged aside and tipped up as the body slides by.
+      vertex: /* glsl */`{ vec3 o = instanceMatrix[3].xyz; vec4 t = texture2D(uTrail, o.xz / ${WORLD.toFixed(1)} + .5); vec2 d = t.rg * 2. - 1.; vec3 r = mat3(instanceMatrix) * transformed; float b = t.b * t.b; vec3 m = vec3(d.x * b * .22, b * max(0., .5 * length(r.xz) - dot(r.xz, d)) * .55, d.y * b * .22); float s = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); transformed += transpose(mat3(instanceMatrix)) * m / s; }` });
+    this.litter = { material: litterMat, shapes: [] };
     for (let v = 0; v < 4; v++) {
       const g = new THREE.PlaneGeometry(1, 1, 3, 3), p = g.attributes.position, u = g.attributes.uv; g.rotateX(-Math.PI / 2);
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, (x * x * 1.1 + z * z * .5) * (v % 2 ? .75 : .35) + .02); u.setXY(i, (u.getX(i) + v % 2) / 2, (u.getY(i) + (v >> 1)) / 2); }
       g.computeVertexNormals();
-      const s = scatter(g, litterMat, 24, false);
+      this.litter.shapes.push(g); const s = scatter(g, litterMat, 24, false);
       for (let i = 0; i < 1000; i++) {
         const near = i < 200, x = near ? rnd.range(-ARENA.x - 2, ARENA.x + 2) : rnd.range(-RANGE, RANGE), z = near ? rnd.range(-ARENA.z - 2, ARENA.z + 2) : rnd.range(-RANGE, RANGE);
         if (streamDistance(x, z) < .3) continue;
