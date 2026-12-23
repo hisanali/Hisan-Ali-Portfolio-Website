@@ -126,6 +126,9 @@ export class Actor {
     this.sitting = false;
   }
 
+  /** More points to visit after the present path. */
+  andThen(waypoints: number[]) { this.path = [...this.path, ...waypoints]; this.arrived = false; }
+
   goStraight(x: number, z: number) {
     this.path = [x, z];
     this.pathIdx = 0;

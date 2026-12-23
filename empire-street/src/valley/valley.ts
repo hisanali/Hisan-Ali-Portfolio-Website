@@ -27,6 +27,7 @@ import { PlayerCar } from './driving';
 import { Traffic } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, type Marker } from './map';
+import { Access } from './access';
 import { Shops } from './shops';
 import { ValleyHud } from './hud';
 
@@ -101,10 +102,22 @@ export class Valley {
       const s = Math.sin(ry), c = Math.cos(ry), pitch = Math.atan(this.terrain.slope(x, z, s, c, 0.5));
       return out.setFromAxisAngle(axis.set(c, 0, -s), -pitch);
     };
+    // Out of everyone's sight: far off, or well behind the lens.
+    const eye = stage.camera, look = new THREE.Vector3();
+    this.traffic.hidden = (x, z) => {
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d > this.traffic.view * 0.92) return true;
+      if (d < 34) return false;
+      eye.getWorldDirection(look);
+      const dx = x - eye.position.x, dz = z - eye.position.z, l = Math.hypot(dx, dz) || 1, f = Math.hypot(look.x, look.z) || 1;
+      return (dx * look.x + dz * look.z) / (l * f) < 0.1;
+    };
+    for (const lot of this.terrain.lots.all) lot.access = new Access(lot, this.net, this.terrain, this.traffic, this.traffic.hidden);
     this.shops = new Shops({
       stage, input: this.input, player: p, items: this.items, chars: this.chars,
       vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); if (Math.hypot(this.car.x - x, this.car.z - z) < r) out.push(this.car.box); return out; },
       ground: (x, z) => this.terrain.ground(x, z),
+      riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
       viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
       leaving: () => this.persist(),
     }, this.terrain.lots, floats, params);

@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
+import type { Look } from '../gfx/characters';
 import type { VehicleKind } from '../online/home-car';
 import { CAR_COLORS } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
@@ -14,16 +15,31 @@ import { overlap, solid, type Solid } from './solids';
 /** A turn from the end of one lane to the start of the next. */
 interface Turn { line: number[]; length: number; junction: Junction; from: Arm; to: Arm; bend: number }
 export interface Car {
-  id: number; kind: VehicleKind; color: number; mesh?: THREE.Mesh;
+  id: number; kind: VehicleKind | 'scooter'; color: number; mesh?: THREE.Mesh;
   edge: Edge; dir: 1 | -1; s: number; turn?: Turn; t: number; next: Turn;
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
   /** At a junction with its way out clear, waiting for a turn. */
   asking: boolean;
+  /** On its way to a business. */
+  errand?: Errand;
+  /** Not one of the city's regular cars: it leaves once nobody can see it. */
+  extra?: boolean;
+  /** What is left of the way from where it pulled out to the middle of the lane. */
+  drift?: { x: number; z: number };
+  rider?: Look;
+}
+/** A trip to a business. The vehicle drives there by road and is handed over at the gate. */
+export interface Errand {
+  key: string; edge: Edge; dir: 1 | -1; mesh: THREE.Mesh; kind: VehicleKind | 'scooter'; rider?: Look;
+  /** Distance along the edge at which it turns in. */
+  gate(): number;
+  ready(): boolean;
+  arrive(car: Car): void;
 }
 export interface Obstacle { x: number; z: number; r: number }
 
-const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3 };
+const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3, scooter: 0.95 };
 
 export class Traffic {
   readonly group = new THREE.Group();
@@ -35,6 +51,7 @@ export class Traffic {
   view = 130;
 
   constructor(private net: Network, private terrain: Terrain, count: number, avoid: { x: number; z: number }) {
+    this.group.name = 'traffic';
     const roads = net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16), total = roads.reduce((n, e) => n + e.length, 0);
     const kinds: VehicleKind[] = ['car', 'taxi', 'car', 'van', 'car', 'pickup', 'bus', 'car', 'truck', 'car'];
     for (let i = 0; i < count; i++) {
@@ -89,11 +106,98 @@ export class Traffic {
     const from = j.arms.find(a => a.edge === car.edge && a.atStart === (car.dir < 0))!;
     const options = j.arms.filter(a => a !== from && !a.edge.foot && !(car.length > 2.3 && a.edge.kind === 'lane'));
     const list = options.length ? options : j.arms.filter(a => a !== from && !a.edge.foot);
+    if (car.errand) {
+      const far = this.distances(car.errand);
+      let best: Arm | undefined, near = Infinity;
+      for (const a of j.arms) if (a !== from && !a.edge.foot) { const d = far.get(a.edge.key + a.atStart) ?? Infinity; if (d < near) { near = d; best = a; } }
+      return this.turnFor(j, from, best ?? list[0] ?? from);
+    }
     const weights = list.map(a => a.edge.kind === 'avenue' ? 2.2 : a.edge.kind === 'lane' ? 0.45 : a.edge.key.includes('high') || a.edge.key === 'pass' ? 0.7 : 1);
     let at = this.random() * weights.reduce((p, q) => p + q, 0), pick = list[list.length - 1] ?? from;
     for (let i = 0; i < list.length; i++) { at -= weights[i]; if (at <= 0) { pick = list[i]; break; } }
     return this.turnFor(j, from, pick);
   }
+
+  // ---- trips to the businesses ------------------------------------------------------------------
+  private routes = new Map<string, Map<string, number>>();
+  /** Metres still to drive to an errand's gate from the start of each lane that leads there. */
+  private distances(q: Errand) {
+    const known = this.routes.get(q.key);
+    if (known) return known;
+    const far = new Map<string, number>(), name = (e: Edge, dir: number) => e.key + (dir > 0);
+    const roads = this.net.edges.filter(e => !e.foot);
+    far.set(name(q.edge, q.dir), q.dir > 0 ? q.gate() - q.edge.t0 : q.edge.t1 - q.gate());
+    for (let again = true, n = 0; again && n < 60; n++) {
+      again = false;
+      for (const e of roads) for (const dir of [1, -1]) {
+        if (e === q.edge && dir === q.dir) continue;
+        const j = this.net.junctions.get(dir > 0 ? e.b : e.a)!;
+        let best = Infinity;
+        for (const a of j.arms) if (!a.edge.foot && !(a.edge === e && a.atStart === (dir < 0))) best = Math.min(best, far.get(name(a.edge, a.atStart ? 1 : -1)) ?? Infinity);
+        const d = best + e.length;
+        if (d < (far.get(name(e, dir)) ?? Infinity) - 0.01) { far.set(name(e, dir), d); again = true; }
+      }
+    }
+    this.routes.set(q.key, far);
+    return far;
+  }
+  /** Bring a vehicle to a business from somewhere out of sight. False if there is nowhere for it to start just now. */
+  send(q: Errand, hidden: (x: number, z: number) => boolean) {
+    const far = this.distances(q), roads = this.net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16), gate = q.gate(), long = LONG[q.kind] ?? 1.9;
+    let best: { e: Edge; dir: 1 | -1; s: number; d: number } | undefined;
+    for (let i = 0; i < 60; i++) {
+      const e = roads[Math.floor(Math.random() * roads.length)], dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+      const s = e.t0 + 7 + Math.random() * (e.t1 - e.t0 - 14), whole = far.get(e.key + (dir > 0));
+      if (whole === undefined) continue;
+      const d = whole - (dir > 0 ? s - e.t0 : e.t1 - s);
+      if (d < 45 || (e === q.edge && dir === q.dir && (gate - s) * dir < 45) || (best && best.d <= d)) continue;
+      const p = this.net.frame(e, s, -dir * e.spec.lane);
+      if (!hidden(p.x, p.z) || this.cars.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 13)) continue;
+      best = { e, dir, s, d };
+    }
+    if (!best || best.d > 420) return false;
+    const car = this.make(q.kind, 0, best.e, best.dir, best.s, long);
+    car.mesh = q.mesh; car.errand = q; car.extra = true; car.rider = q.rider;
+    car.next = this.choose(car);
+    this.group.add(q.mesh);
+    this.place(car); this.cars.push(car);
+    return true;
+  }
+  /** Is there room in the lane to pull out here? */
+  gap(e: Edge, dir: 1 | -1, s: number) {
+    const p = this.net.frame(e, s, -dir * e.spec.lane);
+    for (const o of this.cars) {
+      const d = Math.hypot(o.x - p.x, o.z - p.z);
+      if (d > 20) continue;
+      const ahead = (o.x - p.x) * p.tx * dir + (o.z - p.z) * p.tz * dir;
+      if (Math.sin(o.rot) * p.tx * dir + Math.cos(o.rot) * p.tz * dir < -0.4 && d > 3) continue;
+      if (ahead > -o.length - 4 - o.v * 2 && ahead < o.length + 3.2 && Math.abs((o.x - p.x) * p.tz - (o.z - p.z) * p.tx) < 2.2) return false;
+    }
+    return true;
+  }
+  /** A vehicle leaving a business carries on as part of the traffic. */
+  join(mesh: THREE.Mesh, kind: Car['kind'], e: Edge, dir: 1 | -1, s: number, x: number, z: number, rot: number, v: number, rider?: Look) {
+    const car = this.make(kind, 0, e, dir, Math.min(e.t1 - 0.1, Math.max(e.t0 + 0.1, s)), LONG[kind] ?? 1.9);
+    car.mesh = mesh; car.extra = true; car.rider = rider; car.v = v; car.x = x; car.z = z; car.rot = rot; car.moved = 0.001;
+    car.next = this.choose(car);
+    const f = this.net.frame(e, car.s, -dir * e.spec.lane);
+    // Start from where it really is and drift into the middle of the lane.
+    car.drift = { x: x - f.x, z: z - f.z };
+    this.group.add(mesh);
+    this.place(car); this.stand(car, 0); this.cars.push(car);
+  }
+  private made = 1000;
+  private make(kind: Car['kind'], color: number, edge: Edge, dir: 1 | -1, s: number, length: number): Car {
+    const p = this.net.frame(edge, s, -dir * edge.spec.lane);
+    return { id: this.made++, kind, color, edge, dir, s, t: 0, next: undefined as unknown as Turn, v: edge.spec.speed * 0.8, x: p.x, y: p.y, z: p.z, rot: 0, pitch: 0, waited: 0, box: solid(p.x, p.z, kind === 'scooter' ? 0.4 : 0.95, length), length, brake: false, blink: 0, moved: 0, shift: 0, asking: false };
+  }
+  private drop(car: Car) {
+    car.mesh?.removeFromParent();
+    this.cars.splice(this.cars.indexOf(car), 1);
+    for (const list of this.hold.values()) { const i = list.findIndex(h => h.car === car); if (i >= 0) list.splice(i, 1); }
+  }
+  /** Out of sight, so a vehicle may come or go there. Set by the valley. */
+  hidden: (x: number, z: number) => boolean = () => false;
 
   private spot(car: Car, ahead: number, out: { x: number; z: number; rot: number; y: number }) {
     let turn = car.turn, d: number;
@@ -126,6 +230,11 @@ export class Traffic {
     const dx = f.x - back.x, dz = f.z - back.z, want = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dx, dz) : back.rot;
     car.rot = car.moved ? car.rot + Math.atan2(Math.sin(want - car.rot), Math.cos(want - car.rot)) * Math.min(1, 0.35 + car.moved) : want;
     car.x = back.x - Math.cos(car.rot) * car.shift; car.z = back.z + Math.sin(car.rot) * car.shift;
+    if (car.drift) {
+      const k = Math.exp(-car.moved * 0.45); car.drift.x *= k; car.drift.z *= k;
+      car.x += car.drift.x; car.z += car.drift.z;
+      if (Math.abs(car.drift.x) + Math.abs(car.drift.z) < 0.01) car.drift = undefined;
+    }
     const o = car.box; o.x = car.x; o.z = car.z; o.c = Math.cos(car.rot); o.s = Math.sin(car.rot);
   }
 
@@ -139,7 +248,8 @@ export class Traffic {
 
   update(dt: number, people: Obstacle[], blocks: Solid[], focusX: number, focusZ: number, time: number) {
     const probe = { x: 0, y: 0, z: 0, rot: 0 };
-    for (const car of this.cars) {
+    for (const car of [...this.cars]) {
+      if (car.extra && !car.errand && this.hidden(car.x, car.z)) { this.drop(car); continue; }
       const e = car.edge, left = car.turn ? 0 : car.dir > 0 ? e.t1 - car.s : car.s - e.t0;
       let limit = car.turn ? Math.max(2.6, Math.min(5.6, 8.4 - 3.2 * Math.abs(car.turn.bend))) : e.spec.speed;
       const stopFor = (room: number) => { limit = Math.min(limit, room <= 0 ? 0 : Math.sqrt(2 * 3.4 * room)); };
@@ -147,6 +257,14 @@ export class Traffic {
         // Ease off before a bend: compare the heading here with the heading a little farther on.
         const h0 = this.spot(car, 0, probe).rot, h1 = this.spot(car, 9, probe).rot, bend = Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)));
         limit = Math.min(limit, Math.max(2.7, e.spec.speed * (1 - 0.62 * Math.min(1, bend / 1.1))));
+        const q = car.errand;
+        if (q && q.edge === e && q.dir === car.dir) {
+          const room = (q.gate() - car.s) * car.dir;
+          if (room <= 0.4) {
+            car.errand = undefined;
+            if (q.ready() && room > -5) { this.drop(car); q.arrive(car); continue; }
+          } else limit = Math.min(limit, Math.sqrt(12 + 2 * 2.4 * room));
+        }
         if (left < 14) {
           const slow = Math.max(2.6, Math.min(5.6, 8.4 - 3.2 * Math.abs(car.next.bend)));
           limit = Math.min(limit, Math.sqrt(slow * slow + 2 * 2.6 * left));
@@ -209,7 +327,8 @@ export class Traffic {
         // Let go of a junction once the tail has cleared it.
         if (i >= 0 && j !== held && !(!car.turn && car.next.junction === j) ) { const f = this.net.junctions.get(j.id)!; if (Math.hypot(car.x - f.x, car.z - f.z) > f.radius + car.length * 0.6) list.splice(i, 1); }
       }
-      car.blink = car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? 1 : -1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? 1 : -1) : 0;
+      const turning = car.errand && car.errand.edge === e && car.errand.dir === car.dir && (car.errand.gate() - car.s) * car.dir < 13;
+      car.blink = turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? 1 : -1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? 1 : -1) : 0;
       if (step > 0 || car.shift || !car.mesh) this.place(car);
       this.stand(car, dt);
       this.show(car, focusX, focusZ, time);
@@ -244,7 +363,7 @@ export class Traffic {
   private show(car: Car, x: number, z: number, time: number) {
     const d = Math.hypot(car.x - x, car.z - z);
     if (d < this.view && !car.mesh) {
-      const mesh = fleetMesh(car.kind, car.color);
+      const mesh = fleetMesh(car.kind as VehicleKind, car.color);
       mesh.rotation.order = 'YXZ';
       mesh.add(vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind));
       car.mesh = mesh; this.group.add(mesh);

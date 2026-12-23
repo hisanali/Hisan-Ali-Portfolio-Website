@@ -8,6 +8,7 @@ import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
 import { LOTS, PLAZAS, type LotPlan } from './plan';
 import type { Edge, Network } from './network';
+import type { Access } from './access';
 import { solid, type Solid } from './solids';
 
 /** How vehicles use a lot: not at all, along a loading yard in front, or round the building. */
@@ -46,6 +47,8 @@ export class Lot {
   readonly setback: number;
   /** Middle of the lot and the radius that holds all of it. */
   readonly x: number; readonly z: number; readonly r: number;
+  /** How customers get here. Set once the city has traffic. */
+  access?: Access;
   /** Where the pavement begins and how high it is there, for each half metre along the front. */
   private front: Float32Array; private rim: Float32Array;
 

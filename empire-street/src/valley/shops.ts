@@ -11,7 +11,7 @@ import type { Input } from '../core/input';
 import { fillMissions } from '../core/missions';
 import { bus, freshSave, migrate, type SaveData } from '../core/state';
 import { MAT } from '../gfx/builder';
-import type { CharacterRenderer } from '../gfx/characters';
+import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
 import { FloatText, Particles } from '../gfx/fx';
 import { Flights, type ItemPool } from '../gfx/items';
 import { Bubbles } from '../gfx/labels';
@@ -34,10 +34,13 @@ export interface Surroundings {
   /** Cars that are about: the traffic and the player's own. */
   vehicles(x: number, z: number, r: number): Solid[];
   ground(x: number, z: number): number;
+  /** People on scooters out on the roads. */
+  riders(): { x: number; y: number; z: number; rot: number; rider?: Look }[];
   viewChanged(view: CameraView, zoom: number): void;
   leaving(): void;
 }
 
+const RIDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: true, hop: 0, riding: true };
 const at = new THREE.Vector3();
 
 export class Shops extends Empire implements HudHost {
@@ -203,7 +206,7 @@ export class Shops extends Empire implements HudHost {
   tick(dt: number) {
     const { save } = this;
     this.time += dt;
-    this.vehicles = this.vehicles.filter(m => m.parent);
+    this.vehicles = this.vehicles.filter(m => m.parent && m.parent.name !== 'traffic');
     this.tickTill(dt);
     this.tickDay(dt);
     if (this.held.clock !== undefined) save.clock = this.held.clock;
@@ -224,6 +227,7 @@ export class Shops extends Empire implements HudHost {
   }
   /** Between the character renderer's begin and end. */
   draw(dt: number) {
+    for (const c of this.around.riders()) this.around.chars.draw(c.x - Math.sin(c.rot) * 0.2, c.y + 0.49, c.z - Math.cos(c.rot) * 0.2, c.rot, c.rider!, RIDING);
     for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90) s.draw(dt);
     if (this.powerSite) { const m = this.powerSite.worldMeter(); this.bubbles.draw(m.x, this.around.ground(m.x, m.z) + 2.25, m.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08); }
   }
