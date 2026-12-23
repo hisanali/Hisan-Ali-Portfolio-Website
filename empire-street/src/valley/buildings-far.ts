@@ -1,6 +1,7 @@
 // The same houses seen from far away: a few dozen triangles with the same walls, roof and colours.
 
 import { Builder, shade } from '../gfx/builder';
+import { parapet } from './details';
 import { GROUND, STOREY, block, corners, wallHeight, type House } from './buildings';
 
 export function houseFar(b: Builder, h: House) {
@@ -20,6 +21,8 @@ export function houseFar(b: Builder, h: House) {
   };
   if (h.roof === 'gable') gable(h.w, h.d, h.d * 0.36, true);
   else if (h.roof === 'cross') gable(h.w, h.d, h.w * 0.44, false);
+  else if (h.roof === 'step' || h.roof === 'dutch') { gable(h.w - 0.5, h.d - 0.6, h.w * 0.44, false); parapet(b, h.w + 0.06, h.w * 0.44, top - 0.04, h.d / 2 - 0.12, h.wall, h.trim, h.roof === 'dutch'); }
+  else if (h.roof === 'terrace') { b.box(h.w + 0.1, 0.56, h.d + 0.1, h.trim, 0, top - 0.02, 0); b.box(h.w - 1, 0.24, h.d - 1.4, 0x6d9254, 0, top + 2.4, 0); for (const s of [-1, 1]) for (const q of [-1, 1]) b.box(0.14, 2, 0.14, 0x6e4a33, s * (h.w / 2 - 0.7), top + 0.5, q * (h.d / 2 - 0.9)); }
   else if (h.roof === 'hip' || h.roof === 'mansard') {
     const steep = h.roof === 'mansard', inset = steep ? 0.75 : Math.min(h.w, h.d) / 2 - 0.3;
     block(b, corners(h.w + 0.6, h.d + 0.6), corners(Math.max(0.3, h.w - inset * 2), Math.max(0.3, h.d - inset * 2)), top, top + (steep ? 2 : Math.min(h.w, h.d) * 0.36), h.roofColor);

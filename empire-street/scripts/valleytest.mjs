@@ -1,5 +1,5 @@
-// Phase 1 of the rebuilt city: the shared road graph, the land beneath it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land drive ride walk traffic save)
+// The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -120,6 +120,56 @@ try {
   }
 
   // One traveller, three ways. The line covers the network in both directions; no step may jump.
+  if (want('town')) {
+    console.log('Downtown and Old Town');
+    const page = await open('&quiet');
+    const r = await page.evaluate(async () => {
+      const { PLAZAS, TOWNS } = await import('/src/valley/plan.ts'), { polyDistance } = await import('/src/valley/paving.ts'), { doorway } = await import('/src/valley/buildings.ts');
+      const { net, terrain, scenery: s } = __valley, paving = terrain.paving, out = { proud: -9, thin: 9, n: 0, thinAt: '', proudAt: '', crowd: [], squares: [], doors: [], doorsTried: 0, stuck: [], floats: [], twins: [], kinds: 0 };
+      const body = 0.3, step = 0.3, W = 1200, key = (i, j) => i * W + j, X = -190, Z = -60;
+      const dry = (x, z) => !s.solids.near(x, z, 1).some(o => { const dx = x - o.x, dz = z - o.z, u = Math.abs(dx * o.c - dz * o.s) - o.hw, v = Math.abs(dx * o.s + dz * o.c) - o.hd; return Math.hypot(Math.max(0, u), Math.max(0, v)) < body && u < body && v < body; });
+      for (const town of TOWNS) {
+        const xs = town.poly.map(p => p[0]), zs = town.poly.map(p => p[1]);
+        for (let x = Math.min(...xs) - 5; x < Math.max(...xs) + 5; x += 0.37) for (let z = Math.min(...zs) - 35; z < Math.max(...zs) + 5; z += 0.37) {
+          const h = paving.height(x, z); if (h === undefined) continue;
+          const hit = net.query(x, z), land = terrain.landHeight(x, z); out.n++;
+          if (hit && hit.d < -0.02 && !hit.span) { const over = h - hit.y; if (over > out.proud) { out.proud = over; out.proudAt = x.toFixed(0) + ',' + z.toFixed(0); } }
+          else if ((!hit || hit.d > 0.3) && h - land < out.thin) { out.thin = h - land; out.thinAt = x.toFixed(0) + ',' + z.toFixed(0); }
+        }
+      }
+      // Walk outward from a pavement in each town over everything a person could stand on.
+      const reached = new Set(), queue = [];
+      for (const [x, z] of [[66, 47], [-120, 50.9]]) { const i = Math.round((x - X) / step), j = Math.round((z - Z) / step); reached.add(key(i, j)); queue.push([i, j]); }
+      while (queue.length) {
+        const [i, j] = queue.pop();
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, k = key(p, q); if (p < 0 || q < 0 || p > 1199 || q > W - 1 || reached.has(k)) continue; const x = X + p * step, z = Z + q * step; if (z > 176 || !dry(x, z)) continue; reached.add(k); queue.push([p, q]); }
+      }
+      const near = (x, z, r) => { const n = Math.ceil(r / step), i = Math.round((x - X) / step), j = Math.round((z - Z) / step); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (reached.has(key(i + a, j + b))) return true; return false; };
+      for (const p of PLAZAS) {
+        for (const o of s.lots) if (Math.hypot(o.x - p.cx, o.z - p.cz) > 3 && polyDistance(p.poly, o.x, o.z) < 1) out.crowd.push(p.key + ' ' + o.x.toFixed(0) + ',' + o.z.toFixed(0));
+        let open = 0, got = 0;
+        for (let x = p.cx - 30; x < p.cx + 30; x += 0.6) for (let z = p.cz - 30; z < p.cz + 30; z += 0.6) if (polyDistance(p.poly, x, z) < -0.5 && dry(x, z)) { open++; if (near(x, z, 0.3)) got++; }
+        out.squares.push([p.key, open, got / open]);
+      }
+      const inTown = (x, z) => TOWNS.some(t => polyDistance(t.poly, x, z) < 0) || PLAZAS.some(p => polyDistance(p.poly, x, z) < 6);
+      for (const { o, h, ry } of s.shops) { if (!inTown(o.x, o.z)) continue; out.doorsTried++; const u = doorway(h).x, v = h.d / 2 + (h.ground === 'arcade' ? 1.2 : 0.75), x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c; if (!near(x, z, 0.5)) out.doors.push(x.toFixed(0) + ',' + z.toFixed(0)); }
+      for (const p of s.places) { const y = terrain.ground(p.x, p.z); if (Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
+      // The same design never stands next door to itself.
+      for (const a of s.shops) for (const b of s.shops) if (a !== b && a.kind === b.kind && a.h.style !== 'works' && a.h.style !== 'home' && inTown(a.o.x, a.o.z) && Math.hypot(a.o.x - b.o.x, a.o.z - b.o.z) < (a.h.w + b.h.w) / 2 + 2) out.twins.push(a.kind + ' ' + a.o.x.toFixed(0) + ',' + a.o.z.toFixed(0));
+      out.kinds = new Set(s.shops.filter(q => inTown(q.o.x, q.o.z)).map(q => q.kind)).size;
+      return out;
+    });
+    check(r.proud < 0, `no paving stands above a road, pavement or path: ${r.n} samples, closest ${(-r.proud * 100).toFixed(1)} cm below (${r.proudAt})`);
+    check(r.thin > 0.002, `paving always covers the land: thinnest ${(r.thin * 100).toFixed(1)} cm (${r.thinAt})`);
+    check(!r.crowd.length, `no building stands in a square ${r.crowd}`);
+    for (const [name, n, got] of r.squares) check(n > 200 && got > 0.985, `${name} square is open to walk through: ${(got * 100).toFixed(1)}% of ${n} spots reached from the street`);
+    check(r.doorsTried > 60 && !r.doors.length, `all ${r.doorsTried} front doors can be walked up to ${r.doors.join(' ')}`);
+    check(!r.stuck.length, `nobody stands inside anything ${r.stuck.join('; ')}`);
+    check(!r.floats.length, `everybody is on the ground ${r.floats.join('; ')}`);
+    check(!r.twins.length && r.kinds >= 18, `${r.kinds} building designs, never the same one twice in a row ${r.twins}`);
+    await page.close();
+  }
+
   const travel = mode => page => page.evaluate(mode => {
     const v = __valley, { net, player: p, car } = v, dt = 1 / 30, drive = mode === 'drive';
     const edges = net.edges.filter(e => drive ? !e.foot : mode === 'ride' ? e.kind !== 'trail' : true);
@@ -243,4 +293,4 @@ try {
   check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 4)}`);
 } finally { await browser.close(); }
 assert.equal(problems.length, 0, `${problems.length} checks failed`);
-console.log('Phase 1 passes');
+console.log('The valley passes');

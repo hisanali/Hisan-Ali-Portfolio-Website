@@ -439,7 +439,9 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 
 - Phase 1 (done): the master plan, 44 connected roads and 19 paths, four road bridges, traffic,
   walking, cycling, driving, the map and directions.
-- Phases 2 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 2 (done): Downtown and Old Town with four squares, lanes, round corner buildings, stone
+  paving, shop signs, night life and people about.
+- Phases 3 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 

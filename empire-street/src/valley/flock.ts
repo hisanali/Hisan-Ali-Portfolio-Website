@@ -8,12 +8,24 @@ import { waterClock } from '../gfx/open-water';
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
 export const sight = { eye: { value: new THREE.Vector3() }, who: { value: new THREE.Vector3() }, radius: { value: 0 } };
 
+/** Opens a soft round gap in whatever stands between the lens and the player. */
+export const SIGHT_CUT = `
+      if (uSight > 0.) {
+        vec3 ray = uWho - uEye; float reach = length(ray); ray /= reach;
+        vec3 rel = vSnowW - uEye; float along = dot(rel, ray);
+        if (along < reach - .9 && vSnowW.y > uWho.y - .5) {
+          float off = length(rel - ray * along) / (uSight * (.35 + .65 * along / reach));
+          float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+          if (off < .72 + .5 * grain) discard;
+        }
+      }`;
+
 function flockMaterial(sway: number) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind });
-    const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n';
+    const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? '' : 'varying vec4 vSkin;\n');
     shader.vertexShader = vary + 'uniform float uBreeze, uGust;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         ${sway > 0 ? `{
@@ -26,16 +38,44 @@ function flockMaterial(sway: number) {
       #else
         vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;
       #endif
-      vSnowN = objectNormal;`);
+      vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`);
     shader.fragmentShader = vary + `uniform vec3 uEye, uWho; uniform float uSight;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (uSight > 0.) {
-        vec3 ray = uWho - uEye; float reach = length(ray); ray /= reach;
-        vec3 rel = vSnowW - uEye; float along = dot(rel, ray);
-        if (along < reach - .9 && vSnowW.y > uWho.y - .5) {
-          float off = length(rel - ray * along) / (uSight * (.35 + .65 * along / reach));
-          float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-          if (off < .72 + .5 * grain) discard;
+${SIGHT_CUT}`);
+    if (!sway) shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
+      float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+      float kNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(kHash(i), kHash(i+vec2(1,0)), f.x), mix(kHash(i+vec2(0,1)), kHash(i+vec2(1,1)), f.x), f.y); }
+      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        // Bricks, boards, tiles and limewash follow the wall they are on; see texture() in details.ts.
+        int skin = int(vSkin.w + .5);
+        if (skin > 1) {
+          vec3 n = abs(normalize(vSnowN));
+          vec2 q = vec2(n.x > n.z ? vSkin.z : vSkin.x, vSkin.y);
+          float px = max(fwidth(q.x), fwidth(q.y)), fine = 1. - smoothstep(.02, .11, px), mid = 1. - smoothstep(.15, .8, px);
+          float cloud = kNoise(q * .8 + vSkin.xz * .1) - .5, grain = kNoise(q * 11.) - .5;
+          vec3 c = diffuseColor.rgb;
+          if (skin == 2) {
+            vec2 r = q / vec2(.34, .125); r.x += .5 * mod(floor(r.y), 2.);
+            vec2 id = floor(r), f = abs(fract(r) - .5);
+            float joint = smoothstep(.40, .47, max(f.x + .05, f.y)) ;
+            c *= 1. + (kHash(id) - .5) * .34 * fine + .16 * cloud * mid;
+            c = mix(c, c * 1.28 + .03, joint * fine * .75);
+          } else if (skin == 3) {
+            float r = (n.y > .7 ? vSkin.z : q.x) / .17, id = floor(r);
+            c *= (1. + (kHash(vec2(id, 3.)) - .5) * .16 * fine) * (1. - .26 * smoothstep(.42, .49, abs(fract(r) - .5)) * fine) * (1. + .1 * grain * fine);
+          } else if (skin == 4) {
+            vec2 r = vec2(q.x / .3, vSkin.y * (n.y > .3 ? 1.25 / max(.35, sqrt(1. - n.y * n.y)) : 1.) / .24); r.x += .5 * mod(floor(r.y), 2.);
+            vec2 id = floor(r), f = fract(r);
+            float lip = smoothstep(.0, .3, f.y + .22 * cos((f.x - .5) * 3.1416) - .2);
+            c *= (1. + (kHash(id) - .5) * .26 * fine) * mix(1., .72 + .34 * lip, fine) * (1. + .2 * cloud * mid);
+          } else {
+            c *= 1. + .15 * cloud * mid + .07 * grain * fine;
+            float damp = smoothstep(1.5, .3, vSkin.y + 1.1 * (kNoise(vec2(q.x * 1.7, 2.)) - .5));
+            c *= 1. - .17 * damp * mid;
+          }
+          diffuseColor.rgb = c;
         }
       }`);
     lightStreetSurfaces(shader);

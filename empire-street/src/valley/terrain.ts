@@ -4,6 +4,7 @@
 
 import { BOUNDS, COAST, PADS, SEA_LEVEL } from './plan';
 import { KERB, Network, riverAt, type Hit } from './network';
+import type { Paving } from './paving';
 
 export const GRID = 3;
 const MARGIN = 27;
@@ -68,6 +69,8 @@ export class Terrain {
   /** Ground height at each grid point, and the height of the drawn mesh there (tucked beneath roads). */
   readonly land = new Float32Array(NX * NZ);
   readonly mesh = new Float32Array(NX * NZ);
+  /** Squares and courts laid over the land, once they are built. */
+  paving?: Paving;
   constructor(readonly net: Network) { this.bake(); }
 
   private bake() {
@@ -138,6 +141,8 @@ export class Terrain {
   /** Where feet and wheels rest, on whatever is there: carriageway, pavement, deck, verge or open ground. */
   ground(x: number, z: number, hit: Hit | undefined = this.net.query(x, z)) {
     if (hit && hit.d <= 0) return hit.y;
+    const stone = this.paving?.height(x, z);
+    if (stone !== undefined) return stone;
     const y = this.meshHeight(x, z);
     return hit && !hit.span && hit.d < VERGE ? Math.max(y, hit.y - VERGE_DROP * hit.d / VERGE) : y;
   }

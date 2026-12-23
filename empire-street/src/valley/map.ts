@@ -1,7 +1,7 @@
 // The map: drawn from the same road graph and terrain the world is built from, so it cannot
 // disagree with the streets. Tap anywhere to be guided there.
 
-import { BOUNDS, DISTRICTS, PADS, SEA_LEVEL } from './plan';
+import { BOUNDS, DISTRICTS, PADS, SEA_LEVEL, PLAZAS } from './plan';
 import { riverAt, type Edge, type Network } from './network';
 import { coastZ, type Terrain } from './terrain';
 import type { Solid } from './solids';
@@ -37,6 +37,7 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
   for (const p of PADS) { g.fillStyle = p.key === 'runway' ? '#c3c8c1' : '#d8d5c5'; g.fillRect(p.x - p.w / 2, p.z - p.d / 2, p.w, p.d); }
   g.fillStyle = '#8f9693'; g.fillRect(PADS[0].x - 13, PADS[0].z - PADS[0].d / 2 + 4, 26, PADS[0].d - 8);
   g.strokeStyle = '#f7f1dd'; g.lineWidth = 0.8; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(PADS[0].x, PADS[0].z - PADS[0].d / 2 + 12); g.lineTo(PADS[0].x, PADS[0].z + PADS[0].d / 2 - 12); g.stroke(); g.setLineDash([]);
+  for (const p of PLAZAS) { g.beginPath(); p.poly.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fillStyle = '#e9cfa2'; g.fill(); g.strokeStyle = '#c39d72'; g.lineWidth = 0.6; g.stroke(); }
   for (const o of lots) {
     g.save(); g.translate(o.x, o.z); g.rotate(-Math.atan2(o.s, o.c));
     g.fillStyle = '#d6b48f'; g.fillRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2); g.strokeStyle = '#b48d6b'; g.lineWidth = 0.4; g.strokeRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2);

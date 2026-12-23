@@ -4,11 +4,12 @@
 
 import * as THREE from 'three';
 import { lightStreetSurfaces } from '../gfx/night';
-import { SEA_LEVEL } from './plan';
+import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
+import { polyDistance } from './paving';
 import { KERB, type Edge, type Junction, type Network } from './network';
 import { GRID, NX, NZ, VERGE, VERGE_DROP, X0, Z0, clamp01, coastZ, fbm, noise, smooth, type Terrain } from './terrain';
 
-export const enum Surf { Asphalt, Slabs, Setts, Dirt, Land, Kerb, Planks, Resin }
+export const enum Surf { Asphalt, Slabs, Setts, Dirt, Land, Kerb, Planks, Resin, Rings }
 
 const CELL = 72;
 const colour = new THREE.Color(), other = new THREE.Color();
@@ -138,6 +139,16 @@ function material() {
           float q = p.y / .24, id = floor(q);
           c *= (1. + (gHash(vec2(id, 4.)) - .5) * .27 * mid) * (1. - .42 * smoothstep(.41, .49, abs(fract(q) - .5)) * mid);
           c *= 1. + .15 * (gNoise(vec2(p.x * 1.3, p.y * 15.)) - .5) * fine;
+        } else if (surf == 8) {
+          // Small stones laid in circles about the middle of a square, with paler bands and spokes.
+          float r = length(p), ring = floor(r / .44), n = max(6., floor(6.2832 * (ring + .5) * .44 / .4));
+          float turn = atan(p.y, p.x) / 6.2832 + .5, a = turn * n + .5 * mod(ring, 2.);
+          vec2 f = vec2(fract(a) - .5, fract(r / .44) - .5), cell = vec2(mod(floor(a), n), ring);
+          float dome = 1. - smoothstep(.3, .56, length(f * vec2(1., 1.05)) + .06 * (gHash(cell + 7.) - .5));
+          float belt = max(1. - smoothstep(.9, 1.1, abs(mod(ring, 11.) - 9.5)), band(abs(fract(turn * 12.) - .5) * 6.2832 * r / 12., .3, px + .02) * step(3.5, r));
+          c = mix(c, c * vec3(.62, .55, .52), .72 * belt * (.35 + .65 * mid));
+          c *= mix(1., (.75 + .31 * dome) * (1. + (gHash(cell) - .5) * .28), fine * .9 + .1 * mid) * (1. + .12 * cloud);
+          gloss = .7;
         } else {
           c *= 1. + .12 * cloud + .13 * grain * fine;
           float a = abs(p.x);
@@ -160,6 +171,7 @@ export class Ground {
     this.land();
     for (const e of net.edges) this.ribbon(e);
     for (const j of net.junctions.values()) this.junction(j);
+    this.pave();
     for (const [key, sheet] of this.sheets) {
       const mesh = new THREE.Mesh(sheet.geometry(), groundMaterial);
       mesh.name = 'ground:' + key;
@@ -201,6 +213,51 @@ export class Ground {
     }
   }
 
+  /** Passages through the paved quarters are laid in stone; paths through the grass are earth. */
+  private inTown(e: Edge) { const m = this.net.frame(e, (e.t0 + e.t1) / 2, e.hw + 1.2); return !!this.terrain.paving?.covers(m.x, m.z, 0); }
+
+  private pave() {
+    const c = new THREE.Color(), dark = new THREE.Color(0x6f7350);
+    type Tile = { x: number; y: number; z: number };
+    // Tiles are cut along the edge of a square and along the inside of its border course, so both run clean.
+    const split = (tile: Tile[], level: (q: Tile) => number): Tile[][] => {
+      const v = tile.map(level);
+      if (v.every(n => n >= 0) || v.every(n => n <= 0)) return [tile];
+      const halves: Tile[][] = [[], []];
+      tile.forEach((q, i) => {
+        const n = tile[(i + 1) % tile.length], a = v[i], b = v[(i + 1) % tile.length];
+        if (a <= 0) halves[0].push(q); if (a >= 0) halves[1].push(q);
+        if (a * b < 0) { const u = a / (a - b), m = { x: q.x + (n.x - q.x) * u, y: q.y + (n.y - q.y) * u, z: q.z + (n.z - q.z) * u }; halves[0].push(m); halves[1].push(m); }
+      });
+      return halves.filter(h => h.length > 2);
+    };
+    const lay = (town: TownPlan, tile: Tile[], [a, b, d]: Tile[]) => {
+      const mx = tile.reduce((n, q) => n + q.x, 0) / tile.length, mz = tile.reduce((n, q) => n + q.z, 0) / tile.length;
+      const plaza = PLAZAS.find(p => polyDistance(p.poly, mx, mz) < 0), sheet = this.sheet(mx, mz), border = !!plaza && polyDistance(plaza.poly, mx, mz) > -0.45;
+      const surf = border ? Surf.Slabs : plaza?.laid === 'rings' ? Surf.Rings : plaza?.laid === 'slabs' ? Surf.Slabs : Surf.Setts;
+      const cs = Math.cos(town.turn), sn = Math.sin(town.turn), ox = plaza?.cx ?? 0, oz = plaza?.cz ?? 0;
+      const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, vx = d.x - a.x, vy = d.y - a.y, vz = d.z - a.z;
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+      if (l < 1e-7) return;
+      const ids = tile.map(q => {
+        const worn = noise(q.x * 0.17 + 5, q.z * 0.17), moss = plaza ? 0 : 0.42 * smooth(0.55, 0.85, noise(q.x * 0.23, q.z * 0.23 + 40));
+        c.setHex(plaza?.tone ?? town.tone).multiplyScalar(0.9 + 0.2 * worn).lerp(dark, moss);
+        if (border) c.multiplyScalar(0.74);
+        const x = q.x - ox, z = q.z - oz;
+        return sheet.vertex(q.x, q.y, q.z, nx / l, ny / l, nz / l, c, x * cs - z * sn, x * sn + z * cs, 0, surf, 99, 99, 99);
+      });
+      for (let i = 1; i < ids.length - 1; i++) sheet.idx.push(ids[0], ids[i], ids[i + 1]);
+    };
+    this.terrain.paving?.each((town, ...tile) => {
+      let pieces: Tile[][] = [tile];
+      for (const p of PLAZAS) {
+        if (Math.abs(polyDistance(p.poly, tile[0].x, tile[0].z)) > 3) continue;
+        for (const at of [0, 0.45]) pieces = pieces.flatMap(q => split(q, n => polyDistance(p.poly, n.x, n.z) + at));
+      }
+      for (const q of pieces) lay(town, q, tile);
+    });
+  }
+
   /** Mountains and sea floor beyond the playable land, drawn coarsely. */
   private backdrop() {
     const s = new Sheet(), step = 24, c = new THREE.Color();
@@ -229,7 +286,7 @@ export class Ground {
     switch (e.kind) {
       case 'lane': return [Surf.Setts, 0x9b8673];
       case 'trail': return [Surf.Dirt, 0x9c7a52];
-      case 'path': return e.span ? [Surf.Planks, 0x9a6b43] : [Surf.Dirt, 0xc9a877];
+      case 'path': return e.span ? [Surf.Planks, 0x9a6b43] : this.inTown(e) ? [Surf.Setts, 0xc4a583] : [Surf.Dirt, 0xc9a877];
       case 'bikeway': return [Surf.Resin, 0xb4785a];
       default: return [Surf.Asphalt, e.kind === 'road' ? 0x67646a : 0x5b5a63];
     }
@@ -270,8 +327,9 @@ export class Ground {
       const spanned = !!e.span && s0 >= e.span.s0 - 0.01 && s1 <= e.span.s1 + 0.01;
       const sheet = this.sheet((f0.x + f1.x) / 2, (f0.z + f1.z) / 2);
       const g = (f1.y - f0.y) / Math.max(0.1, s1 - s0);
+      const bare = (side: number) => [f0, f1].every(f => { const lat = side > 0 ? e.right + 0.5 : -e.left - 0.5; return this.terrain.paving?.covers(f.x - f.tz * lat, f.z + f.tx * lat, 0.05); });
       for (const q of strips) {
-        if (q.verge && spanned) continue;
+        if (q.verge && (spanned || bare(q.a + q.b))) continue;
         const planks = spanned && (e.span!.style === 'timber' || e.span!.style === 'foot') && q.surf !== Surf.Kerb;
         const face = planks ? Surf.Planks : q.surf;
         const put = (f: typeof f0, s: number, lat: number, dy: number) => {
@@ -333,7 +391,9 @@ export class Ground {
         row.push(up(ox, j.y + lift, oz, gc, Surf.Land), up(ox + bx * VERGE, j.y + lift - VERGE_DROP, oz + bz * VERGE, gc, Surf.Land));
         ids.push(row);
       }
+      const bare = (k: number) => { const x = outer[2 * k], z = outer[2 * k + 1], l = Math.hypot(x - j.x, z - j.z) || 1; return !!this.terrain.paving?.covers(x + (x - j.x) / l * 0.5, z + (z - j.z) / l * 0.5, 0.05); };
       for (let k = 0; k < n - 1; k++) for (let c = 0; c + 1 < ids[k].length; c += 2) {
+        if (c === ids[k].length - 2 && bare(k) && bare(k + 1)) continue;
         const a = ids[k][c], b = ids[k][c + 1], d = ids[k + 1][c], f = ids[k + 1][c + 1];
         // Corner curves run clockwise from above, so inner to outer turns left.
         sheet.idx.push(a, d, f, a, f, b);

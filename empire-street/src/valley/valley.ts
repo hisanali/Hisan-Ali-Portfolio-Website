@@ -18,10 +18,12 @@ import { Player } from '../world/actors';
 import { DISTRICTS, SPAWN } from './plan';
 import { Network } from './network';
 import { Terrain } from './terrain';
+import { Paving } from './paving';
 import { Ground, setWet } from './ground';
 import { buildWater } from './water';
 import { buildScenery, type Scenery } from './scenery';
 import { sight } from './flock';
+import { Folk } from './folk';
 import { pushOut, type Solid } from './solids';
 import { PlayerCar } from './driving';
 import { Traffic } from './traffic';
@@ -46,6 +48,7 @@ export class Valley {
   readonly stage: Stage; readonly input: Input; readonly net = new Network(); readonly terrain = new Terrain(this.net);
   readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic; readonly car: PlayerCar; readonly guide: Guide;
   readonly map: CityMap;
+  readonly folk: Folk;
   private chars: CharacterRenderer; private items: ItemPool; private audio = new AudioSystem();
   save: Save;
   time = 0; clockFixed = false; weather: WeatherKind = 'sunny';
@@ -64,8 +67,9 @@ export class Valley {
     const stage = this.stage = new Stage(host);
     this.input = new Input(host);
     const scene = stage.scene;
+    this.terrain.paving = new Paving(this.net, this.terrain);
     scene.add(new Ground(this.net, this.terrain).group, buildWater(this.terrain));
-    this.scenery = buildScenery(this.net, this.terrain);
+    this.scenery = buildScenery(this.net, this.terrain, Math.min(innerWidth, innerHeight) < 600);
     scene.add(this.scenery.group);
     this.car = new PlayerCar(this.net, this.terrain, this.scenery.solids);
     scene.add(this.car.mesh);
@@ -78,6 +82,7 @@ export class Valley {
     scene.add(this.guide.arrows);
     this.items = new ItemPool(scene);
     this.chars = new CharacterRenderer(scene);
+    this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 10 : 18);
     const p = this.player = new Player(this.items);
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }
     p.openGround = true; p.x = this.save.x; p.z = this.save.z; p.rot = this.save.rot; p.bikeSelected = this.save.bike;
@@ -272,10 +277,12 @@ export class Valley {
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? 0.75 : 2.7;
     this.scenery.flock.update(stage.camera, p.x, p.z);
+    this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
     this.car.signals();
     beginBicycleLights();
     chars.begin(stage.camera);
     p.draw(chars, dt);
+    this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet);
     chars.end();
     const advice = this.guide.update(dt, p.x, p.z, !!p.carSeat, p.carSeat ? 1.6 : 0, this.time);
     this.refresh(advice);

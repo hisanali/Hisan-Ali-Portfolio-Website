@@ -3,19 +3,27 @@
 
 import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
+import { Lean } from './lean';
 import { NightBuilder } from '../gfx/night';
 import { signMesh } from '../gfx/labels';
 import { bench, bush, wasteBin } from '../gfx/models';
 import { tree, floweringTree, palm } from '../gfx/trees';
 import { drift, spruce } from '../gfx/understory';
-import { BOUNDS, DISTRICTS, PADS } from './plan';
+import { BOUNDS, DISTRICTS, PADS, PLAZAS } from './plan';
 import { KERB, Network, riverAt, type Edge } from './network';
 import { Terrain, coastZ, noise, smooth } from './terrain';
 import { Flock } from './flock';
 import { Solids, solid, type Solid } from './solids';
-import { house, type House, type Roof } from './buildings';
+import { house, houseGeometry, type House, type Roof } from './buildings';
 import { houseFar } from './buildings-far';
 import { buildBridge } from './bridges';
+import { CORNERS, cornerNear } from './corner';
+import { yardOf } from './details';
+import { Clutter } from './furniture';
+import type { Place } from './folk';
+import { polyDistance } from './paving';
+import { Signs } from './signs';
+import { along, corners, doorstep, squares, type Lot, type Town } from './town';
 
 type Style = 'town' | 'old' | 'home' | 'works';
 const PLASTER = [0xe4cda4, 0xd9a981, 0xcfd0b4, 0xe8dcc2, 0xc98d73, 0xb7c2b5, 0xe0b98a];
@@ -24,7 +32,7 @@ const TRIM = [0xf0e3c8, 0xe6d6b4, 0xf4ecd9, 0x5c4a3e];
 const ROOFS = [0xa0523d, 0x8a4a3c, 0x5f6a63, 0x6d5a4d, 0x4f5e66, 0xb06a48];
 const ACCENT = [0x3f6b62, 0xb24d3e, 0xd39a3f, 0x4c6687, 0x7c4a5e, 0x5f7f4c, 0x2f5560];
 
-/** Thirty-two houses, each with its own proportions. A street mixes them so neighbours differ. */
+/** Thirty-eight houses, each with its own proportions. A street mixes them so neighbours differ. */
 export const HOUSES: (House & { style: Style })[] = (() => {
   const out: (House & { style: Style })[] = [];
   const pick = <T,>(a: T[], i: number) => a[((i % a.length) + a.length) % a.length];
@@ -32,25 +40,25 @@ export const HOUSES: (House & { style: Style })[] = (() => {
     const brick = o.brick ?? false;
     out.push({ style, w, d, floors, roof, ground, brick, wall: pick(brick ? BRICK : PLASTER, i * 3 + floors), trim: pick(TRIM, i), roofColor: pick(ROOFS, i * 5 + 1), accent: pick(ACCENT, i * 2 + floors), seed: i * 17 + floors * 5 + style.length, footing: 3.6, ...o });
   };
-  add('town', 0, 8.4, 9.4, 3, 'mansard', 'shop');
-  add('town', 1, 10.6, 10, 4, 'flat', 'arcade', { brick: true });
-  add('town', 2, 6.8, 9, 3, 'gable', 'shop');
-  add('town', 3, 11.8, 9.6, 2, 'flat', 'shop', { trim: 0xf0e3c8 });
-  add('town', 4, 7.6, 10, 4, 'mansard', 'shop', { brick: true });
-  add('town', 5, 9.2, 9, 3, 'cross', 'shop');
-  add('town', 6, 5.8, 9.4, 4, 'flat', 'shop', { wall: 0x9fb0a4 });
-  add('town', 7, 12.6, 10, 3, 'hip', 'arcade');
-  add('town', 8, 7.2, 8.4, 2, 'cross', 'shop', { brick: true });
-  add('town', 9, 9.8, 9.6, 4, 'hip', 'shop', { wall: 0xe3c391 });
-  add('old', 10, 5.4, 7.6, 2, 'cross', 'shop', { timber: true, wall: 0xeddcb8 });
-  add('old', 11, 6.6, 7.2, 3, 'gable', 'shop', { wall: 0xd99b74 });
+  add('town', 0, 8.4, 9.4, 3, 'mansard', 'shop', { trade: 'hat', bay: true });
+  add('town', 1, 10.6, 10, 4, 'flat', 'arcade', { trade: 'book', brick: true });
+  add('town', 2, 6.8, 9, 3, 'gable', 'shop', { trade: 'tea' });
+  add('town', 3, 11.8, 9.6, 2, 'terrace', 'shop', { trade: 'frame', trim: 0xf0e3c8 });
+  add('town', 4, 7.6, 10, 4, 'mansard', 'shop', { trade: 'clock', bay: true, brick: true });
+  add('town', 5, 9.2, 9, 3, 'dutch', 'shop', { trade: 'bread' });
+  add('town', 6, 5.8, 9.4, 4, 'flat', 'shop', { trade: 'key', wall: 0x9fb0a4 });
+  add('town', 7, 12.6, 10, 3, 'hip', 'arcade', { trade: 'music', bay: true });
+  add('town', 8, 7.2, 8.4, 2, 'step', 'shop', { trade: 'cheese', brick: true });
+  add('town', 9, 9.8, 9.6, 4, 'hip', 'shop', { trade: 'bottle', wall: 0xe3c391 });
+  add('old', 10, 5.4, 7.6, 2, 'cross', 'shop', { trade: 'wool', bay: true, timber: true, wall: 0xeddcb8 });
+  add('old', 11, 6.6, 7.2, 3, 'gable', 'shop', { trade: 'bread', wall: 0xd99b74 });
   add('old', 12, 4.8, 7.8, 3, 'cross', 'home', { timber: true, wall: 0xe5c79a });
-  add('old', 13, 7.4, 7, 2, 'gable', 'shop', { brick: true });
+  add('old', 13, 7.4, 7, 2, 'step', 'shop', { trade: 'fish', brick: true });
   add('old', 14, 5.8, 8.2, 2, 'hip', 'home', { wall: 0xc4cbb2 });
-  add('old', 15, 6.2, 7.4, 3, 'cross', 'shop', { timber: true, wall: 0xe9d9bd, roofColor: 0x8a4a3c });
-  add('old', 16, 8.2, 6.8, 2, 'gable', 'arcade', { wall: 0xe0b98a });
+  add('old', 15, 6.2, 7.4, 3, 'cross', 'shop', { trade: 'toy', timber: true, wall: 0xe9d9bd, roofColor: 0x8a4a3c });
+  add('old', 16, 8.2, 6.8, 2, 'gable', 'arcade', { trade: 'pot', wall: 0xe0b98a });
   add('old', 17, 5.2, 7, 3, 'gable', 'home', { wall: 0xcf8f78 });
-  add('old', 18, 6.9, 7.8, 2, 'cross', 'shop', { wall: 0xdccaa6, trim: 0x5c4a3e });
+  add('old', 18, 6.9, 7.8, 2, 'cross', 'shop', { trade: 'boot', bay: true, wall: 0xdccaa6, trim: 0x5c4a3e });
   add('old', 19, 4.6, 6.8, 2, 'gable', 'home', { brick: true });
   add('home', 20, 8.2, 7.4, 2, 'gable', 'home');
   add('home', 21, 9.6, 7.8, 1, 'hip', 'home', { wall: 0xdfc7a2 });
@@ -64,8 +72,20 @@ export const HOUSES: (House & { style: Style })[] = (() => {
   add('works', 29, 11.4, 10.4, 2, 'gable', 'plain', { brick: true });
   add('works', 30, 12.8, 9.8, 1, 'gable', 'plain', { wall: 0xa9b1a6, roofColor: 0x4f5e66 });
   add('works', 31, 10, 10.6, 2, 'saw', 'plain', { wall: 0xc79c74 });
+  add('town', 32, 6.2, 9.2, 3, 'dutch', 'shop', { trade: 'lamp', bay: true, wall: 0xc98d73 });
+  add('town', 33, 8.8, 9.4, 4, 'step', 'shop', { trade: 'paper', brick: true });
+  add('town', 34, 7.8, 9, 3, 'terrace', 'shop', { trade: 'flower', bay: true, wall: 0xe8dcc2 });
+  add('old', 35, 5.6, 7.4, 2, 'dutch', 'shop', { trade: 'flower', bay: true, wall: 0xb7c2b5 });
+  add('old', 36, 6, 7.6, 3, 'step', 'shop', { trade: 'lamp', brick: true });
+  add('old', 37, 7, 7.2, 2, 'terrace', 'shop', { trade: 'tea', wall: 0xe4cda4 });
   return out;
 })();
+
+/** Streets that were composed by hand: which buildings, in order from where the road begins. */
+const ROWS: Record<string, number[]> = {
+  'market-d:1': [34, 1, 5, 33, 2, 7, 32], 'lantern-w:-1': [8, 0, 32, 3, 9, 6, 5], 'quay-n:1': [2, 33, 34, 6, 0], 'harbour-n:-1': [4, 32, 7, 8, 34, 5],
+  'market-o:-1': [18, 10, 36, 35, 16, 15], 'market-o:1': [11, 37, 13, 10, 18], 'bakers:1': [35, 10, 13, 16, 36, 11, 15, 18, 37], 'bakers:-1': [16, 15, 11, 35, 13, 10, 37, 36, 18],
+};
 
 interface Frontage { styles: Style[]; setback: number; gap: [number, number]; sides?: [boolean, boolean]; fill?: number }
 /** What stands along each road: [left side, right side] seen from where the road begins. */
@@ -98,7 +118,7 @@ const inPark = (x: number, z: number) => x > -44 && x < 56 && z > -66 && z < 32;
 const onPad = (x: number, z: number, gap: number) => PADS.some(p => Math.abs(x - p.x) < p.w / 2 + gap && Math.abs(z - p.z) < p.d / 2 + gap);
 
 function lamp(tall: boolean) {
-  const b = new Builder(), iron = 0x35494a;
+  const b = new Lean(), iron = 0x35494a;
   if (tall) {
     b.lathe([[0.24, 0], [0.22, 0.18], [0.12, 0.3], [0.1, 0.9], [0.065, 1.1], [0.05, 3.5]], iron, 0, 0, 0, { seg: 8 });
     b.torus(0.1, 0.03, iron, 0, 1.12, 0, { rx: Math.PI / 2, seg: 8, rings: 4 });
@@ -113,21 +133,22 @@ function lamp(tall: boolean) {
   }
   return b.geometry();
 }
-function lampLight(tall: boolean) { const b = new Builder(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
-const make = (f: (b: Builder) => void) => { const b = new Builder(); f(b); return b.geometry(); };
+function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
+const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[] }
+export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[] }
 
-export function buildScenery(net: Network, terrain: Terrain): Scenery {
+export function buildScenery(net: Network, terrain: Terrain, small = false): Scenery {
   const group = new THREE.Group(), flock = new Flock(), solids = new Solids(), lots: Solid[] = [];
-  const rand = random(7331), night = new NightBuilder(), statics = new Builder(), glow = new Builder();
+  const rand = random(7331), night = new NightBuilder(), statics = new Lean(), glow = new Builder();
   group.add(flock.group);
 
   for (const [i, h] of HOUSES.entries()) {
-    const b = new Builder(), lit = new Builder(), far = new Builder();
+    const b = new Lean(), lit = new Builder(), far = new Builder();
     house(b, lit, h); houseFar(far, h);
-    flock.kind('house' + i, { near: b.geometry(), far: far.geometry(), lit: lit.geometry(), nearRange: 62, farRange: 430, radius: 9 });
+    flock.kind('house' + i, { near: houseGeometry(b, h), far: far.geometry(), lit: lit.geometry(), nearRange: 62, farRange: 430, radius: 9 });
   }
+  for (const [i, c] of CORNERS.entries()) flock.kind('corner' + i, { ...cornerNear(c), nearRange: 72, farRange: 460, radius: 9 });
   const leafFar = (r: number, y: number, h: number, c: number, seg = 6) => make(b => { b.sphere(r, c, 0, y, 0, { seg, rings: 4, sy: h }); b.cyl(0.12, 0.18, y, 0x6d4f3b, 0, 0, 0, { seg: 4 }); });
   for (let i = 0; i < 4; i++) {
     flock.kind('oak' + i, { near: make(b => tree(b, 1, i * 3 + 1, 'park')), far: leafFar(1.35, 2.35, 0.86, [0x5f8a4a, 0x6f9650, 0x7a8f45, 0x55804c][i]), nearRange: 52, farRange: 400, radius: 3, leaf: true });
@@ -147,14 +168,15 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
 
   // ---- buildings -------------------------------------------------------------------------------
   let houses = 0;
-  const clear = (o: Solid, gap: number) => {
+  const inPlaza = (x: number, z: number, gap: number) => PLAZAS.some(p => polyDistance(p.poly, x, z) < gap);
+  const clear = (o: Solid, gap: number, keepSquares = true) => {
     const nu = Math.ceil(o.hw / 1.5), nv = Math.ceil(o.hd / 1.5);
     let lo = Infinity, hi = -Infinity;
     for (let i = -nu; i <= nu; i++) for (let j = -nv; j <= nv; j++) {
       const u = i / nu * o.hw, v = j / nv * o.hd, x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c;
       const hit = net.query(x, z);
       if (hit && hit.d < gap) return undefined;
-      if (riverAt(x, z).d < 3 || z > coastZ(x) - 24 || onPad(x, z, 14) || inPark(x, z)) return undefined;
+      if (riverAt(x, z).d < 3 || z > coastZ(x) - 24 || onPad(x, z, 14) || inPark(x, z) || (keepSquares && inPlaza(x, z, 0.1))) return undefined;
       if (x < BOUNDS.x0 + 6 || x > BOUNDS.x1 - 6 || z < BOUNDS.z0 + 6) return undefined;
       const y = terrain.landHeight(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y);
     }
@@ -162,13 +184,36 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
   };
   const order: Record<string, number[]> = {};
   for (const [i, h] of HOUSES.entries()) (order[h.style] ??= []).push(i);
-  const recent: number[] = [];
+  const recent: number[] = [], built: Lot[] = [], clutter = new Clutter(), signs = new Signs(), places: Place[] = [];
+  const town: Town = { net, terrain, solids, lots, flock, night, clutter, signs, places, rand, clear };
+  const raise = (i: number, o: Solid, x: number, y: number, z: number, ry: number) => {
+    const h = HOUSES[i], warm = 0.93 + rand() * 0.12;
+    solids.add(o); lots.push(o); houses++; built.push({ o, y, ry, h, kind: i });
+    const yard = yardOf(h);
+    if (yard) solids.add(solid(x + yard.x * o.c + yard.z * o.s, z - yard.x * o.s + yard.z * o.c, yard.hw, yard.hd, ry));
+    flock.add('house' + i, x, y, z, ry, 1, new THREE.Color(warm, warm * (0.97 + rand() * 0.05), warm * (0.94 + rand() * 0.09)).getHex());
+  };
+  houses += corners(town, net.junctions);
+  // Houses that face the squares, wherever a side of one isn't a street.
+  for (const p of PLAZAS) for (let k = 0; k < p.poly.length; k++) {
+    const [ax, az] = p.poly[k], [bx, bz] = p.poly[(k + 1) % p.poly.length], l = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / l, tz = (bz - az) / l;
+    const nx = -tz, nz = tx, ry = Math.atan2(nx, nz), pool = order[p.key === 'oldtown' || p.key === 'clock' ? 'old' : 'town'].filter(i => HOUSES[i].trade);
+    for (let s = 0.4, n = k * 3; s < l - 4;) {
+      const i = pool[(n * 5 + k) % pool.length], h = HOUSES[i], m = s + h.w / 2, x = ax + tx * m - nx * (h.d / 2 + 0.3), z = az + tz * m - nz * (h.d / 2 + 0.3);
+      const o = solid(x, z, h.w / 2 + 0.12, h.d / 2 + 0.12, ry, true), lot = s + h.w < l + 1 ? clear(o, 0.35) : undefined, y = terrain.ground(ax + tx * m + nx * 0.4, az + tz * m + nz * 0.4) - 0.02;
+      n++;
+      if (!lot || lot.hi - y > 1.4 || y - lot.lo > 3.5 || solids.hits(o, 0.2)) { s += 0.9; continue; }
+      raise(i, o, x, y, z, ry); s += h.w + 0.5 + rand() * 0.9;
+    }
+  }
   const build = (e: Edge, side: 1 | -1, f: Frontage) => {
+    const row = ROWS[e.key + ':' + side] ?? []; let turn = 0;
     const f0 = e.span ? e.span.s0 : Infinity, f1 = e.span ? e.span.s1 : -Infinity;
     for (let s = e.t0 + 1.6 + rand() * 2, tries = 0; s < e.t1 - 3;) {
       const style = f.styles[rand() < 0.68 ? 0 : f.styles.length - 1], pool = order[style];
       let i = pool[Math.floor(rand() * pool.length)];
       for (let k = 0; k < 8 && recent.includes(i); k++) i = pool[Math.floor(rand() * pool.length)];
+      if (row.length && tries < 3) i = row[turn % row.length];
       const h = HOUSES[i], mid = s + h.w / 2;
       if (mid + h.w / 2 > e.t1 - 1.2) { if (++tries > 5) break; s += 0.4; continue; }
       const back = f.setback + (f.setback > 2 ? rand() * 1.6 : rand() < 0.25 ? rand() * 0.9 : 0), out = side > 0 ? e.right : e.left;
@@ -180,10 +225,8 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
       let y = f.setback > 2 && lot ? Math.max(road - 1.2, Math.min(road + 2.2, terrain.landHeight(p.x + o.s * h.d / 2, p.z + o.c * h.d / 2) + 0.12)) : road - 0.02;
       if (lot) y = Math.max(y, lot.hi - 1.4);
       if (!lot || y - road > 3 || y - lot.lo > 3.5 || solids.hits(o, 0.25)) { s += 1.6; tries = 0; continue; }
-      solids.add(o); lots.push(o); houses++;
+      raise(i, o, p.x, y, p.z, ry); turn++;
       recent.push(i); if (recent.length > 5) recent.shift();
-      const warm = 0.93 + rand() * 0.12;
-      flock.add('house' + i, p.x, y, p.z, ry, 1, new THREE.Color(warm, warm * (0.97 + rand() * 0.05), warm * (0.94 + rand() * 0.09)).getHex());
       if (f.setback > 2 && h.ground === 'home') garden(p.x, p.z, o, h, back);
       s = mid + h.w / 2 + f.gap[0] + rand() * (f.gap[1] - f.gap[0]);
       // Every so often leave an opening: an alley, a yard or a tree between two houses.
@@ -192,7 +235,7 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
     }
   };
   const land = (x: number, z: number) => terrain.ground(x, z);
-  const free = (x: number, z: number, r: number, gap = 0.35) => { const hit = net.query(x, z); return (!hit || hit.d > gap) && riverAt(x, z).d > 0.6 && !solids.near(x, z, r).some(o => Math.hypot(o.x - x, o.z - z) < r + Math.min(o.hw, o.hd) || pushTest(o, x, z, r)); };
+  const free = (x: number, z: number, r: number, gap = 0.35) => { const hit = net.query(x, z); return (!hit || hit.d > gap) && !inPlaza(x, z, r + 0.3) && riverAt(x, z).d > 0.6 && !solids.near(x, z, r).some(o => Math.hypot(o.x - x, o.z - z) < r + Math.min(o.hw, o.hd) || pushTest(o, x, z, r)); };
   const pushTest = (o: Solid, x: number, z: number, r: number) => { const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.c - dz * o.s) < o.hw + r && Math.abs(dx * o.s + dz * o.c) < o.hd + r; };
   const garden = (x: number, z: number, o: Solid, h: House, back: number) => {
     const spot = (u: number, v: number) => ({ x: x + u * o.c + v * o.s, z: z - u * o.s + v * o.c });
@@ -238,7 +281,7 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
         if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
         if (rand() < 0.16) continue;
         const sea = e.key.startsWith('corniche') && u > 0;
-        if (e.kind === 'street' && w - e.hw < 2.2) continue;
+        if ((e.kind === 'street' && w - e.hw < 2.2) || inPlaza(net.frame(e, s, u * (w + 1.4)).x, net.frame(e, s, u * (w + 1.4)).z, 0)) continue;
         const p = net.frame(e, s, u * (sea ? w + 1.3 : e.hw + 0.62));
         if (solids.near(p.x, p.z, 1).some(o => pushTest(o, p.x, p.z, 0.8))) continue;
         flock.add(sea ? 'palm' : 'street' + Math.floor(rand() * 4), p.x, sea ? land(p.x, p.z) - 0.05 : p.y + KERB - 0.02, p.z, rand() * 6.3, (sea ? 0.95 : 0.92) + rand() * 0.3);
@@ -247,13 +290,17 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
     }
   };
   for (const e of net.edges) street(e);
+  squares(town);
+  for (const lot of built) doorstep(town, lot);
+  for (const e of net.edges) along(town, e);
+  clutter.finish(); group.add(clutter.group, signs.mesh(small));
 
   // ---- woodland, parkland and shore --------------------------------------------------------------
   const GAP = 4.9;
   for (let gx = BOUNDS.x0; gx < BOUNDS.x1; gx += GAP) for (let gz = BOUNDS.z0; gz < 206; gz += GAP) {
     const x = gx + rand() * GAP, z = gz + rand() * GAP, roll = rand();
     const forest = smooth(-84, -124, z), beach = z > coastZ(x) - 30, water = riverAt(x, z).d;
-    if (onPad(x, z, 9) || (x > 238 && z > -100 && z < 176)) continue;
+    if (onPad(x, z, 9) || (terrain.paving?.height(x, z) !== undefined && rand() > 0.3) || (x > 238 && z > -100 && z < 176)) continue;
     const grove = smooth(0.34, 0.66, noise(x * 0.045 + 3, z * 0.045 + 8));
     let want = 0.08 + 0.72 * forest + (1 - forest) * 0.34 * grove;
     if (inPark(x, z)) want = 0.05 + 0.3 * grove;
@@ -315,5 +362,5 @@ export function buildScenery(net: Network, terrain: Terrain): Scenery {
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
   flock.finish();
-  return { flock, solids, group, houses, lots };
+  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built };
 }

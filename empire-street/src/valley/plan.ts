@@ -214,5 +214,21 @@ export const PADS: PadPlan[] = [
   { key: 'terminal', x: 260, z: 34, w: 36, d: 96, rot: 0, y: 4.5 },
 ];
 
+type Poly = [number, number][];
+/** A neighbourhood whose ground is paved between the buildings, as far as `depth` metres from a street. */
+export interface TownPlan { key: string; poly: Poly; depth: number; tone: number; turn: number }
+export const TOWNS: TownPlan[] = [
+  { key: 'downtown', depth: 11.5, tone: 0xb3a187, turn: 0.1, poly: [[-8, 48], [2, 43], [36, 41], [66, 50], [96, 53], [126, 41], [146, 40], [150, 74], [142, 106], [118, 128], [118, 160], [76, 168], [42, 164], [34, 142], [4, 116], [-10, 88], [-12, 62]] },
+  { key: 'oldtown', depth: 9.5, tone: 0xa98468, turn: -0.28, poly: [[-150, 162], [-118, 168], [-82, 164], [-84, 134], [-63, 106], [-63, 88], [-77, 66], [-73, 42], [-76, 24], [-84, -6], [-110, -2], [-126, 0], [-148, 8], [-160, 30], [-184, 40], [-184, 62], [-154, 64], [-148, 92], [-170, 122], [-170, 142]] },
+];
+export interface PlazaPlan { key: string; name: string; poly: Poly; tone: number; cx: number; cz: number; laid: 'rings' | 'slabs' | 'setts' }
+/** Places to stop. Buildings and trees keep out of them; the paving, furniture and map read them from here. */
+export const PLAZAS: PlazaPlan[] = [
+  { key: 'evening', name: 'Evening Square', poly: [[69, 18.5], [106, 18.5], [110, 48], [66, 48]], tone: 0xcdb08a, cx: 87, cz: 32, laid: 'rings' },
+  { key: 'oldtown', name: 'Old Town Square', poly: [[-134, 25], [-128, 22], [-109, 23], [-106, 46], [-134, 46]], tone: 0xb98f70, cx: -120, cz: 34, laid: 'rings' },
+  { key: 'clock', name: 'Clock Corner', poly: [[-109, 23], [-90, 18], [-86, 38], [-102, 46], [-106, 46]], tone: 0xc09a7c, cx: -97, cz: 34, laid: 'slabs' },
+  { key: 'print', name: 'Print Court', poly: [[20, 64], [27, 61], [45, 63], [47, 76], [43, 86], [24, 87], [19, 78]], tone: 0xa9947a, cx: 38, cz: 74, laid: 'setts' },
+];
+
 /** Where a new visitor starts: on the pavement at Bridge Place, facing downtown. */
 export const SPAWN = { x: 17, z: 36.4, rot: 1.2 };

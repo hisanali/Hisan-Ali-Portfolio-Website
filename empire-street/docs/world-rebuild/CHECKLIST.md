@@ -9,8 +9,8 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 
 | Phase | State | Checkpoint |
 |---|---|---|
-| 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `phase 1` commit |
-| 2. Downtown blocks, plazas, old town lanes, one dressed block | not started | |
+| 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `46d900319` |
+| 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `phase 2` commit |
 | 3. Every shop redesigned and placed | not started | |
 | 4. Neighbourhoods and homes | not started | |
 | 5. River, bridges, Central Park | not started | |
@@ -37,6 +37,7 @@ The original world still opens and its save is untouched. The production build c
 - [x] Traffic soak: 45 vehicles for 12 minutes, moving 96% of the time, no overlaps, no wait over 45 s
 - [x] Night at 18 places, rain, mist and sunset at 6, phone portrait and landscape at 6
 - [x] Overhead plan and street previews in `phase1/`
+- [x] The original game's own suites, run on this branch and on `main` side by side: same results, no failure that only this branch has
 
 Fixed while testing: land showing on the hairpins; cars pinned on kerbs at 15 places; two alleys that crossed a carriageway;
 street signs standing across a pavement; the paving at the airport junction; a long turn that ran over the corner.
@@ -53,6 +54,29 @@ street signs standing across a pavement; the paving at the airport junction; a l
 - Traffic gives way and queues but doesn't overtake or park (Phase 9).
 - Frame rate has only been measured with software rendering here; it needs a real phone and Mac. Up to 190 draw calls and 590k triangles in the busiest view (Phase 11).
 - Single player only; online rooms still use the original world (Phase 13).
+
+## Phase 2
+
+- [x] Four squares to stop in: Evening Square (fountain, café tables, busker), Old Town Square (well, five market stalls), Clock Corner and Print Court
+- [x] Six round corner buildings, 24 building designs with their own trades, no design next to itself; bay windows, stepped gables, roof terraces, outside stairs, painted walls
+- [x] Stone paving laid from wall to wall in both towns, stepped to follow the hills, with a border course round each square
+- [x] Lanes with hanging signs, washing lines, bulbs, planters, crates and café tables; warm windows and lamps at night
+- [x] People sitting, talking, browsing, serving and listening to the busker; more in the evening, fewer in the rain
+- [x] The fully dressed block is Print Court, between Harbour Street and Market Avenue (`?at=38,84,3`)
+
+**How it was checked** (`npm run test:valley`, new `town` part): stone never stands above a road or path at 127,498 points
+(closest 1.1 cm below) and always covers the land; every square can be walked right across; all 107 front doors can be walked up to;
+nobody stands inside a wall or off the ground. Then every drive, ride, walk and traffic test from Phase 1 again.
+Looked at by day, sunset, night and in rain, on desktop and phone.
+
+**Preview:** [Evening Square](phase2/1-evening-square.jpg), [Print Court at night](phase2/2-print-court-night.jpg),
+[Old Town Square](phase2/3-old-town-square.jpg), [Bakers' Row at night](phase2/4-bakers-row-night.jpg),
+[from above](phase2/5-squares-from-above.jpg), [in the rain](phase2/6-evening-square-rain.jpg), [on a phone](phase2/7-phone.jpg).
+
+**Known limits, and where they are dealt with**
+- The shops are still scenery; the real businesses move in during Phase 3.
+- People stay where they are; destinations and routines come in Phase 10.
+- Busiest view: about 250 draw calls and 700k triangles on desktop, 530k on a phone (Phase 11 has the performance pass).
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z`), `quiet` (no traffic).
