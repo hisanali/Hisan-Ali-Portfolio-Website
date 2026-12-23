@@ -16,6 +16,7 @@ const HOW = {
 function hang(scene, room, city) {
   const s = room.walk, how = HOW[s.id], g = new THREE.Group(), leaf = new THREE.Group(), n = -how.hinge, w = s.dw - 0.012, h = 2.2 - SILL - 0.012, t = 0.05, K = new Kit(), P = room.paint, W = room.trim; K.tag = 0;
   g.applyMatrix4(room.frame); leaf.position.set(how.hinge < 0 ? s.door + 0.006 : s.door + s.dw - 0.006, SILL + 0.006, PIVOT); g.add(leaf); scene.add(g);
+  { const k = new Kit(), z = PIVOT + t / 2 + 0.004; k.tag = 0; for (const x of [s.door, s.door + s.dw - 0.028]) k.box('wood', x, SILL, z, 0.028, 2.2 - SILL, 0.022, W); k.box('wood', s.door, 2.2 - 0.034, z, s.dw, 0.034, 0.022, W, { swap: true }); k.build(g, city.mats); } // the bead the leaf shuts against
   // the leaf, laid out from the hinge edge; z 0 is the pin, the street side is +z
   const box = (m, x, y, z, a, b, d, c, o) => K.box(m, n > 0 ? x : -x - a, y, z, a, b, d, c, { o: 3, ...o }), st = 0.115, z0 = -t / 2;
   box('wood', 0, 0, z0, st, h, t, P); box('wood', w - st, 0, z0, st, h, t, P); for (const [y, b] of [[0, 0.2], [0.83, 0.12], [1.62, 0.045], [h - 0.12, 0.12]]) box('wood', st, y, z0, w - st * 2, b, t, P, { swap: true });

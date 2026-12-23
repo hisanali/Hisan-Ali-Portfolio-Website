@@ -19,7 +19,7 @@ Then open http://localhost:8917/lantern-quarter/. To try it on a phone on the sa
 | Walk | W A S D or arrows | Left thumb |
 | Run | Hold Shift | Run button |
 | Look | Mouse (wheel for distance) | Right thumb |
-| Speak or use | E, Space, or click through | Speak button, then tap |
+| Speak, use or open a door | E, Space, or click through | The button that appears, then tap |
 | Map, keepsakes, quality, sound | Esc or P | Pause button |
 
 `?q=low|medium|high` forces a picture quality. Automatic lowers resolution first, then quality, if frames run slow.
@@ -45,6 +45,10 @@ Each place has something to do, and a keepsake that appears on the pause map:
 | Halfmoon Garden | Light the six garden lamps; the fireflies and barrel organ follow | Garden flame |
 | Weighhouse Market | Steady the Great Balance while it is level, three times running | True weight |
 
+## Shops you can walk into
+
+Marrow's Post Room (Tallow Row) and Ilya's Lampworks (Needle Lane) are open. At the door, press E or Space, or tap the button; the door swings shut behind you, and waits for anyone in the way.
+
 ## How it is made
 
 The city, its shops and goods, textures, lettering and sound are generated at load. The people are skinned models, credited below.
@@ -55,6 +59,8 @@ The city, its shops and goods, textures, lettering and sound are generated at lo
 | `src/city.js`, `src/places.js`, `src/geo.js` | The first district; the canal, garden and market; the geometry kit they share |
 | `src/shops.js`, `src/stock.js`, `src/produce.js`, `src/windows.js` | Furnished shop rooms and their goods, stall produce, rooms behind upper windows |
 | `src/gfx.js`, `src/fx.js`, `src/textures.js` | Baked light, wet paving, sky, bloom and grade; steam and particles; surfaces and signs |
+| `src/doors.js` | Shop doors: the courier's reach and grip, the latch, the swing on its hinge, closing |
+| `src/boats.js`, `src/gear.js` | Planked boats, their motion on the swell and their mooring lines; the courier's lantern, case and straps |
 | `src/person.js`, `src/motion.js`, `src/cloth.js`, `src/crowd.js` | Skinned people; gait, foot planting and idles; coat simulation; routes and routines |
 | `src/pastimes.js`, `src/map.js` | The three pastimes; the pause map |
 | `src/main.js`, `src/input.js`, `src/audio.js` | Player, camera, errand, quality and loop; controls; sound |
@@ -87,4 +93,4 @@ With the server above running and Playwright available, from the repository root
 node lantern-quarter/tests/playtest.cjs
 ```
 
-Add one or more names to run part of it: `errand`, `fuzz`, `fuzz2`, `west`, `east`, `pastimes`, `crowd`, `touch`. Together they play the errand twice with real key presses, walk both loops, earn all three keepsakes, random-walk every area checking that neither player nor camera enters a wall, watch the crowd for a minute, and exercise touch.
+Add one or more names to run part of it: `errand`, `fuzz`, `fuzz2`, `west`, `east`, `pastimes`, `crowd`, `touch`, `doors`, `blocked`, `boats`. Together they play the errand twice with real key presses, walk both loops, earn all three keepsakes, random-walk every area checking that neither player nor camera enters a wall, watch the crowd for a minute, exercise touch, go in and out of both shops, stand in their doorways, and check that every boat moves without straining her moorings.
