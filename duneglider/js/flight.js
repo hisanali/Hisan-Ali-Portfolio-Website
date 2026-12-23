@@ -13,7 +13,7 @@ export class Flight {
 
   reset({ x, y, z, heading, speed = 19 }) {
     Object.assign(this, { x, y, z, psi: heading, v: speed, gamma: -0.05, theta: 0, thetaRate: 0, phi: 0, phiRate: 0, alpha: 0.06, load: 1,
-      mode: 'air', stalled: 0, skid: 0, time: 0, agl: 30, vario: 0, ground: speed, touch: null, stickX: 0, stickY: 0, tumble: 0, vx: 0, vy: 0, vz: 0 });
+      mode: 'air', stalled: 0, skid: 0, time: 0, agl: 30, vario: 0, ground: speed, touch: null, stickX: 0, stickY: 0, tumble: 0, trick: null, vx: 0, vy: 0, vz: 0 });
     this.sense();
   }
 
@@ -27,7 +27,43 @@ export class Flight {
     if (this.mode === 'air') this.fly(dt); else if (this.mode === 'ground') this.roll(dt); else if (this.mode === 'crash') this.slide(dt);
   }
 
+  // A loop or a full roll, begun on request. Returns false without the speed to carry it over the top.
+  stunt(kind, dir = 1) {
+    if (this.mode !== 'air' || this.trick) return true;
+    if (this.v < (kind === 'loop' ? 19 : 16)) return false;
+    this.trick = kind === 'loop' ? { kind, r: this.v * this.v / (5.2 * G), swept: 0 } : { kind, dir, t: 0, from: this.phi, last: 1.9 }; return true;
+  }
+
+  // The loop is a true circle that trades speed for height and back, sized so the glider always gets over the top.
+  acrobat(dt) {
+    const t = this.trick; let done = false; this.stalled *= Math.exp(-dt * 6); this.thetaRate = 0;
+    this.v = Math.max(5, this.v - G * Math.sin(this.gamma) * dt);
+    if (t.kind === 'loop') {
+      const turn = this.v / t.r * dt; t.swept += turn; this.gamma += turn; this.phi *= Math.exp(-dt * 5); this.phiRate = 0; this.load = this.v * this.v / t.r / G + Math.cos(this.gamma);
+      done = t.swept >= Math.PI * 2;
+    } else {
+      t.t += dt; const s = Math.min(1, t.t / t.last), was = this.phi; this.phi = lerp(t.from, t.dir * Math.PI * 2, s * s * (3 - 2 * s)); this.phiRate = (this.phi - was) / dt;
+      this.gamma += (0.2 - 0.32 * s - this.gamma) * Math.min(1, dt * 2.4); this.load = 1.4; done = s === 1;
+    }
+    this.alpha = 0.1; this.theta += (this.gamma + 0.1 - this.theta) * Math.min(1, dt * 9);
+    if (done) this.endStunt(); this.travel(dt);
+    if (this.agl <= HALF_SPAN * Math.abs(Math.sin(this.phi)) * 0.9) {
+      if (Math.cos(this.phi) * Math.cos(this.gamma) < 0.75) { this.endStunt(); return this.crash('stunt'); }
+      if (this.agl <= 0) { this.endStunt(); this.contact(); }
+    }
+  }
+  endStunt() { const turn = Math.PI * 2, whole = Math.round(this.gamma / turn) * turn; this.gamma -= whole; this.theta -= whole; this.phi -= Math.round(this.phi / turn) * turn; this.phiRate = 0; this.trick = null; }
+
+  travel(dt) {
+    const cg = Math.cos(this.gamma);
+    this.vx = this.v * cg * Math.cos(this.psi) + this.wind.x; this.vz = this.v * cg * Math.sin(this.psi) + this.wind.z; this.vy = this.v * Math.sin(this.gamma) + this.wind.y;
+    this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
+    this.ground = Math.hypot(this.vx, this.vz); this.vario += (this.vy - this.vario) * Math.min(1, dt * 3);
+    this.sense();
+  }
+
   fly(dt) {
+    if (this.trick) return this.acrobat(dt);
     const authority = clamp(this.v / 15, 0.35, 1.25);
     // Bank
     const phiWant = this.stickX * 56 * rad;
@@ -50,11 +86,7 @@ export class Flight {
     this.gamma = clamp(this.gamma + (lift * Math.cos(this.phi) / MASS - G * Math.cos(this.gamma)) / this.v * dt, -1.2, 1.1);
     this.psi += lift * Math.sin(this.phi) / (MASS * this.v * Math.cos(this.gamma)) * dt;
 
-    const cg = Math.cos(this.gamma);
-    this.vx = this.v * cg * Math.cos(this.psi) + this.wind.x; this.vz = this.v * cg * Math.sin(this.psi) + this.wind.z; this.vy = this.v * Math.sin(this.gamma) + this.wind.y;
-    this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
-    this.ground = Math.hypot(this.vx, this.vz); this.vario += (this.vy - this.vario) * Math.min(1, dt * 3);
-    this.sense();
+    this.travel(dt);
 
     // A low wingtip drags and levels the wing.
     if (this.agl < 4) {

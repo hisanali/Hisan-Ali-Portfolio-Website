@@ -17,7 +17,7 @@
   <link rel="icon" href="/favicon.png">
   <link rel="modulepreload" href="/templates/lib/three.module.min.js">
   <link rel="modulepreload" href="/templates/lib/three.core.min.js">
-  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=2">
+  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=3">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dune Glider","url":"https://hisanali.com/duneglider/","description":"Soar a hang glider over golden desert dunes at sunset. Dive for speed, climb to clear the ridges, fly the pylon gates and find the oases. A free 3D flying game in your browser.","genre":["Flying"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/duneglider.webp"}</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/duneglider/","t":"Dune Glider","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
 <body data-state="loading"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" tabindex="-1" aria-label="Dune Glider game"></canvas>
@@ -35,6 +35,7 @@
   <div class="dial" id="dial-speed"><small>Speed</small><p><b id="speed">0</b><span>km/h</span></p></div>
   <div class="dial" id="dial-height"><small>Height</small><p><b id="height">0</b><span>m</span></p><i class="vario" aria-hidden="true"><em id="lift-bar"></em></i></div>
 </div>
+<div id="stunts"><button id="btn-loop" type="button">Loop</button><button id="btn-roll" type="button">Roll</button></div>
 <div id="marker" aria-hidden="true" hidden><svg id="arrow" viewBox="0 0 24 24"><path d="M12 19L5 7h14z"/></svg><span><b id="marker-d">0</b> m</span></div>
 <p id="hint" role="status"></p>
 <div id="stick" aria-hidden="true" hidden><i></i><b id="knob"></b></div>
@@ -48,6 +49,9 @@
     <div><dt class="k">← →</dt><dt class="t">Drag sideways</dt><dd>Bank</dd></div>
     <div><dt class="k">↑</dt><dt class="t">Drag down</dt><dd>Dive</dd></div>
     <div><dt class="k">↓</dt><dt class="t">Drag up</dt><dd>Climb</dd></div>
+    <div class="desk"><dt>Space</dt><dd>Loop</dd></div>
+    <div class="desk"><dt>Q E</dt><dd>Roll</dd></div>
+    <div><dt class="k">Drag</dt><dt class="t">Second finger</dt><dd>Look around</dd></div>
     <div class="desk"><dt>R</dt><dd>Retry</dd></div>
   </dl>
   <p class="best" id="best" hidden><span>Best flight</span><span class="stars" id="best-stars"></span><b id="best-gates"></b><b id="best-time"></b></p>
@@ -70,6 +74,6 @@
 </section>
 
 <div id="loading"><p id="load-text">Shaping the dunes</p><div><i id="load-bar"></i></div><noscript>Dune Glider needs JavaScript.</noscript></div>
-<script type="module" src="game.js?v=8"></script>
+<script type="module" src="game.js?v=9"></script>
 </body>
 </html>

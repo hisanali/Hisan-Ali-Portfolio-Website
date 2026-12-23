@@ -1,7 +1,7 @@
 import * as THREE from '/templates/lib/three.module.min.js';
 import { buildTerrain, clamp, lerp, smooth, WIND } from './js/terrain.js?v=1';
 import { GATES, GATE_WIDTH, gates, launch, makeAir, oasis, target } from './js/course.js?v=1';
-import { Flight } from './js/flight.js?v=1';
+import { Flight } from './js/flight.js?v=2';
 import { autopilot } from './js/pilot.js?v=1';
 import { makeSky, sunDir, SUNLIGHT } from './js/sky.js?v=1';
 import { makeSand } from './js/sand.js?v=1';
@@ -77,7 +77,7 @@ async function run() {
   function place(from = null) {
     if (from === null) flight.reset({ x: launch.x, y: launch.y + 12, z: launch.z, heading: launch.heading, speed: 19 });
     else { const g = gates[from - 1], to = gates[from] || target; flight.reset({ x: g.x, y: g.y + 12, z: g.z, heading: Math.atan2(to.z - g.z, to.x - g.x), speed: 23 }); }
-    next = from || 0; props.setGate(next); airborne.clear(); rig.snap = true; accumulator = 0; overAt = 0; stick.x = stick.y = 0; drag.id = null; $('#stick').hidden = true; hint('');
+    next = from || 0; props.setGate(next); airborne.clear(); rig.snap = true; accumulator = 0; overAt = 0; stick.x = stick.y = 0; drag.id = null; $('#stick').hidden = true; Object.assign(look, { id: null, yaw: 0, pitch: 0, idle: 9 }); hint('');
   }
   function begin(from = null) {
     if (from === null) { hits = 0; results = []; checkpoint = null; resumed = false; tipsSeen.clear(); } else { hits = checkpoint.hits; results = checkpoint.results.slice(); resumed = true; }
@@ -98,7 +98,7 @@ async function run() {
     const score = home ? 1 + (hits >= 14) + onMark : 0;
     $('#result-title').textContent = home ? (onMark ? 'On the mark' : 'Oasis reached') : crashed ? 'Into the sand' : 'Down safely';
     $('#result-text').textContent = home ? (score === 3 ? 'A clean course and a landing inside the rings.' : hits < 14 ? 'Fly 14 gates or more for the next star.' : 'Stop inside the outer ring for the last star.')
-      : crashed ? (flight.why === 'wing' ? 'A wingtip caught the dune. Level out before you get low.' : 'Too steep, too fast. Pull up sooner and let the speed bleed off.') : 'Short of the oasis. Stay over the sunlit windward slopes, where the air rises.';
+      : crashed ? (flight.why === 'stunt' ? 'Too low for that. Climb higher before you loop or roll.' : flight.why === 'wing' ? 'A wingtip caught the dune. Level out before you get low.' : 'Too steep, too fast. Pull up sooner and let the speed bleed off.') : 'Short of the oasis. Stay over the sunlit windward slopes, where the air rises.';
     $('#result-stars').innerHTML = stars(score); $('#result-gates').textContent = `${hits}/${GATES}`; $('#result-time').textContent = timeText(flight.time);
     $('#result-land').textContent = home ? `${Math.round(d)} m` : '–';
     const record = { gates: hits, stars: score, time: home ? Math.round(flight.time) : 0 }, value = r => r ? r.stars * 1e6 + r.gates * 1e4 + (r.time ? 9e3 - r.time : 0) : -1;
@@ -127,16 +127,21 @@ async function run() {
     if (map[e.code]) { keys.add(map[e.code]); if (state === 'fly') e.preventDefault(); }
     if (e.repeat) return;
     if (e.code === 'KeyR' && state !== 'title') begin();
+    else if (state === 'fly' && e.code === 'Space' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) { e.preventDefault(); stunt('loop'); }
+    else if (state === 'fly' && (e.code === 'KeyQ' || e.code === 'KeyE')) stunt('roll', e.code === 'KeyQ' ? -1 : 1);
     else if (e.code === 'KeyP' || e.code === 'Escape') pause();
     else if (e.code === 'KeyM') toggleSound();
     else if ((e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) { if (state === 'title' || (state === 'over' && performance.now() - overAt > 350)) { e.preventDefault(); begin(); } else if (state === 'paused') pause(); }
   });
   addEventListener('keyup', e => keys.delete(map[e.code]));
-  // One thumb anywhere: the first touch is the centre of the stick.
+  function stunt(kind, dir) { if (state !== 'fly' || flight.mode !== 'air') return; if (!flight.stunt(kind, dir)) hint('Too slow. Dive for speed first.', 2400); }
+  $('#btn-loop').onclick = () => stunt('loop'); $('#btn-roll').onclick = () => stunt('roll', stick.x < -0.1 ? -1 : 1);
+  // One thumb anywhere: the first touch is the centre of the stick. A second finger, or the mouse, looks around.
+  const look = { id: null, x: 0, y: 0, yaw: 0, pitch: 0, idle: 9 }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const drag = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, REACH = 74;
-  canvas.addEventListener('pointerdown', e => { if (state !== 'fly' || drag.id !== null || e.button) return; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.dx = drag.dy = 0; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } const s = $('#stick'); s.hidden = false; s.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; $('#knob').style.transform = ''; });
-  canvas.addEventListener('pointermove', e => { if (e.pointerId !== drag.id) return; let dx = e.clientX - drag.x, dy = e.clientY - drag.y; const l = Math.hypot(dx, dy); if (l > REACH) { dx *= REACH / l; dy *= REACH / l; } drag.dx = dx / REACH; drag.dy = dy / REACH; $('#knob').style.transform = `translate(${dx}px, ${dy}px)`; });
-  const release = e => { if (e.pointerId === drag.id) { drag.id = null; $('#stick').hidden = true; } };
+  canvas.addEventListener('pointerdown', e => { if (state !== 'fly') return; if (e.pointerType === 'mouse' || drag.id !== null) { if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } } return; } drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.dx = drag.dy = 0; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } const s = $('#stick'); s.hidden = false; s.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; $('#knob').style.transform = ''; });
+  canvas.addEventListener('pointermove', e => { if (e.pointerId === look.id) { look.yaw = wrap(look.yaw + (e.clientX - look.x) * 0.0058); look.pitch = clamp(look.pitch + (e.clientY - look.y) * 0.0042, -0.6, 1.2); look.x = e.clientX; look.y = e.clientY; look.idle = 0; } if (e.pointerId !== drag.id) return; let dx = e.clientX - drag.x, dy = e.clientY - drag.y; const l = Math.hypot(dx, dy); if (l > REACH) { dx *= REACH / l; dy *= REACH / l; } drag.dx = dx / REACH; drag.dy = dy / REACH; $('#knob').style.transform = `translate(${dx}px, ${dy}px)`; });
+  const release = e => { if (e.pointerId === look.id) look.id = null; if (e.pointerId === drag.id) { drag.id = null; $('#stick').hidden = true; } };
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.addEventListener('contextmenu', e => e.preventDefault());
   const soften = v => Math.sign(v) * Math.pow(Math.abs(v), 1.35);
   function readStick() {
@@ -155,29 +160,31 @@ async function run() {
   if (!document.fullscreenEnabled) $('#btn-full').hidden = true; else $('#btn-full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
 
   // ---------- Camera ----------
-  const rig = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), look: new THREE.Vector3(), heading: 0, pitch: 0, roll: 0, fov: 58, snap: true, shake: 0 };
+  const rig = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), look: new THREE.Vector3(), heading: 0, pitch: 0, roll: 0, fov: 58, snap: true, shake: 0, trick: 0 };
   const want = new THREE.Vector3(), aim = new THREE.Vector3(), ahead = new THREE.Vector3();
   function moveCamera(dt) {
     const f = flight, k = r => rig.snap ? 1 : 1 - Math.exp(-dt * r), tall = innerHeight > innerWidth;
     const turn = Math.atan2(Math.sin(f.psi - rig.heading), Math.cos(f.psi - rig.heading)); rig.heading += turn * k(3.2);
-    const climb = f.mode === 'air' ? Math.atan2(f.vy, Math.max(6, f.ground)) : 0; rig.pitch += (climb - rig.pitch) * k(2.4);
+    rig.trick += ((f.trick ? 1 : 0) - rig.trick) * k(3); if (look.id === null && (look.idle += dt) > 5) { const e = Math.exp(-dt * 1.5); look.yaw *= e; look.pitch *= e; }
+    const climb = f.trick ? 0 : f.mode === 'air' ? Math.atan2(f.vy, Math.max(6, f.ground)) : 0; rig.pitch += (climb - rig.pitch) * k(2.4);
     let yaw = rig.heading, back = tall ? 12.5 : 10.2, up = 3.1, lift = 1.5;
     if (state === 'title') { const t = clock * 0.09; yaw += Math.PI * 0.86 + Math.sin(t) * 0.75; back = tall ? 17 : 13.5; up = 1.2 + Math.sin(t * 0.7 + 0.6) * 1.5; lift = tall ? -3.8 : 0.3; }
     else if (state === 'over' || f.mode === 'landed') { const t = clock - (rig.stop ??= clock); yaw += 0.5 + t * 0.09; back = 11.5; up = 3.4; lift = tall ? -2.4 : 0; }
     if (state === 'fly' && f.mode !== 'landed') rig.stop = undefined;
-    const c = Math.cos(yaw), s = Math.sin(yaw), p = state === 'title' ? 0 : rig.pitch, side = !tall && state !== 'fly' && state !== 'paused' ? -4 : 0;
-    want.set(f.x - c * back * Math.cos(p * 0.75), f.y + up - Math.sin(p * 0.75) * back, f.z - s * back * Math.cos(p * 0.75));
+    let around = 1, rise = 0; if (state === 'fly' || state === 'paused') { yaw += look.yaw + rig.trick * 0.5; back += rig.trick * 6; around = Math.max(0, Math.cos(look.yaw * 0.5)); rise = look.pitch; }
+    const c = Math.cos(yaw), s = Math.sin(yaw), p = state === 'title' ? 0 : rig.pitch * Math.cos(look.yaw), side = !tall && state !== 'fly' && state !== 'paused' ? -4 : 0;
+    { const tilt = clamp(rise - p * 0.75, -1.35, 1.35), flat = Math.cos(tilt) * back; want.set(f.x - c * flat, f.y + up * Math.cos(rise) + Math.sin(tilt) * back, f.z - s * flat); }
     const floor = Math.max(terrain.height(want.x, want.z), terrain.height((want.x + f.x) / 2, (want.z + f.z) / 2) - 0.4) + 1.3; if (want.y < floor) want.y = floor;
     // The rig travels with the glider, so the spring only smooths changes, never lags behind the speed.
     if (rig.snap) { rig.pos.copy(want); rig.vel.set(f.vx, f.vy, f.vz); } else {
       const w = state === 'title' ? 2.2 : 6.5; rig.pos.x += f.vx * dt * (f.mode === 'air' ? 1 : 0.9); rig.pos.y += f.vy * dt * 0.8; rig.pos.z += f.vz * dt * (f.mode === 'air' ? 1 : 0.9); rig.pos.lerp(want, 1 - Math.exp(-dt * w)); }
     if (rig.pos.y < terrain.height(rig.pos.x, rig.pos.z) + 0.9) rig.pos.y = terrain.height(rig.pos.x, rig.pos.z) + 0.9;
-    const lead = state === 'title' || state === 'over' ? 0 : 7;
+    const lead = state === 'title' || state === 'over' ? 0 : 7 * around * (1 - rig.trick) * Math.cos(rise);
     aim.set(f.x + c * lead - s * side, f.y + lift + Math.sin(p) * lead, f.z + s * lead + c * side);
     ahead.subVectors(aim, rig.pos).normalize(); camera.position.copy(rig.pos);
     if (!calm && state === 'fly') { const j = smooth(26, 38, f.v) * 0.022 + f.stalled * 0.03 + (rig.shake *= Math.exp(-dt * 5)); camera.position.x += Math.sin(f.time * 47) * j; camera.position.y += Math.sin(f.time * 61 + 1) * j; }
     aim.copy(camera.position).addScaledVector(ahead, 20); camera.up.set(0, 1, 0); camera.lookAt(aim);
-    rig.roll += ((state === 'title' || f.mode !== 'air' ? 0 : f.phi * 0.34) - rig.roll) * k(4); camera.rotateZ(-rig.roll);
+    rig.roll += ((state === 'title' || f.mode !== 'air' || f.trick ? 0 : f.phi * 0.34 * Math.cos(look.yaw)) - rig.roll) * k(4); camera.rotateZ(-rig.roll);
     const fov = (tall ? 66 : 56) + (state === 'title' ? -6 : smooth(15, 38, f.v) * 15); rig.fov += (fov - rig.fov) * k(2.5); if (Math.abs(camera.fov - rig.fov) > 0.02) { camera.fov = rig.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(); rig.snap = false;
   }
@@ -208,6 +215,7 @@ async function run() {
     }
     if (flight.skid > 0.05 && flight.ground > 1.5) airborne.spray(flight, flight.skid * Math.min(1, dt * 60));
     if (state === 'fly') {
+      if (flight.time > 14 && flight.v > 22 && flight.agl > 15 && !tipsSeen.has('stunt')) tip('stunt', touch ? 'Fast enough to loop. Tap Loop or Roll.' : 'Fast enough to loop. Press Space, or Q and E to roll.', 4600);
       if (flight.vario > 2.6 && flight.stickY < 0.4 && flight.time > 7) tip('lift', 'Rising air. Let the slope carry you up.', 3600);
       if (flight.stalled > 0.5) tip('stall', 'Too slow. Ease off and let the nose drop.', 3200);
       if (next === GATES && Math.hypot(flight.x - target.x, flight.z - target.z) < 260) tip('flare', touch ? 'Level the wing, then drag up just above the sand.' : 'Level the wing, then pull up just above the sand.', 5200);
