@@ -27,6 +27,19 @@ function groundAt(x, z) {
   return lerp(bed, h, smooth(-1.5, 1.1, d + noise(x * .35, z * .35) * .35));
 }
 
+const BOX = 132, F = 768;
+const bilinear = (map, n, size, x, z) => { const u = clamp((x / size + .5) * n - .5, 0, n - 1.001), v = clamp((z / size + .5) * n - .5, 0, n - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * n + i; return (map[k] * (1 - f) + map[k + 1] * f) * (1 - g) + (map[k + n] * (1 - f) + map[k + n + 1] * f) * g; };
+// Exact distance, in cells, from every cell to the nearest marked one.
+function distances(mask, n) {
+  const d = new Float32Array(n * n), f = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1); for (let i = 0; i < n * n; i++) d[i] = mask[i] ? 0 : 1e9;
+  const pass = (at, step) => {
+    for (let q = 0; q < n; q++) f[q] = d[at + q * step]; let k = 0; v[0] = 0; z[0] = -1e18; z[1] = 1e18;
+    for (let q = 1; q < n; q++) { let s; while ((s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k])) <= z[k]) k--; k++; v[k] = q; z[k] = s; z[k + 1] = 1e18; }
+    for (let q = 0, k = 0; q < n; q++) { while (z[k + 1] < q) k++; d[at + q * step] = (q - v[k]) ** 2 + f[v[k]]; }
+  };
+  for (let x = 0; x < n; x++) pass(x, n); for (let y = 0; y < n; y++) pass(y * n, 1); for (let i = 0; i < n * n; i++) d[i] = Math.sqrt(d[i]); return d;
+}
+
 export class Terrain {
   constructor() {
     this.ground = new Float32Array(G * G);
@@ -74,8 +87,7 @@ export class Terrain {
       const r = inside ? rnd.range(.28, .5) : rnd.range(.6, 1.9);
       if (Math.hypot(x, z) > RANGE || (inside && !bank) || !clear(x, z, r + .5, this.trees) || !clear(x, z, r + 1, this.cover) || !clear(x, z, r + .8, this.rocks)) continue;
       this.rocks.push({ x, z, r, kind: Math.floor(rnd() * 5), turn: rnd() * TAU });
-      const y = this.groundHeight(x, z);
-      if (inside) this.stamp(x, y - r * .45, z, r * .95); else this.solids.push({ x, z, r: r * .88 });
+      this.rocks.at(-1).low = inside; if (!inside) this.solids.push({ x, z, r: r * .88 });
     }
     this.logs = [];
     for (let i = 0; i < 300 && this.logs.length < 9; i++) {
@@ -104,15 +116,37 @@ export class Terrain {
     root(-19, -5, .32, 15, .27, true); root(-5, 13, -1.05, 11, .25, true); root(17, 8.5, -2.75, 9, .24, true); root(-14, 13, -.9, 10, .2, true);
   }
 
-  // Keep a circle out of trunks, boulders and logs; returns true when it had to be moved.
-  resolve(p, r) {
-    let hit = false;
-    for (const s of this.solids) {
-      const dx = p.x - s.x, dz = p.z - s.z, need = s.r + r, d2 = dx * dx + dz * dz;
-      if (d2 < need * need) { const d = Math.sqrt(d2) || .001; p.x = s.x + dx / d * need; p.z = s.z + dz / d * need; hit = true; }
+  // Read the real outline of every trunk, boulder and log off its mesh, at the height a python passes. Low skirts are climbed instead.
+  solidify(parts) {
+    const n = F, cell = BOX / n, solid = new Uint8Array(n * n), at = (v) => Math.floor((v / BOX + .5) * n), k = (S - 1) / WORLD, v = new THREE.Vector3();
+    for (const { geometry, matrix, low } of parts) {
+      if (Math.hypot(matrix.elements[12], matrix.elements[14]) > RANGE + 4) continue;
+      const pos = geometry.attributes.position, ix = geometry.index, q = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(matrix).toArray(q, i * 3);
+      for (let i = 0; i < ix.count; i += 3) {
+        const a = ix.getX(i) * 3, b = ix.getX(i + 1) * 3, c = ix.getX(i + 2) * 3; if (Math.min(q[a + 1], q[b + 1], q[c + 1]) > 3) continue;
+        const e = Math.max(Math.hypot(q[a] - q[b], q[a + 1] - q[b + 1], q[a + 2] - q[b + 2]), Math.hypot(q[c] - q[b], q[c + 1] - q[b + 1], q[c + 2] - q[b + 2]), Math.hypot(q[a] - q[c], q[a + 1] - q[c + 1], q[a + 2] - q[c + 2])), m = Math.min(40, Math.ceil(e / .11));
+        for (let s = 0; s <= m; s++) for (let t = 0; t <= m - s; t++) {
+          const f = s / m, g = t / m, w = 1 - f - g, x = q[a] * w + q[b] * f + q[c] * g, y = q[a + 1] * w + q[b + 1] * f + q[c + 1] * g, z = q[a + 2] * w + q[b + 2] * f + q[c + 2] * g, floor = Math.max(this.groundHeight(x, z), WATER - .35);
+          if (y < floor || y > floor + 1.5) continue;
+          if (low || y < floor + .2) { const i = Math.round((x / WORLD + .5) * (S - 1)), j = Math.round((z / WORLD + .5) * (S - 1)); if (i >= 0 && j >= 0 && i < S && j < S) this.top[j * S + i] = Math.max(this.top[j * S + i], y); }
+          else { const i = at(x), j = at(z); if (i >= 0 && j >= 0 && i < n && j < n) solid[j * n + i] = 1; }
+        }
+      }
     }
-    const d = Math.hypot(p.x, p.z);
-    if (d > RANGE) { p.x *= RANGE / d; p.z *= RANGE / d; hit = true; }
+    // Nooks too tight to turn round in are closed off, so nothing can ever get wedged. What is left has only gentle hollows.
+    const tight = 1.05 / cell, free = distances(solid, n), open = new Uint8Array(n * n), queue = [at(-9) + at(5) * n]; open[queue[0]] = 1;
+    for (let h = 0; h < queue.length; h++) { const i = queue[h], x = i % n; for (const j of [x ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) if (j >= 0 && j < n * n && !open[j] && free[j] > tight) { open[j] = 1; queue.push(j); } }
+    const reach = distances(open, n), shut = new Uint8Array(n * n), room = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { shut[i] = reach[i] > tight - .5 ? 1 : 0; room[i] = 1 - shut[i]; }
+    const out = distances(shut, n), into = distances(room, n); this.field = new Float32Array(n * n); for (let i = 0; i < n * n; i++) this.field[i] = (out[i] > 0 ? out[i] - .5 : .5 - into[i]) * cell;
+    this.mesh = free; // distance to the untouched outline, kept for tests
+  }
+  // Distance to the nearest trunk, boulder or log, and to the edge of the world. Negative inside.
+  clearance(x, z) { return Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); }
+  away(x, z, out) { const e = .16, gx = this.clearance(x + e, z) - this.clearance(x - e, z), gz = this.clearance(x, z + e) - this.clearance(x, z - e), l = Math.hypot(gx, gz) || 1; out.x = gx / l; out.z = gz / l; return out; }
+  // Keep a circle out of everything solid; returns true when it had to be moved.
+  resolve(p, r) {
+    let hit = false; const g = this.push ||= {};
+    for (let i = 0; i < 4; i++) { const d = this.clearance(p.x, p.z); if (d >= r - .001) break; this.away(p.x, p.z, g); p.x += g.x * (r - d); p.z += g.z * (r - d); hit = true; }
     return hit;
   }
   coverAt(x, z) { let v = 0; for (const c of this.cover) v = Math.max(v, smooth(c.r + .2, c.r - 1.2, Math.hypot(c.x - x, c.z - z))); return v; }

@@ -52,24 +52,25 @@ export class Survival extends Mode {
     this.spawn('frog', -1, 2.5); this.spawn('mouse', 1.5, -5); for (let i = 0; i < 9; i++) this.populate(12);
   }
   dispose() { super.dispose(); this.world.shelter = null; this.world.scene.remove(this.hawk.group); }
-  open = (x, z) => Math.hypot(x, z) < RANGE - 3 && streamDistance(x, z) > .3 && this.terrain.solids.every((s) => Math.hypot(s.x - x, s.z - z) > s.r + .7);
+  open = (x, z) => Math.hypot(x, z) < RANGE - 3 && streamDistance(x, z) > .3 && this.terrain.clearance(x, z) > .75;
   populate(min = 20) {
     const h = this.python.pos; for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, d = min + Math.random() * 17, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; if (this.open(x, z) && this.prey.every((p) => Math.hypot(p.x - x, p.z - z) > 6)) { const frogs = this.prey.filter((p) => p.kind === 'frog').length; this.spawn(frogs < 7 && (this.prey.length - frogs >= 4 || Math.random() < .64) ? 'frog' : 'mouse', x, z); return; } }
   }
   target() { const p = this.python, s = p.snout; let best = null, score = 1e9; for (const q of this.prey) { const d = Math.hypot(q.x - s.x, q.z - s.z), off = Math.abs(wrap(Math.atan2(q.z - p.pos.z, q.x - p.pos.x) - p.headYaw)); if (d > REACH + 1.4 || off > .75) continue; if (d + off * 4 < score) { score = d + off * 4; best = q; } } return best; }
   // Coil, launch, and gather the body up again. The body behind the neck holds its ground throughout.
   striking(dt) {
-    const k = this.strike, p = this.python; k.t += dt;
+    const k = this.strike, p = this.python; k.t += dt; p.dart = k.phase === 'launch';
     if (k.phase === 'load') {
-      if (k.aim) { const o = k.aim, a = Math.atan2(o.z - p.pos.z, o.x - p.pos.x); p.travel = p.heading = p.travel + clamp(wrap(a - p.travel), -7 * dt, 7 * dt); p.lookAt = o; }
-      p.speed = damp(p.speed, 0, 9, dt); p.slack = Math.min(2.3, p.slack + dt * 14); p.liftTo = .5; p.mouthTo = k.t > .1 ? .7 : 0; if (p.speed > .2) p.steer(dt, { want: null, speed: 0, sway: 0, solid: true });
-      if (k.t > .19) { k.phase = 'launch'; k.t = 0; k.moved = 0; k.from = p.length - p.slack; k.reach = k.aim && !k.aim.gone ? clamp(Math.hypot(k.aim.x - p.pos.x, k.aim.z - p.pos.z) - p.headLength * .35, 1.4, REACH + .8) : REACH; p.heading = p.travel; this.sound.strike(); }
+      if (k.aim) p.lookAt = k.aim; // only the head turns; the launch itself curves toward the prey
+      p.speed = damp(p.speed, 0, 9, dt); k.coil = p.gather; p.slack = Math.min(k.coil, p.slack + dt * 10); p.liftTo = .5; p.mouthTo = k.t > .1 ? .7 : 0; if (p.speed > .2) p.steer(dt, { want: null, speed: 0, sway: 0, solid: true });
+      if (k.t > .19) { k.phase = 'launch'; k.t = 0; k.moved = 0; k.from = p.length - p.slack; k.reach = k.aim && !k.aim.gone ? clamp(Math.hypot(k.aim.x - p.pos.x, k.aim.z - p.pos.z) - p.headLength * .35, 1.4, REACH + .8) : REACH; this.sound.strike(); }
     } else if (k.phase === 'launch') {
-      const v = lerp(38, 22, clamp(k.moved / k.reach)), d = Math.min(v * dt, k.reach - k.moved), before = p.odometer; for (let q = 0; q < d; q += .04) p.advance(Math.cos(p.heading) * Math.min(.04, d - q), Math.sin(p.heading) * Math.min(.04, d - q), true);
-      k.moved += d; p.slack = Math.max(0, 2.3 * (1 - k.moved / k.reach * 1.1)); p.stretch = clamp((k.from + k.moved) / (p.length - p.slack), 1, 1.13); p.mouthTo = 1; p.liftTo = .28;
+      const v = lerp(38, 22, clamp(k.moved / k.reach)), d = Math.min(v * dt, k.reach - k.moved), before = p.odometer, o = k.aim && !k.aim.gone && k.reach - k.moved > .6 ? k.aim : null; let met = false;
+      for (let q = 0; q < d && !met; q += .04) { const e = Math.min(.04, d - q); if (o) p.bend(Math.atan2(o.z - p.pos.z, o.x - p.pos.x), e); met = p.headSpace(p.heading, p.pos.x + Math.cos(p.heading) * .06, p.pos.z + Math.sin(p.heading) * .06) < 0; if (!met) p.advance(Math.cos(p.heading) * e, Math.sin(p.heading) * e, true); } p.travel = p.heading; p.phase = 0; p.lookAt = null; k.met = met;
+      k.moved += d; p.slack = Math.max(0, k.coil * (1 - k.moved / k.reach * 1.1)); p.stretch = clamp((k.from + k.moved) / (p.length - p.slack), 1, 1.13); p.mouthTo = 1; p.liftTo = .28;
       const s = p.snout; for (const q of [...this.prey]) if (Math.hypot(q.x - s.x, q.z - s.z) < 1.05) { this.feed(q); k.hit = true; k.moved = k.reach; break; }
-      if (k.moved >= k.reach - .01 || (d > .1 && p.odometer - before < d * .3)) { k.phase = 'recover'; k.t = 0; p.speed = 0; }
-    } else { p.mouthTo = k.hit && k.t < .5 ? .35 * (1 + Math.sin(k.t * 26)) * .5 : 0; p.liftTo = 0; p.lookAt = null; p.slack = damp(p.slack, 0, 9, dt); if (k.t > (k.hit ? .42 : .3)) { this.strike = null; this.cool = .22; p.mouthTo = 0; } }
+      if (met || k.moved >= k.reach - .01 || (d > .1 && p.odometer - before < d * .3)) { k.phase = 'recover'; k.t = 0; p.speed = 0; }
+    } else { p.mouthTo = k.hit && k.t < .5 ? .35 * (1 + Math.sin(k.t * 26)) * .5 : 0; p.liftTo = 0; p.lookAt = null; if (k.met && k.t < .2) p.back(dt * 2.6); else p.slack = damp(p.slack, 0, 7, dt); if (k.t > (k.hit ? .42 : .3)) { this.strike = null; this.cool = .22; p.mouthTo = 0; } }
   }
   feed(q) { const mouse = this.capture(q); this.energy = Math.min(100, this.energy + (mouse ? 50 : 32)); this.full = Math.max(this.full || 0, mouse ? 9 : 5); this.python.grow((mouse ? 1.7 : 1) * clamp(1.2 - this.python.grown / 60, .12, 1)); this.score += mouse ? 20 : 10; this.tell('score'); }
   step(dt, input, camYaw) {

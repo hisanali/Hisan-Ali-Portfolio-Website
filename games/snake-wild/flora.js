@@ -195,7 +195,7 @@ export class Flora {
 
     const rockMat = jungle(new THREE.MeshStandardMaterial({ map: tex.rock_d, normalMap: tex.rock_n, roughness: .8 }), { tag: 'rock', cut: true, uniforms: mossUniforms(tex), fragmentHead: MOSS_HEAD.replace('varying vec2 vJ;', ''), color: mossColor('.02', '1.6') });
     const rocks = [0, 1, 2, 3, 4].map((i) => scatter(props[`rock${i}`], rockMat, 44));
-    for (const r of t.rocks) { const m = props[`rock${r.kind}`].userData, s = r.r / ((m.hi[0] - m.lo[0] + m.hi[2] - m.lo[2]) / 4); rocks[r.kind].add(r.x, y(r.x, r.z) - m.lo[1] * s * .55 - (r.r < .6 ? r.r * .45 : 0), r.z, s, r.turn); }
+    for (const r of t.rocks) { const m = props[`rock${r.kind}`].userData, s = r.r / ((m.hi[0] - m.lo[0] + m.hi[2] - m.lo[2]) / 4); rocks[r.kind].add(r.x, y(r.x, r.z) - m.lo[1] * s * .55 - (r.r < .6 ? r.r * .45 : 0), r.z, s, r.turn); rocks[r.kind].items.at(-1).low = r.low; }
     const wood = (name) => jungle(new THREE.MeshStandardMaterial({ map: tex[`${name}_d`], normalMap: tex[`${name}_n`], roughness: .9 }), { tag: name, cut: true, uniforms: mossUniforms(tex), fragmentHead: MOSS_HEAD.replace('varying vec2 vJ;', ''), color: mossColor('.1') });
     const log = scatter(props.log, wood('log'), 46), stump = scatter(props.stump, wood('stump'), 46);
     for (const l of t.logs) { const m = (l.stump ? props.stump : props.log).userData, s = l.stump ? 2.6 / Math.max(m.hi[0] - m.lo[0], .1) : l.scale; (l.stump ? stump : log).add(l.x, y(l.x, l.z) - m.lo[1] * s - .12, l.z, s, l.turn); }
@@ -208,6 +208,7 @@ export class Flora {
       crown.add(o.x, 17 + rnd() * 3, o.z, rnd.range(.9, 1.3), rnd() * TAU);
       if (rnd() < .5) low.add(o.x + rnd.range(-.4, .4), rnd.range(2.5, 6), o.z + rnd.range(-.4, .4), rnd.range(.7, 1.1), rnd() * TAU);
     }
+    t.solidify([log, stump, ...rocks, ...trunks].flatMap((s) => s.items.map((o) => ({ geometry: s.geometry, matrix: o.m, low: o.low }))));
     this.crown = crown; [log, stump, crown, ...rocks].forEach((s) => { s.keep = true; });
 
     // Lianas slung between neighbouring trunks.
