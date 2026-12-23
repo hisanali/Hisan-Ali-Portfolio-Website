@@ -1,6 +1,7 @@
+import { store } from './store.js';
 export class Input {
   constructor(el, ui) {
-    this.k = new Set(); this.lx = this.ly = 0; this.mx = this.my = 0; this.run = false; this.el = el; this.touch = false; this.on = {}; this.sens = +localStorage.getItem('lq.sens') || 1; this.enabled = false; this.lastLook = 0;
+    this.k = new Set(); this.lx = this.ly = 0; this.mx = this.my = 0; this.run = false; this.el = el; this.touch = false; this.on = {}; this.sens = +store.get('lq.sens') || 1; this.enabled = false; this.lastLook = 0;
     const use = e => { this.on.use?.(); e?.preventDefault?.(); };
     addEventListener('keydown', e => { if (e.target.matches?.('input,select')) return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && this.enabled) e.preventDefault(); if (e.repeat) return; this.k.add(e.code); if (e.code === 'KeyE' || e.code === 'Space' || (e.code === 'Enter' && this.enabled)) use(); if (e.code === 'Escape' || e.code === 'KeyP') this.on.pause?.(); });
     addEventListener('keyup', e => this.k.delete(e.code)); addEventListener('blur', () => { this.k.clear(); this.drag = null; this.reset(); });

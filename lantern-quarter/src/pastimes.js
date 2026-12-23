@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 import { LAMPS, SCALE } from './places.js';
 import { BRIDGE } from './layout.js';
 import { U } from './gfx.js';
+import { store } from './store.js';
 
 const damp = THREE.MathUtils.damp, TABLE = [-21.5, 14.0], REACH = 1.75;
 export const KEEPS = {
@@ -15,7 +16,7 @@ const near = (p, x, z, r = REACH) => Math.hypot(p.x - x, p.z - z) < r;
 export class Pastimes {
   constructor(scene, city, sound, say) {
     this.pl = city.places; this.sound = sound; this.say = say; this.t = 0; this.lit = LAMPS.map(() => false); this.gard = 0.3; this.swing = 0; this.phase = 0; this.rest = 0; this.run = 0; this.angle = 0.05; this.bob = 0;
-    try { this.got = new Set(JSON.parse(localStorage.getItem('lq.keep') || '[]').filter(k => KEEPS[k])); } catch { this.got = new Set(); }
+    try { this.got = new Set(JSON.parse(store.get('lq.keep') || '[]').filter(k => KEEPS[k])); } catch { this.got = new Set(); }
     // wish lanterns: a folded boat with a flame, and its light laid on the water
     const tri = [], F = (...v) => tri.push(...v), L = 0.21, w = 0.085, h = 0.08; for (const s of [1, -1]) { F(-L, h, 0, 0, 0, 0, 0, h * .9, s * w); F(0, 0, 0, L, h, 0, 0, h * .9, s * w); F(-L * .55, h * .5, s * .002, L * .55, h * .5, s * .002, 0, h * 2.3, 0); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); const paper = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.82, 0.38), side: THREE.DoubleSide });
@@ -29,7 +30,7 @@ export class Pastimes {
     this.pl.setBeam(this.angle); U.uGard.value = this.gard;
   }
   near(p) { let best = null, bd = 9; for (const s of this.spots) { if (s.off?.()) continue; const d = Math.hypot(p.x - s.at[0], p.z - s.at[1]); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
-  keep(k) { if (this.got.has(k)) return false; this.got.add(k); localStorage.setItem('lq.keep', JSON.stringify([...this.got])); this.sound.chime(); this.say(`Keepsake found: ${KEEPS[k].name}`, this.got.size === 3 ? 'All three are yours. The quarter knows you now.' : `${this.got.size} of 3`); return true; }
+  keep(k) { if (this.got.has(k)) return false; this.got.add(k); store.set('lq.keep', JSON.stringify([...this.got])); this.sound.chime(); this.say(`Keepsake found: ${KEEPS[k].name}`, this.got.size === 3 ? 'All three are yours. The quarter knows you now.' : `${this.got.size} of 3`); return true; }
   float() { const b = this.boats[this.next++ % 8]; b.age = 0; b.visible = true; b.under = false; b.position.set(TABLE[0] + (Math.random() - 0.5) * 0.7, -0.735, 15.15); b.z1 = 16.3 + Math.random() * 1.4; b.s = Math.random() * 6; this.sound.tone(523, 0.5, 0.05, 'triangle'); this.sound.tone(784, 0.8, 0.04, 'sine', 0.09); this.say('It takes the slow current.', 'Walk up the bridge and watch it go under.'); }
   light(i) { if (this.lit[i]) return; this.lit[i] = true; const n = this.lit.filter(Boolean).length; this.sound.tone(392 * 2 ** ([0, 2, 4, 7, 9, 12][n - 1] / 12), 0.9, 0.07, 'triangle'); if (n < 6) this.say(`${n} of 6 lamps lit`); else if (!this.keep('flame')) this.say('The garden is awake'); else this.pl.flies.visible = true; }
   steady() {

@@ -12,6 +12,7 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { KEEPS, Pastimes } from './pastimes.js';
 import { drawMap } from './map.js';
+import { store } from './store.js';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), DEV = P.has('dev');
 const canvas = $('view'), V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
@@ -23,7 +24,7 @@ const TIERS = {
   medium: { pr: 1.25, msaa: 2, mirror: 0.34, shadow: 1536, walkers: 24, bloom: true },
   high: { pr: 1.75, msaa: 4, mirror: 0.5, shadow: 2048, walkers: 38, bloom: true },
 };
-const saved = P.get('q') || localStorage.getItem('lq.quality') || 'auto';
+const saved = P.get('q') || store.get('lq.quality') || 'auto';
 let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
 
 let renderer;
@@ -102,7 +103,7 @@ function advance() {
 }
 function finale() { g.fin = 0.001; parcel.visible = false; marker.visible = false; $('obj').hidden = true; g.mode = 'fin'; document.body.dataset.mode = 'fin'; input.enabled = false; input.reset(); document.exitPointerLock?.(); sound.bell(); }
 function results() {
-  g.mode = 'done'; document.body.dataset.mode = 'done'; const t = g.time, best = +localStorage.getItem('lq.best') || Infinity, rec = t < best; if (rec) localStorage.setItem('lq.best', t.toFixed(2));
+  g.mode = 'done'; document.body.dataset.mode = 'done'; const t = g.time, best = +store.get('lq.best') || Infinity, rec = t < best; if (rec) store.set('lq.best', t.toFixed(2));
   $('d-time').textContent = clock(t); $('d-best').textContent = clock(Math.min(t, best)); $('d-rank').textContent = t < 100 ? 'Lightning in a long coat' : t < 160 ? 'A steady, trusted hand' : 'Unhurried, and nothing broken';
   $('d-note').textContent = rec && best < Infinity ? 'A new best for this errand.' : t < 100 ? 'Marrow will be telling this one for weeks.' : 'Under 1:40 earns the top courier’s mark.'; $('hud').hidden = true; $('done').hidden = false; $('d-again').focus();
 }
@@ -114,8 +115,8 @@ input.on.pause = () => { if (g.mode === 'play') pause(true); else if (g.mode ===
 input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.3, 1.5, 5.2); };
 $('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
 $('d-stay').onclick = () => { play(); if (!input.touch) lock(); };
-$('q').onchange = e => { choice = e.target.value; localStorage.setItem('lq.quality', choice); if (choice !== 'auto') tier = choice; dyn = 1; applyTier(); };
-$('sens').value = input.sens; $('sens').oninput = e => { input.sens = +e.target.value; localStorage.setItem('lq.sens', input.sens); };
+$('q').onchange = e => { choice = e.target.value; store.set('lq.quality', choice); if (choice !== 'auto') tier = choice; dyn = 1; applyTier(); };
+$('sens').value = input.sens; $('sens').oninput = e => { input.sens = +e.target.value; store.set('lq.sens', input.sens); };
 $('snd').checked = sound.on; $('snd').onchange = e => sound.set(e.target.checked);
 addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 

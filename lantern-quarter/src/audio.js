@@ -1,6 +1,7 @@
+import { store } from './store.js';
 // Everything is synthesised; nothing starts before a user gesture.
 export class Sound {
-  constructor() { this.on = localStorage.getItem('lq.sound') !== '0'; }
+  constructor() { this.on = store.get('lq.sound') !== '0'; }
   start() {
     if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     const ac = this.ac = new A(), out = this.out = ac.createGain(); out.gain.value = this.on ? 0.8 : 0; out.connect(ac.destination);
@@ -9,7 +10,7 @@ export class Sound {
     loop(180, 0.4, 0.10, 'lowpass'); this.water = loop(700, 0.7, 0); this.jet = loop(2100, 0.8, 0); this.leaves = loop(3400, 0.5, 0); this.crowd = [320, 520, 860].map((f, i) => { const g = loop(f, 2.2, 0), l = ac.createOscillator(), k = ac.createGain(); l.frequency.value = 0.9 + i * 0.67; k.gain.value = 0.02; l.connect(k).connect(g.gain); l.start(); return g; });
     const pad = ac.createGain(); pad.gain.value = 0.020; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; pad.connect(lp).connect(out); for (const f of [73.4, 110, 146.8, 174.6, 220.5]) { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = Math.random() * 8 - 4; o.connect(pad); o.start(); }
   }
-  set(on) { this.on = on; localStorage.setItem('lq.sound', on ? '1' : '0'); if (this.out) this.out.gain.setTargetAtTime(on ? 0.8 : 0, this.ac.currentTime, 0.1); }
+  set(on) { this.on = on; store.set('lq.sound', on ? '1' : '0'); if (this.out) this.out.gain.setTargetAtTime(on ? 0.8 : 0, this.ac.currentTime, 0.1); }
   pause(p) { if (this.ac) p ? this.ac.suspend() : this.ac.resume(); }
   place(x, z) { if (!this.ac) return; const t = this.ac.currentTime, near = (a, b, r) => Math.max(0, 1 - Math.hypot(x - a, z - b) / r), c = Math.max(near(0, 32, 34) * (x < -13 ? 0.35 : 1), near(0, -4, 24), near(22, 46, 15) * 1.15); this.crowd.forEach((g, i) => g.gain.setTargetAtTime(c * [0.11, 0.08, 0.045][i] + 0.006, t, 0.5)); this.water.gain.setTargetAtTime(Math.max(near(-32, -4, 18), near(-24, 17, 12) * 1.1) * 0.05, t, 0.5); this.jet.gain.setTargetAtTime(near(-21.5, 30, 11) * 0.055, t, 0.4); this.leaves.gain.setTargetAtTime(near(-26, 35, 12) * 0.02, t, 0.8); }
   /** Small sounds that belong to a place: birds and the barrel organ in the garden, cups and coins under the glass roof. */

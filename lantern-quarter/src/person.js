@@ -25,6 +25,7 @@ function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
 // ---------------------------------------------------------------- loading
 export async function loadPeople(step) {
   const L = new GLTFLoader(), url = n => new URL(`../assets/${n}.glb`, import.meta.url).href, all = ['clips-m', 'clips-f', 'wardrobe-m', 'wardrobe-f', 'courier', ...MALE, ...FEMALE]; let n = 0;
+  L.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-images' }; }); // image elements, since strict pages refuse fetch() on blob: links
   const get = async k => { const g = await L.loadAsync(url(k)); step?.(++n / all.length); return g; }, G = Object.fromEntries(await Promise.all(all.map(async k => [k, await get(k)])));
   const meshes = g => { const o = {}; g.scene.traverse(m => { if (m.isSkinnedMesh) { const t = m.material.map; for (const x of [t, m.material.normalMap]) if (x) x.anisotropy = 4; o[m.name] = m; } }); return o; };
   for (const s of ['m', 'f']) {
