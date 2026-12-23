@@ -1,4 +1,5 @@
 // People: skinned characters, motion-captured clips blended by speed, coats that swing, tints that vary.
+import { strapped } from './apron.js';
 import { holdHandle } from './doors.js';
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -6,8 +7,8 @@ import { patch, U } from './gfx.js';
 import { Cloth, clothe, readCloth } from './cloth.js';
 import { Idle, Feet, flex } from './motion.js';
 import { closeCollar, Gear } from './gear.js';
-import { neckLining, scarf, tuckNeck } from './lining.js';
-import { evenShade, overShirt, pressCrown, setSleeves } from './fit.js';
+import { neckLining, scarf, tuckCollar, tuckNeck } from './lining.js';
+import { evenShade, overShirt, pressCrown, dropStraps, setSleeves } from './fit.js';
 import { basket, carry } from './basket.js';
 
 const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, Q = THREE.Quaternion, V = THREE.Vector3;
@@ -42,12 +43,12 @@ export async function loadPeople(step) {
     for (const k of ['stroll', 'walk', 'run']) rig.clips[k].off = footPhase(rig, rig.clips[k]);
     rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
     { const c = s === 'm' ? [0.074, 0.52] : [0.086, 0.42]; closeCollar(w.coat0.geometry, rig, ...c); closeCollar(w.coat1.geometry, rig, ...c); }
-    pressCrown(w.hat.geometry); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
+    pressCrown(w.hat.geometry); dropStraps(w.coat0.geometry); dropStraps(w.coat1.geometry); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
     evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
   lib.courier = meshes(G.courier); for (const o of [...Object.values(lib.who), { body: lib.courier.body }]) for (const m of Object.values(o)) m.material.userData.mouth = true; for (const k of ['lena', 'june']) for (const m of Object.values(lib.who[k])) m.material.userData.sock = true; /* wool stockings under a knee-length skirt: nobody sells fish at dusk with bare knees */ // only a head has a mouth to shade: the same corner of a coat's sheet is cloth
-  closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
+  closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); dropStraps(lib.courier.coat.geometry); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
 }
 const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
 /** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
@@ -89,7 +90,7 @@ function press(P, rig, cap) { /* a flat cap sits lower and closer than a felt ha
   return new THREE.BufferAttribute(o, 3);
 }
 function cut(m, coat, hat, rig) { // triangles are ordered: hidden by a coat, then the rest
-  const k = m.uuid + (coat ? 'c' : '') + (hat || ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (coat && (rig === lib.f || m === lib.who.hugo.lod0 || m === lib.who.hugo.lod1)) o.setAttribute('position', tuckNeck(o.attributes.position, rig)); if (hat) o.setAttribute('position', press(o.attributes.position, rig, hat === 'cap')); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count; o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
+  const k = m.uuid + (coat ? 'c' : '') + (hat || ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (coat && (rig === lib.f || m === lib.who.hugo.lod0 || m === lib.who.hugo.lod1)) o.setAttribute('position', tuckNeck(o.attributes.position, rig)); if (coat) o.setAttribute('position', tuckCollar(o.attributes.position, g, rig.wardrobe.coat0.geometry, rig)); if (hat) o.setAttribute('position', press(o.attributes.position, rig, hat === 'cap')); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count; o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
 }
 const LINED = new Map(), LINEN = [0xd8d0c0, 0xb8c0c4, 0xc8b8a0, 0x8a9098]; // shirts seen at the neck of a coat
 const WOOL = [0x8a3a2c, 0x9a7a3c, 0x40586a, 0x6a6a4a, 0x7c5a6a, 0xa89c84]; // scarves
@@ -105,7 +106,7 @@ export class Person {
     else {
       const w = lib.who[o.who], coat = !!o.coat, hat = o.hat || '', m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); wear(cut(w.lod0, coat, hat, R), m, this.near); wear(cut(w.lod1, coat, hat, R), m, this.far); const W = R.wardrobe;
       if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); const wrap = sex === 'f' || o.who === 'hugo', t = wrap ? WOOL[(o.who.charCodeAt(1) + (o.coat >> 3)) % WOOL.length] : LINEN[o.who.charCodeAt(1) % LINEN.length]; wear(lined(o.who, cut(w.lod0, coat, hat, R), W.coat0.geometry, R, wrap), dyed(W.coat0.material, t, t, true), this.near); }
-      if (o.apron) wear(W.apron.geometry, dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
+      if (o.apron) wear(strapped(o.who, w.lod0.geometry, W.apron.geometry, R), dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
     }
     this.lod(0); const h = o.height || 1; this.h = h; this.mesh.scale.set(h * (o.girth || 1), h, h * (o.girth || 1));
     this.b = { hips: this.mount('Pelvis'), chest: this.mount('Spine2'), head: this.mount('Head') }; this.act = o.act || 'free'; this.t = Math.random() * 40; this.phase = Math.random(); this.speed = 0; this.turn = 0; this.look = 0; this._look = 0; this.reach = 0; this.lean = 0; this.stepped = false; this.wloc = 0; this.blink = 2; this.talking = 0; this.fade = 1; this.clip = null; this.prev = null;
