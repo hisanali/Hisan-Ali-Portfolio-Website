@@ -1,3 +1,5 @@
+import {gradedRoad} from './ridge';
+import {roadSurface} from '../gfx/surfaces';
 import {drift,spruce,tussock} from '../gfx/understory';
 import {bellVale} from './bell-vale';
 import {openWater} from '../gfx/open-water';
@@ -10,7 +12,8 @@ import { signMesh } from '../gfx/labels';
 import type { AABB } from './nav';
 
 // Cross-sections share vertices along the bends. Sample the same slope as the wheels.
-export function highlands(scene:THREE.Scene, obstacles:AABB[]){
+export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
+  gradedRoad(scene,westEdge+20,-208,2.2,13.7,wet);
   const b=new Builder(), water=new Builder(), wood=0x774834;
   const lights=new NightBuilder();
   const route=scenicRoad(), samples:THREE.Vector2[]=[];
@@ -37,7 +40,25 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     }
   }
   ribbon(-5.6,5.6,0xb6a280,-.025);
-  ribbon(-4.8,4.8,0x495363,0);
+  const asphalt=roadSurface(16,0,9.6,wet,[2.4,7.2]);
+  const bed=new THREE.BufferGeometry(), coords:number[]=[], uv:number[]=[], triangles:number[]=[];
+  let length=0;
+  samples.forEach((sample,i)=>{
+    if(i)length+=sample.distanceTo(samples[i-1]);
+    for(const offset of [-4.8,4.8]){
+      const p=edges[i](offset);
+      coords.push(p.x,height(p.x)-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
+      uv.push(length/16,offset<0?1:0);
+    }
+    const k=2*i;
+    if(i)triangles.push(k-2,k-1,k,k-1,k+1,k);
+  });
+  bed.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+  bed.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  bed.setIndex(triangles);
+  bed.computeVertexNormals();
+  asphalt.geometry.dispose();
+  const bend=new THREE.Mesh(bed,asphalt.material);bend.receiveShadow=true;scene.add(bend);
   for(const d of [-4.36,4.36])ribbon(d-.07,d+.07,0xfff3d8,.019);
   ribbon(-.09,.09,0xffc75b,.021,true);
   const g=new THREE.BufferGeometry();
@@ -49,7 +70,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
   scene.add(road);
   for(let i=4;i<edges.length-4;i+=5){
     for(const side of [-1,1]){
-      const {x,y:z}=edges[i](5.18);
+      const {x,y:z}=edges[i](side*5.18);
       b.box(.13,.78,.13,0xffefd2,x,height(x),z);
       b.box(.15,.17,.15,0xe69132,x,height(x)+.5,z);
     }
@@ -60,7 +81,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
       b.fin([[-2,-1],[0,-1],[0,y+level],[-2,h+level]],right-left,color,x,0,(left+right)/2);
     }
     band(-97,2.2,-.045,0x71955b);
-    band(2.2,13.7,x<=westEdge+20?-.033:-.12,0x505967);
+    if(x<=westEdge+20)band(2.2,13.7,-.033,0x505967);
     band(13.7,83,-.045,0x799e61);
     if(x<westEdge+22)continue;
     for(const z of [2.7,13.2,...(x%4===0?[8.53]:[])]){

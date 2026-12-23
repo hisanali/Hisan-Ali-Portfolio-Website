@@ -10,7 +10,23 @@ import { ridgeHeight, summit } from '../config/ridge';
 import { ROAD } from '../config/road';
 import type { AABB } from './nav';
 
-export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
+import {roadSurface} from '../gfx/surfaces';
+
+export function gradedRoad(scene:THREE.Scene,west:number,east:number,near:number,far:number,wet:{value:number}){
+  const road=roadSurface(east-west,near,far,wet,[5.6,10.8]);
+  road.geometry.dispose();
+  const grid=new THREE.PlaneGeometry(east-west,far-near,(east-west)/2,1);
+  grid.rotateX(-Math.PI/2);
+  const pos=grid.attributes.position;
+  road.position.set((west+east)/2,0,(near+far)/2);
+  for(let i=0;i<pos.count;i++)pos.setY(i,ridgeHeight(road.position.x+pos.getX(i))-.12);
+  grid.computeVertexNormals();
+  road.geometry=grid;
+  scene.add(road);
+}
+
+export function buildRidge(scene: THREE.Scene, obstacles: AABB[],wet={value:0}) {
+  gradedRoad(scene,-208,-80,ROAD.near,ROAD.far,wet);
   const lights = new NightBuilder();
   const b = new Builder(), wood = 0x895336;
   // Fit each cross-section to the same grade used by wheels and pedestrians.
@@ -21,7 +37,11 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
     }
     strip(-6,0,-.035,0x8eaf66);
     strip(0,ROAD.near,0,0xd8c5a6);
-    strip(ROAD.near,ROAD.far,-.12,0x535965);
+    if(x%8===0)for(const z of [1.68,14.14]){
+      b.box(.13,.76,.13,0xf6efdc,x,a,z);
+      b.box(.14,.21,.14,0x31373b,x,a+.47,z);
+      b.box(.15,.082,.095,0xffbe4b,x,a+.54,z);
+    }
     strip(ROAD.far,16,0,0xd8c5a6);
     strip(16,23,-.035,0x88aa62);
     const angle=Math.atan((a-h)/2);

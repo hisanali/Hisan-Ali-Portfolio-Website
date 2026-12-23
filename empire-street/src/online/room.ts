@@ -21,7 +21,7 @@ import type { Bubbles } from '../gfx/labels';
 import { carMesh, truckMesh, scooterMesh, vanMesh } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import { Player, angleLerp } from '../world/actors';
-import { avatarLook, OUTFITS } from './avatar';
+import { cast, avatarLook, OUTFITS } from './avatar';
 import { SESSION_MOVED, SESSION_TIMEOUT_MS } from './session';
 import { resumeRoom, returnToLobby, type Entry } from './lobby';
 import { ReactionPicker } from './reaction-picker';
@@ -246,6 +246,12 @@ export class OnlineRoom {
         this.seat(m.passenger, m.driver);
       } else if (m.type === 'seatUnavailable') {
         bus.emit('toast', { text: 'Move beside a bicycle with an empty seat.', kind: 'blue' });
+      } else if(m.type==='character'&&Number.isInteger(m.slot)&&cast[m.slot]){
+        const member=this.members.get(m.number);
+        if(member){
+          member.info.character=m.slot;
+          member.actor.look={...cast[m.slot].look};
+        }
       } else if (m.type === 'reaction' && isReaction(m.id)) {
         this.showReaction(m.number, m.id);
       } else if (m.type === 'reactionPair' && canReply(m.id)) {
@@ -464,11 +470,14 @@ export class OnlineRoom {
       list.append(row);
     }
   }
+  changeCharacter(slot:number){
+    this.send({type:'character',slot});
+  }
   private add(info: Member) {
     if (this.members.has(info.number)) return;
     const me = info.number === this.entry.welcome.number;
     const actor = me ? this.game.player : new Player(this.pool);
-    actor.look = avatarLook(info.profile);
+    actor.look = info.character!==undefined&&cast[info.character]?{...cast[info.character].look}:avatarLook(info.profile);
     const pose = info.pose || info.state?.pose || {
       x: 8 + ((info.number - 1) % 3) * 1.0,
       y: 0,

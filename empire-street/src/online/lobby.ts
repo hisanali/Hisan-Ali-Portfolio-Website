@@ -1,6 +1,5 @@
-import {castReady,castMaterial} from '../gfx/market-cast';
 import { PLAYER_CONNECTED } from './session';
-import { OUTFITS, wardrobePhotos, type Profile, type Outfit } from './avatar';
+import { OUTFITS, cast, portraitUrl, type Profile, type Outfit } from './avatar';
 import type { Welcome } from './types';
 
 export interface Entry {
@@ -91,7 +90,8 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     /* first visit */
   }
   let joining = !!(invite || last);
-  let gender = prior.gender;
+  let gender = prior.gender ?? 'male';
+  let character=prior.character!==undefined && prior.character>=8 && cast[prior.character]?prior.character:undefined;
   let outfit = prior.outfit && OUTFITS[prior.outfit] ? prior.outfit : undefined;
   boot.className = 'online-lobby';
   boot.innerHTML = `<main class="room-card">
@@ -100,7 +100,8 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     <form><div class="room-modes"><button type="button" data-mode="create">Create room</button><button type="button" data-mode="join">Join room</button></div>
       <label class="room-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
       <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Your display name" autocomplete="nickname"></label>
-      <fieldset><legend>Character</legend><div class="gender-options"><label><input type="radio" name="gender" value="male" required><span>Male</span></label><label><input type="radio" name="gender" value="female"><span>Female</span></label></div></fieldset>
+      <fieldset><legend>City characters</legend><div class="outfits city-cast">${[13,12,8,9,10,11].map(i=>`<label style="--paper:#ece8df;--accent:#326b60"><input type="radio" name="outfit" value="${i}"><span><img alt="" src="${portraitUrl(i)}"><b>${cast[i].label}</b></span></label>`).join('')}</div></fieldset>
+      <fieldset><legend>Custom character</legend><div class="gender-options"><label><input type="radio" name="gender" value="male" required><span>Male</span></label><label><input type="radio" name="gender" value="female"><span>Female</span></label></div></fieldset>
       <fieldset><legend>Outfit</legend><div class="outfits">${(Object.keys(OUTFITS) as Outfit[]).map((id) => `<label style="--paper:${OUTFITS[id].paper};--accent:${OUTFITS[id].color}"><input type="radio" name="outfit" value="${id}" required><span><img alt=""><b>${OUTFITS[id].name}</b></span></label>`).join('')}</div></fieldset>
       <div class="room-error" role="status"></div><button type="submit" class="room-go"></button>
     </form></main>`;
@@ -136,33 +137,35 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     sessionValue('es-moved', '');
     status.textContent = 'You continued playing in another window.';
   }
-  const gallery = new Map<string, Record<string, string>>();
-  castMaterial();
-  const pictures = async () => {
-    await castReady;
-    const g = gender || 'male';
-    if (!gallery.has(g)) gallery.set(g, wardrobePhotos(g));
-    form.querySelectorAll<HTMLInputElement>('[name=outfit]').forEach((b) => {
-      b.parentElement!.querySelector('img')!.src = gallery.get(g)![b.value];
+  const pictures = () => {
+    form.querySelectorAll<HTMLImageElement>('.outfits:not(.city-cast) img').forEach((img,i)=>{
+      img.src=portraitUrl(i*2+(gender==='female'?1:0));
     });
   };
   form.querySelectorAll<HTMLInputElement>('[name=gender]').forEach((b) => {
     b.checked = b.value === gender;
     b.onchange = () => {
       gender = b.value as Profile['gender'];
+      if(character!==undefined)form.querySelector<HTMLInputElement>('[name=outfit][value="'+(outfit??'courier')+'"]')?.click();
       pictures();
     };
   });
   form.querySelectorAll<HTMLInputElement>('[name=outfit]').forEach((b) => {
-    b.checked = b.value === outfit;
+    b.checked = b.value === (character===undefined?outfit:String(character));
     b.onchange = () => {
-      outfit = b.value as Outfit;
+      if(b.value in OUTFITS){
+        outfit=b.value as Outfit;
+        character=undefined;
+      }else{
+        character=Number(b.value);
+        outfit??='courier';
+      }
     };
   });
   pictures();
   const join = async (resume = false) => {
     if (submit.disabled || !gender || !outfit) return;
-    const profile = { name: name.value.trim(), gender, outfit };
+    const profile = { name: name.value.trim(), gender, outfit, character };
     if (!profile.name) {
       status.textContent = 'Enter a name for your player.';
       name.focus();

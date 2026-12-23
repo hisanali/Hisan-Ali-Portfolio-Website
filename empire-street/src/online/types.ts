@@ -28,6 +28,7 @@ export interface Member {
   rest?: string;
   number: number;
   profile: Profile;
+  character?:number;
   state: PlayerState | null;
   pose?: Position;
   bikeSeats?: boolean;

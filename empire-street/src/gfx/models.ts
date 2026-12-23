@@ -944,6 +944,7 @@ function carCabin(color: number, rear: number, roofRear: number, roofFront: numb
 }
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
+export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
   const key = separateWheels ? 0x1000000 + color : open ? -color : color;
   const hit = carCache.get(key);
@@ -1011,7 +1012,7 @@ export function carGeometry(color: number, open = false, separateWheels = false)
       b.box(.069,.56,.069,trim,side*.73,.84,.57,{rx:-.27});
     }
     b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
-    b.box(1.50,.055,.065,trim,0,1.365,.50);
+    if(color!==CAB_PAINT)b.box(1.50,.055,.065,trim,0,1.365,.50);
     b.custom(new THREE.TorusGeometry(.143,.022,6,16),trim,-cabinSize.side,1.02,.34,{rx:-.37});
     b.box(.035,.21,.04,trim,-cabinSize.side,.89,.35,{rx:-.37});
     b.box(.54,.08,.052,0x252834,0,.583,-1.854);

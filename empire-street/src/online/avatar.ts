@@ -1,6 +1,5 @@
 import {castLook} from '../gfx/market-cast';
-import * as THREE from 'three';
-import { CharacterRenderer, PLAYER_LOOK, type Look } from '../gfx/characters';
+import { PLAYER_LOOK, staffLook, type Look } from '../gfx/characters';
 
 export const OUTFITS = {
   courier: { name: 'Courier', color: '#34887b', paper: '#d6ece4' },
@@ -13,6 +12,7 @@ export interface Profile {
   name: string;
   gender: 'male' | 'female';
   outfit: Outfit;
+  character?:number;
 }
 
 export function avatarLook(profile: Profile): Look {
@@ -47,40 +47,18 @@ export function avatarLook(profile: Profile): Look {
   }
 }
 
-// All four portraits use the same meshes, materials and wardrobe as the street.
-export function wardrobePhotos(gender: Profile['gender']): Record<string, string> {
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(180, 196);
-  const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xfff7ec, 0xf0dece, 2.1));
-  const light = new THREE.DirectionalLight(0xffefd6, 2.1);
-  light.position.set(-2, 4, 3);
-  scene.add(light);
-  const camera = new THREE.OrthographicCamera(-0.99, 0.99, 1.08, -1.08, 0.1, 20);
-  camera.position.set(1.25, 1.48, 4.2);
-  camera.lookAt(0, 0.84, 0);
-  const chars = new CharacterRenderer(scene, 1);
-  const photos: Record<string, string> = {};
-  for (const outfit of Object.keys(OUTFITS) as Outfit[]) {
-    chars.begin();
-    chars.draw(0, 0, 0, -0.04, avatarLook({ name: '', gender, outfit }), {
-      phase: 0.8,
-      stride: 0.18,
-      carrying: false,
-      sitting: false,
-      hop: 0,
-    });
-    chars.end();
-    renderer.render(scene, camera);
-    photos[outfit] = renderer.domElement.toDataURL();
-  }
-  scene.traverse((obj) => {
-    if (obj instanceof THREE.InstancedMesh) {
-      obj.geometry.dispose();
-      obj.dispose();
-    }
-  });
-  renderer.dispose();
-  renderer.forceContextLoss();
-  return photos;
-}
+// Keep the order stable: the room sends an index, never arbitrary meshes or colours.
+export const cast=Object.entries(OUTFITS).flatMap(([id,item])=>
+  (['male','female'] as const).map(gender=>({
+    label:item.name+' · '+(gender==='male'?'M':'F'),
+    look:avatarLook({name:'',gender,outfit:id as Outfit})
+  })));
+cast.push(
+  {label:'Server',look:staffLook({shirt:0xbc4934,pants:0x393850,hat:'cap'},5,'server')},
+  {label:'Chef',look:staffLook({shirt:0xf4ead7,pants:0x32354a,hat:'chef'},2)},
+  {label:'Manager',look:staffLook({shirt:0x3b5072,pants:0x32354a,hat:'tie',hatColor:0xd39132},3)},
+  {label:'Cleaner',look:staffLook({shirt:0x27989d,pants:0x393850,hat:'cap'},7,'cleaner')},
+  {label:'Kit',look:{...PLAYER_LOOK,kit:true}},
+  {label:'Neighbour',look:{...staffLook({shirt:0x946da9,pants:0x343c53,hat:'none'},3),apron:0,attire:'hoodie',sleeves:true}}
+);
+export const portraitUrl=(slot:number)=>import.meta.env.BASE_URL+'portraits/'+slot+'.webp';

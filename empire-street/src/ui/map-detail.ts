@@ -1,5 +1,5 @@
 import {railX,railZ,avenueTrees} from '../config/sakura';
-import {southMarkets,southHomes,courts} from '../config/southside';
+import {cornerCarts,southMarkets,southHomes,courts} from '../config/southside';
 import type {Game} from '../core/game';
 import {ROAD} from '../config/road';
 import {CROSSINGS,FAR_FRONT,streetBays} from '../world/street';
@@ -27,6 +27,7 @@ export function districtDetail(g:Game){
     <path d="M0 27.25Q3 29 6 29H65Q68 29 71 27.25" stroke="#4caa93" stroke-width="1.2" fill="none"/>
     <rect x="${gardenBay.left}" y="${gardenBay.front}" width="${gardenBay.right-gardenBay.left}" height="${gardenBay.back-gardenBay.front}" fill="#475964"/>
     <path d="M55 76H615" stroke="#927f67" stroke-width="2.3"/>
+    ${cornerCarts.map(({x,z,color})=>`<rect x="${x-1.5}" y="${z-.8}" width="3" height="1.6" fill="#${color.toString(16)}" stroke="#e4c995" stroke-width=".24"/>`).join('')}
     ${southHomes.map(({x,z,high})=>{
       const w=high?12:8,d=high?10:7;
       return `<path d="M${x} 59V${z}" stroke="#978f7c" stroke-width="1.2"/>

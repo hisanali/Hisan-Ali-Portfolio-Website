@@ -1,3 +1,4 @@
+import {signMesh} from '../gfx/labels';
 import {serviceElevation} from '../gfx/service-elevation';
 import {leaseFront} from '../gfx/lease-front';
 import { depotWall } from '../gfx/northgate';
@@ -22,7 +23,7 @@ import { trainingWall } from '../gfx/iron-tide';
 import { marketEntrance } from '../gfx/fresh-basket';
 import { shopCanopy } from '../gfx/shop-canopies';
 import { pavementSign } from '../gfx/pavement-signs';
-import { SIGN_ASPECT, shopSign } from '../gfx/shop-signs';
+import { SIGN_ASPECT, shopSign, cornerMark } from '../gfx/shop-signs';
 import { bin, fence, menuBoard, plant } from '../gfx/models';
 import { bistroSet, cornerPlant, facade, roofTerrace, framedArt, wallShelf, type FacadeStyle, rng, planter, sideWindow, wallClock } from '../gfx/decor';
 import { shopSurfaces, type FloorStyle, type WallRun, type WallStyle } from '../gfx/surfaces';
@@ -145,6 +146,17 @@ function entryReveal(b: Builder, door: [number, number], height: number, trim: n
   b.box(right - left, 0.035, 0.24, 0xcab99d, (left + right) / 2, 0.012, 0.035);
 }
 
+function streetBadge(group:THREE.Group,b:Builder,def:BusinessDef,t:BusinessDef['theme'],far:boolean){
+  const x=def.shell.w-.26;
+  const iron=0x334046;
+  b.box(.105,far?.92:1.86,.115,iron,x,far?2.42:1.48,-.08);
+  b.box(.095,.08,1.79,iron,x,3.28,.745);
+  for(const z of [.79,1.28])b.cyl(.019,.019,.31,0xc19962,x,3,z,{seg:6});
+  const badge=cornerMark(def.id,t.signBg,t.signFg);
+  badge.position.set(x,2.57,1.035);
+  group.add(badge);
+}
+
 export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
   if (def.side === 'south') return buildFarShell(def, owned, theme);
   const t = theme;
@@ -158,6 +170,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const BACK_H = 3.4;
   const SIDE_H = 1.8;
   const FRONT_H = 0.72;
+  if(!def.departures&&!sh.forecourt)streetBadge(group,b,def,t,false);
 
   const finish = owned ? storefrontPalette(def.id, t) : undefined;
   const runs: WallRun[] = [];
@@ -598,6 +611,62 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   b.box(W + 0.2, TOP - FASCIA, WALL_T + 0.12, t.wallTrim, W / 2, FASCIA, -WALL_T / 2);
   b.box(W + 0.26, 0.06, WALL_T + 0.08, shade(t.wallTrim, -0.18), W / 2, TOP, -WALL_T / 2 - 0.02);
   mapleStorefront(b, bulbs, def.id, W, D, owned);
+  streetBadge(group,b,def,t,true);
+  // Fit-out displays behind closed glazing. Purchasing replaces these with the working shop.
+  if(!owned){
+    const noodle=def.id==='noodles',arcade=def.id==='arcade';
+    const frame=noodle?0x71362a:arcade?0x2d2646:0x315950;
+    const count=Math.max(2,Math.floor(W/3.3));
+    const title=signMesh(t.sign.toUpperCase(),t.signBg,t.signFg,Math.min(5.8,W*.54),.73);
+    title.position.set(W/2,3.15,.245);
+    group.add(title);
+    b.box(W+.18,.21,.5,frame,W/2,2.61,-.04);
+    b.box(W+.12,.064,.44,0xe4b879,W/2,2.81,-.074);
+    for(let i=0;i<count;i++){
+      const x=(i+.5)*W/count, w=W/count-.17;
+      const colour=i%2?t.accent:t.wallTrim;
+      b.box(w,1.54,.09,0x293a41,x,.81,-.53);
+      b.box(w+.16,.76,.083,frame,x,.012,.05);
+      for(let j=0;j<12;j++)b.box(.058,.68,.054,0x936343,x+w*((j+.5)/12-.5),.048,.1);
+      b.box(w+.13,.065,.24,0xe2bc87,x,.75,.066);
+      for(const side of [-1,1]){
+        const post=x+side*w*.5;
+        b.box(.11,2.33,.19,frame,post,0,.062);
+        const lamp=x+side*w*.36;
+        b.cyl(.015,.015,.27,frame,lamp,1.99,.29);
+        if(noodle){
+          glow.sphere(.157,0xff6333,lamp,1.86,.29,{sy:1.47,seg:10});
+          for(const y of [1.63,2.04])b.cyl(.099,.099,.05,0x3a2723,lamp,y,.29);
+          for(let k=-1;k<=1;k++)b.torus(.157,.008,0xa0391f,lamp,1.86+k*.06,.29,{rx:1.57,seg:10,rings:4});
+        }else if(arcade){
+          glow.box(.05,1.48,.06,side>0?0x68eeee:0xfc7298,post,.82,.168);
+        }else glow.sphere(.113,0xffdcac,lamp,1.98,.29);
+      }
+      if(i%2===0){
+        const board=signMesh(noodle?'RAMEN':arcade?'ARCADE':'MILK TEA','#193c3e','#ffe6ad',1.21,.39);
+        board.position.set(x,1.62,.058);
+        group.add(board);
+      }
+      b.box(w,.12,.36,0xa47346,x,.86,-.36);
+      b.box(w,.05,.33,0xe8c990,x,2.25,-.36);
+      for(let j=-2;j<=2;j++){
+        const px=x+j*w*.165;
+        if(def.id==='boba'){
+          b.cyl(.146,.111,.36,j%2?0xeab681:0xd48c80,px,.99,-.34);
+          b.cyl(.15,.15,.043,0xfff2d8,px,1.35,-.34);
+          b.cyl(.018,.018,.19,colour,px,1.39,-.34);
+        }else if(def.id==='arcade'){
+          for(let k=0;k<3;k++)if((j+k+i)%3!==0)
+            glow.box(.21,.21,.06,k%2?0xe894cf:0x76e6df,px,1.12+.27*k,-.4);
+        }else{
+          b.cyl(.185,.09,.15,0xd38a49,px,.99,-.33);
+          b.sphere(.134,0xf3cb81,px,1.139,-.33,{sy:.49,seg:7});
+        }
+      }
+      glow.box(w*.67,.035,.055,0xffdb96,x,2.19,-.28);
+      for(let j=0;j<7;j++)b.box(w/7,.075,.64,j%2?0xffe3b0:colour,x+w*(j-3)/7,2.32,.28,{rx:.24});
+    }
+  }
   if (owned) {
     entryReveal(b, sh.door, FASCIA - 0.02, t.wallTrim);
     for (const x of [d0 - 0.11, d1 + 0.11]) b.box(0.26, FASCIA - 0.02, 0.36, t.wallTrim, x, 0, -WALL_T / 2, { r: 0.04 });
@@ -620,8 +689,6 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
       b.pop();
       obstacles.push({ x0: px - 0.3, x1: px + 0.3, z0: pz - 0.3, z1: pz + 0.3 });
     }
-  } else {
-    fence(b.push(W / 2, 0, 0.12), W, 0xf2efe6); b.pop();
   }
 
   group.add(b.mesh());
