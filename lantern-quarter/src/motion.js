@@ -50,6 +50,8 @@ const c0 = new V(0, 0, 1);
 export class Feet {
   constructor() { this.f = [0, 1].map(() => ({ on: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, step: 0, sx: 0, sz: 0, sy: 0, gy: 0, up: 0 })); this.drop = 0; this.px = this.pz = 1e9; this.slip = 0; }
   reset() { this.px = 1e9; }
+  /** Carried by something under way: feet stay where they are on its boards. From (ax, az) to (bx, bz), turning by d. */
+  ride(ax, az, bx, bz, d) { const c = Math.cos(d), s = Math.sin(d), turn = (o, x, z) => { const u = o[x] - ax, v = o[z] - az; o[x] = bx + u * c + v * s; o[z] = bz - u * s + v * c; }; for (const f of this.f) { turn(f, 'x', 'z'); f.yaw += d; } if (this.px < 1e8) turn(this, 'px', 'pz'); }
   /** Works on joint positions already solved in `p.W` (wearer's space) and writes the leg joints back. */
   solve(p, dt, wl) {
     const g = p.mesh, W = p.W, at = p.rig.at, bn = p.bones, yaw = g.rotation.y, cy = Math.cos(yaw), sy = Math.sin(yaw), sx = g.scale.x, sc = g.scale.y, gx = g.position.x, gz = g.position.z, gy = g.position.y, stand = wl < 0.45, run = p.run || 0, hop = Math.hypot(gx - this.px, gz - this.pz) > 1; this.px = gx; this.pz = gz; let drop = 0;

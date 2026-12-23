@@ -220,7 +220,7 @@ export function buildPlaces(c) {
   // name boards over the street mouths
   zone(null, () => { wallLampAt(10.8, 25.5, 0, 1.1); K.frame(6, 0, 56, PI); nameBoard(8, 4.4, 6.15, 0.08, 3.2); for (const [n, i] of [[6, 1], [11, 3], [65, 4], [35, 5]]) { const p = plots[n], [a, b] = PASS[n]; K.frame(p.x, 0, p.z, p.yaw); nameBoard(i, (a + b) / 2 - 1.15, p.jet ? p.GH - 0.5 : 3.02, p.jet ? p.jet + 0.115 : 0.2, 2.3); /* on the ends of the brackets, never behind them */ K.box('wood', a - 0.18, 0, 0, 0.18, 2.95, 0.12, 0x4a3a2e, { ao: 0.5 }); K.box('wood', b, 0, 0, 0.18, 2.95, 0.12, 0x4a3a2e, { ao: 0.5 }); lantern(a + 0.1, 2.5, 0.4, 0.15, A, 0.8); lantern(b - 0.1, 2.5, 0.4, 0.15, A, 0.4); for (const [X, s] of [[a, 1], [b, -1]]) K.tube('metal', [[X - s * 0.09, 2.78, 0.1], [X - s * 0.06, 2.87, 0.22], [X + s * 0.05, 2.89, 0.38], [X + s * 0.1, 2.83, 0.4], [X + s * 0.1, 2.67, 0.4]], 0.011, 5, 0x2a2622); } });
 
-  return dynamics(scene, mats, c, q);
+  return { rear, ...dynamics(scene, mats, c, q) };
 }
 export const BENCHES = [[-28.6, 29.2, -Math.PI / 2], [-28.6, 25.8, -Math.PI / 2], [-13.9, 29.2, -Math.PI / 2], [-21.5, 36.4, Math.PI]], TABLES = [[20.4, 50.4], [23.8, 50.2], [20.6, 41.4], [24, 41.6]];
 

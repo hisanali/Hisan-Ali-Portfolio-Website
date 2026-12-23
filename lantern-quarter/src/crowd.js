@@ -48,7 +48,7 @@ export class Crowd {
     const cz = zoneOf(cam.x, cam.z); this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
-      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main')) p.mesh.visible = false; } p.lod(cd); p.shadow(cd < 22);
+      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } p.lod(cd); p.shadow(cd < 22);
       p.look = pd < 3.2 && p.act !== 'browse' ? wrap(Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - p.yaw) * 0.7 : p.look * 0.94; if (Math.abs(p.look) > 1.1) p.look *= 0.8;
       if (p.walk) {
         let dx = p.tx - p.pos.x, dz = p.tz - p.pos.z, d = Math.hypot(dx, dz);
@@ -68,6 +68,8 @@ export class Crowd {
       if (!p.mesh.visible) continue; p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every) continue; p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if (p.walk && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
     }
   }
+  /** More routes, laid once everyone else has theirs. */
+  lay(nodes, edges) { Object.assign(NODES, nodes); for (const [a, b] of edges) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); } }
   /** keep the player out of bodies: soft circle push */
   push(pos, r, vel, dt) { for (const p of this.list) { if (!p.solid || p.off || Math.abs(p.pos.y - pos.y) > 1.2) continue; const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz), R = r + 0.27; if (d < R && d > 1e-4) { const k = (R - d) / d; if (p.walk) { pos.x += dx * k * 0.5; pos.z += dz * k * 0.5; p.vx -= dx * k * 6; p.vz -= dz * k * 6; } else { pos.x += dx * k; pos.z += dz * k; if (vel) { const c = (vel.x * dz - vel.z * dx) / d, s = c >= 0 ? 1 : -1, t = Math.max(0, -(vel.x * dx + vel.z * dz) / d) * dt * 0.55; pos.x += dz / d * s * t; pos.z -= dx / d * s * t; } } /* slip round a standing body instead of stopping dead */ } } }
 }

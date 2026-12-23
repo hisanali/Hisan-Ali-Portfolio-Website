@@ -9,6 +9,10 @@ export const WALK = [
   { id: 'laneN',  x0: 16,  z0: -6,   x1: 36,  z1: -1.5 },  // Needle Lane, three legs
   { id: 'laneE',  x0: 31.5, z0: -6,  x1: 36,  z1: 30 },
   { id: 'laneS',  x0: 6,   z0: 25.5, x1: 36,  z1: 30 },
+  // the ferry: a stage at the quay, another across the river, and the wharf it serves
+  { id: 'fquay',  x0: -35,  z0: -6,   x1: -30, z1: -4, own: true },
+  { id: 'fstage', x0: -78,  z0: -2,   x1: -72, z1: 0,  own: true },
+  { id: 'wharf',  x0: -88,  z0: -15,  x1: -78, z1: 13, own: true },
   // west loop: quay, towpath arch, landing, Heron Bridge, Halfmoon Garden, Dyer's Arch, Tallow Row
   { id: 'tow',    x0: -29.5, z0: 6,    x1: -27, z1: 13, own: true },
   { id: 'landing', x0: -30,  z0: 13,   x1: -16, z1: 14.5, own: true },
@@ -90,9 +94,10 @@ export const TERRACE_Y = 3;
 export const STEPS = 18;
 
 /** Three districts that cannot see into each other except through their gateways. */
-export function zoneOf(x, z) { return x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
+export function zoneOf(x, z) { return x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
+  if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
   if (z > 31 && x > 6) return 'Cooper’s Cut';
@@ -108,7 +113,20 @@ export function placeName(x, z) {
   return 'Lamp Court';
 }
 
+/** The ferry fills this in: the height of her boards under a point, or null where she is not. */
+export const deck = { at: null };
+const lerp = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
+/** Over the river: both stages with their ramps, the wharf, and otherwise the water. */
+function west(x, z) {
+  if (x > -35.02 && z > -6.02 && z < -3.98) return lerp(0, -0.30, (-30.05 - x) / 1.55);
+  if (x <= -78) return 0;
+  if (x < -71.98 && z > -2.02 && z < 0.02) return lerp(-0.004, -0.30, (x + 78) / 1.1);
+  return lerp(0, -0.62, (-30 - x) / 3.5);
+}
+/** Timber underfoot: the stages and the wharf. */
+export const onBoards = (x, z) => x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
 export function heightAt(x, z) {
+  if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   const shop = indoors(x, z); if (shop) return shop.y + SILL;
   if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
   if (z <= -26) return TERRACE_Y;
@@ -122,7 +140,7 @@ export function floorAt(x, z) {
 }
 
 // ---- walk grid ------------------------------------------------------------
-export const CELL = 0.5, GX0 = -44, GZ0 = -60, GW = 192, GH = 256;
+export const CELL = 0.5, GX0 = -100, GZ0 = -60, GW = 304, GH = 256;
 export const open = new Uint8Array(GW * GH);
 for (const r of WALK) {
   for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
@@ -135,7 +153,7 @@ function outdoors(x, z) {
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water is not walkable but does not block light
-export function isWater(x, z) { return (x < -30 && z > -30 && z < 44) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function isWater(x, z) { return (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
 export function blocksLight(x, z) { return !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------

@@ -22,6 +22,7 @@ export function makeSmoke(scene, src) {
   const g = quadGeo(), p = [], s = [];
   for (const e of src) for (let i = 0; i < (e.k ? 9 : 12); i++) { p.push(e.p.x, e.p.y, e.p.z, e.k); s.push(Math.random(), Math.random(), Math.random()); }
   for (let i = 0; i < 46; i++) { const row = i < 18; p.push(row ? (Math.random() - 0.5) * 9 : -28 + Math.random() * 42, 0.5 + Math.random() * 0.8, row ? 12 + Math.random() * 42 : -14 + Math.random() * 20, 2); s.push(Math.random(), Math.random(), Math.random()); }
+  for (let i = 0; i < 44; i++) { const wharf = i < 14; p.push(wharf ? -87 + Math.random() * 14 : -76 + Math.random() * 42, wharf ? 0.35 + Math.random() * 0.6 : -0.35 + Math.random() * 0.6, wharf ? -16 + Math.random() * 30 : -26 + Math.random() * 48, 2); s.push(Math.random(), Math.random(), Math.random()); } // lying on the river and along the far bank
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(p), 4)); g.setAttribute('iS', new THREE.InstancedBufferAttribute(new Float32Array(s), 3)); g.instanceCount = p.length / 4;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: volU(),
     vertexShader: `${VOL_GLSL} attribute vec4 iP; attribute vec3 iS; varying vec2 vQ; varying float vA; varying vec3 vL; varying float vR;

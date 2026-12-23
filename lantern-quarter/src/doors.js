@@ -129,9 +129,9 @@ export function holdHandle(p, h) {
   for (let jn = 0; jn < 3; jn++) { q2.setFromAxisAngle(c, amt[jn] * grip); for (const f of [1, 2, 3, 4]) { const i = A['RFinger' + f + ['', '1', '2'][jn]]; if (i === undefined) continue; q.copy(W[i].q).premultiply(q2); set(i, q); } p.fk(); }
 }
 /** The back and shoulders go with the arm: into a push, away from a pull, eyes down to the lever. */
-function brace(p, h) {
+export function brace(p, h) {
   if (Math.abs(h.lean) + Math.abs(h.twist) + Math.abs(h.nod) < 2e-3) return; const W = p.W, A = p.rig.at, par = p.rig.par, bn = p.bones, turn = (i, x, y) => { q.setFromAxisAngle(X, x); q2.setFromAxisAngle(UP, y).multiply(q).multiply(W[i].q); bn[i].quaternion.copy(inv.copy(W[par[i]].q).invert()).multiply(q2); p.fk(); };
   for (const n of ['Spine', 'Spine1', 'Spine2']) if (A[n] !== undefined) turn(A[n], h.lean / 3, h.twist / 3); turn(A.Head, h.nod - h.lean * 0.6, -h.twist * 0.8 - h.nod * 0.5);
 }
 const X = new V(1, 0, 0);
-function basis(M, f, l) { f.normalize(); l.addScaledVector(f, -l.dot(f)).normalize(); return M.makeBasis(f, l, U.crossVectors(f, l)); }
+export function basis(M, f, l) { f.normalize(); l.addScaledVector(f, -l.dot(f)).normalize(); return M.makeBasis(f, l, U.crossVectors(f, l)); }

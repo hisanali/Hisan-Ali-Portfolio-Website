@@ -23,8 +23,8 @@ export class Sound {
   /** Where the listener stands, and how much of each lasting sound reaches them. */
   place(x, z, cam) {
     this.at[0] = x; this.at[1] = z; if (cam) { const e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1; this.right[0] = e[0] / l; this.right[1] = e[2] / l; } if (!this.bed) return; const t = this.ac.currentTime, B = this.bed;
-    const go = (b, v, to) => { b.g.setTargetAtTime(v, t, 0.5); if (to && b.p) b.p.setTargetAtTime(this.pan(to[0], to[1]) * 0.7, t, 0.2); }, sq = v => v * v, canal = [-32, z < 6 ? -4 : 17];
-    go(B.water, sq(Math.max(near(x, z, -32, -4, 20), near(x, z, -24, 17, 14))) * 0.8, canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, 0.10 + near(x, z, -26, 35, 16) * 0.09); go(B.crickets, near(x, z, -24, 34, 20) * 0.06);
+    const go = (b, v, to) => { b.g.setTargetAtTime(v, t, 0.5); if (to && b.p) b.p.setTargetAtTime(this.pan(to[0], to[1]) * 0.7, t, 0.2); }, sq = v => v * v, canal = x < -45 ? [-77, z] : x < -35 ? [x, z + 1] : [-32, z < 6 ? -4 : 17], river = x < -30 ? (x > -78 ? 1 : near(x, z, -78, z, 20)) : 0;
+    go(B.water, sq(Math.max(river * 0.92, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14))) * 0.8, canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, 0.10 + near(x, z, -26, 35, 16) * 0.09); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, near(x, z, -90, 0, 26) * 0.035));
   }
   pan(x, z) { const dx = x - this.at[0], dz = z - this.at[1], d = Math.hypot(dx, dz); return d < 0.3 ? 0 : (dx * this.right[0] + dz * this.right[1]) / d * Math.min(1, d / 3); }
   /** Play one recording. o: rate, at (seconds from now), pos [x, z], bus, wet, dur */
@@ -39,7 +39,7 @@ export class Sound {
   life(dt, where, awake) {
     if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }, busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
     if (this.wait < 0) { this.wait = 0.35 + R() * 1.7; if (busy > 0.05) this.play(where === 'hall' && R() < 0.4 ? 'cup' : pick(STALLS), 0.30 + R() * 0.25, { ...S, pos: this.around(3, 9), rate: 0.88 + R() * 0.24, wet: 1.5 }); }
-    const q = Math.max(near(x, z, -32, -4, 15), near(x, z, -24, 17, 11)); if (q > 0 && (this.quay -= dt) < 0) { this.quay = 2.5 + R() * 6; const pos = [-30 + R() * 2, z + R() * 8 - 4], k = R(); if (k < 0.45) this.play('creak', 0.35, { ...S, pos, rate: 0.42 + R() * 0.14 }); else if (k < 0.75) this.play('knock', 0.6, { ...S, pos, rate: 0.5 + R() * 0.15 }); else this.play(k < 0.92 ? 'drip' : 'splash', 0.5, { ...S, pos, rate: 0.8 + R() * 0.3 }); }
+    const far = x < -55, q = Math.max(near(x, z, -32, -4, 15), near(x, z, -24, 17, 11), far ? near(x, z, -78, z, 14) : 0); if (q > 0 && (this.quay -= dt) < 0) { this.quay = 2.5 + R() * 6; const pos = [(far ? -78 : -30) + R() * 2, z + R() * 8 - 4], k = R(); if (k < 0.45) this.play('creak', 0.35, { ...S, pos, rate: 0.42 + R() * 0.14 }); else if (k < 0.75) this.play('knock', 0.6, { ...S, pos, rate: 0.5 + R() * 0.15 }); else this.play(k < 0.92 ? 'drip' : 'splash', 0.5, { ...S, pos, rate: 0.8 + R() * 0.3 }); }
     if (where === 'garden' && awake && (this.beat = (this.beat ?? 0) - dt) < 0) { this.beat = 0.27; const i = this.bar = ((this.bar ?? -1) + 1) % ORGAN.length, pos = [-19.4, 38.85]; if (ORGAN[i] !== null) this.note(784 * 2 ** (ORGAN[i] / 12), 0.5, 0.35, pos); if (i % 3 === 0) this.note(392 * 2 ** ([0, 5, 7, 0][(i / 6 | 0) % 4] / 12), 0.7, 0.28, pos); }
   }
   /** Indoors the street is heard through a wall, or through the doorway when it stands open. k: how far in, open: the door. */
@@ -53,7 +53,7 @@ export class Sound {
   creak(p, v) { if (!this.ac) return; const t = this.ac.currentTime; if (t < (this.quiet || 0)) return; const rate = (0.72 + R() * 0.2) * p; this.quiet = t + 0.75 / rate + 0.5 + R(); this.play('creak', 0.10 + 0.22 * v, { rate }); }
   thud(p = 1) { this.play('shut', 0.62, { rate: 0.94 * p, wet: 1.4 }); }
   shopBell(v) { this.play('shopbell', 0.22 * v, { rate: 0.98 + R() * 0.04 }); }
-  step(run) { const wood = this.k > 0.4; this.take(wood ? 'floor' : 'stone', wood ? 8 : 10, (wood ? 0.42 : 0.62) * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.14, wet: 0.8 }); }
+  step(run, boards) { const wood = this.k > 0.4 || boards; this.take(wood ? 'floor' : 'stone', wood ? 8 : 10, (wood ? 0.42 : 0.62) * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.14, wet: 0.8 }); }
   /** Somebody else's footfall. */
   other(x, z) { this.take('stone', 10, 0.42 * (0.7 + R() * 0.5), { pos: [x, z], rate: 0.86 + R() * 0.28, bus: this.street }); }
   page() { this.play('page', 0.45, { rate: 0.95 + R() * 0.1 }); }

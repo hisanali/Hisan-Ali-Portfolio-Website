@@ -7,18 +7,18 @@ const WEST = 'vec3(-0.9455,0.0,-0.3253)';
 
 export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
-  uVolMin: { value: new THREE.Vector3(-37, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
+  uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
 };
-export const WATER_Y = -0.75, HULLS = 7;
+export const WATER_Y = -0.75, HULLS = 10;
 // Four crossing swells: [direction x, z, wavelength, height, phase]. The water mesh, its shading and the boats all read these.
 const SWELL = [[-0.82, 0.57, 7.3, 0.020, 0], [-0.31, 0.95, 4.7, 0.014, 1.7], [-0.97, -0.24, 2.9, 0.008, 4.1], [0.44, 0.90, 1.9, 0.0045, 2.6]].map(([x, z, l, a, f]) => { const k = 6.28318 / l, n = Math.hypot(x, z); return { x: x / n * k, z: z / n * k, a, w: Math.sqrt(9.81 * k) * 0.72, f }; });
 const calm = x => { const t = Math.min(1, Math.max(0, (x + 34) / 5)); return 1 - 0.5 * t * t * (3 - 2 * t); }; // the basin and canal lie quieter than the river
 /** Height of the water above its resting level. */
 export function waveAt(x, z, t) { let h = 0; for (const s of SWELL) h += s.a * Math.sin(x * s.x + z * s.z - t * s.w + s.f); return h * calm(x); }
-const WAVE_GLSL = `
+export const WAVE_GLSL = `
 float wcalm(float x){ return 1.0-0.5*smoothstep(-34.0,-29.0,x); }
 float waveAt(vec2 p){ return wcalm(p.x)*(${SWELL.map(s => `${s.a.toFixed(4)}*sin(p.x*${s.x.toFixed(4)}+p.y*${s.z.toFixed(4)}-uTime*${s.w.toFixed(4)}+${s.f.toFixed(2)})`).join('+')}); }
 vec2 waveGrad(vec2 p){ return wcalm(p.x)*(${SWELL.map(s => `vec2(${(s.x * s.a).toFixed(5)},${(s.z * s.a).toFixed(5)})*cos(p.x*${s.x.toFixed(4)}+p.y*${s.z.toFixed(4)}-uTime*${s.w.toFixed(4)}+${s.f.toFixed(2)})`).join('+')}); }`;
@@ -32,7 +32,7 @@ const IRR_SCALE = 7;
 
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength. */
 export async function bakeVolume(rooms = []) {
-  const cs = 0.75, csy = 0.8, nx = 100, ny = 20, nz = 152, N = nx * ny * nz, o = U.uVolMin.value;
+  const cs = 0.75, csy = 0.8, nx = 176, ny = 20, nz = 152, N = nx * ny * nz, o = U.uVolMin.value;
   U.uVolInv.value.set(1 / (nx * cs), 1 / (ny * csy), 1 / (nz * cs));
   const irr = new Float32Array(N * 3), dir = new Float32Array(N * 3);
   const V = (i, a) => a + i;
@@ -112,7 +112,7 @@ export async function bakeVolume(rooms = []) {
 export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard;
-vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
+vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);
   vec3 c = mix(vec3(0.036,0.056,0.098), vec3(0.062,0.080,0.118), clamp(1.0-abs(d.y)*2.0,0.0,1.0));

@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { castCamera, walled, heightAt, placeName, resolve, zoneOf } from './layout.js';
+import { castCamera, onBoards, walled, heightAt, placeName, resolve, zoneOf } from './layout.js';
 import { buildTextures } from './textures.js';
 import { bakeVolume, lamps, makeSky, Mirror, Post, U, WATER_Y } from './gfx.js';
 import { buildCity } from './city.js';
@@ -8,11 +8,13 @@ import { G_HERO, shootProbes } from './shops.js';
 import { loadPeople, outfit, Person, PLAYER } from './person.js';
 import { WIND } from './cloth.js';
 import { Doors } from './doors.js';
+import { Ferry } from './ferry.js';
+import { bankFolk } from './bank.js';
 import { makeHalos, makeMarker, makeSmoke } from './fx.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { KEEPS, Pastimes } from './pastimes.js';
-import { drawMap } from './map.js';
+import { drawMap, MAP_W } from './map.js';
 import { store } from './store.js';
 
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), DEV = P.has('dev');
@@ -87,7 +89,7 @@ function setObjective(pulse) {
   if (pulse) { $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new'); }
 }
 function reset() {
-  doors.reset(); tight = 0;
+  doors.reset(); ferry.reset(); tight = 0;
   Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 2.3;
   parcel.visible = false; hero.reach = 0; lit(0); $('talk').hidden = true; $('done').hidden = true; setObjective(true); input.reset(); $('b-run').setAttribute('aria-pressed', input.run);
 }
@@ -99,7 +101,7 @@ function pause(on = g.mode !== 'pause') {
   if (on && g.mode === 'play') { g.mode = 'pause'; document.body.dataset.mode = 'pause'; input.enabled = false; input.reset(); input.k.clear(); $('pause').hidden = false; atlas(); document.exitPointerLock?.(); $('p-resume').focus({ preventScroll: true }); $('pause').scrollTop = 0; sound.pause(true); }
   else if (!on && g.mode === 'pause') { sound.pause(false); play(); if (!input.touch) lock(); }
 }
-function atlas() { const n = goal() && npc(), W = Math.min(innerWidth - 80, 380), H = innerHeight - (innerWidth > 760 ? 110 : 330), s = Math.max(1.9, Math.min(W / 79, H / 105.5)); $('map').style.width = 79 * s + 'px'; drawMap($('map'), s, { dpr: Math.min(3, devicePixelRatio || 1), player: [pl.pos.x, pl.pos.z, pl.yaw], goal: n && n.at }); $('keeps').replaceChildren(...Object.entries(KEEPS).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); li.className = past.got.has(k) ? 'got' : ''; b.textContent = v.name; li.append(b, past.got.has(k) ? 'Found' : v.how); return li; })); }
+function atlas() { const n = goal() && npc(), W = Math.min(innerWidth - 80, 380), H = innerHeight - (innerWidth > 760 ? 110 : 330), s = Math.max(1.9, Math.min(W / MAP_W, H / 105.5)); $('map').style.width = MAP_W * s + 'px'; drawMap($('map'), s, { dpr: Math.min(3, devicePixelRatio || 1), player: [pl.pos.x, pl.pos.z, pl.yaw], goal: n && n.at }); $('keeps').replaceChildren(...Object.entries(KEEPS).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); li.className = past.got.has(k) ? 'got' : ''; b.textContent = v.name; li.append(b, past.got.has(k) ? 'Found' : v.how); return li; })); }
 function talk() { const m = goal(), n = npc(); g.talk = m; g.line = 0; pl.vel.set(0, 0, 0); $('talk').hidden = false; $('talk-n').textContent = n.name; say(); sound.page(); }
 function say() { $('talk-t').textContent = g.talk.say[g.line]; $('talk-c').textContent = g.line < g.talk.say.length - 1 ? 'Next' : 'Take it'; if (g.talk === MISSION[3]) $('talk-c').textContent = 'Hand it over'; }
 function advance() {
@@ -130,17 +132,17 @@ addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); docum
 const tmp = new V3();
 function movePlayer(dt) {
   const m = g.talk || g.mode !== 'play' ? { x: 0, y: 0, run: false } : input.move(), mag = Math.min(1, Math.hypot(m.x, m.y));
-  const lead = doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
+  const on = ferry.ride(dt, pl, { ...m, mag }, cam), lead = on ? null : doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
   const top = (m.run ? 5.0 : 2.35) * (1 - 0.32 * doors.k * (m.run ? 1.35 : 0.6)), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
   const wx = lead ? lead.vx : (-m.y * s - m.x * c) * top, wz = lead ? lead.vz : (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 || lead ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
   if (mag > 0.05 && !lead) { tmp.set(pl.vel.x, 0, pl.vel.z); doors.funnel(pl.pos, tmp); drift.set(tmp.x - pl.vel.x, 0, tmp.z - pl.vel.z); } else drift.set(0, 0, 0);
   const ox = pl.pos.x, oz = pl.pos.z, d = Math.hypot(pl.vel.x, pl.vel.z) * dt, n = Math.max(1, Math.ceil(d / 0.12)); // sub-step so nothing tunnels
-  for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); resolve(pl.pos, 0.30, true); }
-  const v = Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = 0;
-  const face = lead ? lead.yaw : g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
-  const h = heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
+  if (!on) for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); resolve(pl.pos, 0.30, true); }
+  const v = on ? on.v : Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = on ? on.tr : 0;
+  const face = on ? null : lead ? lead.yaw : g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
+  const h = on?.y ?? heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
   hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
-  hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3);
+  hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, !!on || onBoards(pl.pos.x, pl.pos.z));
   G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = (0.55 - 0.25 * doors.k) * (1 - 0.6 * doors.hand.k); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
 }
 // the boom also feels a little to either side, so an edge about to swing across the view draws the camera in beforehand instead of all at once
@@ -160,7 +162,7 @@ function moveCamera(dt, mv) {
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // shoulder offset first, itself collision-checked, then the boom
   const near = tight = damp(tight, Math.max(doors.k, doors.brink(pl.pos), doors.brink(camera.position, 9)), 5, dt), slim = 0.22 - 0.12 * near; let off = (innerWidth < innerHeight ? 0.30 : 0.50) * (1 - 0.8 * near) * (1 - doors.pass); off += ((innerWidth < innerHeight ? 0.42 : 0.66) - off) * doors.show; /* over the right shoulder while the hand is on a door */ const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
-  const want = Math.max(0.95, (g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10 * (1 - near)) * (1 - 0.30 * near) * (1 - 0.5 * doors.squeeze) * (1 - 0.14 * doors.pass)), hit = doors.cast(ox, oz, -s * cp, -c * cp, feel(ox, p.y, oz, cam.yaw, cp, sp, want, slim, dt), 0.10); cam.dist = hit < cam.dist ? Math.min(damp(cam.dist, hit, 16, dt), hit + slim * 0.6) : damp(cam.dist, hit, 3.2, dt); // in quickly and never past the wall itself, out gently
+  const want = Math.max(0.95, (g.talk ? 2.4 : (ferry.on ? Math.min(cam.zoom, 2.6) : cam.zoom) + Math.min(mv.v, 5) * 0.10 * (1 - near)) * (1 - 0.30 * near) * (1 - 0.5 * doors.squeeze) * (1 - 0.14 * doors.pass)), hit = ferry.boom(ox, oz, -s * cp, -c * cp, doors.cast(ox, oz, -s * cp, -c * cp, feel(ox, p.y, oz, cam.yaw, cp, sp, want, slim, dt), 0.10)); cam.dist = hit < cam.dist ? Math.min(damp(cam.dist, hit, 16, dt), hit + slim * 0.6) : damp(cam.dist, hit, 3.2, dt); // in quickly and never past the wall itself, out gently
   camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); { const C = camera.position, X = pl.pos.x, Z = pl.pos.z, dx = C.x - X, dy = C.y - fy, dz = C.z - Z, l = Math.hypot(dx, dy, dz); if (l > 0.01 && walled(C.x, C.y, C.z)) { const h = castCamera(X, fy, Z, dx / l, dy / l, dz / l, l, 0.05); C.set(X + dx / l * h, fy + dy / l * h, Z + dz / l * h); } } /* the pivot trails the player, so on a tight corner the last word is the line from the head */ camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = hero.gear.lamp.visible = cam.dist > 0.75; const fov = (innerWidth < innerHeight ? 60 : 47) + near * 7; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
@@ -172,7 +174,7 @@ function hud() {
     const y = heightAt(...n.at), d = Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z); proj.set(n.at[0], y + 2.35, n.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > -0.1; proj.applyMatrix4(camera.projectionMatrix);
     let x = proj.x, yy = proj.y; if (behind) { x = x > 0 ? -1 : 1; yy = -0.2; } const mx = 1 - 70 / innerWidth, my = 1 - 150 / innerHeight, edge = Math.abs(x) > mx || Math.abs(yy) > my; x = clamp(x, -mx, mx); yy = clamp(yy, -my, my); W.hidden = d < 3; W.classList.toggle('edge', edge); W.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - yy) / 2 * innerHeight).toFixed(1)}px)`; $('way-d').textContent = Math.round(d) + ' m';
   }
-  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk ? past.near(pl.pos) ?? doors.near(pl.pos, pl.yaw) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
+  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk && !ferry.on ? ferry.near(pl.pos) ?? past.near(pl.pos) ?? doors.near(pl.pos, pl.yaw) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
 }
 
 // ---------------------------------------------------------------- cinematic shots
@@ -180,7 +182,7 @@ const TITLE = [[1.9, 1.75, 49.5], [-0.8, 2.6, 30]]; let tt = 0;
 function titleShot(dt) { tt += reduce ? 0 : dt; const w = Math.sin(tt * 0.07); camera.position.set(TITLE[0][0] + w * 0.9, TITLE[0][1] + Math.sin(tt * 0.11) * 0.12, TITLE[0][2] - (1 - Math.cos(tt * 0.05)) * 1.6); camera.lookAt(TITLE[1][0] - w * 0.6, TITLE[1][1], TITLE[1][2]); }
 function finShot(dt) { g.fin += dt; const t = Math.min(1, g.fin / 7.5), e = t * t * (3 - 2 * t); lit(clamp((g.fin - 1.1) / 1.6, 0, 1)); camera.position.set(-1.6 + e * 3.4, 5.6 + e * 2.0, -9 - e * 4.5); camera.lookAt(innerWidth > 900 ? e * 3.2 : 0, 9 + e * 3.6, -45); if (g.fin > 7.6 && g.mode === 'fin') results(); }
 
-const drift = new V3(); let doors, tight = 0, beaconGlow, mirrorHide = [], poolHide = [];
+const drift = new V3(); let doors, ferry, tight = 0, beaconGlow, mirrorHide = [], poolHide = [];
 function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.z+=2.0; v.xy+=position.xy*8.0; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; uniform float k,uTime; void main(){ float r=length(q); if(r>1.0||k<=0.0) discard; float a=atan(q.y,q.x); float ray=0.75+0.25*sin(a*9.0+uTime*0.3)*sin(a*5.0-uTime*0.2); gl_FragColor=vec4(vec3(1.0,0.66,0.34)*pow(1.0-r,3.0)*ray*0.9*k,1.0); }' })); beaconGlow.position.copy(city.beacon.position); beaconGlow.frustumCulled = false; scene.add(beaconGlow); }
 
 // ---------------------------------------------------------------- loop
@@ -189,17 +191,23 @@ function tick(now) { requestAnimationFrame(tick); const raw = now - last; last =
   frame(dt); }
 function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
+  ferry.step(dt); city.boats.update(dt); ferry.sit(dt); // the river first, so whoever stands in the boat stands where it is now
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
   for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
-  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); city.boats.update(dt); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
+  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
   render();
 }
 // The garden and the weighhouse are only reachable by sight through their gateways, so they are drawn only from there.
-const zone = { hall: true, garden: true };
+const zone = { hall: true, garden: true, bank: true, bankfine: true, face: true };
 function zones(c) {
-  const garden = c.y > 9 || (c.x < -13 && c.z > 12) || (c.x < 6.6 && c.z > 13.5 && c.z < 28.5) || (c.x < -18 && c.z > -22) || (c.x < -5.5 && c.z > 18), hall = c.y > 9 || (c.x > 12 && c.z > 24);
+  const garden = c.y > 9 || (c.x < -13 && c.z > 12) || (c.x < 6.6 && c.z > 13.5 && c.z < 28.5) || (c.x < -18 && c.z > -22) || (c.x < -5.5 && c.z > 18), hall = c.y > 9 || (c.x > 12 && c.z > 24), bank = c.y > 9 || c.x < -12 || (c.z > -20 && c.z < 12 && c.x < 17), bankfine = c.x < -31, face = c.y > 9 || c.x < -26.5;
   if (garden !== zone.garden) { zone.garden = garden; for (const m of city.places.zones.garden) m.visible = garden; } if (hall !== zone.hall) { zone.hall = hall; for (const m of city.places.zones.hall) m.visible = hall; }
+  if (bank !== zone.bank) { zone.bank = bank; for (const m of city.places.zones.bank) m.visible = bank; } if (face !== zone.face) { zone.face = face; for (const m of city.places.zones.face) m.visible = face; } if (bankfine !== zone.bankfine) { zone.bankfine = bankfine; for (const m of city.places.zones.bankfine) m.visible = bankfine; }
+  for (const t of afar) if (t.on !== c.x > t.x) { t.on = !t.on; for (const m of t.list) m.visible = t.on; }
 }
+/** Fruit, jars and other small wares of the quarter, by size: not drawn from so far across the river that each is a speck. */
+const afar = [[0, 0.1, -50], [0.1, 0.2, -62], [0.2, 0.4, -72]].map(([a, b, x]) => ({ a, b, x, on: true, list: [] }));
+function wares() { scene.traverse(m => { if (!m.isInstancedMesh || !m.material.isMeshStandardMaterial) return; const e = m.instanceMatrix.array; let s = 0, x = 1e9; for (let i = 0; i < m.count * 16; i += 16) { s = Math.max(s, Math.hypot(e[i], e[i + 1], e[i + 2]), Math.hypot(e[i + 4], e[i + 5], e[i + 6]), Math.hypot(e[i + 8], e[i + 9], e[i + 10])); x = Math.min(x, e[i + 12]); } m.geometry.computeBoundingSphere(); const r = m.geometry.boundingSphere.radius * s; if (x > -30) afar.find(t => r >= t.a && r < t.b)?.list.push(m); }); }
 const sh = new V3();
 function render() {
   // the shadow box leads the view and snaps to texels
@@ -226,13 +234,14 @@ async function boot() {
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
   hero = new Person(PLAYER); scene.add(hero.mesh);
-  doors = new Doors(scene, city, sound); hero.hold = doors.hand; G_HERO.on = true;
+  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); ferry = new Ferry(scene, city.boats, sound, folk.man); hero.hold = doors.hand; G_HERO.on = true;
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
   { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
-  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...doors.list.map(d => d.room.doorPane), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; poolHide = [city.water, city.places.canal, city.places.pool]; for (const o of [...city.boats.list.map(b => b.g), ...city.parts.filter(Boolean)]) o.traverse(m => m.layers.enable(2)); scene.traverse(o => { if (o.isLight || o.renderOrder === -10) o.layers.enable(2); }); hero.mesh.traverse(o => o.layers.enable(2)); applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  wares();
+  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...doors.list.map(d => d.room.doorPane), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden], bank: [...city.statics.filter(m => m.userData.tag === 'bank'), ...city.bank.plates], face: city.statics.filter(m => m.userData.tag === 'face'), bankfine: city.statics.filter(m => m.userData.tag === 'bankfine') }; poolHide = [city.water, city.places.canal, city.places.pool, ...ferry.rings.list.map(r => r.m)]; folk.man.mesh.traverse(o => o.layers.enable(2)); for (const o of [...city.boats.list.map(b => b.g), ...city.parts.filter(Boolean)]) o.traverse(m => m.layers.enable(2)); scene.traverse(o => { if (o.isLight || o.renderOrder === -10) o.layers.enable(2); }); hero.mesh.traverse(o => o.layers.enable(2)); applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
   g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
   document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
-  if (DEV) window.LQ = { past, doors, sound, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
+  if (DEV) window.LQ = { ferry, past, doors, sound, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
   last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);
 }
 boot().catch(e => { console.error(e); fail('Something went wrong while building the district. Reload to try again.'); });
