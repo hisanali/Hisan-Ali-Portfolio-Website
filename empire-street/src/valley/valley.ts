@@ -1,6 +1,7 @@
 // The rebuilt city, playable on its own while it grows. It has its own save and never reads or
 // writes the live game's. Opened with ?world=valley in development.
 
+import { ICON } from '../ui/icons';
 import * as THREE from 'three';
 import './valley.css';
 import { Input } from '../core/input';
@@ -151,7 +152,8 @@ export class Valley {
   }
   persist() {
     const p = this.player, c = this.car;
-    Object.assign(this.save, { x: p.x, z: p.z, rot: p.rot, bike: p.bikeSelected, zoom: this.stage.zoom, car: { x: c.x, z: c.z, rot: c.rot }, goal: this.guide.goal });
+    const at = p.shopExit ?? p;
+    Object.assign(this.save, { x: at.x, z: at.z, rot: p.rot, bike: p.bikeSelected, zoom: this.stage.zoom, car: { x: c.x, z: c.z, rot: c.rot }, goal: this.guide.goal });
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
   }
 
@@ -175,7 +177,7 @@ export class Valley {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-place"><strong></strong><span></span></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
-      <div class="vl-modes"><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car">${ICONS.car}<span></span></button></div>
+      <div class="vl-modes"><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><span></span></button></div>
       <div class="vl-toast" role="status"></div>`;
     layer.append(ui);
     const $ = <T extends HTMLElement>(s: string) => ui.querySelector<T>(s)!;
@@ -202,12 +204,14 @@ export class Valley {
   toggleBike() {
     const p = this.player;
     if (p.carSeat) return this.say('Park the car first');
+    if (this.shops.above) return this.say('No cycling upstairs');
     p.bikeSelected = !p.bikeSelected; p.vx = p.vz = 0; if (!p.bikeSelected) p.cycling = false;
   }
   get nearCar() { return Math.hypot(this.player.x - this.car.x, this.player.z - this.car.z) < 3.6; }
   /** F gets in and out. The button also brings the car round when it is parked far away. */
   useVehicle(fetch = false) {
-    const p = this.player, c = this.car;
+    const p = this.player, c = this.car, up = this.shops.above;
+    if (up) { if (p.sitting || up.diningSeat()) up.dine(); else if (!fetch) this.say('Take the stairs back down to the street'); return; }
     if (p.carSeat) {
       if (Math.abs(c.speed) > 2.2) return this.say('Slow down to get out');
       c.leave(p, (x, z) => { const q = { x, z }; return this.terrain.canStep(c.x, c.z, x, z) && !this.scenery.solids.push(q, 0.38) && !this.traffic.boxes(x, z, 6).some(o => pushOut(q, 0.38, o)); });
@@ -232,6 +236,8 @@ export class Valley {
   }
   private constrain() {
     const p = this.player, from = this.lastGood;
+    // Upstairs the rooms keep people off their own furniture.
+    if (this.shops?.above) return;
     if (Math.hypot(p.x - from.x, p.z - from.z) > 3) { from.x = p.x; from.z = p.z; return; }
     const wantX = p.x - from.x, wantZ = p.z - from.z;
     const attempt = (dx: number, dz: number) => {
@@ -259,6 +265,8 @@ export class Valley {
       car.pace = this.shops.save.settings.vehicleSpeed / 100;
       car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, this.traffic.boxes(car.x, car.z, 14));
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
+    } else if (this.shops.climb(dt)) {
+      this.lastGood.x = p.x; this.lastGood.z = p.z; this.step = 0;
     } else {
       const riding = p.bikeSelected, was = input.walkingWithKeys;
       input.bikeSteering = riding && stage.behind && input.keyboardTravel;
@@ -288,7 +296,7 @@ export class Valley {
     setNight(stage.night, stage.haloScale);
     setWet(stage.roadWetness.value);
     const lantern = this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
-    if (stage.chase) stage.followBehind(p, dt, this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
+    if (stage.chase) stage.followBehind(p, dt, shops.above ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? 0.75 : 2.7;
@@ -322,8 +330,11 @@ export class Valley {
     set(this.name, best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${road ? ' · ' + road.edge.name : ''}`);
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
-    set(this.carButton.querySelector('span')!, p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
-    this.carButton.classList.toggle('vl-drive', !p.carSeat && this.nearCar);
+    const up = this.shops.above, seat = !!up && (p.sitting || !!up.diningSeat());
+    this.bikeButton.hidden ||= !!up; this.carButton.hidden = !!up && !seat;
+    set(this.carButton.querySelector('span')!, up ? p.sitting ? 'Stand up' : 'Sit down' : p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
+    this.carButton.dataset.seat = String(seat);
+    this.carButton.classList.toggle('vl-drive', !up && !p.carSeat && this.nearCar);
     if (a && a.turn !== 'there') {
       this.banner.hidden = false; set(this.bannerText, a.text);
       const metres = (v: number) => v < 100 ? `${Math.max(5, Math.round(v / 5) * 5)} m` : `${Math.round(v / 10) * 10} m`;

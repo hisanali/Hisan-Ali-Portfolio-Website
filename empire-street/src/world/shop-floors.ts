@@ -171,23 +171,25 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
 }
 
 export class ShopFloors {
-  private rooms:THREE.Group[]=[];
-  private site?:Site;
-  private buildings=new Map<Site,ShopBuilding>();
+  protected rooms:THREE.Group[]=[];
+  protected site?:Site;
+  protected buildings=new Map<Site,ShopBuilding>();
   private doors=new Map<Site,ShopDoor>();
   private visitors=new Map<Site,ShopVisitor>();
-  private level=0;
-  private flight=-1;
-  private shown=0;
+  protected level=0;
+  protected flight=-1;
+  protected shown=0;
   private rear:AABB[]=[];
   cameraWalls(){return this.site ? this.rear : undefined;}
-  private walls:AABB[]=[];
+  protected walls:AABB[]=[];
   private elapsed=0;
-  private groundBlocks:AABB[]=[];
+  protected groundBlocks:AABB[]=[];
   keepClear(p:{x:number;z:number}){
     if(!this.site && this.groundBlocks.length)resolveCircle(p,.38,this.groundBlocks);
   }
-  constructor(private game:Game) {}
+  /** Whether owned shops get the street's own sliding doors. */
+  protected doorways=true;
+  constructor(protected game:Game) {}
   private ray=new THREE.Ray();
   private box=new THREE.Box3();
   private hit=new THREE.Vector3();
@@ -415,7 +417,7 @@ export class ShopFloors {
     for(const site of g.sites){
       let door=this.doors.get(site);
       if(!site.owned && door){door.dispose();this.doors.delete(site);door=undefined;}
-      if(site.owned && !door){
+      if(site.owned && !door && this.doorways){
         door=new ShopDoor(site);
         this.doors.set(site,door);
         g.stage.scene.add(door.group);

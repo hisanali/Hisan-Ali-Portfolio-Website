@@ -13,7 +13,7 @@ import type { Edge, Network } from './network';
 import type { Shell } from '../world/shell';
 import type { Site } from '../world/site';
 import type { Access } from './access';
-import { CEILING } from './carcass';
+import { CEILING, type Well } from './carcass';
 import { Cutaway } from './cutaway';
 import { buildExterior } from './exteriors';
 import { solid, type Solid } from './solids';
@@ -62,15 +62,22 @@ export class Lot {
     const X = this.def.lotX, bounds = { x0: X, x1: X + shell.width, z0: -site.depth, z1: 0 };
     if (this.cutaway) this.cutaway.resize(bounds); else this.cutaway = new Cutaway(this.place, bounds, CEILING);
     this.cutaway.dress(shell.group);
+    this.build(site, shell.width);
+  }
+  /** Put up the building round the rooms, with floors left open where the stairs come through. */
+  build(site: Site, wide = site.width, wells?: Well[]) {
     if (this.outside) { this.outside.removeFromParent(); disposeObject(this.outside); }
-    const made = buildExterior(this.def, shell.width, site.depth, site.owned ? Math.min(2, site.upgradeLevel('upperFloors')) : 0, site.owned);
+    const made = buildExterior(this.def, wide, site.depth, site.owned ? Math.min(2, site.upgradeLevel('upperFloors')) : 0, site.owned, wells);
     if (!made) return;
-    this.outside = this.place.frame(); this.blinds = made.far; this.inside = site.group;
-    for (const g of [made.group, made.far]) { g.position.x = X; this.outside.add(g); }
-    this.cutaway.dress(this.outside);
+    this.outside = this.place.frame(); this.blinds = made.far; this.inside = site.group; this.plants = made.group.getObjectByName('roof-garden');
+    for (const g of [made.group, made.far]) { g.position.x = this.def.lotX; this.outside.add(g); }
+    this.cutaway!.dress(this.outside);
     site.group.parent!.add(this.outside);
     this.settle(this.far);
   }
+  /** Clear the roof's own planters away while someone is up there. */
+  onRoof(there: boolean) { if (this.plants) this.plants.visible = !there; }
+  private plants?: THREE.Object3D;
   private outside?: THREE.Group; private blinds?: THREE.Group; private inside?: THREE.Group;
   private far = false;
   /** From further down the street the rooms are not drawn. Blinds and lamplight fill the windows instead. */

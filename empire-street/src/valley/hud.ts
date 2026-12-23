@@ -12,7 +12,7 @@ export class ValleyHud extends HudCore<Shops> {
     this.root.querySelector('.hud')!.classList.add('in-valley');
     this.welcome();
   }
-  get busy() { return !!this.open || !!this.modal?.classList.contains('open'); }
+  get busy() { return !!this.open || !!this.modal && !this.modal.hidden; }
   close() { this.closeSheet(); }
 
   protected key(k: string) {

@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import type { Placement } from '../world/placement';
+import { levels } from '../world/shop-building';
 import { SIGHT_CUT, sight } from './flock';
 
 /** What is left of a wall you are looking over. */
@@ -18,6 +19,8 @@ export class Cutaway {
   private readonly cut = { value: new THREE.Vector4(FULL, FULL, FULL, FULL) };
   /** Everything above this height is cleared away. */
   private readonly top = { value: FULL };
+  /** Height of the storey someone is on. */
+  private readonly base = { value: 0 };
   private readonly box = { value: new THREE.Vector4() };
   private readonly frame = { value: new THREE.Matrix4() };
   private readonly made = new Map<THREE.Material, THREE.Material>();
@@ -53,7 +56,7 @@ export class Cutaway {
     mat.customProgramCacheKey = () => key + '-cutaway-' + closed;
     mat.onBeforeCompile = (shader, renderer) => {
       base.onBeforeCompile(shader, renderer);
-      Object.assign(shader.uniforms, { uCut: this.cut, uCutTop: this.top, uCutBox: this.box, uCutFrame: this.frame, uEye: sight.eye, uWho: sight.who, uSight: sight.radius });
+      Object.assign(shader.uniforms, { uCut: this.cut, uCutTop: this.top, uCutBase: this.base, uCutBox: this.box, uCutFrame: this.frame, uEye: sight.eye, uWho: sight.who, uSight: sight.radius });
       shader.vertexShader = 'varying vec3 vCutW;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   #ifdef USE_INSTANCING
     vCutW = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
@@ -62,13 +65,13 @@ export class Cutaway {
   #endif`);
       // Walls already open a hole in front of the player; that part is only added where it is missing.
       const reach = REACH.toFixed(2), sees = /uniform[^;]*\buEye\b/.test(shader.fragmentShader);
-      shader.fragmentShader = 'varying vec3 vCutW; uniform vec4 uCut, uCutBox; uniform float uCutTop; uniform mat4 uCutFrame;\n' + (sees ? '' : 'uniform vec3 uEye, uWho; uniform float uSight;\n')
+      shader.fragmentShader = 'varying vec3 vCutW; uniform vec4 uCut, uCutBox; uniform float uCutTop, uCutBase; uniform mat4 uCutFrame;\n' + (sees ? '' : 'uniform vec3 uEye, uWho; uniform float uSight;\n')
         + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       vec3 cutAt = (uCutFrame * vec4(vCutW, 1.)).xyz;
       float cutLine = uCutTop;
       // How far each wall's face is behind this point: the wall itself, then what hangs on it.
       vec4 cutIn = vec4(cutAt.x - uCutBox.x, uCutBox.y - cutAt.x, cutAt.z - uCutBox.z, uCutBox.w - cutAt.z);
-      vec4 cutBy = mix(max(uCut, vec4(${STANDING})), uCut, step(cutIn, vec4(.05)));
+      vec4 cutBy = mix(max(uCut, vec4(uCutBase + ${STANDING})), uCut, step(cutIn, vec4(.05)));
       cutBy = mix(vec4(1000.), cutBy, step(cutIn, vec4(${reach})));
       cutLine = min(cutLine, min(min(cutBy.x, cutBy.y), min(cutBy.z, cutBy.w)));
       if (cutAt.y > cutLine) discard;
@@ -81,17 +84,20 @@ export class Cutaway {
   }
 
   /** `who` and `eye` are in the shop's own frame, with heights above its floor. */
-  update(dt: number, who: { x: number; z: number }, eye: { x: number; y: number; z: number }, over: boolean) {
+  update(dt: number, who: { x: number; z: number }, eye: { x: number; y: number; z: number }, over: boolean, storey = 0) {
+    // Up on the roof there is nothing overhead to clear, and only a parapet round the edge.
+    const roof = storey > 1;
+    this.base.value = THREE.MathUtils.damp(this.base.value, storey ? levels[1] : 0, 9, dt);
     // Lamps fade up at dusk on the shared material; the copies here follow it.
     for (const [from, to] of this.made) if (from.transparent) { to.opacity = from.opacity; to.visible = from.visible; }
     const b = this.bounds, inside = who.x > b.x0 - 0.1 && who.x < b.x1 + 0.1 && who.z > b.z0 - 0.1 && who.z < b.z1 + 0.35;
     const near = Math.max(b.x0 - who.x, who.x - b.x1, b.z0 - who.z, who.z - b.z1);
     // From overhead the roof also lifts for someone right beside the building.
-    const want = [inside && eye.x < b.x0 + REACH, inside && eye.x > b.x1 - REACH, inside && eye.z < b.z0 + REACH, inside && eye.z > b.z1 - REACH, inside || (over && near < 3.5)];
+    const want = roof ? [false, false, false, false, false] : [inside && eye.x < b.x0 + REACH, inside && eye.x > b.x1 - REACH, inside && eye.z < b.z0 + REACH, inside && eye.z > b.z1 - REACH, inside || (over && near < 3.5)];
     for (let i = 0; i < 5; i++) this.amount[i] = THREE.MathUtils.damp(this.amount[i], want[i] ? 1 : 0, 9, dt);
-    const line = (k: number) => k < 0.004 ? FULL : THREE.MathUtils.lerp(this.ceiling, LOW, k), a = this.amount;
+    const base = this.base.value, line = (k: number) => k < 0.004 ? FULL : base + THREE.MathUtils.lerp(this.ceiling, LOW, k), a = this.amount;
     this.cut.value.set(line(a[0]), line(a[1]), line(a[2]), line(a[3]));
-    this.top.value = a[4] < 0.004 ? FULL : THREE.MathUtils.lerp(this.ceiling + 11, this.ceiling, a[4]);
+    this.top.value = a[4] < 0.004 ? FULL : THREE.MathUtils.lerp(this.ceiling + 11, this.ceiling - 0.03 + base * 0.92, a[4]);
     return inside;
   }
 }

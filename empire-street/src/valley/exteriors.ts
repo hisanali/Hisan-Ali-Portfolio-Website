@@ -5,7 +5,7 @@ import type * as THREE from 'three';
 import type { BusinessDef } from '../config/types';
 import { shade } from '../gfx/builder';
 import { block, corners, gable, windowPane, type House } from './buildings';
-import { Carcass, CEILING, FRONT, OUT, RISE, type Ground, type Panes, type Side } from './carcass';
+import { Carcass, CEILING, FRONT, OUT, RISE, type Ground, type Panes, type Side, type Well } from './carcass';
 import { dormer, festoon, ivy, parapet, Skin } from './details';
 
 interface Body {
@@ -414,8 +414,8 @@ const fashion: Design = c => {
     for (let i = 0; i <= 44; i++) b.box(0.025, 0.92, 0.025, 0x2c3331, -W * 0.465 + i * W * 0.93 / 44, CEILING + 0.15, 0.78);
     for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) b.box(i % 2 ? 0.42 : 0.66, 0.42, 0.07, 0xf6eedd, s * (half - (i % 2 ? 0.2 : 0.32)), CEILING + 0.28 + i * 0.47, 0.02); b.box(0.05, 0.05, 0.8, 0x2c3331, s * W * 0.465, CEILING + 1.06, 0.4); }
   });
-  awning(c, 0.3, c.door[0] - 0.3, 2.94, blush, 0xf6e6d8, 0.95); awning(c, c.door[1] + 0.3, W - 0.3, 2.94, blush, 0xf6e6d8, 0.95);
-  c.title(c.def.theme.sign, 3.13, { high: 0.38, wide: W * 0.7, color: 0xf3d38c, side: 0x9a7332, face: 'serif', gap: 14 });
+  awning(c, 0.3, c.door[0] - 0.3, 2.78, blush, 0xf6e6d8, 0.95); awning(c, c.door[1] + 0.3, W - 0.3, 2.78, blush, 0xf6e6d8, 0.95);
+  c.title(c.def.theme.sign, 2.98, { high: 0.34, wide: W * 0.7, color: 0xf3d38c, side: 0x9a7332, face: 'serif', gap: 14 });
   // A needle and its thread, as tall as a person.
   const nx = W + 0.25; b.box(0.05, 0.05, 1.2, 0x2c3331, nx, 6.4, FRONT + 0.6); b.cyl(0.06, 0.015, 1.9, 0xd7dcdb, nx, 4.4, FRONT + 1.1, { seg: 8 }); b.torus(0.12, 0.035, 0xd7dcdb, nx, 6.4, FRONT + 1.1, { sy: 1.5, ry: Math.PI / 2 }); b.cyl(0.2, 0.2, 0.42, 0xb84f5c, nx, 5.6, FRONT + 0.62, { seg: 12 }); for (const h of [5.54, 6.0]) b.cyl(0.26, 0.26, 0.07, 0xb98a58, nx, h, FRONT + 0.62, { seg: 12 });
   if (open) ivy(b, -OUT - 0.02, -D * 0.5, -Math.PI / 2, 4, 4, c.rand);
@@ -664,11 +664,11 @@ const COLOURS: Record<string, [trim: number, roof: number, accent: number]> = {
 const SMOOTH = new Set(['burger', 'arcade', 'petrol', 'electronics', 'cinema', 'boba']);
 
 /** The building round a business. `wide` and `deep` are the size of the room inside it. */
-export function buildExterior(def: BusinessDef, wide: number, deep: number, level: number, owned: boolean): { group: THREE.Group; far: THREE.Group } | undefined {
+export function buildExterior(def: BusinessDef, wide: number, deep: number, level: number, owned: boolean, wells?: Well[]): { group: THREE.Group; far: THREE.Group } | undefined {
   const design = DESIGNS[def.id]; if (!design) return;
   const [trim, roofColor, accent] = COLOURS[def.id];
   const pal: House = { w: wide, d: deep, floors: 1, roof: 'gable', wall: 0xf0e0bd, trim, roofColor, accent, ground: 'shop', seed: 1, footing: 0.4 };
-  const c = new Carcass(def, wide, deep, level, owned, pal);
+  const c = new Carcass(def, wide, deep, level, owned, pal, wells);
   if (!SMOOTH.has(def.id)) c.skin(roofColor, Skin.Tiles);
   design(c);
   if (def.id === 'pizza' || def.id === 'boba') festoon(c.b, c.lit, -0.3, 3.3, FRONT + 1.3, wide + 0.3, 3.3, FRONT + 1.3, 0.22, 0.6);

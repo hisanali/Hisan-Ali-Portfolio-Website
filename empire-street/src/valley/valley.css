@@ -39,4 +39,8 @@
   .vl-places { grid-area: 3 / 1; flex-direction: row; overflow: auto hidden; padding: 10px 12px calc(14px + var(--safe-b, 0px)); }
   .vl-places button { padding: 9px 13px; } .vl-places span { display: none; } .vl-places button::before { grid-row: 1; }
 }
+/* Where the menu stands in a column down the right, the buttons keep clear of it. */
+@media (min-width: 681px) and (max-width: 959px) and (min-height: 461px) { .vl-modes { right: calc(76px + var(--safe-r, 0px)); bottom: calc(18px + var(--safe-b, 0px)); } }
+.vl-car .vl-seat, .vl-car[data-seat='true'] .vl-wheel { display: none; } .vl-car .vl-seat, .vl-car .vl-wheel { font-style: normal; line-height: 0; }
+.vl-car[data-seat='true'] .vl-seat { display: block; }
 @media (max-height: 460px) { .vl-modes { flex-direction: row; } .vl-guide { max-width: 40vw; } }

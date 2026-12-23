@@ -20,6 +20,7 @@ import type { HudHost } from '../ui/hud-core';
 import type { Player } from '../world/actors';
 import { type Ctx, Site } from '../world/site';
 import type { Lot, Lots } from './lots';
+import { Upstairs } from './upstairs';
 import { overlap, pushOut, solid, type Solid } from './solids';
 
 const KEY = 'empire-valley-shops';
@@ -53,6 +54,8 @@ export class Shops extends Empire implements HudHost {
   private vehicles: THREE.Mesh[] = [];
   private marker: THREE.Mesh; private pointer = document.createElement('div'); private proj = new THREE.Vector3();
   private blocks: Solid[] = [];
+  /** The floors above the shops near the player. */
+  private readonly floors = new Map<Site, Upstairs>();
 
   constructor(private around: Surroundings, readonly lots: Lots, floatLayer: HTMLElement, params: URLSearchParams) {
     super();
@@ -95,12 +98,13 @@ export class Shops extends Empire implements HudHost {
     let save: SaveData | undefined;
     if (!params.has('fresh')) try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (raw) save = migrate(raw); } catch { /* start afresh */ }
     save ??= freshSave();
-    // For looking round: ?own=all or ?own=bakery,gym opens shops fully fitted out, ?cash=5000 fills the till.
-    const own = params.get('own'), cash = Number(params.get('cash'));
+    // For looking round: ?own=all or ?own=bakery,gym opens shops fully fitted out, ?floors=2 adds the
+    // storeys above them, ?cash=5000 fills the till.
+    const own = params.get('own'), floors = Math.min(2, Number(params.get('floors')) || 0), cash = Number(params.get('cash'));
     if (own) for (const def of BUSINESSES) {
       if (own !== 'all' && !own.split(',').includes(def.id)) continue;
       const s = save.sites[def.id];
-      s.owned = true;
+      s.owned = true; if (floors) s.upgrades.upperFloors = floors;
       for (const q of [...def.stations, ...def.staff]) if (q.unlock) s.unlocked[q.id] = true;
       if (def.shell.expand) s.unlocked[def.shell.expand.id] = true;
       if (own === 'all') save.lifetime = Math.max(save.lifetime, 25e12);
@@ -110,7 +114,8 @@ export class Shops extends Empire implements HudHost {
   }
   persist() {
     for (const s of this.sites) s.persist();
-    this.save.pos.x = this.player.x; this.save.pos.z = this.player.z; this.save.lastSeen = Date.now();
+    const out = this.player.shopExit ?? this.player;
+    this.save.pos.x = out.x; this.save.pos.z = out.z; this.save.lastSeen = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
     this.around.leaving();
   }
@@ -182,6 +187,7 @@ export class Shops extends Empire implements HudHost {
         out.push(solid(c.x, c.z, (o.x1 - o.x0) / 2, (o.z1 - o.z0) / 2, lot.place.turn));
       }
     }
+    for (const f of this.floors.values()) f.solids(out);
     for (const mesh of this.vehicles) { const b = this.box(mesh); if (Math.hypot(b.x - x, b.z - z) < 6) out.push(b); }
     return out;
   }
@@ -202,6 +208,28 @@ export class Shops extends Empire implements HudHost {
     for (const other of this.vehicles) if (other !== mesh && overlap(me, this.box(other), 0.15)) return true;
     return false;
   };
+
+  // ---- upstairs ----------------------------------------------------------------------------------
+  /** The storeys the player is up among, if they are on a shop's stairs or above them. */
+  get above() { for (const f of this.floors.values()) if (f.busy) return f; return undefined; }
+  /** Take a step on the stairs or upstairs. False on the ground. */
+  climb(dt: number) {
+    const on = this.above;
+    if (on) return on.step(dt);
+    for (const f of this.floors.values()) if (f.step(dt)) return true;
+    return false;
+  }
+  /** Open and close upper floors as the player comes and goes. */
+  private tendFloors(dt: number) {
+    const p = this.player;
+    for (const s of this.sites) {
+      const lot = s.lot as Lot, off = Math.hypot(lot.x - p.x, lot.z - p.z) - lot.r;
+      let f = this.floors.get(s);
+      if (f && off > ROOMS_NEAR + 14) { f.dispose(); this.floors.delete(s); continue; }
+      if (!f && off < ROOMS_NEAR && s.owned && s.upgradeLevel('upperFloors') > 0) this.floors.set(s, f = new Upstairs(s, lot, { stage: this.stage, input: this.input, player: p, save: this.save }));
+      f?.tend(dt, this.time);
+    }
+  }
 
   // ---- each step ---------------------------------------------------------------------------------
   time = 0;
@@ -224,14 +252,15 @@ export class Shops extends Empire implements HudHost {
   // ---- drawing -----------------------------------------------------------------------------------
   drawBefore(dt: number) {
     const p = this.player, eye = this.stage.camera.position;
-    for (const { lot } of this.sites) {
-      const l = lot as Lot | undefined;
+    this.tendFloors(dt);
+    for (const s of this.sites) {
+      const l = s.lot as Lot | undefined;
       if (!l?.cutaway) continue;
       const off = Math.hypot(l.x - p.x, l.z - p.z) - l.r;
       l.settle(Math.min(off, Math.hypot(l.x - eye.x, l.z - eye.z) - l.r) > ROOMS_NEAR);
       if (off > 30) continue;
       const e = l.place.toLocal(eye);
-      l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase);
+      l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase, this.floors.get(s)?.storey ?? 0);
     }
     const film = this.save.clock * ECON.day.length;
     for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 60) s.drawEquipment(this.time, film, false);
@@ -241,6 +270,7 @@ export class Shops extends Empire implements HudHost {
   draw(dt: number) {
     for (const c of this.around.riders()) this.around.chars.draw(c.x - Math.sin(c.rot) * 0.2, c.y + 0.49, c.z - Math.cos(c.rot) * 0.2, c.rot, c.rider!, RIDING);
     for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90) s.draw(dt);
+    for (const f of this.floors.values()) f.draw(this.around.chars);
     if (this.powerSite) { const m = this.powerSite.worldMeter(); this.bubbles.draw(m.x, this.around.ground(m.x, m.z) + 2.25, m.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08); }
   }
   drawAfter(dt: number) {

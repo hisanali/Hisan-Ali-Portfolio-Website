@@ -42,8 +42,11 @@ export interface Ground {
   sill?: number; sides?: number; back?: number; glazing?: number;
 }
 
+/** An opening in a floor for the stairs, in the shop's own frame from its front left corner. */
+export interface Well { x0: number; x1: number; z0: number; z1: number }
+
 export class Carcass {
-  readonly b = new Lean(); readonly lit = new Builder(); readonly glass = new Builder();
+  readonly b = new Lean(); /** What stands on the roof, cleared while someone is up there among the real tables. */ readonly plants = new Lean(); readonly lit = new Builder(); readonly glass = new Builder();
   /** Stands in the openings when the rooms behind them are too far off to draw. */
   readonly blind = new Builder(); readonly blindLit = new Builder();
   readonly wide: number; readonly long: number;
@@ -52,7 +55,7 @@ export class Carcass {
   private words: THREE.BufferGeometry[] = [];
   private seed = 7;
 
-  constructor(readonly def: BusinessDef, readonly W: number, readonly D: number, readonly level: number, readonly owned: boolean, readonly pal: House) {
+  constructor(readonly def: BusinessDef, readonly W: number, readonly D: number, readonly level: number, readonly owned: boolean, readonly pal: House, readonly wells: Well[] = []) {
     this.wide = W + OUT * 2; this.long = D + FRONT + OUT;
     this.door = [def.shell.door[0] - 0.24, def.shell.door[1] + 0.24];
   }
@@ -61,7 +64,7 @@ export class Carcass {
   skin(color: number, skin: Skin) { for (const c of [color, shade(color, -0.08), shade(color, -0.14)]) this.skins.push([c, skin]); return color; }
 
   private open(x: number, y: number, z: number, ry: number, f: () => void) {
-    const all = [this.b, this.lit, this.glass, this.blind, this.blindLit];
+    const all = [this.b, this.plants, this.lit, this.glass, this.blind, this.blindLit];
     for (const p of all) p.push(x, y, z, ry);
     f();
     for (const p of all) p.pop();
@@ -169,9 +172,15 @@ export class Carcass {
       for (let i = 0; i < 3; i++) windowPane(b, this.lit, u(W * (0.12 + 0.17 * i)), 1.5, 0, 0.9, 1, this.pal, 0.2 + this.rand() * 0.6);
     });
     // The floor above, seen from under it, and the plinth the walls stand on.
-    b.box(W + OUT, 0.16, D + 0.5, shade(g.trim, 0.1), W / 2, CEILING, -D / 2 - 0.1);
+    this.slab(-OUT / 2, W + OUT / 2, -D - 0.35, 0.15, CEILING, 0.16, shade(g.trim, 0.1), this.wells[0]);
     for (const x of [-OUT, W + OUT]) b.box(0.1, 0.34, this.long - 0.02, shade(sides, -0.28), x, -0.08, (FRONT - D - OUT) / 2);
     b.box(this.wide + 0.06, 0.34, 0.1, shade(back, -0.28), W / 2, -0.08, -D - OUT);
+  }
+  /** A floor with the stairs left open. */
+  private slab(x0: number, x1: number, z0: number, z1: number, y: number, tall: number, color: number, well?: Well) {
+    const piece = (a: number, c: number, d: number, e: number) => { if (c - a > 0.01 && e - d > 0.01) this.b.box(c - a, tall, e - d, color, (a + c) / 2, y, (d + e) / 2); };
+    if (!well) return piece(x0, x1, z0, z1);
+    piece(x0, x1, z0, well.z0); piece(x0, x1, well.z1, z1); piece(x0, well.x0, well.z0, well.z1); piece(well.x1, x1, well.z0, well.z1);
   }
   serviceDoor(x: number) {
     const { b } = this;
@@ -186,12 +195,23 @@ export class Carcass {
   /** The walls of one storey above the ground floor, with rows of windows. Returns its top. */
   storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes>> = {}) {
     const color = (s: Side) => s === 'front' ? walls.front : s === 'back' ? walls.back ?? walls.sides ?? walls.front : walls.sides ?? walls.front;
-    for (const s of ['front', 'back', 'west', 'east'] as const) { this.wall(s, y, y + tall, color(s)); const r = rows[s]; if (r) this.row(s, y, r); }
+    for (const s of ['front', 'back', 'west', 'east'] as const) { this.wall(s, y, y + tall, color(s)); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
     return y + tall;
   }
   row(side: Side, y: number, p: Panes) {
     const [from, to] = this.extent(side), a = p.from ?? from + 0.4, c = p.to ?? to - 0.4;
     this.on(side, u => { for (let i = 0; i < p.n; i++) windowPane(this.b, this.lit, u(a + (c - a) * (i + 0.5) / p.n), y + (p.up ?? 0.95), 0, p.w, p.h, this.pal, this.rand(), p); });
+  }
+  /** The same windows from inside the room. */
+  private panes(side: Side, y: number, p: Panes) {
+    const [from, to] = this.extent(side), a = p.from ?? from + 0.4, c = p.to ?? to - 0.4, thick = side === 'front' ? FRONT + INNER_FRONT : OUT - INNER, { b } = this;
+    this.on(side, u => {
+      for (let i = 0; i < p.n; i++) {
+        const x = u(a + (c - a) * (i + 0.5) / p.n), at = y + (p.up ?? 0.95), z = -thick;
+        b.box(p.w + 0.2, p.h + 0.2, 0.05, this.pal.trim, x, at - 0.1, z - 0.02); b.box(p.w, p.h, 0.02, 0xa9cdd2, x, at, z - 0.05);
+        b.box(0.05, p.h, 0.03, this.pal.trim, x, at, z - 0.062); b.box(p.w, 0.05, 0.03, this.pal.trim, x, at + p.h * 0.55, z - 0.063); b.box(p.w + 0.36, 0.07, 0.2, this.pal.trim, x, at - 0.17, z - 0.09);
+      }
+    });
   }
   /** A ledge all the way round. */
   band(y: number, tall: number, out: number, color: number, r = 0.03) { this.top(y, () => this.b.box(this.wide + out * 2, tall, this.long + out * 2, color, 0, 0, 0, { r })); }
@@ -208,10 +228,10 @@ export class Carcass {
     });
   }
   /** A flat roof with a wall round it. Once the top floor is open it is fitted out as a garden. */
-  flat(y: number, tall: number, wall: number, cap: number, deck = 0xb9a88c) {
+  flat(y: number, tall: number, wall: number, cap: number, deck = 0xb9a88c, well?: Well) {
+    this.slab(-OUT + 0.15, this.W + OUT - 0.15, -this.D - OUT + 0.15, FRONT - 0.15, y - 0.04, 0.12, deck, well);
     this.top(y, () => {
       const { b, wide, long } = this;
-      b.box(wide - 0.3, 0.12, long - 0.3, deck, 0, -0.04, 0);
       for (const s of [-1, 1]) {
         b.box(wide, tall, 0.24, wall, 0, 0, s * (long / 2 - 0.12)); b.box(0.24, tall, long - 0.48, wall, s * (wide / 2 - 0.12), 0, 0);
         b.box(wide + 0.12, 0.1, 0.36, cap, 0, tall, s * (long / 2 - 0.12)); b.box(0.36, 0.1, long - 0.6, cap, s * (wide / 2 - 0.12), tall, 0);
@@ -220,9 +240,9 @@ export class Carcass {
   }
   /** The roof as a place to sit, for a shop with its top floor open. */
   garden(y: number, wall: number, cap: number) {
-    this.flat(y, 0.72, wall, cap, 0xb58a5e);
+    this.flat(y, 0.72, wall, cap, 0xb58a5e, this.wells[1]);
     this.top(y, () => {
-      const { b, wide, long } = this;
+      const { plants: b, wide, long } = this;
       for (let i = 0, n = Math.round(wide / 1.9); i < n; i++) for (const s of [-1, 1]) if (s < 0 || i % 2) {
         const x = (i + 0.5) * wide / n - wide / 2, z = s * (long / 2 - 0.62);
         b.box(1.5, 0.46, 0.56, 0x8a6242, x, 0.08, z, { r: 0.03 });
@@ -255,6 +275,7 @@ export class Carcass {
       const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = m.receiveShadow = shadow; if (mat === nightLens) m.renderOrder = 2; g.add(m); return m;
     };
     add(group, texture(this.b.geometry(), this.skins), wallMaterial, 'shop-building', true);
+    if (!this.plants.empty) add(group, texture(this.plants.geometry(), this.skins), wallMaterial, 'roof-garden', true);
     if (!this.lit.empty) add(group, this.lit.geometry(), nightLens, 'shop-lights', false);
     if (this.words.length) {
       let n = 0, m = 0; for (const g of this.words) { n += g.attributes.position.count; m += g.index!.count; }

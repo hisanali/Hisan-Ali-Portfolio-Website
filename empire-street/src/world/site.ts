@@ -1210,8 +1210,8 @@ export class Site {
   }
 
   private stairBlock?: AABB;
-  stairRoute(world?: AABB) {
-    this.stairBlock=world && this.place ? this.place.boxIn(world) : world;
+  stairRoute(box?: AABB, local=false) {
+    this.stairBlock=box && this.place && !local ? this.place.boxIn(box) : box;
     this.refreshRoutes();
   }
 
