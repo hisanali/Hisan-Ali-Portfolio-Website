@@ -8,7 +8,7 @@ import { onBeachSeat, restById, restExit, type RestSpot } from '../config/rest';
 import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { ECON } from '../config/economy';
-import { TRAY_TABLE_Y } from '../gfx/characters';
+import { burgerHold, TRAY_TABLE_Y } from '../gfx/characters';
 import { placeRoadCar } from '../world/street';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
@@ -1067,8 +1067,9 @@ export class OnlineRoom {
         if (!item) { item = { kind, slot: this.pool.alloc(kind) }; this.held.set(id, item); }
         const [x, y, z, rot, look] = shown;
         const table = pose.mealTray && pose.sitting;
-        const front = table ? 0.68 : look.scale * 0.46;
-        const itemY = table ? TRAY_TABLE_Y : y + look.scale * (pose.sitting ? 0.68 : 0.74);
+        const burger=kind==='burger'&&!pose.sitting&&!pose.mealTray&&!pose.groceryBasket;
+        const front = table ? 0.68 : look.scale * (burger?burgerHold.front:.46);
+        const itemY = table ? TRAY_TABLE_Y : y + look.scale * (pose.sitting ? 0.68 : burger?burgerHold.height:.74);
         this.pool.set(kind, item.slot, x + Math.sin(rot) * front, itemY, z + Math.cos(rot) * front, rot);
       }
     }

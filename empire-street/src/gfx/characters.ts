@@ -9,7 +9,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {cabin,seatZ} from './car-seats';
 import { picnicBag } from './beach-picnic';
 import { itemGeometry } from './items';
-import { AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
+import { HANDLE, AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
@@ -160,8 +160,8 @@ export const PLAYER_LOOK: Look = {
 const HIP = 0.56;
 const HIP_X = 0.1;
 const THIGH = 0.26;
-const SHOULDER_X = 0.22;
-const SHOULDER_Y = 0.38;
+const SHOULDER_X = 0.191;
+const SHOULDER_Y = 0.354;
 const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
@@ -169,7 +169,7 @@ export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
-  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
 
@@ -188,6 +188,8 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true }, { name: 'hazelHead', per: 1, shadow: true }, { name: 'umberHead', per: 1, shadow: true },
   { name: 'sunhat', per: 1, shadow: true }, { name: 'swimcap', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
+  { name:'grasp',per:2,shadow:false }, {name:'supportL',per:1,shadow:false},
+  { name:'supportR',per:1,shadow:false }, {name:'forearm',per:2,shadow:false},
   { name: 'armU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
   { name: 'legU', per: 2, shadow: true }, { name: 'legL', per: 2, shadow: true }, { name: 'shoe', per: 2, shadow: false },
   { name: 'scalp', per: 1, shadow: true }, { name: 'fringe', per: 1, shadow: false }, { name: 'bob', per: 1, shadow: true },
@@ -367,6 +369,30 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       drape(b,[[-.171,.041,.041],[-.137,.048,.05],[-.115,.063,.064],[-.091,.062,.064],[-.04,.067,.069],[.004,.057,.057],[.042,0,0]],W);
       b.cyl(.054,.049,.04,0xcabfb4,0,-.17,0,{seg:12});
       break;
+    case 'forearm':
+      drape(b,[[-.18,.031,.034],[-.08,.044,.043],[0,.043,.042],[.035,0,0]],W);
+      break;
+    case 'grasp':
+      // A hollow grip around the local Z axis. Rotate the same grip onto the wheel rim.
+      b.sphere(.04,W,0,.032,-.006,{sx:1.12,sy:.54,sz:1.12});
+      for(let i=0;i<4;i++){
+        const z=(i-1.5)*.019;
+        cord(b,[[.016,.036,z],[.034,.019,z],[.035,-.012,z],[.012,-.032,z],[-.006,-.031,z]],.011,W,.81,6);
+      }
+      cord(b,[[-.021,.033,-.021],[-.036,.005,-.027],[-.024,-.026,-.015]],.016,W,.76,6);
+      break;
+    case 'supportL':
+    case 'supportR': {
+      const side=name==='supportL'?-1:1;
+      b.sphere(.044,W,0,-.019,0,{sx:1.14,sy:.53,sz:1.13});
+      for(let i=0;i<4;i++){
+        const z=(i-1.5)*.019;
+        cord(b,[[0,-.021,z],[-side*.047,-.016,z],[-side*(.075+.01*Math.sin(i)),-.009,z]],.011,W,.76,5);
+      }
+      b.sphere(.011, W,side*.061,.046,.027);
+      cord(b,[[side*.022,-.022,.014],[side*.053,.003,.021],[side*.061,.046,.027]],.016,W,.74,6);
+      break;
+    }
     case 'hand': {
       drape(b,[[-.22,.025,.031],[-.17,.033,.034],[-.08,.044,.043],[0,.043,.042],[.035,0,0]],W);
       b.sphere(.037,W,0,-.204,0,{sx:.71,sy:1.3,sz:1.18});
@@ -505,6 +531,30 @@ const col = new THREE.Color();
 function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number, pz: number, rx: number, ry: number, rz: number) {
   local.compose(p.set(px, py, pz), q.setFromEuler(e.set(rx, ry, rz)), s.set(1, 1, 1));
   return out.multiplyMatrices(parent, local);
+}
+
+export const burgerHold={height:.95,front:.38};
+const palm=new THREE.Matrix4(),shoulder=new THREE.Vector3(),wrist=new THREE.Vector3();
+const bend=new THREE.Vector3(),axis=new THREE.Vector3(),pole=new THREE.Vector3();
+const downArm=new THREE.Vector3(0,-1,0),along=new THREE.Vector3();
+function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,length:number,scale:number,width:number){
+  along.subVectors(end,start);
+  const stretch=along.length()/length;
+  matrix.compose(start,q.setFromUnitVectors(downArm,along.normalize()),s.set(scale*width,stretch,scale*width));
+}
+// Solve in world space so leaning, steering, banking and individual proportions
+// move the elbows without displacing the contact point.
+function reachGrip(side:number,scale:number){
+  axis.subVectors(wrist,shoulder);
+  const distance=axis.length();
+  axis.normalize();
+  pole.set(side*.52,-1,-.32).transformDirection(root);
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+  const upper=Math.max(.22*scale,distance*.562), fore=Math.max(.174*scale,distance*.446);
+  const mid=(distance*distance+upper*upper-fore*fore)/(2*Math.max(.001,distance));
+  bend.copy(shoulder).addScaledVector(axis,mid).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-mid*mid)));
+  sleeve(joint,shoulder,bend,UPPER,scale,.91);
+  sleeve(lower,bend,wrist,.165,scale,1);
 }
 
 export interface Pose {
@@ -707,7 +757,7 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const kit=!!look.kit;
@@ -906,21 +956,33 @@ export class CharacterRenderer {
       let upper: number;
       let elbow: number;
       let splay: number;
-      if (cycling) {
-        // Solve the two arm segments to the moving grip in shoulder coordinates.
-        const steer = pose.steer ?? 0;
-        const gripX = side * .244 * Math.cos(steer) - .082 * Math.sin(steer) - side * SHOULDER_X;
-        const gripZ = STEER_Z - side * .244 * Math.sin(steer) - .082 * Math.cos(steer) + .055;
-        const gripY = 1.011 - HIP - SADDLE_LIFT;
-        const forward = -gripY * Math.sin(lean) + gripZ * Math.cos(lean);
-        const up = gripY * Math.cos(lean) + gripZ * Math.sin(lean) - SHOULDER_Y;
-        const distance2 = gripX * gripX + forward * forward + up * up;
-        const forearm = .218;
-        elbow = -Math.acos(THREE.MathUtils.clamp((distance2 - UPPER * UPPER - forearm * forearm) / (2 * UPPER * forearm), -1, 1));
-        const armDown = UPPER + forearm * Math.cos(elbow);
-        splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
-        upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
-      } else if(pose.umbrella && side===1){
+      const driving=pose.carSeat==='driver';
+      const burger=pose.carrying&&pose.heldItem==='burger'&&!sitting&&!pose.groceryBasket&&!pose.mealTray;
+      if(cycling||driving||burger){
+        shoulder.set(side*SHOULDER_X*width,SHOULDER_Y,.022).applyMatrix4(body);
+        if(cycling){
+          xform(palm,root,0,HANDLE.y-SADDLE_LIFT,STEER_Z+.055,0,pose.steer??0,0);
+          xform(palm,palm,side*HANDLE.x,0,HANDLE.z-STEER_Z-HANDLE.length/2,0,0,0);
+          wrist.set(0,.024,-.038).applyMatrix4(palm);
+        }else if(driving){
+          xform(palm,root,side*.143/sc,HIP+(1.02-cabin.hip)/sc,(.34-seatZ(0))/sc,-Math.PI/2-.37,0,0);
+          palm.scale(s.setScalar(1/sc));
+          wrist.set(0,.035,-.024).applyMatrix4(palm);
+        }else{
+          palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
+          xform(palm,palm,side*.143/sc,burgerHold.height,burgerHold.front,0,0,0);
+          wrist.set(side*.019,-.02,-.034).applyMatrix4(palm);
+        }
+        reachGrip(side,sc);
+        const skin=kit?0xd58f65:dressed?0xf0a77f:look.skin;
+        this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
+        this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower);
+        if(!burger&&side<0)xform(palm,palm,0,0,0,0,Math.PI,0);
+        this.add(burger?(side<0?'supportL':'supportR'):'grasp',skin,palm);
+        (side>0?rightHand:leftHand)?.setFromMatrixPosition(palm);
+        continue;
+      }
+      if(pose.umbrella && side===1){
         upper=-.19; elbow=-1.48; splay=.05;
       } else if (pose.wave) {
         const raised = side === pose.wave;
@@ -943,8 +1005,8 @@ export class CharacterRenderer {
         elbow = pose.water === 'jump' ? -.28 : -.45 - .8 * Math.sin(lift*Math.PI);
         splay = side * .32;
       } else if (pose.carSeat) {
-        upper = pose.carSeat === 'driver' ? -1.01 : -.30;
-        elbow = pose.carSeat === 'driver' ? -.66 : -1.12;
+        upper = -.30;
+        elbow = -1.12;
         splay = side * .08;
       } else if (pose.passenger) {
         upper = -0.66;
@@ -1051,7 +1113,7 @@ export class CharacterRenderer {
         elbow += (-0.28 - elbow) * weight;
         splay += (-side * 0.35 - splay) * weight;
       }
-      xform(joint, body, side * SHOULDER_X * (cycling?1:width), SHOULDER_Y, 0, upper, 0, splay);
+      xform(joint, body, side * SHOULDER_X * width, SHOULDER_Y, 0, upper, 0, splay);
       joint.scale(s.set(.84,1,.87));
       this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
       joint.scale(s.set(1/.84,1,1/.87));

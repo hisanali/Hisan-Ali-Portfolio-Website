@@ -9,7 +9,7 @@ import { ECON, playerCarry, playerSpeed } from '../config/economy';
 import type { ItemKind } from '../config/types';
 import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
 import { AXLES, WHEEL_HEIGHT } from '../gfx/bicycle';
-import { PLAYER_LOOK, TRAY_TABLE_Y } from '../gfx/characters';
+import { burgerHold, PLAYER_LOOK, TRAY_TABLE_Y } from '../gfx/characters';
 import { CarryStack, ItemPool } from '../gfx/items';
 import type { Input } from '../core/input';
 import { type AABB, type NavGrid, resolveCircle } from './nav';
@@ -188,6 +188,8 @@ export class Actor {
     if (this.passenger) return out.set(this.x, this.y + 0.81*s, this.z);
     if (this.cycling && this.rearOccupied) return out.set(this.x + Math.sin(this.rot)*.50*s, this.y+.94*s, this.z + Math.cos(this.rot)*.50*s);
     if (this.cycling) return out.set(this.x - Math.sin(this.rot)*0.43*s, this.y + 0.64*s, this.z - Math.cos(this.rot)*0.43*s);
+    if(!this.sitting&&!this.mealTray&&!this.groceryBasket&&this.stack.items[0]?.kind==='burger')
+      return out.set(this.x+Math.sin(this.rot)*burgerHold.front*s,this.y+burgerHold.height*s,this.z+Math.cos(this.rot)*burgerHold.front*s);
     const h = this.sitting ? 0.68 : 0.74;
     return out.set(this.x + Math.sin(this.rot) * 0.46 * s, this.y + h * s, this.z + Math.cos(this.rot) * 0.46 * s);
   }
@@ -252,7 +254,7 @@ export class Actor {
         pose.reach = 0.78 + 0.07 * Math.sin(this.phase);
         this.kiteHand ??= new THREE.Vector3();
       }
-      pose.heldItem = chars.recording ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
+      pose.heldItem = chars.recording || this.stack.items[0]?.kind==="burger" ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.lying = this.lying;
       pose.lap = this.restSpot?.kind === 'fishing' || this.restSpot?.kind === 'lake' || !!this.cabin || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living' || !!this.trainExit || this.restSpot?.kind === 'toilet';

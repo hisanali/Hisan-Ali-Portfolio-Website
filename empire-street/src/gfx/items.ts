@@ -705,13 +705,14 @@ export class CarryStack {
     let y = baseY;
     let px = baseX;
     let pz = baseZ;
+    const anchored=!basket && this.items[0]?.kind==="burger";
     for (let i = 0; i < this.items.length; i++) {
       const it = this.items[i];
       // Each item chases the one below it, which makes tall stacks sway when turning.
-      const k = Math.min(1, dt * (30 - Math.min(i, 14) * 1.2));
+      const k = anchored?1:Math.min(1, dt * (30 - Math.min(i, 14) * 1.2));
       it.x += (px - it.x) * k;
       it.z += (pz - it.z) * k;
-      it.y += (y - it.y) * Math.min(1, dt * 22);
+      it.y += (y - it.y) * (anchored?1:Math.min(1, dt * 22));
       if (it.pass) {
         it.pass.elapsed += dt;
         const t = Math.min(1, it.pass.elapsed / 0.42), from = it.pass.origin;

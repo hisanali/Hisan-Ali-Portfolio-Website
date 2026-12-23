@@ -106,15 +106,18 @@ export function bicycleFrame(b: Builder) {
   b.cyl(0.091, 0.091, 0.035, steel, 0.05, 0.3225, 0.075, { rz: Math.PI / 2, seg: 12 });
 }
 
+export const HANDLE={x:.244,y:1.01,z:.442,length:.096};
+
 /** The fork and grips turn together around the head tube. */
 export function bicycleFork(b: Builder) {
   const stem = [0, 0.73, STEER_Z];
   for (const side of [-1, 1]) tube(b, stem, [side * 0.051, WHEEL_HEIGHT, AXLES[1]], 0.021, paint);
   tube(b, [0, .82, .369], [0, FRONT_LAMP.y, .49], .019, steel);
   tube(b, [0, FRONT_LAMP.y, .47], [0, FRONT_LAMP.y, FRONT_LAMP.z], .076, tyre);
-  tube(b, stem, [0, 1.01, 0.34], 0.022, steel);
-  tube(b, [-0.25, 1.01, 0.34], [0.25, 1.01, 0.34], 0.017, steel);
-  for (const side of [-1, 1]) tube(b, [side * 0.244, 1.01, 0.34], [side * 0.244, 1.012, 0.255], 0.025, tyre);
+  const {x,y,z,length}=HANDLE;
+  tube(b, stem, [0,y,z], .022, steel);
+  tube(b, [-x,y,z], [x,y,z], .017, steel);
+  for(const side of [-1,1])tube(b,[side*x,y,z],[side*x,y,z-length],.025,tyre);
 }
 
 export function bicycleWheel(b: Builder) {
