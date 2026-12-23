@@ -23,9 +23,9 @@ export function buildCity(scene, T) {
   const mats = {
     sett: patchWet(std('sett', { normalScale: new THREE.Vector2(1.2, 1.2) })),
     plaster: patch(std('plaster')), brick: patch(std('brick')), stone: patch(std('stone', { normalScale: new THREE.Vector2(0.7, 0.7) })), wood: patch(std('wood')),
-    iron: patch(std('iron', { metalness: 0.25 })), tile: patch(std('tile')),
+    iron: patch(std('iron', { metalness: 0.25, side: THREE.DoubleSide })), tile: patch(std('tile', { side: THREE.DoubleSide })),
     cloth: patch(std('cloth', { side: THREE.DoubleSide }), { key: 'cloth', wind: true, wrap: '0.75' }),
-    plain: patch(std('plain')), metal: patch(std('plain', { metalness: 0.65, roughness: 0.75 })),
+    plain: patch(std('plain')), metal: patch(std('plain', { metalness: 0.65, roughness: 0.75, side: THREE.DoubleSide })),
     sign: patch(new THREE.MeshStandardMaterial({ map: T.sign, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: T.sign, emissiveIntensity: 0.10 })),
     glass: patch(std('plain', { roughness: 0.32 }), { key: 'glaze' }),
     window: patch(std('plain', { roughness: 0.12 }), HOUSE),
@@ -97,11 +97,14 @@ export function buildCity(scene, T) {
       K.quad('iron', [x - 0.2, y + h + 0.39, z], [x + w + 0.2, y + h + 0.39, z], [x + w + 0.2, y + h + 0.04, z + 0.55], [x - 0.2, y + h + 0.04, z + 0.55], [0, 0, w / 2, 0.3], 0x4a4038);
     }
   }
+  const tuft = new THREE.Color(), LEAF = new THREE.Color(0xe6ecd0);
   function plants(x, y, z, w, n) {
     for (let i = 0; i < n; i++) {
       const px = x + r() * w, c = r.pick([0x3d5230, 0x4a6238, 0x2f4429, 0x5b6a3a]), l = r.range(0.2, 0.42), a = r() * 6.3, dx = Math.cos(a) * 0.16, dz = Math.sin(a) * 0.12 + 0.05;
-      K.quad('cloth', [px - 0.05, y, z], [px + 0.05, y, z], [px + dx + 0.01, y + l, z + dz], [px + dx - 0.05, y + l * 0.9, z + dz], [0, 0, 0.2, 0.6], c, 0.5);
-      K.quad('cloth', [px, y, z - 0.05], [px, y, z + 0.05], [px - dx, y + l * 0.8, z + dz + 0.06], [px - dx * 0.8, y + l * 0.7, z + dz - 0.04], [0, 0, 0.2, 0.6], c, 0.5);
+      // a tuft cut from the leaf sheet: grasses with flowers, or a trailing leafy clump, tinted by the draw
+      const cell = i % 3 ? 3 : 2, W = l * 1.15, h = l * (cell === 3 ? 1.25 : 0.9), cy = Math.cos(a), sy = Math.sin(a) * 0.55, B = K.buf('leaf'), s = B.p.length / 3, u = (cell & 1) * 0.5 + 0.004, v = (cell >> 1) * 0.5 + 0.004, k = 0.492; tuft.set(c).lerp(LEAF, 0.72);
+      for (const [q, b, U0, V0] of [[-0.5, 0, u, v + k], [0.5, 0, u + k, v + k], [0.5, 1, u + k, v], [-0.5, 1, u, v]]) K.vert(B, px + q * W * cy + b * dx * 0.7, y - 0.03 + b * h, z + q * W * sy + b * dz * 0.9, sy * 0.4, 0.75, 0.6, U0, V0, tuft.r * (0.5 + b * 0.5), tuft.g * (0.5 + b * 0.5), tuft.b * (0.5 + b * 0.5), b * 0.6);
+      B.i.push(s, s + 1, s + 2, s, s + 2, s + 3); K.tris += 2;
     }
   }
   function railing(x0, x1, y, z, h = 0.95, c = 0x2b2a2a) {
@@ -116,7 +119,7 @@ export function buildCity(scene, T) {
     const age = (u, v) => { const k = Math.sin(u * w * 7 + ph) * Math.sin(u * w * 17 + ph * 2); return dirt * (1.02 - 0.34 * Math.max(0, k) * v - 0.22 * v * v - 0.12 * Math.sin(u * 5 + v * 9 + ph) ** 2); };
     if (style === 'tin' || style === 'slat') {
       const m = style === 'tin' ? 'iron' : 'wood', tc = d2.pick([0x9a8c80, 0x7d8a88, 0xa8826a]), e = d2.range(0, 0.12), k = 1 / 2;
-      for (const [s0, s1, lift] of [[0, 0.56, 0], [0.5, 1, 0.025]]) for (const q of [1, 0]) { const A = [x - e + (w + e * 2) * s0, y - drop + lift, z + d], B = [x - e + (w + e * 2) * s1, y - drop + lift, z + d], P = [B[0], y + lift, z], Q = [A[0], y + lift, z], uv = [s0 * w * k, 0, s1 * w * k, d * k]; q ? K.quad(m, A, B, P, Q, uv, tc, 0.85) : K.quad(m, B, A, Q, P, uv, 0x4a4440); }
+      for (const [s0, s1, lift] of [[0, 0.56, 0], [0.5, 1, 0.025]]) for (const q of [1, 0]) { const h = lift - (q ? 0 : 0.007), A = [x - e + (w + e * 2) * s0, y - drop + h, z + d], B = [x - e + (w + e * 2) * s1, y - drop + h, z + d], P = [B[0], y + h, z], Q = [A[0], y + h, z], uv = [s0 * w * k, 0, s1 * w * k, d * k]; q ? K.quad(m, A, B, P, Q, uv, tc, 0.85) : K.quad(m, B, A, Q, P, uv, 0x4a4440); }
       for (let i = 0; i <= 3; i++) { const X = x + 0.06 + i * (w - 0.12) / 3; K.tube('wood', [[X, y - 0.04, z], [X, y - drop - 0.03, z + d]], 0.022, 4, 0x4a3828); }
       K.tube('metal', [[x - e, y - drop + 0.005, z + d], [x + w + e, y - drop + 0.03, z + d]], 0.022, 5, 0x3a322c);
     } else {
@@ -154,7 +157,7 @@ export function buildCity(scene, T) {
   }
 
   // ---------------------------------------------------------------- one building
-  function building(w, floors, kind, yaw, { pass = null, D = 7, noShop = false } = {}) {
+  function building(w, floors, kind, yaw, { pass = null, D = 7, noShop = false, tuck = 0 } = {}) {
     const S = { mat: r.pick(['plaster', 'plaster', 'plaster', 'brick', 'plaster', 'wood']), col: r.pick(PLASTER), wood: r.pick(WOODS), paint: r.pick(PAINT) };
     if (S.mat === 'brick') S.col = r.pick([0xb8a090, 0xa88c80, 0xc4a890]); if (S.mat === 'wood') S.col = r.pick([0x8a6a50, 0x6f6458, 0x7a5540]);
     const GH = 3.35 + r() * 0.3, FH = 2.85, uo = r() * 6, top = GH + (floors - 1) * FH;
@@ -243,7 +246,7 @@ export function buildCity(scene, T) {
     }
     // ---- sides, roof
     const sideC = new THREE.Color(S.col).multiplyScalar(0.72);
-    if (floors > 1) { K.quad(S.mat, [0, GH, -D], [0, GH, jet], [0, top, jet], [0, top, -D], [0, 0, 1.2, 1.4], sideC); K.quad(S.mat, [w, GH, jet], [w, GH, -D], [w, top, -D], [w, top, jet], [0, 0, 1.2, 1.4], sideC); }
+    if (floors > 1) { K.quad(S.mat, [w, GH, 0.03 - D], [0, GH, 0.03 - D], [0, top, 0.03 - D], [w, top, 0.03 - D], [0, GH / 3, w / 3, top / 3], sideC); K.quad(S.mat, [tuck, GH, -D], [tuck, GH, jet], [tuck, top, jet], [tuck, top, -D], [0, 0, 1.2, 1.4], sideC); K.quad(S.mat, [w - tuck, GH, jet], [w - tuck, GH, -D], [w - tuck, top, -D], [w - tuck, top, jet], [0, 0, 1.2, 1.4], sideC); }
     const rt = r(), rc = r.pick([0xd8c4b4, 0xb8a89c, 0xc8a898]), ov = 0.45;
     if (rt < 0.45) { // pitched, eaves to the street
       const ph = r.range(1.4, 2.3), mz = -D / 2;
@@ -254,7 +257,7 @@ export function buildCity(scene, T) {
       for (const X of [0, w]) K.quad(S.mat, X ? [w, top, jet] : [0, top, -D], X ? [w, top, -D] : [0, top, jet], [X, top + ph, mz], [X, top + ph, mz], [0, 0, 1, 0.4], sideC);
     } else if (rt < 0.68) { // gable to the street
       const ph = r.range(1.6, 2.6), m = w / 2, z = jet;
-      S.gable = ph; K.quad(S.mat, [0, top, z], [w, top, z], [m, top + ph, z], [m, top + ph, z], [uo, top / 6, uo + w / 6, (top + ph) / 6], S.col);
+      S.gable = ph; K.quad(S.mat, [w, top, 0.03 - D], [0, top, 0.03 - D], [m, top + ph, 0.03 - D], [m, top + ph, 0.03 - D], [0, top / 3, w / 3, (top + ph) / 3], sideC); K.quad(S.mat, [0, top, z], [w, top, z], [m, top + ph, z], [m, top + ph, z], [uo, top / 6, uo + w / 6, (top + ph) / 6], S.col);
       if (w > 4) { K.box('wood', m - 0.45, top + 0.3, z - 0.02, 0.9, 0.95, 0.04, S.wood); glass(m - 0.38, top + 0.36, 0.76, 0.82, z + 0.03, r.chance(0.6)); }
       const s = 0.3, e = 0.25, k = ph / m;
       K.quad('tile', [-e, top - e * k, z + s], [m, top + ph, z + s], [m, top + ph, -D], [-e, top - e * k, -D], [0, 0, 1.6, 3.4], rc); K.quad('tile', [m, top + ph, z + s], [w + e, top - e * k, z + s], [w + e, top - e * k, -D], [m, top + ph, -D], [0, 0, 1.6, 3.4], rc);
@@ -277,7 +280,7 @@ export function buildCity(scene, T) {
     { const y = GH + r.range(0, 0.4), z = jet + (timber ? 0.06 : 0.018), n = Math.max(3, Math.round(w / 1.1)); // three house cables clipped to the wall, through the meter box
       for (let k = 0; k < 3; k++) { const pts = [[0.05, y + 0.2 + k * 0.035, jet - 0.02]]; for (let i = 0; i <= n * 4; i++) pts.push([0.08 + (w - 0.16) * i / n / 4, y + 0.2 + k * 0.035 - Math.abs(Math.sin(i / 4 * Math.PI)) * (0.035 + k * 0.012), z]); pts.push([w - 0.05, y + 0.2 + k * 0.035, jet - 0.02]); K.tube('metal', pts, 0.011, 4, 0x141414); }
       for (let i = 0; i <= n; i++) K.box('metal', 0.065 + (w - 0.16) * i / n, y + 0.18, jet - 0.002, 0.03, 0.115, z - jet + 0.018, 0x4a4844); let mx = w * 0.7; if (name && mx > name.at[0] && mx < name.at[1]) mx = w - name.at[1] > 0.5 ? name.at[1] : Math.max(0.2, name.at[0]); K.box('metal', mx, y - 0.05, jet, 0.28, 0.4, 0.14, 0x3c4442); K.box('metal', mx + 0.03, y + 0.0, jet + 0.14, 0.22, 0.3, 0.008, 0x4a5450); }
-    return { top, mat: S.mat, col: S.col, wood: S.wood, gable: S.gable || 0, D };
+    return { top, jet, GH, mat: S.mat, col: S.col, wood: S.wood, gable: S.gable || 0, D };
   }
   function laundry(a, b, n, line = null) {
     const pts = [], sag = 0.12, P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t], Q = line ? t => at(line, t) : t => at(pts, t);
@@ -300,17 +303,29 @@ export function buildCity(scene, T) {
       K.frame(f.ax + rx * x, f.y, f.az + rz * x, yaw);
       const fl = f.kind === 'lane' ? r.int(3, 4) : f.kind === 'terr' ? r.int(2, 3) : f.kind === 'quay' ? r.int(2, 4) : r.int(3, 4);
       const plot = { x: f.ax + rx * x, z: f.az + rz * x, yaw, w, kind: f.kind, floors: fl, n: plots.length }; plots.push(plot);
-      Object.assign(plot, building(w, fl, f.kind, yaw, { pass: PASS[plot.n], D: f.ax === 6 && f.az === 30 ? 6 : 7 })); x += w;
+      Object.assign(plot, building(w, fl, f.kind, yaw, { pass: PASS[plot.n], D: f.ax === 6 && f.az === 30 ? 6 : 7, tuck: f.az === -26 && f.bz === -26 ? 0.05 : 0 })); x += w;
     }
+  }
+  /** A round stone arch standing on y0: wedge stones cut to fit, and, for an open one, the curved underside and the wall that fills its corners. */
+  function arch(x, y0, R, wide, n, z1, z0, open = false) {
+    const P = (a, q, z) => [x + Math.cos(a) * q, y0 + Math.sin(a) * q, z], TS = [0xc8bca8, 0xb8ac98, 0xc0b4a2, 0xb0a490], g = 0.006 / R;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * i / n + (i ? g : 0), b = Math.PI * (i + 1) / n - (i < n - 1 ? g : 0), key = i === n >> 1, O = R + wide * (key ? 1.3 : i & 1 ? 1.12 : 1), Z = z1 + (key ? 0.05 : 0), c = TS[i * 7 % 4], back = Math.min(-0.05, z1 - 0.15);
+      K.quad('stone', P(a, R, Z), P(a, O, Z), P(b, O, Z), P(b, R, Z), [0.1 * i, 0, 0.1 * i + wide / 3, (b - a) * R / 3], c);
+      K.quad('stone', P(a, O, Z), P(a, O, back), P(b, O, back), P(b, O, Z), [0, 0, 0.05, (b - a) * O / 3], c);
+      K.quad('stone', P(a, R, back), P(a, O, back), P(a, O, Z), P(a, R, Z), [0, 0, wide / 3, 0.05], c, 0.7); K.quad('stone', P(b, O, back), P(b, R, back), P(b, R, Z), P(b, O, Z), [0, 0, wide / 3, 0.05], c, 0.7);
+      K.quad('stone', P(a, R, open ? z0 : back), P(a, R, Z), P(b, R, Z), P(b, R, open ? z0 : back), [0, 0, (Z - z0) / 3, (b - a) * R / 3], c, 0.8);
+    }
+    if (open) for (let i = 0; i < 24; i++) { const S = a => { const c = Math.cos(a), s = Math.sin(a), m = R / Math.max(Math.abs(c), s); return [x + c * m, y0 + s * m, 0]; }, a = Math.PI * i / 24, b = Math.PI * (i + 1) / 24, B = K.buf('stone'), s = B.p.length / 3; tuft.set(0xb0a494); for (const p of [P(a, R + 0.02, 0), S(a), S(b), P(b, R + 0.02, 0)]) K.vert(B, ...p, 0, 0, 1, p[0] / 3, p[1] / 3, tuft.r, tuft.g, tuft.b); B.i.push(s, s + 1, s + 2, s, s + 2, s + 3); K.tris += 2; }
   }
   function gate(f, yaw) { // Saltgate: the way in, barred for the night
     K.frame(f.ax, 0, f.az, yaw); const w = 12;
     for (const [x, W] of [[0, 3.4], [8.6, 3.4]]) K.box('stone', x, 0, -4, W, 9, 4, 0xb0a494, { ao: 0.5, skip: 'db' });
     K.box('stone', 3.4, 5.6, -4, 5.2, 3.4, 4, 0xb0a494, { skip: 'd' }); K.box('stone', -0.1, 9, -4.1, w + 0.2, 0.5, 4.4, 0x9a9082);
     for (let i = 0; i < 8; i++) K.box('stone', 0.2 + i * 1.55, 9.5, -0.4, 0.8, 0.8, 0.6, 0xa89c8c);
-    for (let i = 0; i < 10; i++) { const a = Math.PI * i / 9; K.push(6 + Math.cos(a) * 2.6, 3.0 + Math.sin(a) * 2.6, 0.05, 0, 0, a); K.box('stone', -0.1, -0.42, -0.2, 0.6, 0.84, 0.32, 0xc0b4a2); K.pop(); }
-    K.box('wood', 3.4, 0, -1.4, 5.2, 5.6, 0.25, 0x5a4232, { ao: 0.5 }); for (let y = 0.6; y < 5; y += 1.3) K.box('metal', 3.4, y, -1.15, 5.2, 0.16, 0.05, 0x2c2a28);
-    wallLamp(2.6, 3.4, 0.02, 1.5); wallLamp(9.4, 3.4, 0.02, 1.5); for (const x of [0.6, 11.4]) wallLamp(x, 5.4, 0.02, 0.9); K.tube('metal', [[6, 5.65, -0.5], [6, 4.62, -0.5]], 0.012, 5, 0x111111); lantern(6, 4.2, -0.5, 0.34, AMBER, 1.6, 1.2); board(3, 4.4, 6.2, 0.06, 3.2);
+    arch(6, 3.0, 2.6, 0.5, 19, 0.1, -1.2, true); for (const x of [2.9, 8.6]) K.box('stone', x, 0, -0.05, 0.5, 3.0, 0.15, 0xc0b4a2, { ao: 0.6 });
+    K.box('wood', 3.4, 0, -1.4, 5.2, 5.6, 0.25, 0x9a7654, { ao: 0.75 }); K.box('wood', 5.94, 0, -1.16, 0.12, 5.6, 0.05, 0x7d5a3e); for (const x of [4.0, 5.2, 6.7, 7.9]) for (let y = 0.68; y < 5; y += 1.3) K.lathe('metal', x, y, -1.1, [[0.05, -0.05], [0.05, 0.05]], 8, 0x4a4642); for (let y = 0.6; y < 5; y += 1.3) K.box('metal', 3.4, y, -1.15, 5.2, 0.16, 0.05, 0x2c2a28);
+    wallLamp(2.6, 3.4, 0.02, 1.5); wallLamp(9.4, 3.4, 0.02, 1.5); for (const x of [0.6, 11.4]) wallLamp(x, 5.4, 0.02, 0.9); K.tube('metal', [[6, 5.65, -0.5], [6, 4.62, -0.5]], 0.012, 5, 0x111111); lantern(6, 4.2, -0.5, 0.34, AMBER, 1.6, 1.2); nb++; /* the name over the gate is painted with the other place names, see places.js */
   }
   // ---------------------------------------------------------------- background massing
   const back = (x, z, w, d, h, y = 0) => {
@@ -337,7 +352,7 @@ export function buildCity(scene, T) {
   K.frame(0, 0, -18);
   for (let i = 0; i < STEPS; i++) { const h = TERRACE_Y / STEPS, d = 8 / STEPS; K.box('stone', -5, i * h, -(i + 1) * d, 10, h, d, 0xc4b8a6, { skip: 'dblr', o: (i * 0.37) % 1 }); }
   for (const s of [-1, 1]) {
-    K.quad('stone', ...(s < 0 ? [[-5, 0, 0], [-5, 0, -8], [-5, 9, -8], [-5, 9, 0]] : [[5, 0, -8], [5, 0, 0], [5, 9, 0], [5, 9, -8]]), [0, 0, 2.67, 3], 0xb0a696, 0.55);
+    K.quad('stone', ...(s < 0 ? [[-4.985, 0, 0], [-4.985, 0, -8], [-4.985, 9, -8], [-4.985, 9, 0]] : [[4.985, 0, -8], [4.985, 0, 0], [4.985, 9, 0], [4.985, 9, -8]]), [0, 0, 2.67, 3], 0xb0a696, 0.55);
     for (let i = 0; i < 3; i++) { const z = -0.7 - i * 3.3, y = Math.max(0, -z / 8 * 3); K.box('stone', s * 4.55 - 0.3, y - 0.4, z - 0.3, 0.6, 1.5, 0.6, 0xc8bcaa); K.box('stone', s * 4.55 - 0.37, y + 1.1, z - 0.37, 0.74, 0.12, 0.74, 0xb8ac9a); lantern(s * 4.55, y + 1.5, z, 0.24, AMBER, 1.1, 1.3); solid(s * 4.55 - 0.3, z - 0.3, 0.6, 0.6, 2); }
     for (const [z, y] of [[-2.2, 3.4], [-5.6, 4.7]]) { K.push(s * 4.98, 0, z, s < 0 ? E : W); wallLamp(0, y, 0, 0.8); banner(r.int(0, 7), 1.0, y - 0.4, 0, 2); K.pop(); }
     K.tube('metal', [[s * 4.25, 0.95, -0.4], [s * 4.25, 3.9, -7.9]], 0.03, 6, 0x6a5230);
@@ -346,10 +361,15 @@ export function buildCity(scene, T) {
   // ---------------------------------------------------------------- the bell tower
   K.frame(0, TERRACE_Y, -44);
   K.box('stone', -4.5, 0, -8, 9, 15, 8, 0xb8ab98, { ao: 0.5, skip: 'bd' }); K.box('stone', -4.9, 15, -8.4, 9.8, 0.7, 8.8, 0xa89c8a);
-  K.box('stone', -4.9, 0, 0, 9.8, 0.9, 0.35, 0xa89c8a, { ao: 0.5 });
+  for (const x of [-4.9, 1.72]) K.box('stone', x, 0, 0, 3.18, 0.9, 0.35, 0xa89c8a, { ao: 0.5 });
   for (const x of [-4.5, 3.7]) for (let y = 1; y < 15; y += 1.1) K.box('stone', x - 0.06, y, 0, 0.92, 0.72, 0.09, 0xc4b8a4);
   for (const y of [5.6, 10.6]) K.box('stone', -4.7, y, 0, 9.4, 0.35, 0.22, 0xb0a492);
-  K.box('wood', -1.2, 0, 0.02, 2.4, 3.4, 0.12, 0x4a3226, { ao: 0.6 }); for (let i = 0; i < 9; i++) { const a = Math.PI * i / 8; K.push(Math.cos(a) * 1.45, 3.1 + Math.sin(a) * 1.45, 0.1, 0, 0, a); K.box('stone', -0.2, -0.3, -0.1, 0.5, 0.6, 0.35, 0xcabda8); K.pop(); }
+  arch(0, 3.1, 1.3, 0.42, 13, 0.32, 0); { // a round-headed pair of plank doors on strap hinges
+    K.box('wood', -1.3, 0, 0.02, 2.6, 3.1, 0.12, 0x9a7654, { ao: 0.75 }); const B = K.buf('wood'), s = B.p.length / 3; tuft.set(0x8a6848); K.vert(B, 0, 3.1, 0.14, 0, 0, 1, 0, 1.55, tuft.r, tuft.g, tuft.b); for (let i = 0; i <= 20; i++) { const a = Math.PI * i / 20, X = Math.cos(a) * 1.31, Y = Math.sin(a) * 1.31; K.vert(B, X, 3.1 + Y, 0.14, 0, 0, 1, X / 2, (3.1 + Y) / 2, tuft.r, tuft.g, tuft.b); if (i) B.i.push(s, s + i, s + i + 1); } K.tris += 20;
+    K.box('wood', -1.3, 3.02, 0.13, 2.6, 0.16, 0.06, 0x7d5a3e, { swap: true }); K.box('wood', -0.05, 0, 0.13, 0.1, 3.02, 0.045, 0x7d5a3e);
+    for (const q of [-1, 1]) { for (const y of [0.5, 2.5]) { K.box('metal', q < 0 ? -1.28 : 0.34, y, 0.135, 0.94, 0.075, 0.02, 0x3a3632); for (let i = 0; i < 4; i++) K.box('metal', q * (0.45 + i * 0.24) - 0.018, y + 0.02, 0.15, 0.036, 0.036, 0.015, 0x5a544c); } const ring = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2; ring.push([q * 0.2 + Math.sin(a) * 0.075, 1.32 + Math.cos(a) * 0.075, 0.185]); } K.tube('metal', ring, 0.011, 6, 0x8a7440); K.box('metal', q * 0.2 - 0.03, 1.36, 0.135, 0.06, 0.08, 0.05, 0x6a5a38); }
+    for (const x of [-2.35, 2.35]) wallLamp(x, 3.0, 0.02, 1.2);
+  }
   for (const x of [-1.72, 1.3]) K.box('stone', x, 0, 0, 0.42, 3.1, 0.3, 0xcabda8);
   for (const y of [7.0]) for (const x of [-2.6, 0, 2.6]) { K.box('stone', x - 0.55, y - 0.1, 0, 1.1, 2.4, 0.12, 0xcabda8); glass(x - 0.4, y, 0.8, 2.1, 0.14, x === 0); }
   // clock
@@ -428,7 +448,7 @@ export function buildCity(scene, T) {
       for (let i = 0; i < 7; i++) K.tube('cloth', [[-w / 2 + 0.3 + i * (w - 0.6) / 6, hF + 0.02, 0.1], [-w / 2 + 0.3 + i * (w - 0.6) / 6, hF - 0.12, 0.1]], 0.004, 4, 0x9a8a64); for (let i = 0; i < 7; i++) put('fish', -w / 2 + 0.3 + i * (w - 0.6) / 6, hF - 0.17, 0.1, 0.06, 0xc89868, [0, d2.range(-0.4, 0.4), -Math.PI / 2]); for (let i = 0; i < 4; i++) put('lemon', -w / 2 + 0.4 + i * 0.7, top + 0.18, 0.62, 0.035, 0xd8b43a); for (let i = 0; i < 4; i++) tag(-w / 2 + 0.35 + i * 0.75, top + 0.26, 0.6);
     } else if (type === 'flowers') {
       step(0.12, 0.26);
-      for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const x = -w / 2 + 0.28 + i * (w - 0.56) / 5, z = j < 2 ? 0.12 + j * 0.42 : 0.86, y = j === 0 ? top + 0.12 : j === 1 ? top : 0, s = j === 2 ? 1.5 : 1; if (j === 2 && i % 2) continue; K.lathe('metal', x, y, z, [[0.07 * s, 0], [0.095 * s, 0.19 * s], [0.085 * s, 0.19 * s]], 10, d2.pick([0x7a8486, 0x4a6a60, 0x8a5a3a])); const c = d2.pick([0xb83a34, 0xe0b040, 0xd8d0c0, 0x8a4a8a, 0xd87a8a, 0xc8642c]); for (let q = 0; q < 4; q++) put('flower', x + Math.cos(q * 1.6) * 0.05 * s, y + 0.36 * s, z + Math.sin(q * 1.6) * 0.05 * s, 0.13 * s * d2.range(0.85, 1.1), c, [Math.sin(q * 1.6) * 0.3, d2() * 6, -Math.cos(q * 1.6) * 0.3]); }
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const x = -w / 2 + 0.28 + i * (w - 0.56) / 5, z = j < 2 ? 0.12 + j * 0.42 : 0.86, y = j === 0 ? top + 0.12 : j === 1 ? top : 0, s = j === 2 ? 1.5 : 1; if (j === 2 && i % 2) continue; K.lathe('metal', x, y, z, [[0.07 * s, 0], [0.095 * s, 0.19 * s], [0.085 * s, 0.19 * s]], 10, d2.pick([0x7a8486, 0x4a6a60, 0x8a5a3a])); const c = d2.pick([0xb83a34, 0xe0b040, 0xd8d0c0, 0x8a4a8a, 0xd87a8a, 0xc8642c]); for (let q = 0; q < 4; q++) { const at = [x + Math.cos(q * 1.6) * 0.05 * s, y + 0.36 * s, z + Math.sin(q * 1.6) * 0.05 * s, 0.13 * s * d2.range(0.85, 1.1)], lean = [Math.sin(q * 1.6) * 0.3, d2() * 6, -Math.cos(q * 1.6) * 0.3]; put('flower', ...at, c, lean); put('stalk', ...at, 0xffffff, lean); } }
     } else if (type === 'spice') {
       step(0.11, 0.3);
       const n = Math.floor(w / 0.34); for (let i = 0; i < n; i++) for (const j of [0, 1]) { const x = -w / 2 + (i + 0.5) * w / n, z = 0.12 + j * 0.4, y = top + (1 - j) * 0.13, c = d2.pick([0xb8621c, 0x8c2a14, 0xc09028, 0x5a4028, 0x74803a, 0xa8402c, 0xc8a868]); K.lathe('cloth', x, y - 0.02, z, [[0.12, 0], [0.155, 0.06], [0.15, 0.17], [0.165, 0.19], [0.14, 0.18]], 11, d2.pick([0x9a8464, 0x8a7454])); K.lathe('plain', x, y + 0.14, z, [[0.145, 0, 0.8], [0.1, 0.05], [0.04, 0.11], [0.01, 0.13]], 12, c); if ((i + j) & 1) tag(x, y + 0.3, z + 0.02); }

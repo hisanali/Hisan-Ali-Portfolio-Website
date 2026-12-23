@@ -19,6 +19,7 @@ const lib = { m: null, f: null, who: {} };
 // alpha in the character sheets marks what may be dyed: 1 cloth, about 0.78 skin and hair, below 0.5 cut away
 const DYE = {
   key: 'person', wrap: '0.42', pars: 'uniform vec3 uTint, uSkin;',
+  lit: `{ float l = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b); reflectedLight.directDiffuse *= l > 0.32 ? (0.32+(l-0.32)/(1.0+(l-0.32)*2.2))/l : 1.0; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.6)); }`, // right beside a lamp a face warms but keeps its features
   color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a); diffuseColor.rgb *= mix(uSkin, uTint, cl); }`,
 };
 function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
