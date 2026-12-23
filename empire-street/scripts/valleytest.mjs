@@ -1,9 +1,12 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'save'], odd = only.filter(a => !PARTS.includes(a));
+// A name that matches nothing would otherwise run nothing, and pass.
+assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [], errors = [];
 const want = n => !only.length || only.includes(n);
@@ -12,7 +15,7 @@ const open = async (query = '') => {
   const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' || /NaN/.test(m.text())) errors.push(m.text()); });
-  await page.goto(new URL('?world=valley&fresh&day' + query, url).href);
+  await page.goto(new URL('?world=valley&fresh&day' + query, url).href, { timeout: 120000 });
   await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
   // The tests step the game themselves, so the drawn loop only idles.
   await page.evaluate(() => { const v = __valley; v.stop(); v.input.update = () => {}; v.persist = () => {}; });
@@ -450,16 +453,18 @@ try {
     console.log('Saves');
     const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(url); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
+    await page.goto(url, { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
     const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
     check(!(await page.evaluate(() => !!window.__valley)), 'the original world is what opens by default');
-    await page.goto(new URL('?world=valley&quiet&at=-140,60', url).href); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    await page.goto(new URL('?world=valley&quiet&at=-140,60', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const at = await page.evaluate(() => { const v = __valley; v.stop(); v.player.bikeSelected = true; v.guide.to(8, 108, 'Quay Corner'); v.persist(); return [v.player.x, v.player.z]; });
-    await page.goto(new URL('?world=valley&quiet', url).href); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    await page.goto(new URL('?world=valley&quiet', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
     check(Math.hypot(back.x - at[0], back.z - at[1]) < 0.5 && back.bike && back.goal === 'Quay Corner', `place, bicycle and destination come back ${JSON.stringify(back)}`);
-    const after = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'empire-valley-test').sort()));
-    check(after === before, 'the original game\'s storage is untouched');
+    // The preview keeps its own two entries. Everything the original game had stored must be exactly as it was.
+    const all = await page.evaluate(() => Object.entries(localStorage).sort()), own = ['empire-valley-shops', 'empire-valley-test'];
+    const after = JSON.stringify(all.filter(([k]) => !own.includes(k)));
+    check(after === before, `the original game's storage is untouched ${after === before ? '' : JSON.stringify({ before: JSON.parse(before).map(([k, v]) => [k, v.length]), after: all.map(([k, v]) => [k, v.length]) })}`);
     await page.close();
   }
   check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 4)}`);

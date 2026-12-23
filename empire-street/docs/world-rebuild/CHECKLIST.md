@@ -12,7 +12,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `46d900319` |
 | 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
 | 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
-| 4. Neighbourhoods and homes | not started | |
+| 4. Neighbourhoods and homes | done: playable and tested | see Phase 4 |
 | 5. River, bridges, Central Park | not started | |
 | 6. Beach, corniche, marina | not started | |
 | 7. Mountains, falls, trails, summit view | not started | |
@@ -112,6 +112,9 @@ time; all 20 businesses fitted out and watched for 100 seconds each, every one s
 building stands in a road; the map guides to a shop's door; the stairs of all 20 climbed to the roof and back down by steering.
 Looked at from the front, inside and upstairs, by day, sunset and night, on desktop and phone.
 
+**Original game compared with main** on a frozen copy: across-the-street, home, commercial, downtown, winter, upstairs, interface and
+save suites give the same results as main or one better. Main's own known failures are still there; nothing new fails.
+
 **Preview:** [Patty Palace](phase3/1-patty-palace-corner.jpg), [Starlight Cinema at night](phase3/2-starlight-cinema-night.jpg),
 [Golden Crumb in Old Town](phase3/3-golden-crumb-old-town.jpg), [Polar Scoop at sunset](phase3/4-polar-scoop-sunset.jpg),
 [inside Patty Palace](phase3/5-inside-patty-palace.jpg), [Turbo Fuel](phase3/6-turbo-fuel.jpg),
@@ -123,8 +126,42 @@ Looked at from the front, inside and upstairs, by day, sunset and night, on desk
 - Busiest view with every shop open: about 360 draw calls and 760k triangles, measured with software rendering only (Phase 11).
 - No friends in the valley yet, so no friends upstairs either (Phase 13).
 
+## Phase 4
+
+Where people live. Your home from the original game stands on Park Road with its own save, and seven neighbourhoods have gardens
+that belong to somebody.
+
+- [x] Your home at 34.9, -76.7: the same 14 pads, prices and bonuses; front door, stairs, balcony, bed, sofa, pool to swim in, garage and house cars
+- [x] Seven neighbourhoods, each with its own fences, paths, gates and garden life: West Hill, Hill Road, Park Road, Orchard Road, the terrace,
+      Cape Road and the airfield cottages
+- [x] 89 homes with a gate, letterbox, path, front garden and a way round to the back
+- [x] Garages and drives with parked cars; steps where the door is above the garden; decks on posts where a hillside falls away
+- [x] Back gardens: pools, ponds, treehouses, swings, trampolines, greenhouses, vegetable beds, sheds, washing lines, hens, kennels, hives, firepits
+- [x] Five apartment houses by the park with balconies people use, entrance canopies and roof gardens
+- [x] Residents water, garden, swim, sit out, play and talk over the gate
+- [x] Woods and wild flowers keep out of gardens; back doors are glazed and lit at night
+
+**How it was checked** (`npm run test:valley`, new `home` and `gardens` parts): every piece of the home bought by standing on its pad;
+in, upstairs, to bed, on the sofa, into the pool and out, and a house car driven out to the road and back into the garage. For all 89 gardens:
+nothing reaches a road or pavement, every gate opens on to a clear way to the door, every drive meets the street, and 47 of the 48 back gardens
+with a side way can be walked round to (the last, at 189, -7, is a squeeze). In at a gate and out again by steering in all 12 streets.
+The full valley run (roads, land, town, driving, cycling, walking, traffic, shops, stairs, home, gardens, saves) passes on the finished Phase 4 tree.
+Looked at from the street, from above and from the gardens, by day, sunset and night, on desktop and phone.
+
+**Preview:** [Westway](phase4/1-westway.jpg), [West Hill](phase4/2-west-hill.jpg), [a treehouse and a deck](phase4/3-treehouse-and-deck.jpg),
+[a pool garden](phase4/4-pool-garden.jpg), [apartments](phase4/5-apartments.jpg), [gardens from above](phase4/6-gardens-from-above.jpg),
+[your home at sunset](phase4/7-your-home-sunset.jpg), [on a phone](phase4/8-phone.jpg).
+
+**Places to try:** `at=-190,-20,-2.2` Westway, `at=-223,20,2.6` Hill Road, `at=72,-22,0.6` Park Street apartments, `at=169,-26` a pool garden,
+`home&at=34.9,-76.7` your home, finished.
+
+**Known limits, and where they are dealt with**
+- Residents stay in their gardens at all hours (Phase 10 gives them a day).
+- Busiest residential view: 306 draw calls and 646k triangles, measured with software rendering only (Phase 11).
+- Friends cannot visit your home in the valley yet (Phase 13).
+
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),
-`own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
+`home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.

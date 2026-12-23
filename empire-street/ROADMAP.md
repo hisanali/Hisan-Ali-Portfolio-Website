@@ -443,7 +443,8 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
   paving, shop signs, night life and people about.
 - Phase 3 (done): the 20 businesses, each with its own building, address, customers, vehicles,
   staff, stairs, upstairs room and roof.
-- Phases 4 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 4 (done): your home, seven neighbourhoods, gardens, garages, pools and apartment houses.
+- Phases 5 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 

@@ -91,7 +91,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 ### The valley (in development)
 
 A new, connected world is being built beside the original one. It only exists in the dev server:
-open http://localhost:5183/?world=valley. All 20 shops trade there, each on its own plot. It keeps its own test save, and the original street,
+open http://localhost:5183/?world=valley. All 20 shops trade there, each on its own plot, and your home stands by the park among streets of houses with gardens. It keeps its own test save, and the original street,
 its saves and its online rooms are untouched. The plan, flags, keys and progress are in
 [docs/world-rebuild/CHECKLIST.md](docs/world-rebuild/CHECKLIST.md).
 
