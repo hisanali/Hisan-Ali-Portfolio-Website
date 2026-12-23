@@ -1,3 +1,4 @@
+import {kitStep} from './kit-motion';
 import type {Site} from './site';
 import { ridgeHeight, ridgeSlope } from '../config/ridge';
 import { type CharacterRenderer, type Look, type Pose, randomLook } from '../gfx/characters';
@@ -38,6 +39,7 @@ const pose: Pose = { phase: 0, stride: 0, carrying: false, sitting: false, hop: 
 
 export class Walkers {
   private list: Walker[] = [];
+  private centre?:number;
   /** 0..1: the share of passers-by out on the street (fewer late at night, and on low quality). */
   density = 1;
   phase: 'night' | 'morning' | 'day' = 'morning';
@@ -52,6 +54,8 @@ export class Walkers {
       this.reset(w, 0, (Math.random() * 2 - 1) * RANGE);
       this.list.push(w);
     }
+    // Keep both pavements populated even at reduced night / mobile density.
+    this.list.sort((a,b)=>(a.slot<near?a.slot/near:(a.slot-near)/far)-(b.slot<near?b.slot/near:(b.slot-near)/far));
   }
 
   private reset(w: Walker, centre: number, offset?: number) {
@@ -89,12 +93,27 @@ export class Walkers {
   }
 
   draw(chars: CharacterRenderer, dt: number, playerX: number, playerZ: number, shops:readonly Site[] = []) {
+    // A new save position or long fast-travel jump would otherwise put
+    // everyone at the two recycling boundaries for the first 20 seconds.
+    if(this.centre===undefined||Math.abs(playerX-this.centre)>RANGE){
+      for(const far of [false,true]){
+        const group=this.list.filter(w=>(w.lane>3)===far);
+        group.forEach((w,i)=>{
+          const sign=i%2===0?1:-1;
+          const radius=3.5+Math.floor(i/2)*8.5+Math.random()*3.5;
+          this.reset(w,playerX,sign*(radius+(far?2:0)));
+          w.away=false;
+        });
+      }
+    }
+    this.centre=playerX;
     // Walkers past the density cut are simply not out tonight; they keep their place for later.
     const out = Math.round(this.list.length * this.density);
     for (let i = out; i < this.list.length; i++) this.list[i].away = true;
     for (let i = 0; i < out; i++) {
       const w = this.list[i];
       if (w.away) { w.away = false; this.reset(w, playerX); }
+      const prevX=w.x,prevZ=w.z;
       if (w.rest > 0) {
         w.rest -= dt;
       } else {
@@ -125,12 +144,21 @@ export class Walkers {
         const mid = pavement(w.x,w.lane < 3 ? 1.1 : 14.8);
         aim = mid + (playerZ >= mid ? -.66 : .66);
       }
+      // The rear lane crosses bench seats and the curb lane crosses tree pits.
+      // Blend into the gap between the two before reaching street furniture.
+      if(w.lane>3&&w.x>=-80&&w.x<620){
+        const tree=Math.abs(w.x-9*Math.round(w.x/9));
+        const seat=Math.abs(w.x-14.2-24*Math.round((w.x-14.2)/24));
+        if(aim<14.89)aim+=(14.89-aim)*Math.max(0,Math.min(1,(2.9-tree)/1.7));
+        if(aim>14.69)aim-=(aim-14.69)*Math.max(0,Math.min(1,(4.4-seat)/1.5));
+      }
       const dz = aim - w.z;
       w.z += dz * Math.min(1, dt * 3.5);
       if(w.browsing && Math.hypot(w.x-playerX,w.z-playerZ)<2)w.rest=0;
       const target = w.rest > 0 ? 0 : 1;
       w.stride += (target - w.stride) * Math.min(1, dt * 10);
-      w.phase += dt * (4.2 + w.speed * 1.9) * (0.25 + w.stride);
+      const travel=Math.min(dt*w.speed*1.5,Math.hypot(w.x-prevX,w.z-prevZ));
+      w.phase+=travel*Math.PI/(kitStep(w.activity==='run'?1:0)*w.look.scale)+dt*(1-w.stride);
       pose.jogging = w.activity === 'run';
       pose.groceryBasket = w.activity === 'shop';
       pose.dog = w.activity === 'dog';

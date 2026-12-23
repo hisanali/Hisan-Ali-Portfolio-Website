@@ -11,6 +11,7 @@ import { localParking } from './mabellah.js?v=3';
 import { plans } from './muscat-plans.js?v=2';
 import {parkingRows} from './forecourts.js?v=24';
 import {retailPlans} from './retail-plans.js?v=24';
+import { gobraCars } from './gobra-block.js?v=41';
 const regionalParking=Object.values(retailPlans).map(p=>{
   const [a,b,c,d]=p.ring,L=Math.hypot(c-a,d-b),dx=(c-a)/L,dz=(d-b)/L;
   const cars=parkingRows(p).filter(q=>q.taken).map(q=>{
@@ -31,6 +32,7 @@ regionalParking.push({x:265614.52,z:-237845.44,cars:[
   [-41,-27.5,.93,.368,5],[-21,-21,.96,.28,12],[-14,-19.2,.98,.2,4],
   [8,-15.3,.995,.1,3],[15,-14.6,.995,.1,7],[29,-13.9,1,0,2],[36,-13.9,1,0,6],[47,-13.9,1,0,9]
 ].map(([x,z,...car])=>[265614.52+x,-237845.44+z,...car])});
+regionalParking.push({...plans.gobra,cars:gobraCars});
 // East lot by Gobra, two short rows and the rear parking strip.
 regionalParking.push({...plans.gobra,cars:[
   [24,-7],[26.9,-7],[32.7,-7],[26.9,-1],[29.8,-1],[32.7,-1],

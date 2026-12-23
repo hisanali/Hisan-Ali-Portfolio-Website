@@ -1,3 +1,8 @@
+import {tree,floweringTree} from '../gfx/trees';
+import {bench} from '../gfx/models';
+import {kitStep} from './kit-motion';
+import {cornerCart} from '../gfx/corner-carts';
+import {cornerCarts,southLinks,courts,southMarkets,southHomes} from '../config/southside';
 import * as THREE from 'three';
 import type {Game} from '../core/game';
 import {Builder} from '../gfx/builder';
@@ -9,7 +14,7 @@ import {randomLook,type CharacterRenderer} from '../gfx/characters';
 const cream=0xffedce,ink=0x283d48,glass=0x568597;
 const shops=['Orchid Books','Copper Roasters','Mint Grocer','Bluebird Records','Hearth Bakery','Field Florist','Sunset Cycles','Palm Juice'];
 const paints=[0xd98b62,0x337369,0xd9a343,0x365781,0xb5503c,0xa4647b];
-const courts=[315,435,555];
+
 const ballAt=(x:number)=>({x,z:40,vx:0,vz:0});
 export class Southside {
   private buildings:THREE.Mesh[]=[];
@@ -58,7 +63,7 @@ export class Southside {
         solid(x,z+4.48,.2,.2);
       }
     }
-    for(let x=275;x<620;x+=40){
+    for(const x of southLinks){
       for(const [z,d] of [[19.35,11.3],[41,16]]){
         if(z===41&&courts.includes(x))continue;
         b.box(6,.029,d,0x646970,x,-.094,z);
@@ -156,17 +161,33 @@ export class Southside {
         for(let i=0;i<5;i++)b.sphere(.15,[0xe77f67,0xffce65,0xfbf1e2][(i+seed)%3],x+side*(2.5+i),.23,60.3,{seg:5,rings:3});
       }
     };
-    for(let i=0;i<33;i++){
-      const x=-41+i*20;
-      build(x,67+i%3,i,i%5===2||i%8===3);
-      if(i%5!==2&&i%8!==3)plant(x+6.4,64,i+1);
+    for(const {x,z,high,seed} of southHomes){
+      build(x,z,seed,high);
+      if(!high)plant(x+6.4,64,seed+1);
+    }
+    // Shade the park-side pavement without closing the gaps to the gardens.
+    for(let i=0;i<19;i++){
+      const x=53+i*11.5;
+      const z=45.72+.37*Math.sin(i*2);
+      b.push(x,-.16,z);
+      if(i%4===0)floweringTree(b,.85,i+17);
+      else tree(b,.86+.12*Math.cos(i),i+42,'park');
+      b.pop();
+      solid(x,z,.46,.46);
+      if(i%3===0){
+        bench(b.push(x+2.35,-.16,46.21));b.pop();
+        solid(x+2.35,46.21,1.63,.52);
+      }
+    }
+    for(const cart of cornerCarts){
+      scene.add(cornerCart(b,glow,cart));
+      solid(cart.x,cart.z,2.58,1.02);
     }
     // Gardens continue behind the homes, with a perimeter walk and a tree line.
-    b.box(670,.058,2.3,0xd1be9e,280,-.184,76);
-    for(let i=0;i<82;i++)plant(-51+i*8.1,80+Math.sin(i*3.8),i);
+    b.box(560,.058,2.3,0xd1be9e,335,-.184,76);
+    for(let i=14;i<82;i++)plant(-51+i*8.1,80+Math.sin(i*3.8),i);
     // Smaller shopfronts, produce stands and play courts between the two streets.
-    for(let i=0;i<8;i++){
-      const x=295+i*40;
+    for(const [i,x] of southMarkets.entries()){
       this.markets.push(x);
       for(let j=0;j<12;j++)b.box(31,.036,.989,j%2?0xd4bda6:0xddc8ac,x,-.165,35.5+j);
       for(const side of [-1,1])for(let k=0;k<4;k++)b.box(.06,.013,11.8,0xb09077,x+side*(7.1+k*.21),-.126,41);
@@ -252,6 +273,46 @@ export class Southside {
     for(const m of this.buildings){
       m.visible=Math.abs(p.x-m.position.x)<115&&Math.abs(p.z-m.position.z)<105;
       if(m.visible)this.g.stage.cutVehicle(m,p);
+    }
+    // Each pair stays on one pavement, clear of the three side streets.
+    if(Math.abs(p.x-6)<75&&Math.abs(p.z-78)<54){
+      for(let i=0;i<8;i++){
+        const side=i<4?-1:1, t=time*.14+i*1.87;
+        const x=6+side*20+11*Math.sin(t);
+        chars.draw(x,-.11,78+(i%2?1:-1)*(4.08+(i%4)*.19),
+          Math.sign(Math.cos(t))*Math.PI/2,this.looks[16+i],
+          {phase:time*7+i,stride:Math.abs(Math.cos(t)),hop:0,sitting:false,carrying:false});
+      }
+    }
+    if(Math.abs(p.z-57)<34){
+      const daytime=this.g.save.clock>.23&&this.g.save.clock<.91;
+      for(const [i,cart] of cornerCarts.entries()){
+        if(Math.abs(cart.x-p.x)>44||!daytime)continue;
+        const t=time*1.7+i*3;
+        const pose={phase:t,stride:0,hop:0,sitting:false,carrying:false};
+        chars.draw(cart.x,-.125,cart.z+.75,Math.PI,this.looks[i],{...pose,gesture:cart.kind===1?'inspect':'pour'});
+        chars.draw(cart.x+.41,-.125,cart.z-.97,-.23,this.looks[10+i],
+          {...pose,lookAround:.31*Math.sin(t*.62),paperParcel:cart.kind===1,umbrella:this.g.street.raining});
+      }
+      if(daytime&&!this.g.street.raining)for(let i=0;i<19;i+=3){
+        const x=55.35+i*11.5;
+        if(Math.abs(x-p.x)>36)continue;
+        for(const side of [-1,1])chars.draw(x+.418*side,.04,46.25,-side*.45,this.looks[(i+side+4)%28],
+          {phase:time*1.72+i+side,stride:0,hop:0,sitting:true,carrying:false,lookAround:-side*.43,
+            picnicSnack:side===1});
+      }
+      // A loop per block keeps residents on the pavement, independent of
+      // camera motion. The two lanes stagger both direction and pace.
+      for(let i=0;i<28;i++){
+        const left=58+i*20;
+        if(Math.abs(left-p.x)>53||(!daytime&&i%3!==0))continue;
+        const t=time*.125+i*2.39,dir=i%2?1:-1;
+        const x=left+dir*12*Math.sin(t),speed=Math.cos(t);
+        chars.draw(x,-.128,i%2?57.58:58.47,Math.atan2(dir*speed,.075*Math.sin(t)),this.looks[i],
+          {phase:(Math.asin(Math.sin(t))+Math.PI/2)*12*Math.PI*dir/(kitStep(0)*this.looks[i].scale),
+            stride:Math.min(1,Math.abs(speed)*3),hop:0,sitting:false,carrying:false,
+            umbrella:this.g.street.raining,groceryBasket:i%4===0});
+      }
     }
     let stop=-1;
     for(const [i,x] of this.markets.entries()){

@@ -944,6 +944,7 @@ function carCabin(color: number, rear: number, roofRear: number, roofFront: numb
 }
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
+export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
   const key = separateWheels ? 0x1000000 + color : open ? -color : color;
   const hit = carCache.get(key);
@@ -1004,14 +1005,14 @@ export function carGeometry(color: number, open = false, separateWheels = false)
         const z=seatZ(row), leather=0x99563c;
         b.box(.60,.17,.54,leather,x,cabinSize.cushion-.17,z,{r:.055});
         b.box(.47,.045,.47,0xd49b69,x,cabinSize.cushion-.044,z+.018,{r:.021});
-        b.box(.58,.46,.12,leather,x,.67,z-.275,{rx:-.13,r:.048});
-        b.box(.44,.31,.046,0xc68b60,x,.743,z-.22,{rx:-.13,r:.02});
-        b.box(.285,.15,.105,leather,x,1.12,z-.313,{r:.045});
+        b.box(.58,.53,.12,leather,x,.67,z-.221,{rx:-.13,r:.048});
+        b.box(.44,.39,.046,0xc68b60,x,.743,z-.166,{rx:-.13,r:.02});
+        b.box(.31,.17,.115,leather,x,1.19,z-.265,{r:.045});
       }
-      b.box(.069,.56,.069,trim,side*.73,.84,.57,{rx:-.27});
+      if(color!==CAB_PAINT)b.box(.069,.72,.069,trim,side*.73,.84,.545,{rx:-.27});
     }
     b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
-    b.box(1.50,.055,.065,trim,0,1.365,.50);
+    if(color!==CAB_PAINT)b.box(1.50,.055,.065,trim,0,1.53,.45);
     b.custom(new THREE.TorusGeometry(.143,.022,6,16),trim,-cabinSize.side,1.02,.34,{rx:-.37});
     b.box(.035,.21,.04,trim,-cabinSize.side,.89,.35,{rx:-.37});
     b.box(.54,.08,.052,0x252834,0,.583,-1.854);
@@ -1096,7 +1097,7 @@ export function carMesh(color: number, open = false): THREE.Mesh {
   m.userData.glassSlope=open?-.27:-Math.atan([0,5,6].includes(index)?.48/.59:.61/([3,4].includes(index)?.65:.49));
   if (open) {
     const windshield = new THREE.Mesh(roadsterGlass, MAT.glass);
-    windshield.position.set(0,1.12,.555); windshield.rotation.x = -.27;
+    windshield.scale.y=1.34; windshield.position.set(0,1.20,.536); windshield.rotation.x = -.27;
     m.add(windshield);
   }
   m.receiveShadow = true;

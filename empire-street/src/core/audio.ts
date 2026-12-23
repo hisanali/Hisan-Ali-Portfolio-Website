@@ -145,6 +145,23 @@ export class AudioSystem {
     this.tone(note * 2, .16, 'sine', volume * .28, .008);
   }
 
+  crossing(t:number,v:number) {
+    if (!v || !this.sfxOn) return;
+    if (t>=3 && t<14) {
+      this.tone(932,.43,'sine',.1*v);
+      this.tone(1869,.2,'sine',.024*v);
+    }
+    if (t>=6 && t<14) {
+      const gain=v*Math.exp(-((t-10)**2)/4);
+      this.hiss(.64,.21*gain,460);
+      this.tone(98,.55,'triangle',.13*gain,0,85);
+      for(const delay of [0,.14])this.hiss(.085,.18*gain,1200,delay);
+    } else if (Math.floor(t)===19 && t<19.5) {
+      this.tone(1840,.13,'sine',.032*v,0,2740);
+      this.tone(2320,.14,'sine',.024*v,.2,1780);
+    }
+  }
+
   gardenNote(frequency: number) {
     this.tone(frequency, 0.65, 'sine', 0.14);
     this.tone(frequency * 2, 0.32, 'sine', 0.04);

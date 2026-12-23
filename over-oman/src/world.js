@@ -1,4 +1,4 @@
-import { grade } from './site-grades.js?v=32';
+import { grade } from './site-grades.js?v=41';
 // What people built on the land: roads, towns and airfields.
 //
 // Flat things (asphalt, markings, roofs seen from far off, the shadows buildings throw) are
@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=32';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=40';
+import { Muscat, updatePlans } from './muscat.js?v=41';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -428,6 +428,8 @@ void main() {
   }
   else if (vK < 15.5) { col = vec3(0.5, 0.43, 0.29); a = 0.9; }
   else if (vK < 16.5) { col = vec3(0.03, 0.17, 0.23); a = 1.0; }
+  else if(vK>24.5){col=vec3(.47,.445,.41)*(.95+.07*patch_+.04*speck);a=1.;}   // grey interlock forecourt
+  else if(vK>23.5){col=vec3(.115,.115,.12)*(.9+.14*patch_+.1*speck);a=1.;}    // asphalt bay
   else if(vK>22.5){col=vec3(.316,.23,.175);a=1.;}
   else if(vK>21.5){col=vec3(.56,.27,.18);a=1.;}
   else if(vK>18.5){

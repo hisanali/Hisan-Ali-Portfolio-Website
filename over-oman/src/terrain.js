@@ -1,6 +1,6 @@
 import {quayGLSL} from './corniche-plan.js';
 import {retailPlans} from './retail-plans.js?v=24';
-import { grade, gradeShader } from './site-grades.js?v=32';
+import { grade, gradeShader } from './site-grades.js?v=41';
 // Streamed terrain: a quadtree of web-mercator tiles, each drawn as a small grid whose
 // vertices are lifted by the tile's elevation texture. Land and sea share one surface.
 
@@ -418,7 +418,7 @@ void main() {
       if(pixel<0.14){
         // Alternating double blocks in the Gobra basket weave.
         vec2 uv=p*10.0;
-        if(uPavingSite<1.5){
+        if(uPavingSite<1.5 && p.y<30.0){
           if(mod(dot(floor(uv*0.5),vec2(1.0)),2.0)>0.5) uv=uv.yx;
         }else uv.x+=mod(floor(uv.y),2.0);
         uv.x*=0.5;

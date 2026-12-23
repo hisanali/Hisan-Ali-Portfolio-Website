@@ -372,9 +372,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite } = s.deserializeAttachment();
+      const { number, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, state: this.playerState(number),
+      return { number, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -467,9 +467,10 @@ export class EmpireRoom {
       const pose = terrace ? {x:terrace.x,y:terrace.y,z:terrace.z,rot:terrace.rot,stride:0} :
         prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose) ??
         (boatSeat ? this.playerState(number)?.pose : undefined);
+      const character=Number.isInteger(p.character)&&p.character>=8&&p.character<14?p.character:undefined;
       const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
-        derby:m.derby===true, number, profile, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
+        derby:m.derby===true, number, profile, character, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
         airportTerrace: m.airportTerrace === true, homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
         glassworks: m.glassworks === true, glassSales: m.glassSales === true,
         railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now()
@@ -482,7 +483,7 @@ export class EmpireRoom {
       send(s, { type: 'welcome', number, host, picnic, groupFlights:true, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
         airportTerrace: m.airportTerrace === true, sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
-      this.broadcast({ type: 'joined', member: { number, profile, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
+      this.broadcast({ type: 'joined', member: { number, profile, character, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }
@@ -511,6 +512,10 @@ export class EmpireRoom {
       }
     } else if (m.type === 'rest') {
       this.takeRest(s,a,m);
+    } else if (m.type === 'character') {
+      if(!Number.isInteger(m.slot)||m.slot<0||m.slot>=14||m.slot===a.character)return;
+      s.serializeAttachment({...a,character:m.slot});
+      this.broadcast({type:'character',number:a.number,slot:m.slot},s);
     } else if (m.type === 'driveStatus' && a.car?.driving) {
       const now=Date.now();
       const horn=m.horn===true && now-(a.lastHorn||0)>550;

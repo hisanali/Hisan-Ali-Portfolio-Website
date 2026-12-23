@@ -1,3 +1,4 @@
+import {cast} from '../online/avatar';
 import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {Southside} from '../world/southside';
 import {International} from '../world/international';
@@ -248,6 +249,10 @@ export class Game {
     this.audio.hapticsOn = this.save.settings.haptics;
 
     this.player = new Player(this.items);
+    if(!room)try{
+      const saved=localStorage.getItem('empire-street-character');
+      if(saved!==null&&cast[Number(saved)])this.player.look={...cast[Number(saved)].look};
+    }catch{}
     this.input.driving = () => this.player.carSeat === 'driver';
     this.player.rot = Math.PI;
     try { this.player.bikeSelected = localStorage.getItem('empire-street-travel') === 'bicycle'; } catch {}
@@ -255,7 +260,7 @@ export class Game {
     this.player.x = Math.min(WORLD_END - .38, Math.max(WORLD_X0 + 1, this.save.pos.x));
     this.player.z = this.save.pos.z;
     this.player.onStep = () => this.audio.step();
-    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency));
+    this.street = new Street(this.stage, frequency => this.audio.gardenNote(frequency), (t,v)=>this.audio.crossing(t,v));
     this.shopFloors = new ShopFloors(this);
     this.fishing=new WillowFishing(this.stage.scene,floatLayer,room);
     this.southside=new Southside(this);
@@ -269,7 +274,7 @@ export class Game {
     this.stage.setWeather(this.weather, 0, true);
     this.apartments=new Apartments(this,floatLayer);
     this.cityLife=new CityLife(this.street,this.stage.scene);
-    this.walkers = new Walkers(4, 6, this.dayPhase(), this.wetWeather);
+    this.walkers = new Walkers(6, 8, this.dayPhase(), this.wetWeather);
     this.stage.snow.setShelters(this.snowShelters(), SEA_FROM);
     this.winter = new Winter(this.stage.scene, this.stage.snow, this.particles, {
       trafficEntry: this.trafficEntry,
@@ -1136,7 +1141,7 @@ export class Game {
       }
       this.player.vx = 0;
       this.player.vz = 0;
-      this.player.rot = siteId==='twin-falls'||siteId==='fir-lake'?0:Math.PI;
+      this.player.rot = siteId==='sakura'||siteId==='twin-falls'||siteId==='fir-lake'?0:Math.PI;
       this.player.y=ridgeHeight(this.player.x);
       this.stage.snapTo(this.player.x, this.player.z);
       this.pickActiveSite(true);

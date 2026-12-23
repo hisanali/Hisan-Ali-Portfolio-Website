@@ -275,3 +275,19 @@ export function shopSign(id: string, name: string, kind: string, bg: string, fg:
   }
   return sign;
 }
+
+// A projecting enamel medallion can be read from either direction down the pavement.
+export function cornerMark(id:string,bg:string,fg:string){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d')!;
+  disc(ctx,64,64,64,'#202e37');
+  disc(ctx,64,64,59,'#deb77d');
+  disc(ctx,64,64,55,bg);
+  paintTradeMark(ctx,id,64,64,76,fg);
+  const mat=new THREE.MeshBasicMaterial({map:texture(ctx),alphaTest:.45,side:THREE.DoubleSide});
+  mat.userData.ownTexture=true;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(1.08,1.08),mat);
+  face.rotation.y=Math.PI/2;
+  return face;
+}

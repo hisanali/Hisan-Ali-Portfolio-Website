@@ -1,6 +1,7 @@
 import './styles.css';
 import './online/style.css';
 import { fitInstalledViewport } from './ui/viewport';
+import {OUTFITS, type Outfit} from './online/avatar';
 import {enterOnline} from './online/lobby';
 import {OnlineRoom} from './online/room';
 import { BUILD, VERSION } from './config/version';
@@ -46,18 +47,24 @@ async function main() {
         shop.upgrades.upperFloors=2;
       }
     }
+    if(params.get('floors')==='sakura'){save.pos.x=6;save.pos.z=90;}
     if(params.get('floors')==='flats'){save.pos.x=746;save.pos.z=101;save.cash=12000000;}
     if(params.get('floors')==='interiors'){
       save.pos={...save.pos,x:-22.3,z:-7.2};
       save.cash=2000000;
       for(const id of ['plot','ground','kitchen','dining','living','stairs','upper','bedroom','balcony'])save.home.built[id]=true;
     }
-    save.clock = params.has('night') ? .93 : params.get('floors')==='flats'?.43:.765;
+    save.clock = params.has('night') ? .93 : params.get('floors')==='sakura'?.34:params.get('floors')==='flats'?.43:.765;
     const weather=params.get('weather');
     if (weather==='rain' || weather==='mist' || weather==='drizzle' || weather==='squall') {
       save.lifetime=300000;
       save.weather={kind:weather,t:120};
       save.clock=.42;
+    }
+    const preview=params.get('fleet');
+    if(preview==='flowers'||preview==='noodles'||preview==='hill'||preview==='cab'){
+      const [x,z]=preview==='flowers'?[69,55]:preview==='noodles'?[11,10]:preview==='cab'?[9,5]:[-92,6];
+      save.pos.x=x;save.pos.z=z;save.clock=.34;
     }
     if(params.get('fleet')==='weather'){
       save.pos.x=6;
@@ -68,10 +75,18 @@ async function main() {
     }
     save.settings.view = params.has('fleet') || params.has('behind') ? 'chase' : 'straight';
     const game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, null, save);
-    if(params.get('floors')==='terrace' && params.has('behind')){
-      game.player.rot=Math.PI;
+    if(['terrace','sakura'].includes(params.get('floors')??'') && params.has('behind')){
+      game.player.rot=params.get('floors')==='sakura'?0:Math.PI;
+      const outfit=params.get('cast') as Outfit;
+      if(Object.prototype.hasOwnProperty.call(OUTFITS,outfit)){
+        (await import('./debug/cast-preview')).previewCast(game,outfit,params.has('female'));
+      }
+      game.stage.kitPreview=params.has('kit')||!!outfit;
     }
     if (params.has('fleet')) game.player.rot = params.has('sunset') ? -Math.PI/2 : Math.PI/2;
+    if(preview==='flowers'||preview==='noodles')game.player.rot=0;
+    if(preview==='hill')game.player.rot=-Math.PI/2;
+    if(preview==='cab')game.player.rot=2.35;
     game.persist = () => {};
     const destination=params.get('ridge');
     if(destination && Object.prototype.hasOwnProperty.call(highlands,destination))game.travel(destination);

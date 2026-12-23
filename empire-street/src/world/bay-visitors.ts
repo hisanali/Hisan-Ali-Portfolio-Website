@@ -21,6 +21,7 @@ export class BayVisitors {
       pose.dog=id===1||id===15;
       chars.draw(px,-.12,pz,rot,this.looks[id],pose);
     };
+
     for(const [i,[gx,gz]] of gardens.entries()){
       if(Math.hypot(gx-x,gz-z)>65)continue;
       const first=47+i*6;

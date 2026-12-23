@@ -1,7 +1,15 @@
+import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
+import {castMaterial,castHead,castLoaded,faceData,faceIndex,castLook} from './market-cast';
+import {kitGait} from '../world/kit-motion';
+import {cord,kitBlink,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
+import {woodland,woodlandParts,type WoodlandPart} from './woodland';
+import {tailoring,drape} from './tailoring';
+import {puppetFinish,puppetHead} from './puppet';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {cabin,seatZ} from './car-seats';
 import { picnicBag } from './beach-picnic';
 import { itemGeometry } from './items';
-import { AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
+import { HANDLE, AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
 import { handWeight } from './iron-tide';
 import * as THREE from 'three';
 import { marketBasket } from './fresh-basket';
@@ -16,6 +24,10 @@ import { toque, wardrobeGeometry, type Attire, type WardrobePart } from './wardr
 // calls however many of them are on screen.
 
 export interface Look {
+  kit?:boolean;
+  portrait?:number;
+  woodland?:boolean;
+  costume?: 'courier'|'varsity'|'bistro'|'midnight'|'rambler';
   skin: number;
   hair: number;
   shirt: number;
@@ -72,10 +84,17 @@ export function randomLook(): Look {
     look.hairStyle = pick([SHORT, SHORT, SHORT, QUIFF, QUIFF, CURLY]);
     look.shorts = Math.random() < 0.28;
   }
+  const identity=pick(look.hairStyle===BOB||look.hairStyle===PONYTAIL||look.hairStyle===BUN?[4,5,6,7]:[0,1,2,3]);
+  Object.assign(look,castLook(identity));
+  if(identity===1||identity===5)look.hairStyle=CURLY;
+  if(identity===3)look.hairStyle=SHORT;
   if (Math.random() < 0.14) { look.hat = 'cap'; look.hatColor = pick(CAPS); }
   if (Math.random() < 0.2) look.bag = pick(BAGS);
   const cut = pick(['plain', 'plain', 'hoodie', 'knit', 'overshirt'] as const);
-  if (cut === 'plain') return look;
+  if (cut === 'plain') {
+    if(!look.shorts&&!look.skirt){look.costume='rambler';look.sleeves=true;}
+    return look;
+  }
   look.attire = cut;
   look.sleeves = true;
   look.shoes = pick([0xf1e4cf, 0x54443d, 0x44515c]);
@@ -107,6 +126,7 @@ function light(color: number): boolean {
 }
 
 export function staffLook(outfit: { shirt: number; pants: number; hat: Look['hat']; hatColor?: number }, seed: number, role?: StaffRole): Look {
+  const face = Math.abs(Math.floor(seed)) % 8;
   const hatColor = outfit.hatColor ?? 0xffffff;
   // Floor staff and cooks wear an apron that stands out against the shirt; managers wear a tie instead.
   let apron = 0;
@@ -115,9 +135,9 @@ export function staffLook(outfit: { shirt: number; pants: number; hat: Look['hat
     : role === 'server' && outfit.hat === 'cap' ? 'cashier' : undefined;
   if (attire === 'utility') apron = 0xc7d8ad;
   return {
-    attire, skin: SKINS[seed % SKINS.length], hair: HAIRS[(seed * 3) % HAIRS.length],
+    attire, ...castLook(face),
     shirt: outfit.shirt, pants: outfit.pants, hat: outfit.hat, hatColor, scale: 1,
-    hairStyle: [SHORT, PONYTAIL, BOB, SHORT, QUIFF, BUN][seed % 6], sleeves: outfit.hat !== 'cap', shorts: false, skirt: 0,
+    hairStyle: [QUIFF,CURLY,SHORT,SHORT,PONYTAIL,CURLY,BUN,BOB][face], sleeves: outfit.hat !== 'cap', shorts: false, skirt: 0,
     shoes: 0x26262c, apron, bag: 0,
   };
 }
@@ -131,6 +151,7 @@ export function riderLook(color: number): Look {
 }
 
 export const PLAYER_LOOK: Look = {
+  costume:'rambler',
   skin: 0xf5c49a, hair: 0x4b2e1a, shirt: 0x3d7bf5, pants: 0x2f3542, hat: 'cap', hatColor: 0xffc23d, scale: 1.08,
   hairStyle: SHORT, sleeves: false, shorts: false, skirt: 0, shoes: 0xf4f4f4, apron: 0, bag: 0xff8c42,
 };
@@ -139,8 +160,8 @@ export const PLAYER_LOOK: Look = {
 const HIP = 0.56;
 const HIP_X = 0.1;
 const THIGH = 0.26;
-const SHOULDER_X = 0.22;
-const SHOULDER_Y = 0.38;
+const SHOULDER_X = 0.191;
+const SHOULDER_Y = 0.354;
 const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
@@ -148,18 +169,27 @@ export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 
 type PartName =
-  | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'sleepingHead' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikeCrank';
+  | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
+  ...cuts.map(name=>({name,per:1,shadow:true})),
+  {name:'pinnedHair',per:1,shadow:true},
+  {name:'courierJacket',per:1,shadow:true},
+  {name:'castHead',per:1,shadow:true},
+  ...kitParts.map(name=>({name,per:2,shadow:true})),
+  ...woodlandParts.map(name=>({name,per:2,shadow:true})),
+  ...(['coat','wrap','boot','pinafore','pleats'] as const).map(name=>({name,per:name==='boot'?2:1,shadow:true})),
   { name:'umbrella',per:1,shadow:true },
-  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
+  { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name:'bikePedal',per:2,shadow:false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'pup', per: 1, shadow: true }, { name: 'paw', per: 5, shadow: false }, { name: 'lead', per: 1, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
-  { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true },
+  { name: 'torso', per: 1, shadow: true }, { name: 'hips', per: 1, shadow: true }, { name: 'head', per: 1, shadow: true }, { name: 'hazelHead', per: 1, shadow: true }, { name: 'umberHead', per: 1, shadow: true },
   { name: 'sunhat', per: 1, shadow: true }, { name: 'swimcap', per: 1, shadow: true },
   { name: 'sleepingHead', per: 1, shadow: true },
+  { name:'grasp',per:2,shadow:false }, {name:'supportL',per:1,shadow:false},
+  { name:'supportR',per:1,shadow:false }, {name:'forearm',per:2,shadow:false},
   { name: 'armU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
   { name: 'legU', per: 2, shadow: true }, { name: 'legL', per: 2, shadow: true }, { name: 'shoe', per: 2, shadow: false },
   { name: 'scalp', per: 1, shadow: true }, { name: 'fringe', per: 1, shadow: false }, { name: 'bob', per: 1, shadow: true },
@@ -189,11 +219,35 @@ function gradient(geo: THREE.BufferGeometry, y0: number, y1: number, k0: number,
 }
 
 // Vertex colours multiply the instance colour: white takes the tint as is, anything else shades it.
+function isWoodlandPart(name:PartName):name is WoodlandPart{
+  return woodlandParts.some(part=>part===name);
+}
+function isCut(name:PartName):name is Cut {
+  return cuts.some(cut=>cut===name);
+}
+const cutByFace = ['quiff','coils','copperWave','silverSweep','pageBob','halo','pinnedHair','pageBob'] as const;
+
 function partGeometry(name: PartName): THREE.BufferGeometry {
   const b = new Builder();
+  if(isCut(name))return cutMesh(name);
+  if(name==='pinnedHair')return pinnedHair();
+  if(name==='pinafore')return baker();
+  if(name==='courierJacket'){
+    const jacket=kitGeometry('kitJacket');
+    const dye=jacket.getAttribute('color');
+    for(let i=0;i<dye.count;i++){
+      const r=dye.getX(i);
+      if(r>.24&&r>dye.getZ(i)*2)dye.setXYZ(i,r*.18,r*1.04,r*.86);
+    }
+    return jacket;
+  }
+  if(name==='castHead')return castHead();
+  if(isKit(name))return kitGeometry(name);
+  if(isWoodlandPart(name))return woodland(name);
   const W = 0xffffff;
   switch (name) {
     // ---- body: measured from the hip joint ----
+    case 'coat':case 'wrap':case 'boot':case 'pleats':return tailoring(name);
     case 'bicycle': bicycleFrame(b); break;
     case 'umbrella':
       b.cyl(.015,.015,1.32,0x363943,.24,.74,.24,{seg:6});
@@ -207,6 +261,11 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
     case 'bikeFork':
       bicycleFork(b);
       return b.geometry().translate(0, 0, -STEER_Z);
+    case 'bikePedal':
+      b.box(.098,.022,.076,0x293137,0,-.011,0,{r:.007});
+      b.box(.01,.012,.052,0xefaa43,.046,-.006,0);
+      b.box(.01,.012,.052,0xefaa43,-.046,-.006,0);
+      break;
     case 'bikeCrank': bicycleCrank(b); break;
     case 'bikeWheel': bicycleWheel(b); break;
     case 'dumbbell':
@@ -215,6 +274,8 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
     case 'torso':
       b.lathe([[0.2, -0.07], [0.2, 0.03], [0.2, 0.13], [0.214, 0.24], [0.224, 0.32], [0.212, 0.39], [0.165, 0.45], [0.09, 0.485], [0.07, 0.5]],
         W, 0, 0, 0, { seg: 12, sz: 0.74 });
+      b.cyl(.207,.204,.043,0xc4b8a9,0,-.069,0,{seg:16,sz:.75});
+      for(let i=0;i<3;i++)b.sphere(.012,0xffefd9,0,.39-i*.054,.158,{seg:7,rings:4,sz:.6});
       b.torus(0.082, 0.024, 0xdcdcdc, 0, 0.487, 0, { rx: Math.PI / 2, seg: 10, rings: 5 });
       return gradient(b.geometry(), -0.07, 0.3, 0.84, 1);
     case 'hips':
@@ -227,11 +288,18 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.panel(0.236, 0.34, 2.1, W, 0, -0.14, 0, { seg: 8, sz: 0.76 });
       b.panel(0.238, 0.2, 1.25, W, 0, 0.2, 0, { seg: 6, sz: 0.76 });
       b.cyl(0.228, 0.228, 0.04, 0xcfcfcf, 0, 0.17, 0, { seg: 12, sz: 0.76 });
-      b.box(0.11, 0.07, 0.02, 0xd9d9d9, 0, -0.02, 0.19);
+      for(const u of [-1,1]){
+        b.box(.031,.156,.021,0xebdac1,u*.105,.377,.141,{rx:-.48,rz:-u*.15});
+        b.sphere(.015,0x644433,u*.108,.34,.171,{seg:7,rings:4});
+      }
+      b.box(.185,.128,.021,0xdac6ad,0,.01,.188,{r:.009});
+      b.box(.19,.018,.024,0xffefd5,0,.069,.19);
       break;
     case 'tie':
-      b.box(0.075, 0.2, 0.03, W, 0, 0.19, 0.172);
-      b.box(0.085, 0.06, 0.04, 0xd0d0d0, 0, 0.385, 0.166);
+      b.push(0,.347,.202,0);
+      b.lathe([[0,-.186],[.035,-.157],[.019,.014],[.038,.064],[0,.067]],W,0,0,0,{seg:8,sz:.36});
+      b.box(.077,.009,.018,0xfff4cf,0,-.084,.012,{r:.003});
+      b.pop();
       break;
     case 'front':
       // the strip of shirt a jacket leaves showing, and its collar
@@ -278,90 +346,136 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.box(0.17, 0.055, 0.17, 0x75d6cd, 0, -0.262, 0.02, { r: 0.016 });
       break;
     case 'bag':
+      for(const side of [-1,1]){
+        const x=side*.139;
+        cord(b,[[x,.183,-.252],[x,.399,-.119],[x,.462,0],[x,.39,.119],[x,.26,.14],[x,.045,.128]],.022,0x885539,.9,10);
+        b.box(.053,.047,.022,0xf2ca81,x,.26,.16,{r:.009});
+      }
       b.box(0.3, 0.33, 0.15, W, 0, 0.08, -0.225, { r: 0.06 });
-      b.box(0.2, 0.14, 0.05, 0xc4c4c4, 0, 0.11, -0.3);
+      b.box(.255,.135,.056,0xd8cabe,0,.015,-.299,{r:.022});
+      b.box(.281,.122,.048,0xfbead5,0,.171,-.297,{r:.021});
+      for(const u of [-.086,.086]){
+        b.box(.033,.14,.022,0x785448,u,.128,-.326,{r:.006});
+        b.box(.043,.026,.025,0xffe6ad,u,.091,-.337);
+      }
       b.box(0.045, 0.3, 0.02, 0xb0b0b0, -0.13, 0.17, 0.146, { rx: 0.1 });
       b.box(0.045, 0.3, 0.02, 0xb0b0b0, 0.13, 0.17, 0.146, { rx: 0.1 });
       break;
 
     // ---- limbs: each hangs down from its joint ----
     case 'armU':
-      // Round the shoulder around its pivot and leave room for the elbow to turn inside the hem.
-      b.lathe([[0, -UPPER - .015], [.051, -UPPER - .009], [.064, -.198],
-        [.076, -.093], [.082, -.017], [.073, .031], [.047, .055], [0, .066]],
-        W, 0, 0, 0, { seg: 10, sz: .96 });
+      b.cyl(.071,.069,.032,0xe5d4bf,0,-.214,0,{seg:14});
+      b.torus(.071,.005,W,0,-.183,0,{rx:1.49,seg:14,rings:4});
+      drape(b,[[-.235,0,0],[-.226,.057,.059],[-.21,.067,.067],[-.189,.061,.061],[-.172,.068,.07],[-.081,.074,.078],[-.025,.082,.083],[.019,.077,.076],[.05,.058,.057],[.07,.015,.015],[.071,0,0]],W);
       break;
     case 'armL':
-      // The long sleeve wraps the forearm and ends in a fitted cuff at the wrist.
-      b.lathe([[0, -.169], [.044, -.169], [.047, -.165], [.048, -.145],
-        [.055, -.137], [.066, -.067], [.063, -.013], [.051, .026], [0, .042]],
-        W, 0, 0, 0, { seg: 10 });
+      for(let j=0;j<3;j++)b.torus(.063,.005, j===1?W:0xd5cbc2,0,-.108+.024*j,0,{rx:1.43+.14*j,seg:12,rings:4});
+      b.cyl(.055,.054,.005,W,0,-.178,0,{seg:12});
+      drape(b,[[-.171,.041,.041],[-.137,.048,.05],[-.115,.063,.064],[-.091,.062,.064],[-.04,.067,.069],[.004,.057,.057],[.042,0,0]],W);
+      b.cyl(.054,.049,.04,0xcabfb4,0,-.17,0,{seg:12});
       break;
-    case 'hand': {
-      // A single skin surface runs from the elbow to the fingertips. The palm is broader
-      // front to back than it is through the knuckles, with the thumb at its forward edge.
-      const sections = [
-        // height, half thickness, half width, forward offset
-        [-.267, 0, 0, .013], [-.260, .022, .032, .012], [-.244, .032, .047, .008],
-        [-.218, .036, .053, .006], [-.193, .035, .046, .003], [-.174, .033, .035, 0],
-        [-.150, .035, .036, 0], [-.103, .047, .046, -.002], [-.060, .054, .051, -.004],
-        [-.020, .053, .050, -.003], [.010, .047, .045, 0], [.031, .033, .031, 0], [.043, 0, 0, 0],
-      ];
-      const sides = 10;
-      const skin = new THREE.LatheGeometry(sections.map(([y, radius]) => new THREE.Vector2(radius, y)), sides);
-      const vertices = skin.getAttribute('position');
-      for (let i = 0; i < vertices.count; i++) {
-        const [, thickness, width, forward] = sections[i % sections.length];
-        const offset = thickness ? vertices.getZ(i) * width / thickness : 0;
-        vertices.setZ(i, offset + forward);
+    case 'forearm':
+      drape(b,[[-.18,.031,.034],[-.08,.044,.043],[0,.043,.042],[.035,0,0]],W);
+      break;
+    case 'grasp':
+      // A hollow grip around the local Z axis. Rotate the same grip onto the wheel rim.
+      b.sphere(.04,W,0,.032,-.006,{sx:1.12,sy:.54,sz:1.12});
+      for(let i=0;i<4;i++){
+        const z=(i-1.5)*.019;
+        cord(b,[[.016,.036,z],[.034,.019,z],[.035,-.012,z],[.012,-.032,z],[-.006,-.031,z]],.011,W,.81,6);
       }
-      skin.computeVertexNormals();
-      b.custom(skin, W, 0, 0, 0);
-      b.sphere(.026, W, 0, -.208, .042, { seg: 8, rings: 5, sx: .77, sy: 1.42, sz: .82, rx: -.55 });
+      cord(b,[[-.021,.033,-.021],[-.036,.005,-.027],[-.024,-.026,-.015]],.016,W,.76,6);
+      break;
+    case 'supportL':
+    case 'supportR': {
+      const side=name==='supportL'?-1:1;
+      b.sphere(.044,W,0,-.019,0,{sx:1.14,sy:.53,sz:1.13});
+      for(let i=0;i<4;i++){
+        const z=(i-1.5)*.019;
+        cord(b,[[0,-.021,z],[-side*.047,-.016,z],[-side*(.075+.01*Math.sin(i)),-.009,z]],.011,W,.76,5);
+      }
+      b.sphere(.011, W,side*.047,.04,.027);
+      cord(b,[[side*.022,-.022,.014],[side*.042,.003,.021],[side*.047,.04,.027]],.016,W,.74,6);
+      break;
+    }
+    case 'hand': {
+      drape(b,[[-.22,.025,.031],[-.17,.033,.034],[-.08,.044,.043],[0,.043,.042],[.035,0,0]],W);
+      b.sphere(.037,W,0,-.204,0,{sx:.71,sy:1.3,sz:1.18});
+      for(let i=0;i<4;i++){
+        const z=(i-1.5)*.019;
+        cord(b,[[0,-.218,z],[.003,-.25,z],[.014,-.271-.011*Math.sin(i),z+.007]],.011,W,.58,4);
+      }
+      cord(b,[[0,-.19,.019],[.016,-.212,.044],[.023,-.241,.047]],.016,W,.48,4);
       break;
     }
     case 'legU':
-      b.capsule(0.088, THIGH - 0.04, W, 0, -THIGH / 2, 0, { seg: 7, rings: 2 });
-      return gradient(b.geometry(), -THIGH, 0, 1, 0.86);
+      drape(b,[[-.307,0,0],[-.29,.044,.052],[-.263,.059,.069],[-.235,.065,.074],[-.198,.063,.07],[-.08,.088,.092],[0,.09,.086],[.05,0,0]],W);
+      break;
     case 'legL':
-      b.capsule(0.074, 0.17, W, 0, -0.115, 0, { seg: 7, rings: 2 });
+      drape(b,[[-.233,0,0],[-.211,.047,.047],[-.152,.052,.053],[-.083,.062,.067],[-.042,.058,.061],[-.022,.064,.07],[.013,.055,.061],[.04,0,0]],W);
       break;
     case 'shoe':
       b.slab([[-0.067,-0.053],[-0.043,-0.077],[0.046,-0.077],[0.067,-0.052],[0.079,0.088],
         [0.066,0.145],[0.032,0.17],[-0.034,0.17],[-0.066,0.146],[-0.080,0.089]], 0.024,0xadaba7,0,-0.30,0);
+      b.cyl(.063,.068,.076,W,0,-.251,0,{seg:10});
+      for(let j=0;j<3;j++)b.box(.067,.008,.012,0xefdfc2,0,-.19-j*.009,.048+j*.018,{rz:j%2?.1:-.1});
       b.sphere(0.086, W, 0, -0.236, 0.044, { seg: 8, rings: 5, sx: 0.91, sy: 0.76, sz: 1.43, rx: 0.18 });
       break;
 
     // ---- head and everything on it: measured from the centre of the head ----
     case 'sleepingHead':
     case 'head':
-      b.sphere(0.24, W, 0, 0, 0, { seg: 14, rings: 10 });
-      b.cyl(0.07, 0.078, 0.11, 0xe8e8e8, 0, -0.28, 0, { seg: 8 });
-      b.sphere(0.055, W, -0.232, -0.01, 0, { seg: 6, rings: 4, sx: 0.5 });
-      b.sphere(0.055, W, 0.232, -0.01, 0, { seg: 6, rings: 4, sx: 0.5 });
-      for (const side of [-1, 1]) {
-        if (name === 'sleepingHead') {
-          b.box(0.064, 0.013, 0.018, 0x55413b, side * 0.09, 0.012, 0.221, { ry: side * 0.38 });
-        } else {
-          b.sphere(0.04, 0x1a1a20, side * 0.09, 0.012, 0.208, { seg: 7, rings: 5, sy: 1.22, sz: 0.6, ry: side * 0.38 });
-          b.box(0.016, 0.016, 0.01, W, side * 0.08, 0.027, 0.238);
-        }
-        b.box(0.058, 0.012, 0.016, 0x5a463a, side * 0.092, 0.092, 0.212, { rz: side * 0.1, ry: side * 0.4 });
-        b.sphere(0.045, 0xf3a5a5, side * 0.152, -0.058, 0.172, { seg: 6, rings: 3, sz: 0.35, ry: side * 0.7 });
-      }
-      b.sphere(0.022, 0xe9c9bd, 0, -0.03, 0.238, { seg: 5, rings: 3 });
-      b.sphere(0.03, 0x8c3b3b, 0, -0.092, 0.214, { seg: 6, rings: 4, sx: 1.5, sy: 0.42, sz: 0.5 });
-      break;
+    case 'hazelHead':
+    case 'umberHead': {
+      const {face,trim}=puppetHead();
+      return mergeGeometries([face,trim])!;
+    }
     // Hair is a close cap that every haircut shares, plus whatever the cut adds to it.
     case 'scalp':
-      b.dome(0.253, W, 0, 0, 0, 1.62, { seg: 12, rx: -0.5 });
+      for(let i=0;i<19;i++){
+        const a=1.18+i*.218;
+        b.push(0,0,0,a);
+        cord(b,[[.015,.174,.099],[.036,.101,.208],[.005,.02,.226],[-.026,-.073,.217],
+          [-.009,-.13+.03*Math.cos(i*2),.18]],.044,i%3===0?0xd6c4b7:W,.12,7);
+        b.pop();
+      }
+      b.dome(0.25, W, 0, 0, 0, 1.62, { seg: 15, rx: -0.51 });
       b.sphere(0.06, W, -0.215, 0.02, 0.045, { seg: 6, rings: 4, sx: 0.5, sy: 1.5 });
       b.sphere(0.06, W, 0.215, 0.02, 0.045, { seg: 6, rings: 4, sx: 0.5, sy: 1.5 });
       return gradient(b.geometry(), -0.15, 0.1, 0.84, 1);
     case 'fringe':
-      b.sphere(0.12, W, 0.035, 0.17, 0.135, { seg: 8, sx: 1.45, sy: 0.5, sz: 0.75, rz: -0.18 });
+    case 'quiff':
+    case 'curls': {
+      // The parting, crown and temples follow the head's curvature.
+      const curly=name==='curls', lift=curly?.06:name==='quiff'?.034:0;
+      for(let i=-6;i<=6;i++){
+        const t=i/6, x=.197*t, h=.257+lift-.091*t*t;
+        const z=.232-.093*t*t, bend=curly?.038*Math.sin(i*4):.066;
+        const end=.123+.052*Math.sin(2.3*i)-.055*t*t;
+        for(let strand=0;strand<2;strand++){
+          const k=strand*.032;
+          cord(b,[[x*.8,.134,-.16],[x-bend,h+k,-.012],[x,h-.02+k,z*.72],
+            [x+bend*.6,.163+k-.061*t*t,z+k],[x+bend+.033*Math.cos(i),end,z+.012]],
+            strand?.005:.045, strand?W:i%2?0xb2a59e:0xe1d7cf,.045,8);
+        }
+      }
+      if(curly)for(let i=-5;i<=5;i++){
+        const x=.039*i, y=.205-.078*(i/5)**2, z=.219-.069*(i/5)**2;
+        cord(b,[[x-.04,y+.053,z-.062],[x+.01,y+.065,z],[x+.039,y+.015,z+.029],
+          [x,y-.028,z+.04],[x-.033,y-.003,z+.033],[x-.009,y+.023,z+.031]],
+          .029,i%2?W:0xcdb9ab,.15,9);
+      }
+      if(curly)for(let j=0;j<17;j++){
+        b.push(0,0,0,1.06+j*.26);
+        cord(b,[[0,.212,.123],[.046,.154,.235],[0,.043,.263],[-.037,-.026,.237],[.033,-.043,.226]],
+          .068,j%3?W:0xc4b3ac,.23,7);
+        b.pop();
+      }
       break;
+    }
     case 'bob':
+      for(const sign of [-1,1])for(let j=0;j<4;j++)
+        b.sphere(.051,j%2?W:0xd9c9c0,sign*(.224-.009*j),-.049,.064-.052*j,{sy:3.4,sz:1.14,rz:-sign*.12,rx:-.22,seg:6,rings:6});
       b.sphere(0.2, W, 0, -0.07, -0.085, { seg: 10, rings: 7, sx: 1.3, sy: 1.22, sz: 0.86 });
       return gradient(b.geometry(), -0.3, 0.05, 0.8, 1);
     case 'tail':
@@ -370,16 +484,6 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       return gradient(b.geometry(), -0.25, 0.1, 0.8, 1);
     case 'bun':
       b.sphere(0.105, W, 0, 0.275, -0.07, { seg: 8 });
-      break;
-    case 'curls':
-      for (const [x, y, z] of [
-        [0, 0.215, 0.11], [0, 0.245, -0.05], [0, 0.13, -0.2], [-0.15, 0.185, 0.045], [0.15, 0.185, 0.045],
-        [-0.17, 0.15, -0.11], [0.17, 0.15, -0.11], [-0.215, 0.04, -0.06], [0.215, 0.04, -0.06], [0, -0.02, -0.225],
-      ]) b.sphere(0.125, W, x, y, z, { seg: 6, rings: 4 });
-      return gradient(b.geometry(), -0.15, 0.15, 0.8, 1);
-    case 'quiff':
-      b.sphere(0.115, W, 0, 0.215, 0.115, { seg: 8, sx: 1.4, sy: 0.85, sz: 0.95, rx: -0.35 });
-      b.sphere(0.09, W, 0, 0.245, 0, { seg: 8, sx: 1.5, sy: 0.7, sz: 1.3 });
       break;
     case 'sunhat':
       b.lathe([[0,.04],[.25,.045],[.34,.012],[.37,.025],[.34,.06],[.24,.10],[.20,.23],[.15,.25],[0,.25]], W, 0,.055,0, {seg:16});
@@ -394,12 +498,16 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       }
       break;
     case 'cap':
-      b.dome(0.262, W, 0, 0.012, 0, 1.5, { seg: 12, rx: -0.12 });
-      b.cyl(0.175, 0.175, 0.026, 0xdedede, 0, 0.035, 0.2, { seg: 12, sz: 1.12, rx: 0.14 });
+      b.dome(0.266, W, 0, 0.021, 0, 1.46, { seg: 18, rx: -0.2 });
+      b.cyl(0.175, 0.175, 0.026, 0xdedede, 0, 0.096, 0.2, { seg: 18, sz: 1.06, rx: 0.07 });
       b.sphere(0.03, 0xdedede, 0, 0.272, -0.03, { seg: 5, rings: 3 });
       break;
     case 'chef':
       toque(b);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        b.sphere(.087,W,.182*Math.cos(a),.373,.182*Math.sin(a),{sy:1.18,seg:7,rings:5});
+      }
       break;
     default:
       return wardrobeGeometry(name);
@@ -414,6 +522,7 @@ const root = new THREE.Matrix4();
 const carEuler = new THREE.Euler(0,0,0,'ZXY');
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
+const legPlane = new THREE.Matrix4();
 const joint = new THREE.Matrix4();
 const lower = new THREE.Matrix4();
 const local = new THREE.Matrix4();
@@ -429,9 +538,36 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
   return out.multiplyMatrices(parent, local);
 }
 
+export const burgerHold={height:.96,front:.31};
+const palm=new THREE.Matrix4(),shoulder=new THREE.Vector3(),wrist=new THREE.Vector3();
+const bend=new THREE.Vector3(),axis=new THREE.Vector3(),pole=new THREE.Vector3();
+const downArm=new THREE.Vector3(0,-1,0),along=new THREE.Vector3();
+function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,length:number,scale:number,width:number){
+  along.subVectors(end,start);
+  const stretch=along.length()/length;
+  matrix.compose(start,q.setFromUnitVectors(downArm,along.normalize()),s.set(scale*width,stretch,scale*width));
+}
+// Solve in world space so leaning, steering, banking and individual proportions
+// move the elbows without displacing the contact point.
+function reachGrip(side:number,scale:number){
+  axis.subVectors(wrist,shoulder);
+  const distance=axis.length();
+  axis.normalize();
+  pole.set(side*.52,-1,-.32).transformDirection(root);
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+  const upper=Math.max(.22*scale,distance*.562), fore=Math.max(.174*scale,distance*.446);
+  const mid=(distance*distance+upper*upper-fore*fore)/(2*Math.max(.001,distance));
+  bend.copy(shoulder).addScaledVector(axis,mid).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-mid*mid)));
+  sleeve(joint,shoulder,bend,UPPER,scale,.91);
+  sleeve(lower,bend,wrist,.165,scale,1);
+}
+
 export interface Pose {
   umbrella?:boolean;
   run?:number;
+  bagSwing?:number;
+  turnLean?:number;
+  strapGrip?:number;
   /** Walk cycle phase in radians. It keeps running slowly while standing, which drives the idle sway. */
   phase: number;
   /** 0 = standing still, 1 = full stride. */
@@ -488,7 +624,13 @@ export class CharacterRenderer {
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
-    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : this.material, this.capacity * part.per);
+    const face=['head','hazelHead','umberHead','sleepingHead'].includes(name);
+    const fabric=['courierJacket','wildHair','wildCoat','wildPack','wildSleeve','wildCuff','wrap','coat','pleats','pinafore','torso','knit','overshirt','hoodie','bag','cap','armU','armL','legU','legL','apron','skirt','beanie'].includes(name);
+    const weave=name==='legU'||name==='legL'?'kitThigh':'kitJacket';
+    const finish=name==='castHead'?castMaterial():isKit(name)?kitMaterial(name):this.material===MAT.instancedVC && (face||fabric)?(face?puppetFinish(name):kitMaterial(weave)):this.material;
+    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
+    if(name==='castHead')mesh.geometry.setAttribute('emotion',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*4),4).setUsage(THREE.DynamicDrawUsage));
+    if(name==='castHead')mesh.geometry.setAttribute('portrait',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*3),3).setUsage(THREE.DynamicDrawUsage));
     if (name === 'bikeLamp') {
       const levels = new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1);
       mesh.geometry.setAttribute('brakeGlow', levels.setUsage(THREE.DynamicDrawUsage));
@@ -511,8 +653,11 @@ export class CharacterRenderer {
   private bounds = new THREE.Sphere(new THREE.Vector3(), 3.5);
   private cull = false;
 
+  private blinkTime=0;
   begin(camera?: THREE.Camera) {
+    this.blinkTime=performance.now()*.001;
     for (const mesh of this.meshes.values()) mesh.count = 0;
+    if(this.material===MAT.instancedVC)castMaterial();
     this.cull = !!camera;
     if (camera) {
       camera.updateMatrixWorld();
@@ -554,6 +699,10 @@ export class CharacterRenderer {
     this.add('bikeWheel', 0xffffff, lower);
     xform(joint, root, 0, .34, .075, pose.pedal!, 0, 0);
     this.add('bikeCrank', 0xffffff, joint);
+    for(const side of [-1,1]){
+      xform(lower,joint,side*.12,0,-side*.1,-pose.pedal!,0,0);
+      this.add('bikePedal',0xffffff,lower);
+    }
   }
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3, leftHand?: THREE.Vector3) {
@@ -568,7 +717,7 @@ export class CharacterRenderer {
     }
     const sc = pose.carSeat ? Math.min(look.scale,cabin.scale) : look.scale;
     const st = pose.stride;
-    const run=pose.run??0;
+    const run=pose.jogging?1:pose.run??0;
     const sw = Math.sin(pose.phase);
     const cw = Math.cos(pose.phase);
     const still = 1 - st;
@@ -581,8 +730,9 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
+    const gait=!sitting&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(pose.phase,st,run):undefined;
     const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
-    const drop = pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
+    const drop = gait ? 0 : pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if(pose.carSeat){
       // Transform seats in the same order as the car, including the ridge incline.
@@ -616,18 +766,50 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : riding ? 0.4 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
-    const twist = sitting || pose.carrying ? 0 : -sw * 0.075 * st;
-    xform(body, root, 0, HIP, 0, lean, twist, 0);
+    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.042 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
+    // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
+    const kit=!!look.kit;
+    const freeHands=!sitting&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
+    const wild=!!look.woodland;
+    const dressed=wild&&!pose.lying&&!pose.water&&!pose.carSeat;
+    const rise=gait?gait.height-HIP:sitting||pose.water||pose.lying||pose.groundSit?0:kit?.21:wild?.133:.075;
+    const roll=gait?(pose.turnLean??0)+gait.sway*.74-.098*still:0;
+    xform(body,root,gait?.sway??0,HIP+rise,0,lean,twist,roll);
     const cut = look.attire;
-    if (!pose.lying) {
+    const costume=look.costume==='rambler'&&(look.apron||look.skirt||look.shorts||cut)?undefined:look.costume;
+    const identity=faceIndex(look);
+    const width=kit?.736:identity===3?.91:identity===2?.85:costume==='bistro'||costume==='midnight'?.74:costume==='varsity'?.9:.81;
+    body.scale(s.set(width,1,.86));
+    if(kit){
+      this.add('kitJacket',0xffffff,body);
+      if(!pose.water&&!pose.carSeat&&!pose.lying){
+        const angle=gait?pose.bagSwing??0:0;
+        xform(joint,body,0,.41*(1-Math.cos(angle)),-.41*Math.sin(angle),angle,0,0);
+        this.add('kitBag',0xffffff,joint);
+      }
+      this.add('kitCollar',0xffffff,body);
+      kitClothMotion.value.set(pose.phase*1.9, gait?st:0);
+      const trail=gait?st*(.26+.42*run+.081*Math.sin(2*pose.phase-.8)):0;
+      xform(joint,body,.063,.475,-.117,trail,(gait?.sway??0)*6,0);
+      xform(joint,joint,-.063,-.475,.117,0,0,0);
+      this.add('kitScarf',0xffffff,joint);
+    }else if(dressed){
+      this.add('wildCoat',0xffffff,body);
+      if(look.bag)this.add('wildPack',0xffffff,body);
+    }else if (!pose.lying) {
       const top = cut === 'security' ? 'overshirt' : cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
-      this.add(top, look.shirt, body);
+      const coat=!sitting&&(costume==='rambler'||costume==='varsity'||costume==='midnight'&&!look.skirt);
+      if(costume==='courier')this.add('courierJacket',0xffffff,body);
+      else this.add(coat?'coat':top, look.shirt, body);
+      if(costume&&!pose.water&&!pose.carSeat&&costume!=='bistro'&&costume!=='midnight')
+        this.add('wrap',costume==='courier'?0xffb93c:costume==='varsity'?0x25455c:0xb83325,body);
       if (cut === 'security') this.add('securityTrim', 0xffffff, body);
       if (cut === 'overshirt') this.add('shirtfront', 0xffefd9, body);
       if (look.apron) {
         const apron = cut === 'utility' ? 'tabard' : cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'apron';
-        this.add(apron, look.apron, body);
+        if(costume==='bistro'&&!sitting)this.add('pinafore',0xffffff,body);
+        else this.add(apron,look.apron,body);
       }
       if (look.bag && !pose.water && !pose.carSeat) this.add(cut === 'overshirt' ? 'satchel' : 'bag', look.bag, body);
       if (look.hat === 'tie') {
@@ -636,23 +818,64 @@ export class CharacterRenderer {
       }
     }
 
+    body.scale(s.set(1/width,1,1/.86));
     // ---- head: nods with each step, looks around when idle ----
     let glance = Math.sin(pose.phase * 0.23 + own) * 0.4 * still + (pose.lookAround ?? 0);
     let nod = -lean * 0.6 + sw * sw * 0.015 * st;
     if (pose.water) { glance = .16 * sw; nod = pose.water === 'swim' ? -.70*st : -.1; }
     else if (riding) { glance = 0; nod = -0.3; }
     else if (sitting) { glance = Math.sin(pose.phase * 0.31 + own) * 0.22; nod = 0.1 + Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.14; }
-    xform(headM, body, 0, HEAD_Y + 0.004 * breathe * still, 0, nod, glance - twist * 0.7, 0);
-    this.add(pose.lying ? 'sleepingHead' : 'head', look.skin, headM);
+    if(!kit&&gait)glance=glance*.65+.08*still*Math.sin(own);
+    if(kit)glance=glance*.36+.19*still;
+    xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + 0.004 * breathe * still, 0, nod, glance - twist * 0.7, freeHands?.085*still-roll*.66:0);
+    headM.scale(s.set(.77,.83,.8));
+    const expression=((look.hairStyle??0)+look.hair)%3;
+    const blink=this.capacity>1&&(this.blinkTime+own+look.hair%13+look.shirt%17)%4.37<.114;
+    if(kit){
+      const lidTime=(this.blinkTime+1.27)%4.1;
+      kitBlink.value=pose.lying?1:1-THREE.MathUtils.smoothstep(Math.abs(lidTime-2),.018,.094);
+      headM.scale(s.set(.75/.77,.716/.83,.75/.8));
+      this.add('kitSkin',0xffffff,headM);
+      xform(joint,headM,0,0,0,gait?st*.024*Math.sin(pose.phase*2-.8):0,0,0);
+      this.add('kitLocks',0xffffff,joint);
+    }else if(wild&&!castLoaded()){
+      headM.scale(s.set(1.09,1.12,1.05));
+      this.add(pose.lying||blink?'wildSleep':'wildFace',0xffffff,headM);
+      this.add('wildHair',0xffffff,headM);
+      if(look.hairStyle===BOB)this.add('wildBraid',0xffffff,headM);
+    }else{
+    if(castLoaded()&&this.material===MAT.instancedVC){
+      const scale=identity===3?.89:identity===2?.86:.79;
+      headM.scale(s.set(scale*.94,.78,.76));
+      const batch=this.meshes.get('castHead')??this.createBatch('castHead');
+      if(batch.count<this.capacity){
+        const time=this.blinkTime+own+look.shirt%17+identity;
+        const lid=time%(3.28+identity*.293);
+        faceData(batch,batch.count,identity,pose.lying?1:this.capacity===1?0:1-THREE.MathUtils.smoothstep(Math.abs(lid-2),.026,.104),this.capacity===1?0:time,pose.lying||riding?1:st,!!pose.wave);
+        this.add('castHead',look.skin,headM);
+      }
+    }else this.add(pose.lying||blink?'sleepingHead':expression===1?'hazelHead':expression===2?'umberHead':'head', look.skin, headM);
     const style = (look.hairStyle ?? SHORT) % HAIR_STYLES;
     const visor = look.hat === 'cap' && cut === 'cashier';
     const hatted = !pose.lying && ((look.hat === 'cap' && !visor) || look.hat === 'beret' || look.hat === 'chef' || look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap');
-    if (look.hat !== 'swimcap' || pose.lying) this.add('scalp', look.hair, headM);
-    if (style === BOB) this.add('bob', look.hair, headM);
-    else if (style === PONYTAIL) this.add('tail', look.hair, headM);
-    // Whatever stands up on top of the head does not fit under a hat.
-    if (!hatted) this.add(style === BUN ? 'bun' : style === CURLY ? 'curls' : style === QUIFF ? 'quiff' : 'fringe', look.hair, headM);
-    if (!hatted && style === BUN) this.add('fringe', look.hair, headM);
+    if (look.portrait!==undefined && look.hat!=='swimcap' && !pose.lying){
+      const hairPart=hatted?(style===PONYTAIL?'capTail':'capWaves'):cutByFace[identity];
+      if(hairPart==='capTail'){
+        xform(joint,headM,0,0,0,.055*st*sw,.09*st*cw,0);
+        this.add(hairPart,0xffffff,joint);
+      }else if(hairPart==='quiff'){
+        this.add('scalp',look.hair,headM);
+        this.add('quiff',look.hair,headM);
+      }else this.add(hairPart,0xffffff,headM);
+    }
+    else {
+      if (look.hat !== 'swimcap' || pose.lying) this.add('scalp', look.hair, headM);
+      if (style === BOB || identity===5 && style===CURLY) this.add('bob', look.hair, headM);
+      else if (style === PONYTAIL) this.add('tail', look.hair, headM);
+      // Whatever stands up on top of the head does not fit under a hat.
+      if (!hatted) this.add(style === BUN ? 'bun' : style === CURLY ? 'curls' : style === QUIFF ? 'quiff' : 'fringe', look.hair, headM);
+      if (!hatted && style === BUN) this.add('fringe', look.hair, headM);
+    }
     if (pose.lying) return; // The guest has put aside their hat and the duvet covers their body.
     if (look.hat === 'cap') {
       const headwear = visor ? 'visor' : cut === 'utility' ? 'headscarf' : 'cap';
@@ -661,20 +884,41 @@ export class CharacterRenderer {
     else if (look.hat === 'beanie' || look.hat === 'sunhat' || look.hat === 'swimcap') this.add(look.hat, look.hatColor, headM);
     else if (look.hat === 'chef') this.add('chef', look.hatColor, headM);
 
+    }
     // ---- hips and legs ----
-    xform(joint, root, 0, HIP, 0, 0, twist * -0.35, 0);
-    this.add('hips', look.skirt ? look.skirt : look.pants, joint);
-    if (look.skirt) this.add('skirt', look.skirt, joint);
+    xform(joint, root, gait?.sway??0, HIP+rise, 0, 0, twist * -0.35, 0);
+    joint.scale(s.set(width,1,.86));
+    this.add(kit?'kitHip':'hips', kit?0xffffff:look.skirt ? look.skirt : look.pants, joint);
+    if (look.skirt) this.add(!sitting?'pleats':'skirt', look.skirt, joint);
     const thighColor = look.skirt ? look.skin : look.pants;
     const shinColor = look.skirt || look.shorts ? look.skin : look.pants;
     const shoes = look.shoes ?? 0x2a2a30;
     for (let side = -1; side <= 1; side += 2) {
+      if(gait){
+        const leg=gait.foot(side);
+        const length=leg.extension;
+        const x=side*.0655+gait.sway;
+        const pitch=leg.thigh+leg.knee;
+        // Scale each link in its own frame. Scaling a parent before bending
+        // its child shears the shin and stretches the shoe on every step.
+        xform(legPlane,root,x,gait.height,0,0,0,leg.tilt);
+        xform(joint,legPlane,0,0,0,leg.thigh,0,0);
+        joint.scale(s.set(1,length/THIGH,1));
+        this.add(kit?'kitThigh':'legU',kit?0xffffff:thighColor,joint);
+        xform(lower,legPlane,0,-length*Math.cos(leg.thigh),-length*Math.sin(leg.thigh),pitch,0,0);
+        lower.scale(s.set(1,length/THIGH,1));
+        this.add(kit?'kitShin':'legL',kit?0xffffff:shinColor,lower);
+        xform(legPlane,root,leg.x,leg.y,leg.z,0,leg.yaw,0);
+        xform(joint,legPlane,0,.26*Math.cos(leg.pitch),.26*Math.sin(leg.pitch),leg.pitch,0,0);
+        this.add(kit||costume?'kitBoot':'shoe',kit||costume?0xffffff:shoes,joint);
+        continue;
+      }
       let thigh: number;
       let knee: number;
       if (cycling) {
         const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
-        const down = HIP + SADDLE_LIFT - (0.34 - Math.sin(phase) * 0.10);
-        const forward = 0.13 + Math.cos(phase) * 0.10;
+        const down = HIP + SADDLE_LIFT - (.391 - Math.sin(phase) * 0.10);
+        const forward = .077 + Math.cos(phase) * 0.10;
         const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
         thigh = -Math.atan2(forward, down) - bend;
         knee = 2 * bend;
@@ -697,43 +941,57 @@ export class CharacterRenderer {
         // The left leg leads while the cycle is in its first half, the right in the second.
         // Keep the support ankle on the ground while the other foot swings.
         const swing=Math.max(0,-side*cw);
-        const forward=-side*sw*(.145+.065*run)*st;
+        const forward=-side*sw*(.145+.065*run)*st+(freeHands?side*.042*still:0);
         const down=2*THIGH+drop-(.105+.065*run)*swing*swing*st;
         const bend=Math.acos(Math.min(1,Math.hypot(forward,down)/(2*THIGH)));
         thigh=-Math.atan2(forward,down)-bend;
         knee=2*bend;
       }
-      xform(joint, root, side * HIP_X, HIP, 0, thigh, pose.groundSit ? side * .62 : 0, pose.groundSit ? side * .32 : 0);
-      this.add('legU', thighColor, joint);
+      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands?side*.15*still:0, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
+      joint.scale(s.set(1,1+rise/HIP,1));
+      this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint);
       xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
-      this.add('legL', shinColor, lower);
-      if(!sitting && !pose.water){
+      this.add(kit?'kitShin':'legL', kit?0xffffff:shinColor, lower);
+      if((cycling||!sitting) && !pose.water){
         xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
         xform(lower,joint,0,THIGH,0,0,0,0);
       }
-      this.add('shoe', shoes, lower);
+      this.add(kit||costume?'kitBoot':'shoe', costume?0xffffff:shoes, lower);
     }
 
+    const grip=kit&&freeHands?THREE.MathUtils.smoothstep(pose.strapGrip??1-run,0,1):0;
     // ---- arms ----
     for (let side = -1; side <= 1; side += 2) {
       let upper: number;
       let elbow: number;
       let splay: number;
-      if (cycling) {
-        // Solve the two arm segments to the moving grip in shoulder coordinates.
-        const steer = pose.steer ?? 0;
-        const gripX = side * .244 * Math.cos(steer) - .082 * Math.sin(steer) - side * SHOULDER_X;
-        const gripZ = STEER_Z - side * .244 * Math.sin(steer) - .082 * Math.cos(steer) + .055;
-        const gripY = 1.011 - HIP - SADDLE_LIFT;
-        const forward = -gripY * Math.sin(lean) + gripZ * Math.cos(lean);
-        const up = gripY * Math.cos(lean) + gripZ * Math.sin(lean) - SHOULDER_Y;
-        const distance2 = gripX * gripX + forward * forward + up * up;
-        const forearm = .218;
-        elbow = -Math.acos(THREE.MathUtils.clamp((distance2 - UPPER * UPPER - forearm * forearm) / (2 * UPPER * forearm), -1, 1));
-        const armDown = UPPER + forearm * Math.cos(elbow);
-        splay = Math.asin(THREE.MathUtils.clamp(gripX / armDown, -1, 1));
-        upper = Math.atan2(-forward, -up) - Math.atan2(forearm * Math.sin(elbow), armDown * Math.cos(splay));
-      } else if(pose.umbrella && side===1){
+      const driving=pose.carSeat==='driver';
+      const burger=pose.carrying&&pose.heldItem==='burger'&&!sitting&&!pose.groceryBasket&&!pose.mealTray;
+      if(cycling||driving||burger){
+        shoulder.set(side*SHOULDER_X*width,SHOULDER_Y,.022).applyMatrix4(body);
+        if(cycling){
+          xform(palm,root,0,HANDLE.y-SADDLE_LIFT,STEER_Z+.055,0,pose.steer??0,0);
+          xform(palm,palm,side*HANDLE.x,0,HANDLE.z-STEER_Z-HANDLE.length/2,0,0,0);
+          wrist.set(0,.024,-.038).applyMatrix4(palm);
+        }else if(driving){
+          xform(palm,root,side*.143/sc,HIP+(1.02-cabin.hip)/sc,(.34-seatZ(0))/sc,-Math.PI/2-.37,0,0);
+          palm.scale(s.setScalar(1/sc));
+          wrist.set(0,.035,-.024).applyMatrix4(palm);
+        }else{
+          palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
+          xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,0,0,0);
+          wrist.set(side*.019,-.02,-.034).applyMatrix4(palm);
+        }
+        reachGrip(side,sc);
+        const skin=kit?0xd58f65:dressed?0xf0a77f:look.skin;
+        this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
+        this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower);
+        if(!burger&&side<0)xform(palm,palm,0,0,0,0,Math.PI,0);
+        this.add(burger?(side<0?'supportL':'supportR'):'grasp',skin,palm);
+        (side>0?rightHand:leftHand)?.setFromMatrixPosition(palm);
+        continue;
+      }
+      if(pose.umbrella && side===1){
         upper=-.19; elbow=-1.48; splay=.05;
       } else if (pose.wave) {
         const raised = side === pose.wave;
@@ -756,8 +1014,8 @@ export class CharacterRenderer {
         elbow = pose.water === 'jump' ? -.28 : -.45 - .8 * Math.sin(lift*Math.PI);
         splay = side * .32;
       } else if (pose.carSeat) {
-        upper = pose.carSeat === 'driver' ? -1.01 : -.30;
-        elbow = pose.carSeat === 'driver' ? -.66 : -1.12;
+        upper = -.30;
+        elbow = -1.12;
         splay = side * .08;
       } else if (pose.passenger) {
         upper = -0.66;
@@ -823,9 +1081,9 @@ export class CharacterRenderer {
         elbow = pose.mealTray ? -0.59 : -0.70;
         splay = side * (pose.mealTray ? 0.30 : -0.20);
       } else {
-        const f = side * sw;
-        upper = -0.6 * f * st + 0.03 * breathe * still;
-        elbow = -(0.16 + 0.3 * st + 0.35 * Math.max(0, f) * st);
+        const f = gait?-side*Math.cos(pose.phase-.32):side*sw;
+        upper = (wild?.12*still:0)-0.6 * f * st + 0.03 * breathe * still;
+        elbow = -((wild?.41:.16) + 0.3 * st + 0.35 * Math.max(0, f) * st);
         splay = side * (0.17 + 0.02 * breathe * still);
         // A happy hop throws both arms up.
         if (pose.hop > 0) {
@@ -851,22 +1109,39 @@ export class CharacterRenderer {
         elbow = -0.44 + 0.23 * sweep;
         splay = -0.24 + 0.42 * Math.cos(pose.phase * 4);
       }
+      if(freeHands&&gait){
+        const swing=side*Math.cos(pose.phase-.32-.13*run)*st;
+        const hold=side===-1?grip:0;
+        upper=THREE.MathUtils.lerp(.15+.29*run+swing*(.49+.35*run),-.47+.028*sw*st,hold);
+        elbow=THREE.MathUtils.lerp(-.29-.95*run-.21*Math.max(0,-swing),-2.45+.026*sw*st,hold);
+        splay=side*THREE.MathUtils.lerp(.13+(kit&&side<0?.185:0),.18,hold);
+      }
       if (reach && !sitting) {
         const weight = side > 0 ? reach : reach * 0.78;
         upper += (-1.8 - upper) * weight;
         elbow += (-0.28 - elbow) * weight;
         splay += (-side * 0.35 - splay) * weight;
       }
-      xform(joint, body, side * SHOULDER_X, SHOULDER_Y, 0, upper, 0, splay);
-      this.add('armU', look.shirt, joint);
-      xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
-      if (look.sleeves) this.add('armL', look.shirt, lower);
+      xform(joint, body, side * SHOULDER_X * width, SHOULDER_Y, 0, upper, 0, splay);
+      joint.scale(s.set(.84,1,.87));
+      this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
+      joint.scale(s.set(1/.84,1,1/.87));
+      xform(lower, joint, 0, -UPPER, 0, elbow, 0, side===-1?.62*grip:0);
+      if(kit)this.add('kitLower',0xffffff,lower);
+      else if(dressed)this.add('wildCuff',0xffffff,lower);
+      else if (look.sleeves) this.add('armL', look.shirt, lower);
       // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
       let palmTurn = -side * 0.46 * reach;
       if (pose.wiping && side > 0) palmTurn = 1.08;
       else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
       if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
-      this.add('hand', look.skin, palmTurn ? joint : lower);
+      this.add(kit?'kitPalm':dressed?'wildHand':'hand',kit||dressed?0xffffff:look.skin, palmTurn ? joint : lower);
+      if(kit&&freeHands&&side>0)
+        {
+          xform(joint,lower,0,-.255,0,.07+.21*st*Math.cos(pose.phase-.68),.18,.13+.07*sw);
+          xform(joint,joint,0,.255,0,0,0,0);
+          this.add('kitNote',0xffffff,joint);
+        }
       if (pose.dog && side > 0) {
         // Counter the walker's vertical bob so the dog's feet meet the pavement.
         const trot = Math.sin(pose.phase * 1.55) * st;
@@ -905,6 +1180,10 @@ export class CharacterRenderer {
 
   end() {
     for (const mesh of this.meshes.values()) {
+      if(mesh.count&&mesh.geometry.attributes.portrait){
+        mesh.geometry.attributes.portrait.needsUpdate=true;
+        mesh.geometry.attributes.emotion.needsUpdate=true;
+      }
       const n = mesh.count;
       mesh.visible = n > 0;
       if (!n) continue;

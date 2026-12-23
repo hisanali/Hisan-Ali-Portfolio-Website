@@ -1,3 +1,5 @@
+import {southLinks} from '../config/southside';
+import {sakura} from "./sakura";
 import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {skyLife} from './sky-life';
 import {cityBlock} from '../gfx/city-block';
@@ -169,7 +171,7 @@ export const FAR_LOTS: [number, number][] = BUSINESSES.filter((b) => b.side === 
 /** Does [a, c] overlap a lot across the road, widened by `pad`? */
 const onFarLot = (a: number, c: number, pad = 0) => FAR_LOTS.some(([x0, x1]) => c > x0 - pad && a < x1 + pad);
 
-const southLinks=Array.from({length:9},(_,i)=>275+40*i);
+
 const inSouthLink=(x:number,margin=0)=>southLinks.some(a=>Math.abs(a-x)<3.3+margin);
 const coastOpenings: [number,number][] = BEACH_ACCESSES.map(({x,halfWidth}) => {
   const lip = x === BEACH_LANE ? beachLaneWidth(ROAD.near) : halfWidth + .52;
@@ -193,7 +195,7 @@ const KERB_CLEAR: [number, number][] = (() => {
 })();
 const kerbClear = (x: number, r: number) => !KERB_CLEAR.some(([a, c]) => x + r > a && x - r < c);
 /** Where the zebra crossings are: in front of the first street's plaza and at every district gate. */
-const CROSSINGS = [...gardenGates, ...GATES.map((g) => g.x)];
+export const CROSSINGS = [...gardenGates, ...GATES.map((g) => g.x)];
 
 type StreetSpan = [number, number];
 
@@ -221,6 +223,11 @@ const bayCentre = (index: number) => -0.4 + index * BAY_LENGTH;
 const HALF_BAY = .5 * BAY_LENGTH;
 const canPark = (x: number) => !PARKING_CLEAR.some(([a, b]) => x + HALF_BAY > a - 0.3 && x - HALF_BAY < b + 0.3);
 
+export const streetBays:number[]=[];
+for(let i=-12;bayCentre(i)+HALF_BAY<GROUND_END;i++){
+  if(canPark(bayCentre(i)))streetBays.push(bayCentre(i));
+}
+
 /** Level kerbs at crossings and vehicle entrances. The dropped section slopes down to the asphalt. */
 function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
   let from = -80;
@@ -241,6 +248,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 }
 
 export class Street {
+  readonly streetSeats:{x:number;stop:boolean}[]=[];
   readonly northBlocks:{x:number;z:number;w:number;h:number}[]=[];
   readonly carTrees:AABB[]=[];
   private trunk(x:number,z:number) {
@@ -289,7 +297,8 @@ export class Street {
   private tickerLine = '';
 
   private signals: {x:number, lenses:THREE.Mesh[], stop:boolean}[]=[];
-  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void) {
+  private crossing: ReturnType<typeof sakura>;
+  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void) {
     this.gardenVisit = new ParkingVisit(stage.scene,true,70);
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
     this.trackRoadVehicle(this.gardenVisit.car);
@@ -300,14 +309,15 @@ export class Street {
     this.buildSea();
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
-    buildRidge(stage.scene, this.obstacles);
+    buildRidge(stage.scene, this.obstacles,stage.roadWetness);
     this.birds=skyLife(stage.scene);
-    this.scenery=highlands(stage.scene,this.obstacles);
+    this.scenery=highlands(stage.scene,this.obstacles,stage.roadWetness);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
     this.buildCollision();
     eastDistrict(stage.scene,this.obstacles,stage.roadWetness);
+    this.crossing=sakura(stage.scene,this.obstacles,crossingSound);
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
@@ -418,7 +428,7 @@ export class Street {
       stroke(-0.26, 0, 0, 0); stroke(0, 0, 0.14, -0.17); stroke(0.14, -0.17, 0.26, 0);
       stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
     }
-    kerb(b, ROAD.far - .15, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
+    kerb(b, ROAD.far - .15, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right], ...southLinks.map((x):StreetSpan=>[x-3,x+3])]);
     buildGardenAccess(b, paving);
     this.garden = gardenLife(this.stage.scene, paving);
     const parkingSign = signMesh('GARDEN PARKING', '#24594f', '#fff4cd', 2.5, .78);
@@ -465,17 +475,30 @@ export class Street {
         return mesh;
       });
       this.signals.push({x:c,lenses,stop:false});
-      for (let z = ROAD.near + .55; z < ROAD.far - .28; z += .89) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
-      q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, ROAD.eastbound);
-      q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, ROAD.westbound);
+      // Tactile pads belong on the level landings, clear of the kerb ramps.
+      for(const side of [-1,1]){
+        const landing=side<0?ROAD.near-.38:ROAD.far+.38;
+        q.box(2.62,.014,.59,0xc99148,c,.003,landing);
+        for(let col=-7;col<=7;col++)for(const row of [-1,0,1])
+          q.cyl(.031,.041,.013,0xf5c477,c+col*.172,.017,landing+row*.17,{seg:6});
+        const lane=side<0?ROAD.eastbound:ROAD.westbound;
+        q.box(.25,.007,2.91,paint,c+side*2.55,-.114,lane);
+        // Direction chevrons upstream of the stop line.
+        const approach=c+side*7;
+        if(!CROSSINGS.some(other=>Math.abs(approach-other)<4)&&!inSouthLink(approach,2)){
+          q.box(1.58,.006,.134,paint,approach+side*.24,-.114,lane);
+          for(const wing of [-1,1])
+            q.box(.89,.005,.14,paint,approach-side*.24,-.112,lane+wing*.227,{ry:-side*wing*.56});
+        }
+      }
+      for(let z=ROAD.near+.58;z<ROAD.far-.34;z+=.89)
+        q.box(2.8,.008,.42,paint,c,-.114,z);
     }
     for (let x = -76; x < GROUND_END - 2; x += 5.2) {
       if (CROSSINGS.some(c => Math.abs(c - x) < 3.8)) continue;
-      at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, ROAD.centre);
+      at(x).box(2.15, 0.005, 0.13, 0xdabb7f, x, -0.115, ROAD.centre);
     }
-    for (let i = -12; bayCentre(i) + HALF_BAY < GROUND_END; i++) {
-      const x = bayCentre(i);
-      if (!canPark(x)) continue;
+    for (const x of streetBays) {
       const q = at(x);
       // Short L-shaped corners leave more of the kerb visible than a full white grid.
       for (const side of [-1, 1]) {
@@ -651,11 +674,13 @@ export class Street {
       if (inSouthLink(x,3.6)||onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
       if (stop) {
+        this.streetSeats.push({x:x-.42,stop:true});
         this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
         this.obstacles.push({ x0: x-1.78, x1: x+1.78, z0: 15.47, z1: 15.56 },
           { x0: x-1.48, x1: x+.59, z0: 15.02, z1: 15.43 });
       }
       else for (const bx of [x, x + 2.4]) {
+        if(bx===x)this.streetSeats.push({x:bx,stop:false});
         M.bench(b.push(bx, 0, 15.25, Math.PI)); b.pop();
         this.obstacles.push({ x0: bx-.9, x1: bx+.9, z0: 14.98, z1: 15.52 });
       }
@@ -1481,7 +1506,10 @@ export class Street {
       { x0: WORLD_X0-3, x1: SEAFRONT.left, z0: -135, z1: -68 },
       { x0: SEAFRONT.right, x1: 620, z0: -135, z1: -68 },
       { x0: WORLD_X0-3, x1: -60, z0: 49, z1: 215 },
-      { x0: -60, x1: 620, z0: 83, z1: 215 },
+      { x0: -60, x1: -43, z0: 83, z1: 215 },
+      { x0: 55, x1: 620, z0: 83, z1: 215 },
+      { x0: -43, x1: 55, z0: 115, z1: 215 },
+      ...[-1,1].map(s=>({x0:6+s*41-8,x1:6+s*41+8,z0:96,z1:115})),
       { x0: 620, x1: WORLD_END+3, z0:-135, z1:-130 },
       { x0: 620, x1: WORLD_END+3, z0:210, z1:215 },
       { x0:533.5,x1:545.5,z0:-12.5,z1:-.5 },
@@ -1543,6 +1571,7 @@ export class Street {
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    this.crossing(seconds,rider,friends);
     this.birds(seconds,playerX,rider?.z??0,this.stage.night,this.raining);
     this.scenery(seconds,playerX,rider?.z??0);
     this.updateHighway?.(dt,playerX,rider,friends);

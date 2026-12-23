@@ -3,7 +3,7 @@ import {addCorniche} from './corniche.js';
 import {addWaterfront} from './waterfront.js?v=24';
 import {addAyjah} from './ayjah.js?v=24';
 import { refineForts } from './forts.js?v=24';
-import { grade } from './site-grades.js?v=32';
+import { grade } from './site-grades.js?v=41';
 // The places people know: mosques, forts, airports, palaces.
 //
 // Each one is built on its real ground plan (scripts/over-oman/build_landmarks.py) out of a few kinds
@@ -12,7 +12,7 @@ import { grade } from './site-grades.js?v=32';
 // cuts real openings through arcades and between merlons. The nearest landmark gets a shadow map of
 // its own, so a minaret lays its shadow across the courtyard; all of them lay shadows on the ground.
 
-import { addMuscatSites, attachSigns } from './muscat-sites.js?v=35';
+import { addMuscatSites, attachSigns } from './muscat-sites.js?v=41';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -113,7 +113,16 @@ void main() {
   float glass = 0.0, gloss = 0.0, shine = 40.0, flood = 0.0;
   float foot = mix(0.78, 1.0, clamp(v / 3.5, 0.0, 1.0));
 
-  if(s==63. || s==64. || s==65.){
+  if(s==66.){
+    // Horizontal timber cladding, boards about 140 mm.
+    float board=floor(v/.14), run=floor(u/2.6+hash(vec2(board,3.))*2.);
+    albedo=vec3(.2,.104,.058)*(.8+.34*hash(vec2(board,run))+.1*vnoise(vec2(u*.7,v*9.)));
+    albedo*=1.-.5*step(fract(v/.14),.09)*(1.-smoothstep(.02,.09,px));
+    gloss=.12;
+  }else if(s==67.){
+    // Dark tinted shopfront glass.
+    albedo=vec3(.02,.027,.033); glass=.32; gloss=.6; shine=80.;
+  }else if(s==63. || s==64. || s==65.){
     // Sandstone stretcher bond, patterned frieze and diamond screen.
     vec2 cell=vec2(u/.43,v/.195);
     cell.x+=.5*mod(floor(cell.y),2.);
