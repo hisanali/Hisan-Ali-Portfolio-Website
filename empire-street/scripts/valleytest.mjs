@@ -1,5 +1,5 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -17,6 +17,21 @@ const open = async (query = '') => {
   // The tests step the game themselves, so the drawn loop only idles.
   await page.evaluate(() => { const v = __valley; v.stop(); v.input.update = () => {}; v.persist = () => {}; });
   return page;
+};
+/** Page helpers: let time pass, stand somewhere, and walk by steering, as a thumb would, to a point in a shop's own frame. */
+const steer = () => {
+  const v = __valley; let go = null;
+  v.input.update = () => { v.input.x = v.input.y = 0; if (!go) return; const Y = v.stage.yaw, [x, z] = go; v.input.x = x * Math.cos(Y) - z * Math.sin(Y); v.input.y = -x * Math.sin(Y) - z * Math.cos(Y); };
+  window.sim = t => { for (let i = 0; i < t * 30; i++) v.advance(1 / 30); };
+  window.put = (x, z) => { Object.assign(v.player, { x, z, vx: 0, vz: 0, sitting: false }); v.lastGood.x = x; v.lastGood.z = z; };
+  window.walk = (lot, x, z, t = 9, near = 0.16) => {
+    const o = lot.place.toWorld({ x: 0, z: 0 });
+    for (let i = 0; i < t * 30; i++) {
+      const q = lot.place.toLocal(v.player), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < near) break;
+      const w = lot.place.toWorld({ x: dx / d, z: dz / d }); go = [w.x - o.x, w.z - o.z]; v.advance(1 / 30); if (i % 10 === 0) v.draw(1 / 30, 33);
+    }
+    go = null; sim(0.2); return +(v.player.y - lot.floor).toFixed(2);
+  };
 };
 
 try {
@@ -271,6 +286,75 @@ try {
     check(!r.jams.length, `nobody waits more than 45 s ${r.jams}`);
     check(!r.off.length, `everybody stays on the carriageway ${r.off.slice(0, 12).map(o => '\n        ' + o).join('')}`);
     check(r.jump < 0.5 && r.spin < 0.2, `no vehicle jumps or snaps round: ${r.jump.toFixed(2)} m, ${r.spin.toFixed(2)} rad`);
+    await page.close();
+  }
+
+  if (want('shops')) {
+    console.log('Shops');
+    // From nothing: stand on the marked squares, pay, and open the first shop.
+    let page = await open('&at=17,36.4&cash=100000'); await page.evaluate(steer);
+    const first = await page.evaluate(() => {
+      const v = __valley, s = v.shops.site('burger'), start = v.shops.save.cash, step = [];
+      for (let i = 0; i < 12 && s.pads.length; i++) {
+        const pad = s.pads.reduce((a, b) => a.def.cost <= b.def.cost ? a : b); if (pad.def.cost > v.shops.save.cash) break;
+        const w = s.lot.place.toWorld(pad); put(w.x, w.z); sim(6); step.push(pad.id);
+      }
+      return { owned: s.owned, step, spent: start - v.shops.save.cash };
+    });
+    check(first.owned && first.step.length > 4 && first.spent > 0, `Patty Palace opens from nothing: ${first.step.length} squares paid for, $${Math.round(first.spent)}`);
+    await page.close();
+    // Every shop: in from the pavement by the front door, then trade.
+    page = await open('&own=all'); await page.evaluate(steer);
+    const ids = await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id));
+    check(ids.length === 20, `${ids.length} businesses have a place in the city`);
+    const shut = [], slow = [], apart = [], names = [];
+    for (const id of ids) {
+      const r = await page.evaluate(id => {
+        const v = __valley, s = v.shops.site(id), lot = s.lot, d = s.def.shell.door, x = s.def.lotX + (d[0] + d[1]) / 2, w = lot.place.toWorld({ x, z: 2.6 });
+        put(w.x, w.z); sim(0.3); walk(lot, x, -1.7, 6);
+        const q = lot.place.toLocal(v.player), off = Math.hypot(q.x - x, q.z + 1.7), { stats } = s.save, served = stats.served; sim(100);
+        return { off, people: s.customers.length, cars: s.cars.length, served: stats.served - served, kerb: v.net.query(lot.x, lot.z, true)?.kerb ?? 9 };
+      }, id);
+      names.push(`${id} ${r.served}`);
+      if (r.off > 0.5) shut.push(`${id} ${r.off.toFixed(1)} m short`);
+      if (!(r.served > 0)) slow.push(`${id}: ${JSON.stringify(r)}`);
+      if (r.kerb < 3) apart.push(id);
+    }
+    console.log(`      served in 100 s: ${names.join(', ')}`);
+    check(!shut.length, `every front door can be walked through ${shut}`);
+    check(!slow.length, `every shop serves people ${slow}`);
+    check(!apart.length, `no shop stands in a road ${apart}`);
+    const tap = await page.evaluate(() => {
+      const v = __valley, l = v.shops.site('cinema').lot; v.showMap(true); const shown = v.map.markers.filter(m => m.kind === 'shop').length;
+      v.map.onPick(l.x + 2, l.z, 10); const g = v.guide.goal, f = v.shops.site('cinema').doorFront(); return { shown, name: g?.name, off: Math.hypot(g.x - f.x, g.z - f.z), open: v.map.open };
+    });
+    check(tap.shown === 20 && /Cinema/.test(tap.name) && tap.off < 0.1 && !tap.open, `the map shows every shop, and a tap on one gives the way there ${JSON.stringify(tap)}`);
+    await page.close();
+  }
+
+  if (want('floors')) {
+    console.log('Upper floors');
+    const page = await open('&own=all&floors=2'); await page.evaluate(steer);
+    const ids = await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id)), bad = []; let sat = 0;
+    for (const id of ids) {
+      const r = await page.evaluate(id => {
+        const v = __valley, s = v.shops.site(id), lot = s.lot, d = s.def.shell.door, w = lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: 2 });
+        put(w.x, w.z); sim(0.2); for (let i = 0; i < 3; i++) v.draw(1 / 30, 33);
+        const f = v.shops.floors.get(s); if (!f) return { none: true };
+        const b = [...f.buildings.values()][0], x0 = b.x(0), x1 = b.x(1), mid = b.center, back = -b.landing - 0.6, out = {};
+        const q = lot.place.toWorld({ x: x0, z: -1.6 }); put(q.x, q.z); sim(0.2);
+        out.one = walk(lot, x0, back); walk(lot, mid, back); walk(lot, mid, -4.4); out.seat = !!v.shops.above?.diningSeat();
+        if (out.seat) { v.useVehicle(); out.sat = !!v.player.sitting; sim(1); v.useVehicle(); out.stood = !v.player.sitting; }
+        walk(lot, mid, -1.2); walk(lot, x1, -1.2); out.two = walk(lot, x1, back); out.roof = v.shops.above?.storey;
+        const e = v.player.shopExit; out.exit = e ? (v.net.query(e.x, e.z, true)?.kerb ?? 9) : -9;
+        walk(lot, x1, -1.3); walk(lot, mid, -1.2); walk(lot, mid, back); walk(lot, x0, back); out.down = walk(lot, x0, -1.4); out.above = !!v.shops.above;
+        return out;
+      }, id);
+      if (r.sat) sat++;
+      if (r.none || Math.abs(r.one - 3.8) > 0.05 || Math.abs(r.two - 7.4) > 0.05 || r.roof !== 2 || Math.abs(r.down) > 0.1 || r.above || r.exit < 0 || (r.seat && !(r.sat && r.stood))) bad.push(`\n        ${id} ${JSON.stringify(r)}`);
+    }
+    check(!bad.length, `up to the first floor and the roof and down again in all ${ids.length} shops ${bad}`);
+    check(sat > 5, `people can sit down upstairs (${sat} shops)`);
     await page.close();
   }
 

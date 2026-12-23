@@ -6,7 +6,7 @@ import { riverAt, type Edge, type Network } from './network';
 import { coastZ, type Terrain } from './terrain';
 import type { Solid } from './solids';
 
-export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' }
+export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' | 'shop'; id?: string; owned?: boolean }
 const SCALE = 3, W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0;
 const ROAD: Record<string, string> = { avenue: '#fff4d6', street: '#fffaf0', lane: '#f6ecd6', road: '#f3e4c2', bikeway: '#d98c62', path: '#a9825a', trail: '#8a7050' };
 
@@ -65,7 +65,8 @@ export class CityMap {
   open = false;
   markers: Marker[] = [];
   route?: number[];
-  onPick?: (x: number, z: number) => void;
+  /** A tap on the map, and how many metres a fingertip covers there. */
+  onPick?: (x: number, z: number, reach: number) => void;
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
   private spread = 0;
@@ -98,7 +99,7 @@ export class CityMap {
       const only = this.pointers.size === 1; this.pointers.delete(e.pointerId); this.spread = 0;
       if (e.type !== 'pointerup' || !only || this.moved > 9) return;
       const r = this.canvas.getBoundingClientRect(), k = this.scale();
-      this.onPick?.(this.x + (e.clientX - r.left - r.width / 2) / k, this.z + (e.clientY - r.top - r.height / 2) / k);
+      this.onPick?.(this.x + (e.clientX - r.left - r.width / 2) / k, this.z + (e.clientY - r.top - r.height / 2) / k, 17 / k);
     };
     this.canvas.addEventListener('pointerup', up); this.canvas.addEventListener('pointercancel', up);
     this.canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.min(7, Math.max(1, this.zoom * (e.deltaY > 0 ? 0.89 : 1.12))); this.draw(); }, { passive: false });
@@ -136,7 +137,10 @@ export class CityMap {
       used.push([x, y, ex, ey]);
       g.save(); g.translate(x, y); g.rotate(angle); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,250,238,.92)'; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore();
     };
-    for (const d of DISTRICTS) words(d.name, X(d.x), Y(d.z), 14, '#3c3a35');
+    const shops = this.markers.filter(m => m.kind === 'shop'), pin = Math.min(1, 0.55 + k * 0.32);
+    for (const m of shops) used.push([X(m.x), Y(m.z), 9 * pin, 9 * pin]);
+    for (const d of DISTRICTS) for (const dy of [0, -17, 17, -32, 32, 46, 60]) { const n = used.length; words(d.name, X(d.x), Y(d.z) + dy, 14, '#3c3a35'); if (used.length > n) break; }
+    if (k > 1.35) for (const m of shops) if (m.label) words(m.label, X(m.x), Y(m.z) + 17, 11.5, m.owned ? '#22504a' : '#5d564c');
     if (k > 1.7) {
       const names = new Set<string>();
       for (const e of [...this.net.edges].sort((a, b) => b.length - a.length)) {
@@ -151,6 +155,12 @@ export class CityMap {
       if (m.kind === 'player') { g.rotate(Math.PI - (m.rot ?? 0)); g.beginPath(); g.moveTo(0, -12); g.lineTo(8.5, 9); g.lineTo(0, 4.5); g.lineTo(-8.5, 9); g.closePath(); g.stroke(); g.fill(); }
       else if (m.kind === 'car') { g.rotate(-(m.rot ?? 0)); g.beginPath(); g.roundRect(-5, -9, 10, 18, 3.5); g.stroke(); g.fill(); g.fillStyle = '#dcecf0'; g.fillRect(-3.2, -2.2, 6.4, 5); }
       else if (m.kind === 'goal') { g.beginPath(); g.arc(0, -15, 8, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(0, 0); g.closePath(); g.stroke(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -15, 3, 0, 7); g.fill(); }
+      else if (m.kind === 'shop') {
+        // A little shopfront under its awning: in colour once it is yours.
+        g.scale(pin, pin); g.fillStyle = m.owned ? m.color : '#a79f92'; g.beginPath(); g.arc(0, 0, 8.5, 0, 7); g.stroke(); g.fill();
+        g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(-5, -4); g.lineTo(5, -4); g.lineTo(5.6, -.4); g.lineTo(-5.6, -.4); g.closePath(); g.fill();
+        g.fillRect(-4.2, .6, 8.4, 3.8); g.fillStyle = m.owned ? m.color : '#a79f92'; g.fillRect(-.2, 1.4, 2.6, 3);
+      }
       else { g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); }
       g.restore();
     }

@@ -127,7 +127,11 @@ export class Valley {
     this.wire();
     this.build(layer);
     this.map = new CityMap(this.ui, drawCity(this.net, this.terrain, this.scenery.lots), this.net, id => { const d = DISTRICTS.find(q => q.id === id)!; this.go(d.x, d.z, d.name); }, () => this.showMap(false));
-    this.map.onPick = (x, z) => { const hit = this.net.nearest(x, z, !!p.carSeat); this.go(x, z, hit?.edge.name ?? 'the marked spot'); };
+    this.map.onPick = (x, z, reach) => {
+      const shop = this.shops.lots.all.map(l => ({ s: this.shops.site(l.def.id)!, d: Math.hypot(l.x - x, l.z - z) })).sort((a, b) => a.d - b.d)[0];
+      if (shop && shop.d < reach) { const d = shop.s.doorFront(); return this.go(d.x, d.z, shop.s.def.name); }
+      const hit = this.net.nearest(x, z, !!p.carSeat); this.go(x, z, hit?.edge.name ?? 'the marked spot');
+    };
     stage.setWeather(this.weather ?? this.shops.weather, 0, true);
     stage.setView(this.save.view); stage.setZoom(this.save.zoom, true); stage.setQuality(this.shops.save.settings.quality); stage.snapTo(p.x, p.z);
     this.hud = new ValleyHud(this.shops, layer, this);
@@ -197,6 +201,7 @@ export class Valley {
   }
   markers(): Marker[] {
     const p = this.player, g = this.guide.goal, out: Marker[] = [{ kind: 'car', x: this.car.x, z: this.car.z, rot: this.car.rot, color: '#3d7ea6' }];
+    for (const l of this.shops.lots.all) out.unshift({ kind: 'shop', id: l.def.id, x: l.x, z: l.z, color: l.def.theme.signBg, label: l.def.name, owned: this.shops.site(l.def.id)!.owned });
     if (g) out.push({ kind: 'goal', x: g.x, z: g.z, color: '#ef5b45' });
     out.push({ kind: 'player', x: p.x, z: p.z, rot: p.rot, color: '#2b2d42' });
     return out;
