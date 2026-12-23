@@ -1,3 +1,4 @@
+import {paperBloom} from '../gfx/garden-planting';
 import {willowBank} from '../gfx/willow-bank';
 import {landscape} from './east-gardens';
 import {tree as canopy,floweringTree} from '../gfx/trees';
@@ -280,6 +281,24 @@ export function eastDistrict(scene:THREE.Scene,boxes:AABB[],wetness:{value:numbe
   }
   b.cyl(1,1,.04,0xe7d2a4,811,-.149,-46,{sx:27,sz:25,seg:64});
   openWater(scene,'lake',811,-.078,-46,26,23);
+  // Notched lily pads inside the waterline, away from the fishing deck.
+  for(const a of [.34,.58,1.84,2.77,3.15,3.55,4.44,5.52]){
+    const x=811+24*Math.sin(a), z=-46+21*Math.cos(a);
+    for(let i=0;i<11;i++){
+      const turn=a+i*2.4, radius=.52*Math.sqrt(i);
+      const px=x+radius*Math.sin(turn), pz=z+radius*Math.cos(turn);
+      const pad:[number,number][]=[[0,0]];
+      for(let k=0;k<=12;k++)pad.push([.31*Math.cos(k*.48),.26*Math.sin(k*.48)]);
+      b.slab(pad,.023,i%2?0x598646:0x73a558,px,-.073+i*.002,pz,{ry:turn});
+      if(i%4===0)paperBloom(b,px,.016,pz,i===0?0xffadab:0xffedd5,.19,turn);
+    }
+    for(let k=-3;k<=3;k++){
+      const h=.58+.23*Math.cos(k*4+a);
+      const u=x+Math.sin(a)*1.63+.13*k*Math.cos(a),v=z+Math.cos(a)*1.63-.13*k*Math.sin(a);
+      b.cyl(.014,.024,h,0x658140,u,-.11,v,{seg:5});
+      b.cyl(.047,.048,.2,0x934c26,u,h-.14,v,{seg:6});
+    }
+  }
   for(const side of [-1,1]){
     const x=811+side*4;
     bench(b.push(x,-.12,-13.6,Math.PI));b.pop();solid(x,-13.6,1.8,.6);

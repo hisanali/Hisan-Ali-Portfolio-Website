@@ -42,7 +42,10 @@ async function enter(context, name, code) {
 }
 async function visit(p, name = 'Airport Viewing Terrace') {
   await b(p, 'World map').click();
-  await b(p, 'Visit ' + name).click();
+  const search = p.locator('.atlas-search input');
+  await search.fill(name);
+  await search.press('Enter');
+  await b(p, 'Travel').click();
 }
 async function sample(p) {
   return p.evaluate(() => {

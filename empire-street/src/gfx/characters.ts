@@ -1,3 +1,4 @@
+import {ridgeSlope} from '../config/ridge';
 import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
 import {castMaterial,castHead,castLoaded,faceData,faceIndex,castLook} from './market-cast';
 import {kitGait} from '../world/kit-motion';
@@ -519,6 +520,9 @@ const pup = new THREE.Matrix4();
 const leash = new THREE.Vector3();
 const upAxis = new THREE.Vector3(0, 1, 0);
 const root = new THREE.Matrix4();
+const bikeEuler=new THREE.Euler(0,0,0,'YXZ');
+const gradeRotation=new THREE.Quaternion();
+const gradeAxis=new THREE.Vector3(0,0,1);
 const carEuler = new THREE.Euler(0,0,0,'ZXY');
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
@@ -682,7 +686,11 @@ export class CharacterRenderer {
 
   drawBike(x:number,y:number,z:number,ry:number,sc:number,
     pose:Pick<Pose,'bank'|'brakeLight'|'wheel'|'pedal'|'steer'>,parked=false){
-    root.compose(p.set(x, y, z), q.setFromEuler(e.set(0, ry, pose.bank ?? 0)), s.set(sc, sc, sc));
+    // Orient the entire rig in road space, including the pedals and rider.
+    // The world grade comes before heading and local steering lean.
+    q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
+    q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x)));
+    root.compose(p.set(x,y,z),q,s.set(sc,sc,sc));
     this.add('bicycle', 0xffffff, root);
     xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
     joint.scale(s.set(.096, .034, .018));
@@ -744,6 +752,11 @@ export class CharacterRenderer {
     } else if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
+    if(pose.passenger){
+      q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
+      q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x)));
+      root.compose(p.set(x,y,z),q,s.set(sc,sc,sc));
+    }
     if (pose.water === 'swim') {
       // Pivot at the hips, so the feet trail behind while the chin stays above the surface.
       const pitch = .18 + .90 * st;
