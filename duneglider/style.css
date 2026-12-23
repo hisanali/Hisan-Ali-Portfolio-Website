@@ -55,3 +55,6 @@ h1, h2 { font-family:var(--display); font-weight:700; line-height:.92; letter-sp
 @media (max-height:400px) { #result .stars.big { position:absolute; inset-inline-end:0; top:6px; margin:0; } #result .lede { max-width:none; } .tally dd { font-size:22px; } .go { height:46px; margin-top:10px; } .record { margin-top:8px; } .row button { height:44px; } }
 [dir=rtl] .back svg { transform:scaleX(-1); } [dir=rtl] .bar a { padding:0 12px 0 18px; }
 @media (max-width:640px) { [dir=rtl] .bar a { padding:0 11px; } }
+/* The site's cookie notice: clear of the launch button, on the title screen only. */
+body .journey-privacy { left:auto; right:16px; bottom:16px; display:flex; flex-direction:column; align-items:flex-end; pointer-events:none; } body .journey-privacy > * { pointer-events:auto; } body:not([data-state=title]) .journey-privacy { display:none; }
+@media (max-width:1199px), (max-height:520px) { body .journey-privacy { bottom:auto; top:calc(max(14px, env(safe-area-inset-top)) + 54px); right:max(12px, env(safe-area-inset-right)); max-width:calc(100vw - 24px); } }
