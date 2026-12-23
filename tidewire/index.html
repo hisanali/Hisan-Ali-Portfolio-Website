@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Tidewire — Chapter One: Dead Air</title>
+<meta name="claude:search" content="Tidewire is an original 3D open-world driving game set in a fictional 1980s coastal city. Walk, get into cars, drive through traffic, escape a police pursuit and deliver a tape to a lighthouse, with day and night lighting. Third-person action game playable with keyboard or touch.">
 <meta name="description" content="Tidewire is an original 1980s coastal open-world browser game. Run the master tape for a pirate radio station across the neon waterfront of Halcyon Reach.">
 <meta name="theme-color" content="#1a0f2e">
 <link rel="stylesheet" href="tidewire.css">
@@ -12,7 +13,7 @@
 <canvas id="tw-canvas" aria-label="Tidewire game view"></canvas>
 
 <div id="hud">
-  <canvas id="minimap" width="336" height="336" aria-hidden="true"></canvas>
+  <canvas id="minimap" width="256" height="256" aria-hidden="true"></canvas>
   <div id="objective"><span class="lbl">Objective</span><span id="obj-text"></span><span id="obj-dist"></span></div>
   <div id="status">
     <div id="heat" title="Harbor Patrol heat"><span class="lbl">Patrol</span><i id="heat1"></i><i id="heat2"></i><i id="heat3"></i></div>
@@ -47,9 +48,9 @@
     <button id="btn-start" class="primary">Start the night</button>
     <ul class="keys">
       <li><kbd>W A S D</kbd> walk / drive</li><li><kbd>Shift</kbd> run</li><li><kbd>E</kbd> enter / exit car</li>
-      <li><kbd>Space</kbd> handbrake</li><li><kbd>R</kbd> radio</li><li><kbd>Drag</kbd> look</li><li><kbd>P</kbd> pause</li><li><kbd>M</kbd> mute</li>
+      <li><kbd>Space</kbd> handbrake</li><li><kbd>R</kbd> radio</li><li><kbd>T</kbd> time of day</li><li><kbd>Drag</kbd> look</li><li><kbd>P</kbd> pause</li><li><kbd>M</kbd> mute</li>
     </ul>
-    <p class="fine">Touch: left stick to move and steer, buttons on the right. All art, music and map are original to this game.</p>
+    <p class="fine">Touch: left stick to move and steer, buttons on the right. City, story and music are original to this game.</p>
   </div>
 </div>
 

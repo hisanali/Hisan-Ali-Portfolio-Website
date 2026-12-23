@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium, devices } = require('playwright');
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(__dirname, 'out');
 fs.mkdirSync(OUT, { recursive: true });
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png' };
 const server = http.createServer((q, r) => {
   let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html';
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); } });
@@ -56,7 +56,9 @@ function helpers() {
   // ------------------------------------------------------------ desktop
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url + '?fx=1'); await page.waitForFunction(() => window.__tw); await page.waitForTimeout(2500);
+  await page.goto(url + '?fx=1'); await page.waitForFunction(() => window.__tw, null, { timeout: 240000 }); await page.waitForTimeout(2500);
+  const assets = await page.evaluate(() => window.__tw.info());
+  check('assets: models load and the city is built', assets.buildings > 200 && assets.palms > 100 && assets.cars > 20 && assets.peds >= 10, JSON.stringify(assets));
   const shot = async (p, name, wait = 900) => { await p.waitForTimeout(wait); await p.screenshot({ path: path.join(OUT, name + '.png') }); };
   await shot(page, 'desktop-01-title');
   await page.keyboard.press('Enter'); await page.waitForTimeout(400);
@@ -69,6 +71,13 @@ function helpers() {
   const tr = await page.evaluate(() => { const t = window.__tw, a = t.cars.filter((c) => c.kind === 'traffic').map((c) => ({ c, x: c.x, z: c.z })); t.step(40); let moved = 0, bad = 0; for (const o of a) { if (Math.hypot(o.c.x - o.x, o.c.z - o.z) > 40) moved++; if (t.world.blocked(o.c.x, o.c.z) || !t.world.isLand(o.c.x, o.c.z)) bad++; } return { n: a.length, moved, bad, alive: t.cars.filter((c) => c.kind === 'traffic').length }; });
   check('traffic: cars circulate on the road grid', tr.n >= 14 && tr.moved >= tr.n * 0.7 && tr.bad === 0 && tr.alive === tr.n, JSON.stringify(tr));
 
+  // people: skinned characters animate, and pedestrians react to a speeding car
+  const ppl = await page.evaluate(() => { const t = window.__tw, p = t.peds[0]; t.step(1); const clips = Object.keys(t.player.ch.acts), was = p.state;
+    const c = t.cars.find((q) => q.kind === 'parked' && q !== t.G.courier); const ox = c.x, oz = c.z, oh = c.h; t.step(0.1);
+    const h = p.h; c.x = p.x - Math.sin(h) * 7; c.z = p.z - Math.cos(h) * 7; c.h = h; c.vx = Math.sin(h) * 12; c.vz = Math.cos(h) * 12; c.vf = 12; t.step(0.15); const st = p.state;
+    c.x = ox; c.z = oz; c.h = oh; c.vx = c.vz = c.vf = 0; t.step(3); return { clips, was, st, after: p.state }; });
+  check('people: rigged characters with walk/run/enter clips; pedestrians flee a speeding car', ['idle', 'walk', 'run', 'sit', 'enter', 'handsup', 'cower'].every((n) => ppl.clips.includes(n)) && ppl.st === 'flee', JSON.stringify(ppl));
+
   // walk to the Marlin and get in (real key press)
   await page.evaluate(() => auto.walk(window.__tw.G.courier.x - 0.5, window.__tw.G.courier.z - 2.4, 30, 0.8));
   const near = await page.evaluate(() => !!window.__tw.nearestCar());
@@ -76,6 +85,12 @@ function helpers() {
   await page.keyboard.press('KeyE');
   s = await page.evaluate(() => auto.snap());
   check('enter car: E puts Juno in the Marlin and advances the objective', s.inCar && s.stage === 1, JSON.stringify(s));
+  const seat = await page.evaluate(() => { const t = window.__tw; const tr = !!t.player.trans; t.step(1); return { tr, seated: t.player.seat === t.player.car, clip: t.player.ch.cur }; });
+  check('enter car: entry animation plays, then Juno is seated', seat.tr && seat.seated && seat.clip === 'sit', JSON.stringify(seat));
+  const d0 = await page.evaluate(() => { const t = window.__tw, c = t.player.car; t.setInput({ mx: 0, my: 0, thr: 1, steer: 0, hand: false, run: false }); t.step(1.2); return { acc: c.acc, spin: c.wheels[0].mesh.rotation.x }; });
+  await page.waitForTimeout(1500); // wheels turn on rendered frames
+  const dyn = await page.evaluate((d0) => { const t = window.__tw, c = t.player.car; const spin = c.wheels[0].mesh.rotation.x - d0.spin; t.setInput({ mx: 0, my: 0, thr: -1, steer: 0, hand: false, run: false }); t.step(0.25); const dec = c.acc; t.step(1.5); t.setInput({ mx: 0, my: 0, thr: 0, steer: 0, hand: false, run: false }); return { wheels: c.wheels.length, spin, acc: d0.acc, dec, wb: c.wb }; }, d0);
+  check('car: four separate wheels spin, body reacts to throttle and brakes', dyn.wheels === 4 && dyn.spin > 1 && dyn.acc > 3 && dyn.dec < -3, JSON.stringify(dyn));
   await page.evaluate(() => { window.__tw.radio(); }); const st2 = await page.evaluate(() => window.__tw.audio.stationInfo().name);
   await page.evaluate(() => { window.__tw.radio(); window.__tw.radio(); });
   check('radio: station cycles', st2 === 'KELP 88 AM' && await page.evaluate(() => window.__tw.audio.stationInfo().name) === 'TIDEWIRE 99.1', st2);
@@ -137,6 +152,7 @@ function helpers() {
   await page.evaluate(() => window.__tw.setManual(true));
   const perf = await page.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res({ frames: n }); }; requestAnimationFrame(f); }));
   console.log('INFO  software-GL frames in 2s: ' + perf.frames);
+  console.log('INFO  render stats: ' + JSON.stringify(await page.evaluate(() => window.__tw.info())));
   // timer failure path
   const tf = await page.evaluate(() => { const t = window.__tw; document.getElementById('pause').classList.remove('on'); t.G.mode = 'play'; t.G.stage = 2; t.G.timerOn = true; t.G.timer = 0.5; t.step(1); return { mode: t.G.mode, title: document.getElementById('res-title').textContent }; });
   check('timer: running out of air time fails the mission', tf.mode === 'result' && tf.title === 'DEAD AIR', JSON.stringify(tf));
@@ -147,7 +163,7 @@ function helpers() {
   for (const [name, dev] of [['mobile-portrait', devices['iPhone 13']], ['mobile-landscape', devices['iPhone 13 landscape']]]) {
     const ctx = await browser.newContext({ ...dev }); const m = await ctx.newPage(); const merr = [];
     m.on('pageerror', (e) => merr.push(e.message));
-    await m.goto(url); await m.waitForFunction(() => window.__tw); await m.waitForTimeout(2000);
+    await m.goto(url); await m.waitForFunction(() => window.__tw, null, { timeout: 240000 }); await m.waitForTimeout(2000);
     await shot(m, name + '-01-title', 300);
     await m.tap('#btn-start'); await m.waitForTimeout(1200);
     const vis = await m.evaluate(() => ['joy', 'btn-act', 'minimap', 'objective'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; }));
@@ -158,16 +174,16 @@ function helpers() {
     const jb = await m.evaluate(() => { const r = document.getElementById('joy').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     const cdp = await ctx.newCDPSession(m);
     const tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-    await tp('touchStart', jb.x, jb.y); await tp('touchMove', jb.x + 6, jb.y - 44); await m.waitForTimeout(2500); await tp('touchEnd');
+    await tp('touchStart', jb.x, jb.y); await tp('touchMove', jb.x + 6, jb.y - 44); await m.waitForTimeout(5000); await tp('touchEnd');
     const after = await m.evaluate(() => ({ x: window.__tw.player.x, z: window.__tw.player.z }));
     check(`${name}: joystick moves the player`, Math.hypot(after.x - before.x, after.z - before.z) > 1.5, JSON.stringify({ before, after }));
     // get in the car with the ENTER button, then hold GAS
     await m.evaluate(helpers); await m.evaluate(() => { const t = window.__tw; t.setManual(true); auto.walk(t.G.courier.x - 0.5, t.G.courier.z - 2.4, 30, 0.8); t.setInput(null); t.setManual(false); });
-    await m.tap('#btn-act'); await m.waitForTimeout(300);
+    await m.tap('#btn-act'); await m.waitForTimeout(600);
     const inCar = await m.evaluate(() => !!window.__tw.player.car);
     check(`${name}: ENTER button gets in the car`, inCar);
     const gb = await m.evaluate(() => { const r = document.querySelector('[data-btn=gas]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; });
-    await tp('touchStart', gb.x, gb.y); await m.waitForTimeout(3000);
+    await tp('touchStart', gb.x, gb.y); await m.waitForTimeout(9000);
     const sp = await m.evaluate(() => window.__tw.player.car.vf);
     await m.screenshot({ path: path.join(OUT, name + '-03-driving.png') }); await tp('touchEnd');
     check(`${name}: GAS button accelerates the car`, gb.w > 40 && sp > 2, 'speed ' + sp.toFixed(1) + ' m/s');

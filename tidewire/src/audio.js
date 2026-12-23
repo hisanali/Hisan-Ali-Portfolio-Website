@@ -67,6 +67,11 @@ export class Audio {
     const sea = c.createBufferSource(); sea.buffer = this.noise; sea.loop = true; const sl = c.createBiquadFilter(); sl.type = 'lowpass'; sl.frequency.value = 480;
     this.seaGain = c.createGain(); this.seaGain.gain.value = 0; const sw = c.createGain(); sw.gain.value = 0.6; const slfo = c.createOscillator(); slfo.frequency.value = 0.13; const slg = c.createGain(); slg.gain.value = 0.4; slfo.connect(slg); slg.connect(sw.gain);
     sea.connect(sl); sl.connect(sw); sw.connect(this.seaGain); this.seaGain.connect(this.master); sea.start(); slfo.start();
+    // tyre squeal + road rumble
+    const sk = c.createBufferSource(); sk.buffer = this.noise; sk.loop = true; const sb = c.createBiquadFilter(); sb.type = 'bandpass'; sb.frequency.value = 1500; sb.Q.value = 5;
+    this.skidGain = c.createGain(); this.skidGain.gain.value = 0; sk.connect(sb); sb.connect(this.skidGain); this.skidGain.connect(this.master); sk.start();
+    const rd = c.createBufferSource(); rd.buffer = this.noise; rd.loop = true; const rl = c.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 220;
+    this.roadGain = c.createGain(); this.roadGain.gain.value = 0; rd.connect(rl); rl.connect(this.roadGain); this.roadGain.connect(this.master); rd.start();
     this.step = 0; this.nextT = c.currentTime + 0.1;
     this.timer = setInterval(() => this.schedule(), 60);
   }
@@ -134,11 +139,15 @@ export class Audio {
     this.master.gain.setTargetAtTime(this.muted || o.paused ? 0 : 0.8, t, 0.08);
     this.radio.gain.setTargetAtTime(o.inCar ? 0.95 : 0.3, t, 0.15);
     this.radioLP.frequency.setTargetAtTime(o.inCar ? 5200 : 1500, t, 0.15);
-    const sp = Math.abs(o.speed || 0), gear = Math.min(3, Math.floor(sp / 10)), rpm = (sp - gear * 10) / 10;
-    const f = 48 + rpm * 62 + gear * 14 + (o.throttle ? 8 : 0);
-    this.eng.frequency.setTargetAtTime(f, t, 0.06); this.eng2.frequency.setTargetAtTime(f * 0.5, t, 0.06);
-    this.engLP.frequency.setTargetAtTime(380 + sp * 26 + (o.throttle ? 260 : 0), t, 0.1);
-    this.engGain.gain.setTargetAtTime(o.inCar ? 0.07 + (o.throttle ? 0.035 : 0) : 0, t, 0.1);
+    // four-speed gearbox: revs climb and drop back at each shift
+    const sp = Math.abs(o.speed || 0), G = [0, 9, 17, 26, 99]; let gear = 0; while (sp > G[gear + 1]) gear++;
+    const rpm = Math.min(1, (sp - G[gear]) / ((gear === 3 ? 40 : G[gear + 1]) - G[gear])), load = o.throttle ? 1 : 0;
+    const f = 42 + (0.28 + rpm * 0.72) * 96 + load * 7;
+    this.eng.frequency.setTargetAtTime(f, t, 0.05); this.eng2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
+    this.engLP.frequency.setTargetAtTime(300 + rpm * 900 + load * 500, t, 0.08);
+    this.engGain.gain.setTargetAtTime(o.inCar ? 0.06 + load * 0.045 + rpm * 0.02 : 0, t, 0.08);
+    this.skidGain.gain.setTargetAtTime(o.inCar ? Math.min(0.11, Math.max(0, (o.slip || 0) - 2.5) * 0.02) : 0, t, 0.05);
+    this.roadGain.gain.setTargetAtTime(o.inCar ? Math.min(0.2, sp * 0.006) * (o.soft ? 1.8 : 1) : 0, t, 0.1);
     const sv = o.sirenDist < 400 ? Math.max(0, 1 - o.sirenDist / 170) : 0;
     this.sirGain.gain.setTargetAtTime(sv * sv * 0.11, t, 0.2);
     this.seaGain.gain.setTargetAtTime(Math.max(0, Math.min(1, (o.z - 110) / 80)) * 0.16, t, 0.5);

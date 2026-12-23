@@ -1,7 +1,7 @@
 // Tidewire — Halcyon Reach world: city layout, terrain, roads, sky, water, lighting and collisions.
 // The layout is procedural; meshes come from tidewire/assets (see tools/blender).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
 export const XS = [-240, -160, -80, 0, 80, 160, 240];
@@ -62,7 +62,7 @@ export class Batch {
   box(w, h, d, color, x, y, z, ry = 0) { return this.add(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, ry); }
   cyl(r0, r1, h, color, x, y, z, seg = 10) { return this.add(new THREE.CylinderGeometry(r0, r1, h, seg), color, x, y + h / 2, z); }
   build(material) {
-    const geo = mergeGeometries(this.g, false);
+    const geo = mergeGeometries(this.g.map((g) => (g.index ? g.toNonIndexed() : g)), false);
     this.g.forEach((g) => g.dispose());
     const mesh = new THREE.Mesh(geo, material);
     mesh.matrixAutoUpdate = false;
@@ -390,7 +390,7 @@ export function buildWorld(scene, A, opts = {}) {
         const r = rng();
         if (r < 0.3) propM.p_hydrant.push(mat4(px, 0.14, pz, ry)); else if (r < 0.6) propM.p_bin.push(mat4(px, 0.14, pz, ry)); else if (r < 0.8 && type !== 'cannery') propM.p_bench.push(mat4(px, 0.14, pz, ry));
       }
-      if (type === 'strip' || type === 'downtown') for (let k = 0; k < 5; k++) propM.p_meter.push(mat4(x0 + 8 + k * 11, 0.14, z1 - 0.7, 0));
+      if (type === 'strip' || type === 'downtown') for (let k = 0; k < 5; k++) propM.p_meter.push(mat4(x0 + 8 + k * 11, 0.14, z1 - 0.7, 0, 0.56));
     }
   }
   // perimeter rows hide the edge of the map
@@ -419,7 +419,7 @@ export function buildWorld(scene, A, opts = {}) {
   addPalm(-54, -171.5); addPalm(-26, -171.5);
 
   // ---------- waterfront ----------
-  add(new THREE.Mesh(worldUV(new THREE.BoxGeometry(586, 0.3, 12).translate(0, 0.01, 174), 3), woodMat));
+  add(new THREE.Mesh(worldUV(new THREE.BoxGeometry(586, 0.3, 12).translate(0, 0.01, 174), 1.7), woodMat));
   for (let x = -280; x <= 280; x += 16) { if (Math.abs(x % 32) < 1) addPalm(x, 171.5, 1.1, 0.16); else if (Math.abs(x % 48) < 1) propM.p_bench.push(mat4(x, 0.16, 178.6, Math.PI)); }
   {
     // beach slopes into the sea
@@ -501,15 +501,15 @@ export function buildWorld(scene, A, opts = {}) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     add(new THREE.Mesh(worldUV(g, 26), std({ map: T.grass, vertexColors: true, roughness: 1 })));
     // vegetation on the slopes
-    const bush = new THREE.IcosahedronGeometry(1, 1), bp = bush.attributes.position;
+    const bush = mergeVertices(new THREE.IcosahedronGeometry(1, 2)), bp = bush.attributes.position;
     for (let i = 0; i < bp.count; i++) { const k = 1 + (hash2(bp.getX(i) * 9, bp.getY(i) * 7 + bp.getZ(i) * 3) - 0.5) * 0.5; bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k * 0.8 + 0.4, bp.getZ(i) * k); }
     bush.computeVertexNormals();
-    const nB = low ? 500 : 1500, bm = new THREE.InstancedMesh(bush, std({ color: 0x4f6b38, roughness: 1 }), nB);
+    const nB = low ? 700 : 2400, bm = new THREE.InstancedMesh(bush, std({ color: 0x5d7a44, roughness: 1, map: rep(T.grass, 3) }), nB);
     let k = 0;
     for (let tries = 0; tries < nB * 8 && k < nB; tries++) {
       const x = range(-1400, 1400), z = range(-1500, 300), h = hillH(x, z);
       if (h < 2 || (Math.abs(x) < 300 && z > -300) || vnoise(x * 0.006, z * 0.006) < 0.42) continue;
-      const s = range(4, 11); _o.position.set(x, h - 0.5, z); _o.rotation.set(0, rng() * 6.28, 0); _o.scale.set(s, s * range(0.7, 1.3), s); _o.updateMatrix(); bm.setMatrixAt(k, _o.matrix);
+      const s = range(3, 8); _o.position.set(x, h - 0.9, z); _o.rotation.set(0, rng() * 6.28, 0); _o.scale.set(s, s * range(0.7, 1.3), s); _o.updateMatrix(); bm.setMatrixAt(k, _o.matrix);
       bm.setColorAt(k, c.setRGB(range(0.7, 1.1), range(0.8, 1.15), range(0.6, 0.9))); k++;
     }
     bm.count = k; bm.frustumCulled = false; scene.add(bm);
@@ -570,15 +570,15 @@ export function buildWorld(scene, A, opts = {}) {
   function setGate(closed) { gateClosed = closed; gateCol.on = closed; }
 
   // ---------- sky, sun, water ----------
-  const sky = new Sky(); sky.scale.setScalar(9000); sky.material.uniforms.mieDirectionalG.value = 0.82; scene.add(sky);
+  const sky = new Sky(); sky.scale.setScalar(5000); sky.material.uniforms.mieDirectionalG.value = 0.82; scene.add(sky);
   const starGeo = new THREE.BufferGeometry();
-  { const n = 1400, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = rng() * 6.283, y = rng() * 0.95 + 0.03, r = Math.sqrt(1 - y * y); pos[i * 3] = Math.cos(a) * r * 5000; pos[i * 3 + 1] = y * 5000; pos[i * 3 + 2] = Math.sin(a) * r * 5000; } starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); }
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  { const n = 1400, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = rng() * 6.283, y = rng() * 0.95 + 0.03, r = Math.sqrt(1 - y * y); pos[i * 3] = Math.cos(a) * r * 2400; pos[i * 3 + 1] = y * 2400; pos[i * 3 + 2] = Math.sin(a) * r * 2400; } starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); }
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.5, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
   stars.frustumCulled = false; scene.add(stars);
   const sunDir = new THREE.Vector3(0, 1, 0), lightDir = new THREE.Vector3();
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = !opts.noShadow;
   const SH = low ? 60 : 85; sun.shadow.mapSize.setScalar(low ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 420 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35;
+  Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 420 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35;
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight(0xbfd9ff, 0x8a7a66, 1); scene.add(hemi);
   scene.fog = new THREE.FogExp2(0xb9d3ea, 0.0011);
@@ -625,18 +625,18 @@ export function buildWorld(scene, A, opts = {}) {
     const night = 1 - smooth(-0.14, 0.07, el), day = smooth(0.0, 0.42, el), golden = (1 - day) * (1 - night);
     st.night = night;
     const u = sky.material.uniforms;
-    u.sunPosition.value.copy(sunDir); u.turbidity.value = 2.2 + golden * 6; u.rayleigh.value = 0.9 + golden * 2.2 + night * 0.4; u.mieCoefficient.value = 0.004 + golden * 0.006;
+    u.sunPosition.value.copy(sunDir); u.turbidity.value = 1.6 + golden * 6; u.rayleigh.value = 2.5 + golden * 1.0 - night * 1.5; u.mieCoefficient.value = 0.004 + golden * 0.006;
     stars.material.opacity = night * 0.9;
     // sun or moon
     if (night > 0.6) lightDir.set(0.42, 0.62, 0.66).normalize(); else lightDir.copy(sunDir).setY(Math.max(sunDir.y, 0.06)).normalize();
     cDay.setRGB(1, 0.96, 0.9); cA.setRGB(1, 0.62, 0.36);
     sun.color.copy(cA).lerp(cDay, day).lerp(cB.setRGB(0.55, 0.66, 1), night);
-    sun.intensity = mix(mix(1.5, 3.4, day) * smooth(-0.03, 0.1, el), 0.42, night > 0.6 ? 1 : 0) * (night > 0.25 && night <= 0.6 ? 0.25 : 1);
+    sun.intensity = mix(mix(1.8, 4.0, day) * smooth(-0.03, 0.1, el), 0.42, night > 0.6 ? 1 : 0) * (night > 0.25 && night <= 0.6 ? 0.25 : 1);
     hemi.color.setRGB(0.75, 0.85, 1).lerp(cA.setRGB(1, 0.72, 0.6), golden * 0.7).lerp(cB.setRGB(0.24, 0.3, 0.5), night);
     hemi.groundColor.setRGB(0.5, 0.46, 0.4).lerp(cB.setRGB(0.1, 0.1, 0.14), night);
-    hemi.intensity = mix(1.15, 0.75, night);
+    hemi.intensity = mix(0.5, 0.62, night);
     scene.fog.color.setRGB(0.69, 0.80, 0.91).lerp(cA.setRGB(0.93, 0.66, 0.5), golden * 0.8).lerp(cB.setRGB(0.035, 0.05, 0.11), night);
-    scene.fog.density = mix(0.00085, 0.0016, Math.max(golden * 0.7, night));
+    scene.fog.density = mix(0.00055, 0.0015, Math.max(golden * 0.7, night));
     const w = water.material.uniforms;
     w.sunCol.value.copy(sun.color).multiplyScalar(night > 0.6 ? 0.35 : smooth(-0.02, 0.15, el) * 1.3);
     w.skyHor.value.copy(scene.fog.color).multiplyScalar(mix(1.05, 0.9, night)); w.skyZen.value.setRGB(0.22, 0.44, 0.78).lerp(cA.setRGB(0.32, 0.3, 0.55), golden).lerp(cB.setRGB(0.012, 0.02, 0.06), night);
@@ -647,9 +647,9 @@ export function buildWorld(scene, A, opts = {}) {
     for (const m of signMats) { m.color.setScalar(mix(0.85, 2.3, night)); }
     for (const m of bldMats) { if (!m.emissiveMap) { m.emissiveMap = m.map; m.emissive.setRGB(1, 0.86, 0.66); m.needsUpdate = true; } m.emissiveIntensity = night * 0.16; }
     beam.material.opacity = night * 0.12;
-    st.exposure = mix(mix(0.62, 0.5, day), 0.78, night);
+    st.exposure = mix(mix(0.7, 0.62, day), 0.85, night);
     st.bloom = mix(0.12, 0.5, night);
-    st.envI = mix(0.9, 0.22, night);
+    st.envI = mix(0.2, 0.12, night);
     if (renderer && Math.abs(h - env.at) > 0.2) {
       env.at = h; if (!env.pmrem) env.pmrem = new THREE.PMREMGenerator(renderer);
       const e = envSky.material.uniforms; for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) e[k].value = u[k].value; e.sunPosition.value.copy(sunDir);
