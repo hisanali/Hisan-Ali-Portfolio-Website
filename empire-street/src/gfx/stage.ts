@@ -66,6 +66,7 @@ export const ZOOMS: { id: number; name: string }[] = [
 const SUN_DIR = new THREE.Vector3(12, -26, -11).normalize();
 const SUN_DIST = Math.hypot(12, 26, 11);
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const cApex=new THREE.Vector3(.35,-1,1.05).normalize();
 const SUN_Z = SUN_DIR.clone().negate();
 const SUN_X = new THREE.Vector3().crossVectors(WORLD_UP, SUN_Z).normalize();
 const SUN_Y = new THREE.Vector3().crossVectors(SUN_Z, SUN_X);
@@ -595,6 +596,11 @@ export class Stage {
     this.night = Math.max(0, Math.min(1, (1.5 - sunI) / 1.0));
     // Weather on top of the time of day. Clouds only matter while there is daylight to block.
     const day = 1 - this.night;
+    const lunar=THREE.MathUtils.smoothstep(this.night,.36,1);
+    this.sun.color.lerp(cA.set(0xc9d9ff),lunar*.84);
+    this.sun.intensity+=.26*lunar;
+    this.hemi.color.lerp(cB.set(0x91a9ee),lunar*.46);
+    this.hemi.intensity*=1-.11*lunar;
     const bg = this.scene.background as THREE.Color;
     if (this.cloud > 0.001) {
       bg.lerp(cA.copy(STORM_NIGHT).lerp(OVERCAST,day), this.cloud * (0.57 + 0.38 * day));
@@ -656,6 +662,7 @@ export class Stage {
       this.hemi.intensity*=1-.19*spring;
     }
     SUN_DIR.set(-(.65+.58*spring)*east,-1,-.18-.27*Math.max(0,Math.sin(angle))).normalize();
+    SUN_DIR.lerp(cApex,lunar).normalize();
     SUN_Z.copy(SUN_DIR).negate();
     SUN_X.crossVectors(WORLD_UP,SUN_Z).normalize();
     SUN_Y.crossVectors(SUN_Z,SUN_X);
