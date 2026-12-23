@@ -3,7 +3,7 @@
 Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
 Nothing here is merged, published or connected to live rooms. The original world stays the default.
 
-**Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save key is `empire-valley-test`.
+**Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
 **Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
 commit and push only this branch at each checkpoint; build and test, desktop and mobile, day and night, before moving on.
 
@@ -11,7 +11,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 |---|---|---|
 | 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `46d900319` |
 | 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
-| 3. Every shop redesigned and placed | not started | |
+| 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
 | 4. Neighbourhoods and homes | not started | |
 | 5. River, bridges, Central Park | not started | |
 | 6. Beach, corniche, marina | not started | |
@@ -78,6 +78,53 @@ Looked at by day, sunset, night and in rain, on desktop and phone.
 - People stay where they are; destinations and routines come in Phase 10.
 - Busiest view: about 250 draw calls and 700k triangles on desktop, 530k on a phone (Phase 11 has the performance pass).
 
+## Phase 3
+
+The 20 businesses are real now, and run in the valley with their own test save (`empire-valley-shops`). Same ids, prices,
+upgrades, staff, missions, prestige and pads as the original game; the code that runs them is shared, not copied.
+
+- [x] Every business has its own address, plot and building, in brick, timber, plaster, stone, tile, glass or iron, with raised lettering
+- [x] Patty Palace on the busy corner of Lantern Square, Polar Scoop on the beach, Sparkle Bay by the works and Turbo Fuel at the airport link,
+      fashion and electronics downtown, Starlight Cinema on Evening Square, Iron Tide Gym and The Gilded Key hotel by the water, Golden Crumb
+      in Bakers' Row, Fresh Basket by the homes on Orchard Road
+- [x] Buildings open up as you walk in, with walls low enough to see over; before you buy, the shop stands shuttered with its sign and pad
+- [x] Customers come along the real pavements; takeaway, drive-through, forecourt, wash, parking and delivery vehicles use the real roads
+- [x] Stairs you can climb, an upstairs room suited to each business, roof terraces and gardens, and seats that work
+- [x] The map lists every shop, shows what you own, and a tap gives directions to its door
+
+| Business | Where | | Business | Where |
+|---|---|---|---|---|
+| Patty Palace | 81, 82 | | Fresh Basket | 173, -71 |
+| Bean Scene | 12, 85 | | Polar Scoop | -133, 157 |
+| Crust & Co. | 45, 136 | | Iron Tide Gym | -108, 160 |
+| Golden Crumb | -73, 75 | | The Gilded Key (hotel) | 67, 157 |
+| Pearl Tea | 20, 55 | | Grand Arcade (mall) | 135, 143 |
+| Lucky Noodle | 33, 113 | | Sparkle Bay | 170, 140 |
+| Pixel Arcade | 117, 122 | | Turbo Fuel | 163, 13 |
+| Volt House (electronics) | 117, 95 | | Oak & Ember (furniture) | 162, 62 |
+| Thread & Co. (fashion) | 103, 137 | | Cogwell Works (factory) | 203, 103 |
+| Starlight Cinema | 88, 11 | | Northgate Logistics (warehouse) | 220, 71 |
+
+Use those with `?at=x,z`.
+
+**How it was checked** (`npm run test:valley`, new `shops` and `floors` parts): Patty Palace opened from an empty till, one pad at a
+time; all 20 businesses fitted out and watched for 100 seconds each, every one serving customers; every front door can be walked to; no
+building stands in a road; the map guides to a shop's door; the stairs of all 20 climbed to the roof and back down by steering.
+Looked at from the front, inside and upstairs, by day, sunset and night, on desktop and phone.
+
+**Preview:** [Patty Palace](phase3/1-patty-palace-corner.jpg), [Starlight Cinema at night](phase3/2-starlight-cinema-night.jpg),
+[Golden Crumb in Old Town](phase3/3-golden-crumb-old-town.jpg), [Polar Scoop at sunset](phase3/4-polar-scoop-sunset.jpg),
+[inside Patty Palace](phase3/5-inside-patty-palace.jpg), [Turbo Fuel](phase3/6-turbo-fuel.jpg),
+[upstairs and on the roof](phase3/7-upstairs-and-roof.jpg), [on a phone](phase3/8-phone.jpg), [the city map](phase3/9-city-map.jpg).
+
+**Known limits, and where they are dealt with**
+- The airport business is not here yet: it opens with the terminal, runway and flights in Phase 8.
+- The first look at a building after an upgrade rebuilds it, which can cost a frame or two (Phase 11).
+- Busiest view with every shop open: about 360 draw calls and 760k triangles, measured with software rendering only (Phase 11).
+- No friends in the valley yet, so no friends upstairs either (Phase 13).
+
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
-`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z`), `quiet` (no traffic).
-**Keys:** WASD or drag, Shift sprint, F car, B bicycle, R reverse, Space brake, M map, C camera.
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),
+`own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
+**Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, M map, C camera, V rear zoom,
+G rides, J missions, U upgrades, H staff, P settings.

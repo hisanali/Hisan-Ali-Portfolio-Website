@@ -441,7 +441,9 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
   walking, cycling, driving, the map and directions.
 - Phase 2 (done): Downtown and Old Town with four squares, lanes, round corner buildings, stone
   paving, shop signs, night life and people about.
-- Phases 3 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 3 (done): the 20 businesses, each with its own building, address, customers, vehicles,
+  staff, stairs, upstairs room and roof.
+- Phases 4 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 
