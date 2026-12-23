@@ -56,3 +56,15 @@ export function pressCrown(g) {
   for (const k in g.attributes) { const a = g.attributes[k], m = new (a.array.constructor)((base + (M + 1) * n) * a.itemSize); m.set(a.array); m.set(k === 'normal' || k === 'position' || k === 'uv' ? add[k].map(v => a.normalized && !(a.array instanceof Float32Array) ? THREE.MathUtils.normalize(v, a.array) : v) : add[k], base * a.itemSize); g.setAttribute(k, new THREE.BufferAttribute(m, a.itemSize, a.normalized)); }
   g.setIndex([...idx, ...tri.map(i => i + base)]);
 }
+
+/** Overlapping panels of one garment were modelled with their own shading, which shows as patches on the shoulders. Blend what lies together and faces the same way. */
+export function evenShade(g, R = 0.034) {
+  const P = g.attributes.position, N = g.attributes.normal, H = new Map(), key = (x, y, z) => (x + 64) * 16384 + (y + 64) * 128 + z + 64, c = v => Math.floor(v / R), o = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const k = key(c(P.getX(i)), c(P.getY(i)), c(P.getZ(i))); let l = H.get(k); if (!l) H.set(k, l = []); l.push(i); }
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = N.getX(i), b = N.getY(i), d = N.getZ(i), X = c(x), Y = c(y), Z = c(z); let p = a * 0.2, q = b * 0.2, r = d * 0.2; const low = Math.min(1, Math.max(0, (y - 1.05) / 0.12)); // the skirts below are cloth and shade themselves
+    if (low > 0) for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let w = -1; w < 2; w++) { const l = H.get(key(X + u, Y + v, Z + w)); if (!l) continue; for (const j of l) { const e = N.getX(j), f = N.getY(j), h = N.getZ(j), t = a * e + b * f + d * h; if (t < 0.35) continue; const D = (P.getX(j) - x) ** 2 + (P.getY(j) - y) ** 2 + (P.getZ(j) - z) ** 2, m = Math.max(0, 1 - D / (R * R)) * (t - 0.35) * low; p += e * m; q += f * m; r += h * m; } }
+    const l = Math.hypot(p, q, r) || 1; o[i * 3] = p / l; o[i * 3 + 1] = q / l; o[i * 3 + 2] = r / l;
+  }
+  N.array.length === o.length && N.array instanceof Float32Array ? N.array.set(o) : g.setAttribute('normal', new THREE.BufferAttribute(o, 3)); g.attributes.normal.needsUpdate = true;
+}

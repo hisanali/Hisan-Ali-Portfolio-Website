@@ -10,6 +10,17 @@ export function tidy(b) {
   const n = b.n, u = b.u; for (let i = 0; i < n.length; i += 3) if (!(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2] > 0.01)) { n[i] = 0; n[i + 1] = 1; n[i + 2] = 0; }
   for (let i = 0; i < u.length; i++) if (!Number.isFinite(u[i])) u[i] = 0;
 }
+/** Sharp corners in a pipe or rod eased into the curve a bender would leave. */
+function bend(P, R) {
+  const o = [P[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; for (let i = 1; i < P.length - 1; i++) { const p = P[i], a = sub(P[i - 1], p), b = sub(P[i + 1], p), la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, c = -(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / la / lb; if (c > 0.95) { o.push(p); continue; }
+    const t = Math.min(R * Math.min(2.2, 0.4 + (1 - c) * 1.6), la * 0.46, lb * 0.46), A = p.map((v, k) => v + a[k] / la * t), C = p.map((v, k) => v + b[k] / lb * t), n = 6; for (let j = 0; j <= n; j++) { const u = j / n, m = 1 - u; o.push(p.map((v, k) => A[k] * m * m + v * 2 * u * m + C[k] * u * u)); } }
+  o.push(P.at(-1)); return o;
+}
+/** Smooth path and radii through a few stations, each [x, y, z, half-width, half-height]. */
+export function flow(S, n = 5) {
+  const pts = [], rad = [], at = i => S[Math.min(S.length - 1, Math.max(0, i))]; for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < n + (i === S.length - 2 ? 1 : 0); j++) { const t = j / n, v = [0, 1, 2, 3, 4].map(k => { const a = at(i - 1)[k], b = at(i)[k], c = at(i + 1)[k], d = at(i + 2)[k]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }); pts.push(v.slice(0, 3)); rad.push([Math.max(0.0008, v[3]), Math.max(0.0008, v[4])]); }
+  return [pts, rad];
+}
 export class Kit {
   constructor() { this.b = new Map(); this.m = new THREE.Matrix4(); this.stack = []; this.tris = 0; this.mute = false; this.tag = null; }
   frame(x, y, z, yaw = 0) { this.m.makeRotationY(yaw).setPosition(x, y, z); return this; }
@@ -59,20 +70,23 @@ export class Kit {
   }
   /** Lathe: profile [[radius, y, shade?]...]. */
   lathe(mat, x, y, z, prof, seg = 10, color = 0xffffff, a0 = 0, a1 = Math.PI * 2, sq = 1) {
-    const B = this.buf(mat), k = 1 / METRES[mat], s = B.p.length / 3; _c.set(color); let L = 0;
-    prof.forEach((p, i) => {
-      const q = prof[Math.max(0, i - 1)], t = prof[Math.min(prof.length - 1, i + 1)], dr = t[0] - q[0], dy = t[1] - q[1], l = Math.hypot(dr, dy) || 1;
-      if (i) L += Math.hypot(p[0] - q[0], p[1] - q[1]); const h = p[2] ?? 1;
-      for (let j = 0; j <= seg; j++) {
-        const a = a0 + (a1 - a0) * j / seg, ca = Math.cos(a), sa = Math.sin(a);
-        this.vert(B, x + p[0] * ca, y + p[1], z + p[0] * sa * sq, dy / l * ca, -dr / l, dy / l * sa, a * Math.max(p[0], 0.05) * k, L * k, _c.r * h, _c.g * h, _c.b * h);
+    const B = this.buf(mat), k = 1 / METRES[mat], N = prof.length - 1, rm = Math.max(...prof.map(p => p[0])); _c.set(color); if (seg >= 9 && a1 - a0 > 6) seg = Math.max(seg, rm > 0.3 ? 24 : rm > 0.12 ? 16 : seg);
+    const D = []; for (let i = 0; i < N; i++) { const r = prof[i + 1][0] - prof[i][0], h = prof[i + 1][1] - prof[i][1], l = Math.hypot(r, h) || 1; D.push([r / l, h / l, l]); }
+    // the outline is cut into runs wherever it turns a hard corner or goes from upright to lying flat, so edges stay crisp and the grain never shears
+    const flat = i => Math.abs(D[i][1]) < 0.45, turn = i => D[i - 1][0] * D[i][0] + D[i - 1][1] * D[i][1]; let L = 0;
+    for (let i = 0; i < N;) {
+      let j = i + 1; while (j < N && flat(j) === flat(i) && turn(j) > 0.62) j++;
+      const F = flat(i), R = Math.max(0.03, prof.slice(i, j + 1).reduce((s, p) => s + p[0], 0) / (j - i + 1)), s = B.p.length / 3, w = seg + 1;
+      for (let e = i; e <= j; e++) {
+        const p = prof[e], a = e > i || (e && turn(e) > 0.62) ? D[e - 1] : D[e], b = e < j || (e < N && turn(e) > 0.62) ? D[e] : D[e - 1], dr = a[0] + b[0], dy = a[1] + b[1], l = Math.hypot(dr, dy) || 1, h = p[2] ?? 1; if (e > i) L += D[e - 1][2];
+        for (let q = 0; q <= seg; q++) { const an = a0 + (a1 - a0) * q / seg, ca = Math.cos(an), sa = Math.sin(an), X = p[0] * ca, Z = p[0] * sa * sq; this.vert(B, x + X, y + p[1], z + Z, dy / l * ca, -dr / l, dy / l * sa, F ? X * k : an * R * k, F ? Z * k : L * k, _c.r * h, _c.g * h, _c.b * h); }
       }
-    });
-    const w = seg + 1;
-    for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < seg; j++) { const a = s + i * w + j; B.i.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); this.tris += 2; }
+      for (let e = 0; e < j - i; e++) for (let q = 0; q < seg; q++) { const a = s + e * w + q; B.i.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); this.tris += 2; }
+      i = j;
+    }
   }
   cyl(mat, x, y, z, r, h, seg = 8, color = 0xffffff, r2 = r, cap = true) {
-    this.lathe(mat, x, y, z, cap ? [[r, 0], [r2, h], [r2 * 0.999, h], [0.001, h]] : [[r, 0], [r2, h]], seg, color);
+    this.lathe(mat, x, y, z, cap ? [[0.001, 0], [r * 0.999, 0], [r, 0], [r2, h], [r2 * 0.999, h], [0.001, h]] : [[r, 0], [r2, h]], seg, color);
   }
   /** Box with softened edges, centred on x and z, standing on y. */
   rbox(mat, x, y, z, w, h, d, r = 0.008, color = 0xffffff, ao = 1) {
@@ -91,20 +105,21 @@ export class Kit {
   }
   /** Tube through local points. */
   tube(mat, pts, r, seg = 4, color = 0xffffff, wind = 0) {
-    const B = this.buf(mat), s = B.p.length / 3; _c.set(color);
+    if (r >= 0.009 && pts.length > 2 && pts.length < 9) pts = bend(pts, Math.max(r * 4.5, 0.045)); if (mat === 'metal' && r >= 0.012) seg = Math.max(seg, r > 0.028 ? 10 : 7);
+    this.loft(mat, pts, pts.map(() => [r, r]), seg, color, wind, r >= 0.012);
+  }
+  /** A run of oval sections along a path: rad[i] is [half-width sideways, half-height]. up: which way is height at the start. */
+  loft(mat, pts, rad, seg = 10, color = 0xffffff, wind = 0, ends = true, up = null) {
+    const B = this.buf(mat), s = B.p.length / 3, n = pts.length, w = seg + 1, k = 1 / (METRES[mat] || 1); _c.set(color); let L = 0, N = null;
+    const T = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; return d.map(v => v / l); });
     pts.forEach((p, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
-      let ux = Math.abs(ty) > 0.9 ? 1 : 0, uy = Math.abs(ty) > 0.9 ? 0 : 1, uz = 0;
-      let vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux; const m = Math.hypot(vx, vy, vz); vx /= m; vy /= m; vz /= m;
-      ux = vy * tz - vz * ty; uy = vz * tx - vx * tz; uz = vx * ty - vy * tx;
-      for (let j = 0; j <= seg; j++) {
-        const an = j / seg * Math.PI * 2, c = Math.cos(an), q = Math.sin(an), nx = ux * c + vx * q, ny = uy * c + vy * q, nz = uz * c + vz * q;
-        this.vert(B, p[0] + nx * r, p[1] + ny * r, p[2] + nz * r, nx, ny, nz, j / seg, i, _c.r, _c.g, _c.b, wind * Math.sin(i / (pts.length - 1) * Math.PI));
-      }
+      const t = T[i]; if (!N) N = up || (Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]); const d = N[0] * t[0] + N[1] * t[1] + N[2] * t[2]; N = [N[0] - t[0] * d, N[1] - t[1] * d, N[2] - t[2] * d]; const m = Math.hypot(...N) || 1; N = N.map(v => v / m); // carried along the path, so it never spins
+      const S = [t[1] * N[2] - t[2] * N[1], t[2] * N[0] - t[0] * N[2], t[0] * N[1] - t[1] * N[0]], [a, b] = rad[i]; if (i) L += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]);
+      for (let j = 0; j <= seg; j++) { const an = j / seg * Math.PI * 2, c = Math.cos(an), q = Math.sin(an), l = Math.hypot(c * a, q * b) || 1, e = c * a / l, f = q * b / l; this.vert(B, p[0] + N[0] * c * b + S[0] * q * a, p[1] + N[1] * c * b + S[1] * q * a, p[2] + N[2] * c * b + S[2] * q * a, N[0] * e + S[0] * f, N[1] * e + S[1] * f, N[2] * e + S[2] * f, j / seg * Math.max(a, b) * 6.3 * k, L * k, _c.r, _c.g, _c.b, wind * Math.sin(i / (n - 1) * Math.PI)); }
     });
-    const w = seg + 1;
-    for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < seg; j++) { const a = s + i * w + j; B.i.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); this.tris += 2; }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = s + i * w + j; B.i.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); this.tris += 2; }
+    if (!ends || this.mute) return;
+    for (const [i, q] of [[0, -1], [n - 1, 1]]) { const v = B.p.length / 3; _v.set(...T[i]).multiplyScalar(q).transformDirection(this.m); for (let j = 0; j < seg; j++) { const e = (s + i * w + j) * 3; B.p.push(B.p[e], B.p[e + 1], B.p[e + 2]); B.n.push(_v.x, _v.y, _v.z); B.u.push(Math.cos(j / seg * 6.283) * rad[i][0] * k, Math.sin(j / seg * 6.283) * rad[i][1] * k); B.c.push(_c.r, _c.g, _c.b); B.w.push(0); } for (let j = 1; j < seg - 1; j++) i ? B.i.push(v, v + j + 1, v + j) : B.i.push(v, v + j, v + j + 1); this.tris += seg - 2; }
   }
   /** Parametric sheet f(u,v)->[x,y,z], colour fn(u,v)->hex, wind fn(u,v)->0..1 */
   sheet(mat, nu, nv, f, color, wind, su = 1, sv = 1) {

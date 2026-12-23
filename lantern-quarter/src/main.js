@@ -21,9 +21,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- quality
 const TIERS = {
-  low: { pr: 1.1, msaa: 2, mirror: 0, pool: 0.3, shadow: 1024, walkers: 14, bloom: true },
-  medium: { pr: 1.25, msaa: 2, mirror: 0.34, pool: 0.4, shadow: 1536, walkers: 24, bloom: true },
-  high: { pr: 1.75, msaa: 4, mirror: 0.5, pool: 0.5, shadow: 2048, walkers: 38, bloom: true },
+  low: { pr: 1.1, msaa: 2, mirror: 0, pool: 0.3, shadow: 2048, walkers: 14, bloom: true },
+  medium: { pr: 1.25, msaa: 2, mirror: 0.34, pool: 0.4, shadow: 2560, walkers: 24, bloom: true },
+  high: { pr: 1.75, msaa: 4, mirror: 0.5, pool: 0.5, shadow: 3072, walkers: 38, bloom: true },
 };
 const saved = P.get('q') || store.get('lq.quality') || 'auto';
 let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
@@ -32,6 +32,9 @@ let renderer;
 function fail(msg) { $('load').hidden = true; $('fatal').hidden = false; $('fatal-msg').textContent = msg; }
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch { fail('This browser could not start WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration turned on.'); throw new Error('webgl'); }
+{ // twelve taps instead of five: small shadows on faces and shoulders then end softly rather than in blocks
+  const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('shadow = (', C[k].indexOf('getShadow')), e = ') * 0.2;', b = C[k].indexOf(e, a); if (a > 0 && b > a) C[k] = C[k].slice(0, a) + 'shadow = 0.0; for ( int i = 0; i < 12; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, phi ) * radius, shadowCoord.z ) ); shadow /= 12.0;' + C[k].slice(b + e.length);
+}
 renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the grade pass owns both
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload the page to carry on.'); });
@@ -39,7 +42,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.08, 420), post = new Post(renderer), mirror = new Mirror(), pool = new Mirror(WATER_Y, 2, ['uReflW', 'uReflWM', 'uReflWOn']), sound = new Sound();
 const input = new Input(canvas, { stick: $('stick'), nub: $('nub'), run: $('b-run'), use: $('b-use') });
 
-const key = new THREE.DirectionalLight(0x9db6e4, 2.0); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.035; key.shadow.radius = 3; scene.add(key, key.target);
+const key = new THREE.DirectionalLight(0x9db6e4, 2.0); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.024; key.shadow.radius = 3.5; scene.add(key, key.target);
 const KEYDIR = new V3(-0.42, 0.86, 0.30).normalize();
 scene.add(new THREE.HemisphereLight(0x7d9cd6, 0x3c3836, 1.15)); scene.environmentIntensity = 1.1;
 const lampLight = new THREE.PointLight(0xffb870, 0.55, 4, 1.5); scene.add(lampLight);

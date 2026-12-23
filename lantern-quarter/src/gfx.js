@@ -250,7 +250,7 @@ void main(){
   float cl = smoothstep(0.42,0.78,n*0.65+n2*0.4)*smoothstep(0.0,0.10,y);
   vec3 cc = vec3(0.040,0.046,0.070) + vec3(0.80,0.27,0.11)*pow(w,2.0)*exp(-y*3.4)*(0.3+n2);
   c = mix(c, cc, cl*0.8);
-  if (uEnv < 0.5) { vec2 s = floor(d.xz/(d.y+0.4)*190.0); float st = step(0.9975,h2(s))*h2(s+3.0); c += st*0.22*(1.0-cl)*smoothstep(0.25,0.7,y); }
+  if (uEnv < 0.5) { vec2 g = d.xz/(d.y+0.4)*150.0, s = floor(g), o = vec2(h2(s+7.0),h2(s+13.0))*0.6+0.2; float r = length(fract(g)-o), w = max(fwidth(g.x),fwidth(g.y))*0.75+0.02, st = step(0.9982,h2(s))*pow(h2(s+3.0),2.0)*exp(-r*r/(w*w)); c += st*0.34*(1.0-cl)*smoothstep(0.35,0.85,y); }
   if (uEnv > 0.5) c = mix(c, vec3(0.055,0.036,0.024), smoothstep(0.06,-0.25,d.y));
   if (uEnv < 0.5 && d.y < 0.0) c = mix(c, vec3(0.06,0.06,0.08), smoothstep(0.0,-0.1,d.y));
   gl_FragColor = vec4(c,1.0);

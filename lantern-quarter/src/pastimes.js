@@ -44,7 +44,7 @@ export class Pastimes {
     if (zone.hall) { const here = near(p, SCALE.x, SCALE.z, 3.6), want = here ? 0.24 : 0.07; this.swing = damp(this.swing, want, 2, dt); if (this.rest > 0) { this.rest -= dt; if (this.good) this.angle = damp(this.angle, 0, 14, dt); } else { this.phase += dt * (1.25 + this.run * 0.42); this.angle = Math.sin(this.phase) * this.swing; } P.setBeam(this.angle); }
     if (zone.garden) {
       const n = this.lit.filter(Boolean).length; this.gard = damp(this.gard, 0.3 + n / 6 * 0.7, 1.6, dt); U.uGard.value = this.gard; P.flies.visible = n === 6;
-      P.flames.forEach((m, i) => { const on = this.lit[i], f = 1 + Math.sin(this.t * 11 + i * 2) * 0.06 + Math.sin(this.t * 17 + i) * 0.05; on ? m.material.color.setRGB(5.2 * f, 2.9 * f, 1.15 * f) : m.material.color.setHex(0x14120f); m.scale.set(on ? 1 : 0.4, on ? 1.35 * f : 0.4, on ? 1 : 0.4); });
+      P.flames.forEach((m, i) => { const on = this.lit[i], f = 1 + Math.sin(this.t * 11 + i * 2) * 0.06 + Math.sin(this.t * 17 + i) * 0.05; on ? m.material.color.setRGB(5.2 * f, 2.9 * f, 1.15 * f) : m.material.color.setHex(0x14120f); m.visible = on; m.scale.set(1, 1.35 * f, 1); });
     }
     for (const b of this.boats) { if (b.age < 0) continue; b.age += dt; const o = b.position; o.z = damp(o.z, b.z1, 0.35, dt); o.x -= dt * (0.55 + 0.12 * Math.sin(b.age * 0.7 + b.s)) * Math.min(1, b.age * 0.6); o.y = -0.735 + Math.sin(b.age * 1.7 + b.s) * 0.012; b.rotation.y = Math.sin(b.age * 0.5 + b.s) * 0.35; b.boat.rotation.x = Math.sin(b.age * 1.3 + b.s) * 0.07;
       if (!b.under && o.x < BRIDGE.x0 - 0.4) { b.under = true; if (!this.keep('wish') && near(p, -26, 16, 10)) this.say('Out to the river with it'); } if (o.x < -58) { b.age = -1; b.visible = false; } }

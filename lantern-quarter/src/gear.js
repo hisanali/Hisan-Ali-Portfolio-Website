@@ -7,10 +7,10 @@ const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, BRASS = 0xa8783a, L
 const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Bring the standing collar in to the neck. Runs once, on the shared coat, before anything is measured from it. */
-export function closeCollar(geo, rig) {
+export function closeCollar(geo, rig, near = 0.074, k0 = 0.52) {
   const P = geo.attributes.position, n = new V().setFromMatrixPosition(rig.restW[rig.at.Neck]), h = new V().setFromMatrixPosition(rig.restW[rig.at.Head]);
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 1.43 || y > 1.64) continue; const t = (y - n.y) / (h.y - n.y), cz = n.z + (h.z - n.z) * t + 0.004, r = Math.hypot(x, z - cz); if (r > 0.2) continue;
-    const k = smooth(y, 1.435, 1.50) * (1 - smooth(r, 0.14, 0.2)), to = Math.min(r, 0.074 + Math.max(0, r - 0.074) * 0.52), s = 1 + (to / Math.max(r, 1e-4) - 1) * k; P.setXYZ(i, x * s, y, cz + (z - cz) * s); }
+    const k = smooth(y, 1.435, 1.50) * (1 - smooth(r, 0.14, 0.2)), to = Math.min(r, near + Math.max(0, r - near) * k0), s = 1 + (to / Math.max(r, 1e-4) - 1) * k; P.setXYZ(i, x * s, y, cz + (z - cz) * s); }
   P.needsUpdate = true;
 }
 
@@ -71,7 +71,7 @@ export class Gear {
   /** Before the joints are laid out: quieten the arm and close the fingers round the bail. */
   grip(p) {
     const bn = p.bones, k = 0.62 + 0.26 * (p.run || 0); for (const [b, q] of this.rest) bn[b].quaternion.slerp(q, k); p.fk(); const W = p.W, A = p.rig.at, turn = (b, axis, ang) => { const par = W[p.rig.par[b]].q, w = q1.copy(par).multiply(bn[b].quaternion); w.premultiply(q2.setFromAxisAngle(axis, ang)); bn[b].quaternion.copy(par).invert().multiply(w); };
-    turn(A.LUpperArm, FWD, 0.13); p.fk(); const ax = this.ax ??= new V(); ax.copy(W[A.LFinger4].p).sub(W[A.LFinger1].p).normalize();
+    turn(A.LUpperArm, FWD, 0.2); p.fk(); const ax = this.ax ??= new V(); ax.copy(W[A.LFinger4].p).sub(W[A.LFinger1].p).normalize();
     if (!this.sign) { let best = 9; for (const s of [1, -1]) { const save = this.fingers.map(f => f.map(b => bn[b].quaternion.clone())); this.curl(p, turn, s); p.fk(); const d = W[A.LFinger22].p.distanceTo(W[A.LFinger02].p) + W[A.LFinger22].p.distanceTo(W[A.LHand].p); if (d < best) { best = d; this.sign = s; } this.fingers.forEach((f, i) => f.forEach((b, j) => bn[b].quaternion.copy(save[i][j]))); p.fk(); } }
     this.curl(p, turn, this.sign);
   }

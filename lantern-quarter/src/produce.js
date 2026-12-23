@@ -16,7 +16,9 @@ const stem = (y, h = 0.3, r = 0.06) => paint(new THREE.CylinderGeometry(r * 0.7,
 const join = l => mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; }));
 const TAU = Math.PI * 2;
 
-export function produce() {
+let made = null;
+export const produce = () => made ??= grow();
+function grow() {
   const leafRing = (n, r, h, w, y0, a, b, tilt = 0.5) => { // blades standing round a centre
     const out = []; for (let i = 0; i < n; i++) { const t = i / n * TAU + (i % 2) * 0.3, g = new THREE.PlaneGeometry(w, h, 2, 3); g.translate(0, h / 2, 0); shape(g, (x, y, z) => { const v = y / h; return [x * (1 - v * v * 0.55) , y - v * v * h * 0.22 * tilt * 2, z + v * v * h * tilt + Math.abs(x) * 0.35]; }); paint(g, (x, y) => [a, b, y / h]); g.translate(0, y0, r); g.rotateY(t); out.push(g); } return out;
   };

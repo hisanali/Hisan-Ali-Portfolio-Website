@@ -32,3 +32,29 @@ export function neckLining(body, coat, rig) {
   const N = g.attributes.normal; for (let j = 0; j < rows; j++) { const a = j * (NA + 1), b = a + NA, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
   return g;
 }
+
+/** Under a scarf the neck and whatever collar the body was modelled with are drawn in, so nothing breaks through the wool. */
+export function tuckNeck(P, rig) {
+  const v = k => new THREE.Vector3().setFromMatrixPosition(rig.restW[rig.at[k]]), n = v('Neck'), h = v('Head'), o = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), cz = n.z + (h.z - n.z) * Math.min(1.2, Math.max(-0.4, (y - n.y) / (h.y - n.y))), r = Math.hypot(x, z - cz), a = Math.abs(Math.atan2(x, z - cz)), up = h.y - 1.522, lo = (a < 1 ? 1.44 : 1.41) + up, k = smooth(y, lo, lo + 0.03) * (1 - smooth(y, 1.525 + up, 1.55 + up)) * (1 - smooth(r, 0.085, 0.1)), s = r > 0.045 ? 1 + (Math.min(r, 0.045 + (r - 0.045) * 0.35) / r - 1) * k : 1; o[i * 3] = x * s; o[i * 3 + 1] = y; o[i * 3 + 2] = cz + (z - cz) * s; }
+  return new THREE.BufferAttribute(o, 3);
+}
+/** A wool scarf wound twice round the neck, filling the space between skin and collar. */
+export function scarf(body, coat, rig) {
+  const v = k => new THREE.Vector3().setFromMatrixPosition(rig.restW[rig.at[k]]), n = v('Neck'), h = v('Head'), axis = y => n.z + (h.z - n.z) * Math.min(1.2, Math.max(-0.4, (y - n.y) / (h.y - n.y))), N = 60, cP = coat.attributes.position, cU = coat.attributes.uv, bP = body.attributes.position, pos = [], uv = [], J = [], W = [], idx = [];
+  // outline of the wrap, from inside the top edge over both turns and back under: [drop, distance from the neck axis]
+  const S = [[0.034, 0.050], [0.012, 0.055], [0.001, 0.061], [-0.003, 0.068], [0.000, 0.075], [0.008, 0.080], [0.018, 0.081], [0.026, 0.0775], [0.030, 0.073], [0.031, 0.075], [0.036, 0.081], [0.046, 0.086], [0.058, 0.086], [0.068, 0.081], [0.074, 0.072], [0.074, 0.060]], room = [];
+  for (let i = 0; i <= N; i++) room.push([]); const ang = (x, z) => ((Math.atan2(x, z) + TAU) % TAU) / TAU * N; for (let i = 0; i < cP.count; i++) { const y = cP.getY(i); if (y < h.y - 0.072 || y > h.y + 0.078) continue; const x = cP.getX(i), z = cP.getZ(i) - axis(y), r = Math.hypot(x, z); if (r > 0.2) continue; const k = Math.round(ang(x, z)) % N; for (const j of [-1, 0, 1]) room[(k + j + N) % N].push([y, r]); }
+  const near = (g, P, x, y, z) => { let b = 0, bd = 9; for (let i = 0; i < P.count; i++) { const d = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2 + (P.getZ(i) - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
+  let c0 = 0, best = 9; for (let i = 0; i < cP.count; i++) { const d = Math.hypot(cP.getX(i), cP.getY(i) - 1.2) + (cP.getZ(i) > n.z ? 9 : 0); if (d < best) { best = d; c0 = i; } }
+  const w = N + 1, neck = rig.at.Neck, spine = rig.at.Spine2; S.forEach(([d, r0], j) => { for (let i = 0; i <= N; i++) {
+    const a = i / N * TAU, f = 1 - smooth(Math.abs(wrapA(a)), 0.4, 1.5), low = smooth(d, 0.02, 0.05), fold = Math.sin(a * 2 + 0.6) * 0.0035 + Math.sin(a * 5 + d * 90) * 0.0018 + Math.sin(a * 11 + d * 160) * 0.0009, y = h.y + 0.023 - 0.014 * f - d * (1 + 0.45 * f) + Math.sin(a + 0.5) * 0.004 * low;
+    let r = r0 + (r0 > 0.062 ? fold : 0) + f * (0.002 + low * 0.012) * (r0 > 0.062 ? 1 : 0.3); if (f < 0.4) { let lim = 9; for (const [yy, q] of room[i % N]) if (Math.abs(yy - y) < 0.022) lim = Math.min(lim, q); r = Math.min(r, Math.max(0.05, lim - 0.004)); }
+    const x = Math.sin(a) * r * 0.97, z = axis(y) + Math.cos(a) * r; pos.push(x, y, z); uv.push(cU.getX(c0) + (i / N - 0.5) * 0.05, cU.getY(c0) + d * 0.3);
+    const m = { [neck]: 1.2 * (1 - low * 0.5), [spine]: 0.25 + low * 0.6 }, b = near(body, bP, x, y, z); for (let k = 0; k < 4; k++) { const q = body.attributes.skinIndex.getComponent(b, k); if (q === neck || q === spine) m[q] += body.attributes.skinWeight.getComponent(b, k); }
+    const t = m[neck] + m[spine]; J.push(neck, spine, 0, 0); W.push(m[neck] / t, m[spine] / t, 0, 0); } });
+  for (let j = 0; j < S.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * w + i, b = a + w; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(idx); g.computeVertexNormals();
+  const M = g.attributes.normal; for (let j = 0; j < S.length; j++) { const a = j * w, b = a + N, q = [0, 1, 2].map(k => M.getComponent(a, k) + M.getComponent(b, k)), l = Math.hypot(...q) || 1; M.setXYZ(a, ...q.map(e => e / l)); M.setXYZ(b, ...q.map(e => e / l)); }
+  return g;
+}
