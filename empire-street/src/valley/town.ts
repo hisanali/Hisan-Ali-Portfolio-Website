@@ -61,7 +61,7 @@ export function doorstep(t: Town, lot: Lot) {
     const arcade = h.ground === 'arcade', z = arcade ? h.d / 2 + 1.84 : h.d / 2 + 0.2, up = y + (arcade ? 3.07 : 2.85), w = h.w - (arcade ? 1.4 : 0.5);
     t.signs.add(h.trade, t.signs.next(h.trade), o.x + z * o.s, up, o.z + z * o.c, ry, w, arcade ? 0.3 : 0.4, true);
   }
-  if (h.style === 'works' || !inTown(t, o.x + (h.d / 2 + 0.5) * o.s, o.z + (h.d / 2 + 0.5) * o.c)) return;
+  if (h.style === 'works' || h.style === 'flat' || !inTown(t, o.x + (h.d / 2 + 0.5) * o.s, o.z + (h.d / 2 + 0.5) * o.c)) return;
   const put = (u: number, half: number, f: (b: Builder, lit: Builder) => void, deep = 0.24, turn = 0) => {
     const x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c, hit = t.net.query(x, z);
     if (Math.abs(u - door) < half + 0.95 || Math.abs(u) + half > h.w / 2 - 0.1 || (hit && hit.d < deep + 0.06)) return false;

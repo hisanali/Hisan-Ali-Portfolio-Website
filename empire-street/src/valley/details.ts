@@ -121,7 +121,7 @@ export interface Yard { x: number; z: number; hw: number; hd: number }
 /** What stands behind a building: stairs to the flat above, or a lean-to for the bins. */
 export function yardOf(h: House): Yard | undefined {
   const kind = h.seed % 3;
-  if (h.ground === 'home' || h.floors < 2 || h.w < 6.2 || kind === 2) return undefined;
+  if (h.ground === 'home' || h.style === 'flat' || h.floors < 2 || h.w < 6.2 || kind === 2) return undefined;
   return kind ? { x: -h.w * 0.22, z: -h.d / 2 - 0.86, hw: h.w * 0.25, hd: 0.8 } : { x: 0.1, z: -h.d / 2 - 0.58, hw: h.w / 2 - 0.35, hd: 0.5 };
 }
 export function backyard(b: Builder, night: Builder, h: House, ground: number) {

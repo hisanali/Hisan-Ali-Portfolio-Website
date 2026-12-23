@@ -106,6 +106,12 @@ export class Flock {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, ry), new THREE.Vector3(scale, tall, scale));
     this.kinds.get(name)!.items.push({ x, y, z, m, tint: tint === undefined ? undefined : new THREE.Color(tint) });
   }
+  /** The same, sheared to follow a slope: `px` and `pz` are its rise along the piece and across it. Uprights stay upright. */
+  lay(name: string, x: number, y: number, z: number, ry: number, long = 1, tall = 1, px = 0, pz = 0, tint?: number) {
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const m = new THREE.Matrix4().set(c * long, 0, s, x, px * long, tall, pz, y, -s * long, 0, c, z, 0, 0, 0, 1);
+    this.kinds.get(name)!.items.push({ x, y, z, m, tint: tint === undefined ? undefined : new THREE.Color(tint) });
+  }
   count(prefix = '') { let n = 0; for (const [k, g] of this.kinds) if (k.startsWith(prefix)) n += g.items.length; return n; }
 
   /** Create the batches once everything is placed. */

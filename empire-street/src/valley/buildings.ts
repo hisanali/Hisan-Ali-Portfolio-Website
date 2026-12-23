@@ -10,12 +10,14 @@ export interface House {
   w: number; d: number; floors: number; roof: Roof; wall: number; trim: number; roofColor: number; accent: number;
   /** What the street sees on the ground floor. */
   ground: 'home' | 'shop' | 'arcade' | 'plain';
-  timber?: boolean; brick?: boolean; seed: number; style?: 'town' | 'old' | 'home' | 'works';
+  timber?: boolean; brick?: boolean; seed: number; style?: 'town' | 'old' | 'home' | 'works' | 'flat';
   /** How far the foundations reach below the front step. */
   footing: number;
   trade?: Trade;
   /** Glass over the pavement on the first floor. */
   bay?: boolean;
+  /** Apartments with somewhere to sit outside: which bays have a balcony, counted from the left. */
+  balconies?: number[];
 }
 export const GROUND = 3.2, STOREY = 2.75;
 export const wallHeight = (h: House) => (h.ground === 'home' ? 2.8 : GROUND) + (h.floors - 1) * STOREY;
@@ -86,6 +88,24 @@ export function door(b: Builder, night: Builder, x: number, z: number, h: House,
   wallLantern(b, night, x + (w / 2 + 0.36) * (x > 0 ? -1 : 1), 1.92, z);
 }
 
+/** Room for two chairs above the street: a French door, a slab on brackets and a rail with plants. */
+function balcony(b: Builder, night: Builder, x: number, y: number, z: number, h: House, r: number, ry = 0) {
+  b.push(x, y, z, ry); night.push(x, y, z, ry);
+  b.box(1.5, 2.24, 0.1, h.trim, 0, 0, 0.02, { r: 0.03 });
+  for (const s of [-1, 1]) { b.box(0.6, 2.04, 0.05, 0x587985, s * 0.33, 0.06, 0.065); b.box(0.6, 0.05, 0.03, h.trim, s * 0.33, 0.9, 0.105); }
+  if (r < 0.7) for (const s of [-1, 1]) night.box(0.54, 1.96, 0.02, r < 0.3 ? 0xffc878 : 0xffb765, s * 0.33, 0.1, 0.098);
+  b.box(1.86, 0.16, 1.06, h.trim, 0, -0.17, 0.52, { r: 0.03 });
+  for (const s of [-1, 1]) b.fin([[0, 0], [0.7, 0], [0, -0.5]], 0.1, shade(h.trim, -0.14), s * 0.66, -0.17, 0.02, { ry: -Math.PI / 2 });
+  for (let i = 0; i <= 8; i++) b.box(0.035, 0.84, 0.035, IRON, -0.88 + i * 0.22, 0, 1);
+  for (const s of [-1, 1]) { for (let i = 1; i < 4; i++) b.box(0.035, 0.84, 0.035, IRON, s * 0.88, 0, i * 0.25); b.box(0.06, 0.06, 1, IRON, s * 0.88, 0.84, 0.5); }
+  b.box(1.84, 0.06, 0.07, IRON, 0, 0.84, 1);
+  const kind = Math.floor(r * 50) % 3;
+  if (kind === 0) for (let i = 0; i < 6; i++) b.sphere(0.13 + 0.03 * (i % 2), [0x5f8d4c, 0xe2694f, 0x6d9a52, 0xf2c25e, 0x76a058, 0xd9798a][i], -0.7 + i * 0.28, 0.72, 1.07, { seg: 6, rings: 4 });
+  else if (kind === 1) { b.cyl(0.17, 0.12, 0.32, 0xb4623f, 0.58, 0, 0.62, { seg: 8 }); b.sphere(0.27, 0x6d9a52, 0.58, 0.55, 0.62, { seg: 7, rings: 5 }); b.box(0.42, 0.06, 0.42, OAK, -0.45, 0.42, 0.52, { r: 0.02 }); b.box(0.06, 0.5, 0.4, OAK, -0.66, 0.44, 0.52); b.box(0.34, 0.42, 0.34, shade(OAK, -0.2), -0.45, 0, 0.52); }
+  else { b.box(0.7, 0.62, 0.03, h.accent, -0.38, 0.26, 1.045); b.box(0.5, 0.5, 0.03, 0xf0e3c8, 0.42, 0.38, 1.045); }
+  b.pop(); night.pop();
+}
+
 const bayCount = (h: House) => Math.max(2, Math.round((h.w - 0.6) / 2.05));
 /** Where the front door is: which bay, and how far along the front in metres. */
 export function doorway(h: House) {
@@ -123,7 +143,10 @@ export function house(b: Builder, night: Builder, h: House) {
 
   if (h.ground === 'home' || h.ground === 'plain') {
     for (let i = 0; i < bays; i++) {
-      if (i === doorAt) door(b, night, at(i), face, h, h.ground === 'plain' ? 1.3 : 1);
+      if (i === doorAt) {
+        door(b, night, at(i), face, h, h.ground === 'plain' ? 1.3 : 1);
+        if (h.style === 'flat') { b.box(2.4, 0.16, 1.3, h.accent, at(i), 2.62, face + 0.6, { r: 0.04 }); for (const s of [-1, 1]) b.box(0.07, 0.07, 1.36, IRON, at(i) + s * 1.05, 2.9, face + 0.56, { rx: 0.42 }); }
+      }
       else windowPane(b, night, at(i), 1.0, face, 1.02, 1.25, h, rand(), { shutters, box: boxes && rand() < 0.7 });
     }
     if (h.ground === 'home' && rand() < 0.55) {
@@ -177,7 +200,8 @@ export function house(b: Builder, night: Builder, h: House) {
   const bayX = at(Math.floor(bays / 2) === doorAt ? 0 : Math.floor(bays / 2)) * (h.w > 6.4 ? 1 : 0);
   for (let f = 1; f < h.floors; f++) {
     const y = g + (f - 1) * STOREY + 0.72, tall = f === 1 && h.ground !== 'home' ? 1.5 : 1.28;
-    for (let i = 0; i < bays; i++) if (!(f === 1 && h.bay && Math.abs(at(i) - bayX) < 1.5)) windowPane(b, night, at(i), y, face, 0.94, tall, h, rand(), { shutters: shutters && h.w / bays > 1.95, box: boxes && f === 1 && rand() < 0.6, arch: arched && f === h.floors - 1 && !h.timber });
+    for (let i = 0; i < bays; i++) if (h.balconies?.includes(i)) balcony(b, night, at(i), y - 0.7, face, h, rand());
+    else if (!(f === 1 && h.bay && Math.abs(at(i) - bayX) < 1.5)) windowPane(b, night, at(i), y, face, 0.94, tall, h, rand(), { shutters: shutters && h.w / bays > 1.95, box: boxes && f === 1 && rand() < 0.6, arch: arched && f === h.floors - 1 && !h.timber });
     if (f === 1 && h.bay) oriel(b, night, bayX, y - 0.36, face - 0.06, h);
     else if (f === 1 && !h.timber && rand() < 0.3 && h.ground === 'shop' && h.w > 5) {
       // A little balcony with uprights.
@@ -206,6 +230,7 @@ export function house(b: Builder, night: Builder, h: House) {
   backyard(b, night, h, g);
   for (let f = 0; f < h.floors; f++) for (let i = 0; i < bays; i++) {
     if (f === 0 && i === doorAt) { b.box(1, 2.1, 0.12, shade(h.wall, -0.4), at(i), 0.1, -face, { r: 0.03 }); continue; }
+    if (f && h.balconies && i % 2 === 0) { balcony(b, night, at(i), g + (f - 1) * STOREY + 0.02, -face, h, rand(), Math.PI); continue; }
     if (rand() < 0.6) windowPane(b, night, at(i), (f ? g + (f - 1) * STOREY : 0.25) + 0.78, -face, 0.84, 1.1, h, rand(), { ry: Math.PI });
   }
 

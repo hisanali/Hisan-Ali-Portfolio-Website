@@ -168,7 +168,7 @@ try {
       }
       const inTown = (x, z) => TOWNS.some(t => polyDistance(t.poly, x, z) < 0) || PLAZAS.some(p => polyDistance(p.poly, x, z) < 6);
       for (const { o, h, ry } of s.shops) { if (!inTown(o.x, o.z)) continue; out.doorsTried++; const u = doorway(h).x, v = h.d / 2 + (h.ground === 'arcade' ? 1.2 : 0.75), x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c; if (!near(x, z, 0.5)) out.doors.push(x.toFixed(0) + ',' + z.toFixed(0)); }
-      for (const p of s.places) { const y = terrain.ground(p.x, p.z); if (Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
+      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z); if (Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
       // The same design never stands next door to itself.
       for (const a of s.shops) for (const b of s.shops) if (a !== b && a.kind === b.kind && a.h.style !== 'works' && a.h.style !== 'home' && inTown(a.o.x, a.o.z) && Math.hypot(a.o.x - b.o.x, a.o.z - b.o.z) < (a.h.w + b.h.w) / 2 + 2) out.twins.push(a.kind + ' ' + a.o.x.toFixed(0) + ',' + a.o.z.toFixed(0));
       out.kinds = new Set(s.shops.filter(q => inTown(q.o.x, q.o.z)).map(q => q.kind)).size;
@@ -402,6 +402,47 @@ try {
     check(r.bed === 'bed' && r.lying && r.saves && r.rose === 'upper' && r.sofa === 'living' && r.sat === 'living' && r.stood, 'a bed to lie on and a sofa to sit on, and up again');
     check(r.swim === 'swim' && r.depth < -0.3 && r.dry && Math.abs(r.deck) < 0.2, 'into the pool, across it and out');
     check(r.fleet === 3 && r.revealed && r.near && r.drives && r.outside > 2.5 && r.road < 0 && r.parked < -6.2 && r.out, 'a house car drives out of the garage to the road, and back in');
+    await page.close();
+  }
+
+  if (want('gardens')) {
+    console.log('Homes and gardens');
+    const page = await open(); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, s = v.scenery, { net, terrain } = v, out = { road: [], gates: [], backs: [], drives: [], stuck: [], n: s.gardens.length, by: {}, kinds: {}, flats: 0, walked: 0 };
+      const R = 0.38, clear = (x, z) => { const q = { x, z }; return !s.solids.push(q, R); };
+      const at = (g, a, b) => ({ x: g.o.x + a * g.o.c + b * g.o.s, z: g.o.z - a * g.o.s + b * g.o.c });
+      out.flats = s.shops.filter(l => l.h.style === 'flat').length;
+      for (const g of s.gardens) {
+        const name = g.road + ' ' + g.o.x.toFixed(0) + ',' + g.o.z.toFixed(0), by = out.by[g.road] ??= { n: 0, garages: 0, cars: 0, things: 0 };
+        by.n++; by.garages += g.garage ? 1 : 0; by.cars += g.car ? 1 : 0; by.things += g.things.length; for (const t of g.things) out.kinds[t] = (out.kinds[t] ?? 0) + 1;
+        // Nothing anyone owns may reach the road or its pavement: the plot, the garage and the parked car.
+        for (let i = 0; i <= 20; i++) for (const [a, b] of [[g.u0, g.v0 + (g.v1 - g.v0) * i / 20], [g.u1, g.v0 + (g.v1 - g.v0) * i / 20], [g.u0 + (g.u1 - g.u0) * i / 20, g.v0], [g.u0 + (g.u1 - g.u0) * i / 20, g.v1]]) { const p = at(g, a, b), hit = net.query(p.x, p.z); if (hit && hit.d < 0) out.road.push(name); }
+        for (const k of ['garage', 'car']) if (g[k]) for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = g[k], x = o.x + i * o.hw * o.c + j * o.hd * o.s, z = o.z - i * o.hw * o.s + j * o.hd * o.c, hit = net.query(x, z); if (hit && hit.d < 0) out.road.push(name + ' ' + k); }
+        // From the pavement, through the gate, to the door and round to the back garden, on foot.
+        const step = 0.2, seen = new Map(), queue = [[g.gate.x, g.gate.z]], key = (x, z) => Math.round(x / step) + ',' + Math.round(z / step); seen.set(key(g.gate.x, g.gate.z), 1);
+        for (let i = 0; i < queue.length && i < 26000; i++) { const [x, z] = queue[i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a * step, Z = z + b * step, k = key(X, Z); if (seen.has(k)) continue; const dx = X - g.o.x, dz = Z - g.o.z, u = dx * g.o.c - dz * g.o.s, w = dx * g.o.s + dz * g.o.c; if (u < g.u0 || u > g.u1 || w < g.v0 || w > g.v1 + 0.9 || !clear(X, Z) || !terrain.canStep(x, z, X, Z)) continue; seen.set(k, 1); queue.push([X, Z]); } }
+        const got = (x, z, r) => { for (let a = -r; a <= r; a += step) for (let b = -r; b <= r; b += step) if (seen.has(key(x + a, z + b))) return true; return false; };
+        if (!got(g.gate.ix, g.gate.iz, 0.3)) out.gates.push(name);
+        if (-g.h2 - g.v0 > 2.5) { let ok = 0; for (const p of queue) { const w = (p[0] - g.o.x) * g.o.s + (p[1] - g.o.z) * g.o.c; if (w < -g.h2 - 1) { ok = 1; break; } } out.deep = (out.deep ?? 0) + 1; if (!ok) out.backs.push(name); }
+        if (g.drive) { const o = g.drive, x = o.x + (o.hd + 0.6) * o.s, z = o.z + (o.hd + 0.6) * o.c; if (s.solids.near(x, z, 1.4).some(q => !q.tall && q.hw > 0.3 && Math.hypot(q.x - x, q.z - z) < 1)) out.drives.push(name); }
+      }
+      // And by the controls: in at the gate and out again, one house in each neighbourhood.
+      const tried = new Set();
+      for (const g of s.gardens) if (!tried.has(g.road)) {
+        tried.add(g.road); const lot = { floor: 0, place: { toWorld: p => p, toLocal: p => ({ x: p.x, z: p.z }) } };
+        put(g.gate.x, g.gate.z); sim(0.2); walk(lot, g.gate.ix, g.gate.iz, 5, 0.3); const a = Math.hypot(v.player.x - g.gate.ix, v.player.z - g.gate.iz); walk(lot, g.gate.x, g.gate.z, 5, 0.3);
+        if (a < 0.5 && Math.hypot(v.player.x - g.gate.x, v.player.z - g.gate.z) < 0.5) out.walked++; else out.stuck.push(g.road + ' ' + a.toFixed(1));
+      }
+      out.roads = tried.size; return out;
+    });
+    console.log('        ' + JSON.stringify(r.by)); console.log('        ' + JSON.stringify(r.kinds));
+    check(r.n >= 75 && r.flats >= 4 && Object.keys(r.kinds).length >= 12, `${r.n} homes with their own ground, ${r.flats} apartment houses, ${Object.keys(r.kinds).length} kinds of garden`);
+    check(!r.road.length, `no garden, garage or parked car reaches a road or pavement ${[...new Set(r.road)].slice(0, 6)}`);
+    check(!r.gates.length, `every gate opens on to a clear way to the door ${r.gates.slice(0, 8)}`);
+    check(r.backs.length <= r.deep * 0.08, `${r.deep - r.backs.length} of ${r.deep} back gardens can be walked round to ${r.backs.slice(0, 8)}`);
+    check(!r.drives.length, `every drive meets the street with nothing in the way ${r.drives.slice(0, 6)}`);
+    check(r.walked === r.roads, `in at a gate and out again in ${r.walked} of ${r.roads} neighbourhoods ${r.stuck}`);
     await page.close();
   }
 

@@ -13,6 +13,7 @@ export function houseFar(b: Builder, h: House) {
     for (const s of [-1, 1]) for (let i = 0; i < bays; i++)
       b.box(0.94, f ? 1.3 : 1.35, 0.06, pane, -h.w / 2 + 0.3 + (i + 0.5) * (h.w - 0.6) / bays, y, s * (h.d / 2 + 0.03));
   }
+  for (const i of h.balconies ?? []) for (let f = 1; f < h.floors; f++) b.box(1.86, 0.7, 1, shade(h.trim, -0.2), -h.w / 2 + 0.3 + (i + 0.5) * (h.w - 0.6) / bays, g + (f - 1) * STOREY - 0.1, h.d / 2 + 0.5);
   if (h.ground === 'shop') b.box(h.w - 0.4, 0.4, 1.2, h.accent, 0, 2.1, h.d / 2 + 0.6);
   if (h.ground === 'arcade') b.box(h.w, 0.4, 1.8, h.trim, 0, 2.9, h.d / 2 + 0.9);
   const gable = (w: number, d: number, rise: number, along: boolean) => {

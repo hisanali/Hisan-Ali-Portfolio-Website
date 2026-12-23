@@ -48,6 +48,8 @@ const ICONS = {
 };
 
 export class Valley {
+  /** What is thinned out between the lens and the player; the picture tools switch it off. */
+  readonly sight = sight;
   readonly stage: Stage; readonly input: Input; readonly net = new Network(); readonly terrain = new Terrain(this.net);
   readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic;
   /** The car the player drives, out of all the cars they own. */
