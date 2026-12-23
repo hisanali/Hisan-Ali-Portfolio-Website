@@ -144,7 +144,7 @@ export function buildBank(c) {
   // trestles for the upturned boat, which is set on them in boats.js
   for (const z of [6.0, 8.5]) { K.frame(-82.6, 0, z); beam(-0.75, 0.62, -0.06, 1.5, 0.12, 0.12, 0x6a5c4a); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube('wood', [[s * 0.6, 0.66, e * 0.03], [s * 0.72, 0, e * 0.28]], 0.032, 7, 0x5e5042); for (const s of [-1, 1]) K.box('wood', s * 0.67 - 0.02, 0.24, -0.20, 0.04, 0.045, 0.40, 0x5e5042); beam(-0.69, 0.28, -0.02, 1.38, 0.05, 0.04, 0x5e5042); } K.frame(0, 0, 0); solid(-83.4, 4.9, 1.6, 4.7, 1.4, true);
   K.tag = 'bank'; lampPost(-78.55, -3.05, 0, 0, 2.9, 1.1); lampPost(-78.55, 9.8, 0, W, 2.9, 0.9); lampPost(-78.55, -8.6, 0, W, 2.9, 0.9); lampPost(-84.6, 11.9, 0, PI, 2.8, 0.7); K.frame(-78.5, 0, 0.45, E); K.box('wood', -0.05, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); K.box('wood', 2.45, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); plate(1, 2.6, 0.34, 1.25, 2.27, 0.07);
-  K.tag = 0; return { mats: { sign }, plates: boardsUp };
+  K.tag = 0; return { mats: { banksign: sign }, plates: boardsUp };
 }
 
 /** Who works this side: the ferryman, the net-mender, two talking, a hand at the pots, and a couple with somewhere to be. */
