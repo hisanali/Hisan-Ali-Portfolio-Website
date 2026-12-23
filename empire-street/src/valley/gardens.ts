@@ -13,7 +13,7 @@ import { CAR_KINDS, FEATURES, FENCES, PATHS, type Feature, type FeatureKind, typ
 
 export interface Homestead { road: string; o: Solid; h: House; x: number; y: number; z: number; ry: number; back: number }
 /** What was laid out round one house, in its own metres: used by the map, and to check every gate can be walked through. */
-export interface Garden { road: string; o: Solid; y: number; h2: number; u0: number; u1: number; v0: number; v1: number; gate?: { x: number; z: number; ix: number; iz: number }; drive?: Solid; garage?: Solid; car?: Solid; things: FeatureKind[]; deck: boolean }
+export interface Garden { road: string; o: Solid; y: number; h2: number; u0: number; u1: number; v0: number; v1: number; gate?: { x: number; z: number; ix: number; iz: number }; drive?: Solid; garage?: Solid; car?: Solid; round: boolean; things: FeatureKind[]; deck: boolean }
 interface World { net: Network; terrain: Terrain; solids: Solids; flock: Flock; night: NightBuilder; places: Place[]; open(x: number, z: number): boolean }
 
 interface Manner { front: FenceKind[]; side: FenceKind[]; path: PathKind[]; drive: PathKind[]; gate: GateKind[]; yard: FeatureKind[]; depth: number }
@@ -73,8 +73,10 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
       if (!ok || drop > 4.4) break;
     }
     const depth = -hv - v0;
+    // Where the narrow side is too tight to walk down, the drive has to stay open as the way round the back.
+    const tight = other - hu < 1.4;
     plots.add(solid(at((u0 + u1) / 2, (v0 + v1) / 2).x, at((u0 + u1) / 2, (v0 + v1) / 2).z, (u1 - u0) / 2, (v1 - v0) / 2, ry));
-    const g: Garden = { road: home.road, o, y, h2: hv, u0, u1, v0, v1, things: [], deck: false };
+    const g: Garden = { road: home.road, o, y, h2: hv, u0, u1, v0, v1, round: Math.max(wide, other) - hu > 1.3, things: [], deck: false };
     out.push(g);
 
     // ---- laying things along the ground -------------------------------------------------------------
@@ -107,14 +109,15 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
     let tread = hv + 0.7;
     // Steps down from the door where the house stands above its garden.
     for (let top = y - 0.16; top > land(at(door, tread + 0.15).x, at(door, tread + 0.15).z) + 0.07 && tread < v1 - 0.4; top -= 0.165, tread += 0.31) { const p = at(door, tread + 0.16); flock.lay('tread', p.x, top, p.z, ry - Math.PI / 2, 1, 1); }
-    if (tread > hv + 0.9) solids.add(solid(at(door, (hv + tread) / 2).x, at(door, (hv + tread) / 2).z, 0.62, (tread - hv) / 2, ry));
+    // The bottom step is left open where the front garden is short, so there is always standing room inside the gate.
+    const foot = Math.min(tread, v1 - 1.2); if (tread > hv + 0.9 && foot > hv + 0.3) solids.add(solid(at(door, (hv + foot) / 2).x, at(door, (hv + foot) / 2).z, 0.62, (foot - hv) / 2, ry));
     const way = pick(m.path), gate = at(door, v1);
     if (v1 - tread > 0.5) surface(way, [door, tread], [door, v1 + 0.25]);
     keep(door, (tread + v1) / 2, 0.75, (v1 - hv) / 2);
     const leaf = pick(m.gate);
     flock.add(leaf, gate.x, land(gate.x, gate.z), gate.z, ry);
     for (const s of [-1, 1]) solids.add(solid(at(door + s * 0.82, v1).x, at(door + s * 0.82, v1).z, 0.14, 0.12, ry));
-    const outside = at(door, v1 + 0.7), within = at(door, Math.min(v1 - 0.7, tread + 0.45));
+    const outside = at(door, v1 + 0.7), within = at(door, Math.min(v1 - 0.75, tread + 0.45));
     g.gate = { x: outside.x, z: outside.z, ix: within.x, iz: within.z };
 
     // ---- the drive ----------------------------------------------------------------------------------
@@ -122,7 +125,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
     let driveEnd = 0, gap: [number, number] | undefined;
     const slope = Math.abs(land(at(mid, v1).x, at(mid, v1).z) - land(at(mid, 0).x, at(mid, 0).z)) / v1;
     if (room > 2.75 && slope < 0.24 && (rand() < 0.92 || flat)) {
-      const kind = pick(m.drive), garage = room > 3.5 && !flat && rand() < 0.8 && levels(mid, hv - 4.4, 1.55, 2.6), k = Math.floor(rand() * 3);
+      const kind = pick(m.drive), garage = room > 3.5 && !flat && !tight && rand() < 0.8 && levels(mid, hv - 4.4, 1.55, 2.6), k = Math.floor(rand() * 3);
       driveEnd = garage ? hv - 1.8 : hv - 3.8;
       if (garage && garage.hi - garage.lo < 1.6) {
         const c = at(mid, hv - 4.4), s = solid(c.x, c.z, 1.6, 2.68, ry, true), sill = land(at(mid, hv - 1.7).x, at(mid, hv - 1.7).z) + 0.03;
@@ -132,7 +135,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
       keep(mid, (driveEnd + v1) / 2, 1.35, (v1 - driveEnd) / 2);
       g.drive = solid(at(mid, (driveEnd + v1) / 2).x, at(mid, (driveEnd + v1) / 2).z, 1.25, (v1 - driveEnd) / 2, ry);
       gap = [mid - 1.38, mid + 1.38];
-      if (v1 - driveEnd > 4.6 && rand() < 0.62) {
+      if (v1 - driveEnd > 4.6 && !tight && rand() < 0.62) {
         // Nose in or nose out, as people do.
         const v = driveEnd + 2.5 + rand() * (v1 - driveEnd - 4.7), c = at(mid, v), away = rand() < 0.5 ? 0 : Math.PI, f = (a: number) => land(at(mid, v + a).x, at(mid, v + a).z), e = (a: number) => land(at(mid + a, v).x, at(mid + a, v).z);
         const pitch = (f(1.4) - f(-1.4)) / 2.8, roll = (e(0.8) - e(-0.8)) / 1.6, dir = away ? -1 : 1, s = solid(c.x, c.z, 0.95, 2.05, ry);
@@ -164,6 +167,8 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
       run('fence-drystone', 1.8, [a, v], [b, v], 0.24); keep((a + b) / 2, v, (b - a) / 2, 0.35);
       for (let u = a + 0.5; u < b; u += 1.3) { const p = at(u, v + (lift > 0 ? -0.6 : 0.6)); flock.add('drift-garden', p.x, land(p.x, p.z), p.z, rand() * 6, 0.7 + rand() * 0.3); }
     }
+    // Leave the corners clear, so the way round the side always comes out into the garden.
+    for (const e of [-1, 1]) keep(e * (hu + 0.55), -hv - 0.55, 0.7, 0.6);
     const turn = turns[key] = (turns[key] ?? 0) + 1, want = depth > 6 ? (rand() < 0.7 ? 2 : 3) : depth > 3.2 ? 1 : 0;
     for (let k = 0, tried = 0; g.things.length < want && tried < m.yard.length; tried++, k++) {
       const name = m.yard[(turn * 3 + k) % m.yard.length], f: Feature = FEATURES[name], spin = rand() < 0.25 && f.hw < depth / 2 - 0.4 ? 1 : 0, a = spin ? f.hd : f.hw, b = spin ? f.hw : f.hd;

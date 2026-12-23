@@ -424,7 +424,7 @@ try {
         for (let i = 0; i < queue.length && i < 26000; i++) { const [x, z] = queue[i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a * step, Z = z + b * step, k = key(X, Z); if (seen.has(k)) continue; const dx = X - g.o.x, dz = Z - g.o.z, u = dx * g.o.c - dz * g.o.s, w = dx * g.o.s + dz * g.o.c; if (u < g.u0 || u > g.u1 || w < g.v0 || w > g.v1 + 0.9 || !clear(X, Z) || !terrain.canStep(x, z, X, Z)) continue; seen.set(k, 1); queue.push([X, Z]); } }
         const got = (x, z, r) => { for (let a = -r; a <= r; a += step) for (let b = -r; b <= r; b += step) if (seen.has(key(x + a, z + b))) return true; return false; };
         if (!got(g.gate.ix, g.gate.iz, 0.3)) out.gates.push(name);
-        if (-g.h2 - g.v0 > 2.5) { let ok = 0; for (const p of queue) { const w = (p[0] - g.o.x) * g.o.s + (p[1] - g.o.z) * g.o.c; if (w < -g.h2 - 1) { ok = 1; break; } } out.deep = (out.deep ?? 0) + 1; if (!ok) out.backs.push(name); }
+        if (g.round && -g.h2 - g.v0 > 2.5) { let ok = 0; for (const p of queue) { const w = (p[0] - g.o.x) * g.o.s + (p[1] - g.o.z) * g.o.c; if (w < -g.h2 - 1) { ok = 1; break; } } out.deep = (out.deep ?? 0) + 1; if (!ok) out.backs.push(name + ' ' + [g.u0, g.u1, g.v0, g.v1, g.garage ? 'garage' : '', g.car ? 'car' : ''].map(n => +n ? (+n).toFixed(1) : n).join(' ')); }
         if (g.drive) { const o = g.drive, x = o.x + (o.hd + 0.6) * o.s, z = o.z + (o.hd + 0.6) * o.c; if (s.solids.near(x, z, 1.4).some(q => !q.tall && q.hw > 0.3 && Math.hypot(q.x - x, q.z - z) < 1)) out.drives.push(name); }
       }
       // And by the controls: in at the gate and out again, one house in each neighbourhood.

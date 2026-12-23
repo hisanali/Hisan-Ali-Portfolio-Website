@@ -88,6 +88,19 @@ export function door(b: Builder, night: Builder, x: number, z: number, h: House,
   wallLantern(b, night, x + (w / 2 + 0.36) * (x > 0 ? -1 : 1), 1.92, z);
 }
 
+/** The door to the yard or garden: half glazed, with a frame, a handle and a step. */
+function backDoor(b: Builder, night: Builder, x: number, z: number, h: House, lit: boolean) {
+  b.push(x, 0, z, Math.PI); night.push(x, 0, z, Math.PI);
+  const leaf = h.style === 'home' ? h.accent : shade(h.wall, -0.42);
+  b.box(1.2, 2.3, 0.12, h.trim, 0, 0.06, 0.02, { r: 0.03 });
+  b.box(0.98, 2.12, 0.08, leaf, 0, 0.12, 0.07, { r: 0.02 });
+  b.box(0.68, 0.94, 0.03, 0x587985, 0, 1.12, 0.115); b.box(0.68, 0.045, 0.03, leaf, 0, 1.57, 0.135); b.box(0.045, 0.94, 0.03, leaf, 0, 1.12, 0.14);
+  b.box(0.68, 0.6, 0.03, shade(leaf, -0.16), 0, 0.3, 0.115, { r: 0.01 });
+  b.sphere(0.045, 0xd9ad58, 0.4, 1.04, 0.15, { seg: 6, rings: 4 });
+  if (lit) for (const s of [-1, 1]) for (const t of [0, 1]) night.box(0.28, 0.4, 0.02, 0xffcf86, s * 0.18, 1.14 + t * 0.47, 0.138);
+  b.pop(); night.pop();
+}
+
 /** Room for two chairs above the street: a French door, a slab on brackets and a rail with plants. */
 function balcony(b: Builder, night: Builder, x: number, y: number, z: number, h: House, r: number, ry = 0) {
   b.push(x, y, z, ry); night.push(x, y, z, ry);
@@ -229,7 +242,7 @@ export function house(b: Builder, night: Builder, h: House) {
   }
   backyard(b, night, h, g);
   for (let f = 0; f < h.floors; f++) for (let i = 0; i < bays; i++) {
-    if (f === 0 && i === doorAt) { b.box(1, 2.1, 0.12, shade(h.wall, -0.4), at(i), 0.1, -face, { r: 0.03 }); continue; }
+    if (f === 0 && i === (h.style === 'home' ? Math.floor(bays / 2) : doorAt)) { backDoor(b, night, at(i), -face, h, rand() < 0.6); continue; }
     if (f && h.balconies && i % 2 === 0) { balcony(b, night, at(i), g + (f - 1) * STOREY + 0.02, -face, h, rand(), Math.PI); continue; }
     if (rand() < 0.6) windowPane(b, night, at(i), (f ? g + (f - 1) * STOREY : 0.25) + 0.78, -face, 0.84, 1.1, h, rand(), { ry: Math.PI });
   }
