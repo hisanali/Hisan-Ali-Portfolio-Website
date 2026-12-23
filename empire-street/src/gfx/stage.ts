@@ -1,4 +1,4 @@
-import {ridgeSlope} from '../config/ridge';
+import {ridgeHeight,ridgeSlope} from '../config/ridge';
 import * as THREE from 'three';
 import { gradeWorld, skyDome } from './color-grade';
 import type { WeatherKind } from '../config/types';
@@ -339,6 +339,17 @@ export class Stage {
     this.lookX+=(dx*scale-this.lookX)*ease;
     this.lookZ+=(dz*scale-this.lookZ)*ease;
     this.focus.set(x+this.lookX,0,z+this.lookZ);
+    // Follow the road surface at the framing point without pitching the camera.
+    // Ignore abrupt drops beyond the guardrails and retain the rider's ground offset.
+    let rise=0;
+    if(x < -80 && z < 20){
+      const ground=ridgeHeight(x,z);
+      const cap=.22*Math.hypot(this.lookX,this.lookZ);
+      const weight=(1-THREE.MathUtils.smoothstep(Math.abs(y-ground),.4,1.5))
+        *(1-THREE.MathUtils.smoothstep(z,12,20));
+      rise=weight*THREE.MathUtils.clamp(ridgeHeight(this.focus.x,this.focus.z)-ground,-cap,cap);
+    }
+    this.focusY+=(y+rise-this.focusY)*(1-Math.exp(-dt*(7+5*THREE.MathUtils.smoothstep(Math.abs(rise),0,.15))));
   }
 
   overlook(x:number,y:number,z:number,dt:number,zoom=false){
@@ -473,7 +484,7 @@ export class Stage {
       if (Math.abs(shop - this.terminalBlend) < .004 || centered) this.terminalBlend = shop;
       rigChanged = true;
     }
-    this.focusY += (y + .65 * this.terminalBlend - this.focusY) * (1 - Math.exp(-dt * 7));
+    if(area!=='street')this.focusY += (y + .65 * this.terminalBlend - this.focusY) * (1 - Math.exp(-dt * 7));
     if (this.zoomNow !== this.zoom) {
       this.zoomNow += (this.zoom - this.zoomNow) * (1 - Math.exp(-dt * 9));
       if (Math.abs(this.zoom - this.zoomNow) < 0.002) this.zoomNow = this.zoom;
