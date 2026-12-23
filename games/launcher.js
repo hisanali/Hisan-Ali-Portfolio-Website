@@ -26,6 +26,12 @@
     const script = document.createElement('script');
     script.src = src;
     script.dataset.game3d = src;
+    if (game === 'snake') {
+      // Snake fills the page from the first moment; the old board shows only if the jungle cannot run.
+      const panel = $('[data-game-panel="snake"]', stage);
+      panel?.classList.add('is-wild-loading');
+      script.onload = script.onerror = () => panel?.classList.remove('is-wild-loading');
+    }
     document.body.append(script);
   };
 

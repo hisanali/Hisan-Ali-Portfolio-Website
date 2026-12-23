@@ -732,7 +732,16 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 @keyframes gc-pad-float { 50% { translate: 0 -9px; rotate: 3deg; } }
 /* Shared site section gaps must keep the same Game Center surface. */
 /* Snake, Into the Wild: the jungle fills the whole panel; the old info and grid board stay only as the no-WebGL fallback. */
-.game-stage .game-panel.is-wild:not([hidden]) { display: block; height: calc(100dvh - 96px); min-height: 0; padding: 0; background: #0a120b; touch-action: none; }
+.game-stage .game-panel.is-wild:not([hidden]) { display: block; height: 100dvh; min-height: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #0a120b; touch-action: none; transform: none; transition: none; }
+.game-stage .game-panel.is-wild-loading:not([hidden]) { height: 100dvh; border: 0; border-radius: 0; background: #0a120b; transform: none; transition: none; }
+.game-stage .game-panel.is-wild-loading > * { visibility: hidden; }
+/* Snake is a full page, not a framed player: the launcher's buttons float over the jungle. */
+.game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) { padding: 0; overflow: hidden; background: #0a120b; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) .player-body { width: 100%; }
+.game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) .player-bar { position: absolute; top: 16px; right: 20px; left: 20px; display: flex; justify-content: space-between; width: auto; margin: 0; padding: 0; background: none; pointer-events: none; }
+.game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) .player-position { display: none; }
+.game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) :is(.player-back, .player-nav button) { border-color: transparent; border-radius: 12px; background: rgba(6,13,7,.6); pointer-events: auto; }
+.game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) :is(.player-back, .player-nav button):hover { background: rgba(6,13,7,.88); }
 .game-stage .game-panel.is-wild > .snake-wrap { display: none; }
 .game-stage .game-panel.is-wild > .game-panel-info { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .game-stage .game-panel.is-wild > .game-panel-info > button { display: none; }
@@ -764,8 +773,8 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-keys li { display: flex; align-items: center; gap: 8px; }
 .wild-keys kbd { padding: 3px 7px; font: 600 12px/1.3 var(--gc-sans, inherit); border: 1px solid rgba(244,243,230,.34); border-radius: 6px; background: rgba(6,13,7,.5); }
 .wild-hud { position: absolute; inset: 0; pointer-events: none; }
-.wild-hud::before { content: ""; position: absolute; inset: 0 0 auto; height: 130px; background: linear-gradient(rgba(6,13,7,.55), transparent); }
-.wild-score { position: absolute; top: 20px; inset-inline-start: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; width: 230px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.wild-hud::before { content: ""; position: absolute; inset: 0 0 auto; height: 170px; background: linear-gradient(rgba(6,13,7,.55), transparent); }
+.wild-score { position: absolute; top: 76px; inset-inline-start: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; width: 230px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
 .wild-score p { margin: 0; font-size: 13px; }
 .wild-score p:first-child b { margin-inline-start: 4px; font-size: 32px; font-weight: 700; line-height: 1; }
 .wild-hunger { flex: 0 0 100%; height: 8px; margin-top: 6px; overflow: hidden; border-radius: 8px; background: rgba(6,13,7,.62); box-shadow: 0 0 0 1px rgba(244,243,230,.28); }
@@ -775,8 +784,9 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-alert { position: absolute; top: 20px; left: 50%; display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 15px; font-weight: 600; white-space: nowrap; border-radius: 12px; background: rgba(6,13,7,.82); opacity: 0; transform: translate(-50%, -8px); transition: opacity .18s, transform .18s; }
 .wild-alert.is-on { opacity: 1; transform: translate(-50%, 0); }
 .wild-alert[data-tone="warn"] { color: #1c0c03; background: #ffb13d; }
+.wild:is([data-state="paused"], [data-state="over"]) .wild-alert { display: none; }
 .wild-point { display: grid; }
-.wild-tools { position: absolute; top: 16px; inset-inline-end: 18px; display: flex; gap: 8px; }
+.wild-tools { position: absolute; z-index: 1; top: 16px; inset-inline-end: 124px; display: flex; gap: 8px; }
 .wild-tools button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #f4f3e6; border: 0; border-radius: 12px; background: rgba(6,13,7,.6); }
 .wild-tools button:hover { background: rgba(6,13,7,.88); }
 .wild-tools [aria-pressed="true"] .off, .wild-tools [aria-pressed="false"] .on { display: none; }
@@ -800,13 +810,17 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-panel button:hover { background: rgba(6,13,7,.92); }
 .wild-panel button.is-main { color: #101a0c; border-color: #a8d64a; background: #a8d64a; }
 @media (max-width: 760px) {
-  .game-stage .game-panel.is-wild:not([hidden]) { height: calc(100dvh - 80px); }
+  .game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) .player-bar { top: 12px; right: 12px; left: 12px; }
+  /* Small screens: the game's own buttons take the corner while playing; pause to change game. */
+  .game-stage .wild[data-state="playing"] .wild-tools { inset-inline-end: 12px; }
+  .game-stage:has(.game-panel.is-wild:not([hidden]) > .wild[data-state="playing"]) .player-nav { display: none; }
   .wild-menu { background: linear-gradient(to top, rgba(6,13,7,.88), rgba(6,13,7,.5) 48%, transparent 74%) !important; }
   .wild-modes { width: 100%; grid-template-columns: 1fr 1fr; gap: 10px; }
   .wild-modes button { padding: 15px; }
-  .wild-score { top: 16px; inset-inline-start: 16px; width: 150px; }
-  .wild-tools { top: 12px; inset-inline-end: 12px; }
-  .wild-alert { top: 84px; }
+  .wild-score { top: 70px; inset-inline-start: 16px; width: 150px; }
+  .wild-tools { top: 12px; inset-inline-end: 116px; }
+  .wild-alert { top: 136px; }
 }
+@media (max-width: 360px) { .wild-stick { left: 74px; top: calc(100% - 96px); width: 104px; height: 104px; margin: -52px 0 0 -52px; } .wild-stick i { inset: 28px; } .wild-actions { right: 14px; gap: 10px; } }
 @media (pointer: coarse) { .wild-keys { display: none; } }
-@media (max-height: 480px) { .wild-title { font-size: 46px; } .wild-menu { gap: 14px; padding: 18px 24px; } .wild-actions { bottom: 18px; } .wild-stick { top: calc(100% - 84px); } }
+@media (max-height: 480px) { .wild-alert { top: 16px; } .wild-title { font-size: 46px; } .wild-menu { gap: 14px; padding: 18px 24px; } .wild-actions { bottom: 18px; } .wild-stick { top: calc(100% - 84px); } }
