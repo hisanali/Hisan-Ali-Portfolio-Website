@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {Builder} from '../gfx/builder';
-import {PLAYER_LOOK,type CharacterRenderer,type Pose} from '../gfx/characters';
+import {randomLook,PLAYER_LOOK,type CharacterRenderer,type Pose} from '../gfx/characters';
 import {carMesh} from '../gfx/models';
 import {vehicleLamps,setCarSignals} from '../gfx/night';
 import {sweepGlass} from '../gfx/wipers';
@@ -119,6 +119,7 @@ class Resident{
 
 export class CityLife{
   private residents:Resident[]=[];
+  private neighbours=Array.from({length:16},()=>({...randomLook(),bag:0}));
   private shutters=new Map<Site,THREE.Mesh>();
   private stalls=[-40.8,-228,-460,-575];
   constructor(private street:Street,private scene:THREE.Scene){
@@ -151,6 +152,19 @@ export class CityLife{
   }
   draw(chars:CharacterRenderer,sites:Site[],player:Point,clock:number,time:number,dt:number,blocked:Blocked){
     const rain=this.street.raining;
+    // Only use seats actually built in the unlocked districts.
+    if(Math.abs(player.z-15)<31)for(const [index,seat] of this.street.streetSeats.entries()){
+      if(Math.abs(seat.x-player.x)>39||(!seat.stop&&(rain||clock<.247||clock>.86)))continue;
+      const pair=!seat.stop&&index%2===0;
+      for(let i=0;i<(pair?2:1);i++){
+        const side=i?1:-1,t=time+index*2.4;
+        const listening=pair&&Math.sin(t*.91)*side>0;
+        const look=this.neighbours[(2*index+i)%this.neighbours.length];
+        chars.draw(seat.x+(pair?side*.435:0),.195,15.22,Math.PI+(pair?side*.51:0),look,
+          {...still,sitting:true,phase:t*1.7+i,lookAround:pair?side*.38:.36*Math.sin(t*.63),
+            gesture:listening?'watch':undefined,wave:pair&&!listening&&Math.sin(t*1.82)>.78?side:undefined});
+      }
+    }
     for(const visit of [this.street.gardenVisit,this.street.bakeryVisit])
       sweepGlass(visit.car,rain&&visit.car.visible&&!visit.parked&&!visit.taken,time);
     for(const r of this.residents)r.draw(chars,clock,time,dt,rain,blocked);

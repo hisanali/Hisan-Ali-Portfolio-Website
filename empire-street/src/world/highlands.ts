@@ -1,3 +1,6 @@
+import {relief,skyline} from '../gfx/alpine-relief';
+import {gradedRoad} from './ridge';
+import {roadSurface} from '../gfx/surfaces';
 import {drift,spruce,tussock} from '../gfx/understory';
 import {bellVale} from './bell-vale';
 import {openWater} from '../gfx/open-water';
@@ -10,8 +13,9 @@ import { signMesh } from '../gfx/labels';
 import type { AABB } from './nav';
 
 // Cross-sections share vertices along the bends. Sample the same slope as the wheels.
-export function highlands(scene:THREE.Scene, obstacles:AABB[]){
-  const b=new Builder(), water=new Builder(), wood=0x774834;
+export function highlands(scene:THREE.Scene, obstacles:AABB[],wet={value:0}){
+  gradedRoad(scene,westEdge+20,-208,2.2,13.7,wet);
+  const b=new Builder(), wood=0x774834;
   const lights=new NightBuilder();
   const route=scenicRoad(), samples:THREE.Vector2[]=[];
   for(let i=1;i<route.length;i++){
@@ -37,7 +41,25 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     }
   }
   ribbon(-5.6,5.6,0xb6a280,-.025);
-  ribbon(-4.8,4.8,0x495363,0);
+  const asphalt=roadSurface(16,0,9.6,wet,[2.4,7.2]);
+  const bed=new THREE.BufferGeometry(), coords:number[]=[], uv:number[]=[], triangles:number[]=[];
+  let length=0;
+  samples.forEach((sample,i)=>{
+    if(i)length+=sample.distanceTo(samples[i-1]);
+    for(const offset of [-4.8,4.8]){
+      const p=edges[i](offset);
+      coords.push(p.x,height(p.x)-.112*THREE.MathUtils.smoothstep(p.y,1.9,2.62),p.y);
+      uv.push(length/16,offset<0?1:0);
+    }
+    const k=2*i;
+    if(i)triangles.push(k-2,k-1,k,k-1,k+1,k);
+  });
+  bed.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+  bed.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  bed.setIndex(triangles);
+  bed.computeVertexNormals();
+  asphalt.geometry.dispose();
+  const bend=new THREE.Mesh(bed,asphalt.material);bend.receiveShadow=true;scene.add(bend);
   for(const d of [-4.36,4.36])ribbon(d-.07,d+.07,0xfff3d8,.019);
   ribbon(-.09,.09,0xffc75b,.021,true);
   const g=new THREE.BufferGeometry();
@@ -49,7 +71,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
   scene.add(road);
   for(let i=4;i<edges.length-4;i+=5){
     for(const side of [-1,1]){
-      const {x,y:z}=edges[i](5.18);
+      const {x,y:z}=edges[i](side*5.18);
       b.box(.13,.78,.13,0xffefd2,x,height(x),z);
       b.box(.15,.17,.15,0xe69132,x,height(x)+.5,z);
     }
@@ -60,7 +82,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
       b.fin([[-2,-1],[0,-1],[0,y+level],[-2,h+level]],right-left,color,x,0,(left+right)/2);
     }
     band(-97,2.2,-.045,0x71955b);
-    band(2.2,13.7,x<=westEdge+20?-.033:-.12,0x505967);
+    if(x<=westEdge+20)band(2.2,13.7,-.033,0x505967);
     band(13.7,83,-.045,0x799e61);
     if(x<westEdge+22)continue;
     for(const z of [2.7,13.2,...(x%4===0?[8.53]:[])]){
@@ -87,17 +109,39 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     if(z>=-69&&z<=49)block(x,z,.25,.25);
     if(i%3===0)b.sphere(1.3,0x81907c,x+.8,height(x)-.42,z,{seg:6,rings:4,sy:.75});
   }
+  const peaks=new Builder();
   for(let i=0;i<32;i++){
     const x=-222-15*i,z=-96+random()*7,h=17+random()*38;
     for(const bank of [z,83]){
       const base=height(x)-6;
-      b.cyl(8,29,h,i%2?0x576774:0x68797e,x,base,bank,{seg:7,sx:1.46});
-      b.cyl(.15,8.1,h*.32,0xf4f5eb,x,base+h,bank,{seg:7,sx:1.46});
-      b.cyl(2.4,19,h*.75,0x516968,x+5,base,bank*.91,{seg:6,sx:1.5});
+      relief(peaks,x,base,bank,34,h*(bank>0?1.24:1.35),bank>0?23:19);
+      relief(peaks,x+6,base,bank>0?72:-82,24,h*.48,11,false);
     }
+  }
+  scene.add(skyline(peaks));
+  // Plant beyond the hairpin verge. No changes to the obstacle RNG stream.
+  for(let i=0;i<92;i++){
+    const x=-232-4.3*i, z=-69.8-1.4*Math.sin(i*.72);
+    if(i%7<2)continue;
+    pine(x,z,.71+.51*Math.sin(i*1.72)**2);
+    if(i%3===0)pine(x+1.6,z+.7,.53);
   }
   // Graded meadow between the two hairpins. Leave the centre of the pass open.
   const meadow=(x:number)=>height(x)-.045;
+  // Ribbon the verge with small drifts. Check every leg of the switchback,
+  // since the inside of one turn can face the outside of another.
+  for(let i=3;i<edges.length-3;i+=3){
+    const side=Math.cos(i*2.17)>0?1:-1;
+    const {x,y:z}=edges[i](side*(7.5+.45*Math.sin(i)));
+    if(z>-3||Math.abs(x+486)<25&&z>-57||samples.some(p=>(p.x-x)**2+(p.y-z)**2<49))continue;
+    tussock(b,x,z,1.85,meadow);
+    if(i%2)drift(b,x,meadow(x),z,1.14,'alpine',meadow);
+    if(i%5===0)for(let j=-1;j<=1;j++){
+      const px=x+.43*j;
+      b.sphere(.39-.1*Math.abs(j),j===0?0x868572:0xabad89,px,meadow(px)-.11,z+.15*j,
+        {sy:.76,seg:6,rings:4,ry:j+i});
+    }
+  }
   for(let k=0;k<46;k++){
     const x=-402+k*2.18,z=-24+Math.sin(k*1.87)*3.26;
     const y=meadow(x);
@@ -117,6 +161,22 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     b.box(.27,1.22,.27,wood,westEdge+.1,height(westEdge),z);
     b.box(.29,.35,2.95,0xf1c36a,westEdge+.1,height(westEdge)+.68,z);
   }
+  const flow={value:0};
+  const curtain=MAT.solid.clone();
+  curtain.customProgramCacheKey=()=>'alpine-flow';
+  curtain.onBeforeCompile=shader=>{
+    shader.uniforms.fallSeconds=flow;
+    shader.vertexShader='varying vec3 cascade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n cascade=position;');
+    shader.fragmentShader='uniform float fallSeconds; varying vec3 cascade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float stream=cascade.x*11.;
+      float t=cascade.y+fallSeconds*6.;
+      float filaments=.5+.5*sin(stream+sin(t*.82+stream*.28)+sin(stream*2.3));
+      float rush=.5+.5*sin(t*2.1+sin(stream*.45)*3.);
+      float froth=1.-smoothstep(26.,28.4,cascade.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,1.,1.),.12+.29*smoothstep(.68,.93,filaments)+.21*smoothstep(.54,.88,rush)+.35*froth);
+    `);
+  };
   for(const x of [-493,-606]){
     const y=height(x);
     // Elliptical water edge and matching short collision strips leave walkable banks.
@@ -143,17 +203,55 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
         b.sphere(2.6,0x50784d,x+j*3.1,y+.8,43,{sy:.55,seg:7,rings:4});
       }
     }
+    // Broken strata beside each plunge pool. Keep the seeded road vegetation independent.
+    for(const side of [-1,1]){
+      for(let tier=0;tier<5;tier++){
+        const phase=tier*2.38+side+x;
+        const px=x+side*((x===-493?7.8:5.3)+.68*Math.sin(phase));
+        const py=y+.4+tier*1.96+.43*Math.sin(phase);
+        const pz=42.9+tier*.66;
+        const r=2.17+.37*Math.cos(phase);
+        b.sphere(r,tier%2?0x607472:0x76817c,px,py,pz,{sy:.69,seg:8,rings:5,ry:phase});
+        b.sphere(r*.9,0x537850,px,py+r*.42,pz-.31,{sy:.34,seg:8,rings:4,ry:phase});
+        for(let j=-2;j<=2;j++){
+          const length=.35+.64*Math.sin(j+phase)**2;
+          b.sphere(.35,j%2?0x7a9a4e:0x608447,px+j*.54,py+.84-length*.35,pz-r*.83+.1*j*j,
+            {sy:length*1.6,seg:6,rings:4});
+        }
+        if(tier%2===0)spruce(b,px+side*.49,py+r*.61,pz-.22,.77+tier*.1);
+      }
+    }
+    const water=new Builder();
     for(const dx of (x===-606?[0]:[-3,2])){
       const h=dx===0?19:dx<0?14:10;
       b.cyl(2.9,3.4,h+.1,0x50665d,x+dx,y,46,{seg:8});
+      // Rolled lips at the rock shelf, separating into fluted ribbons as they drop.
       for(let j=0;j<9;j++){
-        const px=x+dx+j*.47-1.9,pz=42.8+.14*Math.sin(j);
-        water.box(.53,h,.55,j%2?0x87cdd8:0xabe3e6,px,y,pz);
-        b.box(.52,.14,3,0xb5eaf1,px,y+h-.1,pz+1.25);
-        b.sphere(.83,0xe3f8f4,px,y+.18,pz-.4,{sy:.7,seg:7,rings:4});
-        for(let k=0;k<3;k++)b.sphere(.44+random()*.7,0xb9e7e3,px,y+.12,pz-.7-k*.82,{sy:.24,seg:6,rings:4});
+        const phase=j*2.39+dx;
+        const px=x+dx+j*.47-1.9;
+        const strip=new THREE.PlaneGeometry(1,1,4,18);
+        const pos=strip.attributes.position;
+        for(let n=0;n<pos.count;n++){
+          const u=pos.getX(n), t=.5-pos.getY(n);
+          const over=Math.min(1,t*6)*Math.PI*.5;
+          const drop=Math.max(0,(t-1/6)*1.2);
+          pos.setXYZ(n,u*(.59+.13*drop)+.09*drop*Math.sin(phase),
+            h-.63*(1-Math.cos(over))-(h-.63)*drop,
+            44.1-2.15*Math.sin(over)-.94*drop+.24*u*u+.16*Math.sin(phase+drop*3));
+        }
+        strip.scale(-1,1,1);
+        strip.computeVertexNormals();
+        water.custom(strip,[0x65b7bf,0xa4e4dd,0x80d1d6][j%3],px,y,0);
+        for(let k=0;k<3;k++){
+          const r=.29+random()*.57;
+          b.sphere(r,k===0?0xe7fcf6:0xb5e6de,px,y+.085,41.07-k*.54+.31*Math.cos(phase+k),
+            {sy:k===0?.79:.27,seg:7,rings:4});
+        }
       }
     }
+    const spray=water.mesh(curtain,false);
+    spray.name='Alpine cascade';
+    scene.add(spray);
     for(const side of [-1,1]){
       for(let j=0;j<9;j++){
         const px=x+side*(5+j*4.4), pz=19+random()*2;
@@ -171,27 +269,11 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
     for(let j=0;j<14;j++)b.box(.392,.085,4.5,j%2?0xbb8658:0xc79668,x+j*.4-2.6,y-.078,20.7);
     for(const side of [-1,1])for(const z of [19,22.6])b.cyl(.11,.13,1,wood,x+side*2.64,y,z);
   }
-  const flow={value:0};
-  const curtain=MAT.solid.clone();
-  curtain.onBeforeCompile=shader=>{
-    shader.uniforms.fallSeconds=flow;
-    shader.vertexShader='varying vec3 cascade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n cascade=position;');
-    shader.fragmentShader='uniform float fallSeconds; varying vec3 cascade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      float stream=cascade.x*17.;
-      float t=cascade.y+fallSeconds*6.;
-      float filaments=.5+.5*sin(stream+sin(t*.82+stream*.28)+sin(stream*2.3));
-      float rush=.5+.5*sin(t*2.1+sin(stream*.45)*3.);
-      float froth=1.-smoothstep(26.,28.4,cascade.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,1.,1.),.12+.31*filaments+.2*rush+.35*froth);
-    `);
-  };
-  const spray=water.mesh(curtain,false);
   for(const side of [-1,1]){
     for(let i=0;i<4;i++)drift(b,-486+side*3.76,25.955,-21-i*2.15,1.15,'garden');
   }
   bellVale(b,lights,block);
-  scene.add(spray,lights.build());
+  scene.add(lights.build());
   for(const [x,z,label] of [[-233,-.8,'CEDAR PASS'],[-432,16,'TWIN FALLS'],[-574,16,'FIR LAKE']] as const){
     const y=height(x);
     const sign=signMesh(label,'#16443f','#fff3cc',5,1.3,'PINE RIDGE');
@@ -204,7 +286,7 @@ export function highlands(scene:THREE.Scene, obstacles:AABB[]){
   const lodge=alpineLodge(scene,obstacles);
   return (time:number,px:number,pz:number)=>{
     lodge(time,px,pz);
-    spray.visible=px< -365;
+
     flow.value=time;
   };
 }

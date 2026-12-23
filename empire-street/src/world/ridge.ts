@@ -1,3 +1,4 @@
+import {relief,skyline} from '../gfx/alpine-relief';
 import {ridgeVillage,docks} from './ridge-village';
 import {drift,spruce} from '../gfx/understory';
 import {openWater} from '../gfx/open-water';
@@ -10,7 +11,23 @@ import { ridgeHeight, summit } from '../config/ridge';
 import { ROAD } from '../config/road';
 import type { AABB } from './nav';
 
-export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
+import {roadSurface} from '../gfx/surfaces';
+
+export function gradedRoad(scene:THREE.Scene,west:number,east:number,near:number,far:number,wet:{value:number}){
+  const road=roadSurface(east-west,near,far,wet,[5.6,10.8]);
+  road.geometry.dispose();
+  const grid=new THREE.PlaneGeometry(east-west,far-near,(east-west)/2,1);
+  grid.rotateX(-Math.PI/2);
+  const pos=grid.attributes.position;
+  road.position.set((west+east)/2,0,(near+far)/2);
+  for(let i=0;i<pos.count;i++)pos.setY(i,ridgeHeight(road.position.x+pos.getX(i))-.12);
+  grid.computeVertexNormals();
+  road.geometry=grid;
+  scene.add(road);
+}
+
+export function buildRidge(scene: THREE.Scene, obstacles: AABB[],wet={value:0}) {
+  gradedRoad(scene,-208,-80,ROAD.near,ROAD.far,wet);
   const lights = new NightBuilder();
   const b = new Builder(), wood = 0x895336;
   // Fit each cross-section to the same grade used by wheels and pedestrians.
@@ -21,7 +38,11 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
     }
     strip(-6,0,-.035,0x8eaf66);
     strip(0,ROAD.near,0,0xd8c5a6);
-    strip(ROAD.near,ROAD.far,-.12,0x535965);
+    if(x%8===0)for(const z of [1.68,14.14]){
+      b.box(.13,.76,.13,0xf6efdc,x,a,z);
+      b.box(.14,.21,.14,0x31373b,x,a+.47,z);
+      b.box(.15,.082,.095,0xffbe4b,x,a+.54,z);
+    }
     strip(ROAD.far,16,0,0xd8c5a6);
     strip(16,23,-.035,0x88aa62);
     const angle=Math.atan((a-h)/2);
@@ -46,6 +67,7 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
       b.sphere(.61,0x88827a,x+.84,y,pz,{sy:.62,seg:6,rings:4});
     }
   }
+  const peaks=new Builder();
   // Alpine lake, layered rock faces and a snowy skyline beyond the timber rail.
   b.box(126,.3,71,0x3999a6,-147,-1,-41);
   openWater(scene,'ridge',-147,-.68,-41,63,35.5);
@@ -63,9 +85,8 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
     if(i%4===0){
       const h=10+10*Math.sin(i*3.7)**2;
       const mz=-45+5*Math.sin(i*3);
-      b.cyl(2.8,12,h,i%8 ? 0x667889 : 0x8094a1,x,-2,mz,{seg:6,sx:1.35});
-      b.cyl(.3,9,h*.64,0x526c72,x+4,-2,mz+6,{seg:5,sx:1.4});
-      b.cyl(.06,2.82,h*.34,0xf5f4eb,x,h-2,mz,{seg:6,sx:1.35});
+      relief(peaks,x,-2,mz,15,h*1.43,12);
+      relief(peaks,x+4,-2,mz+7,12,h*.76,7,false);
     }
     const bank=-31+2*Math.sin(i*.72);
     b.sphere(5.3,0x537757,x,water-1.25,bank,{sy:.55,seg:9});
@@ -75,6 +96,12 @@ export function buildRidge(scene: THREE.Scene, obstacles: AABB[]) {
       b.sphere(3.2,0x548569,x,water-.4,z,{sy:.44,seg:9});
       pine(x,water+.82,z,.95);
     }
+  }
+  scene.add(skyline(peaks));
+  // Rolling foothills beyond the southern timber rail.
+  for(let i=0;i<14;i++){
+    const px=-88-i*8.4;
+    relief(b,px,-.7,39+Math.sin(i)*3,15,8+6*Math.sin(i*2.1)**2,13,false);
   }
   const {x,z,height:y}=summit;
   for(let i=0;i<19;i++) b.box(.41,.08,5.1,i%2?0xbc885b:0xc89265,x+(i-9)*.42,-.035+y,-2.55);

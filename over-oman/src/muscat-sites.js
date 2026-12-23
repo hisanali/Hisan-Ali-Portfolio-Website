@@ -13,7 +13,8 @@ import { neighbourhood } from './mabellah.js?v=3';
 import {bellaPlans} from './bella-plans.js?v=24';
 import {branchExterior} from './branch-exteriors.js?v=24';
 import { retail } from './retail.js?v=26';
-import { showroom } from './bella-showrooms.js?v=25';
+import { showroom } from './bella-showrooms.js?v=41';
+import { gobraBlock, gobraClaims, gobraExtras, modelGobraBlock } from './gobra-block.js?v=41';
 // Muscat landmark supplements. Plans are OpenStreetMap outlines. Heights, bays,
 // fascia positions and finishes are visual estimates, not engineering drawings.
 import * as THREE from '/evermile/vendor/three.module.js';
@@ -22,7 +23,7 @@ import { plans } from './muscat-plans.js?v=2';
 const WHITE=11, GLASS=17, STONE=20, CLARET=21, GRAPHITE=22, TRIM=23, CREAM=24;
 const specialPlans={salGrand,bilad,quplaza,mom,bahja};
 function site(id,r) {
-  const {x,z,ring}=specialPlans[id]||blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||plans[id];
+  const {x,z,ring}=specialPlans[id]||blocks[id]||retailPlans[id]||block[id]||bellaPlans[id]||gobraBlock[id]||plans[id];
   const s={id,x,z,r,hero:1,a:[[0,0,Math.min(20,r/5)]],p:[],signs:[]};
   const solid=(style,base,h,points,anchor=0)=>s.p.push([0,anchor,style,base,h,0.4,base>0?1:0,points]);
   // Each front follows one specific mapped edge. +depth points towards the street.
@@ -57,7 +58,9 @@ function site(id,r) {
       }
     }
   }
-  if(id==="salGrand")modelSalalah(s,solid);
+  if(id==='gobra')gobraExtras(s,solid);
+  if(gobraBlock[id])modelGobraBlock(s,solid);
+  else if(id==="salGrand")modelSalalah(s,solid);
   else if(id==="bilad")modelBilad(s,front,solid);
   else if(id==="quplaza")modelQurum(s,front,solid);
   else if(id==="mom")modelMall(s,solid);
@@ -126,6 +129,8 @@ export function addMuscatSites(data){
     branch.id='bella-'+p.id;
     data.sites.push(branch);
   }
+  data.claims.push(...gobraClaims);
+  for(const [id,{r}] of Object.entries(gobraBlock))data.sites.push(site(id,r));
   for(const [id,r] of Object.entries({salGrand:210,bilad:146,quplaza:135,mom:335,bahja:155,zakher:126,ruwiEast:49,gobra:55,mabellah:25,avenues:156,lulu:87,nesto:46,museum:26,annex:16,qurm:180})){
     const s=site(id,r);
     if(id!=='qurm') data.claims.push(s.x,s.z);

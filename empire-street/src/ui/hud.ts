@@ -1,3 +1,4 @@
+import {cast,portraitUrl} from '../online/avatar';
 import {cameraSample} from './atlas-art';
 import {eastPlaces} from '../config/east';
 import {interiors} from './interiors';
@@ -320,7 +321,7 @@ export class Hud {
     }
     this.lastEvent = ev ? ev.kind : '';
 
-    const goal = g.flight.away || g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
+    const goal = g.stage.kitPreview || g.flight.away || g.player.onShopFloor || g.player.x < -58 ? undefined : g.goal;
     const key = goal ? `${goal.text}|${goal.cost}` : '';
     if (key !== this.lastGoal) {
       this.lastGoal = key;
@@ -762,6 +763,7 @@ export class Hud {
       }
     } else {
       title = 'Settings';
+      html+='<div class="section">Character</div><div class="cast-choice" data-characters></div>';
       void this.release.check();
       html += `<div class="section">Camera view</div>
         <div class="tabs views">${VIEWS.map((v) => `<button class="tab ${save.settings.view === v.id ? 'on' : ''}" data-act="view" data-id="${v.id}" aria-pressed="${save.settings.view === v.id}">${cameraSample(v.id)}${v.name}</button>`).join('')}</div>`;
@@ -842,6 +844,15 @@ export class Hud {
     this.root.querySelector('[data-camera]')?.setAttribute('aria-pressed',String(g.stage.chase));
     const navScroll = this.sheetBody.querySelector('.sheet-jumps')?.scrollLeft ?? 0;
     this.sheetBody.innerHTML = html;
+    const choices=this.sheetBody.querySelector<HTMLElement>('[data-characters]');
+    if(choices){
+      const current=g.player.look;
+      choices.innerHTML=cast.map((_,i)=>cast.length-1-i).map(i=>{
+        const {label,look}=cast[i];
+        const selected=look.kit?!!current.kit:!current.kit&&look.portrait===current.portrait&&look.shirt===current.shirt;
+        return `<button data-act="character" data-id="${i}" aria-pressed="${selected}"><img src="${portraitUrl(i)}" alt="">${label}</button>`;
+      }).join('');
+    }
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
     if (this.open === 'map') { streetMap(this.sheetBody,g,this.atlas); this.sheetTitle.after(this.mapClock); }
     if (this.open !== 'map') this.mapClock.remove();
@@ -902,6 +913,16 @@ export class Hud {
     const id = btn.dataset.id ?? '';
     g.audio.unlock();
     const action = btn.dataset.act || '';
+    if(action==='character'){
+      const slot=Number(id);
+      if(!cast[slot])return;
+      g.player.look={...cast[slot].look};
+      if(g.room)g.room.changeCharacter(slot);
+      else try{localStorage.setItem('empire-street-character',id)}catch{}
+      this.sheetBody.querySelectorAll('[data-act="character"]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));
+      g.audio.tap();
+      return;
+    }
     if (action === 'online') { g.persist(true,true); location.assign('?online'); return; }
     if (g.room?.action(action,id,btn.dataset.scope || g.activeSite.def.id)) return;
     switch (btn.dataset.act) {

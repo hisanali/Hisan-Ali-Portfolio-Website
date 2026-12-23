@@ -118,11 +118,11 @@ const opened = await page.evaluate(() => {
 });
 check('earning $20T opens the International Hub and the street runs on to the airport', opened.open && await seenToast(/International Hub is open/), JSON.stringify(opened));
 check('the airport is not for sale until the mall has leased its fifth unit', !opened.buy);
-const through = await walkEast(467, 5);
+const through = await walkEast(467, 7);
 check('the player can now walk through the gate', through > 478, `x=${through.toFixed(1)}`);
 await shot('i-gate');
 const far = await walkEast(522, 8);
-check('the street ends past the airport, at the car park', far > 526 && far < 531, `x=${far.toFixed(1)}`);
+check('the street continues past the airport car park toward East Bay', far > 535, `x=${far.toFixed(1)}`);
 await buildOut('mall');
 await gameWait(1);
 check('the airport is for sale once the mall is fitted out', await page.evaluate(() => window.__es.sites.find((x) => x.def.id === 'airport').buyAvailable()));

@@ -5,7 +5,7 @@
   <title>Dune Glider — Free 3D Browser Game | Hisan Ali</title>
   <meta name="description" content="Soar a hang glider over golden desert dunes at sunset. Dive for speed, climb to clear the ridges, fly the pylon gates and find the oases. A free 3D flying game in your browser.">
   <link rel="canonical" href="https://hisanali.com/duneglider/">
-  <meta name="theme-color" content="#05070f">
+  <meta name="theme-color" content="#d9a878">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hisanali.com/duneglider/">
@@ -15,30 +15,61 @@
   <meta property="og:site_name" content="Hisan Ali - Digital Marketing Expert">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.png">
-  <link rel="modulepreload" href="/evermile/vendor/three.module.js">
-  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/games/neon.css?v=4">
+  <link rel="modulepreload" href="/templates/lib/three.module.min.js">
+  <link rel="modulepreload" href="/templates/lib/three.core.min.js">
+  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=2">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dune Glider","url":"https://hisanali.com/duneglider/","description":"Soar a hang glider over golden desert dunes at sunset. Dive for speed, climb to clear the ridges, fly the pylon gates and find the oases. A free 3D flying game in your browser.","genre":["Flying"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/duneglider.webp"}</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/duneglider/","t":"Dune Glider","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
-<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Dune Glider game"></canvas>
-<div class="vignette" aria-hidden="true"></div>
-<div class="flash" id="flash" aria-hidden="true"></div>
-<header class="topbar">
+<body data-state="loading"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" tabindex="-1" aria-label="Dune Glider game"></canvas>
+<header class="bar">
   <a class="back" href="/games/" aria-label="Back to the Game Center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Game Center</span></a>
-  <div class="mark" aria-hidden="true">Dune Glider<sup>OMAN</sup></div>
-  <div class="top-actions">
-    <button id="btn-sound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="wave" d="M16 9c1.3 1.6 1.3 4.4 0 6M18.5 6.5c2.8 3 2.8 8 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+  <div class="actions">
+    <button id="btn-sound" type="button" aria-label="Sound" title="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="wave" d="M16 9c1.3 1.6 1.3 4.4 0 6M18.5 6.5c2.8 3 2.8 8 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
     <button id="btn-full" type="button" aria-label="Toggle full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button id="btn-menu" class="menu" type="button">Menu</button>
+    <button id="btn-pause" type="button" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
 </header>
-<div class="hud" id="hud" aria-live="polite" hidden></div>
-<p class="hint" id="hint"></p>
-<div class="banner" id="banner" aria-live="assertive"></div>
-<div class="touch-wheel" id="touch" aria-hidden="true"></div>
-<section class="overlay" id="start" aria-label="Start"><div class="card"><p class="eyebrow">Flying · Hisan’s Game Center</p><h1>Dune<em>Glider</em></h1><div id="start-card"></div></div></section>
-<section class="overlay" id="result" hidden aria-live="assertive"><div class="card"><p class="eyebrow" id="result-label"></p><h2 id="result-title"></h2><p class="lede" id="result-reason"></p><div class="result-stats" id="result-stats"></div><button id="again" class="primary" type="button"><span>Play again</span><span aria-hidden="true">→</span></button><button id="to-menu" class="secondary" type="button">Menu</button></div></section>
-<div class="toast" id="toast" role="status"></div>
-<p class="credit" id="credit"></p>
-<script type="module" src="game.js?v=5"></script>
+
+<div id="hud" hidden>
+  <div id="count"><p><b id="gate-now">0</b><span>of 18 gates</span></p><div id="dots" aria-hidden="true"></div></div>
+  <div class="dial" id="dial-speed"><small>Speed</small><p><b id="speed">0</b><span>km/h</span></p></div>
+  <div class="dial" id="dial-height"><small>Height</small><p><b id="height">0</b><span>m</span></p><i class="vario" aria-hidden="true"><em id="lift-bar"></em></i></div>
+</div>
+<div id="marker" aria-hidden="true" hidden><svg id="arrow" viewBox="0 0 24 24"><path d="M12 19L5 7h14z"/></svg><span><b id="marker-d">0</b> m</span></div>
+<p id="hint" role="status"></p>
+<div id="stick" aria-hidden="true" hidden><i></i><b id="knob"></b></div>
+
+<section class="sheet" id="title" aria-label="Start" hidden>
+  <p class="over">Flying · Hisan’s Game Center</p>
+  <h1>Dune<em>Glider</em></h1>
+  <p class="lede">Ride the wind along the dunes. Fly between the red pylons at 18 gates, then land in the rings by the oasis.</p>
+  <button id="launch" class="go" type="button">Launch</button>
+  <dl class="keys">
+    <div><dt class="k">← →</dt><dt class="t">Drag sideways</dt><dd>Bank</dd></div>
+    <div><dt class="k">↑</dt><dt class="t">Drag down</dt><dd>Dive</dd></div>
+    <div><dt class="k">↓</dt><dt class="t">Drag up</dt><dd>Climb</dd></div>
+    <div class="desk"><dt>R</dt><dd>Retry</dd></div>
+  </dl>
+  <p class="best" id="best" hidden><span>Best flight</span><span class="stars" id="best-stars"></span><b id="best-gates"></b><b id="best-time"></b></p>
+</section>
+
+<section class="sheet" id="paused" aria-label="Paused" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="go" type="button">Resume</button>
+  <div class="row"><button id="restart" type="button">Restart</button><button id="quit" type="button">Title screen</button></div>
+</section>
+
+<section class="sheet" id="result" aria-live="polite" hidden>
+  <div class="stars big" id="result-stars"></div>
+  <h2 id="result-title"></h2>
+  <p class="lede" id="result-text"></p>
+  <dl class="tally"><div><dt>Gates</dt><dd id="result-gates"></dd></div><div><dt>Time</dt><dd id="result-time"></dd></div><div><dt>From the mark</dt><dd id="result-land"></dd></div></dl>
+  <p class="record" id="result-best" hidden>New best flight</p>
+  <button id="again" class="go" type="button">Fly again</button>
+  <div class="row"><button id="from-gate" type="button" hidden><span>Retry from gate</span> <span id="from-gate-n"></span></button><button id="to-title" type="button">Title screen</button></div>
+</section>
+
+<div id="loading"><p id="load-text">Shaping the dunes</p><div><i id="load-bar"></i></div><noscript>Dune Glider needs JavaScript.</noscript></div>
+<script type="module" src="game.js?v=7"></script>
 </body>
 </html>

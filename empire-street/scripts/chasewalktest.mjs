@@ -20,6 +20,8 @@ try {
   });
   const start=await step();
   await page.keyboard.down('d');
+  // Kit walks at 2.02 m/s. Hold until the same half-metre checkpoint.
+  await step();
   const turned=await step();
   assert.ok(turned[0]>start[0]+.5 && Math.abs(turned[1]-start[1])<.001);
   assert.notEqual(turned[2],start[2]);
@@ -65,7 +67,7 @@ try {
     for(const key of ['d','a','w','s']){
       const x=p.x,z=p.z;
       g.input.keys.add(key);
-      for(let i=0;i<50;i++){
+      for(let i=0;i<104;i++){
         update();
         if(Math.abs(angle-s.yaw)>.001)throw Error('Held '+key+' turned camera');
       }
@@ -78,13 +80,13 @@ try {
     }
     g.input.keys.add('w');g.input.keys.add('d');
     const x=p.x,z=p.z;
-    for(let i=0;i<24;i++)update();
+    for(let i=0;i<48;i++)update();
     if(Math.abs(p.x-x+p.z-z)>.01||p.x-x<.7)throw Error('Diagonal drift');
     g.input.keys.clear();g.input.keys.add('w');
     Object.assign(p,{x:b.x(0),z:-1,y:0,rot:Math.PI,vx:0,vz:0});
     s.snapTo(p.x,p.z);
     let dy=0,dyaw=0;
-    for(let i=0;i<190;i++){
+    for(let i=0;i<400;i++){
       const yaw=s.yaw,y=p.y;
       update();
       if(i)dyaw=Math.max(dyaw,Math.abs(s.yaw-yaw));
@@ -203,7 +205,7 @@ try {
     const yaw=s.yaw,pitch=s.pitch,startX=p.x,startZ=p.z;
     touch('down',1,65,480);
     touch('move',1,118,480);
-    for(let i=0;i<40;i++)advance();
+    for(let i=0;i<80;i++)advance();
     if((p.x-startX)*Math.cos(yaw)-(p.z-startZ)*Math.sin(yaw)<1.6)throw Error('Left thumb failed to walk right');
     if(Math.abs(s.yaw-yaw)>.001||Math.abs(s.pitch-pitch)>.001||g.input.x<.6)throw Error('Automatic camera swing');
     touch('down',2,248,430);touch('move',2,331,418);
@@ -211,7 +213,7 @@ try {
     if(Math.abs(s.yaw-yaw)<.4||g.input.x<.6)throw Error('Dual touch');
     const locked=s.yaw,x=p.x,z=p.z;
     touch('up',2,331,418);touch('move',1,65,425);
-    for(let i=0;i<45;i++)advance();
+    for(let i=0;i<90;i++)advance();
     if(-(p.x-x)*Math.sin(locked)-(p.z-z)*Math.cos(locked)<1.5)throw Error('Forward drag failed after rotating');
     touch('up',1,65,425);
     for(let i=0;i<45;i++)advance();

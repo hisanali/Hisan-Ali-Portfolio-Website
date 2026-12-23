@@ -3,42 +3,82 @@
 <head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Reef Dive — Free 3D Browser Game | Hisan Ali</title>
-  <meta name="description" content="Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish, refill your air at the bubble vents and go deeper. A free 3D underwater game in your browser.">
+  <meta name="description" content="Pilot a small yellow research submarine over a living coral reef. Follow a faint distress call to a wreck, search with sonar and film rare wildlife. A free 3D underwater game in your browser.">
   <link rel="canonical" href="https://hisanali.com/reefdive/">
-  <meta name="theme-color" content="#05070f">
+  <meta name="theme-color" content="#0b6f84">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hisanali.com/reefdive/">
   <meta property="og:title" content="Reef Dive — Free 3D Browser Game">
-  <meta property="og:description" content="Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish, refill your air at the bubble vents and go deeper. A free 3D underwater game in your browser.">
+  <meta property="og:description" content="Pilot a small yellow research submarine over a living coral reef. Follow a faint distress call to a wreck, search with sonar and film rare wildlife. A free 3D underwater game in your browser.">
   <meta property="og:image" content="https://hisanali.com/games/thumbs/reefdive.webp">
   <meta property="og:site_name" content="Hisan Ali - Digital Marketing Expert">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.png">
-  <link rel="modulepreload" href="/evermile/vendor/three.module.js">
-  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/games/neon.css?v=4">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Reef Dive","url":"https://hisanali.com/reefdive/","description":"Pilot a submersible through a living coral reef. Collect pearls, dodge jellyfish, refill your air at the bubble vents and go deeper. A free 3D underwater game in your browser.","genre":["Exploration"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/reefdive.webp"}</script>
+  <link rel="modulepreload" href="/templates/lib/three.module.min.js">
+  <link rel="modulepreload" href="/templates/lib/three.core.min.js">
+  <link rel="preload" href="/desk/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=1">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Reef Dive","url":"https://hisanali.com/reefdive/","description":"Pilot a small yellow research submarine over a living coral reef. Follow a faint distress call to a wreck, search with sonar and film rare wildlife. A free 3D underwater game in your browser.","genre":["Exploration"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/reefdive.webp"}</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/reefdive/","t":"Reef Dive","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
-<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Reef Dive game"></canvas>
-<div class="vignette" aria-hidden="true"></div>
-<div class="flash" id="flash" aria-hidden="true"></div>
-<header class="topbar">
+<body data-state="loading"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" tabindex="-1" aria-label="Reef Dive game"></canvas>
+<header class="bar">
   <a class="back" href="/games/" aria-label="Back to the Game Center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Game Center</span></a>
-  <div class="mark" aria-hidden="true">Reef Dive<sup>DEEP</sup></div>
-  <div class="top-actions">
-    <button id="btn-sound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="wave" d="M16 9c1.3 1.6 1.3 4.4 0 6M18.5 6.5c2.8 3 2.8 8 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+  <div class="actions">
+    <button id="btn-log" type="button" aria-label="Species journal" title="Species journal (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-8-1.6v13.8c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.4C17 4 14 4.4 12 6zM12 6v13.8"/></svg><b id="log-count">0</b></button>
+    <button id="btn-sound" type="button" aria-label="Sound" title="Sound (M)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="wave" d="M16 9c1.3 1.6 1.3 4.4 0 6M18.5 6.500c2.8 3 2.8 8 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
     <button id="btn-full" type="button" aria-label="Toggle full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button id="btn-menu" class="menu" type="button">Menu</button>
+    <button id="btn-pause" type="button" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
 </header>
-<div class="hud" id="hud" aria-live="polite" hidden></div>
-<p class="hint" id="hint"></p>
-<div class="banner" id="banner" aria-live="assertive"></div>
-<div class="touch-wheel" id="touch" aria-hidden="true"></div>
-<section class="overlay" id="start" aria-label="Start"><div class="card"><p class="eyebrow">Exploration · Hisan’s Game Center</p><h1>Reef<em>Dive</em></h1><div id="start-card"></div></div></section>
-<section class="overlay" id="result" hidden aria-live="assertive"><div class="card"><p class="eyebrow" id="result-label"></p><h2 id="result-title"></h2><p class="lede" id="result-reason"></p><div class="result-stats" id="result-stats"></div><button id="again" class="primary" type="button"><span>Play again</span><span aria-hidden="true">→</span></button><button id="to-menu" class="secondary" type="button">Menu</button></div></section>
-<div class="toast" id="toast" role="status"></div>
-<p class="credit" id="credit"></p>
-<script type="module" src="game.js?v=5"></script>
+
+<div id="hud" hidden>
+  <div id="nav"><canvas id="tape" aria-hidden="true"></canvas><p id="goal-line"><span id="goal"></span> <span id="goal-far"><b id="goal-m">0</b> m</span></p><p class="sr">Bearing <span id="bearing">000</span></p></div>
+  <div class="dial" id="depth-box"><small>Depth</small><p><b id="depth">0</b><span>m</span></p></div>
+  <div class="dial" id="battery-box"><small>Battery</small><p><b id="battery">100</b><span>%</span></p><i class="cell" aria-hidden="true"><em id="cell"></em></i></div>
+  <p id="echo"><span>Echo</span> <b id="echo-far">0</b> <span>m</span> <span id="echo-side"></span></p>
+  <div id="meter" hidden><span>Lifting it aboard</span><i><em id="meter-bar"></em></i></div>
+  <div id="filming" hidden><span>Filming</span><i><em id="film-bar"></em></i></div>
+</div>
+<div id="film" aria-live="polite"><h1 id="film-name">Reef Dive</h1><p id="film-line"></p></div>
+<dl id="keys" class="desk"><div><dt>W A S D</dt><dd>Drive and turn</dd></div><div><dt>Space C</dt><dd>Rise and sink</dd></div><div><dt>E</dt><dd>Sonar</dd></div><div><dt>L V J</dt><dd>Lights, cockpit, journal</dd></div><div><dt>Drag</dt><dd>Look around</dd></div></dl>
+<div id="caption" hidden><p id="cap-name"></p><i id="cap-latin" lang="la"></i><span id="cap-new">New in your journal</span></div>
+<p id="hint" role="status"></p>
+<section id="choice" aria-label="Choose your way back" hidden>
+  <button id="safe" type="button"><b>Return to the lift line</b><span>Up to the sunlit ledge</span><small>About <i id="safe-cost">12</i>% battery</small><kbd>1</kbd></button>
+  <button id="deep" type="button"><b id="deep-name"></b><span id="deep-note"></span><small>About <i id="deep-cost">40</i>% battery</small><kbd>2</kbd></button>
+</section>
+<div id="touch" aria-label="Controls">
+  <div id="stick" aria-hidden="true"><i></i><b id="knob"></b></div>
+  <div id="pads">
+    <button id="btn-light" type="button" aria-label="Headlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c0 6 0 6 0 10 5 0 8-2 8-5s-3-5-8-5zM15.5 9l5-2M16 12h5M15.5 15l5 2"/></svg></button>
+    <button id="btn-view" type="button" aria-label="Cockpit view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M5 16h14M9 16l1.5 4M15 16l-1.5 4"/></svg></button>
+    <button id="btn-up" type="button" aria-label="Rise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button>
+    <button id="btn-sonar" type="button" aria-label="Sonar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="1.5"/><path d="M6 12.500a5.5 5.5 0 0 1 5.5 5.500M6 8a10 10 0 0 1 10 10M6 3.500A14.5 14.5 0 0 1 20.5 18"/></svg></button>
+    <button id="btn-down" type="button" aria-label="Sink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button>
+  </div>
+</div>
+
+<section class="sheet" id="paused" aria-label="Paused" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="go" type="button">Resume</button>
+  <div class="row"><button id="retry" type="button">Retry from checkpoint</button><button id="restart" type="button">Start this dive again</button><button id="pause-log" type="button">Dives and journal</button></div>
+</section>
+
+<section class="sheet" id="result" aria-live="polite" hidden>
+  <h2 id="result-title"></h2>
+  <p class="lede" id="result-text"></p>
+  <dl class="tally"><div><dt>Time</dt><dd id="result-time"></dd></div><div><dt>Battery left</dt><dd><span id="result-battery"></span>%</dd></div><div><dt>New species</dt><dd id="result-new"></dd></div></dl>
+  <p class="record" id="result-best" hidden>New best dive</p><p class="record" id="result-hint" hidden>The deeper detour is still unfilmed.</p>
+  <button id="go-next" class="go" type="button"><small id="result-kind">Next dive</small><span id="go-next-text"></span></button>
+  <div class="row"><button id="restart-2" type="button">Start this dive again</button><button id="result-log" type="button">Dives and journal</button></div>
+</section>
+
+<section id="log" aria-label="Dives and journal" hidden>
+  <header><div role="tablist"><button role="tab" data-tab="dives" type="button" aria-controls="tab-dives">Dives</button><button role="tab" data-tab="species" type="button" aria-controls="tab-species">Species <span><bdi id="seen-now">0</bdi>/<bdi id="seen-all">15</bdi></span></button></div><button id="log-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="scroll"><div id="tab-dives" role="tabpanel"><div id="dive-list"></div></div><div id="tab-species" role="tabpanel" hidden><ul id="species-list"></ul></div></div>
+</section>
+
+<div id="loading"><p id="load-text">Filling the sea</p><div><i id="load-bar"></i></div><noscript>Reef Dive needs JavaScript.</noscript></div>
+<script type="module" src="game.js?v=1"></script>
 </body>
 </html>

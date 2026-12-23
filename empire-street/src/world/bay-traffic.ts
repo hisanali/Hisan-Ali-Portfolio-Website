@@ -55,12 +55,15 @@ export function bayTraffic(scene:THREE.Scene,street:Street,blocked:(mesh:THREE.M
       const stop=!!(player&&crossing(player))||friends?.some(crossing)||
         blocked(mesh,ahead.x,ahead.z,rot);
       const junction=Math.abs(p.z-8.5)<10||Math.abs(p.z+34)<10&&p.x<680;
+      const clearance=(car.speed===0?1.35:.74)+car.speed*dt;
+      route.getPointAt((u+clearance/length)%1,next);
+      const close=blocked(mesh,next.x,next.z,rot);
       const target=stop?0:junction?4:7;
       car.speed+=THREE.MathUtils.clamp(target-car.speed,-10*dt,3*dt);
       const progress=(u+car.speed*dt/length)%1;
       route.getPointAt(progress,next);
       const heading=Math.atan2(ahead.x-next.x,ahead.z-next.z);
-      if(blocked(mesh,next.x,next.z,heading)){
+      if(close||blocked(mesh,next.x,next.z,heading)){
         car.speed=0;
       }else{
         car.u=progress;

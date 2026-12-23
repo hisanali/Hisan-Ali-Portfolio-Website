@@ -283,6 +283,7 @@ const RIDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: true, hop:
 const STANDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: false, hop: 0 };
 
 class Car {
+  highwayReturn = false;
   x = 0;
   z = 0;
   rot = Math.PI / 2;
@@ -2965,6 +2966,7 @@ export class Site {
   // The service alley ends at the lake. Use the outer North Highway loop
   // until the straight section is outside every player's view.
   private continueHighwayExit(car: Car, side: number) {
+    car.highwayReturn = true;
     const west = side < 0;
     const turn = west ? -48 : 219;
     const radius = 5.62;
@@ -3048,12 +3050,25 @@ export class Site {
         const crossing = (p: Player) => !p.unavailable && Math.hypot(p.x - ax, p.z - az) < 1.7;
         if (crossing(pl) || this.ctx.friends?.().some(crossing)) target = 0;
         car.v += (target - car.v) * Math.min(1, dt * 4);
+        // Wait in the service lane, clear of the swept path of westbound cars.
+        // Once committed, follow the bend without repeatedly yielding mid-turn.
+        const merging = car.state==='exit' && car.x===-47 && car.z===DRIVE_EXIT_Z && tx===-50;
+        if(merging){
+          for(let x=-49;x<=-34;x+=3){
+            if(this.ctx.vehicleBlocked(car.mesh,x,-20.88,-Math.PI/2,true)){
+              target=car.v=0;
+              break;
+            }
+          }
+        }
         const stepLen = car.v * dt;
-        const snap = d <= Math.max(0.12, stepLen);
-        const fraction = snap ? 1 : stepLen/d;
+        const snap = d <= stepLen || (target>0 && d<=.12);
+        const fraction = snap ? 1 : stepLen/Math.max(d,1e-8);
         const diff = Math.atan2(Math.sin(Math.atan2(dx,dz)-car.rot),Math.cos(Math.atan2(dx,dz)-car.rot));
-        const nextRot = snap ? car.rot : car.rot + diff * Math.min(1,dt*5);
-        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot)) {
+        const nextRot = snap || stepLen===0 ? car.rot : car.rot + diff * Math.min(1,dt*5);
+        const clearance = Math.min(1,(stepLen+(car.v<.1?.68:.34))/Math.max(d,1e-8));
+        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*clearance,car.z+dz*clearance,nextRot) ||
+            this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot)) {
           target = car.v = 0;
         } else if (snap) {
           car.x = tx;
@@ -3075,6 +3090,9 @@ export class Site {
           car.rot = nextRot;
         }
       }
+      // Retire a returning visitor on the straight once outside every camera.
+      // Keeping it until the far end of the highway adds an unnecessary queue.
+      if(car.highwayReturn && car.route.length===2 && this.ctx.trafficEntry(car.x,1)===car.x)car.dead=true;
       if (s.def.kind === 'drive') {
         const turning = car.state !== 'exit' && car.x > this.x0 - 21 && car.z > 2.35;
         car.indicator = turning && car.age % 0.8 < 0.4;

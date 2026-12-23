@@ -1,15 +1,21 @@
+import {paperBloom} from '../gfx/garden-planting';
+import {tree,floweringTree} from '../gfx/trees';
+import {bench} from '../gfx/models';
+import {kitStep} from './kit-motion';
+import {cornerCart} from '../gfx/corner-carts';
+import {cornerCarts,southLinks,courts,southMarkets,southHomes} from '../config/southside';
 import * as THREE from 'three';
 import type {Game} from '../core/game';
-import {Builder} from '../gfx/builder';
+import {Builder,shade} from '../gfx/builder';
 import {signMesh} from '../gfx/labels';
-import {roadSurface} from '../gfx/surfaces';
+import {pavedStrip,roadSurface} from '../gfx/surfaces';
 import {nightLens} from '../gfx/night';
 import {randomLook,type CharacterRenderer} from '../gfx/characters';
 
 const cream=0xffedce,ink=0x283d48,glass=0x568597;
 const shops=['Orchid Books','Copper Roasters','Mint Grocer','Bluebird Records','Hearth Bakery','Field Florist','Sunset Cycles','Palm Juice'];
 const paints=[0xd98b62,0x337369,0xd9a343,0x365781,0xb5503c,0xa4647b];
-const courts=[315,435,555];
+
 const ballAt=(x:number)=>({x,z:40,vx:0,vz:0});
 export class Southside {
   private buildings:THREE.Mesh[]=[];
@@ -29,9 +35,10 @@ export class Southside {
     const scene=g.stage.scene,b=new Builder(),glow=new Builder();
     const solid=(x:number,z:number,w:number,d:number)=>g.street.obstacles.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
     const plant=(x:number,z:number,seed:number)=>{
-      const h=1.9+.35*(seed%5);
-      b.cyl(.1,.2,h,0x795137,x,-.16,z,{seg:6});
-      for(let j=0;j<3;j++)b.sphere(1.17,[0x33725b,0x53955b,seed%7?0x83ae65:0xeb9987][j],x+.62*Math.cos(2.1*j),h+j*.48,z+.57*Math.sin(j*2.1),{seg:7,rings:4,sy:1.14});
+      b.push(x,-.16,z);
+      if(seed%4===1)floweringTree(b,.91,seed);
+      else tree(b,.78+(seed%4)*.072,seed,'park');
+      b.pop();
       for(let k=0;k<5;k++){
         const a=k*1.27;
         b.sphere(.53,k%2?0x699753:0x477949,x+.59*Math.cos(a),.17,z+.59*Math.sin(a),{seg:6,rings:4,sy:.7});
@@ -44,21 +51,30 @@ export class Southside {
       const length=620-left;
       const road=roadSurface(length,0,8,g.stage.roadWetness,[2,6]);
       road.position.set(left+length/2,-.135,z);scene.add(road);
-      for(let x=left+3;x<619;x+=5)b.box(2.5,.01,.1,0xffe8aa,x,-.132,z);
+      for(let x=left+3;x<619;x+=5)b.box(2.5,.01,.145,0xffda85,x,-.132,z);
       for(const s of [-1,1]){
         b.box(length,.01,.1,cream,left+length/2,-.131,z+s*3.72);
         b.box(length,.052,2,0xd9c8ad,left+length/2,-.18,z+s*5);
-        for(let x=left;x<620;x+=2)b.box(.026,.006,1.98,0xb2a086,x,-.126,z+s*5);
-        b.box(length,.09,.16,0xf3ead2,left+length/2,-.18,z+s*4.07);
+        const paving=pavedStrip(length,2,2.4,0xe7cda7,0x957659,s<0);
+        paving.position.set(left+length/2,-.112,z+s*5);
+        scene.add(paving);
+        b.box(length,.115,.225,0xe3cda9,left+length/2,-.19,z+s*4.04,{r:.042});
       }
       for(let x=left+10;x<615;x+=20){
-        b.cyl(.046,.087,4.3,ink,x,-.15,z+4.48,{seg:6});
-        b.box(.19,.11,1.43,ink,x,4.11,z+3.93);
-        glow.box(.184,.06,.74,0xffe2a6,x,4.05,z+3.65);
+        const post=z+4.48,iron=0x294a4b,brass=0xcc9552;
+        b.lathe([[.19,0],[.19,.14],[.136,.23],[.122,.68],[.076,.79],[.064,3.76],[.12,3.82]],iron,x,-.15,post,{seg:8});
+        for(const y of [.51,3.52])b.cyl(.115,.117,.061,brass,x,y,post,{seg:8});
+        b.box(.134,.127,1.21,iron,x,3.64,post-.47,{r:.047});
+        b.box(.077,.078,.83,iron,x,3.335,post-.33,{rx:.73});
+        b.sphere(.123,brass,x,3.82,post,{seg:8});
+        b.lathe([[.356,0],[.36,.065],[.166,.164],[.094,.268]],iron,x,3.387,post-.944,{seg:10});
+        b.cyl(.291,.199,.36,0xffe1a1,x,3.03,post-.944,{seg:8});
+        glow.cyl(.299,.207,.36,0xffc473,x,3.03,post-.944,{seg:8});
+        b.cyl(.227,.178,.064,iron,x,2.981,post-.944,{seg:8});
         solid(x,z+4.48,.2,.2);
       }
     }
-    for(let x=275;x<620;x+=40){
+    for(const x of southLinks){
       for(const [z,d] of [[19.35,11.3],[41,16]]){
         if(z===41&&courts.includes(x))continue;
         b.box(6,.029,d,0x646970,x,-.094,z);
@@ -113,13 +129,49 @@ export class Southside {
           for(let k=-1;k<=1;k++)m.sphere(.39,0x31735a,side*3.74+k*.32,1,-5.52,{seg:7,sy:1.41});
         }
       }else{
+        // Separate roof courses overlap the eaves. Matching shutters frame recessed glass.
+        const wood=shade(paint,-.38), porcelain=0xfff1ce;
+        m.box(8.16,.37,7.16,0x917362,0,0,0);
+        m.box(8.21,.082,7.21,porcelain,0,.35,0);
+        m.cyl(.14,.14,8.22,wood,0,h+1.79,0,{rx:Math.PI/2,seg:8});
         for(const s of [-1,1]){
           m.box(4.81,.21,8.06,paint,2.15*s,h+.81,0,{rz:-s*.42});
-          m.box(1.49,1.39,.14,glass,2.34*s,1,-3.54);
-          m.box(1.84,.15,.38,0xfff4de,2.34*s,.91,-3.61);
-          m.box(.08,1.4,.18,cream,2.34*s,1,-3.55);
-          if(h>5)m.box(1.69,1.34,.14,ink,2.34*s,3.64,-3.54);
+          for(let i=1;i<9;i++){
+            const f=i/9;
+            m.box(.091,.069,8.084,i%2?shade(paint,-.15):wood,s*4.32*f,h+1.895-1.934*f,0,{rz:-s*.42});
+          }
+          for(const end of [-1,1]){
+            m.box(4.82,.232,.143,wood,2.15*s,h+.786,end*4.04,{rz:-s*.42});
+            m.box(4.79,.081,.066,porcelain,2.15*s,h+.813,end*4.127,{rz:-s*.42});
+          }
+          m.box(.2,h,.16,porcelain,s*3.927,0,-3.525);
+          const wx=2.34*s;
+          for(const y of h>5?[1,3.64]:[1]){
+            m.box(1.71,1.59,.19,porcelain,wx,y-.09,-3.551,{r:.052});
+            m.box(1.48,1.38,.08,glass,wx,y,-3.624);
+            m.box(1.43,.35,.027,0x9cb4b4,wx,y+.988,-3.675);
+            m.box(1.84,.127,.38,porcelain,wx,y-.116,-3.64);
+            m.box(.064,1.4,.08,porcelain,wx,y,-3.69);
+            m.box(1.48,.065,.083,porcelain,wx,y+.894,-3.698);
+            for(const q of [-1,1]){
+              const sx=wx+q*1.038;
+              m.box(.335,1.46,.129,wood,sx,y-.04,-3.542);
+              for(let j=0;j<6;j++)m.box(.285,.176,.068,paint,sx,y+.027+j*.219,-3.62,{rx:.21});
+            }
+          }
         }
+        m.box(1.95,2.493,.17,porcelain,0,0,-3.539);
+        m.box(1.497,2.258,.079,wood,0,.052,-3.627);
+        for(const q of [-1,1]){
+          m.box(.555,.604,.046,paint,q*.331,.18,-3.683);
+          m.box(.531,.799,.055,glass,q*.324,1.18,-3.689);
+          m.box(.071,2.45,.062,wood,q*.899,0,-3.653);
+          m.box(.264,.25,.267,porcelain,q*1.12,0,-4.87);
+        }
+        m.box(.411,.084,.058,0xd9aa54,0,.921,-3.704);
+        m.sphere(.077,0xeabd62,.545,1,-3.722,{seg:8});
+        m.box(2.678,.141,.175,wood,0,2.469,-4.948);
+        for(let i=0;i<9;i++)m.box(.281,.19,.095,i%2?porcelain:paint,(i-4)*.289,2.31,-4.953,{r:.046});
         m.fin([[-4,0],[4,0],[0,1.8]],7,0xf3dcb4,0,h-.02,0);
         m.box(8.32,.21,7.32,cream,0,h-.14,0);
         m.box(1.04,.58,.12,ink,0,h+.33,-3.54);
@@ -135,9 +187,9 @@ export class Southside {
         for(const s of [-1,1])m.box(.15,2.6,.15,cream,s*1.12,0,-4.87);
       }
       m.box(1.66,2.33,.19,ink,0,0,-d/2);
-      m.box(1.35,1.4,.2,glass,0,.71,-d/2-.04);
+      if(high)m.box(1.35,1.4,.2,glass,0,.71,-d/2-.04);
       m.box(2.4,.14,.85,0xb49678,0,.01,-d/2-.39);
-      m.sphere(.067,0xe0b664,.54,1,-d/2-.18,{seg:6});
+      if(high)m.sphere(.067,0xe0b664,.54,1,-d/2-.18,{seg:6});
       const mesh=m.mesh();mesh.position.set(x,-.155,z);mesh.name=high?'Southside tower':'Garden house';
       const lit=new Builder();
       if(high){
@@ -145,28 +197,59 @@ export class Southside {
           // Windows share a single night material per building.
           if((Math.floor(j*2)+k+seed)%3===0)lit.box(1.15,1.33,.06,0xffd695,k*2.15,j+.85,-5.09);
         }
-      }else lit.box(1.3,1.16,.04,0xffdc99,-2.34,1.1,-3.64);
+      }else{
+        lit.box(1.3,1.16,.04,0xffdc99,-2.34,1.1,-3.664);
+        if(h>5)lit.box(1.36,1.29,.033,0xffc97b,2.34,3.68,-3.668);
+        lit.box(.488,.76,.04,0xffde91,-.324,1.2,-3.711);
+        lit.box(.488,.76,.04,0xffde91,.324,1.2,-3.711);
+      }
       mesh.add(lit.mesh(nightLens,false));scene.add(mesh);this.buildings.push(mesh);
       solid(x,z,w,d);
       if(high)for(const side of [-1,1])solid(x+side*2.2,z-6.42,.17,.17);
       b.box(2,.038,z-59,0xcbbca6,x,-.17,(z+59)/2);
       plant(x-w/2-1.7,z-3.3,seed);
       for(const side of [-1,1]){
-        b.box(5,.34,.72,0x49764d,x+side*4.4,-.15,60.3);
-        for(let i=0;i<5;i++)b.sphere(.15,[0xe77f67,0xffce65,0xfbf1e2][(i+seed)%3],x+side*(2.5+i),.23,60.3,{seg:5,rings:3});
+        const cx=x+side*4.4;
+        b.box(4.86,.24,.66,0x99644a,cx,-.16,60.3,{r:.083});
+        b.box(4.92,.074,.704,0xd49c6a,cx,.044,60.3);
+        for(let i=0;i<9;i++){
+          const px=cx+(i-4)*.522;
+          const top=.32+.092*Math.sin(i*5+seed);
+          b.sphere(.407,i%2?0x3a7450:0x517e42,px,top-.116,60.29,{seg:7,rings:4,sy:.79,sz:.86});
+          for(const q of [-1,1])paperBloom(b,px+.12*q,top+.135+.032*q,60.064+.071*q,[0xf87754,0xffce65,0xffedd0][(i+seed+q+3)%3],.125+.016*q,i+q+3);
+        }
+        // Painted slats stay within the planter footprint and leave the front path clear.
+        for(let i=0;i<13;i++)b.box(.235,.42+.053*Math.cos(i*.52),.062,cream,cx+(i-6)*.383,-.16,59.933,{r:.03});
+        b.box(4.91,.058,.064,0xc99764,cx,.012,59.898);
       }
     };
-    for(let i=0;i<33;i++){
-      const x=-41+i*20;
-      build(x,67+i%3,i,i%5===2||i%8===3);
-      if(i%5!==2&&i%8!==3)plant(x+6.4,64,i+1);
+    for(const {x,z,high,seed} of southHomes){
+      build(x,z,seed,high);
+      if(!high)plant(x+6.4,64,seed+1);
+    }
+    // Shade the park-side pavement without closing the gaps to the gardens.
+    for(let i=0;i<19;i++){
+      const x=53+i*11.5;
+      const z=45.72+.37*Math.sin(i*2);
+      b.push(x,-.16,z);
+      if(i%4===0)floweringTree(b,.85,i+17);
+      else tree(b,.86+.12*Math.cos(i),i+42,'park');
+      b.pop();
+      solid(x,z,.46,.46);
+      if(i%3===0){
+        bench(b.push(x+2.35,-.16,46.21));b.pop();
+        solid(x+2.35,46.21,1.63,.52);
+      }
+    }
+    for(const cart of cornerCarts){
+      scene.add(cornerCart(b,glow,cart));
+      solid(cart.x,cart.z,2.58,1.02);
     }
     // Gardens continue behind the homes, with a perimeter walk and a tree line.
-    b.box(670,.058,2.3,0xd1be9e,280,-.184,76);
-    for(let i=0;i<82;i++)plant(-51+i*8.1,80+Math.sin(i*3.8),i);
+    b.box(560,.058,2.3,0xd1be9e,335,-.184,76);
+    for(let i=14;i<82;i++)plant(-51+i*8.1,80+Math.sin(i*3.8),i);
     // Smaller shopfronts, produce stands and play courts between the two streets.
-    for(let i=0;i<8;i++){
-      const x=295+i*40;
+    for(const [i,x] of southMarkets.entries()){
       this.markets.push(x);
       for(let j=0;j<12;j++)b.box(31,.036,.989,j%2?0xd4bda6:0xddc8ac,x,-.165,35.5+j);
       for(const side of [-1,1])for(let k=0;k<4;k++)b.box(.06,.013,11.8,0xb09077,x+side*(7.1+k*.21),-.126,41);
@@ -252,6 +335,46 @@ export class Southside {
     for(const m of this.buildings){
       m.visible=Math.abs(p.x-m.position.x)<115&&Math.abs(p.z-m.position.z)<105;
       if(m.visible)this.g.stage.cutVehicle(m,p);
+    }
+    // Each pair stays on one pavement, clear of the three side streets.
+    if(Math.abs(p.x-6)<75&&Math.abs(p.z-78)<54){
+      for(let i=0;i<8;i++){
+        const side=i<4?-1:1, t=time*.14+i*1.87;
+        const x=6+side*20+11*Math.sin(t);
+        chars.draw(x,-.11,78+(i%2?1:-1)*(4.08+(i%4)*.19),
+          Math.sign(Math.cos(t))*Math.PI/2,this.looks[16+i],
+          {phase:time*7+i,stride:Math.abs(Math.cos(t)),hop:0,sitting:false,carrying:false});
+      }
+    }
+    if(Math.abs(p.z-57)<34){
+      const daytime=this.g.save.clock>.23&&this.g.save.clock<.91;
+      for(const [i,cart] of cornerCarts.entries()){
+        if(Math.abs(cart.x-p.x)>44||!daytime)continue;
+        const t=time*1.7+i*3;
+        const pose={phase:t,stride:0,hop:0,sitting:false,carrying:false};
+        chars.draw(cart.x,-.125,cart.z+.75,Math.PI,this.looks[i],{...pose,gesture:cart.kind===1?'inspect':'pour'});
+        chars.draw(cart.x+.41,-.125,cart.z-.97,-.23,this.looks[10+i],
+          {...pose,lookAround:.31*Math.sin(t*.62),paperParcel:cart.kind===1,umbrella:this.g.street.raining});
+      }
+      if(daytime&&!this.g.street.raining)for(let i=0;i<19;i+=3){
+        const x=55.35+i*11.5;
+        if(Math.abs(x-p.x)>36)continue;
+        for(const side of [-1,1])chars.draw(x+.418*side,.04,46.25,-side*.45,this.looks[(i+side+4)%28],
+          {phase:time*1.72+i+side,stride:0,hop:0,sitting:true,carrying:false,lookAround:-side*.43,
+            picnicSnack:side===1});
+      }
+      // A loop per block keeps residents on the pavement, independent of
+      // camera motion. The two lanes stagger both direction and pace.
+      for(let i=0;i<28;i++){
+        const left=58+i*20;
+        if(Math.abs(left-p.x)>53||(!daytime&&i%3!==0))continue;
+        const t=time*.125+i*2.39,dir=i%2?1:-1;
+        const x=left+dir*12*Math.sin(t),speed=Math.cos(t);
+        chars.draw(x,-.128,i%2?57.58:58.47,Math.atan2(dir*speed,.075*Math.sin(t)),this.looks[i],
+          {phase:(Math.asin(Math.sin(t))+Math.PI/2)*12*Math.PI*dir/(kitStep(0)*this.looks[i].scale),
+            stride:Math.min(1,Math.abs(speed)*3),hop:0,sitting:false,carrying:false,
+            umbrella:this.g.street.raining,groceryBasket:i%4===0});
+      }
     }
     let stop=-1;
     for(const [i,x] of this.markets.entries()){

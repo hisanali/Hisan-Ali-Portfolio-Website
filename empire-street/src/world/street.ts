@@ -1,3 +1,7 @@
+import {ridgeInn} from '../gfx/ridge-inn';
+import {airfieldBuildings} from '../gfx/airport-architecture';
+import {southLinks} from '../config/southside';
+import {sakura} from "./sakura";
 import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {skyLife} from './sky-life';
 import {cityBlock} from '../gfx/city-block';
@@ -144,7 +148,7 @@ const TERRAZZO = 0xf1e4e8;
 const TERRAZZO_D = 0xe2cfd5;
 const TARMAC = 0x737a87;
 
-interface Traffic { mesh: THREE.Mesh; x: number; speed: number; bounds: AABB }
+interface Traffic { velocity:number; mesh: THREE.Mesh; x: number; speed: number; bounds: AABB }
 interface RoadUser { x: number; z: number; passenger: boolean }
 
 function carBounds(x: number, z: number): AABB {
@@ -169,7 +173,7 @@ export const FAR_LOTS: [number, number][] = BUSINESSES.filter((b) => b.side === 
 /** Does [a, c] overlap a lot across the road, widened by `pad`? */
 const onFarLot = (a: number, c: number, pad = 0) => FAR_LOTS.some(([x0, x1]) => c > x0 - pad && a < x1 + pad);
 
-const southLinks=Array.from({length:9},(_,i)=>275+40*i);
+
 const inSouthLink=(x:number,margin=0)=>southLinks.some(a=>Math.abs(a-x)<3.3+margin);
 const coastOpenings: [number,number][] = BEACH_ACCESSES.map(({x,halfWidth}) => {
   const lip = x === BEACH_LANE ? beachLaneWidth(ROAD.near) : halfWidth + .52;
@@ -193,7 +197,7 @@ const KERB_CLEAR: [number, number][] = (() => {
 })();
 const kerbClear = (x: number, r: number) => !KERB_CLEAR.some(([a, c]) => x + r > a && x - r < c);
 /** Where the zebra crossings are: in front of the first street's plaza and at every district gate. */
-const CROSSINGS = [...gardenGates, ...GATES.map((g) => g.x)];
+export const CROSSINGS = [...gardenGates, ...GATES.map((g) => g.x)];
 
 type StreetSpan = [number, number];
 
@@ -221,6 +225,11 @@ const bayCentre = (index: number) => -0.4 + index * BAY_LENGTH;
 const HALF_BAY = .5 * BAY_LENGTH;
 const canPark = (x: number) => !PARKING_CLEAR.some(([a, b]) => x + HALF_BAY > a - 0.3 && x - HALF_BAY < b + 0.3);
 
+export const streetBays:number[]=[];
+for(let i=-12;bayCentre(i)+HALF_BAY<GROUND_END;i++){
+  if(canPark(bayCentre(i)))streetBays.push(bayCentre(i));
+}
+
 /** Level kerbs at crossings and vehicle entrances. The dropped section slopes down to the asphalt. */
 function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
   let from = -80;
@@ -241,6 +250,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 }
 
 export class Street {
+  readonly streetSeats:{x:number;stop:boolean}[]=[];
   readonly northBlocks:{x:number;z:number;w:number;h:number}[]=[];
   readonly carTrees:AABB[]=[];
   private trunk(x:number,z:number) {
@@ -289,7 +299,8 @@ export class Street {
   private tickerLine = '';
 
   private signals: {x:number, lenses:THREE.Mesh[], stop:boolean}[]=[];
-  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void) {
+  private crossing: ReturnType<typeof sakura>;
+  constructor(private stage: Stage, private playGardenNote: (frequency: number) => void, crossingSound:(phase:number,volume:number)=>void) {
     this.gardenVisit = new ParkingVisit(stage.scene,true,70);
     this.bakeryVisit = new ParkingVisit(stage.scene,false,bayCentre(11));
     this.trackRoadVehicle(this.gardenVisit.car);
@@ -300,20 +311,21 @@ export class Street {
     this.buildSea();
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
-    buildRidge(stage.scene, this.obstacles);
+    buildRidge(stage.scene, this.obstacles,stage.roadWetness);
     this.birds=skyLife(stage.scene);
-    this.scenery=highlands(stage.scene,this.obstacles);
+    this.scenery=highlands(stage.scene,this.obstacles,stage.roadWetness);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
     this.buildCollision();
     eastDistrict(stage.scene,this.obstacles,stage.roadWetness);
+    this.crossing=sakura(stage.scene,this.obstacles,crossingSound);
     for (let i = 0; i < 4; i++) {
       const mesh = M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
       mesh.add(vehicleLamps('car', 0.01));
       const x = -30 + i * 42;
-      const t = { mesh, x, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
+      const t = { mesh, x, velocity:0, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
       this.roadVehicles.push(t.bounds);
       mesh.position.set(t.x, -0.12, ROAD.westbound);
       this.traffic.push(t);
@@ -418,7 +430,7 @@ export class Street {
       stroke(-0.26, 0, 0, 0); stroke(0, 0, 0.14, -0.17); stroke(0.14, -0.17, 0.26, 0);
       stroke(-0.09, -0.15, 0.14, -0.17); stroke(0.14, -0.17, 0.12, -0.24);
     }
-    kerb(b, ROAD.far - .15, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right]]);
+    kerb(b, ROAD.far - .15, -1, [...CROSSWALKS, [gardenBay.left, gardenBay.right], ...southLinks.map((x):StreetSpan=>[x-3,x+3])]);
     buildGardenAccess(b, paving);
     this.garden = gardenLife(this.stage.scene, paving);
     const parkingSign = signMesh('GARDEN PARKING', '#24594f', '#fff4cd', 2.5, .78);
@@ -465,17 +477,30 @@ export class Street {
         return mesh;
       });
       this.signals.push({x:c,lenses,stop:false});
-      for (let z = ROAD.near + .55; z < ROAD.far - .28; z += .89) q.box(2.8, 0.008, 0.42, paint, c, -0.114, z);
-      q.box(0.2, 0.006, 2.5, paint, c - 2.55, -0.114, ROAD.eastbound);
-      q.box(0.2, 0.006, 2.05, paint, c + 2.55, -0.114, ROAD.westbound);
+      // Tactile pads belong on the level landings, clear of the kerb ramps.
+      for(const side of [-1,1]){
+        const landing=side<0?ROAD.near-.38:ROAD.far+.38;
+        q.box(2.62,.014,.59,0xc99148,c,.003,landing);
+        for(let col=-7;col<=7;col++)for(const row of [-1,0,1])
+          q.cyl(.031,.041,.013,0xf5c477,c+col*.172,.017,landing+row*.17,{seg:6});
+        const lane=side<0?ROAD.eastbound:ROAD.westbound;
+        q.box(.25,.007,2.91,paint,c+side*2.55,-.114,lane);
+        // Direction chevrons upstream of the stop line.
+        const approach=c+side*7;
+        if(!CROSSINGS.some(other=>Math.abs(approach-other)<4)&&!inSouthLink(approach,2)){
+          q.box(1.58,.006,.134,paint,approach+side*.24,-.114,lane);
+          for(const wing of [-1,1])
+            q.box(.89,.005,.14,paint,approach-side*.24,-.112,lane+wing*.227,{ry:-side*wing*.56});
+        }
+      }
+      for(let z=ROAD.near+.58;z<ROAD.far-.34;z+=.89)
+        q.box(2.8,.008,.42,paint,c,-.114,z);
     }
     for (let x = -76; x < GROUND_END - 2; x += 5.2) {
       if (CROSSINGS.some(c => Math.abs(c - x) < 3.8)) continue;
-      at(x).box(2.15, 0.005, 0.13, 0xe6bf77, x, -0.115, ROAD.centre);
+      at(x).box(2.15, 0.005, 0.13, 0xdabb7f, x, -0.115, ROAD.centre);
     }
-    for (let i = -12; bayCentre(i) + HALF_BAY < GROUND_END; i++) {
-      const x = bayCentre(i);
-      if (!canPark(x)) continue;
+    for (const x of streetBays) {
       const q = at(x);
       // Short L-shaped corners leave more of the kerb visible than a full white grid.
       for (const side of [-1, 1]) {
@@ -529,7 +554,7 @@ export class Street {
     }
     b.box(0.2, 0.16, 12.6, 0xe8e2d2, dw.x0 - 0.1, 0, -6.3);
     // far west, past the home plot
-    M.backdropBuilding(b.push(-49, 0, -6.5), 12, 6.5, 11, 0xf2c6a0, 4); b.pop();
+    ridgeInn(b,this.stage.scene);
     this.add(b);
   }
 
@@ -651,11 +676,13 @@ export class Street {
       if (inSouthLink(x,3.6)||onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
       if (stop) {
+        this.streetSeats.push({x:x-.42,stop:true});
         this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
         this.obstacles.push({ x0: x-1.78, x1: x+1.78, z0: 15.47, z1: 15.56 },
           { x0: x-1.48, x1: x+.59, z0: 15.02, z1: 15.43 });
       }
       else for (const bx of [x, x + 2.4]) {
+        if(bx===x)this.streetSeats.push({x:bx,stop:false});
         M.bench(b.push(bx, 0, 15.25, Math.PI)); b.pop();
         this.obstacles.push({ x0: bx-.9, x1: bx+.9, z0: 14.98, z1: 15.52 });
       }
@@ -1414,24 +1441,10 @@ export class Street {
     this.stage.scene.add(windsock.group); this.windsock = windsock.sock;
     b.box(37,.06,18,0x747e82,ax1+48,-.19,-88);
     const tx = ax1 + 26, tz = -88;
-    b.cyl(1.4, 1.8, 16, 0xe9edf2, tx, -0.16, tz, { seg: 14 });
-    b.cyl(2.6, 1.6, 0.8, 0xe9edf2, tx, 15.8, tz, { seg: 14 });
-    b.cyl(2.7, 2.7, 2.2, 0x6fb6dc, tx, 16.6, tz, { seg: 14 });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      b.box(0.12, 2.2, 0.12, 0x39404d, tx + Math.cos(a) * 2.68, 16.6, tz + Math.sin(a) * 2.68);
-    }
-    b.cyl(2.9, 2.9, 0.4, 0x39404d, tx, 18.8, tz, { seg: 14 });
-    b.cyl(0.08, 0.08, 2.4, 0xdfe3ea, tx, 19.2, tz, { seg: 6 });
+    airfieldBuildings(this.stage.scene,b,glow,tx,tz);
     glow.sphere(0.2, 0xff5a4a, tx, 21.7, tz, { seg: 8 });
     runway.halo(tx, 21.7, tz, 1.4, 0xff5a4a, 1.0);
     this.stage.scene.add(runway.build());
-    glow.box(3.6, 1.2, 0.05, 0xffe9a8, tx, 17.0, tz+2.7);
-    const hx = ax1 + 52, hz = -89;
-    b.box(22, 8.5, 14, 0xc9ced6, hx, -0.16, hz);
-    b.box(22.4, 1.6, 14.4, 0xb5bcc6, hx, 8.2, hz, { r: 0.6 });
-    b.box(16, 7, 0.1, 0x5a6472, hx, -0.16, hz+7.05);
-    for (let i = 1; i < 6; i++) b.box(0.12, 7, 0.14, 0x9aa4b0, hx - 8 + i * (16 / 6), -0.16, hz+7.1);
     // the far end: a multi-storey car park across the end of the street
     const ex = 539.5;
     b.box(12, 0.5, 12, TERRAZZO_D, ex, 0, -6.5);
@@ -1481,7 +1494,10 @@ export class Street {
       { x0: WORLD_X0-3, x1: SEAFRONT.left, z0: -135, z1: -68 },
       { x0: SEAFRONT.right, x1: 620, z0: -135, z1: -68 },
       { x0: WORLD_X0-3, x1: -60, z0: 49, z1: 215 },
-      { x0: -60, x1: 620, z0: 83, z1: 215 },
+      { x0: -60, x1: -43, z0: 83, z1: 215 },
+      { x0: 55, x1: 620, z0: 83, z1: 215 },
+      { x0: -43, x1: 55, z0: 115, z1: 215 },
+      ...[-1,1].map(s=>({x0:6+s*41-8,x1:6+s*41+8,z0:96,z1:115})),
       { x0: 620, x1: WORLD_END+3, z0:-135, z1:-130 },
       { x0: 620, x1: WORLD_END+3, z0:210, z1:215 },
       { x0:533.5,x1:545.5,z0:-12.5,z1:-.5 },
@@ -1540,9 +1556,11 @@ export class Street {
     this.plough = x;
   }
 
+  homeVehicleBlocked?: (next:Body,from?:Body)=>boolean;
   homeCarLimit?: (x: number) => number;
 
   update(dt: number, playerX: number, rider?: RoadUser, friends?: readonly RoadUser[], seconds=this.fountain.time.value) {
+    this.crossing(seconds,rider,friends);
     this.birds(seconds,playerX,rider?.z??0,this.stage.night,this.raining);
     this.scenery(seconds,playerX,rider?.z??0);
     this.updateHighway?.(dt,playerX,rider,friends);
@@ -1582,8 +1600,10 @@ export class Street {
     for (const t of this.traffic) {
       if (t.x >= playerX - reach && t.x <= playerX + 2*reach) continue;
       while (this.traffic.some(other => other !== t && Math.abs(other.x-entry)<7) ||
+        this.homeVehicleBlocked?.(meshBody(t.mesh,entry,ROAD.westbound,t.mesh.rotation.y)) ||
         this.blocksVehicle(meshBody(t.mesh,entry,ROAD.westbound,t.mesh.rotation.y),undefined,t.mesh,t.bounds)) entry += 9;
       t.x = entry;
+      t.velocity=0;
       t.speed = 5 + Math.random() * 3;
       entry += 14 + Math.random() * 10;
     }
@@ -1595,15 +1615,22 @@ export class Street {
       limit = Math.max(limit, yieldingLimit(t.x, rider));
       if (friends) for (const friend of friends) limit = Math.max(limit, yieldingLimit(t.x, friend));
       for(const s of this.signals) if(s.stop && t.x>=s.x+4.55) limit=Math.max(limit,s.x+4.55);
-      const speed=Math.min(t.speed,Math.sqrt(8*Math.max(0,t.x-limit)));
-      const proposedX = Math.min(t.x, Math.max(t.x - speed * dt, limit));
-      const next = meshBody(t.mesh,proposedX,ROAD.westbound,t.mesh.rotation.y);
-      if (!this.blocksVehicle(next,boxBody(t.bounds),t.mesh,t.bounds)) t.x = proposedX;
+      const target=Math.min(t.speed,Math.sqrt(8*Math.max(0,t.x-limit)));
+      const old=t.velocity;
+      t.velocity=Math.min(target,old+3*dt);
+      const from=meshBody(t.mesh,t.x,ROAD.westbound,-Math.PI/2);
+      const blocked=(step:number)=>{
+        const next={...from,x:from.x-step};
+        return this.blocksVehicle(next,from,t.mesh,t.bounds)||this.homeVehicleBlocked?.(next,from);
+      };
+      // Service vehicles can turn across the lane between two traffic ticks.
+      if(t.velocity>0 && blocked(t.velocity*dt+(old===0?1.1:.62)))t.velocity=0;
+      t.x-=Math.min(t.velocity*dt,Math.max(0,t.x-limit));
       t.bounds.x0 = t.x - 1.85;
       t.bounds.x1 = t.x + 1.85;
       ahead = t.x;
       sweepGlass(t.mesh,this.raining && Math.abs(playerX-t.x)<45,seconds);
-      setCarSignals(t.mesh,false,1-speed/t.speed);
+      setCarSignals(t.mesh,false,t.velocity<old || t.velocity===0 ? 1 : 0);
       placeRoadCar(t.mesh,t.x,ROAD.westbound,-Math.PI/2);
     }
   }

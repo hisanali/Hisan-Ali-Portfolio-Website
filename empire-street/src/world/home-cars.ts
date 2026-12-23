@@ -2,6 +2,7 @@ import { SEAFRONT, COAST_OFFSET } from '../config/coast';
 import {promenadePalms,isBoat,landing,sea,cays} from '../config/marina';
 import {vessel} from './marina';
 import {modelFor} from '../config/motors';
+import {cabin,steeringWheel as rim} from '../gfx/car-seats';
 import {carGeometry} from '../gfx/models';
 import {Builder} from '../gfx/builder';
 import { sweepGlass } from '../gfx/wipers';
@@ -61,6 +62,7 @@ function alloyWheels(sport:boolean) {
 }
 
 interface Car extends HomeCarState {
+  spokes?: THREE.Mesh;
   wheels?: ReturnType<typeof alloyWheels>;
   finish?:number;
   owner: number;
@@ -129,6 +131,7 @@ export class HomeCars {
   private cars = new Map<number, Car>();
   private baysDirty = true;
   private speed = 0;
+  private stoppedDirection = 0;
   dashboard:Dashboard;
   private steering = 0;
   private reversing = false;
@@ -329,6 +332,18 @@ export class HomeCars {
       car.wheels=alloyWheels(model.bay==='veloRS');
       mesh.add(car.wheels.rims);
     }
+    if(!isBoat(bay)&&(kind==='car'||kind==='taxi')){
+      const b=new Builder();
+      b.box(.319,.033,.028,0x252833,0,-.016,0,{r:.009});
+      b.box(.041,.155,.027,0x252833,0,-.155,0,{r:.01});
+      for(const side of [-1,1]) b.box(.068,.012,.006,0xb5bcc3,side*.094,-.006,-.015);
+      b.box(.031,.009,.005,0xf4c758,0,.133,-.022);
+      car.spokes=b.mesh();
+      car.spokes.name='steering-spokes';
+      car.spokes.position.set(-cabin.side,rim.y,rim.z);
+      car.spokes.rotation.x=rim.tilt;
+      mesh.add(car.spokes);
+    }
     car.lights=0;
     car.trim=fittings(car);
     if(!isBoat(bay))mesh.add(car.trim);
@@ -449,6 +464,7 @@ export class HomeCars {
       this.place(driver, c, 'driver');
       if (this.mine(owner)) {
         this.speed = 0;
+        this.stoppedDirection = 0;
         this.steering = 0;
         this.reversing = false;
       }
@@ -495,6 +511,13 @@ export class HomeCars {
     p.carSeat = seat;
     p.seatIndex=index;
     p.seatSlope=ridgeSlope(c.x);
+    if(seat==='driver' && c.spokes){
+      const travel=(c.x-c.mesh.position.x)*Math.sin(c.rot)+(c.z-c.mesh.position.z)*Math.cos(c.rot);
+      const keyboard=this.mine(c.owner)&&this.game.stage.behind&&(this.game.input.keyboardTravel||this.steering!==0);
+      const curvature=Math.abs(travel)>.001&&Math.abs(travel)<5?Math.sin(c.rot-c.mesh.rotation.y)/travel:0;
+      const turn=keyboard?-this.steering*.34:THREE.MathUtils.clamp(Math.atan(2.31*curvature),-.34,.34);
+      p.wheelAngle=c.spokes.rotation.z=-turn*1.85;
+    }else p.wheelAngle=0;
     const kind = vehicleKind(c.bay);
     p.seatForward = {car:0, taxi:0, bus:1.78, truck:2.17, van:1.28, pickup:.75}[kind];
     p.cycling = false;
@@ -653,6 +676,19 @@ export class HomeCars {
       this.request('park', c);
       return true;
     }
+    // A held pedal must not keep restarting the motor against the same bumper.
+    // Probe ahead only in the blocked direction so reverse remains immediate.
+    if (this.stoppedDirection && Math.sign(target)!==this.stoppedDirection) this.stoppedDirection=0;
+    if (!isBoat(c.bay) && Math.abs(this.speed)>.0001) {
+      const direction=Math.sign(this.speed);
+      const probe=direction*(Math.abs(this.speed)*dt+(this.stoppedDirection?.68:.24));
+      const next=vehicleBody({...c,x:c.x+Math.sin(heading)*probe,z:c.z+Math.cos(heading)*probe,rot:heading});
+      const from=vehicleBody(c);
+      if(this.game.street.blocksVehicle(next,from)||this.blocksVehicle(next,from,c.owner)){
+        this.stoppedDirection=direction;
+        this.speed=0;
+      }else this.stoppedDirection=0;
+    }
     const distance = this.speed * dt;
     if (Math.abs(distance) > 0.00001) {
       const x = c.x + Math.sin(heading) * distance,
@@ -678,7 +714,7 @@ export class HomeCars {
       }
     }
     const turn=steer || Math.sin(startRot-c.rot)/dt*Math.sign(this.speed);
-    if(!isBoat(c.bay))this.dashboard.tick(c,dt,Math.hypot(c.x-startX,c.z-startZ),this.speed,turn,input.braking || braking && Math.abs(this.speed)>.2);
+    if(!isBoat(c.bay))this.dashboard.tick(c,dt,Math.hypot(c.x-startX,c.z-startZ),this.speed,turn,!!this.stoppedDirection || input.braking || braking && Math.abs(this.speed)>.2);
     this.place(p, c, 'driver');
     p.vx = Math.sin(c.rot) * this.speed;
     p.vz = Math.cos(c.rot) * this.speed;
@@ -729,8 +765,11 @@ export class HomeCars {
   trafficLimit(x: number) {
     let limit = -Infinity;
     for (const c of this.cars.values()) {
-      if (c.mesh.visible && Math.abs(c.z - ROAD.westbound) < 2.45 && c.x <= x)
-        limit = Math.max(limit, Math.min(x, c.x + 4.2));
+      if (!c.mesh.visible || isBoat(c.bay) || c.x>x || x-c.x>24) continue;
+      const {length,width,rot}=vehicleBody(c);
+      const sin=Math.abs(Math.sin(rot)),cos=Math.abs(Math.cos(rot));
+      if (Math.abs(c.z-ROAD.westbound)<.99+width*cos+length*sin)
+        limit=Math.max(limit,c.x+length*sin+width*cos+2.75);
     }
     return limit;
   }
@@ -789,6 +828,7 @@ export class HomeCars {
           }
         }
       }
+      if(!c.driving&&c.spokes)c.spokes.rotation.z=0;
       if(c.wheels){
         const dx=c.x-c.mesh.position.x, dz=c.z-c.mesh.position.z;
         const travel=dx*Math.sin(c.rot)+dz*Math.cos(c.rot);

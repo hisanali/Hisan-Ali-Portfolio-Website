@@ -12,6 +12,7 @@ export const eastRoutes=[
   'M620 29 H640', 'M620 53 H640',
 ];
 export const eastPlaces={
+  sakura:{x:6,z:86,name:'Sakura Crossing'},
   'lantern-yard':{x:750,z:127.4,name:'Lantern Yard'},
   marina:{x:871,z:55,name:'Azure Marina'},
   'motors':{x:747,z:50.3,name:'Aurel Motors'},
