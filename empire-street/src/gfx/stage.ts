@@ -316,6 +316,8 @@ export class Stage {
   private lastStreetZ = NaN;
   private lookX = 0;
   private lookZ = 0;
+  private guideX = 0;
+  private guideZ = 0;
 
   // Track translation directly. Smooth only the look-ahead, including when reversing.
   private trackStreet(x:number,z:number,dt:number,y:number) {
@@ -324,7 +326,7 @@ export class Stage {
     this.lastStreetZ=z;
     const travel=Math.hypot(dx,dz);
     if(!Number.isFinite(travel) || travel>Math.max(2,dt*50)){
-      this.lookX=this.lookZ=0;
+      this.guideX=this.guideZ=this.lookX=this.lookZ=0;
       this.focus.set(x,0,z);
       this.focusY=y;
       return;
@@ -335,9 +337,15 @@ export class Stage {
     const distance=span*(.18+.13*THREE.MathUtils.smoothstep(speed,5,17))
       *THREE.MathUtils.smoothstep(speed,.15,3);
     const scale=distance/Math.max(.00001,travel);
-    const ease=1-Math.exp(-dt*(speed<.15?3:5));
-    this.lookX+=(dx*scale-this.lookX)*ease;
-    this.lookZ+=(dz*scale-this.lookZ)*ease;
+    // Two cascaded exponential filters, integrated together for a constant
+    // target over this frame. A reversal ramps in without swinging past it.
+    const step=dt*(speed<.15?6:10);
+    const decay=Math.exp(-step);
+    const tx=dx*scale,tz=dz*scale;
+    this.lookX=tx+decay*(this.lookX-tx+step*(this.guideX-tx));
+    this.lookZ=tz+decay*(this.lookZ-tz+step*(this.guideZ-tz));
+    this.guideX=tx+decay*(this.guideX-tx);
+    this.guideZ=tz+decay*(this.guideZ-tz);
     this.focus.set(x+this.lookX,0,z+this.lookZ);
     // Follow the road surface at the framing point without pitching the camera.
     // Ignore abrupt drops beyond the guardrails and retain the rider's ground offset.

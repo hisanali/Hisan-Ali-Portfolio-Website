@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {bends,passes,rows,peakY,ridgeHeight as h} from '../config/ridge';
+import {bends,passes,rows,peakY,scenicRoad,ridgeHeight as h} from '../config/ridge';
 import {Builder,MAT} from '../gfx/builder';
 import {relief} from '../gfx/alpine-relief';
 import {spruce} from '../gfx/understory';
@@ -10,16 +10,31 @@ import type {AABB} from './nav';
 
 const stone=0x877e74,cream=0xffedc7,oak=0x865139,iron=0x283c44,teal=0x13605b,rust=0xb9472c;
 const span=(x:number,z:number)=>Math.max(0,Math.min(1,(23-Math.abs(x+544))/5,(10-Math.abs(z+132))/4));
+// Distance to the actual polylines, including the insides of all twelve turns.
+function roadDistance(x:number,z:number){
+  const road=scenicRoad();
+  let best=32*32;
+  for(let i=1;i<road.length;i++){
+    const [a,b]=road[i-1],[c,d]=road[i];
+    if(x<Math.min(a,c)-32||x>Math.max(a,c)+32||z<Math.min(b,d)-32||z>Math.max(b,d)+32)continue;
+    const dx=c-a,dz=d-b;
+    const t=THREE.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1);
+    best=Math.min(best,(x-a-t*dx)**2+(z-b-t*dz)**2);
+  }
+  return Math.sqrt(best);
+}
 function hillside(scene:THREE.Scene){
   // Match the lane planes through the full shoulder. Steeper slopes start beyond the rail.
   const pos:number[]=[],rgb:number[]=[],indices:number[]=[];
-  const color=new THREE.Color();
+  const color=new THREE.Color(),granite=new THREE.Color(stone),frost=new THREE.Color(0xe5ede6);
   const stride=221;
   for(let j=0;j<=95;j++)for(let i=0;i<stride;i++){
     const x=-640+2*i,z=-44-2*j,y=h(x,z);
-    const cliff=Math.abs(h(x,z+1)-h(x,z-1))>.9;
+    const steep=THREE.MathUtils.smoothstep(Math.abs(h(x,z+1)-h(x,z-1)),.42,2.3);
     const valley=span(x,z);
-    color.set(cliff?stone:y>70?0x809377:0x699453).multiplyScalar(.93+.07*Math.cos(i*2.6+j*.7));
+    color.set(y>70?0x809377:0x699453).lerp(granite,steep);
+    color.lerp(frost,THREE.MathUtils.smoothstep(y+2.4*Math.sin(i*.34)+Math.cos(j),78,86)*.65*(1-steep));
+    color.multiplyScalar(.94+.06*Math.cos(i*2.6+j*.7));
     pos.push(x,y-.14-12*valley-21*Math.max(0,(-226-z)/8),z);rgb.push(color.r,color.g,color.b);
     if(i&&j){const k=j*stride+i;indices.push(k-stride-1,k-stride,k,k-stride-1,k,k-1)}
   }
@@ -27,7 +42,7 @@ function hillside(scene:THREE.Scene){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geo.setIndex(indices);geo.computeVertexNormals();
-  const ground=new THREE.Mesh(geo,MAT.solid);ground.receiveShadow=true;scene.add(ground);
+  const ground=new THREE.Mesh(geo,MAT.solid);ground.name='Pass hillside';ground.receiveShadow=true;scene.add(ground);
 }
 
 export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
@@ -40,8 +55,8 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
     panel.position.set(x,y+2.1,z);panel.rotation.y=yaw;scene.add(panel);
     for(const side of [-1,1])b.box(.14,2.36,.14,oak,x+Math.cos(yaw)*side*w*.36,y-.18,z-Math.sin(yaw)*side*w*.36);
   }
-  sign('PINE PASS','6 BENDS   /   CLOUD PEAK',-251,-13,0,4.7);
-  sign('SUNSET VALLEY','LAKE ROAD   /   CLOUD PEAK',-605,-11,0,4.6,'#923f2b');
+  sign('PINE PASS','6 BENDS   /   CLOUD PEAK',-253,-13,0,4.7);
+  sign('SUNSET VALLEY','LAKE ROAD   /   CLOUD PEAK',-603,-11,0,4.6,'#923f2b');
   for(const {x,z,r,side,index,pass} of bends){
     const point=(a:number,d:number)=>({x:x+side*(r+d)*Math.sin(a),z:z+(r+d)*Math.cos(a)});
     for(let i=0;i<24;i++){
@@ -69,8 +84,9 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
   }
   // Soft silhouettes on the distant rim. Keep them outside both road corridors.
   for(let i=0;i<18;i++){
-    const x=-446+Math.sin(i*2.79)*16,z=-75-i*6.1;
-    relief(b,x,h(x,z)-6,z,9+Math.cos(i*2)*2,15+8*Math.sin(i*4)**2,9,i%3===1);
+    const x=-432+Math.sin(i*2.79)*6,z=-75-i*6.1;
+    const radius=Math.min(roadDistance(x,z)-7,10+Math.cos(i*2)*2);
+    if(radius>3)relief(b,x,h(x,z)-6,z,radius,13+9*Math.sin(i*4)**2,radius,i%3===1);
   }
   // Terraced pine belts, roadside masonry and an open line of sight at each apex.
   for(let side=0;side<2;side++)for(let i=1;i<=6;i++){
@@ -102,6 +118,15 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
       if(j%3===0)spruce(b,x,base-.1,z+1,1+Math.sin(j)**2*.5);
     }
   }
+  // Break up the long summit cut with granite shelves and wind-shaped tree groups.
+  for(let i=0;i<62;i++){
+    const x=-584+5.1*i,z=-195+Math.sin(i*2.31)*1.3;
+    if(roadDistance(x,z)<9)continue;
+    const base=h(x,z);
+    b.sphere(3.4,i%3?0x817e74:0x777a72,x,base-.8,z,
+      {sx:1.23,sy:.85+.55*Math.cos(i)**2,sz:.83,seg:7,rings:5});
+    if(i%4!==0&&roadDistance(x,z-2)>8)spruce(b,x,h(x,z-2)-.45,z-2,.84+.57*Math.sin(i)**2);
+  }
   // An open-sided stone avalanche gallery with amber lamps on Pine Pass.
   for(let i=0;i<=6;i++){
     const x=-336+i*4,y=h(x,-108);
@@ -120,7 +145,7 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
   for(let i=-2;i<=2;i++){
     const x=-544+i*9,y=h(x,-132);
     for(const s of [-1,1]){
-      b.box(1.17,13,1.16,stone,x,y-13,-132+s*3.86);
+      b.box(1.17,12.65,1.16,stone,x,y-13,-132+s*3.86);
       b.box(.17,1,.17,iron,x,y,-132+s*5.1);
       b.box(9.2,.12,.16,iron,x,y+.9,-132+s*5.1,{rz:Math.atan((h(x+4,-132)-h(x-4,-132))/8)});
     }
@@ -152,8 +177,9 @@ export function buildPass(scene:THREE.Scene,obstacles:AABB[]){
   // Broken granite shoulders at the two lower gateways, away from both carriageways.
   for(const x of [-244,-612])for(let i=-4;i<=4;i++){
     const px=x+i*3.8,z=-72+Math.sin(3*i);
+    if(roadDistance(px,z)<12)continue;
     relief(b,px,h(px,-60)-1,z,6,8+4*Math.cos(i*4),5.4,false);
-    spruce(b,px,h(px,-60)-.16,-66.8+.7*Math.sin(i),1.05+.4*Math.cos(i)**2);
+    if(roadDistance(px,-68)>8)spruce(b,px,h(px,-60)-.16,-68,1.05+.4*Math.cos(i)**2);
   }
   // Cascade on the uphill side of the viaduct. The lower run disappears
   // into the gorge, while the lip stays visible at driver eye height.
@@ -192,8 +218,8 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
  sign:(name:string,sub:string,x:number,z:number,yaw:number,w?:number,color?:string)=>void){
   const y=peakY;
   sign('CLOUD PEAK','CITY OVERLOOK   /   SKY CAFÉ',-426,-213,0,6);
-  sign('SUNSET VALLEY','DOWN TO FIR LAKE',-456,-213,Math.PI/2,5,'#91392a');
-  sign('PINE PASS','DOWN TO EMPIRE STREET',-397,-213,-Math.PI/2,5);
+  sign('SUNSET VALLEY','DOWN TO FIR LAKE',-456,-215,Math.PI/2,5,'#91392a');
+  sign('PINE PASS','DOWN TO EMPIRE STREET',-397,-215,-Math.PI/2,5);
   b.box(65,.15,15,0xb7a990,-426,y-.18,-218.5);
   b.box(27,.18,9,0x505666,-405,y-.19,-216);
   for(let i=0;i<9;i++)b.box(.11,.02,5,cream,-417+i*3,y,-217);
@@ -214,6 +240,23 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
     block(x,-222,2.35,.66);
     b.cyl(.06,.16,1.28,iron,x+1.9,y,-224);
     b.cyl(.18,.09,.68,0xe9ac51,x+1.9,y+1.31,-224,{rx:1.76});
+  }
+  // Alpine garden frames the view without crossing the telescope or bench sightlines.
+  for(const side of [-1,1]){
+    const x=-426+side*10.4;
+    for(const z of [-224,-217]){
+      b.box(1.08,.44,2.5,oak,x,y,z);
+      b.box(1.14,.1,2.56,iron,x,y+.41,z);
+      for(let j=-3;j<=3;j++){
+        b.sphere(.34,0x37654f,x,y+.55,z+j*.32,{seg:6});
+        b.sphere(.14,j%2?0xdf885e:0xffefbc,x+.18*Math.sin(j),y+.82,z+j*.32,{seg:5});
+      }
+      block(x,z,1.08,2.5);
+    }
+    for(let j=0;j<4;j++){
+      const px=x+side*(1.8+j*1.36);
+      spruce(b,px,y-.3,-225+Math.sin(j),.73+.5*Math.cos(j)**2);
+    }
   }
   // Timber café with serving hatch, pitched metal roof and sheltered tables.
   const cx=-450;
@@ -303,8 +346,21 @@ function overlook(scene:THREE.Scene,b:Builder,night:NightBuilder,block:(x:number
     const a=i*Math.PI/9;
     glow.box(.2,.2,.19,0xffaa55,mapX(-69)+1.45*Math.sin(a),1.62+1.45*Math.cos(a),3);
   }
+  // Stagger the skyline in depth and soften the far crags with atmospheric colour.
+  const distant=new Builder();
+  for(let i=0;i<13;i++){
+    const x=-90+i*15;
+    relief(distant,x,-4,-39+3*Math.sin(i),20,14+15*Math.cos(i*2.13)**4,16);
+  }
+  const far=distant.mesh(new THREE.MeshLambertMaterial({vertexColors:true,fog:false}),false);
+  const colors=far.geometry.getAttribute('color'),tone=new THREE.Color(),mist=new THREE.Color(0x95b7d4);
+  for(let i=0;i<colors.count;i++){
+    tone.fromBufferAttribute(colors,i).lerp(mist,.42);
+    colors.setXYZ(i,tone.r,tone.g,tone.b);
+  }
+  vista.add(far);
   for(let i=0;i<19;i++){
-    relief(city,-81+i*9,-3,-24-5*Math.cos(i),16,8+15*Math.sin(i*4.3)**4,13);
+    relief(city,-81+i*9,-3,-24-5*Math.cos(i),16,7+8*Math.sin(i*4.3)**4,13,i%3===0);
     relief(city,-78+i*9,-2,-17-3*Math.cos(i),10,4+5*Math.sin(i*7)**4,7,false);
   }
   // The waterfront has a curved strand, a planted quay and three piers.
