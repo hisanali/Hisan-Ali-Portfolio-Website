@@ -4,7 +4,9 @@ import { rockMap, sandMap, coralMap, brainMap, causticMap } from './js/textures.
 import { shared, makeBackdrop } from './js/water.js?v=1';
 import { makeTerrain, makeReef, cull } from './js/scenery.js?v=1';
 import { makeWreck, makeLift } from './js/wreck.js?v=1';
-import { makeSub, makeFinds } from './js/sub.js?v=1';
+import { makeSub, makeFinds } from './js/sub.js?v=2';
+import { makePilot } from './js/pilot.js?v=1';
+import { loadPerson } from '/templates/lib/person.js?v=1';
 import { makeFauna } from './js/fauna.js?v=1';
 import { makeSnow, Bubbles } from './js/drift.js?v=1';
 import { Sound } from './js/sound.js?v=1';
@@ -26,6 +28,7 @@ const setState = s => { state = s; body.dataset.state = s; for (const id of ['pa
 const pause = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); });
 async function build() {
   const step = async (n, label) => { $('load-bar').style.transform = `scaleX(${n})`; text('load-text', label); await pause(); };
+  const person = loadPerson().catch(() => loadPerson()).catch(e => { console.error(e); return null; });
   await step(0.05, 'Filling the sea'); renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: high || coarse, powerPreference: 'high-performance', preserveDrawingBuffer: debug }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(56, 1, 0.12, 460); ratio = +query.get('ratio') || Math.min(devicePixelRatio || 1, high ? 1.75 : 1.35); resize();
   world = buildWorld(high ? 1.5 : 2); shared.uCaustic.value = causticMap(high ? 512 : 256); const half = new Uint16Array(world.light.length); for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(world.light[i]); const wt = new THREE.DataTexture(half, world.nx, world.nz, THREE.RGBAFormat, THREE.HalfFloatType); wt.minFilter = wt.magFilter = THREE.LinearFilter; wt.needsUpdate = true; shared.uWorld.value = wt;
@@ -35,7 +38,7 @@ async function build() {
   snow = makeSnow(high ? 1500 : 750); bubbles = new Bubbles(90); backdrop = makeBackdrop(); scene.add(snow, bubbles.mesh, backdrop); cable = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)), new THREE.LineBasicMaterial({ color: 0xe8e0c8 })); cable.frustumCulled = false; cable.visible = false; scene.add(cable);
   sun = new THREE.DirectionalLight(0xfff4e0, 4.2); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(high ? 2048 : 1024, high ? 2048 : 1024); Object.assign(S.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 }); S.bias = -0.0006; S.normalBias = 0.06; S.radius = 4; scene.add(sun, sun.target); hemi = new THREE.HemisphereLight(0xcdeef0, 0x8a8468, 1.5); scene.add(hemi);
   { const g = new THREE.SphereGeometry(10, 24, 16), c = [], p = g.attributes.position; for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 10, k = smooth(-0.2, 0.95, h); c.push(lerp(0.16, 1.5, k * k), lerp(0.32, 1.7, k), lerp(0.36, 1.7, k)); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const s = new THREE.Scene(); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0.02).texture; scene.environmentIntensity = 0.35; pm.dispose(); }
-  await step(0.9, 'Checking the seals'); begin(MISSIONS[0]); step2(0); renderer.compile(scene, camera); render(); await step(1, 'Checking the seals');
+  await step(0.9, 'Checking the seals'); { const data = await person; if (data) model.board(makePilot(data)); } begin(MISSIONS[0]); step2(0); renderer.compile(scene, camera); render(); await step(1, 'Checking the seals');
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 66 : 56; camera.updateProjectionMatrix(); }
 
@@ -167,7 +170,7 @@ function hud() {
 }
 
 // ---------- Frame ----------
-function step2(dt) { follow(dt); model.pose(sub, dt, time, cockpit); backdrop.follow(camera); const px = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); snow.material.uniforms.uPx.value = bubbles.mesh.material.uniforms.uPx.value = px; snow.material.uniforms.uSub.value.set(sub.x, sub.y, sub.z, clamp(sub.speed / 3, 0.15, 1)); cull(reef.group, camera.position); const c = sun.target.position, q = 52 / 1024; c.set(Math.round((sub.x - Math.sin(sub.yaw) * 9) / q) * q, Math.round(sub.y / q) * q - 3, Math.round((sub.z - Math.cos(sub.yaw) * 9) / q) * q); sun.position.set(c.x + SUN[0] * 60, c.y + SUN[1] * 60, c.z + SUN[2] * 60); sound.update(sub, -sub.y, dt || 0.016, state === 'dive', camera.position, sub.yaw + look.yaw); }
+function step2(dt) { follow(dt); model.pose(sub, dt, time, cockpit, camera); backdrop.follow(camera); const px = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); snow.material.uniforms.uPx.value = bubbles.mesh.material.uniforms.uPx.value = px; snow.material.uniforms.uSub.value.set(sub.x, sub.y, sub.z, clamp(sub.speed / 3, 0.15, 1)); cull(reef.group, camera.position); const c = sun.target.position, q = 52 / 1024; c.set(Math.round((sub.x - Math.sin(sub.yaw) * 9) / q) * q, Math.round(sub.y / q) * q - 3, Math.round((sub.z - Math.cos(sub.yaw) * 9) / q) * q); sun.position.set(c.x + SUN[0] * 60, c.y + SUN[1] * 60, c.z + SUN[2] * 60); sound.update(sub, -sub.y, dt || 0.016, state === 'dive', camera.position, sub.yaw + look.yaw); }
 function render() { renderer.shadowMap.needsUpdate = sub.y > -62 && (high || frames % 2 === 0); frames++; renderer.render(scene, camera); if (shot) photograph(); }
 let last = 0, slow = 0, good = 0, ema = 16; const top = () => Math.min(devicePixelRatio || 1, high ? 1.75 : 1.35);
 function loop(now) { requestAnimationFrame(loop); const raw = Math.min(200, now - last), dt = Math.min(0.05, raw / 1000); last = now; if (document.hidden || query.has('hold')) return; if (state === 'dive' || state === 'over') { step(dt); step2(dt); render(); if (state === 'dive') hud(); ema += (raw - ema) * 0.05; if (!query.get('ratio')) { if (ema > 24) { good = 0; if (++slow > 50 && ratio > 0.7) { ratio = Math.max(0.7, ratio - 0.15); slow = 0; resize(); } } else { slow = 0; if (ema < 17.5 && ++good > 900 && ratio < top()) { ratio = Math.min(top(), ratio + 0.1); good = 0; resize(); } } } } }

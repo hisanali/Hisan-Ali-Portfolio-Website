@@ -5,7 +5,8 @@ import { Flight } from './js/flight.js?v=1';
 import { autopilot } from './js/pilot.js?v=1';
 import { makeSky, sunDir, SUNLIGHT } from './js/sky.js?v=1';
 import { makeSand } from './js/sand.js?v=1';
-import { makeGlider } from './js/glider.js?v=1';
+import { makeGlider } from './js/glider.js?v=2';
+import { loadPerson } from '/templates/lib/person.js?v=1';
 import { makeProps } from './js/props.js?v=1';
 import { makeAirborne } from './js/air.js?v=1';
 import { Sound } from './js/sound.js?v=1';
@@ -23,6 +24,7 @@ if (renderer) run().catch(e => { console.error(e); fail('The desert could not lo
 
 async function run() {
   const progress = p => { $('#load-bar').style.transform = `scaleX(${p})`; };
+  const person = loadPerson().catch(() => loadPerson()).catch(e => { console.error(e); return null; });
   const terrain = await buildTerrain(quality.res, progress);
   const breathe = () => new Promise(r => setTimeout(r));
 
@@ -47,12 +49,12 @@ async function run() {
       ${still ? `float shade; { const int R = ${terrain.res}; ivec2 p = ivec2(floor(vHaze.xz * ${(1 / terrain.cell).toFixed(6)} + .5)); p = ((p % R) + R) % R; float top = texelFetch(uH, p, 0).r + textureLod(uB, vHaze.xz / 4096. + ${(0.5 / terrain.res).toFixed(8)}, 0.).b; shade = smoothstep(-1.2, 1.2, vHaze.y - top); }` : 'float shade = uLit;'}`);
     if (extra) extra(s);
   }; m.customProgramCacheKey = () => (still ? 'still' : 'wing') + (extra ? extra.toString().length : ''); return m; };
-  const glider = makeGlider((m, x) => tune(false, m, x)); scene.add(glider);
+  const glider = makeGlider((m, x) => tune(false, m, x)); scene.add(glider); { const data = await person; if (data) glider.board(data); }
   const props = makeProps(scene, terrain, (m, x) => tune(true, m, x), quality), airborne = makeAirborne(scene, terrain, quality);
   progress(0.96); await breathe();
 
   // Silhouettes seen from the sun, projected on the sand by the ground shader.
-  const cast = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, vertexShader: 'void main(){ vec4 p = vec4(position, 1.);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'void main(){ gl_FragColor = vec4(1., gl_FragCoord.z, 0., 1.); }' });
+  const cast = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvoid main(){ vec3 transformed = position;\n#include <skinbase_vertex>\n#include <skinning_vertex>\nvec4 p = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'void main(){ gl_FragColor = vec4(1., gl_FragCoord.z, 0., 1.); }' });
   function caster(size, layer, half, depth, key) {
     const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.OrthographicCamera(-half, half, half, -half, 0, depth * 2); cam.layers.set(layer);
     sand.uniforms[`u${key}Map`].value = rt.texture; const m = sand.uniforms[`u${key}Mat`].value, bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);

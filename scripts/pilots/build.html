@@ -1,0 +1,66 @@
+<!doctype html><script type="module">
+// Turns the football player model into one compact, dressed, riggable person for Reef Dive and Dune Glider.
+import * as T from '/evermile/vendor/three.module.js';
+import { GLTFLoader } from '/evermile/vendor/loaders/GLTFLoader.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), key = n => n.replace(/^mixamorig:?/, '');
+const KEEP = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['Left', 'Right'].flatMap(s => ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map(b => s + b))];
+const PART = { skin: 0, hair: 1, torso: 2, sleeve: 3, trousers: 4, shoe: 5, hand: 6 };
+const { scene } = await new GLTFLoader().loadAsync('/football/media/bryce.glb'); scene.updateMatrixWorld(true);
+const bones = {}; scene.traverse(o => { if (o.isBone) bones[key(o.name)] = o; });
+const at = n => bones[n].getWorldPosition(V()), joints = KEEP.map(n => ({ n, p: at(n).toArray(), parent: (() => { let o = bones[n].parent; while (o?.isBone && !KEEP.includes(key(o.name))) o = o.parent; return o?.isBone ? KEEP.indexOf(key(o.name)) : -1; })() }));
+// Close the fingers into a grip and bake that into the hands. Palms face down in the rest pose.
+for (const side of ['Left', 'Right']) {
+  const s = side === 'Left' ? 1 : -1, turn = (name, axis, a) => { const b = bones[name]; if (!b) return; const w = b.getWorldQuaternion(new T.Quaternion()), p = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.copy(p.invert().multiply(new T.Quaternion().setFromAxisAngle(axis, a)).multiply(w)); b.updateMatrixWorld(true); };
+  const curl = V(0, 0, -s);
+  for (const [f, k] of [['Index', 1.02], ['Middle', 1], ['Ring', 1.04], ['Pinky', 1.08]]) { turn(`${side}Hand${f}1`, curl, 1.0 * k); turn(`${side}Hand${f}2`, curl, 1.25 * k); turn(`${side}Hand${f}3`, curl, 0.7 * k); }
+  turn(`${side}HandThumb1`, curl, 0.62); turn(`${side}HandThumb2`, V(0, -s, 0), -0.35); turn(`${side}HandThumb2`, curl, 0.45); turn(`${side}HandThumb3`, V(0, -s, 0), -0.55);
+}
+scene.updateMatrixWorld(true);
+const out = { p: [], n: [], uv: [], j: [], w: [], part: [] }, index = [], wrist = Math.abs(at('LeftHand').x), noise = (x, y, z) => Math.sin(x * 61 + Math.sin(y * 37) * 2) * Math.sin(z * 53 + x * 23) + 0.5 * Math.sin(x * 117 + z * 80 + y * 61);
+const log = {};
+scene.traverse(o => {
+  if (!o.isSkinnedMesh) return; const name = o.material.name, g = o.geometry, P = g.attributes.position; if (['band', 'stud'].includes(name)) return;
+  const mats = o.skeleton.bones.map((b, i) => new T.Matrix4().multiplyMatrices(b.matrixWorld, o.skeleton.boneInverses[i])), owner = o.skeleton.bones.map(b => { let q = b; while (q && !KEEP.includes(key(q.name))) q = q.parent; return KEEP.indexOf(key(q?.name || 'Hips')); });
+  const verts = [], N = g.attributes.normal, U = g.attributes.uv, J = g.attributes.skinIndex, W = g.attributes.skinWeight, m = new T.Matrix4(), acc = new T.Matrix4();
+  for (let i = 0; i < P.count; i++) {
+    const e = acc.elements.fill(0), sum = {}; for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k), j = J.getComponent(i, k); if (!w) continue; mats[j].elements.forEach((x, q) => e[q] += x * w); sum[owner[j]] = (sum[owner[j]] || 0) + w; }
+    m.multiplyMatrices(acc, o.bindMatrix); const p = V().fromBufferAttribute(P, i).applyMatrix4(m), n = V().fromBufferAttribute(N, i).transformDirection(m), top = Object.entries(sum).sort((a, b) => b[1] - a[1]);
+    verts.push({ p, n, uv: [U.getX(i), U.getY(i)], sum: top, b: KEEP[top[0][0]] });
+  }
+  const part = v => /Hair/.test(name) ? PART.hair : name === 'jersey' ? PART.torso : name === 'shorts' || name === 'sock' ? PART.trousers : name === 'cleat' || name === 'sole' ? PART.shoe : /Hand/.test(v.b) || Math.abs(v.p.x) > wrist - 0.012 ? PART.hand : /Arm/.test(v.b) && Math.abs(v.p.x) > 0.2 ? PART.sleeve : /Leg|Foot/.test(v.b) ? PART.trousers : PART.skin;
+  // Cloth is laid out flat: chest in the left half, back in the right half, sleeves and trousers in a plain strip below.
+  const unwrap = (pt, v, p, back) => {
+    if (pt === PART.hair) return v.uv; if (pt === PART.torso) return [(back ? 0.75 - p.x * 0.66 : 0.25 + p.x * 0.66), (1.5 - p.y) / 0.7 * 0.74];
+    if (pt === PART.sleeve) return [0.02 + (Math.abs(p.x) - 0.15) * 1.6, 0.78 + (p.z + 0.15) * 0.7]; if (pt === PART.trousers || pt === PART.shoe) return [0.02 + p.y * 0.85, 0.78 + (p.z + 0.2) * 0.5];
+    if (pt === PART.hand && !(v.uv[0] > 0.53 && v.uv[1] > 0.3 && v.uv[1] < 0.48)) return [(0.6 - 0.3) / 0.7, 0.36 / 0.48]; return [(v.uv[0] - 0.3) / 0.7, v.uv[1] / 0.48];
+  };
+  const made = new Map(), I = g.index;
+  const vertex = (i, pt, back = 0) => {
+    const id = i + ':' + pt + back; if (made.has(id)) return made.get(id); const v = verts[i], p = v.p.clone(), n = v.n;
+    if (/Body/.test(name) && pt === PART.sleeve) { const t = Math.abs(p.x), cuff = Math.exp(-(((t - wrist + 0.02) / 0.02) ** 2)); p.addScaledVector(n, 0.0095 + noise(p.x, p.y, p.z) * 0.003 * (1 - cuff) - cuff * 0.003); }
+    if (pt === PART.trousers && name !== 'shorts') p.addScaledVector(n, 0.016 + noise(p.y, p.x, p.z) * 0.003);
+    const k = out.p.length / 3; out.p.push(p.x, p.y, p.z); out.n.push(n.x, n.y, n.z); out.uv.push(...unwrap(pt, v, p, back)); let total = 0; const s = v.sum.slice(0, 4); for (const x of s) total += x[1]; const ws = [0, 1, 2, 3].map(q => s[q] ? Math.floor(s[q][1] / total * 255) : 0); ws[0] += 255 - ws.reduce((x, y) => x + y, 0); for (let q = 0; q < 4; q++) { out.j.push(s[q] ? +s[q][0] : 0); out.w.push(ws[q]); } out.part.push(pt); made.set(id, k); return k;
+  };
+  for (let f = 0; f < I.count; f += 3) {
+    const t = [0, 1, 2].map(k => I.getX(f + k)), ps = t.map(i => part(verts[i])); const pt = /Body/.test(name) && ps.includes(PART.hand) ? PART.hand : Math.max(...ps); const back = pt === PART.torso && t.reduce((z, i) => z + verts[i].n.z, 0) < 0 ? 1 : 0; index.push(...t.map(i => vertex(i, pt, back))); log[pt] = (log[pt] || 0) + 1;
+    if (pt === PART.sleeve && t.every(i => Math.abs(Math.abs(verts[i].p.x) - wrist) < 0.05)) index.push(...t.map(i => vertex(i, PART.hand))); // the wrist carries on inside the cuff
+  }
+});
+// Recompute cloth normals so the folds catch the light.
+{ const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(out.p, 3)); g.setIndex(index); g.computeVertexNormals(); const q = g.attributes.normal.array, seen = new Map(), k3 = i => out.part[i] + ':' + [0, 1, 2].map(c => Math.round(out.p[i * 3 + c] * 4000)).join(); const cloth = i => out.part[i] >= 3 && out.part[i] <= 4; for (let i = 0; i < out.part.length; i++) if (cloth(i)) { const a = seen.get(k3(i)) || [0, 0, 0]; for (let c = 0; c < 3; c++) a[c] += q[i * 3 + c]; seen.set(k3(i), a); } for (let i = 0; i < out.part.length; i++) if (cloth(i)) { const a = V(...seen.get(k3(i))).normalize(); if (a.lengthSq() > 0.5) { out.n[i * 3] = a.x; out.n[i * 3 + 1] = a.y; out.n[i * 3 + 2] = a.z; } } }
+const count = out.part.length, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < count * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], out.p[i]); hi[i % 3] = Math.max(hi[i % 3], out.p[i]); }
+let uvlo = 0, uvhi = 1; const Q = Uint16Array.from(out.p, (x, i) => (x - lo[i % 3]) / (hi[i % 3] - lo[i % 3]) * 65535), UV = Uint16Array.from(out.uv, x => Math.max(0, Math.min(1, (x + 0) )) * 65535);
+const chunks = { position: Q, normal: Int8Array.from(out.n, x => Math.round(x * 127)), uv: UV, skinIndex: Uint8Array.from(out.j), skinWeight: Uint8Array.from(out.w), part: Uint8Array.from(out.part), index: count < 65536 ? Uint16Array.from(index) : Uint32Array.from(index) };
+let offset = 0; const views = {}; for (const [k, a] of Object.entries(chunks)) { views[k] = [offset, a.length, a.constructor.name]; offset += Math.ceil(a.byteLength / 4) * 4; }
+const head = new TextEncoder().encode(JSON.stringify({ count, lo, hi, joints, views })), pad = Math.ceil(head.length / 4) * 4, file = new Uint8Array(4 + pad + offset).fill(32); new DataView(file.buffer).setUint32(0, pad, true); file.set(head, 4); for (const [k, a] of Object.entries(chunks)) file.set(new Uint8Array(a.buffer), 4 + pad + views[k][0]);
+// Textures: only the face, eyes and hands are kept, the hand tattoos are healed and the hands matched to the face.
+const image = async rx => { let img; scene.traverse(o => { if (o.isMesh && rx.test(o.material.name) && o.material.map) img = o.material.map.image; }); return img; }, face = await image(/Body/), locks = await image(/Hair/);
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, S = 1024, W = Math.round(S * 0.7), H = Math.round(S * 0.48), c1 = cv(W, H), g1 = c1.getContext('2d'); g1.drawImage(face, -S * 0.3, 0, S, S);
+const D = g1.getImageData(0, 0, W, H), d = D.data, X0 = Math.round(S * 0.3), id = (x, y) => (y * W + x) * 4;
+for (const [x0, x1] of [[664, 722], [826, 890]]) { const y0 = 340, y1 = 412; for (let it = 0; it < 900; it++) for (let y = y0; y < y1; y++) for (let x = x0 - X0; x < x1 - X0; x++) for (let c = 0; c < 3; c++) d[id(x, y) + c] = (d[id(x - 1, y) + c] + d[id(x + 1, y) + c] + d[id(x, y - 1) + c] + d[id(x, y + 1) + c]) / 4 + (it === 899 ? (Math.random() - 0.5) * 9 : 0); }
+for (let y = 325; y < H; y++) for (let x = 545 - X0; x < W; x++) { const q = id(x, y); d[q] = Math.min(255, d[q] * 1.16 + 8); d[q + 1] = Math.min(255, d[q + 1] * 1.24 + 8); d[q + 2] = Math.min(255, d[q + 2] * 1.12 + 6); }
+g1.putImageData(D, 0, 0); const c2 = cv(512, 512); c2.getContext('2d').drawImage(locks, 0, 0, 512, 512);
+const b64 = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, webp = (c, q) => new Promise(r => c.toBlob(r, 'image/webp', q));
+window.files = { 'person.bin': await b64(new Blob([file])), 'face.webp': await b64(await webp(c1, 0.86)), 'hair.webp': await b64(await webp(c2, 0.72)) };
+window.done = { count, tris: index.length / 3, log, joints: joints.map(j => j.n + ' ' + j.p.map(x => x.toFixed(3))) };
+</script>
