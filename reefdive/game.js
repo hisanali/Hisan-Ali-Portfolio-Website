@@ -1,389 +1,190 @@
-import { THREE, Q, qualityField, beamMaterial, beamCone, waterNormals, SimplexNoise, $, makeWorld, addSky, sunLight, pbr, canvasTexture, loadModel, shadowed, loadingUI, Particles, Sound, ui, seg, clamp, lerp, mulberry } from '/games/world-shared.js?v=5';
-import { mergeGeometries, mergeVertices } from '/evermile/vendor/utils/BufferGeometryUtils.js';
+import * as THREE from '/templates/lib/three.module.min.js';
+import { START, LIFT, SUN, buildWorld, clamp, lerp, smooth } from './js/world.js?v=1';
+import { rockMap, sandMap, coralMap, brainMap, causticMap } from './js/textures.js?v=1';
+import { shared, makeBackdrop } from './js/water.js?v=1';
+import { makeTerrain, makeReef, cull } from './js/scenery.js?v=1';
+import { makeWreck, makeLift } from './js/wreck.js?v=1';
+import { makeSub, makeFinds } from './js/sub.js?v=1';
+import { makeFauna } from './js/fauna.js?v=1';
+import { makeSnow, Bubbles } from './js/drift.js?v=1';
+import { Sound } from './js/sound.js?v=1';
+import { Journal } from './js/journal.js?v=1';
+import { MISSIONS, PLACES, SPECIES, randomDive, speciesOf } from './js/missions.js?v=1';
 
-const KEY = 'reefdive';
-const load = loadingUI('Reef Dive');
-const { renderer, scene, camera, composer } = makeWorld($('#scene'), { fov: 70, far: 260, bloom: 0.45, threshold: 0.78, radius: 0.65, exposure: 0.95, grade: { uVignette: 0.45, uGrain: 0.022, uContrast: 1.05, uSaturation: 0.96, uTint: new THREE.Vector3(0.9, 1.02, 1.06) } });
-const U = ui(KEY), snd = new Sound(KEY);
-$('#credit').textContent = 'Fish: Barramundi Fish, Khronos glTF Sample Assets (CC0). Rock texture: Poly Haven (CC0).';
-
-// ---------- Water volume ----------
-const DEEP = new THREE.Color(0x03243a), SHALLOW = new THREE.Color(0x0e7f9a);
-scene.background = new THREE.Color(0x0a5a78); scene.fog = new THREE.FogExp2(0x0a5a78, 0.022);
-const sunLt = sunLight(scene, { color: 0xbfefff, intensity: 2.2, size: 120, mapSize: 1024, far: 300 }); sunLt.position.set(30, 90, 20);
-scene.add(new THREE.HemisphereLight(0x5ed0ff, 0x062233, 0.9));
-scene.add(new THREE.AmbientLight(0x1b6a8a, 0.5));
-// Environment: a small gradient room so metals/glass pick up blue light.
-{ const pm = new THREE.PMREMGenerator(renderer); const env = new THREE.Scene(); env.background = new THREE.Color(0x0b6a8c); const top = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 8), new THREE.MeshBasicMaterial({ color: 0x8fe6ff, side: THREE.BackSide })); top.position.y = 60; env.add(top); scene.environment = pm.fromScene(env, 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.6; }
-
-// Caustics: an animated light texture projected from the sun.
-// Caustics: a tiling cellular pattern (Worley F2-F1), the shape sunlight takes when surface waves focus it.
-const causTex = canvasTexture(256, (c, s) => {
-  const r = mulberry(41), pts = []; for (let i = 0; i < 26; i++) pts.push([r() * s, r() * s]);
-  const img = c.createImageData(s, s);
-  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-    let f1 = 1e9, f2 = 1e9;
-    for (const [px, py] of pts) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) { const dx = x - px - ox * s, dy = y - py - oy * s, d = Math.sqrt(dx * dx + dy * dy); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
-    const v = Math.pow(1 - Math.min(1, (f2 - f1) / 14), 2.2) * 255, i = (y * s + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
-  }
-  c.putImageData(img, 0, 0);
-}, { repeat: 1, srgb: false });
-causTex.repeat.set(60, 60);
-
-// ---------- Sea floor and reef ----------
-const rnd = mulberry(5);
-const SIZE = 420, RES = Math.round(140 + 120 * Q.detail);
-function floorH(x, z) { return -24 + Math.sin(x * 0.045) * 3 + Math.cos(z * 0.05 + x * 0.02) * 3.5 + Math.sin(x * 0.17 + z * 0.13) * 0.8; }
-const floorMat = pbr('forest_ground_04', { repeat: 40, roughness: 0.95, normalScale: 0.5, color: 0xffffff });
-floorMat.map = canvasTexture(512, (c, s) => { c.fillStyle = '#d9c9a3'; c.fillRect(0, 0, s, s); const img = c.getImageData(0, 0, s, s); for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * 30; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n * 0.8; } c.putImageData(img, 0, 0); c.globalAlpha = 0.22; c.strokeStyle = '#a88f62'; c.lineWidth = 3; for (let k = 0; k < 30; k++) { c.beginPath(); for (let x = 0; x <= s; x += 12) c.lineTo(x, k * 17 + Math.sin(x * 0.04 + k * 1.3) * 5); c.stroke(); } }, { repeat: 40 }); floorMat.roughnessMap = null; floorMat.emissive = new THREE.Color(0x9fe8ff); floorMat.emissiveMap = causTex; floorMat.emissiveIntensity = 0.22; floorMat.needsUpdate = true;
-const fg = new THREE.PlaneGeometry(SIZE, SIZE, RES, RES); fg.rotateX(-Math.PI / 2); { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, floorH(p.getX(i), p.getZ(i))); fg.computeVertexNormals(); }
-const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = true; scene.add(floor);
-const rockMat = pbr('rock_wall_11', { repeat: 2, roughness: 0.9, normalScale: 1, color: 0x9a8f7c });
-const coralCols = [0xc98b5a, 0xd9a46f, 0xb86a72, 0xd88f9c, 0x8e5f8f, 0x9a8a4a, 0xe3d2b0, 0xcf6f3e, 0x6f8a6a];
-const obstacles = []; // {pos, r}
-// Everything on the reef is instanced so the whole scene is a handful of draw calls.
-const inst = { rock: [], stag: [], brain: [], table: [], fan: [], weed: [] };
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
-const put = (list, x, y, z, rx, ry, rz, sx, sy, sz, col) => { _e.set(rx, ry, rz); _q.setFromEuler(_e); _s.set(sx, sy, sz); _p.set(x, y, z); list.push({ m: _m.compose(_p, _q, _s).clone(), col }); };
-function coralCluster(x, z) {
-  const y = floorH(x, z);
-  const rs = 2 + rnd() * 2; put(inst.rock, x, y - rs * 0.3, z, rnd() * 0.4, rnd() * 6, rnd() * 0.4, rs * (1 + rnd() * 0.6), rs * (0.45 + rnd() * 0.3), rs * (1 + rnd() * 0.6), 0xffffff);
-  const n = 6 + Math.floor(rnd() * 7);
-  for (let i = 0; i < n; i++) {
-    const col = coralCols[Math.floor(rnd() * coralCols.length)]; const kind = rnd();
-    const a = rnd() * Math.PI * 2, r = 2 + rnd() * 6; const cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r, cy = floorH(cx, cz) + 0.3;
-    if (kind < 0.3) { const k = 0.8 + rnd() * 0.7; put(inst.stag, cx, cy - 0.2, cz, (rnd() - 0.5) * 0.2, rnd() * 6, (rnd() - 0.5) * 0.2, k, k * (0.8 + rnd() * 0.4), k, col); }
-    else if (kind < 0.55) { const sr = 0.8 + rnd() * 1.3; put(inst.brain, cx, cy - 0.3, cz, 0, rnd() * 6, 0, sr, sr * (0.55 + rnd() * 0.2), sr, col); }
-    else if (kind < 0.7) { const k = 1 + rnd() * 1.2; put(inst.table, cx, cy, cz, (rnd() - 0.5) * 0.15, rnd() * 6, (rnd() - 0.5) * 0.15, k, k * (0.8 + rnd() * 0.5), k, col); }
-    else if (kind < 0.85) { const k = 1.2 + rnd() * 1.2; put(inst.fan, cx, cy - 0.1, cz, (rnd() - 0.5) * 0.2, rnd() * 6, 0, k, k, k, [0x8e3f6f, 0xb3563f, 0xc9a05a][Math.floor(rnd() * 3)]); }
-    else { for (let b = 0; b < 12; b++) put(inst.weed, cx + (rnd() - 0.5) * 2, cy, cz + (rnd() - 0.5) * 2, (rnd() - 0.5) * 0.3, rnd() * 6, (rnd() - 0.5) * 0.3, 1, 2 + rnd() * 2, 1, [0x4f7a3a, 0x6b7f35, 0x3e6b45][b % 3]); }
-  }
-  obstacles.push({ pos: new THREE.Vector3(x, y + 2, z), r: 5 });
-}
-for (let i = 0; i < 120; i++) { const a = rnd() * Math.PI * 2, r = 14 + rnd() * 180; coralCluster(Math.cos(a) * r, Math.sin(a) * r); }
-for (let i = 0; i < 14; i++) { const a = rnd() * Math.PI * 2, r = 60 + rnd() * 130; const x = Math.cos(a) * r, z = Math.sin(a) * r; const sr = 9 + rnd() * 8; put(inst.rock, x, floorH(x, z) + 2, z, 0, rnd() * 6, 0, sr * 1.2, sr * (0.8 + rnd()), sr * (0.5 + rnd() * 0.6), 0xffffff); obstacles.push({ pos: new THREE.Vector3(x, floorH(x, z) + 2, z), r: 9 }); }
-function bake(list, geo, mat, shadow = true) {
-  const im = new THREE.InstancedMesh(geo, mat, list.length); const c = new THREE.Color();
-  list.forEach((it, i) => { im.setMatrixAt(i, it.m); im.setColorAt(i, c.set(it.col)); }); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  im.castShadow = shadow; im.receiveShadow = true; scene.add(im); return im;
-}
-const cnoise = new SimplexNoise({ random: mulberry(17) });
-// Porous polyp surface shared by the hard corals (used as colour detail and bump).
-const polypTex = canvasTexture(256, (c, s) => { c.fillStyle = '#dcdcdc'; c.fillRect(0, 0, s, s); const r = mulberry(3); for (let i = 0; i < 1400; i++) { const x = r() * s, y = r() * s, rad = 1 + r() * 2.4; c.fillStyle = `rgba(60,50,45,${0.25 + r() * 0.35})`; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(x - rad * 0.4, y - rad * 0.4, rad * 0.5, 0, 7); c.fill(); } }, { repeat: 3 });
-const coralMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: polypTex, bumpMap: polypTex, bumpScale: 2.5, roughness: 0.92, metalness: 0 });
-// Lumpy boulders instead of faceted icosahedra.
-{
-  let g = new THREE.IcosahedronGeometry(1, 5); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const p = g.attributes.position; const v = new THREE.Vector3(); const uv = [];
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + cnoise.noise3d(v.x * 1.6, v.y * 1.6, v.z * 1.6) * 0.22 + cnoise.noise3d(v.x * 5, v.y * 5, v.z * 5) * 0.06; uv.push(Math.atan2(v.z, v.x) / Math.PI + 1, v.y + 1); v.multiplyScalar(n); p.setXYZ(i, v.x, v.y, v.z); }
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); bake(inst.rock, g, rockMat);
-}
-// Staghorn: a recursive tree of tapered branches with rounded tips, merged into one mesh.
-{
-  const parts = []; const r = mulberry(8);
-  const grow = (base, dir, len, rad, depth) => {
-    const g = new THREE.CylinderGeometry(rad * 0.72, rad, len, 7, 1); g.translate(0, len / 2, 0);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); g.translate(base.x, base.y, base.z); parts.push(g);
-    const tip = base.clone().addScaledVector(dir, len);
-    if (depth === 0) { const cap = new THREE.SphereGeometry(rad * 0.72, 7, 5); cap.translate(tip.x, tip.y, tip.z); parts.push(cap); return; }
-    const n = depth > 1 ? 3 : 2;
-    for (let i = 0; i < n; i++) { const d = dir.clone().add(new THREE.Vector3((r() - 0.5) * 1.3, 0.35 + r() * 0.4, (r() - 0.5) * 1.3)).normalize(); grow(tip, d, len * (0.65 + r() * 0.2), rad * 0.72, depth - 1); }
-  };
-  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; grow(new THREE.Vector3(Math.cos(a) * 0.25, 0, Math.sin(a) * 0.25), new THREE.Vector3(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5).normalize(), 0.9 + r() * 0.3, 0.13, 3); }
-  bake(inst.stag, mergeGeometries(parts.map(g => g.toNonIndexed())), coralMat);
-}
-// Brain coral: a low dome with meandering grooves cut by ridged noise.
-{
-  const g = new THREE.SphereGeometry(1, 96, 48, 0, Math.PI * 2, 0, Math.PI * 0.58); const p = g.attributes.position; const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.abs(cnoise.noise3d(v.x * 3.4, v.y * 3.4, v.z * 3.4)); v.multiplyScalar(1 - Math.pow(1 - n, 8) * 0.08 + cnoise.noise3d(v.x, v.y, v.z) * 0.05); p.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals(); bake(inst.brain, g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }));
-}
-// Table coral: a short trunk under a wide, wavy plate.
-{
-  const plate = new THREE.CylinderGeometry(1.4, 1.1, 0.14, 40, 1); const p = plate.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), rr = Math.hypot(x, z); p.setY(i, p.getY(i) + Math.sin(Math.atan2(z, x) * 7) * 0.08 * rr + rr * rr * 0.06); }
-  plate.computeVertexNormals(); plate.translate(0, 0.9, 0);
-  const stem = new THREE.CylinderGeometry(0.16, 0.3, 0.9, 8); stem.translate(0, 0.45, 0);
-  bake(inst.table, mergeGeometries([plate.toNonIndexed(), stem.toNonIndexed()]), coralMat);
-}
-// Sea fans: a flat lattice of branching veins, cut out with alpha.
-{
-  const fanTex = canvasTexture(256, (c, s) => {
-    c.fillStyle = '#000'; c.fillRect(0, 0, s, s); c.strokeStyle = '#fff'; c.lineCap = 'round'; const r = mulberry(12);
-    const br = (x, y, a, len, w, d) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); if (d > 0) { br(x2, y2, a - 0.3 - r() * 0.3, len * 0.8, w * 0.78, d - 1); br(x2, y2, a + 0.3 + r() * 0.3, len * 0.8, w * 0.78, d - 1); } };
-    br(s / 2, s, -Math.PI / 2, s * 0.2, 7, 7);
-  }, { repeat: 1, srgb: false });
-  const g = new THREE.PlaneGeometry(2.2, 2.2, 6, 6); g.translate(0, 1.1, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 1.4) * 0.15);
-  bake(inst.fan, g, new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: fanTex, alphaTest: 0.5, roughness: 0.8, side: THREE.DoubleSide }), false);
-}
-// Seagrass blades with a gentle curl.
-{ const g = new THREE.PlaneGeometry(0.35, 1, 1, 6); g.translate(0, 0.5, 0); const wp = g.attributes.position; for (let v = 0; v < wp.count; v++) { const y = wp.getY(v); wp.setX(v, wp.getX(v) * (1 - y * 0.6)); wp.setZ(v, Math.sin(y * 3) * 0.12); } bake(inst.weed, g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide }), false); }
-
-// ---------- Fish (instanced boids) ----------
-const FISH = 360; let fish = null; const fishTime = { value: 0 };
-const fPos = [], fVel = [], fScale = []; const schools = 6; const schoolCentres = Array.from({ length: schools }, () => new THREE.Vector3((rnd() - 0.5) * 200, -8 - rnd() * 10, (rnd() - 0.5) * 200)); schoolCentres[0].set(0, -7, 30);
-// Each school is one species-like tint over the scanned skin: silver, bronze, blue-grey, gold, dusky, pale.
-const schoolTints = [0xffffff, 0xe8c79a, 0xb8c8e0, 0xf2dc8a, 0x9aa09a, 0xf0e6dc];
-for (let i = 0; i < FISH; i++) { const s = i % schools; const c = schoolCentres[s]; fPos.push(c.clone().add(new THREE.Vector3((rnd() - 0.5) * 12, (rnd() - 0.5) * 5, (rnd() - 0.5) * 12))); fVel.push(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5).normalize().multiplyScalar(4)); fScale.push((0.8 + rnd() * 0.5) * (1 + s * 0.12)); }
-async function loadFish() {
-  const g = await loadModel('/reefdive/barramundi.glb?v=1'); let src = null; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
-  const geo = src.geometry.clone(); geo.applyMatrix4(src.matrixWorld); geo.computeBoundingBox();
-  // Normalise: centred, nose pointing +Z, 1 unit long.
-  const bb = geo.boundingBox, len = bb.max.z - bb.min.z; geo.translate(-(bb.max.x + bb.min.x) / 2, -(bb.max.y + bb.min.y) / 2, -(bb.max.z + bb.min.z) / 2); geo.scale(1 / len, 1 / len, 1 / len);
-  if (FISH_FLIP) geo.rotateY(Math.PI);
-  const mat = src.material.clone(); mat.envMapIntensity = 1.2;
-  mat.onBeforeCompile = sh => {
-    sh.uniforms.uSwim = fishTime;
-    sh.vertexShader = 'uniform float uSwim;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float ph = float(gl_InstanceID) * 1.37;
-      float tail = smoothstep(0.25, -0.5, transformed.z);
-      transformed.x += sin(transformed.z * 9.0 - uSwim * 11.0 + ph) * (0.012 + 0.07 * tail * tail);`);
-  };
-  fish = new THREE.InstancedMesh(geo, mat, FISH); fish.castShadow = false; fish.frustumCulled = false;
-  const col = new THREE.Color(); for (let i = 0; i < FISH; i++) fish.setColorAt(i, col.set(schoolTints[i % schools]).offsetHSL(0, 0, (rnd() - 0.5) * 0.08));
-  fish.instanceColor.needsUpdate = true; scene.add(fish);
-}
-const fm = new THREE.Matrix4(), fq = new THREE.Quaternion(), fu = new THREE.Vector3(), fs = new THREE.Vector3(1, 1, 1);
-function boids(dt) {
-  for (let s = 0; s < schools; s++) { const c = schoolCentres[s]; c.x += Math.sin(S.time * 0.2 + s) * dt * 6; c.z += Math.cos(S.time * 0.17 + s * 2) * dt * 6; if (c.length() > 190) c.multiplyScalar(0.995); c.y = -8 - s * 2 + Math.sin(S.time * 0.3 + s) * 3; }
-  for (let i = 0; i < FISH; i++) {
-    const p = fPos[i], v = fVel[i], c = schoolCentres[i % schools];
-    fu.subVectors(c, p); v.addScaledVector(fu, dt * 0.6);
-    const j = (i * 7 + 3) % FISH; fu.subVectors(p, fPos[j]); const d = fu.length(); if (d < 1.2 && d > 0) v.addScaledVector(fu, dt * 4 / d); else if (d < 6) v.addScaledVector(fVel[j], dt * 0.3);
-    fu.subVectors(p, sub.pos); const ds = fu.length(); if (ds < 10) v.addScaledVector(fu, dt * 30 / (ds + 0.1));
-    const sp = v.length(); if (sp > 7) v.multiplyScalar(7 / sp); if (sp < 2.5) v.multiplyScalar(1.05);
-    p.addScaledVector(v, dt); const fl = floorH(p.x, p.z) + 2; if (p.y < fl) { p.y = fl; v.y = Math.abs(v.y); } if (p.y > -2) { p.y = -2; v.y = -Math.abs(v.y); }
-    if (!fish) continue;
-    // Keep fish upright: yaw toward the heading, limited pitch, no roll.
-    const h = fu.copy(v).normalize(); _e.set(-Math.asin(clamp(h.y, -0.5, 0.5)), Math.atan2(h.x, h.z), 0, 'YXZ'); fq.setFromEuler(_e); fs.setScalar(fScale[i]); fm.compose(p, fq, fs); fish.setMatrixAt(i, fm);
-  }
-  fishTime.value = S.time; if (fish) fish.instanceMatrix.needsUpdate = true;
-}
-
-// ---------- Jellyfish, pearls, vents ----------
-const jellies = [];
-const jellyMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe9f2, transparent: true, opacity: 0.32, roughness: 0.15, transmission: 0.4, thickness: 0.6, side: THREE.DoubleSide, depthWrite: false });
-const gonadMat = new THREE.MeshStandardMaterial({ color: 0xe9b7c8, transparent: true, opacity: 0.6, roughness: 0.5, depthWrite: false });
-const tentMat = new THREE.LineBasicMaterial({ color: 0xe8eef5, transparent: true, opacity: 0.35 });
-const bellGeo = (() => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(Math.sin(t * Math.PI / 2) * 1.5 * (1 + 0.05 * Math.sin(t * 9)), Math.cos(t * Math.PI / 2) * 0.75)); } return new THREE.LatheGeometry(pts, 40); })();
-for (let i = 0; i < 16; i++) {
-  const g = new THREE.Group(); const bell = new THREE.Mesh(bellGeo, jellyMat); bell.renderOrder = 2; g.add(bell);
-  for (let k = 0; k < 4; k++) { const gon = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 6, 16), gonadMat); const a = k / 4 * Math.PI * 2; gon.position.set(Math.cos(a) * 0.45, 0.35, Math.sin(a) * 0.45); gon.rotation.x = Math.PI / 2; g.add(gon); }
-  const tp = []; for (let t = 0; t < 48; t++) { const a = t / 48 * Math.PI * 2; for (let k = 0; k < 6; k++) { const y0 = -k * 0.35, y1 = -(k + 1) * 0.35; tp.push(Math.cos(a) * 1.45, y0, Math.sin(a) * 1.45, Math.cos(a) * 1.45 + Math.sin(k + t) * 0.05, y1, Math.sin(a) * 1.45); } }
-  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); g.add(new THREE.LineSegments(tg, tentMat));
-  g.position.set((rnd() - 0.5) * 240, -6 - rnd() * 12, (rnd() - 0.5) * 240); g.userData.ph = rnd() * 6; scene.add(g); jellies.push(g);
-}
-const pearlMat = new THREE.MeshPhysicalMaterial({ color: 0xfff6ea, emissive: 0xfff0dc, emissiveIntensity: 0.25, roughness: 0.08, metalness: 0, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6 });
-const shellTex = canvasTexture(128, (c, s) => { c.fillStyle = '#8a7a66'; c.fillRect(0, 0, s, s); for (let y = 0; y < s; y += 4) { c.fillStyle = `rgba(${40 + (y * 7) % 60},${35 + (y * 5) % 50},30,0.5)`; c.fillRect(0, y, s, 2); } });
-const shellOut = new THREE.MeshStandardMaterial({ color: 0xffffff, map: shellTex, roughness: 0.95 });
-const shellIn = new THREE.MeshStandardMaterial({ color: 0xe9e3e8, roughness: 0.3, metalness: 0.1, side: THREE.BackSide });
-const valveGeo = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); valveGeo.scale(1.1, 0.35, 0.9);
-const pearls = []; const pearlGeo = new THREE.SphereGeometry(0.45, 20, 14);
-function spawnPearls(n) {
-  for (let i = 0; i < n; i++) {
-    let x, z, tries = 0; do { const a = rnd() * Math.PI * 2, r = 20 + rnd() * 170; x = Math.cos(a) * r; z = Math.sin(a) * r; tries++; } while (tries < 30 && obstacles.some(o => Math.hypot(o.pos.x - x, o.pos.z - z) < o.r + 2.5));
-    const y = floorH(x, z); const g = new THREE.Group(); g.position.set(x, y + 0.15, z); g.rotation.y = rnd() * 6;
-    const low = new THREE.Group(); low.add(new THREE.Mesh(valveGeo, shellOut)); const lowIn = new THREE.Mesh(valveGeo, shellIn); lowIn.scale.setScalar(0.96); low.add(lowIn); low.rotation.x = Math.PI; g.add(low);
-    const top = new THREE.Group(); top.add(new THREE.Mesh(valveGeo, shellOut)); const topIn = new THREE.Mesh(valveGeo, shellIn); topIn.scale.setScalar(0.96); top.add(topIn); top.position.z = -0.85; top.rotation.x = -0.9; top.children.forEach(m => m.position.z = 0.85); g.add(top);
-    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const m = new THREE.Mesh(pearlGeo, pearlMat); m.position.set(0, 0.25, 0); g.add(m); scene.add(g); pearls.push({ group: g, pearl: m, position: new THREE.Vector3(x, y + 0.6, z) });
-  }
-}
-const vents = []; const ventGeo = (() => { const g = new THREE.CylinderGeometry(0.7, 2.4, 1.4, 20, 4, true); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + cnoise.noise3d(p.getX(i) * 0.9, p.getY(i), p.getZ(i) * 0.9) * 0.25; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
-for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.5, r = 70 + rnd() * 60; const x = Math.cos(a) * r, z = Math.sin(a) * r; const m = new THREE.Mesh(ventGeo, rockMat); m.position.set(x, floorH(x, z) + 0.3, z); m.castShadow = m.receiveShadow = true; scene.add(m); vents.push(m.position); }
-const bubbles = new Particles(scene, 1400, 0xe6f8ff, 0.35);
-
-// ---------- Light and water ----------
-// The surface seen from below: bright Snell's window overhead, darker total internal reflection at grazing angles,
-// broken up by two layers of moving wave normals.
-const surfNormals = waterNormals(256); surfNormals.wrapS = surfNormals.wrapT = THREE.RepeatWrapping;
-const surfMat = new THREE.ShaderMaterial({
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uNormals: { value: surfNormals }, uSky: { value: new THREE.Color(0xd8f6ff) }, uDeep: { value: new THREE.Color(0x0b5a78) } }]),
-  vertexShader: `varying vec3 vWorld; varying vec2 vUv; #include <fog_pars_vertex>
-    void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`.replace(/#include <fog_pars_vertex>/, '\n#include <fog_pars_vertex>\n').replace(/#include <fog_vertex>/, '\n#include <fog_vertex>\n'),
-  fragmentShader: `uniform float uTime; uniform sampler2D uNormals; uniform vec3 uSky, uDeep; varying vec3 vWorld; varying vec2 vUv; #include <fog_pars_fragment>
-    void main(){ vec3 n1 = texture2D(uNormals, vWorld.xz * 0.02 + vec2(uTime * 0.01, uTime * 0.006)).xyz * 2.0 - 1.0; vec3 n2 = texture2D(uNormals, vWorld.xz * 0.05 - vec2(uTime * 0.008, -uTime * 0.012)).xyz * 2.0 - 1.0;
-      vec3 n = normalize(vec3(n1.xy + n2.xy, 3.0)); vec3 v = normalize(vWorld - cameraPosition); float up = clamp(dot(v, vec3(0.0, 1.0, 0.0)) + n.x * 0.25 + n.y * 0.25, 0.0, 1.0);
-      float window = smoothstep(0.62, 0.8, up); vec3 col = mix(uDeep * 0.8, uSky * 1.6, window) + pow(max(0.0, n.x + n.y), 6.0) * 0.4 * window;
-      gl_FragColor = vec4(col, 1.0); #include <fog_fragment> }`.replace(/#include <fog_pars_fragment>/, '\n#include <fog_pars_fragment>\n').replace(/#include <fog_fragment>/, '\n#include <fog_fragment>\n'),
-  fog: true, side: THREE.DoubleSide, depthWrite: false
-});
-const surface = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), surfMat); surface.rotation.x = -Math.PI / 2; surface.position.y = 0; scene.add(surface);
-// Sun shafts: soft additive sheets hanging from the surface that sway and flicker as the waves focus the light.
-const shaftMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } },
-  vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
-  fragmentShader: `uniform float uTime; varying vec2 vUv; varying float vD;
-    void main(){ float edge = smoothstep(0.0, 0.35, vUv.x) * smoothstep(1.0, 0.65, vUv.x); float fall = pow(vUv.y, 1.7) * smoothstep(1.0, 0.8, vUv.y);
-      float flick = 0.6 + 0.4 * sin(vUv.x * 18.0 + uTime * 1.3) * sin(vUv.x * 7.0 - uTime * 0.7); float near = smoothstep(1.5, 6.0, vD) * (1.0 - smoothstep(40.0, 90.0, vD));
-      float a = edge * fall * flick * near * 0.07; gl_FragColor = vec4(vec3(0.75, 0.95, 1.0) * a, 1.0); }`,
-  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-});
-const shafts = []; const SHAFTS = Math.round(18 * Q.detail + 6);
-for (let i = 0; i < SHAFTS; i++) { const w = 2 + Math.random() * 6, h = 34; const g = new THREE.PlaneGeometry(w, h); g.translate(0, -h / 2, 0); const m = new THREE.Mesh(g, shaftMat); m.userData = { ox: (Math.random() - 0.5) * 70, oz: (Math.random() - 0.5) * 70, ph: Math.random() * 6, tilt: 0.18 + Math.random() * 0.08 }; m.renderOrder = 4; scene.add(m); shafts.push(m); }
-// Marine snow: fine drifting particles that give the water volume and show motion.
-const SNOW = Math.round(5000 * Q.detail), snowPos = new Float32Array(SNOW * 3); for (let i = 0; i < SNOW; i++) snowPos.set([(Math.random() - 0.5) * 60, -Math.random() * 28, (Math.random() - 0.5) * 60], i * 3);
-const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-const snowDot = canvasTexture(32, (c, s) => { const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.clearRect(0, 0, s, s); c.fillStyle = g; c.fillRect(0, 0, s, s); }, { srgb: false });
-const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xcfe6ea, size: 0.09, map: snowDot, transparent: true, opacity: 0.55, depthWrite: false })); snow.frustumCulled = false; scene.add(snow);
-function waterFx(dt) {
-  surfMat.uniforms.uTime.value = S.time; shaftMat.uniforms.uTime.value = S.time;
-  for (const m of shafts) { const u = m.userData; let x = sub.pos.x + u.ox, z = sub.pos.z + u.oz; if (x - sub.pos.x > 35) u.ox -= 70; if (x - sub.pos.x < -35) u.ox += 70; if (z - sub.pos.z > 35) u.oz -= 70; if (z - sub.pos.z < -35) u.oz += 70;
-    m.position.set(sub.pos.x + u.ox + Math.sin(S.time * 0.3 + u.ph) * 1.5, -0.2, sub.pos.z + u.oz); m.rotation.set(0, Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z), 0); m.rotateX(u.tilt * Math.sin(u.ph)); m.rotateZ(u.tilt); }
-  for (let i = 0; i < SNOW; i++) { const o = i * 3; snowPos[o + 1] -= dt * 0.12; snowPos[o] += Math.sin(S.time * 0.4 + i) * dt * 0.05;
-    const dx = snowPos[o] - sub.pos.x, dy = snowPos[o + 1] - sub.pos.y, dz = snowPos[o + 2] - sub.pos.z;
-    if (Math.abs(dx) > 30) snowPos[o] -= Math.sign(dx) * 60; if (Math.abs(dz) > 30) snowPos[o + 2] -= Math.sign(dz) * 60; if (dy < -14 || snowPos[o + 1] < floorH(snowPos[o], snowPos[o + 2])) snowPos[o + 1] = Math.min(-0.5, sub.pos.y + 14); if (dy > 14) snowPos[o + 1] = sub.pos.y - 14; }
-  snowGeo.attributes.position.needsUpdate = true;
-}
-
-// ---------- Submersible ----------
-const sub = { root: new THREE.Group(), body: new THREE.Group(), pos: new THREE.Vector3(0, -8, 60), vel: new THREE.Vector3(), yaw: Math.PI, pitch: 0, roll: 0 };
-// A two-person research submersible. Built in body space with the bow at -Z (the body group is turned to face travel).
-{
-  sub.body.rotation.y = Math.PI; sub.root.add(sub.body);
-  const add = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = true; sub.body.add(m); return m; };
-  // Hull skin: off-white paint with panel seams, rivet rows, a dark waterline band and a registration mark.
-  const skin = canvasTexture(1024, (c, s) => {
-    c.fillStyle = '#e9e6df'; c.fillRect(0, 0, s, s);
-    const img = c.getImageData(0, 0, s, s); for (let k = 0; k < img.data.length; k += 4) { const n = (Math.random() - 0.5) * 8; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } c.putImageData(img, 0, 0);
-    c.strokeStyle = 'rgba(70,70,70,.55)'; c.lineWidth = 2; for (const y of [0.22, 0.45, 0.68]) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(s, y * s); c.stroke(); } for (let x = 0; x < 8; x++) { c.beginPath(); c.moveTo(x * s / 8, 0.22 * s); c.lineTo(x * s / 8, 0.68 * s); c.stroke(); }
-    c.fillStyle = 'rgba(60,60,60,.5)'; for (const y of [0.235, 0.665]) for (let x = 0; x < s; x += 14) { c.beginPath(); c.arc(x, y * s, 1.6, 0, 7); c.fill(); }
-    c.fillStyle = '#d4521c'; c.fillRect(0, s * 0.47, s, s * 0.035);
-    c.fillStyle = '#2b2f36'; c.font = '700 44px Geist, Arial'; c.textAlign = 'center'; c.save(); c.translate(s * 0.25, s * 0.4); c.scale(1, 1.6); c.fillText('RV-07', 0, 0); c.restore(); c.save(); c.translate(s * 0.75, s * 0.4); c.scale(1, 1.6); c.fillText('RV-07', 0, 0); c.restore();
-    c.fillStyle = 'rgba(120,95,60,.18)'; for (let k = 0; k < 40; k++) c.fillRect(Math.random() * s, s * (0.7 + Math.random() * 0.3), 2 + Math.random() * 3, 20 + Math.random() * 60);
-  }, { repeat: 1 });
-  const paint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: skin, roughness: 0.42, metalness: 0.05, clearcoat: 0.5, clearcoatRoughness: 0.25 });
-  const orange = new THREE.MeshStandardMaterial({ color: 0xd4521c, roughness: 0.5, metalness: 0.1 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x8c9096, roughness: 0.35, metalness: 0.85 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.6, metalness: 0.3 });
-  // Pressure hull: a lathe profile from the stern cone to the bow ring (axis along Y, then laid along -Z).
-  const prof = [[0.05, -2.75], [0.22, -2.6], [0.45, -2.2], [0.7, -1.6], [0.84, -0.9], [0.88, 0], [0.86, 0.8], [0.8, 1.3], [0.74, 1.5]].map(([r, y]) => new THREE.Vector2(r, y));
-  const hullGeo = new THREE.LatheGeometry(prof, 48); hullGeo.rotateX(-Math.PI / 2); add(new THREE.Mesh(hullGeo, paint));
-  // Bow: steel seating ring and a thick clear acrylic sphere with the pilot visible inside.
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 10, 40), steel); ring.position.z = -1.5; add(ring);
-  const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xdff2f5, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2, depthWrite: false, side: THREE.DoubleSide });
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.8, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), acrylic); sphere.rotation.x = -Math.PI / 2; sphere.position.z = -1.45; sphere.renderOrder = 3; add(sphere, false);
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), dark); seat.position.set(0, -0.35, -1.45); add(seat);
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.32, 4, 10), new THREE.MeshStandardMaterial({ color: 0x2f4a6b, roughness: 0.8 })); torso.position.set(0, -0.05, -1.4); add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), new THREE.MeshStandardMaterial({ color: 0xb5835e, roughness: 0.6 })); head.position.set(0, 0.32, -1.5); add(head);
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0x111418, emissive: 0x3aa0ff, emissiveIntensity: 0.4 })); panel.position.set(0, -0.12, -1.9); panel.rotation.x = -0.5; add(panel);
-  // Fairing on top with the entry hatch, mast and a strobe.
-  const sail = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.9, 6, 16), paint); sail.rotation.x = Math.PI / 2; sail.scale.set(1, 1, 0.75); sail.position.set(0, 0.8, 0.1); add(sail);
-  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.08, 24), orange); hatch.position.set(0, 1.04, -0.1); add(hatch);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), steel); mast.position.set(0, 1.25, 0.45); add(mast);
-  const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0 })); strobe.position.set(0, 1.53, 0.45); add(strobe, false); sub.strobe = strobe;
-  // Cruciform stern planes with a foil section.
-  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(0.75, 0.25); fin.lineTo(0.75, 0.55); fin.lineTo(0, 0.85); fin.lineTo(0, 0);
-  const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); finGeo.translate(0.2, 0, -0.02); finGeo.rotateX(Math.PI / 2); finGeo.rotateY(Math.PI / 2);
-  for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(finGeo, orange); f.rotation.z = k * Math.PI / 2 + Math.PI / 4; f.position.z = 1.75; add(f); }
-  // Ducted main thruster: open shroud, stator struts and a five-blade propeller.
-  const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.45, 32, 1, true), dark); duct.material = dark.clone(); duct.material.side = THREE.DoubleSide; duct.rotation.x = Math.PI / 2; duct.position.z = 2.6; add(duct);
-  for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.9, 0.04), steel); st.rotation.z = k * Math.PI / 3; st.position.z = 2.45; add(st); }
-  const makeProp = (r, n) => { const g = new THREE.Group(); g.userData.prop = true; const hub = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 12), steel); hub.rotation.x = Math.PI / 2; g.add(hub); for (let k = 0; k < n; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.11, r, 0.015), steel); bl.geometry.translate(0, r / 2 + 0.05, 0); bl.rotation.z = k / n * Math.PI * 2; bl.rotateY(0.55); g.add(bl); } return g; };
-  const mainProp = makeProp(0.36, 5); mainProp.position.z = 2.62; sub.body.add(mainProp);
-  // Battery pods on the sides with small vectored thrusters.
-  for (const sx of [-1, 1]) {
-    const pod = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.7, 6, 16), dark); pod.rotation.x = Math.PI / 2; pod.position.set(sx * 1.05, -0.45, 0.2); add(pod);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.18), steel); arm.position.set(sx * 0.82, -0.32, 0.2); add(arm);
-    const sd = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 20, 1, true), duct.material); sd.rotation.x = Math.PI / 2; sd.position.set(sx * 1.05, -0.45, 1.25); add(sd);
-    const sp = makeProp(0.15, 4); sp.position.set(sx * 1.05, -0.45, 1.26); sub.body.add(sp);
-    // Skids.
-    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 8), orange); skid.rotation.x = Math.PI / 2; skid.position.set(sx * 0.55, -1.05, 0); add(skid);
-    for (const z of [-1, 0.9]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 6), orange); leg.position.set(sx * 0.48, -0.78, z); leg.rotation.z = sx * 0.25; add(leg); }
-  }
-  // LED light bars under the bow and the main search light.
-  for (const sx of [-1, 1]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.08), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e0, emissiveIntensity: 3 })); bar.position.set(sx * 0.45, -0.72, -1.55); add(bar, false); const hous = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.16), dark); hous.position.set(sx * 0.45, -0.72, -1.48); add(hous); }
-  { const b = beamCone(7, 26, beamMaterial(0xe8fbff, 0.06)); b.position.set(0, -0.6, -1.7); b.rotation.y = Math.PI; b.rotation.x = 0.03; sub.body.add(b); }
-  const lamp = new THREE.SpotLight(0xfff2cc, 120, 60, 0.5, 0.5, 1.4); lamp.position.set(0, -0.6, -1.7); lamp.target.position.set(0, -1, -40); lamp.castShadow = false; sub.body.add(lamp); sub.body.add(lamp.target);
-  scene.add(sub.root);
-}
-const props = []; sub.root.traverse(o => { if (o.userData.prop) props.push(o); });
+const $ = id => document.getElementById(id), body = document.body, query = new URLSearchParams(location.search), debug = query.has('debug'), coarse = matchMedia('(pointer:coarse)').matches || query.has('touch');
+const high = query.get('q') ? query.get('q') === 'high' : !(coarse || (navigator.deviceMemory || 8) < 4 || (navigator.hardwareConcurrency || 8) < 4), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sound = new Sound(), journal = new Journal(), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+const text = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, show = (id, on) => { $(id).hidden = !on; };
+if (coarse) body.classList.add('touch'); body.classList.toggle('muted', !sound.on);
 
 // ---------- State ----------
-const FISH_FLIP = false;
-const S = { mode: 'menu', time: 0, score: 0, air: 100, pearlsGot: 0, depthBest: 0, stings: 0, chain: 0, lastPearl: -99 };
-const input = { left: false, right: false, up: false, down: false, dive: false, rise: false };
-window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (['arrowleft', 'a'].includes(k)) input.left = true; if (['arrowright', 'd'].includes(k)) input.right = true; if (['arrowup', 'w'].includes(k)) input.up = true; if (['arrowdown', 's'].includes(k)) input.down = true; if (k === 'q' || k === 'shift') input.rise = true; if (k === 'e' || k === ' ') { input.dive = true; e.preventDefault(); } if (k === 'p' || k === 'escape') togglePause(); if (k === 'enter' && S.mode === 'menu') start(); });
-window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (['arrowleft', 'a'].includes(k)) input.left = false; if (['arrowright', 'd'].includes(k)) input.right = false; if (['arrowup', 'w'].includes(k)) input.up = false; if (['arrowdown', 's'].includes(k)) input.down = false; if (k === 'q' || k === 'shift') input.rise = false; if (k === 'e' || k === ' ') input.dive = false; });
-const touch = $('#touch'); touch.innerHTML = '<button data-k="left" aria-label="Turn left"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M19 3 3 12 19 21Z"/></svg></button><button data-k="dive" aria-label="Dive"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M3 5 12 21 21 5Z"/></svg></button><button data-k="rise" aria-label="Rise"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M3 19 12 3 21 19Z"/></svg></button><button data-k="right" aria-label="Turn right"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="currentColor"><path d="M5 3 21 12 5 21Z"/></svg></button>';
-touch.querySelectorAll('button').forEach(b => { const k = b.dataset.k; const on = e => { e.preventDefault(); input[k] = true; }; const off = e => { e.preventDefault(); input[k] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off); });
-$('#btn-sound').addEventListener('click', () => snd.toggle());
-$('#btn-menu').addEventListener('click', () => { if (S.mode === 'playing' || S.mode === 'paused') endGame('Dive ended', 'You surfaced for the menu.'); });
-function togglePause() { if (S.mode === 'playing') { S.mode = 'paused'; U.showBanner('Paused', 99999); } else if (S.mode === 'paused') { S.mode = 'playing'; U.showBanner('', 0); } }
+const VMAX = 4, sub = { x: 0, y: -8, z: 26, vx: 0, vy: 0, vz: 0, yaw: 0, turn: 0, pitch: 0, roll: 0, bob: 0, thrust: 0, lift: 0, lights: 0, speed: 0 }, input = { f: 0, t: 0, v: 0 }, keys = new Set(), stick = { id: null, x: 0, y: 0 }, held = { up: false, down: false }, look = { yaw: 0, pitch: 0, idle: 9, id: null, x: 0, y: 0 };
+let state = 'loading', back = 'dive', time = 0, dive = null, mode = null, cockpit = false, scene, camera, renderer, world, model, finds, fauna, reef, wreck, liftLine, snow, bubbles, backdrop, sun, hemi, cable, current = { x: 0, y: 0, z: 0 }, eye = new THREE.Vector3(), aim = new THREE.Vector3(), camDist = 8, ratio = 1, shot = null, frames = 0;
+const setState = s => { state = s; body.dataset.state = s; for (const id of ['paused', 'log', 'result']) show(id, s === id); show('hud', s === 'dive' || s === 'paused'); if (s !== 'dive') { keys.clear(); held.up = held.down = false; dropStick(); } };
 
-const card = $('#start-card');
-card.innerHTML = `<p class="lede">A living reef off the Daymaniyat Islands: schools of fish part around your sub, jellyfish drift through the beams and pearls glow in the coral. Air runs down. Bubble vents refill it.</p>
-<ul class="facts"><li>Pearls to collect</li><li>Fish that react to you</li><li>Air management</li><li>Best: <b id="best-lbl">${U.best.get()}</b></li></ul>
-<div class="field"><span>Air supply</span><div class="seg" id="seg-air"></div></div>
-<div id="gfx"></div>
-<button class="primary" id="play" type="button"><span>Dive<small>↑ thrust · ←/→ turn · Space dive · Shift rise</small></span><span aria-hidden="true">→</span></button>
-<p class="note">Pearls taken quickly in a row score more. Jellyfish stings cost air. Below the reef floor, pressure drains air faster.</p>`;
-qualityField($('#gfx'));
-const getAir = seg($('#seg-air'), [{ value: 'long', label: 'Generous' }, { value: 'normal', label: 'Standard' }, { value: 'short', label: 'Tight' }], 'normal');
-$('#play').addEventListener('click', start);
-$('#again').addEventListener('click', () => { $('#result').hidden = true; start(); });
-$('#to-menu').addEventListener('click', () => { $('#result').hidden = true; $('#start').hidden = false; $('#best-lbl').textContent = U.best.get(); S.mode = 'menu'; U.setHud(null); touch.classList.remove('on'); });
-let airRate = 1;
-function start() {
-  snd.ensure(); airRate = { long: 0.6, normal: 1, short: 1.5 }[getAir()];
-  for (const p of pearls) scene.remove(p.group); pearls.length = 0; spawnPearls(28);
-  sub.pos.set(0, -8, 60); sub.vel.set(0, 0, 0); sub.yaw = Math.PI; sub.pitch = 0;
-  Object.assign(S, { score: 0, air: 100, pearlsGot: 0, depthBest: 0, stings: 0, chain: 0, lastPearl: -99 }); S.mode = 'playing'; $('#start').hidden = true; touch.classList.add('on'); U.showBanner('Find the pearls', 1200); hud();
+// ---------- Building ----------
+const pause = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); });
+async function build() {
+  const step = async (n, label) => { $('load-bar').style.transform = `scaleX(${n})`; text('load-text', label); await pause(); };
+  await step(0.05, 'Filling the sea'); renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: high || coarse, powerPreference: 'high-performance', preserveDrawingBuffer: debug }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(56, 1, 0.12, 460); ratio = +query.get('ratio') || Math.min(devicePixelRatio || 1, high ? 1.75 : 1.35); resize();
+  world = buildWorld(high ? 1.5 : 2); shared.uCaustic.value = causticMap(high ? 512 : 256); const half = new Uint16Array(world.light.length); for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(world.light[i]); const wt = new THREE.DataTexture(half, world.nx, world.nz, THREE.RGBAFormat, THREE.HalfFloatType); wt.minFilter = wt.magFilter = THREE.LinearFilter; wt.needsUpdate = true; shared.uWorld.value = wt;
+  await step(0.2, 'Carving the canyon'); const T = high ? 512 : 256, tex = { rock: rockMap(T), sand: sandMap(T) }; await pause(); tex.coral = coralMap(high ? 256 : 128); tex.brain = brainMap(high ? 256 : 128);
+  scene.add(makeTerrain(world, tex, high)); await step(0.42, 'Growing the coral'); reef = makeReef(world, tex, high); scene.add(reef.group); await step(0.62, 'Sinking the ship'); if (document.fonts) await Promise.race([document.fonts.load('700 40px "Funnel Display"'), pause()]).catch(() => 0);
+  wreck = makeWreck(scene, world, tex, high); liftLine = makeLift(scene, world); finds = makeFinds(scene, tex); await step(0.76, 'Letting the fish out'); fauna = makeFauna(scene, world, high); model = makeSub(tex, high); scene.add(model); camera.add(model.cockpit); scene.add(camera);
+  snow = makeSnow(high ? 1500 : 750); bubbles = new Bubbles(90); backdrop = makeBackdrop(); scene.add(snow, bubbles.mesh, backdrop); cable = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)), new THREE.LineBasicMaterial({ color: 0xe8e0c8 })); cable.frustumCulled = false; cable.visible = false; scene.add(cable);
+  sun = new THREE.DirectionalLight(0xfff4e0, 4.2); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(high ? 2048 : 1024, high ? 2048 : 1024); Object.assign(S.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 }); S.bias = -0.0006; S.normalBias = 0.06; S.radius = 4; scene.add(sun, sun.target); hemi = new THREE.HemisphereLight(0xcdeef0, 0x8a8468, 1.5); scene.add(hemi);
+  { const g = new THREE.SphereGeometry(10, 24, 16), c = [], p = g.attributes.position; for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 10, k = smooth(-0.2, 0.95, h); c.push(lerp(0.16, 1.5, k * k), lerp(0.32, 1.7, k), lerp(0.36, 1.7, k)); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const s = new THREE.Scene(); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0.02).texture; scene.environmentIntensity = 0.35; pm.dispose(); }
+  await step(0.9, 'Checking the seals'); begin(MISSIONS[0]); step2(0); renderer.compile(scene, camera); render(); await step(1, 'Checking the seals');
 }
-function hud() { U.setHud([['Pearls', `${S.pearlsGot} / 28`], ['Score', Math.round(S.score)], ['Air', Math.max(0, Math.round(S.air)) + '%', 'o2'], ['Depth', Math.round(-sub.pos.y) + ' m', 'speed']]); }
-function endGame(title, reason) {
-  S.mode = 'over'; const score = Math.round(S.score); const isBest = score > U.best.get(); if (isBest) U.best.set(score);
-  $('#result-label').textContent = isBest ? 'New best' : 'Dive over'; $('#result-title').textContent = title; $('#result-reason').textContent = reason;
-  $('#result-stats').innerHTML = `<div><small>Score</small><b>${score}</b></div><div><small>Pearls</small><b>${S.pearlsGot}/28</b></div><div><small>Deepest</small><b>${Math.round(S.depthBest)} m</b></div>`;
-  $('#result').hidden = false; U.setHud(null); touch.classList.remove('on');
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 66 : 56; camera.updateProjectionMatrix(); }
+
+// ---------- Dives ----------
+function begin(m, from) {
+  mode = m; const free = !!m.free; dive = { t: 0, battery: 100, stage: 'route', leg: 0, node: null, find: null, item: null, hold: 0, rare: false, fresh: [], ping: 3.2, sonar: 0, ring: -1, echoes: [], blip: null, stowed: false, live: false, warned: 0, check: null, cardT: 0, free, best: 0, seenAt: {}, checkpointed: false };
+  Object.assign(sub, { x: START.x, y: START.y, z: START.z, vx: 0, vy: 0, vz: -1.2, yaw: 0, turn: 0, pitch: 0, roll: 0, thrust: 0.2, lift: 0, lights: m.day < 0.5 ? 1 : 0, speed: 1.2 }); shared.uDay.value = m.day; shared.uWarm.value = m.warm; shared.uMurk.value = m.day < 0.5 ? 0.85 : 1; sun.intensity = 4.2; for (const k in finds) finds[k].visible = false; cable.visible = false;
+  if (!free) { const list = m.sites === 'wreck' ? wreck.sites : m.sites.map(([x, z]) => ({ x, z })), n = journal.data.dives[m.id] || m.seed ? Math.floor(Math.random() * list.length) : (Date.now() / 1000 | 0) % 2 ? 0 : 1, s = list[n], f = finds[m.find]; dive.find = { x: s.x, y: world.height(s.x, s.z) + 0.62, z: s.z }; dive.item = f; f.position.set(s.x, dive.find.y, s.z); f.rotation.set(0.15, n * 1.9 + 0.4, 0.12); f.visible = true; f.lamp.visible = true; }
+  fauna.reset(free ? null : m.rare); if (free) for (const k in fauna.rare) fauna.rare[k].hidden = false; else if (m.rare === 'manta' || m.rareAt !== 'wreck') { /* resident waits at its own place */ }
+  shared.uPing.value.w = -1; look.yaw = look.pitch = 0; show('choice', false); show('caption', false); show('meter', false); show('battery-box', !free); if (from) restore(from); body.classList.remove('low'); snapCamera(); setState('dive'); objective();
+  if (!from) { text('film-name', m.id === 'survey' ? 'Reef Dive' : m.name); text('film-line', m.intro); const e = $('film'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); dive.filmT = 7; $('keys').classList.toggle('on', true); }
+}
+const NODE = { arch: ['Follow the distress call', 11], canyon: ['Follow the call down the canyon', 14], bend: ['Follow the call down the canyon', 15], wreck: ['Follow the call past the wreck', 17], trench: ['Descend into the trench', 16] };
+function target() { const d = dive; if (d.free) return null; if (d.stage === 'route') return PLACES[mode.via[d.leg]]; if (d.stage === 'search') return d.find; if (d.stage === 'deep') { const n = mode.deepVia[d.leg]; if (n) return PLACES[n]; const g = fauna.rare[mode.rare]; return { x: g.p[0], y: g.p[1], z: g.p[2] }; } return PLACES.lift; }
+function objective() { const d = dive, s = d.stage; text('goal', d.free ? 'Free dive' : s === 'route' ? NODE[mode.via[d.leg]][0] : s === 'search' ? (d.hold > 0 ? 'Hold still above it' : 'Search with sonar') : s === 'deep' ? (mode.deepVia[d.leg] ? 'Descend into the trench' : 'Find and film the animal') : 'Return to the lift line'); show('goal-far', !d.free && s !== 'search'); }
+const save = () => { const d = dive; d.check = { leg: d.leg, stage: d.stage, stowed: d.stowed, battery: Math.max(d.battery, d.stage === 'search' ? 72 : 58), t: d.t, x: sub.x, y: sub.y, z: sub.z, yaw: sub.yaw, rare: d.rare, find: d.find, rot: d.item.rotation.clone(), lights: sub.lights, fresh: d.fresh }; };
+function restore(c) { const d = dive; Object.assign(d, { leg: c.leg, stage: c.stage, stowed: c.stowed, battery: c.battery, t: c.t, rare: c.rare, find: c.find, fresh: c.fresh, live: true, check: c }); Object.assign(sub, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, vz: 0, lights: c.lights, thrust: 0 }); d.item.position.set(c.find.x, c.find.y, c.find.z); d.item.rotation.copy(c.rot); d.item.lamp.visible = !c.stowed; if (!c.rare && (c.stage === 'choice' || (c.stowed && c.stage === 'home'))) offer(); $('film').classList.remove('on'); }
+const retry = whole => { const c = whole ? null : dive.check; begin(mode, c); if (c) say(c.stowed ? 'Back where you lifted it. Battery topped up.' : 'Back where the call ended. Battery topped up.', 4); };
+function offer() { const d = dive; d.stage = 'choice'; d.cardT = 30; save(); text('deep-name', mode.deep); text('deep-note', mode.deepNote); const est = (a, extra = 0) => { let l = 0, p = sub; for (const q of a) { l += Math.hypot(p.x - q.x, p.z - q.z) / 3.7 + Math.abs(p.y - q.y) * 0.16; p = q; } return Math.round((l + extra) * 0.3 / (mode.battery || 1)); }, rare = PLACES[mode.rareAt]; text('safe-cost', String(Math.max(4, est([PLACES.lift], 6)))); text('deep-cost', String(est([...mode.deepVia.map(v => PLACES[v]), rare, ...[...mode.deepVia].reverse().map(v => PLACES[v]), PLACES.lift], 22))); show('choice', true); }
+function choose(deep) { if (state !== 'dive' || dive.stage !== 'choice') return; dive.stage = deep ? 'deep' : 'home'; dive.leg = 0; show('choice', false); save(); sound.chime(1); objective(); if (deep) { sub.lights = 1; say(mode.id === 'survey' ? 'Down past the wreck. Watch the battery on the way back.' : 'Watch the battery on the way back.', 4.5); } else say('The lift line hangs up on the sunlit ledge.', 4); }
+let sayT = 0; const say = (s, secs = 4) => { text('hint', s); $('hint').classList.add('on'); sayT = secs; };
+
+// ---------- Sonar: a narrow beam from the nose, so where you point matters ----------
+function sonar() { const d = dive; if (state !== 'dive' || d.sonar > 0) return; d.live = true; d.sonar = 1.7; d.ring = 0; shared.uPing.value.set(sub.x, sub.y, sub.z, 0); sound.ping(); if (!d.free) d.battery -= 0.25; $('btn-sonar').classList.add('busy');
+  let list = []; if (d.free) { let b = null; for (const g of fauna.list) if (!g.hidden) { const s = speciesOf(g.id), n = nearest(g), l = Math.hypot(n.x - sub.x, n.y - sub.y, n.z - sub.z); if (!journal.has(g.id) && l < 170 && (!b || l < b.l)) b = { l, ...n, id: g.id }; } if (b) list = [b]; } else { const t = target(); if (t) list = [t]; if (d.stage !== 'route' && d.stage !== 'search' && !d.stowed) list = [d.find]; }
+  let best = 0; for (const t of list) { const dx = t.x - sub.x, dz = t.z - sub.z, dy = t.y - sub.y, l = Math.hypot(dx, dy, dz), rel = wrap(Math.atan2(-dx, -dz) - sub.yaw), beam = smooth(1.15, 0.12, Math.abs(rel)); if (beam > 0.03 && l < 190) { d.echoes.push({ at: { x: t.x, y: t.y, z: t.z }, l, rel, beam, due: Math.min(2, l / 62 + 0.12) }); best = beam; } } if (!best) d.echoes.push({ none: true, due: 1.3 }); }
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), nearest = g => { if (g.near2 && g.dist < 1e8) return { x: g.near2.x, y: g.near2.y, z: g.near2.z }; const c = g.c || { x: 0, y: -999, z: 0 }; return { x: c.x, y: c.y, z: c.z }; };
+function echo(e) { const d = dive; if (e.none) { say(d.free ? 'Quiet in that direction. Turn and try again.' : 'No echo ahead. Turn and try again.', 2.6); return; } sound.echo(e.at, clamp(1 - e.l / 120, 0, 1)); d.blip = { at: e.at, life: 1, k: Math.max(0.35, e.beam), echo: true }; d.last = { l: e.l, rel: e.rel }; text('echo-far', String(Math.round(e.l))); const side = Math.abs(e.rel) < 0.16 ? 'dead ahead' : e.rel > 0 ? 'to the left' : 'to the right', dy = e.at.y - sub.y; text('echo-side', side + (dy < -5 ? ', below' : dy > 5 ? ', above' : '')); const p = $('echo'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); d.found = (d.found || 0) + 1; }
+
+// ---------- One step of the dive ----------
+function readInput(dt) {
+  const k = (...a) => a.some(c => keys.has(c)) ? 1 : 0; let f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), t = k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight'), v = (k('Space') || held.up ? 1 : 0) - (k('KeyC', 'ShiftLeft', 'ShiftRight') || held.down ? 1 : 0);
+  if (stick.id !== null) { f = -stick.y; t = -stick.x * Math.abs(stick.x) ** 0.35; } const e = 1 - Math.exp(-dt * 6); input.f += (f - input.f) * e; input.t += (t - input.t) * e; input.v += (v - input.v) * e; if (f || t || v) { if (!dive.live) { dive.live = true; } look.idle += dt; }
+}
+function step(dt) {
+  if (state !== 'dive') { if (state === 'over') idle(dt); return; } const d = dive; time += dt; shared.uTime.value = time; readInput(dt); const dead = !d.free && d.battery <= 0;
+  if (d.live) d.t += dt; const water = world.current(sub.x, sub.y, sub.z, time, d.live ? mode.current : 0, current);
+  // Motion through moving water: thrust against drag, and little grip sideways.
+  const sy = Math.sin(sub.yaw), cy = Math.cos(sub.yaw), fx = -sy, fz = -cy; let rx = sub.vx - water.x, rz = sub.vz - water.z, fwd = rx * fx + rz * fz, lat = rx * -fz + rz * fx; const power = dead ? 0 : input.f > 0 ? input.f : input.f * 0.45; fwd += (power * VMAX - fwd) * (1 - Math.exp(-dt / (Math.abs(power) > 0.05 ? 1.25 : 1.75))); lat *= Math.exp(-dt / 0.75); sub.vx = water.x + fwd * fx - lat * fz; sub.vz = water.z + fwd * fz + lat * fx;
+  const vy = dead ? 1.4 : input.v * 2.9 + (Math.abs(input.v) < 0.05 ? 0 : water.y); sub.vy += (vy - sub.vy) * (1 - Math.exp(-dt / 0.55)); sub.turn += ((dead ? 0 : input.t * 0.95) - sub.turn) * (1 - Math.exp(-dt / 0.32)); sub.yaw = wrap(sub.yaw + sub.turn * dt); sub.x += sub.vx * dt; sub.y += sub.vy * dt; sub.z += sub.vz * dt; if (sub.y > -1.9) { sub.y = -1.9; sub.vy = Math.min(0, sub.vy); }
+  // Soft edges of the survey area
+  for (const [a, lo, hi] of [['x', -142, 142], ['z', -526, 66]]) { if (sub[a] < lo) sub['v' + a] += (lo - sub[a]) * dt * 1.4; if (sub[a] > hi) sub['v' + a] += (hi - sub[a]) * dt * 1.4; }
+  let hit = 0; for (const [o, r] of [[-1.35, 1.25], [0.2, 1.42], [1.6, 1.1]]) { const p = world.probe(sub.x - fx * o, sub.y - 0.1, sub.z - fz * o); if (p.d < r) { const push = r - p.d; if (input.f > 0.3 && !dead && p.ny < 0.85) sub.vy += dt * 10; sub.x += p.nx * push; sub.y += p.ny * push; sub.z += p.nz * push; const v = sub.vx * p.nx + sub.vy * p.ny + sub.vz * p.nz; if (v < 0) { hit = Math.max(hit, -v); sub.vx -= p.nx * v * 1.12; sub.vy -= p.ny * v * 1.12; sub.vz -= p.nz * v * 1.12; } } } if (hit > 1.5 && time - (d.hitAt || -9) > 0.7) { d.hitAt = time; sound.thud(clamp(hit / 5, 0.2, 1)); shake = Math.min(1, hit / 5); if (hit > 2.8 && !d.free) { d.battery -= 2; say('Hard knock. That cost some battery.', 2.4); } for (let i = 0; i < 9; i++) bubbles.add(sub.x + fx * 1.6 + (Math.random() - 0.5), sub.y - 0.2, sub.z + fz * 1.6 + (Math.random() - 0.5), 0.03 + Math.random() * 0.07); }
+  sub.speed = Math.hypot(sub.vx - water.x, sub.vy, sub.vz - water.z); const slow = 1 - Math.exp(-dt * 2.6); sub.pitch += (clamp(sub.vy * 0.07 - (power * VMAX - fwd) * 0.022, -0.32, 0.32) - sub.pitch) * slow; sub.roll += (sub.turn * (0.08 + Math.abs(fwd) * 0.045) + Math.sin(time * 0.8) * 0.012 - sub.roll) * slow; sub.bob = Math.sin(time * 0.9) * 0.05; sub.thrust = power; sub.lift = input.v; if (dead) sub.lights = 0;
+  if (!d.free && d.live && d.stage !== 'choice') d.battery = Math.max(0, d.battery - dt * (0.12 + Math.abs(input.f) * 0.13 + Math.abs(input.v) * 0.05 + sub.lights * 0.02) / (mode.battery || 1));
+  if (sub.y < -24 && !d.autoLight) { d.autoLight = true; if (!sub.lights) { sub.lights = 1; say(coarse ? 'Headlights on.' : 'Headlights on. L switches them.', 3); } }
+  if (Math.random() < dt * (0.6 + Math.abs(power) * 5)) bubbles.add(sub.x - fx * 1.9 + (Math.random() < 0.5 ? 1 : -1) * 1.4 * -fz, sub.y + 0.35, sub.z - fz * 1.9 + (Math.random() < 0.5 ? 1 : -1) * 1.4 * fx, 0.015 + Math.random() * 0.045);
+  // Sonar and the distress call
+  d.sonar = Math.max(0, d.sonar - dt); if (d.sonar === 0) $('btn-sonar').classList.remove('busy'); if (d.ring >= 0) { d.ring += dt * 62; shared.uPing.value.w = d.ring > 170 ? (d.ring = -1) : d.ring; } for (let i = d.echoes.length; i--;) if ((d.echoes[i].due -= dt) <= 0) echo(d.echoes.splice(i, 1)[0]);
+  if (!d.free && d.stage === 'route') { d.ping -= dt; if (d.ping < 0) { d.ping = 4.2; const t = target(); sound.distress(t); d.blip = { at: t, life: 1, k: 0.9 }; } } else if (!d.free && (d.stage === 'home' || d.stage === 'deep') && (!d.blip || d.blip.life < 0.4)) d.blip = { at: target(), life: 1, k: 0.8 }; if (d.blip) { d.blip.life -= dt * (d.blip.echo ? 0.16 : 0.2); if (d.blip.life <= 0) d.blip = null; }
+  if (!d.free) mission(dt, d); fauna.update(dt, time, sub, eye); watch(dt, d); bubbles.update(dt, time); liftLine.update(time); if (sayT > 0 && (sayT -= dt) <= 0) $('hint').classList.remove('on'); if (d.filmT > 0 && (d.filmT -= dt * (d.live ? 1.6 : 0.6)) <= 0) { $('film').classList.remove('on'); if (d.live) $('keys').classList.remove('on'); else d.filmT = 0.1; }
+  if (!d.free) { if (d.battery < 25 && d.warned < 1) { d.warned = 1; sound.warn(); say('Battery at 25%. Head for the lift line.', 4); body.classList.add('low'); } if (d.battery < 10 && d.warned < 2) { d.warned = 2; sound.warn(); } if (dead) { d.deadT = (d.deadT || 0) + dt; if (d.deadT < 0.1) { sound.dead(); $('hint').classList.remove('on'); show('choice', false); } if (d.deadT > 3.2) finish(false); } }
+}
+function idle(dt) { time += dt; shared.uTime.value = time; sub.bob = Math.sin(time * 0.9) * 0.05; sub.thrust *= 0.95; sub.lift *= 0.95; fauna.update(dt, time, sub, eye); bubbles.update(dt, time); liftLine.update(time); look.yaw += dt * 0.06; look.idle = 0; }
+let shake = 0;
+function mission(dt, d) {
+  const t = target(), far = Math.hypot(t.x - sub.x, t.y - sub.y, t.z - sub.z), flat = Math.hypot(t.x - sub.x, t.z - sub.z); d.far = far; d.item.lamp.material.opacity = time % 1.4 < 0.22 ? 1 : 0.12; d.item.lamp.scale.setScalar(time % 1.4 < 0.22 ? 1.5 : 0.5);
+  if (d.stage === 'route') { const [, r] = NODE[mode.via[d.leg]], ahead = mode.via[d.leg + 1] && PLACES[mode.via[d.leg + 1]]; if (flat < r || (ahead && sub.z < t.z - 3) || Math.hypot(d.find.x - sub.x, d.find.z - sub.z) < 16) { d.leg++; d.ping = 0.6; if (d.leg === 1 && mode.id === 'survey') say('The call is coming from the blue.', 3.5); if (!mode.via[d.leg]) { d.stage = 'search'; save(); say(mode.search, 6); } } objective(); }
+  if (d.stage === 'search') {
+    const f = d.find, dx = f.x - sub.x, dy = f.y - sub.y, dz = f.z - sub.z, l = Math.hypot(dx, dz), ok = l < 5.2 && dy < 0.4 && dy > -8.5, still = sub.speed < 1.05; if (ok) { if (still) d.hold += dt; else d.hold = Math.max(0, d.hold - dt * 0.8); if (!d.toldHover) { d.toldHover = true; say('There it is. Ease off and hover.', 4); } } else d.hold = Math.max(0, d.hold - dt * 2); const k = clamp(d.hold / 3.6, 0, 1); show('meter', ok); $('meter-bar').style.transform = `scaleX(${k})`; const lift = smooth(0.3, 1, k), px = sub.x, py = sub.y - 1.75, pz = sub.z; d.item.position.set(lerp(f.x, px, lift), lerp(f.y, py, lift), lerp(f.z, pz, lift)); const c = cable.geometry.attributes.position.array, u = smooth(0, 0.3, k); cable.visible = k > 0.02; c[0] = sub.x; c[1] = sub.y - 1.2; c[2] = sub.z; c[3] = lerp(px, d.item.position.x, u); c[4] = lerp(sub.y - 1.2, d.item.position.y + 0.3, u); c[5] = lerp(pz, d.item.position.z, u); cable.geometry.attributes.position.needsUpdate = true; objective();
+    if (k >= 1) { d.stowed = true; d.hold = 0; cable.visible = false; show('meter', false); d.item.lamp.visible = false; sound.latch(); if (d.rare) { d.stage = 'home'; d.leg = 0; save(); say('Aboard, and your film is safe. Climb for the lift line.', 6); } else { say(mode.found, 7); offer(); } objective(); }
+  }
+  if (d.stowed) { d.item.position.set(sub.x + Math.sin(sub.yaw) * -0.1, sub.y - 1.72 + sub.bob, sub.z); d.item.rotation.set(sub.pitch, sub.yaw, sub.roll); }
+  if (d.stage === 'choice') { d.cardT -= dt; if (d.cardT < 0 || Math.hypot(PLACES.lift.x - sub.x, PLACES.lift.z - sub.z) < 14) choose(false); }
+  if (d.stage === 'deep' && mode.deepVia[d.leg] && (flat < 18 || sub.z < t.z)) { d.leg++; objective(); }
+  if (d.stage === 'home' || d.stage === 'choice' || d.stage === 'deep') { const p = PLACES.lift, l = Math.hypot(p.x - sub.x, p.z - sub.z); if (l < 4.6 && Math.abs(p.y - sub.y) < 3.6 && d.stowed) finish(true); else if (l < 16 && d.stage === 'home' && !d.toldLift) { d.toldLift = true; say('Ease into the lit ring.', 4); } }
 }
 
-// ---------- Sub physics ----------
-const fwd = new THREE.Vector3();
-function pilot(dt) {
-  const coarse = matchMedia('(pointer:coarse)').matches;
-  const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0); const thrust = input.up || coarse ? 1 : input.down ? -0.5 : 0;
-  const vert = (input.rise ? 1 : 0) - (input.dive ? 1 : 0);
-  sub.yaw -= turn * 1.4 * dt; sub.roll = lerp(sub.roll, turn * 0.3, 0.1); sub.pitch = lerp(sub.pitch, -vert * 0.35, 0.08);
-  fwd.set(Math.sin(sub.yaw), 0, Math.cos(sub.yaw));
-  sub.vel.addScaledVector(fwd, thrust * 14 * dt); sub.vel.y += vert * 9 * dt; sub.vel.multiplyScalar(Math.pow(0.35, dt));
-  sub.pos.addScaledVector(sub.vel, dt);
-  const fl = floorH(sub.pos.x, sub.pos.z) + 1.6; if (sub.pos.y < fl) { sub.pos.y = fl; sub.vel.y = Math.abs(sub.vel.y) * 0.3; } if (sub.pos.y > -1.5) { sub.pos.y = -1.5; sub.vel.y = -Math.abs(sub.vel.y); }
-  const R = 200; if (sub.pos.length() > R) { sub.pos.setLength(R); sub.vel.multiplyScalar(0.5); U.toast('Open water, turn back'); }
-  for (const o of obstacles) { const d = sub.pos.clone().sub(o.pos); const L = d.length(); if (L < o.r + 1.2) { sub.pos.addScaledVector(d.normalize(), o.r + 1.2 - L); sub.vel.multiplyScalar(0.6); if (sub.vel.length() > 4) { snd.play(120, 0.15, 'square', 0.1, -60); U.doFlash(); S.air -= 2; } } }
-  if (Math.random() < 0.6) bubbles.burst(sub.pos.x - Math.sin(sub.yaw) * 2 + (Math.random() - 0.5) * 0.6, sub.pos.y - 0.2, sub.pos.z - Math.cos(sub.yaw) * 2, 1, 0xe6f8ff, 0.5, 2.2);
-  // Air.
-  const depth = -sub.pos.y; S.depthBest = Math.max(S.depthBest, depth);
-  S.air -= dt * airRate * (1.4 + Math.max(0, depth - 15) * 0.08);
-  let nearVent = false; for (const v of vents) if (v.distanceTo(sub.pos) < 5) { nearVent = true; S.air = Math.min(100, S.air + dt * 25); }
-  if (nearVent && Math.floor(S.time * 10) % 3 === 0) U.setHint('Refilling air'); else if (S.air < 25) U.setHint('Air low. Find a bubble vent.'); else U.setHint('');
-  if (S.air <= 0) { endGame('Out of air', `${S.pearlsGot} pearls, deepest ${Math.round(S.depthBest)} m.`); return; }
-  // Pearls.
-  for (let i = pearls.length - 1; i >= 0; i--) { const p = pearls[i]; if (p.position.distanceTo(sub.pos) < 2.8) { p.group.remove(p.pearl); pearls.splice(i, 1); S.pearlsGot++; S.chain = (S.time - S.lastPearl < 8) ? S.chain + 1 : 1; S.lastPearl = S.time; const pts = 100 * Math.min(5, S.chain); S.score += pts; bubbles.burst(p.position.x, p.position.y, p.position.z, 30, 0xfff1c8, 5, 1); snd.play(880 + S.chain * 60, 0.2, 'sine', 0.14, 400); U.toast(`Pearl +${pts}${S.chain > 1 ? ' · x' + Math.min(5, S.chain) : ''}`); if (S.pearlsGot >= 28) { endGame('Reef cleared', `Every pearl with ${Math.round(S.air)}% air to spare.`); return; } } }
-  // Jellyfish stings.
-  for (const j of jellies) if (j.position.distanceTo(sub.pos) < 2.4 && S.time - (j.userData.last || -9) > 2) { j.userData.last = S.time; S.air -= 12; S.stings++; U.doFlash(); snd.play(200, 0.3, 'sawtooth', 0.12, -120); U.toast('Stung! Air -12'); }
-  S.score += dt * 2;
+// ---------- Watching wildlife ----------
+const spot = new THREE.Vector3(), fwdV = new THREE.Vector3();
+function watch(dt, d) {
+  let near = null, top = 0; camera.getWorldDirection(fwdV); for (const g of fauna.list) { if (g.hidden || !(g.dist < 40)) { d.seenAt[g.id] = Math.max(0, (d.seenAt[g.id] || 0) - dt * 0.15); continue; } const s = speciesOf(g.id), known = journal.has(g.id) && !(g.rare && !d.rare && !d.free); if (known && d.stage !== 'deep') continue; if (known) continue; if (g.dist > s.range) continue; spot.copy(g.near2).sub(camera.position).normalize(); if (spot.dot(fwdV) < (g.rare ? (g.dist < 9 ? 0.35 : 0.7) : 0.8)) continue; if (g.rare && sub.lights === 0 && mode.day < 0.5) { if (!d.toldLamp) { d.toldLamp = true; say('Too dark to film. Turn the headlights on.', 3); } continue; } const v = d.seenAt[g.id] = (d.seenAt[g.id] || 0) + dt; if (v > top) { top = v; near = g; } }
+  const need = near && near.rare ? 4.2 : 1.7; if (near && near.rare) { show('filming', true); $('film-bar').style.transform = `scaleX(${clamp(top / need, 0, 1)})`; } else show('filming', false);
+  if ($('film').classList.contains('on')) d.lastSeen = Math.max(d.lastSeen ?? -9, d.t - 2.1); // let the opening title clear before the first journal card
+  if (near && top > need && !shot && d.t - (d.lastSeen ?? -9) > 3.4) { d.lastSeen = d.t; d.seenAt[near.id] = -1e9; const s = speciesOf(near.id), first = !journal.has(near.id); shot = { g: near, s, depth: -sub.y }; if (first) d.fresh.push(near.id); caption(s, first); if (near.rare && !d.free && near.id === mode.rare) { d.rare = true; if (d.stage === 'deep' || d.stage === 'choice') { d.stage = 'home'; d.leg = 0; show('choice', false); if (d.stowed) save(); } setTimeout(() => state === 'dive' && d === dive && say(d.stowed ? 'Got it on film. Now climb for the lift line.' : 'Got it on film.', 5), 5200); objective(); } }
+  if (capT > 0 && (capT -= dt) <= 0) $('caption').classList.remove('on');
+}
+let capT = 0; function caption(s, first) { show('caption', true); text('cap-name', s.name); text('cap-latin', s.latin); show('cap-new', first); void $('caption').offsetWidth; $('caption').classList.add('on'); capT = 5; sound.chime(s.rare ? 2 : 0); text('log-count', String(journal.count + (first ? 1 : 0))); }
+// A proper portrait for the journal: swing a second camera broadside to the animal, light it, take one frame.
+const still = new THREE.PerspectiveCamera(42, 1.5, 0.08, 260), lampHome = new THREE.Vector3(), lampAim = new THREE.Vector3(), box4 = new THREE.Vector4();
+function portrait(g) {
+  const n = (g.bi || 0) * 3, big = g.s ? g.s[g.bi || 0] : g.near2.s || 0.4, school = g.n > 12, dist = Math.max(0.62, big * (g.id === 'jelly' ? 6 : school ? 2.6 : 1.75)); let hx = g.v ? g.v[n] : 1, hz = g.v ? g.v[n + 2] : 0; const l = Math.hypot(hx, hz) || 1; hx /= l; hz /= l; if (g.id === 'oarfish') { hx = Math.cos(1); hz = Math.sin(1); }
+  let sx = -hz, sz = hx; if (sx * (sub.x - g.near2.x) + sz * (sub.z - g.near2.z) < 0) { sx = -sx; sz = -sz; } const sideways = 0.92, ahead = 0.42, m = Math.hypot(sideways, ahead); let k = 1; for (; k > 0.35; k -= 0.13) { still.position.set(g.near2.x + (sx * sideways + hx * ahead) / m * dist * k, g.near2.y + dist * 0.16, g.near2.z + (sz * sideways + hz * ahead) / m * dist * k); if (world.probe(still.position.x, still.position.y, still.position.z).d > 0.3) break; }
+  still.lookAt(g.near2); still.updateMatrixWorld(); const lamp = model.spot, power = lamp.intensity, on = shared.uLampOn.value, inside = cockpit; lampHome.copy(lamp.position); lampAim.copy(lamp.target.position); lamp.position.copy(model.body.worldToLocal(spot.copy(still.position).add(up.set(sx * 0.2, 0.5, sz * 0.2)))); lamp.target.position.copy(model.body.worldToLocal(spot.copy(g.near2))); lamp.intensity = clamp((-still.position.y - 6) / 34, 0.05, 1) * 9 * (1 + dist * dist * 0.62); model.updateMatrixWorld(); shared.uLampOn.value = 0; model.exterior(false); model.cockpit.visible = false; snow.visible = bubbles.mesh.visible = false; const cone = model.cone.visible; model.cone.visible = false;
+  const pw = Math.min(480, renderer.domElement.width), ph = Math.min(320, renderer.domElement.height), pr = renderer.getPixelRatio(); renderer.getViewport(box4); backdrop.follow(still); renderer.setViewport(0, 0, pw / pr, ph / pr); still.aspect = pw / ph; still.far = camera.far; still.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = false; renderer.render(scene, still);
+  const c = document.createElement('canvas'), W = c.width = 240, H = c.height = 160, src = renderer.domElement; c.getContext('2d').drawImage(src, 0, src.height - ph, pw, ph, 0, 0, W, H); renderer.setViewport(box4); backdrop.follow(camera); lamp.position.copy(lampHome); lamp.target.position.copy(lampAim); lamp.intensity = power; shared.uLampOn.value = on; model.cone.visible = cone; snow.visible = bubbles.mesh.visible = true; model.exterior(!inside); model.updateMatrixWorld(); let pic = c.toDataURL('image/webp', 0.78); if (pic.length > 60000) pic = c.toDataURL('image/jpeg', 0.6); return pic;
+}
+const up = new THREE.Vector3();
+function photograph() { const { g, s, depth } = shot; shot = null; let pic = ''; try { pic = portrait(g); renderer.render(scene, camera); } catch (e) { if (debug) console.error(e); /* keep the entry without a picture */ } journal.record(s.id, depth, pic); }
+
+// ---------- End of a dive ----------
+function finish(won) {
+  const d = dive; let best = false; if (won) best = journal.finish(mode.id, { rare: d.rare, time: Math.round(d.t), battery: Math.round(d.battery) }); setState('over'); show('result', true); sayT = 0; $('hint').classList.remove('on'); $('caption').classList.remove('on'); $('film').classList.remove('on'); $('keys').classList.remove('on'); show('choice', false); show('filming', false); show('meter', false); if (won) sound.latch();
+  text('result-title', won ? (d.rare ? 'Dive complete' : 'Safe return') : 'Out of battery'); text('result-text', won ? (d.rare ? mode.winRare : mode.win) : d.stowed ? 'The ballast dropped and brought you up with nothing left to steer.' : 'The ballast dropped and brought you up before the job was done.'); text('result-time', clock(d.t)); text('result-battery', String(Math.max(0, Math.round(d.battery)))); text('result-new', String(d.fresh.length)); show('result-best', best); show('result-hint', won && !d.rare); const i = MISSIONS.findIndex(m => m.id === mode.id), next = won && (MISSIONS[i + 1] || null); $('go-next').dataset.id = next && i >= 0 ? next.id : 'open'; text('go-next-text', won ? (i >= 0 && next ? next.name : 'New open dive') : dive.check ? 'Retry from here' : 'Try again'); $('go-next').dataset.kind = won ? 'next' : 'retry'; text('result-kind', won ? 'Next dive' : ''); show('result-kind', won); show('restart-2', !won && !!dive.check || won); text('log-count', String(journal.count)); setTimeout(() => $('go-next').focus({ preventScroll: true }), 50);
+}
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// ---------- Logbook ----------
+function openLog(tab = 'dives') { if (state === 'loading') return; back = state === 'log' ? back : state; const over = state === 'over'; $('result').hidden = true; setState('log'); body.dataset.over = over ? '1' : ''; drawLog(); setTab(tab); $('log-close').focus({ preventScroll: true }); }
+function closeLog() { if (back === 'over') { setState('over'); show('result', true); } else if (back === 'paused') setState('paused'); else setState('dive'); }
+function setTab(t) { for (const b of document.querySelectorAll('#log [role=tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === t)); show('tab-dives', t === 'dives'); show('tab-species', t === 'species'); }
+function drawLog() {
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }, list = $('dive-list'); list.textContent = ''; const row = (m, open, on) => { const b = el('button', 'dive'); b.type = 'button'; b.disabled = !open; const w = el('span', 'who'), r = journal.data.dives[m.id]; w.append(el('b', '', m.name), el('small', '', open ? m.place : 'Finish the dive before this one')); b.append(w); if (r) { const s = el('span', 'mark'); s.append(el('span', '', r.rare ? 'Rare film' : 'Done'), el('span', '', clock(r.time))); b.append(s); } if (mode && mode.id === m.id) b.setAttribute('aria-current', 'true'); b.onclick = on; list.append(b); };
+  MISSIONS.forEach((m, i) => row(m, i === 0 || !!journal.data.dives[MISSIONS[i - 1].id] || !!journal.data.dives[m.id], () => launch(m))); row({ id: 'open', name: 'Open Water', place: 'A different dive every time' }, !!journal.data.dives.survey, () => launch(randomDive(Date.now() % 1e6))); row({ id: 'free-day', name: 'Free dive, daylight', place: 'No battery, no hurry' }, true, () => launch(FREE.day)); row({ id: 'free-night', name: 'Free dive, night', place: 'No battery, no hurry' }, true, () => launch(FREE.night));
+  const g = $('species-list'); g.textContent = ''; for (const s of SPECIES) { const e = journal.data.seen[s.id], c = el('li', e ? 'seen' : ''), p = el('div', 'pic'); if (e && e.picture) { const i = new Image(); i.alt = ''; i.src = e.picture; p.append(i); } else p.append(el('span', '', e ? '' : '?')); const t = el('div'); t.append(el('b', '', e ? s.name : 'Not seen yet')); if (e) { const l = el('i', '', s.latin); l.lang = 'la'; t.append(l); } t.append(el('p', '', e ? s.note : s.where)); if (e) { const n = el('small'); n.append(el('span', '', 'First seen at'), ' ', el('bdi', '', e.depth + ' m')); t.append(n); } c.append(p, t); g.append(c); } text('seen-now', String(journal.count)); text('seen-all', String(SPECIES.length));
+}
+const FREE = { day: { id: 'free-day', name: 'Free dive', intro: 'No battery, no hurry. Sonar points to animals you have not met.', free: true, day: 1, warm: 0, current: 0.35 }, night: { id: 'free-night', name: 'Night dive', intro: 'No battery, no hurry. Sonar points to animals you have not met.', free: true, day: 0.05, warm: 0, current: 0.35 } };
+function launch(m) { sound.start(); begin(m); dive.live = true; }
+
+// ---------- Camera ----------
+const want = new THREE.Vector3(), V = THREE.Vector3;
+function rig(out, dist) { const y = sub.yaw + look.yaw, p = clamp(0.23 + look.pitch + Math.max(0, 7 - dist) * 0.09, -0.5, 1.1), c = Math.cos(p); return out.set(sub.x + Math.sin(y) * c * dist, sub.y + 0.75 + Math.sin(p) * dist, sub.z + Math.cos(y) * c * dist); }
+function snapCamera() { camDist = camera.aspect < 1 ? 9 : 8; rig(eye, camDist); aim.set(sub.x - Math.sin(sub.yaw) * 5, sub.y + 0.6, sub.z - Math.cos(sub.yaw) * 5); camera.position.copy(eye); camera.lookAt(aim); }
+function follow(dt) {
+  if (look.id === null) { look.idle += dt; if (look.idle > 1.6 && state === 'dive' && sub.speed > 0.7) { const e = Math.exp(-dt * 1.5); look.yaw *= e; look.pitch *= e; } } shake *= Math.exp(-dt * 5); const s = calm ? 0 : shake * 0.12;
+  if (cockpit) { const c = Math.cos(sub.yaw), q = Math.sin(sub.yaw); camera.position.set(sub.x - q * 1.0, sub.y + 0.22 + sub.bob, sub.z - c * 1.0); camera.rotation.set(sub.pitch * 0.7 + clamp(-look.pitch, -0.5, 0.6), sub.yaw + clamp(look.yaw, -0.9, 0.9), sub.roll * 0.7, 'YXZ'); eye.copy(camera.position); return; }
+  const base = (camera.aspect < 1 ? 10.4 : 9.4) + clamp(sub.speed, 0, 5) * 0.28; let free = base; rig(want, base); const hx = sub.x, hy = sub.y + 0.9, hz = sub.z; for (let i = 1; i <= 9; i++) { const k = i / 9, p = world.probe(lerp(hx, want.x, k), lerp(hy, want.y, k), lerp(hz, want.z, k)); if (p.d < 0.75) { free = Math.max(3.2, base * (i - 1) / 9); break; } } camDist += (free - camDist) * (1 - Math.exp(-dt * (free < camDist ? 9 : 1.6))); rig(want, camDist); eye.lerp(want, 1 - Math.exp(-dt * 5.5)); const p = world.probe(eye.x, eye.y, eye.z); if (p.d < 0.7) { eye.x += p.nx * (0.7 - p.d); eye.y += p.ny * (0.7 - p.d); eye.z += p.nz * (0.7 - p.d); } if (eye.y > -0.5) eye.y = -0.5;
+  const y = sub.yaw + look.yaw * 0.75, lead = 4 * Math.cos(look.yaw * 0.5); want.set(sub.x - Math.sin(y) * lead + sub.vx * 0.22, sub.y + 0.85 + sub.vy * 0.35, sub.z - Math.cos(y) * lead + sub.vz * 0.22); aim.lerp(want, 1 - Math.exp(-dt * 5)); camera.position.copy(eye); if (s) camera.position.add(new V((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, 0)); camera.up.set(0, 1, 0); camera.lookAt(aim); camera.rotateZ(sub.roll * 0.12);
+}
+function setCockpit(on) { cockpit = on; model.exterior(!on); $('btn-view').setAttribute('aria-pressed', String(on)); body.classList.toggle('inside', on); if (!on) snapCamera(); }
+
+// ---------- Instruments ----------
+const tape = $('tape'), tc = tape.getContext('2d'), names = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }; let tapeW = 0;
+function hud() {
+  const d = dive, w = tape.clientWidth, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return; if (tapeW !== w * dpr) { tapeW = w * dpr; tape.width = tapeW; tape.height = 40 * dpr; } tc.setTransform(dpr, 0, 0, dpr, 0, 0); tc.clearRect(0, 0, w, 40); const view = 130, deg = ((-sub.yaw * 57.2958) % 360 + 360) % 360, X = a => w / 2 + a / view * w; tc.textAlign = 'center'; tc.shadowColor = 'rgba(0,22,30,.7)'; tc.shadowBlur = 4;
+  for (let a = Math.ceil((deg - view / 2) / 15) * 15; a < deg + view / 2; a += 15) { const x = X(a - deg), m = ((a % 360) + 360) % 360, f = 1 - Math.abs(x - w / 2) / (w / 2), n = names[m]; tc.globalAlpha = Math.min(1, f * 2.4); tc.fillStyle = '#eefaf8'; if (n) { tc.font = `600 ${n.length > 1 ? 13 : 16}px Geist, Arial`; tc.fillText(n, x, 17); } else tc.fillRect(x - 0.75, 7, 1.5, 9); } tc.globalAlpha = 1;
+  if (d.blip && !(d.free && !d.blip.echo)) { const b = d.blip, rel = wrap(Math.atan2(-(b.at.x - sub.x), -(b.at.z - sub.z)) - sub.yaw) * -57.2958, out = Math.abs(rel) > view / 2 - 5, x = X(clamp(rel, -view / 2 + 5, view / 2 - 5)); tc.globalAlpha = Math.min(1, b.life * 1.6); tc.fillStyle = '#ffc24a'; if (out) { const s = Math.sign(rel); tc.beginPath(); tc.moveTo(x + s * 6, 30); tc.lineTo(x - s * 4, 24); tc.lineTo(x - s * 4, 36); tc.fill(); } else { tc.beginPath(); tc.arc(x, 30, 3.5 + 2.5 * b.k, 0, 7); tc.fill(); if (b.life > 0.6) { tc.strokeStyle = '#ffc24a'; tc.lineWidth = 1.5; tc.globalAlpha = (b.life - 0.6) * 2.2; tc.beginPath(); tc.arc(x, 30, 6 + (1 - b.life) * 26, 0, 7); tc.stroke(); } const dy = b.at.y - sub.y; if (Math.abs(dy) > 4 && Math.hypot(b.at.x - sub.x, b.at.z - sub.z) < 70) { tc.globalAlpha = Math.min(1, b.life * 1.6); const s = Math.sign(dy), q = x + 15; tc.beginPath(); tc.moveTo(q, 30 - s * 6); tc.lineTo(q - 5, 30 + s * 3); tc.lineTo(q + 5, 30 + s * 3); tc.fill(); } } tc.globalAlpha = 1; } tc.shadowBlur = 0; tc.fillStyle = '#eefaf8'; tc.fillRect(w / 2 - 1, 0, 2, 5);
+  text('depth', String(Math.max(0, Math.round(-sub.y)))); text('battery', String(Math.ceil(d.battery))); $('cell').style.transform = `scaleX(${clamp(d.battery / 100, 0, 1)})`; text('bearing', String(Math.round(deg) % 360).padStart(3, '0')); if (d.far) text('goal-m', String(Math.round(d.far))); if (cockpit) model.cockpit.draw(time, { depth: Math.round(-sub.y), battery: d.free ? 100 : Math.ceil(d.battery), echo: d.blip ? d.blip.life : 0, rel: d.blip ? -wrap(Math.atan2(-(d.blip.at.x - sub.x), -(d.blip.at.z - sub.z)) - sub.yaw) : 0 });
 }
 
-const clock = new THREE.Clock(); const camPos = new THREE.Vector3(0, -4, 72);
-function loop() {
-  requestAnimationFrame(loop); const dt = Math.min(0.05, clock.getDelta()); S.time += dt;
-  if (S.mode === 'playing') { pilot(dt); if (Math.floor(S.time * 4) % 2 === 0) hud(); }
-  else if (S.mode === 'menu' || S.mode === 'over') { sub.yaw = Math.PI + Math.sin(S.time * 0.2) * 0.4; sub.pos.set(Math.sin(S.time * 0.15) * 30, -7 + Math.sin(S.time * 0.5) * 1.5, 40 + Math.cos(S.time * 0.15) * 30); }
-  boids(dt); waterFx(dt);
-  sub.root.position.copy(sub.pos); sub.root.rotation.set(0, 0, 0); sub.root.rotateY(sub.yaw); sub.root.rotateX(sub.pitch); sub.root.rotateZ(sub.roll);
-  for (const p of props) p.rotation.z += dt * 30;
-  sub.strobe.material.emissiveIntensity = (S.time % 1.6) < 0.08 ? 6 : 0;
-  jellies.forEach((j, i) => { j.position.y += Math.sin(S.time * 1.2 + j.userData.ph) * dt * 1.5; j.position.x += Math.sin(S.time * 0.3 + i) * dt * 0.8; const pulse = Math.sin(S.time * 2.4 + j.userData.ph); j.children[0].scale.set(1 - pulse * 0.1, 1 + pulse * 0.12, 1 - pulse * 0.1); if (j.position.y > -3) j.position.y = -3; });
-  for (const p of pearls) p.pearl.material.emissiveIntensity = 0.2 + Math.max(0, Math.sin(S.time * 2 + p.position.x)) * 0.25;
-  for (const v of vents) if (Math.random() < 0.5) bubbles.burst(v.x + (Math.random() - 0.5) * 2, v.y + 1, v.z + (Math.random() - 0.5) * 2, 1, 0xd9f6ff, 0.3, 3);
-  bubbles.update(dt, 0.99, -2.2);
-  causTex.offset.set(Math.sin(S.time * 0.21) * 0.08 + S.time * 0.01, S.time * 0.02);
-  sunLt.position.set(sub.pos.x + 30, 90, sub.pos.z + 20); sunLt.target.position.copy(sub.pos);
-  // Colour the fog with depth.
-  const t = clamp((-sub.pos.y) / 30, 0, 1); scene.fog.color.copy(SHALLOW).lerp(DEEP, t); scene.background.copy(scene.fog.color);
-  const back = new THREE.Vector3(Math.sin(sub.yaw), 0, Math.cos(sub.yaw)).multiplyScalar(-10); back.y = 3;
-  camPos.lerp(sub.pos.clone().add(back), 1 - Math.pow(0.002, dt));
-  camera.position.copy(camPos); camera.lookAt(sub.pos.x, sub.pos.y + 0.5, sub.pos.z); camera.rotateZ(Math.sin(S.time * 0.5) * 0.01);
-  composer.render();
-}
-loadFish().catch(e => console.warn('fish', e)).finally(() => { document.body.classList.add('is-ready'); load.done(); }); loop();
+// ---------- Frame ----------
+function step2(dt) { follow(dt); model.pose(sub, dt, time, cockpit); backdrop.follow(camera); const px = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); snow.material.uniforms.uPx.value = bubbles.mesh.material.uniforms.uPx.value = px; snow.material.uniforms.uSub.value.set(sub.x, sub.y, sub.z, clamp(sub.speed / 3, 0.15, 1)); cull(reef.group, camera.position); const c = sun.target.position, q = 52 / 1024; c.set(Math.round((sub.x - Math.sin(sub.yaw) * 9) / q) * q, Math.round(sub.y / q) * q - 3, Math.round((sub.z - Math.cos(sub.yaw) * 9) / q) * q); sun.position.set(c.x + SUN[0] * 60, c.y + SUN[1] * 60, c.z + SUN[2] * 60); sound.update(sub, -sub.y, dt || 0.016, state === 'dive', camera.position, sub.yaw + look.yaw); }
+function render() { renderer.shadowMap.needsUpdate = sub.y > -62 && (high || frames % 2 === 0); frames++; renderer.render(scene, camera); if (shot) photograph(); }
+let last = 0, slow = 0, good = 0, ema = 16; const top = () => Math.min(devicePixelRatio || 1, high ? 1.75 : 1.35);
+function loop(now) { requestAnimationFrame(loop); const raw = Math.min(200, now - last), dt = Math.min(0.05, raw / 1000); last = now; if (document.hidden || query.has('hold')) return; if (state === 'dive' || state === 'over') { step(dt); step2(dt); render(); if (state === 'dive') hud(); ema += (raw - ema) * 0.05; if (!query.get('ratio')) { if (ema > 24) { good = 0; if (++slow > 50 && ratio > 0.7) { ratio = Math.max(0.7, ratio - 0.15); slow = 0; resize(); } } else { slow = 0; if (ema < 17.5 && ++good > 900 && ratio < top()) { ratio = Math.min(top(), ratio + 0.1); good = 0; resize(); } } } } }
+
+// ---------- Controls ----------
+const act = { KeyE: sonar, KeyL: () => { sub.lights = sub.lights ? 0 : 1; dive.live = true; sound.tone(320, 300, 0.06, 0.05, { dry: 0.8 }); }, KeyV: () => setCockpit(!cockpit), KeyJ: () => openLog('species'), KeyR: () => retry(false), KeyM: () => toggleSound(), Digit1: () => choose(false), Digit2: () => choose(true), Numpad1: () => choose(false), Numpad2: () => choose(true) };
+const toggleSound = () => { sound.start(); const on = sound.toggle(); body.classList.toggle('muted', !on); $('btn-sound').setAttribute('aria-pressed', String(on)); }, togglePause = () => { if (state === 'dive') { setState('paused'); $('resume').focus({ preventScroll: true }); } else if (state === 'paused') setState('dive'); };
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || state === 'loading') return; const c = e.code; if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); if (state === 'log') closeLog(); else togglePause(); return; } if (state === 'log') { if (c === 'KeyJ') closeLog(); return; } if (state === 'over') { if (c === 'KeyR') { sound.start(); retry(false); } return; } if (state !== 'dive') return; if (e.target instanceof HTMLButtonElement && (c === 'Enter' || c === 'Space') && e.target.closest('#choice')) return; if (/^(Arrow|Space)/.test(c)) e.preventDefault(); sound.start(); if (e.repeat) return; if (act[c]) { act[c](); return; } keys.add(c); });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); held.up = held.down = false; dropStick(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'dive' && dive.live && !debug) setState('paused'); if (sound.ctx) sound.ctx.suspend(); } else if (sound.ctx) sound.ctx.resume(); });
+const pad = $('stick'), knob = $('knob'); function dropStick() { stick.id = null; stick.x = stick.y = 0; if (knob) knob.style.transform = ''; pad && pad.classList.remove('on'); }
+function moveStick(e) { const r = 54; let x = (e.clientX - stick.cx) / r, y = (e.clientY - stick.cy) / r; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } knob.style.transform = `translate(${x * r}px,${y * r}px)`; const dead = v => Math.abs(v) < 0.12 ? 0 : (v - Math.sign(v) * 0.12) / 0.88; stick.x = dead(x); stick.y = dead(y); }
+$('scene').addEventListener('pointerdown', e => { if (state !== 'dive') return; sound.start(); const touch = e.pointerType !== 'mouse'; if (touch && e.clientX < innerWidth * 0.5 && stick.id === null) { const b = pad.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, near = Math.hypot(e.clientX - cx, e.clientY - cy) < 90; stick.id = e.pointerId; stick.cx = near ? cx : e.clientX; stick.cy = near ? cy : e.clientY; pad.style.translate = near ? '' : `${e.clientX - cx}px ${e.clientY - cy}px`; if (!near) { stick.cx = e.clientX; stick.cy = e.clientY; } pad.classList.add('on'); moveStick(e); } else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; } try { $('scene').setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } });
+$('scene').addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); else if (e.pointerId === look.id) { look.yaw = clamp(look.yaw - (e.clientX - look.x) * 0.0058, -3, 3); look.pitch = clamp(look.pitch + (e.clientY - look.y) * 0.0042, -0.65, 0.85); look.x = e.clientX; look.y = e.clientY; look.idle = 0; } });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('scene').addEventListener(n, e => { if (e.pointerId === stick.id) { dropStick(); pad.style.translate = ''; } if (e.pointerId === look.id) look.id = null; }); $('scene').addEventListener('contextmenu', e => e.preventDefault());
+for (const k of ['up', 'down']) { const b = $('btn-' + k); b.addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); held[k] = true; b.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { held[k] = false; }); b.addEventListener('contextmenu', e => e.preventDefault()); }
+const on = (id, f) => $(id).addEventListener('click', e => { sound.start(); f(e); if (e.detail) e.currentTarget.blur(); }); on('btn-sonar', sonar); on('btn-light', act.KeyL); on('btn-view', act.KeyV); on('btn-log', () => openLog('species')); $('btn-sound').addEventListener('click', toggleSound); on('btn-pause', togglePause); on('resume', togglePause); on('retry', () => retry(false)); on('restart', () => retry(true)); on('restart-2', () => retry(true)); on('pause-log', () => openLog('dives')); on('result-log', () => openLog('dives')); on('safe', () => choose(false)); on('deep', () => choose(true)); on('log-close', closeLog); for (const b of document.querySelectorAll('#log [role=tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
+on('go-next', () => { const b = $('go-next'); if (b.dataset.kind === 'retry') retry(false); else launch(b.dataset.id === 'open' ? randomDive(Date.now() % 1e6) : MISSIONS.find(m => m.id === b.dataset.id)); }); on('btn-full', () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => 0); }); if (!document.documentElement.requestFullscreen) show('btn-full', false); addEventListener('resize', () => { if (renderer) { resize(); if (state !== 'loading') { step2(0); render(); if (state === 'dive') hud(); } } });
+$('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics stopped. Reload to dive again.'); });
+function fail(m) { state = 'loading'; body.dataset.state = 'failed'; body.classList.remove('ready'); text('load-text', m); }
+build().then(() => { text('log-count', String(journal.count)); body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop); if (debug) window.reefdive = { portrait, THREE, sub, input, keys, look, held, get dive() { return dive; }, get mode() { return mode; }, get state() { return state; }, get camera() { return camera; }, get scene() { return scene; }, get renderer() { return renderer; }, get fauna() { return fauna; }, world, wreck, finds, journal, MISSIONS, PLACES, FREE, randomDive, begin, launch, step, step2, render, hud, target, snapCamera, setCockpit, choose, sonar, say, shared, get time() { return time; } }; }).catch(e => { console.error(e); fail('This dive needs WebGL. Try another browser or turn on hardware acceleration.'); });
