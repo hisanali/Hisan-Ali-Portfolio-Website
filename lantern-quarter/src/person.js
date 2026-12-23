@@ -1,7 +1,9 @@
 // People: skinned characters, motion-captured clips blended by speed, coats that swing, tints that vary.
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
-import { patch } from './gfx.js';
+import { patch, U } from './gfx.js';
+import { Cloth, clothe, readCloth } from './cloth.js';
+import { Idle, Feet, flex } from './motion.js';
 
 const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, Q = THREE.Quaternion, V = THREE.Vector3;
 export const MALE = ['bram', 'otto', 'milo', 'hugo', 'karl', 'emil', 'finn'], FEMALE = ['vera', 'nadia', 'tess', 'iris', 'june', 'lena'];
@@ -14,9 +16,10 @@ const DYE = {
   key: 'person', wrap: '0.42', pars: 'uniform vec3 uTint, uSkin;',
   color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a); diffuseColor.rgb *= mix(uSkin, uTint, cl); }`,
 };
-function dyed(src, tint = 0xffffff, skin = 0xffffff) {
+function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
-  return patch(m, { ...DYE, uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) } } });
+  if (inside) m.side = THREE.DoubleSide;
+  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) } } });
 }
 
 // ---------------------------------------------------------------- loading
@@ -30,11 +33,27 @@ export async function loadPeople(step) {
     sk.bones.forEach((b, i) => b.quaternion.toArray(rig.rq, i * 4)); rig.restW = sk.boneInverses.map(m => m.clone().invert()); rig.clips = {};
     for (const a of G['clips-' + s].animations) rig.clips[a.name] = readClip(a, rig);
     for (const k of ['stroll', 'walk', 'run']) rig.clips[k].off = footPhase(rig, rig.clips[k]);
-    rig.leg = rig.rp[rig.at.Pelvis].y; lib[s] = rig;
+    rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
+    rig.coat = readCloth(w.coat0.geometry, rig.core, 20, 7); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
-  lib.courier = meshes(G.courier);
+  lib.courier = meshes(G.courier); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 30, 10); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
 }
+const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
+/** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
+function girths(geo, rig) {
+  if (geo.girths) return geo.girths; const P = geo.attributes.position, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, bag = LIMBS.map(() => [[], []]), a = new V(), d = new V(), p = new V(), own = LIMBS.map(l => rig.at[l[0]]);
+  for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const l = own.indexOf(J.getComponent(i, k)); if (l < 0) continue; a.setFromMatrixPosition(rig.restW[own[l]]); d.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][1]]]).sub(a); p.fromBufferAttribute(P, i).sub(a); const t = p.dot(d) / d.lengthSq(); if (t < 0.02 || t > 1) continue; bag[l][t < 0.5 ? 0 : 1].push(p.addScaledVector(d, -t).length()); }
+  return geo.girths = Float32Array.from(bag.flatMap((b, l) => b.map(v => { v.sort((x, y) => x - y); return clamp(v[v.length * 0.88 | 0] || 0.05, 0.045, l % 3 ? 0.08 : 0.105) + 0.022; })));
+}
+/** Draw the legs in a little where a coat covers them, so trouser cloth never competes with the lining. */
+function slim(geo, rig, hem) {
+  const P = geo.attributes.position, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, o = new Float32Array(P.count * 3), a = new V(), d = new V(), p = new V();
+  for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const y = p.y; let k = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const l = LIMBS.findIndex(x => rig.at[x[0]] === J.getComponent(i, k)); if (l >= 0 && l % 3 < 2) { const f = smooth(y, hem - 0.16, hem + 0.03) * (1 - smooth(y, 0.80, 0.92)); if (f > 0) { a.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][0]]]); d.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][1]]]).sub(a); a.addScaledVector(d, clamp(d.dot(p.clone().sub(a)) / d.lengthSq(), 0, 1)); const r = p.distanceTo(a), lim = l % 3 ? 0.068 : 0.066 + 0.03 * smooth(y, 0.6, 0.85); if (r > lim) p.lerp(a, f * (1 - lim / r)); } } p.toArray(o, i * 3); }
+  return new THREE.BufferAttribute(o, 3);
+}
+/** The courier's shirt sits a finger's width inside the coat, so it cannot show at the shoulder seams mid-swing. */
+function tuck(geo, rig) { const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, free = new Set(['Neck', 'Head', 'MJaw', 'LHand', 'RHand'].map(k => rig.at[k])); for (let i = 0; i < P.count; i++) { let k = 0, w = 0; for (let j = 0; j < 4; j++) { if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const b = J.getComponent(i, j); if (free.has(b) || (b >= rig.at.LFinger0 && b <= rig.at.LFinger42) || (b >= rig.at.RFinger0 && b <= rig.at.RFinger42)) w += Wt.getComponent(i, j); } const y = P.getY(i), f = smooth(y, 0.86, 0.96) * (1 - smooth(y, 1.40, 1.46)) * Math.max(0, 1 - w * 3) * 0.018; if (f > 0) P.setXYZ(i, P.getX(i) - N.getX(i) * f, y - N.getY(i) * f, P.getZ(i) - N.getZ(i) * f); } }
 function readClip(a, rig) {
   const T = a.tracks[0].times, n = T.length, B = rig.core, q = new Float32Array(n * B * 4), p = new Float32Array(n * 3);
   for (let f = 0; f < n; f++) q.set(rig.rq.subarray(0, B * 4), f * B * 4);
@@ -59,32 +78,38 @@ function basket(color) {
 }
 
 // ---------------------------------------------------------------- one person
-const tq = new Q(), tq2 = new Q(), tv = new V(), tv2 = new V(), tm = new THREE.Matrix4(), X = new V(), Y = new V(), Z = new V(), UP = new V(0, 1, 0), acc = new Float32Array(80 * 4), accP = new V();
+const tq = new Q(), tv = new V(), Z = new V(), acc = new Float32Array(80 * 4), accP = new V();
 const SHARE = new Map(); // geometry variants with hidden triangles left out
-function cut(m, coat, hat) { // triangles are ordered: hidden by a coat, always seen, hidden by a hat
-  const k = m.uuid + (coat ? 'c' : '') + (hat ? 'h' : ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count - (hat ? m.userData.hat * 3 : 0); o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
+/** Hair flattens inside the crown of a hat, so none pokes through and no gap opens under the brim. */
+function press(P, rig) {
+  const f = rig === lib.f, zc = f ? -0.057 : 0.018, brim = f ? 1.648 : 1.708, top = f ? 1.728 : 1.79, o = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i) - zc; const w = smooth(y, brim - 0.02, brim + 0.012); if (w > 0) { const t = clamp((y - brim) / (top - brim), 0, 1), r = Math.hypot(x / 0.080, z / 0.100), lim = Math.sqrt(1 - t * t * 0.55); if (r > lim) { const k = 1 + (lim / r - 1) * w; x *= k; z *= k; } y = Math.min(y, top); } o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z + zc; }
+  return new THREE.BufferAttribute(o, 3);
 }
-const SKIRT = 8;
+function cut(m, coat, hat, rig) { // triangles are ordered: hidden by a coat, then the rest
+  const k = m.uuid + (coat ? 'c' : '') + (hat ? 'h' : ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (hat) o.setAttribute('position', press(o.attributes.position, rig)); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count; o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
+}
 export class Person {
   constructor(o) {
     const hero = o.who === 'courier', sex = hero ? 'm' : sexOf(o.who), R = this.rig = lib[sex], swing = hero || o.coat || o.apron; this.o = o; this.sex = sex; this.swing = !!swing;
-    const n = swing ? R.names.length : R.core, bones = this.bones = []; for (let i = 0; i < n; i++) { const b = new THREE.Bone(); b.name = R.names[i]; b.position.copy(R.rp[i]); b.quaternion.fromArray(R.rq, i * 4); bones.push(b); if (R.par[i] >= 0) bones[R.par[i]].add(b); }
+    const n = R.core, bones = this.bones = []; for (let i = 0; i < n; i++) { const b = new THREE.Bone(); b.name = R.names[i]; b.position.copy(R.rp[i]); b.quaternion.fromArray(R.rq, i * 4); bones.push(b); if (R.par[i] >= 0) bones[R.par[i]].add(b); }
     this.mesh = new THREE.Group(); this.mesh.add(bones[0]); this.skeleton = new THREE.Skeleton(bones, R.inv.slice(0, n)); this.near = []; this.far = []; this.both = []; const sphere = new THREE.Sphere(new V(0, 0.95, 0), 1.3);
-    const wear = (geo, mat, list) => { const s = new THREE.SkinnedMesh(geo, mat); s.bind(this.skeleton, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = s.receiveShadow = true; this.mesh.add(s); list.push(s); return s; };
-    if (hero) { const c = lib.courier; for (const k of ['body', 'coat']) wear(c[k].geometry, lib.heroMat?.[k] ?? ((lib.heroMat ??= {})[k] = dyed(c[k].material)), this.both); }
+    this.cloths = []; const body = hero ? lib.courier.body.geometry : lib.who[o.who].lod0.geometry, hang = (D, drag) => { const c = new Cloth(D, 6); c.lr.set(girths(body, R)); c.drag = drag; if (hero) c.sub = 6; else c.sub = 4; this.cloths.push(c); return c; };
+    const wear = (geo, mat, list, cl) => { if (cl) { clothe(mat, cl.tex, mat.onBeforeCompile); } const s = new THREE.SkinnedMesh(geo, mat); s.bind(this.skeleton, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = s.receiveShadow = true; if (cl) s.customDepthMaterial = clothe(new THREE.MeshDepthMaterial(), cl.tex); this.mesh.add(s); list.push(s); return s; };
+    if (hero) { const c = lib.courier; wear(c.body.geometry, dyed(c.body.material), this.both); wear(c.coat.geometry, dyed(c.coat.material, 0xffffff, 0xffffff, true), this.both, hang(lib.heroCoat, 1.1)); }
     else {
-      const w = lib.who[o.who], coat = !!o.coat, hat = !!o.hat, m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); wear(cut(w.lod0, coat, hat), m, this.near); wear(cut(w.lod1, coat, hat), m, this.far); const W = R.wardrobe;
-      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat); wear(W.coat0.geometry, c, this.near); wear(W.coat1.geometry, c, this.far); }
-      if (o.apron) wear(W.apron.geometry, dyed(W.apron.material, o.apron, o.apron), this.both); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
+      const w = lib.who[o.who], coat = !!o.coat, hat = !!o.hat, m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); wear(cut(w.lod0, coat, hat, R), m, this.near); wear(cut(w.lod1, coat, hat, R), m, this.far); const W = R.wardrobe;
+      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); }
+      if (o.apron) wear(W.apron.geometry, dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
     }
     this.lod(0); const h = o.height || 1; this.h = h; this.mesh.scale.set(h * (o.girth || 1), h, h * (o.girth || 1));
     this.b = { hips: this.mount('Pelvis'), chest: this.mount('Spine2'), head: this.mount('Head') }; this.act = o.act || 'free'; this.t = Math.random() * 40; this.phase = Math.random(); this.speed = 0; this.turn = 0; this.look = 0; this._look = 0; this.reach = 0; this.lean = 0; this.stepped = false; this.wloc = 0; this.blink = 2; this.talking = 0; this.fade = 1; this.clip = null; this.prev = null;
     if (o.basket) { this.prop = basket(o.basket); this.mesh.add(this.prop); }
-    this.sk = Array.from({ length: SKIRT }, () => [new V(), new V()]); this.skv = Array.from({ length: SKIRT }, () => [new V(), new V()]); this.W = R.names.slice(0, n).map(() => ({ p: new V(), q: new Q() })); this.fresh = true;
+    this.life = new Idle(); this.feet = new Feet(); this.d = 0; this.W = R.names.slice(0, n).map(() => ({ p: new V(), q: new Q() }));
   }
   /** A group whose axes are the character's own (x left, y up, z forward), carried by a bone. */
   mount(bone) { const i = this.rig.at[bone], g = new THREE.Group(); g.quaternion.setFromRotationMatrix(this.rig.restW[i]).invert(); this.bones[i].add(g); return g; }
-  lod(d) { const f = d > (this.isFar ? 8 : 9); if (f === this.isFar) return; this.isFar = f; for (const m of this.near) m.visible = !f; for (const m of this.far) m.visible = f; }
+  lod(d) { this.d = d; const f = d > (this.isFar ? 8 : 9); if (f === this.isFar) return; this.isFar = f; for (const m of this.near) m.visible = !f; for (const m of this.far) m.visible = f; }
   shadow(on) { if (on === this.sh) return; this.sh = on; this.mesh.traverse(m => { if (m.isMesh) m.castShadow = on; }); }
   add(c, u, w) { // accumulate a sampled clip
     if (w < 1e-3) return; const f = clamp(u, 0, 1) * (c.n - 1), a = Math.min(c.n - 2, f | 0), k = f - a, B = c.B, q = c.q; let i = a * B * 4, j = i + B * 4; const e = B * 4;
@@ -109,50 +134,16 @@ export class Person {
     } else { this.stepped = false; this.run = 0; }
     const bn = this.bones, B = R.core; for (let i = 0; i < B; i++) { const o = i * 4, l = 1 / (Math.hypot(acc[o], acc[o + 1], acc[o + 2], acc[o + 3]) || 1); bn[i].quaternion.set(acc[o] * l, acc[o + 1] * l, acc[o + 2] * l, acc[o + 3] * l); }
     bn[0].position.copy(accP); if (grade > 0) bn[0].position.y -= grade * 0.05 * wl;
-    // ---- body leans into speed, turns and hills; head follows what interests it
-    this.lean = damp(this.lean, wl * (0.02 + grade * 0.16) + (this.run || 0) * 0.05, 6, dt); tq.setFromEuler(EU.set(this.lean, 0, clamp(-this.turn * 0.028 * wl, -0.12, 0.12))); bn[0].quaternion.premultiply(tq);
-    this._look = damp(this._look, clamp(this.look, -1.15, 1.15), 5, dt); const A = R.at; if (Math.abs(this._look) > 0.01) { tq.identity(); for (const n of ['Pelvis', 'Spine', 'Spine1', 'Spine2']) tq.multiply(bn[A[n]].quaternion); for (const [n, f] of [['Neck', 0.4], ['Head', 0.6]]) { const q = bn[A[n]].quaternion; tq2.setFromAxisAngle(UP, this._look * f); Z.set(0, 0, 0); q.premultiply(tq).premultiply(tq2).premultiply(TQ3.copy(tq).invert()); tq.multiply(q); } }
-    // ---- lids and jaw
-    if (!this.isFar) { this.blink -= dt; if (this.blink < 0) this.blink = 1.8 + Math.random() * 4; const l = this.blink < 0.16 ? Math.sin(this.blink / 0.16 * Math.PI) : 0; for (const n of ['LEyeBlinkTop', 'REyeBlinkTop']) { const i = A[n]; if (i !== undefined) { tv.copy(R.rp[i]); const d = this.lid ??= new V(0, -1, 0).applyQuaternion(tq.setFromRotationMatrix(R.restW[A.Head]).invert()); bn[i].position.copy(tv).addScaledVector(d, l * 0.0085); } } this.talking = damp(this.talking, this.speak ? 1 : 0, 8, dt); if (this.talking > 0.02) { const j = bn[A.MJaw]; if (j) j.quaternion.multiply(tq.setFromAxisAngle(Z.set(0, 0, 1), -this.talking * 0.05 * (1 + Math.sin(this.t * 13) * Math.sin(this.t * 5.1)))); } }
-    if (this.swing || this.prop) this.fk(); if (this.swing) this.skirt(Math.min(dt, 0.05), sp);
-    if (this.prop) { const h = this.W[A.LHand]; this.prop.position.copy(h.p).add(tv.set(0, -0.055, 0.01).applyQuaternion(IDQ)); this.prop.rotation.set(Math.sin(this.phase * 12.566) * 0.05 * wl, 0.35, Math.sin(this.phase * 6.283) * 0.04 * wl); }
+    // ---- life on top of the clip: lean, breath, weight, glances; then feet on the ground; then cloth
+    this.lean = damp(this.lean, wl * (0.02 + grade * 0.16) + (this.run || 0) * 0.05, 6, dt); const I = this.life, A = R.at, close = this.d < 15; I.think(this, dt, wl); if (close && this.act !== 'sit') { bn[0].position.x += I.hip * 0.034; bn[0].position.y -= Math.abs(I.hip) * 0.006; } flex(this, I, I.bend(this, wl, close), close);
+    if (!this.isFar) { const l = I.lid; for (const n of ['LEyeBlinkTop', 'REyeBlinkTop']) { const i = A[n]; if (i !== undefined) { const d = this.lid ??= new V(0, -1, 0).applyQuaternion(tq.setFromRotationMatrix(R.restW[A.Head]).invert()); bn[i].position.copy(R.rp[i]).addScaledVector(d, l * 0.0085 - I.eyeY * 0.006); } } this.talking = damp(this.talking, this.speak ? 1 : 0, 8, dt); if (this.talking > 0.02) { const j = bn[A.MJaw]; if (j) j.quaternion.multiply(tq.setFromAxisAngle(Z.set(0, 0, 1), -this.talking * 0.05 * (1 + Math.sin(this.t * 13) * Math.sin(this.t * 5.1)))); } }
+    const cl = this.cloths.length > 0; if (!cl && !this.prop && !close) return; this.fk(); if (close && this.act !== 'sit') this.feet.solve(this, dt, wl); else this.feet.reset();
+    if (cl) { const W = this.W, L = LIMBS; PEL.compose(W[A.Pelvis].p, W[A.Pelvis].q, ONE).multiply(R.inv[A.Pelvis]); for (const c of this.cloths) c.step(dt, U.uTime.value, this.mesh, PEL, (i, a, b) => { a.copy(W[A[L[i][0]]].p); b.copy(W[A[L[i][1]]].p); }); }
+    if (this.prop) { const h = this.W[A.LHand]; this.prop.position.copy(h.p).add(tv.set(0, -0.055, 0.01)); this.prop.rotation.set(Math.sin(this.phase * 12.566) * 0.05 * wl, 0.35, Math.sin(this.phase * 6.283) * 0.04 * wl); }
   }
   fk() { const R = this.rig, W = this.W, bn = this.bones; for (let i = 0; i < R.core; i++) { const p = R.par[i], w = W[i]; if (p < 0) { w.p.copy(bn[i].position); w.q.copy(bn[i].quaternion); } else { w.q.multiplyQuaternions(W[p].q, bn[i].quaternion); w.p.copy(bn[i].position).applyQuaternion(W[p].q).add(W[p].p); } } }
-  /** Eight hanging chains round the hips: gravity and drag, pushed clear of the legs, eased towards their neighbours. */
-  skirt(dt, sp) {
-    const R = this.rig, W = this.W, A = R.at, pel = W[A.Pelvis], n0 = R.core, sit = this.act === 'sit', legs = [[A.LThigh, A.LCalf, 0.098, 0.074], [A.LCalf, A.LFoot, 0.074, 0.062], [A.RThigh, A.RCalf, 0.098, 0.074], [A.RCalf, A.RFoot, 0.074, 0.062]], pinv = PINV.copy(pel.q).multiply(tq2.setFromRotationMatrix(R.restW[A.Pelvis]).invert()); // pelvis turn since rest
-    const hang = HANG.copy(pinv).slerp(IDQ, 0.55), base = R.restW[A.Pelvis].elements, L1 = R.L1 ??= Math.abs(R.restW[n0].elements[13] - R.restW[n0 + 1].elements[13]), L2 = R.L2 ??= this.sex === 'm' ? 0.30 : 0.30, flow = clamp(sp * 0.032, 0, 0.16), top = this.top ??= Array.from({ length: SKIRT }, () => new V());
-    for (let k = 0; k < SKIRT; k++) {
-      const a = R.restW[n0 + k * 2].elements, m = R.restW[n0 + k * 2 + 1].elements, ox = a[12], oz = a[14] - base[14]; top[k].set(ox, a[13] - base[13], oz).applyQuaternion(pinv).add(pel.p); const [p1, p2] = this.sk[k], [v1, v2] = this.skv[k];
-      // where the cloth would hang by itself
-      X.set(m[12] - a[12], m[13] - a[13], m[14] - a[14]).applyQuaternion(hang).add(top[k]); X.z -= flow * 0.55; Y.set((m[12] - a[12]) * 1.0, -L2, (m[14] - a[14]) * 1.0).applyQuaternion(hang).add(X); Y.z -= flow; Y.x += clamp(this.turn * 0.02, -0.07, 0.07); if (this.run) { Y.y += Math.abs(Math.sin(this.phase * 12.566)) * 0.03 * this.run; Y.z += Math.sin(this.phase * 12.566 + k) * 0.03 * this.run; } Y.x += Math.sin(this.t * 1.1 + k) * 0.004;
-      if (this.fresh) { p1.copy(X); p2.copy(Y); v1.set(0, 0, 0); v2.set(0, 0, 0); }
-      for (const [p, w, t, s] of [[p1, v1, X, 190], [p2, v2, Y, 110]]) { w.addScaledVector(tv.subVectors(t, p), s * dt).multiplyScalar(Math.exp(-13 * dt)); p.addScaledVector(w, dt); }
-    }
-    this.fresh = false;
-    for (let it = 0; it < 3; it++) {
-      for (let k = 0; k < SKIRT; k++) {
-        const [p1, p2] = this.sk[k], ot = ODIR.set(R.restW[n0 + k * 2].elements[12], 0, R.restW[n0 + k * 2].elements[14] - base[14]).normalize();
-        for (const [a, b, ra, rb] of legs) { push(p1, W[a].p, W[b].p, ra, rb, ot, 1); MID.lerpVectors(p1, p2, 0.5); X.copy(MID); if (push(MID, W[a].p, W[b].p, ra, rb, ot, 1)) { MID.sub(X); p1.add(MID); p2.addScaledVector(MID, 1.1); } push(p2, W[a].p, W[b].p, ra, rb, ot, 1); }
-        if (sit) { p1.set(top[k].x * 1.05, top[k].y - 0.02 - (ot.z < 0 ? 0.12 : 0), top[k].z + (ot.z > -0.3 ? 0.26 : 0)); p2.set(p1.x * 1.1, p1.y - 0.22, p1.z + (ot.z > -0.3 ? 0.14 : 0)); }
-        X.subVectors(p1, top[k]).setLength(L1); p1.addVectors(top[k], X); X.subVectors(p2, p1).setLength(L2); p2.addVectors(p1, X);
-      }
-      if (it < 2) for (let j = 0; j < 2; j++) for (let k = 0; k < SKIRT; k++) { // neighbours share the strain
-        const p = this.sk[k][j], a = this.sk[(k + 1) % SKIRT][j], b = this.sk[(k + 7) % SKIRT][j], ta = top[(k + 1) % SKIRT], tb = top[(k + 7) % SKIRT]; X.addVectors(a, b).sub(ta).sub(tb).multiplyScalar(0.5).add(top[k]); p.lerp(X, 0.24);
-      }
-    }
-    const pq = tq2.copy(pel.q).invert(); for (let k = 0; k < SKIRT; k++) {
-      const [p1, p2] = this.sk[k], ba = this.bones[n0 + k * 2], bb = this.bones[n0 + k * 2 + 1], E = R.restW[n0 + k * 2].elements; ODIR.set(E[8], E[9], E[10]).applyQuaternion(pinv); // outward
-      frame(top[k], p1, ODIR, TQ3); ba.quaternion.multiplyQuaternions(pq, TQ3); ba.position.copy(top[k]).sub(pel.p).applyQuaternion(pq); frame(p1, p2, ODIR, tq); bb.quaternion.copy(TQ3).invert().multiply(tq); bb.position.copy(tv.subVectors(p1, top[k])).applyQuaternion(TQ3.invert());
-    }
-  }
 }
-const EU = new THREE.Euler(), TQ3 = new Q(), IDQ = new Q(), PINV = new Q(), HANG = new Q(), ODIR = new V(), MID = new V();
-/** Basis with y up the cloth and z outwards. */
-function frame(a, b, out, q) { Y.subVectors(a, b).normalize(); X.crossVectors(Y, out).normalize(); Z.crossVectors(X, Y); return q.setFromRotationMatrix(tm.makeBasis(X, Y, Z)); }
-function push(p, a, b, ra, rb, out) { // keep a cloth point outside a tapered limb, biased outwards
-  tv.subVectors(b, a); const t = clamp(tv2.subVectors(p, a).dot(tv) / tv.lengthSq(), 0, 1), r = ra + (rb - ra) * t + 0.036; tv.multiplyScalar(t).add(a); tv2.subVectors(p, tv); const depth = tv2.dot(out), side2 = Math.max(0, tv2.lengthSq() - depth * depth), lim = r * r - side2; if (lim <= 0) return false; const need = Math.sqrt(lim); if (depth >= need) return false; p.addScaledVector(out, Math.min(0.5, need - depth)); return true;
-}
+const PEL = new THREE.Matrix4(), ONE = new V(1, 1, 1);
 export const PLAYER = { who: 'courier' };
 
 // ---------------------------------------------------------------- casting

@@ -28,6 +28,12 @@ export function heightAt(x, z) {
   return ((-18 - z) / 8) * TERRACE_Y;
 }
 
+/** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
+export function floorAt(x, z) {
+  if (z < -18 && z > -26) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
+  return heightAt(x, z);
+}
+
 // ---- walk grid ------------------------------------------------------------
 export const CELL = 0.5, GX0 = -44, GZ0 = -60, GW = 192, GH = 256;
 export const open = new Uint8Array(GW * GH);

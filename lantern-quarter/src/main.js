@@ -6,6 +6,7 @@ import { buildCity } from './city.js';
 import { Crowd, wrap } from './crowd.js';
 import { shootProbes } from './shops.js';
 import { loadPeople, Person, PLAYER } from './person.js';
+import { WIND } from './cloth.js';
 import { makeHalos, makeMarker, makeSmoke } from './fx.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
@@ -203,7 +204,7 @@ async function boot() {
   makeBeaconGlow(); mirrorHide = [city.water, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
   g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
   document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
-  if (DEV) window.LQ = { g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
+  if (DEV) window.LQ = { wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
   last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);
 }
 boot().catch(e => { console.error(e); fail('Something went wrong while building the district. Reload to try again.'); });

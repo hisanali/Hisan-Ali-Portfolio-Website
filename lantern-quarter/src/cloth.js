@@ -51,8 +51,9 @@ export function readCloth(geo, core, cols, rows, like) {
   let outer = 0; for (const [c, d] of lap) { const k = ((rows >> 1) * cols + c) * 3, j = ((rows >> 1) * cols + d) * 3; outer += Math.hypot(rest[k], rest[k + 2]) - Math.hypot(rest[j], rest[j + 2]); }
   // distance constraints: warp, weft, shear, bend
   const C = [], add = (a, b, k, slack = 1) => C.push([a, b, Math.hypot(rest[a * 3] - rest[b * 3], rest[a * 3 + 1] - rest[b * 3 + 1], rest[a * 3 + 2] - rest[b * 3 + 2]) * slack, k]);
-  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c; add(k - cols, k, 1); if (c) add(k - 1, k, 0.9, 1.05); if (c) add(k - cols - 1, k, 0.35, 1.02); if (c < cols - 1) add(k - cols + 1, k, 0.35, 1.02); if (r > 1) add(k - 2 * cols, k, 0.12); if (c > 1) add(k - 2, k, 0.05, 1.03); }
-  return { cols, rows, u0, u1, y0, y1, rest, lap, outer: Math.sign(outer), inward, ca: Int32Array.from(C.flatMap(c => [c[0], c[1]])), cl: Float32Array.from(C.map(c => c[2])), ck: Float32Array.from(C.map(c => c[3])), drop: (y1 - y0) / (rows - 1) };
+  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c; add(k - cols, k, 1); if (c) add(k - 1, k, 0.9, 1.05); if (c) add(k - cols - 1, k, 0.35, 1.02); if (c < cols - 1) add(k - cols + 1, k, 0.35, 1.02); if (r > 1) add(k - 2 * cols, k, 0.34); if (c > 1) add(k - 2, k, 0.16, 1.02); }
+  const face = new Float32Array(cols * rows * 3); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const at = (R, C) => q.fromArray(rest, (clamp(R, 0, rows - 1) * cols + clamp(C, 0, cols - 1)) * 3).clone(); du.copy(at(r, c + 1)).sub(at(r, c - 1)); dv.copy(at(r + 1, c)).sub(at(r - 1, c)); nn.crossVectors(dv, du).normalize().toArray(face, (r * cols + c) * 3); }
+  return { cols, rows, face, u0, u1, y0, y1, rest, lap, outer: Math.sign(outer), inward, ca: Int32Array.from(C.flatMap(c => [c[0], c[1]])), cl: Float32Array.from(C.map(c => c[2])), ck: Float32Array.from(C.map(c => c[3])), drop: (y1 - y0) / (rows - 1) };
 }
 
 export const CLOTH_VERT = {
@@ -80,7 +81,7 @@ export const stats = { sheets: 0, ms: 0 };
 /** One worn sheet. Limbs are tapered capsules given each frame in the wearer's own space. */
 export class Cloth {
   constructor(D, limbs) {
-    this.D = D; const n = this.n = D.cols * D.rows; this.x = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); this.t0 = new Float32Array(D.cols * 6); this.t1 = new Float32Array(D.cols * 6);
+    this.D = D; const n = this.n = D.cols * D.rows; this.x = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); this.t0 = new Float32Array(n * 3); this.t1 = new Float32Array(n * 3); this.fc = new Float32Array(n * 3); this.gap = 0.55; this.swing = 0.5; this.k0 = 95; this.k1 = 20;
     this.L0 = new Float32Array(limbs * 6); this.L1 = new Float32Array(limbs * 6); this.lr = new Float32Array(limbs * 2); this.limbs = limbs; this.data = new Float32Array(n * 4); this.tex = new THREE.DataTexture(this.data, D.cols, D.rows, THREE.RGBAFormat, THREE.FloatType); this.fresh = true; this.at = new V(); this.drag = 3.1; this.sub = 5;
   }
   /** group: the wearer's object; pel: matrix carrying rest space to the posed pelvis; limb(i, a, b) writes a capsule's ends and returns nothing. */
@@ -88,7 +89,7 @@ export class Cloth {
     const D = this.D, { cols, rows, rest } = D, x = this.x, v = this.v, o = this.o, n = this.n; group.updateMatrix(); const M = group.matrix; mm.multiplyMatrices(M, pel);
     const e = mm.elements, put = (k, out, q) => { const X = rest[k * 3], Y = rest[k * 3 + 1], Z = rest[k * 3 + 2]; out[q] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; out[q + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; out[q + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14]; };
     if (this.at.distanceToSquared(group.position) > 2.2) this.fresh = true; this.at.copy(group.position);
-    const S = group.scale.y; this.t0.set(this.t1); this.L0.set(this.L1); for (let k = 0; k < cols * 2; k++) put(k, this.t1, k * 3);
+    const S = group.scale.y; this.t0.set(this.t1); this.L0.set(this.L1); for (let k = 0; k < n; k++) { put(k, this.t1, k * 3); const X = D.face[k * 3], Y = D.face[k * 3 + 1], Z = D.face[k * 3 + 2], q = 1 / S; this.fc[k * 3] = (e[0] * X + e[4] * Y + e[8] * Z) * q; this.fc[k * 3 + 1] = (e[1] * X + e[5] * Y + e[9] * Z) * q; this.fc[k * 3 + 2] = (e[2] * X + e[6] * Y + e[10] * Z) * q; }
     for (let i = 0; i < this.limbs; i++) { limb(i, a3, b3); a3.applyMatrix4(M); b3.applyMatrix4(M); a3.toArray(this.L1, i * 6); b3.toArray(this.L1, i * 6 + 3); }
     if (this.fresh) { this.t0.set(this.t1); this.L0.set(this.L1); for (let k = 0; k < n; k++) put(k, x, k * 3); v.fill(0); this.fresh = false; }
     dt = Math.min(dt, 0.1); const sub = clamp(Math.ceil(dt * 60 * this.sub - 0.01), 2, 16), h = dt / sub, ih = 1 / h, { ca, cl, ck, lap, outer } = D, nc = cl.length, L = this.L0, Lb = this.L1, lr = this.lr, damp = Math.exp(-1.5 * h), nor = this.nor, relax = Math.min(1, h * 480);
@@ -96,22 +97,28 @@ export class Cloth {
     for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c, l = (c ? k - 1 : k) * 3, m = (c < cols - 1 ? k + 1 : k) * 3, u = (k - cols) * 3, d = (r < rows - 1 ? k + cols : k) * 3, ax = x[m] - x[l], ay = x[m + 1] - x[l + 1], az = x[m + 2] - x[l + 2], bx = x[d] - x[u], by = x[d + 1] - x[u + 1], bz = x[d + 2] - x[u + 2]; let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax; const q = 1 / (Math.hypot(nx, ny, nz) || 1); nor[k * 3] = nx * q; nor[k * 3 + 1] = ny * q; nor[k * 3 + 2] = nz * q; }
     const first = cols * 2; // two rows ride on the hips under the belt
     for (let s = 1; s <= sub; s++) {
-      const f = s / sub; for (let k = 0; k < first * 3; k++) x[k] = this.t0[k] + (this.t1[k] - this.t0[k]) * f;
+      const f = s / sub, T0 = this.t0, T1 = this.t1, fc = this.fc; for (let k = 0; k < first * 3; k++) x[k] = this.t0[k] + (this.t1[k] - this.t0[k]) * f;
       for (let i = first * 3; i < n * 3; i += 3) {
+        const dr = ((i / 3 / cols | 0) - 1) / (rows - 2), ks = this.k0 + (this.k1 - this.k0) * Math.sqrt(dr), tx = T0[i] + (T1[i] - T0[i]) * f - x[i], ty = T0[i + 1] + (T1[i + 1] - T0[i + 1]) * f - x[i + 1], tz = T0[i + 2] + (T1[i + 2] - T0[i + 2]) * f - x[i + 2]; // tailoring: interlined wool wants its cut shape back, most of all near the belt
         const rx = v[i] - wx, ry = v[i + 1] - wy, rz = v[i + 2] - wz, nn = rx * nor[i] + ry * nor[i + 1] + rz * nor[i + 2], p = -kd * nn * (0.45 + 0.35 * Math.abs(nn)); // pressure drag across the cloth, light friction along it
         let ax = nor[i] * p - rx * kt, ay = nor[i + 1] * p - ry * kt, az = nor[i + 2] * p - rz * kt; const al = Math.hypot(ax, ay, az); if (al > 34) { const q = 34 / al; ax *= q; ay *= q; az *= q; }
-        v[i] = (v[i] + ax * h) * damp; v[i + 1] = (v[i + 1] + (ay - G) * h) * damp; v[i + 2] = (v[i + 2] + az * h) * damp; o[i] = x[i]; o[i + 1] = x[i + 1]; o[i + 2] = x[i + 2]; x[i] += v[i] * h; x[i + 1] += v[i + 1] * h; x[i + 2] += v[i + 2] * h;
+        v[i] = (v[i] + (ax + tx * ks) * h) * damp; v[i + 1] = (v[i + 1] + (ay + ty * ks - G * dr) * h) * damp; v[i + 2] = (v[i + 2] + (az + tz * ks) * h) * damp; o[i] = x[i]; o[i + 1] = x[i + 1]; o[i + 2] = x[i + 2]; x[i] += v[i] * h; x[i + 1] += v[i + 1] * h; x[i + 2] += v[i + 2] * h;
       }
       for (let it = 0; it < 2; it++) {
         for (let c = 0; c < nc; c++) { const a = ca[c * 2], b = ca[c * 2 + 1], A = a * 3, B = b * 3; if (b < first) continue; const dx = x[B] - x[A], dy = x[B + 1] - x[A + 1], dz = x[B + 2] - x[A + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, wa = a < first ? 0 : 0.5, q = (d - cl[c] * S) / d * ck[c] * (ck[c] < 0.5 ? relax : 1), qa = q * wa, qb = q * (wa ? 0.5 : 1); x[A] += dx * qa; x[A + 1] += dy * qa; x[A + 2] += dz * qa; x[B] -= dx * qb; x[B + 1] -= dy * qb; x[B + 2] -= dz * qb; }
         // the wrap-over front keeps its layers in order
         if (outer) for (let r = 2; r < rows; r++) for (const [c, d, t] of lap) { const A = (r * cols + c) * 3, B = (r * cols + d) * 3, E = B + 3, dx = x[A] - (x[B] * (1 - t) + x[E] * t), dy = x[A + 1] - (x[B + 1] * (1 - t) + x[E + 1] * t), dz = x[A + 2] - (x[B + 2] * (1 - t) + x[E + 2] * t), nx = nor[A], ny = nor[A + 1], nz = nor[A + 2], g = (dx * nx + dy * ny + dz * nz) * outer; if (dx * dx + dy * dy + dz * dz > 0.02) continue; const need = 0.012 - g; if (need > 0) { const q = need * 0.5 * outer; x[A] += nx * q; x[A + 1] += ny * q; x[A + 2] += nz * q; x[B] -= nx * q; x[B + 1] -= ny * q; x[B + 2] -= nz * q; x[E] -= nx * q * t; x[E + 1] -= ny * q * t; x[E + 2] -= nz * q * t; } }
+        for (let i = first * 3; i < n * 3; i += 3) { // it swings only so far, and never turns inside out
+          const dr = ((i / 3 / cols | 0) - 1) / (rows - 2); let dx = x[i] - (T0[i] + (T1[i] - T0[i]) * f), dy = x[i + 1] - (T0[i + 1] + (T1[i + 1] - T0[i + 1]) * f), dz = x[i + 2] - (T0[i + 2] + (T1[i + 2] - T0[i + 2]) * f); const lim = (0.05 + this.swing * dr) * S, d = dx * dx + dy * dy + dz * dz;
+          if (d > lim * lim) { const q = lim / Math.sqrt(d) - 1; x[i] += dx * q; x[i + 1] += dy * q; x[i + 2] += dz * q; dx *= 1 + q; dy *= 1 + q; dz *= 1 + q; } const g = dx * fc[i] + dy * fc[i + 1] + dz * fc[i + 2] + 0.02 + 0.13 * dr; if (g < 0) { x[i] -= fc[i] * g; x[i + 1] -= fc[i + 1] * g; x[i + 2] -= fc[i + 2] * g; }
+        }
         for (let l = 0; l < this.limbs; l++) { // tapered capsules, swept between frames; cloth on the wrong side is led out the way it faces
-          const j = l * 6, p0 = L[j] + (Lb[j] - L[j]) * f, p1 = L[j + 1] + (Lb[j + 1] - L[j + 1]) * f, p2 = L[j + 2] + (Lb[j + 2] - L[j + 2]) * f, d0 = L[j + 3] + (Lb[j + 3] - L[j + 3]) * f - p0, d1 = L[j + 4] + (Lb[j + 4] - L[j + 4]) * f - p1, d2 = L[j + 5] + (Lb[j + 5] - L[j + 5]) * f - p2, dd = 1 / (d0 * d0 + d1 * d1 + d2 * d2), ra = lr[l * 2] * S, rb = lr[l * 2 + 1] * S, rm = Math.max(ra, rb);
+          const j = l * 6, p0 = L[j] + (Lb[j] - L[j]) * f, p1 = L[j + 1] + (Lb[j + 1] - L[j + 1]) * f, p2 = L[j + 2] + (Lb[j + 2] - L[j + 2]) * f, d0 = L[j + 3] + (Lb[j + 3] - L[j + 3]) * f - p0, d1 = L[j + 4] + (Lb[j + 4] - L[j + 4]) * f - p1, d2 = L[j + 5] + (Lb[j + 5] - L[j + 5]) * f - p2, dd = 1 / (d0 * d0 + d1 * d1 + d2 * d2), ra = lr[l * 2] * S, rb = lr[l * 2 + 1] * S;
           for (let i = first * 3; i < n * 3; i += 3) {
-            let qx = x[i] - p0, qy = x[i + 1] - p1, qz = x[i + 2] - p2; let t = (qx * d0 + qy * d1 + qz * d2) * dd; t = t < 0 ? 0 : t > 1 ? 1 : t; qx -= d0 * t; qy -= d1 * t; qz -= d2 * t; const r2 = qx * qx + qy * qy + qz * qz, R = ra + (rb - ra) * t; if (r2 >= R * R || r2 > rm * rm) continue;
-            const nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], dn = qx * nx + qy * ny + qz * nz; let ex, ey, ez;
-            if (dn > 0) { const m = Math.sqrt(r2) || 1e-6, k = (R - m) / m; ex = qx * k; ey = qy * k; ez = qz * k; } else { const k = Math.sqrt(Math.max(0, R * R - (r2 - dn * dn))) - dn; const m = Math.min(k, 0.05); ex = nx * m; ey = ny * m; ez = nz * m; }
+            let qx = x[i] - p0, qy = x[i + 1] - p1, qz = x[i + 2] - p2; let t = (qx * d0 + qy * d1 + qz * d2) * dd; t = t < 0 ? 0 : t > 1 ? 1 : t; qx -= d0 * t; qy -= d1 * t; qz -= d2 * t; const r2 = qx * qx + qy * qy + qz * qz, R = ra + (rb - ra) * t; let ex, ey, ez;
+            const nx = fc[i], ny = fc[i + 1], nz = fc[i + 2], dn = qx * nx + qy * ny + qz * nz;
+            if (dn > 0) { if (r2 >= R * R) continue; const m = Math.sqrt(r2) || 1e-6, k = (R - m) / m; ex = qx * k; ey = qy * k; ez = qz * k; } // simply too close
+            else { const g = R * R - r2 + dn * dn; if (g <= 0) continue; const k = Math.sqrt(g) - dn; if (k > this.gap) continue; const m = Math.min(k, 0.09); ex = nx * m; ey = ny * m; ez = nz * m; } // the leg has got ahead of the cloth: carry it out the way this panel faces
             x[i] += ex; x[i + 1] += ey; x[i + 2] += ez; o[i] += (x[i] - o[i]) * 0.10; o[i + 1] += (x[i + 1] - o[i + 1]) * 0.10; o[i + 2] += (x[i + 2] - o[i + 2]) * 0.10; // wool on wool
           }
         }
