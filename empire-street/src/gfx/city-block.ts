@@ -87,7 +87,14 @@ export function cityBlock(b:Builder,lights:Builder,w:number,d:number,h:number,se
           panes.rect(.15*s,.95,.055,.55,.31,brass);
         }
         const width=Math.min(span-.3,tower?6.8:4.6);
-        b.box(width,.16,1.48,accent,0,2.71,.77);
+        b.box(width,.16,1.48,accent,0,2.71,.77,{r:.07});
+        for(const sign of [-1,1]){
+          const x=sign*1.24;
+          b.box(.18,2.7,.246,trim,x,0,.239);
+          b.box(.231,.33,.31,accent,x,0,.247);
+          b.box(.24,.08,.334,brass,x,.33,.247);
+          b.box(.242,.115,.333,brass,x,2.54,.247);
+        }
         b.box(width,.055,.08,brass,0,2.75,1.53);
         lit.rect(0,2.71,width-.28,.036,1.58,0xffcd80);
         for(const s of [-1,1])lit.rect(.56*s,1.93,1.03,.37,.303,0xbf9867);
@@ -104,7 +111,22 @@ export function cityBlock(b:Builder,lights:Builder,w:number,d:number,h:number,se
         const key=seed*23+face*17+j*11+i*7;
         const width=tower?pitch-.12:pitch*.65,height=step*(tower?.76:.6),bottom=y+step*(tower?.14:.22);
         const glass=(tower?[0x365b70,0x486d83,0x517688]:[0x395362,0x516778,0x48616c])[key%3];
-        if(!tower)panes.rect(x,bottom-.08,width+.17,height+.17,.029,trim);
+        if(!tower){
+          panes.rect(x,bottom-.08,width+.17,height+.17,.029,trim);
+          if(face===0||face===2){
+            // Projecting painted casings catch oblique light on the street elevations.
+            for(const side of [-1,1])b.box(.103,height+.15,.146,trim,x+side*(width+.083)/2,bottom-.068,.063);
+            b.box(width+.36,.114,.269,trim,x,bottom+height,.092);
+            b.box(width+.22,.048,.17,accent,x,bottom+height+.116,.084);
+            if(j===0 && pitch>2.02 && (i+seed)%2===0){
+              for(const side of [-1,1]){
+                const sx=x+side*(width/2+.232);
+                panes.rect(sx,bottom,.24,height,.112,accent);
+                for(let k=0;k<5;k++)panes.rect(sx,bottom+height*(k+.5)/5,.197,.029,.119,shade(accent,.28));
+              }
+            }
+          }
+        }
         panes.rect(x,bottom,width,height,.052,glass);
         panes.rect(x,bottom+height*.68,width,height*.32,.064,shade(glass,.15));
         // Occupied rooms have different blinds and colour temperatures.

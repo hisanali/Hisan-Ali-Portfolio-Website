@@ -628,10 +628,12 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
       b.box(w,1.54,.09,0x293a41,x,.81,-.53);
       b.box(w+.16,.76,.083,frame,x,.012,.05);
       for(let j=0;j<12;j++)b.box(.058,.68,.054,0x936343,x+w*((j+.5)/12-.5),.048,.1);
-      b.box(w+.13,.065,.24,0xe2bc87,x,.75,.066);
+      b.box(w+.14,.098,.32,0xffdfae,x,.74,.091,{r:.032});
+      b.box(w+.11,.041,.078,0xc1864b,x,.712,.186);
       for(const side of [-1,1]){
         const post=x+side*w*.5;
-        b.box(.11,2.33,.19,frame,post,0,.062);
+        b.box(.167,2.33,.234,frame,post,0,.062,{r:.035});
+        for(const y of [.16,2.19])b.box(.206,.077,.259,0xd9a96d,post,y,.065,{r:.019});
         const lamp=x+side*w*.36;
         b.cyl(.015,.015,.27,frame,lamp,1.99,.29);
         if(noodle){

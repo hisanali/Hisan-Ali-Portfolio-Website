@@ -371,21 +371,26 @@ export function pavedStrip(length: number, width: number, period: number, base: 
   ctx.scale(canvas.width / period, canvas.height / width);
   rect(ctx, 0, 0, period, width, base);
   const random=rng(812),edge=.51;
-  // Two staggered courses with a contrasting band beneath the lamp posts.
-  const start=nearSidewalk?0:edge,run=(width-edge)/2;
-  for(let row=0;row<2;row++){
+  // Staggered fired-clay edging and hand-cut slabs, baked once per strip.
+  const start=nearSidewalk?0:edge,run=(width-edge)/3;
+  for(let row=0;row<3;row++){
     const y=start+row*run;
-    rect(ctx,0,y,period,.018,joint);
     for(let j=-1;j<3;j++){
-      const x=(j+row*.5)*period/2;
-      rect(ctx,x,y,.018,run,joint);
-      ctx.fillStyle='rgba(89,72,50,'+random()*.083+')';
-      ctx.fillRect(x+.018,y+.018,period/2-.018,run-.018);
+      const x=(j+(row%2)*.5)*period/2;
+      rect(ctx,x,y,period/2,run,joint);
+      rect(ctx,x+.014,y+.017,period/2-.022,run-.024,base);
+      ctx.fillStyle='rgba(124,78,44,'+random()*.105+')';
+      ctx.fillRect(x+.015,y+.018,period/2-.025,run-.03);
+      ctx.fillStyle='#fff3d861';
+      ctx.fillRect(x+.019,y+.019,period/2-.034,.016);
     }
   }
   const band=nearSidewalk?width-edge:0;
-  rect(ctx,0,band,period,edge,0x938e83);
-  for(let j=0;j<6;j++)rect(ctx,j*period/6+.009,band+.025,period/6-.018,edge-.05,j%3?0xbfb5a5:0xb6ac9c);
+  rect(ctx,0,band,period,edge,0x846251);
+  for(let j=0;j<8;j++){
+    rect(ctx,j*period/8+.009,band+.045,period/8-.018,edge-.09,[0xc88a66,0xd59b72,0xca8e70,0xb8785e][j%4]);
+    rect(ctx,j*period/8+.012,band+.046,period/8-.03,.021,0xe3b18d);
+  }
   for(let j=0;j<460;j++){
     ctx.fillStyle=random()<.5?'#4637211a':'#fff9ea35';
     ctx.fillRect(random()*period,random()*width,.022,.019);
@@ -405,7 +410,7 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
     const parking = !lanes && z < ROAD.parkingEdge;
     const cycle = !lanes && z >= ROAD.cycleEdge && z < farZ - .37;
     const gutter = z < nearZ + .27 || z > farZ - .33;
-    const base = gutter ? [73, 79, 80] : cycle ? [69, 115, 99] : parking ? [103, 102, 100] : [91, 97, 102];
+    const base = gutter ? [73, 79, 80] : cycle ? [69, 115, 99] : parking ? [103, 102, 100] : [85, 85, 91];
     const tyreTrack = Math.min(...(lanes??[ROAD.eastbound,ROAD.westbound]).flatMap(v=>[v-.72,v+.72]).map(centre => Math.abs(z - centre)));
     const wear = 10 * Math.max(0, 1 - tyreTrack / 0.36);
     for (let x = 0; x < canvas.width; x++) {
@@ -413,7 +418,7 @@ export function roadSurface(length: number, nearZ: number, farZ: number, wetness
       // aggregate remain visible after mipmapping at a shallow angle.
       const u=x*Math.PI/256;
       const aggregate=2.7*Math.sin(3*u+row*.063)+1.8*Math.cos(7*u-row*.14)+1.1*Math.sin(19*u+row*.31);
-      const grain=(random()-.5)*20-wear+aggregate-(gutter?9:0);
+      const grain=(random()-.5)*8-wear*.72+aggregate*.83-(gutter?9:0);
       const i = 4 * (row * canvas.width + x);
       pixels.data[i] = base[0] + grain;
       pixels.data[i + 1] = base[1] + grain;
