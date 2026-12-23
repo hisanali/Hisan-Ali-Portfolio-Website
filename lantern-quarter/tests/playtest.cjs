@@ -1,5 +1,5 @@
 // Headless playtest. From the repo root: `python3 -m http.server 8917`, then
-//   node lantern-quarter/tests/playtest.cjs [errand|fuzz|fuzz2|west|east|pastimes|crowd|touch]
+//   node lantern-quarter/tests/playtest.cjs [errand|fuzz|fuzz2|west|east|pastimes|crowd|touch|doors|blocked|boats]
 // Time is stepped by hand and most draws are skipped, so it runs on a software renderer.
 const { chromium } = require('playwright');
 const URL = process.env.LQ_URL || 'http://127.0.0.1:8917/lantern-quarter/', which = process.argv.slice(2), want = n => !which.length || which.includes(n);
@@ -17,7 +17,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
       const free = (x, z) => { const q = { x, z }; return lay.isOpen(x, z) && !lay.resolve(q, 0.34) && !L.crowd.list.some(b => b.solid && !b.walk && Math.hypot(b.pos.x - x, b.pos.z - z) < 0.62); };
       window.path = (a, b) => { const K = (i, j) => i + ',' + j, S = 0.5, s = [Math.round(a[0] / S), Math.round(a[1] / S)], t = [b[0] / S, b[1] / S], seen = new Map([[K(...s), null]]), q = [s]; let best = s, bd = 1e9; while (q.length) { const c = q.shift(), d = Math.hypot(c[0] - t[0], c[1] - t[1]); if (d < bd) { bd = d; best = c; } for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = [c[0] + x, c[1] + y], k = K(...n); if (seen.has(k) || !free(n[0] * S, n[1] * S) || (x && y && (!free(c[0] * S, n[1] * S) || !free(n[0] * S, c[1] * S)))) continue; seen.set(k, c); q.push(n); } } const o = []; for (let c = best; c; c = seen.get(K(...c))) o.unshift([c[0] * S, c[1] * S]); return { o, gap: bd * S }; };
       window.stats = { inWall: 0, camIn: 0, camLow: 0, frames: 0, minCam: 9 };
-      window.check = () => { const p = L.pl.pos, c = L.camera.position, s = window.stats; s.frames++; if (!lay.isOpen(p.x, p.z) || lay.resolve({ x: p.x, z: p.z }, 0.27)) { s.inWall++; (s.at ||= []).push([+p.x.toFixed(2), +p.z.toFixed(2)]); if (s.at.length > 4) s.at.pop(); } if (L.cam.dist < 0.75) { s.close = (s.close || 0) + 1; const n = lay.placeName(p.x, p.z); (s.where ||= {})[n] = (s.where[n] || 0) + 1; } if (lay.colliders.some(q => q.cam && c.x > q.x0 + 0.02 && c.x < q.x1 - 0.02 && c.z > q.z0 + 0.02 && c.z < q.z1 - 0.02 && c.y > q.y0 && c.y < q.y1)) s.camIn++; if (c.y < lay.heightAt(c.x, c.z) + 0.05) s.camLow++; s.minCam = Math.min(s.minCam, L.cam.dist); };
+      window.check = () => { const p = L.pl.pos, c = L.camera.position, s = window.stats; s.frames++; if (!lay.isOpen(p.x, p.z) || lay.resolve({ x: p.x, z: p.z }, 0.27, true)) { s.inWall++; (s.at ||= []).push([+p.x.toFixed(2), +p.z.toFixed(2)]); if (s.at.length > 4) s.at.pop(); } if (L.cam.dist < 0.75) { s.close = (s.close || 0) + 1; const n = lay.placeName(p.x, p.z); (s.where ||= {})[n] = (s.where[n] || 0) + 1; } if (lay.colliders.some(q => q.cam && c.x > q.x0 + 0.02 && c.x < q.x1 - 0.02 && c.z > q.z0 + 0.02 && c.z < q.z1 - 0.02 && c.y > q.y0 && c.y < q.y1)) s.camIn++; if (c.y < lay.heightAt(c.x, c.z) + 0.05) s.camLow++; s.minCam = Math.min(s.minCam, L.cam.dist); };
     });
     return { p, errs };
   };
@@ -67,6 +67,43 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     const { p } = await open(); const s = await p.evaluate(() => { const L = LQ; L.crowd.setCount(38); L.reset(); L.play(); const w = L.crowd.walkers, d = w.map(() => 0), last = w.map(q => [q.pos.x, q.pos.z]); let clip = 0, n = 0; step(60 * 60, i => { if (i % 30) return; w.forEach((q, k) => { d[k] += Math.hypot(q.pos.x - last[k][0], q.pos.z - last[k][1]); last[k] = [q.pos.x, q.pos.z]; n++; if (!lay.isOpen(q.pos.x, q.pos.z) || lay.resolve({ x: q.pos.x, z: q.pos.z }, 0.2)) clip++; }); }); return { min: +Math.min(...d).toFixed(1), mean: +(d.reduce((a, b) => a + b) / d.length).toFixed(1), clip, n }; });
     ok(s.min > 15 && s.clip === 0, 'crowd keeps moving for 60 s ' + JSON.stringify(s));
   };
+  // in and out of both shops with the real keys, then with E held back and the thumb button instead
+  const doorway = `(id, dir) => { const L = LQ, s = lay.SHOPS.find(s => s.id === id), mid = s.door + s.dw / 2, a = lay.fromShop(s, mid, dir === 'in' ? 1.1 : -1.5), c = lay.fromShop(s, mid, 0); L.pl.pos.set(a[0], 0, a[1]); L.pl.vel.set(0, 0, 0); L.pl.yaw = L.cam.yaw = Math.atan2(c[0] - a[0], c[1] - a[1]); L.cam.pivot.set(a[0], 1.5, a[1]); step(30); return document.getElementById('prompt').hidden ? '' : document.getElementById('prompt-t').textContent; }`;
+  const leaf = `(id) => LQ.doors.list.find(d => d.s.id === id)`;
+  const through = async (p, id, dir, use, tag) => {
+    const text = await p.evaluate(`(${doorway})('${id}','${dir}')`); ok(new RegExp(dir === 'in' ? '^Go into' : '^Leave').test(text), `${tag} ${id} ${dir}: prompt "${text}"`); await use();
+    const r = await p.evaluate(`(() => { const L = LQ, d = (${leaf})('${id}'), s = d.s, w = { hand: 0, clip: 9, hop: 0, cam: 0, step: 0, seen: [] }; let lp = [L.pl.pos.x, L.pl.pos.z], lc = L.camera.position.clone(), n = 0, f = 0; L.input.k.delete('KeyW');
+      step(60 * 14, i => { f = i; check(); const ph = L.doors.job?.phase; if (ph && w.seen.at(-1) !== ph) w.seen.push(ph); const q = [L.pl.pos.x, L.pl.pos.z], z = lay.toShop(s, ...q); if (i) { w.step = Math.max(w.step, Math.hypot(q[0] - lp[0], q[1] - lp[1])); w.cam = Math.max(w.cam, L.camera.position.distanceTo(lc)); } lp = q; lc.copy(L.camera.position); w.clip = Math.min(w.clip, L.doors.gap(d, z[0], z[1], d.a)); if (i > 60 && L.doors.job === null && n < 90 && d.a > 0.5) { L.input.k.add('KeyW'); n++; } else L.input.k.delete('KeyW'); if (n >= 90 && d.state === 'shut') return false; });
+      L.input.k.delete('KeyW'); const z = lay.toShop(s, L.pl.pos.x, L.pl.pos.z); return { ...w, z: +z[1].toFixed(2), sec: +(f / 60).toFixed(1), state: d.state, inside: lay.indoors(L.pl.pos.x, L.pl.pos.z)?.id ?? null, place: lay.placeName(L.pl.pos.x, L.pl.pos.z) }; })()`);
+    ok(r.seen.join() === 'walk,reach,turn,swing' && (dir === 'in' ? r.z < -1.2 && r.inside === id : r.z > 0.8 && !r.inside), `${tag} ${id} ${dir}: walked through, "${r.place}", ${r.seen.join(' > ')}`);
+    ok(r.state === 'shut', `${tag} ${id} ${dir}: closed itself, ${r.sec} s in all`); ok(r.step < 0.12 && r.clip > 0.2, `${tag} ${id} ${dir}: no teleport or clipping, longest step ${r.step.toFixed(3)} m, body to leaf ${r.clip.toFixed(2)} m, biggest camera move ${r.cam.toFixed(2)} m`);
+    ok(r.cam < 0.5, `${tag} ${id} ${dir}: camera keeps up without a cut`);
+  };
+  const doors = async () => {
+    const { p, errs } = await open(); await p.click('#start'); await p.evaluate(() => step(20));
+    for (const id of ['post', 'lamps']) for (const [dir, key] of [['in', 'KeyE'], ['out', 'Space']]) await through(p, id, dir, () => p.keyboard.press(key), key);
+    const s = await p.evaluate(() => stats); ok(!s.inWall && !s.camIn && !s.camLow, 'doors clearance ' + JSON.stringify(s)); ok(!errs.length, 'doors: no errors ' + errs.slice(0, 2).join(' | '));
+    const t = await open({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await t.p.tap('#start'); await t.p.evaluate(() => step(20)); for (const [id, dir] of [['post', 'in'], ['lamps', 'out']]) await through(t.p, id, dir, () => t.p.tap('#b-use'), 'touch');
+  };
+  const blocked = async () => {
+    const { p, errs } = await open(); await p.click('#start');
+    for (const id of ['post', 'lamps']) {
+      const r = await p.evaluate(`((id) => { const L = LQ, d = (${leaf})(id), s = d.s, out = {}; const put = (x, z) => { const a = lay.fromShop(s, x, z); L.pl.pos.set(a[0], 0, a[1]); L.pl.vel.set(0, 0, 0); }, where = () => lay.toShop(s, L.pl.pos.x, L.pl.pos.z), min = () => L.doors.gap(d, ...where(), d.a), mid = d.how.through;
+        // someone standing on the sill keeps it open for as long as they like
+        L.reset(); L.play(); put(mid, -0.27); d.state = 'open'; d.a = 1.66; step(600); out.sill = [d.state, +d.a.toFixed(2)]; put(mid, 2.4); step(420); out.after = d.state;
+        // stepping back under a closing leaf stops it, and nobody is shoved into a wall or shut in
+        d.state = 'open'; d.a = 1.66; step(1); let g = 9; step(400, () => d.state !== 'closing' || d.a > 1.0); put(mid, -0.75); L.doors.push(L.pl.pos, 0.26); lay.resolve(L.pl.pos, 0.30, true); step(30, () => { g = Math.min(g, min()); }); const a1 = d.a; step(300, () => { g = Math.min(g, min()); }); out.under = [d.state, +a1.toFixed(2), +d.a.toFixed(2), +g.toFixed(2)]; L.cam.yaw = L.doors.yaw(d, 0, 1); L.input.k.add('KeyW'); step(150); L.input.k.delete('KeyW'); out.free = +where()[1].toFixed(2);
+        // a passer-by in the doorway holds it just the same
+        step(700); const w = L.crowd.list.find(b => !b.fixed), old = w.pos.clone(), off = w.off, c = lay.fromShop(s, mid, 0.1); d.state = 'open'; d.a = 1.66; w.off = false; const hold = () => { w.pos.x = c[0]; w.pos.z = c[1]; }; put(mid, 3.2); step(420, hold); out.passer = [d.state, +d.a.toFixed(2)]; w.pos.copy(old); w.off = off; step(700); out.passed = d.state; return out; })('${id}')`);
+      ok(r.sill[0] === 'open' && r.after === 'shut', `${id}: stays open for someone on the sill, shuts once they leave ${JSON.stringify([r.sill, r.after])}`);
+      ok(r.under[0] === 'open' && r.under[3] > 0.2 && r.free > 0.6, `${id}: a closing leaf gives way to the player, who walks out ${JSON.stringify([r.under, r.free])}`);
+      ok(r.passer[0] === 'open' && r.passed === 'shut', `${id}: stays open for a passer-by, then shuts ${JSON.stringify([r.passer, r.passed])}`);
+    } ok(!errs.length, 'blocked: no errors ' + errs.slice(0, 2).join(' | '));
+  };
+  const boats = async () => {
+    const { p, errs } = await open(); await p.click('#start'); const r = await p.evaluate(() => { const B = LQ.city.boats.list, o = B.map(() => ({ roll: 0, pitch: 0, heave: 0, drift: 0, taut: 0 })), up = (q, k, v) => { q[k] = Math.max(q[k], Math.abs(v)); }; step(60 * 60, () => B.forEach((b, i) => { const q = o[i]; up(q, 'roll', b.roll * 57.3); up(q, 'pitch', b.pitch * 57.3); up(q, 'heave', b.y * 100); up(q, 'drift', Math.hypot(b.dx, b.dz) * 100); up(q, 'taut', b.taut * 100); })); return o.map(q => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, +v.toFixed(2)]))); });
+    r.forEach((q, i) => ok(q.roll > 0.3 && q.roll < 6 && q.pitch > 0.05 && q.pitch < 3 && q.heave > 0.3 && q.heave < 6 && q.drift < 30 && q.taut < 4, `boat ${i}: moves, and stays on her moorings, 60 s ${JSON.stringify(q)}`)); ok(!errs.length, 'boats: no errors');
+  };
   const touch = async () => {
     const { p, errs } = await open({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await p.tap('#start'); ok(await p.isVisible('#stick') && await p.isVisible('#b-run'), 'touch controls visible');
     const cdp = await p.context().newCDPSession(p), send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }); const z0 = await p.evaluate(() => LQ.pl.pos.z), y0 = await p.evaluate(() => LQ.cam.yaw);
@@ -76,6 +113,6 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
   };
   const jobs = { errand, fuzz: () => fuzz(), fuzz2: () => fuzz([[-21.5, 23], [-28.2, 17], [-24, 13.9], [-26, 33], [-15.8, 30], [-9.5, 21], [22, 40], [17.4, 47], [26.5, 52], [14, 34], [20.7, 33]], 'fuzz2'),
     west: () => loops([[0, 21], [-9.5, 21], [-15.6, 21.8], [-21.5, 23.2], [-28.2, 23.4], [-27, 30], [-21.5, 35.7], [-15.6, 29.3], [-15.6, 21.8], [-28.2, 21.5], [-28.2, 17], [-28.2, 13], [-22.8, 13.9], [-28.2, 12], [-28.2, 6], [-26, 0], [-10, 4.2], [0, 12]], 'west', 7),
-    east: () => loops([[0, 33], [8, 33], [14, 33], [14, 38.6], [17.4, 41], [17.4, 50], [22, 51.9], [26.9, 50], [26.9, 41], [20.7, 38.6], [20.7, 31], [24, 27.9], [0, 28]], 'east', 5), pastimes, crowd, touch }; await Promise.all(Object.keys(jobs).filter(want).map(k => jobs[k]().catch(e => ok(false, k + ' threw ' + e.message.slice(0, 400)))));
+    east: () => loops([[0, 33], [8, 33], [14, 33], [14, 38.6], [17.4, 41], [17.4, 50], [22, 51.9], [26.9, 50], [26.9, 41], [20.7, 38.6], [20.7, 31], [24, 27.9], [0, 28]], 'east', 5), pastimes, crowd, touch, doors, blocked, boats }; await Promise.all(Object.keys(jobs).filter(want).map(k => jobs[k]().catch(e => ok(false, k + ' threw ' + e.message.slice(0, 400)))));
   await browser.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
 })();

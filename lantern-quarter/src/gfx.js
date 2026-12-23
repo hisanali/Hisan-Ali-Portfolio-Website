@@ -81,7 +81,7 @@ export async function bakeVolume(rooms = []) {
   }
   // shop rooms: the people inside are lit by that room's own two lamps
   for (const s of rooms) {
-    const a = new THREE.Vector3(0.1, 0, -s.D).applyMatrix4(s.frame), b = new THREE.Vector3(s.w - 0.1, s.GH, -0.9).applyMatrix4(s.frame), L = s.lamps.map(l => [new THREE.Vector3(...l).applyMatrix4(s.frame), l[3]]), lo = a.clone().min(b), hi = a.clone().max(b), idx = (v, c) => Math.ceil((v - c) / cs - 0.5);
+    const a = new THREE.Vector3(0.1, 0, -s.D).applyMatrix4(s.frame), b = new THREE.Vector3(s.w - 0.1, s.GH, s.walk ? -0.3 : -0.9).applyMatrix4(s.frame), L = s.lamps.map(l => [new THREE.Vector3(...l).applyMatrix4(s.frame), l[3]]), lo = a.clone().min(b), hi = a.clone().max(b), idx = (v, c) => Math.ceil((v - c) / cs - 0.5);
     for (let k = idx(lo.z, o.z); o.z + (k + 0.5) * cs < hi.z; k++) for (let i = idx(lo.x, o.x); o.x + (i + 0.5) * cs < hi.x; i++) for (let j = 0; j < ny; j++) {
       const y = o.y + (j + 0.5) * csy; if (y < lo.y - 0.6 || y > hi.y + 0.4) continue; const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, c = (k * ny + j) * nx + i; if (i < 0 || k < 0 || i >= nx || k >= nz) continue; irr.fill(0, c * 3, c * 3 + 3); dir.fill(0, c * 3, c * 3 + 3); sky[c] = 0.14;
       for (const [p, w] of L) { const d2 = (p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2, e = w * 1.5 / (d2 + 0.6), d = Math.sqrt(d2) + 1e-3, t = (s.light.r + s.light.g + s.light.b) / 3 * e / d; irr[c * 3] += s.light.r * (e + 0.35); irr[c * 3 + 1] += s.light.g * (e + 0.35); irr[c * 3 + 2] += s.light.b * (e + 0.35); dir[c * 3] += (p.x - x) * t; dir[c * 3 + 1] += (p.y - y) * t; dir[c * 3 + 2] += (p.z - z) * t; }

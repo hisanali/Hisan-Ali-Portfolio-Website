@@ -4,9 +4,10 @@ import { buildTextures } from './textures.js';
 import { bakeVolume, lamps, makeSky, Mirror, Post, U, WATER_Y } from './gfx.js';
 import { buildCity } from './city.js';
 import { Crowd, wrap } from './crowd.js';
-import { shootProbes } from './shops.js';
+import { G_HERO, shootProbes } from './shops.js';
 import { loadPeople, outfit, Person, PLAYER } from './person.js';
 import { WIND } from './cloth.js';
+import { Doors } from './doors.js';
 import { makeHalos, makeMarker, makeSmoke } from './fx.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
@@ -83,6 +84,7 @@ function setObjective(pulse) {
   if (pulse) { $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new'); }
 }
 function reset() {
+  doors.reset(); tight = 0;
   Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 2.3;
   parcel.visible = false; hero.reach = 0; lit(0); $('talk').hidden = true; $('done').hidden = true; setObjective(true); input.reset(); $('b-run').setAttribute('aria-pressed', input.run);
 }
@@ -125,28 +127,31 @@ addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); docum
 const tmp = new V3();
 function movePlayer(dt) {
   const m = g.talk || g.mode !== 'play' ? { x: 0, y: 0, run: false } : input.move(), mag = Math.min(1, Math.hypot(m.x, m.y));
-  const top = m.run ? 5.0 : 2.35, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
-  const wx = (-m.y * s - m.x * c) * top, wz = (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
+  const lead = doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
+  const top = (m.run ? 5.0 : 2.35) * (1 - 0.32 * doors.k * (m.run ? 1.35 : 0.6)), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
+  const wx = lead ? lead.vx : (-m.y * s - m.x * c) * top, wz = lead ? lead.vz : (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 || lead ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
+  if (mag > 0.05 && !lead) { tmp.set(pl.vel.x, 0, pl.vel.z); doors.funnel(pl.pos, tmp); drift.set(tmp.x - pl.vel.x, 0, tmp.z - pl.vel.z); } else drift.set(0, 0, 0);
   const ox = pl.pos.x, oz = pl.pos.z, d = Math.hypot(pl.vel.x, pl.vel.z) * dt, n = Math.max(1, Math.ceil(d / 0.12)); // sub-step so nothing tunnels
-  for (let i = 0; i < n; i++) { pl.pos.x += pl.vel.x * dt / n; pl.pos.z += pl.vel.z * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); resolve(pl.pos, 0.30); }
+  for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); resolve(pl.pos, 0.30, true); }
   const v = Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = 0;
-  const face = g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
+  const face = lead ? lead.yaw : g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
   const h = heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
   hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
   hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, h > 0.05);
-  hero.gear.hang(hero, dt); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
+  G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = (0.55 - 0.25 * doors.k) * (1 - 0.6 * doors.hand.k); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
 }
 function moveCamera(dt, mv) {
   if (cam.shot) { cam.shot(dt); return; }
   cam.yaw = wrap(cam.yaw - input.mx); cam.pitch = clamp(cam.pitch + input.my, -0.42, 0.72); input.mx = input.my = 0;
   if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13, 0.8, dt); }
   if (g.talk) { const n = npc(), a = Math.atan2(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) + 0.72; cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - Math.exp(-3 * dt))); cam.pitch = damp(cam.pitch, 0.08, 3, dt); }
+  const line = mv.v > 0.5 && performance.now() - input.lastLook > 700 ? doors.line(pl) : null; if (line != null) cam.yaw = wrap(cam.yaw + wrap(line - cam.yaw) * (1 - Math.exp(-4 * dt)));
   const p = cam.pivot, fy = pl.y + 1.50; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // shoulder offset first, itself collision-checked, then the boom
-  let off = innerWidth < innerHeight ? 0.30 : 0.50; const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
-  const want = g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10, hit = castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, 0.22); cam.dist = hit < cam.dist ? hit : damp(cam.dist, hit, 3.2, dt); // in at once, out gently
-  camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = hero.gear.lamp.visible = cam.dist > 0.75;
+  const near = tight = damp(tight, Math.max(doors.k, doors.brink(pl.pos), doors.brink(camera.position, 9)), 5, dt), slim = 0.22 - 0.12 * near; let off = (innerWidth < innerHeight ? 0.30 : 0.50) * (1 - 0.8 * near); const so = castCamera(p.x, p.y, p.z, -c, 0, s, off + 0.01, 0.2); off = Math.min(off, so); cam.off = damp(cam.off ?? off, off, 10, dt); const ox = p.x - c * Math.min(cam.off, off), oz = p.z + s * Math.min(cam.off, off);
+  const want = Math.max(0.95, (g.talk ? 2.4 : cam.zoom + Math.min(mv.v, 5) * 0.10 * (1 - near)) * (1 - 0.30 * near) * (1 - 0.5 * doors.squeeze)), hit = doors.cast(ox, oz, -s * cp, -c * cp, castCamera(ox, p.y, oz, -s * cp, sp, -c * cp, want, slim), 0.10); cam.dist = hit < cam.dist ? Math.min(damp(cam.dist, hit, 16, dt), hit + slim * 0.6) : damp(cam.dist, hit, 3.2, dt); // in quickly and never past the wall itself, out gently
+  camera.position.set(ox - s * cp * cam.dist, p.y + sp * cam.dist, oz - c * cp * cam.dist); camera.lookAt(ox + s * 4 * cp, p.y - sp * 4, oz + c * 4 * cp); hero.mesh.visible = hero.gear.lamp.visible = cam.dist > 0.75; const fov = (innerWidth < innerHeight ? 60 : 47) + near * 7; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
 // ---------------------------------------------------------------- HUD marker
@@ -157,7 +162,7 @@ function hud() {
     const y = heightAt(...n.at), d = Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z); proj.set(n.at[0], y + 2.35, n.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > -0.1; proj.applyMatrix4(camera.projectionMatrix);
     let x = proj.x, yy = proj.y; if (behind) { x = x > 0 ? -1 : 1; yy = -0.2; } const mx = 1 - 70 / innerWidth, my = 1 - 150 / innerHeight, edge = Math.abs(x) > mx || Math.abs(yy) > my; x = clamp(x, -mx, mx); yy = clamp(yy, -my, my); W.hidden = d < 3; W.classList.toggle('edge', edge); W.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - yy) / 2 * innerHeight).toFixed(1)}px)`; $('way-d').textContent = Math.round(d) + ' m';
   }
-  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk ? past.near(pl.pos) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
+  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk ? past.near(pl.pos) ?? doors.near(pl.pos, pl.yaw) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
 }
 
 // ---------------------------------------------------------------- cinematic shots
@@ -165,7 +170,7 @@ const TITLE = [[1.9, 1.75, 49.5], [-0.8, 2.6, 30]]; let tt = 0;
 function titleShot(dt) { tt += reduce ? 0 : dt; const w = Math.sin(tt * 0.07); camera.position.set(TITLE[0][0] + w * 0.9, TITLE[0][1] + Math.sin(tt * 0.11) * 0.12, TITLE[0][2] - (1 - Math.cos(tt * 0.05)) * 1.6); camera.lookAt(TITLE[1][0] - w * 0.6, TITLE[1][1], TITLE[1][2]); }
 function finShot(dt) { g.fin += dt; const t = Math.min(1, g.fin / 7.5), e = t * t * (3 - 2 * t); lit(clamp((g.fin - 1.1) / 1.6, 0, 1)); camera.position.set(-1.6 + e * 3.4, 5.6 + e * 2.0, -9 - e * 4.5); camera.lookAt(innerWidth > 900 ? e * 3.2 : 0, 9 + e * 3.6, -45); if (g.fin > 7.6 && g.mode === 'fin') results(); }
 
-let beaconGlow, mirrorHide = [], poolHide = [];
+const drift = new V3(); let doors, tight = 0, beaconGlow, mirrorHide = [], poolHide = [];
 function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.z+=2.0; v.xy+=position.xy*8.0; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; uniform float k,uTime; void main(){ float r=length(q); if(r>1.0||k<=0.0) discard; float a=atan(q.y,q.x); float ray=0.75+0.25*sin(a*9.0+uTime*0.3)*sin(a*5.0-uTime*0.2); gl_FragColor=vec4(vec3(1.0,0.66,0.34)*pow(1.0-r,3.0)*ray*0.9*k,1.0); }' })); beaconGlow.position.copy(city.beacon.position); beaconGlow.frustumCulled = false; scene.add(beaconGlow); }
 
 // ---------------------------------------------------------------- loop
@@ -176,7 +181,7 @@ function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
   for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
-  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); city.boats.update(dt); past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
+  city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); city.boats.update(dt); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
   render();
 }
 // The garden and the weighhouse are only reachable by sight through their gateways, so they are drawn only from there.
@@ -211,12 +216,13 @@ async function boot() {
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
   hero = new Person(PLAYER); scene.add(hero.mesh);
+  doors = new Doors(scene, city, sound); hero.hold = doors.hand; G_HERO.on = true;
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
   { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
-  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; poolHide = [city.water, city.places.canal, city.places.pool]; for (const o of [...city.boats.list.map(b => b.g), ...city.parts.filter(Boolean)]) o.traverse(m => m.layers.enable(2)); scene.traverse(o => { if (o.isLight || o.renderOrder === -10) o.layers.enable(2); }); hero.mesh.traverse(o => o.layers.enable(2)); applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
+  makeBeaconGlow(); mirrorHide = [city.water, city.places.canal, city.places.pool, smoke, marker, ...city.statics.filter(m => m.name === 'sett'), ...city.panes.map(p => p.m), ...doors.list.map(d => d.room.doorPane), ...city.shops.list.map(s => s.stock)]; past = new Pastimes(scene, city, sound, note); city.places.zones = { hall: [...city.statics.filter(m => m.userData.tag === 'hall'), ...city.places.groups.hall], garden: [...city.statics.filter(m => m.userData.tag === 'garden'), ...city.places.groups.garden] }; poolHide = [city.water, city.places.canal, city.places.pool]; for (const o of [...city.boats.list.map(b => b.g), ...city.parts.filter(Boolean)]) o.traverse(m => m.layers.enable(2)); scene.traverse(o => { if (o.isLight || o.renderOrder === -10) o.layers.enable(2); }); hero.mesh.traverse(o => o.layers.enable(2)); applyTier(); reset(); marker.visible = false; bar(0.95); await rest();
   g.mode = 'title'; document.body.dataset.mode = 'title'; titleShot(0); camera.updateMatrixWorld(); frame(0.016); bar(1); if (!P.has('noprobe')) shootProbes(renderer, scene, city.probes, city.panes, [marker, smoke, hero.mesh]); $('load').hidden = true; $('title').hidden = false; $('start').focus();
   document.documentElement.dataset.ready = '1'; console.info(`Lantern Quarter ready in ${Math.round(performance.now() - t0)} ms, ${lamps.length} lamps, ${Math.round(city.tris / 1000)}k static triangles`);
-  if (DEV) window.LQ = { past, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
+  if (DEV) window.LQ = { past, doors, sound, zone, zones, drawMap, wind: WIND, g, pl, cam, camera, crowd, hero, input, renderer, scene, frame, render, begin, reset, play, talk, advance, applyTier, U, key, PEOPLE, MISSION, city, results, lit, setTier: t => { tier = choice = t; applyTier(); } };
   last = performance.now(); if (!P.has('manual')) requestAnimationFrame(tick);
 }
 boot().catch(e => { console.error(e); fail('Something went wrong while building the district. Reload to try again.'); });

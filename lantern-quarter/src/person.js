@@ -1,4 +1,5 @@
 // People: skinned characters, motion-captured clips blended by speed, coats that swing, tints that vary.
+import { holdHandle } from './doors.js';
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { patch, U } from './gfx.js';
@@ -139,7 +140,7 @@ export class Person {
     // ---- life on top of the clip: lean, breath, weight, glances; then feet on the ground; then cloth
     this.lean = damp(this.lean, wl * (0.02 + grade * 0.16) + (this.run || 0) * 0.05, 6, dt); const I = this.life, A = R.at, close = this.d < 15; I.think(this, dt, wl); if (close && this.act !== 'sit') { bn[0].position.x += I.hip * 0.034; bn[0].position.y -= Math.abs(I.hip) * 0.006; } flex(this, I, I.bend(this, wl, close), close);
     if (!this.isFar) { const l = I.lid; for (const n of ['LEyeBlinkTop', 'REyeBlinkTop']) { const i = A[n]; if (i !== undefined) { const d = this.lid ??= new V(0, -1, 0).applyQuaternion(tq.setFromRotationMatrix(R.restW[A.Head]).invert()); bn[i].position.copy(R.rp[i]).addScaledVector(d, l * 0.0085 - I.eyeY * 0.006); } } this.talking = damp(this.talking, this.speak ? 1 : 0, 8, dt); if (this.talking > 0.02) { const j = bn[A.MJaw]; if (j) j.quaternion.multiply(tq.setFromAxisAngle(Z.set(0, 0, 1), -this.talking * 0.05 * (1 + Math.sin(this.t * 13) * Math.sin(this.t * 5.1)))); } }
-    const cl = this.cloths.length > 0; if (!cl && !this.prop && !close) return; if (this.gear) this.gear.grip(this); this.fk(); if (close && this.act !== 'sit') this.feet.solve(this, dt, wl); else this.feet.reset();
+    const cl = this.cloths.length > 0; if (!cl && !this.prop && !close) return; if (this.gear) this.gear.grip(this); this.fk(); if (close && this.act !== 'sit') this.feet.solve(this, dt, wl); else this.feet.reset(); if (this.hold) holdHandle(this, this.hold);
     if (cl) { const W = this.W, L = LIMBS; PEL.compose(W[A.Pelvis].p, W[A.Pelvis].q, ONE).multiply(R.inv[A.Pelvis]); for (const c of this.cloths) c.step(dt, U.uTime.value, this.mesh, PEL, (i, a, b) => { a.copy(W[A[L[i][0]]].p); b.copy(W[A[L[i][1]]].p); }); }
     if (this.prop) { const h = this.W[A.LHand]; this.prop.position.copy(h.p).add(tv.set(0, -0.055, 0.01)); this.prop.rotation.set(Math.sin(this.phase * 12.566) * 0.05 * wl, 0.35, Math.sin(this.phase * 6.283) * 0.04 * wl); }
   }

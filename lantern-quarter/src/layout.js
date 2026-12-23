@@ -21,6 +21,19 @@ export const WALK = [
   { id: 'cutS',   x0: 19.5,  z0: 30,   x1: 22,  z1: 37, own: true },
   { id: 'hall',   x0: 13,    z0: 37,   x1: 31,  z1: 55, own: true },
 ];
+/** Shops one can walk into. (ox, oz) is the left end of the shopfront as seen from the street, n the way it faces along x.
+ *  Their own frame: x along the front, z = 0 at the wall face, inside is -z. */
+export const SHOPS = [
+  { id: 'post', name: 'Marrow’s Post Room', short: 'Marrow’s', ox: -6, oz: 44.8, n: 1, x0: 0.14, x1: 4.157, D: 4.8, door: 0.85, dw: 0.95, win: [2.4, 1.6] },
+  { id: 'lamps', name: 'Ilya’s Lampworks', short: 'Ilya’s', ox: 36, oz: 10.8, n: -1, x0: 0.14, x1: 5.088, D: 4.8, door: 1.15, dw: 0.95, win: [2.65, 2.3] },
+];
+export const FRONT = 0.3, SILL = 0.022; // thickness of the shopfront wall, height of the boards
+export const toShop = (s, X, Z) => [-s.n * (Z - s.oz), s.n * (X - s.ox)], fromShop = (s, x, z) => [s.ox + s.n * z, s.oz - s.n * x];
+/** The shop whose floor (doorway included) this point is on, if any. */
+export function indoors(X, Z) {
+  for (const s of SHOPS) { const z = s.n * (X - s.ox); if (z >= 0 || z < -s.D) continue; const x = -s.n * (Z - s.oz); if (z < -FRONT ? x > s.x0 && x < s.x1 : x > s.door && x < s.door + s.dw) return s; }
+  return null;
+}
 export const CANAL = { x0: -30, z0: 14.5, x1: -16, z1: 19.5 };
 export const BRIDGE = { x0: -29.5, x1: -27, z: 17, half: 4.2, rise: 1.1 };
 export const TERRACE_Y = 3;
@@ -29,6 +42,7 @@ export const STEPS = 18;
 /** Three districts that cannot see into each other except through their gateways. */
 export function zoneOf(x, z) { return x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
+  const shop = indoors(x, z); if (shop) return shop.name;
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
   if (z > 31 && x > 6) return 'Cooper’s Cut';
@@ -45,7 +59,7 @@ export function placeName(x, z) {
 }
 
 export function heightAt(x, z) {
-  if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
+  if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : indoors(x, z) ? SILL : 0; }
   if (z <= -26) return TERRACE_Y;
   return ((-18 - z) / 8) * TERRACE_Y;
 }
@@ -63,16 +77,18 @@ for (const r of WALK) {
   for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
     open[((z - GZ0) / CELL | 0) * GW + ((x - GX0) / CELL | 0)] = 1;
 }
-export function isOpen(x, z) {
+/** Floor one can stand on: the streets, and the rooms behind the working doors. */
+export function isOpen(x, z) { return outdoors(x, z) || !!indoors(x, z); }
+function outdoors(x, z) {
   const i = Math.floor((x - GX0) / CELL), j = Math.floor((z - GZ0) / CELL);
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water is not walkable but does not block light
 export function isWater(x, z) { return (x < -30 && z > -30 && z < 44) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
-export function blocksLight(x, z) { return !isOpen(x, z) && !isWater(x, z); }
+export function blocksLight(x, z) { return !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
-// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera}
+// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player}
 export const colliders = [];
 const HASH = 4, hash = new Map();
 const key = (i, j) => i * 4096 + j;
@@ -87,10 +103,20 @@ export function addCollider(c) {
     }
   return o;
 }
+/** Add a collider given in a shop's own frame. */
+export function shopCollider(s, x0, z0, x1, z1, o) { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return addCollider({ x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]), ...o }); }
+/** The whole grid cells a shop is carved out of. */
+function plot(s) { const a = fromShop(s, s.x0, -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
+for (const s of SHOPS) { // and the exact walls that stand in the carved cells
+  const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw;
+  shopCollider(s, l, b, s.x0, 0); shopCollider(s, s.x1, b, r, 0); shopCollider(s, l, b, r, -s.D); shopCollider(s, s.x0, -FRONT, s.door, 0); shopCollider(s, e, -FRONT, s.x1, 0);
+  shopCollider(s, s.door, -FRONT, e, 0, { y0: 2.2, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: 3.06, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
+}
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
 {
   const solid = new Uint8Array(GW * GH);
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) ? 2 : 1;
+  for (const s of SHOPS) { const [X, Z, X1, Z1] = plot(s); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const kind = solid[j * GW + i]; if (!kind) continue;
     let w = 1; while (i + w < GW && solid[j * GW + i + w] === kind) w++;
@@ -113,12 +139,12 @@ function gather(x0, z0, x1, z1) {
   return _near;
 }
 /** Push a circle out of all solid bodies. Mutates p, returns true when it touched something. */
-export function resolve(p, r) {
+export function resolve(p, r, player = false) {
   let hit = false;
   for (let it = 0; it < 3; it++) {
     let moved = false;
     for (const c of gather(p.x - r, p.z - r, p.x + r, p.z + r)) {
-      if (!c.body) continue;
+      if (!c.body || (player && c.npc)) continue;
       const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1));
       let dx = p.x - nx, dz = p.z - nz;
       const d2 = dx * dx + dz * dz;
@@ -141,7 +167,7 @@ export function castCamera(ox, oy, oz, dx, dy, dz, max, pad) {
   for (const c of gather(Math.min(ox, ex) - pad, Math.min(oz, ez) - pad, Math.max(ox, ex) + pad, Math.max(oz, ez) + pad)) {
     if (!c.cam) continue;
     // starting inside the padding (hugging a wall): fall back to the bare box
-    const inside = ox > c.x0 - pad && ox < c.x1 + pad && oz > c.z0 - pad && oz < c.z1 + pad && oy > c.y0 - pad && oy < c.y1 + pad, g = inside ? 0.04 : pad;
+    const inside = ox > c.x0 - pad && ox < c.x1 + pad && oz > c.z0 - pad && oz < c.z1 + pad && oy > c.y0 - pad && oy < c.y1 + pad, away = Math.max(c.x0 - ox, ox - c.x1, c.z0 - oz, oz - c.z1, c.y0 - oy, oy - c.y1), g = inside ? 0.04 : Math.min(pad, Math.max(0.04, away * 0.55)); // a wall one is brushing past closes in gradually, not all at once
     let t0 = 0, t1 = best;
     const slab = (o, d, lo, hi) => {
       if (Math.abs(d) < 1e-7) { if (o < lo || o > hi) t1 = -1; return; }

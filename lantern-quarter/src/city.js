@@ -1,7 +1,7 @@
 // Lantern Quarter: facades, roofscape, stalls, wires, quay, tower.
 import * as THREE from '../vendor/three.module.js';
 import { Kit, Instances } from './geo.js';
-import { FRONTAGES, TERRACE_Y, STEPS, addCollider, rng, WALK } from './layout.js';
+import { addCollider, FRONT, FRONTAGES, rng, shopCollider, SHOPS, SILL, STEPS, TERRACE_Y, WALK } from './layout.js';
 import { produce } from './produce.js';
 import { addLamp, lamps, patch, patchWet, makeWater, U } from './gfx.js';
 import { produceGoods } from './stock.js';
@@ -157,13 +157,13 @@ export function buildCity(scene, T) {
     // ---- ground floor
     const shop = r.chance(trader ? 0.8 : 0.3) && w > 3.6 && !noShop, holes = [], gm = S.mat === 'wood' ? 'brick' : r.chance(0.3) ? 'stone' : S.mat, gc = gm === S.mat ? S.col : 0xa89a88;
     if (shop) {
-      const sw = Math.min(w - 1.0, r.range(2.8, 4.4)), sx = r.range(0.4, w - sw - 0.4), i = r.int(0, 3), sh = 2.3;
-      holes.push({ x: sx, w: sw, y: 0.45, h: sh, deep: 0.5 });
+      let sw = Math.min(w - 1.0, r.range(2.8, 4.4)), sx = r.range(0.4, w - sw - 0.4); const i = r.int(0, 3), sh = 2.3, plot = K.world(0, 0, 0), walk = SHOPS.find(s => Math.hypot(plot.x - s.ox, plot.z - s.oz) < 1) || null;
       const cells = Math.max(1, Math.round(sw / 2.2)), at = K.world(0, 0, 0), id = Math.hypot(at.x + 6, at.z - 44.8) < 1 ? 'post' : Math.hypot(at.x - 36, at.z - 10.8) < 1 ? 'lamps' : ORDER[ns++ % ORDER.length];
       { // the street dressing after this point was laid out from these draws; keep them in step
         const skip = n => { while (n--) d2(); }; skip(cells + 1); for (let x = sx + 0.18; x < sx + sw - 0.12; x += d2.range(0.17, 0.4)) if (d2.chance(0.8)) skip(8); skip(cells * 2); for (let q = 0; q < cells; q++) r(); }
-      const dx = sx > 1.5 ? sx - 1.25 : sx + sw + 0.35, hasDoor = dx > 0.15 && dx + 0.95 < w, win = { x: sx, y: 0.45, w: sw, h: sh }, q = rng(911 + rooms.length * 37), bar = new THREE.Color(S.paint).multiplyScalar(1.3), nb = Math.max(2, Math.round(sw / 1.15));
-      const room = furnish(id, w, GH, win, hasDoor ? dx : null, q); room.frame = K.m.clone(); rooms.push(room); if (room.steam) smoke.push({ p: room.steam.clone().applyMatrix4(K.m), k: 0 });
+      if (walk) [sx, sw] = walk.win; holes.push({ x: sx, w: sw, y: 0.45, h: sh, deep: walk ? FRONT : 0.5 });
+      const dx = walk ? walk.door : sx > 1.5 ? sx - 1.25 : sx + sw + 0.35, hasDoor = dx > 0.15 && dx + 0.95 < w, win = { x: sx, y: 0.45, w: sw, h: sh }, q = rng(911 + rooms.length * 37), bar = new THREE.Color(S.paint).multiplyScalar(1.3), nb = Math.max(2, Math.round(sw / 1.15));
+      const room = furnish(id, w, GH, win, hasDoor ? dx : null, q, walk); room.frame = K.m.clone(); if (walk) { room.walk = walk; room.paint = S.paint; room.trim = S.wood; } rooms.push(room); if (room.steam) smoke.push({ p: room.steam.clone().applyMatrix4(K.m), k: 0 });
       for (let q = 1; q < nb; q++) K.box('wood', sx + q * sw / nb - 0.017, 0.45, -0.2, 0.034, sh, 0.05, bar); K.box('wood', sx, 0.45 + sh * 0.79, -0.195, sw, 0.034, 0.045, bar, { swap: true });
       for (const [x, y, u, v] of [[sx, 0.45, sw, 0.05], [sx, 0.45 + sh - 0.05, sw, 0.05], [sx, 0.45, 0.05, sh], [sx + sw - 0.05, 0.45, 0.05, sh]]) K.box('wood', x, y, -0.21, u, v, 0.07, bar, { swap: u > v });
       panes.push({ frame: K.m.clone(), x: sx + 0.04, y: 0.49, z: -0.185, w: sw - 0.08, h: sh - 0.08 });
@@ -173,7 +173,8 @@ export function buildCity(scene, T) {
       lamp(sx + sw / 2, 1.9, 0.5, 0xffa65a, 0.75, 6.5, 0);
       if (r.chance(0.75)) r.int(2, 7); board(TRADES[id].sign, sx + sw / 2 - 1.05, 0.45 + sh + 0.2, 0.18, 2.1, true);
       if (r.chance(kind === 'lane' ? 0.4 : 0.55)) awning(sx - 0.15, GH + 0.1, 0.02, sw + 0.3, r.range(0.9, 1.35), 0.55, r.pick(CLOTHS));
-      if (hasDoor) door(dx, true);
+      if (walk) { holes.push({ x: dx, w: walk.dw, y: 0, h: 2.2, deep: FRONT }); K.box('stone', dx, -0.02, -FRONT - 0.02, walk.dw, 0.02 + SILL, FRONT + 0.05, 0x8a8276); K.box('wood', dx - 0.1, 2.2, 0, 1.15, 0.14, 0.1, S.wood, { swap: true }); for (const X of [dx - 0.1, dx + walk.dw]) K.box('wood', X, 0, 0, 0.1, 2.2, 0.06, S.paint, { ao: 0.5 }); } // its leaf is hung by doors.js
+      else if (hasDoor) door(dx, true);
     } else {
       const kept = lamps.length; if (pass) K.mute = true; // the old ground floor is rehearsed so later draws stay the same
       const dx = r.range(0.4, Math.max(0.5, w - 1.6)); door(dx);
@@ -556,6 +557,7 @@ export function buildCity(scene, T) {
   const statics = K.build(scene, mats, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
   const boats = new Boats(scene, mats, fleet, { geo: lanternGeo, mat: paper.mat }, T); for (const o of fleet) if (o.garden) places.groups.garden.push(o.g);
+  for (const m of rooms) if (m.walk) for (const [x0, z0, x1, z1, y1] of m.solid) shopCollider(m.walk, x0, z0, x1, z1, { y1 });
   const shops = makeShops(scene, T, rooms), B = (x, z, id) => { const w = WALK.find(w => w.id === id), y = w.id === 'terr' ? TERRACE_Y : 0; return { pos: new THREE.Vector3(x, y + 1.9, z), lo: new THREE.Vector3(w.x0, y, w.z0), hi: new THREE.Vector3(w.x1, y + 13, w.z1), id }; };
   const probes = [B(0, 48, 'row'), B(0, 36, 'row'), B(0, 22, 'row'), B(4, -3, 'court'), B(-23, -4, 'quay'), B(33.7, 2, 'laneE'), B(33.7, 17, 'laneE'), B(23, 27.7, 'laneS'), B(0, -34, 'terr')];
   for (const p of panes) { const c = new THREE.Vector3(p.x + p.w / 2, 1.5, 0.2).applyMatrix4(p.frame); let best = 1e9; for (const q of probes) { const inside = c.x > q.lo.x && c.x < q.hi.x && c.z > q.lo.z && c.z < q.hi.z, d = c.distanceTo(q.pos) + (inside ? 0 : 100); if (d < best) { best = d; p.probe = q; } } }
