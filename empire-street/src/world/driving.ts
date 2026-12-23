@@ -1,3 +1,4 @@
+import {tyreSandHeight,BEACH_ACCESSES} from './beach';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
 import { Builder, MAT } from '../gfx/builder';
@@ -82,7 +83,9 @@ export class Dashboard {
     const side=this.manual||this.auto;
     c.lights=side | (braking?BRAKE:0) | (speed<-.05?REVERSE:0);
     c.fuel=Math.max(0,(c.fuel??1)-travel/1600);
-    c.dirt=Math.min(1,(c.dirt??0)+travel/310);
+    const sand=tyreSandHeight(c.x,c.z)!==undefined &&
+      !BEACH_ACCESSES.some(a=>Math.abs(a.x-c.x)<a.halfWidth);
+    c.dirt=THREE.MathUtils.clamp((c.dirt??0)+travel*(sand?1/650:-1/215),0,1);
     const station=service(c);
     const stopped=Math.abs(speed)<.12;
     if(stopped && station==='Fuel') c.fuel=Math.min(1,c.fuel+dt*.28);
@@ -130,12 +133,13 @@ export function fittings(c:HomeCarState){
   group.add(foam.mesh(MAT.glow,false));
   for(let j=0;j<3;j++){
     const mud=new Builder();
-    for(let i=0;i<10;i++){
-      const t=i+j*10;
-      mud.sphere(.035+.026*(t%3),i%2?0x936847:0xb48b63,Math.sin(t*9)*.69,.35+.043*(t%5),l.back-.012);
-      mud.sphere(.045+.018*(t%3),0x916646,(i%2?1:-1)*(l.tx+.24),.38+.04*(t%5),Math.cos(t*4)*1.38);
+    // Fine sand collects along the lower bumper lip.
+    for(let i=0;i<36;i++){
+      const width=.018+.028*(1+Math.sin(i*71+j));
+      mud.box(width,.012+.009*Math.cos(i*7),.006,0xb59c78,
+        .68*Math.sin(i*19+j),.30+j*.035+.014*Math.sin(i*5),l.back-.008);
     }
-    group.add(mud.mesh(MAT.solid,false));
+    group.add(mud.mesh(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.26,depthWrite:false}),false));
   }
   cache.set(kind,group);
   return group.clone();

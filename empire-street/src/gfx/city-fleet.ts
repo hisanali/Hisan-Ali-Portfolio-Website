@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
-import { carMesh, truckMesh, vanMesh } from './models';
+import { CAB_PAINT, carMesh, truckMesh, vanMesh } from './models';
 import { pickupMesh } from './furniture-pickup';
 import { signMesh } from './labels';
 import { carGroundShadow } from './car-shadow';
@@ -78,18 +78,34 @@ export function fleetMesh(kind:VehicleKind,color:number):THREE.Mesh {
   if(kind==='van') return vanMesh(color);
   if(kind==='truck') return truckMesh(color);
   if(kind!=='taxi') return carMesh(color,true);
-  const taxi=carMesh(0xf4b840,true), b=new Builder();
+  const taxi=carMesh(CAB_PAINT,true), b=new Builder(),trim=0x202933;
+  const windshield=taxi.children.find(o=>o instanceof THREE.Mesh && o.material===MAT.glass)!;
+  windshield.scale.y=1.66;
+  windshield.position.set(0,1.30,.505);
+  const panes=new Builder();
   for(const side of [-1,1]){
-    for(let i=0;i<14;i++) for(let j=0;j<2;j++)
-      b.box(.026,.085,.105,(i+j)%2?0x222637:0xfff5cf,side*.895,.57+j*.085,-.72+i*.105);
-    b.box(.056,1.06,.065,0x283542,side*.73,.74,-.49);
+    const x=side*.735;
+    b.box(.07,.91,.07,CAB_PAINT,x,.84,.506,{rx:-.27});
+    b.box(.09,.89,.085,trim,x,.84,-.44);
+    b.box(.13,.95,.15,CAB_PAINT,x,.81,-1.26,{rx:.37});
+    b.box(.084,.068,2.03,trim,x,.85,-.395,{r:.022});
+    b.box(.075,.07,1.55,trim,x,1.665,-.36);
+    panes.fin([[-1.41,.91],[.61,.91],[.386,1.69],[-1.105,1.69]],.012,0xb1d8df,x,0,0,{ry:-Math.PI/2});
+    b.box(.021,.14,2.01,trim,side*.893,.565,-.24);
+    for(let i=0;i<18;i++)for(let j=0;j<2;j++)if((i+j)%2===0)
+      b.box(.024,.066,.109,0xffedbd,side*.894,.57+j*.066,-1.176+i*.11);
+    for(const z of [-1.02,-.22])b.box(.04,.048,.19,trim,side*.875,.765,z,{r:.017});
   }
-  b.box(1.59,.085,.59,0xf4b840,0,1.74,-.49,{r:.04});
-  b.box(.74,.24,.25,0xffeeae,0,1.82,-.49,{r:.04});
+  panes.box(1.42,.87,.019,0x95c1ce,0,.865,-1.26,{rx:.37});
+  taxi.add(panes.mesh(MAT.glass,false));
+  b.box(1.58,.115,1.62,CAB_PAINT,0,1.69,-.36,{r:.056});
+  b.box(1.38,.046,1.39,CAB_PAINT,0,1.794,-.36,{r:.021});
+  b.box(.81,.063,.34,trim,0,1.83,-.31,{r:.03});
+  b.box(.74,.24,.25,0xffeeae,0,1.885,-.31,{r:.04});
   taxi.add(b.mesh(MAT.solid,true));
   for(const side of [-1,1]){
     const sign=signMesh('TAXI','#ffefac','#302924',.68,.21);
-    sign.position.set(0,1.94,-.49+side*.13);
+    sign.position.set(0,2.005,-.31+side*.13);
     sign.rotation.y=side<0?Math.PI:0;
     taxi.add(sign);
   }

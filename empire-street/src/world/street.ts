@@ -248,6 +248,7 @@ function kerb(b: Builder, z: number, roadSide: number, openings: StreetSpan[]) {
 }
 
 export class Street {
+  readonly streetSeats:{x:number;stop:boolean}[]=[];
   readonly northBlocks:{x:number;z:number;w:number;h:number}[]=[];
   readonly carTrees:AABB[]=[];
   private trunk(x:number,z:number) {
@@ -308,9 +309,9 @@ export class Street {
     this.buildSea();
     stage.scene.add(paving.mesh(-.051));
     this.buildWest();
-    buildRidge(stage.scene, this.obstacles);
+    buildRidge(stage.scene, this.obstacles,stage.roadWetness);
     this.birds=skyLife(stage.scene);
-    this.scenery=highlands(stage.scene,this.obstacles);
+    this.scenery=highlands(stage.scene,this.obstacles,stage.roadWetness);
     this.buildBackdrop(-56, 60, 1);
     this.buildProps(-44, 46);
     stage.scene.add(this.fountain.mesh);
@@ -673,11 +674,13 @@ export class Street {
       if (inSouthLink(x,3.6)||onFarLot(x - 1.2, x + 3.6)) continue;
       const stop = streetStops.get(x);
       if (stop) {
+        this.streetSeats.push({x:x-.42,stop:true});
         this.stage.scene.add(busShelter(b, glow, night, stop, x, 0, 15.2, Math.PI));
         this.obstacles.push({ x0: x-1.78, x1: x+1.78, z0: 15.47, z1: 15.56 },
           { x0: x-1.48, x1: x+.59, z0: 15.02, z1: 15.43 });
       }
       else for (const bx of [x, x + 2.4]) {
+        if(bx===x)this.streetSeats.push({x:bx,stop:false});
         M.bench(b.push(bx, 0, 15.25, Math.PI)); b.pop();
         this.obstacles.push({ x0: bx-.9, x1: bx+.9, z0: 14.98, z1: 15.52 });
       }

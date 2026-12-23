@@ -581,3 +581,7 @@ body.flight-riding .player-tag, body.flight-riding .edge-pointer { visibility: h
 @media(max-width:360px){
  .t2-flights:has(.flight-join) small {font-size:10px}
 }
+.outfits.city-cast {grid-template-columns:repeat(3,minmax(0,1fr))}
+.outfits.city-cast img {width:55px}
+.outfits.city-cast b {font-size:11px}
+.outfits.city-cast span {padding:2px 0 5px}
