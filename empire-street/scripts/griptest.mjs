@@ -14,7 +14,7 @@ try{
     let checks=0;
     for(const {label,look} of cast)for(const steer of [-.35,0,.35]){
       const common={phase:2,hop:0,stride:1,sitting:false,carrying:false};
-      for(const pose of [{...common,carrying:true,heldItem:'burger'},{...common,pedal:2,steer,bank:.13},{...common,carSeat:'driver',carSlope:.13}]){
+      for(const pose of [{...common,carrying:true,heldItem:'burger'},{...common,pedal:2,steer,bank:.13},{...common,carSeat:'driver',carSlope:.13,wheelAngle:steer*1.85}]){
         const hands=[new T.Vector3(),new T.Vector3()];
         chars.begin();
         chars.draw(0,0,0,0,look,pose,...hands);
@@ -23,7 +23,10 @@ try{
           const side=i?-1:1;
           let want;
           if(pose.carrying)want=new T.Vector3(side*.068,.96*look.scale,.31*look.scale);
-          else if(pose.carSeat)want=new T.Vector3(-.39+side*.143,1.02,.34).applyEuler(new T.Euler(0,0,.13));
+          else if(pose.carSeat){
+            want=new T.Vector3(side*.163,0,0).applyEuler(new T.Euler(-.37,0,pose.wheelAngle));
+            want.add(new T.Vector3(-.39,1.115,.333)).applyEuler(new T.Euler(0,0,.13));
+          }
           else{
             want=new T.Vector3(side*HANDLE.x,HANDLE.y,HANDLE.z-HANDLE.length/2-STEER_Z);
             want.applyEuler(new T.Euler(0,steer,0));

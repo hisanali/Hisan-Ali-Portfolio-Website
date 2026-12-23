@@ -66,6 +66,7 @@ export class Actor {
   waterPose?: WaterPose;
   seatIndex=0;
   seatSlope=0;
+  wheelAngle=0;
   seatForward=0;
   carSeat?: 'driver' | 'guest';
   restSpot?: RestSpot;
@@ -230,6 +231,7 @@ export class Actor {
       pose.carSeat = this.carSeat;
       pose.carSlot=this.seatIndex;
       pose.carSlope=this.seatSlope;
+      pose.wheelAngle=this.wheelAngle;
       pose.passenger = this.passenger || undefined;
       pose.wheel = this.cycling ? this.wheel : undefined;
       pose.steer = this.cycling ? this.steer : undefined;

@@ -6,7 +6,7 @@ import {woodland,woodlandParts,type WoodlandPart} from './woodland';
 import {tailoring,drape} from './tailoring';
 import {puppetFinish,puppetHead} from './puppet';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {cabin,seatZ} from './car-seats';
+import {cabin,seatZ,steeringWheel as rim} from './car-seats';
 import { picnicBag } from './beach-picnic';
 import { itemGeometry } from './items';
 import { HANDLE, AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
@@ -601,6 +601,7 @@ export interface Pose {
   carSeat?: 'driver' | 'guest';
   carSlot?:number;
   carSlope?:number;
+  wheelAngle?:number;
   riding?: boolean;
   pedal?: number;
   brakeLight?: number;
@@ -766,7 +767,7 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.042 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const kit=!!look.kit;
@@ -974,7 +975,8 @@ export class CharacterRenderer {
           xform(palm,palm,side*HANDLE.x,0,HANDLE.z-STEER_Z-HANDLE.length/2,0,0,0);
           wrist.set(0,.024,-.038).applyMatrix4(palm);
         }else if(driving){
-          xform(palm,root,side*.143/sc,HIP+(1.02-cabin.hip)/sc,(.34-seatZ(0))/sc,-Math.PI/2-.37,0,0);
+          xform(palm,root,0,HIP+(rim.y-cabin.hip)/sc,(rim.z-seatZ(0))/sc,rim.tilt,0,pose.wheelAngle??0);
+          xform(palm,palm,side*rim.radius/sc,0,0,-Math.PI/2,0,0);
           palm.scale(s.setScalar(1/sc));
           wrist.set(0,.035,-.024).applyMatrix4(palm);
         }else{
@@ -1014,9 +1016,10 @@ export class CharacterRenderer {
         elbow = pose.water === 'jump' ? -.28 : -.45 - .8 * Math.sin(lift*Math.PI);
         splay = side * .32;
       } else if (pose.carSeat) {
-        upper = -.30;
-        elbow = -1.12;
-        splay = side * .08;
+        // Rest hands just inside the knees instead of reaching for the dashboard.
+        upper = -.11;
+        elbow = -1.21;
+        splay = -side*.22;
       } else if (pose.passenger) {
         upper = -0.66;
         elbow = -1.16;
