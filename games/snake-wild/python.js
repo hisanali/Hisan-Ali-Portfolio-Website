@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { woundHead, wounds } from './blood.js';
 import { jungle, shared } from './shading.js';
+import { PRESS, STEP } from './climb.js';
 import { WATER } from './terrain.js';
 import { TAU, clamp, damp, lerp, noise, random, smooth, turn, wrap } from './util.js';
 
 const hermite = (a, ta, b, tb, u) => { const v = u * u, w = v * u; return (2 * w - 3 * v + 1) * a + (w - 2 * v + u) * ta + (3 * v - 2 * w) * b + (w - v) * tb; };
-const STEP = .05, CAP = 2600, SIDES = 22, GATHER = 9, WAVES = 1.25, HEAD = [.2, .31, .45, .32, .7, .25, .95, .18]; // HEAD: distance along the head, half width there
+const CAP = 2600, SIDES = 22, GATHER = 9, WAVES = 1.25, HEAD = [.2, .31, .45, .32, .7, .25, .95, .18]; // HEAD: distance along the head, half width there
 const curve = (keys) => (t) => {
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   const p = (k) => keys[clamp(k, 0, keys.length - 1)], a = p(i), b = p(i + 1), u = clamp((t - a[0]) / (b[0] - a[0]));
@@ -119,7 +120,7 @@ function eyeMesh(side) {
 export class Python {
   constructor(scene, terrain, trail) {
     this.scene = scene; this.terrain = terrain; this.trail = trail;
-    this.px = new Float32Array(CAP); this.pz = new Float32Array(CAP); this.at = 0; this.rem = 0;
+    this.px = new Float32Array(CAP); this.pz = new Float32Array(CAP); this.p3 = new Float32Array(CAP * 6); this.here = new Float32Array(6); this.high = 0; this.at = 0; this.rem = 0;
     this.pos = { x: 0, z: 0 }; this.heading = 0; this.travel = 0; this.phase = 0; this.speed = 0; this.odometer = 0; this.time = 0;
     this.length = this.grown = 9; this.bulges = []; this.slack = 0; this.drag = 0; this.mouth = 0; this.mouthTo = 0; this.lift = 0; this.liftTo = 0; this.tongue = 0; this.nextTongue = 1; this.headYaw = 0; this.pitch = 0; this.stretch = 1; this.spin = 0; this.lookAt = null; this.dead = 0; this.overlap = true;
     this.textures = scaleTextures(); this.build(300);
@@ -166,7 +167,7 @@ export class Python {
   }
 
   reset(x, z, heading, length) {
-    this.layN = 0; this.held = null;
+    this.layN = 0; this.held = null; this.p3.fill(0); this.here.fill(0); this.route = null; this.high = this.hang = 0; this.way3 = null;
     this.pos.x = x; this.pos.z = z; this.heading = this.travel = this.headYaw = heading; this.length = this.grown = length; this.bulges.length = 0; this.was?.fill(0); this.seen = undefined;
     this.out = this.wary = this.trapped = this.amp = this.side = this.slack = this.speed = this.drag = this.mouth = this.mouthTo = this.lift = this.liftTo = this.dead = this.spin = this.ahead = this.swerve = 0; this.phase = 0; this.stretch = 1; this.rem = 0; this.at = 0; this.lookAt = null; this.sunk = this.sunkTo = this.fall = 0; this.sink?.fill(0);
     // Lay the waiting body out in the S-curves it would have left behind it.
@@ -177,7 +178,7 @@ export class Python {
 
   get girth() { return .37 + .25 * (1 - Math.exp(-Math.max(0, this.length - 8) / 26)); }
   get headLength() { return .62 + this.girth * 1.42; }
-  get snout() { const l = this.headLength * .72; return { x: this.pos.x + Math.cos(this.headYaw) * l, z: this.pos.z + Math.sin(this.headYaw) * l }; }
+  get snout() { const l = this.headLength * .72; if (this.high > .5 && this.way3) { const h = this.head.position, f = this.way3; return { x: h.x + f.x * l, y: h.y + f.y * l, z: h.z + f.z * l }; } return { x: this.pos.x + Math.cos(this.headYaw) * l, z: this.pos.z + Math.sin(this.headYaw) * l }; }
   radius(s) {
     const g = this.girth, t = s / this.length; let r = g * lerp(.63, 1, smooth(.2, Math.min(5.5, this.length * .3), s)) * Math.pow(clamp((1 - t) / .42), .72);
     r = Math.max(r, .028 + .05 * (1 - t));
@@ -190,6 +191,23 @@ export class Python {
     const q = Math.min((d - this.rem) / STEP, CAP - 2), i = q | 0, f = q - i, a = (this.at - i + CAP) % CAP, b = (a - 1 + CAP) % CAP;
     out.x = lerp(this.px[a], this.px[b], f); out.z = lerp(this.pz[a], this.pz[b], f); return out;
   }
+  // The same place with everything a climbing body needs: what the belly lies on, which way its back faces, whether it is on a tree at all, and how firmly it touches.
+  path3(d, o) {
+    this.path(d, o); const P = this.p3, h = this.here; let a, b, f; if (d <= this.rem) { a = -1; b = this.at; f = this.rem > 1e-5 ? d / this.rem : 0; } else { const q = Math.min((d - this.rem) / STEP, CAP - 2), i = q | 0; f = q - i; a = (this.at - i + CAP) % CAP; b = (a - 1 + CAP) % CAP; }
+    const v = (k) => lerp(a < 0 ? h[k] : P[a * 6 + k], P[b * 6 + k], f); o.on = v(4); if (!(o.on > 0)) return o; o.y = v(0); o.nx = v(1); o.ny = v(2); o.nz = v(3); o.k = v(5); const l = Math.hypot(o.nx, o.ny, o.nz) || 1; o.nx /= l; o.ny /= l; o.nz /= l; return o;
+  }
+  // Climbing: the head follows a line worked out against the bark, and the body follows the head.
+  ride(R, ramp) { this.route = { R, u: 0, k: 1, from: this.rem, ramp, end: (R.n - 1) * STEP }; this.slack = this.amp = this.spin = 0; this.stretch = 1; }
+  along(u, o) { const { R, ramp, end } = this.route, q = clamp(u / STEP, 0, R.n - 1.001), i = q | 0, f = q - i, v = (k) => lerp(R[k][i], R[k][i + 1], f); o.x = v('x'); o.z = v('z'); o[0] = v('y'); o[1] = v('nx'); o[2] = v('ny'); o[3] = v('nz'); o[4] = ramp > 0 ? smooth(0, 1.2, u) : ramp < 0 ? smooth(0, 1.2, end - u) : 1; o[5] = v('k'); return o; }
+  glide(d, dt) {
+    const r = this.route, o = this.step3 ||= {}, was = r.u; r.u = clamp(r.u + d, 0, r.end); this.odometer += r.u - was;
+    while (r.u + r.from >= r.k * STEP) { this.along(r.k * STEP - r.from, o); this.at = (this.at + 1) % CAP; this.px[this.at] = o.x; this.pz[this.at] = o.z; for (let k = 0; k < 6; k++) this.p3[this.at * 6 + k] = o[k]; r.k++; }
+    while (r.u + r.from < (r.k - 1) * STEP) { this.at = (this.at - 1 + CAP) % CAP; r.k--; }
+    this.rem = r.u + r.from - (r.k - 1) * STEP; this.along(r.u, o); this.pos.x = o.x; this.pos.z = o.z; for (let k = 0; k < 6; k++) this.here[k] = o[k];
+    const f = this.way3; if (f && Math.hypot(f.x, f.z) > .35) this.heading = this.travel = turn(this.heading, Math.atan2(f.z, f.x), 5 * dt); return r.u >= r.end - 1e-4;
+  }
+  land() { const r = this.route, R = r.R, n = R.n - 1; this.heading = this.travel = this.headYaw = Math.atan2(R.z[n] - R.z[n - 6], R.x[n] - R.x[n - 6]); this.route = null; this.here.fill(0); this.here[0] = this.terrain.height(this.pos.x, this.pos.z); this.here[2] = 1; }
+
   grow(amount) { this.grown += amount; }
   swallow(size) { this.bulges.push({ s: .15, size: size * this.girth, w: .62 + size, age: 0 }); }
 
@@ -265,7 +283,7 @@ export class Python {
     }
     const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.odometer += moved; this.drag += moved;
     let d = Math.hypot(this.pos.x - this.px[this.at], this.pos.z - this.pz[this.at]);
-    while (d >= STEP) { const f = STEP / d, x = lerp(this.px[this.at], this.pos.x, f), z = lerp(this.pz[this.at], this.pos.z, f); this.at = (this.at + 1) % CAP; this.px[this.at] = x; this.pz[this.at] = z; d -= STEP; }
+    while (d >= STEP) { const f = STEP / d, x = lerp(this.px[this.at], this.pos.x, f), z = lerp(this.pz[this.at], this.pos.z, f); this.at = (this.at + 1) % CAP; this.px[this.at] = x; this.pz[this.at] = z; this.p3.set(this.here, this.at * 6); d -= STEP; }
     this.rem = d;
   }
   // The most body a strike can gather up without the coils folding.
@@ -287,9 +305,9 @@ export class Python {
     this.mouth = damp(this.mouth, this.mouthTo, this.mouthTo > this.mouth ? 26 : 12, dt); this.lift = damp(this.lift, this.liftTo, 7, dt);
     // While striking, the coils stay anchored: the neck pays out first and the body is drawn up afterwards.
     this.stretch = damp(this.stretch, 1, 4.5, dt);
-    if (this.speed + this.slack > .01 && this.headSpace(this.headYaw) < -.04) this.back(dt * 2.2);
+    if (!this.high && this.speed + this.slack > .01 && this.headSpace(this.headYaw) < -.04) this.back(dt * 2.2);
     this.dive(dt); this.shape(dt); this.pose(dt); this.skin(); this.flick(dt);
-    const p = {}; for (let s = 0; s < this.length; s += .7) { this.path(s, p); this.trail.press(p.x, p.z, this.radius(s) + .75, clamp(this.radius(s) * 2.2)); }
+    const p = {}; for (let s = 0; s < this.length; s += .7) { this.path3(s, p); if (p.on > .5 && p.y > this.terrain.height(p.x, p.z) + .4) continue; this.trail.press(p.x, p.z, this.radius(s) + .75, clamp(this.radius(s) * 2.2)); }
   }
 
   // Under water: `sunk` is how far the head is below where it would float. The mode asks for a depth; the bed limits it.
@@ -306,6 +324,9 @@ export class Python {
       const q = i / N, s = L * (q * .82 + q * q * .18); S[i] = s; r[i] = this.radius(s);
       this.path((s < span + sl ? s * pack : s - sl) * this.stretch, p); c[i * 3] = p.x; c[i * 3 + 2] = p.z;
     }
+    // Where each part of a climbing body belongs. The ground below knows nothing of what hangs well above it.
+    const tree = this.tree ||= new Float32Array(4096 * 8), free = this.free ||= new Uint8Array(4096); this.climbing = false; free.fill(0);
+    if (this.high || this.route || this.climbed) { for (let i = 0; i <= N; i++) { const o = i * 8, u = S[i]; this.path3(u < span + sl ? u * pack : u - sl, p); tree[o + 6] = p.on; if (!(p.on > 0)) continue; this.climbing = true; const k = r[i] * PRESS, loose = this.hang * (1 - p.k) * Math.max(0, 1 - u / 2.6) ** 2, w = this.time; tree[o] = p.x + p.nx * k + loose * noise(w * .33, 41) * .26; tree[o + 1] = p.y + p.ny * k + loose * noise(w * .27, 47) * .14; tree[o + 2] = p.z + p.nz * k + loose * noise(w * .31, 53) * .26; tree[o + 3] = p.nx; tree[o + 4] = p.ny; tree[o + 5] = p.nz; tree[o + 7] = p.k; if (p.on > .5 && p.y > t.height(p.x, p.z) + .8) free[i] = 1; } this.climbed = this.climbing; } this.high = this.climbing ? tree[6] : 0;
     if (sl > .02) {
       const ox = [], oz = [];
       for (let i = 0; i <= N && S[i] < span + sl; i++) { const w = Math.max(2, Math.round(.7 * N / L)), a = Math.max(0, i - w), b = Math.min(N, i + w), dx = c[a * 3] - c[b * 3], dz = c[a * 3 + 2] - c[b * 3 + 2], l = Math.hypot(dx, dz) || 1, u = S[i] / (span + sl); let o = amp * Math.sin(u * waves * TAU) * smooth(0, .25, u) * smooth(1, .75, u); o = this.fit(i, w, o); ox.push(-dz / l * o); oz.push(dx / l * o); }
@@ -338,7 +359,7 @@ export class Python {
     if (this.floating && this.overlap) this.layers(dt); else {
     if (this.overlap) for (let i = N; i >= 0; i--) {
       const x = c[i * 3], z = c[i * 3 + 2]; let top = y[i];
-      for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = r[i] + r[j] + (S[i] < 1.5 ? this.speed * .05 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(1 - d2 / (need * need)) * (r[i] * .70 + r[j] * 1.02); if (h > top) top = h; } } // belly on back, pressed a little into each other
+      for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1 || free[i] || free[j]) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = r[i] + r[j] + (S[i] < 1.5 ? this.speed * .05 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(1 - d2 / (need * need)) * (r[i] * .70 + r[j] * 1.02); if (h > top) top = h; } } // belly on back, pressed a little into each other
       y[i] = top; if (i < N) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * .62);
     }
     if (this.overlap) y[0] = this.climb(y[0]);
@@ -358,6 +379,7 @@ export class Python {
     for (let i = 0; i <= N; i++) { if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; }
     { const nk = ring(least), Sn = S[nk], y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) { const v = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), rest[i] - r[i] * .12); y[i] = wet ? Math.min(v, rest[i] + this.lift * (1 - S[i] / 3.6) ** 2 + r[i] * .12 + Math.max(0, .5 - S[i]) * .3) : v; } }
     if (hold && hold.k > 0) { let k = 1; while (k < N - 1 && S[k] < hold.s) k++; const d = (hold.y - y[k]) * hold.k; for (let i = 1; i <= N; i++) { const q = Math.abs(S[i] - hold.s) / 3.2; if (q < 1) y[i] = Math.max(this.bed[i], y[i] + d * (1 - q * q) ** 2 * smooth(0, 1.2, S[i])); } } // gripped, that part stays where the jaws are
+    if (this.climbing) for (let i = 0; i <= N; i++) { const o = i * 8, w = tree[o + 6]; if (!(w > 0)) continue; c[i * 3] = lerp(c[i * 3], tree[o], w); c[i * 3 + 2] = lerp(c[i * 3 + 2], tree[o + 2], w); y[i] = lerp(y[i], tree[o + 1], w); }
     for (let i = 0; i <= N; i++) c[i * 3 + 1] = y[i];
     (this.layS ||= new Float32Array(4096)).set(S); this.laid = this.odometer; this.layN = N;
   }
@@ -375,12 +397,12 @@ export class Python {
     if (known && dt) { const k = 1 - Math.exp(-7 * dt); for (let i = 0; i <= N; i++) { const w = lerp(1, k, deep[i] * smooth(.3, 2, S[i])); y[i] = Math.max(bed[i], lerp(had[i], y[i], w)); } }
     const meet = (i, j, gap) => { pairs[n++] = i; pairs[n++] = j; pairs[n++] = gap; };
     for (let i = 0; i <= N; i += 2) for (let j = i + 4; j <= N; j += 2) {
-      if (S[j] - S[i] < r[i] * 5 + 1) continue; const need = r[i] + r[j] + .04, dx = c[j * 3] - c[i * 3]; if (dx > need || dx < -need) continue; const dz = c[j * 3 + 2] - c[i * 3 + 2], d2 = dx * dx + dz * dz; if (d2 >= need * need) continue;
+      if (S[j] - S[i] < r[i] * 5 + 1 || this.free[i] || this.free[j]) continue; const need = r[i] + r[j] + .04, dx = c[j * 3] - c[i * 3]; if (dx > need || dx < -need) continue; const dz = c[j * 3 + 2] - c[i * 3 + 2], d2 = dx * dx + dz * dz; if (d2 >= need * need) continue;
       meet(i, j, Math.sqrt(1 - d2 / (need * need)) * (r[i] * .74 + r[j] * 1.02));
     }
     // The head and the way just ahead of it.
     { let first = 0; while (first < N && S[first] < this.girth * 5 + 1) first++; const hx = Math.cos(this.headYaw), hz = Math.sin(this.headYaw), reach = hl * 1.05 + Math.max(this.speed * .32, this.ahead || 0);
-      for (let a = 0; a <= reach; a += .12) { const q = a / hl, w = hl * (q < .6 ? .3 : q < 1 ? lerp(.3, .14, (q - .6) / .4) : .24), x = c[0] + hx * a, z = c[2] + hz * a; for (let j = first; j <= N; j += 2) { const need = w + r[j] + .03, dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, d2 = dx * dx + dz * dz; if (d2 >= need * need) continue; const high = Math.sqrt(1 - d2 / (need * need)) * (w * .6 + r[j] + .03); const tilt = Math.tan(clamp(this.pitch, -.6, .6)) * Math.min(a, hl); meet(0, j, high - Math.max(0, a - hl) * .5 - tilt); if (a <= hl) brow.push(a, j, high); } } }
+      for (let a = 0; a <= reach; a += .12) { const q = a / hl, w = hl * (q < .6 ? .3 : q < 1 ? lerp(.3, .14, (q - .6) / .4) : .24), x = c[0] + hx * a, z = c[2] + hz * a; for (let j = first; j <= N; j += 2) { if (this.free[j]) continue; const need = w + r[j] + .03, dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, d2 = dx * dx + dz * dz; if (d2 >= need * need) continue; const high = Math.sqrt(1 - d2 / (need * need)) * (w * .6 + r[j] + .03); const tilt = Math.tan(clamp(this.pitch, -.6, .6)) * Math.min(a, hl); meet(0, j, high - Math.max(0, a - hl) * .5 - tilt); if (a <= hl) brow.push(a, j, high); } } }
     this.met = n; this.known = known;
     for (let q = 0; q < 14; q++) { const heap = q > 7; // where there is no room left below, they pile upward
       this.apart(heap); this.bound(); for (let i = 0; i <= N; i++) { y[i] = Math.max(bed[i], deep[i] > .5 ? Math.min(y[i], WATER + .8) : y[i]); }
@@ -398,7 +420,7 @@ export class Python {
     for (let a = 0; a <= reach; a += .12) {
       if (a <= hl) { x = c[0] + hx * a; z = c[2] + hz * a; } else { yaw += bend * .12; x += Math.cos(yaw) * .12; z += Math.sin(yaw) * .12; }
       const q = a / hl, w = hl * (q < .6 ? .3 : q < 1 ? lerp(.3, .14, (q - .6) / .4) : .22 + Math.min(.16, (q - 1) * .12)); let h = -9;
-      for (let j = first; j <= N; j += 2) { const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = w + r[j] + .03, d2 = dx * dx + dz * dz; if (d2 < need * need) h = Math.max(h, Math.max(y[j], c[j * 3 + 1] || 0) + Math.sqrt(1 - d2 / (need * need)) * (w * .6 + r[j] + .03)); }
+      for (let j = first; j <= N; j += 2) { if (this.free[j]) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = w + r[j] + .03, d2 = dx * dx + dz * dz; if (d2 < need * need) h = Math.max(h, Math.max(y[j], c[j * 3 + 1] || 0) + Math.sqrt(1 - d2 / (need * need)) * (w * .6 + r[j] + .03)); }
       if (h < -8) continue; if (a <= hl) brow.push(a, h); y0 = Math.max(y0, h - a * (this.ahead ? .1 : .5));
     }
     return y0;
@@ -466,8 +488,8 @@ export class Python {
     let neck = 1; while (neck < n && S[neck] < 5) neck++;
     for (let q = 0, busy = true; q < 14 && busy; q++) { const k0 = Math.max(1, m >> (q % 3)); busy = q % 3 < 2 && q > 2 ? busy : false; for (let i = 1; i < neck; i++) { const k = Math.min(k0, N - i), b = i * 3, D = (i + k) * 3; let dot = 0, la = 0, lb = 0; const A = i - k; // ahead of the first ring the spine runs on through the head
         for (let a = 0; a < 3; a++) { const pa = A >= 0 ? c[A * 3 + a] : c[a] - F[a] * A * gap, u = c[b + a] - pa, v = c[D + a] - c[b + a]; t[b + a] = (pa + c[D + a]) / 2; dot += u * v; la += u * u; lb += v * v; }
-        la = Math.sqrt(la); lb = Math.sqrt(lb); const cos = clamp(dot / (la * lb || 1), -1, 1), low = .4 + .22 * smooth(2, 4, S[i]), rate = 2 * (1 - cos) * (4 * r[i] * r[i]) / ((la + lb) ** 2 || 1), w = rate < low * low ? 0 : .6 * smooth(low, low * 1.9, Math.sqrt(rate)) * smooth(0, .3, S[i]) * smooth(0, 1.2, S[neck] - S[i]); if (w > 0) busy = true; for (let a = 0; a < 3; a++) t[b + a] = lerp(c[b + a], t[b + a], w); } for (let i = 3; i < neck * 3; i++) c[i] = t[i]; }
-    { const g = {}, T = this.terrain; for (let i = 1; i < neck; i++) { const k = i * 3, d = (r[i] * 1.03 + .02 - T.still(c[k], c[k + 2])) * smooth(.1, .9, S[i]); if (d > 0) { T.away(c[k], c[k + 2], g, true); c[k] += g.x * d; c[k + 2] += g.z * d; } } }
+        la = Math.sqrt(la); lb = Math.sqrt(lb); const cos = clamp(dot / (la * lb || 1), -1, 1), low = .4 + .22 * smooth(2, 4, S[i]), rate = 2 * (1 - cos) * (4 * r[i] * r[i]) / ((la + lb) ** 2 || 1), w = rate < low * low ? 0 : .6 * smooth(low, low * 1.9, Math.sqrt(rate)) * smooth(0, .3, S[i]) * smooth(0, 1.2, S[neck] - S[i]) * (this.climbing ? 1 - this.tree[i * 8 + 6] * smooth(.6, 1.5, S[i]) : 1); if (w > 0) busy = true; for (let a = 0; a < 3; a++) t[b + a] = lerp(c[b + a], t[b + a], w); } for (let i = 3; i < neck * 3; i++) c[i] = t[i]; }
+    { const g = {}, T = this.terrain; for (let i = 1; i < neck; i++) { const k = i * 3, d = (r[i] * 1.03 + .02 - T.still(c[k], c[k + 2])) * smooth(.1, .9, S[i]) * (this.climbing ? 1 - this.tree[i * 8 + 6] : 1); if (d > 0) { T.away(c[k], c[k + 2], g, true); c[k] += g.x * d; c[k + 2] += g.z * d; } } }
     for (let i = 1; i < neck; i++) { const g = Math.max(this.terrain.height(c[i * 3], c[i * 3 + 2]), -9) + r[i] * .6; if (c[i * 3 + 1] < g) c[i * 3 + 1] = lerp(c[i * 3 + 1], g, smooth(.1, .8, S[i])); }
     for (let q = 0; q < 4; q++) { let x = c[0], y = c[1], z = c[2]; for (let i = 1; i < neck; i++) { const k = i * 3, w = .25 * smooth(0, .25, S[i]) * smooth(0, .8, S[neck] - S[i]), X = c[k], Y = c[k + 1], Z = c[k + 2]; c[k] += (x + c[k + 3] - 2 * X) * w; c[k + 1] += (y + c[k + 4] - 2 * Y) * w; c[k + 2] += (z + c[k + 5] - 2 * Z) * w; x = X; y = Y; z = Z; } } // no single ring stands proud
     const end = Math.min(N - 1, n + m * 2); for (let i = 0; i <= end; i++) { const a = Math.max(0, i - 1) * 3, b = (i + 1) * 3, x = c[a] - c[b], y = c[a + 1] - c[b + 1], z = c[a + 2] - c[b + 2], l = Math.hypot(x, y, z) || 1; way[i * 3] = x / l; way[i * 3 + 1] = y / l; way[i * 3 + 2] = z / l; }
@@ -490,10 +512,11 @@ export class Python {
     for (let i = 0; i <= N; i++) {
       const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3; let tx = c[a] - c[b], ty = c[a + 1] - c[b + 1], tz = c[a + 2] - c[b + 2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; if (i < n) { tx = this.way[i * 3]; ty = this.way[i * 3 + 1]; tz = this.way[i * 3 + 2]; }
       let sx = -tz, sy = 0, sz = tx; l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l; let ux = -ty * sz, uy = tz * -sx + tx * sz, uz = ty * sx; if (uy < 0) { ux = -ux; uy = -uy; uz = -uz; } // up = side x tangent, kept upward
+      const q3 = i * 8, on = this.climbing ? this.tree[q3 + 6] : 0; if (on > 0) { ux = lerp(ux, this.tree[q3 + 3], on); uy = lerp(uy, this.tree[q3 + 4], on); uz = lerp(uz, this.tree[q3 + 5], on); const d = ux * tx + uy * ty + uz * tz; ux -= d * tx; uy -= d * ty; uz -= d * tz; l = Math.hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l; sx = ty * uz - tz * uy; sy = tz * ux - tx * uz; sz = tx * uy - ty * ux; } // on a tree its back faces away from the bark
       const w = join(S[i]); if (w > 0 && this.dead) { const a = this.dead * .5 * w, C = Math.cos(a), Z = Math.sin(a), x = sx, y = sy, z = sz; sx = x * C - ux * Z; sy = y * C - uy * Z; sz = z * C - uz * Z; ux = ux * C + x * Z; uy = uy * C + y * Z; uz = uz * C + z * Z; } // the neck rolls with the head
       const ia = Math.max(0, i - 1), ib = Math.min(N, i + 1), taper = clamp((wide[ib] - wide[ia]) / (S[ib] - S[ia] || 1), -.7, .7), fit = hl * (S[i] < .05 * hl ? .97 : .997); // tucked just inside the head where they overlap
       const a2 = Math.max(0, i - 4) * 3, b2 = Math.min(N, i + 4) * 3, bend = wrap(Math.atan2(c[a2 + 2] - c[i * 3 + 2], c[a2] - c[i * 3]) - Math.atan2(c[i * 3 + 2] - c[b2 + 2], c[i * 3] - c[b2])) || 0;
-      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath, x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
+      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) * (1 - on) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath, x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
       const floor = t.height(x, z);
       for (let k = 0; k < row; k++) {
         const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny;
@@ -501,7 +524,7 @@ export class Python {
         P[at * 3] = x + sx * px + ux * py; P[at * 3 + 1] = yy + sy * px + uy * py; P[at * 3 + 2] = z + sz * px + uz * py;
         M[at * 3] = sx * nx + ux * ny + tx * taper; M[at * 3 + 1] = sy * nx + uy * ny + ty * taper; M[at * 3 + 2] = sz * nx + uz * ny + tz * taper;
         U[at * 2] = k / SIDES * 5; U[at * 2 + 1] = v;
-        let dark = .8 * clamp(1 - (P[at * 3 + 1] - floor) / (r[i] * .5)) * clamp(.35 - ny * 1.2); // light fails where skin meets the ground or another coil
+        let dark = .8 * clamp(1 - (P[at * 3 + 1] - floor) / (r[i] * .5)) * clamp(.35 - ny * 1.2); if (on > 0) dark = Math.max(dark, .85 * on * this.tree[q3 + 7] * clamp(-ny * 1.35 - .05)); // light fails where skin meets the ground or another coil
         for (let j = near2[i * 2]; j < near2[i * 2 + 1]; j++) { const o = this.pairs[j] * 3, d = Math.hypot(P[at * 3] - c[o], (P[at * 3 + 1] - c[o + 1]) * 1.08, P[at * 3 + 2] - c[o + 2]) - r[o / 3]; dark = Math.max(dark, clamp(1 - d / (r[i] * .6))); }
         X[at] = dark;
       }
@@ -512,17 +535,26 @@ export class Python {
     this.shade.geometry.attributes.position.needsUpdate = this.shade.geometry.attributes.color.needsUpdate = true;
   }
 
+  // On a tree the head points along the line it is climbing, its back away from the bark; resting, it looks about.
+  poseTree(dt, w) {
+    const T = this.tree, c = this.c, hl = this.headLength, up = this.up3 ||= new THREE.Vector3(), side = this.side3 ||= new THREE.Vector3(), f = this.to3 ||= new THREE.Vector3(), H = this.head.position, r = this.route, o = this.ahead3 ||= {}; let k = 1; while (k < this.rings && this.s[k] < .5) k++; up.set(T[3], T[4], T[5]); f.set(c[0] - c[k * 3], c[1] - c[k * 3 + 1], c[2] - c[k * 3 + 2]).normalize();
+    if (r && r.u < r.end - .2 && !this.hang) { this.along(Math.min(r.end, r.u + .4), o); const g = this.r[0] * PRESS; side.set(o.x + o[1] * g - c[0], o[0] + o[2] * g - c[1], o.z + o[3] * g - c[2]).normalize(); f.add(side).normalize(); }
+    if (this.lookAt) { side.set(this.lookAt.x - H.x, (this.lookAt.y ?? 0) + .15 - H.y, this.lookAt.z - H.z).normalize(); const a = Math.acos(clamp(f.dot(side), -1, 1)); f.lerp(side, Math.min(1, .75 / Math.max(a, .01))).normalize(); } else if (this.hang) { side.crossVectors(up, f); f.addScaledVector(side, noise(this.time * .3, 3) * .7 * this.hang).addScaledVector(up, noise(this.time * .23, 13) * .3 * this.hang).normalize(); }
+    const F = this.way3 ||= new THREE.Vector3(Math.cos(this.headYaw), 0, Math.sin(this.headYaw)); F.lerp(f, 1 - Math.exp(-(this.dart ? 30 : 9) * dt)).normalize(); up.addScaledVector(F, -up.dot(F)).normalize(); side.crossVectors(up, F); const m = this.basis ||= new THREE.Matrix4(), q = this.turn3 ||= new THREE.Quaternion(); q.setFromRotationMatrix(m.makeBasis(side, up, F)); this.head.quaternion.slerp(q, w);
+    H.x = lerp(H.x, c[0] + up.x * .035 * hl, w); H.y = lerp(H.y, c[1] + up.y * .035 * hl, w); H.z = lerp(H.z, c[2] + up.z * .035 * hl, w); if (w > .5) { if (Math.hypot(F.x, F.z) > .2) this.headYaw = turn(this.headYaw, Math.atan2(F.z, F.x), 9 * dt); this.pitch = 0; }
+  }
+
   pose(dt) {
     let aim = this.speed > .1 ? this.travel + wrap(this.heading - this.travel) * .45 + clamp(this.spin * .07, -.35, .35) + noise(this.time * .8, 21) * .09 : this.travel + noise(this.time * .32, 3) * .5 * (this.dead ? 0 : 1);
     if (this.lookAt) aim = this.heading + clamp(wrap(Math.atan2(this.lookAt.z - this.pos.z, this.lookAt.x - this.pos.x) - this.heading), -.9, .9);
     this.headYaw = this.headYaw + wrap(aim - this.headYaw) * (1 - Math.exp(-(this.dart ? 34 : 11) * dt));
-    if (this.headSpace(this.headYaw) < 0) { let best = -9, yaw = this.headYaw; for (let k = 0; k <= 40; k++) for (const e of [1, -1]) { const a = this.headYaw + e * k * .04, d = Math.min(0, this.headSpace(a)) - Math.max(0, Math.abs(wrap(a - this.travel)) - 1.1); if (d > best + 1e-4) { best = d; yaw = a; } } this.headYaw = turn(this.headYaw, yaw, 13 * dt); }
+    if (!this.high && this.headSpace(this.headYaw) < 0) { let best = -9, yaw = this.headYaw; for (let k = 0; k <= 40; k++) for (const e of [1, -1]) { const a = this.headYaw + e * k * .04, d = Math.min(0, this.headSpace(a)) - Math.max(0, Math.abs(wrap(a - this.travel)) - 1.1); if (d > best + 1e-4) { best = d; yaw = a; } } this.headYaw = turn(this.headYaw, yaw, 13 * dt); }
     const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.height(f.x, f.z), WATER - .05 - this.sunk), base = this.y[0] + .035 * hl;
     const need = Math.atan2(ground + hl * .165 - base, hl * .7), slope = Math.atan2(this.y[0] - this.y[8], this.s[8]) * .55;
     const pitch = Math.max(need, this.dead ? -.4 : Math.max(-.32 - .3 * smooth(0, .5, this.sunk), slope) - (this.sunk > 0 ? Math.atan2(this.fall, Math.max(this.speed, 2)) * .75 : 0) - this.lift * .22 + noise(this.time * .4, 9) * .05);
     let over = pitch; if (this.overlap && this.brow) for (let i = 0; i < this.brow.length; i += 2) if (this.brow[i] > hl * .2) over = Math.max(over, Math.min(.8, Math.atan2(this.brow[i + 1] - base, this.brow[i])));
     this.pitch = damp(this.pitch, over, over > pitch ? 24 : 12, dt);
-    this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.setScalar(hl); headSize.value = hl; this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ');
+    this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.setScalar(hl); headSize.value = hl; this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ'); if (this.high > 0) this.poseTree(dt, this.high); else this.way3 = null;
     this.headShade.position.set(lerp(this.pos.x, f.x, .5), ground + .05, lerp(this.pos.z, f.z, .5)); this.headShade.rotation.y = -this.headYaw; this.headShade.scale.set(hl * .72, 1, hl * .46); this.headShade.visible = base - ground < .8 && ground > WATER - .04;
     this.lower.rotation.x = this.lowerShell.userData.jaw.value = this.mouth * .72; this.upper.rotation.x = this.upperShell.userData.jaw.value = -this.mouth * .4; this.upperShell.userData.teeth.visible = this.lowerShell.userData.teeth.visible = this.mouth > .08;
     this.head.updateMatrix(); this.head.updateMatrixWorld();

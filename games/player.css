@@ -808,8 +808,10 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-actions [data-hold="strike"] { width: 88px; height: 88px; color: #101a0c; border-color: #a8d64a; background: #a8d64a; }
 .wild-actions [data-hold="strike"] svg { width: 34px; height: 34px; }
 .wild-actions [data-hold="dive"] { position: absolute; right: 11px; bottom: calc(100% + 14px); color: #06222a; border-color: #8fe3f0; background: #8fe3f0; }
-.wild:not([data-pool="near"], [data-pool="under"]) [data-hold="dive"] { display: none; }
-.wild[data-pool="under"] [data-hold="dive"] svg { transform: scaleY(-1); }
+.wild-actions [data-hold="dive"] span { display: grid; }
+.wild:not([data-pool="near"], [data-pool="under"], [data-pool="tree"], [data-pool="aloft"]) [data-hold="dive"], .wild:is([data-pool="near"], [data-pool="under"]) .for-tree, .wild:is([data-pool="tree"], [data-pool="aloft"]) .for-pool { display: none; }
+.wild:is([data-pool="tree"], [data-pool="aloft"]) .wild-actions [data-hold="dive"] { color: #14230b; border-color: #d9e8a4; background: #d9e8a4; }
+.wild[data-pool="under"] .for-pool svg, .wild[data-pool="aloft"] .for-tree svg { transform: scaleY(-1); }
 .wild-actions button.is-on { background: #f4f3e6; color: #101a0c; }
 .wild[data-mode="classic"] [data-hold="strike"] { display: none; }
 .wild-panel { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgba(6,13,7,.6); }

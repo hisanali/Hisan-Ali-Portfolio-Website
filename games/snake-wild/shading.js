@@ -8,7 +8,7 @@ export const POOL = { x: 18.5, z: -32, r: 7.6 }; // the clear pool, off the stre
 export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
   uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) },
-  uTrail: { value: null }, uFocus: { value: new THREE.Vector3(0, 0, -1) }, uCut: { value: 0 }, uHeight: { value: null }, uDapple: { value: 1 },
+  uTrail: { value: null }, uFocus: { value: new THREE.Vector3(0, 0, -1) }, uCut: { value: 0 }, uClear: { value: .93 }, uHeight: { value: null }, uDapple: { value: 1 },
   uCover: { value: new THREE.Vector4(0, 0, 0, 0) }, uRain: { value: 0 }, uSoak: { value: 0 }, uMist: { value: 0 }, // weather.js
   uPond: { value: null }, uPondAt: { value: new THREE.Vector3(1e6, 1e6, 1) }, // moving water near the python
   uPools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) }
@@ -45,7 +45,7 @@ float jGust(vec2 p) { float a = dot(p, jWind), b = dot(p, vec2(-.56, .83)); retu
 // What a length of water does to light: the stream is brown-green and thick, the pool clear and faintly blue.
 export const MURK = /* glsl */`vec3 jMurk(vec3 c, float path, float clear, float lit) { vec3 keep = exp(-mix(vec3(1.75, 1.05, 2.0), vec3(.27, .082, .120), clear) * path); return c * keep + mix(vec3(.034, .046, .022), vec3(.013, .066, .056), clear) * lit * (1. - keep); }`;
 const COMMON = /* glsl */`
-uniform float uTime, uCut, uDapple, uRain, uSoak, uMist; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk; uniform vec3 uPools[6];
+uniform float uTime, uCut, uClear, uDapple, uRain, uSoak, uMist; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk; uniform vec3 uPools[6];
 vec3 jWorld() { return transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); }
 float jHawk(vec2 p) {
   if (uHawk.w <= 0.) return 1.;
@@ -134,7 +134,7 @@ export function jungle(material, o = {}) {
     if (o.cut) f = f.replace('#include <clipping_planes_fragment>', /* glsl */`#include <clipping_planes_fragment>
       { vec3 v = -vViewPosition; float along = dot(v, uFocus) / dot(uFocus, uFocus);
         float keep = smoothstep(1.2, 3.4, length(v));
-        if (along < .93) keep = min(keep, mix(1., smoothstep(.9, 2.6, length(v - uFocus * along)), uCut));
+        if (along < uClear) keep = min(keep, mix(1., smoothstep(.9, 2.6, length(v - uFocus * along)), uCut));
         if (keep < .98 && jDither(gl_FragCoord.xy) > keep) discard; }`);
     // Rain soaks in and darkens what is porous, glosses the leaves, and stands in shallow puddles on level ground.
     const soak = /^(ground|rock|log|stump|bark|litter|vine|root)/.test(o.tag) ? '.56' : /^(fern|leaves|crown|grass|drift)/.test(o.tag) ? '.84' : '';

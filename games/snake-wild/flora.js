@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WORLD, jungle, shared } from './shading.js';
 import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance } from './terrain.js';
+import { branchShape, choosePerches } from './climb.js';
 import { fbm, noise, random, smooth, TAU, wrap } from './util.js';
 
 export async function loadAssets(base, onProgress = () => {}) {
@@ -200,15 +201,17 @@ export class Flora {
     const log = scatter(props.log, wood('log'), 46), stump = scatter(props.stump, wood('stump'), 46);
     for (const l of t.logs) { const m = (l.stump ? props.stump : props.log).userData, s = l.stump ? 2.6 / Math.max(m.hi[0] - m.lo[0], .1) : l.scale; (l.stump ? stump : log).add(l.x, y(l.x, l.z) - m.lo[1] * s - .12, l.z, s, l.turn); }
 
-    const bark = barkMaterial(tex), trunks = [trunk(4), trunk(9), trunk(15)].map((g) => scatter(g, bark, 60));
+    const bark = barkMaterial(tex), stems = [trunk(4), trunk(9), trunk(15)], trunks = stems.map((g) => scatter(g, bark, 60)); t.perches = choosePerches(t, stems);
     const crownMat = jungle(new THREE.MeshStandardMaterial({ map: tex.leafbranch, side: THREE.DoubleSide, alphaTest: .45, roughness: .55 }), { tag: 'crown', sway: .006, leaf: 1, cut: true, color: 'diffuseColor.rgb *= vec3(.4, .6, .26);' });
     const crown = scatter(cards(34, 5.4, 9, 8), crownMat, 60, false), low = scatter(cards(5, 2.6, 1.6, 31), crownMat, 44);
     for (const o of t.trees) {
       trunks[o.kind].add(o.x, y(o.x, o.z), o.z, o.r, o.turn, 0, 0, o.tall / Math.max(.8, o.r * .8)); trunks[o.kind].keep = true;
       crown.add(o.x, 17 + rnd() * 3, o.z, rnd.range(.9, 1.3), rnd() * TAU);
-      if (rnd() < .5) low.add(o.x + rnd.range(-.4, .4), rnd.range(2.5, 6), o.z + rnd.range(-.4, .4), rnd.range(.7, 1.1), rnd() * TAU);
+      if (rnd() < .5) { const spray = [o.x + rnd.range(-.4, .4), rnd.range(2.5, 6), o.z + rnd.range(-.4, .4), rnd.range(.7, 1.1), rnd() * TAU]; if (!t.perches.some((p) => p.o === o)) low.add(...spray); }
     }
     t.solidify([log, stump, ...rocks, ...trunks].flatMap((s) => s.items.map((o) => ({ geometry: s.geometry, matrix: o.m, low: o.low }))));
+    // The low branches pythons climb to, with a spray of leaves at the tip.
+    for (const p of t.perches) { const m = new THREE.Mesh(branchShape(p), barkMaterial(tex, '.2', true, 'vine')); m.castShadow = m.receiveShadow = true; scene.add(m); const e = p.at(8), f = p.at(7.3); low.add(e.x, e.y - .1, e.z, .62, p.a); low.add(f.x, f.y + .1, f.z, .42, p.a + 2); low.keep = true; }
     this.crown = crown; [log, stump, crown, ...rocks].forEach((s) => { s.keep = true; });
 
     // Lianas slung between neighbouring trunks.
