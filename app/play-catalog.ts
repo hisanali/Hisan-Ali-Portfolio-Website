@@ -51,7 +51,7 @@ export const worlds: Big[] = [
 /* quick games that open in the player on the Play page */
 export const quickGames: Quick[] = [
   { key: 'draw', name: 'Draw & Guess', kind: 'Creative · 5 rounds', text: 'Sketch a secret prompt while a friend races to guess it.', category: 'creative', online: true, cover: '/games/covers/draw.svg', tone: '#8b7bff' },
-  { key: 'snake', name: 'Snake Circuit', kind: 'Arcade · Endless', text: 'Collect signals and avoid your own trail.', category: 'arcade', online: false, cover: '/games/thumbs/sm/snake.webp', tone: '#5fc36b' },
+  { key: 'snake', name: 'Snake — Into the Wild', kind: 'Wildlife · 2 modes', text: 'Guide a green tree python through the jungle, two ways to play.', category: 'arcade', online: false, cover: '/games/thumbs/sm/snake.webp', tone: '#5fc36b' },
   { key: 'tic', name: 'Tic-Tac-Toe', kind: 'Strategy · 1 min', text: 'Beat the computer or a friend at three in a row.', category: 'strategy', online: true, cover: '/games/covers/tic.svg', tone: '#ff7a55' },
   { key: 'connect', name: 'Four in a Row', kind: 'Strategy · Turn based', text: 'Drop pieces and connect four before your rival.', category: 'strategy', online: true, cover: '/games/covers/connect.svg', tone: '#7b6bff' },
   { key: 'dots', name: 'Dots & Boxes', kind: 'Strategy · Turn based', text: 'Draw lines, close boxes and keep your turn.', category: 'strategy', online: true, cover: '/games/covers/dots.svg', tone: '#c0569e' },

@@ -222,6 +222,15 @@ function glyph(g, x, y, s, r) {
 // 0-4 posters, 5 price tickets (2 x 8), 6-7 chalked slates.
 const NAMES = ['MARROW · LETTERS & PARCELS', 'ILYA VENN · LAMPWRIGHT', 'HARBOUR TEAS', 'E. PELL · COBBLER', 'PAPER & INK', 'CLOCKS MENDED', 'ROPE & SAILCLOTH', 'SHIP LAMPS', 'SALT FISH DAILY', 'THE LOW KETTLE', 'OIL & WICKS', 'TINCTURES', 'BRASS & BONE', 'WICKS · TALLOW · WAX', 'BOOTS RESOLED', 'NOODLES TILL LATE',
   'QUILTER & DAUGHTER', 'COATS TURNED', 'SECOND-HAND MAPS', 'KNIVES GROUND', 'ROOMS BY THE WEEK', 'POTS & CROCKERY', 'VESPER TAILORS', 'SEED & GRAIN', 'HERON COFFEE ROOM', 'PIANOS TUNED', 'OLD COIN BOUGHT', 'BREAD', 'BOOKS BOUGHT & SOLD', 'UMBRELLAS', 'STAMPS & SEALS', 'EELS'];
+export const WARES = [['Salmon', '8d lb'], ['Fillet', '1/- lb'], ['Mackerel', '2d ea'], ['Bream', '4d ea'], ['Plaice', '5d ea'], ['Crab', '6d ea'], ['Apples', '2d lb'], ['Oranges', '3 for 2d'], ['Lemons', '1d ea'], ['Cabbage', '2d ea'], ['Aubergine', '3d ea'], ['Peppers', '4d lb'], ['Potatoes', '1d lb'], ['Onions', '1d lb'], ['Plums', '3d lb'], ['Pumpkin', '4d ea'], ['Carrots', '1d lb'], ['Leeks', '2d ea']];
+/** Price tickets that name what they stand in: 4 x 5 cells of 256 x 128, brushed by hand on card or slate. */
+export function tickets() {
+  const [c, g] = canvas(1024, 640, '#cbbd9c'), r = rng(616); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  WARES.forEach(([name, price], i) => { const x = (i % 4) * 256, y = (i >> 2) * 128, dark = i % 5 === 3; g.save(); g.beginPath(); g.rect(x, y, 256, 128); g.clip(); g.fillStyle = dark ? '#24211e' : i % 2 ? '#cdbf9e' : '#d6cab0'; g.fillRect(x, y, 256, 128);
+    for (let k = 0; k < 26; k++) { g.fillStyle = dark ? `rgba(200,200,190,${r() * 0.05})` : `rgba(90,60,30,${r() * 0.08})`; g.beginPath(); g.ellipse(x + r() * 256, y + (r() < 0.5 ? r() * 20 : 108 + r() * 20), 6 + r() * 30, 3 + r() * 9, 0, 0, 7); g.fill(); }
+    g.strokeStyle = dark ? 'rgba(230,223,204,.5)' : 'rgba(60,36,20,.55)'; g.lineWidth = 3; g.strokeRect(x + 8, y + 8, 240, 112); g.fillStyle = dark ? '#ece5d2' : '#2a1a14'; g.font = 'italic 700 46px Georgia, serif'; g.fillText(name, x + 128, y + 54, 222); g.fillStyle = dark ? '#f0c878' : '#8a2014'; g.font = '700 48px Georgia, serif'; g.fillText(price, x + 128, y + 106, 222); g.restore(); });
+  return ctex(c);
+}
 function signAtlas() {
   const [c, g] = canvas(2048, 2048, '#222'), r = rng(909);
   const pal = [['#16302f', '#e8c987'], ['#3a1a14', '#f0c27a'], ['#b9a987', '#4e2418'], ['#22283a', '#d9b98a'], ['#5c1f16', '#e8cfa0'], ['#2c2a1a', '#d49a50'], ['#a88a54', '#2a1710'], ['#1d3a2c', '#d8c89e'], ['#8d9488', '#26302e'], ['#43474a', '#c8c0ac'], ['#6a3a22', '#e4c795'], ['#2b4756', '#d8cfb4']];

@@ -1,4 +1,5 @@
 // Furnished rooms behind every shop window: joinery, stock, lamps with traced shadows, staff spots, glass.
+import { catchMap } from './catch.js';
 import { FRONT, toShop } from './layout.js';
 import * as THREE from '../vendor/three.module.js';
 import { Kit, tidy } from './geo.js';
@@ -55,7 +56,7 @@ function extras(G) {
 }
 
 /** Look of each material inside: which texture, roughness, metalness, own light. */
-const FINISH = { wood: ['wood', 0.55, 0, 0], plaster: ['plain', 0.95, 0, 0], paper: ['plain', 0.9, 0, 0], tile: ['stone', 0.4, 0, 0], stone: ['stone', 0.8, 0, 0], brick: ['brick', 0.9, 0, 0], cloth: ['cloth', 0.95, 0, 0], plain: ['plain', 0.8, 0, 0], gloss: ['plain', 0.22, 0, 0], brass: ['plain', 0.3, 0.9, 0], metal: ['plain', 0.42, 0.7, 0], blade: ['plain', 0.18, 0.9, 0], goods: ['goods', 0.7, 0, 0], glow: ['plain', 1, 0, 1], shade: ['plain', 0.7, 0, 0.12] };
+const FINISH = { wood: ['wood', 0.55, 0, 0], plaster: ['plain', 0.95, 0, 0], paper: ['plain', 0.9, 0, 0], tile: ['stone', 0.4, 0, 0], stone: ['stone', 0.8, 0, 0], brick: ['brick', 0.9, 0, 0], cloth: ['cloth', 0.95, 0, 0], plain: ['plain', 0.8, 0, 0], gloss: ['plain', 0.22, 0, 0], sea: ['sea', 0.24, 0, 0], brass: ['plain', 0.3, 0.9, 0], metal: ['plain', 0.42, 0.7, 0], blade: ['plain', 0.18, 0.9, 0], goods: ['goods', 0.7, 0, 0], glow: ['plain', 1, 0, 1], shade: ['plain', 0.7, 0, 0.12] };
 const STEP = { wood: 2, plaster: 6, brick: 3, stone: 3, tile: 3, cloth: 0.5 };
 
 class Room extends Kit {
@@ -236,10 +237,10 @@ export const G_HERO = { on: false, lamp: new V3(), foot: new V3() };
 export function makeShops(scene, T, list, glassPanes) {
   const mats = {}, uni = { uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() }, uHL: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard'].map(k => [k, U[k]]));
   for (const k of new Set(Object.values(FINISH).map(f => f[0]))) mats[k] = new THREE.ShaderMaterial({
-    vertexColors: true, side: k === 'cloth' ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, uniforms: { ...vol, ...uni, map: { value: T[k].map || T[k] } },
+    vertexColors: true, side: k === 'cloth' || k === 'sea' ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, uniforms: { ...vol, ...uni, map: { value: k === 'sea' ? catchMap() : T[k].map || T[k] } },
     vertexShader: `attribute vec3 aF; attribute vec4 aV; varying vec3 vL, vWP, vN, vC, vF; varying vec3 vV; varying vec2 vT; void main(){ vL=position; vN=normal; vC=color; vF=aF; vV=aV.xyz; vT=uv; vec4 w=modelMatrix*vec4(position,1.0); vWP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `${VOL_GLSL}${ROOM_LIGHT} uniform sampler2D map; uniform vec3 uCam; varying vec3 vL, vWP, vN, vC, vF; varying vec3 vV; varying vec2 vT;
-      void main(){ ${PORTAL} vec3 N=normalize(vN); ${k === 'cloth' ? 'if(!gl_FrontFacing) N=-N;' : ''} vec3 E=normalize(uCam-vL), a=${k === 'plain' ? 'mix(texture2D(map,vT,6.0).rgb,texture2D(map,vT).rgb,vF.x>0.94?0.38:1.0)' : 'texture2D(map,vT).rgb'}*vC*${k === 'goods' ? '1.0' : k === 'plain' ? '1.25' : '1.1'}; vec3 c=roomLight(vL,N,E,a,vF.x,vF.y,vV.xy,vV.z,0.06); if (uHL.w>0.0) { vec3 h=uHL.xyz-vL; float d2=dot(h,h), n=max(dot(N,h)*inversesqrt(d2),0.0); c+=a*vec3(1.0,0.62,0.32)*n*uHL.w/(d2+0.25); if (N.y>0.6) { vec2 b=vL.xz-uHB.xy; c*=1.0-uHB.z*exp(-dot(b,b)*7.0)*smoothstep(0.16,0.02,vL.y); } } c+=vC*vF.z*7.0; gl_FragColor=vec4(applyAir(c,vWP),1.0); }`,
+      void main(){ ${PORTAL} vec3 N=normalize(vN); ${k === 'cloth' || k === 'sea' ? 'if(!gl_FrontFacing) N=-N;' : ''} vec3 E=normalize(uCam-vL), a=${k === 'plain' ? 'mix(texture2D(map,vT,6.0).rgb,texture2D(map,vT).rgb,vF.x>0.94?0.38:1.0)' : 'texture2D(map,vT).rgb'}*vC*${k === 'goods' ? '1.0' : k === 'plain' ? '1.25' : '1.1'}; vec3 c=roomLight(vL,N,E,a,vF.x,vF.y,vV.xy,vV.z,0.06); if (uHL.w>0.0) { vec3 h=uHL.xyz-vL; float d2=dot(h,h), n=max(dot(N,h)*inversesqrt(d2),0.0); c+=a*vec3(1.0,0.62,0.32)*n*uHL.w/(d2+0.25); if (N.y>0.6) { vec2 b=vL.xz-uHB.xy; c*=1.0-uHB.z*exp(-dot(b,b)*7.0)*smoothstep(0.16,0.02,vL.y); } } c+=vC*vF.z*7.0; gl_FragColor=vec4(applyAir(c,vWP),1.0); }`,
   });
   const inv = new THREE.Matrix4(), shops = [];
   for (const s of list) {

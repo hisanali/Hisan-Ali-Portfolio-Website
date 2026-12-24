@@ -36,6 +36,12 @@ export function setSleeves(g) {
     if (!sw) continue; const l = Math.hypot(sx, sy, sz) || 1, k = 0.5 * (1 - smooth(near, 0.008, RAD)), nx = O[i * 3] * (1 - k) + sx / l * k, ny = O[i * 3 + 1] * (1 - k) + sy / l * k, nz = O[i * 3 + 2] * (1 - k) + sz / l * k, m = Math.hypot(nx, ny, nz) || 1; N.setXYZ(i, nx / m, ny / m, nz / m); } };
   const ha = hash(A), hr = hash(R); mix(A, hr); mix(R, ha); N.needsUpdate = true;
 }
+/** The straps round a coat's wrists were loose ribbons: they bent apart from the sleeve and showed dark slits, so they come off (the sleeve is whole beneath). */
+export function dropStraps(g) {
+  const I = g.index, { of, box } = pieces(g), off = new Set([...box].filter(([, b]) => b.n < 700 && Math.max(Math.abs(b.x0), Math.abs(b.x1)) < 0.6 && Math.min(Math.abs(b.x0), Math.abs(b.x1)) > 0.36 && b.x0 * b.x1 > 0 && b.y1 - b.y0 > 0.07 && b.z1 - b.z0 > 0.07).map(e => e[0])), keep = [];
+  for (let t = 0; t < I.count; t += 3) if (!off.has(of[I.getX(t)])) keep.push(I.getX(t), I.getX(t + 1), I.getX(t + 2));
+  g.setIndex(keep); return off.size;
+}
 /** A felt crown pressed down the middle, in place of a cone of long triangles that met at a point. */
 export function pressCrown(g) {
   plain(g);

@@ -2,6 +2,8 @@ import * as THREE from '../vendor/three.module.js';
 import { Person, randomLook, APRON } from './person.js';
 import { heightAt, resolve, rng, zoneOf } from './layout.js';
 import { BENCHES, TABLES } from './places.js';
+import { Trades } from './trades.js';
+import { Habits } from './habits.js';
 
 // routes: id -> [x, z, half-width of free drift]
 export const NODES = {
@@ -22,8 +24,8 @@ export class Crowd {
     const add = (o, x, z, yaw) => { const p = new Person(o); p.pos = new THREE.Vector3(x, heightAt(x, z), z); p.yaw = yaw; p.mesh.position.copy(p.pos); p.mesh.rotation.y = yaw; scene.add(p.mesh); this.list.push(p); p.pose(0.016, 0); return p; };
     this.add = add;
     // stallholders face their customers
-    city.vendors.forEach((v, i) => { const b = city.browsers[i], yaw = Math.atan2(b.x - v.p.x, b.z - v.p.z); add({ ...randomLook(r, APRON), coat: 0, apron: r.pick([0x9a8a70, 0x5a4a3a, 0x4a5650, 0x6e3a2c, 0x3e4650]), act: r.chance(0.6) ? 'work' : 'talk' }, v.p.x, v.p.z, yaw).fixed = true;
-      if (i % 5 < 3) { const p = add({ ...randomLook(r), act: r.chance(0.6) ? 'browse' : 'talk' }, b.x, b.z, yaw + Math.PI + r.range(-0.3, 0.3)); p.fixed = true; p.solid = true; } });
+    city.vendors.forEach((v, i) => { const b = city.browsers[i], yaw = Math.atan2(b.x - v.p.x, b.z - v.p.z), s = v.seller = add({ ...randomLook(r, APRON), coat: 0, apron: r.pick([0x9a8a70, 0x5a4a3a, 0x4a5650, 0x6e3a2c, 0x3e4650]), act: r.chance(0.6) ? 'work' : 'talk' }, v.p.x, v.p.z, yaw); s.fixed = true;
+      if (i % 5 < 3) { const p = add({ ...randomLook(r), act: r.chance(0.6) ? 'browse' : 'talk' }, b.x, b.z, yaw + Math.PI + r.range(-0.3, 0.3)); p.fixed = true; p.solid = true; v.buyer = p; } });
     // someone behind every counter
     for (const s of city.shops.list) for (const t of s.staff) { const q = new THREE.Vector3(t.x, 0, t.z).applyMatrix4(s.frame), p = add({ ...randomLook(r, APRON), coat: 0, apron: s.apron, act: r.chance(0.65) ? 'work' : 'listen' }, q.x, q.z, Math.atan2(s.n.x, s.n.z) + t.yaw); p.pos.y = q.y + 0.02; p.mesh.position.y = p.pos.y; p.fixed = true; p.shop = s; }
     for (const [x, z, y] of [[1.6, -7.2, 0.6], [2.5, -6.5, 3.8], [-22, -3.4, 2.2], [-21.2, -4.2, 5.3], [-3, -34.5, 1.2], [-2.0, -34.2, 4.4]]) { const p = add({ ...randomLook(r), act: 'talk' }, x, z, y); p.fixed = p.solid = true; }
@@ -40,33 +42,39 @@ export class Crowd {
       const e = EDGES[(i * 7 + 3) % EDGES.length], t = r(), A = NODES[e[0]], C = NODES[e[1]], p = add(o, A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t, 0);
       Object.assign(p, { walk: r.range(0.95, 1.5), vx: 0, vz: 0, pause: 0, stuck: 0, solid: true }); this.route(p, ...(r.chance(0.5) ? e : [e[1], e[0]])); this.walkers.push(p);
     }
-    this.frame = 0;
+    this.frame = 0; this.trades = new Trades(scene, city, this); this.habits = new Habits(scene, this);
   }
+  nearest(x, z) { let b = null, d = 9e9; for (const k in NODES) { const n = NODES[k], e = Math.hypot(n[0] - x, n[1] - z); if (e < d && ADJ[k]) { d = e; b = k; } } return b; }
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
   setCount(n) { this.walkers.forEach((p, i) => { p.off = i >= n; p.mesh.visible = !p.off; }); }
   update(dt, player, cam, zone = { hall: true, garden: true }) {
     const cz = zoneOf(cam.x, cam.z); this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
-      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } p.lod(cd); p.shadow(cd < 22);
+      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } if (cd < 0.42 && cam.y < p.mesh.position.y + 1.95) p.mesh.visible = false; /* never look out from inside somebody */ p.lod(cd); p.shadow(cd < 22);
       p.look = pd < 3.2 && p.act !== 'browse' ? wrap(Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - p.yaw) * 0.7 : p.look * 0.94; if (Math.abs(p.look) > 1.1) p.look *= 0.8;
-      if (p.walk) {
+      if (p.trade || p.job) p.look *= 0.9;
+      if (p.walk && p.busy) { const w = wrap(p.errand.front - p.yaw); p.yaw += w * (1 - Math.exp(-6 * dt)); p.mesh.rotation.y = p.yaw; const k = 1 - Math.exp(-6 * dt); p.pos.x += (p.errand.wx - p.pos.x) * k; p.pos.z += (p.errand.wz - p.pos.z) * k; p.mesh.position.x = p.pos.x; p.mesh.position.z = p.pos.z; p.v = 0; p.tr = Math.abs(w) > 0.05 ? w * 3 : 0; }
+      else if (p.walk) {
         let dx = p.tx - p.pos.x, dz = p.tz - p.pos.z, d = Math.hypot(dx, dz);
-        if (d < 0.7) { const o = ADJ[p.to].filter(n => n !== p.from); this.route(p, p.to, o.length ? this.r.pick(o) : p.from); if (this.r.chance(0.10)) p.pause = this.r.range(1.5, 5); }
+        const E = p.errand; if (E) { p.wait += dt; if (d < 0.1) { this.trades.arrive(p, E); continue; } if (p.wait > 25) { this.trades.cancel(p); this.route(p, p.to, p.to); } }
+        else if (d < 0.7 && this.trades.tempt(p)) { dx = p.tx - p.pos.x; dz = p.tz - p.pos.z; d = Math.hypot(dx, dz); }
+        else if (d < 0.7) { const o = ADJ[p.to].filter(n => n !== p.from); this.route(p, p.to, o.length ? this.r.pick(o) : p.from); if (this.r.chance(0.10)) p.pause = this.r.range(1.5, 5); }
         if (p.pause > 0) p.pause -= dt;
-        dx /= d || 1; dz /= d || 1; let ax = dx, az = dz, slow = p.pause > 0 ? 0 : 1;
+        dx /= d || 1; dz /= d || 1; let ax = dx, az = dz, slow = p.pause > 0 ? 0 : 1; if (E) slow = Math.min(1, 0.25 + d * 0.8);
         const avoid = (x, z, R, w) => { const ex = p.pos.x - x, ez = p.pos.z - z, e = Math.hypot(ex, ez); if (e > R || e < 1e-4) return; const f = (1 - e / R) * w, ahead = -(ex * dx + ez * dz) / e; ax += ex / e * f * 0.6; az += ez / e * f * 0.6; if (ahead > 0.2) { const s = (dx * ez - dz * ex) >= 0 ? 1 : -1; ax += -dz * s * f; az += dx * s * f; if (e < 0.75) slow *= 0.55; } };
-        for (const o of this.list) if (o !== p && !o.off && Math.abs(o.pos.x - p.pos.x) < 1.6 && Math.abs(o.pos.z - p.pos.z) < 1.6) avoid(o.pos.x, o.pos.z, 1.5, 1.0);
+        for (const o of this.list) if (o !== p && !o.off && Math.abs(o.pos.x - p.pos.x) < 1.6 && Math.abs(o.pos.z - p.pos.z) < 1.6 && !(E && d < 1.3)) avoid(o.pos.x, o.pos.z, 1.5, 1.0);
         avoid(player.x, player.z, 1.9, 1.7);
         const l = Math.hypot(ax, az) || 1, sp = p.walk * slow, k = 1 - Math.exp(-5 * dt); p.vx += (ax / l * sp - p.vx) * k; p.vz += (az / l * sp - p.vz) * k;
         const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt;
-        if (resolve(q, 0.27)) { /* slide along */ } p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
-        if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
+        if (!(p.errand && d < 0.9) && resolve(q, 0.27)) { /* slide along */ } p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
+        if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6 && !p.errand) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
       }
-      if (!p.mesh.visible) continue; p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every) continue; p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if (p.walk && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
+      if (!p.mesh.visible) { p.met = false; continue; } p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every && p.met) continue; if (!p.met) p.speed = p.v || 0; p.met = true; /* nobody comes into view holding an old pose */ p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if ((p.walk || p.job && p.v > 0.3) && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
     }
+    this.trades.update(dt, cam, player); this.habits.update(dt, player);
   }
   /** More routes, laid once everyone else has theirs. */
   lay(nodes, edges) { Object.assign(NODES, nodes); for (const [a, b] of edges) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); } }

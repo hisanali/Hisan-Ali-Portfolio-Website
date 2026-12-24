@@ -19,13 +19,19 @@
     if (position) position.textContent = `${list.indexOf(pick) + 1} of ${list.length}`;
   };
 
-  const bundles3D = { snake: '/games/snake3d.bundle.js?v=1', stack: '/games/arcade3d.bundle.js?v=5', flight: '/games/arcade3d.bundle.js?v=5', pong: '/games/arcade3d.bundle.js?v=5', gravity: '/games/arcade3d.bundle.js?v=5' };
+  const bundles3D = { snake: '/games/snake3d.bundle.js?v=8', stack: '/games/arcade3d.bundle.js?v=5', flight: '/games/arcade3d.bundle.js?v=5', pong: '/games/arcade3d.bundle.js?v=5', gravity: '/games/arcade3d.bundle.js?v=5' };
   const load3D = (game) => {
     const src = bundles3D[game];
     if (!src || (game === 'snake' ? window.Snake3D : window.Arcade3D) || $$('script[data-game3d]').some((script) => script.dataset.game3d === src)) return;
     const script = document.createElement('script');
     script.src = src;
     script.dataset.game3d = src;
+    if (game === 'snake') {
+      // Snake fills the page from the first moment; the old board shows only if the jungle cannot run.
+      const panel = $('[data-game-panel="snake"]', stage);
+      panel?.classList.add('is-wild-loading');
+      script.onload = script.onerror = () => panel?.classList.remove('is-wild-loading');
+    }
     document.body.append(script);
   };
 

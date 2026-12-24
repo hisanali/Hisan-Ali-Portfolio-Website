@@ -11,8 +11,8 @@ export function makeHalos(scene) {
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(p), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(c), 3)); g.instanceCount = L.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: U.uTime, uLamp: U.uLamp },
     vertexShader: `attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC; uniform float uTime,uLamp;
-      void main(){ vQ=position.xy; vec4 v=viewMatrix*vec4(iP.xyz,1.0); float d=-v.z; v.z+=0.35; v.xy+=position.xy*iP.w*(1.0+d*0.012);
-      float fl=0.93+0.07*sin(uTime*7.0+iP.x*9.0+iP.z*5.0)*sin(uTime*3.1+iP.z*7.0); vC=iC*uLamp*fl*smoothstep(0.6,2.2,d); gl_Position=projectionMatrix*v; }`,
+      void main(){ vQ=position.xy; vec4 v=viewMatrix*vec4(iP.xyz,1.0); float d=-v.z; v.z+=0.35; v.xy+=position.xy*iP.w*(1.0+d*0.012); vec4 near=projectionMatrix*vec4(v.xy,v.z+iP.w*0.9,1.0);
+      float fl=0.93+0.07*sin(uTime*7.0+iP.x*9.0+iP.z*5.0)*sin(uTime*3.1+iP.z*7.0); vC=iC*uLamp*fl*smoothstep(0.6,2.2,d); gl_Position=projectionMatrix*v; if(near.w>0.05) gl_Position.z=near.z/near.w*gl_Position.w; /* the glow hangs in the air before whatever is behind or beside the lamp, so an awning never bites into it */ }`,
     fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float r=length(vQ); if(r>1.0) discard; float a=pow(1.0-r,2.6)+0.7*exp(-r*r*40.0); gl_FragColor=vec4(vC*a,1.0); }` }));
   m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m;
 }

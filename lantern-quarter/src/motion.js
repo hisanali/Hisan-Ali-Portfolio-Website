@@ -65,9 +65,11 @@ export class Feet {
       const fl = floorAt(wx + f.ox, wz + f.oz); f.gy = f.on ? damp(f.gy, fl, 40, dt) : damp(f.gy, fl, 16, dt); f.h = (f.gy - gy) / sc + f.up; const low = p.rig.sole[s] - ball.y; f.h += stand && f.on ? clamp(low, -0.05, 0.05) : Math.max(0, low); if (f.on || stand) drop = Math.min(drop, f.h);
     }
     this.drop = damp(this.drop, clamp(drop, -0.22, 0), 14, dt); if (Math.abs(this.drop) > 1e-4) { bn[0].position.y += this.drop; for (const w of W) w.p.y += this.drop; }
+    // bending the knees: the feet stay as they are, everything above them goes down, back and over
+    const Z = p.squat, low = Z && Z.y > 1e-3; if (low) { for (let s = 0; s < 2; s++) { const k = KEEP[s], n = LEG[s]; k.a.copy(W[at[n[2]]].p); k.b.copy(W[at[n[3]]].p); k.q.copy(W[at[n[2]]].q); } bn[0].position.y -= Z.y; bn[0].position.z -= Z.z; bn[0].quaternion.premultiply(q1.setFromAxisAngle(ACROSS, Z.tip)); p.fk(); }
     for (let s = 0; s < 2; s++) {
       const f = this.f[s], n = LEG[s], i0 = at[n[0]], i1 = at[n[1]], i2 = at[n[2]], i3 = at[n[3]], w0 = W[i0], w1 = W[i1], w2 = W[i2], w3 = W[i3]; H.copy(w0.p); K.copy(w1.p); A.copy(w2.p); B.copy(w3.p);
-      const ox = (f.ox * cy - f.oz * sy) / sx, oz = (f.ox * sy + f.oz * cy) / sx, turn = q3.setFromAxisAngle(UP, f.oy); T.subVectors(A, B).applyQuaternion(turn).add(B); T.x += ox; T.z += oz; T.y += f.h - this.drop; q2.multiplyQuaternions(turn, w2.q); // foot keeps its own roll
+      const ox = (f.ox * cy - f.oz * sy) / sx, oz = (f.ox * sy + f.oz * cy) / sx, turn = q3.setFromAxisAngle(UP, f.oy), k = KEEP[s]; if (!low) { k.a.copy(A); k.b.copy(B); k.q.copy(w2.q); } T.subVectors(k.a, k.b).applyQuaternion(turn).add(k.b); T.x += ox; T.z += oz; T.y += f.h - this.drop; q2.multiplyQuaternions(turn, k.q); // foot keeps its own roll
       const l1 = H.distanceTo(K), l2 = K.distanceTo(A); a.subVectors(T, H); let d = a.length(); const mx = (l1 + l2) * 0.9985; if (d > mx) { a.multiplyScalar(mx / d); T.addVectors(H, a); d = mx; }
       b.subVectors(K, H); c.subVectors(A, K); const ax = SIDE.crossVectors(b, c); ax.x += 0.02 * l1 * l2; ax.normalize(); // knees always fold the way knees do
       const now = Math.PI - Math.acos(clamp(b.dot(c) / (l1 * l2) * -1, -1, 1)), want = Math.PI - Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
@@ -77,4 +79,4 @@ export class Feet {
     }
   }
 }
-const SIDE = new V(), LEG = [['LThigh', 'LCalf', 'LFoot', 'LToe0'], ['RThigh', 'RCalf', 'RFoot', 'RToe0']];
+const ACROSS = new V(1, 0, 0), KEEP = [0, 1].map(() => ({ a: new V(), b: new V(), q: new Q() })), SIDE = new V(), LEG = [['LThigh', 'LCalf', 'LFoot', 'LToe0'], ['RThigh', 'RCalf', 'RFoot', 'RToe0']];

@@ -22,7 +22,9 @@ export function buildBank(c) {
   const sag = (a, b, d, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - d * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });
   const coil = (x, y, z, r = 0.2, turns = 4) => { const p = [], n = turns * 14; for (let i = 0; i <= n; i++) { const a = i / 14 * PI * 2, w = r - (i % 29) / 29 * 0.05; p.push([x + Math.cos(a) * w, y + 0.016 + i / n * turns * 0.022, z + Math.sin(a) * w]); } p.push([x + r * 1.4, y + 0.016, z + r * 0.5]); line(p, 0.015); };
   const hitch = (x, y, z, r) => { for (let i = 0; i < 3; i++) line(Array.from({ length: 13 }, (_, j) => { const a = j / 12 * PI * 2; return [x + Math.cos(a) * (r + 0.012), y + i * 0.026 + Math.sin(a) * 0.006, z + Math.sin(a) * (r + 0.012)]; }), 0.013); };
-  const bollard = (x, z, y) => { K.lathe('metal', x, y, z, [[0.16, 0], [0.16, 0.03], [0.10, 0.05], [0.085, 0.30], [0.12, 0.36], [0.125, 0.41], [0.09, 0.45], [0.001, 0.46]], 14, IRON); };
+  const bollard = (x, z, y, k = 1) => { K.lathe('metal', x, y, z, [[0.16, 0], [0.16, 0.03], [0.10, 0.05], [0.085, 0.30 * k], [0.12, 0.36 * k], [0.125, 0.41 * k], [0.09, 0.45 * k], [0.001, 0.46 * k]], 14, IRON); };
+  /** What the ferryman sits on between crossings: a fish crate turned over. */
+  const perch = (x, y, z, yaw) => { K.frame(x, y, z, yaw); const W = 0.25, D = 0.17, H = 0.45, w = [0x8a7256, 0x7a644a, 0x96805f]; for (let i = 0; i < 3; i++) K.box('wood', -W, H - 0.018, -D + i * 0.114, 2 * W, 0.018, 0.111, w[i], { swap: true, o: q() }); for (let i = 0; i < 4; i++) { for (const s of [-1, 1]) { K.box('wood', -W + 0.004, 0.008 + i * 0.107, s * D - (s > 0 ? 0.014 : 0), 2 * W - 0.008, 0.099, 0.014, w[(i + s + 1) % 3], { swap: true, o: q() }); K.box('wood', s * W - (s > 0 ? 0.014 : 0), 0.008 + i * 0.107, -D + 0.015, 0.014, 0.099, 2 * D - 0.03, w[(i + 1) % 3], { o: q() }); } } for (const s of [-1, 1]) for (const e of [-1, 1]) K.box('wood', s * (W - 0.036) - 0.02, 0, e * (D - 0.036) - 0.02, 0.04, H - 0.02, 0.04, 0x5e4e3a); solid(-W, -D, 2 * W, 2 * D, H, false); };
   /** A lamp on a timber post with an iron bracket, the only street lighting this side. */
   const lampPost = (x, z, y, yaw = 0, h = 2.9, pow = 0.95) => { K.frame(x, y, z, yaw); K.box('wood', -0.07, 0, -0.07, 0.14, h, 0.14, 0x584c40); K.box('wood', -0.10, 0, -0.10, 0.20, 0.34, 0.20, 0x463c32); K.box('metal', -0.085, h, -0.085, 0.17, 0.03, 0.17, IRON);
     K.tube('metal', [[0, h - 0.22, 0.06], [0, h - 0.14, 0.30], [0, h - 0.16, 0.52]], 0.014, 7, IRON); K.tube('metal', [[0, h - 0.62, 0.065], [0, h - 0.42, 0.24], [0, h - 0.16, 0.38]], 0.010, 6, IRON); K.tube('metal', [[0, h - 0.16, 0.50], [0, h - 0.26, 0.50]], 0.005, 5, IRON); lantern(0, h - 0.47, 0.50, 0.17, AMBER, 0, 1.2); { const p = K.world(0, h - 0.47, 0.50); addLamp(p.x, p.y, p.z, AMBER, pow, 8.5, 0.9); } solid(-0.1, -0.1, 0.2, 0.2, h, false); };
@@ -68,9 +70,9 @@ export function buildBank(c) {
 
   /** Both landing stages: piles, deck, rope rails on the open sides, a lamp and a name board. s: +1 when the shore lies to the east. */
   const stage = (x0, x1, z0, z1, shoreEast, row) => {
-    const y = STAGE.deck, out = shoreEast ? x0 : x1, s = shoreEast ? 1 : -1; deck(x0, z0, x1, z1, y, 'z');
-    for (const X of shoreEast ? [x0 + 0.12, x0 + 1.9, x0 + 3.7] : [x1 - 0.12, x1 - 1.9, x1 - 3.8]) for (const Z of [z0 - 0.11, z1 + 0.11]) { pile(X, Z, X === out + s * 0.12 ? 0.62 : 0.58, 0.115); if (X === out + s * 0.12) continue; }
-    for (const Z of [z0 - 0.11, z1 + 0.11]) { const X = [0.12, 1.9, shoreEast ? 3.7 : 3.8].map(v => out + s * v); for (let i = 0; i < 2; i++) line(sag([X[i], 0.50, Z], [X[i + 1], 0.50, Z], 0.10), 0.016); for (const v of X) hitch(v, 0.46, Z, 0.115); const px = shoreEast ? -29.72 : -78.5, pz = shoreEast ? (Z < -5 ? -6.55 : -3.55) : (Z < -1 ? -2.05 : 0.45); line(sag([X[2], 0.50, Z], [px - s * 0.04, 0.70, pz], 0.06), 0.016); hitch(px, 0.68, pz, 0.066); }
+    const y = STAGE.deck, out = shoreEast ? x0 : x1, s = shoreEast ? 1 : -1, bare = shoreEast ? z0 - 0.11 : z1 + 0.11; /* the side where the after line comes in over the edge: no rail in its way */ deck(x0, z0, x1, z1, y, 'z');
+    for (const X of shoreEast ? [x0 + 0.12, x0 + 1.9, x0 + 3.7] : [x1 - 0.12, x1 - 1.9, x1 - 3.8]) for (const Z of [z0 - 0.11, z1 + 0.11]) { const tip = X === out + s * 0.12; pile(X, Z, tip ? (Z === bare ? y - 0.04 : 0.76) : 0.58, 0.115); }
+    for (const Z of [z0 - 0.11, z1 + 0.11]) { const X = [0.12, 1.9, shoreEast ? 3.7 : 3.8].map(v => out + s * v); if (Z === bare) X.shift(); for (let i = 0; i < X.length - 1; i++) line(sag([X[i], 0.50, Z], [X[i + 1], 0.50, Z], 0.10), 0.016); for (const v of X) hitch(v, 0.46, Z, 0.115); const px = shoreEast ? -29.72 : -78.5, pz = shoreEast ? (Z < -5 ? -6.55 : -3.55) : (Z < -1 ? -2.05 : 0.45); line(sag([X.at(-1), 0.50, Z], [px - s * 0.04, 0.70, pz], 0.06), 0.016); hitch(px, 0.68, pz, 0.066); }
     // the face the ferry lies against: a rubbing timber with tyres of old rope
     plankZ(out - (shoreEast ? 0.09 : 0), y - 0.30, z0, 0.09, 0.27, z1 - z0, 0x4c4238); for (const z of [z0 + 0.3, z1 - 0.3]) K.lathe('wood', out - s * 0.02, -2.4, z, [[0.1, 0, 0.3], [0.1, 1.6, 0.35], [0.095, 1.85, 0.7]], 9, 0x4c4238);
     return y; };
@@ -79,8 +81,8 @@ export function buildBank(c) {
   K.tag = 0; stage(-35, -30.05, -6, -4, true, 0); K.frame(0, 0, 0);
   // the deck comes up to the quay on a short ramp, see heightAt
   K.quad('wood', [-31.6, -0.292, -4], [-30.05, 0.085, -4], [-30.05, 0.085, -6], [-31.6, -0.292, -6], [0, 0, 1, 1.25], 0x8a7a66); K.quad('wood', [-31.6, -0.35, -4], [-30.05, -0.35, -4], [-30.05, 0.085, -4], [-31.6, -0.292, -4], [0, 0, 0.6, 0.1], 0x4c4238); K.quad('wood', [-30.05, -0.35, -6], [-31.6, -0.35, -6], [-31.6, -0.292, -6], [-30.05, 0.085, -6], [0, 0, 0.6, 0.1], 0x4c4238); for (let i = 1; i < 6; i++) { const t = i / 6, x = -31.6 + 1.55 * t; K.push(x, -0.292 + 0.377 * t, -6, 0, 0, 0.2386); plankZ(-0.02, 0, 0.12, 0.04, 0.018, 1.76, 0x5c5042); K.pop(); }
-  lampPost(-34.62, -6.11, 0.4, 0, 2.35, 1.0); K.frame(-29.72, 0, -3.55, E); for (const x of [-0.05, 2.95]) { K.box('wood', x, 0, -0.05, 0.1, 2.62, 0.1, 0x584c40); K.box('wood', x - 0.03, 0, -0.08, 0.16, 0.22, 0.16, 0x463c32); solid(x, -0.05, 0.1, 0.1, 2.6, false); }
-  K.frame(-29.98, 0, -5); bollard(-4.8, 0.86, STAGE.deck); coil(-4.55, STAGE.deck, -0.62, 0.17, 4);
+  lampPost(-33.75, -6.27, -1.5, 0, 4.25, 1.0); K.frame(-29.72, 0, -3.55, E); for (const x of [-0.05, 2.95]) { K.box('wood', x, 0, -0.05, 0.1, 2.62, 0.1, 0x584c40); K.box('wood', x - 0.03, 0, -0.08, 0.16, 0.22, 0.16, 0x463c32); solid(x, -0.05, 0.1, 0.1, 2.6, false); }
+  K.frame(0, 0, 0); bollard(-34.37, -5.74, STAGE.deck, 1.3); solid(-34.47, -5.84, 0.2, 0.2, 0.6, false); coil(-32.25, STAGE.deck, -5.74, 0.17, 4); perch(-32.92, STAGE.deck, -5.76, 0);
   K.frame(-29.72, 0, -3.55, E); plate(0, 3.0, 0.36, 1.5, 2.36, 0.085);
 
   // ================================================================ the river face of the quarter, which only the water shows
@@ -138,19 +140,19 @@ export function buildBank(c) {
   K.frame(0, 0, 0); for (const [x, z, s] of [[-86.9, 6.9, 1], [-86.2, 7.4, 0.95], [-86.9, 7.8, 1.05], [-87.2, -4.9, 1], [-79.2, -13.6, 1]]) barrel(x, z, s); for (const [x, z, s] of [[-86.8, 10.9, 0.62], [-86.0, 11.1, 0.55], [-79.3, -12.4, 0.6]]) box(x, z, s); sacks(-87.0, -9.6, 4); for (const [x, z, w, d, h] of [[-87.3, 6.5, 1.5, 1.7, 0.85], [-87.5, -5.2, 0.6, 0.6, 0.85], [-79.5, -13.9, 0.6, 1.9, 0.85], [-87.15, 10.5, 1.5, 0.95, 0.6], [-87.2, -9.8, 0.9, 0.8, 0.6]]) { K.frame(0, 0, 0); solid(x, z, w, d, h, false); }
   for (const [x, z] of [[-78.45, -5.2], [-78.45, -10.4], [-78.45, 3.0], [-78.45, 7.2], [-78.45, 11.2]]) { K.frame(0, 0, 0); bollard(x, z, 0); solid(x - 0.13, z - 0.13, 0.26, 0.26, 0.45, false); } coil(-79.0, 0, -4.6, 0.22, 5); coil(-79.05, 0, 2.3, 0.2, 4); coil(-86.6, 0, -13.6, 0.26, 5);
   // the ferry's bollard, a bench under the end house, planks and spars leaning at the yard
-  bollard(-72.2, -0.14, STAGE.deck); coil(-72.55, STAGE.deck, -1.62, 0.17, 4);
+  bollard(-72.63, -0.26, STAGE.deck, 1.3); solid(-72.73, -0.36, 0.2, 0.2, 0.6, false); coil(-74.75, STAGE.deck, -0.26, 0.17, 4); perch(-74.08, STAGE.deck, -0.24, PI); K.frame(0, 0, 0);
   { K.frame(-87.3, 0, -0.6, E); for (let i = 0; i < 3; i++) beam(-0.9, 0.43, -0.2 + i * 0.14, 1.8, 0.04, 0.125, pick(DECK)); for (const s of [-0.75, 0.69]) K.box('wood', s, 0, -0.17, 0.06, 0.43, 0.36, 0x4c4238); solid(-0.9, -0.2, 1.8, 0.42, 0.5, false); }
   { K.frame(-79.2, 0, R.z0); for (let i = 0; i < 6; i++) K.tube('wood', [[-0.5 - i * 0.12, 0.0, 0.62 + 0.03 * (i % 3)], [-0.35 - i * 0.15, 3.1 + 0.25 * (i % 2), 0.075]], 0.032 + 0.006 * (i % 2), 8, pick([0x8a7658, 0x7a6850])); solid(-1.25, 0, 0.9, 0.7, 2.6, false); K.frame(-87.4, 0, R.z0 + 1.2, E); for (let i = 0; i < 7; i++) beam(-3.6 + q.range(-0.1, 0.1), 0.10 + (i / 3 | 0) * 0.055, 0.05 + (i % 3) * 0.24, 3.2, 0.05, 0.22, pick(DECK)); for (const x of [-3.2, -1.1]) K.box('wood', x, 0, 0.04, 0.1, 0.10, 0.76, 0x4c4238); solid(-3.7, 0, 3.4, 0.82, 0.3, false); }
   // trestles for the upturned boat, which is set on them in boats.js
   for (const z of [6.0, 8.5]) { K.frame(-82.6, 0, z); beam(-0.75, 0.62, -0.06, 1.5, 0.12, 0.12, 0x6a5c4a); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube('wood', [[s * 0.6, 0.66, e * 0.03], [s * 0.72, 0, e * 0.28]], 0.032, 7, 0x5e5042); for (const s of [-1, 1]) K.box('wood', s * 0.67 - 0.02, 0.24, -0.20, 0.04, 0.045, 0.40, 0x5e5042); beam(-0.69, 0.28, -0.02, 1.38, 0.05, 0.04, 0x5e5042); } K.frame(0, 0, 0); solid(-83.4, 4.9, 1.6, 4.7, 1.4, true);
   K.tag = 'bank'; lampPost(-78.55, -3.05, 0, 0, 2.9, 1.1); lampPost(-78.55, 9.8, 0, W, 2.9, 0.9); lampPost(-78.55, -8.6, 0, W, 2.9, 0.9); lampPost(-84.6, 11.9, 0, PI, 2.8, 0.7); K.frame(-78.5, 0, 0.45, E); K.box('wood', -0.05, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); K.box('wood', 2.45, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); plate(1, 2.6, 0.34, 1.25, 2.27, 0.07);
-  K.tag = 0; return { mats: { sign }, plates: boardsUp };
+  K.tag = 0; return { mats: { banksign: sign }, plates: boardsUp };
 }
 
 /** Who works this side: the ferryman, the net-mender, two talking, a hand at the pots, and a couple with somewhere to be. */
 export function bankFolk(crowd) {
   const r = rngOf(8821), add = (o, x, z, y, solid = true) => { const p = crowd.add({ ...randomLook(r, o.as && [o.as]), ...o }, x, z, y); p.fixed = true; p.solid = solid; return p; };
-  const man = add({ as: 'karl', coat: 0, act: 'free' }, -36.2, -7.4, 0, false);
+  const man = add({ as: 'karl', coat: 0, act: 'free' }, -36.2, -7.4, 0);
   add({ as: 'otto', coat: 0, apron: 0x4a4636, act: 'work' }, -80.0, -6.55, PI + 0.12); add({ act: 'talk' }, -85.6, 1.9, 0.9); add({ act: 'listen' }, -84.7, 2.5, 0.9 - PI); add({ as: 'finn', coat: 0, act: 'browse' }, -80.35, 5.0, PI / 2);
   crowd.lay({ f1: [-83.6, -13, 0.7], f2: [-84.8, -3.5, 0.7], f3: [-81.2, 0.8, 0.8], f4: [-85.4, 5.6, 0.5], f5: [-81.0, 10.8, 0.6], f6: [-79.6, -1, 0.4] }, [['f1', 'f2'], ['f2', 'f3'], ['f2', 'f4'], ['f3', 'f5'], ['f4', 'f5'], ['f3', 'f6'], ['f6', 'f2']]);
   for (const [a, b, x, z] of [['f1', 'f2', -84, -11], ['f5', 'f3', -81, 9.6]]) { const p = add({}, x, z, 0); p.fixed = false; Object.assign(p, { walk: r.range(0.95, 1.25), vx: 0, vz: 0, pause: 0, stuck: 0 }); crowd.route(p, a, b); }
