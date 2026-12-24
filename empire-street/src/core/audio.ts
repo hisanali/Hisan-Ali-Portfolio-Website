@@ -16,7 +16,7 @@ export class AudioSystem {
   musicOn = true;
   hapticsOn = true;
   private lastStep = 0;
-  private nextTrickle = 0;
+  private nextTrickle = 0; private nextFall = 0; private lastHour = -1;
   private pendingTheme = 'neighborhood';
   private night = false;
   private winter = false;
@@ -205,6 +205,85 @@ export class AudioSystem {
     if (ctx.currentTime - this.lastStep < 0.2) return;
     this.lastStep = ctx.currentTime;
     this.hiss(0.05, 0.035, 900 + Math.random() * 300);
+  }
+
+  /** A bird somewhere in the trees: two or three falling notes, now and then. */
+  birdsong(volume: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || volume <= 0 || ctx.currentTime < this.nextBird) return;
+    this.nextBird = ctx.currentTime + 2.5 + Math.random() * 6;
+    const base = 2300 + Math.random() * 1300, notes = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < notes; i++) { const f = base * (1 - 0.07 * i + 0.05 * Math.random()); this.tone(f, .07 + Math.random() * .05, 'sine', .02 * volume, i * .13 + Math.random() * .02, f * (Math.random() < .5 ? 1.18 : .86)); }
+  }
+  private nextBird = 0;
+  /** Waves: a slow breath in, a longer one out. `near` is 1 at the water's edge. */
+  surf(near: number, day: boolean) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0) return;
+    if (ctx.currentTime >= this.nextWave) {
+      this.nextWave = ctx.currentTime + 4.2 + Math.random() * 2.6;
+      this.hiss(1.5, .018 * near, 520 + 160 * Math.random()); setTimeout(() => this.hiss(2.3, .03 * near, 900 + 300 * Math.random()), 900);
+    }
+    if (day && near > .25 && ctx.currentTime >= this.nextGull) {
+      this.nextGull = ctx.currentTime + 9 + Math.random() * 16;
+      const f = 1050 + Math.random() * 260, calls = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < calls; i++) this.tone(f * (1 - .05 * i), .26, 'triangle', .009 * near, i * .34, f * .72);
+    }
+  }
+  private nextWave = 0;
+  private nextGull = 4;
+  /** Falling water: soft overlapping breaths of low noise, with some spray on top close by. */
+  waterfall(near: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0 || ctx.currentTime < this.nextFall) return;
+    this.nextFall = ctx.currentTime + .7 + Math.random() * .3;
+    this.hiss(1.9, .034 * near * near, 380 + 120 * Math.random()); if (near > .5) this.hiss(1.4, .012 * near, 1500 + 500 * Math.random());
+  }
+
+  /** A jet taking off or landing, heard as a soft rush of air. */
+  aircraft(near: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0.02 || ctx.currentTime < this.nextJet) return;
+    this.nextJet = ctx.currentTime + .5;
+    this.hiss(1.5, .03 * near * near, 240 + 260 * near); if (near > .5) this.hiss(1, .008 * near, 1100);
+  }
+  /** The little biplane putters past. */
+  propeller(near: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0.02 || ctx.currentTime < this.nextProp) return;
+    this.nextProp = ctx.currentTime + .42;
+    this.tone(82 + 5 * near, .62, 'triangle', .02 * near * near); this.tone(123, .5, 'sine', .009 * near * near);
+  }
+  /** The little engine: four soft puffs to a turn of its wheels, a sigh while it waits, and a two-note whistle. */
+  train(s: { near: number; speed: number; whistle: boolean }) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || s.near <= 0.02) return;
+    const q = s.near * s.near, now = ctx.currentTime;
+    if (now >= this.nextChuff) {
+      if (s.speed > .25) { this.chuffs++; this.nextChuff = now + Math.max(.14, Math.min(.62, .95 / s.speed)); this.hiss(.13, (this.chuffs % 4 ? .017 : .028) * q, this.chuffs % 4 ? 620 : 480); }
+      else { this.nextChuff = now + 2.6; this.hiss(1.1, .006 * q, 1500); }
+    }
+    if (s.whistle && now >= this.nextWhistle) { this.nextWhistle = now + 6; for (const f of [587, 740, 880]) this.tone(f, .5, 'sine', .011 * q); setTimeout(() => { for (const f of [587, 740, 880]) this.tone(f, .95, 'sine', .012 * q); }, 620); }
+  }
+  private nextChuff = 0; private nextWhistle = 0; private chuffs = 0;
+  private nextJet = 0; private nextProp = 0;
+
+  /** The harbour crane: a low electric hum while it works, and a padded thump when a box is set down. */
+  crane(near: number, landed: boolean) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0.03) return;
+    if (landed) { this.tone(74, .42, 'sine', .07 * near * near, 0, 46); this.hiss(.2, .02 * near * near, 300); }
+    if (ctx.currentTime < this.nextWinch) return;
+    this.nextWinch = ctx.currentTime + .8; this.tone(110, 1, 'sine', .011 * near * near); this.tone(165, 1, 'sine', .005 * near * near);
+  }
+  private nextWinch = 0;
+
+  /** The village chapel marks the hour with two quiet strokes. */
+  chapelBell(hour: number, near: number) {
+    if (hour === this.lastHour) return;
+    const first = this.lastHour < 0; this.lastHour = hour;
+    if (!this.ctx || !this.sfxOn || first || near <= 0 || hour < 7 || hour > 21) return;
+    for (const d of [0, 1.7]) { this.tone(392, 2.6, 'sine', .05 * near, d); this.tone(784, 1.5, 'sine', .018 * near, d); this.tone(1046, .9, 'sine', .009 * near, d); }
   }
 
   gardenWater(distance: number) {

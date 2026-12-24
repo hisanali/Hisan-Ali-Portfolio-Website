@@ -1,0 +1,311 @@
+# Empire Street world rebuild: checklist
+
+Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
+Nothing here is merged, published or connected to live rooms. The original world stays the default.
+
+**Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
+**Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
+commit and push only this branch at each checkpoint; build and test, desktop and mobile, day and night, before moving on.
+
+| Phase | State | Checkpoint |
+|---|---|---|
+| 1. Master plan, connected roads and paths, playable loop | done: playable and tested | `46d900319` |
+| 2. Downtown blocks, plazas, old town lanes, one dressed block | done: playable and tested | `fb0b5b50b` |
+| 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
+| 4. Neighbourhoods and homes | done: playable and tested | `e1c668de3` |
+| 5. River, bridges, Central Park | done: playable and tested | `e11eb67cf` |
+| 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
+| 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
+| 8. Airport, station, industry | done: playable and tested | f39a95aae |
+| 9. Traffic on real routes | not started | |
+| 10. People with routines | not started | |
+| 11. Skies, weather, light, sound, performance | not started | |
+| 12. Map, guidance, HUD, cameras | not started | |
+| 13. Save and room migration, multiplayer, regression | not started | |
+
+See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
+
+
+**Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 carries on on the development branch.
+
+## Phase 1
+
+Playable: spawn by the park, walk, cycle, drive, take the map, pick a place, follow the arrows, resume on reload.
+Checked with real keys at the early checkpoint: get in, drive, brake, get out, walk, cycle, map, guidance, resume.
+The original world still opens and its save is untouched. The production build contains no valley code.
+
+- [x] Terrain intrusion on the full road width: 178,773 samples, none above the surface, closest 0.9 cm below it
+- [x] Automated acceptance test (`npm run test:valley`): lane widths, slopes, junction turns, heights, endpoints, approaches
+- [x] Walk, cycle and drive every street both ways without a jump: 44 streets driven (10.8 km), 62 cycled (14.7 km), 63 walked (15.8 km)
+- [x] Traffic soak: 45 vehicles for 12 minutes, moving 96% of the time, no overlaps, no wait over 45 s
+- [x] Night at 18 places, rain, mist and sunset at 6, phone portrait and landscape at 6
+- [x] Overhead plan and street previews in `phase1/`
+- [x] The original game's own suites, run on this branch and on `main` side by side: same results, no failure that only this branch has
+
+Fixed while testing: land showing on the hairpins; cars pinned on kerbs at 15 places; two alleys that crossed a carriageway;
+street signs standing across a pavement; the paving at the airport junction; a long turn that ran over the corner.
+
+**Preview:** [overhead plan](phase1/1-overhead-plan.jpg), [Downtown](phase1/2-downtown-day.jpg),
+[Old Town at night](phase1/3-old-town-night.jpg), [Corniche at sunset](phase1/4-corniche-sunset.jpg),
+[the hairpins](phase1/5-hairpins-driving.jpg), [Market Bridge](phase1/6-market-bridge-driving.jpg),
+[directions on a phone](phase1/7-phone-guidance.jpg).
+
+**Known limits, and where they are dealt with**
+- No businesses yet; the shopfronts are scenery (Phase 3). Few people about (Phase 10).
+- Some plain side walls and bare verges between buildings (Phase 2).
+- From the summit you see the valley, with no simplified far city yet (Phase 7). The verge steps down 5 m beside Falls Bridge (Phase 7).
+- Traffic gives way and queues but doesn't overtake or park (Phase 9).
+- Frame rate has only been measured with software rendering here; it needs a real phone and Mac. Up to 190 draw calls and 590k triangles in the busiest view (Phase 11).
+- Single player only; online rooms still use the original world (Phase 13).
+
+## Phase 2
+
+- [x] Four squares to stop in: Evening Square (fountain, café tables, busker), Old Town Square (well, five market stalls), Clock Corner and Print Court
+- [x] Six round corner buildings, 24 building designs with their own trades, no design next to itself; bay windows, stepped gables, roof terraces, outside stairs, painted walls
+- [x] Stone paving laid from wall to wall in both towns, stepped to follow the hills, with a border course round each square
+- [x] Lanes with hanging signs, washing lines, bulbs, planters, crates and café tables; warm windows and lamps at night
+- [x] People sitting, talking, browsing, serving and listening to the busker; more in the evening, fewer in the rain
+- [x] The fully dressed block is Print Court, between Harbour Street and Market Avenue (`?at=38,84,3`)
+
+**How it was checked** (`npm run test:valley`, new `town` part): stone never stands above a road or path at 127,498 points
+(closest 1.1 cm below) and always covers the land; every square can be walked right across; all 107 front doors can be walked up to;
+nobody stands inside a wall or off the ground. Then every drive, ride, walk and traffic test from Phase 1 again.
+Looked at by day, sunset, night and in rain, on desktop and phone.
+
+**Preview:** [Evening Square](phase2/1-evening-square.jpg), [Print Court at night](phase2/2-print-court-night.jpg),
+[Old Town Square](phase2/3-old-town-square.jpg), [Bakers' Row at night](phase2/4-bakers-row-night.jpg),
+[from above](phase2/5-squares-from-above.jpg), [in the rain](phase2/6-evening-square-rain.jpg), [on a phone](phase2/7-phone.jpg).
+
+**Known limits, and where they are dealt with**
+- The shops are still scenery; the real businesses move in during Phase 3.
+- People stay where they are; destinations and routines come in Phase 10.
+- Busiest view: about 250 draw calls and 700k triangles on desktop, 530k on a phone (Phase 11 has the performance pass).
+
+## Phase 3
+
+The 20 businesses are real now, and run in the valley with their own test save (`empire-valley-shops`). Same ids, prices,
+upgrades, staff, missions, prestige and pads as the original game; the code that runs them is shared, not copied.
+
+- [x] Every business has its own address, plot and building, in brick, timber, plaster, stone, tile, glass or iron, with raised lettering
+- [x] Patty Palace on the busy corner of Lantern Square, Polar Scoop on the beach, Sparkle Bay by the works and Turbo Fuel at the airport link,
+      fashion and electronics downtown, Starlight Cinema on Evening Square, Iron Tide Gym and The Gilded Key hotel by the water, Golden Crumb
+      in Bakers' Row, Fresh Basket by the homes on Orchard Road
+- [x] Buildings open up as you walk in, with walls low enough to see over; before you buy, the shop stands shuttered with its sign and pad
+- [x] Customers come along the real pavements; takeaway, drive-through, forecourt, wash, parking and delivery vehicles use the real roads
+- [x] Stairs you can climb, an upstairs room suited to each business, roof terraces and gardens, and seats that work
+- [x] The map lists every shop, shows what you own, and a tap gives directions to its door
+
+| Business | Where | | Business | Where |
+|---|---|---|---|---|
+| Patty Palace | 81, 82 | | Fresh Basket | 173, -71 |
+| Bean Scene | 12, 85 | | Polar Scoop | -133, 157 |
+| Crust & Co. | 45, 136 | | Iron Tide Gym | -108, 160 |
+| Golden Crumb | -73, 75 | | The Gilded Key (hotel) | 67, 157 |
+| Pearl Tea | 20, 55 | | Grand Arcade (mall) | 135, 143 |
+| Lucky Noodle | 33, 113 | | Sparkle Bay | 170, 140 |
+| Pixel Arcade | 117, 122 | | Turbo Fuel | 163, 13 |
+| Volt House (electronics) | 117, 95 | | Oak & Ember (furniture) | 162, 62 |
+| Thread & Co. (fashion) | 103, 137 | | Cogwell Works (factory) | 203, 103 |
+| Starlight Cinema | 88, 11 | | Northgate Logistics (warehouse) | 220, 71 |
+
+Use those with `?at=x,z`.
+
+**How it was checked** (`npm run test:valley`, new `shops` and `floors` parts): Patty Palace opened from an empty till, one pad at a
+time; all 20 businesses fitted out and watched for 100 seconds each, every one serving customers; every front door can be walked to; no
+building stands in a road; the map guides to a shop's door; the stairs of all 20 climbed to the roof and back down by steering.
+Looked at from the front, inside and upstairs, by day, sunset and night, on desktop and phone.
+
+**Original game compared with main** on a frozen copy: across-the-street, home, commercial, downtown, winter, upstairs, interface and
+save suites give the same results as main or one better. Main's own known failures are still there; nothing new fails.
+
+**Preview:** [Patty Palace](phase3/1-patty-palace-corner.jpg), [Starlight Cinema at night](phase3/2-starlight-cinema-night.jpg),
+[Golden Crumb in Old Town](phase3/3-golden-crumb-old-town.jpg), [Polar Scoop at sunset](phase3/4-polar-scoop-sunset.jpg),
+[inside Patty Palace](phase3/5-inside-patty-palace.jpg), [Turbo Fuel](phase3/6-turbo-fuel.jpg),
+[upstairs and on the roof](phase3/7-upstairs-and-roof.jpg), [on a phone](phase3/8-phone.jpg), [the city map](phase3/9-city-map.jpg).
+
+**Known limits, and where they are dealt with**
+- The airport business is not here yet: it opens with the terminal, runway and flights in Phase 8.
+- The first look at a building after an upgrade rebuilds it, which can cost a frame or two (Phase 11).
+- Busiest view with every shop open: about 360 draw calls and 760k triangles, measured with software rendering only (Phase 11).
+- No friends in the valley yet, so no friends upstairs either (Phase 13).
+
+## Phase 4
+
+Where people live. Your home from the original game stands on Park Road with its own save, and seven neighbourhoods have gardens
+that belong to somebody.
+
+- [x] Your home at 34.9, -76.7: the same 14 pads, prices and bonuses; front door, stairs, balcony, bed, sofa, pool to swim in, garage and house cars
+- [x] Seven neighbourhoods, each with its own fences, paths, gates and garden life: West Hill, Hill Road, Park Road, Orchard Road, the terrace,
+      Cape Road and the airfield cottages
+- [x] 89 homes with a gate, letterbox, path, front garden and a way round to the back
+- [x] Garages and drives with parked cars; steps where the door is above the garden; decks on posts where a hillside falls away
+- [x] Back gardens: pools, ponds, treehouses, swings, trampolines, greenhouses, vegetable beds, sheds, washing lines, hens, kennels, hives, firepits
+- [x] Five apartment houses by the park with balconies people use, entrance canopies and roof gardens
+- [x] Residents water, garden, swim, sit out, play and talk over the gate
+- [x] Woods and wild flowers keep out of gardens; back doors are glazed and lit at night
+
+**How it was checked** (`npm run test:valley`, new `home` and `gardens` parts): every piece of the home bought by standing on its pad;
+in, upstairs, to bed, on the sofa, into the pool and out, and a house car driven out to the road and back into the garage. For all 89 gardens:
+nothing reaches a road or pavement, every gate opens on to a clear way to the door, every drive meets the street, and 47 of the 48 back gardens
+with a side way can be walked round to (the last, at 189, -7, is a squeeze). In at a gate and out again by steering in all 12 streets.
+The full valley run (roads, land, town, driving, cycling, walking, traffic, shops, stairs, home, gardens, saves) passes on the finished Phase 4 tree.
+Looked at from the street, from above and from the gardens, by day, sunset and night, on desktop and phone.
+
+**Preview:** [Westway](phase4/1-westway.jpg), [West Hill](phase4/2-west-hill.jpg), [a treehouse and a deck](phase4/3-treehouse-and-deck.jpg),
+[a pool garden](phase4/4-pool-garden.jpg), [apartments](phase4/5-apartments.jpg), [gardens from above](phase4/6-gardens-from-above.jpg),
+[your home at sunset](phase4/7-your-home-sunset.jpg), [on a phone](phase4/8-phone.jpg).
+
+**Places to try:** `at=-190,-20,-2.2` Westway, `at=-223,20,2.6` Hill Road, `at=72,-22,0.6` Park Street apartments, `at=169,-26` a pool garden,
+`home&at=34.9,-76.7` your home, finished.
+
+**Known limits, and where they are dealt with**
+- Residents stay in their gardens at all hours (Phase 10 gives them a day).
+- Busiest residential view: 306 draw calls and 646k triangles, measured with software rendering only (Phase 11).
+- Friends cannot visit your home in the valley yet (Phase 13).
+
+## Phase 5
+
+The middle of the city slows down. Central Park has a pond, a playground, a rose garden and a bandstand, and the river has jetties,
+willows and tables over the water. There are 108 places to sit, and every one of them works.
+
+- [x] A pond with its own banks, a boathouse with a terrace, a jetty, water lilies, swans and a rowing boat that goes round
+- [x] A playground on real sand: slide, swings, see-saw, climbing frame, spring horses and sandcastles, with children who use them
+- [x] A walled rose garden, a bandstand with a guitarist, chess tables, a kite, painters and five picnic groups
+- [x] Willow Tables: outdoor dining on posts above the river, with a kitchen kiosk and strings of lights
+- [x] Four jetties with moored boats and people fishing; natural banks with reeds, lilies, rocks, weeping willows and two gravel beaches
+- [x] Benches that look over the water; walking loops round the pond and along both banks; the four road bridges and the footbridges between them
+- [x] Sit on any free bench, chair, rug, jetty or swing with F (or the button); push the stick to get up
+- [x] Ducks, swans, robins that hop away, butterflies and birds overhead
+- [x] Families go home at dusk and in the rain; the band plays on
+
+**How it was checked** (`npm run test:valley`, new `park` part): everything placed; every jetty, terrace and the bandstand can be walked on;
+nobody can walk into the pond or river; the pond stays inside its banks; 13 park and river paths are clear for their full width; all 108 seats
+sit down and stand up on clear ground; the playground empties at night and in rain. The full valley run found one gardener standing in a rose bed,
+now moved. Looked at by day, sunset and night, on desktop and phone.
+
+**Preview:** [the park from above](phase5/1-park-from-above.jpg), [pond and boathouse](phase5/2-pond-and-boathouse.jpg), [playground](phase5/3-playground.jpg),
+[Willow Tables](phase5/4-willow-tables.jpg), [rose garden](phase5/5-rose-garden.jpg), [bandstand at night](phase5/6-bandstand-night.jpg),
+[boathouse at night](phase5/7-boathouse-night.jpg), [on a phone](phase5/8-phone.jpg).
+
+**Places to try:** `at=14,-34,1.2` pond and boathouse, `at=-1,-16,3` playground, `at=27,4` rose garden, `at=-9,-46,3` bandstand,
+`at=-41,1,1&view=behind` Willow Tables.
+
+**Known limits, and where they are dealt with**
+- Birdsong, water and the guitar are wired up but have not been judged by ear.
+- The rowing boat cannot be taken out by the player.
+- Friends do not see you sitting in the park yet (Phase 13).
+
+## Phase 6
+
+The city meets the sea. Walk down the Beach Walk, out along a pier, round a working marina to the lighthouse, or straight into the water.
+
+- [x] A broad beach: parasols in loose rows with loungers and towels, painted huts, a lifeguard, volleyball, a surf school, sandcastles and an ice cream cart
+- [x] The Long Pier, 62 m, with steps down to the sand on both sides, a pavilion, benches and people fishing from the end
+- [x] Driftwood Café on its own deck, and a lookout terrace with telescopes, tables and steps to the sand
+- [x] Lantern Marina: a stone quay with stalls, tables and music, two floating walkways, boats that ride the water, a breakwater and a lighthouse whose beam turns at night
+- [x] Swimming in the sea: walk in until it is too deep to stand, swim out to the buoys, beneath the pier or to the raft, and dive from any pontoon with F
+- [x] A fishermen's beach with net sheds, creels and boats drawn up; a cove with a campfire after dark
+- [x] Yachts under sail far out, gulls that take off when approached, crabs, channel marks; the sound of waves close to the shore
+- [x] The Corniche joins it all, from the western cape over Harbour Bridge to the port, for cars, bicycles and walkers
+- [x] The city map draws the pier, the café, the quay, the pontoons and the breakwater
+
+**How it was checked** (`npm run test:valley`, new `coast` part): everything placed; 24 walks out over the water and back, to the pier head, every
+pontoon and the lighthouse; pushing at every edge of every deck in twelve directions never drops a walker in the sea; 24 swims from the sand,
+turned back at the buoys and walked out again; beneath the pier; 14 dives and climbs; the raft; 1.9 km of wandering swims with nobody lost or stuck;
+a game closed out at sea opens on the shore; 73 seats; the coast road and the Beach Walk clear from end to end; the beach empties in the rain.
+
+**Found and fixed on the way:** where the seabed shelves gently a walker was stopped before the water was deep enough to swim, and stuck at the edge;
+a set of loungers stood through the café deck; a planter stood across a gangway; three people stood inside things.
+
+**Preview:** [beach and pier](phase6/1-beach-and-pier.jpg), [parasols](phase6/2-parasols.jpg), [marina](phase6/3-marina.jpg), [swimming](phase6/4-sea-swim.jpg),
+[marina at night](phase6/5-marina-night.jpg), [campfire](phase6/6-campfire.jpg), [pier head](phase6/7-pier-head.jpg), [on a phone](phase6/8-phone.jpg).
+
+**Places to try:** `at=-150,196,0` beach, `at=-122,212,0&view=behind` pier, `at=-90,196,0` café, `at=72,190,0&view=behind` marina,
+`at=60,226,0&view=behind` pontoon, `at=69,251,0` lighthouse, `night&at=-214,197` campfire.
+
+**Known limits, and where they are dealt with**
+- Waves and gulls are wired up but have not been judged by ear.
+- Boats cannot be taken out by the player.
+- Wide views of the beach with the old town behind it reach 460 draw calls from a free camera, 335 in play (Phase 11).
+- Friends do not see you swimming yet (Phase 13).
+
+## Phase 7
+
+The road leaves the old mill, climbs through the forest, passes the village and the falls, and comes out at the top with the whole city below.
+
+- [x] A two-way mountain road with seven sharp bends, chevron boards, log guard rails over the drops and dry-stone walls where it cuts into the hill
+- [x] The summit lookout: rails, telescopes, a relief table of the valley, benches and a flag; the Cloud Hut with tables and a few parking spaces
+- [x] The view from it is the real city: the same buildings, park, river and sea, drawn in simple shapes far away, with the haze and drawing distance opening up as you climb
+- [x] Waterfalls beneath Falls Bridge, with a viewing stand, spray, rock and a rainbow on clear days
+- [x] Lantern Glade: a clearing in the forest with tents, logs round a campfire, lanterns and, after dark, fireflies
+- [x] Forest trails between the park, the glade, the village, the falls and the summit
+- [x] The hillside village: chalets on the slope, The Long Bell inn, a chapel that rings the hours, a well, beehives and a honey stall
+- [x] Deer, goats, rabbits and an owl; ferns, outcrops and butterflies
+
+**How it was checked** (`npm run test:valley`, new `mountain` part): 62,432 samples of every climbing road, edge to edge, with no land above the surface;
+nothing solid in a road; two cars meeting in each of the seven sharp bends; walkers pushed off every road edge can always get back; seven walks to the places above;
+30 seats; every place reachable both ways; animals off the roads; nobody inside anything; 148 of the city's own buildings drawn from the summit.
+
+**Found and fixed on the way:** land 8 mm above the outer edge of the pavement on one bend; two villagers standing in a light post;
+lamps through the lookout's rail; the camp's guitarist standing in a log; single pieces of wall with nothing either side.
+
+**The full run after Phase 7** passed in every part but one, after six faults it found in the first try were fixed (two short grades, a strip of land by the falls,
+a villager and a camper standing in things, a cyclist stuck on the village steps, and a car wash that served nobody because its lot was too tight).
+The Petrol station, car wash and mall now stand a little differently for the same reason, and every plot is checked for clearance.
+
+**Cars leaving a shop could wait for minutes** when the road outside was busy. The new `jams` part runs seven shops with vehicles for twelve minutes each.
+Cars on the road now let one in, a claim on the junction is not dropped while traffic is still clearing, and a shop with a line of cars waiting to leave sends for no more.
+Two whole runs pass, the longest wait in a yard being 44 s, and so do soaks of 4,000 s at each of six shops; before, waits passed 400 s.
+
+**Phase 6's full run, corrected:** it reported one failure, because the park check had started testing the new coast decks as well, and then stopped on a
+page that did not load, before Coast and Saves had run. The check was corrected and both parts were run afterwards and pass. Each part of the test now has a browser of its own.
+
+**Preview:** [the summit](phase7/1-summit-view.jpg), [the falls](phase7/2-falls.jpg), [Lantern Glade at night](phase7/3-lantern-glade-night.jpg),
+[village green](phase7/4-village-green.jpg), [the village at night](phase7/5-village-night.jpg), [a hairpin](phase7/6-hairpin.jpg),
+[the falls stand, as played](phase7/7-falls-stand.jpg), [on a phone](phase7/8-phone.jpg).
+
+**Places to try:** `at=-58,-274,0&view=behind` summit, `at=-54,-288,2.9` Cloud Hut, `at=-1.5,-252,2.7&view=behind` falls stand,
+`night&at=-51.5,-151,-0.5&view=behind` Lantern Glade, `at=161,-114,3.1&view=behind` village green.
+
+**Known limits, and where they are dealt with**
+- The falls and the chapel bell are wired up but have not been judged by ear.
+- The summit view reaches about 390 draw calls and 730k triangles at desktop size (Phase 11).
+- Nothing falls from the sky as snow yet at the top (Phase 11).
+
+## Phase 8
+
+The east side works for a living: planes come and go, a little train runs into the hills, and the port loads lorries.
+
+- [x] **Skyline Court and the airport.** The terminal stands on its own court with the airfield behind it: apron, taxiways, a runway to the sea, a control tower, a hangar and a fence. The airliner taxis, takes off and lands on one path, and the little red plane flies a separate circuit over the hills
+- [x] **Fly away on holiday from the valley.** Walk to Gate 01, board, watch the take-off from outside the plane, land, walk about abroad and fly home. Reloading while away puts the player back at the gate
+- [x] **A railway.** Airport Station and Westgate Halt, each on its own short line with a platform, shelter, benches and lamps. The same steam train serves both, by way of a tunnel under the mountains, and the player can ride it
+- [x] **Harbour Wharf.** A travelling crane lifts boxes between a moored cargo ship and flatbed lorries, one at a time. The lorries come in off the road, stop under the crane, and leave with a different load
+- [x] **Warehouse, timber yard and workshops**: stacked goods and loading doors, sawn timber drying in the open, and a joinery and a cooperage on Joiner's Passage
+- [x] Traffic on the road lets a lorry out and is never cut up by it; street lamps keep clear of the lorries' way
+- [x] **Every shop is brighter inside by day**, no rain falls indoors, and every roof opens fully in the overhead view
+
+**How it was checked** (`npm run test:valley`, new `airport`, `rail` and `port` parts): the gate is a 69 m walk from the road; the plane stays clear of the ground and never snaps round;
+a whole holiday there and back; both platforms reached on foot from the road (34 m and 56 m); a ride each way with no jump except inside the tunnel;
+four lorries in, loaded or emptied, and out again, each stopping within 12 cm of its mark and never blocked; no box appears or disappears; the crane never lowers a load on the player.
+A new check in `floors` opens all 21 buildings from above and looks for anything still hanging over the rooms.
+
+**Found and fixed on the way:** the terminal floor stood 86 cm above the airfield; the plane snapped round by 12 degrees as it was pushed back; a lorry drove through a street lamp;
+the sheet under several roofs that hid rooms from the overhead camera; the airport's own phone layout pushing the menu under the car buttons; M opened the city map but could not close it.
+
+**Preview:** [the airfield](phase8/1-airfield.jpg), [Skyline Court](phase8/2-skyline-court.jpg), [Airport Station](phase8/3-airport-station.jpg),
+[Westgate Halt](phase8/4-westgate-halt.jpg), [Harbour Wharf](phase8/5-harbour-wharf.jpg), [the wharf at night](phase8/6-wharf-night.jpg),
+[inside the terminal](phase8/7-terminal.jpg), [by Gate 01 on a phone](phase8/8-phone.jpg).
+
+**Places to try:** `at=258,25,1.57` Skyline Court, `own=all&cash=90000000000000&at=253,69.5,1.57` the gate, `at=255,8,3&view=behind` Airport Station,
+`at=-280.4,-10,3&view=behind` Westgate Halt, `at=238,184,-1.57&view=behind` Harbour Wharf, `at=245,110` warehouse, `at=245,130` timber yard, `at=150,118` Joiner's Passage.
+
+**Known limits, and where they are dealt with**
+- The train, the crane and the aircraft have not been judged by ear.
+- The cargo ship stays moored; it does not sail in and out.
+- The overview from out at sea reaches about 420 draw calls and 860k triangles at desktop size (Phase 11).
+
+**Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),
+`home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
+**Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, M map, C camera, V rear zoom,
+G rides, J missions, U upgrades, H staff, P settings.

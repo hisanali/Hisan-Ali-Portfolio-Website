@@ -433,6 +433,24 @@ over it. Saves are now tied to a game id instead of compared by play time.
 - Shops across the road in Commercial Street, Downtown and the districts beyond.
 - More things to do yourself, like the claw machine: a photo booth, a shooting gallery.
 
+## The world rebuild (in progress)
+
+A compact river valley to explore, built phase by phase behind `?world=valley` in the dev server.
+
+- Phase 1 (done): the master plan, 44 connected roads and 19 paths, four road bridges, traffic,
+  walking, cycling, driving, the map and directions.
+- Phase 2 (done): Downtown and Old Town with four squares, lanes, round corner buildings, stone
+  paving, shop signs, night life and people about.
+- Phase 3 (done): the 20 businesses, each with its own building, address, customers, vehicles,
+  staff, stairs, upstairs room and roof.
+- Phase 4 (done): your home, seven neighbourhoods, gardens, garages, pools and apartment houses.
+- Phase 5 (done): Central Park with its pond, playground, rose garden and bandstand; river banks,
+  jetties, outdoor dining and 108 seats that work.
+- Phase 6 (done): the broad beach, the Long Pier, Lantern Marina and its lighthouse, the coast road, and swimming in the sea.
+- Phase 7 (done): the mountain road, waterfalls, forest trails, Lantern Glade, the hillside village and the summit view over the real city.
+- Phase 8 (done): the airport and its holidays, a railway with two stations, Harbour Wharf with its crane and lorries, a warehouse, a timber yard and workshops.
+- Phases 9 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling

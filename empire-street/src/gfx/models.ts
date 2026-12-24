@@ -264,6 +264,20 @@ export function truckMesh(color: number): THREE.Mesh {
   return m;
 }
 
+/** The same cab with an open bed behind it, for a container. Faces +z; the bed is 0.86 above the road. */
+const flatbeds = new Map<number, THREE.Mesh>();
+export function flatbedMesh(color: number): THREE.Mesh {
+  const made = flatbeds.get(color); if (made) return made.clone();
+  const b = new Builder();
+  b.box(2.1, 0.16, 4.95, 0x6e5642, 0, 0.7, -0.92); b.box(2.24, 0.14, 5, 0x30333d, 0, 0.58, -0.92, { r: 0.04 });
+  for (const side of [-1, 1]) { b.box(0.08, 0.2, 5.0, color, side * 1.12, 0.6, -0.92, { r: 0.02 }); for (const z of [-3.2, 1.36]) b.box(0.2, 0.12, 0.2, 0xe0b45a, side * 0.98, 0.78, z); b.box(0.24, 0.36, 1.1, 0x464041, side, 0.36, 0.2, { r: 0.08 }); b.box(0.3, 0.16, 0.06, 0xe5484d, side * 0.85, 0.66, -3.43, { r: 0.03 }); b.box(0.19, 0.38, 0.18, 0x273745, side * 1.16, 1.64, 2.89, { r: 0.06 }); }
+  runningGear(b, color, 1.19, 0.42, [-2.79, -1.89, 2.55], true);
+  b.box(2.2, 1.9, 1.6, color, 0, 0.55, 2.4, { r: 0.18 }); b.box(2.0, 0.3, 1.2, color, 0, 2.38, 2.3, { r: 0.14 });
+  b.box(2.0, 0.7, 0.08, 0x2a3a4c, 0, 1.55, 3.2, { r: 0.03 }); b.box(2.24, 0.62, 0.9, 0x2a3a4c, 0, 1.55, 2.5, { r: 0.04 }); b.box(2.24, 0.13, 0.45, 0xffedc2, 0, 2.256, 3.058, { r: 0.06 });
+  b.box(2.17, 0.15, 0.2, 0xe0d9c6, 0, 0.497, 3.218, { r: 0.07 }); grille(b, 3.234, 1.081, 1.081, 0.789, true); headlamps(b, 0.783, 1.013, 3.232, 0.202); b.cyl(0.07, 0.07, 1.5, 0x9aa4b0, -0.95, 1.2, 1.5, { seg: 7 });
+  const m = b.mesh(MAT.solid, true), shadow = carGroundShadow(); shadow.scale.set(1.29, 1, 1.79); m.add(shadow); flatbeds.set(color, m); return m.clone();
+}
+
 let forkliftGeo: THREE.BufferGeometry | null = null;
 
 /** A small forklift with an overhead guard; the forks stick out at +z. */

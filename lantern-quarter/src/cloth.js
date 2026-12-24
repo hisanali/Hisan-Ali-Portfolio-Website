@@ -20,6 +20,7 @@ function taps(g, n, w) { const c = clamp(Math.round(g), 0, n - 1), t = g - c; w[
  * `core` is the first Skirt joint. Returns what every wearer of this garment shares.
  */
 export function readCloth(geo, core, cols, rows, like, flare = 0) {
+  if (like) ({ cols, rows } = like); // a simpler cut of the same garment hangs on the same sheet
   const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, n = P.count, sk = new Float32Array(n), ix = geo.index.array;
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (J.getComponent(i, k) >= core) { sk[i] += W.getComponent(i, k); J.setComponent(i, k, 0); } // the pelvis carries it until the cloth takes over
   // weld, then unwrap the angle round the hips along the surface, so an overlapping front stays two layers

@@ -99,10 +99,7 @@ export class DepartureBoard {
   }
 }
 
-export function terminalFitout(group: THREE.Group, board: DepartureBoard, theme: ThemeDef) {
-  const b = new Builder(),
-    lights = new NightBuilder(),
-    glow = new Builder();
+function terminalFrontage(group: THREE.Group, b: Builder, lights: NightBuilder, glow: Builder) {
   // Folded enamel marquees flank the central departures sign. Keep the apron sightline open.
   for(const side of [-1,1]){
     for(let i=0;i<4;i++){
@@ -153,6 +150,14 @@ export function terminalFitout(group: THREE.Group, board: DepartureBoard, theme:
   b.box(2.61, 0.43, 0.095, navy, 20, 2.465, 0.885, { r: 0.04 });
   for (const side of [-1, 1]) b.box(0.04, 0.29, 0.05, brass, 20 + side * 0.96, 2.77, 0.86);
   group.add(label);
+}
+
+/** The rooms of the terminal. `frontage` adds the signs and canopies that hang on its street front. */
+export function terminalFitout(group: THREE.Group, board: DepartureBoard, theme: ThemeDef, frontage = true) {
+  const b = new Builder(),
+    lights = new NightBuilder(),
+    glow = new Builder();
+  if (frontage) terminalFrontage(group, b, lights, glow);
   // A narrow brass and teal inlay guides passengers through the centre aisle towards Gate 01.
   b.box(0.18, 0.009, 7.46, teal, 20, 0.026, -4.31);
   b.box(5.93, 0.009, 0.18, teal, 22.89, 0.026, -7.95);

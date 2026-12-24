@@ -80,7 +80,7 @@ export class Home {
   version = 0;
 
   private root = new THREE.Group();
-  private groups = {
+  protected groups = {
     always: new THREE.Group(),
     groundCut: new THREE.Group(),
     groundStub: new THREE.Group(),
@@ -90,9 +90,9 @@ export class Home {
     upperStub: new THREE.Group(),
     roof: new THREE.Group(),
   };
-  private pads: HomePad[] = [];
+  protected pads: HomePad[] = [];
   private wet = new WeakSet<Player>();
-  private view = '';
+  protected view = '';
   private garage?: HomeGarage;
   get garageRevealed() { return this.garage?.revealed ?? false; }
   private entry?: THREE.Mesh;
@@ -107,11 +107,11 @@ export class Home {
     }
   }
 
-  private bedroomWall?: THREE.Mesh;
+  protected bedroomWall?: THREE.Mesh;
   private quilt?: DoubleBedQuilt;
-  private bathroomWall?: THREE.Mesh;
+  protected bathroomWall?: THREE.Mesh;
 
-  constructor(private ctx: HomeCtx) {
+  constructor(protected ctx: HomeCtx) {
     for (const g of Object.values(this.groups)) this.root.add(g);
     ctx.stage.scene.add(this.root);
     this.rebuild();
@@ -243,10 +243,15 @@ export class Home {
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
     if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
     else if (this.level === 'upper') pl.y = HOME.storey;
-    else pl.y = pl.x>=620?-.12:ridgeHeight(pl.x,pl.z) + bridgeRise(pl.x,pl.z) + (pl.x<westEdge+20?-.03:pl.z > 0 || (pl.x>=-61 && pl.x<=477 && pl.z>=-34 && pl.z< -13) ? vehicleGround(pl.z) : 0);
+    else this.ontoGround(pl);
   }
 
-  private updateView() {
+  /** Rest the player on whatever ground the home stands on. */
+  protected ontoGround(pl: Player) {
+    pl.y = pl.x>=620?-.12:ridgeHeight(pl.x,pl.z) + bridgeRise(pl.x,pl.z) + (pl.x<westEdge+20?-.03:pl.z > 0 || (pl.x>=-61 && pl.x<=477 && pl.z>=-34 && pl.z< -13) ? vehicleGround(pl.z) : 0);
+  }
+
+  protected updateView() {
     const inside = this.inside();
     const up = this.ctx.player.y > HOME.storey * 0.6;
     const view = !inside ? 'out' : up ? 'up' : 'down';
@@ -362,7 +367,7 @@ export class Home {
 
   // ---- building the scene -----------------------------------------------------------------------
 
-  private rebuild() {
+  protected rebuild() {
     for (const g of Object.values(this.groups)) {
       for (const c of [...g.children]) { disposeObject(c); c.removeFromParent(); }
     }

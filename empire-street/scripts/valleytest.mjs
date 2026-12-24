@@ -1,0 +1,876 @@
+// The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park coast mountain airport rail port save)
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'save'], odd = only.filter(a => !PARTS.includes(a));
+// A name that matches nothing would otherwise run nothing, and pass.
+assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
+// Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
+const browsers = new Set(), newPage = async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); browsers.add(b);
+  const page = await b.newPage({ viewport: { width: 480, height: 300 } }); page.on('close', () => { browsers.delete(b); b.close(); }); return page;
+};
+const problems = [], errors = [];
+const want = n => !only.length || only.includes(n);
+const check = (ok, text) => { console.log(`${ok ? '  ok  ' : ' FAIL '} ${text}`); if (!ok) problems.push(text); };
+const open = async (query = '') => {
+  const page = await newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' || /NaN/.test(m.text())) errors.push(m.text()); });
+  await page.goto(new URL('?world=valley&fresh&day' + query, url).href, { timeout: 120000 });
+  await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+  // The tests step the game themselves, so the drawn loop only idles.
+  await page.evaluate(() => { const v = __valley; v.stop(); v.input.update = () => {}; v.persist = () => {}; });
+  return page;
+};
+/** Page helpers: let time pass, stand somewhere, and walk by steering, as a thumb would, to a point in a shop's own frame. */
+const steer = () => {
+  const v = __valley; let go = null;
+  v.input.update = () => { v.input.x = v.input.y = 0; if (!go) return; const Y = v.stage.yaw, [x, z] = go; v.input.x = x * Math.cos(Y) - z * Math.sin(Y); v.input.y = -x * Math.sin(Y) - z * Math.cos(Y); };
+  window.sim = t => { for (let i = 0; i < t * 30; i++) v.advance(1 / 30); };
+  window.put = (x, z) => { Object.assign(v.player, { x, z, vx: 0, vz: 0, sitting: false }); v.lastGood.x = x; v.lastGood.z = z; };
+  window.walk = (lot, x, z, t = 9, near = 0.16) => {
+    const o = lot.place.toWorld({ x: 0, z: 0 });
+    for (let i = 0; i < t * 30; i++) {
+      const q = lot.place.toLocal(v.player), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < near) break;
+      const w = lot.place.toWorld({ x: dx / d, z: dz / d }); go = [w.x - o.x, w.z - o.z]; v.advance(1 / 30); if (i % 10 === 0) v.draw(1 / 30, 33);
+    }
+    go = null; sim(0.2); return +(v.player.y - lot.floor).toFixed(2);
+  };
+};
+
+try {
+  if (want('plan')) {
+    console.log('Plan');
+    const page = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const { net } = __valley, out = { lanes: [], grades: [], ends: [], turns: [], dead: [], cut: [], cross: [], heights: [], kinds: {} };
+      const roads = net.edges.filter(e => !e.foot);
+      const wide = { avenue: 2.35, street: 1.9, lane: 1.9, road: 1.9 };
+      for (const e of net.edges) {
+        out.kinds[e.kind] = Math.round((out.kinds[e.kind] ?? 0) + e.length);
+        // A 1.9 m vehicle in its lane clears both the kerb and the middle of the road.
+        if (!e.foot && (e.spec.lane + 0.95 > e.hw + 0.02 || e.spec.lane - 0.95 < -0.02)) out.lanes.push(`${e.key} lane ${e.spec.lane} of ${e.hw}`);
+        for (let i = 1; i < e.n; i++) { const g = Math.abs(e.y[i] - e.y[i - 1]) / e.step; if (g > e.spec.maxGrade + 0.002) { out.grades.push(`${e.key} ${g.toFixed(3)}`); break; } }
+        for (const [id, s] of [[e.a, 0], [e.b, e.length]]) {
+          const j = net.junctions.get(id), f = net.frame(e, s, 0);
+          if (!j) { if (!net.landings.some(l => l.node === id)) out.ends.push(`${e.key}: nothing at ${id}`); continue; }
+          if (Math.hypot(f.x - j.node[0], f.z - j.node[1]) > 0.6) out.ends.push(`${e.key} stops ${Math.hypot(f.x - j.node[0], f.z - j.node[1]).toFixed(1)} m from ${id}`);
+          const m = net.frame(e, id === e.a ? e.t0 : e.t1, 0);
+          if (Math.abs(m.y - j.y) > 0.03) out.heights.push(`${e.key} meets ${id} ${(m.y - j.y).toFixed(2)} m out`);
+        }
+      }
+      // Every landing of a path on a road is level with that road.
+      for (const l of net.landings) { const f = net.frame(l.edge, l.s, 0), j = net.junctions.get(l.node); if (j && Math.abs(j.y - f.y) > 0.6) out.heights.push(`${l.node} lands ${(j.y - f.y).toFixed(2)} m out`); }
+      for (const e of net.edges) if (e.foot) for (let s = e.t0; s <= e.t1; s += 0.5) { const f = net.frame(e, s, 0), h = net.query(f.x, f.z, true); if (h && h.kerb < -0.1 && Math.abs(h.y - f.y) < 3) { out.cross.push(`${e.key} runs into ${h.edge?.key ?? h.junction.id}`); break; } }
+      // Turns, swept with the longest vehicle allowed on that road.
+      for (const j of net.junctions.values()) {
+        if (j.foot) continue;
+        const arms = j.arms.filter(a => !a.edge.foot);
+        if (arms.length < 2) out.dead.push(j.id);
+        if (arms.length > 1 && !(net.query(j.x, j.z, true)?.kerb < -0.5)) out.turns.push(`${j.id}: its middle is off the carriageway`);
+        for (const from of arms) for (const to of arms) {
+          if (from === to) continue;
+          const t = __valley.traffic.turnFor(j, from, to), n = t.line.length / 2, half = from.edge.kind === 'lane' || to.edge.kind === 'lane' ? 1.86 : 2.6;
+          let radius = Infinity, over = 0;
+          for (let i = 1; i < n - 1; i++) {
+            const [ax, az, bx, bz, cx, cz] = t.line.slice(i * 2 - 2, i * 2 + 4), a = Math.atan2(bx - ax, bz - az), b = Math.atan2(cx - bx, cz - bz), d = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+            radius = Math.min(radius, Math.hypot(cx - bx, cz - bz) / Math.max(1e-4, d));
+            const s = Math.sin((a + b) / 2), c = Math.cos((a + b) / 2);
+            for (const v of [-half * 0.75, 0, half * 0.75]) for (const u of [-0.9, 0.9]) { const h = net.query(bx + s * v + c * u, bz + c * v - s * u, true); over = Math.max(over, h ? h.kerb : 9); }
+          }
+          if (radius < 3 || over > 0.35) out.turns.push(`${j.id}: ${from.edge.key} to ${to.edge.key}, radius ${radius.toFixed(1)}, over the kerb ${over.toFixed(2)}`);
+        }
+      }
+      // Two separate approaches: closing any one road never cuts off a junction.
+      const nodes = [...net.junctions.values()].filter(j => !j.foot).map(j => j.id);
+      for (const shut of roads) {
+        const seen = new Set([nodes[0]]), q = [nodes[0]];
+        while (q.length) { const id = q.pop(); for (const e of roads) if (e !== shut && (e.a === id || e.b === id)) { const o = e.a === id ? e.b : e.a; if (!seen.has(o)) { seen.add(o); q.push(o); } } }
+        if (seen.size < nodes.length) out.cut.push(`${shut.key} cuts off ${nodes.filter(n => !seen.has(n))}`);
+      }
+      out.count = [roads.length, net.edges.length - roads.length, nodes.length, Math.round(net.edges.reduce((n, e) => n + e.length, 0))];
+      out.bridges = net.edges.filter(e => e.span).map(e => `${e.name} (${e.span.style})`);
+      return out;
+    });
+    console.log(`      ${r.count[0]} roads, ${r.count[1]} paths, ${r.count[2]} road junctions, ${r.count[3]} m in all`, JSON.stringify(r.kinds));
+    console.log('      bridges:', r.bridges.join(', '));
+    check(!r.lanes.length, `every lane holds a 1.9 m vehicle ${r.lanes}`);
+    check(!r.grades.length, `every slope is within its limit ${r.grades}`);
+    check(!r.ends.length, `every road and path ends at a junction or a landing ${r.ends}`);
+    check(!r.heights.length, `every end is level with what it meets ${r.heights}`);
+    check(!r.cross.length, `no path runs into a carriageway ${r.cross}`);
+    check(!r.turns.length, `every junction turn is drivable\n        ${r.turns.join('\n        ')}`);
+    check(!r.dead.length, `no road simply stops ${r.dead}`);
+    check(!r.cut.length, `every junction has at least two separate approaches ${r.cut}`);
+    await page.close();
+  }
+
+  if (want('land')) {
+    console.log('Land');
+    const page = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const { net, terrain, scenery } = __valley, bad = []; let worst = -9, where = '', n = 0;
+      for (const e of net.edges) for (let s = e.t0; s <= e.t1; s += 0.7) for (let l = -e.left; l <= e.right + 0.01; l += 0.45) {
+        const f = net.frame(e, s, l), over = terrain.meshHeight(f.x, f.z) - f.y; n++;
+        if (over > worst) { worst = over; where = `${e.key} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}`; }
+      }
+      for (const j of net.junctions.values()) for (let x = -j.radius; x <= j.radius; x += 0.5) for (let z = -j.radius; z <= j.radius; z += 0.5) {
+        const h = net.query(j.x + x, j.z + z); if (h?.junction !== j || h.d > 0) continue;
+        const over = terrain.meshHeight(j.x + x, j.z + z) - j.y; n++;
+        if (over > worst) { worst = over; where = `junction ${j.id}`; }
+      }
+      // Nothing solid stands on a carriageway, a pavement's clear strip or a path.
+      const seen = new Set();
+      for (const e of net.edges) for (let s = e.t0 + 1; s <= e.t1 - 1; s += 1) {
+        const c = net.frame(e, s, 0);
+        for (const o of scenery.solids.near(c.x, c.z, 9)) {
+          if (seen.has(o)) continue;
+          for (let l = -e.hw + 0.1; l <= e.hw - 0.1; l += 0.5) {
+            const x = c.x - c.tz * l - o.x, z = c.z + c.tx * l - o.z, u = x * o.c - z * o.s, v = x * o.s + z * o.c;
+            if (Math.abs(u) < o.hw && Math.abs(v) < o.hd) { seen.add(o); bad.push(`${e.key} s${s | 0} (${c.x | 0},${c.z | 0}) ${o.hw.toFixed(1)}x${o.hd.toFixed(1)}`); break; }
+          }
+        }
+      }
+      // Nor does the edge of a business's plot, where its walls are.
+      const near = [];
+      for (const l of terrain.lots.plots) {
+        let least = 9, at = ''; const r = l.rect, id = l.def?.id ?? 'home';
+        for (let x = r.x0; x <= r.x1 + 0.01; x += 0.5) for (let z = r.z0; z <= r.z1 - 1.2; z += 0.5) {
+          if (x > r.x0 + 0.4 && x < r.x1 - 0.4 && z > r.z0 + 0.4) continue;
+          const p = l.place.toWorld({ x, z }), q = net.query(p.x, p.z); if (q && q.d < least) { least = q.d; at = `${id} ${q.d.toFixed(2)} m at ${p.x | 0},${p.z | 0}`; }
+        }
+        if (least < 0.25) near.push(at);
+      }
+      return { worst, where, n, bad, near };
+    });
+    check(!r.near.length, `every business stays inside its own plot, clear of the pavements ${r.near}`);
+    check(r.worst < 0.01, `no land shows through any road, pavement or path: ${r.n} samples, closest ${(-r.worst * 100).toFixed(1)} cm below (${r.where})`);
+    check(!r.bad.length, `nothing solid stands in a carriageway or path ${r.bad.slice(0, 12).join('; ')} ${r.bad.length}`);
+    await page.close();
+  }
+
+  // One traveller, three ways. The line covers the network in both directions; no step may jump.
+  if (want('town')) {
+    console.log('Downtown and Old Town');
+    const page = await open('&quiet');
+    const r = await page.evaluate(async () => {
+      const { PLAZAS, TOWNS } = await import('/src/valley/plan.ts'), { polyDistance } = await import('/src/valley/paving.ts'), { doorway } = await import('/src/valley/buildings.ts');
+      const { net, terrain, scenery: s } = __valley, paving = terrain.paving, out = { proud: -9, thin: 9, n: 0, thinAt: '', proudAt: '', crowd: [], squares: [], doors: [], doorsTried: 0, stuck: [], floats: [], twins: [], kinds: 0 };
+      const body = 0.3, step = 0.3, W = 1200, key = (i, j) => i * W + j, X = -190, Z = -60;
+      const dry = (x, z) => !s.solids.near(x, z, 1).some(o => { const dx = x - o.x, dz = z - o.z, u = Math.abs(dx * o.c - dz * o.s) - o.hw, v = Math.abs(dx * o.s + dz * o.c) - o.hd; return Math.hypot(Math.max(0, u), Math.max(0, v)) < body && u < body && v < body; });
+      for (const town of TOWNS) {
+        const xs = town.poly.map(p => p[0]), zs = town.poly.map(p => p[1]);
+        for (let x = Math.min(...xs) - 5; x < Math.max(...xs) + 5; x += 0.37) for (let z = Math.min(...zs) - 35; z < Math.max(...zs) + 5; z += 0.37) {
+          const h = paving.height(x, z); if (h === undefined) continue;
+          const hit = net.query(x, z), land = terrain.landHeight(x, z); out.n++;
+          if (hit && hit.d < -0.02 && !hit.span) { const over = h - hit.y; if (over > out.proud) { out.proud = over; out.proudAt = x.toFixed(0) + ',' + z.toFixed(0); } }
+          else if ((!hit || hit.d > 0.3) && h - land < out.thin) { out.thin = h - land; out.thinAt = x.toFixed(0) + ',' + z.toFixed(0); }
+        }
+      }
+      // Walk outward from a pavement in each town over everything a person could stand on.
+      const reached = new Set(), queue = [];
+      for (const [x, z] of [[66, 47], [-120, 50.9], [240, 24]]) { const i = Math.round((x - X) / step), j = Math.round((z - Z) / step); reached.add(key(i, j)); queue.push([i, j]); }
+      while (queue.length) {
+        const [i, j] = queue.pop();
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, k = key(p, q); if (p < 0 || q < 0 || p > 1599 || q > W - 1 || reached.has(k)) continue; const x = X + p * step, z = Z + q * step; if (z > 176 || !dry(x, z)) continue; reached.add(k); queue.push([p, q]); }
+      }
+      const near = (x, z, r) => { const n = Math.ceil(r / step), i = Math.round((x - X) / step), j = Math.round((z - Z) / step); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (reached.has(key(i + a, j + b))) return true; return false; };
+      for (const p of PLAZAS) {
+        for (const o of s.lots) if (Math.hypot(o.x - p.cx, o.z - p.cz) > 3 && polyDistance(p.poly, o.x, o.z) < 1) out.crowd.push(p.key + ' ' + o.x.toFixed(0) + ',' + o.z.toFixed(0));
+        let open = 0, got = 0;
+        for (let x = p.cx - 30; x < p.cx + 30; x += 0.6) for (let z = p.cz - 30; z < p.cz + 30; z += 0.6) if (polyDistance(p.poly, x, z) < -0.5 && dry(x, z)) { open++; if (near(x, z, 0.3)) got++; }
+        out.squares.push([p.key, open, got / open]);
+      }
+      const inTown = (x, z) => TOWNS.some(t => polyDistance(t.poly, x, z) < 0) || PLAZAS.some(p => polyDistance(p.poly, x, z) < 6);
+      for (const { o, h, ry } of s.shops) { if (!inTown(o.x, o.z)) continue; out.doorsTried++; const u = doorway(h).x, v = h.d / 2 + (h.ground === 'arcade' ? 1.2 : 0.75), x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c; if (!near(x, z, 0.5)) out.doors.push(x.toFixed(0) + ',' + z.toFixed(0)); }
+      // Some people belong on something: a swing, a rug, a boat, or a jetty with their legs over the edge.
+      const aloft = new Set(['swing', 'seesaw', 'slide', 'row', 'ride', 'bathe', 'float']), on = new Set([...aloft, 'picnic', 'dig', 'fish', 'sun']);
+      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z) - (p.doing === 'fish' ? 0.43 : 0); if ((p.doing === 'bathe' || p.doing === 'float') ? y - p.y > 0.02 || terrain.water(p.x, p.z) < 0.7 : !aloft.has(p.doing) && Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !on.has(p.doing) && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
+      // The same design never stands next door to itself.
+      for (const a of s.shops) for (const b of s.shops) if (a !== b && a.kind === b.kind && a.h.style !== 'works' && a.h.style !== 'home' && inTown(a.o.x, a.o.z) && Math.hypot(a.o.x - b.o.x, a.o.z - b.o.z) < (a.h.w + b.h.w) / 2 + 2) out.twins.push(a.kind + ' ' + a.o.x.toFixed(0) + ',' + a.o.z.toFixed(0));
+      out.kinds = new Set(s.shops.filter(q => inTown(q.o.x, q.o.z)).map(q => q.kind)).size;
+      return out;
+    });
+    check(r.proud < 0, `no paving stands above a road, pavement or path: ${r.n} samples, closest ${(-r.proud * 100).toFixed(1)} cm below (${r.proudAt})`);
+    check(r.thin > 0.002, `paving always covers the land: thinnest ${(r.thin * 100).toFixed(1)} cm (${r.thinAt})`);
+    check(!r.crowd.length, `no building stands in a square ${r.crowd}`);
+    for (const [name, n, got] of r.squares) check(n > 200 && got > 0.985, `${name} square is open to walk through: ${(got * 100).toFixed(1)}% of ${n} spots reached from the street`);
+    check(r.doorsTried > 60 && !r.doors.length, `all ${r.doorsTried} front doors can be walked up to ${r.doors.join(' ')}`);
+    check(!r.stuck.length, `nobody stands inside anything ${r.stuck.join('; ')}`);
+    check(!r.floats.length, `everybody is on the ground ${r.floats.join('; ')}`);
+    check(!r.twins.length && r.kinds >= 18, `${r.kinds} building designs, never the same one twice in a row ${r.twins}`);
+    await page.close();
+  }
+
+  const travel = mode => page => page.evaluate(mode => {
+    const v = __valley, { net, player: p, car } = v, dt = 1 / 30, drive = mode === 'drive';
+    const edges = net.edges.filter(e => drive ? !e.foot : mode === 'ride' ? e.kind !== 'trail' : true);
+    // A tour that uses every edge both ways: go on to an unused direction, else to the nearest one.
+    const left = new Set(edges.flatMap(e => [e.key + '+', e.key + '-'])), tour = [];
+    const jump = new Map();   // path landings join the road they meet
+    for (const l of net.landings) { const e = l.edge; for (const [n, s] of [[e.a, 0], [e.b, e.length]]) { (jump.get(l.node) ?? jump.set(l.node, []).get(l.node)).push([n, e, l.s, s]); (jump.get(n) ?? jump.set(n, []).get(n)).push([l.node, e, s, l.s]); } }
+    const exits = id => [...edges.filter(e => e.a === id).map(e => [e.b, e, 0, e.length]), ...edges.filter(e => e.b === id).map(e => [e.a, e, e.length, 0]), ...(drive ? [] : jump.get(id) ?? [])];
+    let at = 'bridge', came = null;
+    const whole = ([, e, a, b]) => a === 0 && b === e.length ? e.key + '+' : a === e.length && b === 0 ? e.key + '-' : '';
+    while (left.size) {
+      const q = [[at, came, []]], seen = new Set(); let found = null;
+      while (q.length && !found) {
+        const [id, last, way] = q.shift();
+        for (const x of exits(id)) {
+          if (x[1] === last && way.length + tour.length && !(net.junctions.get(id)?.arms.length < 2)) continue;
+          const next = [...way, x]; if (left.has(whole(x))) { found = next; break; }
+          const k = x[0] + '|' + x[1].key + x[2]; if (!seen.has(k)) { seen.add(k); q.push([x[0], x[1], next]); }
+        }
+      }
+      if (!found) break;
+      for (const x of found) { tour.push(x); left.delete(whole(x)); at = x[0]; came = x[1]; }
+    }
+    const line = [];
+    for (const [n, [, e, a, b]] of tour.entries()) {
+      // From one road into the next, a cyclist rides round the corner as a car does, not straight over the pavement.
+      const [last, was, , end] = tour[n - 1] ?? [];
+      if (mode === 'ride' && was && !was.foot && !e.foot && (end === 0 || end === was.length) && (a === 0 || a === e.length)) {
+        const j = net.junctions.get(last), from = j.arms.find(q => q.edge === was && q.atStart === (end === 0)), to = j.arms.find(q => q.edge === e && q.atStart === (a === 0));
+        if (from && to && from !== to) { const l = v.traffic.turnFor(j, from, to).line; for (let k = 2; k < l.length - 2; k += 4) line.push([l[k], l[k + 1], e.key, j.y]); }
+      }
+      const dir = Math.sign(b - a), lat = drive ? -dir * e.spec.lane : e.foot ? 0 : -dir * (mode === 'ride' && e.spec.bike ? e.hw - e.spec.bike / 2 : mode === 'ride' ? e.spec.lane : (dir > 0 ? (e.hw + e.left) / 2 : (e.hw + e.right) / 2));
+      const from = Math.min(Math.max(a, e.t0), e.t1), to = Math.min(Math.max(b, e.t0), e.t1);
+      for (let s = from; dir > 0 ? s < to : s > to; s += dir * 1.5) { const f = net.frame(e, s, lat); line.push([f.x, f.z, e.key, f.y]); }
+    }
+    const start = line[0], second = line[2];
+    const rot = Math.atan2(second[0] - start[0], second[1] - start[1]);
+    if (drive) { car.put(start[0], start[1], rot); car.driving = true; car.seat(p); } else { p.x = start[0]; p.z = start[1]; p.rot = rot; p.bikeSelected = mode === 'ride'; }
+    p.y = v.terrain.ground(p.x, p.z); v.lastGood.x = p.x; v.lastGood.z = p.z; v.step = 0; v.car.x = drive ? v.car.x : 9999; if (!drive) v.car.box.x = 9999;
+    v.port.rest = 1e9;   // the port's lorries stay away too, so that nothing but the city itself can be in the way
+    v.input.sprinting = mode === 'walk'; v.stage.setView('straight'); v.stage.behind = false;
+    let i = 0, reached = 0, time = 0, far = 0, worst = 0, rise = 0, riseAt = '', stuck = 0, off = 0, offAt = '', wet = 0, low = 0; const jams = [];
+    const top = drive ? 11 : mode === 'ride' ? 16 : 5;
+    while (i < line.length - 1 && time < 14000) {
+      const reach = drive ? 5.5 + car.speed * 0.45 : mode === 'ride' ? 3.6 : 1.7;
+      let n = 0; while (i < line.length - 1 && Math.hypot(line[i][0] - p.x, line[i][1] - p.z) < reach && n++ < 40) i++;
+      const dx = line[i][0] - p.x, dz = line[i][1] - p.z, d = Math.hypot(dx, dz) || 1, yaw = v.stage.yaw;
+      // Look ahead and ease off for bends, as a person would.
+      const g = line[Math.min(line.length - 1, i + 7)], bend = Math.abs(Math.atan2(Math.sin(Math.atan2(g[0] - p.x, g[1] - p.z) - p.rot), Math.cos(Math.atan2(g[0] - p.x, g[1] - p.z) - p.rot)));
+      const k = drive ? Math.max(0.34, 0.85 - bend * 0.8) : mode === 'ride' ? Math.max(0.3, 0.6 - bend * 0.35) : 1;
+      v.input.x = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * k; v.input.y = (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d * k;
+      v.input.braking = drive && car.speed > 11 * k + 0.6;
+      const x = p.x, z = p.z, y = p.y; v.advance(dt); time += dt;
+      const move = Math.hypot(p.x - x, p.z - z); far += move; worst = Math.max(worst, move);
+      if (Math.abs(p.y - y) > rise) { rise = Math.abs(p.y - y); riseAt = `${line[i][2]} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`; }
+      const h = net.query(p.x, p.z, drive), out = h ? (drive ? h.kerb + 0.9 : h.d) : 9; if (out > off) { off = out; offAt = `${line[i][2]} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`; }
+      low = Math.min(low, p.y - v.terrain.ground(p.x, p.z));
+      if (v.terrain.depth(p.x, p.z) > 0.3 && !h?.span) wet++;
+      stuck = i === reached ? stuck + dt : 0; reached = i;   // no progress along the route, however much it wriggles
+      if (stuck > (mode === 'walk' ? 22 : 6)) { jams.push(`${line[i][2]} (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) rot ${p.rot.toFixed(3)}${drive ? `, ${car.speed.toFixed(2)} m/s, ${car.fits(car.x, car.z, car.rot, []) ? 'clear' : 'over'}` : ''}, wants (${line[i][0].toFixed(1)}, ${line[i][1].toFixed(1)})`); if (jams.length > 14) break;
+        i = Math.min(line.length - 2, i + 8); const a = line[i], b = line[i + 1], r = Math.atan2(b[0] - a[0], b[1] - a[1]); if (drive) { car.put(a[0], a[1], r); car.seat(p); } else { p.x = a[0]; p.z = a[1]; p.y = v.terrain.ground(a[0], a[1]); p.vx = p.vz = 0; } v.lastGood.x = p.x; v.lastGood.z = p.z; stuck = 0; }
+    }
+    return { done: i >= line.length - 1, unreached: [...left], far: Math.round(far), time: Math.round(time), speed: far / time, step: worst, limit: top * dt * 1.15, rise, riseAt, off, offAt, wet, low, jams, edges: edges.length, runs: tour.length };
+  }, mode);
+  for (const [mode, name, most] of [['drive', 'Driving', 1.25], ['ride', 'Cycling', 1.8], ['walk', 'Walking', 2.5]]) if (want(mode)) {
+    console.log(name);
+    const page = await open('&quiet'), r = await travel(mode)(page);
+    console.log(`      ${r.far} m over ${r.edges} streets and paths in ${r.time} s of play, ${r.speed.toFixed(1)} m/s`);
+    check(!r.unreached.length, `the tour covers every one in both directions ${r.unreached}`);
+    check(r.done && !r.jams.length, `it gets all the way round without sticking ${r.jams.length ? r.jams.length + '\n        ' + r.jams.join('\n        ') : ''}`);
+    check(r.step <= r.limit || r.jams.length > 0, `no step is a jump: longest ${r.step.toFixed(2)} m, limit ${r.limit.toFixed(2)}`);
+    check(r.rise < 0.28, `height changes smoothly: most in a step ${r.rise.toFixed(2)} m at ${r.riseAt}`);
+    check(r.off < most, `it stays on the road or path: farthest over ${r.off.toFixed(2)} m at ${r.offAt}`);
+    check(r.wet === 0, `it never wades ${r.wet || ''}`);
+    check(r.low > -0.52, `it never sinks into the ground: lowest ${r.low.toFixed(2)} m`);
+    await page.close();
+  }
+
+  if (want('traffic')) {
+    console.log('Traffic');
+    const page = await open();
+    const r = await page.evaluate(() => {
+      const v = __valley, { traffic, net } = v, dt = 1 / 30, hits = new Map(), jams = new Map(), off = new Map(); let jump = 0, spin = 0, far = 0, moving = 0, n = 0;
+      const last = traffic.cars.map(c => [c.x, c.z, c.rot, c.y]);
+      const axes = o => [[o.c, -o.s, o.hw], [o.s, o.c, o.hd]];
+      const deep = (a, b) => { let least = 9; for (const [x, z] of [...axes(a), ...axes(b)]) { const span = o => axes(o).reduce((q, [u, w, h]) => q + Math.abs(u * x + w * z) * h, 0); least = Math.min(least, span(a) + span(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return least; };
+      const minutes = 12;
+      for (let t = 0; t < minutes * 1800; t++) {
+        traffic.update(dt, [], [], 0, 0, t * dt);
+        traffic.cars.forEach((c, i) => {
+          const l = last[i], move = Math.hypot(c.x - l[0], c.z - l[1]); jump = Math.max(jump, move); far += move; if (c.v > 0.3) moving++; n++;
+          spin = Math.max(spin, Math.abs(Math.atan2(Math.sin(c.rot - l[2]), Math.cos(c.rot - l[2])))); last[i] = [c.x, c.z, c.rot, c.y];
+          if (c.waited > 45) jams.set(c.id, `${c.kind} ${c.id} on ${c.edge.key}, ${Math.round(c.waited)} s, ${c.x | 0},${c.z | 0}`);
+          if (t % 6 === 0) {
+            for (let k = i + 1; k < traffic.cars.length; k++) { const o = traffic.cars[k]; if (Math.abs(o.x - c.x) < 6 && Math.abs(o.z - c.z) < 6 && Math.abs(o.y - c.y) < 2) { const d = deep(c.box, o.box); if (d > 0.12) { const key = c.id + '-' + o.id, was = hits.get(key); if (!was || d > was.d) hits.set(key, { d, n: (was?.n ?? 0) + 1, at: `${c.kind} ${c.turn ? 'turning' : c.edge.key} and ${o.kind} ${o.turn ? 'turning' : o.edge.key} at ${c.x | 0},${c.z | 0}` }); else was.n++; } } }
+            // Its corners, not its centre: the invisible seam between a road and a junction also counts as an edge.
+            const b = c.box; let over = -9; for (const q of [-0.75, 0, 0.75]) for (const u of [-0.95, 0.95]) over = Math.max(over, net.query(c.x + b.s * b.hd * q + b.c * b.hw * u, c.z + b.c * b.hd * q - b.s * b.hw * u, true)?.kerb ?? 9);
+            if (over > 0.4 && over > (off.get(c.id)?.over ?? 0)) off.set(c.id, { over, at: `${c.kind} ${over.toFixed(2)} m over at ${c.x.toFixed(0)},${c.z.toFixed(0)} ${c.turn ? 'turning at ' + c.turn.junction?.id : 'on ' + c.edge.key}` });
+          }
+        });
+      }
+      return { cars: traffic.cars.length, hits: [...hits.values()], jams: [...jams.values()], off: [...off.values()].map(o => o.at), jump, spin, minutes, speed: far / n / dt, moving: moving / n };
+    });
+    console.log(`      ${r.cars} vehicles for ${r.minutes} minutes, ${r.speed.toFixed(1)} m/s on average, moving ${(r.moving * 100).toFixed(0)}% of the time`);
+    check(!r.hits.length, `no two vehicles overlap ${r.hits.map(h => `\n        ${h.d.toFixed(2)} m, ${h.n}x: ${h.at}`).slice(0, 14).join('')}`);
+    check(!r.jams.length, `nobody waits more than 45 s ${r.jams}`);
+    check(!r.off.length, `everybody stays on the carriageway ${r.off.slice(0, 12).map(o => '\n        ' + o).join('')}`);
+    check(r.jump < 0.5 && r.spin < 0.2, `no vehicle jumps or snaps round: ${r.jump.toFixed(2)} m, ${r.spin.toFixed(2)} rad`);
+    await page.close();
+  }
+
+  if (want('shops')) {
+    console.log('Shops');
+    // From nothing: stand on the marked squares, pay, and open the first shop.
+    let page = await open('&at=17,36.4&cash=100000'); await page.evaluate(steer);
+    const first = await page.evaluate(() => {
+      const v = __valley, s = v.shops.site('burger'), start = v.shops.save.cash, step = [];
+      for (let i = 0; i < 12 && s.pads.length; i++) {
+        const pad = s.pads.reduce((a, b) => a.def.cost <= b.def.cost ? a : b); if (pad.def.cost > v.shops.save.cash) break;
+        const w = s.lot.place.toWorld(pad); put(w.x, w.z); sim(6); step.push(pad.id);
+      }
+      return { owned: s.owned, step, spent: start - v.shops.save.cash };
+    });
+    check(first.owned && first.step.length > 4 && first.spent > 0, `Patty Palace opens from nothing: ${first.step.length} squares paid for, $${Math.round(first.spent)}`);
+    await page.close();
+    // Every shop: in from the pavement by the front door, then trade.
+    page = await open('&own=all'); await page.evaluate(steer);
+    const ids = await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id));
+    check(ids.length === 21, `${ids.length} businesses have a place in the city`);
+    const shut = [], slow = [], apart = [], names = [];
+    for (const id of ids) {
+      const r = await page.evaluate(id => {
+        const v = __valley, s = v.shops.site(id), lot = s.lot, d = s.def.shell.door, x = s.def.lotX + (d[0] + d[1]) / 2, w = lot.place.toWorld({ x, z: 2.6 });
+        put(w.x, w.z); sim(0.3); walk(lot, x, -1.7, 6);
+        const q = lot.place.toLocal(v.player), off = Math.hypot(q.x - x, q.z + 1.7), { stats } = s.save, served = stats.served; sim(100);
+        return { off, people: s.customers.length, cars: s.cars.length, at: s.cars.map(c => `${c.state} ${c.x.toFixed(1)},${c.z.toFixed(1)} ${c.v.toFixed(1)}${c.merging ? ' merging' : ''}`).slice(0, 5), served: stats.served - served, kerb: v.net.query(lot.x, lot.z, true)?.kerb ?? 9 };
+      }, id);
+      names.push(`${id} ${r.served}`);
+      if (r.off > 0.5) shut.push(`${id} ${r.off.toFixed(1)} m short`);
+      if (!(r.served > 0)) slow.push(`${id}: ${JSON.stringify(r)}`);
+      if (r.kerb < 3) apart.push(id);
+    }
+    console.log(`      served in 100 s: ${names.join(', ')}`);
+    check(!shut.length, `every front door can be walked through ${shut}`);
+    check(!slow.length, `every shop serves people ${slow}`);
+    check(!apart.length, `no shop stands in a road ${apart}`);
+    const tap = await page.evaluate(() => {
+      const v = __valley, l = v.shops.site('cinema').lot; v.showMap(true); const shown = v.map.markers.filter(m => m.kind === 'shop').length;
+      v.map.onPick(l.x + 2, l.z, 10); const g = v.guide.goal, f = v.shops.site('cinema').doorFront(); return { shown, name: g?.name, off: Math.hypot(g.x - f.x, g.z - f.z), open: v.map.open };
+    });
+    check(tap.shown === 21 && /Cinema/.test(tap.name) && tap.off < 0.1 && !tap.open, `the map shows every shop, and a tap on one gives the way there ${JSON.stringify(tap)}`);
+    await page.close();
+  }
+
+  if (want('jams')) {
+    console.log('Vehicles at the shops, over a long day');
+    // Twelve minutes beside each shop that takes vehicles, with the roads full: nothing may stand for ever.
+    const page = await open('&own=all'); await page.evaluate(steer);
+    for (const id of process.env.ES_SHOPS?.split(',') ?? ['carwash', 'petrol', 'warehouse', 'factory', 'furniture', 'burger', 'pizza']) {
+      const r = { yard: 0, road: 0, served: 0, who: '' };
+      for (let part = 0; part < 6; part++) {
+        const q = await page.evaluate(id => {
+          const v = __valley, s = v.shops.site(id), d = s.def.shell.door, w = s.lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: -1.7 }), was = s.save.stats.served, still = window.__still ??= new Map(), out = { yard: 0, road: 0, served: 0, who: '' };
+          put(w.x, w.z);
+          for (let k = 0; k < 30; k++) {
+            sim(4);
+            for (const c of v.traffic.cars) out.road = Math.max(out.road, c.waited);
+            for (const shop of v.shops.sites) for (const c of shop.cars) {
+              const e = still.get(c) ?? { x: c.x, z: c.z, t: 0 }; still.set(c, e);
+              // Waiting to be served, or behind somebody who is, is not a jam.
+              if (Math.hypot(e.x - c.x, e.z - c.z) > 0.3 || c.atSlot || (c.state !== 'exit' && shop.cars.some(o => o !== c && o.service === c.service && o.atSlot))) { e.x = c.x; e.z = c.z; e.t = 0; } else if ((e.t += 4) > out.yard) { out.yard = e.t; out.who = `${shop.def.id} ${c.state} ${c.x.toFixed(1)},${c.z.toFixed(1)}${c.merging ? ' merging' : ''}`; }
+            }
+          }
+          out.served = s.save.stats.served - was; return out;
+        }, id);
+        if (q.yard > r.yard) { r.yard = q.yard; r.who = q.who; } r.road = Math.max(r.road, q.road); r.served += q.served;
+      }
+      check(r.yard < 120 && r.road < 120 && r.served > 25, `${id}: ${r.served} served in 12 minutes, longest wait ${r.yard} s in a yard (${r.who}) and ${Math.round(r.road)} s on the road`);
+    }
+    await page.close();
+  }
+
+  if (want('floors')) {
+    console.log('Upper floors');
+    const page = await open('&own=all&floors=2'); await page.evaluate(steer);
+    const ids = await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id)), bad = []; let sat = 0;
+    for (const id of ids) {
+      const r = await page.evaluate(id => {
+        const v = __valley, s = v.shops.site(id), lot = s.lot, d = s.def.shell.door, w = lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: 2 });
+        put(w.x, w.z); sim(0.2); for (let i = 0; i < 3; i++) v.draw(1 / 30, 33);
+        const f = v.shops.floors.get(s); if (!f) return { none: true };
+        const b = [...f.buildings.values()][0], x0 = b.x(0), x1 = b.x(1), mid = b.center, back = -b.landing - 0.6, out = {};
+        const q = lot.place.toWorld({ x: x0, z: -1.6 }); put(q.x, q.z); sim(0.2);
+        out.one = walk(lot, x0, back); walk(lot, mid, back); walk(lot, mid, -4.4); out.seat = !!v.shops.above?.diningSeat();
+        if (out.seat) { v.useVehicle(); out.sat = !!v.player.sitting; sim(1); v.useVehicle(); out.stood = !v.player.sitting; }
+        walk(lot, mid, -1.2); walk(lot, x1, -1.2); out.two = walk(lot, x1, back); out.roof = v.shops.above?.storey;
+        const e = v.player.shopExit; out.exit = e ? (v.net.query(e.x, e.z, true)?.kerb ?? 9) : -9;
+        walk(lot, x1, -1.3); walk(lot, mid, -1.2); walk(lot, mid, back); walk(lot, x0, back); out.down = walk(lot, x0, -1.4); out.above = !!v.shops.above;
+        return out;
+      }, id);
+      if (r.sat) sat++;
+      if (r.none || Math.abs(r.one - 3.8) > 0.05 || Math.abs(r.two - 7.4) > 0.05 || r.roof !== 2 || Math.abs(r.down) > 0.1 || r.above || r.exit < 0 || (r.seat && !(r.sat && r.stood))) bad.push(`\n        ${id} ${JSON.stringify(r)}`);
+    }
+    check(!bad.length, `up to the first floor and the roof and down again in all ${ids.length} shops ${bad}`);
+    check(sat > 5, `people can sit down upstairs (${sat} shops)`);
+    // Opened up from overhead, nothing flat and wide may be left hanging over the rooms.
+    const over = await open('&own=all&view=over&quiet');
+    const lids = await over.evaluate(() => {
+      const v = __valley, V = v.stage.camera.position.constructor, P = [new V, new V, new V], out = []; v.stop();
+      for (const s of v.shops.sites) {
+        const l = s.lot; if (!l?.cutaway) continue;
+        const w = s.place.toWorld({ x: s.x0 + s.width / 2, z: -s.depth / 2 }); Object.assign(v.player, { x: w.x, z: w.z }); v.stage.snapTo(w.x, w.z);
+        for (let i = 0; i < 30; i++) v.draw(1 / 15, 33);
+        const top = l.cutaway.top.value; let lid = 0;
+        v.stage.scene.traverse(o => {
+          if (!o.isMesh || o.isInstancedMesh || !o.visible || ![].concat(o.material)[0].userData.cutaway) return;
+          const g = o.geometry; g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+          if (b.min.x > w.x || b.max.x < w.x || b.min.z > w.z || b.max.z < w.z) return;
+          const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+          for (let i = 0; i < n; i += 3) {
+            P.forEach((q, j) => q.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(o.matrixWorld));
+            const [A, B, C] = P, y = (A.y + B.y + C.y) / 3 - l.floor;
+            if (y > 2 && y < top) lid = Math.max(lid, Math.abs((B.x - A.x) * (C.z - A.z) - (C.x - A.x) * (B.z - A.z)) / 2);
+          }
+        });
+        if (top > 3.6 || lid > s.width * s.depth * 0.15) out.push(`${s.def.id} ${top.toFixed(2)} ${lid.toFixed(0)}`);
+      }
+      return { out, of: v.shops.sites.length };
+    });
+    check(!lids.out.length && lids.of > 18, `every shop opens up to the overhead view (${lids.of} shops) ${lids.out}`);
+    await over.close();
+    await page.close();
+  }
+
+  if (want('home')) {
+    console.log('The home');
+    const page = await open(); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, h = v.shops.home, lot = v.shops.lots.home, save = v.shops.save, out = {};
+      const stand = (x, z) => { const w = lot.place.toWorld({ x, z }); put(w.x, w.z); sim(0.2); };
+      const q = () => lot.place.toLocal(v.player), up = () => { if (!h.inside()) stand(-20.6, -9.6); walk(lot, -20.6, -9.6); walk(lot, -20.6, -12.15); const y = walk(lot, -13.8, -12.15); walk(lot, -13.9, -10); walk(lot, -20, -9); return y; }, down = () => { if (q().x < -22.4) walk(lot, -23.6, -8.2); walk(lot, -20, -8.6); walk(lot, -13.9, -10); walk(lot, -13.9, -12.15); return walk(lot, -20.6, -12.15); };
+      // Buy each piece by standing on its pad, in the order the pads come up.
+      stand(-20, 1.5); const order = []; out.stuck = [];
+      for (let i = 0; i < 20 && h.progress().built < h.progress().total; i++) {
+        const pads = h.padList(), p = pads.find(o => !o.floor) ?? pads[0]; if (!p) break;
+        save.cash = 1e12; const { x, z } = p;
+        if (p.floor && h.level === 'ground') up(); else if (p.floor) { walk(lot, q().x, -9.4); walk(lot, x < -22 ? -21 : x > -16 ? -15 : -19, -9.4); } if (!p.floor && h.level !== 'ground') down();
+        if (!p.floor && h.has('ground') && (z > -4 || x > -13)) stand(x, z); else if (h.has('ground')) { if (!h.inside()) { stand(-20, -5.5); } walk(lot, x, z, 9, 0.3); } else walk(lot, x, z, 9, 0.3);
+        for (let k = 0; k < 40 && !h.has(p.id); k++) { save.cash = 1e12; sim(0.25); }
+        if (h.has(p.id)) order.push(p.id); else { out.stuck.push([p.id, h.level, +q().x.toFixed(1), +q().z.toFixed(1)]); break; }
+      }
+      out.built = order.length; out.total = h.progress().total; out.bonus = h.incomeMult(); out.hours = v.shops.offlineCapHours();
+      if (out.stuck.length) return out;
+      // In by the gate and the front door, up to bed and down again.
+      if (h.level !== 'ground') down(); stand(-20, 1.6); walk(lot, -20, -3); out.door = walk(lot, -20, -6); out.inside = h.inside();
+      walk(lot, -20, -6); walk(lot, -20.6, -9.6);
+      out.up = up(); out.level = h.level; walk(lot, -23.6, -8.2); walk(lot, -23.6, -9.7);
+      const bed = h.spot(); out.bed = bed?.kind; if (bed) { v.useVehicle(); sim(1); out.lying = !!v.player.lying; const e = h.resting; out.saves = h.plot.surface(e.x, e.z); v.useVehicle(); sim(0.4); out.rose = !v.player.restSpot && h.level; }
+      out.down = down(); out.ground = h.level;
+      stand(-24, -8.1); const sofa = h.spot(); out.sofa = sofa?.kind; if (sofa) { v.useVehicle(); sim(0.5); out.sat = v.player.restSpot?.kind; v.useVehicle(); sim(0.3); out.stood = !v.player.restSpot; }
+      // Into the pool, across it, and out.
+      stand(-28.2, -9); walk(lot, -31, -9, 1.2); sim(1); out.swim = v.player.waterPose; out.depth = +(v.player.y - lot.floor).toFixed(2); walk(lot, -39, -9, 6); sim(1); out.dry = !v.player.waterPose; out.deck = +(v.player.y - lot.floor).toFixed(2); out.at = +q().x.toFixed(1);
+      // Drive a house car out of the garage, onto the road and back in.
+      out.fleet = v.fleet.length; stand(-10, -2); sim(3); out.revealed = h.garageRevealed; walk(lot, -12, -5.2, 5);
+      const car = v.fleet[1]; const w = lot.place.toWorld({ x: -11.6, z: -5.4 }); put(w.x, w.z); sim(2);
+      out.near = v.nearCar === car; v.useVehicle(); out.drives = v.car === car && !!v.player.carSeat;
+      const drive = (x, z, t, gas) => { const g = v.input.update; v.input.update = () => { const p = lot.place.toLocal(v.car); const Y = v.stage.chase ? v.car.rot + Math.PI : v.stage.yaw; const a = lot.place.toWorld({ x, z }); const dx = a.x - v.car.x, dz = a.z - v.car.z, d = Math.hypot(dx, dz) || 1; v.input.x = (dx * Math.cos(Y) - dz * Math.sin(Y)) / d * gas; v.input.y = (-dx * Math.sin(Y) - dz * Math.cos(Y)) / d * gas; if (Math.abs(p.z - z) < 0.6) v.input.x = v.input.y = 0; }; sim(t); v.input.update = g; sim(0.6); return lot.place.toLocal(v.car); };
+      const a = drive(-10, 6, 8, 0.6); out.outside = +a.z.toFixed(1); out.road = +(v.net.query(v.car.x, v.car.z, true)?.kerb ?? 9).toFixed(1);
+      // Back in nose first, park, and step out.
+      const f = lot.place.toWorld({ x: -9.4, z: 1.2 }); v.car.put(f.x, f.z, lot.place.turn + Math.PI + 0.12); sim(1.5); out.parked = +drive(-10, -7.4, 6, 0.4).z.toFixed(1); v.useVehicle(); sim(0.5); out.out = !v.player.carSeat && q().z < -4.5;
+      return out;
+    });
+    console.log('        ' + JSON.stringify(r));
+    check(r.built === r.total && !r.stuck.length, `every piece of the home bought on its pad, ${r.built} of ${r.total} ${JSON.stringify(r.stuck)}`);
+    check(r.inside && Math.abs(r.door - 0.05) < 0.1 && Math.abs(r.up - 3) < 0.1 && r.level === 'upper' && Math.abs(r.down) < 0.15 && r.ground === 'ground', 'in by the front door, up the stairs and down again');
+    check(r.bed === 'bed' && r.lying && r.saves && r.rose === 'upper' && r.sofa === 'living' && r.sat === 'living' && r.stood, 'a bed to lie on and a sofa to sit on, and up again');
+    check(r.swim === 'swim' && r.depth < -0.3 && r.dry && Math.abs(r.deck) < 0.2, 'into the pool, across it and out');
+    check(r.fleet === 3 && r.revealed && r.near && r.drives && r.outside > 2.5 && r.road < 0 && r.parked < -6.2 && r.out, 'a house car drives out of the garage to the road, and back in');
+    await page.close();
+  }
+
+  if (want('gardens')) {
+    console.log('Homes and gardens');
+    const page = await open(); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, s = v.scenery, { net, terrain } = v, out = { road: [], gates: [], backs: [], drives: [], stuck: [], n: s.gardens.length, by: {}, kinds: {}, flats: 0, walked: 0 };
+      const R = 0.38, clear = (x, z) => { const q = { x, z }; return !s.solids.push(q, R); };
+      const at = (g, a, b) => ({ x: g.o.x + a * g.o.c + b * g.o.s, z: g.o.z - a * g.o.s + b * g.o.c });
+      out.flats = s.shops.filter(l => l.h.style === 'flat').length;
+      for (const g of s.gardens) {
+        const name = g.road + ' ' + g.o.x.toFixed(0) + ',' + g.o.z.toFixed(0), by = out.by[g.road] ??= { n: 0, garages: 0, cars: 0, things: 0 };
+        by.n++; by.garages += g.garage ? 1 : 0; by.cars += g.car ? 1 : 0; by.things += g.things.length; for (const t of g.things) out.kinds[t] = (out.kinds[t] ?? 0) + 1;
+        // Nothing anyone owns may reach the road or its pavement: the plot, the garage and the parked car.
+        for (let i = 0; i <= 20; i++) for (const [a, b] of [[g.u0, g.v0 + (g.v1 - g.v0) * i / 20], [g.u1, g.v0 + (g.v1 - g.v0) * i / 20], [g.u0 + (g.u1 - g.u0) * i / 20, g.v0], [g.u0 + (g.u1 - g.u0) * i / 20, g.v1]]) { const p = at(g, a, b), hit = net.query(p.x, p.z); if (hit && hit.d < 0) out.road.push(name); }
+        for (const k of ['garage', 'car']) if (g[k]) for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = g[k], x = o.x + i * o.hw * o.c + j * o.hd * o.s, z = o.z - i * o.hw * o.s + j * o.hd * o.c, hit = net.query(x, z); if (hit && hit.d < 0) out.road.push(name + ' ' + k); }
+        // From the pavement, through the gate, to the door and round to the back garden, on foot.
+        const step = 0.2, seen = new Map(), queue = [[g.gate.x, g.gate.z]], key = (x, z) => Math.round(x / step) + ',' + Math.round(z / step); seen.set(key(g.gate.x, g.gate.z), 1);
+        for (let i = 0; i < queue.length && i < 26000; i++) { const [x, z] = queue[i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a * step, Z = z + b * step, k = key(X, Z); if (seen.has(k)) continue; const dx = X - g.o.x, dz = Z - g.o.z, u = dx * g.o.c - dz * g.o.s, w = dx * g.o.s + dz * g.o.c; if (u < g.u0 || u > g.u1 || w < g.v0 || w > g.v1 + 0.9 || !clear(X, Z) || !terrain.canStep(x, z, X, Z)) continue; seen.set(k, 1); queue.push([X, Z]); } }
+        const got = (x, z, r) => { for (let a = -r; a <= r; a += step) for (let b = -r; b <= r; b += step) if (seen.has(key(x + a, z + b))) return true; return false; };
+        if (!got(g.gate.ix, g.gate.iz, 0.3)) out.gates.push(name);
+        if (g.round && -g.h2 - g.v0 > 2.5) { let ok = 0; for (const p of queue) { const w = (p[0] - g.o.x) * g.o.s + (p[1] - g.o.z) * g.o.c; if (w < -g.h2 - 1) { ok = 1; break; } } out.deep = (out.deep ?? 0) + 1; if (!ok) out.backs.push(name + ' ' + [g.u0, g.u1, g.v0, g.v1, g.garage ? 'garage' : '', g.car ? 'car' : ''].map(n => +n ? (+n).toFixed(1) : n).join(' ')); }
+        if (g.drive) { const o = g.drive, x = o.x + (o.hd + 0.6) * o.s, z = o.z + (o.hd + 0.6) * o.c; if (s.solids.near(x, z, 1.4).some(q => !q.tall && q.hw > 0.3 && Math.hypot(q.x - x, q.z - z) < 1)) out.drives.push(name); }
+      }
+      // And by the controls: in at the gate and out again, one house in each neighbourhood.
+      const tried = new Set();
+      for (const g of s.gardens) if (!tried.has(g.road)) {
+        tried.add(g.road); const lot = { floor: 0, place: { toWorld: p => p, toLocal: p => ({ x: p.x, z: p.z }) } };
+        put(g.gate.x, g.gate.z); sim(0.2); walk(lot, g.gate.ix, g.gate.iz, 5, 0.3); const a = Math.hypot(v.player.x - g.gate.ix, v.player.z - g.gate.iz); walk(lot, g.gate.x, g.gate.z, 5, 0.3);
+        if (a < 0.5 && Math.hypot(v.player.x - g.gate.x, v.player.z - g.gate.z) < 0.5) out.walked++; else out.stuck.push(g.road + ' ' + a.toFixed(1));
+      }
+      out.roads = tried.size; return out;
+    });
+    console.log('        ' + JSON.stringify(r.by)); console.log('        ' + JSON.stringify(r.kinds));
+    check(r.n >= 75 && r.flats >= 4 && Object.keys(r.kinds).length >= 12, `${r.n} homes with their own ground, ${r.flats} apartment houses, ${Object.keys(r.kinds).length} kinds of garden`);
+    check(!r.road.length, `no garden, garage or parked car reaches a road or pavement ${[...new Set(r.road)].slice(0, 6)}`);
+    check(!r.gates.length, `every gate opens on to a clear way to the door ${r.gates.slice(0, 8)}`);
+    check(r.backs.length <= r.deep * 0.08, `${r.deep - r.backs.length} of ${r.deep} back gardens can be walked round to ${r.backs.slice(0, 8)}`);
+    check(!r.drives.length, `every drive meets the street with nothing in the way ${r.drives.slice(0, 6)}`);
+    check(r.walked === r.roads, `in at a gate and out again in ${r.walked} of ${r.roads} neighbourhoods ${r.stuck}`);
+    await page.close();
+  }
+
+  if (want('park')) {
+    console.log('Park and river');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const { DECKS, POND, pondAt, bankAt } = await import('/src/valley/parkland.ts');
+      const v = __valley, { net, terrain } = v, k = v.scenery.park, p = v.player, solids = v.scenery.solids, out = { missed: k.missed, seats: k.perches.length, badSeats: [], decks: [], wet: [], paths: [], leak: 0, blocked: [], cut: [] };
+      const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } };
+      // Every deck is reached on foot from its landward side, and holds the walker up.
+      const { COAST_DECKS } = await import('/src/valley/coast.ts'), { UPLAND_DECKS } = await import('/src/valley/upland.ts');
+      for (const d of DECKS.filter(d => !COAST_DECKS.includes(d) && !UPLAND_DECKS.includes(d) && !/^(rail-|ramp-|wharf)/.test(d.key))) {
+        const from = d.kind === 'stage' ? { x: d.x, z: d.z + d.hw + 1.6 } : { x: d.x - d.s * (d.hd + 1.4), z: d.z - d.c * (d.hd + 1.4) }, to = d.kind === 'stage' ? { x: d.x, z: d.z + 1.5 } : { x: d.x - d.s * d.hd * 0.55, z: d.z - d.c * d.hd * 0.55 };
+        if (d.key === 'boathouse') { const e = [[d.x - 1.4, d.z + d.hw + 1.6], [d.x - 1.4, d.z - d.hw - 1.6]].map(([x, z]) => { put(x, z); sim(0.2); walk(lot, d.x - 1.4, d.z + Math.sign(z - d.z) * 3.4, 5, 0.4); return Math.abs(p.y - d.y) < 0.05; }); if (!e.some(Boolean)) out.decks.push(d.key); continue; }
+        put(from.x, from.z); sim(0.2); walk(lot, to.x, to.z, 5, 0.4);
+        if (Math.hypot(p.x - to.x, p.z - to.z) > 0.6 || Math.abs(p.y - d.y) > 0.05) out.decks.push(`${d.key} ${p.x.toFixed(1)},${p.z.toFixed(1)} y${(p.y - d.y).toFixed(2)}`);
+      }
+      const sunk = () => terrain.depth(p.x, p.z) > 0.5 && !((net.query(p.x, p.z)?.d ?? 9) <= 0);
+      // Nobody can walk into the pond or the river.
+      for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; put(POND.x + 15 * Math.cos(a), POND.z + 13 * Math.sin(a)); sim(0.1); walk(lot, POND.x + 2, POND.z, 4, 0.5); if (sunk()) out.wet.push('pond ' + i); }
+      for (let z = -55; z < 150; z += 9) for (const s of [1, -1]) { const b = bankAt(z, s, 3), c = bankAt(z, s, -4); put(b.x, b.z); sim(0.1); walk(lot, c.x, c.z, 3, 0.5); if (sunk()) out.wet.push('river ' + z); }
+      // The water stays in its banks.
+      for (let x = POND.x - 14; x < POND.x + 14; x += 0.5) for (let z = POND.z - 12; z < POND.z + 12; z += 0.5) { const d = pondAt(x, z); if (d > 2 && d < 8 && terrain.meshHeight(x, z) < POND.level) out.leak++; }
+      // Paths are clear for a walker with room to pass, along their whole length.
+      const paths = net.edges.filter(e => e.foot && /river|park|willow|gate/.test(e.key));
+      for (const e of paths) { out.paths.push(e.key); for (let s = e.t0 + 0.5; s < e.t1 - 0.5; s += 0.5) { const q = net.frame(e, s, 0); if (solids.push({ x: q.x, z: q.z }, 0.5)) out.blocked.push(`${e.key} ${q.x.toFixed(0)},${q.z.toFixed(0)}`); if (terrain.meshHeight(q.x, q.z) > q.y && !e.span) out.cut.push(e.key); } }
+      // Every seat: walk up, sit, get up on clear ground.
+      const say = {};
+      for (const q of k.perches) {
+        put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
+        v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1);
+        if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)}`);
+      }
+      out.say = say;
+      // Pushing the stick gets up too, and a seat is remembered as the ground beside it.
+      const q = k.perches[0]; put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; v.useVehicle(false); const was = v.seats.sitting; walk(lot, q.outX + 1, q.outZ, 0.5); out.stick = was && !v.seats.sitting;
+      // Games stop for the night and for rain; music and supper do not.
+      const count = (x, z, night, wet) => { v.folk.draw(v.chars, 10, x, z, night, wet); return v.folk.shown.reduce((o, f) => (o[f.doing] = (o[f.doing] ?? 0) + 1, o), {}); };
+      v.chars.begin(v.stage.camera); out.day = count(-3, -30, 0, false); out.dusk = count(-3, -30, 1, false); out.rain = count(-3, -30, 0, true); out.band = [[0, false], [1, false], [0, true]].map(([n, w]) => count(k.stage.x, k.stage.z, n, w).play); v.chars.end();
+      return out;
+    });
+    console.log('        ' + JSON.stringify(r.say)); console.log('        ' + JSON.stringify({ day: r.day, night: r.dusk, rain: r.rain }));
+    check(!r.missed.length, `everything in the park found its place ${r.missed}`);
+    check(!r.decks.length, `every jetty, terrace and the bandstand can be walked on to ${r.decks}`);
+    check(!r.wet.length, `nobody can walk into the pond or the river ${r.wet.slice(0, 6)}`);
+    check(!r.leak, `the pond stays inside its banks ${r.leak || ''}`);
+    check(r.paths.length >= 10 && !r.blocked.length && !r.cut.length, `${r.paths.length} park and river paths are clear from end to end ${[...new Set(r.blocked)].slice(0, 8)} ${[...new Set(r.cut)]}`);
+    check(r.seats >= 90 && !r.badSeats.length, `${r.seats} seats can be sat in and left ${r.badSeats.slice(0, 6)}`);
+    check(r.stick, 'moving off gets the player up');
+    check(r.day.swing && r.day.slide && r.day.seesaw === 2, 'children play by day');
+    check(!['swing', 'slide', 'seesaw', 'dig', 'kite'].some(d => r.dusk[d] || r.rain[d]) && r.band.every(n => n === 2), 'the playground empties at night and in the rain, and the band plays on');
+    await page.close();
+  }
+
+  if (want('coast')) {
+    console.log('Coast');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const { PIER, QUAY, SPINES, FINGERS, LIGHT, LOOKOUT, CAFE, RAFT, MOLE, COAST_DECKS, FLOAT } = await import('/src/valley/coast.ts'), { deckAt } = await import('/src/valley/parkland.ts'), { coastZ } = await import('/src/valley/terrain.ts');
+      const v = __valley, { net, terrain, sea } = v, c = v.scenery.coast, p = v.player, solids = v.scenery.solids;
+      const out = { missed: c.missed, trips: [], tripsBad: [], wet: [], swims: 0, swimBad: [], limit: [], dives: 0, diveBad: [], lost: [], metres: 0, seats: c.perches.length, badSeats: [], roads: [], blocked: [], berths: [] };
+      v.draw = () => {}; const began = performance.now(), took = out.took = [], lap = n => took.push(`${n} ${((performance.now() - began) / 1000).toFixed(0)}s`);
+      const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } }, at = () => `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
+      const ashore = (x, z) => { sea.active = false; sea.jump = undefined; p.waterPose = undefined; put(x, z); p.y = terrain.ground(x, z); sim(0.1); };
+      const drowned = () => !sea.active && terrain.water(p.x, p.z) > 0.5 && !deckAt(p.x, p.z, 0.02);
+      // Everywhere built out over the water is reached on foot from the pavement, there and back, without a jump.
+      const trip = (name, stops) => {
+        ashore(...stops[0]);
+        for (const way of [stops.slice(1), stops.slice(0, -1).reverse()]) for (const [x, z] of way) { walk(lot, x, z, 40, 0.5); if (Math.hypot(p.x - x, p.z - z) > 0.8 || sea.active) { out.tripsBad.push(`${name} at ${at()} going to ${x},${z}`); return; } }
+        out.trips.push(name);
+      };
+      trip('pier', [[PIER.x, 187], [PIER.x, 199], [PIER.x, 249]]);
+      for (const s of [-1, 1]) trip('pier steps ' + s, [[PIER.x + s * 9, 207], [PIER.x, 207], [PIER.x, 187]]);
+      trip('beach café', [[CAFE.x, 189], [CAFE.x, 196.4]]);
+      trip('lookout', [[LOOKOUT.x, 179], [LOOKOUT.x, 187], [LOOKOUT.x - 5.5, 191], [LOOKOUT.x - 5.5, 199]]);
+      for (const x of SPINES) trip('pontoon ' + x, [[x, 177], [x, 190], [x, 206], [x, 242]]);
+      for (const x of SPINES) for (const z of FINGERS) for (const s of [-1, 1]) trip(`finger ${x}:${z}:${s}`, [[x, z], [x + s * 5.8, z]]);
+      trip('lighthouse', [[109, 176], ...MOLE.slice(0, -1), [LIGHT.x + 3.9, LIGHT.z - 0.8]]);
+      lap('walks');
+      // Pushing against any edge never drops a walker in the sea.
+      for (const d of COAST_DECKS) for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6; if (solids.push({ x: d.x, z: d.z }, 0.3)) continue;
+        ashore(d.x, d.z); walk(lot, d.x + 30 * Math.sin(a), d.z + 30 * Math.cos(a), 2.4, 0.5);
+        if (drowned()) out.wet.push(`${d.key} ${at()}`);
+      }
+      lap('edges');
+      // Wade in from the sand all along the beach, swim out, be turned back at the buoys, and walk out again.
+      for (let x0 = -222; x0 < -46; x0 += 7) {
+        // Between the parasols, as anybody would.
+        const clear = x => [...Array(20)].every((_, i) => !solids.push({ x, z: coastZ(x) - 9 + i }, 0.5) && !deckAt(x, coastZ(x) - 9 + i, 1)), x = [0, 1, -1, 2, -2, 3, -3].map(o => x0 + o).find(clear); if (x === undefined) continue;
+        const z0 = coastZ(x) - 9;
+        ashore(x, z0); walk(lot, x, coastZ(x) + 14, 14, 1); out.swims++;
+        if (!sea.active) { out.swimBad.push(`${x} never swam, ${at()}`); continue; }
+        walk(lot, p.x, 300, 16, 1); if (!sea.active || p.z > coastZ(p.x) + 41 || p.z < coastZ(p.x) + 30 && !deckAt(p.x, p.z, 1)) out.limit.push(at());
+        walk(lot, p.x, coastZ(p.x) - 8, 34, 1); if (sea.active || Math.abs(p.y - terrain.ground(p.x, p.z)) > 0.05) out.swimBad.push(`${x} never came out, ${at()}`);
+      }
+      lap('swims');
+      // Beneath the pier and out at the other side.
+      ashore(PIER.x - 12, coastZ(PIER.x) - 6); walk(lot, PIER.x - 12, 233, 20, 0.6); walk(lot, PIER.x + 12, 231, 20, 0.8); out.under = sea.active && Math.abs(p.x - PIER.x - 12) < 1.2;
+      // Off every pontoon and the raft, and up again.
+      const press = () => { v.useVehicle(false); sim(0.9); };
+      for (const x of SPINES) for (const s of [-1, 1]) for (const z of [212, 220, 228, 236]) {
+        ashore(x + s * 0.8, z); const spot = sea.spot(); if (!spot) continue; out.dives++; press();
+        if (!sea.active || deckAt(p.x, p.z, 0.1)) { out.diveBad.push(`in ${x},${z} ${at()}`); continue; }
+        press(); if (sea.active || Math.abs(p.y - FLOAT) > 0.06) out.diveBad.push(`out ${x},${z} ${at()} y${p.y.toFixed(2)}`);
+      }
+      ashore(RAFT.x, 208); walk(lot, RAFT.x, RAFT.z - 3.2, 22, 0.5); const near = sea.spot()?.label; press(); out.raft = near === 'Climb out' && !sea.active && Math.abs(p.y - FLOAT) < 0.06; walk(lot, RAFT.x + 1.7, RAFT.z, 2, 0.3); const off = sea.spot()?.label; press(); out.raftOff = off === 'Dive in' && sea.active;
+      lap('dives');
+      // A long wandering swim from each kind of place: always in water, always able to come away again.
+      let seed = 7; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      for (const [x, z] of [[-157, 222], [-122, 236], [-60, 222], [60, 213], [73, 230], [99, 222], [30, 214], [150, 205], [-215, 215]]) {
+        ashore(x, z); if (deckAt(x, z, 0.4)) { press(); } else { sea.active = true; p.waterPose = 'swim'; }
+        for (let i = 0; i < 40; i++) {
+          const a = rand() * 7, x0 = p.x, z0 = p.z; walk(lot, p.x + 12 * Math.sin(a), p.z + 12 * Math.cos(a), 3, 0.5); out.metres += Math.hypot(p.x - x0, p.z - z0);
+          if (!Number.isFinite(p.x + p.y + p.z) || drowned() || (sea.active && deckAt(p.x, p.z, 0.1, d => d.kind !== 'pier' && d.kind !== 'steps'))) { out.lost.push(`${x},${z} → ${at()}`); break; }
+        }
+        // Whatever the corner, one of twelve directions leads out of it.
+        const x1 = p.x, z1 = p.z; let free = 0; for (let i = 0; i < 12 && free < 1.5; i++) { walk(lot, x1 + 9 * Math.sin(i * 0.524), z1 + 9 * Math.cos(i * 0.524), 1.4, 0.3); free = Math.max(free, Math.hypot(p.x - x1, p.z - z1)); } if (free < 1.5) out.lost.push('stuck at ' + at());
+      }
+      lap('wander');
+      // The game closed out at sea opens again on the shore.
+      ashore(-180, coastZ(-180) - 6); walk(lot, -180, coastZ(-180) + 12, 14, 1); const swam = sea.active; Object.getPrototypeOf(v).persist.call(v); const s = v.save; out.saved = swam && terrain.water(s.x, s.z) < 0.55 && Math.hypot(s.x + 180, s.z - coastZ(-180)) < 12;
+      ashore(0, 170); v.persist();
+      // Seats, loungers, towels and fishing places.
+      const say = {};
+      for (const q of c.perches) {
+        ashore(q.outX, q.outZ); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
+        v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1);
+        if (!sat || v.seats.sitting || sea.active || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}${sea.active ? ' swam' : ''}`);
+      }
+      out.say = say;
+      lap('seats');
+      // The coast road and the Beach Walk run clear and joined from one end to the other.
+      const road = net.edges.filter(e => e.key.includes('corniche') || e.name === 'Beach Walk');
+      for (const e of road) { out.roads.push(e.key); for (const lat of e.foot ? [0] : [-e.hw * 0.5, e.hw * 0.5]) for (let q = e.t0 + 0.5; q < e.t1 - 0.5; q += 0.5) { const f = net.frame(e, q, lat); if (solids.push({ x: f.x, z: f.z }, e.foot ? 0.5 : 1.1)) out.blocked.push(`${e.key} ${f.x.toFixed(0)},${f.z.toFixed(0)}`); } }
+      const from = { x: -232, z: 150 }, to = { x: 184, z: 158 }, way = net.route(from.x, from.z, to.x, to.z), back = net.route(to.x, to.z, from.x, from.z); out.route = [way, back].map(w => Math.round(w?.length ?? 0));
+      lap('roads');
+      const count = (x, z, night, wet) => { v.folk.draw(v.chars, 10, x, z, night, wet); return v.folk.shown.reduce((o, f) => (o[f.doing] = (o[f.doing] ?? 0) + 1, o), {}); };
+      v.chars.begin(v.stage.camera); out.day = count(-165, 205, 0, false); out.dusk = count(-165, 205, 1, false); out.rain = count(-165, 205, 0, true); out.fire = count(c.fires[0].x, c.fires[0].z, 1, false); out.marina = count(72, 200, 0, false); v.chars.end();
+      return out;
+    });
+    console.log('        ' + JSON.stringify(r.say)); console.log('        ' + JSON.stringify({ day: r.day, night: r.dusk, rain: r.rain, fire: r.fire, marina: r.marina, route: r.route, took: r.took }));
+    check(!r.missed.length, `everything by the sea found its place ${r.missed}`);
+    check(r.trips.length > 20 && !r.tripsBad.length, `${r.trips.length} walks out over the water and back, to the pier head, every pontoon and the lighthouse ${r.tripsBad.slice(0, 5).join('; ')}`);
+    check(!r.wet.length, `nobody can walk off an edge into the sea ${r.wet.slice(0, 6)}`);
+    check(r.swims > 18 && !r.swimBad.length, `${r.swims} swims from the sand and back ${r.swimBad.slice(0, 5).join('; ')}`);
+    check(!r.limit.length, `the buoys are as far as anybody swims ${r.limit.slice(0, 5)}`);
+    check(r.under, 'the pier can be swum beneath');
+    check(r.dives >= 8 && !r.diveBad.length, `${r.dives} dives from the pontoons and back up ${r.diveBad.slice(0, 5)}`);
+    check(r.raft && r.raftOff, 'the raft can be climbed and dived from');
+    check(r.metres > 1200 && !r.lost.length, `${Math.round(r.metres)} m of wandering swims, nobody lost or stuck ${r.lost}`);
+    check(r.saved, 'a game closed out at sea opens again on the shore');
+    check(r.seats >= 40 && !r.badSeats.length, `${r.seats} seats by the sea can be used and left ${r.badSeats.slice(0, 6).join('; ')}`);
+    check(r.roads.length >= 6 && !r.blocked.length, `the coast road and the Beach Walk are clear, ${r.roads.length} stretches ${[...new Set(r.blocked)].slice(0, 8)}`);
+    check(r.route.every(n => n > 1), 'the coast road joins the western cape to the port, both ways');
+    check(r.day.sun && r.day.volley && !['sun', 'volley', 'bathe', 'float'].some(d => r.dusk[d] || r.rain[d]) && r.fire.sit > 1, 'the beach is busy by day, empty in the rain, and has its campfire at night');
+    await page.close();
+  }
+
+  if (want('mountain')) {
+    console.log('Mountain');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const { GLADE, GREEN, OUTLOOK, HUT, UPLAND_DECKS } = await import('/src/valley/upland.ts'), { CLIMBS } = await import('/src/valley/uplands.ts'), { FALLS } = await import('/src/valley/falls.ts'), { deckAt } = await import('/src/valley/parkland.ts'), { riverAt } = await import('/src/valley/network.ts');
+      const v = __valley, { net, terrain } = v, h = v.scenery.heights, p = v.player, solids = v.scenery.solids, draw = v.draw; v.draw = () => {};
+      const out = { missed: h.missed, over: [], samples: 0, inWay: [], bends: h.bends.length, pass: [], rails: h.rails.length, walls: h.walls, open: [], trips: [], tripsBad: [], fell: [], badSeats: [], seats: h.perches.length, inside: [], routes: [], falls: FALLS.length };
+      const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } }, at = () => `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
+      const stand = (x, z) => { put(x, z); p.y = terrain.ground(x, z); sim(0.1); };
+      const inside = (o, x, z, gap = 0) => { const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.c - dz * o.s) < o.hw + gap && Math.abs(dx * o.s + dz * o.c) < o.hd + gap; };
+      // The whole width of every climbing road, half a metre at a time: no land above it, and nothing standing in it.
+      for (const key of CLIMBS) { const e = net.edge(key); if (!e) { out.over.push('no ' + key); continue; }
+        for (let s = e.t0; s <= e.t1; s += 0.5) for (let l = -e.left; l <= e.right + 0.01; l += 0.5) {
+          const f = net.frame(e, s, l); out.samples++; if (terrain.meshHeight(f.x, f.z) > f.y - 0.005) out.over.push(`${key} ${f.x.toFixed(0)},${f.z.toFixed(0)}`);
+          if (Math.abs(l) < e.hw && s > e.t0 + 1 && s < e.t1 - 1) for (const o of solids.near(f.x, f.z, 0.2)) if (inside(o, f.x, f.z)) out.inWay.push(`${key} ${f.x.toFixed(0)},${f.z.toFixed(0)}`);
+        } }
+      // Two cars meet in every bend: corners stay apart, on the road, and clear of rails and rock.
+      const box = (e, s, lat, dir) => { const f = net.frame(e, s, lat), rot = Math.atan2(f.tx * dir, f.tz * dir), c = Math.cos(rot), q = Math.sin(rot); return [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]].map(([a, b]) => ({ x: f.x + a * 0.95 * c + b * 2.2 * q, z: f.z - a * 0.95 * q + b * 2.2 * c })).map((k, i, all) => Object.assign(k, { f, c, q, all })); };
+      const within = (k, b) => { const o = b[0], dx = k.x - o.f.x, dz = k.z - o.f.z; return Math.abs(dx * o.c - dz * o.q) < 1.05 && Math.abs(dx * o.q + dz * o.c) < 2.3; };
+      for (const b of h.bends) { const e = net.edge(b.road), mid = net.nearest(b.x, b.z, true)?.s ?? 0; let s0 = 0, best = 99; for (let s = e.t0; s < e.t1; s += 0.5) { const f = net.frame(e, s), d = Math.hypot(f.x - b.x, f.z - b.z); if (d < best) { best = d; s0 = s; } } void mid;
+        for (let s = s0 - 18; s <= s0 + 18; s += 1) { const A = box(e, s, -e.spec.lane, 1); for (let g = -5; g <= 5; g++) { const B = box(e, s + g, e.spec.lane, -1); if (A.some(k => within(k, B)) || B.some(k => within(k, A))) out.pass.push(`meet ${b.road} ${b.x.toFixed(0)},${b.z.toFixed(0)}`); }
+          for (const k of [...A, ...box(e, s, e.spec.lane, -1)]) { const q = net.query(k.x, k.z, true); if (!q || q.kerb > 0.35) out.pass.push(`kerb ${b.road} ${k.x.toFixed(0)},${k.z.toFixed(0)} ${q?.kerb.toFixed(2)}`); if (solids.near(k.x, k.z, 0.2).some(o => inside(o, k.x, k.z))) out.pass.push(`hits ${b.road} ${k.x.toFixed(0)},${k.z.toFixed(0)}`); } } }
+      // Is there a way, step by step, from here back to a road or path?
+      const home = (x, z) => { const seen = new Set(['0,0']), q = [[0, 0]], G = 0.6; while (q.length && seen.size < 9000) { const [i, k] = q.shift(), x0 = x + i * G, z0 = z + k * G; if ((net.query(x0, z0)?.d ?? 9) < -0.2) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = `${i + a},${k + b}`, x1 = x0 + a * G, z1 = z0 + b * G; if (seen.has(key) || !terrain.canStep(x0, z0, x1, z1) || solids.push({ x: x1, z: z1 }, 0.3)) continue; seen.add(key); q.push([i + a, k + b]); } } return false; };
+      // Wherever the ground falls well away beside a climbing road there is a rail, a bridge or a house. A walker who
+      // pushes straight at the edge is stopped, or finds ground that can be climbed back up.
+      for (const key of CLIMBS) { const e = net.edge(key); for (let s = e.t0 + 4; s < e.t1 - 4; s += 7) for (const u of [-1, 1]) {
+        const w = u > 0 ? e.right : e.left, a = net.frame(e, s, u * (w - 0.6)), b = net.frame(e, s, u * (w + 9)); if (solids.push({ x: a.x, z: a.z }, 0.3)) continue;
+        stand(a.x, a.z); const y = p.y; walk(lot, b.x, b.z, 2.6, 0.5); const low = y - p.y, wet = terrain.depth(p.x, p.z) > 0.6 && !deckAt(p.x, p.z, 0.1) && !net.query(p.x, p.z)?.span; if (wet || low > 5.5 || (low > 1.2 && !home(p.x, p.z))) out.fell.push(`${key} ${a.x.toFixed(0)},${a.z.toFixed(0)} ${(y - p.y).toFixed(1)}`);
+      } }
+      // On foot to each place worth the climb, there and back.
+      const trip = (name, stops) => { stand(...stops[0]); for (const way of [stops.slice(1), stops.slice(0, -1).reverse()]) for (const [x, z] of way) { walk(lot, x, z, 30, 0.5); if (Math.hypot(p.x - x, p.z - z) > 0.8) { out.tripsBad.push(`${name} at ${at()} going to ${x},${z}`); return; } } out.trips.push(name); };
+      const stage = UPLAND_DECKS.find(d => d.key === 'falls-stand'), local = (o, u, w) => [o.x + u * Math.cos(o.ry) + w * Math.sin(o.ry), o.z - u * Math.sin(o.ry) + w * Math.cos(o.ry)];
+      trip('lookout rail', [[OUTLOOK.x - 4.3, -286], [OUTLOOK.x - 4.3, -283], [OUTLOOK.x - 4.3, -273.5]]); trip('relief table', [[OUTLOOK.x, -286], [OUTLOOK.x, -283], [OUTLOOK.x, -278.4]]);
+      trip('Cloud Hut window', [[HUT.x + 1.2, -293], [HUT.x + 1.2, HUT.z + 3.6]]); trip('falls stand', [[-1, -249.6], local(stage, -1.7, -1.5), local(stage, -1.7, 0.5)]);
+      trip('campfire', [[GLADE.x, GLADE.z - 6], [h.fires[0].x + 0.3, h.fires[0].z - 3.2]]); trip('inn', [[GREEN.x, -116], [GREEN.inn.x - 1.6, -120.4]]); trip('chapel door', [[GREEN.x - 1, -121.6], [GREEN.chapel.x + 4.4, GREEN.chapel.z]]);
+      for (const q of h.perches) { stand(q.outX, q.outZ); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1); if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}`); }
+      // Every road and trail up here is joined to the city.
+      for (const [name, x, z] of [['summit', -58, -289], ['falls bridge', 24, -270], ['falls basin', -2, -250], ['glade', -50, -156], ['village', 152, -146], ['chestnut', 124, -109]]) { const a = net.route(17, 36, x, z)?.length ?? 0, b = net.route(x, z, 17, 36)?.length ?? 0; if (!(a > 1 && b > 1)) out.routes.push(name); }
+      // Animals wander for five minutes and flee from a walker without entering a road, the river or a trunk.
+      const beasts = v.hills.beasts, wrong = new Set(); for (const q of h.herds) { for (let i = 0; i < 30 * 60; i++) { const a = i * 0.004; v.hills.update(i / 30, 1 / 30, q.x + 14 * Math.cos(a * 3) * Math.sin(a), q.z + 14 * Math.sin(a * 3) * Math.sin(a), 0, false); if (i % 15 === 0) for (const b of beasts) { const n = net.query(b.x, b.z); if ((n && n.d < 0.8) || riverAt(b.x, b.z).d < 0.8) wrong.add(`${b.herd.kind} ${b.x.toFixed(0)},${b.z.toFixed(0)}`); } } }
+      out.beasts = beasts.length; out.wrong = [...wrong];
+      // Nobody stands inside anything.
+      for (const [x, z] of [[-58, -285], [2, -253], [-50, -152], [160, -121]]) { v.chars.begin(v.stage.camera); v.folk.draw(v.chars, 30, x, z, 0, false); v.chars.end(); out.people = (out.people ?? 0) + v.folk.shown.length; for (const f of v.folk.shown) if (!['sit', 'sing', 'play', 'sell', 'grill'].includes(f.doing) && solids.near(f.x, f.z, 0.2).some(o => inside(o, f.x, f.z, 0.05))) out.inside.push(`${f.doing} ${f.x.toFixed(1)},${f.z.toFixed(1)}`); }
+      // From the top the real city is drawn: the houses that stand in its streets, as far as the sea.
+      const see = (x, z, rot) => { stand(x, z); p.rot = rot; v.stage.setView('chase'); sim(1.5); for (let i = 0; i < 4; i++) draw.call(v, 1 / 30, 33); let houses = 0; v.scenery.group.traverse(o => { if (o.isInstancedMesh && o.visible && /^house|^office|^flat/.test(o.name)) houses += o.count; }); return { far: Math.round(v.stage.camera.far), fog: Math.round(v.stage.scene.fog.far), reach: v.scenery.flock.reach, houses, calls: v.stage.renderer.info.render.calls, tris: v.stage.renderer.info.render.triangles }; };
+      out.town = see(17, 36.4, Math.PI); out.top = see(-58, -274, 0); out.lots = v.scenery.houses?.length ?? 0;
+      return out;
+    });
+    const some = a => [...new Set(a)].slice(0, 8).join('; ');
+    console.log('        ' + JSON.stringify({ rails: r.rails, walls: r.walls, people: r.people, animals: r.beasts, town: r.town, top: r.top }));
+    check(!r.missed.length, `everything on the mountain found its place ${r.missed}`);
+    check(!r.over.length, `no land shows through any mountain road, edge to edge: ${r.samples} samples ${some(r.over)}`);
+    check(!r.inWay.length, `no tree, rock, wall or rail stands in one ${some(r.inWay)}`);
+    check(r.bends >= 6 && !r.pass.length, `two cars can pass in each of ${r.bends} sharp bends ${some(r.pass)}`);
+    check(!r.fell.length, `nobody walks off the edge of the road ${r.fell.length} ${some(r.fell)}`);
+    check(r.trips.length >= 7 && !r.tripsBad.length, `${r.trips.length} walks to ${r.trips.join(', ')} ${some(r.tripsBad)}`);
+    check(r.seats >= 25 && !r.badSeats.length, `${r.seats} seats can be used and left ${some(r.badSeats)}`);
+    check(!r.routes.length, `every place up here is joined to the city, both ways ${r.routes}`);
+    check(r.beasts > 15 && !r.wrong.length, `${r.beasts} animals keep off the roads and out of the river ${some(r.wrong)}`);
+    check(!r.inside.length, `none of ${r.people} people stands inside anything ${some(r.inside)}`);
+    check(r.top.far > 700 && r.top.fog > 900 && r.top.houses > r.town.houses && r.top.houses > 120, `the real city is seen from the top: ${r.top.houses} buildings drawn, ${r.top.tris} triangles`);
+    await page.close();
+  }
+
+  /** Page helper: is there a way on foot from one place to another? A flood over a fine grid, by the player's own rules for steps and walls. */
+  const ways = () => {
+    const v = __valley, { terrain } = v, solids = v.scenery.solids, C = 0.4;
+    window.way = (x0, z0, x1, z1, reach = 26) => {
+      const key = (i, j) => i * 4096 + j, seen = new Map([[key(2048, 2048), 0]]), todo = [[2048, 2048]], at = (i, j) => [x0 + (i - 2048) * C, z0 + (j - 2048) * C];
+      const lx = Math.min(x0, x1) - reach, hx = Math.max(x0, x1) + reach, lz = Math.min(z0, z1) - reach, hz = Math.max(z0, z1) + reach;
+      for (let q = 0; q < todo.length; q++) {
+        const [i, j] = todo[q], [x, z] = at(i, j), d = seen.get(key(i, j)); if (Math.hypot(x - x1, z - z1) < 0.6) return Math.round(d * C);
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const k = key(i + a, j + b), [nx, nz] = at(i + a, j + b); if (seen.has(k) || nx < lx || nx > hx || nz < lz || nz > hz) continue;
+          if (!terrain.canStep(x, z, nx, nz) || terrain.depth(nx, nz) > 0.3 || solids.push({ x: nx, z: nz }, 0.34)) { seen.set(k, Infinity); continue; }
+          seen.set(k, d + 1); todo.push([i + a, j + b]);
+        }
+      }
+      return 0;
+    };
+    window.until = (f, max = 130) => { let t = 0; while (!f() && t < max) { v.advance(1 / 30); t += 1 / 30; } return t < max; };
+  };
+
+  if (want('airport')) {
+    console.log('Airport');
+    const page = await open('&own=all&cash=90000000000000&quiet'); await page.evaluate(steer); await page.evaluate(ways);
+    const r = await page.evaluate(async () => {
+      const { SKYLINE } = await import('/src/config/airfield.ts'), v = __valley, a = v.airport, h = a.holiday, p = v.player, out = {}, g = h.gate(), door = v.net.frame(v.net.edge('market-t'), v.net.edge('market-t').length - 8, 5);
+      const wait = ms => new Promise(r => setTimeout(r, ms)), where = () => [p.x, p.z, p.y].map(n => +n.toFixed(1));
+      out.gate = window.way(door.x, door.z, g.x, g.z, 60);
+      // Planes keep to the sky: nothing solid of the valley is under a wheel once they have left the ground.
+      const s = a.frame; let low = 9, turns = 0, last; put(g.x, g.z); sim(1);
+      for (let t = 0; t < 130; t += 0.2) { for (let i = 0; i < 6; i++) { v.advance(1 / 30); if (last !== undefined) turns = Math.max(turns, Math.abs(Math.atan2(Math.sin(s.yaw - last), Math.cos(s.yaw - last)))); last = s.yaw; } const w = a.sky.localToWorld(a.focus.clone().set(s.x + SKYLINE.lotX, s.y, s.z)), y = w.y - v.terrain.ground(w.x, w.z); if (Math.abs(s.pitch) > 0.02 || y > 4) low = Math.min(low, y);  }
+      Object.assign(out, { low: +low.toFixed(2), turns: +turns.toFixed(2) });
+      put(g.x, g.z); sim(0.2); until(() => a.flight.t < 30); until(() => a.site.boardingOpen()); sim(1);
+      const cash = v.shops.save.cash; out.board = h.act(); sim(1); out.paid = cash - v.shops.save.cash; out.exit = h.exit(); out.seat = where();
+      until(() => a.flight.t < 30); until(() => a.flight.t > 17.3); await wait(700); sim(9); out.phase = h.phase; out.shore = where();
+      out.classic = v.stage.land === undefined; v.input.x = -0.7; v.input.y = 0.7; v.input.update = () => {}; sim(3); v.input.x = v.input.y = 0; out.strolled = +Math.hypot(p.x - out.shore[0], p.z - out.shore[1]).toFixed(1);
+      p.x = h.port.x + 7; p.z = h.port.z + 4.9; sim(0.2); out.back = h.act(); until(() => h.clock > 7.3, 12); await wait(700); until(() => h.phase === 'none', 40); sim(1); out.home = where(); out.end = h.phase; out.land = v.stage.land !== undefined; out.near = +Math.hypot(p.x - g.x, p.z - g.z).toFixed(1);
+      return out;
+    });
+    check(r.gate > 0, `the gate can be reached on foot from Airport Road, ${r.gate} m`);
+    check(r.low > -0.3 && r.turns < 0.15, `the plane flies clear of the ground and never snaps round (${r.low} m, ${r.turns} rad)`);
+    check(r.board && r.paid > 0 && r.exit, `the player boards and pays, and would be back at the gate after a reload ${JSON.stringify(r.exit)}`);
+    check(r.phase === 'there' && r.classic && r.strolled > 3, `they land abroad and can walk about ${JSON.stringify([r.phase, r.strolled])}`);
+    check(r.back && r.end === 'none' && r.land && r.near < 30, `and fly home to the airport ${JSON.stringify([r.end, r.home, r.near])}`);
+    await page.close();
+  }
+
+  if (want('rail')) {
+    console.log('Railway');
+    const page = await open('&quiet'); await page.evaluate(steer); await page.evaluate(ways);
+    const r = await page.evaluate(async () => {
+      const v = __valley, R = v.railway, p = v.player, out = { trips: [], ways: [] };
+      const spot = i => ({ x: [254.8, -280.4][i], z: [8, -10][i] });
+      for (const i of [0, 1]) { const q = spot(i), e = v.net.nearest(q.x, q.z, true), f = v.net.frame(e.edge, e.s, 0), side = Math.hypot(v.net.frame(e.edge, e.s, 3).x - q.x, v.net.frame(e.edge, e.s, 3).z - q.z) < Math.hypot(f.x - q.x, f.z - q.z) ? 1 : -1, k = v.net.frame(e.edge, e.s, side * (e.edge.hw + 1)); out.ways.push([e.edge.key, window.way(k.x, k.z, q.x, q.z, 60)]); }
+      for (let k = 0; k < 2; k++) {
+        const i = until(() => R.train.doors > 0.5 && R.train.phase < 6 && R.train.at === k, 260) ? k : -1; const q = spot(k);
+        put(q.x, q.z); p.y = v.terrain.ground(q.x, q.z); sim(0.1); const g = R.gate(k); put(g.x + 0.8, g.z); p.y = v.terrain.ground(p.x, p.z); sim(0.1);
+        const label = R.spot()?.label; v.useVehicle(); const riding = R.riding, saved = R.exit(); let far = 0, dark = false, jump = 0, x = p.x, z = p.z, y = p.y, lastDark = false;
+        until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (!R.dark && !lastDark) jump = Math.max(jump, step); lastDark = R.dark; x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
+        v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
+      }
+      out.missed = v.scenery.rail.missed;
+      return out;
+    });
+    check(!r.missed.length, `everything at the stations found its place ${r.missed}`);
+    check(r.ways.every(w => w[1] > 0), `both platforms can be reached on foot from the road ${JSON.stringify(r.ways)}`);
+    check(r.trips.every(t => t.label === 'Board the train' && t.riding && t.saved), 'the player boards at either end');
+    check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly and the join is hidden in the tunnel ${r.trips.map(t => t.jump)}`);
+    check(r.trips.every(t => t.off && t.onto < 30 && Math.abs(t.sunk) < 0.1 && !t.rest), `and gets off on the other platform ${JSON.stringify(r.trips)}`);
+    await page.close();
+  }
+
+  if (want('port')) {
+    console.log('Port');
+    const page = await open('&quiet&at=245,185,-1.57'); await page.evaluate(steer); await page.evaluate(ways);
+    const r = await page.evaluate(async () => {
+      const { solid } = await import('/src/valley/solids.ts'), { CRANE, BAY, PORT_DECKS } = await import('/src/valley/wharf.ts');
+      const v = __valley, P = v.port, solids = v.scenery.solids, p = v.player, out = { missed: v.scenery.port.missed, hits: {}, ways: {}, calls: [], stuck: 0, lost: 0, low: 9, badSeats: [] }; let was, boxes = P.boxes, call;
+      const e = v.net.edge('cargo');
+      for (const [name, x, z] of [['quay', 240, 183], ['sea wall', 256, 191], ['warehouse', 247.4, 104], ['timber yard', 256, 135], ['joinery', 148, 121], ['cooperage', 146, 117]]) { const n = v.net.nearest(x, z, true), k = v.net.frame(n.edge, n.s, 0); out.ways[name] = window.way(k.x, k.z, x, z, 40); }
+      for (const s of v.scenery.port.perches) if (Math.abs(s.y - v.terrain.ground(s.x, s.z)) > 1.2) out.badSeats.push([s.label, +s.x.toFixed(1), +s.z.toFixed(1)]);
+      for (let i = 0; i < 700 * 30 && out.calls.length < 4; i++) {
+        v.advance(1 / 30); const l = P.lorry, way = l?.way;
+        if (l && way !== 'coming') { out.stuck = Math.max(out.stuck, l.stuck); if (i % 3 === 0 && solids.hits(solid(l.x, l.z, 1.1, 3, l.rot))) out.hits[way + ' ' + l.x.toFixed(0) + ',' + l.z.toFixed(0)] = 1; }
+        // Boxes come and go only with lorries.
+        if (P.boxes !== boxes && !(way !== was && (way === 'coming' || !way))) out.lost++; boxes = P.boxes;
+        if (way === 'load' && was !== 'load') { call = { brings: l.brings, off: +Math.hypot(l.x - BAY.x, l.z - BAY.z).toFixed(2), before: P.slots.has('lorry') }; }
+        if (way === 'out' && was === 'load') { call.after = P.slots.has('lorry'); }
+        if (!way && was === 'pull') out.calls.push(call); was = way;
+      }
+      // Nobody has a box set down on them.
+      p.x = v.lastGood.x = CRANE.x; p.z = v.lastGood.z = 188.7; let over = 0; for (let i = 0; i < 60 * 30; i++) { v.advance(1 / 30); if (Math.abs(p.x - CRANE.x) < 2.6 && Math.abs(p.z - 188.7) < 1.4 && !P.slots.has('pad')) { over++; const y = P.hook.position.y - (P.carried ? 2.2 : 0); if (Math.abs(P.hook.position.z - 188.7) < 0.5) out.low = Math.min(out.low, y - p.y); } }
+      out.over = over; return out;
+    });
+    check(!r.missed.length, `everything at the port found its place ${r.missed}`);
+    check(Object.values(r.ways).every(Boolean) && !r.badSeats.length, `the quay, the stores and the workshops can be walked to ${JSON.stringify(r.ways)} ${r.badSeats}`);
+    check(r.calls.length === 4 && r.calls.every(c => c.off < 0.3 && c.before === c.brings && c.after !== c.brings), `lorries come by road, stop under the crane and leave ${JSON.stringify(r.calls)}`);
+    check(!Object.keys(r.hits).length && r.stuck < 20, `their way through the port is clear ${Object.keys(r.hits)} (longest wait ${r.stuck.toFixed(0)} s)`);
+    check(!r.lost, `no container appears or disappears (${r.lost})`);
+    check(r.low > 1.7, `the crane never lowers a load onto the player (${r.low.toFixed(1)} m)`);
+    await page.close();
+  }
+
+  if (want('save')) {
+    console.log('Saves');
+    const page = await newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url, { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
+    const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+    check(!(await page.evaluate(() => !!window.__valley)), 'the original world is what opens by default');
+    await page.goto(new URL('?world=valley&quiet&at=-140,60', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const map = await page.evaluate(() => { const v = __valley, key = key => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return v.map.open; }; return [key('m'), key('m'), key('m'), key('Escape'), v.input.enabled].join(); });
+    check(map === 'true,false,true,false,true', `M opens and closes the city map, and so does Escape ${map}`);
+    const at = await page.evaluate(() => { const v = __valley; v.stop(); v.player.bikeSelected = true; v.guide.to(8, 108, 'Quay Corner'); v.persist(); return [v.player.x, v.player.z]; });
+    await page.goto(new URL('?world=valley&quiet', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
+    check(Math.hypot(back.x - at[0], back.z - at[1]) < 0.5 && back.bike && back.goal === 'Quay Corner', `place, bicycle and destination come back ${JSON.stringify(back)}`);
+    // The preview keeps its own two entries. Everything the original game had stored must be exactly as it was.
+    const all = await page.evaluate(() => Object.entries(localStorage).sort()), own = ['empire-valley-shops', 'empire-valley-test'];
+    const after = JSON.stringify(all.filter(([k]) => !own.includes(k)));
+    check(after === before, `the original game's storage is untouched ${after === before ? '' : JSON.stringify({ before: JSON.parse(before).map(([k, v]) => [k, v.length]), after: all.map(([k, v]) => [k, v.length]) })}`);
+    await page.close();
+  }
+  check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 4)}`);
+} finally { await Promise.all([...browsers].map(b => b.close())); }
+assert.equal(problems.length, 0, `${problems.length} checks failed`);
+console.log('The valley passes');
