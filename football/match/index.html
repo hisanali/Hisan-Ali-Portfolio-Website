@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Beautiful Game · Match day</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Private preview: 5, 7 and 11-a-side football matches and a knockout cup.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu">
+<canvas id="pitch" aria-label="Football match. Move with W A S D or arrows, Shift to sprint, J to pass, hold K to shoot, L for a lofted ball or to switch player."></canvas>
+<div id="hud">
+  <div id="bug"><i id="ka"></i><b id="na"></b><strong id="score">0–0</strong><b id="nb"></b><i id="kb"></i><span id="clock">1′</span></div><div id="pens" hidden></div>
+  <nav><button id="cam" title="Change camera (C)"><i>Camera: </i><span id="view">Broadcast</span></button><button id="again" title="Replay the last few seconds (R)">Replay</button><button id="pause" title="Pause (P)">Pause</button></nav>
+  <div id="who"><span id="no"></span><b id="pn"></b><i id="stam"><u></u></i></div>
+  <canvas id="radar" width="420" height="272" aria-hidden="true"></canvas>
+  <div id="power" aria-hidden="true"><i></i></div>
+  <p id="keys"></p>
+</div>
+<div id="say" role="status"><b></b><span></span></div>
+<div id="tape" hidden><b>Replay</b><span id="skip">Press any key to skip</span></div>
+<div id="touch"><div id="stick"><i id="nub"></i></div><div id="acts"><button data-hold="sprint">Sprint</button><button data-hold="loft"><span>Loft</span></button><button data-hold="pass"><span>Pass</span></button><button data-hold="shoot"><span>Shoot</span></button></div></div>
+<main id="menu">
+  <h1>The Beautiful Game</h1>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="match">Match</button><button role="tab" data-tab="cup">Cup</button></div>
+  <section id="t-match">
+    <div class="versus"><div class="club" data-side="0"></div><div class="club" data-side="1"></div></div>
+  </section>
+  <section id="t-cup" hidden><div class="club" data-side="0" id="cupclub"></div><div id="bracket"></div></section>
+  <div id="opts">
+    <fieldset><legend>Players</legend><div class="seg" data-opt="size"><button value="5">5-a-side</button><button value="7">7-a-side</button><button value="11">11-a-side</button></div></fieldset>
+    <fieldset><legend>Opponents</legend><div class="seg" data-opt="level"><button value="easy">Easy</button><button value="medium">Medium</button><button value="hard">Hard</button></div></fieldset>
+    <fieldset><legend>Each half</legend><div class="seg" data-opt="minutes"><button value="1">1 min</button><button value="2">2 min</button><button value="4">4 min</button></div></fieldset>
+  </div>
+  <div class="go"><button id="play" class="main">Kick off</button><button id="watch">Watch instead</button><button id="quit" hidden>Leave cup</button></div>
+  <p class="foot"><button data-dialog="how">How to play</button><button data-dialog="credits">Credits</button><button id="sound" aria-pressed="true">Sound on</button><a href="../training/">Training pitch</a></p>
+</main>
+<div id="sheet" hidden><h2 id="shT"></h2><div id="shS"></div><div class="go" id="shB"></div></div>
+<div id="load"><b>The Beautiful Game</b><span id="loadT">Opening the ground</span></div>
+<dialog id="how"><h2>How to play</h2>
+<table><tr><th></th><th>With the ball</th><th>Without it</th></tr>
+<tr><td><kbd>W A S D</kbd> or arrows</td><td>Dribble and aim</td><td>Move</td></tr>
+<tr><td><kbd>Shift</kbd></td><td>Sprint</td><td>Sprint</td></tr>
+<tr><td><kbd>J</kbd></td><td>Pass</td><td>Hold to press, tap close in to tackle</td></tr>
+<tr><td><kbd>K</kbd></td><td>Hold for power, release to shoot</td><td>Slide tackle</td></tr>
+<tr><td><kbd>L</kbd></td><td>Lofted pass or cross</td><td>Switch player</td></tr></table>
+<p><kbd>C</kbd> camera · <kbd>R</kbd> replay · <kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>N</kbd> sound. On a phone, use the stick and the four buttons; they change name when you lose the ball.</p>
+<p>Offside applies in 11-a-side. In 5-a-side the ball is kicked in from the side instead of thrown.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<dialog id="credits"><h2>Credits and licences</h2>
+<p><b>Footballers.</b> Faces, builds, kits and crests made for this game. Base body, clothes, boots, eyes and hair shapes come from the MakeHuman project and its community (CC0): MakeHuman team, MRT (shirt pattern), Cortu Johnstone (shorts pattern, one hairstyle).</p>
+<p><b>Movement.</b> The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne. Tackles, dives, headers and throws are original.</p>
+<p><b>Sky and turf textures.</b> Poly Haven (CC0): Kloofendal 48d Partly Cloudy, Grass Ground.</p>
+<p><b>Sound.</b> Original, synthesised in your browser.</p>
+<p><b>Rendering.</b> Three.js (MIT). The stadium, clubs, crests, players and ball are fictional.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<noscript>This game needs JavaScript and WebGL.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

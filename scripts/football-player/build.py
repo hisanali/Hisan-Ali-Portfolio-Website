@@ -59,7 +59,9 @@ def mat(name,tex=None,mime='image/jpeg',color=(1,1,1,1),rough=.7,alpha=None,bump
     if alpha:m['alphaMode']='MASK';m['alphaCutoff']=alpha
     if double:m['doubleSided']=True
     g.j['materials'].append(m);return len(g.j['materials'])-1
+KEEP={}   # raw pieces reused by squad.py
 def add(name,V,uv,tri,src,W,mt,N=None):
+    KEEP[name]=dict(V=np.asarray(V),uv=np.asarray(uv),tri=np.asarray(tri),W=np.asarray(W),N=normals(V,tri,src) if N is None else N)
     i,w=top4(W);prims.append((name,g.prim(V*SC+off,normals(V,tri,src) if N is None else N,uv,tri,i,w,mt)))
 Y=np.array([0,1.,0]);Z=np.array([0,0,1.])
 # ===== shirt
@@ -115,6 +117,7 @@ WSO=shortskin();dd,ii=cKDTree(kit['shortsP']).query(V,k=6);ww=1/(dd+.05);ww/=ww.
 A_=sp.coo_matrix((np.ones(len(ue)*2),(np.r_[ue[:,0],ue[:,1]],np.r_[ue[:,1],ue[:,0]])),shape=(len(V),)*2).tocsr();A_=sp.diags(1/np.maximum(1,np.asarray(A_.sum(1)).ravel()))@A_
 Wsh=Wsh*(1-t_)+near*t_
 for _ in range(5):Wsh=np.where(t_>0,.5*Wsh+.5*(A_@Wsh),Wsh)
+KEEP['shirtmap']=dict(seam=seam,fold=fold0,weave=weave,cuff=sm(end-.2,end-.17,arm),neck=sm(.23,.2,dn),panel=side,hgt=hgt-10*np.clip(num,0,1),p=p)
 if '--v' in sys.argv: Image.fromarray(np.clip(col,0,255).astype(np.uint8)).save('shirt.png')
 add('shirt',sv,suv,st,ss,Wsh[ss],mat('shirt',jpg(col,90),rough=.82,bump=jpg(np.repeat(hgt[::2,::2,None],3,2),80),double=True))
 # ===== shorts + socks
@@ -162,8 +165,9 @@ n8=stamp(p[...,0]-1.45,p[...,1]+.75,.5)*(~sock)*(p[...,2]>.2);col=mix(col,TEAL,n
 sc_=np.where(sock[...,None],TEAL*np.ones(3),col);b1=sm(.02,.0,np.abs(p[...,1]+4.62)-.16)+sm(.02,.0,np.abs(p[...,1]+4.2)-.05);sc_=mix(sc_,CORAL,np.clip(b1,0,1)*sock)
 rib=np.sin(np.arctan2(p[...,2]-.1,np.abs(p[...,0])-1.7)*46);sc_*=(1+sock*.05*rib)[...,None];col=sc_
 col*=(1-.25*seam)[...,None]*(1+.03*rng.standard_normal((size,size)))[...,None]*(1+.06*(fbm(p,2,3,5)-.5))[...,None]
+KEEP['lowermap']=dict(sock=sock,seam=seam,rib=rib,p=p,trim=np.where(sock,np.clip(b1,0,1),sm(.15,.12,dh)),panel=sidez*~sock)
 hgt=128+np.where(sock,22*rib,95*(fbm(p*np.array([1,.6,1]),2.4,4,21)-.5)-50*seam)
-col=np.array(Image.fromarray(np.clip(col,0,255).astype(np.uint8)))
+col=np.array(Image.fromarray(np.clip(col,0,255).astype(np.uint8)));KEEP['lowermap']['hgt']=hgt
 Wso=WSO.copy()
 # below the crotch each leg opening only follows its own thigh
 own=sm(.6,.0,V[:,1]);
@@ -182,6 +186,7 @@ w1=np.sin(zz*9+foot[...,1]*13);sw=sm(.72,.78,np.sin(zz*3.1-yy*4.2+.4))*sm(-8.12,
 col=mix(col,np.array([228,230,228.]),sm(-8.09,-8.12,yy)*(~so));col=mix(col,CORAL*.9,(so*1.))
 lace=(np.abs(foot[...,0])<.17)&(zz>.35)&(zz<1.15)&(yy>-7.85);col[lace]=[205,208,206];col=np.where((lace&(np.sin(zz*2*np.pi*7+np.abs(foot[...,0])*9)<-.1))[...,None],col*.28,col)
 tex=fbm(p,16,3,9);knit=np.sin(zz*120)*np.sin(yy*120);col*=(1+.12*(tex-.5))[...,None];hgt=128+40*(tex-.5)+np.where(lace,45*np.sin(zz*2*np.pi*7+np.abs(foot[...,0])*9),14*np.sin(zz*24+foot[...,0]*6)*(zz>1.1))
+KEEP['bootmap']=dict(col=col,hgt=hgt,sw=sw,so=so)
 bm=mat('boots',jpg(col),rough=.42,bump=jpg(np.repeat(hgt[...,None],3,2)))
 add('boots',sV[s],uv,tr,s,sW[s],bm)
 ground=sV[np.unique(s[tr]),1].min()
@@ -225,7 +230,7 @@ tone=np.array([.80,.69,.60]);sk=im*tone;hp=im.mean(2)-gaussian_filter(im.mean(2)
 face=sm(6.9,7.1,p[...,1])*sm(.3,.7,p[...,2]);head=p[...,1]>6.6
 # sun colour on nose/cheeks, knees, elbows; stubble; scalp shadow under the hair
 eye=H[I('eye_l')];mouthc=np.array([0,7.45,1.55])
-pore=rng.standard_normal((sz,sz));st1=gaussian_filter(rng.standard_normal((sz,sz)),.75);st1/=st1.std()
+pore=rng.standard_normal((sz,sz));st1=gaussian_filter(rng.standard_normal((sz,sz)),.75);st1/=st1.std();KEEP['skin0']=sk.copy()
 jaw=sm(7.92,7.62,p[...,1]+.16*np.abs(p[...,0])*0-.42*np.clip(np.abs(p[...,0])-.45,0,1))*sm(6.72,6.98,p[...,1]+.0)*sm(.15,.5,p[...,2])
 lipm=(im[...,0]-im[...,1]>95)&head;lipm=gaussian_filter(lipm*1.,3)
 if '--v' in sys.argv: print('face probes',eye,TL[I('head')])

@@ -27,4 +27,5 @@ const lum = h => { const n = parseInt(h.slice(1), 16), a = [n >> 16, n >> 8 & 25
 export const clash = (a, b) => { const p = lum(a), q = lum(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 // The away side changes when the shirts are too close to tell apart.
 export function kits(home, away) { const h = home.kit, near = k => Math.min(clash(h.shirt, k.shirt), h.pattern ? clash(h.second, k.shirt) * 1.3 : 999); return [h, near(away.kit) < 150 && near(away.away) > near(away.kit) ? away.away : away.kit]; }
-export const LEVELS = { easy: { skill: 0.35, react: 1.45, press: 0.55 }, medium: { skill: 0.62, react: 1.1, press: 0.8 }, hard: { skill: 0.9, react: 0.85, press: 1 } };
+// Levels apply to the computer's side against a player. hold: how often your tackle beats them. win: extra on theirs. keep and reach: goalkeeper. bold: shooting. quick: how readily they pass when closed down.
+export const LEVELS = { easy: { skill: 0.35, react: 1.45, press: 0.55, hold: 0.95, win: -0.05, keep: 1.35, reach: 0.92, bold: 1.15, quick: 1 }, medium: { skill: 0.62, react: 1.05, press: 0.85, hold: 0.62, win: 0.12, keep: 0.9, reach: 1.02, bold: 1.5, quick: 0.8 }, hard: { skill: 0.92, react: 0.8, press: 1, hold: 0.42, win: 0.28, keep: 0.6, reach: 1.15, bold: 1.8, quick: 0.65 } };
