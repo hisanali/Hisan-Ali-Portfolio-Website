@@ -80,8 +80,8 @@ export class Lurker {
       if (close) { if (!this.hiss) { this.hiss = .01; this.sound.hiss(head.x, head.z); this.tell('croc', 'hiss'); } this.hiss += dt; look = clamp(face, -.85, .85); nod = .6; gape = .75; if (this.hiss > 1.1 && far < 1.9 + p.headLength * .5 && Math.abs(face) < 1 && this.cool <= 0) { this.go('snap'); this.aim = face; this.sound.snap(head.x, head.z, 1); } } else if (this.hiss) { this.hiss += dt; if (far > 9) { this.hiss = 0; if (this.t > 12) this.t = this.long; } }
       if (this.t > this.long || this.aware >= 1) { this.go('leave'); }
     } else if (this.state === 'snap') { // on land it is slow; only what lies right in front of the jaws is in danger
-      const k = this.t, at = this.pick(.9); if (at >= 0 && k < .2) this.aim = wrap(Math.atan2(p.c[at * 3 + 2] - head.z, p.c[at * 3] - head.x) - c.yaw); look = clamp(this.aim, -.9, .9); nod = .15; gape = k < .24 ? 1.1 : 0; c.speed = damp(c.speed, k < .3 ? 3 : 0, 14, dt); if (at >= 0) c.grip = { s: p.s[at], room: 1.1 };
-      if (k > .1 && k < .32 && this.touch(.16)) this.seize(28, true); else if (k > .6) { this.cool = 7; this.go('leave'); }
+      const k = this.t, at = this.pick(2.4); if (at >= 0 && k < .3) this.aim = wrap(Math.atan2(p.c[at * 3 + 2] - head.z, p.c[at * 3] - head.x) - c.yaw); look = clamp(this.aim, -.9, .9); nod = .15; gape = k < .4 ? 1.1 : 0; c.speed = damp(c.speed, k < .4 ? 6 : 0, 16, dt); c.stand = 1; if (at >= 0) c.grip = { s: p.s[at], room: 1.1 };
+      if (k > .1 && k < .45 && this.touch(.2)) this.seize(28, true); else if (k > .75) { this.cool = 7; this.go('leave'); }
     } else if (this.state === 'leave') {
       const L = this.bank.lane; if (!this.step) { let d = 1e9; L.forEach((q, i) => { const e = Math.hypot(q[0] - c.x, q[1] - c.z); if (e < d && i < L.length - 1) { d = e; this.step = i + 1; } }); } c.stand = smooth(.1, .5, c.p[2].y - (WATER - .1 * BIG)); if (this.follow(dt, L.length - 1, 1.15) || (this.t > 30 && this.shut > .9)) { this.hiss = 0; this.sun = this.time + 60 + Math.random() * 40; this.go('float', 14 + Math.random() * 10); } if (this.aware >= 1 && poolDistance(c.x, c.z) < -1.6) this.stalk();
     } else if (this.state === 'stalk') { // the warning: a growl, rings on the water, and a slow turn to face its prey
@@ -97,7 +97,8 @@ export class Lurker {
       const w = this.hurt, at = this.loop(w.s), k = this.t; c.speed = damp(c.speed, 0, 9, dt); c.turn = damp(c.turn, 0, 6, dt); c.shake = smooth(.08, .25, k) * smooth(1.15, .8, k) * .8; look = this.held; gape = 2 * Math.asin(Math.min(.95, .80 * p.r[at] / this.far)) / .78; goal = c.level[0]; p.speed *= Math.exp(-6 * dt); if (k > 1.15) this.go('release');
       if (!this.ashore && (this.wisp = (this.wisp || 0) - dt) < 0) { this.wisp = .11; this.blood.puff(p.c[at * 3] + (Math.random() - .5) * .5, p.c[at * 3 + 1] + (Math.random() - .3) * .4, p.c[at * 3 + 2] + (Math.random() - .5) * .5, .2 + Math.random() * .2, .6, 7, (Math.random() - .5) * .9, .05, (Math.random() - .5) * .9); }
     } else if (this.state === 'release') { // the jaws open first, then it backs away
-      gape = this.t < .5 ? 1.1 : lerp(1.1, 0, smooth(.5, 1.3, this.t)); look = this.held; c.shake = 0; c.speed = damp(c.speed, this.t > .15 ? -1.5 : 0, 6, dt); c.turn = damp(c.turn, 0, 6, dt); goal = c.level[0]; if (this.ashore) c.stand = 1;
+      gape = this.t < .5 ? 1.1 : lerp(1.1, 0, smooth(.5, 1.3, this.t)); look = this.held; c.shake = 0; let room = 1; for (const i of [6, 9, 12]) { const q = c.p[i]; room = Math.min(room, smooth(-.02, .5, this.body(q.x - Math.cos(c.yaw) * .5, q.z - Math.sin(c.yaw) * .5, q.y, .8) - c.w[i])); } c.speed = damp(c.speed, this.t > .15 ? -1.5 * room : 0, 6, dt); // not into coils lying behind it
+      c.turn = damp(c.turn, 0, 6, dt); goal = c.level[0]; if (this.ashore) c.stand = 1;
       if (this.t > 1.5) { this.cool = COOL; this.aware = 0; if (this.ashore) { this.cool = 7; this.go('leave'); } else { this.side = Math.random() < .5 ? 1 : -1; this.go('sink', 11); this.x = POOL.x * 2 - h.x; this.z = POOL.z * 2 - h.z; this.hop = 9; this.t = .2; } }
     }
     c.look = damp(c.look, look, this.state === 'snap' ? 18 : 2.6, dt); c.nod = damp(c.nod, nod, 4, dt); c.gape = damp(c.gape, gape, this.biting || this.state === 'snap' ? 22 : 1.8, dt); c.goal = goal; c.quick = this.state === 'lunge' ? 3 : this.angry ? 1.6 : .7;
@@ -118,15 +119,15 @@ export class Lurker {
   seize(cost, ashore) {
     const p = this.world.python, c = this.croc, at = this.prey, k = at * 3, a = c.yaws[0], tx = p.c[k - 3] - p.c[k + 3], tz = p.c[k - 1] - p.c[k + 5]; this.ashore = ashore; this.held = c.look;
     // The body's own right-hand side is (-tz, tx) with its tangent toward the head; the scales run round from there.
-    const side = Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1; this.hurt = this.blood.open(p.s[at], side, p.r[at], 1); this.hurt.film = .25; p.held = { s: p.s[at], x: 0, z: 0, low: p.y[at] - .02, go: false }; c.grip = { s: p.s[at], room: 1.2 }; c.gore.value = 1; this.blood.burst(p.c[k], p.c[k + 1], p.c[k + 2], p.r[at]); this.go('hold'); this.bite(cost);
+    const side = Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1; this.hurt = this.blood.open(p.s[at], side, p.r[at], 1); this.hurt.film = .25; p.held = { s: p.s[at], x: 0, z: 0, low: p.y[at] - .02, y: p.y[at], k: 0 }; c.grip = { s: p.s[at], room: 1.2 }; c.gore.value = 1; this.blood.burst(p.c[k], p.c[k + 1], p.c[k + 2], p.r[at]); this.go('hold'); this.bite(cost);
   }
   // Teeth and body stay together: the shaking moves the body, and the body's weight moves the crocodile.
   clasp(dt) {
     const p = this.world.python, c = this.croc, held = p.held;
     if (held) {
       const at = this.loop(held.s), k = at * 3;
-      if (this.state === 'hold') { const M = this.mouth(at), dx = M.x - p.c[k], dz = M.z - p.c[k + 2], ease = smooth(0, .15, this.t); held.x += dx * .9 * ease; held.z += dz * .9 * ease; const l = Math.hypot(held.x, held.z); if (l > .6) { held.x *= .6 / l; held.z *= .6 / l; } const low = this.terrain.groundHeight(M.x, M.z) + p.r[at] + .17 * BIG; held.low = Math.min(low, held.low + dt * 1.6); const pull = lerp(.35, 1, ease); c.carry(-dx * pull, clamp((p.c[k + 1] - M.y) * pull, -dt * 4, dt * 4), -dz * pull, dt); }
-      else { const e = Math.exp(-5 * dt); held.x *= e; held.z *= e; held.low -= dt * 1.2; if (Math.hypot(held.x, held.z) < .004 && held.low < this.terrain.groundHeight(p.c[k], p.c[k + 2])) p.held = null; }
+      if (this.state === 'hold') { const M = this.mouth(at), dx = M.x - p.c[k], dz = M.z - p.c[k + 2], ease = smooth(0, .15, this.t); held.x += dx * .9 * ease; held.z += dz * .9 * ease; const l = Math.hypot(held.x, held.z); if (l > .6) { held.x *= .6 / l; held.z *= .6 / l; } const low = this.terrain.groundHeight(M.x, M.z) + p.r[at] + .17 * BIG; held.y = Math.max(M.y, low); held.k = ease; held.low = Math.min(low, held.low + dt * 1.6); const pull = lerp(.35, 1, ease); c.carry(-dx * pull, clamp((p.c[k + 1] - M.y) * pull, -dt * 4, dt * 4), -dz * pull, dt); }
+      else { const e = Math.exp(-5 * dt); held.x *= e; held.z *= e; held.low -= dt * 1.2; held.k *= Math.exp(-3 * dt); if (held.k < .01 && Math.hypot(held.x, held.z) < .004 && held.low < this.terrain.groundHeight(p.c[k], p.c[k + 2])) p.held = null; }
     }
     // Once the jaws are clear of it the head is solid to that part again.
     const g = c.grip; if (g && this.state !== 'hold' && this.state !== 'lunge' && this.state !== 'snap') { const a = c.p[0], b = c.p[1], ex = b.x - a.x, ez = b.z - a.z; let clear = true; for (let i = 0; i <= p.rings && clear; i += 2) { if (Math.abs(p.s[i] - g.s) > g.room) continue; const x = p.c[i * 3], z = p.c[i * 3 + 2], t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez + 1e-6)); if (Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lerp(c.w[0], c.w[1], t) + p.r[i] + .02 && Math.abs(p.y[i] - a.y) < .3 + p.r[i]) clear = false; } if (clear) c.grip = null; }

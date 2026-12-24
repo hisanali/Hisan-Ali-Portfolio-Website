@@ -19,19 +19,23 @@ vec3 jWounds(vec3 skin, float around, float s) {
     for (int k = 0; k < 2; k++) {
       float side = k == 0 ? -1. : 1., row = z - side * (.235 + .05 * x * x) * e, step_ = .155 * e, c = floor(x / step_ + .5);
       for (int j = -1; j <= 1; j++) {
-        float id = c + float(j), a = wHash(vec2(id, side * 5.) + seed), b = wHash(vec2(id * 1.7 + 3., side) + seed); if (abs(id * step_) > .62 * e || a < .1) continue;
-        vec2 q = vec2(x - (id + (a - .5) * .4) * step_, row - (b - .5) * .07 * e); float big = mix(.020, .038, b) * e, drag = (.5 + 1.6 * a * a) * big * 1.5;
+        float id = c + float(j), a = wHash(vec2(id, side * 5.) + seed), b = wHash(vec2(id * 1.7 + 3., side) + seed); if (abs(id * step_) > .62 * e || a < .2) continue;
+        vec2 q = vec2(x - (id + (a - .5) * .7) * step_, row - (b - .5) * .13 * e); float big = mix(.011, .027, b * b) * e * (1. - .35 * smoothstep(.2, .62, abs(id * step_) / e)), drag = (.4 + 3.2 * a * a * a) * big * 1.8;
         q.y -= clamp(q.y, a > .5 ? 0. : -drag, a > .5 ? drag : 0.); q += (wNoise(vec2(x, z) * 46. / e + seed) - .5) * .016 * e; float d = length(q) / big;
-        hole = max(hole, smoothstep(1., .62, d)); torn = max(torn, smoothstep(2.1, 1.05, d)); red = max(red, smoothstep(6.5, 1., d));
-        // What runs from each hole goes down the flank and thins out.
-        float under = down - abs((id * step_) / (w.z * 1.257) + w.y - 2.5) * w.z * 1.257, len = (.18 + .75 * a) * e, wob = (wNoise(vec2(under * 9., id * 4.) + seed) - .5) * .05 * e; float run = smoothstep(.030 * e, .010 * e, abs(row + wob)) * smoothstep(-.01, .03, under) * smoothstep(len, len * .5, under); film = max(film, run);
+        hole = max(hole, smoothstep(1., .62, d)); torn = max(torn, smoothstep(1.75, 1.05, d)); red = max(red, smoothstep(9., 1., d));
+      }
+      // What runs from each hole goes down the flank and thins out.
+      if (abs(row) < .09 * e) for (int j = -4; j <= 4; j++) {
+        float id = c + float(j), a = wHash(vec2(id, side * 5.) + seed); if (abs(id * step_) > .62 * e || a < .2) continue;
+        float under = down - abs((id * step_) / (w.z * 1.257) + w.y - 2.5) * w.z * 1.257, len = (.10 + .44 * a) * e, thin = clamp(1. - under / len, 0., 1.), wob = (wNoise(vec2(under * 9., id * 4.) + seed) - .5) * .06 * e;
+        film = max(film, smoothstep(.030 * e, .010 * e, abs(row + wob) / (.35 + .65 * thin)) * smoothstep(-.01, .03, under) * smoothstep(0., .3, thin));
       }
     }
     float grain = wNoise(vec2(x, z) * 22. + seed), fine = wNoise(vec2(x, z) * 75. + seed), smear = smoothstep(.42, .80, grain * .6 + red * .55) * smoothstep(1.05 * e, .3 * e, length(vec2(x * .8, z)));
-    film = max(film * .95, smear) * h.w; float open = 1. - h.z; vec3 fresh = mix(vec3(.30, .006, .004), vec3(.12, .004, .003), h.y);
-    skin = mix(skin, skin * vec3(.62, .46, .42) + vec3(.035, .0, .0), red * .75 * open); // bruised
-    skin = mix(skin, mix(fresh, vec3(.20, .008, .005), fine) * (.7 + .5 * grain), clamp(film, 0., 1.) * .93);
-    vec3 flesh = mix(vec3(.62, .17, .13), vec3(.26, .055, .035), h.y) * (.75 + .5 * fine); skin = mix(skin, flesh, clamp(torn - hole * .6, 0., 1.) * open * .92);
+    film = max(film * .95, smear) * h.w; float open = 1. - h.z; vec3 fresh = mix(vec3(.17, .003, .003), vec3(.055, .004, .003), h.y);
+    skin = mix(skin, skin * vec3(.50, .34, .36) + vec3(.012, .0, .0), red * .85 * open); // bruised
+    film = clamp(film, 0., 1.); skin = mix(skin * mix(vec3(1.), vec3(.55, .02, .02), min(1., film * 2.2)), mix(fresh, vec3(.10, .003, .003), fine) * (.7 + .5 * grain), smoothstep(.25, .95, film) * .95); // thin blood stains what is under it, thick blood hides it
+    vec3 flesh = mix(vec3(.34, .060, .050), vec3(.13, .030, .022), h.y) * (.75 + .5 * fine); skin = mix(skin, flesh, clamp(torn - hole * .6, 0., 1.) * open * .92);
     skin = mix(skin, mix(vec3(.055, .003, .002), vec3(.035, .008, .004), h.y), hole * open);
     skin = mix(skin, vec3(.42, .46, .30) * (.8 + .3 * fine), torn * h.z * .55); // a pale scar where new scales have closed over
     wUp += ((torn - hole * 1.9) * .012 + film * .003) * mix(1., .25, h.z) * e; wGloss = max(wGloss, max(film, torn) * (1. - h.y) * open);
@@ -75,7 +79,7 @@ export class Blood {
   drip(x, y, z, vx = 0, vy = 0, vz = 0, size = .014 + Math.random() * .012) { Object.assign(this.drops[this.drop = (this.drop + 1) % DROPS], { x, y, z, vx, vy, vz, size, on: true }); }
   // The moment the teeth go in.
   burst(x, y, z, r) {
-    const R = () => (Math.random() - .5) * 2; if (y < WATER + .1) for (let i = 0; i < 15; i++) this.puff(x + R() * r * .9, Math.min(WATER - .12, y + R() * r * .8), z + R() * r * .9, .20 + Math.random() * .26, .62 + Math.random() * .3, 6 + Math.random() * 4, R() * .5, R() * .22, R() * .5);
+    const R = () => (Math.random() - .5) * 2; if (y < WATER + .1) for (let i = 0; i < 15; i++) this.puff(x + R() * r * .9, Math.min(WATER - .12, y + R() * r * .8), z + R() * r * .9, .16 + Math.random() * .2, .5 + Math.random() * .25, 6 + Math.random() * 4, R() * .5, R() * .22, R() * .5);
     if (y > WATER - r * .6) for (let i = 0; i < 9; i++) this.drip(x + R() * r * .6, y + r * .5, z + R() * r * .6, R() * 1.5, .5 + Math.random() * 1.3, R() * 1.5);
   }
   update(dt, python) {

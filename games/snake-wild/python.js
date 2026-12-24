@@ -259,6 +259,10 @@ export class Python {
   advance(dx, dz, solid) {
     const ox = this.pos.x, oz = this.pos.z; this.pos.x += dx; this.pos.z += dz;
     if (solid) { this.blocked = this.terrain.resolve(this.pos, this.room); if (this.blocked) { const mx = this.pos.x - ox, mz = this.pos.z - oz, l = Math.hypot(mx, mz), d = Math.hypot(dx, dz); if (l > .002 && mx * Math.cos(this.heading) + mz * Math.sin(this.heading) < -.3 * l) { this.pos.x = ox; this.pos.z = oz; this.back(Math.min(l, .12), this.slack > 1.1); return; } /* pushed back the way it came: it draws in its neck, it does not fold it */ if (l > d * .2) this.bend(Math.atan2(mz, mx), d * 1.5); if (l > d) { this.pos.x = ox + mx / l * d; this.pos.z = oz + mz / l * d; } } }
+    if (solid && this.blocked) { // however it is shoved, the neck only goes where a neck can bend to
+      const b = this.behind ||= {}, x = this.pos.x, z = this.pos.z, l = Math.hypot(x - ox, z - oz); this.pos.x = ox; this.pos.z = oz; this.path(this.girth * 2, b); const ex = ox - b.x, ez = oz - b.z;
+      if (l > 1e-5 && ex * ex + ez * ez > .04) { const way = Math.atan2(ez, ex), off = wrap(Math.atan2(z - oz, x - ox) - way), a = way + clamp(off, -.85, .85), k = l * Math.max(0, Math.cos(off - clamp(off, -.85, .85))); if (k < l * .2) { this.back(Math.min(l, .12), this.slack > 1.1); return; } this.pos.x = ox + Math.cos(a) * k; this.pos.z = oz + Math.sin(a) * k; } else { this.pos.x = x; this.pos.z = z; }
+    }
     const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.odometer += moved; this.drag += moved;
     let d = Math.hypot(this.pos.x - this.px[this.at], this.pos.z - this.pz[this.at]);
     while (d >= STEP) { const f = STEP / d, x = lerp(this.px[this.at], this.pos.x, f), z = lerp(this.pz[this.at], this.pos.z, f); this.at = (this.at + 1) % CAP; this.px[this.at] = x; this.pz[this.at] = z; d -= STEP; }
@@ -353,6 +357,7 @@ export class Python {
     if (wet) { if (dt) this.calm(dt); rest.set(y); } (this.lay ||= new Float32Array(4096)).set(y);
     for (let i = 0; i <= N; i++) { if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; }
     { const nk = ring(least), Sn = S[nk], y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) { const v = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), rest[i] - r[i] * .12); y[i] = wet ? Math.min(v, rest[i] + this.lift * (1 - S[i] / 3.6) ** 2 + r[i] * .12 + Math.max(0, .5 - S[i]) * .3) : v; } }
+    if (hold && hold.k > 0) { let k = 1; while (k < N - 1 && S[k] < hold.s) k++; const d = (hold.y - y[k]) * hold.k; for (let i = 1; i <= N; i++) { const q = Math.abs(S[i] - hold.s) / 3.2; if (q < 1) y[i] = Math.max(this.bed[i], y[i] + d * (1 - q * q) ** 2 * smooth(0, 1.2, S[i])); } } // gripped, that part stays where the jaws are
     for (let i = 0; i <= N; i++) c[i * 3 + 1] = y[i];
     (this.layS ||= new Float32Array(4096)).set(S); this.laid = this.odometer; this.layN = N;
   }
