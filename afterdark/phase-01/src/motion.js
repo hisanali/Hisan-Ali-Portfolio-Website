@@ -180,7 +180,7 @@ export class Mover {
       if (!down) f.wait = false; if (down && !f.lock && !f.wait) { f.lock = true; f.x = bx; f.z = bz; f.h1 = height(bx, bz); f.yaw = this.yaw; }
       if (f.lock) {
         const dx = f.x - ball[0], dz = f.z - ball[2], d = Math.hypot(dx, dz);
-        if (!down || d > .30 + .22 * this.stairK || f.far) { f.lock = false; f.wait = down; f.h0 = f.h; f.T = Math.max(.12, T); f.sx = f.x; f.sz = f.z; f.cx = f.cz = f.gx = f.gz = 0; f.pick = null; }
+        if (!down || d > .30 + .22 * this.stairK || (f.far && !(stairs && this.speed < 1.35 && f.h1 < f.h0 - .02))) { f.lock = false; f.wait = down; f.h0 = f.h; f.T = Math.max(.12, T); f.sx = f.x; f.sz = f.z; f.cx = f.cz = f.gx = f.gz = 0; f.pick = null; }
         else { f.ox = dx; f.oz = dz; f.h += (f.h1 - f.h) * (1 - Math.exp(-dt * 40)); }
       }
       if (!f.lock) {
@@ -205,9 +205,9 @@ export class Mover {
     let need = 0; const tg = [];
     for (let j = 0; j < 2; j++) {
       const L = this.legs[j], f = F[j], a = qrot(qmul(f.tilt, f.fq), this.off[L.to].map(v => -v)), t = [f.out[0] + a[0], f.out[1] + a[1], f.out[2] + a[2]], H = this.wp[L.th]; tg.push(t);
-      const R = (L.l1 + L.l2) * .985, h2 = (H[0] - t[0]) ** 2 + (H[2] - t[2]) ** 2, mx = t[1] + Math.sqrt(Math.max(.02, R * R - h2)), hy = H[1] + this.y; if (hy > mx) need = Math.max(need, (hy - mx) * (f.lock ? 1 : .6));
+      const R = (L.l1 + L.l2) * .985, h2 = (H[0] - t[0]) ** 2 + (H[2] - t[2]) ** 2, mx = t[1] + Math.sqrt(Math.max(.02, R * R - h2)), hy = H[1] + this.y; if (hy > mx) need = Math.max(need, (hy - mx) * (f.lock ? 1 : stairs && this.speed < 1.35 ? .85 : .6));
     }
-    this.drop += (Math.min(need, .22) - this.drop) * (1 - Math.exp(-dt * (need > this.drop ? 30 : 9))); this.fk(this.y - this.drop);
+    this.drop += (Math.min(need, .22) - this.drop) * (1 - Math.exp(-dt * (need > this.drop ? 40 : 9))); this.fk(this.y - this.drop);
     for (let j = 0; j < 2; j++) this.leg(this.legs[j], tg[j], F[j]);
     for (let i = 0; i < this.n; i++) this.lq[i] = this.par[i] < 0 ? this.wq[i] : qmul(qconj(this.wq[this.par[i]]), this.wq[i]);
   }

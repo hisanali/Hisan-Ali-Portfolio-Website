@@ -21,7 +21,7 @@ for (const [name, [start, script]] of Object.entries(S)) test(name, t => {
   const got = { slip: r.slip, pop: r.pop, deep95: at(deep, .95), deep: at(deep, 1), hover95: at(hover, .95), stretch: r.stretch };
   t.diagnostic(name + ' ' + Object.entries(got).map(([k, v]) => k + ' ' + v.toFixed(2)).join(', '));
   assert.ok(got.slip <= 8, `planted foot slid ${got.slip.toFixed(1)} mm in one frame, ${r.slipAt}`);
-  assert.ok(got.deep95 <= .5 && got.deep <= (name === 'stairsDown' ? 6 : 2), `sole ${got.deep.toFixed(1)} cm into the ground`);
+  assert.ok(got.deep95 <= .5 && got.deep <= 2, `sole ${got.deep.toFixed(1)} cm into the ground`);
   assert.ok(got.hover95 <= 1.5, `planted sole ${got.hover95.toFixed(1)} cm off the ground`);
   assert.ok(got.pop <= 12, `joint jumped ${got.pop.toFixed(1)} m/s between frames, ${r.popAt}`);
   assert.ok(got.stretch <= 1.001, `leg stretched to ${got.stretch.toFixed(3)} of its length`);

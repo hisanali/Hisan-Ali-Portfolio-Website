@@ -57,6 +57,20 @@ node afterdark/phase-01/tests/browser.cjs http://localhost:8123
 
 `tests/bench.cjs` times this page and Lantern Quarter one after the other under the same conditions.
 
+## Measurements
+
+Three cold loads of each game: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates Lantern Quarter's start. Real phone and graphics card figures have not been taken.
+
+| | Afterdark on foot | Lantern Quarter |
+|---|---|---|
+| Downloaded before control | 425 KB, 8 requests | 9,618 KB, 98 requests |
+| Time to control, 1280x720 | 1.29, 1.17, 1.18 s | 23.62, 23.31, 23.15 s |
+| Time to control, 390x844 on 4G | 1.74, 1.67, 1.70 s | 22.81, 20.10, 21.00 s |
+| One frame while moving, 480x270 | 108, 115, 106 ms | 1,050, 1,155, 907 ms |
+| Triangles and draw calls | 79,800 and 23 | 3.4 million and about 940 |
+
+Lantern Quarter draws a whole district, and this page a short stretch of waterfront, so the frame times compare the two pages as they are and not the two engines.
+
 ## Assets
 
 `tools/` holds the Python scripts that made the files in `assets/`, kept for reference. They need the Rocketbox library, Blender's `bpy`, numpy, scipy and Pillow, and expect the working folders they were written in. Sources and licences are in `CREDITS.txt`.
