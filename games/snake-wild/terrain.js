@@ -15,6 +15,13 @@ export function streamDistance(x, z) { const s = (streamX(z + .5) - streamX(z - 
 // Signed distance to the pool's edge, a slightly uneven round; negative over water.
 export function poolDistance(x, z) { const a = Math.atan2(z - POOL.z, x - POOL.x); return Math.hypot(x - POOL.x, z - POOL.z) - POOL.r * (1 + .05 * Math.sin(a * 3 + 1) + .03 * Math.sin(a * 5 + .4)); }
 export const waterDistance = (x, z) => Math.min(streamDistance(x, z), poolDistance(x, z));
+// Where the other crocodiles keep: a loop of `a` by `b` they walk round, the place on it where they lie, and how big each is.
+export const DENS = [
+  { x: 12, z: -1, yaw: 1.5, a: 6.6, b: 3.9, rest: 1.3, turn: 1, size: 1.15 }, // half out of the stream, near where the snake sets off
+  { x: 8.2, z: 34, yaw: 1.7, a: 7.4, b: 4.4, rest: -1.4, turn: -1, size: 1.45 }, // the giant of the lower stream
+  { x: -31, z: 10, yaw: .2, a: 7, b: 4.2, rest: .6, turn: 1, size: 1.3 }, { x: -24, z: -33, yaw: 1.1, a: 6.8, b: 4, rest: 2.4, turn: -1, size: 1.2 }, { x: 41, z: 11, yaw: 2.2, a: 7.2, b: 4.3, rest: 3.6, turn: 1, size: 1.4 }
+];
+export function denDistance(x, z) { let d = 99; for (const o of DENS) { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), A = o.a + 1.5 * o.size, B = o.b + 1.5 * o.size; d = Math.min(d, (Math.hypot((dx * c + dz * s) / A, (dz * c - dx * s) / B) - 1) * B); } return d; }
 // Signed distance to the Classic clearing (rounded rectangle); negative inside.
 export function arenaDistance(x, z) {
   const qx = Math.abs(x) - ARENA.x + ARENA.corner, qz = Math.abs(z) - ARENA.z + ARENA.corner;
@@ -104,8 +111,8 @@ export class Terrain {
       if (stump) this.solids.push({ x, z, r: 1.5 });
       else for (let k = -3; k <= 3; k++) this.solids.push({ x: x + Math.cos(turn) * k * .42 * scale, z: z - Math.sin(turn) * k * .42 * scale, r: .62 });
     }
-    // Whatever stood where the pool lies is taken out afterwards, so the rest of the forest keeps its places.
-    const drowned = (o) => poolDistance(o.x, o.z) < o.r + (o.tall ? 1.5 : .9);
+    // Whatever stood where the pool or a crocodile lies is taken out afterwards, so the rest of the forest keeps its places.
+    const drowned = (o) => poolDistance(o.x, o.z) < o.r + (o.tall ? 1.5 : .9) || denDistance(o.x, o.z) < o.r + (o.tall ? 1.9 : .2);
     this.roots = [];
     const root = (x, z, a, len, r, low, skip) => {
       const pts = [], bend = rnd.range(-.05, .05); let h = a;
@@ -151,6 +158,9 @@ export class Terrain {
   }
   // Distance to the nearest trunk, boulder or log, and to the edge of the world. Negative inside.
   still(x, z) { return Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); }
+  // `backs` are large animals lying on the ground, whose backs are ground too: how high they stand here, or -99.
+  back(x, z) { let h = -99; if (this.backs) for (const c of this.backs) h = Math.max(h, c.crown(x, z)); return h; }
+  over(x, z) { const h = this.height(x, z); return this.backs?.length ? Math.max(h, this.back(x, z)) : h; }
   // `guest` is an animal that others have to go around; only Survival has one.
   clearance(x, z) { const d = this.still(x, z); return this.guest ? Math.min(d, this.guest(x, z)) : d; }
   away(x, z, out, still) { const e = .16, k = still ? 'still' : 'clearance', gx = this[k](x + e, z) - this[k](x - e, z), gz = this[k](x, z + e) - this[k](x, z - e), l = Math.hypot(gx, gz) || 1; out.x = gx / l; out.z = gz / l; return out; }

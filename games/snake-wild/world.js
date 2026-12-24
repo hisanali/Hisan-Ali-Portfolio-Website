@@ -144,6 +144,6 @@ export class World {
     this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); const w = this.weather, n = w.now; w.update(dt, focus, !this.center); this.air.show.value = n.shafts; this.air.tint.setRGB(.98, .93, .65).lerp(n.sun, .45); this.butterflies.rest = Math.max(n.rain, n.dusk); this.trail.update(dt); this.water.update(dt, this.python, this.terrain, this.guest); this.butterflies.update(dt, focus, this.terrain); this.drift.update(dt, focus, this.terrain, this.water); this.beacon.update(dt, this.shelter, this.terrain); this.pool.update(dt, this.python, this.camera); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
   }
   render() {
-    this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);
+    this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.sight || this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);
   }
 }

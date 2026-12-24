@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WORLD, jungle, shared } from './shading.js';
-import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance } from './terrain.js';
+import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, denDistance, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance } from './terrain.js';
 import { branchShape, choosePerches } from './climb.js';
 import { fbm, noise, random, smooth, TAU, wrap } from './util.js';
 
@@ -32,7 +32,7 @@ export async function loadAssets(base, onProgress = () => {}) {
 class Scatter {
   constructor(geometry, material, reach, shadow = true) { this.geometry = geometry; this.material = material; this.reach = reach; this.shadow = shadow; this.items = []; }
   add(x, y, z, scale, turn, tilt = 0, tiltDir = 0, stretch = 1) {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
+    if (this.open && denDistance(x, z) < 0) return; const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn));
     m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scale, scale * stretch, scale));
     this.items.push({ x, z, m });
@@ -153,12 +153,12 @@ export class Flora {
     const free = (x, z, r) => t.trees.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r) && t.rocks.every((o) => Math.hypot(o.x - x, o.z - z) > o.r * .8 + r * .4);
 
     const fernMat = jungle(new THREE.MeshStandardMaterial({ map: tex.fern_d, normalMap: tex.fern_n, side: THREE.DoubleSide, roughness: .62, alphaTest: .4 }), { tag: 'fern', sway: .035, leaf: .9, cut: true, color: 'diffuseColor.rgb *= vec3(1.15, 1.3, .8);' });
-    const ferns = [0, 1, 2, 3].map((i) => scatter(props[`fern${i}`], fernMat, 33));
+    const ferns = [0, 1, 2, 3].map((i) => scatter(props[`fern${i}`], fernMat, 33)); for (const s of ferns) s.open = true; // nothing tall grows where crocodiles lie
     const leafMat = jungle(new THREE.MeshStandardMaterial({ map: tex.leaves_d, normalMap: tex.leaves_n, side: THREE.DoubleSide, roughness: .42, alphaTest: .45 }), { tag: 'leaves', sway: .03, leaf: 1, cut: true });
     const species = [
       leafPlant(0, 9, rnd, { length: 1.15, width: .92, rise: 1.25, droop: 1.5, stem: 1 }), leafPlant(1, 12, rnd, { length: 1.9, width: .3, rise: .5, droop: 1.7, stem: .4 }),
       leafPlant(2, 10, rnd, { length: 1.05, width: .6, rise: .55, droop: 1.1, stem: .5 }), leafPlant(3, 8, rnd, { length: 1.7, width: .95, rise: 1.7, droop: 1.6, stem: 1.3 })];
-    const leaves = species.map((g) => scatter(g, leafMat, 34));
+    const leaves = species.map((g) => scatter(g, leafMat, 34)); for (const s of leaves) s.open = true;
 
     for (const c of t.cover) {
       for (let i = 0; i < 17; i++) { const a = i * 2.4, d = Math.sqrt(i / 17) * c.r, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; ferns[i % 2].add(x, y(x, z) - .05, z, rnd.range(4, 5.6), rnd() * TAU, rnd() * .12, rnd() * TAU, 1.35); }

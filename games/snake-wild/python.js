@@ -214,6 +214,7 @@ export class Python {
 
   // Clear space the neck keeps on each side, and the tightest curve the body can take without folding over itself.
   get room() { return this.girth * 1.04 + .05; }
+  get steepest() { return Math.max(.7, this.steep || 0); }
   get tightest() { return this.girth * 1.55; }
   // How much space is left around the head when it points a given way; negative means it is inside something.
   headSpace(yaw, x = this.pos.x, z = this.pos.z) { const hl = this.headLength, cx = Math.cos(yaw) * hl, cz = Math.sin(yaw) * hl; let d = 9; for (let i = 0; i < HEAD.length; i += 2) d = Math.min(d, this.terrain.clearance(x + cx * HEAD[i], z + cz * HEAD[i]) - HEAD[i + 1] * hl); return d; }
@@ -299,7 +300,7 @@ export class Python {
 
   update(dt) {
     this.time += dt; this.length = Math.min(this.grown, this.length + dt * 1.5);
-    const q = this.snout; this.swim = damp(this.swim || 0, smooth(-.12, -.42, this.terrain.height(q.x, q.z) - WATER), 5, dt); this.stroke = (this.stroke || 0) + (this.speed * 1.5 + .7) * dt; this.rest = damp(this.rest || 0, this.speed < .6 ? 1 : 0, 1.4, dt);
+    const q = this.snout; this.swim = damp(this.swim || 0, smooth(-.12, -.42, this.terrain.over(q.x, q.z) - WATER), 5, dt); this.stroke = (this.stroke || 0) + (this.speed * 1.5 + .7) * dt; this.rest = damp(this.rest || 0, this.speed < .6 ? 1 : 0, 1.4, dt);
     this.wetness = this.swim > .3 ? damp(this.wetness || 0, 1, 4, dt) : Math.max(0, (this.wetness || 0) - dt / 9); wetSkin.value = Math.max(this.wetness, shared.uSoak.value * .75);
     for (const b of this.bulges) { b.age += dt; b.s += dt * (1.1 + this.length * .035); b.size *= Math.exp(-dt * .12); }
     this.bulges = this.bulges.filter((b) => b.s < this.length * .55 && b.age < 9);
@@ -313,7 +314,7 @@ export class Python {
 
   // Under water: `sunk` is how far the head is below where it would float. The mode asks for a depth; the bed limits it.
   dive(dt) {
-    const q = this.snout, deep = WATER - Math.max(this.terrain.height(q.x, q.z), this.terrain.height(this.pos.x, this.pos.z)), lowest = Math.max(0, deep + .13 * this.headLength - this.girth * .72), idle = this.speed < .5, to = this.sunkTo > 0 ? Math.min(this.sunkTo, Math.max(0, lowest - (idle ? 0 : .22))) : 0;
+    const q = this.snout, deep = WATER - Math.max(this.terrain.over(q.x, q.z), this.terrain.over(this.pos.x, this.pos.z)), lowest = Math.max(0, deep + .13 * this.headLength - this.girth * .72), idle = this.speed < .5, to = this.sunkTo > 0 ? Math.min(this.sunkTo, Math.max(0, lowest - (idle ? 0 : .22))) : 0;
     this.fall = damp(this.fall, clamp((to - this.sunk) * 2.6, -1.7, 1.45), 6, dt); this.sunk = clamp(this.sunk + this.fall * dt, 0, lowest); if (this.sunk < .004 && !this.sunkTo) this.sunk = this.fall = 0; this.steady.value = smooth(.05, .5, this.sunk);
   }
 
@@ -334,7 +335,7 @@ export class Python {
       ox.forEach((v, i) => { c[i * 3] += v; c[i * 3 + 2] += oz[i]; });
     }
     // Afloat, it swims: a wave runs back down the body faster than the body moves forward, widening toward the tail.
-    { const deep = this.deep ||= new Float32Array(4096); let any = false; for (let i = 0; i <= N; i++) { deep[i] = smooth(-.15, -.5, t.groundHeight(c[i * 3], c[i * 3 + 2]) - WATER); any ||= deep[i] > 0; } this.floating = any;
+    { const deep = this.deep ||= new Float32Array(4096); let any = false; for (let i = 0; i <= N; i++) { deep[i] = smooth(-.15, -.5, Math.max(t.groundHeight(c[i * 3], c[i * 3 + 2]), t.backs?.length ? t.back(c[i * 3], c[i * 3 + 2]) : -99) - WATER); any ||= deep[i] > 0; } this.floating = any;
       if (any) { const ox = [], push = .35 + .65 * smooth(.3, 3, this.speed); for (let i = 0; i <= N; i++) { if (!deep[i]) { ox.push(0, 0); continue; } const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, o = deep[i] * push * (.10 + .20 * S[i] / L) * smooth(1, 4, S[i]) * Math.sin(S[i] * 1.25 - this.stroke) * (1 - this.dead); const f = this.fit(i, 9, o); ox.push(-dz / l * f, dx / l * f); } for (let i = 0; i <= N; i++) { c[i * 3] += ox[i * 2]; c[i * 3 + 2] += ox[i * 2 + 1]; } } }
     // The neck leaves the head along its own axis and eases into the travelled path, with no corner at either end.
     // The sharper the turn, the more of the neck shares it: the bend never gets tighter than the neck is thick.
@@ -349,22 +350,22 @@ export class Python {
     const hold = this.held; for (let i = 0; i <= N; i++) {
       const x = c[i * 3], z = c[i * 3 + 2], a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, e = r[i] * .6 / l;
       const g = Math.max(t.height(x, z), t.height(x - dz * e, z + dx * e) - r[i] * .16, t.height(x + dz * e, z - dx * e) - r[i] * .16); y[i] = g + r[i] * .7; if (hold) y[i] = Math.max(y[i], hold.low - Math.max(0, Math.abs(S[i] - hold.s) - .2) * .5);
-      (this.bed ||= new Float32Array(4096))[i] = y[i];
+      (this.bed ||= new Float32Array(4096))[i] = y[i]; if (t.backs?.length && !free[i]) this.bed[i] = Math.max(y[i], t.back(x, z) + r[i] * .8, t.back(x - dz * e, z + dx * e) + r[i] * .6, t.back(x + dz * e, z - dx * e) + r[i] * .6); // a crocodile lying in the way is ground too
       // It rides low: head clear of the surface, back awash, tail trailing deeper, and it settles further when it stops swimming.
       if (this.floating) { const s = S[i], back = smooth(.4, 3.4, s), ride = WATER + lerp(.13 * this.headLength, -r[i] * (.5 + .22 * s / L + .22 * this.rest), back) + (.022 + .02 * back) * Math.sin(this.time * 1.7 - s * .75) - this.dead * .25 * back; if (this.under) this.sink[i] = Math.min(this.sink[i], Math.max(0, ride - y[i])); y[i] = Math.max(y[i], ride - (this.under ? this.sink[i] : 0)); }
     }
     // Each part of the body goes under where the part ahead of it did, and what is left behind settles toward the floor, so the head can pass over it.
     if (this.sunk > 0 || this.under) { const k = this.sink ||= new Float32Array(4096), from = this.sinkS ||= new Float32Array(4096), old = this.sinkWas ||= new Float32Array(4096), gone = Math.max(0, this.odometer - (this.sunkAt ?? this.odometer)); old.set(k); let most = 0; for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && from[j + 1] < at) j++; const v = at <= 0 ? this.sunk : lerp(old[j], old[j + 1], clamp((at - from[j]) / (from[j + 1] - from[j] || 1))); const to = this.sunk + 3 * smooth(1.5, 9, S[i]) * smooth(.2, 1, this.sunk); k[i] = v + (to - v) * (1 - Math.exp(-dt * 5 / (1 + S[i] * .5))); most = Math.max(most, k[i]); } k[0] = this.sunk; from.set(S); this.under = most > .004; if (!this.under) k.fill(0); } this.sunkAt = this.odometer;
     // Settle over roots and over its own coils: later parts of the path lie on top of earlier ones.
-    const base = this.base ||= new Float32Array(N + 1); base.set(y);
+    const base = this.base ||= new Float32Array(N + 1); base.set(y); const crest = this.overlap ? this.crest(this.peaks ||= []) : -99, steep = this.steep = (t.backs || []).reduce((q, o) => Math.max(q, lerp(1, .62, smooth(-4, 0, o.gap ?? 0))), .62); if (crest > -90) this.bed[0] = Math.max(this.bed[0], crest); if (!this.floating && t.backs?.length) for (let i = 0; i <= N; i++) y[i] = Math.max(y[i], this.bed[i]);
     if (this.floating && this.overlap) this.layers(dt); else {
     if (this.overlap) for (let i = N; i >= 0; i--) {
       const x = c[i * 3], z = c[i * 3 + 2]; let top = y[i];
       for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1 || free[i] || free[j]) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = r[i] + r[j] + (S[i] < 1.5 ? this.speed * .05 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(1 - d2 / (need * need)) * (r[i] * .70 + r[j] * 1.02); if (h > top) top = h; } } // belly on back, pressed a little into each other
-      y[i] = top; if (i < N) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * .62);
+      y[i] = top; if (i < N) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * steep);
     }
-    if (this.overlap) y[0] = this.climb(y[0]);
-    for (let i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - (S[i] - S[i - 1]) * .62);
+    if (this.overlap) { y[0] = this.climb(y[0]); if (crest > -90) this.brow.push(...this.peaks); }
+    for (let i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - (S[i] - S[i - 1]) * steep);
     }
     // Lift belongs to a place on the ground, so carry last frame's lift back along the body and ease from there. Nothing pops.
     const wet = this.floating && this.overlap, lifts = this.lifts ||= new Float32Array(N + 1), was = this.was ||= new Float32Array(N + 1), wasS = this.wasS ||= new Float32Array(N + 1), gone = this.odometer - (this.seen ?? this.odometer), k = dt && !wet ? 1 - Math.exp(-(this.dart ? 34 : sl > .05 || this.under ? 22 : 12 + this.speed * 2) * dt) : 1; this.seen = this.odometer;
@@ -407,12 +408,22 @@ export class Python {
     this.met = n; this.known = known;
     for (let q = 0; q < 14; q++) { const heap = q > 7; // where there is no room left below, they pile upward
       this.apart(heap); this.bound(); for (let i = 0; i <= N; i++) { y[i] = Math.max(bed[i], deep[i] > .5 ? Math.min(y[i], WATER + .8) : y[i]); }
-      if (heap || q % 2) { for (let i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - (S[i] - S[i - 1]) * .7); for (let i = N - 1; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * .7); }
-      else { for (let i = 1; i <= N; i++) y[i] = Math.max(bed[i], Math.min(y[i], y[i - 1] + (S[i] - S[i - 1]) * .7)); for (let i = N - 1; i >= 0; i--) y[i] = Math.max(bed[i], Math.min(y[i], y[i + 1] + (S[i + 1] - S[i]) * .7)); }
+      if (heap || q % 2) { for (let i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - (S[i] - S[i - 1]) * this.steepest); for (let i = N - 1; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * this.steepest); }
+      else { for (let i = 1; i <= N; i++) y[i] = Math.max(bed[i], Math.min(y[i], y[i - 1] + (S[i] - S[i - 1]) * this.steepest)); for (let i = N - 1; i >= 0; i--) y[i] = Math.max(bed[i], Math.min(y[i], y[i + 1] + (S[i + 1] - S[i]) * this.steepest)); }
     }
-    let m = 0; for (let k = 0; k < brow.length; k += 3) { brow[m++] = brow[k]; brow[m++] = y[brow[k + 1]] + brow[k + 2]; } brow.length = m;
+    let m = 0; for (let k = 0; k < brow.length; k += 3) { brow[m++] = brow[k]; brow[m++] = y[brow[k + 1]] + brow[k + 2]; } brow.length = m; brow.push(...this.peaks);
   }
 
+  // The same for a crocodile lying across the way: how high the head must be by now to come down on its back.
+  crest(out) {
+    const T = this.terrain, hl = this.headLength, hx = Math.cos(this.headYaw), hz = Math.sin(this.headYaw), reach = hl * 1.05 + 1.1 + this.speed * .3, px = this.pos.x, pz = this.pos.z; out.length = 0; let top = -99;
+    const h = T.hulk, all = T.backs?.length ? T.backs : h ? [h] : null; if (!all || this.high) return top;
+    for (const o of all.includes(h) || !h ? all : [...all, h]) {
+      if (Math.hypot(o.x - px, o.z - pz) > 7 * o.size + reach || (!o.grounded && this.y[0] < o.axis(px, pz))) continue;
+      for (let a = 0; a <= reach; a += .12) { const q = a / hl, w = hl * (q < .6 ? .3 : q < 1 ? lerp(.3, .14, (q - .6) / .4) : .2), x = px + hx * a, z = pz + hz * a, y = Math.max(o.crown(x, z), o.crown(x - hz * w * .7, z + hx * w * .7), o.crown(x + hz * w * .7, z - hx * w * .7)); if (y < -90) continue; const v = y + w * .6 + .03; if (a <= hl) out.push(a, v); top = Math.max(top, v - a * .75); }
+    }
+    return top;
+  }
   // Its own body lies ahead: the head comes up in good time and passes over. Returns how high the neck must be; `brow` holds what the head itself has to clear.
   climb(y0) {
     const c = this.c, y = this.y, r = this.r, S = this.s, N = this.rings, hl = this.headLength, hx = Math.cos(this.headYaw), hz = Math.sin(this.headYaw), reach = hl * 1.05 + Math.max(this.speed * .32, this.ahead || 0), brow = this.brow ||= []; brow.length = 0;
@@ -453,16 +464,16 @@ export class Python {
   press() {
     const h = this.terrain.hulk, N = this.rings, c = this.c, S = this.s, r = this.r, held = this.held; this.crossed = this.aside_ = false;
     if (held) for (let i = 0; i <= N; i++) { const d = Math.abs(S[i] - held.s) / 2.2; if (d < 1) { const w = (1 - d * d) ** 2 * smooth(0, .8, S[i]); c[i * 3] += held.x * w; c[i * 3 + 2] += held.z * w; } }
-    if (!h) return; h.press.x = h.press.y = h.press.z = 0; const P = h.p, W = h.w, H = h.h, M = P.length - 1, lo = this.over ||= new Float32Array(4096), hi = this.below ||= new Float32Array(4096), q = this.shift ||= new Float32Array(8192), t = this.shoved ||= new Float32Array(8192), at = this.hit ||= new Float32Array(4096 * 6), y = this.y; let any = false;
+    if (!h) return; h.press.x = h.press.y = h.press.z = 0; const P = h.p, W = h.w, H = h.h, M = h.grounded ? 1 : P.length - 1, wide = 6.5 * h.size, lo = this.over ||= new Float32Array(4096), hi = this.below ||= new Float32Array(4096), q = this.shift ||= new Float32Array(8192), t = this.shoved ||= new Float32Array(8192), at = this.hit ||= new Float32Array(4096 * 6), y = this.y; let any = false;
     for (let i = 0; i <= N; i++) {
-      const x = c[i * 3], z = c[i * 3 + 2], o = i * 6; at[o] = 0; if (Math.abs(x - h.x) > 8 || Math.abs(z - h.z) > 8) continue; let best = 1; const mouth = h.grip && Math.abs(S[i] - h.grip.s) < h.grip.room;
+      const x = c[i * 3], z = c[i * 3 + 2], o = i * 6; at[o] = 0; if (Math.abs(x - h.x) > wide || Math.abs(z - h.z) > wide) continue; let best = 1; const mouth = h.grip && Math.abs(S[i] - h.grip.s) < h.grip.room;
       for (let j = mouth ? 1 : 0; j < M; j++) { const a = P[j], b = P[j + 1], ex = b.x - a.x, ez = b.z - a.z, f = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez + 1e-6)), dx = x - a.x - ex * f, dz = z - a.z - ez * f, d = Math.hypot(dx, dz), w = lerp(W[j], W[j + 1], f) + r[i] + .03, k = d / w; if (k >= best) continue; best = k; at[o] = w; at[o + 1] = d; at[o + 2] = dx; at[o + 3] = dz; at[o + 4] = lerp(a.y, b.y, f); at[o + 5] = (lerp(H[j], H[j + 1], f) + r[i] * .92) * Math.sign(ex * dz - ez * dx || 1); any = true; }
     }
     if (!any) return; lo.fill(-99, 0, N + 1); hi.fill(99, 0, N + 1); t.fill(0, 0, (N + 1) * 2); let moved = 0, mx = 0, mz = 0, my = 0;
     for (let i = 0; i <= N; i++) {
       if (!at[i * 6]) continue; let e = i, flips = 0, above = 0, inside = 0; while (e < N && at[(e + 1) * 6]) e++;
       for (let k = i; k <= e; k++) { const o = k * 6, high = Math.abs(at[o + 5]), v = (y[k] - at[o + 4]) / high; if (k > i && at[o + 5] * at[o - 1] < 0 && at[o + 1] < at[o] * .7) flips++; above += v; inside = Math.max(inside, 1 - Math.hypot(at[o + 1] / at[o], v)); }
-      if (this.floating && (flips || inside <= .02)) { // across: over or under, whichever it already is, as long as there is room
+      if (this.floating && (flips || inside <= .02 || above / (e - i + 1) > .3)) { // across: over or under, whichever it already is, as long as there is room
         let up = above >= 0; if (!up) for (let k = i; k <= e; k++) { const o = k * 6; if (at[o + 4] - Math.abs(at[o + 5]) * Math.sqrt(1 - Math.min(1, (at[o + 1] / at[o]) ** 2)) < this.terrain.groundHeight(c[k * 3], c[k * 3 + 2]) + r[k] * .6) { up = above > -.25 * (e - i + 1); break; } }
         for (let k = i; k <= e; k++) { const o = k * 6, v = Math.abs(at[o + 5]) * Math.sqrt(Math.max(0, 1 - (at[o + 1] / at[o]) ** 2)); if (up) lo[k] = at[o + 4] + v; else hi[k] = at[o + 4] - v; my += Math.max(0, up ? lo[k] - y[k] : y[k] - hi[k]) * (up ? -1 : 1); } this.crossed = true;
       } else { let ax = 0, az = 0; for (let k = i; k <= e; k++) { const o = k * 6, l = at[o + 1] || 1e-3, w = 1 - l / at[o]; ax += at[o + 2] / l * w; az += at[o + 3] / l * w; } { const l = Math.hypot(ax, az) || 1; ax /= l; az /= l; } // all of it to the same side
@@ -491,7 +502,7 @@ export class Python {
         for (let a = 0; a < 3; a++) { const pa = A >= 0 ? c[A * 3 + a] : c[a] - F[a] * A * gap, u = c[b + a] - pa, v = c[D + a] - c[b + a]; t[b + a] = (pa + c[D + a]) / 2; dot += u * v; la += u * u; lb += v * v; }
         la = Math.sqrt(la); lb = Math.sqrt(lb); const cos = clamp(dot / (la * lb || 1), -1, 1), low = .4 + .22 * smooth(2, 4, S[i]), rate = 2 * (1 - cos) * (4 * r[i] * r[i]) / ((la + lb) ** 2 || 1), w = rate < low * low ? 0 : .6 * smooth(low, low * 1.9, Math.sqrt(rate)) * smooth(0, .3, S[i]) * smooth(0, 1.2, S[neck] - S[i]) * (this.climbing ? 1 - this.tree[i * 8 + 6] * smooth(.6, 1.5, S[i]) : 1); if (w > 0) busy = true; for (let a = 0; a < 3; a++) t[b + a] = lerp(c[b + a], t[b + a], w); } for (let i = 3; i < neck * 3; i++) c[i] = t[i]; }
     { const g = {}, T = this.terrain; for (let i = 1; i < neck; i++) { const k = i * 3, d = (r[i] * 1.03 + .02 - T.still(c[k], c[k + 2])) * smooth(.1, .9, S[i]) * (this.climbing ? 1 - this.tree[i * 8 + 6] : 1); if (d > 0) { T.away(c[k], c[k + 2], g, true); c[k] += g.x * d; c[k + 2] += g.z * d; } } }
-    for (let i = 1; i < neck; i++) { const g = Math.max(this.terrain.height(c[i * 3], c[i * 3 + 2]), -9) + r[i] * .6; if (c[i * 3 + 1] < g) c[i * 3 + 1] = lerp(c[i * 3 + 1], g, smooth(.1, .8, S[i])); }
+    for (let i = 1; i < neck; i++) { const g = Math.max(this.terrain.over(c[i * 3], c[i * 3 + 2]), -9) + r[i] * .6; if (c[i * 3 + 1] < g) c[i * 3 + 1] = lerp(c[i * 3 + 1], g, smooth(.1, .8, S[i])); }
     for (let q = 0; q < 4; q++) { let x = c[0], y = c[1], z = c[2]; for (let i = 1; i < neck; i++) { const k = i * 3, w = .25 * smooth(0, .25, S[i]) * smooth(0, .8, S[neck] - S[i]), X = c[k], Y = c[k + 1], Z = c[k + 2]; c[k] += (x + c[k + 3] - 2 * X) * w; c[k + 1] += (y + c[k + 4] - 2 * Y) * w; c[k + 2] += (z + c[k + 5] - 2 * Z) * w; x = X; y = Y; z = Z; } } // no single ring stands proud
     const end = Math.min(N - 1, n + m * 2); for (let i = 0; i <= end; i++) { const a = Math.max(0, i - 1) * 3, b = (i + 1) * 3, x = c[a] - c[b], y = c[a + 1] - c[b + 1], z = c[a + 2] - c[b + 2], l = Math.hypot(x, y, z) || 1; way[i * 3] = x / l; way[i * 3 + 1] = y / l; way[i * 3 + 2] = z / l; }
     for (let q = 0; q < 2; q++) { for (let a = 0; a < 3; a++) { let v = 0; for (let i = 0; i <= end; i++) { v += way[i * 3 + a]; sum[i * 3 + a] = v; } }
@@ -518,7 +529,7 @@ export class Python {
       const ia = Math.max(0, i - 1), ib = Math.min(N, i + 1), taper = clamp((wide[ib] - wide[ia]) / (S[ib] - S[ia] || 1), -.7, .7), fit = hl * (S[i] < .05 * hl ? .97 : .997); // tucked just inside the head where they overlap
       const a2 = Math.max(0, i - 4) * 3, b2 = Math.min(N, i + 4) * 3, bend = wrap(Math.atan2(c[a2 + 2] - c[i * 3 + 2], c[a2] - c[i * 3]) - Math.atan2(c[i * 3 + 2] - c[b2 + 2], c[i * 3] - c[b2])) || 0;
       const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) * (1 - on) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath * this.squeeze(S[i]), x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
-      const floor = t.height(x, z);
+      const floor = t.over(x, z);
       for (let k = 0; k < row; k++) {
         const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny;
         if (w > 0) { const f = k / SIDES * TAU, ex = -Math.sin(f), ey = -Math.cos(f), high = ey < 0 ? NAPE.low : NAPE.top; px = lerp(px, ex * NAPE.w * fit, w); py = lerp(py, ey * high * fit, w); nx = lerp(nx, ex, w); ny = lerp(ny, ey, w); }
@@ -530,7 +541,7 @@ export class Python {
         X[at] = dark;
       }
       const low = y[i] < WATER - .4, dark = .62 * smooth(1.4, .1, y[i] - r[i] - (low ? floor : Math.max(floor, WATER))) * (low ? .8 : smooth(-.5, -.12, floor)) * (i && i < N ? 1 : 0);
-      for (let k = 0; k < 5; k++) { const w = (k - 2) * .5 * (r[i] * 1.75 + .06), gx = x + sx * w - .1 * r[i], gz = z + sz * w + .1 * r[i], at = i * 5 + k; D[at * 3] = gx; D[at * 3 + 1] = t.height(gx, gz) + .035; D[at * 3 + 2] = gz; A[at * 4] = A[at * 4 + 1] = A[at * 4 + 2] = 0; A[at * 4 + 3] = k === 0 || k === 4 ? 0 : k === 2 ? dark : dark * .72; }
+      for (let k = 0; k < 5; k++) { const w = (k - 2) * .5 * (r[i] * 1.75 + .06), gx = x + sx * w - .1 * r[i], gz = z + sz * w + .1 * r[i], at = i * 5 + k; D[at * 3] = gx; D[at * 3 + 1] = t.over(gx, gz) + .035; D[at * 3 + 2] = gz; A[at * 4] = A[at * 4 + 1] = A[at * 4 + 2] = 0; A[at * 4 + 3] = k === 0 || k === 4 ? 0 : k === 2 ? dark : dark * .72; }
     }
     for (const k of ['position', 'normal', 'uv', 'aTouch']) g.attributes[k].needsUpdate = true;
     this.shade.geometry.attributes.position.needsUpdate = this.shade.geometry.attributes.color.needsUpdate = true;
@@ -553,7 +564,7 @@ export class Python {
     if (this.lookAt) aim = this.heading + clamp(wrap(Math.atan2(this.lookAt.z - this.pos.z, this.lookAt.x - this.pos.x) - this.heading), -.9, .9);
     this.headYaw = this.headYaw + wrap(aim - this.headYaw) * (1 - Math.exp(-(this.dart ? 34 : 11) * dt));
     if (!this.high && this.headSpace(this.headYaw) < 0) { let best = -9, yaw = this.headYaw; for (let k = 0; k <= 40; k++) for (const e of [1, -1]) { const a = this.headYaw + e * k * .04, d = Math.min(0, this.headSpace(a)) - Math.max(0, Math.abs(wrap(a - this.travel)) - 1.1); if (d > best + 1e-4) { best = d; yaw = a; } } this.headYaw = turn(this.headYaw, yaw, 13 * dt); }
-    const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.height(f.x, f.z), WATER - .05 - this.sunk), base = this.y[0] + .035 * hl;
+    const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.over(f.x, f.z), WATER - .05 - this.sunk), base = this.y[0] + .035 * hl;
     const need = Math.atan2(ground + hl * .165 - base, hl * .7), slope = Math.atan2(this.y[0] - this.y[8], this.s[8]) * .55;
     const pitch = Math.max(need, this.dead ? -.4 : Math.max(-.32 - .3 * smooth(0, .5, this.sunk), slope) - (this.sunk > 0 ? Math.atan2(this.fall, Math.max(this.speed, 2)) * .75 : 0) - this.lift * .22 + noise(this.time * .4, 9) * .05);
     let over = pitch; if (this.overlap && this.brow) for (let i = 0; i < this.brow.length; i += 2) if (this.brow[i] > hl * .2) over = Math.max(over, Math.min(.8, Math.atan2(this.brow[i + 1] - base, this.brow[i])));

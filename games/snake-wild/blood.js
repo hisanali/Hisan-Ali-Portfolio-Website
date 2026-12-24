@@ -19,8 +19,8 @@ vec2 wScale(vec2 uv) { vec2 g = uv * 8., mid = g; float best = -9.;
 float wTear(vec2 p, vec2 seed, float grow) {
   p += (vec2(wNoise(p * 7. + seed), wNoise(p * 7. + seed + 31.)) - .5) * .085 + (vec2(wNoise(p * 27. + seed), wNoise(p * 27. + seed + 17.)) - .5) * .022; float best = -9.;
   for (int k = 0; k < 5; k++) { // where a tooth held and ripped: wide at one end, closing to nothing at the other
-    float id = float(k), a = wHash(vec2(id, 7.) + seed), b = wHash(vec2(id, 11.) + seed), c = wHash(vec2(id, 23.) + seed), side = a > .5 ? 1. : -1.; if (k > 1 && c < .22) continue;
-    vec2 from = vec2((id - 2.) * .225 + (b - .5) * .16, side * (.27 + .08 * (c - .5))), way = vec2((c - .5) * .34, -side * (k < 2 ? .26 + .24 * b : .06 + .16 * b)) * grow; float t = clamp(dot(p - from, way) / dot(way, way), 0., 1.), wide = (k < 2 ? .040 + .022 * a : .020 + .018 * b) * (1. - .8 * t * t);
+    float id = float(k), a = wHash(vec2(id, 7.) + seed), b = wHash(vec2(id, 11.) + seed), c = wHash(vec2(id, 23.) + seed), side = k == 0 ? 1. : k == 1 ? -1. : a > .5 ? 1. : -1.; if (k > 1 && c < .22) continue; // the two long ones run out from under the jaw, one either side of it
+    vec2 from = vec2((k == 0 ? -.30 : k == 1 ? .14 : (id - 2.) * .225) + (b - .5) * .16, side * (.27 + .08 * (c - .5))), way = vec2((c - .5) * .34, side * (k < 2 ? .27 + .16 * b : -.06 - .16 * b)) * grow; float t = clamp(dot(p - from, way) / dot(way, way), 0., 1.), wide = (k < 2 ? .040 + .022 * a : .020 + .018 * b) * (1. - .8 * t * t);
     best = max(best, wide - length(p - from - way * t - vec2(.05 * sin(t * 3.1) * (b - .5), 0.)));
   }
   for (int k = 0; k < 2; k++) { // and where it only went in
@@ -38,7 +38,7 @@ vec3 jWounds(vec3 skin, vec2 uv) {
     float grain = wNoise(p * 24. + seed), fine = wNoise(p * 85. + seed), fibre = wNoise(vec2(p.x * 95., p.y * 13.) + seed + 3. * grain), near = smoothstep(-.30, -.01, cut);
     // Blood: heaviest at the edges, along the grooves further out, and running down the flank in a few threads that find their way between the scales.
     float out_ = sign(w.y - 2.5) * (uv.x - 2.5), down = abs(uv.x - 2.5) * turnup, lane = .062, wob = (wNoise(vec2(down * 5., p.y * 1.5) + seed) - .5) * .085 + (id - .5) * .010 * (1. - high), c = floor((p.y + wob) / lane + .5), run = 0.;
-    if (w.w > .02 && down > .06) for (int j = -1; j <= 1; j++) { float k = c + float(j), a = wHash(vec2(k, 41.) + seed), b = wHash(vec2(k, 53.) + seed); if (abs(k * lane) > .36 || a < .30) continue; float top = (out_ > 0. ? .16 + .62 * b : .04 + .20 * b), y0 = (k + (b - .5) * .5) * lane; if (wTear(vec2((out_ > 0. ? 1. : -1.) * sign(w.y - 2.5) * top - (w.y - 2.5) * turnup, y0), seed, grow) < -.05) continue; // it only runs from where it is torn
+    if (w.w > .02 && down > .06) for (int j = -1; j <= 1; j++) { float k = c + float(j), a = wHash(vec2(k, 41.) + seed), b = wHash(vec2(k, 53.) + seed); if (abs(k * lane) > .62 || a < .30) continue; float top = (out_ > 0. ? .16 + .62 * b : .04 + .20 * b), y0 = (k + (b - .5) * .5) * lane; if (wTear(vec2((out_ > 0. ? 1. : -1.) * sign(w.y - 2.5) * top - (w.y - 2.5) * turnup, y0), seed, grow) < -.05) continue; // it only runs from where it is torn
       float len = (.10 + .75 * a * a * a) * w.w, t = (down - top) / max(.02, len); if (t < 0. || t > 1.) continue; float x = abs(p.y + wob - y0), half_ = mix(.021, .0055, pow(t, .7)) * (.55 + .7 * b) + .0055 * smoothstep(.90, .97, t); run = max(run, smoothstep(half_ * 1.5, half_ * .45, x) * smoothstep(1., .985, t) * mix(1., .72, t)); }
     float soak = near * near * .78 + .34 * (grain - .5) * smoothstep(-.42, -.05, cut) + run * 1.15 + .30 * smoothstep(-.02, .0, cut), film = smoothstep(.34, .66, soak + (groove - .42) * .52 * smoothstep(-.55, -.08, max(cut, run - .55))) * h.w;
     vec3 blood = mix(mix(vec3(.150, .0030, .0025), vec3(.060, .0018, .0018), smoothstep(.55, 1.1, near * near * h.w * .9 + .30 * groove)), vec3(.036, .0045, .0030), h.y) * (.82 + .30 * grain);
@@ -82,7 +82,7 @@ export class Blood {
     this.drops = Array.from({ length: DROPS }, () => ({ on: false })); this.drop = 0; this.fall = inst(new THREE.SphereGeometry(1, 7, 5), DROPS, new THREE.MeshStandardMaterial({ color: 0x5a0806, roughness: .12 }));
   }
   dispose() { this.scene.remove(this.group); for (const m of [this.haze, this.stain, this.fall]) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } wounds.uWound.value.forEach((v) => v.set(0, 0, 0, 0)); }
-  // A new wound at arc `s`, opened from the side `side` (which way round the body the jaws came).
+  // A new wound at arc `s`, opened from the side `side` (-1 or 1, which flank).
   open(s, side, r, power) { if (this.list.length === WOUNDS) this.list.shift(); const w = { s, around: 2.5 + side * .55, r, power, t: 0, film: 0, next: 0, run: 0 }; this.list.push(w); return w; }
   puff(x, y, z, size, dense, life, vx = 0, vy = 0, vz = 0) { const p = this.puffs[this.at = (this.at + 1) % PUFFS]; Object.assign(p, { x, y, z, size, dense, life, t: 0, vx, vy, vz, id: Math.random() }); }
   mark(x, z, size, way = 0, long = 1) { const T = this.terrain; if (T.height(x, z) < WATER + .02) return; Object.assign(this.spots[this.spot = (this.spot + 1) % SPOTS], { x, z, size, way, long, life: 70, t: 0, id: Math.random() }); }
