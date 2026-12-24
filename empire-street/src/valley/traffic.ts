@@ -524,7 +524,7 @@ export class Traffic {
           if (left < Math.max(9, line + car.length + 2.4) && first && !shut && !list.some(h => h.car === car)) {
             // Room to get right over the crossing at the far side, so as not to queue on top of it; though not for ever.
             const zebra = !car.siren && car.waited < 12 && this.painted(car.next.to.edge, car.next.to.atStart ? car.next.to.edge.a : car.next.to.edge.b);
-            const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < o.length + (zebra ? car.length * 2 + 5.9 : car.length * 1.6 + 1.9) && o.v < 2.2 && !(car.siren && o.yielding));
+            const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < o.length + (zebra ? car.length * 2 + 5.9 : car.length * 1.6 + 1.9) && o.v < 2.2 && !(car.siren && o.yielding)) || !car.siren && this.full(exit, zebra ? car.length * 2 + 5.9 : car.length * 1.6 + 1.9);
             // Nor into a road where a call is coming out past the queue to this same corner.
             const facing = !car.siren && this.cars.some(o => o.siren && !o.turn && o.shift > 0.3 && o.edge === exit.edge && o.dir === (exit.atStart ? -1 : 1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < 20);
             // A stream that keeps filling the road they want can't take their turn for ever: now and then they hold it.
@@ -562,6 +562,8 @@ export class Traffic {
       // Off the junction and at once nose to nose with a call out of its lane: no room to roll forward, so in to the kerb from where they stand.
       if (!car.siren && !car.turn && car.waited > 5 && this.cars.some(o => o.siren && !o.turn && o.edge === e && o.dir !== car.dir && o.shift > 0.4 && o.waited > 3 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 14)) car.squeeze = true;
       if (!car.turn && !car.siren) for (const o of this.cars) if (o.out && o.edge === e && o.dir !== car.dir && !o.turn) {
+        // All but back in its lane and standing there, it leaves room enough to go by.
+        if (o.waited > 2 && e.spec.lane * 2 - o.shift - Math.max(0, car.shift) > car.box.hw + o.box.hw + 0.4) continue;
         let room = (o.s - car.s) * car.dir - o.out - car.length - 0.6;
         // Neither has moved for a while and somebody behind is still stuck on the junction: roll up closer, so that it can clear.
         if (car.waited > 9 && o.waited > 9 && this.cars.some(q => q.turn?.to.edge === e && q.turn.to.atStart === car.dir > 0 && q.waited > 6)) room = Math.max(room, (o.s - car.s) * car.dir - o.length - car.length - 4.6);
@@ -686,7 +688,9 @@ export class Traffic {
     // Coming back across takes some road as well.
     car.out = want > 0.35 ? past + 4.5 : car.shift > 0.4 && !car.siren ? Math.max(car.shift * 2.2, (car.out ?? 0) - (car.v + 1.5) * dt) : undefined;
     // Going in to the kerb and coming out again takes some forward way on; nothing slides sideways.
-    const to = want ? Math.min(2.6, want) : car.squeeze ? Math.min(car.aim, this.inset(car.edge)) : car.aim, rate = want || (car.shift > 0 && !car.siren) ? 1.5 : Math.min(1.5, Math.max(car.siren ? 0.5 : car.squeeze || (car.halt && car.aim < car.shift) ? 0.4 : 0, 0.3 * car.v)), was = car.shift;
+    // Only one that drew in to the kerb and stands there with something other than a car before it edges back out.
+    const boxed = car.shift < -0.05 && car.aim > car.shift && car.waited > 3 && !!car.by && car.by !== 'person' && !(car.by as Car).edge;
+    const to = want ? Math.min(2.6, want) : car.squeeze ? Math.min(car.aim, this.inset(car.edge)) : car.aim, rate = want || (car.shift > 0 && !car.siren) ? 1.5 : Math.min(1.5, Math.max(car.siren ? 0.5 : car.squeeze || boxed || (car.halt && car.aim < car.shift) ? 0.4 : 0, 0.3 * car.v)), was = car.shift;
     let move = Math.max(-rate * dt, Math.min(rate * dt, to - car.shift));
     // Easing off as the kerb comes near, so that the nose of a long one doesn't swing over it first.
     if (move < 0 && to < 0 && car.v > 0.4) move = Math.max(move, -Math.max(0.05, (car.shift - to) * 0.8 * car.v / car.length) * dt);
@@ -760,6 +764,20 @@ export class Traffic {
     });
     if (close) return;
     car.halted = false; car.halt = undefined; car.pulling = true; h.gone?.();
+  }
+  /**
+   * Is there less than `need` metres of standing room at the start of a road? Whoever is still rolling along it
+   * ends up behind the last one that stands, or behind the line at the far end when nobody there has the turn yet.
+   */
+  private full(exit: Arm, need: number) {
+    const { edge, atStart } = exit, dir = atStart ? 1 : -1, along = (o: Car) => atStart ? o.s - edge.t0 : edge.t1 - o.s;
+    const lane = this.cars.filter(o => !o.turn && o.edge === edge && o.dir === dir && !o.halted).sort((a, b) => along(a) - along(b)), first = lane[lane.length - 1];
+    if (!first) return false;
+    let room = this.hold.get(first.next.junction)?.some(h => h.car === first) ? Infinity : edge.t1 - edge.t0 - 1;
+    const stands = lane.findIndex(o => o.v < 0.6);
+    if (stands >= 0) room = Math.min(room, along(lane[stands]) - lane[stands].length - 1.4);
+    for (const o of stands >= 0 ? lane.slice(0, stands) : lane) room -= o.length * 2 + 1.4;
+    return room < need;
   }
   /** Does this end of a road have a crossing painted over it? */
   private painted(e: Edge, node: string) { return !e.foot && e.kind !== 'lane' && e.kind !== 'road' && (this.net.junctions.get(node)?.arms.length ?? 0) > 2; }
