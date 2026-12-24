@@ -151,9 +151,9 @@ export class Habits {
   }
 
   *sweep(S) {
-    const A = S.A, p = S.p, r = S.r, B = this.thing(S, broom()), LOW = 0.94, HIGH = 1.26, F = [-0.24, 0.0, 0.70], TOP = [0.05, 1.13 * p.h, 0.29], N = 46, X0 = -25.2, X1 = -19.6, Z = -11.2; S.F = F;
+    const A = S.A, p = S.p, r = S.r, B = this.thing(S, broom()), LOW = 0.94, HIGH = 1.26, F = [-0.24, 0.0, 0.70], TOP = [0.05, 1.13 * p.h, 0.33], N = 46, X0 = -25.2, X1 = -19.6, Z = -11.2; S.F = F;
     A.wield('R', B, 0.3, [0, -LOW, 0]); A.R.held.q.multiply(new Q().setFromAxisAngle(UP, PI / 2));
-    const shaft = (k, e) => () => { const d = new V(TOP[0] + F[0] * 0.22 - F[0], TOP[1] - F[1] * 0.4 - F[1], TOP[2] - F[2] + (F[2] - 0.74) * 0.5).normalize(); return tool([F[0] + d.x * k, F[1] + d.y * k, F[2] + d.z * k], d.toArray(), e, 0.3, 1.05, 0.0125); };
+    const shaft = (k, e) => () => { const d = new V(TOP[0] + F[0] * 0.22 - F[0], TOP[1] - F[1] * 0.4 - F[1], TOP[2] - F[2] + (F[2] - 0.74) * 0.08).normalize(); return tool([F[0] + d.x * k, F[1] + d.y * k, F[2] + d.z * k], d.toArray(), e, 0.3, 1.05, 0.0125); };
     // what lies about to be swept: fallen leaves, pushed along by the bristles
     const L = new THREE.InstancedMesh(leaf(), mesh(new THREE.BufferGeometry(), 'matte').material, N), l = []; L.receiveShadow = true; L.frustumCulled = false; this.thing(S, L); const one = new THREE.Object3D(), c = new THREE.Color(), lay = i => { const e = l[i]; one.position.set(e.x, e.y, e.z); one.rotation.set(e.a, e.t, e.b, 'YXZ'); one.scale.setScalar(e.s); one.updateMatrix(); L.setMatrixAt(i, one.matrix); L.instanceMatrix.needsUpdate = true; };
     const strew = () => { for (let i = 0; i < N; i++) { l[i] = { x: r.range(X0 - 0.5, X1 + 0.3), z: Z + r.range(-0.85, 0.85), y: 0.004, t: r.range(0, 6.3), a: r.range(-0.12, 0.12), b: r.range(-0.12, 0.12), s: r.range(0.75, 1.2), v: 0, w: 0, u: 0 }; L.setColorAt(i, c.set(r.pick([0x7a4a1c, 0x8a5a20, 0x6a3a1a, 0x9a6a24, 0x5a4a22]))); lay(i); } L.instanceColor.needsUpdate = true; }; strew();

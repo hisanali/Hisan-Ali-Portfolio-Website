@@ -81,7 +81,7 @@ export class Act {
   }
   /** From under the counter to the top of it, or back: out past the edge and round, never up through the boards. */
   round(at, from, to, u) {
-    this.own([0, this.edge.y, this.edge.z], a); if (from.y < a.y - 0.08 === to.y < a.y - 0.08) return; b.set(0, 0, 1).applyQuaternion(this.mq).applyQuaternion(this.inv); const deep = c.copy(at).sub(a).dot(b) + 0.10, y = clamp((at.y - a.y + 0.34) / 0.12, 0, 1) * clamp((a.y + 0.14 - at.y) / 0.10, 0, 1); if (deep > 0) at.addScaledVector(b, -deep * ease(y) * Math.min(1, Math.sin(PI * u) * 2.2));
+    this.own([0, this.edge.y, this.edge.z], a); if (from.y < a.y - 0.08 === to.y < a.y - 0.08) return; b.set(0, 0, 1).applyQuaternion(this.mq).applyQuaternion(this.inv); const low = from.y < to.y ? from : to; if (low.y > a.y - 0.22 && c.copy(low).sub(a).dot(b) > 0.04) return; /* what lies on the boards is already over them */ const deep = c.copy(at).sub(a).dot(b) + 0.10, y = clamp((at.y - a.y + 0.34) / 0.12, 0, 1) * clamp((a.y + 0.14 - at.y) / 0.10, 0, 1); if (deep > 0) at.addScaledVector(b, -deep * ease(y) * Math.min(1, Math.sin(PI * u) * 2.2));
   }
   /** Between hanging and working: at a counter the hand comes up first and then over, and goes back the same way. */
   rise(from, w) { if (w >= 1) return; if (!this.edge) { T.lerpVectors(from, T, w); return; } const y = from.y + (T.y - from.y) * (1 - Math.pow(1 - w, 3)); T.lerpVectors(from, T, Math.pow(w, 2.3)); T.y = y; }
