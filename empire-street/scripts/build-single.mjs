@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dist = path.join(root, 'node_modules/.cache/single'), made = path.join(root, 'dist');
 const source = readFileSync(path.join(dist, 'index.html'), 'utf8');
 
 const styles = [];
@@ -28,11 +28,19 @@ html = html
   .replace(/<link rel="apple-touch-icon"[^>]*>\s*/g, '')
   .replace(/<link rel="modulepreload"[^>]*>\s*/g, '')
   .replace(/<link rel="icon"[^>]*>/g, `<link rel="icon" href="${icon}" type="image/svg+xml" />`);
+// Pictures and lettering the page, the style sheet and the script ask for by name.
+const kinds = { svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
+const inline = text => text.replace(/(?:\.\.?\/)+((?:title|assets)\/)?([\w-]+\.(svg|webp|woff2))(?=["')])/g, (whole, folder, file, kind) => {
+  if (file === 'icon.svg') return whole;
+  return `data:${kinds[kind]};base64,${readFileSync(path.join(dist, folder ?? 'assets/', file)).toString('base64')}`;
+});
+html = inline(html);
+for (const list of [styles, scripts]) list.forEach((text, i) => { list[i] = inline(text); });
 if (/(src|href)="\.\//.test(html)) throw new Error('single-file build still references external files');
 
 const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/i)[1].trim();
 const write = (name, text) => {
-  const out = path.join(dist, name);
+  const out = path.join(made, name);
   writeFileSync(out, text);
   console.log(`${path.relative(process.cwd(), out)}  ${(text.length / 1024).toFixed(0)} kB`);
 };

@@ -80,12 +80,12 @@ async function enter(context, name, code) {
   p.on('console', (m) => {
     if (m.type() === 'error' && /shader|GL_INVALID/i.test(m.text())) errors.push(m.text());
   });
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   const cookies = button(p, 'Essential only');
   if (await cookies.isVisible()) await cookies.click();
   if (!name) await p.locator('.boot-play').click();
   else {
-    await p.locator('.boot-online:not(.boot-valley)').click();
+    await p.locator('.boot-online').click();
     if (code) {
       await p.locator('[data-mode=join]').click();
       await p.locator('[name=code]').fill(code);

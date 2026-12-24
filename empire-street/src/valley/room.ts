@@ -517,7 +517,7 @@ export class ValleyRoom implements Room {
     const panel = this.panel = document.createElement('dialog'); panel.className = 'room-details';
     panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
       <p>Share this code to play together in the new city, or to reopen it.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
-      <h3 id="room-players">Online players <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
+      <h3 id="room-players">${this.city ? 'People here' : 'Online players'} <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
       <p>Tap a friend's name to hand them the food you carry, or to be shown the way to them. Tap the hand beside the room code to wave, send a heart or ask for a hug. When a friend stops beside you in a car, press F or Ride along to get in.</p>
       <p class="saved-note" role="status">Saving the city…</p><button class="leave-room">Leave room</button>`;
     document.body.append(panel); panel.querySelector('strong')!.textContent = this.code;

@@ -20,9 +20,9 @@ async function enter(context, name, code) {
   p.on('console', (m) => {
     if (m.type() === 'error' && /shader|gl_invalid/i.test(m.text())) errors.push(m.text());
   });
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   if (await b(p, 'Essential only').isVisible()) await b(p, 'Essential only').click();
-  await p.locator('.boot-online:not(.boot-valley)').click();
+  await p.locator('.boot-online').click();
   if (code) {
     await p.locator('[data-mode=join]').click();
     await p.locator('[name=code]').fill(code);

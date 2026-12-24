@@ -18,7 +18,7 @@ async function run(name, release) {
       window.claude = { use: async (n) => n === 'db' ? { doc: () => ({ get: async () => ({ exists: !!window.__rel, data: () => window.__rel }) }) } : null };
     }, release);
   }
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   const boot = await page.evaluate(() => document.querySelector('.boot-version')?.textContent);
   if (out) await page.screenshot({ path: `${out}/boot-${name}.png` });

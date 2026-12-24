@@ -13,7 +13,7 @@ const ok = (name, pass, extra = '') => { console.log((pass ? 'PASS ' : 'FAIL ') 
 const page = await browser.newPage({ viewport: { width: 600, height: 500 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 await page.evaluate(() => { window.__es.persist = () => {}; });
 await page.click('.boot-play');

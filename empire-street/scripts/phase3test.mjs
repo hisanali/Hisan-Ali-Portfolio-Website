@@ -26,14 +26,14 @@ const gameWait = async (seconds) => {
   await page.waitForFunction(([s, n]) => window.__es.save.stats.playTime - s >= n, [start, seconds], { timeout: 180_000, polling: 250 });
 };
 const start = async (query = '') => {
-  await page.goto(url + query);
+  await page.goto(new URL(query || '?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   await page.click('.boot-play');
   await page.waitForTimeout(400);
 };
 
 // ---- 1. a v1 save from the previous build still loads ----------------------
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => {
   window.__es.persist = () => {}; // keep the running game from overwriting the planted save

@@ -6,20 +6,25 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright-core')); }
 const BASE = process.env.BASE_URL ?? 'http://localhost:5183/', only = process.argv.slice(2), out = 'artifacts/city'; mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const launch = () => chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Two people are two browsers, so that neither waits for the other's picture.
+const browser = await launch(), other = only.length && !only.some(o => o === 'people' || o === 'private') ? browser : await launch(); let turn = 0;
 let failed = 0; const errors = [];
 const check = (ok, text, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}${!ok && more !== '' ? ' — ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); };
 const until = async (page, fn, arg, ms = 12_000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
 async function person(name, { size = [844, 390], touch = true, query = '?world=valley&meet', look = 9, saves = {}, before } = {}) {
-  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: touch, isMobile: touch });
-  await context.addInitScript(saves => { for (const [k, v] of Object.entries(saves)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); sessionStorage.setItem('es-turned', '1'); if (!localStorage.getItem('empire-street-prefs')) localStorage.setItem('empire-street-prefs', '{"quality":"low"}'); }, saves);
+  const context = await (turn++ % 2 ? other : browser).newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: touch, isMobile: touch });
+  await context.addInitScript(saves => { for (const [k, v] of Object.entries(saves)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); sessionStorage.setItem('es-turned', '1'); if (!localStorage.getItem('empire-street-prefs')) localStorage.setItem('empire-street-prefs', '{"wide":false}'); }, saves);
   const page = await context.newPage(); page.on('pageerror', e => errors.push(`${name}: ${e.message}`)); page.setDefaultTimeout(25_000);
   await page.goto(BASE + query); if (before) await before(page);
   const box = page.locator('input[name=who], input[name=name]').first(); await box.waitFor(); await box.fill(name);
   await page.locator(`input[name=look][value="${look}"]`).check({ force: true }); await page.locator('.t-go').click();
   await page.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 });
-  return page;
+  await still(page); return page;
 }
+/** What is checked is what the page does; the city is only painted for a picture. */
+const still = page => page.evaluate(() => { const { stage } = window.__valley; stage.paint = stage.render; stage.render = () => {}; });
+const shot = async (page, name) => { await page.evaluate(() => { const { stage } = window.__valley; stage.paint(16, 0.016); stage.paint(16, 0.016); }); await page.screenshot({ path: `${out}/${name}.png` }); };
 /** Anything of the game's own that covers something else, leaves the screen or is too small to press. */
 const crowding = page => page.evaluate(() => {
   const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.reverse-drive', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
@@ -70,8 +75,8 @@ const parts = {
     // Ordering with the thumb: walk up, press, choose, eat.
     await page.evaluate(() => { const v = window.__valley, s = v.shops.sites.find(q => q.def.id === 'coffee') ?? v.shops.sites.find(q => q.services[0]?.def.kind === 'counter'), q = s.services.find(q => q.def.kind === 'counter').def, at = s.toWorld({ x: s.def.lotX + q.queue.start[0], z: q.queue.start[1] }); v.jumpTo(at.x, at.z); v.player.x = at.x; v.player.z = at.z; });
     check(await until(page, () => { const b = document.querySelector('.vl-car'); return !b.hidden && b.classList.contains('ready') && b.textContent.includes('Order'); }), 'the large button says Order');
-    await page.locator('.vl-car').tap(); await page.locator('.vl-goods button').first().waitFor(); await page.waitForTimeout(400); await page.screenshot({ path: `${out}/order.png` });
-    await page.locator('.vl-goods button').first().tap(); check(await until(page, () => window.__valley.player.stack.count === 1), 'what is chosen is in hand'); check(await until(page, () => !document.querySelector('.vl-snack').hidden), 'and can be enjoyed'); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/holding.png` });
+    await page.locator('.vl-car').tap(); await page.locator('.vl-goods button').first().waitFor(); await page.waitForTimeout(400); await shot(page, `order`);
+    await page.locator('.vl-goods button').first().tap(); check(await until(page, () => window.__valley.player.stack.count === 1), 'what is chosen is in hand'); check(await until(page, () => !document.querySelector('.vl-snack').hidden), 'and can be enjoyed'); await page.waitForTimeout(500); await shot(page, `holding`);
     await page.locator('.vl-snack').tap(); check(await until(page, () => window.__valley.player.stack.count === 0), 'and is gone when eaten');
     await page.evaluate(() => window.__valley.shops.persist());
     check(await page.evaluate(k => localStorage.getItem('empire-valley-shops') === k && localStorage.getItem('empire-street-save') === k, kept), 'neither business save was touched');
@@ -85,14 +90,14 @@ const parts = {
     check(await until(a, () => [...document.querySelectorAll('.vl-friend')].some(e => e.textContent.includes('Tomas'))) && await until(b, () => [...document.querySelectorAll('.vl-friend')].some(e => e.textContent.includes('Noor'))), 'each has the other’s name', await mate(a));
     // Public talk is by ready-made phrases.
     await a.locator('.chat-open').tap(); await a.locator('.chat').waitFor(); check(!await a.locator('.chat form').isVisible().catch(() => false), 'nothing can be typed in the public city');
-    await a.waitForTimeout(300); await a.screenshot({ path: `${out}/chat-phone.png` }); const phrase = (await a.locator('.chat-phrases button').first().textContent()).trim(); await a.locator('.chat-phrases button').first().tap();
+    await a.waitForTimeout(300); await shot(a, `chat-phone`); const phrase = (await a.locator('.chat-phrases button').first().textContent()).trim(); await a.locator('.chat-phrases button').first().tap();
     check(await until(b, t => document.querySelector('.chat-feed').textContent.includes(t), phrase), 'a phrase reaches the other', phrase);
     check(await until(b, () => [...document.querySelectorAll('.player-said')].some(e => !e.hidden && e.textContent.trim())), 'and is said over the head'); if (await a.locator('.chat').isVisible()) await a.locator('.chat-close').tap();
     // The list of people, and a person's card.
-    await b.keyboard.press('Escape'); await b.locator('.online-chip').click(); await b.locator('.room-details').waitFor(); await b.waitForTimeout(300); await b.screenshot({ path: `${out}/people.png` });
-    const row = b.locator('.room-details li', { hasText: 'Noor' }); await row.locator('.roster-find').click(); await b.locator('.person:not([hidden])').waitFor(); check((await b.locator('.person-name strong').textContent()) === 'Noor', 'Find opens their card'); await b.waitForTimeout(400); await b.screenshot({ path: `${out}/person.png` });
+    await b.keyboard.press('Escape'); await b.locator('.online-chip').click(); await b.locator('.room-details').waitFor(); await b.waitForTimeout(300); await shot(b, `people`);
+    const row = b.locator('.room-details li', { hasText: 'Noor' }); await row.locator('.roster-find').click(); await b.locator('.person:not([hidden])').waitFor(); check((await b.locator('.person-name strong').textContent()) === 'Noor', 'Find opens their card'); await b.waitForTimeout(400); await shot(b, `person`);
     await b.locator('.person button', { hasText: 'Go straight there' }).click();
-    check(await until(b, () => { const v = window.__valley, f = v.friends.list.find(f => f.name === 'Noor'); return f && Math.hypot(f.actor.x - v.player.x, f.actor.z - v.player.z) < 9; }), 'and goes straight to them'); await b.waitForTimeout(900); await b.screenshot({ path: `${out}/met.png` }); await a.screenshot({ path: `${out}/met-phone.png` });
+    check(await until(b, () => { const v = window.__valley, f = v.friends.list.find(f => f.name === 'Noor'); return f && Math.hypot(f.actor.x - v.player.x, f.actor.z - v.player.z) < 9; }), 'and goes straight to them'); await b.waitForTimeout(900); await shot(b, `met`); await shot(a, `met-phone`);
     if (await b.locator('.person:not([hidden])').count()) await b.locator('.person-close').click();
     await a.evaluate(() => { window.__valley.player.give('burger', 'burger', window.__valley.player); }).catch(() => {});
     await a.locator('.room-wave').tap(); check(await until(b, () => document.querySelector('.player-reaction, .paired-reaction')), 'a wave is seen');
@@ -100,29 +105,29 @@ const parts = {
     await b.locator('.online-chip').click(); await b.locator('.room-details li', { hasText: 'Noor' }).locator('.roster-mute').click(); await b.keyboard.press('Escape'); await b.waitForTimeout(6500);
     await a.locator('.chat-open').tap(); await a.locator('.chat-phrases button').nth(1).tap(); const second = (await a.locator('.chat-phrases button').nth(1).textContent()).trim(); await b.waitForTimeout(1500);
     check(!await b.evaluate(t => document.querySelector('.chat-feed').textContent.includes(t), second), 'a muted person is not heard');
-    await a.locator('.chat-close').tap();
+    if (await a.locator('.chat').isVisible()) await a.locator('.chat-close').tap();
     // Reloading comes back to the same city.
     const city = await a.evaluate(() => window.__valley.room.code); await a.reload(); if (await until(a, () => document.querySelector('input[name=who]'), undefined, 2500)) await a.locator('.t-go').click();
-    await a.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 }); check(await a.evaluate(c => window.__valley.room.code === c, city), 'after a reload it is the same city', city);
+    await a.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 }); await still(a); check(await a.evaluate(c => window.__valley.room.code === c, city), 'after a reload it is the same city', city);
     await Promise.all([a.context().close(), b.context().close()]);
   },
   /** A city of one's own, with typing. */
   async private() {
     const a = await person('Leila', { query: '?world=valley&online&explore', size: [390, 844] }), code = await a.evaluate(() => window.__valley.room.code); check(/^[A-HJ-NP-Z2-9]{6}$/.test(code), 'a private city has a code', code);
     const b = await person('Sam', { query: '?world=valley&room=' + code, touch: false, size: [1280, 720] }); check(await b.evaluate(() => window.__valley.room.city && document.querySelector('.hud').classList.contains('visiting')), 'the code opens the same kind of city');
-    await b.keyboard.press('t'); const input = b.locator('.chat input'); await input.waitFor(); await input.fill('Meet me at the beach <b>now</b>'); await input.press('Enter'); await b.waitForTimeout(300); await b.screenshot({ path: `${out}/typed.png` });
-    check(await until(a, () => document.querySelector('.chat-feed').textContent.includes('Meet me at the beach <b>now</b>')), 'typed words arrive as they were written'); await a.screenshot({ path: `${out}/typed-phone.png` });
+    await b.keyboard.press('t'); const input = b.locator('.chat input'); await input.waitFor(); await input.fill('Meet me at the beach <b>now</b>'); await input.press('Enter'); await b.waitForTimeout(300); await shot(b, `typed`);
+    check(await until(a, () => document.querySelector('.chat-feed').textContent.includes('Meet me at the beach <b>now</b>')), 'typed words arrive as they were written'); await shot(a, `typed-phone`);
     check(!(await crowding(a)).bad.length, 'the upright screen is clear', (await crowding(a)).bad);
     await Promise.all([a.context().close(), b.context().close()]);
   },
   /** On foot, cycling and driving, at every size. */
   async screen() {
     const page = await person('Ida');
-    for (const [w, h] of [[844, 390], [667, 375], [390, 844], [360, 640], [820, 1180], [1280, 720]]) {
+    for (const [w, h] of [[844, 390], [667, 375], [640, 360], [390, 844], [360, 640], [820, 1180], [1280, 720]]) {
       await page.setViewportSize({ width: w, height: h });
       for (const way of ['foot', 'bike', 'car']) {
         await page.evaluate(way => { const v = window.__valley, p = v.player; if (p.carSeat && way !== 'car') v.useVehicle(); if (p.cycling !== (way === 'bike')) v.toggleBike(); if (way === 'car' && !p.carSeat) { v.jumpTo(v.car.x + 1.6, v.car.z); p.x = v.car.x + 1.6; p.z = v.car.z; v.refresh(); v.useVehicle(); } }, way); await page.waitForTimeout(700); if (way === 'car') check(await page.evaluate(() => !!window.__valley.player.carSeat), 'in the car');
-        const { bad, covered } = await crowding(page); check(!bad.length, `${w}×${h} ${way}: nothing overlaps (${Math.round(covered * 100)}% covered)`, bad); if (w !== 667 && w !== 820) await page.screenshot({ path: `${out}/${way}-${w}.png` });
+        const { bad, covered } = await crowding(page); check(!bad.length, `${w}×${h} ${way}: nothing overlaps (${Math.round(covered * 100)}% covered)`, bad); if (w !== 667 && w !== 820) await shot(page, `${way}-${w}`);
       }
     }
     await page.context().close();
@@ -130,4 +135,4 @@ const parts = {
 };
 const run = Object.keys(parts).filter(k => !only.length || only.includes(k));
 for (const k of run) { console.log(`— ${k}`); try { await parts[k](); } catch (e) { check(false, `${k} ran to the end`, String(e.message).split('\n').slice(0, 3).join(' ')); } }
-check(!errors.length, 'no errors on any page', errors.slice(0, 4)); await browser.close(); console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
+check(!errors.length, 'no errors on any page', errors.slice(0, 4)); await Promise.all([browser.close(), other.close()]); console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

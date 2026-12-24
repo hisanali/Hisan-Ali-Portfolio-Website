@@ -16,7 +16,7 @@
     "test:protocol": "node scripts/protocoltest.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "build:single": "npm run build && node scripts/build-single.mjs",
+    "build:single": "npm run build && vite build --mode single --outDir node_modules/.cache/single --emptyOutDir && node scripts/build-single.mjs",
     "icons": "node scripts/make-icons.mjs",
     "test:play": "node scripts/playtest.mjs",
     "test:ui": "node scripts/uitest.mjs",

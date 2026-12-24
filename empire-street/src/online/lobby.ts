@@ -162,7 +162,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
       code.focus();
       return;
     }
-    const takeover = !resume && joining && moveRoom === code.value;
+    const making = !joining, takeover = !resume && joining && moveRoom === code.value;
     submit.disabled = true;
     code.readOnly = true;
     status.textContent = map ? 'Building the city…' : 'Opening your street…';
@@ -191,7 +191,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
       }
       await ready;
       setMe(profile.name, look);
-      const entry = await connect(code.value, profile, resume, takeover, map && (explore && !joining ? 'meet' : found.map ?? map));
+      const entry = await connect(code.value, profile, resume, takeover, map && (explore && making ? 'meet' : found.map ?? map));
       remember('profile-' + entry.code, JSON.stringify(profile));
       remember(lastRoom, entry.code);
       history.replaceState(null, '', address(map, entry.code));

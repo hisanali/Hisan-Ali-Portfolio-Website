@@ -22,7 +22,7 @@ const ready = p => wait(p, () => window.__valley?.room?.connected && window.__va
 const enter = async (p, name) => {
   await p.locator('.room-go').waitFor({ timeout: 60000 });
   await p.locator('[name=name]').fill(name);
-  for (const [f, v] of [['gender', 'female'], ['outfit', 'bistro']]) await p.locator('label').filter({ has: p.locator(`[name=${f}][value=${v}]`) }).click();
+  await p.locator('input[name=look][value="5"]').check({ force: true });
   await p.locator('.room-go').click(); await ready(p);
 };
 const step = async (name, fn) => {

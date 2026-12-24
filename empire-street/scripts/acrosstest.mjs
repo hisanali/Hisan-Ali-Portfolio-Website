@@ -29,7 +29,7 @@ const gameWait = async (seconds) => {
   await page.waitForFunction(([s, n]) => window.__es.save.stats.playTime - s >= n, [start, seconds], { timeout: 300_000, polling: 100 });
 };
 const start = async () => {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   await page.click('.boot-play');
   await page.waitForTimeout(400);
@@ -84,7 +84,7 @@ const site = (id, src) => page.evaluate(([id, src]) => new Function('g', 's', sr
 const targets = (id) => site(id, 'return s.debugTargets();');
 
 // ---- 1. three shops across the road, for sale once their neighbour has grown ------------------
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => { window.__es.persist = () => {}; localStorage.clear(); });
 await start();

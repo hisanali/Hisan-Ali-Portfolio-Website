@@ -42,11 +42,11 @@ const buildOut = (id) => page.evaluate((id) => {
   for (let pass = 0; pass < 60 && s.pads.length; pass++) for (const p of [...s.pads]) s.unlock(p.id);
 }, id);
 
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => localStorage.clear());
 
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => localStorage.clear());
 await page.reload();

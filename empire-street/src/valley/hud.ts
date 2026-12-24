@@ -20,7 +20,7 @@ export class ValleyHud extends HudCore<Shops> {
     document.querySelector('.vl-corner')!.append(menu);
     this.veil.className = 'menu-veil'; this.veil.hidden = true; this.veil.onpointerdown = e => { e.preventDefault(); this.spread(false); }; hud.insertBefore(this.veil, side);
     if (city) { side.querySelectorAll('[data-open="missions"], [data-open="upgrades"], [data-open="staff"]').forEach(b => b.remove()); side.classList.add('few'); }
-    const head = document.createElement('div'); head.className = 'menu-head'; head.innerHTML = '<img src="/title/logo.svg" alt="Empire Street"><button type="button" aria-label="Close menu">✕</button>'; side.prepend(head);
+    const head = document.createElement('div'); head.className = 'menu-head'; head.innerHTML = '<img src="' + import.meta.env.BASE_URL + 'title/logo.svg" alt="Empire Street"><button type="button" aria-label="Close menu">✕</button>'; side.prepend(head);
     const tile = (act: string, icon: string, name: string, wide = false) => side.insertAdjacentHTML('beforeend', `<button class="side-btn ${wide ? 'wide' : ''}" type="button" data-go="${act}">${icon}<em>${name}</em></button>`);
     const line = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     if (!city) tile('home', line('<path d="M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z"/>'), 'Home');
@@ -90,8 +90,8 @@ export class ValleyHud extends HudCore<Shops> {
   }
   protected override act(action: string, id: string) {
     const v = this.valley, p = this.game.player;
-    if (action === 'classic') location.href = './?world=street';
-    else if (action === 'friends') { this.game.persist(); location.href = './?world=valley&online'; }
+    if (action === 'classic') location.href = location.pathname + '?world=street';
+    else if (action === 'friends') { this.game.persist(); location.href = location.pathname + '?world=valley&online'; }
     else if (action === 'leave') this.game.room?.leave();
     else if (action === 'minimap') { v.mini.toggle(); this.render(); }
     else if (action === 'transport') { this.closeSheet(); if ((id === 'bicycle') !== p.bikeSelected || p.carSeat) v.toggleBike(); }

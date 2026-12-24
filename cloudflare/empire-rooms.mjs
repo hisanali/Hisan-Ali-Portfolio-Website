@@ -2,7 +2,7 @@ import {isBoat,landing} from '../empire-street/src/config/marina.ts';
 import {modelFor} from '../empire-street/src/config/motors.ts';
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
-import { publicCity, RoomCity, says } from './empire-city.mjs';
+import { tagOf, publicCity, RoomCity, says } from './empire-city.mjs';
 import { cleanName, PACE } from '../empire-street/src/config/chat.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { RoomBoat } from './empire-boating.mjs';
@@ -499,7 +499,7 @@ export class EmpireRoom {
         (boatSeat ? this.playerState(number)?.pose : undefined);
       const profile = { name: city ? cleanName(p.name.trim(), number) : p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
-        derby:m.derby===true, number, profile, character, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
+        derby:m.derby===true, number, tag: tagOf(m.token), profile, character, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
         airportTerrace: m.airportTerrace === true, homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
         glassworks: m.glassworks === true, glassSales: m.glassSales === true,
         railway: m.railway === true, bikeSeats: m.bikeSeats === true, foodPass: m.foodPass === true, seen: Date.now()
@@ -512,7 +512,7 @@ export class EmpireRoom {
       send(s, { type: 'welcome', number, host, map: city, picnic, groupFlights:true, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
         airportTerrace: m.airportTerrace === true, sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
-      this.broadcast({ type: 'joined', member: { number, profile, character, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
+      this.broadcast({ type: 'joined', member: { number, tag: tagOf(m.token), profile, character, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
       if (picnic.packed.includes(number)) this.broadcast({type:'picnic',state:picnic},s);
       return;
     }

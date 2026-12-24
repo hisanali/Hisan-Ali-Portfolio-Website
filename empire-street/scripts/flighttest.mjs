@@ -22,7 +22,7 @@ const check = (name, ok, detail = '') => {
 };
 const shot = async (name) => { if (shotDir) await page.screenshot({ path: `${shotDir}/${name}.png` }); };
 const start = async () => {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   await page.click('.boot-play');
   await page.waitForTimeout(400);
@@ -52,7 +52,7 @@ const boardingCall = async (open) => {
 };
 
 // ---- 1. the gate ------------------------------------------------------------------------------
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => { localStorage.clear(); });
 await start();
