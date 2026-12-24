@@ -1,22 +1,22 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks rescue shops floors home gardens park coast mountain airport rail port life save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks rescue shops floors home gardens park coast mountain airport rail port life air map screen save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
-const browsers = new Set(), newPage = async () => {
+const browsers = new Set(), newPage = async (look = {}) => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); browsers.add(b);
-  const page = await b.newPage({ viewport: { width: 480, height: 300 } }); page.on('close', () => { browsers.delete(b); b.close(); }); return page;
+  const page = await b.newPage({ viewport: { width: 480, height: 300 }, ...look }); page.on('close', () => { browsers.delete(b); b.close(); }); return page;
 };
 const problems = [], errors = [];
 const want = n => !only.length || only.includes(n);
 const check = (ok, text) => { console.log(`${ok ? '  ok  ' : ' FAIL '} ${text}`); if (!ok) problems.push(text); };
-const open = async (query = '') => {
-  const page = await newPage();
+const open = async (query = '', look) => {
+  const page = await newPage(look);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' || /NaN/.test(m.text())) errors.push(m.text()); });
   await page.goto(new URL('?world=valley&fresh&day' + query, url).href, { timeout: 120000 });
@@ -340,7 +340,7 @@ try {
       n = 0; while (T.riding && n++ < 400) { sim(0.5); leave('bus'); } sim(1); out.off = !T.riding && !v.touching({ x: p.x, z: p.z }) && Math.abs(p.y - v.terrain.ground(p.x, p.z)) < 0.5; out.gone = Math.round(Math.hypot(p.x - stop.board.x, p.z - stop.board.z));
       // A taxi: one is called to a rank if none is there, and goes where the map is tapped.
       n = 0; let t; while (!(t = T.taxis.find(q => q.free && !q.fare && q.car.halted)) && n++ < 400) sim(0.5);
-      put(t.rank.board.x, t.rank.board.z); sim(1); out.taxi = T.spot()?.label; v.useVehicle(); out.map = v.map.open; v.map.onPick(-73, 75, 8); sim(1); out.to = T.where;
+      put(t.rank.board.x, t.rank.board.z); sim(1); out.taxi = T.spot()?.label; v.useVehicle(); out.map = v.map.open; v.map.pick(-73, 75, 8); v.map.confirm(); sim(1); out.to = T.where;
       n = 0; while (T.riding && n++ < 800) { sim(0.5); leave('taxi'); } out.left = left; out.there = Math.round(Math.hypot(p.x + 73, p.z - 75)); out.cash = v.shops.save.money; out.free = v.touching({ x: p.x, z: p.z });
       return out;
     });
@@ -437,7 +437,7 @@ try {
     check(!apart.length, `no shop stands in a road ${apart}`);
     const tap = await page.evaluate(() => {
       const v = __valley, l = v.shops.site('cinema').lot; v.showMap(true); const shown = v.map.markers.filter(m => m.kind === 'shop').length;
-      v.map.onPick(l.x + 2, l.z, 10); const g = v.guide.goal, f = v.shops.site('cinema').doorFront(); return { shown, name: g?.name, off: Math.hypot(g.x - f.x, g.z - f.z), open: v.map.open };
+      v.map.pick(l.x + 2, l.z, 10); v.map.confirm(); const g = v.guide.goal, f = v.shops.site('cinema').doorFront(); return { shown, name: g?.name, off: Math.hypot(g.x - f.x, g.z - f.z), open: v.map.open };
     });
     check(tap.shown === 21 && /Cinema/.test(tap.name) && tap.off < 0.1 && !tap.open, `the map shows every shop, and a tap on one gives the way there ${JSON.stringify(tap)}`);
     await page.close();
@@ -1075,6 +1075,123 @@ try {
     check(r.indoors.within && r.indoors.in < r.indoors.open * 0.5 && r.indoors.dry, `inside a shop the rain is muffled and the floor stays dry ${JSON.stringify(r.indoors)}`);
     check(r.snow[0] < 0.02 && r.snow[1] > 0.9 && r.snow[2] < 0.05 && r.snow[3] === 0, `snow settles and thaws ${r.snow}`);
     await page.close();
+  }
+
+  if (want('map')) {
+    console.log('Map, friends and controls');
+    const page = await open('&own=bakery,gym&friends&quiet&at=87,41,3.1', { viewport: { width: 960, height: 640 } });
+    await page.evaluate(steer);
+    // The sheet the maps are cut from is the city itself: every street, the river and the sea lie where they really are.
+    const land = await page.evaluate(async () => {
+      const v = __valley, { net } = v, sheet = v.map.sheet, g = sheet.getContext('2d'), bad = [], out = {}, { BOUNDS: B } = await import('/src/valley/plan.ts');
+      const at = (x, z) => [...g.getImageData(Math.round((x - B.x0) * 3), Math.round((z - B.z0) * 3), 1, 1).data];
+      for (const e of net.edges) if (!e.foot && !e.span) for (const q of [0.3, 0.5, 0.7]) { const f = net.frame(e, e.length * q, 0), c = at(f.x, f.z); if (!(c[0] > 235 && c[1] > 215)) bad.push(`${e.key} ${c}`); }
+      out.bad = bad; const sea = at(69, 262), river = at(-42, 20); out.blue = [sea, river].every(c => c[2] > c[0] + 20);
+      return out;
+    });
+    check(!land.bad.length && land.blue, `every street on the map lies where the street is, and water is water ${land.bad.slice(0, 5)}`);
+    // Tapping: once shows what is there and the way, twice goes.
+    await page.evaluate(() => { __valley.draw(0.02, 16); __valley.showMap(true); });
+    const cinema = await page.evaluate(() => { const v = __valley, l = v.shops.site('cinema').lot, r = v.map.canvas.getBoundingClientRect(), k = v.map.scale(); return [r.left + r.width / 2 + (l.x - v.map.x) * k, r.top + r.height / 2 + (l.z - v.map.z) * k]; });
+    const card = () => page.evaluate(() => { const v = __valley, c = v.map.choice; return { open: v.map.open, name: c?.name, far: c?.far, s: c?.seconds, text: document.querySelector('.vl-card:not([hidden])')?.innerText ?? '', goal: v.guide.goal && { ...v.guide.goal } }; });
+    await page.mouse.click(...cinema); const once = await card(); await page.mouse.click(...cinema); const twice = await card();
+    const door = await page.evaluate(() => { const v = __valley, f = v.shops.site('cinema').doorFront(); return Math.hypot(v.guide.goal.x - f.x, v.guide.goal.z - f.z); });
+    check(once.open && once.name === 'Starlight Cinema' && /Guide me there/.test(once.text) && !once.goal && !twice.open && twice.goal?.name === once.name && door < 0.5, `one tap shows the shop and the way there, a second sets off for its door (${once.name}, ${once.text.replace(/\n/g, ' | ')})`);
+    const lists = await page.evaluate(() => {
+      const v = __valley, out = { lost: [] }; v.showMap(true);
+      for (const list of ['places', 'shops', 'friends']) {
+        v.map.fill(list); const rows = [...v.map.root.querySelectorAll('[data-place]')]; out[list] = rows.length;
+        for (const b of rows) { b.click(); const c = v.map.choice; if (!c?.line || !c.far && c.far !== 0 || !c.seconds || c.far > 1200) out.lost.push(`${b.dataset.place} ${c?.far}`); }
+      }
+      v.map.fill('places'); v.map.root.querySelector('[data-place]').click(); const foot = v.map.choice.seconds; v.player.bikeSelected = true; v.map.root.querySelector('[data-place]').click(); out.times = [foot, v.map.choice.seconds].map(Math.round); v.player.bikeSelected = false;
+      v.map.root.querySelector('.vl-halt').click(); out.halted = !v.guide.goal && document.querySelector('.vl-guide').hidden; v.showMap(false); return out;
+    });
+    check(lists.places >= 8 && lists.shops === 22 && lists.friends === 3 && !lists.lost.length && lists.halted, `${lists.places} places, ${lists.shops} shops with the home and ${lists.friends} friends can be chosen, each with a way and a time ${lists.lost}`);
+    check(lists.times[1] < lists.times[0] * 0.7, `the bicycle is quicker than walking: ${lists.times[1]} s against ${lists.times[0]} s`);
+    // Up on the small map is up on the screen, however the view is turned; and it costs next to nothing.
+    const mini = await page.evaluate(async () => {
+      const v = __valley, m = v.mini, g = m.g, out = { off: [], ms: 0 }, f = v.friends.list[0], p = v.player; put(87, 47); v.strollers.ways.length = 0;
+      for (const q of v.friends.list) { q.actor.x = 400; q.actor.z = 400; }
+      f.actor.x = p.x + 18; f.actor.z = p.z - 24; const all = v.markers(), me = all.filter(q => q.kind === 'player'), him = all.filter(q => q.id === f.id);
+      m.reach = 62;
+      for (const yaw of [0, 0.9, 2.2, -1.4, Math.PI]) {
+        m.wait = 0; m.draw(0.001, p.x, p.z, yaw, false, () => [...me, ...him]);
+        const n = m.canvas.width, d = g.getImageData(0, 0, n, n).data, c = parseInt(f.color.slice(1), 16), rgb = [c >> 16, c >> 8 & 255, c & 255]; let sx = 0, sy = 0, count = 0;
+        for (let i = 0; i < n * n; i++) if (rgb.every((w, j) => Math.abs(d[i * 4 + j] - w) < 10)) { sx += i % n; sy += Math.floor(i / n); count++; }
+        // Where the friend stands on the screen, seen by a camera at that angle.
+        const right = 18 * Math.cos(yaw) + 24 * Math.sin(yaw), down = 18 * Math.sin(yaw) - 24 * Math.cos(yaw), k = n / 2 / 62;
+        const miss = Math.hypot(sx / count - n / 2 - right * k, sy / count - n / 2 - down * k); if (!(miss < 5) || count < 20) out.off.push(`${yaw}: ${miss.toFixed(1)} px, ${count}`);
+      }
+      const n0 = m.drawn, t0 = performance.now(); for (let i = 0; i < 300; i++) m.draw(1 / 60, p.x, p.z, i / 50, false, () => v.markers(), v.guide.line); g.getImageData(0, 0, 1, 1); out.ms = (performance.now() - t0) / 300; out.times = m.drawn - n0;
+      m.toggle(false); out.hid = getComputedStyle(m.root).display === 'none' && localStorage.getItem('empire-valley-minimap') === 'off'; const n1 = m.drawn; m.draw(1, p.x, p.z, 0, false, () => []); out.idle = m.drawn === n1; m.toggle(true);
+      m.root.click(); out.opens = v.map.open; v.showMap(false); return out;
+    });
+    check(!mini.off.length && mini.opens, `up on the small map is up on the screen from every side, and a tap opens the large one ${mini.off}`);
+    check(mini.hid && mini.idle && mini.times < 90 && mini.ms < 3, `it can be put away, and redraws ${mini.times} times in 300 frames, ${mini.ms.toFixed(2)} ms a frame`);
+    const pals = await page.evaluate(() => {
+      const v = __valley, p = v.player, out = {}, [a, b] = v.friends.list; put(87, 47); v.guide.clear(); sim(0.5);
+      const seat = (f, dx, dz) => { f.actor.x = p.x + dx; f.actor.z = p.z + dz; f.actor.y = v.terrain.ground(f.actor.x, f.actor.z); };
+      const Y = v.stage.yaw, ahead = d => [-Math.sin(Y) * d, -Math.cos(Y) * d], side = d => [Math.cos(Y) * d, -Math.sin(Y) * d], look = () => { for (let i = 0; i < 4; i++) v.draw(1 / 30, 33); };
+      const box = f => { const r = f.tag.getBoundingClientRect(); return { off: f.tag.classList.contains('off'), x: r.left + r.width / 2, y: r.top + r.height / 2, in: r.left > 0 && r.right < innerWidth && r.top > 0 && r.bottom < innerHeight, text: f.tag.innerText.replace(/\n/g, ' ') }; };
+      seat(a, ...ahead(9)); seat(b, ...side(70)); look(); out.a = box(a); out.right = box(b); seat(b, ...side(-70)); look(); out.left = box(b); seat(b, ...ahead(-60)); look(); out.behind = box(b); out.w = innerWidth;
+      // Following somebody who walks on: the way is worked out anew and the greeting comes where they are now.
+      b.tag.click(); out.goal = v.guide.goal?.name; look(); const first = [...v.guide.line.slice(-3)]; seat(b, 40, 55); for (let i = 0; i < 12; i++) v.draw(0.1, 33); const l = v.guide.line, r = v.net.nearest(b.actor.x, b.actor.z, false); out.moved = Math.hypot(l[l.length - 3] - first[0], l[l.length - 1] - first[2]);
+      Object.getPrototypeOf(v).persist.call(v); out.kept = v.save.goal; put(b.actor.x + 2, b.actor.z + 1); look(); out.met = document.querySelector('.vl-toast').textContent; out.done = !v.guide.goal;
+      out.pin = v.markers().filter(m => m.kind === 'friend').length; v.friends.remove(b.id); out.left2 = v.friends.list.length + document.querySelectorAll('.vl-friend').length; return out;
+    });
+    check(!pals.a.off && pals.a.text === 'Robin' && pals.right.off && pals.right.x > pals.w * 0.6 && pals.left.x < pals.w * 0.4 && pals.behind.off && [pals.right, pals.left, pals.behind].every(q => q.in), `a friend in view has their name over them, one out of view a pointer on the right side of the screen (${pals.right.text})`);
+    check(pals.goal === 'Sky' && pals.moved > 10 && !pals.kept && /found Sky/.test(pals.met) && pals.done && pals.pin === 3 && pals.left2 === 4, `the way to a friend keeps up with them and ends beside them (${pals.met})`);
+    // The car and the bicycle have controls of their own. The overhead view never turns by itself; the one behind follows, and a drag looks round.
+    const wheel = await page.evaluate(() => {
+      const v = __valley, p = v.player, out = {}, old = v.input.update; v.guide.clear(); delete v.input.update;
+      const shown = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, bits = () => [shown('.vl-pad'), shown('.vl-brake'), document.querySelector('.vl-horn').innerText.trim(), shown('.reverse-drive')].join();
+      const draw = n => { for (let i = 0; i < n; i++) v.draw(1 / 30, 33); }; sim(0.2); draw(8); out.foot = bits();
+      const e = v.net.edge('corniche-m'), f = v.net.frame(e, 8, e.spec.lane); put(f.x, f.z); v.car.put(f.x, f.z, Math.atan2(f.tx, f.tz)); v.car.seat(p); v.car.driving = true;
+      const key = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
+      v.stage.setView('chase'); v.stage.behind = true; key('keydown', 'w'); sim(2.4); draw(8); out.car = bits(); out.fast = v.car.speed; out.read = document.querySelector('.vl-speed').textContent;
+      key('keydown', 'n'); key('keyup', 'n'); out.horn = v.honked === v.time;
+      const b = document.querySelector('.vl-brake'), touch = type => { const q = new PointerEvent(type, { pointerId: 1, bubbles: true }); b.setPointerCapture = () => {}; b.dispatchEvent(q); };
+      touch('pointerdown'); const x = v.car.x, z = v.car.z; let t = 0; while (Math.abs(v.car.speed) > 0.1 && t < 6) { v.advance(1 / 30); t += 1 / 30; } out.stop = [+t.toFixed(1), +Math.hypot(v.car.x - x, v.car.z - z).toFixed(1)]; sim(1); out.held = Math.abs(v.car.speed) < 0.15; touch('pointerup'); key('keyup', 'w');
+      // Round a corner: the overhead camera keeps its bearing, the one behind turns with the car.
+      const round = view => { v.stage.setView(view === 'over' ? 'straight' : 'chase'); v.stage.behind = view === 'behind'; for (let i = 0; i < 10; i++) v.draw(1 / 30, 33); const y0 = v.stage.yaw, r0 = v.car.rot; for (let i = 0; i < 45; i++) { v.car.put(v.car.x, v.car.z, r0 + i / 45 * 1.2); v.car.seat(p); v.draw(1 / 30, 33); } draw(20); const d = v.stage.yaw - y0; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); };
+      out.over = round('over'); out.behind = round('behind'); const y0 = v.stage.yaw; v.stage.orbit(80, 0); out.look = Math.abs(v.stage.yaw - y0);
+      v.useVehicle(); sim(0.5); put(87, 47); p.bikeSelected = true; sim(0.4); draw(8); out.bike = bits(); out.bell = v.horn(); p.bikeSelected = false; sim(0.3); out.quiet = v.horn(); v.input.update = old; return out;
+    });
+    check(wheel.foot === 'false,false,,false' || /^false,false/.test(wheel.foot) && wheel.foot.endsWith('false'), `on foot there are no driving buttons (${wheel.foot})`);
+    check(wheel.car === 'true,true,Horn,true' && wheel.fast > 5 && /km\/h/.test(wheel.read) && wheel.horn && wheel.bike === 'true,true,Bell,true' && wheel.bell && !wheel.quiet, `the car has a brake, reverse, horn and speed (${wheel.read}), the bicycle a brake, reverse and bell ${wheel.car} ${wheel.bike} ${wheel.fast.toFixed(1)}`);
+    check(wheel.stop[0] < 2.5 && wheel.stop[1] < 9 && wheel.held, `holding Brake stops the car in ${wheel.stop[1]} m and ${wheel.stop[0]} s, and holds it with the throttle down`);
+    check(wheel.over < 0.001 && wheel.behind > 0.6 && wheel.look > 0.3, `the overhead view keeps its bearing round a corner, the one behind follows (${wheel.over.toFixed(4)}, ${wheel.behind.toFixed(2)}) and a drag turns it (${wheel.look.toFixed(2)})`);
+    await page.close();
+  }
+
+  if (want('screen')) {
+    console.log('Screen');
+    const phone = { hasTouch: true, isMobile: true };
+    for (const [name, look] of [['phone upright', { viewport: { width: 390, height: 844 }, ...phone }], ['small phone', { viewport: { width: 360, height: 640 }, ...phone }], ['phone on its side', { viewport: { width: 844, height: 390 }, ...phone }], ['tablet', { viewport: { width: 820, height: 1180 }, ...phone }], ['desktop', { viewport: { width: 1280, height: 720 } }]]) {
+      const page = await open('&own=bakery,gym&friends&quiet&at=87,47,3.1', look); await page.evaluate(steer);
+      const r = await page.evaluate(async () => {
+        const v = __valley, out = { hit: [], small: [], out: [] }, W = innerWidth, H = innerHeight;
+        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.hud .side', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed', '.reverse-drive', '.money'];
+        const boxes = state => {
+          const all = [...parts.flatMap(s => [...document.querySelectorAll(s)].map(e => [s, e])), ...v.friends.list.filter(f => f.tag.classList.contains('off')).map(f => [f.name, f.tag])].filter(([, e]) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(([s, e]) => [s, e.getBoundingClientRect()]);
+          for (const [s, a] of all) if (a.left < -1 || a.top < -1 || a.right > W + 1 || a.bottom > H + 1) out.out.push(`${state}: ${s}`);
+          for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const [s, a] = all[i], [t, b] = all[j], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 2 && h > 2) out.hit.push(`${state}: ${s} on ${t} (${w.toFixed(0)} by ${h.toFixed(0)})`); }
+          for (const s of ['.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.reverse-drive', '.hud .side button', '.vl-guide button']) for (const e of document.querySelectorAll(s)) { const q = e.getBoundingClientRect(); if (q.width && Math.min(q.width, q.height) < 36) out.small.push(`${state}: ${s} ${q.width.toFixed(0)}x${q.height.toFixed(0)}`); }
+          return all.length;
+        };
+        const look = async () => { sim(0.2); for (let i = 0; i < 3; i++) v.draw(1 / 30, 33); await new Promise(q => setTimeout(q, 60)); };
+        await look(); out.count = boxes('walking'); v.guide.to(-73, 75, 'Golden Crumb'); await look(); boxes('with directions');
+        v.player.bikeSelected = true; await look(); boxes('cycling'); v.player.bikeSelected = false;
+        const e = v.net.edge('market-d'), f = v.net.frame(e, 12, e.spec.lane); put(f.x, f.z); v.car.put(f.x, f.z, Math.atan2(f.tx, f.tz)); v.car.seat(v.player); v.car.driving = true; await look(); boxes('driving'); v.guide.clear(); await look(); boxes('driving about');
+        // The open map: the card leaves the sheet in view and every button can be hit.
+        v.showMap(true); v.map.pick(87, 41, 5); const q = s => v.map.root.querySelector(s).getBoundingClientRect(), c = q('canvas'), k = q('.vl-card'), go = q('.vl-go'), z = q('.vl-zoom');
+        out.map = { share: +(c.width * c.height / W / H).toFixed(2), card: k.top >= c.top && k.bottom <= H + 1 && k.right <= W + 1 && k.left >= -1, go: go.height >= 44, clash: Math.min(k.right, z.right) - Math.max(k.left, z.left) > 2 && Math.min(k.bottom, z.bottom) - Math.max(k.top, z.top) > 2, tabs: q('.vl-tabs').height > 0 };
+        return out;
+      });
+      check(r.count >= 5 && !r.hit.length && !r.out.length && !r.small.length, `${name}: nothing on the screen covers anything else, on foot, cycling or driving ${[...r.hit, ...r.out, ...r.small].slice(0, 6).join('; ')}`);
+      check(r.map.share > 0.4 && r.map.card && r.map.go && !r.map.clash && r.map.tabs, `${name}: the map fills ${Math.round(r.map.share * 100)} % and its card is whole ${JSON.stringify(r.map)}`);
+      await page.close();
+    }
   }
 
   if (want('save')) {

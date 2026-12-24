@@ -9,7 +9,15 @@ import type { Valley } from './valley';
 export class ValleyHud extends HudCore<Shops> {
   constructor(shops: Shops, parent: HTMLElement, private valley: Valley) {
     super(shops, parent);
-    this.root.querySelector('.hud')!.classList.add('in-valley');
+    const hud = this.root.querySelector<HTMLElement>('.hud')!, side = hud.querySelector<HTMLElement>('.side')!, more = document.createElement('button');
+    hud.classList.add('in-valley');
+    // On a phone the menu keeps to what is used all the time; the rest waits behind "More".
+    more.type = 'button'; more.className = 'side-btn side-more'; more.setAttribute('aria-label', 'More'); more.setAttribute('aria-expanded', 'false');
+    more.innerHTML = '<svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg><em>More</em><i class="dot"></i>';
+    const spread = (on: boolean) => { side.classList.toggle('all', on); more.setAttribute('aria-expanded', String(on)); more.querySelector('em')!.textContent = on ? 'Less' : 'More'; };
+    more.onclick = () => spread(!side.classList.contains('all'));
+    side.append(more);
+    side.addEventListener('click', e => { if ((e.target as Element).closest('[data-open]')) spread(false); });
     this.welcome();
   }
   get busy() { return !!this.open || !!this.modal && !this.modal.hidden; }
@@ -20,6 +28,7 @@ export class ValleyHud extends HudCore<Shops> {
     if (k === 'm') v.showMap(true);
     else if (k === 'f' || k === 'e') v.useVehicle();
     else if (k === 'b') v.toggleBike();
+    else if (k === 'n') v.horn();
     else return false;
     return true;
   }
@@ -42,13 +51,17 @@ export class ValleyHud extends HudCore<Shops> {
   }
   protected chart() { /* the city map is its own screen here */ }
   protected saving() {
-    return `<div class="section">Saving</div><div class="note">This is an early preview of the new city. It saves in this browser only, apart from your Maple Street game and any online room.</div>
+    const mini = this.valley.mini.on;
+    return `<div class="section">Map</div><div class="row"><div class="row-ico">${ICON.map}</div><div class="row-main"><div class="row-title">Small map</div><div class="row-sub">In the corner while you are out and about</div></div>
+        <button class="switch ${mini ? 'on' : ''}" data-act="minimap" role="switch" aria-label="Small map" aria-checked="${mini}"><i></i></button></div>
+      <div class="section">Saving</div><div class="note">This is an early preview of the new city. It saves in this browser only, apart from your Maple Street game and any online room.</div>
       <div class="row"><div class="row-main"><div class="row-title">Your Maple Street game</div><div class="row-sub">Everything is as you left it</div></div><button class="buy" data-act="classic">Go back</button></div>
       <div class="row"><div class="row-main"><div class="row-title">Start this city again</div></div><button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>`;
   }
   protected override act(action: string, id: string) {
     const v = this.valley, p = this.game.player;
     if (action === 'classic') location.href = './';
+    else if (action === 'minimap') { v.mini.toggle(); this.render(); }
     else if (action === 'transport') { this.closeSheet(); if ((id === 'bicycle') !== p.bikeSelected || p.carSeat) v.toggleBike(); }
     else if (action === 'car') { this.closeSheet(); v.useVehicle(true); }
     else if (action === 'home') { this.closeSheet(); v.goHome(); }

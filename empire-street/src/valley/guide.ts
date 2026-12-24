@@ -9,6 +9,10 @@ const COUNT = 14, GAP = 4.2;
 
 export class Guide {
   goal?: { x: number; z: number; name: string };
+  /** Somebody to follow: where they are now. Undefined once they have gone. */
+  private off = 0; private fresh = false;
+  private whom?: () => { x: number; z: number } | undefined;
+  get following() { return !!this.whom; }
   line?: number[];
   private legs: { name: string; at: number; bend: number }[] = [];
   private total = 0;
@@ -23,8 +27,8 @@ export class Guide {
     this.arrows.frustumCulled = false; this.arrows.visible = false; this.arrows.renderOrder = 3; this.arrows.name = 'directions';
   }
 
-  to(x: number, z: number, name: string) { this.goal = { x, z, name }; this.line = undefined; this.wait = 0; }
-  clear() { this.goal = undefined; this.line = undefined; this.arrows.visible = false; }
+  to(x: number, z: number, name: string, whom?: () => { x: number; z: number } | undefined) { this.goal = { x, z, name }; this.whom = whom; this.line = undefined; this.wait = 0; }
+  clear() { this.goal = this.line = this.whom = undefined; this.arrows.visible = false; }
 
   private plan(x: number, z: number, drive: boolean) {
     const r = this.net.route(x, z, this.goal!.x, this.goal!.z, drive);
@@ -46,7 +50,12 @@ export class Guide {
   update(dt: number, x: number, z: number, drive: boolean, side: number, time: number): Advice | undefined {
     if (!this.goal) return undefined;
     this.wait -= dt;
-    if (!this.line || drive !== this.drive) { if (this.wait > 0) return undefined; this.wait = 1; this.plan(x, z, drive); if (!this.line) return { text: `No road to ${this.goal.name}. Try on foot.`, far: 0, left: 0, turn: 'on' }; }
+    if (this.whom) {
+      const w = this.whom(); if (!w) { this.clear(); return undefined; }
+      // The way is worked out afresh once they have moved on some distance.
+      if (this.wait <= 0 && Math.hypot(w.x - this.goal.x, w.z - this.goal.z) > 12) { this.goal.x = w.x; this.goal.z = w.z; this.line = undefined; }
+    }
+    if (!this.line || drive !== this.drive) { if (this.wait > 0) return undefined; this.wait = 1; this.fresh = true; this.plan(x, z, drive); if (!this.line) return { text: `No road to ${this.goal.name}. Try on foot.`, far: 0, left: 0, turn: 'on' }; }
     const l = this.line, n = l.length / 3;
     let best = Infinity, at = 0, run = 0, here = 0, seg = 0;
     for (let i = 0; i < n - 1; i++) {
@@ -54,9 +63,12 @@ export class Guide {
       if (d < best - 0.01) { best = d; here = run + len * t; seg = i; at = t; }
       run += len;
     }
-    const end = Math.hypot(x - l[l.length - 3], z - l[l.length - 1]);
-    if (end < (drive ? 11 : 6.5)) { const name = this.goal.name; this.clear(); return { text: `You have arrived: ${name}`, far: 0, left: 0, turn: 'there' }; }
-    if (best > 15 && this.wait <= 0) { this.wait = 1.5; this.line = undefined; return undefined; }
+    const near = this.whom?.() ?? { x: l[l.length - 3], z: l[l.length - 1] }, end = Math.hypot(x - near.x, z - near.z);
+    if (end < (drive ? 11 : 6.5)) { const name = this.goal.name, friend = this.whom; this.clear(); return { text: friend ? `You have found ${name}` : `You have arrived: ${name}`, far: 0, left: 0, turn: 'there' }; }
+    if (this.fresh) { this.fresh = false; this.off = best; }
+    // Off the way: plan again. In the middle of a wide square the start of a new way is just as far, so that does not count.
+    if (best > Math.max(15, this.off + 9) && this.wait <= 0) { this.wait = 1.5; this.line = undefined; return undefined; }
+    this.off = Math.min(this.off, Math.max(best, 6));
     // Lay the arrows just ahead, sliding gently forward, on the side of the road the player uses.
     const start = here + (drive ? 6 : 3) + (time * 1.3) % GAP, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), dirv = new THREE.Vector3(), right = new THREE.Vector3();
     let i = seg, walked = here - Math.hypot(l[seg * 3 + 3] - l[seg * 3], l[seg * 3 + 5] - l[seg * 3 + 2]) * at, shown = 0;

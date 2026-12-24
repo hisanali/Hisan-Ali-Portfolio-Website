@@ -122,6 +122,8 @@ export class AudioSystem {
     this.tone(350,.24,'triangle',.23*volume);
     this.tone(440,.26,'triangle',.19*volume,.012);
   }
+  /** A bicycle bell: two quick strikes. */
+  bell() { for (const t of [0, .16]) { this.tone(2093, .3, 'sine', .11, t); this.tone(3140, .2, 'sine', .05, t); } }
   /** Item picked up or put down; pitch climbs with the stack. */
   pop(index = 0) { this.tone(430 + Math.min(index, 16) * 34, 0.07, 'sine', 0.22, 0, 640 + Math.min(index, 16) * 34); }
   drop(index = 0) { this.tone(360 + Math.min(index, 16) * 22, 0.06, 'triangle', 0.16); }
