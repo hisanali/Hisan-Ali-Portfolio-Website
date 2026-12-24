@@ -43,7 +43,8 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Mosque, hotel, town gate | yes, outside only | done | shells, no interiors |
 | Hero | yes | part | shoulder fold in the robe |
 | Pedestrians | yes | part | few faces and outfits, so the same person can appear twice in view |
-| SUV and cockpit | yes | part | mirrors are flat grey and do not reflect |
+| SUV and cockpit | yes | part | rebuilt from the full model: shaded seams and cabin, street reflected in the paint, red lamps, own badges and Omani plates. Still wrong: door and cabin mirrors do not reflect, low sun washes the lit side towards grey, cabin is very dark at night, wheel caps have no badge |
+| Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
 | Traffic vehicles | yes | part | simple bodies, no driver to see |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
 | Old Town | yes | done | heaviest area to draw; shells, no interiors |
@@ -68,7 +69,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 ## Other outstanding issues
 
 - No frame rate or loading time has been measured on a real phone or a real graphics card. All figures so far come from software drawing.
-- Loading against Lantern Quarter, software drawing, three runs: control after 2.2 to 2.4 s against 20 to 25 s, 615 KB against 9,618 KB, frame time 262 to 278 ms against 890 to 1,202 ms. Phase 01 was lighter still (1.2 s, 425 KB, about 110 ms), so the start needs watching.
+- Loading against Lantern Quarter, software drawing, three runs: control after 4.1 to 5.4 s against 22 to 25 s, 778 KB against 9,618 KB. This is slower than the 2.2 to 2.4 s and 615 KB before the car was rebuilt, and the first moving picture comes later still (about 8.5 s against 5.4 s), so the start is the next thing to bring down.
 - The detail added since the freeze costs drawing time. Typical views are 180,000 to 540,000 triangles on the high setting; Old Town reaches about 780,000.
 - Shop windows are painted illusions: they show what the sign sells (food, cloth, jars, groceries, books, a lit case), with nobody inside. Fish Market shares the grill's food counter.
 - Only four interiors exist. Every other building is a shell.

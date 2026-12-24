@@ -44,12 +44,13 @@ Address options: `?q=low` or `?q=high` fixes the picture quality, `?stats` opens
 | `src/lots.js`, `src/roomfit.js`, `src/indoors.js`, `src/station.js` | The flat, café, market and fuel station |
 | `src/map.js`, `src/districts.js`, `src/outer.js`, `src/yard.js` | The frozen map, and the look of its districts |
 | `src/car.js`, `src/pilot.js`, `src/drive.js` | The SUV, getting in and out, handling |
+| `src/reflect.js` | The street mirrored in the car's paint and glass |
 | `src/net.js`, `src/traffic.js`, `src/fleet.js`, `src/people.js`, `src/crowd.js` | Lanes, signals, traffic and pedestrians |
 | `src/use.js`, `src/deeds.js`, `src/game.js` | Sitting, ordering, the save |
 | `src/unpack.js` | Opens the compressed model and movement files |
 | `app.js` | The built page script. Rebuild with `npm ci && node afterdark/next/build.mjs` |
 
-The player is in control once `app.js`, `hero.bin`, `motion.bin` and three small textures have arrived. Town front, palms, mountains, a smoother body and the larger textures follow while the game is already running.
+The page opens on `first-l.webp` or `first-p.webp`, which is the game's own first frame, so the picture does not jump when play starts. Redo it with `tools/first.cjs` whenever the opening view changes. The player is in control once `app.js`, `hero.bin`, `motion.bin`, `suv-far.bin` and the small textures have arrived. Rooms, far hills and shop lettering appear next, one kind of surface per frame, then the detailed car, its reflections, the districts, a smoother body and the larger textures.
 
 The browser keeps two settings under `afterdark:p1:`. Keys used by the Afterdark game are never written.
 
@@ -73,21 +74,27 @@ node afterdark/next/tests/browser.cjs http://localhost:8123
 
 ## Measurements
 
-Three cold loads of each game on 24 December 2026: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates both start times. Real phone and graphics card figures have not been taken.
+Cold loads on 24 December 2026: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates every time below. Real phone and graphics card figures have not been taken.
 
 | | Afterdark | Lantern Quarter |
 |---|---|---|
-| Downloaded before control | 615 KB, 9 requests | 9,618 KB, 98 requests |
-| Time to control, 1280x720 | 2.38, 2.21, 2.22 s | 21.48, 20.92, 21.89 s |
-| Time to control, 390x844 on 4G | 2.34, 2.41, 2.35 s | 19.86, 20.93, 25.01 s |
-| Downloaded once detail is in | 3,537 KB | 9,618 KB |
-| One frame while moving, 480x270 | 262, 262, 278 ms | 890, 940, 1,202 ms |
-| Triangles and draw calls | about 300,000 and 202 | 3.4 million and about 940 |
+| Downloaded before control | 778 KB, 10 requests | 9,618 KB, 98 requests |
+| Time to control, 1280x720 | 5.07, 5.17, 4.22 s | 24.91, 22.45, 22.06 s |
+| Time to control, 390x844 on 4G | 5.37, 5.17, 4.09 s | 24.96, 21.96, 24.46 s |
+| Downloaded once detail is in | 4,083 KB | 9,618 KB |
+| One frame while moving, 480x270 | 377, 290, 309 ms | 1,091 ms, one run |
+| Triangles and draw calls | about 305,000 to 397,000 and 211 to 218 | 3.4 million and 944 |
 
-Afterdark was lighter before the street was built: 425 KB, 1.2 s to control and about 110 ms a frame in Phase 01. Most of the start is now the first picture, where the browser prepares the materials.
+These loads were taken before the last change, which only spreads background work after control over more frames.
+
+Time to control is when the first picture has been handed over and the controls listen. On this machine the first *moving* picture comes later, because the processor is still drawing the first one: 8.2 and 8.7 s at 480x270, against 5.6 and 5.3 s for the version before the car was rebuilt. After that the new version is steadier: one pause over 0.6 s in the first 30 s, against seven or more. The first moving picture was not timed for Lantern Quarter.
+
+The car, the whole street and the player are now in the first picture, which costs about 2 s more here than the version before.
 
 The two games draw different scenes, so the frame times compare the pages as they are and not the two engines.
 
 ## Assets
+
+The car: `tools/car/classify.py` names the parts, then `tools/car/packcar.mjs` shades them. Run `node packcar.mjs src out near 0`, `1` and `2` side by side, then `node packcar.mjs src out` to join and write both files.
 
 `tools/` holds the Python scripts that made the files in `assets/`, kept for reference. They need the Rocketbox library, Blender's `bpy`, numpy, scipy and Pillow, and expect the working folders they were written in. Sources and licences are in `CREDITS.txt`.

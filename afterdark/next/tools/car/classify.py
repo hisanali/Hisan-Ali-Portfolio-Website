@@ -4,7 +4,8 @@ from PIL import Image
 J=json.load(open('car/esc.json'));raw=open('car/esc.raw','rb').read(); a=lambda q,t='<f4':np.frombuffer(raw,t,q[1],q[0])
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 T5=np.asarray(Image.open('car/esc-t1.jpeg').convert('RGB'))/255.
-K=dict(paint=0,solid=1,glass=2,head=3,tail=4,amber=5,cluster=6,centre=7,wood=8,cabin=9)
+K=dict(paint=0,solid=1,glass=2,head=3,tail=4,amber=5,cluster=6,centre=7,wood=8,cabin=9,hvac=10)
+CREST=[((-.01,1.07,2.68),(8,12)),((-.01,1.345,-2.57),(34,53)),((.45,1.335,.62),(37,38,39,48,49,52)),((.95,.42,1.70),(81,))] # the maker's crest comes off: our own badge is drawn in car.js
 M=J['mats']; G={}
 def lin(c): return np.asarray(c)
 drop_nodes={10,11,63,64,32,35,9,37,38,39,51}
@@ -18,7 +19,8 @@ for n,p in enumerate(J['list']):
     if wheel and wheel!='Wheel_FL': continue
     for q in np.unique(lt):
         F=I[lt==q]; vi,F2=np.unique(F,return_inverse=True); F2=F2.reshape(-1,3); p3=P[vi]; lo=p3.min(0); hi=p3.max(0); ce=(lo+hi)/2; d=np.linalg.norm(hi-lo); s=1 if ce[0]>0 else -1; ax=abs(ce[0]); inner=0 if lo[0]*hi[0]<0 else min(abs(lo[0]),abs(hi[0]))
-        if d<.014: continue
+        if any(n in ns and np.linalg.norm(ce-np.array(x))<.09 and d<(.1 if n in(47,48,49,37,38,39,52,81) else .3) for x,ns in CREST): continue
+        if d<(.006 if n in (8,34,12,53) else .010): continue
         g='body'
         if wheel: g='wheel'
         elif name=='interior' or n in range(37,59):
@@ -43,6 +45,7 @@ for n,p in enumerate(J['list']):
         elif n==36 or n==17: k='solid'; col=np.array([.6,.6,.6]); r,me=.3,.8
         elif mi==21: k='cluster'
         elif mi==22: k='centre'
+        elif n==41: k='hvac'
         elif mi in (18,19,24): col=np.array([.01,.01,.012]); r=.1;me=0
         elif mi==20: k='wood'
         elif mi==9: col=np.array([.62,.62,.64]); r=.16
@@ -60,7 +63,7 @@ for n,p in enumerate(J['list']):
         C=np.repeat(np.r_[col,r,me][None],len(vi),0)
         if mi==5: uv=U[vi]%1.0; tx=T5[(uv[:,1]*1023).astype(int),(uv[:,0]*1023).astype(int)]; C[:,:3]=np.where(tx.max(1,keepdims=True)>.75,.25*tx**2.2,tx**2.2); C[:,3]=.35; C[:,4]=.3
         if mi in(18,19): pass
-        if k in('cluster','centre'): u=U[vi]; C[:,:2]=(u-u.min(0))/(u.max(0)-u.min(0)); C[:,2]=0
+        if k in('cluster','centre','hvac'): u=U[vi]; C[:,:2]=(u-u.min(0))/(u.max(0)-u.min(0)); C[:,2]=0
         add(g,K[k],p3,N[vi],C,F2)
 out=[];ch=[];off=0
 for (g,k),L in sorted(G.items()):

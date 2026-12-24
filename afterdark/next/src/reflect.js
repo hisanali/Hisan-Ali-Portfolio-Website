@@ -1,0 +1,13 @@
+// The street mirrored in the car: six small views from where it stands, one every few frames, softened for rough surfaces.
+import * as THREE from 'three';
+export class Mirror {
+  constructor(renderer, scene, tier) { this.r = renderer; this.scene = scene; this.rt = new THREE.WebGLCubeRenderTarget(tier ? 256 : 128, { type: THREE.HalfFloatType }); this.cam = new THREE.CubeCamera(.4, 900, this.rt); this.cam.coordinateSystem = renderer.coordinateSystem; this.cam.updateCoordinateSystem(); this.pm = new THREE.PMREMGenerator(renderer); this.gap = tier ? 12 : 26; this.wait = tier ? 2 : 4; this.beat = 0; this.on = false; this.face = 6; this.at = new THREE.Vector3(1e6, 0, 0); this.h = -9; this.n = 0; }
+  /** shaders drawn into the mirror are their own set: get them ready in the background, before the first use */
+  async ready(rest) { const r = this.r, seen = new Set(), list = []; this.scene.traverse(o => { if (!o.material) return; const k = [o.material].flat().map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : ''); if (!seen.has(k)) { seen.add(k); list.push(o); } }); for (const o of list) { const old = r.getRenderTarget(), n = r.info.programs.length; r.setRenderTarget(this.rt, 0); const p = r.compileAsync(o, this.cam.children[0], this.scene); r.setRenderTarget(old); await p; if (r.info.programs.length > n) await rest(); } this.on = true; }
+  /** one step: `hide` are the things that must not see themselves */
+  update(car, hour, hide, now) {
+    if (!now && (!this.on || ++this.beat % this.wait)) return; const p = car.root.position; if (this.face > 5) { const dh = Math.abs(hour - this.h); if (!now && Math.hypot(p.x - this.at.x, p.z - this.at.z) < this.gap && Math.min(dh, 24 - dh) < .2) return; this.face = 0; this.at.copy(p); this.h = hour; this.cam.position.set(p.x, (car.parts?.body.position.y || 0) + 1.15, p.z); this.cam.updateMatrixWorld(true); }
+    const r = this.r, old = r.getRenderTarget(), was = hide.map(o => o.visible), auto = r.shadowMap.autoUpdate, hook = this.scene.onBeforeRender; hide.forEach(o => { o.visible = false; }); r.shadowMap.autoUpdate = false; this.scene.onBeforeRender = () => {}; do { r.setRenderTarget(this.rt, this.face); r.render(this.scene, this.cam.children[this.face]); this.face++; } while (now && this.face < 6); hide.forEach((o, i) => { o.visible = was[i]; }); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; this.scene.onBeforeRender = hook;
+    if (this.face > 5) { this.out = this.pm.fromCubemap(this.rt.texture, this.out || null); r.setRenderTarget(old); this.n++; car.reflect(this.out.texture, 1); }
+  }
+}

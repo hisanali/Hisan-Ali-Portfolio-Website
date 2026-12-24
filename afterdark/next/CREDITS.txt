@@ -29,7 +29,7 @@ app.js contains three.js (https://threejs.org), MIT licence, copyright three.js 
 Vehicle (assets/suv.bin, assets/suv-far.bin): adapted from "2021 Cadillac Escalade Premium Luxury" by Es-star kings,
 https://sketchfab.com/3d-models/2021-cadillac-escalade-premium-luxury-3a63c01d768840aaacbd22cfc5885583, licensed under
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: split into hinged and turning
-parts, recoloured, simplified and compressed. The game is not connected with or endorsed by the vehicle's maker.
+parts, recoloured, shading baked in, maker's badges removed and an invented badge and number plates added, simplified and compressed. The game is not connected with or endorsed by the vehicle's maker.
 
 Traffic (assets/traffic.bin, assets/traffic.webp): cars adapted from "Generic Passenger Car Pack" by Comrade1280, licensed under
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: simplified, repacked, repaintable and
