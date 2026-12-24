@@ -5,8 +5,10 @@ import * as THREE from 'three';
 import { nightIntensity } from '../gfx/night';
 import type { Trade } from './details';
 import { sight, SIGHT_CUT } from './flock';
+import { BUS_STOPS } from './plan';
 
-type Board = Trade | 'place' | 'coast' | 'walk' | 'high' | 'rail' | 'works';
+type Board = Trade | 'place' | 'coast' | 'walk' | 'high' | 'rail' | 'works' | 'bus1' | 'bus2' | 'bus3' | 'bus4';
+const stops = (k: number) => Object.values(BUS_STOPS).map(s => s.name).slice(k * 5, k * 5 + 5);
 const NAMES: Record<Board, string[]> = {
   bread: ['Marlow & Rye', 'The Proving Drawer', 'Oat & Ember', 'Loaf Story', 'Crumb Corner'],
   tea: ['Kettle & Finch', 'The Second Cup', 'Steep House', 'Saffron Tea Room', 'Willow & Whistle'],
@@ -32,8 +34,9 @@ const NAMES: Record<Board, string[]> = {
   high: ['Cloud Hut', 'The Long Bell', 'Bell Chapel', 'Honey Loft', 'Mist Bridge'],
   rail: ['Airport Station', 'Westgate Halt', 'To the Trains', 'Ticket Office', 'Waiting Room'],
   works: ['Harbour Wharf', 'Alder & Sons Timber', 'Valley Joinery', 'Northgate Freight', "Cooper's Yard"],
+  bus1: stops(0), bus2: stops(1), bus3: stops(2), bus4: stops(3),
 };
-const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 30;
+const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 35;
 const FACES = ['700 40px Georgia, "Times New Roman", serif', 'italic 700 40px Georgia, "Times New Roman", serif', '800 38px "Trebuchet MS", "Segoe UI", system-ui, sans-serif', '700 38px "Palatino Linotype", Palatino, Georgia, serif', '800 36px system-ui, sans-serif'];
 
 export class Signs {

@@ -1,6 +1,7 @@
 // Dresses the valley from the shared road graph: buildings that face their street, lamps, street
 // trees, woodland, benches and signposts. Nothing here has a position that ignores the roads.
 
+import { kerbs, type Kerbs } from './transit';
 import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { Lean } from './lean';
@@ -161,7 +162,7 @@ function lamp(tall: boolean) {
 function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
 const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
+export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
 
 export function buildScenery(net: Network, terrain: Terrain, small = false): Scenery {
   const group = new THREE.Group(), flock = new Flock(), solids = new Solids(), lots: Solid[] = [];
@@ -340,6 +341,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const heights = uplands(town, statics, glow); town.rand = shuffle('railway');
   const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches); town.rand = shuffle('harbour');
   const port = harbour(town, statics, glow); green.perches.push(...port.perches);
+  town.rand = shuffle('kerbs'); const curb = kerbs(town, statics, glow); green.perches.push(...curb.perches);
   town.rand = shuffle('plazas'); squares(town);
   for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
   for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }
@@ -418,5 +420,5 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
   flock.finish();
-  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port };
+  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, kerbs: curb };
 }
