@@ -20,8 +20,8 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 9. Traffic on real routes | done: playable and tested | `a1176d143` |
 | 10. People with routines | done: playable and tested | `d55031e6f` |
 | 11. Skies, weather, light, sound, performance | done: built, tested and measured | `6b3d2a4c0` |
-| 12. Map, guidance, HUD, cameras | built and tested; pictures to do | `6b3d2a4c0` |
-| 13. Save and room migration, multiplayer, regression | not started | |
+| 12. Map, guidance, HUD, cameras | done: built, tested and pictured | `6b3d2a4c0` |
+| 13. Save and room migration, multiplayer, regression | in progress | |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
