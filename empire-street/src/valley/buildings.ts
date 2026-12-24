@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { Builder, shade } from '../gfx/builder';
 import { BEAM, IRON, OAK, Skin, backyard, dormer, downpipe, festoon, hangingSign, ivy, mural, oriel, parapet, texture, wallLantern, type Trade } from './details';
+import { boards, chalet } from './chalet';
 
 export type Roof = 'gable' | 'cross' | 'hip' | 'mansard' | 'flat' | 'saw' | 'step' | 'dutch' | 'terrace';
 export interface House {
   w: number; d: number; floors: number; roof: Roof; wall: number; trim: number; roofColor: number; accent: number;
   /** What the street sees on the ground floor. */
   ground: 'home' | 'shop' | 'arcade' | 'plain';
-  timber?: boolean; brick?: boolean; seed: number; style?: 'town' | 'old' | 'home' | 'works' | 'flat';
+  timber?: boolean; brick?: boolean; seed: number; style?: 'town' | 'old' | 'home' | 'works' | 'flat' | 'alp';
   /** How far the foundations reach below the front step. */
   footing: number;
   trade?: Trade;
@@ -127,6 +128,7 @@ export function doorway(h: House) {
 }
 
 export function house(b: Builder, night: Builder, h: House) {
+  if (h.style === 'alp') return chalet(b, night, h);
   let n = h.seed * 9301 + 49297;
   const rand = () => (n = (n * 9301 + 49297) % 233280) / 233280;
   const top = wallHeight(h), g = h.ground === 'home' ? 2.8 : GROUND, lean = () => (rand() - 0.5) * 0.12;
@@ -319,5 +321,6 @@ export function house(b: Builder, night: Builder, h: House) {
 /** The finished shape, with bricks, limewash, boards and tiles laid on the right parts. */
 export function houseGeometry(b: Builder, h: House) {
   const wall = h.brick ? Skin.Brick : Skin.Lime;
+  if (h.style === 'alp') return texture(b.geometry(), [[h.wall, Skin.Lime], [boards(h), Skin.Boards], [shade(boards(h), -0.2), Skin.Boards], [h.roofColor, Skin.Tiles], [shade(h.roofColor, -0.08), Skin.Tiles]]);
   return texture(b.geometry(), [[h.wall, wall], [shade(h.wall, -0.14), wall], [shade(h.wall, -0.28), Skin.Lime], [h.roofColor, Skin.Tiles], [shade(h.roofColor, -0.08), Skin.Tiles], [BEAM, Skin.Boards], [0x7a5139, Skin.Boards], [h.accent, Skin.Boards]]);
 }

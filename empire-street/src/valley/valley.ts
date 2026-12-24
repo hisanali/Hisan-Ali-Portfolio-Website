@@ -26,6 +26,8 @@ import { sight } from './flock';
 import { Folk } from './folk';
 import { Seats } from './seats';
 import { Sealife } from './sealife';
+import { Hilllife } from './hilllife';
+import { GREEN } from './upland';
 import { SeaSwim } from './swim';
 import { Wildlife } from './wildlife';
 import { pushOut, type Solid } from './solids';
@@ -60,7 +62,7 @@ export class Valley {
   /** The car the player drives, out of all the cars they own. */
   car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
   readonly map: CityMap;
-  readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly sea: SeaSwim;
+  readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly hills: Hilllife; readonly sea: SeaSwim;
   private chars: CharacterRenderer; private items: ItemPool;
   readonly shops: Shops; readonly hud: ValleyHud;
   private get audio() { return this.shops.audio; }
@@ -99,6 +101,7 @@ export class Valley {
     this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 14 : 26);
     this.wildlife = new Wildlife(this.scenery.park.moving, this.terrain); scene.add(this.wildlife.group);
     this.sealife = new Sealife(this.scenery.coast, this.terrain); scene.add(this.sealife.group);
+    this.hills = new Hilllife(this.scenery.heights, this.terrain, this.net, this.scenery.solids); scene.add(this.hills.group);
     const p = this.player = new Player(this.items);
     this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z));
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }
@@ -353,6 +356,7 @@ export class Valley {
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? 0.75 : 2.7;
+    this.scenery.flock.reach = 1 + 0.75 * Math.round(stage.vista * 8) / 8;
     this.scenery.flock.update(stage.camera, p.x, p.z);
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
     for (const c of this.fleet) c.signals();
@@ -363,6 +367,7 @@ export class Valley {
     p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
+    this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
     this.listen(wet);
     shops.draw(dt);
@@ -379,6 +384,8 @@ export class Valley {
     if (up) return;
     this.audio.gardenWater(Math.max(0, Math.min(riverAt(x, z).d, pondAt(x, z), Math.hypot(x - ROSES.x, z - ROSES.z) - 1)));
     if (z > 120) this.audio.surf(Math.max(0, 1 - Math.abs(z - coastZ(x)) / 58), this.stage.night < 0.4 && !wet);
+    if (z < -170) this.audio.waterfall(this.hills.roar());
+    if (z < -70) this.audio.chapelBell(Math.floor(this.save.clock * 24), Math.max(0, 1 - Math.hypot(x - GREEN.x, z - GREEN.z) / 110));
     const stage = this.scenery.park.stage; this.audio.gardenGuitar((x - stage.x) * 0.5, (z - stage.z) * 0.5, this.time);
     if (!wet && this.stage.night < 0.35) this.audio.birdsong(z < -100 ? 1 : x > -60 && x < 60 && z > -70 && z < 34 ? 0.9 : 0.35);
   }

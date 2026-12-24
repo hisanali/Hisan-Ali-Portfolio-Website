@@ -4,15 +4,19 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'park', 'coast', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
+const browsers = new Set(), newPage = async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); browsers.add(b);
+  const page = await b.newPage({ viewport: { width: 480, height: 300 } }); page.on('close', () => { browsers.delete(b); b.close(); }); return page;
+};
 const problems = [], errors = [];
 const want = n => !only.length || only.includes(n);
 const check = (ok, text) => { console.log(`${ok ? '  ok  ' : ' FAIL '} ${text}`); if (!ok) problems.push(text); };
 const open = async (query = '') => {
-  const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
+  const page = await newPage();
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' || /NaN/.test(m.text())) errors.push(m.text()); });
   await page.goto(new URL('?world=valley&fresh&day' + query, url).href, { timeout: 120000 });
@@ -459,7 +463,8 @@ try {
       const v = __valley, { net, terrain } = v, k = v.scenery.park, p = v.player, solids = v.scenery.solids, out = { missed: k.missed, seats: k.perches.length, badSeats: [], decks: [], wet: [], paths: [], leak: 0, blocked: [], cut: [] };
       const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } };
       // Every deck is reached on foot from its landward side, and holds the walker up.
-      for (const d of DECKS) {
+      const { COAST_DECKS } = await import('/src/valley/coast.ts'), { UPLAND_DECKS } = await import('/src/valley/upland.ts');
+      for (const d of DECKS.filter(d => !COAST_DECKS.includes(d) && !UPLAND_DECKS.includes(d))) {
         const from = d.kind === 'stage' ? { x: d.x, z: d.z + d.hw + 1.6 } : { x: d.x - d.s * (d.hd + 1.4), z: d.z - d.c * (d.hd + 1.4) }, to = d.kind === 'stage' ? { x: d.x, z: d.z + 1.5 } : { x: d.x - d.s * d.hd * 0.55, z: d.z - d.c * d.hd * 0.55 };
         if (d.key === 'boathouse') { const e = [[d.x - 1.4, d.z + d.hw + 1.6], [d.x - 1.4, d.z - d.hw - 1.6]].map(([x, z]) => { put(x, z); sim(0.2); walk(lot, d.x - 1.4, d.z + Math.sign(z - d.z) * 3.4, 5, 0.4); return Math.abs(p.y - d.y) < 0.05; }); if (!e.some(Boolean)) out.decks.push(d.key); continue; }
         put(from.x, from.z); sim(0.2); walk(lot, to.x, to.z, 5, 0.4);
@@ -607,9 +612,74 @@ try {
     await page.close();
   }
 
+  if (want('mountain')) {
+    console.log('Mountain');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const { GLADE, GREEN, OUTLOOK, HUT, UPLAND_DECKS } = await import('/src/valley/upland.ts'), { CLIMBS } = await import('/src/valley/uplands.ts'), { FALLS } = await import('/src/valley/falls.ts'), { deckAt } = await import('/src/valley/parkland.ts'), { riverAt } = await import('/src/valley/network.ts');
+      const v = __valley, { net, terrain } = v, h = v.scenery.heights, p = v.player, solids = v.scenery.solids, draw = v.draw; v.draw = () => {};
+      const out = { missed: h.missed, over: [], samples: 0, inWay: [], bends: h.bends.length, pass: [], rails: h.rails.length, walls: h.walls, open: [], trips: [], tripsBad: [], fell: [], badSeats: [], seats: h.perches.length, inside: [], routes: [], falls: FALLS.length };
+      const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } }, at = () => `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
+      const stand = (x, z) => { put(x, z); p.y = terrain.ground(x, z); sim(0.1); };
+      const inside = (o, x, z, gap = 0) => { const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.c - dz * o.s) < o.hw + gap && Math.abs(dx * o.s + dz * o.c) < o.hd + gap; };
+      // The whole width of every climbing road, half a metre at a time: no land above it, and nothing standing in it.
+      for (const key of CLIMBS) { const e = net.edge(key); if (!e) { out.over.push('no ' + key); continue; }
+        for (let s = e.t0; s <= e.t1; s += 0.5) for (let l = -e.left; l <= e.right + 0.01; l += 0.5) {
+          const f = net.frame(e, s, l); out.samples++; if (terrain.meshHeight(f.x, f.z) > f.y - 0.005) out.over.push(`${key} ${f.x.toFixed(0)},${f.z.toFixed(0)}`);
+          if (Math.abs(l) < e.hw && s > e.t0 + 1 && s < e.t1 - 1) for (const o of solids.near(f.x, f.z, 0.2)) if (inside(o, f.x, f.z)) out.inWay.push(`${key} ${f.x.toFixed(0)},${f.z.toFixed(0)}`);
+        } }
+      // Two cars meet in every bend: corners stay apart, on the road, and clear of rails and rock.
+      const box = (e, s, lat, dir) => { const f = net.frame(e, s, lat), rot = Math.atan2(f.tx * dir, f.tz * dir), c = Math.cos(rot), q = Math.sin(rot); return [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]].map(([a, b]) => ({ x: f.x + a * 0.95 * c + b * 2.2 * q, z: f.z - a * 0.95 * q + b * 2.2 * c })).map((k, i, all) => Object.assign(k, { f, c, q, all })); };
+      const within = (k, b) => { const o = b[0], dx = k.x - o.f.x, dz = k.z - o.f.z; return Math.abs(dx * o.c - dz * o.q) < 1.05 && Math.abs(dx * o.q + dz * o.c) < 2.3; };
+      for (const b of h.bends) { const e = net.edge(b.road), mid = net.nearest(b.x, b.z, true)?.s ?? 0; let s0 = 0, best = 99; for (let s = e.t0; s < e.t1; s += 0.5) { const f = net.frame(e, s), d = Math.hypot(f.x - b.x, f.z - b.z); if (d < best) { best = d; s0 = s; } } void mid;
+        for (let s = s0 - 18; s <= s0 + 18; s += 1) { const A = box(e, s, -e.spec.lane, 1); for (let g = -5; g <= 5; g++) { const B = box(e, s + g, e.spec.lane, -1); if (A.some(k => within(k, B)) || B.some(k => within(k, A))) out.pass.push(`meet ${b.road} ${b.x.toFixed(0)},${b.z.toFixed(0)}`); }
+          for (const k of [...A, ...box(e, s, e.spec.lane, -1)]) { const q = net.query(k.x, k.z, true); if (!q || q.kerb > 0.35) out.pass.push(`kerb ${b.road} ${k.x.toFixed(0)},${k.z.toFixed(0)} ${q?.kerb.toFixed(2)}`); if (solids.near(k.x, k.z, 0.2).some(o => inside(o, k.x, k.z))) out.pass.push(`hits ${b.road} ${k.x.toFixed(0)},${k.z.toFixed(0)}`); } } }
+      // Is there a way, step by step, from here back to a road or path?
+      const home = (x, z) => { const seen = new Set(['0,0']), q = [[0, 0]], G = 0.6; while (q.length && seen.size < 9000) { const [i, k] = q.shift(), x0 = x + i * G, z0 = z + k * G; if ((net.query(x0, z0)?.d ?? 9) < -0.2) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = `${i + a},${k + b}`, x1 = x0 + a * G, z1 = z0 + b * G; if (seen.has(key) || !terrain.canStep(x0, z0, x1, z1) || solids.push({ x: x1, z: z1 }, 0.3)) continue; seen.add(key); q.push([i + a, k + b]); } } return false; };
+      // Wherever the ground falls well away beside a climbing road there is a rail, a bridge or a house. A walker who
+      // pushes straight at the edge is stopped, or finds ground that can be climbed back up.
+      for (const key of CLIMBS) { const e = net.edge(key); for (let s = e.t0 + 4; s < e.t1 - 4; s += 7) for (const u of [-1, 1]) {
+        const w = u > 0 ? e.right : e.left, a = net.frame(e, s, u * (w - 0.6)), b = net.frame(e, s, u * (w + 9)); if (solids.push({ x: a.x, z: a.z }, 0.3)) continue;
+        stand(a.x, a.z); const y = p.y; walk(lot, b.x, b.z, 2.6, 0.5); const low = y - p.y, wet = terrain.depth(p.x, p.z) > 0.6 && !deckAt(p.x, p.z, 0.1) && !net.query(p.x, p.z)?.span; if (wet || low > 5.5 || (low > 1.2 && !home(p.x, p.z))) out.fell.push(`${key} ${a.x.toFixed(0)},${a.z.toFixed(0)} ${(y - p.y).toFixed(1)}`);
+      } }
+      // On foot to each place worth the climb, there and back.
+      const trip = (name, stops) => { stand(...stops[0]); for (const way of [stops.slice(1), stops.slice(0, -1).reverse()]) for (const [x, z] of way) { walk(lot, x, z, 30, 0.5); if (Math.hypot(p.x - x, p.z - z) > 0.8) { out.tripsBad.push(`${name} at ${at()} going to ${x},${z}`); return; } } out.trips.push(name); };
+      const stage = UPLAND_DECKS.find(d => d.key === 'falls-stand'), local = (o, u, w) => [o.x + u * Math.cos(o.ry) + w * Math.sin(o.ry), o.z - u * Math.sin(o.ry) + w * Math.cos(o.ry)];
+      trip('lookout rail', [[OUTLOOK.x - 4.3, -286], [OUTLOOK.x - 4.3, -283], [OUTLOOK.x - 4.3, -273.5]]); trip('relief table', [[OUTLOOK.x, -286], [OUTLOOK.x, -283], [OUTLOOK.x, -278.4]]);
+      trip('Cloud Hut window', [[HUT.x + 1.2, -293], [HUT.x + 1.2, HUT.z + 3.6]]); trip('falls stand', [[-1, -249.6], local(stage, -1.7, -1.5), local(stage, -1.7, 0.5)]);
+      trip('campfire', [[GLADE.x, GLADE.z - 6], [h.fires[0].x + 0.3, h.fires[0].z - 3.2]]); trip('inn', [[GREEN.x, -116], [GREEN.inn.x - 1.6, -120.4]]); trip('chapel door', [[GREEN.x - 1, -121.6], [GREEN.chapel.x + 4.4, GREEN.chapel.z]]);
+      for (const q of h.perches) { stand(q.outX, q.outZ); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1); if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}`); }
+      // Every road and trail up here is joined to the city.
+      for (const [name, x, z] of [['summit', -58, -289], ['falls bridge', 24, -270], ['falls basin', -2, -250], ['glade', -50, -156], ['village', 152, -146], ['chestnut', 124, -109]]) { const a = net.route(17, 36, x, z)?.length ?? 0, b = net.route(x, z, 17, 36)?.length ?? 0; if (!(a > 1 && b > 1)) out.routes.push(name); }
+      // Animals wander for five minutes and flee from a walker without entering a road, the river or a trunk.
+      const beasts = v.hills.beasts, wrong = new Set(); for (const q of h.herds) { for (let i = 0; i < 30 * 60; i++) { const a = i * 0.004; v.hills.update(i / 30, 1 / 30, q.x + 14 * Math.cos(a * 3) * Math.sin(a), q.z + 14 * Math.sin(a * 3) * Math.sin(a), 0, false); if (i % 15 === 0) for (const b of beasts) { const n = net.query(b.x, b.z); if ((n && n.d < 0.8) || riverAt(b.x, b.z).d < 0.8) wrong.add(`${b.herd.kind} ${b.x.toFixed(0)},${b.z.toFixed(0)}`); } } }
+      out.beasts = beasts.length; out.wrong = [...wrong];
+      // Nobody stands inside anything.
+      for (const [x, z] of [[-58, -285], [2, -253], [-50, -152], [160, -121]]) { v.chars.begin(v.stage.camera); v.folk.draw(v.chars, 30, x, z, 0, false); v.chars.end(); out.people = (out.people ?? 0) + v.folk.shown.length; for (const f of v.folk.shown) if (!['sit', 'sing', 'play', 'sell', 'grill'].includes(f.doing) && solids.near(f.x, f.z, 0.2).some(o => inside(o, f.x, f.z, 0.05))) out.inside.push(`${f.doing} ${f.x.toFixed(1)},${f.z.toFixed(1)}`); }
+      // From the top the real city is drawn: the houses that stand in its streets, as far as the sea.
+      const see = (x, z, rot) => { stand(x, z); p.rot = rot; v.stage.setView('chase'); sim(1.5); for (let i = 0; i < 4; i++) draw.call(v, 1 / 30, 33); let houses = 0; v.scenery.group.traverse(o => { if (o.isInstancedMesh && o.visible && /^house|^office|^flat/.test(o.name)) houses += o.count; }); return { far: Math.round(v.stage.camera.far), fog: Math.round(v.stage.scene.fog.far), reach: v.scenery.flock.reach, houses, calls: v.stage.renderer.info.render.calls, tris: v.stage.renderer.info.render.triangles }; };
+      out.town = see(17, 36.4, Math.PI); out.top = see(-58, -274, 0); out.lots = v.scenery.houses?.length ?? 0;
+      return out;
+    });
+    const some = a => [...new Set(a)].slice(0, 8).join('; ');
+    console.log('        ' + JSON.stringify({ rails: r.rails, walls: r.walls, people: r.people, animals: r.beasts, town: r.town, top: r.top }));
+    check(!r.missed.length, `everything on the mountain found its place ${r.missed}`);
+    check(!r.over.length, `no land shows through any mountain road, edge to edge: ${r.samples} samples ${some(r.over)}`);
+    check(!r.inWay.length, `no tree, rock, wall or rail stands in one ${some(r.inWay)}`);
+    check(r.bends >= 6 && !r.pass.length, `two cars can pass in each of ${r.bends} sharp bends ${some(r.pass)}`);
+    check(!r.fell.length, `nobody walks off the edge of the road ${r.fell.length} ${some(r.fell)}`);
+    check(r.trips.length >= 7 && !r.tripsBad.length, `${r.trips.length} walks to ${r.trips.join(', ')} ${some(r.tripsBad)}`);
+    check(r.seats >= 25 && !r.badSeats.length, `${r.seats} seats can be used and left ${some(r.badSeats)}`);
+    check(!r.routes.length, `every place up here is joined to the city, both ways ${r.routes}`);
+    check(r.beasts > 15 && !r.wrong.length, `${r.beasts} animals keep off the roads and out of the river ${some(r.wrong)}`);
+    check(!r.inside.length, `none of ${r.people} people stands inside anything ${some(r.inside)}`);
+    check(r.top.far > 700 && r.top.fog > 900 && r.top.houses > r.town.houses && r.top.houses > 120, `the real city is seen from the top: ${r.top.houses} buildings drawn, ${r.top.tris} triangles`);
+    await page.close();
+  }
+
   if (want('save')) {
     console.log('Saves');
-    const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
+    const page = await newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url, { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
     const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
@@ -626,6 +696,6 @@ try {
     await page.close();
   }
   check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 4)}`);
-} finally { await browser.close(); }
+} finally { await Promise.all([...browsers].map(b => b.close())); }
 assert.equal(problems.length, 0, `${problems.length} checks failed`);
 console.log('The valley passes');

@@ -1,6 +1,7 @@
 // The map: drawn from the same road graph and terrain the world is built from, so it cannot
 // disagree with the streets. Tap anywhere to be guided there.
 
+import { UPLAND_DECKS } from './upland';
 import { BOUNDS, DISTRICTS, PADS, SEA_LEVEL, PLAZAS } from './plan';
 import { COAST_DECKS, LIGHT } from './coast';
 import { riverAt, type Edge, type Network } from './network';
@@ -45,7 +46,7 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
     g.fillStyle = '#d6b48f'; g.fillRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2); g.strokeStyle = '#b48d6b'; g.lineWidth = 0.4; g.strokeRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2);
     g.restore();
   }
-  for (const d of COAST_DECKS) {
+  for (const d of [...COAST_DECKS, ...UPLAND_DECKS]) {
     g.save(); g.translate(d.x, d.z); g.rotate(-d.ry); g.fillStyle = d.kind === 'mole' || d.kind === 'quay' ? '#cfc4ad' : '#c99f6d'; g.strokeStyle = '#8d6f50'; g.lineWidth = 0.35;
     g.beginPath(); if (d.round) g.arc(0, 0, d.hw, 0, 7); else g.rect(-d.hw, -d.hd, d.hw * 2, d.hd * 2); g.fill(); if (d.kind !== 'mole') g.stroke(); g.restore();
   }

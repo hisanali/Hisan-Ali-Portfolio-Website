@@ -14,8 +14,8 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 3. Every shop redesigned and placed | done: playable and tested | `bfdf1158a` |
 | 4. Neighbourhoods and homes | done: playable and tested | `e1c668de3` |
 | 5. River, bridges, Central Park | done: playable and tested | `e11eb67cf` |
-| 6. Beach, corniche, marina | done: playable and tested | |
-| 7. Mountains, falls, trails, summit view | in progress | |
+| 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
+| 7. Mountains, falls, trails, summit view | playable; full regression running | |
 | 8. Airport, station, industry | not started | |
 | 9. Traffic on real routes | not started | |
 | 10. People with routines | not started | |
@@ -225,6 +225,41 @@ a set of loungers stood through the café deck; a planter stood across a gangway
 - Boats cannot be taken out by the player.
 - Wide views of the beach with the old town behind it reach 460 draw calls from a free camera, 335 in play (Phase 11).
 - Friends do not see you swimming yet (Phase 13).
+
+## Phase 7
+
+The road leaves the old mill, climbs through the forest, passes the village and the falls, and comes out at the top with the whole city below.
+
+- [x] A two-way mountain road with seven sharp bends, chevron boards, log guard rails over the drops and dry-stone walls where it cuts into the hill
+- [x] The summit lookout: rails, telescopes, a relief table of the valley, benches and a flag; the Cloud Hut with tables and a few parking spaces
+- [x] The view from it is the real city: the same buildings, park, river and sea, drawn in simple shapes far away, with the haze and drawing distance opening up as you climb
+- [x] Waterfalls beneath Falls Bridge, with a viewing stand, spray, rock and a rainbow on clear days
+- [x] Lantern Glade: a clearing in the forest with tents, logs round a campfire, lanterns and, after dark, fireflies
+- [x] Forest trails between the park, the glade, the village, the falls and the summit
+- [x] The hillside village: chalets on the slope, The Long Bell inn, a chapel that rings the hours, a well, beehives and a honey stall
+- [x] Deer, goats, rabbits and an owl; ferns, outcrops and butterflies
+
+**How it was checked** (`npm run test:valley`, new `mountain` part): 62,432 samples of every climbing road, edge to edge, with no land above the surface;
+nothing solid in a road; two cars meeting in each of the seven sharp bends; walkers pushed off every road edge can always get back; seven walks to the places above;
+30 seats; every place reachable both ways; animals off the roads; nobody inside anything; 148 of the city's own buildings drawn from the summit.
+
+**Found and fixed on the way:** land 8 mm above the outer edge of the pavement on one bend; two villagers standing in a light post;
+lamps through the lookout's rail; the camp's guitarist standing in a log; single pieces of wall with nothing either side.
+
+**Phase 6's full run, corrected:** it reported one failure, because the park check had started testing the new coast decks as well, and then stopped on a
+page that did not load, before Coast and Saves had run. The check was corrected and both parts were run afterwards and pass. Each part of the test now has a browser of its own.
+
+**Preview:** [the summit](phase7/1-summit-view.jpg), [the falls](phase7/2-falls.jpg), [Lantern Glade at night](phase7/3-lantern-glade-night.jpg),
+[village green](phase7/4-village-green.jpg), [the village at night](phase7/5-village-night.jpg), [a hairpin](phase7/6-hairpin.jpg),
+[the falls stand, as played](phase7/7-falls-stand.jpg), [on a phone](phase7/8-phone.jpg).
+
+**Places to try:** `at=-58,-274,0&view=behind` summit, `at=-54,-288,2.9` Cloud Hut, `at=-1.5,-252,2.7&view=behind` falls stand,
+`night&at=-51.5,-151,-0.5&view=behind` Lantern Glade, `at=161,-114,3.1&view=behind` village green.
+
+**Known limits, and where they are dealt with**
+- The falls and the chapel bell are wired up but have not been judged by ear.
+- The summit view reaches about 390 draw calls and 730k triangles at desktop size (Phase 11).
+- Nothing falls from the sky as snow yet at the top (Phase 11).
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),

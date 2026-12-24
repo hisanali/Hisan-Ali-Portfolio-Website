@@ -129,10 +129,10 @@ export class Terrain {
       for (const k of [i, u > v ? i + 1 : i + NX, i + NX + 1]) this.mesh[k] -= over;
     };
     for (let pass = 0; pass < 2; pass++) {
-      for (const e of this.net.edges) for (let s = e.t0; s <= e.t1; s += 0.75) {
+      for (const e of this.net.edges) for (let s = e.t0; s <= e.t1; s += 0.6) {
         if (e.span && s > e.span.s0 - 0.5 && s < e.span.s1 + 0.5) continue;
         const c = this.net.frame(e, s, 0);
-        for (let lat = -e.left; lat <= e.right + 0.01; lat += 0.5) press(c.x - c.tz * lat, c.z + c.tx * lat, c.y);
+        for (let lat = -e.left; ; lat = Math.min(lat + 0.5, e.right)) { press(c.x - c.tz * lat, c.z + c.tx * lat, c.y); if (lat >= e.right) break; }
       }
       for (const j of this.net.junctions.values()) for (let x = j.x - j.radius; x <= j.x + j.radius; x += 0.45) for (let z = j.z - j.radius; z <= j.z + j.radius; z += 0.45) {
         const hit = this.net.query(x, z);

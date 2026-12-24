@@ -6,7 +6,7 @@ import { Builder, MAT, shade } from '../gfx/builder';
 import { Lean } from './lean';
 import { NightBuilder } from '../gfx/night';
 import { signMesh } from '../gfx/labels';
-import { bench, bush, wasteBin } from '../gfx/models';
+import { bench, wasteBin } from '../gfx/models';
 import { tree, floweringTree, palm } from '../gfx/trees';
 import { drift, spruce } from '../gfx/understory';
 import { BOUNDS, DISTRICTS, PADS, PLAZAS } from './plan';
@@ -26,6 +26,8 @@ import { Signs } from './signs';
 import { along, corners, doorstep, squares, type Lot, type Town } from './town';
 import { park, parkKinds, type Park, type Perch } from './park';
 import { coastKinds, seaside, type Seaside } from './seaside';
+import { openGround } from './upland';
+import { uplandKinds, uplands, type Uplands } from './uplands';
 import { deckAt, pondAt, rosesAt, sandAt } from './parkland';
 import { gardenKinds } from './garden-kit';
 import { gardens, type Garden, type Homestead } from './gardens';
@@ -88,6 +90,12 @@ export const HOUSES: (House & { style: Style })[] = (() => {
   add('flat', 39, 10.8, 9.6, 5, 'mansard', 'plain', { wall: 0xdcc49b, balconies: [1, 3], roofColor: 0x5f6a63 });
   add('flat', 40, 14, 9, 3, 'terrace', 'plain', { wall: 0xb7c2b5, balconies: [0, 1, 4, 5], trim: 0xf4ecd9 });
   add('flat', 41, 11.6, 8.8, 3, 'hip', 'plain', { wall: 0xcf8f78, balconies: [0, 4], accent: 0x2f5560 });
+  // The hillside village: stone below, boards above, and a balcony under a wide roof.
+  const slate = 0x5b6468, shingle = 0x7d6150;
+  add('alp', 42, 8.2, 8.4, 2, 'cross', 'home', { wall: 0xefe4cc, roofColor: shingle, accent: 0x3f6b55, trim: 0xf0e3c8 });
+  add('alp', 43, 9.6, 8.8, 3, 'cross', 'home', { wall: 0xe6d3ae, roofColor: slate, accent: 0x9c4a3c, trim: 0xf4ecd9 });
+  add('alp', 44, 7, 7.8, 2, 'cross', 'home', { wall: 0xe9dcc6, roofColor: 0x6b5a4c, accent: 0x35606c, trim: 0xe6d6b4 });
+  add('alp', 45, 8.8, 8, 2, 'cross', 'home', { wall: 0xdcc7a0, roofColor: slate, accent: 0x7a5a2f, trim: 0xf0e3c8 });
   return out;
 })();
 
@@ -117,7 +125,7 @@ const FRONT: Record<string, Frontage> = {
   cape: { styles: ['home'], setback: 5, gap: [8, 20] }, hill: { styles: ['home'], setback: 4.6, gap: [5, 13] },
   orchard: { styles: ['home'], setback: 4, gap: [4.6, 7] }, 'park-m': { styles: ['home'], setback: 4, gap: [4.4, 7] }, 'park-o': { styles: ['home'], setback: 4, gap: [4.4, 7] }, 'park-e': { styles: ['home'], setback: 4, gap: [4.6, 8] },
   terrace: { styles: ['home', 'old'], setback: 3.2, gap: [4.4, 8] }, airfield: { styles: ['home', 'works'], setback: 4, gap: [6, 14] },
-  'east-low': { styles: ['home'], setback: 4, gap: [6, 16] }, 'west-low': { styles: ['home'], setback: 4, gap: [8, 18] },
+  'east-low': { styles: ['home'], setback: 4, gap: [6, 16] }, 'east-mid': { styles: ['alp'], setback: 3, gap: [5, 11] }, well: { styles: ['alp'], setback: 1.8, gap: [2.6, 6] }, 'terrace-n': { styles: ['alp'], setback: 2.6, gap: [3.4, 8] }, 'west-low': { styles: ['home'], setback: 4, gap: [8, 18] },
   'lantern-p': { styles: ['works'], setback: 2.2, gap: [2, 6] }, 'port-s': { styles: ['works'], setback: 2.4, gap: [2.4, 7] }, 'port-n': { styles: ['works'], setback: 2.4, gap: [2.4, 7] },
   cargo: { styles: ['works'], setback: 3, gap: [6, 16], sides: [true, false] },
 };
@@ -129,7 +137,7 @@ function random(seed: number) {
 /** Every road, square and wood draws from its own shuffle, so changing one leaves the others as they were. */
 const shuffle = (key: string) => { let h = 7331; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return random(h); };
 const inPark = (x: number, z: number) => x > -44 && x < 56 && z > -66 && z < 32;
-const onPad = (x: number, z: number, gap: number) => PADS.some(p => Math.abs(x - p.x) < p.w / 2 + gap && Math.abs(z - p.z) < p.d / 2 + gap);
+const onPad = (x: number, z: number, gap: number) => PADS.some(p => { const g = p.w > 34 ? gap : Math.min(gap, 1); return Math.abs(x - p.x) < p.w / 2 + g && Math.abs(z - p.z) < p.d / 2 + g; });
 
 function lamp(tall: boolean) {
   const b = new Lean(), iron = 0x35494a;
@@ -150,7 +158,7 @@ function lamp(tall: boolean) {
 function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
 const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; gardens: Garden[]; park: Park; coast: Seaside }
+export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
 
 export function buildScenery(net: Network, terrain: Terrain, small = false): Scenery {
   const group = new THREE.Group(), flock = new Flock(), solids = new Solids(), lots: Solid[] = [];
@@ -171,7 +179,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   for (let i = 0; i < 3; i++) flock.kind('spruce' + i, { near: make(b => { b.push(-i * 5, 0, -i * 3); spruce(b, i * 5, 0, i * 3, 1); b.pop(); }), far: make(b => { b.cone(1.15, 3.7, [0x3f6b52, 0x4a7455, 0x3a6350][i], 0, 0.5, 0, { seg: 6 }); b.cyl(0.1, 0.14, 0.6, 0x5e4635, 0, 0, 0, { seg: 4 }); }), nearRange: 60, farRange: 430, radius: 4, leaf: true });
   flock.kind('blossom', { near: make(b => floweringTree(b, 1, 3)), far: leafFar(1.05, 1.9, 0.8, 0xe3a3ab), nearRange: 42, farRange: 260, radius: 3, leaf: true });
   flock.kind('palm', { near: make(b => palm(b, 1.35, 0.2)), far: make(b => { b.cyl(0.09, 0.15, 4, 0x9a7450, 0.2, 0, 0, { seg: 5 }); b.cone(1.6, 0.9, 0x5f8f4d, 0.35, 3.9, 0, { seg: 6 }); }), nearRange: 56, farRange: 320, radius: 4, leaf: true });
-  flock.kind('bush', { near: make(b => bush(b, 1)), nearRange: 44, farRange: 0, radius: 1, leaf: true });
+  flock.kind('bush', { near: make(b => { b.sphere(0.5, 0x7f9f4c, 0, 0.34, 0, { seg: 8, sy: 0.86 }); b.sphere(0.38, 0x93b058, 0.4, 0.28, 0.12, { seg: 7 }); b.sphere(0.36, 0x6f8f47, -0.38, 0.26, -0.06, { seg: 7 }); b.sphere(0.27, 0x86a551, 0.05, 0.26, 0.42, { seg: 7 }); }), nearRange: 44, farRange: 0, radius: 1, leaf: true });
   flock.kind('hedge', { near: make(b => { b.box(2.3, 0.86, 0.66, 0x5b7f47, 0, -0.1, 0, { r: 0.2 }); for (let i = 0; i < 6; i++) b.sphere(0.27, [0x668c4c, 0x547841][i % 2], -0.95 + i * 0.38, 0.72, (i % 2 ? 0.08 : -0.08), { seg: 6, rings: 4 }); }), far: make(b => { b.box(2.3, 0.9, 0.7, 0x5b7f47, 0, -0.1, 0); }), nearRange: 38, farRange: 140, radius: 2, leaf: true });
   for (const kind of ['garden', 'bank', 'alpine'] as const) flock.kind('drift-' + kind, { near: make(b => drift(b, 0, 0, 0, 1, kind)), nearRange: 34, farRange: 0, radius: 1, leaf: true, shadow: false });
   flock.kind('rock', { near: make(b => { for (const [r, x, y, z, c] of [[0.8, 0, 0.2, 0, 0x8d8b7e], [0.5, 0.75, 0.08, 0.3, 0x9a9688], [0.36, -0.6, 0.05, 0.42, 0x7f8078]]) { const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.78, 0.9); b.custom(g, c, x, y, z, { ry: r * 9 }); } }), nearRange: 90, farRange: 0, radius: 2 });
@@ -181,7 +189,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   flock.kind('pathlamp', { near: lamp(false), lit: lampLight(false), nearRange: 60, farRange: 0, radius: 1 });
 
   gardenKinds(flock);
-  parkKinds({ flock }); coastKinds({ flock });
+  parkKinds({ flock }); coastKinds({ flock }); uplandKinds({ flock });
 
   // ---- buildings -------------------------------------------------------------------------------
   let houses = 0;
@@ -316,7 +324,9 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const green = park(town, (x, z, r, gap) => free(x, z, r, gap) && !deckAt(x, z, r + 0.2) && pondAt(x, z) > r);
   group.add(green.ground);
   town.rand = shuffle('seaside');
-  const shore = seaside(town, statics, glow); green.perches.push(...benches, ...shore.perches);
+  const shore = seaside(town, statics, glow); 
+  town.rand = shuffle('uplands');
+  const heights = uplands(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches);
   town.rand = shuffle('plazas'); squares(town);
   for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
   for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }
@@ -327,7 +337,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   for (let gx = BOUNDS.x0; gx < BOUNDS.x1; gx += GAP) for (let gz = BOUNDS.z0; gz < 206; gz += GAP) {
     const x = gx + rand() * GAP, z = gz + rand() * GAP, roll = rand();
     const forest = smooth(-84, -124, z), beach = z > coastZ(x) - 30, water = riverAt(x, z).d;
-    if (onPad(x, z, 9) || (terrain.paving?.height(x, z) !== undefined && rand() > 0.3) || (x > 238 && z > -100 && z < 176) || green.mown(x, z, 1.4)) continue;
+    if (onPad(x, z, 9) || (terrain.paving?.height(x, z) !== undefined && rand() > 0.3) || (x > 238 && z > -100 && z < 176) || green.mown(x, z, 1.4) || openGround(x, z)) continue;
     const grove = smooth(0.34, 0.66, noise(x * 0.045 + 3, z * 0.045 + 8));
     let want = 0.08 + 0.72 * forest + (1 - forest) * 0.34 * grove;
     if (inPark(x, z)) want = 0.05 + 0.3 * grove;
@@ -391,5 +401,5 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
   flock.finish();
-  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore };
+  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights };
 }

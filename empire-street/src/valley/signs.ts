@@ -6,7 +6,7 @@ import { nightIntensity } from '../gfx/night';
 import type { Trade } from './details';
 import { sight, SIGHT_CUT } from './flock';
 
-type Board = Trade | 'place' | 'coast';
+type Board = Trade | 'place' | 'coast' | 'walk' | 'high';
 const NAMES: Record<Board, string[]> = {
   bread: ['Marlow & Rye', 'The Proving Drawer', 'Oat & Ember', 'Loaf Story', 'Crumb Corner'],
   tea: ['Kettle & Finch', 'The Second Cup', 'Steep House', 'Saffron Tea Room', 'Willow & Whistle'],
@@ -28,6 +28,8 @@ const NAMES: Record<Board, string[]> = {
   frame: ['The Crooked Frame', 'Gallery Nine', 'Paint & Patience', 'Studio Marigold', 'Canvas & Clay'],
   place: ['The Boathouse', 'Willow Tables', 'Rose Garden', 'Bandstand Green', 'The Great Lawn'],
   coast: ['Driftwood Café', 'The Long Pier', 'Lantern Marina', 'Surf School', 'Harbour Catch'],
+  walk: ['Lantern Glade', 'Two Ways', 'Falls Basin', 'Summit Trail', 'Cloud Pass'],
+  high: ['Cloud Hut', 'The Long Bell', 'Bell Chapel', 'Honey Loft', 'Mist Bridge'],
 };
 const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 28;
 const FACES = ['700 40px Georgia, "Times New Roman", serif', 'italic 700 40px Georgia, "Times New Roman", serif', '800 38px "Trebuchet MS", "Segoe UI", system-ui, sans-serif', '700 38px "Palatino Linotype", Palatino, Georgia, serif', '800 36px system-ui, sans-serif'];

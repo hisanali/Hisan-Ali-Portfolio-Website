@@ -3,8 +3,10 @@
 import { Builder, shade } from '../gfx/builder';
 import { parapet } from './details';
 import { GROUND, STOREY, block, corners, wallHeight, type House } from './buildings';
+import { chaletFar } from './chalet';
 
 export function houseFar(b: Builder, h: House) {
+  if (h.style === 'alp') return chaletFar(b, h);
   const top = wallHeight(h), g = h.ground === 'home' ? 2.8 : GROUND;
   b.box(h.w, top + h.footing, h.d, h.wall, 0, -h.footing, 0);
   const pane = 0x5c7378, bays = Math.max(2, Math.round((h.w - 0.6) / 2.05));

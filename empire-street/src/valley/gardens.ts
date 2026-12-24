@@ -33,7 +33,7 @@ const MANNERS: Record<string, Manner> = {
   // Behind the apartments: one garden for everybody.
   flats: { front: ['railings', 'hedge'], side: ['railings', 'hedge'], path: ['setts'], drive: ['brickdrive'], gate: ['gate-iron'], yard: ['patio', 'veg', 'swings', 'washing', 'pond', 'greenhouse'], depth: 10 },
 };
-const ROAD: Record<string, keyof typeof MANNERS> = { westway: 'west', hill: 'hill', 'west-low': 'hill', cape: 'cape', orchard: 'orchard', 'park-w': 'park', 'park-m': 'park', 'park-o': 'park', 'park-e': 'park', terrace: 'terrace', 'east-low': 'terrace', airfield: 'west' };
+const ROAD: Record<string, keyof typeof MANNERS> = { westway: 'west', hill: 'hill', 'west-low': 'hill', cape: 'cape', orchard: 'orchard', 'park-w': 'park', 'park-m': 'park', 'park-o': 'park', 'park-e': 'park', terrace: 'terrace', 'east-low': 'terrace', 'east-mid': 'terrace', well: 'terrace', 'terrace-n': 'terrace', airfield: 'west' };
 
 export function gardens(w: World, homes: Homestead[], seed: (key: string) => () => number) {
   const { terrain, flock, solids, night } = w, plots = new Solids(), out: Garden[] = [], turns: Record<string, number> = {};

@@ -134,6 +134,9 @@ export class Flock {
     }
   }
 
+  /** From high ground the far shapes show from further away. */
+  reach = 1;
+
   /** Choose what is drawn, and how finely, for this view. Cheap enough to repeat as the camera turns. */
   update(camera: THREE.PerspectiveCamera, focusX: number, focusZ: number, force = false) {
     const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], flat = Math.hypot(fx, fz) || 1;
@@ -145,7 +148,7 @@ export class Flock {
     const spread = Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect) + 0.2 + steep * 0.5;
     for (const g of this.kinds.values()) {
       if (!g.nearMesh) continue;
-      const near = g.nearRange * this.detail, far = g.far ? g.farRange : 0, r = g.radius + 5;
+      const near = g.nearRange * this.detail, far = g.far ? g.farRange * this.reach : 0, r = g.radius + 5;
       let n = 0, f = 0, l = 0;
       for (const item of g.items) {
         const dx = item.x - x, dz = item.z - z, d = Math.hypot(item.x - focusX, item.z - focusZ);

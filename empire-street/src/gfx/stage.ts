@@ -400,10 +400,12 @@ export class Stage {
     if(!this.kitPreview)this.kitBlend=Math.max(0,this.kitBlend-dt*1.75);
     const mix=THREE.MathUtils.smoothstep(this.kitBlend,0,1);
     const fov=THREE.MathUtils.lerp((cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6,cam.aspect<1?54:46,mix);
-    if (first || cam.fov !== fov) {
+    if (this.land) this.vista = THREE.MathUtils.smoothstep(y, 18, 50);
+    if (first || cam.fov !== fov || Math.abs(this.vista - this.vistaSet) > .02) {
+      this.vistaSet = this.vista;
       cam.fov = fov;
       cam.near = .14;
-      cam.far = this.land ? 620 : 125;
+      cam.far = this.land ? 620 + 640 * this.vista : 125;
       cam.updateProjectionMatrix();
       this.clearNear=31; this.clearFar=63;
       this.trafficViewRadius = 72;
@@ -480,6 +482,9 @@ export class Stage {
   private focusY = 0;
   /** Ground height of a hilly map. Undefined on the original street, which keeps its own ridge. */
   land?: (x: number, z: number) => number;
+  /** 0..1: how much further one sees from high ground. */
+  vista = 0;
+  private vistaSet = 0;
 
   follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
     if (this.behind) { this.behind=false; this.lastStreetX=NaN; this.place(); }
@@ -591,8 +596,8 @@ export class Stage {
     const fog=this.scene.fog as THREE.Fog;
     // Feather the horizon gradually. Leave the play area clear from above.
     const veil=Math.min(1,this.mist+.32*this.wet+.14*this.hot);
-    fog.near=this.behind ? this.land ? THREE.MathUtils.lerp(70,8,veil) : THREE.MathUtils.lerp(18,6,veil) : this.clearNear-12*veil;
-    fog.far=this.behind ? this.land ? THREE.MathUtils.lerp(430,70,veil) : THREE.MathUtils.lerp(68,35,veil) : this.clearFar-44*veil;
+    fog.near=this.behind ? this.land ? THREE.MathUtils.lerp(70+90*this.vista,8,veil) : THREE.MathUtils.lerp(18,6,veil) : this.clearNear-12*veil;
+    fog.far=this.behind ? this.land ? THREE.MathUtils.lerp(430+620*this.vista,70+50*this.vista,veil) : THREE.MathUtils.lerp(68,35,veil) : this.clearFar-44*veil;
     fog.near+=this.springLight*5;
     fog.far+=this.springLight*17;
     setCarShadowLight(SUN_DIR,this.sun.intensity,fog);

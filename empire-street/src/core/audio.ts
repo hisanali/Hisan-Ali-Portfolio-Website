@@ -16,7 +16,7 @@ export class AudioSystem {
   musicOn = true;
   hapticsOn = true;
   private lastStep = 0;
-  private nextTrickle = 0;
+  private nextTrickle = 0; private nextFall = 0; private lastHour = -1;
   private pendingTheme = 'neighborhood';
   private night = false;
   private winter = false;
@@ -232,6 +232,22 @@ export class AudioSystem {
   }
   private nextWave = 0;
   private nextGull = 4;
+  /** Falling water: soft overlapping breaths of low noise, with some spray on top close by. */
+  waterfall(near: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0 || ctx.currentTime < this.nextFall) return;
+    this.nextFall = ctx.currentTime + .7 + Math.random() * .3;
+    this.hiss(1.9, .034 * near * near, 380 + 120 * Math.random()); if (near > .5) this.hiss(1.4, .012 * near, 1500 + 500 * Math.random());
+  }
+
+  /** The village chapel marks the hour with two quiet strokes. */
+  chapelBell(hour: number, near: number) {
+    if (hour === this.lastHour) return;
+    const first = this.lastHour < 0; this.lastHour = hour;
+    if (!this.ctx || !this.sfxOn || first || near <= 0 || hour < 7 || hour > 21) return;
+    for (const d of [0, 1.7]) { this.tone(392, 2.6, 'sine', .05 * near, d); this.tone(784, 1.5, 'sine', .018 * near, d); this.tone(1046, .9, 'sine', .009 * near, d); }
+  }
+
   gardenWater(distance: number) {
     const ctx = this.ctx;
     if (!ctx || !this.sfxOn || distance >= 8 || ctx.currentTime < this.nextTrickle) return;

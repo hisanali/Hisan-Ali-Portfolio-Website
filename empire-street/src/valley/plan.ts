@@ -67,9 +67,12 @@ export const NODES: Record<string, NodePlan> = {
   hillfoot: { x: 190, z: -58, y: 8, name: 'Hillfoot' },
   // The two valley routes and the pass
   fork: { x: -172, z: -118, y: 20.4, name: 'Pine Fork' },
-  village: { x: 152, z: -146, y: 17.6, name: 'Hillside Village' },
+  village: { x: 152, z: -146, y: 15.4, name: 'Hillside Village' },
   summit: { x: -72, z: -288, y: 58, name: 'Summit Lookout' },
   falls: { x: 66, z: -268, y: 51, name: 'Falls View' },
+  // Either end of the village lane
+  chestnut: { x: 124, z: -109, y: 11.5, name: 'Chestnut Corner' },
+  pump: { x: 202, z: -104, y: 12.7, name: 'Pump Corner' },
 };
 
 export type BridgeStyle = 'stone' | 'market' | 'timber' | 'pass' | 'foot';
@@ -135,8 +138,11 @@ export const ROADS: RoadPlan[] = [
   { key: 'pass', name: 'Falls Bridge', kind: 'road', a: 'summit', b: 'falls', via: [[-30, -286, 56], [8, -272, 53], [36, -264, 51.5]], bridge: { style: 'pass', reach: 13 } },
   { key: 'east-high', name: 'East Valley Road', kind: 'road', a: 'village', b: 'falls', flip: true,
     via: [[174, -164], [180, -180], [166, -193], [134, -186], [96, -176], [77, -181], [74, -199], [92, -212], [130, -216], [150, -224], [154, -240], [134, -252], [96, -252]] },
-  { key: 'east-low', name: 'East Valley Road', kind: 'road', a: 'orchard', b: 'village', via: [[124, -108], [134, -132]], flip: true },
-  { key: 'terrace', name: 'Terrace Road', kind: 'street', a: 'hillfoot', b: 'village', via: [[206, -92], [186, -128]] },
+  { key: 'east-low', name: 'East Valley Road', kind: 'road', a: 'orchard', b: 'chestnut', via: [[122, -92]], flip: true },
+  { key: 'east-mid', name: 'East Valley Road', kind: 'road', a: 'chestnut', b: 'village', via: [[134, -132]], flip: true },
+  { key: 'terrace', name: 'Terrace Road', kind: 'street', a: 'hillfoot', b: 'pump', via: [[203, -82]] },
+  { key: 'terrace-n', name: 'Terrace Road', kind: 'street', a: 'pump', b: 'village', via: [[186, -128]] },
+  { key: 'well', name: 'Well Lane', kind: 'lane', a: 'chestnut', b: 'pump', via: [[140, -113, 12.3], [156, -107, 13.2], [172, -110, 13.6], [188, -102, 13.1]] },
 ];
 
 /** A path starts and ends at a path junction, or on the pavement of a road near a point. */
@@ -153,6 +159,10 @@ export const PATH_NODES: Record<string, NodePlan> = {
   gardens: { x: 34, z: 12, y: 5.8, name: 'Rose Gate' },
   pond: { x: 42, z: -32, y: 6.4, name: 'Pond Corner' },
   bandstand: { x: 2, z: -46, y: 6.8, name: 'Bandstand' },
+  // On the mountain
+  glade: { x: -50, z: -156, y: 15.8, name: 'Lantern Glade' },
+  ford: { x: -46, z: -192, y: 20.4, name: 'Two Ways' },
+  basin: { x: -1, z: -250, y: 29.6, name: 'Falls Basin' },
 };
 
 export const PATHS: PathPlan[] = [
@@ -174,14 +184,23 @@ export const PATHS: PathPlan[] = [
   { key: 'print', name: 'Print Alley', kind: 'path', a: { road: 'lantern-w', near: [36, 94] }, b: { road: 'market-d', near: [36, 50] }, via: [[30, 72]] },
   { key: 'fountain', name: 'Fountain Passage', kind: 'path', a: { road: 'lantern-e', near: [100, 106] }, b: { road: 'market-e', near: [96, 62] }, via: [[104, 84]] },
   { key: 'beachwalk', name: 'Beach Walk', kind: 'bikeway', a: { road: 'corniche-w', near: [-206, 172] }, b: { road: 'corniche-b', near: [-92, 182] }, via: [[-180, 186, 2.6], [-146, 191, 2.2], [-114, 192, 2.4]] },
-  { key: 'forest-w', name: 'Forest Trail', kind: 'trail', a: { road: 'west-low', near: [-146, -92] }, b: { road: 'east-low', near: [120, -106] },
-    via: [[-116, -108, 18], [-78, -132, 17], [-50, -156, 15.8], [-18, -160, 15.6], [14, -140, 14], [54, -122, 13], [90, -112, 13]], bridge: { style: 'foot', reach: 3 } },
+  { key: 'forest-w', name: 'Forest Trail', kind: 'trail', a: { road: 'west-low', near: [-146, -92] }, b: 'glade', via: [[-116, -108, 18], [-78, -132, 17]] },
+  { key: 'forest-e', name: 'Forest Trail', kind: 'trail', a: 'glade', b: { road: 'east-low', near: [120, -102] },
+    via: [[-18, -160, 15.6], [14, -140, 14], [54, -122, 13], [90, -112, 13]], bridge: { style: 'foot', reach: 3 } },
+  { key: 'falls-a', name: 'Falls Trail', kind: 'trail', a: 'glade', b: 'ford', via: [[-50, -175, 18]] },
+  { key: 'falls-b', name: 'Falls Trail', kind: 'trail', a: 'ford', b: 'basin', via: [[-38, -209, 22.8], [-22, -230, 26], [-11, -243, 28.4]] },
+  { key: 'mist', name: 'Mist Bridge', kind: 'trail', a: 'basin', b: { road: 'pass', near: [53, -260] },
+    via: [[24, -247, 30.8], [35, -240, 33.8], [51, -238, 37.6], [68, -241, 41.4], [79, -247, 44.3], [70, -253, 46.9], [59, -255.5, 49.5]], bridge: { style: 'foot', reach: 2.5 } },
+  { key: 'summit', name: 'Summit Trail', kind: 'trail', a: 'ford', b: { road: 'pass', near: [-45, -283] },
+    via: [[-60, -196, 23.1], [-73, -204, 26.7], [-75, -215, 29.9], [-62, -220, 33], [-47, -222, 36.1], [-39, -229, 38.8], [-41, -239.5, 41.6], [-50, -246, 44.5], [-61, -253, 47.9], [-51, -259, 51], [-45, -268, 54]] },
+  { key: 'village-steps', name: 'Bell Steps', kind: 'path', a: { road: 'well', near: [174, -114] }, b: { road: 'terrace-n', near: [177, -132] }, via: [[178, -122]] },
 ];
 
 /** The river, from the mountains to the ocean: x, z, half width, water level. */
 export const RIVER: [number, number, number, number][] = [
-  [14, -420, 4, 66], [12, -352, 4, 60], [10, -318, 4, 54], [21, -297, 4.4, 49],
-  [21.6, -291, 5.4, 34], [20, -276, 5.6, 31.5], [10, -248, 5, 27], [-24, -212, 5.4, 19.5], [-34, -170, 6, 12.8], [-12, -130, 6.4, 8.6],
+  [14, -420, 4, 66], [12, -352, 4, 60], [10, -318, 4, 54], [19, -300, 4.6, 49.8],
+  // The falls: a high curtain, a ledge, a second leap and the pool below.
+  [20, -296, 5, 41.6], [21, -289.5, 5.8, 40.8], [21.4, -285.5, 6, 32.2], [20.4, -276, 7.4, 31.4], [10, -248, 5, 27], [-24, -212, 5.4, 19.5], [-34, -170, 6, 12.8], [-12, -130, 6.4, 8.6],
   [-34, -92, 7.2, 5.4], [-62, -46, 8, 3.9], [-60, 2, 8.6, 2.9], [-38, 44, 9, 2.1], [-46, 92, 10, 1.4],
   [-28, 134, 12, 0.8], [-10, 164, 15, 0.46], [-4, 200, 20, 0.38], [0, 250, 32, 0.3],
 ];
@@ -212,6 +231,8 @@ export interface PadPlan { key: string; x: number; z: number; w: number; d: numb
 export const PADS: PadPlan[] = [
   { key: 'runway', x: 296, z: 40, w: 44, d: 252, rot: 0, y: 4.4 },
   { key: 'terminal', x: 260, z: 34, w: 36, d: 96, rot: 0, y: 4.5 },
+  { key: 'lookout', x: -56, z: -300, w: 30, d: 12, rot: 0, y: 57.5 },
+  { key: 'green', x: 161, z: -122.5, w: 25, d: 15, rot: 0, y: 14.3 },
 ];
 
 type Poly = [number, number][];
