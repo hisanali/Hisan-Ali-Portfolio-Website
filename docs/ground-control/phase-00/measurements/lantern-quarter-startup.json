@@ -1,0 +1,14 @@
+{
+ "note": "Lantern Quarter startup, read-only. Loaded from a local static server in headless Chromium with a software renderer on 2026-12-24. Sizes are bytes on disk; gz and br are computed with zlib at maximum level. title_ms is not a field measurement.",
+ "title_ms": 58465,
+ "count": 63,
+ "raw": 10706158,
+ "gz": 7001495,
+ "br": 6028981,
+ "grp": {
+  ".css": { "n": 1, "raw": 9056, "gz": 2997, "br": 2615 },
+  "html": { "n": 1, "raw": 4469, "gz": 1894, "br": 1521 },
+  ".js": { "n": 43, "raw": 1842953, "gz": 550402, "br": 472457 },
+  ".glb": { "n": 18, "raw": 8849680, "gz": 6446202, "br": 5552388 }
+ }
+}

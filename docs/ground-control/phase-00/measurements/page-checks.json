@@ -1,0 +1,113 @@
+{
+ "note": "Written by tests/check.cjs in headless Chromium. Lettering sizes are computed font sizes in CSS pixels.",
+ "align": "Passed. The Gate A01 aircraft was measured in the browser in both drawings: X 122.3 to 157.7, Z -390.6 to -352 on the map and X 122.3 to 157.7, Z -390.6 to -352 on the plan.",
+ "desktop": "Passed. No sideways scrolling, wheel zoom works, the four separate layers switch correctly and the gold frame opens the A01 drawing. Smallest lettering on screen: 2.2 px at the opening view, 8.5 px at gate zoom on the map, 21.5 px on the A01 plan at a mission step. The plan, views and sheets open fitted to the frame (smallest lettering 1.6 px) and are meant to be read zoomed in.",
+ "mobile": "Passed. No sideways scrolling, pinch zoom works, the four separate layers switch correctly and the gold frame opens the A01 drawing. Smallest lettering on screen: 5.1 px at the opening view, 8.5 px at gate zoom on the map, 12.6 px on the A01 plan at a mission step. The plan, views and sheets open fitted to the frame (smallest lettering 0.5 px) and are meant to be read zoomed in.",
+ "raw": {
+  "desktop": {
+   "sheets": {
+    "v-east": 1.6,
+    "v-south": 4.7,
+    "v-d1": 6.4,
+    "v-d2": 6.4,
+    "v-d3": 7.4
+   },
+   "overflow": 0,
+   "home": {
+    "min": 2.2,
+    "n": 132
+   },
+   "core": {
+    "min": 3.7,
+    "n": 96
+   },
+   "gate": {
+    "min": 8.5,
+    "n": 7
+   },
+   "planHome": {
+    "min": 3.7,
+    "n": 111
+   },
+   "planStep": {
+    "min": 21.5,
+    "n": 7
+   },
+   "solo": {
+    "connections": "connections+buildings",
+    "paths": "paths+buildings",
+    "scenery": "scenery",
+    "future": "future+buildings"
+   },
+   "zoomed": true,
+   "jumped": true,
+   "align": {
+    "map": [
+     122.3,
+     -390.6,
+     157.7,
+     -352
+    ],
+    "plan": [
+     122.3,
+     -390.6,
+     157.7,
+     -352
+    ]
+   }
+  },
+  "mobile": {
+   "sheets": {
+    "v-east": 0.5,
+    "v-south": 1.4,
+    "v-d1": 2.2,
+    "v-d2": 2.2,
+    "v-d3": 2.2
+   },
+   "overflow": 0,
+   "home": {
+    "min": 5.1,
+    "n": 40
+   },
+   "core": {
+    "min": 3.6,
+    "n": 49
+   },
+   "gate": {
+    "min": 8.5,
+    "n": 10
+   },
+   "planHome": {
+    "min": 1.8,
+    "n": 169
+   },
+   "planStep": {
+    "min": 12.6,
+    "n": 7
+   },
+   "solo": {
+    "connections": "connections+buildings",
+    "paths": "paths+buildings",
+    "scenery": "scenery",
+    "future": "future+buildings"
+   },
+   "zoomed": true,
+   "jumped": true,
+   "align": {
+    "map": [
+     122.3,
+     -390.6,
+     157.7,
+     -352
+    ],
+    "plan": [
+     122.3,
+     -390.6,
+     157.7,
+     -352
+    ]
+   }
+  },
+  "errors": []
+ }
+}
