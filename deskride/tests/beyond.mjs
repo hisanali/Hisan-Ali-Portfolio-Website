@@ -2,8 +2,8 @@
 import { layout as floorLayout } from '../src/floor.js';
 import { layout } from '../src/beyond.js';
 import * as W from '../src/world.js';
-import { abs, check, done, f, follow, hypot, LOW, laidOut, max, PI, route, sim, sunk, T } from './kit.mjs';
-const { FLOOR: F, YARD, DOOR, late, props } = W, room = floorLayout(W), L = layout(W, room), WAY = L.LEDGE.way, UPS = L.LEDGE.top + 3.8;
+import { abs, check, done, f, follow, hypot, LOW, laidOut, max, min, PI, route, sim, sunk, T } from './kit.mjs';
+const { FLOOR: F, YARD, DOOR, late, propDist, props } = W, room = floorLayout(W), L = layout(W, room), WAY = L.LEDGE.way, UPS = L.LEDGE.top + 3.8;
 const level = y => abs(y - LOW) < 1.3;
 route('up the back ramp, along the shelf, over the bridge and down the other end', WAY, 286, PI / 2, -50, [[WAY, 268], [WAY, 200], [WAY, 180], [WAY, 150], [WAY, 130], [WAY, 92], [WAY, 60], [WAY, 30], [WAY, -20], [WAY + 8, -40]], 0.7, level);
 route('and the whole way back', WAY, -44, -PI / 2, -50, [[WAY, -30], [WAY, 30], [WAY, 60], [WAY, 92], [WAY, 130], [WAY, 180], [WAY, 200], [WAY, 268], [WAY + 6, 290]], 0.7, level);
@@ -25,6 +25,12 @@ T(() => { const out = []; for (const [x, z, yaw] of [[WAY, 150, 0], [WAY, 70, 0]
 T(() => { const s = sim(-21, 0), c = s.c, mine = c.loose.all.filter(p => L.placed.includes(p)); for (const p of mine) c.loose.wake(p); s.run(3); const off = mine.filter(p => hypot(p.x - p.home.x, p.y - p.home.y, p.z - p.home.z) > 0.2).map(p => p.name); check('the new loose things lie still', mine.length === 14 && !off.length, { count: mine.length, off }); });
 T(() => { late.open = false; const s = sim(201, -120, 0, -50), c = s.c; s.run(0.5); late.open = true; check('put somewhere there is no ground, it goes to the start', c.ch.p.every(Number.isFinite) && c.up() > 0.9, { at: c.ch.p.map(f) }); });
 T(() => { const s = sim(201, -120, 0, -50), c = s.c; c.ch.p[1] = c.ch.q[0] = c.ax[0].v[2] = NaN; s.run(1.5); check('a broken position mends itself', c.ch.p.every(Number.isFinite) && c.up() > 0.9, { at: c.ch.p.map(f) }); });
+T(() => { // a book that has fallen over is as solid as one that stands
+  const books = props.filter(p => p.name === 'paperback'), s = sim(-126, 98, 2, -20), c = s.c, [a, b] = books, lay = (p, z) => { const q = Math.SQRT1_2, o = p.body; o.p[0] = -140; o.p[1] = L.LEDGE.top + 1.5; o.p[2] = z; o.q = [q, 0, 0, q]; o.update(); p.m = o.R; c.loose.place(p); };
+  lay(a, 58); lay(b, 58 + a.s.b + b.s.b - 1); check('fallen books know they touch', c.loose.around(a).includes(b) && c.loose.around(b).includes(a), {}); c.loose.tidy();
+  let deep = 0; const x = [0, 0, 0], thr = [1, 1, 1, -1, 1, 1, -1, 1, 1, 1]; s.run(9, { high: true }, (c, k) => { c.in.throttle = thr[k / 54 | 0]; c.in.steer = max(-1, min(1, 2 * Math.sin(Math.atan2(c.ch.p[2] - 62, -144 - c.ch.p[0]) - c.yaw()))); if (c.over > 1) c.recover(); if (k % 4) return; for (const p of books) if (c.loose.awake.has(p) && p.free.skin) for (const o of books) if (o !== p && hypot(o.x - p.x, o.y - p.y, o.z - p.z) < o.reach + p.reach) for (const q of p.free.skin) for (const l of q.pts) { p.body.out(l, x); deep = max(deep, -propDist(o, ...x)); } });
+  check('rammed about, no book sinks into another', deep < 0.4 && books.some(p => abs(p.m[4]) < 0.5), { deepestCm: f(deep) });
+});
 laidOut('shelf, washing, shoes and balcony as laid out', L.placed, /^(drawing board|bridge|ramp|bookcase|hose|gravel|rock|brick|washing|basket) in (hose|gravel|rock)$|^washing in basket$|^basket in washing$|^gravel in brick$|^(washing|gravel|puddle|sill) in ground$|^rock in ground$/);
 T(() => { const out = {}; for (const [n, x, z, top] of [['boulders', 172, -160, 0], ['shelf', WAY, 150, -20], ['washing', -47, 240, -50], ['basket', -47, 286, -60]]) { const s = sim(x, z, 0.3, top), c = s.c; Object.assign(c.in, { throttle: 0.4 }); const t = performance.now(); for (let i = 0; i < 90; i++) c.update(1 / 60); out[n] = f((performance.now() - t) / 90); } check('milliseconds of physics a frame', true, out); });
 done();

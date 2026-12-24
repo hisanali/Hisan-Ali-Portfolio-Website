@@ -63,7 +63,7 @@ const EAR = { a: 1.7, b: 2.8, c: 0.48, r: 0.45 };
 
 export const props = [];
 // Marks a prop as loose: mass, inertia about its centre, that centre in the prop's frame, the points it rests and lands on, its own grip.
-export function free(p, m, I, com, pts, grip) { p.free = { m, I, com, pts, grip }; return p; }
+export function free(p, m, I, com, pts, grip) { p.free = { m, I, com, pts, grip }; p.ext = null; return p; } // it can turn over, so its upright box no longer holds
 export const boxPts = (a, b, c) => { const P = [], I = [-1, 1], q = 0.55; for (const x of I) for (const y of I) { for (const z of I) P.push([x * (a - 0.04), y * (b - 0.04), z * (c - 0.04)]); P.push([x * a, y * b * q, c * q], [x * a, y * b * q, -c * q], [x * a * q, y * b, c * q], [x * a * q, y * b, -c * q], [x * a * q, y * b * q, c], [x * a * q, y * b * q, -c]); } return P; }; // eight corners, then four points on every face
 export function put(kind, s, x, y, z, { yaw = 0, pitch = 0, roll = 0, mu = 0.9, name = kind, reach } = {}) {
   // rows of the local-from-world rotation: R = Ry(yaw) Rz(pitch) Rx(roll)
