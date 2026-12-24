@@ -179,8 +179,8 @@ export class Flora {
     for (let i = 0; i < 90; i++) { const x = rnd.range(-ARENA.x, ARENA.x), z = rnd.range(-ARENA.z, ARENA.z); if (arenaDistance(x, z) > -.8 || waterDistance(x, z) < .3) continue; if (i % 3) ferns[2 + i % 2].add(x, y(x, z) - .03, z, rnd.range(.7, 1.35), rnd() * TAU, 0, 0, .8); else leaves[2].add(x, y(x, z) - .02, z, rnd.range(.22, .4), rnd() * TAU); }
 
     const litterMat = jungle(new THREE.MeshLambertMaterial({ map: tex.litter, side: THREE.DoubleSide, alphaTest: .4 }), { tag: 'litter', sway: 0, color: 'diffuseColor.rgb *= 1.15;',
-      // Fallen leaves are nudged aside and tipped up as the body slides by.
-      vertex: /* glsl */`{ vec3 o = instanceMatrix[3].xyz; vec4 t = texture2D(uTrail, o.xz / ${WORLD.toFixed(1)} + .5); vec2 d = t.rg * 2. - 1.; vec3 r = mat3(instanceMatrix) * transformed; float b = t.b * t.b; vec3 m = vec3(d.x * b * .22, b * max(0., .5 * length(r.xz) - dot(r.xz, d)) * .55, d.y * b * .22); float s = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); transformed += transpose(mat3(instanceMatrix)) * m / s; }` });
+      // Fallen leaves are nudged aside and tipped up as the body slides by; what lies under it is pressed flat.
+      vertex: /* glsl */`{ vec3 o = instanceMatrix[3].xyz; vec4 t = texture2D(uTrail, o.xz / ${WORLD.toFixed(1)} + .5); vec2 d = t.rg * 2. - 1.; vec3 r = mat3(instanceMatrix) * transformed; float b = t.b * t.b, e = b * (1. - smoothstep(.3, .7, t.b)); vec3 m = vec3(d.x * b * .22, e * max(0., .5 * length(r.xz) - dot(r.xz, d)) * .55, d.y * b * .22); m.y -= max(0., r.y - .012) * smoothstep(.02, .24, t.b); float s = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); transformed += transpose(mat3(instanceMatrix)) * m / s; }` });
     this.litter = { material: litterMat, shapes: [] };
     for (let v = 0; v < 4; v++) {
       const g = new THREE.PlaneGeometry(1, 1, 3, 3), p = g.attributes.position, u = g.attributes.uv; g.rotateX(-Math.PI / 2);
