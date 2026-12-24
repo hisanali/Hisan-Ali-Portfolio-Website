@@ -16,7 +16,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 5. River, bridges, Central Park | done: playable and tested | `e11eb67cf` |
 | 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
-| 8. Airport, station, industry | done: playable and tested | PHASE8SHA |
+| 8. Airport, station, industry | done: playable and tested | f39a95aae |
 | 9. Traffic on real routes | not started | |
 | 10. People with routines | not started | |
 | 11. Skies, weather, light, sound, performance | not started | |

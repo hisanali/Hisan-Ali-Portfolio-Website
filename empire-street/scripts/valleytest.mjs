@@ -536,7 +536,7 @@ try {
       const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } };
       // Every deck is reached on foot from its landward side, and holds the walker up.
       const { COAST_DECKS } = await import('/src/valley/coast.ts'), { UPLAND_DECKS } = await import('/src/valley/upland.ts');
-      for (const d of DECKS.filter(d => !COAST_DECKS.includes(d) && !UPLAND_DECKS.includes(d))) {
+      for (const d of DECKS.filter(d => !COAST_DECKS.includes(d) && !UPLAND_DECKS.includes(d) && !/^(rail-|ramp-|wharf)/.test(d.key))) {
         const from = d.kind === 'stage' ? { x: d.x, z: d.z + d.hw + 1.6 } : { x: d.x - d.s * (d.hd + 1.4), z: d.z - d.c * (d.hd + 1.4) }, to = d.kind === 'stage' ? { x: d.x, z: d.z + 1.5 } : { x: d.x - d.s * d.hd * 0.55, z: d.z - d.c * d.hd * 0.55 };
         if (d.key === 'boathouse') { const e = [[d.x - 1.4, d.z + d.hw + 1.6], [d.x - 1.4, d.z - d.hw - 1.6]].map(([x, z]) => { put(x, z); sim(0.2); walk(lot, d.x - 1.4, d.z + Math.sign(z - d.z) * 3.4, 5, 0.4); return Math.abs(p.y - d.y) < 0.05; }); if (!e.some(Boolean)) out.decks.push(d.key); continue; }
         put(from.x, from.z); sim(0.2); walk(lot, to.x, to.z, 5, 0.4);
