@@ -26,7 +26,7 @@ export class Rope {
   /** Pushed out of the post, if it is in it. */
   clear(o) { const P = this.post, dx = o.x - P.x, dz = o.z - P.z, r = Math.hypot(dx, dz) || 1e-6, m = this.girth(o.y) + THICK; if (r < m) { o.x = P.x + dx / r * m; o.z = P.z + dz / r * m; } return o; }
   /** Where the hitch sits, on the standing part. */
-  knot(o) { return this.along(0.1, o); }
+  knot(o) { return this.along(0.115, o); }
   /** Which way round, and where the straight part from the cleat first touches. */
   lead(dir = this.dir) { this.dir = dir; const P = this.post, dx = this.C.x - P.x, dz = this.C.z - P.z, d = Math.hypot(dx, dz), al = Math.atan2(dz, dx); return this.th0 = al + dir * Math.acos(clamp(this.rad / d, 0, 1)); }
   at(th, y, o, r = this.rad) { return o.set(this.post.x + Math.cos(th) * r, y, this.post.z + Math.sin(th) * r); }

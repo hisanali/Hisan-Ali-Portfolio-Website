@@ -77,7 +77,7 @@ export class Ferryman {
   /** The arms go round the post, not through it. */
   stop(L, r) { this.A.block = { x: r.post.x, z: r.post.z, r: L.down ? 0.125 : L.r, y: L.top }; }
   /** Up and over the head of the post on the outside, with room for the fingers. */
-  around(r, o, u) { const P = r.post, dx = o.x - P.x, dz = o.z - P.z, d = Math.hypot(dx, dz) || 1e-6, k = clamp(u, 0, 1), m = P.r + 0.03 + Math.sin(PI * k) * 0.13; if (d < m) { o.x = P.x + dx / d * m; o.z = P.z + dz / d * m; } return o; }
+  around(r, o, u, y0, y1) { if (y0 > y1) o.y = y0 + (y1 - y0) * Math.pow(clamp(u, 0, 1), 2.6); else o.y = y1 + (y0 - y1) * Math.pow(1 - clamp(u, 0, 1), 2.6); /* past the head first, and only then down */ const P = r.post, dx = o.x - P.x, dz = o.z - P.z, d = Math.hypot(dx, dz) || 1e-6, k = clamp(u, 0, 1), m = Math.max(r.girth(o.y), r.girth(o.y + 0.03)) + 0.055 + Math.sin(PI * k) * 0.11; if (d < m) { o.x = P.x + dx / d * m; o.z = P.z + dz / d * m; } return o; }
   /** What the left hand does while the right one works the hitch: it holds the line where that comes past him, or steadies the turns on the near side of the pile. */
   other(r, L) { if (L.down) return this.grip(r.along(0.24, a), 'L'); const s = Math.sin(this.p.yaw), k = Math.cos(this.p.yaw), R = L.r + 0.030; a.set(r.post.x - s * R * 0.80 + k * R * 0.60, L.y + PITCH2, r.post.z - k * R * 0.80 - s * R * 0.60); return hand(this.loc(a), [-0.62, 0.10, 0.78], [0.05, 0.99, 0.0], 0.5, 0.004); }
   held(r, k = 'L') { // the coil hangs from the fingers, its loops across the hand
@@ -97,7 +97,7 @@ export class Ferryman {
   *untie(i) {
     const A = this.A, r = this.ropes[i], L = LINES[i], o = this.f.o, Y = L.top + L.over, look = () => v.set(r.post.x, L.y + 0.05, r.post.z), K = () => this.grip(r.knot(a)), ring = n => { const th = r.round(n, RO); return this.grip(r.at(th, Y, a, RO)); };
     this.stop(L, r); this.wantLow = L.down; yield { d: 0.95, R: K, L: () => this.other(r, L), ramp: 0.85, look, lean: L.down ? 0.22 : 0.16 };
-    r.lock = 0; r.hand = A.R.at; this.noise('slide', 0.12, 1.5); yield { d: 0.5, R: t => { r.knot(a); r.at(r.round(TURNS, RO), Y, b, RO); return this.grip(this.around(r, a.lerp(b, ease(t / 0.45)), t / 0.45)); }, ramp: 0.06 };
+    r.lock = 0; r.hand = A.R.at; this.noise('slide', 0.12, 1.5); yield { d: 0.5, R: t => { r.knot(a); r.at(r.round(TURNS, RO), Y, b, RO); const y = a.y; return this.grip(this.around(r, a.lerp(b, ease(t / 0.45)), t / 0.45, y, Y)); }, ramp: 0.06 };
     this.noise('slide', 0.16, 1.1); yield { d: TURNS * 0.95, R: () => ring(r.n), ramp: 0.12, run: (t, dt, u) => { r.n = TURNS * (1 - (u + ease(u)) / 2); }, end: () => { r.n = 0; } };
     o.len[L.cleat] = 1e3; yield { d: 0.45, R: hand([-0.04, 1.02, 0.36], [0.35, -0.2, 0.92], [0.80, 0.55, -0.1], 1.12), L: hand([0.09, 1.00, 0.34], [-0.72, -0.12, 0.68], [0.58, 0.35, 0.73], 0.35), ramp: 0.45, lean: 0.06, run: (t, dt, u) => { r.k = 1 - u; }, start: () => { this.wantLow = 0; }, ...(L.down ? {} : this.high()) }; r.on = false; r.k = 1; if (!L.down) yield* this.go([CLEAR], -1.0, 0.75, { side: true });
     // hand over hand
@@ -111,11 +111,11 @@ export class Ferryman {
   *tie(i) {
     const A = this.A, r = this.ropes[i], L = LINES[i], f = this.f, o = f.o, Y = L.top + L.over, look = () => v.set(r.post.x, L.y + 0.05, r.post.z), ring = n => this.grip(r.at(r.round(n, RO), Y, a, RO));
     if (!L.down) { yield { d: 0.6, L: this.high().L, look: null }; yield* this.go([[...L.stand]], this.toward(L), 0.75, { side: true }); }
-    this.stop(L, r); this.wantLow = L.down; this.post(i); yield { d: 0.55, L: !L.down ? this.high(-0.04).L : hand([0.25, 0.98, 0.22], [-0.35, -0.55, 0.75], [0.35, 0.40, 0.85], 1.05), look, lean: 0.10 }; yield { d: 0.45, R: () => { const h = this.grip(A.L.at); h.at[0] -= 0.05; h.at[2] += 0.02; return h; }, ramp: 0.42 };
+    this.post(i); this.stop(L, r); this.wantLow = L.down; yield { d: 0.55, L: !L.down ? this.high(-0.04).L : hand([0.25, 0.98, 0.22], [-0.35, -0.55, 0.75], [0.35, 0.40, 0.85], 1.05), look, lean: 0.10 }; yield { d: 0.45, R: () => { const h = this.grip(A.L.at); h.at[0] -= 0.05; h.at[2] += 0.02; return h; }, ramp: 0.42 };
     r.hand = A.R.at; r.n = 0; r.k = 0; r.lead(); r.on = true; yield { d: 0.6, R: () => ring(0), ramp: 0.55, lean: L.down ? 0.22 : 0.16, run: (t, dt, u) => { r.k = u; } }; r.k = 1; this.noise('creak', 0.10, 1.3);
     yield { d: TURNS * 0.95, R: () => ring(r.n), ramp: 0.1, run: (t, dt, u) => { r.n = TURNS * (u + ease(u)) / 2; }, end: () => { r.n = TURNS; } }; this.noise('slide', 0.16, 0.9); o.len ||= [1e3, 1e3]; o.len[L.cleat] = r.C.distanceTo(b.set(...o.ties[L.cleat])) * 1.03 + 0.06;
     const l0 = r.loops; yield { d: 0.35, L: hand([0.24, 0.86, 0.26], [-0.2, -0.7, 0.65], [0.35, 0.40, 0.85], 0.3), run: (t, dt, u) => { r.loops = Math.min(l0, Math.max(0, r.loose - 0.12) / LOOP) * (1 - u); } }; r.loops = 0; r.coil.at = null;
-    yield { d: 0.5, L: () => this.other(r, L), R: t => { r.at(r.round(TURNS, RO), Y, b, RO); r.knot(a); return this.grip(this.around(r, b.lerp(a, ease(t / 0.45)), t / 0.45)); }, ramp: 0.12 }; r.hand = null; r.lock = 1; this.noise('knock', 0.10, 1.7);
+    yield { d: 0.68, L: () => this.other(r, L), R: t => { r.at(r.round(TURNS, RO), Y, b, RO); r.knot(a); const y = a.y; return this.grip(this.around(r, b.lerp(a, ease(t / 0.62)), t / 0.62, Y, y)); }, ramp: 0.12 }; r.hand = null; r.lock = 1; this.noise('knock', 0.10, 1.7);
     yield { d: 0.22, R: () => { const h = this.grip(r.knot(a)); h.at[1] += 0.0; return h; }, L: () => this.other(r, L), ramp: 0.1 }; yield { d: 0.5, R: null, L: null, lean: 0, start: () => { this.wantLow = 0; } };
   }
   /** Pick a coil up from where it lies. */
