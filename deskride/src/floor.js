@@ -1,14 +1,14 @@
 // Down off the desk: the ways to the floor and what stands on it. Fetched after the workstation; like world.js, one description for
 // both picture and physics. `look` tells room.js what a thing is made of. World axes; y is measured from the desk top, H from the floor.
 // It is handed world.js instead of importing it, so that the first download stays a single file.
-export function layout({ bound, boxPts, cable, FLOOR: F, free, put, tall }) {
+export function layout({ bound, boxPts, cable, FLOOR: F, free, put, ROOM, tall }) {
 const { sin, cos, asin, abs, max, min, exp, sqrt, PI, hypot } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 const made = [], add = (p, look) => { p.look = look; p.late = 2; bound(p); made.push(p); return p; };
 // A box from its top face down. a, c half sizes; h its height
 const box = (name, look, x, top, z, a, h, c, o = {}) => add(put('box', { a, b: h / 2, c, r: o.r ?? 0.15 }, x, top - h / 2, z, { yaw: o.yaw || 0, mu: o.mu ?? 0.8, name, reach: hypot(a, h / 2, c) + 0.1 }), look);
 const bar = (name, look, a, b, r, mu = 0.6) => { const d = b.map((v, i) => v - a[i]), l = hypot(...d); return add(put('bar', { dx: d[0], dy: d[1], dz: d[2], len2: l * l, r }, ...a, { mu, name, reach: l + r }), look); };
-const cyl = (name, look, x, y, z, r, h, mu = 0.6) => add(put('cyl', { r, h }, x, y, z, { mu, name, reach: hypot(r, h) + 0.1 }), look);
+const cyl = (name, look, x, y, z, r, h, mu = 0.6) => add(put('cyl', { r, h }, x, y - h / 2, z, { mu, name, reach: hypot(r, h) + 0.1 }), look);
 const curve = (k, n = 5) => { const out = []; for (let i = 0; i < k.length - 1; i++) { const a = k[max(0, i - 1)], b = k[i], c = k[i + 1], d = k[min(k.length - 1, i + 2)]; for (let j = 0; j < n; j++) { const t = j / n; out.push(b.map((_, h) => 0.5 * (2 * b[h] + (c[h] - a[h]) * t + (2 * a[h] - 5 * b[h] + 4 * c[h] - d[h]) * t * t + (3 * b[h] - a[h] - 3 * c[h] + d[h]) * t * t * t))); } } out.push(k[k.length - 1]); return out; };
 const wires = [];
 const wire = (name, r, k, look = 'black') => { const p = curve(k); for (const q of p) if (q[1] < -20) q[1] = max(q[1], F + r); wires.push({ p, r, look }); for (let i = 0; i < p.length - 1; i++) bar(name, null, p[i], p[i + 1], r, 0.85); };
@@ -57,12 +57,12 @@ wire('cable', r, [[STRIP.x - 17.4, F + 1.9, STRIP.z], [-5, F + 1, -38], [-11, y,
 
 // The chair, a little turned away
 const CHAIR = { x: 30, z: 107, yaw: 0.35, r: 30 };
-cyl('chair', 'chrome', CHAIR.x, F + 6.4, CHAIR.z, 3.5, 7, 0.5); cyl('chair', 'chrome', CHAIR.x, F + 13.42, CHAIR.z, 2.3, 28, 0.5); box('chair', 'black', CHAIR.x, F + 44.6, CHAIR.z, 9, 3.1, 11, { yaw: CHAIR.yaw });
+cyl('chair', 'chrome', CHAIR.x, F + 10.4, CHAIR.z, 4.7, 5.6, 0.5); cyl('chair', 'black', CHAIR.x, F + 19, CHAIR.z, 2.9, 13, 0.5); cyl('chair', 'chrome', CHAIR.x, F + 25, CHAIR.z, 1.7, 36, 0.5); box('chair', 'black', CHAIR.x, F + 44.6, CHAIR.z, 9, 3.1, 11, { yaw: CHAIR.yaw });
 const castors = [];
 for (let i = 0; i < 5; i++) { const a = CHAIR.yaw + i / 5 * 2 * PI, c = cos(a), s = sin(a), q = [CHAIR.x + c * CHAIR.r, CHAIR.z + s * CHAIR.r], yaw = a * 2.3 + i * 1.7; bar('chair', 'chrome', [CHAIR.x + c * 5, F + 10.6, CHAIR.z + s * 5], [q[0], F + 8.6, q[1]], 1.55, 0.5); castors.push({ x: q[0], z: q[1], yaw });
   for (const k of [-1, 1]) add(put('disc', { r: 2.75, w: 0.85 }, q[0] + sin(yaw) * k * 1.35, F + 2.75, q[1] + cos(yaw) * k * 1.35, { yaw, mu: 0.8, name: 'chair wheel', reach: 3 }), 'castor'); cyl('chair wheel', 'black', q[0], F + 5, q[1], 0.5, 2.2); }
 const SEAT = { y: F + 44.62, r: 24 }; // cushion and back are drawn far above any truck; the camera must know them
-{ const p = cyl('chair seat', { seat: 1 }, CHAIR.x, SEAT.y, CHAIR.z, SEAT.r, 8); p.high = true; }
+{ const p = cyl('chair seat', { seat: 1 }, CHAIR.x, SEAT.y + 4, CHAIR.z, SEAT.r, 8); p.high = true; }
 
 // The rug: deep pile, its near edge pushed up into folds
 const RUG = { x0: -20, x1: 160, z0: 180, z1: 300, h: 0.7 };
@@ -84,5 +84,5 @@ for (const [i, x, z, R] of [[0, 30, -46, 1.7], [1, -12, -20, 1.4], [2, 58, 36, 1
 for (const [i, x, z, yaw] of [[6, 40, 22, 0.4], [7, -86, 120, 1]]) { const p = add(put('box', { a: 1.25, b: 1.25, c: 1.25, r: 0.1 }, x, F + 1.25, z, { yaw, mu: 0.8, name: 'block', reach: 2.18 }), { block: i }); p.tag = i; free(p, 11, [11.5, 11.5, 11.5], [0, 0, 0], boxPts(1.25, 1.25, 1.25), 0.5); delete p.ext; }
 
 const placed = made; tall.push(...made.filter(p => !p.free && /stool$|books|drawer|leg|computer$|seat|plank|^chair$|bookcase|big pot|floor lamp/.test(p.name)));
-return { wires, boards, STOOL, DRAWERS, PC, STRIP, plugs, CHAIR, castors, SEAT, RUG, rugTop, CASE, LAMP2, PALM, placed, A, B };
+return { ROOM, wires, boards, STOOL, DRAWERS, PC, STRIP, plugs, CHAIR, castors, SEAT, RUG, rugTop, CASE, LAMP2, PALM, placed, A, B };
 }
