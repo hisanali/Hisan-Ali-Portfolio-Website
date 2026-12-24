@@ -20,6 +20,10 @@ export interface Car {
   edge: Edge; dir: 1 | -1; s: number; turn?: Turn; t: number; next: Turn;
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
+  /** Out round something: how far ahead it will be back in its own lane. */
+  out?: number;
+  /** What it is waiting for just now, for the checks. */
+  by?: unknown;
   /** At a junction with its way out clear, waiting for a turn. */
   asking: boolean;
   /** On its way to a business. */
@@ -45,6 +49,8 @@ export interface Car {
   siren?: boolean;
   /** Drawn in to the kerb to let a call go by. */
   yielding?: boolean;
+  /** Standing in a car park with its engine and lamps off. */
+  off?: boolean;
 }
 /** Somewhere to drive to: a place along one lane of a road. */
 export interface Goal { key: string; edge: Edge; dir: 1 | -1; gate(): number }
@@ -275,7 +281,7 @@ export class Traffic {
   /** Bring a vehicle to a business from somewhere out of sight. False if there is nowhere for it to start just now. */
   send(q: Errand, hidden: (x: number, z: number) => boolean) {
     // Nobody sets out for the shops while the roads are already full of people doing so.
-    if (this.cars.filter(c => c.errand).length >= 12 || this.cars.filter(c => c.waited > 10).length > 4) return false;
+    if (this.cars.filter(c => c.errand && c.extra).length >= 12 || this.cars.filter(c => c.waited > 10).length > 4) return false;
     const far = this.distances(q), roads = this.net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16), gate = q.gate(), long = LONG[q.kind] ?? 1.9;
     let best: { e: Edge; dir: 1 | -1; s: number; d: number } | undefined;
     for (let i = 0; i < 60; i++) {
@@ -357,6 +363,14 @@ export class Traffic {
     this.cars.splice(this.cars.indexOf(car), 1);
     for (const list of this.hold.values()) { const i = list.findIndex(h => h.car === car); if (i >= 0) list.splice(i, 1); }
   }
+  /** Cars off the road, in a car park: drawn, and minded by everyone, but driven by the car park. */
+  readonly parked: Car[] = [];
+  park(car: Car) { this.parked.push(car); this.wear(car); this.group.add(car.mesh!); }
+  unpark(car: Car) { this.parked.splice(this.parked.indexOf(car), 1); }
+  /** Stand a parked or parking car somewhere. */
+  pose(car: Car, x: number, z: number, rot: number, dt: number) {
+    car.x = x; car.z = z; car.rot = rot; const o = car.box; o.x = x; o.z = z; o.c = Math.cos(rot); o.s = Math.sin(rot); this.stand(car, dt);
+  }
   /** Out of sight, so a vehicle may come or go there. Set by the valley. */
   hidden: (x: number, z: number) => boolean = () => false;
 
@@ -411,7 +425,7 @@ export class Traffic {
 
   update(dt: number, people: Obstacle[], blocks: Solid[], focusX: number, focusZ: number, time: number) {
     const probe = { x: 0, y: 0, z: 0, rot: 0 };
-    this.tend(dt);
+    this.tend(dt); if (this.parked.length) blocks = [...blocks, ...this.parked.map(c => c.box)];
     for (const c of this.claims.values()) c.since += dt;
     const calls = this.cars.filter(c => c.siren);
     for (const car of [...this.cars]) {
@@ -429,13 +443,14 @@ export class Traffic {
           if (!this.hold.get(car.next.junction)?.some(h => h.car === car)) car.next = this.choose(car);
         }
         if (car.siren) limit *= 1.3; else if (calls.length) this.giveWay(car, calls, left, stopFor);
-        this.atKerb(car, dt, stopFor);
+        this.atKerb(car, dt, stopFor, blocks);
         const q = car.errand;
         if (q && q.edge === e && q.dir === car.dir) {
           const room = (q.gate() - car.s) * car.dir;
           if (room <= 0.4) {
             car.errand = undefined;
             if (q.ready(car) && room > -5) { this.drop(car); q.arrive(car); continue; }
+            if (!car.extra) this.newGoal(car);
           } else limit = Math.min(limit, Math.sqrt(12 + 2 * 2.4 * room));
         }
         if (left < 14) {
@@ -471,7 +486,11 @@ export class Traffic {
       const kept: Solid[] = [];
       const crossing = !!car.turn || !!this.hold.get(car.next.junction)?.some(h => h.car === car);
       for (const c of this.claims.values()) if ((c.moving || (!crossing && (c.clear || (c.lane.edge === e && c.lane.dir === car.dir)))) && Math.hypot(c.path[0].x - car.x, c.path[0].z - car.z) < 40 && !c.path.some(q => overlap(q, car.box))) kept.push(...c.path);
-      let blocked = false;
+      let blocked = false; car.by = undefined;
+      // Leave room for one coming the other way round something in its lane to get back in.
+      if (!car.turn && !car.siren) for (const o of this.cars) if (o.out && o.edge === e && o.dir !== car.dir && !o.turn) {
+        const room = (o.s - car.s) * car.dir - o.out - car.length - 0.6; if (room > -4 && (o.s - car.s) * car.dir < 60) { stopFor(room); car.by = o; }
+      }
       for (let d = car.length + 0.4; d < see && !blocked; d += 1.1) {
         const p = this.spot(car, d, probe);
         p.x -= Math.cos(p.rot) * car.shift; p.z += Math.sin(p.rot) * car.shift;
@@ -481,7 +500,7 @@ export class Traffic {
           const u = (p.x - o.x) * o.box.c - (p.z - o.z) * o.box.s, w = (p.x - o.x) * o.box.s + (p.z - o.z) * o.box.c, facing = Math.cos(o.rot - p.rot);
           // Out round something, the lane it has to come back to counts as well.
           // A bus drawn in to the kerb can be passed; one that is coming out again is given the lane.
-          const wide = car.siren ? 1.93 : facing > 0.5 ? o.pulling ? 2.8 : 1.75 + Math.max(0, car.shift) : 1.75;
+          const wide = car.siren ? 1.93 : facing > 0.5 ? o.pulling ? 2.8 : o.halted ? 1.95 : 1.75 + Math.max(0, car.shift) : 1.75;
           if (Math.abs(u) > wide || Math.abs(w) > o.length + 0.25) continue;
           if (car.pulling && facing > 0.5 && w > 0) continue;
           // Never wait for one that is behind, going the same way.
@@ -490,13 +509,17 @@ export class Traffic {
           if (facing < -0.6 && Math.abs(u) > 1.05) continue;
           if (car.turn && o.turn && car.id < o.id && facing < 0.6) continue;
           if (o.halted && car.shift < -0.3 && Math.abs(u) > 1.6) continue;
-          stopFor(d - car.length - 1.5 + (facing > 0.5 ? o.v * o.v / 7.5 : 0)); blocked = true; break;
+          stopFor(d - car.length - 1.5 + (facing > 0.5 ? o.v * o.v / 7.5 : 0)); blocked = true; car.by = o; if (o.halted && car.shift > 0.05 && d - car.length > 0.6) limit = Math.max(limit, 0.9); break;
         }
-        if (!blocked) for (const q of people) if (Math.hypot(q.x - p.x, q.z - p.z) < 1.15 + q.r && (car.shift > -0.1 || Math.abs((q.x - p.x) * Math.cos(p.rot) - (q.z - p.z) * Math.sin(p.rot)) < 1.22)) { stopFor(d - car.length - 1.7); blocked = true; break; }
-        if (!blocked) for (const q of kept) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.3)) { stopFor(d - car.length - 1.2); blocked = true; break; }
-        if (!blocked) for (const q of blocks) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.15)) { stopFor(d - car.length - 1.6); blocked = true; if (car.shift > 0.05) limit = Math.max(limit, 0.9); break; }
+        if (!blocked) for (const q of people) if (Math.hypot(q.x - p.x, q.z - p.z) < 1.15 + q.r && (car.shift > -0.1 || Math.abs((q.x - p.x) * Math.cos(p.rot) - (q.z - p.z) * Math.sin(p.rot)) < 1.22)) { stopFor(d - car.length - 1.7); blocked = true; car.by = 'person'; break; }
+        if (!blocked) for (const q of kept) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.3)) { stopFor(d - car.length - 1.2); blocked = true; car.by = 'claim'; break; }
+        if (!blocked) for (const q of blocks) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.15)) { stopFor(d - car.length - 1.6); blocked = true; car.by = q; if (car.shift > 0.05) limit = Math.max(limit, 0.9); break; }
       }
-      this.pass(car, blocks, dt, blocked);
+      // One standing at the kerb is passed as well, if it is not too near the corner.
+      const still = car.turn || car.halt ? [] : this.cars.filter(o => o.halted && o !== car && o.edge === e && o.dir === car.dir && Math.abs(o.s - car.s) < 16 && (car.shift > 0.1 || left > o.length * 2 + 13)).map(o => o.box);
+      // Somebody standing about in the road is waited for, and then driven round.
+      if (!car.turn && (car.waited > 5 || car.shift > 0.1)) for (const q of people) if (Math.abs(q.x - car.x) < 9 && Math.abs(q.z - car.z) < 9) still.push(solid(q.x, q.z, q.r, q.r));
+      this.pass(car, blocks, still, dt, blocked);
       car.brake = limit < car.v - 0.25 || limit < 0.1;
       const before = car.v;
       car.v = limit < car.v ? Math.max(limit, car.v - 8.5 * dt) : Math.min(limit, car.v + 2.1 * dt);
@@ -529,24 +552,34 @@ export class Traffic {
       this.stand(car, dt);
       this.show(car, focusX, focusZ, time);
     }
+    for (const c of this.parked) this.show(c, focusX, focusZ, time);
     this.distance(focusX, focusZ);
   }
   /** Pull out round a car left standing in the lane, once nothing is coming the other way. */
-  private pass(car: Car, blocks: Solid[], dt: number, blocked: boolean) {
+  private pass(car: Car, blocks: Solid[], still: Solid[], dt: number, blocked: boolean) {
     const sx = Math.sin(car.rot), sz = Math.cos(car.rot);
     let want = 0, past = 0;
-    for (const q of blocks) {
+    for (const q of still.length ? [...blocks, ...still] : blocks) {
       const ahead = (q.x - car.x) * sx + (q.z - car.z) * sz, side = -(q.x - car.x) * sz + (q.z - car.z) * sx;
       if (ahead < -5.5 || ahead > 9 || Math.abs(side) > 3.4 || car.turn) continue;
       const own = side + car.shift;
-      if (own < 1.4 && own > -2.1) { want = Math.max(want, own + 0.92 + 0.95 + 0.4); past = Math.max(past, ahead + q.r + car.length * 2 + 3); }
+      // Drawing in to the kerb, whatever is standing along it counts too: keep out beside it.
+      if (own < 1.4 && own > (car.shift < -0.03 || car.aim < 0 ? -3 : -2.1)) { want = Math.max(want, 0.04, own + 0.92 + q.hw + (still.includes(q) ? 0.75 : 0.4)); past = Math.max(past, ahead + q.r + car.length * 2 + 3); }
     }
-    if (want && car.shift < 0.1) {
-      const clear = !this.cars.some(o => o !== car && Math.cos(o.rot - car.rot) < -0.3 && (o.x - car.x) * sx + (o.z - car.z) * sz > -2 && Math.hypot(o.x - car.x, o.z - car.z) < 24)
+    if (want > 0.35 && car.shift < 0.1) {
+      const clear = !this.cars.some(o => {
+        if (o === car || Math.cos(o.rot - car.rot) > -0.3) return false;
+        const a = (o.x - car.x) * sx + (o.z - car.z) * sz; if (a < -2 || a > past + 2 + o.v * (car.waited > 12 ? 1.1 : 2.2) || Math.hypot(o.x - car.x, o.z - car.z) > 60) return false;
+        // Two that stand waiting for each other on either side of something: the one that has been there longer goes.
+        // One drawn in to the far kerb is out of the way altogether.
+        if (o.halted && -(o.x - car.x) * sz + (o.z - car.z) * sx + car.shift + want < -2.1) return false;
+        return !(o.v < 0.1 && o.waited > 3 && !o.turn && a > past + 1 && (car.waited > o.waited || (car.waited === o.waited && car.id < o.id)));
+      })
         // ...and there is room to come back in on the far side.
-        && !this.cars.some(o => { const a = (o.x - car.x) * sx + (o.z - car.z) * sz; return o !== car && a > 0 && a < past + o.length && Math.cos(o.rot - car.rot) > 0.3 && Math.abs(-(o.x - car.x) * sz + (o.z - car.z) * sx) < 1.8; });
+        && !this.cars.some(o => { const a = (o.x - car.x) * sx + (o.z - car.z) * sz; return o !== car && !o.halted && a > 0 && a < past + o.length && Math.cos(o.rot - car.rot) > 0.3 && Math.abs(-(o.x - car.x) * sz + (o.z - car.z) * sx) < 1.8; });
       if (!blocked || car.waited < 0.8 || !clear) want = 0;
     }
+    car.out = want > 0.35 ? past : undefined;
     // Going in to the kerb and coming out again takes some forward way on; nothing slides sideways.
     const to = want ? Math.min(2.6, want) : car.aim, rate = want || (car.shift > 0 && !car.siren) ? 1.5 : Math.min(1.5, 0.3 * car.v), was = car.shift;
     car.shift += Math.max(-rate * dt, Math.min(rate * dt, to - car.shift));
@@ -557,13 +590,16 @@ export class Traffic {
   /** How far a vehicle can draw in from the middle of its lane before its wheels touch the kerb. */
   inset(e: Edge) { return -Math.max(0, e.hw - e.spec.lane - 1); }
   /** Stopping at the kerb, standing there, and coming out again when the lane is clear. */
-  private atKerb(car: Car, dt: number, stopFor: (room: number) => void) {
+  private atKerb(car: Car, dt: number, stopFor: (room: number) => void, blocks: Solid[]) {
     if (car.pulling && Math.abs(car.shift) < 0.08) car.pulling = false;
     const h = car.halt;
     if (!h || h.edge !== car.edge || h.dir !== car.dir) return;
     const room = (h.at - car.s) * car.dir;
     if (!car.halted) {
-      if (room < -4) { car.halt = undefined; h.missed?.(); return; }
+      // A taxi finding its place at the kerb taken by a parked car looks for another.
+      let taken = false;
+      if (car.role === 'taxi' && room < 16) { const f = this.net.frame(h.edge, h.at, -h.dir * (h.edge.spec.lane - this.inset(h.edge))), spot = solid(f.x, f.z, 0.95, car.length, Math.atan2(f.tx, f.tz)); taken = blocks.some(q => Math.hypot(q.x - f.x, q.z - f.z) < 6 && overlap(q, spot, 0.2)); }
+      if (room < -4 || taken) { car.halt = undefined; car.aim = 0; h.missed?.(); return; }
       if (room < 17) car.aim = this.inset(car.edge);
       stopFor(Math.max(0, room - 0.15) * 0.62);
       if (room < 0.6 && car.v < 0.05) car.halted = true;
@@ -601,26 +637,28 @@ export class Traffic {
     return false;
   }
 
+  private wear(car: Car) {
+    if (car.mesh) return;
+    const mesh = car.mesh = fleetMesh(car.kind as VehicleKind, car.color), lamps = mesh.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind);
+    mesh.rotation.order = 'YXZ'; mesh.add(lamps);
+  }
+
   private show(car: Car, x: number, z: number, time: number) {
     const d = Math.hypot(car.x - x, car.z - z);
-    if (d < this.view && !car.mesh) {
-      const mesh = fleetMesh(car.kind as VehicleKind, car.color);
-      mesh.rotation.order = 'YXZ';
-      mesh.add(vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind));
-      car.mesh = mesh; this.group.add(mesh);
-    }
+    if (d < this.view && !car.mesh) { this.wear(car); this.group.add(car.mesh!); }
     if (!car.mesh) return;
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
     car.mesh.visible = d < this.view;
-    setCarSignals(car.mesh, car.blink !== 0 && time % 0.9 < 0.5, car.brake || car.v < 0.1 ? 1 : 0);
+    if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
+    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0);
   }
 
   /** Beyond the distance where cars are drawn in full, a plain shape in the right colour keeps the far roads alive. */
   private far = distantCars();
   private distance(x: number, z: number) {
     let n = 0;
-    for (const c of this.cars) {
+    for (const c of [...this.cars, ...this.parked]) {
       const d = Math.hypot(c.x - x, c.z - z);
       if (d < this.view || d > FAR || c.kind === 'scooter' || n >= 90) continue;
       const long = c.length / 1.86, tall = c.kind === 'car' || c.kind === 'taxi' ? 1 : c.kind === 'pickup' ? 1.15 : 1.6;
@@ -633,5 +671,5 @@ export class Traffic {
   }
 
   /** Solid boxes of the cars near a point, for people and for the player's own car. */
-  boxes(x: number, z: number, r: number) { return this.cars.filter(c => Math.abs(c.x - x) < r && Math.abs(c.z - z) < r).map(c => c.box); }
+  boxes(x: number, z: number, r: number) { return [...this.cars, ...this.parked].filter(c => Math.abs(c.x - x) < r && Math.abs(c.z - z) < r).map(c => c.box); }
 }

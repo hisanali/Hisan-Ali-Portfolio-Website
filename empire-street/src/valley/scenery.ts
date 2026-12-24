@@ -1,6 +1,7 @@
 // Dresses the valley from the shared road graph: buildings that face their street, lamps, street
 // trees, woodland, benches and signposts. Nothing here has a position that ignores the roads.
 
+import { carParks } from './carparks';
 import { kerbs, type Kerbs } from './transit';
 import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
@@ -342,6 +343,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches); town.rand = shuffle('harbour');
   const port = harbour(town, statics, glow); green.perches.push(...port.perches);
   town.rand = shuffle('kerbs'); const curb = kerbs(town, statics, glow); green.perches.push(...curb.perches);
+  carParks(town, terrain.lots.parks, statics, glow);
   town.rand = shuffle('plazas'); squares(town);
   for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
   for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }
@@ -397,9 +399,15 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
 
   // ---- signposts at each district ----------------------------------------------------------------
   for (const d of DISTRICTS) {
-    const near = net.nearest(d.x, d.z, true), e = near.edge, s = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
+    const near = net.nearest(d.x, d.z, true), e = near.edge, side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
+    // Not across a way in, nor before a shop's front: a little farther along the road if need be.
+    const s = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
+      if (q < e.t0 + 5 || q > e.t1 - 5) return false;
+      const a = net.frame(e, q, side * (e.hw + 0.35)), b = net.frame(e, q, side * (e.hw + 1.9));
+      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < 2.2);
+    }) ?? first;
     if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
-    const side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);
+    const p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);
     // One post at the kerb with the board overhead, so the pavement stays clear.
     const post = net.frame(e, s, side * (e.hw + 0.35));
     statics.push(p.x, p.y + KERB, p.z, ry);

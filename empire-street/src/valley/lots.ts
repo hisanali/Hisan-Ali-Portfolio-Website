@@ -9,7 +9,7 @@ import type { BusinessDef } from '../config/types';
 import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
 import { disposeObject } from '../gfx/builder';
-import { HOME_PLOT, LOTS, PLAZAS, type LotPlan } from './plan';
+import { CAR_PARKS, HOME_PLOT, LOTS, PLAZAS, type CarParkPlan, type LotPlan } from './plan';
 import type { Edge, Network } from './network';
 import type { Shell } from '../world/shell';
 import type { Site } from '../world/site';
@@ -204,18 +204,79 @@ export class HomePlot extends Plot {
   }
 }
 
+/** How far the cars keep behind the building line on their way through a car park, and how tightly they turn into a bay. */
+const AISLE = -1.1, SWING = 3.4, BAY = 2.7;
+/** A car park. Cars turn in off the near lane, take a bay nose first, back out and leave at the far end. */
+export class CarPark extends Plot {
+  readonly name: string; readonly style: CarParkPlan['style']; readonly at: number;
+  /** Middle of each bay across the plot, and how deep in a parked car stands. */
+  readonly bays: number[]; readonly deep = AISLE - SWING - 0.6;
+  /** Where the road's near lane meets the way in and the way out, along the road. */
+  readonly gateIn: number; readonly gateOut: number;
+  /** The way in from the lane as far as the aisle, and from the aisle out to the lane, in the plot's own frame. */
+  readonly way: { in: { x: number; z: number }[]; out: { x: number; z: number }[] };
+  /** The gap in the front wall for people on foot. */
+  readonly gap: number;
+  constructor(plan: CarParkPlan, net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number) {
+    const half = (14.7 + BAY * (plan.bays - 1)) / 2;
+    super(plan.id, plan, { a: -half, b: half, depth: 0, kind: 'yard', rect: { x0: -half, x1: half, z0: -7.9, z1: 0 }, setback: 1.5 }, net, level, ground);
+    this.name = plan.name; this.style = plan.style;
+    this.bays = Array.from({ length: plan.bays }, (_, i) => -half + 7.4 + SWING + BAY * i);
+    const first = this.bays[0] - SWING, last = this.bays[plan.bays - 1] - SWING, e = this.edge!, at = this.at = plan.at;
+    const reach = 1.75 * Math.sqrt(this.setback + (plan.side > 0 ? e.right : -e.left) * plan.side - e.spec.lane - AISLE) + 7.4;
+    this.gateIn = at + this.dir * (first - reach); this.gateOut = at + this.dir * (last + reach);
+    // An easy bend across the pavement: along the lane at one end, along the aisle at the other.
+    const bend = (aisle: number, way: 1 | -1) => Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24, x = aisle + way * reach * t, f = net.frame(e, at + this.dir * x, plan.side * e.spec.lane), p = this.place.toLocal(f), w = 0.5 - 0.5 * Math.cos(Math.PI * t);
+      return { x: x + (p.x - x) * w, z: AISLE + (p.z - AISLE) * w };
+    });
+    this.way = { in: bend(first, -1).reverse(), out: bend(last, 1) };
+    const [a, b] = [this.mouth(this.way.in, 0.9)[1], this.mouth(this.way.out, 0.9)[0]]; this.gap = (a + b) / 2;
+  }
+  /** What a car needs of the line across the front at `z`: the span of x it sweeps there. */
+  private mouth(way: { x: number; z: number }[], z: number): [number, number] {
+    const on = way.filter(p => Math.abs(p.z - z) < 1.4).map(p => p.x); return [Math.min(...on) - 1.28, Math.max(...on) + 1.28];
+  }
+  /** The front wall: between the ways in and out, with a gap for people. */
+  get wall(): [number, number][] {
+    const a = this.mouth(this.way.in, 0.9)[1], b = this.mouth(this.way.out, 0.9)[0]; return [[a, this.gap - 1.4], [this.gap + 0.8, b]];
+  }
+  openings(): [number, number][] {
+    return [this.way.in, this.way.out].map(w => { const m = [1.2, this.setback + 2.6, this.setback + 4.2, this.setback + 5.4].map(z => this.mouth(w, z)); return [Math.min(...m.map(q => q[0])), Math.max(...m.map(q => q[1]))]; });
+  }
+  /** Into a bay from the aisle: a quarter turn, then straight on. */
+  into(bay: number) {
+    const x = this.bays[bay], out: { x: number; z: number }[] = [];
+    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; out.push({ x: x - SWING + Math.sin(a) * SWING, z: AISLE - SWING + Math.cos(a) * SWING }); }
+    out.push({ x, z: this.deep }); return out;
+  }
+  /** On the tarmac, or crossing the pavement to it: where the player's car may leave the road. */
+  drives(x: number, z: number) {
+    const p = this.place.toLocal({ x, z }); if (p.z > this.setback + 6 || p.z < this.rect.z0 + 0.2 || p.x < this.rect.x0 - 6 || p.x > this.rect.x1 + 6) return false;
+    return p.z < this.edgeAt(p.x).z ? p.x > this.rect.x0 && p.x < this.rect.x1 : this.openings().some(([a, b]) => p.x > a && p.x < b);
+  }
+  /** Which way is the middle of it, for a car scraping along its edge. */
+  middle(x: number, z: number) {
+    const p = this.place.toLocal({ x, z }), q = this.place.toWorld({ x: p.x * 0.85, z: AISLE }); return q;
+  }
+  /** Along the pavement in front, towards one side or the other. */
+  along(x: number) { return this.at + this.dir * x; }
+}
+
 /** Every lot in the city. */
 export class Lots {
   readonly all: Lot[];
   readonly home: HomePlot;
-  /** All levelled ground: the shops' and the player's. */
+  readonly parks: CarPark[];
+  /** All levelled ground: the shops', the player's and the car parks. */
   readonly plots: Plot[];
   private byId = new Map<string, Lot>();
   constructor(net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number, plans: LotPlan[] = LOTS) {
     this.all = plans.map(p => new Lot(BUSINESSES.find(b => b.id === p.id)!, p, net, level, ground));
     for (const l of this.all) this.byId.set(l.id, l);
     this.home = new HomePlot(HOME_PLOT, net, level, ground);
-    this.plots = [...this.all, this.home];
+    this.parks = CAR_PARKS.map(p => new CarPark(p, net, level, ground));
+    this.plots = [...this.all, this.home, ...this.parks];
   }
   get(id: string) { return this.byId.get(id); }
   distance(x: number, z: number) { let d = 99; for (const l of this.plots) d = Math.min(d, l.distance(x, z)); return d; }

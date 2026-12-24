@@ -176,6 +176,8 @@ export class Transit {
     // It stays for somebody walking up to it.
     if (t.fare) return !crowd.people.some(w => w.state === 'board');
     if (!this.riding && !p.carSeat && Math.hypot(p.x - k.board.x, p.z - k.board.z) < 14) return false;
+    // Rather than hold everybody up, it goes.
+    if (!crowd.people.some(w => w.state === 'board') && this.traffic.cars.some(c => c.by === t.car && c.waited > 16)) { t.fare = this.someone(); return true; }
     if (t.stood < t.stay) return false;
     const w = crowd.people.find(o => o.state === 'wait');
     if (w) { t.fare = w.look; w.state = 'board'; w.path = [w.path[w.path.length - 1], k.board, this.doorOf(t.car)]; w.run = 0; w.end = long(w.path); w.pause = 0; return false; }

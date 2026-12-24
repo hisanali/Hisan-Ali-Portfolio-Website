@@ -293,6 +293,15 @@ export type LotPlan = { id: string; setback?: number } & (
   { square: string; x: number; z: number; face: number });
 /** The player's own plot, across the road from Central Park. */
 export const HOME_PLOT: LotPlan = { id: 'home', road: 'park-m', at: 32, side: -1 };
+/** Public car parks: in at one end, out at the other, with bays along the back. */
+export type CarParkPlan = Extract<LotPlan, { road: string }> & { name: string; bays: number; style: 'wall' | 'hedge' | 'dune' };
+export const CAR_PARKS: CarParkPlan[] = [
+  { id: 'park-bridge', name: 'Market Bridge car park', road: 'market-d', at: 27, side: -1, bays: 4, style: 'wall' },
+  { id: 'park-green', name: 'Central Park car park', road: 'park-m', at: 40, side: 1, bays: 5, style: 'hedge' },
+  { id: 'park-street', name: 'Park Street car park', road: 'parkstreet', at: 54, side: -1, bays: 4, style: 'hedge' },
+  { id: 'park-beach', name: 'Palm Beach car park', road: 'corniche-b', at: 24, side: 1, bays: 5, style: 'dune' },
+  { id: 'park-harbour', name: 'Harbour car park', road: 'corniche-e', at: 45, side: 1, bays: 4, style: 'dune' },
+];
 export const LOTS: LotPlan[] = [
   // Downtown
   { id: 'burger', road: 'harbour-n', at: 28, side: 1 },
@@ -329,9 +338,9 @@ export const SPAWN = { x: 17, z: 36.4, rot: 1.2 };
 export interface KerbPlan { name: string; road: string; dir: 1 | -1; at: number }
 export const BUS_STOPS: Record<string, KerbPlan> = {
   square: { name: 'Evening Square', road: 'market-e', dir: 1, at: 24 }, airport: { name: 'Valley Airport', road: 'market-t', dir: 1, at: 23 },
-  harbour: { name: 'Harbour Mall', road: 'corniche-e', dir: -1, at: 34 },
+  harbour: { name: 'Harbour Mall', road: 'corniche-e', dir: -1, at: 18 },
   marina: { name: 'Lantern Marina', road: 'corniche-m', dir: -1, at: 38 }, pier: { name: 'The Long Pier', road: 'corniche-h', dir: -1, at: 50 },
-  beach: { name: 'Palm Beach', road: 'corniche-b', dir: -1, at: 36 }, cape: { name: 'Cape Point', road: 'corniche-w', dir: -1, at: 34 },
+  beach: { name: 'Palm Beach', road: 'corniche-b', dir: -1, at: 52 }, cape: { name: 'Cape Point', road: 'corniche-w', dir: -1, at: 34 },
   westway: { name: 'Westgate Halt', road: 'westway', dir: 1, at: 34 }, chapel: { name: 'Chapel Green', road: 'park-w', dir: 1, at: 36 },
   park: { name: 'Central Park', road: 'park-b', dir: 1, at: 78 }, home: { name: 'Park Side', road: 'park-m', dir: 1, at: 30 },
   village: { name: 'Hillside Village', road: 'terrace-n', dir: 1, at: 34 }, orchard: { name: 'Orchard Walk', road: 'park-o', dir: -1, at: 28 },

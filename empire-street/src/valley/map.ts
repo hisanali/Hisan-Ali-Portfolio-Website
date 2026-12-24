@@ -11,7 +11,7 @@ import { pondAt } from './parkland';
 import { coastZ, type Terrain } from './terrain';
 import type { Solid } from './solids';
 
-export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' | 'shop' | 'home' | 'stop' | 'taxi'; id?: string; owned?: boolean }
+export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' | 'shop' | 'home' | 'stop' | 'taxi' | 'park'; id?: string; owned?: boolean }
 const SCALE = 3, W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0;
 const ROAD: Record<string, string> = { avenue: '#fff4d6', street: '#fffaf0', lane: '#f6ecd6', road: '#f3e4c2', bikeway: '#d98c62', path: '#a9825a', trail: '#8a7050', yard: '#e9dcc0' };
 
@@ -177,10 +177,10 @@ export class CityMap {
         g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(-5, -4); g.lineTo(5, -4); g.lineTo(5.6, -.4); g.lineTo(-5.6, -.4); g.closePath(); g.fill();
         g.fillRect(-4.2, .6, 8.4, 3.8); g.fillStyle = m.owned ? m.color : '#a79f92'; g.fillRect(-.2, 1.4, 2.6, 3);
       }
-      else if (m.kind === 'stop' || m.kind === 'taxi') {
-        // Bus stops and taxi ranks stay small, and give way to everything else until the map is drawn closer.
+      else if (m.kind === 'stop' || m.kind === 'taxi' || m.kind === 'park') {
+        // Bus stops, taxi ranks and car parks stay small, and give way to everything else until the map is drawn closer.
         const q = Math.min(1, 0.42 + k * 0.3); g.scale(q, q); g.lineWidth = 1.6; g.beginPath(); g.roundRect(-5, -5, 10, 10, 2.6); g.stroke(); g.fill(); g.fillStyle = '#fffaf0';
-        if (m.kind === 'stop') { g.fillRect(-2.9, -3, 5.8, 3.2); g.fillRect(-2.9, 1.2, 5.8, 1); g.fillRect(-2.4, 2.4, 1.4, 1.2); g.fillRect(1, 2.4, 1.4, 1.2); } else { g.fillRect(-1.1, -2.6, 2.2, 6); g.fillRect(-3, -3.2, 6, 1.7); }
+        if (m.kind === 'stop') { g.fillRect(-2.9, -3, 5.8, 3.2); g.fillRect(-2.9, 1.2, 5.8, 1); g.fillRect(-2.4, 2.4, 1.4, 1.2); g.fillRect(1, 2.4, 1.4, 1.2); } else if (m.kind === 'park') { g.font = '800 8.5px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', 0, .5); } else { g.fillRect(-1.1, -2.6, 2.2, 6); g.fillRect(-3, -3.2, 6, 1.7); }
       }
       else if (m.kind === 'home') {
         g.scale(pin, pin); g.beginPath(); g.arc(0, 0, 9.5, 0, 7); g.stroke(); g.fill();

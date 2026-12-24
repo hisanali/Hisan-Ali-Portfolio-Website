@@ -45,12 +45,15 @@ export class PlayerCar {
     this.mesh.add(this.wheel);
   }
 
+  /** The player's own drive, and the car parks. */
+  private offRoad(x: number, z: number) { const { home, parks } = this.terrain.lots; return home.drives(x, z) || parks.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 8 && p.drives(x, z)); }
+
   /** Does the whole car fit on the carriageway here, clear of everything solid? */
   fits(x: number, z: number, rot: number, others: Solid[]) {
     const s = Math.sin(rot), c = Math.cos(rot);
     for (const v of [CAR.length, CAR.length / 2, 0, -CAR.length / 2, -CAR.length]) for (const u of [-CAR.width, CAR.width]) {
       const hit = this.net.query(x + s * v + c * u, z + c * v - s * u, true);
-      if ((!hit || hit.kerb > KERB_ROOM) && !this.terrain.lots.home.drives(x + s * v + c * u, z + c * v - s * u)) return false;
+      if ((!hit || hit.kerb > KERB_ROOM) && !this.offRoad(x + s * v + c * u, z + c * v - s * u)) return false;
     }
     const body = solid(x, z, CAR.width, CAR.length, rot);
     return !this.solids.hits(body) && !others.some(o => overlap(body, o));
@@ -126,10 +129,11 @@ export class PlayerCar {
 
   /** A kerb met at an angle scrubs the car back towards the road instead of pinning it there. */
   private glance(want: number, distance: number, others: Solid[]) {
-    const hit = this.net.query(this.x, this.z, true), home = this.terrain.lots.home;
+    const hit = this.net.query(this.x, this.z, true), { home, parks } = this.terrain.lots, park = parks.find(p => p.distance(this.x, this.z) < 0);
     // Towards the middle of the street, or of the junction.
     let nx = 0, nz = 0;
     if (home.drives(this.x, this.z)) { const p = home.place.toLocal(this), to = home.place.toWorld({ x: (HOME.garage.x0 + HOME.garage.x1) / 2, z: p.z }); nx = to.x - this.x; nz = to.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
+    else if (park) { const to = park.middle(this.x, this.z), l = Math.hypot(to.x - this.x, to.z - this.z) || 1; nx = (to.x - this.x) / l; nz = (to.z - this.z) / l; }
     else if (!hit) return false;
     else if (hit.edge) { const f = this.net.frame(hit.edge, hit.s, 0), k = -Math.sign(hit.lat); nx = -f.tz * k; nz = f.tx * k; }
     else if (hit.junction) { nx = hit.junction.x - this.x; nz = hit.junction.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
