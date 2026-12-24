@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { trim } from './build.js';
 import { open } from './unpack.js';
 import { loadHero, firstTextures, Hero } from './hero.js';
 import { decodeMotion, Mover, PACE } from './motion.js';
@@ -64,7 +65,7 @@ const spawn = () => { deeds.reset(); player.act.done = null; player.root(null); 
 const beam = new THREE.SpotLight(0xfff0d8, 0, 60, .52, .7, 1.1); scene.add(beam, beam.target);
 function garage() { const drive = new Drive(SUV), car = new Car(tier), home = [-9, 13.32, Math.PI / 2], r = { ready: false, drive, car, home, slab: contact.slab(scene, 2.5, 5.7) }; drive.reset(...home); scene.add(car.root); MOVING.add(drive.body); rides.push(r); return r; }
 async function boot() {
-  const wait = [loadHero(), open('assets/motion.bin'), firstTextures()]; world = new World(scene, renderer, tier); core(world); life = new Life(world, tier); stream = new Stream(world, tier); const [pack, mo, tx] = await Promise.all(wait);
+  const wait = [loadHero(), open('assets/motion.bin'), firstTextures()]; world = new World(scene, renderer, tier); core(world); life = new Life(world, tier); stream = new Stream(world, tier); scene.onBeforeRender = (_, __, c) => { trim(c.position, (tier ? 46 : 28) * (55 / (c.fov || 55))); for (const r of rides) r.car.lod(r.car.root.position.distanceTo(c.position)); }; const [pack, mo, tx] = await Promise.all(wait);
   motion = decodeMotion(mo); hero = new Hero(pack, tx); mover = new Mover(motion, hero.rig); scene.add(hero.root); contact = new Contact(scene); player = new Player(mover, hero); player.motion = motion; game = new Game(store); use = new Use(player, scene); deeds = new Deeds({ game, use, player, world, hero, audio, say: t => say(t), rides, cam }); player.on = { use: () => drop(), seated: () => {}, asleep: () => deeds.night(), lost: () => say('Something is in the way.'), latch: o => audio.door(o), enter: mode, drive: mode, exit: mode, foot: s => { mode(); deeds.left(s); }, blocked: () => say('There is something right beside the door. Move the car a little.') }; garage(); spawn(); if (!manual) world.rate = 40; tick(1 / 60); renderer.render(scene, camera);
   stat.control = performance.now(); performance.mark('p1-control'); stat.kb = kb(); root.classList.add('ready'); if (!manual) requestAnimationFrame(loop); later().catch(e => console.error(e));
 }
