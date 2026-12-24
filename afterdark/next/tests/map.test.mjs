@@ -25,3 +25,8 @@ test('a shop is the same shop whenever you come back, and never the same as the 
   const a = all(); assert.deepEqual(a, all()); for (const row of a) row.forEach((id, i) => { shops++; kinds.add(id); assert.ok(TRADE[id], `no trade ${id}`); assert.ok(outside(id, 7)); if (i) assert.notEqual(id, row[i - 1]); });
   assert.ok(shops > 50 && kinds.size >= 15, `${shops} shops of ${kinds.size} trades`);
 });
+test('every tower has a way in, someone placed at a desk inside it, and halls that differ', async () => {
+  const { lobbyOf, keeper } = await import('../src/trades.js'), T = PLOTS.filter(p => p.kind === 'tower'), looks = new Set(); assert.ok(T.length > 20);
+  for (const p of T) { const L = lobbyOf(p, p.w); assert.deepEqual(L, lobbyOf(p, p.w)); assert.ok(L.x0 > 0 && L.x1 < p.w && L.D < p.d, 'hall inside the building'); assert.ok(L.door - 1.1 > L.x0 && L.door + 1.1 < L.x1, 'door between its piers'); const [x, z] = keeper({ id: 0, L, x0: L.x0, x1: L.x1, D: L.D, seed: L.seed }); assert.ok(x > .3 && x < L.x1 - L.x0 - .3 && z > 1.5 && z < L.D - .3, `desk at ${x}, ${z}`); looks.add([L.look, L.tone, L.way, L.back, L.lifts, L.seat].join()); }
+  assert.ok(looks.size >= T.length * .8, `${looks.size} kinds of hall in ${T.length} towers`);
+});

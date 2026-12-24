@@ -125,7 +125,19 @@ No map change. Every trade was photographed close up in at least two shops, by d
 - Doors: round pulls on studs with a lock; an hours card or OPEN board on some.
 - Shops at the foot of the downtown towers were a shallow shelf against a blank board, often with the wrong sign. They are now the same fitted shops as in the souq.
 
-Still to do: tower lobbies share one painted interior; you can look into the shops but not walk in; book, carpet and phone shops still have the most regular rows.
+Still to do: you can look into the shops but not walk in.
+
+## Tower entrances and the last regular shops, sixth round (24 December 2026)
+
+No map change. Buildings keep their places and sizes.
+
+- Towers had no front doors: columns ran down across a flat painted hall that was the same everywhere. Each now has a glazed entrance (sliding, swing or timber door), stone piers, an entry panel, and a real hall behind it, fitted as you come near like the shops.
+- Halls differ by building: colours, the wall behind the desk (stone, slats, lattice, pictures, metal discs), desk and its place, one to three lifts, gates at offices and banks, seats, columns, lights, post boxes, tenants' boards, plants and odds and ends. Somebody is usually at the desk (tested: every tower has a door and a desk that fits).
+- The rest of a tower's foot is stone slabs with plant-room doors and louvres. Canopies come in four kinds and different widths.
+- Books: shelves of different widths and heights, piles on tables and floor, printed covers. Phones: uneven pegboards with gaps, loose piles of boxes, different sides. Carpets: rolls leaning in groups, rugs hung at different heights and overlapping, skewed piles.
+- Fixed on the way: anything placed after a rug was lifted off the floor by the rug's own height.
+
+Still to do: you can look into the halls and shops but not walk in; the five kinds of wall and three kinds of door do come round again among 36 towers.
 
 ## Actual drives (24 December 2026)
 
