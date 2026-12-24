@@ -134,7 +134,7 @@ export class Valley {
     if (at) this.car.put(at.x, at.z, at.rot);
     if (this.save.goal) this.guide.to(this.save.goal.x, this.save.goal.z, this.save.goal.name);
 
-    stage.land = this.land;
+    stage.land = this.land; stage.landing = this.landing;
     spillCeiling.value = 200;
     const axis = new THREE.Vector3();
     worldTilt.at = (x, z, ry, out) => {
@@ -223,6 +223,14 @@ export class Valley {
     return save;
   }
   private land = (x: number, z: number) => this.terrain.ground(x, z);
+  private lanterns?: THREE.Object3D;
+  /** Where a raindrop lands, to the nearest metre: the ground stays put, so what has been looked up is kept. */
+  private puddle = { at: new Float64Array(8192).fill(NaN), y: new Float32Array(8192) };
+  private landing = (x: number, z: number) => {
+    const i = Math.round(x), j = Math.round(z), key = i * 4096 + j, k = (i * 73 + j * 179) & 8191, { at, y } = this.puddle;
+    if (at[k] !== key) { at[k] = key; y[k] = this.terrain.ground(i, j); }
+    return y[k];
+  };
   /** Where the player is as far as the valley is concerned: at the gate while they are away on a holiday. */
   private get spot() { return this.airport?.holiday.exit() ?? this.railway?.exit() ?? this.transit?.exit() ?? this.player; }
   /** Sitting in the train, on a bus or in a taxi. */
@@ -431,7 +439,7 @@ export class Valley {
     waterWeather(this.time, stage.scene, wet);
     setNight(stage.night, stage.haloScale);
     this.breathe(dt, sky);
-    const lantern = this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
+    const lantern = this.lanterns ??= this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
     else if (stage.chase) stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : shops.above || (shops.home.busy && !this.sea.active) ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);

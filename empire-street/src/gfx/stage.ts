@@ -168,6 +168,8 @@ export class Stage {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.coarse = coarse;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // Reading every shader's log back holds up the first picture; only the development build needs it.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.ratio = Math.min(this.maxRatio, coarse ? 1.5 : 2);
     this.renderer.setPixelRatio(this.ratio);
@@ -481,6 +483,8 @@ export class Stage {
   /** How high the point the camera looks at is: the floor the player is standing on. */
   private focusY = 0;
   /** Ground height of a hilly map. Undefined on the original street, which keeps its own ridge. */
+  /** The same, near enough for a raindrop: it is asked about hundreds of them in every frame. */
+  landing?: (x: number, z: number) => number;
   land?: (x: number, z: number) => number;
   /** 0..1: how much further one sees from high ground. */
   vista = 0;
@@ -630,7 +634,7 @@ export class Stage {
       const z=this.focus.z+wrap(this.rainSeed[i*3+1]*2*span-this.focus.z);
       const speed=.68+.52*this.rainSeed[i*3];
       const y=this.focusY+16-((this.rainT*speed+this.rainSeed[i*3+2]*16+this.focusY)%16);
-      const floor=this.land?this.land(x,z):this.snow.roofAt(x,z);
+      const floor=this.land?(this.landing??this.land)(x,z):this.snow.roofAt(x,z);
       const length=Math.min(long*speed,Math.max(0,y-floor));
       const distanceSq=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2;
       const fade=THREE.MathUtils.smoothstep(distanceSq,2.25,28)*(1-THREE.MathUtils.smoothstep(y-this.focusY,12,16));

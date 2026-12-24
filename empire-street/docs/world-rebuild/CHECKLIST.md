@@ -346,7 +346,7 @@ moved back; closing the game during a ride could put you 75 m from where you got
 - [x] **They mind you too.** They walk round you, wave, and two who know each other stop to talk. Nobody walks through you
 - [x] **Weather.** Rain keeps most of them in; the rest carry umbrellas and hurry
 - [x] **Light on the phone.** Only people within about 80 m walk step by step; everybody else is a clock and a place. At most 26 are drawn on a computer and 12 on a phone
-- [x] **Distant shops keep earning.** With a manager the bakery takes money at about two thirds of its usual pace while you are at the airport; without one its staff keep the takings in the till for you
+- [x] **Distant shops keep earning.** With a manager the bakery takes money at a bit over half its usual pace while you are at the airport; without one its staff keep the takings in the till for you
 
 **How it was checked** (`npm run test:valley -- life`): 300 walks between doors and seats with none lost; a whole day hour by hour; four street scenes watched frame by frame for walls, jumps, kerbs and cars;
 somebody standing in the way 14 times; drivers at a crossing; a shop near and far.

@@ -37,6 +37,8 @@ export interface Junction {
   /** Where the plan puts it, which every arm's centreline runs to. */
   node: [number, number];
   kerb: number[]; outer: number[];
+  /** No corner of it lies farther from the middle than this. */
+  reach: number;
   /** Matching corner curves, one for each gap between neighbouring arms. */
   corners: { kerb: number[]; outer: number[] }[];
   radius: number;
@@ -304,7 +306,7 @@ export class Network {
         const t = Math.min(trims[i], foot ? 6 : 19, p.edge.length * 0.4);
         if (p.atStart) p.edge.t0 = t; else p.edge.t1 = p.edge.length - t;
       });
-      this.junctions.set(id, { id, name: n.name, x: n.x, y: n.y, z: n.z, node: [n.x, n.z], foot, arms, kerb: [], outer: [], corners: [], radius: 0 });
+      this.junctions.set(id, { id, name: n.name, x: n.x, y: n.y, z: n.z, node: [n.x, n.z], foot, arms, kerb: [], outer: [], corners: [], radius: 0, reach: Infinity });
     }
   }
 
@@ -403,6 +405,7 @@ export class Network {
         c => c.seg.push(e.index, i));
     }
     for (const j of this.junctions.values()) {
+      j.reach = 0; for (const p of [j.kerb, j.outer]) for (let i = 0; i < p.length; i += 2) j.reach = Math.max(j.reach, Math.hypot(p[i] - j.x, p[i + 1] - j.z));
       const r = j.radius + 5;
       put(j.x - r, j.z - r, j.x + r, j.z + r, c => c.junctions.push(j));
     }
@@ -432,7 +435,9 @@ export class Network {
       }
     }
     for (const j of cell.junctions) {
-      if (drive && j.foot || Math.hypot(x - j.x, z - j.z) > j.radius + 6) continue;
+      const far = Math.hypot(x - j.x, z - j.z);
+      // Too far off to be nearer than what has been found already.
+      if (drive && j.foot || far > j.radius + 6 || far - j.reach >= best) continue;
       const kerb = polygonDistance(j.kerb, x, z);
       if (drive && kerb >= best) continue;
       const d = kerb < 0 ? Math.min(kerb, polygonDistance(j.outer, x, z)) : polygonDistance(j.outer, x, z);

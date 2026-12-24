@@ -37,6 +37,9 @@ const WAKE = 80, SLEEP = 112;
 const DOORS = 10;
 const turnTo = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
+/** How far aside somebody looks for a way past what is in front of them. */
+const STEPS = [0, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.4, 1.4], WIDE = [...STEPS, -2, 2, -2.6, 2.6, -3.2, 3.2];
+
 export class Life {
   readonly walks: Walks; readonly people: Resident[] = [];
   readonly homes: Spot[] = []; readonly shops: Spot[] = []; readonly works: Spot[] = []; readonly seats: Spot[] = []; readonly squares: Spot[] = [];
@@ -296,7 +299,8 @@ export class Life {
       if (!others.length && !cars.length && !me) { r.want = 0; r.stuck = 0; }
       else {
         const ahead = this.p2; let free = false;
-        for (const w of [0, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.4, 1.4]) {
+        // Shut in on a crossing by a car standing on it, they go right round its nose or its tail.
+        for (const w of over && r.stuck > 2 ? WIDE : STEPS) {
           let cost = Math.abs(w) * 0.5 + Math.abs(w - r.aside) * 0.35, shut = false;
           for (const f of [0.45, 1, 1.6]) {
             way.at(r.run + f, r.keep, ahead); const nx = -ahead.tz, nz = ahead.tx, x = ahead.x + nx * w, z = ahead.z + nz * w;
