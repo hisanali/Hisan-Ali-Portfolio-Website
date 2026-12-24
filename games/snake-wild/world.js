@@ -115,7 +115,8 @@ export class World {
   }
   async load(base, onProgress) {
     const { scene, renderer } = this; shared.uGobo.value = canopyTexture();
-    this.assets = await loadAssets(base, onProgress); const { tex } = this.assets;
+    let waiting = true; const spare = () => { if (waiting && !Crocodile.warm(this.tier > 1, 12)) setTimeout(spare, 4); }; setTimeout(spare); // the wait for files is put to use
+    try { this.assets = await loadAssets(base, onProgress); } finally { waiting = false; } const { tex } = this.assets;
     scene.environment = environment(renderer); scene.environmentIntensity = .62;
     this.sun = new THREE.DirectionalLight(0xffe7b4, 5.4); this.sun.castShadow = true; this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .035; scene.add(this.sun, this.sun.target);
     const sky = new THREE.HemisphereLight(0xb9d6b4, 0x4a4426, 2.3); scene.add(sky); this.weather = new Weather(scene, this.sun, sky);
@@ -123,9 +124,9 @@ export class World {
     const ground = buildGround(this.terrain, tex); scene.add(ground, buildRoots(this.terrain, tex)); this.ring = buildRing(this.terrain, tex); scene.add(this.ring);
     this.flora = new Flora(scene, this.terrain, this.assets); this.water = new Water(scene); this.pool = new Pool(scene, this.terrain, this.assets, this.water);
     this.python = new Python(scene, this.terrain, this.trail); this.butterflies = new Butterflies(scene); this.air = air(scene); this.drift = new Drift(scene, this.flora.litter); this.beacon = new Beacon(scene); this.shelter = null;
-    await new Promise((r) => setTimeout(r)); Crocodile.prepare(this.tier > 1);
     this.setTier(this.tier, true);
   }
+  warm(ms) { return Crocodile.warm(this.tier > 1, ms); }
   setTier(i, force) {
     i = clamp(i, 0, 2); if (i === this.tier && !force) return; this.tier = this.scene.userData.tier = i; const q = this.quality = TIERS[i]; if (this.flora) this.flora.x = 1e9;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.weather.tier(i); this.pool.tier(i); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();

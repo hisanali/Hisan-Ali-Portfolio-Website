@@ -9,11 +9,14 @@ export const both = (f) => [f(1), f(-1)];
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // Sculpts a smooth creature from a distance field (surface nets) with colours painted from position.
-export function sculpt(sdf, paint, lo, hi, cell) {
+export function sculpt(...a) { const work = sculpting(...a); let q; do q = work.next(); while (!q.done); return q.value; }
+// The same in small pieces, for anything big enough to be felt.
+export function* sculpting(sdf, paint, lo, hi, cell) {
   const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), at = (i, j, k) => (k * n[1] + j) * n[0] + i, f = new Float32Array(n[0] * n[1] * n[2]);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  for (let k = 0; k < n[2]; k++) { yield; for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell); }
   const id = new Int32Array(f.length).fill(-1), pos = [], col = [], nor = [], index = [];
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+    if (!i && !(j & 7)) yield;
     let sx = 0, sy = 0, sz = 0, c = 0;
     const edge = (a, b) => { const u = f[at(i + a[0], j + a[1], k + a[2])], v = f[at(i + b[0], j + b[1], k + b[2])]; if ((u < 0) === (v < 0)) return; const t = u / (u - v); sx += lerp(a[0], b[0], t); sy += lerp(a[1], b[1], t); sz += lerp(a[2], b[2], t); c++; };
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { edge([0, a, b], [1, a, b]); edge([a, 0, b], [a, 1, b]); edge([a, b, 0], [a, b, 1]); }

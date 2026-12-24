@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Assembly, PASS, blend, blob, capsule, eyeball, foot, limb, sculpt } from './animals.js';
+import { Assembly, PASS, blend, blob, capsule, eyeball, foot, limb, sculpting } from './animals.js';
 import { POOL, jungle } from './shading.js';
 import { WATER, poolDistance } from './terrain.js';
 import { TAU, clamp, damp, lerp, noise, smooth, wrap } from './util.js';
@@ -36,23 +36,23 @@ function paint(x, y, z) {
 }
 // Joints share their weight, so the hide bends instead of breaking.
 const bones = (z) => { for (let j = 1; j < J - 1; j++) { const w = j < 4 ? .15 : .13; if (z > Z[j] + w) return [j - 1, 0, 0]; if (z > Z[j] - w) return [j - 1, j, smooth(Z[j] + w, Z[j] - w, z)]; } return [J - 2, 0, 0]; };
-function build(fine) {
+function* build(fine) {
   const A = new Assembly(), scale = (w) => lerp(lerp(.34, 1, smooth(-7.2, -3.1, w)), .5, smooth(.55, 1.5, w)), table = []; let z = 0; // finer cells toward the head and the tail tip
   for (let w = 0; w < 5; w += .01) { table.push([w, z]); z += scale(w) * .01; } z = 0; for (let w = 0; w > -9; w -= .01) { if (w) table.unshift([w, z]); z -= scale(w) * .01; }
   const real = (w) => { const q = clamp((w - table[0][0]) / .01, 0, table.length - 1.001), i = q | 0; return lerp(table[i][1], table[i + 1][1], q - i); }, end = (v) => table.find((t) => t[1] > v)[0], cell = .05;
-  const g = sculpt((x, y, w) => { const s = scale(w); return shape(x * s, y * s, real(w)) / s; }, (x, y, w) => { const s = scale(w); return paint(x * s, y * s, real(w)); }, [-.66, -.86, end(-3.3)], [.66, .52, end(2.32)], cell), P = g.attributes.position, N = g.attributes.normal, v = new THREE.Vector3(), low = [];
-  for (let i = 0; i < P.count; i++) { const w = P.getZ(i), s = scale(w), x = P.getX(i) * s, y = P.getY(i) * s, q = real(w), e = .008; P.setXYZ(i, x, y, q); v.set(shape(x + e, y, q) - shape(x - e, y, q), shape(x, y + e, q) - shape(x, y - e, q), shape(x, y, q + e) - shape(x, y, q - e)).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+  const g = yield* sculpting((x, y, w) => { const s = scale(w); return shape(x * s, y * s, real(w)) / s; }, (x, y, w) => { const s = scale(w); return paint(x * s, y * s, real(w)); }, [-.66, -.86, end(-3.3)], [.66, .52, end(2.32)], cell), P = g.attributes.position, N = g.attributes.normal, v = new THREE.Vector3(), low = [];
+  for (let i = 0; i < P.count; i++) { if (!(i & 255)) yield; const w = P.getZ(i), s = scale(w), x = P.getX(i) * s, y = P.getY(i) * s, q = real(w), e = .008; P.setXYZ(i, x, y, q); v.set(shape(x + e, y, q) - shape(x - e, y, q), shape(x, y + e, q) - shape(x, y - e, q), shape(x, y, q + e) - shape(x, y, q - e)).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
   const jawed = (x, y, z) => { if (z < 1.12) return 0; const [jy, jz] = shut(y, z); return lower(x, jy, jz) < skull(x, y, z) + .01 * smooth(1.3, 1.2, z) ? smooth(1.13, 1.30, z) : 0; };
-  A.add(g, 0, 0, { weigh: (x, y, z) => { const j = jawed(x, y, z); return j ? [0, JAW, j] : bones(z); } });
+  yield; A.add(g, 0, 0, { weigh: (x, y, z) => { const j = jawed(x, y, z); return j ? [0, JAW, j] : bones(z); } });
   // Keeled plates in rows down the back, meeting in two crests on the tail and then in one.
   const plate = (x, y, z, w, l, h, tilt, blade) => { const p = [], ix = [], M = fine ? 10 : 8, put = (a, b, c) => p.push(x + (a * Math.cos(tilt) + b * Math.sin(tilt)), y + (b * Math.cos(tilt) - a * Math.sin(tilt)), z + c); for (const [k, u, v] of [[0, 1, -.35], [1, .78, .42]]) for (let i = 0; i < M; i++) { const t = i / M * TAU, sq = (v) => Math.sign(v) * Math.abs(v) ** (blade > .4 ? 1 : .62), c = sq(Math.cos(t)), q = sq(Math.sin(t)); put(c * w * u, h * v * (k ? 1 - .35 * Math.abs(c) : 1), q * l * u - (k ? h * blade * .5 : 0)); } put(0, h * .86, l * .42 - h * blade * .55); put(0, h, -l * .30 - h * blade * .8);
     for (let i = 0; i < M; i++) { const n = (i + 1) % M; ix.push(i, i + M, n, n, i + M, n + M); const f = Math.sin((i + .5) / M * TAU) > 0 ? 2 * M : 2 * M + 1; ix.push(i + M, f, n + M); } ix.push(M, 2 * M + 1, 2 * M, M + M / 2, 2 * M, 2 * M + 1);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); const q = bones(z), tone = .85 + .3 * Math.random(); A.add(g, 0, 4, { color: (a, b, c) => { const d = clamp(((b - y) * Math.cos(tilt) + (a - x) * Math.sin(tilt)) / h); return mix3(mix3(paint(a, y, z), hue.dark, .30), hue.horn, d * d * d * .40).map((u) => u * tone); }, weigh: () => q[2] ? q : [q[0], q[0], 0] }); };
   const top = (x, z) => { let y = .4; for (let k = 0; k < 40 && shape(x, y, z) > 0; k++) y -= .012; return y; };
   const slope = (x, z) => Math.atan(-(top(x + .02, z) - top(x - .02, z)) / .04);
-  for (const e of [1, -1]) { for (const [x, z, w] of [[.07, .98, .042], [.16, .95, .036], [.065, .86, .046], [.155, .84, .040], [.24, .82, .034]]) plate(e * x, top(x, z), z, w, .050, .034, slope(e * x, z), .3); // the shield on the neck
-    for (let r = 0; r < 14; r++) { const z = .66 - r * .100, o = at(BODY, z, {}), k = o.w / .465; for (let n = 0; n < 4; n++) { if (n === 3 && (r < 2 || r > 9)) continue; const x = e * (.052 + n * .104) * k; plate(x, top(x, z), z, .050 * k, .050, .040 - n * .004, slope(x, z), .25); } }
-    for (let r = 0; r < 11; r++) { const z = -.76 - r * .092, o = at(BODY, z, {}), x = e * lerp(.125, .022, smooth(-.7, -1.7, z)); plate(x, top(x, z), z, .030, .052, lerp(.05, .135, r / 10), slope(x, z) * .6, .5); if (r < 7) { const x2 = e * o.w * .30 * (1 - r * .1); if (r < 4) plate(x2 * .55, top(x2 * .55, z), z, .030, .05, .024, 0, .3); } } }
+  for (const e of [1, -1]) { yield; for (const [x, z, w] of [[.07, .98, .042], [.16, .95, .036], [.065, .86, .046], [.155, .84, .040], [.24, .82, .034]]) plate(e * x, top(x, z), z, w, .050, .034, slope(e * x, z), .3); // the shield on the neck
+    for (let r = 0; r < 14; r++) { yield; const z = .66 - r * .100, o = at(BODY, z, {}), k = o.w / .465; for (let n = 0; n < 4; n++) { if (n === 3 && (r < 2 || r > 9)) continue; const x = e * (.052 + n * .104) * k; plate(x, top(x, z), z, .050 * k, .050, .040 - n * .004, slope(x, z), .25); } }
+    for (let r = 0; r < 11; r++) { yield; const z = -.76 - r * .092, o = at(BODY, z, {}), x = e * lerp(.125, .022, smooth(-.7, -1.7, z)); plate(x, top(x, z), z, .030, .052, lerp(.05, .135, r / 10), slope(x, z) * .6, .5); if (r < 7) { const x2 = e * o.w * .30 * (1 - r * .1); if (r < 4) plate(x2 * .55, top(x2 * .55, z), z, .030, .05, .024, 0, .3); } } }
   for (let r = 0; r < 16; r++) { const z = -1.79 - r * .089; plate(0, top(0, z), z, .017 + .012 * smooth(-3, -1.7, z), .054, .150 * smooth(-3.6, -2.2, z) + .012, 0, .55); }
   // A curved horn: teeth and claws. It grows along +y and leans toward +z.
   const horn = (l, r, bend, sides = 9) => { const p = [], ix = [], R = 6; for (let i = 0; i <= R; i++) { const t = i / R, w = r * Math.sqrt(1 - t) * (1 - .18 * t) * (i === R ? 0 : 1); for (let k = 0; k <= sides; k++) { const a = k / sides * TAU; p.push(Math.cos(a) * w, l * t, Math.sin(a) * w + bend * l * t * t); } } for (let i = 0; i < R; i++) for (let k = 0; k < sides; k++) { const a = i * (sides + 1) + k, b = a + sides + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
@@ -63,9 +63,9 @@ function build(fine) {
   const jawFrame = (low, [x, y, z]) => { if (!low) return [x, y, z]; const [a, b] = agape(y, z); return [x, a, b]; };
   const TEETH = 17, spot = (i, low) => (i + (low ? .98 : .55)) / (TEETH + .1), size = (i, low) => low ? ([12, 13].includes(i) ? 1.08 : [4, 5].includes(i) ? 1.2 : .72 + .26 * Math.abs(Math.sin(i * 2.7))) : ([3, 4].includes(i) ? 1.3 : [8, 9].includes(i) ? 1.6 : i === 13 ? 1.35 : .74 + .28 * Math.abs(Math.sin(i * 2.3)));
   for (const low of [false, true]) {
-    const path = margin(low), n = 70, sides = 6, p = [], ix = [], col = [];
+    yield; const path = margin(low), n = 70, sides = 6, p = [], ix = [], col = [];
     // Skin rolls over the edge of the jaw and swells round the root of every tooth.
-    for (let i = 0; i <= 2 * n; i++) { const s = i <= n ? i / n : 2 - i / n, e = i <= n ? 1 : -1, [x, y, z] = path(s), [x2, , z2] = path(Math.min(1, s + .004)), [x1, , z1] = path(Math.max(0, s - .004)); let nx = z2 - z1, nz = x1 - x2; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; let swell = 0; for (let k = 0; k < TEETH; k++) swell = Math.max(swell, Math.exp(-(((s - spot(k, low)) / .017) ** 2)) * size(k, low)); const fade = smooth(-.02, .10, s);
+    for (let i = 0; i <= 2 * n; i++) { if (!(i & 3)) yield; const s = i <= n ? i / n : 2 - i / n, e = i <= n ? 1 : -1, [x, y, z] = path(s), [x2, , z2] = path(Math.min(1, s + .004)), [x1, , z1] = path(Math.max(0, s - .004)); let nx = z2 - z1, nz = x1 - x2; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; let swell = 0; for (let k = 0; k < TEETH; k++) swell = Math.max(swell, Math.exp(-(((s - spot(k, low)) / .017) ** 2)) * size(k, low)); const fade = smooth(-.02, .10, s);
       for (let k = 0; k <= sides; k++) { const a = k / sides * TAU, u = Math.cos(a) * .017, v = Math.sin(a) * .021, gum = smooth(-.15, -.8, Math.cos(a)), q = press(jawFrame(low, [e * (x + nx * u), y + v, z + nz * u]), -.004 + (.012 + .005 * swell) * fade * smooth(-.35, .75, Math.cos(a - (low ? .6 : -.6)))); p.push(...q); col.push(...mix3(mix3(paint(...q), mix3(hue.flank, hue.dark, .4), .6), hue.gum, gum)); } }
     for (let i = 0; i < 2 * n; i++) for (let k = 0; k < sides; k++) { const a = i * (sides + 1) + k, b = a + sides + 1; ix.push(...(low ? [a, a + 1, b, a + 1, b + 1, b] : [a, a + 1, b, a + 1, b + 1, b])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
@@ -84,7 +84,7 @@ function build(fine) {
   }
   // Eyes sunk in their lids: an almond opening, a thick rim and folds of skin behind it.
   const EYE = [.158, .184, 1.470], ER = .043;
-  for (const e of [1, -1]) { A.add(eyeball(ER, EYE, e, 1.16, .12), 0, 1);
+  for (const e of [1, -1]) { yield; A.add(eyeball(ER, EYE, e, 1.16, .12), 0, 1);
     const p = [], c = [], ix = [], N = fine ? 56 : 24, rings = [[0, .985, .9], [.02, 1.08, .8], [.10, 1.19, .35], [.24, 1.17, .05], [.36, 1.21, .10], [.52, 1.15, 0], [.9, 1.08, 0], [1.5, .9, 0]];
     for (const [d, q, dark] of rings) for (let i = 0; i <= N; i++) { const f = i / N * TAU, cx = Math.cos(f), sy = Math.sin(f), rim = 1 / Math.hypot(cx / 1.02, sy / (sy > 0 ? .46 : .56)), th = rim + d, R = ER * q * (d ? 1 + .10 * Math.max(0, sy) : 1); p.push(Math.cos(f) * Math.sin(th) * R, Math.sin(f) * Math.sin(th) * R, Math.cos(th) * R); c.push(...mix3(paint(e * .13, .16 + .02 * sy, 1.5 + .05 * cx), hue.dark, dark)); }
     for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -98,8 +98,8 @@ function build(fine) {
   // Legs, each part in the frame of its own bone.
   const hide = (x, y, z, nx, ny) => mix3(mix3(hue.back, hue.flank, .5 + .5 * noise(x * 20, z * 14)), hue.belly, smooth(-.35, -.9, ny) * .5), claw = (toes, r, bone) => { for (const [a, l] of toes) { const g = horn(.066, r * .72, -.30, 8); g.rotateX(Math.PI / 2 + .12); g.translate(0, r * .30, l - .008); g.rotateY(a); A.add(g, bone, 3, { color: () => [.030, .025, .018] }); } };
   const fore = [[-.9, .135], [-.42, .175], [0, .19], [.42, .175], [.85, .14]], hind = [[-.55, .20], [-.16, .25], [.22, .255], [.62, .21]];
-  for (const [i, o] of [[0, 0], [1, 0], [2, 1], [3, 1]]) { const b = LEGS + i * 3, [ra, rb, a, c, toes, r] = o ? [[.145, .150, .118, .080], [.084, .082, .062, .044], HIND[0], HIND[1], hind, .021] : [[.110, .115, .092, .064], [.066, .068, .052, .038], FORE[0], FORE[1], fore, .019]; A.add(limb(a, ra, .92, 12), b, 2, { color: hide }); A.add(limb(c, rb, .92, 11), b + 1, 2, { color: hide }); A.add(limb(o ? .13 : .10, o ? [.046, .052, .050, .034] : [.040, .046, .044, .030], .62, 12), b + 2, 2.2, { color: hide }); for (const g of foot(toes, r, o ? 1 : .3, .9)) A.add(g, b + 2, 2.2, { color: hide }); claw(toes, r, b + 2); }
-  const out = A.done(); out.scale(K, K, K); return out;
+  for (const [i, o] of [[0, 0], [1, 0], [2, 1], [3, 1]]) { yield; const b = LEGS + i * 3, [ra, rb, a, c, toes, r] = o ? [[.145, .150, .118, .080], [.084, .082, .062, .044], HIND[0], HIND[1], hind, .021] : [[.110, .115, .092, .064], [.066, .068, .052, .038], FORE[0], FORE[1], fore, .019]; A.add(limb(a, ra, .92, 12), b, 2, { color: hide }); A.add(limb(c, rb, .92, 11), b + 1, 2, { color: hide }); A.add(limb(o ? .13 : .10, o ? [.046, .052, .050, .034] : [.040, .046, .044, .030], .62, 12), b + 2, 2.2, { color: hide }); for (const g of foot(toes, r, o ? 1 : .3, .9)) A.add(g, b + 2, 2.2, { color: hide }); claw(toes, r, b + 2); }
+  yield; const out = A.done(); out.scale(K, K, K); return out;
 }
 const FORE = [.29, .27], HIND = [.36, .33]; // upper and lower leg
 const skin = (dry, blink) => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .9 }), { tag: 'croc', ...PASS, uniforms: { uDry: dry, uBlink: blink },
@@ -126,13 +126,16 @@ float cScales(vec3 p, out float seed) { seed = .5; float s2 = .5;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.32 + vec3(.012, .011, .007), vKind.x > 4.5 && vKind.x < 5.5 ? 0. : uDry); roughnessFactor = vKind.x > 4.5 ? 1. : vKind.x > 2.5 && vKind.x < 3.5 ? .32 : mix(.38, .80, uDry) + .12 * aNoise(vRest * 40.); }`,
   normal: /* glsl */`if (vKind.x < .5 || (vKind.x > 1.5 && vKind.x < 2.5) || vKind.x > 5.5) { float f = aFine(55.); if (f > 0.) { normal = aBump(normal, (cHide * (vKind.x > 5.5 ? .0022 : mix(.0046, .0036, smoothstep(1.2, 1.7, vRest.z))) + aNoise(vRest * 70.) * .0014) * f); } }` });
 
-let kit; const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+let kit, work; const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 // How deep each joint rides below or above the line of the back while it floats: nostrils and eyes just clear.
 const FLOAT = [.27, .235, .12, 0, -.02, ...Array.from({ length: TAIL }, (_, i) => -.03 - .022 * i)];
 const BOT = Z.map((z, i) => i ? -at(BODY, Math.min(z, 1.1), {}).b : .13), LIFT = [1.25, 1.2, 1.05, 1, .92, .62, .36, .18, .07, 0, 0, 0, 0, 0];
 
 export class Crocodile {
-  static prepare(fine) { if (!kit) { const dry = { value: 0 }, blink = { value: 0 }; kit = { g: build(fine), dry, blink, m: skin(dry, blink) }; } }
+  // It takes about a second to model, so it is done a few milliseconds at a time while nothing else needs them; true once finished.
+  static warm(fine, ms) { if (kit) return true; work ||= build(fine); const end = performance.now() + ms; let q; do q = work.next(); while (!q.done && performance.now() < end); if (q.done) Crocodile.finish(q.value); return q.done; }
+  static prepare(fine) { Crocodile.warm(fine, 1e9); }
+  static finish(g) { const dry = { value: 0 }, blink = { value: 0 }; kit = { g, dry, blink, m: skin(dry, blink) }; work = null; }
   constructor(scene, terrain, fine) {
     this.scene = scene; this.terrain = terrain; Crocodile.prepare(fine); this.dry = kit.dry; this.blink = kit.blink; this.lid = 3;
     this.group = new THREE.Group(); this.bones = Array.from({ length: BONES }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; this.group.add(b); return b; }); const m = this.mesh = new THREE.SkinnedMesh(kit.g, kit.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m);

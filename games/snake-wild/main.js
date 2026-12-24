@@ -99,6 +99,7 @@ export class Game {
     const g = this.world.guest; if (g?.group.visible) for (let i = 0; i < g.p.length; i++) { const o = g.p[i], dx = e.x - o.x, dy = e.y - o.y, dz = e.z - o.z, d = Math.hypot(dx, dy, dz) || 1, need = g.r[i] + .8 - d; if (need > 0) { e.x += dx / d * need; e.y += dy / d * need; e.z += dz / d * need; } } }
   advance(dt, input) {
     const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false, dive: false } : input);
+    if (this.state === 'menu') this.world.warm(5);
     if (this.state !== 'paused') { this.film(dt); this.world.update(dt, this.focus, this.span); } const p = this.world.python;
     this.sound.update(dt, { under: !!this.under, sky: this.world.weather.now, head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(p.pos.z), z: p.pos.z }, pond: { x: streamX(-14) - 4, z: -14 } });
   }
