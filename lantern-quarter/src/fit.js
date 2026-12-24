@@ -32,7 +32,7 @@ export function dropStraps(g) {
 /** A felt crown pressed down the middle, in place of a cone of long triangles that met at a point. */
 export function pressCrown(g) {
   plain(g);
-  const P = g.attributes.position, I = g.index, { of, box, weld } = pieces(g); let id = null, B = null; for (const [k, b] of box) if (b.n > 400 && b.y0 > 1.6 && (!B || b.y1 > B.y1)) { id = k; B = b; } if (!B) return;
+  const P = g.attributes.position, I = g.index, { of, box, weld } = pieces(g); let id = null, B = null; for (const [k, b] of box) if (b.n > 400 && b.y0 > 1.55 && (!B || b.y1 > B.y1)) { id = k; B = b; } if (!B) return;
   let band = null; for (const [k, b] of box) if (k !== id && b.y0 > 1.6 && b.x1 - b.x0 > 0.15) band = b; const cz = band ? (band.z0 + band.z1) / 2 : (B.z0 + B.z1) / 2, dist = new Map(), adj = new Map(), T = [];
   for (let t = 0; t < I.count; t += 3) { const v = [0, 1, 2].map(k => I.getX(t + k)); if (of[v[0]] !== id) continue; T.push([t, v]); const w = v.map(i => weld[i]); for (let k = 0; k < 3; k++) { (adj.get(w[k]) || adj.set(w[k], new Set()).get(w[k])).add(w[(k + 1) % 3]).add(w[(k + 2) % 3]); } }
   let q = []; for (const i of adj.keys()) if (Math.hypot(P.getX(i), P.getZ(i) - cz) < 0.012 && P.getY(i) > B.y1 - 0.06) { dist.set(i, 0); q.push(i); } if (!q.length) return;
