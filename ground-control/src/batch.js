@@ -85,10 +85,15 @@ export class Batch {
     return this;
   }
   // A wheel or drum with its axle along X.
-  wheel(x, y, z, r, w, col = 0x1d2023, hub = 0xb9bec2, seg = 14) {
-    const ring = (px, pr) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [px, y + Math.sin(a) * pr, z + Math.cos(a) * pr]; });
-    this.loft([ring(x - w / 2, r * 0.86), ring(x - w / 2 + w * 0.18, r), ring(x + w / 2 - w * 0.18, r), ring(x + w / 2, r * 0.86)], col, { capA: true, capB: true });
-    this.loft([ring(x - w / 2 - 0.012, r * 0.5), ring(x + w / 2 + 0.012, r * 0.5)], hub, { capA: true, capB: true }); return this;
+  wheel(x, y, z, r, w, col = 0x1d2023, hub = 0xb9bec2, seg = 20) {
+    const ring = (px, pr) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [px, y + Math.sin(a) * pr, z + Math.cos(a) * pr]; }), h = w / 2;
+    // tyre: rounded shoulders, a sidewall and a bead; then a dished rim with a centre cap on each face
+    this.loft([ring(x - h + 0.01, r * 0.62), ring(x - h, r * 0.8), ring(x - h + w * 0.1, r * 0.95), ring(x - h + w * 0.24, r), ring(x + h - w * 0.24, r), ring(x + h - w * 0.1, r * 0.95), ring(x + h, r * 0.8), ring(x + h - 0.01, r * 0.62)], col, {});
+    this.loft([ring(x - h - 0.004, r * 0.6), ring(x + h + 0.004, r * 0.6)], hub, { capA: true, capB: true });       // rim
+    this.loft([ring(x - h - 0.02, r * 0.2), ring(x + h + 0.02, r * 0.2)], 0x6c757b, { capA: true, capB: true });    // centre cap
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * Math.PI, by = y + Math.sin(a) * r * 0.4, bz = z + Math.cos(a) * r * 0.4, f = x + s * (h + 0.004);
+      this.box(Math.min(f, f + s * 0.012), by - 0.014, bz - 0.014, Math.max(f, f + s * 0.012), by + 0.014, bz + 0.014, 0x4a5257); }
+    return this;
   }
   get triangles() { return this.p.length / 9; }
   mesh(material, { shadow = true, receive = true } = {}) {
@@ -102,6 +107,16 @@ export class Batch {
 // Rings for loft(): circles and ellipses facing along Z, Y or X.
 export const ringZ = (x, y, z, rx, ry = rx, seg = 16) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry, z]; });
 export const ringY = (x, y, z, rx, rz = rx, seg = 16) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz]; });
+// Rounded rectangles as loft rings, for moulded bodywork: rrZ lies in the XY plane at depth z, rrY in the XZ plane at
+// height y. Each corner is an arc, with a point just beyond each end so the flats between them shade flat.
+const rr = (a0, b0, a1, b1, r, seg, put) => { const out = [], e = Math.min(0.02, r * 0.4), C = [[a1 - r, b1 - r, 0], [a0 + r, b1 - r, 1], [a0 + r, b0 + r, 2], [a1 - r, b0 + r, 3]];
+  for (const [ca, cb, q] of C) { const t0 = q * Math.PI / 2, d0 = [-Math.sin(t0), Math.cos(t0)], t1 = t0 + Math.PI / 2, d1 = [-Math.sin(t1), Math.cos(t1)];
+    out.push(put(ca + Math.cos(t0) * r - d0[0] * e, cb + Math.sin(t0) * r - d0[1] * e));
+    for (let i = 0; i <= seg; i++) { const t = t0 + i / seg * Math.PI / 2; out.push(put(ca + Math.cos(t) * r, cb + Math.sin(t) * r)); }
+    out.push(put(ca + Math.cos(t1) * r + d1[0] * e, cb + Math.sin(t1) * r + d1[1] * e)); }
+  return out; };
+export const rrZ = (x0, y0, x1, y1, z, r = 0.06, seg = 4) => rr(x0, y0, x1, y1, r, seg, (a, b) => [a, b, z]);
+export const rrY = (x0, z0, x1, z1, y, r = 0.06, seg = 4) => rr(x0, z0, x1, z1, r, seg, (a, b) => [a, y, b]);
 // A set of batches, one per material, that ends up as one mesh each.
 export class Kit {
   constructor() { for (const k of ['matte', 'gloss', 'metal', 'paint', 'glass', 'glow']) this[k] = new Batch(); }

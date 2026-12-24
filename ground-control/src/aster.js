@@ -48,7 +48,30 @@ export function aster(kit, solids, x, z, { full = true, scene = null } = {}) {
     const gx = x + k * 3.8, gz = t(18.6);
     kit.metal.box(gx - 0.09, 0.5, gz - 0.09, gx + 0.09, 2.75, gz + 0.09, 0xb9bec2); kit.matte.wheel(gx - 0.36, 0.56, gz, 0.56, 0.38).wheel(gx + 0.36, 0.56, gz, 0.56, 0.38);
     if (solids) solids.push({ x0: gx - 0.45, x1: gx + 0.45, z0: gz - 0.6, z1: gz + 0.6, y0: 0, y1: 2.7, tag: 'gear' });
-    if (full) { const c = k > 0 ? G.lampGreen : G.lampRed; kit.glow.box(x + k * 17.2 - 0.06, 3.72, t(22.5) - 0.2, x + k * 17.2 + 0.06, 3.8, t(22.5), c); }
+    if (full) {
+      // fan: twenty swept blades behind the spinner
+      for (let i = 0; i < 20; i++) { const a0 = i / 20 * 2 * Math.PI, a1 = a0 + 0.26, P = (q, r) => [ex + Math.cos(q) * r, ey + Math.sin(q) * r, t(12.24)], A = P(a0, 0.28), B = P(a1, 0.28), C = P(a1 + 0.22, 0.94), D = P(a0 + 0.22, 0.94), c = i % 2 ? 0x474e54 : 0x636b71;
+        kit.metal.quad(A, B, C, D, c); kit.metal.quad(D, C, B, A, c); }
+      // flap-track fairings under the wing, and the landing light in the wing root
+      for (const [sx, d0, y, len] of [[4.6, 20.2, 2.6, 3.1], [9.2, 20.6, 2.98, 2.9], [13.4, 21.4, 3.31, 2.6]])
+        b.loft([[0, 0.03], [0.16, 0.17], [0.5, 0.21], [0.82, 0.13], [1, 0.03]].map(([u, r]) => ringZ(x + k * sx, y - u * 0.12, t(d0 + u * len), r * 0.75, r, 8)), 0xe6e8e8, { capA: true, capB: true });
+      kit.glow.box(x + k * 2.0 - 0.14, 2.72, t(13.95) - 0.04, x + k * 2.0 + 0.14, 2.84, t(13.95) + 0.04, G.lamp);
+      // main gear: barrel, bright oleo, side brace, torque links, axle and the door that hangs outboard
+      kit.metal.cyl(gx, gz, 0.13, 1.45, 2.75, 0xaab0b4, 10).cyl(gx, gz, 0.07, 0.56, 1.45, 0xe2e5e7, 8).box(gx - 0.52, 0.5, gz - 0.07, gx + 0.52, 0.62, gz + 0.07, 0x8e979d);
+      kit.metal.beam([gx - k * 1.0, 2.62, gz], [gx - k * 0.02, 1.5, gz], 0.09, 0.09, 0xaab0b4).beam([gx, 1.35, gz - 0.07], [gx, 1.0, gz - 0.3], 0.05, 0.04, 0x8e979d).beam([gx, 1.0, gz - 0.3], [gx, 0.66, gz - 0.07], 0.05, 0.04, 0x8e979d);
+      b.box(gx + k * 0.62 - 0.02, 1.75, gz - 0.45, gx + k * 0.62 + 0.02, 2.5, gz + 0.45, WHITE);
+      const c = k > 0 ? G.lampGreen : G.lampRed; kit.glow.box(x + k * 17.2 - 0.06, 3.72, t(22.5) - 0.2, x + k * 17.2 + 0.06, 3.8, t(22.5), c); }
+  }
+  if (full) {
+    // wing-to-body fairing under the centre section
+    b.loft([[12.4, 1.1, 0.45], [13.6, 1.9, 0.9], [16, 2.2, 1.08], [19.5, 2.2, 1.08], [22.4, 1.9, 0.9], [23.8, 1.1, 0.45]].map(([d, rx, ry]) => ringZ(x, 2.5, t(d), rx, ry, 20)), BELLY, { capA: true, capB: true });
+    // blade aerials, pitot probes, the tail-cone exhaust, nose gear detail and doors
+    for (const [d, y0, y1] of [[8.2, 5.62, 5.98], [19.6, 5.62, 5.9], [14.5, 1.3, 1.45]]) b.prism([[x - 0.02, t(d)], [x + 0.02, t(d)], [x + 0.02, t(d + 0.45)], [x - 0.02, t(d + 0.45)]], y0, y1, WHITE);
+    for (const k of [1, -1]) { kit.metal.beam([x + k * 1.76, 3.42, t(3.2)], [x + k * 1.8, 3.42, t(2.75)], 0.035, 0.035, 0x8e979d);
+      b.box(x + k * 0.36 - 0.015, 1.25, t(5) - 0.75, x + k * 0.36 + 0.015, 1.85, t(5) + 0.35, WHITE); }
+    kit.metal.loft([ringZ(x, 5.02, t(38.5), 0.2, 0.2, 10), ringZ(x, 5.03, t(38.68), 0.15, 0.15, 10)], 0x5b6166, { capB: 0x15181a });
+    kit.metal.cyl(x, t(5), 0.1, 1.2, 1.95, 0xaab0b4, 10).cyl(x, t(5), 0.055, 0.4, 1.2, 0xe2e5e7, 8).box(x - 0.3, 0.36, t(5) - 0.05, x + 0.3, 0.44, t(5) + 0.05, 0x8e979d).beam([x, 1.9, t(5) - 0.8], [x, 1.1, t(5) - 0.05], 0.07, 0.07, 0xaab0b4);
+    kit.glow.box(x - 0.09, 1.28, t(5) + 0.1, x + 0.09, 1.4, t(5) + 0.14, G.lamp);
   }
   // fin and rudder line
   b.loft([finFoil(x, 5.0, z, 29.6, 8.6, 0.42), finFoil(x, 8.6, z, 33.0, 5.2, 0.3), finFoil(x, 12.1, z, 36.0, 2.7, 0.16)], TEAL, { capB: true });

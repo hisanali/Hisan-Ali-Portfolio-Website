@@ -1,4 +1,4 @@
-# Ground Control · Phase 03, art pass 3
+# Ground Control · Phase 03, art pass 4
 
 Gate A01 at the fictional Al Noor International Airport, with Mission 01 playable and the first art
 and light pass in place. Development build: `noindex`, unlinked, and not released. The working rules
@@ -16,7 +16,11 @@ steering wheel by a two-bone reach, and the Noor uniform (navy trousers, orange 
 bands) is painted in the shader, so the vest appears when the kit is taken. The crew is all male
 for now: the one female body tried wore a skirt and heels, which is wrong for a ramp.
 
-The aircraft, vehicles and buildings are still built in code, with no model files. It covers the Aster
+The aircraft, vehicles and buildings are still built in code, with no model files, but the tractor,
+carts and aircraft have had a detail pass: moulded tractor panels, windscreen, mirrors, lamps,
+wheel-arch flares, a proper seat and dashboard; tubular cart frames with rounded roofs and soft-edged
+bags; rimmed wheels with bolts; and on the Aster 360, fan blades, gear struts and doors, flap-track
+fairings, a wing-to-body fairing, aerials and pitot probes. It covers the Aster
 360 (lofted fuselage, wings, engines, gear, glazing, livery and titles), tractor T-07, the baggage
 carts, the ramp-agent uniform, the lounge facade, physically based materials with shader-made wear,
 a sky with sun and stars, reflections from that sky, and four times of day: 06:10 dawn, 12:30
