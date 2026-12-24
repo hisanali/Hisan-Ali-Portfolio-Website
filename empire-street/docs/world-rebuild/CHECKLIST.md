@@ -18,9 +18,9 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
 | 9. Traffic on real routes | done: playable and tested | `a1176d143` |
-| 10. People with routines | done: playable and tested | see the last commit |
-| 11. Skies, weather, light, sound, performance | not started | |
-| 12. Map, guidance, HUD, cameras | not started | |
+| 10. People with routines | playable and tested; the full regression is still to be run again | `d55031e6f` |
+| 11. Skies, weather, light, sound, performance | built and tested; measurements and pictures to do | `6b3d2a4c0` |
+| 12. Map, guidance, HUD, cameras | built and tested; pictures to do | `6b3d2a4c0` |
 | 13. Save and room migration, multiplayer, regression | not started | |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
@@ -350,10 +350,14 @@ moved back; closing the game during a ride could put you 75 m from where you got
 
 **How it was checked** (`npm run test:valley -- life`): 300 walks between doors and seats with none lost; a whole day hour by hour; four street scenes watched frame by frame for walls, jumps, kerbs and cars;
 somebody standing in the way 14 times; drivers at a crossing; a shop near and far.
-TESTRESULT
+All 26 valley parts were run on `6b3d2a4c0`: 24 passed, `life` failed one check and `jams` two. Both causes were fixed in `d55031e6f`, where `life`, `jams`, `traffic`, `carparks`, `transit`, `rescue`, `drive` and `port` pass.
+The other 18 parts, and the original game's own suites, have not been run again since that fix.
+With every shop open, three runs of 4,000 s had no lock-up and nobody waited more than 83 s. In three runs of about 9,700 s with ordinary traffic the longest wait was 54 s.
 
 **Found and fixed on the way:** drivers took people on a crossing for something parked, pulled out to pass them and shut a junction for good; a lorry and a walker could wait for each other for ever;
 two cars passing on either side of a stopped bus could stand nose to nose; homes on the hill roads had no way to them; the dog's lead stuck out in front of the dog instead of ending at its collar (in the original world too).
+Lorries at the warehouse waited up to 182 s to get out, because a stopped scooter and the lorry each stood just inside the room the other wanted; the bridge car park let cars out past the stop line, so they waited on the crossing (it now has three bays and its way out is farther from the corner);
+a fire engine could pull out past a queue and meet a turning car nose to nose; a road full at both ends could lock.
 
 **Preview:** [Bakers' Row](phase10/1-bakers-row.jpg), [market](phase10/2-market.jpg), [Evening Square at noon](phase10/3-square-noon.jpg), [in the evening](phase10/4-square-evening.jpg), [at night](phase10/5-square-night.jpg),
 [rain](phase10/6-rain.jpg), [market on a phone](phase10/7-phone-market.jpg), [night on a phone](phase10/8-phone-night.jpg), [walking the dog](phase10/9-dog-walk.jpg), [a crossing](phase10/10-crossing.jpg), [a front door](phase10/11-front-door.jpg).
@@ -364,9 +368,26 @@ two cars passing on either side of a stopped bus could stand nose to nose; homes
 - 48 of 214 seats, mostly out on the piers and the sand, can't be reached on foot from a pavement, so residents don't use them.
 - Residents don't ride the buses or drive; the drivers are other people.
 - Friends playing together don't see the same residents (Phase 13).
+- A rescue vehicle squeezing past a car that has drawn aside can still brush it: 5 touches of 0.13 to 0.55 m in about 29,000 simulated seconds.
+
+## Phase 11
+
+Built and pushed, not closed. Skies, layered weather, wind, mist, chimney smoke, fireflies, falling leaves, snow, wet pavements, softer night light and quiet weather sounds are in, and the `air` part passes.
+- [ ] Measure frame pacing, load time and memory again on the final code
+- [ ] Pictures, README and ROADMAP
+
+## Phase 12
+
+Built and pushed, not closed. The geographic map, the small map, directions, friend pointers, separate driving controls, the phone layouts and the steady overhead and rear cameras are in, and the `map` and `screen` parts pass.
+Friends on the map are simulated for now (`friends`, development only); real ones come with Phase 13.
+- [ ] Pictures, README and ROADMAP
+
+## Phase 13
+
+Not started in code. The plan is a marker on each room for which city it belongs to (none means the original), a room client for the valley, and safe places to stand for old positions.
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),
-`home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
-**Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, M map, C camera, V rear zoom,
+`home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`, `friends` (three simulated friends).
+**Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.
