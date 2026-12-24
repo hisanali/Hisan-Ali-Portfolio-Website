@@ -57,6 +57,10 @@ export class Sound {
   }
   strike() { this.burst({ freq: 700, sweep: 3600, time: .2, volume: .34, q: .8 }); }
   gulp(x, z) { if (!this.context) return; const p = this.at(x, z); this.burst({ freq: 420, time: .09, volume: .7, q: 1.4, to: p }); this.tone({ from: 190, to: 70, time: .17, volume: .5, out: p, delay: .07 }); this.tone({ from: 120, to: 55, time: .2, volume: .35, out: p, delay: .22 }); }
+  growl(x, z) { if (!this.context) return; const p = this.at(x, z, 0, 9); this.tone({ from: 62, to: 44, time: 1.5, volume: .8, type: 'sawtooth', out: p, wobble: 9 }); this.tone({ from: 38, to: 31, time: 1.7, volume: .9, out: p, wobble: 5 }); this.burst({ freq: 170, time: 1.4, volume: .5, q: .8, to: p }); }
+  hiss(x, z) { if (this.context) this.burst({ freq: 2600, sweep: 1500, time: 1.3, volume: .32, q: .7, to: this.at(x, z, .5, 6) }); }
+  snap(x, z, v) { if (!this.context) return; const p = this.at(x, z, .2, 7); this.burst({ freq: 900, time: .07, volume: .9 * v, q: .7, to: p }); this.tone({ from: 150, to: 55, time: .14, volume: .7 * v, out: p }); }
+  lunge(x, z) { if (!this.context) return; const p = this.at(x, z, .2, 8); this.burst({ freq: 520, sweep: 1700, time: .75, volume: .7, q: .5, to: p }); this.burst({ freq: 180, time: .5, volume: .7, type: 'lowpass', to: p }); }
   hop(x, z) { if (this.context) this.burst({ freq: 1300, time: .07, volume: .22, to: this.at(x, z) }); }
   splash(x, z) { if (this.context) this.burst({ freq: 900, sweep: 2400, time: .22, volume: .12, q: .6, to: this.at(x, z) }); }
   thud() { this.burst({ freq: 130, time: .3, volume: .9, type: 'lowpass' }); this.burst({ freq: 1800, time: .25, volume: .14 }); }

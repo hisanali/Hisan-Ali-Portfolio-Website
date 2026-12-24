@@ -150,7 +150,9 @@ export class Terrain {
     this.mesh = free; // distance to the untouched outline, kept for tests
   }
   // Distance to the nearest trunk, boulder or log, and to the edge of the world. Negative inside.
-  clearance(x, z) { return Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); }
+  still(x, z) { return Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); }
+  // `guest` is an animal that others have to go around; only Survival has one.
+  clearance(x, z) { const d = this.still(x, z); return this.guest ? Math.min(d, this.guest(x, z)) : d; }
   away(x, z, out) { const e = .16, gx = this.clearance(x + e, z) - this.clearance(x - e, z), gz = this.clearance(x, z + e) - this.clearance(x, z - e), l = Math.hypot(gx, gz) || 1; out.x = gx / l; out.z = gz / l; return out; }
   // Keep a circle out of everything solid; returns true when it had to be moved.
   resolve(p, r) {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { POOL, shared } from './shading.js';
 import { Shoal } from './shoal.js';
+import { Lurker } from './lurker.js';
 import { ARENA, RANGE, WATER, arenaDistance, poolDistance, streamDistance, streamX, waterDistance } from './terrain.js';
 import { Hawk, Prey } from './critters.js';
 import { TAU, clamp, damp, lerp, noise, smooth, wrap } from './util.js';
@@ -49,10 +50,11 @@ const REACH = 4.6;
 export class Survival extends Mode {
   constructor(...a) {
     super(...a, 'survival'); this.python.reset(-9, 5, -.3, 8.6); this.world.ring.visible = false; this.energy = 100; this.want = -.3; this.idle = 0; this.strike = null; this.cool = 0; this.cover = 0; this.evaded = 0; this.coiling = 0;
-    this.hawk = new Hawk(this.world.scene); this.danger = { state: 'away', t: 26 }; this.jolt = 0; this.shoal = new Shoal(this.world.scene, this.terrain); this.under = false; this.breath = 1; this.near = false;
+    this.hawk = new Hawk(this.world.scene); this.danger = { state: 'away', t: 26 }; this.jolt = 0; this.shoal = new Shoal(this.world.scene, this.terrain); this.under = false; this.breath = 1; this.near = false; this.bitten = 0;
+    this.lurker = new Lurker(this.world, this.sound, (what, why, cost) => { if (why === 'bite') { this.energy -= cost; this.bitten = .6; this.jolt = .5; this.sound.thud(); this.under = false; } else if (why === 'missed') { this.score += 15; this.dodged = (this.dodged || 0) + 1; this.tell('score'); } this.tell(what, why); });
     this.spawn('frog', -1, 2.5); this.spawn('mouse', 1.5, -5); for (let i = 0; i < 9; i++) this.populate(12);
   }
-  dispose() { super.dispose(); this.world.shelter = null; this.world.scene.remove(this.hawk.group); this.shoal.dispose(); }
+  dispose() { super.dispose(); this.world.shelter = null; this.world.scene.remove(this.hawk.group); this.shoal.dispose(); this.lurker.dispose(); }
   open = (x, z) => Math.hypot(x, z) < RANGE - 3 && waterDistance(x, z) > .3 && this.terrain.clearance(x, z) > .75;
   populate(min = 20) {
     const h = this.python.pos; for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, d = min + Math.random() * 17, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; if (this.open(x, z) && this.prey.every((p) => Math.hypot(p.x - x, p.z - z) > 6)) { const frogs = this.prey.filter((p) => p.kind === 'frog').length; this.spawn(frogs < 7 && (this.prey.length - frogs >= 4 || Math.random() < .64) ? 'frog' : 'mouse', x, z); return; } }
@@ -82,7 +84,7 @@ export class Survival extends Mode {
   }
   feed(q) { const mouse = this.capture(q); this.energy = Math.min(100, this.energy + (mouse ? 50 : 32)); this.full = Math.max(this.full || 0, mouse ? 9 : 5); this.python.grow((mouse ? 1.7 : 1) * clamp(1.2 - this.python.grown / 60, .12, 1)); this.score += mouse ? 20 : 10; this.tell('score'); }
   step(dt, input, camYaw) {
-    const p = this.python; if (this.over) { p.steer(dt, { want: null, speed: 0, sway: 0 }); p.slack = damp(p.slack, 0, 5, dt); p.dead = damp(p.dead, 1, 4, dt); p.update(dt); this.hawking(dt); return; }
+    const p = this.python; if (this.over) { p.steer(dt, { want: null, speed: 0, sway: 0 }); p.slack = damp(p.slack, 0, 5, dt); p.dead = damp(p.dead, 1, 4, dt); p.update(dt); this.lurker.update(dt, { noise: 0 }, true); this.hawking(dt); return; }
     this.time += dt; this.cool -= dt; this.diving(dt, input); const moving = input.angle != null, sprint = moving && input.sprint && this.energy > 4;
     if (input.strike && !this.strike && this.cool <= 0) { this.strike = { phase: 'load', t: 0, aim: this.target() }; this.energy -= .5; this.idle = 0; this.coiling = 0; }
     if (this.strike) this.striking(dt);
@@ -98,11 +100,11 @@ export class Survival extends Mode {
     if (!this.strike && p.sunk > .4) for (const q of this.shoal.fish) if (!q.gone && Math.hypot(q.x - s.x, q.z - s.z) < .34 + p.girth * .4 && Math.abs(q.y - p.y[0]) < .6) this.feed(q);
     const threat = { x: p.pos.x, y: p.y[0], z: p.pos.z, noise: (.16 + clamp(p.speed / 4.7, 0, 1) * .5 + smooth(5, 8.5, p.speed) * 1.15 + (this.strike?.phase === 'launch' ? .4 : 0)) * (1 - this.cover * .5) };
     this.prey.forEach((q) => { const hop = q.hop; q.update(dt, threat, this.open); if (q.hop && !hop) this.sound.hop(q.x, q.z); });
-    this.shoal.update(dt, threat);
+    this.lurker.update(dt, threat, false); const croc = this.lurker.croc; this.shoal.update(dt, threat, this.lurker.state === 'away' ? null : { x: croc.head.x, y: croc.head.y, z: croc.head.z, noise: this.lurker.biting ? 1.3 : .05 });
     for (const q of [...this.prey]) if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 42) { this.prey.splice(this.prey.indexOf(q), 1); q.remove(); } if (this.prey.length < 11) this.populate(this.prey.length < 6 ? 14 : 22);
     // A meal holds hunger off for a few seconds; after that it rises gently and levels out, so regular eating always keeps up.
     this.full = Math.max(0, (this.full || 0) - dt); this.energy -= dt * ((this.full ? 0 : .95 + Math.min(.6, this.time * .0025)) + (sprint ? 1.1 : 0)); this.points = (this.points || 0) + dt; if (this.points >= 1) { this.points -= 1; this.score += 1; this.tell('score'); }
-    this.jolt = Math.max(0, this.jolt - dt); this.stream(dt); this.pools(); this.hawking(dt); if (this.energy <= 0) { this.energy = 0; this.end(this.struck > 0 ? 'hawk' : 'hunger'); } this.struck = Math.max(0, (this.struck || 0) - dt);
+    this.jolt = Math.max(0, this.jolt - dt); this.stream(dt); this.pools(); this.hawking(dt); if (this.energy <= 0) { this.energy = 0; this.end(this.bitten > 0 ? 'crocodile' : this.struck > 0 ? 'hawk' : 'hunger'); } this.struck = Math.max(0, (this.struck || 0) - dt); this.bitten = Math.max(0, this.bitten - dt);
   }
   // The shadow is the warning: it sweeps in, circles tighter, then the bird commits unless the python is under the ferns.
   hawking(dt) {
@@ -125,7 +127,7 @@ export class Survival extends Mode {
     const c = this.nearestCover(); if (!this.haven || c.d < Math.hypot(this.haven.x - this.python.pos.x, this.haven.z - this.python.pos.z) - this.haven.r - 1.5) this.haven = c; const safe = this.cover > .5;
     this.world.shelter = { x: this.haven.x, z: this.haven.z, r: this.haven.r, level: safe ? .3 : 1 }; return { x: this.haven.x, z: this.haven.z, pool: !!this.haven.pool, safe, left: h.state === 'circling' ? clamp(h.t / h.total) : 0 };
   }
-  nearestCover() { const p = this.python.pos; let best = null, d = 1e9; for (const c of this.terrain.cover) { const q = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (q < d) { d = q; best = c; } } const w = poolDistance(p.x, p.z) + 1.6; if (w < d) return { x: POOL.x, z: POOL.z, r: POOL.r, d: w, pool: true }; return { x: best.x, z: best.z, r: best.r, d }; }
+  nearestCover() { const p = this.python.pos; let best = null, d = 1e9; for (const c of this.terrain.cover) { const q = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (q < d) { d = q; best = c; } } const w = poolDistance(p.x, p.z) + 1.6; if (w < d && this.lurker.asleep) return { x: POOL.x, z: POOL.z, r: POOL.r, d: w, pool: true }; return { x: best.x, z: best.z, r: best.r, d }; }
   // Safe from the air once the head and the middle of the body are well down.
   get submerged() { const p = this.python; return p.under ? smooth(.25, .6, Math.min(p.sunk, p.sink[p.rings >> 1])) : 0; }
 }

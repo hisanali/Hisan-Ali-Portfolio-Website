@@ -450,5 +450,11 @@
  "You left the clearing": "خرجت من الساحة",
  "You ran into your own tail": "اصطدمت بذيلك",
  "You went hungry": "نفدت طاقتك من الجوع",
- "The hawk caught you": "أمسك بك الصقر"
+ "The hawk caught you": "أمسك بك الصقر",
+ "The crocodile caught you": "أمسك بك التمساح",
+ "A crocodile lives here. Watch for ripples": "يعيش تمساح هنا. انتبه إلى التموّجات",
+ "Keep clear of its jaws": "ابتعد عن فكّيه",
+ "Bitten! Swim away": "عضّك! اسبح بعيدًا",
+ "You got away": "لقد نجوت",
+ "Crocodile! Get out of the water": "تمساح! اخرج من الماء"
 }

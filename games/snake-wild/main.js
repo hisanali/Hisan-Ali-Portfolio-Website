@@ -7,7 +7,7 @@ import { Controls, Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { clamp, damp, lerp, smooth, wrap } from './util.js';
 
-const REASONS = { edge: 'You left the clearing', tail: 'You ran into your own tail', hunger: 'You went hungry', hawk: 'The hawk caught you' };
+const REASONS = { edge: 'You left the clearing', tail: 'You ran into your own tail', hunger: 'You went hungry', hawk: 'The hawk caught you', crocodile: 'The crocodile caught you' };
 const memory = { get: (k, d) => { try { return localStorage.getItem(`snake-wild-${k}`) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(`snake-wild-${k}`, v); } catch { /* private browsing */ } } };
 
 export class Game {
@@ -57,13 +57,15 @@ export class Game {
     if (what === 'pool') { if (detail === 'near') { if (+memory.get('dived', 0) < 3) h.say(this.controls.touch ? 'Tap the wave button to dive' : 'Press E to dive', '', 5); } else if (detail === 'down') { memory.set('dived', +memory.get('dived', 0) + 1); h.say(''); } else if (detail === 'air') h.say('Come up for air', 'warn', 4); else h.say(''); }
     else if (what === 'score') { h.score(this.mode.score, this.scores[name]); this.onScore(this.mode.score); }
     else if (what === 'hawk') { if (detail === 'warn') h.say('Hawk! Hide in the lit ferns', 'warn'); else if (detail === 'safe') { h.say('The hawk lost you', 'safe', 2.4); memory.set('hid', 1); } else if (detail === 'hit') h.say('Caught in the open. Hide in ferns next time', 'warn', 3.2); if (detail !== 'warn') { h.aim(null); h.clock(null); } }
+    else if (what === 'croc') { if (detail === 'seen') { if (+memory.get('croc', 0) < 4) { memory.set('croc', +memory.get('croc', 0) + 1); h.say('A crocodile lives here. Watch for ripples', 'warn', 5); } } else if (detail === 'hiss') h.say('Keep clear of its jaws', 'warn', 3); else if (detail === 'bite') h.say('Bitten! Swim away', 'warn', 3); else if (detail === 'missed' || detail === 'lost') h.say('You got away', 'safe', 2.4); if (detail !== 'seen' && detail !== 'hiss' && detail !== 'warn') h.aim(null); }
     else if (what === 'over') { const s = this.mode.score, record = s > this.scores[name]; if (record) { this.scores[name] = s; memory.set(`best-${name}`, s); } this.fell = .85; this.record = record; h.say(''); h.aim(null); h.clock(null); this.controls.clear(); }
   }
   // One simulation tick; also the entry point for the automated play tests.
   tick(dt, input) {
     const m = this.mode; if (this.state === 'paused') return;
     if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); this.hud.pool(m.under ? 'under' : m.near ? 'near' : '', m.breath); const r = m.refuge(), p = this.world.python.pos;
-      if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say(r.pool ? 'Hawk! Dive into the pool' : 'Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } }
+      if (m.lurker.angry && !m.over) { const a = Math.atan2(p.z - POOL.z, p.x - POOL.x); this.hud.say('Crocodile! Get out of the water', 'warn'); this.hud.clock(null); this.hud.aim(a - this.yaw - Math.PI / 2); }
+      else if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say(r.pool ? 'Hawk! Dive into the pool' : 'Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } }
       // Once a run, an arrow to the water, for anyone who has not been there yet.
       else if (!m.dived && !m.over && m.time > 9 && this.way < 8) { const far = Math.hypot(POOL.x - p.x, POOL.z - p.z) > 16; if (!this.way && far) this.hud.say('A clear pool is this way'); this.way = far ? this.way + dt : 99; this.hud.aim(this.way < 8 ? Math.atan2(POOL.z - p.z, POOL.x - p.x) - this.yaw - Math.PI / 2 : null); if (this.way >= 8) this.hud.say(''); } }
     else m.step(dt, input);
@@ -93,7 +95,8 @@ export class Game {
   // Keep a point within the pool's water: off the banks, above the floor, below the surface.
   inside(e) { const d = poolDistance(e.x, e.z) + 1.5, x = POOL.x - e.x, z = POOL.z - e.z, l = Math.hypot(x, z) || 1; if (d > 0) { e.x += x / l * d; e.z += z / l * d; } e.y = clamp(e.y, this.world.terrain.groundHeight(e.x, e.z) + .45, WATER - .24); }
   // The camera slides around the body, never through it.
-  aside(e) { const p = this.world.python, c = p.c; for (let i = 0; i <= p.rings; i += 3) { const dx = e.x - c[i * 3], dy = e.y - c[i * 3 + 1], dz = e.z - c[i * 3 + 2], d = Math.hypot(dx, dy, dz) || 1, need = p.r[i] + .75 - d; if (need > 0) { e.x += dx / d * need; e.y += dy / d * need; e.z += dz / d * need; } } }
+  aside(e) { const p = this.world.python, c = p.c; for (let i = 0; i <= p.rings; i += 3) { const dx = e.x - c[i * 3], dy = e.y - c[i * 3 + 1], dz = e.z - c[i * 3 + 2], d = Math.hypot(dx, dy, dz) || 1, need = p.r[i] + .75 - d; if (need > 0) { e.x += dx / d * need; e.y += dy / d * need; e.z += dz / d * need; } }
+    const g = this.world.guest; if (g?.group.visible) for (let i = 0; i < g.p.length; i++) { const o = g.p[i], dx = e.x - o.x, dy = e.y - o.y, dz = e.z - o.z, d = Math.hypot(dx, dy, dz) || 1, need = g.r[i] + .8 - d; if (need > 0) { e.x += dx / d * need; e.y += dy / d * need; e.z += dz / d * need; } } }
   advance(dt, input) {
     const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false, dive: false } : input);
     if (this.state !== 'paused') { this.film(dt); this.world.update(dt, this.focus, this.span); } const p = this.world.python;

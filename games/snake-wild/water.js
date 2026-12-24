@@ -69,9 +69,9 @@ class Pond {
     for (let j = Math.max(1, cj - r); j <= Math.min(N - 2, cj + r); j++) for (let i = Math.max(1, ci - r); i <= Math.min(N - 2, ci + r); i++) { const d = Math.hypot(i - ci, j - cj) * CELL / radius, at = j * N + i; if (d < 1 && this.wet[at]) { const w = (1 - d * d) ** 2; this.h[at] += push * w; this.foam[at] = Math.min(1, this.foam[at] + foam * w); } } this.energy = 1;
   }
   // Where the body sits it holds water aside; moving it pushes a bow wave ahead and draws a hollow behind.
-  hold(python) {
-    const b = this.body, { c, y, r, s } = python, M = python.rings; b.fill(0); let any = false; if (!c) return;
-    for (let k = 0; k <= M; k++) {
+  hold(python, guest) {
+    const b = this.body; b.fill(0); let any = false; if (!python.c) return;
+    for (const { c, y, r, rings: M } of guest?.group.visible ? [python, guest] : [python]) for (let k = 0; k <= M; k++) {
       const over = y[k] - WATER, R = r[k]; if (over > R || over < -R * 2.2) continue; const mid = this.cell(c[k * 3], c[k * 3 + 2]); if (mid < 0 || !this.wet[mid]) continue; any = true;
       const w = Math.sqrt(Math.max(.05, 1 - Math.min(1, Math.max(0, over) / R) ** 2)) * R + .07, q = Math.ceil(w / CELL), ci = mid % N, cj = mid / N | 0, x = c[k * 3], z = c[k * 3 + 2];
       for (let j = Math.max(1, cj - q); j <= Math.min(N - 2, cj + q); j++) for (let i = Math.max(1, ci - q); i <= Math.min(N - 2, ci + q); i++) { const dx = this.x + (i + .5 - N / 2) * CELL - x, dz = this.z + (j + .5 - N / 2) * CELL - z, d = Math.sqrt(dx * dx + dz * dz) / w; if (d < 1) { const v = (1 - d * d) * R, at = j * N + i; if (v > b[at]) b[at] = v; } }
@@ -79,8 +79,8 @@ class Pond {
     if (any) this.energy = 1; const { h, foam, last, cells } = this;
     for (let q = 0; q < cells.length; q++) { const at = cells[q], d = b[at] - last[at]; if (d) { h[at] += d * .42; foam[at] = Math.min(1, foam[at] + Math.max(0, Math.abs(d) - .004) * 4); } last[at] = b[at]; }
   }
-  update(dt, python, terrain) {
-    this.follow(python.pos.x, python.pos.z, terrain); const n = this.cells.length; if (!n) return; this.hold(python);
+  update(dt, python, terrain, guest) {
+    this.follow(python.pos.x, python.pos.z, terrain); const n = this.cells.length; if (!n) return; this.hold(python, guest);
     if ((this.seed += dt) > .35) { this.seed = 0; const at = this.cells[Math.random() * n | 0]; this.h[at] += (Math.random() - .5) * .012; } // the current is never quite still
     if (this.energy < .0002) return; const { h, v, foam, wet, cells, data } = this, half = THREE.DataUtils.toHalfFloat, k = 2.1 * 2.1 / (CELL * CELL) * STEP;
     this.rem = Math.min(this.rem + dt, STEP * 3); const drift = poolDistance(python.pos.x, python.pos.z) < 3 ? 0 : FLOW / CELL * STEP; // the pool stands still
@@ -115,8 +115,8 @@ export class Water {
     this.pond.poke(x, z, .55, -.10 * power, .5 * power); const n = Math.round(9 + power * 13);
     for (let i = 0; i < n; i++) { const a = heading + (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * 1.2), v = (.7 + Math.random() * 1.5) * power; this.drop(x + Math.cos(a) * .2, WATER + .03, z + Math.sin(a) * .2, Math.cos(a) * v, 1.1 + Math.random() * 2 * power, Math.sin(a) * v, .012 + Math.random() * .024); }
   }
-  update(dt, python, terrain) {
-    this.pond.update(dt, python, terrain); const q = python.snout, dived = python.sunk > .3, wet = terrain.height(q.x, q.z) < WATER - .1 && python.y[0] < WATER + .5, was = this.inside;
+  update(dt, python, terrain, guest) {
+    this.pond.update(dt, python, terrain, guest); const q = python.snout, dived = python.sunk > .3, wet = terrain.height(q.x, q.z) < WATER - .1 && python.y[0] < WATER + .5, was = this.inside;
     if (dived !== !!this.dived) { this.dived = dived; this.splash(q.x, q.z, dived ? .75 : .5, python.headYaw); } this.inside = wet ? 1 : 0;
     if (wet !== !!was && python.speed > .8) this.splash(q.x, q.z, clamp(python.speed / 7, .3, 1.15) * (wet ? 1 : .55), python.headYaw);
     if (wet && !dived && python.speed > 4.6 && (this.trail -= dt) < 0) { this.trail = .07; const e = Math.random() < .5 ? -1 : 1, a = python.headYaw + e * 1.1; this.drop(q.x, WATER + .02, q.z, Math.cos(a) * 1.1, .8 + Math.random() * .8, Math.sin(a) * 1.1, .010 + Math.random() * .012); }
