@@ -39,7 +39,7 @@ export interface Surroundings {
   /** Cars that are about: the traffic and the player's own. */
   vehicles(x: number, z: number, r: number): Solid[];
   /** Road kept free for vehicles pulling out. */
-  claims: Map<object, { since: number; moving: boolean }>;
+  claims: Map<object, { since: number; moving: boolean; own?: boolean }>;
   /** The player's cars, wherever they are parked. */
   cars(): Solid[];
   ground(x: number, z: number): number;
@@ -267,7 +267,7 @@ export class Shops extends Empire implements HudHost {
     const { save } = this;
     this.time += dt;
     this.vehicles = this.vehicles.filter(m => m.parent && m.parent.name !== 'traffic');
-    for (const [m, c] of this.around.claims) if (c.since > 90 || !this.vehicles.includes(m as THREE.Mesh)) this.around.claims.delete(m);
+    for (const [m, c] of this.around.claims) if (c.since > 90 || (!c.own && !this.vehicles.includes(m as THREE.Mesh))) this.around.claims.delete(m);
     this.tickTill(dt);
     this.tickDay(dt);
     if (this.held.clock !== undefined) save.clock = this.held.clock;

@@ -18,7 +18,7 @@ const WALK = 24, NEAR = 85;
 const COLORS = [0x3f6f86, 0xb5533f, 0xd8c08a, 0x5f7f58, 0x7a4a55, 0xe0dccf, 0x44525c, 0xc9883f];
 
 /** A line to drive or walk along, by distance. */
-class Track {
+export class Track {
   private at: number[] = [0]; readonly long: number;
   constructor(readonly points: P[]) { let n = 0; for (let i = 1; i < points.length; i++) this.at.push(n += Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z)); this.long = n; }
   point(d: number): P {

@@ -2,6 +2,7 @@
 // trees, woodland, benches and signposts. Nothing here has a position that ignores the roads.
 
 import { carParks } from './carparks';
+import { rescueStation } from './rescue';
 import { kerbs, type Kerbs } from './transit';
 import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
@@ -343,7 +344,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches); town.rand = shuffle('harbour');
   const port = harbour(town, statics, glow); green.perches.push(...port.perches);
   town.rand = shuffle('kerbs'); const curb = kerbs(town, statics, glow); green.perches.push(...curb.perches);
-  carParks(town, terrain.lots.parks, statics, glow);
+  carParks(town, terrain.lots.parks, statics, glow); rescueStation(town, terrain.lots.rescue, statics, glow);
   town.rand = shuffle('plazas'); squares(town);
   for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
   for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }

@@ -39,6 +39,7 @@ import { Access } from './access';
 import { Airport } from './airport';
 import { Railway } from './railway';
 import { CarParks } from './carparks';
+import { Rescue } from './rescue';
 import { Transit } from './transit';
 import { Merge } from './access';
 import { Port } from './port';
@@ -70,7 +71,7 @@ export class Valley {
   readonly map: CityMap;
   readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly hills: Hilllife; readonly sea: SeaSwim;
   private chars: CharacterRenderer; private items: ItemPool;
-  readonly shops: Shops; readonly hud: ValleyHud; readonly airport: Airport; readonly railway: Railway; readonly transit: Transit; readonly carparks: CarParks; readonly port: Port;
+  readonly shops: Shops; readonly hud: ValleyHud; readonly airport: Airport; readonly railway: Railway; readonly transit: Transit; readonly carparks: CarParks; readonly rescue: Rescue; readonly port: Port;
   private get audio() { return this.shops.audio; }
   save: Save;
   time = 0; clockFixed = false; weather: WeatherKind | undefined;
@@ -164,7 +165,10 @@ export class Valley {
       (x, z) => this.terrain.ground(x, z), this.scenery.solids, { mind: m => this.shops.mind(m), blocked: this.shops.vehicleBlocked });
     stage.scene.add(this.port.group);
     const wheels = (x: number, z: number, r: number) => [...this.shops.vehiclesNear(x, z, r), ...this.fleet.filter(c => Math.hypot(c.x - x, c.z - z) < r).map(c => c.box)];
-    this.carparks = new CarParks(p, this.net, this.traffic, this.terrain.lots.parks, new Merge(this.traffic, wheels), wheels, (x, z) => this.terrain.ground(x, z), !params.has('quiet'));
+    this.carparks = new CarParks(p, this.net, this.traffic, this.terrain.lots.parks, new Merge(this.traffic, wheels, true), wheels, (x, z) => this.terrain.ground(x, z), !params.has('quiet'));
+    const { stops, ranks } = this.scenery.kerbs, ways = [...this.terrain.lots.all, ...this.terrain.lots.parks, this.terrain.lots.home, this.terrain.lots.rescue].filter(l => l.kind !== 'walk').map(l => ({ x: l.x, z: l.z }));
+    this.rescue = new Rescue(this.terrain.lots.rescue, p, this.net, this.traffic, new Merge(this.traffic, wheels, true), wheels, (x, z) => this.terrain.ground(x, z), [...stops.map(k => k.board), ...ranks.map(k => k.board), ...ways], (t, s) => this.say(t, s), !params.has('quiet'));
+    stage.scene.add(this.rescue.group);
     this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
     if (this.clockFixed) this.shops.held.clock = this.save.clock;
     this.stock();
@@ -272,6 +276,7 @@ export class Valley {
     const { stops, ranks } = this.scenery.kerbs;
     for (const k of ranks) out.unshift({ kind: 'taxi', x: k.board.x, z: k.board.z, color: '#e3ad2d' });
     for (const k of this.terrain.lots.parks) out.unshift({ kind: 'park', x: k.x, z: k.z, color: '#2f5f86', label: k.name });
+    const fire = this.terrain.lots.rescue; out.unshift({ kind: 'rescue', x: fire.x, z: fire.z, color: '#b8402f', label: 'Valley Rescue' });
     for (const k of stops) out.unshift({ kind: 'stop', x: k.board.x, z: k.board.z, color: '#2f7f7a', label: k.name });
     if (g) out.push({ kind: 'goal', x: g.x, z: g.z, color: '#ef5b45' });
     out.push({ kind: 'player', x: me.x, z: me.z, rot: p.rot, color: '#2b2d42' });
@@ -392,7 +397,7 @@ export class Valley {
     const here = this.spot;
     this.people[0].x = p.x; this.people[0].z = p.z; this.people[0].r = p.carSeat ? 0 : 0.42;
     this.traffic.update(dt, p.carSeat || this.carried ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(here.x, here.z, 90)], here.x, here.z, this.time);
-    this.carparks.update(dt); this.transit.update(dt, stage.night);
+    this.carparks.update(dt); this.rescue.update(dt, this.time, stage.night); this.transit.update(dt, stage.night);
     this.shops.tick(dt); this.save.clock = this.shops.save.clock;
     this.airport.update(dt, this.time);
     this.port.update(dt); this.railway.update(dt, this.shops.seconds, stage.chase ? stage.camera.position : undefined);
@@ -427,7 +432,7 @@ export class Valley {
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
     this.airport.draw(this.time);
-    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); }
+    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.listen(wet);
     shops.draw(dt);
     chars.end();
@@ -446,6 +451,7 @@ export class Valley {
   private listen(wet: boolean) {
     const { x, y, z } = this.player, buzz = this.airport.buzz;
     if (this.airport.holiday.abroad) { this.audio.surf(0.6, this.stage.night < 0.4 && !wet); return; }
+    const call = this.rescue.heard(x, z); if (call.loud) this.audio.siren(call.loud, call.coming);
     if (x > 120) this.audio.aircraft(this.airport.roar());
     if (buzz) this.audio.propeller(1 - Math.hypot(buzz.x - x, buzz.y - y, buzz.z - z) / 105);
     this.audio.train(this.railway.sound()); { const c = this.port.sound(); this.audio.crane(c.near, c.landed); }

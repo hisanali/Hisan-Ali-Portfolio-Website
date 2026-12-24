@@ -302,6 +302,8 @@ export const CAR_PARKS: CarParkPlan[] = [
   { id: 'park-beach', name: 'Palm Beach car park', road: 'corniche-b', at: 24, side: 1, bays: 5, style: 'dune' },
   { id: 'park-harbour', name: 'Harbour car park', road: 'corniche-e', at: 45, side: 1, bays: 4, style: 'dune' },
 ];
+/** Valley Rescue: the fire engine, the ambulance and the police car stand here nose out, ready to go. */
+export const RESCUE: Extract<LotPlan, { road: string }> = { id: 'rescue', road: 'port-n', at: 38, side: 1 };
 export const LOTS: LotPlan[] = [
   // Downtown
   { id: 'burger', road: 'harbour-n', at: 28, side: 1 },

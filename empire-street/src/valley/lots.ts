@@ -9,7 +9,7 @@ import type { BusinessDef } from '../config/types';
 import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
 import { disposeObject } from '../gfx/builder';
-import { CAR_PARKS, HOME_PLOT, LOTS, PLAZAS, type CarParkPlan, type LotPlan } from './plan';
+import { CAR_PARKS, RESCUE, HOME_PLOT, LOTS, PLAZAS, type CarParkPlan, type LotPlan } from './plan';
 import type { Edge, Network } from './network';
 import type { Shell } from '../world/shell';
 import type { Site } from '../world/site';
@@ -263,12 +263,50 @@ export class CarPark extends Plot {
   along(x: number) { return this.at + this.dir * x; }
 }
 
+/** The rescue station: three bays side by side, a crew room, and one wide forecourt open to the road. */
+export class RescuePlot extends Plot {
+  /** Middle of each bay, and where in it a vehicle stands. */
+  readonly bays = [-5.8, -1.7, 2.4]; readonly deep = -6.1;
+  /** The face of the building, and the line the vehicles turn on when they back in. */
+  readonly face = -3.1; readonly swing = 4.2;
+  readonly at: number;
+  constructor(plan: Extract<LotPlan, { road: string }>, net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number) {
+    super(plan.id, plan, { a: -10.4, b: 10.4, depth: 0, kind: 'yard', rect: { x0: -10.4, x1: 10.4, z0: -11.4, z1: 0 }, setback: 2.3 }, net, level, ground);
+    this.at = plan.at; this.net = net;
+  }
+  private net: Network;
+  /** A point of the near lane beside `x`, in the plot's own frame. */
+  private lane(x: number) { return this.place.toLocal(this.net.frame(this.edge!, this.at + this.dir * x, -this.dir * this.edge!.spec.lane)); }
+  /** Straight out of a bay and round into the near lane in one sweep. */
+  out(bay: number) {
+    const x = this.bays[bay], R = 6.4, end = this.lane(x + R), out = [{ x, z: this.deep }], z = end.z - R;
+    for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; out.push({ x: x + (end.x - x) * (1 - Math.cos(a)), z: z + R * Math.sin(a) }); }
+    out.push(this.lane(x + R + 1.4)); return out;
+  }
+  /** Off the road and along the front of the building until the vehicle is past its bay. */
+  in(bay: number) {
+    const stop = this.bays[bay] + this.swing, long = 11.6;
+    return Array.from({ length: 25 }, (_, i) => { const t = i / 24, x = stop - long * (1 - t), p = this.lane(x), w = 0.5 - 0.5 * Math.cos(Math.PI * t); return { x: p.x + (x - p.x) * w, z: p.z * (1 - w) }; });
+  }
+  /** Backwards into the bay. */
+  back(bay: number) {
+    const x = this.bays[bay], R = this.swing, out: { x: number; z: number }[] = [];
+    for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; out.push({ x: x + R * (1 - Math.sin(a)), z: -R * (1 - Math.cos(a)) }); }
+    out.push({ x, z: this.deep }); return out;
+  }
+  /** Where along the road a vehicle leaves the lane for its bay, and where it is back in the lane. */
+  gateIn(bay: number) { return this.at + this.dir * (this.bays[bay] + this.swing - 11.6); }
+  gateOut(bay: number) { return this.at + this.dir * (this.bays[bay] + 7.8); }
+  openings(): [number, number][] { return [[-15.6, 9.6]]; }
+}
+
 /** Every lot in the city. */
 export class Lots {
   readonly all: Lot[];
   readonly home: HomePlot;
   readonly parks: CarPark[];
-  /** All levelled ground: the shops', the player's and the car parks. */
+  readonly rescue: RescuePlot;
+  /** All levelled ground: the shops', the player's, the car parks and the rescue station. */
   readonly plots: Plot[];
   private byId = new Map<string, Lot>();
   constructor(net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number, plans: LotPlan[] = LOTS) {
@@ -276,7 +314,8 @@ export class Lots {
     for (const l of this.all) this.byId.set(l.id, l);
     this.home = new HomePlot(HOME_PLOT, net, level, ground);
     this.parks = CAR_PARKS.map(p => new CarPark(p, net, level, ground));
-    this.plots = [...this.all, this.home, ...this.parks];
+    this.rescue = new RescuePlot(RESCUE, net, level, ground);
+    this.plots = [...this.all, this.home, ...this.parks, this.rescue];
   }
   get(id: string) { return this.byId.get(id); }
   distance(x: number, z: number) { let d = 99; for (const l of this.plots) d = Math.min(d, l.distance(x, z)); return d; }
