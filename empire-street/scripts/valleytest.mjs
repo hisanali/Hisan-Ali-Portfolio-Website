@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -298,7 +298,8 @@ try {
         traffic.cars.forEach((c, i) => {
           const l = last.get(c) ?? [c.x, c.z, c.rot]; last.set(c, [c.x, c.z, c.rot]); for (const k of last.keys()) if (!traffic.cars.includes(k)) last.delete(k); if (c.halted) return; let move = Math.hypot(c.x - l[0], c.z - l[1]); if (move > 0.5 && traffic.hidden(l[0], l[1]) && traffic.hidden(c.x, c.z)) return; jump = Math.max(jump, move); far += move; if (c.v > 0.3) moving++; n++;
           spin = Math.max(spin, Math.abs(Math.atan2(Math.sin(c.rot - l[2]), Math.cos(c.rot - l[2]))));
-          if (c.waited > 45) jams.set(c.id, `${c.kind} ${c.id} on ${c.edge.key}, ${Math.round(c.waited)} s, ${c.x | 0},${c.z | 0}`);
+          // A taxi drawn in behind another at its rank is only waiting its turn.
+          if (c.waited > 45 && !(c.role === 'taxi' && c.shift < -1.5)) jams.set(c.id, `${c.kind} ${c.id} on ${c.edge.key}, ${Math.round(c.waited)} s, ${c.x | 0},${c.z | 0}`);
           if (t % 6 === 0) {
             for (let k = i + 1; k < traffic.cars.length; k++) { const o = traffic.cars[k]; if (Math.abs(o.x - c.x) < 6 && Math.abs(o.z - c.z) < 6 && Math.abs(o.y - c.y) < 2) { const d = deep(c.box, o.box); if (d > 0.12) { const key = c.id + '-' + o.id, was = hits.get(key); if (!was || d > was.d) hits.set(key, { d, n: (was?.n ?? 0) + 1, at: `${c.kind} ${c.turn ? 'turning' : c.edge.key} and ${o.kind} ${o.turn ? 'turning' : o.edge.key} at ${c.x | 0},${c.z | 0}` }); else was.n++; } } }
             // Its corners, not its centre: the invisible seam between a road and a junction also counts as an edge.
@@ -1009,14 +1010,14 @@ try {
     check(meet.met > 7 && meet.passed >= meet.met - 2 && meet.least > 0.45, `${meet.passed} of ${meet.met} find their way round somebody standing in front of them, no closer than ${meet.least.toFixed(2)} m`);
 
     const kerb = await page.evaluate(() => {
-      const v = __valley, T = v.traffic, e = v.net.edge('market-d'), s = e.t0 + 2.6, out = { cars: 0, stopped: 0, on: 0 }; v.life.update = () => { T.waiting.length = 0; T.waiting.push({ edge: e, s: e.t1 - 2.6, since: 2 }, { edge: e, s, since: 2 }); };
+      const v = __valley, T = v.traffic, e = v.net.edge('market-d'), s = e.t0 + 2.6, out = { cars: 0, stopped: 0, on: 0, who: new Set() }; v.life.update = () => { T.waiting.length = 0; T.waiting.push({ edge: e, s: e.t1 - 2.6, since: 2 }, { edge: e, s, since: 2 }); };
       put(40, 60); const seen = new Set();
       for (let i = 0; i < 90 * 30; i++) {
-        v.advance(1 / 30); for (const c of T.cars) if (c.edge === e && !c.turn && !c.siren) { seen.add(c.id); { const z = c.dir > 0 ? e.t1 - 2.6 : s; const gap = (z - c.s) * c.dir - c.length; if (c.v < 0.1 && c.waited > 0.5 && gap > 0 && gap < 4) out.stopped = Math.max(out.stopped, 1); if (c.v < 0.05 && c.waited > 1 && c.waited < 12 && Math.abs(z - c.s) < c.length + 0.9) out.on++; } }
+        v.advance(1 / 30); for (const c of T.cars) if (c.edge === e && !c.turn && !c.siren) { seen.add(c.id); { const z = c.dir > 0 ? e.t1 - 2.6 : s; const gap = (z - c.s) * c.dir - c.length; if (c.v < 0.1 && c.waited > 0.5 && gap > 0 && gap < 4) out.stopped = Math.max(out.stopped, 1); if (c.v < 0.05 && c.waited > 1 && c.waited < 12 && Math.abs(z - c.s) < c.length + 0.9) { out.on++; out.who.add(`${T.cars.some(o => o.siren && Math.hypot(o.x - c.x, o.z - c.z) < 60) ? 'with a call near, ' : ''}${T.hold.get(c.next.junction)?.some(h => h.car === c) ? 'its turn, ' : 'not its turn, '}${c.kind} ${c.id} ${(z - c.s).toFixed(1)} from the middle of it behind ${c.by?.edge ? `${c.by.kind} ${c.by.turn ? 'turning' : `${(c.by.s - c.s).toFixed(1)} m on`}` : typeof c.by}`); } } }
       }
-      out.cars = seen.size; return out;
+      out.cars = seen.size; out.who = [...out.who].slice(0, 6); return out;
     });
-    check(kerb.cars > 3 && kerb.stopped && kerb.on < 60, `drivers stop short of a crossing for whoever is waiting at it (${kerb.cars} came by, ${(kerb.on / 30).toFixed(1)} s spent queueing on top of one)`);
+    check(kerb.cars > 3 && kerb.stopped && kerb.on < 60, `drivers stop short of a crossing for whoever is waiting at it (${kerb.cars} came by, ${(kerb.on / 30).toFixed(1)} s spent queueing on top of one) ${kerb.on < 60 ? '' : kerb.who.join('; ')}`);
     await page.close();
 
     // Money comes in from a shop nobody is near as it does from one next door.
@@ -1031,6 +1032,49 @@ try {
     check(far.near > 0 && far.far > far.near * 0.3 && far.far < far.near * 3 && !far.live, `with a manager the bakery takes ${Math.round(far.near)} with the player outside and ${Math.round(far.far)} with the player at the airport`);
     check(far.till > 0, `without one its staff keep ${Math.round(far.till)} in the till for later (every shop open: ${far.ms.toFixed(1)} ms a step)`);
     await shop.close();
+  }
+
+  if (want('air')) {
+    console.log('Weather, wind and light');
+    // No fixed time of day here: each step of the test says what hour it is.
+    const page = await open('&quiet&own=all'); await page.evaluate(steer);
+    const r = await page.evaluate(async () => {
+      const v = __valley, { air } = await import('/src/valley/air.ts'), out = { blow: {}, sound: {}, smoke: [], mist: {} }, heard = { crickets: 0 };
+      Object.assign(v.audio, { weather: l => { heard.bed = { ...l }; }, crickets: () => { heard.crickets++; } });
+      const set = (hour, sky) => { v.shops.save.clock = v.save.clock = hour / 24; v.weather = sky; };
+      // Time passes for the weather while the clock stands still.
+      const R = v.stage.renderer, real = R.render.bind(R); R.render = () => {};
+      const pass = (s, hour, sky, step = 0.5) => { for (let i = 0; i < s / step; i++) { set(hour, sky); v.advance(1 / 30); set(hour, sky); v.draw(step, 33); }
+        // Really drawn once for each kind of weather, so that a shader that doesn't compile is found.
+        R.render = real; v.draw(0.03, 33); R.render = () => {}; };
+      const lamp = () => { const l = v.stage.scene.getObjectByName('city smoke').geometry.getAttribute('position'), n = v.adrift.near; const per = l.count / v.adrift.count.flues; let low = 0, high = 0, n0 = 0; for (let i = 0; i < l.count; i++) { const f = n[Math.floor(i / per)]; if (!f || l.getY(i) < -20) continue; n0++; const d = l.getY(i) - f.y; if (d < -0.15) low++; high = Math.max(high, d); } return { puffs: n0, low, high: +high.toFixed(1) }; };
+      put(87, 41);
+      for (const sky of ['heat', 'sunny', 'cloudy', 'rain', 'squall']) { pass(30, 13, sky); let sum = 0; for (let i = 0; i < 60; i++) { pass(1, 13, sky); sum += air.wind.value; } out.blow[sky] = +(sum / 60).toFixed(2); out.sound[sky] = heard.bed.rain; if (sky === 'squall') out.wet = +air.wet.value.toFixed(2); }
+      // Rain over and the sun low: a rainbow, for a while.
+      pass(20, 17, 'rain'); const during = v.adrift.shown.bow; let bow = 0; for (let i = 0; i < 20; i++) { pass(2, 17, 'sunny'); if (v.adrift.shown.bow) bow++; } pass(120, 17, 'sunny'); out.bow = [during, bow > 0, v.adrift.shown.bow];
+      for (const h of [2, 6.5, 13, 20]) { pass(60, h, 'sunny'); out.mist[h] = +(v.air.lying * 1000).toFixed(1); }
+      // Chimneys on both sides of the river, at breakfast and at noon.
+      for (const [x, z] of [[-196, -60], [38, 84], [161, -114]]) { put(x, z); pass(4, 7.3, 'sunny'); out.smoke.push(lamp()); }
+      pass(3, 13, 'sunny'); out.noon = v.adrift.shown.smoke;
+      // Leaves in the park, more of them in a wind; none on the beach.
+      put(14, -34); pass(30, 13, 'heat', 0.1); const calm = v.adrift.shown.leaves; pass(30, 13, 'cloudy', 0.1); out.leaves = [calm, v.adrift.shown.leaves]; put(-150, 196); pass(2, 13, 'cloudy', 0.1); out.leaves.push(v.adrift.shown.leaves);
+      put(14, -34); pass(3, 22, 'sunny'); const night = v.adrift.shown.flies, song = heard.crickets; pass(3, 13, 'sunny'); const noon = v.adrift.shown.flies; pass(20, 22, 'rain'); out.flies = [night, noon, v.adrift.shown.flies]; out.crickets = [song > 0, heard.crickets];
+      // A quieter outside behind a shop's walls.
+      put(87, 41); pass(20, 13, 'rain'); const open = heard.bed.rain; const site = v.shops.sites.find(s => s.def.id === 'electronics') ?? v.shops.sites[0], c = site.place.toWorld({ x: (site.x0 + site.x1) / 2, z: -2.2 }); put(c.x, c.z); v.player.y = site.floor ?? v.player.y; pass(3, 13, 'rain'); out.indoors = { within: v.shops.within?.def.id, open, in: heard.bed.rain, dry: air.dryHalf.value.x > 1 && Math.hypot(air.dry.value.x - c.x, air.dry.value.y - c.z) < 12 };
+      // Snow settles in winter and thaws after it; nobody hears a cricket.
+      put(87, 41); pass(4, 13, 'sunny'); const bare = air.snow.value; pass(60, 13, 'snow'); const white = air.snow.value; heard.crickets = 0; pass(6, 22, 'snow'); const quiet = heard.crickets; v.weather = undefined; pass(90, 13, 'sunny'); out.snow = [bare, +white.toFixed(2), +air.snow.value.toFixed(2), quiet];
+      return out;
+    });
+    const b = r.blow; check(b.heat < b.sunny && b.sunny < b.cloudy && b.cloudy < b.rain && b.rain < b.squall, `it blows harder from heat to squall ${JSON.stringify(b)}`);
+    check(r.wet > 0.7 && r.sound.squall > 0 && r.sound.rain > 0 && r.sound.sunny === 0, `rain wets the streets (${r.wet}) and is heard`);
+    check(r.bow.join() === 'false,true,false', `a rainbow comes after the rain, not in it, and fades ${r.bow}`);
+    check(r.mist[6.5] > r.mist[13] * 5 && r.mist[20] > r.mist[13] && r.mist[6.5] > r.mist[20], `mist lies over the low ground at dawn, thins by noon and comes back a little at dusk ${JSON.stringify(r.mist)}`);
+    check(r.smoke.every(s => s.puffs > 20 && !s.low && s.high > 3 && s.high < 8) && r.noon === 0, `chimneys smoke upwards at breakfast on both sides of the city and not at noon ${JSON.stringify(r.smoke)}`);
+    check(r.leaves[0] > 0 && r.leaves[1] > r.leaves[0] && r.leaves[2] === 0, `leaves fall in the park, more in a wind, and none on the beach ${r.leaves}`);
+    check(r.flies[0] > 5 && !r.flies[1] && !r.flies[2] && r.crickets[0], `fireflies over the pond on a dry night only, with crickets ${r.flies}`);
+    check(r.indoors.within && r.indoors.in < r.indoors.open * 0.5 && r.indoors.dry, `inside a shop the rain is muffled and the floor stays dry ${JSON.stringify(r.indoors)}`);
+    check(r.snow[0] < 0.02 && r.snow[1] > 0.9 && r.snow[2] < 0.05 && r.snow[3] === 0, `snow settles and thaws ${r.snow}`);
+    await page.close();
   }
 
   if (want('save')) {

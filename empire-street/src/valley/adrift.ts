@@ -9,7 +9,7 @@ import { coastZ, type Terrain } from './terrain';
 import type { Solids } from './solids';
 
 export interface Flue { x: number; y: number; z: number }
-const PUFFS = 8, LEAVES = [0xc98a3c, 0xb8602f, 0xd9b04c, 0x8f9a45, 0xf2c3cf, 0xf6dfe4];
+const PUFFS = 11, LEAVES = [0xc98a3c, 0xb8602f, 0xd9b04c, 0x8f9a45, 0xf2c3cf, 0xf6dfe4];
 
 const dot = (inner: string, outer: string) => {
   const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!, r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -33,8 +33,8 @@ export class Adrift {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
       const o = new THREE.Points(g, new THREE.PointsMaterial({ transparent: true, depthWrite: false, ...p })); o.frustumCulled = false; o.visible = false; o.name = name; this.group.add(o); return o;
     };
-    this.smoke = points(count.flues * PUFFS, { color: 0xcfcbc4, size: 1.35, opacity: 0.2, map: dot('rgba(255,255,255,.7)', 'rgba(255,255,255,.35)') }, 'city smoke');
-    this.flies = points(count.flies, { color: 0xf3f08a, size: 0.2, map: dot('rgba(255,255,255,1)', 'rgba(255,255,255,.5)'), blending: THREE.AdditiveBlending }, 'river fireflies');
+    this.smoke = points(count.flues * PUFFS, { color: 0xf1ece4, size: 2.3, opacity: 0.62, alphaTest: 0.004, map: dot('rgba(255,255,255,.8)', 'rgba(255,255,255,.45)') }, 'city smoke');
+    this.flies = points(count.flies, { color: 0xf3f08a, size: 0.3, map: dot('rgba(255,255,255,1)', 'rgba(255,255,255,.5)'), blending: THREE.AdditiveBlending }, 'river fireflies');
     // One leaf, folded a little along its rib so that it catches the light as it turns.
     const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.1, 0.055, 0.02, 0, 0, 0, 0.1, 0, 0, -0.1, 0, 0, 0.1, -0.055, 0.02, 0], 3)); leaf.computeVertexNormals();
     this.leaves = new THREE.InstancedMesh(leaf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), count.leaves); this.leaves.frustumCulled = false; this.leaves.name = 'leaves on the wind';
@@ -58,10 +58,11 @@ export class Adrift {
     this.glades = []; this.shade = [];
     for (let i = Math.floor((x - 44) / 5); i * 5 < x + 44; i++) for (let j = Math.floor((z - 44) / 5); j * 5 < z + 44; j++) {
       const px = (i + hash(i, j, 1)) * 5, pz = (j + hash(i, j, 2)) * 5, pond = pondAt(px, pz);
-      if (z > -150 && (riverAt(px, pz).d < 9 && riverAt(px, pz).d > -2 || Math.abs(pond) < 7 && Math.hypot(px - POND.x, pz - POND.z) < 60) && pz < coastZ(px) - 20) this.glades.push({ x: px, y: Math.max(this.terrain.ground(px, pz), 0.5) + 0.5 + 1.2 * hash(i, j, 3), z: pz });
+      if (z > -150 && (riverAt(px, pz).d < 9 && riverAt(px, pz).d > -2 || Math.abs(pond) < 7 && Math.hypot(px - POND.x, pz - POND.z) < 60) && pz < coastZ(px) - 20) this.glades.push({ x: px, y: Math.max(this.terrain.ground(px, pz), this.terrain.water(px, pz)) + 0.5 + 1.2 * hash(i, j, 3), z: pz });
       if (hash(i, j, 4) < 0.42 && (pz < -72 || px > -60 && px < 60 && pz < 34) && Math.hypot(px - x, pz - z) > 11) {
         // A beam wants trunks round it and a clear floor to fall on.
-        const trunks = this.solids.near(px, pz, 7).filter(o => o.hw < 0.9 && Math.abs(o.hw - o.hd) < 0.05 && Math.hypot(o.x - px, o.z - pz) < 7).length;
+        const round = this.solids.near(px, pz, 7), walls = round.some(o => Math.max(o.hw, o.hd) > 1.6);
+        const trunks = walls ? 0 : round.filter(o => o.hw < 0.9 && Math.abs(o.hw - o.hd) < 0.05 && Math.hypot(o.x - px, o.z - pz) < 7).length;
         if (trunks >= 3) this.shade.push({ x: px, y: this.terrain.ground(px, pz), z: pz, w: 0.8 + 1.6 * hash(i, j, 5) });
       }
     }
@@ -77,8 +78,8 @@ export class Adrift {
     this.smoke.visible = lit > 0.05 && this.near.length > 0 && s.outside;
     if (this.smoke.visible) {
       const q = this.smoke.geometry.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < q.count; i++) { const f = this.near[Math.floor(i / PUFFS)], k = (t * 0.085 + (i % PUFFS) / PUFFS + (f ? f.x * 0.37 : 0)) % 1; if (f && Math.floor(i / PUFFS) < this.near.length * lit + 0.5) q.setXYZ(i, f.x + k * k * (1 + 8 * wind) + 0.2 * Math.sin(t * 0.8 + i) * k, f.y + k * (4.6 - 3 * wind), f.z - k * (0.4 + 2 * wind)); else q.setXYZ(i, 0, -60, 0); }
-      q.needsUpdate = true; (this.smoke.material as THREE.PointsMaterial).opacity = 0.2 - 0.07 * s.night;
+      for (let i = 0; i < q.count; i++) { const f = this.near[Math.floor(i / PUFFS)], k = (t * 0.085 + (i % PUFFS) / PUFFS + (f ? Math.abs(f.x) * 0.37 : 0)) % 1; if (f && Math.floor(i / PUFFS) < this.near.length * lit + 0.5) q.setXYZ(i, f.x + k * k * (1 + 8 * wind) + 0.2 * Math.sin(t * 0.8 + i) * k, f.y + k * (6.4 - 4 * wind), f.z - k * (0.4 + 2 * wind)); else q.setXYZ(i, 0, -60, 0); }
+      q.needsUpdate = true; (this.smoke.material as THREE.PointsMaterial).opacity = (0.62 - 0.3 * s.night) * Math.min(1, lit * 1.6);
     }
     this.flies.visible = !s.winter && !s.wet && s.outside && s.night > 0.35 && (h > 17 && h < 23.8 || h < 1) && this.glades.length > 0;
     if (this.flies.visible) {
@@ -101,7 +102,8 @@ export class Adrift {
     if (this.bow.visible) { this.bow.position.copy(s.camera.position).addScaledVector(s.sun, -1); this.bow.lookAt(s.camera.position); (this.bow.material as THREE.ShaderMaterial).uniforms.much.value = 0.3 * a.bow; this.bow.updateMatrixWorld(); }
   }
 
-  private drop(t: number, dt: number, p: { x: number; y: number; z: number }, s: { wet: boolean; outside: boolean; winter: boolean }, wind: number) {
+  private drop(t: number, dt: number, p: { x: number; y: number; z: number }, s: { wet: boolean; outside: boolean; winter: boolean; camera: THREE.Camera }, wind: number) {
+    const eye = s.camera.position;
     const shore = p.z - coastZ(p.x) > -34, many = !s.outside || shore || s.winter ? 0 : Math.round(this.count.leaves * Math.min(1, 0.18 + wind * 1.25)), step = Math.min(dt, 0.1), o = this.o;
     this.leaves.visible = s.outside && !shore;
     if (!this.leaves.visible) return;
@@ -121,7 +123,7 @@ export class Adrift {
         // On the ground a gust sends it skipping along again.
         else { l.rest += step; l.y = l.ground + 0.03; if (g > 0.42) { l.x += 2.4 * g * step; l.z -= 0.8 * g * step; l.spin += 6 * g * step; const y = this.terrain.ground(l.x, l.z); if (Math.abs(y - l.ground) < 0.4) l.ground = y; } }
       }
-      const flat = l.y <= l.ground + 0.05; o.position.set(l.x, l.y, l.z); o.rotation.set(flat ? 0 : l.spin * 1.3, l.spin, flat ? 0 : Math.sin(l.spin) * 0.8); o.scale.setScalar(l.s); o.updateMatrix(); this.leaves.setMatrixAt(i, o.matrix);
+      const flat = l.y <= l.ground + 0.05; o.position.set(l.x, l.y, l.z); o.rotation.set(flat ? 0 : l.spin * 1.3, l.spin, flat ? 0 : Math.sin(l.spin) * 0.8); o.scale.setScalar(Math.hypot(l.x - eye.x, l.y - eye.y, l.z - eye.z) < 3.4 ? 0 : l.s); o.updateMatrix(); this.leaves.setMatrixAt(i, o.matrix);
     }
     this.leaves.instanceMatrix.needsUpdate = true;
   }
