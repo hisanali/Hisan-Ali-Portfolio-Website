@@ -18,7 +18,8 @@ vec2 wScale(vec2 uv) { vec2 g = uv * 8., mid = g; float best = -9.;
 // How far inside a tear a point is; below zero, how far outside. x runs round the body, y along it; rows is how far to either side the teeth stood.
 float wTear(vec2 p, vec2 seed, float grow, float rows) {
   p += (vec2(wNoise(p * 9. + seed), wNoise(p * 9. + seed + 31.)) - .5) * .040 + (vec2(wNoise(p * 31. + seed), wNoise(p * 31. + seed + 17.)) - .5) * .018; float best = -9.;
-  for (int k = 0; k < 2; k++) { float side = k == 0 ? -1. : 1., c = floor(p.x / .128 + .5); // one hole for every tooth, and from most of them a rip the way the head was thrown
+  for (int k = 0; k < 2; k++) { if (rows < 0.) { float f = k == 0 ? -.33 : .33; for (int j = 0; j < 4; j++) { float a = wHash(vec2(float(j) + 3., f * 9.) + seed); vec2 q = p - (j == 3 ? vec2(.24, f) : vec2(-.25 + .05 * abs(float(j) - 1.), f + (float(j) - 1.) * .15)); float t = clamp(-q.x * (j == 3 ? 1. : -1.) / .07, 0., 1.); best = max(best, mix(.020, .031, a) * (1. - .75 * t) - length(q - vec2((j == 3 ? -1. : 1.) * t * .07 * grow, 0.))); } continue; } // claws: three in front, one behind, for each foot
+    float side = k == 0 ? -1. : 1., c = floor(p.x / .128 + .5); // one hole for every tooth, and from most of them a rip the way the head was thrown
     for (int j = -1; j <= 1; j++) { float id = c + float(j), a = wHash(vec2(id + 9., side * 5.) + seed), b = wHash(vec2(id * 1.7 + 3., side) + seed), d = wHash(vec2(id * 2.3, side * 3.) + seed); if (abs(id) > 5. || a < .06) continue;
       vec2 from = vec2((id + (a - .5) * .42) * .128, side * rows * (1. - .16 * (id / 5.)) + (b - .5) * .045), way = vec2((a - .5) * .10, (d > .42 ? side : -side) * (.03 + .30 * b * b * b + .05 * a)) * grow; float big = mix(.013, .032, d * d) * (1. - .35 * abs(id) / 5.), t = clamp(dot(p - from, way) / dot(way, way), 0., 1.);
       best = max(best, big * (1. - .82 * t) - length(p - from - way * t)); } }
@@ -79,7 +80,8 @@ export class Blood {
   }
   dispose() { this.scene.remove(this.group); for (const m of [this.haze, this.stain, this.fall]) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } wounds.uWound.value.forEach((v) => v.set(0, 0, 0, 0)); }
   // A new wound at arc `s`, opened from the side `side` (-1 or 1, which flank).
-  open(s, side, r, power, rows = .3) { if (this.list.length === WOUNDS) this.list.shift(); const w = { s, around: 2.5 + side * .55, r, power, rows: clamp(rows * .45 / r, .16, .5), t: 0, film: 0, next: 0, run: 0 }; this.list.push(w); return w; }
+  // Rows below zero are the marks of two clawed feet instead of teeth.
+  open(s, side, r, power, rows = .3) { if (this.list.length === WOUNDS) this.list.shift(); const w = { s, around: 2.5 + side * .55, r, power, rows: rows < 0 ? -1 : clamp(rows * .45 / r, .16, .5), t: 0, film: 0, next: 0, run: 0 }; this.list.push(w); return w; }
   puff(x, y, z, size, dense, life, vx = 0, vy = 0, vz = 0) { const p = this.puffs[this.at = (this.at + 1) % PUFFS]; Object.assign(p, { x, y, z, size, dense, life, t: 0, vx, vy, vz, id: Math.random() }); }
   mark(x, z, size, way = 0, long = 1) { const T = this.terrain; if (T.height(x, z) < WATER + .02) return; Object.assign(this.spots[this.spot = (this.spot + 1) % SPOTS], { x, z, size, way, long, life: 70, t: 0, id: Math.random() }); }
   drip(x, y, z, vx = 0, vy = 0, vz = 0, size = .014 + Math.random() * .012) { Object.assign(this.drops[this.drop = (this.drop + 1) % DROPS], { x, y, z, vx, vy, vz, size, on: true }); }

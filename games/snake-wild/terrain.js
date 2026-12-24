@@ -225,9 +225,10 @@ export function buildGround(terrain, tex) {
   const uv = g.attributes.uv; for (let i = 0; i < G * G; i++) uv.setXY(i, p.getX(i) / 7.5, p.getZ(i) / 7.5);
   const m = new THREE.MeshStandardMaterial({ map: tex.ground_d, normalMap: tex.ground_n, roughness: .96, normalScale: new THREE.Vector2(1, 1) });
   jungle(m, {
-    tag: 'ground', uniforms: mossUniforms(tex),
+    tag: 'ground', uniforms: { ...mossUniforms(tex), uTracks: shared.uTracks, uTracksAt: shared.uTracksAt },
     vertexHead: 'attribute vec3 aMix; varying vec3 vMix;', vertex: 'vMix = aMix;',
-    fragmentHead: 'uniform sampler2D uMoss, uMossN; varying vec3 vMix; float jMoss; vec2 jBend;',
+    fragmentHead: /* glsl */`uniform sampler2D uMoss, uMossN, uTracks; uniform vec4 uTracksAt; varying vec3 vMix; float jMoss, jSoft; vec2 jBend, jLean; vec3 jMark;
+      vec3 jTracks(vec2 p) { return texture2D(uTracks, (p - uTracksAt.xy) / uTracksAt.z + .5).rgb; }`,
     color: /* glsl */`{
       // Seen through moving water the stream bed shifts and shivers.
       vec3 jw = jWorld(); float under = clamp(${WATER} - jw.y, 0., .9); jBend = (jSwell(jw.xz) * .05 + jPond(jw.xz).xy * .55) * under / 7.5; vec2 jUv = vMapUv + jBend; diffuseColor.rgb = texture2D(map, jUv).rgb;
@@ -241,9 +242,15 @@ export function buildGround(terrain, tex) {
         for (int n = 0; n < 2; n++) { vec2 q = u * (n == 0 ? 2.6 : 5.2) + float(n) * 9.1, c = floor(q), at = vec2(0.); float d = 9.; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 k = c + vec2(float(i), float(j)), o = k + .5 + (vec2(jHash(k), jHash(k + 7.3)) - .5) * .7 - q; float e = dot(o, o) / (.55 + .6 * jHash(k + 3.1)); if (e < d) { d = e; at = k; } }
           float r = sqrt(d), h = jHash(at + 1.7), on = step(jHash(at + 5.), n == 0 ? .3 + .4 * gap : .75); vec3 stone = mix(mix(vec3(.075, .075, .07), vec3(.27, .22, .155), h * h), vec3(.13, .16, .13), step(.7, h) * .7) * (.55 + .75 * smoothstep(.47, .05, length(q - at - .5 - (vec2(jHash(at), jHash(at + 7.3)) - .5) * .7 - vec2(.10, .12)))) * (.85 + .3 * jCloud(u * 9.)); bed = mix(bed * mix(1., .55, on * smoothstep(.62, .46, r)), stone, on * smoothstep(.47, .42, r)); }
         diffuseColor.rgb = mix(diffuseColor.rgb * vMix.z * mix(1., .62, vMix.y), bed, pool); jMoss *= 1. - pool; }
-      else diffuseColor.rgb *= vMix.z * mix(1., .62, vMix.y); }`,
-    rough: 'roughnessFactor = mix(roughnessFactor, .42, vMix.y);',
-    normal: 'normal = normalize(tbn * (mix(texture2D(normalMap, vNormalMapUv + jBend).xyz, texture2D(uMossN, (vNormalMapUv + jBend) * 2.1).xyz, jMoss) * 2. - 1.));'
+      else diffuseColor.rgb *= vMix.z * mix(1., .62, vMix.y);
+      // Footprints and trails: deep in the mud by the water, shallower on dry soil, only a flattening in moss.
+      jMark = vec3(0.); jLean = vec2(0.); jSoft = 0.; vec2 at = abs(jw.xz - uTracksAt.xy) / uTracksAt.z; float in1 = uTracksAt.w > 0. ? smoothstep(.5, .44, max(at.x, at.y)) * smoothstep(${WATER} - .06, ${WATER} + .02, jw.y) : 0.;
+      if (in1 > 0.) { vec2 rough = (vec2(jCloud(jw.xz * 7.), jCloud(jw.xz * 7. + 31.)) - .5) * .045, p = jw.xz + rough; jMark = jTracks(p) * in1; jSoft = mix(.78, 1., vMix.y) * (1. - jMoss * .30);
+        if (jMark.x + jMark.y > .004) { float e = uTracksAt.w * 1.2; vec3 a = jTracks(p + vec2(e, 0.)), b = jTracks(p - vec2(e, 0.)), c = jTracks(p + vec2(0., e)), d = jTracks(p - vec2(0., e)); jLean = vec2((a.y - b.y) * .55 - (a.x - b.x), (c.y - d.y) * .55 - (c.x - d.x)) * in1 * jSoft; }
+        float grain = .75 + .5 * jCloud(jw.xz * 23.), press = jMark.x * jSoft; vec3 earth = mix(texture2D(map, jUv, 3.).rgb * mix(vec3(.58, .50, .44), vec3(.23, .20, .18), jMoss) * vMix.z, diffuseColor.rgb * mix(.60, .26, jMoss), mix(.55, .65, jMoss)) * grain; diffuseColor.rgb = mix(diffuseColor.rgb, earth, min(mix(.88, .94, jMoss), press * 1.9)); diffuseColor.rgb *= 1. - .60 * smoothstep(.10, .40, jMark.x) * smoothstep(.80, .45, jMark.x) * jSoft; diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, jUv, 2.).rgb * vec3(1.5, 1.38, 1.2) * vMix.z * (grain * .6 + .5), jMark.y * jSoft * mix(.85, .6, jMoss));
+        jMark.z *= smoothstep(.12, .55, jMark.z + (jCloud(jw.xz * 5.) - .5) * .55); diffuseColor.rgb *= 1. - .50 * jMark.z * (1. - .85 * press); } }`,
+    rough: 'roughnessFactor = mix(roughnessFactor, .42, vMix.y); roughnessFactor = mix(roughnessFactor, .24, jMark.z * .85); roughnessFactor = mix(roughnessFactor, .55, jMark.x * jSoft * .4);',
+    normal: 'normal = normalize(tbn * (mix(texture2D(normalMap, vNormalMapUv + jBend).xyz, texture2D(uMossN, (vNormalMapUv + jBend) * 2.1).xyz, jMoss) * 2. - 1.)); if (jMark.x > 0.) normal = normalize(mix(normal, normalize(tbn[2]), min(.8, jMark.x * jSoft))); normal = normalize(normal - (viewMatrix * vec4(jLean.x, 0., jLean.y, 0.)).xyz * 1.5);'
   });
   return tiled(g, m, 6, false);
 }

@@ -1,4 +1,4 @@
-import { clamp, damp } from './util.js';
+import { clamp, damp, lerp } from './util.js';
 
 // Spatial jungle: field recordings placed in the world, and small synthesised body sounds.
 export class Sound {
@@ -46,7 +46,7 @@ export class Sound {
     // Under water the forest dulls to a low hum, and air ticks past the ear.
     if (this.sunken !== under) { this.sunken = under; this.ear.frequency.cancelScheduledValues(this.context.currentTime); this.ear.frequency.setTargetAtTime(under ? 420 : 20000, this.context.currentTime, under ? .09 : .16); this.burst({ freq: under ? 380 : 1100, sweep: under ? 140 : 2600, time: .5, volume: .5, q: .6 }); }
     if (under && (this.tick = (this.tick || 0) - dt) < 0) { this.tick = Math.random() < .7 ? .06 + Math.random() * .1 : .5 + Math.random() * 1.2; const f = 240 + Math.random() * 380; this.tone({ from: f, to: f * 1.9, time: .07, volume: .22 }); }
-    if (!this.ready) return; const birds = .34 * (1 - .6 * sky.rain) * (1 - .55 * sky.dusk); this.frogLevel.value = .4 * (1 + sky.rain * .5 + sky.dusk * .7); for (const b of this.beds) b.gain.value = birds; for (const b of this.beds) Sound.put(b.p, head.x + b.dx, b.y, head.z + b.dz); Sound.put(this.stream, stream.x, 0, stream.z); Sound.put(this.frogs, pond.x, .3, pond.z);
+    if (!this.ready) return; const birds = .34 * (1 - .6 * sky.rain) * (1 - .55 * sky.dusk) * (1 - .85 * (this.hush = lerp(this.hush || 0, this.wary ? 1 : 0, this.wary ? .05 : .008))); this.frogLevel.value = .4 * (1 + sky.rain * .5 + sky.dusk * .7); for (const b of this.beds) b.gain.value = birds; for (const b of this.beds) Sound.put(b.p, head.x + b.dx, b.y, head.z + b.dz); Sound.put(this.stream, stream.x, 0, stream.z); Sound.put(this.frogs, pond.x, .3, pond.z);
   }
   at(x, z, y = .4, ref = 5) { const p = this.panner(ref); Sound.put(p, x, y, z); p.connect(this.master); return p; }
   burst({ freq = 900, q = 1, time = .12, volume = .3, type = 'bandpass', sweep = 0, to = this.master, delay = 0 }) {
@@ -70,5 +70,8 @@ export class Sound {
   scuffle(x, z, v = 1) { if (!this.context) return; const p = this.at(x, z, .2, 5); this.burst({ freq: 1900 + Math.random() * 900, sweep: 1100, time: .09, volume: .26 * v, q: .7, to: p }); this.burst({ freq: 260, time: .08, volume: .3 * v, type: 'lowpass', to: p }); }
   splash(x, z) { if (this.context) this.burst({ freq: 900, sweep: 2400, time: .22, volume: .12, q: .6, to: this.at(x, z) }); }
   thud() { this.burst({ freq: 130, time: .3, volume: .9, type: 'lowpass' }); this.burst({ freq: 1800, time: .25, volume: .14 }); }
+  // One beat of big wings: a soft push of air. A stoop is the same air, tearing.
+  wing(x, z, v = 1) { if (!this.context) return; const p = this.at(x, z, 1.5, 6); this.burst({ freq: 260, sweep: 120, time: .17, volume: .5 * v, type: 'lowpass', to: p }); this.burst({ freq: 900, sweep: 500, time: .13, volume: .10 * v, q: .6, to: p }); }
+  stoop(x, z) { if (this.context) this.burst({ freq: 500, sweep: 2600, time: .85, volume: .34, q: .5, to: this.at(x, z, 4, 8) }); }
   cry(x, z) { if (!this.context) return; const p = this.at(x, z, 12, 12); this.tone({ from: 3050, to: 1750, time: 1.15, volume: .19, type: 'sawtooth', out: p, wobble: 120 }); this.tone({ from: 3110, to: 1800, time: 1.1, volume: .16, out: p, wobble: 80 }); this.burst({ freq: 2700, sweep: 1900, time: 1, volume: .09, q: 3, to: p }); }
 }

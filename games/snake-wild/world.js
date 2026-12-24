@@ -37,12 +37,14 @@ class Butterflies {
     this.mesh = new THREE.InstancedMesh(geo, mat, count); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.customDepthMaterial = mat.userData.depth; scene.add(this.mesh);
     const rnd = random(6); this.list = Array.from({ length: count }, () => ({ a: rnd() * TAU, x: rnd.range(-22, 22), z: rnd.range(-14, 14), y: rnd.range(1, 2.6), t: rnd() * 50, flap: 0 }));
   }
+  // Anything sudden sends the near ones off in a burst, each its own way.
+  startle(x, z, r) { this.list.forEach((b, i) => { const d = Math.hypot(b.x - x, b.z - z); if (d < r && !(b.rush > .5)) { b.rush = 1.1 + (i % 5) * .16; b.a = Math.atan2(b.z - z, b.x - x) + (Math.random() - .5) * 1.5; } }); }
   update(dt, focus, terrain) {
     const m = new THREE.Object3D(), out = 1 - smooth(.1, .7, this.rest || 0); m.rotation.order = 'YXZ'; // they shelter from rain and roost at dusk
     this.list.forEach((b, i) => {
-      b.t += dt; const glide = smooth(.2, .7, noise(b.t * .6, i)); b.flap += dt * lerp(19, 3, glide); this.phase[i] = lerp(Math.sin(b.flap) * 1.15 + .3, .32, glide * .8);
+      b.t += dt; b.rush = Math.max(0, (b.rush || 0) - dt); const dash = smooth(0, .7, b.rush), glide = smooth(.2, .7, noise(b.t * .6, i)) * (1 - dash); b.flap += dt * lerp(lerp(19, 3, glide), 34, dash); this.phase[i] = lerp(Math.sin(b.flap) * 1.15 + .3, .32, glide * .8);
       b.a += noise(b.t * .55, i * 7) * dt * 3.4; const far = Math.hypot(b.x - focus.x, b.z - focus.z); if (far > 15) b.a += Math.sin(Math.atan2(focus.z - b.z, focus.x - b.x) - b.a) * dt * 2.4; if (far > 36) { b.x = focus.x + Math.cos(i * 2.4) * 24; b.z = focus.z + Math.sin(i * 2.4) * 24; }
-      b.x += Math.cos(b.a) * dt * 2.1; b.z += Math.sin(b.a) * dt * 2.1; const y = Math.max(terrain.groundHeight(b.x, b.z), WATER) + 1.5 + noise(b.t * .4, i * 3) * 1.2 + Math.sin(b.flap) * .05;
+      const pace = dt * lerp(2.1, 5.6, dash); b.x += Math.cos(b.a) * pace; b.z += Math.sin(b.a) * pace; const y = dash * 1.1 + Math.max(terrain.groundHeight(b.x, b.z), WATER) + 1.5 + noise(b.t * .4, i * 3) * 1.2 + Math.sin(b.flap) * .05;
       b.y = damp(b.y, y, 3, dt); m.position.set(b.x, b.y, b.z); m.rotation.set(-.2, Math.PI / 2 - b.a, 0); m.scale.setScalar(Math.max(.0001, (.28 + (i % 4) * .04) * out)); m.updateMatrix(); this.mesh.setMatrixAt(i, m.matrix);
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.geometry.attributes.aFlap.needsUpdate = true;
