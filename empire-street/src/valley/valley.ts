@@ -123,6 +123,7 @@ export class Valley {
     scene.add(this.guide.arrows);
     this.items = new ItemPool(scene);
     this.chars = new CharacterRenderer(scene);
+    this.chars.prepare();
     this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 14 : 26);
     this.wildlife = new Wildlife(this.scenery.park.moving, this.terrain); scene.add(this.wildlife.group);
     this.sealife = new Sealife(this.scenery.coast, this.terrain); scene.add(this.sealife.group);

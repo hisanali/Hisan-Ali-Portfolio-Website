@@ -18,8 +18,8 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
 | 9. Traffic on real routes | done: playable and tested | `a1176d143` |
-| 10. People with routines | playable and tested; the full regression is still to be run again | `d55031e6f` |
-| 11. Skies, weather, light, sound, performance | built and tested; measurements and pictures to do | `6b3d2a4c0` |
+| 10. People with routines | done: playable and tested | `d55031e6f` |
+| 11. Skies, weather, light, sound, performance | built, tested and measured; pictures to do | `6b3d2a4c0` |
 | 12. Map, guidance, HUD, cameras | built and tested; pictures to do | `6b3d2a4c0` |
 | 13. Save and room migration, multiplayer, regression | not started | |
 
@@ -27,6 +27,7 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 
 
 **Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
+Phases 9 to 12 followed the same day as version 0.43, build 162, at the owner's request.
 
 ## Phase 1
 
@@ -350,8 +351,8 @@ moved back; closing the game during a ride could put you 75 m from where you got
 
 **How it was checked** (`npm run test:valley -- life`): 300 walks between doors and seats with none lost; a whole day hour by hour; four street scenes watched frame by frame for walls, jumps, kerbs and cars;
 somebody standing in the way 14 times; drivers at a crossing; a shop near and far.
-All 26 valley parts were run on `6b3d2a4c0`: 24 passed, `life` failed one check and `jams` two. Both causes were fixed in `d55031e6f`, where `life`, `jams`, `traffic`, `carparks`, `transit`, `rescue`, `drive` and `port` pass.
-The other 18 parts, and the original game's own suites, have not been run again since that fix.
+All 26 valley parts were run on the release code (version 0.43): 25 passed the first time. `traffic` failed one limit once, when a queue from Evening Square reached back over the old bridge and five cars waited 45 to 46 s against a limit of 45; it cleared by itself, and the part passed when run again.
+The original game's home, save and interface suites fail on the same checks as version 0.42 (36 of 37, 29 of 30, 24 of 26). A save made in version 0.42 opens in 0.43 with its shops, upgrades, home, car, cash and place.
 With every shop open, three runs of 4,000 s had no lock-up and nobody waited more than 83 s. In three runs of about 9,700 s with ordinary traffic the longest wait was 54 s.
 
 **Found and fixed on the way:** drivers took people on a crossing for something parked, pulled out to pass them and shut a junction for good; a lorry and a walker could wait for each other for ever;
@@ -373,7 +374,9 @@ a fire engine could pull out past a queue and meet a turning car nose to nose; a
 ## Phase 11
 
 Built and pushed, not closed. Skies, layered weather, wind, mist, chimney smoke, fireflies, falling leaves, snow, wet pavements, softer night light and quiet weather sounds are in, and the `air` part passes.
-- [ ] Measure frame pacing, load time and memory again on the final code
+- [x] Measured beside version 0.42, with software graphics: a whole frame takes 155 ms instead of 139 in the phone layout and 297 instead of 258 on a desktop; the simulation's share is 1.3 ms instead of 0.8; loading takes about 1 s longer (12.0 s and 14.6 s); memory 250 to 272 MB
+- [x] A person with a new hairstyle stopped the picture for a tenth of a second; everybody's shapes are now built while the city loads
+- [ ] Measure on a real phone and Mac
 - [ ] Pictures, README and ROADMAP
 
 ## Phase 12

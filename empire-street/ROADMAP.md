@@ -451,7 +451,9 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 8 (done): the airport and its holidays, a railway with two stations, Harbour Wharf with its crane and lorries, a warehouse, a timber yard and workshops.
 - Phase 9 (done): traffic with destinations, two bus lines and six taxi ranks you can ride from, five car parks, and Valley Rescue with its fire engine, ambulance and patrol car.
 - Phase 10 (done): 348 residents with homes, work and a day of their own, who cross at the crossings and mind the traffic, and distant shops that keep earning.
-- Phases 11 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 11 (built): layered skies and weather, mist, wind, chimney smoke, leaves, fireflies, snow, softer night light and quiet weather sounds.
+- Phase 12 (built): the geographic map, an optional small map, directions, separate driving controls, phone layouts, and steady overhead and rear cameras.
+- Phase 13 (planned): online rooms with friends in the new city. It and the remaining work on 10 to 12 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 

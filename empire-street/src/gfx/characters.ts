@@ -633,6 +633,14 @@ export class CharacterRenderer {
 
   constructor(private scene: THREE.Scene, private capacity = 128, private material = MAT.instancedVC) {}
 
+  /** Shapes built ahead of time; each is handed over to its batch when somebody first wears it. */
+  private ready = new Map<PartName, THREE.BufferGeometry>();
+
+  /** Builds every shape people wear while the world loads: a detailed head of hair takes a tenth of a second, which would show as a stutter on the street. */
+  prepare() {
+    for (const { name } of PARTS) if (!isWoodlandPart(name) && !this.meshes.has(name)) this.ready.set(name, partGeometry(name));
+  }
+
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
@@ -640,7 +648,9 @@ export class CharacterRenderer {
     const fabric=['courierJacket','wildHair','wildCoat','wildPack','wildSleeve','wildCuff','wrap','coat','pleats','pinafore','torso','knit','overshirt','hoodie','bag','cap','armU','armL','legU','legL','apron','skirt','beanie'].includes(name);
     const weave=name==='legU'||name==='legL'?'kitThigh':'kitJacket';
     const finish=name==='castHead'?castMaterial():isKit(name)?kitMaterial(name):this.material===MAT.instancedVC && (face||fabric)?(face?puppetFinish(name):kitMaterial(weave)):this.material;
-    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
+    const shape = this.ready.get(name) ?? partGeometry(name);
+    this.ready.delete(name);
+    const mesh = new THREE.InstancedMesh(shape, name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
     if(name==='castHead')mesh.geometry.setAttribute('emotion',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*4),4).setUsage(THREE.DynamicDrawUsage));
     if(name==='castHead')mesh.geometry.setAttribute('portrait',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*3),3).setUsage(THREE.DynamicDrawUsage));
     if (name === 'bikeLamp') {
