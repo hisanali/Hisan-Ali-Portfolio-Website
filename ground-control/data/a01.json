@@ -1,0 +1,452 @@
+{
+ "note": "Generated from docs/ground-control/phase-00/src/data.mjs. Do not edit by hand. 1 unit = 1 m, +X east, +Z south, +Y up.",
+ "gate": {
+  "id": "A01",
+  "nose": [
+   140,
+   -352
+  ],
+  "heading": 180,
+  "type": "N"
+ },
+ "aircraft": {
+  "name": "Aster 360",
+  "length": 38.6,
+  "span": 35.4,
+  "height": 12.1,
+  "fuselage": 3.9,
+  "sill": 3.4,
+  "holdSill": 2,
+  "seats": 174,
+  "doorL1": 5.5,
+  "holdFwd": 9.5,
+  "holdAft": 28.5,
+  "noseGear": 5,
+  "mainGear": 18.6
+ },
+ "tractor": {
+  "length": 3.2,
+  "width": 1.5,
+  "height": 1.95
+ },
+ "cart": {
+  "length": 3,
+  "width": 1.5,
+  "height": 1.85,
+  "pitch": 3.9
+ },
+ "stand": {
+  "facadeZ": -330,
+  "roadZ": [
+   -340,
+   -332
+  ],
+  "lane": [
+   111,
+   115.5
+  ],
+  "rear": -402,
+  "taxilaneZ": -425,
+  "stop": [
+   140,
+   -357
+  ],
+  "doorL1": [
+   141.95,
+   -357.5
+  ],
+  "doorR1": [
+   138.05,
+   -357.5
+  ],
+  "holdAft": [
+   138.05,
+   -380.5
+  ],
+  "holdFwd": [
+   138.05,
+   -361.5
+  ],
+  "rotunda": [
+   160,
+   -344
+  ],
+  "cab": [
+   144.6,
+   -357.5
+  ],
+  "loader": {
+   "tip": [
+    138,
+    -380.5
+   ],
+   "rear": [
+    130.4,
+    -380.5
+   ]
+  },
+  "catering": {
+   "tip": [
+    137.9,
+    -357.5
+   ],
+   "rear": [
+    128.8,
+    -357.5
+   ]
+  },
+  "cartBox": {
+   "x": [
+    126.5,
+    129.1
+   ],
+   "z": [
+    -392.6,
+    -376.4
+   ],
+   "centre": 127.8
+  },
+  "train": {
+   "tractor": [
+    127.8,
+    -378.5
+   ],
+   "carts": [
+    [
+     127.8,
+     -382.5
+    ],
+    [
+     127.8,
+     -386.4
+    ],
+    [
+     127.8,
+     -390.3
+    ]
+   ]
+  },
+  "crewDoor": [
+   70,
+   -330
+  ],
+  "zebraX": 70,
+  "bay": [
+   66,
+   -347
+  ],
+  "dock": {
+   "x": [
+    79,
+    98
+   ],
+   "z": [
+    -330,
+    -325.4
+   ],
+   "tractor": [
+    94,
+    -327.7
+   ],
+   "carts": [
+    [
+     90,
+     -327.7
+    ],
+    [
+     86.1,
+     -327.7
+    ],
+    [
+     82.2,
+     -327.7
+    ]
+   ]
+  },
+  "masts": [
+   [
+    118,
+    -343
+   ],
+   [
+    168,
+    -343
+   ]
+  ],
+  "gpu": [
+   147.5,
+   -348.5
+  ],
+  "hydrant": [
+   147,
+   -371
+  ],
+  "detail": {
+   "x": [
+    50,
+    192
+   ],
+   "z": [
+    -434,
+    -306
+   ]
+  }
+ },
+ "mission": {
+  "walk": [
+   [
+    70,
+    -322
+   ],
+   [
+    70,
+    -330
+   ],
+   [
+    70,
+    -341
+   ],
+   [
+    66.8,
+    -344.6
+   ]
+  ],
+  "drive": [
+   [
+    66,
+    -347
+   ],
+   [
+    66,
+    -341
+   ],
+   [
+    66,
+    -334,
+    "arc"
+   ],
+   [
+    73,
+    -334
+   ],
+   [
+    86,
+    -334
+   ],
+   [
+    89,
+    -334,
+    "arc"
+   ],
+   [
+    90,
+    -330.8
+   ],
+   [
+    91,
+    -327.7,
+    "arc"
+   ],
+   [
+    94,
+    -327.7
+   ]
+  ],
+  "tow": [
+   [
+    94,
+    -327.7
+   ],
+   [
+    98,
+    -327.7,
+    "arc"
+   ],
+   [
+    100,
+    -330.8
+   ],
+   [
+    102,
+    -334,
+    "arc"
+   ],
+   [
+    106,
+    -334
+   ],
+   [
+    113.2,
+    -334,
+    "arc"
+   ],
+   [
+    113.2,
+    -341
+   ],
+   [
+    113.2,
+    -393.5
+   ],
+   [
+    113.2,
+    -401,
+    "arc"
+   ],
+   [
+    120.5,
+    -401
+   ],
+   [
+    127.8,
+    -401,
+    "arc"
+   ],
+   [
+    127.8,
+    -393.5
+   ],
+   [
+    127.8,
+    -378.5
+   ]
+  ]
+ },
+ "cameras": [
+  {
+   "id": "C1",
+   "name": "Shoulder follow",
+   "at": [
+    72.4,
+    -326.5
+   ],
+   "look": [
+    70,
+    -332
+   ],
+   "fov": 62,
+   "note": "On foot. 1.6 m high, 2.4 m back. Collides with walls and vehicles."
+  },
+  {
+   "id": "C2",
+   "name": "Tractor chase",
+   "at": [
+    100.5,
+    -343.5
+   ],
+   "look": [
+    106,
+    -334
+   ],
+   "fov": 68,
+   "note": "Driving. 3.2 m high, 7 m back, eases with speed. Widens in turns so every cart stays in frame."
+  },
+  {
+   "id": "C3",
+   "name": "Seat view",
+   "at": [
+    113.2,
+    -364
+   ],
+   "look": [
+    113.2,
+    -380
+   ],
+   "fov": 78,
+   "note": "From the tractor seat, 1.45 m eye height. Mirrors show the carts."
+  },
+  {
+   "id": "C4",
+   "name": "Parking overhead",
+   "at": [
+    127.8,
+    -384.5
+   ],
+   "look": [
+    127.8,
+    -384.5
+   ],
+   "fov": 40,
+   "note": "Top-down assist over the cart box, 22 m up. Appears inside 20 m of the box, optional."
+  },
+  {
+   "id": "C5",
+   "name": "Stand establishing",
+   "at": [
+    100,
+    -418
+   ],
+   "look": [
+    140,
+    -366
+   ],
+   "fov": 50,
+   "note": "Mission start and end. 9 m high slow orbit that shows aircraft, bridge and facade together."
+  }
+ ],
+ "neighbours": [
+  {
+   "id": "A02",
+   "nose": [
+    186,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  },
+  {
+   "id": "A03",
+   "nose": [
+    232,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  },
+  {
+   "id": "A04",
+   "nose": [
+    278,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  },
+  {
+   "id": "A05",
+   "nose": [
+    -140,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  },
+  {
+   "id": "A06",
+   "nose": [
+    -186,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  },
+  {
+   "id": "A07",
+   "nose": [
+    -232,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  },
+  {
+   "id": "A08",
+   "nose": [
+    -278,
+    -352
+   ],
+   "heading": 180,
+   "type": "N"
+  }
+ ]
+}

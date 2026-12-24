@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ground Control · Gate A01 grey-box</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Playable development build of Ground Control, a browser game set at the fictional Al Noor International Airport. This is the Phase 01 grey-box of Gate A01: walk out of the crew room, take the seat of baggage tractor T-07 and drive around the stand. A debug panel shows frame rate, load time and transfer size against the project budgets.">
+<meta name="description" content="Ground Control, Phase 01 development build: a scale-true grey-box of Gate A01 at the fictional Al Noor International Airport.">
+<link rel="modulepreload" href="dist/main.js">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#12303a;color:#f2f2ee;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#12303a;transition:opacity .35s;z-index:5;padding:24px}
+#load b{font-size:1.5rem;letter-spacing:.01em}#load span{color:#9bb3b8}#load i{display:block;width:220px;height:4px;margin:8px auto 0;border-radius:2px;background:linear-gradient(90deg,#c8962e 40%,#27434c 40%);background-size:250% 100%;animation:bar 1.1s linear infinite}
+@keyframes bar{from{background-position:100% 0}to{background-position:-60% 0}}
+#load.gone{opacity:0;pointer-events:none}
+.hud{position:fixed;pointer-events:none;font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;opacity:0;transition:opacity .3s}.live .hud{opacity:1}
+#tag{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));background:rgba(18,48,58,.86);padding:7px 10px;border-radius:8px;border-left:3px solid #c8962e}
+#tag b{display:block;font:600 13px system-ui,sans-serif}#tag span{color:#b9cdd0}
+#pos{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(18,48,58,.86);padding:5px 9px;border-radius:6px}
+#cam{left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(18,48,58,.7);padding:4px 10px;border-radius:99px}
+#prompt{left:50%;bottom:22%;transform:translateX(-50%);background:#f2f2ee;color:#12303a;padding:9px 16px;border-radius:99px;font:600 14px system-ui,sans-serif;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#dial{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;background:rgba(18,48,58,.9);border:3px solid #f2f2ee;display:grid;place-content:center;text-align:center}
+#dial b{font:700 34px/1 system-ui,sans-serif}#dial span{color:#b9cdd0}#dial em{position:absolute;right:-6px;top:-6px;width:38px;height:38px;border-radius:50%;background:#fff;color:#12303a;border:3px solid #d8402f;display:grid;place-content:center;font:700 14px system-ui,sans-serif;font-style:normal}
+#dial.over{border-color:#d8402f}#dial.over b{color:#ff8a7a}
+#dbg{right:max(12px,env(safe-area-inset-right));top:52px;width:min(370px,calc(100vw - 24px));background:rgba(12,29,35,.9);padding:10px 12px;border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+#dbg b,#dbg em{grid-column:1/-1}#dbg b{font:600 12px system-ui,sans-serif;color:#e5c476}#dbg span:nth-child(even){color:#9bb3b8}#dbg em{color:#9bb3b8;font-style:normal;margin-top:4px}
+#dbg i{font-style:normal;padding:0 6px;border-radius:99px;margin-left:4px}#dbg i.ok{background:#1f5a3a;color:#bff0cf}#dbg i.bad{background:#6d2018;color:#ffc9c0}
+#dbg-toggle{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));pointer-events:auto;font:600 12px system-ui,sans-serif;color:#f2f2ee;background:rgba(18,48,58,.86);border:1px solid #58747c;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:34px}
+#keys{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);color:#12303a;background:rgba(242,242,238,.82);padding:4px 12px;border-radius:99px;white-space:nowrap}
+#touch{display:none}.touch #touch{display:block}.touch #keys{display:none}
+.stick{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(54px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(18,48,58,.45);border:2px solid rgba(242,242,238,.6);display:grid;place-content:center}
+.stick i{width:52px;height:52px;border-radius:50%;background:#f2f2ee;display:block}
+.tb{position:fixed;right:max(20px,env(safe-area-inset-right));width:68px;height:68px;border-radius:50%;border:2px solid #f2f2ee;background:rgba(18,48,58,.8);color:#f2f2ee;font:600 14px system-ui,sans-serif}
+.tb.use{bottom:max(150px,env(safe-area-inset-bottom));background:#c8962e;color:#1b1305;border-color:#1b1305}.tb.cam{bottom:max(232px,env(safe-area-inset-bottom))}.tb.brk{bottom:max(150px,env(safe-area-inset-bottom));right:max(100px,env(safe-area-inset-right))}
+.touch #dial{bottom:max(28px,env(safe-area-inset-bottom))}.touch #pos{bottom:auto;top:64px}
+@media (max-width:520px){#cam{top:58px;left:max(12px,env(safe-area-inset-left));transform:none}.touch #pos{top:90px}#dbg{top:118px;font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Gate A01 grey-box. Walk with W A S D, look with the mouse, E to use, C to change camera."></canvas>
+<div id="load"><b>Ground Control</b><span>Ramp Crew Room RC-A · Gate A01</span><i></i><noscript>This build needs JavaScript.</noscript></div>
+<div class="hud" id="tag"><b>Ground Control · Gate A01</b><span>Phase 01 grey-box · development build</span></div>
+<div class="hud" id="cam"></div>
+<div class="hud" id="prompt" hidden></div>
+<div class="hud" id="pos"></div>
+<div class="hud" id="dial" hidden><b id="speed">0</b><span>km/h</span><em id="limit">5</em></div>
+<div class="hud" id="dbg" hidden></div>
+<div class="hud" id="keys">W A S D move · Shift run · mouse look · E use · C camera · Space brake · ` debug</div>
+<button id="dbg-toggle" class="hud" type="button">Debug</button>
+<div id="touch"><div class="stick"><i></i></div><button class="tb cam" type="button" data-key="KeyC">Cam</button><button class="tb use" type="button" data-key="KeyE">Use</button><button class="tb brk" type="button" data-key="Space">Brake</button></div>
+<script type="module" src="dist/main.js"></script>
+</body>
+</html>

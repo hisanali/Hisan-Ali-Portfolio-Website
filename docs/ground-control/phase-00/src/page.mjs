@@ -12,7 +12,7 @@ ${inline(svg)}
 ${extra}</div>
 <figcaption>${caption}</figcaption></figure>`;
 
-export function page({ map, plan, v1, v2, d1, d2, d3, lq, sizes }) {
+export function page({ map, plan, v1, v2, d1, d2, d3, lq, sizes, p1 }) {
   const zoneBtns = ZONES.map(z => `<li><button type="button" class="zone" data-zone="${z.id}" data-box="${z.box.join(',')}"><b>${z.id}</b><span><strong>${esc(z.name)}</strong><em lang="ar" dir="rtl">${z.ar}</em><small>${esc(z.does)}</small></span></button></li>`).join('');
   const stepItems = STEPS.map(s => `<li><button type="button" class="step" data-at="${s.at.join(',')}"><b>${s.n}</b><span><strong>${esc(s.t)}</strong>${esc(s.d)}<small>${esc(s.use)}</small></span></button></li>`).join('');
   const camItems = CAMERAS.map(c => `<li><button type="button" class="step cam" data-at="${c.at.join(',')}"><b>${c.id}</b><span><strong>${esc(c.name)} · ${c.fov}° field of view</strong>${esc(c.note)}</span></button></li>`).join('');
@@ -212,11 +212,11 @@ ${fonts}
 </head>
 <body>
 <header class="top"><div class="wrap">
-<div class="kicker">Ground Control · Phase 00 · master plan for review</div>
+<div class="kicker">Ground Control · Phase 00 · master plan</div>
 <h1>Al Noor International Airport</h1>
 <p class="sub" lang="ar" dir="rtl" style="text-align:left">مطار النور الدولي</p>
 <p class="lede">The plan for a browser game about working an airport apron on an Arabian coast, drawn before any game code is written. Everything here is fictional: the airport, Noor Airways, the Aster 360 and the working rules. The drawings are scale-true vector illustrations. The finished game aims for a photorealistic look, and that look is a target for later phases.</p>
-<ul class="pills"><li class="on">Awaiting approval</li><li>Planning only, no Phase 01 work</li><li>Private, not merged, not published</li><li>No Magnific used</li><li>${ZONES.length} zones · ${gateCount} gates and stands</li></ul>
+<ul class="pills"><li class="on">Approved 24 December 2026</li><li>Phase 01 grey-box built, awaiting review</li><li>Private, not merged, not published</li><li>No Magnific used</li><li>${ZONES.length} zones · ${gateCount} gates and stands</li></ul>
 </div></header>
 
 <nav class="bar" aria-label="Sections"><div class="wrap">
@@ -410,6 +410,12 @@ ${viewer('v-d3', d3, { label: 'Uniform design sheet', caption: 'Sheet GC-00-D3. 
 <tr><td>People</td><td>40 animated</td><td>14 animated, the rest as still figures</td></tr>
 </tbody></table></div>
 <p>Detail adapts in this order: render scale, shadow size, people count, reflection quality, then model detail. The tier in use and the frame time are shown in a debug panel from the first Phase 01 build, so every later change is measured against these budgets.</p>
+${p1 ? `<h3>Phase 01 grey-box <span class="tag m">Measured</span></h3>
+<p>The first build of Gate A01, in grey boxes with no art, served with Brotli from a local server on ${p1.date}. Sizes and behaviour are real. Frame rate here comes from a software renderer with no graphics card, so it says nothing about a real device: read it from the game's debug panel on your own desktop and phone.</p>
+<div class="tw"><table><thead><tr><th>Run</th><th>Critical transfer</th><th>Streamed after control</th><th>Time to control</th><th>Triangles · draw calls</th></tr></thead><tbody>
+${Object.entries(p1.runs).map(([k, r]) => `<tr><td>${k === 'desktop' ? 'Desktop, local' : k === 'mobile' ? 'Phone profile, 25 Mbit/s' : 'Desktop, 25 Mbit/s'}</td><td class="n">${kb(r.criticalBytes)}</td><td class="n">${kb(r.streamedBytes)}</td><td class="n">${r.timeToControlS} s</td><td class="n">${r.triangles.toLocaleString('en')} · ${r.drawCalls}</td></tr>`).join('')}
+</tbody></table></div>
+<p>Against the Phase 01 exit check: critical transfer and time to control are inside budget with a wide margin, as expected before art exists. The 60 and 30 frames per second check is still open until it is read on real devices.</p>` : ''}
 <h3>This review page <span class="tag m">Measured</span></h3>
 <div class="tw"><table><thead><tr><th>Item</th><th>Result</th></tr></thead><tbody>
 <tr><td>Page size, all drawings inlined</td><td class="n">${mb(sizes.raw)} on disk · about ${kb(sizes.gz)} gzip</td></tr>
@@ -424,8 +430,8 @@ ${viewer('v-d3', d3, { label: 'Uniform design sheet', caption: 'Sheet GC-00-D3. 
 <h2>Staged development checklist</h2>
 <div class="rule"><strong>Perfect A01 before expansion.</strong> Phases 01 to 04 all happen at Gate A01. No other gate, zone or system is started until A01 passes every check in Phase 04.</div>
 ${[
-      ['00', 'Master plan', 'This package: map, A01 drawings, design sheets, standards, budgets and roadmap.', 'You approve the plan and settle the open decisions.', 'now'],
-      ['01', 'A01 grey-box and loading shell', 'Scale-true block model of the stand, crew room and road from these coordinates. Walk, drive, the split loader and the debug panel.', 'Control in 2 to 5 s and critical transfer under 5 MB, both measured. 60 fps desktop and 30 fps phone on grey boxes.'],
+      ['00', 'Master plan', 'This package: map, A01 drawings, design sheets, standards, budgets and roadmap.', 'You approve the plan and settle the open decisions.', 'Approved'],
+      ['01', 'A01 grey-box and loading shell', 'Scale-true block model of the stand, crew room and road from these coordinates. Walk, drive, the split loader and the debug panel.', 'Control in 2 to 5 s and critical transfer under 5 MB, both measured. 60 fps desktop and 30 fps phone on grey boxes.', 'Built, awaiting review'],
       ['02', 'Mission 01 playable', 'Coupling, towing, cart tracking, the parking box, cameras C1 to C5, tablet, touch controls and scoring.', 'Every physics check passes. Ten first-time players finish without help.'],
       ['03', 'A01 art and light', 'Final Aster 360, vehicles, uniforms, lounge, materials and the four times of day, to the standards above.', 'Side-by-side review against these sheets. Every animation check passes. Budgets still met, measured.'],
       ['04', 'A01 complete turnaround', 'Belt loader, catering, bridge docking, pushback, passengers boarding, sound, saves. Day and night.', 'A01 sign-off: a full turnaround with no defect open. Only then does expansion start.'],
@@ -437,12 +443,12 @@ ${[
       ['10', 'Career and economy', 'Licences, roles, progression, balance, cloud saves.', 'Thirty hours of play without a dead end.'],
       ['11', 'Multiplayer', 'Co-op shifts for 2 to 4 players first, then a shared airport for larger crews. Server keeps the truth.', 'Four players complete a turnaround on phone and desktop together at 150 ms latency.'],
       ['12', 'Release', 'Accessibility, full Arabic interface with right-to-left layout, device certification, public launch.', 'All budgets measured on the agreed device list. Your approval to publish.']
-    ].map(p => `<div class="phase${p[4] ? ' now' : ''}"><b>${p[0]}</b><div><h3>${p[1]} ${p[4] ? '<span class="tag o">Awaiting approval</span>' : '<span class="tag p">Not started</span>'}</h3><p>${p[2]}</p><p class="gate"><strong>Exit check:</strong> ${p[3]}</p></div></div>`).join('')}
+    ].map(p => `<div class="phase${p[4] ? ' now' : ''}"><b>${p[0]}</b><div><h3>${p[1]} ${p[4] ? `<span class="tag o">${p[4]}</span>` : '<span class="tag p">Not started</span>'}</h3><p>${p[2]}</p><p class="gate"><strong>Exit check:</strong> ${p[3]}</p></div></div>`).join('')}
 </div></section>
 
 <section id="decisions"><div class="wrap">
 <h2>Open decisions</h2>
-<p>Each has a recommendation. Nothing in Phase 01 starts until you answer the first six.</p>
+<p>The plan was approved on 24 December 2026 without changes, so Phase 01 uses the recommendation for each of the first six. Any of them can still be changed, and the rest stay open until the phase that needs them.</p>
 <ol class="dec">
 <li><strong>How the photorealistic art is made without Magnific.</strong>Recommended: models built by hand in Blender, CC0 scanned surfaces, own reference photographs, every asset logged with source and licence.<em>This decides cost and pace for Phase 03 more than anything else.</em></li>
 <li><strong>Renderer and build.</strong>Recommended: three.js on WebGL 2, as Lantern Quarter uses, with a small build step for bundling and compression. WebGPU stays an option for later.<em>Lantern Quarter has no build step. Ground Control needs one to meet the 5 MB limit.</em></li>
@@ -470,6 +476,7 @@ ${[
 <tr><td class="n">airport-data.json</td><td>Zones, every gate and stand, Stand A01 positions, mission route, steps and cameras, in game coordinates.</td></tr>
 <tr><td class="n">src/*.mjs, build.mjs</td><td>The editable source. Change a position in <code>src/data.mjs</code>, run <code>node build.mjs</code>, and every drawing updates together.</td></tr>
 <tr><td class="n">tests/check.cjs</td><td>The desktop and mobile readability and alignment check.</td></tr>
+<tr><td class="n">ground-control/</td><td>The Phase 01 grey-box game, at the top of the repository. It reads its coordinates from this plan.</td></tr>
 </tbody></table></div>
 <p>All files sit in <code>docs/ground-control/phase-00/</code> on branch <code>claude/relaxed-lovelace-guby4f</code>, cut from the latest main. The site build leaves the <code>docs</code> folder out, so nothing here is served on hisanali.com. The SVG files open in Inkscape, Illustrator, Figma or any browser.</p>
 <p>Every drawing was written as code for this package. No Magnific tool, asset, plugin or delegated service was used, and no image generator of any kind.</p>

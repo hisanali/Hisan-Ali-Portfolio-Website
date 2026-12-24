@@ -22,7 +22,8 @@ out('airport-data.json', JSON.stringify({ note: 'Game coordinates. 1 unit = 1 m,
 // Measurements recorded by the checks, kept beside the source so the page can quote them.
 const read = f => existsSync(path.join(here, f)) ? JSON.parse(readFileSync(path.join(here, f), 'utf8')) : null;
 const lq = read('measurements/lantern-quarter-startup.json'), chk = read('measurements/page-checks.json');
-const mk = sizes => page({ map, plan, v1, v2, d1, d2, d3, lq, sizes });
+const p1 = read('../../../ground-control/measurements/phase-01.json');
+const mk = sizes => page({ map, plan, v1, v2, d1, d2, d3, lq, sizes, p1 });
 let html = mk({ raw: 0, gz: 0, map: map.length, mapEls: (map.match(/<[a-z]/g) || []).length });
 html = mk({ raw: Buffer.byteLength(html), gz: gzipSync(html).length, map: Buffer.byteLength(map), mapEls: (map.match(/<[a-z]/g) || []).length });
 const pending = 'Not yet run for this build.';

@@ -1,7 +1,7 @@
 # Ground Control · Phase 00 master plan
 
 Planning package for a browser game set at the fictional Al Noor International Airport.
-Status: **awaiting approval**. No game code exists yet and nothing here is published:
+Status: **approved on 24 December 2026**. The Phase 01 grey-box built from it is in `ground-control/`. Nothing here is published:
 the site build excludes `docs/`, so these files are never served on hisanali.com.
 
 Open `index.html` in a browser for the full review page (zoomable map, Gate A01 drawings,
