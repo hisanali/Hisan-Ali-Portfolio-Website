@@ -45,14 +45,14 @@ export class Game {
     const L = this.L, S = this.shot, right = S.meant < -0.75 ? 0 : S.meant > 0.75 ? 2 : 1, n = this.habit[0] + this.habit[1] + this.habit[2]; let pick; const lean = n > 2 ? (this.habit[right] / n - 0.36) * 0.45 : 0;
     if (this.rand() < L.read + lean - (right === 1 ? 0.25 : 0) - Math.max(0, S.speed - 24) * 0.02) pick = right; else { const o = [0, 2, 0, 2, 0, 2, 1].filter(v => v !== right); pick = o[Math.floor(this.rand() * o.length)]; }
     let x, y; if (pick === right) { x = S.x + this.gauss() * L.off; y = clamp((S.chip ? 1.1 : S.y) + this.gauss() * L.off * 0.7, 0.15, 2.4); } else { x = pick === 1 ? this.gauss() * 0.2 : (pick - 1) * (1.5 + this.rand() * 1.4); y = 0.25 + this.rand() * 1.3; }
-    x = clamp(x, -3.35, 3.35); if (pick === 1) x = clamp(x, -0.7, 0.7); const T = Math.abs(x) > 0.72 ? diveTime(x) : 0.32, fly = S.chip ? 0.5 : 10.4 / S.speed + 0.02; this.plan = { x, y, at: Math.max(-0.3, fly - T + this.gauss() * L.late) };
+    x = clamp(x, -3.35, 3.35); if (pick === 1) x = clamp(x, -0.7, 0.7); const T = Math.abs(x) > 0.72 ? diveTime(x) : 0.32, fly = S.chip ? 0.5 : 10.05 / S.speed + 0.02; this.plan = { x, y, at: Math.max(-0.3, fly - T + this.gauss() * L.late) };
   }
   launch() {
     let S = this.shot; if (!this.mine && this.dived !== null && this.clock - this.dived > 0.4 && this.rand() < this.L.dummy) { const d = Math.sign(this.keeper.act?.dx || this.keeper.p.x) || 1; S = this.shot = { ...S, x: -d * (1.4 + this.rand() * 1.1), y: 0.3 + this.rand() * 0.5, chip: false, curl: 0, switched: true }; }
     const q = solveShot(S.x, S.y, S.speed, S.curl, S.chip); this.ball.strike(q.v, q.w); this.phase = 'live'; this.contact = this.clock; this.say('kick', { power: S.power, chip: S.chip, x: S.x, y: S.y, speed: q.v.length() });
   }
   decide(kind) { if (this.result) return; const scored = kind === 'goal', before = this.match.stakes; this.result = { kind, scored, side: this.side, touched: this.touched, post: this.post, at: this.clock, x: this.ball.p.x, y: this.ball.p.y, sudden: this.match.sudden }; this.match.record(scored); this.result.winner = this.match.winner; this.result.stakes = before; this.phase = 'after'; this.t = 0; this.kicker.mood = scored ? 'joy' : 'gutted'; this.keeper.mood = scored ? 'gutted' : 'joy'; this.say('result', this.result); }
-  next() { if (this.phase !== 'done') return false; if (this.match.winner !== null) { this.phase = 'over'; this.say('over', { winner: this.match.winner, score: this.match.score }); return true; } this.stage(); return true; }
+  next() { if (this.phase !== 'done') return false; if (this.match.winner !== null) { this.phase = 'over'; if (this.ball.held) { this.keeper.stood(this.ball, STEP); snapshot(this.keeper, this.pose[1][1]); this.pose[1][0].set(this.pose[1][1]); this.b0.copy(this.ball.p); } this.say('over', { winner: this.match.winner, score: this.match.score }); return true; } this.stage(); return true; }
   step() {
     const dt = STEP, { ball: b, net, kicker: k, keeper: g } = this; for (const p of this.pose) p[0].set(p[1]); this.b0.copy(b.p); this.q0.copy(b.q); this.t += dt; this.clock += dt;
     if (this.phase === 'ready' && !this.mine && this.t > this.wait) this.run(this.rival());
@@ -62,7 +62,7 @@ export class Game {
     g.tick(dt); this.pass(g.events); const n = g.events.length; b.step(dt, net, f => g.touch(b, f, dt)); this.pass(g.events.slice(n)); g.carry(b, dt); net.step(dt);
     for (const e of b.events) { if (e.type === 'post') this.post = true; if (e.type === 'goal') this.decide('goal'); this.say(e.type === 'goal' ? 'crossed' : e.type, e.type === 'goal' ? { v: e.v } : { e: e.e, bar: e.bar }); } b.events.length = 0;
     if (this.phase === 'live') { const s = this.clock - this.contact, v = b.v; if (b.held) { if (b.p.z > LINE + 0.11 && Math.abs(b.p.x) < GOAL.half) this.decide('goal'); else this.decide('save'); } else if (b.wide) this.decide(this.touched ? 'save' : this.post ? 'post' : 'wide'); else if (s > 0.25 && (v.z < -0.4 && b.p.z < 9.6 || v.length() < 0.3 || s > 5 || (v.z < 0.4 && b.p.z < 10 && Math.abs(b.p.x) > 6)) && !b.inside) this.decide(this.touched ? 'save' : this.post ? 'post' : 'wide'); }
-    if (this.phase === 'after' && this.t > (this.result.kind === 'goal' ? 1.7 : 1.5)) { this.phase = 'done'; this.t = 0; this.say('done'); }
+    if (this.phase === 'after' && this.t > (this.result.kind === 'goal' ? 2.1 : 1.7)) { this.phase = 'done'; this.t = 0; this.say('done'); }
     snapshot(k, this.pose[0][1]); snapshot(g, this.pose[1][1]); if (this.phase !== 'ready' && this.phase !== 'over') this.tape.record();
   }
   pass(list) { for (const e of list) { if (e.type === 'save' || e.type === 'catch') this.touched = true; if (['save', 'catch', 'land', 'dive'].includes(e.type)) this.say(e.type === 'dive' ? 'leap' : e.type, { part: e.part, e: e.e, x: this.ball.p.x, y: this.ball.p.y, z: this.ball.p.z }); } }
