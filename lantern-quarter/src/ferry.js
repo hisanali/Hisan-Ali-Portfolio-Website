@@ -9,8 +9,8 @@ import { deck } from './layout.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => { a = (a + PI) % (PI * 2); return (a < 0 ? a + PI * 2 : a) - PI; };
 /** Where she lies on each side: her centre, heading, the fender line, and what the bow and stern lines are made fast to. */
 export const BERTHS = [
-  { x: -36.22, z: -5, yaw: 0, wall: -35, ties: [[-34.88, 0.57, -3.89], [-34.37, 0.0, -5.74]], text: 'Cross to the Far Bank' },
-  { x: -70.78, z: -1, yaw: -PI, wall: -72, ties: [[-72.12, 0.57, -2.11], [-72.63, 0.0, -0.26]], text: 'Cross back to the Quarter' }];
+  { x: -36.22, z: -5, yaw: 0, wall: -35, ties: [[-34.88, 0.635, -3.89], [-34.37, 0.0, -5.74]], text: 'Cross to the Far Bank' },
+  { x: -70.78, z: -1, yaw: -PI, wall: -72, ties: [[-72.12, 0.635, -2.11], [-72.63, 0.0, -0.26]], text: 'Cross back to the Quarter' }];
 const OFF = 0.85, SPEED = 1.62, WAY = 0.30, SPOT = [-0.30, 0.45], ROOM = [-0.5, 0.18, -1.05, 1.02];
 
 /** Zero curvature at both ends, so she leaves and comes in on a straight keel. */
@@ -72,15 +72,15 @@ export class Ferry {
     if (st === 'land') cam.yaw = wrap(cam.yaw + clamp(wrap(Math.atan2(c, -s) - cam.yaw) * 1.6, -1.5, 1.5) * Math.min(1, this.t * 1.6) * dt); /* the view comes round to where they are going */
     let vx = 0, vz = 0, face = null; const to = (x, z, v) => { const dx = x - this.lx, dz = z - this.lz, d = Math.hypot(dx, dz), k = Math.min(v, d / Math.max(dt, 1e-4)); vx = dx / (d || 1) * k; vz = dz / (d || 1) * k; return d; };
     if (st === 'board') { const L = [[1.62, WAY], [0.72, WAY], [0.18, WAY], SPOT], d = to(...L[this.leg], [1.7, 1.05, 0.85, 0.8][this.leg]); if (d < 0.06) { this.leg++; if (this.leg === 2) { o.vr -= 0.16; this.sound.play('creak', 0.3, { rate: 0.6 }); } if (this.leg === L.length) { this.go('cast'); } } }
-    else if (st === 'land') { const L = [[0.18, WAY], [0.72, WAY], [1.75, 0.20], [2.75, 0.05]], d = to(...L[this.leg], [1.2, 0.85, 1.15, 1.7][this.leg]); if (d < 0.08 && ++this.leg === 2) o.vr += 0.14; if (this.leg >= L.length) { this.on = false; this.go('moored'); const w = V1.set(this.lx, 0, this.lz).applyMatrix4(g.matrixWorld); pl.pos.x = w.x; pl.pos.z = w.z; pl.vel.set((c * vx + s * vz), 0, (-s * vx + c * vz)); return null; } }
+    else if (st === 'land') { const L = [[0.18, WAY], [0.72, WAY], [1.45, 0.04], [2.75, 0.0]], d = to(...L[this.leg], [1.2, 0.85, 1.15, 1.7][this.leg]); if (d < 0.08 && ++this.leg === 2) o.vr += 0.14; if (this.leg >= L.length) { this.on = false; this.go('moored'); const w = V1.set(this.lx, 0, this.lz).applyMatrix4(g.matrixWorld); pl.pos.x = w.x; pl.pos.z = w.z; pl.vel.set((c * vx + s * vz), 0, (-s * vx + c * vz)); return null; } }
     else if (mv.mag > 0.05) { const top = 1.15, S = Math.sin(cam.yaw), C = Math.cos(cam.yaw), wx = (-mv.y * S - mv.x * C) * top, wz = (-mv.y * C + mv.x * S) * top; vx = c * wx - s * wz; vz = s * wx + c * wz; }
-    const k = 1 - Math.exp(-9 * dt), W = this.w ||= { x: 0, z: 0 }; if (st === 'board' || st === 'land') { W.x = vx; W.z = vz; } else { W.x += (vx - W.x) * k; W.z += (vz - W.z) * k; } const ax = this.lx, az = this.lz; this.lx += W.x * dt; this.lz += W.z * dt;
+    const k = 1 - Math.exp(-9 * dt), W = this.w ||= { x: 0, z: 0 }; if (st === 'board' || st === 'land') { W.x = vx; W.z = vz; } else { W.x += (vx - W.x) * k; W.z += (vz - W.z) * k; } const ax = this.lx, az = this.lz; if (st !== 'board' && st !== 'land' && this.worker.at.boat) { /* nobody walks into the ferryman */ const dx = ax - this.worker.at.x, dz = az - this.worker.at.z, e = Math.hypot(dx, dz) || 1, q = (W.x * dx + W.z * dz) / e, u = clamp((0.85 - e) / 0.25, 0, 1); if (q < 0 && u) { W.x -= dx / e * q * u; W.z -= dz / e * q * u; } if (W.x > 0 && Math.abs(dz) < 1) W.x *= 1 - u; } this.lx += W.x * dt; this.lz += W.z * dt;
     if (st !== 'board' && st !== 'land') { this.room(dt); this.lx = clamp(this.lx, ROOM[0], ROOM[1]); this.lz = clamp(this.lz, ROOM[2], ROOM[3]); }
     const mx = (this.lx - ax) / Math.max(dt, 1e-4), mz = (this.lz - az) / Math.max(dt, 1e-4), v = Math.hypot(mx, mz); if (v > 0.12) face = Math.atan2(c * mx + s * mz, -s * mx + c * mz); let tr = 0; if (face !== null) { tr = wrap(face - pl.yaw) * (1 - Math.exp(-8 * dt)); pl.yaw += tr; }
     const w = V1.set(this.lx, 0.3, this.lz).applyMatrix4(g.matrixWorld); pl.pos.x = w.x; pl.pos.z = w.z; pl.vel.set(0, 0, 0); return { v: Math.min(v, 1.7), tr, y: this.floor(w.x, w.z) };
   }
   /** Room for the ferryman to go by: the passenger moves over to the far side. */
-  room(dt) { const w = this.worker.at; if (!w.boat || w.x > 0.9) return; const dx = this.lx - w.x, dz = this.lz - w.z, d = Math.abs(dz); if (d < 1.0) this.lx += clamp(ROOM[0] - this.lx, -0.9 * dt, 0) * Math.min(1, (1.0 - d) * 4); const e = Math.hypot(dx, dz); if (e < 0.50 && e > 1e-3) { const k = Math.min(0.50 - e, 1.2 * dt); this.lx += dx / e * k; this.lz += dz / e * k; } }
+  room(dt) { const w = this.worker.at; if (!w.boat || w.x > 0.9) return; const dx = this.lx - w.x, dz = this.lz - w.z, d = Math.abs(dz); if (d < 1.0) this.lx += clamp(ROOM[0] - this.lx, -0.9 * dt, 0) * Math.min(1, (1.0 - d) * 4); const e = Math.hypot(dx, dz); if (e < 0.50 && e > 1e-3) { const k = Math.min(0.50 - e, 1.6 * dt); if (dx < 0 || d < 0.3) this.lx += dx / e * k; this.lz += dz / e * k; } }
   /** Keep the boom clear of the oarsman: it draws in by degrees as he comes near its line, so he can walk behind you and the view never jumps. */
   boom(x, z, dx, dz, want) { const l = Math.hypot(dx, dz) || 1, m = this.man.pos, mx = m.x - x, mz = m.z - z, u = (mx * dx + mz * dz) / l, s = Math.abs(mx * dz - mz * dx) / l, e = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); }, k = e((1.5 - s) / 1.1) * e(u / 1.1), near = Math.min(want, Math.max(Math.min(want, 0.95), (u - 0.72) / l)); return want + (near - want) * k; }
 }
