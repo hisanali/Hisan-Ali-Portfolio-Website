@@ -70,8 +70,10 @@ async function boot() {
   stat.control = performance.now(); performance.mark('p1-control'); stat.kb = kb(); root.classList.add('ready'); if (!manual) requestAnimationFrame(loop); later().catch(e => console.error(e));
 }
 const rest = () => new Promise(r => setTimeout(r, manual ? 0 : 40));
+// small pieces share a pause: each batch may use up to about a third of the frame time this machine is managing
+const bits = async pieces => { let t = performance.now(), f = frames, n = 16; for (const _ of pieces) { const now = performance.now(); if (now - t < Math.min(90, Math.max(8, n * .35))) continue; await rest(); t = performance.now(); if (frames > f) n = (t - now) / (frames - f); f = frames; } await rest(); };
 async function later() { // detail, one small piece at a time, with play already going
-  const r = rides[0]; await r.car.far(); r.ready = true; for (const _ of dressing(world, tier)) await rest(); for (const _ of land(world, tier)) await rest(); stream.ready = 1; await hero.folds(); await rest(); hero.round(); await rest(); if (!q.has('light')) { await r.car.near(); await rest(); await hero.sharp(tier ? 8 : 4); } if (!q.has('empty')) await life.load(motion);
+  const r = rides[0]; await r.car.far(); r.ready = true; await bits(dressing(world, tier)); await bits(land(world, tier)); stream.ready = 1; await hero.folds(); await rest(); hero.round(); await rest(); if (!q.has('light')) { await r.car.near(); await rest(); await hero.sharp(tier ? 8 : 4); } if (!q.has('empty')) await life.load(motion);
   stat.sharp = performance.now(); performance.mark('p1-detail'); stat.kbAll = kb(); api.detail = true; show();
 }
 // ---- what the action button does here

@@ -73,17 +73,20 @@ node afterdark/next/tests/browser.cjs http://localhost:8123
 
 ## Measurements
 
-Three cold loads of each game: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates Lantern Quarter's start. Real phone and graphics card figures have not been taken.
+Three cold loads of each game on 24 December 2026: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates both start times. Real phone and graphics card figures have not been taken.
 
-| | Afterdark on foot | Lantern Quarter |
+| | Afterdark | Lantern Quarter |
 |---|---|---|
-| Downloaded before control | 425 KB, 8 requests | 9,618 KB, 98 requests |
-| Time to control, 1280x720 | 1.29, 1.17, 1.18 s | 23.62, 23.31, 23.15 s |
-| Time to control, 390x844 on 4G | 1.74, 1.67, 1.70 s | 22.81, 20.10, 21.00 s |
-| One frame while moving, 480x270 | 108, 115, 106 ms | 1,050, 1,155, 907 ms |
-| Triangles and draw calls | 79,800 and 23 | 3.4 million and about 940 |
+| Downloaded before control | 615 KB, 9 requests | 9,618 KB, 98 requests |
+| Time to control, 1280x720 | 2.38, 2.21, 2.22 s | 21.48, 20.92, 21.89 s |
+| Time to control, 390x844 on 4G | 2.34, 2.41, 2.35 s | 19.86, 20.93, 25.01 s |
+| Downloaded once detail is in | 3,537 KB | 9,618 KB |
+| One frame while moving, 480x270 | 262, 262, 278 ms | 890, 940, 1,202 ms |
+| Triangles and draw calls | about 300,000 and 202 | 3.4 million and about 940 |
 
-Lantern Quarter draws a whole district, and this page a short stretch of waterfront, so the frame times compare the two pages as they are and not the two engines.
+Afterdark was lighter before the street was built: 425 KB, 1.2 s to control and about 110 ms a frame in Phase 01. Most of the start is now the first picture, where the browser prepares the materials.
+
+The two games draw different scenes, so the frame times compare the pages as they are and not the two engines.
 
 ## Assets
 
