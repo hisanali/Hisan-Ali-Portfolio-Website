@@ -112,7 +112,7 @@ No map change. Fixed in what already exists:
 - Cafe: tables, chairs and parasols outside; no balcony across the sign. Air-conditioning units no longer sit on window glass.
 - Desert and mountain: bent grass tussocks that grow in drifts, finer tree leaves that cast shadows (full setting), clearer gravel. Runway shoulders. Gull wings.
 
-Still to do: the overhead console has sharp slits when looking straight up; some men have a heavy belly.
+Both faults listed here at the time, the console slits and the heavy bellies, are corrected in the eighth round below.
 
 ## Shops, fifth round (24 December 2026)
 
@@ -149,7 +149,17 @@ No map change.
 - Cliffs: fine detail fades out before it is smaller than a pixel. Flicker from a moving camera fell by about a quarter to two fifths in five views.
 - Found on the way: boulders beside the mountain road hung off the steep slopes. They now follow the rock that is drawn.
 
-Still to do: traffic mirrors do not show the actual cars behind; cliffs still flicker a little; the paint round some traffic door handles is smudged close up. In test pictures a faint row of dots can cross walls at exact eye height: far, edge-on coast drawn with a wrong depth. It is probably the software renderer used for testing, but has not been checked on a real device.
+Still to do: traffic mirrors do not show the actual cars behind; cliffs still flicker a little. In test pictures a faint row of dots can cross walls at exact eye height: far, edge-on coast drawn with a wrong depth. It is probably the software renderer used for testing, but has not been checked on a real device.
+
+## Paint, cabin roof and build, eighth round (24 December 2026)
+
+No map change. Fixed in what already exists:
+
+- Traffic: the blurred dark patch painted behind each door handle is gone; the real hollow there is shaded by its depth. The off-roader's side strip is one colour.
+- Car: a whole overhead console with reading lamps, a switch and a glasses lid closes the slits that showed the sky. Windscreen pillars have a moulded cover in the lining's cloth, in place of a black lump and a torn edge.
+- People: a full figure is fullest at the navel, about 5 cm at most instead of 8.5, and cloth hangs from there to its hem. The shading follows the shape. Few men are near the full figure, and age counts. The speckled light line along sleeves was the inside of the cloth lit from the wrong side.
+
+Still to do: everything listed under the seventh round; bolts overlap the border of the number plate; seats in traffic cars are not checked close up.
 
 ## Actual drives (24 December 2026)
 
