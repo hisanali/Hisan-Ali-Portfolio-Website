@@ -21,22 +21,30 @@ function size() { const w = innerWidth, h = innerHeight, area = Math.sqrt((PHONE
 addEventListener('resize', size); size();
 
 // ---------------------------------------------------------------- cameras
-const MODES = ['Chase', 'Tyre', 'Orbit'], c = { mode: 0, yaw: 0, pitch: 0, zoom: 1, ox: 0, oy: 0, drag: 0, pos: new Vector3(), at: new Vector3(), head: 0, snap: true, orbit: 2.35, orbitP: 0.2 };
-const A = new Vector3(), B = new Vector3(), D = new Vector3(), P = new Vector3();
+const MODES = ['Chase', 'Tyre', 'Orbit'], c = { sw: 0, up: 0, mode: 0, yaw: 0, pitch: 0, zoom: 1, ox: 0, oy: 0, drag: 0, pos: new Vector3(), at: new Vector3(), head: 0, snap: true, orbit: 2.35, orbitP: 0.2 };
+const A = new Vector3(), B = new Vector3(), D = new Vector3(), P = new Vector3(), O = new Vector3();
 function aimCamera(dt) {
   const p = phys.ch.p, wide = cam.aspect < 0.8 ? 1.45 : cam.aspect < 1.2 ? 1.2 : 1, up = clamp(phys.up(), 0, 1), k = r => c.snap ? 1 : 1 - exp(-dt * r); let y = phys.yaw(), d = ((y - c.head) % (2 * PI) + 3 * PI) % (2 * PI) - PI; if (abs(phys.ch.R[3]) < 0.93 && up > 0.05) c.head += d * k(3.4);
   if (!c.drag && c.mode === 0) { c.ox *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); c.oy *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); }
-  let fov = 34, focus;
+  let fov = 34, focus, a, e, r, tight = 19;
   if (c.mode === 0) { const on = abs(p[0]) < 24 && p[2] < -9 && p[2] > -34 && Math.sin(c.head) > 0.5 ? 1 : 0; c.type = (c.type ?? 0) + (on - (c.type ?? 0)) * k(2.2); // on the keyboard: sit back and low enough to read the monitor
-    const a = c.head + PI + 0.3 + c.ox, e = clamp(0.2 - 0.11 * c.type + c.oy, 0.03, 1.3), r = (33 + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
+    a = c.head + PI + 0.3 + c.ox; e = clamp(0.2 - 0.11 * c.type + c.oy, 0.03, 1.3); r = (33 + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); sight(); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
   else if (c.mode === 1) { // low beside the front wheel, close enough to watch the coil work
-    const a = c.head + 0.62 + c.ox, e = clamp(0.07 + c.oy, -0.02, 1.2), r = 15.5 * c.zoom * wide, w = phys.wheels[0].c; fov = 36; A.set(w[0], w[1] + 1.0, w[2]).lerp(P.set(...p), 0.3); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); }
-  else { const a = c.orbit + c.ox, e = clamp(c.orbitP + c.oy, 0.02, 1.45), r = 31 * c.zoom * wide; A.set(p[0], p[1] + 0.4, p[2]); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); }
-  // nothing tall between the lens and the truck: come closer instead
-  { const R = B.distanceTo(A); D.copy(B).sub(A).divideScalar(R); let r = station ? 5 : R; for (; r < R; r += 0.8) if (distTo(tall, A.x + D.x * r, A.y + D.y * r, A.z + D.z * r) < 1.3) break; if (r < R) B.copy(A).addScaledVector(D, max(9, r - 0.8)); }
+    const w = phys.wheels[0].c; a = c.head + 0.62 + c.ox; e = clamp(0.07 + c.oy, -0.02, 1.2); r = 15.5 * c.zoom * wide; tight = 11; fov = 36; A.set(w[0], w[1] + 1.0, w[2]).lerp(P.set(...p), 0.3); sight(); }
+  else { a = c.orbit + c.ox; e = clamp(c.orbitP + c.oy, 0.02, 1.45); r = 31 * c.zoom * wide; A.set(p[0], p[1] + 0.4, p[2]); sight(); }
+  // nothing tall between the lens and the truck: come closer, and where that is too close, look from another side
+  function sight() {
+    const clear = (a, e) => open(cos(a) * cos(e), sin(e), -sin(a) * cos(e), r);
+    tight = min(tight, r); let sw = 0, up = 0; if (clear(a, e) < tight) { let best = 1e9; for (let i = -7; i <= 7; i++) for (const u of [0, 0.35, 0.8]) { const n = i * 0.4, t = min(e + u, 1.4) - e; let cost = abs(n) + u * 1.2 + 0.5 * (abs(n - c.sw) + abs(t - c.up)); if (cost < best) cost += max(0, tight - clear(a + n, e + t)); if (cost < best) { best = cost; sw = n; up = t; } } }
+    c.sw += (sw - c.sw) * k(5); c.up += (up - c.up) * k(5); a += c.sw; e += c.up; D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); O.copy(A); B.copy(A).addScaledVector(D, clear(a, e));
+  }
+  function open(X, Y, Z, r) { let q = station ? 5 : r; for (; q < r; q += 0.8) if (distTo(tall, A.x + X * q, A.y + Y * q, A.z + Z * q) < 1.3) return q - 0.8; return r; }
   // keep the lens out of props and above the desk
   if (B.x > DESK.x0 - 3 && B.x < DESK.x1 + 3 && B.z > DESK.z0 - 3 && B.z < DESK.z1 + 3) for (let i = 0; i < 12; i++) { const s = dist(B.x, B.y, B.z); if (s >= 1.25) break; B.y += 1.27 - s; } else if (B.y < 1.2) B.y = 1.2;
   c.pos.lerp(B, k(c.mode === 0 ? 6 : 9)); c.at.lerp(A, k(c.mode === 0 ? 11 : 13)); if (p[1] < -3) { c.pos.y = max(c.pos.y, 5); }
+  { // on its way there, too
+    A.copy(O); D.copy(c.pos).sub(O); const R = D.length(), q = open(D.x / R, D.y / R, D.z / R, R); D.divideScalar(R); if (q < R) { if (q < 10 && B.distanceTo(O) > q + 2) c.pos.copy(B); else c.pos.copy(O).addScaledVector(D, q); }
+    D.copy(c.pos).sub(P.set(...p)).normalize(); D.y = max(D.y, 0.15); for (let i = 0; i < 12; i++) { const s = dist(c.pos.x, c.pos.y, c.pos.z), t = distTo(phys.solids, c.pos.x, c.pos.y, c.pos.z); if (s < 0.9) c.pos.y += 0.92 - s; if (t < 2) c.pos.addScaledVector(D, 2.1 - t); if (s >= 0.9 && t >= 2) break; } } // never inside the truck
   if (c.pos.y < 1.1 && dist(c.pos.x, c.pos.y, c.pos.z) < 1) c.pos.y += 1 - dist(c.pos.x, c.pos.y, c.pos.z); c.snap = false;
   cam.position.copy(c.pos); cam.lookAt(c.at); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } focus = c.pos.distanceTo(P.set(...p)) - (c.mode === 1 ? 4 : 1.5); lens.u.focus.value += (focus - lens.u.focus.value) * k(8); truck.dist = focus;
 }
@@ -72,4 +80,4 @@ $('load').hidden = true; document.body.dataset.ready = '1'; canvas.focus({ preve
 // Everything below is optional and arrives while you drive, one piece per pause.
 const idle = f => new Promise(r => setTimeout(async () => { await f(); r(); }, 60));
 const ready = (async () => { const more = import('./station.js'), detail = import('./detail.js'); detail.catch(() => { }); await idle(async () => { station = await (await more).buildStation({ desk, scene, cam, renderer, target: lens.rt }, { ...K, canvasTex, capGeo, seat, PHONE, surface, U, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, Vector3, capTop, events, KU, keyboard, LAMP, MAT, MUG, NOTE, panel, pedal, PHONES, POT, props, SAW, saw, SCREEN, SHELF, SPEAKERS }); phys.reveal(); document.body.dataset.station = '1'; }); await idle(() => desk.refine(0)); const d = await detail; await idle(() => d.addDetail(truck, { ...K, bolt }, canvasTex, { Mesh, MeshStandardMaterial, PlaneGeometry, RingGeometry, TorusGeometry })); await idle(() => desk.refine(2)); await idle(() => desk.refine(1)); performance.mark('deskride:full'); document.body.dataset.full = '1'; })().catch(e => console.warn('Optional detail did not load', e));
-if (DEV) window.DR = { ready, get station() { return station; }, phys, truck, cam, c, input, act, lens, renderer, scene, light, pause: v => { run = !v; }, step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { advance(dt); hud(dt); truck.sync(dt, phys.in); aimCamera(dt); } }, draw, size };
+if (DEV) window.DR = { ready, get station() { return station; }, phys, truck, cam, c, input, act, lensGap: () => { const l = c.pos; let blocked = false; for (let i = 0.05; i < 1; i += 0.03) { const [x, y, z] = phys.ch.p, q = [x + (l.x - x) * i, y + (l.y - y) * i, z + (l.z - z) * i]; if (distTo(tall, ...q) < 0) blocked = true; } return { truck: distTo(phys.solids, l.x, l.y, l.z), world: dist(l.x, l.y, l.z), blocked }; }, lens, renderer, scene, light, pause: v => { run = !v; }, step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { advance(dt); hud(dt); truck.sync(dt, phys.in); aimCamera(dt); } }, draw, size };

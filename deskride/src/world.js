@@ -29,7 +29,7 @@ export function mouseF(s, x, y, z) {
 }
 function mouseSdf(s, x, y, z) {
   const f = mouseF(s, x, y, z), e = 0.02, gx = mouseF(s, x + e, y, z) - f, gy = mouseF(s, x, y + e, z) - f, gz = mouseF(s, x, y, z + e) - f;
-  return max(-1.6, f * e / max(1e-4, hypot(gx, gy, gz)));
+  return min(max(-1.6, f * e / max(1e-4, hypot(gx, gy, gz))), max(hypot(x - 3, y - 2.27) - 0.9, abs(z) - 0.25)); // and its wheel
 }
 function ropeSdf(s, x, y, z) { // one straight piece of cable, arched down to whatever it lies on
   const t = clamp((x * s.dx + z * s.dz) / s.len2, 0, 1), px = x - s.dx * t, py = y - s.dy * t, pz = z - s.dz * t;
@@ -51,8 +51,8 @@ function keysSdf(s, x, y, z) {
 }
 const STEM = { a: 0.7, b: 0.32, c: 0.7, r: 0.08, up: true };
 function puckSdf(s, x, y, z) { return min(cylSdf(s.base, x, y, z), cylSdf(s.knob, x, y - s.base.h + 0.3 + s.key.d, z)); }
-const SDF = { cap: capSdf, box: boxSdf, mouse: mouseSdf, rope: ropeSdf, cyl: cylSdf, ball: ballSdf, hex: hexSdf, keys: keysSdf, puck: puckSdf, pen: penSdf, mug: (s, x, y, z) => min(cylSdf(s, x, y, z), boxSdf(EAR, x - 5.1, y - 4.7, z)) };
-const EAR = { a: 1.5, b: 2.6, c: 0.5, r: 0.4 };
+const SDF = { cap: capSdf, box: boxSdf, mouse: mouseSdf, rope: ropeSdf, cyl: cylSdf, ball: ballSdf, hex: hexSdf, keys: keysSdf, puck: puckSdf, pen: penSdf, mug: (s, x, y, z) => min(cylSdf(s, x, y, z), boxSdf(EAR, x - 5.25, y - 4.95, z)) };
+const EAR = { a: 1.7, b: 2.8, c: 0.48, r: 0.45 };
 
 export const props = [];
 // Marks a prop as loose: mass, inertia about its centre, that centre in the prop's frame, the points it rests and lands on, its own grip.
@@ -119,9 +119,9 @@ export const cable = (() => {
 export const SCREEN = { x: 0, z: -43, w: 61, h: 35.6, y: 15.5 }; // y is the lower edge: high enough to drive under
 const fixed = (a, b, c, x, y, z, name, o = {}) => put('box', { a, b, c, r: o.r ?? 0.15, up: o.up ?? true }, x, y, z, { mu: o.mu ?? 0.8, name, yaw: o.yaw || 0, reach: hypot(a, b, c) + 0.1 });
 fixed(12, 0.4, 8, 0, 0.4, -41, 'monitor foot', { r: 0.12 }); fixed(2.4, 9, 1, 0, 9.6, -46.4, 'monitor neck'); export const panel = fixed(SCREEN.w / 2 + 0.8, SCREEN.h / 2 + 0.8, 1.1, SCREEN.x, SCREEN.y + SCREEN.h / 2, SCREEN.z - 1.1, 'monitor', { r: 0.4, up: false });
-export const SPEAKERS = [-40, 42].map(x => fixed(6, 10, 7, x, 10, -45, 'speaker', { r: 0.5, yaw: x < 0 ? 0.25 : -0.25 }));
+export const SPEAKERS = [-40, 42].map(x => fixed(6, 10, 7.2, x, 10, -45, 'speaker', { r: 0.5, yaw: x < 0 ? 0.25 : -0.25 }));
 export const LAMP = { x: -54, z: -44, r: 7, h: 1.5, head: [-41, 33, -21], aim: [-47, 0, -10] };
-put('cyl', { r: LAMP.r, h: LAMP.h, up: true }, LAMP.x, 0, LAMP.z, { name: 'lamp foot', reach: 7.4 }); put('rope', { dx: 0, dy: 20, dz: 0.001, len2: 1e-6, r: 0.7 }, LAMP.x, 1, LAMP.z, { name: 'lamp', reach: 21 });
+put('cyl', { r: LAMP.r, h: LAMP.h, up: true }, LAMP.x, 0, LAMP.z, { name: 'lamp foot', reach: 7.4 }); put('cyl', { r: 1.4, h: 2.6, up: true }, LAMP.x, 0, LAMP.z, { name: 'lamp foot', reach: 3 }); put('cyl', { r: 0.62, h: 22, up: true }, LAMP.x, 0, LAMP.z, { name: 'lamp', reach: 22.1 });
 export const POT = { x: 62, z: -43, r: 6.4, h: 11 }; put('cyl', { r: POT.r, h: POT.h, up: true }, POT.x, 0, POT.z, { name: 'plant pot', reach: 13.5 });
 export const SHELF = [[2.6, 23, 8.2, 0x7a2f20], [3.4, 20.5, 7.4, 0x24434a], [1.9, 24.5, 8.4, 0xd9c9a6], [2.9, 21.5, 7.8, 0x3b3f45], [2.2, 19, 7, 0xb9541d], [3.8, 23.6, 8.3, 0x2f4631], [1.7, 18.4, 6.8, 0xe2d8c5]]; // books standing in a row: thickness, height, half depth, colour
 { let x = 73; for (const b of SHELF) { b.x = x + b[0] / 2; x += b[0] + 0.04; fixed(b[0] / 2, b[1] / 2, b[2], b.x, b[1] / 2, -43, 'books', { r: 0.12 }); } }
@@ -157,7 +157,7 @@ export const saw = put('box', { a: SAW.a, b: SAW.t, c: SAW.c, r: 0.08, deep: 1.0
 export const MUG = { r: 4.1, h: 9.4 };
 {
   const ring = (r, y, n = 12) => Array.from({ length: n }, (_, i) => [cos(i / n * 2 * Math.PI) * r, y, sin(i / n * 2 * Math.PI) * r]);
-  free(put('mug', { ...MUG }, 81.5, 0, 9.5, { yaw: -0.7, mu: 0.6, name: 'mug', reach: 10.4 }), 330, [3900, 3300, 3900], [0, 4.2, 0], [...ring(3.7, 0), ...ring(MUG.r, 1.2, 10), ...ring(MUG.r, MUG.h, 10), [6.6, 3.2, 0], [6.6, 6.2, 0]], 0.42);
+  free(put('mug', { ...MUG }, 81.5, 0, 9.5, { yaw: -0.7, mu: 0.6, name: 'mug', reach: 10.4 }), 330, [3900, 3300, 3900], [0, 4.2, 0], [...ring(3.7, 0), ...ring(MUG.r, 1.2, 10), ...ring(MUG.r, MUG.h, 10), [6.95, 3.2, 0], [6.95, 6.6, 0]], 0.42);
   const B = 2.5, block = (i, x, y, z, yaw) => { const p = put('box', { a: B / 2, b: B / 2, c: B / 2, r: 0.1 }, x, y, z, { yaw, mu: 0.8, name: 'block', reach: B * 0.87 }); p.tag = i; free(p, 11, [11.5, 11.5, 11.5], [0, 0, 0], boxPts(B / 2, B / 2, B / 2), 0.5); };
   let n = 0; for (let row = 0; row < 3; row++) for (let i = 0; i < 3 - row; i++) block(n++, -56, B / 2 + row * B, -15 + (i - (2 - row) / 2) * (B + 0.12), 0);
   for (const [i, x, z, yaw] of [[0, -35.6, 3.2, 0.5], [1, -33.4, 6, -0.3]]) { const p = put('box', { a: 0.8, b: 0.8, c: 0.8, r: 0.14 }, x, 0.8, z, { yaw, mu: 0.75, name: 'dice', reach: 1.4 }); p.tag = i; p.die = true; free(p, 7, [3.2, 3.2, 3.2], [0, 0, 0], boxPts(0.8, 0.8, 0.8), 0.42); }
@@ -174,7 +174,7 @@ export function propDist(p, x, y, z) {
 }
 export function deskDist(x, y, z) {
   const ax = max(DESK.x0 - x, x - DESK.x1) + 0.3, az = max(DESK.z0 - z, z - DESK.z1) + 0.3, dv = y + 0.3;
-  if (ax < 0 && az < 0) return y;
+  if (ax < 0 && az < 0) return max(y, ax - 0.3, az - 0.3); // below the top, the way out is through the nearest side
   return hypot(max(ax, 0), max(az, 0), max(dv, 0)) + min(max(ax, az, dv), 0) - 0.3;
 }
 // Upright boxes, for telling quickly that a big flat thing is nowhere near.

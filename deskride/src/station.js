@@ -35,7 +35,7 @@ export async function buildStation({ desk, scene, cam, renderer, target }, lib) 
   // ---- speakers
   const walnut = surface({ color: 0x5a3520, roughness: 0.55, name: 'walnut' }, { bump: 'vn(q.zy*vec2(9.,120.))*.002', color: 'col*=.62+.55*vn(vec2(q.y*3.,(q.x+q.z)*22.))+.2*vn(vec2(q.y*30.,(q.x+q.z)*160.));' });
   const cone = [[0, -0.5], [1.1, -0.62], [1.35, -0.95], [3.4, -0.1], [3.55, 0.16], [3.95, 0.2], [4.2, 0], [4.7, 0.02], [4.8, -0.1]], dome = [[0, 0.35], [0.7, 0.2], [1.15, -0.1], [1.3, -0.1], [1.9, 0.06], [2, -0.06]];
-  for (const p of SPEAKERS) { const g = new Bin(); g.add(walnut, rbox(12, 20.5, 14, 0.35, 5), 0, -0.25, 0).add(black, rbox(10.8, 18.8, 0.3, 0.12), 0, 0, 7).add(rubber, lathe(cone.slice().reverse(), 48), 0, -3.2, 7.2, PI / 2).add(iron, lathe(dome.slice().reverse(), 36), 0, 5.4, 7.2, PI / 2).add(rubber, cyl(0.55, 0.2, 24), 3.6, -8.2, 7.1, PI / 2); group(g, p); }
+  for (const p of SPEAKERS) { const g = new Bin(); g.add(walnut, rbox(12, 20.5, 14, 0.35, 5), 0, -0.25, 0).add(black, rbox(10.8, 18.8, 0.3, 0.12), 0, 0, 7).add(rubber, lathe(cone.slice().reverse(), 48), 0, -3.2, 7.06, PI / 2).add(iron, lathe(dome.slice().reverse(), 36), 0, 5.4, 7.0, PI / 2).add(rubber, cyl(0.55, 0.2, 24), 3.6, -8.2, 7.1, PI / 2); group(g, p); }
   await pause();
 
   // ---- lamp and its foot switch

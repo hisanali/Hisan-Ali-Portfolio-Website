@@ -2,9 +2,9 @@
 export function addDetail(truck, K, canvasTex, T) {
   const { Bin, bolt, crown, cyl, lathe, plate, rbox, ring, rod, tube } = K, { PI } = Math, H = PI / 2, m = truck.m, b = new Bin();
   // ---- cage over the bed, light bar and rack on the roof
-  b.pair(s => { b.add(m.gloss, tube([[-1.9, 9.18, s * 2.2], [-3.4, 9.0, s * 2.42], [-5.6, 8.0, s * 2.62], [-7.2, 6.8, s * 2.75]], 0.14, 10, 6)); b.add(m.gloss, rod([-3.7, 8.88, s * 2.45], [-3.2, 6.7, s * 2.85], 0.12)); b.add(m.gloss, rod([-5.7, 7.93, s * 2.63], [-3.25, 6.8, s * 2.85], 0.1)); b.add(m.dark, rbox(0.5, 0.1, 0.4, 0.03), -7.2, 6.84, s * 2.78);
+  b.pair(s => { b.add(m.gloss, tube([[-1.9, 9.18, s * 2.2], [-3.4, 9.0, s * 2.5], [-5.6, 8.0, s * 2.78], [-7.2, 6.8, s * 2.82]], 0.14, 10, 6)); b.add(m.gloss, rod([-3.7, 8.88, s * 2.53], [-3.2, 6.7, s * 2.85], 0.12)); b.add(m.gloss, rod([-5.7, 7.93, s * 2.79], [-3.25, 6.8, s * 2.85], 0.1)); b.add(m.dark, rbox(0.5, 0.1, 0.4, 0.03), -7.2, 6.84, s * 2.78);
     b.add(m.black, tube([[1.35, 9.5, s * 2.2], [0.6, 9.58, s * 2.3], [-1.5, 9.58, s * 2.3], [-1.85, 9.45, s * 2.25]], 0.1, 8, 4)); for (const x of [1.0, -0.2, -1.4]) b.add(m.black, rbox(0.16, 0.4, 0.12, 0.03), x, 9.4, s * 2.28); });
-  b.add(m.gloss, cyl(0.12, 4.9, 10).rotateX(H), -3.55, 8.93, 0).add(m.gloss, cyl(0.12, 5.2, 10).rotateX(H), -5.62, 7.98, 0); for (const x of [0.9, 0.2, -0.5, -1.2]) b.add(m.black, cyl(0.07, 4.6, 8).rotateX(H), x, 9.56, 0);
+  b.add(m.gloss, cyl(0.12, 5.06, 10).rotateX(H), -3.55, 8.93, 0); for (const x of [0.9, 0.2, -0.5, -1.2]) b.add(m.black, cyl(0.07, 4.6, 8).rotateX(H), x, 9.56, 0);
   b.add(m.black, rbox(0.44, 0.46, 4.0, 0.1), 1.42, 9.66, 0); for (let i = 0; i < 8; i++) { b.add(m.pod, rbox(0.05, 0.27, 0.38, 0.02), 1.65, 9.66, (i - 3.5) * 0.47); b.add(m.gloss, rbox(0.1, 0.34, 0.05, 0.02, 1), 1.65, 9.66, (i - 3) * 0.47); } b.add(m.lens, rbox(0.03, 0.36, 3.8, 0.01, 1), 1.68, 9.66, 0);
   // ---- jerry can and strap on the rack
   b.add(m.orange, rbox(1.3, 0.42, 0.95, 0.1), -0.55, 9.84, 1.4).add(m.black, rbox(0.14, 0.46, 1.0, 0.04), -0.55, 9.84, 1.4); b.add(m.trim, rbox(1.7, 0.4, 1.5, 0.12), -0.5, 9.83, -0.6); b.pair(s => b.add(m.orange, rbox(0.1, 0.43, 1.54, 0.03), -0.5 + s * 0.45, 9.835, -0.6));
@@ -22,7 +22,7 @@ export function addDetail(truck, K, canvasTex, T) {
   b.add(m.dark, rod([0.55, 5.1, 0], [0.4, 6.05, 0], 0.05)).add(m.orange, cyl(0.11, 0.16, 14), 0.4, 6.1, 0);
   b.build(truck.body);
   // ---- brake hoses and servo lead
-  b.pair(s => { b.add(m.rubber, tube([[4.2, 5.2, s * 1.35], [4.7, 4.7, s * 1.9], [5.1, 4.1, s * 1.7]], 0.045, 6, 6)); b.add(m.rubber, tube([[-4.2, 5.2, s * 1.35], [-4.7, 4.7, s * 1.9], [-5.1, 4.1, s * 1.7]], 0.045, 6, 6)); }); b.build(truck.body);
+  b.pair(s => { b.add(m.rubber, tube([[5.15, 5.4, s * 0.9], [5.45, 4.75, s * 1.8], [5.45, 4.2, s * 1.8]], 0.045, 6, 6)); b.add(m.rubber, tube([[-5.15, 5.9, s * 1.2], [-5.45, 4.75, s * 1.8], [-5.45, 4.2, s * 1.8]], 0.045, 6, 6)); }); b.build(truck.body);
   // ---- lettering: body decals and raised tyre branding
   const decal = (w, h, draw, x, y, z, ry, parent = truck.body, W = 512) => { const t = canvasTex(W, Math.round(W * h / w), draw), o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); o.position.set(x, y, z); o.rotation.y = ry; o.receiveShadow = true; parent.add(o); return o; };
   const word = (s, f, c) => (x, w, h) => { x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = f; x.fillText(s, w / 2, h / 2 + 4); };
