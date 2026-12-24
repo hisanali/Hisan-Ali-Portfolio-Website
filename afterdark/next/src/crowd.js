@@ -1,5 +1,6 @@
 // Draws a street full of people. Bodies, heads and headwear are shared pieces put together as each person needs (see looks.js); every person's 22 bones go into one row of a small texture, so forty people cost two dozen draws.
 import * as THREE from 'three';
+import { BEHIND } from './mirrors.js';
 import { seats } from './seated.js';
 
 const NB = 22, W = NB * 3, F = new Float32Array(16);
@@ -50,7 +51,7 @@ export class Crowd {
     this.frame++; this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const c = camera.position; for (const t of this.parts) for (const l of t.lod) l.n = 0; let ph = 0, cu = 0;
     for (const p of this.people) {
       const C = this.clips[p.clip]; p.t += dt * p.rate / C.dur; p.t -= Math.floor(p.t); if (p.fade < 1) { p.fade = Math.min(1, p.fade + dt / p.fadeT); const Q = this.clips[p.was]; p.wasT += dt * p.wasRate / Q.dur; p.wasT -= Math.floor(p.wasT); }
-      const d = Math.hypot(p.x - c.x, p.z - c.z); p.far = d; this.ball.center.set(p.x, p.y + .9, p.z); const seen = this.fr.intersectsSphere(this.ball); if (!seen && d > 9 || d > 190) { p.seen = 0; continue; } // someone just out of sight can still throw a shadow into it
+      const d = Math.hypot(p.x - c.x, p.z - c.z); p.far = d; this.ball.center.set(p.x, p.y + .9, p.z); const seen = this.fr.intersectsSphere(this.ball) || BEHIND.see(p.x, p.z); if (!seen && d > 9 || d > 190) { p.seen = 0; continue; } // someone just out of sight can still throw a shadow into it
       if (!p.seen || d < 26 || (this.frame + p.row) % (d < 60 ? 2 : 4) === 0) this.pose(p); p.seen = 1; for (const q of p.parts) { const l = q.c.lod[d < this.near ? 0 : 1], n = l.n++, A = l.A; A.row.setXYZ(n, p.row, q.uv[0], q.uv[1]); A.dye.array.set(q.dye, n * 3); A.tone.array.set(q.tone, n * 3); A.face.array.set(q.face, n * 4); A.form.array.set(q.form, n * 4); if (p.shade) A.form.array[n * 4 + 2] = p.shade; } if (d < 30) { if (p.hold === 'phone') this.grip(this.props.phone, ph++, p); else if (p.hold === 'cup') this.grip(this.props.cup, cu++, p); }
     }
     for (const t of this.parts) for (const l of t.lod) { l.o.visible = l.n > 0; l.g.instanceCount = l.n; if (l.n) for (const k in l.A) l.A[k].needsUpdate = true; } this.props.phone.count = ph; this.props.cup.count = cu; this.props.phone.instanceMatrix.needsUpdate = this.props.cup.instanceMatrix.needsUpdate = true; this.tex.needsUpdate = true;

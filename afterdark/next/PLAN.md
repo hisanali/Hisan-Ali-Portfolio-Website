@@ -35,7 +35,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Promenade, sea wall, rail | yes | done | oil-like stains near the trees are a little dark |
 | Harbour beach | yes | part | gulls look like plain V shapes from some angles; umbrella undersides plain |
 | Terrace, steps, ramp, kiosk | yes | done | terrace walls are plain stone up close |
-| Street fronts | yes | part | rooms behind upper windows are a painted illusion; pane edges are jagged on phones and tablets |
+| Street fronts | yes | part | shops near you now open onto real furnished rooms (17 trades); further away and upstairs they are still a painted illusion; pane edges are jagged on phones and tablets |
 | Flat (interior and front door) | yes | done | large bare wall and floor in the living room |
 | Café | yes | part | one chair leg clips; umbrella undersides plain |
 | Market | yes | done | none noted |
@@ -43,23 +43,31 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Mosque, hotel, town gate | yes, outside only | done | shells, no interiors |
 | Hero | yes | part | shoulder fold in the robe |
 | Pedestrians | yes | part | now jog, sit on the beach, keep shops and work; eighteen faces, eight outfits, two kinds of headwear and differing build, skin and cloth, mixed so a double close by is rare (8 of 459 pairs within 12 m in the test); the scarf and sleeves can still crease oddly |
-| SUV and cockpit | yes | part | badges and plates now sit on the body. Still wrong: mirrors do not reflect, bolts overlap the plate border |
+| SUV and cockpit | yes | part | badges and plates now sit on the body. The two door mirrors and the centre mirror now show the street behind. Still wrong: bolts overlap the plate border, small glitch at one thumb |
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
-| Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; mirrors do not reflect |
+| Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; the steering wheel turns with the front wheels. Still wrong: their own mirrors do not reflect |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
 | Old Town | yes | part | shells, no interiors; heaviest area to draw |
 | The Villas | yes | part | gardens now planted; seen by day and dusk only |
 | Shati Beach | yes | part | seen by day only since the change |
-| Industrial Port | yes | part | one long shed side is plain sheet steel; red hull shows a little above the water |
+| Industrial Port | yes | part | shed sides now have ribs, doors, louvres, gutters and replaced sheets. Still wrong: red hull shows a little above the water |
 | The Marina | yes | done | none noted |
 | Downtown | yes | part | lobbies now show lifts, art, seats and plants, still a painted illusion with nobody inside |
-| Airport | yes | part | terminal side wall is plain; the hall behind the glass is an illusion; runway edge jagged from high up |
-| Mountain Road and lookout | yes | part | ground now has gravel and worn boulders; the high slopes are still soft and blotchy |
+| Airport | yes | part | terminal ends now have cladding, windows and doors, and the building no longer turns into its far-away stand-in while you stand beside it. Still wrong: the hall behind the glass is an illusion; runway edge jagged from high up |
+| Mountain Road and lookout | yes | part | ground now has gravel and worn boulders; slopes now have ledges, layers, cracks and gullies, for the eye only. Still wrong: gravel slopes beside the road are plain |
 | Sultan Road | yes | part | open ground beside it is sparse |
 
 Rows moved from "done" back to "part" were marked too generously before.
 
 "Done" means it holds up in still pictures by day and by night at walking and driving distance on the software renderer. It has not been judged on a real screen by the owner.
+
+## Rooms, mirrors and rock (24 December 2026)
+Footprint unchanged; no new places.
+- Black cabin: far slivers of ground divided nought by nought in the bump shading, and one bad dot in the reflections could turn the whole cabin black until the next reflection. Found in about 1 of 25 reflections; none in 158 after the fix.
+- Long buildings are now loaded by the distance to their walls, not to the map square of their middle.
+- Drawing cost of the mirrors, cockpit view only: about 0.53 million triangles, 268 draws every second frame on desktop; about 0.41 million, 239 draws every fourth frame on phones and tablets. Not timed on a real graphics chip.
+- First controllable frame, three runs each, same machine: 5.05 to 5.43 s, against 4.83 to 5.34 s for the build before.
+- Not tested on a real phone or tablet.
 
 ## Full audit, second round (24 December 2026)
 

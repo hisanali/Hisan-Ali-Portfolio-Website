@@ -15,11 +15,11 @@ export class Cabin {
   }
   begin() { for (const o of [this.seat, this.wheel, this.dash, this.floor]) o.n = 0; }
   /** `at`: the car's own matrix */
-  add(name, at, id) {
+  add(name, at, id, steer = 0) {
     const S = SEATS[name], [hw, f, b] = WIDE[name], c = TRIM[name === 'bus' ? 4 : id % 4], put = (o, x, y, z, sx = 1, sy = 1, sz = 1) => { if (o.n >= o.instanceMatrix.count) return; M.makeScale(sx, sy, sz).setPosition(x, y, z).premultiply(at); o.setMatrixAt(o.n++, M); };
     for (const [i, s] of S.entries()) { const n = this.seat.n; if (i > 1 && name !== 'bus') put(this.seat, s[0], s[1], s[2], 1.38, .97, 1); else put(this.seat, ...s, name === 'bus' && i ? .84 : 1.04); if (this.seat.n > n) this.seat.setColorAt(n, c); }
-    const d = S[0]; put(this.wheel, ...d, name === 'bus' ? 1.3 : 1); put(this.dash, 0, d[1], d[2], hw * .97, 1, name === 'bus' ? 1.1 : 1); put(this.floor, 0, d[1] - .30, (f + b) / 2, hw, 1, f - b);
+    const d = S[0], sz = name === 'bus' ? 1.3 : 1; if (this.wheel.n < this.wheel.instanceMatrix.count) { /* turned about its own leaning column */ M.makeTranslation(...d).multiply(N.makeScale(sz, sz, sz)).multiply(N.makeTranslation(0, WHEEL.y, WHEEL.z)).multiply(N.makeRotationX(.42)).multiply(N.makeRotationZ(-steer * 5)).multiply(N.makeRotationX(-.42)).multiply(N.makeTranslation(0, -WHEEL.y, -WHEEL.z)).premultiply(at); this.wheel.setMatrixAt(this.wheel.n++, M); } put(this.dash, 0, d[1], d[2], hw * .97, 1, name === 'bus' ? 1.1 : 1); put(this.floor, 0, d[1] - .30, (f + b) / 2, hw, 1, f - b);
   }
   end() { for (const o of [this.seat, this.wheel, this.dash, this.floor]) { o.count = o.n; o.visible = o.n > 0; o.instanceMatrix.needsUpdate = true; } this.seat.instanceColor.needsUpdate = true; }
 }
-const M = new THREE.Matrix4(), TRIM = [0x2a2b2e, 0x6b5a45, 0x3a3c40, 0x8b8272, 0x27435a].map(c => new THREE.Color(c));
+const M = new THREE.Matrix4(), N = new THREE.Matrix4(), TRIM = [0x2a2b2e, 0x6b5a45, 0x3a3c40, 0x8b8272, 0x27435a].map(c => new THREE.Color(c));

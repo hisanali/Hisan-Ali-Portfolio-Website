@@ -18,7 +18,7 @@ import { audio } from './audio.js';
 export class Life {
   constructor(world, tier) { this.world = world; this.tier = tier; this.net = city(); this.heads = []; this.fr = new THREE.Frustum(); this.pv = new THREE.Matrix4(); this.ball = new THREE.Sphere(new THREE.Vector3(), 2); this.on = 1; }
   async load(motion) {
-    const t = this.tier, S = this.world.scene, [pp, cc, pt] = await Promise.all([open('assets/people.bin'), open('assets/crowd.bin'), texture(t ? 'people.webp' : 'people-1024.webp', 1, 4)]); this.crowd = new Crowd(S, pp, clipsOf(cc, motion), pt, t ? 78 : 50, t); this.crew = new Crew(this.crowd, t ? 26 : 14, t); this.people = new People(this.net, this.crowd, t ? 52 : 36); gather(this.people);
+    const t = this.tier, S = this.world.scene, [pp, cc, pt] = await Promise.all([open('assets/people.bin'), open('assets/crowd.bin'), texture(t ? 'people.webp' : 'people-1024.webp', 1, 4)]); this.crowd = new Crowd(S, pp, clipsOf(cc, motion), pt, t ? 78 : 50, t); this.crew = new Crew(this.crowd, t ? 26 : 14, t); this.people = new People(this.net, this.crowd, t ? 52 : 36); gather(this.people, this.world.shops);
     const [tb, tt] = await Promise.all([open('assets/traffic.bin'), texture('traffic.webp', 1, 4, 'none')]); this.fleet = new Fleet(S, tb, tt, 64, t); this.traffic = new Traffic(this.net, this.fleet, t ? 24 : 17); this.traffic.gone = c => this.crew.leave(c); this.park(); this.birds = new Birds(S, t); this.signals(); this.ready = 1;
   }
   /** cars left in the bays along the front, nose to tail; the space by the flat and the ones by the café stay free for you */

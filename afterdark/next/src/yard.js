@@ -116,6 +116,11 @@ export function terminal(b, L, w, d, sign) {
   }
   for (const x of [w * .2, w * .5, w * .8]) { b.box('metal', x - 1.2, x + 1.2, 0, 2.7, -.26, -.1, dk, 'bs'); b.pane(x - 1.1, x + 1.1, .05, 2.55, -.27, 3, x & 63); b.box('metal', x - .03, x + .03, .05, 2.55, -.3, -.27, dk, 'bs'); b.box('glow', x - .6, x + .6, 2.9, 2.96, -.6, -.2, 0); }
   b.at(M); for (const x of [0, w]) b.quad('wall', ...(x ? [[w, 0, d], [w, 0, 0], [w, h, 0], [w, h, d]] : [[0, 0, 0], [0, 0, d], [0, h, d], [0, h, 0]]), wh);
+  // the two ends: cladding panels with open joints, a stone foot, a strip of windows up under the roof, service doors, louvres and a ladder
+  for (const [x, s] of [[0, -1], [w, 1]]) { const B = (m, t, y0, y1, z0, z1, c) => b.box(m, Math.min(x, x + s * t), Math.max(x, x + s * t), y0, y1, z0, z1, c, s > 0 ? 'w' : 'e'), tint = [0xe9e6de, 0xf1eee6, 0xe2ded4, 0xeceae4];
+    B('stone', .14, 0, .5, 0, d, 0xa89f90); for (let z = 0, i = 0; z < d; z += 3, i++) for (const [y, e] of [[.5, 3.6], [3.6, 6.9], [6.9, 8.4], [9.9, 11]]) B('wall', .05, y + .02, e - .02, z + .02, Math.min(d, z + 3) - .02, tint[(i * 7 + y * 3 + (s > 0 ? 1 : 0) | 0) % 4]);
+    for (let z = 0; z < d; z += 3) { B('dark', .03, 8.46, 9.84, z + .05, Math.min(d, z + 3) - .05, 0x10181c); B('metal', .09, 8.4, 9.9, z - .03, z + .03, fr); } for (const [z, k] of [[5.2, 1.1], [17.4, 2.2], [27.8, 1.1]]) { B('metal', .09, .5, 2.95, z - .1, z + k + .1, dk); B('metal', .11, .52, 2.85, z, z + k, k > 2 ? 0x6b7478 : 0x8a4a34); B('metal', .17, 1.45, 1.5, z + k - .3, z + k - .1, 0xc9ccd0); B('metal', .75, 3.05, 3.12, z - .3, z + k + .3, dk); B('glow', .3, 3.0, 3.04, z + k / 2 - .2, z + k / 2 + .2, 0); }
+    for (const z of [10.4, 13.2, 23.6]) for (let y = 4.3; y < 6.2; y += .16) B('metal', .12, y, y + .07, z, z + 1.9, 0x9aa0a2); for (const o of [0, .42]) B('metal', .22, 2.6, 11.6, 32.3 + o, 32.35 + o, 0x8d9396); for (let y = 2.8; y < 11.4; y += .3) B('metal', .21, y, y + .03, 32.3, 32.75, 0x8d9396); for (const z of [1.2, 21.2, 34.6]) B('metal', .13, .3, 10.9, z, z + .12, 0xcfd2d0); }
   // paving up to the glass, with a darker band
   b.flat('pave', 0, w, -2.6, 0, .012, 0xd8d2c6); b.flat('pave', 0, w, -.62, -.14, .018, 0x8d8a84);
   // the wave roof: lined underneath, a joint at every bay and two rows of lights over the pavement

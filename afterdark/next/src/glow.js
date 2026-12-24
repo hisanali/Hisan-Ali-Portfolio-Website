@@ -9,6 +9,8 @@ const box = { value: new THREE.Vector4(X0, Z0, 1 / (W * Q), 1 / (H * Q)) }, tex 
 /** strength of all the street light: 0 by day, 1 at night */
 export const LAMP = { value: 0 };
 const C = THREE.ShaderChunk;
+// bumpy surfaces seen edge-on far away divide nought by nought: one such dot, spread through the reflections, once turned a whole cabin black
+C.bumpmap_pars_fragment = C.bumpmap_pars_fragment.replace('return normalize( abs( fDet ) * surf_norm - vGrad );', 'vec3 nB = abs( fDet ) * surf_norm - vGrad; float lB = dot( nB, nB ); return lB > 0. ? nB * inversesqrt( lB ) : surf_norm;');
 C.lights_pars_begin += `
 #ifdef STANDARD
 uniform sampler2D lgMap; uniform vec4 lgBox; uniform float lgOn;

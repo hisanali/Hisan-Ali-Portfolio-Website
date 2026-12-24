@@ -44,6 +44,8 @@ Address options: `?q=low` or `?q=high` fixes the picture quality, `?stats` opens
 | `src/lots.js`, `src/roomfit.js`, `src/indoors.js`, `src/station.js` | The flat, café, market and fuel station |
 | `src/map.js`, `src/districts.js`, `src/outer.js`, `src/yard.js` | The frozen map, and the look of its districts |
 | `src/car.js`, `src/pilot.js`, `src/drive.js` | The SUV, getting in and out, handling |
+| `src/shopfit.js`, `src/trades.js` | Real rooms behind the shop windows near you |
+| `src/mirrors.js` | The driver's three mirrors |
 | `src/reflect.js` | The street mirrored in the car's paint and glass |
 | `src/net.js`, `src/traffic.js`, `src/fleet.js`, `src/people.js`, `src/crowd.js` | Lanes, signals, traffic and pedestrians |
 | `src/use.js`, `src/deeds.js`, `src/game.js` | Sitting, ordering, the save |
