@@ -34,9 +34,9 @@ export function tieAngle(dl) { // solves |armR - armL| = TIE by Newton; positive
 }
 
 // Points on the body, bumpers, cage and underside that can touch things: [body, x, y, z]. Slippery hard plastic.
-const HULL = [];
+const HULL = [[0, 1.87, 9.6, 3]]; // the snorkel, then everything in pairs
 for (const z of [-1, 1]) {
-  for (const [x, y, w] of [[8.55, 4.35, 1.5], [8.45, 4.35, 2.5], [8.4, 5.05, 1.5], [7.7, 6.35, 3.1], [5.3, 6.6, 3.35], [2.3, 6.95, 3.15], [1.35, 9.2, 2.35], [-1.0, 9.45, 2.4], [-2.4, 9.3, 2.4], [-5.2, 7.6, 2.6], [-7.6, 6.5, 2.9], [-7.95, 4.6, 2.4], [2.0, 3.72, 3.25], [0.7, 3.72, 3.4], [-0.7, 3.72, 3.4], [-2.0, 3.72, 3.25], [2.2, 5.4, 3.35], [0, 5.4, 3.35], [-2.2, 5.4, 3.35], [-5.3, 6.5, 3.35]]) HULL.push([0, x, y, z * w]);
+  for (const [x, y, w] of [[8.55, 4.35, 1.5], [8.45, 4.35, 2.5], [8.4, 5.05, 1.5], [7.7, 6.35, 3.1], [5.3, 6.6, 3.35], [2.3, 6.95, 3.15], [1.35, 9.2, 2.35], [-1.0, 9.45, 2.4], [-2.4, 9.3, 2.4], [-5.2, 7.6, 2.6], [-7.6, 6.5, 2.9], [-7.95, 4.6, 2.4], [2.0, 3.72, 3.25], [0.7, 3.72, 3.4], [-0.7, 3.72, 3.4], [-2.0, 3.72, 3.25], [2.2, 5.4, 3.35], [0, 5.4, 3.35], [-2.2, 5.4, 3.35], [-5.3, 6.5, 3.35], [7.8, 5.45, 4.1], [-7.75, 5.4, 4.1], [9.1, 4.45, 1.8], [-7.15, 8.45, 0.95], [-6.2, 8.45, 1.9], [0, 10, 1.6], [1.7, 9.78, 1.9]]) HULL.push([0, x, y, z * w]);
   for (const x of [3.2, 1.6, 0, -1.6, -3.2]) HULL.push([0, x, 3.05, z * 0.75]);
   for (const s of [1, 2]) HULL.push([s, 0, -0.95, z * 0.35], [s, 0.8, -0.5, z * 0.35], [s, -0.8, -0.5, z * 0.35], [s, 0, -0.42, z * 1.5]);
 }
@@ -219,7 +219,7 @@ export class Crawler {
     for (const h of this.hull) {
       const b = h.b, x = b.out(h.l, T1), li = b === this.ch ? 0 : b === this.ax[0] ? 1 : 2, list = this.hullNear[li]; if (x[1] > this.hullTop[li]) { h.on = 0; continue; }
       let d = ground(x[0], x[1], x[2]), P = null; for (const p of list) { const X = x[0] - p.x, Y = x[1] - p.y, Z = x[2] - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = touchDist(p, x[0], x[1], x[2]); if (e < d) { d = e; P = p; } }
-      if (d >= 0) h.on = 0; else this.scuff(h, x, d, P, 420000, 1500, 120000);
+      if (d >= 0) h.on = 0; else this.scuff(h, x, d, P, 800000, 3000, 120000);
     }
     for (const list of this.felt) { let n = 0; for (const q of list) { const x = q.at(q.l, T1), P = q.o; q.d = (P ? touchDist(P, x[0], x[1], x[2]) : ground(x[0], x[1], x[2])); if (q.d < -0.02) n++; else q.on = 0; } // count first: they share the load from the very first instant
       const s = 4 / max(4, n); if (n) for (const q of list) if (q.d < -0.02) this.scuff(q, q.at(q.l, T1), q.d, q.o, q.K * s, q.D * s, 200000 * s); }

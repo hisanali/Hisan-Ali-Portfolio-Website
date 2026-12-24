@@ -48,7 +48,7 @@ export class Loose {
       feel(p.free.skin, p.felt, p.near, 0.1 + (hypot(...b.v) + hypot(...b.w) * p.reach + (p.near.at(-1)?.truck ? hypot(...t.ch.v) : 0)) * lim, propDist, nearEdge(a, p.reach + 0.5), p.kind === 'hex' || p.kind === 'pen' ? p.s.r : 0); }
   }
   frame() { // once a picture: who is near whom, who may sleep, what has fallen
-    for (const p of this.awake) if (p.body.p[1] < FLOOR - 4) this.lose(p);
+    for (const p of this.awake) if (p.body.p[1] < FLOOR - 4 || p.look?.dust !== undefined && p.body.p[1] < FLOOR + p.s.r * 0.45) this.lose(p); // a dust ball crushed flat is gone for a while
     for (const p of this.all) if (p.gone && (p.gone += 1 / 60) > 4) { const h = p.home; if (this.clear(h, p.reach) && !this.all.some(o => o !== p && !o.gone && hypot(o.x - h.x, o.y - h.y, o.z - h.z) < o.reach + p.reach)) this.home(p); }
   }
   // One point x of p is d deep in P (or the desk, if null).
