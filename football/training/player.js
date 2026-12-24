@@ -65,7 +65,8 @@ export class Player {
   // A sharp change of direction does not wait for the stride: the free foot goes to the ball at once.
   startCut(want) {
     if (this.cut || !want || this.mode !== 'gait' || this.t < this.lastAt + CUT.rest || this.t < (this.cutAt || 0)) return; const b = this.ball, s = this.speed, vb = Math.hypot(b.v.x, b.v.z), to = Math.atan2(this.dir.x, this.dir.z), e = Math.abs(wrap(to - (vb > 1 ? Math.atan2(b.v.x, b.v.z) : this.h)));
-    if (e < CUT.min || (s < 1.4 && vb < 1.4) || b.p.y > 0.3 || Math.hypot(b.p.x - this.p.x, b.p.z - this.p.z) > CUT.reach) return; let S = null, d = 9; for (const f of 'lr') { const F = this.foot[f]; if (F.lock || F.step) continue; const g = Math.hypot(b.p.x - F.tip.x, b.p.z - F.tip.z); if (g < d) { d = g; S = f; } }
+    const stuck = this.hard > 0 && this.t < this.hard + 1 && s < 1.2 && vb < 0.9; // checked, but the ball is sitting still: put a foot to it rather than wait for a stride
+    if (!stuck && (e < CUT.min || (s < 1.4 && vb < 1.4)) || b.p.y > 0.3 || Math.hypot(b.p.x - this.p.x, b.p.z - this.p.z) > CUT.reach) return; let S = null, d = 9; for (const f of 'lr') { const F = this.foot[f]; if (F.lock || F.step) continue; const g = Math.hypot(b.p.x - F.tip.x, b.p.z - F.tip.z); if (g < d) { d = g; S = f; } }
     if (S && d < CUT.foot) this.cut = { foot: S, t: 0, T: clamp(d / 5.5, 0.08, 0.18), a: to, over: e > 2.1 };
   }
   locomote(dt, want) {
@@ -145,13 +146,13 @@ export class Player {
     if (!k.hit) {
       const T = k.T - k.age; b.ahead(Math.max(0, T), v2); const a = Math.atan2(k.aim.x - v2.x, k.aim.z - v2.z), sa = Math.sin(a), ca = Math.cos(a); k.ang = a;
       const fx = c.foot[0], fz = c.foot[2], x = v2.x - sa * (BR + TOE) - (fx * ca + fz * sa), z = v2.z - ca * (BR + TOE) - (-fx * sa + fz * ca);
-      this.move(this.arrive(x, z, sa * k.vm, ca * k.vm, T, 26), dt); const e = wrap(a - this.h); this.h = wrap(this.h + e * Math.min(1, dt / Math.max(T * 0.62, dt))); this.hv = 0;
+      this.move(this.arrive(x, z, sa * k.vm, ca * k.vm, T, 26), dt); if (this.speed > 7.5) this.v.multiplyScalar(7.5 / this.speed); const e = wrap(a - this.h); this.h = wrap(this.h + e * Math.min(1, dt / Math.max(T * 0.62, dt))); this.hv = 0;
       k.f += dt * 60 * k.play; k.left = T; k.point = (k.point || new V3()).copy(v2);
       if (T - dt <= 0) { k.f = c.contactFrame; k.ready = true; }
     } else {
       const f = k.f + dt * 60; this.clipRoot(c, f, v3); v3.sub(v4); const sa = Math.sin(this.h), ca = Math.cos(this.h), dx = v3.x * ca + v3.z * sa, dz = -v3.x * sa + v3.z * ca;
       if (!k.c0) { k.c0 = true; k.carry.set(this.v.x - dx / dt, 0, this.v.z - dz / dt); } k.carry.multiplyScalar(Math.exp(-5 * dt));
-      const nx = dx / dt + k.carry.x, nz = dz / dt + k.carry.z; v1.set((nx - this.v.x) / dt, 0, (nz - this.v.z) / dt); if (v1.length() > 30) v1.setLength(30); this.acc.lerp(v1, damp(6, dt)); this.v.set(nx, 0, nz); this.p.x += nx * dt; this.p.z += nz * dt; this.p.z = clamp(this.p.z, this.box.back, this.box.front); k.f = f;
+      const nx = dx / dt + k.carry.x, nz = dz / dt + k.carry.z; v1.set((nx - this.v.x) / dt, 0, (nz - this.v.z) / dt); if (v1.length() > 30) v1.setLength(30); this.acc.lerp(v1, damp(6, dt)); this.v.set(nx, 0, nz); this.p.x += nx * dt; this.p.z += nz * dt; this.p.x = clamp(this.p.x, -this.box.x, this.box.x); this.p.z = clamp(this.p.z, this.box.back, this.box.front); k.f = f;
       const yw = this.clipYaw(c, k.f); if (k.yw0 === undefined) k.yw0 = this.clipYaw(c, c.contactFrame + 9); if (k.f > c.contactFrame + 9) { const d = wrap(yw - k.yw0); this.h = wrap(this.h - (d - (k.ywd || 0)) * 0.85); k.ywd = d; }
       const since = k.f - c.contactFrame, end = k.type === 'shot' ? (this.want ? 34 : 50) : (this.want ? 18 : 38), other = this.foot[k.foot === 'l' ? 'r' : 'l'];
       if (since > end || k.f > c.n - 3) this.endKick(k.foot);

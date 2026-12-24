@@ -1,4 +1,4 @@
-// node tackles.mjs [part] : tackling, and the laws around restarts. Parts: tackles, restarts, laws
+// node tackles.mjs [part] : tackling, and the laws around restarts. Parts: tackles, restarts, walk, laws
 import fs from 'node:fs'; import { Match } from '../match.js'; import { Motion } from '../../training/motion.js'; import { CLUBS } from '../formats.js';
 const data = new Motion(JSON.parse(fs.readFileSync(new URL('../../training/assets/motion.json', import.meta.url)))), part = process.argv[2], D = 1 / 60, hyp = Math.hypot; let fails = 0;
 const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) fails++; }, make = o => new Match(data, { size: 11, minutes: 2, seed: 3, human: -1, level: 'medium', clubs: [CLUBS[0], CLUBS[1]], ...o });
@@ -22,4 +22,12 @@ if (!part || part === 'laws') {
   { const m = make({ size: 7 }); m.kickOff(0); m.set = null; m.state = 'play'; const T = m.teams[0], k = T.players[3]; m.last = { T, pl: k }; m.once = k; m.onceAt = m.t; m.noGoal = T; m.goal({ end: T.s }); ok('no goal straight from a throw-in or an indirect free kick', T.score === 0 && m.restart?.type === 'goalkick'); }
   { const m = make({ size: 7 }); m.kickOff(0); m.set = null; m.state = 'play'; const T = m.teams[0], k = T.players[3]; m.last = { T, pl: k }; m.once = k; m.onceAt = m.t; m.goal({ end: -T.s }); ok('into your own net from a restart is a corner', m.teams[1].score === 0 && m.restart?.type === 'corner' && m.restart.T === m.teams[1]); }
 }
+// Nobody is moved by hand while the picture is running: everyone walks or runs to a restart, and a player sent off walks off.
+if (!part || part === 'walk') for (const [size, seed] of [[5, 1], [5, 2], [7, 2]]) { const m = make({ size, seed }), bad = []; let at = null, was = 'pre', red = null, back = 0, n = 0, late = 0, t0 = 0;
+  while (!m.over && m.t < 420) {
+    if (!red && m.t > 45 && m.live && m.owner && !m.owner.keeper) { const o = m.owner; red = m.opp(o.team).players.filter(p => !p.keeper && !p.gone).sort((p, q) => hyp(p.p.x - o.p.x, p.p.z - o.p.z) - hyp(q.p.x - o.p.x, q.p.z - o.p.z))[0]; m.foul(red, o, 1); if (!red.sent) red = null; }
+    m.step(D); const cut = m.events.some(e => e.type === 'cut'), now = m.all.map(p => [p.gp[0].x, p.gp[0].z]); if (m.state === 'dead' && was !== 'dead') t0 = m.t; if (was === 'dead' && m.state === 'set') { n++; late = Math.max(late, m.t - t0); }
+    if (at && !cut) now.forEach((q, i) => { const d = hyp(q[0] - at[i][0], q[1] - at[i][1]); if (d > 0.4) bad.push(`${m.state} ${d.toFixed(1)} m`); }); at = now; was = m.state;
+    if (red?.gone && m.t > red.offAt + 25 && (Math.abs(red.p.x) < m.P.W || m.owner === red)) back++; }
+  ok(`${size}-a-side: everyone runs to restarts, nobody jumps`, n > 3 && !bad.length && late < 16, `${n} restarts, longest ${late.toFixed(1)} s ${bad.slice(0, 4).join()}`); ok(`${size}-a-side: a player sent off walks off and stays off`, red?.gone && !back, red ? `at ${red.p.x.toFixed(1)}, ${red.p.z.toFixed(1)}` : 'none'); }
 process.exitCode = fails ? 1 : 0;
