@@ -373,11 +373,28 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
     }
   }
 
+  // The airfield keeps its grass short, but flowers have the strip along the fence, and groves climb the hill behind it.
+  const field = shuffle('airfield');
+  for (let z = -160; z < 176; z += 2.6) {
+    const y = (x: number, at: number) => terrain.landHeight(x, at);
+    if (z > -82 && z < 160 && field() < 0.72) { const x = 322.2 + field() * 1.5; flock.add('drift-garden', x, y(x, z), z, field() * 6, 0.7 + field() * 0.5); }
+    for (let k = 0; k < 2; k++) {
+      const x = 326 + field() * 5, at = z + field() * 2.6, q = field();
+      if (q < 0.4) flock.add('drift-garden', x, y(x, at), at, field() * 6, 0.8 + field() * 0.8);
+      else if (q < 0.5) flock.add('bush', x, y(x, at), at, field() * 6, 0.6 + field() * 0.7);
+    }
+    for (let k = 0; k < 3; k++) {
+      const x = 333 + field() * 21, at = z + field() * 2.6, grove = smooth(0.4, 0.62, noise(x * 0.04 + 9, at * 0.04 + 2));
+      if (field() > 0.05 + 0.62 * grove) continue;
+      const k2 = 0.88 + field() * 0.22, size = 1 + field() * 0.6;
+      flock.add(field() < 0.3 ? 'spruce' + Math.floor(field() * 3) : 'oak' + Math.floor(field() * 4), x, y(x, at) - 0.15, at, field() * 6.3, size, new THREE.Color(k2 * 1.04, k2, k2 * 0.94).getHex(), size);
+    }
+  }
+
   for (const o of claims) solids.remove(o);
 
   // ---- signposts at each district ----------------------------------------------------------------
   for (const d of DISTRICTS) {
-    if (d.id === 'airport') continue;
     const near = net.nearest(d.x, d.z, true), e = near.edge, s = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
     if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
     const side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);

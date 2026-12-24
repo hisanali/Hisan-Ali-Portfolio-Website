@@ -125,6 +125,8 @@ export class Residence extends Home {
     this.tick(dt);
   }
 
+  /** Whether a spot is under the house's roof. */
+  readonly covers = (x: number, z: number) => { const q = this.plot.place.toLocal({ x, z }); return q.x > HOME.hx0 && q.x < HOME.hx1 && q.z > HOME.hz0 && q.z < HOME.hz1; };
   /** What stands in the way near a point: for feet, and for the player's cars. */
   solids(x: number, z: number) {
     const out = this.blocks, { place } = this.plot; out.length = 0;

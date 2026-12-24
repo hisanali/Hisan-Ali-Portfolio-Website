@@ -289,7 +289,10 @@ export class Shops extends Empire implements HudHost {
   }
 
   // ---- drawing -----------------------------------------------------------------------------------
+  /** The business whose roof the player is under, if any. */
+  within?: Site;
   drawBefore(dt: number) {
+    this.within = undefined;
     const p = this.player, eye = this.stage.camera.position;
     this.tendFloors(dt);
     for (const s of this.sites) {
@@ -299,7 +302,8 @@ export class Shops extends Empire implements HudHost {
       l.settle(Math.min(off, Math.hypot(l.x - eye.x, l.z - eye.z) - l.r) > ROOMS_NEAR);
       if (off > 30) continue;
       const e = l.place.toLocal(eye);
-      l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase, this.floors.get(s)?.storey ?? 0);
+      const storey = this.floors.get(s)?.storey ?? 0, inside = l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase, storey);
+      if (inside && storey < 2) this.within = s;
     }
     const film = this.save.clock * ECON.day.length;
     for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 60) s.drawEquipment(this.time, film, false);

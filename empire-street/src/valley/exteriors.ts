@@ -214,7 +214,7 @@ const noodles: Design = c => {
     ground: { wall: red, trim: dark, pier: 0.4, bay: 2.4, sill: 0x7e271f, sides: plaster, back: plaster }, floors: 0, upper: { front: plaster },
     rows: { front: { n: 4, w: 1.6, h: 1.4 }, west: { n: 2, w: 1.3, h: 1.3 }, east: { n: 2, w: 1.3, h: 1.3 }, back: { n: 3, w: 1.2, h: 1.2 } }, garden: [red, 0xd9a94c],
     roof: (at, floors) => {
-      upturned(c, at, c.wide, c.long, 1.5, 0.95, tile, c.wide * 0.62, c.long * 0.56);
+      upturned(c, at + 0.11, c.wide, c.long, 1.5, 0.95, tile, c.wide * 0.62, c.long * 0.56);
       // The upper room stands back on the first roof, under a roof of its own.
       c.top(at + 1.3, () => {
         const w = c.wide * 0.56, d = c.long * 0.5, h = floors ? 1.2 : 2.1;
@@ -353,7 +353,7 @@ const carwash: Design = c => {
         for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push([-w / 2 + w * u, 0.35 + 0.75 * Math.sin(Math.PI * u) ** 1.2]); }
         pts.push([w / 2, 0]); b.fin(pts.reverse(), c.long + 0.9 - k * 0.02, k === 1 ? navy : aqua, (k - 1) * w, 0, 0.1);
       }
-      b.box(c.wide + 0.66, 0.14, c.long + 1, 0xfdfaf0, 0, -0.03, 0.1, { r: 0.04 });
+      b.box(c.wide + 0.66, 0.14, c.long + 1, 0xfdfaf0, 0, 0.01, 0.1, { r: 0.04 });
     }),
   });
   // Bubbles going up a tall fin.

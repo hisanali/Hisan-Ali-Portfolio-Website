@@ -61,11 +61,11 @@ export function stations(t: Town, statics: Builder, glow: Builder): Stations {
       for (const z of [-9.1, 6.4]) if (bench('platform bench', back - 0.62, z + (z < 0 ? 0 : 0.6), -Math.PI / 2, z > 0)) { /* seats people and player */ }
       put('tubs', back - 0.5, 13.1, -Math.PI / 2, 0.7, 0.2, b => planterBox(b, 1.4, 3), { y }); put('tubs', edge + 3.1, 17.9, 0, 0.7, 0.2, b => planterBox(b, 1.4, 5), { y: land(edge + 3.1, 17.9), must: false });
     } else {
-      put('churns', back - 0.7, -13.2, 0, 0.35, 0.35, b => K.churns(b), { y }); put('barrow', back + 1.3, -1.9, 2.2, 0.5, 0.95, b => K.barrow(b));
+      put('churns', back - 0.78, -13.1, 0, 0.35, 0.35, b => K.churns(b), { y }); put('barrow', back + 1.3, -1.9, 2.2, 0.5, 0.95, b => K.barrow(b));
       bench('halt bench', back - 0.55, -10.6, -Math.PI / 2, true); bench('halt bench', back - 0.55, -3.2, -Math.PI / 2, false);
       for (const z of [-19, -15.1]) put('tubs', back - 0.5, z, -Math.PI / 2, 0.6, 0.2, b => planterBox(b, 1.2, Math.round(-z)), { y, must: false });
       for (const s of [-1, 1]) night.fixture(back - 1.1 + 0, y + 1.86, house.z + s * 1.5, 0.28, 0xffc878, 4.2, 0.9);
-      for (const z of [-16.4, 3.2]) { put('lamp', back - 0.32, z, -Math.PI / 2, 0.12, 0.12, (b, lit) => { b.cyl(0.05, 0.08, 2.5, 0x5d4030, 0, 0, 0, { seg: 7 }); b.box(0.05, 0.05, 0.5, 0x34393c, 0, 2.4, 0.2); b.box(0.2, 0.26, 0.2, 0x34393c, 0, 2.1, 0.42, { r: 0.02 }); lit.box(0.16, 0.18, 0.22, 0xffd592, 0, 2.14, 0.42); }, { y }); night.fixture(back - 0.74, y + 2.22, z, 0.26, 0xffc878, 4.4, 0.85); }
+      for (const z of [-14.4, 3.2]) { put('lamp', back - 0.32, z, -Math.PI / 2, 0.12, 0.12, (b, lit) => { b.cyl(0.05, 0.08, 2.5, 0x5d4030, 0, 0, 0, { seg: 7 }); b.box(0.05, 0.05, 0.5, 0x34393c, 0, 2.4, 0.2); b.box(0.2, 0.26, 0.2, 0x34393c, 0, 2.1, 0.42, { r: 0.02 }); lit.box(0.16, 0.18, 0.22, 0xffd592, 0, 2.14, 0.42); }, { y }); night.fixture(back - 0.74, y + 2.22, z, 0.26, 0xffc878, 4.4, 0.85); }
       who(back + 2.2, 3.4, -2.2, 'talk'); who(back + 3.1, 2.9, 0.9, 'talk');
     }
     // The signal stands past the end of the platform, on the side of the building.

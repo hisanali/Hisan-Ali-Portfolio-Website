@@ -403,6 +403,32 @@ try {
     }
     check(!bad.length, `up to the first floor and the roof and down again in all ${ids.length} shops ${bad}`);
     check(sat > 5, `people can sit down upstairs (${sat} shops)`);
+    // Opened up from overhead, nothing flat and wide may be left hanging over the rooms.
+    const over = await open('&own=all&view=over&quiet');
+    const lids = await over.evaluate(() => {
+      const v = __valley, V = v.stage.camera.position.constructor, P = [new V, new V, new V], out = []; v.stop();
+      for (const s of v.shops.sites) {
+        const l = s.lot; if (!l?.cutaway) continue;
+        const w = s.place.toWorld({ x: s.x0 + s.width / 2, z: -s.depth / 2 }); Object.assign(v.player, { x: w.x, z: w.z }); v.stage.snapTo(w.x, w.z);
+        for (let i = 0; i < 30; i++) v.draw(1 / 15, 33);
+        const top = l.cutaway.top.value; let lid = 0;
+        v.stage.scene.traverse(o => {
+          if (!o.isMesh || o.isInstancedMesh || !o.visible || ![].concat(o.material)[0].userData.cutaway) return;
+          const g = o.geometry; g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+          if (b.min.x > w.x || b.max.x < w.x || b.min.z > w.z || b.max.z < w.z) return;
+          const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+          for (let i = 0; i < n; i += 3) {
+            P.forEach((q, j) => q.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(o.matrixWorld));
+            const [A, B, C] = P, y = (A.y + B.y + C.y) / 3 - l.floor;
+            if (y > 2 && y < top) lid = Math.max(lid, Math.abs((B.x - A.x) * (C.z - A.z) - (C.x - A.x) * (B.z - A.z)) / 2);
+          }
+        });
+        if (top > 3.6 || lid > s.width * s.depth * 0.15) out.push(`${s.def.id} ${top.toFixed(2)} ${lid.toFixed(0)}`);
+      }
+      return { out, of: v.shops.sites.length };
+    });
+    check(!lids.out.length && lids.of > 18, `every shop opens up to the overhead view (${lids.of} shops) ${lids.out}`);
+    await over.close();
     await page.close();
   }
 
@@ -775,8 +801,10 @@ try {
         until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (!R.dark && !lastDark) jump = Math.max(jump, step); lastDark = R.dark; x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
         v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
       }
+      out.missed = v.scenery.rail.missed;
       return out;
     });
+    check(!r.missed.length, `everything at the stations found its place ${r.missed}`);
     check(r.ways.every(w => w[1] > 0), `both platforms can be reached on foot from the road ${JSON.stringify(r.ways)}`);
     check(r.trips.every(t => t.label === 'Board the train' && t.riding && t.saved), 'the player boards at either end');
     check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly and the join is hidden in the tunnel ${r.trips.map(t => t.jump)}`);

@@ -382,7 +382,7 @@ export class Valley {
   // ---- drawing -----------------------------------------------------------------------------------
   draw(dt: number, frameMs: number) {
     const { stage, player: p, chars, shops } = this, sky = this.weather ?? shops.weather, wet = sky === 'rain' || sky === 'drizzle' || sky === 'squall';
-    stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setTime(this.save.clock);
+    stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setShelter(this.airport.away ? undefined : this.roofed(), dt); stage.setTime(this.save.clock);
     waterWeather(this.time, stage.scene, wet);
     setNight(stage.night, stage.haloScale);
     setWet(stage.roadWetness.value);
@@ -416,6 +416,11 @@ export class Valley {
     const advice = holiday.away ? undefined : this.guide.update(dt, p.x, p.z, !!p.carSeat, p.carSeat ? 1.6 : 0, this.time);
     this.refresh(advice);
     stage.render(frameMs, dt);
+  }
+  /** The roof over the player's head, if there is one: whether a spot is under it too. */
+  private roofed() {
+    const { within, home } = this.shops; if (home.inside()) return home.covers;
+    return within && ((x: number, z: number) => { const q = within.place!.toLocal({ x, z }); return q.x > within.x0 && q.x < within.x1 && q.z < 0 && q.z > -within.depth; });
   }
   /** Water, birds and the band, by where the player is standing. */
   private listen(wet: boolean) {

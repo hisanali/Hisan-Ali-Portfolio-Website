@@ -182,6 +182,7 @@ export class Carcass {
     });
     // The floor above, seen from under it, and the plinth the walls stand on.
     this.slab(-OUT / 2, W + OUT / 2, -D - 0.35, 0.15, CEILING, 0.16, shade(g.trim, 0.1), this.wells[0]);
+    this.slab(0, W, -D, 0, CEILING - 0.02, 0.02, 0xf4ead9, this.wells[0]);
     for (const x of [-OUT, W + OUT]) b.box(0.1, 0.34, this.long - 0.02, shade(sides, -0.28), x, -0.08, (FRONT - D - OUT) / 2);
     b.box(this.wide + 0.06, 0.34, 0.1, shade(back, -0.28), W / 2, -0.08, -D - OUT);
   }
@@ -223,7 +224,12 @@ export class Carcass {
     });
   }
   /** A ledge all the way round. */
-  band(y: number, tall: number, out: number, color: number, r = 0.03) { this.top(y, () => this.b.box(this.wide + out * 2, tall, this.long + out * 2, color, 0, 0, 0, { r })); }
+  band(y: number, tall: number, out: number, color: number, r = 0.03) {
+    const w = this.wide + out * 2, l = this.long + out * 2, { b } = this;
+    // Level with the ceiling it only goes round the walls, so that the rooms can be opened up from above.
+    if (y < CEILING && y + tall > CEILING - 0.04) this.top(y, () => { const t = out + 0.2; for (const s of [-1, 1]) { b.box(w, tall, t, color, 0, 0, s * (l - t) / 2, { r }); b.box(t, tall, l - t * 2 + 0.04, color, s * (w - t) / 2, 0, 0); } });
+    else this.top(y, () => b.box(w, tall, l, color, 0, 0, 0, { r }));
+  }
   /** Four sloping sides up to a ridge, or to a flat top. */
   hip(y: number, rise: number, eave: number, color: number, topW: number, topD: number) {
     this.top(y, () => block(this.b, corners(this.wide + eave * 2, this.long + eave * 2), corners(topW, topD), 0, rise, color));
@@ -238,7 +244,8 @@ export class Carcass {
   }
   /** A flat roof with a wall round it. Once the top floor is open it is fitted out as a garden. */
   flat(y: number, tall: number, wall: number, cap: number, deck = 0xb9a88c, well?: Well) {
-    this.slab(-OUT + 0.15, this.W + OUT - 0.15, -this.D - OUT + 0.15, FRONT - 0.15, y - 0.04, 0.12, deck, well);
+    const base = Math.max(y - 0.04, CEILING + 0.01);
+    this.slab(-OUT + 0.15, this.W + OUT - 0.15, -this.D - OUT + 0.15, FRONT - 0.15, base, y + 0.08 - base, deck, well);
     this.top(y, () => {
       const { b, wide, long } = this;
       for (const s of [-1, 1]) {

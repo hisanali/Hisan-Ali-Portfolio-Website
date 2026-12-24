@@ -587,6 +587,13 @@ export class Stage {
     this.dim += ((on ? 0 : 1) - this.dim) * (1 - Math.exp(-dt * 6));
   }
 
+  /** Under a roof: where no rain falls, and how far the eyes have grown used to the softer light in there. */
+  shelter?: (x: number, z: number) => boolean;
+  private indoors = 0;
+  setShelter(shelter: ((x: number, z: number) => boolean) | undefined, dt: number) {
+    this.shelter = shelter; this.indoors += ((shelter ? 1 : 0) - this.indoors) * (1 - Math.exp(-dt * 3));
+  }
+
   /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
   private skyBlend=0;
   private springLight=0;
@@ -627,7 +634,7 @@ export class Stage {
       const length=Math.min(long*speed,Math.max(0,y-floor));
       const distanceSq=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2;
       const fade=THREE.MathUtils.smoothstep(distanceSq,2.25,28)*(1-THREE.MathUtils.smoothstep(y-this.focusY,12,16));
-      const alpha=y<=floor?0:fade*(.45+.55*this.rainSeed[i*3+1]);
+      const alpha=y<=floor||this.shelter?.(x,z)?0:fade*(.45+.55*this.rainSeed[i*3+1]);
       colors.setXYZW(i*2,1,1,1,alpha*.06);
       colors.setXYZW(i*2+1,1,1,1,alpha);
       const j = i * 6;
@@ -744,6 +751,11 @@ export class Stage {
       mist.color.lerp(cA.set(0x948da0),spring*.88);
       zenith.lerp(cB.set(0x204480),spring*.87);
       dome.horizon.value.lerp(cA.set(0x7192bd),spring*.85);
+    }
+    if (this.indoors > 0.002) {
+      const k = this.indoors;
+      this.hemi.intensity *= 1 + k * (.2 + .42 * day);
+      this.hemi.color.lerp(cA.set(0xffefd8), .62 * k); this.hemi.groundColor.lerp(cB.set(0xe6cfb4), .6 * k);
     }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }
