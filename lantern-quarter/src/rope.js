@@ -6,7 +6,7 @@ import { heightAt, onStage } from './layout.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, TAU = PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 export const THICK = 0.0145, LOOP = 0.92; // half thickness; the rope in one loop of a coil
 const PITCH = THICK * 2.05, R = 8, MAX = 420, K = 20, STEP = 1 / 120;
-const a = new V(), b = new V(), t = new V(), n = new V(), s = new V(), e = new V(), w = new V(), q = new Q(), UP = new V(0, 1, 0);
+const a = new V(), b = new V(), t = new V(), n = new V(), s = new V(), e = new V(), w = new V(), g0 = new V(), q = new Q(), UP = new V(0, 1, 0);
 
 export class Rope {
   constructor(scene, mat, color) {
@@ -52,6 +52,8 @@ export class Rope {
     for (let i = i0 + 1; i < i1; i++) { const v = (i - i0) / (i1 - i0), p = P[i]; if (v < u) p.y += lift * (v / u); else p.y = Math.max(p.y, up(p.x, p.z) + THICK); }
     const near = v => Math.abs((v - i0) / (i1 - i0) - u), j = near(k) < near(k + 1) && k > i0 ? k : Math.min(k + 1, i1 - 1); if (j > i0) P[j].set(b.x, y, b.z); /* the bend sits on the edge itself */
   }
+  /** Through a closed fist the rope lies along the knuckles: in at one side, out at the other, and only there does it bend. */
+  fist(at, axis, put, E) { if (!axis) { put(at); return E.copy(at); } g0.set(0, axis[1], 0).applyQuaternion(axis[0]); for (const d of [0.052, 0.030, 0, -0.030, -0.052]) { w.copy(at).addScaledVector(g0, d); w.y -= 0.010 * (d / 0.052) ** 2; put(w); } return E.copy(w); }
   settle(k = 260) { this.fresh = true; this.st = 0; for (let i = 0; i < k; i++) this.update(1 / 60, false); }
   update(dt, draw = true) {
     const P = this.pts, C = this.coil; let c = 0; const put = v => (P[c] ||= new V()).copy(v) && c++; this.lead();
@@ -64,11 +66,12 @@ export class Rope {
     if (this.on) { const k = Math.max(0, this.n), m = Math.ceil(k * 18); for (let i = 1; i <= m; i++) { const u = k * i / m; put(this.at(this.th0 + this.dir * u * TAU, this.post.y + u * PITCH, E)); } used += k * TAU * this.rad;
       if (this.lock) { // the end is taken round the standing part and lies jammed under itself
         this.along(0.075, a); this.along(0.13, b); b.sub(a).normalize(); s.set(-b.z, 0, b.x).normalize(); n.crossVectors(b, s).normalize(); if (n.y < 0) n.negate(); const x = THICK * 2.05; for (let i = 0; i <= 14; i++) { const u = i / 14, g = PI * 0.5 - this.dir * u * TAU * 1.05; w.copy(a).addScaledVector(b, 0.055 * u - 0.01).addScaledVector(n, Math.sin(g) * x).addScaledVector(s, Math.cos(g) * x); put(w); } E.copy(w); used += 0.26; }
-      if (held && !this.lock) { used += E.distanceTo(held); for (let i = 1; i < 8; i++) { w.lerpVectors(E, held, i / 8); if (w.y < this.post.top + THICK * 2) this.clear(w); put(w); } put(held); E.copy(held); } }
+      if (held && !this.lock) { used += E.distanceTo(held); for (let i = 1; i < 8; i++) { w.lerpVectors(E, held, i / 8); if (w.y < this.post.top + THICK * 2) this.clear(w); put(w); } this.fist(held, this.grasp, put, E); } }
+    else if (held) this.fist(held, this.grasp, put, E);
     // ---- what is left over
     const loose = Math.max(0.12, this.total - used); this.loose = loose; this.used = used; let rest = loose;
     const most = Math.max(0, loose - 0.12) / LOOP, loops = Math.min(most, this.loops > 0.5 ? lerp(this.loops, most, C.flat) : this.loops); if (loops > 0.02) { const m = Math.max(2, Math.ceil(loops * 18)); for (let i = 0; i <= m; i++) put(this.turn(loops * i / m, loops, w)); E.copy(w); rest = Math.max(0.1, loose - loops * LOOP); }
-    if (this.pull) { const l = this.pull.len, A = a.copy(E), B = this.pull.p, g = A.distanceTo(B), z = Math.max(0, l - g), h = Math.sqrt(0.375 * g * z + 0.19 * z * z), o = 0.082 * clamp(1 - g / 0.4, 0, 1); s.set(1, 0, 0).applyQuaternion(C.q); for (let i = 1; i <= 14; i++) { const u = i / 14; w.lerpVectors(A, B, u); w.y -= h * 4 * u * (1 - u); w.addScaledVector(s, Math.sin(u * TAU) * o); put(w); } E.copy(B); rest = Math.max(0.1, rest - l); }
+    if (this.pull) { const l = this.pull.len, A = a.copy(E), B = this.pull.p, g = A.distanceTo(B), z = Math.max(0, l - g), h = Math.sqrt(0.375 * g * z + 0.19 * z * z), o = 0.082 * clamp(1 - g / 0.4, 0, 1); s.set(1, 0, 0).applyQuaternion(C.q); for (let i = 1; i <= 14; i++) { const u = i / 14; w.lerpVectors(A, B, u); w.y -= h * 4 * u * (1 - u); w.addScaledVector(s, Math.sin(u * TAU) * o); if (i < 14 || !this.pull.axis) put(w); } if (this.pull.axis) this.fist(B, this.pull.axis, put, E); else E.copy(B); rest = Math.max(0.1, rest - l); }
     this.hang(dt, E, rest); for (let i = 1; i < K; i++) { const A = this.T[i - 1].p, B = this.T[i].p, Z = this.T[Math.max(0, i - 2)].p, Y = this.T[Math.min(K - 1, i + 1)].p; for (const u of [0.5, 1]) { w.set(0, 0, 0).addScaledVector(Z, -0.5 * u + u * u - 0.5 * u ** 3).addScaledVector(A, 1 - 2.5 * u * u + 1.5 * u ** 3).addScaledVector(B, 0.5 * u + 2 * u * u - 1.5 * u ** 3).addScaledVector(Y, -0.5 * u * u + 0.5 * u ** 3); put(w); } }
     this.count = c; if (draw) this.skin(c);
   }

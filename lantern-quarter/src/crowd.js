@@ -4,6 +4,7 @@ import { heightAt, resolve, rng, zoneOf } from './layout.js';
 import { BENCHES, TABLES } from './places.js';
 import { Trades } from './trades.js';
 import { Habits } from './habits.js';
+import { keepers } from './keep.js';
 
 // routes: id -> [x, z, half-width of free drift]
 export const NODES = {
@@ -32,7 +33,7 @@ export class Crowd {
     for (const [x, z, y] of [[-1.55, -7.98, 0], [2.6, 6.75, Math.PI], [3.35, 6.75, Math.PI]]) add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y).fixed = true;
     // the garden, the bridge and the weighhouse have their own regulars
     const role = (o, x, z, y, solid = true) => { const p = add({ ...randomLook(r, o.as && [o.as]), ...o }, x, z, y); p.fixed = true; p.solid = solid; return p; };
-    role({ as: 'iris', coat: 0, apron: 0x4a5a3a, act: 'work' }, -14.85, 38.3, Math.PI / 2); role({ as: 'karl', coat: 0, act: 'work' }, -19.4, 38.85, Math.PI); role({ act: 'listen' }, -20.6, 36.9, 0.6); role({ act: 'browse' }, -27.42, 16.7, -Math.PI / 2); role({ as: 'otto', coat: 0, apron: 0x5a4a3a, act: 'work' }, 22.0, 44.55, 0); role({ as: 'tess', act: 'listen' }, 23.3, 43.9, -0.5); role({ act: 'talk' }, 27.9, 53.0, -2.2); role({ act: 'listen' }, 27.2, 52.2, 0.8);
+    role({ as: 'iris', coat: 0, apron: 0x4a5a3a, act: 'work' }, -14.85, 38.3, Math.PI / 2); role({ as: 'karl', coat: 0, act: 'work' }, -19.4, 38.90, Math.PI); role({ act: 'listen' }, -20.6, 36.9, 0.6); role({ act: 'browse' }, -27.42, 16.7, -Math.PI / 2); role({ as: 'otto', coat: 0, apron: 0x5a4a3a, act: 'work' }, 22.0, 44.55, 0); role({ as: 'tess', act: 'listen' }, 23.3, 43.9, -0.5); role({ act: 'talk' }, 27.9, 53.0, -2.2); role({ act: 'listen' }, 27.2, 52.2, 0.8);
     const seat = (x, z, y) => { const p = add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y); p.fixed = true; };
     for (const [i, s] of [[0, -0.38], [0, 0.4], [2, 0.1], [3, -0.35]]) { const [x, z, y] = BENCHES[i], Y = i < 2 ? -Math.PI / 2 : y; seat(x + Math.cos(y) * s, z - Math.sin(y) * s, Y); } for (const [i, s] of [[0, 1], [0, -1], [1, 1], [3, -1]]) seat(TABLES[i][0] + s * 0.78, TABLES[i][1], -s * Math.PI / 2);
     const ids = Object.keys(NODES);
@@ -42,7 +43,7 @@ export class Crowd {
       const e = EDGES[(i * 7 + 3) % EDGES.length], t = r(), A = NODES[e[0]], C = NODES[e[1]], p = add(o, A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t, 0);
       Object.assign(p, { walk: r.range(0.95, 1.5), vx: 0, vz: 0, pause: 0, stuck: 0, solid: true }); this.route(p, ...(r.chance(0.5) ? e : [e[1], e[0]])); this.walkers.push(p);
     }
-    this.frame = 0; this.trades = new Trades(scene, city, this); this.habits = new Habits(scene, this);
+    this.frame = 0; this.trades = new Trades(scene, city, this); this.habits = new Habits(scene, this); keepers(this.habits, this, city);
   }
   nearest(x, z) { let b = null, d = 9e9; for (const k in NODES) { const n = NODES[k], e = Math.hypot(n[0] - x, n[1] - z); if (e < d && ADJ[k]) { d = e; b = k; } } return b; }
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
