@@ -237,6 +237,8 @@ export class ValleyRoom implements Room {
       if (s?.driver) continue;
       const k = m.left <= dt || far > 6 ? 1 : dt / m.left, x = a.x, z = a.z, rot = a.rot;
       m.left = Math.max(0, m.left - dt);
+      // Nothing is sent while somebody stands still.
+      if (!m.left) m.pace *= Math.exp(-dt * 6);
       a.x += (t.x - x) * k; a.z += (t.z - z) * k; a.y += (t.y - a.y) * k; a.rot = angleLerp(rot, t.rot, k); a.cycling = !!t.cycling;
       a.updateBrakeLight(dt, m.info.braking === true);
       const car = m.cars.find(c => c.driving), moved = Math.hypot(a.x - x, a.z - z);

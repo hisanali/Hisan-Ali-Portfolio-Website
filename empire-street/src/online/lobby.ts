@@ -201,10 +201,11 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         code.value = found.code;
         setMode(true);
       } else if (found.map !== map) {
-        // A friend's code can be for the other city. Open that one, with the code filled in.
+        // A friend's code can be for the other city. Go in there instead.
         status.textContent = map ? 'That room is on Maple Street. Opening it…' : 'That room is in the new city. Opening it…';
         remember('profile', JSON.stringify(profile));
         remember('profile-' + code.value, JSON.stringify(profile));
+        sessionValue('es-enter', code.value);
         location.assign(address(found.map === 'valley' ? 'valley' : undefined, code.value));
         return;
       }
@@ -237,5 +238,9 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
   if (invite && sessionValue('es-reconnect') === invite) {
     sessionValue('es-reconnect', '');
     await join(true);
+  } else if (invite && sessionValue('es-enter') === invite) {
+    // Sent over from the other city, where the name and the outfit were already chosen.
+    sessionValue('es-enter', '');
+    await join();
   }
 }
