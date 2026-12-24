@@ -1,4 +1,4 @@
-# Ground Control · Phase 03, art pass 2
+# Ground Control · Phase 03, art pass 3
 
 Gate A01 at the fictional Al Noor International Airport, with Mission 01 playable and the first art
 and light pass in place. Development build: `noindex`, unlinked, and not released. The working rules
@@ -8,13 +8,22 @@ Scanned surfaces are in: the apron concrete, the road asphalt and the terminal w
 from Poly Haven, logged in `assets/ASSETS.md`. They stream in after the player has control and are
 laid out by world position at their true size. The low tier loads colour only, at half size.
 
-Everything else is still built in code, with no model files. It covers the Aster
+Real people are in: the player and the three stand crew are scanned bodies with motion-captured
+idle, walk, run and sit clips, adapted from the MIT-licensed Microsoft Rocketbox library by way of
+Lantern Quarter. They stream in last and take over from the code-built figures, which stay if a
+file fails. Feet are paced by distance covered, the seated driver's hands are placed on the
+steering wheel by a two-bone reach, and the Noor uniform (navy trousers, orange vest with silver
+bands) is painted in the shader, so the vest appears when the kit is taken. The crew is all male
+for now: the one female body tried wore a skirt and heels, which is wrong for a ramp.
+
+The aircraft, vehicles and buildings are still built in code, with no model files. It covers the Aster
 360 (lofted fuselage, wings, engines, gear, glazing, livery and titles), tractor T-07, the baggage
 carts, the ramp-agent uniform, the lounge facade, physically based materials with shader-made wear,
 a sky with sun and stars, reflections from that sky, and four times of day: 06:10 dawn, 12:30
 midday, 17:20 golden hour (the default) and 21:40 night with apron floodlights. It is a clear step
-up from grey boxes and it is not yet photorealistic: the aircraft, vehicles and people are still
-simple code-built shapes, and sourced or hand-built models are the next decision.
+up from grey boxes and it is not yet photorealistic: the aircraft and vehicles are still simple
+code-built shapes. A search of CC0 libraries on 24 December 2026 found no usable airliner or ramp
+vehicle, so those need either more work in code or supplied models.
 
 Mission 01, eight steps: take your kit in the crew room, cross to the bays, walk round tractor T-07
 (four checks, unplug the charger), reverse on to the drawbar at the baggage dock and drop the pin,
@@ -90,6 +99,7 @@ airlock, `?time=dawn|day|gold|night` sets the time of day, `?debug=1` opens the 
 - `src/materials.js` holds the six materials and the lettering, `src/sky.js` the sky and the times of
   day, `src/aster.js` the aircraft and `src/art.js` the vehicles and people. The low tier swaps the
   physically based materials for simple diffuse ones with no reflections.
+- `assets/people/` holds the bodies and motion; `tools/people.py` copies and trims them from Lantern Quarter.
 - `assets/textures/` holds the packed scans; `tools/textures.py` rebuilds them from the source files.
 - `dist/` is the built output that `index.html` loads. Rebuild after any change to `src/` or the plan.
 

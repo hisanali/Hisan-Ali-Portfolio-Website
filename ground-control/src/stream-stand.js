@@ -80,5 +80,5 @@ export function build(scene, solids) {
     crew.forEach((m, i) => { m.rotation.z = Math.sin(time * 0.5 + i * 2.1) * 0.02; m.rotation.x = Math.sin(time * 0.37 + i) * 0.015; });
     beacon.visible = time % 1.2 < 0.12;
   };
-  return { update, triangles: kit.triangles + crew.reduce((a, m) => a + m.userData.triangles, 0) + bags.length * 20 };
+  return { update, crew, triangles: kit.triangles + crew.reduce((a, m) => a + m.userData.triangles, 0) + bags.length * 20 };
 }

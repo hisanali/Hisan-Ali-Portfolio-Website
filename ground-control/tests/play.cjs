@@ -24,7 +24,7 @@ const root = path.join(__dirname, '..'), shots = process.argv[2], port = 4300 + 
       const settle = async read => { let a = await gc(read); for (let i = 0; i < 80; i++) { await sleep(700); const b = await gc(read); if (Math.abs(b - a) < 1e-4) return b; a = b; } throw new Error('never settled'); };
       await page.goto(`http://127.0.0.1:${port}/?q=${name === 'mobile' ? 'low' : 'medium'}`);
       await page.waitForFunction(() => window.__gc && window.__gc.metrics.control > 0, null, { timeout: 60000 });
-      await page.waitForFunction(() => window.__gc.metrics.chunks.scans > 0, null, { timeout: 120000 }); await sleep(1500);
+      await page.waitForFunction(() => window.__gc.metrics.chunks.people > 0, null, { timeout: 120000 }); await sleep(1500);
       const m = await gc(() => ({ ...window.__gc.metrics, tier: window.__gc.tier }));
       const run = out.runs[name] = { network: net ? '25 Mbit/s down, 40 ms latency' : 'local, unthrottled', tier: m.tier, firstFrameS: +(m.firstFrame / 1000).toFixed(2), timeToControlS: +(m.control / 1000).toFixed(2),
         criticalBytes: m.criticalBytes, streamedBytes: m.streamedBytes, requests: m.requests, triangles: m.triangles, drawCalls: m.calls, chunkTriangles: m.chunks, softwareRendererFps: +m.fps.toFixed(1), physicsMsPerFrame: +m.physicsMs.toFixed(3) };

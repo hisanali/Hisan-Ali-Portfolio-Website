@@ -58,6 +58,7 @@ const diamonds = [0, 1, 2, 3].map(() => { const d = new Mesh(new OctahedronGeome
 const cable = new Mesh(new BoxGeometry(0.06, 0.06, 1), new MeshLambertMaterial({ color: 0x2f9d57 })); scene.add(cable);
 
 const camPos = new Vector3(), camAim = new Vector3();
+let people = null, standCrew = null; const grip = [new Vector3(), new Vector3(), new Vector3()], SEAT_Y = 0.3;
 
 // ---------------------------------------------------------------- motion: crew rig, wheels, body rock, beacon
 const anim = { seat: 0, px: player.x, pz: player.z, face: 0, vPrev: 0, pitch: 0, pitchV: 0, lean: 0, brace: 0, cart: carts.map(c => ({ x: c.x, z: c.z, pitch: 0, pitchV: 0, a: 0 })), time: 0, stand: null };
@@ -83,6 +84,11 @@ function animate(dt) {
   body.position.set(anim.px + (sx - anim.px) * e, e * -0.02, anim.pz + (sz - anim.pz) * e);
   let dh = -car.heading - -anim.face; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); body.rotation.y = -anim.face + dh * e;
   poseRig(body, { moved: moved > 1 ? 0 : moved, run: input.run ? 1 : 0, seat: e, lean: anim.lean, brace: anim.brace, steer: car.steer / 0.76, time: anim.time, dt });
+  if (people) { // real people, once streamed: the built rig above still supplies position, facing and visibility
+    const h = people.hero, hand = world.tractor.userData.hand; h.root.position.set(body.position.x + f[0] * 0.1 * e, e * SEAT_Y, body.position.z + f[1] * 0.1 * e); h.root.rotation.y = body.rotation.y + Math.PI; h.vest.value = mission.kit ? 1 : 0;
+    let hands = null; if (e > 0.02) { hand.updateWorldMatrix(true, false); hands = [grip[0].set(0.16, 0.05, 0.03).applyMatrix4(hand.matrixWorld), grip[1].set(-0.16, 0.05, 0.03).applyMatrix4(hand.matrixWorld), grip[2].set(0, -1, 0)]; }
+    h.move(dt, moved > 1 ? 0 : moved, e, hands); people.crew.forEach((p, i) => p.wait(dt, i));
+  }
   if (anim.stand) anim.stand(anim.time, dt);
 }
 const inRoom = (x, z) => x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1;
@@ -253,7 +259,7 @@ $('time-toggle').addEventListener('click', nextTime);
 function measureBytes() {
   let crit = 0, later = 0, n = 0, unknown = 0;
   for (const e of [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]) {
-    if (e.entryType === 'resource' && !/\.(js|webp)(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
+    if (e.entryType === 'resource' && !/\.(js|webp|glb)(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
     const size = e.transferSize || e.encodedBodySize || 0; n++; if (!size) unknown++;
     if (e.responseEnd <= metrics.control + 1) crit += size; else later += size;
   }
@@ -268,8 +274,12 @@ async function stream() {
   doorMsg = 'Stand A01 is loading. The door opens when it is ready.';
   if (wait) await new Promise(r => setTimeout(r, wait));
   try {
-    const stand = await import('./stream-stand.js'); const built = stand.build(scene, solids); metrics.chunks.stand = built.triangles; anim.stand = built.update; standReady = true; doorMsg = '';
+    const stand = await import('./stream-stand.js'); const built = stand.build(scene, solids); metrics.chunks.stand = built.triangles; anim.stand = built.update; standCrew = built.crew; standReady = true; doorMsg = '';
     const far = await import('./stream-far.js'); metrics.chunks.far = far.build(scene).triangles;
+    import('./stream-people.js').then(m => m.load()).then(p => {
+      const spots = standCrew || []; p.crew.forEach((c, i) => { const s = spots[i]; if (!s) return; c.root.position.copy(s.position); c.root.rotation.y = s.rotation.y + Math.PI; s.visible = false; scene.add(c.root); });
+      body.traverse(m => { if (m.isMesh) m.layers.set(1); }); scene.add(p.hero.root); people = p; metrics.chunks.people = p.triangles; setTimeout(measureBytes, 300);
+    }, e => console.warn('People did not load; the built figures stay.', e));
     loadSurfaces(renderer).then(n => { metrics.chunks.scans = n; setTimeout(measureBytes, 300); }, e => console.warn('Scanned surfaces did not load; the built-in grain stays.', e));
   } catch (e) { doorMsg = 'The stand could not load. Check the connection and reload.'; console.error(e); }
   setTimeout(measureBytes, 300);
@@ -303,6 +313,7 @@ function frame(now) {
     phys += performance.now() - t0;
   }
   updateCamera(dtMs / 1000, started ? look : [0, 0]);
+  if (people) people.hero.root.visible = body.visible;
   renderer.render(scene, camera);
   metrics.calls = renderer.info.render.calls; metrics.triangles = renderer.info.render.triangles;
   if (!started) { // the first rendered frame hands over control
