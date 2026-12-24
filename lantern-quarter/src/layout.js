@@ -123,6 +123,8 @@ function west(x, z) {
   if (x < -71.98 && z > -2.02 && z < 0.02) return lerp(-0.004, -0.30, (x + 78) / 1.1);
   return lerp(0, -0.62, (-30 - x) / 3.5);
 }
+/** On one of the two landing stages. */
+export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02;
 /** Timber underfoot: the stages and the wharf. */
 export const onBoards = (x, z) => x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
 export function heightAt(x, z) {

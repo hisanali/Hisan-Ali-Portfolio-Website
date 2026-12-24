@@ -1,7 +1,7 @@
 // Merges thousands of small parts into a few chunked meshes per material.
 import * as THREE from '../vendor/three.module.js';
 
-const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, rope: 1, meat: 1, ticket: 1 };
+const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, rope: 0.17, meat: 1, ticket: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 

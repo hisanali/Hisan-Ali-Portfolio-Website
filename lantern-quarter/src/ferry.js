@@ -9,8 +9,8 @@ import { deck } from './layout.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => { a = (a + PI) % (PI * 2); return (a < 0 ? a + PI * 2 : a) - PI; };
 /** Where she lies on each side: her centre, heading, the fender line, and what the bow and stern lines are made fast to. */
 export const BERTHS = [
-  { x: -36.22, z: -5, yaw: 0, wall: -35, ties: [[-34.88, 0.57, -3.89], [-34.37, 0.0, -5.74]], text: 'Cross to the Far Bank' },
-  { x: -70.78, z: -1, yaw: -PI, wall: -72, ties: [[-72.12, 0.57, -2.11], [-72.63, 0.0, -0.26]], text: 'Cross back to the Quarter' }];
+  { x: -36.22, z: -5, yaw: 0, wall: -35, ties: [[-34.88, 0.635, -3.89], [-34.37, 0.0, -5.74]], text: 'Cross to the Far Bank' },
+  { x: -70.78, z: -1, yaw: -PI, wall: -72, ties: [[-72.12, 0.635, -2.11], [-72.63, 0.0, -0.26]], text: 'Cross back to the Quarter' }];
 const OFF = 0.85, SPEED = 1.62, WAY = 0.30, SPOT = [-0.30, 0.45], ROOM = [-0.5, 0.18, -1.05, 1.02];
 
 /** Zero curvature at both ends, so she leaves and comes in on a straight keel. */

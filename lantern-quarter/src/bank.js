@@ -3,12 +3,19 @@
 import * as THREE from '../vendor/three.module.js';
 import { addCollider, rng as rngOf } from './layout.js';
 import { randomLook } from './person.js';
+import { makeRope } from './boats.js';
 import { addLamp, WATER_Y } from './gfx.js';
 
 const PI = Math.PI, E = PI / 2, W = -PI / 2, AMBER = 0xffa850, GOLD = 0xffc070, IRON = 0x2c2a28, ROPE = 0xa58c62;
 const signKey = () => 'banksign'; // out here, so that the material does not keep the builder and all its raw geometry alive
 export const WHARF = { x0: -88, x1: -78, z0: -15, z1: 13 }, STAGE = { deck: -0.30 };
 const TAR = [0x4a4038, 0x51463c, 0x443c36, 0x584a3e], GREY = [0x8a8074, 0x7c7268, 0x948878, 0x6e665e], DECK = [0x8c7c68, 0x7d6f5e, 0x978671, 0x72675a];
+
+/** A line made fast to a post: three turns in one length of rope, the end brought down across them, tucked under, and bound with twine. */
+export function tieUp(K, x, y, z, r, color = ROPE, a0 = 0.8, th = 0.0135) {
+  const p = [], R = r + th - 0.001, n = 60, at = (a, d, h) => p.push([x + Math.cos(a) * d, h, z + Math.sin(a) * d]); for (let i = 0; i <= n; i++) { const u = i / n; at(a0 + 0.44 + u * (PI * 6 - 0.44), R, y + u * 3 * th * 2.04); }
+  const top = y + 3 * th * 2.04; for (const [da, d, h] of [[0.14, R + th * 0.9, top + 0.003], [0.27, R + th * 1.9, top - th * 0.9], [0.38, R + th * 2.05, top - th * 3], [0.46, R + th * 2.0, y + th * 0.6], [0.51, R + th * 1.5, y - th * 1.6], [0.53, R + th * 0.7, y - th * 4], [0.54, R + th * 0.3, y - th * 7]]) at(a0 + da, d, h);
+  K.tube('rope', p, th, 7, color); const e = p.at(-1); K.tube('cloth', [[e[0], e[1] + th * 2.4, e[2]], [e[0], e[1] + th * 0.5, e[2]]], th * 1.13, 7, 0x5a4a36); }
 
 export function buildBank(c) {
   const { K, rng, lantern, glass, smoke, solid, camBox, barrel, box, sacks, scene, building, plots, rear, pave, post: street } = c, q = rng(4407), col = new THREE.Color();
@@ -18,10 +25,10 @@ export function buildBank(c) {
   const post = (x, z, y0, y1, r = 0.12, color = 0x5e5246) => { const h = y1 - y0; K.lathe('wood', x, y0, z, [[r * 1.04, 0, 0.35], [r * 1.02, h * 0.55, 0.6], [r, h - 0.05], [r * 0.86, h], [0.001, h + 0.012]], 10, color); };
   /** A pile standing in the river: dark and weeded to the tide line. */
   const pile = (x, z, top, r = 0.13) => { const w = WATER_Y; K.lathe('wood', x, -2.6, z, [[r * 1.05, 0, 0.3], [r * 1.05, w + 2.55, 0.3]], 10, 0x2c3222); K.lathe('wood', x, -2.6, z, [[r * 1.05, w + 2.55, 0.42], [r * 1.02, w + 2.75, 0.7], [r, top + 2.6 - 0.03], [r * 0.9, top + 2.6], [0.001, top + 2.612]], 10, 0x64584a); };
-  const line = (pts, r = 0.013, color = ROPE) => K.tube('cloth', pts, r, 5, color);
+  const line = (pts, r = 0.013, color = ROPE) => K.tube(r > 0.011 ? 'rope' : 'cloth', pts, r, r > 0.011 ? 7 : 5, color);
   const sag = (a, b, d, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - d * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });
   const coil = (x, y, z, r = 0.2, turns = 4) => { const p = [], n = turns * 14; for (let i = 0; i <= n; i++) { const a = i / 14 * PI * 2, w = r - (i % 29) / 29 * 0.05; p.push([x + Math.cos(a) * w, y + 0.016 + i / n * turns * 0.022, z + Math.sin(a) * w]); } p.push([x + r * 1.4, y + 0.016, z + r * 0.5]); line(p, 0.015); };
-  const hitch = (x, y, z, r) => { for (let i = 0; i < 3; i++) line(Array.from({ length: 13 }, (_, j) => { const a = j / 12 * PI * 2; return [x + Math.cos(a) * (r + 0.012), y + i * 0.026 + Math.sin(a) * 0.006, z + Math.sin(a) * (r + 0.012)]; }), 0.013); };
+  const hitch = (x, y, z, r) => tieUp(K, x, y, z, r);
   const bollard = (x, z, y, k = 1) => { K.lathe('metal', x, y, z, [[0.16, 0], [0.16, 0.03], [0.10, 0.05], [0.085, 0.30 * k], [0.12, 0.36 * k], [0.125, 0.41 * k], [0.09, 0.45 * k], [0.001, 0.46 * k]], 14, IRON); };
   /** What the ferryman sits on between crossings: a fish crate turned over. */
   const perch = (x, y, z, yaw) => { K.frame(x, y, z, yaw); const W = 0.25, D = 0.17, H = 0.45, w = [0x8a7256, 0x7a644a, 0x96805f]; for (let i = 0; i < 3; i++) K.box('wood', -W, H - 0.018, -D + i * 0.114, 2 * W, 0.018, 0.111, w[i], { swap: true, o: q() }); for (let i = 0; i < 4; i++) { for (const s of [-1, 1]) { K.box('wood', -W + 0.004, 0.008 + i * 0.107, s * D - (s > 0 ? 0.014 : 0), 2 * W - 0.008, 0.099, 0.014, w[(i + s + 1) % 3], { swap: true, o: q() }); K.box('wood', s * W - (s > 0 ? 0.014 : 0), 0.008 + i * 0.107, -D + 0.015, 0.014, 0.099, 2 * D - 0.03, w[(i + 1) % 3], { o: q() }); } } for (const s of [-1, 1]) for (const e of [-1, 1]) K.box('wood', s * (W - 0.036) - 0.02, 0, e * (D - 0.036) - 0.02, 0.04, H - 0.02, 0.04, 0x5e4e3a); solid(-W, -D, 2 * W, 2 * D, H, false); };
@@ -146,7 +153,7 @@ export function buildBank(c) {
   // trestles for the upturned boat, which is set on them in boats.js
   for (const z of [6.0, 8.5]) { K.frame(-82.6, 0, z); beam(-0.75, 0.62, -0.06, 1.5, 0.12, 0.12, 0x6a5c4a); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube('wood', [[s * 0.6, 0.66, e * 0.03], [s * 0.72, 0, e * 0.28]], 0.032, 7, 0x5e5042); for (const s of [-1, 1]) K.box('wood', s * 0.67 - 0.02, 0.24, -0.20, 0.04, 0.045, 0.40, 0x5e5042); beam(-0.69, 0.28, -0.02, 1.38, 0.05, 0.04, 0x5e5042); } K.frame(0, 0, 0); solid(-83.4, 4.9, 1.6, 4.7, 1.4, true);
   K.tag = 'bank'; lampPost(-78.55, -3.05, 0, 0, 2.9, 1.1); lampPost(-78.55, 9.8, 0, W, 2.9, 0.9); lampPost(-78.55, -8.6, 0, W, 2.9, 0.9); lampPost(-84.6, 11.9, 0, PI, 2.8, 0.7); K.frame(-78.5, 0, 0.45, E); K.box('wood', -0.05, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); K.box('wood', 2.45, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); plate(1, 2.6, 0.34, 1.25, 2.27, 0.07);
-  K.tag = 0; return { mats: { banksign: sign }, plates: boardsUp };
+  K.tag = 0; return { mats: { banksign: sign, rope: makeRope(c.mats) }, plates: boardsUp };
 }
 
 /** Who works this side: the ferryman, the net-mender, two talking, a hand at the pots, and a couple with somewhere to be. */

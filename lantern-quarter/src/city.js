@@ -9,7 +9,7 @@ import { addLamp, lamps, patch, patchWet, makeWater, U } from './gfx.js';
 import { produceGoods } from './stock.js';
 import { furnish, makeGlass, makeShops, ORDER, stockShops, TRADES } from './shops.js';
 import { Boats } from './boats.js';
-import { buildBank } from './bank.js';
+import { buildBank, tieUp } from './bank.js';
 import { HOUSE } from './windows.js';
 import { Rig } from './rig.js';
 import { buildPlaces, leafAtlas, turf } from './places.js';
@@ -645,7 +645,7 @@ export function buildCity(scene, T) {
   // her sisters and her neighbours over there: the ferry herself, two boats at the wharf and one turned up on trestles for tarring
   boat(-36.22, -5, 0, 6.6, 0x24363c, 0xb89a54, false, 1, [[-34.78, -0.02, -4.14], [-34.88, 0.44, -6.11]], { B: 2.0, F: 0.46, D: 0.28, ferry: true, wall: -35, seed: 907 });
   boat(-76.65, -8.0, 0.03, 5.2, 0x4e4a3a, 0x8a5a34, false, -1, [[-78.45, 0.3, -5.2], [-78.45, 0.3, -10.4]], { wall: -77.86, edge: [-77.86, 0.18], seed: 911 }); boat(-76.7, 5.0, Math.PI - 0.04, 4.9, 0x5e2e24, 0xa89878, false, 1, [[-78.45, 0.3, 3.0], [-78.45, 0.3, 7.2]], { wall: -77.86, edge: [-77.86, 0.18], seed: 914 });
-  for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; for (let i = 0; i < 3; i++) K.tube('cloth', Array.from({ length: 13 }, (_, j) => { const a = j / 12 * Math.PI * 2; return [x + Math.cos(a) * r, y - 0.026 + i * 0.026 + Math.sin(a) * 0.006, z + Math.sin(a) * r]; }), 0.013, 5, 0x9a8866); } } // each line is hitched round its bollard
+  for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; tieUp(K, x, y - 0.030, z, r - 0.012, 0x9a8866); } } // each line is hitched round its bollard
   for (const k in bank.mats) if (mats[k]) throw new Error('two materials called ' + k);
   const statics = K.build(scene, { ...mats, ...bank.mats }, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';

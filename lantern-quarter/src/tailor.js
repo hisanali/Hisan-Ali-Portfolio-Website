@@ -218,7 +218,7 @@ export function refine(g, flat) { // flat: how far a point may leave the old sur
   o.setAttribute('skinIndex', new THREE.BufferAttribute(j4, 4)); o.setAttribute('skinWeight', new THREE.BufferAttribute(w4, 4)); o.setIndex(out); o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; return o;
 }
 /** The heads of the sleeves go in under the armholes of a waistcoat, clear of it all round. */
-export function setUnder(g, deep = 0.009) {
+export function setUnder(g, rig, deep = 0.009) {
   const P = g.attributes.position, M = g.attributes.normal, I = g.index, n = P.count, par = Int32Array.from({ length: n }, (_, i) => i), root = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }; for (let t = 0; t < I.count; t += 3) { par[root(I.getX(t))] = root(I.getX(t + 1)); par[root(I.getX(t + 1))] = root(I.getX(t + 2)); }
   const arm = new Set(), v = new V(), d = new V(), q = new V(), f = new V(), hit = new V(), ray = new THREE.Ray(), A = [new V(), new V(), new V()], T = [], o = P.clone(); for (let i = 0; i < n; i++) if (Math.abs(P.getX(i)) > 0.34 && Math.abs(P.getX(i)) < 0.45) arm.add(root(i));
   const near = (x, y) => Math.abs(x) > 0.09 && Math.abs(x) < 0.30 && y > 1.15; for (let t = 0; t < I.count; t += 3) { const a = I.getX(t); if (arm.has(root(a)) || !near(P.getX(a), P.getY(a))) continue; T.push([0, 1, 2].map(k => new V().fromBufferAttribute(P, I.getX(t + k)))); }
@@ -227,7 +227,14 @@ export function setUnder(g, deep = 0.009) {
   for (let i = 0; i < n; i++) if (near(P.getX(i), P.getY(i))) { const k = key(i), r = ring.get(k) || [0, new V().fromBufferAttribute(P, i)]; r[0] |= arm.has(root(i)) ? 1 : 2; ring.set(k, r); }
   const mid = [-1, 1].map(e => { const c = new V(); let m = 0; for (const [f, w] of ring.values()) if (f === 3 && w.x * e > 0) { c.add(w); m++; } return c.divideScalar(m || 1); });
   for (let i = 0; i < n; i++) { if (!near(P.getX(i), P.getY(i))) continue; v.fromBufferAttribute(P, i); const r = ring.get(key(i)); if (r[0] === 3) { v.addScaledVector(d.subVectors(mid[v.x > 0 ? 1 : 0], v).normalize(), deep); o.setXYZ(i, v.x, v.y, v.z); moved++; continue; } if (!arm.has(root(i))) continue; d.fromBufferAttribute(M, i).normalize(); let best = null; ray.origin.copy(v).addScaledVector(d, -0.016); ray.direction.copy(d); T.forEach(([a, b, c], k) => { if (F[k].dot(d) < 0.4 || !ray.intersectTriangle(a, b, c, false, hit)) return; const t = hit.distanceTo(ray.origin) - 0.016; if (t < 0.030 && (best === null || t < best)) best = t; }); if (best !== null && best < deep) { v.addScaledVector(d, best - deep); o.setXYZ(i, v.x, v.y, v.z); moved++; } }
-  g.setAttribute('position', o); return moved;
+  g.setAttribute('position', o); if (rig) evenArmholes(g, rig); return moved;
+}
+/** All round the shoulder, waistcoat and sleeve follow the arm alike at the same distance out along it, so that the armhole stays one smooth line when the arm goes forward and the sleeve stays in it. */
+function evenArmholes(g, rig, reach = 0.10, st = 0.040, su = 0.009) {
+  const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, n = P.count, v = new V(), id = new Map(), of = new Int32Array(n).fill(-1), S = [], A = ['L', 'R'].map(k => { const o = new V().setFromMatrixPosition(rig.restW[rig.at[k + 'UpperArm']]); return { o, d: new V().setFromMatrixPosition(rig.restW[rig.at[k + 'Forearm']]).sub(o).normalize() }; });
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); const e = A[v.x * A[0].o.x > 0 ? 0 : 1], u = v.clone().sub(e.o).dot(e.d); if (Math.abs(u) > reach + 0.03) continue; const k = [v.x, v.y, v.z].map(q => Math.round(q * 1e5)).join(); if (!id.has(k)) { id.set(k, S.length); const m = new Map(); for (let c = 0; c < 4; c++) { const w = W.getComponent(i, c); if (w) m.set(J.getComponent(i, c), (m.get(J.getComponent(i, c)) || 0) + w); } S.push({ e, u, p: v.clone().sub(e.o).addScaledVector(e.d, -u), m }); } of[i] = id.get(k); }
+  const now = S.map(a => { const f = 1 - clamp((Math.abs(a.u) - reach + 0.04) / 0.04, 0, 1); if (!f) return a.m; const o = new Map(); let t = 0; for (const b of S) { if (b.e !== a.e || Math.abs(b.u - a.u) > su * 3) continue; const w = Math.exp(-((b.u - a.u) ** 2) / (su * su) - b.p.distanceToSquared(a.p) / (st * st)); t += w; for (const [j, x] of b.m) o.set(j, (o.get(j) || 0) + w * x); } for (const [j, x] of o) o.set(j, x / t * f); for (const [j, x] of a.m) o.set(j, (o.get(j) || 0) + x * (1 - f)); return o; });
+  for (let i = 0; i < n; i++) { if (of[i] < 0) continue; const b = [...now[of[i]]].sort((x, y) => y[1] - x[1]).slice(0, 4), t = b.reduce((x, y) => x + y[1], 0); for (let c = 0; c < 4; c++) { J.setComponent(i, c, b[c]?.[0] ?? 0); W.setComponent(i, c, b[c] ? b[c][1] / t : 0); } } J.needsUpdate = W.needsUpdate = true;
 }
 /** What a hat covers is left out: nothing can come through a crown that has nothing in it. What goes in at the edge stays inside the band. */
 const BALD = new WeakMap();
