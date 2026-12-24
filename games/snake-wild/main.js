@@ -72,11 +72,11 @@ export class Game {
   // One simulation tick; also the entry point for the automated play tests.
   tick(dt, input) {
     const m = this.mode; if (this.state === 'paused' || this.state === 'photo') return;
-    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); this.hud.skip(!!m.grip && m.grip.phase !== 'free' && m.grip.time > .5); this.hud.hurt(this.ache = m.lurker.state === 'hold' ? .85 + .15 * Math.cos(m.lurker.t * 9) : Math.max(0, (this.ache || 0) - dt * .8)); this.hud.pool(m.under ? 'under' : m.near ? 'near' : m.aloft ? (m.aloft.phase === 'down' ? '' : 'aloft') : m.tree && !this.world.python.climbing ? 'tree' : '', m.breath); const r = m.refuge(), p = this.world.python.pos;
-      if (m.lurker.angry && !m.over) { const a = Math.atan2(p.z - POOL.z, p.x - POOL.x); this.hud.say('Crocodile! Get out of the water', 'warn'); this.hud.clock(null); this.hud.aim(a - this.yaw - Math.PI / 2); }
-      else if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say(r.pool ? 'Hawk! Dive into the pool' : 'Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } }
+    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.bearing); this.hud.energy(m.energy); this.hud.skip(!!m.grip && m.grip.phase !== 'free' && m.grip.time > .5); this.hud.hurt(this.ache = m.lurker.state === 'hold' ? .85 + .15 * Math.cos(m.lurker.t * 9) : Math.max(0, (this.ache || 0) - dt * .8)); this.hud.pool(m.under ? 'under' : m.near ? 'near' : m.aloft ? (m.aloft.phase === 'down' ? '' : 'aloft') : m.tree && !this.world.python.climbing ? 'tree' : '', m.breath); const r = m.refuge(), p = this.world.python.pos;
+      if (m.lurker.angry && !m.over) { const a = Math.atan2(p.z - POOL.z, p.x - POOL.x); this.hud.say('Crocodile! Get out of the water', 'warn'); this.hud.clock(null); this.hud.aim(a - this.bearing - Math.PI / 2); }
+      else if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say(r.pool ? 'Hawk! Dive into the pool' : 'Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.bearing - Math.PI / 2); } }
       // Once a run, an arrow to the water, for anyone who has not been there yet.
-      else if (!m.dived && this.world.python.moult.phase !== 'off' && !m.aloft && !m.tree && !m.over && m.time > 9 && this.way < 8) { const far = Math.hypot(POOL.x - p.x, POOL.z - p.z) > 16; if (!this.way && far) this.hud.say('A clear pool is this way'); const cut = this.way && this.hud.said !== 'A clear pool is this way'; this.way = far && !cut ? this.way + dt : 99; this.hud.aim(this.way < 8 ? Math.atan2(POOL.z - p.z, POOL.x - p.x) - this.yaw - Math.PI / 2 : null); if (this.way >= 8 && !cut) this.hud.say(''); } }
+      else if (!m.dived && this.world.python.moult.phase !== 'off' && !m.aloft && !m.tree && !m.over && m.time > 9 && this.way < 8) { const far = Math.hypot(POOL.x - p.x, POOL.z - p.z) > 16; if (!this.way && far) this.hud.say('A clear pool is this way'); const cut = this.way && this.hud.said !== 'A clear pool is this way'; this.way = far && !cut ? this.way + dt : 99; this.hud.aim(this.way < 8 ? Math.atan2(POOL.z - p.z, POOL.x - p.x) - this.bearing - Math.PI / 2 : null); if (this.way >= 8 && !cut) this.hud.say(''); } }
     else m.step(dt, input);
     if (this.state === 'playing' && m.over && (this.fell -= dt) <= 0) { this.state = 'over'; this.hud.panel(REASONS[m.over], { score: m.score, record: this.record, over: true }); this.hud.state('over', m.name); this.hud.q('[data-act="retry"]').focus({ preventScroll: true }); }
   }
@@ -92,7 +92,8 @@ export class Game {
       const fx = Math.cos(this.yaw), fz = Math.sin(this.yaw); aim.set(h.x + fx * ahead, .3, h.z + fz * ahead); eye.set(h.x - fx * back, up, h.z - fz * back); eye.y = Math.max(eye.y, w.terrain.groundHeight(eye.x, eye.z) + 1.4); rate = 4.6; 
       // Follow it under: close behind, kept inside the basin, and never resting on the waterline itself.
       const B = m.lurker, fast = B.hurt && (B.state === 'hold' || (B.state === 'release' && B.t < .5)); if (!fast || !this.under) this.under = !fast && p.sunk > (this.under ? .3 : .55); else this.under = p.c[B.loop(B.hurt.s) * 3 + 1] < WATER + .15; // a bite is watched from the side of the surface it began on
-      if (this.under) { const near = view === 2 ? .8 : view === 1 ? 1.3 : 1, dist = (4.7 + girth * 4) * near; const side = portrait ? 1.9 + girth : 1.1 + girth; fov = portrait ? 74 : 56; fog = .002; rate = 3.6; eye.set(h.x - fx * dist - fz * side, p.y[0] + (1.05 + girth) * near, h.z - fz * dist + fx * side); aim.set(h.x + fx * 1.4, p.y[0] - .12, h.z + fz * 1.4); this.inside(eye); }
+      if (this.under) { const near = view === 2 ? .8 : view === 1 ? 1.3 : 1, dist = (4.7 + girth * 4) * near; const side = portrait ? 1.9 + girth : 1.1 + girth; fov = portrait ? 74 : 56; fog = .002; rate = 3.6; this.round = this.past(dt, snap, fast, dist, side, (1.05 + girth) * near); const gx = Math.cos(this.bearing), gz = Math.sin(this.bearing), d = dist * (this.closer || 1); eye.set(h.x - gx * d - gz * side, p.y[0] + (1.05 + girth) * near, h.z - gz * d + gx * side); const on = 1.4 * Math.cos(this.round); aim.set(h.x + fx * on, p.y[0] - .12, h.z + fz * on); this.inside(eye); }
+      else { this.round = snap ? 0 : damp(this.round || 0, 0, 2, dt); this.closer = 1; this.turn = 0; this.way2 = null; }
       // Up a tree it stands off to one side of the branch, so the trunk and the coils are both in view.
       if (p.climbing && !p.coil) { const q = m.aloft?.q || m.lastTree; if (q) { m.lastTree = q; const lift = m.lifted = damp(m.lifted || 0, m.aloft && (m.aloft.phase !== 'up' || p.y[0] - w.terrain.height(h.x, h.z) > 1) ? 1 : 0, 2.2, dt); if (lift > .01) { const b = q.at(3), dist = (view === 1 ? 10.5 : view === 2 ? 6 : 8) * (1 + girth * .5) * (portrait ? 1.35 : 1), a = this.perchView(q, b, dist, m), mx = lerp(h.x, b.x, .45), mz = lerp(h.z, b.z, .45); eye.lerp(new THREE.Vector3(mx + Math.cos(a) * dist, w.terrain.groundHeight(mx, mz) + (view === 1 ? 5.4 : view === 2 ? 1.5 : 3), mz + Math.sin(a) * dist), lift); aim.lerp(new THREE.Vector3(mx, w.terrain.groundHeight(mx, mz) + 2.5, mz), lift); rate = lerp(rate, 1.7, lift); this.yaw += wrap(Math.atan2(aim.z - eye.z, aim.x - eye.x) - this.yaw) * (1 - Math.exp(-1.7 * dt)); if (snap) this.yaw = Math.atan2(aim.z - eye.z, aim.x - eye.x); } } this.aside(eye); } else m.lifted = 0;
       // A bite is watched from its open side, close in; then the view goes back to following.
@@ -115,7 +116,7 @@ export class Game {
     } else {
       const a = p.travel + 1.15 + Math.sin(w.time * .07) * .5, d = portrait ? 8.8 : 6.6; fov = 36; rate = .9; cut = .6; fog = .024; eye.set(h.x + Math.cos(a) * d, 1.55 + .35 * Math.sin(w.time * .11), h.z + Math.sin(a) * d); eye.y += Math.max(WATER, w.terrain.groundHeight(eye.x, eye.z)) * .8; aim.copy(head); aim.y += .1; const side = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)); if (portrait) aim.y -= .95; else aim.addScaledVector(side, document.documentElement.dir === 'rtl' ? 1.05 : -1.05); const on = portrait ? 1.15 : .5; aim.x += Math.cos(p.travel) * on; aim.z += Math.sin(p.travel) * on; if (this.still) rate = 3;
     }
-    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); if (p.climbing) this.aside(this.eye); this.cut = false; if (m.name === 'survival') { if (Math.abs(this.eye.y - WATER) < .24) this.eye.y = WATER + (this.under ? -.24 : .24); if (this.eye.y < WATER) { this.inside(this.eye); this.aside(this.eye); this.inside(this.eye); } else this.eye.y = Math.max(this.eye.y, w.terrain.groundHeight(this.eye.x, this.eye.z) + .5); } else this.under = false; const wet = this.eye.y < WATER;
+    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); if (p.climbing) this.aside(this.eye); this.cut = false; if (m.name === 'survival') { if (Math.abs(this.eye.y - WATER) < .24) this.eye.y = WATER + (this.under ? -.24 : .24); if (this.eye.y < WATER) { this.inside(this.eye); this.aside(this.eye); this.inside(this.eye); this.outside(this.eye, m.lurker.croc); this.inside(this.eye); } else this.eye.y = Math.max(this.eye.y, w.terrain.groundHeight(this.eye.x, this.eye.z) + .5); } else this.under = false; const wet = this.eye.y < WATER;
     if (!this.still && m.name === 'survival') { this.rush = damp(this.rush || 0, smooth(5.4, 8.2, p.speed), 3, dt); fov += 5 * this.rush; } // the view opens up in a sprint
     if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
     c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; const open = w.sight ? this.part : 0; shared.uOpen.value = open; shared.uClear.value = lerp(lerp(.93, .62, m.lifted || 0), 1.12, open); const sky = w.weather.now; fog *= sky.fog; w.scene.fog.density = snap || wet ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high && !wet; w.weather.sunken = wet; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, (m.name === 'classic' ? 1.62 : 1.22) * sky.expose, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, (m.name === 'classic' ? .66 : 1) * sky.dapple, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
@@ -126,7 +127,7 @@ export class Game {
     for (let i = -12; i <= 12; i++) for (const up of deep ? [.12, .4, .7] : [.3, .55, .85]) {
       const a = from + i * .2; if (Math.abs(i * .2) > reach) continue; this.stand(e, p.c[k], y, p.c[k + 2], a, up, this.away); const v = see(e.x, e.y, e.z) - .008 * Math.abs(i) - (deep ? 0 : .04 * Math.abs(up - .55)); if (v > best) { best = v; pick = { a, up, v }; }
     }
-    if (deep) { this.stand(e, p.c[k], y, p.c[k + 2], pick.a, pick.up, this.away); const there = see(e.x, e.y, e.z), here = see(this.eye.x, this.eye.y, this.eye.z); pick.cut = here < .2 && there > here + .15; } // the animal's own bulk is in the way: it would never get round it
+    if (deep) { this.stand(e, p.c[k], y, p.c[k + 2], pick.a, pick.up, this.away); const there = see(e.x, e.y, e.z), here = see(this.eye.x, this.eye.y, this.eye.z); pick.cut = there > here + .15 && (here < .2 || this.shut(this.eye, L.croc) > .9); } // the animal's own bulk is in the way: it would never get round it
     return pick;
   }
   // Chosen once, for the closed wrap, so that the camera moves in and then keeps still.
@@ -134,6 +135,37 @@ export class Game {
     const w = this.world, T = w.terrain, d = (4.0 + (w.python.girth - .37) * 5.5) * (portrait ? 1.85 : 1), e = new THREE.Vector3(), f = g.finish, now = this.clasp, ideal = g.yaw + .85 * g.e; let best = -99, pick = { a: ideal, up: .36, d };
     for (let i = 0; i < 24; i++) for (const up of [.3, .5, .72]) { const a = i / 24 * Math.PI * 2; this.stand(e, f.x, f.y, f.z, a, up, d); let v = g.shows(e) * 1.4 - .1 * Math.abs(wrap(a - ideal)) - .05 * Math.abs(wrap(a - now)) - .25 * Math.abs(up - .4); for (let t = .35; t <= 1.01; t += .13) { const x = lerp(f.x, e.x, t), y = lerp(f.y, e.y, t), z = lerp(f.z, e.z, t); if (T.groundHeight(x, z) > y - .15) v -= .6; v -= .8 * (1 - smooth(-.05, .5, T.still(x, z))); } if (v > best) { best = v; pick = { a, up, d }; } }
     return pick;
+  }
+  // Which way the player looks: along the path, and round whatever is in the way.
+  get bearing() { return this.yaw + (this.round || 0); }
+  // Under water a crocodile between the eye and the python would fill the view: how far round to go to see past it.
+  past(dt, snap, held, dist, side, up) {
+    const p = this.world.python, C = this.mode.lurker.croc, h = p.pos, now = this.round || 0; if (Math.hypot(C.x - h.x, C.z - h.z) > 11) this.way2 = null;
+    else if (!held && (snap || !this.way2 || (this.look2 = (this.look2 || 0) - dt) <= 0)) {
+      this.look2 = .1; const e = this.spy ||= new THREE.Vector3(); let best = 1e9, pick = null;
+      for (let i = -11; i <= 11; i++) for (const near of [1, .72, .5]) {
+        const a = i * .22, b = this.yaw + a, fx = Math.cos(b), fz = Math.sin(b); e.set(h.x - fx * dist * near - fz * side, p.y[0] + up, h.z - fz * dist * near + fx * side); this.inside(e);
+        const v = this.shut(e, C) * 3 + Math.abs(a) * .3 + (1 - near) * .9 + Math.abs(a - (this.way2 ? this.way2.a : now)) * .35; if (v < best) { best = v; pick = { a, near }; }
+      }
+      this.way2 = pick;
+    }
+    const to = this.way2 || { a: 0, near: 1 }; if (snap) { this.turn = 0; this.closer = to.near; return to.a; }
+    this.closer = damp(this.closer || 1, to.near, 2.5, dt); this.turn = damp(this.turn || 0, clamp((to.a - now) * 3.5, -2.4, 2.4), 8, dt); return now + this.turn * dt;
+  }
+  // Nor through the crocodile, least of all its open mouth.
+  outside(e, C) {
+    for (let n = 0; n < 2; n++) for (let i = 0; i < 8; i++) for (const m of [0, .33, .67]) {
+      const a = C.p[i], b = C.p[i + 1], w = lerp(C.w[i], C.w[i + 1], m), dx = e.x - lerp(a.x, b.x, m), dy = e.y - lerp(a.y, b.y, m), dz = e.z - lerp(a.z, b.z, m), d = Math.hypot(dx, dy, dz) || 1, l = Math.hypot(dx, dz) || 1, need = w + .75 + (i < 2 ? C.gape * .5 : 0) - d;
+      if (need > 0) { e.x += dx / l * need; e.z += dz / l * need; e.y += dy / d * need * .4; }
+    }
+  }
+  // What share of the python's head and neck the crocodile hides from `e`.
+  shut(e, C) {
+    const p = this.world.python; let hid = 0; for (const s of [0, .7, 1.5]) {
+      let j = 0; while (j < p.rings && p.s[j] < s) j++; const x = p.c[j * 3] - e.x, y = p.c[j * 3 + 1] - e.y, z = p.c[j * 3 + 2] - e.z, l = x * x + y * y + z * z || 1; let is = 0;
+      for (let i = 0; i < 8 && !is; i++) for (const m of [0, .5]) { const a = C.p[i], b = C.p[i + 1], w = lerp(C.w[i], C.w[i + 1], m) * .95 + .08, X = lerp(a.x, b.x, m) - e.x, Y = lerp(a.y, b.y, m) - e.y, Z = lerp(a.z, b.z, m) - e.z, t = clamp((X * x + Y * y + Z * z) / l, 0, .93); if ((X - x * t) ** 2 + (Y - y * t) ** 2 + (Z - z * t) ** 2 < w * w) { is = 1; break; } }
+      hid += is;
+    } return hid / 3;
   }
   // The spot at bearing `a` and slope `up` round a point, kept in the water or above the ground.
   stand(e, x, y, z, a, up, d) { const c = Math.cos(up) * d; e.set(x + Math.cos(a) * c, (this.under ? y : Math.max(y, WATER)) + Math.sin(up) * d, z + Math.sin(a) * c); if (this.under) this.inside(e); else e.y = Math.max(e.y, this.world.terrain.groundHeight(e.x, e.z) + .9); return e; }
