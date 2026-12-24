@@ -149,7 +149,7 @@ No map change.
 - Cliffs: fine detail fades out before it is smaller than a pixel. Flicker from a moving camera fell by about a quarter to two fifths in five views.
 - Found on the way: boulders beside the mountain road hung off the steep slopes. They now follow the rock that is drawn.
 
-Still to do: traffic mirrors do not show the actual cars behind; cliffs still flicker a little.
+Still to do: traffic mirrors do not show the actual cars behind; cliffs still flicker a little; the paint round some traffic door handles is smudged close up. In test pictures a faint row of dots can cross walls at exact eye height: far, edge-on coast drawn with a wrong depth. It is probably the software renderer used for testing, but has not been checked on a real device.
 
 ## Actual drives (24 December 2026)
 
