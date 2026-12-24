@@ -10,6 +10,7 @@ export class Prey {
     this.group.scale.setScalar(this.size); scene.add(this.group);
   }
   place(x, z) { this.x = x; this.z = z; this.y = this.terrain.height(x, z); this.hop = null; this.fear = this.flee = 0; this.gone = false; this.group.visible = true; this.group.position.set(x, this.y, z); }
+  grow(size) { this.size = size; this.group.scale.setScalar(size); }
   remove() { this.scene.remove(this.group); this.gone = true; this.model.dispose(); }
   jump(angle, distance, time) { this.hop = { t: 0, time, x0: this.x, z0: this.z, x1: this.x + Math.cos(angle) * distance, z1: this.z + Math.sin(angle) * distance, y0: this.y, high: distance * .32 }; this.yaw = angle; const p = { x: this.hop.x1, z: this.hop.z1 }; this.terrain.resolve(p, .5); this.hop.x1 = p.x; this.hop.z1 = p.z; }
   // threat: { x, z, noise } – noise comes from the python's speed and is muffled by cover.

@@ -8,7 +8,7 @@ export const POOL = { x: 20, z: -32, r: 9.2 }; // the clear pool, off the stream
 export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
   uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) },
-  uTrail: { value: null }, uFocus: { value: new THREE.Vector3(0, 0, -1) }, uCut: { value: 0 }, uClear: { value: .93 }, uOpen: { value: 0 }, uHeight: { value: null }, uDapple: { value: 1 },
+  uTrail: { value: null }, uFocus: { value: new THREE.Vector3(0, 0, -1) }, uCut: { value: 0 }, uClear: { value: .93 }, uOpen: { value: 0 }, uGulp: { value: new THREE.Vector4() }, uGulpAt: { value: new THREE.Vector3() }, uHeight: { value: null }, uDapple: { value: 1 },
   uCover: { value: new THREE.Vector4(0, 0, 0, 0) }, uRain: { value: 0 }, uSoak: { value: 0 }, uMist: { value: 0 }, // weather.js
   uPond: { value: null }, uPondAt: { value: new THREE.Vector3(1e6, 1e6, 1) }, // moving water near the python
   uPools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) }
@@ -131,6 +131,9 @@ export function jungle(material, o = {}) {
       .replace('#include <common>', `#include <common>\n${o.fragmentHead || ''}`)
       .replace('void main() {', `${COMMON}\nvoid main() {`)
       .replace('#include <lights_fragment_begin>', `float jSunlight = jDapple(jWorld());\n${LIGHTS}`);
+    // Prey already inside the snake's mouth is out of sight.
+    if (o.gulp) f = f.replace('void main() {', 'uniform vec4 uGulp; uniform vec3 uGulpAt;\nvoid main() {').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (uGulp.w > 0.) { vec3 gv = jWorld() - uGulpAt; float gd = dot(gv, uGulp.xyz); if (gd > 0. && length(gv - uGulp.xyz * gd) < .75 && gd < 2.) discard; }`);
     if (o.cut) f = f.replace('#include <clipping_planes_fragment>', /* glsl */`#include <clipping_planes_fragment>
       { vec3 v = -vViewPosition; float along = dot(v, uFocus) / dot(uFocus, uFocus);
         float keep = smoothstep(1.2, 3.4, length(v));
