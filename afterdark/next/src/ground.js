@@ -69,6 +69,7 @@ export function foothold(x, z, fx, fz) {
 }
 const B = (...a) => box(...a);
 for (const [a, b, c, d] of [[14, 24, -5.6, -4.75], [14, 24, 2.75, 3.4], [10.2, 14, -3.75, -3.3], [10.2, 14, 1.3, 1.75], [24, 36.2, -3.75, -3.3], [24, 36.2, 1.3, 1.75], [13.75, 14.3, -5, -3.3], [13.75, 14.3, 1.3, 3], [23.7, 24.25, -5, -3.3], [23.7, 24.25, 1.3, 3]]) B(a, b, c, d, 2.3); // parapets
+for (const [z0, z1] of [[-4.75, -4.28], [2.28, 2.75]]) { B(15.9, 18.1, z0, z1, 1.95); B(19.9, 22.1, z0, z1, 1.95); } for (const x of [15.1, 22.9]) for (const z of [-4.38, 2.38]) post(x, z, .26);
 // ---- the corniche, 500 m of it
 road(-258, 258, CURB.z0, CURB.z1);
 export const BAYS = [[-206, -164], [-118, -76], [-34, 8], [58, 100], [142, 184]]; // parking pockets on the town side
@@ -80,7 +81,7 @@ export const BENCHES = [], LAMPS = [], PALMS = [[-23, -3.2], [7.2, -4], [39, -3.
 for (let x = -246; x < 250; x += 16) { if (x > 6 && x < 38) continue; const e = x + 8; if (!CROSS.some(c => Math.abs(c - x) < 3)) LAMPS.push([x, 4.1]); if (!CROSS.some(c => Math.abs(c - e) < 3)) PALMS.push([e, 3.4]); if (e < BEACH.x0) BENCHES.push([x + 3, -4.05]); else BENCHES.push([x + 3, -3.9]); }
 for (let x = -238; x < 250; x += 16) if (!CROSS.some(c => Math.abs(c - x) < 3) && !BAYS.some(([a, b]) => x > a - 1 && x < b + 1)) LAMPS.push([x, 12.9]);
 for (const [x, z] of LAMPS) post(x, z, .13); for (const [x, z] of PALMS) post(x, z, .3);
-for (const [x, z] of BENCHES) box(x - .95, x + .95, z - .3, z + .3, .5); box(-24.2, -21.8, 1.6, 3.4, 2.6);
+for (const [x, z] of BENCHES) box(x - .95, x + .95, z - .3, z + .3, .5); box(-24.2, -21.8, 1.6, 3.4, 2.6); for (const x of [-23.8, -23, -22.2]) box(x - .17, x + .17, .91, 1.25, .74);
 
 const out = [0, 0];
 /** push a circle out of everything solid */

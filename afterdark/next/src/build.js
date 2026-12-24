@@ -1,5 +1,6 @@
 // Gathers thousands of small faces into a few meshes. Everything goes through one placement matrix, so a building can face any way.
 import * as THREE from 'three';
+import { paneUV, paneCol } from './surface.js';
 const V = THREE.Vector3, N0 = new V(), C0 = new THREE.Color(), T0 = new V(), A0 = new V(), B0 = new V();
 export { rng } from './build-rng.js';
 export const place = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), ry), Array.isArray(s) ? new V(...s) : new V(s, s, s));
@@ -11,8 +12,8 @@ export class Build {
   bin(m) { return this.b[m] ||= { p: [], n: [], u: [], c: [], i: [] }; }
   /** corners as plain [x,y,z], anticlockwise from the front */
   quad(m, a, b, c, d, col = 0xffffff, uv) {
-    const B = this.bin(m), k = B.p.length / 3, P = [a, b, c, d]; N0.crossVectors(A0.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), B0.set(d[0] - a[0], d[1] - a[1], d[2] - a[2])).normalize(); C0.set(col); const ax = Math.abs(N0.x), ay = Math.abs(N0.y);
-    const n = this.R ? T0.copy(N0).applyMatrix3(this.R).normalize() : N0, nx = n.x, ny = n.y, nz = n.z; for (let i = 0; i < 4; i++) { const v = P[i]; if (uv) B.u.push(...(uv === 1 ? QUAD : uv)[i]); else if (ay > .7) B.u.push(v[0], -v[2]); else if (ax > .7) B.u.push(v[2], v[1]); else B.u.push(v[0], v[1]); if (this.M) { A0.set(v[0], v[1], v[2]).applyMatrix4(this.M); B.p.push(A0.x, A0.y, A0.z); } else B.p.push(v[0], v[1], v[2]); B.n.push(nx, ny, nz); B.c.push(C0.r, C0.g, C0.b); }
+    const B = this.bin(m), k = B.p.length / 3, P = [a, b, c, d]; N0.crossVectors(A0.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), B0.set(d[0] - a[0], d[1] - a[1], d[2] - a[2])).normalize(); const many = Array.isArray(col); if (!many) C0.set(col); const ax = Math.abs(N0.x), ay = Math.abs(N0.y);
+    const n = this.R ? T0.copy(N0).applyMatrix3(this.R).normalize() : N0, nx = n.x, ny = n.y, nz = n.z; for (let i = 0; i < 4; i++) { const v = P[i]; if (many) C0.set(col[i]); if (uv) B.u.push(...(uv === 1 ? QUAD : uv)[i]); else if (ay > .7) B.u.push(v[0], -v[2]); else if (ax > .7) B.u.push(v[2], v[1]); else B.u.push(v[0], v[1]); if (this.M) { A0.set(v[0], v[1], v[2]).applyMatrix4(this.M); B.p.push(A0.x, A0.y, A0.z); } else B.p.push(v[0], v[1], v[2]); B.n.push(nx, ny, nz); B.c.push(C0.r, C0.g, C0.b); }
     B.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   /** skip: letters of faces nobody can see: t b n(-z) s(+z) e(+x) w(-x) */
@@ -23,6 +24,8 @@ export class Build {
   flat(m, x0, x1, z0, z1, y, col, uv) { this.quad(m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, uv); }
   /** a face looking towards -z */
   face(m, x0, x1, y0, y1, z, col, uv) { this.quad(m, [x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], col, uv); }
+  /** a window looking towards -z with a room behind it. type: 0 dark, 1 lit home, 2 shop, 3 hall */
+  pane(x0, x1, y0, y1, z, type, n) { const c = paneUV(x1 - x0, y1 - y0); this.face('pane', x0, x1, y0, y1, z, paneCol(type, n), [c(1, 0), c(0, 0), c(0, 1), c(1, 1)]); }
   geo(m, g, col = 0xffffff, mat) {
     if (mat) g.applyMatrix4(mat); if (this.M) g.applyMatrix4(this.M); const B = this.bin(m), k = B.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; C0.set(col);
     for (let i = 0; i < P.count; i++) { B.p.push(P.getX(i), P.getY(i), P.getZ(i)); B.n.push(N.getX(i), N.getY(i), N.getZ(i)); B.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); B.c.push(C0.r, C0.g, C0.b); } if (g.index) for (const i of g.index.array) B.i.push(k + i); else for (let i = 0; i < P.count; i++) B.i.push(k + i);
