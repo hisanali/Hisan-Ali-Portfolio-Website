@@ -71,5 +71,14 @@ export function build(scene, solids) {
   const sign = decal([[[nx + 1.5, 9.6, S.facadeZ - 0.63], [nx - 1.5, 9.6, S.facadeZ - 0.63]], [[nx + 1.5, 11.2, S.facadeZ - 0.63], [nx - 1.5, 11.2, S.facadeZ - 0.63]]], lettering('A01', { w: 384, h: 205, color: '#f2c230', font: '700 150px system-ui, Arial, sans-serif', sub: 'GATE' })); if (sign) scene.add(sign);
 
   scene.add(...kit.meshes(materials));
-  return { triangles: kit.triangles + crew.reduce((a, m) => a + m.userData.triangles, 0) };
+  // moving parts: bags riding the belt up to the aft hold, the crew shifting their weight, the aircraft beacon
+  const bags = [0x1f3b5c, 0xa23a2e, 0x2f6b4a, 0x6b4a2f].map(col => { const k2 = new Kit(); k2.matte.box(-0.3, 0, -0.22, 0.3, 0.3, 0.22, col).box(-0.07, 0.3, -0.03, 0.07, 0.34, 0.03, 0x1d2023); const m = k2.meshes(materials, { auto: true })[0]; scene.add(m); return m; });
+  const strobe = new Kit(); strobe.glow.box(nx - 0.09, 5.76, nz - 16 - 0.13, nx + 0.09, 5.84, nz - 16 + 0.13, G.lampRed); const beacon = strobe.meshes(materials)[0]; scene.add(beacon);
+  const slope = Math.atan2(2.05 - 1.0, L.tip[0] - L.rear[0]);
+  const update = time => {
+    bags.forEach((m, i) => { const u = (time * 0.11 + i / bags.length) % 1; m.position.set(L.rear[0] + 0.5 + (L.tip[0] - L.rear[0] - 0.9) * u, 1.12 + (2.05 - 1.0) * u, L.rear[1]); m.rotation.z = slope; m.visible = u < 0.97; });
+    crew.forEach((m, i) => { m.rotation.z = Math.sin(time * 0.5 + i * 2.1) * 0.02; m.rotation.x = Math.sin(time * 0.37 + i) * 0.015; });
+    beacon.visible = time % 1.2 < 0.12;
+  };
+  return { update, triangles: kit.triangles + crew.reduce((a, m) => a + m.userData.triangles, 0) + bags.length * 20 };
 }

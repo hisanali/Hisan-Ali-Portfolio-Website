@@ -2,7 +2,7 @@
 import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Vector3, PCFSoftShadowMap, MeshLambertMaterial, MeshBasicMaterial, Mesh, BoxGeometry, CylinderGeometry, OctahedronGeometry, Group, ACESFilmicToneMapping } from 'three';
 import { params, coarse, TIERS, startTier } from './quality.js';
 import { createSky, TIMES, ORDER } from './sky.js';
-import { personMesh } from './art.js';
+import { rigMesh, poseRig } from './art.js';
 import { buildCritical, DATA, BOUNDS, ROOM } from './world.js';
 import { STEP, TRACTOR, newVehicle, newCart, driveStep, couple, overlaps, pushOut, vehicleCircles, cartCircles, drawbarTip, hitchPoint } from './physics.js';
 import { createMission, STEPS, RULES } from './mission.js';
@@ -42,7 +42,7 @@ addEventListener('resize', applyQuality);
 // ---------------------------------------------------------------- world, player, tractor, carts, mission
 const world = buildCritical(scene), solids = world.solids; metrics.chunks.critical = world.triangles;
 const player = { x: 70, z: -322, yaw: 0, face: 0, driving: false };            // yaw: camera heading, clockwise from north
-const body = personMesh({ vest: false }), vest = body.userData.vest; scene.add(body);
+const body = rigMesh(), vest = body.userData.vest; scene.add(body);
 const car = newVehicle(S.bay[0], S.bay[1], Math.PI);                                 // T-07 in bay B2, facing the road
 const carts = S.dock.carts.map(c => newCart(c[0], c[1], Math.PI / 2));               // on the dock, drawbars pointing east
 const mission = createMission(DATA), snapshot = { player, car, carts };
@@ -57,6 +57,33 @@ const diamonds = [0, 1, 2, 3].map(() => { const d = new Mesh(new OctahedronGeome
 const cable = new Mesh(new BoxGeometry(0.06, 0.06, 1), new MeshLambertMaterial({ color: 0x2f9d57 })); scene.add(cable);
 
 const camPos = new Vector3(), camAim = new Vector3();
+
+// ---------------------------------------------------------------- motion: crew rig, wheels, body rock, beacon
+const anim = { seat: 0, px: player.x, pz: player.z, face: 0, vPrev: 0, pitch: 0, pitchV: 0, lean: 0, brace: 0, cart: carts.map(c => ({ x: c.x, z: c.z, pitch: 0, pitchV: 0, a: 0 })), time: 0, stand: null };
+function animate(dt) {
+  dt = Math.min(0.05, Math.max(1e-4, dt)); anim.time += dt;
+  const T = world.tractor, tu = T.userData, f = [Math.sin(car.heading), -Math.cos(car.heading)];
+  T.position.set(car.x, 0, car.z); T.rotation.y = -car.heading;
+  // wheels roll with the ground they cover and the front pair steers
+  for (const w of tu.wheels) { w.spin.rotation.x -= car.v * dt / w.r; if (w.front) w.steer.rotation.y = -car.steer; }
+  tu.hand.rotation.y = -car.steer * 2.2; tu.beacon.visible = player.driving && Math.abs(car.v) > 0.05 ? anim.time * 1.6 % 1 < 0.5 : true;
+  // the body rocks on its springs under drive and braking; each cart answers a little later than the one ahead
+  const acc = Math.max(-8, Math.min(8, (car.v - anim.vPrev) / dt)); anim.vPrev = car.v;
+  const spring = (o, target, k = 90, d = 11) => { o.pitchV += ((target - o.pitch) * k - o.pitchV * d) * dt; o.pitch += o.pitchV * dt; };
+  spring(anim, acc * 0.006); tu.body.rotation.x = anim.pitch;
+  const latAcc = car.v * car.v * Math.tan(car.steer) / 1.9; anim.lean += (Math.max(-1, Math.min(1, latAcc / 3)) - anim.lean) * Math.min(1, dt * 6); anim.brace += (Math.max(0, Math.min(1, -acc * Math.sign(car.v || 1) / 4)) - anim.brace) * Math.min(1, dt * 6);
+  carts.forEach((c, i) => { const m = world.carts[i], a = anim.cart[i], cf = [Math.sin(c.heading), -Math.cos(c.heading)], moved = (c.x - a.x) * cf[0] + (c.z - a.z) * cf[1]; a.x = c.x; a.z = c.z;
+    m.position.set(c.x, 0, c.z); m.rotation.y = -c.heading; for (const w of m.userData.wheels) w.spin.rotation.x -= moved / w.r;
+    a.a += ((mission.coupled ? acc : 0) - a.a) * Math.min(1, dt / (0.09 * (i + 1))); spring(a, a.a * 0.009, 70, 7); m.userData.body.rotation.x = a.pitch; });
+  // the crew member: walk and run cycle from distance covered, a blended move on to and off the seat
+  anim.seat += ((player.driving ? 1 : 0) - anim.seat) * Math.min(1, dt * 7); const e = anim.seat * anim.seat * (3 - 2 * anim.seat);
+  const moved = player.driving ? 0 : Math.hypot(player.x - anim.px, player.z - anim.pz); if (!player.driving) { anim.px = player.x; anim.pz = player.z; anim.face = player.face; }
+  const sx = car.x - f[0] * 0.42, sz = car.z - f[1] * 0.42;
+  body.position.set(anim.px + (sx - anim.px) * e, e * -0.02, anim.pz + (sz - anim.pz) * e);
+  let dh = -car.heading - -anim.face; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); body.rotation.y = -anim.face + dh * e;
+  poseRig(body, { moved: moved > 1 ? 0 : moved, run: input.run ? 1 : 0, seat: e, lean: anim.lean, brace: anim.brace, steer: car.steer / 0.76, time: anim.time, dt });
+  if (anim.stand) anim.stand(anim.time, dt);
+}
 const inRoom = (x, z) => x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1;
 const inBounds = c => !(c.x < BOUNDS.x0 + 2 || c.x > BOUNDS.x1 - 2 || c.z < BOUNDS.z0 + 2 || c.z > S.facadeZ + 6);
 
@@ -87,7 +114,7 @@ function use() {
   if (player.driving) {
     if (Math.abs(car.v) > 0.3) return;
     const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
-    for (const k of [-1, 1]) { const x = car.x + rx * k * 1.35, z = car.z + rz * k * 1.35; if (!overlaps(x, z, 0.35, solids)) { player.x = x; player.z = z; player.driving = false; player.yaw = car.heading; car.v = 0; camMode = 0; return; } }
+    for (const k of [-1, 1]) { const x = car.x + rx * k * 1.35, z = car.z + rz * k * 1.35; if (!overlaps(x, z, 0.35, solids)) { player.x = x; player.z = z; anim.px = x; anim.pz = z; anim.face = car.heading; player.driving = false; player.yaw = car.heading; car.v = 0; camMode = 0; return; } }
   } else if (Math.hypot(player.x - car.x, player.z - car.z) < 2.4) {
     if (!mission.canSit()) { mission.note = 'Finish the walk-round and unplug the charger first.'; mission.noteFor = 3; return; }
     player.driving = true; chaseYaw = car.heading; camMode = 0; pitch = -0.12;
@@ -96,14 +123,14 @@ function use() {
 
 const nearBox = () => Math.hypot(car.x - cb.centre, car.z - boxZ) < 20;
 function updateCamera(dt, look) {
+  
   if (!player.driving || camMode === 1) { player.yaw += look[0] * 0.0024; pitch = Math.max(-1.1, Math.min(0.7, pitch - look[1] * 0.002)); }
   body.visible = player.driving ? camMode !== 1 : camMode === 0; vest.visible = mission.kit;
   if (mission.done) { // C5 stand establishing: slow orbit that shows aircraft, bridge and facade together
     orbit += dt * 0.12; const [nx, nz] = DATA.gate.nose; camera.fov = 50; camera.up.set(0, 1, 0);
     camPos.set(nx + Math.sin(orbit - 0.9) * 62, 9, nz - 14 - Math.cos(orbit - 0.9) * 62); camAim.set(nx, 3, nz - 14);
-    body.visible = true; body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.1, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.78, 1);
+    body.visible = true;
   } else if (player.driving) {
-    body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.1, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.78, 1);
     const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
     if (camMode === 2 && !nearBox()) camMode = 0;
     if (camMode === 0) { // C2 tractor chase: pulls back and up with the train on, so every cart stays in frame
@@ -118,7 +145,6 @@ function updateCamera(dt, look) {
     }
     if (camMode !== 1) updateCamera.seat = false;
   } else {
-    body.position.set(player.x, 0, player.z); body.rotation.y = -player.face; body.scale.set(1, 1, 1);
     const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = -fz, rz = fx; camera.fov = 62; camera.up.set(0, 1, 0);
     const hx = player.x, hy = 1.62, hz = player.z;
     if (camMode === 1) { camPos.set(hx, hy, hz); }
@@ -132,8 +158,7 @@ function updateCamera(dt, look) {
   }
   if (photo) { camPos.set(photo[0], photo[1], photo[2]); camAim.set(photo[3], photo[4], photo[5]); camera.fov = photo[6] || 50; camera.up.set(0, 1, 0); body.visible = true; }
   camera.position.copy(camPos); camera.lookAt(camAim); camera.updateProjectionMatrix();
-  world.tractor.position.set(car.x, 0, car.z); world.tractor.rotation.y = -car.heading;
-  carts.forEach((c, i) => { world.carts[i].position.set(c.x, 0, c.z); world.carts[i].rotation.y = -c.heading; });
+  animate(dt);
   world.door.leaf.rotation.y = world.door.open * 1.75;
   // markers
   const t = mission.target(snapshot), time = performance.now() / 1000;
@@ -242,7 +267,7 @@ async function stream() {
   doorMsg = 'Stand A01 is loading. The door opens when it is ready.';
   if (wait) await new Promise(r => setTimeout(r, wait));
   try {
-    const stand = await import('./stream-stand.js'); metrics.chunks.stand = stand.build(scene, solids).triangles; standReady = true; doorMsg = '';
+    const stand = await import('./stream-stand.js'); const built = stand.build(scene, solids); metrics.chunks.stand = built.triangles; anim.stand = built.update; standReady = true; doorMsg = '';
     const far = await import('./stream-far.js'); metrics.chunks.far = far.build(scene).triangles;
   } catch (e) { doorMsg = 'The stand could not load. Check the connection and reload.'; console.error(e); }
   setTimeout(measureBytes, 300);

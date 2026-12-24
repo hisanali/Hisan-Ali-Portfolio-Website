@@ -5,20 +5,20 @@
   "desktop": {
    "network": "local, unthrottled",
    "tier": "medium",
-   "firstFrameS": 1.33,
-   "timeToControlS": 1.33,
-   "criticalBytes": 126532,
-   "streamedBytes": 5992,
+   "firstFrameS": 1.34,
+   "timeToControlS": 1.34,
+   "criticalBytes": 128229,
+   "streamedBytes": 6268,
    "requests": 6,
-   "triangles": 33862,
-   "drawCalls": 30,
+   "triangles": 34050,
+   "drawCalls": 44,
    "chunkTriangles": {
-    "critical": 5308,
-    "stand": 11108,
+    "critical": 5680,
+    "stand": 11188,
     "far": 20922
    },
    "softwareRendererFps": 10,
-   "physicsMsPerFrame": 0.1,
+   "physicsMsPerFrame": 0.15,
    "wallStopX": 60.75,
    "leftByDoorX": 70,
    "vehicleStoppedAtFacadeZ": -331.78,
@@ -32,39 +32,39 @@
   "desktop-25mbit": {
    "network": "25 Mbit/s down, 40 ms latency",
    "tier": "medium",
-   "firstFrameS": 0.57,
-   "timeToControlS": 0.57,
-   "criticalBytes": 126532,
-   "streamedBytes": 5992,
+   "firstFrameS": 0.55,
+   "timeToControlS": 0.55,
+   "criticalBytes": 128229,
+   "streamedBytes": 6268,
    "requests": 6,
-   "triangles": 33862,
-   "drawCalls": 30,
+   "triangles": 34050,
+   "drawCalls": 44,
    "chunkTriangles": {
-    "critical": 5308,
-    "stand": 11108,
+    "critical": 5680,
+    "stand": 11188,
     "far": 20922
    },
    "softwareRendererFps": 10,
-   "physicsMsPerFrame": 0.15
+   "physicsMsPerFrame": 0.2
   },
   "mobile": {
    "network": "25 Mbit/s down, 40 ms latency",
    "tier": "low",
-   "firstFrameS": 0.59,
-   "timeToControlS": 0.59,
-   "criticalBytes": 126532,
-   "streamedBytes": 5992,
+   "firstFrameS": 0.46,
+   "timeToControlS": 0.46,
+   "criticalBytes": 128229,
+   "streamedBytes": 6268,
    "requests": 6,
-   "triangles": 33106,
-   "drawCalls": 25,
+   "triangles": 33222,
+   "drawCalls": 37,
    "chunkTriangles": {
-    "critical": 5308,
-    "stand": 11108,
+    "critical": 5680,
+    "stand": 11188,
     "far": 20922
    },
-   "softwareRendererFps": 28.1,
-   "physicsMsPerFrame": 0.107,
-   "stickWalkedM": 1.33
+   "softwareRendererFps": 34,
+   "physicsMsPerFrame": 0.041,
+   "stickWalkedM": 1.29
   }
  }
 }

@@ -18,9 +18,29 @@ tow three carts along the service road (25 km/h), up the equipment lane (5 km/h)
 tail, and stop on the yellow line in the cart box (stop line ±0.30 m, side ±0.25 m, angle 4°).
 Crossing the red wing line ends the attempt. Par is 4 min 30 s. The run is scored out of 100.
 
-Not done: the side-by-side review against the design sheets (yours to make), animation checks
-(nothing is animated yet), Arabic lettering (waits for a reviewer), sound, and the play-test with
-ten first-time players from Phase 02.
+Motion in this pass: the player's ramp agent walks and runs on a cycle driven by distance covered
+(measured foot drift 3 cm walking, 5 cm running), moves on to and off the tractor seat as a blend,
+sits with hands on the wheel, leans in turns and braces under braking. Wheels roll and steer, the
+tractor and each cart rock on their springs with the carts answering in turn, the beacon flashes,
+bags ride the belt loader and the stand crew shift their weight.
+
+Animation checks from the plan, as they stand:
+
+| Check | State |
+| --- | --- |
+| Feet stay planted | Measured for straight walking and running. Turning on the spot is not animated. |
+| Hands meet the wheel | Yes, within 12 cm. Door bar, hitch pin and charger plug: no reach animation yet. |
+| Getting on and off without a pop | Blended over about half a second. It passes through the frame. |
+| Driver leans and braces | Yes. |
+| Carts follow with visible hitch play | Yes, as body rock. No sideways play in the coupling. |
+| Curtains sway, bags settle | Not done. |
+| Bridge, belt, lift and doors move | Belt only. The rest belongs with the Phase 04 turnaround. |
+| Marshaller signals | Not done. |
+| Lounge passengers | Not done. There are no passengers yet. |
+| Holds at 30 frames per second | The walk tests the same at 30 and 60. Not judged by eye on a device. |
+
+Not done: the side-by-side review against the design sheets (yours to make), Arabic lettering
+(waits for a reviewer), sound, and the play-test with ten first-time players from Phase 02.
 
 ## Run
 
@@ -71,7 +91,7 @@ airlock, `?time=dawn|day|gold|night` sets the time of day, `?debug=1` opens the 
 ## Checks
 
 ```bash
-node --test ground-control/tests/physics.test.mjs ground-control/tests/mission.test.mjs
+node --test ground-control/tests/physics.test.mjs ground-control/tests/mission.test.mjs ground-control/tests/animation.test.mjs
 ```
 
 `tests/mission.test.mjs` includes a scripted crew member (`tests/autopilot.mjs`) who plays the whole
