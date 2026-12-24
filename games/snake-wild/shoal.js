@@ -29,11 +29,11 @@ export class Shoal {
   settle(f, from) { for (let k = 0; k < 30; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (POOL.r - 2.2); f.x = POOL.x + Math.cos(a) * d; f.z = POOL.z + Math.sin(a) * d; if (!from || Math.hypot(f.x - from.x, f.z - from.z) > 5) break; } f.gone = false; f.away = 0; f.yaw = Math.random() * TAU; f.pitch = f.bend = f.fear = 0; f.speed = .5; f.y = WATER - lerp(.6, 1.2, Math.random()); }
   dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.dispose(); }
   // threat: { x, y, z, noise }
-  update(dt, threat) {
-    const far = Math.hypot(threat.x - POOL.x, threat.z - POOL.z); this.mesh.visible = far < 48; if (far > 48) return; this.t += dt; const o = this.o, t = this.t;
+  update(dt, python, other) {
+    let threat = python; const far = Math.hypot(threat.x - POOL.x, threat.z - POOL.z); this.mesh.visible = far < 48; if (far > 48) return; this.t += dt; const o = this.o, t = this.t;
     for (const f of this.fish) {
-      if (f.gone) { f.away -= dt; if (f.away <= 0 && far > 4) this.settle(f, threat); o.scale.setScalar(0); o.updateMatrix(); this.mesh.setMatrixAt(f.i, o.matrix); continue; }
-      const dx = f.x - threat.x, dz = f.z - threat.z, d = Math.hypot(dx, dz, (f.y - threat.y) * 1.4), sense = 1.7 + threat.noise * 2.9; f.fear = d < sense ? Math.min(1, f.fear + dt * 5) : Math.max(0, f.fear - dt * .7);
+      if (f.gone) { f.away -= dt; if (f.away <= 0 && far > 4) this.settle(f, python); o.scale.setScalar(0); o.updateMatrix(); this.mesh.setMatrixAt(f.i, o.matrix); continue; }
+      threat = other && Math.hypot(f.x - other.x, f.z - other.z, f.y - other.y) - other.noise * 2 < Math.hypot(f.x - python.x, f.z - python.z, f.y - python.y) - python.noise * 2 ? other : python; const dx = f.x - threat.x, dz = f.z - threat.z, d = Math.hypot(dx, dz, (f.y - threat.y) * 1.4), sense = 1.7 + threat.noise * 2.9; f.fear = d < sense ? Math.min(1, f.fear + dt * 5) : Math.max(0, f.fear - dt * .7);
       const edge = poolDistance(f.x + Math.cos(f.yaw) * .7, f.z + Math.sin(f.yaw) * .7), mates = this.fish[(f.i + 3) % COUNT]; let want = f.yaw + noise(t * .32 + f.i * 7.7, f.i * 3.1) * 1.5; if (!mates.gone && f.i % 3) want += clamp(wrap(Math.atan2(mates.z - f.z, mates.x - f.x) - f.yaw), -.6, .6) * smooth(1.2, 3, Math.hypot(mates.x - f.x, mates.z - f.z)) * .7;
       if (f.fear > .2) want = Math.atan2(dz, dx) + noise(t * 1.3, f.i * 5) * .9; const home = Math.atan2(POOL.z - f.z, POOL.x - f.x); if (edge > -1.9) want += wrap(home + (f.i % 2 ? .9 : -.9) - want) * smooth(-1.9, -1.1, edge);
       const turn = clamp(wrap(want - f.yaw) * 3, -1, 1) * (1.5 + f.fear * 5.5); f.yaw = wrap(f.yaw + turn * dt); f.bend = damp(f.bend, clamp(-turn * .13, -.5, .5), 9, dt);
