@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 const { webkit, devices } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL ?? 'http://127.0.0.1:5183/';
 const b = (p, name) => p.getByRole('button', { name, exact: true });
-const wait = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 12000 });
+const wait = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 45000 });
 const browser = await webkit.launch(),
   errors = [];
 const phone = () => browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });

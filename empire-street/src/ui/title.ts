@@ -76,9 +76,9 @@ export function showTitle(boot: HTMLElement, go: (search: string) => void) {
         ${way('friends', '?world=valley&online', I.friends, 'Play with friends', 'Your own room, with a code')}
         ${way('alone', '?world=valley', I.alone, valley ? 'Continue alone' : 'Play alone', summary(valley) || 'Build your own row of shops')}
       </nav>
-      <div class="t-foot"><button type="button" class="t-you" data-t="you"><img src="${portraitUrl(who.look)}" alt=""><span></span></button><button type="button" data-t="settings">${I.gear}<span>Settings</span></button><button type="button" data-t="help">${I.help}<span>How to play</span></button></div>
+      <div class="t-foot"><button type="button" class="t-you" data-t="you"><img src="${portraitUrl(who.look)}" alt=""><span></span></button><button type="button" data-t="settings">${I.gear}<span>Settings</span></button><button type="button" data-t="help">${I.help}<span>Help</span></button></div>
       <p class="t-small"><a class="t-maple" data-t="maple" href="?world=street">Maple Street, the original game</a><span class="boot-version">Version ${VERSION} · build ${BUILD}</span></p>`);
-    col.querySelector('.t-you span')!.textContent = who.name || 'Name and look';
+    col.querySelector('.t-you span')!.textContent = who.name || 'Name';
     const maple = saved('empire-street-save'); if (maple) { const a = col.querySelector('.t-maple')!; a.textContent = `Continue on Maple Street · ${summary(maple)}`; a.classList.add('has'); }
   };
   const card = (title: string, body: string) => paper(boot, title, body);

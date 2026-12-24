@@ -52,7 +52,7 @@ Exploring never reads or writes a business save. **Friends only? Make a private 
 
 **Talking.** In the shared city people talk with ready-made phrases and emoji only. In rooms with a code they can type. Tap somebody's name
 to walk to them, go straight there, wave, mute or report them. Muting lasts on that device. Names and typed words go through a filter, and
-somebody reported by several people within the hour loses their name and voice for a while.
+somebody reported by several people within the hour loses their name and voice for a while. In a business room, mute and report are in the list of players.
 
 **On a phone.** The game is laid out for a phone held sideways: walk with the left thumb, act with the right, and open everything else from the one
 menu button. Buttons fade while you move. Held upright it still works, and suggests turning the phone once.

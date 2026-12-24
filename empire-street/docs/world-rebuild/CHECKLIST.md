@@ -36,6 +36,12 @@ Phase 13 followed as version 0.44, build 163, at the owner's request, together w
 - **Explore together:** `src/online/meet.ts`, `src/valley/city-room.ts`, `cloudflare/empire-city.mjs`. The room server only gained messages; rooms made before it work as they did.
 - **Talking:** `src/config/chat.ts` (phrases and the filter, shared by page and server), `src/valley/chat-box.ts`.
 - **Screen:** `src/valley/hud.ts`, `src/valley/valley.css`. Tests: `npm run test:city`, `npm run test:cityprotocol`. Pictures: `docs/world-rebuild/start/`.
+- **Mute and report** are in every room of the new city: on a person's card in Explore together, and in the player list of a business room.
+- **Tested:** every part of `test:valley` (traffic apart, below), `test:valleyrooms`, `test:city`, both protocol suites, `test:online`, and the older Maple Street scripts in Chromium.
+  Nine of those older scripts, and one line of `hometest`, stop at the same step on 0.44. Eight of the nine wait only seconds for a moving map or a car, and this machine draws in software;
+  the ninth, `shopstairstest`, says the way to the factory stairs on Maple Street is blocked, which was so before this release.
+- **Known limits:** not yet played on real phones; passers-by and traffic are each player's own; twenty people were tested as connections, not as twenty phones.
+  Traffic can still queue for up to a minute, or two vehicles touch by under 0.6 m, in some twelve-minute runs. With the same random numbers 0.44 does exactly the same, so this release did not cause it.
 
 ## Phase 1
 

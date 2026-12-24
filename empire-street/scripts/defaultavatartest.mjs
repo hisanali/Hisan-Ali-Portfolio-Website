@@ -18,7 +18,8 @@ try{
   await p.waitForFunction(()=>window.__es?.room?.connected);
   assert.equal(await p.evaluate(()=>window.__es.player.look.kit),true);
   await p.evaluate(()=>localStorage.setItem('es-online-profile',JSON.stringify({gender:'female',outfit:'bistro',name:'Test'})));
-  await p.evaluate(()=>localStorage.removeItem('es-online-room'));
+  // Somebody who last played before the look was kept on its own.
+  await p.evaluate(()=>{localStorage.removeItem('es-online-room');localStorage.removeItem('empire-street-character')});
   await p.goto(new URL('?world=street', url).href);
   await p.locator('.boot-online').click();
   assert.equal(await p.locator('[name=look]:checked').inputValue(),'5');
