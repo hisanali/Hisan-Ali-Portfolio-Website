@@ -53,11 +53,13 @@ export function readCloth(geo, core, cols, rows, like, flare = 0) {
   // which end of the wrap lies outside where the front overlaps
   const lap = []; if (span > TAU + 0.05) for (let c = 0; c < cols; c++) { const a = u0 + c / (cols - 1) * span + TAU; if (a > u1) break; const g = (a - u0) / span * (cols - 1); lap.push([c, Math.min(cols - 2, g | 0), g - Math.min(cols - 2, g | 0)]); }
   let outer = 0; for (const [c, d] of lap) { const k = ((rows >> 1) * cols + c) * 3, j = ((rows >> 1) * cols + d) * 3; outer += Math.hypot(rest[k], rest[k + 2]) - Math.hypot(rest[j], rest[j + 2]); }
+  // the flap beneath, thread by thread: [its column, where that lies on the flap above, share, how far it is held]; the hold fades out past the upper edge
+  const under = []; if (outer) for (let j = 0; j < cols; j++) { const c = outer > 0 ? cols - 1 - j : j, g = (c / (cols - 1) * span - TAU * Math.sign(outer)) / span * (cols - 1), past = outer > 0 ? -g : g - (cols - 1); if (past > 2.5) break; const e = clamp(g, 0, cols - 1), k = Math.min(cols - 2, e | 0); under.push([c, k, e - k, past > 0 ? 1 - past / 2.5 : 1, past > 0]); }
   // distance constraints: warp, weft, shear, bend
   const C = [], add = (a, b, k, slack = 1) => C.push([a, b, Math.hypot(rest[a * 3] - rest[b * 3], rest[a * 3 + 1] - rest[b * 3 + 1], rest[a * 3 + 2] - rest[b * 3 + 2]) * slack, k]);
   for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c; add(k - cols, k, 1); if (c) add(k - 1, k, 0.9, 1.05); if (c) add(k - cols - 1, k, 0.35, 1.02); if (c < cols - 1) add(k - cols + 1, k, 0.35, 1.02); const edge = Math.min(c, cols - 1 - c) < cols * 0.12, hem = r > rows - 3; if (r > 1) add(k - 2 * cols, k, edge ? 0.8 : 0.34); if (c > 1) add(k - 2, k, edge || hem ? 0.45 : 0.16, 1.02); if (edge && r > 3) add(k - 4 * cols, k, 0.45); if (c > 3 && (edge || c - 4 < cols * 0.12)) add(k - 4, k, 0.4, 1.02); } // the facings and the turned-up hem are double cloth, so corners swing whole and do not dog-ear
   const face = new Float32Array(cols * rows * 3); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const at = (R, C) => q.fromArray(rest, (clamp(R, 0, rows - 1) * cols + clamp(C, 0, cols - 1)) * 3).clone(); du.copy(at(r, c + 1)).sub(at(r, c - 1)); dv.copy(at(r + 1, c)).sub(at(r - 1, c)); nn.crossVectors(dv, du).normalize().toArray(face, (r * cols + c) * 3); }
-  return { cols, rows, face, cut, u0, u1, y0, y1, rest, lap, outer: Math.sign(outer), inward, ca: Int32Array.from(C.flatMap(c => [c[0], c[1]])), cl: Float32Array.from(C.map(c => c[2])), ck: Float32Array.from(C.map(c => c[3])), drop: (y1 - y0) / (rows - 1) };
+  return { cols, rows, face, cut, u0, u1, y0, y1, rest, lap, under, outer: Math.sign(outer), inward, ca: Int32Array.from(C.flatMap(c => [c[0], c[1]])), cl: Float32Array.from(C.map(c => c[2])), ck: Float32Array.from(C.map(c => c[3])), drop: (y1 - y0) / (rows - 1) };
 }
 
 export const CLOTH_VERT = {
@@ -87,6 +89,18 @@ export class Cloth {
   constructor(D, limbs) {
     this.D = D; const n = this.n = D.cols * D.rows; this.x = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); this.t0 = new Float32Array(n * 3); this.t1 = new Float32Array(n * 3); this.fc = new Float32Array(n * 3); this.gap = 0.55; this.swing = 0.62; this.k0 = 80; this.k1 = 7;
     this.L0 = new Float32Array(limbs * 6 + 6); this.L1 = new Float32Array(limbs * 6 + 6); this.load = 0; /* girth of whatever hangs from the hand beside the skirt: its ends come last in the list */ this.lr = new Float32Array(limbs * 2); this.limbs = limbs; this.data = new Float32Array(n * 4); this.tex = new THREE.DataTexture(this.data, D.cols, D.rows, THREE.RGBAFormat, THREE.FloatType); this.fresh = true; this.at = new V(); this.drag = 3.1; this.sub = 5;
+  }
+  /** The buttoned front. The flap above goes where wind and legs send it; the one beneath follows just inside, with a little play, so the two never change places. */
+  wrap(need) {
+    const { cols, rows, under } = this.D, x = this.x, o = this.o, fc = this.fc; for (let r = 2; r < rows; r++) { let X = 0, Y = 0, Z = 0; for (const [c, k, t, hold, past] of under) {
+      const A = (r * cols + c) * 3; if (!past) {
+        const R = r * cols, a = (R + Math.max(0, k - 1)) * 3, b = (R + Math.min(cols - 1, k + 2)) * 3, u = (R - cols + k) * 3, w = ((r < rows - 1 ? R + cols : R) + k) * 3, B = (R + k) * 3, ax = x[b] - x[a], ay = x[b + 1] - x[a + 1], az = x[b + 2] - x[a + 2], bx = x[w] - x[u], by = x[w + 1] - x[u + 1], bz = x[w + 2] - x[u + 2];
+        let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax; const q = 1 / (Math.hypot(nx, ny, nz) || 1); nx *= q; ny *= q; nz *= q; if (nx * fc[B] + ny * fc[B + 1] + nz * fc[B + 2] < 0.2) { nx = fc[B]; ny = fc[B + 1]; nz = fc[B + 2]; } // a fold is no guide to which side is out
+        const ex = x[A] - x[B] * (1 - t) - x[B + 3] * t, ey = x[A + 1] - x[B + 1] * (1 - t) - x[B + 4] * t, ez = x[A + 2] - x[B + 2] * (1 - t) - x[B + 5] * t, g = ex * nx + ey * ny + ez * nz, G1 = clamp(g, -need * 1.8, -need), tx = ex - nx * g, ty = ey - ny * g, tz = ez - nz * g, tl = Math.hypot(tx, ty, tz) || 1, m = Math.min(1, need * 1.2 / tl);
+        X = tx * m + nx * G1 - ex; Y = ty * m + ny * G1 - ey; Z = tz * m + nz * G1 - ez;
+      }
+      x[A] += X * hold; x[A + 1] += Y * hold; x[A + 2] += Z * hold; o[A] += X * hold * 0.7; o[A + 1] += Y * hold * 0.7; o[A + 2] += Z * hold * 0.7;
+    } }
   }
   /** group: the wearer's object; pel: matrix carrying rest space to the posed pelvis; limb(i, a, b) writes a capsule's ends and returns nothing. */
   step(dt, time, group, pel, limb) {
@@ -131,6 +145,7 @@ export class Cloth {
           }
         }
       }
+      if (outer) this.wrap(0.016 * S);
       for (let i = first * 3; i < n * 3; i++) { const q = (x[i] - o[i]) * ih; v[i] = q > 14 ? 14 : q < -14 ? -14 : q; }
     }
     // back to the wearer's space for the vertex shader

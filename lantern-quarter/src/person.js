@@ -7,8 +7,9 @@ import { patch, U } from './gfx.js';
 import { Cloth, clothe, readCloth } from './cloth.js';
 import { Idle, Feet, flex } from './motion.js';
 import { closeCollar, Gear } from './gear.js';
-import { neckLining, scarf, tuckCollar, tuckNeck } from './lining.js';
-import { evenShade, overShirt, pressCrown, dropStraps, setSleeves } from './fit.js';
+import { scarf, tuckNeck } from './lining.js';
+import { capLine, cutCloth, drape, farScarf, fitBelt, hatFor, keepNeck, longHair, over, refine, scarfEnds, settleCap, setUnder, sewYoke, takeInSleeves, tuckIn, under } from './tailor.js';
+import { evenShade, pressCrown, dropStraps, setSleeves } from './fit.js';
 import { basket, carry } from './basket.js';
 
 const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep, Q = THREE.Quaternion, V = THREE.Vector3;
@@ -19,14 +20,15 @@ const lib = { m: null, f: null, who: {} };
 
 // alpha in the character sheets marks what may be dyed: 1 cloth, about 0.78 skin and hair, below 0.5 cut away
 const DYE = {
-  key: 'person', wrap: '0.42', vpars: 'varying vec2 vBind;', vmain: 'vBind = vec2(abs(position.x), position.y);', pars: 'uniform vec3 uTint, uSkin; uniform float uMouth, uSock; varying vec2 vBind;',
+  key: 'person', wrap: '0.42', vpars: 'varying vec2 vBind;', vmain: 'vBind = vec2(abs(position.x), position.y);', pars: 'uniform vec3 uTint, uSkin; uniform float uMouth, uSock, uBare; varying vec2 vBind;',
   lit: `if (uMouth > 0.5 && sampledDiffuseColor.a < 0.9 && vMapUv.x > 0.667 && vMapUv.x < 0.734 && vMapUv.y > 0.30 && vMapUv.y < 0.5 && (vMapUv.x < 0.698 && vMapUv.y > 0.37 || sampledDiffuseColor.r > sampledDiffuseColor.g * 3.0)) { vec3 in_ = vec3(1.0,0.5,0.42); reflectedLight.directDiffuse *= in_; reflectedLight.indirectDiffuse *= in_; reflectedLight.directSpecular *= 0.15; reflectedLight.indirectSpecular *= 0.05; } { float l = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b); reflectedLight.directDiffuse *= l > 0.32 ? (0.32+(l-0.32)/(1.0+(l-0.32)*2.2))/l : 1.0; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.6)); }`, // right beside a lamp a face warms but keeps its features
-  color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a), bare = max(1.0-cl, smoothstep(0.26,0.40,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,1e-3))*smoothstep(0.02,0.05,diffuseColor.r)); diffuseColor.rgb *= mix(uSkin, uTint, cl); if (uSock > 0.5 && vBind.y < 0.86 && vBind.x < 0.27) diffuseColor.rgb = mix(vec3(0.030,0.026,0.031)*(0.86+0.28*smoothstep(0.2,0.8,abs(fract(vBind.x*160.0)-0.5)*2.0)), diffuseColor.rgb, 1.0-bare); }`,
+  color: `{ float cl = smoothstep(0.86,0.96,diffuseColor.a); if (uBare > 0.5 && vBind.x < 0.1 && vBind.y > 1.18 && vBind.y < 1.5) cl *= 1.0 - smoothstep(0.16,0.26,diffuseColor.r) * (1.0 - smoothstep(0.64,0.74,diffuseColor.g/max(diffuseColor.r,1e-3))); /* the skin in a neckline is painted among the clothes */ float bare = max(1.0-cl, smoothstep(0.26,0.40,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,1e-3))*smoothstep(0.02,0.05,diffuseColor.r)); diffuseColor.rgb *= mix(uSkin, uTint, cl); if (uSock > 0.5 && vBind.y < 0.86 && vBind.x < 0.27) diffuseColor.rgb = mix(vec3(0.030,0.026,0.031)*(0.86+0.28*smoothstep(0.2,0.8,abs(fract(vBind.x*160.0)-0.5)*2.0)), diffuseColor.rgb, 1.0-bare); }`,
 };
+const FINE = [new WeakMap(), new WeakMap()], bare = p => Math.max(smooth(Math.abs(p.x), 0.17, 0.22), smooth(p.y, 1.50, 1.54)), fine = (g, apron) => { const F = FINE[+apron]; if (!F.has(g)) F.set(g, refine(g, apron && bare)); return F.get(g); }; // under an apron the clothes keep the shape it was fitted to
 function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
   if (inside) m.side = THREE.DoubleSide;
-  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 } } });
+  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 }, uBare: { value: src.userData.bare ? 1 : 0 } } });
 }
 
 // ---------------------------------------------------------------- loading
@@ -42,13 +44,15 @@ export async function loadPeople(step) {
     for (const a of G['clips-' + s].animations) rig.clips[a.name] = readClip(a, rig);
     for (const k of ['stroll', 'walk', 'run']) rig.clips[k].off = footPhase(rig, rig.clips[k]);
     rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
+    cutCloth(w.coat0.geometry, w.coat0.material.map);
     { const c = s === 'm' ? [0.074, 0.52] : [0.086, 0.42]; closeCollar(w.coat0.geometry, rig, ...c); closeCollar(w.coat1.geometry, rig, ...c); }
-    pressCrown(w.hat.geometry); dropStraps(w.coat0.geometry); dropStraps(w.coat1.geometry); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
-    evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 24, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
+    pressCrown(w.hat.geometry); dropStraps(w.coat0.geometry); dropStraps(w.coat1.geometry); sewYoke(w.coat0.geometry); fitBelt(w.coat0.geometry, s === 'f' ? 0.8 : 1); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
+    settleCap(w.cap.geometry); if (s === 'f') { takeInSleeves(w.coat0.geometry, rig); takeInSleeves(w.coat1.geometry, rig); }
+    evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 24, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6, null, -0.055);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
-  lib.courier = meshes(G.courier); for (const o of [...Object.values(lib.who), { body: lib.courier.body }]) for (const m of Object.values(o)) m.material.userData.mouth = true; for (const k of ['lena', 'june']) for (const m of Object.values(lib.who[k])) m.material.userData.sock = true; /* wool stockings under a knee-length skirt: nobody sells fish at dusk with bare knees */ // only a head has a mouth to shade: the same corner of a coat's sheet is cloth
-  closeCollar(lib.courier.coat.geometry, lib.m); overShirt(lib.courier.coat.geometry, lib.courier.body.geometry, lib.m); dropStraps(lib.courier.coat.geometry); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); tuck(lib.courier.body.geometry, lib.m);
+  lib.courier = meshes(G.courier); for (const o of [...Object.values(lib.who), { body: lib.courier.body }]) for (const m of Object.values(o)) m.material.userData.mouth = true; for (const k of ['lena', 'june']) for (const m of Object.values(lib.who[k])) m.material.userData.sock = true; /* wool stockings under a knee-length skirt: nobody sells fish at dusk with bare knees */ for (const k of ['lena', 'june', 'tess', 'iris']) for (const m of Object.values(lib.who[k])) m.material.userData.bare = true; tuckIn(lib.who.lena.lod0.geometry); tuckIn(lib.who.lena.lod1.geometry); blendStrip(lib.who.june.lod0.geometry); blendStrip(lib.who.june.lod1.geometry); for (const m of [lib.who.karl.lod0, lib.who.karl.lod1]) setUnder(m.geometry); // only a head has a mouth to shade: the same corner of a coat's sheet is cloth
+  cutCloth(lib.courier.coat.geometry, lib.courier.coat.material.map); closeCollar(lib.courier.coat.geometry, lib.m); dropStraps(lib.courier.coat.geometry); sewYoke(lib.courier.coat.geometry); fitBelt(lib.courier.coat.geometry); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); under(lib.courier.body.geometry, lib.courier.coat.geometry, lib.m, 0.007, 0.016);
 }
 const LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
 /** How thick each leg segment is at either end, clothes included, from the vertices it carries. */
@@ -57,14 +61,18 @@ function girths(geo, rig) {
   for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const l = own.indexOf(J.getComponent(i, k)); if (l < 0) continue; a.setFromMatrixPosition(rig.restW[own[l]]); d.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][1]]]).sub(a); p.fromBufferAttribute(P, i).sub(a); const t = p.dot(d) / d.lengthSq(); if (t < 0.02 || t > 1) continue; bag[l][t < 0.5 ? 0 : 1].push(p.addScaledVector(d, -t).length()); }
   return geo.girths = Float32Array.from(bag.flatMap((b, l) => b.map(v => { v.sort((x, y) => x - y); return clamp(v[v.length * 0.88 | 0] || 0.05, 0.045, l % 3 ? 0.08 : 0.105) + 0.022; })));
 }
+/** A strip of pale undershirt closes the point of June's neckline. It takes its colour and its light from the skin just above it, so no patch shows when somebody bends. */
+function blendStrip(g) {
+  const P = g.attributes.position, U = g.attributes.uv, M = g.attributes.normal, I = g.index, near = i => Math.abs(P.getX(i)) < 0.075 && P.getY(i) > 1.27 && P.getY(i) < 1.38 && P.getZ(i) > 0.02 && U.getX(i) > 0.30 && U.getX(i) < 0.37, strip = new Set(), skin = new Set();
+  for (let t = 0; t < I.count; t++) { const i = I.getX(t); if (!near(i)) continue; const v = U.getY(i); if (v > 0.5 && v < 0.535) strip.add(i); else if (v > 0.545 && v < 0.592) skin.add(i); }
+  const set = [...strip].map(i => { let b = -1, d = 9; for (const k of skin) { const q = (P.getX(i) - P.getX(k)) ** 2 + (P.getY(i) - P.getY(k)) ** 2 + (P.getZ(i) - P.getZ(k)) ** 2; if (q < d) { d = q; b = k; } } return [i, U.getX(b), U.getY(b), M.getX(b), M.getY(b), M.getZ(b)]; }); for (const [i, u, v, x, y, z] of set) { U.setXY(i, u, v); M.setXYZ(i, x, y, z); }
+}
 /** Draw the legs in a little where a coat covers them, so trouser cloth never competes with the lining. */
 function slim(geo, rig, hem) {
   const P = geo.attributes.position, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, o = new Float32Array(P.count * 3), a = new V(), d = new V(), p = new V();
   for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const y = p.y; let k = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const l = LIMBS.findIndex(x => rig.at[x[0]] === J.getComponent(i, k)); if (l >= 0 && l % 3 < 2) { const f = smooth(y, hem - 0.16, hem + 0.03) * (1 - smooth(y, 0.80, 0.92)); if (f > 0) { a.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][0]]]); d.setFromMatrixPosition(rig.restW[rig.at[LIMBS[l][1]]]).sub(a); a.addScaledVector(d, clamp(d.dot(p.clone().sub(a)) / d.lengthSq(), 0, 1)); const r = p.distanceTo(a), lim = l % 3 ? 0.068 : 0.066 + 0.03 * smooth(y, 0.6, 0.85); if (r > lim) p.lerp(a, f * (1 - lim / r)); } } p.toArray(o, i * 3); }
   return new THREE.BufferAttribute(o, 3);
 }
-/** The courier's shirt sits a finger's width inside the coat, so it cannot show at the shoulder seams mid-swing. */
-function tuck(geo, rig) { const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight, free = new Set(['Neck', 'Head', 'MJaw', 'LHand', 'RHand'].map(k => rig.at[k])); for (let i = 0; i < P.count; i++) { let k = 0, w = 0; for (let j = 0; j < 4; j++) { if (Wt.getComponent(i, j) > Wt.getComponent(i, k)) k = j; const b = J.getComponent(i, j); if (free.has(b) || (b >= rig.at.LFinger0 && b <= rig.at.LFinger42) || (b >= rig.at.RFinger0 && b <= rig.at.RFinger42)) w += Wt.getComponent(i, j); } const y = P.getY(i), f = smooth(y, 0.86, 0.96) * (1 - smooth(y, 1.40, 1.46)) * Math.max(0, 1 - w * 3) * 0.018; if (f > 0) P.setXYZ(i, P.getX(i) - N.getX(i) * f, y - N.getY(i) * f, P.getZ(i) - N.getZ(i) * f); } }
 function readClip(a, rig) {
   const T = a.tracks[0].times, n = T.length, B = rig.core, q = new Float32Array(n * B * 4), p = new Float32Array(n * 3);
   for (let f = 0; f < n; f++) q.set(rig.rq.subarray(0, B * 4), f * B * 4);
@@ -86,15 +94,15 @@ const SHARE = new Map(); // geometry variants with hidden triangles left out
 /** Hair flattens inside the crown of a hat, so none pokes through and no gap opens under the brim. */
 function press(P, rig, cap) { /* a flat cap sits lower and closer than a felt hat */
   const f = rig === lib.f, zc = f ? -0.057 : 0.018, brim = f ? 1.648 : 1.708, top = (f ? 1.728 : 1.79) - (cap ? 0.012 : 0), snug = cap ? 0.93 : 1, o = new Float32Array(P.count * 3);
-  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i) - zc; const w = smooth(y, brim - 0.02, brim + 0.012); if (w > 0) { const t = clamp((y - brim) / (top - brim), 0, 1), r = Math.hypot(x / 0.080, z / 0.100), lim = snug * Math.sqrt(1 - t * t * 0.55); if (r > lim) { const k = 1 + (lim / r - 1) * w; x *= k; z *= k; } y = Math.min(y, top); } o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z + zc; }
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i) - zc; const dip = cap ? capLine(z + zc) : 0, brimZ = brim + dip, w = smooth(y, brimZ - 0.02, brimZ + 0.012); if (w > 0) { const t = clamp((y - brimZ) / (top - brimZ), 0, 1), r = Math.hypot(x / 0.080, z / 0.100), lim = snug * Math.sqrt(1 - t * t * 0.55); if (r > lim) { const k = 1 + (lim / r - 1) * w; x *= k; z *= k; } y = Math.min(y, top); } o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z + zc; }
   return new THREE.BufferAttribute(o, 3);
 }
 function cut(m, coat, hat, rig) { // triangles are ordered: hidden by a coat, then the rest
-  const k = m.uuid + (coat ? 'c' : '') + (hat || ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (coat && (rig === lib.f || m === lib.who.hugo.lod0 || m === lib.who.hugo.lod1)) o.setAttribute('position', tuckNeck(o.attributes.position, rig)); if (coat) o.setAttribute('position', tuckCollar(o.attributes.position, g, rig.wardrobe.coat0.geometry, rig)); if (hat) o.setAttribute('position', press(o.attributes.position, rig, hat === 'cap')); const s = coat ? m.userData.coat * 3 : 0, e = g.index.count; o.setDrawRange(s, e - s); SHARE.set(k, o); return o;
+  const k = m.uuid + (coat ? 'c' : '') + (hat || ''); if (SHARE.has(k)) return SHARE.get(k); const g = m.geometry, o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); if (coat) o.setAttribute('position', slim(g, rig, rig.coat.y0)); if (coat) o.setAttribute('position', tuckNeck(o.attributes.position, rig)); if (hat) o.setAttribute('position', press(o.attributes.position, rig, hat === 'cap')); if (coat) { const hair = longHair(g, rig), was = hat ? press(g.attributes.position, rig, hat === 'cap') : g.attributes.position; keepNeck(o, m.userData.coat * 3, rig, hair); under(o, rig.wardrobe.coat0.geometry, rig, 0.007, 0.012, hair); if (hair) over(o, rig.wardrobe.coat0.geometry, rig, hair, was); } else { const hair = longHair(g, rig); if (hair) drape(o, rig, hair); } SHARE.set(k, o); return o;
 }
-const LINED = new Map(), LINEN = [0xd8d0c0, 0xb8c0c4, 0xc8b8a0, 0x8a9098]; // shirts seen at the neck of a coat
+const LINED = new Map();
 const WOOL = [0x8a3a2c, 0x9a7a3c, 0x40586a, 0x6a6a4a, 0x7c5a6a, 0xa89c84]; // scarves
-const lined = (k, body, coat, rig, wrap) => { if (!LINED.has(k)) LINED.set(k, (wrap ? scarf : neckLining)(body, coat, rig)); return LINED.get(k); };
+const lined = (k, body, coat, rig) => { if (!LINED.has(k)) { const g = scarfEnds(scarf(body, coat, rig), coat, rig, body.outer); LINED.set(k, [g, farScarf(g)]); } return LINED.get(k); };
 export class Person {
   constructor(o) {
     const hero = o.who === 'courier', sex = hero ? 'm' : sexOf(o.who), R = this.rig = lib[sex], swing = hero || o.coat || o.apron; this.o = o; this.sex = sex; this.swing = !!swing;
@@ -102,11 +110,11 @@ export class Person {
     this.mesh = new THREE.Group(); this.mesh.add(bones[0]); this.skeleton = new THREE.Skeleton(bones, R.inv.slice(0, n)); this.near = []; this.far = []; this.both = []; const sphere = new THREE.Sphere(new V(0, 0.95, 0), 1.3);
     this.cloths = []; const body = hero ? lib.courier.body.geometry : lib.who[o.who].lod0.geometry, hang = (D, drag) => { const c = new Cloth(D, 6); c.lr.set(girths(body, R)); c.drag = drag; if (hero) c.sub = 6; else c.sub = 4; this.cloths.push(c); return c; };
     const wear = (geo, mat, list, cl) => { if (cl) { clothe(mat, cl.tex, mat.onBeforeCompile); } const s = new THREE.SkinnedMesh(geo, mat); s.bind(this.skeleton, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = s.receiveShadow = true; if (cl) s.customDepthMaterial = clothe(new THREE.MeshDepthMaterial(), cl.tex); this.mesh.add(s); list.push(s); return s; };
-    if (hero) { const c = lib.courier; wear(c.body.geometry, dyed(c.body.material), this.both); wear(c.coat.geometry, dyed(c.coat.material, 0xffffff, 0xffffff, true), this.both, hang(lib.heroCoat, 1.3)); wear(lined('courier', c.body.geometry, c.coat.geometry, lib.m), dyed(R.wardrobe.coat0.material, 0x8a4a38, 0x8a4a38, true), this.both); }
+    if (hero) { const c = lib.courier; wear(c.body.geometry, dyed(c.body.material), this.both); wear(c.coat.geometry, dyed(c.coat.material, 0xffffff, 0xffffff, true), this.both, hang(lib.heroCoat, 1.3)); wear(lined('courier', c.body.geometry, c.coat.geometry, R)[0], dyed(R.wardrobe.coat0.material, 0x3d4a4c, 0x3d4a4c, true), this.both); }
     else {
-      const w = lib.who[o.who], coat = !!o.coat, hat = o.hat || '', m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); wear(cut(w.lod0, coat, hat, R), m, this.near); wear(cut(w.lod1, coat, hat, R), m, this.far); const W = R.wardrobe;
-      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); const wrap = sex === 'f' || o.who === 'hugo', t = wrap ? WOOL[(o.who.charCodeAt(1) + (o.coat >> 3)) % WOOL.length] : LINEN[o.who.charCodeAt(1) % LINEN.length]; wear(lined(o.who, cut(w.lod0, coat, hat, R), W.coat0.geometry, R, wrap), dyed(W.coat0.material, t, t, true), this.near); }
-      if (o.apron) wear(strapped(o.who, w.lod0.geometry, W.apron.geometry, R), dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(W[o.hat === 'cap' ? 'cap' : 'hat'].geometry, dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
+      const w = lib.who[o.who], coat = !!o.coat, hat = o.hat || '', m = dyed(w.lod0.material, o.tint ?? 0xffffff, o.skin ?? 0xffffff); { const g = cut(w.lod0, coat, hat, R); wear(fine(g, !!o.apron), m, this.near); } wear(cut(longHair(w.lod0.geometry, R) ? w.lod0 : w.lod1, coat, hat, R), m, this.far); const W = R.wardrobe; /* the coarse models' long hair and shawl are patchwork */
+      if (coat) { const c = dyed(W.coat0.material, o.coat, o.coat, true), l = hang(R.coat, 1.1); wear(W.coat0.geometry, c, this.near, l); wear(W.coat1.geometry, dyed(W.coat0.material, o.coat, o.coat, true), this.far, l); const t = WOOL[(o.who.charCodeAt(1) + (o.coat >> 3)) % WOOL.length]; lined(o.who, cut(w.lod0, coat, hat, R), W.coat0.geometry, R).forEach((g, i) => wear(g, dyed(W.coat0.material, t, t, true), i ? this.far : this.near)); }
+      if (o.apron) wear(strapped(o.who, w.lod0.geometry, W.apron.geometry, R), dyed(W.apron.material, o.apron, o.apron, true), this.both, hang(R.apron, 1.5)); if (hat) wear(hatFor(o.who, hat, W[hat === 'cap' ? 'cap' : 'hat'].geometry, cut(w.lod0, coat, hat, R), R), dyed(W.hat.material, ...[1, 1].map(() => new THREE.Color(o.hatColor ?? 0x6a5a4a).multiplyScalar(5))), this.both);
     }
     this.lod(0); const h = o.height || 1; this.h = h; this.mesh.scale.set(h * (o.girth || 1), h, h * (o.girth || 1));
     this.b = { hips: this.mount('Pelvis'), chest: this.mount('Spine2'), head: this.mount('Head') }; this.act = o.act || 'free'; this.t = Math.random() * 40; this.phase = Math.random(); this.speed = 0; this.turn = 0; this.look = 0; this._look = 0; this.reach = 0; this.lean = 0; this.stepped = false; this.wloc = 0; this.blink = 2; this.talking = 0; this.fade = 1; this.clip = null; this.prev = null;
