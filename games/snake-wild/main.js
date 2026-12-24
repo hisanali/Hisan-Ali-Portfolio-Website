@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import { World } from './world.js';
+import { shared } from './shading.js';
+import { ARENA, WATER, streamX } from './terrain.js';
+import { Attract, Classic, Survival } from './modes.js';
+import { Controls, Hud } from './hud.js';
+import { Sound } from './audio.js';
+import { clamp, damp, lerp, smooth, wrap } from './util.js';
+
+const REASONS = { edge: 'You left the clearing', tail: 'You ran into your own tail', hunger: 'You went hungry', hawk: 'The hawk caught you' };
+const memory = { get: (k, d) => { try { return localStorage.getItem(`snake-wild-${k}`) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(`snake-wild-${k}`, v); } catch { /* private browsing */ } } };
+
+export class Game {
+  constructor(root, { base, visible, onScore = () => {}, debug = false }) {
+    this.visible = visible; this.onScore = onScore; this.debug = debug; this.state = 'loading'; this.base = base; this.look = { classic: 0, survival: 0 };
+    this.scores = { classic: +memory.get('best-classic', 0), survival: +memory.get('best-survival', 0) }; this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.hud = new Hud(root, (a) => this.act(a)); this.hud.state('loading'); this.sound = new Sound(base); this.sound.on = memory.get('sound', '1') === '1'; this.hud.sound(this.sound.on);
+    this.controls = new Controls(this.hud, () => (this.visible() ? this.state : ''), (a) => this.act(a));
+    const coarse = matchMedia('(pointer: coarse)').matches, wanted = new URLSearchParams(location.search).get('snaketier'); let tier = wanted ?? memory.get('tier', coarse || (navigator.deviceMemory || 8) <= 4 ? 1 : 2);
+    this.world = new World(this.hud.canvas, clamp(+tier || 0, 0, 2)); this.fixed = wanted != null; this.eye = new THREE.Vector3(0, 4, 8); this.aim = new THREE.Vector3(); this.yaw = 0; this.frames = [];
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hold(); }); window.addEventListener('games:pause', () => this.hold());
+    this.hud.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.hold(); this.lost = true; }); this.hud.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
+    new ResizeObserver(() => this.fit()).observe(root); this.root = root; this.load();
+  }
+  async load() {
+    try {
+      await this.world.load(this.base, (v) => this.hud.progress(v * .9)); this.fit(); this.start('attract'); this.film(1, true); this.world.update(.016, this.focus, 16);
+      await this.world.renderer.compileAsync(this.world.scene, this.world.camera); this.hud.progress(1); this.state = 'menu'; this.hud.best(this.scores); this.hud.state('menu'); this.last = performance.now(); if (!this.debug) requestAnimationFrame((t) => this.frame(t)); this.ready = true;
+    } catch (error) { console.error(error); this.hud.fail(); }
+  }
+  fit() { const r = this.root.getBoundingClientRect(); if (r.width && this.world.air) { this.world.resize(r.width, r.height); this.frameArena(); } }
+  // How far back the camera must be for the whole clearing to fit.
+  frameArena() {
+    const c = this.world.camera.clone(), corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(x * (ARENA.x + 1), .4, z * (ARENA.z + .9))); c.fov = 36; c.updateProjectionMatrix();
+    for (let d = 26; d < 100; d += .5) { c.position.set(0, d * .972, d * .235); c.lookAt(0, 0, 0); c.updateMatrixWorld(); if (corners.every((p) => { const q = p.clone().project(c); return Math.abs(q.x) < .97 && q.y < .93 && q.y > -.97; })) { this.arenaDistance = d; return; } } this.arenaDistance = 100;
+  }
+  start(name) {
+    this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.hud.clock(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
+    this.mode = new Kind(this.world, this.sound, (what, detail) => this.hear(what, detail)); this.yaw = this.world.python.heading; this.cut = true; this.fell = 0;
+    if (name !== 'attract') { this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
+    if (name === 'survival' && !+memory.get('hid', 0)) this.hud.say('When a hawk circles, hide in tall ferns', '', 6); // until it has worked once
+  }
+  act(a) {
+    if (!this.ready) return; const playing = this.mode?.name;
+    if (a === 'classic' || a === 'survival') { this.sound.start(); this.start(a); }
+    else if (a === 'retry') { if (playing !== 'attract') { this.sound.start(); this.start(playing); } }
+    else if (a === 'pause') this.hold();
+    else if (a === 'resume') { if (this.state === 'paused') { this.state = 'playing'; this.hud.state('playing', playing, this.controls.touch); this.last = performance.now(); this.sound.start(); this.hud.canvas.focus({ preventScroll: true }); } }
+    else if (a === 'menu') { this.start('attract'); this.state = 'menu'; this.hud.best(this.scores); this.hud.state('menu'); this.hud.q('.wild-menu button').focus({ preventScroll: true }); }
+    else if (a === 'camera') { this.look[playing] = (this.look[playing] + 1) % (playing === 'survival' ? 3 : 2); }
+    else if (a === 'touch') this.hud.state(this.state, playing, true);
+    else if (a === 'sound') { this.sound.set(!this.sound.on); memory.set('sound', this.sound.on ? '1' : '0'); this.hud.sound(this.sound.on); if (this.sound.on) this.sound.start(); }
+  }
+  hold() { this.controls.clear(); this.sound.suspend(); if (this.state !== 'playing') return; this.state = 'paused'; this.hud.panel('Paused', { score: this.mode.score }); this.hud.state('paused', this.mode.name); if (this.visible()) this.hud.q('[data-act="resume"]').focus({ preventScroll: true }); }
+  hear(what, detail) {
+    const name = this.mode.name, h = this.hud;
+    if (what === 'score') { h.score(this.mode.score, this.scores[name]); this.onScore(this.mode.score); }
+    else if (what === 'hawk') { if (detail === 'warn') h.say('Hawk! Hide in the lit ferns', 'warn'); else if (detail === 'safe') { h.say('The hawk lost you', 'safe', 2.4); memory.set('hid', 1); } else if (detail === 'hit') h.say('Caught in the open. Hide in ferns next time', 'warn', 3.2); if (detail !== 'warn') { h.aim(null); h.clock(null); } }
+    else if (what === 'over') { const s = this.mode.score, record = s > this.scores[name]; if (record) { this.scores[name] = s; memory.set(`best-${name}`, s); } this.fell = .85; this.record = record; h.say(''); h.aim(null); h.clock(null); this.controls.clear(); }
+  }
+  // One simulation tick; also the entry point for the automated play tests.
+  tick(dt, input) {
+    const m = this.mode; if (this.state === 'paused') return;
+    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); const r = m.refuge(), p = this.world.python.pos;
+      if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say('Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } } }
+    else m.step(dt, input);
+    if (this.state === 'playing' && m.over && (this.fell -= dt) <= 0) { this.state = 'over'; this.hud.panel(REASONS[m.over], { score: m.score, record: this.record, over: true }); this.hud.state('over', m.name); this.hud.q('[data-act="retry"]').focus({ preventScroll: true }); }
+  }
+  film(dt, snap = this.cut) {
+    const w = this.world, p = w.python, h = p.pos, m = this.mode, c = w.camera, portrait = c.aspect < 1.12, head = new THREE.Vector3(h.x, p.y[0] || .4, h.z), eye = new THREE.Vector3(), aim = new THREE.Vector3(); let fov = 46, rate = 5, cut = 1, span = 17, fog = .019;
+    if (m.name === 'classic') {
+      fov = 36; const near = portrait !== !!this.look.classic, d = near ? (portrait ? 27 / Math.max(.46, c.aspect) * .62 : 21) : this.arenaDistance; cut = 0; fog = .0035; rate = 3.2; span = near ? 17 : 21.5;
+      if (near) { const vh = Math.tan(fov * Math.PI / 360) * d, lx = Math.max(0, ARENA.x + 2.4 - vh * c.aspect), lz = Math.max(0, ARENA.z + 2.6 - vh); aim.set(clamp(h.x + Math.cos(p.travel) * 1.6, -lx, lx), 0, clamp(h.z + Math.sin(p.travel) * 1.6, -lz, lz)); } if (m.over) aim.lerp(head, .35);
+      eye.set(aim.x, d * .972, aim.z + d * .235);
+    } else if (m.name === 'survival') {
+      const view = this.look.survival, girth = p.girth - .37; this.yaw = snap ? p.travel : this.yaw + wrap(p.travel - this.yaw) * (1 - Math.exp(-(m.strike || m.coiling ? .25 : clamp(p.speed / 4.7) * 1.55) * dt));
+      const [back, up, ahead] = [[8.2, 7.4, 2.4], [6.5, 15.5, 1.6], [5.6, 2.5, 3]][view].map((v, i) => v * (1 + girth * (i < 2 ? 1.1 : .3)) * (portrait && i < 2 ? 1.28 : 1)); fov = view === 2 ? 50 : 46; if (view === 1) span = 20; fog = view === 1 ? .012 : .019;
+      const fx = Math.cos(this.yaw), fz = Math.sin(this.yaw); aim.set(h.x + fx * ahead, .3, h.z + fz * ahead); eye.set(h.x - fx * back, up, h.z - fz * back); eye.y = Math.max(eye.y, w.terrain.groundHeight(eye.x, eye.z) + 1.4); rate = 4.6; if (m.jolt > 0 && !this.still) { eye.x += (Math.random() - .5) * m.jolt * .7; eye.y += (Math.random() - .5) * m.jolt * .7; }
+    } else {
+      const a = p.travel + 1.15 + Math.sin(w.time * .07) * .5, d = portrait ? 8.8 : 6.6; fov = 36; rate = .9; cut = .6; fog = .024; eye.set(h.x + Math.cos(a) * d, 1.55 + .35 * Math.sin(w.time * .11), h.z + Math.sin(a) * d); eye.y += Math.max(WATER, w.terrain.groundHeight(eye.x, eye.z)) * .8; aim.copy(head); aim.y += .1; const side = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)); if (portrait) aim.y -= .95; else aim.addScaledVector(side, document.documentElement.dir === 'rtl' ? 1.05 : -1.05); const on = portrait ? 1.15 : .5; aim.x += Math.cos(p.travel) * on; aim.z += Math.sin(p.travel) * on; if (this.still) rate = 3;
+    }
+    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); this.cut = false; 
+    if (!this.still && m.name === 'survival') { this.rush = damp(this.rush || 0, smooth(5.4, 8.2, p.speed), 3, dt); fov += 5 * this.rush; } // the view opens up in a sprint
+    if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
+    c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; w.scene.fog.density = snap ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, m.name === 'classic' ? 1.62 : 1.22, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, m.name === 'classic' ? .66 : 1, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
+  }
+  advance(dt, input) {
+    const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false } : input);
+    if (this.state !== 'paused') { this.film(dt); this.world.update(dt, this.focus, this.span); } const p = this.world.python;
+    this.sound.update(dt, { head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(p.pos.z), z: p.pos.z }, pond: { x: streamX(-14) - 4, z: -14 } });
+  }
+  frame(now) {
+    requestAnimationFrame((t) => this.frame(t)); const dt = Math.min(.05, (now - this.last) / 1000); const real = now - this.last; this.last = now; if (!this.visible() || document.hidden || this.lost) { if (this.state === 'playing') this.hold(); this.frames.length = 0; return; }
+    if (this.state === 'paused' && this.drawn) return; this.drawn = this.state === 'paused'; this.advance(dt, this.controls.read()); this.world.render(); this.pace(real);
+  }
+  // Step the quality down when frames run long; the choice is remembered for the next visit.
+  pace(ms) {
+    if (this.fixed || ms > 400) return; this.frames.push(ms); if (this.frames.length < 70) return; const mid = this.frames.sort((a, b) => a - b)[35]; this.frames = []; if (mid < 23) { this.slow = 0; return; } if (++this.slow < 2 && mid < 40) return; this.slow = 0;
+    if (this.world.tier > 0) { this.world.setTier(this.world.tier - 1); memory.set('tier', this.world.tier); } else if (!this.thin) { this.thin = true; this.world.quality = { ...this.world.quality, dpr: .6, grass: .2 }; this.world.resize(); }
+  }
+}
