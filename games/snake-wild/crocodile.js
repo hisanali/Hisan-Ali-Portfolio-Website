@@ -6,7 +6,7 @@ import { TAU, clamp, damp, lerp, noise, smooth, wrap } from './util.js';
 
 /* ---------- The animal: one skin from snout to tail tip, nose along +z, belly down. ---------- */
 // Modelled five and a half units long, then scaled to a grown animal: two heads longer than a young python and twice as broad. Joints along the spine: snout, skull, neck, mid-back, hips, tail …
-const K = 1.8, TAIL = 9, Z = [2.24, 1.18, .72, 0, -.72, ...Array.from({ length: TAIL }, (_, i) => -.72 - .275 * (i + 1))], J = Z.length, JAW = J - 1, LEGS = J, BONES = J + 12, OPEN = .22, HINGE = [0, -.075, 1.2];
+const K = 1.8, TAIL = 9, Z = [2.24, 1.18, .72, 0, -.72, ...Array.from({ length: TAIL }, (_, i) => -.72 - .275 * (i + 1))], J = Z.length, JAW = J - 1, LEGS = J, BONES = J + 12, OPEN = .22, YAWN = .48, HINGE = [0, -.075, 1.2];
 // Boxes round the head and back in each bone's own space, for asking what the animal stands in front of: bone, half width, bottom, top, back, front.
 const BOXES = [[0, .245, -.05, .19, 1.10, 1.62], [0, .18, -.05, .11, 1.62, 2.24], [JAW, .24, -.22, -.04, 1.10, 1.50], [JAW, .165, -.19, -.02, 1.50, 2.18], [1, .30, -.26, .24, .72, 1.18], [2, .42, -.30, .29, 0, .72], [3, .45, -.30, .29, -.72, 0]].map(([b, w, lo, hi, z0, z1]) => { const y = b === JAW ? HINGE[1] : 0, z = b === JAW ? HINGE[2] : Z[b + 1]; return [b, w * K, (lo - y) * K, (hi - y) * K, (z0 - z) * K, (z1 - z) * K]; });
 // z, half width, top, bottom
@@ -135,6 +135,7 @@ let kit, work; const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1,
 const FLOAT = [.27, .235, .12, 0, -.02, ...Array.from({ length: TAIL }, (_, i) => -.03 - .022 * i)];
 const BOT = Z.map((z, i) => i ? -at(BODY, Math.min(z, 1.1), {}).b : .13), LIFT = [1.25, 1.2, 1.05, 1, .92, .62, .36, .18, .07, 0, 0, 0, 0, 0];
 
+export const SHAKE = 17; // how fast it worries what it holds: something that heavy cannot be quick
 export class Crocodile {
   // It takes about a second to model, so it is done a few milliseconds at a time while nothing else needs them; true once finished.
   static warm(fine, ms) { if (kit) return true; work ||= build(fine); const end = performance.now() + ms; let q; do q = work.next(); while (!q.done && performance.now() < end); if (q.done) Crocodile.finish(q.value); return q.done; }
@@ -158,7 +159,21 @@ export class Crocodile {
   }
   get head() { return this.p[0]; }
   // The place between the jaws, `far` ahead of their hinge, where a body lies when they shut on it.
-  maw(far, out) { far /= this.size; const a = this.gape * .39; return out.set(0, HINGE[1] * K - Math.sin(a) * far, (HINGE[2] - Z[1]) * K + Math.cos(a) * far).applyMatrix4(this.bones[0].matrix); }
+  maw(far, out) { far /= this.size; const a = this.wide / 2, c = Math.cos(a), s = Math.sin(a), up = .035 * K; return out.set(0, HINGE[1] * K - s * far + c * up, (HINGE[2] - Z[1]) * K + c * far + s * up).applyMatrix4(this.bones[0].matrix); }
+  // How wide the jaws stand apart round a body `r` thick lying `far` ahead of their hinge.
+  round(r, far) { return 2 * Math.asin(Math.min(.8, (r + .012 * this.K) / far)) / YAWN; }
+  // The inside of the mouth over a point on the ground plan: how far in front of the hinge, and where tongue and palate stand there.
+  mouth(x, z, out) {
+    const h = this.hinge, c = Math.cos(this.yaws[0]), s = Math.sin(this.yaws[0]), f = ((x - h.x) * c + (z - h.z) * s) - Math.max(0, this.speed) * .02, q = Math.abs((z - h.z) * c - (x - h.x) * s), S = this.K, e = Math.cos(this.slope), t = f / (e * S); if (t < 0 || t > 1.4) return null; const w = at(LOWER0, Math.min(t + HINGE[2], 2.1), out).w; if (q > w * S) return null;
+    out.far = f; out.past = Math.max(0, t - .98) * e * S; out.floor = h.y + (f - out.past) * Math.tan(this.slope) + .05 * S * e; out.roof = h.y + f * Math.tan(Math.min(1.3, this.slope + this.wide)) + .02 * S; return out;
+  }
+  // Both jaws as they stand, the neck and the front of the trunk, each as a tapering bar.
+  solid() {
+    const L = this.bars ||= Array.from({ length: 5 }, () => ({})), h = this.hinge, S = this.K, x = Math.cos(this.yaws[0]), z = Math.sin(this.yaws[0]), p = this.p;
+    [[0, -.055, .27, .17, .10, .06], [this.wide, .10, .27, .17, .15, .08]].forEach(([a, up, wa, wb, ha, hb], i) => { const e = this.slope + a, c = Math.cos(e), s = Math.sin(e), o = L[i]; o.jaw = true; o.ax = h.x - x * s * up * S; o.az = h.z - z * s * up * S; o.ay = h.y + c * up * S; o.bx = o.ax + x * c * S; o.bz = o.az + z * c * S; o.by = o.ay + s * S * 1; o.wa = wa * S; o.wb = wb * S; o.ha = ha * S; o.hb = hb * S; });
+    for (let j = 1; j < 4; j++) { const o = L[j + 1], a = p[j], b = p[j + 1]; o.ax = a.x; o.ay = a.y; o.az = a.z; o.bx = b.x; o.by = b.y; o.bz = b.z; o.wa = this.w[j]; o.wb = this.w[j + 1]; o.ha = this.h[j]; o.hb = this.h[j + 1]; }
+    return L;
+  }
   // With its belly on the ground it is part of the ground: how high its back, neck, tail and legs stand at a point, or -99 beside it.
   get grounded() { return this.swim < .5; }
   crown(x, z) {
@@ -172,7 +187,7 @@ export class Crocodile {
   // How high its middle lies at the nearest part of the spine: what is above this goes over it, what is below goes under.
   axis(x, z) { let d = 1e9, y = -99; for (const o of this.p) { const e = (o.x - x) ** 2 + (o.z - z) ** 2; if (e < d) { d = e; y = o.y; } } return y; }
   // Carried bodily by whatever its jaws hold on to.
-  carry(x, y, z, dt) { this.x += x; this.z += z; const k = Math.min(1, dt * 4); for (let i = 0; i < J; i++) { const o = this.p[i]; o.x += x; o.y += y; o.z += z; this.level[i] += y * k; this.c[i * 3] = o.x; this.c[i * 3 + 1] = this.y[i] = o.y; this.c[i * 3 + 2] = o.z; } for (const b of this.bones) { const e = b.matrix.elements; e[12] += x; e[13] += y; e[14] += z; } if (this.swim > .9) for (const l of this.legs) { l.at.x += x; l.at.z += z; } }
+  carry(x, y, z, dt) { this.x += x; this.z += z; const k = Math.min(1, dt * 4); for (let i = 0; i < J; i++) { const o = this.p[i]; o.x += x; o.y += y; o.z += z; this.level[i] += y * k; this.c[i * 3] = o.x; this.c[i * 3 + 1] = this.y[i] = o.y; this.c[i * 3 + 2] = o.z; } for (const b of this.bones) { const e = b.matrix.elements; e[12] += x; e[13] += y; e[14] += z; } this.hinge.x += x; this.hinge.y += y; this.hinge.z += z; if (this.swim > .9) for (const l of this.legs) { l.at.x += x; l.at.z += z; } }
   // The ground under the hide at a joint: its middle and both sides, and how far it leans.
   floor(x, z, yaw, w) { const T = this.terrain, s = Math.sin(yaw), c = Math.cos(yaw), a = T.height(x - s * w, z + c * w), b = T.height(x + s * w, z - c * w), m = T.height(x, z); this.leaning = (b - a) / (2 * w); return Math.max(m, (a + b) / 2); }
   home(l, out, ahead) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), z = l.z + ahead; out.set(this.x + c * z - s * l.out * -l.side, 0, this.z + s * z + c * l.out * -l.side); out.y = this.terrain.height(out.x, out.z) + .045 * this.K; return out; }
@@ -181,7 +196,7 @@ export class Crocodile {
     this.t += dt; const p = this.p, t = this.t, go = Math.abs(this.speed); this.yaw = wrap(this.yaw + this.turn * dt); this.x += Math.cos(this.yaw) * this.speed * dt; this.z += Math.sin(this.yaw) * this.speed * dt;
     // The bend travels: shoulders lead, the hips answer, the tail follows the line they took.
     const wet = this.swim, step = Math.sin(this.cycle * TAU) * smooth(.05, .5, go) * (1 - wet); this.flex = damp(this.flex, clamp(this.turn * .20, -.24, .24), 5, dt); this.wave += dt * (1.5 + go * (wet > .5 ? 2.3 : 0)) * wet;
-    const Y = this.yaws, push = wet * (.045 + .13 * smooth(.2, 2.5, go) + .05 * this.thrash); Y[3] = this.yaw - this.flex * .6 - step * .11; Y[2] = this.yaw + this.flex * .6 + step * .11; const shake = this.shake * Math.sin(t * 24) * .30; Y[1] = Y[2] + this.look * .45 - step * .10 + shake * .4 - push * .35 * Math.sin(this.wave); Y[0] = Y[1] + this.look * .55 - step * .06 + shake * .6;
+    const Y = this.yaws, push = wet * (.045 + .13 * smooth(.2, 2.5, go) + .05 * this.thrash); Y[3] = this.yaw - this.flex * .6 - step * .11; Y[2] = this.yaw + this.flex * .6 + step * .11; const shake = this.shake * Math.sin(t * SHAKE) * .33; Y[1] = Y[2] + this.look * .45 - step * .10 + shake * .4 - push * .35 * Math.sin(this.wave); Y[0] = Y[1] + this.look * .55 - step * .06 + shake * .6;
     let lead = Y[3]; for (let i = 0; i < TAIL; i++) { const rate = go / (.275 * this.K) * .8 + 1.5 + wet * 1.2; this.tail[i] += wrap(lead - this.tail[i]) * (1 - Math.exp(-rate * dt)); this.tail[i] = wrap(lead + clamp(wrap(this.tail[i] - lead), -.42, .42)); lead = this.tail[i]; }
     const sweep = (i) => push * (i + 1) * .42 * Math.sin(this.wave - i * .52) + step * .05 * (i + 1) * Math.cos(i * .5) + .012 * i * Math.sin(t * .5 - i * .4) * (1 - wet); for (let i = 0; i < TAIL; i++) Y[4 + i] = this.tail[i] + sweep(i);
     // Heights: water carries it until the bed or the bank is nearer than the depth it wants. Depth passes back along the body.
@@ -201,7 +216,10 @@ export class Crocodile {
   lay(dt) {
     const p = this.p, up = this.u[4]; for (let i = 0; i < J - 1; i++) { const a = -this.yaws[i], s = this.roll * (i === 2 || i === 3 ? 1 : i === 1 || i === 4 ? .6 : i > 4 ? Math.max(0, .5 - (i - 4) * .12) : .15); up.set(Math.sin(a) * s * -1, 1, Math.cos(a) * s * -1).normalize(); this.frame(this.bones[i].matrix, p[i + 1], p[i], up).setPosition(p[i + 1]); }
     // The head lifts as the jaws part.
-    const m = this.m, H = this.bones[0].matrix; H.multiply(m.makeRotationX(-this.gape * .30)); this.bones[JAW].matrix.copy(H).multiply(m.makeTranslation(0, HINGE[1] * K, (HINGE[2] - Z[1]) * K)).multiply(m.makeRotationX(lerp(-OPEN, .26, this.gape)));
+    // With the ground close under its chin it is all upper jaw that moves: the lower one stops where it touches.
+    const m = this.m, H = this.bones[0].matrix, S = this.K, G = this.hinge ||= V(), a0 = this.yaws[0], rise = Math.asin(clamp((p[0].y - p[1].y) / ((Z[0] - Z[1]) * S), -1, 1)); this.wide = this.gape * YAWN; let lift = this.gape * .30; G.set(0, HINGE[1] * K, (HINGE[2] - Z[1]) * K).applyMatrix4(H);
+    { const d = .84 * S, x = G.x + Math.cos(a0) * d, z = G.z + Math.sin(a0) * d, need = Math.asin(clamp((this.terrain.groundHeight(x, z) + .02 + .085 * S - G.y) / d, -.6, .6)) - rise + this.wide; lift = clamp(need, lift, this.wide + .30); }
+    H.multiply(m.makeRotationX(-lift)); G.set(0, HINGE[1] * K, (HINGE[2] - Z[1]) * K).applyMatrix4(H); this.slope = rise + lift - this.wide; this.bones[JAW].matrix.copy(H).multiply(m.makeTranslation(0, HINGE[1] * K, (HINGE[2] - Z[1]) * K)).multiply(m.makeRotationX(this.wide - OPEN));
     this.walk(dt); const air = 1 + .014 * Math.sin(this.t * 1.15); for (const i of [2, 3]) this.bones[i].matrix.scale(up.set(air, 1 + (air - 1) * .6, 1)); // breath
     for (let i = 0; i < J; i++) { this.c[i * 3] = p[i].x; this.c[i * 3 + 1] = this.y[i] = p[i].y; this.c[i * 3 + 2] = p[i].z; }
   }

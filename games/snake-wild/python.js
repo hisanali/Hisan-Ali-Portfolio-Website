@@ -168,7 +168,7 @@ export class Python {
   }
 
   reset(x, z, heading, length) {
-    this.layN = 0; this.held = null; this.p3.fill(0); this.here.fill(0); this.route = null; this.high = this.hang = 0; this.way3 = null;
+    this.layN = 0; this.held = null; this.wary3 = this.giving = false; this.given?.fill(0); this.dodge?.fill(0); this.p3.fill(0); this.here.fill(0); this.route = null; this.high = this.hang = 0; this.way3 = null;
     this.pos.x = x; this.pos.z = z; this.heading = this.travel = this.headYaw = heading; this.length = this.grown = length; this.bulges.length = 0; this.was?.fill(0); this.seen = undefined;
     this.out = this.wary = this.trapped = this.amp = this.side = this.slack = this.speed = this.drag = this.mouth = this.mouthTo = this.lift = this.liftTo = this.dead = this.spin = this.ahead = this.swerve = 0; this.phase = 0; this.stretch = 1; this.rem = 0; this.at = 0; this.lookAt = null; this.sunk = this.sunkTo = this.fall = 0; this.sink?.fill(0);
     // Lay the waiting body out in the S-curves it would have left behind it.
@@ -346,14 +346,16 @@ export class Python {
     this.reach = dt && this.reach ? this.reach + clamp((pick - this.reach) * 6, -1.6, 1.6) * dt : pick; const nk = this.nk = ring(clamp(this.reach, least, most)), Sn = S[nk];
     { const [nx, nz, gx, gz, span] = ends(nk), l = 1;
       for (let i = 0; i < nk; i++) { const u = S[i] / Sn; c[i * 3] = hermite(this.pos.x, -hx * span, nx, gx * l, u); c[i * 3 + 2] = hermite(this.pos.z, -hz * span, nz, gz * l, u); } }
-    this.ease(sl > .02 ? 12 : 5); this.part(); this.press(); this.ease(this.aside_ ? 5 : 1); this.part();
-    const hold = this.held; for (let i = 0; i <= N; i++) {
+    this.ease(sl > .02 ? 12 : 5); this.part(); this.press(dt); this.ease(this.aside_ ? 5 : 1); this.part(); if (this.held) this.grasp();
+    const hold = this.held, jaws = t.hulk?.grip ? t.hulk : null, gums = this.gums ||= {}; for (let i = 0; i <= N; i++) {
       const x = c[i * 3], z = c[i * 3 + 2], a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, e = r[i] * .6 / l;
-      const g = Math.max(t.height(x, z), t.height(x - dz * e, z + dx * e) - r[i] * .16, t.height(x + dz * e, z - dx * e) - r[i] * .16); y[i] = g + r[i] * .7; if (hold) y[i] = Math.max(y[i], hold.low - Math.max(0, Math.abs(S[i] - hold.s) - .2) * .5);
+      const g = Math.max(t.height(x, z), t.height(x - dz * e, z + dx * e) - r[i] * .16, t.height(x + dz * e, z - dx * e) - r[i] * .16); y[i] = g + r[i] * .7; if (jaws) { const q = this.sill ||= new Float32Array(4096); q[i] = Math.abs(S[i] - jaws.grip.s) < jaws.grip.room && jaws.mouth(x, z, gums) && gums.past < r[i] * .86 ? gums.floor + Math.sqrt((r[i] * .86) ** 2 - gums.past ** 2) : -99; }
       (this.bed ||= new Float32Array(4096))[i] = y[i]; if (t.backs?.length && !free[i]) this.bed[i] = Math.max(y[i], t.back(x, z) + r[i] * .8, t.back(x - dz * e, z + dx * e) + r[i] * .6, t.back(x + dz * e, z - dx * e) + r[i] * .6); // a crocodile lying in the way is ground too
       // It rides low: head clear of the surface, back awash, tail trailing deeper, and it settles further when it stops swimming.
       if (this.floating) { const s = S[i], back = smooth(.4, 3.4, s), ride = WATER + lerp(.13 * this.headLength, -r[i] * (.5 + .22 * s / L + .22 * this.rest), back) + (.022 + .02 * back) * Math.sin(this.time * 1.7 - s * .75) - this.dead * .25 * back; if (this.under) this.sink[i] = Math.min(this.sink[i], Math.max(0, ride - y[i])); y[i] = Math.max(y[i], ride - (this.under ? this.sink[i] : 0)); }
     }
+    // The lower jaw slides in under it, and what lies on the jaw arches down from it on either side.
+    if (jaws) { const q = this.sill; for (let i = 0; i <= N; i++) { if (q[i] < -90) continue; for (const e of [-1, 1]) for (let j = i; j >= 0 && j <= N; j += e) { const d = Math.abs(S[j] - S[i]), h = Math.min(q[i] - d * d * .34 / r[i], c[j * 3 + 1] + (dt ? dt * 15 : 9)); if (d > 1.8) break; if (h > this.bed[j]) this.bed[j] = h; if (h > y[j]) y[j] = h; } } }
     // Each part of the body goes under where the part ahead of it did, and what is left behind settles toward the floor, so the head can pass over it.
     if (this.sunk > 0 || this.under) { const k = this.sink ||= new Float32Array(4096), from = this.sinkS ||= new Float32Array(4096), old = this.sinkWas ||= new Float32Array(4096), gone = Math.max(0, this.odometer - (this.sunkAt ?? this.odometer)); old.set(k); let most = 0; for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && from[j + 1] < at) j++; const v = at <= 0 ? this.sunk : lerp(old[j], old[j + 1], clamp((at - from[j]) / (from[j + 1] - from[j] || 1))); const to = this.sunk + 3 * smooth(1.5, 9, S[i]) * smooth(.2, 1, this.sunk); k[i] = v + (to - v) * (1 - Math.exp(-dt * 5 / (1 + S[i] * .5))); most = Math.max(most, k[i]); } k[0] = this.sunk; from.set(S); this.under = most > .004; if (!this.under) k.fill(0); } this.sunkAt = this.odometer;
     // Settle over roots and over its own coils: later parts of the path lie on top of earlier ones.
@@ -380,7 +382,8 @@ export class Python {
     if (wet) { if (dt) this.calm(dt); rest.set(y); } (this.lay ||= new Float32Array(4096)).set(y);
     for (let i = 0; i <= N; i++) { if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; }
     { const nk = ring(least), Sn = S[nk], y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) { const v = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), rest[i] - r[i] * .12); y[i] = wet ? Math.min(v, rest[i] + this.lift * (1 - S[i] / 3.6) ** 2 + r[i] * .12 + Math.max(0, .5 - S[i]) * .3) : v; } }
-    if (hold && hold.k > 0) { let k = 1; while (k < N - 1 && S[k] < hold.s) k++; const d = (hold.y - y[k]) * hold.k; for (let i = 1; i <= N; i++) { const q = Math.abs(S[i] - hold.s) / 3.2; if (q < 1) y[i] = Math.max(this.bed[i], y[i] + d * (1 - q * q) ** 2 * smooth(0, 1.2, S[i])); } } // gripped, that part stays where the jaws are
+    if (hold && hold.k > 0) { let k = 1; while (k < N - 1 && S[k] < hold.s) k++; const own = y[k]; for (let i = 1; i <= N; i++) { const u = S[i] - hold.s, q = Math.abs(u), w = hold.k * (1 - smooth(hold.half, hold.half + 2.4, q)) * smooth(0, 1, S[i]); if (w > 0) y[i] = Math.max(this.bed[i], lerp(y[i], q < hold.half ? hold.y : hold.y + (y[i] - own) * smooth(hold.half, hold.half + 1.6, q), w)); } } // gripped, that part stays where the jaws are
+    if (jaws || hold || this.wary3) this.spare(dt, !!(jaws || hold));
     if (this.climbing) for (let i = 0; i <= N; i++) { const o = i * 8, w = tree[o + 6]; if (!(w > 0)) continue; c[i * 3] = lerp(c[i * 3], tree[o], w); c[i * 3 + 2] = lerp(c[i * 3 + 2], tree[o + 2], w); y[i] = lerp(y[i], tree[o + 1], w); }
     for (let i = 0; i <= N; i++) c[i * 3 + 1] = y[i];
     (this.layS ||= new Float32Array(4096)).set(S); this.laid = this.odometer; this.layN = N;
@@ -460,10 +463,29 @@ export class Python {
   // Wherever swimming, coiling or a meal would press the body into something solid, it lies against it instead.
   part() { const N = this.rings, c = this.c, r = this.r, t = this.terrain, g = {}; for (let i = 1; i <= N; i++) { const k = i * 3, d = r[i] * 1.03 + .03 - t.still(c[k], c[k + 2]); if (d > 0) { t.away(c[k], c[k + 2], g, true); c[k] += g.x * d; c[k + 2] += g.z * d; } } }
 
+  // Held in a mouth it lies straight across it, and bends into its own line on either side.
+  grasp() {
+    const h = this.held, N = this.rings, c = this.c, S = this.s; let k = 1; while (k < N - 1 && S[k] < h.s) k++; const own = this.free3 ||= { x: 0, z: 0 }; own.x = c[k * 3]; own.z = c[k * 3 + 2]; if (!(h.k > 0)) return;
+    // Outward from the teeth each part turns from the line of the mouth into the way it was lying, and the shift that leaves is shared out along the rest. Nothing is stretched or folded.
+    const o = this.gripped ||= new Float32Array(8192), turn = 2.2;
+    for (const e of [-1, 1]) {
+      const line = Math.atan2(-h.az * e, -h.ax * e); let x = h.x - h.ax * (S[k] - h.s), z = h.z - h.az * (S[k] - h.s), off = 0, px = c[k * 3], pz = c[k * 3 + 2], ex = x - px, ez = z - pz; if (e > 0) { o[k * 2] = ex; o[k * 2 + 1] = ez; }
+      for (let i = k + e; i >= 0 && i <= N; i += e) {
+        const u = Math.abs(S[i] - h.s), qx = c[i * 3], qz = c[i * 3 + 2], l = Math.hypot(qx - px, qz - pz); off += wrap(Math.atan2(qz - pz, qx - px) - line - off);
+        if (u < h.half + turn) { const a = line + off * smooth(h.half, h.half + turn, u); x += Math.cos(a) * l; z += Math.sin(a) * l; ex = x - qx; ez = z - qz; } px = qx; pz = qz;
+        const w = e < 0 ? smooth(0, Math.min(3, h.s - h.half), S[i]) : smooth(h.half + turn + 4, h.half + turn * .6, u); o[i * 2] = ex * w; o[i * 2 + 1] = ez * w;
+      }
+    }
+    for (let i = 0; i <= N; i++) { c[i * 3] += o[i * 2] * h.k; c[i * 3 + 2] += o[i * 2 + 1] * h.k; }
+  }
   // Another large animal against its side. The whole reach of body beside it moves over together; where the two lie across each other, one passes over the other instead.
-  press() {
-    const h = this.terrain.hulk, N = this.rings, c = this.c, S = this.s, r = this.r, held = this.held; this.crossed = this.aside_ = false;
-    if (held) for (let i = 0; i <= N; i++) { const d = Math.abs(S[i] - held.s) / 2.2; if (d < 1) { const w = (1 - d * d) ** 2 * smooth(0, .8, S[i]); c[i * 3] += held.x * w; c[i * 3 + 2] += held.z * w; } }
+  press(dt) {
+    const N = this.rings, c = this.c, at = this.beforehand ||= new Float32Array(8192), was = this.given ||= new Float32Array(8192), most = dt ? dt * 9 : 99, before = this.giving; for (let i = 0; i <= N; i++) { at[i * 2] = c[i * 3]; at[i * 2 + 1] = c[i * 3 + 2]; } this.shove(); if (!this.aside_ && !before) return; let left = 0; // it gives way over a few frames, and comes back the same way
+    for (let i = 0; i <= N; i++) { const k = i * 2, dx = c[i * 3] - at[k] - was[k], dz = c[i * 3 + 2] - at[k + 1] - was[k + 1], l = Math.hypot(dx, dz), f = l > most ? most / l : 1; was[k] += dx * f; was[k + 1] += dz * f; left = Math.max(left, Math.abs(was[k]) + Math.abs(was[k + 1])); c[i * 3] = at[k] + was[k]; c[i * 3 + 2] = at[k + 1] + was[k + 1]; }
+    this.giving = left > .004; if (!this.giving) was.fill(0);
+  }
+  shove() {
+    const h = this.terrain.hulk, N = this.rings, c = this.c, S = this.s, r = this.r; this.crossed = this.aside_ = false;
     if (!h) return; h.press.x = h.press.y = h.press.z = 0; const P = h.p, W = h.w, H = h.h, M = h.grounded ? 1 : P.length - 1, wide = 6.5 * h.size, lo = this.over ||= new Float32Array(4096), hi = this.below ||= new Float32Array(4096), q = this.shift ||= new Float32Array(8192), t = this.shoved ||= new Float32Array(8192), at = this.hit ||= new Float32Array(4096 * 6), y = this.y; let any = false;
     for (let i = 0; i <= N; i++) {
       const x = c[i * 3], z = c[i * 3 + 2], o = i * 6; at[o] = 0; if (Math.abs(x - h.x) > wide || Math.abs(z - h.z) > wide) continue; let best = 1; const mouth = h.grip && Math.abs(S[i] - h.grip.s) < h.grip.room;
@@ -485,6 +507,32 @@ export class Python {
     const m = Math.max(1, Math.round(.3 * N / this.length)), u = this.shoving ||= new Float32Array(8192); q.set(t.subarray(0, (N + 1) * 2));
     for (let n = 0; n < 44; n++) { for (let i = 0; i <= N; i++) { const a = Math.max(0, i - m) * 2, b = Math.min(N, i + m) * 2, k = i * 2; let vx = q[k] * .4 + (q[a] + q[b]) * .3, vz = q[k + 1] * .4 + (q[a + 1] + q[b + 1]) * .3; const l = Math.hypot(t[k], t[k + 1]); if (l > 0) { const nx = t[k] / l, nz = t[k + 1] / l, miss = l - vx * nx - vz * nz; if (miss > 0) { vx += nx * miss; vz += nz * miss; } } u[k] = vx; u[k + 1] = vz; } q.set(u.subarray(0, (N + 1) * 2)); }
     for (let i = 0; i <= N; i++) { const w = smooth(0, 1.4, S[i]); c[i * 3] += q[i * 2] * w; c[i * 3 + 2] += q[i * 2 + 1] * w; }
+  }
+  // While a crocodile has hold of it, whatever is not between the jaws keeps clear of the open mouth, the head and the neck. The push goes the shortest way out and is shared along the body.
+  spare(dt, on) {
+    const N = this.rings, c = this.c, y = this.y, was = this.dodge ||= new Float32Array(4096 * 3), at = this.dodged ||= new Float32Array(4096 * 3), most = Math.max(.02, dt * 7); let left = 0;
+    for (let i = 0; i <= N; i++) { at[i * 3] = c[i * 3]; at[i * 3 + 1] = y[i]; at[i * 3 + 2] = c[i * 3 + 2]; } if (on) this.avoid();
+    for (let i = 0; i <= N; i++) { // it moves aside quickly, but it never jumps there
+      const k = i * 3, dx = c[k] - at[k] - was[k], dy = y[i] - at[k + 1] - was[k + 1], dz = c[k + 2] - at[k + 2] - was[k + 2], l = Math.hypot(dx, dy, dz), f = l > most ? most / l : 1; was[k] += dx * f; was[k + 1] += dy * f; was[k + 2] += dz * f; left = Math.max(left, Math.abs(was[k]) + Math.abs(was[k + 1]) + Math.abs(was[k + 2])); c[k] = at[k] + was[k]; c[k + 2] = at[k + 2] + was[k + 2]; y[i] = Math.max(this.bed[i], at[k + 1] + was[k + 1]);
+    }
+    this.wary3 = on || left > .004; if (!this.wary3) was.fill(0);
+  }
+  avoid() {
+    const h = this.terrain.hulk; if (!h?.solid) return; const N = this.rings, c = this.c, y = this.y, r = this.r, S = this.s, L = h.solid(), t = this.spared ||= new Float32Array(4096 * 3), u = this.sparing ||= new Float32Array(4096 * 3), m = Math.max(1, Math.round(.25 * N / this.length)), g = h.grip, held = this.held;
+    for (let q = 0; q < 3; q++) {
+      let any = false; for (let i = 0; i <= N; i++) {
+        const k = i * 3, x = c[k], z = c[k + 2], within = g && Math.abs(S[i] - g.s) < g.room, skull = .20 * smooth(this.headLength * 1.4, this.headLength * .8, S[i]); t[k] = t[k + 1] = t[k + 2] = 0; if (Math.abs(x - h.p[1].x) + Math.abs(z - h.p[1].z) > 8 * h.size || (held && held.k > .5 && Math.abs(S[i] - held.s) < held.half + .3)) continue; let best = 1;
+        if (within && h.mouth(x, z, this.gums)) { const v = this.gums.roof - r[i] * .92 - y[i]; if (v < 0) { t[k + 1] = v; any = true; } } // under the palate
+        for (const o of L) {
+          if (within && o.jaw) continue; const ex = o.bx - o.ax, ez = o.bz - o.az, f0 = ((x - o.ax) * ex + (z - o.az) * ez) / (ex * ex + ez * ez + 1e-6), f = clamp(f0); if (within && f0 < 0) continue; const dx = x - o.ax - ex * f, dz = z - o.az - ez * f, w = lerp(o.wa, o.wb, f) + r[i] * .98 + skull, a = lerp(o.ha, o.hb, f) + r[i] * .94 + skull * (1 + 2 * this.mouth), dy = y[i] - lerp(o.ay, o.by, f), d = Math.hypot(dx, dz) / w, v = dy / a, n = Math.hypot(d, v); if (n >= best) continue; best = n; any = true;
+          const low = lerp(o.ay, o.by, f) - a * Math.sqrt(Math.max(0, 1 - d * d)) < this.bed[i], up = v > -.15 || low, l = Math.hypot(dx, dz) || 1e-3, tall = (up ? 1 : -1) * a * Math.sqrt(Math.max(0, 1 - d * d)) - dy, side = w * Math.sqrt(Math.max(0, 1 - Math.min(1, v * v))) - l, flat = S[i] > 1.3 && side < Math.abs(tall) * .8 ? 1 : 0; // the head only ever goes over or under
+          t[k] = dx / l * side * flat; t[k + 2] = dz / l * side * flat; t[k + 1] = tall * (1 - flat);
+        }
+      }
+      if (!any) return; u.set(t.subarray(0, (N + 1) * 3));
+      for (let n = 0; n < 14; n++) { for (let i = 0; i <= N; i++) { const a = Math.max(0, i - m) * 3, b = Math.min(N, i + m) * 3, k = i * 3; for (let e = 0; e < 3; e++) { let v = u[k + e] * .4 + (u[a + e] + u[b + e]) * .3; const w = t[k + e]; if (w > 0) v = Math.max(v, w); else if (w < 0) v = Math.min(v, w); u[k + e] = v; } } }
+      for (let i = 0; i <= N; i++) { const k = i * 3, w = smooth(0, 1.4, S[i]) * (held && held.k > .5 ? smooth(held.half, held.half + .8, Math.abs(S[i] - held.s)) : 1), e = held && held.k > .5 ? smooth(held.half, held.half + .8, Math.abs(S[i] - held.s)) : 1; c[k] += u[k] * w; c[k + 2] += u[k + 2] * w; y[i] = Math.max(this.bed[i], y[i] + u[k + 1] * e); }
+    }
   }
   bound() { if (!this.crossed) return; const y = this.y, bed = this.bed; for (let i = 0; i <= this.rings; i++) { if (this.over[i] > -90) y[i] = Math.max(y[i], this.over[i]); else if (this.below[i] < 90) y[i] = Math.max(bed[i], Math.min(y[i], this.below[i])); } }
 
@@ -520,7 +568,7 @@ export class Python {
     for (let i = 0; i <= N; i++) wide[i] = lerp(r[i], NAPE.w * hl, join(S[i]));
 
     this.touching();
-    const g = this.mesh.geometry, X = g.attributes.aTouch.array, near2 = this.beside, P = g.attributes.position.array, M = g.attributes.normal.array, U = g.attributes.uv.array, D = this.shade.geometry.attributes.position.array, A = this.shade.geometry.attributes.color.array, sec = this.section, row = SIDES + 1;
+    const jaw = this.jaw ||= {}, g = this.mesh.geometry, X = g.attributes.aTouch.array, near2 = this.beside, P = g.attributes.position.array, M = g.attributes.normal.array, U = g.attributes.uv.array, D = this.shade.geometry.attributes.position.array, A = this.shade.geometry.attributes.color.array, sec = this.section, row = SIDES + 1;
     for (let i = 0; i <= N; i++) {
       const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3; let tx = c[a] - c[b], ty = c[a + 1] - c[b + 1], tz = c[a + 2] - c[b + 2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; if (i < n) { tx = this.way[i * 3]; ty = this.way[i * 3 + 1]; tz = this.way[i * 3 + 2]; }
       let sx = -tz, sy = 0, sz = tx; l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l; let ux = -ty * sz, uy = tz * -sx + tx * sz, uz = ty * sx; if (uy < 0) { ux = -ux; uy = -uy; uz = -uz; } // up = side x tangent, kept upward
@@ -528,10 +576,10 @@ export class Python {
       const w = join(S[i]); if (w > 0 && this.dead) { const a = this.dead * .5 * w, C = Math.cos(a), Z = Math.sin(a), x = sx, y = sy, z = sz; sx = x * C - ux * Z; sy = y * C - uy * Z; sz = z * C - uz * Z; ux = ux * C + x * Z; uy = uy * C + y * Z; uz = uz * C + z * Z; } // the neck rolls with the head
       const ia = Math.max(0, i - 1), ib = Math.min(N, i + 1), taper = clamp((wide[ib] - wide[ia]) / (S[ib] - S[ia] || 1), -.7, .7), fit = hl * (S[i] < .05 * hl ? .97 : .997); // tucked just inside the head where they overlap
       const a2 = Math.max(0, i - 4) * 3, b2 = Math.min(N, i + 4) * 3, bend = wrap(Math.atan2(c[a2 + 2] - c[i * 3 + 2], c[a2] - c[i * 3]) - Math.atan2(c[i * 3 + 2] - c[b2 + 2], c[i * 3] - c[b2])) || 0;
-      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) * (1 - on) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath * this.squeeze(S[i]), x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
+      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) * (1 - on) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath * (this.squeeze(S[i], jaw).on ? jaw.swell : 1), x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
       const floor = t.over(x, z);
       for (let k = 0; k < row; k++) {
-        const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny;
+        const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny; if (jaw.on && jaw.flat) { const u = px * jaw.c + py * jaw.s, v = py * jaw.c - px * jaw.s, f = u * .09 * jaw.flat, g = v * -.20 * jaw.flat; px += f * jaw.c - g * jaw.s; py += f * jaw.s + g * jaw.c; }
         if (w > 0) { const f = k / SIDES * TAU, ex = -Math.sin(f), ey = -Math.cos(f), high = ey < 0 ? NAPE.low : NAPE.top; px = lerp(px, ex * NAPE.w * fit, w); py = lerp(py, ey * high * fit, w); nx = lerp(nx, ex, w); ny = lerp(ny, ey, w); }
         P[at * 3] = x + sx * px + ux * py; P[at * 3 + 1] = yy + sy * px + uy * py; P[at * 3 + 2] = z + sz * px + uz * py;
         M[at * 3] = sx * nx + ux * ny + tx * taper; M[at * 3 + 1] = sy * nx + uy * ny + ty * taper; M[at * 3 + 2] = sz * nx + uz * ny + tz * taper;
@@ -547,8 +595,8 @@ export class Python {
     this.shade.geometry.attributes.position.needsUpdate = this.shade.geometry.attributes.color.needsUpdate = true;
   }
 
-  // Under the jaws the body gives, and swells a little on either side of them.
-  squeeze(s) { const h = this.held; if (!h || !(h.k > 0)) return 1; const d = Math.abs(s - h.s); return d > 1.1 ? 1 : 1 + h.k * (.055 * smooth(.35, .62, d) * smooth(1.1, .7, d) - .085 * smooth(.45, .12, d)); }
+  // Between the jaws the body is pressed flat, and swells a little on either side of them.
+  squeeze(s, out) { const h = this.held, d = h ? Math.abs(s - h.s) : 9, e = h?.half || 0; out.on = d < e + 1 ? h.flat : 0; if (!(out.on > 0)) return out; out.flat = out.on * smooth(e + .3, e - .1, d); out.swell = 1 + out.on * .05 * smooth(e - .05, e + .3, d) * smooth(e + 1, e + .4, d); out.c = Math.cos(h.tilt); out.s = Math.sin(h.tilt); return out; }
 
   // On a tree the head points along the line it is climbing, its back away from the bark; resting, it looks about.
   poseTree(dt, w) {

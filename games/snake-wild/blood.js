@@ -103,7 +103,7 @@ export class Blood {
   update(dt, python) {
     const c = python.c, S = python.s, r = python.r, N = python.rings, W = wounds.uWound.value, H = wounds.uHurt.value;
     for (let n = 0; n < WOUNDS; n++) {
-      const w = this.list[n]; if (!w) { W[n].z = 0; continue; } w.t += dt * (1 + 5 * python.moult.fresh); let k = 1; while (k < N - 1 && S[k] < w.s) k++;
+      const w = this.list[n]; if (w) w.t += dt * (1 + 5 * python.moult.fresh); if (!w || w.t < 0) { W[n].z = 0; continue; } let k = 1; while (k < N - 1 && S[k] < w.s) k++;
       const a = (k - 1) * 3, b = k * 3, e = (k + 1) * 3, y = c[b + 1], wet = y < WATER - r[k] * .2, bleed = smooth(26, 5, w.t) * w.power, l = Math.hypot(c[a] - c[e], c[a + 2] - c[e + 2]) || 1, sd = Math.sign(w.around - 2.5), ox = -(c[a + 2] - c[e + 2]) / l * sd, oz = (c[a] - c[e]) / l * sd;
       w.film = damp(w.film, wet ? .16 * bleed : Math.max(w.film * .985, bleed), wet ? 1.6 : bleed > .05 ? .55 : .02, dt); // water washes it clean as fast as it runs
       w.run = damp(w.run, wet ? .3 : 1, wet ? .3 : .45, dt); W[n].set(w.s, w.around, w.r, w.run); H[n].set(bleed, smooth(12, 45, w.t), smooth(70, 170, w.t), w.film);
