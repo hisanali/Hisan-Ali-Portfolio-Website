@@ -253,7 +253,7 @@ export class Life {
     if (d > 14) r.greeted = false;
   }
   /** Can the road be crossed from here, by somebody this quick? Whoever has waited a while trusts the drivers to stop. */
-  private gap(r: Resident, x: number, z: number, tx: number, tz: number, long: number) {
+  private gap(r: Resident, x: number, z: number, tx: number, tz: number, long: number, edge: Edge, s: number) {
     const need = long / r.pace + 0.7;
     const near = (o: { x: number; z: number; rot: number; v: number; length: number }) => {
       const sx = Math.sin(o.rot), sz = Math.cos(o.rot), dx = x + tx * long / 2 - o.x, dz = z + tz * long / 2 - o.z, d = Math.hypot(dx, dz); if (d > 46) return false;
@@ -264,6 +264,11 @@ export class Life {
       if (o.v < 0.3) return front < 1.2;
       return r.wait > 3.5 ? front < o.v * o.v / 6 + 2.6 : front / Math.max(1, o.v) < need;
     };
+    // One that is coming round the corner isn't facing this way yet, but will be.
+    for (const c of this.traffic.cars) if (c.turn && c.turn.to.edge === edge && c.v > 0.3) {
+      const to = c.turn.to, front = c.turn.length - c.t + (to.atStart ? s - edge.t0 : edge.t1 - s) - c.length;
+      if (front > -c.length * 2 && (r.wait > 3.5 ? front < c.v * c.v / 6 + 2.6 : front / Math.max(1, c.v) < need)) return false;
+    }
     for (const c of this.traffic.cars) if (Math.abs(c.x - x) < 46 && Math.abs(c.z - z) < 46 && near(c)) return false;
     return !this.driven || !near(this.driven);
   }
@@ -278,7 +283,7 @@ export class Life {
     if (c) {
       const long = c.to - c.from;
       if (r.run < c.from) {
-        if (r.wait >= 0) { if (this.gap(r, q.x, q.z, q.tx, q.tz, long)) r.wait = -1; else { want = 0; r.wait += dt; if (r.wait > 0.8) this.traffic.waiting.push({ edge: c.edge, s: c.s, since: r.wait }); } }
+        if (r.wait >= 0) { if (this.gap(r, q.x, q.z, q.tx, q.tz, long, c.edge, c.s)) r.wait = -1; else { want = 0; r.wait += dt; if (r.wait > 0.8) this.traffic.waiting.push({ edge: c.edge, s: c.s, since: r.wait }); } }
       } else over = c.edge;
     } else r.wait = 0;
     if (r.wait < 0 && c) { this.traffic.waiting.push({ edge: c.edge, s: c.s, since: 0 }); want = Math.max(want, 1.2); }

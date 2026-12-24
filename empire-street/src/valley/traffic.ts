@@ -511,7 +511,9 @@ export class Traffic {
           // Coming by the ones that wait, a call lets anybody already on the way across get clear first.
           if (car.siren && ahead && list.some(h => h.car !== car && h.car.edge === e && h.car.dir === car.dir)) shut = true;
           if (left < Math.max(9, line + car.length + 2.4) && first && !shut && !list.some(h => h.car === car)) {
-            const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < car.length * 1.6 + o.length + 1.9 && o.v < 2.2 && !(car.siren && o.yielding));
+            // Room to get right over the crossing at the far side, so as not to queue on top of it; though not for ever.
+            const zebra = !car.siren && car.waited < 12 && this.painted(car.next.to.edge, car.next.to.atStart ? car.next.to.edge.a : car.next.to.edge.b);
+            const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < o.length + (zebra ? car.length * 2 + 5.9 : car.length * 1.6 + 1.9) && o.v < 2.2 && !(car.siren && o.yielding));
             // Nor into a road where a call is coming out past the queue to this same corner.
             const facing = !car.siren && this.cars.some(o => o.siren && !o.turn && o.shift > 0.3 && o.edge === exit.edge && o.dir === (exit.atStart ? -1 : 1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < 20);
             // A stream that keeps filling the road they want can't take their turn for ever: now and then they hold it.
@@ -526,6 +528,10 @@ export class Traffic {
           if (list.some(h => h.car === car)) car.asking = false;
           if (!list.some(h => h.car === car)) stopFor(left - car.length - line);
         }
+      }
+      // Coming round a corner, somebody already on the crossing beyond it is waited for as well.
+      else if (!car.siren && car.waited < 16) for (const w of this.waiting) if (!w.since && w.edge === car.turn.to.edge) {
+        const to = car.turn.to, room = car.turn.length - car.t + (to.atStart ? w.s - to.edge.t0 : to.edge.t1 - w.s) - car.length - 2.1; if (room > -0.5 && room < 16) stopFor(room);
       }
       // Follow the car in front, wait for people, and never drive into something parked in the lane.
       const see = Math.min(17, 5 + car.v * 1.7);
