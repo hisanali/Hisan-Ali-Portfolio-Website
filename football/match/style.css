@@ -42,3 +42,4 @@ dialog{max-width:min(600px,calc(100vw - 32px));max-height:80dvh;overflow:auto;bo
 @media(max-width:400px){#bug b{font-size:13px}#bug strong{min-width:36px;font-size:16px}nav{gap:4px}nav button{padding:0 8px}}
 @media(max-height:460px){#menu{gap:8px;width:min(700px,100%);padding-block:12px}h1{font-size:26px}.tabs button{min-height:28px;font-size:16px}.club svg{width:38px;height:38px;margin-bottom:0}.club{padding:2px 4px}#opts{gap:5px}.seg button{min-height:34px}.go button{min-height:42px}.foot button,.foot a{min-height:24px}#say{top:26%}#sheet{padding:14px 20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:380px){#bug{gap:6px;padding-right:8px}#bug i{width:6px}#bug strong{min-width:30px}#bug span{min-width:20px}nav{gap:3px}nav button{padding:0 6px;font-size:13px}}
