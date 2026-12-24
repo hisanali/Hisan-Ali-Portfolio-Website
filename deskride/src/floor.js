@@ -21,7 +21,7 @@ function board(name, look, x, z, yaw, hi, lo, L, w, t, o = {}) {
 }
 const STOOL = { x: 205, z: 32, a: 21, top: -40 }, A = { x: 205, z: 98.5, a: 20, top: F + 22.5 }, B = { x: 141, z: 106, a: 20, top: F + 11.5 };
 board('plank', 'pine', 94, 32, 0, 0, STOOL.top, 104, 11, 1.4);
-board('slat', 'pine', 93.5, 32, PI, 1.52, 0, 10, 11, 0.3); // up onto the plank's end, for the low cars
+board('slat', 'pine', 93.35, 32, PI, 1.2, 0, 10, 11, 0.3, { e: 0 }); // butted against the plank's end, tops level: low cars get on, and nothing catches on the way back
 box('stool', 'beech', STOOL.x, STOOL.top, STOOL.z, STOOL.a, 2.6, STOOL.a, { r: 0.5, mu: 0.85 });
 for (const i of [-1, 1]) { for (const j of [-1, 1]) box('stool leg', 'beech', STOOL.x + i * 17.4, STOOL.top - 2.62, STOOL.z + j * 17.4, 1.7, STOOL.top - 2.62 - F, 1.7, { r: 0.4 });
   bar('stool rail', 'beech', [STOOL.x - 15.7, F + 13, STOOL.z + i * 17.4], [STOOL.x + 15.7, F + 13, STOOL.z + i * 17.4], 0.95); bar('stool rail', 'beech', [STOOL.x + i * 17.4, F + 18, STOOL.z - 15.7], [STOOL.x + i * 17.4, F + 18, STOOL.z + 15.7], 0.95); }
@@ -31,7 +31,7 @@ pile(A, [[4.2, 20, 20, 0, 0x2f5a5c], [5, 20.4, 19, 0.05, 0xc4562b, 0.6, 0.5], [3
 board('board', 'pine', A.x - A.a, 106, PI, A.top, B.top, 30, 11, 1.2);
 pile(B, [[3.7, 20, 20, 0, 0xb98a2f], [4.2, 20.2, 19.4, -0.05, 0x3f5d3c, 0.4], [3.6, 20.8, 20.4, 0.03, 0xd8cfc0]]);
 board('board', 'oak', B.x - B.a, B.z, PI, B.top, F, 32, 11, 1.2);
-board('slat', 'pine', 121.5, 106, 0, B.top + 1.52, B.top, 10, 9, 0.3);
+board('slat', 'pine', 121.75, 106, 0, B.top + 0.88, B.top, 10, 9, 0.3, { e: 0 });
 
 // The steep way: three drawers pulled out like stairs, papers and jumpers in them, a board from each to the next.
 const DRAWERS = { x: -41, a: 19, z: 46, list: [[-4.4, 70], [-21.4, 97], [-38.4, 124]] };
