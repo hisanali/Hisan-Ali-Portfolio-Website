@@ -60,7 +60,7 @@ const diamonds = [0, 1, 2, 3].map(() => { const d = new Mesh(new OctahedronGeome
 const cable = new Mesh(new BoxGeometry(0.06, 0.06, 1), new MeshLambertMaterial({ color: 0x2f9d57 })); scene.add(cable);
 
 const camPos = new Vector3(), camAim = new Vector3();
-let people = null, standCrew = null; const grip = [new Vector3(), new Vector3(), new Vector3()], SEAT_Y = 0.3;
+let chaseT = 1, people = null, standCrew = null; const grip = [new Vector3(), new Vector3(), new Vector3()], SEAT_Y = 0.3;
 
 // ---------------------------------------------------------------- motion: crew rig, wheels, body rock, beacon
 const anim = { seat: 0, px: player.x, pz: player.z, face: 0, vPrev: 0, pitch: 0, pitchV: 0, lean: 0, brace: 0, cart: carts.map(c => ({ x: c.x, z: c.z, pitch: 0, pitchV: 0, a: 0 })), time: 0, stand: null };
@@ -92,6 +92,15 @@ function animate(dt) {
     h.move(dt, moved > 1 ? 0 : moved, e, hands); people.crew.forEach((p, i) => p.wait(dt, i));
   }
   if (anim.stand) anim.stand(anim.time, dt);
+}
+// How far a camera can pull back from (ax, ay, az) toward (bx, by, bz) before it would sit inside a wall, the dock
+// canopy, a ceiling or a parked vehicle: 0..1 of the way.
+const inBoxOf = (o, x, z, halfW, halfL) => { const dx = x - o.x, dz = z - o.z, f0 = Math.sin(o.heading), f1 = -Math.cos(o.heading); return Math.abs(dx * f0 + dz * f1) < halfL && Math.abs(-dx * f1 + dz * f0) < halfW; };
+function clearTo(ax, ay, az, bx, by, bz, vehicles) {
+  const hit = (b, x, y, z) => !b.off && x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3 && y > b.y0 - 0.15 && y < b.y1 + 0.3;
+  for (let i = 1; i <= 20; i++) { const k = i / 20, x = ax + (bx - ax) * k, y = Math.max(0.3, ay + (by - ay) * k), z = az + (bz - az) * k;
+    if (solids.some(b => hit(b, x, y, z)) || world.blockers.some(b => hit(b, x, y, z)) || (vehicles && ((y < 2.25 && inBoxOf(car, x, z, 1.0, 1.95)) || (y < 2.1 && carts.some(c => inBoxOf(c, x, z, 0.95, 1.75)))))) return (i - 1) / 20; }
+  return 1;
 }
 const inRoom = (x, z) => x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1;
 const inBounds = c => !(c.x < BOUNDS.x0 + 2 || c.x > BOUNDS.x1 - 2 || c.z < BOUNDS.z0 + 2 || c.z > S.facadeZ + 6);
@@ -146,6 +155,10 @@ function updateCamera(dt, look) {
       let d = car.heading - chaseYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); chaseYaw += d * Math.min(1, dt * 3.2);
       const tow = mission.coupled ? 1 : 0, back = 7 + Math.abs(car.v) * 0.25 + tow * 2 + Math.abs(d) * tow * 6; camera.fov = 68;
       camPos.set(car.x - Math.sin(chaseYaw) * back, 3.2 + tow * 2.6, car.z + Math.cos(chaseYaw) * back); camAim.set(car.x + fx * (2 - tow * 3), 1.1, car.z + fz * (2 - tow * 3)); camera.up.set(0, 1, 0);
+      // under the dock canopy or a ceiling the camera drops below it instead of pushing into the tractor's roof
+      for (const k of [1, 0.66, 0.33]) { const x = car.x + (camPos.x - car.x) * k, z = car.z + (camPos.z - car.z) * k; for (const b of world.blockers) if (x > b.x0 - 0.4 && x < b.x1 + 0.4 && z > b.z0 - 0.4 && z < b.z1 + 0.4) camPos.y = Math.min(camPos.y, b.y0 - 0.7); }
+      const want = Math.max(0.5, clearTo(car.x, 2.5, car.z, camPos.x, camPos.y, camPos.z, false)); chaseT = want < chaseT ? want : chaseT + (want - chaseT) * Math.min(1, dt * 2.5);
+      camPos.set(car.x + (camPos.x - car.x) * chaseT, 2.5 + (camPos.y - 2.5) * chaseT, car.z + (camPos.z - car.z) * chaseT);
     } else if (camMode === 1) { // C3 seat view
       if (!updateCamera.seat) { player.yaw = car.heading; pitch = -0.05; updateCamera.seat = true; }
       camera.fov = 78; camPos.set(car.x - fx * 0.5, 1.45, car.z - fz * 0.5); const y = player.yaw; camAim.set(camPos.x + Math.sin(y) * Math.cos(pitch), 1.45 + Math.sin(pitch), camPos.z - Math.cos(y) * Math.cos(pitch)); camera.up.set(0, 1, 0);
@@ -158,9 +171,7 @@ function updateCamera(dt, look) {
     const hx = player.x, hy = 1.62, hz = player.z;
     if (camMode === 1) { camPos.set(hx, hy, hz); }
     else { // C1 shoulder follow, pulled in when a wall is in the way
-      const tx = -fx * 2.4 * Math.cos(pitch) + rx * 0.7, ty = 0.12 - Math.sin(pitch) * 2.4, tz = -fz * 2.4 * Math.cos(pitch) + rz * 0.7; let t = 1;
-      for (let i = 1; i <= 12; i++) { const k = i / 12, x = hx + tx * k, y = Math.max(0.3, hy + ty * k), z = hz + tz * k; const ceil = inRoom(hx, hz) ? ROOM.h - 0.15 : 99;
-        if (y > ceil || solids.some(b => !b.off && x > b.x0 - 0.2 && x < b.x1 + 0.2 && z > b.z0 - 0.2 && z < b.z1 + 0.2 && y > b.y0 - 0.1 && y < b.y1 + 0.2)) { t = Math.max(0, (i - 1) / 12); break; } }
+      const tx = -fx * 2.4 * Math.cos(pitch) + rx * 0.7, ty = 0.12 - Math.sin(pitch) * 2.4, tz = -fz * 2.4 * Math.cos(pitch) + rz * 0.7, t = clearTo(hx, hy, hz, hx + tx, hy + ty, hz + tz, true);
       body.visible = t > 0.2; camPos.set(hx + tx * t, Math.max(0.3, hy + ty * t), hz + tz * t);
     }
     camAim.set(camPos.x + fx * Math.cos(pitch) * 10, camPos.y + Math.sin(pitch) * 10, camPos.z + fz * Math.cos(pitch) * 10);

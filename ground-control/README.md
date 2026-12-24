@@ -65,6 +65,9 @@ Animation checks from the plan, as they stand:
 Not done: the side-by-side review against the design sheets (yours to make), Arabic lettering
 (waits for a reviewer), sound, and the play-test with ten first-time players from Phase 02.
 
+
+Art pass 6 dresses the first minute: the crew room has a ceiling grid, light panels, windows to the yard, a kit wall, lockers, a kitchen corner and seating; the terminal wall has panel joints, lamps, signs, dock shutters and bay numbers; the tractor bays have charging posts. The follow and chase cameras no longer sit inside the dock canopy, a ceiling or a parked vehicle.
+
 ## Run
 
 ```bash
