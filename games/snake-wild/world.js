@@ -3,6 +3,7 @@ import { SUN, Trail, WORLD, canopyTexture, jungle, shared } from './shading.js';
 import { Terrain, WATER, buildGround, buildRing, buildRoots, streamX } from './terrain.js';
 import { Water } from './water.js';
 import { Flora, loadAssets } from './flora.js';
+import { Weather } from './weather.js';
 import { Python } from './python.js';
 import { TAU, clamp, damp, fbm, lerp, noise, random, smooth } from './util.js';
 
@@ -35,12 +36,12 @@ class Butterflies {
     const rnd = random(6); this.list = Array.from({ length: count }, () => ({ a: rnd() * TAU, x: rnd.range(-22, 22), z: rnd.range(-14, 14), y: rnd.range(1, 2.6), t: rnd() * 50, flap: 0 }));
   }
   update(dt, focus, terrain) {
-    const m = new THREE.Object3D(); m.rotation.order = 'YXZ';
+    const m = new THREE.Object3D(), out = 1 - smooth(.1, .7, this.rest || 0); m.rotation.order = 'YXZ'; // they shelter from rain and roost at dusk
     this.list.forEach((b, i) => {
       b.t += dt; const glide = smooth(.2, .7, noise(b.t * .6, i)); b.flap += dt * lerp(19, 3, glide); this.phase[i] = lerp(Math.sin(b.flap) * 1.15 + .3, .32, glide * .8);
       b.a += noise(b.t * .55, i * 7) * dt * 3.4; const far = Math.hypot(b.x - focus.x, b.z - focus.z); if (far > 15) b.a += Math.sin(Math.atan2(focus.z - b.z, focus.x - b.x) - b.a) * dt * 2.4; if (far > 36) { b.x = focus.x + Math.cos(i * 2.4) * 24; b.z = focus.z + Math.sin(i * 2.4) * 24; }
       b.x += Math.cos(b.a) * dt * 2.1; b.z += Math.sin(b.a) * dt * 2.1; const y = Math.max(terrain.groundHeight(b.x, b.z), WATER) + 1.5 + noise(b.t * .4, i * 3) * 1.2 + Math.sin(b.flap) * .05;
-      b.y = damp(b.y, y, 3, dt); m.position.set(b.x, b.y, b.z); m.rotation.set(-.2, Math.PI / 2 - b.a, 0); m.scale.setScalar(.28 + (i % 4) * .04); m.updateMatrix(); this.mesh.setMatrixAt(i, m.matrix);
+      b.y = damp(b.y, y, 3, dt); m.position.set(b.x, b.y, b.z); m.rotation.set(-.2, Math.PI / 2 - b.a, 0); m.scale.setScalar(Math.max(.0001, (.28 + (i % 4) * .04) * out)); m.updateMatrix(); this.mesh.setMatrixAt(i, m.matrix);
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.geometry.attributes.aFlap.needsUpdate = true;
   }
@@ -87,20 +88,20 @@ class Beacon {
 
 function air(scene) {
   const n = 240, rnd = random(14), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = rnd() * 26; p[i * 3 + 1] = rnd.range(.2, 7); p[i * 3 + 2] = rnd() * 26; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const u = { uTime: shared.uTime, uGobo: shared.uGobo, uSun: shared.uSun, uAt: { value: new THREE.Vector3() }, uScale: { value: 1 } };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const u = { uTime: shared.uTime, uGobo: shared.uGobo, uSun: shared.uSun, uAt: { value: new THREE.Vector3() }, uScale: { value: 1 }, uShow: { value: 1 }, uTint: { value: new THREE.Color(1, .95, .7) } };
   const motes = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `uniform float uTime, uScale; uniform vec3 uAt, uSun; uniform sampler2D uGobo; varying float vA;
       void main() { vec3 q = position + vec3(sin(uTime * .21 + position.z) * .8, sin(uTime * .33 + position.x * 3.) * .5, cos(uTime * .17 + position.x) * .8); q.xz = uAt.xz + mod(q.xz - uAt.xz, 26.) - 13.;
         vec2 s = q.xz - uSun.xz / uSun.y * q.y; vA = smoothstep(.2, .8, textureLod(uGobo, s / 38., 2.).r) * (.4 + .6 * sin(uTime * 1.3 + position.x * 9.) * .5 + .3); vec4 v = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uScale * (.6 + fract(position.x * 7.)) / -v.z; }`,
-    fragmentShader: 'varying float vA; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .95, .7) * vA * smoothstep(.5, .05, d) * .55, 1.); }' }));
+    fragmentShader: 'varying float vA; uniform float uShow; uniform vec3 uTint; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(uTint * min(uShow, 1.) * vA * smoothstep(.5, .05, d) * .55, 1.); }' }));
   motes.frustumCulled = false; scene.add(motes);
-  const sg = new THREE.PlaneGeometry(1, 1), shafts = new THREE.InstancedMesh(sg, new THREE.ShaderMaterial({ uniforms: { ...u, uShow: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  const sg = new THREE.PlaneGeometry(1, 1), shafts = new THREE.InstancedMesh(sg, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: `uniform vec3 uSun; varying vec2 vUv; varying float vId; uniform sampler2D uGobo; varying float vFar;
       void main() { vec3 o = instanceMatrix[3].xyz; float w = instanceMatrix[0].x; vUv = uv; vId = o.x; vec3 up = normalize(uSun), to = cameraPosition - o; vec3 side = normalize(cross(up, to));
         vec3 q = o + up * uv.y * 24. + side * (uv.x - .5) * w * (1. + uv.y * .5); vec4 v = viewMatrix * vec4(q, 1.); vFar = smoothstep(4., 11., -v.z); gl_Position = projectionMatrix * v; }`,
-    fragmentShader: 'uniform float uTime, uShow; varying vec2 vUv; varying float vId, vFar; void main() { float x = abs(vUv.x - .5) * 2., s = .75 + .25 * sin(vUv.x * 17. + vId + uTime * .2); float a = smoothstep(1., .1, x) * s * smoothstep(0., .1, vUv.y) * smoothstep(1., .25, vUv.y) * vFar * (.7 + .3 * sin(uTime * .3 + vId * 3.)); gl_FragColor = vec4(vec3(.95, .92, .62) * a * .085 * uShow, 1.); }' }), 40);
+    fragmentShader: 'uniform float uTime, uShow; uniform vec3 uTint; varying vec2 vUv; varying float vId, vFar; void main() { float x = abs(vUv.x - .5) * 2., s = .75 + .25 * sin(vUv.x * 17. + vId + uTime * .2); float a = smoothstep(1., .1, x) * s * smoothstep(0., .1, vUv.y) * smoothstep(1., .25, vUv.y) * vFar * (.7 + .3 * sin(uTime * .3 + vId * 3.)); gl_FragColor = vec4(uTint * a * .085 * uShow, 1.); }' }), 40);
   const m = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { m.makeScale(rnd.range(.8, 2.8), 1, 1); m.setPosition(rnd.range(-50, 50), 0, rnd.range(-50, 50)); shafts.setMatrixAt(i, m); } shafts.frustumCulled = false; shafts.renderOrder = 4; scene.add(shafts);
-  return { motes, shafts, at: u.uAt.value, scale: u.uScale };
+  return { motes, shafts, at: u.uAt.value, scale: u.uScale, show: u.uShow, tint: u.uTint.value };
 }
 
 export class World {
@@ -115,7 +116,7 @@ export class World {
     this.assets = await loadAssets(base, onProgress); const { tex } = this.assets;
     scene.environment = environment(renderer); scene.environmentIntensity = .62;
     this.sun = new THREE.DirectionalLight(0xffe7b4, 5.4); this.sun.castShadow = true; this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .035; scene.add(this.sun, this.sun.target);
-    scene.add(new THREE.HemisphereLight(0xb9d6b4, 0x4a4426, 2.3));
+    const sky = new THREE.HemisphereLight(0xb9d6b4, 0x4a4426, 2.3); scene.add(sky); this.weather = new Weather(scene, this.sun, sky);
     this.terrain = new Terrain(); this.trail = new Trail();
     const ground = buildGround(this.terrain, tex); scene.add(ground, buildRoots(this.terrain, tex)); this.ring = buildRing(this.terrain, tex); scene.add(this.ring);
     this.flora = new Flora(scene, this.terrain, this.assets); this.water = new Water(scene);
@@ -124,10 +125,10 @@ export class World {
   }
   setTier(i, force) {
     i = clamp(i, 0, 2); if (i === this.tier && !force) return; this.tier = this.scene.userData.tier = i; const q = this.quality = TIERS[i]; if (this.flora) this.flora.x = 1e9;
-    this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
+    this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.weather.tier(i); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
   }
   resize(w = this.w, h = this.h) {
-    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05; this.water.scale.value = this.renderer.domElement.height * 1.2;
+    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05; this.water.scale.value = this.renderer.domElement.height * 1.2; this.weather.scale.value = this.renderer.domElement.height * .05; this.weather.uniforms.uPixel.value = 1.1 / this.renderer.domElement.height;
   }
   // The sun's shadow volume follows the action and snaps to texels so shadows never crawl.
   light(x, z, span) {
@@ -136,7 +137,7 @@ export class World {
     s.target.position.copy(right).multiplyScalar(a).addScaledVector(up, b); s.position.copy(s.target.position).addScaledVector(dir, 48); s.shadow.camera.up.copy(up);
   }
   update(dt, focus, span) {
-    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); this.trail.update(dt); this.water.update(dt, this.python, this.terrain); this.butterflies.update(dt, focus, this.terrain); this.drift.update(dt, focus, this.terrain, this.water); this.beacon.update(dt, this.shelter, this.terrain); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
+    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); const w = this.weather, n = w.now; w.update(dt, focus, !this.center); this.air.show.value = n.shafts; this.air.tint.setRGB(.98, .93, .65).lerp(n.sun, .45); this.butterflies.rest = Math.max(n.rain, n.dusk); this.trail.update(dt); this.water.update(dt, this.python, this.terrain); this.butterflies.update(dt, focus, this.terrain); this.drift.update(dt, focus, this.terrain, this.water); this.beacon.update(dt, this.shelter, this.terrain); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
   }
   render() {
     this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);
