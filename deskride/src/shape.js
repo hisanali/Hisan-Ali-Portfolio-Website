@@ -16,7 +16,8 @@ export function car(P) {
   const wide = (x, y) => P.plan(x) - P.belly * (y - P.waist) ** 2 + swell(x, y), crown = typeof P.crown === 'function' ? P.crown : () => P.crown, deck = (x, z) => P.deck(x) - crown(x) * (z / 3) ** 2; // a crown below nothing leaves the wings standing proud of the bonnet
   const tilt = f => x => { const k = (f(x + 0.05) - f(x - 0.05)) / 0.1; return 1 / sqrt(1 + k * k); }, kd = tilt(P.deck);
   const low = x => { let y = P.sill(x); for (const cx of [arch.x, -arch.x]) { const q = arch.r ** 2 - (x - cx) ** 2; if (q > 0) y = max(y, arch.y + sqrt(q)); } return y; };
-  const side = (x, y, z) => round(z - wide(x, y), (y - deck(x, z)) * kd(x), r); // just the skin round the sides and over the top
+  const blend = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k / 4; }, swells = (d, x, y, z) => { for (const [x0, x1, Y, Z, R, k] of P.pods ?? []) d = blend(d, sqrt(max(x0 - x, 0, x - x1) ** 2 + (y - Y) ** 2 + (z - Z) ** 2) - R, k); return d; }; // pods: long swellings that run into the skin, such as a wing round its lamp
+  const side = (x, y, z) => swells(round(z - wide(x, y), (y - deck(x, z)) * kd(x), r), x, y, z); // just the skin round the sides and over the top
   const body = (x, y, z) => { let d = max(side(x, y, z), x - P.front(y, z), P.rear(y, z) - x, P.sill(x) - y); for (const cx of [arch.x, -arch.x]) d = max(d, arch.r - hyp(x - cx, y - arch.y)); return d; };
   const lean = (y, x = 0) => G.w - G.lean * (y - G.belt) - (G.taper ? G.taper * max(0, G.mid - x) ** 2 : 0), roof = (x, z) => { const b = (z / 3) ** 2; return G.roof(x > G.mid ? x + G.bow[0] * b : x - G.bow[1] * b) - G.crown * b; }, kr = tilt(G.roof);
   const top = (x, y, z) => round((z - lean(y, x)) / sqrt(1 + G.lean ** 2), (y - roof(x, z)) * kr(x), G.r), house = (x, y, z) => max(top(x, y, z), G.belt - 0.4 - y);
@@ -33,10 +34,11 @@ export { ss, sign };
 //   boxes [material, x0, x1, y0, y1, z0, z1, edge radius]   z0 = 0 runs right across
 //   more  the same, for things drawn some other way: lamps, mirrors, the driver
 //   tubes [material, radius, points]                        round-ended, straight from point to point
+//   bars  the same, for round things drawn some other way
 //   lofts { mat, secs, r, z }                               z sets a pair of them off to the sides
-export function solidOf({ cars = [], lofts = [], boxes = [], more = [], tubes = [], cg }) {
+export function solidOf({ cars = [], lofts = [], boxes = [], more = [], tubes = [], bars = [], cg }) {
   const B = [...boxes, ...more].map(([, a, b, c, d, e, f]) => [(a + b) / 2, (b - a) / 2 - 0.05, (c + d) / 2, (d - c) / 2 - 0.05, e ? (e + f) / 2 : 0, (e ? (f - e) / 2 : f) - 0.05]);
-  const T = tubes.flatMap(([, r, P]) => P.slice(1).map((q, i) => { const p = P[i], a = p[2] * q[2] < 0 ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0] : p, e = q[2] < 0 ? p : q, d = [e[0] - a[0], e[1] - a[1], e[2] - a[2]]; return [r, a, d, d[0] ** 2 + d[1] ** 2 + d[2] ** 2]; }));
+  const T = [...tubes, ...bars].flatMap(([, r, P]) => P.slice(1).map((q, i) => { const p = P[i], a = p[2] * q[2] < 0 ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0] : p, e = q[2] < 0 ? p : q, d = [e[0] - a[0], e[1] - a[1], e[2] - a[2]]; return [r, a, d, d[0] ** 2 + d[1] ** 2 + d[2] ** 2]; }));
   const L = lofts.map(l => [loft(l.secs, l.r), l.z || 0]);
   const shell = (s, x, y, z) => { // about the centre of mass
     x += cg[0]; y += cg[1]; z = abs(z); let d = 99;

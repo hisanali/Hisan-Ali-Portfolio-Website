@@ -42,12 +42,17 @@ ${world ? `for(int i=0;i<4;i++){vec3 d=uWh[i].xyz-p;float l2=dot(d,d),r=uWh[i].w
 vec3 q=(uBody*vec4(p,1.)).xyz;vec2 e=max(abs(q.xz)-vec2(5.2,1.9),0.);a*=1.-.72*exp(-dot(e,e)*.11)*max(0.,n.y*.7+.3)/(1.+max(0.,-q.y-3.2)*.35)*step(q.y,1.5);
 if(p.y<.5&&p.y>-1.)a*=mix(1.,texture2D(uAo,(p.xz-uDesk.xy)/uDesk.zw).r,max(0.,n.y));if(p.y<-73.4&&p.z>-58.)a*=mix(1.,texture2D(uFloor,(p.xz-vec2(-160.,-58.))/vec2(400.,388.)).r,max(0.,n.y));a*=mix(mix(.5,1.,smoothstep(0.,1.3,${o.room ? 'p.y+74.' : 'p.y<-1.?p.y+74.:p.y'})),1.,abs(n.y));` : ''}
 ${o.shade ? `a*=${o.shade};` : ''}return a;}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rough=roughness;{vec3 col=diffuseColor.rgb;vec3 q=vL,w=vP;vec2 t=vT;${o.color || ''}\ndiffuseColor.rgb=col;}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rough=roughness,coat=1.;{vec3 col=diffuseColor.rgb;vec3 q=vL,w=vP;vec2 t=vT;${o.color || ''}\ndiffuseColor.rgb=col;}`)
       .replace('#include <lights_fragment_begin>', LIT(room, world))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=.62*coat;material.specularColor*=.3*coat;\n#endif') // under lacquer the colour itself hardly shines, and a shut line not at all
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.bump ? `{float h=relief(vL,vP,vT);vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 gn=normalize(vG);float hx=relief(vL+dFdx(vL),vP+dx,vT+dFdx(vT))-h,hy=relief(vL+dFdy(vL),vP+dy,vT+dFdy(vT))-h;vec3 r1=cross(dy,gn),r2=cross(gn,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);vec3 wn=normalize(abs(det)*gn-gr);normal=normalize((viewMatrix*vec4(wn,0.)).xyz)*(gl_FrontFacing?1.:-1.);}` : ''}`)
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat lit=dot(gl_FragColor.rgb,vec3(1.));if(!(lit<1e4))gl_FragColor.rgb=diffuseColor.rgb*.4;else if(lit>60.)gl_FragColor.rgb*=60./lit;') // a sliver of a triangle can divide by zero; the sun on lacquer is only capped
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{float sh=shade(vP,normalize(vG)),dn=${room};if(dn>0.){vec3 gn=normalize(vG);float cv=cave(vP)*step(vP.y,-3.2);sh*=mix(1.,1.-cv*(${o.room ? '.81' : '.52'}+.10*gn.y),dn);reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(2.5));reflectedLight.indirectSpecular*=mix(1.,1.-.8*cv,dn);
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat lit=dot(gl_FragColor.rgb,vec3(1.));if(!(lit<1e4))gl_FragColor.rgb=diffuseColor.rgb*.4;else if(lit>16.)gl_FragColor.rgb*=16./lit;') // a sliver of a triangle can divide by zero; the sun on lacquer is only capped
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+#ifdef USE_CLEARCOAT
+clearcoatSpecularIndirect/=1.+2.4*max(clearcoatSpecularIndirect.r,clearcoatSpecularIndirect.b); // the window shows in the lacquer without bleaching the colour under it
+#endif
+{float sh=shade(vP,normalize(vG)),dn=${room};if(dn>0.){vec3 gn=normalize(vG);float cv=cave(vP)*step(vP.y,-3.2);sh*=mix(1.,1.-cv*(${o.room ? '.81' : '.52'}+.10*gn.y),dn);reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(2.5));reflectedLight.indirectSpecular*=mix(1.,1.-.8*cv,dn);
 vec3 G=vec3(${GLOW})-vP;float g2=dot(G,G);reflectedLight.directDiffuse+=dn*cv*vec3(1.,.36,.08)*260.*max(0.,.35+.65*dot(gn,G)/sqrt(g2))*step(vP.x,64.3)/(g2+60.)*diffuseColor.rgb;}reflectedLight.indirectDiffuse*=sh;reflectedLight.indirectSpecular*=mix(sh,1.,.25);reflectedLight.directDiffuse*=mix(1.,sh,.35);
 if(uLamp.w>.001){vec3 L=uLamp.xyz-vP;float d2=dot(L,L);L/=sqrt(d2);reflectedLight.directDiffuse+=uLamp.w*vec3(1.,.70,.40)*smoothstep(.70,.93,dot(-L,uLampD))*max(0.,dot(inverseTransformDirection(normal,viewMatrix),L))/d2*sh*diffuseColor.rgb;}
 #ifdef USE_CLEARCOAT
