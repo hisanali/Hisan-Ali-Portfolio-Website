@@ -10,7 +10,7 @@ const FINISH = {
   plaster: `diffuseColor.rgb*=.93+.10*n1; if(iN.y<-.5&&iK.w>1.5){ vec2 c=iW.xz/.6; float g=min(edge(c.x),edge(c.y)); diffuseColor.rgb*=1.-.35*g; diffuseColor.rgb*=.93+.12*tx(iW.xz*3.1).b; } else diffuseColor.rgb*=1.-.10*smoothstep(.5,.0,iW.y)*n2;`,
   plank: `float row=floor(iW.z/.145), off=ih(vec2(row,3.))*1.9, col=floor((iW.x+off)/1.7), to=ih(vec2(col,row)); float gr=tx(vec2(iW.x*.10+to*5.,iW.z*1.6+to)).r, fi=tx(vec2(iW.x*.22+to*3.,iW.z*7.)).r; diffuseColor.rgb*=(.66+.34*to)*(.70+.5*gr)*(.78+.40*fi); diffuseColor.rgb*=1.-.62*max(edge(iW.z/.145),edge2((iW.x+off)/1.7,fwidth(iW.x)/1.7)*.6); iR=(gr-.5)*.3;`,
   tile: `vec2 c=abs(iN.y)>.5?iW.xz/.6:vec2((abs(iN.x)>.5?iW.z:iW.x)/.15,iW.y/.075); if(abs(iN.y)<.5) c.x+=.5*mod(floor(c.y),2.); float to=ih(floor(c)); float vein=abs(iN.y)>.5?tx(iW.xz*.33+to*3.).r:.5; diffuseColor.rgb*=(.88+.16*to)*(.86+.28*vein); float g=max(edge2(c.x,abs(iN.y)>.5?fwidth(iW.x)/.6:fwidth(iW.x+iW.z)/.15),edge(c.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(abs(iN.y)>.5?.30:.62),g*.75); iR=.4*g+(to-.5)*.12;`,
-  cloth: `vec2 q=abs(iN.y)>.6?iW.xz:abs(iN.x)>abs(iN.z)?iW.zy:iW.xy; float near=smoothstep(5.,.8,length(vViewPosition)); float wv=sin(q.x*1150.)*sin(q.y*1150.); diffuseColor.rgb*=(.86+.24*n1)*(1.+near*.13*wv)*(.92+.16*tx(q*2.7).b);`,
+  cloth: `vec2 q=abs(iN.y)>.6?iW.xz:abs(iN.x)>abs(iN.z)?iW.zy:iW.xy; float near=smoothstep(5.,.8,length(vViewPosition)); near*=1.-smoothstep(.5,1.8,max(length(dFdx(q)),length(dFdy(q)))*1150.); float wv=sin(q.x*1150.)*sin(q.y*1150.); diffuseColor.rgb*=(.86+.24*n1)*(1.+near*.13*wv)*(.92+.16*tx(q*2.7).b);`,
   none: '',
 };
 let U;

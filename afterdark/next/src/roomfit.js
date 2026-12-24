@@ -1,6 +1,7 @@
 // The small fixed things that make a room look built: skirting, cornices, switches, vents, frames, shelves.
 import * as THREE from 'three';
 import { place, rng } from './build.js';
+import { bedroom } from './linen.js';
 
 const TAU = Math.PI * 2, BOOKS = [0x7a2e22, 0x1f3f52, 0xd9b98a, 0x35606a, 0x8a4a22, 0xe8e0d0, 0x2f5a3c, 0x40302c];
 /** a flat picture on a wall. `d`: 'e' hangs on a wall at low x and faces +x, 'w' faces -x, 'n' faces -z */
@@ -37,7 +38,7 @@ export function fitOut(b, r) {
   b.cyl('plain', (x0 + x1) / 2 + .8, H - .035, (z0 + z1) / 2 + .5, .055, .062, .035, 18, 0xf6f5f0);
   if (!home) for (const f of [.27, .73]) { const X = x0 + (x1 - x0) * .5, Z = z0 + (z1 - z0) * f; b.box('plain', X - .29, X + .29, H - .012, H, Z - .29, Z + .29, 0xf2f1ec, 't'); for (let i = 0; i < 4; i++) { const q = .24 - i * .06; b.box('plain', X - q, X + q, H - .0145 - i * .002, H - .012, Z - q, Z + q, i % 2 ? 0x3a3c3e : 0xe8e6e0, 't'); } }
   if (home) {
-    split(b, x0 + .001, 2.55, z0 + 2.4, Math.PI / 2); split(b, x1 - .001, 2.55, z0 + 6.4, -Math.PI / 2); shelfOf(b, x0 + .001, 1.62, z0 + 3.4, Math.PI / 2, 1.3, 5); shelfOf(b, x0 + .001, 1.98, z0 + 3.3, Math.PI / 2, 1.0, 9); clock(b, x0 + 4.55, 2.1, z1 - .002, Math.PI);
+    bedroom(b, x0, z0, framed); split(b, x0 + .001, 2.55, z0 + 2.4, Math.PI / 2); split(b, x1 - .001, 2.55, z0 + 6.4, -Math.PI / 2); shelfOf(b, x0 + .001, 1.62, z0 + 3.4, Math.PI / 2, 1.3, 5); shelfOf(b, x0 + .001, 1.98, z0 + 3.3, Math.PI / 2, 1.0, 9); clock(b, x0 + 4.55, 2.1, z1 - .002, Math.PI);
     framed(b, x0 + 9.99, 1.62, z0 + 2.3, 1.1, .75, 'w', 0); framed(b, x0 + 9.99, 1.68, z0 + 3.35, .5, .66, 'w', 1); framed(b, x0 + 5.3, 1.6, z1 - .002, .62, .86, 'n', 2); framed(b, x0 + 6.5, 1.6, z0 + 4.298, .6, .8, 'n', 2); framed(b, x0 + 9.2, 1.62, z0 + 4.298, .9, .62, 'n', 0);
     for (const [px, pz, d] of [[7.05, 4.299, 'n'], [5.898, 8.4, 'w']]) plate(b, x0 + px, d === 'n' ? 1.18 : .32, z0 + pz, d, d === 'n');
     { const X = q => x0 + q, Z = q => z0 + q, wd = 0x7a4c2c, cy = (m, x, y, z, a, c, h, col, n = 14) => b.cyl(m, X(x), y, Z(z), a, c, h, n, col);

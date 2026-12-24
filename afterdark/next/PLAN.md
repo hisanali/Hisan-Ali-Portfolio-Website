@@ -45,7 +45,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Pedestrians | yes | part | now jog, sit on the beach, keep shops and work; eighteen faces, eight outfits, two kinds of headwear and differing build, skin and cloth, mixed so a double close by is rare (8 of 459 pairs within 12 m in the test); the scarf and sleeves can still crease oddly |
 | SUV and cockpit | yes | part | badges and plates now sit on the body. The two door mirrors and the centre mirror now show the street behind. Still wrong: bolts overlap the plate border, small glitch at one thumb |
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
-| Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; the steering wheel turns with the front wheels. Still wrong: their own mirrors do not reflect |
+| Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; the steering wheel turns with the front wheels. Their door mirrors show sky, houses and road, drawn rather than the real street behind |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
 | Old Town | yes | part | shells, no interiors; heaviest area to draw |
 | The Villas | yes | part | gardens now planted; seen by day and dusk only |
@@ -112,7 +112,7 @@ No map change. Fixed in what already exists:
 - Cafe: tables, chairs and parasols outside; no balcony across the sign. Air-conditioning units no longer sit on window glass.
 - Desert and mountain: bent grass tussocks that grow in drifts, finer tree leaves that cast shadows (full setting), clearer gravel. Runway shoulders. Gull wings.
 
-Still to do: the overhead console has sharp slits when looking straight up; the mirrors of traffic cars do not reflect; steep dark cliffs shimmer slightly; the bedroom is plain; some men have a heavy belly.
+Still to do: the overhead console has sharp slits when looking straight up; some men have a heavy belly.
 
 ## Shops, fifth round (24 December 2026)
 
@@ -138,6 +138,18 @@ No map change. Buildings keep their places and sizes.
 - Fixed on the way: anything placed after a rug was lifted off the floor by the rug's own height.
 
 Still to do: you can look into the halls and shops but not walk in; the five kinds of wall and three kinds of door do come round again among 36 towers.
+
+## Bedroom, barbers, mirrors and cliffs, seventh round (24 December 2026)
+
+No map change.
+
+- Bedroom: a slept-in bed with a thrown-back quilt, throw and pillows; bedside table, wardrobe left ajar with clothes in it, chair with clothes over it, basket, rug, slippers, wall hanging, pictures and a dishdasha on its peg.
+- Barbers: every one of the eleven is fitted differently. Four styles of mirror, chairs at different angles and heights, one leant back or with a cape over it, hair on the floor, a bench, odd chairs or a settee to wait on, and in wide shops a basin, a trolley and a table or mirror stand in the middle.
+- Traffic: the door mirrors of all seven kinds reflect a street.
+- Cliffs: fine detail fades out before it is smaller than a pixel. Flicker from a moving camera fell by about a quarter to two fifths in five views.
+- Found on the way: boulders beside the mountain road hung off the steep slopes. They now follow the rock that is drawn.
+
+Still to do: traffic mirrors do not show the actual cars behind; cliffs still flicker a little.
 
 ## Actual drives (24 December 2026)
 
