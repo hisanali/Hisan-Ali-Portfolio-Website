@@ -53,3 +53,5 @@ body.flight-riding .airport-view, body.airport-watching .airport-view { bottom: 
 body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; }
 /* Inside the railway tunnel. */
 .vl-veil { position: fixed; inset: 0; background: radial-gradient(circle at 50% 46%, #221c18 0, #0d0b0a 62%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+/* On a small screen an open sheet has the whole width to itself. */
+@media (max-width: 900px) { body:has(.sheet.on) :is(.vl-place, .vl-guide, .vl-modes, .vl-toast) { visibility: hidden; } }
