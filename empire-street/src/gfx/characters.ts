@@ -523,6 +523,11 @@ const root = new THREE.Matrix4();
 const bikeEuler=new THREE.Euler(0,0,0,'YXZ');
 const gradeRotation=new THREE.Quaternion();
 const gradeAxis=new THREE.Vector3(0,0,1);
+/** A hilly map tilts bicycles to its own ground. Unset, the original ridge is used. */
+export const worldTilt: { at?: (x: number, z: number, ry: number, out: THREE.Quaternion) => THREE.Quaternion } = {};
+const roadTilt = (x: number, z: number, ry: number) => worldTilt.at
+  ? worldTilt.at(x, z, ry, gradeRotation) : gradeRotation.setFromAxisAngle(gradeAxis, ridgeSlope(x, z));
+const hillEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const carEuler = new THREE.Euler(0,0,0,'ZXY');
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
@@ -605,6 +610,8 @@ export interface Pose {
   carSeat?: 'driver' | 'guest';
   carSlot?:number;
   carSlope?:number;
+  /** Nose-up angle on a hilly map; `carSlope` is then the roll. */
+  carPitch?: number;
   wheelAngle?:number;
   riding?: boolean;
   pedal?: number;
@@ -626,6 +633,14 @@ export class CharacterRenderer {
 
   constructor(private scene: THREE.Scene, private capacity = 128, private material = MAT.instancedVC) {}
 
+  /** Shapes built ahead of time; each is handed over to its batch when somebody first wears it. */
+  private ready = new Map<PartName, THREE.BufferGeometry>();
+
+  /** Builds every shape people wear while the world loads: a detailed head of hair takes a tenth of a second, which would show as a stutter on the street. */
+  prepare() {
+    for (const { name } of PARTS) if (!isWoodlandPart(name) && !this.meshes.has(name)) this.ready.set(name, partGeometry(name));
+  }
+
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
@@ -633,7 +648,9 @@ export class CharacterRenderer {
     const fabric=['courierJacket','wildHair','wildCoat','wildPack','wildSleeve','wildCuff','wrap','coat','pleats','pinafore','torso','knit','overshirt','hoodie','bag','cap','armU','armL','legU','legL','apron','skirt','beanie'].includes(name);
     const weave=name==='legU'||name==='legL'?'kitThigh':'kitJacket';
     const finish=name==='castHead'?castMaterial():isKit(name)?kitMaterial(name):this.material===MAT.instancedVC && (face||fabric)?(face?puppetFinish(name):kitMaterial(weave)):this.material;
-    const mesh = new THREE.InstancedMesh(partGeometry(name), name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
+    const shape = this.ready.get(name) ?? partGeometry(name);
+    this.ready.delete(name);
+    const mesh = new THREE.InstancedMesh(shape, name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
     if(name==='castHead')mesh.geometry.setAttribute('emotion',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*4),4).setUsage(THREE.DynamicDrawUsage));
     if(name==='castHead')mesh.geometry.setAttribute('portrait',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*3),3).setUsage(THREE.DynamicDrawUsage));
     if (name === 'bikeLamp') {
@@ -689,7 +706,7 @@ export class CharacterRenderer {
     // Orient the entire rig in road space, including the pedals and rider.
     // The world grade comes before heading and local steering lean.
     q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
-    q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x,z)));
+    q.premultiply(roadTilt(x,z,ry));
     root.compose(p.set(x,y,z),q,s.set(sc,sc,sc));
     this.add('bicycle', 0xffffff, root);
     xform(joint, root, 0, REAR_LAMP.y, REAR_LAMP.z, 0, 0, 0);
@@ -746,7 +763,7 @@ export class CharacterRenderer {
     if(pose.carSeat){
       // Transform seats in the same order as the car, including the ridge incline.
       const slot=pose.carSlot??0;
-      root.compose(p.set(x,y,z),q.setFromEuler(carEuler.set(0,ry,pose.carSlope??0)),s.set(1,1,1));
+      root.compose(p.set(x,y,z),q.setFromEuler(pose.carPitch===undefined?carEuler.set(0,ry,pose.carSlope??0):hillEuler.set(-pose.carPitch,ry,pose.carSlope??0)),s.set(1,1,1));
       xform(root,root,slot%2?cabin.side:-cabin.side,cabin.hip-HIP*sc,seatZ(slot),0,0,0);
       root.scale(s.set(sc,sc,sc));
     } else if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
@@ -754,7 +771,7 @@ export class CharacterRenderer {
 
     if(pose.passenger){
       q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
-      q.premultiply(gradeRotation.setFromAxisAngle(gradeAxis,ridgeSlope(x,z)));
+      q.premultiply(roadTilt(x,z,ry));
       root.compose(p.set(x,y,z),q,s.set(sc,sc,sc));
     }
     if (pose.water === 'swim') {
@@ -1172,7 +1189,6 @@ export class CharacterRenderer {
         this.add('paw', 0xca8142, joint);
         p.set(0, -.211, .014).applyMatrix4(lower);
         leash.set(0, .15, .16).applyMatrix4(pup).sub(p);
-        p.addScaledVector(leash, .5);
         s.set(1, leash.length(), 1);
         joint.compose(p, q.setFromUnitVectors(upAxis, leash.normalize()), s);
         this.add('lead', 0x613839, joint);

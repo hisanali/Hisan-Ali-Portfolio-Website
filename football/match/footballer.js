@@ -87,9 +87,9 @@ export class Footballer extends Player {
       const travel = t < T ? tx * Math.pow(clamp(t / T, 0, 1), 1.5) : tx + (tx / T) * 0.5 * (1 - Math.exp(-(t - T) * 3)); const hx = Math.cos(A.h) * sg, hz = -Math.sin(A.h) * sg; this.p.x = A.x + hx * travel + Math.sin(A.h) * 0.25 * smooth(0, T, t); this.p.z = A.z + hz * travel + Math.cos(A.h) * 0.25 * smooth(0, T, t);
       this.key([[Math.max(0.05, g0 * 0.8), 'crouch', 0.72, [6, 0, -10 * sg]], [T, 'dive', cy, [0, 0, -ph * sg]], [dn, 'dive', 0.17, [0, 0, -88 * sg]], [dn + 0.35, 'tuck', 0.2, [6, 0, -84 * sg]], [dn + 0.75, 'kneel', 0.5, [10, 0, -8 * sg]], [end, 'crouch', 0.78, [6, 0, 0]]], t);
     } else if (A.type === 'slide') {
-      end = 1.65; const v = 6.2 * Math.exp(-2.6 * t) * (t < 0.95 ? 1 : 0); this.p.x += Math.sin(A.h) * v * dt; this.p.z += Math.cos(A.h) * v * dt; this.key([[0.2, 'slide', 0.42, [-38, 0, 10]], [0.32, 'slide', 0.17, [-52, 0, 14]], [0.95, 'slide', 0.16, [-50, 0, 14]], [1.35, 'kneel', 0.5, [6, 0, 0]], [end, 'crouch', 0.8, [8, 0, 0]]], t);
+      end = 1.35; const v = A.v0 * Math.exp(-2.5 * t) * (t < 0.8 ? 1 : 0); this.p.x += Math.sin(A.h) * v * dt; this.p.z += Math.cos(A.h) * v * dt; this.key([[0.2, 'slide', 0.42, [-38, 0, 10]], [0.32, 'slide', 0.17, [-52, 0, 14]], [0.72, 'slide', 0.16, [-50, 0, 14]], [1.06, 'kneel', 0.5, [6, 0, 0]], [end, 'crouch', 0.8, [8, 0, 0]]], t);
     } else if (A.type === 'fall') {
-      const lie = A.long ? 1.8 : 0.75; end = lie + 0.95; const k = Math.exp(-2.4 * t); this.p.x += A.vx * k * dt; this.p.z += A.vz * k * dt; this.key([[0.22, 'fall', 0.62, [42, 0, 6]], [0.42, 'fall', 0.17, [80, 0, 10]], [lie, 'fall', 0.16, [82, 0, 12]], [lie + 0.5, 'kneel', 0.5, [14, 0, 0]], [end, 'crouch', 0.8, [8, 0, 0]]], t);
+      const lie = A.long ? 1.8 : A.brief ? 0.5 : 0.75; end = lie + 0.95; const k = Math.exp(-2.4 * t); this.p.x += A.vx * k * dt; this.p.z += A.vz * k * dt; this.key([[0.22, 'fall', 0.62, [42, 0, 6]], [0.42, 'fall', 0.17, [80, 0, 10]], [lie, 'fall', 0.16, [82, 0, 12]], [lie + 0.5, 'kneel', 0.5, [14, 0, 0]], [end, 'crouch', 0.8, [8, 0, 0]]], t);
     } else if (A.type === 'scoop') {
       end = 1.15; const k = Math.exp(-6 * t); this.p.x += A.vx * k * dt; this.p.z += A.vz * k * dt; this.key([[0.2, 'scoop', 0.52, [16, 0, 0]], [0.62, 'scoop', 0.5, [16, 0, 0]], [end, 'crouch', 0.84, [4, 0, 0]]], t);
     } else if (A.type === 'jump') { // A.T: time of contact, A.rise: height gained
@@ -108,7 +108,7 @@ export class Footballer extends Player {
   }
   // Meet a ball that arrives with pace: put the nearer foot to it.
   aimFoot(S, f, dt) {
-    const T = this.trapF; if (T && T.s === S && !this.kick) { const b = this.ball; a1.set(b.p.x - this.p.x, 0, b.p.z - this.p.z); const l = a1.length() || 1; a1.multiplyScalar(1 / l); a2.set(b.p.x - a1.x * (BR + 0.075), clamp(b.p.y - 0.04, 0.068, 0.45), b.p.z - a1.z * (BR + 0.075)).sub(f.out); const m = a2.length(); if (m > 0.42) a2.multiplyScalar(0.42 / m); f.aimOff.copy(a2).multiplyScalar(T.w); f.out.add(f.aimOff); f.aimW = 1; if (f.lock) { f.lock = false; } return; }
+    const T = this.trapF; if (T && T.s === S && !this.kick) { const b = this.ball; a1.set(b.p.x - this.p.x, 0, b.p.z - this.p.z); const l = a1.length() || 1; a1.multiplyScalar(1 / l); a2.set(b.p.x - a1.x * (BR + 0.075), clamp(b.p.y - 0.04, 0.068, 0.45), b.p.z - a1.z * (BR + 0.075)).sub(f.out); const m = a2.length(); const rc = T.r || 0.42; if (m > rc) a2.multiplyScalar(rc / m); f.aimOff.copy(a2).multiplyScalar(T.w); f.out.add(f.aimOff); f.aimW = 1; if (f.lock) { f.lock = false; } return; }
     super.aimFoot(S, f, dt);
   }
 }

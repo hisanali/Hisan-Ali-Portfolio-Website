@@ -71,7 +71,7 @@ export class Weather {
     const n = this.now, s = shared; this.sun.color.copy(n.sun); this.sun.intensity = n.power; this.hemi.color.copy(n.sky); this.hemi.groundColor.copy(n.earth); this.hemi.intensity = n.fill; this.scene.environmentIntensity = n.env;
     this.scene.background.copy(n.haze); this.scene.fog.color.copy(n.haze); SUN.set(...n.dir).normalize(); s.uRain.value = n.rain; s.uSoak.value = this.wet; s.uMist.value = n.mist * (this.top ? .3 : 1);
     this.uniforms.uTint.value.set(.82, .9, .9).lerp(n.sky, .3); const few = this.fall * (this.calm ? .3 : 1);
-    this.streaks.geometry.instanceCount = 1500 * few | 0; this.splashes.geometry.instanceCount = 460 * few | 0; this.streaks.visible = n.rain > 0 || this.wet > .12; this.splashes.visible = n.rain > 0;
+    this.streaks.geometry.instanceCount = 1500 * few | 0; this.splashes.geometry.instanceCount = 460 * few | 0; this.streaks.visible = !this.sunken && (n.rain > 0 || this.wet > .12); this.splashes.visible = !this.sunken && n.rain > 0;
     this.glow.value = smooth(.45, 1, n.dusk); this.fireflies.visible = this.glow.value > 0 && !this.top;
   }
 }

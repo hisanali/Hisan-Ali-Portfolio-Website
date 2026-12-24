@@ -1,39 +1,40 @@
 <!doctype html>
 <html lang="en">
-<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager -->
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Penalty Shootout 3D — Free Football Game | Hisan Ali</title>
-  <meta name="description" content="Play a 3D penalty shootout at Riverside Stadium. Place shots, dive for saves and practise your finishing with touch or keyboard.">
+  <meta name="description" content="Play a 3D penalty shootout under the lights. Aim, curve and chip your kicks, then dive for saves, with mouse, touch or keyboard.">
   <link rel="canonical" href="https://hisanali.com/penalty/">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#071017">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hisanali.com/penalty/">
   <meta property="og:title" content="Penalty Shootout 3D — Free Football Game">
-  <meta property="og:description" content="Play a 3D penalty shootout at Riverside Stadium. Place shots, dive for saves and practise your finishing with touch or keyboard.">
+  <meta property="og:description" content="Play a 3D penalty shootout under the lights. Aim, curve and chip your kicks, then dive for saves, with mouse, touch or keyboard.">
   <meta property="og:image" content="https://hisanali.com/games/thumbs/penalty.webp">
   <meta property="og:site_name" content="Hisan Ali - Digital Marketing Expert">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23fff'/%3E%3Cpath d='M32 22l8 6-3 9h-10l-3-9z' fill='%23111'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="spot.css">
+<link rel="preload" href="assets/players.bin?v=1" as="fetch" crossorigin>
+<link rel="modulepreload" href="penalty.bundle.js?v=1">
+<link rel="stylesheet" href="penalty.css?v=1">
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/penalty/","t":"Penalty","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
-<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><div id="loading" class="loading" role="status"><div class="loading-ball"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-.125em;pointer-events:none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7l5 4-2 5H9l-2-5zM12 2v5M3 9l4 2m10 0 4-2M9 16l-3 4m9-4 3 4"/></svg></div><p>Preparing matchday</p><small id="load-progress">Loading players, pitch &amp; stadium lighting</small><button id="load-retry" hidden>Try again</button></div>
-<canvas id="pitch" aria-label="Riverside penalty area"></canvas>
-<header><a href="/games/">‹ Games</a><button id="audio">Sound on</button><button id="quit" hidden>Menu</button></header>
-<main>
-<section><small>RIVERSIDE　 /　 11 METRES</small>
-<h1>Penalty<br><em>Shootout</em></h1>
+<body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="pitch" tabindex="-1" aria-label="Floodlit penalty area"></canvas>
+<main id="menu">
+<a class="home" href="/games/">‹ Games</a>
+<h1>Penalty <span>The Final Kick</span></h1>
 <p>Five kicks each. Beat the keeper, then take your turn in goal.</p>
-<label>Keeper <select id="level"><option>Easy</option><option>Regular</option><option>Pro</option></select></label>
-<div class="buttons"><button id="play" disabled>Loading pitch…</button><button id="practice" disabled>Practice</button></div>
-<a href="/football/">Full match ↗</a>　<a href="/football/sources.html">Credits</a></section>
+<fieldset><legend>Keeper</legend><label><input type="radio" name="level" value="easy"><span>Easy</span></label><label><input type="radio" name="level" value="regular"><span>Regular</span></label><label><input type="radio" name="level" value="pro"><span>Pro</span></label></fieldset>
+<div id="load" role="status"><span>Opening the ground</span><em><i></i></em></div>
+<button id="start" class="go" disabled>Loading</button>
+<footer><a href="/football/">Full match</a><a href="/football/sources.html">Credits</a></footer>
 </main>
-<article hidden>
-<div id="score"><div><label id="homeName">NOR</label> <b id="home">0</b><span id="red"></span></div><small id="round"></small><div><b id="away">0</b> <label id="awayName">SOL</label><span id="white"></span></div></div>
-<div id="reticle" hidden></div>
-<footer>
-<small id="hint" aria-live="polite"></small>
-<div id="directions"><button data-dir="-1">↖ Left</button><button data-dir="0">↑ Centre</button><button data-dir="1">Right ↗</button></div>
-<div id="result" hidden><strong></strong><button id="replay">↺ Replay</button><button id="next">Next →</button></div>
-</footer></article>
-<script type="module" src="spot.js"></script></body></html>
+<div id="board"><div role="group"><s></s><span>HAR</span><i></i><strong>0</strong></div><div role="group"><s></s><span>CED</span><i></i><strong>0</strong></div></div>
+<div id="aim" hidden><svg viewBox="0 0 88 88"><circle class="track" cx="44" cy="44" r="30"/><circle class="top" cx="44" cy="44" r="30" pathLength="100" transform="rotate(-90 44 44)"/><circle class="fill" cx="44" cy="44" r="30" pathLength="100" transform="rotate(-90 44 44)"/><path class="cross" d="M44 30v6m0 16v6M30 44h6m16 0h6"/><circle class="dot" cx="44" cy="44" r="2.6"/><path class="bend" d="M44 88q26 0 34-14m1 9-1-9-9 1"/><path class="lob" d="M26 8q18-15 36 0"/></svg></div>
+<div id="pads"><button id="chip" aria-pressed="false">Chip</button><button id="kick">Shoot</button></div>
+<div id="call"></div><div id="hint"></div><div id="say" class="sr" aria-live="polite"></div>
+<div id="skip"><b>Replay</b><span>Tap or press any key to skip</span></div>
+<section id="end" class="panel" hidden><small></small><h2></h2><p></p><div class="row"><button id="again" class="go">Rematch</button><button id="leave" class="plain">Menu</button></div></section>
+<section id="hold" class="panel"><h2>Paused</h2><dl><dt>Shoot</dt><dd>Point, hold for power, pull sideways to curve, let go. C or right button chips.</dd><dt>Keys</dt><dd>Arrows aim, Space for power, Q and E curve.</dd><dt>Keep goal</dt><dd>Swipe, click a spot, or use the arrows.</dd></dl><label class="tick"><input type="checkbox" id="replays"> Show replays</label><div class="row"><button id="resume" class="go">Resume</button><button id="quit" class="plain">Leave match</button></div></section>
+<div id="tools"><button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="no" d="m16 9.5 5 5m0-5-5 5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
+<script type="module" src="penalty.bundle.js?v=1"></script></body></html>

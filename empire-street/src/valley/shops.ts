@@ -1,0 +1,344 @@
+// The businesses in the valley: the same shops, prices, staff and progress as on the original
+// street, each on its own plot. Keeps a test save of its own and never touches the live game's.
+
+import * as THREE from 'three';
+import { BUSINESSES } from '../config/businesses';
+import { ECON } from '../config/economy';
+import { HOME_PIECES } from '../config/home';
+import type { UnlockDef } from '../config/types';
+import { rollDaily, rollWeekly } from '../core/daily';
+import { Empire } from '../core/empire';
+import type { Input } from '../core/input';
+import { fillMissions } from '../core/missions';
+import { bus, freshSave, migrate, type SaveData } from '../core/state';
+import { MAT } from '../gfx/builder';
+import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
+import { FloatText, Particles } from '../gfx/fx';
+import { Flights, type ItemPool } from '../gfx/items';
+import { Bubbles } from '../gfx/labels';
+import type { CameraView, Stage } from '../gfx/stage';
+import type { HudHost } from '../ui/hud-core';
+import type { Player } from '../world/actors';
+import { type Ctx, Site } from '../world/site';
+import type { Lot, Lots } from './lots';
+import { Residence } from './residence';
+import { Upstairs } from './upstairs';
+import { HALF } from './access';
+import { overlap, pushOut, solid, type Solid } from './solids';
+
+const KEY = 'empire-valley-shops';
+/** Metres from a shop at which its people get to work, and at which they stop. */
+const LIVE_NEAR = 46, LIVE_LEAVE = 62;
+/** Past this distance from a shop's plot its rooms are not drawn. */
+const ROOMS_NEAR = 42;
+/** Half length and half width of the vehicles that call at the shops. */
+
+/** What the shops need from the valley round them. */
+export interface Surroundings {
+  stage: Stage; input: Input; player: Player; items: ItemPool; chars: CharacterRenderer;
+  /** Cars that are about: the traffic and the player's own. */
+  vehicles(x: number, z: number, r: number): Solid[];
+  /** Road kept free for vehicles pulling out. */
+  claims: Map<object, { since: number; moving: boolean; own?: boolean }>;
+  /** The player's cars, wherever they are parked. */
+  cars(): Solid[];
+  ground(x: number, z: number): number;
+  /** People on scooters out on the roads. */
+  riders(): { x: number; y: number; z: number; rot: number; rider?: Look }[];
+  viewChanged(view: CameraView, zoom: number): void;
+  leaving(): void;
+}
+
+const RIDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: true, hop: 0, riding: true };
+const at = new THREE.Vector3();
+
+export class Shops extends Empire implements HudHost {
+  readonly stage: Stage; readonly input: Input;
+  readonly bubbles: Bubbles;
+  /** Hold the clock and the weather still, for looking at a scene. */
+  /** The timetable's clock. It keeps running while the hour is held still for a picture. */
+  get seconds() { return this.held.clock !== undefined ? this.time : (this.save.day - 1 + this.save.clock) * ECON.day.length; }
+  held: { clock?: number; weather?: SaveData['weather']['kind'] } = {};
+  private vehicles: THREE.Mesh[] = [];
+  private marker: THREE.Mesh; private pointer = document.createElement('div'); private proj = new THREE.Vector3();
+  private blocks: Solid[] = [];
+  readonly home: Residence;
+  /** The floors above the shops near the player. */
+  private readonly floors = new Map<Site, Upstairs>();
+
+  constructor(private around: Surroundings, readonly lots: Lots, floatLayer: HTMLElement, params: URLSearchParams) {
+    super();
+    const { stage, input, player } = around;
+    this.stage = stage; this.input = input; this.player = player;
+    this.save = Shops.load(params);
+    this.seasonOverride = 'summer';
+    this.flights = new Flights(around.items); this.particles = new Particles(stage.scene);
+    this.floats = new FloatText(floatLayer); this.bubbles = new Bubbles(stage.scene);
+    const { settings } = this.save;
+    this.audio.sfxOn = settings.sfx; this.audio.musicOn = settings.music; this.audio.hapticsOn = settings.haptics;
+    this.openGates = this.countGates();
+    const ctx: Ctx = {
+      stage, items: around.items, flights: this.flights, particles: this.particles, floats: this.floats, chars: around.chars, seconds: () => this.seconds, bubbles: this.bubbles,
+      audio: this.audio, save: this.save, player,
+      streetObstacles: [], trafficEntry: x => x, vehicleBlocked: this.vehicleBlocked, trackRoadVehicle: mesh => { this.vehicles.push(mesh); },
+      raining: () => this.wetWeather,
+      ...this.economy(),
+    };
+    this.home = new Residence({
+      stage, input, player, save: this.save, items: around.items, flights: this.flights, particles: this.particles, audio: this.audio,
+      toast: (text, kind) => bus.emit('toast', { text, kind }), cars: () => around.cars(),
+      built: () => {
+        for (const s of this.sites) s.applyUpgrades();
+        this.addXp(5); this.track('home', 1);
+        bus.emit('change'); this.persist();
+      },
+    }, lots.home);
+    for (const lot of lots.all) this.sites.push(new Site(lot.def, ctx, lot));
+    this.pickActive(true);
+    fillMissions(this.save, this.incomeRate);
+    rollDaily(this.save, this.incomeRate, this.today());
+    rollWeekly(this.save, this.incomeRate, this.today());
+    this.checkAchievements(true);
+    const arrow = new THREE.ConeGeometry(0.34, 0.7, 4).rotateX(Math.PI), n = arrow.attributes.position.count, tint = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) tint.set([1, 0.76, 0.12], i * 3);
+    arrow.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+    this.marker = new THREE.Mesh(arrow, MAT.glow);
+    this.marker.visible = false;
+    stage.scene.add(this.marker);
+    this.pointer.className = 'edge-pointer';
+    this.pointer.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l8 10h-5v8H9v-8H4z" fill="currentColor"/></svg>';
+    floatLayer.append(this.pointer);
+    this.computeOffline();
+  }
+
+  // ---- saving ------------------------------------------------------------------------------------
+  private static load(params: URLSearchParams): SaveData {
+    let save: SaveData | undefined;
+    if (!params.has('fresh')) try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (raw) save = migrate(raw); } catch { /* start afresh */ }
+    save ??= freshSave();
+    // For looking round: ?own=all or ?own=bakery,gym opens shops fully fitted out, ?floors=2 adds the
+    // storeys above them, ?home builds the player's house, ?cash=5000 fills the till.
+    if (params.has('home')) for (const p of HOME_PIECES) if (params.get('home') !== 'plot' || p.id === 'plot') save.home.built[p.id] = true;
+    const own = params.get('own'), floors = Math.min(2, Number(params.get('floors')) || 0), cash = Number(params.get('cash'));
+    if (own) for (const def of BUSINESSES) {
+      if (own !== 'all' && !own.split(',').includes(def.id)) continue;
+      const s = save.sites[def.id];
+      s.owned = true; if (floors) s.upgrades.upperFloors = floors;
+      for (const q of [...def.stations, ...def.staff]) if (q.unlock) s.unlocked[q.id] = true;
+      if (def.shell.expand) s.unlocked[def.shell.expand.id] = true;
+      if (own === 'all') save.lifetime = Math.max(save.lifetime, 25e12);
+    }
+    if (cash > 0) save.cash = cash;
+    return save;
+  }
+  persist() {
+    for (const s of this.sites) s.persist();
+    const out = this.player.shopExit ?? this.home.resting ?? this.player;
+    this.save.pos.x = out.x; this.save.pos.z = out.z; this.save.lastSeen = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
+    this.around.leaving();
+  }
+  protected switchTo(save: SaveData) {
+    this.save = save; save.lastSeen = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* storage may be full or blocked */ }
+    this.persist = () => {};
+    location.reload();
+  }
+  resetProgress() {
+    this.persist = () => {};
+    try { localStorage.removeItem(KEY); } catch { /* storage may be blocked */ }
+    location.reload();
+  }
+  offlineCapHours() { return ECON.automation.offlineCapHours + this.home.offlineHours(); }
+  protected override homeMult() { return this.home?.incomeMult() ?? 1; }
+  /** The page was hidden and is back: pay out what the managers made meanwhile. */
+  back() { this.computeOffline(); if (this.offline) bus.emit('offline'); }
+
+  // ---- settings ----------------------------------------------------------------------------------
+  setView(view: CameraView) { this.save.settings.view = view; this.stage.setView(view); this.stage.setZoom(this.stage.zoom, true); this.stage.snapTo(this.player.x, this.player.z); this.around.viewChanged(view, this.stage.zoom); }
+  setZoom(zoom: number) { this.stage.setZoom(zoom); this.save.settings.zoom = this.stage.zoom; this.around.viewChanged(this.save.settings.view, this.stage.zoom); }
+  setQuality(quality: 'auto' | 'low' | 'high') { this.save.settings.quality = quality; this.stage.setQuality(quality); this.persist(); }
+  setTravelSpeed(key: 'bikeSpeed' | 'vehicleSpeed', value: number) { if (value === 60 || value === 80 || value === 100) { this.save.settings[key] = value; this.persist(); } }
+
+  // ---- shops -------------------------------------------------------------------------------------
+  site(id: string) { return this.sites.find(s => s.def.id === id); }
+  /** Metres from a point to the shop's own ground. */
+  private away(s: Site, x: number, z: number) { return Math.max(0, (s.lot as Lot).distance(x, z) - 2); }
+
+  protected onUnlock(site: Site, id: string, def: UnlockDef) {
+    for (const s of this.sites) s.refreshPads();
+    this.pickActive(true);
+    bus.emit('toast', { text: id === '@buy' ? `${site.def.name} is yours!` : `${def.label} unlocked`, kind: 'gold' });
+    this.goalTimer = 0;
+    bus.emit('change');
+    this.persist();
+  }
+  protected override onDistrictOpened() { this.pickActive(true); }
+
+  private pickActive(force = false) {
+    const p = this.player;
+    let best = this.sites[0], near = Infinity;
+    for (const s of this.sites) {
+      if (!s.owned) continue;
+      const d = Math.hypot((s.lot as Lot).x - p.x, (s.lot as Lot).z - p.z) - (s.lot as Lot).r - (s === this.activeSite ? 4 : 0);
+      if (d < near) { near = d; best = s; }
+    }
+    if (force || best !== this.activeSite) {
+      this.activeSite = best;
+      for (const s of this.sites) s.setActive(s === best);
+      bus.emit('change');
+    }
+    for (const s of this.sites) {
+      const d = Math.hypot((s.lot as Lot).x - p.x, (s.lot as Lot).z - p.z) - (s.lot as Lot).r;
+      s.setLive(s.owned && d < (s.live ? LIVE_LEAVE : LIVE_NEAR));
+    }
+  }
+
+  /** What stands in the player's way in and round the shops near a point. */
+  solidsNear(x: number, z: number) {
+    const out = this.blocks; out.length = 0;
+    for (const s of this.sites) {
+      const lot = s.lot as Lot;
+      if (Math.hypot(x - lot.x, z - lot.z) > lot.r + 3) continue;
+      const p = lot.place.toLocal({ x, z });
+      for (const o of s.obstacles) {
+        if (p.x < o.x0 - 1.2 || p.x > o.x1 + 1.2 || p.z < o.z0 - 1.2 || p.z > o.z1 + 1.2) continue;
+        const c = lot.place.toWorld({ x: (o.x0 + o.x1) / 2, z: (o.z0 + o.z1) / 2 });
+        out.push(solid(c.x, c.z, (o.x1 - o.x0) / 2, (o.z1 - o.z0) / 2, lot.place.turn));
+      }
+    }
+    for (const f of this.floors.values()) f.solids(out);
+    out.push(...this.home.solids(x, z));
+    for (const mesh of this.vehicles) { const b = this.box(mesh); if (Math.hypot(b.x - x, b.z - z) < 6) out.push(b); }
+    return out;
+  }
+  /** Look after another yard's vehicle as if it called here: people walk round it and the traffic minds it. */
+  mind(mesh: THREE.Mesh) { this.vehicles.push(mesh); }
+  /** Shop vehicles round a point, for the traffic to mind. */
+  vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r); }
+
+  private box(mesh: THREE.Mesh, x = mesh.position.x, z = mesh.position.z, rot = mesh.rotation.y): Solid {
+    const yard = mesh.parent, half = HALF[mesh.userData.vehicle?.kind === 'car' && mesh.userData.vehicle.pickup ? 'pickup' : mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car;
+    // A yard is a plain turned frame, so its matrix can be worked out without waiting for a render.
+    const c = yard ? Math.cos(yard.rotation.y) : 1, s = yard ? Math.sin(yard.rotation.y) : 0;
+    return solid((yard?.position.x ?? 0) + x * c + z * s, (yard?.position.z ?? 0) - x * s + z * c, half[1], half[0], rot + (yard?.rotation.y ?? 0));
+  }
+  readonly vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number) => {
+    // Once the road has been kept clear for it, a vehicle pulling out squeezes past whoever stopped a little too close.
+    const claim = this.around.claims.get(mesh), tight = !!claim?.moving && claim.since > 5;
+    const half = HALF[mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car, me = solid(x, z, half[1] - (tight ? 0.16 : 0), half[0] - (tight ? 0.1 : 0), rot), gap = tight ? 0 : 0.15;
+    const p = this.player;
+    if (!p.carSeat && pushOut({ x: p.x, z: p.z }, 0.42, me)) return true;
+    const now = this.box(mesh);
+    // Two that have come to touch may still draw apart; otherwise both would stand there for ever.
+    // Nor does anything wait for what is behind it; the one behind keeps its distance.
+    const behind = (o: Solid) => (o.x - x) * Math.sin(rot) + (o.z - z) * Math.cos(rot) < -0.8 * half[0];
+    const met = (o: Solid) => overlap(me, o, gap) && !behind(o) && !(overlap(now, o, gap) && Math.hypot(x - o.x, z - o.z) > Math.hypot(now.x - o.x, now.z - o.z) + 1e-4);
+    for (const o of this.around.vehicles(x, z, 9)) if (met(o)) return true;
+    for (const other of this.vehicles) if (other !== mesh && met(this.box(other))) return true;
+    return false;
+  };
+
+  // ---- upstairs ----------------------------------------------------------------------------------
+  /** The storeys the player is up among, if they are on a shop's stairs or above them. */
+  get above() { for (const f of this.floors.values()) if (f.busy) return f; return undefined; }
+  /** Take a step on the stairs or upstairs. False on the ground. */
+  climb(dt: number) {
+    const on = this.above;
+    if (on) return on.step(dt);
+    for (const f of this.floors.values()) if (f.step(dt)) return true;
+    return false;
+  }
+  /** Open and close upper floors as the player comes and goes. */
+  private tendFloors(dt: number) {
+    const p = this.player;
+    for (const s of this.sites) {
+      const lot = s.lot as Lot, off = Math.hypot(lot.x - p.x, lot.z - p.z) - lot.r;
+      let f = this.floors.get(s);
+      if (f && off > ROOMS_NEAR + 14) { f.dispose(); this.floors.delete(s); continue; }
+      if (!f && off < ROOMS_NEAR && s.owned && s.upgradeLevel('upperFloors') > 0) this.floors.set(s, f = new Upstairs(s, lot, { stage: this.stage, input: this.input, player: p, save: this.save }));
+      f?.tend(dt, this.time);
+    }
+  }
+
+  // ---- each step ---------------------------------------------------------------------------------
+  time = 0;
+  tick(dt: number) {
+    const { save } = this;
+    this.time += dt;
+    this.vehicles = this.vehicles.filter(m => m.parent && m.parent.name !== 'traffic');
+    for (const [m, c] of this.around.claims) if (c.since > 90 || (!c.own && !this.vehicles.includes(m as THREE.Mesh))) this.around.claims.delete(m);
+    this.tickTill(dt);
+    this.tickDay(dt);
+    if (this.held.clock !== undefined) save.clock = this.held.clock;
+    this.pickActive();
+    for (const s of this.sites) s.update(dt, this.time);
+    this.flights.update(dt); this.particles.update(dt);
+    this.tickBins();
+    this.tickBusiness(dt);
+    if (this.held.weather) save.weather.kind = this.held.weather;
+    this.tickRecords(dt);
+    this.homeHint();
+  }
+
+  /** Once the first shop is doing well, the plot across from the park is pointed out. */
+  private homeHint() {
+    if (this.save.flags['@homeHint'] || this.home.has('plot') || this.save.lifetime < 8_000) return;
+    this.save.flags['@homeHint'] = true;
+    bus.emit('toast', { text: 'A plot is for sale on Park Road, across from Central Park: build your own home there', kind: 'blue' });
+  }
+
+  // ---- drawing -----------------------------------------------------------------------------------
+  /** The business whose roof the player is under, if any. */
+  within?: Site;
+  drawBefore(dt: number) {
+    this.within = undefined;
+    const p = this.player, eye = this.stage.camera.position;
+    this.tendFloors(dt);
+    for (const s of this.sites) {
+      const l = s.lot as Lot | undefined;
+      if (!l?.cutaway) continue;
+      const off = Math.hypot(l.x - p.x, l.z - p.z) - l.r;
+      l.settle(Math.min(off, Math.hypot(l.x - eye.x, l.z - eye.z) - l.r) > ROOMS_NEAR);
+      if (off > 30) continue;
+      const e = l.place.toLocal(eye);
+      const storey = this.floors.get(s)?.storey ?? 0, inside = l.cutaway.update(dt, p.carSeat ? { x: 1e5, z: 0 } : l.place.toLocal(p), { x: e.x, y: eye.y - l.floor, z: e.z }, !this.stage.chase, storey);
+      if (inside && storey < 2) this.within = s;
+    }
+    const film = this.save.clock * ECON.day.length;
+    for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 60) s.drawEquipment(this.time, film, false);
+    this.home.tend(dt, film);
+    this.bubbles.begin();
+  }
+  /** Between the character renderer's begin and end. */
+  draw(dt: number) {
+    for (const c of this.around.riders()) this.around.chars.draw(c.x - Math.sin(c.rot) * 0.2, c.y + 0.49, c.z - Math.cos(c.rot) * 0.2, c.rot, c.rider!, RIDING);
+    for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90) s.draw(dt);
+    for (const f of this.floors.values()) f.draw(this.around.chars);
+    if (this.powerSite) { const m = this.powerSite.worldMeter(); this.bubbles.draw(m.x, this.around.ground(m.x, m.z) + 2.25, m.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08); }
+  }
+  drawAfter(dt: number) {
+    const { stage, player: p } = this, goal = p.carSeat ? null : this.goal;
+    this.bubbles.end();
+    this.audio.setEquipment(this.activeSite.equipmentNoise());
+    let off = false;
+    this.marker.visible = !!goal;
+    if (goal) {
+      const y = this.around.ground(goal.x, goal.z);
+      this.marker.position.set(goal.x, y + 2.3 + Math.sin(this.time * 5) * 0.22, goal.z); this.marker.rotation.y = this.time * 2.4;
+      const v = this.proj.set(goal.x, y + 0.5, goal.z), front = at.copy(v).applyMatrix4(stage.camera.matrixWorldInverse).z < 0;
+      v.project(stage.camera);
+      // Behind the camera a point projects the wrong way round.
+      if (!front) { v.x = -v.x; v.y = -Math.abs(v.y) - 1; }
+      // Only point the way once the goal is close: further off the marker and the map do it.
+      off = Math.hypot(goal.x - p.x, goal.z - p.z) < 60 && (!front || Math.abs(v.x) > 0.92 || v.y > 0.78 || v.y < -0.7);
+      if (off) {
+        const px = Math.max(-0.82, Math.min(0.82, v.x)), py = Math.max(-0.52, Math.min(0.66, v.y));
+        this.pointer.style.transform = `translate(-50%, -50%) translate(${((px * 0.5 + 0.5) * stage.width).toFixed(0)}px, ${((-py * 0.5 + 0.5) * stage.height).toFixed(0)}px) rotate(${Math.atan2(v.x - px, v.y - py).toFixed(2)}rad)`;
+      }
+    }
+    this.pointer.style.display = off ? 'block' : 'none';
+    this.floats.update(dt, stage.camera, stage.width, stage.height);
+    bus.emit('frame', dt);
+  }
+}

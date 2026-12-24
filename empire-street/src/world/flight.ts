@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { fleet, AIRLINER, SKYLINE_DOCK, skylineFlight } from '../config/airfield';
 import { formatCash } from '../config/economy';
 import { bus } from '../core/state';
-import type { Game } from '../core/game';
+import type { SaveData } from '../core/state';
+import type { Player } from './actors';
 import { Builder, MAT, disposeObject } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
 import { fitAirliner, planeMesh } from '../gfx/skyline-airliner';
@@ -387,6 +388,22 @@ function shadeOf(colour: number) {
 
 type Phase = 'international' | 'none' | 'seated' | 'out' | 'landing' | 'there' | 'leaving';
 
+/** What a flight needs from the world it leaves from. */
+export interface FlightHost {
+  input: { enabled: boolean; x: number; y: number }; player: Player; audio: { tap(): void };
+  stage: { scene: THREE.Scene; night: number }; save: Pick<SaveData, 'flags'>;
+  spend(n: number): boolean; addCash(n: number, x: number, z: number): void;
+  relocated(x: number, z: number): void;
+  floats: { show(x: number, y: number, z: number, text: string, cls?: string): void };
+  /** Where the plane at the gate is, in the airport's own frame. */
+  airport: { frame: { x: number; y: number; z: number } };
+  room?: { arrivalIndex: number } | null;
+  /** Terminal 2, where the world has one. */
+  international?: { focus: THREE.Vector3; boarding(seconds: number): { index: number; destination: string; takeoff: number } | undefined };
+  /** How far off the islands lie, for a world that is wider than their usual places. */
+  overseas?: { x: number; z: number };
+}
+
 export class HolidayFlight {
   private readonly host=staffLook({shirt:0xf9eed9,pants:0x263643,hat:'tie'},3);
   private readonly vendor=staffLook({shirt:0x146f79,pants:0x374450,hat:'cap',hatColor:0xf5bc54},5);
@@ -441,7 +458,7 @@ export class HolidayFlight {
   private lastT = 0;
   private fading = false;
   private shownRiding = false;
-  constructor(private game: Game, private site: Site, layer: HTMLElement) {
+  constructor(private game: FlightHost, private site: Site, layer: HTMLElement) {
     this.panel.className = 'airport-view flight-view';
     this.panel.hidden = true;
     this.button.type = 'button';
@@ -454,7 +471,7 @@ export class HolidayFlight {
   /** In a seat: the camera follows the aircraft and the player cannot walk. */
   private route?: {index:number; takeoff:number};
   boardInternational(){
-    const g=this.game, route=g.international.boarding(this.seconds);
+    const g=this.game, route=g.international?.boarding(this.seconds);
     if(!route||this.away||this.fading)return false;
     this.route=route;
     this.destination=route.destination;
@@ -463,7 +480,7 @@ export class HolidayFlight {
     p.aboard=true;
     p.sitting=false;
     p.vx=p.vz=0;
-    this.focus.copy(g.international.focus);
+    this.focus.copy(g.international!.focus);
     g.relocated(this.focus.x,this.focus.z);
     g.audio.tap();
     return true;
@@ -472,18 +489,22 @@ export class HolidayFlight {
   get away() { return this.phase !== 'none'; }
   /** Whether the player stands on the island. */
   get ashore() { return this.phase === 'there'; }
+  /** Whether the island is what one sees: from the approach until the plane home has climbed away. */
+  get abroad() { return this.phase === 'landing' || this.phase === 'there' || this.phase === 'leaving'; }
+  /** Do what the button offers, if it offers anything. */
+  act() { const on = !this.panel.hidden && !this.button.hidden && !this.button.disabled; if (on) this.press(); return on; }
   /** The gate at home, where the game reopens if it is closed mid-holiday. */
   exit() { return this.away ? this.gate() : undefined; }
   private gate() {
     if(this.route)return {x:579,z:-4};
-    const dep = this.site.def.departures!;
-    return { x: this.site.x0 + dep.door[0], z: dep.door[1] + 1.25 };
+    const dep = this.site.def.departures!, at = { x: this.site.x0 + dep.door[0], z: dep.door[1] + 1.25 };
+    return this.site.place?.toWorld(at) ?? at;
   }
   fare() { return Math.max(1, Math.round(this.site.fareOf())); }
   /** Standing at the gate, free to board. */
   private atGate() {
-    const p = this.game.player, g = this.gate();
-    return this.site.owned && !p.unavailable && !p.cycling && Math.abs(p.y) < 0.2 && Math.abs(p.x - g.x) < 3.2 && p.z < g.z + 2.6 && p.z > -this.site.depth - 0.2;
+    const p = this.game.player, { place } = this.site, at = place?.toLocal(p) ?? p, { door } = this.site.def.departures!;
+    return this.site.owned && !p.unavailable && !p.cycling && Math.abs(p.y - (place?.floor ?? 0)) < 0.2 && Math.abs(at.x - this.site.x0 - door[0]) < 3.2 && at.z < door[1] + 3.85 && at.z > -this.site.depth - 0.2;
   }
   private atDepartureDesk() {
     const p=this.game.player;
@@ -570,9 +591,10 @@ export class HolidayFlight {
     const flight = skylineFlight(seconds), t = flight.t, f = g.airport.frame;
     if(this.phase==='international' && this.route){
       if(seconds>=this.route.takeoff+23)this.fade(()=>this.land());
-      else this.focus.copy(g.international.focus);
+      else this.focus.copy(g.international!.focus);
     } else if (this.phase === 'seated' || this.phase === 'out') {
-      this.focus.set(this.site.x0 + f.x, f.y + 1.2, f.z);
+      const { place } = this.site, at = { x: this.site.x0 + f.x, z: f.z }, w = place?.toWorld(at) ?? at;
+      this.focus.set(w.x, (place?.floor ?? 0) + f.y + 1.2, w.z);
       if (this.phase === 'seated' && t < this.lastT) this.phase = 'out';
       if (this.phase === 'out' && t >= CLIMB_OUT && t < 30) this.fade(() => this.land());
       // A flight that somehow never climbs out puts the player back at the gate.
@@ -661,9 +683,13 @@ export class HolidayFlight {
       this.fading = false;
     }, 520);
   }
+  private portOf(name: string) {
+    const port = ports[name], far = this.game.overseas;
+    return far ? { ...port, x: port.x + far.x, z: port.z + far.z } : port;
+  }
   private land() {
     const g = this.game, p = g.player, name = this.destination;
-    this.port=ports[name];
+    this.port=this.portOf(name);
     // Game keeps these same obstacle references in the collision lists.
     SOLIDS.forEach(([x0,x1,z0,z1],i)=>{
       const box=this.obstacles[i];
@@ -674,6 +700,7 @@ export class HolidayFlight {
       if (this.isle) { this.isle.removeFromParent(); disposeObject(this.isle); }
       this.isle = buildIsle(name);
       this.isle.name = name;
+      this.isle.position.set(this.port.x, 0, this.port.z);
       this.jet=planeMesh(fleet[name].color);
       this.animateJet=fitAirliner(this.jet,name);
       this.stairs=this.isle.getObjectByName('Mobile stairs');
@@ -723,8 +750,8 @@ export class HolidayFlight {
     p.aboard = false;
     p.x = at.x;
     p.z = at.z;
-    p.y = 0;
-    p.rot = Math.PI;
+    p.y = this.site.place?.floor ?? 0;
+    p.rot = Math.PI + (this.site.place?.turn ?? 0);
     this.route=undefined;
     this.phase = 'none';
     g.relocated(p.x, p.z);

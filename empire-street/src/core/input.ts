@@ -20,8 +20,20 @@ export class Input {
     if(!show)this.reverseTouch=null;
     if(this.reverseButton.hidden===show)this.reverseButton.hidden=!show;
   }
+  private brakeTouch:number|null=null;
+  /** A button that brakes for as long as a finger stays on it. */
+  bindBrake(button:HTMLElement){
+    button.addEventListener('pointerdown',e=>{
+      if(!this.enabled||this.brakeTouch!==null)return;
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      this.brakeTouch=e.pointerId;
+    });
+    for(const kind of ['lostpointercapture','pointerup','pointercancel'] as const)
+      button.addEventListener(kind,e=>{if(this.brakeTouch===e.pointerId)this.brakeTouch=null;});
+  }
   private reset(){
-    this.reverseTouch=null;
+    this.reverseTouch=this.brakeTouch=null;
     this.keys.clear();this.fingers.clear();this.pinch=0;this.release();
     this.x=this.y=0;this.keyboardTravel=false;
   }
@@ -52,7 +64,7 @@ export class Input {
   constructor(private area: HTMLElement) {
     const reverse=this.reverseButton;
     reverse.className='reverse-drive';
-    reverse.textContent='R · Reverse';
+    reverse.textContent=matchMedia('(pointer: coarse)').matches?'Reverse':'R · Reverse';
     reverse.hidden=true;
     reverse.onpointerdown=e=>{
       if(!this.enabled||this.reverseTouch!==null)return;
@@ -246,7 +258,7 @@ export class Input {
       (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('shift'));
   }
 
-  get braking() { return this.enabled && this.keys.has(' '); }
+  get braking() { return this.enabled && (this.brakeTouch !== null || this.keys.has(' ')); }
 
   update() {
     let kx = 0;

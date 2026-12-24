@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WORLD, jungle, shared } from './shading.js';
-import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, limb, mossColor, mossUniforms, streamDistance, streamHalf, streamX } from './terrain.js';
+import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, denDistance, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance } from './terrain.js';
+import { branchShape, choosePerches } from './climb.js';
 import { fbm, noise, random, smooth, TAU, wrap } from './util.js';
 
 export async function loadAssets(base, onProgress = () => {}) {
@@ -31,7 +32,7 @@ export async function loadAssets(base, onProgress = () => {}) {
 class Scatter {
   constructor(geometry, material, reach, shadow = true) { this.geometry = geometry; this.material = material; this.reach = reach; this.shadow = shadow; this.items = []; }
   add(x, y, z, scale, turn, tilt = 0, tiltDir = 0, stretch = 1) {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
+    if (this.open && denDistance(x, z) < 0) return; const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn));
     m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scale, scale * stretch, scale));
     this.items.push({ x, z, m });
@@ -152,12 +153,12 @@ export class Flora {
     const free = (x, z, r) => t.trees.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r) && t.rocks.every((o) => Math.hypot(o.x - x, o.z - z) > o.r * .8 + r * .4);
 
     const fernMat = jungle(new THREE.MeshStandardMaterial({ map: tex.fern_d, normalMap: tex.fern_n, side: THREE.DoubleSide, roughness: .62, alphaTest: .4 }), { tag: 'fern', sway: .035, leaf: .9, cut: true, color: 'diffuseColor.rgb *= vec3(1.15, 1.3, .8);' });
-    const ferns = [0, 1, 2, 3].map((i) => scatter(props[`fern${i}`], fernMat, 33));
+    const ferns = [0, 1, 2, 3].map((i) => scatter(props[`fern${i}`], fernMat, 33)); for (const s of ferns) s.open = true; // nothing tall grows where crocodiles lie
     const leafMat = jungle(new THREE.MeshStandardMaterial({ map: tex.leaves_d, normalMap: tex.leaves_n, side: THREE.DoubleSide, roughness: .42, alphaTest: .45 }), { tag: 'leaves', sway: .03, leaf: 1, cut: true });
     const species = [
       leafPlant(0, 9, rnd, { length: 1.15, width: .92, rise: 1.25, droop: 1.5, stem: 1 }), leafPlant(1, 12, rnd, { length: 1.9, width: .3, rise: .5, droop: 1.7, stem: .4 }),
       leafPlant(2, 10, rnd, { length: 1.05, width: .6, rise: .55, droop: 1.1, stem: .5 }), leafPlant(3, 8, rnd, { length: 1.7, width: .95, rise: 1.7, droop: 1.6, stem: 1.3 })];
-    const leaves = species.map((g) => scatter(g, leafMat, 34));
+    const leaves = species.map((g) => scatter(g, leafMat, 34)); for (const s of leaves) s.open = true;
 
     for (const c of t.cover) {
       for (let i = 0; i < 17; i++) { const a = i * 2.4, d = Math.sqrt(i / 17) * c.r, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; ferns[i % 2].add(x, y(x, z) - .05, z, rnd.range(4, 5.6), rnd() * TAU, rnd() * .12, rnd() * TAU, 1.35); }
@@ -169,17 +170,17 @@ export class Flora {
       let x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (frame) { const k = rnd() * 4 | 0, s = rnd.range(-1, 1); x = k < 2 ? s * (ARENA.x + 4) : (k === 2 ? 1 : -1) * (ARENA.x + e); z = k < 2 ? (k ? 1 : -1) * (ARENA.z + e) : s * (ARENA.z + 4); }
       const out = arenaDistance(x, z), drift = fbm(x * .1 + 11, z * .1, 2);
-      if (out < 1.5 || streamDistance(x, z) < .35 || !free(x, z, .35) || (!frame && drift < .02 && rnd() > .1)) continue;
+      if (out < 1.5 || waterDistance(x, z) < .35 || !free(x, z, .35) || (!frame && drift < .02 && rnd() > .1)) continue;
       const k = rnd(), low = out < 3 ? .62 : 1;
       if (k < .42) ferns[rnd() * 4 | 0].add(x, y(x, z) - .04, z, rnd.range(1.9, 4) * low, rnd() * TAU, rnd() * .2, rnd() * TAU);
       else { const s = k < .62 ? 0 : k < .74 ? 1 : k < .9 ? 2 : 3; leaves[s].add(x, y(x, z) - .04, z, rnd.range(.6, 1.2) * low, rnd() * TAU, rnd() * .15, rnd() * TAU); }
     }
     // Small seedlings inside the clearing: detail without hiding the snake or its prey.
-    for (let i = 0; i < 90; i++) { const x = rnd.range(-ARENA.x, ARENA.x), z = rnd.range(-ARENA.z, ARENA.z); if (arenaDistance(x, z) > -.8 || streamDistance(x, z) < .3) continue; if (i % 3) ferns[2 + i % 2].add(x, y(x, z) - .03, z, rnd.range(.7, 1.35), rnd() * TAU, 0, 0, .8); else leaves[2].add(x, y(x, z) - .02, z, rnd.range(.22, .4), rnd() * TAU); }
+    for (let i = 0; i < 90; i++) { const x = rnd.range(-ARENA.x, ARENA.x), z = rnd.range(-ARENA.z, ARENA.z); if (arenaDistance(x, z) > -.8 || waterDistance(x, z) < .3) continue; if (i % 3) ferns[2 + i % 2].add(x, y(x, z) - .03, z, rnd.range(.7, 1.35), rnd() * TAU, 0, 0, .8); else leaves[2].add(x, y(x, z) - .02, z, rnd.range(.22, .4), rnd() * TAU); }
 
     const litterMat = jungle(new THREE.MeshLambertMaterial({ map: tex.litter, side: THREE.DoubleSide, alphaTest: .4 }), { tag: 'litter', sway: 0, color: 'diffuseColor.rgb *= 1.15;',
-      // Fallen leaves are nudged aside and tipped up as the body slides by.
-      vertex: /* glsl */`{ vec3 o = instanceMatrix[3].xyz; vec4 t = texture2D(uTrail, o.xz / ${WORLD.toFixed(1)} + .5); vec2 d = t.rg * 2. - 1.; vec3 r = mat3(instanceMatrix) * transformed; float b = t.b * t.b; vec3 m = vec3(d.x * b * .22, b * max(0., .5 * length(r.xz) - dot(r.xz, d)) * .55, d.y * b * .22); float s = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); transformed += transpose(mat3(instanceMatrix)) * m / s; }` });
+      // Fallen leaves are nudged aside and tipped up as the body slides by; what lies under it is pressed flat.
+      vertex: /* glsl */`{ vec3 o = instanceMatrix[3].xyz; vec4 t = texture2D(uTrail, o.xz / ${WORLD.toFixed(1)} + .5); vec2 d = t.rg * 2. - 1.; vec3 r = mat3(instanceMatrix) * transformed; float b = t.b * t.b, e = b * (1. - smoothstep(.3, .7, t.b)); vec3 m = vec3(d.x * b * .22, e * max(0., .5 * length(r.xz) - dot(r.xz, d)) * .55, d.y * b * .22); m.y -= max(0., r.y - .012) * smoothstep(.02, .24, t.b); float s = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); transformed += transpose(mat3(instanceMatrix)) * m / s; }` });
     this.litter = { material: litterMat, shapes: [] };
     for (let v = 0; v < 4; v++) {
       const g = new THREE.PlaneGeometry(1, 1, 3, 3), p = g.attributes.position, u = g.attributes.uv; g.rotateX(-Math.PI / 2);
@@ -188,7 +189,7 @@ export class Flora {
       this.litter.shapes.push(g); const s = scatter(g, litterMat, 24, false);
       for (let i = 0; i < 1000; i++) {
         const near = i < 200, x = near ? rnd.range(-ARENA.x - 2, ARENA.x + 2) : rnd.range(-RANGE, RANGE), z = near ? rnd.range(-ARENA.z - 2, ARENA.z + 2) : rnd.range(-RANGE, RANGE);
-        if (streamDistance(x, z) < .3) continue;
+        if (waterDistance(x, z) < .3) continue;
         s.add(x, t.height(x, z) + .015, z, rnd.range(.24, .6), rnd() * TAU, rnd() * .3, rnd() * TAU);
       }
     }
@@ -200,15 +201,17 @@ export class Flora {
     const log = scatter(props.log, wood('log'), 46), stump = scatter(props.stump, wood('stump'), 46);
     for (const l of t.logs) { const m = (l.stump ? props.stump : props.log).userData, s = l.stump ? 2.6 / Math.max(m.hi[0] - m.lo[0], .1) : l.scale; (l.stump ? stump : log).add(l.x, y(l.x, l.z) - m.lo[1] * s - .12, l.z, s, l.turn); }
 
-    const bark = barkMaterial(tex), trunks = [trunk(4), trunk(9), trunk(15)].map((g) => scatter(g, bark, 60));
+    const bark = barkMaterial(tex), stems = [trunk(4), trunk(9), trunk(15)], trunks = stems.map((g) => scatter(g, bark, 60)); t.perches = choosePerches(t, stems);
     const crownMat = jungle(new THREE.MeshStandardMaterial({ map: tex.leafbranch, side: THREE.DoubleSide, alphaTest: .45, roughness: .55 }), { tag: 'crown', sway: .006, leaf: 1, cut: true, color: 'diffuseColor.rgb *= vec3(.4, .6, .26);' });
     const crown = scatter(cards(34, 5.4, 9, 8), crownMat, 60, false), low = scatter(cards(5, 2.6, 1.6, 31), crownMat, 44);
     for (const o of t.trees) {
       trunks[o.kind].add(o.x, y(o.x, o.z), o.z, o.r, o.turn, 0, 0, o.tall / Math.max(.8, o.r * .8)); trunks[o.kind].keep = true;
       crown.add(o.x, 17 + rnd() * 3, o.z, rnd.range(.9, 1.3), rnd() * TAU);
-      if (rnd() < .5) low.add(o.x + rnd.range(-.4, .4), rnd.range(2.5, 6), o.z + rnd.range(-.4, .4), rnd.range(.7, 1.1), rnd() * TAU);
+      if (rnd() < .5) { const spray = [o.x + rnd.range(-.4, .4), rnd.range(2.5, 6), o.z + rnd.range(-.4, .4), rnd.range(.7, 1.1), rnd() * TAU]; if (!t.perches.some((p) => p.o === o)) low.add(...spray); }
     }
     t.solidify([log, stump, ...rocks, ...trunks].flatMap((s) => s.items.map((o) => ({ geometry: s.geometry, matrix: o.m, low: o.low }))));
+    // The low branches pythons climb to, with a spray of leaves at the tip.
+    for (const p of t.perches) { const m = new THREE.Mesh(branchShape(p), barkMaterial(tex, '.2', true, 'vine')); m.castShadow = m.receiveShadow = true; scene.add(m); const e = p.at(8), f = p.at(7.3); low.add(e.x, e.y - .1, e.z, .62, p.a); low.add(f.x, f.y + .1, f.z, .42, p.a + 2); low.keep = true; }
     this.crown = crown; [log, stump, crown, ...rocks].forEach((s) => { s.keep = true; });
 
     // Lianas slung between neighbouring trunks.

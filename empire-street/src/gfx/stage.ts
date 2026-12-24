@@ -75,7 +75,7 @@ const SUN_P = new THREE.Vector3();
 export class Stage {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
-  private sky = skyDome(new THREE.Color());
+  readonly sky = skyDome(new THREE.Color());
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
@@ -168,6 +168,8 @@ export class Stage {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.coarse = coarse;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // Reading every shader's log back holds up the first picture; only the development build needs it.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.ratio = Math.min(this.maxRatio, coarse ? 1.5 : 2);
     this.renderer.setPixelRatio(this.ratio);
@@ -350,7 +352,10 @@ export class Stage {
     // Follow the road surface at the framing point without pitching the camera.
     // Ignore abrupt drops beyond the guardrails and retain the rider's ground offset.
     let rise=0;
-    if(x < -80 && z < 20){
+    if(this.land){
+      const ground=this.land(x,z), cap=.3*Math.hypot(this.lookX,this.lookZ);
+      rise=THREE.MathUtils.clamp(this.land(this.focus.x,this.focus.z)-ground,-cap,cap);
+    }else if(x < -80 && z < 20){
       const ground=ridgeHeight(x,z);
       const cap=.22*Math.hypot(this.lookX,this.lookZ);
       const weight=(1-THREE.MathUtils.smoothstep(Math.abs(y-ground),.4,1.5))
@@ -397,10 +402,12 @@ export class Stage {
     if(!this.kitPreview)this.kitBlend=Math.max(0,this.kitBlend-dt*1.75);
     const mix=THREE.MathUtils.smoothstep(this.kitBlend,0,1);
     const fov=THREE.MathUtils.lerp((cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6,cam.aspect<1?54:46,mix);
-    if (first || cam.fov !== fov) {
+    if (this.land) this.vista = THREE.MathUtils.smoothstep(y, 18, 50);
+    if (first || cam.fov !== fov || Math.abs(this.vista - this.vistaSet) > .02) {
+      this.vistaSet = this.vista;
       cam.fov = fov;
       cam.near = .14;
-      cam.far = 125;
+      cam.far = this.land ? 620 + 640 * this.vista : 125;
       cam.updateProjectionMatrix();
       this.clearNear=31; this.clearFar=63;
       this.trafficViewRadius = 72;
@@ -457,13 +464,16 @@ export class Stage {
 
     const portrait=import.meta.env.DEV&&this.castCloseup;
     const distance=THREE.MathUtils.lerp(flat,portrait?(cam.aspect<1?1.55:1.22):2.8,mix);
-    const onDeck=THREE.MathUtils.smoothstep(-z,212,219)*(1-THREE.MathUtils.smoothstep(Math.abs(x+426),9,14));
-    const grade=tracking&&!this.manualLook&&z< -44&&x< -210?Math.tan(ridgeSlope(x,z))*sx:0;
+    const onDeck=this.land?0:THREE.MathUtils.smoothstep(-z,212,219)*(1-THREE.MathUtils.smoothstep(Math.abs(x+426),9,14));
+    const grade=!tracking||this.manualLook?0:this.land?THREE.MathUtils.clamp((this.land(x+sx*3,z+sz*3)-this.land(x-sx*3,z-sz*3))/6,-.3,.3)
+      :z< -44&&x< -210?Math.tan(ridgeSlope(x,z))*sx:0;
     this.passPitch=THREE.MathUtils.damp(this.passPitch,grade,6,dt);
     const height=THREE.MathUtils.lerp(lift,portrait?1.49:1.32,mix)+onDeck*.85+distance*this.passPitch*.72;
     const target=THREE.MathUtils.lerp(aim,portrait?1.38:.92,mix)-ahead*this.passPitch*.72;
     const lead=ahead*(1-mix);
     cam.position.set(this.focus.x+sx*distance,this.focusY+height,this.focus.z+sz*distance);
+    // On a hillside, ride over the bank behind instead of looking through it.
+    if(this.land)cam.position.y=Math.max(cam.position.y,this.land(cam.position.x,cam.position.z)+.75);
     this.pitch=Math.atan2(height-target,distance+lead);
     cam.lookAt(this.focus.x-sx*lead,this.focusY+target,this.focus.z-sz*lead);
     this.placeSun();
@@ -472,6 +482,13 @@ export class Stage {
 
   /** How high the point the camera looks at is: the floor the player is standing on. */
   private focusY = 0;
+  /** Ground height of a hilly map. Undefined on the original street, which keeps its own ridge. */
+  /** The same, near enough for a raindrop: it is asked about hundreds of them in every frame. */
+  landing?: (x: number, z: number) => number;
+  land?: (x: number, z: number) => number;
+  /** 0..1: how much further one sees from high ground. */
+  vista = 0;
+  private vistaSet = 0;
 
   follow(x: number, z: number, dt: number, y = 0, area: CameraArea = 'street', windowBearing = 0) {
     if (this.behind) { this.behind=false; this.lastStreetX=NaN; this.place(); }
@@ -574,6 +591,13 @@ export class Stage {
     this.dim += ((on ? 0 : 1) - this.dim) * (1 - Math.exp(-dt * 6));
   }
 
+  /** Under a roof: where no rain falls, and how far the eyes have grown used to the softer light in there. */
+  shelter?: (x: number, z: number) => boolean;
+  private indoors = 0;
+  setShelter(shelter: ((x: number, z: number) => boolean) | undefined, dt: number) {
+    this.shelter = shelter; this.indoors += ((shelter ? 1 : 0) - this.indoors) * (1 - Math.exp(-dt * 3));
+  }
+
   /** Rain streaks (and snowflakes) in a box that follows the camera's focus. */
   private skyBlend=0;
   private springLight=0;
@@ -583,8 +607,8 @@ export class Stage {
     const fog=this.scene.fog as THREE.Fog;
     // Feather the horizon gradually. Leave the play area clear from above.
     const veil=Math.min(1,this.mist+.32*this.wet+.14*this.hot);
-    fog.near=this.behind ? THREE.MathUtils.lerp(18,6,veil) : this.clearNear-12*veil;
-    fog.far=this.behind ? THREE.MathUtils.lerp(68,35,veil) : this.clearFar-44*veil;
+    fog.near=this.behind ? this.land ? THREE.MathUtils.lerp(70+90*this.vista,8,veil) : THREE.MathUtils.lerp(18,6,veil) : this.clearNear-12*veil;
+    fog.far=this.behind ? this.land ? THREE.MathUtils.lerp(430+620*this.vista,70+50*this.vista,veil) : THREE.MathUtils.lerp(68,35,veil) : this.clearFar-44*veil;
     fog.near+=this.springLight*5;
     fog.far+=this.springLight*17;
     setCarShadowLight(SUN_DIR,this.sun.intensity,fog);
@@ -610,11 +634,11 @@ export class Stage {
       const z=this.focus.z+wrap(this.rainSeed[i*3+1]*2*span-this.focus.z);
       const speed=.68+.52*this.rainSeed[i*3];
       const y=this.focusY+16-((this.rainT*speed+this.rainSeed[i*3+2]*16+this.focusY)%16);
-      const floor=this.snow.roofAt(x,z);
+      const floor=this.land?(this.landing??this.land)(x,z):this.snow.roofAt(x,z);
       const length=Math.min(long*speed,Math.max(0,y-floor));
       const distanceSq=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2;
       const fade=THREE.MathUtils.smoothstep(distanceSq,2.25,28)*(1-THREE.MathUtils.smoothstep(y-this.focusY,12,16));
-      const alpha=y<=floor?0:fade*(.45+.55*this.rainSeed[i*3+1]);
+      const alpha=y<=floor||this.shelter?.(x,z)?0:fade*(.45+.55*this.rainSeed[i*3+1]);
       colors.setXYZW(i*2,1,1,1,alpha*.06);
       colors.setXYZW(i*2+1,1,1,1,alpha);
       const j = i * 6;
@@ -691,7 +715,7 @@ export class Stage {
     // shadow footprint stays inside its atlas even at the horizon.
     const east=clock<.27 || clock>.83
       ? -Math.cos(Math.PI*((clock+.17)%1)/.44) : Math.cos(angle);
-    const garden=(1-THREE.MathUtils.smoothstep(Math.hypot(Math.max(0,Math.abs(this.focus.x-6)-33),this.focus.z-90),26,52))
+    const garden=this.land?0:(1-THREE.MathUtils.smoothstep(Math.hypot(Math.max(0,Math.abs(this.focus.x-6)-33),this.focus.z-90),26,52))
       *day*(1-this.cloud)*(1-this.mist)*(1-cover);
     const spring=Math.max(garden,.55*day*(1-this.cloud)*(1-this.mist)*(1-cover));
     this.springLight=spring;
@@ -731,6 +755,11 @@ export class Stage {
       mist.color.lerp(cA.set(0x948da0),spring*.88);
       zenith.lerp(cB.set(0x204480),spring*.87);
       dome.horizon.value.lerp(cA.set(0x7192bd),spring*.85);
+    }
+    if (this.indoors > 0.002) {
+      const k = this.indoors;
+      this.hemi.intensity *= 1 + k * (.2 + .42 * day);
+      this.hemi.color.lerp(cA.set(0xffefd8), .62 * k); this.hemi.groundColor.lerp(cB.set(0xe6cfb4), .6 * k);
     }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }
