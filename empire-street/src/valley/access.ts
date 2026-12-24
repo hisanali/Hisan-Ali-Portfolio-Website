@@ -76,7 +76,9 @@ export class Merge {
       const way = this.traffic.inTheWay(path), mark = way.reduce((n, c) => n + c.x * 3 + c.z, way.length * 1000);
       asked.clear = !this.traffic.cluttered(path, lane.edge, lane.dir);
       asked.stuck = asked.mark !== undefined && Math.abs(mark - asked.mark) < 0.02 ? (asked.stuck ?? 0) + dt : 0; asked.mark = mark;
-      if (asked.stuck > 22 || asked.since > 80) { claims.delete(mesh); this.rests.set(mesh, waited + 7); }
+      // A slow queue may stand longer than that between two moves: the longer the wait so far, the longer it holds on.
+      const long = Math.min(30, waited * 0.4);
+      if (asked.stuck > 22 + long || asked.since > 80 + long) { claims.delete(mesh); this.rests.set(mesh, waited + (waited > 60 ? 3 : 7)); }
     } else {
       const behind = this.yards(path[0].x, path[0].z, 12).length - 1;
       if (waited > Math.max(9 - 2 * Math.min(3, Math.max(0, behind)), this.rests.get(mesh) ?? 0) && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane, own: this.own });

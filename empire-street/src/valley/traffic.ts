@@ -343,7 +343,8 @@ export class Traffic {
       if (Math.hypot(o.x - first.x, o.z - first.z) > 34 && Math.hypot(o.x - last.x, o.z - last.z) > 34) continue;
       if (path.some(q => overlap(q, o.box, 0.2))) return false;
       // Those already turning finish their turn; the rest need the length of road it takes them to stop.
-      const see = o.length + (o.turn ? o.turn.length - o.t + 3 : o.v < 0.2 ? 0.2 : 1 + o.v * o.v / 9);
+      // One standing in its lane waits where it is: it has stopped for this very vehicle, often only just short of it.
+      const see = o.turn ? o.length + o.turn.length - o.t + 3 : o.v < 0.2 ? 0 : o.length + 1 + o.v * o.v / 9;
       for (let d = 1; d < see; d += 1.1) {
         this.spot(o, d, p);
         const box = solid(p.x, p.z, o.box.hw, 0.6, p.rot);
@@ -471,6 +472,8 @@ export class Traffic {
         const h0 = this.spot(car, 0, probe).rot, h1 = this.spot(car, 9, probe).rot, bend = Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)));
         limit = Math.min(limit, Math.max(2.7, e.spec.speed * (1 - 0.62 * Math.min(1, bend / 1.1))));
         car.aim = car.siren ? this.through(car) : 0; car.yielding = false;
+        // Not out past a queue so near its head that somebody already swinging into this road would meet it nose to nose.
+        if (car.siren && left < 24 && car.shift < 0.8 && this.hold.get(car.next.junction)?.some(h => h.car !== car && h.car.turn && h.turn.to.edge === e)) car.aim = 0;
         if (car.goal && !car.errand && car.goal.edge === e && car.goal.dir === car.dir && (car.goal.gate() - car.s) * car.dir < 0) {
           this.newGoal(car);
           if (!this.hold.get(car.next.junction)?.some(h => h.car === car)) car.next = this.choose(car);
@@ -552,7 +555,8 @@ export class Traffic {
       const see = Math.min(17, 5 + car.v * 1.7);
       const kept: Solid[] = [];
       const crossing = !!car.turn || !!this.hold.get(car.next.junction)?.some(h => h.car === car);
-      for (const c of this.claims.values()) if ((going(c) || (!c.moving && !crossing && (c.clear || (c.lane.edge === e && c.lane.dir === car.dir)))) && Math.hypot(c.path[0].x - car.x, c.path[0].z - car.z) < 40 && !c.path.some(q => overlap(q, car.box))) kept.push(...c.path);
+      // Whoever already stands on the piece asked for, or all but touches it, drives on: it is the one being waited for.
+      for (const c of this.claims.values()) if ((going(c) || (!c.moving && !crossing && (c.clear || (c.lane.edge === e && c.lane.dir === car.dir)))) && Math.hypot(c.path[0].x - car.x, c.path[0].z - car.z) < 40 && !c.path.some(q => overlap(q, car.box, c.moving ? 0 : 0.25))) kept.push(...c.path);
       let blocked = false; car.by = undefined;
       // Nose to nose with one, it draws in to the kerb to let them by.
       car.squeeze = (!!car.squeeze || (!!car.yielding && car.waited > 1.5)) && !car.turn && this.cars.some(o => o.edge === e && o.dir !== car.dir && !o.turn && o.shift > 0.4 && Math.abs(o.s - car.s) < 14);

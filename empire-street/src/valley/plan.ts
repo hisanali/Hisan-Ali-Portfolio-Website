@@ -293,10 +293,10 @@ export type LotPlan = { id: string; setback?: number } & (
   { square: string; x: number; z: number; face: number });
 /** The player's own plot, across the road from Central Park. */
 export const HOME_PLOT: LotPlan = { id: 'home', road: 'park-m', at: 32, side: -1 };
-/** Public car parks: in at one end, out at the other, with bays along the back. */
+/** Public car parks: in at one end, out at the other, with bays along the back. The way out has to meet the road short of the next stop line. */
 export type CarParkPlan = Extract<LotPlan, { road: string }> & { name: string; bays: number; style: 'wall' | 'hedge' | 'dune' };
 export const CAR_PARKS: CarParkPlan[] = [
-  { id: 'park-bridge', name: 'Market Bridge car park', road: 'market-d', at: 27, side: -1, bays: 4, style: 'wall' },
+  { id: 'park-bridge', name: 'Market Bridge car park', road: 'market-d', at: 25.4, side: -1, bays: 3, style: 'wall' },
   { id: 'park-green', name: 'Central Park car park', road: 'park-m', at: 40, side: 1, bays: 5, style: 'hedge' },
   { id: 'park-street', name: 'Park Street car park', road: 'parkstreet', at: 54, side: -1, bays: 4, style: 'hedge' },
   { id: 'park-beach', name: 'Palm Beach car park', road: 'corniche-w', at: 46, side: -1, bays: 5, style: 'dune' },
