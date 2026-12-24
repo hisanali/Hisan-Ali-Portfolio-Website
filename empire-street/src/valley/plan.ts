@@ -63,7 +63,7 @@ export const NODES: Record<string, NodePlan> = {
   mill: { x: -90, z: -70, y: 9.2, name: 'Mill Corner' },
   parknorth: { x: 0, z: -84, y: 8.4, name: 'Park North' },
   parkside: { x: 68, z: -68, y: 7.6, name: 'Parkside' },
-  orchard: { x: 130, z: -74, y: 9, name: 'Orchard Cross' },
+  orchard: { x: 130, z: -74, y: 9.2, name: 'Orchard Cross' },
   hillfoot: { x: 190, z: -58, y: 8, name: 'Hillfoot' },
   // The two valley routes and the pass
   fork: { x: -172, z: -118, y: 20.4, name: 'Pine Fork' },
@@ -129,7 +129,7 @@ export const ROADS: RoadPlan[] = [
   { key: 'port-n', name: 'Port Road', kind: 'street', a: 'depot', b: 'link', via: [[178, 64]] },
   { key: 'cargo', name: 'Cargo Road', kind: 'road', a: 'port', b: 'terminal', via: [[224, 140], [240, 88], [232, 52]] },
   { key: 'parkstreet', name: 'Park Street', kind: 'street', a: 'evening', b: 'parkside', via: [[60, 14], [76, -28]] },
-  { key: 'orchard', name: 'Orchard Road', kind: 'street', a: 'station', b: 'orchard', via: [[134, 4], [120, -38]] },
+  { key: 'orchard', name: 'Orchard Road', kind: 'street', a: 'station', b: 'orchard', via: [[131.4, 3], [120, -38]] },
   { key: 'airfield', name: 'Airfield Road', kind: 'street', a: 'link', b: 'hillfoot', via: [[204, -12]] },
   // The valley routes, the pass and the bridge over the falls
   { key: 'west-low', name: 'West Valley Road', kind: 'road', a: 'green', b: 'fork', via: [[-150, -84]] },
@@ -188,11 +188,11 @@ export const PATHS: PathPlan[] = [
   { key: 'forest-e', name: 'Forest Trail', kind: 'trail', a: 'glade', b: { road: 'east-low', near: [120, -102] },
     via: [[-18, -160, 15.6], [14, -140, 14], [54, -122, 13], [90, -112, 13]], bridge: { style: 'foot', reach: 3 } },
   { key: 'falls-a', name: 'Falls Trail', kind: 'trail', a: 'glade', b: 'ford', via: [[-50, -175, 18]] },
-  { key: 'falls-b', name: 'Falls Trail', kind: 'trail', a: 'ford', b: 'basin', via: [[-38, -209, 22.8], [-22, -230, 26], [-11, -243, 28.4]] },
+  { key: 'falls-b', name: 'Falls Trail', kind: 'trail', a: 'ford', b: 'basin', via: [[-38, -209, 23.05], [-22, -230, 26.25], [-11, -243, 28.4]] },
   { key: 'mist', name: 'Mist Bridge', kind: 'trail', a: 'basin', b: { road: 'pass', near: [53, -260] },
     via: [[24, -247, 30.8], [35, -240, 33.8], [51, -238, 37.6], [68, -241, 41.4], [79, -247, 44.3], [70, -253, 46.9], [59, -255.5, 49.5]], bridge: { style: 'foot', reach: 2.5 } },
   { key: 'summit', name: 'Summit Trail', kind: 'trail', a: 'ford', b: { road: 'pass', near: [-45, -283] },
-    via: [[-60, -196, 23.1], [-73, -204, 26.7], [-75, -215, 29.9], [-62, -220, 33], [-47, -222, 36.1], [-39, -229, 38.8], [-41, -239.5, 41.6], [-50, -246, 44.5], [-61, -253, 47.9], [-51, -259, 51], [-45, -268, 54]] },
+    via: [[-60, -196, 22.95], [-73, -204, 26.7], [-75, -215, 29.9], [-62, -220, 33], [-47, -222, 36.3], [-39, -229, 38.8], [-41, -239.5, 41.5], [-50, -246, 44.5], [-61, -253, 47.9], [-51, -259, 50.85], [-45, -268, 53.65]] },
   { key: 'village-steps', name: 'Bell Steps', kind: 'path', a: { road: 'well', near: [174, -114] }, b: { road: 'terrace-n', near: [177, -132] }, via: [[178, -122]] },
 ];
 
@@ -278,10 +278,10 @@ export const LOTS: LotPlan[] = [
   { id: 'icecream', road: 'corniche-b', at: 16, side: -1 },
   { id: 'gym', road: 'corniche-b', at: 44, side: -1 },
   { id: 'hotel', road: 'corniche-m', at: 25, side: -1 },
-  { id: 'mall', road: 'corniche-e', at: 27, side: -1 },
-  { id: 'carwash', road: 'corniche-e', at: 59, side: -1 },
+  { id: 'mall', road: 'corniche-e', at: 47.5, side: -1 },
+  { id: 'carwash', road: 'corniche-e', at: 15.6, side: -1 },
   // The main road and the port
-  { id: 'petrol', road: 'market-l', at: 43, side: -1 },
+  { id: 'petrol', road: 'market-l', at: 36, side: -1 },
   { id: 'furniture', road: 'port-n', at: 35, side: -1 },
   { id: 'factory', road: 'port-s', at: 49, side: 1 },
   { id: 'warehouse', road: 'cargo', at: 125, side: -1 },

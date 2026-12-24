@@ -132,11 +132,12 @@ export class Valley {
       const dx = x - eye.position.x, dz = z - eye.position.z, l = Math.hypot(dx, dz) || 1, f = Math.hypot(look.x, look.z) || 1;
       return (dx * look.x + dz * look.z) / (l * f) < 0.1;
     };
-    for (const lot of this.terrain.lots.all) lot.access = new Access(lot, this.net, this.terrain, this.traffic, this.traffic.hidden);
+    for (const lot of this.terrain.lots.all) lot.access = new Access(lot, this.net, this.terrain, this.traffic, this.traffic.hidden,
+      (x, z, r) => [...this.shops.vehiclesNear(x, z, r), ...this.fleet.filter(c => Math.hypot(c.x - x, c.z - z) < r).map(c => c.box)]);
     this.shops = new Shops({
       stage, input: this.input, player: p, items: this.items, chars: this.chars,
       vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); for (const c of this.fleet) if (Math.hypot(c.x - x, c.z - z) < r) out.push(c.box); return out; },
-      cars: () => this.fleet.map(c => c.box),
+      cars: () => this.fleet.map(c => c.box), claims: this.traffic.claims,
       ground: (x, z) => this.terrain.ground(x, z),
       riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
       viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
@@ -294,9 +295,14 @@ export class Valley {
     if (this.shops?.above || this.shops?.home.busy || this.sea?.active) return;
     if (Math.hypot(p.x - from.x, p.z - from.z) > 3) { from.x = p.x; from.z = p.z; return; }
     const wantX = p.x - from.x, wantZ = p.z - from.z;
+    // Whether something still overlaps this spot by more than a graze.
+    const pinned = (at: { x: number; z: number }) => { const q = { x: at.x, z: at.z }; return this.touching(q) && Math.hypot(q.x - at.x, q.z - at.z) > 0.02; };
+    let inside: boolean | undefined;
     const attempt = (dx: number, dz: number) => {
       const q = { x: from.x + dx, z: from.z + dz };
-      for (let i = 0; i < 3 && this.touching(q); i++);
+      let i = 0; while (i < 3 && this.touching(q)) i++;
+      // Squeezed between two things: refuse the step, or little by little it would push them through the thinner one.
+      if (i === 3 && pinned(q) && !(inside ??= pinned(from))) return false;
       if (!this.terrain.canStep(from.x, from.z, q.x, q.z)) return false;
       p.x = q.x; p.z = q.z;
       return true;

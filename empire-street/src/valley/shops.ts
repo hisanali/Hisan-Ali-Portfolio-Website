@@ -23,6 +23,7 @@ import { type Ctx, Site } from '../world/site';
 import type { Lot, Lots } from './lots';
 import { Residence } from './residence';
 import { Upstairs } from './upstairs';
+import { HALF } from './access';
 import { overlap, pushOut, solid, type Solid } from './solids';
 
 const KEY = 'empire-valley-shops';
@@ -31,13 +32,14 @@ const LIVE_NEAR = 46, LIVE_LEAVE = 62;
 /** Past this distance from a shop's plot its rooms are not drawn. */
 const ROOMS_NEAR = 42;
 /** Half length and half width of the vehicles that call at the shops. */
-const HALF: Record<string, [number, number]> = { car: [1.86, 0.95], taxi: [1.86, 0.95], van: [2.35, 1], pickup: [2.2, 0.98], scooter: [0.95, 0.4], truck: [3, 1.1] };
 
 /** What the shops need from the valley round them. */
 export interface Surroundings {
   stage: Stage; input: Input; player: Player; items: ItemPool; chars: CharacterRenderer;
   /** Cars that are about: the traffic and the player's own. */
   vehicles(x: number, z: number, r: number): Solid[];
+  /** Road kept free for vehicles pulling out. */
+  claims: Map<object, { since: number; moving: boolean }>;
   /** The player's cars, wherever they are parked. */
   cars(): Solid[];
   ground(x: number, z: number): number;
@@ -221,8 +223,13 @@ export class Shops extends Empire implements HudHost {
     const half = HALF[mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car, me = solid(x, z, half[1], half[0], rot);
     const p = this.player;
     if (!p.carSeat && pushOut({ x: p.x, z: p.z }, 0.42, me)) return true;
-    for (const o of this.around.vehicles(x, z, 9)) if (overlap(me, o, 0.15)) return true;
-    for (const other of this.vehicles) if (other !== mesh && overlap(me, this.box(other), 0.15)) return true;
+    const now = this.box(mesh);
+    // Two that have come to touch may still draw apart; otherwise both would stand there for ever.
+    // Nor does anything wait for what is behind it; the one behind keeps its distance.
+    const behind = (o: Solid) => (o.x - x) * Math.sin(rot) + (o.z - z) * Math.cos(rot) < -0.8 * half[0];
+    const met = (o: Solid) => overlap(me, o, 0.15) && !behind(o) && !(overlap(now, o, 0.15) && Math.hypot(x - o.x, z - o.z) > Math.hypot(now.x - o.x, now.z - o.z) + 1e-4);
+    for (const o of this.around.vehicles(x, z, 9)) if (met(o)) return true;
+    for (const other of this.vehicles) if (other !== mesh && met(this.box(other))) return true;
     return false;
   };
 
@@ -254,6 +261,7 @@ export class Shops extends Empire implements HudHost {
     const { save } = this;
     this.time += dt;
     this.vehicles = this.vehicles.filter(m => m.parent && m.parent.name !== 'traffic');
+    for (const [m, c] of this.around.claims) if (c.since > (c.moving ? 30 : 45) || !this.vehicles.includes(m as THREE.Mesh)) this.around.claims.delete(m);
     this.tickTill(dt);
     this.tickDay(dt);
     if (this.held.clock !== undefined) save.clock = this.held.clock;

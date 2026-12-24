@@ -118,8 +118,9 @@ export interface LotAccess {
   /** Middle of the nearest lane in front of x. It runs towards +x. */
   lane(x: number): { x: number; z: number };
   send(v: Visit): boolean;
-  /** Can a vehicle pull out into the lane at x? */
-  clear(x: number): boolean;
+  /** Ask for room to follow this route out into the lane. Once given, the road is kept free until release. */
+  claim(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, route: number[], dt: number): boolean;
+  release(mesh: THREE.Mesh): void;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Look): void;
   /** Set a vehicle down on the ground. */
   stand(mesh: THREE.Object3D, x: number, z: number, rot: number): void;
@@ -329,6 +330,10 @@ class Car {
   dead = false;
   /** Waiting at the edge of a lot for a gap in the traffic. */
   merging = false;
+  /** Has set off round the back of the building. */
+  rounding = false;
+  /** Seconds spent waiting for a place in that row: the longest wait goes first. */
+  held = 0;
   /** Handed back to the city's traffic. */
   joined = false;
   get kind(): Visit['kind'] { const v = this.mesh.userData.vehicle; return v.pickup ? 'pickup' : v.kind; }
@@ -2131,9 +2136,11 @@ export class Site {
           const x = this.wx(slots[Math.min(s.cars.length, slots.length - 1)][0]);
           return s.def.kind === 'delivery' ? Math.max(this.x0 - 8.6, x - 8) : s.def.kind === 'bay' ? x - 5 : this.x0 - 7.8;
         };
+        // Whoever has left the kerb to pull out crosses the way in; only one of the two may be under way.
+        const leaving = () => { const x = take(); return s.def.kind === 'delivery' && this.cars.some(o => o.state === 'exit' && o.service.def.kind === 'delivery' && (o.merging || o.z > 4.55) && o.x > x - 4 && o.x < x + 11); };
         const sent = access.send({
           mesh, kind: pickup ? 'pickup' : kind, rider: car.rider ?? undefined, gate: take,
-          ready: () => { const ok = this.live && s.cars.length < slots.length; s.coming = Math.max(0, s.coming - 1); return ok; },
+          ready: () => { const ok = this.live && s.cars.length < slots.length && !leaving(); s.coming = Math.max(0, s.coming - 1); return ok; },
           arrive: (x, z, rot, v) => { car.x = x; car.z = z; car.rot = rot; car.v = v; this.yard.add(mesh); this.ctx.trackRoadVehicle(mesh); s.cars.push(car); this.cars.push(car); access.stand(mesh, x, z, rot); },
         });
         if (sent) s.coming++; else s.spawnTimer = Math.min(s.spawnTimer, 2);
@@ -3153,14 +3160,28 @@ export class Site {
       if (car.merging && access) {
         // Wait at the pavement for a gap, then pull out to the left.
         const x = car.x + (s.def.kind === 'delivery' ? 5.5 : 6);
-        if (!car.route.length && access.clear(x - 2.5)) {
-          const a = access.lane(x - 2.4), b = access.lane(x);
-          this.setCarRoute(car, s.def.kind === 'delivery' ? [a.x, a.z, b.x, b.z] : [car.x + 0.5, a.z - 1.9, a.x, a.z, b.x, b.z]);
+        if (!car.route.length) {
+          const a = access.lane(x - 2.4), b = access.lane(x), out = s.def.kind === 'delivery' ? [a.x, a.z, b.x, b.z] : [car.x + 0.5, a.z - 1.9, a.x, a.z, b.x, b.z];
+          if (access.claim(car.mesh, car.kind, car.x, car.z, car.rot, out, dt)) this.setCarRoute(car, out);
         }
       }
+      // Lanes join behind the building. A car stops short of the bend until its place in the row is clear, and
+      // once round the bend it never waits for one that has not set off.
+      let after = false;
+      if (access && car.state === 'exit' && s.def.kind !== 'delivery' && !car.merging && !car.rounding && car.route.length > 2) {
+        const row = Math.min(...car.route.filter((_, k) => k % 2)), near = car.z - row;
+        if (near < 4.1) {
+          if (this.cars.some(o => o !== car && !o.rounding && o.held > car.held) || this.cars.some(o => o !== car && o.rounding && !o.merging && o.x > car.x - 6.5 && o.x < car.x + 4.2 && o.z < row + 4.1)) { after = true; car.held += dt; }
+          else { car.rounding = true; car.held = 0; }
+        }
+      }
+      // Along a loading yard, let whoever is turning in off the road come past before setting off across their way.
+      if (access && car.state === 'exit' && s.def.kind === 'delivery' && !car.merging && car.z < 4.8
+        && this.cars.some(o => o !== car && o.state === 'drive' && o.z > 5.6 && o.x > car.x - 6 && o.x < car.x + 8)) after = true;
       // follow route
       let target = 0;
-      if (car.route.length >= 2) {
+      if (after) car.v = 0;
+      else if (car.route.length >= 2) {
         const tx = car.route[0];
         const tz = car.route[1];
         const dx = tx - car.x;
@@ -3232,6 +3253,7 @@ export class Site {
       if (car.loader) showPickup(car.mesh, car.cargo, car.loading);
       if (car.dead) {
         car.mesh.removeFromParent();
+        access?.release(car.mesh);
         if (car.joined) access!.join(car.mesh, car.kind, car.x, car.z, car.rot, car.v, car.rider ?? undefined);
         this.cars.splice(i, 1);
       }

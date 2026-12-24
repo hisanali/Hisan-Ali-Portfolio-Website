@@ -6,7 +6,7 @@ import type { NightBuilder } from '../gfx/night';
 import type { Network } from './network';
 import type { Terrain } from './terrain';
 import type { Flock } from './flock';
-import { Solids, overlap, solid, type Solid } from './solids';
+import { Solids, overlap, pushOut, solid, type Solid } from './solids';
 import { GROUND, STOREY, doorway, type House } from './buildings';
 import type { Place } from './folk';
 import { CAR_KINDS, FEATURES, FENCES, PATHS, type Feature, type FeatureKind, type FenceKind, type GateKind, type PathKind } from './garden-kit';
@@ -199,9 +199,11 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
     const trees = depth > 4 ? 1 + Math.floor(rand() * (key === 'orchard' ? 3 : 2)) : 0;
     for (let i = 0, q = 0; i < trees && q < 14; q++) if (put(key === 'orchard' || rand() < 0.3 ? 'apple' : rand() < 0.35 ? 'blossom' : 'oak' + Math.floor(rand() * 4), u0 + 1 + rand() * (u1 - u0 - 2), v0 + 0.9 + rand() * (depth - 1.6), 0.7, 0.85 + rand() * 0.3, 0.2)) i++;
     for (let i = 0; i < 4 && depth > 2; i++) put(rand() < 0.5 ? 'bush' : 'drift-garden', u0 + 0.6 + rand() * (u1 - u0 - 1.2), v0 + 0.6 + rand() * 0.5, 0.35, 0.6 + rand() * 0.35);
-    // Neighbours talk at the gate; others see to the beds by the door.
-    if (rand() < 0.3) { const a = at(door + 0.25, v1 + 0.55), b = at(door - 0.2, v1 - 0.75); w.places.push({ x: a.x, y: land(a.x, a.z), z: a.z, ry: ry + Math.PI, doing: 'talk' }, { x: b.x, y: land(b.x, b.z), z: b.z, ry, doing: 'talk' }); }
-    else if (rand() < 0.4 && v1 - hv > 2.4) { const p = at(door + (door > 0 ? -1.7 : 1.7), hv + 1.3); w.places.push({ x: p.x, y: land(p.x, p.z), z: p.z, ry: ry + Math.PI, doing: 'water' }); }
+    // Neighbours talk at the gate; others see to the beds by the door. Only where there is room to stand.
+    const free = (p: { x: number; z: number }) => !solids.near(p.x, p.z, 0.6).some(o => pushOut({ x: p.x, z: p.z }, 0.3, o));
+    const chat = rand() < 0.3 && [0, 0.5, -0.5].map(d => [at(door + 0.25 + d, v1 + 0.55), at(door - 0.2 + d, v1 - 0.75)]).find(q => q.every(free));
+    if (chat) { const [a, b] = chat; w.places.push({ x: a.x, y: land(a.x, a.z), z: a.z, ry: ry + Math.PI, doing: 'talk' }, { x: b.x, y: land(b.x, b.z), z: b.z, ry, doing: 'talk' }); }
+    else if (rand() < 0.4 && v1 - hv > 2.4) { const p = [1.7, 2.1, 1.3].map(d => at(door + (door > 0 ? -d : d), hv + 1.3)).find(free); if (p) w.places.push({ x: p.x, y: land(p.x, p.z), z: p.z, ry: ry + Math.PI, doing: 'water' }); }
   }
   return { gardens: out, plots };
 }

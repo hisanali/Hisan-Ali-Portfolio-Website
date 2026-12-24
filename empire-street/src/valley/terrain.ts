@@ -131,8 +131,9 @@ export class Terrain {
     for (let pass = 0; pass < 2; pass++) {
       for (const e of this.net.edges) for (let s = e.t0; s <= e.t1; s += 0.6) {
         if (e.span && s > e.span.s0 - 0.5 && s < e.span.s1 + 0.5) continue;
-        const c = this.net.frame(e, s, 0);
-        for (let lat = -e.left; ; lat = Math.min(lat + 0.5, e.right)) { press(c.x - c.tz * lat, c.z + c.tx * lat, c.y); if (lat >= e.right) break; }
+        // A little beyond the edge as well, where a trail is cut into a steep bank.
+        const c = this.net.frame(e, s, 0), end = e.right + 0.3;
+        for (let lat = -e.left - 0.3; ; lat = Math.min(lat + 0.5, end)) { press(c.x - c.tz * lat, c.z + c.tx * lat, c.y); if (lat >= end) break; }
       }
       for (const j of this.net.junctions.values()) for (let x = j.x - j.radius; x <= j.x + j.radius; x += 0.45) for (let z = j.z - j.radius; z <= j.z + j.radius; z += 0.45) {
         const hit = this.net.query(x, z);

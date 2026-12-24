@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -134,8 +134,19 @@ try {
           }
         }
       }
-      return { worst, where, n, bad };
+      // Nor does the edge of a business's plot, where its walls are.
+      const near = [];
+      for (const l of terrain.lots.plots) {
+        let least = 9, at = ''; const r = l.rect, id = l.def?.id ?? 'home';
+        for (let x = r.x0; x <= r.x1 + 0.01; x += 0.5) for (let z = r.z0; z <= r.z1 - 1.2; z += 0.5) {
+          if (x > r.x0 + 0.4 && x < r.x1 - 0.4 && z > r.z0 + 0.4) continue;
+          const p = l.place.toWorld({ x, z }), q = net.query(p.x, p.z); if (q && q.d < least) { least = q.d; at = `${id} ${q.d.toFixed(2)} m at ${p.x | 0},${p.z | 0}`; }
+        }
+        if (least < 0.25) near.push(at);
+      }
+      return { worst, where, n, bad, near };
     });
+    check(!r.near.length, `every business stays inside its own plot, clear of the pavements ${r.near}`);
     check(r.worst < 0.01, `no land shows through any road, pavement or path: ${r.n} samples, closest ${(-r.worst * 100).toFixed(1)} cm below (${r.where})`);
     check(!r.bad.length, `nothing solid stands in a carriageway or path ${r.bad.slice(0, 12).join('; ')} ${r.bad.length}`);
     await page.close();
@@ -230,7 +241,7 @@ try {
     v.input.sprinting = mode === 'walk'; v.stage.setView('straight'); v.stage.behind = false;
     let i = 0, reached = 0, time = 0, far = 0, worst = 0, rise = 0, riseAt = '', stuck = 0, off = 0, offAt = '', wet = 0, low = 0; const jams = [];
     const top = drive ? 11 : mode === 'ride' ? 16 : 5;
-    while (i < line.length - 1 && time < 9000) {
+    while (i < line.length - 1 && time < 14000) {
       const reach = drive ? 5.5 + car.speed * 0.45 : mode === 'ride' ? 3.6 : 1.7;
       let n = 0; while (i < line.length - 1 && Math.hypot(line[i][0] - p.x, line[i][1] - p.z) < reach && n++ < 40) i++;
       const dx = line[i][0] - p.x, dz = line[i][1] - p.z, d = Math.hypot(dx, dz) || 1, yaw = v.stage.yaw;
@@ -322,7 +333,7 @@ try {
         const v = __valley, s = v.shops.site(id), lot = s.lot, d = s.def.shell.door, x = s.def.lotX + (d[0] + d[1]) / 2, w = lot.place.toWorld({ x, z: 2.6 });
         put(w.x, w.z); sim(0.3); walk(lot, x, -1.7, 6);
         const q = lot.place.toLocal(v.player), off = Math.hypot(q.x - x, q.z + 1.7), { stats } = s.save, served = stats.served; sim(100);
-        return { off, people: s.customers.length, cars: s.cars.length, served: stats.served - served, kerb: v.net.query(lot.x, lot.z, true)?.kerb ?? 9 };
+        return { off, people: s.customers.length, cars: s.cars.length, at: s.cars.map(c => `${c.state} ${c.x.toFixed(1)},${c.z.toFixed(1)} ${c.v.toFixed(1)}${c.merging ? ' merging' : ''}`).slice(0, 5), served: stats.served - served, kerb: v.net.query(lot.x, lot.z, true)?.kerb ?? 9 };
       }, id);
       names.push(`${id} ${r.served}`);
       if (r.off > 0.5) shut.push(`${id} ${r.off.toFixed(1)} m short`);
@@ -338,6 +349,34 @@ try {
       v.map.onPick(l.x + 2, l.z, 10); const g = v.guide.goal, f = v.shops.site('cinema').doorFront(); return { shown, name: g?.name, off: Math.hypot(g.x - f.x, g.z - f.z), open: v.map.open };
     });
     check(tap.shown === 20 && /Cinema/.test(tap.name) && tap.off < 0.1 && !tap.open, `the map shows every shop, and a tap on one gives the way there ${JSON.stringify(tap)}`);
+    await page.close();
+  }
+
+  if (want('jams')) {
+    console.log('Vehicles at the shops, over a long day');
+    // Twelve minutes beside each shop that takes vehicles, with the roads full: nothing may stand for ever.
+    const page = await open('&own=all'); await page.evaluate(steer);
+    for (const id of process.env.ES_SHOPS?.split(',') ?? ['carwash', 'petrol', 'warehouse', 'factory', 'furniture', 'burger', 'pizza']) {
+      const r = { yard: 0, road: 0, served: 0, who: '' };
+      for (let part = 0; part < 6; part++) {
+        const q = await page.evaluate(id => {
+          const v = __valley, s = v.shops.site(id), d = s.def.shell.door, w = s.lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: -1.7 }), was = s.save.stats.served, still = window.__still ??= new Map(), out = { yard: 0, road: 0, served: 0, who: '' };
+          put(w.x, w.z);
+          for (let k = 0; k < 30; k++) {
+            sim(4);
+            for (const c of v.traffic.cars) out.road = Math.max(out.road, c.waited);
+            for (const shop of v.shops.sites) for (const c of shop.cars) {
+              const e = still.get(c) ?? { x: c.x, z: c.z, t: 0 }; still.set(c, e);
+              // Waiting to be served, or behind somebody who is, is not a jam.
+              if (Math.hypot(e.x - c.x, e.z - c.z) > 0.3 || c.atSlot || (c.state !== 'exit' && shop.cars.some(o => o !== c && o.service === c.service && o.atSlot))) { e.x = c.x; e.z = c.z; e.t = 0; } else if ((e.t += 4) > out.yard) { out.yard = e.t; out.who = `${shop.def.id} ${c.state} ${c.x.toFixed(1)},${c.z.toFixed(1)}${c.merging ? ' merging' : ''}`; }
+            }
+          }
+          out.served = s.save.stats.served - was; return out;
+        }, id);
+        if (q.yard > r.yard) { r.yard = q.yard; r.who = q.who; } r.road = Math.max(r.road, q.road); r.served += q.served;
+      }
+      check(r.yard < 120 && r.road < 120 && r.served > 25, `${id}: ${r.served} served in 12 minutes, longest wait ${r.yard} s in a yard (${r.who}) and ${Math.round(r.road)} s on the road`);
+    }
     await page.close();
   }
 

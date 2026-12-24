@@ -282,6 +282,11 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
 
   const benches: Perch[] = [], lawns = (x: number, z: number) => pondAt(x, z) < 1 || rosesAt(x, z) < 0.6 || sandAt(x, z) < 0.6 || !!deckAt(x, z, 1);
   // ---- along the roads -------------------------------------------------------------------------
+  /** Whether a garden gate or a driveway opens onto the pavement at this point: nothing is planted in front of one. */
+  const gateway = (e: Edge, s: number, u: 1 | -1) => {
+    const p = net.frame(e, s, u * (u > 0 ? e.right : e.left)), at = (q: { x: number; z: number }, half: number) => Math.hypot(q.x - p.x, q.z - p.z) < 5 && Math.abs((q.x - p.x) * p.tx + (q.z - p.z) * p.tz) < half;
+    return yards.some(y => (y.gate && at(y.gate, 1.7)) || (y.drive && at({ x: y.drive.x + y.drive.s * y.drive.hd, z: y.drive.z + y.drive.c * y.drive.hd }, y.drive.hw + 0.5)));
+  };
   const street = (e: Edge) => {
     const rand = shuffle('street ' + e.key), road = !e.foot, gap = e.kind === 'avenue' ? 21 : e.kind === 'street' ? 24 : e.kind === 'lane' ? 17 : e.kind === 'road' ? 38 : e.kind === 'trail' ? 40 : 24;
     let side: 1 | -1 = 1;
@@ -292,6 +297,8 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       const ry = Math.atan2(use * p.tz, -use * p.tx), over = net.query(p.x, p.z);
       // Never in another street's carriageway, nor in the middle of a path that joins here.
       if (over && (road ? over.kerb < 0.12 : over.d < 0.12) || claims.some(o => pushTest(o, p.x, p.z, 0.15))) continue;
+      // The mouth of a path is where people turn in on bicycles; leave them the whole width of it.
+      if (net.landings.some(q => q.edge === e && Math.abs(q.s - s) < 3.4) || (road && [1.4, 2.8].some(k => { const q = net.query(p.x + p.tx * k, p.z + p.tz * k), r = net.query(p.x - p.tx * k, p.z - p.tz * k); return !!(q?.edge?.foot && q.d < 0.4) || !!(r?.edge?.foot && r.d < 0.4); }))) continue;
       flock.add(road ? 'lamp' : 'pathlamp', p.x, y, p.z, ry);
       solids.add(solid(p.x, p.z, 0.1, 0.1));
       if (road) night.fixture(p.x + Math.sin(ry) * 0.66, y + 3.12, p.z + Math.cos(ry) * 0.66, 0.42, 0xffdca4, e.kind === 'road' ? 8.4 : 7.6, 0.9);
@@ -312,8 +319,9 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
         if (rand() < 0.16) continue;
         const sea = e.key.startsWith('corniche') && u > 0;
         if ((e.kind === 'street' && w - e.hw < 2.2) || inPlaza(net.frame(e, s, u * (w + 1.4)).x, net.frame(e, s, u * (w + 1.4)).z, 0)) continue;
-        const p = net.frame(e, s, u * (sea ? w + 1.3 : e.hw + 0.62));
-        if (solids.near(p.x, p.z, 1).some(o => pushTest(o, p.x, p.z, 0.8))) continue;
+        const clear = sea ? s : [s, s + 2.2, s - 2.2, s + 4].find(q => q < e.t1 - 6 && !gateway(e, q, u)); if (clear === undefined) continue;
+        const p = net.frame(e, clear, u * (sea ? w + 1.3 : e.hw + 0.62));
+        if (solids.near(p.x, p.z, 1).some(o => pushTest(o, p.x, p.z, 0.8)) || (!sea && terrain.lots.distance(p.x, p.z) < 1.5)) continue;
         flock.add(sea ? 'palm' : 'street' + Math.floor(rand() * 4), p.x, sea ? land(p.x, p.z) - 0.05 : p.y + KERB - 0.02, p.z, rand() * 6.3, (sea ? 0.95 : 0.92) + rand() * 0.3);
         solids.add(solid(p.x, p.z, 0.15, 0.15));
       }
