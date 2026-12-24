@@ -2,6 +2,8 @@ import {isBoat,landing} from '../empire-street/src/config/marina.ts';
 import {modelFor} from '../empire-street/src/config/motors.ts';
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
+import { publicCity, RoomCity, says } from './empire-city.mjs';
+import { cleanName, PACE } from '../empire-street/src/config/chat.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { RoomBoat } from './empire-boating.mjs';
 import { RoomStudio } from './empire-sunprint.mjs';
@@ -31,12 +33,13 @@ export async function empireRooms(request, env) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return response({ error: 'Open the game on the same site.' }, 403);
   const rooms = env.EMPIRE_ROOMS;
+  if (path.startsWith('/api/empire/city')) return publicCity(request, rooms, path, response);
   if (path === '/api/empire/rooms' && request.method === 'POST') {
     for (let i = 0; i < 4; i++) {
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % 32]).join('');
       const stub = rooms.get(rooms.idFromName(code));
       // A room belongs to one city for good. Anything but the new city is Maple Street, as before.
-      const city = url.searchParams.get('map') === 'valley' ? '?map=valley' : '';
+      const wanted = url.searchParams.get('map'), city = wanted === 'valley' || wanted === 'meet' ? '?map=' + wanted : '';
       const created = await stub.fetch('https://room/create' + city, { method: 'POST' });
       if (created.ok) return response({ code }, 201);
     }
@@ -55,6 +58,7 @@ export class EmpireRoom {
     this.railway = new RoomRailway(this);
     this.boat = new RoomBoat(this);
     this.studio = new RoomStudio(this);
+    this.people = new RoomCity(this);
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS parked_fleet (bay TEXT PRIMARY KEY, location TEXT NOT NULL)');
@@ -396,8 +400,14 @@ export class EmpireRoom {
   async fetch(request) {
     const row = this.sql.exec('SELECT id FROM room WHERE id=1').toArray()[0];
     const url = new URL(request.url);
+    // Only the router can ask for these two: a visitor's request always keeps its /api path.
+    if (url.pathname === '/open') {
+      if (!row) this.people.open('public');
+      return response({ here: this.people.here().length });
+    }
     if (url.pathname === '/create') {
       if (row) return response({}, 409);
+      if (url.searchParams.get('map') === 'meet') { this.people.open('meet'); return response({}); }
       this.sql.exec('INSERT INTO room (id) VALUES (1)');
       if (url.searchParams.get('map') === 'valley') this.sql.exec("INSERT INTO room_map VALUES (1,'valley')");
       return response({});
@@ -434,6 +444,11 @@ export class EmpireRoom {
         return s.close(4000, 'Update the game and choose your character again.');
       }
       const city = this.city();
+      const character = Number.isInteger(p.character) && p.character >= 8 && p.character < 14 ? p.character : undefined;
+      if (city === 'meet' || city === 'public') {
+        if (m.map !== 'meet') return s.close(4000, 'This is a room for exploring together. Reload the game to join it.');
+        return this.people.hello(s, m, { name: p.name.trim(), gender: p.gender, outfit: p.outfit }, character);
+      }
       if (city !== (m.map === 'valley' ? 'valley' : undefined)) {
         return s.close(4000, city ? 'This room is in the new city. Open the new city to join it.'
           : 'This room is on Maple Street. Open the original game to join it.');
@@ -482,8 +497,7 @@ export class EmpireRoom {
       const pose = terrace ? {x:terrace.x,y:terrace.y,z:terrace.z,rot:terrace.rot,stride:0} :
         prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose) ??
         (boatSeat ? this.playerState(number)?.pose : undefined);
-      const character=Number.isInteger(p.character)&&p.character>=8&&p.character<14?p.character:undefined;
-      const profile = { name: p.name.trim(), gender: p.gender, outfit: p.outfit };
+      const profile = { name: city ? cleanName(p.name.trim(), number) : p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
         derby:m.derby===true, number, profile, character, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
         airportTerrace: m.airportTerrace === true, homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
@@ -503,6 +517,16 @@ export class EmpireRoom {
       return;
     }
     if (!a.number) return;
+    if (a.city) return this.people.message(s, a, m);
+    if (m.type === 'say') {
+      // Friends with a code can type to each other in the new city. Maple Street has no chat.
+      const out = this.city() ? says(m, true) : undefined, now = Date.now();
+      if (!out) return;
+      const recent = (a.said ?? []).filter(t => now - t < PACE.within);
+      if (recent.length >= PACE.messages) return send(s, { type: 'unsaid', why: 'pace' });
+      s.serializeAttachment({ ...a, said: [...recent, now] });
+      return this.broadcast({ type: 'said', number: a.number, ...out });
+    }
     if (m.type === 'valley') {
       // What a player drives, rides or sits on in the new city. It lasts as long as the connection.
       const valley = this.city() ? valleyState(m.state) : undefined;
@@ -692,6 +716,7 @@ export class EmpireRoom {
     }
     const data = s.deserializeAttachment();
     if (!data?.number) return;
+    if (data.city) return this.people.lose(s, 1000, 'Left');
     // A closing socket can disappear from the live set before its close callback runs.
     const remaining = this.sockets().filter(peer => peer !== s);
     s.serializeAttachment({ retired: true });

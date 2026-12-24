@@ -1,5 +1,7 @@
+import { nameProblem } from '../config/chat';
 import { PLAYER_CONNECTED } from './session';
-import { OUTFITS, cast, cityCharacters, DEFAULT_CHARACTER, portraitUrl, type Profile, type Outfit } from './avatar';
+import type { Profile } from './looks';
+import { lookOf, lookPicker, me, profileOf, setMe } from './me';
 import type { Welcome } from './types';
 
 export interface Entry {
@@ -7,8 +9,11 @@ export interface Entry {
   code: string;
   welcome: Welcome;
 }
+/** The room's way of saying there is no place left. */
+const CITY_FULL = 4012;
 const PREFIX = '/api/empire/rooms';
-type City = 'valley' | undefined;
+/** The new city as a business, the new city just to explore, or Maple Street. */
+type City = 'valley' | 'meet' | undefined;
 /** Where a room is played: the new city's rooms and Maple Street's each open their own game. */
 const address = (map: City, code?: string) => location.pathname + (map ? '?world=valley' + (code ? '&room=' + code : '') : code ? '?room=' + code : '');
 const pattern = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -35,7 +40,7 @@ function sessionValue(key: string, value?: string) {
     return '';
   }
 }
-function identity() {
+export function identity() {
   visitToken = cached('player') || sessionValue('es-visitor') || visitToken;
   if (!visitToken) {
     visitToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0'))
@@ -56,12 +61,17 @@ export function returnToLobby(code: string, map?: City) {
   location.replace(address(map, encodeURIComponent(code)));
 }
 
-class PlayerConnected extends Error {}
+/** True once after the page restarted itself to come back to this room. */
+export function resuming(code: string) { const back = sessionValue('es-reconnect') === code; if (back) sessionValue('es-reconnect', ''); return back; }
 
-function connect(code: string, profile: Profile, resume: boolean, takeover: boolean, map: City): Promise<Entry> {
+export class PlayerConnected extends Error {}
+export class CityFull extends Error {}
+
+export function connect(code: string, profile: Profile, resume: boolean, takeover: boolean, map: City): Promise<Entry> {
   const token = identity();
   return new Promise((resolve, reject) => {
-    const url = new URL(PREFIX + '/' + code, location.href);
+    const open = /^public-(\d+)$/.exec(code);
+    const url = new URL(open ? '/api/empire/city/' + open[1] : PREFIX + '/' + code, location.href);
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(url);
     const timeout = setTimeout(() => {
@@ -73,6 +83,7 @@ function connect(code: string, profile: Profile, resume: boolean, takeover: bool
     socket.onclose = (e) => {
       clearTimeout(timeout);
       if (e.code === PLAYER_CONNECTED) reject(new PlayerConnected());
+      else if (e.code === CITY_FULL) reject(new CityFull('This city is full just now. Try again in a minute.'));
       else reject(Error(e.reason || 'Could not reach the room. Check your connection and try again.'));
     };
     socket.onmessage = (event) => {
@@ -84,40 +95,33 @@ function connect(code: string, profile: Profile, resume: boolean, takeover: bool
   });
 }
 /** `ready` is waited for before the room is joined: once joined, the game has to start at once. */
-export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void, map?: City, ready?: Promise<unknown>) {
+export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void | Promise<void>, map?: City, ready?: Promise<unknown>) {
   const invite = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
   const lastRoom = map ? 'valley-room' : 'room', last = cached(lastRoom);
-  let prior: Partial<Profile> = {};
-  try {
-    prior = JSON.parse(cached('profile-' + (invite || last)) || cached('profile') || '{}');
-  } catch {
-    /* first visit */
-  }
-  let joining = !!(invite || last);
-  let gender = prior.gender ?? 'male';
-  const savedOutfit = prior.outfit && Object.prototype.hasOwnProperty.call(OUTFITS,prior.outfit) ? prior.outfit : undefined;
-  let character = prior.character!==undefined && cityCharacters.includes(prior.character)
-    ? prior.character : savedOutfit ? undefined : DEFAULT_CHARACTER;
-  // The room protocol requires a base outfit even with a city character selected.
-  let outfit: Outfit = savedOutfit ?? 'courier';
-  boot.className = 'online-lobby';
-  boot.innerHTML = `<main class="room-card">
-    <div class="room-heading"><a href="${address(map)}" aria-label="${map ? 'Back to the new city' : 'Back to title'}">‹</a><span>Empire Street</span></div>
-    <h1>Play online</h1><p>${map ? 'Explore the new city and run its shops with up to five friends. Come back with the same room code.' : 'Run a street with your friends. Come back with the same room code.'}</p>
-    <form><div class="room-modes"><button type="button" data-mode="create">Create room</button><button type="button" data-mode="join">Join room</button></div>
-      <label class="room-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-      <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Your display name" autocomplete="nickname"></label>
-      <fieldset><legend>City characters</legend><div class="outfits city-cast">${cityCharacters.map(i=>`<label style="--paper:#ece8df;--accent:#326b60"><input type="radio" name="outfit" value="${i}"><span><img alt="" src="${portraitUrl(i)}"><b>${cast[i].label}</b></span></label>`).join('')}</div></fieldset>
-      <fieldset><legend>Custom character</legend><div class="gender-options"><label><input type="radio" name="gender" value="male" required><span>Male</span></label><label><input type="radio" name="gender" value="female"><span>Female</span></label></div></fieldset>
-      <fieldset><legend>Outfit</legend><div class="outfits">${(Object.keys(OUTFITS) as Outfit[]).map((id) => `<label style="--paper:${OUTFITS[id].paper};--accent:${OUTFITS[id].color}"><input type="radio" name="outfit" value="${id}" required><span><img alt=""><b>${OUTFITS[id].name}</b></span></label>`).join('')}</div></fieldset>
-      <div class="room-error" role="status"></div><button type="submit" class="room-go"></button>
-    </form></main>`;
+  // Whoever was in this room before comes back as the same person; anybody else as they are on the start screen.
+  let who = me();
+  try { const kept = JSON.parse(cached('profile-' + (invite || last))) as Profile; if (kept.name) who = { name: kept.name, look: lookOf(kept) ?? who.look }; } catch { /* a first visit */ }
+  /** A private city to walk about in, with no business to run. */
+  const explore = !!map && new URLSearchParams(location.search).has('explore');
+  let joining = !!invite || (!!last && !explore);
+  const maple = !map, note = explore ? 'Up to twenty friends, with typed chat. Every shop is open and nobody runs a business.' : maple ? 'Run Maple Street together, up to six of you. The same code brings you back.' : 'Build and run the shops together, up to six of you. The same code brings you back.';
+  boot.className = 'title paper online-lobby';
+  boot.innerHTML = `<div class="t-scene"></div><div class="t-col"><main class="t-card room-card">
+    <header class="room-heading"><a class="t-back" href="${location.pathname}" aria-label="Back to the start">‹</a><h2>${explore ? 'Your own city' : 'Play with friends'}</h2></header>
+    <form class="t-form"><div class="t-side">
+      <div class="room-modes" role="group" aria-label="Create or join"><button type="button" data-mode="create">New room</button><button type="button" data-mode="join">I have a code</button></div>
+      <p class="room-note">${note}</p>
+      <label class="t-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label class="t-field">Your name<input name="name" maxlength="18" required placeholder="What should people call you?" autocomplete="nickname"></label>
+      <p class="room-error" role="status"></p><button type="submit" class="t-go room-go"></button></div>
+      ${lookPicker(who.look)}
+    </form></main></div>`;
   const form = boot.querySelector('form')!;
   const code = form.elements.namedItem('code') as HTMLInputElement;
   const name = form.elements.namedItem('name') as HTMLInputElement;
   const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
   const status = form.querySelector<HTMLElement>('[role=status]')!;
-  name.value = prior.name || '';
+  name.value = who.name;
   code.value = invite || last;
   let moveRoom = '';
   const setMode = (join: boolean) => {
@@ -125,7 +129,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     moveRoom = '';
     code.required = joining;
     code.disabled = !joining;
-    form.querySelector<HTMLElement>('.code-field')!.hidden = !joining;
+    form.querySelector<HTMLElement>('.code-field')!.hidden = !joining; form.querySelector<HTMLElement>('.room-note')!.hidden = joining;
     form
       .querySelectorAll<HTMLButtonElement>('[data-mode]')
       .forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'join') === joining)));
@@ -144,36 +148,12 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     sessionValue('es-moved', '');
     status.textContent = 'You continued playing in another window.';
   }
-  const pictures = () => {
-    form.querySelectorAll<HTMLImageElement>('.outfits:not(.city-cast) img').forEach((img,i)=>{
-      img.src=portraitUrl(i*2+(gender==='female'?1:0));
-    });
-  };
-  form.querySelectorAll<HTMLInputElement>('[name=gender]').forEach((b) => {
-    b.checked = b.value === gender;
-    b.onchange = () => {
-      gender = b.value as Profile['gender'];
-      if(character!==undefined)form.querySelector<HTMLInputElement>('[name=outfit][value="'+outfit+'"]')?.click();
-      pictures();
-    };
-  });
-  form.querySelectorAll<HTMLInputElement>('[name=outfit]').forEach((b) => {
-    b.checked = b.value === (character===undefined?outfit:String(character));
-    b.onchange = () => {
-      if(b.value in OUTFITS){
-        outfit=b.value as Outfit;
-        character=undefined;
-      }else{
-        character=Number(b.value);
-      }
-    };
-  });
-  pictures();
   const join = async (resume = false) => {
-    if (submit.disabled || !gender) return;
-    const profile = { name: name.value.trim(), gender, outfit, character };
-    if (!profile.name) {
-      status.textContent = 'Enter a name for your player.';
+    if (submit.disabled) return;
+    const look = Number((form.elements.namedItem('look') as RadioNodeList).value), profile = profileOf(name.value.trim().replace(/\s+/g, ' '), look);
+    const wrong = nameProblem(profile.name);
+    if (wrong) {
+      status.textContent = wrong;
       name.focus();
       return;
     }
@@ -189,7 +169,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     try {
       const res = joining
         ? await fetch(PREFIX + '/' + code.value, { cache: 'no-store' })
-        : await fetch(PREFIX + (map ? '?map=valley' : ''), { method: 'POST' });
+        : await fetch(PREFIX + (map ? '?map=' + (explore ? 'meet' : 'valley') : ''), { method: 'POST' });
       if (!res.ok)
         throw Error(
           res.status === 404 && joining
@@ -200,23 +180,23 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
       if (!joining) {
         code.value = found.code;
         setMode(true);
-      } else if (found.map !== map) {
+      } else if (found.map !== map && !(map && found.map === 'meet')) {
         // A friend's code can be for the other city. Go in there instead.
         status.textContent = map ? 'That room is on Maple Street. Opening it…' : 'That room is in the new city. Opening it…';
-        remember('profile', JSON.stringify(profile));
+        setMe(profile.name, look);
         remember('profile-' + code.value, JSON.stringify(profile));
         sessionValue('es-enter', code.value);
-        location.assign(address(found.map === 'valley' ? 'valley' : undefined, code.value));
+        location.assign(address(found.map === 'valley' || found.map === 'meet' ? 'valley' : undefined, code.value));
         return;
       }
       await ready;
-      remember('profile', JSON.stringify(profile));
-      const entry = await connect(code.value, profile, resume, takeover, map);
+      setMe(profile.name, look);
+      const entry = await connect(code.value, profile, resume, takeover, map && (explore && !joining ? 'meet' : found.map ?? map));
       remember('profile-' + entry.code, JSON.stringify(profile));
       remember(lastRoom, entry.code);
       history.replaceState(null, '', address(map, entry.code));
       try {
-        start(entry);
+        await start(entry);
       } catch (error) {
         entry.socket.close(1000, 'Could not start game');
         throw error;
@@ -225,7 +205,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
       if (e instanceof PlayerConnected) {
         moveRoom = code.value;
         submit.textContent = 'Continue here';
-        status.textContent = 'Your previous session is still connected. Continue here to use this player on this screen.';
+        status.textContent = 'You are still playing on another screen. Continue here to play on this one instead.';
       } else status.textContent = e instanceof Error ? e.message : 'Could not open the room.';
       code.readOnly = false;
       submit.disabled = false;

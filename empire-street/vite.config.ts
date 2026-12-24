@@ -6,6 +6,7 @@ export default defineConfig({
   base: './',
   plugins: [shopTypefaces()],
   build: { target: 'es2020', chunkSizeWarningLimit: 900 },
-  server: { port: 5183, proxy: { '/api/empire/rooms': { target: 'http://127.0.0.1:8794', ws: true } } },
+  // The room server's own files change while people play; they are none of this page's business.
+  server: { port: 5183, watch: { ignored: ['**/.wrangler/**'] }, proxy: { '/api/empire': { target: 'http://127.0.0.1:8794', ws: true } } },
   preview: { port: 5183 },
 });

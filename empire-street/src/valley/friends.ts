@@ -38,7 +38,7 @@ export class Friends {
   draw(chars: CharacterRenderer, dt: number, me: { x: number; z: number }, hush: boolean) {
     const { stage } = this, w = stage.width, h = stage.height, cos = Math.cos(stage.yaw), sin = Math.sin(stage.yaw), small = w < 760 || h < 500;
     // The edge pointers keep clear of the menu, the till and the driving buttons.
-    const box = h < 500 ? { l: 190, r: w - 190, t: 138, b: h - 96 } : small ? { l: 62, r: w - 128, t: 306, b: h - 190 } : { l: 250, r: w - 90, t: 182, b: h - 250 };
+    const box = h < 500 ? { l: 60, r: w - 176, t: 128, b: h - 26 } : small ? { l: 58, r: w - 112, t: 178, b: h - 190 } : { l: 70, r: w - 90, t: 186, b: h - 196 };
     const taken: number[] = []; this.shown = 0;
     for (const f of this.list) {
       const a = f.actor, dx = a.x - me.x, dz = a.z - me.z, d = Math.hypot(dx, dz);
@@ -47,7 +47,7 @@ export class Friends {
       f.tag.hidden = false; this.shown++;
       const p = this.spot.set(a.x, a.y + (a.sitting ? 1.6 : 2), a.z).project(stage.camera), sx = (p.x + 1) / 2 * w, sy = (1 - p.y) / 2 * h;
       // A name that would lie under the place label, the directions or the menu becomes a pointer too.
-      const inside = p.z > 0 && p.z < 1 && sx > 24 && sx < w - 24 && sy < h - 20 && (sx > box.l && sx < box.r ? sy > (h < 500 ? 128 : small ? 176 : 166) : sy > box.t && sy < box.b);
+      const inside = p.z > 0 && p.z < 1 && sx > 24 && sx < w - 24 && sy < h - 20 && sy > box.t && (sx < box.r || sy < box.b);
       let x = sx, y = sy;
       if (!inside) {
         const right = dx * cos - dz * sin, down = (dx * sin + dz * cos) * (stage.chase ? 1 : Math.sin(stage.pitch)), mx = (box.l + box.r) / 2, my = (box.t + box.b) / 2;

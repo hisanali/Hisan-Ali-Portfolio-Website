@@ -66,6 +66,8 @@ export interface Ctx {
   vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean): boolean;
   trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
+  /** Nobody runs a business here: visitors take nothing from the shelves and earn nothing. */
+  visiting?: boolean;
   onCashPickup?(player: Player, site: string, station: string, amount: number, remaining: number): void;
   addXp(n: number): void;
   track(type: string, n: number, site: string): void;
@@ -3271,8 +3273,26 @@ export class Site {
 
   // ---- player interaction -------------------------------------------------
 
+  /** With nobody in charge the takings are put away and machines set right by themselves. */
+  tidy() {
+    for (const s of this.services) if (s.cash.amount > 0) s.cash.set(0);
+    for (const t of this.tables) if (t.tip.amount > 0) t.tip.set(0);
+    for (const p of this.producers) if (p.jammed) { this.fixMachine(p, false); if (p.claimed) { p.claimed.machine = null; p.claimed.state = 'idle'; p.claimed = null; } }
+  }
+  /** What a visitor standing here could ask for at the counter. */
+  counterAt(at: { x: number; z: number }) {
+    for (const { def } of this.services) {
+      if ((def.kind !== 'counter' && def.kind !== 'window') || !this.stationOpen(def)) continue;
+      const { start, step } = def.queue;
+      if (![0, 1].some(i => { const q = this.toWorld({ x: this.wx(start[0] + step[0] * i), z: start[1] + step[1] * i }); return Math.hypot(q.x - at.x, q.z - at.z) < 1.5; })) continue;
+      const ids = new Set([...def.menu.map(m => m.product), ...(def.browse ?? []).map(b => this.shelves.find(s => s.def.id === b.shelf)?.def.product)]);
+      const goods = this.def.products.filter(p => ids.has(p.id)); if (goods.length) return { goods, at: this.toWorld({ x: this.wx(def.stock[0]), z: def.stock[1] }) };
+    }
+    return undefined;
+  }
+
   private playerInteract(dt: number, pl: Player) {
-    if (pl.unavailable) return;
+    if (pl.unavailable || this.ctx.visiting) return;
     const ctx = this.ctx;
     const save = ctx.save;
     pl.transferTimer -= dt;

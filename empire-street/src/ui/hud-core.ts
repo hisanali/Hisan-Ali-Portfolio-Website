@@ -727,7 +727,7 @@ export abstract class HudCore<G extends HudHost> {
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
     if (this.open === 'map') { this.chart(); this.sheetTitle.after(this.mapClock); }
     if (this.open !== 'map') this.mapClock.remove();
-    if (this.open === 'missions') {
+    if (this.open === 'missions' || this.open === 'settings') {
       const sections = Array.from(this.sheetBody.querySelectorAll<HTMLElement>(':scope > .section:not(.map-clock), :scope > .district'));
       const nav = document.createElement('nav');
       nav.className = 'sheet-jumps';
