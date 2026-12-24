@@ -300,9 +300,9 @@ export class Mirror {
       const e = c.matrixWorldInverse.elements, p = this.pl.set(e[4], e[5], e[6], 0); p.w = -(p.x * (e[4] * (this.y - 0.02) + e[12]) + p.y * (e[5] * (this.y - 0.02) + e[13]) + p.z * (e[6] * (this.y - 0.02) + e[14]));
       const P = c.projectionMatrix.elements, q = this.q.set((Math.sign(p.x) + P[8]) / P[0], (Math.sign(p.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); p.multiplyScalar(2 / p.dot(q)); P[2] = p.x; P[6] = p.y; P[10] = p.z + 1; P[14] = p.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); }
     const vis = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
-    const on = U.uReflOn.value, w = U.uReflWOn.value; U.uReflOn.value = U.uReflWOn.value = 0;
+    const on = U.uReflOn.value, w = U.uReflWOn.value; U.uReflOn.value = U.uReflWOn.value = 0; U[this.n[0]].value = null; /* nothing may read the picture it is being drawn into */
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null);
-    U.uReflOn.value = on; U.uReflWOn.value = w; hide.forEach((o, i) => o.visible = vis[i]);
+    U[this.n[0]].value = this.rt.texture; U.uReflOn.value = on; U.uReflWOn.value = w; hide.forEach((o, i) => o.visible = vis[i]);
   }
 }
 

@@ -261,3 +261,18 @@ export function underHat(g, hat) {
   for (let t = 0; t < I.count; t += 3) { const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); if (!(inside[a] && inside[b] && inside[c])) keep.push(a, b, c); }
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, k === 'position' ? Q : g.attributes[k]); o.setIndex(keep); BALD.set(g, o); return o;
 }
+
+/** The library's coat buttons are six-sided nuts. Each is turned afresh: round, with a rolled rim and a dished middle, on the same spot and the same bones. */
+export function turnButtons(g) {
+  plain(g); const P = g.attributes.position, I = g.index, { of, box } = pieces(g), n = P.count, tris = new Map(); for (let t = 0; t < I.count; t += 3) { const k = of[I.getX(t)]; tris.set(k, (tris.get(k) || 0) + 1); }
+  const own = [...box].filter(([k, b]) => tris.get(k) === 48 && b.x1 - b.x0 < 0.035 && b.y1 - b.y0 < 0.035 && b.x1 - b.x0 > 0.015 && b.y1 - b.y0 > 0.015 && b.z1 - b.z0 < 0.022), gone = new Set(own.map(e => e[0])); if (!own.length) return 0;
+  const U = 18, prof = [[1, -0.0030, 1, 0], [1, 0.0012, 1, 0.35], [0.88, 0.0027, 0.2, 1], [0.70, 0.0014, -0.25, 1], [0.04, 0.0010, 0, 1]], pos = [], nor = [], from = [], idx = [], c = new V(), v = new V(), N = new V(), s = new V(), f = new V();
+  for (const [k] of own) {
+    const L = []; for (let i = 0; i < n; i++) if (of[i] === k) L.push(i); c.set(0, 0, 0); for (const i of L) c.add(v.fromBufferAttribute(P, i)); c.divideScalar(L.length);
+    let xx = 0, xy = 0, yy = 0, xz = 0, yz = 0; for (const i of L) { v.fromBufferAttribute(P, i).sub(c); xx += v.x * v.x; xy += v.x * v.y; yy += v.y * v.y; xz += v.x * v.z; yz += v.y * v.z; } const D = xx * yy - xy * xy || 1; N.set(-(xz * yy - yz * xy) / D, -(yz * xx - xz * xy) / D, 1).normalize(); s.set(1, 0, 0).addScaledVector(N, -N.x).normalize(); f.crossVectors(N, s);
+    let R = 0, top = -1, c0 = L[0]; for (const i of L) { v.fromBufferAttribute(P, i).sub(c); const h = v.dot(N); top = Math.max(top, h); R = Math.max(R, Math.hypot(v.dot(s), v.dot(f))); } { let best = -1; for (const i of L) { v.fromBufferAttribute(P, i).sub(c); const h = v.dot(N) - Math.hypot(v.dot(s), v.dot(f)); if (best < 0 || h > best) { best = h + 1; c0 = i; } } } R *= 0.93; const o = n + pos.length / 3;
+    prof.forEach(([r, h, side, face], j) => { for (let i = 0; i < U; i++) { const a = i / U * TAU, x = Math.cos(a), y = Math.sin(a); v.copy(c).addScaledVector(N, top - 0.0022 + h).addScaledVector(s, x * r * R).addScaledVector(f, y * r * R); pos.push(v.x, v.y, v.z); v.set(0, 0, 0).addScaledVector(N, face).addScaledVector(s, x * side).addScaledVector(f, y * side).normalize(); nor.push(v.x, v.y, v.z); from.push(c0); if (j) { const e = (i + 1) % U, A = o + (j - 1) * U; idx.push(A + i, A + e, A + U + i, A + e, A + U + e, A + U + i); } } });
+  }
+  const more = from.length; for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], z = a.itemSize, r = new a.array.constructor((n + more) * z), q = x => a.normalized && !(a.array instanceof Float32Array) ? THREE.MathUtils.normalize(x, a.array) : x; for (let i = 0; i < n * z; i++) r[i] = a.array[i]; for (let i = 0; i < more; i++) for (let e = 0; e < z; e++) r[(n + i) * z + e] = k === 'position' ? pos[i * 3 + e] : k === 'normal' ? q(nor[i * 3 + e]) : a.array[from[i] * z + e]; g.setAttribute(k, new THREE.BufferAttribute(r, z, a.normalized)); }
+  const keep = []; for (let t = 0; t < I.count; t += 3) if (!gone.has(of[I.getX(t)])) keep.push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); g.setIndex([...keep, ...idx]); return own.length;
+}

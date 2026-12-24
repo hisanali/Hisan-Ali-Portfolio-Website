@@ -5,6 +5,7 @@ import { BENCHES, TABLES } from './places.js';
 import { Trades } from './trades.js';
 import { Habits } from './habits.js';
 import { keepers } from './keep.js';
+import { company } from './company.js';
 
 // routes: id -> [x, z, half-width of free drift]
 export const NODES = {
@@ -43,7 +44,7 @@ export class Crowd {
       const e = EDGES[(i * 7 + 3) % EDGES.length], t = r(), A = NODES[e[0]], C = NODES[e[1]], p = add(o, A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t, 0);
       Object.assign(p, { walk: r.range(0.95, 1.5), vx: 0, vz: 0, pause: 0, stuck: 0, solid: true }); this.route(p, ...(r.chance(0.5) ? e : [e[1], e[0]])); this.walkers.push(p);
     }
-    this.frame = 0; this.trades = new Trades(scene, city, this); this.habits = new Habits(scene, this); keepers(this.habits, this, city);
+    this.frame = 0; this.trades = new Trades(scene, city, this); this.habits = new Habits(scene, this); keepers(this.habits, this, city); company(this.habits, this, city);
   }
   nearest(x, z) { let b = null, d = 9e9; for (const k in NODES) { const n = NODES[k], e = Math.hypot(n[0] - x, n[1] - z); if (e < d && ADJ[k]) { d = e; b = k; } } return b; }
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
