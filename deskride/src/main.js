@@ -1,10 +1,11 @@
 import * as K from './kit.js';
-import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, TorusGeometry, Vector3 } from 'three';
-import { Lens, makeLight, makeRenderer, PHONE, surface, U } from './gfx.js';
+import * as W from './world.js';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, RGFormat, RingGeometry, Scene, TorusGeometry, Vector3 } from 'three';
+import { Lens, makeLight, makeRenderer, PHONE, SUN, surface, U, WINDOW } from './gfx.js';
 import { buildDesk, canvasTex, capGeo, seat } from './desk.js';
 import { bolt, Truck } from './truck.js';
 import { Crawler } from './physics.js';
-import { DESK, KU, LAMP, late, MAT, MUG, NOTE, PHONES, POT, SAW, SCREEN, SHELF, SPEAKERS, capTop, dist, distTo, events, keyboard, panel, pedal, props, saw, tall } from './world.js';
+import { DESK, FLOOR, ground, KU, LAMP, late, MAT, MUG, NOTE, PHONES, POT, SAW, SCREEN, SHELF, SPEAKERS, capTop, dist, distTo, events, keyboard, panel, pedal, props, saw, tall } from './world.js';
 import { Input } from './input.js';
 
 const $ = id => document.getElementById(id), canvas = $('view'), Q = new URLSearchParams(location.search), DEV = Q.has('dev'), { min, max, abs, exp, sin, cos, atan2, hypot, PI } = Math, clamp = (v, a, b) => min(b, max(a, v));
@@ -23,6 +24,8 @@ addEventListener('resize', size); size();
 // ---------------------------------------------------------------- cameras
 const MODES = ['Chase', 'Tyre', 'Orbit'], c = { sw: 0, up: 0, mode: 0, yaw: 0, pitch: 0, zoom: 1, ox: 0, oy: 0, drag: 0, pos: new Vector3(), at: new Vector3(), head: 0, snap: true, orbit: 2.35, orbitP: 0.2 };
 const A = new Vector3(), B = new Vector3(), D = new Vector3(), P = new Vector3(), O = new Vector3();
+// moves a point straight away from whatever it is too close to
+function out(v, gap) { const e = 0.1; for (let i = 0; i < 8; i++) { const s = dist(v.x, v.y, v.z); if (s >= gap) return; const x = dist(v.x + e, v.y, v.z) - s, y = dist(v.x, v.y + e, v.z) - s + 0.004, z = dist(v.x, v.y, v.z + e) - s, l = max(hypot(x, y, z), 0.03), m = min(6, gap - s + 0.03) / l; v.x += x * m; v.y += y * m; v.z += z * m; } }
 function aimCamera(dt) {
   const p = phys.ch.p, wide = cam.aspect < 0.8 ? 1.45 : cam.aspect < 1.2 ? 1.2 : 1, up = clamp(phys.up(), 0, 1), k = r => c.snap ? 1 : 1 - exp(-dt * r); let y = phys.yaw(), d = ((y - c.head) % (2 * PI) + 3 * PI) % (2 * PI) - PI; if (abs(phys.ch.R[3]) < 0.93 && up > 0.05) c.head += d * k(3.4);
   if (!c.drag && c.mode === 0) { c.ox *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); c.oy *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); }
@@ -38,14 +41,14 @@ function aimCamera(dt) {
     tight = min(tight, r); let sw = 0, up = 0; if (clear(a, e) < tight) { let best = 1e9; for (let i = -7; i <= 7; i++) for (const u of [0, 0.35, 0.8]) { const n = i * 0.4, t = min(e + u, 1.4) - e; let cost = abs(n) + u * 1.2 + 0.5 * (abs(n - c.sw) + abs(t - c.up)); if (cost < best) cost += max(0, tight - clear(a + n, e + t)); if (cost < best) { best = cost; sw = n; up = t; } } }
     c.sw += (sw - c.sw) * k(5); c.up += (up - c.up) * k(5); a += c.sw; e += c.up; D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); O.copy(A); B.copy(A).addScaledVector(D, clear(a, e));
   }
-  function open(X, Y, Z, r) { let q = station ? 5 : r; for (; q < r; q += 0.8) if (distTo(tall, A.x + X * q, A.y + Y * q, A.z + Z * q) < 1.3) return q - 0.8; return r; }
+  function open(X, Y, Z, r) { let q = station ? 5 : r; const low = p[1] < -4; for (; q < r; q += 0.8) { const x = A.x + X * q, y = A.y + Y * q, z = A.z + Z * q; if (distTo(tall, x, y, z) < 1.3 || (low ? ground(x, y, z) : z - W.ROOM.z0) < 1.3) return q - 0.8; } return r; } // seen from below, the desk itself is in the way too
   // keep the lens out of props and above the desk
-  if (B.x > DESK.x0 - 3 && B.x < DESK.x1 + 3 && B.z > DESK.z0 - 3 && B.z < DESK.z1 + 3) for (let i = 0; i < 12; i++) { const s = dist(B.x, B.y, B.z); if (s >= 1.25) break; B.y += 1.27 - s; } else if (B.y < 1.2) B.y = 1.2;
-  c.pos.lerp(B, k(c.mode === 0 ? 6 : 9)); c.at.lerp(A, k(c.mode === 0 ? 11 : 13)); if (p[1] < -3) { c.pos.y = max(c.pos.y, 5); }
+  if (p[1] < -4) out(B, 1.25); else if (B.x > DESK.x0 - 3 && B.x < DESK.x1 + 3 && B.z > DESK.z0 - 3 && B.z < DESK.z1 + 3) for (let i = 0; i < 12; i++) { const s = dist(B.x, B.y, B.z); if (s >= 1.25) break; B.y += 1.27 - s; } else if (B.y < 1.2) B.y = 1.2;
+  c.pos.lerp(B, k(c.mode === 0 ? 6 : 9)); c.at.lerp(A, k(c.mode === 0 ? 11 : 13));
   { // on its way there, too
     A.copy(O); D.copy(c.pos).sub(O); const R = D.length(), q = open(D.x / R, D.y / R, D.z / R, R); D.divideScalar(R); if (q < R) { if (q < 10 && B.distanceTo(O) > q + 2) c.pos.copy(B); else c.pos.copy(O).addScaledVector(D, q); }
-    D.copy(c.pos).sub(P.set(...p)).normalize(); D.y = max(D.y, 0.15); for (let i = 0; i < 12; i++) { const s = dist(c.pos.x, c.pos.y, c.pos.z), t = distTo(phys.solids, c.pos.x, c.pos.y, c.pos.z); if (s < 0.9) c.pos.y += 0.92 - s; if (t < 2) c.pos.addScaledVector(D, 2.1 - t); if (s >= 0.9 && t >= 2) break; } } // never inside the truck
-  if (c.pos.y < 1.1 && dist(c.pos.x, c.pos.y, c.pos.z) < 1) c.pos.y += 1 - dist(c.pos.x, c.pos.y, c.pos.z); c.snap = false;
+    D.copy(c.pos).sub(P.set(...p)).normalize(); D.y = max(D.y, 0.15); for (let i = 0; i < 12; i++) { const s = dist(c.pos.x, c.pos.y, c.pos.z), t = distTo(phys.solids, c.pos.x, c.pos.y, c.pos.z); if (s < 0.9) { if (p[1] < -4) out(c.pos, 0.95); else c.pos.y += 0.92 - s; } if (t < 2) c.pos.addScaledVector(D, 2.1 - t); if (s >= 0.9 && t >= 2) break; } } // never inside the truck
+  if (p[1] >= -4 && c.pos.y < 1.1 && dist(c.pos.x, c.pos.y, c.pos.z) < 1) c.pos.y += 1 - dist(c.pos.x, c.pos.y, c.pos.z); c.snap = false;
   cam.position.copy(c.pos); cam.lookAt(c.at); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } focus = c.pos.distanceTo(P.set(...p)) - (c.mode === 1 ? 4 : 1.5); lens.u.focus.value += (focus - lens.u.focus.value) * k(8); truck.dist = focus;
 }
 { const pts = new Map(); let pinch = 0; canvas.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch { } c.drag = pts.size; });
@@ -54,7 +57,7 @@ function aimCamera(dt) {
 
 // ---------------------------------------------------------------- controls and readout
 let toastT = 0; const toast = (t, s = 1.6) => { $('toast').textContent = t; $('toast').classList.add('on'); toastT = s; };
-const act = { camera() { c.mode = (c.mode + 1) % 3; c.ox = c.oy = 0; if (c.mode === 2) c.orbit = c.head + 2.35 - 1.7; toast(MODES[c.mode] + ' camera'); $('b-cam').setAttribute('aria-label', 'Camera: ' + MODES[c.mode]); }, lights() { truck.lit = !truck.lit; $('b-light').setAttribute('aria-pressed', truck.lit); toast(truck.lit ? 'Lights on' : 'Lights off'); }, recover() { phys.recover(); toast('Back on its wheels'); }, tidy() { phys.loose.tidy(); toast('Everything back in place'); } };
+const act = { camera() { c.mode = (c.mode + 1) % 3; c.ox = c.oy = 0; if (c.mode === 2) c.orbit = c.head + 2.35 - 1.7; toast(MODES[c.mode] + ' camera'); $('b-cam').setAttribute('aria-label', 'Camera: ' + MODES[c.mode]); }, lights() { truck.lit = !truck.lit; $('b-light').setAttribute('aria-pressed', truck.lit); toast(truck.lit ? 'Lights on' : 'Lights off'); }, recover() { phys.recover(); toast('Back on its wheels'); }, home() { phys.restart(); c.snap = true; toast('Back on the desk'); }, tidy() { phys.loose.tidy(); toast('Everything back in place'); } };
 const input = new Input(document.body, act); let gearShown = null, tipped = false, moved = 0;
 function hud(dt) {
   if (input.high !== gearShown) { gearShown = input.high; $('gear').textContent = gearShown ? 'High' : 'Low'; $('gear').classList.toggle('high', gearShown); $('gear').setAttribute('aria-pressed', gearShown); }
@@ -64,8 +67,8 @@ function hud(dt) {
 
 // ---------------------------------------------------------------- loop
 let last = 0, slow = 0, run = true, frames = 0;
-function advance(dt) { input.update(dt); Object.assign(phys.in, { throttle: input.throttle, steer: input.steer, brake: input.brake, high: input.high }); phys.update(dt); if (phys.ch.p[1] < -45) { phys.recover(); c.snap = true; toast('Off the desk. Set back where you were', 2.4); } }
-late.solid = false; let station; function draw(dt) { desk.follow(); station?.tick(dt); truck.sync(dt, phys.in); aimCamera(dt); light.follow(P.set(phys.ch.p[0] + cos(c.head) * 6, 0, phys.ch.p[2] - sin(c.head) * 6)); lens.u.time.value = (lens.u.time.value + 7.13) % 97; renderer.info.reset(); lens.render(renderer, scene, cam); }
+function advance(dt) { input.update(dt); Object.assign(phys.in, { throttle: input.throttle, steer: input.steer, brake: input.brake, high: input.high }); phys.update(dt); const y = phys.ch.p[1]; if (y < FLOOR - 20 || y < -45 && !room) { phys.restart(); c.snap = true; toast('Off the desk. Set back at the start', 2.4); } if (room && !told && y < -40) { told = true; toast(PHONE ? 'On the floor. Hold recover to go back up' : 'On the floor. Hold R to go back up', 5); } }
+late.solid = 0; let station, room, told = false; function draw(dt) { desk.follow(); station?.tick(dt); room?.tick(phys.ch.p); truck.sync(dt, phys.in); aimCamera(dt); light.follow(P.set(phys.ch.p[0] + cos(c.head) * 6, phys.ch.p[1] < -2 ? phys.ch.p[1] - 3.3 : 0, phys.ch.p[2] - sin(c.head) * 6)); lens.u.time.value = (lens.u.time.value + 7.13) % 97; renderer.info.reset(); lens.render(renderer, scene, cam); }
 function tick(now) {
   requestAnimationFrame(tick); if (!run) return; const ms = now - last; last = now; const dt = min(0.05, ms / 1000); if (ms > 0) { advance(dt); hud(dt); draw(dt); } frames++;
   if (!DEV && frames > 40 && ms < 250) { slow += (ms - slow) * 0.06; if (frames % 45 === 0) { if (slow > 21.5 && scale > 0.5) { scale = max(0.5, scale * 0.86); size(); } else if (slow < 12 && scale < 1) { scale = min(1, scale * 1.08); size(); } } }
@@ -79,5 +82,6 @@ $('load').hidden = true; document.body.dataset.ready = '1'; canvas.focus({ preve
 
 // Everything below is optional and arrives while you drive, one piece per pause.
 const idle = f => new Promise(r => setTimeout(async () => { await f(); r(); }, 60));
-const ready = (async () => { const more = import('./station.js'), detail = import('./detail.js'); detail.catch(() => { }); await idle(async () => { station = await (await more).buildStation({ desk, scene, cam, renderer, target: lens.rt }, { ...K, canvasTex, capGeo, seat, PHONE, surface, U, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, Vector3, capTop, events, KU, keyboard, LAMP, MAT, MUG, NOTE, panel, pedal, PHONES, POT, props, SAW, saw, SCREEN, SHELF, SPEAKERS }); phys.reveal(); document.body.dataset.station = '1'; }); await idle(() => desk.refine(0)); const d = await detail; await idle(() => d.addDetail(truck, { ...K, bolt }, canvasTex, { Mesh, MeshStandardMaterial, PlaneGeometry, RingGeometry, TorusGeometry })); await idle(() => desk.refine(2)); await idle(() => desk.refine(1)); performance.mark('deskride:full'); document.body.dataset.full = '1'; })().catch(e => console.warn('Optional detail did not load', e));
-if (DEV) window.DR = { ready, get station() { return station; }, phys, truck, cam, c, input, act, lensGap: () => { const l = c.pos; let blocked = false; for (let i = 0.05; i < 1; i += 0.03) { const [x, y, z] = phys.ch.p, q = [x + (l.x - x) * i, y + (l.y - y) * i, z + (l.z - z) * i]; if (distTo(tall, ...q) < 0) blocked = true; } return { truck: distTo(phys.solids, l.x, l.y, l.z), world: dist(l.x, l.y, l.z), blocked }; }, lens, renderer, scene, light, pause: v => { run = !v; }, step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { advance(dt); hud(dt); truck.sync(dt, phys.in); aimCamera(dt); } }, draw, size };
+const ready = (async () => { const more = import('./station.js'), detail = import('./detail.js'); detail.catch(() => { }); await idle(async () => { station = await (await more).buildStation({ desk, scene, cam, renderer, target: lens.rt }, { ...K, canvasTex, capGeo, seat, PHONE, surface, U, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, Vector3, capTop, events, KU, keyboard, LAMP, MAT, MUG, NOTE, panel, pedal, PHONES, POT, props, SAW, saw, SCREEN, SHELF, SPEAKERS }); phys.reveal(1); document.body.dataset.station = '1'; }); const place = import('./room.js'); place.catch(() => { }); await idle(() => desk.refine(0)); const d = await detail; await idle(() => d.addDetail(truck, { ...K, bolt }, canvasTex, { Mesh, MeshStandardMaterial, PlaneGeometry, RingGeometry, TorusGeometry })); await idle(() => desk.refine(2)); await idle(() => desk.refine(1));
+  await idle(async () => { room = await (await place).buildRoom({ desk, scene, cam, renderer, target: lens.rt, world: W }, { ...K, canvasTex, seat, PHONE, surface, SUN, U, WINDOW, BufferAttribute, BufferGeometry, Color, DataTexture, distTo, DoubleSide, FLOOR, Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RGFormat, ROOM: W.ROOM }); phys.loose.add(room.layout.placed.filter(p => p.free)); phys.reveal(2); document.body.dataset.room = '1'; }); performance.mark('deskride:room'); room.shadeFloor().catch(() => { }); performance.mark('deskride:full'); document.body.dataset.full = '1'; })().catch(e => console.warn('Optional detail did not load', e));
+if (DEV) window.DR = { ready, get station() { return station; }, get room() { return room; }, phys, truck, cam, c, input, act, lensGap: () => { const l = c.pos; let blocked = false; for (let i = 0.05; i < 1; i += 0.03) { const [x, y, z] = phys.ch.p, q = [x + (l.x - x) * i, y + (l.y - y) * i, z + (l.z - z) * i]; if (distTo(tall, ...q) < 0) blocked = true; } return { truck: distTo(phys.solids, l.x, l.y, l.z), world: dist(l.x, l.y, l.z), blocked }; }, lens, renderer, scene, light, pause: v => { run = !v; }, step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { advance(dt); hud(dt); truck.sync(dt, phys.in); aimCamera(dt); } }, draw, size };

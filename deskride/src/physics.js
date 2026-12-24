@@ -100,9 +100,9 @@ export class Crawler {
   speed() { const R = this.ch.R, v = this.ch.v; return v[0] * R[0] + v[1] * R[3] + v[2] * R[6]; }
   // Pick up and set down close by; off the desk or among props too tight, return to the last good place.
   // The workstation has just been drawn: stand it up fresh, and if the truck is parked in it, set the truck down beside it.
-  reveal() {
-    late.solid = true; for (const p of this.loose.all) if (p.late) this.loose.home(p);
-    if (props.some(p => p.late && this.wheels.some(w => propDist(p, w.c[0], w.c[1], w.c[2]) < 2)) || this.stuck()) this.recover();
+  reveal(n) {
+    late.solid = n; for (const p of this.loose.all) if (p.late === n) this.loose.home(p);
+    if (props.some(p => p.late === n && this.wheels.some(w => propDist(p, w.c[0], w.c[1], w.c[2]) < 2)) || this.stuck()) this.recover();
   }
   stuck(gap = 0) { return this.skin.some((S, i) => { const list = near(...this.bodies[i].p, i ? 4.8 : 11, this.hullNear[i]); return list.length && S.some(q => { const x = q.at(q.c, T1); return list.some(p => touchDist(p, x[0], x[1], x[2]) < max(gap, q.r * 0.5)); }); }); } // is any of it inside something
   recover() {

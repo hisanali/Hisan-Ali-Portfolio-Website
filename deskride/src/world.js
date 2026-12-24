@@ -195,8 +195,9 @@ for (const p of props) bound(p);
 export function ceiling(list, y = 0.6) { for (const p of list) { const t = p.y + (p.top ?? (p.ext ? p.ext[1] : p.reach)); if (t > y) y = t; } return y; }
 mouse.top = 3.8;
 // The workstation is drawn a moment after play begins. main.js keeps it out of the way until it can be seen.
-export const late = { solid: true }; for (const p of props) p.late = !(p.kind === 'cap' || p === BOOK || /ruler|mouse|cable|^book$/.test(p.name));
-export function near(x, y, z, r, out) { out.length = 0; for (const p of props) { if (p.late && !late.solid) continue; if (p.ext && (abs(x - p.x) > p.ext[0] + r || abs(y - p.y) > p.ext[1] + r || abs(z - p.z) > p.ext[2] + r)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, d = r + p.reach; if (a * a + b * b + c * c < d * d) out.push(p); } return out; }
+export const late = { solid: 2 }; // 0: just the first desk, 1: and the workstation, 2: and the room
+ for (const p of props) p.late = +!(p.kind === 'cap' || p === BOOK || /ruler|mouse|cable|^book$/.test(p.name));
+export function near(x, y, z, r, out) { out.length = 0; for (const p of props) { if (p.late > late.solid) continue; if (p.ext && (abs(x - p.x) > p.ext[0] + r || abs(y - p.y) > p.ext[1] + r || abs(z - p.z) > p.ext[2] + r)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, d = r + p.reach; if (a * a + b * b + c * c < d * d) out.push(p); } return out; }
 const above = (p, y) => y < -3.4 && p.y > -1; // things on the desk have no underside, so from beneath it they must not count
 export function dist(x, y, z) { let d = ground(x, y, z); for (const p of props) { if (above(p, y)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, r = sqrt(a * a + b * b + c * c) - p.reach; if (r < d) d = min(d, propDist(p, x, y, z)); } return d; }
 export function distTo(list, x, y, z) { let d = 99; for (const p of list) { if (above(p, y)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, r = sqrt(a * a + b * b + c * c) - p.reach; if (r < d) d = min(d, propDist(p, x, y, z)); } return d; }

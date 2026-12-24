@@ -84,7 +84,7 @@ export async function buildStation({ desk, scene, cam, renderer, target }, lib) 
   const size = things.map(p => { const s = p.s; return p.kind === 'cap' ? [s.bx, s.bz] : p.kind === 'box' ? [s.a, s.c] : s.L ? [s.L, s.r] : [s.r, s.r]; });
   const tick = dt => {
     root.userData.lamp(dt); keyboard.keys.forEach((k, i) => { if (k.d !== k.shown) setKey(k, i); }); if (stale && (stale += dt) > 1.07) { page(tex.image.getContext('2d'), SW, SH); tex.needsUpdate = true; stale = 0; }
-    things.forEach((p, i) => { const m = p.m, c = p.body.p, on = abs(c[0] - MAT.x) < MAT.a && abs(c[2] - MAT.z) < MAT.c ? MAT.h * 2 : 0, up = abs(m[3]) > 0.8, lift = c[1] - on - p.reach * 0.8, [a, e] = size[i], k = p.kind === 'cap' && abs(m[4]) < 0.5 ? 0.9 : 1; O.position.set(c[0], on + 0.007, c[2]); O.rotation.y = up ? 0 : atan2(-m[6], m[0]); lift > 0.4 ? O.scale.setScalar(0) : O.scale.set((up ? e : a) * k + 0.75, 1, e * k + 0.75); O.updateMatrix(); shade.setMatrixAt(i, O.matrix); }); shade.instanceMatrix.needsUpdate = true;
+    things.forEach((p, i) => { const m = p.m, c = p.body.p, on = abs(c[0] - MAT.x) < MAT.a && abs(c[2] - MAT.z) < MAT.c ? MAT.h * 2 : 0, up = abs(m[3]) > 0.8, base = c[1] < -2 ? -74 : on, lift = c[1] - base - p.reach * 0.8, [a, e] = size[i], k = p.kind === 'cap' && abs(m[4]) < 0.5 ? 0.9 : 1; O.position.set(c[0], base + 0.007, c[2]); O.rotation.y = up ? 0 : atan2(-m[6], m[0]); lift > 0.4 ? O.scale.setScalar(0) : O.scale.set((up ? e : a) * k + 0.75, 1, e * k + 0.75); O.updateMatrix(); shade.setMatrixAt(i, O.matrix); }); shade.instanceMatrix.needsUpdate = true;
   };
   tick(0.016); root.traverse(o => { if (o.isInstancedMesh && o !== shade) o.computeBoundingSphere(); });
   // build its shaders to the side first, so the drive does not stutter when it appears

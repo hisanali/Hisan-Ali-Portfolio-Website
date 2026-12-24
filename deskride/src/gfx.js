@@ -1,49 +1,64 @@
 // Renderer, light, shared surface shading, and the macro lens (depth of field and grade).
-import { BackSide, BoxGeometry, ClampToEdgeWrapping, Color, DataTexture, DepthTexture, DirectionalLight, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BackSide, BoxGeometry, ClampToEdgeWrapping, Color, DataTexture, DepthTexture, DirectionalLight, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, ShaderChunk, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { DESK, LAMP } from './world.js';
 
 export const PHONE = matchMedia('(pointer:coarse)').matches;
+// The room's back wall is mostly window. Three tall ones, [x0, x1], from y0 to y1; bars every so often. The floor's sunlight is cut to their shape.
+export const WINDOW = { z: -58.6, y0: 20, y1: 252, x: [[-150, -72], [-59, 19], [32, 110]], bar: [39, 46.4] };
 export const SUN = new Vector3(-0.42, 0.7, -0.6).normalize();
-const white = new DataTexture(new Uint8Array([255]), 1, 1, RedFormat); white.needsUpdate = true;
+const white = new DataTexture(new Uint8Array([255]), 1, 1, RedFormat); white.needsUpdate = true; const bright = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); bright.needsUpdate = true;
 export const U = { // shared by every surface: where the truck is (for its soft shade on the desk) and the props' baked shade
-  uWh: { value: [0, 1, 2, 3].map(() => new Vector4(0, 50, 0, 1.35)) }, uBody: { value: new Matrix4() }, uAo: { value: white }, uLamp: { value: new Vector4(...LAMP.head, 0) }, uLampD: { value: new Vector3(...LAMP.aim).sub(new Vector3(...LAMP.head)).normalize() }, uDesk: { value: new Vector4(DESK.x0, DESK.z0, DESK.x1 - DESK.x0, DESK.z1 - DESK.z0) },
+  uWh: { value: [0, 1, 2, 3].map(() => new Vector4(0, 50, 0, 1.35)) }, uBody: { value: new Matrix4() }, uAo: { value: white }, uLamp: { value: new Vector4(...LAMP.head, 0) }, uLampD: { value: new Vector3(...LAMP.aim).sub(new Vector3(...LAMP.head)).normalize() }, uFloor: { value: bright }, uEye: { value: new Vector4(0, 0, 0, 0) }, uDesk: { value: new Vector4(DESK.x0, DESK.z0, DESK.x1 - DESK.x0, DESK.z1 - DESK.z0) },
 };
 const NOISE = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
-export { NOISE };
+// Down in the room: which part of the sun gets in through the windows and past the desk, how much of the ceiling the desk hides, and the computer's glow.
+const DOWN = /* glsl */`
+float slab(vec2 a,vec2 c,vec2 h,float s){vec2 d=smoothstep(-s,s,h-abs(a-c));return d.x*d.y;}
+float sunIn(vec3 p){vec3 L=vec3(${SUN.x},${SUN.y},${SUN.z});float t=(${WINDOW.z}-p.z)/L.z;vec2 w=p.xy+L.xy*t;float s=.18+t*.0055,o=0.;
+o=slab(w,vec2(-111.,136.),vec2(39.,116.),s)+slab(w,vec2(-20.,136.),vec2(39.,116.),s)+slab(w,vec2(71.,136.),vec2(39.,116.),s);float r=mod(w.x+20.+45.5,91.)-45.5;
+o*=smoothstep(1.5-s,1.5+s,abs(r))*smoothstep(1.4-s,1.4+s,abs(mod(w.y+3.2,46.4)-23.2));
+if(p.y<-3.1){float k=(-3.2-p.y)/L.y;vec2 q=p.xz+L.xz*k;o*=1.-slab(q,uDesk.xy+uDesk.zw*.5,uDesk.zw*.5,.12+k*.006);}return o;}
+float cave(vec3 p){float h=max(.4,-3.2-p.y);vec2 a=p.xz-uDesk.xy,b=a-uDesk.zw;vec2 s=a/sqrt(a*a+h*h)-b/sqrt(b*b+h*h);return smoothstep(.06,.40,.25*s.x*s.y);}
+float down(vec3 p){return smoothstep(-3.,-8.,p.y);}`;
+export { NOISE, DOWN };
 
 // Standard material plus: local and world position, a little surface relief from a height function, and soft contact shade.
 // o.color: GLSL that may change col, rough. o.bump: GLSL expression for height in cm, of q (local) and w (world). o.shade: extra ambient shade 0..1.
 export function surface(props, o = {}) {
-  const { clearcoat } = props, m = clearcoat ? new MeshPhysicalMaterial(props) : new MeshStandardMaterial(props), world = o.world !== false;
+  const { clearcoat } = props, room = o.room ? '1.' : 'down(vP)', m = clearcoat ? new MeshPhysicalMaterial(props) : new MeshStandardMaterial(props), world = o.world !== false;
   if (+o.shade) o = { ...o, shade: 'uShade', uniforms: { ...o.uniforms, uShade: { value: +o.shade } } }; // a plain number becomes a setting, so such materials share one shader
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vertex) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vertexPars).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + o.vertex);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vP,vG;varying vec2 vT;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;{vec4 lp=vec4(transformed,1.);vec3 ln=objectNormal;\n#ifdef USE_INSTANCING\nlp=instanceMatrix*lp;ln=mat3(instanceMatrix)*ln;\n#endif\nvP=(modelMatrix*lp).xyz;vG=mat3(modelMatrix)*ln;}vT=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vL,vP,vG;varying vec2 vT;uniform vec4 uWh[4],uDesk,uLamp;uniform vec3 uLampD;uniform mat4 uBody;uniform sampler2D uAo;uniform float uShade;${NOISE}
+varying vec3 vL,vP,vG;varying vec2 vT;uniform vec4 uWh[4],uDesk,uLamp,uEye;uniform sampler2D uFloor;uniform vec3 uLampD;uniform mat4 uBody;uniform sampler2D uAo;uniform float uShade;${NOISE}${DOWN}
 ${o.pars || ''}
 float relief(vec3 q,vec3 w,vec2 t){return ${o.bump || '0.'};}
 float shade(vec3 p,vec3 n){float a=1.;
 ${world ? `for(int i=0;i<4;i++){vec3 d=uWh[i].xyz-p;float l2=dot(d,d),r=uWh[i].w;a*=1.-.82*clamp(max(0.,dot(n,d)/sqrt(l2)+.25)*r*r/max(l2,r*r),0.,1.);}
 vec3 q=(uBody*vec4(p,1.)).xyz;vec2 e=max(abs(q.xz)-vec2(5.2,1.9),0.);a*=1.-.72*exp(-dot(e,e)*.11)*max(0.,n.y*.7+.3)/(1.+max(0.,-q.y-3.2)*.35)*step(q.y,1.5);
-if(p.y<.5)a*=mix(1.,texture2D(uAo,(p.xz-uDesk.xy)/uDesk.zw).r,max(0.,n.y));a*=mix(mix(.5,1.,smoothstep(0.,1.3,p.y)),1.,abs(n.y));` : ''}
+if(p.y<.5&&p.y>-1.)a*=mix(1.,texture2D(uAo,(p.xz-uDesk.xy)/uDesk.zw).r,max(0.,n.y));if(p.y<-73.4)a*=mix(1.,texture2D(uFloor,(p.xz-vec2(-160.,-58.))/vec2(400.,388.)).r,max(0.,n.y));a*=mix(mix(.5,1.,smoothstep(0.,1.3,${o.room ? 'p.y+74.' : 'p.y<-1.?p.y+74.:p.y'})),1.,abs(n.y));` : ''}
 ${o.shade ? `a*=${o.shade};` : ''}return a;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rough=roughness;{vec3 col=diffuseColor.rgb;vec3 q=vL,w=vP;vec2 t=vT;${o.color || ''}\ndiffuseColor.rgb=col;}`)
+      .replace('#include <lights_fragment_begin>', LIT(room, world))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.bump ? `{float h=relief(vL,vP,vT);vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 gn=normalize(vG);float hx=relief(vL+dFdx(vL),vP+dx,vT+dFdx(vT))-h,hy=relief(vL+dFdy(vL),vP+dy,vT+dFdy(vT))-h;vec3 r1=cross(dy,gn),r2=cross(gn,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);vec3 wn=normalize(abs(det)*gn-gr);normal=normalize((viewMatrix*vec4(wn,0.)).xyz)*(gl_FrontFacing?1.:-1.);}` : ''}`)
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{float sh=shade(vP,normalize(vG));reflectedLight.indirectDiffuse*=sh;reflectedLight.indirectSpecular*=mix(sh,1.,.25);reflectedLight.directDiffuse*=mix(1.,sh,.35);
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{float sh=shade(vP,normalize(vG)),dn=${room};if(dn>0.){vec3 gn=normalize(vG);float cv=cave(vP)*step(vP.y,-3.2);sh*=mix(1.,1.-cv*(.81+.10*gn.y),dn);reflectedLight.indirectSpecular*=mix(1.,1.-.8*cv,dn);
+vec3 G=vec3(${GLOW})-vP;float g2=dot(G,G);reflectedLight.directDiffuse+=dn*cv*vec3(1.,.36,.08)*260.*max(0.,.35+.65*dot(gn,G)/sqrt(g2))*step(vP.x,64.3)/(g2+60.)*diffuseColor.rgb;}reflectedLight.indirectDiffuse*=sh;reflectedLight.indirectSpecular*=mix(sh,1.,.25);reflectedLight.directDiffuse*=mix(1.,sh,.35);
 if(uLamp.w>.001){vec3 L=uLamp.xyz-vP;float d2=dot(L,L);L/=sqrt(d2);reflectedLight.directDiffuse+=uLamp.w*vec3(1.,.70,.40)*smoothstep(.70,.93,dot(-L,uLampD))*max(0.,dot(inverseTransformDirection(normal,viewMatrix),L))/d2*sh*diffuseColor.rgb;}
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect*=sh;
 #endif
 }`);
   };
-  m.customProgramCacheKey = () => [world, o.color, o.bump, o.shade, o.vertex, o.pars].join('|'); m.name = props.name || ''; return m;
+  m.customProgramCacheKey = () => [world, o.room, o.color, o.bump, o.shade, o.vertex, o.pars].join('|'); m.name = props.name || ''; return m;
 }
 
+const GLOW = '57.,-50.,-26.'; // in front of the computer's glass side
+const LIT = (room, world) => ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `$&float dn0=${room};if(dn0>0.){float si=sunIn(vP);${world ? 'if(vP.y<-73.4){vec2 fe=vP.xz-uEye.xy;si*=mix(1.,texture2D(uFloor,(vP.xz-vec2(-160.,-58.))/vec2(400.,388.)).g,smoothstep(300.,480.,dot(fe,fe)));}' : ''}directLight.color*=mix(1.,si,dn0);}`);
 export function makeRenderer(canvas) {
   const r = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' });
   r.toneMapping = NoToneMapping; r.outputColorSpace = LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false; return r;
@@ -68,7 +83,7 @@ export function makeLight(scene, renderer) {
   const sun = new DirectionalLight(0xffe2bf, 4.2), n = PHONE ? 2048 : 3072; sun.castShadow = true; sun.shadow.mapSize.set(n, n); Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 110 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = PHONE ? 2 : 3.2; scene.add(sun, sun.target);
   scene.add(new HemisphereLight(0xfff0dc, 0xa8754a, 0.55));
   const right = new Vector3(0, 1, 0).cross(SUN).normalize(), up = SUN.clone().cross(right), t = new Vector3(), px = 50 / n;
-  return { sun, dome, follow(p) { t.copy(p); const a = Math.round(t.dot(right) / px) * px - t.dot(right), b = Math.round(t.dot(up) / px) * px - t.dot(up); t.addScaledVector(right, a).addScaledVector(up, b); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN, 60); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); } };
+  return { sun, dome, follow(p) { t.copy(p); U.uEye.value.set(p.x, p.z, 0, 0); const low = p.y < -1; if (low !== this.low) { this.low = low; const k = sun.shadow.camera; k.far = low ? 190 : 110; k.updateProjectionMatrix(); sun.shadow.bias = low ? -0.00024 : -0.0004; } const a = Math.round(t.dot(right) / px) * px - t.dot(right), b = Math.round(t.dot(up) / px) * px - t.dot(up); t.addScaledVector(right, a).addScaledVector(up, b); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN, low ? 95 : 60); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); } };
 }
 
 export class Lens {
