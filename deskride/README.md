@@ -1,6 +1,6 @@
 # Deskride
 
-A 1:24 radio-controlled rock crawler, about 17 cm long, and a garage with a buggy, a monster truck and a rally car, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
+A 1:24 radio-controlled rock crawler, about 17 cm long, and a garage with a buggy, a monster truck, a rally car and a drift car, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
 
 Open `/deskride/`. `npm run build:deskride` rebuilds `build/` after a change in `src/`; the built files are committed because the page loads them directly.
 
@@ -37,13 +37,13 @@ Eight trails between cones: two on the desk, one down to the floor, one in the d
 
 ## The garage
 
-| | Crawler | Buggy | Monster truck | Rally car |
-| --- | --- | --- | --- | --- |
-| Suspension | solid axles on links | long, soft, each wheel on its own | solid axles, long travel | short, each wheel on its own |
-| Top speed, low / high | 24 / 65 cm/s | 50 / 120 | 29 / 86 | 60 / 124 |
-| Trails a scripted driver finishes | 8 | 6 | 8 | 3 |
+| | Crawler | Buggy | Monster truck | Rally car | Drift car |
+| --- | --- | --- | --- | --- | --- |
+| Suspension | solid axles on links | long, soft, each wheel on its own | solid axles, long travel | short, each wheel on its own | short, each wheel on its own, most of the drive to the back |
+| Top speed, low / high | 24 / 65 cm/s | 50 / 120 | 29 / 86 | 60 / 124 | 58 / 145 |
+| Trails a scripted driver finishes | 8 | 6 | 8 | 3 | 3 |
 
-Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. Each RC keeps its own stars and times, and the last one driven is there next time.
+Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car; those but night, and the way down, in the drift car, which is too low for ramps and belongs on the open floor. In high gear at full throttle and full steering the drift car settles into a slide of about 45 degrees at 120 cm/s; half steering keeps it straight, and letting go brings it back in about half a second. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. Each RC keeps its own stars and times, and the last one driven is there next time.
 
 The game never waits for any of this: you start in control on the desk, and the trails arrive last.
 
@@ -53,7 +53,7 @@ The game never waits for any of this: you start in control on the desk, and the 
 - `src/physics.js`: a chassis and two solid axles as separate bodies, held by eight link rods and four coilovers. Each tyre is 192 tread points with their own load, grip and slip. The motor drives both axles through differentials with lockers that ease off as you steer. Fixed steps, so frame rate does not change the drive.
 - `src/body.js`, `src/loose.js`: rigid bodies for the loose things and the see-saw. They push back on the truck, and sleep in groups once still.
 - `src/skin.js`: what keeps solid things out of each other. The truck, tyres and loose things carry dense surface points, and the points nearest something are tested every step. Contacts are springy, so expect about a millimetre of give, and between one and two centimetres for an instant when the truck lands on a corner after a fall to the floor.
-- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/buggy.js`, `src/monster.js`, `src/rally.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
+- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/buggy.js`, `src/monster.js`, `src/rally.js`, `src/drift.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
 - `src/truck.js`: the model of the crawler. Rods, coils, shafts and steering are placed from the physics every frame.
 - `src/desk.js`, `src/gfx.js`, `src/kit.js`: desk, light, lens and shape helpers.
 - `src/station.js`: the workstation, loaded once you can already drive. It is no obstacle until it has been drawn.

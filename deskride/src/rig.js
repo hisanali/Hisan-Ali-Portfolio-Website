@@ -29,14 +29,14 @@ export function rig(L, spec, look) {
     // a car body: [skin of the lower half, glasshouse, dark lining of the arches and floor]
     car(C, o = {}) {
       const { P } = C, { arch, front, rear, sill } = P, X0 = min(...[0, 1, 2, 3].map(z => rear(P.waist, z))) - 0.4, X1 = front(P.waist, 0) + 0.5, wide = (x, y) => C.wide(x, y), arches = [arch, { ...arch, x: -arch.x }];
-      const xs = stations(X0, X1, PHONE ? 0.42 : 0.3, arches), top = x => C.deck(x, 0), skin = wrapped(C.side, xs, C.low, top, wide, PHONE ? 16 : 22, front, rear), lining = [];
+      const xs = stations(X0, X1, PHONE ? 0.42 : 0.3, arches), top = x => C.deck(x, 0), skin = wrapped(C.side, xs, C.low, top, wide, o.rows ? PHONE ? o.rows * 0.6 | 0 : o.rows : PHONE ? 16 : 22, front, rear), lining = [];
       const lower = [...skin]; // closed at both ends by the faces the ends are cut to
       for (const [x, cut, d] of [[X1, front, 1], [X0, rear, -1]]) { const n = PHONE ? 16 : 24, rim = Array.from({ length: n + 1 }, (_, j) => { let X = x, p; for (let i = 0; i < 12; i++) { X = cut(p ? p[1] : P.waist, p ? p[2] : 0); const lo = C.low(X); p = across(C.side, X, lo, top(X), wide(X, lo), j / n); } return p; }), yc = (rim[0][1] + rim[n][1]) / 2, yl = rim[0][1];
         for (const s of [1, -1]) lower.push(grid(8, n + 6, (u, v, i, j) => { const e = j <= n ? rim[n - j] : [0, yl, rim[0][2] * (1 - (j - n) / 6)], y = yc + (e[1] - yc) * u, z = e[2] * u, a = 0.02, p = [cut(y, z), y, z, d, -d * (cut(y + a, z) - cut(y - a, z)) / 2 / a, -d * (cut(y, z + a) - cut(y, z - a)) / 2 / a, 0, y]; const l = hypot(p[3], p[4], p[5]); p[3] /= l; p[4] /= l; p[5] /= l; return s < 0 ? flip(p) : p; })); }
       for (const c of arches) { const at = asin(max(-1, min(1, (sill(c.x) - c.y) / c.r))), bay = o.bay ?? 0.8; for (const s of [1, -1]) lining.push(grid(26, 5, (u, v) => { const a = at + (PI - 2 * at) * u, x = c.x + cos(a) * c.r, y = c.y + sin(a) * c.r, p = [x, y, bay + (wide(x, y) - 0.03 - bay) * v, -cos(a), -sin(a), 0]; return s < 0 ? flip(p) : p; })); }
       for (const [a, b] of [[-arch.x + arch.r, arch.x - arch.r], [arch.x + arch.r, front(sill(9), 0) - 0.03], [rear(sill(-9), 0) + 0.03, -arch.x - arch.r]]) lining.push(grid(8, 8, (u, v) => { const x = a + (b - a) * u, y = sill(x) + 0.01; return [min(max(x, rear(y, v * 6 - 3)), front(y, v * 6 - 3)), y, (wide(x, y) - 0.04) * (v * 2 - 1), 0, -1, 0]; }));
       const g = P.glass, lo = g.belt - 0.35, hs = []; let a = -20, b = 20; while (C.roof(a, 0) < lo + 0.03) a += 0.05; while (C.roof(b, 0) < lo + 0.03) b -= 0.05;
-      const house = wrapped(C.top, stations(a, b, PHONE ? 0.24 : 0.16), () => lo, x => C.roof(x, 0), (x, y) => C.lean(y), PHONE ? 14 : 20, () => 99, () => -99);
+      const house = wrapped(C.top, stations(a, b, PHONE ? 0.24 : 0.16), () => lo, x => C.roof(x, 0), (x, y) => C.lean(y, x), PHONE ? 14 : 20, () => 99, () => -99);
       return { lower: merge(lower), house: merge(house), lining: merge(lining) };
     },
     // a tapering body on its own

@@ -15,7 +15,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The
 
 const scene = new Scene(), cam = new PerspectiveCamera(34, 1, 0.6, 700), lens = new Lens(), light = makeLight(scene, renderer), desk = buildDesk(scene, renderer), phys = new Crawler();
 // ---------------------------------------------------------------- the RCs: the crawler comes with the game, each other one is fetched the first time it is chosen
-const FETCH = { buggy: () => import('./buggy.js'), monster: () => import('./monster.js'), rally: () => import('./rally.js') }, cars = {}, mine = { read() { try { return localStorage.getItem('deskride-rc'); } catch { return null; } }, write(id) { try { localStorage.setItem('deskride-rc', id); } catch { } } };
+const FETCH = { buggy: () => import('./buggy.js'), monster: () => import('./monster.js'), rally: () => import('./rally.js'), drift: () => import('./drift.js') }, cars = {}, mine = { read() { try { return localStorage.getItem('deskride-rc'); } catch { return null; } }, write(id) { try { localStorage.setItem('deskride-rc', id); } catch { } } };
 async function make(id) {
   if (cars[id]) return cars[id]; const got = FETCH[id] && await FETCH[id](), spec = got ? got.spec : CRAWLER, kit = phys.kit(spec);
   const t = got ? got.rig({ ...K, Truck, aim, stretch, bolt, surface, BufferAttribute, BufferGeometry, BackSide, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector3, canvasTex, PHONE, scene, phys: kit }, spec, got.look) : new Truck(scene, kit); t.phys = phys; t.root.visible = false; return cars[id] = { spec, truck: t };

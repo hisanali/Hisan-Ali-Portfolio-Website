@@ -42,9 +42,11 @@ const S = { // start: runs once; drive: sets I each frame, t in seconds
   door: { s: 7, room: 1, start: 'DR.phys.place(201,-14,1.57,1,-50);DR.c.mode=0;', drive: way([[201, -64], [201, -96], [214, -112], [214, -134]], 0.6) },
   boulders: { s: 11, room: 1, start: 'DR.phys.place(214,-138,1.57,1,-40);DR.c.mode=0;', drive: way([[211, -154], [200, -164], [186, -164], [172, -162], [158, -164], [146, -160]], 0.75) },
   rockclose: { s: 6, room: 1, start: 'DR.phys.place(186,-163,3.14,1,0);DR.c.mode=1;', drive: way([[172, -162], [158, -164], [146, -160]], 0.6) },
-  // ---- the garage: RC=buggy|monster|rally films another one in any of these
+  // ---- the garage: RC=buggy|monster|rally|drift films another one in any of these
   slide: { s: 3.4, room: 1, rc: 'rally', start: 'DR.phys.place(150,75,1.57,.3,-50);DR.c.mode=0;DR.c.zoom=1.25;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<1?0:t<2.6?1:0;' },
   slideside: { s: 2.6, room: 1, rc: 'rally', start: 'DR.phys.place(150,75,1.57,.3,-50);DR.c.mode=2;DR.c.orbit=2.2;DR.c.orbitP=.35;DR.c.zoom=1.3;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<1?0:1;' },
+  drift: { s: 6, room: 1, rc: 'drift', start: 'DR.phys.place(150,75,1.57,.3,-50);DR.c.mode=0;DR.c.zoom=1.25;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<.7?0:t<2.4?1:t<3.3?-1:t<5.2?1:0;' },
+  driftside: { s: 4, room: 1, rc: 'drift', start: 'DR.phys.place(150,75,1.57,.3,-50);DR.c.mode=2;DR.c.orbit=2.4;DR.c.orbitP=.22;DR.c.zoom=1.05;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<.7?0:1;' },
   jump: { s: 2.4, rc: 'buggy', start: 'DR.phys.place(48,28,Math.PI);DR.c.mode=2;DR.c.orbit=1.5;DR.c.orbitP=.1;DR.c.zoom=1.25;', drive: lane(28, Math.PI, 't<.2?0:1', 'I.high=true;if(c.ch.p[0]<-22){I.throttle=0;I.brake=1}') },
   caps: { s: 4, rc: 'monster', start: 'DR.phys.place(-16,0,0);DR.c.mode=2;DR.c.orbit=1.1;DR.c.orbitP=.08;DR.c.zoom=.95', drive: lane(0, 0, 't<.3?0:.45') },
   steps: { s: 6, room: 1, rc: 'monster', start: 'DR.phys.place(-41,176,1.57,.4,-50);DR.c.mode=0;', drive: way([[-41, 150], [-41, 110], [-41, 60]], 0.8) },

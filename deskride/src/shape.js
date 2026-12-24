@@ -13,13 +13,13 @@ export function car(P) {
   { const f = P.glass.roof, [a, b] = P.glass.ends; P = { ...P, glass: { ...P.glass, roof: x => x < a ? f(a) - 4 * (a - x) : x > b ? f(b) - 4 * (x - b) : f(x) } }; } // it comes down past its last points and never runs on
   const { arch, flare, fade, r } = P, G = P.glass;
   const swell = (x, y) => { let f = 0; for (const cx of [arch.x, -arch.x]) { const q = max(0, hyp(x - cx, y - arch.y) - arch.r); f = max(f, 1 - ss(0, fade, q)); } return flare * f; };
-  const wide = (x, y) => P.plan(x) - P.belly * (y - P.waist) ** 2 + swell(x, y), deck = (x, z) => P.deck(x) - P.crown * (z / 3) ** 2;
+  const wide = (x, y) => P.plan(x) - P.belly * (y - P.waist) ** 2 + swell(x, y), crown = typeof P.crown === 'function' ? P.crown : () => P.crown, deck = (x, z) => P.deck(x) - crown(x) * (z / 3) ** 2; // a crown below nothing leaves the wings standing proud of the bonnet
   const tilt = f => x => { const k = (f(x + 0.05) - f(x - 0.05)) / 0.1; return 1 / sqrt(1 + k * k); }, kd = tilt(P.deck);
   const low = x => { let y = P.sill(x); for (const cx of [arch.x, -arch.x]) { const q = arch.r ** 2 - (x - cx) ** 2; if (q > 0) y = max(y, arch.y + sqrt(q)); } return y; };
   const side = (x, y, z) => round(z - wide(x, y), (y - deck(x, z)) * kd(x), r); // just the skin round the sides and over the top
   const body = (x, y, z) => { let d = max(side(x, y, z), x - P.front(y, z), P.rear(y, z) - x, P.sill(x) - y); for (const cx of [arch.x, -arch.x]) d = max(d, arch.r - hyp(x - cx, y - arch.y)); return d; };
-  const lean = y => G.w - G.lean * (y - G.belt), roof = (x, z) => { const b = (z / 3) ** 2; return G.roof(x > G.mid ? x + G.bow[0] * b : x - G.bow[1] * b) - G.crown * b; }, kr = tilt(G.roof);
-  const top = (x, y, z) => round((z - lean(y)) / sqrt(1 + G.lean ** 2), (y - roof(x, z)) * kr(x), G.r), house = (x, y, z) => max(top(x, y, z), G.belt - 0.4 - y);
+  const lean = (y, x = 0) => G.w - G.lean * (y - G.belt) - (G.taper ? G.taper * max(0, G.mid - x) ** 2 : 0), roof = (x, z) => { const b = (z / 3) ** 2; return G.roof(x > G.mid ? x + G.bow[0] * b : x - G.bow[1] * b) - G.crown * b; }, kr = tilt(G.roof);
+  const top = (x, y, z) => round((z - lean(y, x)) / sqrt(1 + G.lean ** 2), (y - roof(x, z)) * kr(x), G.r), house = (x, y, z) => max(top(x, y, z), G.belt - 0.4 - y);
   return { P, wide, deck, low, side, body, lean, roof, top, house, solid: (x, y, z) => min(body(x, y, z), house(x, y, z)) };
 }
 // A tapering box with rounded edges, through sections [x, bottom, top, half width]
