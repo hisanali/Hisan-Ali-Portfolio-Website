@@ -21,7 +21,7 @@ export class Player {
     this.pose = motion.pose(); this.tmp = motion.pose(); this.kp = motion.pose(); this.from = motion.pose();
     this.gq = this.names.map(() => new Q4()); this.gp = this.names.map(() => new V3());
     this.L1 = this.off[this.B.calf_l].length(); this.L2 = this.off[this.B.foot_l].length(); this.legs = this.L1 + this.L2;
-    this.events = []; this.stats = { reach: 0 }; this.reset();
+    this.events = []; this.stats = { reach: 0 }; this.box = { x: 22.5, back: -18.5, front: 25.2 }; this.pace = 1; this.may = true; this.strafe = false; this.reset();
   }
   reset(x = 0, z = 0, h = 0) {
     this.p = new V3(x, 0, z); this.v = new V3(); this.acc = new V3(); this.h = h; this.hv = 0; this.phase = 0; this.rate = 0; this.t = 0; this.mode = 'stand'; this.lean = new V3(); this.crouch = 0; this.drop = 0; this.blend = 0; this.blendT = 1;
@@ -51,9 +51,9 @@ export class Player {
   update(dt, input) {
     this.t += dt; this.events.length = 0; const b = this.ball, bx = b.p.x - this.p.x, bz = b.p.z - this.p.z, bd = Math.hypot(bx, bz);
     const mag = Math.min(1, Math.hypot(input.x, input.z)); let want = 0;
-    if (mag > 0.12) { v1.set(input.x, 0, input.z).normalize(); this.dir.copy(v1); want = input.walk ? SPEED.walk : input.sprint ? (this.own ? SPEED.dribbleSprint : SPEED.sprint) : input.analog ? lerp(1, SPEED.jog + 0.2, smooth(0.15, 0.9, mag)) : SPEED.jog; }
+    if (mag > 0.12) { v1.set(input.x, 0, input.z).normalize(); this.dir.copy(v1); want = input.walk ? SPEED.walk : input.sprint ? (this.own ? SPEED.dribbleSprint : SPEED.sprint) : input.analog ? lerp(1, SPEED.jog + 0.2, smooth(0.15, 0.9, mag)) : SPEED.jog; want *= this.pace; }
     this.want = want; const rel = Math.hypot(b.v.x - this.v.x, b.v.z - this.v.z);
-    const was = this.own; this.own = this.kick ? false : b.p.y < 0.45 && (was ? bd < 1.9 && rel < 7 : bd < 1.25 && rel < 9 && this.t > (this.free || 0));
+    const was = this.own; this.own = this.kick || !this.may ? false : b.p.y < 0.45 && (was ? bd < 1.9 && rel < 7 : bd < 1.25 && rel < 9 && this.t > (this.free || 0));
     if (this.pend) { this.pend.t -= dt; if (this.pend.t < 0) this.pend = null; else if (!this.kick && (this.own || bd < 2.2) && b.p.y < 0.5) this.startKick(this.pend); }
     if (this.kick) this.runKick(dt); else this.locomote(dt, want);
     this.animate(dt); this.solve(dt); this.contacts(dt);
@@ -61,7 +61,7 @@ export class Player {
   // Accelerate so that we arrive at (x,z) with velocity (vx,vz) after T seconds.
   arrive(x, z, vx, vz, T, lim) { T = Math.max(T, 0.07); v1.set(6 * (x - this.p.x) / (T * T) - (4 * this.v.x + 2 * vx) / T, 0, 6 * (z - this.p.z) / (T * T) - (4 * this.v.z + 2 * vz) / T); const l = v1.length(); if (l > lim) v1.multiplyScalar(lim / l); return v1; }
   turn(to, dt, rate) { const e = wrap(to - this.h), s = this.speed, lim = rate || lerp(8.5, 3.4, smooth(1, 6, s)); const w = clamp(e * 9, -lim, lim); this.hv += (w - this.hv) * damp(16, dt); this.h = wrap(this.h + this.hv * dt); return e; }
-  move(a, dt) { this.acc.lerp(a, damp(18, dt)); const ox = this.v.x, oz = this.v.z; this.v.x += a.x * dt; this.v.z += a.z * dt; this.p.x += (ox + this.v.x) / 2 * dt; this.p.z += (oz + this.v.z) / 2 * dt; this.p.x = clamp(this.p.x, -22.5, 22.5); this.p.z = clamp(this.p.z, -18.5, 25.2); }
+  move(a, dt) { this.acc.lerp(a, damp(18, dt)); const ox = this.v.x, oz = this.v.z; this.v.x += a.x * dt; this.v.z += a.z * dt; this.p.x += (ox + this.v.x) / 2 * dt; this.p.z += (oz + this.v.z) / 2 * dt; this.p.x = clamp(this.p.x, -this.box.x, this.box.x); this.p.z = clamp(this.p.z, this.box.back, this.box.front); }
   locomote(dt, want) {
     const b = this.ball, s = this.speed;
     if (this.own) {
@@ -141,7 +141,7 @@ export class Player {
     } else {
       const f = k.f + dt * 60; this.clipRoot(c, f, v3); v3.sub(v4); const sa = Math.sin(this.h), ca = Math.cos(this.h), dx = v3.x * ca + v3.z * sa, dz = -v3.x * sa + v3.z * ca;
       if (!k.c0) { k.c0 = true; k.carry.set(this.v.x - dx / dt, 0, this.v.z - dz / dt); } k.carry.multiplyScalar(Math.exp(-5 * dt));
-      const nx = dx / dt + k.carry.x, nz = dz / dt + k.carry.z; v1.set((nx - this.v.x) / dt, 0, (nz - this.v.z) / dt); if (v1.length() > 30) v1.setLength(30); this.acc.lerp(v1, damp(6, dt)); this.v.set(nx, 0, nz); this.p.x += nx * dt; this.p.z += nz * dt; this.p.z = Math.min(this.p.z, 25.2); k.f = f;
+      const nx = dx / dt + k.carry.x, nz = dz / dt + k.carry.z; v1.set((nx - this.v.x) / dt, 0, (nz - this.v.z) / dt); if (v1.length() > 30) v1.setLength(30); this.acc.lerp(v1, damp(6, dt)); this.v.set(nx, 0, nz); this.p.x += nx * dt; this.p.z += nz * dt; this.p.z = clamp(this.p.z, this.box.back, this.box.front); k.f = f;
       const yw = this.clipYaw(c, k.f); if (k.yw0 === undefined) k.yw0 = this.clipYaw(c, c.contactFrame + 9); if (k.f > c.contactFrame + 9) { const d = wrap(yw - k.yw0); this.h = wrap(this.h - (d - (k.ywd || 0)) * 0.85); k.ywd = d; }
       const since = k.f - c.contactFrame, end = k.type === 'shot' ? (this.want ? 34 : 50) : (this.want ? 18 : 38), other = this.foot[k.foot === 'l' ? 'r' : 'l'];
       if (since > end || k.f > c.n - 3) this.endKick(k.foot);
@@ -160,11 +160,11 @@ export class Player {
     if (this.kick) m.sample(this.kick.name, this.kick.f, false, this.pose);
     else if (this.mode === 'stand') { this.idle(this.pose); this.rate = 0; }
     else {
-      const [a, b, t] = this.gaitAt(s), A = m.clips[a], C = m.clips[b], natural = lerp(A.stride, C.stride, t), want = table(STRIDE, s);
+      const [a, b, t] = this.gaitAt(s), A = m.clips[a], C = m.clips[b], natural = lerp(A.stride, C.stride, t), want = table(STRIDE, s) * (this.strafe ? 0.7 : 1);
       this.rate = Math.max(s / want, 0.82); this.phase = frac(this.phase + this.rate * dt); this.kv = s / this.rate / natural;
       m.phase(a, this.phase, this.pose); m.mix(this.pose, m.phase(b, this.phase, this.tmp), t);
       const still = 1 - smooth(0.15, 0.9, s); if (still > 0) m.mix(this.pose, this.idle(this.tmp), still * 0.8);
-      const e = s > 0.3 ? clamp(wrap(Math.atan2(this.v.x, this.v.z) - this.h), -1.7, 1.7) : 0; this.dirAng += (e - this.dirAng) * damp(12, dt);
+      const e = s > 0.3 ? wrap(Math.atan2(this.v.x, this.v.z) - this.h) : 0; this.dirAng = this.strafe ? wrap(this.dirAng + wrap(e - this.dirAng) * damp(12, dt)) : this.dirAng + (clamp(e, -1.7, 1.7) - this.dirAng) * damp(12, dt);
     }
     if (this.blend < 1 && this.fromLocal) { this.blend = Math.min(1, this.blend + dt / this.blendT); const t = 1 - smooth(0, 1, this.blend); for (let i = 0; i < this.pose.q.length; i++) this.pose.q[i].slerp(this.from.q[i], t); this.pose.r.lerp(this.from.r, t); }
   }
@@ -274,7 +274,7 @@ export class Player {
     if (k && k.ready && !k.hit) {
       const f = this.foot[k.foot], g = this.gap(f); k.hit = true; k.gap = g; if (g < 0) this.clear(f, g); const P = b.p, aim = k.aim, d = Math.hypot(aim.x - P.x, aim.z - P.z), a = k.ang;
       if (g < 0.2 && P.y < 0.6) {
-        if (k.type === 'shot') { const v = lerp(17, 30, k.power), el = lerp(0.10, 0.23, k.power) + (k.lift || 0), curl = k.curl || 0; b.strike(v1.set(Math.sin(a - curl * 0.12) * Math.cos(el) * v, Math.sin(el) * v, Math.cos(a - curl * 0.12) * Math.cos(el) * v), v2.set(-Math.cos(a) * 9, curl * -46, Math.sin(a) * 9)); }
+        if (k.launch) k.launch(b, a, k); else if (k.type === 'shot') { const v = lerp(17, 30, k.power), el = lerp(0.10, 0.23, k.power) + (k.lift || 0), curl = k.curl || 0; b.strike(v1.set(Math.sin(a - curl * 0.12) * Math.cos(el) * v, Math.sin(el) * v, Math.cos(a - curl * 0.12) * Math.cos(el) * v), v2.set(-Math.cos(a) * 9, curl * -46, Math.sin(a) * 9)); }
         else { const v = clamp(Math.sqrt(16 + 2 * ROLL * d) * (1 + d * 0.012), 6, 17); b.strike(v1.set(Math.sin(a) * v, 0.35, Math.cos(a) * v), v2.set(Math.cos(a) * v * 5, 0, -Math.sin(a) * v * 5)); }
         this.events.push({ type: k.type, foot: k.foot, gap: g, v: b.v.length(), footV: f.tipV.length() }); this.free = this.t + 0.55; this.own = false;
       } else this.events.push({ type: 'miss', gap: g });
