@@ -19,7 +19,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
 | 9. Traffic on real routes | done: playable and tested | `a1176d143` |
 | 10. People with routines | done: playable and tested | `d55031e6f` |
-| 11. Skies, weather, light, sound, performance | built, tested and measured; pictures to do | `6b3d2a4c0` |
+| 11. Skies, weather, light, sound, performance | done: built, tested and measured | `6b3d2a4c0` |
 | 12. Map, guidance, HUD, cameras | built and tested; pictures to do | `6b3d2a4c0` |
 | 13. Save and room migration, multiplayer, regression | not started | |
 
@@ -27,7 +27,7 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 
 
 **Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
-Phases 9 to 12 followed the same day as version 0.43, build 162, at the owner's request.
+Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 
 ## Phase 1
 
@@ -370,6 +370,7 @@ a fire engine could pull out past a queue and meet a turning car nose to nose; a
 - Residents don't ride the buses or drive; the drivers are other people.
 - Friends playing together don't see the same residents (Phase 13).
 - A rescue vehicle squeezing past a car that has drawn aside can still brush it: 5 touches of 0.13 to 0.55 m in about 29,000 simulated seconds.
+- Nine pairs of opposing left and right turns are a little tight for a bus (up to 0.45 m on paper); no bus touched anything in eight hours of simulated traffic.
 
 ## Phase 11
 
@@ -377,13 +378,14 @@ Built and pushed, not closed. Skies, layered weather, wind, mist, chimney smoke,
 - [x] Measured beside version 0.42, with software graphics: a whole frame takes 155 ms instead of 139 in the phone layout and 297 instead of 258 on a desktop; the simulation's share is 1.3 ms instead of 0.8; loading takes about 1 s longer (12.0 s and 14.6 s); memory 250 to 272 MB
 - [x] A person with a new hairstyle stopped the picture for a tenth of a second; everybody's shapes are now built while the city loads
 - [ ] Measure on a real phone and Mac
-- [ ] Pictures, README and ROADMAP
+- [x] Pictures in `phase11/`, README and ROADMAP
+- [x] Drawing cost at ten places hardly changed: the busiest view (the summit) takes 514 draw calls and 1.1 M triangles, the heaviest (Evening Square, Bakers' Row, the park) 1.1 to 1.3 M
 
 ## Phase 12
 
 Built and pushed, not closed. The geographic map, the small map, directions, friend pointers, separate driving controls, the phone layouts and the steady overhead and rear cameras are in, and the `map` and `screen` parts pass.
 Friends on the map are simulated for now (`friends`, development only); real ones come with Phase 13.
-- [ ] Pictures, README and ROADMAP
+- [x] Pictures in `phase12/`, README and ROADMAP
 
 ## Phase 13
 
