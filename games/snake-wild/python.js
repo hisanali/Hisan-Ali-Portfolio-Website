@@ -64,13 +64,13 @@ function headShell(upper, tex) {
       const a = j / nv * Math.PI, cs = Math.cos(a), sn = Math.sin(a), m = Math.abs(j / nv - .5) * 2; // m: 0 midline, 1 lip
       let w = W(t) * cap, h = (upper ? T(t) : B(t)) * cap, out = 0, shade = 1, lip = 0, dark = 0;
       if (upper) {
-        out += .034 * bump(t, .2, .11) * bump(m, .5, .24) - .03 * bump(m, 0, .16) * smooth(.52, .3, t) + .036 * bump(t, .635, .1) * bump(m, .44, .13) - .022 * bump(t, .8, .07) * bump(m, .52, .2) - .012 * bump(t, .655, .06) * bump(m, .72, .13);
+        out += .034 * bump(t, .2, .11) * bump(m, .5, .24) - .03 * bump(m, 0, .16) * smooth(.52, .3, t) * smooth(.06, .26, t) + .036 * bump(t, .635, .1) * bump(m, .44, .13) - .022 * bump(t, .8, .07) * bump(m, .52, .2) - .012 * bump(t, .655, .06) * bump(m, .72, .13);
         const nostril = bump(t, .945, .014) * bump(m, .5, .055); out -= nostril * .022; dark += nostril;
         for (const p of [.79, .84, .885, .925]) { const pit = bump(t, p, .011) * bump(m, .9, .032); out -= pit * .018; dark += pit * .85; }
         lip = smooth(.78, .97, m) * smooth(.12, .4, t);
       } else { out += .02 * bump(t, .2, .13) * bump(m, .7, .3); for (const p of [.5, .56, .62, .68]) { const pit = bump(t, p, .012) * bump(m, .9, .04); out -= pit * .012; dark += pit * .6; } }
-      const round = lerp(1, .79, smooth(0, .3, t)), x = Math.sign(cs) * Math.pow(Math.abs(cs), round) * (w + out * Math.abs(cs)), y = (upper ? 1 : -1) * Math.pow(Math.abs(sn), round) * (h + out * sn) + (upper ? -.006 : .002);
-      pos.push(x, y + (t - .5) * .012, z); shade = 1 - .8 * clamp(dark); if (m > .985) shade *= lerp(1, .4, smooth(.16, .42, t));
+      out *= smooth(0, .1, t); const round = lerp(1, .79, smooth(0, .3, t)), x = Math.sign(cs) * Math.pow(Math.abs(cs), round) * (w + out * Math.abs(cs)), y = (upper ? 1 : -1) * Math.pow(Math.abs(sn), round) * (h + out * sn) + (upper ? -.006 : .002) * smooth(0, .2, t);
+      pos.push(x, y + (t - .5) * .012 * smooth(0, .2, t), z); shade = 1 - .8 * clamp(dark); if (m > .985) shade *= lerp(1, .4, smooth(.16, .42, t));
       const green = new THREE.Color(.036, .19, .026).lerp(new THREE.Color(.13, .35, .035), smooth(.2, .75, m)); const pale = new THREE.Color(.56, .60, .19);
       const c = upper ? green.lerp(pale, lip * .75) : new THREE.Color(.32, .47, .08).lerp(new THREE.Color(.74, .70, .34), smooth(.95, .5, m));
       const speck = upper ? smooth(.55, .8, noise(x * 26 + 40, z * 26)) * .35 * smooth(.9, .5, t) : 0; c.lerp(new THREE.Color(.62, .72, .4), speck);
@@ -127,7 +127,7 @@ export class Python {
   build(rings) {
     if (this.mesh) { this.scene.remove(this.mesh, this.shade); this.mesh.geometry.dispose(); this.shade.geometry.dispose(); }
     const N = this.rings = rings, g = new THREE.BufferGeometry(), index = [], row = SIDES + 1, dyn = (n, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); return a; };
-    g.setAttribute('position', dyn((N + 1) * row, 3)); g.setAttribute('normal', dyn((N + 1) * row, 3)); g.setAttribute('uv', dyn((N + 1) * row, 2));
+    g.setAttribute('position', dyn((N + 1) * row, 3)); g.setAttribute('normal', dyn((N + 1) * row, 3)); g.setAttribute('uv', dyn((N + 1) * row, 2)); g.setAttribute('aTouch', dyn((N + 1) * row, 1));
     for (let i = 0; i < N; i++) for (let k = 0; k < SIDES; k++) { const a = i * row + k; index.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
     g.setIndex(index);
     // Section: belly flattened by weight, a faint ridge along the spine. Angle 0 is the belly seam.
@@ -136,11 +136,11 @@ export class Python {
       const [x, y] = point(f), a = point(f - .02), b = point(f + .02), nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1; const s = (nx * x + ny * y) < 0 ? -1 : 1; return { x, y, nx: nx / l * s, ny: ny / l * s };
     });
     if (!this.material) this.material = jungle(new THREE.MeshStandardMaterial({ normalMap: this.textures.normal, normalScale: new THREE.Vector2(.72, .72), roughness: .4 }), {
-      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin }, fragmentHead: `uniform float uWet; uniform sampler2D uScale;\n${skinCode}`,
+      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin }, vertexHead: 'attribute float aTouch; varying float vTouch;', fragmentHead: `varying float vTouch; uniform float uWet; uniform sampler2D uScale;\n${skinCode}`,
       // Below the surface the body looks bent and unsteady, as things in moving water do.
-      vertex: `{ float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10; }`,
-      color: 'diffuseColor.rgb = jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv);',
-      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet);' });
+      vertex: `vTouch = aTouch; { float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10; }`,
+      color: 'diffuseColor.rgb = jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv) * (1. - .82 * vTouch * vTouch);',
+      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet); roughnessFactor = mix(roughnessFactor, .9, vTouch);' });
     this.mesh = new THREE.Mesh(g, this.material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     // Soft contact shadow pressed into the leaf litter under the body.
     const s = new THREE.BufferGeometry(), si = []; s.setAttribute('position', dyn((N + 1) * 5, 3)); s.setAttribute('color', dyn((N + 1) * 5, 4));
@@ -180,7 +180,7 @@ export class Python {
     const g = this.girth, t = s / this.length; let r = g * lerp(.63, 1, smooth(.2, Math.min(5.5, this.length * .3), s)) * Math.pow(clamp((1 - t) / .42), .72);
     r = Math.max(r, .028 + .05 * (1 - t));
     for (const b of this.bulges) { const d = (s - b.s) / b.w; r += b.size * Math.exp(-d * d) * smooth(0, .15, 1 - t); }
-    return r;
+    const end = (1 - t) * this.length; return end < .16 ? r * Math.sqrt(Math.max(.002, 1 - (1 - end / .16) ** 2)) : r; // the tail closes to a rounded tip
   }
   // World position a given distance back along the travelled path.
   path(d, out) {
@@ -299,8 +299,13 @@ export class Python {
     { const deep = this.deep ||= new Float32Array(4096); let any = false; for (let i = 0; i <= N; i++) { deep[i] = smooth(-.15, -.5, t.groundHeight(c[i * 3], c[i * 3 + 2]) - WATER); any ||= deep[i] > 0; } this.floating = any;
       if (any) { const ox = [], push = .35 + .65 * smooth(.3, 3, this.speed); for (let i = 0; i <= N; i++) { if (!deep[i]) { ox.push(0, 0); continue; } const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, o = deep[i] * push * (.10 + .20 * S[i] / L) * smooth(1, 4, S[i]) * Math.sin(S[i] * 1.25 - this.stroke) * (1 - this.dead); const f = this.fit(i, 9, o); ox.push(-dz / l * f, dx / l * f); } for (let i = 0; i <= N; i++) { c[i * 3] += ox[i * 2]; c[i * 3 + 2] += ox[i * 2 + 1]; } } }
     // The neck leaves the head along its own axis and eases into the travelled path, with no corner at either end.
-    const reach = Math.min(1.5 + this.girth * 1.5, L * .34); let nk = 2; while (nk < N - 3 && S[nk] < reach) nk++; this.nk = nk; const Sn = S[nk];
-    { const nx = c[nk * 3], nz = c[nk * 3 + 2], gx = c[(nk + 2) * 3] - c[(nk - 2) * 3], gz = c[(nk + 2) * 3 + 2] - c[(nk - 2) * 3 + 2], span = Math.min(Sn, Math.hypot(nx - this.pos.x, nz - this.pos.z) * 1.15), l = span / (Math.hypot(gx, gz) || 1);
+    // The sharper the turn, the more of the neck shares it: the bend never gets tighter than the neck is thick.
+    const least = Math.min(1.5 + this.girth * 1.5, L * .34), most = Math.max(least, Math.min(least * 2.1, L * .46)), ring = (reach) => { let k = 2; while (k < N - 3 && S[k] < reach) k++; return k; };
+    const ends = (k) => { const nx = c[k * 3], nz = c[k * 3 + 2], gx = c[(k + 2) * 3] - c[(k - 2) * 3], gz = c[(k + 2) * 3 + 2] - c[(k - 2) * 3 + 2], span = Math.min(S[k], Math.hypot(nx - this.pos.x, nz - this.pos.z) * 1.15), l = span / (Math.hypot(gx, gz) || 1); return [nx, nz, gx * l, gz * l, span]; };
+    const strain = (k) => { const [nx, nz, gx, gz, span] = ends(k); let px = this.pos.x, pz = this.pos.z, was = Math.atan2(-hz, -hx), top = 0; for (let i = 1; i <= 12; i++) { const u = i / 12, x = hermite(this.pos.x, -hx * span, nx, gx, u), z = hermite(this.pos.z, -hz * span, nz, gz, u), a = Math.atan2(z - pz, x - px); top = Math.max(top, Math.abs(wrap(a - was)) / Math.max(.02, Math.hypot(x - px, z - pz)) * this.girth * .72); was = a; px = x; pz = z; } return top; };
+    let pick = least, low = 1e9; for (let j = 0; j <= 5; j++) { const reach = lerp(least, most, j / 5), v = strain(ring(reach)) + j * .02; if (v < low) { low = v; pick = reach; } if (v < .42) break; }
+    this.reach = dt && this.reach ? this.reach + clamp((pick - this.reach) * 6, -1.6, 1.6) * dt : pick; const nk = this.nk = ring(clamp(this.reach, least, most)), Sn = S[nk];
+    { const [nx, nz, gx, gz, span] = ends(nk), l = 1;
       for (let i = 0; i < nk; i++) { const u = S[i] / Sn; c[i * 3] = hermite(this.pos.x, -hx * span, nx, gx * l, u); c[i * 3 + 2] = hermite(this.pos.z, -hz * span, nz, gz * l, u); } }
     this.ease(sl > .02 ? 12 : 5); this.part(); this.ease(1); this.part();
     for (let i = 0; i <= N; i++) {
@@ -313,7 +318,7 @@ export class Python {
     const base = this.base ||= new Float32Array(N + 1); base.set(y);
     if (this.overlap) for (let i = N; i >= 0; i--) {
       const x = c[i * 3], z = c[i * 3 + 2]; let top = y[i];
-      for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = (r[i] + r[j]) * .97 + (S[i] < 1.5 ? this.speed * .07 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(need * need - d2) * .94; if (h > top) top = h; } }
+      for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = r[i] + r[j] + (S[i] < 1.5 ? this.speed * .05 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(1 - d2 / (need * need)) * (r[i] * .70 + r[j] * 1.02); if (h > top) top = h; } } // belly on back, pressed a little into each other
       y[i] = top; if (i < N) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * .62);
     }
     if (this.overlap) y[0] = this.climb(y[0]);
@@ -327,7 +332,7 @@ export class Python {
     this.raw.set(y); const tmp = this.tmp, soft = Math.round(clamp((.2 / (L / N)) ** 2 * 2, 5, 24));
     for (let pass = 0; pass < soft; pass++) { tmp.set(y); for (let i = 1; i < N; i++) y[i] = tmp[i - 1] * .25 + tmp[i] * .5 + tmp[i + 1] * .25; }
     for (let i = 0; i <= N; i++) { y[i] = Math.max(y[i], this.raw[i] - .035); if (S[i] < 3.6) y[i] += this.lift * (1 - S[i] / 3.6) ** 2; }
-    { const y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) y[i] = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), rest[i] - r[i] * .12); }
+    { const nk = ring(least), Sn = S[nk], y0 = y[0], yn = y[nk], slope = (y[nk + 2] - y[nk - 2]) / (S[nk + 2] - S[nk - 2]) * Sn, start = -Math.tan(this.pitch) * Sn; for (let i = 1; i < nk; i++) y[i] = Math.max(hermite(y0, start, yn, slope, S[i] / Sn), rest[i] - r[i] * .12); }
     for (let i = 0; i <= N; i++) c[i * 3 + 1] = y[i];
   }
 
@@ -367,33 +372,61 @@ export class Python {
   // Wherever swimming, coiling or a meal would press the body into something solid, it lies against it instead.
   part() { const N = this.rings, c = this.c, r = this.r, t = this.terrain, g = {}; for (let i = 1; i <= N; i++) { const k = i * 3, d = r[i] * 1.03 + .03 - t.clearance(c[k], c[k + 2]); if (d > 0) { t.away(c[k], c[k + 2], g); c[k] += g.x * d; c[k + 2] += g.z * d; } } }
 
+  // For every ring, the rings of other coils lying close against it.
+  touching() {
+    const N = this.rings, c = this.c, S = this.s, r = this.r, pairs = this.pairs ||= [], range = this.beside ||= new Uint32Array(8192); let n = 0;
+    for (let i = 0; i <= N; i++) { range[i * 2] = n; const x = c[i * 3], y = c[i * 3 + 1], z = c[i * 3 + 2], far = r[i] * 5 + 1, need = (r[i] + this.girth * 1.1) * 1.3; for (let j = 0; j <= N; j += 2) { const dx = c[j * 3] - x; if (dx > need || dx < -need) continue; const dz = c[j * 3 + 2] - z; if (dz > need || dz < -need) continue; if (Math.abs(S[j] - S[i]) < far) continue; const dy = c[j * 3 + 1] - y; if (dx * dx + dy * dy + dz * dz < need * need) pairs[n++] = j; } range[i * 2 + 1] = n; }
+  }
+
+  // The nape: turns are shared out along the neck, first in the spine, then in the way each ring of skin faces, so skin never folds over itself.
+  supple(n, F) {
+    const N = this.rings, c = this.c, S = this.s, r = this.r, t = this.eased, way = this.way ||= new Float32Array(4096 * 3), sum = this.sum ||= new Float64Array(4096 * 3), gap = S[1] || .03, m = Math.max(1, Math.min(n - 1, Math.round(.42 / gap)));
+    let neck = 1; while (neck < n && S[neck] < 5) neck++;
+    for (let q = 0, busy = true; q < 14 && busy; q++) { const k0 = Math.max(1, m >> (q % 3)); busy = q % 3 < 2 && q > 2 ? busy : false; for (let i = 1; i < neck; i++) { const k = Math.min(k0, N - i), b = i * 3, D = (i + k) * 3; let dot = 0, la = 0, lb = 0; const A = i - k; // ahead of the first ring the spine runs on through the head
+        for (let a = 0; a < 3; a++) { const pa = A >= 0 ? c[A * 3 + a] : c[a] - F[a] * A * gap, u = c[b + a] - pa, v = c[D + a] - c[b + a]; t[b + a] = (pa + c[D + a]) / 2; dot += u * v; la += u * u; lb += v * v; }
+        la = Math.sqrt(la); lb = Math.sqrt(lb); const cos = clamp(dot / (la * lb || 1), -1, 1), low = .4 + .22 * smooth(2, 4, S[i]), rate = 2 * (1 - cos) * (4 * r[i] * r[i]) / ((la + lb) ** 2 || 1), w = rate < low * low ? 0 : .6 * smooth(low, low * 1.9, Math.sqrt(rate)) * smooth(0, .3, S[i]) * smooth(0, 1.2, S[neck] - S[i]); if (w > 0) busy = true; for (let a = 0; a < 3; a++) t[b + a] = lerp(c[b + a], t[b + a], w); } for (let i = 3; i < neck * 3; i++) c[i] = t[i]; }
+    { const g = {}, T = this.terrain; for (let i = 1; i < neck; i++) { const k = i * 3, d = (r[i] * 1.03 + .02 - T.clearance(c[k], c[k + 2])) * smooth(.1, .9, S[i]); if (d > 0) { T.away(c[k], c[k + 2], g); c[k] += g.x * d; c[k + 2] += g.z * d; } } }
+    for (let i = 1; i < neck; i++) { const g = Math.max(this.terrain.height(c[i * 3], c[i * 3 + 2]), -9) + r[i] * .6; if (c[i * 3 + 1] < g) c[i * 3 + 1] = lerp(c[i * 3 + 1], g, smooth(.1, .8, S[i])); }
+    for (let q = 0; q < 4; q++) { let x = c[0], y = c[1], z = c[2]; for (let i = 1; i < neck; i++) { const k = i * 3, w = .25 * smooth(0, .25, S[i]) * smooth(0, .8, S[neck] - S[i]), X = c[k], Y = c[k + 1], Z = c[k + 2]; c[k] += (x + c[k + 3] - 2 * X) * w; c[k + 1] += (y + c[k + 4] - 2 * Y) * w; c[k + 2] += (z + c[k + 5] - 2 * Z) * w; x = X; y = Y; z = Z; } } // no single ring stands proud
+    const end = Math.min(N - 1, n + m * 2); for (let i = 0; i <= end; i++) { const a = Math.max(0, i - 1) * 3, b = (i + 1) * 3, x = c[a] - c[b], y = c[a + 1] - c[b + 1], z = c[a + 2] - c[b + 2], l = Math.hypot(x, y, z) || 1; way[i * 3] = x / l; way[i * 3 + 1] = y / l; way[i * 3 + 2] = z / l; }
+    for (let q = 0; q < 2; q++) { for (let a = 0; a < 3; a++) { let v = 0; for (let i = 0; i <= end; i++) { v += way[i * 3 + a]; sum[i * 3 + a] = v; } }
+      for (let i = 0; i < n; i++) { const k = Math.min(m, end - i), lo = i - k - 1, w = smooth(0, .5, S[n] - S[i]); let l = 0; for (let a = 0; a < 3; a++) { const v = sum[(i + k) * 3 + a] - (lo >= 0 ? sum[lo * 3 + a] : (lo + 1) * F[a]); t[i * 3 + a] = lerp(way[i * 3 + a], v / (2 * k + 1), w); l += t[i * 3 + a] ** 2; } l = Math.sqrt(l) || 1; for (let a = 0; a < 3; a++) t[i * 3 + a] /= l; } for (let i = 0; i < n * 3; i++) way[i] = t[i]; }
+    const E = [F[0] - way[0], F[1] - way[1], F[2] - way[2]]; for (let i = 0; i < n; i++) { const w = 1 - smooth(.05, 1.3, S[i]); let l = 0; for (let a = 0; a < 3; a++) { way[i * 3 + a] += E[a] * w; l += way[i * 3 + a] ** 2; } l = Math.sqrt(l) || 1; for (let a = 0; a < 3; a++) way[i * 3 + a] /= l; }
+  }
+
   // Wrap the skin around the settled spine. The first rings turn into the back of the head: same axis, same section, same scales.
   skin() {
     const N = this.rings, c = this.c, y = this.y, r = this.r, S = this.s, t = this.terrain, hl = this.headLength, e = this.head.matrix.elements, H = this.head.position, still = 1 - smooth(.2, 2, this.speed), wide = this.wide ||= new Float32Array(4096), join = (s) => 1 - smooth(.06 * hl, .06 * hl + .95, s);
-    for (let i = 0; i <= N && S[i] < 2.2; i++) { const w = join(S[i]), k = w * w * w; for (let a = 0; a < 3; a++) c[i * 3 + a] = lerp(c[i * 3 + a], H.getComponent(a) - e[8 + a] / hl * S[i], k); }
-    { const m = Math.max(2, Math.round(.3 * N / this.length)), t = this.eased; let n = 0; while (n < N - m && S[n] < 3.2) n++; // the nape itself stays supple: no corner between head, neck and ground
-      for (let q = 0; q < 8; q++) { for (let i = 2; i < n; i++) { const k = Math.min(m, i), b = i * 3, A = b - k * 3, D = b + k * 3; let dot = 0, la = 0, lb = 0; for (let a = 0; a < 3; a++) { const u = c[b + a] - c[A + a], v = c[D + a] - c[b + a]; dot += u * v; la += u * u; lb += v * v; } la = Math.sqrt(la); lb = Math.sqrt(lb); const w = .5 * smooth(.55, .95, Math.acos(clamp(dot / (la * lb || 1), -1, 1)) / ((la + lb) / 2 || 1) * r[i]); for (let a = 0; a < 3; a++) t[b + a] = lerp(c[b + a], (c[A + a] + c[D + a]) / 2, w); } for (let i = 6; i < n * 3; i++) c[i] = t[i]; } }
+    const near = Math.min(16, this.length * .92), F = [e[8] / hl, e[9] / hl, e[10] / hl], pin = this.pin ||= new Float32Array(3); let n = 1; while (n < N - 2 && S[n] < near) n++;
+    for (let a = 0; a < 3; a++) pin[a] = H.getComponent(a) - c[a];
+    for (let i = 0; i <= n; i++) { const w = 1 - smooth(0, 1.9, S[i]), k = join(S[i]) ** 3; for (let a = 0; a < 3; a++) { const v = c[i * 3 + a] + pin[a] * w; c[i * 3 + a] = lerp(v, H.getComponent(a) - F[a] * S[i], k); } }
+    this.supple(n, F);
     for (let i = 0; i <= N; i++) wide[i] = lerp(r[i], NAPE.w * hl, join(S[i]));
 
-    const g = this.mesh.geometry, P = g.attributes.position.array, M = g.attributes.normal.array, U = g.attributes.uv.array, D = this.shade.geometry.attributes.position.array, A = this.shade.geometry.attributes.color.array, sec = this.section, row = SIDES + 1;
+    this.touching();
+    const g = this.mesh.geometry, X = g.attributes.aTouch.array, near2 = this.beside, P = g.attributes.position.array, M = g.attributes.normal.array, U = g.attributes.uv.array, D = this.shade.geometry.attributes.position.array, A = this.shade.geometry.attributes.color.array, sec = this.section, row = SIDES + 1;
     for (let i = 0; i <= N; i++) {
-      const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3; let tx = c[a] - c[b], ty = c[a + 1] - c[b + 1], tz = c[a + 2] - c[b + 2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+      const a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3; let tx = c[a] - c[b], ty = c[a + 1] - c[b + 1], tz = c[a + 2] - c[b + 2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; if (i < n) { tx = this.way[i * 3]; ty = this.way[i * 3 + 1]; tz = this.way[i * 3 + 2]; }
       let sx = -tz, sy = 0, sz = tx; l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l; let ux = -ty * sz, uy = tz * -sx + tx * sz, uz = ty * sx; if (uy < 0) { ux = -ux; uy = -uy; uz = -uz; } // up = side x tangent, kept upward
-      const w = join(S[i]); if (w > 0) { sx = lerp(sx, -e[0] / hl, w); sy = lerp(0, -e[1] / hl, w); sz = lerp(sz, -e[2] / hl, w); ux = lerp(ux, e[4] / hl, w); uy = lerp(uy, e[5] / hl, w); uz = lerp(uz, e[6] / hl, w); }
+      const w = join(S[i]); if (w > 0 && this.dead) { const a = this.dead * .5 * w, C = Math.cos(a), Z = Math.sin(a), x = sx, y = sy, z = sz; sx = x * C - ux * Z; sy = y * C - uy * Z; sz = z * C - uz * Z; ux = ux * C + x * Z; uy = uy * C + y * Z; uz = uz * C + z * Z; } // the neck rolls with the head
       const ia = Math.max(0, i - 1), ib = Math.min(N, i + 1), taper = clamp((wide[ib] - wide[ia]) / (S[ib] - S[ia] || 1), -.7, .7), fit = hl * (S[i] < .05 * hl ? .97 : .997); // tucked just inside the head where they overlap
       const a2 = Math.max(0, i - 4) * 3, b2 = Math.min(N, i + 4) * 3, bend = wrap(Math.atan2(c[a2 + 2] - c[i * 3 + 2], c[a2] - c[i * 3]) - Math.atan2(c[i * 3 + 2] - c[b2 + 2], c[i * 3] - c[b2])) || 0;
       const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath, x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
+      const floor = t.height(x, z);
       for (let k = 0; k < row; k++) {
         const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny;
         if (w > 0) { const f = k / SIDES * TAU, ex = -Math.sin(f), ey = -Math.cos(f), high = ey < 0 ? NAPE.low : NAPE.top; px = lerp(px, ex * NAPE.w * fit, w); py = lerp(py, ey * high * fit, w); nx = lerp(nx, ex, w); ny = lerp(ny, ey, w); }
         P[at * 3] = x + sx * px + ux * py; P[at * 3 + 1] = yy + sy * px + uy * py; P[at * 3 + 2] = z + sz * px + uz * py;
         M[at * 3] = sx * nx + ux * ny + tx * taper; M[at * 3 + 1] = sy * nx + uy * ny + ty * taper; M[at * 3 + 2] = sz * nx + uz * ny + tz * taper;
         U[at * 2] = k / SIDES * 5; U[at * 2 + 1] = v;
+        let dark = .8 * clamp(1 - (P[at * 3 + 1] - floor) / (r[i] * .5)) * clamp(.35 - ny * 1.2); // light fails where skin meets the ground or another coil
+        for (let j = near2[i * 2]; j < near2[i * 2 + 1]; j++) { const o = this.pairs[j] * 3, d = Math.hypot(P[at * 3] - c[o], (P[at * 3 + 1] - c[o + 1]) * 1.08, P[at * 3 + 2] - c[o + 2]) - r[o / 3]; dark = Math.max(dark, clamp(1 - d / (r[i] * .6))); }
+        X[at] = dark;
       }
       const dark = .62 * smooth(1.4, .1, y[i] - r[i] - Math.max(t.height(x, z), WATER)) * smooth(-.5, -.12, t.height(x, z)) * (i && i < N ? 1 : 0);
       for (let k = 0; k < 5; k++) { const w = (k - 2) * .5 * (r[i] * 1.75 + .06), gx = x + sx * w - .1 * r[i], gz = z + sz * w + .1 * r[i], at = i * 5 + k; D[at * 3] = gx; D[at * 3 + 1] = t.height(gx, gz) + .035; D[at * 3 + 2] = gz; A[at * 4] = A[at * 4 + 1] = A[at * 4 + 2] = 0; A[at * 4 + 3] = k === 0 || k === 4 ? 0 : k === 2 ? dark : dark * .72; }
     }
-    for (const k of ['position', 'normal', 'uv']) g.attributes[k].needsUpdate = true;
+    for (const k of ['position', 'normal', 'uv', 'aTouch']) g.attributes[k].needsUpdate = true;
     this.shade.geometry.attributes.position.needsUpdate = this.shade.geometry.attributes.color.needsUpdate = true;
   }
 
