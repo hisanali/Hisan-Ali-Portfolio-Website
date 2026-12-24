@@ -36,7 +36,7 @@ export class Loose {
   home(p) { const b = p.body, h = p.home, c = p.free.com; for (let i = 0; i < 3; i++) b.p[i] = [h.x, h.y, h.z][i] + h.m[i * 3] * c[0] + h.m[i * 3 + 1] * c[1] + h.m[i * 3 + 2] * c[2]; quat(h.m, b.q); b.v.fill(0); b.w.fill(0); b.f.fill(0); b.t.fill(0); b.update(); p.m = b.R; p.gone = 0; p.still = 0; for (const q of p.free.P) q.on = 0; this.awake.delete(p); this.place(p); }
   place(p) { const b = p.body, R = b.R, c = p.free.com; p.x = b.p[0] - R[0] * c[0] - R[1] * c[1] - R[2] * c[2]; p.y = b.p[1] - R[3] * c[0] - R[4] * c[1] - R[5] * c[2]; p.z = b.p[2] - R[6] * c[0] - R[7] * c[1] - R[8] * c[2]; }
   clear(h, r) { const t = this.truck.ch.p; return hypot(t[0] - h.x, t[2] - h.z) > 13 + r; } // the truck is not standing there
-  tidy() { if (this.clear(SAW, 12)) this.saw.reset(); for (const p of this.all) if (this.clear(p.home, p.reach)) this.home(p); else this.lose(p); }
+  tidy() { if (this.clear(SAW, 12)) this.saw.reset(); for (const p of this.all) if (p.off) continue; else if (this.clear(p.home, p.reach)) this.home(p); else this.lose(p); }
   lose(p) { this.awake.delete(p); p.gone = 1e-6; p.x = p.z = p.body.p[0] = 1e4; }
   wake(p) { if (this.awake.has(p) || p.gone) return; p.still = 0; this.awake.add(p); p.near = this.around(p); const a = p.body.p; for (const o of this.all) if (o !== p && !this.awake.has(o)) { const b = o.body.p, r = p.reach + o.reach; if ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 < r * r) this.wake(o); } }
   around(p) { return near(...p.body.p, p.reach + 1.5, p.near || []).filter(o => o !== p); }
@@ -50,7 +50,7 @@ export class Loose {
   }
   frame() { // once a picture: who is near whom, who may sleep, what has fallen
     for (const p of this.awake) if (p.body.p[1] < FLOOR - 4 || p.look?.dust !== undefined && p.body.p[1] < FLOOR + p.s.r * 0.45) this.lose(p); // a dust ball crushed flat is gone for a while
-    for (const p of this.all) if (p.gone && (p.gone += 1 / 60) > 4) { const h = p.home; if (this.clear(h, p.reach) && !this.all.some(o => o !== p && !o.gone && hypot(o.x - h.x, o.y - h.y, o.z - h.z) < o.reach + p.reach)) this.home(p); }
+    for (const p of this.all) if (p.gone && !p.off && (p.gone += 1 / 60) > 4) { const h = p.home; if (this.clear(h, p.reach) && !this.all.some(o => o !== p && !o.gone && hypot(o.x - h.x, o.y - h.y, o.z - h.z) < o.reach + p.reach)) this.home(p); }
   }
   // One point x of p is d deep in P (or the desk, if null).
   touch(p, q, x, d, P, ball, h, share) {

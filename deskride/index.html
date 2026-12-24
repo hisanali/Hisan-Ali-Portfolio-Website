@@ -4,11 +4,11 @@
 <head>
 <meta charset="utf-8">
 <title>Deskride</title>
-<meta name="claude:search" content="A 3D browser driving game. Drive a small orange and black radio-controlled rock crawler around a full workstation: over a keyboard that types on the monitor, keycaps, a mouse, a ruler ramp and a see-saw, knocking blocks, pens and a mug about, seen from a low close-up camera. Works with keyboard or touch.">
+<meta name="claude:search" content="A 3D browser driving game. Drive a small orange and black radio-controlled rock crawler around a full workstation: over a keyboard that types on the monitor, keycaps, a mouse, a ruler ramp and a see-saw, knocking blocks, pens and a mug about, seen from a low close-up camera. Eight timed trails between cones, eight challenges, and sound made in the browser. Works with keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#3a2413">
-<meta name="description" content="Drive a 1:24 rock crawler across a desk, down to the floor, around the room and out on to the balcony.">
+<meta name="description" content="Drive a 1:24 rock crawler across a desk, down to the floor, around the room and out on to the balcony. Eight coned trails, eight challenges.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191a1c'/%3E%3Cpath d='M4 19l2-6h7l3-5h7l2 5 4 1v5z' fill='%23f0560c'/%3E%3Ccircle cx='10' cy='21' r='5' fill='%23000' stroke='%23bbb' stroke-width='2'/%3E%3Ccircle cx='23' cy='21' r='5' fill='%23000' stroke='%23bbb' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="modulepreload" href="build/main.js">
 <style>
@@ -18,9 +18,9 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #load,#fatal{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(#6b4321,#2c1a0d)}
 #load b{font-size:34px;font-weight:800;letter-spacing:-.02em}#load i{width:120px;height:4px;border-radius:2px;background:linear-gradient(90deg,#f0560c 40%,#fff3 0) 0/200% 100%;animation:l 1s linear infinite}@keyframes l{to{background-position:-200% 0}}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px}
+.top{z-index:1;position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px}
 .top button{width:48px;height:48px;border-radius:14px;display:grid;place-items:center}.top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#b-light[aria-pressed=true]{background:#ffe2ad;color:#2a1a0c}#b-rec.ask{background:#f0560c;animation:p .7s ease-in-out infinite alternate}@keyframes p{to{transform:scale(1.1)}}
+#b-sound[aria-pressed=false] .w,#b-sound[aria-pressed=true] .x{display:none}#b-trail.new{background:#d9480a}#b-light[aria-pressed=true]{background:#ffe2ad;color:#2a1a0c}#b-rec.ask{background:#f0560c;animation:p .7s ease-in-out infinite alternate}@keyframes p{to{transform:scale(1.1)}}
 #gear{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));min-width:76px;height:48px;padding:0 16px;border-radius:14px;font-weight:700;font-size:17px}#gear.high{background:#d9480a}
 #toast{position:fixed;left:50%;top:max(72px,calc(env(safe-area-inset-top) + 72px));transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:#1a120cd9;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:80vw}#toast.on{opacity:1}
 #keys{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:18px;margin:0;padding:11px 18px;border-radius:14px;background:#1a120cd9;white-space:nowrap;transition:opacity .6s;pointer-events:none}#keys.gone{opacity:0}#keys span{color:#f3dcc0}#keys b{color:#fff;margin-right:6px}
@@ -30,15 +30,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}b
 #steer{left:max(18px,env(safe-area-inset-left));bottom:max(34px,calc(env(safe-area-inset-bottom) + 20px));width:min(190px,44vw);height:76px}#gas{right:max(18px,env(safe-area-inset-right));bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));width:76px;height:186px}
 #steer::before,#gas::before{content:"";position:absolute;inset:50% 24px auto;height:4px;margin-top:-2px;border-radius:2px;background:#fff6e94d}#gas::before{inset:24px auto 24px 50%;height:auto;width:4px;margin:0 0 0 -2px}
 #stop{display:block;position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 88px);bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));width:68px;height:68px;border-radius:50%;font-size:14px;font-weight:700;touch-action:none}#stop:active{background:#b3261e}}
+@media(max-width:560px){.top{display:grid;grid-template-columns:repeat(3,48px)}#toast{top:calc(max(12px,env(safe-area-inset-top)) + 172px)}}
 @media(max-width:760px) and (pointer:fine){#keys{flex-wrap:wrap;justify-content:center;gap:4px 14px;width:calc(100vw - 24px)}}
 @media(prefers-reduced-motion:reduce){#load i,#b-rec.ask{animation:none}}
 </style>
 </HEAD>
 <canvas id="view" tabindex="0" aria-label="Deskride: drive with W A S D"></canvas>
 <button id="gear" aria-label="Gear, low or high" aria-pressed="false">Low</button>
-<div class="top"><button id="b-cam" aria-label="Camera: Chase"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button id="b-light" aria-label="Lights" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 5c-6 0-9 3-9 7s3 7 9 7zM16.500 7l4-1M16.500 12h4.500M16.500 17l4 1"/></svg></button><button id="b-rec" aria-label="Recover"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-1 5"/></svg></button><button id="b-tidy" aria-label="Put everything back"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20v-6h5v6M13 20v-6h5v6M9.500 14V8h5v6M12 2v3.500M10 4l2 2 2-2"/></svg></button></div>
+<div class="top"><button id="b-trail" aria-label="Trails and challenges"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4.500c4-2 7 2 12 0v8.500c-5 2-8-2-12 0"/></svg></button><button id="b-cam" aria-label="Camera: Chase"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button id="b-light" aria-label="Lights" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 5c-6 0-9 3-9 7s3 7 9 7zM16.500 7l4-1M16.500 12h4.500M16.500 17l4 1"/></svg></button><button id="b-rec" aria-label="Recover"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-1 5"/></svg></button><button id="b-tidy" aria-label="Put everything back"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20v-6h5v6M13 20v-6h5v6M9.500 14V8h5v6M12 2v3.500M10 4l2 2 2-2"/></svg></button><button id="b-sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
 <div id="toast" role="status"></div>
-<p id="keys"><span><b>W A S D</b>drive</span><span><b>Space</b>brake</span><span><b>Shift</b>high gear</span><span><b>C</b>camera</span><span><b>L</b>lights</span><span><b>R</b>recover</span><span><b>T</b>tidy desk</span></p>
+<p id="keys"><span><b>W A S D</b>drive</span><span><b>Space</b>brake</span><span><b>Shift</b>high gear</span><span><b>C</b>camera</span><span><b>L</b>lights</span><span><b>R</b>recover</span><span><b>G</b>trails</span><span><b>M</b>sound</span></p>
 <div id="steer" class="pad" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 <div id="gas" class="pad" role="slider" aria-label="Throttle and reverse" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 <button id="stop" aria-label="Brake">Brake</button>

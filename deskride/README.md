@@ -1,4 +1,4 @@
-# Deskride, phase 04
+# Deskride, phase 05
 
 A 1:24 radio-controlled rock crawler, about 17 cm long, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
 
@@ -13,8 +13,10 @@ Open `/deskride/`. `npm run build:deskride` rebuilds `build/` after a change in 
 | Camera: chase, tyre, orbit | C | camera button |
 | Lights | L | lights button |
 | Recover | R | recover button |
-| Back up to the desk | hold R | hold recover |
+| Back up to the desk, or to the last gate of a trail | hold R | hold recover |
 | Put everything back | T | tidy button |
+| Trails and challenges | G | flag button |
+| Sound on, off | M | speaker button |
 
 Drag to look round, pinch or scroll to move closer.
 
@@ -28,6 +30,12 @@ Further out:
 - the washing: a heap of clothes that swallows the tyres, a laundry basket on its side, trainers, a shoebox and a door mat
 - the balcony: the glass door slides open once it has loaded. Tiles, a puddle, gravel, boulders to crawl over, a brick step with a board up to it, flower pots, a hose and loose pebbles
 
+## Trails and challenges
+
+Eight trails between cones: two on the desk, one down to the floor, one in the dark under it, the washing, the shelf, the balcony rocks, and one back up. The clock starts at the first gate. Three stars each: finish, clean (no cones knocked, no recovery) and quick (under the time shown). Eight challenges can be done at any time while driving freely. Stars and best times stay in the browser that earned them (`localStorage`), nowhere else.
+
+The game never waits for any of this: you start in control on the desk, and the trails arrive last.
+
 ## How it fits together
 
 - `src/world.js`: the desk and its props as distance functions, with a grip value for each surface. The pictures and the physics read the same shapes. Units are centimetres, grams and seconds.
@@ -40,17 +48,22 @@ Further out:
 - `src/floor.js`: every solid thing in the room, its size and place. `src/beyond.js` does the same for the shelf, washing, shoes and balcony.
 - `src/room.js`: draws the room from that list, loaded after the desk. Until it has been drawn, falling off the desk puts you back.
 - `src/outside.js`: draws what `beyond.js` lists, loaded last. The balcony door stays shut until then.
+- `src/trails.js`: where the gates are, and the rules: gates, clock, cones, stars, challenges. No drawing, so it is tested without a browser.
+- `src/gates.js`: draws the cones and the light between them, the pointer, the readout and the panel. Loaded last. The cones are real loose things with weight; the light is only light.
+- `src/sound.js`: motor, gears, tyres on each surface, springs, knocks, room and birds, all worked out from oscillators and noise. It starts with the first key or touch.
 - `src/detail.js`: optional small parts, loaded once you can already drive.
 
 ## Checks
 
-- `npm run test:deskride`: 44 driving scenarios without a browser, in four parallel parts. Nine of them measure how deep any two things ever sit inside each other.
+- `npm run test:deskride`: the trail checks below, and 44 driving scenarios without a browser, in four parallel parts. Nine of them measure how deep any two things ever sit inside each other.
 - `node deskride/tests/floor.mjs`: 30 more for the room: both ways down and up, falls, each surface, and overlaps.
 - `node deskride/tests/beyond.mjs`: 34 more for the shelf, washing, shoes and balcony.
+- `node deskride/tests/trails.mjs`: every trail driven from start to finish by a scripted driver without touching a cone, the rules, and each challenge done by driving. `TRAIL=desk` runs one, `TRAIL=rules` the rules.
+- `node deskride/tests/sound.cjs`: renders the sound of scripted drives and measures it. Needs Playwright and the site on port 8917.
 - `node deskride/tests/match.cjs [2 room | 3 shelf, washing, balcony]`: what is drawn and what is solid are the same shape, everywhere a truck can reach. Needs Playwright and the site on port 8917.
-- `node deskride/tests/play.cjs desktop drive|desk`, or `phone|landscape drive|buttons`: real key presses and touches. Needs Playwright and the site served on port 8917.
+- `node deskride/tests/play.cjs desktop drive|desk|trails`, or `phone|landscape drive|buttons`: real key presses and touches. Needs Playwright and the site served on port 8917.
 - `node deskride/tests/camera.cjs [0 desk | 1, 2 room | 3 balcony | 4 shelf, washing, shoes]`: the lens never enters the truck or the scenery. Same needs.
-- `node deskride/tests/film.cjs <folder> <scene>`: films a scripted drive frame by frame.
+- `node deskride/tests/film.cjs <folder> <scene>`: films a scripted drive frame by frame. `SOUND=x.wav` renders the sound of the same drive.
 - `node deskride/tests/load.cjs deskride|lantern desktop|phone 10`: cold download and time to play.
 
 `?dev` on the address exposes `window.DR` for the scripts above.
