@@ -477,12 +477,15 @@ export class ValleyRoom implements Room {
     box.className = 'online-room'; chip.type = 'button'; chip.className = 'online-chip'; chip.textContent = this.code; chip.setAttribute('aria-label', `Room ${this.code}, open room details`); chip.setAttribute('aria-haspopup', 'dialog');
     this.roster = document.createElement('ul'); this.roster.className = 'online-roster'; this.roster.setAttribute('role', 'list'); this.roster.setAttribute('aria-label', 'Online players');
     this.status = document.createElement('span'); this.status.className = 'room-status'; this.status.setAttribute('role', 'status'); this.status.hidden = true;
-    box.append(chip, this.roster, this.status); document.querySelector('.top-left')!.append(box);
+    const row = document.createElement('div'), wave = document.createElement('button'); row.className = 'room-row';
+    wave.type = 'button'; wave.className = 'room-wave'; wave.textContent = '👋'; wave.title = 'Wave to your friends'; wave.setAttribute('aria-label', 'Choose a reaction');
+    wave.onpointerdown = e => e.stopPropagation(); wave.onclick = e => this.picker?.toggle(e.detail === 0);
+    row.append(chip, wave); box.append(row, this.roster, this.status); document.querySelector('.vl-top')!.append(box);
     const panel = this.panel = document.createElement('dialog'); panel.className = 'room-details';
     panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
       <p>Share this code to play together in the new city, or to reopen it.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
       <h3 id="room-players">Online players <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
-      <p>Tap a friend's name to hand them the food you carry, or to be shown the way to them. Tap the mark over your own head to wave or send a heart. When a friend stops beside you in a car, press F or Ride along to get in.</p>
+      <p>Tap a friend's name to hand them the food you carry, or to be shown the way to them. Tap the hand beside the room code to wave, send a heart or ask for a hug. When a friend stops beside you in a car, press F or Ride along to get in.</p>
       <p class="saved-note" role="status">Saving the city…</p><button class="leave-room">Leave room</button>`;
     document.body.append(panel); panel.querySelector('strong')!.textContent = this.code;
     const copy = panel.querySelector<HTMLButtonElement>('.invite-code button')!;
