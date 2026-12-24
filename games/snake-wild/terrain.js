@@ -1,16 +1,27 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LEVEL, WORLD, jungle, shared } from './shading.js';
+import { LEVEL, POOL, WORLD, jungle, shared } from './shading.js';
 import { clamp, fbm, lerp, noise, random, smooth, TAU } from './util.js';
 
 export const ARENA = { x: 18, z: 12, corner: 5 };
 export const RANGE = 60;
 export const WATER = LEVEL;
+export { POOL };
 const G = 257, S = 1024;
 
 export const streamX = (z) => 7.5 + 4.6 * Math.sin(z * .062) + 1.7 * Math.sin(z * .16 + 1);
 export const streamHalf = (z) => 2.35 + .5 * Math.sin(z * .13 + 2);
 export function streamDistance(x, z) { const s = (streamX(z + .5) - streamX(z - .5)); return Math.abs(x - streamX(z)) / Math.sqrt(1 + s * s) - streamHalf(z); }
+// Signed distance to the pool's edge, a slightly uneven round; negative over water.
+export function poolDistance(x, z) { const a = Math.atan2(z - POOL.z, x - POOL.x); return Math.hypot(x - POOL.x, z - POOL.z) - POOL.r * (1 + .05 * Math.sin(a * 3 + 1) + .03 * Math.sin(a * 5 + .4)); }
+export const waterDistance = (x, z) => Math.min(streamDistance(x, z), poolDistance(x, z));
+// Where the other crocodiles keep: a loop of `a` by `b` they walk round, the place on it where they lie, and how big each is.
+export const DENS = [
+  { x: 12, z: -1, yaw: 1.5, a: 6.6, b: 3.9, rest: 1.3, turn: 1, size: 1.15 }, // half out of the stream, near where the snake sets off
+  { x: 8.2, z: 34, yaw: 1.7, a: 7.4, b: 4.4, rest: -1.4, turn: -1, size: 1.45 }, // the giant of the lower stream
+  { x: -31, z: 10, yaw: .2, a: 7, b: 4.2, rest: .6, turn: 1, size: 1.3 }, { x: -24, z: -33, yaw: 1.1, a: 6.8, b: 4, rest: 2.4, turn: -1, size: 1.2 }, { x: 41, z: 11, yaw: 2.2, a: 7.2, b: 4.3, rest: 3.6, turn: 1, size: 1.4 }
+];
+export function denDistance(x, z) { let d = 99; for (const o of DENS) { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), A = o.a + 1.5 * o.size, B = o.b + 1.5 * o.size; d = Math.min(d, (Math.hypot((dx * c + dz * s) / A, (dz * c - dx * s) / B) - 1) * B); } return d; }
 // Signed distance to the Classic clearing (rounded rectangle); negative inside.
 export function arenaDistance(x, z) {
   const qx = Math.abs(x) - ARENA.x + ARENA.corner, qz = Math.abs(z) - ARENA.z + ARENA.corner;
@@ -24,7 +35,9 @@ function groundAt(x, z) {
   const edge = Math.hypot(x, z);
   h += smooth(RANGE - 6, RANGE + 12, edge) * 3.2;
   const bed = -.62 - .55 * smooth(-.7, -2.1, d) + noise(x * .5, z * .5) * .09; // shallow edges, a channel deep enough to swim
-  return lerp(bed, h, smooth(-1.5, 1.1, d + noise(x * .35, z * .35) * .35));
+  const land = lerp(bed, h, smooth(-1.5, 1.1, d + noise(x * .35, z * .35) * .35)), q = poolDistance(x, z); if (q > 6) return land;
+  // The pool: low banks, a sloping shelf, then a basin deep enough for the whole python.
+  const bank = lerp(.05 + land * .3, land, smooth(.5, 6, q)), basin = LEVEL - .10 - 3. * smooth(.2, -4.6, q) + noise(x * .6, z * .6) * .05; return lerp(basin, bank, smooth(-.7, .9, q));
 }
 
 const BOX = 132, F = 768;
@@ -98,22 +111,25 @@ export class Terrain {
       if (stump) this.solids.push({ x, z, r: 1.5 });
       else for (let k = -3; k <= 3; k++) this.solids.push({ x: x + Math.cos(turn) * k * .42 * scale, z: z - Math.sin(turn) * k * .42 * scale, r: .62 });
     }
+    // Whatever stood where the pool or a crocodile lies is taken out afterwards, so the rest of the forest keeps its places.
+    const drowned = (o) => poolDistance(o.x, o.z) < o.r + (o.tall ? 1.5 : .9) || denDistance(o.x, o.z) < o.r + (o.tall ? 1.9 : .2);
     this.roots = [];
-    const root = (x, z, a, len, r, low) => {
+    const root = (x, z, a, len, r, low, skip) => {
       const pts = [], bend = rnd.range(-.05, .05); let h = a;
       for (let d = 0; d <= len; d += .3) {
         const t = d / len, rr = r * Math.pow(1 - t, .75) + .035, y = this.groundHeight(x, z);
         pts.push({ x, y: y - rr * (low ? .42 : .2) + Math.max(0, noise(d * .5 + x, z)) * rr * .6 - smooth(.8, 1, t) * rr * 1.4, z, r: rr });
         h += bend + noise(d * .55 + a * 9, len) * .16; x += Math.cos(h) * .3; z += Math.sin(h) * .3;
       }
-      for (const p of pts) this.stamp(p.x, p.y, p.z, p.r);
+      if (skip || pts.some((p) => poolDistance(p.x, p.z) < .6)) return; for (const p of pts) this.stamp(p.x, p.y, p.z, p.r);
       this.roots.push(pts);
     };
     for (const t of this.trees) if (Math.hypot(t.x, t.z) < RANGE) {
       const near = arenaDistance(t.x, t.z) < 9, n = near ? 5 : 3;
-      for (let i = 0; i < n; i++) { const a = t.turn + (i + rnd.range(-.25, .25)) / n * TAU; root(t.x + Math.cos(a) * t.r * 1.15, t.z + Math.sin(a) * t.r * 1.15, a, rnd.range(3.5, near ? 11 : 7), t.r * rnd.range(.2, .3), false); }
+      for (let i = 0; i < n; i++) { const a = t.turn + (i + rnd.range(-.25, .25)) / n * TAU; root(t.x + Math.cos(a) * t.r * 1.15, t.z + Math.sin(a) * t.r * 1.15, a, rnd.range(3.5, near ? 11 : 7), t.r * rnd.range(.2, .3), false, drowned(t)); }
     }
     root(-19, -5, .32, 15, .27, true); root(-5, 13, -1.05, 11, .25, true); root(17, 8.5, -2.75, 9, .24, true); root(-14, 13, -.9, 10, .2, true);
+    for (const k of ['trees', 'cover', 'rocks', 'logs', 'solids']) this[k] = this[k].filter((o) => !drowned(o));
   }
 
   // Read the real outline of every trunk, boulder and log off its mesh, at the height a python passes. Low skirts are climbed instead.
@@ -141,8 +157,13 @@ export class Terrain {
     this.mesh = free; // distance to the untouched outline, kept for tests
   }
   // Distance to the nearest trunk, boulder or log, and to the edge of the world. Negative inside.
-  clearance(x, z) { return Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); }
-  away(x, z, out) { const e = .16, gx = this.clearance(x + e, z) - this.clearance(x - e, z), gz = this.clearance(x, z + e) - this.clearance(x, z - e), l = Math.hypot(gx, gz) || 1; out.x = gx / l; out.z = gz / l; return out; }
+  still(x, z) { return Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); }
+  // `backs` are large animals lying on the ground, whose backs are ground too: how high they stand here, or -99.
+  back(x, z) { let h = -99; if (this.backs) for (const c of this.backs) h = Math.max(h, c.crown(x, z)); return h; }
+  over(x, z) { const h = this.height(x, z); return this.backs?.length ? Math.max(h, this.back(x, z)) : h; }
+  // `guest` is an animal that others have to go around; only Survival has one.
+  clearance(x, z) { const d = this.still(x, z); return this.guest ? Math.min(d, this.guest(x, z)) : d; }
+  away(x, z, out, still) { const e = .16, k = still ? 'still' : 'clearance', gx = this[k](x + e, z) - this[k](x - e, z), gz = this[k](x, z + e) - this[k](x, z - e), l = Math.hypot(gx, gz) || 1; out.x = gx / l; out.z = gz / l; return out; }
   // Keep a circle out of everything solid; returns true when it had to be moved.
   resolve(p, r) {
     let hit = false; const g = this.push ||= {};
@@ -188,7 +209,7 @@ export function buildGround(terrain, tex) {
   const g = new THREE.PlaneGeometry(WORLD, WORLD, G - 1, G - 1); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position, mix = new Float32Array(G * G * 3), field = new Uint16Array(G * G * 4), half = THREE.DataUtils.toHalfFloat;
   for (let i = 0; i < G * G; i++) {
-    const x = p.getX(i), z = p.getZ(i), y = terrain.ground[i], d = streamDistance(x, z), a = arenaDistance(x, z);
+    const x = p.getX(i), z = p.getZ(i), y = terrain.ground[i], d = waterDistance(x, z), a = arenaDistance(x, z);
     p.setY(i, y);
     const moss = smooth(-.22, .16, fbm(x * .09 + 7, z * .09, 3) + smooth(4.5, .5, d) * .16 - .02);
     mix[i * 3] = moss; mix[i * 3 + 1] = smooth(1.5, -.3, d); mix[i * 3 + 2] = .82 + .3 * fbm(x * .3, z * .3, 2);
@@ -215,7 +236,12 @@ export function buildGround(terrain, tex) {
       vec3 m = texture2D(uMoss, jUv * 2.1).rgb;
       jMoss = smoothstep(.32, .68, vMix.x + (m.g - .3) * .9 - dot(diffuseColor.rgb, vec3(.5)) * .5);
       diffuseColor.rgb = mix(diffuseColor.rgb, m * vec3(1.0, 1.32, .62), jMoss * .92);
-      diffuseColor.rgb *= vMix.z * mix(1., .62, vMix.y); }`,
+      // Rounded pebbles over pale sand on the floor of the pool.
+      float depth = ${WATER} - jw.y + (jCloud(jw.xz * 1.7) - .5) * .30 + (jCloud(jw.xz * 6.) - .5) * .14, pool = jPool(jw.xz) * smoothstep(.02, .34, depth); if (pool > 0.) { vec2 u = (vMapUv + jBend) * 7.5; float gap = smoothstep(.35, .7, jCloud(u * .9 + 4.)); vec3 sand = mix(vec3(.105, .082, .05), vec3(.27, .235, .16), smoothstep(.15, 1.1, depth)) * (.86 + .28 * m.g) * (.9 + .2 * jCloud(u * 5.)), bed = sand;
+        for (int n = 0; n < 2; n++) { vec2 q = u * (n == 0 ? 2.6 : 5.2) + float(n) * 9.1, c = floor(q), at = vec2(0.); float d = 9.; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 k = c + vec2(float(i), float(j)), o = k + .5 + (vec2(jHash(k), jHash(k + 7.3)) - .5) * .7 - q; float e = dot(o, o) / (.55 + .6 * jHash(k + 3.1)); if (e < d) { d = e; at = k; } }
+          float r = sqrt(d), h = jHash(at + 1.7), on = step(jHash(at + 5.), n == 0 ? .3 + .4 * gap : .75); vec3 stone = mix(mix(vec3(.075, .075, .07), vec3(.27, .22, .155), h * h), vec3(.13, .16, .13), step(.7, h) * .7) * (.55 + .75 * smoothstep(.47, .05, length(q - at - .5 - (vec2(jHash(at), jHash(at + 7.3)) - .5) * .7 - vec2(.10, .12)))) * (.85 + .3 * jCloud(u * 9.)); bed = mix(bed * mix(1., .55, on * smoothstep(.62, .46, r)), stone, on * smoothstep(.47, .42, r)); }
+        diffuseColor.rgb = mix(diffuseColor.rgb * vMix.z * mix(1., .62, vMix.y), bed, pool); jMoss *= 1. - pool; }
+      else diffuseColor.rgb *= vMix.z * mix(1., .62, vMix.y); }`,
     rough: 'roughnessFactor = mix(roughnessFactor, .42, vMix.y);',
     normal: 'normal = normalize(tbn * (mix(texture2D(normalMap, vNormalMapUv + jBend).xyz, texture2D(uMossN, (vNormalMapUv + jBend) * 2.1).xyz, jMoss) * 2. - 1.));'
   });

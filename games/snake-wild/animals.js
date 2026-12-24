@@ -9,11 +9,14 @@ export const both = (f) => [f(1), f(-1)];
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // Sculpts a smooth creature from a distance field (surface nets) with colours painted from position.
-export function sculpt(sdf, paint, lo, hi, cell) {
+export function sculpt(...a) { const work = sculpting(...a); let q; do q = work.next(); while (!q.done); return q.value; }
+// The same in small pieces, for anything big enough to be felt.
+export function* sculpting(sdf, paint, lo, hi, cell) {
   const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), at = (i, j, k) => (k * n[1] + j) * n[0] + i, f = new Float32Array(n[0] * n[1] * n[2]);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  for (let k = 0; k < n[2]; k++) { yield; for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell); }
   const id = new Int32Array(f.length).fill(-1), pos = [], col = [], nor = [], index = [];
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+    if (!i && !(j & 7)) yield;
     let sx = 0, sy = 0, sz = 0, c = 0;
     const edge = (a, b) => { const u = f[at(i + a[0], j + a[1], k + a[2])], v = f[at(i + b[0], j + b[1], k + b[2])]; if ((u < 0) === (v < 0)) return; const t = u / (u - v); sx += lerp(a[0], b[0], t); sy += lerp(a[1], b[1], t); sz += lerp(a[2], b[2], t); c++; };
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { edge([0, a, b], [1, a, b]); edge([a, 0, b], [a, 1, b]); edge([a, b, 0], [a, b, 1]); }
@@ -33,7 +36,7 @@ export function sculpt(sdf, paint, lo, hi, cell) {
 }
 
 // Collects parts into one skinned geometry, so a whole animal is a single draw. Each part is modelled in the frame of its own bone.
-class Assembly {
+export class Assembly {
   constructor() { this.p = []; this.n = []; this.c = []; this.k = []; this.b = []; this.w = []; this.i = [[], [], []]; }
   add(g, bones, kind, { color, weigh, fur, layers = 0 } = {}) {
     const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, ix = g.index?.array || Array.from({ length: P.count }, (_, i) => i);
@@ -53,7 +56,7 @@ class Assembly {
   done() { const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aKind', f(this.k, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.b, 4)); g.setAttribute('skinWeight', f(this.w, 4)); g.setIndex(this.i.flat()); const [a, b, c] = this.i.map((q) => q.length); g.userData.coats = [a, a + b, a + b + c]; return g; }
 }
 // A limb segment along +z: radii at points along its length, slightly flattened if asked.
-function limb(length, radii, flat = 1, sides = 9) {
+export function limb(length, radii, flat = 1, sides = 9) {
   const p = [], n = [], ix = [], rows = sides > 8 ? 10 : 4, R = (t) => { const q = clamp(t) * (radii.length - 1), i = Math.min(radii.length - 2, q | 0), f = q - i; return lerp(radii[i], radii[i + 1], f * f * (3 - 2 * f)); };
   const put = (z, r, slope) => { for (let k = 0; k <= sides; k++) { const a = k / sides * TAU; p.push(Math.cos(a) * r, Math.sin(a) * r * flat, z); n.push(Math.cos(a), Math.sin(a) / flat, slope); } };
   for (const e of [1, .7, .35]) put(-radii[0] * e * .95, radii[0] * Math.sqrt(1 - (e * .98) ** 2), -e * 1.6); for (let i = 0; i <= rows; i++) put(length * i / rows, R(i / rows), (R(i / rows - .05) - R(i / rows + .05)) / (length * .1)); const e1 = radii[radii.length - 1]; for (const e of [.35, .7, 1]) put(length + e1 * e * .95, e1 * Math.sqrt(1 - (e * .98) ** 2), e * 1.6);
@@ -61,13 +64,13 @@ function limb(length, radii, flat = 1, sides = 9) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.normalizeNormals(); return g;
 }
 // Toes fanned from the ankle, with webbing between them when the animal has it.
-function foot(toes, r, web, disc) {
+export function foot(toes, r, web, disc) {
   const out = []; for (const [a, l, z = 0] of toes) { const g = limb(l, [r * 1.15, r, r * .8, r * disc], .8, 6); g.rotateX(.05); g.rotateY(a); g.translate(Math.sin(a) * z, 0, z); out.push(g); }
   if (web) { const p = [], n = [], ix = []; for (let i = 0; i < toes.length - 1; i++) { const [a, l] = toes[i], [b, m] = toes[i + 1], base = p.length / 3, c = (a + b) / 2, mid = Math.min(l, m) * web * .82; for (const y of [.002, -.002]) for (const [q, d] of [[0, 0], [a, l * web], [c, mid], [b, m * web]]) { p.push(Math.sin(q) * d, y, Math.cos(q) * d); n.push(0, Math.sign(y), 0); } ix.push(base, base + 1, base + 2, base, base + 2, base + 3, base + 4, base + 6, base + 5, base + 4, base + 7, base + 6); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); out.push(g); }
   return out;
 }
 // Eyes carry their own surface direction as colour, so the shader can draw iris and pupil.
-function eyeball(r, at, side, turnOut, up) { const g = new THREE.SphereGeometry(r, 18, 14), n = g.attributes.normal, c = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { c[i * 3] = n.getX(i) * side * .5 + .5; c[i * 3 + 1] = n.getY(i) * .5 + .5; c[i * 3 + 2] = n.getZ(i) * .5 + .5; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.rotateX(-up); g.rotateY(side * turnOut); g.translate(side * at[0], at[1], at[2]); return g; }
+export function eyeball(r, at, side, turnOut, up) { const g = new THREE.SphereGeometry(r, 18, 14), n = g.attributes.normal, c = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { c[i * 3] = n.getX(i) * side * .5 + .5; c[i * 3 + 1] = n.getY(i) * .5 + .5; c[i * 3 + 2] = n.getZ(i) * .5 + .5; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.rotateX(-up); g.rotateY(side * turnOut); g.translate(side * at[0], at[1], at[2]); return g; }
 
 const NOISE = /* glsl */`
 varying vec3 vRest; varying vec2 vKind;
@@ -77,7 +80,7 @@ vec3 aBump(vec3 N, float h) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPo
 float aFine(float freq) { return smoothstep(1.1, .25, length(fwidth(vRest)) * freq); }
 float aFar() { return smoothstep(3.5, 10., vViewPosition.z); }
 vec3 aLift(vec3 c, float amount) { return c * aFar() * amount; }`;
-const PASS = { vertexHead: 'attribute vec2 aKind; varying vec3 vRest; varying vec2 vKind;', vertex: 'vRest = position; vKind = aKind;', fragmentHead: NOISE };
+export const PASS = { vertexHead: 'attribute vec2 aKind; varying vec3 vRest; varying vec2 vKind;', vertex: 'vRest = position; vKind = aKind;', fragmentHead: NOISE };
 
 /* ---------- Frog: a leaf-litter frog, copper above, dark-masked, cream below, with barred legs. ---------- */
 // Bones: 0 body, 1 throat, 2 eyes, then per side (3 / 9): thigh, shank, tarsus, foot … arm, forearm, hand.

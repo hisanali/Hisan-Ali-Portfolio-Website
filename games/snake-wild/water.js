@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WORLD, jungle, shared } from './shading.js';
-import { WATER, streamHalf, streamX } from './terrain.js';
+import { WATER, poolDistance, streamHalf, streamX } from './terrain.js';
 import { TAU, clamp, damp, random, smooth } from './util.js';
 
 const N = 144, CELL = .13, SIZE = N * CELL, STEP = 1 / 60, FLOW = .42, DROPS = 110;
@@ -12,6 +12,38 @@ function waterNormals() {
   const at = (x, y) => h[(y + n) % n * n + (x + n) % n];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, a = (at(x - 1, y) - at(x + 1, y)) * 5, b = (at(x, y - 1) - at(x, y + 1)) * 5, l = 1 / Math.hypot(a, b, 1); im.data[i] = 127 + a * l * 127; im.data[i + 1] = 127 + b * l * 127; im.data[i + 2] = 127 + l * 127; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+// What the eye sees of open water. The stream runs; the pool only breathes.
+export function surface(waves, still = false) {
+  const go = (v) => (still ? v * .16 : v).toFixed(4);
+  return jungle(new THREE.MeshStandardMaterial({ color: 0x2c3a24, transparent: true, roughness: .06, metalness: 0, envMapIntensity: 1.25, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), {
+      tag: still ? 'pool' : 'water', uniforms: { uWaves: { value: waves } },
+      vertexHead: 'attribute vec3 aFlow; varying vec3 vW, vFlow;', vertex: 'vW = position; vFlow = aFlow;',
+      fragmentHead: 'uniform sampler2D uWaves, uHeight; varying vec3 vW, vFlow; float jDepth, jFoam;',
+      color: /* glsl */`{ float h = texture2D(uHeight, (vW.xz / ${WORLD}. + .5) * (256. / 257.) + .5 / 257.).r; jDepth = vW.y - h + .012 * sin(uTime * 1.15 + vFlow.y * .9);
+        if (jDepth < .003) discard;
+        vec2 f = vFlow.xy; float n = texture2D(uWaves, f * .23 - vec2(0., uTime * ${go(.097)})).r, m = texture2D(uWaves, f.yx * .61 - vec2(uTime * ${go(.29)}, 0.)).g;
+        float lace = smoothstep(.5, .72, n * .6 + m * .5), pond = jPond(vW.xz).z;
+        jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .16) * (.06 + ${still ? '.18' : '.6'} * lace) + pond * (.12 + .75 * lace) * ${still ? '.22' : '1.'};
+        diffuseColor.rgb = mix(${still ? 'vec3(.020, .075, .062)' : 'vec3(.050, .070, .036)'}, vec3(.60, .64, .52), clamp(jFoam, 0., 1.));
+        diffuseColor.a = clamp(smoothstep(0., .05, jDepth) * mix(.05, .2, smoothstep(.1, .8, jDepth)) + jFoam * .8, 0., .9);
+        // Even straight from above, the flank of a wave catches or loses the sky.
+        float lit = dot(jPond(vW.xz).xy * 1.5 + (uRain > 0. ? jRings(vW.xz) * uRain * .38 : vec2(0.)), vec2(.75, .62)); diffuseColor.rgb = mix(diffuseColor.rgb, lit > 0. ? vec3(.50, .60, .44) : vec3(.01, .02, .012), min(abs(lit), .5) * (1. - jFoam)); diffuseColor.a = max(diffuseColor.a, min(abs(lit), .5) * smoothstep(0., .1, jDepth)); }`,
+      normal: /* glsl */`{ vec2 f = vFlow.xy; vec3 a = texture2D(uWaves, f * .15 - vec2(${go(.008)}, ${go(.063)}) * uTime).xyz * 2. - 1., b = texture2D(uWaves, f.yx * .33 - vec2(${go(.165)}, ${go(-.02)}) * uTime).yxz * 2. - 1., c = texture2D(uWaves, f * .83 - vec2(0., ${go(.45)}) * uTime).xyz * 2. - 1.;
+        // The current runs quicker and rougher over the shallows, and gusts ruffle the open water.
+        float quick = smoothstep(.55, .08, jDepth), gust = jGust(vW.xz);
+        vec2 s = a.xy * .15 + b.xy * (.10 + .06 * gust) + c.xy * (.035 + .08 * quick + .05 * gust); s = vec2(s.x, s.y - vFlow.z * s.x)${still ? ' * .62' : ''}; s += jPond(vW.xz).xy * ${still ? '.8' : '1.35'}; if (uRain > 0.) s += jRings(vW.xz) * uRain * .42;
+        normal = normalize((viewMatrix * vec4(-s.x, 1., -s.y, 0.)).xyz); }`,
+      // Light bounced off the surface is added whole; only what comes up through the water is see-through.
+      end: /* glsl */`{ float a = diffuseColor.a, edge = smoothstep(0., .09, jDepth), fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 5.) * .85 * edge;
+        reflectedLight.directDiffuse *= a; reflectedLight.indirectDiffuse *= a; reflectedLight.directSpecular *= edge; reflectedLight.indirectSpecular *= edge * jHawk(vW.xz);
+        diffuseColor.a = 1. - (1. - a) * (1. - fr);
+        #ifdef USE_FOG
+          diffuseColor.a = mix(diffuseColor.a, 1., 1. - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
+        #endif
+      }`
+    });
 }
 
 // A patch of real water around the python: a height field that the body, falling leaves and splashes push on.
@@ -37,9 +69,9 @@ class Pond {
     for (let j = Math.max(1, cj - r); j <= Math.min(N - 2, cj + r); j++) for (let i = Math.max(1, ci - r); i <= Math.min(N - 2, ci + r); i++) { const d = Math.hypot(i - ci, j - cj) * CELL / radius, at = j * N + i; if (d < 1 && this.wet[at]) { const w = (1 - d * d) ** 2; this.h[at] += push * w; this.foam[at] = Math.min(1, this.foam[at] + foam * w); } } this.energy = 1;
   }
   // Where the body sits it holds water aside; moving it pushes a bow wave ahead and draws a hollow behind.
-  hold(python) {
-    const b = this.body, { c, y, r, s } = python, M = python.rings; b.fill(0); let any = false; if (!c) return;
-    for (let k = 0; k <= M; k++) {
+  hold(python, guest) {
+    const b = this.body; b.fill(0); let any = false; if (!python.c) return;
+    for (const { c, y, r, rings: M } of guest?.group.visible ? [python, guest] : [python]) for (let k = 0; k <= M; k++) {
       const over = y[k] - WATER, R = r[k]; if (over > R || over < -R * 2.2) continue; const mid = this.cell(c[k * 3], c[k * 3 + 2]); if (mid < 0 || !this.wet[mid]) continue; any = true;
       const w = Math.sqrt(Math.max(.05, 1 - Math.min(1, Math.max(0, over) / R) ** 2)) * R + .07, q = Math.ceil(w / CELL), ci = mid % N, cj = mid / N | 0, x = c[k * 3], z = c[k * 3 + 2];
       for (let j = Math.max(1, cj - q); j <= Math.min(N - 2, cj + q); j++) for (let i = Math.max(1, ci - q); i <= Math.min(N - 2, ci + q); i++) { const dx = this.x + (i + .5 - N / 2) * CELL - x, dz = this.z + (j + .5 - N / 2) * CELL - z, d = Math.sqrt(dx * dx + dz * dz) / w; if (d < 1) { const v = (1 - d * d) * R, at = j * N + i; if (v > b[at]) b[at] = v; } }
@@ -47,15 +79,15 @@ class Pond {
     if (any) this.energy = 1; const { h, foam, last, cells } = this;
     for (let q = 0; q < cells.length; q++) { const at = cells[q], d = b[at] - last[at]; if (d) { h[at] += d * .42; foam[at] = Math.min(1, foam[at] + Math.max(0, Math.abs(d) - .004) * 4); } last[at] = b[at]; }
   }
-  update(dt, python, terrain) {
-    this.follow(python.pos.x, python.pos.z, terrain); const n = this.cells.length; if (!n) return; this.hold(python);
+  update(dt, python, terrain, guest) {
+    this.follow(python.pos.x, python.pos.z, terrain); const n = this.cells.length; if (!n) return; this.hold(python, guest);
     if ((this.seed += dt) > .35) { this.seed = 0; const at = this.cells[Math.random() * n | 0]; this.h[at] += (Math.random() - .5) * .012; } // the current is never quite still
     if (this.energy < .0002) return; const { h, v, foam, wet, cells, data } = this, half = THREE.DataUtils.toHalfFloat, k = 2.1 * 2.1 / (CELL * CELL) * STEP;
-    this.rem = Math.min(this.rem + dt, STEP * 3);
+    this.rem = Math.min(this.rem + dt, STEP * 3); const drift = poolDistance(python.pos.x, python.pos.z) < 3 ? 0 : FLOW / CELL * STEP; // the pool stands still
     while (this.rem >= STEP) {
       this.rem -= STEP; let e = 0;
       for (let q = 0; q < n; q++) { const i = cells[q], c = h[i]; v[i] = (v[i] + ((wet[i - 1] ? h[i - 1] : c) + (wet[i + 1] ? h[i + 1] : c) + (wet[i - N] ? h[i - N] : c) + (wet[i + N] ? h[i + N] : c) - 4 * c) * k) * .984; }
-      for (let q = n - 1; q >= 0; q--) { const i = cells[q]; h[i] = (h[i] + v[i] * STEP) * .996; const f = foam[i] + (foam[i - N] - foam[i]) * FLOW / CELL * STEP; foam[i] = f * .9835; const a = Math.abs(h[i]) + f * .02; if (a > e) e = a; } this.energy = e;
+      for (let q = n - 1; q >= 0; q--) { const i = cells[q]; h[i] = (h[i] + v[i] * STEP) * .996; const f = foam[i] + (foam[i - N] - foam[i]) * drift; foam[i] = f * .9835; const a = Math.abs(h[i]) + f * .02; if (a > e) e = a; } this.energy = e;
     }
     for (let q = 0; q < n; q++) { const i = cells[q], c = h[i], o = i * 4, x = (wet[i + 1] ? h[i + 1] : c) - (wet[i - 1] ? h[i - 1] : c), z = (wet[i + N] ? h[i + N] : c) - (wet[i - N] ? h[i - N] : c); data[o] = half(clamp(x / (2 * CELL), -1.2, 1.2)); data[o + 1] = half(clamp(z / (2 * CELL), -1.2, 1.2)); data[o + 2] = half(c); data[o + 3] = half(foam[i]); }
     this.texture.needsUpdate = true;
@@ -68,33 +100,7 @@ export class Water {
     for (let i = 0; i <= rows; i++) { const z = (i / rows - .5) * WORLD, dz = WORLD / rows; run += Math.hypot(dz, streamX(z) - streamX(z - dz)); for (let j = 0; j <= cols; j++) { const o = (j / cols * 2 - 1) * (streamHalf(z) + 2.6); pos.push(streamX(z) + o, WATER, z); flow.push(o, run, (streamX(z + .5) - streamX(z - .5))); } }
     for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j; index.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3)); g.setIndex(index); g.computeVertexNormals();
-    this.mesh = new THREE.Mesh(g, jungle(new THREE.MeshStandardMaterial({ color: 0x2c3a24, transparent: true, roughness: .06, metalness: 0, envMapIntensity: 1.25, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), {
-      tag: 'water', uniforms: { uWaves: { value: waterNormals() } },
-      vertexHead: 'attribute vec3 aFlow; varying vec3 vW, vFlow;', vertex: 'vW = position; vFlow = aFlow;',
-      fragmentHead: 'uniform sampler2D uWaves, uHeight; varying vec3 vW, vFlow; float jDepth, jFoam;',
-      color: /* glsl */`{ float h = texture2D(uHeight, (vW.xz / ${WORLD}. + .5) * (256. / 257.) + .5 / 257.).r; jDepth = vW.y - h + .012 * sin(uTime * 1.15 + vFlow.y * .9);
-        if (jDepth < .003) discard;
-        vec2 f = vFlow.xy; float n = texture2D(uWaves, f * .23 - vec2(0., uTime * .097)).r, m = texture2D(uWaves, f.yx * .61 - vec2(uTime * .29, 0.)).g;
-        float lace = smoothstep(.5, .72, n * .6 + m * .5), pond = jPond(vW.xz).z;
-        jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .16) * (.06 + .6 * lace) + pond * (.12 + .75 * lace);
-        diffuseColor.rgb = mix(vec3(.050, .070, .036), vec3(.60, .64, .52), clamp(jFoam, 0., 1.));
-        diffuseColor.a = clamp(smoothstep(0., .05, jDepth) * mix(.05, .2, smoothstep(.1, .8, jDepth)) + jFoam * .8, 0., .9);
-        // Even straight from above, the flank of a wave catches or loses the sky.
-        float lit = dot(jPond(vW.xz).xy * 1.5 + (uRain > 0. ? jRings(vW.xz) * uRain * .38 : vec2(0.)), vec2(.75, .62)); diffuseColor.rgb = mix(diffuseColor.rgb, lit > 0. ? vec3(.50, .60, .44) : vec3(.01, .02, .012), min(abs(lit), .5) * (1. - jFoam)); diffuseColor.a = max(diffuseColor.a, min(abs(lit), .5) * smoothstep(0., .1, jDepth)); }`,
-      normal: /* glsl */`{ vec2 f = vFlow.xy; vec3 a = texture2D(uWaves, f * .15 - vec2(.008, .063) * uTime).xyz * 2. - 1., b = texture2D(uWaves, f.yx * .33 - vec2(.165, -.02) * uTime).yxz * 2. - 1., c = texture2D(uWaves, f * .83 - vec2(0., .45) * uTime).xyz * 2. - 1.;
-        // The current runs quicker and rougher over the shallows, and gusts ruffle the open water.
-        float quick = smoothstep(.55, .08, jDepth), gust = jGust(vW.xz);
-        vec2 s = a.xy * .15 + b.xy * (.10 + .06 * gust) + c.xy * (.035 + .08 * quick + .05 * gust); s = vec2(s.x, s.y - vFlow.z * s.x); s += jPond(vW.xz).xy * 1.35; if (uRain > 0.) s += jRings(vW.xz) * uRain * .42;
-        normal = normalize((viewMatrix * vec4(-s.x, 1., -s.y, 0.)).xyz); }`,
-      // Light bounced off the surface is added whole; only what comes up through the water is see-through.
-      end: /* glsl */`{ float a = diffuseColor.a, edge = smoothstep(0., .09, jDepth), fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 5.) * .85 * edge;
-        reflectedLight.directDiffuse *= a; reflectedLight.indirectDiffuse *= a; reflectedLight.directSpecular *= edge; reflectedLight.indirectSpecular *= edge * jHawk(vW.xz);
-        diffuseColor.a = 1. - (1. - a) * (1. - fr);
-        #ifdef USE_FOG
-          diffuseColor.a = mix(diffuseColor.a, 1., 1. - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
-        #endif
-      }`
-    }));
+    this.waves = waterNormals(); this.mesh = new THREE.Mesh(g, surface(this.waves));
     this.mesh.receiveShadow = true; this.mesh.renderOrder = 2; this.pond = new Pond(); scene.add(this.mesh); this.inside = 0; this.trail = 0;
     // Drops thrown up by the body, and running off it as it climbs out.
     const d = this.drops = new THREE.BufferGeometry(); this.p = new Float32Array(DROPS * 3); this.vel = new Float32Array(DROPS * 3); this.size = new Float32Array(DROPS); this.at = 0;
@@ -109,10 +115,11 @@ export class Water {
     this.pond.poke(x, z, .55, -.10 * power, .5 * power); const n = Math.round(9 + power * 13);
     for (let i = 0; i < n; i++) { const a = heading + (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * 1.2), v = (.7 + Math.random() * 1.5) * power; this.drop(x + Math.cos(a) * .2, WATER + .03, z + Math.sin(a) * .2, Math.cos(a) * v, 1.1 + Math.random() * 2 * power, Math.sin(a) * v, .012 + Math.random() * .024); }
   }
-  update(dt, python, terrain) {
-    this.pond.update(dt, python, terrain); const q = python.snout, wet = terrain.height(q.x, q.z) < WATER - .1 && python.y[0] < WATER + .5, was = this.inside; this.inside = wet ? 1 : 0;
+  update(dt, python, terrain, guest) {
+    this.pond.update(dt, python, terrain, guest); const q = python.snout, dived = python.sunk > .3, wet = terrain.height(q.x, q.z) < WATER - .1 && python.y[0] < WATER + .5, was = this.inside;
+    if (dived !== !!this.dived) { this.dived = dived; this.splash(q.x, q.z, dived ? .75 : .5, python.headYaw); } this.inside = wet ? 1 : 0;
     if (wet !== !!was && python.speed > .8) this.splash(q.x, q.z, clamp(python.speed / 7, .3, 1.15) * (wet ? 1 : .55), python.headYaw);
-    if (wet && python.speed > 4.6 && (this.trail -= dt) < 0) { this.trail = .07; const e = Math.random() < .5 ? -1 : 1, a = python.headYaw + e * 1.1; this.drop(q.x, WATER + .02, q.z, Math.cos(a) * 1.1, .8 + Math.random() * .8, Math.sin(a) * 1.1, .010 + Math.random() * .012); }
+    if (wet && !dived && python.speed > 4.6 && (this.trail -= dt) < 0) { this.trail = .07; const e = Math.random() < .5 ? -1 : 1, a = python.headYaw + e * 1.1; this.drop(q.x, WATER + .02, q.z, Math.cos(a) * 1.1, .8 + Math.random() * .8, Math.sin(a) * 1.1, .010 + Math.random() * .012); }
     if (!wet && python.wetness > .35 && python.speed > .3 && Math.random() < dt * 14 * python.wetness) { const k = Math.min(python.rings - 1, 2 + Math.random() * 40 | 0), c = python.c; if (c[k * 3 + 1] > WATER + .2) this.drop(c[k * 3], c[k * 3 + 1] - python.r[k] * .8, c[k * 3 + 2], 0, 0, 0, .010 + Math.random() * .008); }
     if (!this.spray.visible) return; let live = 0; const { p, vel, size } = this;
     for (let i = 0; i < DROPS; i++) { if (!size[i]) continue; const o = i * 3; live++; vel[o + 1] -= 9.2 * dt; for (let a = 0; a < 3; a++) p[o + a] += vel[o + a] * dt; const g = terrain.height(p[o], p[o + 2]); if (p[o + 1] < Math.max(g, WATER)) { if (g < WATER) this.pond.poke(p[o], p[o + 2], .16, -.012); size[i] = 0; } }

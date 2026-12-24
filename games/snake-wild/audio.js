@@ -7,7 +7,7 @@ export class Sound {
     if (this.context) { this.context.resume?.(); return; }
     const Context = window.AudioContext || window.webkitAudioContext; if (!Context) return;
     const c = this.context = new Context(); this.master = c.createGain(); this.master.gain.value = this.on ? .85 : 0;
-    const limit = c.createDynamicsCompressor(); this.master.connect(limit); limit.connect(c.destination);
+    const limit = c.createDynamicsCompressor(); this.ear = c.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.frequency.value = 20000; this.ear.Q.value = .4; this.master.connect(this.ear).connect(limit); limit.connect(c.destination);
     const n = c.sampleRate, b = this.noise = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.slither = this.loop(this.noise, 0); this.slitherFilter = c.createBiquadFilter(); this.slitherFilter.type = 'bandpass'; this.slitherFilter.frequency.value = 2100; this.slitherFilter.Q.value = .7; this.slither.gain.disconnect(); this.slither.gain.connect(this.slitherFilter).connect(this.master);
     this.rain = this.loop(this.shower(), 0).gain.gain; this.crickets = this.loop(this.chirps(), 0).gain.gain;
@@ -38,11 +38,14 @@ export class Sound {
   set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .85 : 0, this.context.currentTime, .06); }
   suspend() { this.context?.suspend?.(); }
   resume() { this.context?.resume?.(); }
-  update(dt, { head, yaw, speed, stream, pond, sky }) {
+  update(dt, { head, yaw, speed, stream, pond, sky, under }) {
     if (!this.context) return; const l = this.context.listener, fx = Math.cos(yaw), fz = Math.sin(yaw);
     if (l.positionX) { l.positionX.value = head.x; l.positionY.value = 2.4; l.positionZ.value = head.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(head.x, 2.4, head.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
     this.level = damp(this.level || 0, clamp(speed / 9) * .085, 6, dt); this.slither.gain.gain.value = this.level * (.75 + .25 * Math.sin(performance.now() * .006)); this.slitherFilter.frequency.value = 1500 + speed * 150;
     this.rain.value = sky.rain * .55; this.crickets.value = sky.dusk * .10;
+    // Under water the forest dulls to a low hum, and air ticks past the ear.
+    if (this.sunken !== under) { this.sunken = under; this.ear.frequency.cancelScheduledValues(this.context.currentTime); this.ear.frequency.setTargetAtTime(under ? 420 : 20000, this.context.currentTime, under ? .09 : .16); this.burst({ freq: under ? 380 : 1100, sweep: under ? 140 : 2600, time: .5, volume: .5, q: .6 }); }
+    if (under && (this.tick = (this.tick || 0) - dt) < 0) { this.tick = Math.random() < .7 ? .06 + Math.random() * .1 : .5 + Math.random() * 1.2; const f = 240 + Math.random() * 380; this.tone({ from: f, to: f * 1.9, time: .07, volume: .22 }); }
     if (!this.ready) return; const birds = .34 * (1 - .6 * sky.rain) * (1 - .55 * sky.dusk); this.frogLevel.value = .4 * (1 + sky.rain * .5 + sky.dusk * .7); for (const b of this.beds) b.gain.value = birds; for (const b of this.beds) Sound.put(b.p, head.x + b.dx, b.y, head.z + b.dz); Sound.put(this.stream, stream.x, 0, stream.z); Sound.put(this.frogs, pond.x, .3, pond.z);
   }
   at(x, z, y = .4, ref = 5) { const p = this.panner(ref); Sound.put(p, x, y, z); p.connect(this.master); return p; }
@@ -54,6 +57,13 @@ export class Sound {
   }
   strike() { this.burst({ freq: 700, sweep: 3600, time: .2, volume: .34, q: .8 }); }
   gulp(x, z) { if (!this.context) return; const p = this.at(x, z); this.burst({ freq: 420, time: .09, volume: .7, q: 1.4, to: p }); this.tone({ from: 190, to: 70, time: .17, volume: .5, out: p, delay: .07 }); this.tone({ from: 120, to: 55, time: .2, volume: .35, out: p, delay: .22 }); }
+  growl(x, z) { if (!this.context) return; const p = this.at(x, z, 0, 9); this.tone({ from: 62, to: 44, time: 1.5, volume: .8, type: 'sawtooth', out: p, wobble: 9 }); this.tone({ from: 38, to: 31, time: 1.7, volume: .9, out: p, wobble: 5 }); this.burst({ freq: 170, time: 1.4, volume: .5, q: .8, to: p }); }
+  hiss(x, z) { if (this.context) this.burst({ freq: 2600, sweep: 1500, time: 1.3, volume: .32, q: .7, to: this.at(x, z, .5, 6) }); }
+  snap(x, z, v) { if (!this.context) return; const p = this.at(x, z, .2, 7); this.burst({ freq: 900, time: .07, volume: .9 * v, q: .7, to: p }); this.tone({ from: 150, to: 55, time: .14, volume: .7 * v, out: p }); }
+  // Teeth through hide: a hard clack, small breaks close behind it, and something wet under both.
+  crunch(x, z, wet) { if (!this.context) return; const p = this.at(x, z, .2, 7), k = wet ? .55 : 1; this.burst({ freq: 1500 * k, sweep: 420 * k, time: .05, volume: 1, q: .9, to: p }); for (let i = 0; i < 5; i++) this.burst({ freq: (900 + Math.random() * 1500) * k, time: .022 + Math.random() * .02, volume: .75 - i * .1, q: 2.4, to: p, delay: .035 + i * .032 + Math.random() * .02 }); this.burst({ freq: 260, sweep: 90, time: .32, volume: .9, type: 'lowpass', to: p, delay: .02 }); this.tone({ from: 105, to: 38, time: .3, volume: .7, out: p }); this.hiss(x, z); }
+  thrash(x, z, wet) { if (!this.context) return; const p = this.at(x, z, .2, 7), v = .75 + Math.random() * .4; if (wet) { this.burst({ freq: 420, sweep: 1500, time: .2, volume: .5 * v, q: .5, to: p }); this.burst({ freq: 150, time: .17, volume: .55 * v, type: 'lowpass', to: p }); } else { this.burst({ freq: 2100, sweep: 900, time: .14, volume: .3 * v, q: .6, to: p }); this.burst({ freq: 170, time: .12, volume: .6 * v, type: 'lowpass', to: p }); } this.burst({ freq: 620, sweep: 260, time: .08, volume: .4 * v, q: 3, to: p, delay: .03 }); }
+  lunge(x, z) { if (!this.context) return; const p = this.at(x, z, .2, 8); this.burst({ freq: 520, sweep: 1700, time: .75, volume: .7, q: .5, to: p }); this.burst({ freq: 180, time: .5, volume: .7, type: 'lowpass', to: p }); }
   hop(x, z) { if (this.context) this.burst({ freq: 1300, time: .07, volume: .22, to: this.at(x, z) }); }
   splash(x, z) { if (this.context) this.burst({ freq: 900, sweep: 2400, time: .22, volume: .12, q: .6, to: this.at(x, z) }); }
   thud() { this.burst({ freq: 130, time: .3, volume: .9, type: 'lowpass' }); this.burst({ freq: 1800, time: .25, volume: .14 }); }

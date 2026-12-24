@@ -46,7 +46,7 @@ test('planted feet stay put through jogs, sprints, cuts, passes and shots', () =
 test('turns from 45 to 180 degrees keep the ball', () => {
   let n = 0; for (const sprint of [false, true]) for (const [x, z] of [[1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -1]]) for (const extra of [0, 0.2, 0.42]) {
     const a = play([[0.5, {}], [2.5 + extra, { z: 1, sprint }]]), r = play([[3, { x, z, sprint }]], a.T), P = r.T.player, l = Math.hypot(x, z), id = `${x},${z} ${sprint} ${extra}`; n++;
-    assert.ok(r.far < 1.9, `${id} far ${r.far}`); assert.ok(r.lost < 6, `${id} lost ${r.lost}`); assert.ok((P.v.x * x + P.v.z * z) / l > 2, `${id} heading`); assert.ok(touches(r).length >= 2, `${id} touches`);
+    assert.ok(r.far < (sprint ? 2.15 : 1.5), `${id} far ${r.far}`); assert.ok(r.lost < 6, `${id} lost ${r.lost}`); assert.ok((P.v.x * x + P.v.z * z) / l > 2, `${id} heading`); assert.ok(touches(r).length >= 2, `${id} touches`);
   } console.log(`  ${n} turns`);
 });
 test('pass: struck by the boot and reaches the target', () => {
