@@ -1,4 +1,4 @@
-The player's body, face, clothing textures and movement clips are made from the Microsoft Rocketbox Avatar Library
+The bodies, faces, clothing textures and movement clips of the player and of the pedestrians are made from the Microsoft Rocketbox Avatar Library
 (https://github.com/microsoft/Microsoft-Rocketbox), used under this licence:
 
 MIT License
@@ -30,3 +30,7 @@ Vehicle (assets/suv.bin, assets/suv-far.bin): adapted from "2021 Cadillac Escala
 https://sketchfab.com/3d-models/2021-cadillac-escalade-premium-luxury-3a63c01d768840aaacbd22cfc5885583, licensed under
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: split into hinged and turning
 parts, recoloured, simplified and compressed. The game is not connected with or endorsed by the vehicle's maker.
+
+Traffic (assets/traffic.bin, assets/traffic.webp): cars adapted from "Generic Passenger Car Pack" by Comrade1280, licensed under
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: simplified, repacked, repaintable and
+with turning wheels. The bus is adapted from "3D Bus" by ajanhallinta (CC0).

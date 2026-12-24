@@ -76,7 +76,7 @@ async function later() { // detail, one small piece at a time, with play already
 }
 // ---- what the action button does here
 let label = '', label2 = '', sayT = 0, hudT = 0, hudS = ''; const hud = dt => { if ((hudT -= dt) > 0) return; hudT = .3; const g = game.s, t = `${clock()}, day ${g.day}\n${rial(g.money)}\nEnergy ${Math.round(g.energy)}`; if (t !== hudS) $('hud').textContent = hudS = t; }; const say = t => { $('say').textContent = t; $('say').classList.add('on'); document.documentElement.classList.add('saying'); sayT = 3.2; };
-function offer() { if (player.mode === 'drive') return player.stopping ? '' : 'Get out'; if (player.mode === 'use') return deeds.canRise() ? 'Get up' : ''; if (player.mode !== 'foot' || player.auto) return ''; return deeds.near() || (player.near(rides) ? 'Get in' : ''); }
+function offer() { if (player.mode === 'drive') return player.stopping || Math.abs(player.ride.drive.u) > 2 ? '' : 'Get out'; if (player.mode === 'use') return deeds.canRise() ? 'Get up' : ''; if (player.mode !== 'foot' || player.auto) return ''; return deeds.near() || (player.near(rides) ? 'Get in' : ''); }
 function action() { if (sheet.open) return; if (player.mode === 'drive') { player.exit(); return; } if (player.mode === 'use') { deeds.rise(); return; } if (player.mode !== 'foot') return; if (player.auto) { player.cancel(); return; } if (deeds.near()) { deeds.go(); return; } const r = player.near(rides); if (r) player.approach(r); }
 function mode() { const m = player.mode; root.classList.toggle('drive', m === 'drive'); drop(); }
 let wasHit = 0, foot = [0, 0];

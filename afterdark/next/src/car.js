@@ -33,12 +33,17 @@ export class Car {
   async far() { this.low = this.build(meshes(await open('assets/suv-far.bin'), this.mats), 1); }
   async near() {
     const c = this.dial = document.createElement('canvas'); c.width = 512; c.height = 160; const t = this.dialT = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = document.createElement('canvas'); s.width = 1024; s.height = 256; this.mapC = s; const u = this.mapT = new THREE.CanvasTexture(s); u.colorSpace = THREE.SRGBColorSpace;
-    const scr = m => new THREE.MeshBasicMaterial({ map: m, color: 0xcccccc }); this.mats[6] = scr(t); this.mats[7] = scr(u); const p = await open('assets/suv.bin'); this.high = this.build(meshes(p, this.mats), 0); this.lod(0); this.instruments({ kmh: 0, gear: 'P', rpm: 700 }, 9);
+    const scr = m => new THREE.MeshBasicMaterial({ map: m, color: 0xcccccc }); this.mats[6] = scr(t); this.mats[7] = scr(u); const p = await open('assets/suv.bin'); this.high = this.build(meshes(p, this.mats), 0); this.pad(this.high.body); this.lod(0); this.instruments({ kmh: 0, gear: 'P', rpm: 700 }, 9);
   }
   build(list, low) {
     const o = { body: new THREE.Group(), door: new THREE.Group(), steer: new THREE.Group(), wheels: [] }; o.door.position.set(...HINGE); o.steer.position.set(...WHEEL.c); o.body.add(o.door, o.steer); const inv = new THREE.Matrix4().makeTranslation(-WHEEL.c[0], -WHEEL.c[1], -WHEEL.c[2]);
     for (const m of list) { const g = m.userData.g; if (g === 'door') { m.geometry.translate(-HINGE[0], -HINGE[1], -HINGE[2]); o.door.add(m); } else if (g === 'steer') { m.geometry.applyMatrix4(inv); o.steer.add(m); } else if (g === 'wheel') { m.geometry.translate(-.86, -.42, -1.70); for (const [x, z] of [[.86, 1.70], [-.86, 1.70], [.86, -1.36], [-.86, -1.36]]) { const w = new THREE.Group(), s = new THREE.Group(), k = new THREE.Mesh(m.geometry, m.userData.k === 1 ? this.mats.tyre : m.material); k.castShadow = true; k.receiveShadow = true; if (x < 0) k.rotation.y = Math.PI; s.add(k); w.add(s); w.position.set(x, .42, z); w.userData = { s, x, z }; this.frame.add(w); o.wheels.push(w); } } else o.body.add(m); }
     this.frame.add(o.body); if (!this.high) { this.parts = o; } if (!low) this.parts = o; return o;
+  }
+  /** foam under the leather, so the panel joints of the front seats never show through to the floor */
+  pad(body) {
+    const m = new THREE.MeshStandardMaterial({ roughness: .62 }); m.color.setRGB(.24, .118, .056); const put = (x, y, z, a, b, c, tilt) => { const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position, q = v => Math.sign(v) * Math.abs(v) ** .45; for (let i = 0; i < p.count; i++) p.setXYZ(i, q(p.getX(i)) * a, q(p.getY(i)) * b, q(p.getZ(i)) * c); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.x = tilt; body.add(o); };
+    for (const x of [.47, -.47]) { put(x, 1.27, -.055, .19, .27, .045, -.30); put(x, .965, .24, .2, .05, .24, -.06); }
   }
   setDoor(a) { this.open = a; for (const o of [this.low, this.high]) if (o) o.door.rotation.y = -a; }
   /** the light copy stands in when the car is far from the eye */

@@ -23,7 +23,7 @@ Saved 24 December 2026. This file replaces the phase list. It is the first After
 
 ## What had already been expanded before the freeze
 
-The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, The Villas, Shati Beach, the Industrial Port, The Marina, Downtown, the Airport, Mountain Road with its lookout, and Sultan Road joining them. In total 25 junctions, 35 roads and 442 plots outside the original street. All of it is kept. None of it is finished to the standard asked for.
+The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, The Villas, Shati Beach, the Industrial Port, The Marina, Downtown, the Airport, Mountain Road with its lookout, and Sultan Road joining them. In total 25 junctions, 35 roads and 442 plots outside the original street. All of it is kept.
 
 ## Coverage checklist
 
@@ -31,30 +31,32 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 
 | Area | Works | Looks | What is still wrong |
 |---|---|---|---|
-| Harbour road, kerbs, parking bays | yes | to do | even tarmac, no gutters, drains, covers or repairs |
-| Promenade, sea wall, rail | yes | to do | plain wall and rail feet, blurred water beside it |
-| Harbour beach | yes | to do | flat sand, no wet edge |
-| Terrace, steps, ramp, kiosk | yes | to do | plain blocks |
-| Street fronts | yes | to do | flat dark windows, blank panels between shops |
-| Flat (interior and front door) | yes | to do | plain door and hardware, slat curtains, brown ceiling |
-| Café | yes | to do | sterile walls, chair legs clip a little |
-| Mart | yes | to do | back of the cooler shows in the window |
-| Fuel station and shop | yes | to do | blank price sign, plain forecourt |
-| Mosque, hotel, town gate | yes, outside only | to do | flat windows, plain walls |
+| Harbour road, kerbs, parking bays | yes | done | none noted |
+| Promenade, sea wall, rail | yes | done | oil-like stains near the trees are a little dark |
+| Harbour beach | yes | done | none noted |
+| Terrace, steps, ramp, kiosk | yes | done | terrace walls are plain stone up close |
+| Street fronts | yes | done | rooms behind upper windows are a painted illusion |
+| Flat (interior and front door) | yes | done | large bare wall and floor in the living room |
+| Café | yes | part | one chair leg clips; underside of the umbrellas is flat brown |
+| Market | yes | done | none noted |
+| Fuel station and shop | yes | done | none noted |
+| Mosque, hotel, town gate | yes, outside only | done | shells, no interiors |
 | Hero | yes | part | shoulder fold in the robe |
-| Pedestrians | yes | part | clothes and feet not yet checked in every district |
-| SUV and cockpit | yes | part | wheel facets, plain switches |
-| Traffic vehicles | yes | part | mirror-like paint, plain white bus, faceted wheels |
-| Traffic signals | yes | part | heads not checked close up |
-| Old Town | yes | to do | shells only, no interiors |
-| The Villas | yes | to do | shells only |
-| Shati Beach | yes | to do | plain sand, few objects |
-| Industrial Port | yes | to do | plain sheds, tanks and containers |
-| The Marina | yes | to do | simple boats and flats |
-| Downtown | yes | to do | plain blue panels, coarse night windows |
-| Airport | yes | to do | simple terminal and aircraft |
-| Mountain Road and lookout | yes | to do | plain rock, bare roadside |
-| Sultan Road | yes | to do | plain verge and barrier |
+| Pedestrians | yes | part | few faces and outfits, so the same person can appear twice in view |
+| SUV and cockpit | yes | part | mirrors are flat grey and do not reflect |
+| Traffic vehicles | yes | part | simple bodies, no driver to see |
+| Traffic signals | yes | part | plain heads, checked at the kerb by day only |
+| Old Town | yes | done | heaviest area to draw; shells, no interiors |
+| The Villas | yes | done | gardens behind the walls are flat green lawn with little in them, seen only from above |
+| Shati Beach | yes | done | sand is even away from the shades |
+| Industrial Port | yes | done | one long shed side by the pavement is plain sheet steel |
+| The Marina | yes | done | none noted |
+| Downtown | yes | done | tower lobbies are a painted illusion, and every one shows the same hall as the airport |
+| Airport | yes | part | terminal front rebuilt; the hall behind the glass is a painted illusion; runway edge is jagged seen from high up |
+| Mountain Road and lookout | yes | part | rock is blotchy close to |
+| Sultan Road | yes | part | open ground beside it is sparse |
+
+"Done" means it holds up in still pictures by day and by night at walking and driving distance on the software renderer. It has not been judged on a real screen by the owner.
 
 ## Actual drives (24 December 2026)
 
@@ -66,6 +68,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 ## Other outstanding issues
 
 - No frame rate or loading time has been measured on a real phone or a real graphics card. All figures so far come from software drawing.
+- The detail added since the freeze costs drawing time. Typical views are 180,000 to 540,000 triangles on the high setting; Old Town reaches about 780,000.
 - Only four interiors exist. Every other building is a shell.
 
 ## Commit
@@ -74,9 +77,9 @@ The freeze is commit `529cfb23`. `git log -- afterdark/next` gives the latest.
 
 ## Order of work
 
-1. Original waterfront and the flat, car, café route.
-2. People, clothing, vehicles, cockpit and traffic, wherever they appear on that route.
-3. The other areas, one at a time: Old Town, Marina, Shati Beach, Villas, Downtown, Port, Airport, Mountain Road, Sultan Road.
+1. Original waterfront and the flat, car, café route. First pass finished.
+2. People, clothing, vehicles, cockpit and traffic, wherever they appear on that route. In progress.
+3. The other areas, one at a time: Old Town, Marina, Shati Beach, Villas, Downtown, Port, Airport, Mountain Road, Sultan Road. First pass finished; the "part" rows above come next.
 4. Only after approval: anything in the next two sections.
 
 ## Deferred
