@@ -1,5 +1,6 @@
 // What the courier carries: the mantle case strapped to the coat, and the lantern held in the left hand.
 import * as THREE from '../vendor/three.module.js';
+import { basis } from './doors.js';
 import { Kit } from './geo.js';
 import { patch } from './gfx.js';
 
@@ -62,7 +63,7 @@ export class Gear {
     for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; k.tube('metal', [[Math.cos(a) * .046, y + .016, Math.sin(a) * .046], [Math.cos(a) * .049, y + .07, Math.sin(a) * .049], [Math.cos(a) * .046, y + .126, Math.sin(a) * .046]], 0.0024, 5, BRASS); } k.tube('metal', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * PI * 2; return [Math.cos(a) * .049, y + .07, Math.sin(a) * .049]; }), 0.0018, 4, BRASS);
     const bail = []; for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1; bail.push([0, y + 0.128 + (0.083) * Math.pow(1 - Math.abs(u) ** 2.6, 0.55), u * 0.052]); } k.tube('metal', bail, 0.0028, 6, BRASS); k.tube('wood', [[0, -.004, -.034], [0, -.003, 0], [0, -.004, .034]], 0.0075, 10, 0x5a3520); k.build(L, mats); L.traverse(m => { if (m.isMesh) m.castShadow = true; });
     const flame = glow(new THREE.LatheGeometry([[.001, 0], [.008, .006], [.010, .016], [.006, .034], [.001, .048]].map(p => new THREE.Vector2(...p)), 10), 5, 2.9, 1.1); flame.position.y = y + 0.044; const glass = new THREE.Mesh(new THREE.CylinderGeometry(.037, .039, .09, 18, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 q; varying float f; void main(){ q=uv; vec4 v=modelViewMatrix*vec4(position,1.0); f=abs(dot(normalize(normalMatrix*normal),normalize(v.xyz))); gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; varying float f; void main(){ float h=1.0-abs(q.y-0.45)*1.5; gl_FragColor=vec4(vec3(1.0,0.50,0.17)*(0.16+0.85*f*f*h)+vec3(0.20,0.22,0.26)*pow(1.0-f,3.0),1.0); }' })); glass.position.y = y + 0.079; L.add(flame, glass); this.flame = flame;
-    hero.mesh.parent.add(L); this.m = new V(); this.v = new V(); this.g = new V(); this.pg = null; this.at = new V(); this.len = 0.135; this.fingers = [1, 2, 3, 4].map(f => ['', '1', '2'].map(j => A['LFinger' + f + j])); this.sign = 0; this.mean(R);
+    hero.mesh.parent.add(L); this.m = new V(); this.v = new V(); this.g = new V(); this.pg = null; this.at = new V(); this.len = 0.135; this.fingers = [1, 2, 3, 4].map(f => ['', '1', '2'].map(j => A['LFinger' + f + j])); this.sign = 0; this.up = 0; this.mean(R);
     this.carry(false); hero.gear = this;
   }
   carry(on) { this.box.visible = this.straps.visible = on; }
@@ -71,9 +72,18 @@ export class Gear {
   /** Before the joints are laid out: quieten the arm and close the fingers round the bail. */
   grip(p) {
     const bn = p.bones, k = 0.62 + 0.26 * (p.run || 0); for (const [b, q] of this.rest) bn[b].quaternion.slerp(q, k); p.fk(); const W = p.W, A = p.rig.at, turn = (b, axis, ang) => { const par = W[p.rig.par[b]].q, w = q1.copy(par).multiply(bn[b].quaternion); w.premultiply(q2.setFromAxisAngle(axis, ang)); bn[b].quaternion.copy(par).invert().multiply(w); };
-    turn(A.LUpperArm, FWD, 0.2); p.fk(); const ax = this.ax ??= new V(); ax.copy(W[A.LFinger4].p).sub(W[A.LFinger1].p).normalize();
+    turn(A.LUpperArm, FWD, 0.2 * (1 - this.up)); p.fk(); if (this.up > 1e-3) this.raise(p); const ax = this.ax ??= new V(); ax.copy(W[A.LFinger4].p).sub(W[A.LFinger1].p).normalize();
     if (!this.sign) { let best = 9; for (const s of [1, -1]) { const save = this.fingers.map(f => f.map(b => bn[b].quaternion.clone())); this.curl(p, turn, s); p.fk(); const d = W[A.LFinger22].p.distanceTo(W[A.LFinger02].p) + W[A.LFinger22].p.distanceTo(W[A.LHand].p); if (d < best) { best = d; this.sign = s; } this.fingers.forEach((f, i) => f.forEach((b, j) => bn[b].quaternion.copy(save[i][j]))); p.fk(); } }
     this.curl(p, turn, this.sign);
+  }
+  /** By night the lantern is held up and out in front, elbow down, the hand over the bail with its back to the sky. `up`: how far, 0 to 1. */
+  raise(p) {
+    const W = p.W, A = p.rig.at, bn = p.bones, par = p.rig.par, k = this.up * this.up * (3 - 2 * this.up), iU = A.LUpperArm, iF = A.LForearm, iH = A.LHand, S = W[iU].p, l1 = S.distanceTo(W[iF].p), l2 = W[iF].p.distanceTo(W[iH].p), T = t1.set(0.17, -0.20 - 0.10 * (p.run || 0), 0.33).add(S); T.lerpVectors(t2.copy(W[iH].p), T, k); T.z += Math.sin(k * Math.PI) * 0.05;
+    const c = v1.subVectors(T, S), D = Math.min(c.length(), (l1 + l2) * 0.99); c.normalize(); T.copy(S).addScaledVector(c, D); const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), r = Math.sqrt(Math.max(0, l1 * l1 - u * u)), pole = v2.subVectors(W[iF].p, S).normalize().lerp(v3.set(0.42, -1, -0.30).normalize(), k); pole.addScaledVector(c, -pole.dot(c)).normalize(); const E = v4.copy(S).addScaledVector(c, u).addScaledVector(pole, r);
+    q1.setFromUnitVectors(v5.subVectors(W[iF].p, S).normalize(), v3.subVectors(E, S).normalize()); v5.subVectors(W[iH].p, W[iF].p).normalize().applyQuaternion(q1); W[iU].q.premultiply(q1); q2.setFromUnitVectors(v5, v3.subVectors(T, E).normalize()); W[iF].q.premultiply(q1).premultiply(q2); W[iH].q.premultiply(q1).premultiply(q2);
+    const set = (i, w) => { bn[i].quaternion.copy(q3.copy(W[par[i]].q).invert()).multiply(w); }; set(iU, W[iU].q); set(iF, W[iF].q); set(iH, W[iH].q); p.fk();
+    const F = v1.subVectors(W[iH].p, W[iF].p).normalize(), a = v5.copy(F); q1.setFromRotationMatrix(basis(m1, v2.subVectors(W[A.LFinger2].p, W[iH].p), v3.subVectors(W[A.LFinger1].p, W[A.LFinger4].p))).invert(); F.y -= 0.22; F.normalize(); const Lt = v4.crossVectors(F, UP); Lt.y += 0.35; q2.setFromRotationMatrix(basis(m2, F, Lt)).multiply(q1).multiply(W[iH].q);
+    q3.copy(q2).multiply(q1.copy(W[iH].q).invert()); let w = 2 * Math.atan2(q3.x * a.x + q3.y * a.y + q3.z * a.z, q3.w); w = Math.atan2(Math.sin(w), Math.cos(w)); W[iH].q.slerp(q2, k); W[iF].q.premultiply(q1.setFromAxisAngle(a, Math.max(-1.5, Math.min(1.5, w)) * 0.55 * k)); set(iF, W[iF].q); set(iH, W[iH].q); p.fk();
   }
   curl(p, turn, s) { const amt = [0.62, 0.95, 0.55]; for (let j = 0; j < 3; j++) { for (const f of this.fingers) turn(f[j], this.ax, s * amt[j]); p.fk(); } }
   /** After them: hang the lantern from the closed hand and let it swing. */
@@ -85,4 +95,4 @@ export class Gear {
     this.pg.copy(g); const L = this.lamp; L.position.copy(g); L.quaternion.setFromUnitVectors(UP, t1.copy(g).sub(this.m).normalize()); L.quaternion.multiply(q1.setFromAxisAngle(UP, p.mesh.rotation.y)); L.visible = p.mesh.visible; this.flame.scale.set(1, 1 + 0.12 * Math.sin(p.t * 13) * Math.sin(p.t * 7.1), 1); this.at.set(0, -0.14, 0).applyQuaternion(L.quaternion).add(g);
   }
 }
-const q1 = new Q(), q2 = new Q(), t1 = new V(), t2 = new V(), UP = new V(0, 1, 0), FWD = new V(0, 0, 1);
+const q3 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), v4 = new V(), v5 = new V(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new Q(), q2 = new Q(), t1 = new V(), t2 = new V(), UP = new V(0, 1, 0), FWD = new V(0, 0, 1);

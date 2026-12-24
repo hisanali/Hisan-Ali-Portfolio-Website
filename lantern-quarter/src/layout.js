@@ -24,7 +24,19 @@ export const WALK = [
   { id: 'cutE2',  x0: 13,    z0: 34.5, x1: 15,  z1: 37, own: true },
   { id: 'cutS',   x0: 19.5,  z0: 30,   x1: 22,  z1: 37, own: true },
   { id: 'hall',   x0: 13,    z0: 37,   x1: 31,  z1: 55, own: true },
+  // the Drowned Quarter, upriver: a stage, the Sunken Stairs, planks over a flooded street, a corner, a lane and an alley that goes under
+  { id: 'dstage', x0: -64,   z0: -97,    x1: -58,   z1: -95,    own: true },
+  { id: 'dquay',  x0: -72,   z0: -103,   x1: -64,   z1: -89,    own: true },
+  { id: 'dplank', x0: -68.5, z0: -117,   x1: -66,   z1: -103,   own: true },
+  { id: 'dcross', x0: -72,   z0: -119.5, x1: -66,   z1: -117,   own: true },
+  { id: 'dplank2', x0: -72,  z0: -130,   x1: -69.5, z1: -119.5, own: true },
+  { id: 'dcorner', x0: -75,  z0: -137,   x1: -66,   z1: -130,   own: true },
+  { id: 'dlane',  x0: -97,   z0: -135.5, x1: -75,   z1: -132,   own: true },
+  { id: 'dalley', x0: -70,   z0: -144,   x1: -68,   z1: -137,   own: true },
 ];
+/** The houses of the Drowned Quarter, as solid blocks: [x0, z0, x1, z1]. Between them and the walks there is only water. */
+export const DROWNED = [[-79, -130, -72, -84], [-72, -89, -64, -84], [-66, -137, -59, -103], [-99, -132, -75, -125], [-99, -142.5, -75, -135.5], [-75, -148, -70, -137], [-68, -148, -59, -137], [-100, -135.5, -97, -132]];
+export const LOW = -0.38; // the planks of Low Water Street
 /** Shops one can walk into. (ox, oz) is the left end of the shopfront as seen from the street and (nx, nz) the way it faces.
  *  Their own frame: x along the front, z = 0 at the wall face, inside is -z. `win` is where the window starts and its width;
  *  `plan` is where the counter stands; `flip` when the door is right of the window. */
@@ -94,9 +106,10 @@ export const TERRACE_Y = 3;
 export const STEPS = 18;
 
 /** Three districts that cannot see into each other except through their gateways. */
-export function zoneOf(x, z) { return x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
+export function zoneOf(x, z) { return x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
+  if (x < -30 && z < -60) return z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
   if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
@@ -116,17 +129,26 @@ export function placeName(x, z) {
 /** The ferry fills this in: the height of her boards under a point, or null where she is not. */
 export const deck = { at: null };
 const lerp = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
+/** Heights of the Drowned Quarter: stone at 0, planks a step lower, and an alley whose steps go on down under the water. */
+function drowned(x, z) {
+  if (z < -136.98) return x > -70.02 && x < -67.98 ? lerp(0, -0.62, (-138 - z) / 5) : -0.62;
+  if (z < -129.98) return x < -65.98 ? 0 : -0.62;
+  if (z < -102.98) return x < -69.48 && z < -117 ? lerp(LOW, 0, (-128.2 - z) / 1.7) : z < -116.98 || x > -68.52 ? lerp(0, LOW, (-103.1 - z) / 1.7) : -0.62;
+  if (x <= -64) return 0;
+  return x < -57.98 && z > -97.02 && z < -94.98 ? lerp(-0.004, -0.30, (x + 64) / 1.1) : -0.62;
+}
 /** Over the river: both stages with their ramps, the wharf, and otherwise the water. */
 function west(x, z) {
+  if (z < -62) return drowned(x, z);
   if (x > -35.02 && z > -6.02 && z < -3.98) return lerp(0, -0.30, (-30.05 - x) / 1.55);
   if (x <= -78) return 0;
   if (x < -71.98 && z > -2.02 && z < 0.02) return lerp(-0.004, -0.30, (x + 78) / 1.1);
   return lerp(0, -0.62, (-30 - x) / 3.5);
 }
 /** On one of the two landing stages. */
-export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02;
+export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => z < -62 ? x > -63.95 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
 export function heightAt(x, z) {
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   const shop = indoors(x, z); if (shop) return shop.y + SILL;
@@ -142,7 +164,7 @@ export function floorAt(x, z) {
 }
 
 // ---- walk grid ------------------------------------------------------------
-export const CELL = 0.5, GX0 = -100, GZ0 = -60, GW = 304, GH = 256;
+export const CELL = 0.5, GX0 = -100, GZ0 = -180, GW = 304, GH = 496;
 export const open = new Uint8Array(GW * GH);
 for (const r of WALK) {
   for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
@@ -155,7 +177,7 @@ function outdoors(x, z) {
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water is not walkable but does not block light
-export function isWater(x, z) { return (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function isWater(x, z) { return (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
 export function blocksLight(x, z) { return !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
@@ -189,7 +211,7 @@ for (const s of SHOPS) { // and the exact walls that stand in the carved cells, 
 {
   const solid = new Uint8Array(GW * GH);
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) ? 2 : 1;
-  for (const s of SHOPS) { const [X, Z, X1, Z1] = plot(s); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
+  for (const s of SHOPS) { const [X, Z, X1, Z1] = plot(s); for (let j = Math.floor((Z - GZ0) / CELL); j * CELL + GZ0 < Z1; j++) for (let i = Math.floor((X - GX0) / CELL); i * CELL + GX0 < X1; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const kind = solid[j * GW + i]; if (!kind) continue;
     let w = 1; while (i + w < GW && solid[j * GW + i + w] === kind) w++;
