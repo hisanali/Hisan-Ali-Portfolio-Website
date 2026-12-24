@@ -1,10 +1,10 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park coast save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park coast mountain airport rail port save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -713,6 +713,105 @@ try {
     check(r.beasts > 15 && !r.wrong.length, `${r.beasts} animals keep off the roads and out of the river ${some(r.wrong)}`);
     check(!r.inside.length, `none of ${r.people} people stands inside anything ${some(r.inside)}`);
     check(r.top.far > 700 && r.top.fog > 900 && r.top.houses > r.town.houses && r.top.houses > 120, `the real city is seen from the top: ${r.top.houses} buildings drawn, ${r.top.tris} triangles`);
+    await page.close();
+  }
+
+  /** Page helper: is there a way on foot from one place to another? A flood over a fine grid, by the player's own rules for steps and walls. */
+  const ways = () => {
+    const v = __valley, { terrain } = v, solids = v.scenery.solids, C = 0.4;
+    window.way = (x0, z0, x1, z1, reach = 26) => {
+      const key = (i, j) => i * 4096 + j, seen = new Map([[key(2048, 2048), 0]]), todo = [[2048, 2048]], at = (i, j) => [x0 + (i - 2048) * C, z0 + (j - 2048) * C];
+      const lx = Math.min(x0, x1) - reach, hx = Math.max(x0, x1) + reach, lz = Math.min(z0, z1) - reach, hz = Math.max(z0, z1) + reach;
+      for (let q = 0; q < todo.length; q++) {
+        const [i, j] = todo[q], [x, z] = at(i, j), d = seen.get(key(i, j)); if (Math.hypot(x - x1, z - z1) < 0.6) return Math.round(d * C);
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const k = key(i + a, j + b), [nx, nz] = at(i + a, j + b); if (seen.has(k) || nx < lx || nx > hx || nz < lz || nz > hz) continue;
+          if (!terrain.canStep(x, z, nx, nz) || terrain.depth(nx, nz) > 0.3 || solids.push({ x: nx, z: nz }, 0.34)) { seen.set(k, Infinity); continue; }
+          seen.set(k, d + 1); todo.push([i + a, j + b]);
+        }
+      }
+      return 0;
+    };
+    window.until = (f, max = 130) => { let t = 0; while (!f() && t < max) { v.advance(1 / 30); t += 1 / 30; } return t < max; };
+  };
+
+  if (want('airport')) {
+    console.log('Airport');
+    const page = await open('&own=all&cash=90000000000000&quiet'); await page.evaluate(steer); await page.evaluate(ways);
+    const r = await page.evaluate(async () => {
+      const { SKYLINE } = await import('/src/config/airfield.ts'), v = __valley, a = v.airport, h = a.holiday, p = v.player, out = {}, g = h.gate(), door = v.net.frame(v.net.edge('market-t'), v.net.edge('market-t').length - 8, 5);
+      const wait = ms => new Promise(r => setTimeout(r, ms)), where = () => [p.x, p.z, p.y].map(n => +n.toFixed(1));
+      out.gate = window.way(door.x, door.z, g.x, g.z, 60);
+      // Planes keep to the sky: nothing solid of the valley is under a wheel once they have left the ground.
+      const s = a.frame; let low = 9, turns = 0, last; put(g.x, g.z); sim(1);
+      for (let t = 0; t < 130; t += 0.2) { for (let i = 0; i < 6; i++) { v.advance(1 / 30); if (last !== undefined) turns = Math.max(turns, Math.abs(Math.atan2(Math.sin(s.yaw - last), Math.cos(s.yaw - last)))); last = s.yaw; } const w = a.sky.localToWorld(a.focus.clone().set(s.x + SKYLINE.lotX, s.y, s.z)), y = w.y - v.terrain.ground(w.x, w.z); if (Math.abs(s.pitch) > 0.02 || y > 4) low = Math.min(low, y);  }
+      Object.assign(out, { low: +low.toFixed(2), turns: +turns.toFixed(2) });
+      put(g.x, g.z); sim(0.2); until(() => a.flight.t < 30); until(() => a.site.boardingOpen()); sim(1);
+      const cash = v.shops.save.cash; out.board = h.act(); sim(1); out.paid = cash - v.shops.save.cash; out.exit = h.exit(); out.seat = where();
+      until(() => a.flight.t < 30); until(() => a.flight.t > 17.3); await wait(700); sim(9); out.phase = h.phase; out.shore = where();
+      out.classic = v.stage.land === undefined; v.input.x = -0.7; v.input.y = 0.7; v.input.update = () => {}; sim(3); v.input.x = v.input.y = 0; out.strolled = +Math.hypot(p.x - out.shore[0], p.z - out.shore[1]).toFixed(1);
+      p.x = h.port.x + 7; p.z = h.port.z + 4.9; sim(0.2); out.back = h.act(); until(() => h.clock > 7.3, 12); await wait(700); until(() => h.phase === 'none', 40); sim(1); out.home = where(); out.end = h.phase; out.land = v.stage.land !== undefined; out.near = +Math.hypot(p.x - g.x, p.z - g.z).toFixed(1);
+      return out;
+    });
+    check(r.gate > 0, `the gate can be reached on foot from Airport Road, ${r.gate} m`);
+    check(r.low > -0.3 && r.turns < 0.15, `the plane flies clear of the ground and never snaps round (${r.low} m, ${r.turns} rad)`);
+    check(r.board && r.paid > 0 && r.exit, `the player boards and pays, and would be back at the gate after a reload ${JSON.stringify(r.exit)}`);
+    check(r.phase === 'there' && r.classic && r.strolled > 3, `they land abroad and can walk about ${JSON.stringify([r.phase, r.strolled])}`);
+    check(r.back && r.end === 'none' && r.land && r.near < 30, `and fly home to the airport ${JSON.stringify([r.end, r.home, r.near])}`);
+    await page.close();
+  }
+
+  if (want('rail')) {
+    console.log('Railway');
+    const page = await open('&quiet'); await page.evaluate(steer); await page.evaluate(ways);
+    const r = await page.evaluate(async () => {
+      const v = __valley, R = v.railway, p = v.player, out = { trips: [], ways: [] };
+      const spot = i => ({ x: [254.8, -280.4][i], z: [8, -10][i] });
+      for (const i of [0, 1]) { const q = spot(i), e = v.net.nearest(q.x, q.z, true), f = v.net.frame(e.edge, e.s, 0), side = Math.hypot(v.net.frame(e.edge, e.s, 3).x - q.x, v.net.frame(e.edge, e.s, 3).z - q.z) < Math.hypot(f.x - q.x, f.z - q.z) ? 1 : -1, k = v.net.frame(e.edge, e.s, side * (e.edge.hw + 1)); out.ways.push([e.edge.key, window.way(k.x, k.z, q.x, q.z, 60)]); }
+      for (let k = 0; k < 2; k++) {
+        const i = until(() => R.train.doors > 0.5 && R.train.phase < 6 && R.train.at === k, 260) ? k : -1; const q = spot(k);
+        put(q.x, q.z); p.y = v.terrain.ground(q.x, q.z); sim(0.1); const g = R.gate(k); put(g.x + 0.8, g.z); p.y = v.terrain.ground(p.x, p.z); sim(0.1);
+        const label = R.spot()?.label; v.useVehicle(); const riding = R.riding, saved = R.exit(); let far = 0, dark = false, jump = 0, x = p.x, z = p.z, y = p.y, lastDark = false;
+        until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (!R.dark && !lastDark) jump = Math.max(jump, step); lastDark = R.dark; x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
+        v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
+      }
+      return out;
+    });
+    check(r.ways.every(w => w[1] > 0), `both platforms can be reached on foot from the road ${JSON.stringify(r.ways)}`);
+    check(r.trips.every(t => t.label === 'Board the train' && t.riding && t.saved), 'the player boards at either end');
+    check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly and the join is hidden in the tunnel ${r.trips.map(t => t.jump)}`);
+    check(r.trips.every(t => t.off && t.onto < 30 && Math.abs(t.sunk) < 0.1 && !t.rest), `and gets off on the other platform ${JSON.stringify(r.trips)}`);
+    await page.close();
+  }
+
+  if (want('port')) {
+    console.log('Port');
+    const page = await open('&quiet&at=245,185,-1.57'); await page.evaluate(steer); await page.evaluate(ways);
+    const r = await page.evaluate(async () => {
+      const { solid } = await import('/src/valley/solids.ts'), { CRANE, BAY, PORT_DECKS } = await import('/src/valley/wharf.ts');
+      const v = __valley, P = v.port, solids = v.scenery.solids, p = v.player, out = { missed: v.scenery.port.missed, hits: {}, ways: {}, calls: [], stuck: 0, lost: 0, low: 9, badSeats: [] }; let was, boxes = P.boxes, call;
+      const e = v.net.edge('cargo');
+      for (const [name, x, z] of [['quay', 240, 183], ['sea wall', 256, 191], ['warehouse', 247.4, 104], ['timber yard', 256, 135], ['joinery', 148, 121], ['cooperage', 146, 117]]) { const n = v.net.nearest(x, z, true), k = v.net.frame(n.edge, n.s, 0); out.ways[name] = window.way(k.x, k.z, x, z, 40); }
+      for (const s of v.scenery.port.perches) if (Math.abs(s.y - v.terrain.ground(s.x, s.z)) > 1.2) out.badSeats.push([s.label, +s.x.toFixed(1), +s.z.toFixed(1)]);
+      for (let i = 0; i < 700 * 30 && out.calls.length < 4; i++) {
+        v.advance(1 / 30); const l = P.lorry, way = l?.way;
+        if (l && way !== 'coming') { out.stuck = Math.max(out.stuck, l.stuck); if (i % 3 === 0 && solids.hits(solid(l.x, l.z, 1.1, 3, l.rot))) out.hits[way + ' ' + l.x.toFixed(0) + ',' + l.z.toFixed(0)] = 1; }
+        // Boxes come and go only with lorries.
+        if (P.boxes !== boxes && !(way !== was && (way === 'coming' || !way))) out.lost++; boxes = P.boxes;
+        if (way === 'load' && was !== 'load') { call = { brings: l.brings, off: +Math.hypot(l.x - BAY.x, l.z - BAY.z).toFixed(2), before: P.slots.has('lorry') }; }
+        if (way === 'out' && was === 'load') { call.after = P.slots.has('lorry'); }
+        if (!way && was === 'pull') out.calls.push(call); was = way;
+      }
+      // Nobody has a box set down on them.
+      p.x = v.lastGood.x = CRANE.x; p.z = v.lastGood.z = 188.7; let over = 0; for (let i = 0; i < 60 * 30; i++) { v.advance(1 / 30); if (Math.abs(p.x - CRANE.x) < 2.6 && Math.abs(p.z - 188.7) < 1.4 && !P.slots.has('pad')) { over++; const y = P.hook.position.y - (P.carried ? 2.2 : 0); if (Math.abs(P.hook.position.z - 188.7) < 0.5) out.low = Math.min(out.low, y - p.y); } }
+      out.over = over; return out;
+    });
+    check(!r.missed.length, `everything at the port found its place ${r.missed}`);
+    check(Object.values(r.ways).every(Boolean) && !r.badSeats.length, `the quay, the stores and the workshops can be walked to ${JSON.stringify(r.ways)} ${r.badSeats}`);
+    check(r.calls.length === 4 && r.calls.every(c => c.off < 0.3 && c.before === c.brings && c.after !== c.brings), `lorries come by road, stop under the crane and leave ${JSON.stringify(r.calls)}`);
+    check(!Object.keys(r.hits).length && r.stuck < 20, `their way through the port is clear ${Object.keys(r.hits)} (longest wait ${r.stuck.toFixed(0)} s)`);
+    check(!r.lost, `no container appears or disappears (${r.lost})`);
+    check(r.low > 1.7, `the crane never lowers a load onto the player (${r.low.toFixed(1)} m)`);
     await page.close();
   }
 

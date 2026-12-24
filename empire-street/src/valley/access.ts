@@ -50,6 +50,60 @@ export function pavement(net: Network, edge: Edge, side: 1 | -1, s: number, dir:
   return out;
 }
 
+/** Pulling out of a yard into the traffic. Everything here is in world coordinates. */
+export class Merge {
+  constructor(private traffic: Traffic, private yards: (x: number, z: number, r: number) => Solid[]) {}
+  /** Wait at the pavement for a gap, then keep that piece of road until the vehicle is out on it. */
+  claim(mesh: THREE.Mesh, kind: string, x: number, z: number, rot: number, route: number[], dt: number, lane: { edge: Edge; dir: 1 | -1 }, from: number, to: number) {
+    const { claims } = this.traffic, asked = claims.get(mesh);
+    if (asked?.moving) return true;
+    const waited = (this.waits.get(mesh) ?? 0) + dt;
+    this.waits.set(mesh, waited);
+    const path = this.sweep(kind, x, z, rot, route);
+    const junction = this.traffic.mouth(lane.edge, lane.dir, to);
+    // Turn about: whoever in the lane has been held up longer than this goes first.
+    if (!asked && this.traffic.held(lane.edge, lane.dir, from) > Math.max(12, waited)) return false;
+    if (this.traffic.free(path, junction)
+      && !path.slice(2).some(q => this.yards(q.x, q.z, 9).some(o => Math.hypot(o.x - path[0].x, o.z - path[0].z) > 0.5 && overlap(q, o)))) {
+      claims.set(mesh, { path, since: 0, moving: true, junction, lane });
+      return true;
+    }
+    // After a fair wait somebody lets it out: sooner when others are lined up behind it. It keeps its turn as long
+    // as the road in front is getting any clearer. When nothing there moves it stands back a moment instead, and
+    // keeps its place in the order of who has waited longest.
+    if (asked) {
+      const way = this.traffic.inTheWay(path), mark = way.reduce((n, c) => n + c.x * 3 + c.z, way.length * 1000);
+      asked.clear = !this.traffic.cluttered(path, lane.edge, lane.dir);
+      asked.stuck = asked.mark !== undefined && Math.abs(mark - asked.mark) < 0.02 ? (asked.stuck ?? 0) + dt : 0; asked.mark = mark;
+      if (asked.stuck > 22 || asked.since > 80) { claims.delete(mesh); this.rests.set(mesh, waited + 7); }
+    } else {
+      const behind = this.yards(path[0].x, path[0].z, 12).length - 1;
+      if (waited > Math.max(9 - 2 * Math.min(3, Math.max(0, behind)), this.rests.get(mesh) ?? 0) && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane });
+    }
+    return false;
+  }
+  release(mesh: THREE.Mesh) { this.traffic.claims.delete(mesh); this.waits.delete(mesh); this.rests.delete(mesh); }
+  private waits = new Map<THREE.Mesh, number>();
+  private rests = new Map<THREE.Mesh, number>();
+  /** The ground a vehicle covers along a route, as one rectangle for each step of it. */
+  private sweep(kind: string, x: number, z: number, rot: number, route: number[]): Solid[] {
+    const half = HALF[kind] ?? HALF.car, out: Solid[] = [], pts = [...route];
+    let at = rot;
+    for (let n = 0; n < 40; n++) {
+      out.push(solid(x, z, half[1] + 0.18, half[0] + 0.12, at));
+      let left = 0.7;
+      while (left > 0 && pts.length) {
+        const dx = pts[0] - x, dz = pts[1] - z, d = Math.hypot(dx, dz), k = Math.min(1, left / Math.max(d, 1e-6)), to = Math.atan2(dx, dz);
+        if (d > 0.05) at += Math.atan2(Math.sin(to - at), Math.cos(to - at)) * 0.5;
+        x += dx * k; z += dz * k; left -= d;
+        if (k === 1) pts.splice(0, 2);
+      }
+      if (!pts.length) break;
+    }
+    return out;
+  }
+}
+
 export class Access implements LotAccess {
   private walks: [number[], number[]];
   readonly span: number;
@@ -57,6 +111,7 @@ export class Access implements LotAccess {
     private yards: (x: number, z: number, r: number) => Solid[]) {
     const { shell, lotX } = lot.def;
     this.span = shell.w + (shell.expand?.w ?? 0);
+    this.merge = new Merge(traffic, yards);
     const line = (west: boolean) => {
       const x = west ? lotX - 1.2 : lotX + this.span + 1.2, near = [x, 2.2];
       let far: { x: number; z: number }[];
@@ -101,54 +156,12 @@ export class Access implements LotAccess {
   }
   /** Wait at the pavement for a gap, then keep that piece of road until the vehicle is out on it. */
   claim(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, route: number[], dt: number) {
-    const { claims } = this.traffic, asked = claims.get(mesh);
-    if (asked?.moving) return true;
-    const waited = (this.waits.get(mesh) ?? 0) + dt;
-    this.waits.set(mesh, waited);
-    const path = this.sweep(kind, x, z, rot, route), lane = { edge: this.lot.edge!, dir: this.lot.dir };
-    const junction = this.traffic.mouth(lane.edge, lane.dir, this.along(route[route.length - 2]));
-    // Turn about: whoever in the lane has been held up longer than this goes first.
-    if (!asked && this.traffic.held(lane.edge, lane.dir, this.along(x)) > Math.max(12, waited)) return false;
-    if (this.traffic.free(path, junction)
-      && !path.slice(2).some(q => this.yards(q.x, q.z, 9).some(o => Math.hypot(o.x - path[0].x, o.z - path[0].z) > 0.5 && overlap(q, o)))) {
-      claims.set(mesh, { path, since: 0, moving: true, junction, lane });
-      return true;
-    }
-    // After a fair wait somebody lets it out: sooner when others are lined up behind it. It keeps its turn as long
-    // as the road in front is getting any clearer. When nothing there moves it stands back a moment instead, and
-    // keeps its place in the order of who has waited longest.
-    if (asked) {
-      const way = this.traffic.inTheWay(path), mark = way.reduce((n, c) => n + c.x * 3 + c.z, way.length * 1000);
-      asked.clear = !this.traffic.cluttered(path, lane.edge, lane.dir);
-      asked.stuck = asked.mark !== undefined && Math.abs(mark - asked.mark) < 0.02 ? (asked.stuck ?? 0) + dt : 0; asked.mark = mark;
-      if (asked.stuck > 22 || asked.since > 80) { claims.delete(mesh); this.rests.set(mesh, waited + 7); }
-    } else {
-      const behind = this.yards(path[0].x, path[0].z, 12).length - 1;
-      if (waited > Math.max(9 - 2 * Math.min(3, Math.max(0, behind)), this.rests.get(mesh) ?? 0) && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane });
-    }
-    return false;
+    const { place } = this.lot, at = place.toWorld({ x, z }), way: number[] = [];
+    for (let i = 0; i < route.length; i += 2) { const p = place.toWorld({ x: route[i], z: route[i + 1] }); way.push(p.x, p.z); }
+    return this.merge.claim(mesh, kind, at.x, at.z, rot + place.turn, way, dt, { edge: this.lot.edge!, dir: this.lot.dir }, this.along(x), this.along(route[route.length - 2]));
   }
-  release(mesh: THREE.Mesh) { this.traffic.claims.delete(mesh); this.waits.delete(mesh); this.rests.delete(mesh); }
-  private waits = new Map<THREE.Mesh, number>();
-  private rests = new Map<THREE.Mesh, number>();
-  /** The ground a vehicle covers along a route, as one rectangle for each step of it. */
-  private sweep(kind: string, x: number, z: number, rot: number, route: number[]): Solid[] {
-    const half = HALF[kind] ?? HALF.car, { place } = this.lot, out: Solid[] = [], pts = [...route];
-    let at = rot;
-    for (let n = 0; n < 40; n++) {
-      const w = place.toWorld({ x, z });
-      out.push(solid(w.x, w.z, half[1] + 0.18, half[0] + 0.12, at + place.turn));
-      let left = 0.7;
-      while (left > 0 && pts.length) {
-        const dx = pts[0] - x, dz = pts[1] - z, d = Math.hypot(dx, dz), k = Math.min(1, left / Math.max(d, 1e-6)), to = Math.atan2(dx, dz);
-        if (d > 0.05) at += Math.atan2(Math.sin(to - at), Math.cos(to - at)) * 0.5;
-        x += dx * k; z += dz * k; left -= d;
-        if (k === 1) pts.splice(0, 2);
-      }
-      if (!pts.length) break;
-    }
-    return out;
-  }
+  release(mesh: THREE.Mesh) { this.merge.release(mesh); }
+  private merge: Merge;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Visit['rider']) {
     const w = this.lot.place.toWorld({ x, z });
     this.traffic.join(mesh, kind, this.lot.edge!, this.lot.dir, this.along(x), w.x, w.z, rot + this.lot.place.turn, v, rider);

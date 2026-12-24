@@ -333,6 +333,7 @@ export class Ground {
       case 'trail': return [Surf.Dirt, 0x9c7a52];
       case 'path': return e.span ? [Surf.Planks, 0x9a6b43] : this.inTown(e) ? [Surf.Setts, 0xc4a583] : [Surf.Dirt, 0xc9a877];
       case 'bikeway': return [Surf.Resin, 0xb4785a];
+      case 'yard': return [Surf.Setts, 0x8c857c];
       default: return [Surf.Asphalt, e.kind === 'road' ? 0x67646a : 0x5b5a63];
     }
   }

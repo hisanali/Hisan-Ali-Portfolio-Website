@@ -268,6 +268,16 @@ export class AudioSystem {
   private nextChuff = 0; private nextWhistle = 0; private chuffs = 0;
   private nextJet = 0; private nextProp = 0;
 
+  /** The harbour crane: a low electric hum while it works, and a padded thump when a box is set down. */
+  crane(near: number, landed: boolean) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0.03) return;
+    if (landed) { this.tone(74, .42, 'sine', .07 * near * near, 0, 46); this.hiss(.2, .02 * near * near, 300); }
+    if (ctx.currentTime < this.nextWinch) return;
+    this.nextWinch = ctx.currentTime + .8; this.tone(110, 1, 'sine', .011 * near * near); this.tone(165, 1, 'sine', .005 * near * near);
+  }
+  private nextWinch = 0;
+
   /** The village chapel marks the hour with two quiet strokes. */
   chapelBell(hour: number, near: number) {
     if (hour === this.lastHour) return;

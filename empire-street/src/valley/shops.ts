@@ -212,6 +212,8 @@ export class Shops extends Empire implements HudHost {
     for (const mesh of this.vehicles) { const b = this.box(mesh); if (Math.hypot(b.x - x, b.z - z) < 6) out.push(b); }
     return out;
   }
+  /** Look after another yard's vehicle as if it called here: people walk round it and the traffic minds it. */
+  mind(mesh: THREE.Mesh) { this.vehicles.push(mesh); }
   /** Shop vehicles round a point, for the traffic to mind. */
   vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r); }
 
@@ -221,7 +223,7 @@ export class Shops extends Empire implements HudHost {
     const c = yard ? Math.cos(yard.rotation.y) : 1, s = yard ? Math.sin(yard.rotation.y) : 0;
     return solid((yard?.position.x ?? 0) + x * c + z * s, (yard?.position.z ?? 0) - x * s + z * c, half[1], half[0], rot + (yard?.rotation.y ?? 0));
   }
-  private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number) => {
+  readonly vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number) => {
     // Once the road has been kept clear for it, a vehicle pulling out squeezes past whoever stopped a little too close.
     const claim = this.around.claims.get(mesh), tight = !!claim?.moving && claim.since > 5;
     const half = HALF[mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car, me = solid(x, z, half[1] - (tight ? 0.16 : 0), half[0] - (tight ? 0.1 : 0), rot), gap = tight ? 0 : 0.15;

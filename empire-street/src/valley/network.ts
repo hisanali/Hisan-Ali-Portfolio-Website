@@ -262,6 +262,11 @@ export class Network {
     };
     const a = end(p.a, 'a'), b = end(p.b, 'b');
     const pts: [number, number][] = [[a.x, a.z], ...(p.via ?? []).map(v => [v[0], v[1]] as [number, number]), [b.x, b.z]];
+    // A yard's road is wide, so it leaves the kerb squarely; at a slant its corner would lie on the carriageway.
+    if (p.kind === 'yard') {
+      const out = (l: { x: number; z: number; cx: number; cz: number }): [number, number] => { const d = Math.hypot(l.x - l.cx, l.z - l.cz); return [l.x + (l.x - l.cx) / d * 2.6, l.z + (l.z - l.cz) / d * 2.6]; };
+      if (a.l) pts.splice(1, 0, out(a.l)); if (b.l) pts.splice(pts.length - 1, 0, out(b.l));
+    }
     const n = pts.length;
     const before: [number, number] = a.l ? [a.l.cx, a.l.cz] : [2 * a.x - pts[1][0], 2 * a.z - pts[1][1]];
     const after: [number, number] = b.l ? [b.l.cx, b.l.cz] : [2 * b.x - pts[n - 2][0], 2 * b.z - pts[n - 2][1]];

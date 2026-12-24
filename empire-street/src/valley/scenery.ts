@@ -28,6 +28,8 @@ import { park, parkKinds, type Park, type Perch } from './park';
 import { coastKinds, seaside, type Seaside } from './seaside';
 import { stations } from './railway';
 import { openGround } from './upland';
+import { harbour, type Harbour } from './port';
+import { inWorks, lorryway } from './wharf';
 import { uplandKinds, uplands, type Uplands } from './uplands';
 import { deckAt, pondAt, rosesAt, sandAt } from './parkland';
 import { gardenKinds } from './garden-kit';
@@ -159,7 +161,7 @@ function lamp(tall: boolean) {
 function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
 const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
+export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
 
 export function buildScenery(net: Network, terrain: Terrain, small = false): Scenery {
   const group = new THREE.Group(), flock = new Flock(), solids = new Solids(), lots: Solid[] = [];
@@ -278,7 +280,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   // Everyone's own ground, once all the houses are standing.
   const { gardens: yards, plots } = gardens({ net, terrain, solids, flock, night, places, open: (x, z) => {
     const hit = net.query(x, z);
-    return !(hit && hit.d < 0.18) && riverAt(x, z).d > 1.6 && z < coastZ(x) - 13 && !onPad(x, z, 6) && !inPark(x, z) && !inPlaza(x, z, 0.4) && x > BOUNDS.x0 + 4 && x < BOUNDS.x1 - 4;
+    return !(hit && hit.d < 0.18) && riverAt(x, z).d > 1.6 && z < coastZ(x) - 13 && !onPad(x, z, 6) && !inPark(x, z) && !inWorks(x, z) && !inPlaza(x, z, 0.4) && x > BOUNDS.x0 + 4 && x < BOUNDS.x1 - 4;
   } }, homes, shuffle);
 
   const benches: Perch[] = [], lawns = (x: number, z: number) => pondAt(x, z) < 1 || rosesAt(x, z) < 0.6 || sandAt(x, z) < 0.6 || !!deckAt(x, z, 1);
@@ -297,7 +299,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       const lat = road ? use * (e.kind === 'lane' ? w - 0.2 : e.hw + 0.36) : use * (w + 0.32), p = net.frame(e, s, lat), y = road ? p.y + KERB : land(p.x, p.z);
       const ry = Math.atan2(use * p.tz, -use * p.tx), over = net.query(p.x, p.z);
       // Never in another street's carriageway, nor in the middle of a path that joins here.
-      if (over && (road ? over.kerb < 0.12 : over.d < 0.12) || claims.some(o => pushTest(o, p.x, p.z, 0.15))) continue;
+      if (over && (road ? over.kerb < 0.12 : over.d < 0.12) || claims.some(o => pushTest(o, p.x, p.z, 0.15)) || lorryway(p.x, p.z) < 2.2) continue;
       // The mouth of a path is where people turn in on bicycles; leave them the whole width of it.
       if (net.landings.some(q => q.edge === e && Math.abs(q.s - s) < 3.4) || (road && [1.4, 2.8].some(k => { const q = net.query(p.x + p.tx * k, p.z + p.tz * k), r = net.query(p.x - p.tx * k, p.z - p.tz * k); return !!(q?.edge?.foot && q.d < 0.4) || !!(r?.edge?.foot && r.d < 0.4); }))) continue;
       flock.add(road ? 'lamp' : 'pathlamp', p.x, y, p.z, ry);
@@ -305,7 +307,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       if (road) night.fixture(p.x + Math.sin(ry) * 0.66, y + 3.12, p.z + Math.cos(ry) * 0.66, 0.42, 0xffdca4, e.kind === 'road' ? 8.4 : 7.6, 0.9);
       else night.fixture(p.x, y + 1.86, p.z, 0.3, 0xffcf8c, 5.4, 0.72);
     }
-    if (!road && e.kind !== 'trail') for (let s = e.t0 + 9; s < e.t1 - 6; s += 19) {
+    if (!road && e.kind !== 'trail' && e.kind !== 'yard') for (let s = e.t0 + 9; s < e.t1 - 6; s += 19) {
       if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
       const u: 1 | -1 = rand() < 0.5 ? 1 : -1, p = net.frame(e, s, u * ((u > 0 ? e.right : e.left) + 0.75)), ry = Math.atan2(u * p.tz, -u * p.tx);
       if (!free(p.x, p.z, 0.6, 0.3) || lawns(p.x, p.z)) continue;
@@ -336,7 +338,8 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const shore = seaside(town, statics, glow); 
   town.rand = shuffle('uplands');
   const heights = uplands(town, statics, glow); town.rand = shuffle('railway');
-  const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches);
+  const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches); town.rand = shuffle('harbour');
+  const port = harbour(town, statics, glow); green.perches.push(...port.perches);
   town.rand = shuffle('plazas'); squares(town);
   for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
   for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }
@@ -347,7 +350,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   for (let gx = BOUNDS.x0; gx < BOUNDS.x1; gx += GAP) for (let gz = BOUNDS.z0; gz < 206; gz += GAP) {
     const x = gx + rand() * GAP, z = gz + rand() * GAP, roll = rand();
     const forest = smooth(-84, -124, z), beach = z > coastZ(x) - 30, water = riverAt(x, z).d;
-    if (onPad(x, z, 9) || (terrain.paving?.height(x, z) !== undefined && rand() > 0.3) || (x > 238 && z > -100 && z < 176) || green.mown(x, z, 1.4) || openGround(x, z)) continue;
+    if (onPad(x, z, 9) || (terrain.paving?.height(x, z) !== undefined && rand() > 0.3) || (x > 238 && z > -100 && z < 176) || green.mown(x, z, 1.4) || inWorks(x, z) || openGround(x, z)) continue;
     const grove = smooth(0.34, 0.66, noise(x * 0.045 + 3, z * 0.045 + 8));
     let want = 0.08 + 0.72 * forest + (1 - forest) * 0.34 * grove;
     if (inPark(x, z)) want = 0.05 + 0.3 * grove;
@@ -398,5 +401,5 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
   flock.finish();
-  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights };
+  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port };
 }

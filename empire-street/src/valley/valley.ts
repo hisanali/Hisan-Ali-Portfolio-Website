@@ -38,6 +38,8 @@ import { CityMap, drawCity, type Marker } from './map';
 import { Access } from './access';
 import { Airport } from './airport';
 import { Railway } from './railway';
+import { Merge } from './access';
+import { Port } from './port';
 import { Shops } from './shops';
 import { ValleyHud } from './hud';
 
@@ -66,7 +68,7 @@ export class Valley {
   readonly map: CityMap;
   readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly hills: Hilllife; readonly sea: SeaSwim;
   private chars: CharacterRenderer; private items: ItemPool;
-  readonly shops: Shops; readonly hud: ValleyHud; readonly airport: Airport; readonly railway: Railway;
+  readonly shops: Shops; readonly hud: ValleyHud; readonly airport: Airport; readonly railway: Railway; readonly port: Port;
   private get audio() { return this.shops.audio; }
   save: Save;
   time = 0; clockFixed = false; weather: WeatherKind | undefined;
@@ -153,6 +155,9 @@ export class Valley {
     this.seats.add(this.airport.perches);
     this.railway = new Railway(p, (x, z) => { p.vx = p.vz = 0; this.step = 0; this.lastGood = { x, z }; stage.snapTo(x, z); }, (t, s) => this.say(t, s), this.land, layer);
     stage.scene.add(this.railway.group);
+    this.port = new Port(p, this.net, this.traffic, new Merge(this.traffic, (x, z, r) => [...this.shops.vehiclesNear(x, z, r), ...this.fleet.filter(c => Math.hypot(c.x - x, c.z - z) < r).map(c => c.box)]),
+      (x, z) => this.terrain.ground(x, z), this.scenery.solids, { mind: m => this.shops.mind(m), blocked: this.shops.vehicleBlocked });
+    stage.scene.add(this.port.group);
     this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
     if (this.clockFixed) this.shops.held.clock = this.save.clock;
     this.stock();
@@ -370,7 +375,7 @@ export class Valley {
     this.traffic.update(dt, p.carSeat ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(here.x, here.z, 90)], here.x, here.z, this.time);
     this.shops.tick(dt); this.save.clock = this.shops.save.clock;
     this.airport.update(dt, this.time);
-    this.railway.update(dt, this.shops.seconds, stage.chase ? stage.camera.position : undefined);
+    this.port.update(dt); this.railway.update(dt, this.shops.seconds, stage.chase ? stage.camera.position : undefined);
     this.audio.setMood(this.shops.home.inside() ? 'home' : this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
@@ -402,7 +407,7 @@ export class Valley {
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
     this.airport.draw(this.time);
-    if (!holiday.away) this.railway.draw(chars, this.time, stage.chase);
+    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); }
     this.listen(wet);
     shops.draw(dt);
     chars.end();
@@ -418,7 +423,7 @@ export class Valley {
     if (this.airport.holiday.abroad) { this.audio.surf(0.6, this.stage.night < 0.4 && !wet); return; }
     if (x > 120) this.audio.aircraft(this.airport.roar());
     if (buzz) this.audio.propeller(1 - Math.hypot(buzz.x - x, buzz.y - y, buzz.z - z) / 105);
-    this.audio.train(this.railway.sound());
+    this.audio.train(this.railway.sound()); { const c = this.port.sound(); this.audio.crane(c.near, c.landed); }
     const up = this.shops.above || this.shops.home.inside();
     if (up) return;
     this.audio.gardenWater(Math.max(0, Math.min(riverAt(x, z).d, pondAt(x, z), Math.hypot(x - ROSES.x, z - ROSES.z) - 1)));

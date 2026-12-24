@@ -38,7 +38,7 @@ export class Clutter {
   update(x: number, z: number, detail: number) { for (const c of this.shown) c.group.visible = Math.hypot(c.x - x, c.z - z) < 28 + 62 * detail; }
 }
 
-const posy = (b: Builder, x: number, y: number, z: number, wide: number, n: number, seed: number) => {
+export const posy = (b: Builder, x: number, y: number, z: number, wide: number, n: number, seed: number) => {
   for (let i = 0; i < n; i++) {
     const u = n > 1 ? (i / (n - 1) - 0.5) * wide : 0, k = (i * 7 + seed) % 5;
     b.sphere(0.16 + 0.04 * (k % 3), LEAF[(i + seed) % 3], x + u, y, z + (k % 2 ? 0.04 : -0.04), { seg: 6, rings: 4 });

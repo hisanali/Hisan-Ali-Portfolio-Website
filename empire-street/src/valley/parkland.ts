@@ -6,6 +6,7 @@ import { deck, deckY, type Deck } from './deck';
 import { COAST_DECKS } from './coast';
 import { RAIL_DECKS } from './rails';
 import { UPLAND_DECKS } from './upland';
+import { PORT_DECKS } from './wharf';
 
 export { deckY, type Deck };
 
@@ -48,7 +49,7 @@ export const DECKS: Deck[] = [
   jetty('mill-jetty', -14, -1, 4.6), jetty('print-jetty', 67, 1, 5), jetty('quay-jetty', 124, -1, 5.6), jetty('old-jetty', 128, 1, 5.2),
   // The bandstand's floor. Its shape is round, so only `hw` counts.
   deck('bandstand', 'stage', -9, -56, 0, 3.0, 3.0, { from: [-9, -56], lift: 0.62 }),
-  ...COAST_DECKS, ...UPLAND_DECKS, ...RAIL_DECKS,
+  ...COAST_DECKS, ...UPLAND_DECKS, ...RAIL_DECKS, ...PORT_DECKS,
 ];
 /** Every deck by the 8 metre squares it touches, so that a look-up reads only the few nearby. */
 const near = new Map<number, Deck[]>(), CELL = 8, GROW = 3, cell = (i: number, j: number) => (i + 200) * 1000 + j + 200;

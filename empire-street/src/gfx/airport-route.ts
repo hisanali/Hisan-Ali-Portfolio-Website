@@ -78,6 +78,8 @@ export function locateAirliner(t: number, f: PlaneFrame) {
     x = pos.x;
     z = pos.z;
     yaw = Math.atan2(-tangent.z, tangent.x);
+    // The nose comes round as it starts to roll, not all at once.
+    if (leaving) yaw *= THREE.MathUtils.smoothstep(t, 2, 3.4);
   } else if (t < 29) {
     z = SKYLINE.runwayZ - SKYLINE.standZ;
     yaw = Math.PI;

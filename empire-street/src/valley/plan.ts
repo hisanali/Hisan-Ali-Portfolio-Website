@@ -3,7 +3,7 @@
 // derived from this file through `network.ts` and `terrain.ts`. Nothing else may hold a
 // road position of its own.
 
-export type RoadKind = 'avenue' | 'street' | 'lane' | 'road' | 'bikeway' | 'path' | 'trail';
+export type RoadKind = 'avenue' | 'street' | 'lane' | 'road' | 'bikeway' | 'path' | 'trail' | 'yard';
 
 export interface RoadSpec {
   /** Kerb to centre line: the drivable half width. */
@@ -27,6 +27,8 @@ export const SPECS: Record<RoadKind, RoadSpec> = {
   bikeway: { hw: 1.6, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.16 },
   path: { hw: 1.3, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.2 },
   trail: { hw: 1.05, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.26 },
+  // A works entrance: lorries, bicycles and people share it, and through traffic keeps out.
+  yard: { hw: 2.1, lane: 0, wl: 0, wr: 0, bike: 0, speed: 0, maxGrade: 0.16 },
 };
 
 /** The city's extent. Beyond it only scenery is drawn. */
@@ -124,7 +126,7 @@ export const ROADS: RoadPlan[] = [
   { key: 'quay-n', name: 'Quay Street', kind: 'street', a: 'quay', b: 'bridge', via: [[-1, 76]] },
   { key: 'harbour-s', name: 'Harbour Street', kind: 'street', a: 'harbour', b: 'lantern', via: [[90, 142]] },
   { key: 'harbour-n', name: 'Harbour Street', kind: 'street', a: 'lantern', b: 'evening', via: [[65, 80]] },
-  { key: 'station-s', name: 'Station Road', kind: 'street', a: 'works', b: 'station', via: [[138, 72]] },
+  { key: 'station-s', name: 'Joiner Street', kind: 'street', a: 'works', b: 'station', via: [[138, 72]] },
   { key: 'port-s', name: 'Port Road', kind: 'street', a: 'port', b: 'depot', via: [[192, 126]] },
   { key: 'port-n', name: 'Port Road', kind: 'street', a: 'depot', b: 'link', via: [[178, 64]] },
   { key: 'cargo', name: 'Cargo Road', kind: 'road', a: 'port', b: 'terminal', via: [[224, 140], [240, 88], [232, 52]] },
@@ -164,9 +166,18 @@ export const PATH_NODES: Record<string, NodePlan> = {
   ford: { x: -46, z: -192, y: 20.4, name: 'Two Ways' },
   basin: { x: -1, z: -250, y: 29.6, name: 'Falls Basin' },
   halt: { x: -279.8, z: 9.2, y: 11.45, name: 'Westgate Halt' },
+  // On the wharf
+  wharf: { x: 229.4, z: 167.6, y: 2.55, name: 'Harbour Wharf' },
+  alder: { x: 254.6, z: 134.5, y: 4.15, name: 'Alder & Sons' },
+  slip: { x: 210.8, z: 167.6, y: 2.55, name: 'Harbour Wharf' },
 };
 
 export const PATHS: PathPlan[] = [
+  { key: 'wharf-in', name: 'Wharf Road', kind: 'yard', a: { road: 'cargo', near: [236, 137] }, b: 'wharf', via: [[233.8, 139.4], [231.6, 148], [229.8, 158]] },
+  { key: 'wharf-out', name: 'Wharf Road', kind: 'yard', a: 'slip', b: { road: 'cargo', near: [208, 156] }, via: [[210.4, 161.5]] },
+  { key: 'store-yard', name: 'Harbour Wharf Stores', kind: 'yard', a: { road: 'cargo', near: [245, 89] }, b: { road: 'cargo', near: [242, 121] }, via: [[246.4, 92.5], [247.4, 104], [244.6, 116.6]] },
+  { key: 'timber-yard', name: 'Alder & Sons', kind: 'yard', a: { road: 'cargo', near: [236, 129.5] }, b: 'alder', via: [[243, 131.5]] },
+  { key: 'joiners', name: "Joiner's Passage", kind: 'path', a: { road: 'lantern-p', near: [168, 97] }, b: { road: 'lantern-e', near: [127, 117] }, via: [[163.5, 107.5], [157, 115.4], [150, 118.9], [142, 119.4]] },
   { key: 'river-s', name: 'River Path', kind: 'bikeway', a: { road: 'corniche-h', near: [22, 156] }, b: { road: 'market-b', near: [-10, 54] }, via: [[6, 142], [-8, 118], [-22, 92], [-20, 68]] },
   { key: 'river-n', name: 'River Path', kind: 'bikeway', a: { road: 'market-b', near: [-14, 34] }, b: 'willow', via: [[-24, 14]] },
   { key: 'river-p', name: 'River Path', kind: 'bikeway', a: 'willow', b: { road: 'park-b', near: [-12, -78] }, via: [[-36, -44], [-22, -64]] },

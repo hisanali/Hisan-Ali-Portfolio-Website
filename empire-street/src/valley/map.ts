@@ -3,6 +3,7 @@
 
 import { UPLAND_DECKS } from './upland';
 import { RAIL_DECKS } from './rails';
+import { PORT_DECKS } from './wharf';
 import { BOUNDS, DISTRICTS, PADS, RAILS, SEA_LEVEL, PLAZAS } from './plan';
 import { COAST_DECKS, LIGHT } from './coast';
 import { riverAt, type Edge, type Network } from './network';
@@ -12,7 +13,7 @@ import type { Solid } from './solids';
 
 export interface Marker { x: number; z: number; rot?: number; color: string; label?: string; kind: 'player' | 'car' | 'goal' | 'dot' | 'shop' | 'home'; id?: string; owned?: boolean }
 const SCALE = 3, W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0;
-const ROAD: Record<string, string> = { avenue: '#fff4d6', street: '#fffaf0', lane: '#f6ecd6', road: '#f3e4c2', bikeway: '#d98c62', path: '#a9825a', trail: '#8a7050' };
+const ROAD: Record<string, string> = { avenue: '#fff4d6', street: '#fffaf0', lane: '#f6ecd6', road: '#f3e4c2', bikeway: '#d98c62', path: '#a9825a', trail: '#8a7050', yard: '#e9dcc0' };
 
 /** A sheet of the whole city at three pixels a metre. */
 export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
@@ -49,7 +50,7 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
     g.fillStyle = '#d6b48f'; g.fillRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2); g.strokeStyle = '#b48d6b'; g.lineWidth = 0.4; g.strokeRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2);
     g.restore();
   }
-  for (const d of [...COAST_DECKS, ...UPLAND_DECKS, ...RAIL_DECKS]) {
+  for (const d of [...COAST_DECKS, ...UPLAND_DECKS, ...RAIL_DECKS, ...PORT_DECKS]) {
     g.save(); g.translate(d.x, d.z); g.rotate(-d.ry); g.fillStyle = d.kind === 'mole' || d.kind === 'quay' ? '#cfc4ad' : '#c99f6d'; g.strokeStyle = '#8d6f50'; g.lineWidth = 0.35;
     g.beginPath(); if (d.round) g.arc(0, 0, d.hw, 0, 7); else g.rect(-d.hw, -d.hd, d.hw * 2, d.hd * 2); g.fill(); if (d.kind !== 'mole') g.stroke(); g.restore();
   }
@@ -57,7 +58,7 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
   const trace = (e: Edge) => { g.beginPath(); for (let i = 0; i < e.n; i++) i ? g.lineTo(e.x[i], e.z[i]) : g.moveTo(e.x[i], e.z[i]); };
   g.lineCap = g.lineJoin = 'round';
   const paths = net.edges.filter(e => e.foot), roads = net.edges.filter(e => !e.foot).sort((a, b) => a.hw - b.hw);
-  for (const e of paths) { trace(e); g.strokeStyle = ROAD[e.kind]; g.lineWidth = e.kind === 'bikeway' ? 2.6 : 1.9; g.setLineDash(e.kind === 'trail' ? [3, 3.4] : []); g.stroke(); }
+  for (const e of paths) { trace(e); g.strokeStyle = ROAD[e.kind]; g.lineWidth = e.kind === 'yard' ? 3.6 : e.kind === 'bikeway' ? 2.6 : 1.9; g.setLineDash(e.kind === 'trail' ? [3, 3.4] : []); g.stroke(); }
   g.setLineDash([]);
   for (const e of roads) { trace(e); g.strokeStyle = '#a5896a'; g.lineWidth = e.hw * 2 + 2.6; g.stroke(); }
   for (const e of roads) { trace(e); g.strokeStyle = ROAD[e.kind]; g.lineWidth = e.hw * 2 + 0.6; g.stroke(); }
