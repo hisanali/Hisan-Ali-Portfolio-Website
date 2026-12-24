@@ -9,8 +9,9 @@ import { addLamp, lamps, patch, patchWet, makeWater, U } from './gfx.js';
 import { produceGoods } from './stock.js';
 import { furnish, makeGlass, makeShops, ORDER, stockShops, TRADES } from './shops.js';
 import { Boats } from './boats.js';
-import { buildBank } from './bank.js';
+import { buildBank, tieUp } from './bank.js';
 import { HOUSE } from './windows.js';
+import { buildDrowned } from './drowned.js';
 import { Rig } from './rig.js';
 import { buildPlaces, leafAtlas, turf } from './places.js';
 
@@ -459,14 +460,14 @@ export function buildCity(scene, T) {
       const L = -w / 2 + 0.06; /* from the left: salmon, cut salmon, mackerel, bream, flatfish, then squid, crab and prawns */
       for (let i = 0; i < 4; i++) lie('salmon', L + 0.36 + f.range(-0.03, 0.03), z0 + 0.09 + i * 0.148, f.range(0.60, 0.71), Math.PI + f.range(-0.06, 0.06), 0.034 + (i & 1) * 0.004, 0.16, f.range(-0.02, 0.02));
       for (let i = 0; i < 6; i++) lie('steak', L + 0.80 + (i % 2) * 0.015, z0 + 0.13 + i * 0.088, 0.60, f.range(-0.3, 0.3), 0.028, 0, 0.0 + (i ? -0.0 : 0)); for (let i = 0; i < 2; i++) lie('fillet', L + 0.945 + i * 0.075, z0 + 0.33 + i * 0.02, 0.52, -H + f.range(-0.07, 0.07), 0.004 + i * 0.012, i * 0.2);
-      for (const [r0, n, z] of [[0, 9, 0.19], [1, 8, 0.45]]) for (let i = 0; i < n; i++) lie('mackerel', L + 1.13 + i * 0.047 + r0 * 0.02, z0 + z + f.range(-0.022, 0.022), f.range(0.28, 0.335), -H + f.range(-0.09, 0.09), 0.026 + r0 * 0.012 + f() * 0.004, 0.45 + f() * 0.12, 0.03);
-      keeper.loose = []; for (const [r0, n, z] of [[0, 5, 0.19], [1, 5, 0.46]]) for (let i = 0; i < n; i++) K.loose = !r0 && (i === 1 || i === 3) ? keeper.loose : null, lie('bream', L + 1.64 + i * 0.072 + r0 * 0.02, z0 + z + f.range(-0.015, 0.015), f.range(0.25, 0.315), -H + f.range(-0.1, 0.1), 0.028 + r0 * 0.01, 0.42 + f() * 0.1, 0.03);
+      for (const [r0, n, z] of [[0, 9, 0.17], [1, 8, 0.41]]) for (let i = 0; i < n; i++) lie('mackerel', L + 1.13 + i * 0.047 + r0 * 0.02, z0 + z + f.range(-0.022, 0.022), f.range(0.28, 0.335), -H + f.range(-0.09, 0.09), 0.026 + r0 * 0.012 + f() * 0.004, 0.45 + f() * 0.12, 0.03);
+      keeper.loose = []; for (const [r0, n, z] of [[0, 5, 0.17], [1, 5, 0.43]]) for (let i = 0; i < n; i++) K.loose = !r0 && (i === 1 || i === 3) ? keeper.loose : null, lie('bream', L + 1.64 + i * 0.072 + r0 * 0.02, z0 + z + f.range(-0.015, 0.015), f.range(0.25, 0.315), -H + f.range(-0.1, 0.1), 0.028 + r0 * 0.01, 0.42 + f() * 0.1, 0.03);
       K.loose = null;
-      for (let i = 0; i < 4; i++) lie('plaice', L + 2.13 + (i & 1) * 0.05, z0 + 0.15 + i * 0.125, f.range(0.29, 0.35), -H + f.range(-0.3, 0.3), 0.012 + i * 0.002, 0, 0.09);
-      for (let i = 0; i < 12; i++) lie('sardine', L + 2.33 + i * 0.026, z0 + 0.10 + f.range(-0.01, 0.01), f.range(0.145, 0.18), -H + f.range(-0.14, 0.14), 0.014, 0.4, 0.03); for (let i = 0; i < 4; i++) lie('squid', L + 2.40 + i * 0.068, z0 + 0.32 + (i & 1) * 0.03, f.range(0.23, 0.3), H + f.range(-0.35, 0.35), 0.012 + (i & 1) * 0.012, 0);
-      for (let i = 0; i < 2; i++) lie('crab', L + 2.41 + i * 0.19, z0 + 0.53 + i * 0.015, f.range(0.13, 0.155), f.range(-0.5, 0.5), 0.0, 0); for (let i = 0; i < 26; i++) { const a = f() * 6.3, q = Math.sqrt(f()), x = L + 1.63 + 0.0 + Math.cos(a) * q * 0.0; lie('prawn', L + 2.18 + Math.cos(a) * q * 0.10, z0 + 0.60 + Math.sin(a) * q * 0.045 - 0.0, f.range(0.075, 0.095), f() * 6.3, 0.012 + (1 - q) * 0.035, f.range(-0.3, 0.3), f.range(-0.3, 0.3)); }
-      for (const [x, z] of [[0.77, 0.03], [1.08, 0.6], [1.6, 0.6], [2.05, 0.02], [2.3, 0.46]]) crop.parsley.add(K.world(L + x, bed(L + x, z0 + z) + 0.02, z0 + z), 0.085, 0.085, 0.085, 0xffffff, [0.2, f() * 6, 0]); for (const [x, z] of [[0.75, 0.6], [1.12, 0.04], [1.62, 0.03], [2.32, 0.6]]) crop.lemon.add(K.world(L + x, bed(L + x, z0 + z) + 0.026, z0 + z), 0.032, 0.032, 0.032, 0xd8b43a, [0, f() * 6, 0.2]);
-      [0.36, 0.85, 1.33, 1.8, 2.2, 2.55].forEach((x, i) => tag(L + x, top + 0.24, z1 - 0.0, (i * 5 + 3) % 16, i));
+      for (let i = 0; i < 4; i++) lie('plaice', L + 2.13 + (i & 1) * 0.05, z0 + 0.15 + i * 0.072, f.range(0.29, 0.35), -H + f.range(-0.3, 0.3), 0.012 + i * 0.010, 0, 0.05);
+      for (let i = 0; i < 12; i++) lie('sardine', L + 2.33 + i * 0.026, z0 + 0.10 + f.range(-0.01, 0.01), f.range(0.145, 0.18), -H + f.range(-0.14, 0.14), 0.014, 0.4, 0.03); for (let i = 0; i < 4; i++) lie('squid', L + 2.40 + i * 0.068, z0 + 0.275 + (i & 1) * 0.02, f.range(0.23, 0.3), H + f.range(-0.35, 0.35), 0.012 + (i & 1) * 0.012, 0);
+      for (let i = 0; i < 2; i++) lie('crab', L + 2.41 + i * 0.205, z0 + 0.475 + i * 0.012, f.range(0.13, 0.155), f.range(-0.5, 0.5), 0.0, 0); for (let i = 0; i < 26; i++) { const a = f() * 6.3, q = Math.sqrt(f()), x = L + 1.63 + 0.0 + Math.cos(a) * q * 0.0; lie('prawn', L + 2.225 + Math.cos(a) * q * 0.085, z0 + 0.565 + Math.sin(a) * q * 0.04 - 0.0, f.range(0.075, 0.095), f() * 6.3, 0.012 + (1 - q) * 0.035, f.range(-0.3, 0.3), f.range(-0.3, 0.3)); }
+      for (const [x, z] of [[0.77, 0.03], [1.08, 0.6], [1.6, 0.6], [2.05, 0.02], [2.27, 0.40]]) crop.parsley.add(K.world(L + x, bed(L + x, z0 + z) + 0.02, z0 + z), 0.085, 0.085, 0.085, 0xffffff, [0.2, f() * 6, 0]); for (const [x, z] of [[0.75, 0.6], [1.12, 0.04], [1.62, 0.03], [2.32, 0.6]]) crop.lemon.add(K.world(L + x, bed(L + x, z0 + z) + 0.026, z0 + z), 0.032, 0.032, 0.032, 0xd8b43a, [0, f() * 6, 0.2]);
+      [0.36, 0.85, 1.33, 1.8, 2.055, 2.76].forEach((x, i) => tag(L + x, top + 0.24, z1 - 0.0, (i * 5 + 3) % 16, i));
       for (let i = 0; i < 6; i++) { const x = -w / 2 + 0.3 + i * (w - 0.6) / 5, k = ['eel', 'bream', 'mackerel', 'mackerel', 'mackerel', 'bream'][i], l = [0.6, 0.31, 0.31, 0.29, 0.35, 0.28][i]; K.tube('cloth', [[x, hF + 0.02, 0.1], [x, hF - 0.11, 0.1]], 0.003, 4, 0x9a8a64); crop[k].add(K.world(x, hF - 0.10 - l / 2, 0.1), l, l, l, k === 'eel' ? 0xffffff : 0xd8a468, [0, f() * 6.3 + 0.4, -H]); }
     } else if (type === 'flowers') {
       step(0.12, 0.26);
@@ -645,7 +646,8 @@ export function buildCity(scene, T) {
   // her sisters and her neighbours over there: the ferry herself, two boats at the wharf and one turned up on trestles for tarring
   boat(-36.22, -5, 0, 6.6, 0x24363c, 0xb89a54, false, 1, [[-34.78, -0.02, -4.14], [-34.88, 0.44, -6.11]], { B: 2.0, F: 0.46, D: 0.28, ferry: true, wall: -35, seed: 907 });
   boat(-76.65, -8.0, 0.03, 5.2, 0x4e4a3a, 0x8a5a34, false, -1, [[-78.45, 0.3, -5.2], [-78.45, 0.3, -10.4]], { wall: -77.86, edge: [-77.86, 0.18], seed: 911 }); boat(-76.7, 5.0, Math.PI - 0.04, 4.9, 0x5e2e24, 0xa89878, false, 1, [[-78.45, 0.3, 3.0], [-78.45, 0.3, 7.2]], { wall: -77.86, edge: [-77.86, 0.18], seed: 914 });
-  for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; for (let i = 0; i < 3; i++) K.tube('cloth', Array.from({ length: 13 }, (_, j) => { const a = j / 12 * Math.PI * 2; return [x + Math.cos(a) * r, y - 0.026 + i * 0.026 + Math.sin(a) * 0.006, z + Math.sin(a) * r]; }), 0.013, 5, 0x9a8866); } } // each line is hitched round its bollard
+  for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; tieUp(K, x, y - 0.030, z, r - 0.012, 0x9a8866); } } // each line is hitched round its bollard
+  r = rng(60611); const drowned = buildDrowned({ K, scene, pave, solid, glass, barrel, waterMat }, bank.kit); delete bank.kit; K.tag = 0;
   for (const k in bank.mats) if (mats[k]) throw new Error('two materials called ' + k);
   const statics = K.build(scene, { ...mats, ...bank.mats }, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
@@ -657,5 +659,5 @@ export function buildCity(scene, T) {
   for (const p of panes) { const c = new THREE.Vector3(p.x + p.w / 2, 1.5, 0.2).applyMatrix4(p.frame); let best = 1e9; for (const q of probes) { const inside = c.x > q.lo.x && c.x < q.hi.x && c.z > q.lo.z && c.z < q.hi.z, d = c.distanceTo(q.pos) + (inside ? 0 : 100); if (d < best) { best = d; p.probe = q; } } }
   const glassware = makeGlass(scene, panes, probes);
   const parts = [bulbs.build(scene), paper.build(scene), ...Object.values(crop).flatMap(i => i.buildCells(scene, 40, true))];
-  return { bank, statics, parts, crop, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
+  return { bank, drowned, statics, parts, crop, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
 }

@@ -9,6 +9,7 @@ import { TAU, clamp, damp, lerp, noise, smooth, wrap } from './util.js';
 const WARN = 2.4, COOL = 14;
 const SHUT = .09; // how long the jaws take to close
 const J1 = 12; // tail tip
+const HOLD = 1.9; // and how long they hold on
 const view = new THREE.Frustum(), project = new THREE.Matrix4(), ball = new THREE.Sphere();
 
 export class Lurker {
@@ -26,6 +27,14 @@ export class Lurker {
       const s = Math.min(room, 1.7) - steep * .8; if (s > score) { score = s; best = { lane, stop: 5, room, steep }; }
     }
     return best.room > 1.0 ? best : null;
+  }
+  // It does not settle on a snake that lies below it: the lowest its back line may go for now.
+  beneath() {
+    const c = this.croc, p = this.world.python, q = c.p; let low = -99; if (c.grounded) return low;
+    for (let i = 0; i <= p.rings; i += 2) {
+      const x = p.c[i * 3], z = p.c[i * 3 + 2]; if (Math.abs(x - c.x) + Math.abs(z - c.z) > 9 * this.k) continue;
+      for (let j = 0; j < q.length - 1; j++) { const a = q[j], b = q[j + 1], ex = b.x - a.x, ez = b.z - a.z, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez + 1e-6)); if (Math.hypot(x - a.x - ex * t, z - a.z - ez * t) > lerp(c.w[j], c.w[j + 1], t) + p.r[i] + .25) continue; const y = p.c[i * 3 + 1]; if (y < lerp(a.y, b.y, t)) { low = Math.max(low, y + p.r[i] + lerp(c.h[j], c.h[j + 1], t) + .18); break; } }
+    } return low;
   }
   // How far a point is from its hide, at the depth the python's head is swimming. Well above or below it the way is open.
   near = (x, z) => {
@@ -65,14 +74,14 @@ export class Lurker {
     const head = c.head, dx = h.x - head.x, dz = h.z - head.z, far = Math.hypot(dx, dz), wet = !this.land && poolDistance(h.x, h.z) < -.35, deep = p.y[0];
     // Noise and closeness wake its interest; lying still or creeping lets it fade. Asleep in the sun it notices half as much.
     const lazy = this.state === 'bask' || this.state === 'haul' ? .45 : 1; if (wet && !over && this.cool <= 0 && !this.biting) this.aware = clamp(this.aware + dt * lazy * (threat.noise > .37 ? threat.noise * .36 * (1.25 - Math.min(1, far / 12)) : -.12)); else if (this.state !== 'stalk') this.aware = Math.max(0, this.aware - dt * .25);
-    if (!this.met && Math.hypot(h.x - c.x, h.z - c.z) < 17 && this.seen(c.x, c.p[3].y, c.z, 1)) { this.met = true; this.tell('croc', this.land ? 'there' : 'seen'); }
+    if (!this.met && !this.biting && Math.hypot(h.x - c.x, h.z - c.z) < 17 && this.seen(c.x, c.p[3].y, c.z, 1)) { this.met = true; this.tell('croc', this.land ? 'there' : 'seen'); }
     // A weight on its back: it keeps still under it, and in the water it soon wakes.
     this.ridden = false; if (Math.hypot(h.x - c.x, h.z - c.z) < p.length + 6 * this.k) for (let i = 0; i <= p.rings && !this.ridden; i += 3) { const x = p.c[i * 3], z = p.c[i * 3 + 2]; if (Math.abs(x - c.x) + Math.abs(z - c.z) < 7 * this.k) { const y = c.crown(x, z); this.ridden = y > -90 && p.c[i * 3 + 1] > y - p.r[i] && p.c[i * 3 + 1] < y + p.r[i] * 2; } } if (this.ridden && wet && !over && this.cool <= 0 && !this.biting) this.aware += dt * .22;
-    const near = this.state === 'float' || this.state === 'sink'; let look = 0, nod = 0, gape = 0, goal = this.floating; c.shake = 0; c.thrash = 0;
+    const near = this.state === 'float' || this.state === 'sink'; let look = 0, nod = 0, gape = 0, goal = this.floating; c.shake = 0; c.thrash = 0; let twist = 0;
     if (near) {
       if (this.aware >= 1) this.stalk(); else {
         const low = this.state === 'sink', drift = Math.max(0, noise(this.time * .09, 4) - .42) * 3.2; if (this.t < .1 || (this.hop -= dt) <= 0) { this.hop = 7 + Math.random() * 6; const a = Math.random() * TAU, r = Math.random() * 2.2; this.x = POOL.x + Math.cos(a) * r; this.z = POOL.z + Math.sin(a) * r; }
-        const want = Math.atan2(this.z - c.z, this.x - c.x), there = Math.hypot(this.x - c.x, this.z - c.z) < 1.3; this.swim(dt, there ? c.yaw : want, there ? 0 : low ? .5 : .35 + drift * .5, .55); goal = low ? T.groundHeight(c.x, c.z) + .1 : this.floating; if (this.aware > .35) look = clamp(wrap(Math.atan2(dz, dx) - c.yaw), -.6, .6) * smooth(.35, .8, this.aware);
+        const want = Math.atan2(this.z - c.z, this.x - c.x), there = Math.hypot(this.x - c.x, this.z - c.z) < 1.3; this.swim(dt, there ? c.yaw : want, there ? 0 : low ? .5 : .35 + drift * .5, .55); goal = low ? Math.min(this.floating, Math.max(T.groundHeight(c.x, c.z) + .1, this.beneath())) : this.floating; if (this.aware > .35) look = clamp(wrap(Math.atan2(dz, dx) - c.yaw), -.6, .6) * smooth(.35, .8, this.aware);
         if (low && this.t > .5 && Math.random() < dt * .5) this.world.pool.bubble(head.x, head.y + .1, head.z, .02 + Math.random() * .03);
         if (this.t > this.long) { if (!low && this.time > this.sun && this.bank && !wet && this.free()) { this.go('haul'); } else this.go(low ? 'float' : 'sink', low ? 16 + Math.random() * 12 : 10 + Math.random() * 8); }
       }
@@ -97,11 +106,11 @@ export class Lurker {
       c.grip = at < 0 ? null : { s: p.s[at], room: 1.5 }; if (gap < 1.6) c.speed = Math.min(c.speed, 1 + gap * 5);
       if (!over && this.touch(.16)) this.seize(p.s[at] < p.length * .45 ? 45 : 25, false); else if (this.t > .78 || poolDistance(h.x, h.z) > .5) { this.sound.snap(head.x, head.z, .7); this.calm(over ? 'end' : 'missed', 8); }
     } else if (this.state === 'hold') { // teeth in, it shakes; whatever it holds goes with it
-      const w = this.hurt, at = this.loop(w.s), k = this.t; c.speed = damp(c.speed, 0, 9, dt); c.turn = damp(c.turn, 0, 6, dt); c.shake = smooth(.08, .25, k) * smooth(1.15, .8, k) * .9; look = this.held; gape = c.round(p.r[at] * .84, this.far); nod = .5; goal = c.level[0]; p.speed *= Math.exp(-6 * dt); if (k >= SHUT && c.grip.shut !== true) { c.grip.shut = true; c.gore.value = 1; this.blood.burst(p.c[at * 3], p.c[at * 3 + 1], p.c[at * 3 + 2], p.r[at]); this.sound.crunch(p.c[at * 3], p.c[at * 3 + 2], !this.ashore); } if (k > 1.15) this.go('release'); // the teeth go in as the jaws meet it
+      const w = this.hurt, at = this.loop(w.s), k = this.t; c.speed = damp(c.speed, 0, 9, dt); c.turn = damp(c.turn, 0, 6, dt); const deep_ = !this.ashore && c.swim > .6; c.shake = smooth(.16, .34, k) * smooth(HOLD, HOLD - .35, k) * (.72 + .28 * Math.sin(k * 5)); twist = c.shake * Math.sin(k * 6.2 + 1) * (deep_ ? .42 : .14); look = this.held; gape = c.round(p.r[at] * .46, this.far); nod = .5; goal = c.level[0] + (deep_ && this.held.y > WATER - .5 ? .05 : 0); c.thrash = 1; if (k > .2) c.speed = damp(c.speed, -.9 * c.shake, 6, dt); if (p.held) p.held.fight = c.shake; p.speed *= Math.exp(-6 * dt); if (k >= SHUT && c.grip.shut !== true) { c.grip.shut = true; c.gore.value = 1; this.blood.burst(p.c[at * 3], p.c[at * 3 + 1], p.c[at * 3 + 2], p.r[at]); this.sound.crunch(p.c[at * 3], p.c[at * 3 + 2], !this.ashore); } if (k > HOLD) this.go('release'); // the teeth go in as the jaws meet it
       // Each jerk is felt: water thrown up or stirred, blood driven out to that side, and the snake gaping back at it.
       if (!p.dart) p.mouthTo = k > .08 ? .62 + .2 * Math.sin(k * 19) : 0; const swing = Math.sign(Math.cos(c.t * SHAKE)); if (c.shake > .2 && swing !== this.swing) {
         this.swing = swing; const x = p.c[at * 3], y = p.c[at * 3 + 1], z = p.c[at * 3 + 2], a = c.yaws[0], dx = -Math.sin(a) * swing, dz = Math.cos(a) * swing, W = this.world; this.blood.jerk(x, y, z, dx, dz, p.r[at]); this.sound.thrash(x, z, !this.ashore); if (this.ashore) W.trail.press(x + dx * .5, z + dz * .5, 2.1, 1); // the plants round about are beaten flat
-        if (!this.ashore) { if (y > WATER - 1.1) { W.water.splash(x + dx * .5, z + dz * .5, y > WATER - .6 ? 1.05 : .5, Math.atan2(dz, dx)); W.water.pond.poke(x + dx * .7, z + dz * .7, 1, .06, .8); } else W.water.pond.poke(x, z, .8, .03, .1); this.fizz(x, y, z, 5); }
+        if (!this.ashore) { if (y > WATER - 1.1) { W.water.splash(x + dx * .5, z + dz * .5, y > WATER - .6 ? 1.6 : .7, Math.atan2(dz, dx)); W.water.pond.poke(x + dx * .7, z + dz * .7, 1.3, .09, 1); W.water.pond.poke(x - dx * .6, z - dz * .6, .9, -.07, .7); } else W.water.pond.poke(x, z, .8, .03, .1); this.fizz(x, y, z, 5); }
       }
     } else if (this.state === 'release') { // the jaws open first, then it backs away
       { const at = this.loop(this.hurt.s); gape = c.grip ? lerp(c.round(p.r[at], this.far), this.agape(at), smooth(0, .22, this.t)) : 0; } nod = .3; look = this.held; c.shake = 0; p.speed *= Math.exp(-5 * dt * smooth(.8, .1, this.t)); if (!p.dart) p.mouthTo = this.t < .55 ? .4 : 0; let room = 1; for (const i of [6, 9, 12]) { const q = c.p[i]; room = Math.min(room, smooth(-.02, .5, this.body(q.x - Math.cos(c.yaw) * .5, q.z - Math.sin(c.yaw) * .5, q.y, .8) - c.w[i])); } c.speed = damp(c.speed, this.t > .15 ? -1.5 * room : 0, 6, dt); // not into coils lying behind it
@@ -109,7 +118,7 @@ export class Lurker {
       if (this.t > (c.grip ? 3 : 1.5)) { this.cool = COOL; this.aware = 0; if (this.land || this.ashore) { this.cool = 7; this.go('leave'); } else { this.side = Math.random() < .5 ? 1 : -1; this.go('sink', 11); this.x = POOL.x * 2 - h.x; this.z = POOL.z * 2 - h.z; this.hop = 9; this.t = .2; } }
     }
     if (c.grip && !this.biting && this.state !== 'snap') gape = this.agape(this.loop(c.grip.s)); // never shut while anything still lies in them
-    c.look = damp(c.look, look, this.state === 'snap' ? 18 : 2.6, dt); c.nod = damp(c.nod, nod, 4, dt); c.gape = damp(c.gape, gape, this.biting || this.state === 'snap' ? 22 : 1.8, dt); c.goal = goal; c.quick = this.state === 'lunge' ? 3 : this.angry ? 1.6 : .7;
+    c.twist = damp(c.twist, twist, 14, dt); c.look = damp(c.look, look, this.state === 'snap' ? 18 : 2.6, dt); c.nod = damp(c.nod, nod, 4, dt); c.gape = damp(c.gape, gape, this.biting || this.state === 'snap' ? 22 : 1.8, dt); c.goal = goal; c.quick = this.state === 'lunge' ? 3 : this.angry ? 1.6 : .7;
     // Where they press on each other the crocodile gives way too, as far as something that heavy does.
     const P = c.press; if (!this.biting) { const k = Math.min(1, dt * 5), wet_ = c.swim; c.x += clamp(P.x * k, -dt * .7, dt * .7) * wet_; c.z += clamp(P.z * k, -dt * .7, dt * .7) * wet_; c.level[0] += clamp(P.y * 2, -.8, .8) * dt * wet_; } P.x = P.y = P.z = 0;
     c.move(dt); this.clasp(dt); c.gore.value = Math.max(0, c.gore.value - dt * (c.swim > .5 ? .16 : .06));
@@ -130,8 +139,8 @@ export class Lurker {
     const p = this.world.python, c = this.croc, at = this.prey, k = at * 3, a = c.yaws[0], tx = p.c[k - 3] - p.c[k + 3], tz = p.c[k - 1] - p.c[k + 5]; this.ashore = ashore && this.terrain.groundHeight(p.c[k], p.c[k + 2]) > WATER - .3; this.held = c.look;
     // The body's own right-hand side is (-tz, tx) with its tangent toward the head; the scales run round from there.
     // The upper teeth come over the back and down the far side: that is where it tears, clear of the head.
-    const side = -(Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1); this.hurt = this.blood.open(p.s[at], side, p.r[at], 1); this.hurt.film = .25; p.held = { by: this, s: p.s[at], half: .36 * c.size, x: p.c[k], y: p.c[k + 1], z: p.c[k + 2], ax: 0, ay: 0, az: 0, way: Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1, tilt: 0, flat: 0, k: 0 }; c.grip = { s: p.s[at], room: 1.5 }; this.hurt.t = -SHUT; this.swing = 0;
-    if (!this.ashore) { this.fizz(p.c[k], p.c[k + 1], p.c[k + 2], 16); if (p.c[k + 1] > WATER - 1.2) this.world.water.splash(p.c[k], p.c[k + 2], 1.25, a); } this.go('hold'); this.bite(cost);
+    const side = -(Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1); this.hurt = this.blood.open(p.s[at], side, p.r[at], 1, .15 * c.K); this.hurt.film = .25; p.held = { by: this, s: p.s[at], half: .36 * c.size, x: p.c[k], y: p.c[k + 1], z: p.c[k + 2], ax: 0, ay: 0, az: 0, way: Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1, tilt: 0, flat: 0, k: 0, lean: 0, fight: 0, far: this.far, wedge: 1 }; c.grip = { s: p.s[at], room: 1.5 }; this.hurt.t = -SHUT; this.swing = 0;
+    if (!this.ashore) { this.fizz(p.c[k], p.c[k + 1], p.c[k + 2], 16); if (p.c[k + 1] > WATER - 1.2) { this.world.water.splash(p.c[k], p.c[k + 2], 2.1, a); this.world.water.pond.poke(p.c[k], p.c[k + 2], 1.6, -.12, 1); } } this.go('hold'); this.bite(cost);
   }
   fizz(x, y, z, n) { for (let i = 0; i < n; i++) this.world.pool.bubble(x + (Math.random() - .5) * .9, Math.min(WATER - .1, y + (Math.random() - .3) * .5), z + (Math.random() - .5) * .9, .012 + Math.random() ** 2 * .06); }
   // Teeth and body stay together: the shaking moves the body, and the body's weight moves the crocodile.
@@ -141,9 +150,9 @@ export class Lurker {
       const at = this.loop(held.s);
       if (this.state === 'hold') {
         const M = this.mouth(at), ease = smooth(0, .12, this.t), pull = 1 - Math.exp(-7 * dt), at0 = p.free3 || M, q = held.was; let a = c.yaws[0]; held.x = M.x; held.y = M.y; held.z = M.z; if (q) { held.x += M.x - q[0]; held.z += M.z - q[1]; a += wrap(a - q[2]); } held.was = [M.x, M.z, c.yaws[0]]; held.k = ease; // where the mouth will be when the body next takes its shape
-        held.flat = smooth(.02, .16, this.t);
-        held.ax = -Math.sin(a) * held.way; held.az = Math.cos(a) * held.way; held.tilt = (c.slope + c.wide / 2) * held.way; if (p.free3) { const x = (at0.x - M.x) * pull, z = (at0.z - M.z) * pull; c.carry(x, 0, z, dt); held.was[0] += x; held.was[1] += z; } // the snake's own weight draws the crocodile after it
-      } else { held.flat *= Math.exp(-4 * dt); const M = c.hinge, out = Math.hypot(held.x - M.x, held.z - M.z) - this.far, slip = smooth(.5 * c.size, 2 * c.size, out); if (c.grip) c.grip.s = held.s = Math.min(held.s + Math.max(0, p.speed) * dt, p.length * .9); /* it draws itself on through the open jaws */ held.k = Math.min(held.k, 1 - slip); if (!c.grip) held.k -= dt * 1.5; if (held.k <= 0) p.held = null; }
+        held.flat = smooth(.02, .13, this.t); held.far = this.far; held.wedge = Math.tan(c.wide / 2) * 1.02; held.lean = c.twist * held.way;
+        held.ax = -Math.sin(a) * held.way; held.az = Math.cos(a) * held.way; held.tilt = c.slope + c.wide / 2; if (p.free3) { const x = (at0.x - M.x) * pull, z = (at0.z - M.z) * pull; c.carry(x, 0, z, dt); held.was[0] += x; held.was[1] += z; } // the snake's own weight draws the crocodile after it
+      } else { held.flat *= Math.exp(-3 * dt); held.lean = c.twist * held.way; held.fight = damp(held.fight, 0, 3, dt); held.wedge = Math.max(held.wedge, Math.tan(c.wide / 2) * .6); const M = c.hinge, out = Math.hypot(held.x - M.x, held.z - M.z) - this.far, slip = smooth(.5 * c.size, 2 * c.size, out); if (c.grip) c.grip.s = held.s = Math.min(held.s + Math.max(0, p.speed) * dt, p.length * .9); /* it draws itself on through the open jaws */ held.k = Math.min(held.k, 1 - slip); if (!c.grip) held.k -= dt * 1.5; if (held.k <= 0) p.held = null; }
     }
     if (c.grip && this.state !== 'hold') this.rein();
     // Once the jaws are clear of it the head is solid to that part again.

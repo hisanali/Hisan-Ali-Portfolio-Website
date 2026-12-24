@@ -8,11 +8,11 @@ const q1 = new Q(), q2 = new Q(), q3 = new Q(), H = new V(), K = new V(), A = ne
 const near = x => x - Math.round(x / PI2) * PI2;
 
 export class Idle {
-  constructor() { this.t = R() * 60; this.breath = R() * PI2; this.effort = 0; this.side = R() < 0.5 ? 1 : -1; this.hip = 0; this.hipT = 2 + R() * 5; this.gaze = 0; this.dip = 0; this.hold = 1 + R() * 6; this.eye = 0; this.eyeY = 0; this.head = 0; this.headY = 0; this.body = 0; this.blink = R() * 4; this.twice = false; this.late = 0; this.push = 0; this.was = 0; this.jit = 0; this.jitT = 0; this.e = {}; for (const n of CHAIN) this.e[n] = [0, 0, 0]; }
+  constructor() { this.t = R() * 60; this.breath = R() * PI2; this.effort = 0; this.side = R() < 0.5 ? 1 : -1; this.hip = 0; this.hipT = 2 + R() * 5; this.gaze = 0; this.dip = 0; this.hold = 1 + R() * 6; this.eye = 0; this.eyeY = 0; this.head = 0; this.headY = 0; this.body = 0; this.blink = R() * 4; this.twice = false; this.late = 0; this.push = this.pull = 0; this.was = 0; this.jit = 0; this.jitT = 0; this.e = {}; for (const n of CHAIN) this.e[n] = [0, 0, 0]; }
   /** Chooses where to look, how hard to breathe and which leg to stand on. `want`: yaw of whatever draws attention, or 0. */
   think(p, dt, wl) {
     this.t += dt; const run = p.run || 0, still = 1 - wl, goal = run > 0.3 ? 1 : wl * 0.22; this.effort += clamp(goal - this.effort, -0.075 * dt, 0.2 * dt); this.breath += dt * (1.45 + this.effort * 3.1);
-    const acc = (p.speed - this.was) / Math.max(dt, 1e-3); this.was = p.speed; this.push = damp(this.push, clamp(acc * 0.021, -0.13, 0.12), 9, dt);
+    const acc = (p.speed - this.was) / Math.max(dt, 1e-3); this.was = p.speed; this.pull = damp(this.pull, clamp(acc * 0.021, -0.13, 0.12), 14, dt); this.push = damp(this.push, this.pull, 14, dt);
     if ((this.hipT -= dt) < 0) { this.side = R() < 0.14 ? 0 : -Math.sign(this.side || R() - 0.5) * (0.55 + R() * 0.45); this.hipT = 3.5 + R() * 8; } this.hip = damp(this.hip, this.side * still, 1.9, dt);
     if ((this.hold -= dt) < 0) { // a glance, then back
       if (this.gaze || this.dip) { this.gaze = this.dip = 0; this.hold = (p.act === 'work' ? 3 : 2) + R() * 7; } else { const s = R() < 0.5 ? -1 : 1; this.gaze = s * (0.28 + R() * 0.75) * (p.act === 'work' ? 0.7 : 1) * (wl > 0.5 ? 0.75 : 1); this.dip = (R() - 0.55) * 0.22; this.hold = 0.7 + R() * R() * 3.4; } if (R() < 0.45) this.blink = Math.min(this.blink, 0.1); this.late = 0.09 + R() * 0.12; }
@@ -64,7 +64,7 @@ export class Feet {
       if (!f.on) { if (f.step > 0) { f.step = Math.max(0, f.step - dt / 0.30); const e = f.step * f.step * (3 - 2 * f.step); f.ox = f.sx * e; f.oz = f.sz * e; f.oy = f.sy * e; f.up = Math.sin(f.step * Math.PI) * 0.05; } else { const e = Math.exp(-11 * dt); f.ox *= e; f.oz *= e; f.oy *= e; } }
       const fl = floorAt(wx + f.ox, wz + f.oz); f.gy = f.on ? damp(f.gy, fl, 40, dt) : damp(f.gy, fl, 16, dt); f.h = (f.gy - gy) / sc + f.up; const low = p.rig.sole[s] - ball.y; f.h += stand && f.on ? clamp(low, -0.05, 0.05) : Math.max(0, low); if (f.on || stand) drop = Math.min(drop, f.h);
     }
-    this.drop = damp(this.drop, clamp(drop, -0.22, 0), 14, dt); if (Math.abs(this.drop) > 1e-4) { bn[0].position.y += this.drop; for (const w of W) w.p.y += this.drop; }
+    { const to = damp(this.drop, clamp(drop, -0.22, 0), 14, dt), m = 0.75 * dt; this.drop += clamp(to - this.drop, -m, m); } /* a step down, not a trapdoor */ if (Math.abs(this.drop) > 1e-4) { bn[0].position.y += this.drop; for (const w of W) w.p.y += this.drop; }
     // bending the knees: the feet stay as they are, everything above them goes down, back and over
     const Z = p.squat, low = Z && Z.y > 1e-3; if (low) { for (let s = 0; s < 2; s++) { const k = KEEP[s], n = LEG[s]; k.a.copy(W[at[n[2]]].p); k.b.copy(W[at[n[3]]].p); k.q.copy(W[at[n[2]]].q); } bn[0].position.y -= Z.y; bn[0].position.z -= Z.z; bn[0].quaternion.premultiply(q1.setFromAxisAngle(ACROSS, Z.tip)); p.fk(); }
     for (let s = 0; s < 2; s++) {
