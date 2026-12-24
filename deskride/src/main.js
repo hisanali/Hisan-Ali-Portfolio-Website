@@ -46,7 +46,7 @@ function aimCamera(dt) {
     a = c.head + PI + 0.3 + c.ox; c.board = (c.board ?? 0) + ((p[1] > 0 && hypot(p[0] - SAW.x, p[2] - SAW.z) < 50 ? max(board(p[0], p[1] - 2.4, p[2], a, 0.2), board(p[0], p[1] - 2.4, p[2], a, 0.34)) : 0) - (c.board ?? 0)) * k(1.6); e = clamp(0.2 - 0.11 * c.type + 0.6 * c.board + c.oy, 0.03, 1.3); r = (33 * eye + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); sight(); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
   else if (mode === 1) { // low beside the front wheel, close enough to watch the coil work
     const w = phys.wheels[0].c; a = c.head + 0.62 + c.ox; e = clamp(0.07 + c.oy, -0.02, 1.2); r = 15.5 * eye * c.zoom * wide; tight = 11 * eye; fov = 36; A.set(w[0], w[1] + 1.0, w[2]).lerp(P.set(...p), 0.3); sight(); }
-  else { a = c.orbit + c.ox; e = clamp(c.orbitP + c.oy, 0.02, 1.45); r = (c.show ? (cam.aspect < 1 ? 56 : 27) : 31) * eye * c.zoom * wide; A.set(p[0], p[1] + 0.4, p[2]); sight(); }
+  else { if (c.show && cam.aspect < 1) fov = 50; a = c.orbit + c.ox; e = clamp(c.orbitP + c.oy, 0.02, 1.45); r = (c.show ? (cam.aspect < 1 ? 38 : 27) : 31) * eye * c.zoom * wide; A.set(p[0], p[1] + 0.4, p[2]); sight(); }
   // nothing tall between the lens and the truck: come closer, and where that is too close, look from another side
   function sight() {
     const clear = (a, e) => open(cos(a) * cos(e), sin(e), -sin(a) * cos(e), r);
