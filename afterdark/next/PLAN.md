@@ -42,7 +42,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Fuel station and shop | yes | done | none noted |
 | Mosque, hotel, town gate | yes, outside only | done | shells, no interiors |
 | Hero | yes | part | shoulder fold in the robe |
-| Pedestrians | yes | part | now jog, sit on the beach, keep shops and work; eighteen faces, eight outfits, two kinds of headwear and differing build, skin and cloth, mixed so nobody has a double close by; the scarf and sleeves can still crease oddly |
+| Pedestrians | yes | part | now jog, sit on the beach, keep shops and work; eighteen faces, eight outfits, two kinds of headwear and differing build, skin and cloth, mixed so a double close by is rare (8 of 459 pairs within 12 m in the test); the scarf and sleeves can still crease oddly |
 | SUV and cockpit | yes | part | badges and plates now sit on the body. Still wrong: mirrors do not reflect, bolts overlap the plate border |
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
 | Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; mirrors do not reflect |
