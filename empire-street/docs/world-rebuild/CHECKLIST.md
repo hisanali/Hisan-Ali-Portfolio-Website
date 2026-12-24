@@ -18,7 +18,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
 | 9. Traffic on real routes | done: playable and tested | `a1176d143` |
-| 10. People with routines | not started | |
+| 10. People with routines | done: playable and tested | see the last commit |
 | 11. Skies, weather, light, sound, performance | not started | |
 | 12. Map, guidance, HUD, cameras | not started | |
 | 13. Save and room migration, multiplayer, regression | not started | |
@@ -332,10 +332,38 @@ moved back; closing the game during a ride could put you 75 m from where you got
 **Places to try:** `at=20,60` bus stop and taxi rank, `at=190,75,3.1` Valley Rescue, `at=32.4,33.5,0.6` Market Bridge car park, `at=-182,163,3` Palm Beach car park.
 
 **Known limits, and where they are dealt with**
-- Drivers and passengers are shown at stops and car parks only; people with a whole day of their own come in Phase 10.
 - A car that has been stuck for 45 seconds where nobody can see it is moved along quietly.
 - Horns, sirens and engines have not been judged by ear.
 - Cars far away are plain shapes in the right colours.
+
+## Phase 10
+
+348 residents live in the city. Each has a front door, a trade and a day: they get up, go to work, have lunch on a bench, shop, meet in the squares in the evening and go home to bed.
+
+- [x] **Real homes and work.** 300 of the 302 front doors have a way to them. Workers, shopkeepers, shoppers, older people (some with a dog), joggers, parents with a child, and night owls each keep their own hours
+- [x] **Real ways.** They keep to the pavements, cut through squares and lanes, use the crossings, look before they step out, and open and close the door behind them
+- [x] **Drivers and walkers mind each other.** Drivers wait behind the painted line and stop for people waiting to cross. Somebody who meets a turning lorry half way steps back to the kerb
+- [x] **They mind you too.** They walk round you, wave, and two who know each other stop to talk. Nobody walks through you
+- [x] **Weather.** Rain keeps most of them in; the rest carry umbrellas and hurry
+- [x] **Light on the phone.** Only people within about 80 m walk step by step; everybody else is a clock and a place. At most 26 are drawn on a computer and 12 on a phone
+- [x] **Distant shops keep earning.** With a manager the bakery takes money at about two thirds of its usual pace while you are at the airport; without one its staff keep the takings in the till for you
+
+**How it was checked** (`npm run test:valley -- life`): 300 walks between doors and seats with none lost; a whole day hour by hour; four street scenes watched frame by frame for walls, jumps, kerbs and cars;
+somebody standing in the way 14 times; drivers at a crossing; a shop near and far.
+TESTRESULT
+
+**Found and fixed on the way:** drivers took people on a crossing for something parked, pulled out to pass them and shut a junction for good; a lorry and a walker could wait for each other for ever;
+two cars passing on either side of a stopped bus could stand nose to nose; homes on the hill roads had no way to them; the dog's lead stuck out in front of the dog instead of ending at its collar (in the original world too).
+
+**Preview:** [Bakers' Row](phase10/1-bakers-row.jpg), [market](phase10/2-market.jpg), [Evening Square at noon](phase10/3-square-noon.jpg), [in the evening](phase10/4-square-evening.jpg), [at night](phase10/5-square-night.jpg),
+[rain](phase10/6-rain.jpg), [market on a phone](phase10/7-phone-market.jpg), [night on a phone](phase10/8-phone-night.jpg), [walking the dog](phase10/9-dog-walk.jpg), [a crossing](phase10/10-crossing.jpg), [a front door](phase10/11-front-door.jpg).
+
+**Places to try:** `at=-79,107,2.7` Bakers' Row in the morning, `at=87,41,3.1` Evening Square at noon and in the evening, `at=-108,36,-2.6` the market.
+
+**Known limits, and where they are dealt with**
+- 48 of 214 seats, mostly out on the piers and the sand, can't be reached on foot from a pavement, so residents don't use them.
+- Residents don't ride the buses or drive; the drivers are other people.
+- Friends playing together don't see the same residents (Phase 13).
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),

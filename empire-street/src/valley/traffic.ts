@@ -514,7 +514,8 @@ export class Traffic {
             const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < car.length * 1.6 + o.length + 1.9 && o.v < 2.2 && !(car.siren && o.yielding));
             // Nor into a road where a call is coming out past the queue to this same corner.
             const facing = !car.siren && this.cars.some(o => o.siren && !o.turn && o.shift > 0.3 && o.edge === exit.edge && o.dir === (exit.atStart ? -1 : 1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < 20);
-            car.asking = !busy && !facing;
+            // A stream that keeps filling the road they want can't take their turn for ever: now and then they hold it.
+            car.asking = !facing && (!busy || car.waited % 30 > 20);
             // With the way ahead full to the end, somebody with nowhere particular to be takes another.
             if (busy && !car.errand && car.waited > 9 && car.waited % 3 < dt) car.next = this.choose(car);
             // Whoever has stood here longest goes next; a steady stream on the main road can't shut out a side street.
@@ -537,6 +538,8 @@ export class Traffic {
       // Leave room for one coming the other way round something in its lane to get back in.
       // So does a call that has got nowhere for a while: whoever is out round a bus in front of it can't go back.
       if (car.siren && !car.turn && (car.held ?? 0) >= 5 && this.cars.some(o => o.out && !o.turn && o.edge === e && o.dir !== car.dir && o.waited > 4 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 14)) car.squeeze = true;
+      // Off the junction and at once nose to nose with a call out of its lane: no room to roll forward, so in to the kerb from where they stand.
+      if (!car.siren && !car.turn && car.waited > 5 && this.cars.some(o => o.siren && !o.turn && o.edge === e && o.dir !== car.dir && o.shift > 0.4 && o.waited > 3 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 14)) car.squeeze = true;
       if (!car.turn && !car.siren) for (const o of this.cars) if (o.out && o.edge === e && o.dir !== car.dir && !o.turn) {
         const room = (o.s - car.s) * car.dir - o.out - car.length - 0.6; if (room > -7 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 60) { stopFor(room); car.by = o; }
         // Nose to nose, however much road the other still needs, it draws in and lets them by.
