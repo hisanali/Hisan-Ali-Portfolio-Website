@@ -28,7 +28,7 @@ export class Drive {
     for (const a of [0, 2]) { const t = (this.w[a].c - this.w[a + 1].c) * S.bar * (a ? .7 : 1); this.w[a].load = Math.max(0, this.w[a].load + t); this.w[a + 1].load = Math.max(0, this.w[a + 1].load - t); }
     const fr = (this.w[0].g + this.w[1].g - this.w[2].g - this.w[3].g) / 2 / (S.zf - S.zr), sd = (this.w[0].g + this.w[2].g - this.w[1].g - this.w[3].g) / 4 / S.tr;
     for (const w of this.w) {
-      const d = w.f ? this.steer : 0, cd = Math.cos(d), sd2 = Math.sin(d), vf = u - r * w.x, vl = v + r * w.z, lon = vf * cd + vl * sd2, lat = -vf * sd2 + vl * cd, cap = S.mu * w.load * (1 - .06 * (w.load / 6400 - 1)), hb = i.hand && !w.f;
+      const d = w.f ? this.steer : 0, cd = Math.cos(d), sd2 = Math.sin(d), vf = u - r * w.x, vl = v + r * w.z, lon = vf * cd + vl * sd2, lat = -vf * sd2 + vl * cd, cap = S.mu * (this.dry ?? 1) * w.load * (1 - .06 * (w.load / 6400 - 1)), hb = i.hand && !w.f;
       let fl = drive * (w.f ? .4 : .6) / 2; const stop = this.brk * S.brake * (w.f ? .31 : .19) + (hb ? 5200 : 0) + (this.hold ? 6000 : 0); fl -= clamp(lon * S.m / 4 / dt * .5, -stop, stop) + lon * 9; const mx = cap * (hb && Math.abs(lon) > 2 ? .8 : .95); fl = clamp(fl, -mx, mx);
       const al = Math.atan2(lat, Math.abs(lon) + .6), room = Math.sqrt(Math.max(.04, 1 - (fl / Math.max(1, cap)) ** 2)) * (hb ? .5 : 1); let fs = -cap * room * Math.sin(1.45 * Math.atan(9.5 * al)); const most = Math.abs(lat) * S.m / 4 / dt * .4; fs = clamp(fs, -most, most);
       w.slip = clamp((Math.abs(al) - .13) * 6, 0, 1) * clamp(Math.hypot(lon, lat) / 4, 0, 1) + (hb ? clamp(Math.abs(lon) / 8, 0, 1) * .8 : 0); if (w.load > 500) skid = Math.max(skid, w.slip); w.spin += (hb && Math.abs(lon) > .5 ? 0 : lon / S.R) * dt;

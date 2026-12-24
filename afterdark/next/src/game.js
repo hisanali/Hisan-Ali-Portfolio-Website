@@ -7,6 +7,9 @@ export const GOODS = { karak: { n: 'Karak tea', p: .3, e: 8, k: 'cup' }, qahwa: 
 export const MENU = { cafe: ['karak', 'qahwa', 'juice', 'omelette', 'shuwa'], mart: ['water', 'laban', 'chips', 'dates', 'halwa', 'bukhoor'] };
 export const rial = v => v.toFixed(3).replace(/0$/, '') + ' OMR';
 export const TOPS = [['White linen', null], ['Navy', '#27324c'], ['Olive', '#5d6344'], ['Terracotta', '#a5553a'], ['Sea blue', '#3f6d8c'], ['Charcoal', '#33353b']], LEGS = [['Denim', null], ['Stone', '#a79a83'], ['Black', '#22242a'], ['Olive', '#50543c']];
+/** the weather for a day and hour: the same answer every time, in three-hour spells; the first day stays fair */
+export function forecast(day, hour) { const b = Math.floor(hour / 3), n = day * 8 + b; if (n < 16) return n === 15 ? 'haze' : 'clear'; const r = Math.abs(Math.sin(n * 127.1 + 3.7) * 43758.5453) % 1; return r < .56 ? 'clear' : r < .76 ? 'haze' : r < .87 ? 'dust' : 'rain'; }
+
 export class Game {
   constructor(store) { this.store = store; this.s = START(); this.on = {}; this.dirty = 0; try { const o = JSON.parse(store?.get('save') || 'null'); if (o && o.v === 1) for (const k in this.s) if (typeof o[k] === typeof this.s[k] || this.s[k] === null) this.s[k] = o[k]; } catch { /* a damaged save starts fresh */ } const n = (k, a, b, d) => { this.s[k] = Number.isFinite(this.s[k]) ? clamp(this.s[k], a, b) : d; }; n('money', 0, 1e7, 45); n('energy', 0, 100, 78); n('fuel', 0, TANK, 46); n('hour', 0, 24, 16.9); n('day', 1, 1e6, 1); }
   save() { this.dirty = 0; this.store?.set('save', JSON.stringify(this.s)); }

@@ -1,12 +1,12 @@
 // What the player can do right now and what it costs: ties places, purse, food, sleep, clothes and fuel together.
 import { nearest, pump } from './use.js';
-import { GOODS, MENU, TOPS, LEGS, TANK, LITRE, rial } from './game.js';
+import { forecast, GOODS, MENU, TOPS, LEGS, TANK, LITRE, rial } from './game.js';
 import { sheet, fade } from './ui.js';
 import { height } from './ground.js';
 import * as THREE from 'three';
 
 export class Deeds {
-  constructor(o) { Object.assign(this, o); this.spot = null; this.scan = 0; this.pumping = 0; this.dress(); this.world.time(this.game.s.hour, 1); }
+  constructor(o) { Object.assign(this, o); this.spot = null; this.scan = 0; this.pumping = 0; this.dress(); this.world.weather(forecast(this.game.s.day, this.game.s.hour), 1); this.world.time(this.game.s.hour, 1); this.sky = 1; }
   reset() { sheet.close(); const u = this.use; if (u.s) u.s.busy = 0; Object.assign(u, { s: null, phase: '', busy: 0, sip: 0, last: null, until: 0 }); u.hold(null); this.stop(); }
   near() { return this.spot ? this.spot.label : ''; }
   left() { this.scan = 0; }
@@ -24,7 +24,7 @@ export class Deeds {
   wardrobe() { const s = this.game.s, make = () => ({ title: 'Wardrobe', grid: 1, onclose: () => { this.game.save(); this.done(); }, rows: [{ head: 'Shirt' }, ...TOPS.map(([n, c], i) => ({ label: n, swatch: c || '#e4dfd3', pressed: s.look === i, on: () => { s.look = i; this.dress(); return make(); } })), { head: 'Trousers' }, ...LEGS.map(([n, c], i) => ({ label: n, swatch: c || '#3c4a63', pressed: s.legs === i, on: () => { s.legs = i; this.dress(); return make(); } }))] }); sheet.show(make()); }
   dress() { this.hero.wear(TOPS[this.game.s.look]?.[1], LEGS[this.game.s.legs]?.[1]); }
   desk() { const s = this.game.s; this.game.save(); sheet.show({ title: 'Your desk', note: 'Everything is saved on this device.', onclose: () => this.done(), rows: [{ label: `Day ${s.day}`, note: `${rial(s.earned)} earned, ${rial(s.spent)} spent, ${s.km.toFixed(1)} km driven`, on: () => true }, ...(this.extra?.() || [])] }); }
-  night() { const u = this.use; u.busy = 1; fade('Good morning', () => { const g = this.game; g.sleep(7); this.world.time(7, 1); this.onmorning?.(); }).then(() => { u.busy = 0; u.t = 0; this.say(`Day ${this.game.s.day}. You feel rested.`); u.up(); }); }
+  night() { const u = this.use; u.busy = 1; fade('Good morning', () => { const g = this.game; g.sleep(7); this.world.weather(forecast(g.s.day, 7), 1); this.world.time(7, 1); this.onmorning?.(); }).then(() => { u.busy = 0; u.t = 0; this.say(`Day ${this.game.s.day}. You feel rested.`); u.up(); }); }
   // ---- food in hand, fuel at the pump: the second button
   item() {
     const p = this.player, u = this.use; if (p.mode === 'drive') { const d = p.ride.drive, near = d.kmh < 1 && pump(d); if (this.pumping) return 'Stop filling'; return near && this.game.s.fuel < TANK - .5 ? 'Fill up' : this.more?.() || ''; }
@@ -43,6 +43,6 @@ export class Deeds {
     const p = this.player, g = this.game, u = this.use; if (this.later && (this.later[0] -= dt) <= 0) { const f = this.later[1]; this.later = null; f(); } u.tick(dt);
     if ((this.scan -= dt) <= 0) { this.scan = .15; this.spot = p.mode === 'foot' && !p.auto && !u.sip ? nearest(p.x, p.z, p.yaw) : null; }
     if (this.pumping) { const l = g.fill(dt * 4.2); this.took += l; if (l < 1e-4 || p.mode !== 'drive') this.stop(); } else if (p.mode === 'drive') { const d = p.ride.drive, was = g.s.fuel; g.burn(Math.abs(d.u) * dt, d.thr, dt); if (was > 8 && g.s.fuel <= 8) this.say('Fuel is low. The station is at the west end of the corniche.'); if (was > 0 && g.s.fuel <= 0) this.say('The tank is empty. The car will only crawl.'); }
-    const h = this.world.hour, dh = this.h0 === undefined ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; g.pass(dt, dh < 1 ? dh : 0, p.mode === 'foot' && p.speed > 4.5 ? 1 : 0);
+    const h = this.world.hour, dh = this.h0 === undefined ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; if (this.sky && this.world.rate) { const f = forecast(g.s.day, h); if (f !== this.world.goal) { this.world.weather(f); this.say({ clear: 'The sky is clearing.', haze: 'Humid haze is coming in from the sea.', dust: 'Dust is blowing in from the desert.', rain: 'It is starting to rain. The road will be slippery.' }[f]); } } if (p.mode === 'drive') p.ride.drive.dry = 1 - .22 * this.world.w.wet; g.pass(dt, dh < 1 ? dh : 0, p.mode === 'foot' && p.speed > 4.5 ? 1 : 0);
   }
 }
