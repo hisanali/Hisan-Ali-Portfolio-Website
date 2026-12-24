@@ -31,7 +31,7 @@ export class PlayerCar {
   private stopped = 0;
   braking = false;
 
-  constructor(private net: Network, private terrain: Terrain, private solids: Solids, paint: number = CAR_COLORS[3]) {
+  constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3]) {
     this.mesh = carMesh(paint, true);
     this.mesh.rotation.order = 'YXZ';
     this.mesh.add(vehicleLamps('car'));

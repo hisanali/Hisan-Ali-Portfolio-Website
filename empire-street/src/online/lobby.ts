@@ -8,6 +8,9 @@ export interface Entry {
   welcome: Welcome;
 }
 const PREFIX = '/api/empire/rooms';
+type City = 'valley' | undefined;
+/** Where a room is played: the new city's rooms and Maple Street's each open their own game. */
+const address = (map: City, code?: string) => location.pathname + (map ? '?world=valley' + (code ? '&room=' + code : '') : code ? '?room=' + code : '');
 const pattern = /^[A-HJ-NP-Z2-9]{6}$/;
 const cached = (key: string) => {
   try {
@@ -47,15 +50,15 @@ export function resumeRoom(code: string) {
   sessionValue('es-reconnect', code);
   location.reload();
 }
-export function returnToLobby(code: string) {
+export function returnToLobby(code: string, map?: City) {
   sessionValue('es-reconnect', '');
   sessionValue('es-moved', code);
-  location.replace(location.pathname + '?room=' + encodeURIComponent(code));
+  location.replace(address(map, encodeURIComponent(code)));
 }
 
 class PlayerConnected extends Error {}
 
-function connect(code: string, profile: Profile, resume: boolean, takeover: boolean): Promise<Entry> {
+function connect(code: string, profile: Profile, resume: boolean, takeover: boolean, map: City): Promise<Entry> {
   const token = identity();
   return new Promise((resolve, reject) => {
     const url = new URL(PREFIX + '/' + code, location.href);
@@ -65,8 +68,8 @@ function connect(code: string, profile: Profile, resume: boolean, takeover: bool
       socket.close();
       reject(Error('The room took too long to answer. Try again.'));
     }, 15000);
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, takeover,
-      derby:true, airportTerrace:true, sunprint: true, boating:true, kiteMeadow:true, glassworks:true, glassSales:true, railway: true, foodPass: true, bikeSeats: true, homeCars: true, houseBays: true }));
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'hello', protocol: 1, token, profile, resume, takeover, ...(map ? { map, foodPass: true } : {
+      derby:true, airportTerrace:true, sunprint: true, boating:true, kiteMeadow:true, glassworks:true, glassSales:true, railway: true, foodPass: true, bikeSeats: true, homeCars: true, houseBays: true }) }));
     socket.onclose = (e) => {
       clearTimeout(timeout);
       if (e.code === PLAYER_CONNECTED) reject(new PlayerConnected());
@@ -80,9 +83,10 @@ function connect(code: string, profile: Profile, resume: boolean, takeover: bool
     };
   });
 }
-export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void) {
+/** `ready` is waited for before the room is joined: once joined, the game has to start at once. */
+export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void, map?: City, ready?: Promise<unknown>) {
   const invite = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
-  const last = cached('room');
+  const lastRoom = map ? 'valley-room' : 'room', last = cached(lastRoom);
   let prior: Partial<Profile> = {};
   try {
     prior = JSON.parse(cached('profile-' + (invite || last)) || cached('profile') || '{}');
@@ -98,8 +102,8 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
   let outfit: Outfit = savedOutfit ?? 'courier';
   boot.className = 'online-lobby';
   boot.innerHTML = `<main class="room-card">
-    <div class="room-heading"><a href="${location.pathname}" aria-label="Back to title">‹</a><span>Empire Street</span></div>
-    <h1>Play online</h1><p>Run a street with your friends. Come back with the same room code.</p>
+    <div class="room-heading"><a href="${address(map)}" aria-label="${map ? 'Back to the new city' : 'Back to title'}">‹</a><span>Empire Street</span></div>
+    <h1>Play online</h1><p>${map ? 'Explore the new city and run its shops with up to five friends. Come back with the same room code.' : 'Run a street with your friends. Come back with the same room code.'}</p>
     <form><div class="room-modes"><button type="button" data-mode="create">Create room</button><button type="button" data-mode="join">Join room</button></div>
       <label class="room-field code-field">Room code<input name="code" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
       <label class="room-field">Your name<input name="name" maxlength="18" required placeholder="Your display name" autocomplete="nickname"></label>
@@ -181,26 +185,35 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
     const takeover = !resume && joining && moveRoom === code.value;
     submit.disabled = true;
     code.readOnly = true;
-    status.textContent = 'Opening your street…';
+    status.textContent = map ? 'Building the city…' : 'Opening your street…';
     try {
       const res = joining
         ? await fetch(PREFIX + '/' + code.value, { cache: 'no-store' })
-        : await fetch(PREFIX, { method: 'POST' });
+        : await fetch(PREFIX + (map ? '?map=valley' : ''), { method: 'POST' });
       if (!res.ok)
         throw Error(
           res.status === 404 && joining
             ? 'Room not found. Check the six characters.'
             : 'Could not reach the room service. Try again.',
         );
+      const found = await res.json();
       if (!joining) {
-        code.value = (await res.json()).code;
+        code.value = found.code;
         setMode(true);
+      } else if (found.map !== map) {
+        // A friend's code can be for the other city. Open that one, with the code filled in.
+        status.textContent = map ? 'That room is on Maple Street. Opening it…' : 'That room is in the new city. Opening it…';
+        remember('profile', JSON.stringify(profile));
+        remember('profile-' + code.value, JSON.stringify(profile));
+        location.assign(address(found.map === 'valley' ? 'valley' : undefined, code.value));
+        return;
       }
+      await ready;
       remember('profile', JSON.stringify(profile));
-      const entry = await connect(code.value, profile, resume, takeover);
+      const entry = await connect(code.value, profile, resume, takeover, map);
       remember('profile-' + entry.code, JSON.stringify(profile));
-      remember('room', entry.code);
-      history.replaceState(null, '', '?room=' + entry.code);
+      remember(lastRoom, entry.code);
+      history.replaceState(null, '', address(map, entry.code));
       try {
         start(entry);
       } catch (error) {
