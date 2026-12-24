@@ -6,6 +6,7 @@ import { Crowd, clipsOf } from './crowd.js';
 import { Fleet } from './fleet.js';
 import { Traffic } from './traffic.js';
 import { People } from './people.js';
+import { Crew } from './crew.js';
 import { MOVING, BAYS, height } from './ground.js';
 import { YARD } from './map.js';
 import { Birds } from './birds.js';
@@ -17,8 +18,8 @@ import { audio } from './audio.js';
 export class Life {
   constructor(world, tier) { this.world = world; this.tier = tier; this.net = city(); this.heads = []; this.fr = new THREE.Frustum(); this.pv = new THREE.Matrix4(); this.ball = new THREE.Sphere(new THREE.Vector3(), 2); this.on = 1; }
   async load(motion) {
-    const t = this.tier, S = this.world.scene, [pp, cc, pt] = await Promise.all([open('assets/people.bin'), open('assets/crowd.bin'), texture(t ? 'people.webp' : 'people-1024.webp', 1, 4)]); this.crowd = new Crowd(S, pp, clipsOf(cc, motion), pt, t ? 52 : 36, t); this.people = new People(this.net, this.crowd, t ? 52 : 36); gather(this.people);
-    const [tb, tt] = await Promise.all([open('assets/traffic.bin'), texture('traffic.webp', 1, 4, 'none')]); this.fleet = new Fleet(S, tb, tt, 64, t); this.traffic = new Traffic(this.net, this.fleet, t ? 24 : 17); this.park(); this.birds = new Birds(S, t); this.signals(); this.ready = 1;
+    const t = this.tier, S = this.world.scene, [pp, cc, pt] = await Promise.all([open('assets/people.bin'), open('assets/crowd.bin'), texture(t ? 'people.webp' : 'people-1024.webp', 1, 4)]); this.crowd = new Crowd(S, pp, clipsOf(cc, motion), pt, t ? 78 : 50, t); this.crew = new Crew(this.crowd, t ? 26 : 14, t); this.people = new People(this.net, this.crowd, t ? 52 : 36); gather(this.people);
+    const [tb, tt] = await Promise.all([open('assets/traffic.bin'), texture('traffic.webp', 1, 4, 'none')]); this.fleet = new Fleet(S, tb, tt, 64, t); this.traffic = new Traffic(this.net, this.fleet, t ? 24 : 17); this.traffic.gone = c => this.crew.leave(c); this.park(); this.birds = new Birds(S, t); this.signals(); this.ready = 1;
   }
   /** cars left in the bays along the front, nose to tail; the space by the flat and the ones by the café stay free for you */
   park() { const r = rng(41), F = this.fleet, C = [[.86, .87, .87], [.80, .80, .78], [.55, .57, .59], [.30, .32, .34], [.03, .033, .037], [.42, .05, .045], [.06, .11, .24], [.62, .55, .42], [.86, .87, .87]]; this.still = []; for (const [a, b] of BAYS) for (let x = a + 3.4 + r.r(0, .8); x < b - 3; x += r.r(5.8, 7.3)) { if (Math.abs(x + 9) < 8.5 || x > 82 && x < 104) continue; if (r() < .3) { x += r.r(0, 3); continue; } const back = r() < .22, type = F.type(r.pick(['sedan', 'suv', 'suv', 'hatch', 'pickup', 'wagon', 'sedan', 'van'])), T = F.types[type], c = { type, x, y: 0, z: 13.4 + r.r(-.12, .1), yaw: (back ? -1 : 1) * Math.PI / 2 + r.r(-.055, .055), col: r.pick(C), lit: [0, 0, 0, 0], steer: r() < .4 ? 0 : r.r(-.42, .42), spin: r() * 6 }; c.y = height(c.x, c.z); c.body = { x: c.x, z: c.z, yaw: c.yaw, hw: T.hw, hl: T.len / 2, v: 0, still: 1 }; this.still.push(c); } this.homes = YARD.map(([x, z, yaw, s]) => { const q = rng(s); return { type: F.type(q.pick(['suv', 'sedan', 'suv', 'wagon', 'hatch'])), x, y: 0, z, yaw, col: q.pick(C), lit: [0, 0, 0, 0], steer: 0, spin: 1 }; }); }
@@ -41,6 +42,6 @@ export class Life {
     if (T.horn) { const d = Math.hypot(T.horn.x - P0.x, T.horn.z - P0.z); if (d < 60) audio.beep(1 - d / 60); T.horn = 0; } let hum = 0; for (const c of T.cars) { const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); hum += (c.v / 13) / (1 + (d / 7) ** 2); } this.hum = Math.min(1.4, hum); void driving;
   }
   /** after the camera has moved for this frame */
-  draw(dt, camera) { if (!this.ready) return; this.crowd.update(dt, camera); const p = camera.position; this.fleet.draw(this.traffic.cars.concat(this.still, this.homes.filter(c => Math.abs(c.x - p.x) < 90 && Math.abs(c.z - p.z) < 90)), camera); }
+  draw(dt, camera) { if (!this.ready) return; this.crew.update(this.traffic.cars, this.fleet.types, camera.position); this.crowd.update(dt, camera); const p = camera.position; this.fleet.draw(this.traffic.cars.concat(this.still, this.homes.filter(c => Math.abs(c.x - p.x) < 90 && Math.abs(c.z - p.z) < 90)), camera); }
 }
 const col = (r, g, b) => new THREE.Color(r, g, b), ON = [col(1.6, .06, .03), col(1.6, .75, .05), col(.05, 1.3, .45)], OFF = [col(.05, .008, .006), col(.05, .028, .005), col(.004, .04, .018)];

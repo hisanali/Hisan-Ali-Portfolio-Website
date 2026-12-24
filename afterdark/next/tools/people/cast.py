@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation as Ro
 sys.path.insert(0,'..'); from hero2pack import zz16,planar
 R=os.environ['ROCKETBOX']+'/Assets/Avatars/*/'; OUT='out/people/'; os.makedirs(OUT,exist_ok=True)
 MAIN=['Pelvis','Spine','Spine1','Spine2','Neck','Head','LClavicle','LUpperArm','LForearm','LHand','RClavicle','RUpperArm','RForearm','RHand','LThigh','LCalf','LFoot','LToe0','RThigh','RCalf','RFoot','RToe0']
-S=512; A=Image.new('RGBA',(S*4,S*4),(0,0,0,0)); D={}; used={}
+S=512; RW=7; A=Image.new('RGBA',(S*4,S*RW),(0,0,0,0)); D={}; used={}
 def don(n):
     if n not in D: D[n]=dict(np.load(f'don/{n}.npz'))
     return D[n]
@@ -15,7 +15,7 @@ def slot(n,part,k,box=None,fx=None):
     if k in used: return
     used[k]=1; im=tex(n,part); w,h=(box[2],box[3]) if box else (S,S); im=im.resize((w,h),Image.LANCZOS); im=fx(im) if fx else im; A.paste(im,(k%4*S+(box[0] if box else 0),k//4*S+(box[1] if box else 0)))
 def place(uv,k,box=None):
-    x,y,w,h=box or (0,0,S,S); e=.6; u=np.clip(uv[:,0],0,1)*(w-2*e)+e+x+k%4*S; v=(1-np.clip(uv[:,1],0,1))*(h-2*e)+e+y+k//4*S; return np.stack([u/(S*4),1-v/(S*4)],1)
+    x,y,w,h=box or (0,0,S,S); e=.6; u=np.clip(uv[:,0],0,1)*(w-2*e)+e+x+k%4*S; v=(1-np.clip(uv[:,1],0,1))*(h-2*e)+e+y+k//4*S; return np.stack([u/(S*4),1-v/(S*RW)],1)
 def take(n,mats,sel=None):
     d=don(n); ix=[i for i,m in enumerate(d['mats']) if str(m).split('_')[-1] in mats]; t=d['tri'][np.isin(d['mat'],ix)]
     if sel is not None: t=t[sel(d,t)]
@@ -40,7 +40,7 @@ white=lambda l,s,o:(l>120)&(s<34)
 def isCap(d,t):
     u=d['uv'][t].mean(1); y=d['P'][t].mean(1)[:,1]; return ((u[:,1]<.36)&(u[:,0]>.12)&(u[:,0]<.87)&(y>1.65))|((u[:,1]<.29)&(u[:,0]>.70))
 def join(ps):
-    o={k:np.concatenate([p[k] for p in ps]) for k in('P','N','uv','J','W','cloth')}; n=0; T=[]
+    o={k:np.concatenate([p[k] for p in ps]) for k in('P','N','uv','J','W','cloth')+(('skin',) if all('skin' in p for p in ps) else ())}; n=0; T=[]
     for p in ps: T.append(p['tri']+n); n+=len(p['P'])
     o['tri']=np.concatenate(T); return o
 def grid(P,uv,closed,w):
@@ -130,29 +130,98 @@ def head(n,k,sel=None,f=None,fx=None):
 none=lambda l,s,o:l<0; dark=lambda l,s,o:(l<95)&(s<30)&(o['P'][:,1]>.09)
 noskull=lambda top:(lambda d,t:~((d['P'][t].mean(1)[:,1]>top)))
 scale=lambda im:im
-CAST=[('omani',[body('Male_Adult_21',0,fx=even),yoke(),flat(head('Male_Adult_15',2,lambda d,t:~isCap(d,t))),kumma(15)],1),
- ('elder',[body('Male_Adult_21',0,fx=even),yoke(),head('Male_Adult_12',3),mussar(14,(0,0,256,256))],1),
- ('youth',[body('Male_Adult_21',0,fx=even),yoke(),flat(head('Business_Male_05',4,fx=eyes)),kumma(15)],1),
- ('abaya',[body('Female_Adult_10',5,dark),head('Female_Adult_10',6)],0),
- ('hijab',[body('Female_Adult_06',7,none),head('Female_Adult_06',8,f=lambda l,s,o:(l>150)&(s<26))],0),
- ('visitor',[body('Male_Adult_14',9,none),head('Male_Adult_14',10)],1),
- ('visitorF',[body('Female_Adult_09',11,none),head('Female_Adult_09',12)],0)]
-def op(n,box,sel=None): o=take(n,['opacity'],sel); o['uv']=place(o['uv'],13,box); return curl(o)
-CAST[4][1].append(op('Female_Adult_06',f06,lambda d,t:d['P'][t].mean(1)[:,1]<1.45)); CAST[6][1].append(op('Female_Adult_09',f09))
+isle=lambda o:__import__('scipy.sparse.csgraph',fromlist=['x']).connected_components(__import__('scipy.sparse',fromlist=['x']).coo_matrix((np.ones(o['tri'].size),(o['tri'].ravel(),o['tri'][:,[1,2,0]].ravel())),shape=(len(o['P']),)*2),directed=False)[1]
+def skinOf(o,n,part):
+    """how much of each point is bare skin: by where it hangs and by its colour"""
+    a=whiten(tex(n,part),0); u=np.clip((o['uv'][:,0]*255).astype(int),1,254); v=np.clip(((1-o['uv'][:,1])*255).astype(int),1,254); c=np.mean([a[v+i,u+j] for i in(-1,0,1) for j in(-1,0,1)],0); return c
+lin=lambda c:np.where(np.asarray(c)/255<=.04045,np.asarray(c)/255/12.92,((np.asarray(c)/255+.055)/1.055)**2.4)
+def raw(n,part,k,sel=None,box=None):
+    """a piece of one avatar, welded, with texture space still its own (own) and placed in the atlas (uv)"""
+    from fbx_weld import weld
+    o=weld(take(n,[part],sel)); return o
+def wrap(o,names,rest,par): o['names']=names; o['rest']=rest; o['par']=par; return o
+def bodyP(n,k,cloth,fx=None,extra=None):
+    slot(n,'body',k,fx=fx); o=take(n,['body']); c=skinOf(o,n,'body'); nm=o['names']; hj=np.array([('Hand' in b or 'Finger' in b or ('Forearm' in b and n!='Female_Adult_05') or b in('Neck','Head')) for b in nm]); h=(o['W']*hj[o['J']]).sum(1); sk=(c[:,0]-c[:,2]>38)&(c[:,0]>120)&(h>.5) if n!='Female_Adult_06' else (c[:,0]-c[:,2]>38)&(c[:,2]>85)&(h>.5)
+    o['skin']=np.where(sk,1.,0.); o['cloth']=np.where(cloth(c,o)&~sk,1.,0.); t=lin(np.median(c[sk],0)) if sk.sum()>20 else [.45,.26,.18]; L=lin(c)@[.2126,.7152,.0722]; m=o['cloth']>0; lum=float(np.mean(L[m])) if m.any() else 1
+    o['uv']=place(o['uv'],k); o=curl(o); ps=[o]
+    if extra: e=extra(); e['skin']=np.zeros(len(e['P'])); e['cloth']=np.ones(len(e['P'])); ps.append(e)
+    return join(ps),dict(tone=[round(float(x),4) for x in t],lum=round(lum,4))
+def headP(n,k,sel=None,scarf=None,ops=None):
+    slot(n,'head',k); o=take(n,['head'],sel); c=skinOf(o,n,'head'); o['cloth']=np.where(scarf(c,o),1.,0.) if scarf else np.zeros(len(c)); o['skin']=1-o['cloth']
+    mk=marks(n); cc=c[(np.abs(o['P'][:,0])>.012)&(np.abs(o['P'][:,0])<.055)&(o['P'][:,2]>.03)&(o['P'][:,1]>mk['y'][2]-.05)&(o['P'][:,1]<mk['y'][2]-.016)&(c[:,0]>c[:,2]+16)&(c[:,0]>60)]; t=lin(np.median(cc,0)); L=lin(c)@[.2126,.7152,.0722]; m=o['cloth']>0
+    q=o['uv'].copy(); o['uv']=place(o['uv'],k); o=curl(o); ps=[o]
+    if ops: e=op(n,*ops); e['skin']=np.zeros(len(e['P'])); ps.append(e)
+    return join(ps),dict(tone=[round(float(x),4) for x in t],lum=round(float(L[m].mean()),4) if m.any() else 1)
+def plain(o,lum=1.): o=dict(o); o['skin']=np.zeros(len(o['P'])); return o,dict(tone=[.4,.25,.17],lum=lum)
+OPS={'Female_Adult_06':(13,(0,0,512,128)),'Female_Adult_09':(13,(0,128,384,384)),'Female_Adult_05':(27,(0,0,384,384))}
+def op(n,sel=None): k,box=OPS[n]; o=take(n,['opacity'],sel); o['uv']=place(o['uv'],k,box); return curl(o)
+used[27]=1; A.paste(tex('Female_Adult_05','opacity').resize((384,384),Image.LANCZOS),(3*S,6*S))
+used[26]=1
+def isle_uv(o):
+    from scipy.sparse.csgraph import connected_components as cc; from scipy.sparse import coo_matrix
+    kk={}; r=np.array([kk.setdefault(x,len(kk)) for x in map(tuple,np.concatenate([np.round(o['P']*1e4),np.round(o['uv']*4e3)],1).astype(int))]); t=r[o['tri']]; e=np.concatenate([t[:,[0,1]],t[:,[1,2]]]); return cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(kk),)*2),directed=False)[1][r]
+def marks(n):
+    """eyes, mouth and chin of a head, in metres"""
+    o=take(n,['head']); w=isle_uv(o); E=[]
+    for i in np.unique(w):
+        m=w==i; uv=o['uv'][m].mean(0); 
+        q=o['P'][m]; c0=(q.min(0)+q.max(0))/2
+        if .1<uv[0]<.4 and uv[1]<.36 and m.sum()>20 and .02<abs(c0[0])<.045 and 1.58<c0[1]<1.72 and np.ptp(q,axis=0).max()<.045: E.append(c0) # the eyeballs share the eye picture
+    E=np.array(E); eye=E[np.abs(E[:,0])>.015]; f=w[np.argmin(((o['P']-[0,eye[:,1].mean()-.03,.10])**2).sum(1))]; P=o['P'][w==f]; mid=P[(np.abs(P[:,0])<.012)&(P[:,2]>.02)]; chin=mid[mid[:,1]<eye[:,1].mean()-.08]; chin=chin if len(chin) else mid[np.argsort(mid[:,1])[:3]]; ch=chin[np.argmax(chin[:,2]-.6*np.abs(chin[:,1]-(eye[:,1].mean()-.115)))]; nose=mid[np.argmax(mid[:,2])]; r=dict(ex=float(np.abs(eye[:,0]).mean()),y=[float(ch[1]),float(nose[1]),float(eye[:,1].mean())],z=float(nose[2])); print(n,r); return r
+allc=lambda c,o:np.ones(len(c),bool); noc=lambda c,o:np.zeros(len(c),bool); top=lambda y,x=.9:(lambda c,o:(o['P'][:,1]>y))
+arms=lambda o:(o['W']*np.array([('Arm' in b or 'Forearm' in b or 'Clavicle' in b or 'Spine' in b) for b in o['names']])[o['J']]).sum(1)>.5
+def cap17(d,t): u=d['uv'][t].mean(1); v=1-u[:,1]; return ~(((v<.28)&(u[:,0]<.31)&(u[:,0]>.0))|((v<.28)&(u[:,0]>.665))|((v>.66)&(u[:,0]>.26))) 
+cream=lambda c,o:(c.min(1)>95)
+shirt=lambda c,o:(c.max(1)>105)&(c[:,2]>=c[:,0]-8)
+polo=lambda c,o:(o['P'][:,1]>.93)&(c.max(1)-c.min(1)<45)
+BODY=[('robe',1)+bodyP('Male_Adult_21',0,cream,even,yoke),('kameez',1)+bodyP('Male_Adult_15',21,cream),('shirt',1)+bodyP('Male_Adult_08',22,shirt),('polo',1)+bodyP('Male_Adult_14',9,polo),
+ ('abaya',0)+bodyP('Female_Adult_10',5,noc),('dress',0)+bodyP('Female_Adult_06',7,lambda c,o:o['P'][:,1]>.085),('cardigan',0)+bodyP('Female_Adult_09',11,noc),('jacket',0)+bodyP('Female_Adult_05',24,lambda c,o:(c[:,0]>85)&(c[:,0]>c[:,2]-6)&(o['P'][:,1]>.8))]
+HEAD=[('bearded',1)+headP('Male_Adult_15',2,lambda d,t:~isCap(d,t)),('dark',1)+headP('Male_Adult_12',3),('young',1)+headP('Business_Male_05',4),('bald',1)+headP('Male_Adult_14',10),
+ ('grey',1)+headP('Male_Adult_05',16),('goatee',1)+headP('Male_Adult_17',17,cap17),('stubble',1)+headP('Male_Adult_04',18),('tan',1)+headP('Male_Adult_07',19),('slim',1)+headP('Male_Adult_10',20),('old',1)+headP('Male_Adult_03',23),
+ ('hood',0)+headP('Female_Adult_10',6),('scarf',0)+headP('Female_Adult_06',8,None,lambda c,o:(c.max(1)>150)&(c.max(1)-c.min(1)<26),(lambda d,t:d['P'][t].mean(1)[:,1]<1.45,)),('bun',0)+headP('Female_Adult_09',12,None,None,(None,)),('bob',0)+headP('Female_Adult_05',25,None,None,(None,))]
+CAPS=[('kumma',1)+plain(kumma(15)),('mussar',1)+plain(mussar(14,(0,0,256,256)))]
+# ---- other faces for the two covered heads: the painted face of another avatar laid over the same features
+def faces(n,k,srcs,at):
+    import types
+    from scipy.spatial import cKDTree
+    d=take(n,['head']); w=isle_uv(d); f=np.argmin(((d['P']-[0,1.58,.10])**2).sum(1)); I=w==w[f]; t=d['tri'][I[d['tri'][:,0]]]; u0=np.floor(d['uv'][I].min(0)*S)-2; u1=np.ceil(d['uv'][I].max(0)*S)+2; W_,H_=(u1-u0).astype(int); u0=u0.astype(int); u1=u1.astype(int)
+    pos=np.full((H_,W_,3),np.nan) # where on the head each texel lies
+    for tr in t:
+        p=d['uv'][tr]*S-u0; lo=np.floor(p.min(0)-1).astype(int); hi=np.ceil(p.max(0)+1).astype(int); x,y=np.meshgrid(np.arange(max(0,lo[0]),min(W_,hi[0])),np.arange(max(0,lo[1]),min(H_,hi[1]))); q=np.stack([x+.5,y+.5],-1).reshape(-1,2); M=np.array([p[1]-p[0],p[2]-p[0]]).T; dt=np.linalg.det(M)
+        if abs(dt)<1e-9: continue
+        b=(np.linalg.inv(M)@(q-p[0]).T).T; ok=(b.min(1)>-.12)&(b.sum(1)<1.12); P3=d['P'][tr]; v=P3[0]+b[ok,:1]*(P3[1]-P3[0])+b[ok,1:]*(P3[2]-P3[0]); pos[y.reshape(-1)[ok],x.reshape(-1)[ok]]=v
+    base=np.asarray(tex(n,'head').convert('RGB').resize((S,S),Image.LANCZOS),float); ent=marks(n); out=[]
+    for j,s in enumerate(srcs):
+        g=take(s,['head']); gm=marks(s); wi=isle_uv(g); fi=np.argmin(((g['P']-[0,1.58,.10])**2).sum(1)); T=g['tri'][wi[g['tri'][:,0]]==wi[fi]]; B=np.array([(a,b,1-a-b) for a in np.linspace(0,1,9) for b in np.linspace(0,1-a,max(1,round((1-a)*8)+1))]); pp=np.einsum('kc,tcd->tkd',B,g['P'][T]).reshape(-1,3); uu=np.einsum('kc,tcd->tkd',B,g['uv'][T]).reshape(-1,2); kd=cKDTree(pp)
+        v=pos[~np.isnan(pos[...,0])]; m=np.empty_like(v); m[:,0]=v[:,0]*gm['ex']/ent['ex']; ys=np.array(ent['y']); yt=np.array(gm['y']); m[:,1]=np.interp(v[:,1],ys,yt); lo=v[:,1]<ys[0]; hi=v[:,1]>ys[-1]; m[lo,1]=v[lo,1]+yt[0]-ys[0]; m[hi,1]=v[hi,1]+yt[-1]-ys[-1]; m[:,2]=v[:,2]+gm['z']-ent['z']
+        dd,ix=kd.query(m,k=3); w3=1/(dd+1e-4); uvs=(uu[ix]*w3[...,None]).sum(1)/w3.sum(1)[:,None]; near=np.abs(uu[ix]-uu[ix[:,:1]]).max((1,2))<.03; uvs=np.where(near[:,None],uvs,uu[ix[:,0]]); src=np.asarray(tex(s,'head').convert('RGB').resize((1024,1024),Image.LANCZOS),float); from scipy import ndimage as ni
+        col=np.stack([ni.map_coordinates(src[...,c],[(1-uvs[:,1])*1024-.5,uvs[:,0]*1024-.5],order=1,mode='nearest') for c in range(3)],1); im=np.zeros((H_,W_,3)); mk=~np.isnan(pos[...,0]); im[mk]=col; ik=ni.distance_transform_edt(~mk,return_distances=False,return_indices=True); im=im[ik[0],ik[1]]
+        ox,oy=at[j]; A.paste(Image.fromarray(np.clip(im[::-1],0,255).astype('uint8')).convert('RGBA'),(26%4*S+ox,26//4*S+oy)); X0=k%4*S+u0[0]; Y0=k//4*S+(S-u1[1]); cx=col[(np.abs(v[:,0])>.02)&(np.abs(v[:,0])<.05)&(np.abs(v[:,1]-ent['y'][1])<.03)]
+        out.append(dict(du=round((26%4*S+ox-X0)/(S*4),6),dv=round(-(26//4*S+oy-Y0)/(S*RW),6),tone=[round(float(x),4) for x in lin(np.median(cx,0))])); print('face',n,s,W_,H_,ox,oy)
+    return I,out
+VAR={'hood':('Female_Adult_10',6,['Business_Female_01','Female_Adult_11'],[(0,0),(0,256)]),'scarf':('Female_Adult_06',8,['Female_Adult_05','Business_Female_01'],[(216,0),(216,256)])}
+CAST=[]
+for g,L in(('body',BODY),('head',HEAD),('cap',CAPS)):
+    for name,male,o,inf in L:
+        o['face']=np.zeros(len(o['P'])); e=dict(kind=g,**inf)
+        if name in VAR:
+            v=VAR[name]; I,out=faces(*v); m=take(v[0],['head']); assert len(I)<=len(o['P']); o['face'][:len(I)]=I; e['alt']=out
+        CAST.append((name,[o],male,e))
 r=don('Male_Adult_21'); n=[str(x) for x in r['names']]; par=[]; pos=[]; W=[r['rest'][n.index(b)] for b in MAIN]
 for b in MAIN:
     p=int(r['par'][n.index(b)]); p=MAIN.index(n[p]) if p>=0 else -1; par.append(p); m=W[len(par)-1] if p<0 else np.linalg.inv(W[p])@W[len(par)-1]; pos.append([round(float(x),5) for x in m[:3,3]])
 rest=[[round(float(x),6) for x in np.r_[Ro.from_matrix(m[:3,:3]).as_quat(),m[:3,3]]] for m in W]
 H=dict(bones=MAIN,par=par,pos=pos,rest=rest,cast=[]); raw=b''
-for name,ps,male in CAST:
-    o=join(ps); e=dict(name=name,male=male,v=len(o['P']),i=o['tri'].size,at={}); 
-    for k,t in(('P','<f4'),('N','<f4'),('uv','<f4'),('J','<f4'),('W','<f4'),('cloth','<f4'),('tri','<u4')): e['at'][k]=len(raw); raw+=o[k].astype(t).tobytes()
+for name,ps,male,inf in CAST:
+    o=ps[0]; o['skin']=o['skin']+2*o['face']; e=dict(name=name,male=male,**inf,v=len(o['P']),i=o['tri'].size,at={}); 
+    for k,t in(('P','<f4'),('N','<f4'),('uv','<f4'),('J','<f4'),('W','<f4'),('cloth','<f4'),('skin','<f4'),('tri','<u4')): e['at'][k]=len(raw); raw+=o[k].astype(t).tobytes()
     H['cast'].append(e); print(name,e['v'],e['i']//3,'cloth %.2f'%o['cloth'].mean())
 json.dump(H,open(OUT+'people.json','w')); open(OUT+'people.raw','wb').write(raw)
 # fill the gaps between texture islands so small mip levels do not turn black at the seams
-a=np.asarray(A).copy(); from scipy import ndimage as ni; k=(a[...,:3].max(2)<4); k[1536:,512:1024]=0; ix=ni.distance_transform_edt(k,return_distances=False,return_indices=True); a[...,:3]=a[ix[0],ix[1],:3]; m=np.zeros(k.shape,bool); m[1536:,512:1024]=1; a[...,3]=np.where(m,a[...,3],255)
-h=np.arange(2048); al=a[1536:,512:1024]; blk=al[...,3]<8; ix=ni.distance_transform_edt(blk,return_distances=False,return_indices=True); al[...,:3]=al[ix[0],ix[1],:3]
-A=Image.fromarray(a); A.save(OUT+'people.png'); A.save(OUT+'people.webp',quality=78,method=6,alpha_quality=70); A.resize((1024,1024),Image.LANCZOS).save(OUT+'people-1024.webp',quality=76,method=6,alpha_quality=70)
+a=np.asarray(A).copy(); from scipy import ndimage as ni; k=(a[...,:3].max(2)<4); al0=np.zeros(k.shape,bool); al0[1536:2048,512:1024]=1; al0[3072:,1536:1920]=1; k&=~al0; ix=ni.distance_transform_edt(k,return_distances=False,return_indices=True); a[...,:3]=a[ix[0],ix[1],:3]; m=al0; a[...,3]=np.where(m,a[...,3],255)
+for al in (a[1536:2048,512:1024],a[3072:3456,1536:1920]):
+  blk=al[...,3]<8; ix=ni.distance_transform_edt(blk,return_distances=False,return_indices=True); al[...,:3]=al[ix[0],ix[1],:3]
+A=Image.fromarray(a); A.save(OUT+'people.png'); A.save(OUT+'people.webp',quality=78,method=6,alpha_quality=70); A.resize((1024,1792),Image.LANCZOS).save(OUT+'people-1024.webp',quality=76,method=6,alpha_quality=70)
 # ---- how they move
 BN=[str(x) for x in don('Male_Adult_21')['names']]; CL={}
 def clip(name,src,step,loop=0,a=0,b=None):
