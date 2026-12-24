@@ -42,12 +42,14 @@ export class ValleyHud extends HudCore<Shops> {
   }
   protected chart() { /* the city map is its own screen here */ }
   protected saving() {
-    return `<div class="section">Saving</div><div class="note">This is the rebuilt city in development. It keeps a test save in this browser and never touches your real game or any room.</div>
-      <div class="row"><div class="row-main"><div class="row-title">Start this test city again</div></div><button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>`;
+    return `<div class="section">Saving</div><div class="note">This is an early preview of the new city. It saves in this browser only, apart from your Maple Street game and any online room.</div>
+      <div class="row"><div class="row-main"><div class="row-title">Your Maple Street game</div><div class="row-sub">Everything is as you left it</div></div><button class="buy" data-act="classic">Go back</button></div>
+      <div class="row"><div class="row-main"><div class="row-title">Start this city again</div></div><button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>`;
   }
   protected override act(action: string, id: string) {
     const v = this.valley, p = this.game.player;
-    if (action === 'transport') { this.closeSheet(); if ((id === 'bicycle') !== p.bikeSelected || p.carSeat) v.toggleBike(); }
+    if (action === 'classic') location.href = './';
+    else if (action === 'transport') { this.closeSheet(); if ((id === 'bicycle') !== p.bikeSelected || p.carSeat) v.toggleBike(); }
     else if (action === 'car') { this.closeSheet(); v.useVehicle(true); }
     else if (action === 'home') { this.closeSheet(); v.goHome(); }
     else if (action === 'citymap') { this.closeSheet(); v.showMap(true); }

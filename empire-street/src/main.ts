@@ -27,14 +27,25 @@ const SWITCHED = 'empire-street-switch';
 
 async function main() {
   const params = new URLSearchParams(window.location.search);
-  if (import.meta.env.DEV && params.get('world') === 'valley') {
-    // The rebuilt city, in development. It keeps a save of its own and leaves the game's alone.
+  if (params.get('world') === 'valley') {
+    // The new city. It keeps a save of its own and leaves the game's alone. Players may choose where to
+    // start and the light; the flags that hand out money and shops are for development.
+    const flags = import.meta.env.DEV ? params : new URLSearchParams([...params].filter(([k]) => ['at', 'view', 'day', 'sunset', 'night', 'weather', 'quiet'].includes(k)));
     play.textContent = 'Building the valley…';
-    const { Valley } = await import('./valley/valley');
-    const valley = new Valley(document.getElementById('game')!, document.getElementById('ui')!, params, document.getElementById('float-layer')!);
-    (window as any).__valley = valley;
-    valley.start();
-    boot.remove();
+    boot.querySelectorAll('.boot-online').forEach(a => a.remove());
+    // Let the words appear before the long build.
+    await new Promise(done => setTimeout(done, 60));
+    try {
+      const { Valley } = await import('./valley/valley');
+      const valley = new Valley(document.getElementById('game')!, document.getElementById('ui')!, flags, document.getElementById('float-layer')!);
+      (window as any).__valley = valley;
+      valley.start();
+      boot.remove();
+    } catch (err) {
+      console.error(err);
+      play.textContent = 'Unavailable';
+      hint.insertAdjacentHTML('afterend', '<p class="boot-error">The new city could not start here. <a href="./">Back to Maple Street</a></p>');
+    }
     return;
   }
   if (import.meta.env.DEV && (params.has('fleet') || params.has('cars') || params.has('floors') || params.has('wheel') || params.has('ridge') || params.has('friends'))) {

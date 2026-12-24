@@ -88,10 +88,11 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
 | `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
 
-### The valley (in development)
+### The valley (early preview)
 
-A new, connected world is being built beside the original one. It only exists in the dev server:
-open http://localhost:5183/?world=valley. All 20 shops and the airport trade there, each on its own plot, and your home stands by Central Park among streets of houses with gardens. The park has a pond, a playground and a bandstand, and the river has jetties and tables over the water. By the sea there is a beach to swim from, a pier, a marina and a lighthouse. A mountain road climbs through the forest, past a village and a waterfall, to a lookout over the whole city. In the east are an airport you can fly away from, a small railway you can ride, and a port with a working crane. It keeps its own test save, and the original street,
+The start screen opens it with **Explore the new city**, or add `?world=valley` to the address. It saves apart from the main game. On the live site only `at`, `view`, `day`, `sunset`, `night`, `weather` and `quiet` work; the flags that give money, shops or a fresh start are for development.
+
+A new, connected world is being built beside the original one. In the dev server, open http://localhost:5183/?world=valley. All 20 shops and the airport trade there, each on its own plot, and your home stands by Central Park among streets of houses with gardens. The park has a pond, a playground and a bandstand, and the river has jetties and tables over the water. By the sea there is a beach to swim from, a pier, a marina and a lighthouse. A mountain road climbs through the forest, past a village and a waterfall, to a lookout over the whole city. In the east are an airport you can fly away from, a small railway you can ride, and a port with a working crane. It keeps its own test save, and the original street,
 its saves and its online rooms are untouched. The plan, flags, keys and progress are in
 [docs/world-rebuild/CHECKLIST.md](docs/world-rebuild/CHECKLIST.md).
 

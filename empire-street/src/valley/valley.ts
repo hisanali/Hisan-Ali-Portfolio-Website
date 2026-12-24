@@ -1,5 +1,5 @@
 // The rebuilt city, playable on its own while it grows. It has its own save and never reads or
-// writes the live game's. Opened with ?world=valley in development.
+// writes the live game's. Opened from the start screen or with ?world=valley.
 
 import { ICON } from '../ui/icons';
 import * as THREE from 'three';

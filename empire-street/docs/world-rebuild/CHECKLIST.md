@@ -25,6 +25,9 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
+
+**Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 160, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 carries on on the development branch.
+
 ## Phase 1
 
 Playable: spawn by the park, walk, cycle, drive, take the map, pick a place, follow the arrows, resume on reload.
