@@ -82,6 +82,17 @@ Asked for after the owner found floating badges, unconvincing boats and lifeless
 | People and traffic arrived last | they load right after the car, before the far districts |
 | Traffic could queue for good behind someone near the centre line | drivers hoot, wait, then ease past if there is room |
 
+## Pattern and symmetry, third round (24 December 2026)
+
+Reported: everything looks symmetrical, repeated and lined up. Nothing was added to the map; what stands on it was made less regular.
+
+- Buildings: uneven window spacing, sizes and gaps, doors off centre, different storey heights, some blank or altered bays, shutters half open, a repainted floor, roof rooms, tanks and washing. Neighbours differ in roofline.
+- Villas: one or two storeys with a lower wing, three kinds of roof, windows on the back and sides.
+- Trees: palms differ in height, age, bend and lean, stand singly or in pairs with gaps, and are mixed with broad shade trees. Benches, road trees and parked cars are no longer on a fixed step. Lamps stay evenly spaced, as real ones are.
+- Paving: every slab has its own tone, with some replaced ones, and some owners have their own strip outside the door.
+- Far copies match the near ones in height, colour, roof rooms and wings; their windows are no longer a grid. They are still painted boxes.
+- Triangles on the touch setting, against commit c466312c, in thousands: harbour 483 (was 485), beach 342 (353), old town 961 (992), old lane 1198 (1232), villas 985 (990), port 1010 (1022), downtown 343 (366), 537 (542) on the inland road. Draw calls are 1 to 63 higher per view, most among the villas (585, was 522).
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.

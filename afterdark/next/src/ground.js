@@ -1,5 +1,6 @@
 // The world as numbers: one height field and one list of solid things, shared by feet, tyres, traffic, the camera and the scenery.
 // +x runs east along the corniche, -z is the sea, +z inland. Metres. No renderer in here.
+import { rng } from './build-rng.js';
 export const STAIR = { x0: 10.4, x1: 14, z0: -3.4, z1: 1.4, n: 10, run: .36, rise: .15 };
 export const TERRACE = { x0: 14, x1: 24, z0: -5, z1: 3, y: 1.5 };
 export const RAMP = { x0: 24, x1: 36, z0: -3.4, z1: 1.4 };
@@ -81,7 +82,9 @@ box(-259, BEACH.x0, -6.4, -5.4, .46, 0, -9); box(BEACH.x1, 259, -6.4, -5.4, .46,
 export const BEACHED = [['s1', 97, -15.5, .16], ['s0', 101.4, -17, -.05], ['s2', 105.6, -15.8, .10], ['s0', 163, -18, -.22], ['s1', 167.4, -16.4, .05], ['s2', -655, -17, .1], ['s1', -650.6, -18.4, -.06], ['s0', -492, -17.4, .14]];
 for (const [, x, z] of BEACHED) box(x - .95, x + .95, z - 3.2, z + 3.6, .5);
 export const BENCHES = [], LAMPS = [], PALMS = [[-23, -3.2], [7.2, -4], [39, -3.4]], KIOSK = [-23, 2.5];
-for (let x = -246; x < 250; x += 16) { if (x > 6 && x < 38) continue; const e = x + 8; if (!CROSS.some(c => Math.abs(c - x) < 3)) LAMPS.push([x, 4.1]); if (!CROSS.some(c => Math.abs(c - e) < 3)) PALMS.push([e, 3.4]); if (e < BEACH.x0) BENCHES.push([x + 3, -4.05]); else BENCHES.push([x + 3, -3.9]); }
+{ const r = rng(2024), clear = x => !CROSS.some(c => Math.abs(c - x) < 3); let gap = 0; for (let x = -246; x < 250; x += 16) { if (x > 6 && x < 38) continue; if (clear(x)) LAMPS.push([x, 4.1]); // lamps are set out with a tape; nothing else is
+    const e = x + 8 + r.r(-2.6, 2.6), k = r(); if (clear(e) && (k > .16 || gap)) { gap = 0; PALMS.push([e, 3.4 + r.r(-.22, .22)]); if (k > .74) { const q = e + (r() < .5 ? -1 : 1) * r.r(2.4, 3.6); if (clear(q) && Math.abs(q - x) > 1.6 && Math.abs(q - x - 16) > 1.6) PALMS.push([q, 3.4 + r.r(-.22, .22)]); } } else gap = 1;
+    const b = x + 3 + r.r(-1.1, 1.3), z = e < BEACH.x0 ? -4.05 : -3.9, u = r(); if (u < .17) continue; BENCHES.push([b, z, +(r() < .68), +(r() < .34)]); if (u > .8) BENCHES.push([b + r.r(2.5, 3.4), z, +(r() < .68), 0]); } }
 for (let x = -238; x < 250; x += 16) if (!CROSS.some(c => Math.abs(c - x) < 3) && !BAYS.some(([a, b]) => x > a - 1 && x < b + 1)) LAMPS.push([x, 12.9]);
 for (const [x, z] of LAMPS) post(x, z, .13); for (const [x, z] of PALMS) post(x, z, .3);
 for (const [x, z] of BENCHES) box(x - .95, x + .95, z - .3, z + .3, .5); box(-24.2, -21.8, 1.6, 3.4, 2.6); for (const x of [-23.8, -23, -22.2]) box(x - .17, x + .17, .91, 1.25, .74);
