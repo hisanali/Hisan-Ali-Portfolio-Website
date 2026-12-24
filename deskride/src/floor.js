@@ -4,7 +4,7 @@
 export function layout({ bound, boxPts, cable, FLOOR: F, free, put, ROOM, tall }) {
 const { sin, cos, asin, abs, max, min, exp, sqrt, PI, hypot } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-const made = [], add = (p, look) => { p.look = look; p.late = 2; bound(p); made.push(p); return p; };
+let stage = 2; const made = [], add = (p, look) => { p.look = look; p.late = stage; bound(p); made.push(p); return p; };
 // A box from its top face down. a, c half sizes; h its height
 const box = (name, look, x, top, z, a, h, c, o = {}) => add(put('box', { a, b: h / 2, c, r: o.r ?? 0.15 }, x, top - h / 2, z, { yaw: o.yaw || 0, mu: o.mu ?? 0.8, name, reach: hypot(a, h / 2, c) + 0.1 }), look);
 const bar = (name, look, a, b, r, mu = 0.6) => { const d = b.map((v, i) => v - a[i]), l = hypot(...d); return add(put('bar', { dx: d[0], dy: d[1], dz: d[2], len2: l * l, r }, ...a, { mu, name, reach: l + r }), look); };
@@ -70,10 +70,11 @@ const bump = (v, w) => exp(-(v * v) / (2 * w * w));
 function rugTop(x, z) { return RUG.h + 3.3 * bump(z - 187 - 1.6 * sin(x * 0.06), 2.5) * (0.28 + 0.72 * bump(x - 45, 26) + 0.55 * bump(x - 128, 14)) + 2.2 * bump(z - 198 - 2.2 * sin(x * 0.045 + 1), 2.7) * bump(x - 60, 34) + 0.25 * sin(x * 0.11) * sin(z * 0.09 + 1); }
 { const a = (RUG.x1 - RUG.x0) / 2, c = (RUG.z1 - RUG.z0) / 2, s = { a, c, sdf(s, x, y, z) { const d = max(abs(x) - a, abs(z) - c) + 0.35, v = (y - (y > 6 ? 5 : rugTop(x + 70, z + 240))) * 0.72 + 0.35; return hypot(max(d, 0), max(v, 0)) + min(max(d, v), 0) - 0.35; } };
   const p = add(put('rug', s, 70, F, 240, { mu: 1.0, name: 'rug', reach: hypot(a, c) + 5 }), { rug: 1 }); p.ext = [a, 5, c]; p.drag = 1; }
-// Along the walls, for now only to look at
-const CASE = { x: -146.5, z: 112, a: 13.4, c: 78, top: 122 }; box('bookcase', 'case', CASE.x, CASE.top, CASE.z, CASE.a, CASE.top - F, CASE.c, { r: 0.2 });
+const CASE = { x: -146.5, z: 112, a: 13.4, c: 78, top: 122 }; // its second shelf has been cleared, from S0 up to S1
+const S0 = F + 39.97, S1 = F + 68.73; box('bookcase', 'case', CASE.x, S0, CASE.z, CASE.a, S0 - F, CASE.c, { r: 0.2 }); box('bookcase', 'case', CASE.x, CASE.top, CASE.z, CASE.a, CASE.top - S1, CASE.c, { r: 0.2 }); box('bookcase', 'case', -159.4, S1, CASE.z, 0.5, S1 - S0, CASE.c, { r: 0.05 });
+for (const s of [-1, 0, 1]) box('bookcase', 'case', CASE.x + 0.5, S1, CASE.z + s * (CASE.c - 1.2), CASE.a - 0.5, S1 - S0, 1.2, { r: 0.2 });
 const LAMP2 = { x: 208, z: 296 }; cyl('floor lamp', 'black', LAMP2.x, F + 1, LAMP2.z, 13, 1.96); cyl('floor lamp', 'steel', LAMP2.x, F + 72, LAMP2.z, 1.1, 140);
-const PALM = { x: -128, z: 296 }; cyl('big pot', 'pot', PALM.x, F + 15, PALM.z, 17, 29.9);
+const PALM = { x: 212, z: 212 }; cyl('big pot', 'pot', PALM.x, F + 15, PALM.z, 17, 29.9);
 box('magazine', { mag: 1 }, -92, F + 0.62, 96, 10.5, 0.6, 14, { yaw: 0.5, r: 0.1, mu: 0.62 });
 
 // Things that have rolled off the desk before you
@@ -84,5 +85,5 @@ for (const [i, x, z, R] of [[0, 30, -46, 1.7], [1, -12, -20, 1.4], [2, 58, 36, 1
 for (const [i, x, z, yaw] of [[6, 40, 22, 0.4], [7, -86, 120, 1]]) { const p = add(put('box', { a: 1.25, b: 1.25, c: 1.25, r: 0.1 }, x, F + 1.25, z, { yaw, mu: 0.8, name: 'block', reach: 2.18 }), { block: i }); p.tag = i; free(p, 11, [11.5, 11.5, 11.5], [0, 0, 0], boxPts(1.25, 1.25, 1.25), 0.5); delete p.ext; }
 
 const placed = made; tall.push(...made.filter(p => !p.free && /stool$|books|drawer|leg|computer$|seat|plank|^chair$|bookcase|big pot|floor lamp/.test(p.name)));
-return { ROOM, wires, boards, STOOL, DRAWERS, PC, STRIP, plugs, CHAIR, castors, SEAT, RUG, rugTop, CASE, LAMP2, PALM, placed, A, B };
+return { kit: { add, bar, board, box, curve, cyl, round, wire, stage: n => { stage = n; return made.length; } }, S0, S1, ROOM, wires, boards, STOOL, DRAWERS, PC, STRIP, plugs, CHAIR, castors, SEAT, RUG, rugTop, CASE, LAMP2, PALM, placed, A, B };
 }

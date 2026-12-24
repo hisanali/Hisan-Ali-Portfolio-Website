@@ -45,7 +45,8 @@ export class Loose {
     const t = this.truck, lim = n * DT;
     for (const p of this.awake) { const b = p.body, a = b.p; if (!p.free.skin) { p.free.skin = dress(p); for (const q of p.free.skin) q.at = (l, o) => b.out(l, o); }
       p.near = this.around(p); for (const s of t.solids) { const o = s.w ? s.w.c : s.body.p; if (hypot(o[0] - a[0], o[1] - a[1], o[2] - a[2]) < s.reach + p.reach + 0.6) { s.x = o[0]; s.y = o[1]; s.z = o[2]; p.near.push(s); } }
-      feel(p.free.skin, p.felt, p.near, 0.1 + (hypot(...b.v) + hypot(...b.w) * p.reach + (p.near.at(-1)?.truck ? hypot(...t.ch.v) : 0)) * lim, propDist, nearEdge(a, p.reach + 0.5), p.kind === 'hex' || p.kind === 'pen' ? p.s.r : 0); }
+      let v = 0; for (const o of p.near) if (o.free) v = max(v, hypot(...o.body.v) + hypot(...o.body.w) * o.reach); // whichever of them is coming, it must be seen in time
+      feel(p.free.skin, p.felt, p.near, 0.1 + (v + hypot(...b.v) + hypot(...b.w) * p.reach + (p.near.at(-1)?.truck ? hypot(...t.ch.v) : 0)) * lim, propDist, nearEdge(a, p.reach + 0.5), p.kind === 'hex' || p.kind === 'pen' ? p.s.r : 0); }
   }
   frame() { // once a picture: who is near whom, who may sleep, what has fallen
     for (const p of this.awake) if (p.body.p[1] < FLOOR - 4 || p.look?.dust !== undefined && p.body.p[1] < FLOOR + p.s.r * 0.45) this.lose(p); // a dust ball crushed flat is gone for a while
@@ -53,9 +54,13 @@ export class Loose {
   }
   // One point x of p is d deep in P (or the desk, if null).
   touch(p, q, x, d, P, ball, h, share) {
-    const f = p.free, b = p.body; grad(P, x[0], x[1], x[2], d + ball, propDist); const n0 = N[0], n1 = N[1], n2 = N[2]; if (ball) { x[0] -= n0 * ball; x[1] -= n1 * ball; x[2] -= n2 * ball; }
+    const f = p.free, b = p.body; grad(P, x[0], x[1], x[2], d + ball, propDist); if (d < -0.3 && P && P.free && P.kind === 'box' && N[0] * (b.p[0] - P.body.p[0]) + N[1] * (b.p[1] - P.body.p[1]) + N[2] * (b.p[2] - P.body.p[2]) < 0) { N[0] = -N[0]; N[1] = -N[1]; N[2] = -N[2]; } // past the middle of something thin: back the way it came, not out of the far side
+    const n0 = N[0], n1 = N[1], n2 = N[2]; if (ball) { x[0] -= n0 * ball; x[1] -= n1 * ball; x[2] -= n2 * ball; }
     const v = b.velAt(x, V), M = P && P.body; if (M) { M.velAt(x, U); v[0] -= U[0]; v[1] -= U[1]; v[2] -= U[2]; } if (P && P.truck) p.held = true;
-    const vn = v[0] * n0 + v[1] * n1 + v[2] * n2, pair = M && P.free, k = (pair ? min(f.k, P.free.k) * 0.3 : f.k) * share, c = (pair ? min(f.c, P.free.c) * 0.4 : f.c) * share, Fn = max(0, k * min(-d, P ? 0.5 : 1.5) - c * vn), tx = v[0] - vn * n0, ty = v[1] - vn * n1, tz = v[2] - vn * n2;
+    const vn = v[0] * n0 + v[1] * n1 + v[2] * n2, pair = M && P.free, k = (pair ? min(0.0255 / (DT * DT) * min(f.m, P.free.m), 4e6) : f.k) * share, c = (pair ? min(f.c, P.free.c) * 0.4 : f.c) * share, Fn = max(0, k * min(-d, pair ? 0.9 : P ? 0.5 : 1.5) - c * vn), tx = v[0] - vn * n0, ty = v[1] - vn * n1, tz = v[2] - vn * n2;
+    if (P && d < -0.1) { // squeezed hard: ease the two apart without adding any speed
+      const g = min(0.006, (-d - 0.1) * 0.08) * share, m = M && M.p && (!P.free || this.awake.has(P)) ? M.m / (b.m + M.m) : 1, i = g * m, j = g - i; b.p[0] += n0 * i; b.p[1] += n1 * i; b.p[2] += n2 * i; if (j) { M.p[0] -= n0 * j; M.p[1] -= n1 * j; M.p[2] -= n2 * j; }
+    }
     // it grips like a spring anchored where it first touched, until it slides
     if (!q.on) { q.on = 1; q.an[0] = q.an[1] = q.an[2] = 0; } const s = q.an, kt = k * 0.5, ct = c * 0.6; s[0] += tx * h; s[1] += ty * h; s[2] += tz * h; const sn = s[0] * n0 + s[1] * n1 + s[2] * n2; s[0] -= sn * n0; s[1] -= sn * n1; s[2] -= sn * n2;
     let fx = -kt * s[0] - ct * tx, fy = -kt * s[1] - ct * ty, fz = -kt * s[2] - ct * tz; const F = hypot(fx, fy, fz), cap = P && P.slick ? 0 : Fn * f.grip; if (F > cap) { const g = cap / F; fx *= g; fy *= g; fz *= g; s[0] = -fx / kt; s[1] = -fy / kt; s[2] = -fz / kt; }

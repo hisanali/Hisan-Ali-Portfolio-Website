@@ -2,7 +2,7 @@
 // eight suspension links, exactly as on the real thing: four per axle leave it free to rise and to tilt.
 // Tyres are carcasses of springy tread points that stick, stretch and slip one by one.
 // Units: centimetre, gram, second (so forces are dynes; 1 N = 100,000).
-import { ceiling, near, ground, heightAt, DESK, FLOOR, plain, ROOM, START, keyboard, late, pedal, propDist, props } from './world.js';
+import { ceiling, near, ground, heightAt, DESK, FLOOR, plain, areaAt, START, keyboard, late, pedal, propDist, props, walls } from './world.js';
 import { Body, grad, N, touchDist } from './body.js';
 import { Loose } from './loose.js';
 import { AXLE, cell, corners, DRUM, feel, SHELL, solid, wrap } from './skin.js';
@@ -87,13 +87,14 @@ export class Crawler {
     this.low = lo; return y;
   }
   place(x, z, yaw, lift = 0, top = 200) {
-    const c = cos(yaw), s = sin(yaw), y = this.floor(x, z, yaw, 99, top) + lift; this.base = y;
+    const at = this.floor(x, z, yaw, 99, top); if (!Number.isFinite(at) || walls(x, z) < 1 && x !== START.x) return this.place(START.x, START.z, START.yaw, 0.6); // no ground there at all, inside a wall say
+    const c = cos(yaw), s = sin(yaw), y = at + lift; this.base = y;
     const set = (b, l) => { b.p[0] = x + l[0] * c + l[2] * s; b.p[1] = y + l[1]; b.p[2] = z - l[0] * s + l[2] * c; b.q[0] = b.q[2] = 0; b.q[1] = sin(yaw / 2); b.q[3] = cos(yaw / 2); b.v.fill(0); b.w.fill(0); b.update(); };
     set(this.ch, G.cg); set(this.ax[0], [G.wheelX, G.axleY, 0]); set(this.ax[1], [-G.wheelX, G.axleY, 0]);
     this.calm();
   }
   calm() { // forget every touch, turn and strain
-    this.drive.w = 0; this.drive.ang = 0; for (const d of this.diffs) d.twist = d.gap = 0; for (const w of this.wheels) { w.w = 0; w.ang = 0; w.stick.fill(0); w.ax.out([0, 0, w.side * G.wheelZ], w.c); const R = w.ax.R; w.fwd = [R[0], R[3], R[6]]; w.a = [R[2], R[5], R[8]]; w.up = [R[1], R[4], R[7]]; } for (const q of this.skin.flat()) q.on = 0; for (const l of this.felt) l.length = 0; for (const h of this.hull) h.on = 0; for (const l of this.links) l.P = 0; this.steer = 0; this.over = 0;
+    this.drive.w = 0; this.drive.ang = 0; for (const d of this.diffs) d.twist = d.gap = 0; for (const w of this.wheels) { w.w = 0; w.ang = 0; w.stick.fill(0); w.ax.out([0, 0, w.side * G.wheelZ], w.c); const R = w.ax.R; w.fwd = [R[0], R[3], R[6]]; w.a = [R[2], R[5], R[8]]; w.up = [R[1], R[4], R[7]]; } for (const q of this.skin.flat()) q.on = 0; for (const l of this.felt) l.length = 0; for (const h of this.hull) h.on = 0; for (const l of this.links) l.P = 0; this.steer = 0; this.dl0 = null; this.over = 0;
   }
   yaw() { const R = this.ch.R; return atan2(-R[6], R[0]); }
   up() { return this.ch.R[4]; }
@@ -116,8 +117,8 @@ export class Crawler {
   }
   // Off the desk: somewhere level at this height close by; failing that, back along the way it came; failing that, anywhere level.
   nearby(x, z, yaw) {
-    const here = this.ch.p[1] - 2, m = 9, level = (from, to) => {
-      for (let r = from, i = 0; r < to; i++) { const a = i * PI / 5 + r, X = clamp(x + cos(a) * r, ROOM.x0 + m, ROOM.x1 - m), Z = clamp(z + sin(a) * r, ROOM.z0 + m, ROOM.z1 - m), y = this.floor(X, Z, yaw, 99, here + 7); if (y - this.low < 1.8 && y < here + 3 && y > here - 6) { this.place(X, Z, yaw, 1.2, here + 7); if (!this.stuck(0.7)) return true; } if (!r || i % 10 === 9) r += 3; }
+    const here = this.ch.p[1] - 2, m = 9, A = areaAt(x, z), level = (from, to) => {
+      for (let r = from, i = 0; r < to; i++) { const a = i * PI / 5 + r, X = clamp(x + cos(a) * r, A.x0 + m, A.x1 - m), Z = clamp(z + sin(a) * r, A.z0 + m, A.z1 - m), y = this.floor(X, Z, yaw, 99, here + 7); if (y - this.low < 1.8 && y < here + 3 && y > here - 6) { this.place(X, Z, yaw, 1.2, here + 7); if (!this.stuck(0.7)) return true; } if (!r || i % 10 === 9) r += 3; }
     };
     if (level(0, 7)) return true;
     for (const t of this.trail) if (t && hypot(t.p[0] - x, t.p[2] - z, t.p[1] - here) < 60) { this.bodies.forEach((b, i) => { for (let k = 0; k < 3; k++) { b.p[k] = t[i].p[k]; b.v[k] = b.w[k] = 0; } for (let k = 0; k < 4; k++) b.q[k] = t[i].q[k]; b.p[1] += 0.4; b.update(); }); this.calm(); if (!this.stuck()) return true; }
@@ -126,6 +127,7 @@ export class Crawler {
   restart() { this.place(START.x, START.z, START.yaw, 0.6); }
   // Advance by real time in fixed small steps, so the truck behaves the same at any frame rate.
   update(dt) {
+    if (!Number.isFinite(this.ch.p[0] + this.ch.p[1] + this.ch.p[2])) this.restart(); // should never happen; if it does, back to the start rather than stuck
     this.acc = min(this.acc + dt, 0.06); const n = Math.floor(this.acc / DT); if (!n) return; this.acc -= n * DT;
     this.loose.frame(n * DT); this.scrape = 0; for (let i = 0; i < n; i++) { if (i % SCAN === 0) this.scan(min(SCAN, n - i)); this.step(DT, i === n - 1); }
     this.time += n * DT; const t = this.wheels.reduce((a, w) => a + (w.touch > 0), 0); this.air = t ? 0 : this.air + n * DT; this.grounded = t;
@@ -178,7 +180,7 @@ export class Crawler {
   }
   // Every tread point against the desk and props. Returns the torque the ground puts on the wheel.
   tyre(w, h, last) {
-    const { c, a, fwd: f, stick, an, hot } = w, turn = ((Math.round(w.ang * NA / (2 * PI)) % NA) + NA) % NA, ax = w.ax, cp = ax.p, flat = w.flat; const low0 = c[1] < -3, bare = low0 ? BOARDS : 0.92; let Tw = 0, load = 0, slip = 0, touch = 0, mu = 0, drag = 0, on = '';
+    const { c, a, fwd: f, stick, an, hot } = w, turn = ((Math.round(w.ang * NA / (2 * PI)) % NA) + NA) % NA, ax = w.ax, cp = ax.p, flat = w.flat; const low0 = c[1] < -3, bare = low0 && c[2] > -66 ? BOARDS : 0.92; let Tw = 0, load = 0, slip = 0, touch = 0, mu = 0, drag = 0, on = '';
     const low = min(ground(c[0], c[1], c[2]), 99); if (last) { flat[0][6] = flat[1][6] = 0; }
     if (!w.near.length && low > G.R + 0.3) { if (w.touch) { stick.fill(0); } w.touch = w.load = w.slip = w.drag = 0; return 0; }
     const ux = a[1] * f[2] - a[2] * f[1], uy = a[2] * f[0] - a[0] * f[2], uz = a[0] * f[1] - a[1] * f[0]; // wheel's own up

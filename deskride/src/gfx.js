@@ -17,9 +17,9 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.1;
 // Down in the room: which part of the sun gets in through the windows and past the desk, how much of the ceiling the desk hides, and the computer's glow.
 const DOWN = /* glsl */`
 float slab(vec2 a,vec2 c,vec2 h,float s){vec2 d=smoothstep(-s,s,h-abs(a-c));return d.x*d.y;}
-float sunIn(vec3 p){vec3 L=vec3(${SUN.x},${SUN.y},${SUN.z});float t=(${WINDOW.z}-p.z)/L.z;vec2 w=p.xy+L.xy*t;float s=.18+t*.0055,o=0.;
-o=slab(w,vec2(-111.,136.),vec2(39.,116.),s)+slab(w,vec2(-20.,136.),vec2(39.,116.),s)+slab(w,vec2(71.,136.),vec2(39.,116.),s);float r=mod(w.x+20.+45.5,91.)-45.5;
-o*=smoothstep(1.5-s,1.5+s,abs(r))*smoothstep(1.4-s,1.4+s,abs(mod(w.y+3.2,46.4)-23.2));
+float sunIn(vec3 p){if(p.z<-58.6)return 1.;vec3 L=vec3(${SUN.x},${SUN.y},${SUN.z});float t=(${WINDOW.z}-p.z)/L.z;vec2 w=p.xy+L.xy*t;float s=.18+t*.0055,o=0.;
+o=slab(w,vec2(-111.,136.),vec2(39.,116.),s)+slab(w,vec2(-20.,136.),vec2(39.,116.),s)+slab(w,vec2(71.,136.),vec2(39.,116.),s)+slab(w,vec2(155.,28.),vec2(21.,98.),s)+slab(w,vec2(201.5,28.),vec2(21.,98.),s);float r=mod(w.x+20.+45.5,91.)-45.5;
+o*=mix(smoothstep(1.5-s,1.5+s,abs(r))*smoothstep(1.4-s,1.4+s,abs(mod(w.y+3.2,46.4)-23.2)),1.,step(120.,w.x));
 if(p.y<-3.1){float k=(-3.2-p.y)/L.y;vec2 q=p.xz+L.xz*k;o*=1.-slab(q,uDesk.xy+uDesk.zw*.5,uDesk.zw*.5,.12+k*.006);}return o;}
 float cave(vec3 p){float h=max(.4,-3.2-p.y);vec2 a=p.xz-uDesk.xy,b=a-uDesk.zw;vec2 s=a/sqrt(a*a+h*h)-b/sqrt(b*b+h*h);return smoothstep(.06,.40,.25*s.x*s.y);}
 float down(vec3 p){return smoothstep(-3.,-8.,p.y);}`;
@@ -40,7 +40,7 @@ float relief(vec3 q,vec3 w,vec2 t){return ${o.bump || '0.'};}
 float shade(vec3 p,vec3 n){float a=1.;
 ${world ? `for(int i=0;i<4;i++){vec3 d=uWh[i].xyz-p;float l2=dot(d,d),r=uWh[i].w;a*=1.-.82*clamp(max(0.,dot(n,d)/sqrt(l2)+.25)*r*r/max(l2,r*r),0.,1.);}
 vec3 q=(uBody*vec4(p,1.)).xyz;vec2 e=max(abs(q.xz)-vec2(5.2,1.9),0.);a*=1.-.72*exp(-dot(e,e)*.11)*max(0.,n.y*.7+.3)/(1.+max(0.,-q.y-3.2)*.35)*step(q.y,1.5);
-if(p.y<.5&&p.y>-1.)a*=mix(1.,texture2D(uAo,(p.xz-uDesk.xy)/uDesk.zw).r,max(0.,n.y));if(p.y<-73.4)a*=mix(1.,texture2D(uFloor,(p.xz-vec2(-160.,-58.))/vec2(400.,388.)).r,max(0.,n.y));a*=mix(mix(.5,1.,smoothstep(0.,1.3,${o.room ? 'p.y+74.' : 'p.y<-1.?p.y+74.:p.y'})),1.,abs(n.y));` : ''}
+if(p.y<.5&&p.y>-1.)a*=mix(1.,texture2D(uAo,(p.xz-uDesk.xy)/uDesk.zw).r,max(0.,n.y));if(p.y<-73.4&&p.z>-58.)a*=mix(1.,texture2D(uFloor,(p.xz-vec2(-160.,-58.))/vec2(400.,388.)).r,max(0.,n.y));a*=mix(mix(.5,1.,smoothstep(0.,1.3,${o.room ? 'p.y+74.' : 'p.y<-1.?p.y+74.:p.y'})),1.,abs(n.y));` : ''}
 ${o.shade ? `a*=${o.shade};` : ''}return a;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rough=roughness;{vec3 col=diffuseColor.rgb;vec3 q=vL,w=vP;vec2 t=vT;${o.color || ''}\ndiffuseColor.rgb=col;}`)
       .replace('#include <lights_fragment_begin>', LIT(room, world))
@@ -59,7 +59,7 @@ clearcoatSpecularIndirect*=sh;
 }
 
 const GLOW = '57.,-50.,-26.'; // in front of the computer's glass side
-const LIT = (room, world) => ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `$&float dn0=${room};if(dn0>0.){float si=sunIn(vP);${world ? 'if(vP.y<-73.4){vec2 fe=vP.xz-uEye.xy;si*=mix(1.,texture2D(uFloor,(vP.xz-vec2(-160.,-58.))/vec2(400.,388.)).g,smoothstep(300.,480.,dot(fe,fe)));}' : ''}directLight.color*=mix(1.,si,dn0);}`);
+const LIT = (room, world) => ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `$&float dn0=${room};if(dn0>0.){float si=sunIn(vP);${world ? 'if(vP.y<-73.4&&vP.z>-58.){vec2 fe=vP.xz-uEye.xy;si*=mix(1.,texture2D(uFloor,(vP.xz-vec2(-160.,-58.))/vec2(400.,388.)).g,smoothstep(300.,480.,dot(fe,fe)));}' : ''}directLight.color*=mix(1.,si,dn0);}`);
 export function makeRenderer(canvas) {
   const r = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' });
   r.toneMapping = NoToneMapping; r.outputColorSpace = LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false; return r;

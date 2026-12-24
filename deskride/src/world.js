@@ -8,6 +8,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const DESK = { x0: -66, x1: 94, z0: -56, z1: 50, thick: 3.2 };
 // The room round the desk: its boards lie this far below the desk top, and these are the faces of its skirting.
 export const FLOOR = -74, ROOM = { x0: -160, x1: 240, z0: -57.2, z1: 330 };
+export const YARD = { x0: 96, x1: 236, z0: -202, z1: -70 }, DOOR = { x0: 179, x1: 224, z0: -96, z1: -31 }; // the balcony, and the way through the wall to it
+export const late = { solid: 3, open: true }; // solid 0: just the first desk, 1: and the workstation, 2: and the room, 3: and the shelves, the washing and the balcony. open: the balcony door
 export const START = { x: -21, z: 0, yaw: 0 };
 
 // ---- shapes. Each takes a point in the prop's own frame and returns distance in cm.
@@ -177,15 +179,19 @@ export function propDist(p, x, y, z) {
   const a = x - p.x, b = y - p.y, c = z - p.z, m = p.m;
   return p.sdf(p.s, m[0] * a + m[3] * b + m[6] * c, m[1] * a + m[4] * b + m[7] * c, m[2] * a + m[5] * b + m[8] * c);
 }
+// How far it is to the nearest wall, from inside
+const within = (A, x, z) => min(x - A.x0, A.x1 - x, z - A.z0, A.z1 - z);
+export const walls = (x, z) => z < -20 && x > 80 && late.open ? max(within(ROOM, x, z), within(YARD, x, z), within(DOOR, x, z)) : within(ROOM, x, z);
+export const areaAt = (x, z) => z < -63 && late.open ? YARD : ROOM;
 // The desk top, a rounded slab, then the floor and the four walls of the room.
 export function ground(x, y, z) {
   const ax = max(DESK.x0 - x, x - DESK.x1), az = max(DESK.z0 - z, z - DESK.z1); if (y > -1.2 && ax < -4 && az < -4) return y;
   const T = DESK.thick / 2, r = 0.3, a = ax + r, b = az + r, c = abs(y + T) - T + r;
-  return min(hypot(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - r, y - FLOOR, x - ROOM.x0, ROOM.x1 - x, z - ROOM.z0, ROOM.z1 - z);
+  return min(hypot(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - r, y - FLOOR, walls(x, z));
 }
 // The level of the ground when nothing but flat ground lies within r of a point; Infinity when an edge or a wall is close.
 export function plain(x, y, z, r) {
-  if (x < ROOM.x0 + r || x > ROOM.x1 - r || z < ROOM.z0 + r || z > ROOM.z1 - r) return Infinity;
+  if (walls(x, z) < r) return Infinity;
   const e = max(DESK.x0 - x, x - DESK.x1, DESK.z0 - z, z - DESK.z1); if (y > -1.2 && e < -r) return 0; return e > r || y < -DESK.thick - r ? FLOOR : Infinity;
 }
 // Upright boxes, for telling quickly that a big flat thing is nowhere near.
@@ -195,7 +201,6 @@ for (const p of props) bound(p);
 export function ceiling(list, y = 0.6) { for (const p of list) { const t = p.y + (p.top ?? (p.ext ? p.ext[1] : p.reach)); if (t > y) y = t; } return y; }
 mouse.top = 3.8;
 // The workstation is drawn a moment after play begins. main.js keeps it out of the way until it can be seen.
-export const late = { solid: 2 }; // 0: just the first desk, 1: and the workstation, 2: and the room
  for (const p of props) p.late = +!(p.kind === 'cap' || p === BOOK || /ruler|mouse|cable|^book$/.test(p.name));
 export function near(x, y, z, r, out) { out.length = 0; for (const p of props) { if (p.late > late.solid) continue; if (p.ext && (abs(x - p.x) > p.ext[0] + r || abs(y - p.y) > p.ext[1] + r || abs(z - p.z) > p.ext[2] + r)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, d = r + p.reach; if (a * a + b * b + c * c < d * d) out.push(p); } return out; }
 const above = (p, y) => y < -3.4 && p.y > -1; // things on the desk have no underside, so from beneath it they must not count

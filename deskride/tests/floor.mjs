@@ -4,28 +4,9 @@ import { DESK, FLOOR, ground, late, propDist, props, ROOM } from '../src/world.j
 import * as W from '../src/world.js';
 import { layout } from '../src/floor.js';
 const { boards, castors, CHAIR, PC, placed, RUG, rugTop } = layout(W);
-const { abs, max, min, hypot, PI, sign, atan2 } = Math, f = n => +n.toFixed(2), wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; let bad = 0;
-const [part, parts] = (process.argv[2] || '0/0').split('/').map(Number); let turn = 0; // run bare, it splits itself over four processes
-if (!parts) { const { spawn } = await import('node:child_process'), codes = await Promise.all([1, 2, 3, 4].map(i => new Promise(r => { let o = ''; const p = spawn(process.execPath, ['--no-warnings', process.argv[1], i + '/4']); p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('close', c => { process.stdout.write(o); r(c); }); }))); process.exit(max(...codes)); }
-const T = f => { if (turn++ % parts === part - 1) f(); };
-const check = (name, ok, info) => { if (!ok) bad++; console.log((ok ? 'pass  ' : 'FAIL  ') + name + '  ' + JSON.stringify(info)); };
-const LOW = FLOOR + 3.8; // height of the truck's middle when it stands on the floor
-function sim(x, z, yaw = 0, top = 200, lift = 0) {
-  const c = new Crawler(); c.place(x, z, yaw, lift, top); const s = { c, run(t, i = {}, each) { Object.assign(c.in, { throttle: 0, steer: 0, brake: 0, high: false }, i); for (let k = 0, n = Math.round(t * 60); k < n; k++) { c.update(1 / 60); if (each?.(c, k) === false) break; } return s; } }; s.run(0.5); return s;
-}
-// follow a list of points, backing up when one is too far round to the side
-function follow(s, way, throttle, limit, each) {
-  const c = s.c; let k = 0, back = 0, t = 0; for (; t < limit * 60 && k < way.length; t++) { const p = c.ch.p, dx = way[k][0] - p[0], dz = way[k][1] - p[2]; if (hypot(dx, dz) < 6) { k++; continue; }
-    const e = wrap(atan2(-dz, dx) - c.yaw()); if (abs(e) > 0.75 && !back) back = 50; if (back) { back--; c.in.throttle = -throttle; c.in.steer = -sign(e); } else { c.in.throttle = throttle; c.in.steer = max(-1, min(1, e * 2.6)); } c.update(1 / 60); each?.(c, t); if (c.up() < 0.2) break; }
-  return { done: k === way.length, t: f(t / 60), at: c.ch.p.map(f) };
-}
-// ---- how far the truck and the loose things are inside anything, underside or not
-const inside = (p, x, y, z) => { const m = p.m, k = m[1] * (x - p.x) + m[4] * (y - p.y) + m[7] * (z - p.z); return max(propDist(p, x, y, z), p.s.up || ['cap', 'keys', 'puck', 'mouse', 'mug'].includes(p.kind) ? -k - (p.kind === 'box' ? p.s.b : 0) : -999); };
-function sunk(c) { let d = 0, who = ''; c.skin.forEach((S, i) => { const o = c.bodies[i].p, list = props.filter(p => !p.gone && hypot(p.x - o[0], p.y - o[1], p.z - o[2]) < p.reach + 11); for (const q of S) for (const l of q.pts) { const x = q.at(l, [0, 0, 0]); let e = ground(...x), n = 'ground'; for (const p of list) { const g = inside(p, ...x); if (g < e) { e = g; n = p.name; } } if (-e > d) { d = -e; who = (i ? 'axle' : 'body') + ' in ' + n; } } });
-  for (const p of c.loose.awake) if (p.kind === 'ball') { const e = -(ground(p.x, p.y, p.z) - p.s.r); if (e > d) { d = e; who = p.name + ' in ground'; } } return [d, who]; }
+import { abs, atan2, check, done, f, follow, hypot, LOW, laidOut, max, min, PI, route, sim, sunk, T } from './kit.mjs';
 
 const DOWN = [[100, 32], [186, 32], [205, 37], [209, 52], [209, 84], [203, 99], [190, 106], [158, 106], [120, 106], [80, 106]], UP = [[95, 106], [120, 106], [148, 106], [160, 106], [186, 106], [203, 101], [209, 85], [209, 56], [205, 38], [186, 32], [96, 32], [80, 32]];
-const route = (name, x, z, yaw, top, way, th, ok) => T(() => { const s = sim(x, z, yaw, top); let w = [0, '']; const r = follow(s, way, th, 70, (c, t) => { if (t % 6 === 0) { const o = sunk(c); if (o[0] > w[0]) w = o; } }); check(name, r.done && ok(s.c.ch.p[1]), r); check('no overlap: ' + name, w[0] < 0.4, { deepestCm: f(w[0]), what: w[1] }); });
 route('down the plank, the stool and the books to the floor', 80, 32, 0, 200, DOWN, 0.6, y => abs(y - LOW) < 1);
 route('and all the way back up to the desk', 80, 106, 0, -50, UP, 0.6, y => y > 3);
 route('down the drawers, the steep way', -41, 38, -PI / 2, 200, [[-41, 60], [-41, 72], [-41, 98], [-41, 126], [-41, 185]], 0.6, y => abs(y - LOW) < 2);
@@ -43,10 +24,6 @@ const roam = (name, x, z, yaw, seed, high) => T(() => { const s = sim(x, z, yaw,
 roam('under the desk among the cables', 20, -10, 0, 11); roam('under the desk, by the computer', 60, 0, -0.5, 12); roam('round the chair', 0, 80, -0.6, 13); roam('along the wall and the drawers', -90, -40, 0, 14, true); roam('on the rug', 40, 200, 0, 15, true); roam('by the stool and the books', 150, 60, 0, 16); roam('behind the plank', 130, -30, 0, 17, true);
 T(() => { const s = sim(-21, 0), c = s.c; for (const p of c.loose.all) if (p.look) c.loose.wake(p); s.run(3); const off = c.loose.all.filter(p => p.look && hypot(p.x - p.home.x, p.y - p.home.y, p.z - p.home.z) > 0.2).map(p => p.name); check('loose things on the floor lie still', !off.length, { count: c.loose.all.filter(p => p.look).length, off }); });
 T(() => { const m = props.find(p => p.name === 'marble'), s = sim(m.home.x - 16, m.home.z, 0, -50), c = s.c; s.run(2.5, { throttle: 0.9 }); const far = hypot(m.x - m.home.x, m.z - m.home.z); c.place(-100, 200, 0, 0, -50); c.loose.tidy(); check('a marble rolls off when it is hit, and tidying puts it back', far > 3 && hypot(m.x - m.home.x, m.z - m.home.z) < 1e-3, { rolled: f(far) }); });
-T(() => { // everything that stands still, held against everything else in the room
-  let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, res = new Map(), box = p => { const e = p.ext || [p.reach, p.reach, p.reach], o = [p.x, p.y, p.z], s = p.s; return p.kind === 'bar' || p.kind === 'rope' ? [s.dx, s.dy, s.dz].map((d, i) => [min(0, d) + o[i] - s.r, max(0, d) + o[i] + s.r]) : p.kind === 'cyl' ? [[p.x - s.r, p.x + s.r], [p.y, p.y + s.h], [p.z - s.r, p.z + s.r]] : o.map((v, i) => [v - e[i], v + e[i]]); }, B = new Map(props.map(p => [p, box(p)]));
-  const joint = /^(stool leg|stool rail|drawer front|drawer|cable|chair|rug) in (stool leg|stool rail|drawer|cable|chair)$|^steep board in drawer front$|^drawer front in steep board$|^rug in ground$|^(floor lamp) in floor lamp$|^knob in drawer front$|^drawer front in knob$/, at = new Map();
-  const meet = (p, q, n) => { const a = B.get(p), b = q ? B.get(q) : [[-999, 999], [-999, 999], [-999, 999]], lo = a.map((v, i) => max(v[0], b[i][0])), hi = a.map((v, i) => min(v[1], b[i][1])); if (lo.some((v, i) => hi[i] - v < 0.02)) return; let d = 0; for (let k = 0; k < n; k++) { const x = lo.map((l, i) => l + R() * (hi[i] - l)), e = -inside(p, ...x); if (e > d) d = max(d, min(e, q ? -inside(q, ...x) : -ground(...x))); } const k = p.name + ' in ' + (q ? q.name : 'ground'); if (d > 0.12 && !joint.test(k)) res.set(k, max(res.get(k) || 0, f(d))); };
-  const still = placed; still.forEach((p, i) => { meet(p, null, 3000); for (const q of props) if (q !== p && !(still.indexOf(q) >= 0 && still.indexOf(q) < i)) meet(p, q, 2500); }); check('no overlap: the room as laid out', !res.size, { things: still.length, found: Object.fromEntries(res) }); });
+laidOut('the room as laid out', placed, /^(stool leg|stool rail|drawer front|drawer|cable|chair|rug) in (stool leg|stool rail|drawer|cable|chair)$|^steep board in drawer front$|^drawer front in steep board$|^rug in ground$|^(floor lamp) in floor lamp$|^knob in drawer front$|^drawer front in knob$/);
 T(() => { const c = new Crawler(); c.place(10, -15, 0.3, 0, -50); Object.assign(c.in, { throttle: 0.6 }); let w = 0; for (let i = 0; i < 100; i++) c.update(1 / 60); const t = performance.now(); for (let i = 0; i < 180; i++) c.update(1 / 60); check('cost under the desk', true, { msPerFrame: f((performance.now() - t) / 180) }); });
-process.exit(bad ? 1 : 0);
+done();
