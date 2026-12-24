@@ -43,3 +43,12 @@ dialog{max-width:min(600px,calc(100vw - 32px));max-height:80dvh;overflow:auto;bo
 @media(max-height:460px){#menu{gap:8px;width:min(700px,100%);padding-block:12px}h1{font-size:26px}.tabs button{min-height:28px;font-size:16px}.club svg{width:38px;height:38px;margin-bottom:0}.club{padding:2px 4px}#opts{gap:5px}.seg button{min-height:34px}.go button{min-height:42px}.foot button,.foot a{min-height:24px}#say{top:26%}#sheet{padding:14px 20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:380px){#bug{gap:6px;padding-right:8px}#bug i{width:6px}#bug strong{min-width:30px}#bug span{min-width:20px}nav{gap:3px}nav button{padding:0 6px;font-size:13px}}
+
+/* The site's cookie notice: beside the menu, never over the buttons, and away during play. */
+body:not(.in-menu)>.journey-privacy{display:none}
+body>.journey-privacy{inset:auto max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) auto;width:min(340px,calc(100vw - 32px));max-width:none;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+body>.journey-privacy>*{pointer-events:auto}
+body>.journey-privacy .jp-panel{width:100%;margin:0;box-sizing:border-box;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px}
+body>.journey-privacy:has(.jp-panel:not([hidden])) .jp-open{display:none}
+@media(max-width:980px){body:has(.journey-privacy) #menu{padding-bottom:64px}body:has(.jp-panel:not([hidden])) #menu{padding-bottom:230px}body>.journey-privacy{width:calc(100vw - 24px);right:12px;bottom:12px}}
+@media(max-width:980px) and (min-width:641px){body:has(.jp-panel:not([hidden])) #menu{padding-bottom:130px}body>.journey-privacy .jp-panel{flex-direction:row;align-items:center}}

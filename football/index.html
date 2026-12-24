@@ -1,131 +1,67 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-    <meta property="og:title" content="Riverside Football | Hisan Ali" />
-    <meta
-      property="og:description"
-      content="Play North against Sol in a 3D football match at Riverside Stadium."
-    />
-    <meta property="og:url" content="https://hisanali.com/football/" />
-    <meta property="og:image" content="https://hisanali.com/games/thumbs/football.webp" />
-    <title>Football · North v Sol | Hisan Ali</title>
-    <meta
-      name="description"
-      content="A playable 3D football match. Lead North against Sol in an open-air stadium. Play with keyboard, touch or controller."
-    />
-    <link rel="canonical" href="https://hisanali.com/football/" />
-    <link rel="stylesheet" href="match.css?v=4" />
-    <link rel="icon" href="data:," />
-    <script src="/desk/arabic-reader.js?v=2" defer></script>
-    <script id="desk-recent">
-      try {
-        var k = 'desk-recent',
-          e = { u: '/football/', t: 'Football', k: 'Game' },
-          r = JSON.parse(localStorage.getItem(k) || '[]').filter(function (x) {
-            return x && x.u !== e.u
-          })
-        r.unshift(e)
-        localStorage.setItem(k, JSON.stringify(r.slice(0, 8)))
-      } catch (_) {}
-    </script>
-  </head>
-  <body>
-    <canvas id="world" aria-label="Football pitch"></canvas>
-    <main id="splash">
-      <header>
-        <a href="/games/">‹ &nbsp; Game Center</a><span>HISAN ALI &nbsp; / &nbsp; FOOTBALL</span>
-      </header>
-      <section>
-        <div class="label">EXHIBITION &nbsp; / &nbsp; RIVERSIDE STADIUM</div>
-        <h1>NORTH <i>v</i> SOL</h1>
-        <p>Play in red. Aim and tap to pass. Hold Pressure to win it back.</p>
-        <div class="selects">
-          <label
-            >Players<select id="size">
-              <option value="11">11 v 11</option>
-              <option value="7">7 v 7</option>
-              <option value="5">5 v 5</option>
-            </select></label
-          >
-          <label
-            >Match length<select id="length">
-              <option value="4">4 minutes</option>
-              <option value="6">6 minutes</option>
-              <option value="10">10 minutes</option>
-            </select></label
-          >
-        </div>
-        <button id="play" class="primary" disabled>Preparing stadium…</button>
-        <button class="help">Controls</button>
-      </section>
-      <footer><span>RIVERSIDE &nbsp; · &nbsp; GRASS</span><a href="sources.html">Credits</a></footer>
-    </main>
-    <div id="hud" hidden>
-      <div id="keys">
-        <span>J Pass　 I Through　 K Shoot　 R One-two</span
-        ><span>J Switch　 K Close down　 I Team press</span>
-      </div>
-      <div id="score"><span>NOR</span><b id="goals">0 – 0</b><span>SOL</span><time>00:00</time></div>
-      <nav>
-        <button id="view">Field</button><button id="sound">Sound on</button
-        ><button id="full" aria-label="Fullscreen">⛶</button><button id="pause" aria-label="Pause">Ⅱ</button>
-      </nav>
-      <div id="cursor" hidden></div>
-      <div id="option" hidden></div>
-      <div id="tag">
-        <strong></strong><b id="direction"></b><meter min="0" max="1"></meter><small id="context"></small>
-      </div>
-      <canvas id="map" width="300" height="188"></canvas>
-      <div id="message"></div>
-      <div id="charge" hidden><span></span><i></i></div>
-      <div id="touch">
-        <div id="zone">
-          <div id="stick"><b></b><small>Sprint ↑</small></div>
-        </div>
-        <div id="pad">
-          <button data-key="KeyK">Shoot</button><button data-key="KeyO">Lob</button
-          ><button data-key="KeyJ">Pass</button><button data-key="KeyI">Through</button>
-        </div>
-      </div>
-    </div>
-    <dialog id="menu">
-      <p class="label">RIVERSIDE STADIUM</p>
-      <h2>Paused</h2>
-      <p id="stats"></p>
-      <button id="resume" class="primary">Resume</button><button class="help">Controls</button
-      ><button id="leave">Match setup</button>
-    </dialog>
-    <dialog id="instructions">
-      <h2>Controls</h2>
-      <p>
-        Move with WASD, arrows or the stick. On touch, drag beyond the ring to sprint. Gold marks your player.
-        The mint ring shows the suggested pass. Tap for a quick ball or hold for distance. Queue your next
-        pass or shot before the ball arrives.
-      </p>
-      <dl>
-        <dt>Pass / switch defender</dt>
-        <dd>J or Space · A</dd>
-        <dt>Shoot / hold to pressure</dt>
-        <dd>K · B</dd>
-        <dt>Lob / slide</dt>
-        <dd>O · X</dd>
-        <dt>Through / teammate press</dt>
-        <dd>I · Y</dd>
-        <dt>Pass and run</dt>
-        <dd>Sprint + pass or R</dd>
-        <dt>Curve / chip</dt>
-        <dd>Z / X + K</dd>
-        <dt>Sprint</dt>
-        <dd>Shift · RT</dd>
-        <dt>Camera</dt>
-        <dd>C</dd>
-        <dt>Pause</dt>
-        <dd>Esc · Start</dd>
-      </dl>
-      <button id="back" class="primary">Back</button>
-    </dialog>
-    <script type="module" src="riverside.js?v=4"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Beautiful Game · 3D Football | Hisan Ali</title>
+<meta name="description" content="Play 5, 7 or 11-a-side football in a 3D stadium. Pick a club, take on computer teams or win the knockout cup. Free, on your phone or computer.">
+<link rel="canonical" href="https://hisanali.com/football/">
+<meta property="og:title" content="The Beautiful Game · 3D Football | Hisan Ali">
+<meta property="og:description" content="Play 5, 7 or 11-a-side football in a 3D stadium. Pick a club, take on computer teams or win the knockout cup. Free, on your phone or computer.">
+<meta property="og:url" content="https://hisanali.com/football/">
+<meta property="og:image" content="https://hisanali.com/games/thumbs/football.webp">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="match/style.css?v=1">
+<script src="/desk/arabic-reader.js?v=2" defer></script>
+</head>
+<body class="in-menu">
+<canvas id="pitch" aria-label="Football match. Move with W A S D or arrows, Shift to sprint, J to pass, hold K to shoot, L for a lofted ball or to switch player."></canvas>
+<div id="hud" dir="ltr">
+  <div id="bug"><i id="ka"></i><b id="na"></b><strong id="score">0–0</strong><b id="nb"></b><i id="kb"></i><span id="clock">1′</span></div><div id="pens" hidden></div>
+  <nav><button id="cam" title="Change camera (C)"><i>Camera: </i><span id="view">Broadcast</span></button><button id="again" title="Replay the last few seconds (R)">Replay</button><button id="pause" title="Pause (P)">Pause</button></nav>
+  <div id="who"><span id="no"></span><b id="pn"></b><i id="stam"><u></u></i></div>
+  <canvas id="radar" width="420" height="272" aria-hidden="true"></canvas>
+  <div id="power" aria-hidden="true"><i></i></div>
+  <p id="keys"></p>
+</div>
+<div id="say" role="status"><b></b><span></span></div>
+<div id="tape" hidden><b>Replay</b><span id="skip">Press any key to skip</span></div>
+<div id="touch" dir="ltr"><div id="stick"><i id="nub"></i></div><div id="acts"><button data-hold="sprint">Sprint</button><button data-hold="loft"><span>Loft</span></button><button data-hold="pass"><span>Pass</span></button><button data-hold="shoot"><span>Shoot</span></button></div></div>
+<main id="menu">
+  <h1>The Beautiful Game</h1>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="match">Match</button><button role="tab" data-tab="cup">Cup</button></div>
+  <section id="t-match">
+    <div class="versus"><div class="club" data-side="0"></div><div class="club" data-side="1"></div></div>
+  </section>
+  <section id="t-cup" hidden><div class="club" data-side="0" id="cupclub"></div><div id="bracket"></div></section>
+  <div id="opts">
+    <fieldset><legend>Players</legend><div class="seg" data-opt="size"><button value="5">5-a-side</button><button value="7">7-a-side</button><button value="11">11-a-side</button></div></fieldset>
+    <fieldset><legend>Opponents</legend><div class="seg" data-opt="level"><button value="easy">Easy</button><button value="medium">Medium</button><button value="hard">Hard</button></div></fieldset>
+    <fieldset><legend>Each half</legend><div class="seg" data-opt="minutes"><button value="1">1 min</button><button value="2">2 min</button><button value="4">4 min</button></div></fieldset>
+  </div>
+  <div class="go"><button id="play" class="main">Kick off</button><button id="watch">Watch instead</button><button id="quit" hidden>Leave cup</button></div>
+  <p class="foot"><button data-dialog="how">How to play</button><button data-dialog="credits">Credits</button><button id="sound" aria-pressed="true">Sound on</button><a href="training/">Training pitch</a><a href="/games/">Game Center</a></p>
+</main>
+<div id="sheet" hidden><h2 id="shT"></h2><div id="shS"></div><div class="go" id="shB"></div></div>
+<div id="load"><b>The Beautiful Game</b><span id="loadT">Opening the ground</span></div>
+<dialog id="how"><h2>How to play</h2>
+<table><tr><th></th><th>With the ball</th><th>Without it</th></tr>
+<tr><td><kbd>W A S D</kbd> or arrows</td><td>Dribble and aim</td><td>Move</td></tr>
+<tr><td><kbd>Shift</kbd></td><td>Sprint</td><td>Sprint</td></tr>
+<tr><td><kbd>J</kbd></td><td>Pass</td><td>Hold to press, tap close in to tackle</td></tr>
+<tr><td><kbd>K</kbd></td><td>Hold for power, release to shoot</td><td>Slide tackle</td></tr>
+<tr><td><kbd>L</kbd></td><td>Lofted pass or cross</td><td>Switch player</td></tr></table>
+<p><kbd>C</kbd> camera · <kbd>R</kbd> replay · <kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>N</kbd> sound. On a phone, use the stick and the four buttons; they change name when you lose the ball.</p>
+<p>Offside applies in 11-a-side. In 5-a-side the ball is kicked in from the side instead of thrown.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<dialog id="credits"><h2>Credits and licences</h2>
+<p><b>Footballers.</b> Faces, builds, kits and crests made for this game. Base body, clothes, boots, eyes and hair shapes come from the MakeHuman project and its community (CC0): MakeHuman team, MRT (shirt pattern), Cortu Johnstone (shorts pattern, one hairstyle).</p>
+<p><b>Movement.</b> The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne. Tackles, dives, headers and throws are original.</p>
+<p><b>Sky and turf textures.</b> Poly Haven (CC0): Kloofendal 48d Partly Cloudy, Grass Ground.</p>
+<p><b>Sound.</b> Original, synthesised in your browser.</p>
+<p><b>Rendering.</b> Three.js (MIT). The stadium, clubs, crests, players and ball are fictional.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<noscript>This game needs JavaScript and WebGL.</noscript>
+<script type="module" src="match/main.js?v=1"></script>
+</body>
 </html>
