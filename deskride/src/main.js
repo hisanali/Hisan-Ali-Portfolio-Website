@@ -18,10 +18,14 @@ light.sun.shadow.autoUpdate = true;
 
 // ---------------------------------------------------------------- picture size: starts sharp, gives way if frames run slow
 let scale = 1; const MAXPR = PHONE ? 2 : 2;
-function size() { const w = innerWidth, h = innerHeight, area = Math.sqrt((PHONE ? 1.5e6 : 3.7e6) / (w * h)), pr = min(devicePixelRatio || 1, MAXPR, area) * scale; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); lens.size(max(2, Math.floor(w * pr)), max(2, Math.floor(h * pr)), 4); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function size() { lens.u.taps.value = Math.round(lens.taps * (0.4 + 0.6 * scale)); const w = innerWidth, h = innerHeight, area = Math.sqrt((PHONE ? 1.5e6 : 3.7e6) / (w * h)), pr = min(devicePixelRatio || 1, MAXPR, area) * scale; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); lens.size(max(2, Math.floor(w * pr)), max(2, Math.floor(h * pr)), 4); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
 // ---------------------------------------------------------------- cameras
+// How far under the desk a point is, 0 to 1: the same sum the surfaces use for their shade. The lens opens up there, as an eye would.
+function cave([x, y, z]) { const h = max(0.4, -3.2 - y), s = (v, a, b) => (v - a) / hypot(v - a, h) - (v - b) / hypot(v - b, h), t = clamp((0.25 * s(x, DESK.x0, DESK.x1) * s(z, DESK.z0, DESK.z1) - 0.06) / 0.34, 0, 1); return y < -3.2 ? t * t * (3 - 2 * t) : 0; }
+// The clipboard can stand up between a low lens and the wheels.
+function board(x, y, z, a, e) { for (let q = 4; q < 34; q += 1.5) if (W.propDist(saw, x + cos(a) * cos(e) * q, y + sin(e) * q, z - sin(a) * cos(e) * q) < 0.4) return 1; return 0; }
 const MODES = ['Chase', 'Tyre', 'Orbit'], c = { sw: 0, up: 0, mode: 0, yaw: 0, pitch: 0, zoom: 1, ox: 0, oy: 0, drag: 0, pos: new Vector3(), at: new Vector3(), head: 0, snap: true, orbit: 2.35, orbitP: 0.2 };
 const A = new Vector3(), B = new Vector3(), D = new Vector3(), P = new Vector3(), O = new Vector3();
 // moves a point straight away from whatever it is too close to
@@ -29,9 +33,10 @@ function out(v, gap) { const e = 0.1; for (let i = 0; i < 8; i++) { const s = di
 function aimCamera(dt) {
   const p = phys.ch.p, wide = cam.aspect < 0.8 ? 1.45 : cam.aspect < 1.2 ? 1.2 : 1, up = clamp(phys.up(), 0, 1), k = r => c.snap ? 1 : 1 - exp(-dt * r); let y = phys.yaw(), d = ((y - c.head) % (2 * PI) + 3 * PI) % (2 * PI) - PI; if (abs(phys.ch.R[3]) < 0.93 && up > 0.05) c.head += d * k(3.4);
   if (!c.drag && c.mode === 0) { c.ox *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); c.oy *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); }
+  lens.u.gain.value += (0.86 * (1 + 0.9 * cave(p)) - lens.u.gain.value) * k(1.8);
   let fov = 34, focus, a, e, r, tight = 19;
   if (c.mode === 0) { const on = abs(p[0]) < 24 && p[2] < -9 && p[2] > -34 && Math.sin(c.head) > 0.5 ? 1 : 0; c.type = (c.type ?? 0) + (on - (c.type ?? 0)) * k(2.2); // on the keyboard: sit back and low enough to read the monitor
-    a = c.head + PI + 0.3 + c.ox; e = clamp(0.2 - 0.11 * c.type + c.oy, 0.03, 1.3); r = (33 + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); sight(); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
+    a = c.head + PI + 0.3 + c.ox; c.board = (c.board ?? 0) + ((p[1] > 0 && hypot(p[0] - SAW.x, p[2] - SAW.z) < 50 ? max(board(p[0], p[1] - 2.4, p[2], a, 0.2), board(p[0], p[1] - 2.4, p[2], a, 0.34)) : 0) - (c.board ?? 0)) * k(1.6); e = clamp(0.2 - 0.11 * c.type + 0.6 * c.board + c.oy, 0.03, 1.3); r = (33 + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); sight(); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
   else if (c.mode === 1) { // low beside the front wheel, close enough to watch the coil work
     const w = phys.wheels[0].c; a = c.head + 0.62 + c.ox; e = clamp(0.07 + c.oy, -0.02, 1.2); r = 15.5 * c.zoom * wide; tight = 11; fov = 36; A.set(w[0], w[1] + 1.0, w[2]).lerp(P.set(...p), 0.3); sight(); }
   else { a = c.orbit + c.ox; e = clamp(c.orbitP + c.oy, 0.02, 1.45); r = 31 * c.zoom * wide; A.set(p[0], p[1] + 0.4, p[2]); sight(); }
@@ -72,7 +77,8 @@ function advance(dt) { input.update(dt); Object.assign(phys.in, { throttle: inpu
 late.solid = 0; late.open = false; let station, room, yard, told = false; function draw(dt) { desk.follow(); station?.tick(dt); room?.tick(phys.ch.p); yard?.tick(dt); truck.sync(dt, phys.in); aimCamera(dt); light.follow(P.set(phys.ch.p[0] + cos(c.head) * 6, phys.ch.p[1] < -2 ? phys.ch.p[1] - 3.3 : 0, phys.ch.p[2] - sin(c.head) * 6)); lens.u.time.value = (lens.u.time.value + 7.13) % 97; renderer.info.reset(); lens.render(renderer, scene, cam); }
 function tick(now) {
   requestAnimationFrame(tick); if (!run) return; const ms = now - last; last = now; const dt = min(0.05, ms / 1000); if (ms > 0) { advance(dt); hud(dt); draw(dt); } frames++;
-  if (!DEV && frames > 40 && ms < 250) { slow += (ms - slow) * 0.06; if (frames % 45 === 0) { if (slow > 21.5 && scale > 0.5) { scale = max(0.5, scale * 0.86); size(); } else if (slow < 12 && scale < 1) { scale = min(1, scale * 1.08); size(); } } }
+  if (!DEV && frames > 40 && ms < 250) { slow += (ms - slow) * 0.06; if (frames % 45 === 0) { if (slow > 21.5 && scale > 0.5) { scale = max(0.5, scale * clamp(Math.sqrt(17 / slow), 0.7, 0.9)); size(); } // the further behind, the bigger the step
+    else if (slow < 12 && scale < 1) { scale = min(1, scale * 1.08); size(); } } }
 }
 renderer.debug.checkShaderErrors = DEV; phys.update(0.05); truck.sync(0.016, phys.in); aimCamera(0.016);
 // Hand the driver every shader at once so it can build them side by side, then draw the first picture.

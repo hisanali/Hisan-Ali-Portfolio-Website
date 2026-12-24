@@ -47,7 +47,7 @@ ${o.shade ? `a*=${o.shade};` : ''}return a;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.bump ? `{float h=relief(vL,vP,vT);vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 gn=normalize(vG);float hx=relief(vL+dFdx(vL),vP+dx,vT+dFdx(vT))-h,hy=relief(vL+dFdy(vL),vP+dy,vT+dFdy(vT))-h;vec3 r1=cross(dy,gn),r2=cross(gn,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);vec3 wn=normalize(abs(det)*gn-gr);normal=normalize((viewMatrix*vec4(wn,0.)).xyz)*(gl_FrontFacing?1.:-1.);}` : ''}`)
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(!(dot(gl_FragColor.rgb,vec3(1.))<60.))gl_FragColor.rgb=diffuseColor.rgb*.4;') // a sliver of a triangle can divide by zero
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{float sh=shade(vP,normalize(vG)),dn=${room};if(dn>0.){vec3 gn=normalize(vG);float cv=cave(vP)*step(vP.y,-3.2);sh*=mix(1.,1.-cv*(${o.room ? '.81' : '.62'}+.10*gn.y),dn);reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(2.5));reflectedLight.indirectSpecular*=mix(1.,1.-.8*cv,dn);
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{float sh=shade(vP,normalize(vG)),dn=${room};if(dn>0.){vec3 gn=normalize(vG);float cv=cave(vP)*step(vP.y,-3.2);sh*=mix(1.,1.-cv*(${o.room ? '.81' : '.52'}+.10*gn.y),dn);reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(2.5));reflectedLight.indirectSpecular*=mix(1.,1.-.8*cv,dn);
 vec3 G=vec3(${GLOW})-vP;float g2=dot(G,G);reflectedLight.directDiffuse+=dn*cv*vec3(1.,.36,.08)*260.*max(0.,.35+.65*dot(gn,G)/sqrt(g2))*step(vP.x,64.3)/(g2+60.)*diffuseColor.rgb;}reflectedLight.indirectDiffuse*=sh;reflectedLight.indirectSpecular*=mix(sh,1.,.25);reflectedLight.directDiffuse*=mix(1.,sh,.35);
 if(uLamp.w>.001){vec3 L=uLamp.xyz-vP;float d2=dot(L,L);L/=sqrt(d2);reflectedLight.directDiffuse+=uLamp.w*vec3(1.,.70,.40)*smoothstep(.70,.93,dot(-L,uLampD))*max(0.,dot(inverseTransformDirection(normal,viewMatrix),L))/d2*sh*diffuseColor.rgb;}
 #ifdef USE_CLEARCOAT
@@ -89,15 +89,15 @@ export function makeLight(scene, renderer) {
 
 export class Lens {
   constructor() {
-    this.cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new Scene(); this.u = { t: { value: null }, z: { value: null }, px: { value: new Vector2() }, nf: { value: new Vector2(0.6, 700) }, focus: { value: 24 }, blur: { value: 1 }, time: { value: 0 } };
+    this.cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new Scene(); this.u = { t: { value: null }, z: { value: null }, px: { value: new Vector2() }, nf: { value: new Vector2(0.6, 700) }, focus: { value: 24 }, blur: { value: 1 }, time: { value: 0 }, gain: { value: 0.86 }, taps: { value: PHONE ? 20 : 34 } }; this.taps = this.u.taps.value;
     this.mat = new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.u, defines: { TAPS: PHONE ? 20 : 34 }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: /* glsl */`
-varying vec2 v;uniform sampler2D t,z;uniform vec2 px,nf;uniform float focus,blur,time;
+varying vec2 v;uniform sampler2D t,z;uniform vec2 px,nf;uniform float focus,blur,time,gain,taps;
 float dist(vec2 u){float d=texture2D(z,u).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
 float coc(float d){float s=d-focus;return s>0.?blur*clamp((s-7.)/(d*.9+14.),0.,1.):blur*.8*clamp((-s-focus*.34)/(d+2.),0.,.7);}
 void main(){float d=dist(v),c=coc(d);vec3 s=min(texture2D(t,v).rgb,vec3(12.));float w=1.;
 float R=max(c,.35*blur*step(.001,blur))*.021;float a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*.9;
-if(blur>0.)for(int i=0;i<TAPS;i++){float r=sqrt((float(i)+.5)/float(TAPS));a+=2.39996;vec2 u=v+vec2(cos(a),sin(a))*r*R*px;float e=dist(u),k=coc(e);if(e>d)k=min(k,c*1.15);float m=smoothstep(r*R-.0011,r*R+.0004,k*.021);s+=min(texture2D(t,u).rgb,vec3(12.))*m;w+=m;}
-s/=w;s*=.86;
+if(blur>0.)for(int i=0;i<TAPS;i++){if(float(i)>=taps)break;float r=sqrt((float(i)+.5)/taps);a+=2.39996;vec2 u=v+vec2(cos(a),sin(a))*r*R*px;float e=dist(u),k=coc(e);if(e>d)k=min(k,c*1.15);float m=smoothstep(r*R-.0011,r*R+.0004,k*.021);s+=min(texture2D(t,u).rgb,vec3(12.))*m;w+=m;}
+s/=w;s*=gain;
 s=(s*(2.51*s+.03))/(s*(2.43*s+.59)+.14);s=clamp(s,0.,1.);
 s=mix(vec3(dot(s,vec3(.3,.59,.11))),s,1.09);vec2 q=v-.5;s*=1.-dot(q,q)*.42;
 s=mix(s*12.92,1.055*pow(s,vec3(1./2.4))-.055,step(.0031308,s));s+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(41.7,289.1)))*45758.5)-.5)*.012;gl_FragColor=vec4(s,1.);}` });
