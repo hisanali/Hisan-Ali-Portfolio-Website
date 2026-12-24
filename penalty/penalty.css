@@ -40,3 +40,8 @@ fieldset label{position:relative;cursor:pointer}fieldset input{position:absolute
 @media (max-height:480px){#menu h1{font-size:min(23vh,14vw)}#menu p{margin:8px 0 10px;font-size:15px}fieldset{margin-bottom:10px}#menu{padding-bottom:var(--b)}#menu footer{margin-top:6px}.go,.plain{min-height:48px;font-size:26px}.plain{font-size:15px}#kick{width:88px;height:88px}#hint{font-size:13px;max-width:56vw}#call{top:10%}[data-turn=shoot] #call.soft{bottom:58px}#hold h2{font-size:44px;margin-bottom:8px}.tick{margin-bottom:8px}#hold dl{font-size:13px;margin-bottom:10px}#load{margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){#call.on b{animation:none}#pitch,#call{transition:none}}
 @media (orientation:landscape){[data-turn=keep] #call:not(.soft){top:3%;display:flex;justify-content:center;align-items:flex-end;gap:16px}[data-turn=keep] #call:not(.soft) b{font-size:clamp(44px,14vh,120px)}[data-turn=keep] #call:not(.soft) span{margin:0 0 4px}}
+/* the site's cookie choice: beside the menu, never on it, and out of the way during a match */
+body:not([data-state=menu])>.journey-privacy{display:none}
+body>.journey-privacy{inset:auto var(--r) var(--b) auto;width:min(340px,calc(100vw - 32px));max-width:none;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}body>.journey-privacy>*{pointer-events:auto}
+body>.journey-privacy .jp-panel{width:100%;margin:0;box-sizing:border-box;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px}body>.journey-privacy:has(.jp-panel:not([hidden])) .jp-open{display:none}
+@media (orientation:portrait) and (max-width:900px){body>.journey-privacy{width:calc(100vw - var(--l) - var(--r))}body:has(.jp-panel:not([hidden])) #menu{padding-bottom:calc(var(--b) + 216px)}}
