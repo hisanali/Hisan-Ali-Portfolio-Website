@@ -64,7 +64,7 @@ export class Survival extends Mode {
   climbing(dt, input, camYaw) {
     const p = this.python, was = this.tree, centre = () => { const h = p.here, k = p.girth * PRESS; return [p.pos.x + h[1] * k, h[0] + h[2] * k, p.pos.z + h[3] * k]; }, up = () => [p.here[1], p.here[2], p.here[3]], way = () => { const f = p.way3; return [f.x, f.y, f.z]; }; let a = this.aloft;
     if (!a) {
-      this.tree = null; for (const q of this.terrain.perches) { const d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z); if (d < 5.4 && d > q.o.r * 1.4) this.tree = q; } if (this.tree && !was) this.tell('tree', 'near'); if (!this.tree || !input.dive || this.strike || p.climbing || p.slack > .3) return false;
+      this.tree = null; for (const q of this.terrain.perches) { const d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z); if (d < 5.4 && d > q.o.r * 1.4) this.tree = q; } if (this.tree && !was && !p.moult.off) this.tell('tree', 'near'); if (!this.tree || !input.dive || p.moult.off || this.strike || p.climbing || p.slack > .3) return false;
       const T = this.terrain, c = p.c, floors = (x, z) => { let h = 0; for (let i = 24; i <= p.rings; i += 5) { const dx = c[i * 3] - x, dz = c[i * 3 + 2] - z, w = p.r[i] + p.girth; if (dx < w && dx > -w && dx * dx + dz * dz < w * w) h = Math.max(h, (c[i * 3 + 1] + p.r[i] - T.height(x, z)) * Math.sqrt(1 - (dx * dx + dz * dz) / (w * w))); } return h; };
       const R = this.tree.up([p.pos.x, T.height(p.pos.x, p.pos.z) + p.girth * PRESS, p.pos.z], p.heading, p.girth, floors); if (!R) { this.tell('tree', 'blocked'); return false; } p.ride(R, 1); a = this.aloft = { q: this.tree, phase: 'up', push: 0 }; this.climbs = (this.climbs || 0) + 1; this.coiling = this.idle = 0; p.liftTo = p.mouthTo = 0; this.tell('tree', 'up');
     }
@@ -79,6 +79,13 @@ export class Survival extends Mode {
     else if (a.phase === 'back') { a.t += dt; p.mouthTo = a.hit && a.t < .8 ? .2 * (1 + Math.sin(a.t * 22)) : 0; if (a.t > .25) { p.speed = damp(p.speed, 2.2, 3, dt); p.glide(-Math.min(p.speed, .3 + r.u * 2) * dt, dt); if (r.u < .004) { p.glide(-1, dt); p.speed = 0; a.phase = 'rest'; a.t = 0; this.cool = .3; } } }
     else { p.speed = damp(p.speed, 2.9, 3, dt); if (p.glide(p.speed * dt, dt)) { p.land(); this.aloft = null; p.hang = 0; this.want = p.heading; } }
     return true;
+  }
+  // Every so often it outgrows its skin: the colours dull, the eyes cloud, and it has to rub the old layer loose on something rough and crawl out of it.
+  shedding(dt) {
+    const p = this.python, m = p.moult, said = p.shed; p.shed = '';
+    if (!m.phase || m.phase === 'left') { if (p.grown >= (this.outgrown ||= 14.5) && !this.aloft && !m.fresh) { this.outgrown = p.grown + 9; m.ripen(); } }
+    else if (m.phase === 'dull' && m.dull >= .7 && !p.climbing && !this.strike && p.sunk < .05 && p.speed > 1) { const s = p.snout, near = Math.min(this.terrain.still(s.x, s.z), this.terrain.still(p.pos.x, p.pos.z) - .25); if (near < p.girth + .4 || m.wait > 45) { m.begin(); this.tell('shed', 'off'); } }
+    if (said === 'ripe') this.tell('shed', 'ripe'); else if (said === 'done') { this.score += 40; this.energy = Math.min(100, this.energy + 20); this.shed = (this.shed || 0) + 1; this.tell('score'); this.tell('shed', 'done'); }
   }
   below() { const p = this.python; let best = null, score = 5.2; for (const q of this.prey) { const d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z), off = Math.abs(wrap(Math.atan2(q.z - p.pos.z, q.x - p.pos.x) - p.headYaw)); if (!q.gone && off < 1.25 && d > 1 && d + off < score) { score = d + off; best = q; } } return best; }
   target() { const p = this.python, s = p.snout; let best = null, score = 1e9; for (const q of p.sunk > .4 ? this.shoal.fish : this.prey) { if (q.gone) continue; const d = Math.hypot(q.x - s.x, q.z - s.z), off = Math.abs(wrap(Math.atan2(q.z - p.pos.z, q.x - p.pos.x) - p.headYaw)); if (d > REACH + 1.4 || off > .75) continue; if (d + off * 4 < score) { score = d + off * 4; best = q; } } return best; }
@@ -117,7 +124,7 @@ export class Survival extends Mode {
       else { p.steer(dt, { want: null, speed: 0, accel: 2.4, sway: .5, solid: true }); const t = this.target(); p.lookAt = t; p.liftTo = this.idle > 1.2 ? .55 : .12; }
     }
     if (!this.strike) p.slack = p.slack < .01 ? 0 : damp(p.slack, 0, 9, dt);
-    p.update(dt); const s = p.snout; this.cover = Math.max(this.terrain.coverAt(p.pos.x, p.pos.z), this.submerged, p.high * smooth(1, 2.4, p.y[0] - this.terrain.height(p.pos.x, p.pos.z)));
+    p.update(dt); this.shedding(dt); const s = p.snout; this.cover = Math.max(this.terrain.coverAt(p.pos.x, p.pos.z), this.submerged, p.high * smooth(1, 2.4, p.y[0] - this.terrain.height(p.pos.x, p.pos.z)));
     for (const q of [...this.prey]) if (!this.strike && !aloft && Math.hypot(q.x - s.x, q.z - s.z) < .62 + p.girth * .5) this.feed(q);
     if (!this.strike && p.sunk > .4) for (const q of this.shoal.fish) if (!q.gone && Math.hypot(q.x - s.x, q.z - s.z) < .34 + p.girth * .4 && Math.abs(q.y - p.y[0]) < .6) this.feed(q);
     const threat = { x: p.pos.x, y: p.y[0], z: p.pos.z, noise: (.16 + clamp(p.speed / 4.7, 0, 1) * .5 + smooth(5, 8.5, p.speed) * 1.15 + (this.strike?.phase === 'launch' ? .4 : 0)) * (1 - this.cover * .5) * (1 - .85 * p.high) }; const lure = this.aloft?.phase === 'rest' ? { x: p.pos.x, z: p.pos.z } : null;

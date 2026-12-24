@@ -20,7 +20,7 @@ export class Hud {
           <button type="button" data-act="classic"><strong>Classic</strong><span>Eat, grow, and keep clear of your tail.</span><small><span>Best</span> <b data-best="classic">0</b></small></button>
           <button type="button" data-act="survival"><strong>Survival</strong><span>Stalk, strike, and hide from the hawk.</span><small><span>Best</span> <b data-best="survival">0</b></small></button>
         </div>
-        <ul class="wild-keys"><li><kbd>WASD</kbd><span>Move</span></li><li><kbd>Shift</kbd><span>Sprint</span></li><li><kbd>Space</kbd><span>Strike</span></li><li><kbd>E</kbd><span>Dive or climb</span></li><li><kbd>C</kbd><span>Camera</span></li><li><kbd>P</kbd><span>Pause</span></li></ul>
+        <ul class="wild-keys"><li><kbd>WASD</kbd><span>Move</span></li><li><kbd>Shift</kbd><span>Sprint</span></li><li><kbd>Space</kbd><span>Strike</span></li><li><kbd>E</kbd><span>Dive or climb</span></li><li><kbd>C</kbd><span>Camera</span></li><li><kbd>F</kbd><span>Photo</span></li><li><kbd>P</kbd><span>Pause</span></li></ul>
       </section>
       <div class="wild-hud" hidden>
         <div class="wild-score"><p><span>Score</span> <b data-score>0</b></p><p class="wild-best"><span>Best</span> <b data-top>0</b></p>
@@ -30,7 +30,8 @@ export class Hud {
       <div class="wild-tools"><button type="button" data-act="camera" aria-label="Change camera">${ICONS.camera}</button><button type="button" data-act="sound" aria-label="Sound" aria-pressed="true">${ICONS.sound}</button><button type="button" data-act="pause" aria-label="Pause">${ICONS.pause}</button></div>
       <div class="wild-touch" dir="ltr" hidden><div class="wild-stick"><i></i></div><div class="wild-actions"><button type="button" data-hold="dive" aria-label="Dive" aria-pressed="false"><span class="for-pool">${ICONS.dive}</span><span class="for-tree">${ICONS.climb}</span></button><button type="button" data-hold="sprint" aria-label="Sprint">${ICONS.sprint}</button><button type="button" data-hold="strike" aria-label="Strike">${ICONS.strike}</button></div></div>
       <section class="wild-panel" aria-live="polite" hidden><h4 data-head></h4><p class="wild-result"><span>Score</span> <b data-final>0</b></p><p class="wild-record" hidden>New best</p>
-        <div><button type="button" class="is-main" data-act="resume">Resume</button><button type="button" class="is-main" data-act="retry">Play again</button><button type="button" data-act="menu">Change mode</button></div></section>`;
+        <div><button type="button" class="is-main" data-act="resume">Resume</button><button type="button" class="is-main" data-act="retry">Play again</button><button type="button" data-act="photo">Take a photo</button><button type="button" data-act="menu">Change mode</button></div></section>
+      <section class="wild-photo" aria-label="Photo mode" hidden><p role="status" data-note></p><div><button type="button" data-act="back">Back</button><button type="button" class="is-main" data-act="snap">Save picture</button></div></section>`;
     this.q = (s) => root.querySelector(s); this.canvas = this.q('canvas'); this.alert = this.q('.wild-alert'); this.bar = this.q('.wild-hunger i'); this.point = this.q('.wild-point');
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); });
     // Browsers can drop the click that follows a tap made just after a two-finger touch, so a lifted finger presses the button itself.
@@ -39,9 +40,11 @@ export class Hud {
   progress(v) { this.q('.wild-load b').style.transform = `scaleX(${v})`; }
   fail() { this.q('.wild-load').classList.add('is-failed'); this.q('.wild-load p').textContent = 'The jungle could not load. Close the game and try again.'; }
   state(name, mode, touch) {
-    this.root.dataset.state = name; this.root.dataset.mode = mode || ''; this.q('.wild-load').hidden = name !== 'loading'; this.q('.wild-menu').hidden = name !== 'menu'; this.q('.wild-hud').hidden = !mode; this.q('.wild-panel').hidden = name !== 'paused' && name !== 'over';
-    this.q('.wild-touch').hidden = !(touch && name === 'playing'); this.q('[data-act="pause"]').hidden = name !== 'playing'; this.q('[data-act="camera"]').hidden = name !== 'playing'; this.q('.wild-tools').hidden = name === 'loading';
+    this.root.dataset.state = name; this.root.dataset.mode = mode || ''; this.q('.wild-load').hidden = name !== 'loading'; this.q('.wild-menu').hidden = name !== 'menu'; this.q('.wild-hud').hidden = !mode; this.q('.wild-panel').hidden = name !== 'paused' && name !== 'over'; this.q('.wild-photo').hidden = name !== 'photo'; if (name === 'photo') { this.q('.wild-hud').hidden = true; this.note(this.coarse ? 'Drag to look around, pinch to zoom' : 'Drag to look around, scroll to zoom', 0); }
+    this.q('.wild-touch').hidden = !(touch && name === 'playing'); this.q('[data-act="pause"]').hidden = name !== 'playing'; this.q('[data-act="camera"]').hidden = name !== 'playing'; this.q('.wild-tools').hidden = name === 'loading' || name === 'photo';
   }
+  note(text, seconds = 2.6) { clearTimeout(this.noted); const n = this.q('[data-note]'), hint = this.coarse ? 'Drag to look around, pinch to zoom' : 'Drag to look around, scroll to zoom'; n.textContent = text; if (seconds) this.noted = setTimeout(() => { n.textContent = hint; }, seconds * 1000); }
+  get coarse() { return matchMedia('(pointer: coarse)').matches; }
   best(scores) { for (const k of ['classic', 'survival']) this.q(`[data-best="${k}"]`).textContent = scores[k]; }
   score(v, best) { this.q('[data-score]').textContent = v; this.q('[data-top]').textContent = Math.max(v, best); }
   energy(v) { v = Math.round(v); if (v === this.shown) return; this.shown = v; this.bar.style.transform = `scaleX(${v / 100})`; this.bar.parentNode.setAttribute('aria-valuenow', v); this.bar.parentNode.classList.toggle('is-low', v < 26); }
@@ -49,7 +52,7 @@ export class Hud {
   say(text, tone = '', seconds = 0) { clearTimeout(this.timer); if (text && this.said !== text) { this.said = text; this.q('[data-alert]').textContent = text; } this.alert.dataset.tone = tone; this.alert.classList.toggle('is-on', !!text); if (seconds) this.timer = setTimeout(() => this.say(''), seconds * 1000); }
   clock(v) { const c = this.q('.wild-clock'); c.hidden = v == null; if (v != null) c.style.transform = `scaleX(${v})`; }
   aim(angle) { this.point.hidden = angle == null; if (angle != null) this.point.style.transform = `rotate(${angle}rad)`; }
-  panel(head, { score, record, over }) { this.q('[data-head]').textContent = head; this.q('[data-final]').textContent = score; this.q('.wild-record').hidden = !record; this.q('[data-act="resume"]').hidden = over; this.q('[data-act="retry"]').textContent = over ? 'Play again' : 'Restart'; this.q('[data-act="retry"]').classList.toggle('is-main', over); }
+  panel(head, { score, record, over }) { this.q('[data-head]').textContent = head; this.q('[data-final]').textContent = score; this.q('.wild-record').hidden = !record; this.q('[data-act="resume"]').hidden = over; this.q('[data-act="photo"]').hidden = !!over; this.q('[data-act="retry"]').textContent = over ? 'Play again' : 'Restart'; this.q('[data-act="retry"]').classList.toggle('is-main', over); }
   sound(on) { this.q('[data-act="sound"]').setAttribute('aria-pressed', on); }
 }
 
@@ -61,8 +64,9 @@ export class Controls {
     window.addEventListener('keydown', (e) => {
       const state = active(); if (!state || e.metaKey || e.ctrlKey || e.altKey) return; const dir = move[e.code], playing = state === 'playing';
       if (playing && (dir || e.code === 'Space' || e.code === 'KeyE' || e.key === 'Shift')) { e.preventDefault(); e.stopPropagation(); if (dir) { this.keys.add(dir); this.tapped.add(dir); } else if (e.key === 'Shift') this.held.shift = true; else if (!e.repeat) this[e.code === 'KeyE' ? 'dive' : 'strike'] = true; return; }
+      if (state === 'photo') { if (e.code === 'Escape' || e.code === 'KeyF') { if (!e.repeat) act('back'); } else if (/^(Arrow|Equal|Minus|NumpadAdd|NumpadSub)/.test(e.code)) act(`look:${e.code}`); else if (dir) { /* held still */ } else return; e.preventDefault(); e.stopPropagation(); return; }
       if (dir && e.code.startsWith('Arrow')) { e.preventDefault(); e.stopPropagation(); if (!playing) this.browse(dir); return; }
-      if (e.repeat) return; if (e.code === 'KeyC' && playing) act('camera'); else if (e.code === 'KeyP') act(playing ? 'pause' : 'resume'); else if (e.code === 'KeyR' && state !== 'menu') act('retry'); else if (e.code === 'KeyM') act('sound'); else return; e.preventDefault(); e.stopPropagation();
+      if (e.repeat) return; if (e.code === 'KeyC' && playing) act('camera'); else if (e.code === 'KeyF' && (playing || state === 'paused')) act('photo'); else if (e.code === 'KeyP') act(playing ? 'pause' : 'resume'); else if (e.code === 'KeyR' && state !== 'menu') act('retry'); else if (e.code === 'KeyM') act('sound'); else return; e.preventDefault(); e.stopPropagation();
     }, true);
     window.addEventListener('keyup', (e) => { if (move[e.code]) this.keys.delete(move[e.code]); if (e.key === 'Shift') this.held.shift = false; if (e.code === 'Space' && active() === 'playing') e.preventDefault(); }, true);
     window.addEventListener('blur', () => this.clear());

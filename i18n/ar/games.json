@@ -463,5 +463,17 @@
  "Tap the tree button to climb": "اضغط زر الشجرة للتسلق",
  "Press E to climb": "اضغط E للتسلق",
  "Hidden. Strike prey passing below": "أنت مختبئ. انقضّ على ما يمرّ تحتك",
- "No room to climb from here": "لا مساحة للتسلق من هنا"
+ "No room to climb from here": "لا مساحة للتسلق من هنا",
+ "Photo": "صورة",
+ "Take a photo": "التقط صورة",
+ "Photo mode": "وضع التصوير",
+ "Back": "رجوع",
+ "Save picture": "حفظ الصورة",
+ "Drag to look around, pinch to zoom": "اسحب للنظر حولك، وقرّب بإصبعين",
+ "Drag to look around, scroll to zoom": "اسحب للنظر حولك، ومرّر للتقريب",
+ "Picture saved": "تم حفظ الصورة",
+ "The picture could not be saved": "تعذّر حفظ الصورة",
+ "Your skin is loose. Rub past a rock or tree": "جلدك صار رخوًا. احتكّ بصخرة أو شجرة",
+ "Keep crawling out of the old skin": "واصل الزحف خارج الجلد القديم",
+ "Fresh skin. 40 points and energy": "جلد جديد. 40 نقطة وطاقة"
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { woundHead, wounds } from './blood.js';
+import { Moult, moult, moultHead } from './moult.js';
 import { jungle, shared } from './shading.js';
 import { PRESS, STEP } from './climb.js';
 import { WATER } from './terrain.js';
@@ -84,14 +85,14 @@ function headShell(upper, tex) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aTint', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('aDim', new THREE.Float32BufferAttribute(dim, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
   // The jaws bend open from the throat instead of hinging, so the skin at the back of the head never parts from the neck.
   const bend = (v, o) => `{ float a = uJaw * smoothstep(.02, .48, position.z), c = cos(a), s = sin(a); ${v} = vec3(${v}.x, c * ${v}.y - s * (${v}.z - ${o}), s * ${v}.y + c * (${v}.z - ${o}) + ${o}); }`;
-  const hinge = { uniforms: { uJaw: jaw, uScale: { value: tex.shade }, uLen: headSize, uWet: wetSkin }, vertexNormal: bend('objectNormal', '0.') };
+  const hinge = { uniforms: { uJaw: jaw, uScale: { value: tex.shade }, uLen: headSize, uWet: wetSkin, ...moult }, vertexNormal: bend('objectNormal', '0.') };
   const mat = jungle(new THREE.MeshStandardMaterial({ normalMap: tex.normal, normalScale: new THREE.Vector2(.72, .72), roughness: .4, side: THREE.DoubleSide }), {
     ...hinge, tag: 'head', vertexHead: 'uniform float uJaw, uLen; attribute vec4 aTint; attribute float aDim; varying vec4 vTint; varying float vDim;',
     vertex: `${bend('transformed', '.12')} vTint = aTint; vDim = aDim;\n#ifdef USE_NORMALMAP\nvNormalMapUv = vec2(uv.x, -(uv.y + .32 * uv.y * max(0., uv.y)) * uLen / .62);\n#endif`,
-    fragmentHead: `uniform float uWet; uniform sampler2D uScale; varying vec4 vTint; varying float vDim;\n${skinCode}`,
+    fragmentHead: `uniform float uWet; uniform sampler2D uScale; varying vec4 vTint; varying float vDim;\n${skinCode}\n${moultHead}`,
     color: /* glsl */`{ vec4 hk = texture2D(uScale, vNormalMapUv); vec3 skin = jSkin(abs(mod(vNormalMapUv.x, 5.) - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv);
-      vec3 tint = vTint.rgb * mix(.42, 1.1, smoothstep(0., .8, hk.r)) * (.82 + .36 * hk.g); diffuseColor.rgb = mix(skin, tint, vTint.a) * vDim; if (!gl_FrontFacing) diffuseColor.rgb = vec3(.42, .13, .12); }`,
-    rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet);' });
+      vec3 tint = vTint.rgb * mix(.42, 1.1, smoothstep(0., .8, hk.r)) * (.82 + .36 * hk.g); diffuseColor.rgb = jMoult(mix(skin, tint, vTint.a), vNormalMapUv.y * .62, vNormalMapUv, hk) * vDim; if (!gl_FrontFacing) diffuseColor.rgb = vec3(.42, .13, .12); }`,
+    rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet) * (1. - .22 * uMoult.z); roughnessFactor = mix(roughnessFactor, .78, mOld);' });
   const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.customDepthMaterial = mat.userData.depth; mesh.userData.jaw = jaw;
   // Mouth lining
   const lp = [], li = [];
@@ -107,12 +108,12 @@ function headShell(upper, tex) {
 
 function eyeMesh(side) {
   const m = jungle(new THREE.MeshStandardMaterial({ roughness: .06, metalness: 0, envMapIntensity: 1.6 }), {
-    tag: 'eye', vertexHead: 'varying vec3 vEye;', vertex: 'vEye = normalize(position);', fragmentHead: 'varying vec3 vEye;',
+    tag: 'eye', uniforms: moult, vertexHead: 'varying vec3 vEye;', vertex: 'vEye = normalize(position);', fragmentHead: 'varying vec3 vEye; uniform vec4 uMoult;',
     color: /* glsl */`{ vec3 e = normalize(vEye); float r = length(e.xy) , a = atan(e.y, e.x);
       float slit = smoothstep(.020, .055, abs(e.x) - .075 * (1. - smoothstep(.1, .62, abs(e.y))));
       float fiber = .75 + .25 * sin(a * 34. + sin(a * 9.) * 3.);
       vec3 iris = mix(vec3(.72, .60, .22), vec3(.35, .34, .10), smoothstep(.2, .72, r)) * fiber;
-      diffuseColor.rgb = mix(vec3(.004), iris, slit); float rim = clamp(smoothstep(.60, .70, r) + step(e.z, 0.), 0., 1.), lid = clamp(smoothstep(.76, .86, r) + step(e.z, 0.), 0., 1.); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(.012, .02, .006), rim), vec3(.07, .24, .03), lid); }` });
+      diffuseColor.rgb = mix(mix(vec3(.004), iris, slit), vec3(.30, .37, .42) * (.9 + .1 * slit), uMoult.w * .86); float rim = clamp(smoothstep(.60, .70, r) + step(e.z, 0.), 0., 1.), lid = clamp(smoothstep(.76, .86, r) + step(e.z, 0.), 0., 1.); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(.012, .02, .006), rim), mix(vec3(.07, .24, .03), vec3(.13, .16, .10), uMoult.w), lid); }` });
   const o = new THREE.Mesh(new THREE.SphereGeometry(.058, 24, 18), m); o.position.set(side * .200, .122, .640); o.rotation.set(-.14, side * 1.18, 0, 'YXZ');
   return o;
 }
@@ -123,7 +124,7 @@ export class Python {
     this.px = new Float32Array(CAP); this.pz = new Float32Array(CAP); this.p3 = new Float32Array(CAP * 6); this.here = new Float32Array(6); this.high = 0; this.at = 0; this.rem = 0;
     this.pos = { x: 0, z: 0 }; this.heading = 0; this.travel = 0; this.phase = 0; this.speed = 0; this.odometer = 0; this.time = 0;
     this.length = this.grown = 9; this.bulges = []; this.slack = 0; this.drag = 0; this.mouth = 0; this.mouthTo = 0; this.lift = 0; this.liftTo = 0; this.tongue = 0; this.nextTongue = 1; this.headYaw = 0; this.pitch = 0; this.stretch = 1; this.spin = 0; this.lookAt = null; this.dead = 0; this.overlap = true;
-    this.textures = scaleTextures(); this.build(300);
+    this.textures = scaleTextures(); this.build(300); this.moult = new Moult(this);
   }
 
   build(rings) {
@@ -138,11 +139,11 @@ export class Python {
       const [x, y] = point(f), a = point(f - .02), b = point(f + .02), nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1; const s = (nx * x + ny * y) < 0 ? -1 : 1; return { x, y, nx: nx / l * s, ny: ny / l * s };
     });
     if (!this.material) this.material = jungle(new THREE.MeshStandardMaterial({ normalMap: this.textures.normal, normalScale: new THREE.Vector2(.72, .72), roughness: .4 }), {
-      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin, uSunk: this.steady = { value: 0 }, ...wounds }, vertexHead: 'uniform float uSunk; attribute float aTouch; varying float vTouch;', fragmentHead: `varying float vTouch; uniform float uWet; uniform sampler2D uScale;\n${skinCode}\n${woundHead}`,
+      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin, uSunk: this.steady = { value: 0 }, ...wounds, ...moult }, vertexHead: 'uniform float uSunk; attribute float aTouch; varying float vTouch;', fragmentHead: `varying float vTouch; uniform float uWet; uniform sampler2D uScale;\n${skinCode}\n${moultHead}\n${woundHead}`,
       // Below the surface the body looks bent and unsteady, as things in moving water do.
       vertex: `vTouch = aTouch; { float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10 * (1. - uSunk); }`,
-      color: 'diffuseColor.rgb = jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv); diffuseColor.rgb = jWounds(diffuseColor.rgb, vNormalMapUv.x, vNormalMapUv.y * .62) * (1. - .82 * vTouch * vTouch);', normal: '#include <normal_fragment_maps>\nif (wUp != 0.) normal = wBump(normal, wUp);',
-      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet); roughnessFactor = mix(roughnessFactor, .9, vTouch); roughnessFactor = mix(roughnessFactor, .16, wGloss * .8);' });
+      color: 'diffuseColor.rgb = jMoult(jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv), vNormalMapUv.y * .62, vNormalMapUv, texture2D(uScale, vNormalMapUv)); diffuseColor.rgb = jWounds(diffuseColor.rgb, vNormalMapUv.x, vNormalMapUv.y * .62) * (1. - .82 * vTouch * vTouch);', normal: '#include <normal_fragment_maps>\nif (wUp != 0.) normal = wBump(normal, wUp);',
+      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet) * (1. - .22 * uMoult.z); roughnessFactor = mix(roughnessFactor, .78, mOld); roughnessFactor = mix(roughnessFactor, .9, vTouch); roughnessFactor = mix(roughnessFactor, .16, wGloss * .8);' });
     this.mesh = new THREE.Mesh(g, this.material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     // Soft contact shadow pressed into the leaf litter under the body.
     const s = new THREE.BufferGeometry(), si = []; s.setAttribute('position', dyn((N + 1) * 5, 3)); s.setAttribute('color', dyn((N + 1) * 5, 4));
@@ -173,7 +174,7 @@ export class Python {
     // Lay the waiting body out in the S-curves it would have left behind it.
     let h = heading, px = x, pz = z;
     for (let i = 0; i < CAP; i++) { const k = (CAP - i) % CAP; this.px[k] = px; this.pz[k] = pz; h = heading + Math.sin(-i * STEP * TAU / 7.4) * .62 * smooth(0, 2, i * STEP); px -= Math.cos(h) * STEP; pz -= Math.sin(h) * STEP; }
-    this.trail.clear();
+    this.trail.clear(); this.moult.reset();
   }
 
   get girth() { return .37 + .25 * (1 - Math.exp(-Math.max(0, this.length - 8) / 26)); }
@@ -306,7 +307,7 @@ export class Python {
     // While striking, the coils stay anchored: the neck pays out first and the body is drawn up afterwards.
     this.stretch = damp(this.stretch, 1, 4.5, dt);
     if (!this.high && this.speed + this.slack > .01 && this.headSpace(this.headYaw) < -.04) this.back(dt * 2.2);
-    this.dive(dt); this.shape(dt); this.pose(dt); this.skin(); this.flick(dt);
+    this.dive(dt); this.shape(dt); this.pose(dt); this.skin(); this.flick(dt); this.shed = this.moult.update(dt) || this.shed;
     const p = {}; for (let s = 0; s < this.length; s += .7) { this.path3(s, p); if (p.on > .5 && p.y > this.terrain.height(p.x, p.z) + .4) continue; this.trail.press(p.x, p.z, this.radius(s) + .75, clamp(this.radius(s) * 2.2)); }
   }
 

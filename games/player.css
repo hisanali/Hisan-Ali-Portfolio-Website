@@ -823,6 +823,14 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-panel > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
 .wild-panel button { min-height: 48px; padding: 0 22px; color: inherit; font-size: 15px; font-weight: 600; border: 1px solid rgba(244,243,230,.36); border-radius: 12px; background: rgba(6,13,7,.6); }
 .wild-panel button:hover { background: rgba(6,13,7,.92); }
+.wild-photo { position: absolute; inset-inline: 0; bottom: 0; display: grid; justify-items: center; gap: 12px; padding: 16px 16px max(20px, env(safe-area-inset-bottom)); pointer-events: none; }
+.game-stage:has(.game-panel.is-wild:not([hidden]) > .wild[data-state="photo"]) .player-bar { visibility: hidden; }
+.wild-photo p { margin: 0; padding: 8px 14px; font-size: 14px; border-radius: 10px; background: rgba(6,13,7,.6); }
+.wild-photo > div { display: flex; gap: 10px; pointer-events: auto; }
+.wild-photo button { min-height: 48px; padding: 0 22px; color: #f4f3e6; font-size: 15px; font-weight: 600; border: 1px solid rgba(244,243,230,.36); border-radius: 12px; background: rgba(6,13,7,.72); }
+.wild-photo button.is-main { color: #101a0c; border-color: #a8d64a; background: #a8d64a; }
+.wild[data-state="photo"] .wild-view { cursor: grab; }
+.wild[data-state="photo"] .wild-view:active { cursor: grabbing; }
 .wild-panel button.is-main { color: #101a0c; border-color: #a8d64a; background: #a8d64a; }
 @media (max-width: 760px) {
   .game-stage:has(.game-panel:is(.is-wild, .is-wild-loading):not([hidden])) .player-bar { top: 12px; right: 12px; left: 12px; }

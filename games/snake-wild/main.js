@@ -5,6 +5,7 @@ import { ARENA, POOL, WATER, poolDistance, streamX } from './terrain.js';
 import { Attract, Classic, Survival } from './modes.js';
 import { Controls, Hud } from './hud.js';
 import { Sound } from './audio.js';
+import { Photo } from './photo.js';
 import { clamp, damp, lerp, smooth, wrap } from './util.js';
 
 const REASONS = { edge: 'You left the clearing', tail: 'You ran into your own tail', hunger: 'You went hungry', hawk: 'The hawk caught you', crocodile: 'The crocodile caught you' };
@@ -15,7 +16,7 @@ export class Game {
     this.visible = visible; this.onScore = onScore; this.debug = debug; this.state = 'loading'; this.base = base; this.look = { classic: 0, survival: 0 };
     this.scores = { classic: +memory.get('best-classic', 0), survival: +memory.get('best-survival', 0) }; this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; this.sky = +memory.get('sky', 0) || 0;
     this.hud = new Hud(root, (a) => this.act(a)); this.hud.state('loading'); this.sound = new Sound(base); this.sound.on = memory.get('sound', '1') === '1'; this.hud.sound(this.sound.on);
-    this.controls = new Controls(this.hud, () => (this.visible() ? this.state : ''), (a) => this.act(a));
+    this.controls = new Controls(this.hud, () => (this.visible() ? this.state : ''), (a) => this.act(a)); this.photo = new Photo(this);
     const coarse = matchMedia('(pointer: coarse)').matches, wanted = new URLSearchParams(location.search).get('snaketier'); let tier = wanted ?? memory.get('tier', coarse || (navigator.deviceMemory || 8) <= 4 ? 1 : 2);
     this.world = new World(this.hud.canvas, clamp(+tier || 0, 0, 2)); this.fixed = wanted != null; this.eye = new THREE.Vector3(0, 4, 8); this.aim = new THREE.Vector3(); this.yaw = 0; this.frames = [];
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.hold(); }); window.addEventListener('games:pause', () => this.hold());
@@ -28,14 +29,14 @@ export class Game {
       await this.world.renderer.compileAsync(this.world.scene, this.world.camera); this.hud.progress(1); this.state = 'menu'; this.hud.best(this.scores); this.hud.state('menu'); this.last = performance.now(); if (!this.debug) requestAnimationFrame((t) => this.frame(t)); this.ready = true;
     } catch (error) { console.error(error); this.hud.fail(); }
   }
-  fit() { const r = this.root.getBoundingClientRect(); if (r.width && this.world.air) { this.world.resize(r.width, r.height); this.frameArena(); } }
+  fit() { const r = this.root.getBoundingClientRect(); if (r.width && this.world.air) { this.world.resize(r.width, r.height); this.frameArena(); this.photo.dirty = true; } }
   // How far back the camera must be for the whole clearing to fit.
   frameArena() {
     const c = this.world.camera.clone(), corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(x * (ARENA.x + 1), .4, z * (ARENA.z + .9))); c.fov = 36; c.updateProjectionMatrix();
     for (let d = 26; d < 100; d += .5) { c.position.set(0, d * .972, d * .235); c.lookAt(0, 0, 0); c.updateMatrixWorld(); if (corners.every((p) => { const q = p.clone().project(c); return Math.abs(q.x) < .97 && q.y < .93 && q.y > -.97; })) { this.arenaDistance = d; return; } } this.arenaDistance = 100;
   }
   start(name) {
-    this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.hud.clock(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
+    this.photo.close(); this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.hud.clock(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
     this.mode = new Kind(this.world, this.sound, (what, detail) => this.hear(what, detail)); this.yaw = this.world.python.heading; this.cut = true; this.fell = 0;
     if (name !== 'attract') { const w = this.world.weather; if (this.opened) w.open(w.i + 1); this.opened = true; memory.set('sky', (w.i + 1) % 4); this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.pool('', 1); this.way = 0; this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
     if (name === 'survival' && !+memory.get('hid', 0)) this.hud.say('When a hawk circles, hide in tall ferns', '', 6); // until it has worked once
@@ -46,6 +47,10 @@ export class Game {
     else if (a === 'retry') { if (playing !== 'attract') { this.sound.start(); this.start(playing); } }
     else if (a === 'pause') this.hold();
     else if (a === 'resume') { if (this.state === 'paused') { this.state = 'playing'; this.hud.state('playing', playing, this.controls.touch); this.last = performance.now(); this.sound.start(); this.hud.canvas.focus({ preventScroll: true }); } }
+    else if (a === 'photo') { if (this.state === 'playing' && !this.mode.over) this.hold(); if (this.state !== 'paused') return; this.state = 'photo'; this.hud.state('photo', playing); this.photo.open(); this.photo.draw(); this.hud.q('[data-act="snap"]').focus({ preventScroll: true }); }
+    else if (a === 'back') { if (this.state !== 'photo') return; this.photo.close(); this.state = 'paused'; this.drawn = false; this.cut = true; this.film(.001); this.world.update(0, this.focus, this.span); this.world.render(); this.drawn = true; this.hud.state('paused', playing); this.hud.q('[data-act="photo"]').focus({ preventScroll: true }); }
+    else if (a === 'snap') { if (this.state !== 'photo' || this.snapping) return; this.snapping = true; this.photo.save().catch(() => false).then((ok) => { this.snapping = false; if (ok != null) this.hud.note(ok ? 'Picture saved' : 'The picture could not be saved'); }); }
+    else if (a.startsWith('look:')) this.photo.key(a.slice(5));
     else if (a === 'menu') { this.start('attract'); this.state = 'menu'; this.hud.best(this.scores); this.hud.state('menu'); this.hud.q('.wild-menu button').focus({ preventScroll: true }); }
     else if (a === 'camera') { this.look[playing] = (this.look[playing] + 1) % (playing === 'survival' ? 3 : 2); }
     else if (a === 'touch') this.hud.state(this.state, playing, true);
@@ -56,6 +61,7 @@ export class Game {
     const name = this.mode.name, h = this.hud;
     if (what === 'pool') { if (detail === 'near') { if (+memory.get('dived', 0) < 3) h.say(this.controls.touch ? 'Tap the wave button to dive' : 'Press E to dive', '', 5); } else if (detail === 'down') { memory.set('dived', +memory.get('dived', 0) + 1); h.say(''); } else if (detail === 'air') h.say('Come up for air', 'warn', 4); else h.say(''); }
     else if (what === 'tree') { const n = +memory.get('climbed', 0), t = this.controls.touch; if (detail === 'near') { if (n < 3) h.say(t ? 'Tap the tree button to climb' : 'Press E to climb', '', 5); } else if (detail === 'up') { memory.set('climbed', n + 1); h.say(''); } else if (detail === 'rest') { if (n < 5) h.say('Hidden. Strike prey passing below', '', 6); } else if (detail === 'blocked') h.say('No room to climb from here', '', 3); else h.say(''); }
+    else if (what === 'shed') h.say(detail === 'ripe' ? 'Your skin is loose. Rub past a rock or tree' : detail === 'off' ? 'Keep crawling out of the old skin' : 'Fresh skin. 40 points and energy', detail === 'done' ? 'safe' : '', detail === 'ripe' ? 7 : 4);
     else if (what === 'score') { h.score(this.mode.score, this.scores[name]); this.onScore(this.mode.score); }
     else if (what === 'hawk') { if (detail === 'warn') h.say('Hawk! Hide in the lit ferns', 'warn'); else if (detail === 'safe') { h.say('The hawk lost you', 'safe', 2.4); memory.set('hid', 1); } else if (detail === 'hit') h.say('Caught in the open. Hide in ferns next time', 'warn', 3.2); if (detail !== 'warn') { h.aim(null); h.clock(null); } }
     else if (what === 'croc') { if (detail === 'seen') { if (+memory.get('croc', 0) < 4) { memory.set('croc', +memory.get('croc', 0) + 1); h.say('A crocodile lives here. Watch for ripples', 'warn', 5); } } else if (detail === 'hiss') h.say('Keep clear of its jaws', 'warn', 3); else if (detail === 'bite') h.say('Bitten! Swim away', 'warn', 3); else if (detail === 'missed' || detail === 'lost') h.say('You got away', 'safe', 2.4); if (detail !== 'seen' && detail !== 'hiss' && detail !== 'warn') h.aim(null); }
@@ -63,12 +69,12 @@ export class Game {
   }
   // One simulation tick; also the entry point for the automated play tests.
   tick(dt, input) {
-    const m = this.mode; if (this.state === 'paused') return;
+    const m = this.mode; if (this.state === 'paused' || this.state === 'photo') return;
     if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); this.hud.pool(m.under ? 'under' : m.near ? 'near' : m.aloft ? (m.aloft.phase === 'down' ? '' : 'aloft') : m.tree && !this.world.python.climbing ? 'tree' : '', m.breath); const r = m.refuge(), p = this.world.python.pos;
       if (m.lurker.angry && !m.over) { const a = Math.atan2(p.z - POOL.z, p.x - POOL.x); this.hud.say('Crocodile! Get out of the water', 'warn'); this.hud.clock(null); this.hud.aim(a - this.yaw - Math.PI / 2); }
       else if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say(r.pool ? 'Hawk! Dive into the pool' : 'Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } }
       // Once a run, an arrow to the water, for anyone who has not been there yet.
-      else if (!m.dived && !m.aloft && !m.tree && !m.over && m.time > 9 && this.way < 8) { const far = Math.hypot(POOL.x - p.x, POOL.z - p.z) > 16; if (!this.way && far) this.hud.say('A clear pool is this way'); this.way = far ? this.way + dt : 99; this.hud.aim(this.way < 8 ? Math.atan2(POOL.z - p.z, POOL.x - p.x) - this.yaw - Math.PI / 2 : null); if (this.way >= 8) this.hud.say(''); } }
+      else if (!m.dived && this.world.python.moult.phase !== 'off' && !m.aloft && !m.tree && !m.over && m.time > 9 && this.way < 8) { const far = Math.hypot(POOL.x - p.x, POOL.z - p.z) > 16; if (!this.way && far) this.hud.say('A clear pool is this way'); this.way = far ? this.way + dt : 99; this.hud.aim(this.way < 8 ? Math.atan2(POOL.z - p.z, POOL.x - p.x) - this.yaw - Math.PI / 2 : null); if (this.way >= 8) this.hud.say(''); } }
     else m.step(dt, input);
     if (this.state === 'playing' && m.over && (this.fell -= dt) <= 0) { this.state = 'over'; this.hud.panel(REASONS[m.over], { score: m.score, record: this.record, over: true }); this.hud.state('over', m.name); this.hud.q('[data-act="retry"]').focus({ preventScroll: true }); }
   }
@@ -110,6 +116,7 @@ export class Game {
   }
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); const dt = Math.min(.05, (now - this.last) / 1000); const real = now - this.last; this.last = now; if (!this.visible() || document.hidden || this.lost) { if (this.state === 'playing') this.hold(); this.frames.length = 0; return; }
+    if (this.state === 'photo') { this.photo.draw(); return; }
     if (this.state === 'paused' && this.drawn) return; this.drawn = this.state === 'paused'; this.advance(dt, this.controls.read()); this.world.render(); this.pace(real);
   }
   // Step the quality down when frames run long; the choice is remembered for the next visit.
