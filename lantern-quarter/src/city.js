@@ -11,6 +11,7 @@ import { furnish, makeGlass, makeShops, ORDER, stockShops, TRADES } from './shop
 import { Boats } from './boats.js';
 import { buildBank, tieUp } from './bank.js';
 import { HOUSE } from './windows.js';
+import { buildDrowned } from './drowned.js';
 import { Rig } from './rig.js';
 import { buildPlaces, leafAtlas, turf } from './places.js';
 
@@ -646,6 +647,7 @@ export function buildCity(scene, T) {
   boat(-36.22, -5, 0, 6.6, 0x24363c, 0xb89a54, false, 1, [[-34.78, -0.02, -4.14], [-34.88, 0.44, -6.11]], { B: 2.0, F: 0.46, D: 0.28, ferry: true, wall: -35, seed: 907 });
   boat(-76.65, -8.0, 0.03, 5.2, 0x4e4a3a, 0x8a5a34, false, -1, [[-78.45, 0.3, -5.2], [-78.45, 0.3, -10.4]], { wall: -77.86, edge: [-77.86, 0.18], seed: 911 }); boat(-76.7, 5.0, Math.PI - 0.04, 4.9, 0x5e2e24, 0xa89878, false, 1, [[-78.45, 0.3, 3.0], [-78.45, 0.3, 7.2]], { wall: -77.86, edge: [-77.86, 0.18], seed: 914 });
   for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; tieUp(K, x, y - 0.030, z, r - 0.012, 0x9a8866); } } // each line is hitched round its bollard
+  r = rng(60611); const drowned = buildDrowned({ K, scene, pave, solid, glass, barrel, waterMat }, bank.kit); delete bank.kit; K.tag = 0;
   for (const k in bank.mats) if (mats[k]) throw new Error('two materials called ' + k);
   const statics = K.build(scene, { ...mats, ...bank.mats }, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
@@ -657,5 +659,5 @@ export function buildCity(scene, T) {
   for (const p of panes) { const c = new THREE.Vector3(p.x + p.w / 2, 1.5, 0.2).applyMatrix4(p.frame); let best = 1e9; for (const q of probes) { const inside = c.x > q.lo.x && c.x < q.hi.x && c.z > q.lo.z && c.z < q.hi.z, d = c.distanceTo(q.pos) + (inside ? 0 : 100); if (d < best) { best = d; p.probe = q; } } }
   const glassware = makeGlass(scene, panes, probes);
   const parts = [bulbs.build(scene), paper.build(scene), ...Object.values(crop).flatMap(i => i.buildCells(scene, 40, true))];
-  return { bank, statics, parts, crop, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
+  return { bank, drowned, statics, parts, crop, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
 }
