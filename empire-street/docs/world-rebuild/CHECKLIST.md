@@ -1,7 +1,7 @@
 # Empire Street world rebuild: checklist
 
 Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
-Phases 1 to 12 are live; phase 13 is on the development branch only. The original world stays the default.
+All 13 phases are published. The original world stays the default.
 
 **Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
 **Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
@@ -21,13 +21,14 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 10. People with routines | done: playable and tested | `d55031e6f` |
 | 11. Skies, weather, light, sound, performance | done: built, tested and measured | `6b3d2a4c0` |
 | 12. Map, guidance, HUD, cameras | done: built, tested and pictured | `6b3d2a4c0` |
-| 13. Save and room migration, multiplayer, regression | built, not published | `978ee28e2` |
+| 13. Save and room migration, multiplayer, regression | published | `978ee28e2` |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
 
 **Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
+Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
 
 ## Phase 1
 
@@ -389,7 +390,7 @@ Built and pushed, not closed. The geographic map, the small map, directions, fri
 
 ## Phase 13
 
-Rooms for up to six friends in the new city, and old saves that always open somewhere safe. Built in version 0.44, build 163; not published.
+Rooms for up to six friends in the new city, and old saves that always open somewhere safe. Version 0.44, build 163.
 
 - [x] Every room remembers its city. A room without a mark is a Maple Street room, so all existing codes and older copies of the game work as before
 - [x] A code typed on either start screen leads to the right city; an older copy of the game is politely refused by a new-city room
