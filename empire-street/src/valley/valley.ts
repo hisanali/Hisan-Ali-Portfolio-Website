@@ -223,8 +223,8 @@ export class Valley {
     // The interface handles the rest of the keys; these only matter while the city map is up.
     window.addEventListener('keydown', e => {
       if (!this.map.open || e.repeat || !/^(escape|m)$/i.test(e.key)) return;
-      e.preventDefault(); this.showMap(false);
-    });
+      e.preventDefault(); e.stopImmediatePropagation(); this.showMap(false);
+    }, true);
     window.addEventListener('pagehide', () => this.shops.persist());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.shops.persist(); this.audio.suspend(); } else { this.audio.resume(); this.shops.back(); } });
   }

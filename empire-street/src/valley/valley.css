@@ -47,6 +47,7 @@
 /* The prompt at the gate and on the terrace stands above the buttons along the bottom. */
 .airport-view { bottom: calc(100px + var(--safe-b, 0px)); z-index: 2; }
 body.flight-riding .airport-view, body.airport-watching .airport-view { bottom: calc(20px + var(--safe-b, 0px)); }
+@media (max-width: 680px) { body:not(.flight-riding):not(.airport-watching) .airport-view { bottom: calc(142px + var(--safe-b, 0px)); } }
 /* The menu has its own place here, on a phone as well: the terminal does not move it. */
 @media (max-width: 680px) and (min-height: 461px) { body.airport-terminal .hud .side { top: 50%; bottom: auto; transform: translateY(-58%); } }
 body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; }

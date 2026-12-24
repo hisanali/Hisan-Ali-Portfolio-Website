@@ -851,6 +851,8 @@ try {
     const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
     check(!(await page.evaluate(() => !!window.__valley)), 'the original world is what opens by default');
     await page.goto(new URL('?world=valley&quiet&at=-140,60', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const map = await page.evaluate(() => { const v = __valley, key = key => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return v.map.open; }; return [key('m'), key('m'), key('m'), key('Escape'), v.input.enabled].join(); });
+    check(map === 'true,false,true,false,true', `M opens and closes the city map, and so does Escape ${map}`);
     const at = await page.evaluate(() => { const v = __valley; v.stop(); v.player.bikeSelected = true; v.guide.to(8, 108, 'Quay Corner'); v.persist(); return [v.player.x, v.player.z]; });
     await page.goto(new URL('?world=valley&quiet', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
