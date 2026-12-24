@@ -18,3 +18,10 @@ test('every road, and all seven stretches of Sultan Road, driven end to end both
   for (const r of ROADS) for (const way of [1, -1]) { const m = cells.filter(q => q.r === r && q.way === way); got.set(r.id + (way > 0 ? '+' : '-'), m.filter(q => q.ok).length / m.length); } const low = [...got].filter(([, v]) => v < .9), all = cells.filter(q => q.ok).length / cells.length;
   console.log(`roads driven: ${(all * 100).toFixed(1)} % of ${cells.length} lane marks, ${ROADS.length} roads both ways, ${(far / 1000).toFixed(1)} km; Sultan Road ${(cells.filter(q => q.r.big && q.ok).length / cells.filter(q => q.r.big).length * 100).toFixed(0)} %; knocks ${hits}`, low); assert.equal(low.length, 0); assert.equal(hits, 0); assert.ok(air < 6, 'left the ground for ' + air); });
 test('up to the lookout, round it and down again: no step, no jump, steady grade', () => { const d = new Drive(); d.reset(701.75, 330, 0); const up = run(d, [776, 762], null, 14); const top = height(d.x, d.z); assert.ok(Math.abs(top - VIEW.y) < .3, 'top ' + top); const down = run(d, [698, 200], null, 14); console.log('lookout: top', top.toFixed(2), 'm; steepest body pitch', (Math.max(up.pitch, down.pitch) * 57.3).toFixed(1), 'deg; most frames off the ground', Math.max(up.air, down.air), '; worst step', Math.max(up.step, down.step).toFixed(3)); for (const o of [up, down]) { assert.equal(o.hits, 0); assert.ok(o.step < .02, 'step ' + o.step); assert.ok(o.air < 3, 'air ' + o.air); } });
+
+test('a shop is the same shop whenever you come back, and never the same as the one next door', async () => {
+  const { tradeAt, shopsIn, outside, TRADE } = await import('../src/trades.js'), kinds = new Set(); let shops = 0;
+  const all = () => PLOTS.filter(p => p.kind === 'house').map(p => Array.from({ length: shopsIn(p.w) }, (_, i) => tradeAt(p, i)));
+  const a = all(); assert.deepEqual(a, all()); for (const row of a) row.forEach((id, i) => { shops++; kinds.add(id); assert.ok(TRADE[id], `no trade ${id}`); assert.ok(outside(id, 7)); if (i) assert.notEqual(id, row[i - 1]); });
+  assert.ok(shops > 50 && kinds.size >= 15, `${shops} shops of ${kinds.size} trades`);
+});

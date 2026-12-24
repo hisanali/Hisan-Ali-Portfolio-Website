@@ -112,7 +112,20 @@ No map change. Fixed in what already exists:
 - Cafe: tables, chairs and parasols outside; no balcony across the sign. Air-conditioning units no longer sit on window glass.
 - Desert and mountain: bent grass tussocks that grow in drifts, finer tree leaves that cast shadows (full setting), clearer gravel. Runway shoulders. Gull wings.
 
-Still to do: the overhead console has sharp slits when looking straight up; the mirrors of traffic cars do not reflect; steep dark cliffs shimmer slightly; the bedroom is plain; some men have a heavy belly; souq and district shops have not been checked close up in this round.
+Still to do: the overhead console has sharp slits when looking straight up; the mirrors of traffic cars do not reflect; steep dark cliffs shimmer slightly; the bedroom is plain; some men have a heavy belly.
+
+## Shops, fifth round (24 December 2026)
+
+No map change. Every trade was photographed close up in at least two shops, by day or at night, and corrected:
+
+- What a shop sells used to depend on the order in which buildings loaded, so it could change when you came back. It now depends on where the shop stands, and no two shops side by side in a building are the same (tested).
+- Goods on the pavement belong to the shop behind them, and stay clear of its door where there is room.
+- Rooms: half are fitted the other way round; woods, counters, shelves and gaps on them differ; side walls carry pictures, licences, clocks, calendars, meters, panelling, water coolers, cartons, crates and plants. Fruit, bread and sweets are in uneven heaps of different sizes.
+- Street paving no longer shows through shop floors.
+- Doors: round pulls on studs with a lock; an hours card or OPEN board on some.
+- Shops at the foot of the downtown towers were a shallow shelf against a blank board, often with the wrong sign. They are now the same fitted shops as in the souq.
+
+Still to do: tower lobbies share one painted interior; you can look into the shops but not walk in; book, carpet and phone shops still have the most regular rows.
 
 ## Actual drives (24 December 2026)
 
@@ -126,7 +139,7 @@ Still to do: the overhead console has sharp slits when looking straight up; the 
 - One set of figures from a real iPad, on commit `4a261600`: control after 3.59 s, 809 KB by then, 4,116 KB in full, 60 frames a second, 330,000 triangles in 116 draws at 2560 x 1782. This version has not been measured there. No phone has been measured.
 - Loading against Lantern Quarter, software drawing, two runs at each of two sizes: control after 4.0 to 5.0 s against 19 to 22 s, 798 to 814 KB against 9,618 KB. This is slower than the 2.2 to 2.4 s and 615 KB before the car was rebuilt, and the first moving picture comes later still (about 8.5 s against 5.4 s), so the start is the next thing to bring down.
 - The full audit added people, boats, goods and planting, and that costs drawing time. In two matched views on the light setting, triangles went from 464,000 to 649,000 and from 253,000 to 391,000, shadows included. Whether the iPad still holds 60 needs its own Figures screen.
-- Shop windows are painted illusions: they show what the sign sells (food, cloth, jars, groceries, books, a lit case), with nobody inside. Fish Market shares the grill's food counter.
+- Shops close to you are real rooms. Further off, and upstairs, windows are painted illusions.
 - Only four interiors exist. Every other building is a shell.
 
 ## Commit
