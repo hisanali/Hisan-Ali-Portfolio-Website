@@ -1,6 +1,6 @@
-// Browser play test for the Phase 01 grey-box.  node ground-control/tests/play.cjs [screenshot-dir]
+// Browser play test for the Phase 02 grey-box.  node ground-control/tests/play.cjs [screenshot-dir]
 // Starts tools/serve.mjs (Brotli, like production), plays on a desktop and a phone profile, and writes
-// measurements/phase-01.json. Needs Playwright with Chromium.
+// measurements/phase-02.json. Needs Playwright with Chromium.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path'), fs = require('fs'), assert = require('assert');
@@ -27,55 +27,64 @@ const root = path.join(__dirname, '..'), shots = process.argv[2], port = 4300 + 
       await page.waitForFunction(() => window.__gc.metrics.chunks.far > 0, null, { timeout: 60000 }); await sleep(1500);
       const m = await gc(() => ({ ...window.__gc.metrics, tier: window.__gc.tier }));
       const run = out.runs[name] = { network: net ? '25 Mbit/s down, 40 ms latency' : 'local, unthrottled', tier: m.tier, firstFrameS: +(m.firstFrame / 1000).toFixed(2), timeToControlS: +(m.control / 1000).toFixed(2),
-        criticalBytes: m.criticalBytes, streamedBytes: m.streamedBytes, requests: m.requests, triangles: m.triangles, drawCalls: m.calls, chunkTriangles: m.chunks, softwareRendererFps: +m.fps.toFixed(1) };
+        criticalBytes: m.criticalBytes, streamedBytes: m.streamedBytes, requests: m.requests, triangles: m.triangles, drawCalls: m.calls, chunkTriangles: m.chunks, softwareRendererFps: +m.fps.toFixed(1), physicsMsPerFrame: +m.physicsMs.toFixed(3) };
       await shot('1-crew-room');
       if (name === 'desktop-25mbit') { await ctx.close(); continue; }
 
+      const at = (x, z, yaw) => page.evaluate(([x, z, yaw]) => { const p = window.__gc.player; p.x = x; p.z = z; if (yaw !== undefined) p.yaw = yaw; }, [x, z, yaw]);
+      const press = async k => { await page.keyboard.press(k); await sleep(350); };
       if (name === 'desktop') {
-        // walls: run west into the lockers, the walker must stop against them
+        // walls: run west into the furniture, the walker must stop against it
         await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyA'); const west = await settle(() => window.__gc.player.x); await page.keyboard.up('KeyA');
         assert.ok(west > 58.4 && west < 61, `stopped at the lockers, x=${west}`); run.wallStopX = +west.toFixed(2);
-        // back to the door line, then out through the crew door and over the crossing
-        await gc(() => { window.__gc.player.x = 70; window.__gc.player.z = -322; });
-        await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__gc.player.z < -333, null, { timeout: 30000 }); await page.keyboard.up('KeyW'); await page.keyboard.up('ShiftLeft');
-        const p = await gc(() => ({ ...window.__gc.player })); assert.ok(p.x > 69.2 && p.x < 70.8, 'left by the crew door'); run.leftByDoorX = +p.x.toFixed(2); await shot('2-outside');
-        // a closed facade: walking back at the wall beside the door does not get through
-        await gc(() => { window.__gc.player.x = 74; window.__gc.player.z = -331.5; window.__gc.player.yaw = Math.PI; });
-        await page.keyboard.down('KeyW'); const wz = await settle(() => window.__gc.player.z); await page.keyboard.up('KeyW');
-        assert.ok(wz > -331.4 && wz < -330.4, 'facade is solid');
-        // take the seat of T-07
-        await gc(() => { window.__gc.player.x = 67.5; window.__gc.player.z = -347; }); await sleep(200); await shot('3-at-tractor');
-        await page.keyboard.press('KeyE'); await sleep(300); assert.ok(await gc(() => window.__gc.player.driving), 'seated'); await shot('4-chase');
-        // drive south out of bay B2, hold the pedal across the road, and meet the facade
-        await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__gc.car.z > -346, null, { timeout: 30000 }); const moving = await gc(() => ({ ...window.__gc.car })); assert.ok(moving.z > -346.5 && moving.v > 0.5, 'moves off');
-        await page.waitForFunction(() => window.__gc.car.v === 0 && window.__gc.car.z > -340, null, { timeout: 30000 }); await page.keyboard.up('KeyW');
+        // step 1: the crew door stays shut until the kit is taken
+        await at(70, -328.6); await page.keyboard.down('KeyW'); const held = await settle(() => window.__gc.player.z); await page.keyboard.up('KeyW'); assert.ok(held > -330, 'door is shut without the kit');
+        await at(76.2, -322.5); await sleep(300); await press('KeyE'); assert.equal(await gc(() => window.__gc.mission.step), 2); await sleep(1500);
+        // step 2: out through the crew door and over the crossing
+        await at(70, -327); await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__gc.player.z < -342, null, { timeout: 40000 }); await page.keyboard.up('KeyW'); await page.keyboard.up('ShiftLeft');
+        const p = await gc(() => ({ ...window.__gc.player })); assert.ok(p.x > 69.2 && p.x < 70.8, 'left by the crew door'); run.leftByDoorX = +p.x.toFixed(2);
+        assert.equal(await gc(() => window.__gc.mission.step), 3); assert.equal(await gc(() => window.__gc.mission.penalties.length), 0, 'used the crossing'); await shot('2-at-the-bays');
+        // step 3: the seat is locked until the four checks are done and the charger is unplugged
+        await at(67.5, -347); await press('KeyE'); assert.ok(!(await gc(() => window.__gc.player.driving)), 'seat locked before the walk-round');
+        for (let i = 0; i < 4; i++) { const c = await gc(() => window.__gc.mission.checkPoints(window.__gc.car).find(c => !c.done)); if (!c) break; await at(c.x + (c.x < 65.5 ? -0.5 : c.x > 66.5 ? 0.5 : 0), c.z + (Math.abs(c.x - 66) < 0.5 ? (c.z > -347 ? 0.5 : -0.5) : 0)); await sleep(250); if (i === 0) await shot('3-walk-round'); await press('KeyE'); }
+        assert.equal(await gc(() => window.__gc.mission.checks.size), 4); await at(67, -351.6); await sleep(250); await press('KeyE'); assert.ok(await gc(() => window.__gc.mission.unplugged), 'unplugged');
+        await at(67.5, -347); await sleep(250); await press('KeyE'); assert.ok(await gc(() => window.__gc.player.driving), 'seated'); assert.equal(await gc(() => window.__gc.mission.step), 4);
+        // drive south out of bay B2, hold the pedal across the road, and meet the facade: a clean stop and a collision penalty
+        await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__gc.car.v === 0 && window.__gc.car.z > -340, null, { timeout: 40000 }); await page.keyboard.up('KeyW');
         const hit = await gc(() => ({ ...window.__gc.car })); assert.ok(hit.z < -330 - 1.5, `stopped at the facade, z=${hit.z}`); run.vehicleStoppedAtFacadeZ = +hit.z.toFixed(2);
-        // reverse, brake, cameras, step off
-        await page.keyboard.down('KeyS'); await page.waitForFunction(z => window.__gc.car.z < z - 1.5, hit.z, { timeout: 30000 }); await page.keyboard.up('KeyS'); await page.keyboard.down('Space'); await settle(() => window.__gc.car.z); await page.keyboard.up('Space');
-        const back = await gc(() => ({ ...window.__gc.car })); assert.ok(back.z < hit.z - 0.5 && back.v === 0, 'reversed and held');
-        await page.keyboard.press('KeyC'); await sleep(300); assert.equal(await gc(() => window.__gc.camMode), 1); await shot('5-seat');
-        await page.keyboard.press('KeyC'); await sleep(200); await page.keyboard.press('KeyE'); await sleep(300); assert.ok(!(await gc(() => window.__gc.player.driving)), 'stepped off');
-        // placed views for the visual check against the Phase 00 sheets
-        await gc(() => { const g = window.__gc; Object.assign(g.car, { x: 113.2, z: -372, heading: 0, v: 0 }); g.player.x = 104; g.player.z = -410; g.player.yaw = 0.82 * Math.PI; }); await sleep(600); await shot('6-stand-from-northwest');
-        await gc(() => { const g = window.__gc; g.player.x = 150; g.player.z = -372; g.player.yaw = 1.5 * Math.PI; }); await sleep(600); await shot('7-under-the-bridge');
-        await gc(() => { const g = window.__gc; Object.assign(g.car, { x: 127.8, z: -390, heading: Math.PI, v: 0 }); g.player.x = 126.4; g.player.z = -390; }); await sleep(200);
-        await page.keyboard.press('KeyE'); await sleep(300); await page.keyboard.press('KeyC'); await page.keyboard.press('KeyC'); await sleep(400); assert.equal(await gc(() => window.__gc.camMode), 2); await shot('8-parking-overhead');
+        assert.ok(await gc(() => window.__gc.mission.penalties.some(p => p.why === 'Collision')), 'collision is penalised');
+        // step 4: place the tractor on the drawbar and couple
+        await gc(() => { Object.assign(window.__gc.car, { x: 93.7, z: -329.7, heading: Math.PI / 6, v: 0, steer: 0 }); }); await sleep(500); await shot('4-at-the-drawbar');
+        await press('KeyE'); assert.ok(await gc(() => window.__gc.mission.coupled), 'coupled'); assert.equal(await gc(() => window.__gc.mission.step), 5);
+        // step 5: tow out, the carts follow on their drawbars
+        const c0 = await gc(() => window.__gc.carts.map(c => c.x)); await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__gc.car.z < -333.5, null, { timeout: 40000 }); await page.keyboard.up('KeyW');
+        await page.keyboard.down('Space'); await settle(() => window.__gc.car.z); await page.keyboard.up('Space'); const c1 = await gc(() => window.__gc.carts.map(c => c.x)); assert.ok(c1.every((x, i) => x > c0[i] + 1), 'all three carts moved'); await shot('5-towing');
+        await press('KeyT'); await sleep(400); await shot('6-tablet'); assert.ok(await page.locator('#tablet').isVisible()); await press('KeyT');
+        // steps 6 to 8 from placed starts: lane, turn, park on the line with the assist
+        await gc(() => window.__gc.jump(7)); await sleep(500); await shot('7-behind-the-tail');
+        await gc(() => window.__gc.jump(8)); await sleep(300); await press('KeyC'); await press('KeyC'); assert.equal(await gc(() => window.__gc.camMode), 2);
+        await gc(() => { const g = window.__gc; g.pilot = () => { const r = g.mission.reading(g.car); return r.stop > -0.12 ? { brake: true } : { throttle: g.car.v < Math.min(1.1, 0.3 - r.stop) ? 0.6 : 0, brake: g.car.v > 1.3 }; }; });
+        await page.waitForFunction(() => window.__gc.car.v === 0 && window.__gc.mission.reading(window.__gc.car).stop > -0.3, null, { timeout: 90000 }); await sleep(600); await shot('8-parking-assist');
+        assert.ok(await page.locator('#assist').isVisible()); await gc(() => { window.__gc.pilot = null; }); await press('KeyE');
+        const res = await gc(() => window.__gc.mission.result); assert.ok(res && res.reading && Math.abs(res.reading.stop) <= 0.3, 'parked inside tolerance'); run.parkReading = res.reading; run.score = res.total;
+        await sleep(1500); assert.ok(await page.locator('#result').isVisible()); await shot('9-result');
       } else {
-        // phone: the stick walks, Use takes the seat
+        // phone: the stick walks, Use takes the kit, the Tablet button opens the task list
         const s = await page.locator('.stick').boundingBox(), cx = s.x + s.width / 2, cy = s.y + s.height / 2, cdp = await ctx.newCDPSession(page);
         const z0 = await gc(() => window.__gc.player.z);
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y: cy - 30, id: 1 }] }); await page.waitForFunction(z => window.__gc.player.z < z - 1.2, z0, { timeout: 30000 });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         const z1 = await gc(() => window.__gc.player.z); assert.ok(z1 < z0 - 1, `stick walks north, ${z0} to ${z1}`); run.stickWalkedM = +(z0 - z1).toFixed(2);
-        await gc(() => { window.__gc.player.x = 67.5; window.__gc.player.z = -347; window.__gc.player.yaw = 0.6 * Math.PI; }); await sleep(300);
-        await page.locator('.tb.use').tap(); await sleep(400); assert.ok(await gc(() => window.__gc.player.driving), 'seated by touch'); await shot('2-driving');
+        await at(76.2, -322.5, 0.5 * Math.PI); await sleep(400); await shot('2-kit'); await page.locator('.tb.use').tap(); await sleep(400); assert.ok(await gc(() => window.__gc.mission.kit), 'kit taken by touch');
+        await page.locator('#tab-toggle').tap(); await sleep(400); assert.ok(await page.locator('#tablet').isVisible()); await shot('3-tablet'); await page.locator('#tab-toggle').tap();
+        await gc(() => window.__gc.jump(8)); await sleep(600); await shot('4-parking');
       }
       await ctx.close();
     }
     assert.deepEqual(errors, []);
     fs.mkdirSync(path.join(root, 'measurements'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'measurements/phase-01.json'), JSON.stringify(out, null, 1) + '\n');
+    fs.writeFileSync(path.join(root, 'measurements/phase-02.json'), JSON.stringify(out, null, 1) + '\n');
     console.log(JSON.stringify(out, null, 1));
   } finally { await browser.close(); server.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

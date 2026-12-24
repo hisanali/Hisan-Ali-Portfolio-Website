@@ -1,12 +1,13 @@
-// Ground Control, Phase 01: Gate A01 grey-box. Walk, drive, the split loader and the debug panel.
-import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Vector3, PCFSoftShadowMap, MeshLambertMaterial, Mesh, CapsuleGeometry, BoxGeometry, Group } from 'three';
+// Ground Control, Phase 02: Mission 01 playable at Gate A01, still in grey boxes.
+import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Vector3, PCFSoftShadowMap, MeshLambertMaterial, MeshBasicMaterial, Mesh, CapsuleGeometry, BoxGeometry, CylinderGeometry, OctahedronGeometry, Group } from 'three';
 import { buildCritical, DATA, BOUNDS, ROOM } from './world.js';
-import { STEP, TRACTOR, newVehicle, stepVehicle, overlaps, pushOut, vehicleCircles } from './physics.js';
+import { STEP, TRACTOR, newVehicle, newCart, driveStep, couple, overlaps, pushOut, vehicleCircles, cartCircles, drawbarTip, hitchPoint } from './physics.js';
+import { createMission, STEPS, RULES } from './mission.js';
 import { createInput } from './input.js';
 
 const $ = id => document.getElementById(id), params = new URLSearchParams(location.search);
-const metrics = { firstFrame: 0, control: 0, criticalBytes: 0, streamedBytes: 0, requests: 0, chunks: {}, fps: 0, frameMs: 0, worstMs: 0, calls: 0, triangles: 0, tier: '', scale: 1 };
-const S = DATA.stand, cb = S.cartBox;
+const metrics = { firstFrame: 0, control: 0, criticalBytes: 0, streamedBytes: 0, bytesKnown: false, requests: 0, chunks: {}, fps: 0, frameMs: 0, worstMs: 0, physicsMs: 0, calls: 0, triangles: 0, tier: '', scale: 1 };
+const S = DATA.stand, cb = S.cartBox, boxZ = (cb.z[0] + cb.z[1]) / 2;
 
 // ---------------------------------------------------------------- quality tiers
 const coarse = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
@@ -36,27 +37,35 @@ function applyQuality() {
 }
 addEventListener('resize', applyQuality);
 
-// ---------------------------------------------------------------- world, player, tractor
+// ---------------------------------------------------------------- world, player, tractor, carts, mission
 const world = buildCritical(scene), solids = world.solids; metrics.chunks.critical = world.triangles;
 const player = { x: 70, z: -322, yaw: 0, face: 0, driving: false };            // yaw: camera heading, clockwise from north
-const body = new Group(); {
+const body = new Group(), vest = new Group(); {
   const m = new MeshLambertMaterial({ color: 0x3b4247 }), v = new MeshLambertMaterial({ color: 0xff7a1a });
-  const cap = new Mesh(new CapsuleGeometry(0.24, 1.24, 3, 10), m); cap.position.y = 0.86; const vest = new Mesh(new BoxGeometry(0.5, 0.5, 0.3), v); vest.position.y = 1.2;
-  const nose = new Mesh(new BoxGeometry(0.1, 0.1, 0.16), v); nose.position.set(0, 1.6, -0.24); cap.castShadow = vest.castShadow = true; body.add(cap, vest, nose); scene.add(body); }
-const car = newVehicle(S.bay[0], S.bay[1], Math.PI);                                 // T-07 in bay B2, facing south
-let pitch = -0.12, camMode = 0, chaseYaw = Math.PI, prompt = '', doorMsg = '';
+  const cap = new Mesh(new CapsuleGeometry(0.24, 1.24, 3, 10), m); cap.position.y = 0.86; const jacket = new Mesh(new BoxGeometry(0.5, 0.5, 0.3), v); jacket.position.y = 1.2;
+  const visor = new Mesh(new BoxGeometry(0.1, 0.1, 0.16), m); visor.position.set(0, 1.6, -0.24); const ears = new Mesh(new BoxGeometry(0.56, 0.14, 0.14), v); ears.position.y = 1.62;
+  cap.castShadow = jacket.castShadow = true; vest.add(jacket, ears); vest.visible = false; body.add(cap, visor, vest); scene.add(body); }
+const car = newVehicle(S.bay[0], S.bay[1], Math.PI);                                 // T-07 in bay B2, facing the road
+const carts = S.dock.carts.map(c => newCart(c[0], c[1], Math.PI / 2));               // on the dock, drawbars pointing east
+const mission = createMission(DATA), snapshot = { player, car, carts };
+let pitch = -0.12, camMode = 0, chaseYaw = Math.PI, doorMsg = '', tabletOpen = false, orbit = 0;
 const input = createInput(canvas, $('touch'));
 if (input.touch) document.body.classList.add('touch');
 
+// markers: a beacon over the current target, diamonds on the tractor check points, the charger cable
+const gold = new MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.55, depthWrite: false });
+const beacon = new Group(); { const col = new Mesh(new CylinderGeometry(0.07, 0.07, 9, 6), gold); col.position.y = 5.2; const ring = new Mesh(new CylinderGeometry(0.75, 0.75, 0.04, 20, 1, true), gold); ring.position.y = 0.05; const tip = new Mesh(new OctahedronGeometry(0.32), gold); tip.position.y = 2.5; beacon.add(col, ring, tip); beacon.userData.tip = tip; scene.add(beacon); }
+const diamonds = [0, 1, 2, 3].map(() => { const d = new Mesh(new OctahedronGeometry(0.16), new MeshBasicMaterial({ color: 0xf2c230 })); scene.add(d); return d; });
+const cable = new Mesh(new BoxGeometry(0.06, 0.06, 1), new MeshLambertMaterial({ color: 0x2f9d57 })); scene.add(cable);
+
 const camPos = new Vector3(), camAim = new Vector3();
 const inRoom = (x, z) => x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1;
+const inBounds = c => !(c.x < BOUNDS.x0 + 2 || c.x > BOUNDS.x1 - 2 || c.z < BOUNDS.z0 + 2 || c.z > S.facadeZ + 6);
 
 function step(dt) {
+  const events = [];
   if (player.driving) {
-    const prev = { ...car };
-    stepVehicle(car, { throttle: input.moveY, steer: input.moveX, brake: input.brake }, TRACTOR, dt);
-    const out = car.x < BOUNDS.x0 + 2 || car.x > BOUNDS.x1 - 2 || car.z < BOUNDS.z0 + 2 || car.z > S.facadeZ + 6;
-    if (out || vehicleCircles(car).some(c => overlaps(c[0], c[1], TRACTOR.width / 2 + 0.05, solids, 1.9))) { Object.assign(car, prev, { v: 0 }); }
+    const e = driveStep(car, carts, mission.coupled, window.__gc.pilot ? window.__gc.pilot() : { throttle: input.moveY, steer: input.moveX, brake: input.brake }, solids, inBounds, dt); if (e) events.push(e);
     player.x = car.x; player.z = car.z;
   } else {
     const l = Math.hypot(input.moveX, input.moveY);
@@ -65,37 +74,49 @@ function step(dt) {
       const mx = (fx * input.moveY - fz * input.moveX) / l, mz = (fz * input.moveY + fx * input.moveX) / l;
       player.x += mx * sp * dt; player.z += mz * sp * dt; player.face = Math.atan2(mx, -mz);
     }
-    for (const c of vehicleCircles(car)) { const dx = player.x - c[0], dz = player.z - c[1], d = Math.hypot(dx, dz), r = 0.35 + TRACTOR.width / 2; if (d < r && d > 1e-6) { player.x = c[0] + dx / d * r; player.z = c[1] + dz / d * r; } }
+    for (const c of [...vehicleCircles(car), ...carts.flatMap(cartCircles)]) { const dx = player.x - c[0], dz = player.z - c[1], d = Math.hypot(dx, dz), r = 0.35 + TRACTOR.width / 2; if (d < r && d > 1e-6) { player.x = c[0] + dx / d * r; player.z = c[1] + dz / d * r; } }
     pushOut(player, 0.35, solids);
     player.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, player.x)); player.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1 - 0.4, player.z));
   }
+  mission.update(snapshot, dt, events);
+  world.door.target = standReady && mission.kit ? 1 : 0; world.door.solid.off = world.door.target === 1;
   world.door.open += Math.max(-dt * 1.2, Math.min(dt * 1.2, world.door.target - world.door.open));
 }
 
 function use() {
+  const a = mission.action(snapshot);
+  if (a) { if (a.act() === 'couple') couple(car, carts); return; }
   if (player.driving) {
     if (Math.abs(car.v) > 0.3) return;
     const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
     for (const k of [-1, 1]) { const x = car.x + rx * k * 1.35, z = car.z + rz * k * 1.35; if (!overlaps(x, z, 0.35, solids)) { player.x = x; player.z = z; player.driving = false; player.yaw = car.heading; car.v = 0; camMode = 0; return; } }
-  } else if (Math.hypot(player.x - car.x, player.z - car.z) < 2.4) { player.driving = true; chaseYaw = car.heading; camMode = 0; pitch = -0.12; }
+  } else if (Math.hypot(player.x - car.x, player.z - car.z) < 2.4) {
+    if (!mission.canSit()) { mission.note = 'Finish the walk-round and unplug the charger first.'; mission.noteFor = 3; return; }
+    player.driving = true; chaseYaw = car.heading; camMode = 0; pitch = -0.12;
+  }
 }
 
-const nearBox = () => Math.hypot(car.x - cb.centre, car.z - (cb.z[0] + cb.z[1]) / 2) < 20;
+const nearBox = () => Math.hypot(car.x - cb.centre, car.z - boxZ) < 20;
 function updateCamera(dt, look) {
   if (!player.driving || camMode === 1) { player.yaw += look[0] * 0.0024; pitch = Math.max(-1.1, Math.min(0.7, pitch - look[1] * 0.002)); }
-  body.visible = player.driving ? camMode !== 1 : camMode === 0;
-  if (player.driving) {
+  body.visible = player.driving ? camMode !== 1 : camMode === 0; vest.visible = mission.kit;
+  if (mission.done) { // C5 stand establishing: slow orbit that shows aircraft, bridge and facade together
+    orbit += dt * 0.12; const [nx, nz] = DATA.gate.nose; camera.fov = 50; camera.up.set(0, 1, 0);
+    camPos.set(nx + Math.sin(orbit - 0.9) * 62, 9, nz - 14 - Math.cos(orbit - 0.9) * 62); camAim.set(nx, 3, nz - 14);
+    body.visible = true; body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.32, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.72, 1);
+  } else if (player.driving) {
     body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.32, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.72, 1);
     const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
     if (camMode === 2 && !nearBox()) camMode = 0;
-    if (camMode === 0) { // C2 tractor chase
+    if (camMode === 0) { // C2 tractor chase: pulls back and up with the train on, so every cart stays in frame
       let d = car.heading - chaseYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); chaseYaw += d * Math.min(1, dt * 3.2);
-      const back = 7 + Math.abs(car.v) * 0.25; camera.fov = 68; camPos.set(car.x - Math.sin(chaseYaw) * back, 3.2, car.z + Math.cos(chaseYaw) * back); camAim.set(car.x + fx * 2, 1.1, car.z + fz * 2); camera.up.set(0, 1, 0);
+      const tow = mission.coupled ? 1 : 0, back = 7 + Math.abs(car.v) * 0.25 + tow * 2 + Math.abs(d) * tow * 6; camera.fov = 68;
+      camPos.set(car.x - Math.sin(chaseYaw) * back, 3.2 + tow * 2.6, car.z + Math.cos(chaseYaw) * back); camAim.set(car.x + fx * (2 - tow * 3), 1.1, car.z + fz * (2 - tow * 3)); camera.up.set(0, 1, 0);
     } else if (camMode === 1) { // C3 seat view
-      if (!updateCamera.seat) { player.yaw = car.heading; updateCamera.seat = true; }
+      if (!updateCamera.seat) { player.yaw = car.heading; pitch = -0.05; updateCamera.seat = true; }
       camera.fov = 78; camPos.set(car.x - fx * 0.5, 1.45, car.z - fz * 0.5); const y = player.yaw; camAim.set(camPos.x + Math.sin(y) * Math.cos(pitch), 1.45 + Math.sin(pitch), camPos.z - Math.cos(y) * Math.cos(pitch)); camera.up.set(0, 1, 0);
     } else { // C4 parking overhead, north up
-      camera.fov = 40; camPos.set(cb.centre, 22, (cb.z[0] + cb.z[1]) / 2); camAim.set(cb.centre, 0, (cb.z[0] + cb.z[1]) / 2); camera.up.set(0, 0, -1);
+      camera.fov = 40; camPos.set(cb.centre, 30, boxZ - 2); camAim.set(cb.centre, 0, boxZ - 2); camera.up.set(0, 0, -1);
     }
     if (camMode !== 1) updateCamera.seat = false;
   } else {
@@ -113,35 +134,85 @@ function updateCamera(dt, look) {
   }
   camera.position.copy(camPos); camera.lookAt(camAim); camera.updateProjectionMatrix();
   world.tractor.position.set(car.x, 0, car.z); world.tractor.rotation.y = -car.heading;
+  carts.forEach((c, i) => { world.carts[i].position.set(c.x, 0, c.z); world.carts[i].rotation.y = -c.heading; });
   world.door.leaf.rotation.y = world.door.open * 1.75;
+  // markers
+  const t = mission.target(snapshot), time = performance.now() / 1000;
+  beacon.visible = !!t; if (t) { beacon.position.set(t.x, 0, t.z); beacon.userData.tip.position.y = 2.5 + Math.sin(time * 3) * 0.2; beacon.userData.tip.rotation.y = time; }
+  const pts = mission.step === 3 ? mission.checkPoints(car) : [];
+  diamonds.forEach((d, i) => { const p = pts[i]; d.visible = !!p && !p.done; if (p) { d.position.set(p.x, 1.15 + Math.sin(time * 3 + i) * 0.06, p.z); d.rotation.y = time * 1.5; } });
+  cable.visible = !mission.unplugged;
+  if (cable.visible) { const h = hitchPoint(car), c = mission.chargerAt, dx = c[0] - h[0], dz = c[1] - h[1], l = Math.hypot(dx, dz); cable.position.set((h[0] + c[0]) / 2, 0.8, (h[1] + c[1]) / 2); cable.scale.z = l; cable.rotation.y = Math.atan2(dx, dz); }
   if (tier.shadow) { const fx = player.x, fz = player.z; sun.target.position.set(fx, 0, fz); sun.position.set(fx + sunDir.x * 200, sunDir.y * 200, fz + sunDir.z * 200); }
   else sun.position.copy(sunDir).multiplyScalar(200);
 }
 
-// ---------------------------------------------------------------- heads-up display and debug panel
-const hud = { prompt: $('prompt'), pos: $('pos'), dial: $('dial'), speed: $('speed'), limit: $('limit'), cam: $('cam'), dbg: $('dbg') };
-let dbgOpen = params.get('debug') !== '0';
-const fmt = n => (n < 0 ? '\u2212' : '+') + Math.abs(n).toFixed(1), kb = n => (n / 1024).toFixed(0) + ' KB';
-function limitAt(z) { return z > S.roadZ[0] && z < S.roadZ[1] ? 25 : 5; }
+// ---------------------------------------------------------------- heads-up display
+const hud = { prompt: $('prompt'), pos: $('pos'), dial: $('dial'), speed: $('speed'), limit: $('limit'), cam: $('cam'), dbg: $('dbg'), task: $('task'), assist: $('assist'), tablet: $('tablet'), result: $('result'), map: $('map') };
+let dbgOpen = params.get('debug') === '1', lastPrompt = null, lastTask = '', shownResult = false;
+const fmt = n => (n < 0 ? '\u2212' : '+') + Math.abs(n).toFixed(1), kb = n => (n / 1024).toFixed(0) + ' KB', signed = (n, d = 2) => (n < 0 ? '\u2212' : '+') + Math.abs(n).toFixed(d);
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, key = input.touch ? 'Use' : 'E';
+function limitAt(z) { return z > S.roadZ[0] && z < S.roadZ[1] ? RULES.roadLimit : RULES.standLimit; }
+
+function promptText() {
+  if (mission.done || mission.failed) return '';
+  if (mission.noteFor > 0 && mission.note) return mission.note;
+  const a = mission.action(snapshot); if (a) return `${key}: ${a.label}`;
+  if (player.driving) {
+    if (mission.step === 4) { const c = mission.canCouple(snapshot); if (c.reach < 8) return c.angle > RULES.coupleAngle ? 'Too sharp an angle to the drawbar. Straighten up.' : `Reverse to the drawbar: ${c.reach.toFixed(1)} m`; }
+    return Math.abs(car.v) < 0.3 && mission.step < 5 ? `${key}: step off the tractor` : '';
+  }
+  if (Math.hypot(player.x - car.x, player.z - car.z) < 2.4 && mission.step >= 3) return mission.canSit() ? `${key}: take the seat of tractor T-07` : '';
+  if (Math.abs(player.x - 70) < 1.6 && Math.abs(player.z - S.facadeZ) < 2.2 && world.door.target === 0) return mission.kit ? doorMsg : 'Take your kit from the charging dock first.';
+  return '';
+}
+
+function drawMap() {
+  const c = hud.map, g = c.getContext('2d'), x0 = S.detail.x[0], z0 = S.detail.z[0], k = c.width / (S.detail.x[1] - x0), X = x => (x - x0) * k, Z = z => (z - z0) * k;
+  const rect = (a, b, c2, d, fill) => { g.fillStyle = fill; g.fillRect(X(a), Z(b), (c2 - a) * k, (d - b) * k); }, line = (pts, col, w = 1, dash = []) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.stroke(); };
+  rect(x0, z0, S.detail.x[1], -306, '#c9cac4'); rect(x0, S.roadZ[0], S.detail.x[1], S.roadZ[1], '#62676c'); rect(x0, S.facadeZ, S.detail.x[1], -306, '#e8e5db'); rect(ROOM.x0, ROOM.z0, ROOM.x1, ROOM.z1, '#f4f1e6'); rect(S.dock.x[0], S.dock.z[0], S.dock.x[1], S.dock.z[1], '#bdbeb8');
+  for (let z = -339.5; z < -332.5; z += 1) rect(68, z, 72, z + 0.5, '#fff');
+  line([[119, -396], [161, -396], [161, -346], [119, -346], [119, -396]], '#d8402f', 1); line([[S.lane[0], -340], [S.lane[0], -394]], '#fff', 1, [3, 2]); line([[S.lane[1], -340], [S.lane[1], -388]], '#fff', 1, [3, 2]);
+  rect(cb.x[0], cb.z[0], cb.x[1], cb.z[1], 'rgba(255,255,255,.55)'); line([[cb.x[0] - 1, mission.stopZ], [cb.x[1] + 1, mission.stopZ]], '#f2c230', 2); line([[cb.x[0] - 2, mission.wingZ], [cb.x[1] + 2, mission.wingZ]], '#d8402f', 2);
+  const [nx, nz] = DATA.gate.nose; g.fillStyle = '#fff'; g.strokeStyle = '#59636a'; g.lineWidth = 1; g.setLineDash([]); g.beginPath();
+  for (const [dx, t] of [[0, 0], [1.95, 5], [1.95, 14.2], [17.7, 24], [6.5, 22.4], [1.95, 22.8], [1.95, 33], [6.2, 38.3], [0.3, 38.6], [-0.3, 38.6], [-6.2, 38.3], [-1.95, 33], [-1.95, 22.8], [-6.5, 22.4], [-17.7, 24], [-1.95, 14.2], [-1.95, 5]]) g.lineTo(X(nx + dx), Z(nz - t)); g.closePath(); g.fill(); g.stroke();
+  const walk = DATA.mission.walk, tow = DATA.mission.tow.map(p => [p[0], p[1]]); line(walk, '#d6247a', 1.5, [2, 2]); line(tow, '#d6247a', 1.5, [5, 3]);
+  const veh = (o, l, w, col) => { g.save(); g.translate(X(o.x), Z(o.z)); g.rotate(o.heading); g.fillStyle = col; g.fillRect(-w * k / 2, -l * k / 2, w * k, l * k); g.restore(); };
+  carts.forEach(o => veh(o, 3, 1.5, '#0f7c82')); veh(car, 3.2, 1.5, '#12303a');
+  const t = mission.target(snapshot); if (t) { g.strokeStyle = '#f2c230'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(t.x), Z(t.z), 6, 0, 7); g.stroke(); }
+  g.fillStyle = '#ff7a1a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(player.x), Z(player.z), 4, 0, 7); g.fill(); g.stroke();
+}
+
 function drawHud() {
-  const near = !player.driving && Math.hypot(player.x - car.x, player.z - car.z) < 2.4;
-  const atDoor = !player.driving && Math.abs(player.x - 70) < 1.6 && Math.abs(player.z - S.facadeZ) < 2.2;
-  const text = player.driving ? (Math.abs(car.v) < 0.3 ? (input.touch ? 'Use: step off' : 'E: step off the tractor') : '') : near ? (input.touch ? 'Use: take the seat of T-07' : 'E: take the seat of tractor T-07') : atDoor && world.door.target === 0 ? doorMsg : '';
-  if (text !== prompt) { prompt = text; hud.prompt.textContent = text; hud.prompt.hidden = !text; }
-  const px = player.driving ? car.x : player.x, pz = player.driving ? car.z : player.z;
-  hud.pos.textContent = `X ${fmt(px)}  Z ${fmt(pz)}`;
-  hud.dial.hidden = !player.driving;
-  if (player.driving) { const kmh = Math.abs(car.v) * 3.6, lim = limitAt(car.z); hud.speed.textContent = kmh.toFixed(0); hud.limit.textContent = lim; hud.dial.classList.toggle('over', kmh > lim + 0.5); }
-  hud.cam.textContent = player.driving ? ['C2 Tractor chase', 'C3 Seat view', 'C4 Parking overhead'][camMode] : ['C1 Shoulder follow', 'First person'][camMode];
+  const text = promptText(); if (text !== lastPrompt) { lastPrompt = text; hud.prompt.textContent = text; hud.prompt.hidden = !text; }
+  const px = player.driving ? car.x : player.x, pz = player.driving ? car.z : player.z; hud.pos.textContent = `X ${fmt(px)}  Z ${fmt(pz)}`;
+  hud.dial.hidden = !player.driving || mission.done;
+  if (player.driving) { const kmh = Math.abs(car.v) * 3.6, lim = limitAt(car.z); hud.speed.textContent = kmh.toFixed(0); hud.limit.textContent = lim; hud.dial.classList.toggle('over', kmh > lim + 1.5); }
+  hud.cam.textContent = mission.done ? 'C5 Stand establishing' : player.driving ? ['C2 Tractor chase', 'C3 Seat view', 'C4 Parking overhead'][camMode] : ['C1 Shoulder follow', 'First person'][camMode];
+  const s = STEPS[mission.step - 1], task = mission.done ? 'Mission complete' : mission.failed ? 'Attempt ended' : `<b>${mission.step}/8</b> ${s.t}<span>${s.hint}</span><em>${clock(mission.time)} · par ${clock(RULES.par)}</em>`;
+  if (task !== lastTask) { lastTask = task; hud.task.innerHTML = task; }
+  // parking assist: distance to the stop line, side offset and angle
+  const assist = player.driving && mission.step >= 7 && !mission.done && !mission.failed && nearBox(); hud.assist.hidden = !assist;
+  if (assist) { const r = mission.reading(car), ok = (v, lim) => Math.abs(v) <= lim ? 'ok' : 'bad';
+    hud.assist.innerHTML = `<span class="${ok(r.stop, RULES.stop)}">Stop line <b>${signed(r.stop)} m</b></span><span class="${ok(r.side, RULES.side)}">Side <b>${signed(r.side)} m</b></span><span class="${ok(r.angle, RULES.angle)}">Angle <b>${r.angle.toFixed(1)}°</b></span><i>${mission.inTolerance(r) ? 'Inside tolerance. Stop and press ' + key + '.' : r.stop < -RULES.stop ? 'Roll forward to the yellow line.' : r.stop > RULES.stop ? 'Past the line. Reverse a little.' : 'Straighten up inside the box.'}</i>`; }
+  hud.tablet.hidden = !tabletOpen;
+  if (tabletOpen) { $('steps').innerHTML = STEPS.map((q, i) => `<li class="${i + 1 < mission.step || mission.done ? 'done' : i + 1 === mission.step ? 'now' : ''}"><b>${i + 1}</b><span><strong>${q.t}</strong>${q.hint}</span></li>`).join('');
+    $('fines').innerHTML = `Time ${clock(mission.time)} of ${clock(RULES.par)} par` + (mission.penalties.length ? ' · ' + mission.penalties.map(p => `${p.why} \u2212${p.points}`).join(' · ') : ' · no penalties so far'); drawMap(); }
+  if ((mission.done || mission.failed) && !shownResult) { shownResult = true; tabletOpen = false; hud.tablet.hidden = true; const r = mission.result;
+    hud.result.innerHTML = r ? `<h2>Mission 01 complete</h2><p class="grade">${r.grade}<span>${r.total} of 100</span></p>
+<dl><dt>Time</dt><dd>${clock(r.time)} · par ${clock(RULES.par)}</dd><dt>Stop line</dt><dd>${signed(r.reading.stop)} m · limit ±${RULES.stop.toFixed(2)}</dd><dt>Side offset</dt><dd>${signed(r.reading.side)} m · limit ±${RULES.side.toFixed(2)}</dd><dt>Angle</dt><dd>${r.reading.angle.toFixed(1)}° · limit ${RULES.angle}°</dd>
+${r.penalties.map(p => `<dt>${p.why}${p.count > 1 ? ' ×' + p.count : ''}</dt><dd>\u2212${p.points}</dd>`).join('') || '<dt>Penalties</dt><dd>none</dd>'}</dl><button type="button" id="again">Run it again</button><small>Scoring rules are invented for this game. They are not real airport procedure.</small>`
+      : `<h2>Attempt ended</h2><p>${mission.failed}</p><button type="button" id="again">Start again</button><small>Scoring rules are invented for this game. They are not real airport procedure.</small>`;
+    hud.result.hidden = false; $('again').addEventListener('click', () => location.reload()); if (document.pointerLockElement) document.exitPointerLock(); }
   if (dbgOpen) {
     const ok = (v, max) => `<i class="${v <= max ? 'ok' : 'bad'}">${v <= max ? 'within' : 'over'}</i>`;
-    hud.dbg.innerHTML = `<b>Debug · Phase 01 grey-box</b>
+    hud.dbg.innerHTML = `<b>Debug · Phase 02 grey-box</b>
 <span>Frame rate</span><span>${metrics.fps.toFixed(0)} fps · ${metrics.frameMs.toFixed(1)} ms avg · ${metrics.worstMs.toFixed(0)} ms worst</span>
 <span>Target</span><span>${(1000 / targetMs).toFixed(0)} fps ${ok(metrics.frameMs, targetMs * 1.08)}${Math.abs(metrics.frameMs - 33.3) < 0.6 && metrics.worstMs < 40 ? ' · display capped at 30' : ''}</span>
+<span>Physics</span><span>${metrics.physicsMs.toFixed(2)} ms per frame ${ok(metrics.physicsMs, 1)}</span>
 <span>Tier</span><span>${tierName} · render scale ${scale.toFixed(2)} · ${renderer.domElement.width}×${renderer.domElement.height}</span>
 <span>Draw calls</span><span>${metrics.calls} ${ok(metrics.calls, coarse ? 120 : 250)}</span>
 <span>Triangles</span><span>${metrics.triangles.toLocaleString('en')} ${ok(metrics.triangles, coarse ? 350000 : 1200000)}</span>
-<span>First frame</span><span>${(metrics.firstFrame / 1000).toFixed(2)} s</span>
 <span>Time to control</span><span>${(metrics.control / 1000).toFixed(2)} s ${ok(metrics.control, 5000)}</span>
 <span>Critical transfer</span><span>${metrics.bytesKnown ? `${kb(metrics.criticalBytes)} ${ok(metrics.criticalBytes, 5 * 1048576)}` : 'not reported by this viewer'}</span>
 <span>Streamed after</span><span>${metrics.bytesKnown ? kb(metrics.streamedBytes) + ' · ' : ''}${Object.keys(metrics.chunks).join(', ')}</span>
@@ -150,6 +221,7 @@ function drawHud() {
   hud.dbg.hidden = !dbgOpen;
 }
 $('dbg-toggle').addEventListener('click', () => { dbgOpen = !dbgOpen; drawHud(); });
+$('tab-toggle').addEventListener('click', () => { tabletOpen = !tabletOpen; drawHud(); });
 
 function measureBytes() {
   let crit = 0, later = 0, n = 0, unknown = 0;
@@ -163,20 +235,31 @@ function measureBytes() {
 }
 
 // ---------------------------------------------------------------- streaming after control
+let standReady = false;
 async function stream() {
   const wait = +params.get('stream') || 0; // ?stream=3000 holds the stand back to show the crew room airlock
   doorMsg = 'Stand A01 is loading. The door opens when it is ready.';
   if (wait) await new Promise(r => setTimeout(r, wait));
   try {
-    const stand = await import('./stream-stand.js'); metrics.chunks.stand = stand.build(scene, solids).triangles;
-    world.door.solid.off = true; world.door.target = 1; doorMsg = '';
+    const stand = await import('./stream-stand.js'); metrics.chunks.stand = stand.build(scene, solids).triangles; standReady = true; doorMsg = '';
     const far = await import('./stream-far.js'); metrics.chunks.far = far.build(scene).triangles;
   } catch (e) { doorMsg = 'The stand could not load. Check the connection and reload.'; console.error(e); }
   setTimeout(measureBytes, 300);
 }
 
+// Development aid: put the mission at the start of a step.  ?step=4  or  __gc.jump(4)
+function jump(n) {
+  n = Math.max(1, Math.min(8, n | 0)); if (n >= 2) mission.kit = true; if (n >= 2) { player.x = 70; player.z = -331.5; mission.timing = true; }
+  if (n >= 3) { player.x = S.bay[0] + 1.6; player.z = S.bay[1] + 3; }
+  if (n >= 4) { ['tyres', 'pin', 'charge', 'beacon'].forEach(c => mission.checks.add(c)); mission.unplugged = true; player.driving = true; chaseYaw = car.heading; }
+  if (n >= 5) { Object.assign(car, { x: 93.7, z: -329.7, heading: Math.PI / 6, v: 0, steer: 0 }); mission.coupled = true; couple(car, carts); }
+  const line = (x, z, h) => { Object.assign(car, { x, z, heading: h, v: 0, steer: 0 }); const f = [Math.sin(h), -Math.cos(h)]; carts.forEach((c, i) => Object.assign(c, { x: x - f[0] * (4 + i * 3.9), z: z - f[1] * (4 + i * 3.9), heading: h, link: 2.2 })); chaseYaw = h; };
+  if (n === 6) line(113.25, -343, 0); if (n === 7) line(113.25, -392.2, 0); if (n === 8) line(cb.centre, -390, Math.PI);
+  mission.step = n; player.x = player.driving ? car.x : player.x; player.z = player.driving ? car.z : player.z;
+}
+
 // ---------------------------------------------------------------- loop
-let last = 0, acc = 0, frames = 0, sum = 0, worst = 0, windowStart = 0, slowFor = 0, fastFor = 0, started = false;
+let last = 0, acc = 0, frames = 0, sum = 0, worst = 0, phys = 0, windowStart = 0, slowFor = 0, fastFor = 0, started = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const dtMs = Math.min(100, now - (last || now)); last = now;
@@ -185,18 +268,21 @@ function frame(now) {
     if (input.pressed('KeyE')) use();
     if (input.pressed('KeyC')) camMode = (camMode + 1) % (player.driving ? (nearBox() ? 3 : 2) : 2);
     if (input.pressed('Backquote') || input.pressed('F3')) dbgOpen = !dbgOpen;
+    if (input.pressed('Tab') || input.pressed('KeyT')) tabletOpen = !tabletOpen;
+    const t0 = performance.now();
     acc += dtMs / 1000; let n = 0; while (acc >= STEP && n++ < 24) { step(STEP); acc -= STEP; } if (n >= 24) acc = 0;
+    phys += performance.now() - t0;
   }
   updateCamera(dtMs / 1000, started ? look : [0, 0]);
   renderer.render(scene, camera);
   metrics.calls = renderer.info.render.calls; metrics.triangles = renderer.info.render.triangles;
   if (!started) { // the first rendered frame hands over control
     metrics.firstFrame = performance.now(); started = true; metrics.control = performance.now(); measureBytes();
-    $('load').classList.add('gone'); document.body.classList.add('live'); windowStart = now; stream(); return;
+    $('load').classList.add('gone'); document.body.classList.add('live'); windowStart = now; stream(); if (params.get('step')) jump(+params.get('step')); return;
   }
   frames++; sum += dtMs; worst = Math.max(worst, dtMs);
   if (now - windowStart >= 500) {
-    metrics.frameMs = sum / frames; metrics.fps = 1000 / metrics.frameMs; metrics.worstMs = worst; frames = 0; sum = 0; worst = 0; windowStart = now;
+    metrics.frameMs = sum / frames; metrics.fps = 1000 / metrics.frameMs; metrics.worstMs = worst; metrics.physicsMs = phys / frames; frames = 0; sum = 0; worst = 0; phys = 0; windowStart = now;
     // adaptive detail: resolution first, then shadows, then the tier
     if (!params.get('q') || params.get('adapt') === '1') {
       if (metrics.frameMs > targetMs * 1.18) { slowFor++; fastFor = 0; } else if (metrics.frameMs < targetMs * 0.8) { fastFor++; slowFor = 0; } else slowFor = fastFor = 0;
@@ -208,5 +294,5 @@ function frame(now) {
 }
 
 applyQuality();
-window.__gc = { metrics, player, car, world, solids, DATA, get camMode() { return camMode; }, get tier() { return tierName; } };
+window.__gc = { metrics, player, car, carts, mission, world, solids, DATA, jump, input, get camMode() { return camMode; }, get tier() { return tierName; }, get standReady() { return standReady; } };
 requestAnimationFrame(frame);

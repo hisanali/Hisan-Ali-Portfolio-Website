@@ -3,7 +3,7 @@
 // generated from the Phase 00 plan, so the grey-box and the drawings share one set of coordinates.
 import { Group, MeshLambertMaterial } from 'three';
 import { Batch, G } from './batch.js';
-import D from '../data/a01.json';
+import D from '../data/a01.json' with { type: 'json' };
 
 export const DATA = D;
 const S = D.stand, A = D.aircraft, [nx, nz] = D.gate.nose;
@@ -53,15 +53,15 @@ export function tractorMesh() {
   const g = new Group(); const m = b.mesh(materials.solid); m.matrixAutoUpdate = true; g.add(m); g.userData.triangles = b.triangles; return g;
 }
 
-function cart(b, solids, cx, cz, i) { // length along X, as parked on the dock
-  const c = D.cart, x0 = cx - c.length / 2, x1 = cx + c.length / 2, z0 = cz - c.width / 2, z1 = cz + c.width / 2;
-  b.box(x0, 0.45, z0, x1, 0.6, z1, G.steel).box(x0, 1.78, z0, x1, c.height, z1, G.white);
-  for (const [x, z] of [[x0, z0], [x1 - 0.06, z0], [x0, z1 - 0.06], [x1 - 0.06, z1 - 0.06]]) b.box(x, 0.6, z, x + 0.06, 1.78, z + 0.06, G.steel);
-  for (const [x, z] of [[x0 + 0.3, z0], [x1 - 0.8, z0], [x0 + 0.3, z1 - 0.18], [x1 - 0.8, z1 - 0.18]]) b.box(x, 0, z, x + 0.5, 0.45, z + 0.18, G.dark);
+export function cartMesh(i) { // local frame: front is -Z, centre on the ground, drawbar reaching forward
+  const b = new Batch(), c = D.cart, w = c.width / 2, l = c.length / 2;
+  b.box(-w, 0.45, -l, w, 0.6, l, G.steel).box(-w, 1.78, -l, w, c.height, l, G.white);
+  for (const [x, z] of [[-w, -l], [w - 0.06, -l], [-w, l - 0.06], [w - 0.06, l - 0.06]]) b.box(x, 0.6, z, x + 0.06, 1.78, z + 0.06, G.steel);
+  for (const [x, z] of [[-w, -l + 0.3], [w - 0.18, -l + 0.3], [-w, l - 0.8], [w - 0.18, l - 0.8]]) b.box(x, 0, z, x + 0.18, 0.45, z + 0.5, G.dark);
   const bags = [G.teal, G.wood, G.red, G.dark, G.green, G.steel];
-  for (let k = 0; k < 5; k++) b.box(x0 + 0.15 + k * 0.56, 0.6, z0 + 0.12, x0 + 0.62 + k * 0.56, 1.0 + ((k * 7 + i * 3) % 5) * 0.14, z1 - 0.12, bags[(k + i * 2) % 6]);
-  b.box(x1, 0.42, cz - 0.04, x1 + 0.9, 0.5, cz + 0.04, G.dark);
-  solids.push({ x0, x1, z0, z1, y0: 0, y1: c.height, tag: 'cart' });
+  for (let k = 0; k < 5; k++) b.box(-w + 0.12, 0.6, -l + 0.15 + k * 0.56, w - 0.12, 1.0 + ((k * 7 + i * 3) % 5) * 0.14, -l + 0.62 + k * 0.56, bags[(k + i * 2) % 6]);
+  b.box(-0.04, 0.42, -l - 0.9, 0.04, 0.5, -l, G.dark).box(-0.09, 0.4, -l - 0.9, 0.09, 0.52, -l - 0.78, G.yellow);
+  const g = new Group(), m = b.mesh(materials.solid); m.matrixAutoUpdate = true; g.add(m); g.userData.triangles = b.triangles; return g;
 }
 
 export function buildCritical(scene) {
@@ -90,8 +90,7 @@ export function buildCritical(scene) {
   solid(b, solids, x1 - 0.6, 0.8, -324, x1 - 0.2, 1.2, -321, G.dark, 'charging-dock');
   b.box(69.2, 2.25, fz + 0.16, 70.8, 2.5, fz + 0.22, G.green); // exit sign above the crew door
 
-  // carts on the dock, aircraft at mid detail
-  S.dock.carts.forEach((c, i) => cart(b, solids, c[0], c[1], i));
+  // aircraft at mid detail; the carts are separate meshes because they move
   aircraft(b, solids, nx, nz);
 
   const mesh = b.mesh(materials.solid), paint = p.mesh(materials.paint, { shadow: false });
@@ -102,6 +101,6 @@ export function buildCritical(scene) {
   leaf.matrixAutoUpdate = true; leaf.position.set(door[0], 0, fz); scene.add(leaf);
   const doorSolid = { x0: door[0], x1: door[1], z0: fz - 0.2, z1: fz + 0.2, y0: 0, y1: 2.2, tag: 'crew-door' }; solids.push(doorSolid);
 
-  const tractor = tractorMesh(); scene.add(tractor);
-  return { solids, tractor, door: { leaf, solid: doorSolid, open: 0, target: 0 }, triangles: b.triangles + p.triangles + tractor.userData.triangles };
+  const tractor = tractorMesh(), carts = S.dock.carts.map((_, i) => cartMesh(i)); scene.add(tractor, ...carts);
+  return { solids, tractor, carts, door: { leaf, solid: doorSolid, open: 0, target: 0 }, triangles: b.triangles + p.triangles + tractor.userData.triangles + carts.reduce((a, c) => a + c.userData.triangles, 0) };
 }

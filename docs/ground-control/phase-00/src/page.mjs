@@ -216,7 +216,7 @@ ${fonts}
 <h1>Al Noor International Airport</h1>
 <p class="sub" lang="ar" dir="rtl" style="text-align:left">مطار النور الدولي</p>
 <p class="lede">The plan for a browser game about working an airport apron on an Arabian coast, drawn before any game code is written. Everything here is fictional: the airport, Noor Airways, the Aster 360 and the working rules. The drawings are scale-true vector illustrations. The finished game aims for a photorealistic look, and that look is a target for later phases.</p>
-<ul class="pills"><li class="on">Approved 24 December 2026</li><li>Phase 01 grey-box built, awaiting review</li><li>Private, not merged, not published</li><li>No Magnific used</li><li>${ZONES.length} zones · ${gateCount} gates and stands</li></ul>
+<ul class="pills"><li class="on">Approved 24 December 2026</li><li>Phase 02 built: Mission 01 playable in grey boxes</li><li>Private, not merged, not published</li><li>No Magnific used</li><li>${ZONES.length} zones · ${gateCount} gates and stands</li></ul>
 </div></header>
 
 <nav class="bar" aria-label="Sections"><div class="wrap">
@@ -410,8 +410,8 @@ ${viewer('v-d3', d3, { label: 'Uniform design sheet', caption: 'Sheet GC-00-D3. 
 <tr><td>People</td><td>40 animated</td><td>14 animated, the rest as still figures</td></tr>
 </tbody></table></div>
 <p>Detail adapts in this order: render scale, shadow size, people count, reflection quality, then model detail. The tier in use and the frame time are shown in a debug panel from the first Phase 01 build, so every later change is measured against these budgets.</p>
-${p1 ? `<h3>Phase 01 grey-box <span class="tag m">Measured</span></h3>
-<p>The first build of Gate A01, in grey boxes with no art, served with Brotli from a local server on ${p1.date}. Sizes and behaviour are real. Frame rate here comes from a software renderer with no graphics card, so it says nothing about a real device: read it from the game's debug panel on your own desktop and phone.</p>
+${p1 ? `<h3>Phase 02 grey-box <span class="tag m">Measured</span></h3>
+<p>The current build of Gate A01 with Mission 01 playable, in grey boxes with no art, served with Brotli from a local server on ${p1.date}. Sizes and behaviour are real. Frame rate here comes from a software renderer with no graphics card, so it says nothing about a real device: read it from the game's debug panel on your own desktop and phone.</p>
 <div class="tw"><table><thead><tr><th>Run</th><th>Critical transfer</th><th>Streamed after control</th><th>Time to control</th><th>Triangles · draw calls</th></tr></thead><tbody>
 ${Object.entries(p1.runs).map(([k, r]) => `<tr><td>${k === 'desktop' ? 'Desktop, local' : k === 'mobile' ? 'Phone profile, 25 Mbit/s' : 'Desktop, 25 Mbit/s'}</td><td class="n">${kb(r.criticalBytes)}</td><td class="n">${kb(r.streamedBytes)}</td><td class="n">${r.timeToControlS} s</td><td class="n">${r.triangles.toLocaleString('en')} · ${r.drawCalls}</td></tr>`).join('')}
 </tbody></table></div>
@@ -431,8 +431,8 @@ ${Object.entries(p1.runs).map(([k, r]) => `<tr><td>${k === 'desktop' ? 'Desktop,
 <div class="rule"><strong>Perfect A01 before expansion.</strong> Phases 01 to 04 all happen at Gate A01. No other gate, zone or system is started until A01 passes every check in Phase 04.</div>
 ${[
       ['00', 'Master plan', 'This package: map, A01 drawings, design sheets, standards, budgets and roadmap.', 'You approve the plan and settle the open decisions.', 'Approved'],
-      ['01', 'A01 grey-box and loading shell', 'Scale-true block model of the stand, crew room and road from these coordinates. Walk, drive, the split loader and the debug panel.', 'Control in 2 to 5 s and critical transfer under 5 MB, both measured. 60 fps desktop and 30 fps phone on grey boxes.', 'Built, awaiting review'],
-      ['02', 'Mission 01 playable', 'Coupling, towing, cart tracking, the parking box, cameras C1 to C5, tablet, touch controls and scoring.', 'Every physics check passes. Ten first-time players finish without help.'],
+      ['01', 'A01 grey-box and loading shell', 'Scale-true block model of the stand, crew room and road from these coordinates. Walk, drive, the split loader and the debug panel.', 'Control in 2 to 5 s and critical transfer under 5 MB, both measured. 60 fps desktop and 30 fps phone on grey boxes.', 'Built, desktop frame rate unread'],
+      ['02', 'Mission 01 playable', 'Coupling, towing, cart tracking, the parking box, cameras C1 to C5, tablet, touch controls and scoring.', 'Every physics check passes. Ten first-time players finish without help.', 'Built, awaiting play-test'],
       ['03', 'A01 art and light', 'Final Aster 360, vehicles, uniforms, lounge, materials and the four times of day, to the standards above.', 'Side-by-side review against these sheets. Every animation check passes. Budgets still met, measured.'],
       ['04', 'A01 complete turnaround', 'Belt loader, catering, bridge docking, pushback, passengers boarding, sound, saves. Day and night.', 'A01 sign-off: a full turnaround with no defect open. Only then does expansion start.'],
       ['05', 'Main terminal and north concourse', 'Gates A02 to A08 and B01 to B12 by streaming districts. Several flights at once, a timetable.', 'Walking or driving from A01 to B12 never shows a loading screen or drops below target.'],

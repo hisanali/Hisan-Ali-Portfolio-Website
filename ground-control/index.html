@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Ground Control · Gate A01 grey-box</title>
+<title>Ground Control · Gate A01 · Mission 01</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="claude:search" content="Playable development build of Ground Control, a browser game set at the fictional Al Noor International Airport. This is the Phase 01 grey-box of Gate A01: walk out of the crew room, take the seat of baggage tractor T-07 and drive around the stand. A debug panel shows frame rate, load time and transfer size against the project budgets.">
-<meta name="description" content="Ground Control, Phase 01 development build: a scale-true grey-box of Gate A01 at the fictional Al Noor International Airport.">
+<meta name="claude:search" content="Playable development build of Ground Control, a browser game set at the fictional Al Noor International Airport. This is the Phase 02 grey-box of Gate A01 with Mission 01 playable: clock in, check baggage tractor T-07, couple three carts, tow them round the aircraft and park on the line. A tablet shows the task list and map, and the run is scored.">
+<meta name="description" content="Ground Control, Phase 02 development build: the first baggage mission at Gate A01, in grey boxes, at the fictional Al Noor International Airport.">
 <link rel="modulepreload" href="dist/main.js">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#12303a;color:#f2f2ee;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -27,7 +27,7 @@
 #dbg{right:max(12px,env(safe-area-inset-right));top:52px;width:min(370px,calc(100vw - 24px));background:rgba(12,29,35,.9);padding:10px 12px;border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
 #dbg b,#dbg em{grid-column:1/-1}#dbg b{font:600 12px system-ui,sans-serif;color:#e5c476}#dbg span:nth-child(even){color:#9bb3b8}#dbg em{color:#9bb3b8;font-style:normal;margin-top:4px}
 #dbg i{font-style:normal;padding:0 6px;border-radius:99px;margin-left:4px}#dbg i.ok{background:#1f5a3a;color:#bff0cf}#dbg i.bad{background:#6d2018;color:#ffc9c0}
-#dbg-toggle{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));pointer-events:auto;font:600 12px system-ui,sans-serif;color:#f2f2ee;background:rgba(18,48,58,.86);border:1px solid #58747c;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:34px}
+#dbg-toggle{right:max(12px,env(safe-area-inset-right))}
 #keys{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);color:#12303a;background:rgba(242,242,238,.82);padding:4px 12px;border-radius:99px;white-space:nowrap}
 #touch{display:none}.touch #touch{display:block}.touch #keys{display:none}
 .stick{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(54px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(18,48,58,.45);border:2px solid rgba(242,242,238,.6);display:grid;place-content:center}
@@ -36,19 +36,40 @@
 .tb.use{bottom:max(150px,env(safe-area-inset-bottom));background:#c8962e;color:#1b1305;border-color:#1b1305}.tb.cam{bottom:max(232px,env(safe-area-inset-bottom))}.tb.brk{bottom:max(150px,env(safe-area-inset-bottom));right:max(100px,env(safe-area-inset-right))}
 .touch #dial{bottom:max(28px,env(safe-area-inset-bottom))}.touch #pos{bottom:auto;top:64px}
 @media (max-width:520px){#cam{top:58px;left:max(12px,env(safe-area-inset-left));transform:none}.touch #pos{top:90px}#dbg{top:118px;font-size:11px}}
+#task{left:50%;top:max(46px,calc(env(safe-area-inset-top) + 34px));transform:translateX(-50%);background:rgba(18,48,58,.9);padding:8px 14px;border-radius:10px;text-align:center;font:500 14px system-ui,sans-serif;max-width:min(560px,94vw)}
+#task b{color:#e5c476;margin-right:6px;font-family:ui-monospace,Menlo,monospace}#task span{display:block;color:#b9cdd0;font-size:12.5px}#task em{display:block;font:500 11px ui-monospace,Menlo,monospace;color:#9bb3b8;font-style:normal;margin-top:2px}
+#assist{left:50%;bottom:31%;transform:translateX(-50%);background:rgba(18,48,58,.94);padding:8px 12px;border-radius:10px;display:grid;grid-template-columns:repeat(3,auto);gap:4px 16px;white-space:nowrap}
+#assist b{font-size:15px}#assist .ok b{color:#7fe0a0}#assist .bad b{color:#ffb44d}#assist i{grid-column:1/-1;font:500 12px system-ui,sans-serif;font-style:normal;color:#e5c476;text-align:center}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));pointer-events:auto;font:600 12px system-ui,sans-serif;color:#f2f2ee;background:rgba(18,48,58,.86);border:1px solid #58747c;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:34px}
+#tab-toggle{right:max(86px,calc(env(safe-area-inset-right) + 74px));background:#c8962e;color:#1b1305;border-color:#1b1305}
+.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:86vh;overflow:auto;background:#12303a;border:1px solid #58747c;border-radius:14px;padding:18px;z-index:4;font:14px/1.45 system-ui,sans-serif;pointer-events:auto;-webkit-user-select:text;user-select:text;touch-action:pan-y}
+.sheet h2{margin:0 0 10px;font-size:1.2rem}.sheet small{display:block;color:#9bb3b8;margin-top:12px}
+#steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;color:#9bb3b8}#steps b{width:26px;height:26px;border-radius:50%;display:grid;place-content:center;background:#27434c;color:#f2f2ee;font:700 12px ui-monospace,monospace}
+#steps strong{display:block;color:#f2f2ee}#steps li.done{opacity:.55}#steps li.done b{background:#1f5a3a}#steps li.now b{background:#c8962e;color:#1b1305}#steps li.now strong{color:#e5c476}
+.cols{display:grid;grid-template-columns:1fr 240px;gap:16px;align-items:start}#map{width:240px;height:auto;border-radius:8px;border:1px solid #58747c;display:block}#fines{margin:12px 0 0;color:#b9cdd0;font-size:13px}
+.grade{font:700 4rem/1 system-ui,sans-serif;color:#e5c476;margin:4px 0 12px}.grade span{font-size:1rem;color:#b9cdd0;margin-left:12px;font-weight:500}
+#result dl{display:grid;grid-template-columns:1fr auto;gap:5px 16px;margin:0}#result dt{color:#b9cdd0}#result dd{margin:0;font-family:ui-monospace,Menlo,monospace;text-align:right}
+#result button{margin-top:16px;font:600 15px system-ui,sans-serif;padding:11px 20px;border-radius:99px;border:0;background:#c8962e;color:#1b1305;cursor:pointer}
+@media (max-width:620px){.cols{grid-template-columns:1fr}#map{width:100%;max-width:300px;margin:0 auto}#cam{display:none}#task{top:58px}#assist{bottom:44%}.touch #pos{display:none}#dbg{top:150px}}
+.touch #prompt{bottom:39%;max-width:92vw;white-space:normal;text-align:center}
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="Gate A01 grey-box. Walk with W A S D, look with the mouse, E to use, C to change camera."></canvas>
+<canvas id="view" tabindex="0" aria-label="Gate A01, Mission 01. Walk with W A S D, look with the mouse, E to use, C to change camera, T for the tablet."></canvas>
 <div id="load"><b>Ground Control</b><span>Ramp Crew Room RC-A · Gate A01</span><i></i><noscript>This build needs JavaScript.</noscript></div>
-<div class="hud" id="tag"><b>Ground Control · Gate A01</b><span>Phase 01 grey-box · development build</span></div>
+<div class="hud" id="tag"><b>Ground Control · Gate A01</b><span>Phase 02 grey-box · development build</span></div>
 <div class="hud" id="cam"></div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="pos"></div>
 <div class="hud" id="dial" hidden><b id="speed">0</b><span>km/h</span><em id="limit">5</em></div>
 <div class="hud" id="dbg" hidden></div>
-<div class="hud" id="keys">W A S D move · Shift run · mouse look · E use · C camera · Space brake · ` debug</div>
-<button id="dbg-toggle" class="hud" type="button">Debug</button>
+<div class="hud" id="keys">W A S D move · Shift run · mouse look · E use · C camera · Space brake · T tablet</div>
+<button id="dbg-toggle" class="hud top" type="button">Debug</button>
+<button id="tab-toggle" class="hud top" type="button">Tablet</button>
+<div class="hud" id="task"></div>
+<div class="hud" id="assist" hidden></div>
+<div class="sheet" id="tablet" hidden><h2>Mission 01 · first baggage run</h2><div class="cols"><ol id="steps"></ol><canvas id="map" width="480" height="432"></canvas></div><p id="fines"></p><small>Close with the Tablet button or the T key.</small></div>
+<div class="sheet" id="result" hidden></div>
 <div id="touch"><div class="stick"><i></i></div><button class="tb cam" type="button" data-key="KeyC">Cam</button><button class="tb use" type="button" data-key="KeyE">Use</button><button class="tb brk" type="button" data-key="Space">Brake</button></div>
 <script type="module" src="dist/main.js"></script>
 </body>

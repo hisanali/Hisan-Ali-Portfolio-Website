@@ -3,7 +3,7 @@ export function createInput(canvas, touchRoot) {
   const keys = new Set(), once = new Set();
   const state = { moveX: 0, moveY: 0, run: false, brake: false, lookX: 0, lookY: 0, touch: matchMedia('(pointer: coarse)').matches, locked: false,
     pressed(code) { const had = once.has(code); once.delete(code); return had; } };
-  const game = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyE', 'KeyC', 'ShiftLeft', 'ShiftRight', 'Backquote', 'F3']);
+  const game = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyE', 'KeyC', 'ShiftLeft', 'ShiftRight', 'Backquote', 'F3', 'Tab', 'KeyT']);
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (game.has(e.code)) e.preventDefault(); if (!e.repeat) once.add(e.code); keys.add(e.code); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());

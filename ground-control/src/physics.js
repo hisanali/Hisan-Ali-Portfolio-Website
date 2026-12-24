@@ -73,3 +73,64 @@ export function vehicleCircles(s, spec = TRACTOR) {
   const fx = Math.sin(s.heading), fz = -Math.cos(s.heading), o = spec.length / 2 - spec.width / 2;
   return [[s.x + fx * o, s.z + fz * o], [s.x - fx * o, s.z - fz * o]];
 }
+
+// ---------------------------------------------------------------- baggage train
+// Each cart follows the coupling ahead of it on its drawbar. Distances in metres along the cart:
+// drawbar tip to cart centre, tip to the effective axle, and centre to the rear coupling.
+export const CART = { length: 3.0, width: 1.5, tipToCentre: 2.4, link: 2.2, rear: 1.5, fold: 85 * Math.PI / 180 };
+export const HITCH = 1.6;                  // tractor centre to its rear hitch
+export const TOW_RADIUS = 4.0;             // tightest rear-axle radius allowed with carts on, so the train cannot fold going forward
+
+const specs = new Map();
+// Handling with n loaded carts: 0 to 25 km/h in 6 s empty and 9 s with three, 3.4 m to stop empty and 4.5 m with three.
+export function specFor(n) {
+  if (!specs.has(n)) specs.set(n, n ? { ...TRACTOR, accel: TRACTOR.accel * 6 / (6 + n), brake: TRACTOR.vMax ** 2 / (2 * (3.4 + n * 1.1 / 3)), maxSteer: Math.atan(TRACTOR.wheelbase / TOW_RADIUS) } : TRACTOR);
+  return specs.get(n);
+}
+
+export const forward = h => [Math.sin(h), -Math.cos(h)];
+export const hitchPoint = s => { const f = forward(s.heading); return [s.x - f[0] * HITCH, s.z - f[1] * HITCH]; };
+export const drawbarTip = c => { const f = forward(c.heading); return [c.x + f[0] * CART.tipToCentre, c.z + f[1] * CART.tipToCentre]; };
+export const angleBetween = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+export function newCart(x, z, heading) { return { x, z, heading, link: CART.link }; }
+
+// Start towing: each drawbar takes up whatever slack there is, then pulls in to its pin over the first metres.
+export function couple(car, carts) {
+  let p = hitchPoint(car);
+  for (const c of carts) { const f = forward(c.heading), ax = c.x + f[0] * (CART.tipToCentre - CART.link), az = c.z + f[1] * (CART.tipToCentre - CART.link); c.link = Math.hypot(p[0] - ax, p[1] - az); p = [c.x - f[0] * CART.rear, c.z - f[1] * CART.rear]; }
+}
+
+// Move the carts after the tractor has moved `moved` metres (signed). Returns false if the train has folded.
+export function stepTrain(car, carts, moved) {
+  let p = hitchPoint(car), lead = car.heading;
+  for (const c of carts) {
+    const f = forward(c.heading), off = CART.tipToCentre - CART.link, ax = c.x + f[0] * off, az = c.z + f[1] * off;
+    const pull = Math.abs(moved) * 0.6; c.link += Math.max(-pull, Math.min(pull, CART.link - c.link));
+    let dx = p[0] - ax, dz = p[1] - az; const d = Math.hypot(dx, dz) || 1e-9; dx /= d; dz /= d;
+    c.heading = Math.atan2(dx, -dz);
+    const nax = p[0] - dx * c.link, naz = p[1] - dz * c.link;
+    c.x = nax - dx * off; c.z = naz - dz * off;
+    if (angleBetween(lead, c.heading) > CART.fold) return false;
+    p = [c.x - dx * CART.rear, c.z - dz * CART.rear]; lead = c.heading;
+  }
+  return true;
+}
+
+export function cartCircles(c) { const f = forward(c.heading), o = CART.length / 2 - CART.width / 2; return [[c.x + f[0] * o, c.z + f[1] * o], [c.x - f[0] * o, c.z - f[1] * o]]; }
+
+// One fixed step of driving: tractor, then the train, then collisions. A blocked step is undone
+// for the whole train and the tractor stops. Returns 'bump' (stopped from speed), 'stop' or null.
+export function driveStep(car, carts, coupled, input, solids, inBounds, dt = STEP) {
+  const prev = { ...car }, prevCarts = carts.map(c => ({ ...c }));
+  stepVehicle(car, input, specFor(coupled ? carts.length : 0), dt);
+  let ok = inBounds(car);
+  if (ok && coupled) ok = stepTrain(car, carts, car.v * dt);
+  const mine = vehicleCircles(car);
+  if (ok) ok = !mine.some(c => overlaps(c[0], c[1], TRACTOR.width / 2 + 0.03, solids, 1.9));
+  if (ok && coupled) ok = !carts.some(c => cartCircles(c).some(q => overlaps(q[0], q[1], CART.width / 2, solids, 1.9)));
+  if (ok && !coupled) ok = !carts.some(c => cartCircles(c).some(q => mine.some(v => Math.hypot(q[0] - v[0], q[1] - v[1]) < 1.45)));
+  if (ok) return null;
+  const speed = Math.abs(prev.v); Object.assign(car, prev, { v: 0 }); carts.forEach((c, i) => Object.assign(c, prevCarts[i]));
+  return speed > 1 ? 'bump' : 'stop';
+}
