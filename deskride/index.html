@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <title>Deskride</title>
-<meta name="claude:search" content="A 3D browser driving game. Drive a small orange and black radio-controlled rock crawler over keycaps, a cable, a mouse and a ruler ramp on a wooden desk, seen from a low close-up camera. Works with keyboard or touch.">
+<meta name="claude:search" content="A 3D browser driving game. Drive a small orange and black radio-controlled rock crawler around a full workstation: over a keyboard that types on the monitor, keycaps, a mouse, a ruler ramp and a see-saw, knocking blocks, pens and a mug about, seen from a low close-up camera. Works with keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#3a2413">
@@ -36,9 +36,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}b
 </HEAD>
 <canvas id="view" tabindex="0" aria-label="Deskride: drive with W A S D"></canvas>
 <button id="gear" aria-label="Gear, low or high" aria-pressed="false">Low</button>
-<div class="top"><button id="b-cam" aria-label="Camera: Chase"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button id="b-light" aria-label="Lights" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 5c-6 0-9 3-9 7s3 7 9 7zM16.500 7l4-1M16.500 12h4.500M16.500 17l4 1"/></svg></button><button id="b-rec" aria-label="Recover"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-1 5"/></svg></button></div>
+<div class="top"><button id="b-cam" aria-label="Camera: Chase"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button id="b-light" aria-label="Lights" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 5c-6 0-9 3-9 7s3 7 9 7zM16.500 7l4-1M16.500 12h4.500M16.500 17l4 1"/></svg></button><button id="b-rec" aria-label="Recover"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-1 5"/></svg></button><button id="b-tidy" aria-label="Put everything back"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20v-6h5v6M13 20v-6h5v6M9.500 14V8h5v6M12 2v3.500M10 4l2 2 2-2"/></svg></button></div>
 <div id="toast" role="status"></div>
-<p id="keys"><span><b>W A S D</b>drive</span><span><b>Space</b>brake</span><span><b>Shift</b>high gear</span><span><b>C</b>camera</span><span><b>L</b>lights</span><span><b>R</b>recover</span></p>
+<p id="keys"><span><b>W A S D</b>drive</span><span><b>Space</b>brake</span><span><b>Shift</b>high gear</span><span><b>C</b>camera</span><span><b>L</b>lights</span><span><b>R</b>recover</span><span><b>T</b>tidy desk</span></p>
 <div id="steer" class="pad" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 <div id="gas" class="pad" role="slider" aria-label="Throttle and reverse" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 <button id="stop" aria-label="Brake">Brake</button>

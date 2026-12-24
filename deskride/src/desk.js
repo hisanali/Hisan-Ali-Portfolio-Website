@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, Group, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat, SRGBColorSpace } from 'three';
 import { Bin, cyl, merge, plate, rbox, rod, tube } from './kit.js';
 import { bake, PHONE, surface, U } from './gfx.js';
-import { BOOK, CABLE_R, cable, capTop, DESK, dist, MAT, mouse, mouseF, props } from './world.js';
+import { BOOK, CABLE_R, cable, capTop, DESK, distTo, MAT, mouse, mouseF, props, still } from './world.js';
 
 const { cos, sin, PI, abs, sign, min, max } = Math;
 // Three oak boards per tile, 63 x 38.5 cm. rgb is colour, a is height.
@@ -17,15 +17,15 @@ vec3 a=vec3(.41,.225,.122),b=vec3(.215,.105,.052);vec3 c=mix(a,b,late*.40+fine*.
 float e=min(y,1.-y)*12.83,gap=smoothstep(.035,.012,e);c*=1.-gap*.82;float h=.72-late*.12-fine*.10-pore*.35;h*=1.-gap;gl_FragColor=vec4(sqrt(c),h);}`;
 
 const COL = { bone: 0xe2d8c5, slate: 0x3c434a, orange: 0xe8621b };
-function capGeo(s) { // lofted from the same profile the physics touches; hollow underneath if it is lying down
-  const N = 40, rings = [], rc = 0.26, r = 0.13, out = (hx, hz, k) => { const c = []; for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * PI * 2, sx = sign(cos(a)), sz = sign(sin(a)); const q = (i + 0.5) % (N / 4) / (N / 4) * PI / 2, u = Math.floor((i + 0.5) / (N / 4)), t = [q, PI / 2 - q, q, PI / 2 - q][u]; c.push([sx * max(0, hx - rc + rc * cos(t) + k), sz * max(0, hz - rc + rc * sin(t) + k)]); } return c; };
+export function capGeo(s, hollow, N = 40) { // lofted from the same profile the physics touches; hollow underneath if it is lying down
+  const rings = [], rc = 0.26, r = 0.13, out = (hx, hz, k) => { const c = []; for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * PI * 2, sx = sign(cos(a)), sz = sign(sin(a)); const q = (i + 0.5) % (N / 4) / (N / 4) * PI / 2, u = Math.floor((i + 0.5) / (N / 4)), t = [q, PI / 2 - q, q, PI / 2 - q][u]; c.push([sx * max(0, hx - rc + rc * cos(t) + k), sz * max(0, hz - rc + rc * sin(t) + k)]); } return c; };
   const at = y => { const t = min(1, y / s.h); return [s.bx + (s.tx - s.bx) * t, s.bz + (s.tz - s.bz) * t]; };
   for (const y of [0, 0.03, s.h * 0.35, s.h * 0.7]) rings.push(out(...at(y), y ? 0 : -0.03).map(([x, z]) => [x, y, z]));
   for (const a of [0, 0.5, 1, PI / 2]) rings.push(out(...at(s.h - 0.1), -r * (1 - cos(a))).map(([x, z]) => [x, capTop(s, x, z) - r * (1 - sin(a)), z]));
   for (const f of [0.86, 0.6, 0.3, 0]) rings.push(out(...at(s.h), -r).map(([x, z]) => [x * f, capTop(s, x * f, z * f), z * f]));
   const P = [], I = []; for (const g of rings) for (const p of g) P.push(...p); for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N, c = a + N, d = b + N; I.push(a, c, b, b, c, d); }
-  if (s.tipped) { const o = P.length / 3, w = 0.16; const inn = [[0.002, 0], [s.h * 0.5, 0], [s.h - 0.3, 0]].map(([y]) => out(...at(y), -w).map(([x, z]) => [x, y, z])); inn.push(inn[2].map(([x, , z]) => [x * 0.02, s.h - 0.3, z * 0.02])); for (const g of [rings[0], ...inn]) for (const p of g) P.push(...p); for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { const a = o + j * N + i, b = o + j * N + (i + 1) % N, c = a + N, d = b + N; I.push(a, b, c, b, d, c); } }
-  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  if (hollow) { const o = P.length / 3, w = 0.16; const inn = [[0.002, 0], [s.h * 0.5, 0], [s.h - 0.3, 0]].map(([y]) => out(...at(y), -w).map(([x, z]) => [x, y, z])); inn.push(inn[2].map(([x, , z]) => [x * 0.02, s.h - 0.3, z * 0.02])); for (const g of [rings[0], ...inn]) for (const p of g) P.push(...p); for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { const a = o + j * N + i, b = o + j * N + (i + 1) % N, c = a + N, d = b + N; I.push(a, b, c, b, d, c); } }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals(); return hollow ? merge([g, cyl(0.28, 1.0, 20).translate(0, s.h - 0.62, 0)]) : g;
 }
 const mouseTop = (x, z) => { let a = 0, b = 4.4; if (mouseF(mouse.s, x, 0, z) > 0) return 0; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; mouseF(mouse.s, x, m, z) < 0 ? a = m : b = m; } return a; };
 function mouseGeo() {
@@ -37,14 +37,14 @@ export function seat(o, p) { const m = p.m; o.matrixAutoUpdate = false; o.matrix
 export function canvasTex(w, h, draw, aniso = 8) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = aniso; return t; }
 
 export function buildDesk(scene, renderer) {
-  const root = new Group(); scene.add(root); const add = (g, m, p) => { const o = new Mesh(g, m); o.castShadow = o.receiveShadow = true; if (p) seat(o, p); root.add(o); return o; };
+  const root = new Group(), moving = []; scene.add(root); const add = (g, m, p) => { const o = new Mesh(g, m); o.castShadow = o.receiveShadow = true; if (p) seat(o, p); root.add(o); return o; };
   // ---- desk top: a coarse board picture first; the crisp one follows once you are driving
   const uWood = { value: bake(renderer, 512, 1024, WOOD) };
   const wood = surface({ roughness: 0.5, name: 'desk' }, { uniforms: { uWood }, pars: 'uniform sampler2D uWood;', bump: 'texture2D(uWood,w.xz/vec2(63.,38.5)+.21).a*.016', color: 'vec4 T=texture2D(uWood,w.xz/vec2(63.,38.5)+.21);col=T.rgb*T.rgb;float f=vn(w.xz*vec2(9.,150.)),g=vn(w.xz*vec2(2.6,34.)),po=smoothstep(.74,.9,vn(w.xz*vec2(5.5,66.)+3.));col*=(.84+.16*f+.16*g)*(1.-.34*po);rough=.62-.16*T.a+.08*f;' });
   const W = DESK.x1 - DESK.x0, D = DESK.z1 - DESK.z0; const top = add(rbox(W, DESK.thick, D, 0.3, 5), wood); top.position.set((DESK.x0 + DESK.x1) / 2, -DESK.thick / 2, (DESK.z0 + DESK.z1) / 2); top.castShadow = false;
   // ---- keycaps
   const pbt = {}; for (const k in COL) pbt[k] = surface({ color: COL[k], roughness: 0.56, name: 'keycap' }, { bump: '(vn(q.xz*95.+q.y*70.)*.6+vn(q.xy*140.+q.z*90.)*.4)*.0016', color: 'rough=.52+.1*vn(q.xz*60.);' });
-  for (const p of props) if (p.kind === 'cap') { add(capGeo(p.s), pbt[p.s.col], p); if (p.s.tipped) { const b = new Bin(); b.add(pbt[p.s.col], cyl(0.28, 1.0, 20), 0, 0.68, 0); const g = new Group(); seat(g, p); b.build(g); root.add(g); } }
+  for (const p of props) if (p.kind === 'cap') moving.push([add(capGeo(p.s, true), pbt[p.s.col], p), p]);
   // ---- mouse mat: woven cloth with a stitched edge
   const cloth = surface({ color: 0x23262a, roughness: 0.96, name: 'mat' }, { bump: '(sin(w.x*62.)*sin(w.z*62.)*.5+.5)*.006*smoothstep(-.4,.4,sin(w.x*31.)*sin(w.z*31.)+.6)', color: 'float e=max(abs(w.x-58.5)-14.45,abs(w.z)-13.45);float st=smoothstep(.0,.05,e);float th=step(.35,fract((abs(abs(w.x-58.5)-15.)<.6?w.z:w.x)*5.5+e*1.2));col=mix(col*(.86+.28*vn(w.xz*24.)),mix(vec3(.05),vec3(.62,.19,.03),th),st);' });
   const mat = props.find(p => p.name === 'mouse mat'); add(rbox(MAT.a * 2, MAT.h * 2, MAT.c * 2, 0.12, 5), cloth, mat);
@@ -67,14 +67,15 @@ export function buildDesk(scene, renderer) {
   const scale = steel => canvasTex(2048, 332, (x, w, h) => { x.fillStyle = steel ? '#b9bcbd' : '#d8a45f'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = steel ? `rgba(${i % 2 ? 255 : 60},${i % 2 ? 255 : 60},60,.045)` : `rgba(96,48,12,${0.03 + (i % 5) * 0.016})`; x.fillRect((i * 733) % w, (i * 97.3) % h, 150 + (i * 37) % 600, steel ? 1 : 1 + (i % 3)); } x.fillStyle = steel ? '#1b1d1f' : '#3b1d0a'; x.textAlign = 'center'; x.font = '600 44px system-ui,sans-serif'; const P = w / 20; for (let i = 1; i < 200; i++) { const l = i % 10 ? i % 5 ? 34 : 50 : 72; x.fillRect(i * P / 10 - 1.5, 0, i % 10 ? 2.4 : 3.6, l); if (i % 10 === 0) { x.fillText(i / 10, i * P / 10, 118); x.fillRect(i * P / 10 - 1.5, h - 26, 3, 26); } } x.font = '500 28px system-ui,sans-serif'; x.fillText(steel ? 'STAINLESS  20 cm' : 'BEECH  20 cm', w * 0.86, h - 60); });
   for (const p of props) if (/ruler/.test(p.name)) { const st = /steel/.test(p.name), g = rbox(p.s.a * 2, p.s.b * 2, p.s.c * 2, 0.05), q = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < q.count; i++) uv.setXY(i, 0.5 - q.getX(i) / (p.s.a * 2), 0.5 + q.getZ(i) / (p.s.c * 2)); const m = surface({ map: scale(st), roughness: st ? 0.34 : 0.55, metalness: st ? 0.85 : 0, name: p.name }, { bump: st ? 'vn(q.xz*vec2(4.,160.))*.0012' : 'vn(q.xz*vec2(7.,90.))*.003' }); add(g, m, p); }
 
-  return { root, // optional detail, added after you can already drive
+  return { root, add, moving, pbt, follow() { for (const [o, p] of moving) seat(o, p); }, // optional detail, added after you can already drive
     refine(step) {
       if (step === 0) { const old = uWood.value; uWood.value = bake(renderer, PHONE ? 1024 : 2048, 2048, WOOD); old.dispose(); }
-      if (step === 1) { // the props' soft shade on the desk, from the same distance functions
-        const n = 0.36, w = Math.ceil(W / n), h = Math.ceil(D / n), d = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = DESK.x0 + (i + 0.5) * W / w, z = DESK.z0 + (j + 0.5) * D / h; let a = 1; const near = dist(x, 1.4, z); if (near < 1.38) { const inMat = abs(x - MAT.x) < MAT.a - 0.1 && abs(z - MAT.z) < MAT.c - 0.1, y0 = inMat ? MAT.h : 0; for (const [y, k] of [[0.35, 0.62], [0.9, 0.42], [2, 0.26]]) a *= 1 - k * max(0, min(1, 1 - dist(x, y0 + y, z) / y)); } d[j * w + i] = a * 255; }
-        const t = new DataTexture(d, w, h, RedFormat); t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uAo.value = t; }
+      if (step === 1) return (async () => { // soft shade under everything that stays put, from the same distance functions, a strip at a time
+        const list = still();
+        const n = 0.36, w = Math.ceil(W / n), h = Math.ceil(D / n), d = new Uint8Array(w * h); for (let j = 0; j < h; j++) { if (j % 40 === 39) await new Promise(r => setTimeout(r, 12)); for (let i = 0; i < w; i++) { const x = DESK.x0 + (i + 0.5) * W / w, z = DESK.z0 + (j + 0.5) * D / h; let a = 1; const near = distTo(list, x, 1.4, z); if (near < 1.38) { const inMat = abs(x - MAT.x) < MAT.a - 0.1 && abs(z - MAT.z) < MAT.c - 0.1, y0 = inMat ? MAT.h : 0; for (const [y, k] of [[0.35, 0.62], [0.9, 0.42], [2, 0.26]]) a *= 1 - k * max(0, min(1, 1 - distTo(list, x, y0 + y, z) / y)); } d[j * w + i] = a * 255; } }
+        const t = new DataTexture(d, w, h, RedFormat); t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uAo.value = t; })();
       if (step === 2) { // printed legends, following each cap's dish
-        for (const p of props) if (p.kind === 'cap' && p.s.key) { const s = p.s, k = s.key, word = k.length > 1, light = s.col !== 'bone', t = canvasTex(256, 256, (x, w) => { x.fillStyle = light ? '#f6ead6' : '#33302b'; x.textBaseline = 'middle'; x.font = word ? '600 74px system-ui,sans-serif' : '700 132px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(k, w / 2, w / 2 + 6); }); const g = new PlaneGeometry(1.15, 1.15, 8, 8).rotateX(-PI / 2), q = g.attributes.position; g.rotateY(-PI / 2); for (let i = 0; i < q.count; i++) q.setY(i, capTop(s, q.getX(i), q.getZ(i)) + 0.004); const m = new Mesh(g, new MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; seat(m, p); root.add(m); }
+        for (const p of props) if (p.kind === 'cap' && p.s.key) { const s = p.s, k = s.key, word = k.length > 1, light = s.col !== 'bone', t = canvasTex(256, 256, (x, w) => { x.fillStyle = light ? '#f6ead6' : '#33302b'; x.textBaseline = 'middle'; x.font = word ? '600 74px system-ui,sans-serif' : '700 132px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(k, w / 2, w / 2 + 6); }); const g = new PlaneGeometry(1.15, 1.15, 8, 8).rotateX(-PI / 2), q = g.attributes.position; g.rotateY(-PI / 2); for (let i = 0; i < q.count; i++) q.setY(i, capTop(s, q.getX(i), q.getZ(i)) + 0.004); const m = new Mesh(g, new MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; seat(m, p); root.add(m); moving.push([m, p]); }
         const t = canvasTex(1024, 512, (x, w, h) => { x.strokeStyle = x.fillStyle = '#e8b25c'; x.lineWidth = 5; x.strokeRect(28, 28, w - 56, h - 56); x.textAlign = 'center'; x.font = '700 92px Georgia,serif'; x.fillText('SMALL MACHINES', w / 2, 236); x.font = '400 44px Georgia,serif'; x.fillText('a workshop companion', w / 2, 316); }); const m = new Mesh(new PlaneGeometry(15, 7.5).rotateX(-PI / 2).rotateY(PI / 2), new MeshStandardMaterial({ map: t, transparent: true, roughness: 0.42, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.position.set(BOOK.x - 1, BOOK.h + 0.006, BOOK.z); m.receiveShadow = true; root.add(m); }
     } };
 }

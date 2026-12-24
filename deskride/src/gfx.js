@@ -1,12 +1,12 @@
 // Renderer, light, shared surface shading, and the macro lens (depth of field and grade).
 import { BackSide, BoxGeometry, ClampToEdgeWrapping, Color, DataTexture, DepthTexture, DirectionalLight, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
-import { DESK } from './world.js';
+import { DESK, LAMP } from './world.js';
 
 export const PHONE = matchMedia('(pointer:coarse)').matches;
 export const SUN = new Vector3(-0.42, 0.7, -0.6).normalize();
 const white = new DataTexture(new Uint8Array([255]), 1, 1, RedFormat); white.needsUpdate = true;
 export const U = { // shared by every surface: where the truck is (for its soft shade on the desk) and the props' baked shade
-  uWh: { value: [0, 1, 2, 3].map(() => new Vector4(0, 50, 0, 1.35)) }, uBody: { value: new Matrix4() }, uAo: { value: white }, uDesk: { value: new Vector4(DESK.x0, DESK.z0, DESK.x1 - DESK.x0, DESK.z1 - DESK.z0) },
+  uWh: { value: [0, 1, 2, 3].map(() => new Vector4(0, 50, 0, 1.35)) }, uBody: { value: new Matrix4() }, uAo: { value: white }, uLamp: { value: new Vector4(...LAMP.head, 0) }, uLampD: { value: new Vector3(...LAMP.aim).sub(new Vector3(...LAMP.head)).normalize() }, uDesk: { value: new Vector4(DESK.x0, DESK.z0, DESK.x1 - DESK.x0, DESK.z1 - DESK.z0) },
 };
 const NOISE = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
@@ -21,9 +21,9 @@ export function surface(props, o = {}) {
   if (+o.shade) o = { ...o, shade: 'uShade', uniforms: { ...o.uniforms, uShade: { value: +o.shade } } }; // a plain number becomes a setting, so such materials share one shader
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vertex) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vertexPars).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + o.vertex);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vP,vG;varying vec2 vT;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;vP=(modelMatrix*vec4(transformed,1.)).xyz;vG=mat3(modelMatrix)*objectNormal;vT=uv;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vP,vG;varying vec2 vT;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;{vec4 lp=vec4(transformed,1.);vec3 ln=objectNormal;\n#ifdef USE_INSTANCING\nlp=instanceMatrix*lp;ln=mat3(instanceMatrix)*ln;\n#endif\nvP=(modelMatrix*lp).xyz;vG=mat3(modelMatrix)*ln;}vT=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vL,vP,vG;varying vec2 vT;uniform vec4 uWh[4],uDesk;uniform mat4 uBody;uniform sampler2D uAo;uniform float uShade;${NOISE}
+varying vec3 vL,vP,vG;varying vec2 vT;uniform vec4 uWh[4],uDesk,uLamp;uniform vec3 uLampD;uniform mat4 uBody;uniform sampler2D uAo;uniform float uShade;${NOISE}
 ${o.pars || ''}
 float relief(vec3 q,vec3 w,vec2 t){return ${o.bump || '0.'};}
 float shade(vec3 p,vec3 n){float a=1.;
@@ -35,6 +35,7 @@ ${o.shade ? `a*=${o.shade};` : ''}return a;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.bump ? `{float h=relief(vL,vP,vT);vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 gn=normalize(vG);float hx=relief(vL+dFdx(vL),vP+dx,vT+dFdx(vT))-h,hy=relief(vL+dFdy(vL),vP+dy,vT+dFdy(vT))-h;vec3 r1=cross(dy,gn),r2=cross(gn,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);vec3 wn=normalize(abs(det)*gn-gr);normal=normalize((viewMatrix*vec4(wn,0.)).xyz)*(gl_FrontFacing?1.:-1.);}` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{float sh=shade(vP,normalize(vG));reflectedLight.indirectDiffuse*=sh;reflectedLight.indirectSpecular*=mix(sh,1.,.25);reflectedLight.directDiffuse*=mix(1.,sh,.35);
+if(uLamp.w>.001){vec3 L=uLamp.xyz-vP;float d2=dot(L,L);L/=sqrt(d2);reflectedLight.directDiffuse+=uLamp.w*vec3(1.,.70,.40)*smoothstep(.70,.93,dot(-L,uLampD))*max(0.,dot(inverseTransformDirection(normal,viewMatrix),L))/d2*sh*diffuseColor.rgb;}
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect*=sh;
 #endif

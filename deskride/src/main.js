@@ -1,10 +1,10 @@
 import * as K from './kit.js';
-import { Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, TorusGeometry, Vector3 } from 'three';
-import { Lens, makeLight, makeRenderer, PHONE } from './gfx.js';
-import { buildDesk, canvasTex } from './desk.js';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, TorusGeometry, Vector3 } from 'three';
+import { Lens, makeLight, makeRenderer, PHONE, surface, U } from './gfx.js';
+import { buildDesk, canvasTex, capGeo, seat } from './desk.js';
 import { bolt, Truck } from './truck.js';
 import { Crawler } from './physics.js';
-import { DESK, dist } from './world.js';
+import { DESK, KU, LAMP, late, MAT, MUG, NOTE, PHONES, POT, SAW, SCREEN, SHELF, SPEAKERS, capTop, dist, distTo, events, keyboard, panel, pedal, props, saw, tall } from './world.js';
 import { Input } from './input.js';
 
 const $ = id => document.getElementById(id), canvas = $('view'), Q = new URLSearchParams(location.search), DEV = Q.has('dev'), { min, max, abs, exp, sin, cos, atan2, hypot, PI } = Math, clamp = (v, a, b) => min(b, max(a, v));
@@ -27,10 +27,13 @@ function aimCamera(dt) {
   const p = phys.ch.p, wide = cam.aspect < 0.8 ? 1.45 : cam.aspect < 1.2 ? 1.2 : 1, up = clamp(phys.up(), 0, 1), k = r => c.snap ? 1 : 1 - exp(-dt * r); let y = phys.yaw(), d = ((y - c.head) % (2 * PI) + 3 * PI) % (2 * PI) - PI; if (abs(phys.ch.R[3]) < 0.93 && up > 0.05) c.head += d * k(3.4);
   if (!c.drag && c.mode === 0) { c.ox *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); c.oy *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); }
   let fov = 34, focus;
-  if (c.mode === 0) { const a = c.head + PI + 0.3 + c.ox, e = clamp(0.2 + c.oy, 0.03, 1.3), r = 33 * c.zoom * wide; A.set(p[0], p[1] + 0.8, p[2]); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
+  if (c.mode === 0) { const on = abs(p[0]) < 24 && p[2] < -9 && p[2] > -34 && Math.sin(c.head) > 0.5 ? 1 : 0; c.type = (c.type ?? 0) + (on - (c.type ?? 0)) * k(2.2); // on the keyboard: sit back and low enough to read the monitor
+    const a = c.head + PI + 0.3 + c.ox, e = clamp(0.2 - 0.11 * c.type + c.oy, 0.03, 1.3), r = (33 + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
   else if (c.mode === 1) { // low beside the front wheel, close enough to watch the coil work
     const a = c.head + 0.62 + c.ox, e = clamp(0.07 + c.oy, -0.02, 1.2), r = 15.5 * c.zoom * wide, w = phys.wheels[0].c; fov = 36; A.set(w[0], w[1] + 1.0, w[2]).lerp(P.set(...p), 0.3); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); }
   else { const a = c.orbit + c.ox, e = clamp(c.orbitP + c.oy, 0.02, 1.45), r = 31 * c.zoom * wide; A.set(p[0], p[1] + 0.4, p[2]); D.set(cos(a) * cos(e), sin(e), -sin(a) * cos(e)); B.copy(A).addScaledVector(D, r); }
+  // nothing tall between the lens and the truck: come closer instead
+  { const R = B.distanceTo(A); D.copy(B).sub(A).divideScalar(R); let r = station ? 5 : R; for (; r < R; r += 0.8) if (distTo(tall, A.x + D.x * r, A.y + D.y * r, A.z + D.z * r) < 1.3) break; if (r < R) B.copy(A).addScaledVector(D, max(9, r - 0.8)); }
   // keep the lens out of props and above the desk
   if (B.x > DESK.x0 - 3 && B.x < DESK.x1 + 3 && B.z > DESK.z0 - 3 && B.z < DESK.z1 + 3) for (let i = 0; i < 12; i++) { const s = dist(B.x, B.y, B.z); if (s >= 1.25) break; B.y += 1.27 - s; } else if (B.y < 1.2) B.y = 1.2;
   c.pos.lerp(B, k(c.mode === 0 ? 6 : 9)); c.at.lerp(A, k(c.mode === 0 ? 11 : 13)); if (p[1] < -3) { c.pos.y = max(c.pos.y, 5); }
@@ -43,7 +46,7 @@ function aimCamera(dt) {
 
 // ---------------------------------------------------------------- controls and readout
 let toastT = 0; const toast = (t, s = 1.6) => { $('toast').textContent = t; $('toast').classList.add('on'); toastT = s; };
-const act = { camera() { c.mode = (c.mode + 1) % 3; c.ox = c.oy = 0; if (c.mode === 2) c.orbit = c.head + 2.35 - 1.7; toast(MODES[c.mode] + ' camera'); $('b-cam').setAttribute('aria-label', 'Camera: ' + MODES[c.mode]); }, lights() { truck.lit = !truck.lit; $('b-light').setAttribute('aria-pressed', truck.lit); toast(truck.lit ? 'Lights on' : 'Lights off'); }, recover() { phys.recover(); toast('Back on its wheels'); } };
+const act = { camera() { c.mode = (c.mode + 1) % 3; c.ox = c.oy = 0; if (c.mode === 2) c.orbit = c.head + 2.35 - 1.7; toast(MODES[c.mode] + ' camera'); $('b-cam').setAttribute('aria-label', 'Camera: ' + MODES[c.mode]); }, lights() { truck.lit = !truck.lit; $('b-light').setAttribute('aria-pressed', truck.lit); toast(truck.lit ? 'Lights on' : 'Lights off'); }, recover() { phys.recover(); toast('Back on its wheels'); }, tidy() { phys.loose.tidy(); toast('Everything back in place'); } };
 const input = new Input(document.body, act); let gearShown = null, tipped = false, moved = 0;
 function hud(dt) {
   if (input.high !== gearShown) { gearShown = input.high; $('gear').textContent = gearShown ? 'High' : 'Low'; $('gear').classList.toggle('high', gearShown); $('gear').setAttribute('aria-pressed', gearShown); }
@@ -54,7 +57,7 @@ function hud(dt) {
 // ---------------------------------------------------------------- loop
 let last = 0, slow = 0, run = true, frames = 0;
 function advance(dt) { input.update(dt); Object.assign(phys.in, { throttle: input.throttle, steer: input.steer, brake: input.brake, high: input.high }); phys.update(dt); if (phys.ch.p[1] < -45) { phys.recover(); c.snap = true; toast('Off the desk. Set back where you were', 2.4); } }
-function draw(dt) { truck.sync(dt, phys.in); aimCamera(dt); light.follow(P.set(phys.ch.p[0] + cos(c.head) * 6, 0, phys.ch.p[2] - sin(c.head) * 6)); lens.u.time.value = (lens.u.time.value + 7.13) % 97; renderer.info.reset(); lens.render(renderer, scene, cam); }
+late.solid = false; let station; function draw(dt) { desk.follow(); station?.tick(dt); truck.sync(dt, phys.in); aimCamera(dt); light.follow(P.set(phys.ch.p[0] + cos(c.head) * 6, 0, phys.ch.p[2] - sin(c.head) * 6)); lens.u.time.value = (lens.u.time.value + 7.13) % 97; renderer.info.reset(); lens.render(renderer, scene, cam); }
 function tick(now) {
   requestAnimationFrame(tick); if (!run) return; const ms = now - last; last = now; const dt = min(0.05, ms / 1000); if (ms > 0) { advance(dt); hud(dt); draw(dt); } frames++;
   if (!DEV && frames > 40 && ms < 250) { slow += (ms - slow) * 0.06; if (frames % 45 === 0) { if (slow > 21.5 && scale > 0.5) { scale = max(0.5, scale * 0.86); size(); } else if (slow < 12 && scale < 1) { scale = min(1, scale * 1.08); size(); } } }
@@ -67,6 +70,6 @@ draw(0.016); await new Promise(r => requestAnimationFrame(() => requestAnimation
 $('load').hidden = true; document.body.dataset.ready = '1'; canvas.focus({ preventScroll: true }); last = performance.now(); performance.mark('deskride:play'); requestAnimationFrame(tick);
 
 // Everything below is optional and arrives while you drive, one piece per pause.
-const idle = f => new Promise(r => setTimeout(() => { f(); r(); }, 60));
-const ready = (async () => { await idle(() => { }); const [d] = await Promise.all([import('./detail.js'), idle(() => desk.refine(0))]); await idle(() => d.addDetail(truck, { ...K, bolt }, canvasTex, { Mesh, MeshStandardMaterial, PlaneGeometry, RingGeometry, TorusGeometry })); await idle(() => desk.refine(2)); await idle(() => desk.refine(1)); performance.mark('deskride:full'); document.body.dataset.full = '1'; })().catch(e => console.warn('Optional detail did not load', e));
-if (DEV) window.DR = { ready, phys, truck, cam, c, input, act, lens, renderer, scene, light, pause: v => { run = !v; }, step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { advance(dt); hud(dt); truck.sync(dt, phys.in); aimCamera(dt); } }, draw, size };
+const idle = f => new Promise(r => setTimeout(async () => { await f(); r(); }, 60));
+const ready = (async () => { const more = import('./station.js'), detail = import('./detail.js'); detail.catch(() => { }); await idle(async () => { station = await (await more).buildStation({ desk, scene, cam, renderer, target: lens.rt }, { ...K, canvasTex, capGeo, seat, PHONE, surface, U, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, Vector3, capTop, events, KU, keyboard, LAMP, MAT, MUG, NOTE, panel, pedal, PHONES, POT, props, SAW, saw, SCREEN, SHELF, SPEAKERS }); phys.reveal(); document.body.dataset.station = '1'; }); await idle(() => desk.refine(0)); const d = await detail; await idle(() => d.addDetail(truck, { ...K, bolt }, canvasTex, { Mesh, MeshStandardMaterial, PlaneGeometry, RingGeometry, TorusGeometry })); await idle(() => desk.refine(2)); await idle(() => desk.refine(1)); performance.mark('deskride:full'); document.body.dataset.full = '1'; })().catch(e => console.warn('Optional detail did not load', e));
+if (DEV) window.DR = { ready, get station() { return station; }, phys, truck, cam, c, input, act, lens, renderer, scene, light, pause: v => { run = !v; }, step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { advance(dt); hud(dt); truck.sync(dt, phys.in); aimCamera(dt); } }, draw, size };

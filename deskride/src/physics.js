@@ -2,8 +2,11 @@
 // eight suspension links, exactly as on the real thing: four per axle leave it free to rise and to tilt.
 // Tyres are carcasses of springy tread points that stick, stretch and slip one by one.
 // Units: centimetre, gram, second (so forces are dynes; 1 N = 100,000).
-import { props, near, propDist, deskDist, heightAt, DESK, START } from './world.js';
-const { sqrt, cos, sin, abs, max, min, hypot, atan2, PI, sign } = Math;
+import { ceiling, near, deskDist, heightAt, DESK, START, keyboard, late, pedal, propDist, props } from './world.js';
+import { Body, grad, N, touchDist } from './body.js';
+import { Loose } from './loose.js';
+const { sqrt, cos, sin, abs, max, min, atan2, PI, sign } = Math;
+const hypot = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot guards against overflow and is many times slower
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // ---- vehicle layout, in a frame whose floor is y = 0 with the truck at rest on its springs
@@ -19,20 +22,6 @@ const NA = 48, ROWS = [[-0.86, 2.4], [-0.42, 2.6], [0.42, 2.6], [0.86, 2.4]], NR
 const KN = 74000, CN = 330, KT = 62000, CT = 95;
 export const DT = 1 / 1440;
 export const GEARS = { low: { top: 8.8, stall: 1.6e6, inertia: 900 }, high: { top: 29, stall: 0.66e6, inertia: 260 } };
-
-class Body {
-  constructor(m, I) { this.m = m; this.im = 1 / m; this.I = I; this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.R = new Float64Array(9); this.J = new Float64Array(9); this.f = [0, 0, 0]; this.t = [0, 0, 0]; }
-  update() {
-    const [x, y, z, w] = this.q, R = this.R, J = this.J, a = 1 / this.I[0], b = 1 / this.I[1], c = 1 / this.I[2];
-    R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - z * w); R[2] = 2 * (x * z + y * w); R[3] = 2 * (x * y + z * w); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - x * w); R[6] = 2 * (x * z - y * w); R[7] = 2 * (y * z + x * w); R[8] = 1 - 2 * (x * x + y * y);
-    for (let i = 0; i < 3; i++) for (let j = i; j < 3; j++) J[i * 3 + j] = J[j * 3 + i] = R[i * 3] * a * R[j * 3] + R[i * 3 + 1] * b * R[j * 3 + 1] + R[i * 3 + 2] * c * R[j * 3 + 2];
-  }
-  out(l, o) { const R = this.R, p = this.p; o[0] = p[0] + R[0] * l[0] + R[1] * l[1] + R[2] * l[2]; o[1] = p[1] + R[3] * l[0] + R[4] * l[1] + R[5] * l[2]; o[2] = p[2] + R[6] * l[0] + R[7] * l[1] + R[8] * l[2]; return o; }
-  velAt(x, o) { const w = this.w, v = this.v, a = x[0] - this.p[0], b = x[1] - this.p[1], c = x[2] - this.p[2]; o[0] = v[0] + w[1] * c - w[2] * b; o[1] = v[1] + w[2] * a - w[0] * c; o[2] = v[2] + w[0] * b - w[1] * a; return o; }
-  force(x, fx, fy, fz) { const f = this.f, t = this.t, a = x[0] - this.p[0], b = x[1] - this.p[1], c = x[2] - this.p[2]; f[0] += fx; f[1] += fy; f[2] += fz; t[0] += b * fz - c * fy; t[1] += c * fx - a * fz; t[2] += a * fy - b * fx; }
-  kick(h) { const J = this.J, t = this.t, f = this.f, v = this.v, w = this.w, k = h * this.im; v[0] += f[0] * k; v[1] += f[1] * k; v[2] += f[2] * k; w[0] += h * (J[0] * t[0] + J[1] * t[1] + J[2] * t[2]); w[1] += h * (J[3] * t[0] + J[4] * t[1] + J[5] * t[2]); w[2] += h * (J[6] * t[0] + J[7] * t[1] + J[8] * t[2]); }
-  drift(h) { const p = this.p, v = this.v, w = this.w, q = this.q; p[0] += v[0] * h; p[1] += v[1] * h; p[2] += v[2] * h; const k = h / 2, [x, y, z, s] = q, a = w[0] * k, b = w[1] * k, c = w[2] * k; q[0] = x + a * s + b * z - c * y; q[1] = y + b * s + c * x - a * z; q[2] = z + c * s + a * y - b * x; q[3] = s - a * x - b * y - c * z; const n = 1 / sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]); q[0] *= n; q[1] *= n; q[2] *= n; q[3] *= n; }
-}
 
 // Right wheel angle from left: the tie rod keeps its length between the two steering arms.
 const TIE = 2 * (G.pinZ - G.armIn);
@@ -61,14 +50,17 @@ export class Crawler {
       for (const z of [-1, 1]) this.shocks.push({ end: e, side: z, ax, a: [s * G.shock[0][0] - s * G.wheelX, G.shock[0][1] - G.axleY, z * G.shock[0][2]], c: [s * G.shock[1][0] - G.cg[0], G.shock[1][1] - G.cg[1], z * G.shock[1][2]], A: [0, 0, 0], C: [0, 0, 0], len: 3.1, load: 0 });
     }
     this.wheels = [0, 1, 2, 3].map(i => ({ i, end: i >> 1, side: i & 1 ? 1 : -1, ax: this.ax[i >> 1], ang: i * 0.1, w: 0, steer: 0, c: [0, 0, 0], a: [0, 0, 1], e1: [1, 0, 0], e2: [0, 1, 0], load: 0, slip: 0, touch: 0, torque: 0, mu: 0, on: '', near: [], stick: new Uint8Array(NA * NR), an: new Float64Array(NA * NR * 3), flat: [[0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0]], I: 98 }));
-    this.hull = HULL.map(([b, x, y, z]) => ({ b: this.bodies[b], l: b ? [x, y, z] : [x - G.cg[0], y - G.cg[1], z], on: 0, an: [0, 0, 0] })); this.hullNear = [[], [], []];
-    this.diffs = [{ twist: 0, gap: 0 }, { twist: 0, gap: 0 }]; this.drive = { ang: 0, w: 0, torque: 0, ratio: 0 }; this.steer = 0; this.in = { throttle: 0, steer: 0, brake: 0, high: false }; this.scrape = 0; this.acc = 0; this.time = 0; this.air = 0; this.safe = { ...START, t: 0 }; this.place(START.x, START.z, START.yaw);
+    this.hull = HULL.map(([b, x, y, z]) => ({ b: this.bodies[b], l: b ? [x, y, z] : [x - G.cg[0], y - G.cg[1], z], on: 0, an: [0, 0, 0] })); this.hullNear = [[], [], []]; this.hullTop = [1, 1, 1];
+    this.diffs = [{ twist: 0, gap: 0 }, { twist: 0, gap: 0 }]; this.drive = { ang: 0, w: 0, torque: 0, ratio: 0 }; this.steer = 0; this.in = { throttle: 0, steer: 0, brake: 0, high: false }; this.loose = new Loose(this); keyboard.lift(); pedal.lift(); this.scrape = 0; this.acc = 0; this.time = 0; this.air = 0; this.safe = { ...START, t: 0 }; this.place(START.x, START.z, START.yaw);
   }
   // Set down upright at x, z facing yaw, with its springs already carrying it.
-  place(x, z, yaw, lift = 0) {
+  floor(x, z, yaw) { // how high it must stand to clear what is there
     const c = cos(yaw), s = sin(yaw); let y = -Infinity;
     for (const u of [-7.5, -6.4, -5.3, -4.2, -2.5, 0, 2.5, 4.2, 5.3, 6.4, 7.5]) for (const v of [-4.2, -3.4, -2.5, 0, 2.5, 3.4, 4.2]) { const h = heightAt(x + u * c + v * s, z - u * s + v * c); y = max(y, abs(u) > 2.6 && abs(v) > 2 ? h : h - 1.4); }
-    y = (isFinite(y) ? max(0, y) : 0) + lift; this.base = y;
+    return isFinite(y) ? max(0, y) : 0;
+  }
+  place(x, z, yaw, lift = 0) {
+    const c = cos(yaw), s = sin(yaw), y = this.floor(x, z, yaw) + lift; this.base = y;
     const set = (b, l) => { b.p[0] = x + l[0] * c + l[2] * s; b.p[1] = y + l[1]; b.p[2] = z - l[0] * s + l[2] * c; b.q[0] = b.q[2] = 0; b.q[1] = sin(yaw / 2); b.q[3] = cos(yaw / 2); b.v.fill(0); b.w.fill(0); b.update(); };
     set(this.ch, G.cg); set(this.ax[0], [G.wheelX, G.axleY, 0]); set(this.ax[1], [-G.wheelX, G.axleY, 0]);
     this.drive.w = 0; this.drive.ang = 0; for (const d of this.diffs) d.twist = d.gap = 0; for (const w of this.wheels) { w.w = 0; w.ang = 0; w.stick.fill(0); } for (const h of this.hull) h.on = 0; for (const l of this.links) l.P = 0; this.steer = 0; this.over = 0;
@@ -77,15 +69,23 @@ export class Crawler {
   up() { return this.ch.R[4]; }
   speed() { const R = this.ch.R, v = this.ch.v; return v[0] * R[0] + v[1] * R[3] + v[2] * R[6]; }
   // Pick up and set down close by; off the desk or among props too tight, return to the last good place.
+  // The workstation has just been drawn: stand it up fresh, and if the truck is parked in it, set the truck down beside it.
+  reveal() {
+    late.solid = true; for (const p of this.loose.all) if (p.late) this.loose.home(p);
+    if (props.some(p => p.late && this.wheels.some(w => propDist(p, w.c[0], w.c[1], w.c[2]) < 2))) this.recover();
+  }
   recover() {
     const p = this.ch.p, m = 9; let x = p[0], z = p[2], yaw = this.yaw(); if (abs(this.ch.R[3]) > 0.9) yaw = this.safe.yaw;
-    if (p[1] < -1) ({ x, z, yaw } = this.safe); this.place(clamp(x, DESK.x0 + m, DESK.x1 - m), clamp(z, DESK.z0 + m, DESK.z1 - m), yaw, 1.2);
+    if (p[1] < -1) ({ x, z, yaw } = this.safe); x = clamp(x, DESK.x0 + m, DESK.x1 - m); z = clamp(z, DESK.z0 + m, DESK.z1 - m);
+    // not on top of the monitor or a shelf of books: step outwards until there is open desk
+    for (let r = 0, i = 0; r < 60; i++) { const a = i * PI / 5 + r, X = clamp(x + cos(a) * r, DESK.x0 + m, DESK.x1 - m), Z = clamp(z + sin(a) * r, DESK.z0 + m, DESK.z1 - m); if (this.floor(X, Z, yaw) < 5.5) { x = X; z = Z; break; } if (!r || i % 10 === 9) r += 3; }
+    this.place(x, z, yaw, 1.2);
   }
   // Advance by real time in fixed small steps, so the truck behaves the same at any frame rate.
   update(dt) {
     this.acc = min(this.acc + dt, 0.06); const n = Math.floor(this.acc / DT); if (!n) return; this.acc -= n * DT;
-    for (const w of this.wheels) near(...w.c, G.R + 1.6, w.near); this.bodies.forEach((b, i) => near(...b.p, i ? 3.4 : 11, this.hullNear[i]));
-    this.scrape = 0; for (let i = 0; i < n; i++) this.step(DT, i === n - 1);
+    for (const w of this.wheels) w.top = ceiling(near(...w.c, G.R + 1.6, w.near)) + 0.3; this.bodies.forEach((b, i) => this.hullTop[i] = ceiling(near(...b.p, i ? 3.4 : 11, this.hullNear[i])) + 0.3);
+    this.loose.frame(); this.scrape = 0; for (let i = 0; i < n; i++) this.step(DT, i === n - 1);
     this.time += n * DT; const t = this.wheels.reduce((a, w) => a + (w.touch > 0), 0); this.air = t ? 0 : this.air + n * DT; this.grounded = t;
     if (t === 4 && this.up() > 0.95) { const p = this.ch.p; if (p[0] > DESK.x0 + 10 && p[0] < DESK.x1 - 10 && p[2] > DESK.z0 + 10 && p[2] < DESK.z1 - 10) Object.assign(this.safe, { x: p[0], z: p[2], yaw: this.yaw() }); }
     this.over = this.up() < 0.35 && hypot(...this.ch.v) < 6 ? this.over + n * DT : 0;
@@ -93,6 +93,7 @@ export class Crawler {
   step(h, last) {
     const { ch, ax, drive: D, in: I } = this;
     for (const b of this.bodies) { b.update(); b.f[0] = b.f[2] = 0; b.f[1] = -981 * b.m; b.t.fill(0); }
+    this.loose.begin();
     // ---- coilovers
     for (const s of this.shocks) {
       const A = s.ax.out(s.a, s.A), C = ch.out(s.c, s.C), x = C[0] - A[0], y = C[1] - A[1], z = C[2] - A[2], L = sqrt(x * x + y * y + z * z), n = [x / L, y / L, z / L], va = s.ax.velAt(A, T1), vc = ch.velAt(C, T2), v = (vc[0] - va[0]) * n[0] + (vc[1] - va[1]) * n[1] + (vc[2] - va[2]) * n[2];
@@ -123,7 +124,7 @@ const T = w.torque; td -= T;
       const Ts = T + this.tyre(w, h, last); w.w += Ts / w.I * h; const rr = 2200 * h / w.I; w.w -= clamp(w.w, -rr, rr);
     }
     D.w += td / this.gearI * h; const b = hold * h / this.gearI; D.w -= clamp(D.w, -b, b); D.torque = tm;
-    this.touchHull(h);
+    this.touchHull(h); this.loose.step(h); keyboard.settle(h); pedal.settle(h);
     for (const b of this.bodies) b.kick(h);
     this.solveLinks(h);
     for (const b of this.bodies) b.drift(h); D.ang += D.w * h; for (const w of this.wheels) { w.ang += w.w * h; }
@@ -138,22 +139,25 @@ const T = w.torque; td -= T;
     for (let j = 0; j < NA; j++) {
       // tread point j starts at angle j and turns forward-over-the-top with the wheel
       const cj = CO[j], sj = SI[j], c1 = cj * ca - sj * sa, s1 = sj * ca + cj * sa, dx = f[0] * s1 + ux * c1, dy = f[1] * s1 + uy * c1, dz = f[2] * s1 + uz * c1;
-      if (!list.length && c[1] + dy * G.R > 0.6) { for (let k = 0; k < NR; k++) stick[j * NR + k] = 0; continue; }
+      if (c[1] + dy * G.R > w.top) { for (let k = 0; k < NR; k++) stick[j * NR + k] = 0; continue; }
       for (let k = 0; k < NR; k++) {
         const id = j * NR + k, r = ROWS[k][1], s = ROWS[k][0], x = c[0] + dx * r + a[0] * s, y = c[1] + dy * r + a[1] * s, z = c[2] + dz * r + a[2] * s;
-        let d = deskDist(x, y, z), P = null; for (let q = 0; q < list.length; q++) { const p = list[q], X = x - p.x, Y = y - p.y, Z = z - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = propDist(p, x, y, z); if (e < d) { d = e; P = p; } }
+        let d = deskDist(x, y, z), P = null; for (let q = 0; q < list.length; q++) { const p = list[q], X = x - p.x, Y = y - p.y, Z = z - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = touchDist(p, x, y, z); if (e < d) { d = e; P = p; } }
         if (d >= 0) { stick[id] = 0; continue; }
         grad(P, x, y, z, d); const nx = N[0], ny = N[1], nz = N[2], m = P ? P.mu : 0.92;
         const px = x - nx * d - cp[0], py = y - ny * d - cp[1], pz = z - nz * d - cp[2];
         // velocity of this tread point: axle motion plus spin about the wheel's own axis (-a)
         const kx = -(a[1] * dz - a[2] * dy) * r * w.w, ky = -(a[2] * dx - a[0] * dz) * r * w.w, kz = -(a[0] * dy - a[1] * dx) * r * w.w;
-        const vx = v[0] + o[1] * pz - o[2] * py + kx, vy = v[1] + o[2] * px - o[0] * pz + ky, vz = v[2] + o[0] * py - o[1] * px + kz, vn = vx * nx + vy * ny + vz * nz, dd = -d;
-        const Fn = max(0, KN * dd * (1 + 14 * dd * dd) - CN * vn); if (!Fn) { stick[id] = 0; continue; }
-        const i3 = id * 3; if (!stick[id]) { stick[id] = 1; an[i3] = x; an[i3 + 1] = y; an[i3 + 2] = z; }
+        let vx = v[0] + o[1] * pz - o[2] * py + kx, vy = v[1] + o[2] * px - o[0] * pz + ky, vz = v[2] + o[0] * py - o[1] * px + kz; const M = P && P.body, sf = M ? M.soft : 1, i3 = id * 3;
+        if (M) { M.velAt(T3s(x, y, z), T2); vx -= T2[0]; vy -= T2[1]; vz -= T2[2]; if (stick[id]) { an[i3] += T2[0] * h; an[i3 + 1] += T2[1] * h; an[i3 + 2] += T2[2] * h; } } // it may itself be moving: work against that
+        const vn = vx * nx + vy * ny + vz * nz, dd = -d;
+        const Fn = max(0, KN * dd * (1 + 14 * dd * dd) - CN * sf * vn); if (!Fn) { stick[id] = 0; continue; }
+        if (!stick[id]) { stick[id] = 1; an[i3] = x; an[i3 + 1] = y; an[i3 + 2] = z; }
         let gx = an[i3] - x, gy = an[i3 + 1] - y, gz = an[i3 + 2] - z; const gn = gx * nx + gy * ny + gz * nz; gx -= gn * nx; gy -= gn * ny; gz -= gn * nz;
-        const tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz; let Fx = KT * gx - CT * tx, Fy = KT * gy - CT * ty, Fz = KT * gz - CT * tz; const F = sqrt(Fx * Fx + Fy * Fy + Fz * Fz), cap = m * Fn;
+        const tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz; let Fx = KT * gx - CT * sf * tx, Fy = KT * gy - CT * sf * ty, Fz = KT * gz - CT * sf * tz; const F = sqrt(Fx * Fx + Fy * Fy + Fz * Fz), cap = m * Fn;
         if (F > cap) { const q = cap * 0.86 / F; Fx *= q; Fy *= q; Fz *= q; an[i3] = x + Fx / KT; an[i3 + 1] = y + Fy / KT; an[i3 + 2] = z + Fz / KT; slip += Fn; } // this block has let go and drags its anchor along
         Fx += nx * Fn; Fy += ny * Fn; Fz += nz * Fn;
+        if (M) this.loose.push(P, x, y, z, -Fx, -Fy, -Fz); else if (P && P.press) P.press(x, y, z, Fn);
         ax.f[0] += Fx; ax.f[1] += Fy; ax.f[2] += Fz;
         // split the moment: the part about the spin axis turns the wheel, the rest turns the axle
         const wx = x - nx * d - c[0], wy = y - ny * d - c[1], wz = z - nz * d - c[2], ma = (wy * Fz - wz * Fy) * a[0] + (wz * Fx - wx * Fz) * a[1] + (wx * Fy - wy * Fx) * a[2];
@@ -166,11 +170,11 @@ const T = w.torque; td -= T;
   }
   touchHull() {
     for (const h of this.hull) {
-      const b = h.b, x = b.out(h.l, T1); if (x[1] > 7.5) { h.on = 0; continue; }
-      let d = deskDist(x[0], x[1], x[2]), P = null; for (const p of this.hullNear[b === this.ch ? 0 : b === this.ax[0] ? 1 : 2]) { const X = x[0] - p.x, Y = x[1] - p.y, Z = x[2] - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = propDist(p, x[0], x[1], x[2]); if (e < d) { d = e; P = p; } }
-      if (d >= 0) { h.on = 0; continue; } grad(P, x[0], x[1], x[2], d); const v = b.velAt(x, T2), vn = v[0] * N[0] + v[1] * N[1] + v[2] * N[2], Fn = max(0, 420000 * -d - 1500 * vn); if (!h.on) { h.on = 1; h.an[0] = x[0]; h.an[1] = x[1]; h.an[2] = x[2]; }
-      const g = [0, 0, 0]; let gn = 0; for (let i = 0; i < 3; i++) gn += (h.an[i] - x[i]) * N[i]; for (let i = 0; i < 3; i++) g[i] = (h.an[i] - x[i] - gn * N[i]) * 260000 - (v[i] - vn * N[i]) * 700; const F = hypot(...g), cap = 0.34 * Fn; if (F > cap) { const q = cap / F; for (let i = 0; i < 3; i++) { g[i] *= q; h.an[i] = x[i] + g[i] / 260000; } this.scrape += hypot(v[0] - vn * N[0], v[1] - vn * N[1], v[2] - vn * N[2]); }
-      b.force(x, g[0] + N[0] * Fn, g[1] + N[1] * Fn, g[2] + N[2] * Fn);
+      const b = h.b, x = b.out(h.l, T1), li = b === this.ch ? 0 : b === this.ax[0] ? 1 : 2, list = this.hullNear[li]; if (x[1] > this.hullTop[li]) { h.on = 0; continue; }
+      let d = deskDist(x[0], x[1], x[2]), P = null; for (const p of list) { const X = x[0] - p.x, Y = x[1] - p.y, Z = x[2] - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = touchDist(p, x[0], x[1], x[2]); if (e < d) { d = e; P = p; } }
+      if (d >= 0) { h.on = 0; continue; } grad(P, x[0], x[1], x[2], d); const v = b.velAt(x, T2), M = P && P.body, sf = M ? M.soft : 1; if (M) { M.velAt(x, T3); for (let i = 0; i < 3; i++) { v[i] -= T3[i]; if (h.on) h.an[i] += T3[i] * DT; } } const vn = v[0] * N[0] + v[1] * N[1] + v[2] * N[2], Fn = max(0, (M ? min(420000, M.m * 40000) : 420000) * -d - 1500 * sf * vn); if (!h.on) { h.on = 1; h.an[0] = x[0]; h.an[1] = x[1]; h.an[2] = x[2]; }
+      const g = [0, 0, 0]; let gn = 0; for (let i = 0; i < 3; i++) gn += (h.an[i] - x[i]) * N[i]; for (let i = 0; i < 3; i++) g[i] = (h.an[i] - x[i] - gn * N[i]) * 260000 * sf - (v[i] - vn * N[i]) * 700 * sf; const F = hypot(...g), cap = 0.34 * Fn; if (F > cap) { const q = cap / F; for (let i = 0; i < 3; i++) { g[i] *= q; h.an[i] = x[i] + g[i] / (260000 * sf); } this.scrape += hypot(v[0] - vn * N[0], v[1] - vn * N[1], v[2] - vn * N[2]); }
+      const fx = g[0] + N[0] * Fn, fy = g[1] + N[1] * Fn, fz = g[2] + N[2] * Fn; if (M) this.loose.push(P, x[0], x[1], x[2], -fx, -fy, -fz); b.force(x, fx, fy, fz);
     }
   }
   // Eight rigid rods with ball ends, solved together a few times each step.
@@ -185,9 +189,6 @@ const T = w.torque; td -= T;
   }
   push(l, p) { const c = this.ch, b = l.ax, n = l.n; for (let i = 0; i < 3; i++) { c.v[i] += n[i] * p * c.im; b.v[i] -= n[i] * p * b.im; c.w[i] += l.jc[i] * p; b.w[i] -= l.ja[i] * p; } }
 }
-const T1 = [0, 0, 0], T2 = [0, 0, 0], N = [0, 1, 0], CO = [], SI = []; for (let j = 0; j < NA; j++) { CO.push(cos(j / NA * 2 * PI)); SI.push(sin(j / NA * 2 * PI)); }
+const T3s = (x, y, z) => { T4[0] = x; T4[1] = y; T4[2] = z; return T4; }, T4 = [0, 0, 0];
+const T1 = [0, 0, 0], T2 = [0, 0, 0], T3 = [0, 0, 0], CO = [], SI = []; for (let j = 0; j < NA; j++) { CO.push(cos(j / NA * 2 * PI)); SI.push(sin(j / NA * 2 * PI)); }
 const cross = (a, b, o = [0, 0, 0]) => { o[0] = a[1] * b[2] - a[2] * b[1]; o[1] = a[2] * b[0] - a[0] * b[2]; o[2] = a[0] * b[1] - a[1] * b[0]; return o; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mul = (M, v, o = [0, 0, 0]) => { o[0] = M[0] * v[0] + M[1] * v[1] + M[2] * v[2]; o[1] = M[3] * v[0] + M[4] * v[1] + M[5] * v[2]; o[2] = M[6] * v[0] + M[7] * v[1] + M[8] * v[2]; return o; };
-function grad(P, x, y, z, d) {
-  if (!P && x > DESK.x0 + 0.4 && x < DESK.x1 - 0.4 && z > DESK.z0 + 0.4 && z < DESK.z1 - 0.4) { N[0] = N[2] = 0; N[1] = 1; return; }
-  const e = 0.012, f = P ? (a, b, c) => propDist(P, a, b, c) : deskDist; let a = f(x + e, y, z) - d, b = f(x, y + e, z) - d, c = f(x, y, z + e) - d; const l = sqrt(a * a + b * b + c * c); if (l < 1e-9) { N[0] = N[2] = 0; N[1] = 1; return; } N[0] = a / l; N[1] = b / l; N[2] = c / l;
-}
