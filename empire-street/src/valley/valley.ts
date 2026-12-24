@@ -24,15 +24,16 @@ import { buildWater } from './water';
 import { buildScenery, type Scenery } from './scenery';
 import { sight } from './flock';
 import { Folk } from './folk';
+import { Life } from './life';
 import { Seats } from './seats';
 import { Sealife } from './sealife';
 import { Hilllife } from './hilllife';
 import { GREEN } from './upland';
 import { SeaSwim } from './swim';
 import { Wildlife } from './wildlife';
-import { pushOut, type Solid } from './solids';
+import { pushOut, solid, type Solid } from './solids';
 import { PlayerCar } from './driving';
-import { FAR, Traffic } from './traffic';
+import { FAR, Traffic, type Obstacle } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, type Marker } from './map';
 import { Access } from './access';
@@ -69,7 +70,7 @@ export class Valley {
   /** The car the player drives, out of all the cars they own. */
   car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
   readonly map: CityMap;
-  readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly hills: Hilllife; readonly sea: SeaSwim;
+  readonly folk: Folk; readonly life: Life; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly hills: Hilllife; readonly sea: SeaSwim;
   private chars: CharacterRenderer; private items: ItemPool;
   readonly shops: Shops; readonly hud: ValleyHud; readonly airport: Airport; readonly railway: Railway; readonly transit: Transit; readonly carparks: CarParks; readonly rescue: Rescue; readonly port: Port;
   private get audio() { return this.shops.audio; }
@@ -81,7 +82,8 @@ export class Valley {
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
   private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement;
   private toastUntil = 0; private uiAt = 0; private shown = '';
-  private cars: Solid[] = []; private people = [{ x: 0, z: 0, r: 0.42 }];
+  private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
+  private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
   frames = { count: 0, ms: 0 };
   timeScale = 1;
 
@@ -110,7 +112,7 @@ export class Valley {
     this.sealife = new Sealife(this.scenery.coast, this.terrain); scene.add(this.sealife.group);
     this.hills = new Hilllife(this.scenery.heights, this.terrain, this.net, this.scenery.solids); scene.add(this.hills.group);
     const p = this.player = new Player(this.items);
-    this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z));
+    this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z) || this.life.sits(x, z));
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }
     p.openGround = true; p.x = this.save.x; p.z = this.save.z; p.rot = this.save.rot; p.bikeSelected = this.save.bike;
     p.y = this.terrain.ground(p.x, p.z);
@@ -169,6 +171,8 @@ export class Valley {
     const { stops, ranks } = this.scenery.kerbs, ways = [...this.terrain.lots.all, ...this.terrain.lots.parks, this.terrain.lots.home, this.terrain.lots.rescue].filter(l => l.kind !== 'walk').map(l => ({ x: l.x, z: l.z }));
     this.rescue = new Rescue(this.terrain.lots.rescue, p, this.net, this.traffic, new Merge(this.traffic, wheels, true), wheels, (x, z) => this.terrain.ground(x, z), [...stops.map(k => k.board), ...ranks.map(k => k.board), ...ways], (t, s) => this.say(t, s), !params.has('quiet'));
     stage.scene.add(this.rescue.group);
+    this.life = new Life(this.net, this.terrain, this.scenery.solids, this.scenery.shops, this.scenery.gardens, this.scenery.park.perches, this.traffic, (x, z, r) => [...this.traffic.boxes(x, z, r), ...wheels(x, z, r)], (x, z) => this.folk.at(x, z) || (this.seats.sitting && Math.hypot(p.x - x, p.z - z) < 0.5), Math.min(innerWidth, innerHeight) < 600);
+    stage.scene.add(this.life.group);
     this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
     if (this.clockFixed) this.shops.held.clock = this.save.clock;
     this.stock();
@@ -395,9 +399,14 @@ export class Valley {
     }
     this.shops.home.live(dt, this.time, oldX, oldZ);
     const here = this.spot;
-    this.people[0].x = p.x; this.people[0].z = p.z; this.people[0].r = p.carSeat ? 0 : 0.42;
+    const { life } = this, afoot = !p.carSeat && !this.carried && !holiday.away;
+    life.driven = p.carSeat && !this.carried ? { x: car.x, z: car.z, rot: car.rot, v: car.speed, length: car.box.hd } : undefined;
+    this.me.x = p.x; this.me.z = p.z;
+    life.update(dt, this.save.clock * 24, this.wet, here.x, here.z, afoot ? this.me : undefined, !holiday.away);
+    this.people.length = 0; if (afoot) this.people.push({ x: p.x, z: p.z, r: 0.42 });
+    this.people.push(...life.crossing);
     this.traffic.eye = stage.chase ? stage.camera.position : undefined; this.traffic.mine = (this.transit.aboard?.bus ?? this.transit.aboard?.taxi)?.car;
-    this.traffic.update(dt, p.carSeat || this.carried ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(here.x, here.z, 90)], here.x, here.z, this.time);
+    this.traffic.update(dt, this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(here.x, here.z, 90)], here.x, here.z, this.time);
     this.carparks.update(dt); this.rescue.update(dt, this.time, stage.night); this.transit.update(dt, stage.night);
     this.shops.tick(dt); this.save.clock = this.shops.save.clock;
     this.airport.update(dt, this.time);
@@ -432,6 +441,7 @@ export class Valley {
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
+    if (!holiday.away) this.life.draw(chars, stage.night);
     this.airport.draw(this.time);
     if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.listen(wet);

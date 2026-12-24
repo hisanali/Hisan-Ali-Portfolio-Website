@@ -1179,7 +1179,6 @@ export class CharacterRenderer {
         this.add('paw', 0xca8142, joint);
         p.set(0, -.211, .014).applyMatrix4(lower);
         leash.set(0, .15, .16).applyMatrix4(pup).sub(p);
-        p.addScaledVector(leash, .5);
         s.set(1, leash.length(), 1);
         joint.compose(p, q.setFromUnitVectors(upAxis, leash.normalize()), s);
         this.add('lead', 0x613839, joint);

@@ -1,10 +1,10 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks rescue shops floors home gardens park coast mountain airport rail port save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks rescue shops floors home gardens park coast mountain airport rail port life save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -931,6 +931,106 @@ try {
     check(!r.lost, `no container appears or disappears (${r.lost})`);
     check(r.low > 1.7, `the crane never lowers a load onto the player (${r.low.toFixed(1)} m)`);
     await page.close();
+  }
+
+  if (want('life')) {
+    console.log('People and their days');
+    const page = await open(); await page.evaluate(steer);
+    const w = await page.evaluate(() => {
+      const L = __valley.life, W = L.walks, net = __valley.net, q = {}, out = { doors: 0, shut: 0, seats: 0, far: 0, routes: 0, lost: 0, wall: 0, road: 0, runs: 0, over: 0, odd: [] };
+      for (const s of [...L.homes, ...L.shops, ...L.works]) { out.doors++; if (!L.way(s)) out.shut++; }
+      for (const s of L.seats) { out.seats++; if (!L.way(s)) out.far++; }
+      const places = [...L.homes, ...L.shops, ...L.works, ...L.seats].filter(s => s.reach); let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 300; i++) {
+        const a = places[Math.floor(rand() * places.length)], near = places.filter(b => b !== a && Math.hypot(b.x - a.x, b.z - a.z) < 130), b = near[Math.floor(rand() * near.length)], way = W.route(a.reach, b.reach);
+        if (!way) { out.lost++; continue; } out.routes++; out.over += way.over.length;
+        for (let r = 2; r < way.length - 2; r += 0.5) {
+          way.at(r, i % 2 ? 0 : -0.7, q); out.runs++; if (!W.open(q.x, q.z, 0.16)) { out.wall++; if (out.odd.length < 5) out.odd.push(`${q.x.toFixed(1)},${q.z.toFixed(1)}`); }
+          const g = net.query(q.x, q.z, true); if (g && g.kerb < -0.12 && !way.over.some(o => r > o.from - 0.3 && r < o.to + 0.3)) out.road++;
+        }
+      }
+      return out;
+    });
+    check(w.shut <= 3 && w.far < w.seats * 0.3, `${w.doors - w.shut} of ${w.doors} front doors and ${w.seats - w.far} of ${w.seats} seats have a way to them from the pavement`);
+    check(!w.lost && w.routes === 300 && w.wall < w.runs * 0.002 && !w.road, `300 walks between them: none lost, ${w.over} crossings of a road, none off a crossing; ${w.wall} of ${w.runs} steps brush something (${w.odd})`);
+
+    const day = await page.evaluate(() => {
+      const v = __valley, L = v.life, T = v.traffic, rows = [], cars = T.cars.splice(0); let late = 0;
+      for (let h = 0; h < 24; h++) {
+        for (let t = 0; t < 10 * 5; t++) L.update(0.2, h + t / 50, false, 1e4, 1e4, undefined, false);
+        const p = L.people, out = p.filter(r => r.at !== r.home), work = p.filter(r => r.work && r.at === r.work);
+        rows.push({ h, out: out.length / p.length, work: work.length / p.filter(r => r.work).length, seat: p.filter(r => r.at?.kind === 'seat').length, square: p.filter(r => r.at?.watch).length });
+      }
+      const wet = () => { for (let t = 0; t < 300; t++) L.update(0.2, 11, true, 1e4, 1e4, undefined, false); return L.people.filter(r => r.at !== r.home && !r.work).length; }, dry = L.people.length;
+      T.cars.push(...cars); return { rows, n: dry, rain: wet(), stay: late };
+    });
+    const at = h => day.rows[h], pc = v => `${Math.round(v * 100)}%`;
+    check(day.n > 280 && at(3).out < 0.05 && at(12).out > 0.55 && at(20).out > 0.05 && at(20).out < 0.5, `${day.n} residents: out and about ${pc(at(3).out)} at three at night, ${pc(at(8).out)} at eight, ${pc(at(12).out)} at noon, ${pc(at(20).out)} at eight in the evening`);
+    check(at(11).work > 0.75 && at(22).work < 0.02 && at(13).seat > 8 && at(20).square > 4, `${pc(at(11).work)} at work at eleven and ${pc(at(22).work)} at ten at night; ${at(13).seat} on benches over lunch, ${at(20).square} about the squares in the evening`);
+    check(day.rain < day.n * 0.4, `rain keeps most of them in: ${day.rain} out at eleven on a wet day`);
+
+    const street = async (hour, x, z, secs) => page.evaluate(([hour, x, z, secs]) => {
+      const v = __valley, L = v.life, out = { most: 0, sum: 0, n: 0, car: 0, wall: 0, jump: 0, wait: 0, cross: 0, long: 0, road: 0 }, was = new Map(), idle = new Map();
+      for (let i = 0; i < secs * 30; i++) {
+        v.save.clock = v.shops.save.clock = hour / 24; put(x, z); v.advance(1 / 30); out.cross = Math.max(out.cross, L.crossing.length);
+        const boxes = i % 5 ? [] : v.traffic.boxes(x, z, 60); let seen = 0;
+        for (const r of L.near) {
+          if (r.d < 55) seen++;
+          const w = was.get(r.id); if (w && w.way === r.way && r.way && Math.hypot(w.x - r.x, w.z - r.z) > 0.3) out.jump++; was.set(r.id, { x: r.x, z: r.z, way: r.way });
+          if (!r.way || r.d > 55) { idle.delete(r.id); continue; }
+          const t = r.v < 0.05 && r.chat <= 0 ? (idle.get(r.id) ?? 0) + 1 / 30 : 0; idle.set(r.id, t); out.long = Math.max(out.long, t);
+          if (i % 5) continue;
+          if (r.run > 2 && r.way.length - r.run > 2 && !L.walks.open(r.x, r.z, 0.12)) out.wall++;
+          const on = r.way.over.some(o => r.run > o.from - 0.4 && r.run < o.to + 0.4), g = v.net.query(r.x, r.z, true); if (!on && g && g.kerb < -0.25) out.road++;
+          for (const c of boxes) { const dx = r.x - c.x, dz = r.z - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hw + 0.12 && Math.abs(dx * c.s + dz * c.c) < c.hd + 0.12) out.car++; }
+        }
+        out.sum += seen; out.n++; out.most = Math.max(out.most, seen);
+      }
+      return { ...out, mean: out.sum / out.n };
+    }, [hour, x, z, secs]);
+    for (const [name, hour, x, z, few] of [['Bakers\' Row at ten', 10, -79, 107, 6], ['Evening Square at noon', 12.4, 87, 41, 6], ['Evening Square at eight', 20, 87, 41, 4], ['Terrace Street at five', 17, 205, -80, 1]]) {
+      const r = await street(hour, x, z, 75);
+      check(r.mean >= few && !r.car && !r.jump && r.wall < 6 && !r.road, `${name}: ${r.mean.toFixed(1)} people in sight, up to ${r.cross} on a crossing at once; none in a car's way (${r.car}), jumping (${r.jump}), in a wall (${r.wall}) or down off the kerb (${r.road})`);
+      check(r.long < 45, `  the longest anybody stands waiting is ${Math.round(r.long)} s`);
+    }
+
+    const meet = await page.evaluate(() => {
+      const v = __valley, L = v.life, out = { met: 0, least: 9, passed: 0, waved: 0 };
+      // Stand right in somebody's way, a few metres on, again and again.
+      for (let k = 0; k < 14; k++) {
+        v.save.clock = v.shops.save.clock = 10 / 24; put(-79, 107); sim(3);
+        const r = L.near.filter(r => r.way && r.v > 0.7 && r.way.length - r.run > 12 && r.run > 3 && !r.way.crossing(r.run, 9) && !r.chat)[k % 4]; if (!r) continue;
+        const q = r.way.at(r.run + 4.5, r.keep, {}), px = q.x, pz = q.z, goal = r.run + 8, way = r.way; let near = 9; if (Math.hypot(px - r.x, pz - r.z) < 3.8) continue; out.met++;
+        for (let i = 0; i < 14 * 30 && r.way === way && r.run < goal; i++) { put(px, pz); v.advance(1 / 30); near = Math.min(near, Math.hypot(r.x - v.player.x, r.z - v.player.z)); if (r.wave > 0) out.waved++; }
+        out.least = Math.min(out.least, near); if (r.way !== way || r.run >= goal) out.passed++;
+      }
+      return out;
+    });
+    check(meet.met > 7 && meet.passed >= meet.met - 2 && meet.least > 0.45, `${meet.passed} of ${meet.met} find their way round somebody standing in front of them, no closer than ${meet.least.toFixed(2)} m`);
+
+    const kerb = await page.evaluate(() => {
+      const v = __valley, T = v.traffic, e = v.net.edge('market-d'), s = e.t0 + 2.6, out = { cars: 0, stopped: 0, on: 0 }; v.life.update = () => { T.waiting.length = 0; T.waiting.push({ edge: e, s: e.t1 - 2.6, since: 2 }, { edge: e, s, since: 2 }); };
+      put(40, 60); const seen = new Set();
+      for (let i = 0; i < 90 * 30; i++) {
+        v.advance(1 / 30); for (const c of T.cars) if (c.edge === e && !c.turn && !c.siren) { seen.add(c.id); { const z = c.dir > 0 ? e.t1 - 2.6 : s; const gap = (z - c.s) * c.dir - c.length; if (c.v < 0.1 && c.waited > 0.5 && gap > 0 && gap < 4) out.stopped = Math.max(out.stopped, 1); if (c.v < 0.05 && c.waited > 1 && c.waited < 12 && Math.abs(z - c.s) < c.length + 0.9) out.on++; } }
+      }
+      out.cars = seen.size; return out;
+    });
+    check(kerb.cars > 3 && kerb.stopped && kerb.on < 60, `drivers stop short of a crossing for whoever is waiting at it (${kerb.cars} came by, ${(kerb.on / 30).toFixed(1)} s spent queueing on top of one)`);
+    await page.close();
+
+    // Money comes in from a shop nobody is near as it does from one next door.
+    const shop = await open('&own=all'); await shop.evaluate(steer);
+    const far = await shop.evaluate(() => {
+      const v = __valley, s = v.shops.site('bakery'), d = s.lot.place.toWorld({ x: s.def.lotX + 3, z: 4 }), st = s.save.stats, out = {};
+      const run = (x, z) => { v.shops.save.clock = 0.4; put(x, z); sim(20); const a = st.revenue; sim(100); return st.revenue - a; };
+      const boss = s.def.staff.find(q => q.role === 'manager'); s.save.unlocked[boss.id] = true; out.near = run(d.x, d.z); out.far = run(230, 40);
+      delete s.save.unlocked[boss.id]; const till = () => s.services.reduce((n, q) => n + q.cash.amount, 0); run(230, 40); out.till = till(); out.live = s.live;
+      const t0 = performance.now(); sim(10); out.ms = (performance.now() - t0) / 300; return out;
+    });
+    check(far.near > 0 && far.far > far.near * 0.3 && far.far < far.near * 3 && !far.live, `with a manager the bakery takes ${Math.round(far.near)} with the player outside and ${Math.round(far.far)} with the player at the airport`);
+    check(far.till > 0, `without one its staff keep ${Math.round(far.till)} in the till for later (every shop open: ${far.ms.toFixed(1)} ms a step)`);
+    await shop.close();
   }
 
   if (want('save')) {

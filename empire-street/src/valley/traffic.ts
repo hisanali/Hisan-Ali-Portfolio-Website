@@ -83,7 +83,8 @@ export interface Claim {
   /** Nobody else sets off across this junction meanwhile, but for those already in the way on `lane`. */
   junction?: Junction; lane: { edge: Edge; dir: 1 | -1 };
 }
-export interface Obstacle { x: number; z: number; r: number }
+/** Somebody in the road. Who is `walking` across will be gone in a moment, so nobody drives round them. */
+export interface Obstacle { x: number; z: number; r: number; walking?: boolean }
 
 const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3, scooter: 0.95 };
 
@@ -318,6 +319,8 @@ export class Traffic {
   }
   /** Room in the road that a vehicle pulling out of a yard has been given. Everyone else stops short of it. */
   readonly claims = new Map<object, Claim>();
+  /** People at a crossing: `since` is how long they have stood there, 0 once they are on their way over. */
+  readonly waiting: { edge: Edge; s: number; since: number }[] = [];
   /** The junction an exit opens onto, when it comes out past the point where a car waits its turn. */
   mouth(e: Edge, dir: 1 | -1, s: number) { return (dir > 0 ? e.t1 - s : s - e.t0) < 2.6 ? this.net.junctions.get(dir > 0 ? e.b : e.a) : undefined; }
   /** How long the first one short of here on this lane has been standing, in seconds. */
@@ -471,6 +474,10 @@ export class Traffic {
           if (car.shift > 0.3 && this.cars.some(o => o.edge === e && o.dir !== car.dir && !o.turn && !o.halted && this.abroad(o) && (o.s - car.s) * car.dir > -3 && (o.s - car.s) * car.dir < 20)) limit = Math.min(limit, 3.4);
         } else if (calls.length) this.giveWay(car, calls, left, stopFor);
         this.atKerb(car, dt, stopFor, blocks);
+        // Somebody wants to cross: stop at the line for them, if there is still room to do it gently.
+        if (!car.siren && car.waited < 16) for (const w of this.waiting) if (w.edge === e && (!w.since || w.since > 1)) {
+          const room = (w.s - car.s) * car.dir - car.length - 2.1; if (room > -0.5 && room < 26 && room > car.v * car.v / 9 - 0.6) stopFor(room);
+        }
         const q = car.errand;
         if (q && q.edge === e && q.dir === car.dir) {
           const room = (q.gate() - car.s) * car.dir;
@@ -485,6 +492,8 @@ export class Traffic {
         if (left < 14) {
           const slow = Math.max(2.6, Math.min(5.6, 8.4 - 3.2 * Math.abs(car.next.bend)));
           limit = Math.min(limit, Math.sqrt(slow * slow + 2 * 2.6 * left));
+          // Whoever has to wait does so behind the painted line, clear of the crossing, unless already past it.
+          const line = !car.siren && this.painted(e, car.dir > 0 ? e.b : e.a) && left - car.length > 4.4 ? 4.95 : 0.7;
           // One movement at a time through each crossing point of a junction.
           const list = this.hold.get(car.next.junction) ?? [];
           // Only the first in the lane may ask, or it would wait for the one behind it.
@@ -501,7 +510,7 @@ export class Traffic {
           }
           // Coming by the ones that wait, a call lets anybody already on the way across get clear first.
           if (car.siren && ahead && list.some(h => h.car !== car && h.car.edge === e && h.car.dir === car.dir)) shut = true;
-          if (left < 9 && first && !shut && !list.some(h => h.car === car)) {
+          if (left < Math.max(9, line + car.length + 2.4) && first && !shut && !list.some(h => h.car === car)) {
             const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < car.length * 1.6 + o.length + 1.9 && o.v < 2.2 && !(car.siren && o.yielding));
             // Nor into a road where a call is coming out past the queue to this same corner.
             const facing = !car.siren && this.cars.some(o => o.siren && !o.turn && o.shift > 0.3 && o.edge === exit.edge && o.dir === (exit.atStart ? -1 : 1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < 20);
@@ -514,7 +523,7 @@ export class Traffic {
           }
           else car.asking = false;
           if (list.some(h => h.car === car)) car.asking = false;
-          if (!list.some(h => h.car === car)) stopFor(left - car.length - 0.7);
+          if (!list.some(h => h.car === car)) stopFor(left - car.length - line);
         }
       }
       // Follow the car in front, wait for people, and never drive into something parked in the lane.
@@ -529,7 +538,9 @@ export class Traffic {
       // So does a call that has got nowhere for a while: whoever is out round a bus in front of it can't go back.
       if (car.siren && !car.turn && (car.held ?? 0) >= 5 && this.cars.some(o => o.out && !o.turn && o.edge === e && o.dir !== car.dir && o.waited > 4 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 14)) car.squeeze = true;
       if (!car.turn && !car.siren) for (const o of this.cars) if (o.out && o.edge === e && o.dir !== car.dir && !o.turn) {
-        const room = (o.s - car.s) * car.dir - o.out - car.length - 0.6; if (room > -7 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 60) { stopFor(room); car.by = o; if (car.waited > 6 && o.waited > 4 && (o.s - car.s) * car.dir < 14) car.squeeze = true; }
+        const room = (o.s - car.s) * car.dir - o.out - car.length - 0.6; if (room > -7 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 60) { stopFor(room); car.by = o; }
+        // Nose to nose, however much road the other still needs, it draws in and lets them by.
+        if (car.waited > 6 && o.waited > 4 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 14) car.squeeze = true;
       }
       // Somebody has stood behind a parked car over there for a good while: hold back and let them round.
       if (!car.turn && !car.siren) for (const o of this.cars) if (o.plea && o.edge === e && o.dir !== car.dir && !o.turn) {
@@ -569,7 +580,7 @@ export class Traffic {
       const stopping = car.halt && car.halt.edge === e && car.halt.dir === car.dir && (car.halt.at - car.s) * car.dir < 20;
       const still = car.turn || stopping ? [] : this.cars.filter(o => o.halted && o !== car && o.edge === e && o.dir === car.dir && Math.abs(o.s - car.s) < 16 && (car.shift > 0.1 || left > o.length * 2 + 13)).map(o => o.box);
       // Somebody standing about in the road is waited for, and then driven round.
-      if (!car.turn && (car.waited > 5 || car.shift > 0.1)) for (const q of people) if (Math.abs(q.x - car.x) < 9 && Math.abs(q.z - car.z) < 9) still.push(solid(q.x, q.z, q.r, q.r));
+      if (!car.turn && (car.waited > 5 || car.shift > 0.1)) for (const q of people) if (!q.walking && Math.abs(q.x - car.x) < 9 && Math.abs(q.z - car.z) < 9) still.push(solid(q.x, q.z, q.r, q.r));
       this.pass(car, blocks, still, dt, blocked);
       car.brake = limit < car.v - 0.25 || limit < 0.1;
       const before = car.v;
@@ -711,6 +722,8 @@ export class Traffic {
     if (close) return;
     car.halted = false; car.halt = undefined; car.pulling = true; h.gone?.();
   }
+  /** Does this end of a road have a crossing painted over it? */
+  private painted(e: Edge, node: string) { return !e.foot && e.kind !== 'lane' && e.kind !== 'road' && (this.net.junctions.get(node)?.arms.length ?? 0) > 2; }
   /** Draw in and stop while a call goes by. */
   private giveWay(car: Car, calls: Car[], left: number, stopFor: (room: number) => void) {
     // Off the junction first: stopping with its tail still on the crossing would shut the call out.
