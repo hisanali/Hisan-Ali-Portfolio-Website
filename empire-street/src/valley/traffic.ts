@@ -39,6 +39,8 @@ export interface Errand {
 }
 export interface Claim {
   path: Solid[]; since: number;
+  /** Seconds since anything standing in the way last moved. */
+  stuck?: number; mark?: number;
   /** Given, rather than only asked for. */
   moving: boolean;
   /** The near lane has emptied out of the way, so those coming the other way are asked to wait as well. */
@@ -75,7 +77,9 @@ export class Traffic {
       this.place(car);
       this.cars.push(car);
     }
+    this.regulars = this.cars.length;
   }
+  private regulars = 0;
   private random() { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; }
 
   private turnFor(j: Junction, from: Arm, to: Arm): Turn {
@@ -109,6 +113,36 @@ export class Traffic {
     return turn;
   }
 
+  /** How open a road is to somebody joining it at this end: 1 when empty, near 0 with a queue all along it. */
+  private room(a: Arm) {
+    const dir = a.atStart ? 1 : -1;
+    let n = 0;
+    for (const c of this.cars) if (c.edge === a.edge && c.dir === dir) n += c.v < 0.5 && !c.turn ? 2 : 1;
+    return Math.max(0.02, Math.exp(-n * 12 / a.edge.length));
+  }
+  /** Regular traffic kept off the road while the shops send out plenty of their own. */
+  private resting: Car[] = [];
+  private tended = 0;
+  /** Hold the number of vehicles in town steady, coming and going only where nobody is looking. */
+  private tend(dt: number) {
+    if ((this.tended -= dt) > 0) return;
+    this.tended = 0.5;
+    const extra = this.cars.filter(c => c.extra).length, regular = this.cars.length - extra, want = Math.max(this.regulars * 0.45, this.regulars - Math.max(0, extra - 4));
+    if (regular > want + 1) {
+      const c = this.cars.find(c => !c.extra && !c.turn && c.v > 0.5 && this.hidden(c.x, c.z)) ?? this.cars.find(c => !c.extra && !c.turn && this.hidden(c.x, c.z));
+      if (c) { this.drop(c); this.resting.push(c); }
+    } else if (regular < want - 1 && this.resting.length) {
+      const c = this.resting[0], roads = this.net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16 && !(c.length > 2.3 && e.kind === 'lane'));
+      for (let i = 0; i < 8; i++) {
+        const e = roads[Math.floor(this.random() * roads.length)], dir: 1 | -1 = this.random() < 0.5 ? 1 : -1, s = e.t0 + 7 + this.random() * (e.t1 - e.t0 - 14), p = this.net.frame(e, s, -dir * e.spec.lane);
+        if (!this.hidden(p.x, p.z) || this.cars.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 14)) continue;
+        this.resting.shift(); if (c.mesh) this.group.add(c.mesh);
+        Object.assign(c, { edge: e, dir, s, t: 0, turn: undefined, v: e.spec.speed * 0.6, waited: 0, shift: 0, moved: 0, drift: undefined, asking: false, y: p.y });
+        c.next = this.choose(c); this.place(c); this.stand(c, 0); this.cars.push(c); break;
+      }
+    }
+  }
+
   /** Pick the next road. Turning round is only for a road's end. */
   private choose(car: Car): Turn {
     const j = this.net.junctions.get(car.dir > 0 ? car.edge.b : car.edge.a)!;
@@ -121,7 +155,8 @@ export class Traffic {
       for (const a of j.arms) if (a !== from && !a.edge.foot) { const d = far.get(a.edge.key + a.atStart) ?? Infinity; if (d < near) { near = d; best = a; } }
       return this.turnFor(j, from, best ?? list[0] ?? from);
     }
-    const weights = list.map(a => a.edge.kind === 'avenue' ? 2.2 : a.edge.kind === 'lane' ? 0.45 : a.edge.key.includes('high') || a.edge.key === 'pass' ? 0.7 : 1);
+    // Drivers know the town: the fuller a road already is, the fewer of them pick it.
+    const weights = list.map(a => (a.edge.kind === 'avenue' ? 2.2 : a.edge.kind === 'lane' ? 0.45 : a.edge.key.includes('high') || a.edge.key === 'pass' ? 0.7 : 1) * this.room(a));
     let at = this.random() * weights.reduce((p, q) => p + q, 0), pick = list[list.length - 1] ?? from;
     for (let i = 0; i < list.length; i++) { at -= weights[i]; if (at <= 0) { pick = list[i]; break; } }
     return this.turnFor(j, from, pick);
@@ -176,8 +211,8 @@ export class Traffic {
   }
   /** Room in the road that a vehicle pulling out of a yard has been given. Everyone else stops short of it. */
   readonly claims = new Map<object, Claim>();
-  /** The junction an exit opens onto, when it comes out right beside the stop line. */
-  mouth(e: Edge, dir: 1 | -1, s: number) { return (dir > 0 ? e.t1 - s : s - e.t0) < 4.5 ? this.net.junctions.get(dir > 0 ? e.b : e.a) : undefined; }
+  /** The junction an exit opens onto, when it comes out past the point where a car waits its turn. */
+  mouth(e: Edge, dir: 1 | -1, s: number) { return (dir > 0 ? e.t1 - s : s - e.t0) < 2.6 ? this.net.junctions.get(dir > 0 ? e.b : e.a) : undefined; }
   /** How long the first one short of here on this lane has been standing, in seconds. */
   held(e: Edge, dir: 1 | -1, s: number) {
     let near = 16, waited = 0;
@@ -185,7 +220,8 @@ export class Traffic {
     return waited;
   }
   /** Is anyone on this lane, or turning, standing on the path? */
-  cluttered(path: Solid[], e: Edge, dir: 1 | -1) { return this.cars.some(c => (c.turn || (c.edge === e && c.dir === dir)) && path.some(q => overlap(q, c.box, 0.2))); }
+  cluttered(path: Solid[], e: Edge, dir: 1 | -1) { return this.inTheWay(path).some(c => c.turn || (c.edge === e && c.dir === dir)); }
+  inTheWay(path: Solid[]) { return this.cars.filter(c => Math.hypot(c.x - path[0].x, c.z - path[0].z) < 40 && path.some(q => overlap(q, c.box, 0.2))); }
   /** Would a vehicle following this path get across without meeting anyone who can't stop for it? */
   free(path: Solid[], junction?: Junction) {
     if (junction && this.hold.get(junction)?.length) return false;
@@ -280,6 +316,7 @@ export class Traffic {
 
   update(dt: number, people: Obstacle[], blocks: Solid[], focusX: number, focusZ: number, time: number) {
     const probe = { x: 0, y: 0, z: 0, rot: 0 };
+    this.tend(dt);
     for (const c of this.claims.values()) c.since += dt;
     for (const car of [...this.cars]) {
       if (car.extra && !car.errand && this.hidden(car.x, car.z)) { this.drop(car); continue; }
@@ -306,10 +343,17 @@ export class Traffic {
           // Only the first in the lane may ask, or it would wait for the one behind it.
           const first = !this.cars.some(o => o !== car && !o.turn && o.edge === e && o.dir === car.dir && (o.s - car.s) * car.dir > 0);
           let shut = false;
-          for (const c of this.claims.values()) if (c.junction === car.next.junction && (c.moving || !(c.lane.edge === e && c.lane.dir === car.dir && c.path.some(q => overlap(q, car.box))))) shut = true;
+          for (const c of this.claims.values()) {
+            if (c.junction !== car.next.junction) continue;
+            // Whoever is standing on the way out, or between it and the stop line, has to go first or nobody can.
+            const out = c.path[c.path.length - 1], past = c.lane.edge === e && c.lane.dir === car.dir && (car.x - out.x) * Math.sin(car.rot) + (car.z - out.z) * Math.cos(car.rot) > -car.length - 2;
+            if (c.moving || !(past || (c.lane.edge === e && c.lane.dir === car.dir && c.path.some(q => overlap(q, car.box, 0.3))))) shut = true;
+          }
           if (left < 9 && first && !shut && !list.some(h => h.car === car)) {
             const exit = car.next.to, busy = this.cars.some(o => o !== car && !o.turn && o.edge === exit.edge && o.dir === (exit.atStart ? 1 : -1) && (exit.atStart ? o.s - exit.edge.t0 : exit.edge.t1 - o.s) < car.length + o.length + 2.2 && o.v < 1.5);
             car.asking = !busy;
+            // With the way ahead full to the end, somebody with nowhere particular to be takes another.
+            if (busy && !car.errand && car.waited > 9 && car.waited % 3 < dt) car.next = this.choose(car);
             // Whoever has stood here longest goes next; a steady stream on the main road can't shut out a side street.
             const after = this.cars.some(o => o !== car && o.asking && o.next.junction === car.next.junction && o.waited > Math.max(5, car.waited) && this.conflict(o.next, car.next));
             if (!busy && !after && !list.some(h => this.conflict(h.turn, car.next))) { list.push({ car, turn: car.next }); this.hold.set(car.next.junction, list); }
@@ -341,7 +385,7 @@ export class Traffic {
           stopFor(d - car.length - 1.5 + (facing > 0.5 ? o.v * o.v / 7.5 : 0)); blocked = true; break;
         }
         if (!blocked) for (const q of people) if (Math.hypot(q.x - p.x, q.z - p.z) < 1.15 + q.r) { stopFor(d - car.length - 1.7); blocked = true; break; }
-        if (!blocked) for (const q of kept) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q)) { stopFor(d - car.length - 1.2); blocked = true; break; }
+        if (!blocked) for (const q of kept) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.3)) { stopFor(d - car.length - 1.2); blocked = true; break; }
         if (!blocked) for (const q of blocks) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.15)) { stopFor(d - car.length - 1.6); blocked = true; if (car.shift > 0.05) limit = Math.max(limit, 0.9); break; }
       }
       this.pass(car, blocks, dt, blocked);

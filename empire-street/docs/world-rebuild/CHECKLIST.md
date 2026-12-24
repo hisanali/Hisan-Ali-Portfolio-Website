@@ -15,7 +15,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 4. Neighbourhoods and homes | done: playable and tested | `e1c668de3` |
 | 5. River, bridges, Central Park | done: playable and tested | `e11eb67cf` |
 | 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
-| 7. Mountains, falls, trails, summit view | playable; full regression running | |
+| 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
 | 8. Airport, station, industry | not started | |
 | 9. Traffic on real routes | not started | |
 | 10. People with routines | not started | |
@@ -245,6 +245,14 @@ nothing solid in a road; two cars meeting in each of the seven sharp bends; walk
 
 **Found and fixed on the way:** land 8 mm above the outer edge of the pavement on one bend; two villagers standing in a light post;
 lamps through the lookout's rail; the camp's guitarist standing in a log; single pieces of wall with nothing either side.
+
+**The full run after Phase 7** passed in every part but one, after six faults it found in the first try were fixed (two short grades, a strip of land by the falls,
+a villager and a camper standing in things, a cyclist stuck on the village steps, and a car wash that served nobody because its lot was too tight).
+The Petrol station, car wash and mall now stand a little differently for the same reason, and every plot is checked for clearance.
+
+**Cars leaving a shop could wait for minutes** when the road outside was busy. The new `jams` part runs seven shops with vehicles for twelve minutes each.
+Cars on the road now let one in, a claim on the junction is not dropped while traffic is still clearing, and a shop with a line of cars waiting to leave sends for no more.
+Two whole runs pass, the longest wait in a yard being 44 s, and so do soaks of 4,000 s at each of six shops; before, waits passed 400 s.
 
 **Phase 6's full run, corrected:** it reported one failure, because the park check had started testing the new coast decks as well, and then stopped on a
 page that did not load, before Coast and Saves had run. The check was corrected and both parts were run afterwards and pass. Each part of the test now has a browser of its own.

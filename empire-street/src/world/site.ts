@@ -2110,6 +2110,8 @@ export class Site {
   /** A distant arrival joins the same queue, with its journey already in progress. */
   private admitVisitor(s: ServiceRT, age: number) {
     if (vehicular(s.def)) {
+      // With a line of cars still trying to leave, no more are sent for until some have gone.
+      if (this.lot?.access && this.cars.reduce((n, c) => n + (c.state === 'exit' ? 1 : 0), 0) > 4) return;
       if (this.lot?.access && age < 8 ? s.cars.length + s.coming > s.def.carSlots!.length : s.cars.length >= s.def.carSlots!.length) return;
       const { order, vip } = this.makeOrder(s);
       const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];

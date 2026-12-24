@@ -220,14 +220,16 @@ export class Shops extends Empire implements HudHost {
     return solid((yard?.position.x ?? 0) + x * c + z * s, (yard?.position.z ?? 0) - x * s + z * c, half[1], half[0], rot + (yard?.rotation.y ?? 0));
   }
   private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number) => {
-    const half = HALF[mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car, me = solid(x, z, half[1], half[0], rot);
+    // Once the road has been kept clear for it, a vehicle pulling out squeezes past whoever stopped a little too close.
+    const claim = this.around.claims.get(mesh), tight = !!claim?.moving && claim.since > 5;
+    const half = HALF[mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car, me = solid(x, z, half[1] - (tight ? 0.16 : 0), half[0] - (tight ? 0.1 : 0), rot), gap = tight ? 0 : 0.15;
     const p = this.player;
     if (!p.carSeat && pushOut({ x: p.x, z: p.z }, 0.42, me)) return true;
     const now = this.box(mesh);
     // Two that have come to touch may still draw apart; otherwise both would stand there for ever.
     // Nor does anything wait for what is behind it; the one behind keeps its distance.
     const behind = (o: Solid) => (o.x - x) * Math.sin(rot) + (o.z - z) * Math.cos(rot) < -0.8 * half[0];
-    const met = (o: Solid) => overlap(me, o, 0.15) && !behind(o) && !(overlap(now, o, 0.15) && Math.hypot(x - o.x, z - o.z) > Math.hypot(now.x - o.x, now.z - o.z) + 1e-4);
+    const met = (o: Solid) => overlap(me, o, gap) && !behind(o) && !(overlap(now, o, gap) && Math.hypot(x - o.x, z - o.z) > Math.hypot(now.x - o.x, now.z - o.z) + 1e-4);
     for (const o of this.around.vehicles(x, z, 9)) if (met(o)) return true;
     for (const other of this.vehicles) if (other !== mesh && met(this.box(other))) return true;
     return false;
@@ -261,7 +263,7 @@ export class Shops extends Empire implements HudHost {
     const { save } = this;
     this.time += dt;
     this.vehicles = this.vehicles.filter(m => m.parent && m.parent.name !== 'traffic');
-    for (const [m, c] of this.around.claims) if (c.since > (c.moving ? 30 : 45) || !this.vehicles.includes(m as THREE.Mesh)) this.around.claims.delete(m);
+    for (const [m, c] of this.around.claims) if (c.since > 90 || !this.vehicles.includes(m as THREE.Mesh)) this.around.claims.delete(m);
     this.tickTill(dt);
     this.tickDay(dt);
     if (this.held.clock !== undefined) save.clock = this.held.clock;

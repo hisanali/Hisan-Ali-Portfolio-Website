@@ -64,6 +64,10 @@ export class Access implements LotAccess {
         const from = west ? Math.min(x, lot.rect.x0 - 0.6) : Math.max(x, lot.rect.x1 + 0.6);
         // A yard is crossed at its end, clear of the vehicles standing in it.
         far = pavement(net, lot.edge, -lot.dir as 1 | -1, this.along(lot.kind === 'yard' ? x : from), (west ? -lot.dir : lot.dir) as 1 | -1, WALK);
+      } else if (lot.plan.square === 'skyline') {
+        // Round the forecourt and out along the pavement: north to Airport Road, or south down Cargo Road.
+        const e = net.edge('cargo')!, at = net.frame(e, e.t1 - 2, 0), s = west ? e.t1 - 1 : net.nearest(at.x + 12, 86, true).s;
+        far = pavement(net, e, 1, s, west ? 1 : -1, WALK);
       } else far = (west ? [[74, 23], [70, 34], [67, 47], [58, 47]] : [[103, 23], [107.5, 34], [107.5, 46], [118, 41]]).map(([wx, wz]) => ({ x: wx, z: wz }));
       for (const p of far) { const q = lot.place.toLocal(p); near.push(q.x, q.z); }
       return near;
@@ -110,13 +114,23 @@ export class Access implements LotAccess {
       claims.set(mesh, { path, since: 0, moving: true, junction, lane });
       return true;
     }
-    // After a fair wait somebody lets it out, for a while.
-    if (asked) { asked.clear = !this.traffic.cluttered(path, lane.edge, lane.dir); if (asked.since > 40) { claims.delete(mesh); this.waits.set(mesh, 0); } }
-    else if (waited > 9 && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane });
+    // After a fair wait somebody lets it out: sooner when others are lined up behind it. It keeps its turn as long
+    // as the road in front is getting any clearer. When nothing there moves it stands back a moment instead, and
+    // keeps its place in the order of who has waited longest.
+    if (asked) {
+      const way = this.traffic.inTheWay(path), mark = way.reduce((n, c) => n + c.x * 3 + c.z, way.length * 1000);
+      asked.clear = !this.traffic.cluttered(path, lane.edge, lane.dir);
+      asked.stuck = asked.mark !== undefined && Math.abs(mark - asked.mark) < 0.02 ? (asked.stuck ?? 0) + dt : 0; asked.mark = mark;
+      if (asked.stuck > 22 || asked.since > 80) { claims.delete(mesh); this.rests.set(mesh, waited + 7); }
+    } else {
+      const behind = this.yards(path[0].x, path[0].z, 12).length - 1;
+      if (waited > Math.max(9 - 2 * Math.min(3, Math.max(0, behind)), this.rests.get(mesh) ?? 0) && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane });
+    }
     return false;
   }
-  release(mesh: THREE.Mesh) { this.traffic.claims.delete(mesh); this.waits.delete(mesh); }
+  release(mesh: THREE.Mesh) { this.traffic.claims.delete(mesh); this.waits.delete(mesh); this.rests.delete(mesh); }
   private waits = new Map<THREE.Mesh, number>();
+  private rests = new Map<THREE.Mesh, number>();
   /** The ground a vehicle covers along a route, as one rectangle for each step of it. */
   private sweep(kind: string, x: number, z: number, rot: number, route: number[]): Solid[] {
     const half = HALF[kind] ?? HALF.car, { place } = this.lot, out: Solid[] = [], pts = [...route];
