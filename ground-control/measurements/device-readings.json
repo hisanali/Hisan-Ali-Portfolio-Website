@@ -1,0 +1,7 @@
+{
+ "note": "Frame rates read from the debug panel on real devices. Add a row per device.",
+ "readings": [
+  { "date": "2026-12-24", "device": "iPad, in the Claude app artifact viewer", "tier": "low", "canvas": "1600x1114", "fps": 30, "frameMsAvg": 33.3, "frameMsWorst": 35, "drawCalls": 10, "triangles": 6908, "timeToControlS": 0.35,
+    "reading": "Meets the 30 fps mobile floor. The flat 33.3 ms average with a 35 ms worst frame is a display cap, not the device limit, so headroom above 30 is unknown from this reading." }
+ ]
+}

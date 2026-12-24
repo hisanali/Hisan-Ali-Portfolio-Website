@@ -137,14 +137,14 @@ function drawHud() {
     const ok = (v, max) => `<i class="${v <= max ? 'ok' : 'bad'}">${v <= max ? 'within' : 'over'}</i>`;
     hud.dbg.innerHTML = `<b>Debug · Phase 01 grey-box</b>
 <span>Frame rate</span><span>${metrics.fps.toFixed(0)} fps · ${metrics.frameMs.toFixed(1)} ms avg · ${metrics.worstMs.toFixed(0)} ms worst</span>
-<span>Target</span><span>${(1000 / targetMs).toFixed(0)} fps ${ok(metrics.frameMs, targetMs * 1.08)}</span>
+<span>Target</span><span>${(1000 / targetMs).toFixed(0)} fps ${ok(metrics.frameMs, targetMs * 1.08)}${Math.abs(metrics.frameMs - 33.3) < 0.6 && metrics.worstMs < 40 ? ' · display capped at 30' : ''}</span>
 <span>Tier</span><span>${tierName} · render scale ${scale.toFixed(2)} · ${renderer.domElement.width}×${renderer.domElement.height}</span>
 <span>Draw calls</span><span>${metrics.calls} ${ok(metrics.calls, coarse ? 120 : 250)}</span>
 <span>Triangles</span><span>${metrics.triangles.toLocaleString('en')} ${ok(metrics.triangles, coarse ? 350000 : 1200000)}</span>
 <span>First frame</span><span>${(metrics.firstFrame / 1000).toFixed(2)} s</span>
 <span>Time to control</span><span>${(metrics.control / 1000).toFixed(2)} s ${ok(metrics.control, 5000)}</span>
-<span>Critical transfer</span><span>${kb(metrics.criticalBytes)} ${ok(metrics.criticalBytes, 5 * 1048576)}</span>
-<span>Streamed after</span><span>${kb(metrics.streamedBytes)} · ${Object.keys(metrics.chunks).join(', ')}</span>
+<span>Critical transfer</span><span>${metrics.bytesKnown ? `${kb(metrics.criticalBytes)} ${ok(metrics.criticalBytes, 5 * 1048576)}` : 'not reported by this viewer'}</span>
+<span>Streamed after</span><span>${metrics.bytesKnown ? kb(metrics.streamedBytes) + ' · ' : ''}${Object.keys(metrics.chunks).join(', ')}</span>
 <em>Grey boxes only. Sizes and frame rate will rise with real art in Phase 03.</em>`;
   }
   hud.dbg.hidden = !dbgOpen;
@@ -152,13 +152,14 @@ function drawHud() {
 $('dbg-toggle').addEventListener('click', () => { dbgOpen = !dbgOpen; drawHud(); });
 
 function measureBytes() {
-  let crit = 0, later = 0, n = 0;
+  let crit = 0, later = 0, n = 0, unknown = 0;
   for (const e of [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]) {
-    if (!e.name.startsWith(location.origin)) continue; // fonts and anything else off-site is not game payload
-    const size = e.transferSize || e.encodedBodySize || 0; n++;
+    if (e.entryType === 'resource' && !/\.js(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
+    const size = e.transferSize || e.encodedBodySize || 0; n++; if (!size) unknown++;
     if (e.responseEnd <= metrics.control + 1) crit += size; else later += size;
   }
-  metrics.criticalBytes = crit; metrics.streamedBytes = later; metrics.requests = n;
+  // Some hosts serve the scripts from another origin and hide their sizes. Say so instead of showing a wrong total.
+  metrics.bytesKnown = unknown === 0 && n >= 4; metrics.criticalBytes = crit; metrics.streamedBytes = later; metrics.requests = n;
 }
 
 // ---------------------------------------------------------------- streaming after control
