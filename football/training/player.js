@@ -12,7 +12,7 @@ const table = (T, x) => { for (let i = 1; i < T.length; i++) if (x <= T[i][0]) r
 const v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), q1 = new Q4(), q2 = new Q4(), q3 = new Q4();
 
 // Turning with the ball: how far the approach may swing (rad, rad/s), and how much pace a cut costs before/after the touch.
-const CUT = { swing: 0.2, rate: 2, into: 0.65, out: 0.2, push: 15 };
+const CUT = { swing: 0.2, rate: 2, into: 0.65, out: 0.2, push: 20, lead: 0.5, wait: 0.05, need: 17, fast: 1.5, stop: 7, turn: 10, reach: 0.95, foot: 0.75, brake: 13, rest: 0.2, err: 0.35, err2: 0.45, min: 0.65, back: 2.1, sm: 2.6, kill: 0.3, lim: 18, vmin: 1.8, near: 0.5, slow: 0.4 };
 export class Player {
   constructor(motion, ball) {
     this.m = motion; this.ball = ball; const S = motion.skeleton, idx = Object.fromEntries(S.names.map((n, i) => [n, i]));
@@ -25,7 +25,7 @@ export class Player {
   }
   reset(x = 0, z = 0, h = 0) {
     this.p = new V3(x, 0, z); this.v = new V3(); this.acc = new V3(); this.h = h; this.hv = 0; this.phase = 0; this.rate = 0; this.t = 0; this.mode = 'stand'; this.lean = new V3(); this.crouch = 0; this.drop = 0; this.blend = 0; this.blendT = 1;
-    this.kick = null; this.pend = null; this.plan = null; this.own = true; this.meet = 0; this.touches = []; this.headYaw = 0; this.headPitch = 0; this.stopping = false; this.dir = new V3(Math.sin(h), 0, Math.cos(h)); this.kv = 1; this.dirAng = 0; this.air = 0; this.free = 0; this.shield = 0; this.rev = false; this.lastTouch = null; this.lastAt = 0; this.want = 0; this.fromLocal = false; this.idleT = 0;
+    this.kick = null; this.pend = null; this.plan = null; this.cut = null; this.hard = 0; this.own = true; this.meet = 0; this.touches = []; this.headYaw = 0; this.headPitch = 0; this.stopping = false; this.dir = new V3(Math.sin(h), 0, Math.cos(h)); this.kv = 1; this.dirAng = 0; this.air = 0; this.free = 0; this.shield = 0; this.rev = false; this.lastTouch = null; this.lastAt = 0; this.want = 0; this.fromLocal = false; this.idleT = 0;
     this.foot = {}; for (const s of 'lr') this.foot[s] = { s, lock: false, pos: new V3(), yaw: h, off: new V3(), offYaw: 0, step: null, out: new V3(), prev: new V3(), aim: 0, aimOff: new V3(), last: new V3(), planted: false, tip: new V3(), heel: new V3(), tipV: new V3() };
     this.idle(this.pose); this.fk(this.pose, this.p, this.h);
     for (const s of 'lr') { const f = this.foot[s]; f.pos.copy(this.gp[this.B['ball_' + s]]); f.pos.y = this.m.ball; f.yaw = this.footYaw(s); f.lock = true; f.out.copy(f.pos); f.last.copy(f.pos); }
@@ -53,7 +53,7 @@ export class Player {
     const mag = Math.min(1, Math.hypot(input.x, input.z)); let want = 0;
     if (mag > 0.12) { v1.set(input.x, 0, input.z).normalize(); this.dir.copy(v1); want = input.walk ? SPEED.walk : input.sprint ? (this.own ? SPEED.dribbleSprint : SPEED.sprint) : input.analog ? lerp(1, SPEED.jog + 0.2, smooth(0.15, 0.9, mag)) : SPEED.jog; want *= this.pace; }
     this.want = want; const rel = Math.hypot(b.v.x - this.v.x, b.v.z - this.v.z);
-    const was = this.own; this.own = this.kick || !this.may ? false : b.p.y < 0.45 && (was ? bd < 1.9 && rel < 7 : bd < 1.25 && rel < 9 && this.t > (this.free || 0));
+    const was = this.own; this.own = this.kick || !this.may ? false : b.p.y < 0.45 && (was ? bd < (this.t < this.hard ? 2.4 : 1.9) && rel < (this.t < this.hard ? 9 : 7) : bd < 1.25 && rel < 9 && this.t > (this.free || 0));
     if (this.pend) { this.pend.t -= dt; if (this.pend.t < 0) this.pend = null; else if (!this.kick && (this.own || bd < 2.2) && b.p.y < 0.5) this.startKick(this.pend); }
     if (this.kick) this.runKick(dt); else this.locomote(dt, want);
     this.animate(dt); this.solve(dt); this.contacts(dt);
@@ -62,13 +62,23 @@ export class Player {
   arrive(x, z, vx, vz, T, lim) { T = Math.max(T, 0.07); v1.set(6 * (x - this.p.x) / (T * T) - (4 * this.v.x + 2 * vx) / T, 0, 6 * (z - this.p.z) / (T * T) - (4 * this.v.z + 2 * vz) / T); const l = v1.length(); if (l > lim) v1.multiplyScalar(lim / l); return v1; }
   turn(to, dt, rate) { const e = wrap(to - this.h), s = this.speed, lim = rate || lerp(8.5, 3.4, smooth(1, 6, s)); const w = clamp(e * 9, -lim, lim); this.hv += (w - this.hv) * damp(16, dt); this.h = wrap(this.h + this.hv * dt); return e; }
   move(a, dt) { this.acc.lerp(a, damp(18, dt)); const ox = this.v.x, oz = this.v.z; this.v.x += a.x * dt; this.v.z += a.z * dt; this.p.x += (ox + this.v.x) / 2 * dt; this.p.z += (oz + this.v.z) / 2 * dt; this.p.x = clamp(this.p.x, -this.box.x, this.box.x); this.p.z = clamp(this.p.z, this.box.back, this.box.front); }
+  // A sharp change of direction does not wait for the stride: the free foot goes to the ball at once.
+  startCut(want) {
+    if (this.cut || !want || this.mode !== 'gait' || this.t < this.lastAt + CUT.rest || this.t < (this.cutAt || 0)) return; const b = this.ball, s = this.speed, vb = Math.hypot(b.v.x, b.v.z), to = Math.atan2(this.dir.x, this.dir.z), e = Math.abs(wrap(to - (vb > 1 ? Math.atan2(b.v.x, b.v.z) : this.h)));
+    if (e < CUT.min || (s < 1.4 && vb < 1.4) || b.p.y > 0.3 || Math.hypot(b.p.x - this.p.x, b.p.z - this.p.z) > CUT.reach) return; let S = null, d = 9; for (const f of 'lr') { const F = this.foot[f]; if (F.lock || F.step) continue; const g = Math.hypot(b.p.x - F.tip.x, b.p.z - F.tip.z); if (g < d) { d = g; S = f; } }
+    if (S && d < CUT.foot) this.cut = { foot: S, t: 0, T: clamp(d / 5.5, 0.08, 0.18), a: to, over: e > 2.1 };
+  }
   locomote(dt, want) {
-    const b = this.ball, s = this.speed;
+    const b = this.ball, s = this.speed; if (!this.own || !want) this.cut = null; else this.startCut(want);
+    if (this.cut) { const c = this.cut; c.t += dt; c.a = Math.atan2(this.dir.x, this.dir.z); this.plan = null; this.stopping = this.rev = false; const vb = Math.hypot(b.v.x, b.v.z), ux = vb > 0.8 ? b.v.x / vb : Math.sin(this.h), uz = vb > 0.8 ? b.v.z / vb : Math.cos(this.h); v1.set(b.v.x + (b.p.x - ux * CUT.near - this.p.x) * 5 - this.v.x, 0, b.v.z + (b.p.z - uz * CUT.near - this.p.z) * 5 - this.v.z).multiplyScalar(12); if (v1.length() > CUT.brake) v1.setLength(CUT.brake); this.move(v1, dt); this.turn(this.h + clamp(wrap(c.a - this.h), -0.9, 0.9), dt, CUT.turn * 0.7); return; }
     if (this.own) {
       const p = this.plan = this.choose(want);
+      if (p && this.t < this.hard && p.T > CUT.slow && want) { // just cut: dig in and go after the ball rather than drift round to it
+        b.ahead(0.4, v2); const k = 0.4, sx = this.dir.x, sz = this.dir.z; v1.set(((v2.x - sx * CUT.near - this.p.x) / k - this.v.x) * 8, 0, ((v2.z - sz * CUT.near - this.p.z) / k - this.v.z) * 8); if (v1.length() > CUT.lim) v1.setLength(CUT.lim); this.move(v1, dt); this.turn(Math.atan2(sx, sz), dt, CUT.turn); return;
+      }
       if (p) {
-        const lim = lerp(9, 13, smooth(1, 5, s)); this.move(this.arrive(p.x, p.z, p.vx, p.vz, p.T, lim), dt);
-        this.turn(Math.atan2(p.dx, p.dz), dt, lerp(9, 6, smooth(2, 6, s))); const c = (want && !this.rev || this.stopping ? Math.max(want * 1.12, 2.2) : Math.min(6.4, Math.hypot(b.v.x, b.v.z) + 1.4)) + 0.2, n = this.speed; if (n > c) this.v.multiplyScalar(lerp(1, c / n, damp(10, dt))); return;
+        const lim = this.t < this.hard ? CUT.lim : lerp(9, 13, smooth(1, 5, s)); this.move(this.arrive(p.x, p.z, p.vx, p.vz, p.T, lim), dt);
+        this.turn(Math.atan2(p.dx, p.dz), dt, lerp(CUT.turn, CUT.turn - 3, smooth(2, 6, s))); const c = (want && !this.rev || this.stopping ? Math.max(want * 1.12, 2.2) : Math.min(6.4, Math.hypot(b.v.x, b.v.z) + 1.4)) + 0.2, n = this.speed; if (n > c) this.v.multiplyScalar(lerp(1, c / n, damp(10, dt))); return;
       }
     } else this.plan = null;
     // running free
@@ -87,25 +97,25 @@ export class Player {
   }
   // Pick the next foot/ball meeting: which foot, when, and where the body must be.
   choose(want) {
-    const b = this.ball, s = this.speed, back = want > 0 && Math.abs(wrap(Math.atan2(this.dir.x, this.dir.z) - this.h)); this.rev = back > 1.9 && s > (this.rev ? 1.5 : 2.6); const W = want > 0 && !this.rev; let dx = this.dir.x, dz = this.dir.z;
+    const b = this.ball, s = this.speed, back = want > 0 && Math.abs(wrap(Math.atan2(this.dir.x, this.dir.z) - this.h)); this.rev = back > 1.9 && this.t > this.hard && s > (this.rev ? 1.5 : 2.6) && b.v.x * this.dir.x + b.v.z * this.dir.z < 0.3; const W = want > 0 && !this.rev; let dx = this.dir.x, dz = this.dir.z;
     if (!W) { // hold: come to rest with the ball just ahead
       const vb = Math.hypot(b.v.x, b.v.z), stop = b.ahead(9, v2), hx = Math.sin(this.h), hz = Math.cos(this.h);
       if (this.stopping || (s < 1.1 && vb < 1.1)) { this.stopping = true; const x = stop.x - hx * 0.4, z = stop.z - hz * 0.4, d = Math.hypot(x - this.p.x, z - this.p.z); if (vb > 2.4 && d > 1.6) return null; if (d < 0.14 && s < 0.3) { this.v.multiplyScalar(0.8); return { x: this.p.x, z: this.p.z, vx: 0, vz: 0, T: 0.4, dx: hx, dz: hz }; } return { x, z, vx: 0, vz: 0, T: clamp(2 * d / Math.max(s, 0.9), 0.32, 1.2), dx: hx, dz: hz }; }
       dx = hx; dz = hz;
     } else this.stopping = false;
     if (this.mode === 'stand' && !W) return null;
-    const rate = Math.max(this.rate, 0.8), rho = this.reach(), min = W ? this.meet - this.t - 0.22 / rate : (this.lastAt || 0) + 0.28 - this.t, vb = Math.hypot(b.v.x, b.v.z);
-    let best = null, alt = null; const fast = smooth(3.8, 5.2, s), ta = CUT.swing * (1 - fast), tb = CUT.rate * (1 - fast);
+    const rate = Math.max(this.rate, 0.8), rho = this.reach(); let min = W ? this.meet - this.t - 0.22 / rate : (this.lastAt || 0) + 0.28 - this.t; const vb = Math.hypot(b.v.x, b.v.z);
+    let best = null, alt = null; const to = Math.atan2(dx, dz), big = W && Math.abs(wrap(to - this.h)) > 0.45, fast = smooth(3.8, 5.2, s) * (big ? 0 : 1), ta = CUT.swing * (1 - fast), tb = CUT.rate * (1 - fast), base = big && vb > 1.2 && s > 1.5 ? Math.atan2(b.v.x, b.v.z) : null, lim = big ? CUT.need : 13; if (big) min = Math.min(min, CUT.wait);
     for (let i = 0; i < 5; i++) for (const f of 'lr') {
       let t = frac(this.touchPhase(f) - this.phase) / rate + i / rate; if (t < 0.012 && this.lastTouch === f) continue;
       if (t < min) continue;
       b.ahead(t, v2);
       // approach direction: turn from the present heading towards the wanted one as far as time allows
-      const e = clamp(wrap(Math.atan2(dx, dz) - this.h), -(ta + t * tb), ta + t * tb), ang = this.h + e, ax = Math.sin(ang), az = Math.cos(ang), side = f === 'l' ? 1 : -1;
+      const ang = base === null ? this.h + clamp(wrap(to - this.h), -(ta + t * tb), ta + t * tb) : base + clamp(wrap(to - base), -CUT.lead, CUT.lead), e = base === null ? wrap(ang - this.h) : wrap(to - base), ax = Math.sin(ang), az = Math.cos(ang), side = f === 'l' ? 1 : -1;
       const x = v2.x - ax * rho - az * side * 0.1, z = v2.z - az * rho + ax * side * 0.1;
       const sp = W ? clamp(want, s - 4.5 * t, s + 4.2 * t) * (1 - CUT.into * smooth(0.5, 1.8, Math.abs(e))) : Math.max(1, Math.min(s, vb + 0.4));
       const T = Math.max(t, 0.05), need = Math.hypot(6 * (x - this.p.x) / (T * T) - (4 * this.v.x + 2 * ax * sp) / T, 6 * (z - this.p.z) / (T * T) - (4 * this.v.z + 2 * az * sp) / T);
-      const c = { foot: f, T: t, x, z, vx: ax * sp, vz: az * sp, dx: ax, dz: az, need, sp }; if (need < 13 || t < 0.16) { if (!best || t < best.T) best = c; } else if (!alt || need + t * 6 < alt.need + alt.T * 6) alt = c;
+      const c = { foot: f, T: t, x, z, vx: ax * sp, vz: az * sp, dx: ax, dz: az, need, sp }; if (need < lim || t < 0.16) { if (!best || t < best.T) best = c; } else if (!alt || need + t * 6 < alt.need + alt.T * 6) alt = c;
     }
     return best || alt;
   }
@@ -194,7 +204,7 @@ export class Player {
         if (!f.step && !f.lock) { f.lock = true; f.pos.copy(f.last); f.pos.y = m.ball; f.yaw = f.curYaw ?? yaw; }
         const o = this.foot[S === 'l' ? 'r' : 'l'], d = Math.hypot(P.x - f.pos.x, P.z - f.pos.z), dy = Math.abs(wrap(yaw - f.yaw));
         if (f.lock && !o.step && (d > 0.13 || dy > 0.42) && (d * 2 + dy > (o.need || 0))) this.beginStep(S); f.need = f.lock ? d * 2 + dy : 0;
-      } else if (planted && !f.lock && !f.held) { f.lock = true; f.pos.copy(f.last); f.yaw = f.curYaw ?? yaw; f.age = 0; f.y0 = f.last.y; this.events.push({ type: 'step', foot: S, x: f.pos.x, z: f.pos.z, s }); }
+      } else if (planted && !f.lock && !f.held) { f.lock = true; f.pos.copy(f.last); f.yaw = f.curYaw ?? yaw; f.age = 0; f.y0 = f.last.y; if (f.cutAim) { f.cutAim = false; f.aimW = 0; } this.events.push({ type: 'step', foot: S, x: f.pos.x, z: f.pos.z, s }); }
       else if (f.lock && (!planted || (f.over || 0) > 0.018)) { f.held = planted; f.lock = false; f.off.copy(f.last).sub(P); f.offYaw = wrap((f.curYaw ?? f.yaw) - yaw); }
     }
     for (const S of 'lr') {
@@ -244,6 +254,8 @@ export class Player {
     if (k && k.foot === S) {
       const T = k.hit ? 0 : k.left ?? k.T; if (!k.hit) { w = smooth(0.13, 0.01, T); if (w > 0) { v2.copy(k.point); v3.set(k.aim.x - v2.x, 0, k.aim.z - v2.z).normalize(); v4.set(v2.x - v3.x * (BR + TOE), Math.max(this.m.ball, k.type === 'shot' ? 0.07 : 0.08), v2.z - v3.z * (BR + TOE)); f.aimOff.copy(v4).sub(f.out); } }
       else { f.aimOff.multiplyScalar(Math.exp(-11 * dt)); f.out.add(f.aimOff); return; }
+    } else if (this.cut && this.cut.foot === S) { // side of the boot behind the ball, or the sole on top to drag it back
+      const c = this.cut, back = c.over ? 0.02 : BR + TOE - 0.02; w = smooth(0, c.T, c.t + dt); f.lock = false; f.held = f.cutAim = true; v4.set(b.p.x - Math.sin(c.a) * back, c.over ? BR * 2 + 0.03 : 0.075, b.p.z - Math.cos(c.a) * back); f.aimOff.copy(v4).sub(f.out); const d = f.aimOff.length(); if (d > 0.55) f.aimOff.multiplyScalar(0.55 / d);
     } else if (p && p.foot === S && !f.lock && !f.step && p.T < 0.17) {
       w = smooth(0.17, 0.012, p.T); b.ahead(p.T, v2); const l = this.strikeDir(v3); v4.set(v2.x - l.x * (BR + TOE), 0.068, v2.z - l.z * (BR + TOE)); f.aimOff.copy(v4).sub(f.out); const d = f.aimOff.length(); if (d > 0.34) f.aimOff.multiplyScalar(0.34 / d);
     } else if (f.aimW > 0.001) { const o = f.aimW; f.aimW *= Math.exp(-13 * dt); f.aimOff.multiplyScalar(f.aimW / o); f.out.add(f.aimOff); if (f.lock) { f.pos.x = f.out.x; f.pos.z = f.out.z; f.aimW = 0; } return; }
@@ -280,6 +292,9 @@ export class Player {
       } else this.events.push({ type: 'miss', gap: g });
       return;
     }
+    if (this.cut && this.own) {
+      const c = this.cut, f = this.foot[c.foot], g = this.gap(f); if (c.t >= c.T * 0.7 && g < 0.03 || c.t >= c.T && g < 0.12) { this.cut = null; f.held = false; if (g < 0 && !c.over) this.clear(f, g); this.touch(f, null, g, c); } else if (c.t > c.T + 0.08) { this.cut = null; this.cutAt = this.t + 0.08; } return;
+    }
     if (p && p.foot && this.own && p.T < 0.1) {
       const f = this.foot[p.foot], g = this.gap(f);
       if (g < 0) this.clear(f, g); if (g < 0.006 || (p.T - dt <= 0.004 && g < 0.075)) { this.touch(f, p, g); return; }
@@ -291,13 +306,19 @@ export class Player {
       const nx = dx / d, nz = dz / d, V = f.lock || (this.stopping && this.own) ? v1.set(0, 0, 0) : v1.copy(f.tipV); if (this.stopping && this.own) { b.v.x *= 0.8; b.v.z *= 0.8; } const lim = this.own ? this.speed + 0.2 : 7; if (V.length() > lim) V.setLength(lim); const vn = (b.v.x - V.x) * nx + (b.v.z - V.z) * nz; b.p.x += nx * (r - d); b.p.z += nz * (r - d); if (vn < 0) { b.v.x -= vn * 1.12 * nx; b.v.z -= vn * 1.12 * nz; if (vn < (this.speed < 1.8 ? -1.2 : 0)) { b.v.x *= 0.75; b.v.z *= 0.75; } if (vn < -2) this.events.push({ type: 'trap', foot: S, e: -vn }); }
     } }
   }
-  touch(f, p, g) {
-    const b = this.ball, s = this.speed, rate = Math.max(this.rate, 0.8), rev = this.want > 0 && s > 2.2 && Math.abs(wrap(Math.atan2(this.dir.x, this.dir.z) - this.h)) > 1.9, W = this.want > 0 && !rev; let v, a;
+  touch(f, p, g, cut) {
+    const b = this.ball, s = this.speed, rate = Math.max(this.rate, 0.8), rev = !cut && this.t > this.hard && this.want > 0 && s > 2.2 && Math.abs(wrap(Math.atan2(this.dir.x, this.dir.z) - this.h)) > 1.9, W = this.want > 0 && !rev; let v, a;
     if (W) {
-      const maxT = lerp(2.6, 0.75, smooth(1.5, 6.5, s)); a = this.h + clamp(wrap(Math.atan2(this.dir.x, this.dir.z) - this.h), -maxT, maxT); const e = Math.abs(wrap(a - this.h));
+      const maxT = cut ? 3.2 : lerp(2.6, CUT.fast, smooth(1.5, 6.5, s)); a = this.h + clamp(wrap(Math.atan2(this.dir.x, this.dir.z) - this.h), -maxT, maxT); const e = Math.abs(wrap(a - this.h));
       let n = s > 5 && e < 0.3 ? 3 : 1, sp = clamp(this.want, s - 4 * 0.5 / rate, s + 3.4 * n * 0.5 / rate) * (1 - CUT.out * smooth(0.4, 1.8, e)); if (e > 0.35) n = Math.max(1, Math.min(3, Math.round(Math.hypot(Math.sin(a) * sp - this.v.x, Math.cos(a) * sp - this.v.z) / CUT.push * rate * 2 + 0.2))); const t = n * 0.5 / rate, side = (n % 2 ? (f.s === 'l' ? -1 : 1) : (f.s === 'l' ? 1 : -1)), rho = this.reach(sp), dx = Math.sin(a), dz = Math.cos(a);
-      const rx = this.p.x + (this.v.x + dx * sp) / 2 * t, rz = this.p.z + (this.v.z + dz * sp) / 2 * t, tx = rx + dx * rho + dz * side * 0.1 - b.p.x, tz = rz + dz * rho - dx * side * 0.1 - b.p.z, d = Math.hypot(tx, tz); v = Ball.pace(d, t); v1.set(tx / d * v, s > 4.8 ? 0.45 : 0.12, tz / d * v); this.meet = this.t + t;
-    } else { a = this.h; const d = s < 1.2 ? 0.02 : s * s / (2 * (rev ? 5.4 : 4.2)) + (rev ? -0.1 : -0.2); const brake = !rev && s > 3; v = brake ? s * 0.65 : Ball.settle(d); v1.set(Math.sin(a) * v, 0, Math.cos(a) * v); this.stopping = !brake; this.meet = 0; }
-    b.strike(v1, v2.set(v1.z / BR * 0.9, 0, -v1.x / BR * 0.9)); this.lastTouch = f.s; this.lastAt = this.t; this.shield = this.t + (W ? 0.14 : 0.26); const T = { type: 'touch', foot: f.s, gap: g, t: this.t, s, v }; this.touches.push(T); if (this.touches.length > 60) this.touches.shift(); this.events.push(T); this.plan = null;
+      const rx = this.p.x + (this.v.x + dx * sp) / 2 * t, rz = this.p.z + (this.v.z + dz * sp) / 2 * t, tx = rx + dx * rho + dz * side * 0.1 - b.p.x, tz = rz + dz * rho - dx * side * 0.1 - b.p.z, d = Math.hypot(tx, tz); v = Ball.pace(d, t); v1.set(tx / d * v, s > 4.8 ? 0.45 : 0.12, tz / d * v);
+      if (cut) { // stay near the player's own momentum: at speed a reversal first kills the ball, and the next touch takes it back
+        const go = Math.atan2(this.v.x, this.v.z), m = Math.abs(wrap(a - go)), er = lerp(CUT.err, CUT.err2, smooth(3, 6, s)); if (m > CUT.back && s > 3.6) { v = s * CUT.kill; v1.set(Math.sin(go) * v, 0, Math.cos(go) * v); cut.kill = true; }
+        else { const q = a + clamp(wrap(Math.atan2(v1.x, v1.z) - a), -er, er); v = clamp(v, 1.4, lerp(4.2, CUT.vmin, smooth(0.7, CUT.sm, m) * smooth(2.2, 5.5, s))); v1.set(Math.sin(q) * v, 0.12, Math.cos(q) * v); }
+        this.hard = this.t + 0.7;
+      }
+      this.meet = this.t + t;
+    } else { a = this.h; const d = s < 1.2 ? 0.02 : s * s / (2 * (rev ? CUT.stop : 4.2)) + (rev ? -0.1 : -0.2); const brake = !rev && s > 3; v = brake ? s * 0.65 : Ball.settle(d); v1.set(Math.sin(a) * v, 0, Math.cos(a) * v); this.stopping = !brake; this.meet = 0; }
+    b.strike(v1, v2.set(v1.z / BR * 0.9, 0, -v1.x / BR * 0.9)); this.lastTouch = f.s; this.lastAt = this.t; this.shield = this.t + (cut?.over && !cut.kill ? 0.4 : W ? 0.14 : 0.26); const T = { type: 'touch', cut: !!cut, foot: f.s, gap: g, t: this.t, s, v }; this.touches.push(T); if (this.touches.length > 60) this.touches.shift(); this.events.push(T); this.plan = null;
   }
 }
