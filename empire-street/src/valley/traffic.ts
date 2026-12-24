@@ -105,6 +105,10 @@ export class Traffic {
   private seed = 4242;
   /** Cars drawn inside this distance of the camera's subject. */
   view = 130;
+  /** Where the camera behind the player is. */
+  eye?: { x: number; y: number; z: number };
+  /** The vehicle the player is riding in. */
+  mine?: Car;
 
   constructor(private net: Network, private terrain: Terrain, count: number, avoid: { x: number; z: number }) {
     this.group.name = 'traffic'; this.group.add(this.far);
@@ -522,6 +526,8 @@ export class Traffic {
       // Nose to nose with one, it draws in to the kerb to let them by.
       car.squeeze = (!!car.squeeze || (!!car.yielding && car.waited > 1.5)) && !car.turn && this.cars.some(o => o.edge === e && o.dir !== car.dir && !o.turn && o.shift > 0.4 && Math.abs(o.s - car.s) < 14);
       // Leave room for one coming the other way round something in its lane to get back in.
+      // So does a call that has got nowhere for a while: whoever is out round a bus in front of it can't go back.
+      if (car.siren && !car.turn && (car.held ?? 0) >= 5 && this.cars.some(o => o.out && !o.turn && o.edge === e && o.dir !== car.dir && o.waited > 4 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 14)) car.squeeze = true;
       if (!car.turn && !car.siren) for (const o of this.cars) if (o.out && o.edge === e && o.dir !== car.dir && !o.turn) {
         const room = (o.s - car.s) * car.dir - o.out - car.length - 0.6; if (room > -7 && (o.s - car.s) * car.dir > 0 && (o.s - car.s) * car.dir < 60) { stopFor(room); car.by = o; if (car.waited > 6 && o.waited > 4 && (o.s - car.s) * car.dir < 14) car.squeeze = true; }
       }
@@ -760,6 +766,9 @@ export class Traffic {
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
     car.mesh.visible = d < this.view;
+    // One that has driven up under the camera is left out, or its roof would fill the picture.
+    const q = this.eye;
+    if (q && d < 14 && car !== this.mine) { const b = car.box, dx = q.x - b.x, dz = q.z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + 0.7 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.7 && q.y < car.y + (car.kind === 'truck' || car.kind === 'bus' ? 4.6 : 3)) car.mesh.visible = false; }
     if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
     setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0);
   }

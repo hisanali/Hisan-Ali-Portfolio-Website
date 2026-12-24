@@ -259,11 +259,12 @@ export class Transit {
     const q = this.bump(x, z); p.x = q.x; p.z = q.z; p.y = this.ground(q.x, q.z); p.vx = p.vz = 0; this.relocated(p.x, p.z);
   }
   private out(): Spot {
-    const c = (this.aboard?.bus ?? this.aboard?.taxi)!.car; if (c.turn && this.aboard?.bus) return this.stopOf(this.aboard.bus, this.aboard.bus.next).board;
-    const k = { edge: c.edge, dir: c.dir, s: Math.min(c.edge.t1, Math.max(c.edge.t0, c.s)) }; return beside(this.net, k, c.role === 'bus' ? DOOR.z : -0.4, Math.min(0.95, verge(c.edge, c.dir) * 0.6));
+    const c = (this.aboard?.bus ?? this.aboard?.taxi)!.car, on = c.turn?.to;
+    // Halfway round a corner it is the start of the road being turned into.
+    const k = on ? { edge: on.edge, dir: (on.atStart ? 1 : -1) as 1 | -1, s: on.atStart ? on.edge.t0 + 3 : on.edge.t1 - 3 } : { edge: c.edge, dir: c.dir, s: Math.min(c.edge.t1, Math.max(c.edge.t0, c.s)) }; return beside(this.net, k, c.role === 'bus' ? DOOR.z : -0.4, Math.min(0.95, verge(c.edge, c.dir) * 0.6));
   }
   /** Where the player would be if the game were closed now. */
-  exit() { return this.aboard && this.out(); }
+  exit() { if (!this.aboard) return undefined; const o = this.out(); return this.bump(o.x, o.z); }
   private seat() {
     const p = this.player, a = this.aboard!, c = (a.bus ?? a.taxi)!.car; p.vx = p.vz = 0; p.rot = c.rot;
     if (a.taxi) { p.x = c.x; p.y = c.y + 0.012; p.z = c.z; p.seatPitch = c.pitch; return; }

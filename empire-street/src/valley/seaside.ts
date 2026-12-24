@@ -172,7 +172,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
 
   // ---- fishermen's beach -------------------------------------------------------------------------------------
   put('net shed', 128, 178.5, 0, 2.5, 1.8, K.netShed, { tall: true }); t.signs.add('coast', 4, 128 - 1.15, land(128, 178.5) + 2.3, 178.5 + 1.62, 0, 1.5, 0.4, true);
-  put('net shed', 149, 176, 0.06, 2.5, 1.8, K.netShed, { tall: true });
+  put('net shed', 143.5, 176.4, 0.06, 2.5, 1.8, K.netShed, { tall: true });
   for (const [i, x] of [121, 134.5, 141, 156].entries()) { const z = sand(x, 6.5 + (i % 2) * 2), y = land(x, z); put('beached boat', x, z, Math.PI + 0.15 * (i - 1.5), 0.95, 2.2, b => { b.push(0, 0.32, 0); K.skiff(b, i); b.pop(); for (const v of [-1.2, 1.2]) b.box(1.5, 0.14, 0.2, 0x5f4231, 0, -0.02, v); }, { y }); }
   put('creels', 133.4, 178.6, 0.3, 1.3, 0.35, b => K.creels(b, 1)); put('creels', 145, sand(145, 11), -0.2, 1.3, 0.35, b => K.creels(b, 2)); put('nets', 138.6, sand(138.6, 14.5), 0.1, 2, 0.35, K.nets); put('nets', 157, sand(157, 13), -0.2, 2, 0.35, K.nets);
   who(138.2, sand(138.6, 13.6), Math.PI, 'tend', { from: 0.05 }); who(130, 181.2, 0.5, 'talk', { from: 0.2 }); who(131, 181.6, -1.2, 'talk', { from: 0.2 }); gulls.push({ x: 145, z: sand(145, 5), y: land(145, sand(145, 5)), ry: 2 });

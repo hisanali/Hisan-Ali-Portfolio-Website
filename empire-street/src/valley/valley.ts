@@ -396,6 +396,7 @@ export class Valley {
     this.shops.home.live(dt, this.time, oldX, oldZ);
     const here = this.spot;
     this.people[0].x = p.x; this.people[0].z = p.z; this.people[0].r = p.carSeat ? 0 : 0.42;
+    this.traffic.eye = stage.chase ? stage.camera.position : undefined; this.traffic.mine = (this.transit.aboard?.bus ?? this.transit.aboard?.taxi)?.car;
     this.traffic.update(dt, p.carSeat || this.carried ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(here.x, here.z, 90)], here.x, here.z, this.time);
     this.carparks.update(dt); this.rescue.update(dt, this.time, stage.night); this.transit.update(dt, stage.night);
     this.shops.tick(dt); this.save.clock = this.shops.save.clock;

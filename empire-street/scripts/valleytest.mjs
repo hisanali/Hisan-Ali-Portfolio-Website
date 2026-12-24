@@ -326,22 +326,28 @@ try {
       for (const k of [...K.stops, ...K.ranks]) { const g = v.terrain.ground(k.board.x, k.board.z); if (!Number.isFinite(g) || v.scenery.solids.near(k.board.x, k.board.z, 0.5).some(o => Math.abs((k.board.x - o.x) * o.c - (k.board.z - o.z) * o.s) < o.hw && Math.abs((k.board.x - o.x) * o.s + (k.board.z - o.z) * o.c) < o.hd)) blocked.push(k.id); }
       for (let i = 0; i < 720; i++) { sim(0.5); for (const b of T.buses) { if (b.at) served.add(b.at.id); out.wait = Math.max(out.wait, b.car.waited); } }
       out.unserved = K.stops.filter(k => !served.has(k.id)).map(k => k.id); out.blocked = blocked; out.buses = T.buses.length;
+      // Closing the game on the way must leave the player on foot, clear of everything and off the carriageway.
+      const left = { asked: 0, bad: [] }, leave = how => {
+        Object.getPrototypeOf(v).persist.call(v); const { x, z } = v.save, q = v.net.query(x, z, true), on = { x, z }; v.touching(on); left.asked++;
+        if (Math.hypot(on.x - x, on.z - z) > 0.15 || !(q && q.kerb >= 0 || !q) || !Number.isFinite(v.terrain.ground(x, z)) || Math.hypot(x - p.x, z - p.z) > 60) left.bad.push(`${how} ${x.toFixed(1)},${z.toFixed(1)} ${q?.kerb.toFixed(2)}`);
+      };
       // A ride: from the square to wherever the bus goes next but one.
       const stop = K.stops.find(k => k.id === 'square'); put(stop.board.x, stop.board.z);
       let n = 0; while (!/^Bus/.test(T.spot()?.label ?? '') && n++ < 700) sim(0.5);
       out.came = T.spot()?.label; v.useVehicle(); sim(0.5); out.where = T.where; out.cost = v.shops.save.money;
       n = 0; while (T.aboard?.bus?.at && n++ < 60) sim(0.5); sim(3); out.high = +(p.y - v.terrain.ground(p.x, p.z)).toFixed(1); v.useVehicle();
-      n = 0; while (T.riding && n++ < 400) sim(0.5); sim(1); out.off = !T.riding && !v.touching({ x: p.x, z: p.z }) && Math.abs(p.y - v.terrain.ground(p.x, p.z)) < 0.5; out.gone = Math.round(Math.hypot(p.x - stop.board.x, p.z - stop.board.z));
+      n = 0; while (T.riding && n++ < 400) { sim(0.5); leave('bus'); } sim(1); out.off = !T.riding && !v.touching({ x: p.x, z: p.z }) && Math.abs(p.y - v.terrain.ground(p.x, p.z)) < 0.5; out.gone = Math.round(Math.hypot(p.x - stop.board.x, p.z - stop.board.z));
       // A taxi: one is called to a rank if none is there, and goes where the map is tapped.
       n = 0; let t; while (!(t = T.taxis.find(q => q.free && !q.fare && q.car.halted)) && n++ < 400) sim(0.5);
       put(t.rank.board.x, t.rank.board.z); sim(1); out.taxi = T.spot()?.label; v.useVehicle(); out.map = v.map.open; v.map.onPick(-73, 75, 8); sim(1); out.to = T.where;
-      n = 0; while (T.riding && n++ < 800) sim(0.5); out.there = Math.round(Math.hypot(p.x + 73, p.z - 75)); out.cash = v.shops.save.money; out.free = v.touching({ x: p.x, z: p.z });
+      n = 0; while (T.riding && n++ < 800) { sim(0.5); leave('taxi'); } out.left = left; out.there = Math.round(Math.hypot(p.x + 73, p.z - 75)); out.cash = v.shops.save.money; out.free = v.touching({ x: p.x, z: p.z });
       return out;
     });
     check(!r.missed.length && r.stops >= 19 && r.ranks >= 6 && !r.blocked.length && !r.slots.length, `${r.stops} bus stops and ${r.ranks} taxi ranks all stand on clear pavement, with room to wait ${[r.missed, r.blocked, r.slots].flat()}`);
     check(!r.unserved.length && r.wait < 45, `${r.buses} buses call at every stop in 6 minutes, held up ${r.wait.toFixed(0)} s at most ${r.unserved}`);
     check(/^Bus/.test(r.came) && /^Bus \d to /.test(r.where) && r.high > 1 && r.off && r.gone > 40, `the player boards a bus, rides ${r.gone} m on the top deck and gets off on the pavement (${r.came}, ${r.where}, ${r.high} m up)`);
     check(r.taxi === 'Take taxi' && r.map && /Golden Crumb/.test(r.to) && r.there < 25 && !r.free, `a taxi takes the player to the place picked on the map, ${r.there} m from the door`);
+    check(r.left.asked > 60 && !r.left.bad.length, `closing the game at any moment of a ride leaves the player on the pavement (${r.left.asked} tries) ${r.left.bad.slice(0, 4).join('; ')}`);
     check(r.cash === r.cost, 'rides cost nothing');
     await page.close();
   }

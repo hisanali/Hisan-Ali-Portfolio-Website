@@ -95,7 +95,7 @@ const up = new THREE.Vector3(0, 1, 0);
 
 export class Flock {
   readonly group = new THREE.Group();
-  private kinds = new Map<string, Group>();
+  readonly kinds = new Map<string, Group>();
   private at = new THREE.Vector4(NaN, 0, 0, 0);
   /** How much of the near range to use; lower on phones. */
   detail = 1;

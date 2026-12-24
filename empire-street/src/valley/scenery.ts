@@ -12,7 +12,7 @@ import { signMesh } from '../gfx/labels';
 import { bench, wasteBin } from '../gfx/models';
 import { tree, floweringTree, palm } from '../gfx/trees';
 import { drift, spruce } from '../gfx/understory';
-import { BOUNDS, DISTRICTS, PADS, PLAZAS, railAt } from './plan';
+import { BOUNDS, BUS_STOPS, DISTRICTS, PADS, PLAZAS, railAt } from './plan';
 import { KERB, Network, riverAt, type Edge } from './network';
 import { Terrain, coastZ, noise, smooth } from './terrain';
 import { Flock } from './flock';
@@ -293,6 +293,21 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
     const p = net.frame(e, s, u * (u > 0 ? e.right : e.left)), at = (q: { x: number; z: number }, half: number) => Math.hypot(q.x - p.x, q.z - p.z) < 5 && Math.abs((q.x - p.x) * p.tx + (q.z - p.z) * p.tz) < half;
     return yards.some(y => (y.gate && at(y.gate, 1.7)) || (y.drive && at({ x: y.drive.x + y.drive.s * y.drive.hd, z: y.drive.z + y.drive.c * y.drive.hd }, y.drive.hw + 0.5)));
   };
+  /** Is there a bus stop on this side within so many metres? */
+  const stopBy = (e: Edge, s: number, u: 1 | -1, near: number) => Object.values(BUS_STOPS).some(k => k.road === e.key && k.dir === -u && Math.abs(k.at - s) < near);
+  /** Turn a kerbside tree, and prune it if need be, so that nobody on the top deck of a bus gets a branch in the face. */
+  const pruned = (name: string, ry: number, scale: number, u: number, p: { tx: number; tz: number }, room: number) => {
+    const at = flock.kinds.get(name)!.near.attributes.position, nx = u * p.tz, nz = -u * p.tx;
+    let best = { ry, scale, tall: scale, over: Infinity };
+    for (const [k, up] of [[1, 1], [1, 1.12], [0.92, 1.2], [0.84, 1.3], [0.76, 1.4]]) for (let n = 0; n < 12; n++) {
+      const a = ry + n * Math.PI / 6, w = scale * k, tall = scale * up, c = Math.cos(a) * w, q = Math.sin(a) * w;
+      let over = -Infinity;
+      for (let i = 0; i < at.count; i++) if (at.getY(i) * tall < 4.25) over = Math.max(over, (at.getX(i) * c + at.getZ(i) * q) * nx + (at.getZ(i) * c - at.getX(i) * q) * nz - room);
+      if (over < best.over - 0.02) best = { ry: a, scale: w, tall, over };
+      if (best.over <= 0) return best;
+    }
+    return best;
+  };
   const street = (e: Edge) => {
     const rand = shuffle('street ' + e.key), road = !e.foot, gap = e.kind === 'avenue' ? 21 : e.kind === 'street' ? 24 : e.kind === 'lane' ? 17 : e.kind === 'road' ? 38 : e.kind === 'trail' ? 40 : 24;
     let side: 1 | -1 = 1;
@@ -302,12 +317,14 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       const lat = road ? use * (e.kind === 'lane' ? w - 0.2 : e.hw + 0.36) : use * (w + 0.32), p = net.frame(e, s, lat), y = road ? p.y + KERB : land(p.x, p.z);
       const ry = Math.atan2(use * p.tz, -use * p.tx), over = net.query(p.x, p.z);
       // Never in another street's carriageway, nor in the middle of a path that joins here.
-      if (over && (road ? over.kerb < 0.12 : over.d < 0.12) || claims.some(o => pushTest(o, p.x, p.z, 0.15)) || lorryway(p.x, p.z) < 2.2) continue;
+      if (over && (road ? over.kerb < 0.12 : over.d < 0.12) || claims.some(o => pushTest(o, p.x, p.z, 0.15)) || lorryway(p.x, p.z) < 2.2 || (road && stopBy(e, s, use, 5))) continue;
       // The mouth of a path is where people turn in on bicycles; leave them the whole width of it.
       if (net.landings.some(q => q.edge === e && Math.abs(q.s - s) < 3.4) || (road && [1.4, 2.8].some(k => { const q = net.query(p.x + p.tx * k, p.z + p.tz * k), r = net.query(p.x - p.tx * k, p.z - p.tz * k); return !!(q?.edge?.foot && q.d < 0.4) || !!(r?.edge?.foot && r.d < 0.4); }))) continue;
-      flock.add(road ? 'lamp' : 'pathlamp', p.x, y, p.z, ry);
+      // Beside a bus stop the lamp hangs over the pavement, clear of the top deck.
+      const lean = road && stopBy(e, s, use, 13) ? ry + Math.PI : ry;
+      flock.add(road ? 'lamp' : 'pathlamp', p.x, y, p.z, lean);
       solids.add(solid(p.x, p.z, 0.1, 0.1));
-      if (road) night.fixture(p.x + Math.sin(ry) * 0.66, y + 3.12, p.z + Math.cos(ry) * 0.66, 0.42, 0xffdca4, e.kind === 'road' ? 8.4 : 7.6, 0.9);
+      if (road) night.fixture(p.x + Math.sin(lean) * 0.66, y + 3.12, p.z + Math.cos(lean) * 0.66, 0.42, 0xffdca4, e.kind === 'road' ? 8.4 : 7.6, 0.9);
       else night.fixture(p.x, y + 1.86, p.z, 0.3, 0xffcf8c, 5.4, 0.72);
     }
     if (!road && e.kind !== 'trail' && e.kind !== 'yard') for (let s = e.t0 + 9; s < e.t1 - 6; s += 19) {
@@ -328,7 +345,14 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
         const clear = sea ? s : [s, s + 2.2, s - 2.2, s + 4].find(q => q < e.t1 - 6 && !gateway(e, q, u)); if (clear === undefined) continue;
         const p = net.frame(e, clear, u * (sea ? w + 1.3 : e.hw + 0.62));
         if (solids.near(p.x, p.z, 1).some(o => pushTest(o, p.x, p.z, 0.8)) || (!sea && terrain.lots.distance(p.x, p.z) < 1.5)) continue;
-        flock.add(sea ? 'palm' : 'street' + Math.floor(rand() * 4), p.x, sea ? land(p.x, p.z) - 0.05 : p.y + KERB - 0.02, p.z, rand() * 6.3, (sea ? 0.95 : 0.92) + rand() * 0.3);
+        const name = sea ? 'palm' : 'street' + Math.floor(rand() * 4), turn = rand() * 6.3, size = (sea ? 0.95 : 0.92) + rand() * 0.3;
+        if (sea) flock.add(name, p.x, land(p.x, p.z) - 0.05, p.z, turn, size);
+        else {
+          const corner = clear < e.t0 + 14 || clear > e.t1 - 14, t = pruned(name, turn, size, u, p, stopBy(e, clear, u, 15) ? 0.5 : e.hw - e.spec.lane - (corner ? 1 : 0.6));
+          // What pruning can't clear, planting a little farther from the kerb does.
+          if (t.over > 0.02) { const back = Math.min(t.over, w - e.hw - 1.5); p.x -= u * p.tz * back; p.z += u * p.tx * back; }
+          flock.add(name, p.x, p.y + KERB - 0.02, p.z, t.ry, t.scale, undefined, t.tall);
+        }
         solids.add(solid(p.x, p.z, 0.15, 0.15));
       }
     }

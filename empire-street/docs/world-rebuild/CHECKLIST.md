@@ -323,6 +323,13 @@ then twelve minutes beside each of seven shops that take vehicles, with the road
 **Found and fixed on the way:** your own car started the game parked across a car park's entrance, and the first driver to turn in shut the bridge junction behind them; it now starts clear of every entrance, and drivers who find
 one blocked give up and drive on. Reserved ways out of the car parks were being cancelled by the shops. A taxi at the kerb was never overtaken. An overtaking car could meet another nose to nose on the bridge.
 Two rescue vehicles met on the forecourt. A call that had pulled out past a queue could face somebody turning into the same road.
+Late in the phase: the beach car park lay across the Beach Walk and shut the way to the pier, so it moved to the inland side of the Corniche; 21 street trees and lamps brushed the top deck of the bus and were pruned or
+moved back; closing the game during a ride could put you 75 m from where you got off; and a fire engine could stand nose to nose with a car overtaking a bus.
+
+**Preview:** [bus stop](phase9/1-bus-stop.jpg), [top deck](phase9/2-top-deck.jpg), [taxi](phase9/3-taxi.jpg), [car park](phase9/4-car-park.jpg), [Valley Rescue](phase9/5-rescue-station.jpg),
+[Valley Rescue at night](phase9/10-rescue-night.jpg), [an ambulance on a call](phase9/6-ambulance-night.jpg), [rain at night](phase9/7-rain-night.jpg), [a taxi on a phone](phase9/8-phone-taxi.jpg), [the map on a phone](phase9/9-phone-map.jpg).
+
+**Places to try:** `at=20,60` bus stop and taxi rank, `at=190,75,3.1` Valley Rescue, `at=32.4,33.5,0.6` Market Bridge car park, `at=-182,163,3` Palm Beach car park.
 
 **Known limits, and where they are dealt with**
 - Drivers and passengers are shown at stops and car parks only; people with a whole day of their own come in Phase 10.

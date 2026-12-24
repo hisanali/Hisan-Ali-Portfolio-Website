@@ -80,7 +80,7 @@ export class Rescue {
       const d = Math.hypot(at.x - p.x, at.z - p.z); if (near && n < 32 ? d < 14 || d > 95 : d > 330) continue;
       if (this.kept.some(q => Math.hypot(q.x - at.x, q.z - at.z) < 17)) continue;
       if (this.traffic.between(e0, this.plot.dir, this.plot.gateOut(0), { key: `call ${e.key} ${dir} ${Math.round(s)}`, edge: e, dir, gate: () => s }) > 520) continue;
-      const door = this.net.frame(e, s + dir * (kind === 'car' ? 0.2 : kind === 'van' ? 1.1 : 1.9), -dir * (e.hw + 0.35)), text = CALLS[kind];
+      const door = this.net.frame(e, s + dir * (kind === 'car' ? 0.2 : kind === 'van' ? 1.1 : 1.9), -dir * (e.hw + 0.35)), text = CALLS[kind].filter(t => !this.dark || !/sun|kite|ducks/.test(t));
       return { edge: e, dir, s, text: text[Math.floor(this.rng() * text.length)], caller: randomLook(), there: false, done: 0, ry: Math.atan2(-dir * at.tx, -dir * at.tz), at, door };
     }
     return undefined;
@@ -133,7 +133,9 @@ export class Rescue {
       } };
     this.traffic.steer(car, { key: car.errand.key, edge: plot.edge!, dir: plot.dir, gate: car.errand.gate });
   }
+  private dark = false;
   update(dt: number, time: number, night: number) {
+    this.dark = night > 0.4;
     if (this.running && (this.next -= dt) < 0) this.next = this.units.filter(u => u.state !== 'home').length < 2 && this.units.some(u => u.state === 'home' && u.rest <= 0) && this.send() ? 70 + this.rng() * 90 : 6;
     for (const u of this.units) {
       const { car } = u, { plot } = this;
