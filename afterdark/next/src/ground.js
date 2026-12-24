@@ -6,7 +6,9 @@ export const RAMP = { x0: 24, x1: 36, z0: -3.4, z1: 1.4 };
 export const CURB = { z0: 5, z1: 12, y: -.14 };
 export const STREET = { x0: -250, x1: 250 }, FRONT = 18; // building line on the town side
 export const BEACH = { x0: 84, x1: 246, z0: -44, z1: -5.4 };
-export const LIMIT = { x0: -262, x1: 262, z0: -36, z1: 60 };
+export const LIMIT = { x0: -908, x1: 960, z0: -61.5, z1: 880 };
+/** every stretch of open sand; the first is the harbour one */
+export const BEACHES = [BEACH, { x0: -688, x1: -462, z0: -44, z1: -5.4 }];
 const ins = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 
 // ---- a coarse grid, so asking about one spot never looks at the whole city
@@ -23,9 +25,9 @@ export function release(owner) { const s = owned.get(owner); if (!s) return; for
 /** things that move: {x,z,yaw,hw,hl} for vehicles, {x,z,r} for people */
 export const MOVING = new Set();
 /** shaped land outside the level city: each is {x0,x1,z0,z1,y(x,z)} */
-export const LAND = [{ ...BEACH, y: (x, z) => { const d = -5.4 - z, e = Math.min(1, Math.max(0, Math.min(x - BEACH.x0, BEACH.x1 - x) / 3)); return e * (-.02 - Math.max(0, d - .5) * .048 + .035 * Math.sin(x * .31 + z * .2) * Math.min(1, d / 4)); }, sand: 1 }];
+export const LAND = BEACHES.map(B => ({ ...B, y: (x, z) => { const d = -5.4 - z, e = Math.min(1, Math.max(0, Math.min(x - B.x0, B.x1 - x) / 3)); return e * (-.02 - Math.max(0, d - .5) * .048 + .035 * Math.sin(x * .31 + z * .2) * Math.min(1, d / 4)); }, sand: 1 }));
 
-const slope = (r, x, z) => r.axis === 'x' ? r.y + (r.y1 - r.y) * (x - r.x0) / (r.x1 - r.x0) : r.axis === 'z' ? r.y + (r.y1 - r.y) * (z - r.z0) / (r.z1 - r.z0) : r.y;
+const slope = (r, x, z) => r.f ? r.f(x, z) : r.axis === 'x' ? r.y + (r.y1 - r.y) * (x - r.x0) / (r.x1 - r.x0) : r.axis === 'z' ? r.y + (r.y1 - r.y) * (z - r.z0) / (r.z1 - r.z0) : r.y;
 export function height(x, z) {
   if (x > 10 && x < 37 && z < 3.2) {
     if (ins(STAIR, x, z)) return Math.min(STAIR.n, Math.floor((x - STAIR.x0) / STAIR.run + 1e-6) + 1) * STAIR.rise;
@@ -36,7 +38,7 @@ export function height(x, z) {
   for (const l of LAND) if (ins(l, x, z)) return l.y(x, z);
   return 0;
 }
-export const surface = (x, z) => { const f = at(x, z).flat; for (let i = f.length - 1; i >= 0; i--) if (ins(f[i], x, z)) return f[i].road ? 'road' : f[i].kind || 'pave'; for (const l of LAND) if (ins(l, x, z)) return l.sand ? 'sand' : 'earth'; return 'pave'; };
+export const surface = (x, z) => { const f = at(x, z).flat; for (let i = f.length - 1; i >= 0; i--) if (ins(f[i], x, z)) return f[i].f ? f[i].f(x, z) < -.05 ? 'road' : 'pave' : f[i].road ? 'road' : f[i].kind || 'pave'; for (const l of LAND) if (ins(l, x, z)) return l.sand ? 'sand' : l.road?.(x, z) ? 'road' : 'earth'; return 'pave'; };
 export function normal(x, z) {
   if (onStairs(x, z)) return [0, 1, 0]; const h = height(x, z), e = .12, a = height(x + e, z), b = height(x - e, z), c = height(x, z + e), d = height(x, z - e);
   let sx = Math.abs(a - h) > Math.abs(b - h) ? (h - b) / e : (a - h) / e, sz = Math.abs(c - h) > Math.abs(d - h) ? (h - d) / e : (c - h) / e; if (Math.abs(sx) > .7) sx = 0; if (Math.abs(sz) > .7) sz = 0; // an edge is not a slope
@@ -53,6 +55,7 @@ export function foothold(x, z, fx, fz) {
     return [fx > 0 ? Math.max(x, s.x1 + .2) : Math.max(x, s.x1 + .1), z];
   }
   for (const r of at(x, z).flat) {
+    if (r.f) continue;
     if (x < r.x0 - .3 || x > r.x1 + .3 || z < r.z0 - .3 || z > r.z1 + .3) continue;
     for (const [ax, e, low] of [[1, r.z0, 1], [1, r.z1, -1], [0, r.x0, 1], [0, r.x1, -1]]) {
       const p = ax ? z : x, f = ax ? fz : fx, d = p - e; if (Math.abs(d) > .2) continue;
@@ -67,12 +70,12 @@ export function foothold(x, z, fx, fz) {
 const B = (...a) => box(...a);
 for (const [a, b, c, d] of [[14, 24, -5.6, -4.75], [14, 24, 2.75, 3.4], [10.2, 14, -3.75, -3.3], [10.2, 14, 1.3, 1.75], [24, 36.2, -3.75, -3.3], [24, 36.2, 1.3, 1.75], [13.75, 14.3, -5, -3.3], [13.75, 14.3, 1.3, 3], [23.7, 24.25, -5, -3.3], [23.7, 24.25, 1.3, 3]]) B(a, b, c, d, 2.3); // parapets
 // ---- the corniche, 500 m of it
-road(-262, 262, CURB.z0, CURB.z1);
+road(-258, 258, CURB.z0, CURB.z1);
 export const BAYS = [[-206, -164], [-118, -76], [-34, 8], [58, 100], [142, 184]]; // parking pockets on the town side
 for (const [a, b] of BAYS) road(a, b, CURB.z1, CURB.z1 + 2.6);
 export const CROSS = [-140, -48, 44, 122, 204]; // zebra crossings, with kerbs dropped flush for wheels
 for (const x of CROSS) { patch({ x0: x - 1.8, x1: x + 1.8, z0: CURB.z0 - 1.3, z1: CURB.z0, y: 0, y1: CURB.y + .015, axis: 'z', kind: 'pave' }); patch({ x0: x - 1.8, x1: x + 1.8, z0: CURB.z1, z1: CURB.z1 + 1.3, y: CURB.y + .015, y1: 0, axis: 'z', kind: 'pave' }); }
-box(LIMIT.x0 - 2, BEACH.x0, -6.4, -5.4, .46, 0, -9); box(BEACH.x1, LIMIT.x1, -6.4, -5.4, .46, 0, -9);
+box(-259, BEACH.x0, -6.4, -5.4, .46, 0, -9); box(BEACH.x1, 259, -6.4, -5.4, .46, 0, -9);
 export const BENCHES = [], LAMPS = [], PALMS = [[-23, -3.2], [7.2, -4], [39, -3.4]], KIOSK = [-23, 2.5];
 for (let x = -246; x < 250; x += 16) { if (x > 6 && x < 38) continue; const e = x + 8; if (!CROSS.some(c => Math.abs(c - x) < 3)) LAMPS.push([x, 4.1]); if (!CROSS.some(c => Math.abs(c - e) < 3)) PALMS.push([e, 3.4]); if (e < BEACH.x0) BENCHES.push([x + 3, -4.05]); else BENCHES.push([x + 3, -3.9]); }
 for (let x = -238; x < 250; x += 16) if (!CROSS.some(c => Math.abs(c - x) < 3) && !BAYS.some(([a, b]) => x > a - 1 && x < b + 1)) LAMPS.push([x, 12.9]);
@@ -83,6 +86,7 @@ const out = [0, 0];
 /** push a circle out of everything solid */
 export function collide(x, z, r = .27, self, y = 0) {
   x = Math.min(LIMIT.x1, Math.max(LIMIT.x0, x)); z = Math.min(LIMIT.z1, Math.max(LIMIT.z0, z));
+  for (const l of LAND) if (l.clamp && ins(l, x, z)) { const q = l.clamp(x, z, r); if (q) [x, z] = q; } else if (l.sand && z < -36 && ins(l, x, z)) z = -36;
   for (let n = 0; n < 2; n++) {
     const c = at(x, z);
     for (const b of c.box) {

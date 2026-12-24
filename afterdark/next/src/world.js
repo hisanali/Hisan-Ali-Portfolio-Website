@@ -1,6 +1,6 @@
 // Sky, sun, sea, weather and the surfaces everything is made of. Painted canvases and shaders: no download.
 import * as THREE from 'three';
-import { height, BEACH } from './ground.js';
+import { height, BEACHES } from './ground.js';
 import { rng } from './build.js';
 import { clamp, smooth } from './math.js';
 
@@ -39,7 +39,7 @@ export class World {
     const f = mix(hor, warm, .35), F = this.scene.fog; F.color.setRGB(f[0] * .95, f[1] * .95, f[2] * .95); F.near = W.near; F.far = W.far; const sh = (1 - c * .92) * (1 - W.dust * .6), L = this.sun, up = smooth(clamp((y + .01) / .14, 0, 1)), moon = up < .02;
     this.dir = (this.dir || new V()).copy(moon ? new V(-.35, .72, -.45).normalize() : SUN); if (!moon) this.dir.y = Math.max(.10, this.dir.y); this.dir.normalize(); const col = mix([1, .52, .24], [1, .93, .82], smooth(clamp(y / .5, 0, 1))); if (moon) { L.color.setRGB(.42, .55, .95); L.intensity = .42 * night * sh; } else { L.color.setRGB(...col); L.intensity = (2.3 + 1.7 * day) * up * sh; }
     this.hemi.color.setRGB(...mix(mid, [.4, .5, .85], night * .6)); this.hemi.groundColor.setRGB(...mix([.30, .21, .13], [.07, .055, .05], night)); this.hemi.intensity = .85 + .35 * c * (1 - night) + night * 1.6; this.gr.material.color.setRGB(...mix([.15, .10, .065].map(v => v * (1 + day)), [.02, .016, .012], night));
-    this.renderer.toneMappingExposure = .92 + .10 * night - .08 * day; const M = this.m; if (M) { M.glow.emissiveIntensity = .25 + 2.6 * this.lit; M.win.emissiveIntensity = .04 + 1.15 * this.lit; M.sign.emissiveIntensity = .15 + 1.1 * this.lit; M.neon.emissiveIntensity = .5 + 2.2 * this.lit; if (this.pools) this.pools.material.opacity = .55 * this.lit; }
+    this.renderer.toneMappingExposure = .92 + .10 * night - .08 * day; const M = this.m; if (M) { M.glow.emissiveIntensity = .25 + 2.6 * this.lit; M.win.emissiveIntensity = .04 + 1.15 * this.lit; if (M.far) M.far.emissiveIntensity = .9 * this.lit; M.sign.emissiveIntensity = .15 + 1.1 * this.lit; M.neon.emissiveIntensity = .5 + 2.2 * this.lit; if (this.pools) this.pools.material.opacity = .55 * this.lit; }
     if (force || Math.abs(h - (this.envH ?? 99)) > .22 || Math.abs(W.cloud - this.envC) > .12) { this.envH = h; this.envC = W.cloud; const old = this.scene.environment, stars = U.night.value; U.night.value = 0; this.scene.environment = this.pm.fromScene(this.probe, .02, .1, 1000).texture; U.night.value = stars; if (old) old.dispose(); this.scene.environmentIntensity = .62 + night * .5; }
   }
   /** `now` skips the slow change */
@@ -59,14 +59,14 @@ export class World {
   }
   sea() {
     const n = canvas(256, (g, s) => { const d = g.createImageData(s, s), W = []; for (let i = 0; i < 26; i++) W.push([Math.round(rnd() * 14 - 7), Math.round(rnd() * 18 - 9), rnd() * 6.28, .3 + rnd()]); const C = Array.from({ length: 256 }, (_, i) => Math.cos(i / 256 * 6.2832)); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { let a = 0, b = 0; for (const [p, q, f, m] of W) { const c = C[(p * x + q * y + f * 40.7 | 0) & 255] * m; a += c * p; b += c * q; } const i = (y * s + x) * 4; d.data[i] = 128 + a * 1.5; d.data[i + 1] = 128 + b * 1.5; d.data[i + 2] = 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }, false);
-    const F = THREE.UniformsUtils.clone(THREE.UniformsLib.fog), m = this.water = new THREE.ShaderMaterial({ fog: true, uniforms: { ...F, ...this.u, n: { value: n }, bx: { value: new THREE.Vector2(BEACH.x0, BEACH.x1) } }, vertexShader: `varying vec3 w;
+    const F = THREE.UniformsUtils.clone(THREE.UniformsLib.fog), m = this.water = new THREE.ShaderMaterial({ fog: true, uniforms: { ...F, ...this.u, n: { value: n }, bx: { value: new THREE.Vector4(BEACHES[0].x0, BEACHES[0].x1, BEACHES[1].x0, BEACHES[1].x1) } }, vertexShader: `varying vec3 w;
       #include <fog_pars_vertex>
       void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; vec4 mvPosition=viewMatrix*p; gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
-      }`, fragmentShader: `varying vec3 w; uniform float t; uniform sampler2D n; uniform vec2 bx;
+      }`, fragmentShader: `varying vec3 w; uniform float t; uniform sampler2D n; uniform vec4 bx;
       #include <fog_pars_fragment>
       ${SKY} void main(){ vec3 V=normalize(cameraPosition-w); float D=length(cameraPosition-w); vec2 a=texture2D(n,w.xz*.045+vec2(t*.010,t*.014)).xy-.5, b=texture2D(n,w.zx*.13+vec2(-t*.021,t*.012)).xy-.5; float f=1./(1.+D*.012); vec3 N=normalize(vec3((a.x+b.x*.7)*1.1*f,1.,(a.y+b.y*.7)*1.1*f)); vec3 R=reflect(-V,N); R.y=abs(R.y); float F=.03+.97*pow(1.-max(dot(N,V),0.),5.); float lum=dot(mid,vec3(.33)); vec3 deep=mix(vec3(.010,.085,.105),vec3(.018,.075,.095),.5)*(.12+lum*2.2);
-      float e=min(1.,max(0.,min(w.x-bx.x,bx.y-w.x)/6.)), dep=clamp((-w.z-5.9)*.048,0.,3.)*e+(1.-e)*3.-1.45; vec3 sh=vec3(.10,.34,.32)*(.10+lum*1.6); deep=mix(sh,deep,smoothstep(0.,1.3,dep)); vec3 c=mix(deep,sky(R)*.9,F); c+=mix(vec3(1.,.66,.34),vec3(1.,.95,.88),smoothstep(.1,.6,sun.y))*pow(max(dot(R,sun),0.),260.)*5.*smoothstep(-.03,.05,sun.y)*(1.-cloud*.8);
+      float e=min(1.,max(0.,max(min(w.x-bx.x,bx.y-w.x),min(w.x-bx.z,bx.w-w.x))/6.)), dep=clamp((-w.z-5.9)*.048,0.,3.)*e+(1.-e)*3.-1.45; vec3 sh=vec3(.10,.34,.32)*(.10+lum*1.6); deep=mix(sh,deep,smoothstep(0.,1.3,dep)); vec3 c=mix(deep,sky(R)*.9,F); c+=mix(vec3(1.,.66,.34),vec3(1.,.95,.88),smoothstep(.1,.6,sun.y))*pow(max(dot(R,sun),0.),260.)*5.*smoothstep(-.03,.05,sun.y)*(1.-cloud*.8);
       float wave=dep*7.+a.x*2.6+sin(w.x*.11+t*.22)*.7-t*.55, foam=e*smoothstep(1.1,.0,dep)*smoothstep(.62,.95,sin(wave)*.5+.5+b.x*.7)+e*smoothstep(.10,.0,abs(dep+.02+.05*sin(t*.55+w.x*.05)))*.9; c=mix(c,vec3(.85,.88,.88)*(.06+lum*1.5),clamp(foam,0.,.9)); gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

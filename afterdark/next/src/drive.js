@@ -35,7 +35,7 @@ export class Drive {
       const a = fl * cd - fs * sd2, b = fl * sd2 + fs * cd; Fx += a; Fy += b; Ty += w.z * b - w.x * a; Fz += w.load; Tp += w.load * w.z; Tr += w.load * w.x;
     }
     this.skid = skid; const mg = S.m * g0; Fx -= .62 * u * sp + mg * fr * (this.hold && Math.abs(fr) < .25 ? 0 : 1); Fy -= mg * sd * (sp < .5 ? 0 : 1);
-    const ax = Fx / S.m, ay = Fy / S.m; this.ax = e(this.ax, ax, 12); this.ay = e(this.ay, ay, 12);
+    const ax = clamp(Fx / S.m, -14, 14), ay = clamp(Fy / S.m, -17, 17); this.ax = e(this.ax, ax, 12); this.ay = e(this.ay, ay, 12);
     this.u += (ax + r * v) * dt; this.v += (ay - u * r) * dt; this.r += Ty / S.iz * dt; if (this.hold && !i.gas) { const k = Math.exp(-dt * 14); this.u *= k; this.v *= k; this.r *= k; }
     this.vy += (Fz / S.m - g0) * dt; this.vp += ((Tp + Fx * S.h * .8) / S.ip - this.vp * 1.2) * dt; this.vr += ((Tr + Fy * S.h * .62) / S.ir - this.vr * 1.5) * dt; this.y += this.vy * dt; this.pitch = clamp(this.pitch + this.vp * dt, -.35, .35); this.roll = clamp(this.roll + this.vr * dt, -.25, .25);
     this.yaw = wrap(this.yaw + this.r * dt); this.x += (sy * this.u + cy * this.v) * dt; this.z += (cy * this.u - sy * this.v) * dt; this.touch(dt);
