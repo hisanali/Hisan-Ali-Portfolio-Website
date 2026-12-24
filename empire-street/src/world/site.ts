@@ -44,7 +44,7 @@ import { Actor, type Player, TRANSFER } from './actors';
 import { type AABB, NavGrid } from './nav';
 import { ROAD } from '../config/road';
 import { DRIVE_EXIT_Z, FAR_FRONT, placeRoadCar } from './street';
-import { Mirror } from './mirror';
+import { Placement } from './placement';
 import { buildShell, type Shell } from './shell';
 
 export interface Ctx {
@@ -53,6 +53,8 @@ export interface Ctx {
   flights: Flights;
   particles: Particles;
   floats: FloatText;
+  /** Seconds of the timetable, where that is not simply the save's clock. */
+  seconds?: () => number;
   chars: CharacterRenderer;
   bubbles: Bubbles;
   audio: AudioSystem;
@@ -93,6 +95,37 @@ export interface Ctx {
   toast(text: string, kind?: string): void;
   onCritic(site: Site, happy: boolean): void;
   onUnlock(site: Site, id: string, def: UnlockDef): void;
+}
+
+/** A lot away from the original street: where the shop stands and how people and cars reach it. */
+export interface Lot {
+  place: Placement;
+  access?: LotAccess;
+  /** Called with the building each time it is put up. */
+  dress?(shell: Shell, site: Site): void;
+}
+/** A vehicle sent for by a business, which comes by road and is handed over where it turns in. */
+export interface Visit {
+  mesh: THREE.Mesh; kind: 'car' | 'van' | 'pickup' | 'truck' | 'scooter'; rider?: Look;
+  /** x of the point where it leaves its lane, in the shop's frame. */
+  gate(): number;
+  /** Is there room for it? */
+  ready(): boolean;
+  arrive(x: number, z: number, rot: number, v: number): void;
+}
+/** Everything is given in the shop's own frame. */
+export interface LotAccess {
+  /** The way here along the pavement as x, z pairs, from beside the shop outwards. */
+  walk(west: boolean): number[];
+  /** Middle of the nearest lane in front of x. It runs towards +x. */
+  lane(x: number): { x: number; z: number };
+  send(v: Visit): boolean;
+  /** Ask for room to follow this route out into the lane. Once given, the road is kept free until release. */
+  claim(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, route: number[], dt: number): boolean;
+  release(mesh: THREE.Mesh): void;
+  join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Look): void;
+  /** Set a vehicle down on the ground. */
+  stand(mesh: THREE.Object3D, x: number, z: number, rot: number): void;
 }
 
 interface Zone { x: number; z: number; r: number }
@@ -170,7 +203,7 @@ interface OrderLine { product: string; need: number; got: number; sent: number }
 interface ServiceRT {
   def: ServiceDef; stock: Map<string, Pile>; cap: number; cash: CashPile; queue: Customer[]; cars: Car[];
   awayAges: number[];
-  expected: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
+  expected: number; coming: number; spawnTimer: number; handTimer: number; payTimer: number; server: Employee | null;
   zone: Zone; mesh: THREE.Object3D | null;
   dockHand?: Look;
   wash?: WashEquipment;
@@ -201,7 +234,7 @@ interface Pad {
   dwell: number; flyT: number; frac: number;
 }
 
-type CustomerState = 'walk' | 'browse' | 'queue' | 'security' | 'screened' | 'seat' | 'eat' | 'board' | 'jetbridge' | 'leave';
+type CustomerState = 'come' | 'walk' | 'browse' | 'queue' | 'security' | 'screened' | 'seat' | 'eat' | 'board' | 'jetbridge' | 'leave';
 
 class Customer extends Actor {
   state: CustomerState = 'walk';
@@ -297,6 +330,15 @@ class Car {
   indicator = false;
   brakes = 0;
   dead = false;
+  /** Waiting at the edge of a lot for a gap in the traffic. */
+  merging = false;
+  /** Has set off round the back of the building. */
+  rounding = false;
+  /** Seconds spent waiting for a place in that row: the longest wait goes first. */
+  held = 0;
+  /** Handed back to the city's traffic. */
+  joined = false;
+  get kind(): Visit['kind'] { const v = this.mesh.userData.vehicle; return v.pickup ? 'pickup' : v.kind; }
   vip = false;
   /** Scooters carry a visible rider; cars do not. */
   rider: Look | null = null;
@@ -403,26 +445,33 @@ export class Site {
   freshMult = 1;
 
   /**
-   * A shop across the road runs in a frame of its own, laid out like one on this side; the mirror
-   * turns what it shows and what it is shown. Null for a shop on the near side.
+   * A shop across the road, or on a lot of its own, runs in a frame laid out like the near side's;
+   * its placement moves what it shows and what it is shown. Null for a shop on the near side.
    */
-  readonly mirror: Mirror | null = null;
-  private tickMirror?: (dt: number) => void;
+  readonly place: Placement | null = null;
+  private tickPlaced?: (dt: number) => void;
+  /** Holds what the shop puts on the ground outside its own building: vehicles and forklifts. */
+  private yard: THREE.Object3D;
 
-  constructor(public def: BusinessDef, private ctx: Ctx) {
+  constructor(public def: BusinessDef, private ctx: Ctx, readonly lot: Lot | null = null) {
     this.save = ctx.save.sites[def.id];
     this.x0 = def.lotX;
     this.depth = def.shell.d;
-    if (def.side === 'south') {
+    this.yard = ctx.stage.scene;
+    if (lot) this.place = lot.place;
+    else if (def.side === 'south') {
       const walkIn = !def.shell.expand && !def.shell.forecourt && !def.shell.westDoor && !def.driveway && !def.departures
         && def.stations.every((d) => d.type !== 'service' || !vehicular(d)) && def.staff.every((d) => !d.vehicle);
       if (!walkIn) throw new Error(`${def.id}: a shop across the road is walk-in only`);
-      this.mirror = new Mirror(def.lotX, def.shell.w, FAR_FRONT);
-      const view = this.mirror.wrap(ctx);
+      this.place = Placement.opposite(def.lotX, def.shell.w, FAR_FRONT);
+    }
+    if (this.place) {
+      const view = this.place.wrap(ctx), corner = this.place.toWorld({ x: def.lotX, z: 0 });
       this.ctx = view.ctx;
-      this.tickMirror = view.tick;
-      this.group.position.set(def.lotX + def.shell.w, 0, FAR_FRONT);
-      this.group.rotation.y = Math.PI;
+      this.tickPlaced = view.tick;
+      this.group.position.set(corner.x, this.place.floor, corner.z);
+      this.group.rotation.y = this.place.turn;
+      if (lot) ctx.stage.scene.add(this.yard = this.place.frame());
     } else this.group.position.set(def.lotX, 0, 0);
     ctx.stage.scene.add(this.group);
     for (const p of def.products) this.products.set(p.id, p);
@@ -436,7 +485,7 @@ export class Site {
   // ---- queries ------------------------------------------------------------
 
   doorBusy(){ const [a,b]=this.def.shell.door, x=this.wx((a+b)/2); return this.customers.some(c=>Math.abs(c.x-x)<2.4 && Math.abs(c.z)<3.5)
-    || this.ctx.friends?.().some(p=>Math.hypot(p.x-this.doorFront().x,p.z-(this.south?FAR_FRONT:0))<4); }
+    || this.ctx.friends?.().some(p=>Math.hypot(p.x-x,p.z)<4); }
   get owned() { return this.save.owned; }
   get expanded() { return !!this.def.shell.expand && !!this.save.unlocked[this.def.shell.expand.id]; }
   /** West edge of everything the business uses, forecourt included. */
@@ -458,25 +507,26 @@ export class Site {
   }
 
   /** Which side of the road the shop is on. */
-  get south() { return !!this.mirror; }
+  get south() { return this.def.side === 'south'; }
 
   /** A point in the shop's own frame, on the street (the same point on this side of the road). */
   toWorld(p: { x: number; z: number }): { x: number; z: number } {
-    return this.mirror ? this.mirror.pt(p) : { x: p.x, z: p.z };
+    return this.place ? this.place.toWorld(p) : { x: p.x, z: p.z };
   }
 
   /** What stands in the player's way, on the street. */
   get worldObstacles(): AABB[] {
-    const m = this.mirror;
-    return m ? this.obstacles.map((o) => m.box(o)) : this.obstacles;
+    const m = this.place;
+    return m ? this.obstacles.map((o) => m.boxOut(o)) : this.obstacles;
   }
 
   /** A walking route inside the shop between two points on the street, as [x, z, x, z…]. */
   findPath(x: number, z: number, tx: number, tz: number): number[] {
-    const m = this.mirror;
+    const m = this.place;
     if (!m) return this.nav.findPath(x, z, tx, tz);
-    const path = this.nav.findPath(m.x(x), m.z(z), m.x(tx), m.z(tz));
-    for (let i = 0; i < path.length; i += 2) { path[i] = m.x(path[i]); path[i + 1] = m.z(path[i + 1]); }
+    const from = m.in({ x, z }), to = m.in({ x: tx, z: tz });
+    const path = this.nav.findPath(from.x, from.z, to.x, to.z);
+    for (let i = 0; i < path.length; i += 2) { const p = m.out({ x: path[i], z: path[i + 1] }); path[i] = p.x; path[i + 1] = p.z; }
     return path;
   }
 
@@ -484,7 +534,7 @@ export class Site {
   doorFront(): { x: number; z: number; rot: number } {
     const door = this.def.shell.door;
     const p = this.toWorld({ x: this.wx((door[0] + door[1]) / 2), z: 1.7 });
-    return { ...p, rot: this.mirror ? 0 : Math.PI };
+    return { ...p, rot: this.south && !this.lot ? 0 : Math.PI + (this.place?.turn ?? 0) };
   }
   get width() { return this.def.shell.w + (this.expanded ? this.def.shell.expand!.w : 0); }
   get hasManager() { return this.def.staff.some((s) => s.role === 'manager' && this.isUnlocked(s.id)); }
@@ -518,8 +568,10 @@ export class Site {
 
   /** Where a light at a point in the shop's frame shines on the street: [x, z, facing]. */
   private lamp(x: number, z: number, yaw = 0): [number, number, number] {
-    const m = this.mirror;
-    return m ? [m.x(x), m.z(z), m.rot(yaw)] : [x, z, yaw];
+    const m = this.place;
+    if (!m) return [x, z, yaw];
+    const p = m.toWorld({ x, z });
+    return [p.x, p.z, yaw + m.turn];
   }
 
   upgradeLevel(id: string) { return this.save.upgrades[id] ?? 0; }
@@ -596,7 +648,7 @@ export class Site {
         const restock: Zone = { x: this.wx(d.restock[0]), z: d.restock[1], r: 1.0 };
         const s: ServiceRT = {
           def: d, stock, cap, cash: new CashPile(pool, this.wx(d.cash[0]), 0.03, d.cash[1], baseUnit),
-          queue: [], cars: [], awayAges: [], expected: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null, sales: 0,
+          queue: [], cars: [], awayAges: [], expected: 0, coming: 0, spawnTimer: 1.5, handTimer: 0, payTimer: 0, server: null, zone, mesh: null, sales: 0,
         };
         d.menu.forEach((m, i) => {
           const kind = this.products.get(m.product)!.item;
@@ -971,7 +1023,8 @@ export class Site {
 
   private rebuildShell() {
     if (this.shell) disposeObject(this.shell.group);
-    this.shell = buildShell(this.def, this.expanded, this.owned, this.theme);
+    this.shell = buildShell(this.def, this.expanded, this.owned, this.theme, this.lot ? (x, z) => this.lamp(x, z) : undefined);
+    this.lot?.dress?.(this.shell, this);
     this.group.add(this.shell.group);
     this.x1 = this.x0 + this.shell.width;
     // manager desk appears with the manager
@@ -1164,8 +1217,8 @@ export class Site {
   }
 
   private stairBlock?: AABB;
-  stairRoute(world?: AABB) {
-    this.stairBlock=world && this.mirror ? this.mirror.box(world) : world;
+  stairRoute(box?: AABB, local=false) {
+    this.stairBlock=box && this.place && !local ? this.place.boxIn(box) : box;
     this.refreshRoutes();
   }
 
@@ -1221,7 +1274,7 @@ export class Site {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
       mesh.rotation.x = -Math.PI / 2;
       // Across the road the shop is turned round: turn the writing back to face the camera.
-      if (this.mirror) mesh.rotation.z = Math.PI;
+      if (this.place && !this.lot) mesh.rotation.z = -this.place.turn;
       mesh.position.set(def.pad[0], 0.035, def.pad[1]);
       mesh.renderOrder = 2;
       this.group.add(mesh);
@@ -1375,7 +1428,7 @@ export class Site {
       const rig = M.forkliftMesh();
       rig.visible = false;
       e.rig = rig;
-      this.ctx.stage.scene.add(rig);
+      this.yard.add(rig);
     }
     const door = this.def.shell.door;
     if (atHome) {
@@ -2059,7 +2112,9 @@ export class Site {
   /** A distant arrival joins the same queue, with its journey already in progress. */
   private admitVisitor(s: ServiceRT, age: number) {
     if (vehicular(s.def)) {
-      if (s.cars.length >= s.def.carSlots!.length) return;
+      // With a line of cars still trying to leave, no more are sent for until some have gone.
+      if (this.lot?.access && this.cars.reduce((n, c) => n + (c.state === 'exit' ? 1 : 0), 0) > 4) return;
+      if (this.lot?.access && age < 8 ? s.cars.length + s.coming > s.def.carSlots!.length : s.cars.length >= s.def.carSlots!.length) return;
       const { order, vip } = this.makeOrder(s);
       const color = M.CAR_COLORS[randInt(0, M.CAR_COLORS.length - 1)];
       const van = !!s.def.vehicle;
@@ -2067,10 +2122,11 @@ export class Site {
       const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
       const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
       mesh.add(vehicleLamps(pickup ? 'pickup' : kind, 0.025));
-      this.ctx.trackRoadVehicle(mesh);
+      if (!this.lot?.access) this.ctx.trackRoadVehicle(mesh);
       mesh.userData.vehicle = { kind, color, pickup: pickup || undefined };
       const car = new Car(s, mesh);
       if (pickup) car.loader = s.dockHand;
+      const access = this.lot?.access;
       car.express = !!s.def.express && Math.random() < s.def.express.chance;
       const entry = this.x0 - 38;
       car.x = this.ctx.trafficEntry(entry + Math.min(age, 7) * 3, -1);
@@ -2078,13 +2134,30 @@ export class Site {
       car.order = order;
       car.vip = vip;
       if (s.def.kind === 'delivery' && !van) car.rider = riderLook(color);
-      this.ctx.stage.scene.add(car.mesh);
+      if (access && age < 8) {
+        const slots = this.carSlots(s), take = () => {
+          // Nearly always the slot at the end of the line; the lane decides where to turn in for it.
+          const x = this.wx(slots[Math.min(s.cars.length, slots.length - 1)][0]);
+          return s.def.kind === 'delivery' ? Math.max(this.x0 - 8.6, x - 8) : s.def.kind === 'bay' ? x - 5 : this.x0 - 7.8;
+        };
+        // Whoever has left the kerb to pull out crosses the way in; only one of the two may be under way.
+        const leaving = () => { const x = take(); return s.def.kind === 'delivery' && this.cars.some(o => o.state === 'exit' && o.service.def.kind === 'delivery' && (o.merging || o.z > 4.55) && o.x > x - 4 && o.x < x + 11); };
+        const sent = access.send({
+          mesh, kind: pickup ? 'pickup' : kind, rider: car.rider ?? undefined, gate: take,
+          ready: () => { const ok = this.live && s.cars.length < slots.length && !leaving(); s.coming = Math.max(0, s.coming - 1); return ok; },
+          arrive: (x, z, rot, v) => { car.x = x; car.z = z; car.rot = rot; car.v = v; this.yard.add(mesh); this.ctx.trackRoadVehicle(mesh); s.cars.push(car); this.cars.push(car); access.stand(mesh, x, z, rot); },
+        });
+        if (sent) s.coming++; else s.spawnTimer = Math.min(s.spawnTimer, 2);
+        return;
+      }
+      this.yard.add(car.mesh);
+      if (access) this.ctx.trackRoadVehicle(mesh);
       s.cars.push(car);
       this.cars.push(car);
       const slotX = this.wx(s.def.carSlots![s.cars.length - 1][0]);
       if (age >= 8 && this.ctx.trafficEntry(slotX, -1) === slotX) {
         car.slot = s.cars.length - 1;
-        const [x, z] = s.def.carSlots![car.slot];
+        const [x, z] = this.carSlots(s)[car.slot];
         car.x = this.wx(x); car.z = z; car.age = age;
         car.atSlot = true; car.state = 'wait';
         const route = this.routeToSlot({ x: this.x0 - 38, z: ROAD.eastbound }, car.slot, s);
@@ -2101,11 +2174,13 @@ export class Site {
         mesh.removeFromParent();
         return;
       }
-      placeRoadCar(car.mesh, car.x, car.z, car.rot);
+      this.standCar(car);
       return;
     }
     if (this.queueFull(s) || (s.def.needsSeat && this.seatsReady() <= this.seatsPromised())) return;
-    const walker = this.spawnWalker(s, false);
+    // Those already on their way count too, with a little slack, so a busy shop doesn't draw a crowd it can't serve.
+    if (this.lot?.access && age === 0 && this.customers.reduce((n, c) => n + (c.state === 'come' && c.service.def === s.def ? 1 : 0), 0) > 2 + Math.max(0, s.def.queue.max - s.queue.length - s.expected)) return;
+    const walker = this.spawnWalker(s, false, age > 0);
     if (walker && age > 0) walker.step(age);
   }
 
@@ -2151,7 +2226,7 @@ export class Site {
   }
 
   /** A customer on foot: may visit self-service shelves first, then queues at the service. */
-  private spawnWalker(s: ServiceRT, critic: boolean) {
+  private spawnWalker(s: ServiceRT, critic: boolean, seeded = false) {
     const { order, vip } = this.makeOrder(s);
     const plan: { shelf: ShelfRT; want: number }[] = [];
     const openShelves: { shelf: ShelfRT; max: number }[] = [];
@@ -2185,19 +2260,42 @@ export class Site {
     c.groceryBasket = this.def.id === 'supermarket';
     if (c.vip) c.look = vipLook();
     c.speed = ECON.customers.walkSpeed * rand(0.9, 1.15);
-    const fromWest = Math.random() < 0.5;
+    const fromWest = Math.random() < 0.5, way = this.lot?.access?.walk(fromWest);
+    if (way) {
+      const drift = rand(-0.35, 0.35), n = way.length;
+      this.customers.push(c);
+      if (seeded) { c.x = way[0]; c.z = way[1]; this.enter(c); return c; }
+      c.x = way[n - 2]; c.z = way[n - 1];
+      const path: number[] = [];
+      for (let i = n - 4; i >= 0; i -= 2) path.push(way[i], way[i + 1] + drift * (i ? 1 : 0));
+      c.rot = Math.atan2(path[0] - c.x, path[1] - c.z);
+      c.state = 'come';
+      c.followPath(path);
+      return c;
+    }
     c.x = fromWest ? this.x0 - 10.5 : this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 10.5;
     c.z = rand(1.1, 2.7);
     c.rot = fromWest ? Math.PI / 2 : -Math.PI / 2;
     this.customers.push(c);
+    this.enter(c);
+    return c;
+  }
+
+  /** At the shop: first to the shelves on their list, or straight to the queue. */
+  private enter(c: Customer) {
     if (c.plan.length > 0) {
-      s.expected++;
+      c.service.expected++;
       c.counted = true;
       this.nextBrowse(c);
     } else {
       this.joinQueue(c);
     }
-    return c;
+  }
+  /** Someone who walked here finds it full, and strolls on by. */
+  private arriveOnFoot(c: Customer) {
+    const s = c.service;
+    if (!c.critic && (this.queueFull(s) || (s.def.needsSeat && this.seatsReady() <= this.seatsPromised()))) this.leave(c);
+    else this.enter(c);
   }
 
   private nextBrowse(c: Customer): boolean {
@@ -2262,7 +2360,8 @@ export class Site {
   private leave(c: Customer, fromPatio = false) {
     c.mealTray = false;
     if (c.groceryBasket) { c.stack.clear(); c.groceryBasket = false; }
-    const [x, z] = this.exitPoint(c);
+    const way = this.lot?.access?.walk(Math.random() < 0.5);
+    const [x, z] = way ? [way[0], way[1]] : this.exitPoint(c);
     c.faceAfter = null;
     c.sitting = false;
     c.y = 0;
@@ -2270,6 +2369,7 @@ export class Site {
       const aisleZ = c.z + PATIO_AISLE;
       c.followPath([c.x, aisleZ, ...this.nav.findPath(c.x, aisleZ, x, z)]);
     } else c.goTo(this.nav, x, z);
+    if (way) { const drift = rand(-0.35, 0.35); const on: number[] = []; for (let i = 2; i < way.length; i += 2) on.push(way[i], way[i + 1] + drift); c.andThen(on); }
     c.state = 'leave';
   }
 
@@ -2282,6 +2382,9 @@ export class Site {
       c.step(dt);
       if (c.moodT > 0) { c.moodT -= dt; if (c.moodT <= 0) c.mood = ''; }
       switch (c.state) {
+        case 'come':
+          if (c.arrived) this.arriveOnFoot(c);
+          break;
         case 'walk':
           if (c.arrived && c.browse) { c.state = 'browse'; c.faceAfter = Math.atan2(this.wx(c.browse.shelf.def.x) - c.x, c.browse.shelf.def.z - c.z); }
           break;
@@ -2494,7 +2597,7 @@ export class Site {
   /** Seconds into the current departure cycle. */
   private flightPhase(): number {
     const dep = this.def.departures!;
-    return ((this.ctx.save.day - 1 + this.ctx.save.clock) * ECON.day.length) % dep.every;
+    return (this.ctx.seconds?.() ?? (this.ctx.save.day - 1 + this.ctx.save.clock) * ECON.day.length) % dep.every;
   }
 
   /** Seconds until the next plane leaves (0 when the business has no departures). */
@@ -2614,6 +2717,8 @@ export class Site {
   }
 
   /** Each viewer animates the same aircraft and bridge from the host's flight clock. */
+  /** The parked aircraft and the bridge to its door. */
+  apronParts(): THREE.Object3D[] { return this.plane && this.bridge ? [this.plane, this.bridge.tunnel, this.bridge.cab] : []; }
   placePlane(frame: PlaneFrame, phase: number, destination:string) {
     const dep = this.def.departures;
     if (!dep || !this.plane || !this.bridge) return;
@@ -2954,6 +3059,12 @@ export class Site {
   // ---- drive-through cars -------------------------------------------------
 
   private exitRoute(car: Car): number[] {
+    if (this.lot?.access) {
+      if (car.service.def.kind === 'delivery') return [car.x + 2.4, 4.9, car.x + 4.4, 6.3];
+      // Round behind the building and back to the street on its other side.
+      const x = this.x0 + this.def.shell.w + (this.def.shell.expand?.w ?? 0) + 2.8;
+      return [car.x, -this.depth - 2.9, x, -this.depth - 2.9, x, 0.2];
+    }
     // Scooters pull out of the kerb bay and carry on east along the road.
     if (car.service.def.kind === 'delivery') return [car.x + 2.5, ROAD.parkingEdge, car.x + 6, ROAD.eastbound, this.x0 + 46, ROAD.eastbound];
     // Washed cars leave by the back of the bay and turn east down the service road.
@@ -3000,9 +3111,26 @@ export class Site {
     car.route = route;
   }
 
+  private standCar(car: Car) {
+    if (this.lot?.access) this.lot.access.stand(car.mesh, car.x, car.z, car.rot);
+    else placeRoadCar(car.mesh, car.x, car.z, car.rot);
+  }
+  /** Where vehicles stop. On a lot of its own a drive-through queues in its lane rather than at the kerb. */
+  private carSlots(s: ServiceRT) {
+    const slots = s.def.carSlots!;
+    return this.lot && s.def.kind === 'drive' ? slots.map((p, i) => i === 2 ? [slots[1][0], slots[1][1] + 4.05, p[2]] as typeof p : p) : slots;
+  }
+
   private routeToSlot(car: Pick<Car, 'z' | 'x'>, slot: number, s: ServiceRT): number[] {
-    const [sx, sz] = s.def.carSlots![slot];
+    const [sx, sz] = this.carSlots(s)[slot];
     const tx = this.wx(sx);
+    if (this.lot?.access) {
+      // Turn in from the lane, which may lie at any distance on a curving street.
+      if (s.def.kind === 'delivery') return car.z <= 5.6 ? [tx, sz] : [tx - 4.2, 6.1, tx - 1.8, sz, tx, sz];
+      if (car.z < 2.2 || Math.abs(car.x - tx) < 0.6) return [tx, sz];
+      const z = this.lot.access.lane(tx).z;
+      return sz > 1 ? [tx - 1.6, z - 0.5, tx, sz] : [tx - 1.6, z - 0.5, tx, 1.6, tx, sz];
+    }
     if (s.def.kind === 'delivery') {
       if (car.z <= 5.6) return [tx, sz];
       return [tx - 4.5, ROAD.eastbound, tx - 2, sz, tx, sz];
@@ -3034,9 +3162,32 @@ export class Site {
           this.setCarRoute(car, approach);
         }
       }
+      const access = this.lot?.access;
+      if (car.merging && access) {
+        // Wait at the pavement for a gap, then pull out to the left.
+        const x = car.x + (s.def.kind === 'delivery' ? 5.5 : 6);
+        if (!car.route.length) {
+          const a = access.lane(x - 2.4), b = access.lane(x), out = s.def.kind === 'delivery' ? [a.x, a.z, b.x, b.z] : [car.x + 0.5, a.z - 1.9, a.x, a.z, b.x, b.z];
+          if (access.claim(car.mesh, car.kind, car.x, car.z, car.rot, out, dt)) this.setCarRoute(car, out);
+        }
+      }
+      // Lanes join behind the building. A car stops short of the bend until its place in the row is clear, and
+      // once round the bend it never waits for one that has not set off.
+      let after = false;
+      if (access && car.state === 'exit' && s.def.kind !== 'delivery' && !car.merging && !car.rounding && car.route.length > 2) {
+        const row = Math.min(...car.route.filter((_, k) => k % 2)), near = car.z - row;
+        if (near < 4.1) {
+          if (this.cars.some(o => o !== car && !o.rounding && o.held > car.held) || this.cars.some(o => o !== car && o.rounding && !o.merging && o.x > car.x - 6.5 && o.x < car.x + 4.2 && o.z < row + 4.1)) { after = true; car.held += dt; }
+          else { car.rounding = true; car.held = 0; }
+        }
+      }
+      // Along a loading yard, let whoever is turning in off the road come past before setting off across their way.
+      if (access && car.state === 'exit' && s.def.kind === 'delivery' && !car.merging && car.z < 4.8
+        && this.cars.some(o => o !== car && o.state === 'drive' && o.z > 5.6 && o.x > car.x - 6 && o.x < car.x + 8)) after = true;
       // follow route
       let target = 0;
-      if (car.route.length >= 2) {
+      if (after) car.v = 0;
+      else if (car.route.length >= 2) {
         const tx = car.route[0];
         const tz = car.route[1];
         const dx = tx - car.x;
@@ -3075,7 +3226,10 @@ export class Site {
           car.z = tz;
           car.route.splice(0, 2);
           if (car.route.length === 0) {
-            if (car.state === 'exit') {
+            if (access && car.state === 'exit') {
+              if (!car.merging) { car.merging = true; car.v = Math.min(car.v, 1.5); }
+              else { car.dead = true; car.joined = true; }
+            } else if (car.state === 'exit') {
               const side = Math.sin(car.rot) >= 0 ? 1 : -1;
               const end = this.ctx.trafficEntry(car.x,side);
               if (end === car.x) car.dead = true;
@@ -3101,10 +3255,12 @@ export class Site {
         setCarSignals(car.mesh, car.indicator, car.brakes);
         if(car.mesh.userData.glassSlope!==undefined)sweepGlass(car.mesh,this.ctx.raining(),car.age);
       }
-      placeRoadCar(car.mesh, car.x, car.z, car.rot);
+      this.standCar(car);
       if (car.loader) showPickup(car.mesh, car.cargo, car.loading);
       if (car.dead) {
         car.mesh.removeFromParent();
+        access?.release(car.mesh);
+        if (car.joined) access!.join(car.mesh, car.kind, car.x, car.z, car.rot, car.v, car.rider ?? undefined);
         this.cars.splice(i, 1);
       }
     }
@@ -3388,7 +3544,7 @@ export class Site {
       this.screeningLine.length = 0;
       for (const car of this.cars) car.mesh.removeFromParent();
       this.cars = [];
-      for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; }
+      for (const s of this.services) { s.queue = []; s.cars = []; s.expected = 0; s.coming = 0; }
       for (const t of this.tables) { t.claimed = null; for (const seat of t.seats) seat.who = null; }
       for (const p of this.producers) { p.claimed = null; p.fixT = 0; }
       for (const e of this.staff) {
@@ -3427,7 +3583,7 @@ export class Site {
   }
 
   update(dt: number, time: number) {
-    this.tickMirror?.(dt);
+    this.tickPlaced?.(dt);
     this.claw?.update(dt);
     this.animateProps(dt);
     this.updatePads(dt, time);
@@ -3711,7 +3867,7 @@ export class Site {
     if (!pile) return;
     pile.pile.topPos(v1);
     pile.set(remaining);
-    const who = collector && this.mirror ? this.mirror.actor(collector) : collector;
+    const who = collector && this.place ? this.place.actor(collector) : collector;
     if (who) this.ctx.flights.launch('cash', v1, () => v2.set(who.x, who.y + 1.1, who.z), null, 0.2, 0.9);
   }
 
@@ -3829,8 +3985,8 @@ export class Site {
   /** Snapshot of everything interactive, for the automated playtest bot. */
   debugTargets() {
     const t = this.localTargets();
-    const m = this.mirror;
-    if (m) for (const list of Object.values(t)) if (Array.isArray(list)) for (const p of list) if (typeof p === 'object') m.v(p);
+    const m = this.place;
+    if (m) for (const list of Object.values(t)) if (Array.isArray(list)) for (const p of list) if (typeof p === 'object') m.out(p);
     return t;
   }
 
@@ -3862,7 +4018,7 @@ export class Site {
 
   /** True when one of this business's customers' vehicles (`cars`) or customers on foot stands in the box. */
   occupied(x0: number, x1: number, z0: number, z1: number, cars: boolean): boolean {
-    if (this.mirror) ({ x0, x1, z0, z1 } = this.mirror.box({ x0, x1, z0, z1 }));
+    if (this.place) ({ x0, x1, z0, z1 } = this.place.boxIn({ x0, x1, z0, z1 }));
     if (cars) {
       for (const c of this.cars) if (c.x > x0 - 2 && c.x < x1 + 2 && c.z > z0 && c.z < z1) return true;
       return false;

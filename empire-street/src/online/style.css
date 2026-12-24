@@ -10,6 +10,9 @@
   padding: 13px 35px;
   box-shadow: 0 3px 0 #a95537;
 }
+.boot-valley { background: #dfeccb; color: #2f4a2c; box-shadow: 0 3px 0 #6f8f5c; padding: 10px 24px; }
+.boot-valley small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; opacity: 0.8; }
+.boot-error a { color: inherit; }
 #boot.online-lobby {
   display: flex;
   align-items: safe center;

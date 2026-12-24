@@ -157,8 +157,13 @@ function streetBadge(group:THREE.Group,b:Builder,def:BusinessDef,t:BusinessDef['
   group.add(badge);
 }
 
-export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme): Shell {
-  if (def.side === 'south') return buildFarShell(def, owned, theme);
+/**
+ * `lamp` says where a light in the shop's frame shines in the world. It is given for a shop that
+ * stands on its own lot, whose building around these rooms is made elsewhere: the shell then
+ * leaves out its own upper floors, rear elevation, roof sign and corner badge.
+ */
+export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, theme = def.theme, lamp?: (x: number, z: number) => [number, number, number]): Shell {
+  if (def.side === 'south') return buildFarShell(def, owned, theme, lamp);
   const t = theme;
   const sh = def.shell;
   const W = sh.w + (expanded && sh.expand ? sh.expand.w : 0);
@@ -170,7 +175,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const BACK_H = 3.4;
   const SIDE_H = 1.8;
   const FRONT_H = 0.72;
-  if(!def.departures&&!sh.forecourt)streetBadge(group,b,def,t,false);
+  if(!lamp&&!def.departures&&!sh.forecourt)streetBadge(group,b,def,t,false);
 
   const finish = owned ? storefrontPalette(def.id, t) : undefined;
   const runs: WallRun[] = [];
@@ -219,8 +224,8 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     for(let x=a+.55;x<c-.3;x+=1.1)b.box(.05,.6,.06,shade(t.wall,-.09),x,.5,-D+.035);
   }
   // the floors above, facing the street (not at the beach or the airport, where the view behind matters)
-  const fac = FACADES[def.district ?? ''];
-  const rearDepth = fac && !def.departures ? 3.2 : def.district === 'beach' && owned ? 3 : 0;
+  const fac = lamp ? undefined : FACADES[def.district ?? ''];
+  const rearDepth = lamp ? 0 : fac && !def.departures ? 3.2 : def.district === 'beach' && owned ? 3 : 0;
   if (rearDepth) {
     // Carry the full upper storey or terrace down to the service alley, including its end faces.
     const width = W + WALL_T * 2, rear = -D - WALL_T - rearDepth;
@@ -231,7 +236,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     obstacles.push({ x0: -WALL_T - .06, x1: W + WALL_T + .06, z0: rear - .05, z1: -D - WALL_T });
   }
   const exteriorLights=new Builder();
-  if(!airport){
+  if(!airport&&!lamp){
     const z=-D-WALL_T-rearDepth;
     serviceElevation(b.push(0,0,z),exteriorLights.push(0,0,z),W,BACK_H,hash(def.id),t.accent,true);
     b.pop();exteriorLights.pop();
@@ -253,7 +258,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
       windows.position.set(W / 2, BACK_H, -D - WALL_T);
       group.add(windows);
     });
-  } else if (def.district === 'beach' && owned) {
+  } else if (def.district === 'beach' && owned && !lamp) {
     // at the beach, a roof terrace instead, low enough to keep the sea in view
     roofTerrace(b.push(W / 2, BACK_H, -D - WALL_T), W + WALL_T * 2, rearDepth, t.accent, hash(def.id));
     b.pop();
@@ -520,11 +525,12 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
     finish ? { palette: finish, runs, height: SIDE_H } : undefined));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
   if (!bulbs.empty) {
-    const fixtures = bulbs.build(def.lotX);
+    const fixtures = lamp ? bulbs.build(...lamp(def.lotX, 0)) : bulbs.build(def.lotX);
     fixtures.name = 'shop-fixtures';
     group.add(fixtures);
   }
 
+  if (lamp) return { group, obstacles, width: W, fashionDisplay, cinemaProgramme };
   const signW = Math.min(8.2, sh.w * 0.71);
   const supports = new Builder();
   for (const side of [-1, 1]) {
@@ -550,7 +556,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
  * glass between slim piers under a fascia that carries the name, facing into the shop and
  * up at the camera. Nothing hangs out over the pavement, where it would hide the player.
  */
-function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']): Shell {
+function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme'], lamp?: (x: number, z: number) => [number, number, number]): Shell {
   const sh = def.shell;
   const W = sh.w, D = sh.d;
   const group = new THREE.Group();
@@ -611,7 +617,7 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   b.box(W + 0.2, TOP - FASCIA, WALL_T + 0.12, t.wallTrim, W / 2, FASCIA, -WALL_T / 2);
   b.box(W + 0.26, 0.06, WALL_T + 0.08, shade(t.wallTrim, -0.18), W / 2, TOP, -WALL_T / 2 - 0.02);
   mapleStorefront(b, bulbs, def.id, W, D, owned);
-  streetBadge(group,b,def,t,true);
+  if(!lamp)streetBadge(group,b,def,t,true);
   // Fit-out displays behind closed glazing. Purchasing replaces these with the working shop.
   if(!owned){
     const noodle=def.id==='noodles',arcade=def.id==='arcade';
@@ -700,10 +706,11 @@ function buildFarShell(def: BusinessDef, owned: boolean, t: BusinessDef['theme']
   group.add(shopSurfaces(W, D, sh.w, 0, owned ? inside.floor : 'tile', 'plain', t, hash(def.id)));
   if (!glow.empty) group.add(glow.mesh(MAT.glow, false));
   if (!bulbs.empty) {
-    const fixtures = bulbs.build(def.lotX + W, FAR_FRONT, Math.PI);
+    const fixtures = lamp ? bulbs.build(...lamp(def.lotX, 0)) : bulbs.build(def.lotX + W, FAR_FRONT, Math.PI);
     fixtures.name = 'shop-fixtures';
     group.add(fixtures);
   }
+  if (lamp) return { group, obstacles, width: W };
   // The name on the fascia, facing into the shop so the camera reads it over the roofline.
   const signW = Math.min(4.8, W * 0.58);
   const sign = shopSign(def.id, t.sign, owned ? def.kind : 'For sale',

@@ -44,7 +44,7 @@ export async function loadPeople(step) {
     rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
     { const c = s === 'm' ? [0.074, 0.52] : [0.086, 0.42]; closeCollar(w.coat0.geometry, rig, ...c); closeCollar(w.coat1.geometry, rig, ...c); }
     pressCrown(w.hat.geometry); dropStraps(w.coat0.geometry); dropStraps(w.coat1.geometry); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
-    evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 20, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
+    evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 24, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6);
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
   lib.courier = meshes(G.courier); for (const o of [...Object.values(lib.who), { body: lib.courier.body }]) for (const m of Object.values(o)) m.material.userData.mouth = true; for (const k of ['lena', 'june']) for (const m of Object.values(lib.who[k])) m.material.userData.sock = true; /* wool stockings under a knee-length skirt: nobody sells fish at dusk with bare knees */ // only a head has a mouth to shade: the same corner of a coat's sheet is cloth

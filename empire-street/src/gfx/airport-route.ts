@@ -78,6 +78,8 @@ export function locateAirliner(t: number, f: PlaneFrame) {
     x = pos.x;
     z = pos.z;
     yaw = Math.atan2(-tangent.z, tangent.x);
+    // The nose comes round as it starts to roll, not all at once.
+    if (leaving) yaw *= THREE.MathUtils.smoothstep(t, 2, 3.4);
   } else if (t < 29) {
     z = SKYLINE.runwayZ - SKYLINE.standZ;
     yaw = Math.PI;
@@ -208,7 +210,8 @@ export function airfieldWindsock() {
   return { group, sock };
 }
 
-export function apronLandscape(b: Builder, lamps: NightBuilder) {
+/** The concrete, equipment bays and floodlights beside the stand. */
+export function apron(b: Builder, lamps: NightBuilder) {
   const cx = SKYLINE.lotX + SKYLINE.standX,
     cz = SKYLINE.standZ;
   const concrete = [0x9c9e9b, 0xa0a19c, 0x999d9a, 0x9fa19e];
@@ -247,6 +250,10 @@ export function apronLandscape(b: Builder, lamps: NightBuilder) {
     }
     lamps.fixture(x + arm * 0.4, 4.95, z - 0.2, 0.22, 0xffddab, 8.8, 0.72);
   }
+}
+
+export function apronLandscape(b: Builder, lamps: NightBuilder) {
+  apron(b, lamps);
   // A grass perimeter and a distant tree line continue beyond the airfield when viewed through the scope.
   b.box(395, 0.15, 177, 0x7d9f70, 539, -0.36, -80.5);
   for (let i = 0; i < 45; i++) {
