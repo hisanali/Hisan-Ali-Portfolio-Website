@@ -1,4 +1,4 @@
-// node --experimental-default-type=module --test afterdark/phase-01/tests/motion.test.mjs
+// node --experimental-default-type=module --test afterdark/next/tests/motion.test.mjs
 // Walks the real rig, clips and ground through each route at 60 steps a second and measures every shoe vertex against the ground.
 // The limits sit just above what the current build measures, so they catch a step backwards; they are not an outside standard.
 import test from 'node:test';

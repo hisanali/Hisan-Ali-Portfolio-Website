@@ -10,7 +10,7 @@ ES modules need a web server. From the repository root:
 python3 -m http.server 8123
 ```
 
-Then open http://localhost:8123/afterdark/phase-01/.
+Then open http://localhost:8123/afterdark/next/.
 
 ## Controls
 
@@ -37,7 +37,7 @@ Address options: `?q=low` or `?q=high` fixes the picture quality, `?stats` opens
 | `src/hero.js` | The character's mesh, skin and cloth shading, fingers, blinking |
 | `src/world.js` | Light, water, ground and scenery |
 | `src/unpack.js` | Opens the compressed model and movement files |
-| `app.js` | The built page script. Rebuild with `npm ci && node afterdark/phase-01/build.mjs` |
+| `app.js` | The built page script. Rebuild with `npm ci && node afterdark/next/build.mjs` |
 
 The player is in control once `app.js`, `hero.bin`, `motion.bin` and three small textures have arrived. Town front, palms, mountains, a smoother body and the larger textures follow while the game is already running.
 
@@ -48,11 +48,11 @@ The browser keeps two settings under `afterdark:p1:`. Keys used by the Afterdark
 ## Tests
 
 ```bash
-node --experimental-default-type=module --test afterdark/phase-01/tests/motion.test.mjs
+node --experimental-default-type=module --test afterdark/next/tests/motion.test.mjs
 ```
 
 ```bash
-node afterdark/phase-01/tests/browser.cjs http://localhost:8123
+node afterdark/next/tests/browser.cjs http://localhost:8123
 ```
 
 `tests/bench.cjs` times this page and Lantern Quarter one after the other under the same conditions.

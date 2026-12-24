@@ -1,0 +1,98 @@
+import * as THREE from 'three';
+import { open } from './unpack.js';
+import { loadHero, firstTextures, Hero } from './hero.js';
+import { decodeMotion, Mover, PACE } from './motion.js';
+import { World, Contact } from './world.js';
+import { core, dressing, animate } from './street.js';
+import { height, collide, MOVING } from './ground.js';
+import { ROOMS } from './lots.js';
+import { clamp, wrap } from './math.js';
+import { Drive, SUV } from './drive.js';
+import { Car } from './car.js';
+import { Player, world as out } from './player.js';
+import { Cam } from './camera.js';
+import { audio } from './audio.js';
+
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), touch = matchMedia('(pointer:coarse)').matches || q.has('touch'), root = document.documentElement;
+// This preview keeps its own settings. The Afterdark save, garage and options are never opened for writing.
+const store = { get: k => { try { return localStorage.getItem('afterdark:p1:' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('afterdark:p1:' + k, v); } catch {} } };
+const tier = q.get('q') ? +(q.get('q') !== 'low') : touch || (navigator.hardwareConcurrency || 8) < 5 ? 0 : 1; if (touch) root.classList.add('touch');
+
+const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92; renderer.shadowMap.enabled = true; renderer.shadowMap.type = tier ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .08, 2600), cam = new Cam(camera, +store.get('zoom'));
+let ratio = Math.min(devicePixelRatio || 1, tier ? 2 : 1.6), W = 0, H = 0;
+const size = () => { W = innerWidth; H = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+
+// ---- input
+const keys = new Set(), inp = { sx: 0, sy: 0, sprint: false, gas: 0, brake: 0 }; let walk = store.get('pace') === 'walk', moved = false, player, lights = 0, auto = 1;
+const press = (id, v) => $(id).setAttribute('aria-pressed', v), setPace = w => { walk = w; store.set('pace', w ? 'walk' : 'jog'); press('b-walk', w); press('b-jog', !w); }; setPace(walk); $('b-walk').onclick = () => setPace(true); $('b-jog').onclick = () => setPace(false);
+const sprint = v => { inp.sprint = v; press('b-sprint', v); }, view = () => { cam.view ^= 1; press('b-view', !!cam.view); }, sound = () => { audio.on = !audio.on; press('b-sound', audio.on); }, lamp = () => { auto = 0; lights = lights ? 0 : 1; press('b-lights', !!lights); audio.tick(); };
+const KEY = { KeyC: () => setPace(!walk), KeyR: () => spawn(), KeyF: () => panel(), KeyE: () => action(), KeyV: () => player.mode === 'drive' && view(), KeyL: () => player.mode === 'drive' && lamp(), KeyM: sound, KeyH: () => player.mode === 'drive' && audio.horn(1) };
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const on = e.target.closest?.('button,a'); if (/^(Arrow|Space)/.test(e.code) && !on) e.preventDefault(); if (e.repeat) return; audio.start(); if (e.code === 'Space' && on) return; keys.add(e.code); if (player) KEY[e.code]?.(); });
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyH') audio.horn(0); });
+const drop = () => { keys.clear(); inp.sx = inp.sy = inp.gas = inp.brake = 0; stickId = null; ptr.clear(); sprint(false); nub(0, 0); audio.horn(0); }; addEventListener('blur', () => drop()); document.addEventListener('visibilitychange', () => document.hidden && drop());
+const ptr = new Map(); let pinch = 0, stickId = null, org = [0, 0]; const nub = (x, y) => { $('nub').style.transform = `translate(${x}px,${y}px)`; };
+const zoom = k => { const d = player?.mode === 'drive'; cam.zoom(k, d); if (!d) store.set('zoom', cam.dist.toFixed(2)); };
+canvas.addEventListener('pointerdown', e => { audio.start(); canvas.setPointerCapture(e.pointerId); if (e.pointerType === 'touch' && stickId === null && e.clientX < W * .45 && e.clientY > H * .35) { stickId = e.pointerId; org = [e.clientX, e.clientY]; const s = $('stick'); s.style.left = org[0] + 'px'; s.style.top = org[1] + 'px'; s.classList.add('on'); return; } ptr.set(e.pointerId, [e.clientX, e.clientY]); canvas.classList.add('drag'); });
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId === stickId) { let x = e.clientX - org[0], y = e.clientY - org[1]; const l = Math.hypot(x, y), R = 52; if (l > R) { x *= R / l; y *= R / l; } nub(x, y); inp.sx = x / R; inp.sy = -y / R; return; }
+  const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
+  if (ptr.size > 1) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } else cam.orbit(dx, dy, H);
+});
+const up = e => { if (e.pointerId === stickId) { stickId = null; inp.sx = inp.sy = 0; nub(0, 0); $('stick').classList.remove('on'); $('stick').style.left = $('stick').style.top = ''; } ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (!ptr.size) canvas.classList.remove('drag'); }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0012)); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+const tap = (id, f) => { $(id).addEventListener('pointerdown', e => { e.preventDefault(); audio.start(); f(); }); $(id).addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); f(); } }); }; tap('b-sprint', () => sprint(!inp.sprint)); tap('b-act', () => action()); tap('b-view', view); tap('b-lights', lamp); tap('b-sound', sound);
+for (const [id, k] of [['b-gas', 'gas'], ['b-brake', 'brake']]) { const el = $(id), set = v => e => { e.preventDefault(); inp[k] = v; el.classList.toggle('on', !!v); }; el.addEventListener('pointerdown', e => { audio.start(); el.setPointerCapture(e.pointerId); set(1)(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, set(0)); }
+const k = (...c) => c.some(x => keys.has(x)) ? 1 : 0;
+function wish() {
+  let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + inp.sx, y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + inp.sy; const l = Math.hypot(x, y); if (l < .16) { if (inp.sprint && !inp.sx && !inp.sy) sprint(false); return { mag: 0, look: cam.yaw }; }
+  const analog = Math.min(1, l), pace = inp.sprint || k('ShiftLeft', 'ShiftRight') ? PACE.sprint : walk || analog < .62 ? PACE.walk * clamp(analog * 1.7, .62, 1) : PACE.jog; return { mag: analog, dir: wrap(cam.yaw - Math.atan2(x, y)), pace, look: cam.yaw };
+}
+const pedals = () => ({ steer: clamp(k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight') - Math.sign(inp.sx) * Math.abs(inp.sx) ** 1.4, -1, 1), gas: Math.max(k('KeyW', 'ArrowUp'), inp.gas), brake: Math.max(k('KeyS', 'ArrowDown'), inp.brake), hand: k('Space') });
+
+// ---- boot: two packs and three pictures, then the player is in
+let hero, mover, motion, world, contact, frames = 0, last = 0, manual = q.has('step'); const rides = [], stat = { control: 0, sharp: 0, kb: 0, fps: 0 }, START = [-14, 15.9, Math.PI / 2];
+const kb = () => performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((s, r) => s + (r.encodedBodySize || 0), 0) / 1024;
+const spawn = () => { player.act.done = null; player.root(null); player.mode = 'foot'; player.ride = player.auto = null; mover.reset(...START); for (const r of rides) if (r.home) { r.drive.reset(...r.home); r.car.setDoor(0); } cam.yaw = START[2]; cam.pitch = .13; cam.snap(player); mode(); };
+const beam = new THREE.SpotLight(0xfff0d8, 0, 60, .52, .7, 1.1); scene.add(beam, beam.target);
+function garage() { const drive = new Drive(SUV), car = new Car(tier), home = [-9, 13.32, Math.PI / 2], r = { ready: false, drive, car, home, slab: contact.slab(scene, 2.5, 5.7) }; drive.reset(...home); scene.add(car.root); MOVING.add(drive.body); rides.push(r); return r; }
+async function boot() {
+  const wait = [loadHero(), open('assets/motion.bin'), firstTextures()]; world = new World(scene, renderer, tier); core(world); const [pack, mo, tx] = await Promise.all(wait);
+  motion = decodeMotion(mo); hero = new Hero(pack, tx); mover = new Mover(motion, hero.rig); scene.add(hero.root); contact = new Contact(scene); player = new Player(mover, hero); player.motion = motion; player.on = { latch: o => audio.door(o), enter: mode, drive: mode, exit: mode, foot: mode, blocked: () => say('There is something right beside the door. Move the car a little.') }; garage(); spawn(); tick(1 / 60); renderer.render(scene, camera);
+  stat.control = performance.now(); performance.mark('p1-control'); stat.kb = kb(); root.classList.add('ready'); if (!manual) requestAnimationFrame(loop); later().catch(e => console.error(e));
+}
+const rest = () => new Promise(r => setTimeout(r, manual ? 0 : 40));
+async function later() { // detail, one small piece at a time, with play already going
+  const r = rides[0]; await r.car.far(); r.ready = true; for (const _ of dressing(world, tier)) await rest(); await hero.folds(); await rest(); hero.round(); await rest(); if (!q.has('light')) { await r.car.near(); await rest(); await hero.sharp(tier ? 8 : 4); } stat.sharp = performance.now(); performance.mark('p1-detail'); stat.kbAll = kb(); api.detail = true; show();
+}
+// ---- what the action button does here
+let label = '', sayT = 0; const say = t => { $('say').textContent = t; $('say').classList.add('on'); sayT = 3.2; };
+function offer() { if (player.mode === 'drive') return player.stopping ? '' : 'Get out'; if (player.mode !== 'foot' || player.auto) return ''; const r = player.near(rides); return r ? 'Get in' : ''; }
+function action() { if (player.mode === 'drive') { player.exit(); return; } if (player.mode !== 'foot') return; const r = player.near(rides); if (r) { if (player.auto) player.cancel(); else player.approach(r); } }
+function mode() { const m = player.mode; root.classList.toggle('drive', m === 'drive'); drop(); }
+let wasHit = 0, foot = [0, 0];
+function tick(dt, w = wish(), pd = pedals()) {
+  const driving = player.mode === 'drive'; for (const r of rides) { const mine = r === player.ride && driving; r.drive.update(dt, mine ? player.stopping ? { steer: pd.steer, gas: 0, brake: .7, hand: 0, still: 1 } : pd : { steer: 0, gas: 0, brake: 0, hand: 1, still: 1 }); r.drive.lights = mine || r === player.ride ? (auto ? +(world.lit > .35) : lights) : 0; }
+  if ((w.mag || pd.gas) && !moved) { moved = true; root.classList.add('moved'); }
+  player.update(dt, w, pd); for (const r of rides) { r.car.update(r.drive); const d = r.drive; r.slab.position.set(d.x, height(d.x, d.z) + .006, d.z); r.slab.rotation.y = d.yaw; if (r === player.ride) r.car.instruments({ kmh: d.kmh, gear: player.mode === 'drive' ? d.gear < 0 ? 'R' : 'D' : 'P', clock: clock() }); }
+  cam.drag = ptr.size > 0; cam.update(dt, player, k('KeyQ', 'Comma') - k('Period')); const onFoot = player.mode === 'foot'; contact.show(onFoot); for (const r of rides) r.car.mats[2].opacity = r === player.ride && cam.inside ? .1 : .4; if (onFoot) contact.update(mover); world.shadowSize(driving ? 15 : 7.5); const P = { x: player.x, y: player.y, z: player.z }; world.indoors = ROOMS.some(r => P.x > r.x0 - .2 && P.x < r.x1 + .2 && P.z > r.z0 - .3 && P.z < r.z1); animate(world, dt, [P]); world.update(dt, P, camera.position); noise(dt, driving, pd);
+  const t = offer(); if (t !== label) { label = t; $('b-act').hidden = !t; $('b-act').firstChild.textContent = t; } if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); if (driving) { const v = String(Math.round(player.ride.drive.kmh)); if ($('v').textContent !== v) $('v').textContent = v; }
+}
+const clock = () => { const h = world.hour, m = Math.floor(h % 1 * 60); return `${Math.floor(h)}:${String(m).padStart(2, '0')}`; };
+function noise(dt, driving) {
+  const r = player.ride, d = r?.drive; if (d) { const [x, z] = out(d, 0, 2.6), [tx, tz] = out(d, 0, 18); beam.position.set(x, d.y + .95, z); beam.target.position.set(tx, d.y - .2, tz); beam.intensity = d.lights ? 60 : 0; if (d.hit > 1.2 && wasHit < .1) audio.crash(d.hit); wasHit = d.hit; } else beam.intensity = 0;
+  if (player.mode === 'foot') mover.feet.forEach((f, i) => { const on = +f.lock; if (on && !foot[i] && mover.speed > .4) audio.step(clamp(mover.speed / 2.5, .4, 1.6)); foot[i] = on; });
+  audio.update({ rpm: d ? d.rpm : 0, thr: d ? d.thr : 0, v: d ? Math.abs(d.u) : 0, skid: d ? clamp(d.skid || 0, 0, 1) : 0, car: driving, cabin: driving && cam.view, sea: clamp(1 - (player.z + 5) / 40, 0, 1), rain: world.w.rain, city: 1 });
+}
+let acc = 0, slow = 0, cnt = 0;
+function loop(t) {
+  requestAnimationFrame(loop); const raw = last ? (t - last) / 1000 : 1 / 60; last = t; tick(clamp(raw, .001, .1)); renderer.render(scene, camera); frames++;
+  acc += raw; cnt++; if (acc > .5) { stat.fps = cnt / acc; acc = cnt = 0; show(); slow = stat.fps < 45 ? slow + 1 : 0; if (slow > 3 && ratio > .8 && !q.has('q')) { ratio = Math.max(.75, ratio * .85); slow = 0; size(); } }
+}
+// ---- figures anyone can read off on their own phone
+const panel = () => { const p = $('stats'); p.hidden = !p.hidden; $('b-stats').setAttribute('aria-expanded', !p.hidden); show(); }; $('b-stats').onclick = panel; $('b-reset').onclick = () => spawn();
+function show() { if ($('stats').hidden) return; const i = renderer.info.render; $('s-ctl').textContent = (stat.control / 1000).toFixed(2) + ' s'; $('s-kb').textContent = Math.round(stat.kb) + ' KB'; $('s-all').textContent = stat.kbAll ? Math.round(stat.kbAll) + ' KB' : 'arriving'; $('s-fps').textContent = Math.round(stat.fps) + ' fps'; $('s-tri').textContent = Math.round(i.triangles / 1000) + 'k in ' + i.calls + ' draws'; $('s-res').textContent = Math.round(W * ratio) + ' × ' + Math.round(H * ratio); }
+if (q.has('stats')) panel();
+const api = window.__p1 = { stat, cam, camera, scene, renderer, keys, inp, rides, audio, action, spawn, step: (dt, w, p) => { tick(dt, w, p); renderer.render(scene, camera); }, draw: () => renderer.render(scene, camera), sim: (n, w, p) => { for (let i = 0; i < n; i++) tick(1 / 60, w, p); }, get player() { return player; }, get world() { return world; }, get mover() { return mover; }, get hero() { return hero; }, get frames() { return frames; }, collide, detail: false };
+boot().catch(e => { console.error(e); $('fail').hidden = false; });

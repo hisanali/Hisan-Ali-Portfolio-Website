@@ -104,7 +104,7 @@ export class Hero {
   pose(mv, motion, dt) {
     if (!this.map) this.map = mv.B.map(b => this.bones[this.at[b]]);
     for (let i = 0; i < mv.n; i++) this.map[i].quaternion.fromArray(mv.lq[i]); this.map[0].position.fromArray(mv.wp[0]);
-    const v = mv.speed, a = v < .2 ? 0 : v < 1.4 ? v / 1.4 : 1 + Math.min(1, (v - 1.4) / 1.4); this.grip = this.grip === undefined ? a : this.grip + (a - this.grip) * (1 - Math.exp(-dt * 5)); const lo = Math.min(1, Math.floor(this.grip)), t = this.grip - lo;
+    const v = mv.speed, a = mv.grip !== undefined ? Math.max(0, Math.min(2, mv.grip)) : v < .2 ? 0 : v < 1.4 ? v / 1.4 : 1 + Math.min(1, (v - 1.4) / 1.4); this.grip = this.grip === undefined ? a : this.grip + (a - this.grip) * (1 - Math.exp(-dt * 5)); const lo = Math.min(1, Math.floor(this.grip)), t = this.grip - lo;
     motion.fingers.forEach((n, i) => { const b = this.bones[this.at[n]]; b.quaternion.fromArray(motion.hands[lo][i]).slerp(this.q.fromArray(motion.hands[lo + 1][i]), t); });
     if ((this.blink -= dt) < -.18) this.blink = 1.2 + Math.random() * 3.8; const s = -this.blink, lid = s < 0 ? 0 : s < .06 ? s / .06 : 1 - (s - .06) / .12;
     if ((this.eyeT -= dt) < 0) { this.eyeT = .5 + Math.random() * 2.2; this.eye[2] = (Math.random() - .5) * .30; this.eye[3] = (Math.random() - .5) * .10; } for (let i = 0; i < 2; i++) this.eye[i] += (this.eye[i + 2] - this.eye[i]) * (1 - Math.exp(-dt * 30));

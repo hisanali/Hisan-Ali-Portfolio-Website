@@ -1,0 +1,43 @@
+// Gathers thousands of small faces into a few meshes. Everything goes through one placement matrix, so a building can face any way.
+import * as THREE from 'three';
+const V = THREE.Vector3, N0 = new V(), C0 = new THREE.Color(), T0 = new V(), A0 = new V(), B0 = new V();
+export { rng } from './build-rng.js';
+export const place = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), ry), Array.isArray(s) ? new V(...s) : new V(s, s, s));
+const QUAD = [[0, 0], [1, 0], [1, 1], [0, 1]];
+export class Build {
+  constructor() { this.b = {}; this.M = null; this.R = null; }
+  /** draw everything from here on in this frame; null for world space */
+  at(m) { this.M = m; this.R = m ? new THREE.Matrix3().getNormalMatrix(m) : null; return this; }
+  bin(m) { return this.b[m] ||= { p: [], n: [], u: [], c: [], i: [] }; }
+  /** corners as plain [x,y,z], anticlockwise from the front */
+  quad(m, a, b, c, d, col = 0xffffff, uv) {
+    const B = this.bin(m), k = B.p.length / 3, P = [a, b, c, d]; N0.crossVectors(A0.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), B0.set(d[0] - a[0], d[1] - a[1], d[2] - a[2])).normalize(); C0.set(col); const ax = Math.abs(N0.x), ay = Math.abs(N0.y);
+    const n = this.R ? T0.copy(N0).applyMatrix3(this.R).normalize() : N0, nx = n.x, ny = n.y, nz = n.z; for (let i = 0; i < 4; i++) { const v = P[i]; if (uv) B.u.push(...(uv === 1 ? QUAD : uv)[i]); else if (ay > .7) B.u.push(v[0], -v[2]); else if (ax > .7) B.u.push(v[2], v[1]); else B.u.push(v[0], v[1]); if (this.M) { A0.set(v[0], v[1], v[2]).applyMatrix4(this.M); B.p.push(A0.x, A0.y, A0.z); } else B.p.push(v[0], v[1], v[2]); B.n.push(nx, ny, nz); B.c.push(C0.r, C0.g, C0.b); }
+    B.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  /** skip: letters of faces nobody can see: t b n(-z) s(+z) e(+x) w(-x) */
+  box(m, x0, x1, y0, y1, z0, z1, col, skip = '') {
+    const q = (s, a, b, c, d) => { if (!skip.includes(s)) this.quad(m, a, b, c, d, col); };
+    q('t', [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); q('b', [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); q('s', [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); q('n', [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); q('e', [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); q('w', [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+  }
+  flat(m, x0, x1, z0, z1, y, col, uv) { this.quad(m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, uv); }
+  /** a face looking towards -z */
+  face(m, x0, x1, y0, y1, z, col, uv) { this.quad(m, [x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], col, uv); }
+  geo(m, g, col = 0xffffff, mat) {
+    if (mat) g.applyMatrix4(mat); if (this.M) g.applyMatrix4(this.M); const B = this.bin(m), k = B.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; C0.set(col);
+    for (let i = 0; i < P.count; i++) { B.p.push(P.getX(i), P.getY(i), P.getZ(i)); B.n.push(N.getX(i), N.getY(i), N.getZ(i)); B.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); B.c.push(C0.r, C0.g, C0.b); } if (g.index) for (const i of g.index.array) B.i.push(k + i); else for (let i = 0; i < P.count; i++) B.i.push(k + i);
+  }
+  cyl(m, x, y, z, r0, r1, h, n, col) { this.geo(m, new THREE.CylinderGeometry(r1, r0, h, n, 1), col, place(x, y + h / 2, z)); }
+  /** one mesh per material, cut into pieces `cell` metres long so what is behind you costs nothing */
+  done(parent, mats, { cast = true, cell = 0 } = {}) {
+    const made = []; for (const [m, B] of Object.entries(this.b)) {
+      const bins = new Map(); if (cell) for (let t = 0; t < B.i.length; t += 3) { const v = B.i[t] * 3, k = Math.floor(B.p[v] / cell) * 1000 + Math.floor(B.p[v + 2] / cell); let q = bins.get(k); if (!q) bins.set(k, q = []); q.push(B.i[t], B.i[t + 1], B.i[t + 2]); } else bins.set(0, B.i);
+      for (const ix of bins.values()) {
+        const g = new THREE.BufferGeometry(); let p = B.p, n = B.n, u = B.u, c = B.c, id = ix; if (bins.size > 1) { const map = new Map(); p = []; n = []; u = []; c = []; id = ix.map(v => { let k = map.get(v); if (k === undefined) { k = map.size; map.set(v, k); p.push(B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]); n.push(B.n[v * 3], B.n[v * 3 + 1], B.n[v * 3 + 2]); u.push(B.u[v * 2], B.u[v * 2 + 1]); c.push(B.c[v * 3], B.c[v * 3 + 1], B.c[v * 3 + 2]); } return k; }); }
+        const cnt = p.length / 3, nn = new Int8Array(cnt * 3), cc = new Uint8Array(cnt * 3); for (let i = 0; i < cnt * 3; i++) { nn[i] = Math.round(n[i] * 127); cc[i] = Math.round(Math.sqrt(Math.min(1, c[i])) * 255); } // colour kept as a square root, undone in the shader
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3, true)); g.setIndex(id);
+        const o = new THREE.Mesh(g, mats[m]); o.receiveShadow = true; o.castShadow = cast && !mats[m].userData.noCast; o.matrixAutoUpdate = false; parent.add(o); made.push(o);
+      }
+    } this.b = {}; return made;
+  }
+}

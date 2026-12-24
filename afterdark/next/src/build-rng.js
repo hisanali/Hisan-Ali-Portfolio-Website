@@ -1,0 +1,1 @@
+export const rng = s => { s = (s * 7919 + 13) % 2147483647 || 1; const f = () => (s = s * 16807 % 2147483647) / 2147483647; f(); f(); f.pick = a => a[Math.floor(f() * a.length)]; f.r = (a, b) => a + f() * (b - a); return f; };

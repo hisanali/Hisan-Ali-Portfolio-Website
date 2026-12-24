@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const [base = 'http://localhost:8124', runs = 1] = process.argv.slice(2);
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const NET = { open: null, '4g': { offline: false, latency: 60, downloadThroughput: 9e6 / 8, uploadThroughput: 3e6 / 8 } };
-const G = { afterdark: { path: '/afterdark/phase-01/?q=low', on: () => window.__p1?.stat.control > 0 }, lantern: { path: '/lantern-quarter/?dev&q=low', on: () => document.body?.dataset.mode === 'play' } };
+const G = { afterdark: { path: '/afterdark/next/?q=low', on: () => window.__p1?.stat.control > 0 }, lantern: { path: '/lantern-quarter/?dev&q=low', on: () => document.body?.dataset.mode === 'play' } };
 async function go(name, net, screen, play) {
   const g = G[name], b = await chromium.launch({ args }), c = await b.newContext({ viewport: screen }), p = await c.newPage(), s = await c.newCDPSession(p); let bytes = 0, reqs = 0;
   await s.send('Network.enable'); await s.send('Network.setCacheDisabled', { cacheDisabled: true }); if (NET[net]) await s.send('Network.emulateNetworkConditions', NET[net]);

@@ -1,6 +1,6 @@
-// node afterdark/phase-01/tests/browser.cjs [base url]   Needs playwright and a server on the repository root.
+// node afterdark/next/tests/browser.cjs [base url]   Needs playwright and a server on the repository root.
 const { chromium, devices } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs');
-const URL0 = (process.argv[2] || 'http://localhost:8123') + '/afterdark/phase-01/', OUT = process.env.OUT;
+const URL0 = (process.argv[2] || 'http://localhost:8123') + '/afterdark/next/', OUT = process.env.OUT;
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const saves = { 'afterdark:save': '{"cash":4200,"garage":["a","b"]}', 'afterdark:gfx': 'high', 'afterdark:sound': '0', 'afterdark:kind': 'suv', 'afterdark:booting': '0' };
 const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -10,7 +10,7 @@ async function one(b, name, o) {
   const c = await b.newContext(o), p = await c.newPage(), bad = [], phone = !!o.hasTouch;
   p.on('pageerror', e => bad.push(e.message)); p.on('console', m => m.type() === 'error' && bad.push(m.text())); p.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url()));
   await c.addInitScript(s => { if (!sessionStorage.seeded) { for (const k in s) localStorage.setItem(k, s[k]); sessionStorage.seeded = 1; } }, saves);
-  await p.goto(URL0 + '?q=low&step&light'); await p.waitForFunction(() => window.__p1?.stat.control, null, { timeout: 50000 });
+  await p.goto(URL0 + '?q=low&step&light'); await p.waitForFunction(() => window.__p1?.stat.control && __p1.rides[0].ready, null, { timeout: 50000 });
   const go = n => p.evaluate(n => { __p1.sim(n); __p1.draw(); const m = __p1.mover; return { x: m.x, z: m.z, v: m.speed, yaw: __p1.cam.yaw, d: __p1.cam.dist }; }, n);
   // layout: everything on screen, nothing on top of anything else, thumb-sized buttons
   const box = {}; for (const id of ['#top', '#tools', '#b-reset', '#b-stats', '#hint', ...(phone ? ['#stick', '#b-sprint'] : ['#pace', '#b-walk', '#b-jog'])]) { const l = p.locator(id); assert.ok(await l.isVisible(), id + ' visible'); box[id] = await l.boundingBox(); }
@@ -28,8 +28,16 @@ async function one(b, name, o) {
     await T('touchStart', [sx, sy - 60, 1], [rx, ry, 2]); await T('touchMove', [sx, sy - 60, 1], [rx - 70, ry, 2]); r.both = await go(4); assert.ok(Math.abs(r.both.yaw - r.jog.yaw) > .1 && r.both.v > 2, `second thumb looks while the first moves: ${JSON.stringify([r.jog, r.both])}`); await T('touchEnd'); r.stop = await go(90); assert.ok(r.stop.v < .02, 'lifting stops');
     await p.locator('#b-sprint').tap(); assert.equal(await p.locator('#b-sprint').getAttribute('aria-pressed'), 'true');
   }
+  // the car: walk up, get in, drive off, stop, get out, all through real keys or touches
+  const car = n => p.evaluate(n => { __p1.sim(n); __p1.draw(); const d = __p1.rides[0].drive; return { mode: __p1.player.mode, v: d.kmh, x: d.x, z: d.z, yaw: d.yaw, act: !document.getElementById('b-act').hidden }; }, n);
+  await p.evaluate(() => __p1.spawn()); let q = await car(2); assert.ok(q.act, 'offered the car'); const act = () => phone ? p.locator('#b-act').tap() : p.keyboard.press('KeyE'), wait = async (m, k = 14) => { for (let i = 0; i < k; i++) { q = await car(60); if (q.mode === m) return; } assert.fail(`waited for ${m}, still ${q.mode}`); };
+  await act(); await wait('drive'); if (phone) for (const id of ['#pedals', '#speed', '#cartools', '#b-act']) { const l = await p.locator(id).boundingBox(); assert.ok(l && l.x >= 0 && l.x + l.width <= W + .5 && l.y >= 0 && l.y + l.height <= H + .5, id + ' on screen'); box[id] = l; } if (phone) { const D = ['#pedals', '#speed', '#cartools', '#b-act', '#top', '#tools']; D.forEach((a, i) => D.slice(i + 1).forEach(d => assert.ok(!overlap(box[a], box[d]), `${a} clear of ${d} when driving`))); }
+  const from = q; if (!phone) { await p.keyboard.down('KeyW'); await p.keyboard.down('KeyA'); await car(20); await p.keyboard.up('KeyA'); q = await car(70); await p.keyboard.up('KeyW'); }
+  else { const s = await c.newCDPSession(p), T = (type, ...t) => s.send('Input.dispatchTouchEvent', { type, touchPoints: t.map(([x, y, id]) => ({ x, y, id })) }), g = await p.locator('#b-gas').boundingBox(), P = [g.x + g.width / 2, g.y + g.height / 2, 5], sx = Math.round(W * .2), sy = Math.round(H * .72); await T('touchStart', P); await T('touchStart', P, [sx, sy, 6]); await T('touchMove', P, [sx - 52, sy, 6]); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); q = await car(20); await T('touchMove', P, [sx, sy, 6]); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); q = await car(70); await T('touchEnd'); }
+  assert.ok(q.v > 12 && q.x > from.x + 3 && q.z < from.z - .1, 'drives off and steers left ' + JSON.stringify(q)); r.drive = { v: q.v }; if (OUT) await p.screenshot({ path: `${OUT}/${name}-drive.png` });
+  await act(); await wait('foot'); assert.ok(q.v < .5, 'car stays put'); const out = await p.evaluate(() => { const m = __p1.mover, d = __p1.rides[0].drive; return Math.hypot(m.x - d.x, m.z - d.z); }); assert.ok(out > 1.2 && out < 2, 'standing beside the door');
   await p.locator('#b-stats').click(); const f = await p.locator('#stats').boundingBox(); assert.ok(f.x >= 0 && f.x + f.width <= W + .5 && f.y + f.height <= H + .5, 'figures panel fits'); if (OUT) await p.screenshot({ path: `${OUT}/${name}-play.png` });
   const kept = await p.evaluate(() => ({ ...localStorage })); for (const k in saves) assert.equal(kept[k], saves[k], k + ' untouched'); assert.deepEqual(Object.keys(kept).filter(k => !(k in saves) && !k.startsWith('afterdark:p1:')), [], 'no other keys written');
   assert.deepEqual(bad, []); await c.close(); console.log('ok', name, Object.entries(r).map(([k, v]) => `${k} ${v.v.toFixed(1)}`).join(', '));
 }
-(async () => { const b = await chromium.launch({ args }); let fail = 0; const q = [...L]; await Promise.all([0, 1].map(async () => { for (let j; j = q.shift();) await one(b, ...j).catch(e => { fail++; console.log('FAIL', j[0], e.message.slice(0, 400)); }); })); await b.close(); process.exit(fail ? 1 : 0); })();
+(async () => { const b = await chromium.launch({ args }); let fail = 0; const q = L.filter(([n]) => !process.env.ONLY || process.env.ONLY.split(',').includes(n)); await Promise.all([0, 1].map(async () => { for (let j; j = q.shift();) await one(b, ...j).catch(e => { fail++; console.log('FAIL', j[0], e.message.slice(0, 400)); }); })); await b.close(); process.exit(fail ? 1 : 0); })();
