@@ -17,7 +17,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
-| 9. Traffic on real routes | not started | |
+| 9. Traffic on real routes | done: playable and tested | PHASE9SHA |
 | 10. People with routines | not started | |
 | 11. Skies, weather, light, sound, performance | not started | |
 | 12. Map, guidance, HUD, cameras | not started | |
@@ -26,7 +26,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
 
-**Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 carries on on the development branch.
+**Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
 
 ## Phase 1
 
@@ -304,8 +304,34 @@ the sheet under several roofs that hid rooms from the overhead camera; the airpo
 - The cargo ship stays moored; it does not sail in and out.
 - The overview from out at sea reaches about 420 draw calls and 860k triangles at desktop size (Phase 11).
 
+## Phase 9
+
+Everybody on the road is going somewhere. Buses keep to their lines, taxis wait at ranks, drivers park and walk off, and Valley Rescue answers calls.
+
+- [x] **Traffic with destinations.** Each driver has a place to go and picks the road there. Junctions let one movement through at a time, drivers ease off for bends and corners, and nobody turns round in the road
+- [x] **Two bus lines you can ride.** Line 1 "Coast & Airport", three open-topped buses and 12 stops; line 2 "Village & Town", two buses and 8 stops. Shelters at 19 stops, boards that count down to the next bus, and a seat on the top deck
+- [x] **Taxis.** One at each of six ranks. Get in, choose a place on the map, and watch the city go by; or hop out early
+- [x] **Five car parks.** Drivers signal, turn in, find a bay, back out again later, and walk to and from the pavement. The way in and out keeps the road clear, and a blue P marks each on the map
+- [x] **Valley Rescue** on Port Road: a fire engine, an ambulance and a patrol car. They answer calls about the city, drivers draw in to the kerb for them, and they come home and back into their bays
+- [x] Passing: round a bus at its stop, a taxi at the kerb or anything left in the lane, once the other side is clear, with room kept for coming back in
+- [x] Nothing pops in or out where it can be seen
+
+**How it was checked** (`npm run test:valley`, new `transit`, `carparks` and `rescue` parts; `traffic` and `jams` now run the whole city at once): bus rides stop to stop, taxi rides with a change of mind,
+every car park used and left, every rescue vehicle out and home, and a call every 25 seconds without anybody being shut in. Twelve minutes of all traffic watched frame by frame for overlaps, kerbs and jumps,
+then twelve minutes beside each of seven shops that take vehicles, with the roads full.
+
+**Found and fixed on the way:** your own car started the game parked across a car park's entrance, and the first driver to turn in shut the bridge junction behind them; it now starts clear of every entrance, and drivers who find
+one blocked give up and drive on. Reserved ways out of the car parks were being cancelled by the shops. A taxi at the kerb was never overtaken. An overtaking car could meet another nose to nose on the bridge.
+Two rescue vehicles met on the forecourt. A call that had pulled out past a queue could face somebody turning into the same road.
+
+**Known limits, and where they are dealt with**
+- Drivers and passengers are shown at stops and car parks only; people with a whole day of their own come in Phase 10.
+- A car that has been stuck for 45 seconds where nobody can see it is moved along quietly.
+- Horns, sirens and engines have not been judged by ear.
+- Cars far away are plain shapes in the right colours.
+
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
-`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),
 `home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.

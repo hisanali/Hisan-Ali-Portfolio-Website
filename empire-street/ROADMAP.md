@@ -449,7 +449,8 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 6 (done): the broad beach, the Long Pier, Lantern Marina and its lighthouse, the coast road, and swimming in the sea.
 - Phase 7 (done): the mountain road, waterfalls, forest trails, Lantern Glade, the hillside village and the summit view over the real city.
 - Phase 8 (done): the airport and its holidays, a railway with two stations, Harbour Wharf with its crane and lorries, a warehouse, a timber yard and workshops.
-- Phases 9 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 9 (done): traffic with destinations, two bus lines and six taxi ranks you can ride from, five car parks, and Valley Rescue with its fire engine, ambulance and patrol car.
+- Phases 10 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
 ## Platform and polish backlog
 

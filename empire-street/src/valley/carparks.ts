@@ -41,8 +41,9 @@ export class CarParks {
     private others: (x: number, z: number, r: number) => Solid[], private ground: (x: number, z: number) => number, private running: boolean) {
     this.yards = parks.map((park, n) => {
       const bays: Bay[] = park.bays.map((_, index) => ({ index, rest: 0 })), yard = { park, bays };
-      for (const [i, b] of bays.entries()) if ((i * 2 + n) % 3 !== 1) {
-        const e = park.edge!, car = traffic.make((i + n) % 5 === 4 ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, (i + n) % 5 === 4 ? 2.2 : 1.86), p = park.place.toWorld({ x: park.bays[i], z: park.deep });
+      const full = (i: number) => i < bays.length && (i * 2 + n) % 3 !== 1;
+      for (const [i, b] of bays.entries()) if (full(i)) {
+        const e = park.edge!, long = (i + n) % 5 === 4 && !full(i + 1), car = traffic.make(long ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, long ? 2.2 : 1.86), p = park.place.toWorld({ x: park.bays[i], z: park.deep });
         car.off = true; car.v = 0; b.car = car; b.owner = randomLook(); b.rest = 14 + Math.random() * 90; traffic.park(car); traffic.pose(car, p.x, p.z, park.place.turn + Math.PI, 0);
       }
       return yard;
@@ -53,6 +54,9 @@ export class CarParks {
   private free(y: Yard, car?: Car) {
     return y.bays.filter(b => {
       if (b.car || (b.due && b.due !== car)) return false;
+      // A pickup needs the bay on its open side empty to swing round in.
+      const after = y.bays[b.index + 1], before = y.bays[b.index - 1], long = (c?: Car) => !!c && c.length > 2;
+      if ((long(car) && after && (after.car || after.due)) || long(before?.car) || long(before?.due)) return false;
       const c = y.park.place.toWorld({ x: y.park.bays[b.index], z: y.park.deep }), box = solid(c.x, c.z, 1.1, 2.3, y.park.place.turn);
       return !this.others(c.x, c.z, 6).some(o => overlap(o, box)) && !(Math.hypot(this.player.x - c.x, this.player.z - c.z) < 2.6);
     });
@@ -60,18 +64,24 @@ export class CarParks {
   /** A car on the road would like to park. */
   private reserve(car: Car): Errand | undefined {
     if (this.yards.reduce((n, y) => n + y.bays.filter(b => b.due).length, 0) >= 5) return undefined;
-    const open = this.yards.filter(y => y !== this.last.get(car) && y.bays.filter(b => b.due).length < 2 && this.free(y).length > 1), y = open[Math.floor(Math.random() * open.length)];
+    const open = this.yards.filter(y => y !== this.last.get(car) && y.bays.filter(b => b.due).length < 2 && this.free(y, car).length > 1), y = open[Math.floor(Math.random() * open.length)];
     if (!y) return undefined;
-    const { park } = y, bay = this.free(y)[0]; bay.due = car;
+    const { park } = y, bay = this.free(y, car)[0]; bay.due = car;
     return {
       key: park.id, edge: park.edge!, dir: park.dir, gate: () => park.gateIn, kind: 'car',
-      ready: () => { const at = this.free(y, car), ok = !y.mover && !this.afoot(y) && at.length > 0; for (const b of y.bays) if (b.due === car) b.due = undefined; if (ok) at[Math.floor(at.length / 2)].due = car; return ok; },
+      ready: () => { const at = this.free(y, car), ok = !y.mover && !this.afoot(y) && at.length > 0 && this.open(y); for (const b of y.bays) if (b.due === car) b.due = undefined; if (ok) at[Math.floor(at.length / 2)].due = car; return ok; },
       arrive: () => {
         const b = y.bays.find(o => o.due === car)!, track = new Track([...park.way.in.slice(0, -1), ...park.into(b.index)].map(p => park.place.toWorld(p))), a = track.point(0);
         b.due = undefined; b.car = car; b.owner = randomLook(); car.off = false; car.goal = undefined; car.shift = 0;
         this.traffic.park(car); y.mover = { bay: b, car, way: 'in', track, s: 0, v: car.v, stop: track.long, stuck: 0, off: { x: car.x - a.x, z: car.z - a.z } };
       },
     };
+  }
+  /** Nothing left standing across the way in. */
+  private open(y: Yard) {
+    const track = new Track(y.park.way.in.map(p => y.park.place.toWorld(p)));
+    for (let s = 1; s < track.long; s += 1.2) { const q = track.point(s), me = solid(q.x, q.z, 1.08, 0.7, track.heading(s)); if (this.others(q.x, q.z, 5).some(o => overlap(o, me))) return false; }
+    return true;
   }
   /** Somebody is walking between the cars. */
   private afoot(y: Yard) { return y.bays.some(b => b.walk && this.inside(y, b.walk)); }
@@ -107,6 +117,11 @@ export class CarParks {
       m.v = Math.max(0, m.v - 9 * dt); m.stuck += dt; car.brake = true;
       // Someone in the way before it is out on the road: let the traffic go by meanwhile.
       if (m.way === 'pull' && m.stuck > 2.5 && park.place.toLocal(car).z < park.setback + 0.7) { this.merge.release(car.mesh!); m.way = 'merge'; m.stop = m.s; m.stuck = 0; m.v = car.v = 0; return; }
+      // The way in is shut after all: give the bay up and drive on.
+      if (m.way === 'in' && m.stuck > 5 && park.place.toLocal(car).z > park.setback + 1.6) {
+        this.traffic.unpark(car); bay.car = undefined; y.mover = undefined; this.last.set(car, y); car.goal = undefined;
+        this.traffic.enter(car, e, park.dir, park.along(park.place.toLocal(car).x) + park.dir * 0.4, car.x, car.z, car.rot, 0.5); return;
+      }
       if (m.stuck > 40 && this.traffic.hidden(car.x, car.z)) { m.s = m.stop - 0.04; m.stuck = 0; }
       if (m.v < 0.3) { m.v = car.v = 0; return; }
     } else { m.stuck = 0; const k = want - m.v; car.brake = k < -0.3; m.v += Math.max(-4 * dt, Math.min(1.7 * dt, k)); }

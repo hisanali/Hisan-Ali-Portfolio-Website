@@ -170,6 +170,12 @@ export class PlayerCar {
   /** The nearest kerbside space with room for the car, facing the way traffic runs. */
   space(x: number, z: number, others: Solid[]) {
     let best: { x: number; z: number; rot: number } | undefined, close = Infinity;
+    // Not across the way in or out of a car park or a yard.
+    const drives = [...this.terrain.lots.all, ...this.terrain.lots.parks, this.terrain.lots.rescue].filter(l => l.kind !== 'walk');
+    const across = (x: number, z: number) => drives.some(l => {
+      if (Math.abs(l.x - x) > 32 || Math.abs(l.z - z) > 32) return false;
+      const q = l.place.toLocal({ x, z }); return Math.abs(q.z - l.setback) < 7.5 && l.openings().some(([a, b]) => q.x > a - 2.6 && q.x < b + 2.6);
+    });
     for (const e of this.net.edges) {
       if (e.foot) continue;
       for (let s = e.t0 + 5; s < e.t1 - 5; s += 3) {
@@ -178,7 +184,7 @@ export class PlayerCar {
         if (Math.hypot(mid.x - x, mid.z - z) > close + 6) continue;
         for (const way of [1, -1]) {
           const f = this.net.frame(e, s, -way * (e.hw - CAR.width - 0.06)), rot = Math.atan2(f.tx * way, f.tz * way), d = Math.hypot(f.x - x, f.z - z) * (e.kind === 'avenue' ? 0.8 : 1);
-          if (d < close && this.fits(f.x, f.z, rot, others)) { close = d; best = { x: f.x, z: f.z, rot }; }
+          if (d < close && !across(f.x, f.z) && this.fits(f.x, f.z, rot, others)) { close = d; best = { x: f.x, z: f.z, rot }; }
         }
       }
     }

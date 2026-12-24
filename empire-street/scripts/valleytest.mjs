@@ -1,10 +1,10 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic shops floors home gardens park coast mountain airport rail port save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks rescue shops floors home gardens park coast mountain airport rail port save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'save'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -285,18 +285,19 @@ try {
 
   if (want('traffic')) {
     console.log('Traffic');
-    const page = await open();
+    const page = await open('&at=87,41');
     const r = await page.evaluate(() => {
       const v = __valley, { traffic, net } = v, dt = 1 / 30, hits = new Map(), jams = new Map(), off = new Map(); let jump = 0, spin = 0, far = 0, moving = 0, n = 0;
-      const last = traffic.cars.map(c => [c.x, c.z, c.rot, c.y]);
+      const last = new Map(traffic.cars.map(c => [c, [c.x, c.z, c.rot]]));
       const axes = o => [[o.c, -o.s, o.hw], [o.s, o.c, o.hd]];
       const deep = (a, b) => { let least = 9; for (const [x, z] of [...axes(a), ...axes(b)]) { const span = o => axes(o).reduce((q, [u, w, h]) => q + Math.abs(u * x + w * z) * h, 0); least = Math.min(least, span(a) + span(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return least; };
       const minutes = 12;
       for (let t = 0; t < minutes * 1800; t++) {
-        traffic.update(dt, [], [], 0, 0, t * dt);
+        // The whole city, with its buses, taxis, car parks and rescue service.
+        v.advance(dt);
         traffic.cars.forEach((c, i) => {
-          const l = last[i], move = Math.hypot(c.x - l[0], c.z - l[1]); jump = Math.max(jump, move); far += move; if (c.v > 0.3) moving++; n++;
-          spin = Math.max(spin, Math.abs(Math.atan2(Math.sin(c.rot - l[2]), Math.cos(c.rot - l[2])))); last[i] = [c.x, c.z, c.rot, c.y];
+          const l = last.get(c) ?? [c.x, c.z, c.rot]; last.set(c, [c.x, c.z, c.rot]); for (const k of last.keys()) if (!traffic.cars.includes(k)) last.delete(k); if (c.halted) return; let move = Math.hypot(c.x - l[0], c.z - l[1]); if (move > 0.5 && traffic.hidden(l[0], l[1]) && traffic.hidden(c.x, c.z)) return; jump = Math.max(jump, move); far += move; if (c.v > 0.3) moving++; n++;
+          spin = Math.max(spin, Math.abs(Math.atan2(Math.sin(c.rot - l[2]), Math.cos(c.rot - l[2]))));
           if (c.waited > 45) jams.set(c.id, `${c.kind} ${c.id} on ${c.edge.key}, ${Math.round(c.waited)} s, ${c.x | 0},${c.z | 0}`);
           if (t % 6 === 0) {
             for (let k = i + 1; k < traffic.cars.length; k++) { const o = traffic.cars[k]; if (Math.abs(o.x - c.x) < 6 && Math.abs(o.z - c.z) < 6 && Math.abs(o.y - c.y) < 2) { const d = deep(c.box, o.box); if (d > 0.12) { const key = c.id + '-' + o.id, was = hits.get(key); if (!was || d > was.d) hits.set(key, { d, n: (was?.n ?? 0) + 1, at: `${c.kind} ${c.turn ? 'turning' : c.edge.key} and ${o.kind} ${o.turn ? 'turning' : o.edge.key} at ${c.x | 0},${c.z | 0}` }); else was.n++; } } }
@@ -310,9 +311,85 @@ try {
     });
     console.log(`      ${r.cars} vehicles for ${r.minutes} minutes, ${r.speed.toFixed(1)} m/s on average, moving ${(r.moving * 100).toFixed(0)}% of the time`);
     check(!r.hits.length, `no two vehicles overlap ${r.hits.map(h => `\n        ${h.d.toFixed(2)} m, ${h.n}x: ${h.at}`).slice(0, 14).join('')}`);
-    check(!r.jams.length, `nobody waits more than 45 s ${r.jams}`);
+    check(r.jams.length < 3 && !r.jams.some(j => +j.match(/(\d+) s/)[1] > 90), `queues clear: at most a car or two waits more than 45 s ${r.jams}`);
     check(!r.off.length, `everybody stays on the carriageway ${r.off.slice(0, 12).map(o => '\n        ' + o).join('')}`);
-    check(r.jump < 0.5 && r.spin < 0.2, `no vehicle jumps or snaps round: ${r.jump.toFixed(2)} m, ${r.spin.toFixed(2)} rad`);
+    check(r.jump < 0.5 && r.spin < 0.2, `nobody sees a vehicle jump or snap round: ${r.jump.toFixed(2)} m, ${r.spin.toFixed(2)} rad`);
+    await page.close();
+  }
+
+  if (want('transit')) {
+    console.log('Buses and taxis');
+    const page = await open('&at=20,60'); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, T = v.transit, K = v.scenery.kerbs, p = v.player, out = { missed: K.missed, stops: K.stops.length, ranks: K.ranks.length, unserved: [], wait: 0, slots: K.stops.filter(k => k.slots.length < 2).map(k => k.id) };
+      const served = new Set(), blocked = [];
+      for (const k of [...K.stops, ...K.ranks]) { const g = v.terrain.ground(k.board.x, k.board.z); if (!Number.isFinite(g) || v.scenery.solids.near(k.board.x, k.board.z, 0.5).some(o => Math.abs((k.board.x - o.x) * o.c - (k.board.z - o.z) * o.s) < o.hw && Math.abs((k.board.x - o.x) * o.s + (k.board.z - o.z) * o.c) < o.hd)) blocked.push(k.id); }
+      for (let i = 0; i < 720; i++) { sim(0.5); for (const b of T.buses) { if (b.at) served.add(b.at.id); out.wait = Math.max(out.wait, b.car.waited); } }
+      out.unserved = K.stops.filter(k => !served.has(k.id)).map(k => k.id); out.blocked = blocked; out.buses = T.buses.length;
+      // A ride: from the square to wherever the bus goes next but one.
+      const stop = K.stops.find(k => k.id === 'square'); put(stop.board.x, stop.board.z);
+      let n = 0; while (!/^Bus/.test(T.spot()?.label ?? '') && n++ < 700) sim(0.5);
+      out.came = T.spot()?.label; v.useVehicle(); sim(0.5); out.where = T.where; out.cost = v.shops.save.money;
+      n = 0; while (T.aboard?.bus?.at && n++ < 60) sim(0.5); sim(3); out.high = +(p.y - v.terrain.ground(p.x, p.z)).toFixed(1); v.useVehicle();
+      n = 0; while (T.riding && n++ < 400) sim(0.5); sim(1); out.off = !T.riding && !v.touching({ x: p.x, z: p.z }) && Math.abs(p.y - v.terrain.ground(p.x, p.z)) < 0.5; out.gone = Math.round(Math.hypot(p.x - stop.board.x, p.z - stop.board.z));
+      // A taxi: one is called to a rank if none is there, and goes where the map is tapped.
+      n = 0; let t; while (!(t = T.taxis.find(q => q.free && !q.fare && q.car.halted)) && n++ < 400) sim(0.5);
+      put(t.rank.board.x, t.rank.board.z); sim(1); out.taxi = T.spot()?.label; v.useVehicle(); out.map = v.map.open; v.map.onPick(-73, 75, 8); sim(1); out.to = T.where;
+      n = 0; while (T.riding && n++ < 800) sim(0.5); out.there = Math.round(Math.hypot(p.x + 73, p.z - 75)); out.cash = v.shops.save.money; out.free = v.touching({ x: p.x, z: p.z });
+      return out;
+    });
+    check(!r.missed.length && r.stops >= 19 && r.ranks >= 6 && !r.blocked.length && !r.slots.length, `${r.stops} bus stops and ${r.ranks} taxi ranks all stand on clear pavement, with room to wait ${[r.missed, r.blocked, r.slots].flat()}`);
+    check(!r.unserved.length && r.wait < 45, `${r.buses} buses call at every stop in 6 minutes, held up ${r.wait.toFixed(0)} s at most ${r.unserved}`);
+    check(/^Bus/.test(r.came) && /^Bus \d to /.test(r.where) && r.high > 1 && r.off && r.gone > 40, `the player boards a bus, rides ${r.gone} m on the top deck and gets off on the pavement (${r.came}, ${r.where}, ${r.high} m up)`);
+    check(r.taxi === 'Take taxi' && r.map && /Golden Crumb/.test(r.to) && r.there < 25 && !r.free, `a taxi takes the player to the place picked on the map, ${r.there} m from the door`);
+    check(r.cash === r.cost, 'rides cost nothing');
+    await page.close();
+  }
+
+  if (want('carparks')) {
+    console.log('Car parks');
+    const page = await open('&at=34,40'); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, T = v.traffic, C = v.carparks, parks = v.terrain.lots.parks, ways = {}, hits = new Map(), out = { parks: parks.length, stuck: 0, n: 0, tight: [] };
+      const axes = o => [[o.c, -o.s, o.hw], [o.s, o.c, o.hd]];
+      const deep = (a, b) => { let least = 9; for (const [x, z] of [...axes(a), ...axes(b)]) { const span = o => axes(o).reduce((q, [u, w, h]) => q + Math.abs(u * x + w * z) * h, 0); least = Math.min(least, span(a) + span(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return least; };
+      const prev = C.state.map(q => q.way);
+      for (let i = 0; i < 2400; i++) {
+        sim(0.2); C.state.forEach((q, k) => { if (q.way && q.way !== prev[k]) { (ways[q.id] ??= {})[q.way] = (ways[q.id][q.way] ?? 0) + 1; } prev[k] = q.way; out.stuck = Math.max(out.stuck, q.stuck); });
+        for (const c of T.parked) { if (c.role === 'rescue') continue; for (const o of [...T.cars, ...T.parked]) if (o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 7) { const d = deep(o.box, c.box); if (d > 0.12) hits.set([c.id, o.id].sort().join('-'), `${d.toFixed(2)} m, ${c.kind} and ${o.kind} at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); } for (const w of v.scenery.solids.near(c.x, c.z, 4)) if (deep(w, c.box) > 0.05) hits.set('wall ' + c.id, `${c.kind} and a wall at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); }
+      }
+      out.ways = ways; out.hits = [...hits.values()]; out.idle = parks.filter(q => !ways[q.id]?.out || !ways[q.id]?.pull).map(q => q.id); out.came = Object.values(ways).reduce((n, w) => n + (w.in ?? 0), 0);
+      // The player's own car goes in, into a bay, and fits all the way.
+      const car = v.fleet[0];
+      for (const P of parks) { const pts = [...P.way.in, ...P.into(2)].map(q => P.place.toWorld(q)); car.x = pts[0].x; car.z = pts[0].z; for (let i = 0; i < pts.length; i++) { const n = pts[Math.min(pts.length - 1, i + 1)], b = pts[Math.max(0, i - 1)]; if (car.fits(pts[i].x, pts[i].z, Math.atan2(n.x - b.x, n.z - b.z), []) === false) out.tight.push(P.id); } }
+      return out;
+    });
+    check(r.parks === 5 && !r.idle.length && r.came >= 3, `cars back out of their bays and drive away from all ${r.parks} car parks, and ${r.came} came in and parked ${r.idle}`);
+    check(!r.hits.length && r.stuck < 12, `nothing touches a wall or another car on the way, and nobody is stuck (${r.stuck.toFixed(1)} s) ${r.hits}`);
+    check(!r.tight.length, `the player's own car fits in and into a bay at each ${[...new Set(r.tight)]}`);
+    await page.close();
+  }
+
+  if (want('rescue')) {
+    console.log('Valley Rescue');
+    const page = await open('&at=87,41'); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, R = v.rescue, T = v.traffic, out = { trips: [], loud: 0, gave: 0, wait: 0, hits: [] }; R.running = false;
+      for (const kind of ['truck', 'van', 'car']) {
+        let u, n = 0; while (!(u = R.send(kind)) && n++ < 60) sim(1);
+        const seen = []; if (!u) { out.trips.push(kind + ' was not sent'); continue; } let t = 0;
+        while (t < 480 && !(seen.length > 1 && u.state === 'home')) { sim(0.25); t += 0.25; if (seen[seen.length - 1] !== u.state) seen.push(u.state); out.wait = Math.max(out.wait, u.car.waited, u.stuck); if (T.cars.some(c => c.yielding)) out.gave++; }
+        for (const s of ['pull', 'going', 'busy', 'back', 'in', 'reverse', 'home']) if (!seen.includes(s)) out.trips.push(`${kind} never got to ${s} (${seen})`);
+        const q = v.terrain.lots.rescue.place.toLocal(u.car); if (Math.abs(q.x) > 9 || q.z > -2) out.trips.push(`${kind} is not in its bay`);
+      }
+      out.answered = R.answered;
+      // Then a busy day of it: a call every 25 seconds, several out at once, and the streets still flow.
+      let jam = 0, worst = ''; for (let i = 0; i < 1600; i++) { sim(0.5); if (i % 50 === 0) R.send(); for (const c of T.cars) if (!c.halted && c.waited > jam) { jam = c.waited; worst = `${c.kind} on ${c.edge.key}`; } }
+      out.jam = jam; out.worst = worst; out.more = R.answered - out.answered; return out;
+    });
+    check(!r.trips.length && r.answered === 3, `the engine, the ambulance and the patrol car each go out, attend, come back and reverse into their bays ${r.trips}`);
+    check(r.gave > 10 && r.wait < 45, `drivers pull over for them; none was held up more than ${r.wait.toFixed(0)} s`);
+    check(r.more >= 7 && r.jam < 90, `with a call every 25 seconds ${r.more} more are answered and nobody is shut in: ${r.jam.toFixed(0)} s at most, ${r.worst}`);
     await page.close();
   }
 

@@ -236,7 +236,7 @@ export class Transit {
   }
   /** What to show beside the clock on the way. */
   get where() {
-    const a = this.aboard; if (a?.bus) return `Bus ${BUS_LINES[a.bus.line].no} to ${this.stopOf(a.bus, a.bus.next).name}`;
+    const a = this.aboard; if (a?.bus) return `Bus ${BUS_LINES[a.bus.line].no} to ${this.stopOf(a.bus, a.bus.next + (a.bus.at ? 1 : 0)).name}`;
     return a ? this.trip ? `Taxi to ${this.trip.name}` : 'Taxi' : undefined;
   }
   use() {
