@@ -37,7 +37,7 @@ export class Ferryman {
 
   /** Back to the quay, sitting, both lines fast. */
   reset() {
-    const p = this.p, S = this.S; for (const t of S.things) this.scene.remove(t); S.things = []; S.puff = S.wis = 0; this.called = false; this.path = null; this.speed = this.rate = 0; this.low = 0; this.wantLow = 0; this.pipeIn = this.pipe = this.smoke = null; this.easy = false; this.G = null; this.slide = null; p.slow = 0; p.squat.y = 0; p.v = p.tr = 0; p.clip = null; p.act = 'sit'; p.feet.reset(); p.gape = 0; this.oar = 0;
+    const p = this.p, S = this.S; for (const t of S.things) this.scene.remove(t); S.things = []; S.puff = S.wis = 0; this.called = false; this.path = null; this.speed = this.rate = this.waited = 0; this.low = 0; this.wantLow = 0; this.pipeIn = this.pipe = this.smoke = null; this.easy = false; this.G = null; this.slide = null; p.slow = 0; p.squat.y = 0; p.v = p.tr = 0; p.clip = null; p.act = 'sit'; p.feet.reset(); p.gape = 0; this.oar = 0;
     Object.assign(this.at, { boat: false, x: SEAT[0], z: SEAT[1], y: -0.30, yaw: 0 }); this.ropes.forEach((r, i) => { this.post(i); r.on = true; r.k = 1; r.n = TURNS; r.lock = 1; r.loops = 0; r.hand = r.pull = r.coil.at = null; r.C.copy(this.f.boats.end(this.f.o, LINES[i].cleat, a)); r.settle(); });
     this.A = new Act(p, new THREE.Matrix4(), A => this.life(A)); S.A = S.act = this.A; this.A.after = dt => this.after(dt); this.place(0);
   }
@@ -51,7 +51,7 @@ export class Ferryman {
     if (G && dt) {
       const t = G.pts[0], last = G.pts.length === 1; if (t.boat !== undefined && t.boat !== A.boat) this.frame(t.boat); const dx = t.x - A.x, dz = t.z - A.z, d = Math.hypot(dx, dz), side = G.side || last && d < 0.10, face = side ? (last && G.yaw !== undefined ? G.yaw : A.yaw) : Math.atan2(dx, dz), w = wrap(face - A.yaw);
       this.rate = damp(this.rate, clamp(w * 5, -3.0, 3.0), 9, dt); if (Math.abs(w) > 0.004) { tr = Math.abs(this.rate * dt) > Math.abs(w) ? w : this.rate * dt; A.yaw = wrap(A.yaw + tr); }
-      const pl = this.player, near = pl && !f.on && this.ahead(pl); let to = Math.abs(w) > 0.7 && !side || near ? 0 : last ? Math.min(G.v, 0.20 + d * 1.9) : G.v; this.speed = damp(this.speed, to, 6, dt); const k = Math.min(d, this.speed * dt);
+      const pl = this.player, near = pl && (f.on ? A.boat && f.state !== 'board' && f.state !== 'land' && (this.waited || 0) < 1.2 && this.ahead(pl, 0.80, 0.34) : this.ahead(pl)); /* aboard he gives them a moment to stand aside */ this.waited = near ? (this.waited || 0) + dt : Math.max(0, (this.waited || 0) - dt * 0.5); let to = Math.abs(w) > 0.7 && !side || near ? 0 : last ? Math.min(G.v, 0.20 + d * 1.9) : G.v; this.speed = damp(this.speed, to, 6, dt); const k = Math.min(d, this.speed * dt);
       if (d > 1e-6) { A.x += dx / d * k; A.z += dz / d * k; } vel = k / dt; if (!last && d < 0.13) G.pts.shift(); else if (last && d < 0.02 && (G.yaw === undefined || Math.abs(wrap(G.yaw - A.yaw)) < 0.02)) { this.path = null; this.speed = this.rate = 0; }
     }
     if (A.boat) { const w = Math.abs(Math.abs(A.z) - BENCH), y = w < 0.35 ? DECK.sole + 0.09 * (1 - ease(w / 0.35)) : f.local(A.x, A.z); /* over a thwart, not up on it */ A.y = dt ? A.y + clamp(damp(A.y, y, 9, dt) - A.y, -1.5 * dt, 1.5 * dt) : y; this.aboard(A.x, A.y, A.z, p.pos); p.yaw = f.yaw + A.yaw; if (move) p.feet.ride(...move); }
@@ -60,7 +60,7 @@ export class Ferryman {
     this.low = damp(this.low, this.wantLow, 4.5, dt); const Z = p.squat; Z.y = this.low * 0.37; Z.z = this.low * 0.19; Z.tip = this.low * 0.50;
     for (let i = 0; i < 2; i++) this.ropes[i].C.copy(f.boats.end(f.o, LINES[i].cleat, a)); this.idle = (this.idle || 0) + dt; if (this.idle > 0.1 && dt) for (const r of this.ropes) r.update(dt);
   }
-  ahead(pl) { const p = this.p, s = Math.sin(p.yaw), k = Math.cos(p.yaw), x = pl.x - p.pos.x, z = pl.z - p.pos.z, d = x * s + z * k; return d > 0.1 && d < 0.95 && Math.abs(x * k - z * s) < 0.42; }
+  ahead(pl, far = 0.95, wide = 0.42) { const p = this.p, s = Math.sin(p.yaw), k = Math.cos(p.yaw), x = pl.x - p.pos.x, z = pl.z - p.pos.z, d = x * s + z * k; return d > 0.1 && d < far && Math.abs(x * k - z * s) < wide; }
   /** After he is posed, with the hands where they really are. */
   after(dt) {
     this.idle = 0; const A = this.A, P = this.pipe, p = this.p; if (P) { if (this.pipeIn) { this.part('Spine2', b, q); P.quaternion.copy(q).multiply(this.pipeIn.q); P.position.copy(this.pipeIn.p).applyQuaternion(q).add(b); } P.visible = p.mesh.visible && p.d < 26; this.smoke?.(dt); }
@@ -75,7 +75,7 @@ export class Ferryman {
   /** Fingers round a rope: palm down, thumb to the inside. */
   grip(w, k = 'R', o) { const s = k === 'R' ? 1 : -1; return hand(this.loc(w), [0.12 * s, -0.50, 0.86], [0.92 * s, 0.36, 0.10], 1.12, 0.0125, o); }
   /** The arms go round the post, not through it. */
-  stop(L, r) { this.A.block = { x: r.post.x, z: r.post.z, r: L.down ? 0.125 : L.r, y: L.top }; }
+  stop(L, r) { this.A.block = { x: r.post.x, z: r.post.z, r: L.down ? 0.125 : L.r, neck: L.down ? 0.088 : L.r, y: L.top }; }
   /** Up and over the head of the post on the outside, with room for the fingers. */
   around(r, o, u, y0, y1) { if (y0 > y1) o.y = y0 + (y1 - y0) * Math.pow(clamp(u, 0, 1), 2.6); else o.y = y1 + (y0 - y1) * Math.pow(1 - clamp(u, 0, 1), 2.6); /* past the head first, and only then down */ const P = r.post, dx = o.x - P.x, dz = o.z - P.z, d = Math.hypot(dx, dz) || 1e-6, k = clamp(u, 0, 1), m = Math.max(r.girth(o.y), r.girth(o.y + 0.03)) + 0.055 + Math.sin(PI * k) * 0.11; if (d < m) { o.x = P.x + dx / d * m; o.z = P.z + dz / d * m; } return o; }
   /** What the left hand does while the right one works the hitch: it holds the line where that comes past him, or steadies the turns on the near side of the pile. */
@@ -101,9 +101,9 @@ export class Ferryman {
     this.noise('slide', 0.16, 1.1); yield { d: TURNS * 0.95, R: () => ring(r.n), ramp: 0.12, run: (t, dt, u) => { r.n = TURNS * (1 - (u + ease(u)) / 2); }, end: () => { r.n = 0; } };
     o.len[L.cleat] = 1e3; yield { d: 0.45, R: hand([-0.04, 1.02, 0.36], [0.35, -0.2, 0.92], [0.80, 0.55, -0.1], 1.12), L: hand([0.09, 1.00, 0.34], [-0.72, -0.12, 0.68], [0.58, 0.35, 0.73], 0.35), ramp: 0.45, lean: 0.06, run: (t, dt, u) => { r.k = 1 - u; }, start: () => { this.wantLow = 0; }, ...(L.down ? {} : this.high()) }; r.on = false; r.k = 1; if (!L.down) yield* this.go([CLEAR], -1.0, 0.75, { side: true });
     // hand over hand
-    const hold = hand([0.09, 1.02, 0.33], [-0.72, -0.12, 0.68], [0.58, 0.35, 0.73], 1.05); yield { d: 0.3, L: hold, R: () => { a.copy(A.L.at); const h = this.grip(a); h.at[0] -= 0.055; return h; }, ramp: 0.28, look: null, nod: 0.18 }; r.coil.at = this.held(r); r.hand = null; r.loops = 0.001;
-    const n = Math.max(1, Math.round((r.loose - 0.25) / LOOP)); for (let j = 0; j < n; j++) { const len0 = 0.24; r.pull = null; yield { d: j ? 0.30 : 0.26, R: () => { r.tail(len0, b); return this.grip(b); }, ramp: j ? 0.28 : 0.25, arc: 0 }; r.pull = { p: A.R.at, len: len0, axis: [A.R.dq, 1] }; r.cut(len0);
-      yield { d: 0.40, R: hand([-0.36, 0.88, 0.36], [0.30, -0.35, 0.88], [0.86, 0.42, -0.12], 0.8), ramp: 0.40, arc: 0, run: (t, dt, u) => { r.pull.len = len0 + (LOOP - len0) * ease(u); } }; this.noise('slide', 0.07, 1.6);
+    const hold = hand([0.04, 1.17, 0.38], [-0.72, -0.12, 0.68], [0.58, 0.35, 0.73], 1.05); yield { d: 0.3, L: hold, R: () => { a.copy(A.L.at); const h = this.grip(a); h.at[0] -= 0.055; return h; }, ramp: 0.28, look: null, nod: 0.18 }; r.coil.at = this.held(r); r.hand = null; r.loops = 0.001;
+    const n = Math.max(1, Math.round((r.loose - 0.25) / LOOP)); for (let j = 0; j < n; j++) { const len0 = 0.13; r.pull = null; yield { d: j ? 0.30 : 0.26, R: () => { r.tail(len0, b); return this.grip(b); }, ramp: j ? 0.28 : 0.25, arc: 0 }; r.pull = { p: A.R.at, len: len0, axis: [A.R.dq, 1] }; r.cut(len0);
+      yield { d: 0.40, R: hand([-0.36, 0.90, 0.36], [0.30, -0.35, 0.88], [0.86, 0.42, -0.12], 0.8), ramp: 0.40, arc: 0, run: (t, dt, u) => { r.pull.len = len0 + (LOOP - len0) * ease(u); } }; this.noise('slide', 0.07, 1.6);
       yield { d: 0.38, R: () => { const h = this.grip(A.L.at); h.at[0] -= 0.035; h.at[1] += 0.03; return h; }, ramp: 0.36, arc: 0.3 }; r.pull = null; r.loops = j + 1; }
     yield { d: 0.2, R: null, ramp: 0.5, nod: 0 };
   }

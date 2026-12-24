@@ -38,7 +38,7 @@ function figure(p) {
 /** The solid body of one person, in the pose they are in at the moment. */
 export class Solid {
   constructor(p) {
-    this.p = p; this.F = figure(p); this.sleeve = this.F.sleeve; const R = p.rig; this.t = TRUNK.map(n => R.at[n]); this.B = this.t.map(i => ({ i, q0: new Q().setFromRotationMatrix(R.restW[i]), p0: new V().setFromMatrixPosition(R.restW[i]), T: new Float32Array(12), I: new Float32Array(12) })); this.L = LEGS.map((l, k) => { const i = R.at[l[0]]; return { i, r: new Q().setFromRotationMatrix(R.restW[i]).premultiply(this.F.legs[k].q), q: new Q(), iq: new Q(), o: new V(), F: this.F.legs[k] }; }); this.way = new V(); this.w = new V(); this.mem = { L: { t: -9, g: 0, q: new Q() }, R: { t: -9, g: 0, q: new Q() } };
+    this.p = p; this.F = figure(p); this.sleeve = this.F.sleeve; const R = p.rig; this.t = TRUNK.map(n => R.at[n]); this.B = this.t.map(i => ({ i, q0: new Q().setFromRotationMatrix(R.restW[i]), p0: new V().setFromMatrixPosition(R.restW[i]), T: new Float32Array(12), I: new Float32Array(12) })); this.L = LEGS.map((l, k) => { const i = R.at[l[0]]; return { i, r: new Q().setFromRotationMatrix(R.restW[i]).premultiply(this.F.legs[k].q), q: new Q(), iq: new Q(), o: new V(), F: this.F.legs[k] }; }); this.way = new V(); this.w = new V(); this.block = { t: -1 }; this.mem = { L: { t: -9, g: 0, q: new Q() }, R: { t: -9, g: 0, q: new Q() } };
   }
   /** Take the pose from the joints as they stand in `p.W`. */
   pose() {
@@ -52,25 +52,26 @@ export class Solid {
       if (low < 0.13) { const o = t < 0.5 ? Math.max(0, s - 1) : Math.min(3, s + 1), k = o === s ? 0 : Math.abs(t - 0.5), M = B[s], N = B[o]; v.set(x - M.p.x, y - M.p.y, z - M.p.z).applyQuaternion(M.iq).add(M.p0); if (k > 0.01) { u.set(x - N.p.x, y - N.p.y, z - N.p.z).applyQuaternion(N.iq).add(N.p0); v.lerp(u, k); } best = this.F.trunk.at(v.x, v.y, v.z, way ? this.w : null); if (way && best > -1) this.way.copy(this.w).applyQuaternion(M.q); }
     }
     for (const L of this.L) { const dx = x - L.o.x, dy = y - L.o.y, dz = z - L.o.z; if (dx * dx + dy * dy + dz * dz > 0.36) continue; v.set(dx, dy, dz).applyQuaternion(L.iq); const e = L.F.at(v.x, v.y, v.z, way ? this.w : null); if (e > best) { best = e; if (way) this.way.copy(this.w).applyQuaternion(L.q); } }
+    if (way && this.block.t === this.p.t) { /* a post they work at is no softer than they are */ const K = this.block, h = K.y - y; if (h > 0) { const dx = x - K.x, dz = z - K.z, D = Math.hypot(dx, dz) || 1e-6, R = h < 0.13 ? K.r : h < 0.21 ? K.r + (K.neck - K.r) * (h - 0.13) / 0.08 : K.neck, e = Math.min(R - D, h); if (e > best) { best = e; if (h < R - D) this.way.set(0, 1, 0); else this.way.set(dx / D, 0, dz / D); } } }
     return best;
   }
 }
 
-// Where an arm is thick: along the forearm and the hand, and by how much
-const ARM = [[0, 0, 0], [0, 0.2, 1], [0, 0.4, 2], [0, 0.6, 3], [0, 0.85, 4], [1, 0.1, 0.030], [1, 0.6, 0.032], [1, 1, 0.028], [1, 1.7, 0.018]], S0 = new V(), H0 = new V(), P = new V(), X = new V();
-const spot = (o, E, H, K, s, t) => s ? o.lerpVectors(H, K, t) : o.lerpVectors(E, H, t);
+// Where an arm is thick: along the upper arm (2), the forearm (0) and the hand (1), and by how much
+const ARM = [[2, 0.5, 0.004], [2, 0.68, 0.014], [2, 0.85, 0.026], [0, 0, 0], [0, 0.2, 1], [0, 0.4, 2], [0, 0.6, 3], [0, 0.85, 4], [1, 0.1, 0.030], [1, 0.6, 0.032], [1, 1, 0.028], [1, 1.7, 0.018]], S0 = new V(), H0 = new V(), P = new V(), X = new V();
+const spot = (o, S, E, H, K, s, t) => s > 1 ? o.lerpVectors(S, E, t) : s ? o.lerpVectors(H, K, t) : o.lerpVectors(E, H, t);
 /** Move an arm that has got into the body out of it: first the elbow, round the line from shoulder to wrist, which leaves the hand where it works; then, if that is not enough, the whole arm.
  *  What it did a moment ago it goes on from, so that nothing jumps. `work`: how busy the hand is (1: only the hand itself may push it away from what it does).
  *  `give`: how much of the thickness of the sleeve may be pressed in. Returns how far the hand had to move. */
 export function clearArm(p, k, work = 0, give = 0.006) {
   const W = p.W, A = p.rig.at, bn = p.bones, par = p.rig.par, iU = A[k + 'UpperArm'], iF = A[k + 'Forearm'], iH = A[k + 'Hand'], iK = A[k + 'Finger2'], S = W[iU].p, body = p.body ||= new Solid(p), M = body.mem[k], gone = p.t - M.t, dt = gone < 0 || gone > 0.25 ? 0 : gone; body.pose(); M.t = p.t;
   if (dt) { const e = Math.exp(-5 * dt); M.g *= e; M.q.slerp(NONE, 1 - e); } else { M.g = 0; M.q.identity(); }
-  const worst = from => { let m = 0; for (let i = from; i < ARM.length; i++) { const [s, t, w] = ARM[i], r = s ? w : body.sleeve[w]; spot(P, W[iF].p, W[iH].p, W[iK].p, s, t); const e = body.deep(P.x, P.y, P.z) + r - give; if (e > m) { m = e; X.copy(P); d.copy(body.way); } } return m; };
+  const worst = from => { let m = 0; for (let i = from; i < ARM.length; i++) { const [s, t, w] = ARM[i], r = s ? w : body.sleeve[w]; spot(P, S, W[iF].p, W[iH].p, W[iK].p, s, t); const e = body.deep(P.x, P.y, P.z) + r - give; if (e > m) { m = e; X.copy(P); d.copy(body.way); } } return m; };
   const spin = keep => { g0.copy(W[iU].q).premultiply(q); f0.copy(W[iF].q).premultiply(q); h0.copy(W[iH].q); if (!keep) h0.premultiply(q); for (const i of [iF, iH]) W[i].p.sub(S).applyQuaternion(q).add(S); W[iU].q.copy(g0); W[iF].q.copy(f0); W[iH].q.copy(h0); W[iK].p.copy(bn[iK].position).applyQuaternion(h0).add(W[iH].p); };
   const swing = w => { c.subVectors(W[iH].p, S).normalize(); q.setFromAxisAngle(c, w); spin(true); }; H0.copy(W[iH].p); const was = Math.abs(M.g) > 1e-3 || M.q.w < 0.999999; if (was) { swing(M.g); q.copy(M.q); spin(false); }
   let m = worst(0); if (m < 0.002 && !was) return 0; let left = dt ? 6 * dt : 9; for (let n = 0; n < 5 && m > 0.002 && left > 1e-3; n++) { // the elbow
     c.subVectors(W[iH].p, S).normalize(); b.subVectors(X, S); b.addScaledVector(c, -b.dot(c)); const r = b.length(); if (r < 0.03) break; g.crossVectors(c, b).divideScalar(r); const s = g.dot(d); if (Math.abs(s) < 0.15) break; let w = clamp(m / (r * s) * 0.8, -0.4, 0.4); w = clamp(w, -left, left); if (Math.abs(M.g + w) > 1.1) break; M.g += w; left -= Math.abs(w); swing(w); m = worst(0); }
-  const from = work > 0.5 ? 4 : 0; m = worst(from); left = dt ? 3.5 * dt : 9; for (let n = 0; n < 7 && m > 0.002 && left > 1e-3; n++) { b.subVectors(X, S); const r = b.length(); a.crossVectors(b, d); const s = a.length(); if (s < 0.05 * r) break; a.divideScalar(s); const w = Math.min(0.35, left, m / Math.max(0.08, r) * 0.95); left -= w; q.setFromAxisAngle(a, w); M.q.premultiply(q); spin(false); m = worst(from); }
+  const from = work > 0.5 ? 7 : 0; m = worst(from); left = dt ? 3.5 * dt : 9; for (let n = 0; n < 7 && m > 0.002 && left > 1e-3; n++) { b.subVectors(X, S); const r = b.length(); a.crossVectors(b, d); const s = a.length(); if (s < 0.05 * r) break; a.divideScalar(s); const w = Math.min(0.35, left, m / Math.max(0.08, r) * 0.95); left -= w; q.setFromAxisAngle(a, w); M.q.premultiply(q); spin(false); m = worst(from); }
   bn[iU].quaternion.copy(q1.copy(W[par[iU]].q).invert()).multiply(W[iU].q); bn[iF].quaternion.copy(q1.copy(W[iU].q).invert()).multiply(W[iF].q); bn[iH].quaternion.copy(q1.copy(W[iF].q).invert()).multiply(W[iH].q); p.fk(); return H0.distanceTo(W[iH].p);
 }
 const NONE = new Q(), g0 = new Q(), f0 = new Q(), h0 = new Q();
