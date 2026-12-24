@@ -8,7 +8,7 @@ export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
   uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) },
   uTrail: { value: null }, uFocus: { value: new THREE.Vector3(0, 0, -1) }, uCut: { value: 0 }, uHeight: { value: null }, uDapple: { value: 1 },
-  uCover: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uCover: { value: new THREE.Vector4(0, 0, 0, 0) }, uRain: { value: 0 }, uSoak: { value: 0 }, uMist: { value: 0 }, // weather.js
   uPond: { value: null }, uPondAt: { value: new THREE.Vector3(1e6, 1e6, 1) }, // moving water near the python
   uPools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) }
 };
@@ -42,7 +42,7 @@ const GUST = /* glsl */`
 const vec2 jWind = vec2(.83, .56);
 float jGust(vec2 p) { float a = dot(p, jWind), b = dot(p, vec2(-.56, .83)); return smoothstep(.15, 1., sin(a * .15 - uTime * .85 + sin(b * .13 + uTime * .19) * 1.3) * .6 + sin(a * .06 - uTime * .37 + b * .05) * .5); }`;
 const COMMON = /* glsl */`
-uniform float uTime, uCut, uDapple; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk; uniform vec3 uPools[6];
+uniform float uTime, uCut, uDapple, uRain, uSoak, uMist; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk; uniform vec3 uPools[6];
 vec3 jWorld() { return transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); }
 float jHawk(vec2 p) {
   if (uHawk.w <= 0.) return 1.;
@@ -72,6 +72,15 @@ float jCaustic(vec2 p) {
   for (int n = 0; n < 3; n++) { float t = uTime * .8 * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + t) * 200.), p.y / (cos(i.y + t) * 200.))); }
   c = 1.17 - pow(c / 3., 1.4); return min(pow(abs(c), 7.), 1.6);
 }
+float jHash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+float jCloud(vec2 p) { float s = 0., a = .6; for (int n = 0; n < 2; n++) { vec2 c = floor(p), f = p - c; f = f * f * (3. - 2. * f); s += a * mix(mix(jHash(c), jHash(c + vec2(1., 0.)), f.x), mix(jHash(c + vec2(0., 1.)), jHash(c + 1.), f.x), f.y); p = mat2(.8, -.6, .6, .8) * p * 2.3 + 5.2; a = .4; } return s; }
+// Rings where raindrops meet standing water: two scattered layers, each drop in a new place every time.
+vec2 jRings(vec2 p) {
+  vec2 sum = vec2(0.);
+  for (int n = 0; n < 2; n++) { vec2 q = p * (n == 0 ? 2.1 : 3.3) + float(n) * 7.3, c = floor(q); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), t = uTime * (.9 + h * .5) + h * 9.; float k = floor(t); t -= k;
+    vec2 o = q - c - .5 - (vec2(fract(sin(k * 7.1 + h * 91.) * 437.5), fract(sin(k * 3.7 + h * 57.) * 731.3)) - .5) * .44; float d = length(o), r = d - t * .30; sum += o / max(d, .02) * sin(r * 60.) * smoothstep(.075, .0, abs(r)) * (1. - t) * (1. - t); }
+  return sum;
+}
 float jDither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 `;
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
@@ -98,6 +107,8 @@ export function jungle(material, o = {}) {
       jp.xz += jWind * jg * jh * ${(o.sway * 2.4).toFixed(3)};
       // Each leaf trembles on its own, most at the tips and when the wind is up.
       jp += vec3(sin(uTime * 6.3 + dot(jw.xyz, vec3(4.1, 2.3, 3.7))), .8 * sin(uTime * 7.9 + dot(jw.xyz, vec3(3.1, 1.7, 4.9))), cos(uTime * 5.7 + dot(jw.xyz, vec3(2.9, 3.3, 4.3)))) * min(jh, 2.) * (.15 + jg) * ${Math.min(.011, o.sway * .32).toFixed(4)};
+      // Drops knock the leaves down one after another; each springs back up.
+      if (uRain > 0.) { float a = sin(atan(jw.z - jo.z, jw.x - jo.x) * 2. + jo.x * 5.) * .8 + jo.z * 3.3, q = fract(uTime * .62 + a); jp.y -= uRain * exp(-q * 6.) * sin(q * 24.) * min(jh, 1.2) * smoothstep(.0, .5, length(jw.xz - jo.xz)) * .055; }
       vec4 jtr = texture2D(uTrail, jw.xz / ${WORLD.toFixed(1)} + .5);
       float jb = jtr.b * smoothstep(.05, .5, jh); jb += jb * (1. - jb) * .4 * sin(uTime * 8.5 + jo.x * 3. + jo.z * 2.); // springs back with a quiver
       jp.xz += (jtr.rg * 2. - 1.) * jb * min(jh, 1.6) * .95; jp.y -= jb * min(jh, 1.4) * .5;
@@ -106,7 +117,7 @@ export function jungle(material, o = {}) {
       #endif
       transformed += jp;` : '';
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime; uniform sampler2D uTrail, uHeight; vec3 jOrigin = vec3(0.);\n${GUST}\n${o.vertexHead || ''}`)
+      .replace('#include <common>', `#include <common>\nuniform float uTime, uRain; uniform sampler2D uTrail, uHeight; vec3 jOrigin = vec3(0.);\n${GUST}\n${o.vertexHead || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex || ''}\n${plant}`);
     if (shadowPass) return;
     if (o.vertexNormal) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertexNormal}`);
@@ -119,9 +130,25 @@ export function jungle(material, o = {}) {
         float keep = smoothstep(1.2, 3.4, length(v));
         if (along < .93) keep = min(keep, mix(1., smoothstep(.9, 2.6, length(v - uFocus * along)), uCut));
         if (keep < .98 && jDither(gl_FragCoord.xy) > keep) discard; }`);
-    if (o.color) f = f.replace('#include <map_fragment>', `#include <map_fragment>\n${o.color}`);
-    if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal);
-    if (o.rough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough}`);
+    // Rain soaks in and darkens what is porous, glosses the leaves, and stands in shallow puddles on level ground.
+    const soak = /^(ground|rock|log|stump|bark|litter|vine|root)/.test(o.tag) ? '.56' : /^(fern|leaves|crown|grass|drift)/.test(o.tag) ? '.84' : '';
+    const wetColor = soak ? `diffuseColor.rgb *= mix(1., ${soak}, uSoak);${o.tag === 'ground' ? /* glsl */`
+      if (uSoak > 0.) { vec3 w = jWorld(); float level = smoothstep(.965, .99, dot(normalize(vNormal), normalize(viewMatrix[1].xyz))); jPuddle = smoothstep(.64, .74, jCloud(w.xz * .55 + 3.7) + (.12 - dot(diffuseColor.rgb, vec3(.5))) * .9) * level * smoothstep(.02, .10, w.y - ${LEVEL}) * smoothstep(.35, .9, uSoak); vec2 ring = uRain > 0. ? jRings(w.xz) * uRain : vec2(0.);
+        // Clear water over the leaves, with a broken reflection of canopy and sky that strengthens at a glance.
+        vec3 look = normalize(cameraPosition - w); float graze = pow(1. - max(0., look.y), 2.5), gap = smoothstep(.42, .72, jCloud((w.xz - look.xz / max(.25, look.y) * 5. + ring * .5) * vec2(.9, .55)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .6 + vec3(.050, .066, .060) * ((.12 + .9 * graze) * (.25 + gap) + max(0., dot(ring, vec2(.75, .65))) * .55), jPuddle); }` : ''}` : '';
+    const wetRough = /^(fern|leaves|crown)/.test(o.tag) ? 'roughnessFactor = mix(roughnessFactor, .2, uSoak);' : soak ? `roughnessFactor = mix(roughnessFactor, ${o.tag === 'ground' ? '.55' : '.42'}, uSoak * .9);${o.tag === 'ground' ? ' roughnessFactor = mix(roughnessFactor, .07, jPuddle);' : ''}` : '';
+    if (o.tag === 'ground') f = f.replace('void main() {', 'float jPuddle = 0.;\nvoid main() {');
+    if (o.color || wetColor) f = f.replace('#include <map_fragment>', `#include <map_fragment>\n${o.color || ''}\n${wetColor}`);
+    if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal + (o.tag === 'ground' ? /* glsl */`
+      if (jPuddle > 0.) { vec2 r = uRain > 0. ? jRings(jWorld().xz) * uRain * .5 : vec2(0.); normal = normalize(mix(normal, (viewMatrix * vec4(-r.x, 1., -r.y, 0.)).xyz, jPuddle * .94)); }` : ''));
+    if (o.rough || wetRough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough || ''}\n${wetRough}`);
+    // Morning mist lies low, thickest over the stream, and drifts in banks.
+    f = f.replace('#include <fog_fragment>', /* glsl */`#include <fog_fragment>
+      #ifdef USE_FOG
+      if (uMist > 0.) { vec3 w = jWorld(); float bank = jCloud(w.xz * .115 + uTime * vec2(.075, .05)); float m = uMist * exp(-max(0., w.y + .1) * .62) * (1. - exp(-max(0., vFogDepth - 3.) * .055)) * (.30 + .95 * smoothstep(.28, .78, bank)); m = min(m, .82);
+        gl_FragColor = mix(gl_FragColor, vec4(fogColor * 1.12 + .05, 1.), m); }
+      #endif`);
     const glow = o.leaf ? /* glsl */`
       { float through = max(0., dot(-normal, directLight.direction)); float look = pow(max(0., dot(normalize(-vViewPosition), directLight.direction)), 3.);
         reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.25, .35) * directLight.color * (through * .34 + look * .12) * ${o.leaf.toFixed(2)}; }` : '';

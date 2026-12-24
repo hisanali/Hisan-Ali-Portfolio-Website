@@ -13,7 +13,7 @@ const memory = { get: (k, d) => { try { return localStorage.getItem(`snake-wild-
 export class Game {
   constructor(root, { base, visible, onScore = () => {}, debug = false }) {
     this.visible = visible; this.onScore = onScore; this.debug = debug; this.state = 'loading'; this.base = base; this.look = { classic: 0, survival: 0 };
-    this.scores = { classic: +memory.get('best-classic', 0), survival: +memory.get('best-survival', 0) }; this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.scores = { classic: +memory.get('best-classic', 0), survival: +memory.get('best-survival', 0) }; this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; this.sky = +memory.get('sky', 0) || 0;
     this.hud = new Hud(root, (a) => this.act(a)); this.hud.state('loading'); this.sound = new Sound(base); this.sound.on = memory.get('sound', '1') === '1'; this.hud.sound(this.sound.on);
     this.controls = new Controls(this.hud, () => (this.visible() ? this.state : ''), (a) => this.act(a));
     const coarse = matchMedia('(pointer: coarse)').matches, wanted = new URLSearchParams(location.search).get('snaketier'); let tier = wanted ?? memory.get('tier', coarse || (navigator.deviceMemory || 8) <= 4 ? 1 : 2);
@@ -24,7 +24,7 @@ export class Game {
   }
   async load() {
     try {
-      await this.world.load(this.base, (v) => this.hud.progress(v * .9)); this.fit(); this.start('attract'); this.film(1, true); this.world.update(.016, this.focus, 16);
+      await this.world.load(this.base, (v) => this.hud.progress(v * .9)); this.fit(); this.world.weather.calm = this.still; this.world.weather.open(this.sky); this.start('attract'); this.film(1, true); this.world.update(.016, this.focus, 16);
       await this.world.renderer.compileAsync(this.world.scene, this.world.camera); this.hud.progress(1); this.state = 'menu'; this.hud.best(this.scores); this.hud.state('menu'); this.last = performance.now(); if (!this.debug) requestAnimationFrame((t) => this.frame(t)); this.ready = true;
     } catch (error) { console.error(error); this.hud.fail(); }
   }
@@ -37,7 +37,7 @@ export class Game {
   start(name) {
     this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.hud.clock(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
     this.mode = new Kind(this.world, this.sound, (what, detail) => this.hear(what, detail)); this.yaw = this.world.python.heading; this.cut = true; this.fell = 0;
-    if (name !== 'attract') { this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
+    if (name !== 'attract') { const w = this.world.weather; if (this.opened) w.open(w.i + 1); this.opened = true; memory.set('sky', (w.i + 1) % 4); this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
     if (name === 'survival' && !+memory.get('hid', 0)) this.hud.say('When a hawk circles, hide in tall ferns', '', 6); // until it has worked once
   }
   act(a) {
@@ -82,12 +82,12 @@ export class Game {
     const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); this.cut = false; 
     if (!this.still && m.name === 'survival') { this.rush = damp(this.rush || 0, smooth(5.4, 8.2, p.speed), 3, dt); fov += 5 * this.rush; } // the view opens up in a sprint
     if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
-    c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; w.scene.fog.density = snap ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, m.name === 'classic' ? 1.62 : 1.22, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, m.name === 'classic' ? .66 : 1, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
+    c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; const sky = w.weather.now; fog *= sky.fog; w.scene.fog.density = snap ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, (m.name === 'classic' ? 1.62 : 1.22) * sky.expose, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, (m.name === 'classic' ? .66 : 1) * sky.dapple, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
   }
   advance(dt, input) {
     const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false } : input);
     if (this.state !== 'paused') { this.film(dt); this.world.update(dt, this.focus, this.span); } const p = this.world.python;
-    this.sound.update(dt, { head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(p.pos.z), z: p.pos.z }, pond: { x: streamX(-14) - 4, z: -14 } });
+    this.sound.update(dt, { sky: this.world.weather.now, head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(p.pos.z), z: p.pos.z }, pond: { x: streamX(-14) - 4, z: -14 } });
   }
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); const dt = Math.min(.05, (now - this.last) / 1000); const real = now - this.last; this.last = now; if (!this.visible() || document.hidden || this.lost) { if (this.state === 'playing') this.hold(); this.frames.length = 0; return; }

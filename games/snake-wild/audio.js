@@ -10,14 +10,27 @@ export class Sound {
     const limit = c.createDynamicsCompressor(); this.master.connect(limit); limit.connect(c.destination);
     const n = c.sampleRate, b = this.noise = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.slither = this.loop(this.noise, 0); this.slitherFilter = c.createBiquadFilter(); this.slitherFilter.type = 'bandpass'; this.slitherFilter.frequency.value = 2100; this.slitherFilter.Q.value = .7; this.slither.gain.disconnect(); this.slither.gain.connect(this.slitherFilter).connect(this.master);
+    this.rain = this.loop(this.shower(), 0).gain.gain; this.crickets = this.loop(this.chirps(), 0).gain.gain;
     const load = (name) => fetch(`${this.base}audio/${name}.mp3`).then((r) => r.arrayBuffer()).then((x) => c.decodeAudioData(x));
     try {
       const [jungle, stream, frogs] = await Promise.all(['jungle', 'stream', 'frogs'].map(load)); this.beds = [];
       // Four canopy emitters around the listener keep the forest wide without a flat stereo bed.
-      for (let i = 0; i < 4; i++) { const l = this.loop(jungle, .34, i * jungle.duration / 4.3, .97 + i * .02), p = this.panner(9); l.gain.disconnect(); l.gain.connect(p).connect(this.master); this.beds.push({ p, dx: Math.cos(i * 1.571 + .6) * 14, dz: Math.sin(i * 1.571 + .6) * 14, y: 9 }); }
+      for (let i = 0; i < 4; i++) { const l = this.loop(jungle, .34, i * jungle.duration / 4.3, .97 + i * .02), p = this.panner(9); l.gain.disconnect(); l.gain.connect(p).connect(this.master); this.beds.push({ p, gain: l.gain.gain, dx: Math.cos(i * 1.571 + .6) * 14, dz: Math.sin(i * 1.571 + .6) * 14, y: 9 }); }
       const s = this.loop(stream, .75); this.stream = this.panner(4); s.gain.disconnect(); s.gain.connect(this.stream).connect(this.master);
-      const f = this.loop(frogs, .4); this.frogs = this.panner(5); f.gain.disconnect(); f.gain.connect(this.frogs).connect(this.master); this.ready = true;
+      const f = this.loop(frogs, .4); this.frogs = this.panner(5); f.gain.disconnect(); f.gain.connect(this.frogs).connect(this.master); this.frogLevel = f.gain.gain; this.ready = true;
     } catch { /* Ambience is optional; the game stays playable without it. */ }
+  }
+  // Rain on leaves: a soft hiss with thousands of separate drops in it.
+  shower() {
+    const c = this.context, r = c.sampleRate, n = r * 5, b = c.createBuffer(2, n, r);
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let a = 0, z = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a += (w - a) * .45; z += (a - z) * .06; d[i] = (a - z) * .16; }
+      for (let i = 0; i < 1500; i++) { const at = Math.random() * n | 0, f = (900 + Math.random() ** 2 * 5200) * 6.283 / r, v = .04 + Math.random() ** 4 * .5, len = r * (.003 + Math.random() * .010) | 0; for (let j = 0; j < len * 4; j++) d[(at + j) % n] += Math.sin(j * f) * v * Math.exp(-j / len); } }
+    return b;
+  }
+  chirps() {
+    const c = this.context, r = c.sampleRate, n = r * 6, b = c.createBuffer(2, n, r);
+    for (const [k, f, every, off] of [[0, 4350, 1, 0], [1, 4720, 1.2, .35], [0, 5100, .75, .5], [1, 3980, 1.5, .8]]) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) { const t = i / r, q = ((t + off) % every) / every, e = q < .45 ? Math.sin(q / .45 * Math.PI) : 0; if (e) d[i] += Math.sin(t * f * 6.283) * e * Math.max(0, Math.sin(t * 26 * 6.283)) ** 2 * .22; } }
+    return b;
   }
   loop(buffer, volume, offset = 0, rate = 1) { const c = this.context, s = c.createBufferSource(), gain = c.createGain(); s.buffer = buffer; s.loop = true; s.playbackRate.value = rate; gain.gain.value = volume; s.connect(gain).connect(this.master); s.start(0, offset); return { s, gain }; }
   panner(ref = 4) { const p = this.context.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.1; return p; }
@@ -25,11 +38,12 @@ export class Sound {
   set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .85 : 0, this.context.currentTime, .06); }
   suspend() { this.context?.suspend?.(); }
   resume() { this.context?.resume?.(); }
-  update(dt, { head, yaw, speed, stream, pond }) {
+  update(dt, { head, yaw, speed, stream, pond, sky }) {
     if (!this.context) return; const l = this.context.listener, fx = Math.cos(yaw), fz = Math.sin(yaw);
     if (l.positionX) { l.positionX.value = head.x; l.positionY.value = 2.4; l.positionZ.value = head.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(head.x, 2.4, head.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
     this.level = damp(this.level || 0, clamp(speed / 9) * .085, 6, dt); this.slither.gain.gain.value = this.level * (.75 + .25 * Math.sin(performance.now() * .006)); this.slitherFilter.frequency.value = 1500 + speed * 150;
-    if (!this.ready) return; for (const b of this.beds) Sound.put(b.p, head.x + b.dx, b.y, head.z + b.dz); Sound.put(this.stream, stream.x, 0, stream.z); Sound.put(this.frogs, pond.x, .3, pond.z);
+    this.rain.value = sky.rain * .55; this.crickets.value = sky.dusk * .10;
+    if (!this.ready) return; const birds = .34 * (1 - .6 * sky.rain) * (1 - .55 * sky.dusk); this.frogLevel.value = .4 * (1 + sky.rain * .5 + sky.dusk * .7); for (const b of this.beds) b.gain.value = birds; for (const b of this.beds) Sound.put(b.p, head.x + b.dx, b.y, head.z + b.dz); Sound.put(this.stream, stream.x, 0, stream.z); Sound.put(this.frogs, pond.x, .3, pond.z);
   }
   at(x, z, y = .4, ref = 5) { const p = this.panner(ref); Sound.put(p, x, y, z); p.connect(this.master); return p; }
   burst({ freq = 900, q = 1, time = .12, volume = .3, type = 'bandpass', sweep = 0, to = this.master, delay = 0 }) {
