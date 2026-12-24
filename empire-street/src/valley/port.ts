@@ -8,7 +8,7 @@ import { randomLook, staffLook, type CharacterRenderer, type Look } from '../gfx
 import { flatbedMesh } from '../gfx/models';
 import { nightLens } from '../gfx/night';
 import type { Player } from '../world/actors';
-import type { Merge } from './access';
+import { HALF, type Merge } from './access';
 import { festoon } from './details';
 import * as F from './furniture';
 import type { Network } from './network';
@@ -216,7 +216,7 @@ export class Port {
       if (l.s > l.long - 0.1) {
         this.merge.release(l.mesh); this.traffic.join(l.mesh, 'truck', e, -1, GATE_OUT, l.x, l.z, l.rot, l.v); this.slots.delete('lorry'); this.lorry = undefined; this.rest = 16 + Math.random() * 16; return;
       }
-      this.roll(l, dt, 3.2, l.line.getPointAt(Math.min(1, (l.s + Math.max(0.01, l.v * dt)) / l.long)), l.line.getTangentAt(Math.min(1, (l.s + l.v * dt) / l.long)));
+      this.roll(l, dt, Math.min(3.2, this.traffic.pace(l.x, l.z, l.rot, HALF.truck[0])), l.line.getPointAt(Math.min(1, (l.s + Math.max(0.01, l.v * dt)) / l.long)), l.line.getTangentAt(Math.min(1, (l.s + l.v * dt) / l.long)));
     }
   }
   private roll(l: Lorry, dt: number, want: number, q: THREE.Vector3, dir: THREE.Vector3) {

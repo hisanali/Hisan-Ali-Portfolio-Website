@@ -365,7 +365,21 @@ export class Traffic {
     this.enter(car, e, dir, s, x, z, rot, v);
   }
   /** Put a vehicle that has pulled out into the lane beside it. */
+  /** How fast something may come up behind whoever is in front of it in the lane, given how hard it brakes and the gap it leaves. */
+  pace(x: number, z: number, rot: number, half: number, brake = 3.4, gap = 1) {
+    const sx = Math.sin(rot), sz = Math.cos(rot); let top = Infinity;
+    for (const o of this.cars) {
+      const dx = o.x - x, dz = o.z - z, along = dx * sx + dz * sz;
+      if (along <= 0 || along > 16 || Math.abs(dx * sz - dz * sx) > 1.7 || Math.cos(o.rot - rot) < 0.3) continue;
+      // Close behind, it still rolls up the last of the way, but not into it.
+      const room = along - o.length - half; top = Math.min(top, Math.max(room > 0.25 ? 0.4 : 0, Math.sqrt(o.v * o.v + 2 * brake * Math.max(0, room - gap))));
+    }
+    return top;
+  }
   enter(car: Car, e: Edge, dir: 1 | -1, s: number, x: number, z: number, rot: number, v: number) {
+    v = Math.min(v, this.pace(x, z, rot, car.length, 8, 0.2));
+    // Exactly level with where it stands, bend or no bend, or it would slip along the lane as it settles into it.
+    for (let i = 0; i < 2; i++) { const f = this.net.frame(e, Math.min(e.t1 - 0.1, Math.max(e.t0 + 0.1, s)), -dir * e.spec.lane), off = (x - f.x) * f.tx + (z - f.z) * f.tz; if (Math.abs(off) < 1.5) s += off; }
     Object.assign(car, { edge: e, dir, s: Math.min(e.t1 - 0.1, Math.max(e.t0 + 0.1, s)), t: 0, turn: undefined, waited: 0, shift: 0, aim: 0, slew: 0, asking: false, halted: false, pulling: false, v, x, z, rot, moved: 0.001 });
     if (!car.goal && !car.extra) this.newGoal(car);
     car.next = this.choose(car);
@@ -454,6 +468,8 @@ export class Traffic {
   update(dt: number, people: Obstacle[], blocks: Solid[], focusX: number, focusZ: number, time: number) {
     const probe = { x: 0, y: 0, z: 0, rot: 0 };
     this.tend(dt); if (this.parked.length) blocks = [...blocks, ...this.parked.map(c => c.box)];
+    // Cars on their way in or out of a bay: nobody noses round one of those until it stands still.
+    const swinging = this.swinging = new Set<Solid>(this.parked.filter(c => !c.off && c.v > 0.15).map(c => c.box));
     for (const [m, c] of this.claims) {
       c.since += dt; const p = (m as Partial<THREE.Mesh>).position; if (!p) continue;
       if (c.at && Math.hypot(p.x - c.at.x, p.z - c.at.z) < 0.25) c.idle = (c.idle ?? 0) + dt; else { c.at = { x: p.x, z: p.z }; c.idle = 0; }
@@ -609,7 +625,7 @@ export class Traffic {
         }
         if (!blocked) for (const q of walking) if (Math.hypot(q.x - p.x, q.z - p.z) < 1.15 + q.r && (car.shift > -0.1 || Math.abs((q.x - p.x) * Math.cos(p.rot) - (q.z - p.z) * Math.sin(p.rot)) < 1.22)) { stopFor(d - car.length - 1.7); blocked = true; car.by = 'person'; break; }
         if (!blocked) for (const q of kept) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.3)) { stopFor(d - car.length - 1.2); blocked = true; car.by = 'claim'; break; }
-        if (!blocked) for (const q of stones) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.15)) { stopFor(d - car.length - 1.6); blocked = true; car.by = q; if (car.shift > 0.05) limit = Math.max(limit, 0.9); break; }
+        if (!blocked) for (const q of stones) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + 1.2 && overlap(solid(p.x, p.z, 1, 0.4, p.rot), q, 0.15)) { stopFor(d - car.length - 1.6); blocked = true; car.by = q; if (car.shift > 0.05 && !swinging.has(q)) limit = Math.max(limit, 0.9); break; }
       }
       // One standing at the kerb is passed as well, if it is not too near the corner.
       const stopping = car.halt && car.halt.edge === e && car.halt.dir === car.dir && (car.halt.at - car.s) * car.dir < 20;
@@ -707,6 +723,11 @@ export class Traffic {
       // Steering across swings a corner out ahead of the body, so the angle is kept to what the gap allows.
       const most = car.v > 0.4 ? Math.min(room, room / car.length * car.v * dt) : room;
       if (Math.abs(move) > most) move = Math.sign(move) * most;
+    }
+    // Nor across into one that is swinging out of a bay beside it: stay put until it has gone by.
+    if (move) for (const q of this.swinging) if (Math.abs(q.x - car.x) < 9 && Math.abs(q.z - car.z) < 9) {
+      const there = solid(car.x + sz * -move, car.z + sx * move, car.box.hw, car.box.hd, car.rot);
+      if (overlap(there, q, 0.3) && Math.hypot(there.x - q.x, there.z - q.z) < Math.hypot(car.x - q.x, car.z - q.z)) { move = 0; break; }
     }
     car.shift += move;
     if (!car.aim && Math.abs(car.shift) < 0.004) car.shift = 0;
@@ -846,7 +867,7 @@ export class Traffic {
     mesh.rotation.order = 'YXZ'; mesh.add(lamps);
   }
 
-  private worn = -1;
+  private worn = -1; private swinging = new Set<Solid>();
   private show(car: Car, x: number, z: number, time: number) {
     const d = Math.hypot(car.x - x, car.z - z);
     // Once the city is open, one new body a frame: they come into view far away, and a row of them together would stall the picture.

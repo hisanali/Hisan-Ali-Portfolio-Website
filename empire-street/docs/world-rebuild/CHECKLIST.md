@@ -21,7 +21,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 10. People with routines | done: playable and tested | `d55031e6f` |
 | 11. Skies, weather, light, sound, performance | done: built, tested and measured | `6b3d2a4c0` |
 | 12. Map, guidance, HUD, cameras | done: built, tested and pictured | `6b3d2a4c0` |
-| 13. Save and room migration, multiplayer, regression | in progress | |
+| 13. Save and room migration, multiplayer, regression | built, not published | CKPT13 |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
@@ -389,7 +389,28 @@ Friends on the map are simulated for now (`friends`, development only); real one
 
 ## Phase 13
 
-Not started in code. The plan is a marker on each room for which city it belongs to (none means the original), a room client for the valley, and safe places to stand for old positions.
+Rooms for up to six friends in the new city, and old saves that always open somewhere safe. Built in version 0.44, build 163; not published.
+
+- [x] Every room remembers its city. A room without a mark is a Maple Street room, so all existing codes and older copies of the game work as before
+- [x] A code typed on either start screen leads to the right city; an older copy of the game is politely refused by a new-city room
+- [x] A room keeps its own shops, money and home. The city played alone, and the original game's saves and rooms, are never written to by a room
+- [x] Friends walk, cycle, drive, park, sit, climb stairs and travel by bus, taxi, train and plane in each other's view, on the map and at the edge of the picture
+- [x] Lifts: stand beside a friend's stopped car and ride along; get out when it stops
+- [x] The host's customers and staff are seen in the same places by everyone. Friends serve, carry, pay and buy through the host
+- [x] Passing food, reactions, waving back, hugs and holding hands; a hand beside the room code opens them
+- [x] When the host leaves, somebody else carries on with everything kept
+- [x] Coming back puts a player where they were. A place in the river, the sea, a road, a wall, beside a bridge or off the map becomes the nearest clear ground; a car in a bad spot is moved to a free one
+- [x] The room messages for the new city are checked field by field on the server (`test:protocol`)
+- [x] Longest pauses while travelling: aircraft colours and lorries are prepared while the city opens, and at most one new vehicle body is made in a frame
+- [ ] Measure on a real phone and Mac, and two real phones in one room
+
+RESULTS13
+
+**Known limits**
+
+- Traffic, buses and residents belong to each player: two friends do not see the same passers-by, and a friend's car can pass through a car on the other screen.
+- Only the host's shops trade. While the host is away from the tab for long, the room passes to a friend.
+- Each house car is driven by the host only; friends bring their own car.
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),

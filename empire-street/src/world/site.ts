@@ -123,6 +123,8 @@ export interface LotAccess {
   /** Ask for room to follow this route out into the lane. Once given, the road is kept free until release. */
   claim(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, route: number[], dt: number): boolean;
   release(mesh: THREE.Mesh): void;
+  /** Top speed on the way out, given who stands in the lane ahead. */
+  pace(kind: Visit['kind'], x: number, z: number, rot: number): number;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Look): void;
   /** Set a vehicle down on the ground. */
   stand(mesh: THREE.Object3D, x: number, z: number, rot: number): void;
@@ -3195,6 +3197,7 @@ export class Site {
         const d = Math.hypot(dx, dz);
         const last = car.route.length === 2;
         target = last && car.state !== 'exit' ? Math.min(6.5, 1 + d * 2.2) : 6.5;
+        if (access && car.merging) target = Math.min(target, access.pace(car.kind, car.x, car.z, car.rot));
         // Brake for the player crossing in front.
         const ax = car.x + Math.sin(car.rot) * 2.4;
         const az = car.z + Math.cos(car.rot) * 2.4;
