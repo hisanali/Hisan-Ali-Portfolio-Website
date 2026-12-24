@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World } from './world.js';
 import { shared } from './shading.js';
-import { ARENA, WATER, streamX } from './terrain.js';
+import { ARENA, POOL, WATER, poolDistance, streamX } from './terrain.js';
 import { Attract, Classic, Survival } from './modes.js';
 import { Controls, Hud } from './hud.js';
 import { Sound } from './audio.js';
@@ -37,7 +37,7 @@ export class Game {
   start(name) {
     this.mode?.dispose(); this.hud.say(''); this.hud.aim(null); this.hud.clock(null); this.controls.clear(); const Kind = { classic: Classic, survival: Survival, attract: Attract }[name];
     this.mode = new Kind(this.world, this.sound, (what, detail) => this.hear(what, detail)); this.yaw = this.world.python.heading; this.cut = true; this.fell = 0;
-    if (name !== 'attract') { const w = this.world.weather; if (this.opened) w.open(w.i + 1); this.opened = true; memory.set('sky', (w.i + 1) % 4); this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
+    if (name !== 'attract') { const w = this.world.weather; if (this.opened) w.open(w.i + 1); this.opened = true; memory.set('sky', (w.i + 1) % 4); this.state = 'playing'; this.hud.shown = null; this.hud.energy(100); this.hud.pool('', 1); this.way = 0; this.hud.score(0, this.scores[name]); this.onScore(0); this.hud.state('playing', name, this.controls.touch); this.hud.canvas.focus({ preventScroll: true }); }
     if (name === 'survival' && !+memory.get('hid', 0)) this.hud.say('When a hawk circles, hide in tall ferns', '', 6); // until it has worked once
   }
   act(a) {
@@ -54,15 +54,18 @@ export class Game {
   hold() { this.controls.clear(); this.sound.suspend(); if (this.state !== 'playing') return; this.state = 'paused'; this.hud.panel('Paused', { score: this.mode.score }); this.hud.state('paused', this.mode.name); if (this.visible()) this.hud.q('[data-act="resume"]').focus({ preventScroll: true }); }
   hear(what, detail) {
     const name = this.mode.name, h = this.hud;
-    if (what === 'score') { h.score(this.mode.score, this.scores[name]); this.onScore(this.mode.score); }
+    if (what === 'pool') { if (detail === 'near') { if (+memory.get('dived', 0) < 3) h.say(this.controls.touch ? 'Tap the wave button to dive' : 'Press E to dive', '', 5); } else if (detail === 'down') { memory.set('dived', +memory.get('dived', 0) + 1); h.say(''); } else if (detail === 'air') h.say('Come up for air', 'warn', 4); else h.say(''); }
+    else if (what === 'score') { h.score(this.mode.score, this.scores[name]); this.onScore(this.mode.score); }
     else if (what === 'hawk') { if (detail === 'warn') h.say('Hawk! Hide in the lit ferns', 'warn'); else if (detail === 'safe') { h.say('The hawk lost you', 'safe', 2.4); memory.set('hid', 1); } else if (detail === 'hit') h.say('Caught in the open. Hide in ferns next time', 'warn', 3.2); if (detail !== 'warn') { h.aim(null); h.clock(null); } }
     else if (what === 'over') { const s = this.mode.score, record = s > this.scores[name]; if (record) { this.scores[name] = s; memory.set(`best-${name}`, s); } this.fell = .85; this.record = record; h.say(''); h.aim(null); h.clock(null); this.controls.clear(); }
   }
   // One simulation tick; also the entry point for the automated play tests.
   tick(dt, input) {
     const m = this.mode; if (this.state === 'paused') return;
-    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); const r = m.refuge(), p = this.world.python.pos;
-      if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say('Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } } }
+    if (m.name === 'survival') { m.step(dt, input.angle == null ? input : { ...input, angle: input.angle + Math.PI / 2 }, this.yaw); this.hud.energy(m.energy); this.hud.pool(m.under ? 'under' : m.near ? 'near' : '', m.breath); const r = m.refuge(), p = this.world.python.pos;
+      if (r) { this.hud.clock(r.left); if (r.safe) { this.hud.say('Hidden. Wait for the hawk to leave', 'safe'); this.hud.aim(null); } else { this.hud.say(r.pool ? 'Hawk! Dive into the pool' : 'Hawk! Hide in the lit ferns', 'warn'); this.hud.aim(Math.atan2(r.z - p.z, r.x - p.x) - this.yaw - Math.PI / 2); } }
+      // Once a run, an arrow to the water, for anyone who has not been there yet.
+      else if (!m.dived && !m.over && m.time > 9 && this.way < 8) { const far = Math.hypot(POOL.x - p.x, POOL.z - p.z) > 16; if (!this.way && far) this.hud.say('A clear pool is this way'); this.way = far ? this.way + dt : 99; this.hud.aim(this.way < 8 ? Math.atan2(POOL.z - p.z, POOL.x - p.x) - this.yaw - Math.PI / 2 : null); if (this.way >= 8) this.hud.say(''); } }
     else m.step(dt, input);
     if (this.state === 'playing' && m.over && (this.fell -= dt) <= 0) { this.state = 'over'; this.hud.panel(REASONS[m.over], { score: m.score, record: this.record, over: true }); this.hud.state('over', m.name); this.hud.q('[data-act="retry"]').focus({ preventScroll: true }); }
   }
@@ -75,19 +78,26 @@ export class Game {
     } else if (m.name === 'survival') {
       const view = this.look.survival, girth = p.girth - .37; this.yaw = snap ? p.travel : this.yaw + wrap(p.travel - this.yaw) * (1 - Math.exp(-(m.strike || m.coiling ? .25 : clamp(p.speed / 4.7) * 1.55) * dt));
       const [back, up, ahead] = [[8.2, 7.4, 2.4], [6.5, 15.5, 1.6], [5.6, 2.5, 3]][view].map((v, i) => v * (1 + girth * (i < 2 ? 1.1 : .3)) * (portrait && i < 2 ? 1.28 : 1)); fov = view === 2 ? 50 : 46; if (view === 1) span = 20; fog = view === 1 ? .012 : .019;
-      const fx = Math.cos(this.yaw), fz = Math.sin(this.yaw); aim.set(h.x + fx * ahead, .3, h.z + fz * ahead); eye.set(h.x - fx * back, up, h.z - fz * back); eye.y = Math.max(eye.y, w.terrain.groundHeight(eye.x, eye.z) + 1.4); rate = 4.6; if (m.jolt > 0 && !this.still) { eye.x += (Math.random() - .5) * m.jolt * .7; eye.y += (Math.random() - .5) * m.jolt * .7; }
+      const fx = Math.cos(this.yaw), fz = Math.sin(this.yaw); aim.set(h.x + fx * ahead, .3, h.z + fz * ahead); eye.set(h.x - fx * back, up, h.z - fz * back); eye.y = Math.max(eye.y, w.terrain.groundHeight(eye.x, eye.z) + 1.4); rate = 4.6; 
+      // Follow it under: close behind, kept inside the basin, and never resting on the waterline itself.
+      this.under = p.sunk > (this.under ? .3 : .55); if (this.under) { const near = view === 2 ? .8 : view === 1 ? 1.3 : 1, dist = (4.7 + girth * 4) * near; const side = portrait ? 1.9 + girth : 1.1 + girth; fov = portrait ? 74 : 56; fog = .002; rate = 3.6; eye.set(h.x - fx * dist - fz * side, p.y[0] + (1.05 + girth) * near, h.z - fz * dist + fx * side); aim.set(h.x + fx * 1.4, p.y[0] - .12, h.z + fz * 1.4); this.inside(eye); }
+      if (m.jolt > 0 && !this.still) { eye.x += (Math.random() - .5) * m.jolt * .7; eye.y += (Math.random() - .5) * m.jolt * .7; }
     } else {
       const a = p.travel + 1.15 + Math.sin(w.time * .07) * .5, d = portrait ? 8.8 : 6.6; fov = 36; rate = .9; cut = .6; fog = .024; eye.set(h.x + Math.cos(a) * d, 1.55 + .35 * Math.sin(w.time * .11), h.z + Math.sin(a) * d); eye.y += Math.max(WATER, w.terrain.groundHeight(eye.x, eye.z)) * .8; aim.copy(head); aim.y += .1; const side = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)); if (portrait) aim.y -= .95; else aim.addScaledVector(side, document.documentElement.dir === 'rtl' ? 1.05 : -1.05); const on = portrait ? 1.15 : .5; aim.x += Math.cos(p.travel) * on; aim.z += Math.sin(p.travel) * on; if (this.still) rate = 3;
     }
-    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); this.cut = false; 
+    const k = snap ? 1 : 1 - Math.exp(-rate * dt); this.eye.lerp(eye, k); this.aim.lerp(aim, snap ? 1 : 1 - Math.exp(-(rate + 1.2) * dt)); this.cut = false; if (m.name === 'survival') { if (Math.abs(this.eye.y - WATER) < .24) this.eye.y = WATER + (this.under ? -.24 : .24); if (this.eye.y < WATER) { this.inside(this.eye); this.aside(this.eye); this.inside(this.eye); } else this.eye.y = Math.max(this.eye.y, w.terrain.groundHeight(this.eye.x, this.eye.z) + .5); } else this.under = false; const wet = this.eye.y < WATER;
     if (!this.still && m.name === 'survival') { this.rush = damp(this.rush || 0, smooth(5.4, 8.2, p.speed), 3, dt); fov += 5 * this.rush; } // the view opens up in a sprint
     if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
-    c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; const sky = w.weather.now; fog *= sky.fog; w.scene.fog.density = snap ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, (m.name === 'classic' ? 1.62 : 1.22) * sky.expose, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, (m.name === 'classic' ? .66 : 1) * sky.dapple, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
+    c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; const sky = w.weather.now; fog *= sky.fog; w.scene.fog.density = snap || wet ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high && !wet; w.weather.sunken = wet; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, (m.name === 'classic' ? 1.62 : 1.22) * sky.expose, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, (m.name === 'classic' ? .66 : 1) * sky.dapple, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
   }
+  // Keep a point within the pool's water: off the banks, above the floor, below the surface.
+  inside(e) { const d = poolDistance(e.x, e.z) + 1.5, x = POOL.x - e.x, z = POOL.z - e.z, l = Math.hypot(x, z) || 1; if (d > 0) { e.x += x / l * d; e.z += z / l * d; } e.y = clamp(e.y, this.world.terrain.groundHeight(e.x, e.z) + .45, WATER - .24); }
+  // The camera slides around the body, never through it.
+  aside(e) { const p = this.world.python, c = p.c; for (let i = 0; i <= p.rings; i += 3) { const dx = e.x - c[i * 3], dy = e.y - c[i * 3 + 1], dz = e.z - c[i * 3 + 2], d = Math.hypot(dx, dy, dz) || 1, need = p.r[i] + .75 - d; if (need > 0) { e.x += dx / d * need; e.y += dy / d * need; e.z += dz / d * need; } } }
   advance(dt, input) {
-    const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false } : input);
+    const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false, dive: false } : input);
     if (this.state !== 'paused') { this.film(dt); this.world.update(dt, this.focus, this.span); } const p = this.world.python;
-    this.sound.update(dt, { sky: this.world.weather.now, head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(p.pos.z), z: p.pos.z }, pond: { x: streamX(-14) - 4, z: -14 } });
+    this.sound.update(dt, { under: !!this.under, sky: this.world.weather.now, head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(p.pos.z), z: p.pos.z }, pond: { x: streamX(-14) - 4, z: -14 } });
   }
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); const dt = Math.min(.05, (now - this.last) / 1000); const real = now - this.last; this.last = now; if (!this.visible() || document.hidden || this.lost) { if (this.state === 'playing') this.hold(); this.frames.length = 0; return; }

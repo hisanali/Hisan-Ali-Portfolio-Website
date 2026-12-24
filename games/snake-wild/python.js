@@ -136,9 +136,9 @@ export class Python {
       const [x, y] = point(f), a = point(f - .02), b = point(f + .02), nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1; const s = (nx * x + ny * y) < 0 ? -1 : 1; return { x, y, nx: nx / l * s, ny: ny / l * s };
     });
     if (!this.material) this.material = jungle(new THREE.MeshStandardMaterial({ normalMap: this.textures.normal, normalScale: new THREE.Vector2(.72, .72), roughness: .4 }), {
-      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin }, vertexHead: 'attribute float aTouch; varying float vTouch;', fragmentHead: `varying float vTouch; uniform float uWet; uniform sampler2D uScale;\n${skinCode}`,
+      tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin, uSunk: this.steady = { value: 0 } }, vertexHead: 'uniform float uSunk; attribute float aTouch; varying float vTouch;', fragmentHead: `varying float vTouch; uniform float uWet; uniform sampler2D uScale;\n${skinCode}`,
       // Below the surface the body looks bent and unsteady, as things in moving water do.
-      vertex: `vTouch = aTouch; { float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10; }`,
+      vertex: `vTouch = aTouch; { float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10 * (1. - uSunk); }`,
       color: 'diffuseColor.rgb = jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv) * (1. - .82 * vTouch * vTouch);',
       rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet); roughnessFactor = mix(roughnessFactor, .9, vTouch);' });
     this.mesh = new THREE.Mesh(g, this.material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
@@ -166,7 +166,7 @@ export class Python {
 
   reset(x, z, heading, length) {
     this.pos.x = x; this.pos.z = z; this.heading = this.travel = this.headYaw = heading; this.length = this.grown = length; this.bulges.length = 0; this.was?.fill(0); this.seen = undefined;
-    this.out = this.wary = this.trapped = this.amp = this.side = this.slack = this.speed = this.drag = this.mouth = this.mouthTo = this.lift = this.liftTo = this.dead = this.spin = this.ahead = this.swerve = 0; this.phase = 0; this.stretch = 1; this.rem = 0; this.at = 0; this.lookAt = null;
+    this.out = this.wary = this.trapped = this.amp = this.side = this.slack = this.speed = this.drag = this.mouth = this.mouthTo = this.lift = this.liftTo = this.dead = this.spin = this.ahead = this.swerve = 0; this.phase = 0; this.stretch = 1; this.rem = 0; this.at = 0; this.lookAt = null; this.sunk = this.sunkTo = this.fall = 0; this.sink?.fill(0);
     // Lay the waiting body out in the S-curves it would have left behind it.
     let h = heading, px = x, pz = z;
     for (let i = 0; i < CAP; i++) { const k = (CAP - i) % CAP; this.px[k] = px; this.pz[k] = pz; h = heading + Math.sin(-i * STEP * TAU / 7.4) * .62 * smooth(0, 2, i * STEP); px -= Math.cos(h) * STEP; pz -= Math.sin(h) * STEP; }
@@ -278,8 +278,14 @@ export class Python {
     // While striking, the coils stay anchored: the neck pays out first and the body is drawn up afterwards.
     this.stretch = damp(this.stretch, 1, 4.5, dt);
     if (this.speed + this.slack > .01 && this.headSpace(this.headYaw) < -.04) this.back(dt * 2.2);
-    this.shape(dt); this.pose(dt); this.skin(); this.flick(dt);
+    this.dive(dt); this.shape(dt); this.pose(dt); this.skin(); this.flick(dt);
     const p = {}; for (let s = 0; s < this.length; s += .7) { this.path(s, p); this.trail.press(p.x, p.z, this.radius(s) + .75, clamp(this.radius(s) * 2.2)); }
+  }
+
+  // Under water: `sunk` is how far the head is below where it would float. The mode asks for a depth; the bed limits it.
+  dive(dt) {
+    const q = this.snout, deep = WATER - Math.max(this.terrain.height(q.x, q.z), this.terrain.height(this.pos.x, this.pos.z)), lowest = Math.max(0, deep + .13 * this.headLength - this.girth * .72), idle = this.speed < .5, to = this.sunkTo > 0 ? Math.min(this.sunkTo, Math.max(0, lowest - (idle ? 0 : .22))) : 0;
+    this.fall = damp(this.fall, clamp((to - this.sunk) * 2.6, -1.7, 1.45), 6, dt); this.sunk = clamp(this.sunk + this.fall * dt, 0, lowest); if (this.sunk < .004 && !this.sunkTo) this.sunk = this.fall = 0; this.steady.value = smooth(.05, .5, this.sunk);
   }
 
   shape(dt = 0) {
@@ -312,19 +318,26 @@ export class Python {
       const x = c[i * 3], z = c[i * 3 + 2], a = Math.max(0, i - 1) * 3, b = Math.min(N, i + 1) * 3, dx = c[a] - c[b], dz = c[a + 2] - c[b + 2], l = Math.hypot(dx, dz) || 1, e = r[i] * .6 / l;
       const g = Math.max(t.height(x, z), t.height(x - dz * e, z + dx * e) - r[i] * .16, t.height(x + dz * e, z - dx * e) - r[i] * .16); y[i] = g + r[i] * .7;
       // It rides low: head clear of the surface, back awash, tail trailing deeper, and it settles further when it stops swimming.
-      if (this.floating) { const s = S[i], back = smooth(.4, 3.4, s), ride = WATER + lerp(.13 * this.headLength, -r[i] * (.5 + .22 * s / L + .22 * this.rest), back) + (.022 + .02 * back) * Math.sin(this.time * 1.7 - s * .75) - this.dead * .25 * back; y[i] = Math.max(y[i], ride); }
+      if (this.floating) { const s = S[i], back = smooth(.4, 3.4, s), ride = WATER + lerp(.13 * this.headLength, -r[i] * (.5 + .22 * s / L + .22 * this.rest), back) + (.022 + .02 * back) * Math.sin(this.time * 1.7 - s * .75) - this.dead * .25 * back; if (this.under) this.sink[i] = Math.min(this.sink[i], Math.max(0, ride - y[i])); y[i] = Math.max(y[i], ride - (this.under ? this.sink[i] : 0)); }
     }
+    // Each part of the body goes under where the part ahead of it did, and what is left behind settles toward the floor, so the head can pass over it.
+    if (this.sunk > 0 || this.under) { const k = this.sink ||= new Float32Array(4096), from = this.sinkS ||= new Float32Array(4096), old = this.sinkWas ||= new Float32Array(4096), gone = Math.max(0, this.odometer - (this.sunkAt ?? this.odometer)); old.set(k); let most = 0; for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && from[j + 1] < at) j++; const v = at <= 0 ? this.sunk : lerp(old[j], old[j + 1], clamp((at - from[j]) / (from[j + 1] - from[j] || 1))); const to = this.sunk + 3 * smooth(1.5, 9, S[i]) * smooth(.2, 1, this.sunk); k[i] = v + (to - v) * (1 - Math.exp(-dt * 5 / (1 + S[i] * .5))); most = Math.max(most, k[i]); } k[0] = this.sunk; from.set(S); this.under = most > .004; if (!this.under) k.fill(0); } this.sunkAt = this.odometer;
     // Settle over roots and over its own coils: later parts of the path lie on top of earlier ones.
     const base = this.base ||= new Float32Array(N + 1); base.set(y);
+    // Holding a slope can raise a lower loop into the one above, so under water, where loops pile deep, it is settled again.
+    for (let pass = 0, raised = true; raised && pass < (this.under ? 4 : 1); pass++) { raised = false;
     if (this.overlap) for (let i = N; i >= 0; i--) {
       const x = c[i * 3], z = c[i * 3 + 2]; let top = y[i];
       for (let j = i + 4; j <= N; j += 2) { if (S[j] - S[i] < r[i] * 5 + 1) continue; const dx = c[j * 3] - x, dz = c[j * 3 + 2] - z, need = r[i] + r[j] + (S[i] < 1.5 ? this.speed * .05 : 0), d2 = dx * dx + dz * dz; if (d2 < need * need) { const h = y[j] + Math.sqrt(1 - d2 / (need * need)) * (r[i] * .70 + r[j] * 1.02); if (h > top) top = h; } } // belly on back, pressed a little into each other
       y[i] = top; if (i < N) y[i] = Math.max(y[i], y[i + 1] - (S[i + 1] - S[i]) * .62);
     }
     if (this.overlap) y[0] = this.climb(y[0]);
-    for (let i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - (S[i] - S[i - 1]) * .62);
+    // Under water it slips past itself below the surface instead of heaping up out of it.
+    if (this.under) for (let i = 0; i <= N; i++) { const d = smooth(.1, .7, this.sink[i]) * smooth(1.3, 2.1, WATER - t.groundHeight(c[i * 3], c[i * 3 + 2])); if (d > 0) y[i] = lerp(y[i], Math.min(y[i], Math.max(base[i], WATER - r[i] * .3)), d); }
+    for (let i = 1; i <= N; i++) { const h = y[i - 1] - (S[i] - S[i - 1]) * .62; if (h > y[i]) { raised ||= h > y[i] + .04; y[i] = h; } }
+    }
     // Lift belongs to a place on the ground, so carry last frame's lift back along the body and ease from there. Nothing pops.
-    const lifts = this.lifts ||= new Float32Array(N + 1), was = this.was ||= new Float32Array(N + 1), wasS = this.wasS ||= new Float32Array(N + 1), gone = this.odometer - (this.seen ?? this.odometer), k = dt ? 1 - Math.exp(-(this.dart ? 34 : sl > .05 ? 20 : 12 + this.speed * 2) * dt) : 1; this.seen = this.odometer;
+    const lifts = this.lifts ||= new Float32Array(N + 1), was = this.was ||= new Float32Array(N + 1), wasS = this.wasS ||= new Float32Array(N + 1), gone = this.odometer - (this.seen ?? this.odometer), k = dt ? 1 - Math.exp(-(this.dart ? 34 : sl > .05 || this.under ? 22 : 12 + this.speed * 2) * dt) : 1; this.seen = this.odometer;
     for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && wasS[j + 1] < at) j++; const f = at <= 0 || !wasS[N] ? 0 : clamp((at - wasS[j]) / (wasS[j + 1] - wasS[j] || 1)), p0 = at <= 0 ? was[0] : lerp(was[j], was[j + 1], f); lifts[i] = p0 + (y[i] - base[i] - p0) * k; y[i] = base[i] + lifts[i]; } const rest = this.rests ||= new Float32Array(N + 1); rest.set(y);
     was.set(lifts); wasS.set(S);
     // It bridges hollows and rounds over ridges: no vertical bend tighter than its muscles allow.
@@ -423,7 +436,7 @@ export class Python {
         for (let j = near2[i * 2]; j < near2[i * 2 + 1]; j++) { const o = this.pairs[j] * 3, d = Math.hypot(P[at * 3] - c[o], (P[at * 3 + 1] - c[o + 1]) * 1.08, P[at * 3 + 2] - c[o + 2]) - r[o / 3]; dark = Math.max(dark, clamp(1 - d / (r[i] * .6))); }
         X[at] = dark;
       }
-      const dark = .62 * smooth(1.4, .1, y[i] - r[i] - Math.max(t.height(x, z), WATER)) * smooth(-.5, -.12, t.height(x, z)) * (i && i < N ? 1 : 0);
+      const low = y[i] < WATER - .4, dark = .62 * smooth(1.4, .1, y[i] - r[i] - (low ? floor : Math.max(floor, WATER))) * (low ? .8 : smooth(-.5, -.12, floor)) * (i && i < N ? 1 : 0);
       for (let k = 0; k < 5; k++) { const w = (k - 2) * .5 * (r[i] * 1.75 + .06), gx = x + sx * w - .1 * r[i], gz = z + sz * w + .1 * r[i], at = i * 5 + k; D[at * 3] = gx; D[at * 3 + 1] = t.height(gx, gz) + .035; D[at * 3 + 2] = gz; A[at * 4] = A[at * 4 + 1] = A[at * 4 + 2] = 0; A[at * 4 + 3] = k === 0 || k === 4 ? 0 : k === 2 ? dark : dark * .72; }
     }
     for (const k of ['position', 'normal', 'uv', 'aTouch']) g.attributes[k].needsUpdate = true;
@@ -435,9 +448,9 @@ export class Python {
     if (this.lookAt) aim = this.heading + clamp(wrap(Math.atan2(this.lookAt.z - this.pos.z, this.lookAt.x - this.pos.x) - this.heading), -.9, .9);
     this.headYaw = this.headYaw + wrap(aim - this.headYaw) * (1 - Math.exp(-(this.dart ? 34 : 11) * dt));
     if (this.headSpace(this.headYaw) < 0) { let best = -9, yaw = this.headYaw; for (let k = 0; k <= 40; k++) for (const e of [1, -1]) { const a = this.headYaw + e * k * .04, d = Math.min(0, this.headSpace(a)) - Math.max(0, Math.abs(wrap(a - this.travel)) - 1.1); if (d > best + 1e-4) { best = d; yaw = a; } } this.headYaw = turn(this.headYaw, yaw, 13 * dt); }
-    const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.height(f.x, f.z), WATER - .05), base = this.y[0] + .035 * hl;
+    const hl = this.headLength, f = { x: this.pos.x + Math.cos(this.headYaw) * hl * .7, z: this.pos.z + Math.sin(this.headYaw) * hl * .7 }, ground = Math.max(this.terrain.height(f.x, f.z), WATER - .05 - this.sunk), base = this.y[0] + .035 * hl;
     const need = Math.atan2(ground + hl * .165 - base, hl * .7), slope = Math.atan2(this.y[0] - this.y[8], this.s[8]) * .55;
-    const pitch = Math.max(need, this.dead ? -.4 : Math.max(-.32, slope) - this.lift * .22 + noise(this.time * .4, 9) * .05);
+    const pitch = Math.max(need, this.dead ? -.4 : Math.max(-.32 - .3 * smooth(0, .5, this.sunk), slope) - (this.sunk > 0 ? Math.atan2(this.fall, Math.max(this.speed, 2)) * .75 : 0) - this.lift * .22 + noise(this.time * .4, 9) * .05);
     let over = pitch; if (this.overlap && this.brow) for (let i = 0; i < this.brow.length; i += 2) if (this.brow[i] > hl * .2) over = Math.max(over, Math.min(.8, Math.atan2(this.brow[i + 1] - base, this.brow[i])));
     this.pitch = damp(this.pitch, over, over > pitch ? 24 : 12, dt);
     this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.setScalar(hl); headSize.value = hl; this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ');

@@ -2,6 +2,7 @@ const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" str
 const ICONS = {
   sound: icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/>'),
   camera: icon('<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>'), pause: icon('<path d="M8.5 5.5v13M15.5 5.5v13"/>'),
+  dive: icon('<path d="M3 7c2 0 2-1.6 4.5-1.6S10 7 12 7s2-1.6 4.5-1.6S19 7 21 7M12 11v8.5m-4-4 4 4 4-4"/>'),
   strike: icon('<path d="M4 20c5-1 4-6 8-8s3-6 8-8c-.5 5-4 5-5 9s-6 6-11 7z"/>'), sprint: icon('<path d="m5 6 6 6-6 6M13 6l6 6-6 6"/>'), arrow: icon('<path d="M5 12h14m-6-6 6 6-6 6"/>')
 };
 
@@ -18,15 +19,15 @@ export class Hud {
           <button type="button" data-act="classic"><strong>Classic</strong><span>Eat, grow, and keep clear of your tail.</span><small><span>Best</span> <b data-best="classic">0</b></small></button>
           <button type="button" data-act="survival"><strong>Survival</strong><span>Stalk, strike, and hide from the hawk.</span><small><span>Best</span> <b data-best="survival">0</b></small></button>
         </div>
-        <ul class="wild-keys"><li><kbd>WASD</kbd><span>Move</span></li><li><kbd>Shift</kbd><span>Sprint</span></li><li><kbd>Space</kbd><span>Strike</span></li><li><kbd>C</kbd><span>Camera</span></li><li><kbd>P</kbd><span>Pause</span></li></ul>
+        <ul class="wild-keys"><li><kbd>WASD</kbd><span>Move</span></li><li><kbd>Shift</kbd><span>Sprint</span></li><li><kbd>Space</kbd><span>Strike</span></li><li><kbd>E</kbd><span>Dive</span></li><li><kbd>C</kbd><span>Camera</span></li><li><kbd>P</kbd><span>Pause</span></li></ul>
       </section>
       <div class="wild-hud" hidden>
         <div class="wild-score"><p><span>Score</span> <b data-score>0</b></p><p class="wild-best"><span>Best</span> <b data-top>0</b></p>
-          <div class="wild-hunger" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+          <div class="wild-hunger" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="wild-breath" role="meter" aria-label="Breath" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
         <div class="wild-alert" role="status"><span class="wild-point">${ICONS.arrow}</span><span data-alert></span><i class="wild-clock" hidden></i></div>
       </div>
       <div class="wild-tools"><button type="button" data-act="camera" aria-label="Change camera">${ICONS.camera}</button><button type="button" data-act="sound" aria-label="Sound" aria-pressed="true">${ICONS.sound}</button><button type="button" data-act="pause" aria-label="Pause">${ICONS.pause}</button></div>
-      <div class="wild-touch" dir="ltr" hidden><div class="wild-stick"><i></i></div><div class="wild-actions"><button type="button" data-hold="sprint" aria-label="Sprint">${ICONS.sprint}</button><button type="button" data-hold="strike" aria-label="Strike">${ICONS.strike}</button></div></div>
+      <div class="wild-touch" dir="ltr" hidden><div class="wild-stick"><i></i></div><div class="wild-actions"><button type="button" data-hold="dive" aria-label="Dive" aria-pressed="false">${ICONS.dive}</button><button type="button" data-hold="sprint" aria-label="Sprint">${ICONS.sprint}</button><button type="button" data-hold="strike" aria-label="Strike">${ICONS.strike}</button></div></div>
       <section class="wild-panel" aria-live="polite" hidden><h4 data-head></h4><p class="wild-result"><span>Score</span> <b data-final>0</b></p><p class="wild-record" hidden>New best</p>
         <div><button type="button" class="is-main" data-act="resume">Resume</button><button type="button" class="is-main" data-act="retry">Play again</button><button type="button" data-act="menu">Change mode</button></div></section>`;
     this.q = (s) => root.querySelector(s); this.canvas = this.q('canvas'); this.alert = this.q('.wild-alert'); this.bar = this.q('.wild-hunger i'); this.point = this.q('.wild-point');
@@ -43,6 +44,7 @@ export class Hud {
   best(scores) { for (const k of ['classic', 'survival']) this.q(`[data-best="${k}"]`).textContent = scores[k]; }
   score(v, best) { this.q('[data-score]').textContent = v; this.q('[data-top]').textContent = Math.max(v, best); }
   energy(v) { v = Math.round(v); if (v === this.shown) return; this.shown = v; this.bar.style.transform = `scaleX(${v / 100})`; this.bar.parentNode.setAttribute('aria-valuenow', v); this.bar.parentNode.classList.toggle('is-low', v < 26); }
+  pool(where, breath) { const v = Math.round(breath * 100); if (this.where !== where) { this.where = where; this.root.dataset.pool = where; this.q('[data-hold="dive"]').setAttribute('aria-pressed', where === 'under'); } if (this.breathed !== v) { this.breathed = v; const b = this.q('.wild-breath'); b.firstElementChild.style.transform = `scaleX(${breath})`; b.setAttribute('aria-valuenow', v); b.classList.toggle('is-low', v < 28); b.classList.toggle('is-on', v < 100); } }
   say(text, tone = '', seconds = 0) { clearTimeout(this.timer); if (text && this.said !== text) { this.said = text; this.q('[data-alert]').textContent = text; } this.alert.dataset.tone = tone; this.alert.classList.toggle('is-on', !!text); if (seconds) this.timer = setTimeout(() => this.say(''), seconds * 1000); }
   clock(v) { const c = this.q('.wild-clock'); c.hidden = v == null; if (v != null) c.style.transform = `scaleX(${v})`; }
   aim(angle) { this.point.hidden = angle == null; if (angle != null) this.point.style.transform = `rotate(${angle}rad)`; }
@@ -52,12 +54,12 @@ export class Hud {
 
 export class Controls {
   constructor(hud, active, act) {
-    this.keys = new Set(); this.tapped = new Set(); this.stick = null; this.held = { sprint: false }; this.strike = false; this.touch = matchMedia('(pointer: coarse)').matches; this.hud = hud;
+    this.keys = new Set(); this.tapped = new Set(); this.stick = null; this.held = { sprint: false }; this.strike = this.dive = false; this.touch = matchMedia('(pointer: coarse)').matches; this.hud = hud;
     const move = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
     // Capture phase, so the arrow keys never reach the old grid game underneath.
     window.addEventListener('keydown', (e) => {
       const state = active(); if (!state || e.metaKey || e.ctrlKey || e.altKey) return; const dir = move[e.code], playing = state === 'playing';
-      if (playing && (dir || e.code === 'Space' || e.key === 'Shift')) { e.preventDefault(); e.stopPropagation(); if (dir) { this.keys.add(dir); this.tapped.add(dir); } else if (e.key === 'Shift') this.held.shift = true; else if (!e.repeat) this.strike = true; return; }
+      if (playing && (dir || e.code === 'Space' || e.code === 'KeyE' || e.key === 'Shift')) { e.preventDefault(); e.stopPropagation(); if (dir) { this.keys.add(dir); this.tapped.add(dir); } else if (e.key === 'Shift') this.held.shift = true; else if (!e.repeat) this[e.code === 'KeyE' ? 'dive' : 'strike'] = true; return; }
       if (dir && e.code.startsWith('Arrow')) { e.preventDefault(); e.stopPropagation(); if (!playing) this.browse(dir); return; }
       if (e.repeat) return; if (e.code === 'KeyC' && playing) act('camera'); else if (e.code === 'KeyP') act(playing ? 'pause' : 'resume'); else if (e.code === 'KeyR' && state !== 'menu') act('retry'); else if (e.code === 'KeyM') act('sound'); else return; e.preventDefault(); e.stopPropagation();
     }, true);
@@ -72,14 +74,14 @@ export class Controls {
     // iOS can still read quick taps or two thumbs as a zoom. Hold buttons and the view act on pointer events, so their touches can be cancelled safely.
     hud.root.addEventListener('touchend', (e) => { if (e.cancelable && (e.target === zone || e.target.closest('[data-hold]'))) e.preventDefault(); }, { passive: false });
     for (const n of ['gesturestart', 'dblclick']) hud.root.addEventListener(n, (e) => e.preventDefault(), { passive: false });
-    hud.root.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold, set = (on) => (e) => { e.preventDefault(); b.classList.toggle('is-on', on); if (k === 'strike') { if (on) this.strike = true; } else this.held.sprint = on; }; b.addEventListener('pointerdown', set(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, set(false)); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
+    hud.root.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold, set = (on) => (e) => { e.preventDefault(); b.classList.toggle('is-on', on); if (k !== 'sprint') { if (on) this[k] = true; } else this.held.sprint = on; }; b.addEventListener('pointerdown', set(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, set(false)); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
   }
   browse(dir) { const list = [...this.hud.root.querySelectorAll('.wild-menu button, .wild-panel button')].filter((b) => b.offsetParent && !b.hidden), i = list.indexOf(document.activeElement); if (!list.length) return; const rtl = document.documentElement.dir === 'rtl', next = dir === 'down' || dir === (rtl ? 'left' : 'right') ? 1 : -1; list[(i + (i < 0 ? 1 : next) + list.length) % list.length].focus(); }
-  clear() { this.keys.clear(); this.tapped.clear(); this.held = { sprint: false }; this.strike = false; if (this.stick) { this.stick = null; this.drop(); } }
+  clear() { this.keys.clear(); this.tapped.clear(); this.held = { sprint: false }; this.strike = this.dive = false; if (this.stick) { this.stick = null; this.drop(); } }
   // Angles are in screen space: 0 = right, positive = down.
   read() {
     // A tap shorter than one frame still counts.
     const on = (k) => (this.keys.has(k) || this.tapped.has(k) ? 1 : 0), x = on('right') - on('left'), y = on('down') - on('up'); this.tapped.clear(); let angle = x || y ? Math.atan2(y, x) : null, force = 1;
-    if (angle == null && this.stick?.force) { angle = this.stick.angle; force = this.stick.force; } const strike = this.strike; this.strike = false; return { angle, force, strike, sprint: !!(this.held.sprint || this.held.shift) };
+    if (angle == null && this.stick?.force) { angle = this.stick.angle; force = this.stick.force; } const { strike, dive } = this; this.strike = this.dive = false; return { angle, force, strike, dive, sprint: !!(this.held.sprint || this.held.shift) };
   }
 }

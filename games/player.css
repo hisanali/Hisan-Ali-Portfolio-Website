@@ -758,7 +758,7 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-load p { max-width: 30ch; margin: 0; font-size: 15px; text-align: center; }
 .wild-load i { width: 180px; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(244,243,230,.16); }
 .wild-load b { display: block; height: 100%; background: #a8d64a; transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s; }
-[dir="rtl"] .wild-load b, [dir="rtl"] .wild-hunger i { transform-origin: 100% 50%; }
+[dir="rtl"] .wild-load b, [dir="rtl"] :is(.wild-hunger, .wild-breath) i { transform-origin: 100% 50%; }
 .wild-load.is-failed i { display: none; }
 .wild-menu { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 26px; padding: clamp(22px, 4.4vw, 60px); background: linear-gradient(to right, rgba(6,13,7,.8), rgba(6,13,7,.38) 40%, transparent 66%); }
 [dir="rtl"] .wild-menu { background: linear-gradient(to left, rgba(6,13,7,.8), rgba(6,13,7,.38) 40%, transparent 66%); }
@@ -783,7 +783,11 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-hunger { flex: 0 0 100%; height: 8px; margin-top: 6px; overflow: hidden; border-radius: 8px; background: rgba(6,13,7,.62); box-shadow: 0 0 0 1px rgba(244,243,230,.28); }
 .wild-hunger i { display: block; height: 100%; border-radius: inherit; background: #a8d64a; transform-origin: 0 50%; }
 .wild-hunger.is-low i { background: #ff7a3d; }
-.wild[data-mode="classic"] .wild-hunger { display: none; }
+.wild-breath { flex: 0 0 100%; height: 5px; overflow: hidden; border-radius: 5px; background: rgba(6,13,7,.62); box-shadow: 0 0 0 1px rgba(244,243,230,.28); opacity: 0; transition: opacity .3s; }
+.wild-breath.is-on { opacity: 1; }
+.wild-breath i { display: block; height: 100%; border-radius: inherit; background: #8fe3f0; transform-origin: 0 50%; }
+.wild-breath.is-low i { background: #ff7a3d; }
+.wild[data-mode="classic"] :is(.wild-hunger, .wild-breath) { display: none; }
 .wild-alert { position: absolute; top: 20px; left: 50%; display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 15px; font-weight: 600; white-space: nowrap; border-radius: 12px; background: rgba(6,13,7,.82); opacity: 0; transform: translate(-50%, -8px); transition: opacity .18s, transform .18s; }
 .wild-alert.is-on { opacity: 1; transform: translate(-50%, 0); }
 .wild-alert[data-tone="warn"] { color: #1c0c03; background: #ffb13d; }
@@ -802,6 +806,9 @@ html.is-playing, html.is-playing body { overflow: hidden; }
 .wild-actions button { display: grid; place-items: center; width: 66px; height: 66px; padding: 0; color: #f4f3e6; border: 2px solid rgba(244,243,230,.42); border-radius: 50%; background: rgba(6,13,7,.55); touch-action: none; }
 .wild-actions [data-hold="strike"] { width: 88px; height: 88px; color: #101a0c; border-color: #a8d64a; background: #a8d64a; }
 .wild-actions [data-hold="strike"] svg { width: 34px; height: 34px; }
+.wild-actions [data-hold="dive"] { position: absolute; right: 11px; bottom: calc(100% + 14px); color: #06222a; border-color: #8fe3f0; background: #8fe3f0; }
+.wild:not([data-pool="near"], [data-pool="under"]) [data-hold="dive"] { display: none; }
+.wild[data-pool="under"] [data-hold="dive"] svg { transform: scaleY(-1); }
 .wild-actions button.is-on { background: #f4f3e6; color: #101a0c; }
 .wild[data-mode="classic"] [data-hold="strike"] { display: none; }
 .wild-panel { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgba(6,13,7,.6); }
@@ -824,7 +831,7 @@ html.is-playing, html.is-playing body { overflow: hidden; }
   .wild-modes button { padding: 15px; }
   .wild-score { top: 70px; inset-inline-start: 16px; width: 150px; }
   .wild-tools { top: 12px; inset-inline-end: 116px; }
-  .wild-alert { top: 136px; }
+  .wild-alert { top: 164px; }
 }
 @media (max-width: 360px) { .wild-stick { left: 74px; top: calc(100% - 96px); width: 104px; height: 104px; margin: -52px 0 0 -52px; } .wild-stick i { inset: 28px; } .wild-actions { right: 14px; gap: 10px; } }
 @media (pointer: coarse) { .wild-keys { display: none; } }

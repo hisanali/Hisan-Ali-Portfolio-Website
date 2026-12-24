@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WORLD, jungle, shared } from './shading.js';
-import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, limb, mossColor, mossUniforms, streamDistance, streamHalf, streamX } from './terrain.js';
+import { ARENA, MOSS_HEAD, RANGE, arenaDistance, barkMaterial, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance } from './terrain.js';
 import { fbm, noise, random, smooth, TAU, wrap } from './util.js';
 
 export async function loadAssets(base, onProgress = () => {}) {
@@ -169,13 +169,13 @@ export class Flora {
       let x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (frame) { const k = rnd() * 4 | 0, s = rnd.range(-1, 1); x = k < 2 ? s * (ARENA.x + 4) : (k === 2 ? 1 : -1) * (ARENA.x + e); z = k < 2 ? (k ? 1 : -1) * (ARENA.z + e) : s * (ARENA.z + 4); }
       const out = arenaDistance(x, z), drift = fbm(x * .1 + 11, z * .1, 2);
-      if (out < 1.5 || streamDistance(x, z) < .35 || !free(x, z, .35) || (!frame && drift < .02 && rnd() > .1)) continue;
+      if (out < 1.5 || waterDistance(x, z) < .35 || !free(x, z, .35) || (!frame && drift < .02 && rnd() > .1)) continue;
       const k = rnd(), low = out < 3 ? .62 : 1;
       if (k < .42) ferns[rnd() * 4 | 0].add(x, y(x, z) - .04, z, rnd.range(1.9, 4) * low, rnd() * TAU, rnd() * .2, rnd() * TAU);
       else { const s = k < .62 ? 0 : k < .74 ? 1 : k < .9 ? 2 : 3; leaves[s].add(x, y(x, z) - .04, z, rnd.range(.6, 1.2) * low, rnd() * TAU, rnd() * .15, rnd() * TAU); }
     }
     // Small seedlings inside the clearing: detail without hiding the snake or its prey.
-    for (let i = 0; i < 90; i++) { const x = rnd.range(-ARENA.x, ARENA.x), z = rnd.range(-ARENA.z, ARENA.z); if (arenaDistance(x, z) > -.8 || streamDistance(x, z) < .3) continue; if (i % 3) ferns[2 + i % 2].add(x, y(x, z) - .03, z, rnd.range(.7, 1.35), rnd() * TAU, 0, 0, .8); else leaves[2].add(x, y(x, z) - .02, z, rnd.range(.22, .4), rnd() * TAU); }
+    for (let i = 0; i < 90; i++) { const x = rnd.range(-ARENA.x, ARENA.x), z = rnd.range(-ARENA.z, ARENA.z); if (arenaDistance(x, z) > -.8 || waterDistance(x, z) < .3) continue; if (i % 3) ferns[2 + i % 2].add(x, y(x, z) - .03, z, rnd.range(.7, 1.35), rnd() * TAU, 0, 0, .8); else leaves[2].add(x, y(x, z) - .02, z, rnd.range(.22, .4), rnd() * TAU); }
 
     const litterMat = jungle(new THREE.MeshLambertMaterial({ map: tex.litter, side: THREE.DoubleSide, alphaTest: .4 }), { tag: 'litter', sway: 0, color: 'diffuseColor.rgb *= 1.15;',
       // Fallen leaves are nudged aside and tipped up as the body slides by.
@@ -188,7 +188,7 @@ export class Flora {
       this.litter.shapes.push(g); const s = scatter(g, litterMat, 24, false);
       for (let i = 0; i < 1000; i++) {
         const near = i < 200, x = near ? rnd.range(-ARENA.x - 2, ARENA.x + 2) : rnd.range(-RANGE, RANGE), z = near ? rnd.range(-ARENA.z - 2, ARENA.z + 2) : rnd.range(-RANGE, RANGE);
-        if (streamDistance(x, z) < .3) continue;
+        if (waterDistance(x, z) < .3) continue;
         s.add(x, t.height(x, z) + .015, z, rnd.range(.24, .6), rnd() * TAU, rnd() * .3, rnd() * TAU);
       }
     }

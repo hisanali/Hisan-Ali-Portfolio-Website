@@ -4,6 +4,7 @@ import { random, TAU } from './util.js';
 // One set of uniforms is shared by every material: canopy light, wind, the trail the python presses
 // into the plants, the hawk's shadow, and the cut-away that keeps foliage from covering the camera.
 export const WORLD = 150, LEVEL = -.24; // the stream's surface
+export const POOL = { x: 18.5, z: -32, r: 6.4 }; // the clear pool, off the stream and well outside the Classic clearing
 export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
   uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -41,6 +42,8 @@ export function canopyTexture() {
 const GUST = /* glsl */`
 const vec2 jWind = vec2(.83, .56);
 float jGust(vec2 p) { float a = dot(p, jWind), b = dot(p, vec2(-.56, .83)); return smoothstep(.15, 1., sin(a * .15 - uTime * .85 + sin(b * .13 + uTime * .19) * 1.3) * .6 + sin(a * .06 - uTime * .37 + b * .05) * .5); }`;
+// What a length of water does to light: the stream is brown-green and thick, the pool clear and faintly blue.
+export const MURK = /* glsl */`vec3 jMurk(vec3 c, float path, float clear, float lit) { vec3 keep = exp(-mix(vec3(1.75, 1.05, 2.0), vec3(.27, .082, .120), clear) * path); return c * keep + mix(vec3(.034, .046, .022), vec3(.013, .066, .056), clear) * lit * (1. - keep); }`;
 const COMMON = /* glsl */`
 uniform float uTime, uCut, uDapple, uRain, uSoak, uMist; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk; uniform vec3 uPools[6];
 vec3 jWorld() { return transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); }
@@ -54,6 +57,8 @@ float jHawk(vec2 p) {
   float tail = smoothstep(.05, -.04, max(abs(d.x) - .05 - max(0., -d.y - .2) * .42, abs(d.y + .48) - .20));
   return 1. - max(wing, max(body, tail)) * uHawk.w;
 }
+float jPool(vec2 p) { return 1. - smoothstep(${(POOL.r+.4).toFixed(2)}, ${(POOL.r+2.4).toFixed(2)}, length(p - vec2(${POOL.x.toFixed(2)}, ${POOL.z.toFixed(2)}))); }
+${MURK}
 float jDapple(vec3 w) {
   vec2 p = w.xz - uSun.xz / uSun.y * w.y;
   vec2 sway = vec2(sin(uTime * .42 + p.y * .06), cos(uTime * .31 + p.x * .05)) * .32 + jWind * jGust(p) * .55;
@@ -61,6 +66,7 @@ float jDapple(vec3 w) {
   float d = smoothstep(.10, .62, a * .75 + b * .6);
   // A break in the canopy keeps prey readable without drawing a marker on it.
   for (int i = 0; i < 6; i++) d = max(d, uPools[i].z * smoothstep(1.5, .45, length(w.xz - uPools[i].xy + sway * .3)));
+  d = max(d, .62 * jPool(w.xz)); // the canopy stands open over the pool
   return mix(1., mix(.16, 1.5, d), uDapple) * jHawk(p);
 }
 uniform sampler2D uPond; uniform vec3 uPondAt;
@@ -146,18 +152,20 @@ export function jungle(material, o = {}) {
     // Morning mist lies low, thickest over the stream, and drifts in banks.
     f = f.replace('#include <fog_fragment>', /* glsl */`#include <fog_fragment>
       #ifdef USE_FOG
-      if (uMist > 0.) { vec3 w = jWorld(); float bank = jCloud(w.xz * .115 + uTime * vec2(.075, .05)); float m = uMist * exp(-max(0., w.y + .1) * .62) * (1. - exp(-max(0., vFogDepth - 3.) * .055)) * (.30 + .95 * smoothstep(.28, .78, bank)); m = min(m, .82);
+      if (uMist > 0. && cameraPosition.y > ${LEVEL}) { vec3 w = jWorld(); float bank = jCloud(w.xz * .115 + uTime * vec2(.075, .05)); float m = uMist * exp(-max(0., w.y + .1) * .62) * (1. - exp(-max(0., vFogDepth - 3.) * .055)) * (.30 + .95 * smoothstep(.28, .78, bank)); m = min(m, .82);
         gl_FragColor = mix(gl_FragColor, vec4(fogColor * 1.12 + .05, 1.), m); }
       #endif`);
     const glow = o.leaf ? /* glsl */`
       { float through = max(0., dot(-normal, directLight.direction)); float look = pow(max(0., dot(normalize(-vViewPosition), directLight.direction)), 3.);
         reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.25, .35) * directLight.color * (through * .34 + look * .12) * ${o.leaf.toFixed(2)}; }` : '';
     // The hawk's shadow is the warning, so it dims sky light as well as sun; otherwise it would vanish in the shade.
-    if (o.tag !== 'water') f = f.replace('#include <opaque_fragment>', `{ vec3 jw = jWorld(); float jsub = ${LEVEL} - jw.y;
-      if (jsub > 0. && jsub < 3.) { // under the stream: light nets, then green-brown water swallowing what is deep
-        vec3 to = cameraPosition - jw; float path = jsub * (1. + length(to) / max(.3, to.y)) * .62; vec3 keep = exp(-vec3(1.75, 1.05, 2.0) * path);
-        outgoingLight *= 1. + jCaustic(jw.xz + jSwell(jw.xz) * .02 + jPond(jw.xz).xy * .25 - uSun.xz * jsub) * (.18 + jSunlight * 1.3) * smoothstep(0., .12, jsub) * exp(-jsub * .9);
-        outgoingLight = outgoingLight * keep + vec3(.034, .046, .022) * (.45 + .55 * jSunlight) * (1. - keep); }
+    if (o.tag !== 'water' && o.tag !== 'pool') f = f.replace('#include <opaque_fragment>', `{ vec3 jw = jWorld(); float jsub = ${LEVEL.toFixed(2)} - jw.y;
+      float below = ${LEVEL.toFixed(2)} - cameraPosition.y; vec3 to = cameraPosition - jw;
+      if (jsub > 0. && jsub < 4.5) { // under water: light nets, then the water swallowing what is deep
+        float clear = jPool(jw.xz), path = below > 0. ? length(to) : jsub * (1. + length(to) / max(.3, to.y)) * .62;
+        outgoingLight *= 1. + jCaustic((jw.xz + jSwell(jw.xz) * .02 + jPond(jw.xz).xy * .25 - uSun.xz * jsub) * mix(1., .62, clear)) * (.18 + jSunlight * 1.3) * smoothstep(0., .12, jsub) * exp(-jsub * mix(.9, .16, clear)) * ${o.tag === 'ground' || o.tag === 'rock' ? '1.' : 'mix(1., .3, clear)'};
+        outgoingLight = jMurk(outgoingLight, path, clear, .45 + .55 * jSunlight); }
+      else if (below > 0.) outgoingLight = jMurk(outgoingLight, length(to) * min(1., below / max(.01, below - jsub)), 1., .85);
       else outgoingLight *= mix(${o.tag === 'ground' || o.tag === 'rock' ? '.62' : '1.'}, 1., smoothstep(-.02, .24, -jsub - .02 * sin(uTime * 1.15 + jw.z * .9)));
       outgoingLight *= mix(1., jHawk(jw.xz - uSun.xz / uSun.y * jw.y), .88);
       // While a hawk is about, sun breaks through onto the nearest thicket that hides the python.

@@ -7,7 +7,7 @@ export class Sound {
     if (this.context) { this.context.resume?.(); return; }
     const Context = window.AudioContext || window.webkitAudioContext; if (!Context) return;
     const c = this.context = new Context(); this.master = c.createGain(); this.master.gain.value = this.on ? .85 : 0;
-    const limit = c.createDynamicsCompressor(); this.master.connect(limit); limit.connect(c.destination);
+    const limit = c.createDynamicsCompressor(); this.ear = c.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.frequency.value = 20000; this.ear.Q.value = .4; this.master.connect(this.ear).connect(limit); limit.connect(c.destination);
     const n = c.sampleRate, b = this.noise = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.slither = this.loop(this.noise, 0); this.slitherFilter = c.createBiquadFilter(); this.slitherFilter.type = 'bandpass'; this.slitherFilter.frequency.value = 2100; this.slitherFilter.Q.value = .7; this.slither.gain.disconnect(); this.slither.gain.connect(this.slitherFilter).connect(this.master);
     this.rain = this.loop(this.shower(), 0).gain.gain; this.crickets = this.loop(this.chirps(), 0).gain.gain;
@@ -38,11 +38,14 @@ export class Sound {
   set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .85 : 0, this.context.currentTime, .06); }
   suspend() { this.context?.suspend?.(); }
   resume() { this.context?.resume?.(); }
-  update(dt, { head, yaw, speed, stream, pond, sky }) {
+  update(dt, { head, yaw, speed, stream, pond, sky, under }) {
     if (!this.context) return; const l = this.context.listener, fx = Math.cos(yaw), fz = Math.sin(yaw);
     if (l.positionX) { l.positionX.value = head.x; l.positionY.value = 2.4; l.positionZ.value = head.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(head.x, 2.4, head.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
     this.level = damp(this.level || 0, clamp(speed / 9) * .085, 6, dt); this.slither.gain.gain.value = this.level * (.75 + .25 * Math.sin(performance.now() * .006)); this.slitherFilter.frequency.value = 1500 + speed * 150;
     this.rain.value = sky.rain * .55; this.crickets.value = sky.dusk * .10;
+    // Under water the forest dulls to a low hum, and air ticks past the ear.
+    if (this.sunken !== under) { this.sunken = under; this.ear.frequency.cancelScheduledValues(this.context.currentTime); this.ear.frequency.setTargetAtTime(under ? 420 : 20000, this.context.currentTime, under ? .09 : .16); this.burst({ freq: under ? 380 : 1100, sweep: under ? 140 : 2600, time: .5, volume: .5, q: .6 }); }
+    if (under && (this.tick = (this.tick || 0) - dt) < 0) { this.tick = Math.random() < .7 ? .06 + Math.random() * .1 : .5 + Math.random() * 1.2; const f = 240 + Math.random() * 380; this.tone({ from: f, to: f * 1.9, time: .07, volume: .22 }); }
     if (!this.ready) return; const birds = .34 * (1 - .6 * sky.rain) * (1 - .55 * sky.dusk); this.frogLevel.value = .4 * (1 + sky.rain * .5 + sky.dusk * .7); for (const b of this.beds) b.gain.value = birds; for (const b of this.beds) Sound.put(b.p, head.x + b.dx, b.y, head.z + b.dz); Sound.put(this.stream, stream.x, 0, stream.z); Sound.put(this.frogs, pond.x, .3, pond.z);
   }
   at(x, z, y = .4, ref = 5) { const p = this.panner(ref); Sound.put(p, x, y, z); p.connect(this.master); return p; }
