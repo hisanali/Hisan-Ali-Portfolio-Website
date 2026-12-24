@@ -22,7 +22,7 @@ const root = path.join(__dirname, '..'), shots = process.argv[2], port = 4300 + 
       const shot = async tag => { if (shots) await page.screenshot({ path: path.join(shots, `${name}-${tag}.png`) }); };
       const gc = fn => page.evaluate(fn), sleep = ms => page.waitForTimeout(ms);
       const settle = async read => { let a = await gc(read); for (let i = 0; i < 80; i++) { await sleep(700); const b = await gc(read); if (Math.abs(b - a) < 1e-4) return b; a = b; } throw new Error('never settled'); };
-      await page.goto(`http://127.0.0.1:${port}/?q=${name === 'mobile' ? 'low' : 'medium'}`);
+      await page.goto(`http://127.0.0.1:${port}/?q=${name === 'mobile' ? 'low' : 'medium'}&post=0`);
       await page.waitForFunction(() => window.__gc && window.__gc.metrics.control > 0, null, { timeout: 60000 });
       await page.waitForFunction(() => window.__gc.metrics.chunks.people > 0, null, { timeout: 120000 }); await sleep(1500);
       const m = await gc(() => ({ ...window.__gc.metrics, tier: window.__gc.tier }));

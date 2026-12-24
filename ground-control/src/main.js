@@ -22,13 +22,14 @@ const canvas = $('view');
 let renderer;
 try { renderer = new WebGLRenderer({ canvas, antialias: tier.aa, powerPreference: 'high-performance' }); }
 catch (e) { $('load').innerHTML = '<b>Ground Control needs WebGL.</b><span>This browser or device could not start it.</span>'; throw e; }
-renderer.shadowMap.type = PCFSoftShadowMap; renderer.toneMapping = ACESFilmicToneMapping;
+renderer.shadowMap.type = PCFSoftShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.info.autoReset = false;
+let post = null;
 const scene = new Scene(); scene.background = new Color(0xe9d9bd); scene.fog = new Fog(0xe9d9bd, 500, tier.far);
 const camera = new PerspectiveCamera(62, 1, 0.1, tier.far);
 const hemi = new HemisphereLight(0xfff1dc, 0x8c8a80, 1); scene.add(hemi);
 const sun = new DirectionalLight(0xffd9a8, 2.4); scene.add(sun, sun.target);
 const sky = createSky(renderer, scene, sun, hemi, DATA.stand.masts, [68, 2.7, -321]), sunDir = sky.dir;
-let timeName = TIMES[params.get('time')] ? params.get('time') : 'gold';
+let timeName = TIMES[params.get('time')] ? params.get('time') : 'day';
 
 function applyQuality() {
   tier = TIERS[tierName]; metrics.tier = tierName; metrics.scale = scale;
@@ -37,6 +38,7 @@ function applyQuality() {
   renderer.shadowMap.enabled = !!tier.shadow; sun.castShadow = !!tier.shadow;
   if (tier.shadow) { sun.shadow.mapSize.set(tier.shadow, tier.shadow); const c = sun.shadow.camera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 1; c.far = 400; c.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  if (post) post.resize();
 }
 addEventListener('resize', applyQuality);
 
@@ -259,7 +261,7 @@ $('time-toggle').addEventListener('click', nextTime);
 function measureBytes() {
   let crit = 0, later = 0, n = 0, unknown = 0;
   for (const e of [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]) {
-    if (e.entryType === 'resource' && !/\.(js|webp|glb)(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
+    if (e.entryType === 'resource' && !/\.(js|webp|glb|hdr)(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
     const size = e.transferSize || e.encodedBodySize || 0; n++; if (!size) unknown++;
     if (e.responseEnd <= metrics.control + 1) crit += size; else later += size;
   }
@@ -276,6 +278,8 @@ async function stream() {
   try {
     const stand = await import('./stream-stand.js'); const built = stand.build(scene, solids); metrics.chunks.stand = built.triangles; anim.stand = built.update; standCrew = built.crew; standReady = true; doorMsg = '';
     const far = await import('./stream-far.js'); metrics.chunks.far = far.build(scene).triangles;
+    sky.start().then(() => { metrics.chunks.sky = 1; setTimeout(measureBytes, 300); }, e => console.warn('Sky photograph did not load; the painted sky stays.', e));
+    if (TIERS[startTier].post && params.get('post') !== '0') import('./stream-post.js').then(m => { post = m.create(renderer, scene, camera, TIERS[startTier].post); metrics.chunks.post = TIERS[startTier].post; }, e => console.warn('Finishing passes did not load; the plain picture stays.', e));
     import('./stream-people.js').then(m => m.load()).then(p => {
       const spots = standCrew || []; p.crew.forEach((c, i) => { const s = spots[i]; if (!s) return; c.root.position.copy(s.position); c.root.rotation.y = s.rotation.y + Math.PI; s.visible = false; scene.add(c.root); });
       body.traverse(m => { if (m.isMesh) m.layers.set(1); }); scene.add(p.hero.root); people = p; metrics.chunks.people = p.triangles; setTimeout(measureBytes, 300);
@@ -314,7 +318,7 @@ function frame(now) {
   }
   updateCamera(dtMs / 1000, started ? look : [0, 0]);
   if (people) people.hero.root.visible = body.visible;
-  renderer.render(scene, camera);
+  renderer.info.reset(); if (post && tier.post) post.render(anim.time); else renderer.render(scene, camera);
   metrics.calls = renderer.info.render.calls; metrics.triangles = renderer.info.render.triangles;
   if (!started) { // the first rendered frame hands over control
     metrics.firstFrame = performance.now(); started = true; metrics.control = performance.now(); measureBytes();

@@ -1,4 +1,4 @@
-import{G as s0,I as $,Ja as Z,K as T,L as J,M as U,Q as R,ea as c0,f as r0,ha as i0,ja as Q,la as t0,t as n0,ta as l0,u as o0}from"./chunk-MKSRMTGF.js";var K=(f,t={})=>Z?new t0({vertexColors:!0,...t}):new Q({vertexColors:!0,...f,...t}),v0=`
+import{e as Z}from"./chunk-GGCNSTRM.js";import{Da as c0,Ha as i0,Ka as Q,N as n0,Na as t0,O as o0,Wa as l0,aa as s0,ca as $,fa as T,ga as J,ha as U,ma as R,t as r0}from"./chunk-MUVUTSSK.js";var K=(f,t={})=>Z?new t0({vertexColors:!0,...t}):new Q({vertexColors:!0,...f,...t}),v0=`
 varying vec3 gcW; varying vec3 gcN;
 float gcH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 uniform sampler2D gcC0, gcC1, gcC2, gcN0, gcN1, gcN2; uniform float gcOn, gcNrm;

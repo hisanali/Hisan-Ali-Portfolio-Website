@@ -1,4 +1,4 @@
-# Ground Control · Phase 03, art pass 4
+# Ground Control · Phase 03, art pass 5
 
 Gate A01 at the fictional Al Noor International Airport, with Mission 01 playable and the first art
 and light pass in place. Development build: `noindex`, unlinked, and not released. The working rules
@@ -7,6 +7,12 @@ and scoring are invented for the game and are not real airport procedure.
 Scanned surfaces are in: the apron concrete, the road asphalt and the terminal walls use CC0 scans
 from Poly Haven, logged in `assets/ASSETS.md`. They stream in after the player has control and are
 laid out by world position at their true size. The low tier loads colour only, at half size.
+
+Light and sky are photographed: each time of day uses a CC0 sky from Poly Haven, shown as the sky,
+used to light the scene and fill reflections, with the sun light placed where the photograph's sun
+is. A streamed finishing chunk adds a little glow, a film grade with vignette and grain, and on the
+high tier soft contact shading. Tablets now start on the medium tier (physically based materials,
+shadows) and phones keep the low tier, which now has shadows too. The game opens at midday.
 
 Real people are in: the player and the three stand crew are scanned bodies with motion-captured
 idle, walk, run and sit clips, adapted from the MIT-licensed Microsoft Rocketbox library by way of
@@ -75,7 +81,7 @@ node ground-control/tools/serve.mjs
 
 Then open http://127.0.0.1:4319/. Useful switches: `?q=low|medium|high` fixes the quality tier,
 `?stream=3000` holds the stand back for three seconds to show the crew room acting as the loading
-airlock, `?time=dawn|day|gold|night` sets the time of day, `?debug=1` opens the debug panel, `?step=1..8` starts the mission at that step for testing.
+airlock, `?time=dawn|day|gold|night` sets the time of day, `?post=0` turns the finishing passes off (the play test uses it, because the software renderer it runs on is too slow with them), `?debug=1` opens the debug panel, `?step=1..8` starts the mission at that step for testing.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -104,6 +110,7 @@ airlock, `?time=dawn|day|gold|night` sets the time of day, `?debug=1` opens the 
   day, `src/aster.js` the aircraft and `src/art.js` the vehicles and people. The low tier swaps the
   physically based materials for simple diffuse ones with no reflections.
 - `assets/people/` holds the bodies and motion; `tools/people.py` copies and trims them from Lantern Quarter.
+- `assets/sky/` holds the packed skies; `tools/skies.py` rebuilds them from the 4k HDR files.
 - `assets/textures/` holds the packed scans; `tools/textures.py` rebuilds them from the source files.
 - `dist/` is the built output that `index.html` loads. Rebuild after any change to `src/` or the plan.
 
