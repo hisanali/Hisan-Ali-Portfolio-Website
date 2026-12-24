@@ -74,18 +74,20 @@ node afterdark/next/tests/browser.cjs http://localhost:8123
 
 ## Measurements
 
-Cold loads on 24 December 2026: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates every time below. Real phone and graphics card figures have not been taken.
+Cold loads on 24 December 2026: same machine, browser and server, cache off, one game at a time. The machine has no graphics card, so every frame is drawn by the processor. That slows both games and inflates every time below. One real iPad has been measured, below; no phone has.
 
 | | Afterdark | Lantern Quarter |
 |---|---|---|
-| Downloaded before control | 778 KB, 10 requests | 9,618 KB, 98 requests |
-| Time to control, 1280x720 | 5.07, 5.17, 4.22 s | 24.91, 22.45, 22.06 s |
-| Time to control, 390x844 on 4G | 5.37, 5.17, 4.09 s | 24.96, 21.96, 24.46 s |
-| Downloaded once detail is in | 4,083 KB | 9,618 KB |
-| One frame while moving, 480x270 | 377, 290, 309 ms | 1,091 ms, one run |
-| Triangles and draw calls | about 305,000 to 397,000 and 211 to 218 | 3.4 million and 944 |
+| Downloaded before control | 798 to 814 KB, 10 requests | 9,618 KB, 98 requests |
+| Time to control, 1280x720 | 4.60, 4.02 s | 21.36, 19.83 s |
+| Time to control, 390x844 on 4G | 5.00, 4.69 s | 22.36, 19.20 s |
+| Downloaded once detail is in | about 4.1 MB, measured on the version before | 9,618 KB |
+| One frame while moving, 480x270 | 377, 290, 309 ms, before the second audit | 1,091 ms, one run |
+| Triangles and draw calls | about 390,000 to 650,000 and 210 to 320 | 3.4 million and 944 |
 
-These loads were taken before the last change, which only spreads background work after control over more frames.
+A real iPad on commit `4a261600`, before the second audit: control after 3.59 s, 809 KB by then, 4,116 KB in full, 60 frames a second, 330,000 triangles in 116 draws at 2560x1782. This version draws 40 to 55% more triangles in matched views and has not been measured on it.
+
+People and traffic now load straight after the car, before the far districts. On this slow machine they appear 31 s after opening instead of about 108 s. A device that draws 60 frames a second gets there much sooner; the time there has not been measured.
 
 Time to control is when the first picture has been handed over and the controls listen. On this machine the first *moving* picture comes later, because the processor is still drawing the first one: 8.2 and 8.7 s at 480x270, against 5.6 and 5.3 s for the version before the car was rebuilt. After that the new version is steadier: one pause over 0.6 s in the first 30 s, against seven or more. The first moving picture was not timed for Lantern Quarter.
 

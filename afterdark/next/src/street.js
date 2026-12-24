@@ -1,15 +1,18 @@
 // The corniche, drawn from the same numbers the feet and tyres use.
 import * as THREE from 'three';
-import { STAIR, TERRACE, RAMP, CURB, FRONT, BEACH, BAYS, CROSS, BENCHES, LAMPS, PALMS, KIOSK, height } from './ground.js';
-import { LOTS, ROOMS, FUEL, TERRACE_SEATS } from './lots.js';
+import { SHADES } from './map.js';
+import { STAIR, TERRACE, RAMP, CURB, FRONT, BEACH, BEACHED, BAYS, CROSS, BENCHES, LAMPS, PALMS, KIOSK, height } from './ground.js';
+import { LOTS, ROOMS, FUEL, TERRACE_SEATS, STUFF } from './lots.js';
+import { clutter, shoreline } from './clutter.js';
 import { Build, far, place } from './build.js';
 import { building } from './facade.js';
 import { D, lay, stick } from './decals.js';
 import { blind, crates, doorLeaf, doorway, drape, kiosk, lantern, potted, treePit, vent } from './fittings.js';
 import { rng } from './build-rng.js';
 import { station } from './station.js';
+import { launch, sway } from './boats.js';
 import { fitOut } from './roomfit.js';
-import { furniture, FURN, lampPost, bench, bin, palmMesh, sign, signSheet } from './props.js';
+import { WIND, furniture, FURN, lampPost, bench, bin, palmMesh, sign, signSheet } from './props.js';
 
 const L = -262, R = 262, Y = CURB.y, TAU = Math.PI * 2;
 /** pieces of a strip with gaps cut out of it */
@@ -67,25 +70,28 @@ function interior(W, r, front = 18) {
   g.userData.at = [(x0 + x1) / 2, (z0 + z1) / 2]; (W.rooms ||= []).push(g); W.scene.add(g); return g;
 }
 const art = (b, x, y, z, s) => { const q = (p, y0, y1, z0, z1, c) => b.quad('plain', ...(s > 0 ? [[x + p, y0, z1], [x + p, y0, z0], [x + p, y1, z0], [x + p, y1, z1]] : [[x - p, y0, z0], [x - p, y0, z1], [x - p, y1, z1], [x - p, y1, z0]]), c); q(.01, y, y + .8, z, z + 1.2, 0x2b2118); q(.015, y + .05, y + .75, z + .05, z + 1.15, 0xe9b98a); q(.018, y + .05, y + .34, z + .05, z + 1.15, 0x2f6a78); q(.02, y + .30, y + .46, z + .15, z + .75, 0x8a6a5a); q(.022, y + .5, y + .62, z + .8, z + .93, 0xfff0d0); };
-export function animate(W, dt, people) { for (const d of LIVE) { let n = 9; for (const p of people) n = Math.min(n, Math.hypot(p.x - d.x, p.z - d.z)); const goal = n < 2.1 ? 1 : 0; if (d.k !== goal || !d.done) { d.k += Math.sign(goal - d.k) * Math.min(Math.abs(goal - d.k), dt * 1.9); d.set(d.k * d.k * (3 - 2 * d.k)); d.done = d.k === goal; } } const p = people[0]; for (const g of W.rooms || []) { const a = g.userData.at; g.visible = Math.hypot(p.x - a[0], p.z - a[1]) < 75; } }
+export function animate(W, dt, people) { for (const g of W.rooms || []) { const q = W.tier || Math.hypot(people[0].x - g.userData.at[0], people[0].z - g.userData.at[1]) < 13; if (g.userData.cast !== q) { g.userData.cast = q; g.traverse(o => { if (o.isMesh && (o.userData.cs ??= o.castShadow)) o.castShadow = !!q; }); } } WIND.value += dt; sway(dt, people[0]); for (const d of LIVE) { let n = 9; for (const p of people) n = Math.min(n, Math.hypot(p.x - d.x, p.z - d.z)); const goal = n < 2.1 ? 1 : 0; if (d.k !== goal || !d.done) { d.k += Math.sign(goal - d.k) * Math.min(Math.abs(goal - d.k), dt * 1.9); d.set(d.k * d.k * (3 - 2 * d.k)); d.done = d.k === goal; } } const p = people[0]; for (const g of W.rooms || []) { const a = g.userData.at; g.visible = Math.hypot(p.x - a[0], p.z - a[1]) < 75; } }
 /** everything that can wait until the player already has the controls, nearest first */
 export function* dressing(W, tier) {
   LOTS.forEach((l, i) => { const bare = n => !n || ['fuel', 'mosque', 'gate'].includes(n.kind); if (['merchant', 'house', 'flats'].includes(l.kind)) l.open = [bare(LOTS[i - 1]), bare(LOTS[i + 1])]; });
   W.m.sign.map = signSheet(); W.m.sign.emissiveMap = W.m.sign.map; W.m.sign.needsUpdate = true; const sc = W.town; let b = new Build(); const near = (a, c) => Math.abs((a.x0 + a.x1) / 2 + 10) - Math.abs((c.x0 + c.x1) / 2 + 10);
   for (const r of ROOMS.filter(r => r.id === 'home')) { interior(W, r); yield; }
-  { const l = []; for (const [x, z] of LAMPS) { lampPost(b, x, z, z < 8 ? 1 : -1); l.push([x, 5.8, z + (z < 8 ? .8 : -.8), 7]); } for (const [x, z] of BENCHES) bench(b, x, z); BENCHES.forEach(([x, z], i) => i % 3 === 0 && bin(b, x + 1.7, z)); for (const r of ROOMS) for (const f of [.3, .72]) l.push([(r.x0 + r.x1) / 2 + (r.kind === 'home' ? -2 : 0), 2.5, r.z0 + (r.z1 - r.z0) * f, 0, 1]); for (const [x] of FUEL.pumps) l.push([x, 5, 26, 8]); W.lamps(l); }
+  { const l = []; for (const [x, z] of LAMPS) { lampPost(b, x, z, z < 8 ? 1 : -1); l.push([x, 5.8, z + (z < 8 ? .8 : -.8), 13]); } for (const [x, z] of BENCHES) bench(b, x, z); BENCHES.forEach(([x, z], i) => i % 3 === 0 && bin(b, x + 1.7, z)); for (const r of ROOMS) for (const f of [.3, .72]) l.push([(r.x0 + r.x1) / 2 + (r.kind === 'home' ? -2 : 0), 2.5, r.z0 + (r.z1 - r.z0) * f, 0, 1]); for (const [x] of FUEL.pumps) l.push([x, 5, 26, 13, 1.5]); for (const r of ROOMS) if (r.id !== 'home') l.push([(r.x0 + r.x1) / 2, 2, r.z0 - .8, 7, .55]); for (const x of [104, 112]) l.push([x, 2, 16.4, 5, .3]); W.lamps(l); }
   for (const [x, z] of PALMS) treePit(b, x, z); b.done(sc, W.m, { cell: 110 }); yield; W.marks(); marks(b); b.done(sc, W.m, { cell: 110 }); yield; sc.add(palmMesh(PALMS, W.m, tier)); yield;
   { const [kx, kz] = KIOSK; kiosk(b, kx, kz, sign); for (const px of [16.6, 21.4]) for (const pz of [-4.45, 2.45]) b.cyl('wall', px, 1.95, pz, .16, .13, 3.3, 14, 0xf4ead9); b.box('wall', 16.3, 21.7, 5.2, 5.5, -4.75, 2.75, 0xf4ead9); for (let i = 0; i < 9; i++) b.box('wood', 16.05 + i * .68, 16.2 + i * .68, 5.02, 5.2, -5.05, 3.05, 0x5a3820); b.done(sc, W.m); yield; }
+  shoreline(b, height, SHADES, BEACHED); b.done(sc, W.m, { cell: 60 }); yield;
+  clutter(b, STUFF.filter(s => Math.abs(s.x + 10) < 34)); b.done(sc, W.m, { cell: 60 }); yield;
   for (const l of LOTS.filter(l => l.kind !== 'fuel').sort(near)) { const M = place(l.x0, 0, FRONT), r = ROOMS.find(r => r.id === l.room), w = l.x1 - l.x0, d = l.kind === 'gate' ? 18 : 12; if (r) { const top = r.h + .3; building(b, l, M, w, d, top); const c = l.kind === 'flats' ? 0xf2eee6 : 0xe9dcc6; b.at(M); for (const [a, e, q] of [[0, r.x0 - .2 - l.x0, 1], [r.x1 + .2 - l.x0, w, 2]]) { if (e - a < .02) continue; b.box('stone', a, e, 0, top, 0, .3, c, 'bst'); blind(b, a, e, top, l.x0 * 3 + q | 0, r.id !== 'cafe'); } b.at(null); if (r.id === 'cafe') { sign(b, 0, 109, 2.95, FRONT - .14, 4.6, .56); for (let i = 0; i < 14; i++) b.quad('fabric', [104 + (i + 1) * .43, 2.45, FRONT - 1.5], [104 + i * .43, 2.45, FRONT - 1.5], [104 + i * .43, 2.88, FRONT - .02], [104 + (i + 1) * .43, 2.88, FRONT - .02], i % 2 ? 0x1f5a52 : 0xf1e8d8); } if (r.id === 'mart') sign(b, 1, 18.4, 2.85, FRONT - .14, 5, .56); if (r.id === 'home') { b.box('stone', -27.1, -25, 2.55, 2.7, FRONT - .9, FRONT, 0xf2eee6, 's'); b.box('stone', -27.14, -24.96, 2.7, 2.735, FRONT - .95, FRONT, 0xd8ceb8, 's'); b.box('plain', -26.98, -25.12, 2.535, 2.55, FRONT - .84, FRONT - .02, 0xe2d8c4, 's'); for (const x of [-26.5, -25.6]) { b.cyl('metal', x, 2.522, FRONT - .45, .07, .07, .014, 16, 0x6f6a60); b.cyl('glow', x, 2.518, FRONT - .45, .052, .052, .008, 16, 0xffffff); } b.at(place(0, 0, FRONT)); doorway(b, -26.6, -25.5, 2.35, '12'); b.at(place(0, 0, FRONT)); lantern(b, -27.05, 1.98); vent(b, -31.0, .3, .3, .22); b.at(null); for (const [i, x] of [-27.3, -24.75].entries()) { b.at(place(x, 0, FRONT - .36)); FURN.plant(b, {}, i ? 8 : 9); b.at(null); } } } else building(b, l, M, w, d); b.done(sc, W.m, { cell: 0 }); yield; }
   for (const [x, z] of TERRACE_SEATS) { b.at(place(x, 0, z)); FURN.round(b); for (const [a, y] of [[-.78, Math.PI / 2], [.78, -Math.PI / 2]]) { b.at(place(x + a, 0, z, y)); FURN.chair(b); } b.at(null); b.cyl('metal', x, .74, z, .02, .02, 1.7, 6, 0x5a4a34); b.geo('fabric', new THREE.ConeGeometry(1.35, .5, 8, 1, true), 0xf1e8d8, place(x, 2.55, z)); } b.done(sc, W.m); yield;
   for (const r of ROOMS) if (r.id !== 'home') { interior(W, r); yield; }
   station(b); b.done(sc, W.m); yield;
   hills(W, 10, 150, 470, 176, tier ? 74 : 70, tier ? 150 : 96, tier ? 56 : 36, 3.1, 0xe6dccf); yield; hills(W, -40, 1650, 3600, 500, 300, tier ? 190 : 110, 22, 8.4, 0x8f8482, .3); yield; hills(W, 420, -1500, 1300, 300, 95, tier ? 120 : 70, 16, 5.7, 0x8d868c, .7);
   { const x = 27, z = 118, y = 44, c = 0xd9be96; b.cyl('stone', x, y - 8, z, 5.6, 4.7, 18, 22, c); b.cyl('stone', x, y + 10, z, 4.8, 5.2, 1.2, 22, c); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; b.geo('stone', new THREE.BoxGeometry(1.1, 1.3, .7), c, place(x + Math.sin(a) * 4.8, y + 11.8, z + Math.cos(a) * 4.8, a)); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .4; b.geo('dark', new THREE.BoxGeometry(.5, 1.2, .2), 0x2a2622, place(x + Math.sin(a) * 4.85, y + 5, z + Math.cos(a) * 4.85, a)); } }
-  const dhow = (dx, dz, s, ry, sail = 1) => { const g = new THREE.CylinderGeometry(1, .25, 1.5, 18, 6).toNonIndexed(), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const X = P.getX(i) * 7, y = P.getY(i); P.setXYZ(i, X, y + (X / 7) ** 2 * (X > 0 ? 1.7 : 1.1), P.getZ(i) * 1.8 * (1 - Math.abs(X / 7) ** 3 * .75)); } g.computeVertexNormals(); b.geo('wood', g, 0x8a5a34, place(dx, -.8, dz, ry, s)); b.at(place(dx, -.8, dz, ry, s)); b.box('wood', -6.2, -3.4, 1.4, 2.6, -.9, .9, 0x6b4327); b.box('plain', -6.3, -3.3, 2.6, 2.7, -1, 1, 0xe9d9bc); b.at(null); b.geo('wood', new THREE.CylinderGeometry(.09, .13, 10, 7), 0x7a5230, place(dx, 4 * s, dz, ry, s)); if (!sail) return; const A = new THREE.Shape(); A.moveTo(-4.5, 0); A.quadraticCurveTo(1, 1.2, 4.6, 1.2); A.quadraticCurveTo(2.4, 5.4, .4, 8.6); A.quadraticCurveTo(-2.4, 4.4, -4.5, 0); b.geo('fabric', new THREE.ShapeGeometry(A, 8), 0xe9d9bc, place(dx, 1.7 * s, dz + .2, ry, s)); };
-  dhow(-24, -46, 1, .35); dhow(40, -78, 1.15, -.5); dhow(4, -150, 1.3, .2); dhow(-120, -60, 1.1, 2.4, 0); dhow(-150, -34, .9, .1, 0); dhow(-190, -95, 1.2, .8); b.done(sc, W.m); yield;
+  yield* launch(W);
   { const g = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa08a6c, roughness: 1 })); g.position.set(0, -.45, 20 + 750); sc.add(g); }
 }
+/** the goods, tables and bicycles too far off to matter in the first picture, put out once play has begun */
+export function* goods(W) { const b = new Build(), l = STUFF.filter(s => Math.abs(s.x + 10) >= 34).sort((p, q) => Math.abs(p.x + 10) - Math.abs(q.x + 10)); for (let i = 0; i < l.length; i += 4) { clutter(b, l.slice(i, i + 4)); yield; } b.done(W.town, W.m, { cell: 60 }); yield; }
 /** where the street has been dug up, drained, dripped on and walked over */
 function marks(b) {
   const r = rng(12), y = Y + .003, S = CURB.z0, N = CURB.z1, bay = x => BAYS.some(([a, e]) => x > a - 1 && x < e + 1), way = x => [...DROP, ...WAY].some(([a, e]) => x > a - .8 && x < e + .8);
@@ -99,7 +105,7 @@ function marks(b) {
   for (let x = L + 3; x < R; x += 5.6) { if (x < 7 || x > 38) lay(b, D.drift, x, .0035, -4.75, 5.2, 1.3, Math.PI, 0xfff6e6); if (r() < .5 && !way(x)) lay(b, D.drift, x, y + .003, S + .42, 4, .8, Math.PI, 0xf4e6cc); }
   for (const [x, z] of PALMS) { lay(b, D.leaves, x + r() - .5, .0045, z + (r() - .5) * 2, 2.2, 2.2, r() * 6); if (r() < .5) lay(b, D.leaves, x + 2 * r() - 1, y + .004, z < 8 ? S + .5 : N - .5, 1.6, 1.4, r() * 6); }
   for (let i = 0; i < 16; i++) { const x = r.r(BEACH.x0 + 4, BEACH.x1 - 4); for (let k = 0; k < 6; k++) { const z = -7 - k * 1.55, X = x + Math.sin(i * 9 + k * .5) * 1.4; lay3(b, D.feet, X, z, .85, 1.5, .18 * Math.cos(i * 9 + k * .5) + (i & 1) * Math.PI); } }
-  for (let x = BEACH.x0 + 3; x < BEACH.x1 - 3; x += 3.1) lay3(b, D.weed, x, -16.2 - Math.sin(x * .23) * 1.1, 3.4, 1.8, Math.sin(x) * .2);
+  for (let x = BEACH.x0 + 3; x < BEACH.x1 - 3; x += 2.2 + r() * 3.4) if (r() < .7) lay3(b, D.weed, x, -16.2 - Math.sin(x * .23) * 1.3 + (r() - .5) * 1.5, 2 + r() * 2.4, 1.3 + r() * 1.6, r() * 6.28);
 }
 /** the same, following a slope */
 const lay3 = (b, i, x, z, w, l, a) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v) => { const X = x + u * c + v * s, Z = z - u * s + v * c; return [X, height(X, Z) + .012, Z]; }; const n = b.bin('decal').p.length / 3; lay(b, i, x, 0, z, w, l, a); const p = b.bin('decal').p; [[-w / 2, l / 2], [w / 2, l / 2], [w / 2, -l / 2], [-w / 2, -l / 2]].forEach((q, k) => p.splice((n + k) * 3, 3, ...P(...q))); };

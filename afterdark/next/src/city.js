@@ -1,8 +1,10 @@
 // The road map and who gathers where. Numbers only.
 import { Net } from './net.js';
 import { CROSS, BENCHES } from './ground.js';
-import { streets, PIERS } from './map.js';
-import { SPOTS, ROOMS, TERRACE_SEATS } from './lots.js';
+import { streets, PIERS, FURN, PARASOLS } from './map.js';
+import { rng } from './build-rng.js';
+import { SPOTS, ROOMS, TERRACE_SEATS, KEEPERS } from './lots.js';
+import { FLEET, deck } from './fleet-at-sea.js';
 
 export const SIGNALS = [-48, 44, 204];
 export function city() {
@@ -11,7 +13,7 @@ export function city() {
   // sea walk, dipping behind the raised terrace, and the town pavement
   const sea = [-258, -200, -140, -95, -48, -30, -14, 6, 9, 37, 40, 44, 82, 122, 165, 204, 256], S = sea.map(x => n.spot(x, x === 9 || x === 37 ? 4.0 : CROSS.includes(x) ? 3.2 : x === 6 || x === 40 ? 2.6 : -1.6, { tight: x === 9 || x === 37 })); for (let i = 1; i < S.length; i++) n.link(S[i - 1], S[i]);
   const town = [-258, -190, -140, -100, -48, -10, 44, 84, 122, 160, 204, 256], T = town.map(x => n.spot(x, CROSS.includes(x) ? 14.2 : 15.9)); for (let i = 1; i < T.length; i++) n.link(T[i - 1], T[i]);
-  CROSS.forEach((x, i) => { const a = n.spot(x, 4.5), b = n.spot(x, 12.5); n.link(S[sea.indexOf(x)], a); n.link(a, b, X[i]); n.link(b, T[town.indexOf(x)]); }); const K = M.corner; n.link(K.C4ne, S[0]); n.link(K.C4se, T[0]); n.link(S.at(-1), K.C5nw); n.link(T.at(-1), K.C5sw); return n;
+  CROSS.forEach((x, i) => { const a = n.spot(x, 4.5), b = n.spot(x, 12.5); n.link(S[sea.indexOf(x)], a); n.link(a, b, X[i]); n.link(b, T[town.indexOf(x)]); }); { let last = S[sea.indexOf(82)]; for (const [x, z] of [[90, -8.2], [128, -9.4], [165, -9], [204, -9.4], [239, -8.2]]) { const q = n.spot(x, z); n.link(last, q); last = q; } n.link(last, S.at(-1)); } const K = M.corner; n.link(K.C4ne, S[0]); n.link(K.C4se, T[0]); n.link(S.at(-1), K.C5nw); n.link(T.at(-1), K.C5sw); return n;
 }
 const PI = Math.PI;
 /** set pieces: chat on the promenade, benches, the café, people at work */
@@ -23,5 +25,13 @@ export function gather(people) {
   const seats = SPOTS.filter(s => s.room === 'cafe' && s.do === 'sit'); seats.forEach((s, i) => { if (i % 3 === 2) return; people.scene(s.x, s.z, [{ yaw: s.yaw, act: 'table', spot: s }], { chance: .62, from: 7, to: 24 }); });
   for (const r of ROOMS) { const s = SPOTS.find(s => s.room === r.id && s.do === 'buy'); if (!s) continue; const x = s.x + Math.sin(s.yaw) * 1.45, z = s.z + Math.cos(s.yaw) * 1.45; people.scene(x, z, [{ yaw: s.yaw + PI, act: 'stand', male: 1, type: r.id === 'cafe' ? 2 : 0 }], { always: 1 }); }
   for (const [x, z, n] of [[-352, 14.6, 3], [-300, 2.4, 2], [-386, 30, 2], [-332.2, 60, 3], [-360, 145, 2], [-572, 2.2, 3], [-520, 14.4, 2], [310, 2.4, 3], [372, 14.6, 4], [430, 2.6, 2], [540, 14.6, 3], [600, 2.4, 2], [474, 70, 3], [560, 145, 3], [640, 156, 2], [-40, 435, 3], [30, 435.4, 4], [66, 449, 2], [774, 744, 2], [796, 748, 3], ...PIERS.map((p, i) => [p, -30 - i * 7, 2])]) talk(x, z, n);
+  // on the sand, along the rail, outside the shops and aboard the boats
+  for (const [x, z] of PARASOLS) { const r = rng(Math.abs(x * 97 + z * 31) | 0), t = r.r(-.5, .5), u = r.r(-.12, .12), at = (a, q) => ({ dx: a * Math.cos(t) + q * Math.sin(t), dz: -a * Math.sin(t) + q * Math.cos(t) }); people.scene(x, z, [{ ...at(-.82 - .84 * Math.sin(u), .1 - .84 * Math.cos(u)), yaw: t + u + PI, act: 'sit', maybe: .8 }, { ...at(.1, -2.2), yaw: t + (r() < .5 ? 0 : PI), act: r() < .5 ? 'text' : 'talk', maybe: .45 }], { chance: .6, from: 7, to: 20 }); }
+  for (const [x, z, n] of [[112, -11.6, 3], [136, -20, 2], [150, -13, 4], [186, -16, 3], [214, -12.4, 2], [231, -21, 2], [122, -15.2, 2], [141.6, -15.4, 3], [177.4, -11.4, 2], [207.6, -15, 2], [222, -16, 3], [193, -12, 2], [198.6, -16, 2], [-21, 15.4, 2], [2, 16.6, 3], [-38, 16.4, 2], [58, 16.6, 2], [100, 16.2, 3], [-620, -12, 3], [-560, -16, 2], [-510, -11, 3]]) talk(x, z, n);
+  for (const x of [-187, -156, -108, -74, -39, -27, -18, 0, 48, 66]) people.scene(x, -4.85, [{ yaw: PI + (x % 3) * .1, act: 'stand' }, { dx: .8, yaw: PI - .2, act: 'stand', maybe: .4 }], { chance: .6, from: 6, to: 24 });
+  for (const [x, act] of KEEPERS) people.scene(x, 17.25, [{ yaw: PI, act, male: 1 }], { chance: .75, from: 7, to: 23 });
+  const crew = (n, L) => { const [, x, z, yaw, s] = FLEET[n], c = Math.cos(yaw), k = Math.sin(yaw); people.scene(x, z, L.map(([a, f, r, act, up = 0]) => ({ dx: (a * c + f * k) * s, dz: (-a * k + f * c) * s, yaw: yaw + r, act, male: 1, deck: () => deck(n, up) })), { chance: .95, from: 6, to: 22 }); };
+  crew(0, [[.05, 1.7, 0, 'talk'], [.05, 2.6, PI, 'talk'], [-.5, -4.4, 1.2, 'stand', .75]]); crew(1, [[.1, 2.4, -1.4, 'stand'], [.4, -4.2, 2, 'text', .75]]); crew(11, [[.05, 1.7, .4, 'stand'], [-.4, -4.4, -1, 'talk', .75], [.4, -4.4, 1.6, 'talk', .75]]);
+  for (const q of FURN) { const s = q.seed, c = Math.cos(q.a), k = Math.sin(q.a), at = (x, z) => ({ dx: x * c + z * k, dz: -x * k + z * c }), out = q.a + PI; if (q.k === 'bench') people.scene(q.x, q.z, [{ ...at(-.42, 0), yaw: out, act: 'sit', bench: 1 }, { ...at(.42, 0), yaw: out, act: 'sit', bench: 1, maybe: .5 }], { chance: .5, from: 7, to: 24, bench: 1 }); else if (q.k === 'table') people.scene(q.x, q.z, [{ ...at(-.68, 0), yaw: q.a + PI / 2, act: 'sit', bench: 1 }, { ...at(.68, 0), yaw: q.a - PI / 2, act: 'sit', bench: 1, maybe: .7 }], { chance: .7, from: 7, to: 24, bench: 1 }); else if (q.k === 'stop') people.scene(q.x, q.z, [{ ...at(-.9, .3), yaw: out, act: 'sit', bench: 1 }, { ...at(1.2, -.35), yaw: out + .5, act: 'text' }, { ...at(-1.5, -.5), yaw: out - .6, act: 'stand', maybe: .5 }], { chance: .85, from: 6, to: 24 }); else if (q.k === 'kiosk') { people.scene(q.x, q.z, [{ ...at(.25, .1), yaw: out, act: 'stand', male: 1, type: 2 }], { chance: 1, from: 7, to: 24 }); people.scene(q.x, q.z, [{ ...at(-.35, -1.55), yaw: q.a, act: 'text' }, { ...at(.6, -1.7), yaw: q.a + .3, act: 'talk' }, { ...at(1.35, -1.6), yaw: q.a - 1.2, act: 'talk', maybe: .6 }], { chance: .7, from: 8, to: 24 }); } else if (q.k === 'scope') people.scene(q.x, q.z, [{ ...at(0, .5), yaw: out, act: 'stand' }, { ...at(.9, .4), yaw: out + .5, act: 'stand', maybe: .5 }], { chance: .45, from: 7, to: 21 }); else if (q.k === 'cases') people.scene(q.x, q.z, [{ ...at(.1, -.62), yaw: out, act: s & 1 ? 'call' : 'text' }, { ...at(.85, -.5), yaw: out + .9, act: 'stand', maybe: .5 }], { chance: .85 }); else if (q.k === 'forklift' || q.wall === 'shed' && s % 5 < 2) { const f = q.k === 'forklift' ? 2.6 : 1.5; people.scene(q.x, q.z, [{ ...at(-.45, -f), yaw: q.a - PI / 2 + PI, act: 'talk', male: 1, type: 5 }, { ...at(.45, -f), yaw: q.a - PI / 2, act: 'talk', male: 1, type: s & 2 ? 5 : 1 }], { chance: .85, from: 6, to: 20 }); } else if (q.wall && ['fruit', 'sacks', 'robes', 'tea'].includes(q.k)) people.scene(q.x, q.z, [{ ...at(1.25, -.5), yaw: out, act: ['stand', 'text', 'call'][s % 3], male: 1 }], { chance: .75, from: 7, to: 23 }); }
   people.scene(-232, 27.6, [{ yaw: PI / 2, act: 'stand', male: 1, type: 5 }], { always: 1 });
 }

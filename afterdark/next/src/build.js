@@ -6,9 +6,10 @@ export { rng } from './build-rng.js';
 export const place = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), ry), Array.isArray(s) ? new V(...s) : new V(s, s, s));
 const QUAD = [[0, 0], [1, 0], [1, 1], [0, 1]];
 /** bars, frames and wires thinner than your little finger go in meshes of their own, and only those near the eye are drawn */
-const FINE = new Set(), BALL = new THREE.Sphere(); const thin = (a, b, c) => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) < .056, BOLD = { neon: 1, glow: 1, pane: 1, win: 1, paint: 1, pave: 1, road: 1, sand: 1, glass: 1 };
+/* '~' on a material's name: drawn close to; '+': a little further, for spindles, slats and the like */
+const SMALL = m => m.endsWith('~') || m.endsWith('+'), FINE = new Set(), BALL = new THREE.Sphere(); const thin = (a, b, c) => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) < .056, BOLD = { neon: 1, glow: 1, pane: 1, win: 1, paint: 1, pave: 1, road: 1, sand: 1, glass: 1 };
 export const far = (o, d) => { o.userData.reach = d; FINE.add(o); };
-export const trim = (eye, reach) => { for (const o of FINE) { if (!o.parent) { FINE.delete(o); continue; } const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); BALL.copy(g.boundingSphere); if (o.parent.matrixWorld) BALL.applyMatrix4(o.matrixWorld); o.visible = BALL.center.distanceTo(eye) - BALL.radius < (o.userData.reach || reach); } };
+export const trim = (eye, reach, shade = 0) => { for (const o of FINE) { if (!o.parent) { FINE.delete(o); continue; } const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); BALL.copy(g.boundingSphere); if (o.parent.matrixWorld) BALL.applyMatrix4(o.matrixWorld); const d = BALL.center.distanceTo(eye) - BALL.radius; o.visible = d < (o.userData.reach || reach); if (shade && (o.userData.cs ??= o.castShadow)) o.castShadow = d < shade; } };
 export class Build {
   constructor() { this.b = {}; this.M = null; this.R = null; }
   /** draw everything from here on in this frame; null for world space */
@@ -22,7 +23,8 @@ export class Build {
   }
   /** skip: letters of faces nobody can see: t b n(-z) s(+z) e(+x) w(-x) */
   box(m, x0, x1, y0, y1, z0, z1, col, skip = '') {
-    if (!BOLD[m] && thin(x1 - x0, y1 - y0, z1 - z0)) m += '~';
+    if (this.edge != null && Math.abs(z1) < .02 && (x0 < -.001 || x1 > this.edge + .001)) skip = skip.replace('s', ''); // trim that sticks out past a building's corner is seen from the alley too
+    if (!BOLD[m] && !SMALL(m) && thin(x1 - x0, y1 - y0, z1 - z0)) m += '~';
     const q = (s, a, b, c, d) => { if (!skip.includes(s)) this.quad(m, a, b, c, d, col); };
     q('t', [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); q('b', [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); q('s', [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); q('n', [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); q('e', [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); q('w', [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
   }
@@ -35,18 +37,20 @@ export class Build {
     if (mat) g.applyMatrix4(mat); if (this.M) g.applyMatrix4(this.M); const B = this.bin(m), k = B.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; C0.set(col);
     for (let i = 0; i < P.count; i++) { B.p.push(P.getX(i), P.getY(i), P.getZ(i)); B.n.push(N.getX(i), N.getY(i), N.getZ(i)); B.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); B.c.push(C0.r, C0.g, C0.b); } if (g.index) for (const i of g.index.array) B.i.push(k + i); else for (let i = 0; i < P.count; i++) B.i.push(k + i);
   }
-  cyl(m, x, y, z, r0, r1, h, n, col) { if (!BOLD[m] && Math.max(r0, r1) < .028) m += '~'; this.geo(m, new THREE.CylinderGeometry(r1, r0, h, n, 1), col, place(x, y + h / 2, z)); }
+  cyl(m, x, y, z, r0, r1, h, n, col) { if (!BOLD[m] && !SMALL(m) && Math.max(r0, r1) < .028) m += '~'; this.geo(m, new THREE.CylinderGeometry(r1, r0, h, n, 1), col, place(x, y + h / 2, z)); }
+  /** keep the slender parts with the rest: for things that are cloned or move */
+  whole() { for (const k of Object.keys(this.b)) if (SMALL(k)) { const A = this.b[k], B = this.bin(k.slice(0, -1)), o = B.p.length / 3; for (const q of 'pnuc') for (const v of A[q]) B[q].push(v); for (const i of A.i) B.i.push(i + o); delete this.b[k]; } return this; }
   /** one mesh per material, cut into pieces `cell` metres long so what is behind you costs nothing */
   done(parent, mats, { cast = true, cell = 0 } = {}) {
     const wide = cell;
     const made = []; for (const [name, B] of Object.entries(this.b)) {
-      const fine = name.endsWith('~'), m = fine ? name.slice(0, -1) : name; if (fine) cell = Math.min(cell || 50, 50); else cell = wide;
+      const fine = SMALL(name), m = fine ? name.slice(0, -1) : name; if (fine) cell = Math.min(cell || 50, 50); else cell = wide;
       const bins = new Map(); if (cell) for (let t = 0; t < B.i.length; t += 3) { const v = B.i[t] * 3, k = Math.floor(B.p[v] / cell) * 1000 + Math.floor(B.p[v + 2] / cell); let q = bins.get(k); if (!q) bins.set(k, q = []); q.push(B.i[t], B.i[t + 1], B.i[t + 2]); } else bins.set(0, B.i);
       for (const ix of bins.values()) {
         const g = new THREE.BufferGeometry(); let p = B.p, n = B.n, u = B.u, c = B.c, id = ix; if (bins.size > 1) { const map = new Map(); p = []; n = []; u = []; c = []; id = ix.map(v => { let k = map.get(v); if (k === undefined) { k = map.size; map.set(v, k); p.push(B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]); n.push(B.n[v * 3], B.n[v * 3 + 1], B.n[v * 3 + 2]); u.push(B.u[v * 2], B.u[v * 2 + 1]); c.push(B.c[v * 3], B.c[v * 3 + 1], B.c[v * 3 + 2]); } return k; }); }
         const cnt = p.length / 3, nn = new Int8Array(cnt * 3), cc = new Uint8Array(cnt * 3); for (let i = 0; i < cnt * 3; i++) { nn[i] = Math.round(n[i] * 127); cc[i] = Math.round(Math.sqrt(Math.min(1, c[i])) * 255); } // colour kept as a square root, undone in the shader
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3, true)); g.setIndex(id);
-        const o = new THREE.Mesh(g, mats[m]); o.receiveShadow = true; o.castShadow = cast && !mats[m].userData.noCast; o.matrixAutoUpdate = false; parent.add(o); made.push(o); if (fine) { o.userData.fine = 1; FINE.add(o); }
+        const o = new THREE.Mesh(g, mats[m]); o.receiveShadow = true; o.castShadow = cast && !mats[m].userData.noCast; o.matrixAutoUpdate = false; parent.add(o); made.push(o); if (fine) { o.userData.fine = 1; if (name.endsWith('+')) o.userData.reach = 62; FINE.add(o); }
       }
     } this.b = {}; return made;
   }

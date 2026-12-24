@@ -33,31 +33,54 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 |---|---|---|---|
 | Harbour road, kerbs, parking bays | yes | done | none noted |
 | Promenade, sea wall, rail | yes | done | oil-like stains near the trees are a little dark |
-| Harbour beach | yes | done | none noted |
+| Harbour beach | yes | part | gulls look like plain V shapes from some angles; umbrella undersides plain |
 | Terrace, steps, ramp, kiosk | yes | done | terrace walls are plain stone up close |
-| Street fronts | yes | done | rooms behind upper windows are a painted illusion |
+| Street fronts | yes | part | rooms behind upper windows are a painted illusion; pane edges are jagged on phones and tablets |
 | Flat (interior and front door) | yes | done | large bare wall and floor in the living room |
-| Café | yes | part | one chair leg clips; underside of the umbrellas is flat brown |
+| Café | yes | part | one chair leg clips; umbrella undersides plain |
 | Market | yes | done | none noted |
 | Fuel station and shop | yes | done | none noted |
 | Mosque, hotel, town gate | yes, outside only | done | shells, no interiors |
 | Hero | yes | part | shoulder fold in the robe |
-| Pedestrians | yes | part | few faces and outfits, so the same person can appear twice in view |
-| SUV and cockpit | yes | part | rebuilt from the full model: shaded seams and cabin, street reflected in the paint, red lamps, own badges and Omani plates. Still wrong: door and cabin mirrors do not reflect, low sun washes the lit side towards grey, cabin is very dark at night, wheel caps have no badge |
+| Pedestrians | yes | part | now jog, sit on the beach, keep shops and work; still few faces, so one can repeat in view |
+| SUV and cockpit | yes | part | badges and plates now sit on the body. Still wrong: mirrors do not reflect, bolts overlap the plate border |
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
-| Traffic vehicles | yes | part | simple bodies, no driver to see |
+| Traffic vehicles | yes | part | now carry number plates; no driver to see |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
-| Old Town | yes | done | heaviest area to draw; shells, no interiors |
-| The Villas | yes | done | gardens behind the walls are flat green lawn with little in them, seen only from above |
-| Shati Beach | yes | done | sand is even away from the shades |
-| Industrial Port | yes | done | one long shed side by the pavement is plain sheet steel |
+| Old Town | yes | part | shells, no interiors; heaviest area to draw |
+| The Villas | yes | part | gardens now planted; seen by day and dusk only |
+| Shati Beach | yes | part | seen by day only since the change |
+| Industrial Port | yes | part | one long shed side is plain sheet steel; red hull shows a little above the water |
 | The Marina | yes | done | none noted |
-| Downtown | yes | done | tower lobbies are a painted illusion, and every one shows the same hall as the airport |
-| Airport | yes | part | terminal front rebuilt; the hall behind the glass is a painted illusion; runway edge is jagged seen from high up |
-| Mountain Road and lookout | yes | part | rock is blotchy close to |
+| Downtown | yes | part | lobbies now show lifts, art, seats and plants, still a painted illusion with nobody inside |
+| Airport | yes | part | terminal side wall is plain; the hall behind the glass is an illusion; runway edge jagged from high up |
+| Mountain Road and lookout | yes | part | ground now has gravel and worn boulders; the high slopes are still soft and blotchy |
 | Sultan Road | yes | part | open ground beside it is sparse |
 
+Rows moved from "done" back to "part" were marked too generously before.
+
 "Done" means it holds up in still pictures by day and by night at walking and driving distance on the software renderer. It has not been judged on a real screen by the owner.
+
+## Full audit, second round (24 December 2026)
+
+Asked for after the owner found floating badges, unconvincing boats and lifeless places on an iPad.
+
+| Found | Done |
+|---|---|
+| Badges and number plates stood off the car | measured to the body on the player's car and all seven traffic bodies |
+| Driver door had no paint seen from behind | door skin closed |
+| Corner trims floated in alleys | missing faces drawn |
+| Boats looked like boards | rebuilt: dhow, skiffs, sailing boats, container ship |
+| Empty beach, pavements and quays | joggers, people on loungers, shopkeepers, work crews, gulls, goods outside shops |
+| Tailor showed a row of identical dolls | dressed figures in robes, cloaks and dresses, with bolts of cloth |
+| Bookshop books were blocks | real spines, labels, a cover facing out now and then |
+| Every tower lobby repeated one sign | lifts, art, seating and planting vary |
+| Mountain roadside was smooth mud, boulders were cut like gems | gravel, worn boulders |
+| Balconies hung on plain blocks | sawn timber brackets |
+| Port forklifts were stacked boxes | rounded body, gas bottle, mast with rams and chains, tapered forks |
+| Cabin black at night | roof lamp with the door open, a dim glow with someone inside |
+| People and traffic arrived last | they load right after the car, before the far districts |
+| Traffic could queue for good behind someone near the centre line | drivers hoot, wait, then ease past if there is room |
 
 ## Actual drives (24 December 2026)
 
@@ -68,9 +91,9 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 
 ## Other outstanding issues
 
-- No frame rate or loading time has been measured on a real phone or a real graphics card. All figures so far come from software drawing.
-- Loading against Lantern Quarter, software drawing, three runs: control after 4.1 to 5.4 s against 22 to 25 s, 778 KB against 9,618 KB. This is slower than the 2.2 to 2.4 s and 615 KB before the car was rebuilt, and the first moving picture comes later still (about 8.5 s against 5.4 s), so the start is the next thing to bring down.
-- The detail added since the freeze costs drawing time. Typical views are 180,000 to 540,000 triangles on the high setting; Old Town reaches about 780,000.
+- One set of figures from a real iPad, on commit `4a261600`: control after 3.59 s, 809 KB by then, 4,116 KB in full, 60 frames a second, 330,000 triangles in 116 draws at 2560 x 1782. This version has not been measured there. No phone has been measured.
+- Loading against Lantern Quarter, software drawing, two runs at each of two sizes: control after 4.0 to 5.0 s against 19 to 22 s, 798 to 814 KB against 9,618 KB. This is slower than the 2.2 to 2.4 s and 615 KB before the car was rebuilt, and the first moving picture comes later still (about 8.5 s against 5.4 s), so the start is the next thing to bring down.
+- The full audit added people, boats, goods and planting, and that costs drawing time. In two matched views on the light setting, triangles went from 464,000 to 649,000 and from 253,000 to 391,000, shadows included. Whether the iPad still holds 60 needs its own Figures screen.
 - Shop windows are painted illusions: they show what the sign sells (food, cloth, jars, groceries, books, a lit case), with nobody inside. Fish Market shares the grill's food counter.
 - Only four interiors exist. Every other building is a shell.
 
