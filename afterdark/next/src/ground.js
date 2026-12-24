@@ -91,7 +91,7 @@ export function collide(x, z, r = .27, self, y = 0) {
       else { const e = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z], m = e.indexOf(Math.min(...e)); if (m === 0) x = b.x0 - r; else if (m === 1) x = b.x1 + r; else if (m === 2) z = b.z0 - r; else z = b.z1 + r; }
     }
     for (const p of c.post) { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz) || 1e-4; if (l < r + p.r) { x = p.x + dx / l * (r + p.r); z = p.z + dz / l * (r + p.r); } }
-    for (const m of MOVING) if (m !== self && Math.abs(m.x - x) < 5 && Math.abs(m.z - z) < 5) { [x, z] = push(m, x, z, r); }
+    for (const m of MOVING) if (m !== self && !(m.r && self?.hl) && Math.abs(m.x - x) < 5 && Math.abs(m.z - z) < 5) { [x, z] = push(m, x, z, r); }
   }
   return [x, z];
 }

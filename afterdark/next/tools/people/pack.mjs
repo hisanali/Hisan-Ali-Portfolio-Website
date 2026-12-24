@@ -1,0 +1,21 @@
+// people.json|raw -> people.bin : two levels of detail for each of the cast, quantised and delta coded (read by src/unpack.js)
+import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer'; import fs from 'fs'; import zlib from 'zlib'; await S.ready; await E.ready; S.useExperimentalFeatures = true;
+const [, , src, out] = process.argv, H = JSON.parse(fs.readFileSync(src + '.json')), raw = fs.readFileSync(src + '.raw'), F = (o, n) => new Float32Array(raw.buffer.slice(raw.byteOffset + o, raw.byteOffset + o + n * 4)), U = (o, n) => new Uint32Array(raw.buffer.slice(raw.byteOffset + o, raw.byteOffset + o + n * 4));
+const zz = x => { x = ((x + 32768) & 65535) - 32768; return ((x << 1) ^ (x >> 31)) & 65535; }, z8 = x => { x = ((x + 128) & 255) - 128; return ((x << 1) ^ (x >> 31)) & 255; };
+const p16 = (a, c) => { const n = a.length / c, b = Buffer.alloc(a.length * 2); let k = 0; for (let j = 0; j < c; j++) for (let i = 0, p = 0; i < n; i++, k++) { const v = a[i * c + j], z = zz(v - p); p = v; b[k] = z & 255; b[a.length + k] = z >> 8; } return b; }, p8 = (a, c) => { const n = a.length / c, b = Buffer.alloc(a.length); let k = 0; for (let j = 0; j < c; j++) for (let i = 0, p = 0; i < n; i++, k++) { const v = a[i * c + j]; b[k] = z8(v - p); p = v; } return b; };
+const parts = []; let far = 0, near = 0;
+H.cast = H.cast.map(e => {
+  const a = e.at, P = F(a.P, e.v * 3), N = F(a.N, e.v * 3), T = F(a.uv, e.v * 2), J = F(a.J, e.v * 4), W = F(a.W, e.v * 4), K = F(a.cloth, e.v), I = U(a.tri, e.i);
+  const m = new Map(), r = new Uint32Array(e.v), keep = []; for (let i = 0; i < e.v; i++) { const k = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]].map(x => Math.round(x * 5e3)) + '|' + [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]].map(x => Math.round(x * 4)) + '|' + Math.round(T[i * 2] * 4096) + ',' + Math.round(T[i * 2 + 1] * 4096); let j = m.get(k); if (j === undefined) { j = keep.length; m.set(k, j); keep.push(i); } r[i] = j; }
+  const g = (A, c) => Float32Array.from({ length: keep.length * c }, (_, q) => A[keep[q / c | 0] * c + q % c]); let p = g(P, 3), n = g(N, 3), t = g(T, 2), j = g(J, 4), w = g(W, 4), k = g(K, 1), ix = I.map(i => r[i]); const v = keep.length, at = new Float32Array(v * 6); for (let i = 0; i < v; i++) at.set([n[i * 3], n[i * 3 + 1], n[i * 3 + 2], t[i * 2] * 4, t[i * 2 + 1] * 4, k[i]], i * 6);
+  const go = (tris, err, w) => S.simplifyWithAttributes(ix, p, 3, at, 6, [w, w, w, w * 2, w * 2, .4], null, tris * 3, err, ['Prune'])[0];
+  const l0 = go(4300, .012, .3); let l1 = go(1100, .2, .08); if (l1.length > 1500 * 3) l1 = S.simplifySloppy(ix, p, 3, null, 1200 * 3, .1)[0];
+  const all = new Uint32Array(l0.length + l1.length); all.set(l0); all.set(l1, l0.length); const o0 = E.reorderMesh(all.slice(), true, true), rm = o0[0], cnt = o0[1]; const L0 = Array.from(l0, i => rm[i]), L1 = Array.from(l1, i => rm[i]);
+  const inv = new Uint32Array(cnt); for (let i = 0; i < v; i++) if (rm[i] !== 0xffffffff) inv[rm[i]] = i;
+  const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of inv) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], p[i * 3 + c]); hi[c] = Math.max(hi[c], p[i * 3 + c]); }
+  const A = (c, f) => { const b = new Array(cnt * c); for (let i = 0; i < cnt; i++) for (let q = 0; q < c; q++) b[i * c + q] = f(inv[i], q); return b; };
+  const ww = A(4, (i, q) => Math.round(w[i * 4 + q] * 255)); for (let i = 0; i < cnt; i++) { const s = ww[i * 4 + 1] + ww[i * 4 + 2] + ww[i * 4 + 3]; ww[i * 4] = 255 - s; }
+  parts.push(p16(A(3, (i, q) => Math.round((p[i * 3 + q] - lo[q]) / (hi[q] - lo[q]) * 65535)), 3), p8(A(3, (i, q) => Math.round(n[i * 3 + q] * 127)), 3), p16(A(2, (i, q) => Math.round(t[i * 2 + q] * 65535)), 2), p8(A(4, (i, q) => j[i * 4 + q]), 4), p8(ww, 4), p8(A(1, i => Math.round(k[i] * 255)), 1), p16(L0, 1), p16(L1, 1));
+  near += L0.length / 3; far += L1.length / 3; console.log(e.name, e.i / 3, '->', L0.length / 3, L1.length / 3, 'v', cnt); return { name: e.name, male: e.male, v: cnt, i0: L0.length, i1: L1.length, lo: lo.map(x => +x.toFixed(5)), hi: hi.map(x => +x.toFixed(5)) };
+});
+let h = Buffer.from(JSON.stringify(H)); h = Buffer.concat([h, Buffer.alloc((4 - h.length % 4) % 4, 32)]); const l = Buffer.alloc(4); l.writeUInt32LE(h.length); const z = zlib.gzipSync(Buffer.concat([l, h, ...parts]), { level: 9 }); fs.writeFileSync(out, z); console.log(out, z.length);

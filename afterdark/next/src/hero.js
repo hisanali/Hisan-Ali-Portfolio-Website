@@ -3,7 +3,7 @@ import { open } from './unpack.js';
 
 const base = 'assets/';
 export async function loadHero() { const p = await open(base + 'hero.bin'); return p; }
-const texture = (name, srgb, aniso = 4) => new Promise((ok, no) => new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).load(base + name, b => {
+export const texture = (name, srgb, aniso = 4, flip = 'flipY') => new Promise((ok, no) => new THREE.ImageBitmapLoader().setOptions({ imageOrientation: flip, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).load(base + name, b => {
   const t = new THREE.Texture(b); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; ok(t);
 }, undefined, no));
 /** The first look: 1K colour. Folds and pores arrive a moment later, 2K once the player is already moving. */

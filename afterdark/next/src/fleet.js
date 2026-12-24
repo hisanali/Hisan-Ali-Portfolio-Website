@@ -1,0 +1,35 @@
+// Draws traffic. One shared body per kind of vehicle, wheels turned in the shader, any colour on the paint, lamps lit per vehicle.
+import * as THREE from 'three';
+export const VS = `#include <common>
+attribute float kind; attribute vec4 at; attribute vec4 mv; attribute vec3 col; attribute vec4 lit; uniform vec4 axle; varying vec3 vCol; varying vec4 vLit; varying float vKind; varying float vSide;
+void rig( inout vec3 p, inout vec3 n ) {
+  if ( kind > 3.5 && kind < 4.5 ) { vec3 c = vec3( sign( p.x ) * axle.z, axle.w, p.z > 0. ? axle.x : axle.y ); float s = sin( mv.z ), k = cos( mv.z ); mat3 r = mat3( 1., 0., 0., 0., k, s, 0., -s, k ); if ( p.z > 0. ) { s = sin( mv.w ); k = cos( mv.w ); r = mat3( k, 0., -s, 0., 1., 0., s, 0., k ) * r; } p = r * ( p - c ) + c; n = r * n; }
+  else { float s = sin( mv.x ), k = cos( mv.x ), t = sin( mv.y ), q = cos( mv.y ); mat3 r = mat3( q, t, 0., -t, q, 0., 0., 0., 1. ) * mat3( 1., 0., 0., 0., k, s, 0., -s, k ); p = r * ( p - vec3( 0., .4, 0. ) ) + vec3( 0., .4, 0. ); n = r * n; }
+  float s = sin( at.w ), k = cos( at.w ); mat3 y = mat3( k, 0., -s, 0., 1., 0., s, 0., k ); p = y * p + at.xyz; n = y * n; }`;
+export class Fleet {
+  constructor(scene, pack, map, max, tier) {
+    this.near = tier ? 34 : 18; this.cars = []; this.fr = new THREE.Frustum(); this.pv = new THREE.Matrix4(); this.ball = new THREE.Sphere(new THREE.Vector3(), 3.4);
+    this.types = pack.head.types.map(t => {
+      const P = pack.i16(t.v, 3), N = pack.i8(t.v, 3), U = pack.i16(t.v, 2), K = pack.i8(t.v, 1), l0 = pack.i16(t.i0, 1), l1 = pack.i16(t.i1, 1), pos = new Float32Array(t.v * 3); for (let i = 0; i < t.v * 3; i++) pos[i] = t.lo[i % 3] + (P[i] & 65535) / 65535 * (t.hi[i % 3] - t.lo[i % 3]);
+      const base = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(Int8Array.from(N, v => v << 24 >> 24), 3, true), uv: new THREE.BufferAttribute(Uint16Array.from(U, v => v & 65535), 2, true), kind: new THREE.BufferAttribute(Uint8Array.from(K), 1) }, axle = { value: new THREE.Vector4(t.zf, t.zr, t.wx, t.rad) };
+      const m = new THREE.MeshStandardMaterial({ map, roughness: .3, metalness: 0 }); m.onBeforeCompile = s => { s.uniforms.axle = axle; s.vertexShader = s.vertexShader.replace('#include <common>', VS).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, transformed = position; vSide = position.x; rig( transformed, objectNormal ); vCol = col; vLit = lit; vKind = kind;').replace('#include <begin_vertex>', '');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol; varying vec4 vLit; varying float vKind; varying float vSide; float paint = 0.;').replace('#include <map_fragment>', 'vec4 tx = texture2D( map, vMapUv ); float kd = floor( vKind + .5 ); paint = kd < .5 ? 1. - tx.a : 0.; diffuseColor.rgb = tx.rgb * mix( vec3( 1. ), vCol, paint ); if ( kd == 1. ) diffuseColor.rgb = vec3( .012, .016, .018 ); if ( kd == 4. ) diffuseColor.rgb = max( diffuseColor.rgb, vec3( .012 ) );').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kd == 1. ? .06 : kd < .5 ? mix( .7, .26, paint ) : kd == 4. ? .62 : .3;')
+          .replace('#include <emissivemap_fragment>', `float turn = vSide > 0. ? vLit.z : vLit.w; if ( kd == 2. ) totalEmissiveRadiance += ( tx.rgb + .12 ) * vec3( 1., .93, .8 ) * vLit.x * 2.2 + vec3( 1., .42, .04 ) * turn * step( .55, abs( vSide ) ) * 1.6; if ( kd == 3. ) totalEmissiveRadiance += ( tx.rgb + vec3( .10, .004, 0. ) ) * vec3( 1., .05, .03 ) * ( vLit.y * 1.9 + vLit.x * .45 ) + vec3( 1., .36, .02 ) * turn * 1.1; if ( kd == 6. ) totalEmissiveRadiance += vec3( 1., .36, .02 ) * turn * 1.6;`); }; m.customProgramCacheKey = () => 'fleet';
+      const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.axle = axle; s.vertexShader = s.vertexShader.replace('#include <common>', VS).replace('#include <begin_vertex>', 'vec3 transformed = position, nn = normal; rig( transformed, nn );'); }; d.customProgramCacheKey = () => 'fleetD';
+      const lod = [l0, l1].map((l, i) => { const g = new THREE.InstancedBufferGeometry(); for (const [k, a] of Object.entries(base)) g.setAttribute(k, a); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(l, v => v & 65535), 1)); g.instanceCount = 0; const A = {}; for (const [k, n] of [['at', 4], ['mv', 4], ['col', 3], ['lit', 4]]) g.setAttribute(k, A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n).setUsage(THREE.DynamicDrawUsage)); const o = new THREE.Mesh(g, m); o.customDepthMaterial = d; o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = false; scene.add(o); return { g, o, A, n: 0 }; });
+      return { ...t, len: t.hi[2] - t.lo[2], hw: Math.min(t.hi[0], t.wx + .14), lod };
+    });
+    const sg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), im = g.createImageData(32, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 32; x++) { const u = Math.max(0, Math.abs(x - 15.5) / 15.5 - .62) / .38, v = Math.max(0, Math.abs(y - 31.5) / 31.5 - .78) / .22; im.data[(y * 32 + x) * 4 + 3] = 200 * Math.max(0, 1 - Math.hypot(u, v)) ** 1.4; } g.putImageData(im, 0, 0); this.slab = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, color: 0 }), max); this.slab.frustumCulled = false; this.slab.count = 0; this.slab.renderOrder = 1; scene.add(this.slab);
+  }
+  type(name) { return this.types.findIndex(t => t.name === name); }
+  /** each car: {type, x, y, z, yaw, pitch, roll, spin, steer, col, lit} */
+  draw(cars, camera) {
+    this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const c = camera.position; for (const t of this.types) for (const l of t.lod) l.n = 0; let k = 0;
+    for (const v of cars) {
+      const d = Math.hypot(v.x - c.x, v.z - c.z), T = this.types[v.type]; this.ball.center.set(v.x, v.y + .8, v.z); this.ball.radius = T.len / 2 + .8; v.seen = this.fr.intersectsSphere(this.ball); if (!v.seen && d > 16 || d > 520) continue; const l = T.lod[d < this.near ? 0 : 1], n = l.n++, A = l.A;
+      A.at.setXYZW(n, v.x, v.y, v.z, v.yaw); A.mv.setXYZW(n, v.pitch || 0, v.roll || 0, v.spin || 0, v.steer || 0); A.col.array.set(v.col, n * 3); A.lit.array.set(v.lit, n * 4); if (d < 120) { M.compose(P.set(v.x, v.y + .03, v.z), Q.setFromAxisAngle(UP, v.yaw), S.set(T.hw * 2.5, 1, T.len * 1.12)); this.slab.setMatrixAt(k++, M); }
+    }
+    for (const t of this.types) for (const l of t.lod) { l.o.visible = l.n > 0; l.g.instanceCount = l.n; if (l.n) for (const a of Object.values(l.A)) a.needsUpdate = true; } this.slab.count = k; this.slab.instanceMatrix.needsUpdate = true;
+  }
+}
+const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
