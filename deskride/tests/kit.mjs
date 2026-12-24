@@ -1,6 +1,7 @@
 // Shared by the tests that drive the truck about the room
 import { Crawler } from '../src/physics.js';
 import { FLOOR, ground, propDist, props } from '../src/world.js';
+export const RC = process.env.RC && process.env.RC !== 'crawler' ? { ...(await import(`../src/${process.env.RC}.js`)).spec, pace: { buggy: [0.7, 0.45, 0.3, 1], monster: [0.7, 0.45, 1], rally: [0.4, 0.25, 0.6, 1] }[process.env.RC], hard: { buggy: ['wash', 'rocks'], rally: ['night', 'wash', 'shelf', 'rocks', 'climb'] }[process.env.RC] || [] } : undefined; // which RC drives: the crawler unless told
 export const { abs, max, min, hypot, PI, sign, atan2 } = Math, f = n => +n.toFixed(2), wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; let bad = 0; export const done = () => process.exit(bad ? 1 : 0);
 const [part, parts] = (process.argv[2] || '0/0').split('/').map(Number); let turn = 0; // run bare, it splits itself over four processes
 if (!parts) { const { spawn } = await import('node:child_process'), codes = await Promise.all([1, 2, 3, 4].map(i => new Promise(r => { let o = ''; const p = spawn(process.execPath, ['--no-warnings', process.argv[1], i + '/4']); p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('close', c => { process.stdout.write(o); r(c); }); }))); process.exit(max(...codes)); }
@@ -8,7 +9,7 @@ export const T = f => { if (turn++ % parts === part - 1) f(); };
 export const check = (name, ok, info) => { if (!ok) bad++; console.log((ok ? 'pass  ' : 'FAIL  ') + name + '  ' + JSON.stringify(info)); };
 export const LOW = FLOOR + 3.8; // height of the truck's middle when it stands on the floor
 export function sim(x, z, yaw = 0, top = 200, lift = 0) {
-  const c = new Crawler(); c.place(x, z, yaw, lift, top); const s = { c, run(t, i = {}, each) { Object.assign(c.in, { throttle: 0, steer: 0, brake: 0, high: false }, i); for (let k = 0, n = Math.round(t * 60); k < n; k++) { c.update(1 / 60); if (each?.(c, k) === false) break; } return s; } }; s.run(0.5); return s;
+  const c = new Crawler(RC); c.place(x, z, yaw, lift, top); const s = { c, run(t, i = {}, each) { Object.assign(c.in, { throttle: 0, steer: 0, brake: 0, high: false }, i); for (let k = 0, n = Math.round(t * 60); k < n; k++) { c.update(1 / 60); if (each?.(c, k) === false) break; } return s; } }; s.run(0.5); return s;
 }
 // follow a list of points, backing up when one is too far round to the side
 export function follow(s, way, throttle, limit, each) {

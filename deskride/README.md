@@ -1,6 +1,6 @@
-# Deskride, phase 05
+# Deskride
 
-A 1:24 radio-controlled rock crawler, about 17 cm long, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
+A 1:24 radio-controlled rock crawler, about 17 cm long, and a garage with a buggy, a monster truck and a rally car, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
 
 Open `/deskride/`. `npm run build:deskride` rebuilds `build/` after a change in `src/`; the built files are committed because the page loads them directly.
 
@@ -16,6 +16,7 @@ Open `/deskride/`. `npm run build:deskride` rebuilds `build/` after a change in 
 | Back up to the desk, or to the last gate of a trail | hold R | hold recover |
 | Put everything back | T | tidy button |
 | Trails and challenges | G | flag button |
+| Garage | V | car button |
 | Sound on, off | M | speaker button |
 
 Drag to look round, pinch or scroll to move closer.
@@ -34,6 +35,16 @@ Further out:
 
 Eight trails between cones: two on the desk, one down to the floor, one in the dark under it, the washing, the shelf, the balcony rocks, and one back up. The clock starts at the first gate. Three stars each: finish, clean (no cones knocked, no recovery) and quick (under the time shown). Eight challenges can be done at any time while driving freely. Stars and best times stay in the browser that earned them (`localStorage`), nowhere else.
 
+## The garage
+
+| | Crawler | Buggy | Monster truck | Rally car |
+| --- | --- | --- | --- | --- |
+| Suspension | solid axles on links | long, soft, each wheel on its own | solid axles, long travel | short, each wheel on its own |
+| Top speed, low / high | 24 / 65 cm/s | 50 / 120 | 29 / 86 | 60 / 124 |
+| Trails a scripted driver finishes | 8 | 6 | 8 | 3 |
+
+Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. Each RC keeps its own stars and times, and the last one driven is there next time.
+
 The game never waits for any of this: you start in control on the desk, and the trails arrive last.
 
 ## How it fits together
@@ -42,7 +53,8 @@ The game never waits for any of this: you start in control on the desk, and the 
 - `src/physics.js`: a chassis and two solid axles as separate bodies, held by eight link rods and four coilovers. Each tyre is 192 tread points with their own load, grip and slip. The motor drives both axles through differentials with lockers that ease off as you steer. Fixed steps, so frame rate does not change the drive.
 - `src/body.js`, `src/loose.js`: rigid bodies for the loose things and the see-saw. They push back on the truck, and sleep in groups once still.
 - `src/skin.js`: what keeps solid things out of each other. The truck, tyres and loose things carry dense surface points, and the points nearest something are tested every step. Contacts are springy, so expect about a millimetre of give, and between one and two centimetres for an instant when the truck lands on a corner after a fall to the floor.
-- `src/truck.js`: the model. Rods, coils, shafts and steering are placed from the physics every frame.
+- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/buggy.js`, `src/monster.js`, `src/rally.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
+- `src/truck.js`: the model of the crawler. Rods, coils, shafts and steering are placed from the physics every frame.
 - `src/desk.js`, `src/gfx.js`, `src/kit.js`: desk, light, lens and shape helpers.
 - `src/station.js`: the workstation, loaded once you can already drive. It is no obstacle until it has been drawn.
 - `src/floor.js`: every solid thing in the room, its size and place. `src/beyond.js` does the same for the shelf, washing, shoes and balcony.
@@ -56,6 +68,7 @@ The game never waits for any of this: you start in control on the desk, and the 
 ## Checks
 
 - `npm run test:deskride`: the trail checks below, and 44 driving scenarios without a browser, in four parallel parts. Nine of them measure how deep any two things ever sit inside each other.
+- `node deskride/tests/rides.mjs`: stance, pulling away, braking, reversing, cornering, a 14 cm drop, a rollover and recovery for all four RCs. `RC=buggy node deskride/tests/trails.mjs` drives the trails with that RC. `node deskride/tests/rcs.cjs buggy` holds its drawn parts against its tyres and against the shape that is felt.
 - `node deskride/tests/floor.mjs`: 30 more for the room: both ways down and up, falls, each surface, and overlaps.
 - `node deskride/tests/beyond.mjs`: 34 more for the shelf, washing, shoes and balcony.
 - `node deskride/tests/trails.mjs`: every trail driven from start to finish by a scripted driver without touching a cone, the rules, and each challenge done by driving. `TRAIL=desk` runs one, `TRAIL=rules` the rules.

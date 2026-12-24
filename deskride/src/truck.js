@@ -3,7 +3,6 @@
 import { AdditiveBlending, BufferAttribute, CanvasTexture, Color, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SpotLight, TorusGeometry, Vector3, Vector4 } from 'three';
 import { Bin, crown, cyl, deform, lathe, merge, mirrorZ, plate, rbox, ring, rod, tube } from './kit.js';
 import { PHONE, surface, U } from './gfx.js';
-import { G } from './physics.js';
 const { PI, sin, cos, abs, hypot, atan2, max, min } = Math, H = PI / 2;
 
 export function materials() {
@@ -48,10 +47,13 @@ function wheelParts(m) {
 
 export class Truck {
   constructor(scene, phys) {
-    this.phys = phys; const m = this.m = materials(); this.root = new Group(); scene.add(this.root); this.lit = false; this.glow = 0;
+    this.phys = phys; const G = this.G = phys.G, m = this.m = this.materials(); this.root = new Group(); scene.add(this.root); this.lit = false; this.glow = 0;
     this.chassis = new Group(); this.body = new Group(); this.body.position.set(-G.cg[0], -G.cg[1], -G.cg[2]); this.chassis.add(this.body); this.root.add(this.chassis);
     this.buildBody(m); this.buildFrame(m); this.buildAxles(m); this.buildWheels(m); this.buildLinks(m); this.buildLights(m); this.sync(0);
   }
+  materials() { return materials(); }
+  wheelParts(m) { return wheelParts(m); }
+  get lamps() { return { flares: [[7.98, 5.74, 2.12, 3.6], [8.7, 5.18, 1.5, 2]], at: [8.4, 5.7, 2.1], to: [36, 0.5, 4.2] }; }
   buildBody(m) {
     const b = new Bin(), P = m.paint, K = m.black, belt = 6.74;
     // ---- flat side panels with real gaps between them: fender, door, bed side
@@ -87,7 +89,7 @@ export class Truck {
     b.build(this.body);
   }
   buildFrame(m) {
-    const b = new Bin(), F = m.frame, K = m.black;
+    const G = this.G, b = new Bin(), F = m.frame, K = m.black;
     b.add(K, rbox(4.1, 0.24, 5.6, 0.06), 0.1, 4.78, 0); b.add(K, rbox(4.6, 0.2, 2.0, 0.06), -2.3, 4.78, 0); /* narrow between the wheels, which need the room */ b.add(K, rbox(4.8, 0.9, 1.9, 0.1), 4.95, 5.85, 0); // floor, and the bay under the bonnet
     b.pair(s => { b.add(F, rbox(15.2, 0.5, 0.25, 0.05), 0.15, 4.38, s * 1.06); b.add(K, tube([[2.35, 4.1, s * 2.6], [2.15, 3.78, s * 3.3], [1.5, 3.72, s * 3.42], [-1.4, 3.72, s * 3.42], [-1.95, 3.78, s * 3.3], [-2.15, 4.1, s * 2.6]], 0.17, 10, 5)); for (const x of [1.3, 0, -1.3]) b.add(F, rod([x, 3.75, s * 3.3], [x, 4.3, s * 1.2], 0.11));
       for (const e of [1, -1]) { b.add(F, plate([[4.0, 4.2], [4.75, 4.2], [4.66, 5.95], [4.06, 5.95]].map(([x, y]) => [x * e, y]).sort((a, c) => 0), 0.12, 0.03, [ring(0.12, 10).map(([x, y]) => [4.36 * e + x, 4.85 + y])]), 0, 0, s * 1.04); b.add(m.dark, cyl(0.09, 0.42, 12).rotateX(H), G.shock[1][0] * e, G.shock[1][1], s * 1.26);
@@ -107,7 +109,7 @@ export class Truck {
     b.build(this.body);
   }
   buildAxles(m) {
-    this.axles = [0, 1].map(e => { const g = new Group(), b = new Bin(), s = e ? -1 : 1, X = m.housing; this.root.add(g);
+    const G = this.G; this.axles = [0, 1].map(e => { const g = new Group(), b = new Bin(), s = e ? -1 : 1, X = m.housing; this.root.add(g);
       b.add(X, cyl(0.28, 4.5, 18).rotateX(H)); b.add(X, lathe([[0.3, -0.75], [0.52, -0.62], [0.74, -0.3], [0.78, 0], [0.74, 0.3], [0.52, 0.62], [0.3, 0.75]], 26).rotateX(H), 0, 0, 0); b.add(X, lathe([[0.5, 0], [0.42, 0.45], [0.26, 0.62], [0.26, 0.86]], 20).rotateZ(s * H), -s * 0.3, 0.1, 0); b.add(m.dark, cyl(0.17, 0.2, 14).rotateZ(H), -s * 1.2, 0.1, 0);
       b.add(m.orange, lathe([[0.001, 0.86], [0.3, 0.84], [0.5, 0.74], [0.58, 0.6], [0.64, 0.58], [0.64, 0.5]].reverse(), 28).rotateZ(-s * H)); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; b.add(m.dark, bolt(0.045, 0.05).rotateZ(-s * H), s * 0.59, cos(a) * 0.61, sin(a) * 0.61); } // bolted diff cover
       b.add(X, plate([[-0.95, 0.2], [-0.55, 0.98], [0.55, 0.98], [0.95, 0.2], [0.7, 0.2], [0.42, 0.74], [-0.42, 0.74], [-0.7, 0.2]], 0.34, 0.04).rotateY(H), -s * 0.2, 0, 0); // truss for the upper links
@@ -120,15 +122,18 @@ export class Truck {
     this.tie = link(0.08, m.steel); this.drag = link(0.075, m.steel); this.axles[0].add(this.tie, this.drag); this.horn = new Group(); { const b = new Bin(); b.add(m.orange, rbox(0.1, 0.72, 0.2, 0.04), 0, -0.27, 0); b.add(m.dark, bolt(0.06, 0.06).rotateZ(-H), 0.05, 0, 0); b.build(this.horn); this.horn.position.set(1.2, 1.0, -0.1); this.axles[0].add(this.horn); }
   }
   buildWheels(m) {
-    const { tyre, rim } = wheelParts(m), proto = new Group(); rim.build(proto); this.tyreGeo = tyre; this.rimProto = proto;
-    const tyreMat = o => surface({ name: 'tyre', color: 0x1a1a1b, roughness: 0.9 }, { world: false, shade: '(.42+.58*smoothstep(1.7,2.6,length(vL.xy)))', bump: 'vn(q.xy*46.+q.z*39.)*.003', color: 'float r=length(q.xy);col*=.8+.35*vn(q.xy*9.+q.z*7.);col=mix(col,col*1.35+vec3(.012,.009,.006),smoothstep(2.5,2.62,r)*.7);', ...o });
+    const { tyre, rim } = this.wheelParts(m), G = this.G, S = G.R / 2.62, n = v => (v * S).toFixed(3), proto = new Group(); rim.build(proto); this.tyreGeo = tyre; this.rimProto = proto;
+    const tyreMat = o => surface({ name: 'tyre', color: 0x1a1a1b, roughness: 0.9 }, { world: false, shade: `(.42+.58*smoothstep(${n(1.7)},${n(2.6)},length(vL.xy)))`, bump: 'vn(q.xy*46.+q.z*39.)*.003', color: `float r=length(q.xy);col*=.8+.35*vn(q.xy*9.+q.z*7.);col=mix(col,col*1.35+vec3(.012,.009,.006),smoothstep(${n(2.5)},${n(2.62)},r)*.7);`, ...o });
     // tread presses flat where it bears on something: up to two planes per wheel, from the contact solver
-    const pars = 'uniform vec4 uFn[2];uniform vec3 uFc[2];', vert = `{vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,o=vec3(0.);float R=length(position.xy);for(int i=0;i<2;i++){if(uFn[i].w<.5)continue;vec3 e=wp-uFc[i];float d=dot(e,uFn[i].xyz);vec3 l=e-uFn[i].xyz*d;float f=smoothstep(1.75,.95,length(l));o+=uFn[i].xyz*min(max(0.,.012-d),.26)*f;transformed.z+=sign(position.z)*.09*f*smoothstep(1.1,.1,d)*smoothstep(1.5,1.9,R)*smoothstep(2.5,2.2,R);}transformed+=transpose(mat3(modelMatrix))*o*smoothstep(1.6,2.3,R);}`;
-    this.wheels = this.phys.wheels.map(w => { const u = { uFn: { value: [new Vector4(), new Vector4()] }, uFc: { value: [new Vector3(), new Vector3()] } }, g = new Group(), spin = new Group(), t = new Mesh(tyre, tyreMat({ uniforms: u, vertexPars: pars, vertex: vert })); t.castShadow = t.receiveShadow = true; t.frustumCulled = false; spin.add(t, proto.clone()); g.add(spin); if (w.side < 0) g.rotation.y = PI; const carrier = new Group(); carrier.add(g); if (w.end) { carrier.position.z = w.side * G.wheelZ; this.axles[1].add(carrier); } else { carrier.position.z = w.side * (G.wheelZ - G.pinZ); this.knuckles[w.side < 0 ? 0 : 1].add(carrier); } return { u, spin, w, t }; });
+    const pars = 'uniform vec4 uFn[2];uniform vec3 uFc[2];', vert = `{vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,o=vec3(0.);float R=length(position.xy);for(int i=0;i<2;i++){if(uFn[i].w<.5)continue;vec3 e=wp-uFc[i];float d=dot(e,uFn[i].xyz);vec3 l=e-uFn[i].xyz*d;float f=smoothstep(${n(1.75)},${n(0.95)},length(l));o+=uFn[i].xyz*min(max(0.,.012-d),.26)*f;transformed.z+=sign(position.z)*.09*f*smoothstep(1.1,.1,d)*smoothstep(${n(1.5)},${n(1.9)},R)*smoothstep(${n(2.5)},${n(2.2)},R);}transformed+=transpose(mat3(modelMatrix))*o*smoothstep(${n(1.6)},${n(2.3)},R);}`;
+    this.wheels = this.phys.wheels.map(w => { const u = { uFn: { value: [new Vector4(), new Vector4()] }, uFc: { value: [new Vector3(), new Vector3()] } }, g = new Group(), spin = new Group(), t = new Mesh(tyre, tyreMat({ uniforms: u, vertexPars: pars, vertex: vert })); t.castShadow = t.receiveShadow = true; t.frustumCulled = false; spin.add(t, proto.clone()); g.add(spin); if (w.side < 0) g.rotation.y = PI; const carrier = new Group(); carrier.add(g); if (!this.knuckles) this.axles[w.i].add(carrier); else if (w.end) { carrier.position.z = w.side * G.wheelZ; this.axles[1].add(carrier); } else { carrier.position.z = w.side * (G.wheelZ - G.pinZ); this.knuckles[w.side < 0 ? 0 : 1].add(carrier); } return { u, spin, w, t }; });
+    this.extras(tyre, proto, tyreMat);
+  }
+  extras(tyre, proto, tyreMat) {
     this.spare = new Group(); const st = new Mesh(tyre, tyreMat({})); st.castShadow = st.receiveShadow = true; this.spare.add(st, proto.clone()); this.spare.position.set(-4.72, 7.12, 0); this.spare.rotation.set(-H, 0.3, 0, 'ZYX'); this.body.add(this.spare);
   }
   buildLinks(m) {
-    const p = this.phys; this.links = p.links.map(l => { const g = new Group(), b = new Bin(), L = l.len, r = l.kind === 'lower' ? 0.13 : 0.1; b.add(l.kind === 'lower' ? m.steel : m.dark, cyl(r, L - 0.5, 12), 0, L / 2, 0); for (const y of [0, L]) { b.add(m.gloss, cyl(0.17, 0.2, 16).rotateX(H), 0, y, 0); b.add(m.gloss, cyl(r * 0.95, 0.5, 10), 0, y ? L - 0.3 : 0.3, 0); b.add(m.steel, cyl(0.09, 0.26, 12).rotateX(H), 0, y, 0); } b.build(g); this.root.add(g); return g; });
+    const p = this.phys, G = this.G; this.links = p.links.map(l => { const g = new Group(), b = new Bin(), L = l.len, r = l.kind === 'lower' ? 0.13 : 0.1; b.add(l.kind === 'lower' ? m.steel : m.dark, cyl(r, L - 0.5, 12), 0, L / 2, 0); for (const y of [0, L]) { b.add(m.gloss, cyl(0.17, 0.2, 16).rotateX(H), 0, y, 0); b.add(m.gloss, cyl(r * 0.95, 0.5, 10), 0, y ? L - 0.3 : 0.3, 0); b.add(m.steel, cyl(0.09, 0.26, 12).rotateX(H), 0, y, 0); } b.build(g); this.root.add(g); return g; });
     this.coils = p.shocks.map(() => { const g = new Group(), low = new Group(), up = new Group(), b = new Bin();
       b.add(m.gloss, cyl(0.15, 0.2, 14).rotateX(H)).add(m.steel, cyl(0.08, 0.28, 10).rotateX(H)).add(m.gold, cyl(0.075, 1.9, 12), 0, 1.05, 0).add(m.black, cyl(0.38, 0.09, 24), 0, 0.3, 0).add(m.black, cyl(0.17, 0.3, 14), 0, 0.2, 0); b.build(low);
       b.add(m.gloss, cyl(0.15, 0.2, 14).rotateX(H)).add(m.steel, cyl(0.08, 0.28, 10).rotateX(H)).add(m.dark, cyl(0.225, 1.45, 20), 0, -0.98, 0).add(m.orange, cyl(0.25, 0.22, 20), 0, -0.28, 0).add(m.orange, cyl(0.39, 0.1, 24), 0, -0.46, 0).add(m.orange, cyl(0.36, 0.06, 24), 0, -0.36, 0).add(m.black, cyl(0.24, 0.1, 20), 0, -1.7, 0); b.build(up);
@@ -138,21 +143,21 @@ export class Truck {
   }
   buildLights(m) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,240,214,1)'); r.addColorStop(0.16, 'rgba(255,214,160,.5)'); r.addColorStop(0.45, 'rgba(255,180,110,.1)'); r.addColorStop(1, 'rgba(255,160,90,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const t = new CanvasTexture(c), gm = this.flare = new MeshBasicMaterial({ map: t, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }); this.flares = [];
-    for (const [px, y, z, s] of [[7.98, 5.74, 2.12, 3.6], [7.98, 5.74, -2.12, 3.6], [8.7, 5.18, 1.5, 2], [8.7, 5.18, -1.5, 2]]) { const f = new Mesh(new PlaneGeometry(s, s).rotateY(H), gm); f.position.set(px, y, z); f.renderOrder = 4; this.body.add(f); this.flares.push(f); }
-    this.beams = [-1, 1].map(s => { const l = new SpotLight(0xffe2b4, 0, 95, 0.46, 0.75, 1.1), o = new Object3D(); l.position.set(8.4, 5.7, s * 2.1); o.position.set(36, 0.5, s * 4.2); l.target = o; this.body.add(l, o); return l; });
+    const Q = this.lamps; for (const [px, y, z, s] of Q.flares.flatMap(([x, y, z, s]) => [[x, y, z, s], [x, y, -z, s]])) { const f = new Mesh(new PlaneGeometry(s, s).rotateY(H), gm); f.position.set(px, y, z); f.renderOrder = 4; this.body.add(f); this.flares.push(f); }
+    this.beams = [-1, 1].map(s => { const l = new SpotLight(0xffe2b4, 0, 95, 0.46, 0.75, 1.1), o = new Object3D(); l.position.set(Q.at[0], Q.at[1], s * Q.at[2]); o.position.set(Q.to[0], Q.to[1], s * Q.to[2]); l.target = o; this.body.add(l, o); return l; });
   }
   sync(dt, input = {}) {
-    const p = this.phys, ch = p.ch; this.chassis.position.set(...ch.p); this.chassis.quaternion.set(...ch.q); this.axles.forEach((g, i) => { g.position.set(...p.ax[i].p); g.quaternion.set(...p.ax[i].q); });
-    this.wheels.forEach(({ u, spin, w }) => { spin.rotation.z = -w.side * w.ang; if (!w.end) this.knuckles[w.side < 0 ? 0 : 1].rotation.y = w.steer; for (let i = 0; i < 2; i++) { const f = w.flat[i], on = f[6] > 2000 && w.touch; u.uFn.value[i].set(f[0], f[1], f[2], on ? 1 : 0); u.uFc.value[i].set(f[3], f[4], f[5]); } const v = U.uWh.value[w.i], c = w.c; v.set(c[0], c[1] - 1.25, c[2], 1.3); });
+    const p = this.phys, ch = p.ch, G = this.G, K = G.R / 2.62; this.chassis.position.set(...ch.p); this.chassis.quaternion.set(...ch.q); this.axles.forEach((g, i) => { g.position.set(...p.ax[i].p); g.quaternion.set(...p.ax[i].q); });
+    this.wheels.forEach(({ u, spin, w }) => { spin.rotation.z = -w.side * w.ang; if (!w.end && this.knuckles) this.knuckles[w.side < 0 ? 0 : 1].rotation.y = w.steer; for (let i = 0; i < 2; i++) { const f = w.flat[i], on = f[6] > 2000 && w.touch; u.uFn.value[i].set(f[0], f[1], f[2], on ? 1 : 0); u.uFc.value[i].set(f[3], f[4], f[5]); } const v = U.uWh.value[w.i], c = w.c; v.set(c[0], c[1] - 1.25 * K, c[2], 1.3 * K); });
     p.links.forEach((l, i) => aim(this.links[i], l.A, l.C));
-    p.shocks.forEach((s, i) => { const c = this.coils[i]; aim(c.g, s.A, s.C); c.up.position.y = s.len; if (abs(s.len - c.L) > 0.002) { c.L = s.len; const q = c.spring.geometry.attributes.position, a = q.array, lo = 0.39, hi = s.len - 0.56; for (let k = 0; k < c.h.length; k++) a[k * 3 + 1] = lo + (hi - lo) * c.h[k] + c.o[k]; q.needsUpdate = true; } });
-    { const arm = d => [G.armX * cos(d), G.armX * sin(d)], t = this.knuckles.map((k, i) => { const z = i ? 1 : -1, d = k.rotation.y, lz = -z * G.armIn; return [G.armX * cos(d) + lz * sin(d), 0.17, z * G.pinZ - G.armX * sin(d) + lz * cos(d)]; }); stretch(this.tie, t[0], t[1]); // servo horn swings to keep the drag link's length
-      const tip = a => [1.3, 1.0 - 0.56 * cos(a), -0.1 + 0.56 * sin(a)], e = [t[1][0], 0.3, t[1][2]]; if (!this.dragLen) this.dragLen = hypot(e[0] - 1.3, e[1] - 0.44, e[2] + 0.1); let a = this.horn.rotation.x * -1; for (let i = 0; i < 6; i++) { const f = k => { const q = tip(k); return hypot(e[0] - q[0], e[1] - q[1], e[2] - q[2]) - this.dragLen; }, y = f(a), d = (f(a + 1e-3) - y) / 1e-3; a -= max(-0.2, min(0.2, y / (d || 1))); } this.horn.rotation.x = -a; stretch(this.drag, tip(a), e); }
-    this.shafts.forEach((s, i) => { const a = V1.copy(s.a).applyQuaternion(this.chassis.quaternion).add(this.chassis.position), b = V2.copy(s.b).applyQuaternion(this.axles[i].quaternion).add(this.axles[i].position), L = a.distanceTo(b); s.g.position.copy(b); s.g.quaternion.setFromUnitVectors(UP, a.sub(b).normalize()); Q.setFromAxisAngle(UP, p.drive.ang * 2.7); s.g.quaternion.multiply(Q); s.hi.position.y = L; });
-    this.chassis.updateMatrixWorld(); U.uBody.value.copy(this.chassis.matrixWorld).invert();
+    p.shocks.forEach((s, i) => { const c = this.coils[i]; aim(c.g, s.A, s.C); const len = s.len / (c.k || 1); c.up.position.y = len; if (abs(len - c.L) > 0.002) { c.L = len; const q = c.spring.geometry.attributes.position, a = q.array, lo = c.k ? 0.34 : 0.39, hi = len - (c.k ? 0.48 : 0.56); for (let k = 0; k < c.h.length; k++) a[k * 3 + 1] = lo + (hi - lo) * c.h[k] + c.o[k]; q.needsUpdate = true; } });
+    if (this.knuckles) { const arm = d => [G.armX * cos(d), G.armX * sin(d)], t = this.knuckles.map((k, i) => { const z = i ? 1 : -1, d = k.rotation.y, lz = -z * G.armIn; return [G.armX * cos(d) + lz * sin(d), 0.17, z * G.pinZ - G.armX * sin(d) + lz * cos(d)]; }); stretch(this.tie, t[0], t[1]); if (this.drag) { // servo horn swings to keep the drag link's length
+        const tip = a => [1.3, 1.0 - 0.56 * cos(a), -0.1 + 0.56 * sin(a)], e = [t[1][0], 0.3, t[1][2]]; if (!this.dragLen) this.dragLen = hypot(e[0] - 1.3, e[1] - 0.44, e[2] + 0.1); let a = this.horn.rotation.x * -1; for (let i = 0; i < 6; i++) { const f = k => { const q = tip(k); return hypot(e[0] - q[0], e[1] - q[1], e[2] - q[2]) - this.dragLen; }, y = f(a), d = (f(a + 1e-3) - y) / 1e-3; a -= max(-0.2, min(0.2, y / (d || 1))); } this.horn.rotation.x = -a; stretch(this.drag, tip(a), e); } }
+    this.shafts?.forEach((s, i) => { const a = V1.copy(s.a).applyQuaternion(this.chassis.quaternion).add(this.chassis.position), b = V2.copy(s.b).applyQuaternion(this.axles[i].quaternion).add(this.axles[i].position), L = a.distanceTo(b); s.g.position.copy(b); s.g.quaternion.setFromUnitVectors(UP, a.sub(b).normalize()); Q.setFromAxisAngle(UP, p.drive.ang * 2.7); s.g.quaternion.multiply(Q); s.hi.position.y = L; });
+    this.follow?.(p); this.chassis.updateMatrixWorld(); U.uBody.value.copy(this.chassis.matrixWorld).invert(); if (this.squash) U.uBody.value.premultiply(this.squash); // the shade under it is worked out for the crawler, so a lower or taller one is measured in its terms
     const k = 1 - Math.exp(-dt * 16); this.glow += ((this.lit ? 1 : 0) - this.glow) * k; const m = this.m, g = this.glow; m.head.emissiveIntensity = 7 * g; m.pod.emissiveIntensity = 5 * g; this.flare.opacity = 0.75 * g; for (const l of this.beams) l.intensity = 210 * g; const br = input.brake > 0.05 ? 1 : 0, rv = input.throttle < -0.03 && !br ? 1 : 0; m.tail.emissiveIntensity += (0.05 + 0.9 * g + 4 * br - m.tail.emissiveIntensity) * k; m.back.emissiveIntensity += (3.2 * rv - m.back.emissiveIntensity) * k; m.amber.emissiveIntensity = 0.05 + 0.7 * g;
   }
 }
 const UP = new Vector3(0, 1, 0), V1 = new Vector3(), V2 = new Vector3(), Q = new Quaternion(), M = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();
-function aim(g, a, b) { Y.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); X.set(1, 0, 0); if (abs(Y.x) > 0.85) X.set(0, 1, 0); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z); g.position.set(a[0], a[1], a[2]); g.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); }
-function stretch(g, a, b) { aim(g, a, b); const L = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); g.userData.rod.scale.y = L; g.userData.end.position.y = L; }
+export function aim(g, a, b) { Y.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); X.set(1, 0, 0); if (abs(Y.x) > 0.85) X.set(0, 1, 0); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z); g.position.set(a[0], a[1], a[2]); g.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); }
+export function stretch(g, a, b) { aim(g, a, b); const L = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); g.userData.rod.scale.y = L; g.userData.end.position.y = L; }

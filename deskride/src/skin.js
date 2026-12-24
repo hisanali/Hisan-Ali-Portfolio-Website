@@ -29,9 +29,9 @@ function axleSdf(s, x, y, z) { // s is the axle's end: the front carries the ser
   d = min(d, box(s.e ? 0.1 : -0.1, 0.64, -0.04, 0.5, 1.45, 0.26, a)); if (!s.e) d = min(d, box(0.55, 0.5, 1, 0.46, -0.62, 0.86, z)); d = min(d, box(0, 0.2, 0.55, 0.42, 0, 0.8, a), box(s.e ? 0.9 : -0.9, 0.3, 0.1, 0.34, 0, 0.22, a), box(0, 0.3, 0, 0.62, 2.1, 0.1, a)); if (!s.e) d = min(d, box(1.1, 0.12, 0.15, 0.14, 0, 2.2, a), box(1.25, 0.2, 0.34, 0.14, 0, 0.32, a));
   return d;
 }
-function drumSdf(s, x, y, z) { const a = hypot(x, y) - 2.3 + 0.1, b = abs(z) - 0.93 + 0.1; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - 0.1; }
+export const drum = (R, W) => (s, x, y, z) => { const a = hypot(x, y) - R + 0.1, b = abs(z) - W + 0.1; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - 0.1; };
 export const solid = (body, sdf, s, reach, slick) => ({ truck: true, body, sdf, s, reach, slick, m: body.R, x: 0, y: 0, z: 0, mu: 0.4 });
-export const SHELL = shellSdf, AXLE = axleSdf, DRUM = drumSdf;
+export const SHELL = shellSdf, AXLE = axleSdf;
 
 // ---- skins
 // Walks a grid through the box [x0,x1,y0,y1,z0,z1], pulls every point just inside onto the surface, and gathers them into patches.

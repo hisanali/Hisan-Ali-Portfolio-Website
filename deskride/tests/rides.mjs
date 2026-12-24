@@ -1,0 +1,18 @@
+// How each RC handles. Run: node --no-warnings tests/rides.mjs
+import { spec as buggy } from '../src/buggy.js'; import { spec as monster } from '../src/monster.js'; import { spec as rally } from '../src/rally.js';
+import { Crawler, CRAWLER } from '../src/physics.js';
+import { heightAt } from '../src/world.js';
+import { abs, check, done, f, hypot, max, min, PI, sunk, T } from './kit.mjs';
+const top = {}, links = c => max(...c.links.map(l => abs(hypot(l.A[0] - l.C[0], l.A[1] - l.C[1], l.A[2] - l.C[2]) - l.len)));
+const make = (V, x, z, yaw = 0, lift = 0.2) => { const c = new Crawler(V); c.place(x, z, yaw, lift, 200); const s = { c, run(t, i = {}, each) { Object.assign(c.in, { throttle: 0, steer: 0, brake: 0, high: false }, i); for (let k = 0; k < t * 60; k++) { c.update(1 / 60); each?.(k); } return s; } }; return s.run(1.2); };
+for (const V of [CRAWLER, buggy, monster, rally]) {
+  const n = V.name + ': ';
+  T(() => { const s = make(V, -21, 0), c = s.c, x = c.ch.p[0], G = V.G; check(n + 'stands level at the height it is drawn', c.up() > 0.999 && abs(c.ch.p[1] - G.cg[1]) < 0.3 && c.grounded === 4, { up: f(c.up()), height: f(c.ch.p[1]), drawn: G.cg[1], at: c.ax.map(a => f(a.p[1])) }); s.run(3); check(n + 'does not creep', abs(c.ch.p[0] - x) < 0.15, f(c.ch.p[0] - x));
+    let v = 0; s.run(0.8, { throttle: 1 }, () => v = max(v, c.speed())); check(n + 'pulls away', c.ch.p[0] - x > 6, { cm: f(c.ch.p[0] - x), speed: f(v) }); const q = c.ch.p[0]; s.run(1, { brake: 1 }); check(n + 'stops on the brake', c.speed() < 1, { cm: f(c.ch.p[0] - q) }); const b = c.ch.p[0]; s.run(1, { throttle: -1 }); check(n + 'reverses', b - c.ch.p[0] > 6, f(b - c.ch.p[0])); });
+  T(() => { const c = new Crawler(V); c.place(150, 60, PI / 2, 0.3, -40); const s = { run(t, i, e) { Object.assign(c.in, { throttle: 0, steer: 0, brake: 0, high: false }, i); for (let k = 0; k < t * 60; k++) { c.update(1 / 60); e?.(); } } }; s.run(1, {}); let v = 0, up = 1, l = 0, slip = 0; const at = [...c.ch.p]; s.run(0.9, { throttle: 1, high: true }, () => { v = max(v, hypot(c.ch.v[0], c.ch.v[2])); up = min(up, c.up()); }); check(n + 'runs in high gear and stays upright', v > 24 && up > 0.8, { speed: f(v), up: f(up), from: at.map(f), to: c.ch.p.map(f) });
+    s.run(0.9, { throttle: 0.5, steer: 1, high: true, brake: V === rally ? 0.5 : 0 }, () => { up = min(up, c.up()); l = max(l, links(c)); const y = c.yaw(), w = hypot(c.ch.v[0], c.ch.v[2]); if (w > 12) slip = max(slip, abs(Math.sin(Math.atan2(-c.ch.v[2], c.ch.v[0]) - y))); }); check(n + 'turns hard at speed and holds together', l < 0.06 && up > 0.8 && (V !== rally || Math.asin(slip) * 57.3 > 10), { up: f(up), sideways: f(Math.asin(slip) * 57.3) + ' deg', linkErr: f(l) }); });
+  T(() => { const s = make(V, -21, 0), c = s.c; let l = 0; c.place(-21, 0, 0, 14, 200); s.run(2, {}, () => l = max(l, links(c))); const w = sunk(c); check(n + 'lands flat from 14 cm', c.up() > 0.98 && c.grounded === 4 && l < 0.05 && w[0] < 0.4, { up: f(c.up()), linkErr: f(l), sunk: w }); });
+  T(() => { const s = make(V, -21, 0), c = s.c; c.place(-21, 0, 0, 9, 200); c.ch.w[0] = 14; for (const b of c.bodies) if (b !== c.ch) { b.w[0] = 14; } s.run(2.5); const w = sunk(c), was = f(c.up()); c.recover(); s.run(1.5); check(n + 'can be put back on its wheels', c.up() > 0.97 && w[0] < 0.45 && !c.stuck(), { rolledTo: was, now: f(c.up()), stuck: c.stuck(), at: c.ch.p.map(f), sunk: w }); });
+  T(() => { const s = make(V, -45, 0, 0), c = s.c; let hi = 0, l = 0; s.run(5, { throttle: V === rally || V === buggy ? 0.4 : 0.6 }, () => { hi = max(hi, c.ch.p[1] - V.G.cg[1]); l = max(l, links(c)); }); check(n + 'crosses the keycaps', c.ch.p[0] > -20 && c.up() > 0.5, { x: f(c.ch.p[0]), rose: f(hi), linkErr: f(l) }); });
+}
+done();

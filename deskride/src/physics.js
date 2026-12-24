@@ -1,11 +1,13 @@
 // The crawler as a mechanism. Three rigid bodies (chassis and two solid axles) are held together only by
 // eight suspension links, exactly as on the real thing: four per axle leave it free to rise and to tilt.
+// Other vehicles are the same machinery with other numbers; those with independent suspension have a hub at each corner in
+// place of the axles, held by two wishbones and a toe link.
 // Tyres are carcasses of springy tread points that stick, stretch and slip one by one.
 // Units: centimetre, gram, second (so forces are dynes; 1 N = 100,000).
 import { ceiling, near, ground, heightAt, DESK, FLOOR, plain, areaAt, START, keyboard, late, pedal, propDist, props, walls } from './world.js';
 import { Body, grad, N, touchDist } from './body.js';
 import { Loose } from './loose.js';
-import { AXLE, cell, corners, DRUM, feel, SHELL, solid, wrap } from './skin.js';
+import { AXLE, cell, corners, drum, feel, SHELL, solid, wrap } from './skin.js';
 const { sqrt, cos, sin, abs, max, min, atan2, PI, sign } = Math;
 const hypot = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot guards against overflow and is many times slower
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -18,18 +20,15 @@ export const G = {
   shock: [[5.0, 2.62, 1.7], [4.35, 5.72, 1.48]],
   armX: 1.05, armIn: -0.12, maxSteer: 0.62, rise: 3.45,
 };
-const FREE = [4.98, 3.78], TOP = [4.2, 3.78], BUMP = 2.3, KS = [26000, 84000], CB = 1300, CR = 1900; // shock: free length, longest it can be, and rate front and rear (soft nose, firmer tail), bump stop, bump and rebound damping
-const NA = 48, ROWS = [[-0.86, 2.4], [-0.42, 2.6], [0.42, 2.6], [0.86, 2.4]], NR = ROWS.length;
+const NA = 48, NR = 4; // tread points round a tyre, and rows of them across it
 const BOARDS = 0.6; // grip of the varnished floor; the desk's is 0.92
 const dull = v => v < 25 ? 1 : max(0.15, 1 - (v - 25) / 120); // a hard knock is mostly swallowed: what springs back fast springs back weakly
-const KN = 74000, CN = 330, KT = 62000, CT = 95;
-export const DT = 1 / 1440; const SCAN = 12; let SKIN; // the skin is worked out once and shared
+export const DT = 1 / 1440; const SCAN = 12;
 export const GEARS = { low: { top: 8.8, stall: 1.6e6, inertia: 900 }, high: { top: 29, stall: 0.66e6, inertia: 260 } };
 
 // Right wheel angle from left: the tie rod keeps its length between the two steering arms.
-const TIE = 2 * (G.pinZ - G.armIn);
-export function tieAngle(dl) { // solves |armR - armL| = TIE by Newton; positive steers left
-  const lx = G.armX * cos(dl) + G.armIn * sin(dl) , lz = -G.pinZ - G.armX * sin(dl) + G.armIn * cos(dl); let d = dl;
+export function tieAngle(dl, g = G) { // solves |armR - armL| = TIE by Newton; positive steers left
+  const G = g, TIE = 2 * (G.pinZ - G.armIn), lx = G.armX * cos(dl) + G.armIn * sin(dl) , lz = -G.pinZ - G.armX * sin(dl) + G.armIn * cos(dl); let d = dl;
   for (let i = 0; i < 5; i++) { const f = e => { const x = G.armX * cos(e) - G.armIn * sin(e), z = G.pinZ - G.armX * sin(e) - G.armIn * cos(e); return hypot(x - lx, z - lz) - TIE; }, a = f(d), b = f(d + 1e-4); d -= clamp(a * 1e-4 / ((b - a) || 1e-9), -0.2, 0.2); } return d;
 }
 
@@ -41,60 +40,96 @@ for (const z of [-1, 1]) {
   for (const s of [1, 2]) HULL.push([s, 0, -0.95, z * 0.35], [s, 0.8, -0.5, z * 0.35], [s, -0.8, -0.5, z * 0.35], [s, 0, -0.42, z * 1.5]);
 }
 
+// Everything that makes it this vehicle and not another. Masses in grams with moments of inertia; two axles, or four hubs.
+export const CRAWLER = {
+  id: 'crawler', name: 'crawler', G, ch: [186, [900, 3500, 3300]], ax: [[80, [680, 760, 110]], [76, [660, 740, 105]]], wheel: 98, reach: [11, 10.6, 6.6, 4.8, 2.6],
+  free: [4.98, 3.78], top: [4.2, 3.78], bump: 2.3, ks: [26000, 84000], cb: 1300, cr: 1900, // shock: free length, longest it can be, rate front and rear (soft nose, firmer tail), bump stop, bump and rebound damping
+  tuck: [1.8, 2.75, 0.7], servo: 5.2, gears: GEARS, hold: [2.6e6, 0.34e6, 15000], shaft: [9.2e6, 0.9e6, 23000], lock: [0.44e6, 0.405e6, 11500],
+  rows: [[-0.86, 2.4], [-0.42, 2.6], [0.42, 2.6], [0.86, 2.4]], tyre: [74000, 330, 62000, 95], grip: 1, slide: 0.86, side: [0.95, [[2.1, 14], [1.4, 9], [0.7, 5]]], drum: [2.3, 0.93],
+  hull: HULL, shell: SHELL, axle: AXLE, corners, box: [-8.6, 9.3, -1.1, 6.4, -4.4, 4.4], axBox: [-1, 1.2, -1, 1.6, -2.1, 2.1], lens: 1, tall: 6.2,
+};
 export class Crawler {
-  constructor() {
-    this.ch = new Body(186, [900, 3500, 3300]); this.ax = [new Body(80, [680, 760, 110]), new Body(76, [660, 740, 105])]; this.bodies = [this.ch, ...this.ax];
-    this.links = []; this.shocks = [];
-    for (const e of [0, 1]) { const s = e ? -1 : 1, ax = this.ax[e];
+  constructor(V = CRAWLER) {
+    this.in = { throttle: 0, steer: 0, brake: 0, high: false }; this.fit(V); this.loose = new Loose(this); keyboard.lift(); pedal.lift(); this.scrape = 0; this.acc = 0; this.time = 0; this.air = 0; this.safe = { ...START, t: 0 }; this.mark = 0; this.place(START.x, START.z, START.yaw);
+  }
+  // Become vehicle V, all of it: bodies, links, springs, tyres, motor and skin. Each is made once and kept, as its picture holds on to its parts.
+  fit(V) { Object.assign(this, this.kit(V)); }
+  kit(V) { const all = this.kits ??= new Map(); if (!all.has(V)) { const k = Object.create(Crawler.prototype); k.make(V); all.set(V, k); } return all.get(V); }
+  make(V) {
+    this.V = V; const G = this.G = V.G, hubs = !!V.hubs, mk = ([m, I]) => new Body(m, [...I]);
+    this.ch = mk(V.ch); this.ax = hubs ? [0, 1, 2, 3].map(i => mk(V.hubs[i >> 1])) : V.ax.map(mk); this.bodies = [this.ch, ...this.ax];
+    this.links = []; this.shocks = []; this.arms = [];
+    const rod = (kind, e, z, ax, a, c) => { const l = { kind, end: e, side: z, ax, a, c, len: hypot(a[0] + ax.at[0] - c[0] - G.cg[0], a[1] + ax.at[1] - c[1] - G.cg[1], a[2] + ax.at[2] - c[2]), P: 0, A: [0, 0, 0], C: [0, 0, 0], ra: [0, 0, 0], rc: [0, 0, 0], n: [0, 0, 0], k: 0, b: 0 }; this.links.push(l); return l; };
+    if (hubs) this.ax.forEach((ax, i) => { // front right as given, the other three its mirror images
+      const e = i >> 1, s = e ? -1 : 1, z = i & 1 ? 1 : -1, H = V.arm, at = ax.at = [s * G.wheelX, G.axleY, z * G.wheelZ], A = q => [s * q[0] - at[0], q[1] - at[1], z * q[2] - at[2]], C = q => [s * q[0] - G.cg[0], q[1] - G.cg[1], z * q[2]];
+      for (const k of ['lower', 'upper']) for (const w of [1, -1]) rod(k, e, z, ax, A(H[k][0]), C([H[k][1][0] + w * H[k][2], H[k][1][1], H[k][1][2]]));
+      const t = rod('toe', e, z, ax, A(H.toe[0]), C(H.toe[1])); if (!e) t.rack = t.c[2];
+      this.shocks.push({ end: e, side: z, ax, a: A(H.lower[0]), i: C(H.lower[1]), k: H.shock[1], off: s * H.shock[2], c: C(H.shock[0]), A: [0, 0, 0], C: [0, 0, 0], len: V.free[e], load: 0 });
+    });
+    else for (const e of [0, 1]) { const s = e ? -1 : 1, ax = this.ax[e]; ax.at = [s * G.wheelX, G.axleY, 0];
       for (const [kind, L] of [['lower', G.lower], ['upper', G.upper]]) for (const z of [-1, 1]) {
-        const a = [s * L[0][0] - s * G.wheelX, L[0][1] - G.axleY, z * L[0][2]], c = [s * L[1][0] - G.cg[0], L[1][1] - G.cg[1], z * L[1][2]];
-        this.links.push({ kind, end: e, ax, a, c, len: hypot(s * (L[0][0] - L[1][0]), L[0][1] - L[1][1], L[0][2] - L[1][2]), P: 0, A: [0, 0, 0], C: [0, 0, 0], ra: [0, 0, 0], rc: [0, 0, 0], n: [0, 0, 0], k: 0, b: 0 });
+        const l = rod(kind, e, z, ax, [s * L[0][0] - s * G.wheelX, L[0][1] - G.axleY, z * L[0][2]], [s * L[1][0] - G.cg[0], L[1][1] - G.cg[1], z * L[1][2]]); l.len = hypot(s * (L[0][0] - L[1][0]), L[0][1] - L[1][1], L[0][2] - L[1][2]);
       }
       for (const z of [-1, 1]) this.shocks.push({ end: e, side: z, ax, a: [s * G.shock[0][0] - s * G.wheelX, G.shock[0][1] - G.axleY, z * G.shock[0][2]], c: [s * G.shock[1][0] - G.cg[0], G.shock[1][1] - G.cg[1], z * G.shock[1][2]], A: [0, 0, 0], C: [0, 0, 0], len: 3.1, load: 0 });
     }
-    this.wheels = [0, 1, 2, 3].map(i => ({ i, end: i >> 1, side: i & 1 ? 1 : -1, ax: this.ax[i >> 1], ang: i * 0.1, w: 0, steer: 0, c: [0, 0, 0], a: [0, 0, 1], e1: [1, 0, 0], e2: [0, 1, 0], load: 0, slip: 0, touch: 0, torque: 0, mu: 0, drag: 0, on: '', near: [], hot: Array.from({ length: NA }, () => []), stick: new Uint8Array(NA * NR), an: new Float64Array(NA * NR * 3), flat: [[0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0]], I: 98 }));
-    this.hull = HULL.map(([b, x, y, z]) => ({ b: this.bodies[b], l: b ? [x, y, z] : [x - G.cg[0], y - G.cg[1], z], on: 0, an: [0, 0, 0] })); this.hullNear = [[], [], []]; this.hullTop = [1, 1, 1]; this.dress();
-    this.diffs = [{ twist: 0, gap: 0 }, { twist: 0, gap: 0 }]; this.drive = { ang: 0, w: 0, torque: 0, ratio: 0 }; this.steer = 0; this.in = { throttle: 0, steer: 0, brake: 0, high: false }; this.loose = new Loose(this); keyboard.lift(); pedal.lift(); this.scrape = 0; this.acc = 0; this.time = 0; this.air = 0; this.safe = { ...START, t: 0 }; this.trail = [null, null]; this.mark = 0; this.place(START.x, START.z, START.yaw);
+    this.wheels = [0, 1, 2, 3].map(i => ({ i, end: i >> 1, side: i & 1 ? 1 : -1, ax: this.ax[hubs ? i : i >> 1], ang: i * 0.1, w: 0, steer: 0, c: [0, 0, 0], a: [0, 0, 1], e1: [1, 0, 0], e2: [0, 1, 0], load: 0, slip: 0, touch: 0, torque: 0, mu: 0, drag: 0, on: '', near: [], hot: Array.from({ length: NA }, () => []), stick: new Uint8Array(NA * NR), an: new Float64Array(NA * NR * 3), flat: [[0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0]], I: V.wheel }));
+    this.hull = V.hull.map(([b, x, y, z]) => ({ b: this.bodies[b], l: b ? [x, y, z] : [x - G.cg[0], y - G.cg[1], z], on: 0, an: [0, 0, 0] })); this.hullNear = this.bodies.map(() => []); this.hullTop = this.bodies.map(() => 1); this.dress();
+    this.diffs = [{ twist: 0, gap: 0 }, { twist: 0, gap: 0 }]; this.drive = { ang: 0, w: 0, torque: 0, ratio: 0 }; this.steer = 0; this.gearI = undefined; this.trail = [null, null]; this.dl0 = null; this.over = 0;
+    this.ch.at = G.cg; for (const b of this.bodies) for (let i = 0; i < 3; i++) b.p[i] = b.at[i]; for (const b of this.bodies) b.update(); for (const l of this.links) { l.ax.out(l.a, l.A); this.ch.out(l.c, l.C); } for (const s of this.shocks) { s.A = [0, 0, 0]; s.C = [0, 1, 0]; }
   }
+  // Change vehicle where it stands: the new one drops in from just above.
+  swap(V) { const p = this.ch.p, y = p[1], up = abs(this.ch.R[3]) < 0.9 && this.up() > 0.2, yaw = up ? this.yaw() : this.safe.yaw, x = p[0], z = p[2]; this.fit(V); this.gearI = undefined; this.trail = [null, null]; this.place(x, z, yaw, 0.9, y + 5); if (this.stuck()) this.recover(); }
   // The truck's skin, and the solid shapes that loose things feel when they meet it.
   dress() {
-    const own = (b, i) => c => { c.b = b; c.at = (l, o) => b.out(l, o); c.world = 1; c.K = i ? 2.4e6 : 4.5e6; c.D = i ? 3500 : 8000; return c; };
-    SKIN ??= [wrap((x, y, z) => SHELL(0, x, y, z), [-8.6, 9.3, -1.1, 6.4, -4.4, 4.4], 0.36, 1).concat(corners()), ...[0, 1].map(e => wrap((x, y, z) => AXLE({ e }, x, y, z), [-1, 1.2, -1, 1.6, -2.1, 2.1], 0.3, 0.8))];
-    this.skin = SKIN.map((S, i) => S.map(c => own(this.bodies[i], i)(cell(c.pts)))); this.felt = [[], [], []]; this.solids = [solid(this.ch, SHELL, 0, 10.6), solid(this.ax[0], AXLE, { e: 0 }, 2.6), solid(this.ax[1], AXLE, { e: 1 }, 2.6)];
+    const V = this.V, own = (b, i) => c => { c.b = b; c.at = (l, o) => b.out(l, o); c.world = 1; c.K = i ? 2.4e6 : 4.5e6; c.D = i ? 3500 : 8000; return c; };
+    const SKIN = V.skin ??= [wrap((x, y, z) => V.shell(0, x, y, z), V.box, 0.36, 1).concat(V.points ? V.points().map(p => cell(p)) : V.corners()), ...[0, 1].map(e => wrap((x, y, z) => V.axle({ e }, x, y, z), V.axBox, 0.3, 0.8))], hub = !!V.hubs, side = i => hub && !(i & 1) ? -1 : 1; // worked out once and shared
+    this.skin = this.bodies.map((b, i) => SKIN[i && (hub ? 1 + (i - 1 >> 1) : i)].map(c => own(b, i)(cell(side(i - 1) < 0 && i ? c.pts.map(([x, y, z]) => [x, y, -z]) : c.pts)))); this.felt = this.bodies.map(() => []); this.solids = [solid(this.ch, V.shell, 0, V.reach[1]), ...this.ax.map((b, i) => solid(b, V.axle, { e: hub ? i >> 1 : i, z: side(i) }, V.reach[4]))];
     for (const w of this.wheels) { // sidewalls; the tread is a finer matter and looks after itself
-      const i = 1 + w.end, at = (l, o) => { const u = w.up, f = w.fwd, a = w.a, c = w.c; for (let k = 0; k < 3; k++) o[k] = c[k] + f[k] * l[0] + u[k] * l[1] + a[k] * l[2]; return o; };
-      for (const s of [-0.95, 0.95]) for (const [r, n] of [[2.1, 14], [1.4, 9], [0.7, 5]]) for (let k = 0; k < n; k++) this.skin[i].push(Object.assign(own(this.ax[w.end], i)(cell([0, 1, 2].map(j => { const a = (k + j / 3) / n * 2 * PI; return [cos(a) * r, sin(a) * r, s]; }))), { at }));
-      const d = solid(this.ax[w.end], DRUM, 0, 2.6, true); d.m = new Float64Array(9); d.w = w; this.solids.push(d);
+      const i = 1 + (hub ? w.i : w.end), [Z, rings] = V.side, at = (l, o) => { const u = w.up, f = w.fwd, a = w.a, c = w.c; for (let k = 0; k < 3; k++) o[k] = c[k] + f[k] * l[0] + u[k] * l[1] + a[k] * l[2]; return o; };
+      for (const s of [-Z, Z]) for (const [r, n] of rings) for (let k = 0; k < n; k++) this.skin[i].push(Object.assign(own(w.ax, i)(cell([0, 1, 2].map(j => { const a = (k + j / 3) / n * 2 * PI; return [cos(a) * r, sin(a) * r, s]; }))), { at }));
+      const d = solid(w.ax, V.tread ??= drum(...V.drum), 0, hypot(...V.drum) + 0.12, true); d.m = new Float64Array(9); d.w = w; this.solids.push(d);
     }
+    // wishbones and long links are there to be met as well: each a flat bar between its two ends
+    if (V.bar) for (const [i, ax] of this.ax.entries()) for (const z of hub ? [side(i)] : [-1, 1]) for (const kind of hub ? ['lower', 'upper'] : ['lower']) {
+      const L = this.links.filter(l => l.ax === ax && l.kind === kind && l.side === z), f = { L, c: [0, 0, 0], a: [0, 0, 1], up: [0, 1, 0], fwd: [1, 0, 0] }, len = this.lie(f) / 2, w = V.bar, n = 1 + Math.round(len / 0.45); this.arms.push(f);
+      const at = (l, o) => { for (let k = 0; k < 3; k++) o[k] = f.c[k] + f.fwd[k] * l[0] + f.up[k] * l[1] + f.a[k] * l[2]; return o; };
+      for (let k = 0; k <= n; k++) { const x = (k / n * 2 - 1) * len * 0.92, W = L.length > 1 ? w[1] * (x / len + 1) / 2 : 0; this.skin[i + 1].push(Object.assign(own(ax, i + 1)(cell([[x, -w[0], W], [x, -w[0], -W], [x, w[0], W], [x, w[0], -W]])), { at })); }
+      const d = solid(ax, (s, x, y, z) => { const W = L.length > 1 ? w[1] * clamp((x / len + 1) / 2, 0, 1) : 0, p = max(0, abs(x) - len), q = max(0, abs(z) - W); return hypot(p, y, q) - w[0]; }, 0, len + w[1], true); d.m = new Float64Array(9); d.w = f; this.solids.push(d);
+    }
+  }
+  // Where such a bar lies now: from its outer end (-x) to its inner one, or midway between its inner two.
+  lie(f) {
+    const [l, m = l] = f.L, a = l.ax.out(l.a, l.A), c = this.ch.out(l.c, l.C), d = m === l ? c : this.ch.out(m.c, m.C), x = f.fwd, u = f.up, R = this.ch.R; for (let i = 0; i < 3; i++) { const b = (c[i] + d[i]) / 2; x[i] = b - a[i]; f.c[i] = (a[i] + b) / 2; u[i] = R[i * 3 + 1]; }
+    const n = hypot(...x); for (let i = 0; i < 3; i++) x[i] /= n; const k = dot(u, x); for (let i = 0; i < 3; i++) u[i] -= k * x[i]; const q = hypot(...u); for (let i = 0; i < 3; i++) u[i] /= q; cross(x, u, f.a); return n;
   }
   // A few times a frame: what is near, and which patches of skin are about to touch it.
   scan(n) {
-    const span = n * DT, quick = l => { let v = 0; for (const p of l) if (p.body) v = max(v, p.free ? hypot(...p.body.v) + hypot(...p.body.w) * p.reach : 40); return v; };
+    const { G, V } = this, ROWS = V.rows, [far, , low0, farAx, lowAx] = V.reach, span = n * DT, quick = l => { let v = 0; for (const p of l) if (p.body) v = max(v, p.free ? hypot(...p.body.v) + hypot(...p.body.w) * p.reach : 40); return v; };
     // round each tyre, which sectors have something close by, and what
     for (const w of this.wheels) {
-      w.up = cross(w.a, w.fwd, w.up); near(...w.c, G.R + 1.6, w.near); const { c, a, fwd: f, up: u, near: list, hot } = w, m = 0.36 + (hypot(...w.ax.v) + hypot(...w.ax.w) * 4.6 + quick(list)) * span, floor = ground(c[0], c[1], c[2]) < G.R + m;
+      w.up = cross(w.a, w.fwd, w.up); near(...w.c, G.R + 1.6, w.near); const { c, a, fwd: f, up: u, near: list, hot } = w, m = 0.36 + (hypot(...w.ax.v) + hypot(...w.ax.w) * (G.wheelZ + 1) + quick(list)) * span, floor = ground(c[0], c[1], c[2]) < G.R + m;
       for (let j = 0; j < NA; j++) { const o = hot[j]; o.length = 0; o.on = false; if (!floor && !list.length) continue; const S = SI[j], C = CO[j];
         for (let k = 0; k < NR; k++) { const s = ROWS[k][0], r = ROWS[k][1], x = c[0] + (f[0] * S + u[0] * C) * r + a[0] * s, y = c[1] + (f[1] * S + u[1] * C) * r + a[1] * s, z = c[2] + (f[2] * S + u[2] * C) * r + a[2] * s; if (floor && !o.on && ground(x, y, z) < m) o.on = true; for (const p of list) { const X = x - p.x, Y = y - p.y, Z = z - p.z, q = p.reach + m; if (X * X + Y * Y + Z * Z < q * q && !o.includes(p) && touchDist(p, x, y, z) < m) { o.push(p); o.on = true; } } } }
     }
-    this.bodies.forEach((b, i) => { const R = i ? 4.8 : 11, list = near(...b.p, R, this.hullNear[i]), base = plain(...b.p, R), top = this.hullTop[i] = ceiling(list, base + 0.6) + 0.3, low = b.p[1] - (i ? 2.6 : 6.6); feel(this.skin[i], this.felt[i], list, 0.12 + (hypot(...b.v) + hypot(...b.w) * (i ? 3 : 8) + quick(list)) * span, touchDist, top > low); });
-    for (const s of this.solids) { const w = s.w, m = s.m; if (w) for (let i = 0; i < 3; i++) { m[i * 3] = w.fwd[i]; m[i * 3 + 1] = w.up[i]; m[i * 3 + 2] = w.a[i]; } }
+    this.bodies.forEach((b, i) => { const R = i ? farAx : far, list = near(...b.p, R, this.hullNear[i]), base = plain(...b.p, R), top = this.hullTop[i] = ceiling(list, base + 0.6) + 0.3, low = b.p[1] - (i ? lowAx : low0); feel(this.skin[i], this.felt[i], list, 0.12 + (hypot(...b.v) + hypot(...b.w) * (i ? 3 : 8) + quick(list)) * span, touchDist, top > low); });
+    for (const f of this.arms) this.lie(f); for (const s of this.solids) { const w = s.w, m = s.m; if (w) for (let i = 0; i < 3; i++) { m[i * 3] = w.fwd[i]; m[i * 3 + 1] = w.up[i]; m[i * 3 + 2] = w.a[i]; } }
     this.loose.scan(n);
   }
   // Set down upright at x, z facing yaw, with its springs already carrying it.
   floor(x, z, yaw, enough = 99, top = 200) { // how high it must stand to clear what is there, and how low the ground under it goes
     const c = cos(yaw), s = sin(yaw); let y = -Infinity, lo = Infinity;
-    for (const u of [-7.5, -6.4, -5.3, -4.2, -2.5, 0, 2.5, 4.2, 5.3, 6.4, 7.5]) for (const v of [-4.2, -3.4, -2.5, 0, 2.5, 3.4, 4.2]) { if (y > enough) return y; const h = heightAt(x + u * c + v * s, z - u * s + v * c, top); lo = min(lo, h); y = max(y, abs(u) > 2.6 && abs(v) > 2 ? h : h - 1.4); }
+    for (const u of [-7.5, -6.4, -5.3, -4.2, -2.5, 0, 2.5, 4.2, 5.3, 6.4, 7.5]) for (const v of [-4.2, -3.4, -2.5, 0, 2.5, 3.4, 4.2]) { if (y > enough) return y; const h = heightAt(x + u * c + v * s, z - u * s + v * c, top); lo = min(lo, h); y = max(y, abs(u) > 2.6 && abs(v) > 2 ? h : h - (this.V.belly ?? 1.4)); }
     this.low = lo; return y;
   }
   place(x, z, yaw, lift = 0, top = 200) {
-    const at = this.floor(x, z, yaw, 99, top); if (!Number.isFinite(at) || walls(x, z) < 1 && x !== START.x) return this.place(START.x, START.z, START.yaw, 0.6); // no ground there at all, inside a wall say
+    const G = this.G, at = this.floor(x, z, yaw, 99, top); if (!Number.isFinite(at) || walls(x, z) < 1 && x !== START.x) return this.place(START.x, START.z, START.yaw, 0.6); // no ground there at all, inside a wall say
     const c = cos(yaw), s = sin(yaw), y = at + lift; this.base = y;
     const set = (b, l) => { b.p[0] = x + l[0] * c + l[2] * s; b.p[1] = y + l[1]; b.p[2] = z - l[0] * s + l[2] * c; b.q[0] = b.q[2] = 0; b.q[1] = sin(yaw / 2); b.q[3] = cos(yaw / 2); b.v.fill(0); b.w.fill(0); b.update(); };
-    set(this.ch, G.cg); set(this.ax[0], [G.wheelX, G.axleY, 0]); set(this.ax[1], [-G.wheelX, G.axleY, 0]);
+    set(this.ch, G.cg); for (const b of this.ax) set(b, b.at); for (const l of this.links) if (l.rack !== undefined) l.c[2] = l.rack;
     this.calm();
   }
   calm() { // forget every touch, turn and strain
-    this.drive.w = 0; this.drive.ang = 0; for (const d of this.diffs) d.twist = d.gap = 0; for (const w of this.wheels) { w.w = 0; w.ang = 0; w.stick.fill(0); w.ax.out([0, 0, w.side * G.wheelZ], w.c); const R = w.ax.R; w.fwd = [R[0], R[3], R[6]]; w.a = [R[2], R[5], R[8]]; w.up = [R[1], R[4], R[7]]; } for (const q of this.skin.flat()) q.on = 0; for (const l of this.felt) l.length = 0; for (const h of this.hull) h.on = 0; for (const l of this.links) l.P = 0; this.steer = 0; this.dl0 = null; this.over = 0;
+    this.drive.w = 0; this.drive.ang = 0; for (const d of this.diffs) d.twist = d.gap = 0; for (const w of this.wheels) { w.w = 0; w.ang = 0; w.stick.fill(0); w.ax.out([0, 0, this.V.hubs ? 0 : w.side * this.G.wheelZ], w.c); const R = w.ax.R; w.fwd = [R[0], R[3], R[6]]; w.a = [R[2], R[5], R[8]]; w.up = [R[1], R[4], R[7]]; } for (const q of this.skin.flat()) q.on = 0; for (const l of this.felt) l.length = 0; for (const h of this.hull) h.on = 0; for (const l of this.links) l.P = 0; this.steer = 0; this.dl0 = null; this.over = 0;
   }
   yaw() { const R = this.ch.R; return atan2(-R[6], R[0]); }
   up() { return this.ch.R[4]; }
@@ -105,7 +140,7 @@ export class Crawler {
     late.solid = n; for (const p of this.loose.all) if (p.late === n) this.loose.home(p);
     if (props.some(p => p.late === n && this.wheels.some(w => propDist(p, w.c[0], w.c[1], w.c[2]) < 2)) || this.stuck()) this.recover();
   }
-  stuck(gap = 0) { return this.skin.some((S, i) => { const list = near(...this.bodies[i].p, i ? 4.8 : 11, this.hullNear[i]); return list.length && S.some(q => { const x = q.at(q.c, T1); return list.some(p => touchDist(p, x[0], x[1], x[2]) < max(gap, q.r * 0.5)); }); }); } // is any of it inside something
+  stuck(gap = 0) { return this.skin.some((S, i) => { const list = near(...this.bodies[i].p, this.V.reach[i ? 3 : 0], this.hullNear[i]); return list.length && S.some(q => { const x = q.at(q.c, T1); return list.some(p => touchDist(p, x[0], x[1], x[2]) < max(gap, q.r * 0.5)); }); }); } // is any of it inside something
   recover() {
     const p = this.ch.p; let x = p[0], z = p[2], yaw = this.yaw(); if (abs(this.ch.R[3]) > 0.9) yaw = this.safe.yaw;
     const on = p[1] > -1 && x > DESK.x0 - 3 && x < DESK.x1 + 3 && z > DESK.z0 - 3 && z < DESK.z1 + 3; if (!on && this.nearby(x, z, yaw)) return;
@@ -137,40 +172,41 @@ export class Crawler {
     this.over = this.up() < 0.35 && hypot(...this.ch.v) < 6 ? this.over + n * DT : 0;
   }
   step(h, last) {
-    const { ch, ax, drive: D, in: I } = this;
+    const { ch, G, V, drive: D, in: I } = this, { free: FREE, top: TOP, bump: BUMP, ks: KS, cb: CB, cr: CR } = V;
     for (const b of this.bodies) { b.update(); b.f[0] = b.f[2] = 0; b.f[1] = -981 * b.m; b.t.fill(0); }
     this.loose.begin();
     // ---- coilovers
     for (const s of this.shocks) {
-      const A = s.ax.out(s.a, s.A), C = ch.out(s.c, s.C), x = C[0] - A[0], y = C[1] - A[1], z = C[2] - A[2], L = sqrt(x * x + y * y + z * z), n = [x / L, y / L, z / L], va = s.ax.velAt(A, T1), vc = ch.velAt(C, T2), v = (vc[0] - va[0]) * n[0] + (vc[1] - va[1]) * n[1] + (vc[2] - va[2]) * n[2];
-      const F0 = FREE[s.end]; let f = KS[s.end] * max(0, F0 - L) - (v < 0 ? CB : CR) * v; if (L < BUMP) f += 900000 * (BUMP - L); if (L > TOP[s.end]) f -= 700000 * (L - TOP[s.end]); s.len = L; s.load = f; s.v = v;
-      ch.force(C, n[0] * f, n[1] * f, n[2] * f); s.ax.force(A, -n[0] * f, -n[1] * f, -n[2] * f);
+      const A = s.ax.out(s.a, s.A), C = ch.out(s.c, s.C); let O; if (s.i) { O = [A[0], A[1], A[2]]; const J = ch.out(s.i, T3), R = ch.R; for (let i = 0; i < 3; i++) { const o = R[i * 3] * s.off; A[i] = (J[i] += o) + ((O[i] += o) - J[i]) * s.k; } } const x = C[0] - A[0], y = C[1] - A[1], z = C[2] - A[2], L = sqrt(x * x + y * y + z * z), n = [x / L, y / L, z / L], va = s.ax.velAt(A, T1), vc = ch.velAt(C, T2), v = (vc[0] - va[0]) * n[0] + (vc[1] - va[1]) * n[1] + (vc[2] - va[2]) * n[2];
+      const F0 = FREE[s.end]; let f = KS[s.end] * max(0, F0 - L) - (v < 0 ? CB : CR) * v; if (L < BUMP) f += 900000 * (BUMP - L); if (L > TOP[s.end]) f -= 700000 * (L - TOP[s.end]); if (V.roll) f -= V.roll[s.end] * (L - (this.shocks[this.shocks.indexOf(s) ^ 1].len)); s.len = L; s.load = f; s.v = v;
+      ch.force(C, n[0] * f, n[1] * f, n[2] * f); if (O) { const k = s.k; s.ax.force(O, -n[0] * f * k, -n[1] * f * k, -n[2] * f * k); ch.force(T3, -n[0] * f * (1 - k), -n[1] * f * (1 - k), -n[2] * f * (1 - k)); } else s.ax.force(A, -n[0] * f, -n[1] * f, -n[2] * f);
     }
     // ---- steering servo, then the tie rod
     // a tyre stops against the wheel arch, and one tucked up beside the frame cannot turn as far
-    let tuck = 0; for (const w of this.wheels) { const c = w.c, p = ch.p, R = ch.R; const y = (c[0] - p[0]) * R[1] + (c[1] - p[1]) * R[4] + (c[2] - p[2]) * R[7] + G.cg[1]; if (!w.end) tuck = max(tuck, y - 2.75, 1.8 - y); w.rise = y;
+    let tuck = 0; for (const w of this.wheels) { const c = w.c, p = ch.p, R = ch.R; const y = (c[0] - p[0]) * R[1] + (c[1] - p[1]) * R[4] + (c[2] - p[2]) * R[7] + G.cg[1]; if (!w.end) tuck = max(tuck, y - V.tuck[1], V.tuck[0] - y); w.rise = y;
       if (y > G.rise) { const va = w.ax.velAt(c, T1), vc = ch.velAt(c, T2), v = (va[0] - vc[0]) * R[1] + (va[1] - vc[1]) * R[4] + (va[2] - vc[2]) * R[7], f = max(0, 3e6 * (y - G.rise) + 4000 * v); ch.force(c, R[1] * f, R[4] * f, R[7] * f); w.ax.force(c, -R[1] * f, -R[4] * f, -R[7] * f); } }
-    const want = clamp(I.steer, -1, 1) * G.maxSteer * (1 - 0.5 * clamp(tuck / 0.7, 0, 1)); this.steer += clamp(want - this.steer, -5.2 * h, 5.2 * h); if (last || !this.dl0 || abs(this.steer - this.dl0[0]) > 1e-3) { const o = this.steer; this.dl0 = o >= 0 ? [o, o, tieAngle(o)] : [o, -tieAngle(-o), o]; } // the inner wheel is always the one the servo sets
+    let want = clamp(I.steer, -1, 1) * G.maxSteer * (1 - 0.5 * clamp(tuck / V.tuck[2], 0, 1)); if (V.gyro) { const R = ch.R, u = this.speed(), side = ch.v[0] * R[2] + ch.v[1] * R[5] + ch.v[2] * R[8], w = ch.w[0] * R[1] + ch.w[1] * R[4] + ch.w[2] * R[7]; want = want / (1 + max(0, u - 30) * V.gyro[2]); if (u > 12) want -= V.gyro[0] * w * min(1, u / 60) + V.gyro[1] * atan2(side, u); want = clamp(want, -G.maxSteer, G.maxSteer); } // a small gyro, as many radio-controlled cars carry, catches a slide
+    this.steer += clamp(want - this.steer, -V.servo * h, V.servo * h); if (V.hubs) { const d = -V.arm.rack * sin(this.steer); for (const l of this.links) if (l.rack !== undefined) l.c[2] = l.rack + d; } else if (last || !this.dl0 || abs(this.steer - this.dl0[0]) > 1e-3) { const o = this.steer; this.dl0 = o >= 0 ? [o, o, tieAngle(o, G)] : [o, -tieAngle(-o, G), o]; } // the inner wheel is always the one the servo sets
     // ---- motor, gearbox and drag brake
-    const g = I.high ? GEARS.high : GEARS.low, u = I.brake > 0.05 ? 0 : clamp(I.throttle, -1, 1); this.gearI = (this.gearI ?? g.inertia) + (g.inertia - (this.gearI ?? g.inertia)) * min(1, h * 12);
-    const tm = clamp(g.stall * (u - D.w / g.top), -g.stall, g.stall); let td = tm;
-    const hold = I.brake * 2.6e6 + (abs(u) < 0.03 ? 0.34e6 : 0) + 15000;
+    const g = I.high ? V.gears.high : V.gears.low, u = I.brake > 0.05 ? 0 : clamp(I.throttle, -1, 1); this.gearI = (this.gearI ?? g.inertia) + (g.inertia - (this.gearI ?? g.inertia)) * min(1, h * 12);
+    const tm = clamp(g.stall * (u - D.w / g.top), -g.stall, g.stall) * (V.coast && I.high && abs(u) < 0.03 ? V.coast : 1); let td = tm; // the quick ones roll on when the throttle is let go in high gear
+    const hold = I.brake * V.hold[0] * (V.hand ? 1 - 0.85 * min(1, abs(this.steer) / (0.6 * G.maxSteer)) : 1) + (V.coast && I.high && abs(D.w) > 3 ? 0 : 1) * (abs(u) < 0.03 ? V.hold[1] : 0) + V.hold[2], hand = V.hand && I.brake > 0.05;
     // ---- axles: the driveline turns each differential through a shaft that twists a little; a locker ties the two wheels
     // together and eases off as you steer, so it claws straight ahead but does not plough wide in a turn
-    const lock = 0.44e6 - 0.405e6 * min(1, abs(this.steer) / (G.maxSteer * 0.8));
+    const lock = V.lock[0] - V.lock[1] * min(1, abs(this.steer) / (G.maxSteer * 0.8));
     for (let e = 0; e < 2; e++) {
-      const a = this.wheels[e * 2], b = this.wheels[e * 2 + 1], kd = 9.2e6, lim = 0.9e6, d = this.diffs[e]; let tw = D.ang - (a.ang + b.ang) / 2 - d.twist; if (abs(tw) * kd > lim) { const k = sign(tw) * lim / kd; d.twist += tw - k; tw = k; } const T = clamp(kd * tw + 23000 * (D.w - (a.w + b.w) / 2), -lim * 1.2, lim * 1.2) / 2;
-      let c = (a.ang - b.ang) / 2 - d.gap; if (abs(c) * kd > lock) { const k = sign(c) * lock / kd; d.gap += c - k; c = k; } const L = clamp(kd * c + 11500 * (a.w - b.w), -lock * 1.2, lock * 1.2); a.torque = T - L; b.torque = T + L;
+      const a = this.wheels[e * 2], b = this.wheels[e * 2 + 1], [kd, lim, cd] = V.shaft, d = this.diffs[e]; if (hand && e) { a.torque = b.torque = 0; d.twist = D.ang - (a.ang + b.ang) / 2; d.gap = (a.ang - b.ang) / 2; continue; } let tw = D.ang - (a.ang + b.ang) / 2 - d.twist; if (abs(tw) * kd > lim) { const k = sign(tw) * lim / kd; d.twist += tw - k; tw = k; } const T = clamp(kd * tw + cd * (D.w - (a.w + b.w) / 2), -lim * 1.2, lim * 1.2) / 2;
+      let c = (a.ang - b.ang) / 2 - d.gap; if (abs(c) * kd > lock) { const k = sign(c) * lock / kd; d.gap += c - k; c = k; } const L = clamp(kd * c + V.lock[2] * (a.w - b.w), -lock * 1.2, lock * 1.2); a.torque = T - L; b.torque = T + L;
     }
     // ---- wheels
     for (const w of this.wheels) {
-      const R = w.ax.R, sd = w.end ? 0 : this.dl0[w.side < 0 ? 1 : 2]; w.steer = sd; const cs = cos(sd), sn = sin(sd), oz = w.side * (G.wheelZ - G.pinZ), lx = sn * oz, lz = w.side * G.pinZ + cs * oz;
+      const R = w.ax.R, sd = w.end || V.hubs ? 0 : this.dl0[w.side < 0 ? 1 : 2]; w.steer = sd; const cs = cos(sd), sn = sin(sd), oz = V.hubs ? 0 : w.side * (G.wheelZ - G.pinZ), lx = sn * oz, lz = V.hubs ? 0 : w.side * G.pinZ + cs * oz;
       const c = w.c, p = w.ax.p, a = w.a; c[0] = p[0] + R[0] * lx + R[2] * lz; c[1] = p[1] + R[3] * lx + R[5] * lz; c[2] = p[2] + R[6] * lx + R[8] * lz;
       const fx = R[0] * cs - R[2] * sn, fy = R[3] * cs - R[5] * sn, fz = R[6] * cs - R[8] * sn; a[0] = R[0] * sn + R[2] * cs; a[1] = R[3] * sn + R[5] * cs; a[2] = R[6] * sn + R[8] * cs; w.fwd[0] = fx; w.fwd[1] = fy; w.fwd[2] = fz;
       const T = w.torque; td -= T;
-      // positive drive rolls towards +x, which is a turn of -a; the axle takes the reaction
-      w.ax.t[0] += a[0] * T; w.ax.t[1] += a[1] * T; w.ax.t[2] += a[2] * T;
-      const Ts = T + this.tyre(w, h, last); w.w += Ts / w.I * h; const rr = (2200 + w.drag * 34000) * h / w.I; if (w.drag) { const v = w.ax.velAt(c, T1), k = -420 * w.drag; w.ax.force(c, v[0] * k, v[1] * k * 0.3, v[2] * k); } // deep pile holds a tyre back w.w -= clamp(w.w, -rr, rr);
+      // positive drive rolls towards +x, which is a turn of -a; whatever carries the differential takes the reaction
+      const rb = V.hubs ? ch : w.ax; rb.t[0] += a[0] * T; rb.t[1] += a[1] * T; rb.t[2] += a[2] * T;
+      const Ts = T + this.tyre(w, h, last); w.w += Ts / w.I * h; if (hand && w.end) { const b = V.hand * I.brake * h / w.I, d = clamp(w.w, -b, b), k = d * w.I / h; w.w -= d; for (let i = 0; i < 3; i++) w.ax.t[i] -= a[i] * k; }  const rr = (2200 + w.drag * 34000) * h / w.I; if (w.drag) { const v = w.ax.velAt(c, T1), k = -420 * w.drag; w.ax.force(c, v[0] * k, v[1] * k * 0.3, v[2] * k); } // deep pile holds a tyre back w.w -= clamp(w.w, -rr, rr);
     }
     D.w += td / this.gearI * h; const b = hold * h / this.gearI; D.w -= clamp(D.w, -b, b); D.torque = tm;
     this.touchHull(h); this.loose.step(h); keyboard.settle(h); pedal.settle(h);
@@ -180,7 +216,7 @@ export class Crawler {
   }
   // Every tread point against the desk and props. Returns the torque the ground puts on the wheel.
   tyre(w, h, last) {
-    const { c, a, fwd: f, stick, an, hot } = w, turn = ((Math.round(w.ang * NA / (2 * PI)) % NA) + NA) % NA, ax = w.ax, cp = ax.p, flat = w.flat; const low0 = c[1] < -3, bare = low0 && c[2] > -66 ? BOARDS : 0.92; let Tw = 0, load = 0, slip = 0, touch = 0, mu = 0, drag = 0, on = '';
+    const { G, V } = this, ROWS = V.rows, [KN, CN, KT, CT] = V.tyre, { grip, slide } = V, { c, a, fwd: f, stick, an, hot } = w, turn = ((Math.round(w.ang * NA / (2 * PI)) % NA) + NA) % NA, ax = w.ax, cp = ax.p, flat = w.flat; const low0 = c[1] < -3, bare = low0 && c[2] > -66 ? BOARDS : 0.92; let Tw = 0, load = 0, slip = 0, touch = 0, mu = 0, drag = 0, on = '';
     const low = min(ground(c[0], c[1], c[2]), 99); if (last) { flat[0][6] = flat[1][6] = 0; }
     if (!w.near.length && low > G.R + 0.3) { if (w.touch) { stick.fill(0); } w.touch = w.load = w.slip = w.drag = 0; return 0; }
     const ux = a[1] * f[2] - a[2] * f[1], uy = a[2] * f[0] - a[0] * f[2], uz = a[0] * f[1] - a[1] * f[0]; // wheel's own up
@@ -193,7 +229,7 @@ export class Crawler {
         const id = j * NR + k, r = ROWS[k][1], s = ROWS[k][0], x = c[0] + dx * r + a[0] * s, y = c[1] + dy * r + a[1] * s, z = c[2] + dz * r + a[2] * s;
         let d = ground(x, y, z), P = null; for (let q = 0; q < list.length; q++) { const p = list[q], X = x - p.x, Y = y - p.y, Z = z - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = touchDist(p, x, y, z); if (e < d) { d = e; P = p; } }
         if (d >= 0) { stick[id] = 0; continue; }
-        grad(P, x, y, z, d); const nx = N[0], ny = N[1], nz = N[2], m = P ? P.mu : bare;
+        grad(P, x, y, z, d); const nx = N[0], ny = N[1], nz = N[2], m = (P ? P.mu : bare) * (w.end && V.tail && this.in.high ? V.tail * grip : grip);
         const px = x - nx * d - cp[0], py = y - ny * d - cp[1], pz = z - nz * d - cp[2];
         // velocity of this tread point: axle motion plus spin about the wheel's own axis (-a)
         const kx = -(a[1] * dz - a[2] * dy) * r * w.w, ky = -(a[2] * dx - a[0] * dz) * r * w.w, kz = -(a[0] * dy - a[1] * dx) * r * w.w;
@@ -204,7 +240,7 @@ export class Crawler {
         if (!stick[id]) { stick[id] = 1; an[i3] = x; an[i3 + 1] = y; an[i3 + 2] = z; }
         let gx = an[i3] - x, gy = an[i3 + 1] - y, gz = an[i3 + 2] - z; const gn = gx * nx + gy * ny + gz * nz; gx -= gn * nx; gy -= gn * ny; gz -= gn * nz;
         const tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz; let Fx = KT * gx - CT * sf * tx, Fy = KT * gy - CT * sf * ty, Fz = KT * gz - CT * sf * tz; const F = sqrt(Fx * Fx + Fy * Fy + Fz * Fz), cap = m * Fn;
-        if (F > cap) { const q = cap * 0.86 / F; Fx *= q; Fy *= q; Fz *= q; an[i3] = x + Fx / KT; an[i3 + 1] = y + Fy / KT; an[i3 + 2] = z + Fz / KT; slip += Fn; } // this block has let go and drags its anchor along
+        if (F > cap) { const q = cap * slide / F; Fx *= q; Fy *= q; Fz *= q; an[i3] = x + Fx / KT; an[i3 + 1] = y + Fy / KT; an[i3 + 2] = z + Fz / KT; slip += Fn; } // this block has let go and drags its anchor along
         Fx += nx * Fn; Fy += ny * Fn; Fz += nz * Fn;
         if (M) this.loose.push(P, x, y, z, -Fx, -Fy, -Fz); else if (P && P.press) P.press(x, y, z, Fn);
         ax.f[0] += Fx; ax.f[1] += Fy; ax.f[2] += Fz;
@@ -219,7 +255,7 @@ export class Crawler {
   }
   touchHull() {
     for (const h of this.hull) {
-      const b = h.b, x = b.out(h.l, T1), li = b === this.ch ? 0 : b === this.ax[0] ? 1 : 2, list = this.hullNear[li]; if (x[1] > this.hullTop[li]) { h.on = 0; continue; }
+      const b = h.b, x = b.out(h.l, T1), li = this.bodies.indexOf(b), list = this.hullNear[li]; if (x[1] > this.hullTop[li]) { h.on = 0; continue; }
       let d = ground(x[0], x[1], x[2]), P = null; for (const p of list) { const X = x[0] - p.x, Y = x[1] - p.y, Z = x[2] - p.z; if (X * X + Y * Y + Z * Z > p.reach * p.reach) continue; const e = touchDist(p, x[0], x[1], x[2]); if (e < d) { d = e; P = p; } }
       if (d >= 0) h.on = 0; else this.scuff(h, x, d, P, 800000, 3000, 120000);
     }

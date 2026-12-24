@@ -59,17 +59,18 @@ export class Trails {
     this.last = this.fell = null; if (this.live) this.helped++;
   }
   recovered() { if (this.live) this.helped++; this.last = this.fell = null; }
-  marks(id) { return this.kept.trails[id] || { best: 0, done: false, clean: false, quick: false }; }
-  update(dt) { this.free(dt); const g = this.gate, p = this.phys.ch.p; if (!g) return;
+  get book() { const id = this.phys.V.id; return id === 'crawler' ? this.kept.trails : (this.kept.rc ??= {})[id] ??= {}; } // each RC keeps its own times
+  marks(id) { return this.book[id] || { best: 0, done: false, clean: false, quick: false }; }
+  update(dt) { this.free(dt); const g = this.gate, p = this.phys.ch.p, h = p[1] - this.phys.V.G.cg[1] + 3.85; if (!g) return; // however tall it stands, the same height over the ground counts
     if (this.live) this.t += dt;
     for (const c of this.L.cones) if (!c.off && !this.down.has(c) && (c.gone || c.m[4] < 0.82 || hypot(c.x - c.home.x, c.z - c.home.z) > 1)) { this.down.add(c); this.say('cone', c); }
     // through the gate: the middle of the truck crosses the line between the cones, going the right way
     const dx = p[0] - g.x, dz = p[2] - g.z, along = dx * cos(g.yaw) - dz * sin(g.yaw), side = dx * sin(g.yaw) + dz * cos(g.yaw), was = this.last; this.last = along;
-    if (was === null || was >= 0 || along < 0 || abs(along - was) > 8 || abs(side) > g.half || p[1] < g.y || p[1] > g.y + 11) return;
+    if (was === null || was >= 0 || along < 0 || abs(along - was) > 8 || abs(side) > g.half || h < g.y || h > g.y + 11) return;
     this.last = null; this.point = this.phys.bodies.map(b => ({ p: [...b.p], q: [...b.q] })); if (!this.i) this.live = true; this.i++;
     if (this.i < this.trail.gates.length) return this.say('gate', g);
     this.live = false; this.done = true; const t = this.trail, m = { ...this.marks(t.id) }, r = { trail: t, time: this.t, cones: this.down.size, helped: this.helped, clean: !this.down.size && !this.helped, quick: this.t <= t.par, best: !m.best || this.t < m.best, was: m.best };
-    m.done = true; m.clean ||= r.clean; m.quick ||= r.quick; if (r.best) m.best = +this.t.toFixed(2); this.kept.trails[t.id] = m; this.store.write(this.kept); this.result = r; this.say('gate', g); this.say('finish', r);
+    m.done = true; m.clean ||= r.clean; m.quick ||= r.quick; if (r.best) m.best = +this.t.toFixed(2); this.book[t.id] = m; this.store.write(this.kept); this.result = r; this.say('gate', g); this.say('finish', r);
   }
   // ---- watched all the time
   tryDone(id) { if (this.kept.tries[id]) return; this.kept.tries[id] = true; this.store.write(this.kept); this.say('try', this.L.TRY.find(t => t.id === id)); }

@@ -1,4 +1,4 @@
-// Plays the built page with real key presses, mouse drags and touches. node deskride/tests/play.cjs desktop [drive|desk|trails] or phone|landscape [drive|buttons]   env: URL, SHOTS=dir
+// Plays the built page with real key presses, mouse drags and touches. node deskride/tests/play.cjs desktop [drive|garage|desk|trails] or phone|landscape [drive|buttons]   env: URL, SHOTS=dir
 const { chromium, devices } = require('playwright'), kind = process.argv[2] || 'desktop', shots = process.env.SHOTS, part = process.argv[3]; let bad = 0;
 const check = (n, ok, d = '') => { if (!ok) bad++; console.log(ok ? 'pass ' : 'FAIL ', n, typeof d === 'string' ? d : JSON.stringify(d)); };
 (async () => {
@@ -22,6 +22,13 @@ const check = (n, ok, d = '') => { if (!ok) bad++; console.log(ok ? 'pass ' : 'F
     for (const m of [1, 2, 0]) { await K.press('KeyC'); check('C selects camera ' + m, (await st()).mode === m); } await K.press('KeyL'); check('L lights on', (await st()).lit); await K.press('KeyL'); check('L lights off', !(await st()).lit);
     await p.mouse.move(320, 150); await p.mouse.down(); await p.mouse.move(420, 150, { steps: 4 }); check('mouse drag looks round', Math.abs((await st()).ox) > .3); await p.mouse.up();
     await at(-14, 14); await p.evaluate(() => { for (const b of DR.phys.bodies) { b.w[0] = 14; b.v[1] = 60; b.v[2] = 40; } }); check('tipping shows the recover hint', await till(() => document.getElementById('b-rec').classList.contains('ask')), await p.locator('#toast').textContent()); await pic('tipped'); await K.press('KeyR'); check('R puts it back on its wheels', await till(() => DR.phys.up() > .98 && DR.phys.grounded === 4));
+    }
+    if (!part || part === 'garage') { // one RC after another, each driven, and the choice kept
+    const V = () => p.evaluate(() => DR.phys.V.id), is = id => till(id => DR.phys.V.id === id, 60000, id), seen = () => p.locator('#garage').isVisible();
+    await K.press('KeyV'); check('V opens the garage on the crawler', await seen() && await p.locator('#garage [data-id]').count() === 4 && await p.locator('#garage [aria-checked=true]').getAttribute('data-id') === 'crawler');
+    await K.press('ArrowRight'); check('the arrow key picks the buggy', await is('buggy')); q = await st(); await K.down('KeyW'); await p.waitForTimeout(400); check('it stays put behind the sheet', Math.abs((await st()).x - q.x) < 0.5); await K.up('KeyW'); await K.press('Escape'); check('Escape closes it', !await seen());
+    for (const id of ['buggy', 'monster', 'rally', 'crawler']) { if (await V() !== id) { await K.press('KeyV'); await p.click(`#garage [data-id=${id}]`); await is(id); await p.click('#garage .go'); } await at(-21, 14); await K.down('KeyW'); const ok = await till(() => DR.phys.ch.p[0] > -10 && DR.phys.up() > 0.95); await K.up('KeyW'); await K.down('Space'); const held = await till(() => Math.abs(DR.phys.speed()) < 1); await K.up('Space'); await K.press('KeyL'); const lit = (await st()).lit; await K.press('KeyL'); check(id + ' drives, brakes and lights up', ok && held && lit && await V() === id && !await seen(), await st()); await pic('rc-' + id); if (id === 'rally') { await K.press('KeyG'); await p.click('#trails [data-go=desk]'); check('a trail starts with it', await till(() => DR.gates.trails.trail?.id === 'desk' && DR.phys.grounded === 4)); await p.evaluate(() => DR.gates.trails.stop()); } }
+    await K.press('KeyV'); await p.click('#garage [data-id=buggy]'); await is('buggy'); await p.reload(); check('it comes back in the one last chosen', await p.waitForFunction(() => document.body.dataset.ready && window.DR?.phys, null, { timeout: 60000 }).then(V) === 'buggy');
     }
     if (!part || part === 'trails') {
     const g = () => p.evaluate(() => { const t = DR.gates.trails; return { id: t.trail?.id, i: t.i, live: t.live, t: t.t, helped: t.helped }; }), shown = s => p.locator(s).isVisible();

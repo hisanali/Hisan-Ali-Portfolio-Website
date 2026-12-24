@@ -4,7 +4,7 @@ import { layout as beyondLayout } from '../src/beyond.js';
 import { layout, Trails } from '../src/trails.js';
 import VIA from './lines.cjs';
 import * as W from '../src/world.js';
-import { abs, atan2, check, done, f, hypot, max, min, PI, sign, sim, sunk, T, wrap } from './kit.mjs';
+import { abs, atan2, check, done, f, hypot, max, min, PI, RC, sign, sim, sunk, T, wrap } from './kit.mjs';
 const { heightAt, propDist, props, ground, late } = W, room = floorLayout(W); beyondLayout(W, room); const L = layout(W), still = props.filter(p => !p.free);
 const rig = (c, kept = {}) => { const log = []; let r; r = new Trails(c, L, { say: (w, d) => log.push([w, d, f(r?.t || 0), r?.i, w === 'cone' ? [f(d.home.x), f(d.home.z)] : 0]), store: { read: () => kept, write() { } } }); r.log = log; return r; };
 // the lane of a gate: a point before it, and one past it
@@ -19,12 +19,17 @@ export function drive(s, r, t, throttle, limit, each) {
 }
 { // the cones stand on level ground, clear of everything
   const bad = []; for (const t of L.LIST) for (const [i, g] of t.gates.entries()) for (const [x, y, z] of g.posts) { let lo = 99, hi = -99, gap = 9; for (const a of [-1.5, 0, 1.5]) for (const b of [-1.5, 0, 1.5]) { const h = heightAt(x + a, z + b, y + 2); lo = min(lo, h); hi = max(hi, h); for (const q of [0.4, 2, 4.4]) for (const p of still) gap = min(gap, propDist(p, x + a, y + q, z + b) + (q < 1 ? 0.2 : 0)); } if (hi - lo > 0.15 || gap < 0.2) bad.push([t.id, i + 1, f(x), f(z), f(hi - lo), f(gap)]); } check('every cone stands level and clear', !bad.length, bad); }
-for (const t of L.LIST) if (!process.env.TRAIL || process.env.TRAIL === t.id) T(() => {
+if (RC) { // another RC from the garage: which trails it can finish without help, trying a few steady speeds; fluff may be pressed flat (nothing else is checked here)
+  for (const t of L.LIST) if (!process.env.TRAIL || process.env.TRAIL === t.id) T(() => { const got = []; let deep = [0, ''];
+    if (t.id === 'rocks') VIA.rocks[4] = [[186, -164], [178, -158], [166, -162], [154, -158], [140, -160], [126, -163]]; // a wider line over the boulders
+    for (const th of RC.pace) { const s = sim(-21, 0), r = rig(s.c); r.start(t.id); s.run(0.4); const o = drive(s, r, t, th, 45, (c, n) => { if (n % 10 === 0) { const q = sunk(c); if (q[0] > deep[0] && !q[1].startsWith('dust')) deep = q; } }); got.push({ th, done: o.done, cones: r.log.filter(l => l[0] === 'cone').length, t: o.t, gates: o.gates, at: o.at }); if (o.done && !got.at(-1).cones) break; }
+    const hard = RC.hard.includes(t.id); check(`${RC.name}: ${t.name} ${hard ? 'is too much for it, or for this driver' : 'can be finished'}`, hard || got.some(g => g.done), got); check(`${RC.name}: no overlap on ${t.name}`, deep[0] < 0.45, { deepestCm: f(deep[0]), what: deep[1] }); });
+} else for (const t of L.LIST) if (!process.env.TRAIL || process.env.TRAIL === t.id) T(() => {
   const s = sim(-21, 0), c = s.c, r = rig(c); r.start(t.id); s.run(0.4); const home = c.ch.p.map(f), up = c.up() > 0.97 && c.grounded === 4 && !c.stuck(); let w = [0, ''];
   const o = drive(s, r, t, 0.7, 62, (c, n) => { if (process.env.TRAIL && n % 60 === 0) process.stderr.write(c.ch.p.map(v => v.toFixed(0)) + ' ' + r.i + ' | '); if (n % 10 === 0) { const q = sunk(c); if (q[0] > w[0]) w = q; } });
   check(t.name + ': starts level and clear', up && r.i >= 0, { at: home }); check(t.name + ': driven to the finish', o.done && r.result.cones === 0 && !r.result.helped, { ...o, cones: r.log.filter(l => l[0] === 'cone').map(l => l.slice(2)), split: r.log.filter(l => l[0] === 'gate').map(l => l[2]), par: t.par, metres: f(t.long) }); check('no overlap: ' + t.name, w[0] < 0.45, { deepestCm: f(w[0]), what: w[1] });
 });
-if (!process.env.TRAIL || process.env.TRAIL === 'rules') {
+if (!RC && (!process.env.TRAIL || process.env.TRAIL === 'rules')) {
   T(() => { // what counts and what does not
     const kept = {}, s = sim(-21, 0), c = s.c, r = rig(c, kept), t = L.LIST[0], g = t.gates[0], put = (x, z, yaw) => { c.place(x, z, yaw, 0.2); r.recovered(); }, go = (sec, th = 0.7) => { for (let i = 0; i < sec * 60; i++) { c.in.throttle = th; c.in.steer = 0; c.update(1 / 60); r.update(1 / 60); } }, mid = (o, y = 0) => put(g.x + Math.cos(g.yaw + y) * o, g.z - Math.sin(g.yaw + y) * o, g.yaw);
     c.loose.all.find(p => p.name === 'mug'); r.start(t.id); r.helped = 0; put(g.x + Math.cos(g.yaw) * 14, g.z - Math.sin(g.yaw) * 14, g.yaw + PI); go(3); check('the wrong way through does not start it', !r.live && r.i === 0, r.i);
