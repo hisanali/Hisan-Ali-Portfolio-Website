@@ -846,9 +846,11 @@ export class Traffic {
     mesh.rotation.order = 'YXZ'; mesh.add(lamps);
   }
 
+  private worn = -1;
   private show(car: Car, x: number, z: number, time: number) {
     const d = Math.hypot(car.x - x, car.z - z);
-    if (d < this.view && !car.mesh) { this.wear(car); this.group.add(car.mesh!); }
+    // Once the city is open, one new body a frame: they come into view far away, and a row of them together would stall the picture.
+    if (d < this.view && !car.mesh && (time < 1 || this.worn !== time)) { this.worn = time; this.wear(car); this.group.add(car.mesh!); }
     if (!car.mesh) return;
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
