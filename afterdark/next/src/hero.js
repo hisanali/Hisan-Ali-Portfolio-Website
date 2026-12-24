@@ -64,14 +64,17 @@ const LIT = `
     if ( isSkin > .5 ) { float wr = smoothstep( -.32, .3, nl ) * .20 - max( nl, 0. ) * .10; reflectedLight.directDiffuse += max( wr, 0. ) * sunC * vec3( .50, .22, .14 ) * diffuseColor.rgb; }
     else if ( isCloth > .5 ) reflectedLight.indirectDiffuse += rim * diffuseColor.rgb * ( .35 + .25 * sunC ); }
   #endif`;
+const WEAR = { top: { value: new THREE.Vector4(1, 1, 1, 0) }, leg: { value: new THREE.Vector4(1, 1, 1, 0) } };
 function tune(m, body) {
   m.onBeforeCompile = s => {
+    s.uniforms.wTop = WEAR.top; s.uniforms.wLeg = WEAR.leg;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying float vKind; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = kind; vP = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vKind; varying vec3 vP; float isSkin, isCloth;
+varying float vKind; varying vec3 vP; uniform vec4 wTop, wLeg; float isSkin, isCloth;
       float hs( float n ) { return fract( sin( n * 91.17 ) * 4375.85 ); } float strand( float x, float y ) { float i = floor( x ), f = x - i, a = hs( i + floor( y ) * 17. ), b = hs( i + 1. + floor( y ) * 17. ); return mix( a, b, f * f * ( 3. - 2. * f ) ); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float k = floor( vKind + .5 ), lum = dot( diffuseColor.rgb, vec3( .33 ) ); isSkin = float( k == 3. ); isCloth = float( k < 1.5 || k == 5. );
+        if ( k < .5 && wTop.a > 0. ) diffuseColor.rgb = wTop.rgb * clamp( lum / wTop.a, .35, 1.5 ); else if ( k == 1. && wLeg.a > 0. ) diffuseColor.rgb = wLeg.rgb * clamp( lum / wLeg.a, .35, 1.5 );
         ${body ? `roughnessFactor = k < .5 ? .84 : k < 1.5 ? .88 : k < 2.5 ? .58 : k < 3.5 ? .56 : .9;
         if ( isCloth > .5 ) { vec2 w = vMapUv * ( k < .5 ? 620. : 760. ); float fade = 1. - smoothstep( .25, .8, max( fwidth( w.x ), fwidth( w.y ) ) ); vec2 t = sin( w * 6.2831 ); diffuseColor.rgb *= 1. + fade * ( k < .5 ? .07 * t.x * t.y : .10 * sin( ( w.x + w.y ) * 6.2831 ) ); }`
         : `roughnessFactor = k == 4. ? .07 : k == 6. ? .5 : mix( .78, .50, smoothstep( .015, .09, lum ) ); float hair = ( 1. - smoothstep( .012, .05, lum ) ) * float( k == 3. ); isSkin *= 1. - hair;
@@ -93,6 +96,8 @@ export class Hero {
     this.lid = Object.fromEntries(['L', 'R'].map(s => { const w = new THREE.Quaternion(); this.bones[this.at[s + 'EyeBlinkTop']].getWorldQuaternion(w); return [s, new THREE.Vector3(1, 0, 0).applyQuaternion(w.invert())]; }));
     this.eyeAx = Object.fromEntries(['L', 'R'].map(s => { const w = new THREE.Quaternion(); this.bones[this.at[s + 'Eye']].getWorldQuaternion(w).invert(); return [s, [new THREE.Vector3(0, 1, 0).applyQuaternion(w), new THREE.Vector3(1, 0, 0).applyQuaternion(w)]]; }));
   }
+  /** clothing colours, or none for the cloth as photographed */
+  wear(top, leg) { const c = new THREE.Color(); for (const [u, v, r] of [[WEAR.top, top, .50], [WEAR.leg, leg, .035]]) { if (v) { c.set(v); u.value.set(c.r, c.g, c.b, r); } else u.value.w = 0; } }
   async folds() { const [b, h] = await Promise.all([texture('body-n-1024.webp'), texture('head-n-1024.webp')]); this.normals(b, h); }
   normals(b, h) { this.mats[0].normalMap = b; this.mats[1].normalMap = h; this.mats[0].normalScale.set(1, 1); this.mats[1].normalScale.set(.9, .9); this.mats.forEach(m => { m.needsUpdate = true; }); }
   round() { const g = buffer(refine(this.data)), old = this.mesh.geometry; this.mesh.geometry = g; old.dispose(); this.fine = true; }

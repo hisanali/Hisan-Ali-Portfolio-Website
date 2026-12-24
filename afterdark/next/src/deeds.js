@@ -1,0 +1,48 @@
+// What the player can do right now and what it costs: ties places, purse, food, sleep, clothes and fuel together.
+import { nearest, pump } from './use.js';
+import { GOODS, MENU, TOPS, LEGS, TANK, LITRE, rial } from './game.js';
+import { sheet, fade } from './ui.js';
+import { height } from './ground.js';
+import * as THREE from 'three';
+
+export class Deeds {
+  constructor(o) { Object.assign(this, o); this.spot = null; this.scan = 0; this.pumping = 0; this.dress(); this.world.time(this.game.s.hour, 1); }
+  reset() { sheet.close(); const u = this.use; if (u.s) u.s.busy = 0; Object.assign(u, { s: null, phase: '', busy: 0, sip: 0, last: null, until: 0 }); u.hold(null); this.stop(); }
+  near() { return this.spot ? this.spot.label : ''; }
+  left() { this.scan = 0; }
+  canRise() { return this.use.phase === 'on' && !this.use.busy && !this.use.sip; }
+  rise() { if (this.canRise()) this.use.up(); }
+  go() { const s = this.spot; if (!s) return; if (!this.use.go(s, () => this.arrive(s))) this.say('There is no way through to that just now.'); }
+  arrive(s) {
+    const u = this.use, wait = (t, f) => { u.busy = 1; u.until = t; this.later = [t, () => { u.busy = 0; u.until = 0; f(); }]; };
+    if (s.do === 'buy') { u.busy = 1; this.audio.chime(); this.shop(s.shop); } else if (s.do === 'eat') wait(4.2, () => { u.up(); u.hold('cup', 'home'); this.say('Fresh karak. Drink it here or take it with you.'); this.audio.chime(); }); else if (s.do === 'wardrobe') wait(1.3, () => { u.busy = 1; this.wardrobe(); }); else if (s.do === 'save') wait(1.4, () => { u.busy = 1; this.desk(); });
+  }
+  done() { this.use.busy = 0; this.use.up(); }
+  shop(k) {
+    const g = this.game, make = () => ({ title: k === 'cafe' ? 'Qahwa Bahr' : 'Al Mina Market', note: `You have ${rial(g.s.money)}`, onclose: () => this.done(), rows: MENU[k].map(id => { const G = GOODS[id], n = g.s.bag[id]; return { label: G.n, note: [G.e && `${G.e} energy`, n && `${n} in your bag`].filter(Boolean).join(', ') || 'A gift', side: rial(G.p), off: g.s.money < G.p, on: () => { if (g.buy(id)) { this.audio.chime(); if (G.k && !this.use.sip) this.use.hold(G.k, id); } return make(); } }; }) }); sheet.show(make());
+  }
+  wardrobe() { const s = this.game.s, make = () => ({ title: 'Wardrobe', grid: 1, onclose: () => { this.game.save(); this.done(); }, rows: [{ head: 'Shirt' }, ...TOPS.map(([n, c], i) => ({ label: n, swatch: c || '#e4dfd3', pressed: s.look === i, on: () => { s.look = i; this.dress(); return make(); } })), { head: 'Trousers' }, ...LEGS.map(([n, c], i) => ({ label: n, swatch: c || '#3c4a63', pressed: s.legs === i, on: () => { s.legs = i; this.dress(); return make(); } }))] }); sheet.show(make()); }
+  dress() { this.hero.wear(TOPS[this.game.s.look]?.[1], LEGS[this.game.s.legs]?.[1]); }
+  desk() { const s = this.game.s; this.game.save(); sheet.show({ title: 'Your desk', note: 'Everything is saved on this device.', onclose: () => this.done(), rows: [{ label: `Day ${s.day}`, note: `${rial(s.earned)} earned, ${rial(s.spent)} spent, ${s.km.toFixed(1)} km driven`, on: () => true }, ...(this.extra?.() || [])] }); }
+  night() { const u = this.use; u.busy = 1; fade('Good morning', () => { const g = this.game; g.sleep(7); this.world.time(7, 1); this.onmorning?.(); }).then(() => { u.busy = 0; u.t = 0; this.say(`Day ${this.game.s.day}. You feel rested.`); u.up(); }); }
+  // ---- food in hand, fuel at the pump: the second button
+  item() {
+    const p = this.player, u = this.use; if (p.mode === 'drive') { const d = p.ride.drive, near = d.kmh < 1 && pump(d); if (this.pumping) return 'Stop filling'; return near && this.game.s.fuel < TANK - .5 ? 'Fill up' : this.more?.() || ''; }
+    if (u.sip || p.auto || p.mode === 'use' && (u.phase !== 'on' || u.busy || u.s.do !== 'sit') || p.mode !== 'use' && p.mode !== 'foot') return ''; const id = u.item ? u.id : this.game.snack(); return id ? (this.kind(id) === 'cup' ? 'Drink' : 'Eat') : '';
+  }
+  kind(id) { return id === 'home' ? 'cup' : GOODS[id].k; }
+  second() {
+    const p = this.player, u = this.use, t = this.item(); if (!t || sheet.open) return; if (t === 'Fill up') { this.startFuel(pump(p.ride.drive)); return; } if (t === 'Stop filling') { this.stop(); return; } if (p.mode === 'drive') { this.onmore?.(); return; } const id = u.item ? u.id : this.game.snack(); if (!u.item) u.hold(this.kind(id), id);
+    u.consume(() => { const e = id === 'home' ? 9 : GOODS[id].e; if (id === 'home') { this.game.s.energy = Math.min(100, this.game.s.energy + 9); this.game.touch(); } else this.game.use(id); this.say(`${id === 'home' ? 'Karak tea' : GOODS[id].n}. ${e} energy.`); });
+  }
+  startFuel([x, z]) { const d = this.player.ride.drive; this.pumping = 1; this.took = 0; this.audio.tick(); const s = Math.sin(d.yaw), c = Math.cos(d.yaw), side = (x - d.x) * c - (z - d.z) * s > 0 ? 1 : -1, A = new THREE.Vector3(x + Math.max(-1.2, Math.min(1.2, d.x - x)), 1.15, z + Math.sign(d.z - z) * .4), B = new THREE.Vector3(d.x + c * side * .98 - s * 1.75, height(d.x, d.z) + 1.12, d.z - s * side * .98 - c * 1.75), M = A.clone().lerp(B, .5); M.y = .32; const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A, A.clone().lerp(M, .5).setY(.62), M, B.clone().lerp(M, .4).setY(.7), B]), 28, .017, 8), m = this.hose = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .5 })); m.castShadow = true; this.use.scene.add(m); this.say('The attendant is filling the tank.'); }
+  stop() { if (!this.pumping) return; this.pumping = 0; if (this.hose) { this.hose.removeFromParent(); this.hose.geometry.dispose(); this.hose.material.dispose(); this.hose = null; } if (this.took) this.say(`${this.took.toFixed(1)} litres, ${rial(this.took * LITRE)}`); this.audio.chime(); this.game.save(); }
+  /** no fuel means a crawl, no energy means no sprint; pumps hold the car */
+  limit(w, pd) { const g = this.game.s; if (this.pumping) { if (pd.gas > .3) this.stop(); pd = { ...pd, gas: 0, hand: 1 }; } else if (g.fuel <= 0 && pd.gas) pd = { ...pd, gas: this.player.ride && this.player.ride.drive.kmh < 25 ? pd.gas * .3 : 0 }; if (w.pace > 4.5 && g.energy < 8) w = { ...w, pace: 3.0 }; return [w, pd]; }
+  tick(dt) {
+    const p = this.player, g = this.game, u = this.use; if (this.later && (this.later[0] -= dt) <= 0) { const f = this.later[1]; this.later = null; f(); } u.tick(dt);
+    if ((this.scan -= dt) <= 0) { this.scan = .15; this.spot = p.mode === 'foot' && !p.auto && !u.sip ? nearest(p.x, p.z, p.yaw) : null; }
+    if (this.pumping) { const l = g.fill(dt * 4.2); this.took += l; if (l < 1e-4 || p.mode !== 'drive') this.stop(); } else if (p.mode === 'drive') { const d = p.ride.drive, was = g.s.fuel; g.burn(Math.abs(d.u) * dt, d.thr, dt); if (was > 8 && g.s.fuel <= 8) this.say('Fuel is low. The station is at the west end of the corniche.'); if (was > 0 && g.s.fuel <= 0) this.say('The tank is empty. The car will only crawl.'); }
+    const h = this.world.hour, dh = this.h0 === undefined ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; g.pass(dt, dh < 1 ? dh : 0, p.mode === 'foot' && p.speed > 4.5 ? 1 : 0);
+  }
+}

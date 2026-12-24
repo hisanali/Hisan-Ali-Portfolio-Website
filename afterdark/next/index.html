@@ -13,18 +13,21 @@
 <link rel="stylesheet" href="style.css">
 </HEAD>
 <canvas id="view" tabindex="0" aria-label="Game view. Move with W A S D or the arrow keys, drag to look around."></canvas>
-<header id="top"><a href="../">Afterdark</a><span>Private preview</span></header>
+<header id="top"><a href="../">Afterdark</a><span id="hud">Private preview</span></header>
 <div id="tools"><button id="b-sound" aria-pressed="true">Sound</button><button id="b-reset">Restart</button><button id="b-stats" aria-expanded="false" aria-controls="stats">Figures</button></div>
 <dl id="stats" hidden><div><dt>In control after</dt><dd id="s-ctl"></dd></div><div><dt>Downloaded by then</dt><dd id="s-kb"></dd></div><div><dt>With full detail</dt><dd id="s-all"></dd></div><div><dt>Speed now</dt><dd id="s-fps"></dd></div><div><dt>Triangles</dt><dd id="s-tri"></dd></div><div><dt>Drawn at</dt><dd id="s-res"></dd></div></dl>
 <div id="pace" role="group" aria-label="Pace"><button id="b-walk">Walk</button><button id="b-jog">Jog</button></div>
-<p id="hint"><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="k"><kbd>Shift</kbd> sprint</span><span class="k"><kbd>C</kbd> walk or jog</span><span class="k"><kbd>E</kbd> get in, get out</span><span class="k">Drag to look, scroll to zoom</span><span class="t">Left thumb moves, right thumb looks</span></p>
+<p id="hint"><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="k"><kbd>Shift</kbd> sprint</span><span class="k"><kbd>C</kbd> walk or jog</span><span class="k"><kbd>E</kbd> use</span><span class="k">Drag to look, scroll to zoom</span><span class="t">Left thumb moves, right thumb looks</span></p>
 <div id="stick" aria-hidden="true"><div id="nub"></div></div>
 <button id="b-sprint" aria-pressed="false">Sprint</button>
 <button id="b-act" hidden>Get in<kbd>E</kbd></button>
+<button id="b-item" hidden>Drink<kbd>X</kbd></button>
 <div id="pedals"><button id="b-brake">Brake</button><button id="b-gas">Go</button></div>
 <p id="speed" aria-hidden="true"><b id="v">0</b> km/h</p>
 <div id="cartools" role="group" aria-label="Car"><button id="b-view" aria-pressed="false">Inside view</button><button id="b-lights" aria-pressed="false">Lights</button></div>
 <p id="say" role="status"></p>
+<div id="sheet" role="dialog" aria-labelledby="sheet-t" hidden></div>
+<div id="veil" aria-live="polite"></div>
 <p id="fail" hidden>This preview could not start. Reload the page, or try a browser with WebGL 2 turned on.</p>
 <script type="module" src="app.js"></script>
 </html>
