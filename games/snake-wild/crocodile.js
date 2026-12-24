@@ -5,9 +5,10 @@ import { WATER, poolDistance } from './terrain.js';
 import { TAU, clamp, damp, lerp, noise, smooth, wrap } from './util.js';
 
 /* ---------- The animal: one skin from snout to tail tip, nose along +z, belly down. ---------- */
-// Modelled five and a half units long, then scaled. Joints along the spine: snout, skull, neck, mid-back, hips, tail …
-const K = 1.12, TAIL = 9, Z = [2.24, 1.18, .72, 0, -.72, ...Array.from({ length: TAIL }, (_, i) => -.72 - .275 * (i + 1))], J = Z.length, JAW = J - 1, LEGS = J, BONES = J + 12, OPEN = .22, HINGE = [0, -.075, 1.2];
+// Modelled five and a half units long, then scaled to a grown animal: two heads longer than a young python and twice as broad. Joints along the spine: snout, skull, neck, mid-back, hips, tail …
+const K = 1.8, TAIL = 9, Z = [2.24, 1.18, .72, 0, -.72, ...Array.from({ length: TAIL }, (_, i) => -.72 - .275 * (i + 1))], J = Z.length, JAW = J - 1, LEGS = J, BONES = J + 12, OPEN = .22, HINGE = [0, -.075, 1.2];
 // z, half width, top, bottom
+export const BIG = K / 1.12; // against the size its manners were first tuned for
 const BODY = [[-3.21, .008, .03, -.02], [-2.9, .024, .11, -.06], [-2.4, .050, .160, -.10], [-1.9, .094, .180, -.130], [-1.5, .14, .182, -.155], [-1.1, .205, .205, -.20], [-.8, .275, .235, -.245], [-.45, .355, .262, -.285], [0, .465, .300, -.315], [.4, .45, .290, -.31], [.75, .365, .258, -.285], [1.0, .300, .226, -.248], [1.2, .255, .205, -.215], [1.34, .16, .15, -.15]];
 const SKULL0 = [[1.1, .225, .200, -.06], [1.3, .250, .182, -.055], [1.45, .238, .164, -.052], [1.6, .210, .130, -.05], [1.76, .184, .100, -.05], [1.9, .184, .082, -.05], [2.0, .166, .074, -.05], [2.10, .156, .076, -.05], [2.18, .130, .054, -.048], [2.24, .07, .012, -.04]];
 const LOWER0 = [[1.08, .235, -.060, -.225], [1.3, .242, -.040, -.225], [1.5, .208, -.026, -.200], [1.75, .160, -.020, -.180], [2.0, .142, -.020, -.160], [2.10, .128, -.022, -.146], [2.19, .06, -.035, -.105]];
@@ -102,9 +103,9 @@ function* build(fine) {
   yield; const out = A.done(); out.scale(K, K, K); return out;
 }
 const FORE = [.29, .27], HIND = [.36, .33]; // upper and lower leg
-const skin = (dry, blink) => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .9 }), { tag: 'croc', ...PASS, uniforms: { uDry: dry, uBlink: blink },
+const skin = (dry, blink, gore) => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .9 }), { tag: 'croc', ...PASS, uniforms: { uDry: dry, uBlink: blink, uGore: gore },
   fragmentHead: PASS.fragmentHead + /* glsl */`
-uniform float uDry; float cHide;
+uniform float uDry, uGore; float cHide;
 uniform float uBlink;
 // One tiling: q in cells, how far centres wander, how square they are, and after how many rows it closes on itself.
 float cTile(vec2 q, float wander, float square, float around, float brick, inout float seed) { vec2 i = floor(q); float a = 9., b = 9.;
@@ -123,7 +124,8 @@ float cScales(vec3 p, out float seed) { seed = .5; float s2 = .5;
     else if (vKind.x > 5.5) { float grain = aNoise(vRest * 150.), wet = aNoise(vRest * 24.); cHide = grain * .5 + wet * .5; diffuseColor.rgb *= .80 + .24 * grain + .18 * wet; float thread = smoothstep(.05, .0, abs(aNoise(vRest * vec3(34., 20., 13.)) - .5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.86, .52, .48), thread * .22); roughnessFactor = .24 + .22 * wet; }
     else { float seed = 0.; cHide = vKind.x < .5 || (vKind.x > 1.5 && vKind.x < 2.5) ? cScales(vRest / ${K}, seed) : 1.; float f = aFine(30.) * (vKind.x > 2.5 ? 0. : 1.);
       diffuseColor.rgb *= mix(1., mix(.50, .84 + .34 * seed, smoothstep(.0, .55, cHide)), f); diffuseColor.rgb *= .86 + .28 * aNoise(vRest * 60.); if (vKind.x > 3.5) diffuseColor.rgb *= .72 + .5 * aNoise(vRest * vec3(90., 90., 40.));
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.32 + vec3(.012, .011, .007), vKind.x > 4.5 && vKind.x < 5.5 ? 0. : uDry); roughnessFactor = vKind.x > 4.5 ? 1. : vKind.x > 2.5 && vKind.x < 3.5 ? .32 : mix(.38, .80, uDry) + .12 * aNoise(vRest * 40.); }`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.32 + vec3(.012, .011, .007), vKind.x > 4.5 && vKind.x < 5.5 ? 0. : uDry); roughnessFactor = vKind.x > 4.5 ? 1. : vKind.x > 2.5 && vKind.x < 3.5 ? .32 : mix(.38, .80, uDry) + .12 * aNoise(vRest * 40.); }
+    if (uGore > 0. && vRest.z > ${(1.15 * K).toFixed(2)} && vKind.x > 2.5 && (vKind.x < 3.5 || vKind.x > 5.5)) { float g = smoothstep(1. - uGore * .75, 1.15 - uGore * .55, aNoise(vRest * 9.) * .75 + aNoise(vRest * 34.) * .35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .006, .005), g * .85); roughnessFactor = mix(roughnessFactor, .18, g); }`,
   normal: /* glsl */`if (vKind.x < .5 || (vKind.x > 1.5 && vKind.x < 2.5) || vKind.x > 5.5) { float f = aFine(55.); if (f > 0.) { normal = aBump(normal, (cHide * (vKind.x > 5.5 ? .0022 : mix(.0046, .0036, smoothstep(1.2, 1.7, vRest.z))) + aNoise(vRest * 70.) * .0014) * f); } }` });
 
 let kit, work; const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -135,13 +137,13 @@ export class Crocodile {
   // It takes about a second to model, so it is done a few milliseconds at a time while nothing else needs them; true once finished.
   static warm(fine, ms) { if (kit) return true; work ||= build(fine); const end = performance.now() + ms; let q; do q = work.next(); while (!q.done && performance.now() < end); if (q.done) Crocodile.finish(q.value); return q.done; }
   static prepare(fine) { Crocodile.warm(fine, 1e9); }
-  static finish(g) { const dry = { value: 0 }, blink = { value: 0 }; kit = { g, dry, blink, m: skin(dry, blink) }; work = null; }
+  static finish(g) { const dry = { value: 0 }, blink = { value: 0 }, gore = { value: 0 }; kit = { g, dry, blink, gore, m: skin(dry, blink, gore) }; work = null; }
   constructor(scene, terrain, fine) {
-    this.scene = scene; this.terrain = terrain; Crocodile.prepare(fine); this.dry = kit.dry; this.blink = kit.blink; this.lid = 3;
+    this.scene = scene; this.terrain = terrain; Crocodile.prepare(fine); this.dry = kit.dry; this.blink = kit.blink; this.gore = kit.gore; this.lid = 3;
     this.group = new THREE.Group(); this.bones = Array.from({ length: BONES }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; this.group.add(b); return b; }); const m = this.mesh = new THREE.SkinnedMesh(kit.g, kit.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m);
     const back = Array.from({ length: BONES }, (_, i) => i < J - 1 ? new THREE.Matrix4().makeTranslation(0, 0, -Z[i + 1] * K) : new THREE.Matrix4()); back[JAW].makeTranslation(-HINGE[0] * K, -HINGE[1] * K, -HINGE[2] * K); this.skeleton = new THREE.Skeleton(this.bones, back); m.bind(this.skeleton, new THREE.Matrix4()); this.group.visible = false; scene.add(this.group);
     this.p = Z.map(V); this.level = new Float32Array(J).fill(-9); this.tail = new Float32Array(TAIL); this.yaws = new Float32Array(J); this.lift = new Float32Array(J);
-    this.c = new Float32Array(J * 3); this.y = new Float32Array(J); this.r = Float32Array.from(Z, (z, i) => K * (i ? lerp(at(BODY, Math.min(z, 1.1), {}).w, .30, .15) : .10)); this.rings = J - 1; // what the water and the python feel of it
+    this.c = new Float32Array(J * 3); this.y = new Float32Array(J); this.r = Float32Array.from(Z, (z, i) => K * (i ? lerp(at(BODY, Math.min(z, 1.1), {}).w, .30, .15) : .10)); this.rings = J - 1; this.w = Float32Array.from(Z, (z, i) => K * (i ? i < 2 ? .27 : at(BODY, Math.min(z, 1.1), {}).w + .02 : .15)); this.h = Float32Array.from(Z, (z, i) => { const o = at(BODY, Math.min(z, 1.1), {}); return K * (i ? i < 2 ? .19 : (o.t - o.b) / 2 + .02 : .09); }); this.grip = null; this.press = { x: 0, y: 0, z: 0 }; // what the water and the python feel of it
     this.legs = [[1, 0], [-1, 0], [1, 1], [-1, 1]].map(([side, hind], i) => ({ i, side, hind, z: (hind ? -.62 : .56) * K, out: (hind ? .60 : .58) * K, at: V(), from: V(), to: V(), foot: V(), q: 1, off: [0, .5, .56, .06][i], len: (hind ? HIND : FORE).map((l) => l * K) })); this.u = Array.from({ length: 8 }, V); this.m = new THREE.Matrix4();
     this.place(0, 0, 0);
   }
@@ -151,6 +153,10 @@ export class Crocodile {
     this.move(1e-4); for (const l of this.legs) { this.home(l, l.at, 0); l.q = 1; } this.fresh = false; this.move(1e-4);
   }
   get head() { return this.p[0]; }
+  // The place between the jaws, `far` ahead of their hinge, where a body lies when they shut on it.
+  maw(far, out) { const a = this.gape * .39; return out.set(0, HINGE[1] * K - Math.sin(a) * far, (HINGE[2] - Z[1]) * K + Math.cos(a) * far).applyMatrix4(this.bones[0].matrix); }
+  // Carried bodily by whatever its jaws hold on to.
+  carry(x, y, z, dt) { this.x += x; this.z += z; const k = Math.min(1, dt * 4); for (let i = 0; i < J; i++) { const o = this.p[i]; o.x += x; o.y += y; o.z += z; this.level[i] += y * k; this.c[i * 3] = o.x; this.c[i * 3 + 1] = this.y[i] = o.y; this.c[i * 3 + 2] = o.z; } for (const b of this.bones) { const e = b.matrix.elements; e[12] += x; e[13] += y; e[14] += z; } if (this.swim > .9) for (const l of this.legs) { l.at.x += x; l.at.z += z; } }
   // The ground under the hide at a joint: its middle and both sides, and how far it leans.
   floor(x, z, yaw, w) { const T = this.terrain, s = Math.sin(yaw), c = Math.cos(yaw), a = T.height(x - s * w, z + c * w), b = T.height(x + s * w, z - c * w), m = T.height(x, z); this.leaning = (b - a) / (2 * w); return Math.max(m, (a + b) / 2); }
   home(l, out, ahead) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), z = l.z + ahead; out.set(this.x + c * z - s * l.out * -l.side, 0, this.z + s * z + c * l.out * -l.side); out.y = this.terrain.height(out.x, out.z) + .045 * K; return out; }
@@ -164,13 +170,13 @@ export class Crocodile {
     const sweep = (i) => push * (i + 1) * .42 * Math.sin(this.wave - i * .52) + step * .05 * (i + 1) * Math.cos(i * .5) + .012 * i * Math.sin(t * .5 - i * .4) * (1 - wet); for (let i = 0; i < TAIL; i++) Y[4 + i] = this.tail[i] + sweep(i);
     // Heights: water carries it until the bed or the bank is nearer than the depth it wants. Depth passes back along the body.
     { const q = this.quick || .7; this.level[0] += clamp((this.goal - this.level[0]) * 2.2, -q, q) * dt; } for (let i = 1; i < J; i++) { const rate = 1.6 + go / (.3 * K); this.level[i] = lerp(this.level[i], this.level[i - 1], 1 - Math.exp(-rate * dt)); }
-    const top = this.goal > WATER - .75 ? 1 : 0; this.rise = damp(this.rise ?? top, top, 2.5, dt); let roll = 0, held = 0; this.sway = damp(this.sway || 0, this.stand, 4, dt);
-    const sit = (i, yaw) => { const o = p[i], w = (i < 5 ? .26 : .10) * K, g = this.floor(o.x, o.z, yaw, w), base = g + (BOT[i] - (i > 1 && i < 6 ? .022 : 0) + LIFT[i] * .20 * this.sway + (i ? 0 : .03 + .10 * this.nod)) * K; if (i === 2 || i === 3 || i === 4) roll += clamp(this.leaning, -.5, .5) / 3; const f = this.level[i] + FLOAT[i] * K * this.rise + .012 * Math.sin(t * 1.15 + i * .35) * wet, d = base - f, soft = .10; if (i === 3) held = f - base; o.y = d > soft ? base : d < -soft ? f : f + (d + soft) ** 2 / (4 * soft); return o; };
+    const top = this.goal > WATER - .75 * BIG ? 1 : 0; this.rise = damp(this.rise ?? top, top, 2.5, dt); let roll = 0, held = 0; this.sway = damp(this.sway || 0, this.stand, 4, dt);
+    const sit = (i, yaw) => { const o = p[i], w = (i < 5 ? .26 : .10) * K, g = this.floor(o.x, o.z, yaw, w), base = g + (BOT[i] - (i > 1 && i < 6 ? .022 : 0) + LIFT[i] * .20 * this.sway + (i ? 0 : .03 + .10 * this.nod)) * K; if (i === 2 || i === 3 || i === 4) roll += clamp(this.leaning, -.5, .5) / 3; const f = this.level[i] + FLOAT[i] * K * this.rise + .012 * Math.sin(t * 1.15 + i * .35) * wet, d = base - f, soft = .10 * BIG; if (i === 3) held = f - base; o.y = d > soft ? base : d < -soft ? f : f + (d + soft) ** 2 / (4 * soft); return o; };
     const x0 = this.x, z0 = this.z; p[3].set(x0, 0, z0); sit(3, this.yaw); for (let i = 2; i >= 0; i--) { const L = (Z[i] - Z[i + 1]) * K, a = Y[i]; p[i].set(p[i + 1].x + Math.cos(a) * L, 0, p[i + 1].z + Math.sin(a) * L); sit(i, a); const h = p[i].y - p[i + 1].y, l = Math.sqrt(Math.max(L * L * .3, L * L - h * h)); p[i].x = p[i + 1].x + Math.cos(a) * l; p[i].z = p[i + 1].z + Math.sin(a) * l; }
     for (let i = 4; i < J; i++) { const L = (Z[i - 1] - Z[i]) * K, a = Y[i - 1]; p[i].set(p[i - 1].x - Math.cos(a) * L, 0, p[i - 1].z - Math.sin(a) * L); sit(i, a); const h = p[i].y - p[i - 1].y, l = Math.sqrt(Math.max(L * L * .3, L * L - h * h)); p[i].x = p[i - 1].x - Math.cos(a) * l; p[i].z = p[i - 1].z - Math.sin(a) * l; }
     // No joint may dip between its neighbours by more than a spine allows.
-    for (let k = 0; k < 3; k++) for (let i = 1; i < J - 1; i++) { const m = (p[i - 1].y + p[i + 1].y) / 2, e = i < 5 ? .035 : .06; if (p[i].y < m - e) p[i].y = m - e; else if (p[i].y > m + e) { const d = (p[i].y - m - e) * .5; p[i - 1].y += d; p[i + 1].y += d; } }
-    this.swim = damp(this.swim, smooth(.03, .30, held), 5, dt); this.held = held; if (this.fresh) this.swim = held > .2 ? 1 : 0; this.roll = damp(this.roll, clamp(roll, -.35, .35) * (1 - this.swim), 6, dt); this.dry.value = damp(this.dry.value, p[3].y > WATER + .15 ? 1 : 0, p[3].y > WATER + .15 ? .05 : 3, dt);
+    for (let k = 0; k < 3; k++) for (let i = 1; i < J - 1; i++) { const m = (p[i - 1].y + p[i + 1].y) / 2, e = (i < 5 ? .035 : .06) * BIG; if (p[i].y < m - e) p[i].y = m - e; else if (p[i].y > m + e) { const d = (p[i].y - m - e) * .5; p[i - 1].y += d; p[i + 1].y += d; } }
+    this.swim = damp(this.swim, smooth(.03 * BIG, .30 * BIG, held), 5, dt); this.held = held; if (this.fresh) this.swim = held > .2 ? 1 : 0; this.roll = damp(this.roll, clamp(roll, -.35, .35) * (1 - this.swim), 6, dt); this.dry.value = damp(this.dry.value, p[3].y > WATER + .15 ? 1 : 0, p[3].y > WATER + .15 ? .05 : 3, dt);
     // The third eyelid sweeps back across the eye now and then, and guards it in a bite.
     this.lid -= dt; if (this.lid < -.42) this.lid = 3 + Math.random() * 6; this.blink.value = this.shake > .1 ? 1 : this.lid < 0 ? Math.sin(-this.lid / .42 * Math.PI) : 0;
     this.lay(dt);

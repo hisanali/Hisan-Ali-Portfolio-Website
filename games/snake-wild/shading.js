@@ -4,7 +4,7 @@ import { random, TAU } from './util.js';
 // One set of uniforms is shared by every material: canopy light, wind, the trail the python presses
 // into the plants, the hawk's shadow, and the cut-away that keeps foliage from covering the camera.
 export const WORLD = 150, LEVEL = -.24; // the stream's surface
-export const POOL = { x: 18.5, z: -32, r: 6.4 }; // the clear pool, off the stream and well outside the Classic clearing
+export const POOL = { x: 18.5, z: -32, r: 7.6 }; // the clear pool, off the stream and well outside the Classic clearing
 export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
   uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) },
