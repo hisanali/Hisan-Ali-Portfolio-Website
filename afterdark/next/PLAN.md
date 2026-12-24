@@ -101,6 +101,19 @@ Reported: everything looks symmetrical, repeated and lined up. Nothing was added
 - Far copies match the near ones in height, colour, roof rooms and wings; their windows are no longer a grid. They are still painted boxes.
 - Triangles on the touch setting, against commit c466312c, in thousands: harbour 483 (was 485), beach 342 (353), old town 961 (992), old lane 1198 (1232), villas 985 (990), port 1010 (1022), downtown 343 (366), 537 (542) on the inland road. Draw calls are 1 to 63 higher per view, most among the villas (585, was 522).
 
+## Hands, clothes and small flaws, fourth round (24 December 2026)
+
+No map change. Fixed in what already exists:
+
+- Steering wheel: the top of its rim belonged to the dashboard and stayed behind when steering, and the wheel turned about a point 4 cm too low. One whole rim now turns about its true centre, with the hands on it. Sun visors and pillar trim cover the torn corners of the roof lining.
+- People: rounder fingers and thumb, closed gaps at the back of two heads, collarless robes with a clean hem, cuffs and shirts that match, varied heights and cloth.
+- Car: plates bolted on. Traffic cars have shaped seats with bolsters and headrest posts.
+- Flat: the rug shows whole (most of it was under the floor), a dining table laid for coffee, a hanging lamp, shoes, coat pegs, a basket, books.
+- Cafe: tables, chairs and parasols outside; no balcony across the sign. Air-conditioning units no longer sit on window glass.
+- Desert and mountain: bent grass tussocks that grow in drifts, finer tree leaves that cast shadows (full setting), clearer gravel. Runway shoulders. Gull wings.
+
+Still to do: the overhead console has sharp slits when looking straight up; the mirrors of traffic cars do not reflect; steep dark cliffs shimmer slightly; the bedroom is plain; some men have a heavy belly; souq and district shops have not been checked close up in this round.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.

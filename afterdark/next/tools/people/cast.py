@@ -104,23 +104,57 @@ def loops(o):
         while a in B and a not in seen: seen.add(a); l.append(a); a=B[a]
         if l: out.append(np.array([pos[i] for i in l]))
     return out
-def yoke(n='Male_Adult_21',k=0):
-    """the source robe is open across the shoulders, where its headscarf hung: sew in the back of the collar and the yoke"""
+def cut(o,y,up,free):
+    """the part of a body above (or below) a level, sliced clean through the triangles; free: triangles that are not cut at all (the arms)"""
+    P=o['P']; s=1 if up else -1; keep=[]; new=[]; base=len(P); memo={}
+    def mid(a,b):
+        k=(min(a,b),max(a,b))
+        if k not in memo: memo[k]=base+len(new); new.append((k[0],k[1],(y-P[k[0],1])/(P[k[1],1]-P[k[0],1])))
+        return memo[k]
+    for t,fr in zip(o['tri'],free):
+        if fr: keep+= [t] if up else []; continue
+        i=[s*(P[v,1]-y)>0 for v in t]; n=sum(i)
+        if n==3: keep.append(t)
+        elif n==1: k=i.index(True); a,b,c=t[k],t[(k+1)%3],t[(k+2)%3]; keep.append([a,mid(a,b),mid(a,c)])
+        elif n==2: k=i.index(False); a,b,c=t[k],t[(k+1)%3],t[(k+2)%3]; p,q=mid(a,b),mid(a,c); keep+=[[p,b,c],[p,c,q]]
+    A=np.array([n[0] for n in new]); B=np.array([n[1] for n in new]); q=np.array([n[2] for n in new])[:,None]; r=dict(o); nj=len(o['names']); F=np.zeros((len(A),nj))
+    for c in range(4): np.add.at(F,(np.arange(len(A)),o['J'][A,c]),o['W'][A,c]*(1-q[:,0])); np.add.at(F,(np.arange(len(A)),o['J'][B,c]),o['W'][B,c]*q[:,0])
+    j=np.argsort(-F,1)[:,:4]; w=np.take_along_axis(F,j,1); r['J']=np.concatenate([o['J'],j]); r['W']=np.concatenate([o['W'],w/w.sum(1,keepdims=True)])
+    for k in('P','N','uv','cloth','skin'): r[k]=np.concatenate([o[k],o[k][A]*(1-(q if o[k].ndim>1 else q[:,0]))+o[k][B]*(q if o[k].ndim>1 else q[:,0])])
+    t=np.array(keep); v,inv=np.unique(t,return_inverse=True)
+    for k in('P','N','uv','J','W','cloth','skin'): r[k]=r[k][v]
+    r['tri']=inv.reshape(-1,3); r['ring']=np.where(np.abs(r['P'][:,1]-y)<1e-5)[0]; return r
+def robeP(y=1.10):
+    """a dishdasha: collar, shoulders, back and sleeves of the long shirt, and from the waist down the skirt and shoes of the robe, fitted to it"""
     from scipy.spatial import cKDTree
-    b=take(n,['body']); l=loops(b)[0]; i0=np.argmin(((l-[.071,1.553,-.032])**2).sum(1)); i1=np.argmin(((l-[-.076,1.546,-.008])**2).sum(1)); L=len(l); s=np.arange(i0,i0-L,-1)%L; c=l[s[:list(s).index(i1)+1]]
-    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; t/=t[-1]; t=.5-.5*np.cos(np.pi*t)*.35-(.5-t)*.65; th=np.pi/2+.30+(np.pi-.42)*t; ring=lambda r,y,dz: np.stack([r*np.sin(th),np.full(len(th),y)-.006*np.sin(np.pi*t),-.006+dz+(r+.002)*np.cos(th)],1)
-    top=ring(.072,1.583,0); base=ring(.077,1.538,0); base[[0,-1]]=c[[0,-1]]; rows=[top,(top+base)/2+[0,0,-.001],base]
-    for q in (.18,.4,.65,.85): m=base*(1-q)+c*q; m[:,2]-=.020*np.sin(np.pi*q)*np.sin(np.pi*t); m[:,1]+=.012*np.sin(np.pi*q)*np.sin(np.pi*t); rows.append(m)
-    nn=b['N'][cKDTree(b['P']).query(c)[1]]
-    for i,q in enumerate((.18,.4,.65,.85)): rows[3+i]=rows[3+i]+nn*(.016*np.sin(np.pi*q)*np.minimum(1,np.minimum(t,1-t)*8))[:,None]
-    P=np.array(rows+[c]); im=np.asarray(even(tex(n,'body')).convert('RGB').resize((S,S),Image.LANCZOS),float); at=lambda uv:(np.clip(((1-uv[:,1])*S).astype(int),6,S-7),np.clip((uv[:,0]*S).astype(int),6,S-7)); kd=cKDTree(b['P']); _,nb=kd.query(c,k=3); y,x=at(b['uv'][nb.ravel()]); want=np.median(im[y,x],0); y,x=at(b['uv']); cost=[np.abs(im[a-6:a+7,e-6:e+7].mean((0,1))-want).sum()+im[a-6:a+7,e-6:e+7].std((0,1)).sum()*3 for a,e in zip(y,x)]; uv=b['uv'][int(np.argmin(cost))]
-    U=np.zeros(P.shape[:2]+(2,))+uv; U+=np.stack(np.meshgrid(np.linspace(-.008,.008,P.shape[1]),np.linspace(.008,-.008,P.shape[0])),2); o=grid(P,U,0,'Spine2'); back=(o['N'].reshape(P.shape)[4]*[0,0,-1]).sum(1).mean()
-    if back<0: o['tri']=o['tri'][:,::-1]; o['N']=-o['N']
-    d,i=kd.query(P.reshape(-1,3),k=5); w=1/(d+.004)**2; w/=w.sum(1,keepdims=True); full=np.zeros((len(d),len(b['names']))); 
-    for a in range(5):
-        for e in range(4): np.add.at(full,(np.arange(len(d)),b['J'][i[:,a],e]),b['W'][i[:,a],e]*w[:,a])
-    j=np.argsort(-full,1)[:,:4]; ww=np.take_along_axis(full,j,1); o['J']=j; o['W']=ww/ww.sum(1,keepdims=True); m=len(c); e=len(o['P'])-m; v=kd.query(c)[1]; o['J'][e:]=b['J'][v]; o['W'][e:]=b['W'][v]; near=b['N'][kd.query(c)[1]]; o['N'][e:]=near; N=o['N'].reshape(P.shape); N[-2]=N[-2]*.5+near*.5; o['N']=N.reshape(-1,3)/np.linalg.norm(N.reshape(-1,3),axis=1,keepdims=True)
-    inn={x:o[x].copy() for x in('P','N','uv','J','W','cloth')}; g=3*m; inn={x:v[:g] for x,v in inn.items()}; inn['N']*=-1; inn['P']=inn['P']+inn['N']*.003; f=o['tri'][(o['tri']<g).all(1)][:,::-1]; o=join([o,dict(inn,tri=f)]); o['names']=b['names']; o['rest']=b['rest']; o['par']=b['par']; o['uv']=place(o['uv'],k); return curl(o)
+    A=marked('Male_Adult_15',21,cream); B=marked('Male_Adult_21',0,cream); arm=np.array([any(x in b for x in('Arm','Forearm','Hand','Finger')) for b in A['names']])
+    limb=lambda o:((o['W']*arm[o['J']]).sum(1)>.5)[o['tri']].any(1)
+    top=cut(A,y-.012,1,limb(A)); low=cut(B,y,0,limb(B)); C=cut(A,y,1,limb(A)); ang=lambda p:np.arctan2(p[:,0],p[:,2])
+    def radius(P):
+        a=ang(P); r=np.hypot(P[:,0],P[:,2]); g=np.linspace(-np.pi,np.pi,49); return lambda t:np.interp(t,g,np.array([r[np.argsort(np.abs(np.angle(np.exp(1j*(a-x)))))[:3]].max() for x in g]))
+    ra,rb=radius(C['P'][C['ring']]),radius(low['P'][low['ring']]); P=low['P']; t=ang(P); d=np.clip((y-P[:,1])/.30,0,1); f=1-d*d*(3-2*d); k=1+f*(ra(t)/rb(t)-1); P[:,0]*=k; P[:,2]*=k; low['P']=P-low['N']*(f**8*.0015)[:,None]
+    kd=cKDTree(C['P'][C['ring']]); _,i=kd.query(low['P']); src=C['ring'][i]; g=f**3; n=low['N']*(1-g[:,None])+C['N'][src]*g[:,None]; low['N']=n/np.linalg.norm(n,axis=1,keepdims=True)
+    nj=len(A['names']); F=np.zeros((len(P),nj)); r=np.arange(len(P))
+    for c in range(4): np.add.at(F,(r,low['J'][:,c]),low['W'][:,c]*(1-g)); np.add.at(F,(r,C['J'][src,c]),C['W'][src,c]*g)
+    j=np.argsort(-F,1)[:,:4]; w=np.take_along_axis(F,j,1); low['J']=j; low['W']=w/w.sum(1,keepdims=True); o=join([top,low]); o['names']=A['names']; o['rest']=A['rest']; o['par']=A['par']; return curl(o),A['info']
+def tidy(o):
+    """cloth and skin belong to whole triangles, not to points: no dye running on to a wrist, and no stray undyed scrap in the middle of a shirt"""
+    from scipy.sparse.csgraph import connected_components as cc; from scipy.sparse import coo_matrix
+    k={}; w=np.array([k.setdefault(tuple(p),len(k)) for p in np.round(o['P'],4)]); T=w[o['tri']]; m=np.stack([(o[x][o['tri']]>.5).sum(1)>1 for x in('cloth','skin')],1); E={}
+    for i,t in enumerate(T):
+        for a,b in((0,1),(1,2),(2,0)): E.setdefault((min(t[a],t[b]),max(t[a],t[b])),[]).append(i)
+    pr=np.array([(x[0],x[1]) for x in E.values() if len(x)==2])
+    for c in(0,1):
+        e=pr[m[pr[:,0],c]==m[pr[:,1],c]]; lab=cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(T),)*2),directed=False)[1]; size=np.bincount(lab)
+        for i in np.where(size<14)[0]:
+            I=lab==i; nb=pr[I[pr[:,0]]!=I[pr[:,1]]]
+            if len(nb)>=3: m[I,c]=~m[I,c]
+    key=o['tri']*4+(m[:,0]*2+m[:,1])[:,None]; u,inv=np.unique(key,return_inverse=True); v=u//4
+    for x in o:
+        if isinstance(o[x],np.ndarray) and x not in('tri','rest','par') and len(o[x])==len(w): o[x]=o[x][v]
+    o['tri']=inv.reshape(-1,3); o['cloth']=(u//2%2).astype(float); o['skin']=(u%2).astype(float); return o
+def skull(o,n='Male_Adult_15',k=2): # the scalp that was cut away with this man's own cap: another man's, a hair smaller, so it only shows through where there was a hole
+    h=take(n,['head'],lambda d,t:~isCap(d,t)&(d['P'][t][:,:,1].mean(1)>1.60)&(d['P'][t][:,:,2].mean(1)<np.where(d['P'][t][:,:,1].mean(1)>1.69,.066,.012))&(np.abs(d['P'][t][:,:,0]).max(1)<.092)); slot(n,'head',k); c=np.array([0,1.70,.02]); h['P']=c+(h['P']-c)*[.975,.99,.98]; h['skin']=np.ones(len(h['P'])); h['uv']=place(h['uv'],k); return join([o,curl(h)])
 def flat(o,y=1.772): # hair pressed down by the cap
     v=o['P'][:,1]; o['P'][:,1]=np.where(v>y,y+(v-y)*.15,v); return o
 def head(n,k,sel=None,f=None,fx=None):
@@ -140,12 +174,25 @@ def raw(n,part,k,sel=None,box=None):
     from fbx_weld import weld
     o=weld(take(n,[part],sel)); return o
 def wrap(o,names,rest,par): o['names']=names; o['rest']=rest; o['par']=par; return o
-def bodyP(n,k,cloth,fx=None,extra=None):
+def marked(n,k,cloth,fx=None):
     slot(n,'body',k,fx=fx); o=take(n,['body']); c=skinOf(o,n,'body'); nm=o['names']; hj=np.array([('Hand' in b or 'Finger' in b or ('Forearm' in b and n!='Female_Adult_05') or b in('Neck','Head')) for b in nm]); h=(o['W']*hj[o['J']]).sum(1); sk=(c[:,0]-c[:,2]>38)&(c[:,0]>120)&(h>.5) if n!='Female_Adult_06' else (c[:,0]-c[:,2]>38)&(c[:,2]>85)&(h>.5)
     o['skin']=np.where(sk,1.,0.); o['cloth']=np.where(cloth(c,o)&~sk,1.,0.); t=lin(np.median(c[sk],0)) if sk.sum()>20 else [.45,.26,.18]; L=lin(c)@[.2126,.7152,.0722]; m=o['cloth']>0; lum=float(np.mean(L[m])) if m.any() else 1
-    o['uv']=place(o['uv'],k); o=curl(o); ps=[o]
-    if extra: e=extra(); e['skin']=np.zeros(len(e['P'])); e['cloth']=np.ones(len(e['P'])); ps.append(e)
-    return join(ps),dict(tone=[round(float(x),4) for x in t],lum=round(lum,4))
+    o['uv']=place(o['uv'],k); o['info']=dict(tone=[round(float(x),4) for x in t],lum=round(lum,4)); return o
+def bodyP(n,k,cloth,fx=None): o=marked(n,k,cloth,fx); i=o.pop('info'); return tidy(curl(o)),i
+def height(n): # how high on the body each texel of its picture lies
+    d=take(n,['body']); H=np.full((S,S),9.)
+    for t in d['tri']:
+        p=np.stack([d['uv'][t][:,0]*S,(1-d['uv'][t][:,1])*S],1); lo=np.maximum(0,np.floor(p.min(0)-2)).astype(int); hi=np.minimum(S,np.ceil(p.max(0)+2)).astype(int); M=np.array([p[1]-p[0],p[2]-p[0]]).T
+        if abs(np.linalg.det(M))<1e-9 or (hi<=lo).any(): continue
+        x,y=np.meshgrid(np.arange(lo[0],hi[0]),np.arange(lo[1],hi[1])); q=np.linalg.inv(M)@(np.stack([x+.5,y+.5],-1).reshape(-1,2)-p[0]).T; ok=(q.min(0)>-.25)&(q.sum(0)<1.25); Y=d['P'][t][:,1]; H[y.ravel()[ok],x.ravel()[ok]]=Y[0]+q[0,ok]*(Y[1]-Y[0])+q[1,ok]*(Y[2]-Y[0])
+    return H
+def linen(n,y=1.10): # one even white cloth, folds kept, for the shirt and for the skirt that is sewn to it; the folds fade out at the join
+    def f(im):
+        from scipy import ndimage as ni
+        a=np.asarray(im).astype(float).copy(); c=a[...,:3]; l=c.mean(2); m=(c.min(2)>95)&(c.max(2)-c.min(2)<46); w=m.astype(float); lo=ni.gaussian_filter(l*w,11)/(ni.gaussian_filter(w,11)+1e-3); k=np.clip(l/np.maximum(lo,40),.74,1.1); q=np.clip((np.abs(height(n)-y)-.012)/.09,0,1); k=1+(k-1)*q*q*(3-2*q); a[...,:3]=np.where(m[...,None],np.clip(k[...,None]*[216,214,209],0,240),c); return Image.fromarray(a.astype('uint8'))
+    return f
+def grey(im): # the jacket's own pink out of its cloth, so no thread of it shows beside a dyed one
+    a=np.asarray(im).astype(float).copy(); y,x=np.mgrid[0:S,0:S]/S; m=(a[...,0]>a[...,2]+8)&(y>.215)&(a[...,0]>70)&~((y>.51)&((x<.29)|(x>.71))); a[...,:3]=np.where(m[...,None],(a[...,:3]@[.2126,.7152,.0722])[...,None],a[...,:3]); return Image.fromarray(a.astype('uint8'))
 def headP(n,k,sel=None,scarf=None,ops=None):
     slot(n,'head',k); o=take(n,['head'],sel); c=skinOf(o,n,'head'); o['cloth']=np.where(scarf(c,o),1.,0.) if scarf else np.zeros(len(c)); o['skin']=1-o['cloth']
     mk=marks(n); cc=c[(np.abs(o['P'][:,0])>.012)&(np.abs(o['P'][:,0])<.055)&(o['P'][:,2]>.03)&(o['P'][:,1]>mk['y'][2]-.05)&(o['P'][:,1]<mk['y'][2]-.016)&(c[:,0]>c[:,2]+16)&(c[:,0]>60)]; t=lin(np.median(cc,0)); L=lin(c)@[.2126,.7152,.0722]; m=o['cloth']>0
@@ -170,15 +217,17 @@ def marks(n):
     E=np.array(E); eye=E[np.abs(E[:,0])>.015]; f=w[np.argmin(((o['P']-[0,eye[:,1].mean()-.03,.10])**2).sum(1))]; P=o['P'][w==f]; mid=P[(np.abs(P[:,0])<.012)&(P[:,2]>.02)]; chin=mid[mid[:,1]<eye[:,1].mean()-.08]; chin=chin if len(chin) else mid[np.argsort(mid[:,1])[:3]]; ch=chin[np.argmax(chin[:,2]-.6*np.abs(chin[:,1]-(eye[:,1].mean()-.115)))]; nose=mid[np.argmax(mid[:,2])]; r=dict(ex=float(np.abs(eye[:,0]).mean()),y=[float(ch[1]),float(nose[1]),float(eye[:,1].mean())],z=float(nose[2])); print(n,r); return r
 allc=lambda c,o:np.ones(len(c),bool); noc=lambda c,o:np.zeros(len(c),bool); top=lambda y,x=.9:(lambda c,o:(o['P'][:,1]>y))
 arms=lambda o:(o['W']*np.array([('Arm' in b or 'Forearm' in b or 'Clavicle' in b or 'Spine' in b) for b in o['names']])[o['J']]).sum(1)>.5
-def cap17(d,t): u=d['uv'][t].mean(1); v=1-u[:,1]; return ~(((v<.28)&(u[:,0]<.31)&(u[:,0]>.0))|((v<.28)&(u[:,0]>.665))|((v>.66)&(u[:,0]>.26))) 
+def cap17(d,t): u=d['uv'][t].mean(1); v=1-u[:,1]; return ~(((v<.28)&(u[:,0]<.31)&(u[:,0]>.0))|((v<.28)&(u[:,0]>.665))|((v>.66)&(u[:,0]>.26))|((v>.72)&(u[:,0]>.19)))
 cream=lambda c,o:(c.min(1)>95)
-shirt=lambda c,o:(c.max(1)>105)&(c[:,2]>=c[:,0]-8)
-polo=lambda c,o:(o['P'][:,1]>.93)&(c.max(1)-c.min(1)<45)
-BODY=[('robe',1)+bodyP('Male_Adult_21',0,cream,even,yoke),('kameez',1)+bodyP('Male_Adult_15',21,cream),('shirt',1)+bodyP('Male_Adult_08',22,shirt),('polo',1)+bodyP('Male_Adult_14',9,polo),
- ('abaya',0)+bodyP('Female_Adult_10',5,noc),('dress',0)+bodyP('Female_Adult_06',7,lambda c,o:o['P'][:,1]>.085),('cardigan',0)+bodyP('Female_Adult_09',11,noc),('jacket',0)+bodyP('Female_Adult_05',24,lambda c,o:(c[:,0]>85)&(c[:,0]>c[:,2]-6)&(o['P'][:,1]>.8))]
+shirt=lambda c,o:((c.max(1)>105)|((c.max(1)>60)&(o['P'][:,1]>1.42)))&(c[:,2]>=c[:,0]-8)
+polo=lambda c,o:(o['P'][:,1]>.93)&(c.max(1)-c.min(1)<45)&~((o['uv'][:,1]>.57)&(np.abs(o['uv'][:,0]-.5)>.2)) # the last part: the trousers' corner of the picture
+slot('Male_Adult_21','body',0,fx=linen('Male_Adult_21')); slot('Male_Adult_15','body',21,fx=linen('Male_Adult_15')); R0=robeP(); R0[1]['lum']=.67
+BODY=[('robe',1)+(tidy(R0[0]),R0[1]),('kameez',1)+(lambda o,i:(o,dict(i,lum=.67)))(*bodyP('Male_Adult_15',21,cream)),('shirt',1)+bodyP('Male_Adult_08',22,shirt),('polo',1)+bodyP('Male_Adult_14',9,polo),
+ ('abaya',0)+bodyP('Female_Adult_10',5,noc),('dress',0)+bodyP('Female_Adult_06',7,lambda c,o:o['P'][:,1]>.085),('cardigan',0)+bodyP('Female_Adult_09',11,noc),('jacket',0)+bodyP('Female_Adult_05',24,lambda c,o:(c[:,0]>85)&(c[:,0]>c[:,2]-6)&(o['P'][:,1]>.8),grey)]
 HEAD=[('bearded',1)+headP('Male_Adult_15',2,lambda d,t:~isCap(d,t)),('dark',1)+headP('Male_Adult_12',3),('young',1)+headP('Business_Male_05',4),('bald',1)+headP('Male_Adult_14',10),
  ('grey',1)+headP('Male_Adult_05',16),('goatee',1)+headP('Male_Adult_17',17,cap17),('stubble',1)+headP('Male_Adult_04',18),('tan',1)+headP('Male_Adult_07',19),('slim',1)+headP('Male_Adult_10',20),('old',1)+headP('Male_Adult_03',23),
  ('hood',0)+headP('Female_Adult_10',6),('scarf',0)+headP('Female_Adult_06',8,None,lambda c,o:(c.max(1)>150)&(c.max(1)-c.min(1)<26),(lambda d,t:d['P'][t].mean(1)[:,1]<1.45,)),('bun',0)+headP('Female_Adult_09',12,None,None,(None,)),('bob',0)+headP('Female_Adult_05',25,None,None,(None,))]
+HEAD=[(a,b,skull(o) if a=='goatee' else o,i) for a,b,o,i in HEAD]
 CAPS=[('kumma',1)+plain(kumma(15)),('mussar',1)+plain(mussar(14,(0,0,256,256)))]
 # ---- other faces for the two covered heads: the painted face of another avatar laid over the same features
 def faces(n,k,srcs,at):

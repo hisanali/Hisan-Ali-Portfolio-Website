@@ -55,12 +55,16 @@ export function atc(b, L, w, d) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * turn; b.geo('dark', new THREE.BoxGeometry(1.5, .8, .55), 0x2c3233, ring(a, 3.6, 33.2)); b.geo('neon', new THREE.BoxGeometry(.5, .3, .02), 0x3fae9a, ring(a, 3.32, 33.75)); }
   b.cyl('stone', x, 35.5, z, 5.75, 5.75, .45, 32, c); b.cyl('metal', x, 35.95, z, 5.4, 2, .5, 32, 0xb9bcbc); b.cyl('metal', x, 36.4, z, .15, .05, 6, 8, 0xc23a2a); b.cyl('metal', x + 1.4, 36.3, z, .5, .5, .9, 14, 0xe0e0dc); for (const [p, q, h] of [[-1.8, 1, 2.6], [2, -1.6, 3.2], [-1, -2, 1.9]]) { b.cyl('metal', x + p, 36.1, z + q, .035, .02, h, 6, 0xd8dadb); b.box('metal', x + p - .5, x + p + .5, 36.1 + h * .7, 36.13 + h * .7, z + q - .015, z + q + .015, 0xd8dadb); } b.cyl('neon', x, 42.4, z, .2, .2, .3, 8, 0xff3a2a);
 }
-export function parasol(b, x, z, c) {
-  const y = height(x, z), r = rng(Math.abs(x * 97 + z * 31) | 0), t = r.r(-.5, .5), P = place(x, y, z, t); b.at(P); b.cyl('wood', 0, -.1, 0, .032, .03, 2.62, 10, 0xb98f5c); b.cyl('metal', 0, 1.22, 0, .042, .042, .1, 10, 0xb9bcbd); b.cyl('metal', 0, 1.72, 0, .05, .05, .07, 10, 0xb9bcbd); b.cyl('wood', 0, 2.52, 0, .03, .008, .13, 8, 0xb98f5c);
-  const N = 8, R = 1.42, e = i => i / N * 6.28319 + .2, V = (i, q, h) => [Math.sin(e(i)) * q, h, Math.cos(e(i)) * q], hi = 2.5, mid = 2.33, lo = 1.98, white = 0xf1eadb;
+/** eight cloth panels sagging between their ribs, a short skirt, and the struts that hold them up */
+export function canopy(b, c, white = 0xf1eadb, R = 1.42) {
+  const N = 8, e = i => i / N * 6.28319 + .2, V = (i, q, h) => [Math.sin(e(i)) * q, h, Math.cos(e(i)) * q], hi = 2.5, mid = 2.33, lo = 1.98;
   for (let i = 0; i < N; i++) { const k = i & 1 ? white : c, u = shade(k, .82), a = V(i, R, lo), f = V(i + 1, R, lo), am = V(i, R * .55, mid), fm = V(i + 1, R * .55, mid), o = [0, hi, 0], vd = (i + .5); const dip = V(vd, R * .93, lo - .02);
     b.quad('fabric', am, fm, o, o, k); b.quad('fabric', a, dip, [(am[0] + fm[0]) / 2, mid, (am[2] + fm[2]) / 2], am, k); b.quad('fabric', dip, f, fm, [(am[0] + fm[0]) / 2, mid, (am[2] + fm[2]) / 2], k); for (const [p, q] of [[a, dip], [dip, f]]) b.quad('fabric', [p[0] * 1.005, p[1] - .13, p[2] * 1.005], [q[0] * 1.005, q[1] - .13, q[2] * 1.005], q, p, u); // cloth sags between the ribs and ends in a short skirt
     bar(b, 'metal~', [0, hi - .03, 0], [a[0], a[1] - .015, a[2]], .014, 0xd9d6cc); bar(b, 'metal~', [0, 1.76, 0], [am[0] * .9, mid - .04, am[2] * .9], .012, 0xd9d6cc); }
+}
+export function parasol(b, x, z, c) {
+  const y = height(x, z), r = rng(Math.abs(x * 97 + z * 31) | 0), t = r.r(-.5, .5), P = place(x, y, z, t); b.at(P); b.cyl('wood', 0, -.1, 0, .032, .03, 2.62, 10, 0xb98f5c); b.cyl('metal', 0, 1.22, 0, .042, .042, .1, 10, 0xb9bcbd); b.cyl('metal', 0, 1.72, 0, .05, .05, .07, 10, 0xb9bcbd); b.cyl('wood', 0, 2.52, 0, .03, .008, .13, 8, 0xb98f5c);
+  const white = 0xf1eadb; canopy(b, c, white);
   for (const s of [-.82, .82]) { const O = place(s, .05, .1, r.r(-.12, .12)), W = P.clone().multiply(O); b.at(W); const wd = 0xc9a876, up = r.r(.42, .62), Zb = .42, bz = v => Zb + v * Math.cos(up), by = v => .34 + v * Math.sin(up), back = .82;
     for (const q of [-.33, .29]) { b.box('wood', q, q + .045, .27, .33, -1.12, .62, wd); for (const z of [-1.0, .5]) b.box('wood', q, q + .045, -.06, .28, z, z + .06, wd, 'b'); bar(b, 'wood', [q + .02, by(0), bz(0)], [q + .02, by(back), bz(back)], .04, wd); bar(b, 'wood', [q + .02, .3, .62], [q + .02, by(back * .66), bz(back * .66)], .03, wd); }
     for (let i = 0; i < 13; i++) b.box('wood', -.32, .32, .33, .35, -1.1 + i * .118, -1.02 + i * .118, wd, 'b'); const cloth = r() < .7 ? c : white, S = (v, o) => v < 0 ? [.37 + o, v] : [by(v) + .03 + o, bz(v)];

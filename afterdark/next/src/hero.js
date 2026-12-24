@@ -35,12 +35,12 @@ function buffer(d) {
   let o = 0; d.groups.forEach((c, i) => { g.addGroup(o, c, i); o += c; }); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.6); return g;
 }
 /** Curved point-normal triangles: four for every one, made on the device, so a rounder body costs no download. */
-export function refine(d) {
+export function refine(d, part) {
   const n = d.pos.length / 3, key = new Map(), wn = new Float32Array(n * 3), id = new Int32Array(n), sum = [];
   for (let i = 0; i < n; i++) { const k = `${Math.round(d.pos[i * 3] * 2e4)},${Math.round(d.pos[i * 3 + 1] * 2e4)},${Math.round(d.pos[i * 3 + 2] * 2e4)}`; let j = key.get(k); if (j === undefined) { j = sum.length; key.set(k, j); sum.push([0, 0, 0]); } id[i] = j; for (let c = 0; c < 3; c++) sum[j][c] += d.nor[i * 3 + c]; }
   for (let i = 0; i < n; i++) { const s = sum[id[i]], l = Math.hypot(...s) || 1; for (let c = 0; c < 3; c++) wn[i * 3 + c] = s[c] / l; }
   const pos = Array.from(d.pos), nor = Array.from(d.nor), uv = Array.from(d.uv), si = Array.from(d.si), sw = Array.from(d.sw), kind = Array.from(d.kind), out = [], mids = new Map(); let count = n;
-  const curved = d.groups[0] + d.groups[1], groups = [d.groups[0] * 4, d.groups[1] * 4, d.groups[2]];
+  const curved = part ? d.groups[0] : d.groups[0] + d.groups[1], groups = part ? null : [d.groups[0] * 4, d.groups[1] * 4, d.groups[2]];
   const mid = (a, b) => {
     if (a > b) [a, b] = [b, a]; const k = a * 65536 + b, was = mids.get(k); if (was !== undefined) return was;
     let da = 0, db = 0; const e = [0, 1, 2].map(c => d.pos[b * 3 + c] - d.pos[a * 3 + c]); for (let c = 0; c < 3; c++) { da += e[c] * wn[a * 3 + c]; db -= e[c] * wn[b * 3 + c]; }
@@ -53,9 +53,20 @@ export function refine(d) {
     for (let c = 0; c < 4; c++) { si.push(t[c] ? +t[c][0] : 0); sw.push(r[c] || 0); }
     mids.set(k, count); return count++;
   };
-  for (let i = 0; i < curved; i += 3) { const a = d.ix[i], b = d.ix[i + 1], c = d.ix[i + 2], x = mid(a, b), y = mid(b, c), z = mid(c, a); out.push(a, x, z, x, b, y, z, y, c, x, y, z); }
-  for (let i = curved; i < d.ix.length; i++) out.push(d.ix[i]);
-  return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), si: new Uint8Array(si), sw: new Uint8Array(sw), kind: new Float32Array(kind), ix: new Uint32Array(out), groups };
+  for (let i = 0; i < curved; i += 3) { const a = d.ix[i], b = d.ix[i + 1], c = d.ix[i + 2], on = (p, q) => !part || part[p] && part[q], x = on(a, b) ? mid(a, b) : -1, y = on(b, c) ? mid(b, c) : -1, z = on(c, a) ? mid(c, a) : -1; // an edge is halved on both of its sides or on neither, so no crack opens beside the finer part
+    if (x >= 0 && y >= 0 && z >= 0) out.push(a, x, z, x, b, y, z, y, c, x, y, z); else if (x >= 0) out.push(a, x, c, x, b, c); else if (y >= 0) out.push(b, y, a, y, c, a); else if (z >= 0) out.push(c, z, b, z, a, b); else out.push(a, b, c); }
+  const front = out.length; for (let i = curved; i < d.ix.length; i++) out.push(d.ix[i]);
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), si: new Uint8Array(si), sw: new Uint8Array(sw), kind: new Float32Array(kind), ix: new Uint32Array(out), groups: groups || [front, d.groups[1], d.groups[2]] };
+}
+
+/** Round off the cornered tips and joints of the fingers: smooth, then swell back by as much, so nothing gets thinner. */
+function supple(d, F) {
+  const n = d.kind.length, end = d.groups[0], key = new Map(), id = new Int32Array(n), P = [], w = []; for (let i = 0; i < n; i++) { const k = `${Math.round(d.pos[i * 3] * 2e4)},${Math.round(d.pos[i * 3 + 1] * 2e4)},${Math.round(d.pos[i * 3 + 2] * 2e4)}`; let j = key.get(k); if (j === undefined) { j = P.length; key.set(k, j); P.push([d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]]); let q = 0; for (let c = 0; c < 4; c++) q += F[d.si[i * 4 + c]] * d.sw[i * 4 + c]; w.push(Math.max(0, Math.min(1, (q - 130) / 100))); } id[i] = j; }
+  const N = P.map(() => null), T = []; for (let i = 0; i < end; i += 3) { const t = [id[d.ix[i]], id[d.ix[i + 1]], id[d.ix[i + 2]]]; if (!(w[t[0]] || w[t[1]] || w[t[2]])) continue; T.push(t); for (let c = 0; c < 3; c++) { const a = t[c], b = t[(c + 1) % 3]; if (a !== b) { (N[a] ||= new Set()).add(b); (N[b] ||= new Set()).add(a); } } }
+  for (const l of [.5, -.52, .5, -.52, .5, -.52]) { const M = P.map((p, i) => { if (!w[i] || !N[i]) return p; const m = [0, 0, 0]; for (const j of N[i]) for (let c = 0; c < 3; c++) m[c] += P[j][c]; return p.map((x, c) => x + l * w[i] * (m[c] / N[i].size - x)); }); for (let i = 0; i < P.length; i++) P[i] = M[i]; }
+  const G = P.map(() => [0, 0, 0]); for (const [a, b, c] of T) { const e = P[b].map((x, i) => x - P[a][i]), f = P[c].map((x, i) => x - P[a][i]), q = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; for (const v of [a, b, c]) for (let i = 0; i < 3; i++) G[v][i] += q[i]; }
+  for (let i = 0; i < n; i++) { const j = id[i], k = w[j]; if (!k || !N[j]) continue; const l = Math.hypot(...G[j]) || 1, m = [0, 1, 2].map(c => d.nor[i * 3 + c] * (1 - k) + G[j][c] / l * k), h = Math.hypot(...m) || 1; for (let c = 0; c < 3; c++) { d.pos[i * 3 + c] = P[j][c]; d.nor[i * 3 + c] = m[c] / h; } }
+  return d;
 }
 
 const LIT = `
@@ -100,7 +111,8 @@ export class Hero {
   wear(top, leg) { const c = new THREE.Color(); for (const [u, v, r] of [[WEAR.top, top, .50], [WEAR.leg, leg, .035]]) { if (v) { c.set(v); u.value.set(c.r, c.g, c.b, r); } else u.value.w = 0; } }
   async folds() { const [b, h] = await Promise.all([texture('body-n-1024.webp'), texture('head-n-1024.webp')]); this.normals(b, h); }
   normals(b, h) { this.mats[0].normalMap = b; this.mats[1].normalMap = h; this.mats[0].normalScale.set(1, 1); this.mats[1].normalScale.set(.9, .9); this.mats.forEach(m => { m.needsUpdate = true; }); }
-  round() { const g = buffer(refine(this.data)), old = this.mesh.geometry; this.mesh.geometry = g; old.dispose(); this.fine = true; }
+  round() { const once = refine(this.data), F = this.rig.bones.map(n => /Finger/.test(n) ? 1 : 0), n = once.kind.length, part = new Uint8Array(n); // fingers are seen from very close on a wheel or a cup: round them twice
+    for (let i = 0; i < n; i++) { let w = 0; for (let c = 0; c < 4; c++) w += F[once.si[i * 4 + c]] * once.sw[i * 4 + c]; part[i] = w > 90 ? 1 : 0; } const g = buffer(supple(refine(once, part), F)), old = this.mesh.geometry; this.mesh.geometry = g; old.dispose(); this.fine = true; }
   async sharp(aniso) {
     const [b, h] = await Promise.all([texture('body-2048.webp', 1, aniso), texture('head-2048.webp', 1, aniso)]); [this.mats[0].map, b].forEach((t, i) => i || t.dispose()); this.mats[1].map.dispose(); this.mats[0].map = b; this.mats[1].map = h;
     const [bn, hn] = await Promise.all([texture('body-n-2048.webp', 0, aniso), texture('head-n-2048.webp', 0, aniso)]); this.mats[0].normalMap?.dispose(); this.mats[1].normalMap?.dispose(); this.normals(bn, hn); this.crisp = true;
