@@ -142,8 +142,8 @@ export class Python {
       tag: 'python', uniforms: { uScale: { value: this.textures.shade }, uWet: wetSkin, uSunk: this.steady = { value: 0 }, ...wounds, ...moult }, vertexHead: 'uniform float uSunk; attribute float aTouch; varying float vTouch;', fragmentHead: `varying float vTouch; uniform float uWet; uniform sampler2D uScale;\n${skinCode}\n${moultHead}\n${woundHead}`,
       // Below the surface the body looks bent and unsteady, as things in moving water do.
       vertex: `vTouch = aTouch; { float d = max(0., ${WATER} - transformed.y); transformed.xz += vec2(sin(uTime * 2.9 + transformed.z * 4.3 + transformed.x * 1.7), cos(uTime * 2.4 + transformed.x * 4.7)) * min(d, .7) * .10 * (1. - uSunk); }`,
-      color: 'diffuseColor.rgb = jMoult(jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv), vNormalMapUv.y * .62, vNormalMapUv, texture2D(uScale, vNormalMapUv)); diffuseColor.rgb = jWounds(diffuseColor.rgb, vNormalMapUv.x, vNormalMapUv.y * .62) * (1. - .82 * vTouch * vTouch);', normal: '#include <normal_fragment_maps>\nif (wUp != 0.) normal = wBump(normal, wUp);',
-      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet) * (1. - .22 * uMoult.z); roughnessFactor = mix(roughnessFactor, .78, mOld); roughnessFactor = mix(roughnessFactor, .9, vTouch); roughnessFactor = mix(roughnessFactor, .16, wGloss * .8);' });
+      color: 'diffuseColor.rgb = jMoult(jSkin(abs(vNormalMapUv.x - 2.5) / 2.5, vNormalMapUv.y * .62, vNormalMapUv), vNormalMapUv.y * .62, vNormalMapUv, texture2D(uScale, vNormalMapUv)); diffuseColor.rgb = jWounds(diffuseColor.rgb, vNormalMapUv) * (1. - .82 * vTouch * vTouch);', normal: '#include <normal_fragment_maps>\nif (wFlat > 0.) normal = normalize(mix(normal, nonPerturbedNormal, wFlat)); if (wUp != 0. && wEdge < .5) normal = wBump(normal, wUp);',
+      rough: 'roughnessFactor = mix(.62, .33, smoothstep(.2, .9, texture2D(uScale, vNormalMapUv).r)) * (1. - .5 * uWet) * (1. - .22 * uMoult.z); roughnessFactor = mix(roughnessFactor, .78, mOld); roughnessFactor = mix(roughnessFactor, .9, vTouch); roughnessFactor = mix(roughnessFactor, .19, wGloss * .85); if (wEdge > .5) roughnessFactor = .9;' });
     this.mesh = new THREE.Mesh(g, this.material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     // Soft contact shadow pressed into the leaf litter under the body.
     const s = new THREE.BufferGeometry(), si = []; s.setAttribute('position', dyn((N + 1) * 5, 3)); s.setAttribute('color', dyn((N + 1) * 5, 4));
@@ -517,7 +517,7 @@ export class Python {
       const w = join(S[i]); if (w > 0 && this.dead) { const a = this.dead * .5 * w, C = Math.cos(a), Z = Math.sin(a), x = sx, y = sy, z = sz; sx = x * C - ux * Z; sy = y * C - uy * Z; sz = z * C - uz * Z; ux = ux * C + x * Z; uy = uy * C + y * Z; uz = uz * C + z * Z; } // the neck rolls with the head
       const ia = Math.max(0, i - 1), ib = Math.min(N, i + 1), taper = clamp((wide[ib] - wide[ia]) / (S[ib] - S[ia] || 1), -.7, .7), fit = hl * (S[i] < .05 * hl ? .97 : .997); // tucked just inside the head where they overlap
       const a2 = Math.max(0, i - 4) * 3, b2 = Math.min(N, i + 4) * 3, bend = wrap(Math.atan2(c[a2 + 2] - c[i * 3 + 2], c[a2] - c[i * 3]) - Math.atan2(c[i * 3 + 2] - c[b2 + 2], c[i * 3] - c[b2])) || 0;
-      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) * (1 - on) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath, x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
+      const flex = i > 4 && i < N - 4 ? clamp(bend * .16, -.09, .09) * (1 - on) : 0, breath = 1 + (.012 + .014 * still) * Math.sin(this.time * 1.5) * smooth(1, 3, S[i]) * smooth(11, 5, S[i]) + .013 * (1 - still) * Math.sin(S[i] * 2.6 + this.odometer * 1.4) * smooth(1.4, 3, S[i]), R = r[i] * breath * this.squeeze(S[i]), x = c[i * 3], yy = c[i * 3 + 1], z = c[i * 3 + 2], v = S[i] / .62;
       const floor = t.height(x, z);
       for (let k = 0; k < row; k++) {
         const q = sec[k], at = (i * row + k), swell = 1 + flex * q.x; let px = q.x * R * swell, py = q.y * R, nx = q.nx, ny = q.ny;
@@ -535,6 +535,9 @@ export class Python {
     for (const k of ['position', 'normal', 'uv', 'aTouch']) g.attributes[k].needsUpdate = true;
     this.shade.geometry.attributes.position.needsUpdate = this.shade.geometry.attributes.color.needsUpdate = true;
   }
+
+  // Under the jaws the body gives, and swells a little on either side of them.
+  squeeze(s) { const h = this.held; if (!h || !(h.k > 0)) return 1; const d = Math.abs(s - h.s); return d > 1.1 ? 1 : 1 + h.k * (.055 * smooth(.35, .62, d) * smooth(1.1, .7, d) - .085 * smooth(.45, .12, d)); }
 
   // On a tree the head points along the line it is climbing, its back away from the bark; resting, it looks about.
   poseTree(dt, w) {

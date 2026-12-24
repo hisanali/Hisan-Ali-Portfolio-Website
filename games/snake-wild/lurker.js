@@ -94,10 +94,14 @@ export class Lurker {
       c.grip = at < 0 ? null : { s: p.s[at], room: 1.2 }; if (gap < 1.6) c.speed = Math.min(c.speed, 1 + gap * 5);
       if (!over && this.touch(.16)) this.seize(p.s[at] < p.length * .45 ? 45 : 25, false); else if (this.t > .78 || poolDistance(h.x, h.z) > .5) { this.sound.snap(head.x, head.z, .7); this.calm(over ? 'end' : 'missed', 8); }
     } else if (this.state === 'hold') { // teeth in, it shakes; whatever it holds goes with it
-      const w = this.hurt, at = this.loop(w.s), k = this.t; c.speed = damp(c.speed, 0, 9, dt); c.turn = damp(c.turn, 0, 6, dt); c.shake = smooth(.08, .25, k) * smooth(1.15, .8, k) * .8; look = this.held; gape = 2 * Math.asin(Math.min(.95, .80 * p.r[at] / this.far)) / .78; goal = c.level[0]; p.speed *= Math.exp(-6 * dt); if (k > 1.15) this.go('release');
-      if (!this.ashore && (this.wisp = (this.wisp || 0) - dt) < 0) { this.wisp = .11; this.blood.puff(p.c[at * 3] + (Math.random() - .5) * .5, p.c[at * 3 + 1] + (Math.random() - .3) * .4, p.c[at * 3 + 2] + (Math.random() - .5) * .5, .2 + Math.random() * .2, .6, 7, (Math.random() - .5) * .9, .05, (Math.random() - .5) * .9); }
+      const w = this.hurt, at = this.loop(w.s), k = this.t; c.speed = damp(c.speed, 0, 9, dt); c.turn = damp(c.turn, 0, 6, dt); c.shake = smooth(.08, .25, k) * smooth(1.15, .8, k) * .9; look = this.held; gape = 2 * Math.asin(Math.min(.95, .80 * p.r[at] / this.far)) / .78; goal = c.level[0]; p.speed *= Math.exp(-6 * dt); if (k > 1.15) this.go('release');
+      // Each jerk is felt: water thrown up or stirred, blood driven out to that side, and the snake gaping back at it.
+      if (!p.dart) p.mouthTo = k > .08 ? .62 + .2 * Math.sin(k * 19) : 0; const swing = Math.sign(Math.cos(c.t * 24)); if (c.shake > .2 && swing !== this.swing) {
+        this.swing = swing; const x = p.c[at * 3], y = p.c[at * 3 + 1], z = p.c[at * 3 + 2], a = c.yaws[0], dx = -Math.sin(a) * swing, dz = Math.cos(a) * swing, W = this.world; this.blood.jerk(x, y, z, dx, dz, p.r[at]); this.sound.thrash(x, z, !this.ashore);
+        if (!this.ashore) { if (y > WATER - 1.1) { W.water.splash(x + dx * .5, z + dz * .5, y > WATER - .6 ? 1.05 : .5, Math.atan2(dz, dx)); W.water.pond.poke(x + dx * .7, z + dz * .7, 1, .06, .8); } else W.water.pond.poke(x, z, .8, .03, .1); this.fizz(x, y, z, 5); }
+      }
     } else if (this.state === 'release') { // the jaws open first, then it backs away
-      gape = this.t < .5 ? 1.1 : lerp(1.1, 0, smooth(.5, 1.3, this.t)); look = this.held; c.shake = 0; let room = 1; for (const i of [6, 9, 12]) { const q = c.p[i]; room = Math.min(room, smooth(-.02, .5, this.body(q.x - Math.cos(c.yaw) * .5, q.z - Math.sin(c.yaw) * .5, q.y, .8) - c.w[i])); } c.speed = damp(c.speed, this.t > .15 ? -1.5 * room : 0, 6, dt); // not into coils lying behind it
+      gape = this.t < .5 ? 1.1 : lerp(1.1, 0, smooth(.5, 1.3, this.t)); look = this.held; c.shake = 0; if (!p.dart) p.mouthTo = this.t < .55 ? .4 : 0; let room = 1; for (const i of [6, 9, 12]) { const q = c.p[i]; room = Math.min(room, smooth(-.02, .5, this.body(q.x - Math.cos(c.yaw) * .5, q.z - Math.sin(c.yaw) * .5, q.y, .8) - c.w[i])); } c.speed = damp(c.speed, this.t > .15 ? -1.5 * room : 0, 6, dt); // not into coils lying behind it
       c.turn = damp(c.turn, 0, 6, dt); goal = c.level[0]; if (this.ashore) c.stand = 1;
       if (this.t > 1.5) { this.cool = COOL; this.aware = 0; if (this.ashore) { this.cool = 7; this.go('leave'); } else { this.side = Math.random() < .5 ? 1 : -1; this.go('sink', 11); this.x = POOL.x * 2 - h.x; this.z = POOL.z * 2 - h.z; this.hop = 9; this.t = .2; } }
     }
@@ -119,8 +123,10 @@ export class Lurker {
   seize(cost, ashore) {
     const p = this.world.python, c = this.croc, at = this.prey, k = at * 3, a = c.yaws[0], tx = p.c[k - 3] - p.c[k + 3], tz = p.c[k - 1] - p.c[k + 5]; this.ashore = ashore; this.held = c.look;
     // The body's own right-hand side is (-tz, tx) with its tangent toward the head; the scales run round from there.
-    const side = Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1; this.hurt = this.blood.open(p.s[at], side, p.r[at], 1); this.hurt.film = .25; p.held = { s: p.s[at], x: 0, z: 0, low: p.y[at] - .02, y: p.y[at], k: 0 }; c.grip = { s: p.s[at], room: 1.2 }; c.gore.value = 1; this.blood.burst(p.c[k], p.c[k + 1], p.c[k + 2], p.r[at]); this.go('hold'); this.bite(cost);
+    const side = Math.sign(Math.cos(a) * tz - Math.sin(a) * tx) || 1; this.hurt = this.blood.open(p.s[at], side, p.r[at], 1); this.hurt.film = .25; p.held = { s: p.s[at], x: 0, z: 0, low: p.y[at] - .02, y: p.y[at], k: 0 }; c.grip = { s: p.s[at], room: 1.2 }; c.gore.value = 1; this.blood.burst(p.c[k], p.c[k + 1], p.c[k + 2], p.r[at]); this.swing = 0;
+    if (!ashore) { this.fizz(p.c[k], p.c[k + 1], p.c[k + 2], 16); if (p.c[k + 1] > WATER - 1.2) this.world.water.splash(p.c[k], p.c[k + 2], 1.25, a); } this.sound.crunch(p.c[k], p.c[k + 2], !ashore); this.go('hold'); this.bite(cost);
   }
+  fizz(x, y, z, n) { for (let i = 0; i < n; i++) this.world.pool.bubble(x + (Math.random() - .5) * .9, Math.min(WATER - .1, y + (Math.random() - .3) * .5), z + (Math.random() - .5) * .9, .012 + Math.random() ** 2 * .06); }
   // Teeth and body stay together: the shaking moves the body, and the body's weight moves the crocodile.
   clasp(dt) {
     const p = this.world.python, c = this.croc, held = p.held;
