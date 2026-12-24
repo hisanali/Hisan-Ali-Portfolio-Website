@@ -30,7 +30,7 @@ export class Build {
   /** a face looking towards -z */
   face(m, x0, x1, y0, y1, z, col, uv) { this.quad(m, [x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], col, uv); }
   /** a window looking towards -z with a room behind it. type: 0 dark, 1 lit home, 2 shop, 3 hall */
-  pane(x0, x1, y0, y1, z, type, n) { const c = paneUV(x1 - x0, y1 - y0); this.face('pane', x0, x1, y0, y1, z, paneCol(type, n), [c(1, 0), c(0, 0), c(0, 1), c(1, 1)]); }
+  pane(x0, x1, y0, y1, z, type, n, sells) { const c = paneUV(x1 - x0, y1 - y0); this.face('pane', x0, x1, y0, y1, z, paneCol(type, n, sells), [c(1, 0), c(0, 0), c(0, 1), c(1, 1)]); }
   geo(m, g, col = 0xffffff, mat) {
     if (mat) g.applyMatrix4(mat); if (this.M) g.applyMatrix4(this.M); const B = this.bin(m), k = B.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; C0.set(col);
     for (let i = 0; i < P.count; i++) { B.p.push(P.getX(i), P.getY(i), P.getZ(i)); B.n.push(N.getX(i), N.getY(i), N.getZ(i)); B.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); B.c.push(C0.r, C0.g, C0.b); } if (g.index) for (const i of g.index.array) B.i.push(k + i); else for (let i = 0; i < P.count; i++) B.i.push(k + i);
