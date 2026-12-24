@@ -308,11 +308,12 @@ export class Post {
       void main(){ vec3 c=vec3(0.0); c+=texture2D(t,vUv+vec2(-2,0)*px).rgb+texture2D(t,vUv+vec2(2,0)*px).rgb+texture2D(t,vUv+vec2(0,2)*px).rgb+texture2D(t,vUv+vec2(0,-2)*px).rgb;
       c+=2.0*(texture2D(t,vUv+vec2(-1,1)*px).rgb+texture2D(t,vUv+vec2(1,1)*px).rgb+texture2D(t,vUv+vec2(1,-1)*px).rgb+texture2D(t,vUv+vec2(-1,-1)*px).rgb); gl_FragColor=vec4(c/12.0*g,1.0); }`,
       { t: { value: null }, px: { value: new THREE.Vector2() }, g: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true });
-    this.fin = mk(`varying vec2 vUv; uniform sampler2D t, b; uniform float time, bloom, fade, asp;
+    this.fin = mk(`varying vec2 vUv; uniform sampler2D t, b; uniform float time, bloom, fade, asp, crisp; uniform vec2 px; float lu(vec2 o){ float l=dot(texture2D(t,vUv+o*px).rgb,vec3(0.2126,0.7152,0.0722)); return l/(0.35+l); }
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
       void main(){ vec2 c=vUv-0.5; float r2=dot(c*vec2(asp,1.0),c*vec2(asp,1.0));
         vec3 col=texture2D(t,vUv).rgb; if(bloom>0.0){ vec2 ca=c*r2*0.0016; col.r=texture2D(t,vUv+ca).r; col.b=texture2D(t,vUv-ca).b; }
+        if(crisp>0.0){ float m=lu(vec2(0.0)), a=lu(vec2(1,0)), e=lu(vec2(-1,0)), f=lu(vec2(0,1)), g=lu(vec2(0,-1)); float lo=min(m,min(min(a,e),min(f,g))), hi=max(m,max(max(a,e),max(f,g))); float s=clamp(m+(m-(a+e+f+g)*0.25)*crisp, lo, hi); col*=clamp((s*(1.0-m)+0.004)/(m*(1.0-s)+0.004),0.6,1.6); }
         col = max(col,0.0) + texture2D(b,vUv).rgb*bloom;
         col *= 1.72*(1.0-0.40*smoothstep(0.10,1.0,r2));
         col = aces(col);
@@ -323,13 +324,13 @@ export class Post {
         col = pow(max(col,0.0),vec3(1.0/2.2));
         col += (h(vUv*vec2(1613.0,911.0)+fract(time)*7.0)-0.5)*0.022;
         gl_FragColor=vec4(col*fade,1.0); }`,
-      { t: { value: null }, b: { value: null }, time: U.uTime, bloom: { value: 0.55 }, fade: { value: 1 }, asp: { value: 1 } });
+      { t: { value: null }, b: { value: null }, time: U.uTime, bloom: { value: 0.55 }, fade: { value: 1 }, asp: { value: 1 }, crisp: { value: 0 }, px: { value: new THREE.Vector2(1, 1) } });
     this.lv = [];
   }
   size(w, h, samples, bloom) {
     this.rt?.dispose(); this.lv.forEach(x => x.dispose()); this.lv = [];
     this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
-    this.fin.uniforms.asp.value = w / h; this.fin.uniforms.bloom.value = bloom ? 0.24 : 0;
+    this.fin.uniforms.asp.value = w / h; this.fin.uniforms.px.value.set(1 / w, 1 / h); this.fin.uniforms.bloom.value = bloom ? 0.24 : 0;
     if (bloom) for (let i = 0; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); this.lv.push(new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false })); }
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }

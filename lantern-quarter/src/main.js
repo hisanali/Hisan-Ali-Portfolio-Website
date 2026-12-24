@@ -27,8 +27,10 @@ const TIERS = {
   medium: { pr: 1.25, msaa: 2, mirror: 0.34, pool: 0.4, shadow: 2560, walkers: 24, bloom: true },
   high: { pr: 1.75, msaa: 4, mirror: 0.5, pool: 0.5, shadow: 3072, walkers: 38, bloom: true },
 };
+const PHONE = matchMedia('(pointer:coarse)').matches, FINEST = PHONE ? 1.6 : 1, FRESH = PHONE ? 1.3 : 1; // a phone packs three dots into every point: it starts at 1.6 of them and climbs to 2 while the frames keep time
+if (PHONE) { TIERS.low.pr = 1.25; TIERS.medium.pr = 1.75; TIERS.high.pr = 2.25; }
 const saved = P.get('q') || store.get('lq.quality') || 'auto';
-let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : matchMedia('(pointer:coarse)').matches ? 'low' : 'medium', dyn = 1;
+let choice = TIERS[saved] ? saved : 'auto', tier = choice !== 'auto' ? choice : PHONE ? 'low' : 'medium', dyn = choice === 'auto' ? FRESH : 1;
 
 let renderer;
 function fail(msg) { $('load').hidden = true; $('fatal').hidden = false; $('fatal-msg').textContent = msg; }
@@ -53,7 +55,7 @@ function applyTier() {
   const t = TIERS[tier]; const w = innerWidth, h = innerHeight, pr = Math.max(0.5, Math.min(devicePixelRatio || 1, t.pr) * dyn);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
   camera.aspect = w / h; camera.fov = w < h ? 60 : 47; camera.updateProjectionMatrix();
-  post.size(W, H, t.msaa, t.bloom); if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0; pool.size(W * t.pool, H * t.pool); // on the lowest tier the water still holds the sky, the boats and their lanterns
+  post.size(W, H, t.msaa, t.bloom); post.fin.uniforms.crisp.value = Math.min(1, Math.max(0, (devicePixelRatio || 1) / pr - 1)) * 0.9; /* where the picture is stretched to fill the screen, its edges are drawn a little firmer */ if (t.mirror) mirror.size(W * t.mirror, H * t.mirror); U.uReflOn.value = t.mirror ? 1 : 0; pool.size(W * t.pool, H * t.pool); // on the lowest tier the water still holds the sky, the boats and their lanterns
   for (const m of city.statics) if (m.name !== 'sett') t.mirror ? m.layers.enable(2) : m.layers.disable(2);
   if (key.shadow.mapSize.x !== t.shadow) { key.shadow.mapSize.set(t.shadow, t.shadow); key.shadow.map?.dispose(); key.shadow.map = null; } crowd?.setCount(t.walkers); $('q').value = choice;
 }
@@ -123,7 +125,7 @@ input.on.pause = () => { if (g.mode === 'play') pause(true); else if (g.mode ===
 input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.3, 1.5, 5.2); };
 $('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
 $('d-stay').onclick = () => { play(); if (!input.touch) lock(); };
-$('q').onchange = e => { choice = e.target.value; store.set('lq.quality', choice); if (choice !== 'auto') tier = choice; dyn = 1; applyTier(); };
+$('q').onchange = e => { choice = e.target.value; store.set('lq.quality', choice); if (choice !== 'auto') tier = choice; else if (PHONE) tier = 'low'; dyn = choice === 'auto' ? FRESH : 1; roof = 9; applyTier(); };
 $('sens').value = input.sens; $('sens').oninput = e => { input.sens = +e.target.value; store.set('lq.sens', input.sens); };
 $('snd').checked = sound.on; $('snd').onchange = e => sound.set(e.target.checked);
 addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
@@ -140,7 +142,7 @@ function movePlayer(dt) {
   if (!on) for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); resolve(pl.pos, 0.30, true); }
   const v = on ? on.v : Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = on ? on.tr : 0;
   const face = on ? null : lead ? lead.yaw : g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
-  const h = on?.y ?? heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; pl.y = damp(pl.y, h, 16, dt); pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
+  const h = on?.y ?? heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; { const y = damp(pl.y, h, 16, dt), m = on ? 2.6 * dt : 1e9; pl.y += clamp(y - pl.y, -m, m); } /* over the boat's side in a step, not a drop */ pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
   hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
   hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, !!on || onBoards(pl.pos.x, pl.pos.z));
   G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = (0.55 - 0.25 * doors.k) * (1 - 0.6 * doors.hand.k); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28); return { v, mag, x: m.x };
@@ -186,12 +188,12 @@ const drift = new V3(); let doors, ferry, tight = 0, beaconGlow, mirrorHide = []
 function makeBeaconGlow() { beaconGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.z+=2.0; v.xy+=position.xy*8.0; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 q; uniform float k,uTime; void main(){ float r=length(q); if(r>1.0||k<=0.0) discard; float a=atan(q.y,q.x); float ray=0.75+0.25*sin(a*9.0+uTime*0.3)*sin(a*5.0-uTime*0.2); gl_FragColor=vec4(vec3(1.0,0.66,0.34)*pow(1.0-r,3.0)*ray*0.9*k,1.0); }' })); beaconGlow.position.copy(city.beacon.position); beaconGlow.frustumCulled = false; scene.add(beaconGlow); }
 
 // ---------------------------------------------------------------- loop
-let last = 0, slow = 0, fast = 0, ema = 16, hold = 0;
+let last = 0, slow = 0, fast = 0, ema = 16, hold = 0, roof = 9, roofT = 0;
 function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, Math.max(0.001, raw / 1000)); adapt(Math.max(0, raw)); // the first frame can be stamped before `last`
   frame(dt); }
 function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
-  ferry.step(dt); city.boats.update(dt); ferry.sit(dt); // the river first, so whoever stands in the boat stands where it is now
+  ferry.step(dt); city.boats.update(dt); ferry.sit(dt, pl.pos); // the river first, so whoever stands in the boat stands where it is now
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
   for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
   city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
@@ -220,9 +222,10 @@ function render() {
 }
 function adapt(ms) { // resolution first, then tier; only in auto
   if (choice !== 'auto' || DEV || g.mode !== 'play' || ms > 400) return; ema += (ms - ema) * 0.05; if ((hold -= ms) > 0) return;
-  if (ema > 24) { slow += ms; fast = 0; } else if (ema < 14) { fast += ms; slow = 0; } else slow = fast = 0;
-  if (slow > 1500) { slow = 0; hold = 1500; if (dyn > 0.72) dyn -= 0.14; else if (tier !== 'low') { tier = tier === 'high' ? 'medium' : 'low'; dyn = 1; } else return; applyTier(); }
-  else if (fast > 6000) { fast = 0; hold = 2500; if (dyn < 1) dyn = Math.min(1, dyn + 0.14); else if (tier === 'medium' && !matchMedia('(pointer:coarse)').matches) { tier = 'high'; hold = 8000; } else return; applyTier(); }
+  if (roof < 9 && (roofT -= ms) < 0) roof = 9;
+  if (ema > 24) { slow += ms; fast = 0; } else if (ema < 14 || ema < 17.6 && dyn < Math.min(FINEST, roof) - 0.01) { fast += ms; slow = 0; } else slow = fast = 0; // a screen that shows sixty a second can never read faster than 16.7: try a step finer, and if that was too much remember it
+  if (slow > 1500) { slow = 0; hold = 1500; roof = dyn - 0.13; roofT = 90000; if (dyn > 0.72) dyn -= 0.14; else if (tier !== 'low') { tier = tier === 'high' ? 'medium' : 'low'; dyn = 1; } else return; applyTier(); }
+  else if (fast > 6000) { fast = 0; hold = 2500; if (dyn < Math.min(FINEST, roof) - 0.01) dyn = Math.min(FINEST, roof, dyn + 0.14); else if (tier === 'medium' && !PHONE && ema < 14) { tier = 'high'; hold = 8000; } else return; applyTier(); }
 }
 
 // ---------------------------------------------------------------- boot
@@ -232,9 +235,9 @@ async function boot() {
   city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(city.shops.list); bar(0.9); await rest();
   makeSky(renderer, scene); halos = makeHalos(scene); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
-  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
+  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
   hero = new Person(PLAYER); scene.add(hero.mesh);
-  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); ferry = new Ferry(scene, city.boats, sound, folk.man); hero.hold = doors.hand; G_HERO.on = true;
+  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); ferry = new Ferry(scene, city.boats, sound, folk.man, crowd.habits); hero.hold = doors.hand; G_HERO.on = true;
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
   { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
   wares();

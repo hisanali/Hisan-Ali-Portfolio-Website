@@ -31,6 +31,8 @@ export class Hud {
         <div><button type="button" class="is-main" data-act="resume">Resume</button><button type="button" class="is-main" data-act="retry">Play again</button><button type="button" data-act="menu">Change mode</button></div></section>`;
     this.q = (s) => root.querySelector(s); this.canvas = this.q('canvas'); this.alert = this.q('.wild-alert'); this.bar = this.q('.wild-hunger i'); this.point = this.q('.wild-point');
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); });
+    // Browsers can drop the click that follows a tap made just after a two-finger touch, so a lifted finger presses the button itself.
+    root.addEventListener('touchend', (e) => { const b = e.target.closest('[data-act]'), t = e.changedTouches[0]; if (!b || !e.cancelable || !b.contains(document.elementFromPoint(t.clientX, t.clientY))) return; e.preventDefault(); act(b.dataset.act); }, { passive: false });
   }
   progress(v) { this.q('.wild-load b').style.transform = `scaleX(${v})`; }
   fail() { this.q('.wild-load').classList.add('is-failed'); this.q('.wild-load p').textContent = 'The jungle could not load. Close the game and try again.'; }

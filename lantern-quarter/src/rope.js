@@ -1,0 +1,76 @@
+// One mooring line that people handle: it runs from its cleat to a post, winds round it, and the rest hangs, trails over the boards or lies in a coil.
+// It keeps its length, whatever is done with it.
+import * as THREE from '../vendor/three.module.js';
+import { heightAt } from './layout.js';
+
+const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, TAU = PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+export const THICK = 0.0145, LOOP = 0.92; // half thickness; the rope in one loop of a coil
+const PITCH = THICK * 2.05, R = 6, MAX = 420, K = 20, STEP = 1 / 120;
+const a = new V(), b = new V(), t = new V(), n = new V(), s = new V(), e = new V(), w = new V(), q = new Q(), UP = new V(0, 1, 0);
+
+export class Rope {
+  constructor(scene, mat, color) {
+    const N = MAX * (R + 1), i = []; this.p = new Float32Array(N * 3); this.nr = new Float32Array(N * 3); this.uv = new Float32Array(N * 2); const c = new Float32Array(N * 3), col = new THREE.Color(color);
+    for (let k = 0; k < MAX; k++) for (let j = 0; j <= R; j++) { const v = k * (R + 1) + j; c.set([col.r, col.g, col.b], v * 3); this.uv[v * 2] = j / R; if (k < MAX - 1 && j < R) i.push(v, v + R + 1, v + 1, v + 1, v + R + 1, v + R + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nr, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(i);
+    this.m = new THREE.Mesh(g, mat); this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; this.m.name = 'rope'; scene.add(this.m);
+    this.C = new V(); this.post = { x: 0, y: 0, z: 0, r: 0.1, top: 1 }; this.dir = 1; this.th0 = 0; this.n = 0; this.on = false; this.lock = 0; this.hand = null; this.k = 1; this.loops = 0; this.st = 0; this.coil = { p: new V(), q: new Q(), flat: 0, at: null }; this.total = 4; this.pull = null; this.pts = []; this.used = 0; this.phase = 0;
+    this.T = Array.from({ length: K }, () => ({ p: new V(), o: new V() })); this.acc = 0; this.E = new V();
+  }
+  /** Radius the rope runs at, on the post. */
+  get rad() { return this.post.r + THICK; }
+  /** Where the line meets the post; k goes from 0, still in the air beside it, to 1, drawn round it. */
+  touch(to, o) { const P = this.post; this.at(this.th0, P.y, o); if (this.k < 1) { const f = this.C, dx = to.x - f.x, dz = to.z - f.z, u = clamp(((P.x - f.x) * dx + (P.z - f.z) * dz) / (dx * dx + dz * dz || 1), 0.05, 0.95), h = clamp(this.k / 0.55, 0, 1), v = clamp((this.k - 0.45) / 0.55, 0, 1); w.lerpVectors(f, to, u); const y = w.y; o.x = lerp(w.x, o.x, h * h * (3 - 2 * h)); o.z = lerp(w.z, o.z, h * h * (3 - 2 * h)); o.y = lerp(y, o.y, v * v * (3 - 2 * v)); } return o; }
+  /** Where the hitch sits, on the standing part. */
+  knot(o) { return this.along(0.1, o); }
+  /** Which way round, and where the straight part from the cleat first touches. */
+  lead(dir = this.dir) { this.dir = dir; const P = this.post, dx = this.C.x - P.x, dz = this.C.z - P.z, d = Math.hypot(dx, dz), al = Math.atan2(dz, dx); return this.th0 = al + dir * Math.acos(clamp(this.rad / d, 0, 1)); }
+  at(th, y, o, r = this.rad) { return o.set(this.post.x + Math.cos(th) * r, y, this.post.z + Math.sin(th) * r); }
+  /** Where a hand has to be, going round over the top at radius ro, for n turns to be on. */
+  round(k, ro) { return this.th0 + this.dir * (k * TAU + Math.acos(clamp(this.rad / ro, 0, 1))); }
+  /** The point on the standing part, d metres from the post. */
+  along(d, o) { const y = this.post.y; this.at(this.th0, y, a); b.copy(this.C).sub(a); const L = b.length(); return o.copy(a).addScaledVector(b, d / L).setY(a.y + b.y * d / L - this.droop * 4 * (d / L) * (1 - d / L)); }
+  /** Point on the hanging end, that far along it. */
+  tail(d, o) { let l = 0; for (let i = 1; i < K; i++) { const A = this.T[i - 1].p, B = this.T[i].p, g = A.distanceTo(B); if (l + g >= d) return o.lerpVectors(A, B, (d - l) / (g || 1)); l += g; } return o.copy(this.T[K - 1].p); }
+  /** The hanging end is taken hold of d metres along: what is before the hand is no longer part of it. */
+  cut(d) { const L = this.T.reduce((x, n, i) => i ? x + n.p.distanceTo(this.T[i - 1].p) : 0, 0), P = this.T.map((_, i) => this.tail(d + (L - d) * i / (K - 1), new V())); this.T.forEach((n, i) => { n.p.copy(P[i]); n.o.copy(P[i]); }); }
+  /** Point on the coil, u turns along: from the fist it hangs in long loops, on the boards it lies round, one turn on another, and the line runs into it along the edge. */
+  turn(u, L, o) {
+    const C = this.coil, f = C.flat, hang = 1 - f, rx = lerp(0.082, 0.145, f), ry = lerp(0.198, 0.145, f), g = u * TAU + this.phase * f, k = 1 + 0.055 * Math.sin(u * 2.4 + 1), z = 1 - f * 0.09 * (1 - Math.cos(u * 1.9));
+    return o.set(Math.sin(g) * rx * k * z, (Math.cos(g) - hang) * ry * k * z + ry * hang * (k - 1), ((u - L / 2) * 0.021 + Math.sin(g * 0.5) * 0.004) * hang + f * (THICK + u * PITCH * 0.55)).applyQuaternion(C.q).add(C.p);
+  }
+  /** Which side of a lying coil the line comes in on. */
+  enter() { const C = this.coil; if (C.flat < 0.02) { this.phase = 0; this.phased = false; return; } const F = a.copy(this.C).sub(C.p).applyQuaternion(q.copy(C.q).invert()), g = Math.atan2(F.x, F.y) + Math.acos(clamp(0.152 / (Math.hypot(F.x, F.y) || 1), 0, 1)), x = this.phased ? this.phase : 0; this.phase = x + Math.atan2(Math.sin(g - x), Math.cos(g - x)); this.phased = true; }
+  settle(k = 260) { this.fresh = true; this.st = 0; for (let i = 0; i < k; i++) this.update(1 / 60, false); }
+  update(dt, draw = true) {
+    const P = this.pts, C = this.coil; let c = 0; const put = v => (P[c] ||= new V()).copy(v) && c++; this.lead();
+    // ---- the standing part, slack or in hand
+    if (C.at) C.at(C); const from = this.C, held = this.hand; this.enter(); const laid = this.loops > 0 && !held, to = this.on ? this.touch(held || C.p, e) : held ? e.copy(held) : this.loops > 0.02 ? this.turn(0, this.loops, e) : e.copy(C.p), d = from.distanceTo(to), aim = laid && !this.on ? Math.max(d * 1.10, d + 0.14) : d * (1.012 + 0.05 * (this.on ? 1 - this.lock : 1)) + 0.02; this.slack = this.st ? this.slack + (aim - d - this.slack) * (1 - Math.exp(-5 * dt)) : aim - d; const st = this.st = d + Math.max(0.004, this.slack); this.droop = Math.sqrt(Math.max(0, 0.375 * d * (st - d)));
+    const S = 18; for (let i = 0; i <= S; i++) { const u = i / S; w.lerpVectors(from, to, u); w.y -= this.droop * 4 * u * (1 - u); if (i && i < S) { const f = heightAt(w.x, w.z); if (f > to.y - 1.6 && w.y < f + THICK && (w.x > -35.02 || w.x < -71.98 || laid)) w.y = f + THICK; } put(w); }
+    let used = st; const E = this.E.copy(to);
+    // ---- the turns
+    if (this.on) { const k = Math.max(0, this.n), m = Math.ceil(k * 18); for (let i = 1; i <= m; i++) { const u = k * i / m; put(this.at(this.th0 + this.dir * u * TAU, this.post.y + u * PITCH, E)); } used += k * TAU * this.rad;
+      if (this.lock) { // the end is taken round the standing part and lies jammed under itself
+        this.along(0.075, a); this.along(0.13, b); b.sub(a).normalize(); s.set(-b.z, 0, b.x).normalize(); n.crossVectors(b, s).normalize(); if (n.y < 0) n.negate(); const x = THICK * 2.05; for (let i = 0; i <= 14; i++) { const u = i / 14, g = PI * 0.5 - this.dir * u * TAU * 1.05; w.copy(a).addScaledVector(b, 0.055 * u - 0.01).addScaledVector(n, Math.sin(g) * x).addScaledVector(s, Math.cos(g) * x); put(w); } E.copy(w); used += 0.26; }
+      if (held && !this.lock) { used += E.distanceTo(held); w.lerpVectors(E, held, 0.5); put(w); put(held); E.copy(held); } }
+    // ---- what is left over
+    const loose = Math.max(0.12, this.total - used); this.loose = loose; this.used = used; let rest = loose;
+    const most = Math.max(0, loose - 0.12) / LOOP, loops = Math.min(most, this.loops > 0.5 ? lerp(this.loops, most, C.flat) : this.loops); if (loops > 0.02) { const m = Math.max(2, Math.ceil(loops * 18)); for (let i = 0; i <= m; i++) put(this.turn(loops * i / m, loops, w)); E.copy(w); rest = Math.max(0.1, loose - loops * LOOP); }
+    if (this.pull) { const l = this.pull.len, A = a.copy(E), B = this.pull.p, g = A.distanceTo(B), z = Math.max(0, l - g), h = Math.sqrt(0.375 * g * z + 0.19 * z * z), o = 0.082 * clamp(1 - g / 0.4, 0, 1); s.set(1, 0, 0).applyQuaternion(C.q); for (let i = 1; i <= 14; i++) { const u = i / 14; w.lerpVectors(A, B, u); w.y -= h * 4 * u * (1 - u); w.addScaledVector(s, Math.sin(u * TAU) * o); put(w); } E.copy(B); rest = Math.max(0.1, rest - l); }
+    this.hang(dt, E, rest); for (let i = 1; i < K; i++) { const A = this.T[i - 1].p, B = this.T[i].p, Z = this.T[Math.max(0, i - 2)].p, Y = this.T[Math.min(K - 1, i + 1)].p; for (const u of [0.5, 1]) { w.set(0, 0, 0).addScaledVector(Z, -0.5 * u + u * u - 0.5 * u ** 3).addScaledVector(A, 1 - 2.5 * u * u + 1.5 * u ** 3).addScaledVector(B, 0.5 * u + 2 * u * u - 1.5 * u ** 3).addScaledVector(Y, -0.5 * u * u + 0.5 * u ** 3); put(w); } }
+    this.count = c; if (draw) this.skin(c);
+  }
+  /** The free end: a chain with weight, that lies where it falls. */
+  hang(dt, E, L) {
+    const T = this.T, l = L / (K - 1), P = this.post; if (this.fresh) { this.fresh = false; T.forEach((n, i) => { n.p.copy(E); n.p.y -= Math.min(i * l, Math.max(0, E.y - heightAt(E.x, E.z) - THICK)); n.p.x += 0.002 * i; n.o.copy(n.p); }); }
+    this.acc = Math.min(0.05, this.acc + dt); while (this.acc >= STEP) { this.acc -= STEP;
+      for (let i = 1; i < K; i++) { const n = T[i], y = n.p.y; w.subVectors(n.p, n.o).multiplyScalar(0.988); if (w.lengthSq() > 0.0025) w.setLength(0.05); n.o.copy(n.p); n.p.add(w); n.p.y -= 9.8 * STEP * STEP; }
+      for (let k = 0; k < 10; k++) { T[0].p.copy(E); for (let i = 1; i < K; i++) { const A = T[i - 1].p, B = T[i].p; w.subVectors(B, A); const g = w.length() || 1e-6, x = (g - l) / g * (i === 1 ? 1 : 0.5); if (i > 1) A.addScaledVector(w, x); B.addScaledVector(w, -x); } for (let i = 2; i < K; i++) { const A = T[i - 2].p, B = T[i].p; w.subVectors(B, A); const g = w.length() || 1e-6, lo = l * 1.5; if (g < lo) { const x = (lo - g) / g * 0.12; A.addScaledVector(w, -x); B.addScaledVector(w, x); } } /* rope does not fold flat */ }
+      for (let i = 1; i < K; i++) { const n = T[i], f = heightAt(n.p.x, n.p.z) + THICK; if (n.p.y < f && n.p.y > f - 0.35) { n.p.y = f; n.o.y = f; n.o.x += (n.p.x - n.o.x) * 0.55; n.o.z += (n.p.z - n.o.z) * 0.55; } const dx = n.p.x - P.x, dz = n.p.z - P.z, r = Math.hypot(dx, dz), m = P.r + THICK; if (r < m && n.p.y < P.top) { n.p.x = P.x + dx / r * m; n.p.z = P.z + dz / r * m; } } } T[0].p.copy(E);
+  }
+  skin(c) {
+    const P = this.pts, W = R + 1, { p, nr, uv } = this; c = Math.min(c, MAX); n.set(0, 1, 0); let l = 0; for (let i = 0; i < c; i++) { const A = P[Math.max(0, i - 1)], B = P[Math.min(c - 1, i + 1)]; t.subVectors(B, A); if (t.lengthSq() < 1e-10) t.set(0, -1, 0); t.normalize(); n.addScaledVector(t, -n.dot(t)); if (n.lengthSq() < 1e-6) n.set(t.y, t.z, t.x).cross(t); n.normalize(); s.crossVectors(t, n); if (i) l += P[i].distanceTo(P[i - 1]); const r = i === c - 1 ? THICK * 0.55 : THICK;
+      for (let j = 0; j <= R; j++) { const g = j / R * TAU, x = Math.cos(g), y = Math.sin(g), v = (i * W + j) * 3, X = n.x * x + s.x * y, Y = n.y * x + s.y * y, Z = n.z * x + s.z * y; p[v] = P[i].x + X * r; p[v + 1] = P[i].y + Y * r; p[v + 2] = P[i].z + Z * r; nr[v] = X; nr[v + 1] = Y; nr[v + 2] = Z; uv[(i * W + j) * 2 + 1] = l / 0.17; } }
+    const g = this.m.geometry; g.setDrawRange(0, Math.max(0, (c - 1) * R * 6)); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.uv.needsUpdate = true;
+  }
+}
