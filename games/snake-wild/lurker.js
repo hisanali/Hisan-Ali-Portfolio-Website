@@ -27,6 +27,14 @@ export class Lurker {
     }
     return best.room > 1.0 ? best : null;
   }
+  // It does not settle on a snake that lies below it: the lowest its back line may go for now.
+  beneath() {
+    const c = this.croc, p = this.world.python, q = c.p; let low = -99; if (c.grounded) return low;
+    for (let i = 0; i <= p.rings; i += 2) {
+      const x = p.c[i * 3], z = p.c[i * 3 + 2]; if (Math.abs(x - c.x) + Math.abs(z - c.z) > 9 * this.k) continue;
+      for (let j = 0; j < q.length - 1; j++) { const a = q[j], b = q[j + 1], ex = b.x - a.x, ez = b.z - a.z, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez + 1e-6)); if (Math.hypot(x - a.x - ex * t, z - a.z - ez * t) > lerp(c.w[j], c.w[j + 1], t) + p.r[i] + .25) continue; const y = p.c[i * 3 + 1]; if (y < lerp(a.y, b.y, t)) { low = Math.max(low, y + p.r[i] + lerp(c.h[j], c.h[j + 1], t) + .18); break; } }
+    } return low;
+  }
   // How far a point is from its hide, at the depth the python's head is swimming. Well above or below it the way is open.
   near = (x, z) => {
     const c = this.croc, p = c.p, P = this.world.python, far = 5 * this.k + 4; if (Math.abs(x - c.x) > far || Math.abs(z - c.z) > far) return 9; let d = 9; const high = P.y && Math.abs(x - P.pos.x) + Math.abs(z - P.pos.z) < 5 ? P.y[0] : null, tall = P.headLength * .22 + .04;
@@ -72,7 +80,7 @@ export class Lurker {
     if (near) {
       if (this.aware >= 1) this.stalk(); else {
         const low = this.state === 'sink', drift = Math.max(0, noise(this.time * .09, 4) - .42) * 3.2; if (this.t < .1 || (this.hop -= dt) <= 0) { this.hop = 7 + Math.random() * 6; const a = Math.random() * TAU, r = Math.random() * 2.2; this.x = POOL.x + Math.cos(a) * r; this.z = POOL.z + Math.sin(a) * r; }
-        const want = Math.atan2(this.z - c.z, this.x - c.x), there = Math.hypot(this.x - c.x, this.z - c.z) < 1.3; this.swim(dt, there ? c.yaw : want, there ? 0 : low ? .5 : .35 + drift * .5, .55); goal = low ? T.groundHeight(c.x, c.z) + .1 : this.floating; if (this.aware > .35) look = clamp(wrap(Math.atan2(dz, dx) - c.yaw), -.6, .6) * smooth(.35, .8, this.aware);
+        const want = Math.atan2(this.z - c.z, this.x - c.x), there = Math.hypot(this.x - c.x, this.z - c.z) < 1.3; this.swim(dt, there ? c.yaw : want, there ? 0 : low ? .5 : .35 + drift * .5, .55); goal = low ? Math.min(this.floating, Math.max(T.groundHeight(c.x, c.z) + .1, this.beneath())) : this.floating; if (this.aware > .35) look = clamp(wrap(Math.atan2(dz, dx) - c.yaw), -.6, .6) * smooth(.35, .8, this.aware);
         if (low && this.t > .5 && Math.random() < dt * .5) this.world.pool.bubble(head.x, head.y + .1, head.z, .02 + Math.random() * .03);
         if (this.t > this.long) { if (!low && this.time > this.sun && this.bank && !wet && this.free()) { this.go('haul'); } else this.go(low ? 'float' : 'sink', low ? 16 + Math.random() * 12 : 10 + Math.random() * 8); }
       }
