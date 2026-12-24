@@ -3,6 +3,7 @@ import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, D
 import { params, coarse, TIERS, startTier } from './quality.js';
 import { createSky, TIMES, ORDER } from './sky.js';
 import { rigMesh, poseRig } from './art.js';
+import { loadSurfaces } from './materials.js';
 import { buildCritical, DATA, BOUNDS, ROOM } from './world.js';
 import { STEP, TRACTOR, newVehicle, newCart, driveStep, couple, overlaps, pushOut, vehicleCircles, cartCircles, drawbarTip, hitchPoint } from './physics.js';
 import { createMission, STEPS, RULES } from './mission.js';
@@ -252,7 +253,7 @@ $('time-toggle').addEventListener('click', nextTime);
 function measureBytes() {
   let crit = 0, later = 0, n = 0, unknown = 0;
   for (const e of [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]) {
-    if (e.entryType === 'resource' && !/\.js(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
+    if (e.entryType === 'resource' && !/\.(js|webp)(\?|$)/.test(e.name) && !e.name.startsWith(location.origin)) continue; // fonts and other off-site files are not game payload
     const size = e.transferSize || e.encodedBodySize || 0; n++; if (!size) unknown++;
     if (e.responseEnd <= metrics.control + 1) crit += size; else later += size;
   }
@@ -269,6 +270,7 @@ async function stream() {
   try {
     const stand = await import('./stream-stand.js'); const built = stand.build(scene, solids); metrics.chunks.stand = built.triangles; anim.stand = built.update; standReady = true; doorMsg = '';
     const far = await import('./stream-far.js'); metrics.chunks.far = far.build(scene).triangles;
+    loadSurfaces(renderer).then(n => { metrics.chunks.scans = n; setTimeout(measureBytes, 300); }, e => console.warn('Scanned surfaces did not load; the built-in grain stays.', e));
   } catch (e) { doorMsg = 'The stand could not load. Check the connection and reload.'; console.error(e); }
   setTimeout(measureBytes, 300);
 }

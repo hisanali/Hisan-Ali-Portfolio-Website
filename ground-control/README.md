@@ -1,16 +1,20 @@
-# Ground Control · Phase 03, art pass 1
+# Ground Control · Phase 03, art pass 2
 
 Gate A01 at the fictional Al Noor International Airport, with Mission 01 playable and the first art
 and light pass in place. Development build: `noindex`, unlinked, and not released. The working rules
 and scoring are invented for the game and are not real airport procedure.
 
-Art pass 1 is built entirely in code: there are no model or texture files yet. It covers the Aster
+Scanned surfaces are in: the apron concrete, the road asphalt and the terminal walls use CC0 scans
+from Poly Haven, logged in `assets/ASSETS.md`. They stream in after the player has control and are
+laid out by world position at their true size. The low tier loads colour only, at half size.
+
+Everything else is still built in code, with no model files. It covers the Aster
 360 (lofted fuselage, wings, engines, gear, glazing, livery and titles), tractor T-07, the baggage
 carts, the ramp-agent uniform, the lounge facade, physically based materials with shader-made wear,
 a sky with sun and stars, reflections from that sky, and four times of day: 06:10 dawn, 12:30
 midday, 17:20 golden hour (the default) and 21:40 night with apron floodlights. It is a clear step
-up from grey boxes and it is not yet photorealistic: scanned surfaces, hand-built models and
-animated people are the next pass, and they need the art pipeline decision (open decision 1).
+up from grey boxes and it is not yet photorealistic: the aircraft, vehicles and people are still
+simple code-built shapes, and sourced or hand-built models are the next decision.
 
 Mission 01, eight steps: take your kit in the crew room, cross to the bays, walk round tractor T-07
 (four checks, unplug the charger), reverse on to the drawbar at the baggage dock and drop the pin,
@@ -86,6 +90,7 @@ airlock, `?time=dawn|day|gold|night` sets the time of day, `?debug=1` opens the 
 - `src/materials.js` holds the six materials and the lettering, `src/sky.js` the sky and the times of
   day, `src/aster.js` the aircraft and `src/art.js` the vehicles and people. The low tier swaps the
   physically based materials for simple diffuse ones with no reflections.
+- `assets/textures/` holds the packed scans; `tools/textures.py` rebuilds them from the source files.
 - `dist/` is the built output that `index.html` loads. Rebuild after any change to `src/` or the plan.
 
 ## Checks

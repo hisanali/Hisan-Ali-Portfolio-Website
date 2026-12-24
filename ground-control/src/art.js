@@ -5,9 +5,10 @@ import { Kit, Batch, G, ringY } from './batch.js';
 import { materials, lettering } from './materials.js';
 import D from '../data/a01.json' with { type: 'json' };
 
-const group = kit => { const g = new Group(); for (const m of kit.meshes(materials, { auto: true })) g.add(m); g.userData.triangles = kit.triangles; return g; };
+const moving = { ...materials, matte: materials.soft };
+const group = kit => { const g = new Group(); for (const m of kit.meshes(moving, { auto: true })) g.add(m); g.userData.triangles = kit.triangles; return g; };
 const plate = (g, tex, w, h, x, y, z, ry) => { if (!tex) return; const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
-const part = (batch, mat = materials.matte) => { const m = batch.mesh(mat); m.matrixAutoUpdate = true; return m; };
+const part = (batch, mat = materials.soft) => { const m = batch.mesh(mat); m.matrixAutoUpdate = true; return m; };
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 // a road wheel on its own pivots: `steer` turns about the upright, `spin` rolls
 function wheelNode(x, z, r, w) { const b = new Batch().wheel(0, 0, 0, r, w); for (const k of [-1, 1]) b.box(k * (w / 2 + 0.014) - 0.004, -r * 0.42, -0.03, k * (w / 2 + 0.014) + 0.004, r * 0.42, 0.03, 0x5b6368);
@@ -90,7 +91,7 @@ export function rigMesh() {
   o.loft([ringY(0, 0.04, 0, 0.2, 0.13, 12), ringY(0, 0.2, 0, 0.185, 0.125, 12), ringY(0, 0.44, 0, 0.215, 0.135, 12), ringY(0, 0.54, 0, 0.18, 0.115, 12)], G.hi, {});
   v.metal.loft([ringY(0, 0.12, 0, 0.199, 0.132, 12), ringY(0, 0.17, 0, 0.193, 0.13, 12)], G.silver, {}).loft([ringY(0, 0.32, 0, 0.203, 0.132, 12), ringY(0, 0.37, 0, 0.21, 0.135, 12)], G.silver, {});
   o.box(-0.125, 0.68, -0.04, -0.095, 0.78, 0.04, G.hi).box(0.095, 0.68, -0.04, 0.125, 0.78, 0.04, G.hi).box(-0.11, 0.86, -0.012, 0.11, 0.88, 0.012, 0x24282b).box(0.12, 0.38, -0.12, 0.18, 0.48, -0.08, 0x24282b);
-  const vest = new Group(); for (const m of v.meshes(materials, { auto: true })) vest.add(m); vest.visible = false; torso.add(vest);
+  const vest = new Group(); for (const m of v.meshes(moving, { auto: true })) vest.add(m); vest.visible = false; torso.add(vest);
   const limb = (parent, x, y, upper, lower) => { const a = at(new Group(), x, y, 0), b = at(new Group(), 0, upper.len, 0); a.add(part(upper.b), b); b.add(part(lower)); parent.add(a); return [a, b]; };
   const thigh = () => ({ len: -0.44, b: new Batch().loft([ringY(0, 0.02, 0, 0.11, 0.115, 8), ringY(0, -0.44, 0, 0.085, 0.09, 8)], 0x1b2532, { capA: true, capB: true }) });
   const shin = () => new Batch().loft([ringY(0, 0.02, 0, 0.085, 0.09, 8), ringY(0, -0.4, 0, 0.07, 0.075, 8)], 0x1b2532, { capA: true }).box(-0.06, -0.48, -0.17, 0.06, -0.39, 0.09, 0x15181a);

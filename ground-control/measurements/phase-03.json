@@ -5,20 +5,21 @@
   "desktop": {
    "network": "local, unthrottled",
    "tier": "medium",
-   "firstFrameS": 1.34,
-   "timeToControlS": 1.34,
-   "criticalBytes": 128229,
-   "streamedBytes": 6268,
-   "requests": 6,
+   "firstFrameS": 1.41,
+   "timeToControlS": 1.41,
+   "criticalBytes": 129538,
+   "streamedBytes": 987245,
+   "requests": 12,
    "triangles": 34050,
    "drawCalls": 44,
    "chunkTriangles": {
     "critical": 5680,
     "stand": 11188,
-    "far": 20922
+    "far": 20922,
+    "scans": 6
    },
    "softwareRendererFps": 10,
-   "physicsMsPerFrame": 0.15,
+   "physicsMsPerFrame": 0.25,
    "wallStopX": 60.75,
    "leftByDoorX": 70,
    "vehicleStoppedAtFacadeZ": -331.78,
@@ -32,39 +33,41 @@
   "desktop-25mbit": {
    "network": "25 Mbit/s down, 40 ms latency",
    "tier": "medium",
-   "firstFrameS": 0.55,
-   "timeToControlS": 0.55,
-   "criticalBytes": 128229,
-   "streamedBytes": 6268,
-   "requests": 6,
+   "firstFrameS": 0.92,
+   "timeToControlS": 0.92,
+   "criticalBytes": 129538,
+   "streamedBytes": 987245,
+   "requests": 12,
    "triangles": 34050,
    "drawCalls": 44,
    "chunkTriangles": {
     "critical": 5680,
     "stand": 11188,
-    "far": 20922
+    "far": 20922,
+    "scans": 6
    },
    "softwareRendererFps": 10,
-   "physicsMsPerFrame": 0.2
+   "physicsMsPerFrame": 0.3
   },
   "mobile": {
    "network": "25 Mbit/s down, 40 ms latency",
    "tier": "low",
-   "firstFrameS": 0.46,
-   "timeToControlS": 0.46,
-   "criticalBytes": 128229,
-   "streamedBytes": 6268,
-   "requests": 6,
+   "firstFrameS": 1.07,
+   "timeToControlS": 1.07,
+   "criticalBytes": 129538,
+   "streamedBytes": 79073,
+   "requests": 9,
    "triangles": 33222,
    "drawCalls": 37,
    "chunkTriangles": {
     "critical": 5680,
     "stand": 11188,
-    "far": 20922
+    "far": 20922,
+    "scans": 3
    },
-   "softwareRendererFps": 34,
-   "physicsMsPerFrame": 0.041,
-   "stickWalkedM": 1.29
+   "softwareRendererFps": 10,
+   "physicsMsPerFrame": 0.18,
+   "stickWalkedM": 1.53
   }
  }
 }
