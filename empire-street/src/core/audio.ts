@@ -240,6 +240,34 @@ export class AudioSystem {
     this.hiss(1.9, .034 * near * near, 380 + 120 * Math.random()); if (near > .5) this.hiss(1.4, .012 * near, 1500 + 500 * Math.random());
   }
 
+  /** A jet taking off or landing, heard as a soft rush of air. */
+  aircraft(near: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0.02 || ctx.currentTime < this.nextJet) return;
+    this.nextJet = ctx.currentTime + .5;
+    this.hiss(1.5, .03 * near * near, 240 + 260 * near); if (near > .5) this.hiss(1, .008 * near, 1100);
+  }
+  /** The little biplane putters past. */
+  propeller(near: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || near <= 0.02 || ctx.currentTime < this.nextProp) return;
+    this.nextProp = ctx.currentTime + .42;
+    this.tone(82 + 5 * near, .62, 'triangle', .02 * near * near); this.tone(123, .5, 'sine', .009 * near * near);
+  }
+  /** The little engine: four soft puffs to a turn of its wheels, a sigh while it waits, and a two-note whistle. */
+  train(s: { near: number; speed: number; whistle: boolean }) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || s.near <= 0.02) return;
+    const q = s.near * s.near, now = ctx.currentTime;
+    if (now >= this.nextChuff) {
+      if (s.speed > .25) { this.chuffs++; this.nextChuff = now + Math.max(.14, Math.min(.62, .95 / s.speed)); this.hiss(.13, (this.chuffs % 4 ? .017 : .028) * q, this.chuffs % 4 ? 620 : 480); }
+      else { this.nextChuff = now + 2.6; this.hiss(1.1, .006 * q, 1500); }
+    }
+    if (s.whistle && now >= this.nextWhistle) { this.nextWhistle = now + 6; for (const f of [587, 740, 880]) this.tone(f, .5, 'sine', .011 * q); setTimeout(() => { for (const f of [587, 740, 880]) this.tone(f, .95, 'sine', .012 * q); }, 620); }
+  }
+  private nextChuff = 0; private nextWhistle = 0; private chuffs = 0;
+  private nextJet = 0; private nextProp = 0;
+
   /** The village chapel marks the hour with two quiet strokes. */
   chapelBell(hour: number, near: number) {
     if (hour === this.lastHour) return;

@@ -3,7 +3,7 @@
 // so what is drawn is what is walked on. No rendering code lives here.
 
 import { Lots } from './lots';
-import { BOUNDS, COAST, PADS, SEA_LEVEL } from './plan';
+import { BOUNDS, COAST, PADS, SEA_LEVEL, railAt, railY } from './plan';
 import { KERB, Network, riverAt, type Hit } from './network';
 import type { Paving } from './paving';
 import { DECKS, POND, deckAt, deckY, pondAt } from './parkland';
@@ -98,6 +98,10 @@ export class Terrain {
       } else if (pondAt(x, z) < 1.7) {
         const d = pondAt(x, z), t = clamp01(-d / 5);
         fixed[i] = 1; offset[i] = (d < 0 ? POND.level - 0.2 - 1.15 * (1 - (1 - t) ** 2) : POND.level + 0.14 + 0.2 * d) - base[i];
+      } else if (railAt(x, z, 0.8)) {
+        // The trackbed, in a cutting where it runs into the hill. The land closes over it at the portal.
+        const r = railAt(x, z, 0.8)!;
+        fixed[i] = 1; offset[i] = z < r.portal + 1 ? 0 : railY(r, z) - base[i];
       } else {
         const pad = PADS.find(p => Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2);
         if (pad) { fixed[i] = 1; offset[i] = pad.y - base[i]; }

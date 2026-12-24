@@ -1,6 +1,6 @@
 // A walkable floor that is not land: jetties, terraces, piers, quays, pontoons and the ramps between them.
 
-export type DeckKind = 'jetty' | 'terrace' | 'stage' | 'pier' | 'steps' | 'quay' | 'gangway' | 'pontoon' | 'finger' | 'mole' | 'raft';
+export type DeckKind = 'jetty' | 'terrace' | 'stage' | 'pier' | 'steps' | 'quay' | 'gangway' | 'pontoon' | 'finger' | 'mole' | 'raft' | 'platform';
 /** Local +z is its outer edge. `y` is the height at the middle, settled once the land is known, and
  *  `fall` is how much lower the outer edge is than the inner one. A `round` deck has the radius `hw`. */
 export interface Deck { key: string; kind: DeckKind; x: number; z: number; ry: number; hw: number; hd: number; y: number; c: number; s: number; from?: [number, number]; lift: number; fall: number; round: boolean }

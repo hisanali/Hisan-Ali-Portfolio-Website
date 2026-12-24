@@ -168,3 +168,27 @@ export function washing(b: Builder, l: number, seed: number) {
     if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.74, 0, { rx: 0.06 }); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.53, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.18, 0, { r: 0.02 }); } }
 }
 export const seat = (b: Builder) => bench(b);
+/** A four-faced clock on a fluted post, for a square where people have something to catch. */
+export function streetClock(b: Builder, lit: Builder) {
+  const iron = 0x2f5b58;
+  b.cyl(0.3, 0.36, 0.22, 0x9c8f80, 0, 0, 0, { seg: 8 }); b.cyl(0.2, 0.26, 0.5, iron, 0, 0.22, 0, { seg: 8 }); b.cyl(0.075, 0.12, 2.7, iron, 0, 0.72, 0, { seg: 8 });
+  b.cyl(0.17, 0.09, 0.16, 0xd9ad58, 0, 3.36, 0, { seg: 8 }); b.box(0.74, 0.8, 0.74, iron, 0, 3.5, 0, { r: 0.05 }); b.cone(0.62, 0.36, iron, 0, 4.3, 0, { seg: 4, ry: Math.PI / 4 }); b.sphere(0.08, 0xd9ad58, 0, 4.72, 0, { seg: 7, rings: 5 });
+  for (let i = 0; i < 4; i++) {
+    b.push(0, 0, 0, i * Math.PI / 2); lit.push(0, 0, 0, i * Math.PI / 2);
+    b.cyl(0.31, 0.31, 0.04, CREAM, 0, 3.88, 0.385, { rx: Math.PI / 2, seg: 18 }); lit.cyl(0.29, 0.29, 0.015, 0xffe6b0, 0, 3.8925, 0.404, { rx: Math.PI / 2, seg: 18 });
+    for (let k = 0; k < 12; k += 3) b.box(0.025, 0.06, 0.012, IRON, Math.sin(k * Math.PI / 6) * 0.24, 3.87 + Math.cos(k * Math.PI / 6) * 0.24, 0.418);
+    b.box(0.022, 0.2, 0.012, IRON, 0.055, 3.9, 0.424, { rz: -0.6 }); b.box(0.03, 0.14, 0.012, IRON, -0.05, 3.88, 0.43, { rz: 0.8 });
+    b.pop(); lit.pop();
+  }
+}
+/** Cases left standing together while their owners say goodbye. */
+export function luggage(b: Builder, n: number) {
+  const hues = [0xb4623f, 0x3f6b7c, 0xd0a24c, 0x6f7f52, 0x8a4a55, 0x5b6f9a];
+  for (let i = 0; i < n; i++) {
+    const h = 0.44 + (i * 7 % 5) * 0.07, w = 0.42 + (i % 3) * 0.08, c = hues[(i + n) % 6], x = ((i % 3) - (Math.min(n, 3) - 1) / 2) * 0.62 + (i > 2 ? 0.12 : 0), z = i > 2 ? -0.24 : 0.08;
+    b.push(x, 0, z, (i * 1.7) % 0.6 - 0.3);
+    b.box(w, h, 0.22, c, 0, 0.05, 0, { r: 0.04 }); for (const s of [-1, 1]) { b.box(0.035, h + 0.012, 0.234, shade(c, -0.25), s * w * 0.28, 0.044, 0); b.cyl(0.035, 0.035, 0.05, IRON, s * w * 0.36, 0, 0, { seg: 6 }); }
+    b.box(0.03, 0.2, 0.02, IRON, -0.08, h + 0.04, 0); b.box(0.03, 0.2, 0.02, IRON, 0.08, h + 0.04, 0); b.box(0.19, 0.035, 0.035, IRON, 0, h + 0.23, 0);
+    b.pop();
+  }
+}

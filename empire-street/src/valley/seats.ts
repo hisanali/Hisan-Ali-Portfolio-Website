@@ -12,10 +12,15 @@ export class Seats {
   private cells = new Map<string, Perch[]>();
   private on?: Perch;
   constructor(private player: Player, perches: Perch[], private ground: (x: number, z: number) => number, private taken: (x: number, z: number) => boolean) {
+    this.add(perches);
+  }
+  add(perches: Perch[]) {
     for (const p of perches) { const k = this.key(p.x, p.z); const c = this.cells.get(k); if (c) c.push(p); else this.cells.set(k, [p]); }
   }
   private key(x: number, z: number) { return Math.floor(x / CELL) + ',' + Math.floor(z / CELL); }
   get sitting() { return !!this.on; }
+  /** What is being sat on. */
+  get kind() { return this.on?.kind; }
   /** The swing in use, if any. */
   get swing() { return this.on?.swing ?? -1; }
   /** A free seat within reach, on the same level. */

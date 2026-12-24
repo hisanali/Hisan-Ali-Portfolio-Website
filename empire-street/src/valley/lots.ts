@@ -89,7 +89,7 @@ export abstract class Plot {
     };
     let near = Infinity, floor = -Infinity, last = NaN;
     for (let i = 0; i < n; i++) {
-      const x = this.rect.x0 + i * COLUMN, a = onSquare ? { z: 0, y: level(square!.cx, square!.cz) } : reach(x);
+      const x = this.rect.x0 + i * COLUMN, a = onSquare ? { z: 0, y: square!.y ?? level(square!.cx, square!.cz) } : reach(x);
       this.front[i] = a.z; this.rim[i] = last = Number.isNaN(a.y) ? last : a.y;
       if (x > X - 0.6 && x < X + span + 0.6) { near = Math.min(near, a.z); floor = Math.max(floor, last); }
     }

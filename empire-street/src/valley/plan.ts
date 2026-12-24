@@ -50,7 +50,7 @@ export const NODES: Record<string, NodePlan> = {
   clock: { x: -84, z: 36, y: 6.2, name: 'Clock Corner' },
   bridge: { x: 6, z: 44, y: 5.4, name: 'Bridge Place' },
   evening: { x: 66, z: 52, y: 5, name: 'Evening Square' },
-  station: { x: 126, z: 42, y: 5, name: 'Station Cross' },
+  station: { x: 126, z: 42, y: 5, name: 'Market Cross' },
   link: { x: 188, z: 32, y: 4.8, name: 'Airport Link' },
   terminal: { x: 238, z: 18, y: 4.6, name: 'Terminal Loop' },
   // Lantern Street, through downtown
@@ -163,6 +163,7 @@ export const PATH_NODES: Record<string, NodePlan> = {
   glade: { x: -50, z: -156, y: 15.8, name: 'Lantern Glade' },
   ford: { x: -46, z: -192, y: 20.4, name: 'Two Ways' },
   basin: { x: -1, z: -250, y: 29.6, name: 'Falls Basin' },
+  halt: { x: -279.8, z: 9.2, y: 11.45, name: 'Westgate Halt' },
 };
 
 export const PATHS: PathPlan[] = [
@@ -194,6 +195,7 @@ export const PATHS: PathPlan[] = [
   { key: 'summit', name: 'Summit Trail', kind: 'trail', a: 'ford', b: { road: 'pass', near: [-45, -283] },
     via: [[-60, -196, 22.95], [-73, -204, 26.7], [-75, -215, 29.9], [-62, -220, 33], [-47, -222, 36.3], [-39, -229, 38.8], [-41, -239.5, 41.5], [-50, -246, 44.5], [-61, -253, 47.9], [-51, -259, 50.85], [-45, -268, 53.65]] },
   { key: 'village-steps', name: 'Bell Steps', kind: 'path', a: { road: 'well', near: [174, -114] }, b: { road: 'terrace-n', near: [177, -132] }, via: [[178, -122]] },
+  { key: 'halt', name: 'Halt Path', kind: 'path', a: { road: 'hill', near: [-252, 0] }, b: 'halt', via: [[-267, 1.4, 11.6], [-275, 6.6, 11.52]] },
 ];
 
 /** The river, from the mountains to the ocean: x, z, half width, water level. */
@@ -229,11 +231,29 @@ export const DISTRICTS: DistrictPlan[] = [
 /** Ground levelled for something other than a road: a rectangle turned by `rot`. */
 export interface PadPlan { key: string; x: number; z: number; w: number; d: number; rot: number; y: number }
 export const PADS: PadPlan[] = [
-  { key: 'runway', x: 296, z: 40, w: 44, d: 252, rot: 0, y: 4.4 },
+  { key: 'runway', x: 300, z: 40, w: 52, d: 252, rot: 0, y: 4.5 },
   { key: 'terminal', x: 260, z: 34, w: 36, d: 96, rot: 0, y: 4.5 },
   { key: 'lookout', x: -56, z: -300, w: 30, d: 12, rot: 0, y: 57.5 },
   { key: 'green', x: 161, z: -122.5, w: 25, d: 15, rot: 0, y: 14.3 },
+  { key: 'halt', x: -272.5, z: -5, w: 16, d: 27, rot: 0, y: 11.5 },
 ];
+
+/**
+ * The railway: two short lines, each from its buffers north into the hills, and the same train on both.
+ * Between the two portals it runs under the mountains. `y` is the trackbed at the buffers and at the portal.
+ */
+export interface RailPlan { key: 'airport' | 'westgate'; name: string; x: number; buffers: number; portal: number; y: [number, number]; level: number; platform: [number, number] }
+export const RAILS: RailPlan[] = [
+  { key: 'airport', name: 'Airport Station', x: 251.4, buffers: 15, portal: -80, y: [4.5, 6.2], level: -14, platform: [-13, 14] },
+  { key: 'westgate', name: 'Westgate Halt', x: -284, buffers: 6, portal: -47, y: [11.2, 9.7], level: -20, platform: [-20, 4] },
+];
+/** Height of the trackbed at z. */
+export function railY(r: RailPlan, z: number) {
+  const u = Math.min(1, Math.max(0, (r.level - z) / (r.level - r.portal)));
+  return r.y[0] + (r.y[1] - r.y[0]) * u * u * (3 - 2 * u);
+}
+/** The line whose bed or cutting lies within `gap` of a point. */
+export const railAt = (x: number, z: number, gap = 0) => RAILS.find(r => Math.abs(x - r.x) < 2.6 + gap && z > r.portal - gap && z < r.buffers + 1.6 + gap);
 
 type Poly = [number, number][];
 /** A neighbourhood whose ground is paved between the buildings, as far as `depth` metres from a street. */
@@ -241,14 +261,16 @@ export interface TownPlan { key: string; poly: Poly; depth: number; tone: number
 export const TOWNS: TownPlan[] = [
   { key: 'downtown', depth: 11.5, tone: 0xb3a187, turn: 0.1, poly: [[-8, 48], [2, 43], [36, 41], [66, 50], [96, 53], [126, 41], [146, 40], [150, 74], [142, 106], [118, 128], [118, 160], [76, 168], [42, 164], [34, 142], [4, 116], [-10, 88], [-12, 62]] },
   { key: 'oldtown', depth: 9.5, tone: 0xa98468, turn: -0.28, poly: [[-150, 162], [-118, 168], [-82, 164], [-84, 134], [-63, 106], [-63, 88], [-77, 66], [-73, 42], [-76, 24], [-84, -6], [-110, -2], [-126, 0], [-148, 8], [-160, 30], [-184, 40], [-184, 62], [-154, 64], [-148, 92], [-170, 122], [-170, 142]] },
+  { key: 'airfield', depth: 15, tone: 0xb9ab94, turn: 0, poly: [[243, 19], [262, 19], [262, 82], [236, 82], [234, 46], [240, 32]] },
 ];
-export interface PlazaPlan { key: string; name: string; poly: Poly; tone: number; cx: number; cz: number; laid: 'rings' | 'slabs' | 'setts' }
+export interface PlazaPlan { key: string; name: string; poly: Poly; tone: number; cx: number; cz: number; laid: 'rings' | 'slabs' | 'setts'; /** Height of the shops' floors round it, where that is not the lie of the land. */ y?: number }
 /** Places to stop. Buildings and trees keep out of them; the paving, furniture and map read them from here. */
 export const PLAZAS: PlazaPlan[] = [
   { key: 'evening', name: 'Evening Square', poly: [[69, 18.5], [106, 18.5], [110, 48], [66, 48]], tone: 0xcdb08a, cx: 87, cz: 32, laid: 'rings' },
   { key: 'oldtown', name: 'Old Town Square', poly: [[-134, 25], [-128, 22], [-109, 23], [-106, 46], [-134, 46]], tone: 0xb98f70, cx: -120, cz: 34, laid: 'rings' },
   { key: 'clock', name: 'Clock Corner', poly: [[-109, 23], [-90, 18], [-86, 38], [-102, 46], [-106, 46]], tone: 0xc09a7c, cx: -97, cz: 34, laid: 'slabs' },
   { key: 'print', name: 'Print Court', poly: [[20, 64], [27, 61], [45, 63], [47, 76], [43, 86], [24, 87], [19, 78]], tone: 0xa9947a, cx: 38, cz: 74, laid: 'setts' },
+  { key: 'skyline', name: 'Skyline Court', poly: [[245.4, 20], [259, 20], [259, 30], [248.6, 30.4], [248.6, 80], [244.6, 80], [240.6, 68], [238.2, 57], [238, 46], [241.6, 34]], tone: 0xcbbd9f, cx: 243.4, cz: 44, y: 4.5, laid: 'slabs' },
 ];
 
 /**
@@ -285,6 +307,8 @@ export const LOTS: LotPlan[] = [
   { id: 'furniture', road: 'port-n', at: 35, side: -1 },
   { id: 'factory', road: 'port-s', at: 49, side: 1 },
   { id: 'warehouse', road: 'cargo', at: 125, side: -1 },
+  // The airport
+  { id: 'airport', square: 'skyline', x: 248, z: 52, face: -Math.PI / 2 },
 ];
 
 /** Where a new visitor starts: on the pavement at Bridge Place, facing downtown. */

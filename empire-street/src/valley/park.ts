@@ -15,7 +15,7 @@ import type { Town } from './town';
 import type { Doing, Place } from './folk';
 
 /** Somewhere the player can sit down. `y` is the ground under the seat. */
-export interface Perch { x: number; y: number; z: number; ry: number; label: string; kind: 'beach' | 'dining' | 'picnic' | 'fishing'; outX: number; outZ: number; swing?: number }
+export interface Perch { x: number; y: number; z: number; ry: number; label: string; kind: 'beach' | 'dining' | 'picnic' | 'fishing' | 'terrace'; outX: number; outZ: number; swing?: number }
 /** What moves: the drawing of it lives in wildlife.ts. */
 export interface Moving {
   boats: { x: number; y: number; z: number; ry: number; tint: number }[];

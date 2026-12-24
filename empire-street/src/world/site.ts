@@ -53,6 +53,8 @@ export interface Ctx {
   flights: Flights;
   particles: Particles;
   floats: FloatText;
+  /** Seconds of the timetable, where that is not simply the save's clock. */
+  seconds?: () => number;
   chars: CharacterRenderer;
   bubbles: Bubbles;
   audio: AudioSystem;
@@ -2595,7 +2597,7 @@ export class Site {
   /** Seconds into the current departure cycle. */
   private flightPhase(): number {
     const dep = this.def.departures!;
-    return ((this.ctx.save.day - 1 + this.ctx.save.clock) * ECON.day.length) % dep.every;
+    return (this.ctx.seconds?.() ?? (this.ctx.save.day - 1 + this.ctx.save.clock) * ECON.day.length) % dep.every;
   }
 
   /** Seconds until the next plane leaves (0 when the business has no departures). */
@@ -2715,6 +2717,8 @@ export class Site {
   }
 
   /** Each viewer animates the same aircraft and bridge from the host's flight clock. */
+  /** The parked aircraft and the bridge to its door. */
+  apronParts(): THREE.Object3D[] { return this.plane && this.bridge ? [this.plane, this.bridge.tunnel, this.bridge.cab] : []; }
   placePlane(frame: PlaneFrame, phase: number, destination:string) {
     const dep = this.def.departures;
     if (!dep || !this.plane || !this.bridge) return;

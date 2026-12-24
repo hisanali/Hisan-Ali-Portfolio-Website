@@ -56,6 +56,8 @@ export class Shops extends Empire implements HudHost {
   readonly stage: Stage; readonly input: Input;
   readonly bubbles: Bubbles;
   /** Hold the clock and the weather still, for looking at a scene. */
+  /** The timetable's clock. It keeps running while the hour is held still for a picture. */
+  get seconds() { return this.held.clock !== undefined ? this.time : (this.save.day - 1 + this.save.clock) * ECON.day.length; }
   held: { clock?: number; weather?: SaveData['weather']['kind'] } = {};
   private vehicles: THREE.Mesh[] = [];
   private marker: THREE.Mesh; private pointer = document.createElement('div'); private proj = new THREE.Vector3();
@@ -76,7 +78,7 @@ export class Shops extends Empire implements HudHost {
     this.audio.sfxOn = settings.sfx; this.audio.musicOn = settings.music; this.audio.hapticsOn = settings.haptics;
     this.openGates = this.countGates();
     const ctx: Ctx = {
-      stage, items: around.items, flights: this.flights, particles: this.particles, floats: this.floats, chars: around.chars, bubbles: this.bubbles,
+      stage, items: around.items, flights: this.flights, particles: this.particles, floats: this.floats, chars: around.chars, seconds: () => this.seconds, bubbles: this.bubbles,
       audio: this.audio, save: this.save, player,
       streetObstacles: [], trafficEntry: x => x, vehicleBlocked: this.vehicleBlocked, trackRoadVehicle: mesh => { this.vehicles.push(mesh); },
       raining: () => this.wetWeather,

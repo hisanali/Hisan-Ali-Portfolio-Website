@@ -44,3 +44,9 @@
 .vl-car .vl-seat, .vl-car[data-seat='true'] .vl-wheel { display: none; } .vl-car .vl-seat, .vl-car .vl-wheel { font-style: normal; line-height: 0; }
 .vl-car[data-seat='true'] .vl-seat { display: block; }
 @media (max-height: 460px) { .vl-modes { flex-direction: row; } .vl-guide { max-width: 40vw; } }
+/* The prompt at the gate and on the terrace stands above the buttons along the bottom. */
+.airport-view { bottom: calc(100px + var(--safe-b, 0px)); z-index: 2; }
+body.flight-riding .airport-view, body.airport-watching .airport-view { bottom: calc(20px + var(--safe-b, 0px)); }
+body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; }
+/* Inside the railway tunnel. */
+.vl-veil { position: fixed; inset: 0; background: radial-gradient(circle at 50% 46%, #221c18 0, #0d0b0a 62%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }

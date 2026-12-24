@@ -6,7 +6,7 @@ import { nightIntensity } from '../gfx/night';
 import type { Trade } from './details';
 import { sight, SIGHT_CUT } from './flock';
 
-type Board = Trade | 'place' | 'coast' | 'walk' | 'high';
+type Board = Trade | 'place' | 'coast' | 'walk' | 'high' | 'rail' | 'works';
 const NAMES: Record<Board, string[]> = {
   bread: ['Marlow & Rye', 'The Proving Drawer', 'Oat & Ember', 'Loaf Story', 'Crumb Corner'],
   tea: ['Kettle & Finch', 'The Second Cup', 'Steep House', 'Saffron Tea Room', 'Willow & Whistle'],
@@ -30,8 +30,10 @@ const NAMES: Record<Board, string[]> = {
   coast: ['Driftwood Café', 'The Long Pier', 'Lantern Marina', 'Surf School', 'Harbour Catch'],
   walk: ['Lantern Glade', 'Two Ways', 'Falls Basin', 'Summit Trail', 'Cloud Pass'],
   high: ['Cloud Hut', 'The Long Bell', 'Bell Chapel', 'Honey Loft', 'Mist Bridge'],
+  rail: ['Airport Station', 'Westgate Halt', 'To the Trains', 'Ticket Office', 'Waiting Room'],
+  works: ['Harbour Wharf', 'Alder & Sons Timber', 'Valley Joinery', 'Northgate Freight', "Cooper's Yard"],
 };
-const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 28;
+const TRADES = Object.keys(NAMES) as Board[], COLS = 4, ROWS = 30;
 const FACES = ['700 40px Georgia, "Times New Roman", serif', 'italic 700 40px Georgia, "Times New Roman", serif', '800 38px "Trebuchet MS", "Segoe UI", system-ui, sans-serif', '700 38px "Palatino Linotype", Palatino, Georgia, serif', '800 36px system-ui, sans-serif'];
 
 export class Signs {

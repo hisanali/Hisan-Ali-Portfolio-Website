@@ -3,6 +3,7 @@
 // front from its left corner, z 0 at the front and negative towards the back.
 
 import * as THREE from 'three';
+import { SKYLINE } from '../config/airfield';
 import type { BusinessDef } from '../config/types';
 import { Builder, shade } from '../gfx/builder';
 import { nightIntensity, nightLens } from '../gfx/night';
@@ -162,11 +163,19 @@ export class Carcass {
       const holes = this.flank(side), t = this.wall(side, 0, CEILING, sides, holes);
       for (const h of holes) this.frame(side, h, g.trim, t);
     }
-    this.wall('back', 0, CEILING, back);
+    // The terminal looks out over the apron, with the gate at the far end of its long window.
+    const gate = this.def.departures?.door[0], rear: Hole[] = [];
+    if (gate !== undefined) {
+      const [a, c] = [SKYLINE.windowStart, gate - 0.83], n = 10, pane = (a: number, b: number) => rear.push({ a, b, y0: SKYLINE.windowSill, y1: SKYLINE.windowHead, glass: true, bars: 2 });
+      for (let i = 0; i < n; i++) pane(a + (c - a) * i / n + (i ? 0.13 : 0), a + (c - a) * (i + 1) / n - (i < n - 1 ? 0.13 : 0.1));
+      pane(gate + 0.93, SKYLINE.windowEnd); rear.push({ a: gate - 0.83, b: gate + 0.83, y0: 0, y1: SKYLINE.windowHead, kind: 'door' });
+    }
+    const deep = this.wall('back', 0, CEILING, back, rear);
+    for (const h of rear) this.frame('back', h, g.trim, deep);
     // Plaster above the low walls of the room, where they show from inside.
     const lining = shade(this.def.theme.wall, -0.03);
     if (this.def.side === 'south') b.box(W, 2.76, 0.05, lining, W / 2, 0.86, -D - INNER + 0.025);
-    this.on('back', (u, half) => {
+    if (gate === undefined) this.on('back', (u, half) => {
       this.serviceDoor(u(W * 0.78)); b.box(0.5, 0.7, 0.2, 0x8a938f, u(W * 0.62), 1.1, 0.1, { r: 0.03 });
       for (const s of [-1, 1]) this.pipe(s * (half - 0.35), CEILING);
       for (let i = 0; i < 3; i++) windowPane(b, this.lit, u(W * (0.12 + 0.17 * i)), 1.5, 0, 0.9, 1, this.pal, 0.2 + this.rand() * 0.6);

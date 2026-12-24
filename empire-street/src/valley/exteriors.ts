@@ -652,16 +652,70 @@ const mall: Design = c => {
   awning(c, 1.2, mid - 4.4, 2.98, iron, 0xf4ead0, 0.9); awning(c, mid + 4.4, W - 1.2, 2.98, iron, 0xf4ead0, 0.9);
 };
 
-const DESIGNS: Record<string, Design> = { burger, coffee, pizza, bakery, noodles, arcade, boba, supermarket, icecream, carwash, petrol, fashion, electronics, cinema, gym, furniture, hotel, factory, warehouse, mall };
+const airport: Design = c => {
+  const { b, W } = c, render = c.skin(0xf1e4c8, Skin.Lime), brick = c.skin(0xa8644a, Skin.Brick), teal = 0x2f7276, white = 0xfdf6e4, timber = 0xb07b4c, glass = 0xa6c8c6, gold = 0xe0ad4c;
+  const arc = (r: number, tall: number): [number, number][] => Array.from({ length: 21 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, Math.sin(a) * tall] as [number, number]; });
+  const { y } = raise(c, {
+    ground: { wall: render, trim: teal, pier: 0.5, bay: 3.7, sill: 0x9c5a42, sides: render, back: render }, upper: { front: render },
+    rows: { front: { n: 12, w: 1.9, h: 1.1 }, west: { n: 3, w: 1.6, h: 1.2 }, east: { n: 3, w: 1.6, h: 1.2 }, back: { n: 12, w: 1.9, h: 1.1 } }, belt: [0.26, 0.14, white], garden: [render, white],
+    roof: at => {
+      // One long low roof like a wing, with a strip of glass along its back, and the hall crossing it.
+      c.band(at - 0.06, 0.3, 0.26, white);
+      c.vault(at + 0.2, c.long + 1.5, c.wide + 1.4, 1.7, c.pal.roofColor, white, true);
+      c.top(at + 1.98, () => {
+        b.box(c.wide * 0.86, 0.3, 1.5, white, 0, -0.12, 0); b.box(c.wide * 0.85, 0.5, 1.1, glass, 0, 0.14, 0); c.lit.box(c.wide * 0.84, 0.36, 1.13, 0xffe0a6, 0, 0.2, 0);
+        for (let i = 0; i <= 26; i++) b.box(0.07, 0.54, 1.18, teal, (i / 26 - 0.5) * c.wide * 0.85, 0.13, 0);
+        b.box(c.wide * 0.87, 0.1, 1.5, white, 0, 0.66, 0);
+      });
+      c.vault(at + 0.2, 10.4, c.long + 2.4, 3.9, shade(c.pal.roofColor, -0.06), white, false);
+    },
+  });
+  // Both ends of the hall: a fan of glass between two brick pylons, with a brass propeller at the middle.
+  for (const side of ['front', 'back'] as const) c.on(side, () => {
+    const out = side === 'front' ? 0.62 : 0.5, foot = side === 'front' ? 0 : CEILING, z = c.level ? 0.1 : out + 0.62, r = 4.5;
+    if (!c.level) {
+      b.box(10.2, 0.34, 0.5, white, 0, CEILING + 0.1, out - 0.1); b.fin(arc(5, 3.95), 0.14, render, 0, y + 0.3, out + 0.55); b.fin(arc(r, 3.5), 0.1, glass, 0, y + 0.42, z - 0.02); c.lit.fin(arc(r - 0.06, 3.44), 0.02, 0xffd595, 0, y + 0.42, z + 0.04);
+      for (let i = 1; i < 10; i++) { const a = Math.PI * i / 10, l = Math.hypot(Math.cos(a) * r, Math.sin(a) * 3.5), t = Math.atan2(Math.sin(a) * 3.5, Math.cos(a) * r); b.box(0.09, l - 0.9, 0.08, teal, Math.cos(t) * (l + 0.9) / 2, y + 0.42 + Math.sin(t) * (l + 0.9) / 2 - (l - 0.9) / 2, z + 0.08, { rz: t - Math.PI / 2 }); }
+      for (const q of [0.45, 0.72]) { const p = arc(r * q, 3.5 * q); for (let k = 0; k < 20; k++) { const [ax, ay] = p[k], [bx, by] = p[k + 1], l = Math.hypot(bx - ax, by - ay); b.box(l + 0.03, 0.07, 0.07, teal, (ax + bx) / 2, y + 0.385 + (ay + by) / 2, z + 0.081, { rz: Math.atan2(by - ay, bx - ax) }); } }
+    }
+    const hub = c.level ? CEILING + 1.7 : y + 1.05;
+    b.cyl(0.8, 0.8, 0.12, teal, 0, hub - 0.06, z + 0.16, { rx: Math.PI / 2, seg: 26 }); b.torus(0.8, 0.07, gold, 0, hub, z + 0.22, { seg: 26, rings: 6 });
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5; b.box(0.26, 1.15, 0.09, gold, Math.cos(a) * 0.6, hub + Math.sin(a) * 0.6 - 0.575, z + 0.3, { rz: a - Math.PI / 2, ry: 0, r: 0.04 }); }
+    b.sphere(0.2, 0xb9403a, 0, hub, z + 0.36, { seg: 12, rings: 8 });
+    for (const s of [-1, 1]) {
+      const h = y + (c.level ? 0.9 : 2.7) - foot;
+      b.box(1.3, h, 1.1, brick, s * 5.75, foot, 0.44); b.box(1.5, 0.24, 1.3, white, s * 5.75, foot + h, 0.44); b.box(1.36, 0.16, 1.16, white, s * 5.75, foot + h - 0.9, 0.44);
+      if (side === 'front') { b.box(1.44, 0.5, 1.24, 0x7a6a5b, s * 5.75, 0, 0.44); b.box(0.34, 0.8, 0.12, teal, s * 5.75, 1.9, 1.04); c.lit.box(0.24, 0.62, 0.14, 0xffdca0, s * 5.75, 1.99, 1.05); }
+      b.cyl(0.05, 0.06, 2.3, 0xe9dcc0, s * 5.75, foot + h + 0.2, 0.44, { seg: 6 }); b.fin([[0, 0], [1.15, -0.14], [1, -0.42], [1.15, -0.7], [0, -0.62]], 0.03, s < 0 ? 0xc2523c : gold, s * 5.75 + 0.05, foot + h + 2.4, 0.44);
+    }
+  });
+  // A timber canopy to keep the rain off, held up by struts like the wings of an old aeroplane.
+  c.on('front', () => {
+    for (const s of [-1, 1]) {
+      const l = W / 2 - 6.5, x = s * (6.5 + l / 2), n = 6;
+      b.box(l, 0.16, 2.3, timber, x, 3.06, 1.18, { rx: -0.07 }); b.box(l + 0.08, 0.24, 0.1, white, x, 3.1, 2.34); b.box(l + 0.1, 0.07, 0.12, teal, x, 3.05, 2.36);
+      for (let i = 0; i < n; i++) { const px = s * (6.9 + i * (l - 0.8) / (n - 1)); b.box(0.09, 0.09, 2.2, 0x7c5033, px, 2.94, 1.12, { rx: -0.07 }); b.box(0.09, 1.75, 0.09, teal, px, 1.72, 0.62, { rx: 0.72 }); }
+      for (let i = 0; i < 9; i++) c.lit.sphere(0.055, 0xffd792, s * (6.9 + (i + 0.5) * (l - 0.8) / 9), 2.98, 2.02, { seg: 6 });
+    }
+    b.box(10, 0.3, 2.9, teal, 0, 3.02, 1.42, { r: 0.05 }); b.box(10.16, 0.08, 3.02, gold, 0, 3.32, 1.42); b.box(10.16, 0.08, 3.02, gold, 0, 2.96, 1.42);
+    for (let i = 0; i < 8; i++) c.lit.cyl(0.13, 0.13, 0.04, 0xffe2ae, (i - 3.5) * 1.2, 2.93, 1.9, { seg: 10 });
+    for (const s of [-1, 1]) { b.cyl(0.1, 0.12, 2.96, teal, s * 4.6, 0, 2.6, { seg: 10 }); b.cyl(0.2, 0.24, 0.3, 0x7a6a5b, s * 4.6, 0, 2.6, { seg: 10 }); }
+  });
+  c.title(c.def.theme.sign, 3.42, { high: 0.62, wide: 9.6, color: 0xfbe6b0, side: 0x9a5a32, out: 2.5 });
+  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.32 });
+};
+
+const DESIGNS: Record<string, Design> = { airport, burger, coffee, pizza, bakery, noodles, arcade, boba, supermarket, icecream, carwash, petrol, fashion, electronics, cinema, gym, furniture, hotel, factory, warehouse, mall };
 /** Trim, roof and door colours for the windows, dormers and gables of each building. */
 const COLOURS: Record<string, [trim: number, roof: number, accent: number]> = {
+  airport: [0x2f7276, 0x3f7f82, 0xc2523c],
   burger: [0xc9d2d0, 0xc9402f, 0xc9402f], coffee: [0xf0e4c6, 0x4d5a5c, 0x2f5648], pizza: [0xf3e0b8, 0xb9593b, 0x4f7d55], bakery: [0x6a452f, 0x9b4f38, 0x9a5a3a], noodles: [0x4b2c25, 0x3f6156, 0xa83428], arcade: [0x35b8b0, 0x3d3160, 0xe8518f],
   boba: [0xf6efdc, 0x5d8f7c, 0xe6a8a2], supermarket: [0x2f6b52, 0x4f7a70, 0x3f8a5c], icecream: [0xfffaf0, 0x67a3b0, 0x6fb3c4], carwash: [0xfdfaf0, 0x39a6b8, 0x39a6b8], petrol: [0x2f7f86, 0xd8472f, 0xd8472f], fashion: [0xf6eedd, 0x5f6c7a, 0xe3aaa0],
   electronics: [0x8c9ba1, 0x3d4a54, 0x57c3d6], cinema: [0xe0ac4a, 0x263a63, 0xb23a3a], gym: [0xf2ead6, 0x6c8a8c, 0xe9813c], furniture: [0xf0e4c8, 0x59645f, 0x5f7d5c], hotel: [0xfdf7e8, 0x55707a, 0x2f4d6b], factory: [0x35494a, 0x5b6462, 0x35494a], warehouse: [0xf0e6cf, 0x8b4b3a, 0x3f7f80], mall: [0xfbf3e0, 0x5c7f78, 0x3a6458],
 };
 
 /** Roofs of painted metal or glass, without tiles. */
-const SMOOTH = new Set(['burger', 'arcade', 'petrol', 'electronics', 'cinema', 'boba']);
+const SMOOTH = new Set(['airport', 'burger', 'arcade', 'petrol', 'electronics', 'cinema', 'boba']);
 
 /** The building round a business. `wide` and `deep` are the size of the room inside it. */
 export function buildExterior(def: BusinessDef, wide: number, deep: number, level: number, owned: boolean, wells?: Well[]): { group: THREE.Group; far: THREE.Group } | undefined {

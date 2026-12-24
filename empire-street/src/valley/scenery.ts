@@ -9,7 +9,7 @@ import { signMesh } from '../gfx/labels';
 import { bench, wasteBin } from '../gfx/models';
 import { tree, floweringTree, palm } from '../gfx/trees';
 import { drift, spruce } from '../gfx/understory';
-import { BOUNDS, DISTRICTS, PADS, PLAZAS } from './plan';
+import { BOUNDS, DISTRICTS, PADS, PLAZAS, railAt } from './plan';
 import { KERB, Network, riverAt, type Edge } from './network';
 import { Terrain, coastZ, noise, smooth } from './terrain';
 import { Flock } from './flock';
@@ -26,6 +26,7 @@ import { Signs } from './signs';
 import { along, corners, doorstep, squares, type Lot, type Town } from './town';
 import { park, parkKinds, type Park, type Perch } from './park';
 import { coastKinds, seaside, type Seaside } from './seaside';
+import { stations } from './railway';
 import { openGround } from './upland';
 import { uplandKinds, uplands, type Uplands } from './uplands';
 import { deckAt, pondAt, rosesAt, sandAt } from './parkland';
@@ -137,7 +138,7 @@ function random(seed: number) {
 /** Every road, square and wood draws from its own shuffle, so changing one leaves the others as they were. */
 const shuffle = (key: string) => { let h = 7331; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return random(h); };
 const inPark = (x: number, z: number) => x > -44 && x < 56 && z > -66 && z < 32;
-const onPad = (x: number, z: number, gap: number) => PADS.some(p => { const g = p.w > 34 ? gap : Math.min(gap, 1); return Math.abs(x - p.x) < p.w / 2 + g && Math.abs(z - p.z) < p.d / 2 + g; });
+const onPad = (x: number, z: number, gap: number) => PADS.some(p => { const g = p.w > 34 ? gap : Math.min(gap, 1); return Math.abs(x - p.x) < p.w / 2 + g && Math.abs(z - p.z) < p.d / 2 + g; }) || !!railAt(x, z, 3.4);
 
 function lamp(tall: boolean) {
   const b = new Lean(), iron = 0x35494a;
@@ -224,7 +225,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   houses += corners(town, net.junctions);
   // Houses that face the squares, wherever a side of one isn't a street.
   const squareRand = shuffle('squares');
-  for (const p of PLAZAS) for (let k = 0; k < p.poly.length; k++) {
+  for (const p of PLAZAS) if (p.key !== 'skyline') for (let k = 0; k < p.poly.length; k++) {
     const [ax, az] = p.poly[k], [bx, bz] = p.poly[(k + 1) % p.poly.length], l = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / l, tz = (bz - az) / l;
     const nx = -tz, nz = tx, ry = Math.atan2(nx, nz), pool = order[p.key === 'oldtown' || p.key === 'clock' ? 'old' : 'town'].filter(i => HOUSES[i].trade);
     for (let s = 0.4, n = k * 3; s < l - 4;) {
@@ -334,7 +335,8 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   town.rand = shuffle('seaside');
   const shore = seaside(town, statics, glow); 
   town.rand = shuffle('uplands');
-  const heights = uplands(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches);
+  const heights = uplands(town, statics, glow); town.rand = shuffle('railway');
+  const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches);
   town.rand = shuffle('plazas'); squares(town);
   for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
   for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }
@@ -390,21 +392,8 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
     }
   }
 
-  // ---- crossings, falls lookout rail and the airfield ----------------------------------------------
+  // ---- crossings ----------------------------------------------
   for (const e of net.edges) if (e.span) buildBridge(e, net, terrain, statics, glow, night);
-  const runway = PADS[0];
-  statics.box(26, 0.3, runway.d - 8, 0x666c6d, runway.x, runway.y - 0.2, runway.z);
-  for (let z = -runway.d / 2 + 14; z < runway.d / 2 - 10; z += 11) statics.box(0.5, 0.02, 5.6, 0xeadfc2, runway.x, runway.y + 0.1, runway.z + z);
-  for (const end of [-1, 1]) for (let i = -4; i <= 4; i++) if (i) statics.box(1.1, 0.02, 7, 0xeadfc2, runway.x + i * 2.4, runway.y + 0.1, runway.z + end * (runway.d / 2 - 10));
-  statics.box(35, 0.28, 95, 0x8a8c84, 260.4, PADS[1].y - 0.2, 34);
-  const hall = solid(262, 40, 8, 26, 0, true);
-  solids.add(hall);
-  statics.box(16, 5.2, 52, 0xe6d8bb, 262, 4.5, 40); statics.box(16.4, 0.5, 52.4, 0xb8653f, 262, 5.0, 40);
-  for (let i = 0; i < 9; i++) { statics.box(0.14, 3.3, 4.6, 0x688c94, 253.95, 5.7, 18.4 + i * 5.4); glow.box(0.04, 3.1, 4.4, 0xffd08a, 253.86, 5.8, 18.4 + i * 5.4); }
-  statics.box(20, 0.36, 55, 0x9d5b3d, 261, 9.7, 40, { r: 0.1 }); for (let i = 0; i < 6; i++) statics.box(17, 0.8, 2, 0xc77b53, 261, 10, 18 + i * 8.8, { r: 0.2 });
-  statics.cyl(1.7, 2.3, 11, 0xdcc9a3, 268, 4.5, 4, { seg: 10 }); statics.cyl(3.1, 2.5, 2.4, 0x5f8790, 268, 15.5, 4, { seg: 10 }); statics.cyl(3.4, 3.4, 0.4, 0xb8653f, 268, 17.9, 4, { seg: 10 });
-  solids.add(solid(268, 4, 2.1, 2.1, 0, true));
-
   statics.addSpatialMeshes(group, 64);
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);

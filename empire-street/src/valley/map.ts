@@ -2,7 +2,8 @@
 // disagree with the streets. Tap anywhere to be guided there.
 
 import { UPLAND_DECKS } from './upland';
-import { BOUNDS, DISTRICTS, PADS, SEA_LEVEL, PLAZAS } from './plan';
+import { RAIL_DECKS } from './rails';
+import { BOUNDS, DISTRICTS, PADS, RAILS, SEA_LEVEL, PLAZAS } from './plan';
 import { COAST_DECKS, LIGHT } from './coast';
 import { riverAt, type Edge, type Network } from './network';
 import { pondAt } from './parkland';
@@ -38,15 +39,17 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
   g.drawImage(small, 0, 0, c.width, c.height);
   g.setTransform(SCALE, 0, 0, SCALE, -BOUNDS.x0 * SCALE, -BOUNDS.z0 * SCALE);
   for (const p of PADS) { g.fillStyle = p.key === 'runway' ? '#c3c8c1' : '#d8d5c5'; g.fillRect(p.x - p.w / 2, p.z - p.d / 2, p.w, p.d); }
-  g.fillStyle = '#8f9693'; g.fillRect(PADS[0].x - 13, PADS[0].z - PADS[0].d / 2 + 4, 26, PADS[0].d - 8);
-  g.strokeStyle = '#f7f1dd'; g.lineWidth = 0.8; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(PADS[0].x, PADS[0].z - PADS[0].d / 2 + 12); g.lineTo(PADS[0].x, PADS[0].z + PADS[0].d / 2 - 12); g.stroke(); g.setLineDash([]);
+  // The airfield: apron, two taxiways and the runway itself.
+  g.fillStyle = '#b4b8b1'; g.fillRect(262, 34, 32, 47); g.fillStyle = '#a4aaa4'; for (const z of [44, 72]) g.fillRect(292, z - 3.5, 14, 7);
+  g.fillStyle = '#8f9693'; g.fillRect(312 - 7, PADS[0].z - PADS[0].d / 2 + 4, 14, PADS[0].d - 8);
+  g.strokeStyle = '#f7f1dd'; g.lineWidth = 0.8; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(312, PADS[0].z - PADS[0].d / 2 + 12); g.lineTo(312, PADS[0].z + PADS[0].d / 2 - 12); g.stroke(); g.setLineDash([]);
   for (const p of PLAZAS) { g.beginPath(); p.poly.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fillStyle = '#e9cfa2'; g.fill(); g.strokeStyle = '#c39d72'; g.lineWidth = 0.6; g.stroke(); }
   for (const o of lots) {
     g.save(); g.translate(o.x, o.z); g.rotate(-Math.atan2(o.s, o.c));
     g.fillStyle = '#d6b48f'; g.fillRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2); g.strokeStyle = '#b48d6b'; g.lineWidth = 0.4; g.strokeRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2);
     g.restore();
   }
-  for (const d of [...COAST_DECKS, ...UPLAND_DECKS]) {
+  for (const d of [...COAST_DECKS, ...UPLAND_DECKS, ...RAIL_DECKS]) {
     g.save(); g.translate(d.x, d.z); g.rotate(-d.ry); g.fillStyle = d.kind === 'mole' || d.kind === 'quay' ? '#cfc4ad' : '#c99f6d'; g.strokeStyle = '#8d6f50'; g.lineWidth = 0.35;
     g.beginPath(); if (d.round) g.arc(0, 0, d.hw, 0, 7); else g.rect(-d.hw, -d.hd, d.hw * 2, d.hd * 2); g.fill(); if (d.kind !== 'mole') g.stroke(); g.restore();
   }
@@ -58,6 +61,9 @@ export function drawCity(net: Network, terrain: Terrain, lots: Solid[]) {
   g.setLineDash([]);
   for (const e of roads) { trace(e); g.strokeStyle = '#a5896a'; g.lineWidth = e.hw * 2 + 2.6; g.stroke(); }
   for (const e of roads) { trace(e); g.strokeStyle = ROAD[e.kind]; g.lineWidth = e.hw * 2 + 0.6; g.stroke(); }
+  // The railway, dashed where it runs under the mountain.
+  g.strokeStyle = '#6b5a4c'; g.lineWidth = 1.1; g.setLineDash([3.2, 4.4]); g.beginPath(); g.moveTo(RAILS[0].x, RAILS[0].portal); g.bezierCurveTo(RAILS[0].x, -215, RAILS[1].x, -190, RAILS[1].x, RAILS[1].portal); g.stroke(); g.setLineDash([]);
+  for (const r of RAILS) { const line = () => { g.beginPath(); g.moveTo(r.x, r.buffers); g.lineTo(r.x, r.portal); g.stroke(); }; g.lineCap = 'butt'; g.strokeStyle = '#6b5a4c'; g.lineWidth = 2.4; line(); g.strokeStyle = '#f6ecd3'; g.lineWidth = 1.2; g.setLineDash([2.4, 2.4]); line(); g.setLineDash([]); g.lineCap = 'round'; }
   for (const e of net.edges) if (e.span) {
     g.strokeStyle = '#75604c'; g.lineWidth = 0.9;
     for (const side of [-1, 1]) { g.beginPath(); for (let q = e.span.s0; q <= e.span.s1; q += 2) { const f = net.frame(e, q, side * (e.hw + 1.2)); q === e.span.s0 ? g.moveTo(f.x, f.z) : g.lineTo(f.x, f.z); } g.stroke(); }

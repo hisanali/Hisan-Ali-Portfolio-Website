@@ -36,6 +36,8 @@ import { Traffic } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, type Marker } from './map';
 import { Access } from './access';
+import { Airport } from './airport';
+import { Railway } from './railway';
 import { Shops } from './shops';
 import { ValleyHud } from './hud';
 
@@ -64,7 +66,7 @@ export class Valley {
   readonly map: CityMap;
   readonly folk: Folk; readonly wildlife: Wildlife; readonly seats: Seats; readonly sealife: Sealife; readonly hills: Hilllife; readonly sea: SeaSwim;
   private chars: CharacterRenderer; private items: ItemPool;
-  readonly shops: Shops; readonly hud: ValleyHud;
+  readonly shops: Shops; readonly hud: ValleyHud; readonly airport: Airport; readonly railway: Railway;
   private get audio() { return this.shops.audio; }
   save: Save;
   time = 0; clockFixed = false; weather: WeatherKind | undefined;
@@ -115,7 +117,7 @@ export class Valley {
     if (at) this.car.put(at.x, at.z, at.rot);
     if (this.save.goal) this.guide.to(this.save.goal.x, this.save.goal.z, this.save.goal.name);
 
-    stage.land = (x, z) => this.terrain.ground(x, z);
+    stage.land = this.land;
     spillCeiling.value = 200;
     const axis = new THREE.Vector3();
     worldTilt.at = (x, z, ry, out) => {
@@ -143,6 +145,14 @@ export class Valley {
       viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
       leaving: () => this.persist(),
     }, this.terrain.lots, floats, params);
+    this.airport = new Airport({
+      stage, input: this.input, player: p, chars: this.chars, shops: this.shops, terrain: this.terrain, solids: this.scenery.solids,
+      floats: this.shops.floats,
+      relocated: (x, z) => { p.vx = p.vz = 0; this.step = 0; this.lastGood = { x, z }; stage.land = this.airport.holiday.abroad ? undefined : this.land; stage.snapTo(x, z); },
+    }, layer);
+    this.seats.add(this.airport.perches);
+    this.railway = new Railway(p, (x, z) => { p.vx = p.vz = 0; this.step = 0; this.lastGood = { x, z }; stage.snapTo(x, z); }, (t, s) => this.say(t, s), this.land, layer);
+    stage.scene.add(this.railway.group);
     this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
     if (this.clockFixed) this.shops.held.clock = this.save.clock;
     this.stock();
@@ -178,9 +188,12 @@ export class Valley {
     if (params.get('view') === 'over') save.view = 'straight'; if (params.get('view') === 'behind') save.view = 'chase';
     return save;
   }
+  private land = (x: number, z: number) => this.terrain.ground(x, z);
+  /** Where the player is as far as the valley is concerned: at the gate while they are away on a holiday. */
+  private get spot() { return this.airport?.holiday.exit() ?? this.railway?.exit() ?? this.player; }
   persist() {
     const p = this.player, [first, ...others] = this.fleet;
-    const at = this.sea?.active ? this.sea.shore : p.shopExit ?? this.shops.home.resting ?? p, park = (o: PlayerCar) => ({ x: o.x, z: o.z, rot: o.rot });
+    const at = this.airport?.holiday.away || this.railway?.riding ? this.spot : this.sea?.active ? this.sea.shore : p.shopExit ?? this.shops.home.resting ?? p, park = (o: PlayerCar) => ({ x: o.x, z: o.z, rot: o.rot });
     Object.assign(this.save, { x: at.x, z: at.z, rot: p.rot, bike: p.bikeSelected, zoom: this.stage.zoom, car: park(first), fleet: others.length ? others.map(park) : undefined, goal: this.guide.goal });
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage may be full or blocked */ }
   }
@@ -231,20 +244,22 @@ export class Valley {
     if (on === this.map.open) return;
     this.input.enabled = !on; if (on) this.input.release();
     this.map.markers = this.markers(); this.map.route = this.guide.line;
-    this.map.show(on, this.player.x, this.player.z);
+    this.map.show(on, this.spot.x, this.spot.z);
   }
   markers(): Marker[] {
-    const p = this.player, g = this.guide.goal, out: Marker[] = this.fleet.map((c, i) => ({ kind: 'car', x: c.x, z: c.z, rot: c.rot, color: ['#3d7ea6', '#297780', '#c89049'][i] }));
+    const p = this.player, me = this.spot, g = this.guide.goal, out: Marker[] = this.fleet.map((c, i) => ({ kind: 'car', x: c.x, z: c.z, rot: c.rot, color: ['#3d7ea6', '#297780', '#c89049'][i] }));
     for (const l of this.shops.lots.all) out.unshift({ kind: 'shop', id: l.def.id, x: l.x, z: l.z, color: l.def.theme.signBg, label: l.def.name, owned: this.shops.site(l.def.id)!.owned });
     const h = this.shops.lots.home;
     out.unshift({ kind: 'home', id: 'home', x: h.x, z: h.z, color: '#c25b45', label: this.shops.home.has('plot') ? 'Home' : 'Plot for sale', owned: this.shops.home.has('plot') });
     if (g) out.push({ kind: 'goal', x: g.x, z: g.z, color: '#ef5b45' });
-    out.push({ kind: 'player', x: p.x, z: p.z, rot: p.rot, color: '#2b2d42' });
+    out.push({ kind: 'player', x: me.x, z: me.z, rot: p.rot, color: '#2b2d42' });
     return out;
   }
   toggleBike() {
     const p = this.player;
     if (p.carSeat) return this.say('Park the car first');
+    if (this.airport.away) return this.say(p.aboard ? 'Your bicycle will be waiting at home' : 'No bicycles on the island');
+    if (this.railway.riding) return this.say('Bicycles travel in the guard\'s corner');
     if (this.seats.sitting) this.seats.stand();
     if (this.sea.active) return this.say('No cycling in the sea');
     if (this.shops.above || this.shops.home.busy) return this.say('No cycling in here');
@@ -261,6 +276,8 @@ export class Valley {
   /** F gets in and out. The button also brings the car round when it is parked far away. */
   useVehicle(fetch = false) {
     const p = this.player, c = this.car, up = this.shops.above, home = this.shops.home;
+    if (this.airport.holiday.act() || this.airport.away) return;
+    if (!p.carSeat && this.railway.use()) return;
     if (this.sea.active) { if (!this.sea.use() && !fetch) this.say('Swim back to the sand, or to a ladder'); return; }
     if (up) { if (p.sitting || up.diningSeat()) up.dine(); else if (!fetch) this.say('Take the stairs back down to the street'); return; }
     if (this.seats.sitting) { this.seats.stand(); this.lastGood = { x: p.x, z: p.z }; return; }
@@ -292,7 +309,7 @@ export class Valley {
   private constrain() {
     const p = this.player, from = this.lastGood;
     // Upstairs the rooms keep people off their own furniture.
-    if (this.shops?.above || this.shops?.home.busy || this.sea?.active) return;
+    if (this.airport?.holiday.away || this.railway?.riding || this.shops?.above || this.shops?.home.busy || this.sea?.active) return;
     if (Math.hypot(p.x - from.x, p.z - from.z) > 3) { from.x = p.x; from.z = p.z; return; }
     const wantX = p.x - from.x, wantZ = p.z - from.z;
     // Whether something still overlaps this spot by more than a graze.
@@ -322,7 +339,11 @@ export class Valley {
     this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.fleet) if (!p.carSeat || c !== car) this.cars.push(c.box);
     input.showReverse(!!p.carSeat || p.bikeSelected);
     const oldX = p.x, oldZ = p.z;
-    if (p.carSeat) {
+    const holiday = this.airport.holiday;
+    if (holiday.riding || holiday.holdSeat()) { p.vx = p.vz = 0; this.step = 0; p.animate(dt, 0, 1); }
+    else if (this.railway.riding) { this.step = 0; this.lastGood.x = p.x; this.lastGood.z = p.z; }
+    else if (holiday.ashore) { p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, holiday.obstacles, stage.yaw); p.y = 0; }
+    else if (p.carSeat) {
       car.pace = this.shops.save.settings.vehicleSpeed / 100;
       car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, [...this.traffic.boxes(car.x, car.z, 14), ...this.parked(), ...this.shops.home.solids(car.x, car.z)]);
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
@@ -344,9 +365,12 @@ export class Valley {
       car.braking = false;
     }
     this.shops.home.live(dt, this.time, oldX, oldZ);
+    const here = this.spot;
     this.people[0].x = p.x; this.people[0].z = p.z; this.people[0].r = p.carSeat ? 0 : 0.42;
-    this.traffic.update(dt, p.carSeat ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(p.x, p.z, 90)], p.x, p.z, this.time);
+    this.traffic.update(dt, p.carSeat ? [] : this.people, [...this.fleet.map(c => c.box), ...this.shops.vehiclesNear(here.x, here.z, 90)], here.x, here.z, this.time);
     this.shops.tick(dt); this.save.clock = this.shops.save.clock;
+    this.airport.update(dt, this.time);
+    this.railway.update(dt, this.shops.seconds, stage.chase ? stage.camera.position : undefined);
     this.audio.setMood(this.shops.home.inside() ? 'home' : this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
@@ -358,7 +382,9 @@ export class Valley {
     setNight(stage.night, stage.haloScale);
     setWet(stage.roadWetness.value);
     const lantern = this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
-    if (stage.chase) stage.followBehind(p, dt, shops.above || (shops.home.busy && !this.sea.active) ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
+    const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
+    if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
+    else if (stage.chase) stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : shops.above || (shops.home.busy && !this.sea.active) ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? 0.75 : 2.7;
@@ -375,18 +401,25 @@ export class Valley {
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
+    this.airport.draw(this.time);
+    if (!holiday.away) this.railway.draw(chars, this.time, stage.chase);
     this.listen(wet);
     shops.draw(dt);
     chars.end();
     shops.drawAfter(dt);
     this.items.flush();
-    const advice = this.guide.update(dt, p.x, p.z, !!p.carSeat, p.carSeat ? 1.6 : 0, this.time);
+    const advice = holiday.away ? undefined : this.guide.update(dt, p.x, p.z, !!p.carSeat, p.carSeat ? 1.6 : 0, this.time);
     this.refresh(advice);
     stage.render(frameMs, dt);
   }
   /** Water, birds and the band, by where the player is standing. */
   private listen(wet: boolean) {
-    const { x, z } = this.player, up = this.shops.above || this.shops.home.inside();
+    const { x, y, z } = this.player, buzz = this.airport.buzz;
+    if (this.airport.holiday.abroad) { this.audio.surf(0.6, this.stage.night < 0.4 && !wet); return; }
+    if (x > 120) this.audio.aircraft(this.airport.roar());
+    if (buzz) this.audio.propeller(1 - Math.hypot(buzz.x - x, buzz.y - y, buzz.z - z) / 105);
+    this.audio.train(this.railway.sound());
+    const up = this.shops.above || this.shops.home.inside();
     if (up) return;
     this.audio.gardenWater(Math.max(0, Math.min(riverAt(x, z).d, pondAt(x, z), Math.hypot(x - ROSES.x, z - ROSES.z) - 1)));
     if (z > 120) this.audio.surf(Math.max(0, 1 - Math.abs(z - coastZ(x)) / 58), this.stage.night < 0.4 && !wet);
@@ -406,12 +439,12 @@ export class Valley {
     for (const d of DISTRICTS) { const q = Math.hypot(d.x - p.x, d.z - p.z) / d.r; if (q < best) { best = q; area = d; } }
     const h = Math.floor(this.save.clock * 24), m = Math.floor(this.save.clock * 1440 / 10) * 10 % 60, clock = `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
     const set = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
-    set(this.name, best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${road ? ' · ' + road.edge.name : ''}`);
+    set(this.name, this.airport.holiday.abroad ? this.airport.holiday.destination : best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${this.airport.away ? '' : this.railway.riding ? ' · Valley Railway' : road ? ' · ' + road.edge.name : ''}`);
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
-    const above = this.shops.above, home = this.shops.home, rest = this.sea.active ? this.sea.spot() : p.carSeat ? undefined : home.spot() ?? (this.nearCar || above ? undefined : this.seats.spot() ?? this.sea.spot()), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
-    this.bikeButton.hidden ||= up; this.carButton.hidden = up && !seat;
-    set(this.carButton.querySelector('span')!, up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
+    const above = this.shops.above, home = this.shops.home, rest = this.sea.active ? this.sea.spot() : p.carSeat ? undefined : this.railway.spot() ?? home.spot() ?? (this.nearCar || above ? undefined : this.seats.spot() ?? this.sea.spot()), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
+    this.bikeButton.hidden ||= up || this.airport.away || this.railway.riding; this.carButton.hidden = up && !seat || this.airport.away;
+    set(this.carButton.querySelector('span')!, this.railway.riding ? rest?.label ?? '' : up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.nearCar ? 'Drive' : 'Bring my car');
     this.carButton.dataset.seat = String(seat);
     this.carButton.classList.toggle('vl-drive', !up && !p.carSeat && !!this.nearCar);
     if (a && a.turn !== 'there') {
