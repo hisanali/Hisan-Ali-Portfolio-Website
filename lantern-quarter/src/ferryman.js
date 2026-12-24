@@ -17,7 +17,7 @@ const LINES = [
   { cleat: 1, post: [1.85, -0.74], r: 0.085, y: 0.0, top: 0.298, over: 0.17, stand: [1.40, -0.74], coil: [0.40, -1.45], total: 4.40, down: 1, dir: -1 }], TURNS = 2, RO = 0.175, CLEAR = [1.66, 0.32], ROUND = [[2.30, -0.06, false], [1.52, -0.10, false]], PITCH2 = 0.03; // where the forward line runs free of its pile
 
 // the pocket of his vest, and how the pipe sits in it: bowl out, lying on its side against the chest
-const POCKET = [0.118, 1.332, 0.140], DRAWN = new V(0, 0.92, 0.392), INTO = new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0, -0.392, 0.92), new V(1, 0, 0), new V(0, 0.92, 0.392)));
+const POCKET = [0.118, 1.332, 0.140], DRAWN = new V(0, 0.92, 0.392), INTO = new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0, -0.392, 0.92), new V(1, 0, 0), new V(0, 0.92, 0.392))).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), 1.93)); /* turned so that his forearm comes across in front of him */
 
 export class Ferryman {
   constructor(scene, ferry, man, habits, sound) {
