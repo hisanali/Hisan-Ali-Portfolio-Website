@@ -33,7 +33,7 @@ function out(v, gap) { const e = 0.1; for (let i = 0; i < 8; i++) { const s = di
 function aimCamera(dt) {
   const p = phys.ch.p, wide = cam.aspect < 0.8 ? 1.45 : cam.aspect < 1.2 ? 1.2 : 1, up = clamp(phys.up(), 0, 1), k = r => c.snap ? 1 : 1 - exp(-dt * r); let y = phys.yaw(), d = ((y - c.head) % (2 * PI) + 3 * PI) % (2 * PI) - PI; if (abs(phys.ch.R[3]) < 0.93 && up > 0.05) c.head += d * k(3.4);
   if (!c.drag && c.mode === 0) { c.ox *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); c.oy *= 1 - k(1.6) * (abs(phys.speed()) > 3 ? 1 : 0); }
-  lens.u.gain.value += (0.86 * (1 + 0.9 * cave(p)) - lens.u.gain.value) * k(1.8);
+  lens.u.gain.value += (0.86 * (1 + 1.5 * Math.sqrt(cave(p))) - lens.u.gain.value) * k(1.8);
   let fov = 34, focus, a, e, r, tight = 19;
   if (c.mode === 0) { const on = abs(p[0]) < 24 && p[2] < -9 && p[2] > -34 && Math.sin(c.head) > 0.5 ? 1 : 0; c.type = (c.type ?? 0) + (on - (c.type ?? 0)) * k(2.2); // on the keyboard: sit back and low enough to read the monitor
     a = c.head + PI + 0.3 + c.ox; c.board = (c.board ?? 0) + ((p[1] > 0 && hypot(p[0] - SAW.x, p[2] - SAW.z) < 50 ? max(board(p[0], p[1] - 2.4, p[2], a, 0.2), board(p[0], p[1] - 2.4, p[2], a, 0.34)) : 0) - (c.board ?? 0)) * k(1.6); e = clamp(0.2 - 0.11 * c.type + 0.6 * c.board + c.oy, 0.03, 1.3); r = (33 + 7 * c.type) * c.zoom * wide; A.set(p[0], p[1] + 0.8 + 4.4 * c.type, p[2]); sight(); A.y -= 1.5; A.addScaledVector(P.set(cos(c.head), 0, -sin(c.head)), 3.4); }
