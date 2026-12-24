@@ -39,7 +39,7 @@ async function enter(ctx, name, code, legacy = false) {
   if (await b(p, 'Essential only').isVisible()) await b(p, 'Essential only').click();
   if (!name) await p.locator('.boot-play').click();
   else {
-    await p.locator('.boot-online').click();
+    await p.locator('.boot-online:not(.boot-valley)').click();
     if (code) {
       await p.locator('[data-mode=join]').click();
       await p.locator('[name=code]').fill(code);

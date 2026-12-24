@@ -268,7 +268,15 @@ export class Valley {
     const p = this.player, clear = (x: number, z: number) => {
       if (x < BOUNDS.x0 + 2 || x > BOUNDS.x1 - 2 || z < BOUNDS.z0 + 2 || z > BOUNDS.z1 - 2 || this.terrain.depth(x, z) > 0.45) return false;
       const road = this.net.query(x, z, true); if (road && road.kerb < 0) return false;
-      const q = { x, z }; return !this.touching(q) || Math.hypot(q.x - x, q.z - z) < 0.02;
+      const q = { x, z }; if (this.touching(q) && Math.hypot(q.x - x, q.z - z) >= 0.02) return false;
+      // Somewhere to go from here: beside a bridge or in a gap between walls there is not.
+      let ways = 0;
+      for (let k = 0; k < 8 && ways < 2; k++) {
+        const a = k * Math.PI / 4; let X = x, Z = z, i = 0;
+        for (; i < 12; i++) { const s = { x: X + Math.sin(a) * 0.15, z: Z + Math.cos(a) * 0.15 }; this.touching(s); if (!this.terrain.canStep(X, Z, s.x, s.z)) break; X = s.x; Z = s.z; }
+        if (Math.hypot(X - x, Z - z) > 1.5) ways++;
+      }
+      return ways > 1;
     };
     let to: { x: number; z: number } | undefined;
     if (Number.isFinite(p.x + p.z)) for (let r = 0; r < 60 && !to; r += 0.8) for (let i = 0, n = Math.max(1, Math.round(r * 5)); i < n && !to; i++) { const a = i / n * Math.PI * 2, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (clear(x, z)) to = { x, z }; }

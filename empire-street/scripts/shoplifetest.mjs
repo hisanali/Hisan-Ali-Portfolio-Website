@@ -11,7 +11,7 @@ async function enter(name, code) {
   page.setDefaultTimeout(120_000);
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(process.env.ES_URL || 'http://localhost:5183/');
-  await page.locator('.boot-online').click();
+  await page.locator('.boot-online:not(.boot-valley)').click();
   await page.locator('[name=name]').fill(name);
   for (const selector of ['[name=gender][value=male]', '[name=outfit][value=courier]']) {
     await page.locator('label').filter({ has: page.locator(selector) }).click();

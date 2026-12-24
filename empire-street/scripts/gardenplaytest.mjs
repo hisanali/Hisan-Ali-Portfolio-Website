@@ -22,7 +22,7 @@ const open = async (ctx) => {
   await p.goto(url);
   const consent = p.getByRole('button', { name: 'Essential only', exact: true });
   if (await consent.isVisible()) await consent.click();
-  await p.locator('.boot-online').click();
+  await p.locator('.boot-online:not(.boot-valley)').click();
   return p;
 };
 const outfit = async (p, name, gender, look) => {

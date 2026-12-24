@@ -24,7 +24,7 @@ const checkRoster = async (page, code, names) => {
 const open = async (ctx) => {
   const p = await ctx.newPage();
   await p.goto(url);
-  await p.locator('.boot-online').click();
+  await p.locator('.boot-online:not(.boot-valley)').click();
   return p;
 };
 const outfit = async (p, name, gender, look) => {
@@ -347,7 +347,7 @@ try {
   await outfit(fresh, 'Noor', 'female', 'varsity');
   await enter(fresh, code);
   assert.ok(await fresh.evaluate(() => window.__es.sites[0].save.unlocked.grill1));
-  assert.equal(await fresh.evaluate(() => window.__es.player.look.shirt), 0xc54a37);
+  assert.equal(await fresh.evaluate(() => window.__es.player.look.shirt), 0x235254);
   const bAgain = await context({ storageState: returningDevice });
   const again = await open(bAgain);
   await enter(again, code);

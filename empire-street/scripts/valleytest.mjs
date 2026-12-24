@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -1213,6 +1213,37 @@ try {
     const after = JSON.stringify(all.filter(([k]) => !own.includes(k)));
     check(after === before, `the original game's storage is untouched ${after === before ? '' : JSON.stringify({ before: JSON.parse(before).map(([k, v]) => [k, v.length]), after: all.map(([k, v]) => [k, v.length]) })}`);
     await page.close();
+  }
+  if (want('spawn')) {
+    console.log('Coming back to a safe place');
+    const page = await open('&quiet'); await page.evaluate(steer);
+    // Every 9 m across the whole map: rivers, sea, roads, walls, roofs, cliffs and beyond the edge.
+    const r = await page.evaluate(() => {
+      const v = __valley, p = v.player, bad = [], far = []; let n = 0, moved = 0;
+      for (let x = -330; x <= 330; x += 9) for (let z = -330; z <= 330; z += 9) {
+        Object.assign(p, { x, z, vx: 0, vz: 0, sitting: false }); v.safeSpot(); n++; const at = [p.x, p.z], d = Math.hypot(at[0] - x, at[1] - z); if (d > 0.1) moved++;
+        const road = v.net.query(...at, true), wet = v.terrain.depth(...at);
+        if (wet > 0.45 || road && road.kerb < 0 || !Number.isFinite(p.y)) bad.push(['stands', x, z, ...at]);
+        // Somebody who can take two steps in one direction or another is not shut in.
+        let free = 0; for (let k = 0; k < 8 && free < 1.5; k++) { const a = k * Math.PI / 4; p.x = at[0]; p.z = at[1]; for (let i = 0; i < 16; i++) { const q = { x: p.x + Math.sin(a) * 0.15, z: p.z + Math.cos(a) * 0.15 }; v.touching(q); if (!v.terrain.canStep(p.x, p.z, q.x, q.z)) break; p.x = q.x; p.z = q.z; } free = Math.max(free, Math.hypot(p.x - at[0], p.z - at[1])); }
+        if (free < 1.2) bad.push(['shut in', x, z, +at[0].toFixed(1), +at[1].toFixed(1), +free.toFixed(1)]);
+      }
+      return { n, moved, bad: bad.slice(0, 12), count: bad.length };
+    });
+    check(!r.count, `${r.n} places all over the map are safe to come back to, ${r.moved} of them moved to the nearest clear ground ${JSON.stringify(r.bad)}`);
+    await page.close();
+    // The real thing: notes with a bad place, or no sense at all, in a browser that opens the city.
+    const p2 = await newPage(); p2.on('pageerror', e => errors.push(e.message)); const u = new URL('?world=valley&quiet', url).href;
+    await p2.goto(u, { timeout: 120000 }); await p2.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const load = async (note, reach) => {
+      await p2.evaluate(note => { const v = __valley; v.stop(); v.persist = () => {}; v.shops.persist = () => {}; const old = JSON.parse(localStorage.getItem('empire-valley-test') ?? '{}'); localStorage.setItem('empire-valley-test', typeof note === 'string' ? note : JSON.stringify({ ...old, v: 1, ...note })); }, note);
+      await p2.goto(u, { timeout: 120000 }); await p2.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+      const got = await p2.evaluate(() => { const v = __valley, p = v.player, c = v.car, r = v.net.query(p.x, p.z, true); return { x: +p.x.toFixed(1), z: +p.z.toFixed(1), wet: v.terrain.depth(p.x, p.z) > 0.45, road: !!r && r.kerb < 0, car: v.car.fits(c.x, c.z, c.rot, []), finite: [p.x, p.y, p.z, c.x, c.z].every(Number.isFinite) }; });
+      const near = !reach || Math.hypot(got.x - reach[0], got.z - reach[1]) < reach[2];
+      check(!got.wet && !got.road && got.car && got.finite && near, `${typeof note === 'string' ? 'a torn note' : JSON.stringify(note)} opens at ${got.x}, ${got.z} ${JSON.stringify(got)}`);
+    };
+    await load({ x: -42, z: 20 }, [-42, 20, 40]); await load({ x: 75, z: 56, car: { x: 87, z: 41, rot: 1 } }, [75, 56, 12]); await load({ x: 9999, z: -9999, car: { x: 9999, z: 0, rot: 0 } }); await load('{"v":1,"x":nu');
+    await p2.close();
   }
   check(!errors.length, `no errors ${[...new Set(errors)].slice(0, 4)}`);
 } finally { await Promise.all([...browsers].map(b => b.close())); }
