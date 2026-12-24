@@ -1,10 +1,13 @@
 // Streamed after control: the rest of Stand A01. Markings, slab joints, the full aircraft, boarding
 // bridge, belt loader, catering truck, floodlight masts and the lounge shell.
-import { Batch, G } from './batch.js';
-import { DATA as D, materials, solid, aircraft } from './world.js';
+import { Kit, G, ringY } from './batch.js';
+import { DATA as D, materials, solid } from './world.js';
+import { aster } from './aster.js';
+import { personMesh } from './art.js';
+import { lettering, decal } from './materials.js';
 
 export function build(scene, solids) {
-  const S = D.stand, A = D.aircraft, [nx, nz] = D.gate.nose, b = new Batch(), p = new Batch(), g = new Batch();
+  const S = D.stand, A = D.aircraft, [nx, nz] = D.gate.nose, kit = new Kit(), b = kit.matte, p = kit.paint, g = kit.glass, w = kit.gloss;
   const dx0 = S.detail.x[0], dx1 = S.detail.x[1], dz0 = S.detail.z[0];
 
   // 5 m slabs with a heavier expansion joint every 25 m
@@ -28,36 +31,45 @@ export function build(scene, solids) {
   for (let i = 0; i < 8; i++) p.line(151.5 + i * 1.6, -341.5, 147 + i * 1.6, -351, 0.18, G.red); // bridge keep-clear zone
 
   // the rest of the aircraft
-  aircraft(b, solids, nx, nz, { detail: true, body: false });
+  aster(kit, solids, nx, nz, { full: true, scene });
 
   // boarding bridge: fixed link from the lounge, rotunda on its column, tunnel down to door L1
   const [rx, rz] = S.rotunda, [cx, cz] = S.cab;
-  b.beam([rx, 7.2, S.facadeZ], [rx, 5.6, rz + 2.6], 2.6, 2.8, G.white); solid(b, solids, rx - 0.8, 0, rz - 0.8, rx + 0.8, 4.0, rz + 0.8, G.steel, 'rotunda-column');
-  b.cyl(rx, rz, 3, 4.0, 7.2, G.white, 16).beam([rx - 2.2, 5.5, rz - 2], [cx + 1.6, 4.75, cz + 0.4], 2.5, 2.7, G.white).box(cx - 1.4, 3.3, cz - 1.7, cx + 1.9, 6.1, cz + 1.7, G.aircraftDark);
-  solid(b, solids, cx + 2.2, 0, cz + 1.2, cx + 4.6, 3.4, cz + 2.4, G.steel, 'bridge-bogie'); b.box(cx + 2.6, 3.4, cz + 1.5, cx + 4.2, 3.6, cz + 2.1, G.yellow);
+  w.beam([rx, 7.2, S.facadeZ], [rx, 5.6, rz + 2.6], 2.6, 2.8, G.white); solid(kit.metal, solids, rx - 0.8, 0, rz - 0.8, rx + 0.8, 4.0, rz + 0.8, G.steel, 'rotunda-column');
+  w.loft([ringY(rx, 4.0, rz, 3, 3, 24), ringY(rx, 7.2, rz, 3, 3, 24)], G.white, { capA: true, capB: 0xd9d8d2 }).beam([rx - 2.2, 5.5, rz - 2], [cx + 1.6, 4.75, cz + 0.4], 2.5, 2.7, G.white).box(cx - 1.4, 3.3, cz - 1.7, cx + 1.9, 6.1, cz + 1.7, 0xc9ccce);
+  w.beam([rx - 2.2, 4.45, rz - 2], [cx + 1.6, 3.7, cz + 0.4], 2.54, 0.3, G.teal); g.beam([rx - 2.2, 5.9, rz - 2], [cx + 1.6, 5.15, cz + 0.4], 2.56, 0.9, G.glass); kit.matte.box(cx - 1.75, 3.3, cz - 1.5, cx - 1.4, 5.9, cz + 1.5, 0x2a2f33); // cab bellows
+  kit.matte.wheel(cx + 2.9, 0.45, cz + 1.8, 0.45, 0.3).wheel(cx + 3.9, 0.45, cz + 1.8, 0.45, 0.3);
+  solid(kit.metal, solids, cx + 2.2, 0.5, cz + 1.2, cx + 4.6, 3.4, cz + 2.4, G.steel, 'bridge-bogie').y0 = 0; w.box(cx + 2.6, 3.4, cz + 1.5, cx + 4.2, 3.6, cz + 2.1, G.yellow);
 
   // belt loader at the aft hold, catering truck at door R1
   const L = S.loader, C = S.catering;
-  b.beam([L.rear[0], 1.0, L.rear[1]], [L.tip[0], 2.05, L.tip[1]], 0.9, 0.22, G.dark); solid(b, solids, L.rear[0], 0.3, L.rear[1] - 1.0, L.rear[0] + 5.4, 1.0, L.rear[1] + 1.0, G.white, 'belt-loader');
-  b.box(L.rear[0] + 0.3, 1.0, L.rear[1] + 0.2, L.rear[0] + 1.5, 1.9, L.rear[1] + 0.95, G.teal);
-  solid(b, solids, C.rear[0], 0.4, C.rear[1] - 1.25, C.tip[0] - 0.4, 1.3, C.rear[1] + 1.25, G.white, 'catering-truck'); b.box(C.rear[0], 1.3, C.rear[1] - 1.1, C.rear[0] + 2, 2.7, C.rear[1] + 1.1, G.white);
-  b.box(C.rear[0] + 2.3, 3.3, C.rear[1] - 1.25, C.tip[0] - 0.1, 5.7, C.rear[1] + 1.25, G.white).box(C.rear[0] + 2.3, 5.7, C.rear[1] - 1.25, C.tip[0] - 0.1, 5.82, C.rear[1] + 1.25, G.teal);
-  for (const k of [-1, 1]) b.beam([C.rear[0] + 3, 1.4, C.rear[1] + k], [C.tip[0] - 1, 3.2, C.rear[1] + k], 0.12, 0.12, G.steel).beam([C.tip[0] - 1, 1.4, C.rear[1] + k], [C.rear[0] + 3, 3.2, C.rear[1] + k], 0.12, 0.12, G.steel);
+  b.beam([L.rear[0], 1.0, L.rear[1]], [L.tip[0], 2.05, L.tip[1]], 0.9, 0.22, 0x24282b); kit.metal.beam([L.rear[0], 1.14, L.rear[1] - 0.47], [L.tip[0], 2.19, L.tip[1] - 0.47], 0.05, 0.1, G.steel).beam([L.rear[0], 1.14, L.rear[1] + 0.47], [L.tip[0], 2.19, L.tip[1] + 0.47], 0.05, 0.1, G.steel);
+  solid(w, solids, L.rear[0], 0.35, L.rear[1] - 1.0, L.rear[0] + 5.4, 1.0, L.rear[1] + 1.0, G.white, 'belt-loader').y0 = 0; for (const dx of [0.9, 4.5]) for (const k of [-1, 1]) kit.matte.wheel(L.rear[0] + dx, 0.36, L.rear[1] + k * 0.85, 0.36, 0.26);
+  w.box(L.rear[0], 0.5, L.rear[1] - 1.005, L.rear[0] + 5.4, 0.58, L.rear[1] + 1.005, G.teal);
+  w.box(L.rear[0] + 0.3, 1.0, L.rear[1] + 0.2, L.rear[0] + 1.5, 1.9, L.rear[1] + 0.95, G.teal);
+  solid(kit.matte, solids, C.rear[0], 0.5, C.rear[1] - 1.25, C.tip[0] - 0.4, 1.3, C.rear[1] + 1.25, 0x3b4247, 'catering-truck').y0 = 0; w.box(C.rear[0], 1.3, C.rear[1] - 1.1, C.rear[0] + 2, 2.7, C.rear[1] + 1.1, G.white); g.box(C.rear[0] - 0.02, 1.9, C.rear[1] - 0.95, C.rear[0] + 0.9, 2.55, C.rear[1] + 0.95, G.glass);
+  for (const dx of [1.1, 6.6]) for (const k of [-1, 1]) kit.matte.wheel(C.rear[0] + dx, 0.5, C.rear[1] + k * 1.08, 0.5, 0.32);
+  w.box(C.rear[0] + 2.3, 3.3, C.rear[1] - 1.25, C.tip[0] - 0.1, 5.7, C.rear[1] + 1.25, G.white).box(C.rear[0] + 2.3, 5.7, C.rear[1] - 1.25, C.tip[0] - 0.1, 5.82, C.rear[1] + 1.25, G.teal).box(C.rear[0] + 2.29, 3.3, C.rear[1] - 1.26, C.tip[0] - 0.09, 3.6, C.rear[1] + 1.26, G.teal);
+  for (const k of [-1, 1]) kit.metal.beam([C.rear[0] + 3, 1.4, C.rear[1] + k], [C.tip[0] - 1, 3.2, C.rear[1] + k], 0.12, 0.12, G.steel).beam([C.tip[0] - 1, 1.4, C.rear[1] + k], [C.rear[0] + 3, 3.2, C.rear[1] + k], 0.12, 0.12, G.steel);
 
   // masts, ground power, hydrant, cones, chocks and three standing figures for scale
-  for (const [x, z] of S.masts) { solid(b, solids, x - 0.3, 0, z - 0.3, x + 0.3, 25, z + 0.3, G.steel, 'mast'); b.box(x - 1.6, 25, z - 1.4, x + 1.6, 25.5, z + 0.4, G.dark); }
-  solid(b, solids, S.gpu[0] - 1.1, 0, S.gpu[1] - 0.7, S.gpu[0] + 1.1, 1.3, S.gpu[1] + 0.7, G.yellow, 'ground-power'); b.cyl(S.hydrant[0], S.hydrant[1], 0.55, 0, 0.03, G.dark);
-  for (const [x, z] of [[nx - 17.7, nz - 25.3], [nx + 17.7, nz - 25.3], [nx, nz - 40.2], [nx - 5.8, nz - 10.6], [nx + 5.8, nz - 10.6]]) b.cyl(x, z, 0.18, 0, 0.55, G.hi, 8);
+  for (const [x, z] of S.masts) { kit.metal.loft([ringY(x, 0, z, 0.32, 0.32, 10), ringY(x, 25, z, 0.16, 0.16, 10)], G.steel, {}); solids.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: 0, y1: 25, tag: 'mast' }); b.box(x - 1.6, 25, z - 1.4, x + 1.6, 25.5, z + 0.4, 0x2a2f33); for (let i = 0; i < 4; i++) kit.glow.box(x - 1.45 + i * 0.75, 24.94, z - 1.3, x - 0.85 + i * 0.75, 25, z - 0.5, G.lamp); }
+  solid(w, solids, S.gpu[0] - 1.1, 0.25, S.gpu[1] - 0.7, S.gpu[0] + 1.1, 1.3, S.gpu[1] + 0.7, G.yellow, 'ground-power').y0 = 0; for (const dx of [-0.75, 0.75]) for (const k of [-1, 1]) kit.matte.wheel(S.gpu[0] + dx, 0.2, S.gpu[1] + k * 0.6, 0.2, 0.14); b.cyl(S.hydrant[0], S.hydrant[1], 0.55, 0, 0.03, G.dark);
+  for (const [x, z] of [[nx - 17.7, nz - 25.3], [nx + 17.7, nz - 25.3], [nx, nz - 40.2], [nx - 5.8, nz - 10.6], [nx + 5.8, nz - 10.6]]) { b.box(x - 0.19, 0, z - 0.19, x + 0.19, 0.03, z + 0.19, 0x24282b); w.loft([ringY(x, 0.03, z, 0.15, 0.15, 10), ringY(x, 0.3, z, 0.09, 0.09, 10), ringY(x, 0.36, z, 0.078, 0.078, 10), ringY(x, 0.56, z, 0.03, 0.03, 10)], (r) => r === 1 || r === 2 ? G.white : G.hi, { capB: true }); }
   b.box(nx - 0.5, 0, nz - A.noseGear - 0.75, nx + 0.5, 0.2, nz - A.noseGear - 0.45, G.yellow).box(nx - 0.5, 0, nz - A.noseGear + 0.45, nx + 0.5, 0.2, nz - A.noseGear + 0.75, G.yellow);
-  for (const [x, z, c] of [[nx + 1.2, nz + 6, G.hi], [L.rear[0] + 2, L.rear[1] + 1.8, G.hi], [nx - 17, nz - 22.6, G.yellow]]) { b.cyl(x, z, 0.24, 0, 1.45, G.dark, 8).cyl(x, z, 0.27, 0.95, 1.45, c, 8).cyl(x, z, 0.13, 1.47, 1.72, G.wood, 8); solids.push({ x0: x - 0.25, x1: x + 0.25, z0: z - 0.25, z1: z + 0.25, y0: 0, y1: 1.7, tag: 'crew' }); }
+  const crew = [[nx + 1.2, nz + 6, 0.4], [L.rear[0] + 2, L.rear[1] + 1.8, -1.2], [nx - 17, nz - 22.6, 2.4]].map(([x, z, face]) => { const m = personMesh(); m.position.set(x, 0, z); m.rotation.y = face; scene.add(m);
+    solids.push({ x0: x - 0.25, x1: x + 0.25, z0: z - 0.25, z1: z + 0.25, y0: 0, y1: 1.7, tag: 'crew' }); return m; });
 
-  // lounge shell above the ground floor: floor slab, glass wall, roof with its overhang
-  b.box(dx0, 6, S.facadeZ - 0.4, dx1, 6.4, -306, G.roof).box(dx0, 15.2, S.facadeZ - 5, dx1, 15.9, -306, G.roof);
-  for (let x = dx0; x <= dx1; x += 6) b.box(x - 0.1, 6.4, S.facadeZ - 0.3, x + 0.1, 15.2, S.facadeZ - 0.1, G.steel);
+  // lounge above the ground floor: floor slab, glazing behind bronze fins, and a deep roof with a thin white edge
+  b.box(dx0, 6, S.facadeZ - 0.4, dx1, 6.4, -306, G.roof).box(dx0, 15.3, S.facadeZ - 5, dx1, 15.9, -306, 0xe9e6dc); w.box(dx0, 15.9, S.facadeZ - 5.4, dx1, 16.05, -306, G.white); kit.metal.box(dx0, 15.2, S.facadeZ - 5, dx1, 15.3, S.facadeZ - 0.4, G.bronze);
+  for (let x = dx0; x <= dx1; x += 6) kit.metal.box(x - 0.06, 6.4, S.facadeZ - 0.28, x + 0.06, 15.2, S.facadeZ - 0.12, 0x5b6368);
+  for (let x = dx0 + 1.5; x < dx1; x += 3) { if (Math.abs(x - nx) < 2) continue; kit.metal.box(x - 0.05, 6.4, S.facadeZ - 0.95, x + 0.05, 15.2, S.facadeZ - 0.3, G.bronze); }
+  kit.metal.box(dx0, 10.7, S.facadeZ - 0.26, dx1, 10.8, S.facadeZ - 0.12, 0x5b6368);
   g.box(dx0, 6.4, S.facadeZ - 0.2, dx1, 15.2, S.facadeZ - 0.14, G.glass);
-  b.box(nx - 1.4, 9.6, S.facadeZ - 0.5, nx + 1.4, 11.2, S.facadeZ - 0.3, G.dark).box(nx - 1.2, 9.8, S.facadeZ - 0.55, nx + 1.2, 11.0, S.facadeZ - 0.5, G.yellow); // gate sign position
+  b.box(dx0, 6.4, -329.6, dx1, 15.2, -329.4, 0x3a332b); // dim interior behind the glass
+  b.box(nx - 1.6, 9.5, S.facadeZ - 0.62, nx + 1.6, 11.3, S.facadeZ - 0.3, 0x12303a);
+  const sign = decal([[[nx + 1.5, 9.6, S.facadeZ - 0.63], [nx - 1.5, 9.6, S.facadeZ - 0.63]], [[nx + 1.5, 11.2, S.facadeZ - 0.63], [nx - 1.5, 11.2, S.facadeZ - 0.63]]], lettering('A01', { w: 384, h: 205, color: '#f2c230', font: '700 150px system-ui, Arial, sans-serif', sub: 'GATE' })); if (sign) scene.add(sign);
 
-  const mesh = b.mesh(materials.solid), paint = p.mesh(materials.paint, { shadow: false }), glass = g.mesh(materials.glass, { shadow: false, receive: false });
-  scene.add(mesh, paint, glass);
-  return { triangles: b.triangles + p.triangles + g.triangles };
+  scene.add(...kit.meshes(materials));
+  return { triangles: kit.triangles + crew.reduce((a, m) => a + m.userData.triangles, 0) };
 }

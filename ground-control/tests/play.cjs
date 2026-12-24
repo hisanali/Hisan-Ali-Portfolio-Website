@@ -1,6 +1,6 @@
-// Browser play test for the Phase 02 grey-box.  node ground-control/tests/play.cjs [screenshot-dir]
+// Browser play test for the Phase 03 art pass 1.  node ground-control/tests/play.cjs [screenshot-dir]
 // Starts tools/serve.mjs (Brotli, like production), plays on a desktop and a phone profile, and writes
-// measurements/phase-02.json. Needs Playwright with Chromium.
+// measurements/phase-03.json. Needs Playwright with Chromium.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path'), fs = require('fs'), assert = require('assert');
@@ -84,7 +84,7 @@ const root = path.join(__dirname, '..'), shots = process.argv[2], port = 4300 + 
     }
     assert.deepEqual(errors, []);
     fs.mkdirSync(path.join(root, 'measurements'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'measurements/phase-02.json'), JSON.stringify(out, null, 1) + '\n');
+    fs.writeFileSync(path.join(root, 'measurements/phase-03.json'), JSON.stringify(out, null, 1) + '\n');
     console.log(JSON.stringify(out, null, 1));
   } finally { await browser.close(); server.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

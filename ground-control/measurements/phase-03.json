@@ -1,0 +1,70 @@
+{
+ "note": "Written by tests/play.cjs. Headless Chromium with a software renderer on a shared container: transfer sizes and behaviour are valid, frame rate is not a device measurement.",
+ "date": "2026-12-24",
+ "runs": {
+  "desktop": {
+   "network": "local, unthrottled",
+   "tier": "medium",
+   "firstFrameS": 1.33,
+   "timeToControlS": 1.33,
+   "criticalBytes": 126532,
+   "streamedBytes": 5992,
+   "requests": 6,
+   "triangles": 33862,
+   "drawCalls": 30,
+   "chunkTriangles": {
+    "critical": 5308,
+    "stand": 11108,
+    "far": 20922
+   },
+   "softwareRendererFps": 10,
+   "physicsMsPerFrame": 0.1,
+   "wallStopX": 60.75,
+   "leftByDoorX": 70,
+   "vehicleStoppedAtFacadeZ": -331.78,
+   "parkReading": {
+    "stop": -0.103,
+    "side": 0,
+    "angle": 0
+   },
+   "score": 91
+  },
+  "desktop-25mbit": {
+   "network": "25 Mbit/s down, 40 ms latency",
+   "tier": "medium",
+   "firstFrameS": 0.57,
+   "timeToControlS": 0.57,
+   "criticalBytes": 126532,
+   "streamedBytes": 5992,
+   "requests": 6,
+   "triangles": 33862,
+   "drawCalls": 30,
+   "chunkTriangles": {
+    "critical": 5308,
+    "stand": 11108,
+    "far": 20922
+   },
+   "softwareRendererFps": 10,
+   "physicsMsPerFrame": 0.15
+  },
+  "mobile": {
+   "network": "25 Mbit/s down, 40 ms latency",
+   "tier": "low",
+   "firstFrameS": 0.59,
+   "timeToControlS": 0.59,
+   "criticalBytes": 126532,
+   "streamedBytes": 5992,
+   "requests": 6,
+   "triangles": 33106,
+   "drawCalls": 25,
+   "chunkTriangles": {
+    "critical": 5308,
+    "stand": 11108,
+    "far": 20922
+   },
+   "softwareRendererFps": 28.1,
+   "physicsMsPerFrame": 0.107,
+   "stickWalkedM": 1.33
+  }
+ }
+}

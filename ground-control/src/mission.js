@@ -61,7 +61,7 @@ export function createMission(D) {
     }
     if (Math.abs(w.car.v) > 0.6) return null;
     if (m.step === 4) { const c = m.canCouple(w); if (c.reach <= RULES.coupleReach && c.angle <= RULES.coupleAngle) return { label: 'drop the hitch pin', act: () => { m.coupled = true; m.step = 5; return 'couple'; } }; }
-    if (m.step === 8 && w.car.v === 0) return { label: 'set the brake and pull the pin', act: () => {
+    if (m.step === 8 && w.car.v === 0 && m.reading(w.car).stop > -1.5) return { label: 'set the brake and pull the pin', act: () => {
       const r = m.reading(w.car); if (!m.inTolerance(r)) { fine('Parked outside tolerance', 2); m.note = 'Not inside tolerance yet. Adjust and try again.'; m.noteFor = 4; return; }
       m.coupled = false; m.done = true; m.timing = false; m.result = score(r); return 'uncouple'; } };
     return null;

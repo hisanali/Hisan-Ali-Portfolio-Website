@@ -42,6 +42,7 @@
 #assist b{font-size:15px}#assist .ok b{color:#7fe0a0}#assist .bad b{color:#ffb44d}#assist i{grid-column:1/-1;font:500 12px system-ui,sans-serif;font-style:normal;color:#e5c476;text-align:center}
 .top{position:fixed;top:max(12px,env(safe-area-inset-top));pointer-events:auto;font:600 12px system-ui,sans-serif;color:#f2f2ee;background:rgba(18,48,58,.86);border:1px solid #58747c;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:34px}
 #tab-toggle{right:max(86px,calc(env(safe-area-inset-right) + 74px));background:#c8962e;color:#1b1305;border-color:#1b1305}
+#time-toggle{right:max(162px,calc(env(safe-area-inset-right) + 150px))}
 .sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:86vh;overflow:auto;background:#12303a;border:1px solid #58747c;border-radius:14px;padding:18px;z-index:4;font:14px/1.45 system-ui,sans-serif;pointer-events:auto;-webkit-user-select:text;user-select:text;touch-action:pan-y}
 .sheet h2{margin:0 0 10px;font-size:1.2rem}.sheet small{display:block;color:#9bb3b8;margin-top:12px}
 #steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}#steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;color:#9bb3b8}#steps b{width:26px;height:26px;border-radius:50%;display:grid;place-content:center;background:#27434c;color:#f2f2ee;font:700 12px ui-monospace,monospace}
@@ -50,22 +51,23 @@
 .grade{font:700 4rem/1 system-ui,sans-serif;color:#e5c476;margin:4px 0 12px}.grade span{font-size:1rem;color:#b9cdd0;margin-left:12px;font-weight:500}
 #result dl{display:grid;grid-template-columns:1fr auto;gap:5px 16px;margin:0}#result dt{color:#b9cdd0}#result dd{margin:0;font-family:ui-monospace,Menlo,monospace;text-align:right}
 #result button{margin-top:16px;font:600 15px system-ui,sans-serif;padding:11px 20px;border-radius:99px;border:0;background:#c8962e;color:#1b1305;cursor:pointer}
-@media (max-width:620px){.cols{grid-template-columns:1fr}#map{width:100%;max-width:300px;margin:0 auto}#cam{display:none}#task{top:58px}#assist{bottom:44%}.touch #pos{display:none}#dbg{top:150px}}
+@media (max-width:620px){#tag span{display:none}#tag{max-width:38vw}.cols{grid-template-columns:1fr}#map{width:100%;max-width:300px;margin:0 auto}#cam{display:none}#task{top:58px}#assist{bottom:44%}.touch #pos{display:none}#dbg{top:150px}}
 .touch #prompt{bottom:39%;max-width:92vw;white-space:normal;text-align:center}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Gate A01, Mission 01. Walk with W A S D, look with the mouse, E to use, C to change camera, T for the tablet."></canvas>
 <div id="load"><b>Ground Control</b><span>Ramp Crew Room RC-A · Gate A01</span><i></i><noscript>This build needs JavaScript.</noscript></div>
-<div class="hud" id="tag"><b>Ground Control · Gate A01</b><span>Phase 02 grey-box · development build</span></div>
+<div class="hud" id="tag"><b>Ground Control · Gate A01</b><span>Phase 03 art pass 1 · development build</span></div>
 <div class="hud" id="cam"></div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="pos"></div>
 <div class="hud" id="dial" hidden><b id="speed">0</b><span>km/h</span><em id="limit">5</em></div>
 <div class="hud" id="dbg" hidden></div>
-<div class="hud" id="keys">W A S D move · Shift run · mouse look · E use · C camera · Space brake · T tablet</div>
+<div class="hud" id="keys">W A S D move · Shift run · mouse look · E use · C camera · Space brake · T tablet · L light</div>
 <button id="dbg-toggle" class="hud top" type="button">Debug</button>
 <button id="tab-toggle" class="hud top" type="button">Tablet</button>
+<button id="time-toggle" class="hud top" type="button">Light</button>
 <div class="hud" id="task"></div>
 <div class="hud" id="assist" hidden></div>
 <div class="sheet" id="tablet" hidden><h2>Mission 01 · first baggage run</h2><div class="cols"><ol id="steps"></ol><canvas id="map" width="480" height="432"></canvas></div><p id="fines"></p><small>Close with the Tablet button or the T key.</small></div>

@@ -62,6 +62,34 @@ export class Batch {
     cap(prev, stations[stations.length - 1], !dir);
     return this;
   }
+  // Smooth skin over a list of rings (each the same number of [x, y, z] points, closed loops). Winding is worked
+  // out so the skin faces outward. col is a colour or a function (ring, point) => colour.
+  loft(rings, col, { capA = false, capB = false } = {}) {
+    const R = rings.length, N = rings[0].length, C = typeof col === 'function' ? col : () => col;
+    const at = (k, i) => rings[Math.max(0, Math.min(R - 1, k))][(i + N) % N];
+    const nrm = (k, i) => { const a = at(k, i - 1), b = at(k, i + 1), c = at(k - 1, i), d = at(k + 1, i);
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2];
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(n[0], n[1], n[2]) || 1; return [n[0] / l, n[1] / l, n[2] / l]; };
+    const mid = Math.min(R - 1, Math.max(1, R >> 1)) - (R > 2 ? 0 : 1), ring = rings[Math.max(0, mid)], ctr = [0, 0, 0]; for (const q of ring) { ctr[0] += q[0] / N; ctr[1] += q[1] / N; ctr[2] += q[2] / N; }
+    let sign = 0; for (let i = 0; i < N && !sign; i++) { const n = nrm(Math.max(0, mid), i), q = ring[i], d = n[0] * (q[0] - ctr[0]) + n[1] * (q[1] - ctr[1]) + n[2] * (q[2] - ctr[2]); if (Math.abs(d) > 1e-6) sign = d > 0 ? 1 : -1; }
+    sign = sign || 1;
+    const v = (k, i) => { const q = at(k, i), n = nrm(k, i); tmp.set(C(k, (i + N) % N)); this.p.push(q[0], q[1], q[2]); this.n.push(n[0] * sign, n[1] * sign, n[2] * sign); this.c.push(tmp.r, tmp.g, tmp.b); };
+    for (let k = 0; k < R - 1; k++) for (let i = 0; i < N; i++) {
+      if (sign > 0) { v(k, i); v(k, i + 1); v(k + 1, i + 1); v(k, i); v(k + 1, i + 1); v(k + 1, i); }
+      else { v(k, i); v(k + 1, i + 1); v(k, i + 1); v(k, i); v(k + 1, i); v(k + 1, i + 1); } }
+    const cap = (r, other, c) => { const m = [0, 0, 0], o = [0, 0, 0]; for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { m[j] += r[i][j] / N; o[j] += other[i][j] / N; }
+      const dir = [m[0] - o[0], m[1] - o[1], m[2] - o[2]];
+      for (let i = 0; i < N; i++) { const a = r[i], b = r[(i + 1) % N], ux = a[0] - m[0], uy = a[1] - m[1], uz = a[2] - m[2], vx = b[0] - m[0], vy = b[1] - m[1], vz = b[2] - m[2];
+        const f = (uy * vz - uz * vy) * dir[0] + (uz * vx - ux * vz) * dir[1] + (ux * vy - uy * vx) * dir[2]; f >= 0 ? this.tri(m, a, b, c) : this.tri(m, b, a, c); } };
+    if (capA !== false) cap(rings[0], rings[1], capA === true ? C(0, 0) : capA); if (capB !== false) cap(rings[R - 1], rings[R - 2], capB === true ? C(R - 1, 0) : capB);
+    return this;
+  }
+  // A wheel or drum with its axle along X.
+  wheel(x, y, z, r, w, col = 0x1d2023, hub = 0xb9bec2, seg = 14) {
+    const ring = (px, pr) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [px, y + Math.sin(a) * pr, z + Math.cos(a) * pr]; });
+    this.loft([ring(x - w / 2, r * 0.86), ring(x - w / 2 + w * 0.18, r), ring(x + w / 2 - w * 0.18, r), ring(x + w / 2, r * 0.86)], col, { capA: true, capB: true });
+    this.loft([ring(x - w / 2 - 0.012, r * 0.5), ring(x + w / 2 + 0.012, r * 0.5)], hub, { capA: true, capB: true }); return this;
+  }
   get triangles() { return this.p.length / 9; }
   mesh(material, { shadow = true, receive = true } = {}) {
     const g = new BufferGeometry();
@@ -71,9 +99,20 @@ export class Batch {
   }
 }
 
-// Grey-box palette. Deliberately neutral: Phase 01 judges scale and layout, not art.
+// Rings for loft(): circles and ellipses facing along Z, Y or X.
+export const ringZ = (x, y, z, rx, ry = rx, seg = 16) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry, z]; });
+export const ringY = (x, y, z, rx, rz = rx, seg = 16) => Array.from({ length: seg }, (_, i) => { const a = i / seg * 2 * Math.PI; return [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz]; });
+// A set of batches, one per material, that ends up as one mesh each.
+export class Kit {
+  constructor() { for (const k of ['matte', 'gloss', 'metal', 'paint', 'glass', 'glow']) this[k] = new Batch(); }
+  get triangles() { return ['matte', 'gloss', 'metal', 'paint', 'glass', 'glow'].reduce((a, k) => a + this[k].triangles, 0); }
+  meshes(materials, { shadow = true, auto = false } = {}) { const out = []; for (const k of ['matte', 'gloss', 'metal', 'paint', 'glass', 'glow']) if (this[k].p.length) { const lit = k === 'matte' || k === 'gloss' || k === 'metal';
+    const m = this[k].mesh(materials[k], { shadow: shadow && lit, receive: lit || k === 'paint' }); m.matrixAutoUpdate = auto; if (k === 'glass') m.renderOrder = 2; out.push(m); } return out; }
+}
+
+// Palette for Phase 03. Colours follow the design sheets: Noor teal, warm stone, apron greys.
 export const G = {
-  concrete: 0xb9bab4, joint: 0x9d9e98, asphalt: 0x62676c, kerb: 0xc9cac4, wall: 0xd8d5cb, wallDark: 0xa9a79e, floor: 0xcfcabb, ceiling: 0xe6e3da,
+  concrete: 0xa9a79f, joint: 0x8f8e88, asphalt: 0x4c5054, kerb: 0xc3c1b8, wall: 0xdcd3c0, wallDark: 0xa39b8a, floor: 0xc9c2b0, ceiling: 0xe8e4d9, bronze: 0x8a6a3c, tyre: 0x1d2023, skin: 0xb98a66, navy: 0x1f2c3d, silver: 0xd9dde0, lamp: 0xfff3d6, lampRed: 0xff3b2a, lampGreen: 0x35e06a,
   steel: 0x8e979d, dark: 0x3b4247, white: 0xf2f2ee, yellow: 0xf2c230, red: 0xd8402f, green: 0x2f9d57, teal: 0x0f7c82, hi: 0xff7a1a,
   aircraft: 0xf4f4f0, aircraftDark: 0xc9ccce, glass: 0x8fc4d4, roof: 0xf1f0ea, sand: 0xd9c69a, sea: 0x2f8ea3, rock: 0x9a8469, wood: 0xb98b4f
 };

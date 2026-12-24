@@ -1,18 +1,19 @@
-// Ground Control, Phase 02: Mission 01 playable at Gate A01, still in grey boxes.
-import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Vector3, PCFSoftShadowMap, MeshLambertMaterial, MeshBasicMaterial, Mesh, CapsuleGeometry, BoxGeometry, CylinderGeometry, OctahedronGeometry, Group } from 'three';
+// Ground Control, Phase 03: Mission 01 at Gate A01 with the first art and light pass.
+import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Vector3, PCFSoftShadowMap, MeshLambertMaterial, MeshBasicMaterial, Mesh, BoxGeometry, CylinderGeometry, OctahedronGeometry, Group, ACESFilmicToneMapping } from 'three';
+import { params, coarse, TIERS, startTier } from './quality.js';
+import { createSky, TIMES, ORDER } from './sky.js';
+import { personMesh } from './art.js';
 import { buildCritical, DATA, BOUNDS, ROOM } from './world.js';
 import { STEP, TRACTOR, newVehicle, newCart, driveStep, couple, overlaps, pushOut, vehicleCircles, cartCircles, drawbarTip, hitchPoint } from './physics.js';
 import { createMission, STEPS, RULES } from './mission.js';
 import { createInput } from './input.js';
 
-const $ = id => document.getElementById(id), params = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
 const metrics = { firstFrame: 0, control: 0, criticalBytes: 0, streamedBytes: 0, bytesKnown: false, requests: 0, chunks: {}, fps: 0, frameMs: 0, worstMs: 0, physicsMs: 0, calls: 0, triangles: 0, tier: '', scale: 1 };
 const S = DATA.stand, cb = S.cartBox, boxZ = (cb.z[0] + cb.z[1]) / 2;
 
 // ---------------------------------------------------------------- quality tiers
-const coarse = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
-const TIERS = { low: { ratio: 1, shadow: 0, aa: false, far: 2600 }, medium: { ratio: 1.5, shadow: 1024, aa: true, far: 4200 }, high: { ratio: 2, shadow: 2048, aa: true, far: 6000 } };
-let tierName = TIERS[params.get('q')] ? params.get('q') : coarse || cores <= 4 || mem <= 4 ? 'low' : cores >= 8 && mem >= 8 ? 'high' : 'medium';
+let tierName = startTier;
 const targetMs = coarse ? 1000 / 30 : 1000 / 60, minScale = coarse ? 0.6 : 0.75;
 let tier = TIERS[tierName], scale = 1;
 
@@ -20,12 +21,13 @@ const canvas = $('view');
 let renderer;
 try { renderer = new WebGLRenderer({ canvas, antialias: tier.aa, powerPreference: 'high-performance' }); }
 catch (e) { $('load').innerHTML = '<b>Ground Control needs WebGL.</b><span>This browser or device could not start it.</span>'; throw e; }
-renderer.shadowMap.type = PCFSoftShadowMap;
+renderer.shadowMap.type = PCFSoftShadowMap; renderer.toneMapping = ACESFilmicToneMapping;
 const scene = new Scene(); scene.background = new Color(0xe9d9bd); scene.fog = new Fog(0xe9d9bd, 500, tier.far);
 const camera = new PerspectiveCamera(62, 1, 0.1, tier.far);
-scene.add(new HemisphereLight(0xfff1dc, 0x8c8a80, 1.9));
-const sun = new DirectionalLight(0xffd9a8, 2.4); scene.add(sun, sun.target); // golden hour: low sun from the west
-const sunDir = new Vector3(-0.86, 0.36, 0.36).normalize();
+const hemi = new HemisphereLight(0xfff1dc, 0x8c8a80, 1); scene.add(hemi);
+const sun = new DirectionalLight(0xffd9a8, 2.4); scene.add(sun, sun.target);
+const sky = createSky(renderer, scene, sun, hemi, DATA.stand.masts, [68, 2.7, -321]), sunDir = sky.dir;
+let timeName = TIMES[params.get('time')] ? params.get('time') : 'gold';
 
 function applyQuality() {
   tier = TIERS[tierName]; metrics.tier = tierName; metrics.scale = scale;
@@ -40,15 +42,11 @@ addEventListener('resize', applyQuality);
 // ---------------------------------------------------------------- world, player, tractor, carts, mission
 const world = buildCritical(scene), solids = world.solids; metrics.chunks.critical = world.triangles;
 const player = { x: 70, z: -322, yaw: 0, face: 0, driving: false };            // yaw: camera heading, clockwise from north
-const body = new Group(), vest = new Group(); {
-  const m = new MeshLambertMaterial({ color: 0x3b4247 }), v = new MeshLambertMaterial({ color: 0xff7a1a });
-  const cap = new Mesh(new CapsuleGeometry(0.24, 1.24, 3, 10), m); cap.position.y = 0.86; const jacket = new Mesh(new BoxGeometry(0.5, 0.5, 0.3), v); jacket.position.y = 1.2;
-  const visor = new Mesh(new BoxGeometry(0.1, 0.1, 0.16), m); visor.position.set(0, 1.6, -0.24); const ears = new Mesh(new BoxGeometry(0.56, 0.14, 0.14), v); ears.position.y = 1.62;
-  cap.castShadow = jacket.castShadow = true; vest.add(jacket, ears); vest.visible = false; body.add(cap, visor, vest); scene.add(body); }
+const body = personMesh({ vest: false }), vest = body.userData.vest; scene.add(body);
 const car = newVehicle(S.bay[0], S.bay[1], Math.PI);                                 // T-07 in bay B2, facing the road
 const carts = S.dock.carts.map(c => newCart(c[0], c[1], Math.PI / 2));               // on the dock, drawbars pointing east
 const mission = createMission(DATA), snapshot = { player, car, carts };
-let pitch = -0.12, camMode = 0, chaseYaw = Math.PI, doorMsg = '', tabletOpen = false, orbit = 0;
+let photo = null, pitch = -0.12, camMode = 0, chaseYaw = Math.PI, doorMsg = '', tabletOpen = false, orbit = 0;
 const input = createInput(canvas, $('touch'));
 if (input.touch) document.body.classList.add('touch');
 
@@ -103,9 +101,9 @@ function updateCamera(dt, look) {
   if (mission.done) { // C5 stand establishing: slow orbit that shows aircraft, bridge and facade together
     orbit += dt * 0.12; const [nx, nz] = DATA.gate.nose; camera.fov = 50; camera.up.set(0, 1, 0);
     camPos.set(nx + Math.sin(orbit - 0.9) * 62, 9, nz - 14 - Math.cos(orbit - 0.9) * 62); camAim.set(nx, 3, nz - 14);
-    body.visible = true; body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.32, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.72, 1);
+    body.visible = true; body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.1, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.78, 1);
   } else if (player.driving) {
-    body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.32, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.72, 1);
+    body.position.set(car.x - Math.sin(car.heading) * -0.5, 0.1, car.z + Math.cos(car.heading) * -0.5); body.rotation.y = -car.heading; body.scale.set(1, 0.78, 1);
     const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
     if (camMode === 2 && !nearBox()) camMode = 0;
     if (camMode === 0) { // C2 tractor chase: pulls back and up with the train on, so every cart stays in frame
@@ -132,6 +130,7 @@ function updateCamera(dt, look) {
     }
     camAim.set(camPos.x + fx * Math.cos(pitch) * 10, camPos.y + Math.sin(pitch) * 10, camPos.z + fz * Math.cos(pitch) * 10);
   }
+  if (photo) { camPos.set(photo[0], photo[1], photo[2]); camAim.set(photo[3], photo[4], photo[5]); camera.fov = photo[6] || 50; camera.up.set(0, 1, 0); body.visible = true; }
   camera.position.copy(camPos); camera.lookAt(camAim); camera.updateProjectionMatrix();
   world.tractor.position.set(car.x, 0, car.z); world.tractor.rotation.y = -car.heading;
   carts.forEach((c, i) => { world.carts[i].position.set(c.x, 0, c.z); world.carts[i].rotation.y = -c.heading; });
@@ -188,7 +187,7 @@ function drawHud() {
   const px = player.driving ? car.x : player.x, pz = player.driving ? car.z : player.z; hud.pos.textContent = `X ${fmt(px)}  Z ${fmt(pz)}`;
   hud.dial.hidden = !player.driving || mission.done;
   if (player.driving) { const kmh = Math.abs(car.v) * 3.6, lim = limitAt(car.z); hud.speed.textContent = kmh.toFixed(0); hud.limit.textContent = lim; hud.dial.classList.toggle('over', kmh > lim + 1.5); }
-  hud.cam.textContent = mission.done ? 'C5 Stand establishing' : player.driving ? ['C2 Tractor chase', 'C3 Seat view', 'C4 Parking overhead'][camMode] : ['C1 Shoulder follow', 'First person'][camMode];
+  hud.cam.textContent = TIMES[timeName].label + ' · ' + (mission.done ? 'C5 Stand establishing' : player.driving ? ['C2 Tractor chase', 'C3 Seat view', 'C4 Parking overhead'][camMode] : ['C1 Shoulder follow', 'First person'][camMode]);
   const s = STEPS[mission.step - 1], task = mission.done ? 'Mission complete' : mission.failed ? 'Attempt ended' : `<b>${mission.step}/8</b> ${s.t}<span>${s.hint}</span><em>${clock(mission.time)} · par ${clock(RULES.par)}</em>`;
   if (task !== lastTask) { lastTask = task; hud.task.innerHTML = task; }
   // parking assist: distance to the stop line, side offset and angle
@@ -206,7 +205,7 @@ ${r.penalties.map(p => `<dt>${p.why}${p.count > 1 ? ' ×' + p.count : ''}</dt><d
     hud.result.hidden = false; $('again').addEventListener('click', () => location.reload()); if (document.pointerLockElement) document.exitPointerLock(); }
   if (dbgOpen) {
     const ok = (v, max) => `<i class="${v <= max ? 'ok' : 'bad'}">${v <= max ? 'within' : 'over'}</i>`;
-    hud.dbg.innerHTML = `<b>Debug · Phase 02 grey-box</b>
+    hud.dbg.innerHTML = `<b>Debug · Phase 03 art pass 1</b>
 <span>Frame rate</span><span>${metrics.fps.toFixed(0)} fps · ${metrics.frameMs.toFixed(1)} ms avg · ${metrics.worstMs.toFixed(0)} ms worst</span>
 <span>Target</span><span>${(1000 / targetMs).toFixed(0)} fps ${ok(metrics.frameMs, targetMs * 1.08)}${Math.abs(metrics.frameMs - 33.3) < 0.6 && metrics.worstMs < 40 ? ' · display capped at 30' : ''}</span>
 <span>Physics</span><span>${metrics.physicsMs.toFixed(2)} ms per frame ${ok(metrics.physicsMs, 1)}</span>
@@ -216,12 +215,14 @@ ${r.penalties.map(p => `<dt>${p.why}${p.count > 1 ? ' ×' + p.count : ''}</dt><d
 <span>Time to control</span><span>${(metrics.control / 1000).toFixed(2)} s ${ok(metrics.control, 5000)}</span>
 <span>Critical transfer</span><span>${metrics.bytesKnown ? `${kb(metrics.criticalBytes)} ${ok(metrics.criticalBytes, 5 * 1048576)}` : 'not reported by this viewer'}</span>
 <span>Streamed after</span><span>${metrics.bytesKnown ? kb(metrics.streamedBytes) + ' · ' : ''}${Object.keys(metrics.chunks).join(', ')}</span>
-<em>Grey boxes only. Sizes and frame rate will rise with real art in Phase 03.</em>`;
+<em>First art pass, built in code with no texture or model files yet.</em>`;
   }
   hud.dbg.hidden = !dbgOpen;
 }
 $('dbg-toggle').addEventListener('click', () => { dbgOpen = !dbgOpen; drawHud(); });
 $('tab-toggle').addEventListener('click', () => { tabletOpen = !tabletOpen; drawHud(); });
+const nextTime = () => { timeName = ORDER[(ORDER.indexOf(timeName) + 1) % ORDER.length]; sky.set(timeName); drawHud(); };
+$('time-toggle').addEventListener('click', nextTime);
 
 function measureBytes() {
   let crit = 0, later = 0, n = 0, unknown = 0;
@@ -269,6 +270,7 @@ function frame(now) {
     if (input.pressed('KeyC')) camMode = (camMode + 1) % (player.driving ? (nearBox() ? 3 : 2) : 2);
     if (input.pressed('Backquote') || input.pressed('F3')) dbgOpen = !dbgOpen;
     if (input.pressed('Tab') || input.pressed('KeyT')) tabletOpen = !tabletOpen;
+    if (input.pressed('KeyL')) nextTime();
     const t0 = performance.now();
     acc += dtMs / 1000; let n = 0; while (acc >= STEP && n++ < 24) { step(STEP); acc -= STEP; } if (n >= 24) acc = 0;
     phys += performance.now() - t0;
@@ -293,6 +295,6 @@ function frame(now) {
   } else if (frames % 6 === 0) drawHud();
 }
 
-applyQuality();
-window.__gc = { metrics, player, car, carts, mission, world, solids, DATA, jump, input, get camMode() { return camMode; }, get tier() { return tierName; }, get standReady() { return standReady; } };
+applyQuality(); sky.set(timeName);
+window.__gc = { sky, photo: (...v) => { photo = v.length ? v : null; }, setTime: n => { timeName = n; sky.set(n); }, metrics, player, car, carts, mission, world, solids, DATA, jump, input, get camMode() { return camMode; }, get tier() { return tierName; }, get standReady() { return standReady; } };
 requestAnimationFrame(frame);
