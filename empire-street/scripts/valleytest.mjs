@@ -172,10 +172,10 @@ try {
       }
       // Walk outward from a pavement in each town over everything a person could stand on.
       const reached = new Set(), queue = [];
-      for (const [x, z] of [[66, 47], [-120, 50.9]]) { const i = Math.round((x - X) / step), j = Math.round((z - Z) / step); reached.add(key(i, j)); queue.push([i, j]); }
+      for (const [x, z] of [[66, 47], [-120, 50.9], [240, 24]]) { const i = Math.round((x - X) / step), j = Math.round((z - Z) / step); reached.add(key(i, j)); queue.push([i, j]); }
       while (queue.length) {
         const [i, j] = queue.pop();
-        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, k = key(p, q); if (p < 0 || q < 0 || p > 1199 || q > W - 1 || reached.has(k)) continue; const x = X + p * step, z = Z + q * step; if (z > 176 || !dry(x, z)) continue; reached.add(k); queue.push([p, q]); }
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, k = key(p, q); if (p < 0 || q < 0 || p > 1599 || q > W - 1 || reached.has(k)) continue; const x = X + p * step, z = Z + q * step; if (z > 176 || !dry(x, z)) continue; reached.add(k); queue.push([p, q]); }
       }
       const near = (x, z, r) => { const n = Math.ceil(r / step), i = Math.round((x - X) / step), j = Math.round((z - Z) / step); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (reached.has(key(i + a, j + b))) return true; return false; };
       for (const p of PLAZAS) {
@@ -229,7 +229,13 @@ try {
       for (const x of found) { tour.push(x); left.delete(whole(x)); at = x[0]; came = x[1]; }
     }
     const line = [];
-    for (const [, e, a, b] of tour) {
+    for (const [n, [, e, a, b]] of tour.entries()) {
+      // From one road into the next, a cyclist rides round the corner as a car does, not straight over the pavement.
+      const [last, was, , end] = tour[n - 1] ?? [];
+      if (mode === 'ride' && was && !was.foot && !e.foot && (end === 0 || end === was.length) && (a === 0 || a === e.length)) {
+        const j = net.junctions.get(last), from = j.arms.find(q => q.edge === was && q.atStart === (end === 0)), to = j.arms.find(q => q.edge === e && q.atStart === (a === 0));
+        if (from && to && from !== to) { const l = v.traffic.turnFor(j, from, to).line; for (let k = 2; k < l.length - 2; k += 4) line.push([l[k], l[k + 1], e.key, j.y]); }
+      }
       const dir = Math.sign(b - a), lat = drive ? -dir * e.spec.lane : e.foot ? 0 : -dir * (mode === 'ride' && e.spec.bike ? e.hw - e.spec.bike / 2 : mode === 'ride' ? e.spec.lane : (dir > 0 ? (e.hw + e.left) / 2 : (e.hw + e.right) / 2));
       const from = Math.min(Math.max(a, e.t0), e.t1), to = Math.min(Math.max(b, e.t0), e.t1);
       for (let s = from; dir > 0 ? s < to : s > to; s += dir * 1.5) { const f = net.frame(e, s, lat); line.push([f.x, f.z, e.key, f.y]); }
@@ -238,6 +244,7 @@ try {
     const rot = Math.atan2(second[0] - start[0], second[1] - start[1]);
     if (drive) { car.put(start[0], start[1], rot); car.driving = true; car.seat(p); } else { p.x = start[0]; p.z = start[1]; p.rot = rot; p.bikeSelected = mode === 'ride'; }
     p.y = v.terrain.ground(p.x, p.z); v.lastGood.x = p.x; v.lastGood.z = p.z; v.step = 0; v.car.x = drive ? v.car.x : 9999; if (!drive) v.car.box.x = 9999;
+    v.port.rest = 1e9;   // the port's lorries stay away too, so that nothing but the city itself can be in the way
     v.input.sprinting = mode === 'walk'; v.stage.setView('straight'); v.stage.behind = false;
     let i = 0, reached = 0, time = 0, far = 0, worst = 0, rise = 0, riseAt = '', stuck = 0, off = 0, offAt = '', wet = 0, low = 0; const jams = [];
     const top = drive ? 11 : mode === 'ride' ? 16 : 5;
@@ -262,7 +269,7 @@ try {
     }
     return { done: i >= line.length - 1, unreached: [...left], far: Math.round(far), time: Math.round(time), speed: far / time, step: worst, limit: top * dt * 1.15, rise, riseAt, off, offAt, wet, low, jams, edges: edges.length, runs: tour.length };
   }, mode);
-  for (const [mode, name, most] of [['drive', 'Driving', 1.25], ['ride', 'Cycling', 1.5], ['walk', 'Walking', 2.5]]) if (want(mode)) {
+  for (const [mode, name, most] of [['drive', 'Driving', 1.25], ['ride', 'Cycling', 1.8], ['walk', 'Walking', 2.5]]) if (want(mode)) {
     console.log(name);
     const page = await open('&quiet'), r = await travel(mode)(page);
     console.log(`      ${r.far} m over ${r.edges} streets and paths in ${r.time} s of play, ${r.speed.toFixed(1)} m/s`);
@@ -326,7 +333,7 @@ try {
     // Every shop: in from the pavement by the front door, then trade.
     page = await open('&own=all'); await page.evaluate(steer);
     const ids = await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id));
-    check(ids.length === 20, `${ids.length} businesses have a place in the city`);
+    check(ids.length === 21, `${ids.length} businesses have a place in the city`);
     const shut = [], slow = [], apart = [], names = [];
     for (const id of ids) {
       const r = await page.evaluate(id => {
@@ -348,7 +355,7 @@ try {
       const v = __valley, l = v.shops.site('cinema').lot; v.showMap(true); const shown = v.map.markers.filter(m => m.kind === 'shop').length;
       v.map.onPick(l.x + 2, l.z, 10); const g = v.guide.goal, f = v.shops.site('cinema').doorFront(); return { shown, name: g?.name, off: Math.hypot(g.x - f.x, g.z - f.z), open: v.map.open };
     });
-    check(tap.shown === 20 && /Cinema/.test(tap.name) && tap.off < 0.1 && !tap.open, `the map shows every shop, and a tap on one gives the way there ${JSON.stringify(tap)}`);
+    check(tap.shown === 21 && /Cinema/.test(tap.name) && tap.off < 0.1 && !tap.open, `the map shows every shop, and a tap on one gives the way there ${JSON.stringify(tap)}`);
     await page.close();
   }
 

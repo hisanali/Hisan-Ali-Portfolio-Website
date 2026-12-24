@@ -16,7 +16,7 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 5. River, bridges, Central Park | done: playable and tested | `e11eb67cf` |
 | 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
-| 8. Airport, station, industry | not started | |
+| 8. Airport, station, industry | done: playable and tested | PHASE8SHA |
 | 9. Traffic on real routes | not started | |
 | 10. People with routines | not started | |
 | 11. Skies, weather, light, sound, performance | not started | |
@@ -268,6 +268,38 @@ page that did not load, before Coast and Saves had run. The check was corrected 
 - The falls and the chapel bell are wired up but have not been judged by ear.
 - The summit view reaches about 390 draw calls and 730k triangles at desktop size (Phase 11).
 - Nothing falls from the sky as snow yet at the top (Phase 11).
+
+## Phase 8
+
+The east side works for a living: planes come and go, a little train runs into the hills, and the port loads lorries.
+
+- [x] **Skyline Court and the airport.** The terminal stands on its own court with the airfield behind it: apron, taxiways, a runway to the sea, a control tower, a hangar and a fence. The airliner taxis, takes off and lands on one path, and the little red plane flies a separate circuit over the hills
+- [x] **Fly away on holiday from the valley.** Walk to Gate 01, board, watch the take-off from outside the plane, land, walk about abroad and fly home. Reloading while away puts the player back at the gate
+- [x] **A railway.** Airport Station and Westgate Halt, each on its own short line with a platform, shelter, benches and lamps. The same steam train serves both, by way of a tunnel under the mountains, and the player can ride it
+- [x] **Harbour Wharf.** A travelling crane lifts boxes between a moored cargo ship and flatbed lorries, one at a time. The lorries come in off the road, stop under the crane, and leave with a different load
+- [x] **Warehouse, timber yard and workshops**: stacked goods and loading doors, sawn timber drying in the open, and a joinery and a cooperage on Joiner's Passage
+- [x] Traffic on the road lets a lorry out and is never cut up by it; street lamps keep clear of the lorries' way
+- [x] **Every shop is brighter inside by day**, no rain falls indoors, and every roof opens fully in the overhead view
+
+**How it was checked** (`npm run test:valley`, new `airport`, `rail` and `port` parts): the gate is a 69 m walk from the road; the plane stays clear of the ground and never snaps round;
+a whole holiday there and back; both platforms reached on foot from the road (34 m and 56 m); a ride each way with no jump except inside the tunnel;
+four lorries in, loaded or emptied, and out again, each stopping within 12 cm of its mark and never blocked; no box appears or disappears; the crane never lowers a load on the player.
+A new check in `floors` opens all 21 buildings from above and looks for anything still hanging over the rooms.
+
+**Found and fixed on the way:** the terminal floor stood 86 cm above the airfield; the plane snapped round by 12 degrees as it was pushed back; a lorry drove through a street lamp;
+the sheet under several roofs that hid rooms from the overhead camera; the airport's own phone layout pushing the menu under the car buttons; M opened the city map but could not close it.
+
+**Preview:** [the airfield](phase8/1-airfield.jpg), [Skyline Court](phase8/2-skyline-court.jpg), [Airport Station](phase8/3-airport-station.jpg),
+[Westgate Halt](phase8/4-westgate-halt.jpg), [Harbour Wharf](phase8/5-harbour-wharf.jpg), [the wharf at night](phase8/6-wharf-night.jpg),
+[inside the terminal](phase8/7-terminal.jpg), [by Gate 01 on a phone](phase8/8-phone.jpg).
+
+**Places to try:** `at=258,25,1.57` Skyline Court, `own=all&cash=90000000000000&at=253,69.5,1.57` the gate, `at=255,8,3&view=behind` Airport Station,
+`at=-280.4,-10,3&view=behind` Westgate Halt, `at=238,184,-1.57&view=behind` Harbour Wharf, `at=245,110` warehouse, `at=245,130` timber yard, `at=150,118` Joiner's Passage.
+
+**Known limits, and where they are dealt with**
+- The train, the crane and the aircraft have not been judged by ear.
+- The cargo ship stays moored; it does not sail in and out.
+- The overview from out at sea reaches about 420 draw calls and 860k triangles at desktop size (Phase 11).
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),

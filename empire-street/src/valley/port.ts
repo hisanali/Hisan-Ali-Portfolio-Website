@@ -50,7 +50,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     put('tubs', o.x - 0.9, o.z + 1.75, 0, 0.6, 0.2, b => F.planterBox(b, 1.2, 3), { y }); bench('office bench', o.x + 3.1, o.z + 0.4, 0, true); put('clock', o.x - 3.2, o.z + 0.9, 0, 0.3, 0.3, F.streetClock, { y }); who(o.x + 0.7, o.z + 2.2, 0.2, 'stand'); }
   // At the quiet end, a table and seats that look out to sea past the crane.
   bench('quay seat', 246, front - 2, 0, false); bench('quay seat', 256.5, front - 2, 0, true); table('mess table', 262.8, 191, 0.4, 4, 0x3f7a78, true, 2);
-  who(243.2, 180.9, 0.5, 'talk'); who(243.7, 182, 3.5, 'talk'); who(231.9, 182.4, 1.1, 'tend'); who(213.6, 191.6, 0.4, 'gaze'); who(266, 191.8, 0.2, 'fish');
+  who(243.2, 180.9, 0.5, 'talk'); who(243.7, 182, 3.5, 'talk'); who(231.9, 182.4, 1.1, 'tend'); who(213.6, 191.6, 0.4, 'gaze'); who(266, 191.8, 0.2, 'gaze');
 
   // Where a yard road meets Cargo Road the kerb is lowered and laid with setts.
   for (const [key, last] of [['wharf-in', false], ['wharf-out', true], ['store-yard', false], ['store-yard', true], ['timber-yard', false]] as const) {

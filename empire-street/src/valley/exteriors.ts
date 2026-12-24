@@ -702,7 +702,12 @@ const airport: Design = c => {
     for (const s of [-1, 1]) { b.cyl(0.1, 0.12, 2.96, teal, s * 4.6, 0, 2.6, { seg: 10 }); b.cyl(0.2, 0.24, 0.3, 0x7a6a5b, s * 4.6, 0, 2.6, { seg: 10 }); }
   });
   c.title(c.def.theme.sign, 3.42, { high: 0.62, wide: 9.6, color: 0xfbe6b0, side: 0x9a5a32, out: 2.5 });
-  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.32 });
+  // The short name stands on a rail along the eaves, clear of the curve of the roof.
+  c.on('front', () => {
+    for (const y of [CEILING + 0.42, CEILING + 0.92]) b.box(5.2, 0.07, 0.07, teal, -W * 0.33, y, 0.86);
+    for (let i = 0; i < 5; i++) b.box(0.08, 0.9, 0.08, teal, -W * 0.33 + (i - 2) * 1.2, CEILING + 0.1, 0.82);
+  });
+  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.93 });
 };
 
 const DESIGNS: Record<string, Design> = { airport, burger, coffee, pizza, bakery, noodles, arcade, boba, supermarket, icecream, carwash, petrol, fashion, electronics, cinema, gym, furniture, hotel, factory, warehouse, mall };
