@@ -1,5 +1,5 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
-import { BRIDGE, CANAL, SHOPS, WALK, fromShop } from './layout.js';
+import { BRIDGE, CANAL, DROWNED, SHOPS, WALK, fromShop } from './layout.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
 const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Ferry', -53, -9]];
@@ -8,6 +8,7 @@ const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34)
 export const MAP_W = X1 - X0;
 /** s = pixels per metre; o: { player:[x,z,yaw], goal:[x,z], kept:Set, route:[[x,z]..] } */
 export function drawMap(cv, s, o = {}) {
+  if (o.player && o.player[1] < -80) return drawLow(cv, s, o);
   const Z0 = -47, Z1 = 58.5, W = (X1 - X0) * s, H = (Z1 - Z0) * s, dpr = o.dpr || 1; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const X = x => (fold(x) - X0) * s, Z = z => (z - Z0) * s, box = (x0, z0, x1, z1) => g.fillRect(X(x0), Z(z0), X(x1) - X(x0), (z1 - z0) * s);
   g.fillStyle = '#1b2b2a'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f5663'; box(-88, Z0, -30, Z1); box(CANAL.x0 - 0.1, CANAL.z0, CANAL.x1, CANAL.z1);
@@ -27,4 +28,20 @@ export function drawMap(cv, s, o = {}) {
   const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; for (const [t, x, z, v] of NAMES) { g.save(); g.translate(X(x), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = t === 'Heron Bridge' || t === 'Ferry' ? '#2f5663' : t === 'Far Bank' ? '#8f8164' : '#cdbb95'; g.fillStyle = t === 'Heron Bridge' || t === 'Ferry' ? '#f0e2c6' : '#20180c'; const m = Math.min(1, W / 4.1 / g.measureText(t).width * 1.35); g.scale(m, m); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
   if (o.goal) { const [x, z] = o.goal; g.save(); g.translate(X(x), Z(z)); g.rotate(Math.PI / 4); g.fillStyle = '#a63f26'; g.strokeStyle = '#f0e2c6'; g.lineWidth = 2; const k = Math.max(5, s); g.fillRect(-k, -k, 2 * k, 2 * k); g.strokeRect(-k, -k, 2 * k, 2 * k); g.restore(); }
   if (o.player) { const [x, z, a] = o.player, k = Math.max(7, s * 1.5); g.save(); g.translate(X(x), Z(z)); g.rotate(Math.PI - a); g.beginPath(); g.moveTo(0, -k * 1.25); g.lineTo(k * 0.85, k); g.lineTo(0, k * 0.5); g.lineTo(-k * 0.85, k); g.closePath(); g.fillStyle = '#0f1a1a'; g.strokeStyle = '#f0e2c6'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore(); }
+}
+
+/** The drowned streets have a sheet of their own: upriver, by night. */
+const LOWN = [['The Sunken Stairs', -68, -93.5], ['Low Water Street', -67.2, -110, 1], ['Candle Corner', -70.5, -133.4], ['Chapel Lane', -87, -133.75], ['Undertow Steps', -69, -146.6], ['Ferry', -58.6, -96]];
+function drawLow(cv, s, o) {
+  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, k = Math.min(W / 58, H / 72); cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const X = x => W / 2 + (x + 78) * k, Z = z => H / 2 + (z + 117) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k);
+  g.fillStyle = '#152423'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a4b58'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#44697a'; g.lineWidth = 1; for (let z = -158; z < -76; z += 2.6) { g.beginPath(); for (let x = -58.2; x < -44; x += 0.5) g.lineTo(X(x), Z(z + Math.sin(x * 1.1 + z) * 0.25)); g.stroke(); }
+  g.fillStyle = '#182a28'; g.strokeStyle = '#0a1211'; g.lineWidth = 1.5; for (const [a, b, c, d] of DROWNED) { box(a, b, c, d); g.strokeRect(X(a), Z(b), (c - a) * k, (d - b) * k); }
+  const R = WALK.filter(r => r.z1 < -80); g.lineJoin = 'round'; g.strokeStyle = '#0a1211'; g.lineWidth = k * 0.7; for (const r of R) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k);
+  for (const r of R) { g.fillStyle = /plank|cross/.test(r.id) ? '#8f8164' : '#b3a583'; box(r.x0, r.z0, r.x1, r.z1); }
+  g.strokeStyle = '#6e6048'; g.lineWidth = 1; for (const r of R) if (/plank/.test(r.id)) for (let z = r.z0 + 0.5; z < r.z1; z += 0.9) { g.beginPath(); g.moveTo(X(r.x0), Z(z)); g.lineTo(X(r.x1), Z(z)); g.stroke(); }
+  const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`;
+  for (const [t, x, z, v] of LOWN) { const w = g.measureText(t).width / 2 + 5; g.save(); g.translate(v ? X(x) : Math.max(w, Math.min(W - w, X(x))), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3.5; g.strokeStyle = '#d9cba8'; g.fillStyle = '#17120a'; g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
+  const [x, z, a] = o.player, q = Math.max(7, s * 1.5); g.save(); g.translate(Math.max(q, Math.min(W - q, X(x))), Math.max(q, Math.min(H - q, Z(z)))); g.rotate(Math.PI - a); g.beginPath(); g.moveTo(0, -q * 1.25); g.lineTo(q * 0.85, q); g.lineTo(0, q * 0.5); g.lineTo(-q * 0.85, q); g.closePath(); g.fillStyle = '#ffc845'; g.strokeStyle = '#17120a'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
 }

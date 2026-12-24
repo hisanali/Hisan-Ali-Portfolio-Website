@@ -177,6 +177,7 @@ export function patch(mat, opt = {}) {
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
         ${opt.lit || ''}
       }`);
+    if (opt.edge) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= mix( smoothstep( 0.04, 0.30, dot( geometryNormal, geometryViewDir ) ), 1.0, smoothstep( -0.35, 0.25, dot( directLight.direction, geometryViewDir ) ) );')); /* cloth seen edge-on is a pixel wide: a lamp on its far side would draw it as a string of bright dots */
     if (opt.normal) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${opt.normal}`);
     if (opt.rough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${opt.rough}`);
     if (opt.color) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${opt.color}`);
@@ -210,10 +211,11 @@ float gWet, gPud;`,
 export function patchWet(mat) { return patch(mat, { key: 'wet', ...WET }); }
 // Each hull: xz + heading, then half length, half beam, how hard it is working against the water.
 export const HULL = { uHull: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(0, 999, 0, 1)) }, uHullS: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(1, 1, 0, 0)) } };
+export const ROOMS = { uRoom: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1, 1, 0, 0)) } }; // flooded rooms, where no sky reaches the water
 export function makeWater() {
   const m = new THREE.MeshStandardMaterial({ color: 0x070d10, roughness: 0.08, metalness: 0 });
-  return patch(m, { key: 'water', uniforms: HULL, vpars: WAVE_GLSL, vmain: 'transformed.z += waveAt((modelMatrix*vec4(transformed,1.0)).xz);',
-    pars: `${WET.pars} ${WAVE_GLSL} uniform sampler2D uReflW; uniform mat4 uReflWM; uniform float uReflWOn; uniform vec4 uHull[${HULLS}], uHullS[${HULLS}]; float gShade, gFoam;
+  return patch(m, { key: 'water', uniforms: { ...HULL, ...ROOMS }, vpars: WAVE_GLSL, vmain: 'transformed.z += waveAt((modelMatrix*vec4(transformed,1.0)).xz);',
+    pars: `${WET.pars} ${WAVE_GLSL} uniform sampler2D uReflW; uniform mat4 uReflWM; uniform float uReflWOn; uniform vec4 uHull[${HULLS}], uHullS[${HULLS}], uRoom[4]; float gShade, gFoam;
       float beam(float t, float b){ float s = min(abs(t),1.0); return t>0.0 ? (b*pow(max(1.0-pow(s,2.3),0.0),0.8)+0.02)*(1.0-0.42*s*s*s) : b*(1.0-0.45*pow(s,2.2))*(1.0-0.26*s*s*s-0.38*pow(s,14.0)); } // the hull's half width where the water meets it, not at the rail`,
     normal: `{ vec2 p = vWP.xz, gr = waveGrad(p); float t = uTime*0.5; float a = vn(p*1.1+t)-vn(p*1.1+vec2(0.3,0.0)+t), b = vn(p*1.3-t*0.8)-vn(p*1.3+vec2(0.0,0.3)-t*0.8);
       float c = vn(p*3.6+t*1.6)-vn(p*3.6+vec2(0.2,0.1)+t*1.6); vec2 sl = vec2(a*0.42+c*0.22,b*0.42+c*0.22)-gr*1.5; gShade = 1.0; gFoam = 0.0;
@@ -231,7 +233,8 @@ export function makeWater() {
       else if (uReflOn > 0.5) { vec4 rc = uReflM*vec4(vWP.x,0.0,vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.35,0.5);
         float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.2,0.0,1.0)); }
-      reflectedLight.indirectSpecular *= mix(0.72,1.0,gShade);` });
+      reflectedLight.indirectSpecular *= mix(0.72,1.0,gShade);
+      for (int i=0;i<4;i++) { vec4 R = uRoom[i]; vec2 q = min(vWP.xz-R.xy, R.zw-vWP.xz); if (min(q.x,q.y) > 0.0) { reflectedLight.indirectSpecular *= 0.10; reflectedLight.indirectDiffuse *= 0.2; } }` });
 }
 /** Boat timber. Vertex colour is the paint; wear, drips and the wet line at the actual water surface come from here. */
 export function makeTimber(mat, paint) {

@@ -23,8 +23,8 @@ export class Sound {
   /** Where the listener stands, and how much of each lasting sound reaches them. */
   place(x, z, cam) {
     this.at[0] = x; this.at[1] = z; if (cam) { const e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1; this.right[0] = e[0] / l; this.right[1] = e[2] / l; } if (!this.bed) return; const t = this.ac.currentTime, B = this.bed;
-    const go = (b, v, to) => { b.g.setTargetAtTime(v, t, 0.5); if (to && b.p) b.p.setTargetAtTime(this.pan(to[0], to[1]) * 0.7, t, 0.2); }, sq = v => v * v, canal = x < -45 ? [-77, z] : x < -35 ? [x, z + 1] : [-32, z < 6 ? -4 : 17], river = x < -30 ? (x > -78 ? 1 : near(x, z, -78, z, 20)) : 0;
-    go(B.water, sq(Math.max(river * 0.92, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14))) * 0.8, canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, 0.10 + near(x, z, -26, 35, 16) * 0.09); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, near(x, z, -90, 0, 26) * 0.035));
+    const go = (b, v, to) => { b.g.setTargetAtTime(v, t, 0.5); if (to && b.p) b.p.setTargetAtTime(this.pan(to[0], to[1]) * 0.7, t, 0.2); }, sq = v => v * v, canal = x < -45 ? [-77, z] : x < -35 ? [x, z + 1] : [-32, z < 6 ? -4 : 17], low = z < -80, river = low ? 0.62 : x < -30 ? (x > -78 ? 1 : near(x, z, -78, z, 20)) : 0;
+    go(B.water, sq(Math.max(river * 0.92, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14))) * 0.8, canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, 0.10 + near(x, z, -26, 35, 16) * 0.09 + (low ? 0.07 : 0)); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, near(x, z, -90, 0, 26) * 0.035));
   }
   pan(x, z) { const dx = x - this.at[0], dz = z - this.at[1], d = Math.hypot(dx, dz); return d < 0.3 ? 0 : (dx * this.right[0] + dz * this.right[1]) / d * Math.min(1, d / 3); }
   /** Play one recording. o: rate, at (seconds from now), pos [x, z], bus, wet, dur */
@@ -37,10 +37,14 @@ export class Sound {
   around(a, b) { const r = a + R() * (b - a), q = R() * Math.PI * 2; return [this.at[0] + Math.cos(q) * r, this.at[1] + Math.sin(q) * r]; }
   /** The small business of a place: wares set down and coins counted at the stalls, moored boats working at the quay, the barrel organ. */
   life(dt, where, awake) {
-    if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }, busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
+    if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }; if (z < -80) return this.low(dt, S); const busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
     if (this.wait < 0) { this.wait = (0.35 + R() * 1.7) * (where === 'hall' ? 1 : 2.4); /* the sellers in sight make their own */ if (busy > 0.05) this.play(where === 'hall' && R() < 0.4 ? 'cup' : pick(STALLS), 0.30 + R() * 0.25, { ...S, pos: this.around(3, 9), rate: 0.88 + R() * 0.24, wet: 1.5 }); }
     const far = x < -55, q = Math.max(near(x, z, -32, -4, 15), near(x, z, -24, 17, 11), far ? near(x, z, -78, z, 14) : 0); if (q > 0 && (this.quay -= dt) < 0) { this.quay = 2.5 + R() * 6; const pos = [(far ? -78 : -30) + R() * 2, z + R() * 8 - 4], k = R(); if (k < 0.45) this.play('creak', 0.35, { ...S, pos, rate: 0.42 + R() * 0.14 }); else if (k < 0.75) this.play('knock', 0.6, { ...S, pos, rate: 0.5 + R() * 0.15 }); else this.play(k < 0.92 ? 'drip' : 'splash', 0.5, { ...S, pos, rate: 0.8 + R() * 0.3 }); }
     if (where === 'garden' && awake && (this.beat = (this.beat ?? 0) - dt) < 0) { this.beat = 0.27; const i = this.bar = ((this.bar ?? -1) + 1) % ORGAN.length, pos = [-19.4, 38.85]; if (ORGAN[i] !== null) this.note(784 * 2 ** (ORGAN[i] / 12), 0.5, 0.35, pos); if (i % 3 === 0) this.note(392 * 2 ** ([0, 5, 7, 0][(i / 6 | 0) % 4] / 12), 0.7, 0.28, pos); }
+  }
+  /** The drowned streets by night: water falling somewhere, old boards, a knock a long way off. Never two at once, and long spells of nothing. */
+  low(dt, S) {
+    if ((this.quay -= dt) < 0) { this.quay = 3.5 + R() * 8; const k = R(); if (k < 0.55) { const n = 1 + (R() * 3 | 0), pos = this.around(3, 9), rate = 0.75 + R() * 0.3; for (let i = 0; i < n; i++) this.play('drip', 0.42 - i * 0.05, { ...S, pos, at: i * (0.8 + R() * 0.25), rate, wet: 2.2 }); } else if (k < 0.80) this.play('creak', 0.26, { ...S, pos: this.around(5, 13), rate: 0.40 + R() * 0.12, wet: 1.8 }); else if (k < 0.93) this.play('splash', 0.22, { ...S, pos: this.around(8, 16), rate: 0.8 + R() * 0.2, wet: 1.8 }); else { const pos = this.around(13, 20); for (let i = 0; i < 3; i++) this.play('knock', 0.42, { ...S, pos, at: i * 0.62, rate: 0.62, wet: 2.6 }); } }
   }
   /** Indoors the street is heard through a wall, or through the doorway when it stands open. k: how far in, open: the door. */
   room(dt, k, open, id) {

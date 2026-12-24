@@ -31,7 +31,7 @@ const FINE = [new WeakMap(), new WeakMap()], bare = p => Math.max(smooth(Math.ab
 function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
   if (inside) m.side = THREE.DoubleSide;
-  return patch(m, { ...DYE, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 }, uBare: { value: src.userData.bare ? 1 : 0 }, uHand: { value: src.userData.hand ?? ALL } } });
+  return patch(m, { ...DYE, edge: true, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 }, uBare: { value: src.userData.bare ? 1 : 0 }, uHand: { value: src.userData.hand ?? ALL } } });
 }
 
 // ---------------------------------------------------------------- loading
