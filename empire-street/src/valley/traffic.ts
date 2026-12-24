@@ -347,6 +347,11 @@ export class Traffic {
         const box = solid(p.x, p.z, o.box.hw, 0.6, p.rot);
         if (path.some(q => overlap(q, box, 0.1))) return false;
       }
+      // Out past something, it will want its own lane back: that stretch is spoken for too.
+      if (!o.turn && !o.siren && o.shift > 0.35 && o.v > 0.2) for (let d = 0; d < o.length + 13; d += 1.6) {
+        const f = this.net.frame(o.edge, Math.min(o.edge.t1, Math.max(o.edge.t0, o.s + o.dir * d)), -o.dir * o.edge.spec.lane), box = solid(f.x, f.z, o.box.hw, 0.9, Math.atan2(f.tx, f.tz));
+        if (path.some(q => overlap(q, box, 0.1))) return false;
+      }
     }
     return true;
   }
@@ -525,6 +530,8 @@ export class Traffic {
             if (!busy && !facing && !after && !list.some(h => this.crosses(h, car.next))) { list.push({ car, turn: car.next }); this.hold.set(car.next.junction, list); }
           }
           else car.asking = false;
+          // Given its turn, but not off the line yet when a call comes out of that road past the queue: the turn goes back.
+          if (!car.siren && list.some(h => h.car === car) && this.cars.some(o => o.siren && !o.turn && o.shift > 0.3 && o.edge === car.next.to.edge && o.dir === (car.next.to.atStart ? -1 : 1) && (car.next.to.atStart ? o.s - o.edge.t0 : o.edge.t1 - o.s) < 20)) list.splice(list.findIndex(h => h.car === car), 1);
           if (list.some(h => h.car === car)) car.asking = false;
           if (!list.some(h => h.car === car)) stopFor(left - car.length - line);
         }
@@ -689,6 +696,11 @@ export class Traffic {
       if (o.dir === car.dir) out = Math.max(out, o.shift + room + 0.2); else most = Math.min(most, car.edge.spec.lane * 2 - o.shift - room);
     }
     return Math.max(0, Math.min(out, most));
+  }
+  /** Room to come out of a gate and be right in the lane: nobody standing just beyond it, or about to for a walker. */
+  roomy(e: Edge, dir: 1 | -1, s: number, length: number) {
+    return !this.cars.some(o => !o.turn && o.edge === e && o.dir === dir && o.v < 2.6 && (o.s - s) * dir > 0 && (o.s - s) * dir < o.length + length + 2.4)
+      && !this.waiting.some(w => w.edge === e && (w.s - s) * dir > 0 && (w.s - s) * dir < length + 9);
   }
   /** Not yet drawn in out of the way of a call. */
   private abroad(o: Car) { return !(o.yielding && o.shift < o.aim + 0.3); }

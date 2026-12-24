@@ -31,7 +31,7 @@ export class Track {
 }
 
 interface Bay { index: number; car?: Car; due?: Car; rest: number; owner?: Look; walk?: { track: Track; run: number; home: boolean } }
-interface Mover { bay: Bay; car: Car; way: 'in' | 'back' | 'out' | 'merge' | 'pull'; track: Track; s: number; v: number; stop: number; stuck: number; off: P }
+interface Mover { bay: Bay; car: Car; way: 'in' | 'back' | 'out' | 'merge' | 'pull'; track: Track; s: number; v: number; stop: number; stuck: number; off: P; gate?: number }
 interface Yard { park: CarPark; bays: Bay[]; mover?: Mover }
 
 export class CarParks {
@@ -104,6 +104,8 @@ export class CarParks {
       }
       if (m.way === 'out') { m.way = 'merge'; car.v = 0; return; }
       if (m.way === 'merge') {
+        // Better to wait at the gate than half way across the lane, though not for ever.
+        m.gate = (m.gate ?? 0) + dt; if (m.gate < 25 && !this.traffic.claims.get(car.mesh!)?.moving && !this.traffic.roomy(e, park.dir, park.gateOut, car.length)) return;
         if (this.merge.claim(car.mesh!, car.kind, car.x, car.z, car.rot, m.track.rest(m.s), dt, { edge: e, dir: park.dir }, park.gateOut - park.dir * 7, park.gateOut)) { m.way = 'pull'; m.stop = m.track.long; }
         return;
       }

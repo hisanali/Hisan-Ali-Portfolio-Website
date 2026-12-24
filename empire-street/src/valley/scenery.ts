@@ -22,7 +22,7 @@ import { houseFar } from './buildings-far';
 import { buildBridge } from './bridges';
 import { CORNERS, cornerNear } from './corner';
 import { yardOf } from './details';
-import { Clutter } from './furniture';
+import { Clutter, loosen, washing } from './furniture';
 import type { Place } from './folk';
 import { polyDistance } from './paving';
 import { Signs } from './signs';
@@ -194,6 +194,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   flock.kind('lamp', { near: lamp(true), lit: lampLight(true), nearRange: 95, farRange: 0, radius: 1 });
   flock.kind('pathlamp', { near: lamp(false), lit: lampLight(false), nearRange: 60, farRange: 0, radius: 1 });
 
+  for (let i = 0; i < 3; i++) flock.kind('washing' + i, { near: loosen(make(b => washing(b, 5.5, i * 2 + 2)), 0), nearRange: 70, farRange: 0, radius: 3 });
   gardenKinds(flock);
   parkKinds({ flock }); coastKinds({ flock }); uplandKinds({ flock });
 

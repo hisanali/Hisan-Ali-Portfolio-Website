@@ -2,6 +2,7 @@
 // distance from the bank and how steeply the water drops there.
 
 import * as THREE from 'three';
+import { lightStreetSurfaces } from '../gfx/night';
 import { horizon, rippleLight, waterClock } from '../gfx/open-water';
 import { SEA_LEVEL } from './plan';
 import { river } from './network';
@@ -15,7 +16,7 @@ material.onBeforeCompile = (shader) => {
   const vary = 'varying vec3 surfacePos; varying vec4 vFlow;\n';
   shader.vertexShader = 'attribute vec4 flow;\n' + vary + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     surfacePos = (modelMatrix * vec4(transformed, 1.)).xyz; vFlow = flow;`);
-  shader.fragmentShader = vary + 'uniform float waveTime, storm; uniform vec3 skyTint;\n' + rippleLight + `
+  shader.fragmentShader = vary + '#define vSnowW surfacePos\n#define vSnowN vec3(0., 1., 0.)\nuniform float waveTime, storm; uniform vec3 skyTint;\n' + rippleLight + `
     float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
       return mix(mix(wHash(i), wHash(i+vec2(1,0)), f.x), mix(wHash(i+vec2(0,1)), wHash(i+vec2(1,1)), f.x), f.y); }
@@ -41,6 +42,23 @@ material.onBeforeCompile = (shader) => {
       diffuseColor.rgb = rippleLight(bed, rp, t, mix(.55 + rush * .5, 1.05, sea) + .42 * storm, skyTint, cameraPosition - surfacePos);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .93, .92), clamp(froth, 0., .92));
     }`);
+  lightStreetSurfaces(shader);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+    {
+      // A low sun lays a broken path of light across the water, and lamps on the bank reach out over it at night.
+      vec3 look = normalize(cameraPosition - surfacePos); vec2 away = -look.xz / max(.05, length(look.xz)), w = surfacePos.xz;
+      float near = 1. - smoothstep(20., 160., length(cameraPosition - surfacePos)), flat1 = .5 + .5 * vFlow.w * step(vFlow.w, -.5) * -1.;
+      vec2 chop = vec2(wNoise(w * vec2(1.3, 2.6) + waveTime * .7) - .5, wNoise(w * vec2(2.4, 1.2) - waveTime * .6) - .5) * (.20 + .12 * storm);
+      #ifdef USE_FOG
+        float path = pow(max(0., dot(reflect(-look, normalize(vec3(chop.x, 1., chop.y))), uRay)), mix(120., 420., near));
+        outgoingLight += (uGlow * 5. + vec3(.12, .08, .04) * min(1., uGlow.r * 6.)) * path * (.6 + .4 * flat1);
+      #endif
+      if (uNightSpill > .01) {
+        float s = 0.; for (int i = 1; i < 6; i++) { float f = float(i); s += texture2D(uSpill, (w + chop * 5. + away * f * f * .7 - uBounds.xy) * uBounds.zw).r * (.40 - .055 * f); }
+        outgoingLight += vec3(1.06, .71, .41) * s * uNightSpill * .55 * (.55 + chop.x * 3.);
+      }
+    }
+    #include <opaque_fragment>`);
 };
 
 export function buildWater(terrain: Terrain) {

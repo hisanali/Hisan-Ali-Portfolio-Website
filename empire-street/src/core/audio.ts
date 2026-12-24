@@ -39,7 +39,7 @@ export class AudioSystem {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     this.applySettings();
-    this.startSizzle();
+    this.startSizzle(); this.beds = undefined;
     this.music = new Music(ctx, this.musicGain);
     this.music.setTheme(this.pendingTheme);
     this.music.setNight(this.night);
@@ -308,6 +308,26 @@ export class AudioSystem {
     src.connect(f).connect(this.sizzleGain).connect(this.sfxGain);
     src.start();
   }
+
+  /** The sound of the weather itself: three long loops of soft noise that are only ever turned up and down. */
+  weather(level: { wind: number; leaves: number; rain: number }) {
+    const ctx = this.ctx; if (!ctx) return;
+    if (!this.beds) {
+      const bed = (type: BiquadFilterType, freq: number, q: number, rate: number) => { const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = this.noise; src.loop = true; src.playbackRate.value = rate; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; src.connect(f).connect(g).connect(this.sfxGain); src.start(); return { f, g }; };
+      this.beds = { wind: bed('bandpass', 260, 0.7, 0.61), leaves: bed('bandpass', 3100, 0.5, 0.83), rain: bed('highpass', 2300, 0.4, 0.93) };
+    }
+    const t = ctx.currentTime, b = this.beds;
+    b.wind.g.gain.setTargetAtTime(Math.min(1, level.wind) * 0.16, t, 0.9); b.wind.f.frequency.setTargetAtTime(210 + 260 * Math.min(1, level.wind), t, 0.9);
+    b.leaves.g.gain.setTargetAtTime(Math.min(1, level.leaves) * 0.018, t, 0.7); b.rain.g.gain.setTargetAtTime(Math.min(1.2, level.rain) * 0.022, t, 1.4);
+  }
+  private beds?: Record<'wind' | 'leaves' | 'rain', { f: BiquadFilterNode; g: GainNode }>;
+  /** Crickets in the grass after dark, a few pulses at a time. */
+  crickets(volume: number) {
+    const ctx = this.ctx; if (!ctx || !this.sfxOn || volume <= 0 || ctx.currentTime < this.nextCricket) return;
+    this.nextCricket = ctx.currentTime + 0.9 + Math.random() * 1.8; const f = 4100 + Math.random() * 500;
+    for (let i = 0; i < 4; i++) this.tone(f, 0.035, 'sine', 0.006 * volume, i * 0.062);
+  }
+  private nextCricket = 0;
 
   /** 0..1 loudness of nearby working equipment. */
   setEquipment(level: number) {

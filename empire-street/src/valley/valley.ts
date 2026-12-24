@@ -19,7 +19,13 @@ import { Network, riverAt } from './network';
 import { ROSES, pondAt } from './parkland';
 import { Terrain, coastZ } from './terrain';
 import { Paving } from './paving';
-import { Ground, setWet } from './ground';
+import { Ground } from './ground';
+import { HOME } from '../config/home';
+import { Air, air, thickenAir } from './air';
+import { Adrift } from './adrift';
+import { flues } from './buildings';
+import { waterClock } from '../gfx/open-water';
+import { isWinterDay } from '../core/weather';
 import { buildWater } from './water';
 import { buildScenery, type Scenery } from './scenery';
 import { sight } from './flock';
@@ -84,10 +90,12 @@ export class Valley {
   private toastUntil = 0; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
+  readonly air = new Air(); private adrift!: Adrift; private seasoned = false;
   frames = { count: 0, ms: 0 };
   timeScale = 1;
 
   constructor(host: HTMLElement, layer: HTMLElement, params: URLSearchParams, floats: HTMLElement) {
+    thickenAir();
     this.save = this.load(params);
     const stage = this.stage = new Stage(host);
     this.input = new Input(host);
@@ -100,6 +108,8 @@ export class Valley {
     this.fleet.push(this.car); scene.add(this.car.mesh);
     const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.scenery.flock.detail = phone ? 0.72 : 1;
+    this.adrift = new Adrift(this.terrain, this.scenery.solids, this.scenery.shops.flatMap(l => { const f = flues.get(l.h); return f ? [{ x: l.o.x + f.x * l.o.c + f.z * l.o.s, y: l.y + f.y, z: l.o.z - f.x * l.o.s + f.z * l.o.c }] : []; }), phone ? { leaves: 26, flues: 12, flies: 22, beams: 10 } : { leaves: 54, flues: 26, flies: 40, beams: 20 });
+    scene.add(this.adrift.group);
     this.traffic = new Traffic(this.net, this.terrain, params.has('quiet') ? 0 : 46, this.save);
     if (phone) this.traffic.view = 95;
     scene.add(this.traffic.group);
@@ -208,7 +218,7 @@ export class Valley {
     }
     if (params.has('night')) save.clock = 0.93; if (params.has('sunset')) save.clock = 0.77; if (params.has('day')) save.clock = 0.4;
     this.clockFixed = params.has('night') || params.has('sunset') || params.has('day');
-    const w = params.get('weather'); if (w === 'rain' || w === 'mist' || w === 'cloudy' || w === 'drizzle') this.weather = w;
+    const w = params.get('weather'); if (w && ['rain', 'mist', 'cloudy', 'drizzle', 'squall', 'snow', 'heat', 'sunny'].includes(w)) this.weather = w as WeatherKind;
     if (params.get('view') === 'over') save.view = 'straight'; if (params.get('view') === 'behind') save.view = 'chase';
     return save;
   }
@@ -420,7 +430,7 @@ export class Valley {
     stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setShelter(this.airport.away ? undefined : this.roofed(), dt); stage.setTime(this.save.clock);
     waterWeather(this.time, stage.scene, wet);
     setNight(stage.night, stage.haloScale);
-    setWet(stage.roadWetness.value);
+    this.breathe(dt, sky);
     const lantern = this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
@@ -444,6 +454,7 @@ export class Valley {
     if (!holiday.away) this.life.draw(chars, stage.night);
     this.airport.draw(this.time);
     if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
+    this.adrift.update(this.time, dt, p, this.air, { hour: this.save.clock * 24, night: stage.night, wet, outside: !holiday.away && !shops.within && !shops.home.inside(), winter: this.winter, sun: this.sun, camera: stage.camera });
     this.listen(wet);
     shops.draw(dt);
     chars.end();
@@ -453,6 +464,18 @@ export class Valley {
     this.refresh(advice);
     stage.render(frameMs, dt);
   }
+  private get winter() { return this.weather === 'snow' || isWinterDay(this.shops.save.day); }
+  private get sun() { return this.stage.sky.material.uniforms.sunDir.value as THREE.Vector3; }
+  /** Wind, mist, cloud shade and snow for this frame. */
+  private breathe(dt: number, sky: WeatherKind) {
+    const { stage, player: p, shops } = this, drift = stage.snow.uniforms, { within, home } = shops;
+    if (!this.seasoned) { this.seasoned = true; this.air.start(this.winter); }
+    air.field.value = drift.uSkyField.value; air.drift.value.copy(drift.uSkyDrift.value as THREE.Vector4);
+    let dry; if (within?.place) { const c = within.place.toWorld({ x: (within.x0 + within.x1) / 2, z: -within.depth / 2 }); dry = { x: c.x, z: c.z, ry: within.place.turn, hw: (within.x1 - within.x0) / 2, hd: within.depth / 2 }; }
+    else if (home.inside()) { const c = home.plot.place.toWorld({ x: (HOME.hx0 + HOME.hx1) / 2, z: (HOME.hz0 + HOME.hz1) / 2 }); dry = { x: c.x, z: c.z, ry: home.plot.place.turn, hw: (HOME.hx1 - HOME.hx0) / 2, hd: (HOME.hz1 - HOME.hz0) / 2 }; }
+    this.air.update({ dt, time: this.time, hour: this.save.clock * 24, night: stage.night, sky, wet: stage.roadWetness.value, winter: this.winter, x: p.x, y: p.y, z: p.z, sun: this.sun, behind: stage.chase, background: stage.scene.background as THREE.Color, dry });
+    waterClock.wind.value = air.wind.value;
+  }
   /** The roof over the player's head, if there is one: whether a spot is under it too. */
   private roofed() {
     const { within, home } = this.shops; if (home.inside()) return home.covers;
@@ -461,6 +484,10 @@ export class Valley {
   /** Water, birds and the band, by where the player is standing. */
   private listen(wet: boolean) {
     const { x, y, z } = this.player, buzz = this.airport.buzz;
+    { const away = this.airport.holiday.away, under = !!this.shops.within || this.shops.home.inside(), k = away ? 0 : under ? 0.3 : 1, sky = this.weather ?? this.shops.weather, night = this.stage.night;
+      const green = x > -60 && x < 60 && z > -70 && z < 34 || z < -70 ? 1 : 0.4, b = this.air.here;
+      this.audio.weather({ wind: k * b * b * (0.6 + 0.5 * Math.min(1, Math.max(0, y) / 50)), leaves: k * b * green * (this.winter ? 0.2 : 1), rain: k * (sky === 'rain' ? 1 : sky === 'squall' ? 1.2 : sky === 'drizzle' ? 0.4 : 0) });
+      if (k === 1 && !wet && !this.winter && night > 0.5) this.audio.crickets(0.35 + 0.65 * green); }
     if (this.airport.holiday.abroad) { this.audio.surf(0.6, this.stage.night < 0.4 && !wet); return; }
     const call = this.rescue.heard(x, z); if (call.loud) this.audio.siren(call.loud, call.coming);
     if (x > 120) this.audio.aircraft(this.airport.roar());

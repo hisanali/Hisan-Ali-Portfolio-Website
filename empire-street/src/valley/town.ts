@@ -106,7 +106,7 @@ export function along(t: Town, e: Edge) {
   for (let s = e.t0 + 6, n = 0; s < e.t1 - 5; s += 1.5) {
     const a = reach(s, -1), c = reach(s, 1); if (!a || !c) continue;
     const l = Math.hypot(c.x - a.x, c.z - a.z), y = net.frame(e, s).y, mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, ry = -Math.atan2(c.z - a.z, c.x - a.x);
-    if (n++ % 3 === 2) clutter.put(mx, y + 5.1, mz, ry, b => F.washing(b, l, n)); else { clutter.put(mx, y, mz, ry, (b, lit) => festoon(b, lit, -l / 2, 4.7, 0, l / 2, 4.7, 0, 0.45, 0.62)); t.night.fixture(mx, y + 4.2, mz, 0.12, 0xffcf8c, 5.2, 0.5); }
+    if (n++ % 3 === 2) t.flock.lay('washing' + (n / 3 | 0) % 3, mx, y + 5.1, mz, ry, l / 5.5); else { clutter.put(mx, y, mz, ry, (b, lit) => festoon(b, lit, -l / 2, 4.7, 0, l / 2, 4.7, 0, 0.45, 0.62)); t.night.fixture(mx, y + 4.2, mz, 0.12, 0xffcf8c, 5.2, 0.5); }
     s += 7.5;
   }
 }

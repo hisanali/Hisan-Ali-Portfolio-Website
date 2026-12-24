@@ -10,7 +10,7 @@ import { Lean } from './lean';
 import type { Flock, Kind } from './flock';
 import { gable } from './buildings';
 import { Skin, festoon, texture } from './details';
-import { washing } from './furniture';
+import { loosen, washing } from './furniture';
 
 const WOOD = 0x8f6242, DARK = 0x5f4231, PALE = 0xb98f62, WHITE = 0xefe6d2, IRON = 0x35494a, STONE = 0x9c9484, SLAB = 0xb9ab93, SOIL = 0x5a4334, WATER = 0x4b9fab;
 const GREEN = [0x5c8a4b, 0x76a058, 0x4f7a41], PETAL = [0xe2694f, 0xf2c25e, 0xd9798a, 0xf0e6d2, 0x9a7fb8];
@@ -232,7 +232,7 @@ export function gardenKinds(flock: Flock) {
   for (const g of GATES) kind(g, (b, lit) => gate(b, lit, g), { radius: 1.2 });
   for (const k of [0, 1, 2]) kind('garage' + k, (b, lit) => garage(b, lit, k), { radius: 3.4, nearRange: 56, farRange: 300, far: plain(b => { b.box(3.1, 4.7, 5.2, [0xdcc7a0, 0xa85f48, 0x9db0a5][k], 0, -2.4, 0); b.box(2.5, 2.1, 0.1, [0x3f6b62, WHITE, 0x8a4a3c][k], 0, 0, 2.62); if (k === 1) b.box(3.3, 0.2, 5.4, 0x5f6a63, 0, 2.3, 0); else b.fin([[-1.85, -0.2], [1.85, -0.2], [0, 1.1]], 5.6, [0x8a4a3c, 0, 0x6d5a4d][k], 0, 2.35, 0); }) });
   for (const [k, c] of CARS.entries()) flock.kind('parked' + k, { near: carGeometry(c), nearRange: 52, radius: 2.4, farRange: 170, far: plain(b => { b.box(1.7, 0.6, 3.7, c, 0, 0.25, 0); b.box(1.4, 0.5, 1.9, 0x4e6068, 0, 0.85, -0.2); }) });
-  for (const [name, f] of Object.entries(FEATURES) as [FeatureKind, Feature][]) kind('yard-' + name, f.build, { radius: Math.max(f.hw, f.hd) });
+  for (const [name, f] of Object.entries(FEATURES) as [FeatureKind, Feature][]) { const g = made(f.build); if (name === 'washing') loosen(g.near, 1.84); kind('yard-' + name, f.build, { ...g, radius: Math.max(f.hw, f.hd) }); }
   kind('deck', deck, { radius: 3, nearRange: 60, farRange: 200, far: plain(b => { b.box(4.6, 0.2, 2.5, WOOD, 0, -0.14, -1.25); b.box(4.6, 0.8, 0.06, WHITE, 0, 0.1, -2.42); for (const s of [-1, 1]) b.box(0.2, 5, 0.2, DARK, s * 2.1, -5.1, -2.35); }) });
   kind('letterbox', b => { b.box(0.09, 1.5, 0.09, DARK, 0, -0.4, 0); b.box(0.28, 0.24, 0.42, 0xb24d3e, 0, 1.08, 0.04, { r: 0.05 }); b.box(0.2, 0.03, 0.02, WHITE, 0, 1.22, 0.26); b.box(0.02, 0.2, 0.09, 0xe0a848, 0.155, 1.2, 0.05); }, { radius: 0.4 });
   kind('birdbath', b => { b.lathe([[0.22, -0.2], [0.2, 0.06], [0.08, 0.16], [0.07, 0.62], [0.32, 0.74], [0.34, 0.8], [0.28, 0.78]], SLAB, 0, 0, 0, { seg: 12 }); b.cyl(0.29, 0.29, 0.02, WATER, 0, 0.77, 0, { seg: 12 }); b.sphere(0.06, 0x7a4c38, 0.27, 0.87, 0.05, { seg: 6, rings: 4 }); b.sphere(0.04, 0xe2694f, 0.24, 0.93, 0.08, { seg: 5, rings: 4 }); }, { radius: 0.4 });

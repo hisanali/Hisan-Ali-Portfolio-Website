@@ -75,7 +75,7 @@ const SUN_P = new THREE.Vector3();
 export class Stage {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
-  private sky = skyDome(new THREE.Color());
+  readonly sky = skyDome(new THREE.Color());
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;

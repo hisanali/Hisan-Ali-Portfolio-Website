@@ -160,12 +160,22 @@ export function cat(b: Builder, seed: number) {
   b.sphere(0.15, c, 0, 0.14, 0, { seg: 8, rings: 6, sy: 1.15 }); b.sphere(0.105, c, 0, 0.36, 0.06, { seg: 8, rings: 6 }); for (const s of [-1, 1]) { b.cone(0.045, 0.08, c, s * 0.055, 0.43, 0.05, { seg: 4 }); b.sphere(0.013, 0x2a3a2a, s * 0.04, 0.38, 0.155, { seg: 5, rings: 4 }); }
   b.torus(0.13, 0.03, c, 0.06, 0.05, -0.08, { rx: Math.PI / 2, seg: 10, rings: 5 });
 }
+const CLOTH = [0xf0e6d2, 0x86a7b0, 0xd98a72, 0xe3c06c, 0xa9b78f];
 /** Shirts and sheets drying on a line between two houses. */
 export function washing(b: Builder, l: number, seed: number) {
   const n = Math.max(3, Math.floor(l / 0.85));
   for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, sag = 0.28 * 4 * u * (1 - u), x = (u - 0.5) * l; b.box(l / n + 0.02, 0.018, 0.018, 0xe9dcc2, x, -sag, 0);
-    const k = (i * 3 + seed) % 5, c = [0xf0e6d2, 0x86a7b0, 0xd98a72, 0xe3c06c, 0xa9b78f][k]; if ((i + seed) % 6 === 5) continue;
+    const k = (i * 3 + seed) % 5, c = CLOTH[k]; if ((i + seed) % 6 === 5) continue;
     if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.74, 0, { rx: 0.06 }); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.53, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.18, 0, { r: 0.02 }); } }
+}
+/** Lets the wind at the washing: each corner of cloth moves the more, the further it hangs below the line at `top`. */
+export function loosen(g: THREE.BufferGeometry, top: number) {
+  const c = new THREE.Color(), dye = CLOTH.map(h => { c.set(h); return [Math.fround(c.r), Math.fround(c.g), Math.fround(c.b)]; }), col = g.getAttribute('color'), pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+  for (let i = 0; i < col.count; i++) {
+    const down = top - 0.2 - pos.getY(i); if (down < 0 || down > 1.3 || !dye.some(d => Math.abs(d[0] - col.getX(i)) + Math.abs(d[1] - col.getY(i)) + Math.abs(d[2] - col.getZ(i)) < 0.004)) continue;
+    const k = (6 + Math.min(0.95, 0.05 + down)) / Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)); nor.setXYZ(i, nor.getX(i) * k, nor.getY(i) * k, nor.getZ(i) * k);
+  }
+  return g;
 }
 export const seat = (b: Builder) => bench(b);
 /** A four-faced clock on a fluted post, for a square where people have something to catch. */

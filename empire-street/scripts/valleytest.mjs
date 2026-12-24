@@ -637,13 +637,13 @@ try {
       // Every seat: walk up, sit, get up on clear ground.
       const say = {};
       for (const q of k.perches) {
-        put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
+        put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; v.life.sits = () => false; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
         v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1);
         if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)}`);
       }
       out.say = say;
       // Pushing the stick gets up too, and a seat is remembered as the ground beside it.
-      const q = k.perches[0]; put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; v.useVehicle(false); const was = v.seats.sitting; walk(lot, q.outX + 1, q.outZ, 0.5); out.stick = was && !v.seats.sitting;
+      const q = k.perches[0]; put(q.outX, q.outZ); sim(0.1); v.folk.shown.length = 0; v.life.sits = () => false; v.useVehicle(false); const was = v.seats.sitting; walk(lot, q.outX + 1, q.outZ, 0.5); out.stick = was && !v.seats.sitting;
       // Games stop for the night and for rain; music and supper do not.
       const count = (x, z, night, wet) => { v.folk.draw(v.chars, 10, x, z, night, wet); return v.folk.shown.reduce((o, f) => (o[f.doing] = (o[f.doing] ?? 0) + 1, o), {}); };
       v.chars.begin(v.stage.camera); out.day = count(-3, -30, 0, false); out.dusk = count(-3, -30, 1, false); out.rain = count(-3, -30, 0, true); out.band = [[0, false], [1, false], [0, true]].map(([n, w]) => count(k.stage.x, k.stage.z, n, w).play); v.chars.end();
@@ -734,7 +734,7 @@ try {
       // Seats, loungers, towels and fishing places.
       const say = {};
       for (const q of c.perches) {
-        ashore(q.outX, q.outZ); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
+        ashore(q.outX, q.outZ); v.folk.shown.length = 0; v.life.sits = () => false; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); say[q.label] = (say[q.label] ?? 0) + 1;
         v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1);
         if (!sat || v.seats.sitting || sea.active || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}${sea.active ? ' swam' : ''}`);
       }
@@ -803,7 +803,7 @@ try {
       trip('lookout rail', [[OUTLOOK.x - 4.3, -286], [OUTLOOK.x - 4.3, -283], [OUTLOOK.x - 4.3, -273.5]]); trip('relief table', [[OUTLOOK.x, -286], [OUTLOOK.x, -283], [OUTLOOK.x, -278.4]]);
       trip('Cloud Hut window', [[HUT.x + 1.2, -293], [HUT.x + 1.2, HUT.z + 3.6]]); trip('falls stand', [[-1, -249.6], local(stage, -1.7, -1.5), local(stage, -1.7, 0.5)]);
       trip('campfire', [[GLADE.x, GLADE.z - 6], [h.fires[0].x + 0.3, h.fires[0].z - 3.2]]); trip('inn', [[GREEN.x, -116], [GREEN.inn.x - 1.6, -120.4]]); trip('chapel door', [[GREEN.x - 1, -121.6], [GREEN.chapel.x + 4.4, GREEN.chapel.z]]);
-      for (const q of h.perches) { stand(q.outX, q.outZ); v.folk.shown.length = 0; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1); if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}`); }
+      for (const q of h.perches) { stand(q.outX, q.outZ); v.folk.shown.length = 0; v.life.sits = () => false; const moved = Math.hypot(p.x - q.outX, p.z - q.outZ); v.useVehicle(false); const sat = v.seats.sitting; sim(0.1); v.useVehicle(false); sim(0.1); if (!sat || v.seats.sitting || p.restSpot || moved > 0.3 || Math.hypot(p.x - q.outX, p.z - q.outZ) > 0.9) out.badSeats.push(`${q.label} ${q.x.toFixed(1)},${q.z.toFixed(1)} moved ${moved.toFixed(1)}${sat ? '' : ' no seat'}`); }
       // Every road and trail up here is joined to the city.
       for (const [name, x, z] of [['summit', -58, -289], ['falls bridge', 24, -270], ['falls basin', -2, -250], ['glade', -50, -156], ['village', 152, -146], ['chestnut', 124, -109]]) { const a = net.route(17, 36, x, z)?.length ?? 0, b = net.route(x, z, 17, 36)?.length ?? 0; if (!(a > 1 && b > 1)) out.routes.push(name); }
       // Animals wander for five minutes and flee from a walker without entering a road, the river or a trunk.
