@@ -6,6 +6,8 @@ const hypot = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot g
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export const DESK = { x0: -66, x1: 94, z0: -56, z1: 50, thick: 3.2 };
+// The room round the desk: its boards lie this far below the desk top, and these are the faces of its skirting.
+export const FLOOR = -74, ROOM = { x0: -160, x1: 240, z0: -57.2, z1: 330 };
 export const START = { x: -21, z: 0, yaw: 0 };
 
 // ---- shapes. Each takes a point in the prop's own frame and returns distance in cm.
@@ -51,18 +53,21 @@ function keysSdf(s, x, y, z) {
 }
 const STEM = { a: 0.7, b: 0.32, c: 0.7, r: 0.08, up: true };
 function puckSdf(s, x, y, z) { return min(cylSdf(s.base, x, y, z), cylSdf(s.knob, x, y - s.base.h + 0.3 + s.key.d, z)); }
-const SDF = { cap: capSdf, box: boxSdf, mouse: mouseSdf, rope: ropeSdf, cyl: cylSdf, ball: ballSdf, hex: hexSdf, keys: keysSdf, puck: puckSdf, pen: penSdf, mug: (s, x, y, z) => min(cylSdf(s, x, y, z), boxSdf(EAR, x - 5.25, y - 4.95, z)) };
+// For things under the desk: a round bar between two points, a wheel standing on edge (its axle along z).
+function barSdf(s, x, y, z) { const t = clamp((x * s.dx + y * s.dy + z * s.dz) / s.len2, 0, 1); return hypot(x - s.dx * t, y - s.dy * t, z - s.dz * t) - s.r; }
+function discSdf(s, x, y, z) { const r = 0.25, a = hypot(x, y) - s.r + r, b = abs(z) - s.w + r; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - r; }
+const SDF = { bar: barSdf, disc: discSdf, cap: capSdf, box: boxSdf, mouse: mouseSdf, rope: ropeSdf, cyl: cylSdf, ball: ballSdf, hex: hexSdf, keys: keysSdf, puck: puckSdf, pen: penSdf, mug: (s, x, y, z) => min(cylSdf(s, x, y, z), boxSdf(EAR, x - 5.25, y - 4.95, z)) };
 const EAR = { a: 1.7, b: 2.8, c: 0.48, r: 0.45 };
 
 export const props = [];
 // Marks a prop as loose: mass, inertia about its centre, that centre in the prop's frame, the points it rests and lands on, its own grip.
-function free(p, m, I, com, pts, grip) { p.free = { m, I, com, pts, grip }; return p; }
-const boxPts = (a, b, c) => { const P = [], I = [-1, 1], q = 0.55; for (const x of I) for (const y of I) { for (const z of I) P.push([x * (a - 0.04), y * (b - 0.04), z * (c - 0.04)]); P.push([x * a, y * b * q, c * q], [x * a, y * b * q, -c * q], [x * a * q, y * b, c * q], [x * a * q, y * b, -c * q], [x * a * q, y * b * q, c], [x * a * q, y * b * q, -c]); } return P; }; // eight corners, then four points on every face
+export function free(p, m, I, com, pts, grip) { p.free = { m, I, com, pts, grip }; return p; }
+export const boxPts = (a, b, c) => { const P = [], I = [-1, 1], q = 0.55; for (const x of I) for (const y of I) { for (const z of I) P.push([x * (a - 0.04), y * (b - 0.04), z * (c - 0.04)]); P.push([x * a, y * b * q, c * q], [x * a, y * b * q, -c * q], [x * a * q, y * b, c * q], [x * a * q, y * b, -c * q], [x * a * q, y * b * q, c], [x * a * q, y * b * q, -c]); } return P; }; // eight corners, then four points on every face
 export function put(kind, s, x, y, z, { yaw = 0, pitch = 0, roll = 0, mu = 0.9, name = kind, reach } = {}) {
   // rows of the local-from-world rotation: R = Ry(yaw) Rz(pitch) Rx(roll)
   const cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch), cr = cos(roll), sr = sin(roll);
   const m = [cy * cp, -cy * sp * cr + sy * sr, cy * sp * sr + sy * cr, sp, cp * cr, -cp * sr, -sy * cp, sy * sp * cr + cy * sr, -sy * sp * sr + cy * cr];
-  const p = { kind, name, s, x, y, z, yaw, pitch, roll, mu, m, sdf: SDF[kind], reach }; props.push(p); return p;
+  const p = { kind, name, s, x, y, z, yaw, pitch, roll, mu, m, sdf: SDF[kind] || s.sdf, reach }; props.push(p); return p;
 }
 
 // ---- the course
@@ -172,24 +177,35 @@ export function propDist(p, x, y, z) {
   const a = x - p.x, b = y - p.y, c = z - p.z, m = p.m;
   return p.sdf(p.s, m[0] * a + m[3] * b + m[6] * c, m[1] * a + m[4] * b + m[7] * c, m[2] * a + m[5] * b + m[8] * c);
 }
-export function deskDist(x, y, z) {
-  const ax = max(DESK.x0 - x, x - DESK.x1) + 0.3, az = max(DESK.z0 - z, z - DESK.z1) + 0.3, dv = y + 0.3;
-  if (ax < 0 && az < 0) return max(y, ax - 0.3, az - 0.3); // below the top, the way out is through the nearest side
-  return hypot(max(ax, 0), max(az, 0), max(dv, 0)) + min(max(ax, az, dv), 0) - 0.3;
+// The desk top, a rounded slab, then the floor and the four walls of the room.
+export function ground(x, y, z) {
+  const ax = max(DESK.x0 - x, x - DESK.x1), az = max(DESK.z0 - z, z - DESK.z1); if (y > -1.2 && ax < -4 && az < -4) return y;
+  const T = DESK.thick / 2, r = 0.3, a = ax + r, b = az + r, c = abs(y + T) - T + r;
+  return min(hypot(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - r, y - FLOOR, x - ROOM.x0, ROOM.x1 - x, z - ROOM.z0, ROOM.z1 - z);
+}
+// The level of the ground when nothing but flat ground lies within r of a point; Infinity when an edge or a wall is close.
+export function plain(x, y, z, r) {
+  if (x < ROOM.x0 + r || x > ROOM.x1 - r || z < ROOM.z0 + r || z > ROOM.z1 - r) return Infinity;
+  const e = max(DESK.x0 - x, x - DESK.x1, DESK.z0 - z, z - DESK.z1); if (y > -1.2 && e < -r) return 0; return e > r || y < -DESK.thick - r ? FLOOR : Infinity;
 }
 // Upright boxes, for telling quickly that a big flat thing is nowhere near.
-for (const p of props) if (!p.free && p !== saw && ['box', 'keys'].includes(p.kind)) { const s = p.s.case || p.s, m = p.m, a = s.a, b = p.kind === 'keys' ? 2 : s.b, c = s.c; p.ext = [0, 3, 6].map(i => abs(m[i]) * a + abs(m[i + 1]) * b + abs(m[i + 2]) * c); }
+export function bound(p) { if (!p.free && p !== saw && ['box', 'keys'].includes(p.kind)) { const s = p.s.case || p.s, m = p.m, a = s.a, b = p.kind === 'keys' ? 2 : s.b, c = s.c; p.ext = [0, 3, 6].map(i => abs(m[i]) * a + abs(m[i + 1]) * b + abs(m[i + 2]) * c); } }
+for (const p of props) bound(p);
 // Nothing in a list reaches higher than this, so contact points above it need no test.
 export function ceiling(list, y = 0.6) { for (const p of list) { const t = p.y + (p.top ?? (p.ext ? p.ext[1] : p.reach)); if (t > y) y = t; } return y; }
 mouse.top = 3.8;
 // The workstation is drawn a moment after play begins. main.js keeps it out of the way until it can be seen.
 export const late = { solid: true }; for (const p of props) p.late = !(p.kind === 'cap' || p === BOOK || /ruler|mouse|cable|^book$/.test(p.name));
 export function near(x, y, z, r, out) { out.length = 0; for (const p of props) { if (p.late && !late.solid) continue; if (p.ext && (abs(x - p.x) > p.ext[0] + r || abs(y - p.y) > p.ext[1] + r || abs(z - p.z) > p.ext[2] + r)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, d = r + p.reach; if (a * a + b * b + c * c < d * d) out.push(p); } return out; }
-export function dist(x, y, z) { let d = deskDist(x, y, z); for (const p of props) { const a = x - p.x, b = y - p.y, c = z - p.z, r = sqrt(a * a + b * b + c * c) - p.reach; if (r < d) d = min(d, propDist(p, x, y, z)); } return d; }
-export function distTo(list, x, y, z) { let d = 99; for (const p of list) { const a = x - p.x, b = y - p.y, c = z - p.z, r = sqrt(a * a + b * b + c * c) - p.reach; if (r < d) d = min(d, propDist(p, x, y, z)); } return d; }
+const above = (p, y) => y < -3.4 && p.y > -1; // things on the desk have no underside, so from beneath it they must not count
+export function dist(x, y, z) { let d = ground(x, y, z); for (const p of props) { if (above(p, y)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, r = sqrt(a * a + b * b + c * c) - p.reach; if (r < d) d = min(d, propDist(p, x, y, z)); } return d; }
+export function distTo(list, x, y, z) { let d = 99; for (const p of list) { if (above(p, y)) continue; const a = x - p.x, b = y - p.y, c = z - p.z, r = sqrt(a * a + b * b + c * c) - p.reach; if (r < d) d = min(d, propDist(p, x, y, z)); } return d; }
 export const tall = props.filter(p => !p.free && /monitor$|neck|speaker|books|lamp$|pot/.test(p.name)); // what a camera could end up behind
 export const still = () => props.filter(p => !p.free && p !== saw);
-export function heightAt(x, z) { // top of whatever is here
-  if (x < DESK.x0 || x > DESK.x1 || z < DESK.z0 || z > DESK.z1) return -Infinity; let h = 0;
-  for (const p of props) { if (hypot(x - p.x, z - p.z) > p.reach) continue; for (let y = p.y + p.reach; y > h; y -= 0.05) if (propDist(p, x, y, z) < 0) { h = y; break; } } return h;
+export function heightAt(x, z, top = 200) { // the highest surface here that is lower than top
+  let h = top > -1 && x > DESK.x0 && x < DESK.x1 && z > DESK.z0 && z < DESK.z1 ? 0 : FLOOR; const down = top < -1;
+  for (const p of props) {
+    if (down && p.y > -1) continue; const E = p.ext, hi = min(top, p.y + (E ? E[1] : p.reach)); if (hi < h || (E ? abs(x - p.x) > E[0] || abs(z - p.z) > E[2] : hypot(x - p.x, z - p.z) > p.reach)) continue;
+    for (let y = hi; y > h;) { const d = propDist(p, x, y, z); if (d < 0.004) { h = y; break; } y -= E && p.kind === 'box' ? max(0.02, d) : 0.05; }
+  } return h;
 }

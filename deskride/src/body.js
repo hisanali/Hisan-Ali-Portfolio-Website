@@ -1,5 +1,5 @@
 // A rigid body, and the shared question every contact asks: how deep, and which way is out.
-import { deskDist, propDist, DESK } from './world.js';
+import { ground, propDist, DESK, FLOOR, ROOM } from './world.js';
 const { sqrt, max } = Math;
 export class Body {
   constructor(m, I) { this.m = m; this.im = 1 / m; this.I = I; this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.R = new Float64Array(9); this.J = new Float64Array(9); this.f = [0, 0, 0]; this.t = [0, 0, 0]; }
@@ -18,7 +18,7 @@ export class Body {
 export const touchDist = (p, x, y, z) => propDist(p, x, p.free ? max(y, p.body.p[1]) : y, z);
 export const N = [0, 1, 0];
 export function grad(P, x, y, z, d, f = P ? touchDist : null) {
-  if (!P && x > DESK.x0 + 0.4 && x < DESK.x1 - 0.4 && z > DESK.z0 + 0.4 && z < DESK.z1 - 0.4) { N[0] = N[2] = 0; N[1] = 1; return; }
-  const e = 0.012; let a, b, c; if (P) { a = f(P, x + e, y, z) - d; b = f(P, x, y + e, z) - d; c = f(P, x, y, z + e) - d; } else { a = deskDist(x + e, y, z) - d; b = deskDist(x, y + e, z) - d; c = deskDist(x, y, z + e) - d; }
+  if (!P && (y > -1.2 ? x > DESK.x0 + 0.4 && x < DESK.x1 - 0.4 && z > DESK.z0 + 0.4 && z < DESK.z1 - 0.4 : y < FLOOR + 1 && x > ROOM.x0 + 1 && x < ROOM.x1 - 1 && z > ROOM.z0 + 1 && z < ROOM.z1 - 1)) { N[0] = N[2] = 0; N[1] = 1; return; }
+  const e = 0.012; let a, b, c; if (P) { a = f(P, x + e, y, z) - d; b = f(P, x, y + e, z) - d; c = f(P, x, y, z + e) - d; } else { a = ground(x + e, y, z) - d; b = ground(x, y + e, z) - d; c = ground(x, y, z + e) - d; }
   const l = sqrt(a * a + b * b + c * c); if (l < 1e-9) { N[0] = N[2] = 0; N[1] = 1; return; } N[0] = a / l; N[1] = b / l; N[2] = c / l;
 }

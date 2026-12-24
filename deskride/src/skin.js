@@ -1,6 +1,6 @@
 // Nothing on the desk may pass through anything else, so every solid thing wears a skin of fine points, not just its corners.
 // The points come in small patches. Many times a second each patch offers the one point that is nearest to something; only those few are felt.
-import { DESK, deskDist, propDist } from './world.js';
+import { ground, plain, propDist } from './world.js';
 const { abs, max, min, sqrt, cos, sin, PI, floor } = Math, hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c);
 
 // ---- the truck's own solid shape, in its layout frame (floor at y = 0): x0, x1, y0, y1, z0, z1, on both sides
@@ -51,12 +51,12 @@ const X = [0, 0, 0], Y = [0, 0, 0];
 export function feel(cells, out, list, m, dist, edge, ball = 0) {
   out.length = 0;
   for (const q of cells) {
-    q.at(q.c, X); let lim = q.r + m + ball, hot = edge && deskDist(X[0], X[1], X[2]) < lim; if (!hot) for (const p of list) { const a = X[0] - p.x, b = X[1] - p.y, c = X[2] - p.z, r = p.reach + lim; if (a * a + b * b + c * c < r * r && dist(p, X[0], X[1], X[2]) < lim) { hot = true; break; } }
+    q.at(q.c, X); let lim = q.r + m + ball, hot = edge && ground(X[0], X[1], X[2]) < lim; if (!hot) for (const p of list) { const a = X[0] - p.x, b = X[1] - p.y, c = X[2] - p.z, r = p.reach + lim; if (a * a + b * b + c * c < r * r && dist(p, X[0], X[1], X[2]) < lim) { hot = true; break; } }
     if (!hot) { q.on = 0; continue; }
-    let best = m + ball, l = null, o = null; for (const p of q.pts) { q.at(p, X); if (edge) { const d = deskDist(X[0], X[1], X[2]); if (d < best) { best = d; l = p; o = null; } } for (const t of list) { const a = X[0] - t.x, b = X[1] - t.y, c = X[2] - t.z, r = t.reach + best; if (r < 0 || a * a + b * b + c * c > r * r) continue; const d = dist(t, X[0], X[1], X[2]); if (d < best - (p === q.l ? 0 : 0.01)) { best = d; l = p; o = t; } } }
+    let best = m + ball, l = null, o = null; for (const p of q.pts) { q.at(p, X); if (edge) { const d = ground(X[0], X[1], X[2]); if (d < best) { best = d; l = p; o = null; } } for (const t of list) { const a = X[0] - t.x, b = X[1] - t.y, c = X[2] - t.z, r = t.reach + best; if (r < 0 || a * a + b * b + c * c > r * r) continue; const d = dist(t, X[0], X[1], X[2]); if (d < best - (p === q.l ? 0 : 0.01)) { best = d; l = p; o = t; } } }
     if (!l) { q.on = 0; continue; }
     if (l !== q.l && q.on && q.world) { q.at(q.l, Y); q.at(l, X); for (let i = 0; i < 3; i++) q.an[i] += X[i] - Y[i]; } q.l = l; if (o !== q.o) q.on = 0; q.o = o; out.push(q);
   }
   return out;
 }
-export const nearEdge = (x, z, r) => x < DESK.x0 + r || x > DESK.x1 - r || z < DESK.z0 + r || z > DESK.z1 - r;
+export const nearEdge = (a, r) => plain(a[0], a[1], a[2], r) === Infinity;
