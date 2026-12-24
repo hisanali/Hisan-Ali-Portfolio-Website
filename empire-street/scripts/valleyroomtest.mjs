@@ -119,6 +119,28 @@ try {
     await host.evaluate(() => { const { home } = window.__valley.shops; home.build?.('plot'); }); await wait(guest, () => window.__valley.shops.home.has('plot'));
     if (shots) for (const [p, n] of [[host, 'host'], [guest, 'guest']]) await p.evaluate(() => { const { stage } = window.__valley; stage.paint(16, 0.016); }), await p.screenshot({ path: `${shots}/room-${n}.png` });
   });
+  await step('friends meet on the first floor, and do not see each other through the ceiling', async () => {
+    await host.evaluate(() => { const { shops } = window.__valley, s = shops.sites[0]; shops.save.cash += 5e8; shops.buyUpgrade(s.def.id, 'upperFloors'); });
+    const near = p => p.evaluate(() => { const v = window.__valley, s = v.shops.sites[0], d = s.def.shell.door, w = s.lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: -1.6 }); Object.assign(v.player, { x: w.x, z: w.z, vx: 0, vz: 0, y: s.lot.floor }); v.settle(); });
+    for (const p of [host, guest]) { await near(p); await wait(p, () => window.__valley.shops.floors.get(window.__valley.shops.sites[0])); }
+    // Up the stairs with the real steps of the game.
+    const climb = p => p.evaluate(async () => {
+      const v = window.__valley, s = v.shops.sites[0], { lot } = s, b = [...v.shops.floors.get(s).buildings.values()][0], update = v.input.update; let go = null;
+      v.input.update = () => { v.input.x = v.input.y = 0; if (go) { const Y = v.stage.yaw, [x, z] = go; v.input.x = x * Math.cos(Y) - z * Math.sin(Y); v.input.y = -x * Math.sin(Y) - z * Math.cos(Y); } };
+      const o = lot.place.toWorld({ x: 0, z: 0 }), back = -b.landing - 0.6;
+      const first = lot.place.toWorld({ x: b.x(0), z: -1.6 }); Object.assign(v.player, { x: first.x, z: first.z }); v.settle();
+      for (const [x, z] of [[b.x(0), back], [b.center, back], [b.center, -4]]) for (let i = 0; i < 160; i++) {
+        const q = lot.place.toLocal(v.player), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < 0.25) break;
+        const w = lot.place.toWorld({ x: dx / d, z: dz / d }); go = [w.x - o.x, w.z - o.z]; await new Promise(r => setTimeout(r, 30));
+      }
+      go = null; await new Promise(r => setTimeout(r, 300)); v.input.update = update; return v.player.y - lot.floor;
+    });
+    const up = await climb(host); assert.ok(Math.abs(up - 3.8) < 0.1, 'the host went up to ' + up);
+    await wait(guest, () => { const v = window.__valley, f = v.friends.list[0]; return f.unseen && f.actor.y - v.player.y > 3; });
+    assert.ok(Math.abs(await climb(guest) - 3.8) < 0.1);
+    for (const p of [host, guest]) await wait(p, () => { const v = window.__valley, f = v.friends.list[0]; return !f.unseen && Math.abs(f.actor.y - v.player.y) < 0.2; });
+    if (shots) { await guest.evaluate(() => window.__valley.stage.paint(16, 0.016)); await guest.screenshot({ path: `${shots}/room-up.png` }); }
+  });
   await step('coming back keeps the place and the progress', async () => {
     await stand(guest, 87, 41); await guest.waitForTimeout(400); await guest.reload(); await guest.locator('.room-go').click(); await ready(guest);
     const back = await guest.evaluate(() => { const v = window.__valley; return { x: v.player.x, z: v.player.z, cash: v.shops.save.cash, host: v.room.host }; });
