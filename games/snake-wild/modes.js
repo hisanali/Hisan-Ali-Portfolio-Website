@@ -116,7 +116,7 @@ export class Survival extends Mode {
   // The pool: E or the button takes the python down and brings it up again; so does running out of breath or of water.
   diving(dt, input) {
     const p = this.python, s = p.snout, d = poolDistance(s.x, s.z), was = this.near; this.near = d < -1; if (this.near && !was) this.tell('pool', 'near');
-    if (input.dive && !this.over) { if (this.under) this.under = false; else if (this.near && this.breath > .25) { this.under = true; this.dived = true; this.tell('pool', 'down'); } }
+    if (input.dive && !this.over) { if (this.under) this.under = false; else if (this.near && this.breath > .25 && !this.lurker.biting) { this.under = true; this.dived = true; this.tell('pool', 'down'); } }
     if (this.under && (this.over || this.breath <= 0 || d > -.7)) { this.under = false; this.tell('pool', 'up'); } this.breath = clamp(this.breath + (p.sunk > .35 ? -dt / 18 : dt / 5)); if (this.under && this.breath < .28 && !this.gasp) { this.gasp = true; this.tell('pool', 'air'); } else if (!this.under) this.gasp = false;
     let to = 0; if (this.under) { const fish = this.strike?.aim || this.target(); to = p.speed < .5 && !this.strike ? 9 : fish?.kind === 'fish' ? clamp(WATER - fish.y + .1, .7, 2.8) : 1.9; } p.sunkTo = to;
   }

@@ -91,16 +91,17 @@ export class Game {
       const [back, up, ahead] = [[8.2, 7.4, 2.4], [6.5, 15.5, 1.6], [5.6, 2.5, 3]][view].map((v, i) => v * (1 + girth * (i < 2 ? 1.1 : .3)) * (portrait && i < 2 ? 1.28 : 1)); fov = view === 2 ? 50 : 46; if (view === 1) span = 20; fog = view === 1 ? .012 : .019;
       const fx = Math.cos(this.yaw), fz = Math.sin(this.yaw); aim.set(h.x + fx * ahead, .3, h.z + fz * ahead); eye.set(h.x - fx * back, up, h.z - fz * back); eye.y = Math.max(eye.y, w.terrain.groundHeight(eye.x, eye.z) + 1.4); rate = 4.6; 
       // Follow it under: close behind, kept inside the basin, and never resting on the waterline itself.
-      this.under = p.sunk > (this.under ? .3 : .55); if (this.under) { const near = view === 2 ? .8 : view === 1 ? 1.3 : 1, dist = (4.7 + girth * 4) * near; const side = portrait ? 1.9 + girth : 1.1 + girth; fov = portrait ? 74 : 56; fog = .002; rate = 3.6; eye.set(h.x - fx * dist - fz * side, p.y[0] + (1.05 + girth) * near, h.z - fz * dist + fx * side); aim.set(h.x + fx * 1.4, p.y[0] - .12, h.z + fz * 1.4); this.inside(eye); }
+      const B = m.lurker, fast = B.hurt && (B.state === 'hold' || (B.state === 'release' && B.t < .5)); if (!fast || !this.under) this.under = !fast && p.sunk > (this.under ? .3 : .55); else this.under = p.c[B.loop(B.hurt.s) * 3 + 1] < WATER + .15; // a bite is watched from the side of the surface it began on
+      if (this.under) { const near = view === 2 ? .8 : view === 1 ? 1.3 : 1, dist = (4.7 + girth * 4) * near; const side = portrait ? 1.9 + girth : 1.1 + girth; fov = portrait ? 74 : 56; fog = .002; rate = 3.6; eye.set(h.x - fx * dist - fz * side, p.y[0] + (1.05 + girth) * near, h.z - fz * dist + fx * side); aim.set(h.x + fx * 1.4, p.y[0] - .12, h.z + fz * 1.4); this.inside(eye); }
       // Up a tree it stands off to one side of the branch, so the trunk and the coils are both in view.
       if (p.climbing && !p.coil) { const q = m.aloft?.q || m.lastTree; if (q) { m.lastTree = q; const lift = m.lifted = damp(m.lifted || 0, m.aloft && (m.aloft.phase !== 'up' || p.y[0] - w.terrain.height(h.x, h.z) > 1) ? 1 : 0, 2.2, dt); if (lift > .01) { const b = q.at(3), dist = (view === 1 ? 10.5 : view === 2 ? 6 : 8) * (1 + girth * .5) * (portrait ? 1.35 : 1), a = this.perchView(q, b, dist, m), mx = lerp(h.x, b.x, .45), mz = lerp(h.z, b.z, .45); eye.lerp(new THREE.Vector3(mx + Math.cos(a) * dist, w.terrain.groundHeight(mx, mz) + (view === 1 ? 5.4 : view === 2 ? 1.5 : 3), mz + Math.sin(a) * dist), lift); aim.lerp(new THREE.Vector3(mx, w.terrain.groundHeight(mx, mz) + 2.5, mz), lift); rate = lerp(rate, 1.7, lift); this.yaw += wrap(Math.atan2(aim.z - eye.z, aim.x - eye.x) - this.yaw) * (1 - Math.exp(-1.7 * dt)); if (snap) this.yaw = Math.atan2(aim.z - eye.z, aim.x - eye.x); } } this.aside(eye); } else m.lifted = 0;
       // A bite is watched from its open side, close in; then the view goes back to following.
       const L = m.lurker, held = !m.over && L.hurt && (L.state === 'hold' || (L.state === 'release' && L.t < .45)), on = held && !this.still; this.part = snap && !held ? 0 : damp(this.part || 0, held ? 1 : 0, held ? 9 : 2, dt); if (held) this.torn = L.hurt; this.near = snap && !on ? 0 : damp(this.near || 0, on ? 1 : 0, on ? 5 : 1.8, dt);
       const at = on || (this.near > .01 && this.seen) ? L.loop((on ? L.hurt : this.seen).s) * 3 : -1; if (at >= 0) {
         const x = p.c[at], y = p.c[at + 1], z = p.c[at + 2], e = this.close ||= new THREE.Vector3(); this.away = (this.under ? 3.3 : 4.1) * (1 + girth * .8) * (portrait ? 1.35 : 1);
-        if (on && this.seen !== L.hurt) { this.seen = L.hurt; this.arc = Math.atan2(this.eye.z - z, this.eye.x - x); this.slope = .5; this.side = null; }
-        if (on && L.t > .1 && (!this.side || this.side.of !== L.state || L.t > this.side.t + .3)) { this.side = this.openSide(L, portrait, this.side ? .8 : 2.5); this.side.of = L.state; this.side.t = L.t; } // the struggle moves things about: look again as it goes on
-        if (this.side) { const q = 1 - Math.exp(-7 * dt); this.arc += clamp(this.side.a - this.arc, -9 * dt, 9 * dt) * (snap ? 1 : Math.min(1, q * 2)); this.slope += (this.side.up - this.slope) * q; }
+        if (on && this.seen !== L.hurt) { this.seen = L.hurt; this.arc = Math.atan2(this.eye.z - z, this.eye.x - x); this.slope = .5; this.side = null; this.sweep = 0; }
+        if (on && L.t > .1 && (!this.side || (L.t > this.side.t + .5 && L.state === 'hold'))) { this.side = this.openSide(L, portrait, this.side ? .5 : 2.2); this.side.of = L.state; this.side.t = L.t; if (this.side.cut) { this.arc = this.side.a; this.slope = this.side.up; this.sweep = 0; this.near = 1; this.stand(this.eye, x, y, z, this.arc, this.slope, this.away); this.aim.set(x, y + .1, z); } } // the struggle moves things about: look again as it goes on
+        if (this.side) { const q = 1 - Math.exp(-7 * dt); { const d = this.side.a - this.arc; this.sweep = damp(this.sweep || 0, clamp(d * 3.5, -2.4, 2.4), 7, dt); this.arc += snap ? d : this.sweep * dt; } this.slope += (this.side.up - this.slope) * q; }
         this.stand(e, x, y, z, this.arc, this.slope, this.away); eye.lerp(e, this.near); aim.lerp(e.set(x, y + .1, z), this.near * .95); rate = lerp(rate, 9, this.near);
       }
       // So is a catch: from where the jaws and the prey both show once the wrap is closed.
@@ -124,7 +125,9 @@ export class Game {
     const w = this.world, p = w.python, at = L.loop(L.hurt.s), k = at * 3, y = p.c[k + 1], see = bite(p, L.croc, at, w.terrain, L.hurt.around), from = this.arc, deep = this.under, e = new THREE.Vector3(); let best = -99, pick = { a: from, up: .5 };
     for (let i = -12; i <= 12; i++) for (const up of deep ? [.12, .4, .7] : [.3, .55, .85]) {
       const a = from + i * .2; if (Math.abs(i * .2) > reach) continue; this.stand(e, p.c[k], y, p.c[k + 2], a, up, this.away); const v = see(e.x, e.y, e.z) - .008 * Math.abs(i) - (deep ? 0 : .04 * Math.abs(up - .55)); if (v > best) { best = v; pick = { a, up, v }; }
-    } return pick;
+    }
+    if (deep) { this.stand(e, p.c[k], y, p.c[k + 2], pick.a, pick.up, this.away); const there = see(e.x, e.y, e.z), here = see(this.eye.x, this.eye.y, this.eye.z); pick.cut = here < .2 && there > here + .15; } // the animal's own bulk is in the way: it would never get round it
+    return pick;
   }
   // Chosen once, for the closed wrap, so that the camera moves in and then keeps still.
   catchView(g, portrait) {
