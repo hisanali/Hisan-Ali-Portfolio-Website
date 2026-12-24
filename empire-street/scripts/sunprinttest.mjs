@@ -45,17 +45,8 @@ async function enter(ctx, name, code, legacy = false) {
       await p.locator('[name=code]').fill(code);
     }
     await p.locator('[name=name]').fill(name);
-    for (const [k, v] of [
-      ['gender', name === 'Maya' || name === 'Ivy' ? 'female' : 'male'],
-      [
-        'outfit',
-        name === 'Maya' ? 'bistro' : name === 'Alex' ? 'varsity' : name === 'Ivy' ? 'midnight' : 'courier',
-      ],
-    ])
-      await p
-        .locator('label')
-        .filter({ has: p.locator('[name=' + k + '][value=' + v + ']') })
-        .click();
+    const look = (name === 'Maya' ? 4 : name === 'Alex' ? 2 : name === 'Ivy' ? 6 : 0) + (name === 'Maya' || name === 'Ivy' ? 1 : 0);
+    await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
     await p.locator('.room-go').click();
   }
   await wait(

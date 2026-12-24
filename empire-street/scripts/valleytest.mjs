@@ -1208,8 +1208,8 @@ try {
     await page.goto(new URL('?world=valley&quiet', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
     check(Math.hypot(back.x - at[0], back.z - at[1]) < 0.5 && back.bike && back.goal === 'Quay Corner', `place, bicycle and destination come back ${JSON.stringify(back)}`);
-    // The preview keeps its own two entries. Everything the original game had stored must be exactly as it was.
-    const all = await page.evaluate(() => Object.entries(localStorage).sort()), own = ['empire-valley-shops', 'empire-valley-test'];
+    // The city keeps its own two entries, and both games share the device's choices of view and sound. Everything the original game had stored must be exactly as it was.
+    const all = await page.evaluate(() => Object.entries(localStorage).sort()), own = ['empire-valley-shops', 'empire-valley-test', 'empire-street-prefs'];
     const after = JSON.stringify(all.filter(([k]) => !own.includes(k)));
     check(after === before, `the original game's storage is untouched ${after === before ? '' : JSON.stringify({ before: JSON.parse(before).map(([k, v]) => [k, v.length]), after: all.map(([k, v]) => [k, v.length]) })}`);
     await page.close();

@@ -21,7 +21,6 @@
 .vl-place { padding: 6px 14px 4px; background: var(--glass); color: var(--cream); border-radius: 21px; max-width: 230px; transition: opacity .35s; }
 .vl-place strong { display: block; font-size: 15px; line-height: 1.15; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vl-place span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; line-height: 1.25; opacity: .88; font-weight: 600; }
-.vl-place span, .vl-guide small, .vl-card p, .vl-places span { font-kerning: none; }
 .vl-mini { order: -1; flex: none; width: var(--mini); height: var(--mini); padding: 0; border-radius: 50%; overflow: hidden; background: #dfe4c8; box-shadow: 0 0 0 3px var(--night), 0 0 0 4.5px var(--rim), 0 6px 18px rgba(8, 10, 30, .35); }
 .vl-mini canvas { display: block; width: 100%; height: 100%; }
 .vl-mini.away { display: none; }
@@ -220,3 +219,4 @@ body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; 
 @media (max-width: 760px) and (min-height: 501px) { body:has(.side.open) .vl > *, body.chatting .vl > :not(.vl-top) { visibility: hidden; } }
 @media (max-height: 500px) { body:has(.side.open) .vl > :is(.vl-modes, .vl-pad, .vl-guide, .vl-friend), body.chatting .vl > :is(.vl-corner, .vl-pad, .vl-guide) { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .hud.in-valley .side.open, .vl-order, .person { animation: none; } }
+@media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) { .vl-guide, .hud.in-valley > .goal { top: calc(var(--edge) + var(--safe-t) + 60px); } }

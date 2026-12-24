@@ -1,6 +1,6 @@
 /* Empire Street's own look: an evening street. Night-blue glass, lamplight cream, sign-post green and
    brick, with road-sign lettering. Every part of the interface takes its colours from here. */
-@font-face { font-family: 'Overpass'; src: url('./fonts/overpass.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Overpass'; src: url('./fonts/overpass.woff2') format('woff2'); font-weight: 100 900; unicode-range: U+0-B6, U+B8-FFFF; font-display: swap; }
 @font-face { font-family: 'Sansita Swashed'; src: url('./fonts/sansita-swashed.woff2') format('woff2'); font-weight: 800; font-display: swap; }
 :root {
   --night: #151b3d;

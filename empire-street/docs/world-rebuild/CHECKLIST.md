@@ -1,7 +1,7 @@
 # Empire Street world rebuild: checklist
 
 Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
-All 13 phases are published. The original world stays the default.
+All 13 phases are published. A start screen now offers each world.
 
 **Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
 **Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
@@ -29,6 +29,13 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 **Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
+
+## Version 0.45: a new way in (on the branch, not published)
+
+- **Start screen:** `src/ui/title.ts`, `src/ui/theme.css`, `public/title/`. A bare address now opens it; Maple Street has moved to `?world=street`, with its save untouched.
+- **Explore together:** `src/online/meet.ts`, `src/valley/city-room.ts`, `cloudflare/empire-city.mjs`. The room server only gained messages; rooms made before it work as they did.
+- **Talking:** `src/config/chat.ts` (phrases and the filter, shared by page and server), `src/valley/chat-box.ts`.
+- **Screen:** `src/valley/hud.ts`, `src/valley/valley.css`. Tests: `npm run test:city`, `npm run test:cityprotocol`. Pictures: `docs/world-rebuild/start/`.
 
 ## Phase 1
 

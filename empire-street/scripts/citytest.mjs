@@ -105,6 +105,9 @@ const parts = {
     await b.locator('.online-chip').click(); await b.locator('.room-details li', { hasText: 'Noor' }).locator('.roster-mute').click(); await b.keyboard.press('Escape'); await b.waitForTimeout(6500);
     await a.locator('.chat-open').tap(); await a.locator('.chat-phrases button').nth(1).tap(); const second = (await a.locator('.chat-phrases button').nth(1).textContent()).trim(); await b.waitForTimeout(1500);
     check(!await b.evaluate(t => document.querySelector('.chat-feed').textContent.includes(t), second), 'a muted person is not heard');
+    // Report.
+    await b.locator('.online-chip').click(); await b.locator('.room-details li', { hasText: 'Noor' }).locator('.roster-find').click(); await b.locator('.person button', { hasText: 'Report' }).click(); await shot(b, `report`); await b.locator('.person button', { hasText: 'Send report' }).click();
+    check(await until(b, () => [...document.querySelectorAll('.toast')].some(t => /report has been sent/.test(t.textContent))), 'a report is sent, and the player is told');
     if (await a.locator('.chat').isVisible()) await a.locator('.chat-close').tap();
     // Reloading comes back to the same city.
     const city = await a.evaluate(() => window.__valley.room.code); await a.reload(); if (await until(a, () => document.querySelector('input[name=who]'), undefined, 2500)) await a.locator('.t-go').click();

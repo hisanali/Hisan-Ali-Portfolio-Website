@@ -103,13 +103,6 @@ export class CityRoom extends ValleyRoom {
           this.aim(who, p.pose); who.actor.waterPose = p.water; who.info.braking = p.braking;
         }
         return;
-      case 'renamed':
-        if (!mate) return;
-        mate.info.profile = { ...mate.info.profile, name: m.name };
-        if (mate.friend) { mate.friend.name = m.name; mate.friend.tag.querySelector('bdi')!.textContent = m.name; }
-        this.list(); return;
-      case 'hushed': bus.emit('toast', { text: 'Several people reported you, so your chat is off for a while.', kind: 'red' }); this.chat.refused('hushed'); return;
-      case 'reported': bus.emit('toast', { text: 'Thank you. The report has been sent.', kind: 'blue' }); return;
       case 'given': {
         const { player } = this.valley, to = this.mates.get(m.to); if (!m.ok) { bus.emit('toast', { text: 'They have moved off. Try again nearby.', kind: 'blue' }); return; }
         if (to) player.reachToward(to.actor.x, to.actor.z);

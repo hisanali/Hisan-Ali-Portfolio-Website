@@ -41,14 +41,8 @@ async function open(ctx, name, code) {
       await p.locator('[name=code]').fill(code);
     }
     await p.locator('[name=name]').fill(name);
-    for (const [field, value] of [
-      ['gender', name === 'Maya' ? 'female' : 'male'],
-      ['outfit', name === 'Maya' ? 'varsity' : 'courier'],
-    ])
-      await p
-        .locator('label')
-        .filter({ has: p.locator('[name=' + field + '][value=' + value + ']') })
-        .click();
+    const look = (name === 'Maya' ? 2 : 0) + (name === 'Maya' ? 1 : 0);
+    await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
     await p.locator('.room-go').click();
   }
   await wait(p, () => window.__es?.running && window.__es.picnic.available);

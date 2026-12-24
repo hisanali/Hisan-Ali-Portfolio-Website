@@ -151,6 +151,13 @@ export class ValleyRoom implements Room {
       case 'scene': if (!this.host) this.see(m.scene); break;
       case 'action': if (this.host) { this.perform(m.action, m.id, m.scope); shops.persist(); } break;
       case 'said': this.heardSay(m); break;
+      case 'renamed':
+        if (!mate) break;
+        mate.info.profile = { ...mate.info.profile, name: m.name };
+        if (mate.friend) { mate.friend.name = m.name; mate.friend.tag.querySelector('bdi')!.textContent = m.name; }
+        this.list(); break;
+      case 'hushed': bus.emit('toast', { text: 'Several people reported you, so your chat is off for a while.', kind: 'red' }); this.chat.refused('hushed'); break;
+      case 'reported': bus.emit('toast', { text: 'Thank you. The report has been sent.', kind: 'blue' }); break;
       case 'unsaid': this.chat.refused(m.why); break;
       case 'saved': this.saved(); break;
       case 'saveError': this.status.textContent = 'Room save failed'; this.status.hidden = false; this.panel.querySelector('.saved-note')!.textContent = 'The city could not be saved. Keep the room open and retry.'; break;
@@ -551,6 +558,8 @@ export class ValleyRoom implements Room {
       if (list === this.roster || mine) return row;
       const quiet = this.muted(m), go = document.createElement('button'); go.type = 'button'; go.className = 'roster-find'; go.textContent = 'Find'; go.setAttribute('aria-label', `Find ${profile.name}`); go.onclick = () => this.picked(m); row.append(go);
       if (tag) { const b = document.createElement('button'); b.type = 'button'; b.className = 'roster-mute'; b.textContent = quiet ? 'Muted' : 'Mute'; b.setAttribute('aria-pressed', String(quiet)); b.setAttribute('aria-label', `Mute ${profile.name}`); b.onclick = () => this.hush(m, !quiet); row.append(b); }
+      // Asks once more before it is sent. The shared city has this on a person's card.
+      if (tag && this.entry.welcome.map !== 'meet') { const b = document.createElement('button'); b.type = 'button'; b.className = 'roster-report'; b.textContent = 'Report'; b.setAttribute('aria-label', `Report ${profile.name}`); b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Send report?'; b.setAttribute('aria-label', `Send a report about ${profile.name}`); return; } this.send({ type: 'report', number }); this.hush(m, true); }; row.append(b); }
       return row;
     }));
   }

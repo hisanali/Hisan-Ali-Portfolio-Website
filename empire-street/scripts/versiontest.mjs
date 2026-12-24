@@ -18,9 +18,10 @@ async function run(name, release) {
       window.claude = { use: async (n) => n === 'db' ? { doc: () => ({ get: async () => ({ exists: !!window.__rel, data: () => window.__rel }) }) } : null };
     }, release);
   }
+  await page.goto(url); await page.locator('.boot-version').waitFor({ state: 'attached' });
+  const boot = await page.evaluate(() => document.querySelector('.boot-version')?.textContent);
   await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
-  const boot = await page.evaluate(() => document.querySelector('.boot-version')?.textContent);
   if (out) await page.screenshot({ path: `${out}/boot-${name}.png` });
   await page.evaluate(() => { window.__es.persist = () => {}; });
   await page.click('.boot-play');
@@ -42,7 +43,7 @@ async function run(name, release) {
 }
 
 const none = await run('none');
-ok('boot screen shows the version', /^Version \d+\.\d+(\.\d+)? · build \d+$/.test(none.boot), none.boot);
+ok('start screen shows the version', /^Version \d+\.\d+(\.\d+)? · build \d+$/.test(none.boot), none.boot);
 ok('settings shows version, build and date', /Version \d[\d.]+ Build \d+ · released \d+ \w+ \d{4}/.test(none.row), none.row);
 ok('no store: no status badge, plain advice', /pick up new versions/.test(none.row) && !/Up to date|is out/.test(none.row));
 ok('no store: no errors', none.errors.length === 0, none.errors.join('; '));

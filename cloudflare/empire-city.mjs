@@ -41,7 +41,11 @@ export class RoomCity {
     this.sql.exec('INSERT OR IGNORE INTO room (id) VALUES (1)');
     this.sql.exec('INSERT OR IGNORE INTO room_map VALUES (1,?)', kind);
     this.sql.exec('CREATE TABLE IF NOT EXISTS city_count (id INTEGER PRIMARY KEY, next INTEGER NOT NULL)');
-    this.sql.exec('CREATE TABLE IF NOT EXISTS city_reports (tag TEXT, by TEXT, at INTEGER, PRIMARY KEY (tag, by))');
+  }
+  /** Kept in every kind of room, and made the first time a room needs it. */
+  get reports() {
+    if (!this.reporting) { this.sql.exec('CREATE TABLE IF NOT EXISTS city_reports (tag TEXT, by TEXT, at INTEGER, PRIMARY KEY (tag, by))'); this.reporting = true; }
+    return this.sql;
   }
   here() {
     const now = Date.now();
@@ -49,7 +53,7 @@ export class RoomCity {
   }
   tell(message, except) { const text = JSON.stringify(message); for (const s of this.room.sockets()) if (s !== except) send(s, text); }
   /** Whether enough people have reported somebody lately. */
-  hushed(tag) { return this.sql.exec('SELECT COUNT(*) AS n FROM city_reports WHERE tag=? AND at>?', tag, Date.now() - HOUR).one().n >= REPORTS; }
+  hushed(tag) { return this.reports.exec('SELECT COUNT(*) AS n FROM city_reports WHERE tag=? AND at>?', tag, Date.now() - HOUR).one().n >= REPORTS; }
   member(a) {
     const left = a.reaction ? a.reaction.until - Date.now() : 0, latest = this.moved.get(a.number);
     return { number: a.number, tag: a.tag, profile: a.profile, character: a.character, pose: latest?.pose ?? a.pose, braking: a.braking, water: a.water, valley: a.valley, state: null,
@@ -111,20 +115,22 @@ export class RoomCity {
         if (ok) send(to, JSON.stringify({ type: 'give', from: a.number, product: m.product, kind: m.kind }));
         return send(s, JSON.stringify({ type: 'given', ok: !!ok, to: m.to, product: m.product, kind: m.kind }));
       }
-      case 'report': {
-        const peer = this.room.sockets().find(p => p.deserializeAttachment().number === m.number), b = peer?.deserializeAttachment();
-        if (!b || b.tag === a.tag) return;
-        const before = this.hushed(b.tag);
-        this.sql.exec('DELETE FROM city_reports WHERE at<=?', now - HOUR);
-        this.sql.exec('INSERT OR REPLACE INTO city_reports VALUES (?,?,?)', b.tag, a.tag, now);
-        send(s, '{"type":"reported"}');
-        if (before || !this.hushed(b.tag)) return;
-        const name = `Guest ${b.number}`;
-        peer.serializeAttachment({ ...b, profile: { ...b.profile, name } });
-        this.tell({ type: 'renamed', number: b.number, name });
-        send(peer, '{"type":"hushed"}');
-      }
+      case 'report': return this.report(s, a, m, now);
     }
+  }
+  /** Somebody would like a player looked at. Enough different people asking takes their name and voice away for a while. */
+  report(s, a, m, now) {
+    const peer = this.room.sockets().find(p => p.deserializeAttachment().number === m.number), b = peer?.deserializeAttachment();
+    if (!b || b.tag === a.tag) return;
+    const before = this.hushed(b.tag);
+    this.reports.exec('DELETE FROM city_reports WHERE at<=?', now - HOUR);
+    this.reports.exec('INSERT OR REPLACE INTO city_reports VALUES (?,?,?)', b.tag, a.tag, now);
+    send(s, '{"type":"reported"}');
+    if (before || !this.hushed(b.tag)) return;
+    const name = `Guest ${b.number}`;
+    peer.serializeAttachment({ ...b, profile: { ...b.profile, name } });
+    this.tell({ type: 'renamed', number: b.number, name });
+    send(peer, '{"type":"hushed"}');
   }
   /** Everybody who has moved since the last time, in one message. */
   flush() {

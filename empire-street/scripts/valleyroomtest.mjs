@@ -115,6 +115,17 @@ try {
     await host.evaluate(() => window.__valley.room.react('hug')); await wait(guest, () => !document.querySelector('.reaction-reply')?.hidden);
     await guest.locator('.reaction-reply').click({ force: true }); for (const p of [host, guest]) await wait(p, () => !!window.__valley.player.together);
   });
+  await step('friends type to each other, and one can mute another', async () => {
+    const says = (page, text) => page.evaluate(text => window.__valley.room.chat.send({ text }), text), heard = page => page.evaluate(() => document.querySelector('.chat-feed').textContent);
+    for (const p of [host, guest]) assert.ok(await p.evaluate(() => [...window.__valley.room.mates.values()].every(m => m.info.tag)), 'everybody can be told apart');
+    await says(host, 'meet by the river'); await wait(guest, () => document.querySelector('.chat-feed').textContent.includes('meet by the river'));
+    await guest.locator('.online-chip').click(); await guest.locator('.room-details .roster-mute').click(); await says(host, 'second message'); await wait(host, () => document.querySelector('.chat-feed').textContent.includes('second message')); await guest.waitForTimeout(800);
+    assert.ok(!(await heard(guest)).includes('second message'), 'a muted friend is not heard');
+    await guest.locator('.room-details .roster-mute').click(); await guest.keyboard.press('Escape'); await guest.waitForTimeout(1500); await says(host, 'third message'); await wait(guest, () => document.querySelector('.chat-feed').textContent.includes('third message'));
+    await guest.locator('.online-chip').click(); await guest.locator('.room-details .roster-report').click(); assert.equal(await guest.locator('.room-details .roster-report').textContent(), 'Send report?'); if (shots) await guest.screenshot({ path: `${shots}/room-report.png` });
+    await guest.locator('.room-details .roster-report').click(); await wait(guest, () => [...document.querySelectorAll('.toast')].some(t => /report has been sent/.test(t.textContent))); assert.equal(await guest.locator('.room-details .roster-mute').textContent(), 'Muted', 'somebody reported is muted as well');
+    await guest.locator('.room-details .roster-mute').click(); await guest.keyboard.press('Escape');
+  });
   await step('a friend may visit upstairs and at home', async () => {
     await host.evaluate(() => { const { home } = window.__valley.shops; home.build?.('plot'); }); await wait(guest, () => window.__valley.shops.home.has('plot'));
     if (shots) for (const [p, n] of [[host, 'host'], [guest, 'guest']]) await p.evaluate(() => { const { stage } = window.__valley; stage.paint(16, 0.016); }), await p.screenshot({ path: `${shots}/room-${n}.png` });
@@ -151,7 +162,8 @@ try {
     await wait(guest, () => window.__valley?.room?.connected && window.__valley.room.host, undefined, 90000);
     const now = await guest.evaluate(() => ({ cash: window.__valley.shops.save.cash, plot: window.__valley.shops.home.has('plot') }));
     assert.ok(now.cash >= cash * 0.98 && now.plot, JSON.stringify({ cash, now }));
-    await host.waitForURL(/world=valley$/); await wait(host, () => window.__valley?.frames.count > 1, undefined, 90000);
+    await host.locator('.boot-logo').waitFor(); assert.equal(new URL(host.url()).search, '', 'leaving goes back to the start screen');
+    await host.goto(url + '?world=valley'); await wait(host, () => window.__valley?.frames.count > 1, undefined, 90000);
     const mine = await host.evaluate(() => ({ room: !!window.__valley.room, x: window.__valley.player.x, cash: window.__valley.shops.save.cash }));
     assert.ok(!mine.room && Math.abs(mine.x - 87) < 1 && mine.cash < 40000, 'the city played alone is as it was: ' + JSON.stringify(mine));
     await host.goto(url + '?world=valley&room=' + code); if (await host.locator('.room-go').isVisible().catch(() => false)) await host.locator('.room-go').click(); await host.locator('.room-go').click({ timeout: 15000 }).catch(() => {}); await ready(host);

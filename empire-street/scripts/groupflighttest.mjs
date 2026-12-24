@@ -21,14 +21,8 @@ async function enter(context, name, code) {
     await p.locator('[name=code]').fill(code);
   }
   await p.locator('[name=name]').fill(name);
-  for (const [key, val] of [
-    ['gender', name === 'Maya' ? 'female' : 'male'],
-    ['outfit', name === 'Maya' ? 'bistro' : 'varsity'],
-  ])
-    await p
-      .locator('label')
-      .filter({ has: p.locator('[name=' + key + '][value=' + val + ']') })
-      .click();
+  const look = (name === 'Maya' ? 4 : 2) + (name === 'Maya' ? 1 : 0);
+  await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
   await p.locator('.room-go').click();
   await wait(p, () => window.__es?.running && window.__es.room.connected && window.__es.airport.available);
   return p;

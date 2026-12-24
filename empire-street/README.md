@@ -37,9 +37,29 @@ back later carries on with the same game. The site's Cloudflare build
 `dist/` at `/empire-street/` as an installable app with offline support; nothing built is
 committed.
 
+## The start screen
+
+Four ways in, with your name and look kept for all of them:
+
+| Way in | What it is | Address |
+| --- | --- | --- |
+| **Explore together** | A shared city with no business to run. Type a name, pick a look and walk in. Every shop is open, staffed and fully fitted; food is on the house; bicycles, cars, buses, taxis, trains, boats and flights all run. Up to 20 people to a city; when one is full the next opens. | `?world=valley&meet` |
+| **Play with friends** | A room of up to six with one shared business and a six-character code. | `?world=valley&online`, `?room=CODE` |
+| **Play alone** | Your own row of shops in the new city. | `?world=valley` |
+| **Maple Street** | The original game, with its own save and rooms. | `?world=street` |
+
+Exploring never reads or writes a business save. **Friends only? Make a private city** opens a city with a code instead.
+
+**Talking.** In the shared city people talk with ready-made phrases and emoji only. In rooms with a code they can type. Tap somebody's name
+to walk to them, go straight there, wave, mute or report them. Muting lasts on that device. Names and typed words go through a filter, and
+somebody reported by several people within the hour loses their name and voice for a while.
+
+**On a phone.** The game is laid out for a phone held sideways: walk with the left thumb, act with the right, and open everything else from the one
+menu button. Buttons fade while you move. Held upright it still works, and suggests turning the phone once.
+
 ## Play online
 
-Select **Play online**, enter a name, choose Male or Female and pick an outfit. Tap the six-character room code and choose **Copy** to invite a friend. Up to six people can build, stock and serve together with one shared balance. The colored diamond beside each online name matches the one above their avatar.
+On the start screen choose **Play with friends**, enter a name, pick a look and press **Create and enter**, or **I have a code** to join one. Tap the six-character room code and choose **Copy** to invite a friend. Up to six people can build, stock and serve together with one shared balance. The colored diamond beside each online name matches the one above their avatar.
 
 Tap a nearby friend or their name to pass the food or drink on top of your stack. They need space to carry it. Tap your own avatar to react, or tap a nearby friend's wave or heart to reply. Matching waves and hearts briefly appear between the two players for everyone in the room.
 
@@ -83,21 +103,23 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:across` | Check the shops across the road: crossing over, buying Lucky Noodle on its pad, carrying noodles and serving customers who come along the far pavement, staff in all three, travel from the map, the shop the camera follows switching with the side of the road, the claw machine and the plush collection, the map tags, the shops never hiding the player from the camera, and a reload (dev server must be running) |
 | `npm run test:valley` | Check the valley: every road and path joins up, no land shows through, every turn is drivable, then drive, cycle and walk all of it both ways, watch the traffic for 12 minutes, ride the buses and a taxi, park in every car park, send out the rescue service, follow the residents through a whole day, open a shop from nothing, watch every business serve, climb every stair, live in the home, walk every garden, sit on every park seat, swim from the beach, dive from the pontoons, climb the mountain, fly away on holiday and back, ride the train, watch the port load its lorries, reload, and come back safely from anywhere on the map (dev server must be running; add parts after `--`, such as `plan land`) |
 | `npm run test:valleyrooms` | Play in the new city with two browsers in one room: walking, cycling, giving a lift, sitting, the host's shops and customers, passing food, waving, meeting on the first floor, coming back with the same code, the host leaving, and codes from the other city (`npm run dev` and `npm run dev:rooms` must be running) |
+| `npm run test:city` | Explore together as people see it: the start screen and room form at five sizes with the cookie notice showing, every shop open with something to order, two people meeting, talking, muting and coming back, a private city, and no button over another on seven screens (`npm run dev` and `npm run dev:rooms` must be running; parts: `start shops people private screen`) |
+| `npm run test:cityprotocol` | The shared city's messages, with 20 people in one city and the 21st in the next (`npm run dev:rooms` must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
 | `npm run icons` | Re-render the PNG app icons from `public/icon.svg` |
 
-### The valley (early preview)
+### The new city
 
-The start screen opens it with **Explore the new city**, or add `?world=valley` to the address. It saves apart from the main game. On the live site only `at`, `view`, `day`, `sunset`, `night`, `weather` and `quiet` work; the flags that give money, shops or a fresh start are for development.
+The start screen opens it with **Play alone**, or add `?world=valley` to the address. It saves apart from the main game. On the live site only `at`, `view`, `day`, `sunset`, `night`, `weather` and `quiet` work; the flags that give money, shops or a fresh start are for development.
 
 A new, connected world is being built beside the original one. In the dev server, open http://localhost:5183/?world=valley. All 20 shops and the airport trade there, each on its own plot, and your home stands by Central Park among streets of houses with gardens. The park has a pond, a playground and a bandstand, and the river has jetties and tables over the water. By the sea there is a beach to swim from, a pier, a marina and a lighthouse. A mountain road climbs through the forest, past a village and a waterfall, to a lookout over the whole city. In the east are an airport you can fly away from, a small railway you can ride, and a port with a working crane. Two bus lines and taxis take you round, drivers use the car parks, and Valley Rescue answers calls. 348 residents live by the clock, from the first walk to work to the last light out. Weather comes in layers, with morning mist, wind in the leaves, wet pavements and snow. The map shows the real streets; tap a place for directions, or keep the small map on screen. It keeps its own test save, and the original street,
 its saves and its online rooms are untouched. The plan, flags, keys and progress are in
 [docs/world-rebuild/CHECKLIST.md](docs/world-rebuild/CHECKLIST.md).
 
-Up to six friends can share the new city. Open **Settings → Play with friends**, or add `&online` to the address, and pass the
+Up to six friends can share the new city. Choose **Play with friends** on the start screen or in the menu, or add `&online` to the address, and pass the
 room code round. The host's shops, money and home belong to the whole room, and the room keeps them for next time. The city
 you play alone stays as it was. A code leads to the city it was made in, so a Maple Street code still opens Maple Street.
 Friends see each other walk, cycle, drive, sit down and climb the stairs; stand beside a friend's parked car to ride along.

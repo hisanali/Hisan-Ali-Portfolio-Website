@@ -384,9 +384,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley } = s.deserializeAttachment();
+      const { number, tag, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley, state: this.playerState(number),
+      return { number, tag, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -497,7 +497,7 @@ export class EmpireRoom {
       const pose = terrace ? {x:terrace.x,y:terrace.y,z:terrace.z,rot:terrace.rot,stride:0} :
         prior?.finalPose ?? (oldSpot ? {...restExit(oldSpot),rot:oldSpot.rot,stride:0} : prior?.pose) ??
         (boatSeat ? this.playerState(number)?.pose : undefined);
-      const profile = { name: city ? cleanName(p.name.trim(), number) : p.name.trim(), gender: p.gender, outfit: p.outfit };
+      const profile = { name: city ? this.people.hushed(tagOf(m.token)) ? `Guest ${number}` : cleanName(p.name.trim(), number) : p.name.trim(), gender: p.gender, outfit: p.outfit };
       s.serializeAttachment({
         derby:m.derby===true, number, tag: tagOf(m.token), profile, character, host, pose, rest:terrace?.id, car, houseBays, bayOrder, boatSeat, boating,
         airportTerrace: m.airportTerrace === true, homeCars: m.homeCars === true, kiteMeadow: m.kiteMeadow === true, sunprint: m.sunprint === true,
@@ -524,9 +524,11 @@ export class EmpireRoom {
       if (!out) return;
       const recent = (a.said ?? []).filter(t => now - t < PACE.within);
       if (recent.length >= PACE.messages) return send(s, { type: 'unsaid', why: 'pace' });
+      if (this.people.hushed(a.tag)) return send(s, { type: 'unsaid', why: 'hushed' });
       s.serializeAttachment({ ...a, said: [...recent, now] });
       return this.broadcast({ type: 'said', number: a.number, ...out });
     }
+    if (m.type === 'report') return this.city() ? this.people.report(s, a, m, Date.now()) : undefined;
     if (m.type === 'valley') {
       // What a player drives, rides or sits on in the new city. It lasts as long as the connection.
       const valley = this.city() ? valleyState(m.state) : undefined;
