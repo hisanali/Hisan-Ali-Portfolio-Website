@@ -4,7 +4,7 @@ import { Turtle } from './turtle.js';
 import { TAU, clamp, damp, lerp, smooth, wrap } from './util.js';
 
 /* ---------- Giant turtles: old, slow and harmless. Each keeps to its own clearing. ---------- */
-const FEET = [[.128, .120], [-.128, .120], [.128, -.134], [-.128, -.134]], ORDER = [.25, .75, 0, .5], SWING = .27, STRIDE = .165;
+const FEET = [[.119, .122], [-.119, .122], [.121, -.134], [-.121, -.134]], ORDER = [.25, .75, 0, .5], SWING = .27, STRIDE = .165;
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), V = new THREE.Vector3(), M = new THREE.Matrix4();
 
 class Elder {
@@ -46,14 +46,14 @@ class Elder {
       if (f.q < 1) { f.q = Math.min(1, f.q + dt / time); this.home(a, b, f.to, STRIDE * this.S * (.5 * (1 - SWING) + SWING * (1 - f.q)) * this.speed / .42); const k = smooth(0, 1, f.q); f.at.lerpVectors(f.from, f.to, k); f.at.y = lerp(f.from.y, f.to.y, k); if (f.q >= 1) { f.at.y = T.height(f.at.x, f.at.z); this.landed = i; if (i > 1) this.sound.tread(f.at.x, f.at.z, .3); } }
       const g = i > 1 ? -1 : 1; up += f.at.y / 4; tip += g * f.at.y / 4; lean += (i % 2 ? -1 : 1) * f.at.y / 4; });
     // The shell lies the way the ground does, and never lower than what is under its middle.
-    const c = Math.cos(this.yaw), s = Math.sin(this.yaw); let bed = up; for (const [a, b] of [[0, 0], [0, .11], [0, -.11], [.08, 0], [-.08, 0]]) bed = Math.max(bed, T.height(this.x + c * b * this.S + s * a * this.S, this.z + s * b * this.S - c * a * this.S) - b / .127 * tip - a / .128 * lean); const k = dt ? 1 - Math.exp(-dt * 5) : 1; this.gy = lerp(this.gy ?? 0, lerp(bed, lerp(up, bed, .5), this.rise), k); this.tip = lerp(this.tip || 0, tip / (.127 * this.S), k); this.lean = lerp(this.lean || 0, lean / (.128 * this.S), k);
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw); let bed = up; for (const [a, b] of [[0, 0], [0, .11], [0, -.11], [.08, 0], [-.08, 0]]) bed = Math.max(bed, T.height(this.x + c * b * this.S + s * a * this.S, this.z + s * b * this.S - c * a * this.S) - b / .128 * tip - a / .120 * lean); const k = dt ? 1 - Math.exp(-dt * 5) : 1; this.gy = lerp(this.gy ?? 0, lerp(bed, lerp(up, bed, .5), this.rise), k); this.tip = lerp(this.tip || 0, tip / (.128 * this.S), k); this.lean = lerp(this.lean || 0, lean / (.120 * this.S), k);
     Z.set(c, this.tip, s).normalize(); X.set(s, this.lean, -c).addScaledVector(Z, -(s * Z.x + this.lean * Z.y - c * Z.z)).normalize(); Y.crossVectors(Z, X); M.makeBasis(X, Y, Z); this.group.quaternion.setFromRotationMatrix(M); this.group.position.set(this.x, this.gy, this.z); this.group.updateMatrixWorld(true); this.inv.copy(this.group.matrixWorld).invert();
   }
   pose(dt) {
     const go = this.speed / .42, a = this.phase * TAU; for (const f of this.feet) { f.local.copy(f.at).applyMatrix4(this.inv); f.local.y += .0135 + (f.q < 1 ? Math.sin(f.q * Math.PI) * .030 : 0); } const breath = Math.sin(this.t * 1.1) * .0012;
     this.model.pose({ out: clamp(this.out - this.tug * .05 + go * .015 * Math.sin(a * 2), 0, 1), look: this.look, lift: this.lift, rock: Math.sin(a + .6) * .020 * go, rise: this.rise + breath * 8 + Math.sin(a * 2) * .035 * go, feet: this.feet.map((f) => f.local), gape: this.gape, shut: this.lids, wag: this.t * .8 + a, tuck: this.tuck });
     const e = this.model.bones[3].matrix.elements; this.head.set(e[12] + e[8] * .19, e[13] + e[9] * .19, e[14] + e[10] * .19).applyMatrix4(this.group.matrixWorld);
-    this.shellY = lerp(-.020, .046, this.rise); this.p[0].set(0, this.shellY + .10, .05).applyMatrix4(this.group.matrixWorld); this.p[1].set(0, this.shellY + .10, -.06).applyMatrix4(this.group.matrixWorld); this.p[2].copy(this.head); this.r[0] = this.r[1] = .165 * this.S; this.r[2] = .05 * this.S; this.c[0] = this.x; this.c[1] = this.y[0] = this.p[0].y; this.c[2] = this.z;
+    this.shellY = lerp(-.020, .053, this.rise); this.p[0].set(0, this.shellY + .10, .05).applyMatrix4(this.group.matrixWorld); this.p[1].set(0, this.shellY + .10, -.06).applyMatrix4(this.group.matrixWorld); this.p[2].copy(this.head); this.r[0] = this.r[1] = .165 * this.S; this.r[2] = .05 * this.S; this.c[0] = this.x; this.c[1] = this.y[0] = this.p[0].y; this.c[2] = this.z;
   }
   get grounded() { return true; }
   get hug() { return 1.35; } // steep sides: the python lies closer against them

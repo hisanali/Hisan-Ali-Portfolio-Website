@@ -106,7 +106,7 @@ export class Game {
     let ok = 0; for (let i = 1; i <= n; i++) { const t = i / n; if (!free(lerp(from.x, e.x, t), lerp(y0, e.y, t), lerp(from.z, e.z, t))) { if (t * Math.hypot(e.x - from.x, e.z - from.z) > .9) break; } else ok = t; } if (ok < 1) e.set(lerp(from.x, e.x, ok), lerp(y0, e.y, ok), lerp(from.z, e.z, ok));
   }
   film(dt, snap = this.cut) {
-    const w = this.world, p = w.python, h = p.pos, m = this.mode, c = w.camera, portrait = c.aspect < 1.12, head = new THREE.Vector3(h.x, p.y[0] || .4, h.z), eye = new THREE.Vector3(), aim = new THREE.Vector3(); let fov = 46, rate = 5, cut = 1, span = 17, fog = .019; w.sight = null;
+    const w = this.world, p = w.python, m = this.mode, h = this.steady(p, m, dt, snap), c = w.camera, portrait = c.aspect < 1.12, head = new THREE.Vector3(h.x, p.y[0] || .4, h.z), eye = new THREE.Vector3(), aim = new THREE.Vector3(); let fov = 46, rate = 5, cut = 1, span = 17, fog = .019; w.sight = null;
     if (m.name === 'classic') {
       fov = 36; const near = portrait !== !!this.look.classic, d = near ? (portrait ? 27 / Math.max(.46, c.aspect) * .62 : 21) : this.arenaDistance; cut = 0; fog = .0035; rate = 3.2; span = near ? 17 : 21.5;
       if (near) { const vh = Math.tan(fov * Math.PI / 360) * d, lx = Math.max(0, ARENA.x + 2.4 - vh * c.aspect), lz = Math.max(0, ARENA.z + 2.6 - vh); aim.set(clamp(h.x + Math.cos(p.travel) * 1.6, -lx, lx), 0, clamp(h.z + Math.sin(p.travel) * 1.6, -lz, lz)); } if (m.over) aim.lerp(head, .35);
@@ -131,11 +131,6 @@ export class Game {
         if (this.side) { const q = 1 - Math.exp(-7 * dt); { const d = this.side.a - this.arc; this.sweep = damp(this.sweep || 0, clamp(d * 3.5, -2.4, 2.4), 7, dt); this.arc += snap ? d : this.sweep * dt; } this.slope += (this.side.up - this.slope) * q; }
         this.stand(e, x, y, z, this.arc, this.slope, this.away); eye.lerp(e, this.near); aim.lerp(e.set(x, y + .1, z), this.near * .95); rate = lerp(rate, 9, this.near);
       }
-      // So is a catch: from where the jaws and the prey both show once the wrap is closed.
-      const g = m.over ? null : m.grip; this.hug = snap && !g ? 0 : damp(this.hug || 0, g && !this.still && (g.phase !== 'free' || g.wound > .4) ? 1 : 0, g?.phase === 'free' ? 2.4 : 3.2, dt);
-      if (g && this.gripped !== g) { this.gripped = g; this.clasp = Math.atan2(this.eye.z - g.O.z, this.eye.x - g.O.x); this.clear2 = this.catchView(g, portrait); }
-      if (this.gripped && this.hug > .01) { const v = this.clear2, O = (this.knot ||= new THREE.Vector3()), e = this.close ||= new THREE.Vector3(); if (g) O.copy(g.O); this.room = damp(this.room || 1.3, g && (g.phase === 'eat' || g.phase === 'undo' || g.fed) ? .62 : 1.3, 3.4, dt); // stands back while the body is still rolling
-        this.clasp += clamp(wrap(v.a - this.clasp) * 6 * dt, -4 * dt, 4 * dt); this.stand(e, O.x, O.y, O.z, this.clasp, v.up, v.d * this.room); eye.lerp(e, this.hug); aim.lerp(e.set(O.x - Math.cos(this.gripped.yaw) * (portrait ? .56 : .32), O.y - .06 - (portrait ? .12 : 0), O.z - Math.sin(this.gripped.yaw) * (portrait ? .56 : .32)), this.hug); rate = lerp(rate, 9, this.hug); fov = lerp(fov, 42, this.hug); if (!L.hurt) { this.part = this.hug; this.torn = null; w.sight = (this.gaze ||= new THREE.Vector3()).copy(O).lerp(head, 1 - this.hug); } }
       // Leaves between the eye and the bite draw apart, and close again afterwards.
       if (this.part > .01 && this.torn) { const k = L.loop(this.torn.s) * 3; w.sight = (this.gaze ||= new THREE.Vector3()).set(p.c[k], p.c[k + 1], p.c[k + 2]).lerp(head, 1 - this.part); }
       if (m.jolt > 0 && !this.still) { eye.x += (Math.random() - .5) * m.jolt * .7; eye.y += (Math.random() - .5) * m.jolt * .7; }
@@ -147,6 +142,11 @@ export class Game {
     if (this.fov !== fov) { this.fov = fov; c.fov = fov; c.updateProjectionMatrix(); }
     c.position.copy(this.eye); c.lookAt(this.aim); if (!this.still && m.name === 'survival') { const t = w.time; this.lean = damp(this.lean || 0, clamp(p.spin * -.011, -.03, .03), 3, dt); c.rotateX(Math.sin(t * .53) * .0022 + Math.sin(t * 1.31) * .0012); c.rotateY(Math.sin(t * .41 + 1) * .0026); c.rotateZ(this.lean); } shared.uCut.value = cut; const open = w.sight ? this.part : 0; shared.uOpen.value = open; shared.uClear.value = lerp(lerp(.93, .62, m.lifted || 0), 1.12, open); const sky = w.weather.now; fog *= sky.fog; w.scene.fog.density = snap || wet ? fog : damp(w.scene.fog.density, fog, 3, dt); const high = c.position.y > 11; w.flora.crown.mesh.visible = !high; w.air.shafts.visible = !high && !wet; w.weather.sunken = wet; w.renderer.toneMappingExposure = damp(w.renderer.toneMappingExposure, (m.name === 'classic' ? 1.62 : 1.22 + (m.name === 'survival' ? .75 * (this.den || 0) : 0)) * sky.expose, 4, dt); w.butterflies.mesh.visible = m.name !== 'classic'; shared.uDapple.value = damp(shared.uDapple.value, (m.name === 'classic' ? .66 : 1) * sky.dapple, 4, dt); this.focus = m.name === 'classic' && span > 20 ? new THREE.Vector3(0, 0, 0) : head; this.span = span; w.center = m.name === 'classic' ? null : head;
   }
+  // While the python wraps and swallows, its head swings about; the view keeps following from where it was, centred on the coils.
+  steady(p, m, dt, snap) {
+    const g = m.over ? null : m.grip, k = this.calm = snap && !g ? 0 : damp(this.calm || 0, g ? 1 : 0, g ? 3 : 2, dt); if (g) (this.knot ||= new THREE.Vector3()).copy(g.O); if (k < .005 || !this.knot) return p.pos;
+    return { x: lerp(p.pos.x, this.knot.x, k), z: lerp(p.pos.z, this.knot.z, k) };
+  }
   // From where most of the wound shows, past the jaws, the coils and the trees, without swinging further than it must.
   openSide(L, portrait, reach) {
     const w = this.world, p = w.python, at = L.loop(L.hurt.s), k = at * 3, y = p.c[k + 1], see = bite(p, L.croc, at, w.terrain, L.hurt.around), from = this.arc, deep = this.under, e = new THREE.Vector3(); let best = -99, pick = { a: from, up: .5 };
@@ -156,15 +156,8 @@ export class Game {
     if (deep) { this.stand(e, p.c[k], y, p.c[k + 2], pick.a, pick.up, this.away); const there = see(e.x, e.y, e.z), here = see(this.eye.x, this.eye.y, this.eye.z); pick.cut = there > here + .15 && (here < .2 || this.shut(this.eye, L.croc) > .9); } // the animal's own bulk is in the way: it would never get round it
     return pick;
   }
-  // Chosen once, for the closed wrap, so that the camera moves in and then keeps still.
   // Nearly starved: the edge of the view reddens, and beats like a tired heart, faster toward the end.
   starving(energy, dt) { const need = clamp((30 - energy) / 30), v = this.need = damp(this.need || 0, need, 2.5, dt); this.pulse = ((this.pulse || 0) + dt * lerp(.85, 1.7, v)) % 1; const q = this.pulse, beat = Math.exp(-(((q - .12) / .07) ** 2)) + .6 * Math.exp(-(((q - .36) / .08) ** 2)); return v < .01 ? 0 : (.3 + .55 * v) * smooth(0, .15, v) * (.8 + .2 * beat); }
-  // From beside the jaws and a little ahead of them, on whichever side is open and nearer.
-  catchView(g, portrait) {
-    const w = this.world, T = w.terrain, d = (4.0 + (w.python.girth - .37) * 5.5) * (portrait ? 1.6 : 1), e = new THREE.Vector3(), f = g.finish, now = this.clasp; let best = -99, pick;
-    for (const side of [1, -1]) for (const off of [.7, .95, 1.2, 1.5]) for (const up of [.2, .34, .55]) { const a = g.yaw + side * off; this.stand(e, f.x, f.y, f.z, a, up, d); let v = -.16 * Math.abs(wrap(a - now)) - .5 * Math.abs(off - 1.1) - .5 * Math.abs(up - .28); for (let t = .2; t <= 1.01; t += .1) { const x = lerp(f.x, e.x, t), y = lerp(f.y, e.y, t), z = lerp(f.z, e.z, t); if (T.groundHeight(x, z) > y - .15) v -= .6; v -= .8 * (1 - smooth(-.05, .5, T.still(x, z))); } if (v > best) { best = v; pick = { a, up, d }; } }
-    return pick;
-  }
   // Which way the player looks: along the path, and round whatever is in the way.
   get bearing() { return this.yaw + (this.round || 0); }
   // Under water a crocodile between the eye and the python would fill the view: how far round to go to see past it.

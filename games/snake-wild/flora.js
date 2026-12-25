@@ -32,11 +32,12 @@ export async function loadAssets(base, onProgress = () => {}) {
 class Scatter {
   constructor(geometry, material, reach, shadow = true) { this.geometry = geometry; this.material = material; this.reach = reach; this.shadow = shadow; this.items = []; }
   add(x, y, z, scale, turn, tilt = 0, tiltDir = 0, stretch = 1) {
-    if (this.open && (denDistance(x, z) < 0 || hauntDistance(x, z) < 0)) return; const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
+    if (this.open && (denDistance(x, z) < 0 || hauntDistance(x, z) < (this.wide ||= this.span()) * scale)) return; const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn));
     m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scale, scale * stretch, scale));
     this.items.push({ x, z, m });
   }
+  span() { const b = this.geometry.boundingBox || (this.geometry.computeBoundingBox(), this.geometry.boundingBox); return Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * .8; } // how far it leans out over the ground
   build(scene) {
     if (!this.items.length) return this;
     const mesh = this.mesh = new THREE.InstancedMesh(this.geometry, this.material, this.items.length);

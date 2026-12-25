@@ -112,7 +112,10 @@ const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
   'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= jSunlight;');
 
 // o: { sway, leaf, cut, tag, uniforms, vertexHead, vertex, fragmentHead, color, normal, rough, end }
+// Animals out in the rain: how much darker their coat turns, how glossy, and how large the drops are that stand on it, in the measure each was modelled in (0 where the skin has no such measure).
+const COATS = { frog: [.60, .06, 60], rat: [.50, .34, 0], tail: [.72, .22, 0], lizard: [.50, .09, 110], bird: [.56, .26, 0], hawk: [.56, .28, 0], feather: [.58, .26, 0], croc: [.66, .16, 110], turtle: [.70, .14, 260], giant: [.80, .24, 300], python: [.80, .13, 0], head: [.80, .13, 0], moult: [.86, .16, 0] };
 export function jungle(material, o = {}) {
+  const coat = COATS[o.tag];
   const patch = (shader, shadowPass) => {
     Object.assign(shader.uniforms, shared, o.uniforms);
     const plant = o.sway ? /* glsl */`
@@ -170,7 +173,15 @@ export function jungle(material, o = {}) {
     if (o.color || wetColor) f = f.replace('#include <map_fragment>', `#include <map_fragment>\n${o.color || ''}\n${wetColor}`);
     if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal + (o.tag === 'ground' ? /* glsl */`
       if (jPuddle > 0.) { vec2 r = uRain > 0. ? jRings(jWorld().xz) * uRain * .5 : vec2(0.); normal = normalize(mix(normal, (viewMatrix * vec4(-r.x, 1., -r.y, 0.)).xyz, jPuddle * .94)); }` : ''));
-    if (o.rough || wetRough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough || ''}\n${wetRough}`);
+    // Rain runs off the back and leaves the belly drier; it stands in drops and trickles down the sides.
+    const rest = coat && coat[2], skinWet = coat ? /* glsl */`
+      if (uSoak > 0.) { vec3 up = transpose(mat3(viewMatrix)) * normalize(vNormal); jDamp = uSoak * mix(.45, 1., smoothstep(-.55, .30, up.y))${o.vertexHead && o.vertexHead.includes('vKind') ? ' * (vKind.x > .5 && vKind.x < 1.5 ? 0. : 1.)' : ''};
+        ${rest ? `if (jDamp > .0) { float near = aFine(${(rest * 1.6).toFixed(0)}.); vec3 q = vRest * ${rest}., c = floor(q); float h = aHash(c), r = mix(.16, .44, fract(h * 37.)); vec3 d = fract(q) - .5 - (vec3(fract(h * 57.), fract(h * 113.), fract(h * 91.)) - .5) * .5; jDrop = step(.42, h) * smoothstep(r, r * .1, length(d)) * near;
+          float side = 1. - abs(up.y), w = aNoise(vec3(vRest.x * ${(rest * .5).toFixed(1)}, vRest.y * ${(rest * .10).toFixed(1)} + uTime * .8, vRest.z * ${(rest * .5).toFixed(1)})); jRun = smoothstep(.55, .85, w) * smoothstep(.35, .8, side) * uSoak * aFine(${(rest * .6).toFixed(0)}.); }` : ''}
+        diffuseColor.rgb *= mix(1., ${coat[0]}, jDamp) * (1. - .16 * jRun); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, ${coat[1]}), jDamp); roughnessFactor = mix(roughnessFactor, .05, max(jDrop, jRun * .8) * jDamp); }` : '';
+    if (coat) f = f.replace('void main() {', 'float jDamp = 0., jDrop = 0., jRun = 0.;\nvoid main() {');
+    if (rest) f = f.replace('float jSunlight = jDapple(jWorld());', `if (jDamp > 0.) normal = aBump(normal, (jDrop * ${(.35 / rest).toFixed(5)} + jRun * ${(.05 / rest).toFixed(5)}) * jDamp * ${o.tag === 'giant' ? '3.2' : o.tag === 'croc' ? '1.4' : '1.'});\nfloat jSunlight = jDapple(jWorld());`);
+    if (o.rough || wetRough || skinWet) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough || ''}\n${wetRough}\n${skinWet}`);
     // Morning mist lies low, thickest over the stream, and drifts in banks.
     f = f.replace('#include <fog_fragment>', /* glsl */`#include <fog_fragment>
       #ifdef USE_FOG
@@ -192,7 +203,7 @@ export function jungle(material, o = {}) {
       ${o.tag.startsWith('fig-wall') ? 'jIn = gl_FrontFacing ? 0. : 1.;' : o.tag.startsWith('fig.') ? 'jIn = length(jw.xz - vec2(' + CAVE.x.toFixed(2) + ', ' + CAVE.z.toFixed(2) + ')) > ' + (CAVE.r * .955).toFixed(2) + ' || jw.y > 2.4 ? 0. : 1.;' : ''}
       outgoingLight *= mix(1., jHawk(jw.xz - uSun.xz / uSun.y * jw.y), .88) * jCave(jw);
       // While a hawk is about, sun breaks through onto the nearest thicket that hides the python.
-      if (uCover.w > 0.) { float d = length(jw.xz - uCover.xy) / uCover.z; outgoingLight += (diffuseColor.rgb * 1.5 + vec3(.012, .02, .004)) * vec3(1., .95, .45) * uCover.w * (1. - smoothstep(.82, 1.1, d)) * (.62 + .38 * sin(uTime * 4.2)); } }\n#include <opaque_fragment>`);
+      if (uCover.w > 0.) { float d = length(jw.xz - uCover.xy) / uCover.z; outgoingLight += (diffuseColor.rgb * 1.5 + vec3(.012, .02, .004)) * vec3(1., .95, .45) * uCover.w * (1. - smoothstep(.45, 1.15, d)) * (.62 + .38 * sin(uTime * 4.2)); } }\n#include <opaque_fragment>`);
     f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${glow}\n${o.end || ''}`);
     shader.fragmentShader = f;
   };
