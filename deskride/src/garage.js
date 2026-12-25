@@ -18,7 +18,7 @@ const ABOUT = {
   monster: ['Monster truck', 'Huge tyres and plenty of pull. It rolls over what the others go round, and jumps.'],
   rally: ['Rally car', 'Low, quick and planted. Brake while you turn and the tail slides out. Keep it on smooth ground: it cannot climb the steep trails.'],
   drift: ['Drift car', 'The fastest, driven from the back. In high gear, hold the throttle and turn: it slides until you let go. Best on the open floor, so drive it off the desk.'],
-  baja: ['Baja truck', 'A desert racer on crawler axles. Quicker than the crawler and nearly as sure-footed, but long: mind the tail and its two spare wheels on steep drops.'],
+  baja: ['Baja truck', 'A desert racer on crawler axles. Quicker than the crawler and nearly as sure-footed. Mind its long tail.'],
 };
 // What can be changed, and what each choice does when you drive
 const FIT = {
