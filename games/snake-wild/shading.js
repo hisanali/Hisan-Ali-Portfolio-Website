@@ -152,11 +152,11 @@ export function jungle(material, o = {}) {
     if (/^(hawk|feather)$/.test(o.tag)) f = f.replace('if (uHawk.w <= 0.) return 1.;', 'return 1.;'); // it does not stand in its own shadow
     // Prey already inside the snake's mouth is out of sight.
     if (o.gulp) f = f.replace('void main() {', 'uniform vec4 uGulp; uniform vec3 uGulpAt;\nvoid main() {').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (uGulp.w > 0.) { vec3 gv = jWorld() - uGulpAt; float gd = dot(gv, uGulp.xyz); if (gd > 0. && length(gv - uGulp.xyz * gd) < .75 && gd < 2.) discard; }`);
+      if (uGulp.w > 0.) { vec3 gv = jWorld() - uGulpAt; float gd = dot(gv, uGulp.xyz); if (gd > 0. && length(gv - uGulp.xyz * gd) < .75 && gd < 2.) discard; if (length(gv) < .8) diffuseColor.rgb *= mix(.16, 1., smoothstep(-.02, -.30, gd)); }`);
     if (o.cut) f = f.replace('#include <clipping_planes_fragment>', /* glsl */`#include <clipping_planes_fragment>
       { vec3 v = -vViewPosition; float along = dot(v, uFocus) / dot(uFocus, uFocus);
         float keep = smoothstep(1.2, 3.4, length(v));
-        if (along < uClear) keep = min(keep, mix(1., smoothstep(mix(.9, 1.7, uOpen), mix(2.6, 2.5, uOpen), length(v - uFocus * along)), uCut));
+        ${o.tag === 'log' ? '// lying logs are too low to hide anything, and a turtle may be sitting on one\n        if (false)' : 'if (along < uClear)'} keep = min(keep, mix(1., smoothstep(mix(.9, 1.7, uOpen), mix(2.6, 2.5, uOpen), length(v - uFocus * along)), uCut));
         if (keep < .98 && jDither(gl_FragCoord.xy) > keep) discard; }`);
     // Rain soaks in and darkens what is porous, glosses the leaves, and stands in shallow puddles on level ground.
     const soak = /^(ground|rock|log|stump|bark|litter|vine|root)/.test(o.tag) ? '.56' : /^(fern|leaves|crown|grass|drift)/.test(o.tag) ? '.84' : '';

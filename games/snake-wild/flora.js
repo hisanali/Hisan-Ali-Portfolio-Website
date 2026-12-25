@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAVE, FALL, SWAMP, WORLD, heightUv, jungle, shared } from './shading.js';
-import { ARENA, INNER, MOSS_HEAD, RANGE, arenaDistance, caveDistance, cliffAt, firstStream, poolDistance, swampDistance, barkMaterial, denDistance, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance, cliffTop } from './terrain.js';
+import { ARENA, INNER, MOSS_HEAD, RANGE, arenaDistance, caveDistance, cliffAt, firstStream, poolDistance, swampDistance, barkMaterial, denDistance, hauntDistance, limb, mossColor, mossUniforms, streamHalf, streamX, waterDistance, cliffTop } from './terrain.js';
 import { branchShape, choosePerches } from './climb.js';
 import { fbm, noise, random, smooth, TAU, wrap } from './util.js';
 
@@ -32,7 +32,7 @@ export async function loadAssets(base, onProgress = () => {}) {
 class Scatter {
   constructor(geometry, material, reach, shadow = true) { this.geometry = geometry; this.material = material; this.reach = reach; this.shadow = shadow; this.items = []; }
   add(x, y, z, scale, turn, tilt = 0, tiltDir = 0, stretch = 1) {
-    if (this.open && denDistance(x, z) < 0) return; const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
+    if (this.open && (denDistance(x, z) < 0 || hauntDistance(x, z) < 0)) return; const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(tiltDir), 0, Math.sin(tiltDir)), tilt);
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn));
     m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(scale, scale * stretch, scale));
     this.items.push({ x, z, m });
@@ -212,7 +212,7 @@ export class Flora {
     for (const r of t.rocks) { const m = props[`rock${r.kind}`].userData, s = r.r / ((m.hi[0] - m.lo[0] + m.hi[2] - m.lo[2]) / 4); if (r.lift == null) rocks[r.kind].add(r.x, y(r.x, r.z) - m.lo[1] * s * .55 - (r.r < .6 ? r.r * .45 : 0), r.z, s, r.turn); else rocks[r.kind].add(r.x, r.lift - (m.lo[1] + m.hi[1]) * s * .5 + r.r * .3, r.z, s, r.turn, r.tip, r.turn * 3); rocks[r.kind].items.at(-1).low = r.low; }
     const wood = (name) => jungle(new THREE.MeshStandardMaterial({ map: tex[`${name}_d`], normalMap: tex[`${name}_n`], roughness: .9 }), { tag: name, cut: true, uniforms: mossUniforms(tex), fragmentHead: MOSS_HEAD.replace('varying vec2 vJ;', ''), color: mossColor('.1') });
     const log = scatter(props.log, wood('log'), 46), stump = scatter(props.stump, wood('stump'), 46);
-    for (const l of t.logs) { const m = (l.stump ? props.stump : props.log).userData, s = l.stump ? 2.6 / Math.max(m.hi[0] - m.lo[0], .1) : l.scale; (l.stump ? stump : log).add(l.x, y(l.x, l.z) - m.lo[1] * s - (l.sunk ? .34 : .12), l.z, s, l.turn); }
+    for (const l of t.logs) { const m = (l.stump ? props.stump : props.log).userData, s = l.stump ? 2.6 / Math.max(m.hi[0] - m.lo[0], .1) : l.scale; (l.stump ? stump : log).add(l.x, l.level ?? y(l.x, l.z) - m.lo[1] * s - (l.sunk ? .34 : .12), l.z, s, l.turn); }
 
     const bark = barkMaterial(tex), stems = [trunk(4), trunk(9), trunk(15)], trunks = stems.map((g) => scatter(g, bark, 60)); t.perches = choosePerches(t, stems);
     const crownMat = jungle(new THREE.MeshStandardMaterial({ map: tex.leafbranch, side: THREE.DoubleSide, alphaTest: .45, roughness: .55 }), { tag: 'crown', sway: .006, leaf: 1, cut: true, color: 'diffuseColor.rgb *= vec3(.4, .6, .26);' });
