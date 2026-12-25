@@ -513,8 +513,8 @@ export function buildCity(scene, T) {
   }
   const types = ['fruit', 'lamps', 'cook', 'veg', 'spice', 'pots', 'bread', 'books', 'fish', 'flowers', 'cloth', 'fruit'];
   let ti = 0;
-  for (const z of [51.5, 45.4, 33.4, 27.6, 24.4, 15.2]) { place(-4.55, z, E, () => stall(types[ti++ % 12], 3.1 + d2.range(-0.25, 0.3), 1.4)); }
-  for (const z of [49.8, 43.6, 36.8, 21.4, 14.6]) { place(4.55, z, W, () => stall(types[ti++ % 12], 3.1, 1.4)); }
+  for (const z of [51.5, 45.7, 34.6, 24.8, 40.6, 15.2]) { place(-4.55, z, E, () => stall(types[ti++ % 12], 3.1 + d2.range(-0.25, 0.3), 1.4)); }
+  for (const z of [49.8, 42.7, 36.8, 21.4, 14.6]) { place(4.55, z, W, () => stall(types[ti++ % 12], 3.1, 1.4)); }
   place(-12.8, 2.5, E, () => stall('cook', 3, 1.4)); place(-10, -15.6, 0, () => stall('fruit', 3.4, 1.4)); place(10.5, -15.6, 0, () => stall('lamps', 3.4, 1.4)); place(10.6, 7.6, Math.PI, () => stall('spice', 3.2, 1.4)); place(-10.8, 7.7, Math.PI, () => stall('books', 3.2, 1.4));
   place(6.5, -5.5, W, () => stall('cloth', 3, 1.5)); place(9.8, -5.5, E, () => stall('pots', 3, 1.5)); place(-20, 4.1, Math.PI, () => stall('fruit', 3, 1.3)); place(-9.4, -31, E, () => stall('books', 2.8, 1.3), 3); place(9.4, -33, W, () => stall('lamps', 2.8, 1.3), 3);
 
