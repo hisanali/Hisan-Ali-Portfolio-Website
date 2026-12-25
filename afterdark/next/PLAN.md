@@ -191,7 +191,9 @@ Owner's direction: leave clean things clean; more places, billboards, flex banne
 - [x] Football: two sides chase a ball that rolls, bounces and scores. The player can kick it on foot. Open early morning and late afternoon to late evening. Players have no kicking animation of their own yet.
 - [x] Twelve billboards with invented brands, lit at night, one torn. Flex banners and bunting over the corniche, pennants on lampposts, banners on some warehouses. Cloth moves in the wind.
 - [x] Trodden sand and tyre tracks fade out with no hard edge.
-- [ ] Stalls sell nothing to the player yet. That belongs to the deferred economy work.
+- [x] Food and drink can be bought at seven sellers: juice, mishkak, fruit, dates, the food trailer, the karak stop and the melon stall. Prices match the painted signs. Somebody has to be there: stalls shut from midnight to 9. Each thing is modelled in the hand and gets smaller as it is eaten.
+- [x] Counters of the juice stall, the grill, the trailer and the karak stop dressed with real things in place of plain blocks (jugs, trays of skewers, kettles, sauce, tins).
+- [ ] Buying ends at food and drink. Robes, toys and lamps are for looking at. The seller works while you order but does not hand the food across.
 - [ ] Frame time in the market is 35 to 40 per cent above the same ground when it was empty (software renderer, desktop and touch). The street is unchanged. Real phones not measured.
 
 A test in `tests/freeze.test.mjs` keeps the places and hoardings inside the map and off roads and buildings.

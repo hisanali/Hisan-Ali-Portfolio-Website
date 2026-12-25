@@ -38,19 +38,34 @@ export const PARKED = [['karak', -13.5, -5.4, 1.42, 'suv'], ['karak', -1.8, -4.4
 export const LIGHTS = [[-12, 1, 9, .9], [-3, 1, 9, .9], [6, 1, 9, .9], [13, 0, 8, .8], [-14, -5, 7, .5], [0, -11, 6, .7]].map(([x, z, r, s]) => { const [X, Z] = spotAt('market', x, z); return [X, 2.8, Z, r, s]; })
   .concat(FLOODS.map(([x, z]) => { const [X, Z] = spotAt('pitch', x * .55, z); return [X, 7, Z, 13, .95]; }), [[0, 2, 8, 1], [-8, 1, 6, .5], [8, 1, 6, .5]].map(([x, z, r, s]) => { const [X, Z] = spotAt('karak', x, z); return [X, 2.8, Z, r, s]; }), [[...spotAt('melons', -1, .4), 6, .8], [...spotAt('tyres', 0, 3), 8, .7], [...spotAt('site', 9, -9), 8, .5]].map(([x, z, r, s]) => [x, 2.8, z, r, s]));
 
+/** stalls that sell to the player: where to stand, what the counter offers and the prices painted on the banners */
+const VR = (u, v) => [VAN[0] + u * Math.cos(VAN[2]) + v * Math.sin(VAN[2]), VAN[1] - u * Math.sin(VAN[2]) + v * Math.cos(VAN[2])];
+export const SHOPS = {
+  juice: { at: 'market', p: [-16.3, 5.0], yaw: .10, title: 'Fresh juice', label: 'Order a juice', sells: { orange: .5, mango: .6, juice: .5, cane: .4, water: .1 } },
+  grill: { at: 'market', p: [-9.3, 6.1], yaw: -.35, title: 'Charcoal mishkak', label: 'Order mishkak', sells: { beef: .3, chicken: .25, corn: .3, water: .1 } },
+  fruit: { at: 'market', p: [.3, 6.35], yaw: -.35, title: 'Fruit stall', label: 'Buy fruit', sells: { orangefruit: .1, apple: .15, slice: .2 } },
+  dates: { at: 'market', p: [9.8, 6.25], yaw: -.35, title: 'Dates and halwa', label: 'Buy dates', sells: { cone: .5, dates: 2.5, halwa: 3 } },
+  van: { at: 'market', p: VR(.7, -1.85), yaw: VAN[2], title: 'Karak and mishkak', label: 'Order at the trailer', high: 1.5, sells: { karak: .1, paratha: .2, beef: .3, water: .1 } },
+  karak: { at: 'karak', p: [1.3, 4.98], yaw: -.25, title: 'Karak stop', label: 'Order karak', sells: { karak: .1, paratha: .2, omelette: .5, chips: .1, water: .1 } },
+  melons: { at: 'melons', p: [1.1, .92], yaw: .02, title: 'Sweet cold melons', label: 'Buy melon', sells: { slice: .2, melonjuice: .5, water: .1 } } };
+export const COUNTERS = Object.entries(SHOPS).map(([k, s]) => { const [x, z] = spotAt(s.at, ...s.p); return s.spot = { do: 'buy', stall: k, x, z, yaw: s.yaw + VENUES[s.at].a, label: s.label, high: s.high, open: () => !!seller(k) }; });
+/** the person behind the counter, when there is one */
+export const seller = k => SHOPS[k].scene?.live.find(a => a.act !== 'talk') || null;
+
 /** who is about: groups in the frame of their place. yaw 0 looks along +z there */
 const P = (x, z, yaw, act = 'stand', o = {}) => ({ x, z, yaw, act, ...o }), round2 = ([x, z, a], n, act, d, o) => Array.from({ length: n }, (_, i) => { const t = a + i / n * 2 * PI + .35 * Math.sin(i * 7 + x); return P(x + Math.sin(t) * d, z + Math.cos(t) * d, t + PI, act, { maybe: i ? .75 : undefined, ...o }); });
 export const FOLK = [
-  ...STALLS.map(([x, z, a, k], i) => ['market', [P(x + Math.sin(a) * .1, z + .25, a + PI, k === 'grill' ? 'serve' : 'stand', { male: k === 'robes' || k === 'toys' ? undefined : 1, body: ['polo', 'kameez', 'robe'][i % 3] })], { chance: .96, from: 9, to: 24 }]),
+  ...STALLS.map(([x, z, a, k], i) => ['market', [P(x + Math.sin(a) * .1, z + .25, a + PI, k === 'grill' ? 'serve' : 'stand', { male: k === 'robes' || k === 'toys' ? undefined : 1, body: ['polo', 'kameez', 'robe'][i % 3] })], { chance: .96, from: 9, to: 24, always: SHOPS[k] ? 1 : 0, shop: SHOPS[k] && k }]),
+  ['market', [P(...VR(.1, .12), VAN[2] + PI, 'stand', { male: 1, body: 'polo', y: .53 })], { always: 1, from: 9, to: 24, shop: 'van' }],
   ['market', [P(-15.0, 4.5, 0, 'talk'), P(-14.0, 4.3, -.5, 'text', { maybe: .6 })], { chance: .9, from: 15, to: 24 }], ['market', [P(-10.9, 5.3, .1, 'talk'), P(-9.9, 5.1, -.3, 'stand'), P(-9.2, 4.2, -.6, 'call', { maybe: .5, male: 1 })], { chance: .95, from: 11, to: 24 }], ['market', [P(-5.6, 4.7, .3, 'talk', { male: 0 }), P(-4.7, 4.6, -.4, 'talk', { male: 0 })], { chance: .9, from: 10, to: 23 }], ['market', [P(-.7, 5.6, .1), P(.3, 5.3, -.2, 'talk', { maybe: .6 })], { chance: .8, from: 9, to: 24 }], ['market', [P(4.1, 4.9, .2), P(5.0, 5.1, -.4, 'talk', { male: 0, maybe: .7 })], { chance: .85, from: 14, to: 24 }], ['market', [P(9.0, 5.6, 0, 'talk')], { chance: .8, from: 10, to: 24 }],
   ...TABLES.map(t => ['market', round2(t, 3, 'table', .78), { chance: .8, from: 16, to: 24 }]), ['market', [P(-1.2, -6.4, .6, 'talk'), P(-.2, -6.2, -.9, 'talk'), P(-.8, -7.2, 0, 'text', { maybe: .5 })], { chance: .85, from: 12, to: 24 }],
   ['pitch', [P(-10.6, -3.4, PI / 2, 'talk'), P(-10.7, -2.3, PI / 2 + .3, 'talk'), P(-10.5, 1.6, PI / 2 - .2, 'stand', { maybe: .7 })], { chance: .9, from: 15.5, to: 23 }],
-  ['karak', [P(0, 6.7, PI, 'stand', { male: 1, body: 'polo' })], { always: 1 }], ['karak', [P(-.8, 4.2, .1, 'talk', { male: 1 }), P(.4, 4.0, -.2, 'stand', { male: 1 })], { chance: .9, from: 6, to: 24 }], ...SEATS.map(t => ['karak', round2(t, t[2] > .5 ? 2 : 3, 'table', .74, { male: 1 }), { chance: .8, from: 6, to: 24 }]), ['karak', [P(-9.8, -3.6, -2.4, 'talk', { male: 1 }), P(-10.6, -4.3, .8, 'talk', { male: 1 })], { chance: .7, from: 7, to: 24 }],
-  ['melons', [P(-2.4, 3.7, PI, 'stand', { male: 1, body: 'kameez' })], { chance: 1, from: 7, to: 23 }], ['melons', [P(-2.0, -.1, .1, 'talk'), P(-1.0, -.4, -.4, 'stand', { maybe: .6 })], { chance: .75, from: 8, to: 22 }],
+  ['karak', [P(0, 6.7, PI, 'stand', { male: 1, body: 'polo', y: .13 })], { always: 1, shop: 'karak' }], ['karak', [P(-.8, 4.2, .1, 'talk', { male: 1 }), P(.4, 4.0, -.2, 'stand', { male: 1 })], { chance: .9, from: 6, to: 24 }], ...SEATS.map(t => ['karak', round2(t, t[2] > .5 ? 2 : 3, 'table', .74, { male: 1 }), { chance: .8, from: 6, to: 24 }]), ['karak', [P(-9.8, -3.6, -2.4, 'talk', { male: 1 }), P(-10.6, -4.3, .8, 'talk', { male: 1 })], { chance: .7, from: 7, to: 24 }],
+  ['melons', [P(1.2, 2.85, PI, 'stand', { male: 1, body: 'kameez' })], { always: 1, from: 7, to: 23, shop: 'melons' }], ['melons', [P(-2.0, -.1, .1, 'talk'), P(-1.0, -.4, -.4, 'stand', { maybe: .6 })], { chance: .75, from: 8, to: 22 }],
   ['tyres', [P(-1.2, 1.2, PI / 2, 'stand', { male: 1, body: 'shirt' }), P(-2.0, 2.6, 2.2, 'talk', { male: 1, body: 'polo' })], { chance: .95, from: 8, to: 21 }], ['tyres', [P(3.2, -1.8, -.8, 'call', { male: 1 })], { chance: .6, from: 9, to: 20 }],
   ['site', [P(8.6, -7.4, .5, 'talk', { male: 1, body: 'shirt' }), P(9.4, -6.6, -2.4, 'talk', { male: 1, body: 'kameez' }), P(6.8, -1.6, -1.5, 'stand', { male: 1, body: 'kameez' })], { chance: .95, from: 7, to: 18 }], ['site', [P(-6, -7.6, .1, 'stand', { male: 1, body: 'kameez' }), P(-4.4, -7.9, -.4, 'text', { male: 1, body: 'kameez' })], { chance: .8, from: 7, to: 18 }]];
 /** hands every group to `scene` in the city's own directions */
-export const folk = scene => { for (const [k, who, o] of FOLK) { const v = VENUES[k], [cx, cz] = spotAt(k, who[0].x, who[0].z); scene(cx, cz, who.map(q => { const [x, z] = spotAt(k, q.x, q.z), { yaw, act, male, body, maybe } = q; return { dx: x - cx, dz: z - cz, yaw: yaw + v.a, act, male, body, maybe }; }), o); } };
+export const folk = scene => { for (const [k, who, o] of FOLK) { const v = VENUES[k], [cx, cz] = spotAt(k, who[0].x, who[0].z), s = scene(cx, cz, who.map(q => { const [x, z] = spotAt(k, q.x, q.z), { yaw, act, male, body, maybe, y } = q; return { dx: x - cx, dz: z - cz, yaw: yaw + v.a, act, male, body, maybe, y }; }), o); if (o.shop) SHOPS[o.shop].scene = s; } };
 
 // ---- what hangs from the street lamps
 const near = (x, side) => POSTS.filter(p => !p[2] && Math.abs(p[1] - 8.5) < 7 && p[3] === side).sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x))[0];
