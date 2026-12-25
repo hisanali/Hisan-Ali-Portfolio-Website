@@ -117,7 +117,7 @@ export abstract class HudCore<G extends HudHost> {
     bus.on('frame', (dt: number) => this.frame(dt));
     bus.on('toast', (t: { text: string; kind?: string }) => this.toast(t.text, t.kind));
     // Settings holds text boxes, and nothing on it depends on play, so it is left alone.
-    bus.on('change', () => { if (this.open && this.open !== 'settings' && !this.sheetBody.querySelector('.atlas-search input:focus')) this.render(); this.updateBadges(); });
+    bus.on('change', () => { this.refresh(); this.updateBadges(); });
     bus.on('offline', () => this.showOffline());
     bus.on('exchange', () => this.showExchange());
     this.updateBadges();
@@ -185,6 +185,12 @@ export abstract class HudCore<G extends HudHost> {
     this.backdrop.addEventListener('pointerdown', () => this.closeSheet());
     this.sheet.querySelector('.sheet-close')!.addEventListener('click', () => this.closeSheet());
     this.sheetBody.addEventListener('click', (e) => this.onAction(e));
+    const press = () => { this.pressed = performance.now(); }, lift = () => { if (this.pressed) this.pressed = 0; this.lifted = performance.now(); };
+    this.sheetBody.addEventListener('pointerdown', press);
+    this.sheetBody.addEventListener('touchmove', press, { passive: true });
+    // A finger that scrolls ends in a cancelled pointer first, and only then in the end of the touch.
+    addEventListener('pointerup', lift); addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') lift(); });
+    addEventListener('touchend', (e) => { if (!e.touches.length) lift(); }); addEventListener('touchcancel', lift);
     this.modal = el('<div class="modal" hidden></div>');
     this.root.appendChild(this.modal);
     let overhead: CameraView = this.game.save.settings.view === 'chase' ? 'right' : this.game.save.settings.view;
@@ -407,8 +413,22 @@ export abstract class HudCore<G extends HudHost> {
     }
   }
 
+  private pressed = 0; private lifted = 0; private drawn = 0; private due = 0;
+  /**
+   * The open panel follows the game, but never under a finger: a button replaced between
+   * touching and letting go would lose the tap, and a list replaced while it scrolls would stop.
+   */
+  private refresh() {
+    if (!this.open || this.open === 'settings' || this.due) return;
+    const now = performance.now(), busy = this.pressed && now - this.pressed < 5000 || now - this.lifted < 120;
+    const wait = busy ? 150 : this.drawn + 600 - now;
+    if (wait > 0) { this.due = window.setTimeout(() => { this.due = 0; this.refresh(); }, wait); return; }
+    if (!this.sheetBody.querySelector('.atlas-search input:focus')) this.render();
+  }
+
   protected render() {
     if (!this.open) return;
+    this.drawn = performance.now();
     const scroll = this.sheetBody.scrollTop;
     const g = this.game;
     const save = g.save;

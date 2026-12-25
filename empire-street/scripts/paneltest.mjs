@@ -46,6 +46,15 @@ async function solo(shape) {
   for (const which of ['settings', 'missions']) await closes(page, touch, which, '.sheet', '.sheet-close', '.sheet-head', async () => { await openMenu(); await press(`[data-open=${which}]`); }, menu, shape !== 'up');
   await closes(page, touch, 'map', '.vl-map', '.vl-close', '', () => press('.vl-mini'), menu, false);
 
+  // The open panel follows the game, but a button is never swapped for another under the finger.
+  await openMenu(); await press('[data-open=upgrades]'); await settle(page);
+  const news = () => page.evaluate(() => { const { folks } = window.__valley.shops.home; folks.built(); return true; });
+  const held = await page.evaluate(() => { const b = window.__held = document.querySelector('.sheet.on .sheet-body button'); b.scrollIntoView({ block: 'center' }); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); return !!b; });
+  let told = true; for (let i = 0; i < 6; i++) { told &&= await news(); await page.waitForTimeout(200); }
+  check(held && told && await page.evaluate(() => window.__held.isConnected), 'news from the shops never swaps a button under the finger');
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' }))); await page.waitForTimeout(1200);
+  check(!(await page.evaluate(() => window.__held.isConnected)), 'and the panel catches up once the finger is lifted'); await press('.sheet-close'); await settle(page);
+
   await press('.vl-mini'); await settle(page); const small = touch;
   check((await up(page, '.vl-places')) === !small, small ? 'the map opens clear, with its list folded' : 'the map opens with its list beside it');
   if (small) { await press('.vl-tabs button >> nth=1'); await settle(page); check(await up(page, '.vl-places'), 'a tab unfolds the list'); }
