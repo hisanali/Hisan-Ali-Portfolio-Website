@@ -208,7 +208,7 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
 .turn-hint svg { width: 26px; height: 26px; fill: none; stroke: var(--lamp); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .turn-hint button { width: 40px; height: 40px; background: none; color: inherit; }
 
 /* Sheets and settings, in either world: the same cream paper, green for what is chosen. */
-#ui .sheet[data-panel] { --accent: var(--sign); --line: #e4d6b4; --ocean: var(--sign); --foam: #e3ecd9; --deep: var(--ink); background: var(--paper); color: var(--ink); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); }
+#ui .sheet[data-panel] { --paper: #fdf6e6; --accent: var(--sign); --line: #e4d6b4; --ocean: var(--sign); --foam: #e3ecd9; --deep: var(--ink); background: var(--paper); color: var(--ink); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); }
 #ui .sheet[data-panel] .sheet-head { background: var(--paper); color: var(--ink); padding: 8px 8px 4px 18px; border-bottom: 1.5px solid var(--line); }
 #ui .sheet[data-panel] .sheet-head h2 { display: flex; align-items: center; gap: 10px; font: 800 24px/1.15 var(--display); letter-spacing: 0; color: var(--ink); } #ui .sheet[data-panel] .sheet-head h2 svg { color: var(--sign-l); width: 24px; height: 24px; flex: none; }
 #ui .sheet[data-panel] .sheet-close { width: 46px; height: 46px; background: var(--paper-2); color: var(--ink); border-radius: 13px; } #ui .sheet .sheet-head .map-clock { color: var(--ink-soft); }

@@ -60,10 +60,6 @@
 .hud.in-valley > .goal { display: flex; width: max-content; padding: 8px 14px 6px; border-radius: 18px; background: var(--glass); color: var(--cream); font-size: 14px; font-weight: 600; backdrop-filter: none; }
 .hud.in-valley > .goal[hidden], #ui:has(.vl-guide:not([hidden])) .hud.in-valley > .goal { display: none; }
 .in-valley .goal-dot { background: var(--lamp); } .in-valley .goal-cost { font-weight: 800; }
-.hud.in-valley .toasts { position: absolute; left: 0; right: 0; top: calc(var(--edge) + var(--safe-t) + 62px); margin: 0; align-items: center; }
-.in-valley .toast { background: var(--cream); font-size: 14px; font-weight: 700; border-left: 0; border-radius: 12px; padding: 9px 16px 7px; max-width: min(420px, 74vw); box-shadow: 0 5px 18px rgba(8, 10, 30, .3); }
-.vl-toast { position: absolute; left: 50%; bottom: calc(26px + var(--safe-b)); transform: translateX(-50%); padding: 9px 17px 7px; border-radius: 13px; background: var(--cream); font-weight: 700; font-size: 14.5px; box-shadow: 0 5px 18px rgba(8, 10, 30, .3); opacity: 0; transition: opacity .25s; text-align: center; max-width: min(420px, 46vw); }
-.vl-toast.on { opacity: 1; }
 
 /* Bottom right: one thing to do here, large; the bicycle and the rest smaller beside it. */
 .vl-modes { position: absolute; right: calc(var(--edge) + 4px + var(--safe-r)); bottom: calc(var(--edge) + 4px + var(--safe-b)); display: flex; flex-direction: row; align-items: flex-end; gap: 10px; }
@@ -96,8 +92,7 @@ body:has(.in-valley) .joy-base { background: rgba(18, 24, 56, .24); border-color
   display: none; position: absolute; top: calc(var(--edge) + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); bottom: auto; left: auto; transform: none; box-sizing: border-box; width: min(372px, 100vw - 2 * var(--edge)); max-height: calc(100% - 2 * var(--edge) - var(--safe-t) - var(--safe-b)); overflow: auto;
   grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-radius: 20px; background: var(--paper); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); pointer-events: auto;
 }
-.hud.in-valley:has(.side.open) { z-index: 7; } .hud.in-valley .side.open { display: grid; animation: menu-in .16s ease-out; }
-@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.hud.in-valley:has(.side.open) { z-index: 7; } .hud.in-valley .side.open { display: grid; }
 .menu-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; height: 46px; } .menu-head img { height: 52px; width: auto; margin: -2px 0 -4px 2px; filter: drop-shadow(0 2px 3px rgba(8, 10, 30, .3)); }
 .menu-head button { width: 46px; height: 46px; border-radius: 13px; background: var(--paper-2); font-size: 17px; pointer-events: auto; }
 .hud.in-valley .side-btn { box-sizing: border-box; width: auto; height: 74px; border-radius: 14px; background: var(--paper-2); color: var(--night); box-shadow: none; font-size: 25px; gap: 5px; padding-top: 3px; border: 0; } .hud.in-valley .side .side-btn svg { color: inherit; width: 25px; height: 25px; }
@@ -111,7 +106,7 @@ body:has(.in-valley) .joy-base { background: rgba(18, 24, 56, .24); border-color
 /* Exploring together the menu is short: people, then the way out. */
 .hud.in-valley .side.few .side-btn.wide { grid-column: span 3; align-self: stretch; height: auto; }
 /* What a shop has on the counter, for anybody walking in. */
-.vl-order { position: absolute; right: calc(var(--edge) + var(--safe-r)); bottom: calc(var(--edge) + var(--safe-b)); z-index: 2; width: min(380px, 100vw - 2 * var(--edge)); max-height: calc(100% - 2 * var(--edge) - var(--safe-t)); box-sizing: border-box; overflow: auto; padding: 8px 14px 14px; border-radius: 20px; background: var(--paper); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); pointer-events: auto; animation: menu-in .16s ease-out; }
+.vl-order { position: absolute; right: calc(var(--edge) + var(--safe-r)); bottom: calc(var(--edge) + var(--safe-b)); z-index: 2; width: min(380px, 100vw - 2 * var(--edge)); max-height: calc(100% - 2 * var(--edge) - var(--safe-t)); box-sizing: border-box; overflow: auto; padding: 8px 14px 14px; border-radius: 20px; background: var(--paper); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); pointer-events: auto; }
 .vl-order header { display: flex; align-items: center; justify-content: space-between; } .vl-order h2, .chat h2 { margin: 0; font: 800 22px/1.1 var(--display); }
 .vl-order header button { width: 44px; height: 44px; background: none; } .vl-order p { margin: 0 0 9px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
 .vl-goods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .vl-goods button { min-height: 78px; padding: 8px 6px 6px; border-radius: 13px; background: var(--paper-2); font-size: 13.5px; line-height: 1.12; font-weight: 700; display: grid; place-items: center; gap: 4px; }
@@ -126,7 +121,7 @@ body:has(.in-valley) .joy-base { background: rgba(18, 24, 56, .24); border-color
 .vl-friend.off { background: var(--cream); color: var(--ink); } .vl-friend.off i { display: block; }
 
 /* Somebody's card. */
-.person { position: absolute; z-index: 6; right: calc(var(--edge) + var(--safe-r)); bottom: calc(var(--edge) + var(--safe-b)); width: min(360px, 100vw - 2 * var(--edge)); box-sizing: border-box; padding: 12px 14px 14px; border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); display: grid; grid-template-columns: 58px 1fr 44px; gap: 10px 12px; align-items: center; pointer-events: auto !important; animation: menu-in .16s ease-out; }
+.person { position: absolute; z-index: 6; right: calc(var(--edge) + var(--safe-r)); bottom: calc(var(--edge) + var(--safe-b)); width: min(360px, 100vw - 2 * var(--edge)); box-sizing: border-box; padding: 12px 14px 14px; border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); display: grid; grid-template-columns: 58px 1fr 44px; gap: 10px 12px; align-items: center; pointer-events: auto !important; }
 .person[hidden] { display: none; } .person > img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; background: #ece3cf; border: 2.5px solid var(--lamp); box-sizing: border-box; }
 .person-name { min-width: 0; } .person-name strong { display: block; font-size: 19px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; } .person-name span { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
 .person-close { width: 44px; height: 44px; background: none; } .person-do { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -157,8 +152,7 @@ body:has(.sheet.on, .side.open) .chat-feed { visibility: hidden; }
   :root { --edge: 9px; --mini: 88px; }
   .vl-place { max-width: 176px; padding: 5px 12px 3px; border-radius: 19px; } .vl-place strong { font-size: 14px; } .vl-place span { font-size: 12px; }
   .hud.in-valley .hud-top { top: calc(var(--edge) + var(--safe-t) + 46px); } .in-valley .chip.away { display: none; }
-  .vl .online-roster { display: none; } .hud.in-valley .toasts .toast:not(:last-child) { display: none; }
-  .in-valley .toast, .vl-toast { font-size: 13.5px; padding: 7px 13px 5px; }
+  .vl .online-roster { display: none; }
 }
 @media (max-width: 940px) and (max-height: 500px) {
   /* A phone on its side: the goal keeps to the right of the place's name. */
@@ -169,45 +163,13 @@ body:has(.sheet.on, .side.open) .chat-feed { visibility: hidden; }
   .vl-corner, .vl-corner .room-row { flex-direction: column; align-items: flex-end; } .vl-corner { flex-direction: column-reverse; } .vl .online-room { align-items: flex-end; } .vl-corner .room-row { gap: 8px; }
   .vl-place { max-width: calc(100vw - var(--lead) - 2 * var(--edge) - 66px); }
   .vl-guide, .hud.in-valley > .goal { left: calc(var(--edge) + var(--safe-l)); right: calc(var(--edge) + 58px); transform: none; top: calc(var(--edge) + var(--safe-t) + 97px); max-width: none; width: fit-content; }
-  .hud.in-valley .toasts { top: calc(var(--edge) + var(--safe-t) + 156px); padding-right: 58px; } .chat-feed { top: auto; bottom: calc(150px + var(--safe-b)); width: min(280px, 62vw); }
-  .vl-toast { bottom: calc(168px + var(--safe-b)); max-width: 76vw; }
-  .chat { top: auto; left: var(--edge); right: var(--edge); width: auto; height: min(62%, 480px); } .person, .vl-order { left: var(--edge); right: var(--edge); width: auto; }
+  .chat-feed { top: auto; bottom: calc(150px + var(--safe-b)); width: min(280px, 62vw); }
 }
 @media (max-height: 500px) {
-  .hud.in-valley .side { width: 392px; grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 9px 11px 11px; } .hud.in-valley .side-btn { height: 66px; } .menu-head { height: 42px; } .menu-head img { height: 44px; } .hud.in-valley .side-btn.wide { height: 48px; }
+  .hud.in-valley .side { width: 392px; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 9px 11px 11px; } .hud.in-valley .side-btn { height: 66px; } .menu-head { height: 42px; } .menu-head img { height: 44px; } .hud.in-valley .side-btn.wide { height: 48px; }
   .hud.in-valley .side.few { grid-template-columns: repeat(4, 1fr); }
   .chat { width: 330px; gap: 5px; padding: 0 11px 8px; border-radius: 17px; } .chat-emoji button { height: 36px; } .chat-phrases { max-height: 94px; } .chat h2 { font-size: 19px; } .chat-tabs button { min-height: 36px; }
-  .vl-goods { grid-template-columns: repeat(4, 1fr); } .vl-goods button { min-height: 70px; } .vl-order { width: 410px; padding-top: 2px; }
-}
-.vl-map { position: absolute; inset: 0; background: #dfe4c8; pointer-events: auto; z-index: 3; display: grid; grid-template: auto auto 1fr / 300px 1fr; }
-.vl-map canvas, .vl-zoom, .vl-card { grid-area: 1 / 2 / 4 / 3; }
-.vl-map canvas { width: 100%; height: 100%; touch-action: none; cursor: crosshair; min-width: 0; min-height: 0; }
-.vl-map header { grid-area: 1 / 1; display: flex; align-items: center; justify-content: space-between; padding: calc(16px + var(--safe-t, 0px)) 14px 10px 20px; background: var(--paper); }
-.vl-map h2 { margin: 0; font: 800 24px/1.1 var(--display); white-space: nowrap; }
-.vl-halt { white-space: nowrap; }
-.vl-close { width: 46px; height: 46px; border-radius: 14px; background: var(--paper-2); font-size: 17px; }
-.vl-places { grid-area: 3 / 1; overflow: auto; background: var(--paper); padding: 0 12px 20px; display: flex; flex-direction: column; gap: 6px; }
-.vl-places button { text-align: left; padding: 9px 12px; border-radius: 12px; background: var(--paper-2); display: grid; grid-template-columns: 12px 1fr; column-gap: 11px; align-items: center; flex: none; }
-.vl-places button::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--tint); grid-row: 1 / 3; }
-.vl-places strong { font-size: 15px; } .vl-places span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.3; grid-column: 2; }
-.vl-tabs { grid-area: 2 / 1; display: flex; gap: 6px; padding: 0 12px 10px; background: var(--paper); }
-.vl-tabs button { flex: 1; height: 40px; border-radius: 12px; background: var(--paper-2); font-weight: 800; font-size: 13.5px; }
-.vl-tabs button[aria-pressed='true'] { background: var(--sign); color: var(--cream); }
-.vl-places p { margin: 6px 6px; font-size: 13.5px; color: var(--ink-soft); }
-.vl-halt { margin-left: auto; margin-right: 8px; height: 40px; padding: 0 12px; border-radius: 12px; background: #ffe3dc; color: #a63a26; font-weight: 800; font-size: 13px; }
-.vl-zoom { align-self: center; justify-self: end; margin-right: calc(12px + var(--safe-r, 0px)); display: grid; gap: 7px; z-index: 1; }
-.vl-zoom button { width: 44px; height: 44px; border-radius: 13px; background: var(--paper); font-size: 21px; font-weight: 800; box-shadow: 0 3px 10px rgba(40, 30, 20, .2); }
-.vl-card { align-self: end; justify-self: center; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 0 12px 14px; padding: 11px 11px 11px 16px; border-radius: 18px; background: var(--paper); border-left: 7px solid var(--tint); box-shadow: 0 8px 26px rgba(40, 30, 20, .28); max-width: min(480px, calc(100% - 24px)); }
-.vl-card div { min-width: 0; flex: 1; } .vl-card strong, .vl-card span, .vl-card b { display: block; }
-.vl-card strong { font-size: 16.5px; line-height: 1.2; } .vl-card span { font-size: 12.5px; color: var(--ink-soft); } .vl-card b { font-size: 13px; margin-top: 2px; }
-.vl-go { height: 48px; padding: 0 16px; border-radius: 15px; background: var(--brick); color: #fff8e8; font-weight: 800; font-size: 15px; flex: none; }
-.vl-no { width: 40px; height: 40px; border-radius: 12px; background: var(--paper-2); flex: none; }
-@media (max-width: 760px) and (min-height: 501px) {
-  .vl-map { grid-template: auto 1fr auto auto / 1fr; }
-  .vl-map canvas, .vl-zoom, .vl-card { grid-area: 2 / 1; }
-  .vl-tabs { grid-area: 3 / 1; padding: 10px 12px 0; }
-  .vl-places { grid-area: 4 / 1; flex-direction: row; overflow: auto hidden; padding: 10px 12px calc(14px + var(--safe-b)); }
-  .vl-places button { padding: 9px 13px; } .vl-places span { display: none; } .vl-places button::before { grid-row: 1; }
+  .vl-goods { grid-template-columns: repeat(4, 1fr); } .vl-goods button { min-height: 70px; } 
 }
 /* The open map has the screen to itself. */
 #ui:has(.vl-map:not([hidden])) .hud { visibility: hidden; }
@@ -223,5 +185,4 @@ body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; 
 @media (max-width: 960px) { body:has(.sheet.on) .vl > *, body:has(.sheet.on) .hud.in-valley { visibility: hidden; } }
 @media (max-width: 760px) and (min-height: 501px) { body:has(.side.open) .vl > *, body.chatting .vl > :not(.vl-top) { visibility: hidden; } }
 @media (max-height: 500px) { body:has(.side.open) .vl > :is(.vl-modes, .vl-pad, .vl-guide, .vl-friend), body.chatting .vl > :is(.vl-corner, .vl-pad, .vl-guide) { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .hud.in-valley .side.open, .vl-order, .person { animation: none; } }
 @media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) { .vl-guide, .hud.in-valley > .goal { top: calc(var(--edge) + var(--safe-t) + 60px); } }

@@ -509,7 +509,7 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - Reversing against a building opens a wider view of the car, and on a sideways phone the cookie notice sits
   at the top instead of over the driving stick
 
-## In by either door, and running by thumb (built, version 0.48)
+## In by either door, and running by thumb (done, version 0.48)
 
 - Whoever stands at the passenger's side gets in there: door, seat, door shut, then across to the wheel, one leg
   after the other. If the driver's side is blocked on the way out, it goes the other way about. Friends see it too
@@ -517,3 +517,13 @@ to the business theme. There will be no forced ads and no paywalled progression.
   swims faster, and steps aside at the wheel, on a bicycle and on a seat
 - Seven new shapes of car, on the road, in the car parks, on people's drives and at the shops: bubble car, estate,
   sports car, 4×4, limousine, camper and beach buggy. Each has its own size, speed, doors and lamps
+
+## One place to open and close (built, version 0.49)
+
+- The menu, settings, missions, map, chat, orders and people all open from the menu's corner, and the round button
+  that closes them is always where the menu button was: open and close with the thumb in one place
+- They also close by swiping the heading to the right (touch), pressing the city beside them, or Escape
+- The map fills the screen and grows out of the small map. On phones the list of places is folded away until a tab
+  is pressed; the route, the card of a place and the zoom buttons no longer lie over each other
+- Messages come one at a time in one place, wait while a panel is open, and are told once it closes
+- Settings, missions and the other sheets are the same cream paper as the menu

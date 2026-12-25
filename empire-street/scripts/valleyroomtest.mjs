@@ -123,7 +123,7 @@ try {
     assert.ok(!(await heard(guest)).includes('second message'), 'a muted friend is not heard');
     await guest.locator('.room-details .roster-mute').click(); await guest.keyboard.press('Escape'); await guest.waitForTimeout(1500); await says(host, 'third message'); await wait(guest, () => document.querySelector('.chat-feed').textContent.includes('third message'));
     await guest.locator('.online-chip').click(); await guest.locator('.room-details .roster-report').click(); assert.equal(await guest.locator('.room-details .roster-report').textContent(), 'Send report?'); if (shots) await guest.screenshot({ path: `${shots}/room-report.png` });
-    await guest.locator('.room-details .roster-report').click(); await wait(guest, () => [...document.querySelectorAll('.toast')].some(t => /report has been sent/.test(t.textContent))); assert.equal(await guest.locator('.room-details .roster-mute').textContent(), 'Muted', 'somebody reported is muted as well');
+    await guest.locator('.room-details .roster-report').click(); await wait(guest, () => [...document.querySelectorAll('.toast, .vl-toast')].some(t => /report has been sent/.test(t.textContent))); assert.equal(await guest.locator('.room-details .roster-mute').textContent(), 'Muted', 'somebody reported is muted as well');
     await guest.locator('.room-details .roster-mute').click(); await guest.keyboard.press('Escape');
   });
   await step('a friend may visit upstairs and at home', async () => {

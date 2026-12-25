@@ -4,6 +4,7 @@
 import { ICON } from '../ui/icons';
 import * as THREE from 'three';
 import './valley.css';
+import './panels.css';
 import { Input } from '../core/input';
 import type { WeatherKind } from '../config/types';
 import { beginBicycleLights } from '../gfx/bicycle';
@@ -44,6 +45,7 @@ import { PlayerCar } from './driving';
 import { PACES, paceOf, type DriveKind } from './vehicles';
 import { FAR, Traffic, type Obstacle } from './traffic';
 import { Guide, type Advice } from './guide';
+import { easyToClose, Notices } from './panels';
 import { CityMap, drawCity, metres, minutes, type Choice, type Marker } from './map';
 import { MiniMap } from './minimap';
 import { prefs } from '../core/prefs';
@@ -106,8 +108,8 @@ export class Valley {
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
-  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
-  private toastUntil = 0; private uiAt = 0; private shown = '';
+  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
+  private notices!: Notices; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
   readonly air = new Air(); private adrift!: Adrift; private seasoned = false;
@@ -448,7 +450,7 @@ export class Valley {
     this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed output span');
     this.hornButton = $('.vl-horn');
     this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake'));
-    this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.toast = $('.vl-toast');
+    this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.notices = new Notices($('.vl-toast')); easyToClose();
     this.snackButton = $('.vl-snack'); this.input.bindTapTarget(this.snackButton, () => this.enjoy()); this.orders = $('.vl-order'); $('.vl-order header button').onclick = () => { this.orders.hidden = true; };
     this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
     this.input.bindTapTarget(this.bikeButton, () => this.toggleBike());
@@ -471,7 +473,9 @@ export class Valley {
     const { stack } = this.player, top = stack.items[stack.count - 1]; if (!top) return;
     stack.remove(top.product, new THREE.Vector3(this.player.x, this.player.y + 1.4, this.player.z)); this.audio.pop(); this.say(food.has(top.kind) ? 'Delicious!' : 'Put away', 1.4);
   }
-  say(text: string, seconds = 2.6) { this.toast.textContent = text; this.toast.classList.add('on'); this.toastUntil = performance.now() + seconds * 1000; }
+  say(text: string, seconds = 2.6) { this.notices.say(text, seconds); }
+  /** News from the shops and the rooms, in the same place as everything else. */
+  tell(text: string, kind = '') { this.notices.tell(text, kind); }
   go(x: number, z: number, name: string) { this.guide.to(x, z, name); this.showMap(false); this.say(`Guiding you to ${name}`); }
   goHome() { const g = this.shops.home.gate; this.go(g.x, g.z, this.shops.home.has('plot') ? 'your home' : 'the plot for sale'); }
   /** Directions that keep up with somebody as they move about. */
@@ -504,6 +508,7 @@ export class Valley {
   showMap(on: boolean) {
     if (on === this.map.open) return;
     this.input.enabled = !on; if (on) this.input.release();
+    if (on) this.map.from(this.mini.root);
     this.map.markers = this.markers(); this.map.route = this.guide.line;
     this.map.show(on, this.spot.x, this.spot.z);
   }
@@ -773,7 +778,7 @@ export class Valley {
     if (this.airport.holiday.away !== this.mini.root.classList.contains('away')) this.mini.root.classList.toggle('away');
     const now = performance.now();
     if (a?.turn === 'there') { this.say(a.text, 4); this.banner.hidden = true; }
-    if (now > this.toastUntil) this.toast.classList.remove('on');
+    this.notices.tick(now);
     if (now < this.uiAt) return;
     this.uiAt = now + 160;
     const p = this.player, road = this.net.nearest(p.x, p.z, false);

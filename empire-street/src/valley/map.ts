@@ -97,6 +97,8 @@ export class CityMap {
   /** What the card is about at the moment. */
   choice?: Choice;
   private card = make('div', 'vl-card'); private list = make('div', 'vl-places'); private tabs = make('div', 'vl-tabs'); private halt = make('button', 'vl-halt', 'End route');
+  /** The lists lie on the map as one small card, folded away to its tabs where the screen is small. */
+  private find = make('div', 'vl-find');
   private shown: List = 'places';
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
@@ -107,11 +109,11 @@ export class CityMap {
     const head = make('header'), shut = make('button', 'vl-close', '✕'), zoom = make('div', 'vl-zoom');
     shut.setAttribute('aria-label', 'Close map'); shut.onclick = close;
     this.halt.onclick = () => { this.onStop?.(); this.route = undefined; this.markers = this.markers.filter(m => m.kind !== 'goal'); this.halt.hidden = true; this.draw(); };
-    head.append(make('h2', '', 'Where to?'), this.halt, shut);
-    for (const [id, name] of [['places', 'Places'], ['shops', 'Shops'], ['friends', 'Friends']] as const) { const b = make('button', '', name); b.dataset.list = id; b.onclick = () => this.fill(id); this.tabs.append(b); }
+    head.append(make('h2', '', 'Where to?'), this.halt);
+    for (const [id, name] of [['places', 'Places'], ['shops', 'Shops'], ['friends', 'Friends']] as const) { const b = make('button', '', name); b.dataset.list = id; b.onclick = () => { this.unfold(this.list.hidden || this.shown !== id); this.fill(id); this.draw(); }; this.tabs.append(b); }
     for (const [text, name, act] of [['+', 'Closer', () => this.closer(1.5)], ['−', 'Farther', () => this.closer(1 / 1.5)], ['◎', 'Where I am', () => { const me = this.markers.find(m => m.kind === 'player'); if (me) { this.x = me.x; this.z = me.z; this.zoom = Math.max(this.zoom, 2.6); this.draw(); } }]] as const) { const b = make('button', '', text); b.setAttribute('aria-label', name); b.onclick = act; zoom.append(b); }
     this.card.hidden = true;
-    this.root.append(this.canvas, head, this.tabs, this.list, zoom, this.card); parent.append(this.root);
+    this.find.append(head, this.tabs, this.list); this.root.append(this.canvas, this.find, zoom, this.card, shut); parent.append(this.root);
     this.canvas.addEventListener('pointerdown', e => { this.canvas.setPointerCapture(e.pointerId); this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (this.pointers.size === 1) this.moved = 0; this.spread = 0; });
     this.canvas.addEventListener('pointermove', e => {
       const p = this.pointers.get(e.pointerId); if (!p) return;
@@ -147,30 +149,43 @@ export class CityMap {
       words.append(make('strong', '', c.name[0].toUpperCase() + c.name.slice(1)), make('span', '', c.note), make('b', '', way));
       no.setAttribute('aria-label', 'Choose somewhere else'); no.onclick = () => this.select(); go.onclick = () => this.confirm();
       this.card.style.setProperty('--tint', c.color ?? '#ef5b45'); this.card.append(words, go, no);
-      if (centre) { this.x = c.x; this.z = c.z; this.zoom = Math.max(this.zoom, window.innerWidth > 760 ? 2 : 2.6); }
+      if (centre) { this.x = c.x; this.z = c.z; this.zoom = Math.max(this.zoom, window.innerWidth > 760 ? 2 : 2.6); const k = this.scale(), [left, below] = this.hidden(); this.x -= left / 2 / k; this.z += below / 2 / k; }
     }
     this.draw();
   }
   confirm() { const c = this.choice; if (!c) return; this.select(); c.go(); }
   fill(kind: List) {
     this.shown = kind;
-    for (const b of this.tabs.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.list === kind));
+    for (const b of this.tabs.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.list === kind && !this.list.hidden));
     const friends = this.markers.filter(m => m.kind === 'friend'), rows: [string, string, string, string][] =
       kind === 'places' ? DISTRICTS.map(d => [d.id, d.name, d.note, '#' + d.tint.toString(16).padStart(6, '0')]) :
       kind === 'shops' ? this.markers.filter(m => m.kind === 'shop' || m.kind === 'home').map(m => [m.id!, m.label!, m.owned ? 'Yours' : 'Not yours yet', m.owned ? m.color : '#b8b0a2'] as [string, string, string, string]).sort((a, b) => Number(b[2] === 'Yours') - Number(a[2] === 'Yours') || a[1].localeCompare(b[1])) :
       friends.map(m => [m.id!, m.label!, 'Here in the city', m.color]);
     this.list.replaceChildren(...rows.map(([id, name, note, tint]) => {
       const b = make('button'); b.dataset.place = id; b.append(make('strong', '', name), make('span', '', note)); b.style.setProperty('--tint', tint);
-      b.onclick = () => this.select(this.onChoose?.(kind, id), true); return b;
+      b.onclick = () => { if (this.small) { this.unfold(false); this.fill(kind); } this.select(this.onChoose?.(kind, id), true); }; return b;
     }));
     if (!rows.length) this.list.append(make('p', '', 'Nobody else is here yet. Friends who join you show up on the map.'));
     this.list.scrollTo(0, 0);
   }
+  private get small() { return window.innerWidth <= 760 || window.innerHeight <= 500; }
+  private unfold(on: boolean) { this.list.hidden = !on; }
+  /** How much of the sheet the open list hides, at the left or along the bottom. */
+  private hidden(): [left: number, below: number] {
+    if (this.list.hidden) return [0, 0];
+    const r = this.root.getBoundingClientRect(), f = this.find.getBoundingClientRect();
+    return f.top - r.top > r.height / 2 ? [0, r.bottom - f.top] : [f.right - r.left, 0];
+  }
+  /** It opens out of the small map, or out of whatever was pressed, and goes back in there. */
+  from(el?: Element) {
+    const r = el?.getClientRects().length ? el.getBoundingClientRect() : undefined;
+    this.root.style.setProperty('--mx', r ? `${r.left + r.width / 2}px` : '100%'); this.root.style.setProperty('--my', r ? `${r.top + r.height / 2}px` : '0px');
+  }
   show(on: boolean, x = 0, z = 0) {
     this.open = on; this.root.hidden = !on; this.choice = undefined; this.card.hidden = true;
     if (!on) return;
-    this.halt.hidden = !this.markers.some(m => m.kind === 'goal'); this.fill(this.shown);
-    this.zoom = window.innerWidth > 760 ? 1 : 2.1; this.x = x; this.z = z;
+    this.halt.hidden = !this.markers.some(m => m.kind === 'goal'); this.unfold(!this.small); this.fill(this.shown);
+    this.zoom = window.innerHeight <= 500 ? 2 : window.innerWidth > 760 ? 1 : 2.1; this.x = x; this.z = z;
     this.draw();
   }
   draw() {
@@ -178,8 +193,8 @@ export class CityMap {
     const c = this.canvas, g = this.g, r = c.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     if (!r.width) return;
     if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
-    const k = this.scale(), hw = r.width / 2 / k, hh = r.height / 2 / k, keep = (v: number, a: number, b: number, h: number) => b - a <= h * 2 ? (a + b) / 2 : Math.min(b - h, Math.max(a + h, v));
-    this.x = keep(this.x, BOUNDS.x0, BOUNDS.x1, hw); this.z = keep(this.z, BOUNDS.z0, BOUNDS.z1, hh);
+    const k = this.scale(), hw = r.width / 2 / k, hh = r.height / 2 / k, [left, below] = this.hidden(), keep = (v: number, a: number, b: number, h: number) => b - a <= h * 2 ? (a + b) / 2 : Math.min(b - h, Math.max(a + h, v));
+    this.x = keep(this.x, BOUNDS.x0 - left / k, BOUNDS.x1, hw); this.z = keep(this.z, BOUNDS.z0, BOUNDS.z1 + below / k, hh);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#dfe4c8'; g.fillRect(0, 0, r.width, r.height);
     const X = (x: number) => r.width / 2 + (x - this.x) * k, Y = (z: number) => r.height / 2 + (z - this.z) * k, at = (x: number, z: number): [number, number] => [X(x), Y(z)];
     g.imageSmoothingEnabled = true; g.drawImage(this.sheet, X(BOUNDS.x0), Y(BOUNDS.z0), W * k, H * k);
