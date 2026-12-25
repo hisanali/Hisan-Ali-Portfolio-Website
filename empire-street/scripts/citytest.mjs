@@ -33,7 +33,7 @@ const crowding = page => page.evaluate(() => {
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(`${q} leaves the screen`);
     if (e.tagName === 'BUTTON' && (r.width < 43 || r.height < 43)) bad.push(`${q} is ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
-  list.forEach((a, i) => list.slice(i + 1).forEach(b => { if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) bad.push(`${a.q} over ${b.q}`); }));
+  list.forEach((a, i) => list.slice(i + 1).forEach(b => { if (!a.e.contains(b.e) && !b.e.contains(a.e) && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) bad.push(`${a.q} over ${b.q}`); }));
   const covered = list.reduce((sum, o) => sum + o.r.width * o.r.height, 0) / innerWidth / innerHeight;
   return { bad, covered };
 });

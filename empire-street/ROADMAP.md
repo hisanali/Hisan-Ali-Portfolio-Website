@@ -461,6 +461,15 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Materials are prepared before the first picture instead of during it.
 - While that happens a night bus drives through the city with the player on the top deck (`src/ui/ride.ts`). Its line fills in with what has really been done. The music starts with the tap and carries on into the game.
 
+## Drive anything (built, version 0.46)
+
+- Everything on wheels in the new city can be driven: the traffic, taxis, buses, lorries, vans, scooters, parked cars, cars in driveways, customers' cars, the fire engine, the ambulance and the patrol car. A moving one is flagged down first. Parked bicycles can be ridden off and left anywhere (`src/valley/borrow.ts`).
+- Getting in is acted out: round the car, the door, the step in, sitting down, the door again (`src/valley/boarding.ts`). The driver gets out first, waves and walks off.
+- Cars drive over pavements, squares and grass as well as the road, reach 70 km/h, and a knock never holds them. Pull the stick back to brake and then reverse; there is no reverse button. A speed control sets the top speed.
+- People skip out of the way.
+- On Maple Street the cars are faster, reverse sooner and slide off what they hit. Getting in is still instant there.
+- Next: doors on Maple Street, friends' passengers using the doors, and driving trains, boats and planes.
+
 ## A new way in (built, version 0.45)
 
 - A new start screen, logo, lettering, buttons, menu and settings, laid out for a phone held sideways first.

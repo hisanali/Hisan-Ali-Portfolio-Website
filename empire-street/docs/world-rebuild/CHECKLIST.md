@@ -450,6 +450,9 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 
 **Known limits**
 
+- People standing in a tight nook have nowhere to skip to, and a car driven straight at them can touch them (1 in 30 in the test).
+- A passenger in a friend's car still gets in and out at once, without the door. So does everybody on Maple Street.
+- Trains, planes, boats and friends' parked cars cannot be driven.
 - With every shop open, bumpers brush by 12 to 20 cm now and then where Turbo Fuel's customers join the queue at the port junction.
 - Once, in a long run of version 0.43 with every shop open, the roads by Patty Palace and Crust & Co. locked up and did not clear. It has not been seen since the repairs above, but its cause was not found.
 - Traffic, buses and residents belong to each player: two friends do not see the same passers-by, so a friend may stop for, or seem to drive through, a car that you see differently.
@@ -457,7 +460,7 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 - Each house car is driven by the host only; friends bring their own car.
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
-`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls), `quickdoors` (straight into the seat, for tests),
 `home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`, `friends` (three simulated friends).
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.
