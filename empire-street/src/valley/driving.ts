@@ -16,6 +16,7 @@ import type { VehicleKind } from '../online/home-car';
 import { openDoor, type OpenDoor } from '../gfx/car-doors';
 import { fleetMesh } from '../gfx/city-fleet';
 import { flatbedMesh } from '../gfx/models';
+import { CAR_STYLES, styleMesh, type CarStyle } from '../gfx/car-styles';
 import { ambulance, fireEngine, patrolCar } from './rescue-kit';
 import { VEHICLES, type DriveKind, type VehicleSpec } from './vehicles';
 
@@ -24,7 +25,8 @@ const GRIP = 15, SOFT = 0.72;
 /** Wheels may brush the dropped edge of the kerb, no more. */
 const KERB_ROOM = 0.16;
 const CAB = 0xf2c230;
-const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'truck', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck' } as const;
+const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'truck', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
+  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
@@ -54,7 +56,7 @@ export class PlayerCar {
 
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
-    this.mesh = kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : fleetMesh(kind as VehicleKind, paint);
+    this.mesh = kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint);
     this.mesh.rotation.order = 'YXZ';
     this.mesh.add(vehicleLamps(LAMPS[kind]));
     const b = new Builder();
@@ -228,9 +230,10 @@ export class PlayerCar {
     return !!hit && hit.d <= 0.2 || this.offRoad(x, z) || this.terrain.lots.plots.some(l => l.distance(x, z) < 0);
   }
 
+  /** In a closed car the driver is out of sight behind the glass, which `seatForward` tells the drawing. */
   seat(p: Player) {
     p.x = this.x; p.z = this.z; p.y = this.y; p.rot = this.rot;
-    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : this.spec.seat.z; p.astride = this.kind === 'scooter';
+    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : Math.max(0.01, this.spec.seat.z); p.astride = this.kind === 'scooter';
     if (p.astride) { p.x -= Math.sin(this.rot) * 0.2; p.z -= Math.cos(this.rot) * 0.2; p.y += 0.49; }
     p.seatPitch = this.pitch; p.seatSlope = this.roll; p.wheelAngle = this.wheel.rotation.z;
     p.cycling = false; p.waterPose = undefined; p.stride = 0;

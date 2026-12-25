@@ -143,7 +143,7 @@ export function validScene(scene) {
   );
 }
 /** What somebody may be driving besides their own car. */
-const CAR_KINDS = new Set(['taxi', 'pickup', 'van', 'truck', 'flatbed', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon']);
+const CAR_KINDS = new Set(['taxi', 'pickup', 'van', 'truck', 'flatbed', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon', 'bubble', 'estate', 'coupe', 'offroad', 'limousine', 'camper', 'buggy']);
 /**
  * What a player is driving, riding or sitting on in the new city, rebuilt field by field
  * so nothing unexpected reaches another browser. Undefined when the message is malformed.

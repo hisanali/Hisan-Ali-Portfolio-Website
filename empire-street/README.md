@@ -128,7 +128,9 @@ room code round. The host's shops, money and home belong to the whole room, and 
 you play alone stays as it was. A code leads to the city it was made in, so a Maple Street code still opens Maple Street.
 Friends see each other walk, cycle, drive, sit down and climb the stairs; stand beside a friend's parked car to ride along.
 
-Anything on wheels can be driven. Stand beside it and press **Drive**, or **Flag down** if it is moving. Pull back to brake, and keep pulling to reverse. The top speed (Slow, Medium or Fast) is in the settings, on the start screen and in the game; the − and = keys change it too. Get in from either side: from the passenger's side you sit down there, shut the door and move across to the wheel. Press **Get out** to leave it where it is.
+Anything on wheels can be driven. Stand beside it and press **Drive**, or **Flag down** if it is moving. Pull back to brake, and keep pulling to reverse. The top speed (Slow, Medium or Fast) is in the settings, on the start screen and in the game; the − and = keys change it too. Get in from either side: from the passenger's side you sit down there, shut the door and move across to the wheel.
+
+The cars come in different shapes, and each drives its own way: a nippy bubble car, a timber-panelled estate, a fast sports car, a 4×4, a stately limousine, a camper with a surfboard on the roof, the plain saloon, and beach buggies on people's drives. The garage at home has a sports car and a 4×4 (`src/gfx/car-styles.ts`). Press **Get out** to leave it where it is.
 Each player has their own traffic and passers-by. For local rooms run `npm run dev:rooms` beside `npm run dev`.
 
 ## Controls

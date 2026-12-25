@@ -44,6 +44,7 @@ export class CarParks {
       const full = (i: number) => i < bays.length && (i * 2 + n) % 3 !== 1;
       for (const [i, b] of bays.entries()) if (full(i)) {
         const e = park.edge!, long = (i + n) % 5 === 4 && !full(i + 1), car = traffic.make(long ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, long ? 2.2 : 1.86), p = park.place.toWorld({ x: park.bays[i], z: park.deep });
+        if (!long) traffic.restyle(car);
         car.off = true; car.v = 0; b.car = car; b.owner = randomLook(); b.rest = 14 + Math.random() * 90; traffic.park(car); traffic.pose(car, p.x, p.z, park.place.turn + Math.PI, 0);
       }
       return yard;

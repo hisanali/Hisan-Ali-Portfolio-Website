@@ -41,7 +41,7 @@ const parts = {
   async sides() {
     const { page, close } = await open('&quiet');
     const r = await page.evaluate(() => {
-      const v = __valley, P = v.player, kinds = ['car', 'saloon', 'pickup', 'van', 'truck', 'engine', 'ambulance'], out = [], home = v.car, spot = { x: home.x, z: home.z, rot: home.rot };
+      const v = __valley, P = v.player, kinds = ['car', 'saloon', 'pickup', 'van', 'truck', 'engine', 'ambulance', 'bubble', 'estate', 'coupe', 'offroad', 'limousine', 'camper', 'buggy'], out = [], home = v.car, spot = { x: home.x, z: home.z, rot: home.rot };
       const Car = home.constructor, local = c => (P.x - c.x) * Math.cos(c.rot) - (P.z - c.z) * Math.sin(c.rot);
       for (const kind of kinds) {
         const c = kind === 'car' ? home : new Car(v.net, v.terrain, v.scenery.solids, 0xc8553d, kind); if (c !== home) { home.put(spot.x + 60, spot.z + 60, 0); v.borrowed.push(c); v.stage.scene.add(c.mesh); }
@@ -80,6 +80,28 @@ const parts = {
     await close();
   },
   /** One of everything on wheels, from wherever it is found. */
+  /** The city's cars come in different shapes, and what one gets into is the car one saw. */
+  async styles() {
+    const { page, close } = await open('');
+    const r = await page.evaluate(() => {
+      const v = __valley, P = v.player, T = v.traffic, all = () => [...T.cars, ...T.parked].filter(c => c.kind === 'car' && !c.role), seen = {}, rode = []; step(2);
+      for (const c of all()) seen[c.style ?? 'saloon'] = (seen[c.style ?? 'saloon'] ?? 0) + 1;
+      const drives = new Set(v.borrow.w.gardens.filter(g => g.car && g.parked !== undefined).map(g => g.parked)).size;
+      for (const style of Object.keys(seen).filter(k => k !== 'saloon')) for (const c of T.parked.filter(c => c.style === style)) {
+        const body = c.mesh.geometry; let label;
+        for (const [u, w] of [[-2.05, 0.6], [2.05, 0.6], [0, 2.9], [0, -2.9]]) { beside(c, u, w); step(0.05); if (v.ride?.key === c) { label = v.handyLabel; break; } } if (!label) continue;
+        v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
+        const w = v.atWheel; if (!w) continue;
+        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: w.mesh.geometry === body, top: w.spec.top });
+        v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60); w.mesh.removeFromParent(); v.borrowed.splice(v.borrowed.indexOf(w), 1); break;
+      }
+      return { seen, drives, rode };
+    });
+    check(Object.keys(r.seen).length >= 6, `cars on the road and in the car parks come in ${Object.keys(r.seen).length} shapes: ${Object.entries(r.seen).map(e => e.join(' ')).join(', ')}`);
+    check(r.drives >= 5, `${r.drives} different cars stand on people's drives`);
+    check(r.rode.length >= 3 && r.rode.every(q => q.kind === q.style && q.paint && q.body && /^Drive /.test(q.label)), `what one gets into is the very car that stood there: ${r.rode.map(q => q.label).join(', ')}`);
+    await close();
+  },
   async every() {
     const { page, close } = await open('');
     const r = await page.evaluate(() => {
@@ -177,6 +199,14 @@ const parts = {
       await page.evaluate(() => { __valley.stage.render = () => {}; }); return page;
     };
     const a = await enter(bs[0], 'Ada', '?world=valley&online'), b = await enter(bs[1], 'Ben', '?room=' + await a.evaluate(() => __valley.room.code));
+    // In by the passenger's side, with the friend looking on.
+    const by = await a.evaluate(() => { const v = __valley, P = v.player, c = v.car, s = Math.sin(c.rot), k = Math.cos(c.rot); P.x = c.x + k * 2.1 - s * 0.4; P.z = c.z - s * 2.1 - k * 0.4; v.settle(); return [c.x + s * 4, c.z + k * 4]; });
+    await b.evaluate(([x, z]) => { const v = __valley; v.player.x = x; v.player.z = z; v.settle(); window.over = []; window.eye = setInterval(() => { for (const m of v.room.mates.values()) if (m.boarding && m.actor.sitIn?.over) over.push(m.actor.sitIn.over); }, 8); }, by);
+    await a.waitForTimeout(700); await a.evaluate(() => __valley.useVehicle());
+    await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).catch(() => {}); await b.waitForTimeout(900);
+    const over = await b.evaluate(() => { clearInterval(eye); return { n: over.length, most: Math.max(0, ...over), at: __valley.room.cars.some(c => c.driving) }; });
+    check(over.n > 2 && over.most > 0.6 && over.at, `a friend sees somebody move across to the wheel (${over.n} looks, ${(over.most * 100).toFixed(0)}% of the way)`);
+    await a.evaluate(() => __valley.useVehicle()); await a.waitForFunction(() => !window.__valley.boarding && !window.__valley.player.carSeat, undefined, { timeout: 40_000 }).catch(() => {});
     const got = await a.evaluate(async () => { const v = __valley, P = v.player, c = v.rescue.units.map(u => u.car).find(c => v.borrow.kindOf(c) === 'ambulance'), s = Math.sin(c.rot), k = Math.cos(c.rot); P.x = c.x + s * 3; P.z = c.z + k * 3; v.settle(); await new Promise(r => setTimeout(r, 600)); v.useVehicle(); return 'ambulance'; });
     const wheel = await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).then(() => true, () => false);
     await b.evaluate(([x, z]) => { const v = __valley; v.player.x = x + 4; v.player.z = z + 4; v.settle(); }, await a.evaluate(() => [__valley.player.x, __valley.player.z]));

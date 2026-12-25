@@ -4,6 +4,8 @@
 
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
+import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
+import { VEHICLES } from './vehicles';
 import type { Look } from '../gfx/characters';
 import type { VehicleKind } from '../online/home-car';
 import { Builder, MAT } from '../gfx/builder';
@@ -16,6 +18,8 @@ import { overlap, solid, type Solid } from './solids';
 /** A turn from the end of one lane to the start of the next. */
 interface Turn { line: number[]; length: number; junction: Junction; from: Arm; to: Arm; bend: number }
 export interface Car {
+  /** Which shape of car a 'car' is; without one it is the saloon. */
+  style?: CarStyle;
   id: number; kind: VehicleKind | 'scooter'; color: number; mesh?: THREE.Mesh;
   edge: Edge; dir: 1 | -1; s: number; turn?: Turn; t: number; next: Turn;
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
@@ -129,6 +133,7 @@ export class Traffic {
       if (this.cars.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 11)) continue;
       this.newGoal(car); car.next = this.choose(car);
       this.place(car);
+      if (kind === 'car') this.restyle(car);
       this.cars.push(car);
     }
     this.regulars = this.cars.length;
@@ -414,6 +419,9 @@ export class Traffic {
     const j = this.mouth(e, dir, s);
     if (j) this.hold.set(j, [...this.hold.get(j) ?? [], { car, turn: car.next }]);
   }
+  /** Give a car the next of the city's shapes, with room round it to match. */
+  private shapes = 0;
+  restyle(car: Car) { car.style = styleAt(this.shapes++); car.length = car.style ? Math.max(1.86, VEHICLES[car.style].hd) : 1.86; car.box = solid(car.x, car.z, 0.95, car.length, car.rot); return car; }
   private made = 1000;
   make(kind: Car['kind'], color: number, edge: Edge, dir: 1 | -1, s: number, length: number): Car {
     const p = this.net.frame(edge, s, -dir * edge.spec.lane);
@@ -896,7 +904,7 @@ export class Traffic {
 
   private wear(car: Car) {
     if (car.mesh) return;
-    const mesh = car.mesh = fleetMesh(car.kind as VehicleKind, car.color), lamps = mesh.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind);
+    const mesh = car.mesh = car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
     mesh.rotation.order = 'YXZ'; mesh.add(lamps);
   }
 

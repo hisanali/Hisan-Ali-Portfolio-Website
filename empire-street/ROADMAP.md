@@ -515,3 +515,5 @@ to the business theme. There will be no forced ads and no paywalled progression.
   after the other. If the driver's side is blocked on the way out, it goes the other way about. Friends see it too
 - A Run button on touch screens, in the city and on Maple Street. Tap it to run, tap again to stroll; it also
   swims faster, and steps aside at the wheel, on a bicycle and on a seat
+- Seven new shapes of car, on the road, in the car parks, on people's drives and at the shops: bubble car, estate,
+  sports car, 4×4, limousine, camper and beach buggy. Each has its own size, speed, doors and lamps

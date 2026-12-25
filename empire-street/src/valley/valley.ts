@@ -41,7 +41,7 @@ import { Borrow, NAMES, type Ride } from './borrow';
 import type { ParkedBike } from './racks';
 import type { Car } from './traffic';
 import { PlayerCar } from './driving';
-import { PACES, paceOf } from './vehicles';
+import { PACES, paceOf, type DriveKind } from './vehicles';
 import { FAR, Traffic, type Obstacle } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, metres, minutes, type Choice, type Marker } from './map';
@@ -67,7 +67,7 @@ const KEY = 'empire-valley-test';
 interface Parked { x: number; z: number; rot: number }
 interface Save { v: 1; x: number; z: number; rot: number; clock: number; bike: boolean; view: CameraView; zoom: number; car?: Parked; fleet?: Parked[]; goal?: { x: number; z: number; name: string } }
 /** The house cars: teal, and an old ochre. */
-const HOUSE_PAINT = [0x297780, 0xc89049];
+const HOUSE_CARS: { paint: number; kind: DriveKind }[] = [{ paint: 0x297780, kind: 'coupe' }, { paint: 0xc89049, kind: 'offroad' }];
 const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 /** A picture for what can be picked up at a counter. */
 const FACES: Partial<Record<ItemKind, string>> = { burger: '🍔', coffee: '☕', beans: '🫘', croissant: '🥐', dough: '🥟', pizza: '🍕', bread: '🍞', donut: '🍩', produce: '🥬', fruit: '🍎', milk: '🥛', snack: '🍟', icecream: '🍦', shake: '🥤', popcorn: '🍿', soda: '🥤', smoothie: '🧃', water: '💧', noodles: '🍜', boba: '🧋', chocolate: '🍫', soap: '🧼', tee: '👕', jeans: '👖', sneakers: '👟', phone: '📱', laptop: '💻', ticket: '🎟️', towel: '🏖️', chair: '🪑', sidetable: '🪵', sofa: '🛋️', keycard: '🔑', tray: '🍽️', bottle: '🍾', robot: '🤖', parcel: '📦', handbag: '👜', perfume: '🌸', token: '🪙', suitcase: '🧳', souvenir: '🎁', boardingpass: '✈️' };
@@ -411,8 +411,8 @@ export class Valley {
   /** The two house cars come with the garage. Each is one the player can drive, and stays where it is left. */
   private stock() {
     if (!this.shops.home.has('car') || this.fleet.length > 1 || this.shops.guest) return;
-    HOUSE_PAINT.forEach((paint, i) => {
-      const c = new PlayerCar(this.net, this.terrain, this.scenery.solids, paint), at = this.save.fleet?.[i] ?? this.shops.home.bay(i);
+    HOUSE_CARS.forEach(({ paint, kind }, i) => {
+      const c = new PlayerCar(this.net, this.terrain, this.scenery.solids, paint, kind), at = this.save.fleet?.[i] ?? this.shops.home.bay(i);
       c.put(at.x, at.z, at.rot); this.fleet.push(c); this.stage.scene.add(c.mesh);
     });
   }

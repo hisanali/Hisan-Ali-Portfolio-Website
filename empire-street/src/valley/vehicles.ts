@@ -3,9 +3,10 @@
 
 import type { VehicleKind } from '../online/home-car';
 import { cabin } from '../gfx/car-seats';
+import { CAR_STYLES, type CarStyle } from '../gfx/car-styles';
 
-export type DriveKind = VehicleKind | 'scooter' | 'engine' | 'ambulance' | 'patrol' | 'saloon' | 'flatbed';
-export const DRIVE_KINDS: DriveKind[] = ['car', 'taxi', 'pickup', 'van', 'truck', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon', 'flatbed'];
+export type DriveKind = VehicleKind | 'scooter' | 'engine' | 'ambulance' | 'patrol' | 'saloon' | 'flatbed' | CarStyle;
+export const DRIVE_KINDS: DriveKind[] = ['car', 'taxi', 'pickup', 'van', 'truck', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon', 'flatbed', ...CAR_STYLES];
 
 export interface VehicleSpec {
   /** Half width, half length, and how far the axles are from the middle. */
@@ -48,6 +49,13 @@ export const VEHICLES: Record<DriveKind, VehicleSpec> = {
   ambulance: { hw: 0.98, hd: 2.35, axle: 1.45, top: 20, back: 6, pull: 7.5, turn: 1.75, name: 'ambulance', seat: { x: -0.38, y: 0, z: 0.82 }, open: false, door: { side: -1, x: 0.74, skin: 0.06, z0: 0.62, z1: 1.56, y0: 0.8, y1: 1.69, belt: 1.2, tall: true, cab: { y0: 0.62, y1: 1.655, z0: 0.4, z1: 1.48, seat: 0.76 } } },
   patrol: { ...SALOON, top: 22, pull: 9.5, name: 'patrol car' },
   saloon: SALOON,
+  bubble: { hw: 0.84, hd: 1.55, axle: 0.95, top: 18.5, back: 6.5, pull: 9.5, turn: 2.35, name: 'bubble car', seat: { x: -0.31, y: 0, z: -0.04 }, open: false, door: { side: -1, x: 0.56, skin: 0.03, z0: -0.42, z1: 0.52, y0: 0.38, y1: 1.33, belt: 0.88, tall: true, cab: { y0: 0.34, y1: 0.9, z0: -0.8, z1: 0.78, seat: 0.46, roof: { y: 1.33, x: 0.5, z0: -0.72, z1: 0.3 } } } },
+  estate: { hw: 0.92, hd: 1.95, axle: 1.19, top: 20, back: 6.5, pull: 8, turn: 1.95, name: 'estate', seat: { x: -0.35, y: 0, z: -0.02 }, open: false, door: { side: -1, x: 0.6, skin: 0.035, z0: -0.35, z1: 0.54, y0: 0.4, y1: 1.38, belt: 0.9, tall: true, cab: { y0: 0.36, y1: 0.9, z0: -0.82, z1: 0.84, seat: 0.48, roof: { y: 1.38, x: 0.58, z0: -0.8, z1: 0.32 } } } },
+  coupe: { hw: 0.94, hd: 1.95, axle: 1.21, top: 25, back: 7, pull: 12, turn: 2.15, name: 'sports car', seat: { x: -0.34, y: 0, z: -0.16 }, open: false, door: { side: -1, x: 0.6, skin: 0.03, z0: -0.4, z1: 0.55, y0: 0.32, y1: 1.15, belt: 0.8, tall: true, cab: { y0: 0.26, y1: 0.8, z0: -0.76, z1: 0.68, seat: 0.36, roof: { y: 1.16, x: 0.48, z0: -0.58, z1: 0.0 } } } },
+  offroad: { hw: 0.96, hd: 1.88, axle: 1.1, top: 19, back: 7, pull: 9, turn: 1.95, name: '4×4', seat: { x: -0.4, y: 0, z: -0.04 }, open: false, door: { side: -1, x: 0.64, skin: 0.09, z0: -0.4, z1: 0.5, y0: 0.6, y1: 1.66, belt: 1.12, tall: true, cab: { y0: 0.56, y1: 1.12, z0: -0.82, z1: 0.62, seat: 0.7, roof: { y: 1.66, x: 0.7, z0: -0.8, z1: 0.4 } } } },
+  limousine: { hw: 0.94, hd: 2, axle: 1.32, top: 18, back: 5.5, pull: 6.5, turn: 1.75, name: 'limousine', seat: { x: -0.28, y: 0, z: -0.04 }, open: false, door: { side: -1, x: 0.5, skin: 0.29, z0: -0.4, z1: 0.46, y0: 0.5, y1: 1.58, belt: 1.09, tall: true, cab: { y0: 0.46, y1: 1.09, z0: -0.8, z1: 0.52, seat: 0.62, roof: { y: 1.58, x: 0.5, z0: -0.8, z1: 0.42 } } } },
+  camper: { hw: 0.94, hd: 1.99, axle: 1.2, top: 16.5, back: 5.5, pull: 6, turn: 1.8, name: 'camper', seat: { x: -0.38, y: 0, z: 0.86 }, open: false, door: { side: -1, x: 0.68, skin: 0.02, z0: 0.64, z1: 1.5, y0: 0.8, y1: 1.67, belt: 1.1, tall: true, cab: { y0: 0.66, y1: 1.1, z0: 0.3, z1: 1.74, seat: 0.74, roof: { y: 1.66, x: 0.68, z0: 0.3, z1: 1.44 } } } },
+  buggy: { hw: 0.93, hd: 1.74, axle: 1.13, top: 21, back: 7, pull: 11, turn: 2.4, name: 'beach buggy', seat, open: true, door: { side: -1, x: 0.67, skin: 0.11, z0: -0.37, z1: 0.5, y0: 0.4, y1: 0.8, belt: 0.78, cab: { y0: 0.35, y1: 0.8, z0: -0.4, z1: 0.6, seat: 0.6 } } },
 } as Record<DriveKind, VehicleSpec>;
 VEHICLES.flatbed = { ...VEHICLES.truck };
 

@@ -21,7 +21,8 @@ import { randomLook, type CharacterRenderer, type Look } from '../gfx/characters
 import { Actor } from '../world/actors';
 import type { ItemPool } from '../gfx/items';
 
-export const NAMES: Record<DriveKind, string> = { car: 'car', saloon: 'car', taxi: 'taxi', pickup: 'pickup', van: 'van', truck: 'lorry', bus: 'bus', scooter: 'scooter', engine: 'fire engine', ambulance: 'ambulance', patrol: 'patrol car', flatbed: 'lorry' };
+export const NAMES: Record<DriveKind, string> = { car: 'car', saloon: 'car', taxi: 'taxi', pickup: 'pickup', van: 'van', truck: 'lorry', bus: 'bus', scooter: 'scooter', engine: 'fire engine', ambulance: 'ambulance', patrol: 'patrol car', flatbed: 'lorry',
+  bubble: 'bubble car', estate: 'estate car', coupe: 'sports car', offroad: '4×4', limousine: 'limousine', camper: 'camper', buggy: 'buggy' };
 export interface Ride {
   key: object; kind: DriveKind; paint: number; x: number; y: number; z: number; rot: number; v: number;
   /** The very vehicle, when it may have something aboard. */
@@ -48,7 +49,7 @@ export class Borrow {
   private kindOf(c: Car): DriveKind {
     if (c.role === 'rescue') { const u = this.w.rescue.units.find(u => u.car === c); if (u) return u.kind === 'truck' ? 'engine' : u.kind === 'van' ? 'ambulance' : 'patrol'; }
     const v = c.mesh?.userData.vehicle as { kind: string; pickup?: boolean; flat?: boolean } | undefined;
-    return v ? v.flat ? 'flatbed' : v.pickup ? 'pickup' : v.kind === 'car' ? 'saloon' : v.kind as DriveKind : c.kind as DriveKind;
+    return c.style ?? (v ? v.flat ? 'flatbed' : v.pickup ? 'pickup' : v.kind === 'car' ? 'saloon' : v.kind as DriveKind : c.kind as DriveKind);
   }
   private look(key: object, own?: Look) { if (own) return own; let l = this.drivers.get(key); if (!l) this.drivers.set(key, l = { ...randomLook(), bag: 0 } as Look); return l; }
 
@@ -76,10 +77,10 @@ export class Borrow {
     for (const g of w.gardens) if (g.car && g.parked !== undefined) {
       const o = g.car; if (Math.hypot(o.x - p.x, o.z - p.z) > 6) continue;
       const rot = g.facing!, d = gap({ x: o.x, z: o.z, rot }, 0.95, 2.05), y = w.ground(o.x, o.z); if (d > REACH || Math.abs(y - p.y) > 1.6) continue;
-      offer(d, () => ({ key: g, kind: 'saloon', paint: CAR_PAINTS[g.parked!], x: o.x, y, z: o.z, rot, v: 0, take: () => { w.flock.remove('parked' + g.parked, o.x, o.z); w.solids.remove(o); g.car = undefined; } }));
+      offer(d, () => ({ key: g, kind: CAR_PAINTS[g.parked!].style ?? 'saloon', paint: CAR_PAINTS[g.parked!].paint, x: o.x, y, z: o.z, rot, v: 0, take: () => { w.flock.remove('parked' + g.parked, o.x, o.z); w.solids.remove(o); g.car = undefined; } }));
     }
     for (const q of w.shops.borrowable(p.x, p.z, 9)) {
-      const kind: DriveKind = q.pickup ? 'pickup' : q.kind === 'car' ? 'saloon' : q.kind as DriveKind, { hw, hd } = VEHICLES[kind], d = gap(q, hw, hd); if (d > REACH || q.v > 1.2) continue;
+      const kind: DriveKind = q.pickup ? 'pickup' : q.kind === 'car' ? q.style ?? 'saloon' : q.kind as DriveKind, { hw, hd } = VEHICLES[kind], d = gap(q, hw, hd); if (d > REACH || q.v > 1.2) continue;
       offer(d, () => ({ key: q.mesh, kind, paint: q.color, x: q.x, y: w.ground(q.x, q.z), z: q.z, rot: q.rot, v: 0, driver: this.look(q.mesh, q.rider), take: q.take }));
     }
     const l = w.port.borrowable(); if (l) { const { hw, hd } = VEHICLES.flatbed, d = gap(l, hw, hd); if (d < REACH) offer(d, () => ({ key: l.mesh, kind: 'flatbed', paint: l.color, body: l.mesh, x: l.x, y: w.ground(l.x, l.z), z: l.z, rot: l.rot, v: 0, driver: this.look(l.mesh), take: l.take })); }

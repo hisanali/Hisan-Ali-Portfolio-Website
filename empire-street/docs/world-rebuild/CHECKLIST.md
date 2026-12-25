@@ -477,9 +477,10 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.
 
-## Version 0.48: either door, and Run on a phone
+## Version 0.48: either door, Run on a phone, and different cars
 
 | Check | Result |
 |---|---|
-| `drivetest sides`: seven kinds of vehicle, in and out by both doors | in by the side one stands on, across only with the door shut, no move over 0.06 m a frame |
+| `drivetest styles`: the shapes of car about the city | seven shapes on the road and in the car parks, more on drives; the car one gets into is the very one that stood there |
+| `drivetest sides`: fourteen kinds of vehicle, in and out by both doors | in by the side one stands on, across only with the door shut, no move over 0.06 m a frame |
 | `drivetest run`: real touches, phone sideways and upright | 4.8 m/s against 1.3 at the same push of the stick; stops with the thumb; covers no other button |
