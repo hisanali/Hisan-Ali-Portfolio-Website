@@ -30,6 +30,13 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
 
+## Version 0.47: it always opens
+
+- [x] The failure on an iPhone reproduced in WebKit with one file cut off, and gone after the change: `test:lost`
+      in Chromium, and the same four cases by hand in WebKitGTK (not on a real iPhone)
+- [x] Car speed in both settings sheets, no speed buttons while driving
+- [x] Cookie notice clear of the stick on a sideways phone; the car stays in view against a wall
+
 ## Version 0.46: a quicker, kinder start
 
 - **Why it was slow:** everything downloads in about a second. The rest was the device building the whole city in one go, with the page frozen, and then preparing its materials during the first frame.

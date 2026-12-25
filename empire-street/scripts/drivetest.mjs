@@ -120,7 +120,9 @@ const parts = {
         const v = __valley, P = v.player, e = v.net.edge('market-d'), f = v.net.frame(e, 12, e.spec.lane), c = v.car; c.put(f.x, f.z, Math.atan2(f.tx, f.tz)); c.driving = true; c.seat(P); step(1); for (let i = 0; i < 6; i++) v.draw(1 / 30, 33);
         document.querySelector('.goal-text')?.append(' down the long street'); const list = ['.vl-place', '.vl-mini', '.goal', '.vl-corner', '.vl-stick', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed'].flatMap(q => [...document.querySelectorAll(q)].map(e => [q, e.getBoundingClientRect()])).filter(([, r]) => r.width), bad = [];
         list.forEach(([q, a], i) => { if (a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) bad.push(q + ' leaves the screen'); list.slice(i + 1).forEach(([r, b]) => { const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 1 && y > 1) bad.push(`${q} on ${r} ${x.toFixed()}x${y.toFixed()}`); }); });
-        if (document.querySelector('.reverse-drive')) bad.push('a reverse button'); const s = document.querySelectorAll('.vl-speed button'), save = () => v.shops.save.settings.vehicleSpeed, a = save(); s[0].click(); const b = save(); for (let i = 0; i < 20; i++) v.draw(1 / 30, 33); s[1].click(); if (!(b < a && save() === a)) bad.push(`speed control ${a} ${b} ${save()}`); return bad;
+        if (document.querySelector('.reverse-drive')) bad.push('a reverse button'); if (document.querySelector('.vl-speed button')) bad.push('speed buttons');
+        // The top speed is chosen in the settings, and the car keeps to it.
+        const save = () => v.shops.save.settings.vehicleSpeed, was = save(); v.shops.setTravelSpeed('vehicleSpeed', 60); v.advance(1 / 30); const slow = v.car.pace; v.shops.setTravelSpeed('vehicleSpeed', 100); v.advance(1 / 30); if (!(slow < v.car.pace)) bad.push(`speed setting ${slow} ${v.car.pace}`); v.shops.setTravelSpeed('vehicleSpeed', was); return bad;
       });
       check(!bad.length, `${name}: brake, horn, speed and Get out each have their own place${bad.length ? ': ' + bad.join(', ') : ''}`); await close();
     }
