@@ -11,7 +11,7 @@ const ease = (t: number, a: number, b: number) => THREE.MathUtils.smoothstep(t, 
 /** When each thing happens, in seconds from taking the handle. */
 const T = { latch: 0.32, open: 1, in: 0.72, stood: 1.25, sat: 1.86, pull: 1.72, shut: 2.36, all: 2.5 }, HOP = 0.62;
 
-export interface BoardingSounds { doorOpen(): void; doorShut(heavy: boolean): void; ignition(): void; step(): void }
+export interface BoardingSounds { doorOpen(): void; doorShut(heavy: boolean): void; ignition(): void }
 
 export class Boarding {
   /** The tests' short cut: straight into the seat. */
@@ -19,6 +19,7 @@ export class Boarding {
   private path: { x: number; z: number }[] = []; private walked = 0; private pace = 2.7;
   private t: number; private rung = false; private v = new THREE.Vector3(); private from = 0; done = false;
   private end: { x: number; z: number };
+  /** Seconds to let somebody else out of the way first. */ hold = 0;
 
   /**
    * @param side the door used, +1 the left of the car as it faces
@@ -58,6 +59,7 @@ export class Boarding {
   step(dt: number) {
     const { who, car } = this;
     if (this.done) return false;
+    if (this.hold > 0 && this.path.length) { this.hold -= dt; who.animate(dt, 0, 1); return true; }
     if (this.path.length) {
       let left = this.pace * dt;
       while (left > 0 && this.path.length) {

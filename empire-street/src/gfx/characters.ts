@@ -806,14 +806,14 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const kit=!!look.kit;
     const freeHands=!sitting&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
     const wild=!!look.woodland;
     const dressed=wild&&!pose.lying&&!pose.water&&!pose.carSeat;
-    const rise=gait?gait.height-HIP:sitting||pose.water||pose.lying||pose.groundSit?0:kit?.21:wild?.133:.075;
+    const rise=gait?gait.height-HIP:sitting||pose.water||pose.lying||pose.groundSit?0:(kit?.21:wild?.133:.075)*(1-(pose.sitIn?.k??0));
     const roll=gait?(pose.turnLean??0)+gait.sway*.74-.098*still:0;
     xform(body,root,gait?.sway??0,HIP+rise,0,lean,twist,roll);
     const cut = look.attire;

@@ -36,6 +36,7 @@ import { inWorks, lorryway } from './wharf';
 import { uplandKinds, uplands, type Uplands } from './uplands';
 import { deckAt, pondAt, rosesAt, sandAt } from './parkland';
 import { gardenKinds } from './garden-kit';
+import { Racks } from './racks';
 import { gardens, type Garden, type Homestead } from './gardens';
 
 type Style = NonNullable<House['style']>;
@@ -164,7 +165,7 @@ function lamp(tall: boolean) {
 function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
 const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
+export interface Scenery { flock: Flock; bikes: Racks; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
 
 /** Everything that stands on the land. It is raised a piece at a time, so that the page stays alive meanwhile. */
 export function* raiseScenery(net: Network, terrain: Terrain, small = false): Generator<void, Scenery> {
@@ -220,7 +221,8 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
   const order: Record<string, number[]> = {};
   for (const [i, h] of HOUSES.entries()) (order[h.style] ??= []).push(i);
   const recent: number[] = [], built: Lot[] = [], clutter = new Clutter(), signs = new Signs(), places: Place[] = [], homes: Homestead[] = [];
-  const town: Town = { net, terrain, solids, lots, flock, night, clutter, signs, places, rand: shuffle('corners'), clear };
+  const bikes = new Racks(flock);
+  const town: Town = { net, terrain, solids, lots, flock, night, clutter, signs, places, bikes, rand: shuffle('corners'), clear };
   const raise = (i: number, o: Solid, x: number, y: number, z: number, ry: number, rand: () => number) => {
     const h = HOUSES[i], warm = 0.93 + rand() * 0.12;
     solids.add(o); lots.push(o); houses++; built.push({ o, y, ry, h, kind: i });
@@ -459,5 +461,5 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
   yield; flock.finish();
-  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, kerbs: curb };
+  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, bikes, kerbs: curb };
 }

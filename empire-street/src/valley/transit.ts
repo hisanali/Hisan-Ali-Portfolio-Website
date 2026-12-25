@@ -16,6 +16,7 @@ import { placer } from './placer';
 import { BUS_LINES, BUS_STOPS, TAXI_RANKS, type KerbPlan } from './plan';
 import { DOOR, SEATS, TOP, flag, openBus, rank, shelter } from './transit-kit';
 import { solid, type Solid } from './solids';
+import { VEHICLES } from './vehicles';
 import type { Town } from './town';
 import type { Car, Goal, Halt, Traffic } from './traffic';
 
@@ -309,6 +310,19 @@ export class Transit {
   private leg(line: number, i: number) {
     const id = `${line} ${i}`; let m = this.legs.get(id); if (m !== undefined) return m;
     const { stops } = BUS_LINES[line], a = this.spots.get(stops[i])!, b = this.spots.get(stops[(i + 1) % stops.length])!; m = this.traffic.between(a.edge, a.dir, a.s, this.goal(b)); this.legs.set(id, m); return m;
+  }
+  /** The player has driven off in it: whoever was getting on or off is done with it for now. */
+  lent(c: Car) {
+    const b = this.buses.find(o => o.car === c), t = this.taxis.find(o => o.car === c);
+    // Everybody aboard gets off here, by the door, and carries on along the pavement.
+    const { door, hw } = VEHICLES[b ? 'bus' : 'taxi'], z = b ? (door!.z0 + door!.z1) / 2 : -0.6, sn = Math.sin(c.rot), cs = Math.cos(c.rot), at = (u: number) => ({ x: c.x + cs * u + sn * z, z: c.z - sn * u + cs * z });
+    const { edge, s } = this.net.nearest(c.x, c.z, true), f = this.net.frame(edge, s), side: 1 | -1 = (c.x - f.x) * -f.tz + (c.z - f.z) * f.tx > 0 ? 1 : -1;
+    [...b?.riders ?? [], t?.fare].filter(r => !!r).forEach((look, i) => {
+      const dir: 1 | -1 = i % 2 ? 1 : -1, path = [at(hw + 0.1), at(hw + 1), ...pavement(this.net, edge, side, s + dir * 3.4, dir, WALK)];
+      this.loose.push({ look: look!, path, run: 0, end: long(path), slot: -1, state: 'leave', pause: 1.3 + 0.85 * i });
+    });
+    if (b) { b.open = 0; b.at = undefined; b.riders.fill(undefined); } if (t) { t.stood = 0; t.fare = undefined; } c.halted = false;
+    for (const q of this.crowds) q.people = q.people.filter(w => w.state !== 'board');
   }
   /** Something that has been held up far too long, with nobody looking, is put back on the road a little farther on. */
   private unstick(c: Car) {

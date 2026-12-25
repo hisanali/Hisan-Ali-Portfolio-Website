@@ -60,7 +60,7 @@ export class ValleyHud extends HudCore<Shops> {
   }
   protected rides() {
     const v = this.valley, p = this.game.player, tab = (id: string, name: string, on: boolean) => `<button class="tab ${on ? 'on' : ''}" data-act="transport" data-id="${id}" aria-pressed="${on}">${name}</button>`;
-    const far = Math.hypot(v.car.x - p.x, v.car.z - p.z);
+    const far = Math.hypot(v.ownCar.x - p.x, v.ownCar.z - p.z);
     return `<div class="section">Travel mode</div><div class="tabs views">${tab('walk', 'Walk', !p.bikeSelected && !p.carSeat)}${tab('bicycle', 'Bicycle', p.bikeSelected)}</div>
       <div class="section">Your car</div>
       <div class="row"><div class="row-main"><div class="row-title">${p.carSeat ? 'You are driving' : v.nearCar ? 'Parked beside you' : `Parked ${Math.round(far / 5) * 5} m away`}</div>

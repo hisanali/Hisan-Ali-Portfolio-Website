@@ -25,6 +25,8 @@ import { SESSION_MOVED, SESSION_TIMEOUT_MS } from '../online/session';
 import type { CashPickup, Member, PlayerState, Position, Room, SceneCharacter, StreetScene, ValleyState } from '../online/types';
 import { angleLerp, type Player } from '../world/actors';
 import { available, Together } from '../world/together';
+import { Boarding } from './boarding';
+import { DRIVE_KINDS, type DriveKind } from './vehicles';
 import { PlayerCar } from './driving';
 import type { Friend } from './friends';
 import type { Lot } from './lots';
@@ -44,6 +46,7 @@ const point = new THREE.Vector3();
 export interface Mate {
   info: Member; actor: Player; friend?: Friend; cars: PlayerCar[]; target: Position; left: number; pace: number;
   tag: HTMLElement; bubble: HTMLElement; said: HTMLElement; hush?: number; /** When the last pose came. */ aimed?: number; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
+  /** Getting in or out of one of their cars. */ boarding?: Boarding;
 }
 interface Pass { from: number; to: number }
 
@@ -219,8 +222,12 @@ export class ValleyRoom implements Room {
     m.info.valley = s;
     while (m.cars.length > given.length) m.cars.pop()!.mesh.removeFromParent();
     given.forEach((c, i) => {
-      let car = m.cars[i];
-      if (!car) { car = m.cars[i] = new PlayerCar(valley.net, valley.terrain, valley.scenery.solids, c.paint); valley.stage.scene.add(car.mesh); if (c.driving) car.put(m.target.x, m.target.z, m.target.rot); }
+      let car = m.cars[i]; const kind = c.kind && DRIVE_KINDS.includes(c.kind as DriveKind) ? c.kind as DriveKind : 'car';
+      if (car && (car.kind !== kind || car.paint !== c.paint)) { if (m.boarding?.car === car) m.boarding = undefined; car.mesh.removeFromParent(); car = undefined!; }
+      if (!car) { car = m.cars[i] = new PlayerCar(valley.net, valley.terrain, valley.scenery.solids, c.paint, kind); valley.stage.scene.add(car.mesh); if (c.driving) car.put(m.target.x, m.target.z, m.target.rot); }
+      // On their way in or out of it, everyone else sees the door go too.
+      if (c.door && !m.boarding && Math.hypot(a.x - c.x, a.z - c.z) < 9) { const out = car.driving; if (!out) car.put(c.x, c.z, c.rot); a.cycling = false; m.boarding = new Boarding(a, car, c.door > 0 ? 1 : -1, out, (x, z) => valley.terrain.ground(x, z)); }
+      else if (!c.door && m.boarding?.car === car) { m.boarding.finish(); m.boarding = undefined; }
       car.driving = c.driving; car.braking = false; if (!c.driving) car.put(c.x, c.z, c.rot);
     });
     a.aboard = !!s.aboard || undefined as any;
@@ -263,6 +270,7 @@ export class ValleyRoom implements Room {
     for (const m of this.others()) {
       const { actor: a, target: t } = m, far = Math.hypot(t.x - a.x, t.z - a.z), s = m.info.valley;
       if (s?.driver) continue;
+      if (m.boarding) { m.left = 0; m.boarding.step(dt); if (!m.boarding.done) continue; if (m.boarding.out) m.boarding = undefined; else { m.boarding.car.seat(a); a.animate(dt, 0, 1); continue; } }
       const k = m.left <= dt || far > 6 ? 1 : dt / m.left, x = a.x, z = a.z, rot = a.rot;
       m.left = Math.max(0, m.left - dt);
       // Nothing is sent while somebody stands still.
@@ -299,7 +307,7 @@ export class ValleyRoom implements Room {
   protected carrying(): Partial<ValleyState> { return {}; }
   protected sendState() {
     const v = this.valley, p = v.player, trip = v.trip, cm = (n: number) => Math.round(n * 1000) / 1000, up = !!p.shopExit;
-    const cars = v.fleet.map(c => c === v.atWheel ? { paint: c.paint, x: 0, y: 0, z: 0, rot: 0, driving: true } : { paint: c.paint, x: cm(c.x), y: cm(c.y), z: cm(c.z), rot: cm(c.rot), driving: false });
+    const cars = v.owned.slice(0, 4).map(c => c === v.atWheel ? { paint: c.paint, kind: c.kind === 'car' ? undefined : c.kind, x: 0, y: 0, z: 0, rot: 0, driving: true } : { paint: c.paint, kind: c.kind === 'car' ? undefined : c.kind, door: v.boarding?.car === c ? v.boarding.side : undefined, x: cm(c.x), y: cm(c.y), z: cm(c.z), rot: cm(c.rot), driving: false });
     const state: ValleyState = { ...this.carrying(), cars, aboard: trip, driver: this.riding, rest: up ? 'upstairs' : p.restSpot?.id, place: up ? p.sitting ? 'sit' : 'walk' : p.restSpot?.kind }, serial = JSON.stringify(state);
     if (serial === this.lastState || !this.connected) return;
     this.lastState = serial; this.send({ type: 'valley', state });

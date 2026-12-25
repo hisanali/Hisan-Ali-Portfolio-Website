@@ -4,8 +4,8 @@
 import type { VehicleKind } from '../online/home-car';
 import { cabin } from '../gfx/car-seats';
 
-export type DriveKind = VehicleKind | 'scooter' | 'engine' | 'ambulance' | 'patrol' | 'saloon';
-export const DRIVE_KINDS: DriveKind[] = ['car', 'taxi', 'pickup', 'van', 'truck', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon'];
+export type DriveKind = VehicleKind | 'scooter' | 'engine' | 'ambulance' | 'patrol' | 'saloon' | 'flatbed';
+export const DRIVE_KINDS: DriveKind[] = ['car', 'taxi', 'pickup', 'van', 'truck', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon', 'flatbed'];
 
 export interface VehicleSpec {
   /** Half width, half length, and how far the axles are from the middle. */
@@ -48,7 +48,8 @@ export const VEHICLES: Record<DriveKind, VehicleSpec> = {
   ambulance: { hw: 0.98, hd: 2.35, axle: 1.45, top: 20, back: 6, pull: 7.5, turn: 1.75, name: 'ambulance', seat: { x: -0.38, y: 0, z: 1.1 }, open: false, door: { side: -1, x: 0.74, skin: 0.06, z0: 0.62, z1: 1.56, y0: 0.5, y1: 1.98, belt: 1.2, tall: true, cab: { y0: 0.46, y1: 2, z0: 0.5, z1: 1.9, seat: 0.78 } } },
   patrol: { ...SALOON, top: 22, pull: 9.5, name: 'patrol car' },
   saloon: SALOON,
-};
+} as Record<DriveKind, VehicleSpec>;
+VEHICLES.flatbed = { ...VEHICLES.truck };
 
 /** Settings 60, 80 and 100: an easy cruise, a brisk drive, and everything it has. */
 export const PACES = [60, 80, 100] as const;

@@ -21,7 +21,7 @@ type P = { x: number; z: number };
 interface Call { edge: Edge; dir: 1 | -1; s: number; text: string; caller: Look; there: boolean; done: number; ry: number; at: P; door: P }
 interface Unit {
   bay: number; kind: 'truck' | 'van' | 'car'; name: string; car: Car; lamps: Beacons; crew: Look[]; shut: number;
-  state: 'home' | 'turnout' | 'merge' | 'pull' | 'going' | 'busy' | 'back' | 'in' | 'reverse';
+  state: 'home' | 'turnout' | 'merge' | 'pull' | 'going' | 'busy' | 'back' | 'in' | 'reverse' | 'lent';
   track?: Track; s: number; v: number; stop: number; stuck: number; off: P; rest: number; call?: Call; out: number;
 }
 const CALLS: Record<Unit['kind'], string[]> = {
@@ -134,12 +134,18 @@ export class Rescue {
       } };
     this.traffic.steer(car, { key: car.errand.key, edge: plot.edge!, dir: plot.dir, gate: car.errand.gate });
   }
+  /** The player has taken it out of the yard. Another stands in its bay once nobody is looking. */
+  lend(car: Car) {
+    const u = this.units.find(u => u.car === car); if (!u) return;
+    this.merge.release(car.mesh!); this.traffic.unpark(car); car.mesh!.removeFromParent(); car.siren = false; u.state = 'lent'; u.rest = 40; u.call = u.track = undefined;
+  }
   private dark = false;
   update(dt: number, time: number, night: number) {
     this.dark = night > 0.4;
     if (this.running && (this.next -= dt) < 0) this.next = this.units.filter(u => u.state !== 'home').length < 2 && this.units.some(u => u.state === 'home' && u.rest <= 0) && this.send() ? 70 + this.rng() * 90 : 6;
     for (const u of this.units) {
       const { car } = u, { plot } = this;
+      if (u.state === 'lent') { const p = plot.place.toWorld({ x: plot.bays[u.bay], z: plot.deep }); if ((u.rest -= dt) < 0 && this.traffic.hidden(p.x, p.z) && !this.others(p.x, p.z, 4).length) this.settle(u); continue; }
       if (u.state === 'home') u.rest -= dt;
       else if (u.state === 'turnout') { car.blink = 0; if (this.follow(u, dt, 2.6)) { u.state = 'merge'; car.v = 0; } }
       else if (u.state === 'merge') {

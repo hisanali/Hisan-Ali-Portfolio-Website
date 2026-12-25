@@ -138,6 +138,8 @@ export class AudioSystem {
   bump(hard: number) { this.tone(95, .13, 'sine', .22 + .3 * hard, 0, 52); this.hiss(.1, .1 + .22 * hard, 420); if (hard > .35) this.hiss(.16, .1 * hard, 1700, .02); }
   /** A bicycle bell: two quick strikes. */
   bell() { for (const t of [0, .16]) { this.tone(2093, .3, 'sine', .11, t); this.tone(3140, .2, 'sine', .05, t); } }
+  /** Two fingers to the lips, for a passing driver. */
+  whistle() { this.tone(1500, .13, 'sine', .07, 0, 2300); this.tone(1700, .24, 'sine', .08, .19, 2500); }
   /** Item picked up or put down; pitch climbs with the stack. */
   pop(index = 0) { this.tone(430 + Math.min(index, 16) * 34, 0.07, 'sine', 0.22, 0, 640 + Math.min(index, 16) * 34); }
   drop(index = 0) { this.tone(360 + Math.min(index, 16) * 22, 0.06, 'triangle', 0.16); }

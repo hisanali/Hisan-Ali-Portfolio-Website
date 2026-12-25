@@ -178,7 +178,7 @@ export class Traffic {
   /** Hold the number of vehicles in town steady, coming and going only where nobody is looking. */
   private tend(dt: number) {
     if ((this.tended -= dt) > 0) return;
-    this.tended = 0.5;
+    this.tended = 0.5; if (this.away.length) this.comeBack();
     const extra = this.cars.filter(c => c.extra).length, regular = this.cars.length - extra - this.cars.filter(c => c.role).length, want = Math.max(this.regulars * 0.45, this.regulars - Math.max(0, extra - 4));
     // Somebody hopelessly stuck, with nobody looking, starts again from another street.
     const lost = this.cars.find(c => !c.extra && !c.role && !c.turn && !c.errand && c.waited > 45 && this.hidden(c.x, c.z));
@@ -277,6 +277,26 @@ export class Traffic {
   /** Make room before something is put on the road: the city's own cars there start again elsewhere. */
   clear(x: number, z: number, r: number) {
     for (const c of this.cars.filter(o => !o.role && !o.extra && !o.errand && Math.hypot(o.x - x, o.z - z) < r)) { this.drop(c); this.resting.push(c); }
+  }
+  /** Waved down by the player. */
+  flagged?: Car;
+  /** Taken from under everyone's eyes: it carries on with whatever it was doing from a street nobody can see. */
+  whisk(car: Car) {
+    if (this.flagged === car) this.flagged = undefined;
+    const { goal, halt } = car; this.drop(car);
+    if (car.role) this.away.push({ car, goal, halt });
+    // Whoever was expecting it hears that it is not coming after all.
+    else if (car.extra) car.errand?.ready(car); else { car.errand = undefined; this.resting.push(car); }
+  }
+  private away: { car: Car; goal?: Goal; halt?: Halt }[] = [];
+  private comeBack() {
+    const { car, goal, halt } = this.away[0], roads = this.net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16 && e.kind !== 'lane');
+    for (let i = 0; i < 8; i++) {
+      const e = roads[Math.floor(this.random() * roads.length)], dir: 1 | -1 = this.random() < 0.5 ? 1 : -1, s = e.t0 + 7 + this.random() * (e.t1 - e.t0 - 14), f = this.net.frame(e, s, -dir * e.spec.lane);
+      if (!this.hidden(f.x, f.z) || this.cars.some(o => Math.hypot(o.x - f.x, o.z - f.z) < 14)) continue;
+      this.away.shift(); car.goal = goal; car.halt = halt; car.drift = undefined; car.y = f.y;
+      this.enter(car, e, dir, s, f.x, f.z, Math.atan2(f.tx * dir, f.tz * dir), 4); if (car.mesh) this.wearing(car); return;
+    }
   }
   newGoal(car: Car) {
     car.goal = undefined;
@@ -399,7 +419,7 @@ export class Traffic {
   }
   drop(car: Car) {
     car.mesh?.removeFromParent();
-    this.cars.splice(this.cars.indexOf(car), 1);
+    const at = this.cars.indexOf(car); if (at < 0) return; this.cars.splice(at, 1);
     for (const list of this.hold.values()) { const i = list.findIndex(h => h.car === car); if (i >= 0) list.splice(i, 1); }
   }
   /** Cars off the road, in a car park: drawn, and minded by everyone, but driven by the car park. */
@@ -407,7 +427,7 @@ export class Traffic {
   park(car: Car) { this.parked.push(car); this.wear(car); this.group.add(car.mesh!); }
   /** Draw a vehicle that brought its own body along, lamps and all. */
   wearing(car: Car) { const m = car.mesh!; if (!m.userData.lamps) { m.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind); m.add(m.userData.lamps as THREE.Group); } this.group.add(m); }
-  unpark(car: Car) { this.parked.splice(this.parked.indexOf(car), 1); }
+  unpark(car: Car) { const i = this.parked.indexOf(car); if (i >= 0) this.parked.splice(i, 1); }
   /** Stand a parked or parking car somewhere. */
   pose(car: Car, x: number, z: number, rot: number, dt: number) {
     car.x = x; car.z = z; car.rot = rot; const o = car.box; o.x = x; o.z = z; o.c = Math.cos(rot); o.s = Math.sin(rot); this.stand(car, dt);
@@ -569,7 +589,7 @@ export class Traffic {
       if (car.turn && !car.siren) for (const o of this.cars) if (o !== car && o.turn && o.turn !== car.turn && o.turn.from === car.turn.from && o.t > car.t && Math.hypot(o.x - car.x, o.z - car.z) < 5.4) stopFor(o.t - car.t - o.length - car.length - 0.7);
       // Follow the car in front, wait for people, and never drive into something parked in the lane.
       const see = Math.min(17, 5 + car.v * 1.7);
-      const kept: Solid[] = [];
+      const kept: Solid[] = []; if (car === this.flagged) limit = 0;
       const crossing = !!car.turn || !!this.hold.get(car.next.junction)?.some(h => h.car === car);
       // Whoever already stands on the piece asked for, or all but touches it, drives on: it is the one being waited for.
       for (const c of this.claims.values()) if ((going(c) || (!c.moving && !crossing && (c.clear || (c.lane.edge === e && c.lane.dir === car.dir)))) && Math.hypot(c.path[0].x - car.x, c.path[0].z - car.z) < 40 && !c.path.some(q => overlap(q, car.box, c.moving ? 0 : 0.25))) kept.push(...c.path);

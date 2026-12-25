@@ -3271,6 +3271,15 @@ export class Site {
     }
   }
 
+  /** Whoever has called here on wheels. */
+  get callers(): readonly { mesh: THREE.Mesh; v: number; rider: Look | null }[] { return this.cars; }
+  /** The player has taken a customer's vehicle: their order goes with it. */
+  release(mesh: THREE.Mesh) {
+    const i = this.cars.findIndex(c => c.mesh === mesh); if (i < 0) return;
+    const [car] = this.cars.splice(i, 1), at = car.service.cars.indexOf(car); if (at >= 0) car.service.cars.splice(at, 1);
+    mesh.removeFromParent(); this.lot?.access?.release(mesh);
+  }
+
   // ---- player interaction -------------------------------------------------
 
   /** With nobody in charge the takings are put away and machines set right by themselves. */

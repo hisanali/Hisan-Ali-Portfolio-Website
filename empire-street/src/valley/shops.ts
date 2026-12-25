@@ -279,6 +279,16 @@ export class Shops extends Empire implements HudHost {
   }
   /** Look after another yard's vehicle as if it called here: people walk round it and the traffic minds it. */
   mind(mesh: THREE.Mesh) { this.vehicles.push(mesh); }
+  /** Customers' vehicles round a point that the player could take, with what it takes to let each go. */
+  borrowable(x: number, z: number, r: number) {
+    if (this.guest) return [];
+    const out: { mesh: THREE.Mesh; kind: string; pickup?: boolean; color: number; x: number; z: number; rot: number; v: number; rider?: Look; take(): void }[] = [];
+    for (const s of this.sites) if (Math.hypot((s.lot as Lot).x - x, (s.lot as Lot).z - z) < (s.lot as Lot).r + 40) for (const car of s.callers) {
+      const b = this.box(car.mesh); if (Math.hypot(b.x - x, b.z - z) > r) continue;
+      out.push({ mesh: car.mesh, ...car.mesh.userData.vehicle, x: b.x, z: b.z, rot: Math.atan2(b.s, b.c), v: car.v, rider: car.rider ?? undefined, take: () => { s.release(car.mesh); this.vehicles = this.vehicles.filter(m => m !== car.mesh); } });
+    }
+    return out;
+  }
   /** Shop vehicles round a point, for the traffic to mind. */
   vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r); }
 
