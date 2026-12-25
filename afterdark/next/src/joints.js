@@ -19,7 +19,7 @@ export function extras(bones, par, pos, rot) {
   return { names, par: up, pos: off, like, set, n0 };
 }
 /** the skin over a shoulder answers to chest and arm by degrees, not along a line: weights spread to their neighbours near the joint. ix: the triangles */
-export function soften(pos, si, sw, ix, spots, radius = .165, rounds = 5) {
+export function soften(pos, si, sw, ix, spots, radius = .22, rounds = 10) {
   const n = pos.length / 3, id = new Int32Array(n), key = new Map(), g = []; for (let i = 0; i < n; i++) { let d = 1; for (const c of spots) d = Math.min(d, Math.hypot(pos[i * 3] - c[0], pos[i * 3 + 1] - c[1], pos[i * 3 + 2] - c[2]) / radius); if (d >= 1.3) { id[i] = -1; continue; } const k = `${Math.round(pos[i * 3] * 2e4)},${Math.round(pos[i * 3 + 1] * 2e4)},${Math.round(pos[i * 3 + 2] * 2e4)}`; let j = key.get(k); if (j === undefined) { j = g.length; key.set(k, j); const w = {}; for (let c = 0; c < 4; c++) if (sw[i * 4 + c]) w[si[i * 4 + c]] = (w[si[i * 4 + c]] || 0) + sw[i * 4 + c]; g.push({ w, by: new Set(), k: smooth(clamp((1 - d) * 2.2, 0, 1)) }); } id[i] = j; }
   for (let i = 0; i < ix.length; i += 3) for (let c = 0; c < 3; c++) { const a = id[ix[i + c]], b = id[ix[i + (c + 1) % 3]]; if (a >= 0 && b >= 0 && a !== b) { g[a].by.add(b); g[b].by.add(a); } }
   for (let r = 0; r < rounds; r++) { const next = g.map(v => { if (!v.k || !v.by.size) return v.w; const o = {}, m = .6 * v.k; for (const b in v.w) o[b] = v.w[b] * (1 - m); for (const j of v.by) for (const b in g[j].w) o[b] = (o[b] || 0) + g[j].w[b] * m / v.by.size; return o; }); g.forEach((v, i) => { v.w = next[i]; }); }

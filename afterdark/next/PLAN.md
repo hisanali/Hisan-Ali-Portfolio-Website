@@ -210,7 +210,8 @@ Owner's report: hands, folds and joints look bad, and the shoulder breaks. All p
 - [x] The seller brings the food up, holds it out, and the player reaches over and takes it. It works at all seven stalls and at the café, mart and fuel shop tills. Gifts go straight into the bag.
 - [x] Food reaches the mouth instead of stopping below it.
 - [x] The player was drawn at the far corner of the map for one frame when an action ended. Fixed.
-- [ ] Finger joints and helper bones run only for people near the camera. Fingertips of passers-by are blocky at very close range. A fully raised arm is still a little angular at the armpit from the side.
+- [x] Raised arm: the dark crumple in the player's armpit was shade painted into the shirt pictures for a hanging arm, which opened into stripes when the arm went up. The cloth under both arms is evened out in the colour and crease pictures (`tools/armpit.py`), and the shoulder's bend is spread over more of the shirt.
+- [ ] Finger joints and helper bones run only for people near the camera. Fingertips of passers-by are blocky at very close range. A raised arm no longer shows a dark, crumpled armpit (see below), but the cloth does not yet pull into new creases as the arm lifts.
 
 Cost against the round before, software renderer: frame time within 3% on the street and in the market, at both quality levels; start-up about 4.0 s in both (three runs each). People files grew by 26 KB in total.
 
