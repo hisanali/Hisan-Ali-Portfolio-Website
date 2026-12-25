@@ -5,7 +5,7 @@
 import type * as THREE from 'three';
 import { BUSINESSES } from '../config/businesses';
 import { HOME } from '../config/home';
-import type { BusinessDef } from '../config/types';
+import type { BusinessDef, ThemeDef } from '../config/types';
 import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
 import { disposeObject } from '../gfx/builder';
@@ -18,6 +18,9 @@ import { CEILING, type Well } from './carcass';
 import { Cutaway } from './cutaway';
 import { buildExterior } from './exteriors';
 import { solid, type Solid } from './solids';
+import { nook } from './storeys';
+import { cityRoom } from './rooms/room';
+import { cityDef, roomTheme } from './rooms/style';
 
 /** How vehicles use a lot: not at all, along a loading yard in front, or round the building. */
 export type LotKind = 'walk' | 'yard' | 'drive';
@@ -146,6 +149,8 @@ export class Lot extends Plot {
     this.cutaway.dress(shell.group);
     this.build(site, shell.width);
   }
+  room(expanded: boolean, owned: boolean, theme: ThemeDef, lamp: (x: number, z: number) => [number, number, number]) { return cityRoom(this.def, expanded, owned, theme, lamp); }
+  theme(theme: ThemeDef) { return roomTheme(this.def, theme); }
   /** Put up the building round the rooms, with floors left open where the stairs come through. */
   build(site: Site, wide = site.width, wells?: Well[]) {
     if (this.outside) { this.outside.removeFromParent(); disposeObject(this.outside); }
@@ -153,6 +158,7 @@ export class Lot extends Plot {
     if (!made) return;
     this.outside = this.place.frame(); this.blinds = made.far; this.inside = site.group; this.plants = made.group.getObjectByName('roof-garden');
     for (const g of [made.group, made.far]) { g.position.x = this.def.lotX; this.outside.add(g); }
+    if (site.owned && !site.upgradeLevel('upperFloors')) { const n = nook(this.def, wide, site.depth, site.theme); n.position.x = this.def.lotX; this.outside.add(n); }
     this.cutaway!.dress(this.outside);
     site.group.parent!.add(this.outside);
     this.settle(this.far);
@@ -322,7 +328,7 @@ export class Lots {
   readonly plots: Plot[];
   private byId = new Map<string, Lot>();
   constructor(net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number, plans: LotPlan[] = LOTS) {
-    this.all = plans.map(p => new Lot(BUSINESSES.find(b => b.id === p.id)!, p, net, level, ground));
+    this.all = plans.map(p => new Lot(cityDef(BUSINESSES.find(b => b.id === p.id)!), p, net, level, ground));
     for (const l of this.all) this.byId.set(l.id, l);
     this.home = new HomePlot(HOME_PLOT, net, level, ground);
     this.parks = CAR_PARKS.map(p => new CarPark(p, net, level, ground));

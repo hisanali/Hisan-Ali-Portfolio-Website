@@ -262,7 +262,7 @@ function paintWall(ctx: CanvasRenderingContext2D, style: WallStyle, w: number, h
   }
 }
 
-function surfaceMaterial(canvas: HTMLCanvasElement) {
+export function surfaceMaterial(canvas: HTMLCanvasElement) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.minFilter = THREE.LinearMipmapLinearFilter;

@@ -83,13 +83,13 @@ const INTERIOR: Record<string, { floor: FloorStyle; wall: WallStyle; deco: ('jar
 const CAFE = new Set(['hotel', 'gym']);
 
 /** A number from a string, to pick the same style for a business every time. */
-function hash(s: string): number {
+export function hash(s: string): number {
   let h = 7;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h;
 }
 
-function ranges(total: [number, number], cuts: [number, number][]): [number, number][] {
+export function ranges(total: [number, number], cuts: [number, number][]): [number, number][] {
   const out: [number, number][] = [];
   let cur = total[0];
   for (const [a, b] of [...cuts].sort((p, q) => p[0] - q[0])) {
@@ -101,7 +101,7 @@ function ranges(total: [number, number], cuts: [number, number][]): [number, num
 }
 
 /** The open yard west of the building where cars are served: paving, lanes, fences and a roadside sign. */
-function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean, t: BusinessDef['theme'], obstacles: AABB[]) {
+export function buildForecourt(b: Builder, def: BusinessDef, D: number, owned: boolean, t: BusinessDef['theme'], obstacles: AABB[]) {
   const sh = def.shell;
   const F = sh.forecourt!;
   const lanes = sh.lanes ?? [];

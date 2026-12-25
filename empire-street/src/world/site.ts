@@ -106,6 +106,9 @@ export interface Lot {
   access?: LotAccess;
   /** Called with the building each time it is put up. */
   dress?(shell: Shell, site: Site): void;
+  /** Its own rooms, in place of the ones on the original street, and the colours of what stands in them. */
+  room?(expanded: boolean, owned: boolean, theme: ThemeDef, lamp: (x: number, z: number) => [number, number, number]): Shell;
+  theme?(theme: ThemeDef): ThemeDef;
 }
 /** A vehicle sent for by a business, which comes by road and is handed over where it turns in. */
 export interface Visit {
@@ -552,6 +555,11 @@ export class Site {
 
   /** The shop's colours with the player's chosen style applied. */
   get theme(): ThemeDef {
+    const theme = this.decor;
+    return this.lot?.theme?.(theme) ?? theme;
+  }
+  /** The colour scheme its owner has chosen. */
+  private get decor(): ThemeDef {
     const style = STYLES[this.save.style];
     return style && this.save.style > 0 ? { ...this.def.theme, ...style.theme } : this.def.theme;
   }
@@ -1034,7 +1042,7 @@ export class Site {
 
   private rebuildShell() {
     if (this.shell) disposeObject(this.shell.group);
-    this.shell = buildShell(this.def, this.expanded, this.owned, this.theme, this.lot ? (x, z) => this.lamp(x, z) : undefined);
+    this.shell = this.lot?.room?.(this.expanded, this.owned, this.decor, (x, z) => this.lamp(x, z)) ?? buildShell(this.def, this.expanded, this.owned, this.theme, this.lot ? (x, z) => this.lamp(x, z) : undefined);
     this.lot?.dress?.(this.shell, this);
     this.group.add(this.shell.group);
     this.x1 = this.x0 + this.shell.width;
