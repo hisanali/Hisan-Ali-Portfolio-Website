@@ -95,7 +95,7 @@ export function connect(code: string, profile: Profile, resume: boolean, takeove
   });
 }
 /** `ready` is waited for before the room is joined: once joined, the game has to start at once. */
-export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void | Promise<void>, map?: City, ready?: Promise<unknown>) {
+export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => void | Promise<void>, map?: City, ready?: () => Promise<unknown>, back?: () => void) {
   const invite = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
   const lastRoom = map ? 'valley-room' : 'room', last = cached(lastRoom);
   // Whoever was in this room before comes back as the same person; anybody else as they are on the start screen.
@@ -189,7 +189,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         location.assign(address(found.map === 'valley' || found.map === 'meet' ? 'valley' : undefined, code.value));
         return;
       }
-      await ready;
+      await ready?.();
       setMe(profile.name, look);
       const entry = await connect(code.value, profile, resume, takeover, map && (explore && making ? 'meet' : found.map ?? map));
       remember('profile-' + entry.code, JSON.stringify(profile));
@@ -202,6 +202,7 @@ export async function enterOnline(boot: HTMLElement, start: (entry: Entry) => vo
         throw error;
       }
     } catch (e) {
+      back?.();
       if (e instanceof PlayerConnected) {
         moveRoom = code.value;
         submit.textContent = 'Continue here';

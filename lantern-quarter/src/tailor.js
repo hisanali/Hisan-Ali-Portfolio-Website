@@ -183,7 +183,7 @@ export function fitBelt(g, size = 1) {
   const out = a => { const f = bin(a) - 0.5, i = Math.floor(f), t = f - i; return R[(i + N) % N] * (1 - t) + R[(i + 1) % N] * t; };
   for (const [k, b] of box) { if (k === B || b.y0 < 1.03 || b.y1 > 1.17 || b.x1 - b.x0 > 0.12) continue; const L = []; for (let i = 0; i < P.count; i++) if (of[i] === k) L.push(i); const front = b.x0 < 0.003 && b.x1 > -0.003, mid = (b.x0 + b.x1) / 2;
     if (front) for (const i of L) { const x = P.getX(i) * size, z = P.getZ(i), a = Math.atan2(x, bb.z1 - cz), r = out(a); P.setXYZ(i, x, cy + (P.getY(i) - cy) * size, cz + Math.sqrt(Math.max(0, r * r - x * x)) + 0.0005 + (z - (bb.z1 - 0.004)) * 0.6); }
-    else { let far = 0; for (const i of L) far = Math.max(far, Math.hypot(P.getX(i), P.getZ(i) - cz) - out(Math.atan2(P.getX(i), P.getZ(i) - cz))); for (const i of L) { const x = P.getX(i), z = P.getZ(i) - cz, r = Math.hypot(x, z), t = (Math.min(r - far, out(Math.atan2(x, z))) + 0.0022) / r; P.setXYZ(i, x * t, cy + (P.getY(i) - cy) * 0.86, cz + z * t); } } }
+    else { let far = 0; for (const i of L) far = Math.max(far, Math.hypot(P.getX(i), P.getZ(i) - cz) - out(Math.atan2(P.getX(i), P.getZ(i) - cz))); for (const i of L) { const x = P.getX(i), z = P.getZ(i) - cz, r = Math.hypot(x, z), t = (Math.min(r - far, out(Math.atan2(x, z))) + 0.0022) / r; P.setXYZ(i, x * t, cy + (P.getY(i) - cy) * 0.86, cz + z * t); g.attributes.normal.setXYZ(i, x / r, 0, z / r); } } } /* a loop is folded under and stitched: its ends show no cut edge */
   P.needsUpdate = true; return g;
 }
 /** The same scarf with a tenth of the stitches, for across the street. */

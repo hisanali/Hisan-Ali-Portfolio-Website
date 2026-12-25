@@ -1,8 +1,7 @@
 // The player's own car on the road graph. The pedals and steering match the original street; what
-// is new is that wheels stay on the carriageway and the body leans with the slope.
+// is new is that the car goes anywhere there is dry ground, slides along what it meets, and leans with the slope.
 
 import * as THREE from 'three';
-import { HOME } from '../config/home';
 import type { Input } from '../core/input';
 import type { Player } from '../world/actors';
 import { Builder } from '../gfx/builder';
@@ -11,11 +10,21 @@ import { cabin, steeringWheel as rim } from '../gfx/car-seats';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Network } from './network';
 import type { Terrain } from './terrain';
-import { overlap, solid, type Solid, type Solids } from './solids';
+import { BOUNDS } from './plan';
+import { overlap, solid, wayOut, type Solid, type Solids } from './solids';
+import type { VehicleKind } from '../online/home-car';
+import { openDoor, type OpenDoor } from '../gfx/car-doors';
+import { fleetMesh } from '../gfx/city-fleet';
+import { flatbedMesh } from '../gfx/models';
+import { ambulance, fireEngine, patrolCar } from './rescue-kit';
+import { VEHICLES, type DriveKind, type VehicleSpec } from './vehicles';
 
-export const CAR = { width: 0.92, length: 1.86, axle: 1.18, top: 10.7 };
+/** The sideways pull, in metres a second squared, that the tyres hold, and the pace left on soft ground. */
+const GRIP = 15, SOFT = 0.72;
 /** Wheels may brush the dropped edge of the kerb, no more. */
 const KERB_ROOM = 0.16;
+const CAB = 0xf2c230;
+const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'truck', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
@@ -24,17 +33,30 @@ export class PlayerCar {
   x = 0; y = 0; z = 0; rot = 0; pitch = 0; roll = 0; speed = 0;
   driving = false;
   readonly mesh: THREE.Mesh;
-  readonly box: Solid = solid(0, 0, CAR.width, CAR.length);
+  readonly spec: VehicleSpec;
+  readonly box: Solid; private probe: Solid;
+  /** Told how hard each knock was, 0 to 1. */
+  hit?: (hard: number) => void;
+  private knock = 0;
   private wheel: THREE.Mesh;
   private steering = 0;
   private reversing = false;
-  private stopped = 0;
   braking = false;
 
-  constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3]) {
-    this.mesh = carMesh(paint, true);
+  /** The door that is open just now. */
+  door?: OpenDoor; ajar = 0; doorSide: 1 | -1 = -1;
+  setDoor(side: 1 | -1, open: number) {
+    if (this.door && (open <= 0 || side !== this.doorSide)) { this.door.shut(); this.door = undefined; }
+    this.ajar = Math.max(0, open);
+    if (open <= 0 || !this.spec.door) return;
+    this.doorSide = side; this.door ??= openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : this.paint); this.door?.set(open);
+  }
+
+  constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
+    this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
+    this.mesh = kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : fleetMesh(kind as VehicleKind, paint);
     this.mesh.rotation.order = 'YXZ';
-    this.mesh.add(vehicleLamps('car'));
+    this.mesh.add(vehicleLamps(LAMPS[kind]));
     const b = new Builder();
     b.box(0.319, 0.033, 0.028, 0x252833, 0, -0.016, 0, { r: 0.009 });
     b.box(0.041, 0.155, 0.027, 0x252833, 0, -0.155, 0, { r: 0.01 });
@@ -42,7 +64,7 @@ export class PlayerCar {
     this.wheel = b.mesh();
     this.wheel.position.set(-cabin.side, rim.y, rim.z);
     this.wheel.rotation.x = rim.tilt;
-    this.mesh.add(this.wheel);
+    if (this.spec.open) this.mesh.add(this.wheel);
   }
 
   /** The player's own drive, and the car parks. */
@@ -51,11 +73,11 @@ export class PlayerCar {
   /** Does the whole car fit on the carriageway here, clear of everything solid? */
   fits(x: number, z: number, rot: number, others: Solid[]) {
     const s = Math.sin(rot), c = Math.cos(rot);
-    for (const v of [CAR.length, CAR.length / 2, 0, -CAR.length / 2, -CAR.length]) for (const u of [-CAR.width, CAR.width]) {
+    for (const v of [this.spec.hd, this.spec.hd / 2, 0, -this.spec.hd / 2, -this.spec.hd]) for (const u of [-this.spec.hw, this.spec.hw]) {
       const hit = this.net.query(x + s * v + c * u, z + c * v - s * u, true);
       if ((!hit || hit.kerb > KERB_ROOM) && !this.offRoad(x + s * v + c * u, z + c * v - s * u)) return false;
     }
-    const body = solid(x, z, CAR.width, CAR.length, rot);
+    const body = solid(x, z, this.spec.hw, this.spec.hd, rot);
     return !this.solids.hits(body) && !others.some(o => overlap(body, o));
   }
 
@@ -68,12 +90,12 @@ export class PlayerCar {
   /** Rest the four wheels on the road. */
   stand(dt: number) {
     const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.ground(this.x + s * v + c * u, this.z + c * v - s * u);
-    const a = g(-0.7, CAR.axle), b = g(0.7, CAR.axle), d = g(-0.7, -CAR.axle), e = g(0.7, -CAR.axle);
+    const a = g(-0.7, this.spec.axle), b = g(0.7, this.spec.axle), d = g(-0.7, -this.spec.axle), e = g(0.7, -this.spec.axle);
     const k = dt ? 1 - Math.exp(-dt * 18) : 1, mid = (a + b + d + e) / 4;
     this.y = Math.max(this.y + (mid - this.y) * k, mid - 0.05);
-    this.pitch += (Math.atan2((a + b - d - e) / 2, 2 * CAR.axle) - this.pitch) * k;
+    this.pitch += (Math.atan2((a + b - d - e) / 2, 2 * this.spec.axle) - this.pitch) * k;
     // Seen from behind, +x of the body is its left side.
-    this.roll += (THREE.MathUtils.clamp(Math.atan2((b + e - a - d) / 2, 1.4), -0.16, 0.16) - this.roll) * k;
+    this.roll += (THREE.MathUtils.clamp(Math.atan2((b + e - a - d) / 2, 1.4), -0.3, 0.3) - this.roll) * k;
     const o = this.box; o.x = this.x; o.z = this.z; o.c = c; o.s = s;
   }
   private show() {
@@ -83,81 +105,140 @@ export class PlayerCar {
 
   drive(dt: number, input: Input, yaw: number, behind: boolean, manual: boolean, others: Solid[]) {
     if (behind && !manual) yaw = this.rot + Math.PI;
-    const strength = Math.min(1, Math.hypot(input.x, input.y));
+    const { spec } = this, strength = Math.min(1, Math.hypot(input.x, input.y)), v = Math.abs(this.speed);
     const dx = input.x * Math.cos(yaw) - input.y * Math.sin(yaw), dz = -input.x * Math.sin(yaw) - input.y * Math.cos(yaw);
     const keyboard = input.reversing || (behind && input.keyboardTravel), steer = keyboard ? Math.sign(input.x) : 0;
+    // Tight at a crawl, and no sharper at speed than the tyres could hold.
+    const agile = Math.min(spec.turn, GRIP / Math.max(1, v)), onward = this.pace * (this.paved(this.x, this.z) ? 1 : SOFT);
     let heading = this.rot, target = 0;
     this.steering += (steer - this.steering) * (1 - Math.exp(-dt * (steer ? 9 : 21)));
     if (Math.abs(this.steering) < 0.001) this.steering = 0;
     if (keyboard) {
-      if (!input.braking) target = input.reversing || input.y < 0 ? -3.7 : input.y > 0 ? CAR.top * this.pace : 0;
-      heading -= Math.sign(this.speed) * this.steering * Math.min(1, Math.abs(this.speed) / 2) * 2.05 / (1 + 0.035 * Math.abs(this.speed)) * dt;
+      if (!input.braking) target = input.reversing || input.y < 0 ? -spec.back : input.y > 0 ? spec.top * onward : 0;
+      heading -= Math.sign(this.speed) * this.steering * Math.min(1, v / 2) * agile * dt;
     } else if (!input.braking && strength > 0.025) {
       let delta = wrap(Math.atan2(dx, dz) - this.rot);
-      this.reversing = Math.abs(delta) > (this.reversing ? Math.PI / 2 - 0.12 : Math.abs(this.speed) < 0.45 ? Math.PI / 2 + 0.12 : 2.38);
+      // Pulling back goes backwards: at once from a standstill or after a bump, and at speed once the stick is well round.
+      this.reversing = Math.abs(delta) > (this.reversing ? Math.PI / 2 - 0.12 : v < 0.8 ? Math.PI / 2 + 0.12 : 2.2);
       if (this.reversing) delta -= Math.sign(delta) * Math.PI;
-      const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * 2.05 * dt;
+      const turn = Math.min(1, 0.35 + v / 1.4) * agile * dt;
       heading += behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
-      target = (this.reversing ? -3.7 : CAR.top * this.pace) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
+      target = (this.reversing ? -spec.back : spec.top * onward) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     target *= THREE.MathUtils.clamp(1 - Math.tan(this.pitch) * Math.sign(target) * 1.65, 0.65, 1.16);
-    const slowing = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
-    this.braking = input.braking || (slowing && Math.abs(this.speed) > 0.2);
-    const change = dt * (input.braking ? 18 : slowing ? 10 : 5.5);
+    const slowing = this.speed * target < 0 || Math.abs(target) < v;
+    this.braking = input.braking || (slowing && v > 0.2);
+    const change = dt * (input.braking ? 20 : slowing ? 11 : spec.pull * (1 - 0.55 * Math.min(1, v / spec.top)));
     this.speed += THREE.MathUtils.clamp(target - this.speed, -change, change);
-    if (this.stopped && Math.sign(target) !== this.stopped) this.stopped = 0;
     const startRot = this.rot, distance = this.speed * dt;
-    if (Math.abs(distance) > 1e-5) {
-      const go = (h: number, d: number) => {
-        const x = this.x + Math.sin(h) * d, z = this.z + Math.cos(h) * d;
-        if (!this.fits(x, z, h, others)) return false;
-        this.x = x; this.z = z; this.rot = wrap(h);
-        return true;
-      };
-      if (!go(heading, distance) && !go(this.rot, distance) && !this.glance(heading, distance, others)) {
-        if (heading !== this.rot) go(heading, 0);
-        this.stopped = Math.sign(this.speed);
-        this.speed = 0;
-      }
-    }
+    this.knock = Math.max(0, this.knock - dt * 3);
+    if (Math.abs(distance) > 1e-5 || heading !== this.rot) {
+      const n = Math.max(1, Math.ceil(Math.abs(distance) / 0.22)), turn = wrap(heading - this.rot) / n, way = Math.sign(this.speed);
+      for (let i = 0; i < n; i++) { this.step(this.rot + turn, distance / n, others); if (Math.sign(this.speed) !== way) break; }
+    } else this.settle(others);
     const curve = Math.abs(distance) > 0.001 ? wrap(this.rot - startRot) / distance : 0;
-    const wheel = keyboard ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2.31 * curve), -0.34, 0.34);
+    const wheel = keyboard ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.34, 0.34);
     this.wheel.rotation.z = -wheel * 1.85;
     this.stand(dt);
     this.show();
   }
 
-  /** A kerb met at an angle scrubs the car back towards the road instead of pinning it there. */
-  private glance(want: number, distance: number, others: Solid[]) {
-    const hit = this.net.query(this.x, this.z, true), { home, parks } = this.terrain.lots, park = parks.find(p => p.distance(this.x, this.z) < 0);
-    // Towards the middle of the street, or of the junction.
+  /** One small move. Whatever it meets pushes the body aside, so a wall is slid along, a corner turns it, and backing out always works. */
+  private step(rot: number, far: number, others: Solid[]) {
+    const from = { x: this.x, z: this.z, rot: this.rot }, was = this.pressed(this.x, this.z, this.rot, others);
+    let x = this.x + Math.sin(rot) * far, z = this.z + Math.cos(rot) * far;
     let nx = 0, nz = 0;
-    if (home.drives(this.x, this.z)) { const p = home.place.toLocal(this), to = home.place.toWorld({ x: (HOME.garage.x0 + HOME.garage.x1) / 2, z: p.z }); nx = to.x - this.x; nz = to.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
-    else if (park) { const to = park.middle(this.x, this.z), l = Math.hypot(to.x - this.x, to.z - this.z) || 1; nx = (to.x - this.x) / l; nz = (to.z - this.z) / l; }
-    else if (!hit) return false;
-    else if (hit.edge) { const f = this.net.frame(hit.edge, hit.s, 0), k = -Math.sign(hit.lat); nx = -f.tz * k; nz = f.tx * k; }
-    else if (hit.junction) { nx = hit.junction.x - this.x; nz = hit.junction.z - this.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
-    const steer = THREE.MathUtils.clamp(wrap(want - this.rot), -0.07, 0.07), scrub = THREE.MathUtils.clamp(Math.abs(distance) * 0.7, 0.03, 0.09);
-    for (const push of [0, scrub * 0.4, scrub]) for (const turn of [steer, steer / 2, 0, 0.012, -0.012, 0.035, -0.035, 0.08, -0.08, 0.15, -0.15]) {
-      const h = this.rot + turn, slow = distance * (1 - Math.abs(turn) * 2.4), x = this.x + Math.sin(h) * slow + nx * push, z = this.z + Math.cos(h) * slow + nz * push;
-      if (!this.fits(x, z, h, others)) continue;
-      this.x = x; this.z = z; this.rot = wrap(h);
-      this.speed *= 1 - Math.abs(turn) * 0.35 - push * 0.3;
-      return true;
+    for (let k = 0; k < 5; k++) {
+      const out = this.deepest(x, z, rot, others);
+      if (!out) break;
+      const d = Math.min(out.deep + 0.002, was > 0.05 ? 0.12 : 1);
+      x += out.x * d; z += out.z * d; nx += out.x; nz += out.z;
     }
-    return false;
+    // Wedged between two things: leave the body where it was rather than squeeze it through one of them.
+    if (this.pressed(x, z, rot, others) > Math.max(0.1, was)) { this.bump(Math.abs(this.speed)); this.speed *= -0.12; return; }
+    const hx = Math.sin(rot), hz = Math.cos(rot);
+    if (!this.dry(from, x, z, rot)) {
+      // The water's edge, a parapet or a drop: go along it if there is a way.
+      let found = false, along = 0;
+      for (const a of [0.3, -0.3, 0.7, -0.7, 1.15, -1.15]) {
+        const X = from.x + Math.sin(rot + a) * far * Math.cos(a), Z = from.z + Math.cos(rot + a) * far * Math.cos(a);
+        if (this.pressed(X, Z, rot, others) > Math.max(0.1, was) || !this.dry(from, X, Z, rot)) continue;
+        x = X; z = Z; found = true; this.speed *= 1 - 0.12 * Math.abs(a); along = Math.sign(a) * Math.sign(far) * 0.02;
+        break;
+      }
+      if (!found) { this.bump(Math.abs(this.speed)); this.speed = Math.abs(this.speed) > 2 ? this.speed * -0.15 : 0; return; }
+      this.x = x; this.z = z; this.rot = wrap(rot); this.nudge(along); return;
+    }
+    this.x = x; this.z = z; this.rot = wrap(rot);
+    const n = Math.hypot(nx, nz);
+    if (!n || !far) return;
+    // How squarely it was met decides what is left of the speed; the nose is nudged round to run alongside.
+    const square = -(hx * nx + hz * nz) / n * Math.sign(far), side = hx * nz - hz * nx;
+    if (square <= 0.02) return;
+    this.bump(Math.abs(this.speed) * square);
+    if (square > 0.75) this.speed = Math.abs(this.speed) > 2.5 ? this.speed * -0.14 : 0;
+    else { this.speed *= 1 - square * 0.22; this.nudge(-Math.sign(side) * Math.sign(far) * Math.min(0.03, 0.05 * square)); }
+  }
+  private nudge(turn: number) { const to = wrap(this.rot + turn); if (this.dry(this, this.x, this.z, to)) this.rot = to; }
+  /** Something has come up against the car while it stood still: give way to it. */
+  private settle(others: Solid[]) {
+    const out = this.deepest(this.x, this.z, this.rot, others); if (!out || out.deep < 0.02) return;
+    const d = Math.min(0.05, out.deep), x = this.x + out.x * d, z = this.z + out.z * d;
+    if (this.dry(this, x, z, this.rot)) { this.x = x; this.z = z; }
+  }
+  private bump(v: number) { if (v > 1.4 && this.knock <= 0) { this.knock = 1; this.hit?.(Math.min(1, v / 12)); } }
+  private deepest(x: number, z: number, rot: number, others: Solid[]) {
+    const body = this.probe; body.x = x; body.z = z; body.c = Math.cos(rot); body.s = Math.sin(rot);
+    let best: ReturnType<typeof wayOut>;
+    for (const o of this.solids.near(x, z, body.r)) { const w = wayOut(body, o); if (w && w.deep > (best?.deep ?? 0)) best = w; }
+    for (const o of others) { const w = wayOut(body, o); if (w && w.deep > (best?.deep ?? 0)) best = w; }
+    return best;
+  }
+  private pressed(x: number, z: number, rot: number, others: Solid[]) { return this.deepest(x, z, rot, others)?.deep ?? 0; }
+  /** How far a point is somewhere no car can be: out in the water, off a bridge, or off the map. */
+  private bad(x: number, z: number) {
+    const b = BOUNDS, off = Math.max(b.x0 - x, x - b.x1, b.z0 - z, z - b.z1);
+    if (off > 0) return 1 + off;
+    const hit = this.net.query(x, z);
+    if (hit?.span && hit.d < 0.7) return Math.max(0, hit.d + 0.3);
+    return hit && hit.d <= 0 ? 0 : Math.max(0, this.terrain.depth(x, z) - 0.3);
+  }
+  /** Would every part of the body stay on ground it can stand on? A part that is already somewhere bad may only get out of it. */
+  private dry(from: { x: number; z: number; rot: number }, x: number, z: number, rot: number) {
+    const s0 = Math.sin(from.rot), c0 = Math.cos(from.rot), s = Math.sin(rot), c = Math.cos(rot), { hw, hd } = this.spec;
+    for (const [u, v] of [[-hw, hd], [hw, hd], [0, 0], [-hw, 0], [hw, 0], [-hw, -hd], [hw, -hd]]) {
+      const x0 = from.x + s0 * v + c0 * u, z0 = from.z + c0 * v - s0 * u, x1 = x + s * v + c * u, z1 = z + c * v - s * u;
+      const now = this.bad(x1, z1), then = now > 0 ? this.bad(x0, z0) : 0;
+      if (now > then + 1e-4) return false;
+      if (now > 0) continue;
+      const a = this.net.query(x1, z1), b = this.net.query(x0, z0);
+      // Onto a bridge only from its ends, and off it the same way.
+      if (a?.span && a.d <= 0 && !(b && b.d <= 0.1)) return false;
+      if (b?.span && b.d <= 0 && !(a && a.d <= 0)) return false;
+      if (a && a.d <= 0) continue;
+      const run = Math.hypot(x1 - x0, z1 - z0); if (run < 1e-5) continue;
+      const dx = (x1 - x0) / run, dz = (z1 - z0) / run, climb = (this.terrain.ground(x0 + dx * 0.9, z0 + dz * 0.9) - this.terrain.ground(x0, z0)) / 0.9;
+      if (climb > 0.95 || climb < -1.5) return false;
+    }
+    return true;
+  }
+  /** Tarmac, paving or a drive, rather than grass and sand. */
+  private paved(x: number, z: number) {
+    const hit = this.net.query(x, z);
+    return !!hit && hit.d <= 0.2 || this.offRoad(x, z) || this.terrain.lots.plots.some(l => l.distance(x, z) < 0);
   }
 
   seat(p: Player) {
     p.x = this.x; p.z = this.z; p.y = this.y; p.rot = this.rot;
-    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = 0;
+    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : this.spec.seat.z; p.astride = this.kind === 'scooter';
+    if (p.astride) { p.x -= Math.sin(this.rot) * 0.2; p.z -= Math.cos(this.rot) * 0.2; p.y += 0.49; }
     p.seatPitch = this.pitch; p.seatSlope = this.roll; p.wheelAngle = this.wheel.rotation.z;
     p.cycling = false; p.waterPose = undefined; p.stride = 0;
     p.vx = Math.sin(this.rot) * this.speed; p.vz = Math.cos(this.rot) * this.speed;
   }
   leave(p: Player, free: (x: number, z: number) => boolean) {
-    p.carSeat = undefined; p.seatPitch = undefined; p.seatSlope = 0; p.vx = p.vz = 0;
-    const s = Math.sin(this.rot), c = Math.cos(this.rot), side = CAR.width + 0.56, end = CAR.length + 0.6;
+    p.carSeat = undefined; p.astride = false; p.seatForward = 0; p.seatPitch = undefined; p.seatSlope = 0; p.vx = p.vz = 0;
+    const s = Math.sin(this.rot), c = Math.cos(this.rot), side = this.spec.hw + 0.56, end = this.spec.hd + 0.6;
     for (const [u, v] of [[side, 0.1], [-side, 0.1], [side, -1], [-side, -1], [0, -end], [0, end]]) {
       const x = this.x + c * u + s * v, z = this.z - s * u + c * v;
       if (free(x, z)) { p.x = x; p.z = z; break; }
@@ -183,7 +264,7 @@ export class PlayerCar {
         const mid = this.net.frame(e, s, 0);
         if (Math.hypot(mid.x - x, mid.z - z) > close + 6) continue;
         for (const way of [1, -1]) {
-          const f = this.net.frame(e, s, -way * (e.hw - CAR.width - 0.06)), rot = Math.atan2(f.tx * way, f.tz * way), d = Math.hypot(f.x - x, f.z - z) * (e.kind === 'avenue' ? 0.8 : 1);
+          const f = this.net.frame(e, s, -way * (e.hw - this.spec.hw - 0.06)), rot = Math.atan2(f.tx * way, f.tz * way), d = Math.hypot(f.x - x, f.z - z) * (e.kind === 'avenue' ? 0.8 : 1);
           if (d < close && !across(f.x, f.z) && this.fits(f.x, f.z, rot, others)) { close = d; best = { x: f.x, z: f.z, rot }; }
         }
       }

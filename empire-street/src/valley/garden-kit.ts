@@ -180,7 +180,7 @@ export const FEATURES = {
 } satisfies Record<string, Feature>;
 export type FeatureKind = keyof typeof FEATURES;
 
-const CARS = [0xb24d3e, 0x7f9a8c, 0xe0c48a, 0x4c6687, 0xd8d2c4];
+export const CAR_PAINTS = [0xb24d3e, 0x7f9a8c, 0xe0c48a, 0x4c6687, 0xd8d2c4];
 const garage = (b: Builder, lit: Builder, k: number) => {
   const wall = [0xdcc7a0, 0xa85f48, 0x9db0a5][k], doorC = [0x3f6b62, WHITE, 0x8a4a3c][k], roof = [0x8a4a3c, 0x5f6a63, 0x6d5a4d][k], w = 3.1, d = 5.2;
   b.box(w, 4.7, d, wall, 0, -2.4, 0, { r: 0.02 });
@@ -231,7 +231,7 @@ export function gardenKinds(flock: Flock) {
   kind('tread', b => { b.box(0.36, 0.5, 1.3, SLAB, 0, -0.5, 0, { r: 0.03 }); b.box(0.34, 0.42, 1.12, shade(SLAB, -0.12), -0.02, -0.55, 0); }, { radius: 1, shadow: false });
   for (const g of GATES) kind(g, (b, lit) => gate(b, lit, g), { radius: 1.2 });
   for (const k of [0, 1, 2]) kind('garage' + k, (b, lit) => garage(b, lit, k), { radius: 3.4, nearRange: 56, farRange: 300, far: plain(b => { b.box(3.1, 4.7, 5.2, [0xdcc7a0, 0xa85f48, 0x9db0a5][k], 0, -2.4, 0); b.box(2.5, 2.1, 0.1, [0x3f6b62, WHITE, 0x8a4a3c][k], 0, 0, 2.62); if (k === 1) b.box(3.3, 0.2, 5.4, 0x5f6a63, 0, 2.3, 0); else b.fin([[-1.85, -0.2], [1.85, -0.2], [0, 1.1]], 5.6, [0x8a4a3c, 0, 0x6d5a4d][k], 0, 2.35, 0); }) });
-  for (const [k, c] of CARS.entries()) flock.kind('parked' + k, { near: carGeometry(c), nearRange: 52, radius: 2.4, farRange: 170, far: plain(b => { b.box(1.7, 0.6, 3.7, c, 0, 0.25, 0); b.box(1.4, 0.5, 1.9, 0x4e6068, 0, 0.85, -0.2); }) });
+  for (const [k, c] of CAR_PAINTS.entries()) flock.kind('parked' + k, { near: carGeometry(c), nearRange: 52, radius: 2.4, farRange: 170, far: plain(b => { b.box(1.7, 0.6, 3.7, c, 0, 0.25, 0); b.box(1.4, 0.5, 1.9, 0x4e6068, 0, 0.85, -0.2); }) });
   for (const [name, f] of Object.entries(FEATURES) as [FeatureKind, Feature][]) { const g = made(f.build); if (name === 'washing') loosen(g.near, 1.84); kind('yard-' + name, f.build, { ...g, radius: Math.max(f.hw, f.hd) }); }
   kind('deck', deck, { radius: 3, nearRange: 60, farRange: 200, far: plain(b => { b.box(4.6, 0.2, 2.5, WOOD, 0, -0.14, -1.25); b.box(4.6, 0.8, 0.06, WHITE, 0, 0.1, -2.42); for (const s of [-1, 1]) b.box(0.2, 5, 0.2, DARK, s * 2.1, -5.1, -2.35); }) });
   kind('letterbox', b => { b.box(0.09, 1.5, 0.09, DARK, 0, -0.4, 0); b.box(0.28, 0.24, 0.42, 0xb24d3e, 0, 1.08, 0.04, { r: 0.05 }); b.box(0.2, 0.03, 0.02, WHITE, 0, 1.22, 0.26); b.box(0.02, 0.2, 0.09, 0xe0a848, 0.155, 1.2, 0.05); }, { radius: 0.4 });
@@ -239,4 +239,4 @@ export function gardenKinds(flock: Flock) {
   kind('barrow', b => { b.box(0.62, 0.26, 0.8, 0x3f6b62, 0, 0.28, 0, { r: 0.04 }); b.sphere(0.32, SOIL, 0, 0.5, 0, { seg: 8, rings: 5, sy: 0.35 }); b.cyl(0.17, 0.17, 0.07, 0x3a3a38, -0.035, 0.17, 0.58, { rz: Math.PI / 2, seg: 10 }); for (const s of [-1, 1]) { b.box(0.045, 0.045, 1.5, PALE, s * 0.24, 0.3, -0.3, { rx: -0.08 }); b.box(0.045, 0.3, 0.045, PALE, s * 0.24, 0, -0.35); } b.sphere(0.12, PETAL[1], 0.1, 0.62, 0.1, { seg: 6, rings: 4 }); b.sphere(0.12, PETAL[0], -0.13, 0.6, -0.08, { seg: 6, rings: 4 }); }, { radius: 0.9 });
   kind('apple', b => { tree(b, 0.72, 4, 'park'); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.78 + 0.15 * Math.sin(i * 3); b.sphere(0.075, i % 3 ? 0xd8493a : 0xe8b04a, r * Math.cos(a), 1.35 + 0.11 * i * 0.6, r * Math.sin(a), { seg: 6, rings: 4 }); } }, { radius: 1.4, leaf: true, farRange: 180, far: plain(b => { b.sphere(1, 0x6f9650, 0, 1.75, 0, { seg: 6, rings: 4, sy: 0.85 }); b.cyl(0.09, 0.13, 1.7, 0x6d4f3b, 0, 0, 0, { seg: 4 }); }) });
 }
-export const CAR_KINDS = CARS.length;
+export const CAR_KINDS = CAR_PAINTS.length;

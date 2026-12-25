@@ -776,7 +776,7 @@ export class OnlineRoom {
   private vehicleBlend(x: number, targetX: number, distance: number, fraction: number, dt: number) {
     const playerX = this.game.player.x, reach = this.game.stage.trafficViewRadius;
     if (distance > .01 && (Math.abs(x-playerX) < reach || Math.abs(targetX-playerX) < reach))
-      return Math.min(fraction, 15*dt/distance);
+      return Math.min(fraction, 24*dt/distance);
     return fraction;
   }
 

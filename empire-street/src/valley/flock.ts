@@ -122,6 +122,13 @@ export class Flock {
     const m = new THREE.Matrix4().set(c * long, 0, s, x, px * long, tall, pz, y, -s * long, 0, c, z, 0, 0, 0, 1);
     this.kinds.get(name)!.items.push({ x, y, z, m, tint: tint === undefined ? undefined : new THREE.Color(tint) });
   }
+  /** Take away the one that stands here. */
+  remove(name: string, x: number, z: number) {
+    const g = this.kinds.get(name), i = g ? g.items.findIndex(o => Math.hypot(o.x - x, o.z - z) < 0.05) : -1; if (i < 0) return;
+    g!.items.splice(i, 1); this.at.x = NaN;
+  }
+  /** Look again at what there is to draw. */
+  refresh() { this.at.x = NaN; }
   count(prefix = '') { let n = 0; for (const [k, g] of this.kinds) if (k.startsWith(prefix)) n += g.items.length; return n; }
 
   /** Create the batches once everything is placed. */

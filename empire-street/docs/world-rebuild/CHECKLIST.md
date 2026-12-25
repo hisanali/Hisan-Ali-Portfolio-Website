@@ -30,6 +30,19 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
 
+## Version 0.46: a quicker, kinder start
+
+- **Why it was slow:** everything downloads in about a second. The rest was the device building the whole city in one go, with the page frozen, and then preparing its materials during the first frame.
+- **Same city:** checksums of the land, streets, squares, solids and all 1,766 scenery items match 0.45 exactly.
+- **Measured** in an emulated phone on a computer without a graphics chip, from the tap to walking about: 10.6 s before; 9.3 to 10.0 s after a tap straight away; 6.9 to 7.9 s after four seconds on the start screen. The longest freeze while building went from 5.7 s to about 1 s. About 3 s of what is left is that computer drawing without a graphics chip.
+- **Not measured:** a real phone.
+- **Pictures:** `ride/`. **Test:** `npm run test:ride`.
+- **Driving:** `npm run test:drive`. Pictures: `drive/`.
+- **Traffic:** long runs found a rare lock-up near the warehouse, where vehicles going round a breakdown met a lorry head on and nobody could give way; one wait reached 55 minutes of game time.
+  With the finished fix, four runs of `node scripts/valleytest.mjs jams` had no lock-up: nobody on the road waited longer than 81 s, and nobody in a yard longer than 132 s.
+- **Known limits:** a vehicle freeing a jam may pass through the edge of another. Queues of a minute or so still happen, and a busy yard can take two. Maple Street doors, and friends' passengers, are still instant.
+  Trains, planes, boats and friends' parked cars can't be driven. One person in thirty, cornered in a nook, can still be touched by a car.
+
 ## Version 0.45: a new way in
 
 - **Start screen:** `src/ui/title.ts`, `src/ui/theme.css`, `public/title/`. A bare address now opens it; Maple Street has moved to `?world=street`, with its save untouched.
@@ -442,6 +455,9 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 
 **Known limits**
 
+- People standing in a tight nook have nowhere to skip to, and a car driven straight at them can touch them (1 in 30 in the test).
+- A passenger in a friend's car still gets in and out at once, without the door. So does everybody on Maple Street.
+- Trains, planes, boats and friends' parked cars cannot be driven.
 - With every shop open, bumpers brush by 12 to 20 cm now and then where Turbo Fuel's customers join the queue at the port junction.
 - Once, in a long run of version 0.43 with every shop open, the roads by Patty Palace and Crust & Co. locked up and did not clear. It has not been seen since the repairs above, but its cause was not found.
 - Traffic, buses and residents belong to each player: two friends do not see the same passers-by, so a friend may stop for, or seem to drive through, a car that you see differently.
@@ -449,7 +465,7 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 - Each house car is driven by the host only; friends bring their own car.
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
-`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls), `quickdoors` (straight into the seat, for tests),
 `home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`, `friends` (three simulated friends).
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.

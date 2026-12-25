@@ -13,7 +13,7 @@ import { CAR_KINDS, FEATURES, FENCES, PATHS, type Feature, type FeatureKind, typ
 
 export interface Homestead { road: string; o: Solid; h: House; x: number; y: number; z: number; ry: number; back: number }
 /** What was laid out round one house, in its own metres: used by the map, and to check every gate can be walked through. */
-export interface Garden { road: string; o: Solid; y: number; h2: number; u0: number; u1: number; v0: number; v1: number; gate?: { x: number; z: number; ix: number; iz: number }; drive?: Solid; garage?: Solid; car?: Solid; round: boolean; things: FeatureKind[]; deck: boolean }
+export interface Garden { road: string; o: Solid; y: number; h2: number; u0: number; u1: number; v0: number; v1: number; gate?: { x: number; z: number; ix: number; iz: number }; drive?: Solid; garage?: Solid; car?: Solid; /** Which of the parked cars it is, and the way it faces. */ parked?: number; facing?: number; round: boolean; things: FeatureKind[]; deck: boolean }
 interface World { net: Network; terrain: Terrain; solids: Solids; flock: Flock; night: NightBuilder; places: Place[]; open(x: number, z: number): boolean }
 
 interface Manner { front: FenceKind[]; side: FenceKind[]; path: PathKind[]; drive: PathKind[]; gate: GateKind[]; yard: FeatureKind[]; depth: number }
@@ -139,7 +139,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
         // Nose in or nose out, as people do.
         const v = driveEnd + 2.5 + rand() * (v1 - driveEnd - 4.7), c = at(mid, v), away = rand() < 0.5 ? 0 : Math.PI, f = (a: number) => land(at(mid, v + a).x, at(mid, v + a).z), e = (a: number) => land(at(mid + a, v).x, at(mid + a, v).z);
         const pitch = (f(1.4) - f(-1.4)) / 2.8, roll = (e(0.8) - e(-0.8)) / 1.6, dir = away ? -1 : 1, s = solid(c.x, c.z, 0.95, 2.05, ry);
-        flock.lay('parked' + Math.floor(rand() * CAR_KINDS), c.x, (f(1.4) + f(-1.4)) / 2 + 0.05, c.z, ry + away, 1, 1, roll * dir, pitch * dir); solids.add(s); g.car = s;
+        const k = Math.floor(rand() * CAR_KINDS); flock.lay('parked' + k, c.x, (f(1.4) + f(-1.4)) / 2 + 0.05, c.z, ry + away, 1, 1, roll * dir, pitch * dir); solids.add(s); g.car = s; g.parked = k; g.facing = ry + away;
       }
     }
 

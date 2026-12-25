@@ -22,7 +22,9 @@ export interface Position {
 }
 /** What the new city adds to a player's pose: their own cars, and what they are riding in or resting on. */
 export interface ValleyState {
-  cars?: { paint: number; x: number; y: number; z: number; rot: number; driving: boolean }[];
+  cars?: { paint: number; x: number; y: number; z: number; rot: number; driving: boolean;
+    /** What it is, when it is not their own car, and the side whose door they are using. */
+    kind?: string; door?: number }[];
   /** Out of sight on a bus, in a taxi, on the train or away by air. */
   aboard?: string;
   /** The seat or bed they are on, and what kind of place it is. */

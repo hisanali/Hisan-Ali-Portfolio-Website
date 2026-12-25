@@ -1,0 +1,56 @@
+// Everything on wheels that a player can take the wheel of: how big it is, how it goes, where its
+// driver sits and which door opens.
+
+import type { VehicleKind } from '../online/home-car';
+import { cabin } from '../gfx/car-seats';
+
+export type DriveKind = VehicleKind | 'scooter' | 'engine' | 'ambulance' | 'patrol' | 'saloon' | 'flatbed';
+export const DRIVE_KINDS: DriveKind[] = ['car', 'taxi', 'pickup', 'van', 'truck', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon', 'flatbed'];
+
+export interface VehicleSpec {
+  /** Half width, half length, and how far the axles are from the middle. */
+  hw: number; hd: number; axle: number;
+  /** Metres a second flat out, forwards and backwards, how hard it pulls away, and how sharply it turns. */
+  top: number; back: number; pull: number; turn: number;
+  name: string;
+  /** Where the driver's root goes. */
+  seat: { x: number; y: number; z: number };
+  /** The driver can be seen while driving; otherwise the body hides them once the door is shut. */
+  open: boolean;
+  door?: DoorSpec;
+}
+/** The piece of the body that swings. +x is the left side seen from behind. */
+export interface DoorSpec {
+  side: 1 | -1;
+  /** Its lining, and how far the outer skin is inside the vehicle's widest point. */
+  x: number; skin: number;
+  z0: number; z1: number; y0: number; y1: number;
+  /** Where the panel ends and any window begins. */
+  belt: number; tall?: boolean;
+  /** One door, or a pair, and how far it swings. */
+  leaves?: 1 | 2; swing?: number;
+  /** The room inside, and the height of its seat. Open cars show their own. */
+  cab: { y0: number; y1: number; z0: number; z1: number; seat: number; /** A low roof that leans in: its height, half width and ends. */ roof?: { y: number; x: number; z0: number; z1: number } };
+}
+
+const seat = { x: -cabin.side, y: 0, z: cabin.front };
+/** The hardtop cars people keep on their drives. */
+const SALOON: VehicleSpec = { hw: 0.92, hd: 1.86, axle: 1.18, top: 21, back: 6.5, pull: 8.8, turn: 2.05, name: 'car', seat: { x: -0.33, y: 0, z: -0.02 }, open: false, door: { side: -1, x: 0.6, skin: 0.03, z0: -0.37, z1: 0.5, y0: 0.4, y1: 1.22, belt: 0.86, tall: true, cab: { y0: 0.36, y1: 0.88, z0: -0.78, z1: 0.82, seat: 0.46, roof: { y: 1.25, x: 0.5, z0: -0.6, z1: 0.18 } } } };
+export const VEHICLES: Record<DriveKind, VehicleSpec> = {
+  car: { hw: 0.92, hd: 1.86, axle: 1.18, top: 21.5, back: 6.5, pull: 9, turn: 2.05, name: 'car', seat, open: true, door: { side: -1, x: 0.68, skin: 0.03, z0: -0.37, z1: 0.5, y0: 0.4, y1: 1.02, belt: 0.88, cab: { y0: 0.35, y1: 1, z0: -0.4, z1: 0.6, seat: 0.6 } } },
+  taxi: { hw: 0.92, hd: 1.86, axle: 1.18, top: 20, back: 6.5, pull: 8.5, turn: 2.05, name: 'taxi', seat, open: true, door: { side: -1, x: 0.68, skin: 0.03, z0: -0.37, z1: 0.5, y0: 0.4, y1: 1.86, belt: 0.88, cab: { y0: 0.35, y1: 1, z0: -0.4, z1: 0.6, seat: 0.6 } } },
+  pickup: { hw: 0.98, hd: 2.2, axle: 1.4, top: 19.5, back: 6, pull: 7.5, turn: 1.85, name: 'pickup', seat: { x: -0.36, y: 0, z: 0.5 }, open: false, door: { side: -1, x: 0.72, skin: 0.08, z0: 0, z1: 1.02, y0: 0.5, y1: 1.66, belt: 1.12, tall: true, cab: { y0: 0.46, y1: 1.72, z0: -0.05, z1: 1.35, seat: 0.7 } } },
+  van: { hw: 0.98, hd: 2.35, axle: 1.45, top: 18, back: 6, pull: 6.5, turn: 1.75, name: 'van', seat: { x: -0.38, y: 0, z: 0.82 }, open: false, door: { side: -1, x: 0.74, skin: 0.06, z0: 0.62, z1: 1.56, y0: 0.8, y1: 1.69, belt: 1.2, tall: true, cab: { y0: 0.62, y1: 1.655, z0: 0.4, z1: 1.48, seat: 0.76 } } },
+  truck: { hw: 1.14, hd: 3.05, axle: 2, top: 16.5, back: 5, pull: 5, turn: 1.4, name: 'lorry', seat: { x: -0.5, y: 0, z: 2.3 }, open: false, door: { side: -1, x: 0.9, skin: 0.02, z0: 1.85, z1: 2.9, y0: 0.98, y1: 2.28, belt: 1.42, tall: true, cab: { y0: 0.82, y1: 2.32, z0: 1.7, z1: 3.05, seat: 0.98 } } },
+  bus: { hw: 1.08, hd: 2.72, axle: 1.65, top: 16, back: 5, pull: 5, turn: 1.4, name: 'bus', seat: { x: -0.45, y: 0, z: 1.7 }, open: false, door: { side: 1, x: 0.92, skin: 0.0, z0: -0.22, z1: 0.98, y0: 0.42, y1: 2.24, belt: 0.72, tall: true, leaves: 2, swing: 1.4, cab: { y0: 0.38, y1: 2.26, z0: -1.4, z1: 2.4, seat: 0.8 } } },
+  scooter: { hw: 0.42, hd: 0.95, axle: 0.62, top: 17, back: 3, pull: 8, turn: 2.4, name: 'scooter', seat: { x: 0, y: 0.49, z: -0.2 }, open: true },
+  engine: { hw: 1.16, hd: 3.02, axle: 1.8, top: 19, back: 5, pull: 6, turn: 1.4, name: 'fire engine', seat: { x: -0.5, y: 0, z: 2.0 }, open: false, door: { side: -1, x: 0.88, skin: 0.07, z0: 1.7, z1: 2.52, y0: 0.98, y1: 2.32, belt: 1.44, tall: true, cab: { y0: 0.82, y1: 2.36, z0: 1.2, z1: 2.6, seat: 0.98 } } },
+  ambulance: { hw: 0.98, hd: 2.35, axle: 1.45, top: 20, back: 6, pull: 7.5, turn: 1.75, name: 'ambulance', seat: { x: -0.38, y: 0, z: 0.82 }, open: false, door: { side: -1, x: 0.74, skin: 0.06, z0: 0.62, z1: 1.56, y0: 0.8, y1: 1.69, belt: 1.2, tall: true, cab: { y0: 0.62, y1: 1.655, z0: 0.4, z1: 1.48, seat: 0.76 } } },
+  patrol: { ...SALOON, top: 22, pull: 9.5, name: 'patrol car' },
+  saloon: SALOON,
+} as Record<DriveKind, VehicleSpec>;
+VEHICLES.flatbed = { ...VEHICLES.truck };
+
+/** Settings 60, 80 and 100: an easy cruise, a brisk drive, and everything it has. */
+export const PACES = [60, 80, 100] as const;
+export const paceOf = (speed: number) => speed <= 60 ? 0.4 : speed <= 80 ? 0.66 : 1;

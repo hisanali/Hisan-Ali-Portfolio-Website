@@ -10,6 +10,7 @@
     "test:online": "node scripts/onlinetest.mjs",
     "test:valley": "node scripts/valleytest.mjs",
     "test:valleyrooms": "node scripts/valleyroomtest.mjs",
+    "test:ride": "node scripts/ridetest.mjs",
     "test:rejoin": "node scripts/rejointest.mjs",
     "test:city": "node scripts/citytest.mjs",
     "test:cityprotocol": "node scripts/cityprotocol.mjs",
@@ -56,6 +57,7 @@
     "test:boating": "node scripts/boatingtest.mjs",
     "test:sunprint": "node scripts/sunprinttest.mjs",
     "test:airport-terrace": "node scripts/airportterracetest.mjs",
+    "test:drive": "node scripts/drivetest.mjs",
     "test:flight": "node scripts/flighttest.mjs"
   },
   "dependencies": {

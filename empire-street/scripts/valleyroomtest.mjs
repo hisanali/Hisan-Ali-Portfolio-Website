@@ -40,10 +40,10 @@ try {
   const host = await a.newPage(), guest = await b.newPage();
   // Both have played the city alone before.
   for (const p of [host, guest]) { await p.goto(url + 'favicon.ico'); await p.evaluate(s => { localStorage.setItem('empire-valley-test', JSON.stringify(s)); localStorage.setItem('empire-valley-shops', JSON.stringify({ solo: true, settings: { music: false } })); }, solo); }
-  await host.goto(url + '?world=valley&online'); await enter(host, 'Ada');
+  await host.goto(url + '?world=valley&online&quickdoors'); await enter(host, 'Ada');
   const code = await host.evaluate(() => window.__valley.room.code);
   // The code alone is enough: the room knows which city it is in.
-  await guest.goto(url + '?room=' + code); await enter(guest, 'Ben');
+  await guest.goto(url + '?quickdoors&room=' + code); await enter(guest, 'Ben');
 
   if (process.env.UNTIL) for (const p of [host, guest]) console.log('frames a second', await p.evaluate(() => new Promise(r => { const f = window.__valley.frames, c = f.count, t = performance.now(); setTimeout(() => r(((f.count - c) / (performance.now() - t) * 1000).toFixed(1)), 3000); })));
   await step('a room opens in the new city, and its code leads there', async () => {
@@ -163,10 +163,10 @@ try {
     const now = await guest.evaluate(() => ({ cash: window.__valley.shops.save.cash, plot: window.__valley.shops.home.has('plot') }));
     assert.ok(now.cash >= cash * 0.98 && now.plot, JSON.stringify({ cash, now }));
     await host.locator('.boot-logo').waitFor(); assert.equal(new URL(host.url()).search, '', 'leaving goes back to the start screen');
-    await host.goto(url + '?world=valley'); await wait(host, () => window.__valley?.frames.count > 1, undefined, 90000);
+    await host.goto(url + '?world=valley&quickdoors'); await wait(host, () => window.__valley?.frames.count > 1, undefined, 90000);
     const mine = await host.evaluate(() => ({ room: !!window.__valley.room, x: window.__valley.player.x, cash: window.__valley.shops.save.cash }));
     assert.ok(!mine.room && Math.abs(mine.x - 87) < 1 && mine.cash < 40000, 'the city played alone is as it was: ' + JSON.stringify(mine));
-    await host.goto(url + '?world=valley&room=' + code); if (await host.locator('.room-go').isVisible().catch(() => false)) await host.locator('.room-go').click(); await host.locator('.room-go').click({ timeout: 15000 }).catch(() => {}); await ready(host);
+    await host.goto(url + '?world=valley&quickdoors&room=' + code); if (await host.locator('.room-go').isVisible().catch(() => false)) await host.locator('.room-go').click(); await host.locator('.room-go').click({ timeout: 15000 }).catch(() => {}); await ready(host);
     assert.equal(await host.evaluate(() => window.__valley.room.host), false);
   });
   await step('looking away for a moment keeps the seat; a longer absence gives it up until they are back', async () => {

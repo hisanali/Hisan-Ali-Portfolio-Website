@@ -1,6 +1,7 @@
 // Dresses the two towns: a round building on the main corners, houses facing the squares, tables
 // and stalls in them, and everything people leave outside their doors.
 
+import type { Racks } from './racks';
 import { Builder } from '../gfx/builder';
 import type { NightBuilder } from '../gfx/night';
 import { KERB, type Edge, type Network } from './network';
@@ -18,7 +19,7 @@ import * as F from './furniture';
 
 export interface Lot { o: Solid; y: number; ry: number; h: House; kind: number }
 export interface Town {
-  net: Network; terrain: Terrain; solids: Solids; lots: Solid[]; flock: Flock; night: NightBuilder; clutter: F.Clutter; signs: Signs; places: Place[]; rand: () => number;
+  net: Network; terrain: Terrain; solids: Solids; lots: Solid[]; flock: Flock; night: NightBuilder; clutter: F.Clutter; signs: Signs; places: Place[]; bikes: Racks; rand: () => number;
   /** Can a building stand here, and between what heights is its ground? */
   clear(o: Solid, gap: number, inPlaza?: boolean): { lo: number; hi: number } | undefined;
 }
@@ -98,7 +99,8 @@ export function along(t: Town, e: Edge) {
     const kind = Math.floor(rand() * 6), half = [0.86, 0.28, 0.6, 0.12, 0.86, 0.3][kind], o = solid(p.x, p.z, half, 0.28, ry);
     const over = net.query(p.x, p.z); if (solids.hits(o, 0.75) || (over && over.kerb < 0.3)) continue;
     const y = p.y + KERB; solids.add(o);
-    clutter.put(p.x, y, p.z, ry, b => { const seed = Math.floor(s * 3); if (kind === 0) F.bikes(b, seed); else if (kind === 1) F.postbox(b); else if (kind === 2) F.planterBox(b, 1.2, seed); else if (kind === 3) F.bollard(b); else if (kind === 4) F.seat(b); else F.barrel(b, seed); });
+    clutter.put(p.x, y, p.z, ry, b => { const seed = Math.floor(s * 3); if (kind === 0) F.bikes(b); else if (kind === 1) F.postbox(b); else if (kind === 2) F.planterBox(b, 1.2, seed); else if (kind === 3) F.bollard(b); else if (kind === 4) F.seat(b); else F.barrel(b, seed); });
+    if (kind === 0) t.bikes.stand(p.x, y, p.z, ry, Math.floor(s * 3));
     if (kind === 4) t.places.push({ x: p.x - 0.35 * o.c, y, z: p.z + 0.35 * o.s, ry, doing: 'sit' });
   }
   if (!(e.kind === 'lane' || e.kind === 'path')) return;
