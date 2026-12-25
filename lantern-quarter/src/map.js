@@ -1,5 +1,5 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
-import { BRIDGE, CANAL, DROWNED, SHOPS, WALK, fromShop } from './layout.js';
+import { BRIDGE, CANAL, DROWNED, SHOPS, UNDER, WALK, fromShop, vault } from './layout.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
 const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Ferry', -53, -9]];
@@ -31,17 +31,18 @@ export function drawMap(cv, s, o = {}) {
 }
 
 /** The drowned streets have a sheet of their own: upriver, by night. */
-const LOWN = [['The Sunken Stairs', -68, -93.5], ['Low Water Street', -67.2, -110, 1], ['Candle Corner', -70.5, -133.4], ['Chapel Lane', -87, -133.75], ['Undertow Steps', -69, -146.6], ['The Drowned Chapel', -106.5, -127.2], ['Bell Tower', -115.8, -145.6], ['Dead Man’s Walk', -124.5, -136.6], ['The Sexton’s House', -133.4, -133.2], ['Ferry', -58.6, -96]];
+const LOWN = [['The Sunken Stairs', -68, -93.5], ['Low Water Street', -67.2, -110, 1], ['Candle Corner', -70.5, -133.4], ['Chapel Lane', -87, -133.75], ['Undertow Steps', -69, -146.6], ['The Drowned Chapel', -106.5, -127.2], ['Bell Tower', -115.8, -145.6], ['Dead Man’s Walk', -124.5, -136.6], ['The Sexton’s House', -133.4, -133.2], ['Ferry', -58.6, -96]], DEEPN = [['The Undermarket', -59.75, -150, 1], ['The Listening Well', -59.75, -168.4]];
 function drawLow(cv, s, o) {
-  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, k = Math.min(W / 88, H / 72); cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const X = x => W / 2 + (x + 97) * k, Z = z => H / 2 + (z + 117) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k);
+  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, deep = vault(o.player[0], o.player[1]), k = Math.min(W / (deep ? 50 : 88), H / (deep ? 46 : 72)), CX = deep ? -72 : -97, CZ = deep ? -150 : -117; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const X = x => W / 2 + (x - CX) * k, Z = z => H / 2 + (z - CZ) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k);
   g.fillStyle = '#152423'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a4b58'; g.fillRect(0, 0, W, H);
   g.strokeStyle = '#44697a'; g.lineWidth = 1; for (let z = -158; z < -76; z += 2.6) { g.beginPath(); for (let x = -58.2; x < -44; x += 0.5) g.lineTo(X(x), Z(z + Math.sin(x * 1.1 + z) * 0.25)); g.stroke(); }
   g.fillStyle = '#182a28'; g.strokeStyle = '#0a1211'; g.lineWidth = 1.5; for (const [a, b, c, d] of DROWNED) { box(a, b, c, d); g.strokeRect(X(a), Z(b), (c - a) * k, (d - b) * k); }
-  const R = WALK.filter(r => r.z1 < -80); g.lineJoin = 'round'; g.strokeStyle = '#0a1211'; g.lineWidth = k * 0.7; for (const r of R) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k);
+  const U = WALK.filter(r => r.z1 < -80 && r.id[0] === 'u'), R = WALK.filter(r => r.z1 < -80 && r.id[0] !== 'u'); g.lineJoin = 'round'; g.strokeStyle = '#0a1211'; g.lineWidth = k * 0.7; for (const r of R) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k);
   for (const r of R) { g.fillStyle = /plank|cross|cnave|cwalk/.test(r.id) ? '#8f8164' : '#b3a583'; box(r.x0, r.z0, r.x1, r.z1); }
-  g.strokeStyle = '#6e6048'; g.lineWidth = 1; for (const r of R) if (/plank/.test(r.id)) for (let z = r.z0 + 0.5; z < r.z1; z += 0.9) { g.beginPath(); g.moveTo(X(r.x0), Z(z)); g.lineTo(X(r.x1), Z(z)); g.stroke(); }
+  { /* what lies under the street: dashed from above, inked in once you are down there */ const u = [...U, ...UNDER.bays.flatMap((z, i) => [[-64, -62], [-57.5, -55.5]].slice(i ? 0 : 1).map(([x0, x1]) => ({ x0, x1, z0: z - 1.5, z1: z + 1.5 })))]; if (deep) { g.fillStyle = 'rgba(8,14,14,.55)'; g.fillRect(0, 0, W, H); g.strokeStyle = '#0a1211'; g.lineWidth = k * 0.5; for (const r of u) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); for (const r of u) { g.fillStyle = '#a8834f'; box(r.x0, r.z0, r.x1, r.z1); } g.fillStyle = '#0a1211'; g.beginPath(); g.arc(X(UNDER.well.x), Z(UNDER.well.z), k * 1.2, 0, 7); g.fill(); } else { g.setLineDash([5, 4]); g.strokeStyle = '#d9a860'; g.lineWidth = 1.5; for (const r of U) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); g.setLineDash([]); } }
+  if (!deep) g.strokeStyle = '#6e6048'; g.lineWidth = 1; if (!deep) for (const r of R) if (/plank/.test(r.id)) for (let z = r.z0 + 0.5; z < r.z1; z += 0.9) { g.beginPath(); g.moveTo(X(r.x0), Z(z)); g.lineTo(X(r.x1), Z(z)); g.stroke(); }
   const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`;
-  for (const [t, x, z, v] of LOWN) { const w = g.measureText(t).width / 2 + 5; g.save(); g.translate(v ? X(x) : Math.max(w, Math.min(W - w, X(x))), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3.5; g.strokeStyle = '#d9cba8'; g.fillStyle = '#17120a'; g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
+  for (const [t, x, z, v] of deep ? DEEPN : [...LOWN, ['The Undermarket', -60, -150.6]]) { const w = g.measureText(t).width / 2 + 5; g.save(); g.translate(v ? X(x) : Math.max(w, Math.min(W - w, X(x))), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3.5; g.strokeStyle = '#d9cba8'; g.fillStyle = '#17120a'; g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
   const [x, z, a] = o.player, q = Math.max(7, s * 1.5); g.save(); g.translate(Math.max(q, Math.min(W - q, X(x))), Math.max(q, Math.min(H - q, Z(z)))); g.rotate(Math.PI - a); g.beginPath(); g.moveTo(0, -q * 1.25); g.lineTo(q * 0.85, q); g.lineTo(0, q * 0.5); g.lineTo(-q * 0.85, q); g.closePath(); g.fillStyle = '#ffc845'; g.strokeStyle = '#17120a'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
 }

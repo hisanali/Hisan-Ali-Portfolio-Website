@@ -27,6 +27,13 @@ export class Input {
     for(const kind of ['lostpointercapture','pointerup','pointercancel'] as const)
       button.addEventListener(kind,e=>{if(this.brakeTouch===e.pointerId)this.brakeTouch=null;});
   }
+  /** Running by touch: tapped on, and on until tapped again. */
+  private run=false;
+  private runButton?:HTMLElement;
+  bindRun(button:HTMLElement){
+    this.runButton=button;
+    this.bindTapTarget(button as HTMLButtonElement,()=>{this.run=!this.run;button.setAttribute('aria-pressed',String(this.run));});
+  }
   private reset(){
     this.brakeTouch=null;
     this.keys.clear();this.fingers.clear();this.pinch=0;this.release();
@@ -235,8 +242,9 @@ export class Input {
   walkingWithKeys=false;
 
   get sprinting() {
-    return this.enabled && this.keyboardTravel &&
-      (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('shift'));
+    if(!this.enabled)return false;
+    if(!this.keyboardTravel)return this.run && !this.runButton?.hidden && Math.hypot(this.joyX,this.joyY)>.3;
+    return (this.run && !this.runButton?.hidden) || (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('shift'));
   }
 
   get braking() { return this.enabled && (this.brakeTouch !== null || this.keys.has(' ')); }
@@ -255,8 +263,10 @@ export class Input {
       this.x = kx / l;
       this.y = ky / l;
     } else {
-      this.x = this.joyX;
-      this.y = this.joyY;
+      // Running, any clear push of the stick is the full pace.
+      const k = this.sprinting ? 1 / Math.hypot(this.joyX, this.joyY) : 1;
+      this.x = this.joyX * k;
+      this.y = this.joyY * k;
     }
   }
 }

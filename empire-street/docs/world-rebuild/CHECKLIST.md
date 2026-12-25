@@ -476,3 +476,19 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 `home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`, `friends` (three simulated friends).
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.
+
+## Version 0.48: either door, Run on a phone, and different cars
+
+| Check | Result |
+|---|---|
+| `drivetest styles`: the shapes of car about the city | seven shapes on the road and in the car parks, more on drives; the car one gets into is the very one that stood there |
+| `drivetest sides`: fourteen kinds of vehicle, in and out by both doors | in by the side one stands on, across only with the door shut, no move over 0.06 m a frame |
+| `drivetest run`: real touches, phone sideways and upright | 4.8 m/s against 1.3 at the same push of the stick; stops with the thumb; covers no other button |
+
+## Version 0.49: one place to open and close
+
+| Check | Result |
+|---|---|
+| `paneltest`: menu, settings, missions, map, chat and people; phone sideways and upright, and a computer | every closing button within 3 px of the menu button; closes by button, Escape, swipe and a press beside it |
+| the same, on the map | nothing lies over anything else; the list folds on phones; "Guide me there" puts the map away |
+| the same, messages | held while a panel is open, told once it closes |

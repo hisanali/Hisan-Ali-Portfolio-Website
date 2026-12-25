@@ -168,6 +168,7 @@ export class Game extends Empire {
   private marker: THREE.Mesh;
   private last = 0;
   private time = 0;
+  private runButton = document.createElement('button');
   private running = false;
   private frameId = 0;
   private hasStarted = false;
@@ -191,6 +192,8 @@ export class Game extends Empire {
     this.chars = new CharacterRenderer(this.stage.scene);
     this.bubbles = new Bubbles(this.stage.scene);
     this.input = new Input(container);
+    this.runButton.type = 'button'; this.runButton.className = 'run-btn'; this.runButton.textContent = 'Run'; this.runButton.setAttribute('aria-pressed', 'false');
+    container.append(this.runButton); this.input.bindRun(this.runButton);
     this.input.onFirstGesture = () => { this.audio.unlock(); keepStorage(); };
     this.input.onTouchLook=()=>this.stage.useTouchLook();
     this.input.canOrbit=()=>this.stage.behind;
@@ -908,6 +911,7 @@ export class Game extends Empire {
   }
 
   private movePlayer(dt: number) {
+    this.runButton.hidden = !!this.player.carSeat || this.player.cycling || this.player.bikeSelected;
     const p = this.player;
     const input=this.input;
     const yaw=this.stage.yaw;

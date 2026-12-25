@@ -14,8 +14,9 @@ export function sweepGlass(car:THREE.Mesh,on:boolean,t:number){
   if(!on){if(pivot)pivot.visible=false;return;}
   if(!pivot){
     pivot=new THREE.Group();
-    const slope=car.userData.glassSlope??-.27;
-    pivot.position.set(0,.84,car.userData.openCar?.65:1.018+.05*Math.tan(slope));
+    const own=car.userData.screen as [number,number,number]|undefined,slope=own?.[2]??car.userData.glassSlope??-.27;
+    if(own)pivot.position.set(0,own[0],own[1]);
+    else pivot.position.set(0,.84,car.userData.openCar?.65:1.018+.05*Math.tan(slope));
     pivot.rotation.x=slope;
     for(const x of [-.12,.45]){
       const blade=new THREE.Mesh(geometry,rubber);

@@ -332,7 +332,7 @@ export class Python {
     this.wetness = this.swim > .3 ? damp(this.wetness || 0, 1, 4, dt) : Math.max(0, (this.wetness || 0) - dt / 9); wetSkin.value = Math.max(this.wetness, shared.uSoak.value * .75);
     for (const b of this.bulges) { if (b.wait > 0) { b.wait -= dt; continue; } if (b.hold) { b.s = lerp(.1, .75, b.part || 0); continue; } b.part = Math.min(1, (b.part ?? 1) + dt * 3); b.age += dt * (b.slow || 1); b.s += dt * (1.1 + this.length * .035) * (b.slow || 1); b.size *= Math.exp(-dt * .12); }
     this.bulges = this.bulges.filter((b) => b.s < this.length * .55 && b.age < 9);
-    this.mouth = damp(this.mouth, this.mouthTo, this.mouthTo > this.mouth ? 26 : 12, dt); this.lift = damp(this.lift, this.liftTo, 7, dt);
+    this.mouth = damp(this.mouth, this.mouthTo, this.mouthTo > this.mouth ? 26 : 12, dt); this.lift = damp(this.lift, Math.max(this.liftTo, this.hoist || 0), this.hoist ? 16 : 7, dt);
     // While striking, the coils stay anchored: the neck pays out first and the body is drawn up afterwards.
     this.stretch = damp(this.stretch, 1, 4.5, dt);
     if (!this.high && this.speed + this.slack > .01 && this.headSpace(this.headYaw) < -.04) this.back(dt * 2.2);
@@ -391,7 +391,7 @@ export class Python {
     // Each part of the body goes under where the part ahead of it did, and what is left behind settles toward the floor, so the head can pass over it.
     if (this.sunk > 0 || this.under) { const k = this.sink ||= new Float32Array(4096), from = this.sinkS ||= new Float32Array(4096), old = this.sinkWas ||= new Float32Array(4096), gone = Math.max(0, this.odometer - (this.sunkAt ?? this.odometer)); old.set(k); let most = 0; for (let i = 0, j = 0; i <= N; i++) { const at = S[i] - gone; while (j < N - 1 && from[j + 1] < at) j++; const v = at <= 0 ? this.sunk : lerp(old[j], old[j + 1], clamp((at - from[j]) / (from[j + 1] - from[j] || 1))); const to = this.sunk + 3 * smooth(1.5, 9, S[i]) * smooth(.2, 1, this.sunk); k[i] = v + (to - v) * (1 - Math.exp(-dt * 5 / (1 + S[i] * .5))); most = Math.max(most, k[i]); } k[0] = this.sunk; from.set(S); this.under = most > .004; if (!this.under) k.fill(0); } this.sunkAt = this.odometer;
     // Settle over roots and over its own coils: later parts of the path lie on top of earlier ones.
-    const base = this.base ||= new Float32Array(N + 1); base.set(y); const crest = this.overlap ? this.crest(this.peaks ||= []) : -99, steep = this.steep = (t.backs || []).reduce((q, o) => Math.max(q, lerp(1, .62, smooth(-4, 0, o.gap ?? 0))), .62); if (crest > -90) this.bed[0] = Math.max(this.bed[0], this.floating && dt && this.layN ? Math.min(crest, this.lay[0] + dt * 6) : crest); if (!this.floating && t.backs?.length) for (let i = 0; i <= N; i++) y[i] = Math.max(y[i], this.bed[i]);
+    const base = this.base ||= new Float32Array(N + 1); base.set(y); const crest = this.overlap ? this.crest(this.peaks ||= []) : -99, steep = this.steep = (t.backs || []).reduce((q, o) => Math.max(q, lerp(o.hug || 1, .62, smooth(-4, 0, o.gap ?? 0))), .62); if (crest > -90) this.bed[0] = Math.max(this.bed[0], this.floating && dt && this.layN ? Math.min(crest, this.lay[0] + dt * 6) : crest); if (!this.floating && t.backs?.length) for (let i = 0; i <= N; i++) y[i] = Math.max(y[i], this.bed[i]);
     if (this.floating && this.overlap) this.layers(dt); else {
     if (this.overlap) for (let i = N; i >= 0; i--) {
       const x = c[i * 3], z = c[i * 3 + 2]; let top = y[i];
@@ -635,7 +635,7 @@ export class Python {
         X[at] = dark;
       }
       const low = y[i] < WATER - .4, dark = .62 * smooth(1.4, .1, y[i] - r[i] - (low ? floor : Math.max(floor, WATER))) * (low ? .8 : smooth(-.5, -.12, floor)) * (i && i < N ? 1 : 0);
-      for (let k = 0; k < 5; k++) { const w = (k - 2) * .5 * (r[i] * 1.75 + .06), gx = x + sx * w - .1 * r[i], gz = z + sz * w + .1 * r[i], at = i * 5 + k; D[at * 3] = gx; D[at * 3 + 1] = t.over(gx, gz) + .035; D[at * 3 + 2] = gz; A[at * 4] = A[at * 4 + 1] = A[at * 4 + 2] = 0; A[at * 4 + 3] = k === 0 || k === 4 ? 0 : k === 2 ? dark : dark * .72; }
+      for (let k = 0; k < 5; k++) { const w = (k - 2) * .5 * (r[i] * 1.75 + .06), gx = x + sx * w - .1 * r[i], gz = z + sz * w + .1 * r[i], at = i * 5 + k; D[at * 3] = gx; D[at * 3 + 1] = t.over(gx, gz) + .035; D[at * 3 + 2] = gz; A[at * 4] = A[at * 4 + 1] = A[at * 4 + 2] = 0; A[at * 4 + 3] = k === 0 || k === 4 ? 0 : k === 2 ? dark : dark * .72; } if (t.backs?.length) { const a = i * 5, h = D[a * 3 + 7], drop = Math.max(Math.abs(D[a * 3 + 1] - h), Math.abs(D[a * 3 + 13] - h), i ? Math.abs(D[a * 3 - 8] - h) * 1.4 : 0), f = 1 - smooth(.16, .38, drop); if (f < 1) for (let k = 0; k < 5; k++) { A[(a + k) * 4 + 3] *= f; if (i) A[(a + k - 5) * 4 + 3] *= f; } } // where the ground falls away at a flank, no shade hangs in the air
     }
     for (const k of ['position', 'normal', 'uv', 'aTouch']) g.attributes[k].needsUpdate = true;
     this.shade.geometry.attributes.position.needsUpdate = this.shade.geometry.attributes.color.needsUpdate = true;
@@ -665,7 +665,7 @@ export class Python {
     let over = pitch; if (this.overlap && this.brow) for (let i = 0; i < this.brow.length; i += 2) if (this.brow[i] > hl * .2) over = Math.max(over, Math.min(.8, Math.atan2(this.brow[i + 1] - base, this.brow[i])));
     this.pitch = damp(this.pitch, over, over > pitch ? 24 : 12, dt);
     this.head.position.set(this.pos.x, base, this.pos.z); this.head.scale.set(hl * (1 + .12 * (this.coil?.stuffed || 0)), hl * (1 + .04 * (this.coil?.stuffed || 0)), hl); headSize.value = hl; this.head.rotation.set(-this.pitch, Math.PI / 2 - this.headYaw, this.dead * .5, 'YXZ'); if (this.high > 0) this.poseTree(dt, this.high); else this.way3 = null;
-    this.headShade.position.set(lerp(this.pos.x, f.x, .5), ground + .05, lerp(this.pos.z, f.z, .5)); this.headShade.rotation.y = -this.headYaw; this.headShade.scale.set(hl * .72, 1, hl * .46); this.headShade.visible = base - ground < .8 && ground > WATER - .04;
+    this.headShade.position.set(lerp(this.pos.x, f.x, .5), ground + .05, lerp(this.pos.z, f.z, .5)); this.headShade.rotation.y = -this.headYaw; this.headShade.scale.set(hl * .72, 1, hl * .46); this.headShade.visible = base - ground < .8 && !(this.terrain.backs?.length && this.terrain.back(this.pos.x, this.pos.z) > -90) && ground > WATER - .04;
     this.lower.rotation.x = this.lowerShell.userData.jaw.value = this.mouth * .72; this.upper.rotation.x = this.upperShell.userData.jaw.value = -this.mouth * .4; this.upperShell.userData.teeth.visible = this.lowerShell.userData.teeth.visible = this.mouth > .08; stretch(this.cheeks, this.mouth * .72, -this.mouth * .4);
     this.head.updateMatrix(); this.head.updateMatrixWorld();
   }

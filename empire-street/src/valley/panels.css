@@ -1,0 +1,76 @@
+/* Everything that opens over the city: the menu, the map, sheets, talk, orders, people. It all opens
+   from the menu's corner, and the button that closes it is where the menu's button was. */
+body { --rim-in: 6px; --panel: calc(var(--edge) - var(--rim-in)); }
+:is(.menu-head button, #ui .hud.in-valley ~ .sheet[data-panel] .sheet-close, .chat .chat-close, .person .person-close, .vl .vl-order header button, .vl .vl-close, .room-details form button):is(button) {
+  box-sizing: border-box; flex: none; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; margin: 0; border-radius: 50%; background: var(--cream); color: var(--night); border: 1.5px solid #e4d6b4; box-shadow: 0 2px 8px rgba(8, 10, 30, .18); display: grid; place-items: center; font: 800 18px/1 var(--font); touch-action: manipulation; transition: transform .08s;
+}
+:is(.menu-head, .sheet-head, .chat header, .vl-order header, .person, .room-details form) button:active { transform: scale(.93); }
+
+/* One sheet of paper for all of them. */
+#ui:has(.in-valley) .sheet[data-panel], .hud.in-valley .side, .chat, .vl .vl-order, .person, body:has(.in-valley) .room-details {
+  position: absolute; left: auto; bottom: auto; top: calc(var(--panel) + var(--safe-t)); right: calc(var(--panel) + var(--safe-r)); box-sizing: border-box; border-radius: 30px 30px 22px 22px; transform-origin: calc(100% - 30px) 30px;
+  height: auto; max-height: calc(100% - 2 * var(--panel) - var(--safe-t) - var(--safe-b)); background: var(--paper); color: var(--ink); box-shadow: 0 14px 44px rgba(6, 8, 28, .5);
+}
+#ui:has(.in-valley) .sheet[data-panel] { width: min(500px, 100% - 2 * var(--panel)); padding: 0; opacity: 0; transform: scale(.86); transition: transform .2s cubic-bezier(.2, .9, .3, 1), opacity .16s; }
+#ui:has(.in-valley) .sheet[data-panel].on { opacity: 1; transform: none; }
+.hud.in-valley .side, .chat, .vl .vl-order, .person { opacity: 1; transition: transform .2s cubic-bezier(.2, .9, .3, 1), opacity .16s, display .2s allow-discrete; }
+.hud.in-valley .side:not(.open), .chat[hidden], .vl .vl-order[hidden], .person[hidden] { opacity: 0; transform: scale(.86); pointer-events: none; }
+.hud.in-valley .side:not(.open) *, .chat[hidden] *, .vl .vl-order[hidden] *, .person[hidden] *, .vl .vl-map[hidden] * { pointer-events: none !important; }
+@starting-style { .hud.in-valley .side.open, .chat:not([hidden]), .vl .vl-order:not([hidden]), .person:not([hidden]) { opacity: 0; transform: scale(.86); } }
+/* The heading stays put while the rest scrolls, and is what a finger swipes. */
+.menu-head, #ui:has(.in-valley) .sheet[data-panel] .sheet-head, .chat header, .vl-order header { box-sizing: border-box; flex: none; height: 60px; padding: var(--rim-in) var(--rim-in) var(--rim-in) 20px; display: flex; align-items: center; justify-content: space-between; background: var(--paper); border-radius: 30px 30px 0 0; border: 0; touch-action: none; }
+.hud.in-valley .side { padding: 0 12px 12px; } .menu-head { position: sticky; top: 0; z-index: 2; margin: 0 -12px; padding-left: 14px; }
+.vl .vl-order { width: min(400px, 100% - 2 * var(--panel)); padding: 0 14px 14px; } .vl-order header { position: sticky; top: 0; z-index: 2; margin: 0 -14px; }
+.chat { width: min(350px, 100% - 2 * var(--panel)); height: calc(100% - 2 * var(--panel) - var(--safe-t) - var(--safe-b)); padding: 0 12px 10px; } .chat header { margin: 0 -12px; }
+.person { width: min(380px, 100% - 2 * var(--panel)); grid-template-columns: 58px 1fr 52px; } .person .person-close { position: absolute; top: var(--rim-in); right: var(--rim-in); } .person-name { touch-action: none; padding: 8px 0; }
+body:has(.in-valley) .room-details { position: fixed; margin: 0; width: min(410px, 100% - 2 * var(--panel)); padding: 0 18px 16px; border: 0; }
+body:has(.in-valley) .room-details form { position: sticky; top: var(--rim-in); z-index: 2; height: 0; display: flex; justify-content: flex-end; margin-right: calc(var(--rim-in) - 18px); }
+body:has(.in-valley) .room-details h2 { height: 60px; margin: 0; display: flex; align-items: center; touch-action: none; }
+
+.room-details .report-note { margin: 0 0 10px; padding: 10px 14px; border-radius: 13px; background: #dfe9ea; color: var(--ink); font-weight: 700; font-size: 14.5px; }
+
+/* The map: the whole screen, with a few small things lying on it. */
+.vl .vl-map { position: absolute; inset: 0; z-index: 3; background: #dfe4c8; pointer-events: auto; overflow: hidden; clip-path: circle(150vmax at var(--mx, 100%) var(--my, 0)); transition: clip-path .26s cubic-bezier(.25, .5, .4, 1), display .26s allow-discrete; }
+.vl .vl-map[hidden] { clip-path: circle(0 at var(--mx, 100%) var(--my, 0)); pointer-events: none; }
+@starting-style { .vl .vl-map:not([hidden]) { clip-path: circle(0 at var(--mx, 100%) var(--my, 0)); } }
+/* A quick second press, while the map is still growing, finds nothing behind it. */
+body:has(.vl-map:not([hidden])) :is(.vl-menu, .vl-mini, .vl-pad button, .vl-guide button) { pointer-events: none !important; }
+.vl-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.vl .vl-close { position: absolute; z-index: 3; top: calc(var(--edge) + var(--safe-t)); right: calc(var(--edge) + var(--safe-r)); box-shadow: 0 3px 12px rgba(8, 10, 30, .28); }
+.vl-find { position: absolute; z-index: 1; left: calc(var(--edge) + var(--safe-l)); top: calc(var(--edge) + var(--safe-t)); width: 290px; max-height: calc(100% - 2 * var(--edge) - var(--safe-t) - var(--safe-b)); box-sizing: border-box; padding: 10px; border-radius: 22px; background: var(--paper); box-shadow: 0 6px 22px rgba(40, 30, 20, .28); display: flex; flex-direction: column; gap: 9px; }
+.vl-find header { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding-left: 8px; } .vl-find h2 { margin: 0; font: 800 23px/1.1 var(--display); white-space: nowrap; }
+.vl-halt { height: 40px; padding: 0 13px; border-radius: 13px; background: #ffe3dc; color: #a63a26; font-weight: 800; font-size: 13.5px; white-space: nowrap; }
+.vl-tabs { flex: none; display: flex; gap: 6px; }
+.vl-tabs button { flex: 1; height: 42px; border-radius: 13px; background: var(--paper-2); font-weight: 800; font-size: 14px; }
+.vl-tabs button[aria-pressed='true'] { background: var(--sign); color: var(--cream); }
+.vl-places { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 12px; display: flex; flex-direction: column; gap: 6px; }
+.vl-places button { text-align: left; padding: 9px 12px; border-radius: 12px; background: var(--paper-2); display: grid; grid-template-columns: 12px 1fr; column-gap: 11px; align-items: center; flex: none; }
+.vl-places button::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--tint); grid-row: 1 / 3; }
+.vl-places strong { font-size: 15px; } .vl-places span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.3; grid-column: 2; }
+.vl-places p { margin: 6px 6px; font-size: 13.5px; color: var(--ink-soft); }
+.vl-zoom button { width: 44px; height: 44px; border-radius: 13px; background: var(--paper); font-size: 21px; font-weight: 800; box-shadow: 0 3px 10px rgba(40, 30, 20, .2); }
+.vl-card div { min-width: 0; flex: 1; } .vl-card strong, .vl-card span, .vl-card b { display: block; }
+.vl-card strong { font-size: 16.5px; line-height: 1.2; } .vl-card span { font-size: 12.5px; color: var(--ink-soft); } .vl-card b { font-size: 13px; margin-top: 2px; }
+.vl .vl-go { height: 48px; padding: 0 16px; border-radius: 15px; background: var(--brick); color: #fff8e8; font-weight: 800; font-size: 15px; flex: none; }
+.vl-no { width: 40px; height: 40px; border-radius: 12px; background: var(--paper-2); flex: none; }
+.vl-zoom { position: absolute; right: calc(var(--edge) + 2px + var(--safe-r)); top: 50%; translate: 0 -50%; display: grid; gap: 7px; z-index: 1; }
+.vl-card { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--edge) + var(--safe-b)); translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(480px, calc(100% - 2 * var(--edge))); display: flex; align-items: center; gap: 10px; padding: 11px 11px 11px 16px; border-radius: 18px; background: var(--paper); border-left: 7px solid var(--tint); box-shadow: 0 8px 26px rgba(40, 30, 20, .28); }
+@media (min-width: 761px) and (min-height: 501px) { .vl-card { left: calc(50% + 150px); max-width: min(480px, calc(100% - 400px)); } }
+@media (max-height: 500px), (max-width: 760px) { .vl-find { padding: 7px; border-radius: 20px; } .vl-find h2, .vl-find header:has(.vl-halt[hidden]) { display: none; } .vl-find header { min-height: 0; padding: 0; } .vl-halt { width: 100%; } }
+@media (max-height: 500px) { .vl-find { width: 262px; } .vl-card { max-width: min(440px, calc(100% - 2 * var(--edge) - 130px - var(--safe-l) - var(--safe-r))); } }
+@media (max-width: 760px) and (min-height: 501px) {
+  .vl-find { top: auto; right: calc(var(--edge) + var(--safe-r)); bottom: calc(var(--edge) + var(--safe-b)); width: auto; }
+  .vl-places { flex-direction: row; order: -1; } .vl-places button { padding: 9px 13px; } .vl-places span { display: none; } .vl-places button::before { grid-row: 1; }
+  .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 68px); } .vl-map:has(.vl-halt:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 118px); }
+  .vl-map:has(.vl-places:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 124px); } .vl-map:has(.vl-halt:not([hidden])):has(.vl-places:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 174px); }
+}
+
+/* What the city has to say: one line at a time, always here, never over a panel. */
+.hud.in-valley .toasts { display: none; }
+.vl-toast { position: absolute; left: 50%; top: calc(var(--edge) + var(--safe-t) + 62px); translate: -50% -6px; box-sizing: border-box; width: max-content; max-width: min(420px, 60vw); padding: 9px 17px 7px; border-radius: 14px; background: var(--cream); color: var(--ink); font-weight: 700; font-size: 14.5px; line-height: 1.3; text-align: center; box-shadow: 0 5px 18px rgba(8, 10, 30, .3); opacity: 0; transition: opacity .22s, translate .22s; }
+.vl-toast.on { opacity: 1; translate: -50% 0; }
+.vl-toast[data-kind]:not([data-kind='']) { box-shadow: inset 0 -3px 0 var(--tone), 0 5px 18px rgba(8, 10, 30, .3); } .vl-toast[data-kind=gold] { --tone: var(--gold); } .vl-toast[data-kind=green] { --tone: var(--green); } .vl-toast[data-kind=red] { --tone: var(--coral); } .vl-toast[data-kind=blue] { --tone: var(--blue); }
+@media (max-width: 760px), (max-height: 500px) { .vl-toast { font-size: 13.5px; } }
+@media (max-width: 760px) and (min-height: 501px) { .vl-toast { top: calc(var(--edge) + var(--safe-t) + 156px); max-width: 76vw; } .chat { height: min(66%, 520px); } }
+@media (max-height: 500px) { .vl-toast { max-width: min(310px, 40vw); } .menu-head, #ui:has(.in-valley) .sheet[data-panel] .sheet-head, .chat header, .vl-order header { height: 58px; } .vl .vl-order { width: 420px; } .chat { width: 340px; } }
+@media (prefers-reduced-motion: reduce) { #ui:has(.in-valley) .sheet[data-panel], .hud.in-valley .side, .chat, .vl .vl-order, .person, .vl .vl-map, .vl-toast { transition: none; } }

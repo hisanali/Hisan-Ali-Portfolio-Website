@@ -45,6 +45,8 @@ export class ValleyHud extends HudCore<Shops> {
     super.updateBadges(); if (this.game.visiting) this.badge.map.hidden = true;
     if (this.menu) this.menu.querySelector('i')!.hidden = this.game.visiting || !this.side.querySelector('.dot:not([hidden])');
   }
+  /** One place for everything the city says. Before that place exists, the old one does. */
+  override toast(text: string, kind = '') { if (this.valley) this.valley.tell(text, kind); else super.toast(text, kind); }
   get busy() { return !!this.open || !!this.modal && !this.modal.hidden; }
   close() { this.closeSheet(); }
 

@@ -119,16 +119,22 @@ export class Catch {
 export function gulp(at, inward) { const a = shared.uGulp.value, b = shared.uGulpAt.value; if (!at) { a.set(0, 0, 0, 0); return; } a.set(inward.x, inward.y, inward.z, 1); b.copy(at); }
 
 /* ---------- A small meal: no wrapping, just down ---------- */
+// deep: where in the head the throat swallows it from sight; hoist: how far the head is raised to clear the ground.
+// time: seconds from the bite to the last of it; long: how far it has to travel; gape; how far below the jaws' line its middle sits; and how much it is squeezed.
+const MEAL = { mouse: [.95, .92, .6, -.27, .02, .74], frog: [.7, .62, .42, -.13, .02, .92], lizard: [1.25, 1.62, .34, -.078, .02, .96, .30, .05], bird: [1.3, .66, .62, -.235, .02, .8, .23, .30], fish: [.95, .60, .20, -.03, .0, .95, .36, .14] };
 export class Mouthful {
-  constructor(python, prey, terrain) { this.python = python; this.prey = prey; this.terrain = terrain; this.t = 0; this.from = prey.group.position.clone(); this.turn = prey.group.quaternion.clone(); this.time = prey.kind === 'mouse' ? .95 : .7; this.long = prey.kind === 'mouse' ? .92 : .62; }
-  update(dt) { this.t += dt; const p = this.python, q = clamp(this.t / this.time); p.mouthTo = Math.max(p.mouthTo, q < .86 ? (this.prey.kind === 'mouse' ? .6 : .42) + .16 * Math.sin(this.t * 24) : 0); if (q < 1) return false; this.end(); return true; }
+  constructor(python, prey, terrain) { this.python = python; this.prey = prey; this.terrain = terrain; this.t = 0; this.from = prey.group.position.clone(); this.turn = prey.group.quaternion.clone(); [this.time, this.long, this.open, this.low, this.lip, this.thin, this.deep = .42, this.hoist = 0] = MEAL[prey.kind]; }
+  update(dt) { this.t += dt; const p = this.python, q = clamp(this.t / this.time); p.hoist = q < .8 ? this.hoist : 0; p.mouthTo = Math.max(p.mouthTo, q < .86 ? this.open * (this.prey.kind === 'lizard' ? lerp(1, .32, smooth(.3, .6, q)) : 1) + .16 * Math.sin(this.t * 24) * (this.prey.kind === 'lizard' || this.prey.kind === 'fish' ? .4 : 1) : 0); if (q < 1) return false; this.end(); return true; }
   // Rides with the head: held by the nose, drawn in by turns.
   pose() {
-    const q = this.prey, p = this.python, h = p.head, u = clamp(this.t / this.time), hl = p.headLength, s = q.size, I = E.set(0, 0, -1).applyQuaternion(h.quaternion), k = smooth(0, .08, this.t), inside = lerp(.10, 1, clamp(u + Math.sin(u * Math.PI * 6) * .03)) * this.long * 2 * s * .62; // how much of it is past the lips
-    P.copy(h.position).addScaledVector(I, -hl * .86 + inside - this.long * .5 * s); Z.set(0, 1, 0).applyQuaternion(h.quaternion); P.addScaledVector(Z, q.kind === 'mouse' ? -.27 * s + .02 * hl : -.13 * s + .02 * hl); Q.setFromAxisAngle(Z.set(0, 1, 0), Math.PI).premultiply(h.quaternion);
-    const g = q.group, thin = lerp(1, q.kind === 'mouse' ? .74 : .92, k); g.scale.set(s * thin, s * thin, s); g.position.lerpVectors(this.from, P, k); g.quaternion.slerpQuaternions(this.turn, Q, k); q.body.rotation.x = 0; q.body.rotation.y = 0;
-    const kick = Math.max(0, 1 - this.t / (this.time * .75)); if (q.kind === 'frog') q.model.pose({ air: .3 + .12 * Math.sin(this.t * 21) * kick, throat: 0, blink: 1 - kick, look: 0 }); else q.model.pose({ t: this.t, stride: this.t * 24, run: kick, gallop: .3, upright: 0, wash: 0, lookY: 0, sniff: 0, turn: Math.sin(this.t * 19) * .3 * kick, breath: 0 });
-    gulp(P.copy(h.position).addScaledVector(I, -hl * .42), I);
+    const q = this.prey, kind = q.kind, p = this.python, h = p.head, u = clamp(this.t / this.time), hl = p.headLength, s = q.size, I = E.set(0, 0, -1).applyQuaternion(h.quaternion), k = smooth(0, .08, this.t), inside = lerp(.10, 1, clamp(u + Math.sin(u * Math.PI * 6) * .03)) * this.long * 2 * s * .62; // how much of it is past the lips
+    P.copy(h.position).addScaledVector(I, -hl * .86 + inside - this.long * .5 * s); Z.set(0, 1, 0).applyQuaternion(h.quaternion); P.addScaledVector(Z, this.low * s + this.lip * hl); Q.setFromAxisAngle(Z.set(0, 1, 0), Math.PI).premultiply(h.quaternion);
+    const g = q.group, thin = lerp(1, this.thin, k); g.scale.set(s * thin, s * thin, s); g.position.lerpVectors(this.from, P, k); g.quaternion.slerpQuaternions(this.turn, Q, k); q.body.rotation.set(0, 0, 0);
+    const t = this.t, kick = Math.max(0, 1 - t / (this.time * .75));
+    if (kind === 'frog') q.model.pose({ air: .3 + .12 * Math.sin(t * 21) * kick, throat: 0, blink: 1 - kick, look: 0 });
+    else if (kind === 'mouse') q.model.pose({ t, stride: t * 24, run: kick, gallop: .3, upright: 0, wash: 0, lookY: 0, sniff: 0, turn: Math.sin(t * 19) * .3 * kick, breath: 0 });
+    else q.mouthed(t, kick, k, u);
+    gulp(P.copy(h.position).addScaledVector(I, -hl * this.deep), I);
   }
-  end() { gulp(null); this.prey.remove(); }
+  end() { this.python.hoist = 0; gulp(null); this.prey.remove(); }
 }

@@ -92,10 +92,10 @@ const parts = {
     await a.locator('.chat-open').tap(); await a.locator('.chat').waitFor(); check(!await a.locator('.chat form').isVisible().catch(() => false), 'nothing can be typed in the public city');
     await a.waitForTimeout(300); await shot(a, `chat-phone`); const phrase = (await a.locator('.chat-phrases button').first().textContent()).trim(); await a.locator('.chat-phrases button').first().tap();
     check(await until(b, t => document.querySelector('.chat-feed').textContent.includes(t), phrase), 'a phrase reaches the other', phrase);
-    check(await until(b, () => [...document.querySelectorAll('.player-said')].some(e => !e.hidden && e.textContent.trim())), 'and is said over the head'); if (await a.locator('.chat').isVisible()) await a.locator('.chat-close').tap();
+    check(await until(b, () => [...document.querySelectorAll('.player-said')].some(e => !e.hidden && e.textContent.trim())), 'and is said over the head'); if (await a.locator('.chat:not([hidden])').count()) await a.locator('.chat-close').tap();
     // The list of people, and a person's card.
     await b.keyboard.press('Escape'); await b.locator('.online-chip').click(); await b.locator('.room-details').waitFor(); await b.waitForTimeout(300); await shot(b, `people`);
-    const row = b.locator('.room-details li', { hasText: 'Noor' }); await row.locator('.roster-find').click(); await b.locator('.person:not([hidden])').waitFor(); check((await b.locator('.person-name strong').textContent()) === 'Noor', 'Find opens their card'); await b.waitForTimeout(400); await shot(b, `person`);
+    const row = b.locator('.room-details li', { hasText: 'Noor' }); await row.locator('.roster-find').click(); await b.locator('.person:not([hidden])').waitFor(); await b.waitForTimeout(400); { const at = await b.evaluate(() => ['.vl-menu', '.person-close'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })); check(Math.hypot(at[0][0] - at[1][0], at[0][1] - at[1][1]) < 3, 'a person\'s card closes where the menu button is', at); } check((await b.locator('.person-name strong').textContent()) === 'Noor', 'Find opens their card'); await b.waitForTimeout(400); await shot(b, `person`);
     await b.locator('.person button', { hasText: 'Go straight there' }).click();
     check(await until(b, () => { const v = window.__valley, f = v.friends.list.find(f => f.name === 'Noor'); return f && Math.hypot(f.actor.x - v.player.x, f.actor.z - v.player.z) < 9; }), 'and goes straight to them'); await b.waitForTimeout(900); await shot(b, `met`); await shot(a, `met-phone`);
     if (await b.locator('.person:not([hidden])').count()) await b.locator('.person-close').click();
@@ -107,7 +107,7 @@ const parts = {
     check(!await b.evaluate(t => document.querySelector('.chat-feed').textContent.includes(t), second), 'a muted person is not heard');
     // Report.
     await b.locator('.online-chip').click(); await b.locator('.room-details li', { hasText: 'Noor' }).locator('.roster-find').click(); await b.locator('.person button', { hasText: 'Report' }).click(); await shot(b, `report`); await b.locator('.person button', { hasText: 'Send report' }).click();
-    check(await until(b, () => [...document.querySelectorAll('.toast')].some(t => /report has been sent/.test(t.textContent))), 'a report is sent, and the player is told');
+    check(await until(b, () => [...document.querySelectorAll('.toast, .vl-toast')].some(t => /report has been sent/.test(t.textContent))), 'a report is sent, and the player is told');
     if (await a.locator('.chat').isVisible()) await a.locator('.chat-close').tap();
     // Reloading comes back to the same city.
     const city = await a.evaluate(() => window.__valley.room.code); await a.reload(); if (await until(a, () => document.querySelector('input[name=who]'), undefined, 2500)) await a.locator('.t-go').click();
