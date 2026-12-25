@@ -56,7 +56,7 @@ export class Bats {
   /** near(p): how the night sees the player; hid(p): nobody is looking there. */
   update(dt, pl, live, hid) {
     let any = 0; const far = R => Math.hypot(pl.x - R.x, pl.z - R.z);
-    for (const R of this.roosts) { const d = far(R); if (R.state === 'gone') { R.t += dt; if (R.t > 75 && d > 17 && hid(R)) { R.state = 'hang'; for (const b of this.l) if (b.R === R) { b.fly = null; b.on = true; b.open = 0; b.at.copy(b.home); } } } R.near = d < 26; if (live && R.state === 'hang' && d < (R.shy ??= this.r.range(2.0, 2.9))) { R.shy = null; this.burst(R, pl); } }
+    for (const R of this.roosts) { const d = far(R); if (R.state === 'gone') { R.t += dt; if (R.t > 240 && d > 17 && hid(R)) { R.state = 'hang'; for (const b of this.l) if (b.R === R) { b.fly = null; b.on = true; b.open = 0; b.at.copy(b.home); } } } R.near = d < 26; if (live && R.state === 'hang' && d < (R.shy ??= this.r.range(2.0, 2.9))) { R.shy = null; this.burst(R, pl); } }
     let n = 0; for (const b of this.l) { if (!b.on || !b.fly && !b.R?.near) continue; this.move(b, dt); if (!b.on) continue; this.write(b, n++); any++; }
     this.mesh.visible = any > 0; if (any) { this.g.setDrawRange(0, n * this.per); this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; }
   }

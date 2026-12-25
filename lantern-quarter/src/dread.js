@@ -70,7 +70,7 @@ export class Dread {
     this.bats.update(dt, pl, on, R => !this.open(R, 40)); if (this.sound) this.sound.dreadful = this.haze;
     // the light: it dips when something is about to happen, and shivers
     { this.flick = Math.max(0, this.flick - dt); const t = this.hero.t, want = this.flick > 0 ? 0.30 + 0.28 * Math.max(0, Math.sin(t * 17) * Math.sin(t * 7.3)) : 1; this.gut += (want - this.gut) * (1 - Math.exp(-(want < this.gut ? 9 : 2.6) * dt)); this.haze += ((this.live ? 1 : 0) - this.haze) * (1 - Math.exp(-0.45 * dt)); }
-    if (here && (this.lone -= dt) < 0) { this.lone = r.range(9, 21); const s = this.bats.pass(pl, Math.sin(face), Math.cos(face), clear); if (s) this.sound?.flit({ bus: this.sound.street }, 1.6, -s); }
+    if (here && (this.lone -= dt) < 0) { this.lone = r.range(45, 90); const s = this.bats.pass(pl, Math.sin(face), Math.cos(face), clear); if (s) this.sound?.flit({ bus: this.sound.street }, 1.6, -s); }
     // who comes next
     if (!this.live) { if (here && (this.t -= dt) < 0) { const first = ['lead', 'pass', 'line', 'stand'], k = this.n < first.length ? first[this.n] : r.pick(['lead', 'pass', 'pass', 'stand', 'line']); if (this.begin(k, pl, face)) this.miss = 0; else { this.t = 2.5; if ((this.miss = (this.miss ?? 0) + 1) > 3) { this.miss = 0; for (const o of ['pass', 'line', 'lead', 'stand']) if (this.begin(o, pl, face)) break; } } } }
     else { this.live.t += dt; if (this.live.kind === 'line' && (this.toll = (this.toll ?? 6) - dt) < 0) { this.toll = 6.5; const w = this.w[3]; if (w.on) this.sound?.handbell(w.p.pos); } if (!this.w.some(w => w.on)) { this.live = null; this.t = r.range(13, 28); } }

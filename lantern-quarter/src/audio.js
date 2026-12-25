@@ -66,7 +66,7 @@ export class Sound {
   eek(dt, S) {
     this.brew(dt);
     if ((this.dread = (this.dread ?? 7) - dt) > 0) return; const [x, z] = this.at, roost = Math.hypot(x - ROOST[0], z - ROOST[1]) < 26; this.dread = 11 + R() * 13; this.quay = Math.max(this.quay, 4.5);
-    if (roost && R() < 0.4) return this.eerie('bat' + (R() * 3 | 0), 3.2, { ...S, pos: this.toward(ROOST, 5), rate: 0.92 + R() * 0.14, wet: 1.5 });
+    if (roost && R() < 0.12) return this.eerie('bat' + (R() * 3 | 0), 0.55, { ...S, pos: this.toward(ROOST, 5), rate: 0.92 + R() * 0.14, wet: 1.5 });
     if (!this.bag?.length) this.bag = ['door', 'knocks', 'whisper', 'groan', 'bell', 'claw', 'moan', 'owl', 'drag'].sort(() => R() - 0.5); /* every one of them once, before any comes again */ this.scare(this.bag.pop(), S);
   }
   /** Something you cannot place. */
@@ -82,16 +82,16 @@ export class Sound {
     else if (k === 'owl') this.eerie('owl', 0.25, { ...S, sweep: [R() - 0.5, R() - 0.5], rate: 0.90 + R() * 0.08, wet: 2.4 });
     else { for (let i = 0; i < 4; i++) { this.play('slide', 2.2, { ...S, pos: side(4.5, (i - 1.5) * 1.1 * s), at: i * 1.15, rate: 0.46, wet: 1.4 }); this.take('floor', 8, 1.7, { ...S, pos: side(4.5, (i - 1.5) * 1.1 * s), at: i * 1.15 + 0.55, rate: 0.70, wet: 1.4 }); } } // one good leg and one that is dragged
   }
-  /** One bat across the lane over your head, one ear to the other, and a word or two from it. */
-  flit(S, at, s = R() < 0.5 ? 1 : -1) { const r = 0.94 + R() * 0.16; this.eerie('wing' + (R() * 2 | 0), 1.0, { ...S, at, sweep: [-0.9 * s, 0.9 * s], rate: r, wet: 0.6 }); if (R() < 0.75) this.eerie('bat' + (R() * 3 | 0), 0.42, { ...S, at: at + 0.25 + R() * 0.3, sweep: [-0.3 * s, 0.8 * s], rate: 0.95 + R() * 0.15, wet: 1.2 }); }
-  /** A whole roost at once: skin and squealing, all round the head. */
-  burst(pos) { const S = { bus: this.street }; this.dread = Math.max(this.dread ?? 0, 9); for (let i = 0; i < 7; i++) this.eerie('wing' + (i & 1), 0.95 - i * 0.05, { ...S, at: 0.05 + i * 0.21 + R() * 0.1, sweep: [(R() - 0.5) * 1.8, (R() - 0.5) * 1.8], rate: 0.92 + R() * 0.36, wet: 0.6 }); for (let i = 0; i < 4; i++) this.eerie('bat' + (i % 3), 0.50, { ...S, at: i * 0.38 + R() * 0.15, sweep: [(R() - 0.5) * 1.6, (R() - 0.5) * 1.8], rate: 0.85 + R() * 0.28, wet: 1.0 }); this.play('creak', 1.4, { ...S, pos: this.toward(pos, 2), rate: 0.9, wet: 1 }); }
+  /** One bat across the lane over your head: soft wings from one ear to the other, and seldom a word from it. */
+  flit(S, at, s = R() < 0.5 ? 1 : -1) { const r = 0.94 + R() * 0.16; this.eerie('wing' + (R() * 2 | 0), 0.36, { ...S, at, sweep: [-0.7 * s, 0.7 * s], rate: r, wet: 0.8 }); if (R() < 0.15) this.eerie('bat' + (R() * 3 | 0), 0.07, { ...S, at: at + 0.25 + R() * 0.3, sweep: [-0.3 * s, 0.8 * s], rate: 0.95 + R() * 0.15, wet: 1.2 }); }
+  /** A whole roost at once: a rush of soft wings, and one small voice among them. */
+  burst(pos) { const S = { bus: this.street }; this.dread = Math.max(this.dread ?? 0, 9); for (let i = 0; i < 4; i++) this.eerie('wing' + (i & 1), 0.42 - i * 0.06, { ...S, at: 0.05 + i * 0.30 + R() * 0.1, sweep: [(R() - 0.5) * 1.8, (R() - 0.5) * 1.8], rate: 0.92 + R() * 0.36, wet: 0.6 }); this.eerie('bat' + (R() * 3 | 0), 0.09, { ...S, at: 0.4 + R() * 0.4, sweep: [(R() - 0.5) * 1.6, (R() - 0.5) * 1.8], rate: 0.85 + R() * 0.28, wet: 1.0 }); this.play('creak', 0.8, { ...S, pos: this.toward(pos, 2), rate: 0.9, wet: 1 }); }
   /** Somebody is coming, or somebody has turned round. */
   omen(k) { const S = { bus: this.street }, s = R() < 0.5 ? 1 : -1; this.dread = Math.max(this.dread ?? 0, 8); if (k === 'turn') { this.eerie('breath', 0.70, { ...S, sweep: [0.8 * s, 0.8 * s], rate: 0.92, wet: 0.4 }); this.eerie('groan', 0.5, { ...S, at: 0.8, sweep: [0, 0.3 * s], rate: 0.72, wet: 1.6 }); } else if (k !== 'line') this.eerie(k === 'pass' ? 'moan' : 'groan', 0.45, { ...S, sweep: [0.5 * s, -0.3 * s], rate: 0.70, wet: 1.8 }); }
   /** The first of the line carries a small bell. */
   handbell(p) { this.eerie('tink', 0.55, { bus: this.street, pos: this.toward([p.x, p.z], 2.6), rate: 1, wet: 2.4 }); }
   toward(p, d) { const x = p[0] - this.at[0], z = p[1] - this.at[1], l = Math.hypot(x, z); return l < d ? p : [this.at[0] + x / l * d, this.at[1] + z / l * d]; }
-  startle(d) { if (d > 24) return; this.dread = 14; const S = { bus: this.street }; this.eerie('bat' + (R() * 3 | 0), 3.2, { ...S, at: 0.35, pos: this.toward(ROOST, 5), wet: 1.5 }); for (let i = 0; i < 3; i++) this.flit(S, 0.6 + i * 0.55 + R() * 0.3); }
+  startle(d) { if (d > 24) return; this.dread = 14; const S = { bus: this.street }; this.eerie('bat' + (R() * 3 | 0), 0.55, { ...S, at: 0.35, pos: this.toward(ROOST, 5), wet: 1.5 }); for (let i = 0; i < 2; i++) this.flit(S, 0.6 + i * 0.75 + R() * 0.3); }
   /** Indoors the street is heard through a wall, or through the doorway when it stands open. k: how far in, open: the door. */
   room(dt, k, open, id) {
     this.k = k; if (!this.bed) return; const t = this.ac.currentTime, shut = k * (1 - open * 0.8); this.wall.frequency.setTargetAtTime(18000 * Math.pow(0.022, shut), t, 0.12); this.street.gain.setTargetAtTime(1 - 0.62 * shut, t, 0.15); this.lane.g.gain.setTargetAtTime(0.22 * (1 - k), t, 0.2); this.box.g.gain.setTargetAtTime(0.32 * k, t, 0.2); this.bed.fire.g.setTargetAtTime(HEARTH.has(id) ? k * 1.5 : 0, t, 0.5);

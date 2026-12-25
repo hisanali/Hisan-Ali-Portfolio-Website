@@ -45,10 +45,10 @@ export const EERIE = {
     for (const [k, g, t] of P) { const w = TAU * F * k / n, d = Math.exp(-2.2 / t / n), c = Math.cos(w) * d, s = Math.sin(w) * d, end = Math.min(o.length, t * 4.2 * n | 0); let x = g * Math.cos(k * 5), y = g * Math.sin(k * 5); for (let i = 0; i < end; i++) { o[i] += y; const q = x * c - y * s; y = x * s + y * c; x = q; } }
     for (let i = 0; i < o.length; i++) { const t = i / n; o[i] = (o[i] * Math.min(1, t / 0.003) + (t < 0.05 ? 0.5 * (r() * 2 - 1) * Math.exp(-t / 0.006) : 0)) * 0.22 * Math.min(1, (9 - t) / 0.5); } return o;
   },
-  /** Bats squabbling at the roost: runs of falling chirps, each a hundredth of a second or two, never evenly spaced. */
+  /** Bats muttering at the roost: one short run of small falling chirps, kept low and round so that they never pierce. */
   bat(n, k) {
     const r = rng(71 + k * 13), o = new Float32Array(n * 1.5 | 0); let t = 0.02;
-    for (let run = 0; run < 2 + (k & 1); run++) { const top = 7600 + r() * 2200, m = 4 + (r() * 5 | 0), gap = 0.040 + r() * 0.035; for (let c = 0; c < m && t < 1.35; c++) { const len = 0.012 + r() * 0.016, a = top * (0.92 + r() * 0.16), z = a * (0.46 + r() * 0.12), g = (0.45 + 0.55 * r()) * Math.sin(Math.PI * (c + 0.7) / (m + 0.4)), i0 = t * n | 0, N = len * n | 0; let p = 0; for (let i = 0; i < N && i0 + i < o.length; i++) { const u = i / N, f = a * (z / a) ** (u ** 0.8) * (1 + 0.03 * Math.sin(u * 19)), e = Math.sin(Math.PI * u ** 0.6) ** 1.5; p += TAU * f / n; o[i0 + i] += g * e * (Math.sin(p) + 0.28 * Math.sin(p * 0.5)); } t += gap * (0.7 + r() * 0.7); } t += 0.10 + r() * 0.22; }
+    for (let run = 0; run < 1 + (k & 1); run++) { const top = 3300 + r() * 700, m = 2 + (r() * 3 | 0), gap = 0.075 + r() * 0.05; for (let c = 0; c < m && t < 1.35; c++) { const len = 0.024 + r() * 0.016, a = top * (0.92 + r() * 0.16), z = a * (0.46 + r() * 0.12), g = (0.45 + 0.55 * r()) * Math.sin(Math.PI * (c + 0.7) / (m + 0.4)), i0 = t * n | 0, N = len * n | 0; let p = 0; for (let i = 0; i < N && i0 + i < o.length; i++) { const u = i / N, f = a * (z / a) ** (u ** 0.8) * (1 + 0.03 * Math.sin(u * 19)), e = Math.sin(Math.PI * u ** 0.6) ** 1.5; p += TAU * f / n; o[i0 + i] += g * e * e * (Math.sin(p) + 0.40 * Math.sin(p * 0.5)); } t += gap * (0.7 + r() * 0.7); } t += 0.10 + r() * 0.22; }
     return level(o, 0.5);
   },
   /** One going over: skin wings, a dozen beats a second, louder as it passes. */
