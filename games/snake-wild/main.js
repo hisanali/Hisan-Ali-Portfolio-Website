@@ -196,7 +196,7 @@ export class Game {
     const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...input, strike: false, dive: false } : input);
     if (this.state === 'menu') this.world.warm(5);
     if (this.state !== 'paused') { this.film(dt); this.world.update(dt, this.focus, this.span); } const p = this.world.python;
-    this.sound.update(dt, { under: !!this.under, sky: this.world.weather.now, head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(clamp(p.pos.z, -70, 58)), z: clamp(p.pos.z, -70, 58) }, cave: this.mode.name === 'survival' ? this.den || 0 : 0, pond: { x: streamX(-14) - 4, z: -14 } });
+    this.sound.update(dt, { under: !!this.under, sky: this.world.weather.now, soaked: this.world.weather.wet, head: p.pos, yaw: this.mode.name === 'survival' ? this.yaw : -Math.PI / 2, speed: p.speed, stream: { x: streamX(clamp(p.pos.z, -70, 58)), z: clamp(p.pos.z, -70, 58) }, cave: this.mode.name === 'survival' ? this.den || 0 : 0, pond: { x: streamX(-14) - 4, z: -14 } });
   }
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); const dt = Math.min(.05, (now - this.last) / 1000); const real = now - this.last; this.last = now; if (!this.visible() || document.hidden || this.lost) { if (this.state === 'playing') this.hold(); this.frames.length = 0; return; }

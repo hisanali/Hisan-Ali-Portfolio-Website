@@ -11,7 +11,7 @@ export class Sound {
     const limit = c.createDynamicsCompressor(); this.ear = c.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.frequency.value = 20000; this.ear.Q.value = .4; this.master.connect(this.ear).connect(limit); limit.connect(c.destination);
     const n = c.sampleRate, b = this.noise = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.slither = this.loop(this.noise, 0); this.slitherFilter = c.createBiquadFilter(); this.slitherFilter.type = 'bandpass'; this.slitherFilter.frequency.value = 2100; this.slitherFilter.Q.value = .7; this.slither.gain.disconnect(); this.slither.gain.connect(this.slitherFilter).connect(this.master);
-    this.rain = this.loop(this.shower(), 0).gain.gain; this.crickets = this.loop(this.chirps(), 0).gain.gain;
+    this.crickets = this.loop(this.chirps(), 0).gain.gain;
     const roar = this.loop(this.tumble(), 0); this.fall = this.panner(9); roar.gain.disconnect(); roar.gain.connect(this.fall).connect(this.master); this.fallLevel = roar.gain.gain; Sound.put(this.fall, FALL.x, 1.5, FALL.z);
     const load = (name) => fetch(`${this.base}audio/${name}.mp3`).then((r) => r.arrayBuffer()).then((x) => c.decodeAudioData(x));
     try {
@@ -19,15 +19,27 @@ export class Sound {
       // Four canopy emitters around the listener keep the forest wide without a flat stereo bed.
       for (let i = 0; i < 4; i++) { const l = this.loop(jungle, .34, i * jungle.duration / 4.3, .97 + i * .02), p = this.panner(9); l.gain.disconnect(); l.gain.connect(p).connect(this.master); this.beds.push({ p, gain: l.gain.gain, dx: Math.cos(i * 1.571 + .6) * 14, dz: Math.sin(i * 1.571 + .6) * 14, y: 9 }); }
       const s = this.loop(stream, .75); this.stream = this.panner(4); s.gain.disconnect(); s.gain.connect(this.stream).connect(this.master);
-      const f = this.loop(frogs, .4); this.frogs = this.panner(5); f.gain.disconnect(); f.gain.connect(this.frogs).connect(this.master); this.frogLevel = f.gain.gain; const g = this.loop(frogs, .4, frogs.duration * .45, .86), q = this.panner(6); g.gain.disconnect(); g.gain.connect(q).connect(this.master); this.marsh = g.gain.gain; Sound.put(q, SWAMP.x, .3, SWAMP.z); this.ready = true;
+      const f = this.loop(frogs, .4); this.frogs = this.panner(5); f.gain.disconnect(); f.gain.connect(this.frogs).connect(this.master); this.frogLevel = f.gain.gain; const g = this.loop(frogs, .4, frogs.duration * .45, .86), q = this.panner(6); g.gain.disconnect(); g.gain.connect(q).connect(this.master); this.marsh = g.gain.gain; Sound.put(q, SWAMP.x, .3, SWAMP.z); this.ready = true; await this.storm(load);
     } catch { /* Ambience is optional; the game stays playable without it. */ }
   }
-  // Rain on leaves: a soft hiss with thousands of separate drops in it.
-  shower() {
-    const c = this.context, r = c.sampleRate, n = r * 5, b = c.createBuffer(2, n, r);
-    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let a = 0, z = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a += (w - a) * .45; z += (a - z) * .06; d[i] = (a - z) * .16; }
-      for (let i = 0; i < 1500; i++) { const at = Math.random() * n | 0, f = (900 + Math.random() ** 2 * 5200) * 6.283 / r, v = .04 + Math.random() ** 4 * .5, len = r * (.003 + Math.random() * .010) | 0; for (let j = 0; j < len * 4; j++) d[(at + j) % n] += Math.sin(j * f) * v * Math.exp(-j / len); } }
-    return b;
+  // Real rain in three layers: the whole forest roaring softly, leaves pattering on both sides, and single heavy drops close by.
+  async storm(load) {
+    const c = this.context, [body, leaves, drops] = await Promise.all(['rain', 'leaves', 'drops'].map(load)), far = this.loop(this.seam(body), 0), tone = this.rainTone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = .3; tone.connect(this.master);
+    far.gain.disconnect(); far.gain.connect(tone); const patter = this.seam(leaves); this.sides = [-1, 1].map((k) => { const l = this.loop(patter, 0, k > 0 ? patter.duration * .47 : 0, k > 0 ? 1 : .94), p = this.panner(6); l.gain.disconnect(); l.gain.connect(p).connect(tone); return { p, k, gain: l.gain.gain }; }); this.drops = drops; this.rain = far.gain.gain;
+  }
+  // Lays the end of a recording over its start, so that it goes round without a gap or a bump.
+  seam(buffer, fade = 1.4) {
+    const r = buffer.sampleRate, cut = r * .12 | 0, f = r * fade | 0, n = buffer.length - cut * 2 - f, out = this.context.createBuffer(buffer.numberOfChannels, n, r);
+    for (let k = 0; k < buffer.numberOfChannels; k++) { const a = buffer.getChannelData(k), d = out.getChannelData(k); d.set(a.subarray(cut, cut + n)); for (let i = 0; i < f; i++) { const t = i / f * Math.PI / 2; d[i] = a[cut + i] * Math.sin(t) + a[cut + n + i] * Math.cos(t); } } return out;
+  }
+  // Rain begins as a patter on the leaves, fills out to a roar, comes and goes with the wind, and drips from the canopy long after.
+  pour(dt, head, sky, soaked, cave, under) {
+    if (!this.rain) return; const t = this.pours = (this.pours || 0) + dt, wind = .5 + .28 * Math.sin(t * .23) + .22 * Math.sin(t * .61 + 1.3), r = sky.rain, on = smooth(0, .4, r), sheltered = 1 - .55 * cave;
+    this.rain.value = r ** 1.7 * (.62 + .34 * wind) * sheltered; for (const s of this.sides) { s.gain.value = on * (1.25 + .5 * (s.k > 0 ? wind : 1 - wind)) * sheltered; Sound.put(s.p, head.x + 5 * s.k, 4.5, head.z + 3 * s.k); }
+    this.rainTone.frequency.value = lerp(5200 + 9800 * r + 2500 * wind, 620, cave); // from inside the cave only the low part of it is heard
+    if (under || cave > .5 || (this.nextDrop = (this.nextDrop ?? .3) - dt) > 0) return; const rate = 11 * on + 2.4 * soaked * (1 - on); if (rate < .05) { this.nextDrop = .3; return; } this.nextDrop = -Math.log(1 - Math.random() * .98) / rate;
+    const c = this.context, a = Math.random() * 6.283, d = 1.2 + Math.random() ** .7 * 7, s = c.createBufferSource(), g = c.createGain(), p = c.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 2.5; p.rolloffFactor = 1; Sound.put(p, head.x + Math.cos(a) * d, .6 + Math.random() * 2, head.z + Math.sin(a) * d);
+    s.buffer = this.drops; s.playbackRate.value = .72 + Math.random() * .6; g.gain.value = .06 + .24 * Math.random() ** 2.6; s.connect(g).connect(p).connect(this.master); s.start(0, (Math.random() * 20 | 0) * .3, .29);
   }
   // Falling water: a deep body that never quite repeats, with a bright, uneven spatter on top.
   tumble() {
@@ -46,11 +58,11 @@ export class Sound {
   set(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? .85 : 0, this.context.currentTime, .06); }
   suspend() { this.context?.suspend?.(); }
   resume() { this.context?.resume?.(); }
-  update(dt, { head, yaw, speed, stream, pond, sky, under, cave = 0 }) {
+  update(dt, { head, yaw, speed, stream, pond, sky, under, cave = 0, soaked = 0 }) {
     if (!this.context) return; const l = this.context.listener, fx = Math.cos(yaw), fz = Math.sin(yaw);
     if (l.positionX) { l.positionX.value = head.x; l.positionY.value = 2.4; l.positionZ.value = head.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(head.x, 2.4, head.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
     this.level = damp(this.level || 0, clamp(speed / 9) * .085, 6, dt); this.slither.gain.gain.value = this.level * (.75 + .25 * Math.sin(performance.now() * .006)); this.slitherFilter.frequency.value = 1500 + speed * 150;
-    const out = 1 - .72 * cave; this.rain.value = sky.rain * .55 * out; this.crickets.value = sky.dusk * .10 * out; this.fallLevel.value = 1.15 * smooth(62, 6, Math.hypot(head.x - FALL.x, head.z - FALL.z)) * out;
+    const out = 1 - .72 * cave; this.pour(dt, head, sky, soaked, cave, under); this.crickets.value = sky.dusk * .10 * out; this.fallLevel.value = 1.15 * smooth(62, 6, Math.hypot(head.x - FALL.x, head.z - FALL.z)) * out;
     if (cave > .6 && !under && (this.drip = (this.drip ?? 1) - dt) < 0) { this.drip = 1.2 + Math.random() * 4; const f = 900 + Math.random() * 700; for (let i = 0; i < 3; i++) this.tone({ from: f, to: f * 1.5, time: .06, volume: .10 / (1 + i * 1.8), delay: i * .13 }); } // a drop, and the room answering
     // Under water the forest dulls to a low hum, and air ticks past the ear.
     if (this.sunken !== under) { this.sunken = under; this.ear.frequency.cancelScheduledValues(this.context.currentTime); this.ear.frequency.setTargetAtTime(under ? 420 : 20000, this.context.currentTime, under ? .09 : .16); this.burst({ freq: under ? 380 : 1100, sweep: under ? 140 : 2600, time: .5, volume: .5, q: .6 }); }
