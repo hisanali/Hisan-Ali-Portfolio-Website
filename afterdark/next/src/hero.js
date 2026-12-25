@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { open } from './unpack.js';
+import { extras, share, soften } from './joints.js';
+import { qmul, qrot } from './math.js';
+import { NAMES, REST, RUN, BAR, turns, round, shape } from './fingers.js';
 
 const base = 'assets/';
 export async function loadHero() { const p = await open(base + 'hero.bin'); return p; }
@@ -94,12 +97,14 @@ varying float vKind; varying vec3 vP; uniform vec4 wTop, wLeg; float isSkin, isC
   }; m.customProgramCacheKey = () => 'hero' + body; return m;
 }
 
+const SETS = {}, q1 = new THREE.Quaternion(), ZED = new THREE.Vector3(0, 0, 1);
 export class Hero {
   constructor(pack, [body, head, hair]) {
-    const h = pack.head; this.rig = h; this.data = geometry(pack);
+    const h = pack.head; this.rig = h; this.data = geometry(pack); const X = this.extra = extras(h.bones, h.par, h.pos, h.rot), W = []; h.bones.forEach((_, i) => { const p = W[h.par[i]]; W[i] = p ? [qmul(p[0], h.rot[i]), qrot(p[0], h.pos[i]).map((v, c) => v + p[1][c])] : [h.rot[i], h.pos[i]]; }); soften(this.data.pos, this.data.si, this.data.sw, this.data.ix, ['L', 'R'].map(s => W[h.bones.indexOf(s + 'UpperArm')][1])); share(h.bones, X, this.data.pos, this.data.si, this.data.sw, W);
     this.mats = [tune(new THREE.MeshStandardMaterial({ map: body, metalness: 0 }), 1), tune(new THREE.MeshStandardMaterial({ map: head, metalness: 0 }), 0), new THREE.MeshStandardMaterial({ map: hair, alphaTest: .32, alphaToCoverage: true, side: THREE.DoubleSide, color: new THREE.Color(1.7, 1.45, 1.25), roughness: .5, metalness: 0 })];
     this.bones = h.bones.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(h.pos[i]); b.quaternion.fromArray(h.rot[i]); return b; });
     this.root = new THREE.Group(); h.par.forEach((p, i) => (p < 0 ? this.root : this.bones[p]).add(this.bones[i]));
+    const real = this.bones; this.more = X.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(X.pos[i]); real[X.par[i]].add(b); return b; }); this.joints(); this.bones = [...real, ...this.more]; this.fing = NAMES.map(n => real[h.bones.indexOf(n)]);
     this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(this.bones);
     this.mesh = new THREE.SkinnedMesh(buffer(this.data), this.mats); this.mesh.bind(this.skeleton, new THREE.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.root.add(this.mesh);
     this.at = Object.fromEntries(h.bones.map((n, i) => [n, i])); this.rest = h.rot.map(q => new THREE.Quaternion(...q)); this.blink = 2; this.eye = [0, 0, 0, 0]; this.eyeT = 1; this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.hands = null;
@@ -111,18 +116,24 @@ export class Hero {
   wear(top, leg) { const c = new THREE.Color(); for (const [u, v, r] of [[WEAR.top, top, .50], [WEAR.leg, leg, .035]]) { if (v) { c.set(v); u.value.set(c.r, c.g, c.b, r); } else u.value.w = 0; } }
   async folds() { const [b, h] = await Promise.all([texture('body-n-1024.webp'), texture('head-n-1024.webp')]); this.normals(b, h); }
   normals(b, h) { this.mats[0].normalMap = b; this.mats[1].normalMap = h; this.mats[0].normalScale.set(1, 1); this.mats[1].normalScale.set(.9, .9); this.mats.forEach(m => { m.needsUpdate = true; }); }
-  round() { const once = refine(this.data), F = this.rig.bones.map(n => /Finger/.test(n) ? 1 : 0), n = once.kind.length, part = new Uint8Array(n); // fingers are seen from very close on a wheel or a cup: round them twice
+  round() { const once = refine(this.data), F = this.bones.map(b => /Finger/.test(b.name) ? 1 : 0), n = once.kind.length, part = new Uint8Array(n); // fingers are seen from very close on a wheel or a cup: round them twice
     for (let i = 0; i < n; i++) { let w = 0; for (let c = 0; c < 4; c++) w += F[once.si[i * 4 + c]] * once.sw[i * 4 + c]; part[i] = w > 90 ? 1 : 0; } const g = buffer(supple(refine(once, part), F)), old = this.mesh.geometry; this.mesh.geometry = g; old.dispose(); this.fine = true; }
   async sharp(aniso) {
     const [b, h] = await Promise.all([texture('body-2048.webp', 1, aniso), texture('head-2048.webp', 1, aniso)]); [this.mats[0].map, b].forEach((t, i) => i || t.dispose()); this.mats[1].map.dispose(); this.mats[0].map = b; this.mats[1].map = h;
     const [bn, hn] = await Promise.all([texture('body-n-2048.webp', 0, aniso), texture('head-n-2048.webp', 0, aniso)]); this.mats[0].normalMap?.dispose(); this.mats[1].normalMap?.dispose(); this.normals(bn, hn); this.crisp = true;
   }
+  /** put the in-between bones where the real ones ask for them */
+  joints() { const B = this.bones; this.extra.set(i => B[i].quaternion.toArray(), (i, q) => this.more[i - this.extra.n0].quaternion.fromArray(q)); }
   /** copy the mover's pose on, then hands, eyes and lids */
   pose(mv, motion, dt) {
     if (!this.map) this.map = mv.B.map(b => this.bones[this.at[b]]);
     for (let i = 0; i < mv.n; i++) this.map[i].quaternion.fromArray(mv.lq[i]); this.map[0].position.fromArray(mv.wp[0]);
-    const v = mv.speed, a = mv.grip !== undefined ? Math.max(0, Math.min(2, mv.grip)) : v < .2 ? 0 : v < 1.4 ? v / 1.4 : 1 + Math.min(1, (v - 1.4) / 1.4); this.grip = this.grip === undefined ? a : this.grip + (a - this.grip) * (1 - Math.exp(-dt * 5)); const lo = Math.min(1, Math.floor(this.grip)), t = this.grip - lo;
-    motion.fingers.forEach((n, i) => { const b = this.bones[this.at[n]]; b.quaternion.fromArray(motion.hands[lo][i]).slerp(this.q.fromArray(motion.hands[lo + 1][i]), t); });
+    // each hand has its own business: hanging, running, on a wheel, round a cup
+    const v = mv.speed, run = mv.grip === undefined ? Math.max(0, Math.min(1, (v - 1.5) / 1.6)) : 0, e = 1 - Math.exp(-dt * 9), t = this.age = (this.age || 0) + dt; for (const [j, s] of [[0, -1], [1, 1]]) {
+      const g = mv.grip ?? 0, held = j && this.holding ? this.holding : null, key = held ? 'h' + held : g > 1.25 ? 'bar' : run > .02 ? 'run' : 'rest', Q = key === 'run' ? null : SETS[key + j] ||= turns(held ? shape(held) : g > 1.25 ? round(BAR) : REST, s); const A = SETS['rest' + j] ||= turns(REST, s), B = SETS['run' + j] ||= turns(RUN, s);
+      for (let i = 0; i < 15; i++) { const b = this.fing[j * 15 + i]; if (Q) this.q.fromArray(Q[i]); else this.q.fromArray(A[i]).slerp(q1.fromArray(B[i]), run); if (!held && i % 3 < 2) this.q.multiply(q1.setFromAxisAngle(ZED, .035 * Math.sin(t * (.5 + i * .043) + i * 1.7 + j * 2))); b.quaternion.slerp(this.q, e); }
+    }
+    this.joints();
     if ((this.blink -= dt) < -.18) this.blink = 1.2 + Math.random() * 3.8; const s = -this.blink, lid = s < 0 ? 0 : s < .06 ? s / .06 : 1 - (s - .06) / .12;
     if ((this.eyeT -= dt) < 0) { this.eyeT = .5 + Math.random() * 2.2; this.eye[2] = (Math.random() - .5) * .30; this.eye[3] = (Math.random() - .5) * .10; } for (let i = 0; i < 2; i++) this.eye[i] += (this.eye[i + 2] - this.eye[i]) * (1 - Math.exp(-dt * 30));
     for (const S of ['L', 'R']) {

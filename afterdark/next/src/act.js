@@ -1,9 +1,10 @@
 // Whole-body actions the walking code cannot do: open a door, climb in, sit, drive, sit on a chair. Authored as key poses, solved with the same limbs.
 import { qmul, qrot, qconj, qyaw, qaxis, qto, qnlerp, clamp, smooth } from './math.js';
 import { HINGE, WHEEL } from './car.js';
+import { basis, arm, armOf, ease } from './joints.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], lerp = (a, b, t) => a + (b - a) * t, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const basis = (f, n) => { const x = norm(f), y = norm(add(n, x, -dot(n, x))), z = cross(x, y), m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[7] - m[5]) / s, (m[2] - m[6]) / s, (m[3] - m[1]) / s, s / 4]; } else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [s / 4, (m[1] + m[3]) / s, (m[2] + m[6]) / s, (m[7] - m[5]) / s]; } else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[1] + m[3]) / s, s / 4, (m[5] + m[7]) / s, (m[2] - m[6]) / s]; } else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; q = [(m[2] + m[6]) / s, (m[5] + m[7]) / s, s / 4, (m[3] - m[1]) / s]; } return q; };
+export { basis };
 // a pose is one flat list of numbers: root, trunk, head, two feet, two hands, door
 const F = 'px py pz yaw pitch roll bend side twist hy hp Lx Ly Lz La Lp Rx Ry Rz Ra Rp lx ly lz lw ld lfx lfy lfz lnx lny lnz rx ry rz rw rd rfx rfy rfz rnx rny rnz door grip'.split(' '), IX = Object.fromEntries(F.map((k, i) => [k, i]));
 export const key = (base, o) => { const a = base.slice(); for (const k in o) a[IX[k]] = o[k]; return a; };
@@ -14,7 +15,7 @@ export class Act {
     this.mv = mover; const n = this.n = mover.n, idle = mover.clips.idle; Object.assign(this, { B: mover.B, par: mover.par, off: mover.off, ix: mover.ix, legs: mover.legs, speed: 0, yaw: 0 });
     this.base = new Float32Array(n * 4); this.pel = [0, 0, 0]; mover.sample(idle, 0, this.base, this.pel); this.from = this.base.slice(); this.w0 = 1; this.wq = []; this.wp = []; this.lq = this.B.map(() => [0, 0, 0, 1]);
     const R = mover.rig, W = []; R.bones.forEach((b, i) => { W[i] = R.par[i] < 0 ? R.rot[i] : qmul(W[R.par[i]], R.rot[i]); }); this.rest = Object.fromEntries(['LFoot', 'RFoot'].map(b => [b, W[R.bones.indexOf(b)]])); this.toe = Object.fromEntries(['LToe0', 'RToe0'].map(b => [b, R.rot[R.bones.indexOf(b)]]));
-    this.arms = ['L', 'R'].map((s, j) => ({ s, up: this.ix[s + 'UpperArm'], fo: this.ix[s + 'Forearm'], ha: this.ix[s + 'Hand'], l1: Math.hypot(...this.off[this.ix[s + 'Forearm']]), l2: Math.hypot(...this.off[this.ix[s + 'Hand']]), side: j ? -1 : 1 }));
+    this.arms = ['L', 'R'].map((s, j) => ({ s, up: this.ix[s + 'UpperArm'], fo: this.ix[s + 'Forearm'], ha: this.ix[s + 'Hand'], side: j ? -1 : 1, cl: this.ix[s + 'Clavicle'], is: qconj(W[R.bones.indexOf('Spine2')]), A: armOf(j ? -1 : 1, this.off[this.ix[s + 'UpperArm']], this.off[this.ix[s + 'Forearm']], this.off[this.ix[s + 'Hand']], R.rot[R.bones.indexOf(s + 'Hand')]) }));
   }
   /** quiet standing at a spot, as numbers */
   stand(x, y, z, yaw) { this.q = this.base; const p = new Array(F.length).fill(0), q = qyaw(yaw); this.fk([x, y + this.pel[1], z], q, {}); const r = qrot(q, this.pel); p[0] = x + r[0]; p[1] = y + r[1]; p[2] = z + r[2]; p[3] = yaw; this.fk(p.slice(0, 3), q, {}); for (const [k, L, s] of [['L', this.legs[0], 1], ['R', this.legs[1], -1]]) { const a = this.wp[L.ft]; p[IX[k + 'x']] = a[0]; p[IX[k + 'y']] = y + .102; p[IX[k + 'z']] = a[2]; p[IX[k + 'a']] = yaw + s * .10; } p[IX.lfz] = p[IX.rfz] = 1; p[IX.lnx] = -1; p[IX.rnx] = 1; return p; }
@@ -33,8 +34,9 @@ export class Act {
     const rq = qmul(qyaw(g('yaw')), qmul(qaxis(X, g('pitch')), qaxis(Z, -g('roll')))); this.fk(p.slice(0, 3), rq, ex);
     for (const [k, L, n] of [['L', this.legs[0], 'LFoot'], ['R', this.legs[1], 'RFoot']]) { const fq = qmul(qmul(qyaw(g(k + 'a')), qaxis(X, g(k + 'p'))), this.rest[n]); this.limb(L.th, L.ca, L.ft, L.l1, L.l2, [g(k + 'x'), g(k + 'y'), g(k + 'z')], add(qrot(rq, [k === 'L' ? .16 : -.16, .25, 1]), qrot(qyaw(g(k + 'a')), [0, 0, .6]))); this.wq[L.ft] = fq; this.wq[L.to] = qmul(fq, qmul(this.toe[k + 'Toe0'], qaxis(Z, 0))); this.wp[L.to] = add(this.wp[L.ft], qrot(fq, this.off[L.to])); }
     const dq = qyaw(-g('door')); this.arms.forEach((A, j) => {
-      const c = j ? 'r' : 'l', w = clamp(g(c + 'w'), 0, 1); if (w < .003) return; const d = clamp(g(c + 'd'), 0, 1), P = [g(c + 'x'), g(c + 'y'), g(c + 'z')], f = [g(c + 'fx'), g(c + 'fy'), g(c + 'fz')], n = [g(c + 'nx'), g(c + 'ny'), g(c + 'nz')], ip = add(qrot(dq, sub(P, HINGE)), HINGE), If = qrot(dq, f), In = qrot(dq, n), G = P.map((v, i) => lerp(v, ip[i], d)), ff = norm(f.map((v, i) => lerp(v, If[i], d))), nn = norm(n.map((v, i) => lerp(v, In[i], d))), T = add(add(G, ff, -.088), nn, -.026), was = this.wp[A.ha].slice(), hq = this.wq[A.ha];
-      const S = this.wp[A.up], tt = was.map((v, i) => lerp(v, T[i], w)); this.limb(A.up, A.fo, A.ha, A.l1, A.l2, tt, qrot(rq, [A.side * .55, -1, -.35])); const o = [0, 0, 0, 1]; qnlerp(o, 0, this.wq[A.ha], 0, basis(ff, nn), 0, smooth(w)); this.wq[A.ha] = o;
+      const c = j ? 'r' : 'l', w = clamp(g(c + 'w'), 0, 1); if (w < .003) return; const d = clamp(g(c + 'd'), 0, 1), P = [g(c + 'x'), g(c + 'y'), g(c + 'z')], f = [g(c + 'fx'), g(c + 'fy'), g(c + 'fz')], n = [g(c + 'nx'), g(c + 'ny'), g(c + 'nz')], ip = add(qrot(dq, sub(P, HINGE)), HINGE), If = qrot(dq, f), In = qrot(dq, n), G = P.map((v, i) => lerp(v, ip[i], d)), ff = norm(f.map((v, i) => lerp(v, If[i], d))), nn = norm(n.map((v, i) => lerp(v, In[i], d))), ids = [A.cl, A.up, A.fo, A.ha], hq = this.wq[A.ha], was = add(this.wp[A.ha], qrot(hq, PALM));
+      const o = [0, 0, 0, 1]; qnlerp(o, 0, hq, 0, basis(ff, nn), 0, smooth(w)); const root = this.par[A.cl], own = ids.map(i => qmul(qconj(this.wq[this.par[i]]), this.wq[i])), r = arm(A.A, { qC: this.wq[A.cl], pC: this.wp[A.cl], chest: qmul(this.wq[I.Spine2], A.is), qH: o, grab: was.map((v, i) => lerp(v, G[i], w)), off: PALM, pole: qrot(rq, [A.side * .55, -1, -.35]) }), k = ease(w); this.miss = Math.max(this.miss || 0, r.miss);
+      let q = this.wq[root]; const to = [r.qC, r.qU, r.qF, r.qH]; ids.forEach((i, n) => { const l = qmul(qconj(n ? to[n - 1] : q), to[n]), v = [0, 0, 0, 1]; qnlerp(v, 0, own[n], 0, l, 0, k); own[n] = v; }); ids.forEach((i, n) => { const u = this.par[i]; this.wp[i] = add(this.wp[u], qrot(this.wq[u], this.off[i])); this.wq[i] = qmul(this.wq[u], own[n]); });
     });
     for (let i = 0; i < this.n; i++) this.lq[i] = this.par[i] < 0 ? this.wq[i] : qmul(qconj(this.wq[this.par[i]]), this.wq[i]); this.yaw = g('yaw'); this.grip = g('grip'); this.x = p[0]; this.z = p[2];
   }
@@ -43,6 +45,7 @@ export class Act {
     const q1 = qto(sub(K, H), sub(K2, H)), q2 = qto(qrot(q1, sub(A, K)), sub(A2, K2)); this.wq[a] = qmul(q1, this.wq[a]); this.wq[b] = qmul(q2, qmul(q1, this.wq[b])); this.wq[c] = qmul(q2, qmul(q1, this.wq[c])); this.wp[b] = K2; this.wp[c] = A2;
   }
 }
+const PALM = [.088, .026, 0]; // the point in a hand that takes hold
 // ---- poses in the car's frame: +z ahead, +x the driver's side
 const rim = a => { const s = Math.sin(a), c = Math.cos(a), k = WHEEL.r, y = c * k; return [WHEEL.c[0] - s * k, WHEEL.c[1] + y * Math.cos(WHEEL.tilt), WHEEL.c[2] + y * Math.sin(WHEEL.tilt)]; }; // angle from twelve, clockwise as the driver sees it
 const FLOOR = .712;
@@ -73,3 +76,4 @@ export function enterKeys(A, from, gy) { // gy: ground height at the door in the
 }
 /** climbing out is the same road backwards, ending in quiet standing */
 export function exitKeys(A, gy) { const s = A.stand(1.52, gy, -.20, -.75), K = enterKeys(A, s, gy), T = K[K.length - 1].t, P = drivePose(A, { steer: 0, gas: 0, brake: 0, ax: 0, ay: 0 }); return K.map(k => ({ t: T - k.t, p: k.p })).reverse().filter((k, i, a) => !i || k.t > a[i - 1].t + .01); }
+export { IX };

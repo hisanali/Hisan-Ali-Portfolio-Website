@@ -47,6 +47,8 @@ export class Player {
   }
   /** pose is written in the car's frame, so the figure's root rides with the car */
   root(r, w = 1) { const g = this.hero.root; if (!r) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); return; } const d = r.drive; g.position.set(d.x, d.y, d.z); E.set(-d.pitch * w, d.yaw, d.roll * w); g.quaternion.setFromEuler(E); }
+  /** back on their feet after this frame's movement was already done: stand there now, not next frame */
+  stand(dt) { this.mover.update(dt, { mag: 0, look: this.mover.yaw }); this.hero.pose(this.use ? this.use.carry(this.mover) : this.mover, this.motion, dt); }
   update(dt, wish, pedals) {
     const h = this.hero, A = this.act;
     if (this.mode === 'foot') { const w = this.steer(dt, wish), n = Math.max(1, Math.ceil(dt / .021)); for (let i = 0; i < n && this.mode === 'foot'; i++) this.mover.update(dt / n, w); if (this.mode === 'foot') { h.pose(this.use ? this.use.carry(this.mover) : this.mover, this.motion, dt); return; } }

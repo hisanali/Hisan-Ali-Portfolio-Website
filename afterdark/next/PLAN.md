@@ -193,10 +193,28 @@ Owner's direction: leave clean things clean; more places, billboards, flex banne
 - [x] Trodden sand and tyre tracks fade out with no hard edge.
 - [x] Food and drink can be bought at seven sellers: juice, mishkak, fruit, dates, the food trailer, the karak stop and the melon stall. Prices match the painted signs. Somebody has to be there: stalls shut from midnight to 9. Each thing is modelled in the hand and gets smaller as it is eaten.
 - [x] Counters of the juice stall, the grill, the trailer and the karak stop dressed with real things in place of plain blocks (jugs, trays of skewers, kettles, sauce, tins).
-- [ ] Buying ends at food and drink. Robes, toys and lamps are for looking at. The seller works while you order but does not hand the food across.
+- [ ] Buying ends at food and drink. Robes, toys and lamps are for looking at.
 - [ ] Frame time in the market is 35 to 40 per cent above the same ground when it was empty (software renderer, desktop and touch). The street is unchanged. Real phones not measured.
 
 A test in `tests/freeze.test.mjs` keeps the places and hoardings inside the map and off roads and buildings.
+
+## Hands, joints and the handover, twelfth round (25 December 2026)
+
+Owner's report: hands, folds and joints look bad, and the shoulder breaks. All people share the fix, the player included.
+
+- [x] Shoulders: the collarbone now moves with the arm, and extra helper bones carry the cloth and skin round the shoulder, elbow and wrist. Before, one bone turned and the mesh folded over it.
+- [x] Fingers: every finger has its own three joints and closes round what it holds. Men and women have their own skeleton proportions.
+- [x] Sleeves: loose sleeves hung to one side of the arm and showed as a hump at the elbow. They now sit round the arm.
+- [x] The thumb goes round cups, bottles and fruit. It used to stick up beside them.
+- [x] Palm: the dark patch at the base of the player's thumb was a fault in the skin pictures (`tools/palm.py`).
+- [x] The seller brings the food up, holds it out, and the player reaches over and takes it. It works at all seven stalls and at the café, mart and fuel shop tills. Gifts go straight into the bag.
+- [x] Food reaches the mouth instead of stopping below it.
+- [x] The player was drawn at the far corner of the map for one frame when an action ended. Fixed.
+- [ ] Finger joints and helper bones run only for people near the camera. Fingertips of passers-by are blocky at very close range. A fully raised arm is still a little angular at the armpit from the side.
+
+Cost against the round before, software renderer: frame time within 3% on the street and in the market, at both quality levels; start-up about 4.0 s in both (three runs each). People files grew by 26 KB in total.
+
+`tests/handover.cjs` buys at every counter in a browser and checks that the hands meet and nothing jumps.
 
 ## Actual drives (24 December 2026)
 

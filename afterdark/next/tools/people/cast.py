@@ -6,6 +6,7 @@ from scipy.spatial.transform import Rotation as Ro
 sys.path.insert(0,'..'); from hero2pack import zz16,planar
 R=os.environ['ROCKETBOX']+'/Assets/Avatars/*/'; OUT='out/people/'; os.makedirs(OUT,exist_ok=True)
 MAIN=['Pelvis','Spine','Spine1','Spine2','Neck','Head','LClavicle','LUpperArm','LForearm','LHand','RClavicle','RUpperArm','RForearm','RHand','LThigh','LCalf','LFoot','LToe0','RThigh','RCalf','RFoot','RToe0']
+FING=[f'{s}Finger{i}{j}' for s in 'LR' for i in range(5) for j in ('','1','2')]; ALL=MAIN+FING; BIND={} # every body keeps its own skeleton: a woman's arm hangs and folds 8 cm from a man's
 S=512; RW=7; A=Image.new('RGBA',(S*4,S*RW),(0,0,0,0)); D={}; used={}
 def don(n):
     if n not in D: D[n]=dict(np.load(f'don/{n}.npz'))
@@ -21,7 +22,7 @@ def take(n,mats,sel=None):
     if sel is not None: t=t[sel(d,t)]
     v,inv=np.unique(t,return_inverse=True); return dict(P=d['P'][v].copy(),N=d['N'][v].copy(),uv=d['uv'][v].copy(),J=d['J'][v].copy(),W=d['W'][v].copy(),tri=inv.reshape(-1,3),names=[str(x) for x in d['names']],rest=d['rest'],par=d['par'],cloth=np.zeros(len(v)))
 def curl(o):
-    """relax the hands, then hang every finger on its hand and the jaw on the head"""
+    """relax the hands and hang the jaw on the head; the fingers keep their own bones, with this relaxed hand as their rest"""
     n=o['names']; H=json.load(open('hands.json')); L={b:np.linalg.inv(o['rest'][o['par'][i]])@o['rest'][i] if o['par'][i]>=0 else o['rest'][i] for i,b in enumerate(n)}; W={}
     for i,b in enumerate(n):
         m=L[b].copy()
@@ -29,7 +30,8 @@ def curl(o):
         W[b]=m if o['par'][i]<0 else W[n[o['par'][i]]]@m
     K=np.array([W[b]@np.linalg.inv(o['rest'][i]) if 'Finger' in b else np.eye(4) for i,b in enumerate(n)]); M=np.einsum('vk,vkij->vij',o['W'],K[o['J']])
     o['P']=np.einsum('vij,vj->vi',M[:,:3,:3],o['P'])+M[:,:3,3]; o['N']=np.einsum('vij,vj->vi',M[:,:3,:3],o['N']); o['N']/=np.linalg.norm(o['N'],axis=1,keepdims=True)+1e-9
-    to=[MAIN.index(b if b in MAIN else b[0]+'Hand' if 'Finger' in b else 'Head') for b in n]; J=np.zeros((len(o['P']),22)); 
+    B={b:W[b] if 'Finger' in b else o['rest'][n.index(b)] for b in ALL}; BIND['f' if B['LHand'][0,3]<.55 else 'm']=B
+    to=[ALL.index(b if b in ALL else 'Head') for b in n]; J=np.zeros((len(o['P']),len(ALL))); 
     for c in range(4): np.add.at(J,(np.arange(len(J)),np.array(to)[o['J'][:,c]]),o['W'][:,c])
     s=np.argsort(-J,1,kind='stable')[:,:4]; w=np.take_along_axis(J,s,1); o['J']=s; o['W']=w/w.sum(1,keepdims=True); return o
 def whiten(im,k): # which texels are plain cloth that may be dyed
@@ -256,11 +258,10 @@ for g,L in(('body',BODY),('head',HEAD),('cap',CAPS)):
         if name in VAR:
             v=VAR[name]; I,out=faces(*v); m=take(v[0],['head']); assert len(I)<=len(o['P']); o['face'][:len(I)]=I; e['alt']=out
         CAST.append((name,[o],male,e))
-r=don('Male_Adult_21'); n=[str(x) for x in r['names']]; par=[]; pos=[]; W=[r['rest'][n.index(b)] for b in MAIN]
-for b in MAIN:
-    p=int(r['par'][n.index(b)]); p=MAIN.index(n[p]) if p>=0 else -1; par.append(p); m=W[len(par)-1] if p<0 else np.linalg.inv(W[p])@W[len(par)-1]; pos.append([round(float(x),5) for x in m[:3,3]])
-rest=[[round(float(x),6) for x in np.r_[Ro.from_matrix(m[:3,:3]).as_quat(),m[:3,3]]] for m in W]
-H=dict(bones=MAIN,par=par,pos=pos,rest=rest,cast=[]); raw=b''
+r=don('Male_Adult_21'); n=[str(x) for x in r['names']]; par=[]
+for b in ALL: p=int(r['par'][n.index(b)]); par.append(ALL.index(n[p]) if p>=0 else -1)
+def skel(B): W=[B[b] for b in ALL]; return dict(pos=[[round(float(x),5) for x in (m if p<0 else np.linalg.inv(W[p])@m)[:3,3]] for m,p in zip(W,par)],rest=[[round(float(x),6) for x in np.r_[Ro.from_matrix(m[:3,:3]).as_quat(),m[:3,3]]] for m in W])
+H=dict(bones=ALL,par=par,skel={k:skel(B) for k,B in BIND.items()},cast=[]); raw=b''
 for name,ps,male,inf in CAST:
     o=ps[0]; o['skin']=o['skin']+2*o['face']; e=dict(name=name,male=male,**inf,v=len(o['P']),i=o['tri'].size,at={}); 
     for k,t in(('P','<f4'),('N','<f4'),('uv','<f4'),('J','<f4'),('W','<f4'),('cloth','<f4'),('skin','<f4'),('tri','<u4')): e['at'][k]=len(raw); raw+=o[k].astype(t).tobytes()
@@ -272,6 +273,7 @@ for al in (a[1536:2048,512:1024],a[3072:3456,1536:1920]):
   blk=al[...,3]<8; ix=ni.distance_transform_edt(blk,return_distances=False,return_indices=True); al[...,:3]=al[ix[0],ix[1],:3]
 A=Image.fromarray(a); A.save(OUT+'people.png'); A.save(OUT+'people.webp',quality=78,method=6,alpha_quality=70); A.resize((1024,1792),Image.LANCZOS).save(OUT+'people-1024.webp',quality=76,method=6,alpha_quality=70)
 # ---- how they move
+def zz8(x): x=((x+128)%256-128); return (((x<<1)^(x>>63))&255).astype('u1').tobytes()
 BN=[str(x) for x in don('Male_Adult_21')['names']]; CL={}
 def clip(name,src,step,loop=0,a=0,b=None):
     k=np.load(f'clips/{src}.npz'); nm=[str(x).replace('Bip01 ','').replace(' ','') for x in k['names']]; W=k['W'][a:b]; T=W[:,0,:3,3].copy(); n=len(W); z=T[-1,2]-T[0,2] if loop else 0; T[:,2]-=T[0,2]+z*np.arange(n)/(n-1) if loop else 0
@@ -281,7 +283,12 @@ def clip(name,src,step,loop=0,a=0,b=None):
         for j in range(1,n):
             if (s[j]*s[j-1]).sum()<0: s[j]*=-1
         q.append(s)
-    ix=np.round(np.linspace(0,n-1,max(2,round((n-1)/step)+1))).astype(int); CL[name]=dict(n=len(ix),dur=round((n-1)/30,3),stride=round(float(z),4),d=np.concatenate([np.round(np.stack(q,1)[ix].reshape(len(ix),-1)*32767),np.round(T[ix]*1e4)],1))
+    ix=np.round(np.linspace(0,n-1,max(2,round((n-1)/step)+1))).astype(int); fx=ix[::3] if ix[::3][-1]==ix[-1] else np.r_[ix[::3],ix[-1]]; fg=[] # the fingers move slower than the arms: a third of the frames, and the two outer joints only hinge
+    for sd in 'LR':
+        for i in range(5):
+            p=sd+'Hand'
+            for j in ('','1','2'): b=f'{sd}Finger{i}{j}'; e=np.unwrap(Ro.from_matrix(np.swapaxes(Rm[p],1,2)@Rm[b]).as_euler('ZYX'),axis=0); p=b; fg+=[e[fx,0],e[fx,1],e[fx,2]] if not j else [e[fx,0]]
+    CL[name]=dict(fn=len(fx),fg=np.clip(np.round(np.degrees(np.stack(fg,1))/1.5),-127,127).astype(int),n=len(ix),dur=round((n-1)/30,3),stride=round(float(z),4),d=np.concatenate([np.round(np.stack(q,1)[ix].reshape(len(ix),-1)*32767),np.round(T[ix]*1e4)],1))
 clip('mWalk','m_walk_neutral_01',2,1); clip('mStroll','m_walk_slow_01',2,1); clip('fWalk','f_walk_neutral_02',2,1); clip('fStroll','f_walk_slow_01',2,1)
 for a,b in dict(mTalk='m_gestic_talk_neutral_01',mTalk2='m_gestic_talk_relaxed_01',mListen='m_gestic_listen_neutral_01',fTalk='f_gestic_talk_neutral_02',fListen='f_gestic_listen_neutral_01',mText='m_cell_phone_textmessage',fText='f_cell_phone_textmessage',mCall='m_cell_phone_talk_01',mSit='m_sit_chair_idle_neutral_01',fSit='f_sit_chair_idle_neutral_01',mTable='m_sit_table_idle_neutral_01',fTable='f_sit_table_idle_neutral_01',mStand='m_idle_breathe_02',fStand='f_idle_breathe_01',mServe='m_work_table').items(): clip(a,b,5)
-hj=json.dumps(dict(clips={k:{x:c[x] for x in('n','dur','stride')} for k,c in CL.items()}),separators=(',',':')).encode(); hj+=b' '*(-len(hj)%4); z=gzip.compress(struct.pack('<I',len(hj))+hj+b''.join(zz16(planar(c['d'])) for c in CL.values()),9,mtime=0); open(OUT+'crowd.bin','wb').write(z); print('crowd.bin',len(z),{f:os.path.getsize(OUT+f) for f in os.listdir(OUT)},{k:c['stride']/c['dur'] for k,c in CL.items() if c['stride']})
+hj=json.dumps(dict(clips={k:{x:c[x] for x in('n','dur','stride','fn')} for k,c in CL.items()}),separators=(',',':')).encode(); hj+=b' '*(-len(hj)%4); z=gzip.compress(struct.pack('<I',len(hj))+hj+b''.join(zz16(planar(c['d']))+zz8(planar(c['fg'])) for c in CL.values()),9,mtime=0); open(OUT+'crowd.bin','wb').write(z); print('crowd.bin',len(z),{f:os.path.getsize(OUT+f) for f in os.listdir(OUT)},{k:c['stride']/c['dur'] for k,c in CL.items() if c['stride']})
