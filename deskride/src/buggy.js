@@ -29,7 +29,7 @@ export const spec = {
 };
 
 // ---------------------------------------------------------------- what it looks like
-const paint = `float sd=abs(q.z);float up=vG.y;vec3 blk=vec3(.012,.012,.014);float wv=q.y-(3.15+.09*q.x);col=mix(col,blk,ed(-wv)*step(q.x,6.4)*(1.-step(.75,up)));col=mix(col,vec3(.9,.9,.86),ln(wv-.09,.05)*step(q.x,6.4)*step(-3.4,q.x)*(1.-step(.75,up)));
+const paint = `float sd=abs(q.z);float up=vN.y;vec3 blk=vec3(.012,.012,.014);float wv=q.y-(3.15+.09*q.x);col=mix(col,blk,ed(-wv)*step(q.x,6.4)*(1.-step(.75,up)));col=mix(col,vec3(.9,.9,.86),ln(wv-.09,.05)*step(q.x,6.4)*step(-3.4,q.x)*(1.-step(.75,up)));
 col=mix(col,blk,ed(.34-sd)*step(3.2,q.x)*step(.4,up));col=mix(col,blk,(1.-smoothstep(2.62,2.64,q.y)));col*=1.-.92*ln(q.x-3.1,.022);col*=1.-.92*ln(q.x+3.1,.022);coat=1.-max(ln(q.x-3.1,.022),ln(q.x+3.1,.022));`;
 const cockpit = 'float hole=bx(q.xz,vec2(-1.75,-1.72),vec2(1.62,1.72),.5);if(hole<0.&&q.y>3.6)discard;float rim=(1.-smoothstep(.09,.12,hole))*step(3.6,q.y);col=mix(col,vec3(.015),rim);rough=mix(rough,.7,rim);';
 const number = (x, w, h) => { x.fillStyle = '#f7f6f1'; x.beginPath(); x.ellipse(w / 2, h / 2, w * 0.46, h * 0.46, 0, 0, 7); x.fill(); x.strokeStyle = '#111'; x.lineWidth = w * 0.035; x.stroke(); x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${h * 0.56}px system-ui,sans-serif`; x.fillText('8', w / 2, h * 0.54); };

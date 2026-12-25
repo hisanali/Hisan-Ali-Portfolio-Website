@@ -66,7 +66,7 @@ export class Actor {
   waterPose?: WaterPose;
   seatIndex=0;
   /** Getting in or out of a vehicle, or astride a scooter. */
-  sitIn?:{k:number;side:number};
+  sitIn?:{k:number;side:number;/** Moving over to the next seat, 0..1. */over?:number};
   grip?:{side:number;x:number;y:number;z:number;k:number}[];
   astride=false;
   /** The hand being waved. */

@@ -87,6 +87,7 @@ export function updatePlans(built, t, plans, x, z) {
     built._put(t.detailShade,t.ox,t.oz,built.streets);
     t.meshes.push(t.detail,t.detailShade);
   }
+  t.planPads = new Map();
   const pos=[], nor=[], wall=[], info=[], idx=[];
   for (const [key,ring] of plans) {
     const j=Number(key), k=j*4;
@@ -101,10 +102,22 @@ export function updatePlans(built, t, plans, x, z) {
     const base=t.pos[k+1], h=t.dim[k+2], seed=t.dim[k+3]%256/256, kind=Math.floor(t.dim[k+3]/256);
     const depth=Math.max(t.low[j],2+0.3*(t.dim[k]+t.dim[k+1]));
     t.low[j]=-depth;
+    // A triangle incircle stays inside even a deeply concave mapped roof.
+    // Reserve a clear margin for the parapet around a small service room.
+    let pad=null, clearance=2.35;
+    if ((kind===0 || kind===2) && h>3) for (const tri of tris) {
+      const [a,b,c]=tri.map(i=>points[i]);
+      const A=b.distanceTo(c), B=c.distanceTo(a), C=a.distanceTo(b), perimeter=A+B+C;
+      const r=Math.abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))/perimeter;
+      if (r<=clearance) continue;
+      clearance=r;
+      pad={x:(A*a.x+B*b.x+C*c.x)/perimeter,z:(A*a.y+B*b.y+C*c.y)/perimeter};
+    }
+    if(pad) t.planPads.set(k,pad);
     const start=pos.length/3;
     for (const p of points) {
       pos.push(p.x,base+h,p.y); nor.push(0,1,0);
-      wall.push(p.x,p.y,h,seed); info.push(kind,0);
+      wall.push(p.x-(pad?.x??0),p.y-(pad?.z??0),h,seed); info.push(kind,pad?-1:0);
     }
     for (const tri of tris) for (const i of tri) idx.push(start+i);
     const parapet=kind<3 ? 0.56 : 0;

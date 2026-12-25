@@ -82,7 +82,7 @@ class Beacon {
     const g = new THREE.CylinderGeometry(.92, 1, 1, 40, 1, true); g.translate(0, .5, 0); this.uniforms = { uShow: { value: 0 }, uTime: shared.uTime };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 vUv; varying float vEdge; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vec3 n = normalize(mat3(modelMatrix) * vec3(position.x, 0., position.z)); vEdge = abs(dot(n, normalize(cameraPosition - w.xyz))); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'uniform float uShow, uTime; varying vec2 vUv; varying float vEdge; void main() { float rim = smoothstep(.10, .0, vUv.y) * .5, fall = pow(1. - vUv.y, 1.6); float ray = .75 + .25 * sin(vUv.x * 94. + uTime * .3); gl_FragColor = vec4(vec3(1., .93, .48) * (fall * ray * (.10 + .10 * vEdge) + rim) * uShow, 1.); }' }));
+      fragmentShader: 'uniform float uShow, uTime; varying vec2 vUv; varying float vEdge; void main() { float fall = pow(1. - vUv.y, 1.6) * smoothstep(.0, .16, vUv.y); float ray = .75 + .25 * sin(vUv.x * 94. + uTime * .3); gl_FragColor = vec4(vec3(1., .93, .48) * fall * ray * (.13 + .13 * vEdge) * uShow, 1.); }' }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; this.show = 0; scene.add(this.mesh);
   }
   update(dt, at, terrain) { // at: { x, z, r, level } or null

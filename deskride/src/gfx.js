@@ -25,28 +25,34 @@ float cave(vec3 p){float h=max(.4,-3.2-p.y);vec2 a=p.xz-uDesk.xy,b=a-uDesk.zw;ve
 float down(vec3 p){return smoothstep(-3.,-8.,p.y);}`;
 export { NOISE, DOWN };
 
-// Standard material plus: local and world position, a little surface relief from a height function, and soft contact shade.
+// Standard material plus: local and world position, the way a surface faces on the thing itself (vN) and in the room (vG), a little surface relief from a height function, and soft contact shade.
 // o.color: GLSL that may change col, rough. o.bump: GLSL expression for height in cm, of q (local) and w (world). o.shade: extra ambient shade 0..1.
+// Building a shader is the slow part of starting up, and most surfaces differ by a line or two. So surfaces of the same sort made
+// together share one shader that holds all their lines, and each says which are its own (uKind). A sort closes once it has been built.
+const sorts = new Map(), LINES = 10;
+function join(o, sort) { let g = sorts.get(sort); if (!g || g.shut || g.kinds.length >= LINES) sorts.set(sort, g = { kinds: [], uniforms: {}, id: null, shut: false }); const id = [o.color, o.bump, o.shade].join('|'); let k = g.kinds.findIndex(q => q.id === id); if (k < 0) k = g.kinds.push({ id, color: o.color || '', bump: o.bump, shade: o.shade }) - 1; g.uniforms = { ...o.uniforms, ...g.uniforms }; return [g, k]; }
+const pick = (kinds, f) => kinds.length === 1 ? f(kinds[0]) : kinds.map((q, i) => [i, f(q)]).filter(q => q[1]).map(([i, c]) => `if(uKind==${i}){${c}}`).join('else ');
 export function surface(props, o = {}) {
   const { clearcoat } = props, room = o.room ? '1.' : 'down(vP)', m = clearcoat ? new MeshPhysicalMaterial(props) : new MeshStandardMaterial(props), world = o.world !== false;
   if (+o.shade) o = { ...o, shade: 'uShade', uniforms: { ...o.uniforms, uShade: { value: +o.shade } } }; // a plain number becomes a setting, so such materials share one shader
+  const [g, kind] = join(o, [!!clearcoat, room, world, props.side, !!props.map, o.vertex, o.pars, /discard/.test(o.color)].join('|')); let kinds; const own = { uKind: { value: kind } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vertex) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vertexPars).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + o.vertex);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vP,vG;varying vec2 vT;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;{vec4 lp=vec4(transformed,1.);vec3 ln=objectNormal;\n#ifdef USE_INSTANCING\nlp=instanceMatrix*lp;ln=mat3(instanceMatrix)*ln;\n#endif\nvP=(modelMatrix*lp).xyz;vG=mat3(modelMatrix)*ln;}vT=uv;');
+    kinds = g.kinds; const bumpy = kinds.some(q => q.bump); Object.assign(s.uniforms, U, g.uniforms, o.uniforms || {}, own); if (o.vertex) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vertexPars).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + o.vertex);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vP,vG,vN;varying vec2 vT;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;vN=objectNormal;{vec4 lp=vec4(transformed,1.);vec3 ln=objectNormal;\n#ifdef USE_INSTANCING\nlp=instanceMatrix*lp;ln=mat3(instanceMatrix)*ln;\n#endif\nvP=(modelMatrix*lp).xyz;vG=mat3(modelMatrix)*ln;}vT=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vL,vP,vG;varying vec2 vT;uniform vec4 uWh[4],uDesk,uLamp,uEye;uniform sampler2D uFloor;uniform vec3 uLampD;uniform mat4 uBody;uniform sampler2D uAo;uniform float uShade;${NOISE}${DOWN}
+varying vec3 vL,vP,vG,vN;varying vec2 vT;uniform int uKind;uniform vec4 uWh[4],uDesk,uLamp,uEye;uniform sampler2D uFloor;uniform vec3 uLampD;uniform mat4 uBody;uniform sampler2D uAo;uniform float uShade;${NOISE}${DOWN}
 ${o.pars || ''}
-float relief(vec3 q,vec3 w,vec2 t){return ${o.bump || '0.'};}
+float relief(vec3 q,vec3 w,vec2 t){${pick(kinds, q => q.bump ? `return ${q.bump};` : '')}\nreturn 0.;}
 float shade(vec3 p,vec3 n){float a=1.;
 ${world ? `for(int i=0;i<4;i++){vec3 d=uWh[i].xyz-p;float l2=dot(d,d),r=uWh[i].w;a*=1.-.82*clamp(max(0.,dot(n,d)/sqrt(l2)+.25)*r*r/max(l2,r*r),0.,1.);}
 vec3 q=(uBody*vec4(p,1.)).xyz;vec2 e=max(abs(q.xz)-vec2(5.2,1.9),0.);a*=1.-.72*exp(-dot(e,e)*.11)*max(0.,n.y*.7+.3)/(1.+max(0.,-q.y-3.2)*.35)*step(q.y,1.5);
 if(p.y<.5&&p.y>-1.)a*=mix(1.,texture2D(uAo,(p.xz-uDesk.xy)/uDesk.zw).r,max(0.,n.y));if(p.y<-73.4&&p.z>-58.)a*=mix(1.,texture2D(uFloor,(p.xz-vec2(-160.,-58.))/vec2(400.,388.)).r,max(0.,n.y));a*=mix(mix(.5,1.,smoothstep(0.,1.3,${o.room ? 'p.y+74.' : 'p.y<-1.?p.y+74.:p.y'})),1.,abs(n.y));` : ''}
-${o.shade ? `a*=${o.shade};` : ''}return a;}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rough=roughness,coat=1.;{vec3 col=diffuseColor.rgb;vec3 q=vL,w=vP;vec2 t=vT;${o.color || ''}\ndiffuseColor.rgb=col;}`)
+${pick(kinds, q => q.shade ? `a*=${q.shade};` : '')}return a;}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rough=roughness,coat=1.;{vec3 col=diffuseColor.rgb;vec3 q=vL,w=vP;vec2 t=vT;${pick(kinds, q => q.color)}\ndiffuseColor.rgb=col;}`)
       .replace('#include <lights_fragment_begin>', LIT(room, world))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=.62*coat;material.specularColor*=.3*coat;\n#endif') // under lacquer the colour itself hardly shines, and a shut line not at all
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.bump ? `{float h=relief(vL,vP,vT);vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 gn=normalize(vG);float hx=relief(vL+dFdx(vL),vP+dx,vT+dFdx(vT))-h,hy=relief(vL+dFdy(vL),vP+dy,vT+dFdy(vT))-h;vec3 r1=cross(dy,gn),r2=cross(gn,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);vec3 wn=normalize(abs(det)*gn-gr);normal=normalize((viewMatrix*vec4(wn,0.)).xyz)*(gl_FrontFacing?1.:-1.);}` : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpy ? `{float h=relief(vL,vP,vT);vec3 dx=dFdx(vP),dy=dFdy(vP);vec3 gn=normalize(vG);float hx=relief(vL+dFdx(vL),vP+dx,vT+dFdx(vT))-h,hy=relief(vL+dFdy(vL),vP+dy,vT+dFdy(vT))-h;vec3 r1=cross(dy,gn),r2=cross(gn,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);vec3 wn=normalize(abs(det)*gn-gr);normal=normalize((viewMatrix*vec4(wn,0.)).xyz)*(gl_FrontFacing?1.:-1.);}` : ''}`)
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat lit=dot(gl_FragColor.rgb,vec3(1.));if(!(lit<1e4))gl_FragColor.rgb=diffuseColor.rgb*.4;else if(lit>16.)gl_FragColor.rgb*=16./lit;') // a sliver of a triangle can divide by zero; the sun on lacquer is only capped
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 #ifdef USE_CLEARCOAT
@@ -60,7 +66,7 @@ clearcoatSpecularIndirect*=sh;
 #endif
 }`);
   };
-  m.customProgramCacheKey = () => [world, o.room, o.color, o.bump, o.shade, o.vertex, o.pars].join('|'); m.name = props.name || ''; return m;
+  m.customProgramCacheKey = () => { g.shut = true; return g.id ??= [world, o.room, o.vertex, o.pars, ...g.kinds.map(q => q.id)].join('|'); }; m.name = props.name || ''; return m;
 }
 
 const GLOW = '57.,-50.,-26.'; // in front of the computer's glass side
@@ -98,10 +104,10 @@ export class Lens {
     this.mat = new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.u, defines: { TAPS: PHONE ? 20 : 34 }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: /* glsl */`
 varying vec2 v;uniform sampler2D t,z;uniform vec2 px,nf;uniform float focus,blur,time,gain,taps;
 float dist(vec2 u){float d=texture2D(z,u).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
-float coc(float d){float s=d-focus;return s>0.?blur*clamp((s-7.)/(d*.9+14.),0.,1.):blur*.8*clamp((-s-focus*.34)/(d+2.),0.,.7);}
+float coc(float d){float s=d-focus;return s>0.?blur*clamp((s-14.)/(d*1.1+34.),0.,1.):blur*.8*clamp((-s-focus*.4)/(d+2.),0.,.7);}
 void main(){float d=dist(v),c=coc(d);vec3 s=min(texture2D(t,v).rgb,vec3(12.));float w=1.;
-float R=max(c,.35*blur*step(.001,blur))*.021;float a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*.9;
-if(blur>0.)for(int i=0;i<TAPS;i++){if(float(i)>=taps)break;float r=sqrt((float(i)+.5)/taps);a+=2.39996;vec2 u=v+vec2(cos(a),sin(a))*r*R*px;float e=dist(u),k=coc(e);if(e>d)k=min(k,c*1.15);float m=smoothstep(r*R-.0011,r*R+.0004,k*.021);s+=min(texture2D(t,u).rgb,vec3(12.))*m;w+=m;}
+float R=max(c,.35*blur*step(.001,blur))*.0115;float a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*.9;
+if(blur>0.)for(int i=0;i<TAPS;i++){if(float(i)>=taps)break;float r=sqrt((float(i)+.5)/taps);a+=2.39996;vec2 u=v+vec2(cos(a),sin(a))*r*R*px;float e=dist(u),k=coc(e);if(e>d)k=min(k,c*1.15);float m=smoothstep(r*R-.0011,r*R+.0004,k*.0115);s+=min(texture2D(t,u).rgb,vec3(12.))*m;w+=m;}
 s/=w;s*=gain;
 s=(s*(2.51*s+.03))/(s*(2.43*s+.59)+.14);s=clamp(s,0.,1.);
 s=mix(vec3(dot(s,vec3(.3,.59,.11))),s,1.09);vec2 q=v-.5;s*=1.-dot(q,q)*.42;
@@ -110,6 +116,12 @@ s=mix(s*12.92,1.055*pow(s,vec3(1./2.4))-.055,step(.0031308,s));s+=(fract(sin(dot
   }
   size(w, h, samples) { if (this.rt && this.rt.width === w && this.rt.height === h) return; if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); } const z = new DepthTexture(w, h, UnsignedIntType); this.rt = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples, depthTexture: z, minFilter: LinearFilter, magFilter: LinearFilter }); this.u.t.value = this.rt.texture; this.u.z.value = z; this.u.px.value.set(Math.min(1, h / w), Math.min(1, w / h)); }
   render(r, scene, cam) { this.u.nf.value.set(cam.near, cam.far); r.setRenderTarget(this.rt); r.render(scene, cam); r.setRenderTarget(null); r.render(this.scene, this.cam); }
+}
+// Baked shade arrives while you drive: it comes up over a second and a half, never all at once.
+export function fade(u, d, w, h, format) {
+  const old = u.value.image.data, from = old.length === d.length ? old.slice() : null, a = new Uint8Array(d.length), t = new DataTexture(a, w, h, format), N = 24; let n = 0;
+  const step = () => { const k = n / N; for (let i = 0; i < a.length; i++) { const f = from ? from[i] : 255; a[i] = f + (d[i] - f) * k + 0.5; } t.needsUpdate = true; if (n++ < N) setTimeout(() => { if (u.value === t) step(); }, 60); };
+  t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; step(); u.value = t;
 }
 // Draws a procedural picture on the graphics card once and keeps it as a texture.
 export function bake(renderer, w, h, body) {

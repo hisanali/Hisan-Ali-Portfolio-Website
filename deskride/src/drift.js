@@ -41,7 +41,7 @@ export const spec = {
 // ---------------------------------------------------------------- what it looks like
 const lines = `float side=step(1.6,sd)*(1.-smoothstep(.6,.85,abs(up)));float g=0.;
 g=max(g,ln(q.x-1.95+.06*max(0.,q.y-2.8),.02)*side*step(1.15,q.y));g=max(g,ln(q.x+1.32+.3*max(0.,q.y-3.),.02)*side*step(1.15,q.y));float ax=length(q.xy-vec2(4.7,1.39));g=max(g,ln(ax-2.58,.017)*side*step(1.05,q.y)*(1.-step(5.2,q.x)));g=max(g,ln(q.x+2.25+.16*(q.y-1.),.017)*step(1.6,sd)*step(1.05,q.y)*(1.-smoothstep(3.3,3.5,q.y)));
-float bw=1.68+.078*(7.-q.x);float bc=length(max(vec2(sd-bw+.35,2.61-q.y),0.))-.35;g=max(g,ln(max(bc,2.36-q.x),.019)*step(2.3,q.x)*step(0.,vG.y+vG.x));
+float bw=1.68+.078*(7.-q.x);float bc=length(max(vec2(sd-bw+.35,2.61-q.y),0.))-.35;g=max(g,ln(max(bc,2.36-q.x),.019)*step(2.3,q.x)*step(0.,vN.y+vN.x));
 float gv=clamp(g,0.,1.);col*=1.-.94*gv;coat*=1.-gv;rough=mix(rough,.95,gv);float ar=min(length(q.xy-vec2(4.7,1.39)),length(q.xy-vec2(-4.7,1.39)));if(q.y<1.12&&ar<1.79)discard;float tr=1.-smoothstep(1.84,1.86,ar);col=mix(col,vec3(.012),tr);rough=mix(rough,.6,tr);coat*=1.-tr;if(!gl_FrontFacing){col=vec3(.02);rough=.9;}`;
 // side glass: the door's, upright in front, and the quarter light that runs to a point under the roof; then screen and back window
 const holes = `float s1=q.x+(q.y-3.86)*.98,bk=max(0.,-1.-q.x),tpp=5.2-.075*bk*bk-.04*max(0.,q.x+.4);float k=16.;float w0=log(exp(k*(3.88-q.y))+exp(k*(q.y-tpp))+exp(k*(s1-1.56))+exp(k*(-4.12-q.x+.55*(q.y-3.88))))/k;float w1=max(w0,.055-abs(q.x+1.42+.12*(q.y-3.9)));float ln2=2.84-.36*(q.y-3.7)-.026*bk*bk;
@@ -57,8 +57,8 @@ export const look = {
   materials(surface, { DoubleSide, MeshStandardMaterial, LINE }) {
     const S = (name, color, roughness, metalness = 0, o = {}, x = {}) => surface({ name, color, roughness, metalness, ...x }, { world: false, shade: '(1.-.42*smoothstep(1.4,.75,vL.y))', ...o }), coat = { clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1, side: DoubleSide }, C = 0x646b6e;
     return {
-      shell: S('drift paint', C, 0.27, 0.36, { pars: LINE, color: 'float up=vG.y,sd=abs(q.z);' + lines + 'if(q.y>3.4&&sd<2.4&&q.x<1.88-.055*sd*sd&&q.x>-3.&&up>.3)discard;' }, coat), coat: S('drift lacquer', C, 0.27, 0.36, {}, coat),
-      cabin: S('drift roof', C, 0.27, 0.36, { pars: LINE, color: 'float up=vG.y,sd=abs(q.z);' + holes + 'if(win<0.)discard;coat=1.;float rb=1.-smoothstep(.055,.07,win);col=mix(col,vec3(.012),rb);coat*=1.-.8*rb;rough=mix(rough,.28,rb);if(!gl_FrontFacing){col=vec3(.03);rough=.9;}' }, coat),
+      shell: S('drift paint', C, 0.27, 0.36, { pars: LINE, color: 'float up=vN.y,sd=abs(q.z);' + lines + 'if(q.y>3.4&&sd<2.4&&q.x<1.88-.055*sd*sd&&q.x>-3.&&up>.3)discard;' }, coat), coat: S('drift lacquer', C, 0.27, 0.36, {}, coat),
+      cabin: S('drift roof', C, 0.27, 0.36, { pars: LINE, color: 'float up=vN.y,sd=abs(q.z);' + holes + 'if(win<0.)discard;coat=1.;float rb=1.-smoothstep(.055,.07,win);col=mix(col,vec3(.012),rb);coat*=1.-.8*rb;rough=mix(rough,.28,rb);if(!gl_FrontFacing){col=vec3(.03);rough=.9;}' }, coat),
       clear: Object.assign(surface({ name: 'lamp glass', color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.1, depthWrite: false }, { world: false })),
       window: Object.assign(surface({ name: 'drift glass', color: 0x060808, roughness: 0.04, transparent: true, opacity: 0.92, envMapIntensity: 1.5, depthWrite: false }, { world: false, pars: LINE, color: 'float sd=abs(q.z);' + holes + 'if(win>.02)discard;' })),
       floor: S('drift floor', 0x1b1c1f, 0.55, 0.3, { shade: '.6' }), lining: S('arch lining', 0x0d0e0f, 0.9, 0, { shade: '.6' }, { side: DoubleSide }),

@@ -1,7 +1,7 @@
 // The desk and what lies on it. Every mesh is cut from the same numbers the physics uses.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, Group, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat, SRGBColorSpace } from 'three';
 import { Bin, cyl, merge, plate, rbox, rod, tube } from './kit.js';
-import { bake, PHONE, surface, U } from './gfx.js';
+import { bake, PHONE, surface, U, fade } from './gfx.js';
 import { BOOK, CABLE_R, cable, capTop, DESK, distTo, MAT, mouse, mouseF, props, still } from './world.js';
 
 const { cos, sin, PI, abs, sign, min, max } = Math;
@@ -73,7 +73,7 @@ export function buildDesk(scene, renderer) {
       if (step === 1) return (async () => { // soft shade under everything that stays put, from the same distance functions, a strip at a time
         const list = still();
         const n = 0.36, w = Math.ceil(W / n), h = Math.ceil(D / n), d = new Uint8Array(w * h); for (let j = 0; j < h; j++) { if (j % 40 === 39) await new Promise(r => setTimeout(r, 12)); for (let i = 0; i < w; i++) { const x = DESK.x0 + (i + 0.5) * W / w, z = DESK.z0 + (j + 0.5) * D / h; let a = 1; const near = distTo(list, x, 1.4, z); if (near < 1.38) { const inMat = abs(x - MAT.x) < MAT.a - 0.1 && abs(z - MAT.z) < MAT.c - 0.1, y0 = inMat ? MAT.h : 0; for (const [y, k] of [[0.35, 0.62], [0.9, 0.42], [2, 0.26]]) a *= 1 - k * max(0, min(1, 1 - distTo(list, x, y0 + y, z) / y)); } d[j * w + i] = a * 255; } }
-        const t = new DataTexture(d, w, h, RedFormat); t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uAo.value = t; })();
+        fade(U.uAo, d, w, h, RedFormat); })();
       if (step === 2) { // printed legends, following each cap's dish
         for (const p of props) if (p.kind === 'cap' && p.s.key) { const s = p.s, k = s.key, word = k.length > 1, light = s.col !== 'bone', t = canvasTex(256, 256, (x, w) => { x.fillStyle = light ? '#f6ead6' : '#33302b'; x.textBaseline = 'middle'; x.font = word ? '600 74px system-ui,sans-serif' : '700 132px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(k, w / 2, w / 2 + 6); }); const g = new PlaneGeometry(1.15, 1.15, 8, 8).rotateX(-PI / 2), q = g.attributes.position; g.rotateY(-PI / 2); for (let i = 0; i < q.count; i++) q.setY(i, capTop(s, q.getX(i), q.getZ(i)) + 0.004); const m = new Mesh(g, new MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; seat(m, p); root.add(m); moving.push([m, p]); }
         const t = canvasTex(1024, 512, (x, w, h) => { x.strokeStyle = x.fillStyle = '#e8b25c'; x.lineWidth = 5; x.strokeRect(28, 28, w - 56, h - 56); x.textAlign = 'center'; x.font = '700 92px Georgia,serif'; x.fillText('SMALL MACHINES', w / 2, 236); x.font = '400 44px Georgia,serif'; x.fillText('a workshop companion', w / 2, 316); }); const m = new Mesh(new PlaneGeometry(15, 7.5).rotateX(-PI / 2).rotateY(PI / 2), new MeshStandardMaterial({ map: t, transparent: true, roughness: 0.42, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.position.set(BOOK.x - 1, BOOK.h + 0.006, BOOK.z); m.receiveShadow = true; root.add(m); }

@@ -45,6 +45,8 @@ Eight trails between cones: two on the desk, one down to the floor, one in the d
 
 Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car; those but night in the drift car, which is low and belongs on the open floor. The drift car is shaped after a widebody air-cooled rear-engined coupe of the nineties: arches bolted on, a splitter, a big rear wing, wire mesh intakes and thin forked wheels, with the game's own lettering. In high gear at full throttle and full steering the drift car settles into a slide of about 45 degrees at 120 cm/s; half steering keeps it straight, and letting go brings it back in about half a second. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. The baja truck is shaped after an open-windowed desert racer with a long flat roof: slanted grey blocks running into red, race number 2069, six light bars in the grille, a tube frame at the back with two spares strapped into it, and the game's own lettering. It is 22 cm long, and its wheels are 11.2 cm apart so that both ends do not meet the two steps at the desk's edge at once. Each RC keeps its own stars and times, and the last one driven is there next time.
 
+The garage shows a picture of each RC, cut out of the game's own renders and kept as one sheet, `garage.webp` (50 KB, fetched when the garage first opens, along with the other RCs so changing over is quick). The ratings beside it come from the table above; how readily each one slides is from full steering in high gear. An orange dot marks one that has been customised.
+
 **Customise** (in the garage) changes any of the six: eleven paints, three tyres, three heights, three springs, a light bar and a loaded roof rack. Each RC keeps its own set-up in `localStorage`, and "Back to standard" undoes it all. Everything but the paint changes the physics:
 
 | | Crawler | Buggy | Monster truck | Rally car | Drift car | Baja truck |
@@ -92,3 +94,5 @@ The game never waits for any of this: you start in control on the desk, and the 
 - `node deskride/tests/load.cjs deskride|lantern desktop|phone 10`: cold download and time to play.
 
 `?dev` on the address exposes `window.DR` for the scripts above.
+
+Surfaces made together share shaders: `surface()` in `gfx.js` gathers up to ten of the same sort into one, so 16 shaders are built before the crawler can be driven, where it used to be 27. On an RC, paint must go by `vN` (the way a panel faces on the car), never `vG` (the way it faces in the room), or panels change colour as it turns. The picture's sharpness gives way only on a device that is truly slow, and comes back; `node deskride/tests/sharp.mjs` checks both.

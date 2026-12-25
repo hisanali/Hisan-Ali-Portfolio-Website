@@ -6,7 +6,7 @@ import { grade } from './site-grades.js?v=41';
 // than the one before. The ground shader lays them over the satellite picture, so a road follows
 // every fold of the terrain and takes its light, shade and haze. Nearby buildings stand up as boxes.
 
-import { Muscat, updatePlans } from './muscat.js?v=41';
+import { Muscat, updatePlans } from './muscat.js?v=43';
 import * as THREE from '/evermile/vendor/three.module.js';
 import { tileOrigin, worldToTile } from './geo.js?v=12';
 import { SKY_GLSL } from './atmosphere.js?v=12';
@@ -645,6 +645,15 @@ void main() {
       if (mod(id,4.0)>0.5) occlusion = max(occlusion,roofShade(fan,vec2(0.64,0.52),ray,0.94,soft));
       if (vHalf.x > 6.0 && id > 100.0) occlusion = max(occlusion,roofShade(fan-vec2(1.6,0.0),vec2(0.64,0.52),ray,0.94,soft));
       occlusion *= 1.0 - smoothstep(380.0,540.0,dist);
+    }
+    if (vHalf.x>999.0 && vInfo.w<0.0 && dist<540.0) {
+      vec2 ray=uSun.xz/max(0.12,uSun.y);
+      ray=mix(vec2(-1.),vec2(1.),step(vec2(0.),ray))*max(abs(ray),vec2(0.001));
+      float height=1.95+mod(floor(seed*256.+.5),4.)*.14;
+      float fade=1.-smoothstep(378.,540.,dist);
+      vec2 p=vec2(u,v);
+      occlusion=roofShade(p,vec2(1.36,1.36),ray,height*fade,min(.5,.08+px*.45))*fade;
+      albedo*=1.-.32*fade*exp(-max(length(p)-1.45,0.)*1.6);
     }
     if (kind > 2.5) albedo *= 1.0 - 0.15 * step(0.5, fract(v / 1.2)) * (1.0 - smoothstep(0.15, 0.6, px));
   } else {
@@ -1735,7 +1744,11 @@ export class Built {
     const indices = [];
     for (let i = 0; i < pos.length; i += 4) {
       const k = Math.floor(dim[i+3] / 256);
-      if (t.low[i/4] < 0 || k === 1 || k > 2 || dim[i] < 3 || dim[i+1] < 2.6) continue;
+      if (t.low[i/4] < 0) {
+        if (t.planPads?.has(i) && (pos[i]-x)**2+(pos[i+2]-z)**2 < 700**2) indices.push(i);
+        continue;
+      }
+      if (k === 1 || k > 2 || dim[i] < 3 || dim[i+1] < 2.6) continue;
       if ((pos[i]-x)**2 + (pos[i+2]-z)**2 < 700**2) indices.push(i);
     }
     const g = this._fittings(t, 'roofs', boxGeometry, indices.length * 7), { iPos, iDim } = g.attributes;
@@ -1744,6 +1757,19 @@ export class Built {
     for (const i of indices) {
       const a = pos[i+3], c = Math.cos(a), s = Math.sin(a);
       const l = dim[i], w = dim[i+1], seed = dim[i+3] % 256, kind = Math.floor(dim[i+3] / 256), roof = pos[i+1]+dim[i+2];
+      const pad=t.planPads?.get(i);
+      if (pad && t.low[i/4]<0) {
+        const height=1.95+(seed%4)*0.14;
+        iPos.setXYZW(n,pad.x,roof-0.015,pad.z,a);
+        iDim.setXYZW(n++,1.55,1.18,height,256*5+seed);
+        // Keep the tank on the room as the room retracts at distance.
+        const range=Math.hypot(pad.x-x,pad.z-z);
+        if (range<700) {
+          tp.setXYZW(tanks,pad.x,roof-0.02,pad.z,a);
+          td.setXYZW(tanks++,0.62,0.62,height+1.36,256*7+seed);
+        }
+        continue;
+      }
       const part = (u,v,hl,hw,h,kind=5) => {
         iPos.setXYZW(n, pos[i]+c*u-s*v, roof-0.015, pos[i+2]+s*u+c*v, a);
         iDim.setXYZW(n++, hl, hw, h, 256*kind+seed);

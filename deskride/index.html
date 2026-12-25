@@ -3,12 +3,18 @@
 <!-- The body tags are left out (they are optional in HTML) and the closing head tag is in capitals on purpose: the site build looks for them to add its own header, footer and styles, and this game fills the screen. -->
 <head>
 <meta charset="utf-8">
-<title>Deskride</title>
+<title>Deskride | Free 3D RC Car Game</title>
 <meta name="claude:search" content="A 3D browser driving game. Drive a small orange and black radio-controlled rock crawler around a full workstation: over a keyboard that types on the monitor, keycaps, a mouse, a ruler ramp and a see-saw, knocking blocks, pens and a mug about, seen from a low close-up camera. Eight timed trails between cones, eight challenges, and sound made in the browser. Works with keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#3a2413">
-<meta name="description" content="Drive a tiny rock crawler, buggy, monster truck, rally car, drift car or baja truck across a desk, down to the floor, around the room and out on to the balcony. Eight coned trails, eight challenges.">
+<meta name="description" content="Drive a tiny RC crawler, buggy, monster truck, rally car, drift car or baja truck across a desk, over the floor and out on to the balcony. Eight coned trails. Free to play.">
+<link rel="canonical" href="https://hisanali.com/deskride/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deskride | Free 3D RC Car Game">
+<meta property="og:description" content="Drive a tiny RC crawler, buggy, monster truck, rally car, drift car or baja truck across a desk, over the floor and out on to the balcony. Eight coned trails. Free to play.">
+<meta property="og:url" content="https://hisanali.com/deskride/">
+<meta property="og:image" content="https://hisanali.com/games/thumbs/deskride.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191a1c'/%3E%3Cpath d='M4 19l2-6h7l3-5h7l2 5 4 1v5z' fill='%23f0560c'/%3E%3Ccircle cx='10' cy='21' r='5' fill='%23000' stroke='%23bbb' stroke-width='2'/%3E%3Ccircle cx='23' cy='21' r='5' fill='%23000' stroke='%23bbb' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="modulepreload" href="build/main.js">
 <style>
@@ -16,7 +22,7 @@
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#3a2413;color:#fff6e9;font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
 #load,#fatal{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(#6b4321,#2c1a0d)}
-#load b{font-size:34px;font-weight:800;letter-spacing:-.02em}#load i{width:120px;height:4px;border-radius:2px;background:linear-gradient(90deg,#f0560c 40%,#fff3 0) 0/200% 100%;animation:l 1s linear infinite}@keyframes l{to{background-position:-200% 0}}
+#load h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.02em}#load i{width:120px;height:4px;border-radius:2px;background:linear-gradient(90deg,#f0560c 40%,#fff3 0) 0/200% 100%;animation:l 1s linear infinite}@keyframes l{to{background-position:-200% 0}}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .top{z-index:1;position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px}
 .top button{width:48px;height:48px;border-radius:14px;display:grid;place-items:center}.top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -32,6 +38,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}b
 #stop{display:block;position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 88px);bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));width:68px;height:68px;border-radius:50%;font-size:14px;font-weight:700;touch-action:none}#stop:active{background:#b3261e}}
 @media(max-width:560px){.top{display:grid;grid-template-columns:repeat(4,48px)}.top button:nth-child(5){grid-column:2}#toast{top:calc(max(12px,env(safe-area-inset-top)) + 116px)}}
 @media(max-width:760px) and (pointer:fine){#keys{flex-wrap:wrap;justify-content:center;gap:4px 14px;width:calc(100vw - 24px)}}
+body>.journey-privacy{top:calc(max(12px,env(safe-area-inset-top)) + 56px);bottom:auto;left:max(12px,env(safe-area-inset-left))}body>.journey-privacy .jp-panel{margin:0}body>.journey-privacy:has(.jp-panel:not([hidden])) .jp-open{display:none}body:has(#trail:not([hidden]))>.journey-privacy:has(.jp-panel[hidden]){display:none}@media(max-width:560px){body>.journey-privacy:has(.jp-panel:not([hidden])){top:calc(max(12px,env(safe-area-inset-top)) + 116px)}}
+@media(max-width:560px){body>#trail{top:calc(max(12px,env(safe-area-inset-top)) + 112px)}body:has(#trail:not([hidden]))>#toast{top:calc(max(12px,env(safe-area-inset-top)) + 182px)}}
 @media(prefers-reduced-motion:reduce){#load i,#b-rec.ask{animation:none}}
 </style>
 </HEAD>
@@ -43,7 +51,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}b
 <div id="steer" class="pad" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 <div id="gas" class="pad" role="slider" aria-label="Throttle and reverse" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 <button id="stop" aria-label="Brake">Brake</button>
-<section id="load"><b>Deskride</b><i></i></section>
+<section id="load"><h1>Deskride</h1><i></i></section>
 <section id="fatal" hidden role="alert"><p id="fatal-t"></p><button onclick="location.reload()" style="padding:12px 20px;border-radius:12px">Reload</button></section>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center">Deskride needs JavaScript.</p></noscript>
 <script type="module" src="build/main.js"></script>

@@ -3,9 +3,9 @@ import { Frog, Rat } from './animals.js';
 import { TAU, clamp, damp, lerp, noise, smooth, wrap } from './util.js';
 
 export class Prey {
-  constructor(scene, terrain, kind) {
-    this.kind = kind; this.scene = scene; this.terrain = terrain; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.x = this.z = 0; this.y = 0; this.yaw = Math.random() * TAU; this.t = Math.random() * 9; this.fear = 0; this.wait = 1 + Math.random() * 3; this.hop = null; this.flee = 0; this.speed = 0; this.gone = false; this.size = kind === 'frog' ? 1.08 : 1.1;
-    this.model = kind === 'frog' ? new Frog() : new Rat(); this.body.add(this.model.root); this.gait = {};
+  constructor(scene, terrain, kind, model) {
+    this.kind = kind; this.scene = scene; this.terrain = terrain; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.x = this.z = 0; this.y = 0; this.yaw = Math.random() * TAU; this.t = Math.random() * 9; this.fear = 0; this.wait = 1 + Math.random() * 3; this.hop = null; this.flee = 0; this.speed = 0; this.gone = false; this.size = kind === 'frog' ? 1.08 : 1.1; this.high = 0;
+    this.model = model || (kind === 'frog' ? new Frog() : new Rat()); this.body.add(this.model.root); this.gait = {};
     this.group.scale.setScalar(this.size); scene.add(this.group);
   }
   place(x, z) { this.x = x; this.z = z; this.y = this.terrain.height(x, z); this.hop = null; this.fear = this.flee = 0; this.gone = false; this.group.visible = true; this.group.position.set(x, this.y, z); }
