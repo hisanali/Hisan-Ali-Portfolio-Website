@@ -1,7 +1,7 @@
 // The whole city as numbers: junctions, roads, plots, the mountain. Feet, tyres, traffic, directions and the scenery all read this. No renderer in here.
 import { patch, road as tar, box, post, LAND, BEACHES } from './ground.js';
-import { rng } from './build-rng.js';
-import { outside, shopsIn, tradeAt } from './trades.js';
+import { rng, lets } from './build-rng.js';
+import { outside, shopsIn, tradeAt, tradeNo } from './trades.js';
 
 export const PV = 6, DISTRICTS = [
   { id: 'harbour', name: 'Al Mina', x0: -260, x1: 260, z0: -40, z1: 240 }, { id: 'old', name: 'Old Town', x0: -445, x1: -260, z0: -40, z1: 290 }, { id: 'villas', name: 'The Villas', x0: -695, x1: -445, z0: 10, z1: 290 }, { id: 'coast', name: 'Shati Beach', x0: -695, x1: -445, z0: -60, z1: 10 },
@@ -118,6 +118,8 @@ export const pierBits = n => [[-1.36, -9.5, .26, .5, .6], [1.36, 2.5, .26, .5, .
   // against the fronts: what each kind of building would have by its door
   const WALLS = { merchant: ['sacks', 'jars', 'robes', 'plants', 'fruit', 'tea', 'board'], house: ['fruit', 'board', 'plants', 'bike', 'water', 'tea'], mud: ['jars', 'plants', 'bike', 'jars', 'sacks', 'tea'], shed: ['pallets', 'drums', 'pallets', 'reel'], flats: ['bike', 'plants'] };
   for (const p of PLOTS) { const cs = Math.cos(p.ry), sn = Math.sin(p.ry), at = (x, z) => [p.ox + x * cs + z * sn, p.oz - x * sn + z * cs]; if (p.kind === 'villa') { if (r() < .62) { const [x, z] = at(p.w * .32 + 2.2, 3.75); YARD.push([x, z, p.ry + Math.PI, r() * 1e5 | 0]); } continue; } const L = WALLS[p.kind]; if (!L || p.z0 > 440) continue; const spots = p.kind === 'shed' ? Array.from({ length: Math.max(0, Math.floor(p.w / 7) - 1) }, (_, i) => p.w * (i + 1) / Math.floor(p.w / 7)) : p.kind === 'flats' ? [1.2] : [p.w * .2, p.w * .8]; for (const u of spots) { if (r() < (p.kind === 'shed' ? .45 : .38)) continue; const k0 = r.pick(L), n = shopsIn(p.w), k = p.kind === 'house' ? outside(tradeAt(p, Math.min(n - 1, Math.floor(u / p.w * n))), p.seed) : k0, shed = p.kind === 'shed', [x, z] = at(u, shed ? -.62 : -.07); FURN.push({ k, x, z, a: p.ry, wall: p.kind, seed: r() * 1e5 | 0 }); (p.put ||= []).push(u); const e = k === 'jars' || k === 'plants' || k === 'board' ? .5 : shed ? .9 : .85, [x0, z0] = at(u - e, shed ? -1.1 : -.85), [x1, z1] = at(u + e, 0); box(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), 1); } }
+  // and what the shops under the flats put out
+  for (const p of PLOTS) if (p.kind === 'flats' && p.z0 < 440) for (const [a, e, i] of lets(p, p.w)) { const q = rng(p.seed * 3 + i), u = a + (e - a) * q.r(.3, .7), cs = Math.cos(p.ry), sn = Math.sin(p.ry), at = (x, z) => [p.ox + x * cs + z * sn, p.oz - x * sn + z * cs]; if (q() < .42 || (p.put || []).some(v => Math.abs(v - u) < 1.6)) continue; const k = outside(tradeNo(...at((a + e) / 2, 0)), p.seed + i), [x, z] = at(u, -.07), h = k === 'jars' || k === 'plants' || k === 'board' ? .5 : .85, [x0, z0] = at(u - h, -.85), [x1, z1] = at(u + h, 0); FURN.push({ k, x, z, a: p.ry, wall: p.kind, seed: q() * 1e5 | 0 }); (p.put ||= []).push(u); box(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), 1); }
   // two forklifts waiting by the stacks
   for (const [x, z, a] of [[-842, 77, .12], [-748.6, 71, 3.0]]) { FURN.push({ k: 'forklift', x, z, a, seed: 5 }); box(x - 1.1, x + 1.1, z - 1.1, z + 1.1, 2); }
 }

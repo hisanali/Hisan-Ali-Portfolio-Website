@@ -217,6 +217,21 @@ Cost against the round before, software renderer: frame time within 3% on the st
 
 `tests/handover.cjs` buys at every counter in a browser and checks that the hands meet and nothing jumps.
 
+## Livelier streets, thirteenth round (25 December 2026)
+
+Owner's direction: more places, shops, billboards and flex inside the map as it stands. No road, junction, plot, district or edge changed.
+
+- [x] Shops in the ground floors of most blocks of flats in the marina, harbour and downtown, where the street wall used to be blank. Which bays, how wide and which trade differ from block to block; some blocks have none and some bays stay windows. Goods stand outside some of them.
+- [x] A second sheet of drawn prints (`src/prints.js`), all invented brands: four tall building cloths, two wide boards, eight projecting shop signs, four posters, eight balcony strips.
+- [x] `src/adverts.js`: 31 big adverts on towers, blank gables, back walls and roofs, placed so the same picture is never close to itself; small signs over shop doors; cloths tied to balconies; bills pasted on side walls. Boards, tower cloths and shop signs are lit at night.
+- [x] Five more places (`src/places.js`): kiosk with tables and swings behind Marina Drive; food trucks, a screen and a bill pillar between the downtown towers; car hire by the airport road; plant seller behind Harbour Street; tea under the palms in the old town. Four of their counters sell food and drink.
+- [x] 97 cars left at the kerb in the districts, clear of the walking line, crossings, lamps and trees.
+- [x] Traffic: a turning bus could brush the nose of a car waiting at the junction (up to 9 cm, in about a third of random runs, there before this round). Cars now wait 2.5 m further back. A driver turning a corner also missed a crossing just past the bend and could pass 25 cm from someone on it; drivers now look round the corner. In 36 random runs cars never came closer than 18 cm to each other or 1 m to anyone crossing.
+- [x] Cost, against the last build on the same machine with software drawing: download 435.8 to 452.2 KB compressed (+16 KB); first control 3.8 s then, 3.9 s now (middle of three); frame time level on the first street, the market, Marina Drive and the towers, 14% higher in the food-truck square, 20% higher at the courtyard kiosk.
+- [x] Hand-over tried at every stall and truck, the four new ones included: all pass. Sofa-to-cafe trip passes, 158 s.
+- [ ] The kiosk swings and slide have no children on them and cannot be used. Hire cars cannot be hired. The plant seller sells nothing.
+- [ ] The big paved courts behind the blocks are still mostly empty away from the new places, and the back walls round them are plain.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.
