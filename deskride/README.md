@@ -45,6 +45,17 @@ Eight trails between cones: two on the desk, one down to the floor, one in the d
 
 Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car; those but night, and the way down, in the drift car, which is too low for ramps and belongs on the open floor. In high gear at full throttle and full steering the drift car settles into a slide of about 45 degrees at 120 cm/s; half steering keeps it straight, and letting go brings it back in about half a second. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. Each RC keeps its own stars and times, and the last one driven is there next time.
 
+**Customise** (in the garage) changes any of the five: ten paints, three tyres, three heights, three springs, a light bar and a loaded roof rack. Each RC keeps its own set-up in `localStorage`, and "Back to standard" undoes it all. Everything but the paint changes the physics:
+
+| | Crawler | Buggy | Monster truck | Rally car | Drift car |
+| --- | --- | --- | --- | --- | --- |
+| Stopping distance, soft / standard / hard tyres (cm) | 1.9 / 2.6 / 4.1 | 2.5 / 3.1 / 4.5 | 1.2 / 2.4 / 3.9 | 3.6 / 4.5 / 6.4 | 4.0 / 5.0 / 7.1 |
+| Height, low / high against normal (mm) | -2.6 / +2.5 | -3.1 / +2.5 | -2.3 / +2.0 | -2.9 / +3.5 | -2.1 / +3.2 |
+| Nose dive under braking, soft / firm springs (degrees) | 7.6 / 3.9 | 8.2 / 4.3 | 7.3 / 4.6 | 2.5 / 1.0 | 2.3 / 0.9 |
+| Balance point raised by the loaded rack (mm) | 3.7 | 5.6 | 7.5 | 6.7 | 6.1 |
+
+Parts on the roof are as solid as they look: they count in a rollover and under low things.
+
 The game never waits for any of this: you start in control on the desk, and the trails arrive last.
 
 ## How it fits together
@@ -53,7 +64,7 @@ The game never waits for any of this: you start in control on the desk, and the 
 - `src/physics.js`: a chassis and two solid axles as separate bodies, held by eight link rods and four coilovers. Each tyre is 192 tread points with their own load, grip and slip. The motor drives both axles through differentials with lockers that ease off as you steer. Fixed steps, so frame rate does not change the drive.
 - `src/body.js`, `src/loose.js`: rigid bodies for the loose things and the see-saw. They push back on the truck, and sleep in groups once still.
 - `src/skin.js`: what keeps solid things out of each other. The truck, tyres and loose things carry dense surface points, and the points nearest something are tested every step. Contacts are springy, so expect about a millimetre of give, and between one and two centimetres for an instant when the truck lands on a corner after a fall to the floor.
-- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/buggy.js`, `src/monster.js`, `src/rally.js`, `src/drift.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
+- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/custom.js`: what each set-up does to the parts, the shape that is felt and the handling, fetched when it is first needed. `src/buggy.js`, `src/monster.js`, `src/rally.js`, `src/drift.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
 - `src/truck.js`: the model of the crawler. Rods, coils, shafts and steering are placed from the physics every frame.
 - `src/desk.js`, `src/gfx.js`, `src/kit.js`: desk, light, lens and shape helpers.
 - `src/station.js`: the workstation, loaded once you can already drive. It is no obstacle until it has been drawn.
@@ -69,12 +80,13 @@ The game never waits for any of this: you start in control on the desk, and the 
 
 - `npm run test:deskride`: the trail checks below, and 44 driving scenarios without a browser, in four parallel parts. Nine of them measure how deep any two things ever sit inside each other.
 - `node deskride/tests/rides.mjs`: stance, pulling away, braking, reversing, cornering, a 14 cm drop, a rollover and recovery for all four RCs. `RC=buggy node deskride/tests/trails.mjs` drives the trails with that RC. `node deskride/tests/rcs.cjs buggy` holds its drawn parts against its tyres and against the shape that is felt.
+- `node --no-warnings deskride/tests/custom.mjs [rc]`: the table above, 16 mixed set-ups per RC driven and dropped, 144 hard landings that must not fold a suspension arm over, and that standard is exactly as it came. `SET='{"rack":true}' node deskride/tests/rcs.cjs buggy` checks a set-up for overlaps.
 - `node deskride/tests/floor.mjs`: 30 more for the room: both ways down and up, falls, each surface, and overlaps.
 - `node deskride/tests/beyond.mjs`: 34 more for the shelf, washing, shoes and balcony.
 - `node deskride/tests/trails.mjs`: every trail driven from start to finish by a scripted driver without touching a cone, the rules, and each challenge done by driving. `TRAIL=desk` runs one, `TRAIL=rules` the rules.
 - `node deskride/tests/sound.cjs`: renders the sound of scripted drives and measures it. Needs Playwright and the site on port 8917.
 - `node deskride/tests/match.cjs [2 room | 3 shelf, washing, balcony]`: what is drawn and what is solid are the same shape, everywhere a truck can reach. Needs Playwright and the site on port 8917.
-- `node deskride/tests/play.cjs desktop drive|desk|trails`, or `phone|landscape drive|buttons`: real key presses and touches. Needs Playwright and the site served on port 8917.
+- `node deskride/tests/play.cjs desktop drive|garage|custom|kept|desk|trails`, or `phone|landscape drive|buttons|custom|kept`: real key presses and touches. Needs Playwright and the site served on port 8917.
 - `node deskride/tests/camera.cjs [0 desk | 1, 2 room | 3 balcony | 4 shelf, washing, shoes]`: the lens never enters the truck or the scenery. Same needs.
 - `node deskride/tests/film.cjs <folder> <scene>`: films a scripted drive frame by frame. `SOUND=x.wav` renders the sound of the same drive.
 - `node deskride/tests/load.cjs deskride|lantern desktop|phone 10`: cold download and time to play.

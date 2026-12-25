@@ -47,7 +47,7 @@ function wheelParts(m) {
 
 export class Truck {
   constructor(scene, phys) {
-    this.phys = phys; const G = this.G = phys.G, m = this.m = this.materials(); this.root = new Group(); scene.add(this.root); this.lit = false; this.glow = 0;
+    this.phys = phys; const G = this.G = phys.G, m = this.m = this.materials(); this.root = new Group(); scene.add(this.root); this.lit = false; this.glow = 0; this.extra = {}; this.beam = 210;
     this.chassis = new Group(); this.body = new Group(); this.body.position.set(-G.cg[0], -G.cg[1], -G.cg[2]); this.chassis.add(this.body); this.root.add(this.chassis);
     this.buildBody(m); this.buildFrame(m); this.buildAxles(m); this.buildWheels(m); this.buildLinks(m); this.buildLights(m); this.sync(0);
   }
@@ -155,7 +155,7 @@ export class Truck {
         const tip = a => [1.3, 1.0 - 0.56 * cos(a), -0.1 + 0.56 * sin(a)], e = [t[1][0], 0.45, t[1][2]]; if (!this.dragLen) this.dragLen = hypot(e[0] - 1.3, e[1] - 0.44, e[2] + 0.1); let a = this.horn.rotation.x * -1; for (let i = 0; i < 6; i++) { const f = k => { const q = tip(k); return hypot(e[0] - q[0], e[1] - q[1], e[2] - q[2]) - this.dragLen; }, y = f(a), d = (f(a + 1e-3) - y) / 1e-3; a -= max(-0.2, min(0.2, y / (d || 1))); } this.horn.rotation.x = -a; stretch(this.drag, tip(a), e); } }
     this.shafts?.forEach((s, i) => { const a = V1.copy(s.a).applyQuaternion(this.chassis.quaternion).add(this.chassis.position), b = V2.copy(s.b).applyQuaternion(this.axles[i].quaternion).add(this.axles[i].position), L = a.distanceTo(b); s.g.position.copy(b); s.g.quaternion.setFromUnitVectors(UP, a.sub(b).normalize()); Q.setFromAxisAngle(UP, p.drive.ang * 2.7); s.g.quaternion.multiply(Q); s.hi.position.y = L; });
     this.follow?.(p); this.chassis.updateMatrixWorld(); U.uBody.value.copy(this.chassis.matrixWorld).invert(); if (this.squash) U.uBody.value.premultiply(this.squash); // the shade under it is worked out for the crawler, so a lower or taller one is measured in its terms
-    const k = 1 - Math.exp(-dt * 16); this.glow += ((this.lit ? 1 : 0) - this.glow) * k; const m = this.m, g = this.glow; m.head.emissiveIntensity = 7 * g; m.pod.emissiveIntensity = 5 * g; this.flare.opacity = 0.75 * g; for (const l of this.beams) l.intensity = 210 * g; const br = input.brake > 0.05 ? 1 : 0, rv = input.throttle < -0.03 && !br ? 1 : 0; m.tail.emissiveIntensity += (0.05 + 0.9 * g + 4 * br - m.tail.emissiveIntensity) * k; m.back.emissiveIntensity += (3.2 * rv - m.back.emissiveIntensity) * k; m.amber.emissiveIntensity = 0.05 + 0.7 * g;
+    const k = 1 - Math.exp(-dt * 16); this.glow += ((this.lit ? 1 : 0) - this.glow) * k; const m = this.m, g = this.glow; m.head.emissiveIntensity = 7 * g; m.pod.emissiveIntensity = 5 * g; this.flare.opacity = 0.75 * g; for (const l of this.beams) l.intensity = this.beam * g; const br = input.brake > 0.05 ? 1 : 0, rv = input.throttle < -0.03 && !br ? 1 : 0; m.tail.emissiveIntensity += (0.05 + 0.9 * g + 4 * br - m.tail.emissiveIntensity) * k; m.back.emissiveIntensity += (3.2 * rv - m.back.emissiveIntensity) * k; m.amber.emissiveIntensity = 0.05 + 0.7 * g;
   }
 }
 const UP = new Vector3(0, 1, 0), V1 = new Vector3(), V2 = new Vector3(), Q = new Quaternion(), M = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();

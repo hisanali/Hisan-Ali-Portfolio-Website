@@ -7,7 +7,7 @@ export const parts = {
   more: [[0, 8.35, 8.98, 3.35, 4.08, 0.4, 1.1], [0, -1.65, 0.1, 4.0, 6.0, 0, 0.62], [0, -5.0, -4.2, 4.9, 5.55, 0, 0.36], [0, -8.35, -8.0, 3.3, 3.7, 0.3, 1.2]],
   boxes: [
     ['housing', -6.2, -3.6, 3.9, 4.95, 0, 0.62, 0.12], ['steel', -5.9, -3.9, 4.35, 4.85, 0.6, 0.95, 0.1], // engine and its two heads
-    ['gloss', 0.45, 0.85, 6.78, 7.2, 0, 1.55, 0.1], ['mud', -1.95, 0.35, 6.66, 6.78, 0, 1.5, 0.04], // light bar, roof panel
+    ['mud', -1.95, 0.35, 6.66, 6.78, 0, 1.5, 0.04], // roof panel
     ['steel', 3.4, 7.3, 2.22, 2.36, 0, 0.56, 0.05], // skid plate
   ],
   tubes: [
@@ -18,14 +18,14 @@ export const parts = {
     ['frame', 0.13, [[1.75, 2.75, 2.0], [1.3, 2.7, 2.6], [-1.3, 2.7, 2.6], [-1.75, 2.75, 2.0]]], ['steel', 0.17, [[-5.0, 4.9, 0.8], [-6.7, 5.0, 0.55], [-7.7, 5.35, 0.55]]], // side rails, exhausts
   ],
 };
-const solid = solidOf({ lofts: [tub], ...parts, cg }), body = loft(tub.secs, tub.r);
+const bar = [['gloss', 0.45, 0.85, 6.78, 7.2, 0, 1.55, 0.1]], form = { lofts: [tub], ...parts, cg }, solid = solidOf({ ...form, boxes: [...parts.boxes, ...bar] }) /* the light bar comes off */, body = loft(tub.secs, tub.r);
 export const spec = {
   id: 'buggy', name: 'buggy', knock: 3.2e5, G, ch: [130, [700, 2400, 2300]], hubs: [[18, [22, 22, 22]], [18, [22, 22, 22]]], wheel: 46, reach: [10.4, 10, 6.2, 3.9, 2.3],
   arm: { lower: [[5.2, 1.55, 3.45], [5.2, 2.6, 0.92], 0.85], upper: [[5.2, 2.7, 3.3], [5.2, 3.5, 1.0], 0.36], toe: [[4.25, 2.1, 3.3], [4.25, 3.0, 0.98]], rack: -0.95, shock: [[6.05, 5.5, 1.62], 0.5, 0.85] }, bar: [0.09, 0.85],
   free: [3.75, 3.78], top: [3.95, 3.95], bump: 2.6, ks: [150000, 150000], cb: 2200, cr: 4300, roll: [14000, 20000],
   tuck: [0.9, 3.05, 0.7], servo: 6, gyro: [0.03, 0.4, 0.005], gears: { low: { top: 24, stall: 0.72e6, inertia: 260 }, high: { top: 62, stall: 0.46e6, inertia: 130 } }, hold: [0.6e6, 0.06e6, 4000], shaft: [5e6, 0.8e6, 13000], lock: [0.24e6, 0.21e6, 5500],
   rows: [[-0.66, 2.08], [-0.32, 2.23], [0.32, 2.23], [0.66, 2.08]], tyre: [52000, 190, 44000, 60], grip: 0.96, slide: 0.84, side: [0.72, [[1.85, 13], [1.2, 8], [0.6, 5]]], drum: [2.0, 0.7],
-  hull: [], shell: solid.shell, points: solid.points, axle: hub(-0.6, 0.66, -0.98, -0.6), box: [-8.4, 8.9, -1.4, 4.2, -2.9, 2.9], axBox: [-0.6, 0.6, -1, 1.1, -1.2, 0], belly: 2.1, lens: 0.92, tall: 5.4, hum: [1.35, 0.6], eye: 0.95,
+  hull: [], form, shell: solid.shell, points: solid.points, axle: hub(-0.6, 0.66, -0.98, -0.6), box: [-8.4, 8.9, -1.4, 4.2, -2.9, 2.9], axBox: [-0.6, 0.6, -1, 1.1, -1.2, 0], belly: 2.1, lens: 0.92, tall: 5.4, hum: [1.35, 0.6], eye: 0.95,
 };
 
 // ---------------------------------------------------------------- what it looks like
@@ -51,7 +51,7 @@ export const look = {
     // ---- cockpit: seat, driver, dash, shifter
     b.add(m.trim, rbox(4.0, 0.1, 3.3, 0.04), -0.1, 2.5, 0); K.seat(b, m, -0.75, 3.05, 0, 1.25); K.driver(b, m, -0.55, 3.2, 0, 'suit', 'helmet', 1.2); b.add(m.trim, rbox(0.5, 0.5, 3.0, 0.14, 5), 1.75, 4.05, 0); b.add(m.gloss, cyl(0.17, 0.06, 20).rotateZ(H), 1.48, 4.18, 0.62).add(m.gloss, cyl(0.17, 0.06, 20).rotateZ(H), 1.48, 4.18, -0.62); b.add(m.steel, rod([0.6, 2.6, -0.95], [0.75, 3.7, -0.95], 0.04)).add(m.gloss, new SphereGeometry(0.11, 12, 8), 0.75, 3.74, -0.95);
     // ---- lamps: six pods in the bar, two on the nose; tail lamps on the rear hoop
-    for (let i = 0; i < 6; i++) { const z = (i - 2.5) * 0.5; b.add(m.pod, rbox(0.05, 0.3, 0.42, 0.03), 0.85, 6.99, z).add(m.lens, rbox(0.03, 0.34, 0.46, 0.01, 1), 0.89, 6.99, z); }
+    const B = K.extra('bar'); K.parts(B, m, { boxes: bar }); for (let i = 0; i < 6; i++) { const z = (i - 2.5) * 0.5; B.add(m.pod, rbox(0.05, 0.3, 0.42, 0.03), 0.85, 6.99, z).add(m.lens, rbox(0.03, 0.34, 0.46, 0.01, 1), 0.89, 6.99, z); }
     b.pair(s => { b.add(m.gloss, lathe([[0.001, -0.2], [0.24, -0.14], [0.34, 0.02], [0.34, 0.1], [0.29, 0.12], [0.27, 0.04]], 26).rotateZ(-H), 8.72, 3.72, s * 0.75).add(m.head, K.face(0.29, 8.77, 3.72, s * 0.75, 0.02)).add(m.lens, lathe([[0.29, 0.08], [0.15, 0.13], [0.001, 0.15]], 26).rotateZ(-H), 8.72, 3.72, s * 0.75).add(m.dark, cyl(0.05, 0.2, 8), 8.6, 3.46, s * 0.75);
       b.add(m.tail, rbox(0.12, 0.2, 0.5, 0.05), -8.22, 3.55, s * 0.95).add(m.back, rbox(0.12, 0.2, 0.28, 0.05), -8.22, 3.55, s * 0.45).add(m.dark, rbox(0.12, 0.12, 0.9, 0.03), -8.17, 3.42, s * 0.75); b.add(m.amber, rbox(0.12, 0.12, 0.3, 0.04), 8.68, 3.35, s * 1.1); });
     // ---- engine: cooling fins, belt drive, air boxes; gearboxes for the shafts; suspension pick-ups

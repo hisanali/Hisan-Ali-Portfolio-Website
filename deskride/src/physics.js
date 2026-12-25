@@ -48,6 +48,7 @@ export const CRAWLER = {
   rows: [[-0.86, 2.4], [-0.42, 2.6], [0.42, 2.6], [0.86, 2.4]], tyre: [74000, 330, 62000, 95], grip: 1, slide: 0.86, side: [0.95, [[2.1, 14], [1.4, 9], [0.7, 5]]], drum: [2.3, 0.93],
   hull: HULL, shell: SHELL, axle: AXLE, corners, box: [-8.6, 9.3, -1.1, 6.4, -4.4, 4.4], axBox: [-1, 1.2, -1, 1.6, -2.1, 2.1], lens: 1, tall: 6.2,
 };
+const own = (b, i) => c => { c.b = b; c.at = (l, o) => b.out(l, o); c.world = 1; c.K = i ? 2.4e6 : 4.5e6; c.D = i ? 3500 : 8000; return c; }; // a patch of skin and the body it is on
 export class Crawler {
   constructor(V = CRAWLER) {
     this.in = { throttle: 0, steer: 0, brake: 0, high: false }; this.fit(V); this.loose = new Loose(this); keyboard.lift(); pedal.lift(); this.scrape = 0; this.acc = 0; this.time = 0; this.air = 0; this.safe = { ...START, t: 0 }; this.mark = 0; this.place(START.x, START.z, START.yaw);
@@ -60,6 +61,7 @@ export class Crawler {
     this.ch = mk(V.ch); this.ax = hubs ? [0, 1, 2, 3].map(i => mk(V.hubs[i >> 1])) : V.ax.map(mk); this.bodies = [this.ch, ...this.ax];
     this.links = []; this.shocks = []; this.arms = [];
     const rod = (kind, e, z, ax, a, c) => { const l = { kind, end: e, side: z, ax, a, c, len: hypot(a[0] + ax.at[0] - c[0] - G.cg[0], a[1] + ax.at[1] - c[1] - G.cg[1], a[2] + ax.at[2] - c[2]), P: 0, A: [0, 0, 0], C: [0, 0, 0], ra: [0, 0, 0], rc: [0, 0, 0], n: [0, 0, 0], k: 0, b: 0 }; this.links.push(l); return l; };
+    if (hubs) this.hang = V.top.map(top => { const { lower: [A, C], shock: [S, k, off] } = V.arm, r = hypot(A[1] - C[1], A[2] - C[2]); let a = atan2(A[1] - C[1], A[2] - C[2]); for (; a > -1.3; a -= 0.005) { const y = C[1] + r * sin(a) * k, z = C[2] + r * cos(a) * k; if (hypot(S[0] - A[0] - off, S[1] - y, S[2] - z) > top + 0.08) break; } return C[1] + r * sin(a) + G.axleY - A[1]; }); // how low a hub can hang with its shock at full stretch
     if (hubs) this.ax.forEach((ax, i) => { // front right as given, the other three its mirror images
       const e = i >> 1, s = e ? -1 : 1, z = i & 1 ? 1 : -1, H = V.arm, at = ax.at = [s * G.wheelX, G.axleY, z * G.wheelZ], A = q => [s * q[0] - at[0], q[1] - at[1], z * q[2] - at[2]], C = q => [s * q[0] - G.cg[0], q[1] - G.cg[1], z * q[2]];
       for (const k of ['lower', 'upper']) for (const w of [1, -1]) rod(k, e, z, ax, A(H[k][0]), C([H[k][1][0] + w * H[k][2], H[k][1][1], H[k][1][2]]));
@@ -73,17 +75,19 @@ export class Crawler {
       for (const z of [-1, 1]) this.shocks.push({ end: e, side: z, ax, a: [s * G.shock[0][0] - s * G.wheelX, G.shock[0][1] - G.axleY, z * G.shock[0][2]], c: [s * G.shock[1][0] - G.cg[0], G.shock[1][1] - G.cg[1], z * G.shock[1][2]], A: [0, 0, 0], C: [0, 0, 0], len: 3.1, load: 0 });
     }
     this.wheels = [0, 1, 2, 3].map(i => ({ i, end: i >> 1, side: i & 1 ? 1 : -1, ax: this.ax[hubs ? i : i >> 1], ang: i * 0.1, w: 0, steer: 0, c: [0, 0, 0], a: [0, 0, 1], e1: [1, 0, 0], e2: [0, 1, 0], load: 0, slip: 0, touch: 0, torque: 0, mu: 0, drag: 0, on: '', near: [], hot: Array.from({ length: NA }, () => []), stick: new Uint8Array(NA * NR), an: new Float64Array(NA * NR * 3), flat: [[0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0]], I: V.wheel }));
-    this.hull = V.hull.map(([b, x, y, z]) => ({ b: this.bodies[b], l: b ? [x, y, z] : [x - G.cg[0], y - G.cg[1], z], on: 0, an: [0, 0, 0] })); this.hullNear = this.bodies.map(() => []); this.hullTop = this.bodies.map(() => 1); this.dress();
+    this.hullNear = this.bodies.map(() => []); this.hullTop = this.bodies.map(() => 1); this.dress();
     this.diffs = [{ twist: 0, gap: 0 }, { twist: 0, gap: 0 }]; this.drive = { ang: 0, w: 0, torque: 0, ratio: 0 }; this.steer = 0; this.gearI = undefined; this.trail = [null, null]; this.dl0 = null; this.over = 0;
     this.ch.at = G.cg; for (const b of this.bodies) for (let i = 0; i < 3; i++) b.p[i] = b.at[i]; for (const b of this.bodies) b.update(); for (const l of this.links) { l.ax.out(l.a, l.A); this.ch.out(l.c, l.C); } for (const s of this.shocks) { s.A = [0, 0, 0]; s.C = [0, 1, 0]; }
   }
   // Change vehicle where it stands: the new one drops in from just above.
   swap(V) { const p = this.ch.p, y = p[1], up = abs(this.ch.R[3]) < 0.9 && this.up() > 0.2, yaw = up ? this.yaw() : this.safe.yaw, x = p[0], z = p[2]; this.fit(V); this.gearI = undefined; this.trail = [null, null]; this.place(x, z, yaw, 0.9, y + 5); if (this.stuck()) this.recover(); }
+  // Its bodywork alone: done again when parts are fitted to it or taken off.
+  clad() { const V = this.V; this.skin[0] = V.skin[0].map(c => own(this.ch, 0)(cell(c.pts))); this.solids[0] = solid(this.ch, V.shell, 0, V.reach[1]); this.hull = V.hull.map(([b, x, y, z]) => ({ b: this.bodies[b], l: b ? [x, y, z] : [x - this.G.cg[0], y - this.G.cg[1], z], on: 0, an: [0, 0, 0] })); }
   // The truck's skin, and the solid shapes that loose things feel when they meet it.
   dress() {
-    const V = this.V, own = (b, i) => c => { c.b = b; c.at = (l, o) => b.out(l, o); c.world = 1; c.K = i ? 2.4e6 : 4.5e6; c.D = i ? 3500 : 8000; return c; };
+    const V = this.V;
     const SKIN = V.skin ??= [wrap((x, y, z) => V.shell(0, x, y, z), V.box, 0.36, 1).concat(V.points ? V.points().map(p => cell(p)) : V.corners()), ...[0, 1].map(e => wrap((x, y, z) => V.axle({ e }, x, y, z), V.axBox, 0.3, 0.8))], hub = !!V.hubs, side = i => hub && !(i & 1) ? -1 : 1; // worked out once and shared
-    this.skin = this.bodies.map((b, i) => SKIN[i && (hub ? 1 + (i - 1 >> 1) : i)].map(c => own(b, i)(cell(side(i - 1) < 0 && i ? c.pts.map(([x, y, z]) => [x, y, -z]) : c.pts)))); this.felt = this.bodies.map(() => []); this.solids = [solid(this.ch, V.shell, 0, V.reach[1]), ...this.ax.map((b, i) => solid(b, V.axle, { e: hub ? i >> 1 : i, z: side(i) }, V.reach[4]))];
+    this.skin = this.bodies.map((b, i) => i ? SKIN[i && (hub ? 1 + (i - 1 >> 1) : i)].map(c => own(b, i)(cell(side(i - 1) < 0 && i ? c.pts.map(([x, y, z]) => [x, y, -z]) : c.pts))) : 0); this.felt = this.bodies.map(() => []); this.solids = [0, ...this.ax.map((b, i) => solid(b, V.axle, { e: hub ? i >> 1 : i, z: side(i) }, V.reach[4]))]; this.clad();
     for (const w of this.wheels) { // sidewalls; the tread is a finer matter and looks after itself
       const i = 1 + (hub ? w.i : w.end), [Z, rings] = V.side, at = (l, o) => { const u = w.up, f = w.fwd, a = w.a, c = w.c; for (let k = 0; k < 3; k++) o[k] = c[k] + f[k] * l[0] + u[k] * l[1] + a[k] * l[2]; return o; };
       for (const s of [-Z, Z]) for (const [r, n] of rings) for (let k = 0; k < n; k++) this.skin[i].push(Object.assign(own(w.ax, i)(cell([0, 1, 2].map(j => { const a = (k + j / 3) / n * 2 * PI; return [cos(a) * r, sin(a) * r, s]; }))), { at }));
@@ -269,6 +273,13 @@ export class Crawler {
     const g = [0, 0, 0]; let gn = 0; for (let i = 0; i < 3; i++) gn += (h.an[i] - x[i]) * N[i]; for (let i = 0; i < 3; i++) g[i] = (h.an[i] - x[i] - gn * N[i]) * 260000 * sf - (v[i] - vn * N[i]) * 700 * sf; const F = hypot(...g), cap = 0.34 * Fn; if (F > cap) { const q = cap / F; for (let i = 0; i < 3; i++) { g[i] *= q; h.an[i] = x[i] + g[i] / (260000 * sf); } this.scrape += hypot(v[0] - vn * N[0], v[1] - vn * N[1], v[2] - vn * N[2]); }
     const fx = g[0] + N[0] * Fn, fy = g[1] + N[1] * Fn, fz = g[2] + N[2] * Fn; if (M) this.loose.push(P, x[0], x[1], x[2], -fx, -fy, -fz); b.force(x, fx, fy, fz);
   }
+  stops(h) {
+    const c = this.ch, R = c.R, G = this.G, out = [], add = (b, over, n, cb, cc) => { const jb = mul(b.J, cb), jc = mul(c.J, cc); out.push({ b, n, cb, cc, jb, jc, k: 1 / (dot(n, n) * (b.im + c.im) + dot(cb, jb) + dot(cc, jc)), bias: 0.12 / h * min(over, 0.4), P: 0 }); };
+    const turn = (b, a, k, lim) => { const over = abs(a) - lim; if (over > 0) { const s = sign(a), u = [R[k] * s, R[3 + k] * s, R[6 + k] * s]; add(b, over, [0, 0, 0], u, u); } }, on = (v, k) => v[0] * R[k] + v[1] * R[3 + k] + v[2] * R[6 + k];
+    for (const w of this.wheels) { const b = w.ax, B = b.R, up = [B[1], B[4], B[7]], d = [b.p[0] - c.p[0], b.p[1] - c.p[1], b.p[2] - c.p[2]], low = this.hang[w.end] - on(d, 1) - G.cg[1];
+      turn(b, atan2(on(w.a, 0), on(w.a, 2)) - (w.end ? 0 : this.steer), 1, 0.3); turn(b, atan2(on(up, 2), on(up, 1)), 0, 0.2); if (low > 0) { const n = [-R[1], -R[4], -R[7]]; add(b, low, n, [0, 0, 0], cross(d, n)); } }
+    return out;
+  }
   // Eight rigid rods with ball ends, solved together a few times each step.
   solveLinks(h) {
     const c = this.ch;
@@ -277,7 +288,11 @@ export class Crawler {
       for (let i = 0; i < 3; i++) { l.ra[i] = A[i] - b.p[i]; l.rc[i] = C[i] - c.p[i]; } l.ca = cross(l.ra, n, l.ca); l.cc = cross(l.rc, n, l.cc); l.ja = mul(b.J, l.ca, l.ja); l.jc = mul(c.J, l.cc, l.jc);
       l.k = 1 / (b.im + c.im + dot(l.ca, l.ja) + dot(l.cc, l.jc)); l.b = 0.12 / h * (L - l.len); this.push(l, l.P);
     }
-    for (let it = 0; it < 9; it++) for (const l of this.links) { const b = l.ax, dv = (c.v[0] - b.v[0]) * l.n[0] + (c.v[1] - b.v[1]) * l.n[1] + (c.v[2] - b.v[2]) * l.n[2] + dot(l.cc, c.w) - dot(l.ca, b.w), p = -(dv + l.b) * l.k; l.P += p; this.push(l, p); }
+    // A hub on its two arms can turn, tilt and hang only so far. These are firm stops just past what the springs and the
+    // steering ever ask for, so that no blow can fold an arm over or spin a hub to face inwards.
+    const stops = this.V.hubs ? this.stops(h) : [];
+    for (let it = 0; it < 9; it++) { for (const s of stops) { const b = s.b, n = s.n, P = min(0, s.P - (dot(n, b.v) - dot(n, c.v) + dot(s.cb, b.w) - dot(s.cc, c.w) + s.bias) * s.k), p = P - s.P; s.P = P; for (let i = 0; i < 3; i++) { b.v[i] += n[i] * p * b.im; c.v[i] -= n[i] * p * c.im; b.w[i] += s.jb[i] * p; c.w[i] -= s.jc[i] * p; } }
+      for (const l of this.links) { const b = l.ax, dv = (c.v[0] - b.v[0]) * l.n[0] + (c.v[1] - b.v[1]) * l.n[1] + (c.v[2] - b.v[2]) * l.n[2] + dot(l.cc, c.w) - dot(l.ca, b.w), p = -(dv + l.b) * l.k; l.P += p; this.push(l, p); } }
   }
   push(l, p) { const c = this.ch, b = l.ax, n = l.n; for (let i = 0; i < 3; i++) { c.v[i] += n[i] * p * c.im; b.v[i] -= n[i] * p * b.im; c.w[i] += l.jc[i] * p; b.w[i] -= l.ja[i] * p; } }
 }

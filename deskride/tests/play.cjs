@@ -1,4 +1,4 @@
-// Plays the built page with real key presses, mouse drags and touches. node deskride/tests/play.cjs desktop [drive|garage|desk|trails] or phone|landscape [drive|buttons]   env: URL, SHOTS=dir
+// Plays the built page with real key presses, mouse drags and touches. node deskride/tests/play.cjs desktop [drive|garage|custom|kept|desk|trails] or phone|landscape [drive|buttons|custom|kept]   env: URL, SHOTS=dir
 const { chromium, devices } = require('playwright'), kind = process.argv[2] || 'desktop', shots = process.env.SHOTS, part = process.argv[3]; let bad = 0;
 const check = (n, ok, d = '') => { if (!ok) bad++; console.log(ok ? 'pass ' : 'FAIL ', n, typeof d === 'string' ? d : JSON.stringify(d)); };
 (async () => {
@@ -11,6 +11,21 @@ const check = (n, ok, d = '') => { if (!ok) bad++; console.log(ok ? 'pass ' : 'F
   const st = () => p.evaluate(() => { const d = DR.phys; return { x: d.ch.p[0], z: d.ch.p[2], yaw: d.yaw(), v: d.speed(), up: d.up(), thr: DR.input.throttle, st: DR.input.steer, br: DR.input.brake, high: DR.input.high, mode: DR.c.mode, lit: DR.truck.lit, ox: DR.c.ox, on: d.grounded }; });
   const away = () => p.evaluate(() => away()), till = (f, t = 20000, a = null) => p.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false), at = (x, z, y = 0) => p.evaluate(a => { DR.phys.place(...a); DR.c.head = DR.phys.yaw(); DR.c.snap = true; }, [x, z, y]), pic = n => shots && p.screenshot({ path: `${shots}/${kind}-${n}.png` });
   await pic('start');
+  if (part === 'custom' || part === 'kept') { // every choice in the garage pressed, felt, saved and undone
+    const tap = q => kind === 'desktop' ? p.click(q) : p.tap(q), on = q => p.locator(q).getAttribute('aria-pressed').then(v => v === 'true'), B = (k, v) => `#garage [data-k=${k}][data-v="${v}"]`, V = () => p.evaluate(() => { const v = DR.phys.V; return { grip: v.grip, free: v.free[0], ks: v.ks[0], m: v.ch[0], set: DR.builds[v.id] || null }; }), settled = f => till(f, 60000);
+    if (part === 'custom') {
+    await p.evaluate(() => DR.garage.toggle()); await tap('#garage [data-id=rally]'); check('rally picked', await till(() => DR.phys.V.id === 'rally' && !document.querySelector('#garage .alter').disabled, 60000)); await tap('#garage .alter'); await p.waitForSelector('#garage .fit button'); const a = await V();
+    const box = await p.evaluate(() => { const g = document.getElementById('garage').getBoundingClientRect(), b = [...document.querySelectorAll('#garage button')].filter(b => b.offsetParent).map(b => b.getBoundingClientRect()); return { top: Math.round(g.top), left: Math.round(g.left), h: innerHeight, w: innerWidth, small: b.filter(r => r.height < 40 || r.width < 32).length, out: b.filter(r => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).length, cut: [...document.querySelectorAll('#garage button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map(b => b.textContent) }; }); check('the panel fits the screen with room to see the RC', !box.small && !box.out && !box.cut.length && (box.top > box.h * 0.22 || box.left > box.w * 0.35), box); await pic('custom');
+    await tap(B('paint', 'Blue')); await settled(() => DR.builds.rally?.paint === 'Blue'); check('paint goes on', await p.evaluate(() => DR.truck.m.shell.color.getHexString()) === '0b3fc4' && await on(B('paint', 'Blue')));
+    await tap(B('tyre', 'soft')); await tap(B('ride', '1')); await tap(B('spring', 'firm')); await tap(B('extras', 'bar')); await tap(B('extras', 'rack')); check('quick presses all land', await settled(() => { const b = DR.builds.rally; return b && b.tyre === 'soft' && b.ride === 1 && b.spring === 'firm' && b.bar && b.rack && DR.truck.extra.rack?.visible && DR.phys.V.ch[0] > 170; })); const c = await V(); check('it drives differently', c.grip > a.grip && c.ks > a.ks && c.m > a.m, [a, c]); await p.waitForTimeout(700); await pic('custom-on');
+    await tap('#garage .back'); check('back to the RCs', await p.locator('#garage [data-id=rally]').isVisible()); await tap('#garage .go'); await p.evaluate(() => { DR.phys.place(-21, 14, 0); DR.input.used = true; }); check('it stands and stays', await till(() => DR.phys.up() > 0.97 && DR.phys.grounded === 4)); await pic('custom-drive');
+    } else {
+    await p.evaluate(() => { localStorage['deskride-build'] = JSON.stringify({ rally: { paint: 'Blue', tyre: 'soft', ride: 1, spring: 'firm', bar: true, rack: true } }); localStorage['deskride-rc'] = 'rally'; }); await p.reload(); await p.waitForFunction(() => document.body.dataset.full, null, { timeout: 100000 }); const d = await V(); check('it comes back just as it was left', d.m > 170 && d.grip > 1.08 && d.set.paint === 'Blue' && await p.evaluate(() => DR.truck.extra.rack.visible && DR.truck.m.shell.color.getHexString() === '0b3fc4'), d);
+    await p.evaluate(() => DR.garage.toggle()); await tap('#garage .alter'); await p.waitForSelector('#garage .stock:enabled'); await tap('#garage .stock'); check('back to standard', await settled(() => !DR.builds.rally && !DR.truck.extra.rack.visible)); const e = await V(); check('and drives as it came', e.grip === 0.92 && e.m === 150 && e.ks === 330000, e);
+    }
+    if (kind === 'desktop') { await p.keyboard.press('Escape'); check('Escape closes the garage', !await p.locator('#garage').isVisible() || part === 'custom'); }
+    check('no page errors', !errs.length, errs.slice(0, 3)); await b.close(); process.exit(bad ? 1 : 0);
+  }
   if (kind === 'desktop') {
     const K = p.keyboard; let s, q;
     if (!part || part === 'drive') {

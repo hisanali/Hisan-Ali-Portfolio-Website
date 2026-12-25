@@ -16,13 +16,16 @@ const BOX = [
 ].map(([a, b, c, d, e, f]) => [(a + b) / 2, (b - a) / 2 - 0.1, (c + d) / 2, (d - c) / 2 - 0.1, e ? (e + f) / 2 : 0, (e ? (f - e) / 2 : f) - 0.1]);
 const CG = [0.1, 3.85];
 // the outward corners of those boxes: a grid of points would just miss them
-export const corners = () => BOX.flatMap(([x, a, y, b, z, c]) => [1, -1].flatMap(i => [1, -1].flatMap(j => (z ? [1, -1] : [1]).flatMap(k => [1, -1].map(m => [x + i * (a + 0.07) - CG[0], y + j * (b + 0.07) - CG[1], m * (z + k * (c + 0.07))]))))).filter(p => shellSdf(0, ...p) > -0.03).map(p => cell([p]));
-function shellSdf(s, x, y, z) { // x, y, z about the centre of mass
+const cornersOf = (B, f) => B.flatMap(([x, a, y, b, z, c]) => [1, -1].flatMap(i => [1, -1].flatMap(j => (z ? [1, -1] : [1]).flatMap(k => [1, -1].map(m => [x + i * (a + 0.07) - CG[0], y + j * (b + 0.07) - CG[1], m * (z + k * (c + 0.07))]))))).filter(p => f(0, ...p) > -0.03).map(p => cell([p]));
+const shellOf = (B, roof) => (s, x, y, z) => { // x, y, z about the centre of mass
   x += CG[0]; y += CG[1]; z = abs(z); let d = 99;
-  for (const b of BOX) { const p = abs(x - b[0]) - b[1], q = abs(y - b[2]) - b[3], r = abs(z - b[4]) - b[5]; const e = p > 0 || q > 0 || r > 0 ? hypot(max(p, 0), max(q, 0), max(r, 0)) : max(p, q, r); if (e < d) d = e; }
+  for (const b of B) { const p = abs(x - b[0]) - b[1], q = abs(y - b[2]) - b[3], r = abs(z - b[4]) - b[5]; const e = p > 0 || q > 0 || r > 0 ? hypot(max(p, 0), max(q, 0), max(r, 0)) : max(p, q, r); if (e < d) d = e; }
   // the glasshouse: raked screen, sides leaning in, light bar on the roof
-  const h = max(y - 9.95, 6.6 - y, -2.1 - x, (x - 2.35) * 0.93 + (y - 6.7) * 0.37, (z - 3.1) * 0.98 + (y - 6.7) * 0.2); return min(d - 0.1, h);
-}
+  const h = max(y - roof, 6.6 - y, -2.1 - x, (x - 2.35) * 0.93 + (y - 6.7) * 0.37, (z - 3.1) * 0.98 + (y - 6.7) * 0.2); return min(d - 0.1, h);
+};
+const shellSdf = shellOf(BOX, 9.95); export const corners = () => cornersOf(BOX, shellSdf);
+// the same truck with the light bar or the loaded rack taken off its roof
+export const bare = (bar, rack) => { const B = bar ? BOX : [...BOX.slice(0, -1), [1.62, 0.17, 9.4, 0.36, 2.86, 0.16]], f = shellOf(B, rack ? 9.95 : ROOF); return { cg: CG, shell: f, corners: () => cornersOf(B, f) }; }; const ROOF = 9.5;
 function axleSdf(s, x, y, z) { // s is the axle's end: the front carries the servo, both carry two wheels
   const a = abs(z); let d = hypot(x, y, max(a - 2, 0)) - 0.33; d = min(d, hypot(x, y, z) - 0.8);
   const box = (cx, hx, cy, hy, cz, hz, w) => { const p = abs(x - cx) - hx, q = abs(y - cy) - hy, r = abs(w - cz) - hz; return hypot(max(p, 0), max(q, 0), max(r, 0)) + min(max(p, q, r), 0); };

@@ -20,14 +20,14 @@ export const parts = {
   ],
   tubes: [['steel', 0.19, [[-6.7, 1.42, 0.36], [-7.7, 1.45, 0.36]]]], // exhausts
 };
-const solid = solidOf({ cars: [body], lofts: [tail], ...parts, cg });
+const form = { cars: [body], lofts: [tail], ...parts, cg }, solid = solidOf(form);
 export const spec = {
   id: 'drift', name: 'drift car', knock: 3.2e5, G, ch: [125, [620, 2500, 2400]], hubs: [[12, [12, 12, 12]], [12, [12, 12, 12]]], wheel: 12, reach: [9.8, 9.4, 4.8, 3.2, 1.7],
   arm: { lower: [[4.7, 0.76, 2.58], [4.7, 1.09, 0.7], 0.7], upper: [[4.7, 1.8, 2.48], [4.7, 2.1, 0.82], 0.4], toe: [[3.85, 1.04, 2.48], [3.85, 1.31, 0.7]], rack: -0.85, shock: [[4.0, 3.1, 1.17], 0.55, -0.7] }, bar: [0.08, 0.75],
   free: [2.47, 2.48], top: [2.74, 2.74], bump: 2.0, ks: [290000, 310000], cb: 3400, cr: 5200, roll: [70000, 60000],
   tuck: [0.72, 1.74, 0.6], servo: 9, gyro: [0.05, 1.1, 0.001], gears: { low: { top: 48, stall: 0.28e6, inertia: 100 }, high: { top: 124, stall: 0.3e6, inertia: 60 } }, hold: [0.14e6, 0.025e6, 1600], hand: 0.3e6, coast: 0.08, tail: 0.6, share: 0.12, shaft: [2.5e6, 0.45e6, 6000], lock: [0.1e6, 0.02e6, 2500],
   rows: [[-0.48, 1.31], [-0.22, 1.39], [0.22, 1.39], [0.48, 1.31]], tyre: [60000, 150, 50000, 46], grip: 0.86, slide: 0.6, side: [0.55, [[1.1, 10], [0.6, 6]]], drum: [1.23, 0.54],
-  hull: [], shell: solid.shell, points: solid.points, axle: hub(-0.59, 0.57, -0.72, -0.38), box: [-8, 8, -1.4, 4, -4, 4], axBox: [-0.6, 0.6, -0.9, 0.9, -1, 0.1], belly: 0.8, lens: 0.78, tall: 4, hum: [1.75, 0.5], eye: 0.86,
+  hull: [], form, shell: solid.shell, points: solid.points, axle: hub(-0.59, 0.57, -0.72, -0.38), box: [-8, 8, -1.4, 4, -4, 4], axBox: [-0.6, 0.6, -0.9, 0.9, -1, 0.1], belly: 0.8, lens: 0.78, tall: 4, hum: [1.75, 0.5], eye: 0.86,
 };
 
 // ---------------------------------------------------------------- what it looks like

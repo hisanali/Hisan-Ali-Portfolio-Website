@@ -60,6 +60,8 @@ export function rig(L, spec, look) {
     print(g, w, h, draw) { const m = new Mesh(g, new MeshStandardMaterial({ map: canvasTex(w, h, draw), transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false })); m.receiveShadow = true; m.renderOrder = 1; truck.body.add(m); return m; },
     // a bonnet pin with its clip, and a towing loop
     pin(b, m, x, y, z) { b.add(m.black, cyl(0.12, 0.02, 18), x, y + 0.015, z).add(m.steel, cyl(0.07, 0.05, 14), x, y + 0.035, z).add(m.steel, cyl(0.025, 0.12, 8), x, y + 0.07, z).add(m.steel, rod([x - 0.13, y + 0.09, z - 0.05], [x + 0.1, y + 0.09, z + 0.05], 0.012, 5)); },
+    // parts that can be taken off again, drawn on their own
+    extra(name) { return off[name] ??= new Bin(); },
     // the listed boxes and tubes, each side of the car
     parts(b, m, { boxes = [], tubes = [] }) {
       for (const [k, x0, x1, y0, y1, z0, z1, r] of boxes) { const g = z => b.add(m[k], rbox(x1 - x0, y1 - y0, z0 ? z1 - z0 : 2 * z1, r, r > 0.09 ? 5 : 3), (x0 + x1) / 2, (y0 + y1) / 2, z); if (z0) b.pair(s => g(s * (z0 + z1) / 2)); else g(0); }
@@ -92,12 +94,14 @@ export function rig(L, spec, look) {
     // grips the disc behind the spokes; s is the side of the car, e the end
     caliper(b, m, s, e, half = G.W / 2) { const r = look.rim, a0 = e ? 0.25 : PI - 0.95, arc = (q, a, n) => Array.from({ length: n + 1 }, (_, i) => [cos(a0 + a * i / n) * q, sin(a0 + a * i / n) * q]), P = [...arc(r * 0.85, 0.7, 6), ...arc(r * 0.5, 0.7, 6).reverse()]; b.add(m.caliper ?? m.orange, plate(P, 0.24, 0.04), 0, 0, -s * half * 0.3); for (const k of [0.15, 0.55]) b.add(m.dark, bolt(0.04, 0.04).rotateX(s * H), cos(a0 + k) * r * 0.66, sin(a0 + k) * r * 0.66, s * (0.12 - half * 0.3)); },
   };
-  let truck; class Rig extends Truck {
+  let truck; const off = {}; class Rig extends Truck {
+    get kit() { return kit; }
+    get look() { return look; }
     materials() { return { ...super.materials(), ...look.materials(surface, L) }; }
     wheelParts(m) { return look.wheel(m, kit); }
     get lamps() { return look.lamps; }
-    extras() { if (!kit.wall) return; const w = new MeshStandardMaterial({ name: 'sidewall', map: kit.wallTex, transparent: true, opacity: 0.8, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); for (const { spin } of this.wheels) { const o = new Mesh(kit.wall, w); o.receiveShadow = true; spin.add(o); } }
-    buildBody(m) { truck = this; this.squash = new Matrix4().makeScale(1, 3.85 / G.cg[1], 1); const b = new Bin(); glow(m, canvasTex); look.body(b, m, kit, this); b.build(this.body); }
+    extras() { if (!kit.wall) return; const w = new MeshStandardMaterial({ name: 'sidewall', map: kit.wallTex, transparent: true, opacity: 0.8, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); this.side = w; for (const { spin } of this.wheels) { const o = new Mesh(kit.wall, w); o.receiveShadow = true; spin.add(o); } }
+    buildBody(m) { truck = this; this.squash = new Matrix4().makeScale(1, 3.85 / G.cg[1], 1); const b = new Bin(); glow(m, canvasTex); look.body(b, m, kit, this); b.build(this.body); for (const [k, b] of Object.entries(off)) { const g = this.extra[k] = new Group(); b.build(g); this.body.add(g); } }
     buildFrame(m) { const b = new Bin(); look.frame?.(b, m, kit); b.build(this.body); }
     buildAxles(m) { if (!spec.hubs) return look.axles(m, kit, this);
       const y0 = spec.arm.lower[0][1] - G.axleY, y1 = spec.arm.upper[0][1] - G.axleY, zl = spec.arm.lower[0][2] - G.wheelZ, zu = spec.arm.upper[0][2] - G.wheelZ, tx = spec.arm.toe[0][0] - G.wheelX, ty = spec.arm.toe[0][1] - G.axleY, tz = spec.arm.toe[0][2] - G.wheelZ;

@@ -20,14 +20,14 @@ export const parts = {
   tubes: [['steel', 0.2, [[-7.4, 1.45, 1.6], [-8.45, 1.5, 1.6]]], ['gloss', 0.06, [[2.35, 4.25, 3.0], [2.2, 4.75, 3.45]]]], // exhaust, mirror arm
   bars: [['gloss', 0.5, [[8.62, 3.5, 1.62], [8.62, 3.5, -1.62]]]], // four round lamps in a row
 };
-const solid = solidOf({ cars: [body], ...parts, cg });
+const form = { cars: [body], ...parts, cg }, solid = solidOf(form);
 export const spec = {
   id: 'rally', name: 'rally car', knock: 3.6e5, G, ch: [150, [850, 3700, 3500]], hubs: [[14, [16, 16, 16]], [14, [16, 16, 16]]], wheel: 17, reach: [10.6, 10.2, 5.4, 3.4, 1.8],
   arm: { lower: [[5.2, 0.95, 2.85], [5.2, 1.3, 0.98], 0.75], upper: [[5.2, 2.05, 2.75], [5.2, 2.35, 1.1], 0.4], toe: [[4.3, 1.25, 2.75], [4.3, 1.52, 0.98]], rack: -0.9, shock: [[4.5, 3.35, 1.45], 0.55, -0.7] }, bar: [0.08, 0.75],
   free: [2.49, 2.5], top: [2.78, 2.78], bump: 2.0, ks: [330000, 330000], cb: 3800, cr: 6000, roll: [60000, 90000],
   tuck: [0.85, 1.95, 0.6], servo: 7, gyro: [0.03, 0.9, 0.002], gears: { low: { top: 42, stall: 0.36e6, inertia: 130 }, high: { top: 92, stall: 0.3e6, inertia: 90 } }, hold: [0.16e6, 0.03e6, 2000], hand: 0.35e6, coast: 0.1, tail: 0.66, shaft: [3e6, 0.5e6, 8000], lock: [0.12e6, 0.1e6, 2500],
   rows: [[-0.5, 1.53], [-0.24, 1.61], [0.24, 1.61], [0.5, 1.53]], tyre: [60000, 160, 50000, 50], grip: 0.92, slide: 0.62, side: [0.55, [[1.3, 10], [0.7, 6]]], drum: [1.45, 0.54],
-  hull: [], shell: solid.shell, points: solid.points, axle: hub(-0.62, 0.62, -0.75, -0.4), box: [-8.8, 9.2, -1.8, 5, -4.2, 4.2], axBox: [-0.6, 0.6, -0.9, 0.9, -1, 0.1], belly: 0.9, lens: 0.8, tall: 4.7, hum: [1.5, 0.55], eye: 0.92,
+  hull: [], form, shell: solid.shell, points: solid.points, axle: hub(-0.62, 0.62, -0.75, -0.4), box: [-8.8, 9.2, -1.8, 5, -4.2, 4.2], axBox: [-0.6, 0.6, -0.9, 0.9, -1, 0.1], belly: 0.9, lens: 0.8, tall: 4.7, hum: [1.5, 0.55], eye: 0.92,
 };
 
 // ---------------------------------------------------------------- what it looks like
@@ -69,7 +69,7 @@ export const look = {
     // ---- tail: lamps, bumper intake, plate, wing stays, exhaust
     for (const s of [-1, 1]) { b.add(m.tail, K.patch(B, -1, 3.05, 3.85, s * 2.5 - 0.36, s * 2.5 + 0.36, 0.03, 4)).add(m.back, K.patch(B, -1, 2.78, 2.97, s * 2.5 - 0.34, s * 2.5 + 0.34, 0.03)); b.add(m.amber, K.patch(B, -1, 3.42, 3.56, s * 2.5 - 0.3, s * 2.5 + 0.3, 0.05)); } b.add(m.black, K.patch(B, -1, 1.75, 2.2, -2.4, 2.4, 0.02)); b.add(m.gloss, cyl(0.15, 0.5, 16).rotateZ(H), -8.3, 1.5, 1.6);
     b.pair(s => { b.add(m.gloss, rbox(1.3, 0.05, 0.12, 0.02), -7.6, 6.63, s * 1.1); b.add(m.shell, rbox(0.5, 0.36, 0.05, 0.02), 2.2, 4.88, s * 3.62); b.add(m.steel, rbox(0.03, 0.36, 0.56, 0.01, 1), 1.93, 4.87, s * 3.62); });
-    b.add(m.black, rbox(0.05, 0.28, 0.9, 0.02), 0.27, 6.52, 0); b.add(m.black, cyl(0.025, 2.6, 6, 0.012), -3.6, 7.6, 0.8, 0, 0, 0.35); // scoop mouth, aerial
+    b.add(m.black, rbox(0.05, 0.28, 0.9, 0.02), 0.27, 6.52, 0); K.extra('aerial').add(m.black, cyl(0.025, 2.6, 6, 0.012), -3.6, 7.6, 0.8, 0, 0, 0.35); // scoop mouth, aerial
     for (const z of [1.2, -0.9]) b.add(m.gloss, rod([3.75, 4.36, z], [2.55, 5.32, z - 0.9], 0.03, 6)); // wipers
     b.pair(s => { for (const x of [6.75, 3.95]) K.pin(b, m, x, body.deck(x, 2.55), s * 2.55); });
     // ---- inside: floor, dash, two seats, roll cage, two crew

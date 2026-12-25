@@ -11,14 +11,14 @@ export const body = car({
 });
 export const parts = {
   more: [[0, 1.78, 2.22, 9.4, 10.04, 2.8, 3.2], [0, 4.3, 4.7, 7.3, 7.85, 1.2, 2.05], [0, -4.7, -4.3, 7.3, 7.85, 1.2, 2.05]],
-  boxes: [['housing', -1.25, 1.25, 4.62, 5.7, 0, 0.72, 0.14], ['housing', 2.7, 8.2, 8.0, 8.75, 0, 1.15, 0.1], ['black', -8.3, -2.6, 8.2, 8.8, 0, 1.6, 0.1], ['gloss', -0.25, 0.25, 11.42, 11.95, 0, 1.7, 0.12], ['chrome', 8.6, 9.25, 6.75, 7.25, 0, 2.5, 0.12], ['chrome', -9.15, -8.6, 6.75, 7.25, 0, 2.5, 0.12]],
+  boxes: [['housing', -1.25, 1.25, 4.62, 5.7, 0, 0.72, 0.14], ['housing', 2.7, 8.2, 8.0, 8.75, 0, 1.15, 0.1], ['black', -8.3, -2.6, 8.2, 8.8, 0, 1.6, 0.1], ['chrome', 8.6, 9.25, 6.75, 7.25, 0, 2.5, 0.12], ['chrome', -9.15, -8.6, 6.75, 7.25, 0, 2.5, 0.12]],
   tubes: [
     ['frame', 0.17, [[-7.4, 8.2, 1.3], [-5.9, 6.3, 1.25], [-3.0, 5.6, 1.25], [3.0, 5.6, 1.25], [5.9, 6.3, 1.25], [7.4, 8.2, 1.3]]], ['frame', 0.15, [[-2.5, 5.6, 1.2], [-1.1, 4.42, 0.92], [1.1, 4.42, 0.92], [2.5, 5.6, 1.2]]],
     ['frame', 0.15, [[4.3, 5.9, 1.25], [4.5, 7.75, 1.32], [4.5, 7.75, -1.32]]], ['frame', 0.15, [[-4.3, 5.9, 1.25], [-4.5, 7.75, 1.32], [-4.5, 7.75, -1.32]]], ['frame', 0.15, [[4.5, 7.75, 1.32], [2.2, 5.6, 1.25]]], ['frame', 0.15, [[-4.5, 7.75, 1.32], [-2.2, 5.6, 1.25]]],
     ['frame', 0.13, [[1.1, 4.42, 0.92], [1.1, 4.42, -0.92]]], ['frame', 0.13, [[-1.1, 4.42, 0.92], [-1.1, 4.42, -0.92]]], ['frame', 0.13, [[-2.2, 9.0, 2.35], [-2.95, 11.1, 2.1], [-2.95, 11.1, -2.1]]], ['frame', 0.12, [[-2.95, 11.1, 2.1], [-6.6, 9.0, 2.3]]],
   ],
 };
-const solid = solidOf({ cars: [body], ...parts, cg });
+const bar = [['gloss', -0.25, 0.25, 11.42, 11.95, 0, 1.7, 0.12]], form = { cars: [body], ...parts, cg }, solid = solidOf({ ...form, boxes: [...parts.boxes, ...bar] }) /* the light bar comes off */;
 // The axle: a tube, a round differential, the yoke at each end and the pads the links bolt to. Drawn below from the same sizes.
 const PADS = [[-0.42, 0.52, 0.92, 0.2, 0, 0.8], [-0.68, 0.24, -0.35, 0.3, 1.88, 0.13], [0, 0.34, 0, 0.72, 2.84, 0.18]]; // x, half, y, half, z, half
 const axle = (s, x, y, z) => { x *= s.e ? -1 : 1; z = abs(z); const r = sqrt(x * x + y * y); let d = max(r - 0.36, z - 2.75), m = max(r - 0.98, z - 0.5), k = r - 0.98 + (z - 0.34) * 0.8; d = min(d, max(m, k * 0.78)); for (const [a, b, c, e, f, g] of PADS) { const p = abs(x - a) - b, q = abs(y - c) - e, t = abs(z - f) - g; d = min(d, sqrt(max(p, 0) ** 2 + max(q, 0) ** 2 + max(t, 0) ** 2) + min(max(p, q, t), 0)); } return d; };
@@ -27,7 +27,7 @@ export const spec = {
   free: [4.85, 4.85], top: [4.95, 4.95], bump: 3.25, ks: [88000, 92000], cb: 1700, cr: 3000, bar: [0.12, 0],
   tuck: [2.2, 3.9, 0.7], servo: 4.6, gears: { low: { top: 8.4, stall: 3.3e6, inertia: 2200 }, high: { top: 29, stall: 2.1e6, inertia: 620 } }, hold: [4.6e6, 0.55e6, 25000], shaft: [1.6e7, 1.9e6, 50000], lock: [0.8e6, 0.72e6, 24000],
   rows: [[-1.12, 3.02], [-0.55, 3.28], [0.55, 3.28], [1.12, 3.02]], tyre: [84000, 520, 70000, 150], grip: 1, slide: 0.87, side: [1.24, [[2.7, 17], [1.8, 11], [0.9, 6]]], drum: [2.95, 1.2],
-  hull: [], shell: solid.shell, points: solid.points, axle, box: [-9.4, 9.5, -1.6, 6.5, -3.7, 3.7], axBox: [-1.1, 1.1, -1.1, 1.3, -3.2, 3.2], belly: 2.6, lens: 1.22, tall: 6.4, hum: [0.62, 1.7], eye: 1.22,
+  hull: [], form, shell: solid.shell, points: solid.points, axle, box: [-9.4, 9.5, -1.6, 6.5, -3.7, 3.7], axBox: [-1.1, 1.1, -1.1, 1.3, -3.2, 3.2], belly: 2.6, lens: 1.22, tall: 6.4, hum: [0.62, 1.7], eye: 1.22,
 };
 
 // ---------------------------------------------------------------- what it looks like
@@ -59,7 +59,7 @@ export const look = {
     b.add(m.black, K.patch(F, 1, 7.42, 8.3, -1.5, 1.5, 0.02, 9)); for (let i = 0; i < 5; i++) b.add(m.chrome, K.patch(F, 1, 7.5 + i * 0.165, 7.57 + i * 0.165, -1.42, 1.42, 0.06, 9)); b.add(m.orange, K.patch(F, 1, 7.72, 8.02, -0.42, 0.42, 0.09, 4));
     for (const s of [-1, 1]) { b.add(m.chrome, K.patch(F, 1, 7.45, 8.27, s * 2.05 - 0.5, s * 2.05 + 0.5, 0.02, 7)).add(m.head, K.patch(F, 1, 7.53, 8.19, s * 2.05 - 0.42, s * 2.05 + 0.42, 0.045, 7)).add(m.lens, K.patch(F, 1, 7.47, 8.25, s * 2.05 - 0.48, s * 2.05 + 0.48, 0.08, 7)).add(m.amber, K.patch(F, 1, 7.28, 7.39, s * 2.05 - 0.4, s * 2.05 + 0.4, 0.03));
       b.add(m.tail, K.patch(B, -1, 7.7, 8.5, s * 2.55 - 0.24, s * 2.55 + 0.24, 0.03, 5)).add(m.back, K.patch(B, -1, 7.42, 7.64, s * 2.55 - 0.24, s * 2.55 + 0.24, 0.03, 5)); b.add(m.dark, rbox(0.3, 0.4, 0.14, 0.04), 8.75, 6.72, s * 1.4).add(m.dark, rbox(0.3, 0.4, 0.14, 0.04), -8.7, 6.72, s * 1.4); }
-    for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.66; b.add(m.pod, cyl(0.21, 0.06, 24).rotateZ(H), 0.25, 11.69, z).add(m.lens, cyl(0.23, 0.03, 24).rotateZ(H), 0.29, 11.69, z); }
+    const top = K.extra('bar'); K.parts(top, m, { boxes: bar }); for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.66; top.add(m.pod, cyl(0.21, 0.06, 24).rotateZ(H), 0.25, 11.69, z).add(m.lens, cyl(0.23, 0.03, 24).rotateZ(H), 0.29, 11.69, z); }
     b.pair(s => { b.add(m.chrome, rbox(0.4, 0.62, 0.12, 0.06), 2.0, 9.72, s * 3.1).add(m.dark, rod([2.0, 9.45, s * 3.05], [2.15, 9.2, s * 2.8], 0.05)); b.add(m.chrome, rbox(0.42, 0.07, 0.07, 0.03), -1.2, 8.5, s * 3.13).add(m.black, rbox(0.56, 0.2, 0.03, 0.012), -1.2, 8.48, s * 3.09); for (const x of [7.6, 3.6]) K.pin(b, m, x, body.deck(x, 1.9), s * 1.9); });
     // ---- cab: floor, seat, driver
     b.add(m.trim, rbox(4.6, 0.1, 5.0, 0.04), 0.1, 6.5, 0).add(m.trim, rbox(0.8, 0.8, 4.9, 0.2, 5), 2.2, 8.75, 0).add(m.trim, rbox(0.1, 2.7, 5.0, 0.03), -2.1, 7.8, 0); K.seat(b, m, -0.75, 7.35, 0, 1.3); K.driver(b, m, -0.55, 7.5, 0, 'suit', 'helmet', 1.35);
