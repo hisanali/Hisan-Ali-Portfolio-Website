@@ -164,8 +164,10 @@ const ratSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true
 const tailSkin = () => jungle(new THREE.MeshStandardMaterial({ color: 0x9c6a58, roughness: .62 }), { tag: 'tail', gulp: true, fragmentHead: NOISE.replace('varying vec3 vRest; varying vec2 vKind;', 'varying vec2 vRing; vec3 vRest;'), vertexHead: 'attribute vec2 aRing; varying vec2 vRing;', vertex: 'vRing = aRing;',
   rough: 'vRest = vec3(vRing * vec2(3., 1.), 0.); float ring = abs(fract(vRing.y * 62.) - .5) * 2.; diffuseColor.rgb *= mix(.55, 1.08, smoothstep(.05, .5, ring)) * mix(.72, 1.1, vRing.y) * (.85 + .3 * aNoise(vec3(vRing.x * 9., vRing.y * 90., 1.)));' });
 
-const kits = {}; const vec = () => new THREE.Vector3(), X = vec(), Y = vec(), Z = vec(), UP = new THREE.Vector3(0, 1, 0), T = vec(), K = vec();
-const kit = (kind) => kits[kind] ||= kind === 'frog' ? { g: frog(), m: frogSkin(), bones: 17 } : { g: rat(), m: ratSkin(), bones: 16, tail: tailSkin() };
+const kits = {}, makers = {}; export const define = (kind, make) => { makers[kind] = make; };
+export const kit = (kind) => kits[kind] ||= makers[kind]();
+define('frog', () => ({ g: frog(), m: frogSkin(), bones: 17 })); define('rat', () => ({ g: rat(), m: ratSkin(), bones: 16, tail: tailSkin() }));
+ const vec = () => new THREE.Vector3(), X = vec(), Y = vec(), Z = vec(), UP = new THREE.Vector3(0, 1, 0), T = vec(), K = vec();
 
 export class Animal {
   constructor(kind) {

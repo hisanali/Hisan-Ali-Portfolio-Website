@@ -332,7 +332,7 @@ export class Python {
     this.wetness = this.swim > .3 ? damp(this.wetness || 0, 1, 4, dt) : Math.max(0, (this.wetness || 0) - dt / 9); wetSkin.value = Math.max(this.wetness, shared.uSoak.value * .75);
     for (const b of this.bulges) { if (b.wait > 0) { b.wait -= dt; continue; } if (b.hold) { b.s = lerp(.1, .75, b.part || 0); continue; } b.part = Math.min(1, (b.part ?? 1) + dt * 3); b.age += dt * (b.slow || 1); b.s += dt * (1.1 + this.length * .035) * (b.slow || 1); b.size *= Math.exp(-dt * .12); }
     this.bulges = this.bulges.filter((b) => b.s < this.length * .55 && b.age < 9);
-    this.mouth = damp(this.mouth, this.mouthTo, this.mouthTo > this.mouth ? 26 : 12, dt); this.lift = damp(this.lift, this.liftTo, 7, dt);
+    this.mouth = damp(this.mouth, this.mouthTo, this.mouthTo > this.mouth ? 26 : 12, dt); this.lift = damp(this.lift, Math.max(this.liftTo, this.hoist || 0), this.hoist ? 16 : 7, dt);
     // While striking, the coils stay anchored: the neck pays out first and the body is drawn up afterwards.
     this.stretch = damp(this.stretch, 1, 4.5, dt);
     if (!this.high && this.speed + this.slack > .01 && this.headSpace(this.headYaw) < -.04) this.back(dt * 2.2);
