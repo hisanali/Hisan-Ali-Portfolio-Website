@@ -290,7 +290,7 @@ export class Shops extends Empire implements HudHost {
     return out;
   }
   /** Shop vehicles round a point, for the traffic to mind. */
-  vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r); }
+  vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r && (b.caller = true)); }
 
   private box(mesh: THREE.Mesh, x = mesh.position.x, z = mesh.position.z, rot = mesh.rotation.y): Solid {
     const yard = mesh.parent, half = HALF[mesh.userData.vehicle?.kind === 'car' && mesh.userData.vehicle.pickup ? 'pickup' : mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car;

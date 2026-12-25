@@ -19,6 +19,8 @@ export interface Car {
   id: number; kind: VehicleKind | 'scooter'; color: number; mesh?: THREE.Mesh;
   edge: Edge; dir: 1 | -1; s: number; turn?: Turn; t: number; next: Turn;
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
+  /** Seconds it may still take to creep out of a jam nobody else can undo. */
+  creep?: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
   /** Out round something: how far ahead it will be back in its own lane. */
   out?: number;
@@ -494,6 +496,12 @@ export class Traffic {
       c.since += dt; const p = (m as Partial<THREE.Mesh>).position; if (!p) continue;
       if (c.at && Math.hypot(p.x - c.at.x, p.z - c.at.z) < 0.25) c.idle = (c.idle ?? 0) + dt; else { c.at = { x: p.x, z: p.z }; c.idle = 0; }
     }
+    // Round a breakdown two queues can end up nose to nose with no room for anybody to give way. When whoever is at the
+    // front has stood for longer than any queue takes, it edges by the others, one at a time, until it is clear of them.
+    if (!this.cars.some(c => c.creep)) {
+      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
+      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && c.waited > (a?.waited ?? 0) ? c : a, undefined); if (first) first.creep = 25;
+    }
     // A stretch of road kept for one that is itself shut in keeps nobody else waiting.
     const going = (c: Claim) => c.moving && (c.idle ?? 0) < 7;
     // One that cannot move itself is waited for no longer, or nobody would ever clear its way.
@@ -617,6 +625,11 @@ export class Traffic {
       }
       // Only what lies within reach of that look ahead needs measuring step by step.
       const reach = see + 6, round = this.cars.filter(o => o !== car && Math.abs(o.x - car.x) < reach && Math.abs(o.z - car.z) < reach), walking = people.filter(q => Math.abs(q.x - car.x) < reach && Math.abs(q.z - car.z) < reach), stones = blocks.filter(q => Math.abs(q.x - car.x) < reach + q.r && Math.abs(q.z - car.z) < reach + q.r);
+      if (car.creep) {
+        // At least a few seconds of it, and then for as long as it is still beside somebody.
+        car.creep = Math.max(0, car.creep - dt); if (car.creep < 20 && !this.cars.some(o => o !== car && overlap(o.box, car.box, 0.35))) car.creep = 0;
+        limit = 1.8; kept.length = round.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
+      }
       for (let d = car.length + 0.4; d < see && !blocked; d += 1.1) {
         const p = this.spot(car, d, probe);
         p.x -= Math.cos(p.rot) * car.shift; p.z += Math.sin(p.rot) * car.shift;

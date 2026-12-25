@@ -128,6 +128,8 @@ export interface LotAccess {
   /** Top speed on the way out, given who stands in the lane ahead. */
   pace(kind: Visit['kind'], x: number, z: number, rot: number): number;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Look): void;
+  /** Would nobody notice something vanish from here? */
+  unseen(x: number, z: number): boolean;
   /** Set a vehicle down on the ground. */
   stand(mesh: THREE.Object3D, x: number, z: number, rot: number): void;
 }
@@ -336,6 +338,10 @@ class Car {
   dead = false;
   /** Waiting at the edge of a lot for a gap in the traffic. */
   merging = false;
+  /** Where it stood when it was let out onto the road, how long it has been stuck on the way, and whether it is backing up again. */
+  from?: { x: number; z: number; rot: number };
+  stall = 0;
+  backing = false;
   /** Has set off round the back of the building. */
   rounding = false;
   /** Seconds spent waiting for a place in that row: the longest wait goes first. */
@@ -3172,7 +3178,15 @@ export class Site {
         const x = car.x + (s.def.kind === 'delivery' ? 5.5 : 6);
         if (!car.route.length) {
           const a = access.lane(x - 2.4), b = access.lane(x), out = s.def.kind === 'delivery' ? [a.x, a.z, b.x, b.z] : [car.x + 0.5, a.z - 1.9, a.x, a.z, b.x, b.z];
-          if (access.claim(car.mesh, car.kind, car.x, car.z, car.rot, out, dt)) this.setCarRoute(car, out);
+          if (access.claim(car.mesh, car.kind, car.x, car.z, car.rot, out, dt)) { this.setCarRoute(car, out); car.from = { x: car.x, z: car.z, rot: car.rot }; car.stall = 0; }
+        } else if (car.from) {
+          // Half out, and whoever stands in front is waiting for it: neither would ever move. It lets the road go,
+          // backs up to the pavement and waits its turn again, or is gone already if nobody is there to see.
+          car.stall = car.backing || Math.abs(car.v) > 0.05 ? 0 : car.stall + dt;
+          if (car.stall > 20) {
+            access.release(car.mesh); car.stall = 0;
+            if (access.unseen(car.x, car.z)) car.dead = true; else car.backing = true;
+          }
         }
       }
       // Lanes join behind the building. A car stops short of the bend until its place in the row is clear, and
@@ -3191,6 +3205,14 @@ export class Site {
       // follow route
       let target = 0;
       if (after) car.v = 0;
+      else if (car.backing && car.from) {
+        const { from } = car, dx = from.x - car.x, dz = from.z - car.z, d = Math.hypot(dx, dz), step = Math.min(d, 1.3 * dt), k = d > 1e-6 ? step / d : 1;
+        const x = car.x + dx * k, z = car.z + dz * k, rot = car.rot + Math.atan2(Math.sin(from.rot - car.rot), Math.cos(from.rot - car.rot)) * k;
+        // Looking the other way, so that what counts is whatever is behind it.
+        if (d < 0.02) { car.x = from.x; car.z = from.z; car.rot = from.rot; car.backing = false; car.from = undefined; car.v = 0; car.route = []; }
+        else if (this.ctx.vehicleBlocked(car.mesh, x, z, rot + Math.PI)) { car.v = 0; if ((car.held += dt) > 8) { car.held = 0; car.backing = false; } }
+        else { car.x = x; car.z = z; car.rot = rot; car.v = 0; car.held = 0; }
+      }
       else if (car.route.length >= 2) {
         const tx = car.route[0];
         const tz = car.route[1];

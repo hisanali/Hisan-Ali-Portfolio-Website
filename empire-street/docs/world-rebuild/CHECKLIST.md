@@ -37,6 +37,11 @@ Phase 13 followed as version 0.44, build 163, at the owner's request, together w
 - **Measured** in an emulated phone on a computer without a graphics chip, from the tap to walking about: 10.6 s before; 9.3 to 10.0 s after a tap straight away; 6.9 to 7.9 s after four seconds on the start screen. The longest freeze while building went from 5.7 s to about 1 s. About 3 s of what is left is that computer drawing without a graphics chip.
 - **Not measured:** a real phone.
 - **Pictures:** `ride/`. **Test:** `npm run test:ride`.
+- **Driving:** `npm run test:drive`. Pictures: `drive/`.
+- **Traffic:** long runs found a rare lock-up near the warehouse, where vehicles going round a breakdown met a lorry head on and nobody could give way; one wait reached 55 minutes of game time.
+  With the finished fix, four runs of `node scripts/valleytest.mjs jams` had no lock-up: nobody on the road waited longer than 81 s, and nobody in a yard longer than 132 s.
+- **Known limits:** a vehicle freeing a jam may pass through the edge of another. Queues of a minute or so still happen, and a busy yard can take two. Maple Street doors, and friends' passengers, are still instant.
+  Trains, planes, boats and friends' parked cars can't be driven. One person in thirty, cornered in a nook, can still be touched by a car.
 
 ## Version 0.45: a new way in
 

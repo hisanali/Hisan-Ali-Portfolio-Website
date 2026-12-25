@@ -467,6 +467,7 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Getting in is acted out: round the car, the door, the step in, sitting down, the door again (`src/valley/boarding.ts`). The driver gets out first, waves and walks off.
 - Cars drive over pavements, squares and grass as well as the road, reach 70 km/h, and a knock never holds them. Pull the stick back to brake and then reverse; there is no reverse button. A speed control sets the top speed.
 - People skip out of the way.
+- Traffic can no longer lock up for good. A lorry shut in half way out of a yard backs up and tries again, and when a queue has stood for 80 seconds the vehicle at its front edges past the others (`src/valley/traffic.ts`).
 - On Maple Street the cars are faster, reverse sooner and slide off what they hit. Getting in is still instant there.
 - Next: doors on Maple Street, friends' passengers using the doors, and driving trains, boats and planes.
 

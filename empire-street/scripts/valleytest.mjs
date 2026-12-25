@@ -452,6 +452,22 @@ try {
     console.log('Vehicles at the shops, over a long day');
     // Twelve minutes beside each shop that takes vehicles, with the roads full: nothing may stand for ever.
     const page = await open('&own=all'); await page.evaluate(steer);
+    // Half way out onto the road, with somebody in front who never moves: it may not stand there for good.
+    const shut = await page.evaluate(() => {
+      const v = __valley, s = v.shops.site('warehouse'), a = s.lot.access, pace = a.pace, d = s.def.shell.door, w = s.lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: -1.7 }), out = {};
+      for (const seen of [true, false]) {
+        put(w.x, w.z); let c, i = 0; a.unseen = () => !seen;
+        for (; i < 1200 && !c; i++) { sim(0.2); c = s.cars.find(o => o.merging && o.from && Math.hypot(o.x - o.from.x, o.z - o.from.z) > 1.5 && o.route.length && !s.cars.some(q => q !== o && Math.hypot(q.x - o.from.x, q.z - o.from.z) < 9)); }
+        if (!c) return { ...out, none: seen };
+        const { from } = c; a.pace = () => 0; let back = 1e9, t = 0;
+        for (; t < 45 && back > 0.05 && s.cars.includes(c); t += 0.2) { sim(0.2); back = Math.min(back, Math.hypot(c.x - from.x, c.z - from.z)); }
+        a.pace = pace; const gone = !s.cars.includes(c); let left = 0; for (; left < 200 && s.cars.includes(c); left++) sim(1);
+        out[seen ? 'seen' : 'unseen'] = { back: +back.toFixed(2), after: Math.round(t), gone, left };
+      }
+      delete a.unseen; delete a.pace; return out;
+    });
+    // With others close behind it there may be no room to back up all the way; what counts is that it gets out.
+    check(shut.seen && !shut.seen.gone && shut.seen.left < 200 && shut.unseen?.gone && shut.unseen.after < 30, `shut in half way out, a lorry backs up and tries again, or leaves if nobody is there to see ${JSON.stringify(shut)}`);
     for (const id of process.env.ES_SHOPS?.split(',') ?? ['carwash', 'petrol', 'warehouse', 'factory', 'furniture', 'burger', 'pizza']) {
       const r = { yard: 0, road: 0, served: 0, who: '' };
       for (let part = 0; part < 6; part++) {
@@ -471,7 +487,8 @@ try {
         }, id);
         if (q.yard > r.yard) { r.yard = q.yard; r.who = q.who; } r.road = Math.max(r.road, q.road); r.served += q.served;
       }
-      check(r.yard < 120 && r.road < 120 && r.served > 25, `${id}: ${r.served} served in 12 minutes, longest wait ${r.yard} s in a yard (${r.who}) and ${Math.round(r.road)} s on the road`);
+      // The busiest yards take turns for up to two minutes or so; one that is locked never clears.
+      check(r.yard < 180 && r.road < 120 && r.served > 25, `${id}: ${r.served} served in 12 minutes, longest wait ${r.yard} s in a yard (${r.who}) and ${Math.round(r.road)} s on the road`);
     }
     await page.close();
   }

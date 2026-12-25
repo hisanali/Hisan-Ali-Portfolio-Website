@@ -2,7 +2,7 @@
 
 import type { AABB } from '../world/nav';
 
-export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean }
+export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean; /** A customer's vehicle at a shop. */ caller?: boolean }
 export const solid = (x: number, z: number, hw: number, hd: number, rot = 0, tall = false): Solid =>
   ({ x, z, hw, hd, c: Math.cos(rot), s: Math.sin(rot), r: Math.hypot(hw, hd), tall });
 
