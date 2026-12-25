@@ -3,8 +3,14 @@ import { random, TAU } from './util.js';
 
 // One set of uniforms is shared by every material: canopy light, wind, the trail the python presses
 // into the plants, the hawk's shadow, and the cut-away that keeps foliage from covering the camera.
-export const WORLD = 150, LEVEL = -.24; // the stream's surface
+export const WORLD = 201.5625, GRID = 345, LEVEL = -.24; // the stream's surface
 export const POOL = { x: 20, z: -32, r: 9.2 }; // the clear pool, off the stream and well outside the Classic clearing
+// Three places further out. The stream springs from a waterfall and ends in a swamp; a great fig stands on its own roots in the west.
+export const FALL = { x: 13.6, z: -72.8, top: 6.7 }; // foot of the falling water, and the height it falls from
+export const SWAMP = { x: 3, z: 67, a: 19, b: 12.5 };
+export const CAVE = { x: -66, z: -4, r: 7.2, door: .1, gap: .40, tall: 3.3, floor: .42, dome: 4.7 }; // a room under the roots; `door` faces the forest
+CAVE.dx = CAVE.x + Math.cos(CAVE.door) * CAVE.r; CAVE.dz = CAVE.z + Math.sin(CAVE.door) * CAVE.r; CAVE.sx = CAVE.x - 3.6; CAVE.sz = CAVE.z + 2.6;
+export const heightUv = (p) => `(${p} / ${WORLD.toFixed(4)} + .5) * (${GRID - 1}. / ${GRID}.) + .5 / ${GRID}.`; // where a point of the ground lies in uHeight
 export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
   uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) }, uWing: { value: new THREE.Vector4(1, .3, 3.6, .06) },
@@ -62,6 +68,15 @@ float jHawk(vec2 p) {
 }
 float jPool(vec2 p) { return 1. - smoothstep(${(POOL.r+.4).toFixed(2)}, ${(POOL.r+2.4).toFixed(2)}, length(p - vec2(${POOL.x.toFixed(2)}, ${POOL.z.toFixed(2)}))); }
 ${MURK}
+// Daylight under the great fig: strong at the door, fading inward, and one shaft through the roof.
+float jIn = -1.; // set to 1 on what faces the room, 0 on what faces out
+float jCave(vec3 w) {
+  if (jIn == 0.) return 1.; vec2 d = w.xz - vec2(${CAVE.x.toFixed(2)}, ${CAVE.z.toFixed(2)}); float r = length(d); if (jIn < 0. && r > ${(CAVE.r+.9).toFixed(2)}) return 1.;
+  float q = r / ${CAVE.r.toFixed(2)}, roof = ${CAVE.floor.toFixed(2)} + ${CAVE.dome.toFixed(2)} * sqrt(max(0., 1. - q * q)); if (jIn < 0. && w.y > max(roof, 1.) + .55) return 1.;
+  float door = length(w.xz - vec2(${CAVE.dx.toFixed(2)}, ${CAVE.dz.toFixed(2)})), day = max(exp(-max(0., door - 1.6) * .27), smoothstep(${(CAVE.r-.6).toFixed(2)}, ${(CAVE.r+.7).toFixed(2)}, r) * step(door, 3.4));
+  vec2 s = w.xz - uSun.xz / uSun.y * (w.y - ${CAVE.floor.toFixed(2)}) - vec2(${CAVE.sx.toFixed(2)}, ${CAVE.sz.toFixed(2)}); return mix(.17, 1., day) + 2.3 * uDapple * smoothstep(.95, .35, length(s)) + .20 * exp(-dot(s, s) * .16);
+}
+float jSwamp(vec2 p) { vec2 d = (p - vec2(${SWAMP.x.toFixed(1)}, ${SWAMP.z.toFixed(1)})) / vec2(${SWAMP.a.toFixed(1)}, ${SWAMP.b.toFixed(1)}); return 1. - smoothstep(.98, 1.32, length(d)); }
 float jDapple(vec3 w) {
   vec2 p = w.xz - uSun.xz / uSun.y * w.y;
   vec2 sway = vec2(sin(uTime * .42 + p.y * .06), cos(uTime * .31 + p.x * .05)) * .32 + jWind * jGust(p) * .55;
@@ -118,7 +133,7 @@ export function jungle(material, o = {}) {
       jp += vec3(sin(uTime * 6.3 + dot(jw.xyz, vec3(4.1, 2.3, 3.7))), .8 * sin(uTime * 7.9 + dot(jw.xyz, vec3(3.1, 1.7, 4.9))), cos(uTime * 5.7 + dot(jw.xyz, vec3(2.9, 3.3, 4.3)))) * min(jh, 2.) * (.15 + jg) * ${Math.min(.011, o.sway * .32).toFixed(4)};
       // Drops knock the leaves down one after another; each springs back up.
       if (uRain > 0.) { float a = sin(atan(jw.z - jo.z, jw.x - jo.x) * 2. + jo.x * 5.) * .8 + jo.z * 3.3, q = fract(uTime * .62 + a); jp.y -= uRain * exp(-q * 6.) * sin(q * 24.) * min(jh, 1.2) * smoothstep(.0, .5, length(jw.xz - jo.xz)) * .055; }
-      vec4 jtr = texture2D(uTrail, jw.xz / ${WORLD.toFixed(1)} + .5);
+      vec4 jtr = texture2D(uTrail, jw.xz / ${WORLD.toFixed(4)} + .5);
       float jb = jtr.b * smoothstep(.05, .5, jh); jb += jb * (1. - jb) * .4 * sin(uTime * 8.5 + jo.x * 3. + jo.z * 2.); // springs back with a quiver
       jp.xz += (jtr.rg * 2. - 1.) * jb * min(jh, 1.6) * .95; jp.y -= jb * min(jh, 1.4) * .5;
       #ifdef USE_INSTANCING
@@ -146,7 +161,7 @@ export function jungle(material, o = {}) {
     // Rain soaks in and darkens what is porous, glosses the leaves, and stands in shallow puddles on level ground.
     const soak = /^(ground|rock|log|stump|bark|litter|vine|root)/.test(o.tag) ? '.56' : /^(fern|leaves|crown|grass|drift)/.test(o.tag) ? '.84' : '';
     const wetColor = soak ? `diffuseColor.rgb *= mix(1., ${soak}, uSoak);${o.tag === 'ground' ? /* glsl */`
-      if (uSoak > 0.) { vec3 w = jWorld(); float level = smoothstep(.965, .99, dot(normalize(vNormal), normalize(viewMatrix[1].xyz))); jPuddle = smoothstep(.64, .74, jCloud(w.xz * .55 + 3.7) + (.12 - dot(diffuseColor.rgb, vec3(.5))) * .9) * level * smoothstep(.02, .10, w.y - ${LEVEL}) * smoothstep(.35, .9, uSoak); vec2 ring = uRain > 0. ? jRings(w.xz) * uRain : vec2(0.);
+      if (uSoak > 0.) { vec3 w = jWorld(); float level = step(1., jCave(w)) * smoothstep(.965, .99, dot(normalize(vNormal), normalize(viewMatrix[1].xyz))); jPuddle = smoothstep(.64, .74, jCloud(w.xz * .55 + 3.7) + (.12 - dot(diffuseColor.rgb, vec3(.5))) * .9) * level * smoothstep(.02, .10, w.y - ${LEVEL}) * smoothstep(.35, .9, uSoak); vec2 ring = uRain > 0. ? jRings(w.xz) * uRain : vec2(0.);
         // Clear water over the leaves, with a broken reflection of canopy and sky that strengthens at a glance.
         vec3 look = normalize(cameraPosition - w); float graze = pow(1. - max(0., look.y), 2.5), gap = smoothstep(.42, .72, jCloud((w.xz - look.xz / max(.25, look.y) * 5. + ring * .5) * vec2(.9, .55)));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .6 + vec3(.050, .066, .060) * ((.12 + .9 * graze) * (.25 + gap) + max(0., dot(ring, vec2(.75, .65))) * .55), jPuddle); }` : ''}` : '';
@@ -160,21 +175,22 @@ export function jungle(material, o = {}) {
     f = f.replace('#include <fog_fragment>', /* glsl */`#include <fog_fragment>
       #ifdef USE_FOG
       if (uMist > 0. && cameraPosition.y > ${LEVEL}) { vec3 w = jWorld(); float bank = jCloud(w.xz * .115 + uTime * vec2(.075, .05)); float m = uMist * exp(-max(0., w.y + .1) * .62) * (1. - exp(-max(0., vFogDepth - 3.) * .055)) * (.30 + .95 * smoothstep(.28, .78, bank)); m = min(m, .82);
-        gl_FragColor = mix(gl_FragColor, vec4(fogColor * 1.12 + .05, 1.), m); }
+        gl_FragColor = mix(gl_FragColor, vec4(fogColor * 1.12 + .05, 1.), m); }${o.tag === 'water-swamp' ? ' gl_FragColor *= mix(1., smoothstep(0., .11, jDepth), smoothstep(54., 58., jWorld().z)); // still water thins to nothing on the mud\n' : ''}
       #endif`);
     const glow = o.leaf ? /* glsl */`
       { float through = max(0., dot(-normal, directLight.direction)); float look = pow(max(0., dot(normalize(-vViewPosition), directLight.direction)), 3.);
         reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.25, .35) * directLight.color * (through * .34 + look * .12) * ${o.leaf.toFixed(2)}; }` : '';
     // The hawk's shadow is the warning, so it dims sky light as well as sun; otherwise it would vanish in the shade.
-    if (o.tag !== 'water' && o.tag !== 'pool') f = f.replace('#include <opaque_fragment>', `{ vec3 jw = jWorld(); float jsub = ${LEVEL.toFixed(2)} - jw.y;
+    if (!/^(water|pool)/.test(o.tag)) f = f.replace('#include <opaque_fragment>', `{ vec3 jw = jWorld(); float jsub = ${LEVEL.toFixed(2)} - jw.y;
       float below = ${LEVEL.toFixed(2)} - cameraPosition.y; vec3 to = cameraPosition - jw;
       if (jsub > 0. && jsub < 4.5) { // under water: light nets, then the water swallowing what is deep
         float clear = jPool(jw.xz), path = below > 0. ? length(to) : jsub * (1. + length(to) / max(.3, to.y)) * .62;
         outgoingLight *= 1. + jCaustic((jw.xz + jSwell(jw.xz) * .02 + jPond(jw.xz).xy * .25 - uSun.xz * jsub) * mix(1., .62, clear)) * (.18 + jSunlight * 1.3) * smoothstep(0., .12, jsub) * exp(-jsub * mix(.9, .16, clear)) * ${o.tag === 'ground' || o.tag === 'rock' ? '1.' : 'mix(1., .3, clear)'};
-        outgoingLight = jMurk(outgoingLight, path, clear, .45 + .55 * jSunlight); }
+        outgoingLight = jMurk(outgoingLight, path, clear, .45 + .55 * jSunlight);${o.tag === 'ground' ? ' outgoingLight *= mix(1., mix(.62, 1., smoothstep(0., .34, jsub)), smoothstep(54., 58., jw.z));' : ''} }
       else if (below > 0.) outgoingLight = jMurk(outgoingLight, length(to) * min(1., below / max(.01, below - jsub)), 1., .85);
       else outgoingLight *= mix(${o.tag === 'ground' || o.tag === 'rock' ? '.62' : '1.'}, 1., smoothstep(-.02, .24, -jsub - .02 * sin(uTime * 1.15 + jw.z * .9)));
-      outgoingLight *= mix(1., jHawk(jw.xz - uSun.xz / uSun.y * jw.y), .88);
+      ${o.tag.startsWith('fig-wall') ? 'jIn = gl_FrontFacing ? 0. : 1.;' : o.tag.startsWith('fig.') ? 'jIn = length(jw.xz - vec2(' + CAVE.x.toFixed(2) + ', ' + CAVE.z.toFixed(2) + ')) > ' + (CAVE.r * .955).toFixed(2) + ' || jw.y > 2.4 ? 0. : 1.;' : ''}
+      outgoingLight *= mix(1., jHawk(jw.xz - uSun.xz / uSun.y * jw.y), .88) * jCave(jw);
       // While a hawk is about, sun breaks through onto the nearest thicket that hides the python.
       if (uCover.w > 0.) { float d = length(jw.xz - uCover.xy) / uCover.z; outgoingLight += (diffuseColor.rgb * 1.5 + vec3(.012, .02, .004)) * vec3(1., .95, .45) * uCover.w * (1. - smoothstep(.82, 1.1, d)) * (.62 + .38 * sin(uTime * 4.2)); } }\n#include <opaque_fragment>`);
     f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${glow}\n${o.end || ''}`);
@@ -194,7 +210,7 @@ export function jungle(material, o = {}) {
 
 // The pressed-down trail: direction in RG, strength in B, over the whole world.
 export class Trail {
-  constructor(n = 256) {
+  constructor(n = GRID - 1) {
     this.n = n; this.data = new Uint8Array(n * n * 4);
     for (let i = 0; i < n * n; i++) { this.data[i * 4] = this.data[i * 4 + 1] = 128; }
     this.level = new Float32Array(n * n);

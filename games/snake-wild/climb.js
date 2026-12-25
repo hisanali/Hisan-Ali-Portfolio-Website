@@ -89,8 +89,8 @@ class Perch {
 export function choosePerches(terrain, trunks) {
   const all = [...terrain.trees, ...terrain.solids], picks = [], list = [];
   for (const o of terrain.trees) {
-    if (Math.hypot(o.x, o.z) > RANGE - 12 || o.r > 1.3 || poolDistance(o.x, o.z) < 7 || streamDistance(o.x, o.z) < 2.5) continue; let gap = 9; for (const s of all) { const d = Math.hypot(s.x - o.x, s.z - o.z); if (d > .01) gap = Math.min(gap, d - s.r - o.r * 1.4); } if (gap < 1.9) continue;
-    let way = 0, best = -9; for (let k = 0; k < 48; k++) { const a = k / 48 * TAU; let c = 9; for (let d = 1.5; d <= 8.5; d += .4) for (const s of all) if (Math.hypot(s.x - o.x, s.z - o.z) > .01) c = Math.min(c, Math.hypot(s.x - o.x - Math.cos(a) * d, s.z - o.z - Math.sin(a) * d) - s.r); if (c > best) { best = c; way = a; } } if (best < 1.7) continue; list.push({ o, way, d: Math.hypot(o.x + 9, o.z - 5) - Math.min(best, 3) * 2 });
+    if (Math.hypot(o.x, o.z) > RANGE - 12 || o.r > 1.3 || poolDistance(o.x, o.z) < 7 || streamDistance(o.x, o.z) < 2.5) continue; const near = all.filter((s) => Math.hypot(s.x - o.x, s.z - o.z) - s.r < 18); let gap = 9; for (const s of near) { const d = Math.hypot(s.x - o.x, s.z - o.z); if (d > .01) gap = Math.min(gap, d - s.r - o.r * 1.4); } if (gap < 1.9) continue;
+    let way = 0, best = -9; for (let k = 0; k < 48; k++) { const a = k / 48 * TAU; let c = 9; for (let d = 1.5; d <= 8.5; d += .4) for (const s of near) if (Math.hypot(s.x - o.x, s.z - o.z) > .01) c = Math.min(c, Math.hypot(s.x - o.x - Math.cos(a) * d, s.z - o.z - Math.sin(a) * d) - s.r); if (c > best) { best = c; way = a; } } if (best < 1.7) continue; list.push({ o, way, d: Math.hypot(o.x + 9, o.z - 5) - Math.min(best, 3) * 2 });
   }
   list.sort((a, b) => a.d - b.d); for (const c of list) if (picks.length < 3 && picks.every((p) => Math.hypot(p.x - c.o.x, p.z - c.o.z) > 17)) picks.push(new Perch(terrain, c.o, trunks[c.o.kind], c.way)); return picks;
 }
