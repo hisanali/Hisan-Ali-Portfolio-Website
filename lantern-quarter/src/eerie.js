@@ -6,6 +6,19 @@ const ring = (n, q) => { let a = 0, b = 0; return (x, f) => { const r = Math.exp
 const level = (o, peak) => { let m = 0; for (const v of o) m = Math.max(m, Math.abs(v)); for (let i = 0; i < o.length; i++) o[i] *= peak / (m || 1); return o; };
 
 export const EERIE = {
+  /** Something said under the breath: no voice in it, only air, shaped into syllables that never quite make a word. */
+  hush(n, k) {
+    const r = rng(1201 + k * 17), T = 2.4, o = new Float32Array(n * T | 0), A = ring(n, 7), B = ring(n, 9), C = ring(n, 5), S = []; let t = 0.05;
+    while (t < T - 0.35) { const len = 0.09 + r() * 0.13; S.push({ t, len, f: 420 + r() * 480, g: 1250 + r() * 1150, s: r() < 0.34 ? 0.05 + r() * 0.06 : 0, v: 0.5 + r() * 0.5 }); t += len + (r() < 0.22 ? 0.16 + r() * 0.16 : 0.012 + r() * 0.03); }
+    let q = 0, f = 600, g = 1700, e = 0, h = 0; for (let i = 0; i < o.length; i++) { const t = i / n; while (q < S.length - 1 && t > S[q].t + S[q].len) q++; const s = S[q], u = (t - s.t) / s.len, on = u > 0 && u < 1 ? s.v * Math.sin(Math.PI * Math.pow(u, 0.7)) : 0, hs = s.s && t > s.t - 0.01 && t < s.t + s.s ? 1 : 0; f += (s.f - f) * 40 / n; g += (s.g - g) * 40 / n; e += (on - e) * 180 / n; h += (hs - h) * 160 / n; const x = r() * 2 - 1; o[i] = e * (0.55 * A(x, f) + B(x, g) + 0.35 * C(x, 3100)) * 3 + h * 0.10 * (C(x, 6100) * 2 + x * 0.25); }
+    return level(o, 0.5);
+  },
+  /** One stroke of a fine file on brass: it bites, sings up a little, and lets go. */
+  rasp(n, k) {
+    const r = rng(1409 + k * 11), T = 0.44, o = new Float32Array(n * T | 0), A = ring(n, 6), B = ring(n, 9), C = ring(n, 14); let ph = 0;
+    for (let i = 0; i < o.length; i++) { const u = i / o.length, e = Math.min(1, u / 0.10) * Math.min(1, (1 - u) / 0.16) * (0.8 + 0.2 * Math.sin(u * 9)); ph += (330 + 90 * Math.sin(Math.PI * u)) / n; const tooth = 0.35 + 0.65 * Math.abs(Math.sin(Math.PI * ph)), x = (r() * 2 - 1) * tooth; o[i] = e * (A(x, 2300 + 380 * u + k * 160) + 0.8 * B(x, 3900 + 500 * u) + 0.4 * C(x, 6400)); }
+    return level(o, 0.5);
+  },
   /** Partials tuned the way a founder tunes them; each one a rotating pair, so nine seconds cost next to nothing. */
   toll(n) {
     const o = new Float32Array(n * 9), r = rng(9), F = 233, P = [[0.5, 0.55, 7.5], [1, 0.75, 4.6], [1.003, 0.35, 4.1], [1.19, 0.62, 3.4], [1.194, 0.25, 3.0], [1.5, 0.22, 2.2], [2, 0.80, 2.1], [2.008, 0.30, 1.9], [2.52, 0.24, 1.2], [2.66, 0.20, 1.0], [3.01, 0.34, 0.9], [4.17, 0.22, 0.55], [5.43, 0.15, 0.35], [6.79, 0.10, 0.22], [8.2, 0.06, 0.14]];
