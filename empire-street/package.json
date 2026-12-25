@@ -58,6 +58,7 @@
     "test:sunprint": "node scripts/sunprinttest.mjs",
     "test:airport-terrace": "node scripts/airportterracetest.mjs",
     "test:drive": "node scripts/drivetest.mjs",
+    "test:lost": "node scripts/losttest.mjs",
     "test:flight": "node scripts/flighttest.mjs"
   },
   "dependencies": {

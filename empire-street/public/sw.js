@@ -16,6 +16,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A game file that fails on the way is asked for again before the page hears of it.
+const again = (req, waits = [300, 1200]) => fetch(req).catch((err) => {
+  if (!waits.length) throw err;
+  return new Promise((done) => setTimeout(done, waits[0])).then(() => again(req, waits.slice(1)));
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -27,7 +33,7 @@ self.addEventListener('fetch', (event) => {
     return res;
   };
   if (url.pathname.includes('/assets/')) {
-    event.respondWith(caches.match(req).then((hit) => hit ?? fetch(req).then(store)));
+    event.respondWith(caches.match(req).then((hit) => hit ?? again(req).then(store)));
   } else {
     event.respondWith(fetch(req).then(store).catch(() => caches.match(req).then((hit) => hit ?? caches.match('./'))));
   }

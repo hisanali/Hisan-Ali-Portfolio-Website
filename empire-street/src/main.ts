@@ -7,6 +7,7 @@ import {highlands} from './config/ridge';
 import { goWide, hintTurn, watchNotice } from './ui/device';
 import { packRide, rideOver, rideScene, rideTo } from './ui/ride';
 import { showLoading, showTitle } from './ui/title';
+import { afresh, arrived, mend, part } from './core/part';
 import { soundPrefs } from './core/prefs';
 
 const boot = document.getElementById('boot')!;
@@ -15,9 +16,22 @@ const line = () => boot.querySelector<HTMLElement>('.boot-play')!;
 const hint = () => boot.querySelector<HTMLElement>('.boot-hint')!;
 const host = (id: string) => document.getElementById(id)!;
 const trouble = (html: string) => hint().insertAdjacentHTML('afterend', `<p class="boot-error">${html}</p>`);
+const slow = () => { const h = boot.querySelector('.boot-hint'); if (h) h.textContent = 'The connection is slow. Trying again…'; };
+const steady = () => { const h = boot.querySelector('.boot-hint'); if (h) h.textContent = ''; };
+/** The city did not open. A file that never came is worth a fresh page; anything else is said, with a way on. */
+const stopped = (err: unknown, what: string) => {
+  console.error(err);
+  if (afresh(err)) return;
+  const words = boot.querySelector('.boot-play'); if (words) words.textContent = 'Not quite there';
+  steady();
+  trouble(`${what} <button type="button" class="boot-again">Try again</button> <a href="./">Back to the start</a><small></small>`);
+  boot.querySelector('.boot-error small')!.textContent = String((err as Error)?.message ?? err).slice(0, 140);
+  const again = boot.querySelector<HTMLButtonElement>('.boot-again')!;
+  again.onclick = () => { again.disabled = true; again.textContent = 'Trying…'; void mend().finally(() => location.reload()); };
+};
 /** Everything the original game is made of; the start screen shows without waiting for it. */
 const classic = async () => {
-  const [{ CloudSave }, { Game }, state, { Hud }] = await Promise.all([import('./core/cloud'), import('./core/game'), import('./core/state'), import('./ui/hud')]);
+  const [{ CloudSave }, { Game }, state, { Hud }] = await part(() => Promise.all([import('./core/cloud'), import('./core/game'), import('./core/state'), import('./ui/hud')]));
   return { CloudSave, Game, Hud, ...state };
 };
 
@@ -39,7 +53,7 @@ const leave = () => { boot.classList.add('out'); setTimeout(() => boot.remove(),
 function enter(search: string) {
   history.pushState(null, '', location.pathname + search);
   goWide();
-  void main(true);
+  main(true).catch(err => stopped(err, 'The game could not open.'));
 }
 
 async function main(tapped = false) {
@@ -50,28 +64,28 @@ async function main(tapped = false) {
     const flags = import.meta.env.DEV ? params : new URLSearchParams([...params].filter(([k]) => ['at', 'view', 'day', 'sunset', 'night', 'weather', 'quiet'].includes(k)));
     type City = import('./valley/valley').Valley;
     let work: import('./valley/groundwork').Groundwork | undefined;
-    if (tapped) void import('./core/audio').then(m => m.overture(soundPrefs()));
+    if (tapped) void import('./core/audio').then(m => m.overture(soundPrefs())).catch(() => { /* a quiet start */ });
     /** The city itself, before anybody walks into it. The rest of the way is for the shops and the lamps. */
-    const lay = async (heard: (share: number) => void) => { work ??= await (await import('./valley/groundwork')).groundwork(share => heard(share * 0.8)); heard(0.8); await paint(); };
+    const lay = async (heard: (share: number) => void) => { work ??= await (await part(() => import('./valley/groundwork'), slow)).groundwork(share => heard(share * 0.8)); heard(0.8); await paint(); };
     const open = async (make: (ground: NonNullable<typeof work>) => City, heard: (share: number) => void) => {
       const valley = make(work!); work = undefined; heard(0.9);
-      await valley.warm(); heard(1);
+      await valley.warm(); heard(1); arrived();
       (window as any).__valley = valley; valley.start(); leave(); hintTurn(host('ui'));
     };
     const ride = (share: number) => rideTo(boot, share);
     if (params.has('meet')) {
       showLoading(boot, 'Walking into the city…');
       try {
-        const [{ openCity }, { openCityRoom }] = await Promise.all([import('./online/meet'), import('./valley/city-room')]);
-        void import('./valley/groundwork').then(m => { if (!work) m.begin(); });
+        const [{ openCity }, { openCityRoom }] = await part(() => Promise.all([import('./online/meet'), import('./valley/city-room')]), slow); steady();
+        void import('./valley/groundwork').then(m => { if (!work) m.begin(); }).catch(() => { /* asked for again when it is wanted */ });
         await openCity(boot, entry => open(ground => openCityRoom(ground, entry, host('game'), host('ui'), flags, host('float-layer')), ride), () => lay(ride));
-      } catch (err) { console.error(err); trouble('The shared city could not start here. <a href="./">Back to the start</a>'); }
+      } catch (err) { stopped(err, 'The shared city could not open.'); }
       return;
     }
     if (params.has('online') || params.has('room')) {
-      const { enterOnline } = await import('./online/lobby');
-      const code = Promise.all([import('./valley/room'), import('./valley/city-room')]);
-      void import('./valley/groundwork').then(m => { if (!work) m.begin(); });
+      const { enterOnline } = await part(() => import('./online/lobby'));
+      const code = part(() => Promise.all([import('./valley/room'), import('./valley/city-room')])); void code.catch(() => { /* said when it is wanted */ });
+      void import('./valley/groundwork').then(m => { if (!work) m.begin(); }).catch(() => { /* asked for again when it is wanted */ });
       let over: ReturnType<typeof rideOver> | undefined;
       const heard = (share: number) => over?.to(share);
       await enterOnline(boot, async entry => {
@@ -82,13 +96,11 @@ async function main(tapped = false) {
     }
     showLoading(boot, 'Laying the streets');
     try {
-      const { Valley } = await import('./valley/valley');
-      await lay(ride);
+      const { Valley } = await part(() => import('./valley/valley'), slow);
+      await lay(ride); steady();
       await open(ground => new Valley(ground, host('game'), host('ui'), flags, host('float-layer')), ride);
     } catch (err) {
-      console.error(err);
-      line().textContent = 'Unavailable';
-      trouble('The city could not start here. <a href="./">Back to the start</a>');
+      stopped(err, 'The city could not open.');
     }
     return;
   }
@@ -181,7 +193,7 @@ async function main(tapped = false) {
     return;
   }
   if (params.has('online') || params.has('room')) {
-    const [{ enterOnline }, { OnlineRoom }, { Game, Hud, freshSave, migrate }] = await Promise.all([import('./online/lobby'), import('./online/room'), classic()]);
+    const [{ enterOnline }, { OnlineRoom }, { Game, Hud, freshSave, migrate }] = await part(() => Promise.all([import('./online/lobby'), import('./online/room'), classic()]));
     await enterOnline(boot, entry => {
       const room = new OnlineRoom(entry);
       const save = entry.welcome.world ? migrate(entry.welcome.world) : freshSave();
@@ -200,11 +212,11 @@ async function main(tapped = false) {
     // Most people go on into the city, so it starts going up quietly while they choose.
     if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) setTimeout(() => {
       packRide();
-      if (!location.search) void Promise.all([import('./valley/groundwork'), import('./valley/valley')]).then(([m]) => { if (!location.search) m.begin(); }).catch(() => { /* it is asked for again when it is needed */ });
+      if (!location.search) void part(() => Promise.all([import('./valley/groundwork'), import('./valley/valley')])).then(([m]) => { if (!location.search) m.begin(); }).catch(() => { /* it is asked for again when it is needed */ });
     }, 600);
     return;
   }
-  if (tapped) void import('./valley/groundwork').then(m => m.abandon());
+  if (tapped) void import('./valley/groundwork').then(m => m.abandon()).catch(() => { /* never came */ });
   boot.className = 'title going riding';
   boot.querySelector('.t-scene, .ride')!.outerHTML = rideScene();
   boot.querySelector('.t-col')!.innerHTML = `<h1 class="boot-logo"><img src="${import.meta.env.BASE_URL}title/logo.svg" alt="Empire Street"></h1><button class="boot-play" disabled>Opening Maple Street…</button><a class="boot-online" href="?online">Maple Street with friends</a><p class="boot-hint"></p>`;
@@ -277,5 +289,5 @@ try {
 } catch { /* offline play is optional */ }
 // Going back leaves the game for the start screen, which is easiest done afresh.
 addEventListener('popstate', () => location.reload());
-void main();
+main().catch(err => stopped(err, 'The game could not open.'));
 

@@ -123,6 +123,10 @@ body .journey-privacy { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 #boot.title button.boot-play:not(:disabled) { justify-self: start; align-self: flex-start; min-height: 58px; padding: 5px 40px 2px; border-radius: 12px; background: var(--brick); box-shadow: 0 4px 0 var(--brick-d); font-size: 22px; font-weight: 800; }
 #boot.title .boot-hint { margin: 0; font-size: 14px; font-weight: 600; } .boot-hint:empty { display: none; }
 #boot.title .boot-error { margin: 0; padding: 12px 14px; border-radius: 10px; background: #5a1d10; font-size: 15px; line-height: 1.35; }
+#boot.title .boot-error button { display: inline-block; } .boot-error a, .boot-error a:visited { display: inline-block; padding: 10px 4px; color: var(--lamp); font-weight: 700; } .boot-error small { display: block; margin-top: 6px; opacity: .7; font-size: 12px; }
+.boot-again { min-height: 44px; margin: 8px 10px 0 0; padding: 0 18px; border: 0; border-radius: 22px; background: var(--lamp); color: var(--night); font: inherit; font-weight: 800; }
+/* While the city opens, the little privacy tab keeps out of the way; it is on the start screen and in the settings. */
+body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display: none; }
 #boot.title .boot-online { align-self: flex-start; margin: 0; padding: 12px 0; background: none; box-shadow: none; color: var(--lamp); font-size: 16px; font-weight: 700; text-underline-offset: 3px; text-decoration: underline; }
 /* The bus ride. --m is a metre; the pictures are drawn to it, so everything sits on the same road. */
 .ride { --m: 6.7vh; --road: 0px; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #131a44 0%, #27306b 45%, #6a4a7c 78%, #d58a63 100%); }
@@ -191,6 +195,12 @@ body .journey-privacy { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   body:has(#boot.title:not(.paper):not(.online-lobby)) { --notice: 0px !important; }
   body:has(#boot.title:not(.paper):not(.online-lobby)) .journey-privacy { left: auto; right: calc(12px + var(--safe-r)); width: min(330px, 40vw); }
   body:has(#boot.title:not(.paper):not(.online-lobby)) .jp-panel { display: block; width: auto; max-width: none; } body:has(#boot.title:not(.paper):not(.online-lobby)) .jp-actions { margin-top: 10px; }
+}
+/* In the game it goes to the top, between the map and the menu, clear of both thumbs. */
+@media (max-height: 460px) and (min-width: 640px) {
+  body.game-active { --notice: 0px !important; } body.game-active .journey-privacy .jp-open { display: none; }
+  body.game-active .journey-privacy { left: 50%; top: calc(8px + var(--safe-t)); bottom: auto; transform: translateX(-50%); width: min(400px, 48vw); }
+  body.game-active .jp-panel { display: block; width: auto; max-width: none; margin-top: 0; padding: 10px 14px; } body.game-active .jp-panel p { max-width: none; font-size: 11px; line-height: 1.35; } body.game-active .jp-actions { margin-top: 8px; } body.game-active .jp-actions button { flex: 1; padding: 7px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .t-scene, .ride *, .r-bus { animation: none; } .r-lanterns i { transform: translateY(-24vh); } }
 
