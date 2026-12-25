@@ -1,5 +1,5 @@
 // Headless playtest. From the repo root: `python3 -m http.server 8917`, then
-//   node lantern-quarter/tests/playtest.cjs [errand|fuzz|fuzz2|west|east|pastimes|crowd|touch|doors|blocked|boats|ferry|drown|letter|bank]
+//   node lantern-quarter/tests/playtest.cjs [errand|fuzz|fuzz2|west|east|pastimes|crowd|touch|doors|blocked|boats|ferry|drown|letter|under|bank]
 // Time is stepped by hand and most draws are skipped, so it runs on a software renderer.
 const { chromium } = require('playwright');
 const URL = process.env.LQ_URL || 'http://127.0.0.1:8917/lantern-quarter/', which = process.argv.slice(2), want = n => !which.length || which.includes(n);
@@ -118,6 +118,15 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     }
     const s = await p.evaluate(() => stats); ok(!s.inWall && !s.camIn && !s.camLow, 'letter clearance ' + JSON.stringify(s)); ok(!errs.length, 'letter: no errors ' + errs.slice(0, 2).join(' | '));
   };
+  /** The Undermarket on foot: down the stair, to every stall, round the well, with the camera swinging about, and up again; the sellers at their work all the while. */
+  const under = async () => {
+    const { p, errs } = await open(); await p.click('#start'); await p.evaluate(() => { LQ.pl.pos.set(-69, 0, -136); LQ.pl.vel.set(0, 0, 0); step(60); });
+    const walk = (x, z) => p.evaluate(async ([x, z]) => { const L = LQ, { o, gap } = path([L.pl.pos.x, L.pl.pos.z], [x, z]); let k = 0, done = false; for (let n = 0, go = true; go && n < 60; n++) { step(60, () => go = (() => { check(); const q = L.pl.pos; while (k < o.length - 1 && Math.hypot(o[k][0] - q.x, o[k][1] - q.z) < 0.7) k++; if (k === o.length - 1 && Math.hypot(o[k][0] - q.x, o[k][1] - q.z) < 0.5) { done = true; return false; } L.cam.yaw = Math.atan2(o[k][0] - q.x, o[k][1] - q.z); })() !== false); await breathe(); } return { done, gap, prompt: document.getElementById('prompt').hidden ? '' : document.getElementById('prompt-t').textContent }; }, [x, z]);
+    await p.keyboard.down('KeyW'); for (const [x, z, n] of [[-69, -138.75, 'the head of the stair'], [-60, -138.8, 'down it'], [-60.8, -144, 'the toll'], [-60.6, -149, 'the keys'], [-58.9, -149, 'the masks'], [-59.8, -154, 'the jars'], [-59.8, -160, 'the end of the row'], [-61.6, -163, 'the well'], [-61.6, -168, 'behind it'], [-57.9, -168, 'round it'], [-57.9, -163, 'the other side'], [-59.8, -150, 'back'], [-60, -139, 'the foot of the stair'], [-69, -138.75, 'up it']]) { const r = await walk(x, z); ok(r.done, n + ' ' + JSON.stringify(r)); } await p.keyboard.up('KeyW');
+    const r = await p.evaluate(async () => { const L = LQ, T = L.trade, who = ['toll', 'keys', 'painter', 'teller', 'buyer', 'drawer'], out = { low: 0, inside: 0, reach: 0, far: 0 }; L.pl.pos.set(-60, 0, -152); L.pl.vel.set(0, 0, 0); let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, home = who.map(k => [T[k].pos.x, T[k].pos.z]); let yaw = 0;
+      for (let n = 0; n < 40; n++) { step(60, i => { if (i % 40 === 0) yaw = (rnd() - 0.5) * 0.12; L.input.look(yaw, (rnd() - 0.5) * 0.06); check(); const c = L.camera.position; if (c.y < lay.heightAt(L.pl.pos.x, L.pl.pos.z) + 0.05) out.low++; }); who.forEach((k, i) => { out.far = Math.max(out.far, Math.hypot(T[k].pos.x - home[i][0], T[k].pos.z - home[i][1])); }); await breathe(); } return out; });
+    ok(!r.low && r.far < 0.5, 'looking about, everyone at their stall ' + JSON.stringify(r)); const s = await p.evaluate(() => stats); ok(!s.inWall && !s.camIn && !s.camLow, 'under clearance ' + JSON.stringify(s)); ok(!errs.length, 'under: no errors ' + errs.slice(0, 2).join(' | '));
+  };
   const drown = async () => {
     const { p, errs } = await open(); await p.click('#start'); await p.keyboard.down('KeyW');
     const walk = (x, z) => p.evaluate(async ([x, z]) => { const L = LQ, { o, gap } = path([L.pl.pos.x, L.pl.pos.z], [x, z]); let k = 0, done = false; for (let n = 0, go = true; go && n < 60; n++) { step(60, () => go = (() => { check(); const q = L.pl.pos; while (k < o.length - 1 && Math.hypot(o[k][0] - q.x, o[k][1] - q.z) < 0.7) k++; if (k === o.length - 1 && Math.hypot(o[k][0] - q.x, o[k][1] - q.z) < 0.5) { done = true; return false; } L.cam.yaw = Math.atan2(o[k][0] - q.x, o[k][1] - q.z); })() !== false); await breathe(); } return { done, gap, prompt: document.getElementById('prompt').hidden ? '' : document.getElementById('prompt-t').textContent }; }, [x, z]);
@@ -150,6 +159,6 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
   };
   const jobs = { errand, fuzz: () => fuzz(), fuzz2: () => fuzz([[-21.5, 23], [-28.2, 17], [-24, 13.9], [-26, 33], [-15.8, 30], [-9.5, 21], [22, 40], [17.4, 47], [26.5, 52], [14, 34], [20.7, 33]], 'fuzz2'),
     west: () => loops([[0, 21], [-9.5, 21], [-15.6, 21.8], [-21.5, 23.2], [-28.2, 23.4], [-27, 30], [-21.5, 35.7], [-15.6, 29.3], [-15.6, 21.8], [-28.2, 21.5], [-28.2, 17], [-28.2, 13], [-22.8, 13.9], [-28.2, 12], [-28.2, 6], [-26, 0], [-10, 4.2], [0, 12]], 'west', 7),
-    east: () => loops([[0, 33], [8, 33], [14, 33], [14, 38.6], [17.4, 41], [17.4, 50], [22, 51.9], [26.9, 50], [26.9, 41], [20.7, 38.6], [20.7, 31], [24, 27.9], [0, 28]], 'east', 5), pastimes, crowd, touch, doors, blocked, boats, ferry, drown, letter, bank: () => fuzz([[-80, -6], [-86, -10], [-80, 11], [-75, -1], [-85, 5], [-33, -5]], 'bank') }; await Promise.all(Object.keys(jobs).filter(want).map(k => jobs[k]().catch(e => ok(false, k + ' threw ' + e.message.slice(0, 400)))));
+    east: () => loops([[0, 33], [8, 33], [14, 33], [14, 38.6], [17.4, 41], [17.4, 50], [22, 51.9], [26.9, 50], [26.9, 41], [20.7, 38.6], [20.7, 31], [24, 27.9], [0, 28]], 'east', 5), pastimes, crowd, touch, doors, blocked, boats, ferry, drown, letter, under, bank: () => fuzz([[-80, -6], [-86, -10], [-80, 11], [-75, -1], [-85, 5], [-33, -5]], 'bank') }; await Promise.all(Object.keys(jobs).filter(want).map(k => jobs[k]().catch(e => ok(false, k + ' threw ' + e.message.slice(0, 400)))));
   await browser.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
 })();
