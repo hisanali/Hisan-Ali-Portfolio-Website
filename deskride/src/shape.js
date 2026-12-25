@@ -12,7 +12,7 @@ export const round = (a, b, r) => { const p = a + r, q = b + r; return p > 0 && 
 export function car(P) {
   { const f = P.glass.roof, [a, b] = P.glass.ends; P = { ...P, glass: { ...P.glass, roof: x => x < a ? f(a) - 4 * (a - x) : x > b ? f(b) - 4 * (x - b) : f(x) } }; } // it comes down past its last points and never runs on
   const { arch, flare, fade, r } = P, G = P.glass;
-  const swell = (x, y) => { let f = 0; for (const cx of [arch.x, -arch.x]) { const q = max(0, hyp(x - cx, y - arch.y) - arch.r); f = max(f, 1 - ss(0, fade, q)); } return flare * f; };
+  const swell = P.swell ?? ((x, y) => { let f = 0; for (const cx of [arch.x, -arch.x]) { const q = max(0, hyp(x - cx, y - arch.y) - arch.r); f = max(f, 1 - ss(0, fade, q)); } return flare * f; });
   const wide = (x, y) => P.plan(x) - P.belly * (y - P.waist) ** 2 + swell(x, y), crown = typeof P.crown === 'function' ? P.crown : () => P.crown, deck = (x, z) => P.deck(x) - crown(x) * (z / 3) ** 2; // a crown below nothing leaves the wings standing proud of the bonnet
   const tilt = f => x => { const k = (f(x + 0.05) - f(x - 0.05)) / 0.1; return 1 / sqrt(1 + k * k); }, kd = tilt(P.deck);
   const low = x => { let y = P.sill(x); for (const cx of [arch.x, -arch.x]) { const q = arch.r ** 2 - (x - cx) ** 2; if (q > 0) y = max(y, arch.y + sqrt(q)); } return y; };
@@ -35,6 +35,8 @@ export function loft(secs, r = 0.2) {
   const skin = (x, y, z) => { const m = (b(x) + t(x)) / 2; return round(abs(z) - w(x), abs(y - m) - (t(x) - b(x)) / 2, min(r, (t(x) - b(x)) / 2, w(x))); };
   return { b, t, w, x0, x1, r, skin, solid: (x, y, z) => max(skin(x, y, z), x - x1, x0 - x) };
 }
+// A flat plate cut to an outline [x, y], standing on edge from z0 to z1 (and on the other side of the car too)
+export const slab = (P, z0, z1) => (x, y, z) => { let d = 1e9, s = 1; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], e = P[j][0] - a, f = P[j][1] - b, u = x - a, v = y - b, t = min(1, max(0, (u * e + v * f) / (e * e + f * f))); d = min(d, (u - e * t) ** 2 + (v - f * t) ** 2); const p = y >= b, q = y < P[j][1], r = e * v > f * u; if (p && q && r || !p && !q && !r) s = -s; } return round(s * sqrt(d), abs(abs(z) - (z0 + z1) / 2) - (z1 - z0) / 2, 0); };
 export { ss, sign };
 // A whole vehicle as one solid: bodywork, tapering parts, boxes and tubes, all listed for one side and there on both.
 //   boxes [material, x0, x1, y0, y1, z0, z1, edge radius]   z0 = 0 runs right across

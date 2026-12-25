@@ -7,7 +7,7 @@ const { PI, abs, cos, hypot, max, min, round, sin, sqrt } = Math, H = PI / 2;
 
 export const TYRES = { std: { grip: 1, slide: 1, top: 1, wall: 0xffffff }, soft: { grip: 1.18, slide: 1.04, top: 0.92, wall: 0xff4a3a }, hard: { grip: 0.76, slide: 0.94, top: 1.07, wall: 0xffc81e } };
 export const SPRING = { soft: 0.62, std: 1, firm: 1.7 };
-const PAINT = [['Red', 0xb8160f], ['Orange', 0xf0560c], ['Yellow', 0xf5b108], ['Green', 0x1f7a3d], ['Mint', 0x2fae8c], ['Blue', 0x0b3fc4], ['Sky', 0x4f9fd0], ['Violet', 0x4a2a8c], ['White', 0xf2f1ec], ['Black', 0x121316]];
+const PAINT = [['Graphite', 0x646b6e], ['Red', 0xb8160f], ['Orange', 0xf0560c], ['Yellow', 0xf5b108], ['Green', 0x1f7a3d], ['Mint', 0x2fae8c], ['Blue', 0x0b3fc4], ['Sky', 0x4f9fd0], ['Violet', 0x4a2a8c], ['White', 0xf2f1ec], ['Black', 0x121316]];
 
 // ---- roof parts. boxes are [x0, x1, y0, y1, z0, z1] on both sides, z0 = 0 running right across
 const B = (...a) => [0, ...a];
@@ -38,7 +38,7 @@ const CARS = {
   buggy: { rest: [3.43, 3.42], ride: [-0.18, 0.42], paint: ['shell'], first: 'Yellow', bar: { stock: true, m: 6, at: [0.65, 7], top: 7.2, boxes: [B(0.45, 0.85, 6.78, 7.2, 0, 1.55)], nose: [9.05, 3.72, 0.75] }, rack: rack({ x0: -1.85, x1: 0.24, y: 7.02, w: 1.42, m: 20, feet: [[-1.55, 6.76, 1.15], [-0.05, 6.76, 1.15]], load: toolbox }) },
   monster: { rest: [4.24, 4.27], ride: [-0.45, 0.5], paint: ['shell', 'cabin'], first: 'Blue', bar: { stock: true, m: 8, at: [0, 11.7], top: 11.95, boxes: [B(-0.25, 0.25, 11.42, 11.95, 0, 1.7)], hide: 2 }, rack: rack({ x0: -2.98, x1: -0.44, y: 11.74, w: 1.7, m: 34, feet: [[-0.85, 11.36, 1.3], [-2.9, 11.1, 1.45]], load: crates }) },
   rally: { rest: [2.28, 2.3], ride: [-0.15, 0.25], paint: ['shell', 'cabin'], first: 'White', bar: lightBar({ x: 0.86, y: 6.34, w: 1.7, n: 7, feet: [[0.82, 6.0, 1.2]] }), rack: rack({ x0: -4.35, x1: -0.95, y: 6.68, w: 1.88, m: 24, feet: [[-1.3, 6.25, 1.45], [-4.0, 6.15, 1.45]], load: wheel(-2.65, 1.62, 1.14) }), aerial: true },
-  drift: { rest: [2.28, 2.29], ride: [-0.12, 0.22], paint: ['shell', 'coat', 'cabin'], first: 'Mint', bar: lightBar({ x: 0.34, y: 5.72, w: 1.5, n: 6, feet: [[0.3, 5.3, 1.05]] }), rack: rack({ x0: -2.82, x1: -0.32, y: 5.95, w: 1.55, m: 20, feet: [[-0.6, 5.5, 1.25], [-2.5, 5.33, 1.2]], load: cases }) },
+  drift: { rest: [2.26, 2.27], ride: [-0.12, 0.22], paint: ['shell', 'coat', 'cabin'], first: 'Graphite', bar: lightBar({ x: 0.34, y: 5.72, w: 1.5, n: 6, feet: [[0.3, 5.3, 1.05]] }), rack: rack({ x0: -2.82, x1: -0.32, y: 5.95, w: 1.55, m: 20, feet: [[-0.6, 5.5, 1.25], [-2.5, 5.33, 1.2]], load: cases }) },
 };
 export const stock = id => ({ paint: CARS[id].first, tyre: 'std', ride: 0, spring: 'std', bar: CARS[id].bar.stock, rack: CARS[id].rack.stock });
 export const colours = id => [...PAINT].sort((a, b) => (b[0] === CARS[id].first) - (a[0] === CARS[id].first));
