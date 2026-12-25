@@ -542,4 +542,7 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - Many more of the parked cars can be driven away, with a longer reach
 - Trees, houses and people fade in further away instead of appearing close by
 - The city no longer opens without its style sheet when a file is lost on the way: it asks again first
+- A button in an open panel is never replaced under the finger, so a tap no longer goes missing
+- A car that has waited too long for a parking space no longer blocks the car park for good
+- A car caught with a corner in a bank or wall can always be driven off again
 - Maple Street, the first version of the game, keeps its own rooms

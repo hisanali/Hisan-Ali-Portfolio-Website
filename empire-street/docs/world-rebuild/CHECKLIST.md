@@ -492,3 +492,20 @@ G rides, J missions, U upgrades, H staff, P settings.
 | `paneltest`: menu, settings, missions, map, chat and people; phone sideways and upright, and a computer | every closing button within 3 px of the menu button; closes by button, Escape, swipe and a press beside it |
 | the same, on the map | nothing lies over anything else; the list folds on phones; "Guide me there" puts the map away |
 | the same, messages | held while a panel is open, told once it closes |
+
+## Version 0.50: new rooms, steady ground
+
+| Check | Result |
+|---|---|
+| Every shop and the home, walked into from the pavement by keyboard | the front opens, the room and the player stay in view, the aisle is clear, stairs along the wall |
+| Faces lying exactly on each other, ground floors | none |
+| `valleytest` in every part, `drivetest`, `citytest`, `paneltest`, `homeplaytest`, `ridetest`, `rejointest`, `flighttest`, `valleyroomtest` | pass; those that depend on time were run one at a time |
+| `onlinetest` on the production build | 15 of 15; one earlier run missed a wave that shows only for a moment |
+| `losttest`: the style sheet or the streets lost on the way | opens after up to five lost requests; says so if they never come |
+| Sudden steps in the road under a wheel | 3765 before, none after |
+| Parked cars that can be driven away, of 167 | 61 before, 124 after |
+| `drivetest knocks`: 231 blind drives | the car always comes away; 7 of 126 people boxed in against a wall were touched (0.49: 6 of 133) |
+| Triangles in a room on a phone, against 0.49 | burger +17 %, arcade +29 %, fashion +31 %, home +43 % |
+
+Known and older than this version: `airportterracetest` stops at the security check of the Maple Street airport (0.49 stops at
+the same line), `doorwaytest` at the burger counter, `shopstairstest` at the factory. Not tried on a real iPhone or iPad.
