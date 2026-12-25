@@ -23,7 +23,7 @@ export class Hud {
         <ul class="wild-keys"><li><kbd>WASD</kbd><span>Move</span></li><li><kbd>Shift</kbd><span>Sprint</span></li><li><kbd>Space</kbd><span>Strike</span></li><li><kbd>E</kbd><span>Dive or climb</span></li><li><kbd>C</kbd><span>Camera</span></li><li><kbd>F</kbd><span>Photo</span></li><li><kbd>P</kbd><span>Pause</span></li></ul>
       </section>
       <div class="wild-hud" hidden>
-        <i class="wild-hurt"></i>
+        <i class="wild-starve"></i><i class="wild-hurt"></i>
         <div class="wild-score"><p><span>Score</span> <b data-score>0</b></p><p class="wild-best"><span>Best</span> <b data-top>0</b></p>
           <div class="wild-hunger" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="wild-breath" role="meter" aria-label="Breath" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
         <div class="wild-alert" role="status"><span class="wild-point">${ICONS.arrow}</span><span data-alert></span><i class="wild-clock" hidden></i></div>
@@ -54,6 +54,7 @@ export class Hud {
   say(text, tone = '', seconds = 0) { clearTimeout(this.timer); if (text && this.said !== text) { this.said = text; this.q('[data-alert]').textContent = text; this.aim(null); } this.alert.dataset.tone = tone; this.alert.classList.toggle('is-on', !!text); if (seconds) this.timer = setTimeout(() => this.say(''), seconds * 1000); }
   skip(on) { if (on === !!this.skips) return; this.skips = on; const b = this.q('.wild-skip'); if (!on && document.activeElement === b) this.canvas.focus({ preventScroll: true }); b.hidden = !on; }
   hurt(v) { v = Math.round(v * 50) / 50; if (v !== this.ache) { this.ache = v; this.q('.wild-hurt').style.opacity = v; } }
+  starve(v) { v = Math.round(v * 50) / 50; if (v !== this.faint) { this.faint = v; this.q('.wild-starve').style.opacity = v; } }
   clock(v) { const c = this.q('.wild-clock'); c.hidden = v == null; if (v != null) c.style.transform = `scaleX(${v})`; }
   aim(angle) { this.point.hidden = angle == null; if (angle != null) this.point.style.transform = `rotate(${angle}rad)`; }
   panel(head, { score, record, over }) { this.q('[data-head]').textContent = head; this.q('[data-final]').textContent = score; this.q('.wild-record').hidden = !record; this.q('[data-act="resume"]').hidden = over; this.q('[data-act="photo"]').hidden = !!over; this.q('[data-act="retry"]').textContent = over ? 'Play again' : 'Restart'; this.q('[data-act="retry"]').classList.toggle('is-main', over); }

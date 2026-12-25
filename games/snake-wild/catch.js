@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { shared } from './shading.js';
-import { clamp, lerp, noise, smooth, wrap } from './util.js';
+import { clamp, damp, lerp, noise, smooth, wrap } from './util.js';
 
 /* ---------- The catch: bite, wrap, squeeze, swallow, let go ---------- */
 // Everything is worked out round the point O just in front of the jaws, where the prey is held. `a` runs across the strike, `b` back toward the body, `v` up.
-const DS = .045, MAX = 400, GRIP = .2, ROLL = 1.55, STILL = .5, SWALLOW = 1.7, FREE = 1.35;
+const GRIPPED = .30, DS = .045, MAX = 400, GRIP = .14, ROLL = .62, HOLD = .5, UNDO = .48, SWALLOW = 1.7, FREE = .42, PULLS = 5;
+// How thick the animal is along its length, nose to tail.
+const GIRTH = [[.46, .02], [.36, .055], [.28, .085], [.12, .10], [0, .125], [-.18, .148], [-.3, .12], [-.38, .035], [-.6, .015]];
+const girthAt = (z) => { for (let i = 1; i < GIRTH.length; i++) if (z > GIRTH[i][0]) { const [a, b] = [GIRTH[i - 1], GIRTH[i]]; return lerp(b[1], a[1], clamp((z - b[0]) / (a[0] - b[0]))); } return .012; };
 const ease = (t) => { t = clamp(t); return lerp(t * t * (3 - 2 * t), t, .35 * smooth(0, .15, t) * smooth(1, .85, t)); };
-const E = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3();
+const E = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3(), S2 = new THREE.Vector3();
 
 export const K = { shift: 1.19, r1: 1.35, peak: 0.79, last: 0.17, l0: 0.01, l1: 0.3, m0: 0.6, m1: 1.0, a0: 0.05, a1: 0.88, drift: 0.57, land: 1.37, fall: 0.61, s0: 0.0, sp: 3.05 };
 export class Catch {
@@ -21,14 +24,14 @@ export class Catch {
   }
 
   constructor(python, terrain, prey, sound) {
-    const p = this.python = python; this.terrain = terrain; this.prey = prey; this.sound = sound; this.t = 0; this.phase = 'grip'; this.wound = 0; this.k = 0; this.limp = 0; this.eaten = 0; this.done = false; this.fed = false; this.time = 0; this.high = null; this.beat = 0;
+    const p = this.python = python; this.terrain = terrain; this.prey = prey; this.sound = sound; this.t = 0; this.phase = 'grip'; this.wound = 0; this.k = 0; this.limp = 0; this.eaten = 0; this.done = false; this.fed = false; this.time = 0; this.high = null; this.beat = 0; this.round = 1; this.raise = 0; this.walk = 0; this.stuffed = 0;
     const yaw = this.yaw = p.heading, m = this.m = p.headLength * .92; this.f = [Math.cos(yaw), Math.sin(yaw)]; this.O = new THREE.Vector3(p.pos.x + this.f[0] * m, 0, p.pos.z + this.f[1] * m); this.from0 = this.O.clone();
     // The prey swings the shorter way round until it lies across the jaws, its back end toward the open side.
     const px = -this.f[1], pz = this.f[0], fx = Math.cos(prey.yaw), fz = Math.sin(prey.yaw), way = fx * px + fz * pz, open = (e) => Math.min(terrain.clearance(this.O.x - px * e * 1.6, this.O.z - pz * e * 1.6), 1.5), e = way + (open(1) - open(-1)) * .8 >= 0 ? 1 : -1; this.A = [px * e, pz * e]; this.e = e;
     this.size = prey.size; this.pts = new Float32Array(MAX * 6); this.len = new Float32Array(MAX); this.n = 0; this.plane = new Float32Array(MAX * 4); this.dir = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0); this.inward = new THREE.Vector3();
     // One loop of neck, one full wrap: sized to this snake and this animal.
     this.thick = .150 * this.size; this.shift = (p.headLength * .27 + p.girth + .03) * K.shift; this.lead = .2; this.fall = K.fall; this.size0 = p.girth; this.loose = 1; this.sway = 0; this.fit(1);
-    this.held = prey.model.grab(prey.group); this.wound = 1; this.build(); this.last = this.D; this.finish = this.O.clone(); this.plan(); this.left = null; this.wound = 0; this.build(); p.coil = this;
+    this.held = prey.model.grab(prey.group); this.wound = 1; this.build(); this.last = this.D; this.finish = this.O.clone(); this.left = null; this.wound = 0; this.build(); p.coil = this;
   }
 
   // The bends for a wrap of a given slackness, worked out so that it always closes round the prey.
@@ -47,7 +50,7 @@ export class Catch {
     // Rolling carries the prey off to the side, until the wrap lies over the body it came from and the neck beside it.
     const aside = this.shift * (1 + K.drift) * smooth(K.a0, K.a1, this.wound); O.x = this.from0.x + hx * aside; O.z = this.from0.z + hz * aside;
     // Height: as low as it can lie with every part of it clear of the ground.
-    let y = -9; for (let i = 0; i <= count; i++) { const B = q[i * 4] * c - q[i * 4 + 1] * z, V = q[i * 4] * z + q[i * 4 + 1] * c, a = q[i * 4 + 3], X = O.x - fx * B + ax * a + vx * V, Y = O.z - fz * B + az * a + vz * V, r = p.radius(i * ds); y = Math.max(y, T.height(X, Y) + r * .8 - V * vy - ay * a); } y = Math.max(y, T.height(O.x, O.z) + this.size * .17); this.high = this.high == null ? y : y; O.y = y;
+    let y = -9; for (let i = 0; i <= count; i++) { const B = q[i * 4] * c - q[i * 4 + 1] * z, V = q[i * 4] * z + q[i * 4 + 1] * c, a = q[i * 4 + 3], X = O.x - fx * B + ax * a + vx * V, Y = O.z - fz * B + az * a + vz * V, r = p.radius(i * ds); y = Math.max(y, T.height(X, Y) + r * .8 - V * vy - ay * a); } y = Math.max(y, T.height(O.x, O.z) + this.size * .17); O.y = y += this.raise * this.python.headLength * .10;
     for (let i = 0; i <= count; i++) { const B = q[i * 4] * c - q[i * 4 + 1] * z, V = q[i * 4] * z + q[i * 4 + 1] * c, t = q[i * 4 + 2] + turn, a = q[i * 4 + 3], o = i * 6; out[o] = O.x - fx * B + ax * a + vx * V; out[o + 1] = y + V * vy + ay * a; out[o + 2] = O.z - fz * B + az * a + vz * V; const C = Math.cos(t), D2 = Math.sin(t); out[o + 3] = fx * D2 + vx * C; out[o + 4] = vy * C; out[o + 5] = fz * D2 + vz * C; }
     // From the wrap down onto its own track, touching along the way it was already lying.
     const e = count * 6, B = q[count * 4] * c - q[count * 4 + 1] * z, t = q[count * 4 + 2] + turn, last = this.last ?? B + K.land + p.girth * .8 - this.m, D = this.D = Math.max(.7, lerp(1.35 + p.girth * .8, last, smooth(0, 1, this.wound))), g = {}, h = {}, i0 = count + 1; p.path(D, g); p.path(D + .3, h);
@@ -62,14 +65,6 @@ export class Catch {
     // The head carries straight on from the first stretch of neck.
     this.inward.set(-fx * c + vx * z, vy * z, -fz * c + vz * z); this.dir.copy(this.inward).negate(); this.up.set(fx * z + vx * c, vy * c, fz * z + vz * c);
   }
-  // What there will be to see once the wrap has closed: the prey, the face of the snake, and the coils that could stand in the way.
-  plan() {
-    const O = this.O, d = this.dir, u = this.up, hl = this.python.headLength, s = this.size, [ax, ay, az] = this.side, eye = (k) => [O.x - d.x * hl * .35 + u.x * .12 + ax * k * .2 * hl, O.y - d.y * hl * .35 + u.y * .12 + ay * k * .2 * hl, O.z - d.z * hl * .35 + u.z * .12 + az * k * .2 * hl]; this.marks = [eye(1), eye(-1), ...[.0, .12, .25, .38, .5].map((q) => [O.x - ax * q * s, O.y - ay * q * s, O.z - az * q * s])];
-    this.wall = []; for (let i = 0; i < this.n; i += 4) if (this.len[i] > .3) this.wall.push(this.pts[i * 6], this.pts[i * 6 + 1], this.pts[i * 6 + 2], this.python.radius(this.len[i]) * .95);
-  }
-  shows(e) {
-    let seen = 0; for (const [n, m] of this.marks.entries()) { const x = e.x - m[0], y = e.y - m[1], z = e.z - m[2], l = Math.hypot(x, y, z), W = this.wall; let hid = false; for (let i = 0; i < W.length && !hid; i += 4) { const a = W[i] - m[0], b = W[i + 1] - m[1], c = W[i + 2] - m[2], t = (a * x + b * y + c * z) / l; hid = t > .12 && t < l && a * a + b * b + c * c - t * t < W[i + 3] ** 2; } if (!hid) seen += n < 2 ? .22 : .13; } return seen;
-  }
   // How far the body has been drawn up along its own track.
   get drawn() { return (this.send - this.D) * this.k; }
   at(s, o) { const l = this.len, n = this.n; let i = this.i || 0; if (i > n - 2 || l[i] > s) i = 0; while (i < n - 2 && l[i + 1] < s) i++; this.i = i; const f = clamp((s - l[i]) / (l[i + 1] - l[i] || 1)), p = this.pts, a = i * 6; for (let k = 0; k < 6; k++) o[k] = lerp(p[a + k], p[a + 6 + k], f); return o; }
@@ -83,13 +78,18 @@ export class Catch {
     const p = this.python, was = this.fed; this.t += dt; this.time += dt; const t = this.t, x = this.O.x, z = this.O.z, strong = 1 - this.limp; let fight = 0;
     if (this.phase === 'grip') { this.k = smooth(.02, GRIP, t); if (t >= GRIP && p.slack < .02) { p.slack = 0; this.k = 1; this.go('roll'); this.sound.squeak(x, z); } fight = .8; }
     else if (this.phase === 'roll') { this.wound = ease(t / ROLL); fight = 1; if (t >= ROLL) this.go('hold'); }
-    else if (this.phase === 'hold') { fight = Math.max(0, 1 - t / 1.5) ** .7; this.limp = smooth(1.05, 1.65, t); if (t >= 1.5 + STILL) { this.go('eat'); p.swallow(this.size * .30, { slow: .62, hold: true }); } }
-    else if (this.phase === 'eat') { this.limp = 1; const q = clamp(t / SWALLOW), step = q + Math.sin(q * Math.PI * 10) * .022; this.eaten = Math.max(this.eaten, step * (this.size * .74 + .12)); this.meal(smooth(.1, .85, q)); if (q >= 1) this.go('free'); }
-    else if (this.phase === 'free') { if (!this.fed) { this.fed = true; this.meal(1, true); this.sound.gulp(x, z); } const time = this.hurried ? .8 : FREE; this.from ??= this.wound; this.wound = this.from * (1 - ease(t / time)); this.eaten += dt * (this.hurried ? 9 : 2.6); if (t >= time) { this.k = 1 - smooth(0, .22, t - time); if (this.k <= 0) this.done = true; } }
+    else if (this.phase === 'hold') { fight = Math.max(0, 1 - t / HOLD) ** .7; this.limp = smooth(HOLD * .5, HOLD, t); if (t >= HOLD) this.go('undo'); }
+    // The wrap opens, and the jaws work round until the animal lies in line with them, head first.
+    else if (this.phase === 'undo') { this.limp = 1; const q = clamp(t / UNDO); this.wound = 1 - ease(q); this.round = 1 - smooth(.35, 1, q); this.raise = smooth(.4, 1, q); if (q >= 1) { this.wound = 0; this.go('eat'); p.swallow(this.size * .30, { slow: .62, hold: true, part: 0 }); } }
+    // One side of the jaws reaches forward while the other holds, so it goes down in pulls.
+    else if (this.phase === 'eat') { const q = clamp(t / SWALLOW), n = q * PULLS, i = Math.floor(n), f = n - i, pull = (i + smooth(.25, .85, f)) / PULLS; this.walk = Math.sin(n * Math.PI) * smooth(0, .4, n) * smooth(PULLS, PULLS - .6, n); this.eaten = Math.max(this.eaten, pull * this.size * .80); this.reachOut = Math.sin(f * Math.PI) ** 2; this.meal(smooth(.15, 1, q)); if (i !== this.pulled) { this.pulled = i; this.sound.scuffle(x, z, .22); } if (q >= 1) this.go('free'); }
+    else if (this.phase === 'free') { if (!this.fed) { this.fed = true; this.meal(1, true); this.sound.gulp(x, z); } const time = this.hurried ? .6 : FREE; this.from ??= this.wound; this.wound = this.from * (1 - ease(t / time)); this.walk *= Math.exp(-dt * 9); this.raise = damp(this.raise, 0, 5, dt); this.eaten += dt * (this.hurried ? 9 : 2.7) * this.size; if (t >= time) { this.k = 1 - smooth(0, .22, t - time); if (this.k <= 0) this.done = true; } }
     // It fights in bursts, and each time it breathes out the wrap takes up the slack.
-    const burst = fight * smooth(-.25, .35, noise(this.time * 3.1, 7)); this.fight = Math.max(burst, fight * .35); this.sway = Math.sin(this.time * 17) * .035 * burst * smooth(.0, .3, this.wound); this.loose = this.phase === 'free' ? 1 : lerp(1, 0, smooth(.0, 1.2, this.phase === 'hold' ? this.t : this.phase === 'roll' || this.phase === 'grip' ? 0 : 9)); this.throb = .018 * Math.sin(this.time * 5.2) * (this.phase === 'hold' ? strong * smooth(0, .5, this.t) : 0) - .006 * (this.phase === 'eat' ? Math.sin(this.t * 9) * smooth(SWALLOW, SWALLOW - .3, this.t) : 0);
+    const burst = fight * smooth(-.25, .35, noise(this.time * 3.1, 7)); this.fight = Math.max(burst, fight * .35); this.sway = Math.sin(this.time * 17) * .035 * burst * smooth(.0, .3, this.wound); this.loose = this.phase === 'free' ? 1 : lerp(1, 0, smooth(.0, .5, this.phase === 'hold' ? this.t : this.phase === 'roll' || this.phase === 'grip' ? 0 : 9)); this.throb = .018 * Math.sin(this.time * 5.2) * (this.phase === 'hold' ? strong * smooth(0, .3, this.t) : 0);
     if ((this.beat -= dt) < 0 && fight > .2) { this.beat = .17 + Math.random() * .16; if (burst > .2) this.sound.scuffle(x, z, burst); if (Math.random() < .34 * fight) this.sound.squeak(x, z, fight); }
-    p.mouthTo = this.phase === 'eat' ? .74 + .2 * Math.sin(t * 18.5) * smooth(0, .2, t) : this.phase === 'free' ? (this.eaten < this.size * 1.0 ? .3 : 0) : lerp(.8, .4, smooth(0, .22, this.time)) + .05 * this.fight * Math.sin(this.time * 21); p.liftTo = 0; p.lookAt = null; p.speed = 0; p.spin = 0; p.amp = 0; p.travel = p.heading = this.yaw;
+    // The mouth opens just as far as what is in it.
+    const hl = p.headLength; let gape = .05, thick = 0; for (let d = 0; d < .5; d += .1) { const r = girthAt(GRIPPED - .15 - (this.eaten - d * hl) / this.size) * this.size * .92; thick = Math.max(thick, r / hl); gape = Math.max(gape, 2 * r / ((.86 - d) * hl) / 1.12); } this.stuffed = damp(this.stuffed, this.phase === 'eat' ? clamp(thick * 6) : 0, 9, dt);
+    p.mouthTo = this.phase === 'eat' ? clamp(gape + .07 * (this.reachOut || 0), .12, .85) : this.phase === 'free' ? (this.eaten < this.size * 1.2 && !this.hurried ? .2 * (1 - clamp(t / .3)) + .05 : 0) : lerp(.8, .44, smooth(0, .16, this.time)) + .05 * this.fight * Math.sin(this.time * 21); p.liftTo = 0; p.lookAt = null; p.speed = 0; p.spin = 0; p.amp = 0; p.travel = p.heading = this.yaw;
     this.build(); return this.fed && !was;
   }
   // The shape of the meal slides down the throat as it goes in.
@@ -97,14 +97,16 @@ export class Catch {
 
   // Where the prey is: from inside the mouth, round the lips, and out through the wrap. q is the distance from the lips.
   track(q, pos, fwd) {
-    const I = this.inward, [ax, ay, az] = this.side, R = .17, bow = (v) => smooth(-R, R, v), n = 12; pos.set(0, 0, 0); const step = q / n; for (let i = 0; i < n; i++) { const w = bow(step * (i + .5)) * Math.PI / 2, c = Math.cos(w), s = Math.sin(w); pos.x -= (I.x * c + ax * s) * step; pos.y -= (I.y * c + ay * s) * step; pos.z -= (I.z * c + az * s) * step; }
-    const w = bow(q) * Math.PI / 2, c = Math.cos(w), s = Math.sin(w); fwd.set(I.x * c + ax * s, I.y * c + ay * s, I.z * c + az * s); return pos;
+    // Held across the jaws it bends round toward the wrap; taken in line it hangs a little under its own weight.
+    const I = this.inward, u = this.round, hang = .62 * smooth(0, .5, q), [ax, ay, az] = this.side, X = S2.set(ax * u, ay * u + (1 - u) + 1e-3, az * u); X.addScaledVector(I, -X.dot(I)).normalize(); const R = .17, full = lerp(hang, Math.PI / 2, u), bow = (v) => smooth(-R, lerp(.55, R, u), v) * full, n = 12, step = q / n; pos.set(0, 0, 0);
+    for (let i = 0; i < n; i++) { const w = bow(step * (i + .5)), c = Math.cos(w), s = Math.sin(w); pos.x -= (I.x * c + X.x * s) * step; pos.y -= (I.y * c + X.y * s) * step; pos.z -= (I.z * c + X.z * s) * step; }
+    const w = bow(q), c = Math.cos(w), s = Math.sin(w); fwd.set(I.x * c + X.x * s, I.y * c + X.y * s, I.z * c + X.z * s); return pos;
   }
   // After the spine has settled: put the animal in the jaws, and hide what is already inside them.
   pose() {
-    const q = this.prey, O = this.O, H = this.python.head.position; const out = this.eaten > this.size * 1.75 + .1; q.group.visible = !out; if (out) { gulp(null); return; }
+    const q = this.prey, O = this.O, H = this.python.head.position; const out = this.eaten > this.size * 1.5 + .3 * this.python.headLength; q.group.visible = !out; if (out) { gulp(null); return; }
     const k = this.k0 = Math.max(this.k0 || 0, smooth(0, .14, this.time)); q.x = O.x; q.z = O.z; q.model.hold({ from: this.held, k, group: q.group, O, size: this.size, track: (v, a, b) => this.track(v, a, b), up: this.up, eaten: this.eaten + .15 * this.size * smooth(0, .25, this.time), fight: this.fight, limp: this.limp, t: this.time, ground: this.terrain.height(O.x, O.z), clear: this.clear ||= (v) => this.beside(v) });
-    gulp(P.copy(H).addScaledVector(this.dir, this.python.headLength * .62), this.inward, k); void H;
+    gulp(P.copy(H).addScaledVector(this.dir, this.python.headLength * .30), this.inward, k); void H;
   }
   // Something thin, such as a tail, lies on the coils and not through them.
   beside(v) {
@@ -126,7 +128,7 @@ export class Mouthful {
     P.copy(h.position).addScaledVector(I, -hl * .86 + inside - this.long * .5 * s); Z.set(0, 1, 0).applyQuaternion(h.quaternion); P.addScaledVector(Z, q.kind === 'mouse' ? -.27 * s + .02 * hl : -.13 * s + .02 * hl); Q.setFromAxisAngle(Z.set(0, 1, 0), Math.PI).premultiply(h.quaternion);
     const g = q.group, thin = lerp(1, q.kind === 'mouse' ? .74 : .92, k); g.scale.set(s * thin, s * thin, s); g.position.lerpVectors(this.from, P, k); g.quaternion.slerpQuaternions(this.turn, Q, k); q.body.rotation.x = 0; q.body.rotation.y = 0;
     const kick = Math.max(0, 1 - this.t / (this.time * .75)); if (q.kind === 'frog') q.model.pose({ air: .3 + .12 * Math.sin(this.t * 21) * kick, throat: 0, blink: 1 - kick, look: 0 }); else q.model.pose({ t: this.t, stride: this.t * 24, run: kick, gallop: .3, upright: 0, wash: 0, lookY: 0, sniff: 0, turn: Math.sin(this.t * 19) * .3 * kick, breath: 0 });
-    gulp(P.copy(h.position).addScaledVector(I, -hl * .66), I);
+    gulp(P.copy(h.position).addScaledVector(I, -hl * .42), I);
   }
   end() { gulp(null); this.prey.remove(); }
 }
