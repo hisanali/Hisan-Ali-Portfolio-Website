@@ -33,7 +33,7 @@ const IRR_SCALE = 7;
 
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
  *  The river city and the Drowned Quarter each have their own; `useVolume` says which one the eye is in. */
-export const CITY = { o: new THREE.Vector3(-94, -1, -52), cs: 0.75, csy: 0.8, nx: 176, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-103, -1, -152), cs: 0.6, csy: 0.6, nx: 84, ny: 18, nz: 114 };
+export const CITY = { o: new THREE.Vector3(-94, -1, -52), cs: 0.75, csy: 0.8, nx: 176, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -1, -152), cs: 0.6, csy: 0.6, nx: 148, ny: 18, nz: 114 };
 export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.value = v.irr; U.uVolDir.value = v.dir; U.uVolMin.value.copy(v.o); U.uVolInv.value.set(1 / (v.nx * v.cs), 1 / (v.ny * v.csy), 1 / (v.nz * v.cs)); }
 /** Lamps with a `level` can be lit and put out: this turns one up or down and works the change into the volume that holds it. */
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }
@@ -90,7 +90,7 @@ export async function bakeVolume(v, rooms = []) {
   for (const s of rooms) {
     const a = new THREE.Vector3(s.walk ? s.walk.x0 : 0.1, 0, -s.D).applyMatrix4(s.frame), b = new THREE.Vector3(s.walk ? s.walk.x1 : s.w - 0.1, s.GH, s.walk ? -0.3 : -0.9).applyMatrix4(s.frame), L = s.lamps.map(l => [new THREE.Vector3(...l).applyMatrix4(s.frame), l[3]]), lo = a.clone().min(b), hi = a.clone().max(b), idx = (v, c) => Math.ceil((v - c) / cs - 0.5);
     for (let k = idx(lo.z, o.z); o.z + (k + 0.5) * cs < hi.z; k++) for (let i = idx(lo.x, o.x); o.x + (i + 0.5) * cs < hi.x; i++) for (let j = 0; j < ny; j++) {
-      const y = o.y + (j + 0.5) * csy; if (y < lo.y - 0.6 || y > hi.y + 0.4) continue; const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, c = (k * ny + j) * nx + i; if (i < 0 || k < 0 || i >= nx || k >= nz) continue; irr.fill(0, c * 3, c * 3 + 3); dir.fill(0, c * 3, c * 3 + 3); sky[c] = 0.14;
+      const y = o.y + (j + 0.5) * csy; if (y < lo.y - 0.6 || y > hi.y + 0.4) continue; const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, c = (k * ny + j) * nx + i; if (i < 0 || k < 0 || i >= nx || k >= nz) continue; if (!s.keep) { irr.fill(0, c * 3, c * 3 + 3); dir.fill(0, c * 3, c * 3 + 3); } sky[c] = s.sky ?? 0.14; if (s.keep) continue; /* a room whose lamps can be put out keeps only what they give it */
       for (const [p, w] of L) { const d2 = (p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2, e = w * 1.5 / (d2 + 0.6), d = Math.sqrt(d2) + 1e-3, t = (s.light.r + s.light.g + s.light.b) / 3 * e / d; irr[c * 3] += s.light.r * (e + 0.35); irr[c * 3 + 1] += s.light.g * (e + 0.35); irr[c * 3 + 2] += s.light.b * (e + 0.35); dir[c * 3] += (p.x - x) * t; dir[c * 3 + 1] += (p.y - y) * t; dir[c * 3 + 2] += (p.z - z) * t; }
     }
   }
@@ -234,7 +234,9 @@ export function makeWater() {
         float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.2,0.0,1.0)); }
       reflectedLight.indirectSpecular *= mix(0.72,1.0,gShade);
-      for (int i=0;i<4;i++) { vec4 R = uRoom[i]; vec2 q = min(vWP.xz-R.xy, R.zw-vWP.xz); if (min(q.x,q.y) > 0.0) { reflectedLight.indirectSpecular *= 0.10; reflectedLight.indirectDiffuse *= 0.2; } }` });
+      for (int i=0;i<4;i++) { vec4 R = uRoom[i]; vec2 q = min(vWP.xz-R.xy, R.zw-vWP.xz); if (min(q.x,q.y) > 0.0) { reflectedLight.indirectSpecular *= i == 3 ? 0.85 : 0.10; reflectedLight.indirectDiffuse *= i == 3 ? 1.0 : 0.2; /* the chapel roof lets the moon in */
+        if (i == 3) { vec3 r = reflect(-vw, normalize(wN*vec3(1.6,1.0,1.6))); if (r.y > 0.05) { vec2 h = vWP.xz+r.xz*(8.7/r.y)-vec2(-107.6,-131.6); float m = smoothstep(1.7,0.9,abs(h.x))*smoothstep(1.5,0.7,abs(h.y)); float fr = 0.05+0.95*pow(1.0-max(dot(vw,wN),0.0),4.0); reflectedLight.indirectSpecular += vec3(0.42,0.62,0.95)*m*fr*3.0; }
+          vec2 g = (vWP.xz-vec2(-106.9,-132.4))/vec2(1.7,1.3); reflectedLight.indirectDiffuse += vec3(0.024,0.038,0.056)*exp(-dot(g,g))*(0.8+0.5*vn(vWP.xz*2.3+uTime*0.5)); } } }` });
 }
 /** Boat timber. Vertex colour is the paint; wear, drips and the wet line at the actual water surface come from here. */
 export function makeTimber(mat, paint) {

@@ -31,15 +31,15 @@ export function drawMap(cv, s, o = {}) {
 }
 
 /** The drowned streets have a sheet of their own: upriver, by night. */
-const LOWN = [['The Sunken Stairs', -68, -93.5], ['Low Water Street', -67.2, -110, 1], ['Candle Corner', -70.5, -133.4], ['Chapel Lane', -87, -133.75], ['Undertow Steps', -69, -146.6], ['Ferry', -58.6, -96]];
+const LOWN = [['The Sunken Stairs', -68, -93.5], ['Low Water Street', -67.2, -110, 1], ['Candle Corner', -70.5, -133.4], ['Chapel Lane', -87, -133.75], ['Undertow Steps', -69, -146.6], ['The Drowned Chapel', -106.5, -127.2], ['Bell Tower', -115.8, -145.6], ['Dead Man’s Walk', -124.5, -136.6], ['The Sexton’s House', -133.4, -133.2], ['Ferry', -58.6, -96]];
 function drawLow(cv, s, o) {
-  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, k = Math.min(W / 58, H / 72); cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const X = x => W / 2 + (x + 78) * k, Z = z => H / 2 + (z + 117) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k);
+  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, k = Math.min(W / 88, H / 72); cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const X = x => W / 2 + (x + 97) * k, Z = z => H / 2 + (z + 117) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k);
   g.fillStyle = '#152423'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a4b58'; g.fillRect(0, 0, W, H);
   g.strokeStyle = '#44697a'; g.lineWidth = 1; for (let z = -158; z < -76; z += 2.6) { g.beginPath(); for (let x = -58.2; x < -44; x += 0.5) g.lineTo(X(x), Z(z + Math.sin(x * 1.1 + z) * 0.25)); g.stroke(); }
   g.fillStyle = '#182a28'; g.strokeStyle = '#0a1211'; g.lineWidth = 1.5; for (const [a, b, c, d] of DROWNED) { box(a, b, c, d); g.strokeRect(X(a), Z(b), (c - a) * k, (d - b) * k); }
   const R = WALK.filter(r => r.z1 < -80); g.lineJoin = 'round'; g.strokeStyle = '#0a1211'; g.lineWidth = k * 0.7; for (const r of R) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k);
-  for (const r of R) { g.fillStyle = /plank|cross/.test(r.id) ? '#8f8164' : '#b3a583'; box(r.x0, r.z0, r.x1, r.z1); }
+  for (const r of R) { g.fillStyle = /plank|cross|cnave|cwalk/.test(r.id) ? '#8f8164' : '#b3a583'; box(r.x0, r.z0, r.x1, r.z1); }
   g.strokeStyle = '#6e6048'; g.lineWidth = 1; for (const r of R) if (/plank/.test(r.id)) for (let z = r.z0 + 0.5; z < r.z1; z += 0.9) { g.beginPath(); g.moveTo(X(r.x0), Z(z)); g.lineTo(X(r.x1), Z(z)); g.stroke(); }
   const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`;
   for (const [t, x, z, v] of LOWN) { const w = g.measureText(t).width / 2 + 5; g.save(); g.translate(v ? X(x) : Math.max(w, Math.min(W - w, X(x))), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3.5; g.strokeStyle = '#d9cba8'; g.fillStyle = '#17120a'; g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
