@@ -105,7 +105,7 @@ export class Valley {
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
-  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement; private pad!: HTMLElement; private speedo!: HTMLElement; private paces: HTMLElement[] = []; private slower!: HTMLButtonElement; private faster!: HTMLButtonElement; private hornButton!: HTMLButtonElement;
+  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
   private toastUntil = 0; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
@@ -435,14 +435,14 @@ export class Valley {
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
       <div class="vl-modes"><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
-      <div class="vl-pad" hidden><div class="vl-speed"><button type="button" class="vl-slower" aria-label="Lower top speed">−</button><output><span></span><i aria-hidden="true"><b></b><b></b><b></b></i></output><button type="button" class="vl-faster" aria-label="Higher top speed">+</button></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
+      <div class="vl-pad" hidden><div class="vl-speed"><output><span></span></output></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
       <section class="vl-order" hidden aria-label="Order"><header><h2></h2><button type="button" aria-label="Close">✕</button></header><p>Everything is on the house.</p><div class="vl-goods"></div></section>
       <div class="vl-toast" role="status"></div>`;
     layer.append(ui);
     const $ = <T extends HTMLElement>(s: string) => ui.querySelector<T>(s)!;
     this.name = $('.vl-place strong'); this.where = $('.vl-place span'); this.banner = $('.vl-guide'); this.bannerText = $('.vl-guide b'); this.bannerFar = $('.vl-guide small'); this.bannerIcon = $('.vl-guide i');
-    this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed output span'); this.paces = [...this.ui.querySelectorAll<HTMLElement>('.vl-speed b')];
-    this.slower = $('.vl-slower'); this.faster = $('.vl-faster'); this.slower.onclick = () => this.gear(-1); this.faster.onclick = () => this.gear(1); this.hornButton = $('.vl-horn');
+    this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed output span');
+    this.hornButton = $('.vl-horn');
     this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake'));
     this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.toast = $('.vl-toast');
     this.snackButton = $('.vl-snack'); this.input.bindTapTarget(this.snackButton, () => this.enjoy()); this.orders = $('.vl-order'); $('.vl-order header button').onclick = () => { this.orders.hidden = true; };
@@ -527,7 +527,7 @@ export class Valley {
   private get gearKey() { return this.player.carSeat ? 'vehicleSpeed' as const : 'bikeSpeed' as const; }
   gear(by: number) {
     const s = this.shops.save.settings, k = this.gearKey, i = PACES.indexOf(s[k] as 60), to = PACES[THREE.MathUtils.clamp((i < 0 ? 2 : i) + by, 0, 2)];
-    if (to !== s[k]) { this.shops.setTravelSpeed(k, to); this.audio.tap(); this.slower.disabled = to <= 60; this.faster.disabled = to >= 100; }
+    if (to !== s[k]) { this.shops.setTravelSpeed(k, to); this.audio.tap(); }
     if (this.player.carSeat) this.say(`Top speed ${Math.round(this.car.spec.top * paceOf(to) * 3.6)} km/h`);
   }
   /** When the horn last went, for the tests. */
@@ -695,7 +695,7 @@ export class Valley {
     else if (stage.chase) stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : shops.above || (shops.home.busy && !this.sea.active) ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
-    sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? 0.75 : 2.7;
+    sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.75 : 2.7;
     this.scenery.flock.reach = 1 + 0.75 * Math.round(stage.vista * 8) / 8;
     this.scenery.flock.update(stage.camera, p.x, p.z);
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
@@ -793,7 +793,6 @@ export class Valley {
     const wheels = !!p.carSeat && !this.carried, riding = p.cycling && !this.carried && !this.airport.away;
     this.pad.hidden = !wheels && !riding;
     if (!this.pad.hidden) {
-      this.paces.forEach((b, i) => b.classList.toggle('on', this.shops.save.settings[this.gearKey] >= PACES[i])); this.slower.disabled = this.shops.save.settings[this.gearKey] <= 60; this.faster.disabled = this.shops.save.settings[this.gearKey] >= 100;
       set(this.speedo, `${Math.round(Math.abs(wheels ? this.car.speed : Math.hypot(p.vx, p.vz)) * 3.6)} km/h`);
       const kind = wheels ? 'horn' : 'bell'; if (this.hornButton.dataset.kind !== kind) { this.hornButton.dataset.kind = kind; this.hornButton.innerHTML = `${wheels ? ICONS.horn : ICONS.bell}<span>${wheels ? 'Horn' : 'Bell'}</span>`; }
     }

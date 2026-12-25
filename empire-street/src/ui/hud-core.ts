@@ -680,14 +680,14 @@ export abstract class HudCore<G extends HudHost> {
         <div class="tabs views">${ZOOMS.map((v) => `<button class="tab ${near === v ? 'on' : ''}" data-act="zoom" data-id="${v.id}" aria-pressed="${near === v}">${v.name}</button>`).join('')}</div>
         <div class="note">${g.stage.chase ? 'Press V to cycle distances. ' : ''}Pinch or scroll to fine-tune the distance.</div>`;
       for (const key of ['bikeSpeed','vehicleSpeed'] as const) {
-        const label=key==='bikeSpeed'?'Bicycle speed':'Cars, buses & boats';
+        const label=key==='bikeSpeed'?'Bicycle speed':'Car speed';
         html+=`<div class="section">${label}</div>
           <div class="tabs views" role="group" aria-label="${label}">${[60,80,100].map(speed=>{
             const active=save.settings[key]===speed;
-            return `<button class="tab ${active?'on':''}" data-act="${key}" data-id="${speed}" aria-pressed="${active}">${speed===60?'Easy':speed===80?'Brisk':'Full'}</button>`;
+            return `<button class="tab ${active?'on':''}" data-act="${key}" data-id="${speed}" aria-pressed="${active}">${speed===60?'Slow':speed===80?'Medium':'Fast'}</button>`;
           }).join('')}</div>`;
       }
-      html+='<div class="note">Choose your top speed. The − and + beside the speed on screen do the same while you drive.</div>';
+      html+='<div class="note">Your top speed, in everything you drive.</div>';
       const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
       html += `<div class="section">Graphics</div>
         <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>

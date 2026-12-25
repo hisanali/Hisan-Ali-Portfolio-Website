@@ -498,3 +498,13 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - A change to the save shape that is not just a new field with a default bumps `SAVE_VERSION`
   and adds a migration (new fields are filled in by `migrate()`).
 - Keep a frame at a few dozen draw calls: merge static geometry, instance anything repeated.
+
+## It always opens (built, version 0.47)
+
+- A game file that is lost on the way is fetched again, several times and once the phone is back online. Safari
+  keeps a failed file in mind, so the page starts itself again if it must, twice at most. Before, one lost
+  file ended in "The city could not start here"
+- If a file really cannot be had, the start says so with a "Try again" button and the reason in small print
+- Car speed is chosen in the settings only; the driving screen keeps a small km/h reading
+- Reversing against a building opens a wider view of the car, and on a sideways phone the cookie notice sits
+  at the top instead of over the driving stick

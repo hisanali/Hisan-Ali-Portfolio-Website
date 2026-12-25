@@ -87,10 +87,10 @@ export function showTitle(boot: HTMLElement, go: (search: string) => void) {
   const person = (title: string, note: string, button: string, more: string, done: (name: string) => void) => askWho(boot, { title, note, button, more }, done);
   const meet = () => person('Explore together', 'A shared city with nothing to run: order an ice cream, take a boat out, ride the train, go up the mountain. Say hello with ready-made phrases.', 'Walk into the city', '<button type="button" class="t-link" data-t="private">Friends only? Make a private city</button>', () => start('?world=valley&meet'));
   const settings = () => {
-    const p = { music: true, sfx: true, haptics: true, wide: true, quality: 'auto', view: 'chase', ...prefs() } as Required<Prefs>;
+    const p = { music: true, sfx: true, haptics: true, wide: true, quality: 'auto', view: 'chase', vehicleSpeed: 100, ...prefs() } as Required<Prefs>;
     const flip = (key: 'music' | 'sfx' | 'haptics' | 'wide', name: string, note = '') => `<button type="button" class="t-switch" role="switch" aria-checked="${p[key]}" data-pref="${key}"><span>${name}${note ? `<small>${note}</small>` : ''}</span><i></i></button>`;
-    const pick = (key: 'quality' | 'view', name: string, all: [string, string][]) => `<div class="t-pick"><span>${name}</span><div role="group" aria-label="${name}">${all.map(([v, n]) => `<button type="button" data-pref="${key}" data-v="${v}" aria-pressed="${p[key] === v}">${n}</button>`).join('')}</div></div>`;
-    card('Settings', `<div class="t-settings"><div>${flip('music', 'Music')}${flip('sfx', 'Sounds')}${flip('haptics', 'Vibration')}</div><div>${touchOnly() ? flip('wide', 'Fill the screen', 'Turns the game sideways, where the phone allows it') : ''}${pick('view', 'Camera', [['chase', 'Behind you'], ['straight', 'From above']])}${pick('quality', 'Picture', [['auto', 'Automatic'], ['low', 'Lighter'], ['high', 'Best']])}</div></div>`);
+    const pick = (key: 'quality' | 'view' | 'vehicleSpeed', name: string, all: [string, string][]) => `<div class="t-pick"><span>${name}</span><div role="group" aria-label="${name}">${all.map(([v, n]) => `<button type="button" data-pref="${key}" data-v="${v}" aria-pressed="${String(p[key]) === v}">${n}</button>`).join('')}</div></div>`;
+    card('Settings', `<div class="t-settings"><div>${flip('music', 'Music')}${flip('sfx', 'Sounds')}${flip('haptics', 'Vibration')}${pick('vehicleSpeed', 'Car speed', [['60', 'Slow'], ['80', 'Medium'], ['100', 'Fast']])}</div><div>${touchOnly() ? flip('wide', 'Fill the screen', 'Turns the game sideways, where the phone allows it') : ''}${pick('view', 'Camera', [['chase', 'Behind you'], ['straight', 'From above']])}${pick('quality', 'Picture', [['auto', 'Automatic'], ['low', 'Lighter'], ['high', 'Best']])}</div></div>`);
   };
   const help = () => card('How to play', `<div class="t-help">${touchOnly()
     ? '<p><b>Walk</b> Drag your left thumb anywhere on the left of the screen.</p><p><b>Look round</b> Drag on the right. Pinch to come closer.</p><p><b>Do things</b> One button on the right changes with where you are: drive, sit, order, get on the train.</p><p><b>Everything else</b> is behind the menu, top right.</p>'
@@ -102,7 +102,7 @@ export function showTitle(boot: HTMLElement, go: (search: string) => void) {
     e.preventDefault();
     const key = at.dataset.pref as keyof Prefs | undefined;
     if (key) {
-      if (at.dataset.v) { setPrefs({ [key]: at.dataset.v }); at.parentElement!.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === at))); }
+      if (at.dataset.v) { setPrefs({ [key]: key === 'vehicleSpeed' ? Number(at.dataset.v) : at.dataset.v }); at.parentElement!.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === at))); }
       else { const on = at.getAttribute('aria-checked') !== 'true'; at.setAttribute('aria-checked', String(on)); setPrefs({ [key]: on }); }
       return;
     }
