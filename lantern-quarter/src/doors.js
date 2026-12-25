@@ -133,9 +133,9 @@ const LEG = [0, 1].map(() => ({ p: new V(), q: new Q() }));
 export function brace(p, h) {
   if (Math.abs(h.lean) + Math.abs(h.twist) + Math.abs(h.nod) < 2e-3) return; const W = p.W, A = p.rig.at, par = p.rig.par, bn = p.bones, turn = (i, x, y) => { q.setFromAxisAngle(X, x); q2.setFromAxisAngle(UP, y).multiply(q).multiply(W[i].q); bn[i].quaternion.copy(inv.copy(W[par[i]].q).invert()).multiply(q2); p.fk(); };
   // a deeper bend is made at the hips, about the line through both joints, so belt and skirt go down together; the legs stay just as they stood
-  const hip = Math.sign(h.lean) * Math.max(0, Math.abs(h.lean) - 0.12) * 0.75, back = h.lean - hip, P = A.Pelvis; for (const [o, i] of [[LEG[0], A.LThigh], [LEG[1], A.RThigh]]) { o.p.copy(W[i].p); o.q.copy(W[i].q); }
+  const hip = Math.sign(h.lean) * Math.max(0, Math.abs(h.lean) - 0.12), back = h.lean - hip, low = Math.max(0, 1 - Math.abs(hip) / 0.12) / 3 /* the belt sits on the lowest joint */, P = A.Pelvis; for (const [o, i] of [[LEG[0], A.LThigh], [LEG[1], A.RThigh]]) { o.p.copy(W[i].p); o.q.copy(W[i].q); }
   if (Math.abs(hip) > 1e-4 && par[P] < 0) { a.addVectors(LEG[0].p, LEG[1].p).multiplyScalar(0.5); q.setFromAxisAngle(X, hip); bn[P].quaternion.copy(W[P].q).premultiply(q); bn[P].position.copy(W[P].p).sub(a).applyQuaternion(q).add(a); p.fk(); }
-  for (const n of ['Spine', 'Spine1', 'Spine2']) if (A[n] !== undefined) turn(A[n], back / 3, h.twist / 3);
+  for (const n of ['Spine', 'Spine1', 'Spine2']) if (A[n] !== undefined) turn(A[n], back * (n === 'Spine' ? low : (1 - low) / 2), h.twist / 3);
   for (const [o, i] of [[LEG[0], A.LThigh], [LEG[1], A.RThigh]]) { const u = W[par[i]]; inv.copy(u.q).invert(); bn[i].position.copy(o.p).sub(u.p).applyQuaternion(inv); bn[i].quaternion.copy(inv).multiply(o.q); } p.fk();
   turn(A.Head, h.nod - h.lean * 0.6, -h.twist * 0.8 - h.nod * 0.5);
 }
