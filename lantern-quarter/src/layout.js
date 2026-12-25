@@ -218,7 +218,7 @@ export function isWater(x, z) { return (x < -30 && z <= -60 && z > -180 && !DROW
 export function blocksLight(x, z) { return dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
-// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player}
+// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player, pc: stops only the player}
 export const colliders = [];
 const HASH = 4, hash = new Map();
 const key = (i, j) => i * 4096 + j;
@@ -276,7 +276,7 @@ export function resolve(p, r, player = false) {
   for (let it = 0; it < 3; it++) {
     let moved = false;
     for (const c of gather(p.x - r, p.z - r, p.x + r, p.z + r)) {
-      if (!c.body || (player && c.npc)) continue;
+      if (!c.body || (player ? c.npc : c.pc)) continue;
       const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1));
       let dx = p.x - nx, dz = p.z - nz;
       const d2 = dx * dx + dz * dz;

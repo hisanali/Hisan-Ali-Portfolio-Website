@@ -9,6 +9,7 @@ export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
   uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, /* 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
+  uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
@@ -159,7 +160,7 @@ export function patch(mat, opt = {}) {
         #endif
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\n${opt.pars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4];\n${opt.pars || ''}`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -178,6 +179,7 @@ export function patch(mat, opt = {}) {
         float ao = mix(0.10,1.0,A.a);
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
+        if (uNight > 0.5) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         ${opt.lit || ''}
       }`);
     if (opt.edge) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= mix( smoothstep( 0.04, 0.30, dot( geometryNormal, geometryViewDir ) ), 1.0, smoothstep( -0.35, 0.25, dot( directLight.direction, geometryViewDir ) ) );\n float rake = dot( nonPerturbedNormal, directLight.direction ); vec3 clothN = normalize( mix( nonPerturbedNormal, geometryNormal, 0.15 + 0.85 * smoothstep( 0.10, 0.70, rake ) ) ); directLight.color *= smoothstep( -0.05, 0.22, rake );').replace(/(pointLightShadow[\s\S]*?RE_Direct\( directLight, geometryPosition, )geometryNormal/, '$1clothN')); /* a flame that only grazes the cloth would turn every thread of its folds into a black crag: there the shape of the sleeve decides, not its grain */ /* cloth seen edge-on is a pixel wide: a lamp on its far side would draw it as a string of bright dots */

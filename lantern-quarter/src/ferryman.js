@@ -37,7 +37,7 @@ export class Ferryman {
 
   /** Back to the quay, sitting, both lines fast. */
   reset() {
-    const p = this.p, S = this.S; for (const t of S.things) this.scene.remove(t); S.things = []; S.puff = S.wis = 0; this.called = false; this.path = null; this.speed = this.rate = this.waited = 0; this.low = 0; this.wantLow = 0; this.pipeIn = this.pipe = this.smoke = null; this.easy = false; this.G = null; this.slide = null; p.slow = 0; p.squat.y = 0; p.v = p.tr = 0; p.clip = null; p.act = 'sit'; p.feet.reset(); p.gape = 0; this.oar = 0;
+    const p = this.p, S = this.S; for (const t of S.things) this.scene.remove(t); S.things = []; S.puff = S.wis = 0; this.called = this.tying = false; this.path = null; this.speed = this.rate = this.waited = 0; this.low = 0; this.wantLow = 0; this.pipeIn = this.pipe = this.smoke = null; this.easy = false; this.G = null; this.slide = null; p.slow = 0; p.squat.y = 0; p.v = p.tr = 0; p.clip = null; p.act = 'sit'; p.feet.reset(); p.gape = 0; this.oar = 0;
     Object.assign(this.at, { boat: false, x: SEAT[0], z: SEAT[1], y: -0.30, yaw: 0 }); this.ropes.forEach((r, i) => { this.post(i); r.on = true; r.k = 1; r.n = TURNS; r.lock = 1; r.loops = 0; r.hand = r.pull = r.coil.at = null; r.C.copy(this.f.boats.end(this.f.o, LINES[i].cleat, a)); r.settle(); });
     this.A = new Act(p, new THREE.Matrix4(), A => this.life(A)); S.A = S.act = this.A; this.A.after = dt => this.after(dt); this.place(0);
   }
@@ -51,7 +51,7 @@ export class Ferryman {
     if (G && dt) {
       const t = G.pts[0], last = G.pts.length === 1; if (t.boat !== undefined && t.boat !== A.boat) this.frame(t.boat); const dx = t.x - A.x, dz = t.z - A.z, d = Math.hypot(dx, dz), side = G.side || last && d < 0.10, face = side ? (last && G.yaw !== undefined ? G.yaw : A.yaw) : Math.atan2(dx, dz), w = wrap(face - A.yaw);
       this.rate = damp(this.rate, clamp(w * 5, -3.0, 3.0), 9, dt); if (Math.abs(w) > 0.004) { tr = Math.abs(this.rate * dt) > Math.abs(w) ? w : this.rate * dt; A.yaw = wrap(A.yaw + tr); }
-      const pl = this.player, near = pl && (f.on ? A.boat && f.state !== 'board' && f.state !== 'land' && (this.waited || 0) < 1.2 && this.ahead(pl, 0.80, 0.34) : this.ahead(pl)); /* aboard he gives them a moment to stand aside */ this.waited = near ? (this.waited || 0) + dt : Math.max(0, (this.waited || 0) - dt * 0.5); let to = Math.abs(w) > 0.7 && !side || near ? 0 : last ? Math.min(G.v, 0.20 + d * 1.9) : G.v; this.speed = damp(this.speed, to, 6, dt); const k = Math.min(d, this.speed * dt);
+      const pl = this.player, near = pl && (f.on ? A.boat && f.state !== 'board' && (this.waited || 0) < 1.2 && this.ahead(pl, 0.80, 0.34) : this.ahead(pl)); /* aboard he gives them a moment to stand aside */ this.waited = near ? (this.waited || 0) + dt : Math.max(0, (this.waited || 0) - dt * 0.5); let to = Math.abs(w) > 0.7 && !side || near ? 0 : last ? Math.min(G.v, 0.20 + d * 1.9) : G.v; this.speed = damp(this.speed, to, 6, dt); const k = Math.min(d, this.speed * dt);
       if (d > 1e-6) { A.x += dx / d * k; A.z += dz / d * k; } vel = k / dt; if (!last && d < 0.13) G.pts.shift(); else if (last && d < 0.02 && (G.yaw === undefined || Math.abs(wrap(G.yaw - A.yaw)) < 0.02)) { this.path = null; this.speed = this.rate = 0; }
     }
     if (A.boat) { const w = Math.abs(Math.abs(A.z) - BENCH), y = w < 0.35 ? DECK.sole + 0.09 * (1 - ease(w / 0.35)) : f.local(A.x, A.z); /* over a thwart, not up on it */ A.y = dt ? A.y + clamp(damp(A.y, y, 9, dt) - A.y, -1.5 * dt, 1.5 * dt) : y; this.aboard(A.x, A.y, A.z, p.pos); p.yaw = f.yaw + A.yaw; if (move) p.feet.ride(...move); }
@@ -157,10 +157,10 @@ export class Ferryman {
       yield* this.go([[1.62, WAY, false], [0.92, WAY, true], [0.20, WAY], [0.02, -0.9], [-0.04, -1.9], POST], 0, 1.05); yield { d: 0.8, R: () => this.loom(0), L: () => this.loom(1), ramp: 0.75, look: null }; f.go('shove');
       while (f.state !== 'close') yield { d: 0.6, R: () => this.loom(0), L: () => this.loom(1), ramp: 0.05, look: null, run: () => { A.want.lean = 0.12 + 0.17 * f.swing; A.want.twist = -0.10 - 0.06 * f.swing; } };
       // alongside: the lines go ashore with him
-      yield { d: 0.5, R: null, L: null, lean: 0, twist: 0 }; yield* this.go([[-0.10, -1.95], [-0.14, -1.45], [0.02, -1.0]], 0.0, 0.95); yield* this.go([[0.10, -1.02]], PI - 0.75, 0.6, { side: true }); yield* this.lift(1, 'L'); yield* this.go([[0.10, -0.86]], 1.15, 0.6, { side: true }); while (f.state === 'close') yield wait(0.1); yield* this.toss(1, 'L', this.ground([1.68, -0.12])); yield* this.go([[0.02, -0.2], [0.02, 0.96]], 0, 1.0); yield* this.lift(0, 'L');
+      yield { d: 0.5, R: null, L: null, lean: 0, twist: 0 }; yield* this.go([[-0.10, -1.95], [-0.14, -1.45], [0.02, -1.0]], 0.0, 0.95); yield* this.go([[0.10, -1.02]], PI - 0.75, 0.6, { side: true }); yield* this.lift(1, 'L'); yield* this.go([[0.10, -0.86]], 1.15, 0.6, { side: true }); while (f.state === 'close') yield wait(0.1); this.tying = true; yield { d: 0.25, look: you }; yield { d: 0.22, nod: 0.18 }; yield { d: 0.3, nod: 0, look: null }; yield* this.toss(1, 'L', this.ground([1.68, -0.12])); yield* this.go([[0.02, -0.2], [0.02, 0.96]], 0, 1.0); yield* this.lift(0, 'L');
       yield* this.go([[0.16, WAY + 0.1], [0.92, WAY], [1.62, WAY, false], CLEAR], -1.0, 1.0); yield* this.tie(0);
-      f.leg = 0; f.go('land'); while (f.on && f.lx < 2.2) yield wait(0.15, { look: you }); yield { d: 0.22, nod: 0.18 }; yield { d: 0.3, nod: 0 }; // one line holds her: the passenger may go, he sees to the other
-      yield* this.go([[1.86, 0.45], [1.80, 0.22]], -2.8, 0.9); yield* this.lift(1, 'L', 1.35); yield* this.go([[1.44, -0.24], LINES[1].stand], this.toward(LINES[1]), 0.9); yield* this.tie(1); yield wait(0.3);
+      // one line holds her; the passenger went ashore as soon as she touched
+      yield* this.go([[1.86, 0.45], [1.80, 0.22]], -2.8, 0.9); yield* this.lift(1, 'L', 1.35); yield* this.go([[1.44, -0.24], LINES[1].stand], this.toward(LINES[1]), 0.9); yield* this.tie(1); this.tying = false; yield wait(0.3);
     }
   }
   /** A coil on the boards of the stage. */
