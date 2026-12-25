@@ -3,8 +3,8 @@ export const finishes=[
   {name:'Garnet',color:0xba283c},{name:'Midnight',color:0x253358},
 ];
 export const motors=[
-  {name:'Riva GT',demo:'rivaDemo',bay:'rivaGT',x:747,homeX:736,cost:3200000,speed:13,paint:1},
-  {name:'Velo RS',demo:'veloDemo',bay:'veloRS',x:753,homeX:756,cost:5800000,speed:15,paint:2},
+  {name:'Riva GT',demo:'rivaDemo',bay:'rivaGT',x:747,homeX:736,cost:3200000,speed:18,paint:1},
+  {name:'Velo RS',demo:'veloDemo',bay:'veloRS',x:753,homeX:756,cost:5800000,speed:21,paint:2},
 ] as const;
 export type Motor=typeof motors[number];
 export const modelFor=(bay?:string)=>motors.find(m=>bay===m.bay||bay===m.demo);

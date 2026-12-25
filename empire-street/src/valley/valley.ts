@@ -241,6 +241,7 @@ export class Valley {
       if (Number.isFinite(x) && Number.isFinite(z)) { save = { ...save, x, z, car: undefined, goal: undefined }; if (!Number.isNaN(xy[2])&&xy[2]!==undefined) save.rot = xy[2]; }
     }
     if (params.has('night')) save.clock = 0.93; if (params.has('sunset')) save.clock = 0.77; if (params.has('day')) save.clock = 0.4;
+    Boarding.quick = params.has('quickdoors');
     this.clockFixed = params.has('night') || params.has('sunset') || params.has('day');
     const w = params.get('weather'); if (w && ['rain', 'mist', 'cloudy', 'drizzle', 'squall', 'snow', 'heat', 'sunny'].includes(w)) this.weather = w as WeatherKind;
     // The camera follows the player from one part of the game to the next.
