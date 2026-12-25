@@ -1114,6 +1114,7 @@ try {
     check(!land.bad.length && land.blue, `every street on the map lies where the street is, and water is water ${land.bad.slice(0, 5)}`);
     // Tapping: once shows what is there and the way, twice goes.
     await page.evaluate(() => { __valley.draw(0.02, 16); __valley.showMap(true); });
+    await page.waitForFunction(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2) === __valley.map.canvas, null, { polling: 50 }); // grown to the whole screen
     const cinema = await page.evaluate(() => { const v = __valley, l = v.shops.site('cinema').lot, r = v.map.canvas.getBoundingClientRect(), k = v.map.scale(); return [r.left + r.width / 2 + (l.x - v.map.x) * k, r.top + r.height / 2 + (l.z - v.map.z) * k]; });
     const card = () => page.evaluate(() => { const v = __valley, c = v.map.choice; return { open: v.map.open, name: c?.name, far: c?.far, s: c?.seconds, text: document.querySelector('.vl-card:not([hidden])')?.innerText ?? '', goal: v.guide.goal && { ...v.guide.goal } }; });
     await page.mouse.click(...cinema); const once = await card(); await page.mouse.click(...cinema); const twice = await card();

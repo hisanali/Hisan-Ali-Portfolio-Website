@@ -162,7 +162,13 @@ export class ValleyRoom implements Room {
         if (mate.friend) { mate.friend.name = m.name; mate.friend.tag.querySelector('bdi')!.textContent = m.name; }
         this.list(); break;
       case 'hushed': bus.emit('toast', { text: 'Several people reported you, so your chat is off for a while.', kind: 'red' }); this.chat.refused('hushed'); break;
-      case 'reported': bus.emit('toast', { text: 'Thank you. The report has been sent.', kind: 'blue' }); break;
+      case 'reported': {
+        // The answer belongs where the question was asked: in the list of people while it is open.
+        const text = 'Thank you. The report has been sent.', list = document.querySelector<HTMLDialogElement>('.room-details[open]'), under = list?.querySelector('h2');
+        if (!list || !under) { bus.emit('toast', { text, kind: 'blue' }); break; }
+        list.querySelector('.report-note')?.remove(); const note = document.createElement('p'); note.className = 'report-note'; note.setAttribute('role', 'status'); note.textContent = text; under.after(note);
+        list.addEventListener('close', () => note.remove(), { once: true }); break;
+      }
       case 'unsaid': this.chat.refused(m.why); break;
       case 'saved': this.saved(); break;
       case 'saveError': this.status.textContent = 'Room save failed'; this.status.hidden = false; this.panel.querySelector('.saved-note')!.textContent = 'The city could not be saved. Keep the room open and retry.'; break;

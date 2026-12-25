@@ -56,6 +56,10 @@ async function solo(shape) {
   check(!over.length, 'nothing on the map lies over anything else', over);
   await press('.vl-go'); await settle(page); check(!(await up(page, '.vl-map')) && await up(page, '.vl-guide'), '“Guide me there” puts the map away and starts the route');
 
+  await press('.vl-mini'); await (touch ? page.touchscreen.tap(menu.x, menu.y) : page.mouse.click(menu.x, menu.y)); await settle(page);
+  check(!(await up(page, '.side')), 'a press while the map is opening never opens the menu behind it'); if (await up(page, '.vl-map')) await press('.vl-close');
+  await settle(page);
+
   // What the city says waits for a panel to close.
   await page.evaluate(() => { const n = __valley.notices; n.queue.length = 0; n.until = 0; n.tick(performance.now()); });
   await openMenu(); await settle(page); await page.evaluate(() => __valley.tell('A test of the news', 'gold')); await settle(page);
