@@ -8,7 +8,7 @@ import { rng } from './layout.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, M = new THREE.Matrix4(), a = new V(), b = new V(), q = new Q(), made = {}, once = (k, f) => made[k] ??= f(), mix = (x, y, t) => x + (y - x) * t;
 /** Tie a thing to the hand: with the hand like h, the thing would be at `at`, turned r. */
-const mount = (A, k, obj, h, at, r = new Q()) => { const H = q.setFromRotationMatrix(basis(M, a.set(...h.f), b.set(...h.s))).clone().invert(); A[k].held = { obj, q: H.clone().multiply(r), p: new V(at[0] - h.at[0], at[1] - h.at[1], at[2] - h.at[2]).applyQuaternion(H) }; };
+export const mount = (A, k, obj, h, at, r = new Q()) => { const H = q.setFromRotationMatrix(basis(M, a.set(...h.f), b.set(...h.s))).clone().invert(); A[k].held = { obj, q: H.clone().multiply(r), p: new V(at[0] - h.at[0], at[1] - h.at[1], at[2] - h.at[2]).applyQuaternion(H) }; };
 
 // ---- things of the trade, the grip at the origin
 const lamp = c => mesh(once('lamp' + c, () => { const l = [lathe([[0.001, -0.085], [0.052, -0.085], [0.054, -0.070], [0.040, -0.058], [0.034, -0.048], [0.036, -0.044]], 20, c), lathe([[0.034, -0.046], [0.0365, -0.02], [0.0365, 0.03], [0.034, 0.052]], 20, 0xb8c0b4), lathe([[0.036, 0.048], [0.048, 0.054], [0.047, 0.062], [0.026, 0.082], [0.020, 0.100], [0.024, 0.104], [0.001, 0.112]], 20, c)], h = []; for (let i = 0; i <= 10; i++) { const t = PI * i / 10; h.push([Math.cos(t) * 0.030, 0.100 + Math.sin(t) * 0.048, 0]); } l.push(rod(h, 0.0022, 0x4a4238, 6, 24)); for (let i = 0; i < 4; i++) { const t = PI * (i / 2 + 0.25), x = Math.cos(t) * 0.040, z = Math.sin(t) * 0.040; l.push(rod([[x, -0.064, z], [x, 0, z], [x, 0.058, z]], 0.0021, c, 5, 6)); } return join(l); }), 'glaze', true);
@@ -79,7 +79,7 @@ const JOBS = {
   },
   /** The day's figures, line under line; or only reading, a finger to turn the page. */
   *book(me, S, make, write) {
-    const A = S.A, r = S.r, O = me.thing(S, make), o = new V(0.035, 1.135, 0.33), tip = new V(), turn = new Q().setFromEuler(new THREE.Euler(-0.62, PI, 0, 'YXZ')), on = (x, y, z) => new V(x, y, z).applyQuaternion(turn).add(o), under = on(-0.006, -0.040, -0.062), L = hand(under.toArray(), [-0.30, 0.50, 0.81], [0.93, 0.05, 0.30], 0.12, 0.004); mount(A, 'L', O, L, o.toArray(), turn); let k = 0;
+    const A = S.A, r = S.r, O = me.thing(S, make), o = new V(0.035, 1.135 - (S.low || 0), 0.33), tip = new V(), turn = new Q().setFromEuler(new THREE.Euler(-0.62, PI, 0, 'YXZ')), on = (x, y, z) => new V(x, y, z).applyQuaternion(turn).add(o), under = on(-0.006, -0.040, -0.062), L = hand(under.toArray(), [-0.30, 0.50, 0.81], [0.93, 0.05, 0.30], 0.12, 0.004); mount(A, 'L', O, L, o.toArray(), turn); let k = 0;
     const P = write && me.thing(S, pencil()), line = i => 0.076 - i * 0.0079 * 1.0, pen = (u, i, up = 0) => { const s = on(-(0.112 - 0.092 * u), 0.021 + up, 0); s.copy(on(0.018 + 0.090 * (1 - u), 0.022 + up, line(i))); const d = a.set(0.42, -0.72, 0.55).normalize(); return tool([s.x - d.x * 0.066, s.y - d.y * 0.066, s.z - d.z * 0.066], d.toArray(), [0.5, 0.6, 0.4], 0.62, 0.86, 0.006); }; if (P) A.wield('R', P, 0.62);
     const eye = on(0, 0.02, 0), see = () => tip.copy(eye).applyMatrix4(A.m).clone(), leaf = u => { const e = O.edge(u), v = on(...e); return hand([v.x, v.y, v.z], [0.45, 0.28, 0.85], [0.25, 0.9, -0.35], 0.42, 0.006); }, aside = P ? tool([-0.17, 1.12, 0.27], [0.45, -0.45, 0.78], [0.4, 0.6, 0.6], 0.62, 0.86, 0.006) : null;
     yield { d: 0.7, L, R: aside, look: see, lean: 0.03, nod: 0.12 }; let i = r.int(1, 8);
@@ -91,7 +91,7 @@ const JOBS = {
   },
   /** Needle and thread along a hem. */
   *sew(me, S, make) {
-    const A = S.A, r = S.r, O = me.thing(S, make), N = me.thing(S, pin()), o = [0.085, 1.185, 0.30], T = new Twine(14, 0.0009), D = [0.72, 0.30, 0.62], n = Math.hypot(...D), d = D.map(v => v / n), L = hand(o, [-0.62, 0.05, 0.78], [-0.25, 0.92, -0.25], 0.80, 0.005); me.thing(S, T.mesh); mount(A, 'L', O, L, [o[0] - 0.02, o[1] + 0.012, o[2] + 0.006]); A.wield('R', N, 0.62); const E = new V(), W = new V(); let at = 0.055;
+    const A = S.A, r = S.r, O = me.thing(S, make), N = me.thing(S, pin()), o = [0.085, 1.185 - (S.low || 0), 0.30], T = new Twine(14, 0.0009), D = [0.72, 0.30, 0.62], n = Math.hypot(...D), d = D.map(v => v / n), L = hand(o, [-0.62, 0.05, 0.78], [-0.25, 0.92, -0.25], 0.80, 0.005); me.thing(S, T.mesh); mount(A, 'L', O, L, [o[0] - 0.02, o[1] + 0.012, o[2] + 0.006]); A.wield('R', N, 0.62); const E = new V(), W = new V(); let at = 0.055;
     const hem = () => [o[0] + 0.030 - at, o[1] + 0.012 - 0.10 * at, o[2] + 0.006], fine = (x, y, z) => { const h = hem(); return tool([h[0] + x - d[0] * 0.032, h[1] + y - d[1] * 0.032, h[2] + z - d[2] * 0.032], d, [0.3, -0.8, 0.1], 0.62, 0.95, 0.005); }, look = () => a.set(...hem()).applyMatrix4(A.m).clone();
     A.after = () => { W.set(...hem()).applyMatrix4(A.m); N.updateMatrixWorld(); E.set(0, -0.015, 0).applyMatrix4(N.matrixWorld); const len = Math.max(0.24, W.distanceTo(E) + 0.002), g = W.distanceTo(E); for (let i = 0; i < 14; i++) { const u = i / 13; T.at[i].lerpVectors(W, E, u); T.at[i].y -= 4 * u * (1 - u) * 0.45 * Math.sqrt(Math.max(0, len * len - g * g)); } T.fit(); };
     yield { d: 0.7, L, R: fine(-0.05, -0.02, -0.03), look, lean: 0.05, nod: 0.12 };
@@ -128,7 +128,7 @@ const WORK = {
 const SHOP = { post: 'write', lamps: 'lamp', clocks: 'lens', paper: 'write', cobbler: 'boot', bakery: 'write', tailor: 'sew', noodles: 'jar', maps: 'read', physic: 'grind', tea: 'jar', curio: 'lens', candles: 'lamp', umbrellas: 'sew', kettle: 'jar', coin: 'lens', stamps: 'lens', pots: 'jar', books: 'read', piano: 'read', knives: 'hone', rope: 'sail', fish: 'hone', eels: 'hone', shiplamps: 'lamp', heron: 'jar', physic2: 'grind', rope2: 'sail', curio2: 'jar', wicks: 'lamp', rooms: 'write', bakery2: 'grind', seed: 'write', clocks2: 'lens', boots: 'boot', coats: 'sew', noodles2: 'grind', candles2: 'lamp', books2: 'read', quilts: 'sew', teas: 'jar' };
 const STALL = { lamps: 'lamp', spice: 'grind', pots: 'jar', bread: 'write', books: 'read', flowers: 'posy', cloth: 'sew' };
 
-export function employ(H, p, what, i) { p.act = 'listen'; const S = H.give(p, S => { S.r = rng(5200 + i * 31); return WORK[what](H, S, i); }); S.kind = what; return S; }
+export function employ(H, p, what, i, low = 0) { p.act = low ? 'sit' : 'listen'; const S = H.give(p, S => { S.r = rng(5200 + i * 31); S.low = low; /* seated, the lap is that much lower */ return WORK[what](H, S, i); }); S.kind = what; return S; }
 /** Work for everyone who stands behind a counter or a stall and has none yet. */
 export function keepers(H, crowd, city) {
   let i = 0; for (const v of city.vendors) if (v.seller && !v.seller.trade && !v.seller.job) { v.seller.buyer = v.buyer; employ(H, v.seller, STALL[v.type] ?? 'write', i++); }

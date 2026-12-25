@@ -9,6 +9,7 @@ import { loadPeople, outfit, Person, PLAYER } from './person.js';
 import { WIND } from './cloth.js';
 import { Doors } from './doors.js';
 import { Ferry } from './ferry.js';
+import { employ } from './keep.js';
 import { bankFolk } from './bank.js';
 import { Flames } from './drowned.js';
 import { Night } from './night.js';
@@ -70,10 +71,10 @@ const cam = { yaw: Math.PI, pitch: 0.13, dist: 2.3, want: 2.3, zoom: 2.3, pivot:
 
 // ---------------------------------------------------------------- the errand
 const PEOPLE = {
-  marrow: { name: 'Marrow', at: [-4.95, 40.65], yaw: 1.7, look: { who: 'otto', apron: 0x9a8a70, hat: 'cap', hatColor: 0x35504a, girth: 1.12, act: 'talk' } },
-  quill: { name: 'Warden Quill', at: [-28.3, -2.6], yaw: 1.4, look: { who: 'tess', coat: 0x36465c, skin: 0xa8978a, hat: 'felt', hatColor: 0x20262c, height: 1.03, act: 'talk' } },
-  ilya: { name: 'Ilya Venn', at: [34.95, 16.35], yaw: -1.9, look: { who: 'bram', apron: 0x4a3a30, tint: 0xd8c8b0, act: 'work' } },
-  oona: { name: 'Oona, bell-keeper', at: [1.9, -42.6], yaw: 0.2, look: { who: 'nadia', skin: 0x847468, tint: 0xc08a78, height: 0.96, act: 'talk' } },
+  marrow: { name: 'Marrow', at: [-4.95, 40.65], yaw: 1.7, work: 'write', look: { who: 'otto', apron: 0x9a8a70, hat: 'cap', hatColor: 0x35504a, girth: 1.12, act: 'talk' } },
+  quill: { name: 'Warden Quill', at: [-28.3, -2.6], yaw: 1.4, work: 'read', look: { who: 'tess', coat: 0x36465c, skin: 0xa8978a, hat: 'felt', hatColor: 0x20262c, height: 1.03, act: 'talk' } },
+  ilya: { name: 'Ilya Venn', at: [34.95, 16.35], yaw: -1.9, work: 'lamp', look: { who: 'bram', apron: 0x4a3a30, tint: 0xd8c8b0, act: 'work' } },
+  oona: { name: 'Oona, bell-keeper', at: [1.9, -42.6], yaw: 0.2, work: 'sew', look: { who: 'nadia', skin: 0x847468, tint: 0xc08a78, height: 0.96, act: 'talk' } },
 };
 const MISSION = [
   { who: 'marrow', text: 'Collect the waybill from Marrow', hint: 'Post counter, Tallow Row', say: ['There you are. The great lamp in Bellstair tower has gone dark, and there are boats still out in the fog.', 'A new glass mantle came in on the last tide. Take this waybill to Warden Quill on the quay and she will release it.'] },
@@ -197,7 +198,7 @@ function frame(dt) {
   U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
   ferry.step(dt); city.boats.update(dt); ferry.sit(dt, pl.pos); // the river first, so whoever stands in the boat stands where it is now
   const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
-  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; }
+  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; b.heed = b.speak ? (b.heed || new THREE.Vector3()).copy(pl.pos).setY(pl.y + 1.58) : null; }
   nightfall(dt); city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); dark.update(dt, pl.pos, camera, Math.hypot(pl.vel.x, pl.vel.z), sunken.on && g.mode === 'play'); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
   render();
 }
@@ -259,7 +260,7 @@ async function boot() {
   city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(CITY, city.shops.list); await rest(); await bakeVolume(DROWN, city.drowned.rooms); useVolume(CITY); bar(0.9); await rest();
   makeSky(renderer, scene); halos = makeHalos(scene, lamps.filter(l => !city.drowned.lamps.includes(l))); city.drowned.flames = new Flames(scene); for (const l of city.drowned.lamps) city.drowned.flames.add(l, l.body.k); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
-  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; }
+  crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; let i = 60; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; employ(crowd.habits, p, n.work, i++); }
   hero = new Person(PLAYER); scene.add(hero.mesh);
   doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); dark = new Night(scene, city, crowd, sound); ferry = new Ferry(scene, city.boats, sound, folk.man, crowd.habits); hero.hold = doors.hand; G_HERO.on = true;
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };

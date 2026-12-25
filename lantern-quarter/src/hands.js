@@ -7,7 +7,7 @@ const V = THREE.Vector3, Q = THREE.Quaternion, clamp = THREE.MathUtils.clamp, PI
 export const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const PALM = 0.078, SKIN = 0.02; // from the wrist to the middle of the palm, and from its bones out to the skin
-const a = new V(), b = new V(), c = new V(), F = new V(), L = new V(), N = new V(), T = new V(), E = new V(), X = new V(1, 0, 0), UP = new V(0, 1, 0), FWD = new V(0, 0, 1), pole = new V(), q = new Q(), q1 = new Q(), q2 = new Q(), qi = new Q(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
+const a = new V(), b = new V(), c = new V(), F = new V(), L = new V(), N = new V(), T = new V(), E = new V(), X = new V(1, 0, 0), UP = new V(0, 1, 0), FWD = new V(0, 0, 1), pole = new V(), q = new Q(), q1 = new Q(), q2 = new Q(), q3 = new Q(), qi = new Q(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 
 /** Where a palm should be: at = middle of the grip, f = the way the fingers point, s = the thumb's side. r = half thickness of what it closes on. */
 export const hand = (at, f, s, curl = 1, r = 0.012) => ({ at, f, s, curl, r });
@@ -29,7 +29,7 @@ export class Act {
   own(v, o) { return o.set(...v).applyMatrix4(this.m).sub(this.p.mesh.position).applyQuaternion(this.inv).divide(this.p.mesh.scale); }
   run() {
     const p = this.p, dt = clamp(p.t - (this.last ?? p.t), 0, 0.2); this.last = p.t; this.now += dt; this.dt = dt; this.inv = (this._i ||= new Q()).copy(p.mesh.quaternion).invert();
-    if (!this.over) { this.time += dt; let guard = 0; while (!this.step || this.time >= this.step.d && !(this.time < this.step.d + 0.8 && this.shy())) { if (this.step) { this.time = Math.max(0, Math.min(this.time - this.step.d, dt)); this.aim(0); this.step.end?.(); } if (++guard > 12) { this.time = 0; break; } const n = this.gen.next(); if (n.done) { this.over = true; this.step = null; this.want = { lean: 0, twist: 0, nod: 0, tilt: 0, look: null }; this.set('R', null, 0.6); this.set('L', null, 0.6); this.done?.(); break; } this.begin(n.value); } this.step?.run?.(this.time, dt, clamp(this.time / this.step.d, 0, 1)); }
+    if (!this.over && !(p.heed && this.step && this.time > (this.step.ramp ?? this.step.d) && !this.step.run)) { /* spoken to, one leaves off and looks up */ this.time += dt; let guard = 0; while (!this.step || this.time >= this.step.d && !(this.time < this.step.d + 0.8 && this.shy())) { if (this.step) { this.time = Math.max(0, Math.min(this.time - this.step.d, dt)); this.aim(0); this.step.end?.(); } if (++guard > 12) { this.time = 0; break; } const n = this.gen.next(); if (n.done) { this.over = true; this.step = null; this.want = { lean: 0, twist: 0, nod: 0, tilt: 0, look: null }; this.set('R', null, 0.6); this.set('L', null, 0.6); this.done?.(); break; } this.begin(n.value); } this.step?.run?.(this.time, dt, clamp(this.time / this.step.d, 0, 1)); }
     this.aim(dt); this.body(dt); this.lips = this.lip(); for (const k of ['R', 'L']) this.reach(k); this.after?.(dt);
   }
   /** A hand still on its way to something the back is bending for: nothing is taken or put down until it gets there. */
@@ -41,7 +41,7 @@ export class Act {
   aim(dt) {
     for (const k of ['R', 'L']) { const h = this[k], u = ease((h.t += dt) / h.ramp), o = h.from; if (!h.to) { h.w = o.w * (1 - u); h.c.copy(o.c); h.far = 0; continue; } const t = typeof h.to === 'function' ? h.to(h.t) : h.to;
       if (t.own) { T.set(...t.at); F.set(...t.f); L.set(...t.s); } else { this.own(t.at, T); F.set(...t.f).applyQuaternion(this.mq).applyQuaternion(this.inv); L.set(...t.s).applyQuaternion(this.mq).applyQuaternion(this.inv); }
-      q.setFromRotationMatrix(basis(M, F, L)); h.ax = t.ax ?? 0; h.fix = t.fix; if (o.w < 0.02) { h.c.copy(T); h.q.copy(q); h.w = u; h.curl = t.curl; h.r = t.r; continue; }
+      q.setFromRotationMatrix(basis(M, F, L)); h.ax = t.ax ?? 0; h.fix = t.fix; h.one = damp(h.one ?? 1, t.one ?? 1, 9, dt); /* the first finger may stay straight: pointing, counting */ if (o.w < 0.02) { h.c.copy(T); h.q.copy(q); h.w = u; h.curl = t.curl; h.r = t.r; continue; }
       h.w = o.w + (1 - o.w) * u; const d = o.c.distanceTo(T); h.c.lerpVectors(o.c, T, u); if (typeof h.to !== 'function' || u < 1) h.c.y += Math.sin(PI * u) * Math.min(0.1, d * h.arc); if (this.edge && u < 1) this.round(h.c, o.c, T, u); h.q.slerpQuaternions(o.q, q, u); h.curl = o.curl + (t.curl - o.curl) * u; h.r = o.r + (t.r - o.r) * u; }
   }
   body(dt) {
@@ -52,7 +52,7 @@ export class Act {
     const lean = this.lean + this.bend.z, side = this.tilt - this.bend.x;
     if (Math.abs(lean) + Math.abs(this.twist) + Math.abs(side) > 1e-3) { for (const l of LEG) { const w = W[A[l.n]]; l.p.copy(w.p); l.q.copy(w.q); } for (const n of ['Spine', 'Spine1', 'Spine2']) if (A[n] !== undefined) { q.setFromAxisAngle(UP, this.twist / 3).multiply(q1.setFromAxisAngle(X, lean / 3)).multiply(q2.setFromAxisAngle(FWD, side / 3)); turn(A[n]); } /* the legs hang from the lowest of these, and stay where they stand */ for (const l of LEG) { const i = A[l.n], w = W[par[i]]; qi.copy(w.q).invert(); bn[i].position.copy(l.p).sub(w.p).applyQuaternion(qi); bn[i].quaternion.copy(qi).multiply(l.q); } p.fk(); }
     // the eyes go where the work is
-    const look = typeof w.look === 'function' ? w.look() : w.look; this.gaze = damp(this.gaze, look ? 1 : 0, 4, dt); if (look) { if (look.isVector3) this.eyeTo.copy(look).sub(p.mesh.position).applyQuaternion(this.inv).divide(p.mesh.scale); else this.own(look, this.eyeTo); this.eye.copy(this.eyeTo); }
+    const look = p.heed || (typeof w.look === 'function' ? w.look() : w.look); this.gaze = damp(this.gaze, look ? 1 : 0, 4, dt); if (look) { if (look.isVector3) this.eyeTo.copy(look).sub(p.mesh.position).applyQuaternion(this.inv).divide(p.mesh.scale); else this.own(look, this.eyeTo); this.eye.copy(this.eyeTo); }
     if (this.gaze > 0.01) { const rest = this.hq ||= new Q().setFromRotationMatrix(p.rig.restW[A.Head]).invert(), H = W[A.Head]; a.set(0, 0, 1).applyQuaternion(rest).applyQuaternion(H.q).normalize(); b.copy(this.eye).sub(H.p); b.y -= 0.08; b.normalize(); let y1 = Math.atan2(b.x, b.z), p1 = Math.asin(clamp(b.y, -1, 1)), y0 = Math.atan2(a.x, a.z), p0 = Math.asin(clamp(a.y, -1, 1)); { const back = 1 - ease(clamp((Math.abs(y1) - 1.6) / 1.0, 0, 1)); y1 = clamp(y1, -1.0, 1.0) * back; p1 = clamp(p1, -0.8, 0.5) * back; if (this.gy === undefined) { this.gy = y0; this.gp = p0; } const go = (x, to) => x + clamp((to - x) * (1 - Math.exp(-7 * dt)), -4 * dt, 4 * dt); y1 = this.gy = go(this.gy, y1); p1 = this.gp = go(this.gp, p1); } /* what has gone behind him he lets go of, rather than whipping round to the other shoulder */ const dy = (y1 - y0) * this.gaze, dp = (p1 - p0) * this.gaze, X1 = b.set(Math.cos(y0), 0, -Math.sin(y0)); for (const [n, s] of [['Neck', 0.4], ['Head', 0.6]]) { q.setFromAxisAngle(UP, dy * s).multiply(q1.setFromAxisAngle(X1, -dp * s)); turn(A[n]); } } else this.gy = undefined;
     if (Math.abs(this.nod) > 1e-3) { q.setFromAxisAngle(X, this.nod); turn(A.Head); }
   }
@@ -73,7 +73,7 @@ export class Act {
       set(iU, W[iU].q); set(iF, W[iF].q); set(iH, W[iH].q); p.fk();
     }
     h.off = p.d < 12 && !p.isFar ? clearArm(p, k, w) : 0; // never through belly, hips or knees
-    const g = this.fist && k === 'R' ? 1 : h.curl * w; if (g > 0.01) { this.palm(k, M); a.setFromMatrixColumn(M, 0); b.setFromMatrixColumn(M, 1); if (e) b.negate(); const amt = [0.72, 1.1, 0.75]; for (let j = 0; j < 3; j++) { q2.setFromAxisAngle(b, amt[j] * g); for (const f of [1, 2, 3, 4]) { const i = A[k + 'Finger' + f + ['', '1', '2'][j]]; if (i !== undefined) set(i, q1.copy(W[i].q).premultiply(q2)); } p.fk(); }
+    const g = this.fist && k === 'R' ? 1 : h.curl * w; if (g > 0.01) { this.palm(k, M); a.setFromMatrixColumn(M, 0); b.setFromMatrixColumn(M, 1); if (e) b.negate(); const amt = [0.72, 1.1, 0.75]; for (let j = 0; j < 3; j++) { q2.setFromAxisAngle(b, amt[j] * g); for (const f of [1, 2, 3, 4]) { const i = A[k + 'Finger' + f + ['', '1', '2'][j]]; if (i !== undefined) set(i, q1.copy(W[i].q).premultiply(f === 1 && h.one !== undefined && h.one < 0.99 ? q3.setFromAxisAngle(b, amt[j] * g * h.one) : q2)); } p.fk(); }
       c.copy(a); for (let j = 0; j < 3; j++) { const i = A[k + 'Finger0' + ['', '1', '2'][j]]; if (i === undefined) continue; q2.setFromAxisAngle(c, (e ? 1 : -1) * [0.5, 0.3, 0.35][j] * Math.min(1, g)); set(i, q1.copy(W[i].q).premultiply(q2)); p.fk(); } }
     // where the palm really ended up, in the world
     this.palm(k, M); F.setFromMatrixColumn(M, 0); L.setFromMatrixColumn(M, 1); N.crossVectors(F, L); if (!e) N.negate(); const m = p.mesh; h.at.copy(W[iH].p).addScaledVector(F, PALM).addScaledVector(N, SKIN + h.r).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position); q.setFromRotationMatrix(M); h.aq.copy(m.quaternion).multiply(q); if (w > 0.002) q.slerp(h.q, w); h.dq.copy(m.quaternion).multiply(q); this.follow(k);

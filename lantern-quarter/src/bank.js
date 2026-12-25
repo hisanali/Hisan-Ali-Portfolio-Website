@@ -1,6 +1,7 @@
 // The Far Bank: a working shore across the river. This stage holds the ferry landings on both sides, the timber wharf, the yard's
 // closed front and the houses behind it, and the river face of the quarter itself, which the crossing brings into view.
 import { employ } from './keep.js';
+import { pair } from './company.js';
 import { HOLE, inHole, setHole, mend } from './mend.js';
 import * as THREE from '../vendor/three.module.js';
 import { addCollider, rng as rngOf } from './layout.js';
@@ -164,7 +165,7 @@ export function buildBank(c) {
 export function bankFolk(crowd) {
   const r = rngOf(8821), add = (o, x, z, y, solid = true) => { const p = crowd.add({ ...randomLook(r, o.as && [o.as]), ...o }, x, z, y); p.fixed = true; p.solid = solid; return p; };
   const man = add({ as: 'karl', coat: 0, act: 'free' }, -36.2, -7.4, 0);
-  { const c = new THREE.Vector3(); for (const v of HOLE.pts) c.addScaledVector(v, 1 / HOLE.pts.length); const otto = add({ as: 'otto', coat: 0, apron: 0x4a4636, act: 'listen' }, c.x + Math.sin(0.12) * 0.47, c.z + Math.cos(0.12) * 0.47, PI + 0.12); crowd.habits.give(otto, s => mend(crowd.habits, s)); } add({ act: 'talk' }, -85.6, 1.9, 0.9); add({ act: 'listen' }, -84.7, 2.5, 0.9 - PI); employ(crowd.habits, add({ as: 'finn', coat: 0, act: 'browse' }, -80.35, 5.0, PI / 2), 'write', 90); /* the tally of the pots */
+  { const c = new THREE.Vector3(); for (const v of HOLE.pts) c.addScaledVector(v, 1 / HOLE.pts.length); const otto = add({ as: 'otto', coat: 0, apron: 0x4a4636, act: 'listen' }, c.x + Math.sin(0.12) * 0.47, c.z + Math.cos(0.12) * 0.47, PI + 0.12); crowd.habits.give(otto, s => mend(crowd.habits, s)); } pair(crowd.habits, add({}, -85.6, 1.9, 0.9), add({}, -84.7, 2.5, 0.9 - PI)); employ(crowd.habits, add({ as: 'finn', coat: 0, act: 'browse' }, -80.35, 5.0, PI / 2), 'write', 90); /* the tally of the pots */
   crowd.lay({ f1: [-83.6, -13, 0.7], f2: [-84.8, -3.5, 0.7], f3: [-81.2, 0.8, 0.8], f4: [-85.4, 5.6, 0.5], f5: [-81.0, 10.8, 0.6], f6: [-79.6, -1, 0.4] }, [['f1', 'f2'], ['f2', 'f3'], ['f2', 'f4'], ['f3', 'f5'], ['f4', 'f5'], ['f3', 'f6'], ['f6', 'f2']]);
   for (const [a, b, x, z] of [['f1', 'f2', -84, -11], ['f5', 'f3', -81, 9.6]]) { const p = add({}, x, z, 0); p.fixed = false; Object.assign(p, { walk: r.range(0.95, 1.25), vx: 0, vz: 0, pause: 0, stuck: 0 }); crowd.route(p, a, b); }
   return { man };
