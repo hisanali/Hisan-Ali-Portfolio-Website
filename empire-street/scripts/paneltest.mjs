@@ -65,6 +65,8 @@ async function solo(shape) {
   await openMenu(); await settle(page); await page.evaluate(() => __valley.tell('A test of the news', 'gold')); await settle(page);
   check(!(await up(page, '.vl-toast.on')), 'news waits while the menu is open'); await press('.menu-head button');
   check(await page.waitForFunction(() => { const e = document.querySelector('.vl-toast.on'); return e?.textContent === 'A test of the news'; }, null, { timeout: 5000, polling: 60 }).then(() => true, () => false), 'and is told once it closes');
+  const under = await page.evaluate(() => { __valley.say('A plot is for sale on Park Road, across from Central Park: build your own home there', 9); const t = document.querySelector('.vl-toast').getBoundingClientRect(); return ['.vl-place', '.vl-mini', '.vl-menu', '.vl-guide', '.hud-top .pill', '.hud-top .level'].filter(q => [...document.querySelectorAll(q)].some(e => { const r = e.getBoundingClientRect(); return r.width && Math.min(r.right, t.right) - Math.max(r.left, t.left) > 1 && Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top) > 1; })); });
+  check(!under.length, 'a long message covers nothing in the corners', under); await page.evaluate(() => __valley.tell('More news')); await page.evaluate(() => { __valley.notices.until = 0; }); await settle(page);
   await openMenu(); await settle(page); check(!(await up(page, '.vl-toast.on')), 'news steps aside when a panel comes over it');
   await page.context().close();
 }
