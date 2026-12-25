@@ -41,7 +41,7 @@ import { Borrow, NAMES, type Ride } from './borrow';
 import type { ParkedBike } from './racks';
 import type { Car } from './traffic';
 import { PlayerCar } from './driving';
-import { PACES, paceOf } from './vehicles';
+import { PACES, paceOf, type DriveKind } from './vehicles';
 import { FAR, Traffic, type Obstacle } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, metres, minutes, type Choice, type Marker } from './map';
@@ -67,12 +67,13 @@ const KEY = 'empire-valley-test';
 interface Parked { x: number; z: number; rot: number }
 interface Save { v: 1; x: number; z: number; rot: number; clock: number; bike: boolean; view: CameraView; zoom: number; car?: Parked; fleet?: Parked[]; goal?: { x: number; z: number; name: string } }
 /** The house cars: teal, and an old ochre. */
-const HOUSE_PAINT = [0x297780, 0xc89049];
+const HOUSE_CARS: { paint: number; kind: DriveKind }[] = [{ paint: 0x297780, kind: 'coupe' }, { paint: 0xc89049, kind: 'offroad' }];
 const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 /** A picture for what can be picked up at a counter. */
 const FACES: Partial<Record<ItemKind, string>> = { burger: '🍔', coffee: '☕', beans: '🫘', croissant: '🥐', dough: '🥟', pizza: '🍕', bread: '🍞', donut: '🍩', produce: '🥬', fruit: '🍎', milk: '🥛', snack: '🍟', icecream: '🍦', shake: '🥤', popcorn: '🍿', soda: '🥤', smoothie: '🧃', water: '💧', noodles: '🍜', boba: '🧋', chocolate: '🍫', soap: '🧼', tee: '👕', jeans: '👖', sneakers: '👟', phone: '📱', laptop: '💻', ticket: '🎟️', towel: '🏖️', chair: '🪑', sidetable: '🪵', sofa: '🛋️', keycard: '🔑', tray: '🍽️', bottle: '🍾', robot: '🤖', parcel: '📦', handbag: '👜', perfume: '🌸', token: '🪙', suitcase: '🧳', souvenir: '🎁', boardingpass: '✈️' };
 const ICONS = {
   cup: icon('<path d="M6 8h10v6a5 5 0 0 1-10 0zM16 9.500h1.500a2.500 2.500 0 0 1 0 5H16M8.500 2.800v2M12 2.800v2M5 21.500h12"/>'),
+  run: icon('<circle cx="15" cy="4.4" r="1.9"/><path d="M7 9.4 11 7l3.6 1.6L12 13l3.4 2.6-.8 5M14.6 8.6l1.8 3 3.2.4M11 14.6 9 18l-4.6.6"/>'),
   bike: icon('<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="m6 16 4-7h5l3 7M10 9l3 7H6M15 9l-1-3h3"/>'),
   car: icon('<path d="M4 16v-3.5l2-5A2 2 0 0 1 8 6h8a2 2 0 0 1 2 1.5l2 5V16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4.5 12h15M7 17v2M17 17v2"/>'),
   left: icon('<path d="M19 20v-6a4 4 0 0 0-4-4H5M10 5l-5 5 5 5"/>'),
@@ -332,14 +333,17 @@ export class Valley {
   /** Whoever was driving, getting out so that the player can get in. */
   waiting?: { step?: Boarding; car: PlayerCar; /** Metres it has come, out of a bay too narrow to open a door in. */ out: number };
   private sounds = { doorOpen: () => this.audio.doorOpen(), doorShut: (heavy: boolean) => this.audio.doorShut(heavy), ignition: () => this.audio.ignition() };
-  /** The door to use: the driver's unless something stands against it. Undefined when neither can be reached. */
-  private doorway(c: PlayerCar): 1 | -1 | undefined {
-    const free = this.roomBeside(c), first: 1 | -1 = c.spec.door?.leaves === 2 ? 1 : -1, ok = (side: 1 | -1) => { const q = Boarding.beside(c, side); return free(q.x, q.z); };
+  /** The door to use: the driver's, or for somebody standing `at` the other side that one, unless something is against it. Undefined when neither can be reached. */
+  private doorway(c: PlayerCar, at?: { x: number; z: number }): 1 | -1 | undefined {
+    const bus = c.spec.door?.leaves === 2, u = at ? (at.x - c.x) * Math.cos(c.rot) - (at.z - c.z) * Math.sin(c.rot) : 0;
+    // A friend sitting in the other seat is not climbed over.
+    const taken = !!this.room?.friends.some(a => a.carSeat && Math.hypot(a.x - c.x, a.z - c.z) < 1.4);
+    const free = this.roomBeside(c), first: 1 | -1 = bus || u > c.spec.hw * 0.6 && !taken ? 1 : -1, ok = (side: 1 | -1) => { const q = Boarding.beside(c, side); return free(q.x, q.z); };
     // The doors of a bus are on one side only.
     return ok(first) ? first : c.spec.door?.leaves !== 2 && ok(-first as 1 | -1) ? -first as 1 | -1 : undefined;
   }
   private getIn(c: PlayerCar) {
-    const p = this.player, side = this.doorway(c); this.car = c; p.bikeSelected = p.cycling = false; p.vx = p.vz = 0; c.hit = hard => this.audio.bump(hard); if (this.lent) this.dropBike();
+    const p = this.player, side = this.doorway(c, p); this.car = c; p.bikeSelected = p.cycling = false; p.vx = p.vz = 0; c.hit = hard => this.audio.bump(hard); if (this.lent) this.dropBike();
     if (Boarding.quick || !side) { c.driving = true; c.seat(p); return; }
     this.boarding = new Boarding(p, c, side, false, (x, z) => this.terrain.ground(x, z), this.sounds);
   }
@@ -407,8 +411,8 @@ export class Valley {
   /** The two house cars come with the garage. Each is one the player can drive, and stays where it is left. */
   private stock() {
     if (!this.shops.home.has('car') || this.fleet.length > 1 || this.shops.guest) return;
-    HOUSE_PAINT.forEach((paint, i) => {
-      const c = new PlayerCar(this.net, this.terrain, this.scenery.solids, paint), at = this.save.fleet?.[i] ?? this.shops.home.bay(i);
+    HOUSE_CARS.forEach(({ paint, kind }, i) => {
+      const c = new PlayerCar(this.net, this.terrain, this.scenery.solids, paint, kind), at = this.save.fleet?.[i] ?? this.shops.home.bay(i);
       c.put(at.x, at.z, at.rot); this.fleet.push(c); this.stage.scene.add(c.mesh);
     });
   }
@@ -434,7 +438,7 @@ export class Valley {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
-      <div class="vl-modes"><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
+      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
       <div class="vl-pad" hidden><div class="vl-speed"><output><span></span></output></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
       <section class="vl-order" hidden aria-label="Order"><header><h2></h2><button type="button" aria-label="Close">✕</button></header><p>Everything is on the house.</p><div class="vl-goods"></div></section>
       <div class="vl-toast" role="status"></div>`;
@@ -446,12 +450,13 @@ export class Valley {
     this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake'));
     this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.toast = $('.vl-toast');
     this.snackButton = $('.vl-snack'); this.input.bindTapTarget(this.snackButton, () => this.enjoy()); this.orders = $('.vl-order'); $('.vl-order header button').onclick = () => { this.orders.hidden = true; };
+    this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
     this.input.bindTapTarget(this.bikeButton, () => this.toggleBike());
     this.input.bindTapTarget(this.carButton, () => this.useVehicle(true));
     $('.vl-guide button').onclick = () => { this.guide.clear(); this.banner.hidden = true; };
   }
   // ---- the shared city: help yourself ---------------------------------------------------------------
-  private snackButton!: HTMLButtonElement; private orders!: HTMLElement; private till: ReturnType<Shops['counter']>; private moved = 0;
+  private runButton!: HTMLButtonElement; private snackButton!: HTMLButtonElement; private orders!: HTMLElement; private till: ReturnType<Shops['counter']>; private moved = 0;
   /** What the shop has, to pick from. */
   private order() {
     const { till, orders } = this; if (!till) return; const box = orders.querySelector('.vl-goods')!;
@@ -784,6 +789,7 @@ export class Valley {
     set(this.carButton.querySelector('span')!, this.carried ? rest?.label ?? '' : up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.handy ? this.handyLabel! : this.room?.offer() ? 'Ride along' : this.rack ? 'Take bicycle' : this.handyLabel ?? 'Bring my car');
     const till = this.till = this.shops.counter(), item = p.stack.items[p.stack.count - 1];
     if (till) { set(this.carButton.querySelector('span')!, 'Order'); this.carButton.hidden = false; } else this.orders.hidden = true;
+    this.runButton.hidden = !!p.carSeat || p.cycling || p.bikeSelected || up || this.carried || !!this.boarding || !!this.waiting || this.seats.sitting;
     this.carButton.dataset.do = till ? 'order' : seat ? 'seat' : 'drive';
     this.carButton.classList.toggle('ready', !!till || seat || !!p.carSeat || !!this.handy || !!this.rack || !!this.room?.offer());
     this.snackButton.hidden = !this.shops.visiting || !item || !!p.carSeat || p.cycling; if (item) set(this.snackButton.querySelector('span')!, food.has(item.kind) ? 'Enjoy' : 'Put away');

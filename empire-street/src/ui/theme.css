@@ -204,7 +204,7 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
 }
 @media (prefers-reduced-motion: reduce) { .t-scene, .ride *, .r-bus { animation: none; } .r-lanterns i { transform: translateY(-24vh); } }
 
-.turn-hint { position: fixed; z-index: 45; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--night); color: var(--cream); font-size: 15px; font-weight: 700; box-shadow: 0 8px 26px #0006; pointer-events: auto; }
+.turn-hint { position: fixed; z-index: 45; left: 50%; bottom: calc(168px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--night); color: var(--cream); font-size: 15px; font-weight: 700; box-shadow: 0 8px 26px #0006; pointer-events: auto; }
 .turn-hint svg { width: 26px; height: 26px; fill: none; stroke: var(--lamp); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .turn-hint button { width: 40px; height: 40px; background: none; color: inherit; }
 
 /* Sheets and settings, in either world: the same cream paper, green for what is chosen. */

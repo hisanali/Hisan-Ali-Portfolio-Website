@@ -11,6 +11,7 @@ import { burgerHold, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { handBurgerScale, ITEM_HEIGHT, type ItemPool } from '../gfx/items';
 import type { Bubbles } from '../gfx/labels';
+import { styleFor, styleMesh } from '../gfx/car-styles';
 import { CAR_COLORS, carMesh, scooterMesh, truckMesh, vanMesh } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Input } from '../core/input';
@@ -466,8 +467,8 @@ export class ValleyRoom implements Room {
     const here = new Set(scene.cars.map(c => c.id));
     for (const [id, mesh] of this.wheels) if (!here.has(id)) { mesh.removeFromParent(); this.wheels.delete(id); }
     for (const c of scene.cars) if (!this.wheels.has(c.id)) {
-      const mesh = c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color);
-      mesh.add(vehicleLamps(c.pickup ? 'pickup' : c.kind, 0.025)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
+      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color);
+      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
       mesh.position.set(c.x, valley.terrain.ground(c.x, c.z), c.z); mesh.rotation.y = c.rot;
       valley.stage.scene.add(mesh); shops.mind(mesh); this.wheels.set(c.id, mesh);
     }

@@ -1,3 +1,4 @@
+import { styleFor, styleMesh } from '../gfx/car-styles';
 import { fitAirliner, planeMesh, PLANE_LIGHTS } from '../gfx/skyline-airliner';
 import { securityFootprints, SKYLINE, SKYLINE_DOCK } from '../config/airfield';
 import type { PlaneFrame } from '../gfx/airport-route';
@@ -2130,10 +2131,12 @@ export class Site {
       const van = !!s.def.vehicle;
       const pickup = s.def.vehicle === 'pickup' && order.reduce((units, line) => units + line.need, 0) <= 2;
       const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
-      const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : M.carMesh(color);
-      mesh.add(vehicleLamps(pickup ? 'pickup' : kind, 0.025));
+      // The city has every shape of car; Maple Street keeps the one it always had.
+      const style = kind === 'car' && !pickup && this.lot?.access ? styleFor(color) : undefined;
+      const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : style ? styleMesh(style, color) : M.carMesh(color);
+      mesh.add(vehicleLamps(pickup ? 'pickup' : style ?? kind, 0.025));
       if (!this.lot?.access) this.ctx.trackRoadVehicle(mesh);
-      mesh.userData.vehicle = { kind, color, pickup: pickup || undefined };
+      mesh.userData.vehicle = { kind, color, pickup: pickup || undefined, style };
       const car = new Car(s, mesh);
       if (pickup) car.loader = s.dockHand;
       const access = this.lot?.access;

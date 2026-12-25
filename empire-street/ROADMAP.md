@@ -508,3 +508,12 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - Car speed is chosen in the settings only; the driving screen keeps a small km/h reading
 - Reversing against a building opens a wider view of the car, and on a sideways phone the cookie notice sits
   at the top instead of over the driving stick
+
+## In by either door, and running by thumb (built, version 0.48)
+
+- Whoever stands at the passenger's side gets in there: door, seat, door shut, then across to the wheel, one leg
+  after the other. If the driver's side is blocked on the way out, it goes the other way about. Friends see it too
+- A Run button on touch screens, in the city and on Maple Street. Tap it to run, tap again to stroll; it also
+  swims faster, and steps aside at the wheel, on a bicycle and on a seat
+- Seven new shapes of car, on the road, in the car parks, on people's drives and at the shops: bubble car, estate,
+  sports car, 4×4, limousine, camper and beach buggy. Each has its own size, speed, doors and lamps

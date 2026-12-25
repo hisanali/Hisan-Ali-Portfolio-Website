@@ -128,7 +128,9 @@ room code round. The host's shops, money and home belong to the whole room, and 
 you play alone stays as it was. A code leads to the city it was made in, so a Maple Street code still opens Maple Street.
 Friends see each other walk, cycle, drive, sit down and climb the stairs; stand beside a friend's parked car to ride along.
 
-Anything on wheels can be driven. Stand beside it and press **Drive**, or **Flag down** if it is moving. Pull back to brake, and keep pulling to reverse. The top speed (Slow, Medium or Fast) is in the settings, on the start screen and in the game; the − and = keys change it too. Press **Get out** to leave it where it is.
+Anything on wheels can be driven. Stand beside it and press **Drive**, or **Flag down** if it is moving. Pull back to brake, and keep pulling to reverse. The top speed (Slow, Medium or Fast) is in the settings, on the start screen and in the game; the − and = keys change it too. Get in from either side: from the passenger's side you sit down there, shut the door and move across to the wheel.
+
+The cars come in different shapes, and each drives its own way: a nippy bubble car, a timber-panelled estate, a fast sports car, a 4×4, a stately limousine, a camper with a surfboard on the roof, the plain saloon, and beach buggies on people's drives. The garage at home has a sports car and a 4×4 (`src/gfx/car-styles.ts`). Press **Get out** to leave it where it is.
 Each player has their own traffic and passers-by. For local rooms run `npm run dev:rooms` beside `npm run dev`.
 
 ## Controls
@@ -141,8 +143,9 @@ sharp as the screen allows, softened by itself when the game slows down), Low (n
 softer picture and fewer passers-by, for older phones and a longer battery) or High (the
 sharpest picture and finest shadows, never softened). All three choices are saved.
 
-- **Touch:** press anywhere and drag; a floating joystick appears under your thumb.
-- **Desktop:** WASD or arrow keys (click-and-drag also works).
+- **Touch:** press anywhere and drag; a floating joystick appears under your thumb. Tap **Run** to go faster, and
+  again to stroll.
+- **Desktop:** WASD or arrow keys and Shift to run (click-and-drag also works).
 - Everything else is automatic: stand in a zone to pick up, drop off, serve, collect or pay.
 - Every business you own has a **waste bin** just inside the door. Walk past it with your hands
   full and everything you carry goes in, so you never have to wait for a counter to free up

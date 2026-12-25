@@ -426,7 +426,7 @@ export class Stage {
     this.yaw += first ? turn : THREE.MathUtils.clamp(turn*(1-Math.exp(-dt*(driving?7:bike?4:5))), -turnLimit, turnLimit);
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
-    const large = driving && p.seatForward > 0;
+    const large = driving && p.seatForward > 0.4;
     const range = (large ? 10 : driving ? 7.6 : 5.55) * (1 + framing*(driving?.22:.32));
     let clear = range;
     // Sweep the boom against expanded wall bounds, sliding up in tight spaces.
