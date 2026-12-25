@@ -667,7 +667,7 @@ export class Valley {
     this.shops.home.live(dt, this.time, oldX, oldZ, this.shops.guest);
     const here = this.spot;
     const { life } = this, afoot = !p.carSeat && !this.carried && !holiday.away;
-    life.driven = p.carSeat && !this.carried ? { x: car.x, z: car.z, rot: car.rot, v: car.speed, length: car.box.hd } : undefined;
+    life.driven = p.carSeat && !this.carried ? { x: car.x, z: car.z, rot: car.rot, v: car.speed, length: car.box.hd, wide: car.box.hw } : undefined;
     this.me.x = p.x; this.me.z = p.z;
     life.update(dt, this.save.clock * 24, this.wet, here.x, here.z, afoot ? this.me : undefined, !holiday.away);
     this.people.length = 0; if (afoot) this.people.push({ x: p.x, z: p.z, r: 0.42 });
