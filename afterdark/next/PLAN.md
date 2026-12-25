@@ -43,7 +43,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Mosque, hotel, town gate | yes, outside only | done | shells, no interiors |
 | Hero | yes | part | shoulder fold in the robe |
 | Pedestrians | yes | part | now jog, sit on the beach, keep shops and work; eighteen faces, eight outfits, two kinds of headwear and differing build, skin and cloth, mixed so a double close by is rare (8 of 459 pairs within 12 m in the test); the scarf and sleeves can still crease oddly |
-| SUV and cockpit | yes | part | badges and plates now sit on the body. The two door mirrors and the centre mirror now show the street behind. Still wrong: bolts overlap the plate border, small glitch at one thumb |
+| SUV and cockpit | yes | part | badges and plates now sit on the body. The two door mirrors and the centre mirror now show the street behind. Still wrong: small glitch at one thumb |
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
 | Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; the steering wheel turns with the front wheels. Their door mirrors show sky, houses and road, drawn rather than the real street behind |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
@@ -54,8 +54,8 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | The Marina | yes | done | none noted |
 | Downtown | yes | part | lobbies now show lifts, art, seats and plants, still a painted illusion with nobody inside |
 | Airport | yes | part | terminal ends now have cladding, windows and doors, and the building no longer turns into its far-away stand-in while you stand beside it. Still wrong: the hall behind the glass is an illusion; runway edge jagged from high up |
-| Mountain Road and lookout | yes | part | ground now has gravel and worn boulders; slopes now have ledges, layers, cracks and gullies, for the eye only. Still wrong: gravel slopes beside the road are plain |
-| Sultan Road | yes | part | open ground beside it is sparse |
+| Mountain Road and lookout | yes | part | ground now has gravel and worn boulders; slopes now have ledges, layers, cracks and gullies, for the eye only. the road edge is now uneven graded gravel, with rockfalls, thorn and dry grass in clumps. Still wrong: the steepest slopes stay smooth from close up, slight shimmer on far cliffs |
+| Sultan Road | yes | part | open ground is now stony pan, sand and wheel ruts, with plants, stones and litter in clumps. Still wrong: the kerb itself is ruler-straight and clean in long stretches |
 
 Rows moved from "done" back to "part" were marked too generously before.
 
@@ -171,6 +171,17 @@ No map change. Fixed in what already exists:
 - Cliffs: small stones and the edges of dark streaks fade by their size on screen. Rock that visibly flickers fell by 57 to 73% in five views. Far pebbles are fainter as a result.
 
 Still to do: traffic mirrors show a drawn street, not the cars behind; the skyline and larger stones still flicker slightly; drivers' fingers lie on the rim and do not close round it; the row of dots noted in the seventh round is not checked on a real device.
+
+## Roadsides, tenth round (25 December 2026)
+
+No new land, roads or buildings. Only ground that was already there was dressed (`src/verge.js`, `src/surface.js`).
+
+- Sultan Road and the open sand: the yellow is gone. Pale sand and darker stony ground now meet in uneven patches, with pebbles close up and faint wheel ruts along the road. Sand lies over parts of the kerb. The strip beside the kerb, which was empty, has weeds, stones and a little litter.
+- Mountain Road: the hard ribbon beside the tarmac is now a gravel edge of varying width with a low broken ridge. Loose rock lies in falls that spread downhill, and thorn grows in groups.
+- Grass blades are thinner and bend. Stones have broken faces and no two are turned alike.
+- None of the new pieces blocks a car or a walker.
+- Cost in the software renderer, against the ninth round: about 10% more time per frame on open sand (about 20% at touch quality) and 12% more on Mountain Road. The waterfront street is within the measuring noise. Start-up is unchanged at about 4 seconds, and the program file is about 4.5 KB larger when compressed.
+- Cliff flicker is 4 to 9% higher than in the ninth round.
 
 ## Actual drives (24 December 2026)
 
