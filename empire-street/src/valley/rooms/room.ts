@@ -98,7 +98,7 @@ export class Room {
       for (const h of hs) this.on(side, (h.a + h.b) / 2, () => {
         const w = h.b - h.a; b.box(w + 0.26, 0.12, 0.07, st.beam, 0, h.hi, 0.03);
         for (const s of [-1, 1]) b.box(0.11, h.hi - h.lo, 0.06, st.wood, s * (w / 2 + 0.05), h.lo, 0.02);
-        if (h.kind === 'window') { b.box(w + 0.3, 0.06, 0.24, st.wood, 0, h.lo - 0.06, 0.06); b.push(0.45, h.lo, 0.08, 0, 0.42); pot(b, 0xb9694a, this.r); b.pop(); }
+        if (h.kind === 'window') { b.box(w + 0.3, 0.067, 0.24, st.wood, 0, h.lo - 0.06, 0.06); b.push(0.45, h.lo, 0.08, 0, 0.42); pot(b, 0xb9694a, this.r); b.pop(); }
       });
       const spots = [-D + 0.09, ...this.betweens(side)];
       for (const z of spots) this.on(side, z, post);
@@ -247,7 +247,7 @@ export class Room {
   /** Doorway, mat, and what stands on the pavement outside. */
   protected entrance(clearFront: boolean) {
     const { b, st, W, def, obstacles } = this, [d0, d1] = this.door, mid = (d0 + d1) / 2;
-    for (const [a, c] of ranges([0, W], [[d0 - 0.24, d1 + 0.24], ...(def.shell.frontWindows ?? [])])) if (c - a > 0.1) { b.box(c - a, 0.66, 0.05, st.panelColor, (a + c) / 2, 0.01, -0.315); b.box(c - a, 0.05, 0.16, st.wood, (a + c) / 2, 0.67, -0.34); }
+    for (const [a, c] of ranges([0, W], [[d0 - 0.24, d1 + 0.24], ...(def.shell.frontWindows ?? [])])) if (c - a > 0.1) { b.box(c - a, 0.66, 0.05, st.panelColor, (a + c) / 2, 0.01, -0.315); b.box(c - a, 0.062, 0.16, st.wood, (a + c) / 2, 0.67, -0.34); }
     b.box(d1 - d0 - 0.1, 0.022, 0.86, 0x8b6b46, mid, 0.002, -0.95, { r: 0.01 }); b.box(d1 - d0 - 0.34, 0.006, 0.62, st.paint, mid, 0.026, -0.95);
     if (!clearFront) return;
     // Flower boxes on either side of the door.

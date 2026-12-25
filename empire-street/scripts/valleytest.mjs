@@ -520,6 +520,7 @@ try {
     check(!bad.length, `up to the first floor and the roof and down again in all ${ids.length} shops ${bad}`);
     check(sat > 5 / share[2], `people can sit down upstairs (${sat} shops)`);
     // Opened up from overhead, nothing flat and wide may be left hanging over the rooms.
+    if (+share[1] === 1) {
     const over = await open('&own=all&view=over&quiet');
     const lids = await over.evaluate(() => {
       const v = __valley, V = v.stage.camera.position.constructor, P = [new V, new V, new V], out = []; v.stop();
@@ -545,6 +546,7 @@ try {
     });
     check(!lids.out.length && lids.of > 18, `every shop opens up to the overhead view (${lids.of} shops) ${lids.out}`);
     await over.close();
+    }
     await page.close();
   }
 

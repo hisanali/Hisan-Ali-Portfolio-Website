@@ -17,7 +17,7 @@ const serve = (lost, times) => new Promise(ready => {
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
 const check = (ok, text) => { console.log(ok ? 'ok  ' : 'FAIL', text); if (!ok) bad++; };
-for (const [name, lost, times, opens, wait = 0] of [['the streets, twice', /groundwork-/, 2, true], ['a shared part, five times', /shop-windows-/, 5, true], ['the style sheet, twice', /room-.*\.css/, 2, true], ['the style sheet, while the title is up', /room-.*\.css/, 1, true, 5000], ['the style sheet, four times', /room-.*\.css/, 4, true, 2500], ['the streets, always', /groundwork-/, 1e9, false]]) {
+for (const [name, lost, times, opens, wait = 0] of [['the streets, twice', /groundwork-/, 2, true], ['a shared part, five times', /glassworks-/, 5, true], ['the style sheet, twice', /room-.*\.css/, 2, true], ['the style sheet, while the title is up', /room-.*\.css/, 1, true, 5000], ['the style sheet, four times', /room-.*\.css/, 4, true, 2500], ['the streets, always', /groundwork-/, 1e9, false]]) {
   const server = await serve(lost, times), page = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await page.goto(server.url); await page.waitForTimeout(wait); await page.getByText('Play alone').click();
   const how = await page.waitForFunction(() => window.__valley ? 'open' : document.querySelector('.boot-again') ? 'told' : '', null, { timeout: 90_000 }).then(h => h.jsonValue(), () => 'stuck');

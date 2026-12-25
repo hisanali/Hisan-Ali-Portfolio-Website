@@ -79,7 +79,7 @@ export class House {
       for (const h of holes[k]) this.on(b, k, (h.a + h.b) / 2, Y, () => {
         const w = h.b - h.a, tall = h.hi - h.lo; b.box(w + 0.24, 0.1, 0.06, st.beam, 0, h.hi, 0.03);
         for (const e of [-1, 1]) b.box(0.09, tall, 0.05, st.wood, e * (w / 2 + 0.045), h.lo, 0.024);
-        if (h.lo > 0.3) { b.box(w + 0.28, 0.05, 0.2, st.wood, 0, h.lo - 0.05, 0.08); if (w > 1.2 && !(k === 'east' && !up)) for (const e of [-1, 1]) { b.push(e * w * 0.36, h.lo, 0.1, 0, 0.34); pot(b, e > 0 ? CLAY : st.accent, r); b.pop(); } }
+        if (h.lo > 0.3) { b.box(w + 0.28, 0.057, 0.2, st.wood, 0, h.lo - 0.05, 0.08); if (w > 1.2 && !(k === 'east' && !up)) for (const e of [-1, 1]) { b.push(e * w * 0.36, h.lo, 0.1, 0, 0.34); pot(b, e > 0 ? CLAY : st.accent, r); b.pop(); } }
         // Linen tied back on either side.
         if (w > 1.3 && h.lo > 0.3 && k !== 'back') { b.cyl(0.018, 0.018, w + 0.4, BRASS, 0, h.hi - (w + 0.4) / 2 + 0.06, 0.13, { rz: Math.PI / 2, seg: 7 }); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) b.cyl(0.05, 0.035, tall * 0.62, i % 2 ? shade(st.accent, 0.16) : shade(st.accent, 0.22), e * (w / 2 + 0.1 - i * 0.075), h.hi - tall * 0.62 + 0.05, 0.13, { seg: 6 }); }
       });

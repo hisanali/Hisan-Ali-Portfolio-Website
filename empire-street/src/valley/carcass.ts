@@ -147,7 +147,7 @@ export class Carcass {
       if (h.y0 > 0.5 && h.kind !== 'hatch') this.on('front', u => {
         // A panelled board under each window hides the plain wall of the room.
         const w = h.b - h.a, x = u((h.a + h.b) / 2), n = Math.max(1, Math.round(w / 1.1)), c = g.sill ?? shade(g.wall, -0.1);
-        b.box(w, 0.72, 0.1, c, x, 0, -0.09); b.box(w + 0.06, 0.1, 0.2, g.trim, x, 0.7, -0.02);
+        b.box(w - 0.012, 0.712, 0.1, c, x, 0, -0.09); b.box(w + 0.06, 0.1, 0.2, g.trim, x, 0.7, -0.02);
         for (let i = 0; i < n; i++) b.box(w / n - 0.2, 0.4, 0.03, shade(c, 0.12), x - w / 2 + (i + 0.5) * w / n, 0.16, -0.03);
       });
     }

@@ -8,6 +8,8 @@ import { SIGHT_CUT, sight } from './flock';
 
 /** What is left of a wall you are looking over. */
 const LOW = 0.95;
+/** Things are built to the centimetre. Cutting this much higher keeps a level face from lying exactly in the cut, where it would blink. */
+const OFF = '.0043';
 const FULL = 60;
 /** Metres further the lens must go before a wall comes back up. */
 const SLACK = 0.9;
@@ -97,7 +99,7 @@ export class Cutaway {
     vCutY = (uCutFrame * modelMatrix * vec4(transformed, 1.)).y;
   #endif`);
       shader.fragmentShader = 'varying float vCutY; uniform float uCutTop;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (vCutY > uCutTop${slack}) discard;`);
+      if (vCutY > uCutTop${slack} + ${OFF}) discard;`);
     };
     return this.shades[how] = mat;
   }
@@ -134,7 +136,7 @@ export class Cutaway {
       vec4 cutBy = mix(max(uCut, vec4(uCutBase + ${STANDING})), uCut, step(cutIn, vec4(.05)));
       cutBy = mix(vec4(1000.), cutBy, step(cutIn, vec4(${reach})));
       cutLine = min(cutLine, min(min(cutBy.x, cutBy.y), min(cutBy.z, cutBy.w)));`}
-      if (cutAt.y > cutLine) discard;
+      if (cutAt.y > cutLine + ${OFF}) discard;
       ${extra}
       ${sees ? '' : SIGHT_CUT.replace(/vSnowW/g, 'vCutW')}`);
   }
