@@ -31,7 +31,7 @@ export const parts = {
 const form = { cars: [body], lofts: [tail, skirt, blade], skins: [nose.solid, stern.solid, lip.solid, ...plates.map(([, P, a, b]) => slab(P, a, b))], ...parts, cg }, solid = solidOf(form);
 export const spec = {
   id: 'drift', name: 'drift car', knock: 3.2e5, G, ch: [125, [620, 2500, 2400]], hubs: [[12, [12, 12, 12]], [12, [12, 12, 12]]], wheel: 12, reach: [10.2, 9.8, 4.8, 3.2, 1.7],
-  arm: { lower: [[4.7, 0.76, 2.58], [4.7, 1.09, 0.7], 0.7], upper: [[4.7, 1.8, 2.48], [4.7, 2.1, 0.82], 0.4], toe: [[3.85, 1.04, 2.48], [3.85, 1.31, 0.7]], rack: -0.85, shock: [[4.0, 3.1, 1.17], 0.55, -0.7] }, bar: [0.08, 0.75],
+  arm: { lower: [[4.7, 0.76, 2.58], [4.7, 1.09, 0.7], 0.7], upper: [[4.7, 1.8, 2.48], [4.7, 2.1, 0.82], 0.4], toe: [[3.85, 1.04, 2.48], [3.85, 1.31, 0.7]], rack: -0.85, shock: [[4.14, 3.1, 1.17], 0.55, -0.56] }, bar: [0.08, 0.75],
   free: [2.45, 2.46], top: [2.74, 2.74], bump: 2.04, ks: [290000, 310000], cb: 3400, cr: 5200, roll: [70000, 60000],
   tuck: [0.72, 1.74, 0.6], servo: 9, gyro: [0.05, 1.1, 0.001], gears: { low: { top: 48, stall: 0.28e6, inertia: 100 }, high: { top: 124, stall: 0.3e6, inertia: 60 } }, hold: [0.14e6, 0.025e6, 1600], hand: 0.3e6, coast: 0.08, tail: 0.6, share: 0.12, shaft: [2.5e6, 0.45e6, 6000], lock: [0.1e6, 0.02e6, 2500],
   rows: [[-0.48, 1.31], [-0.22, 1.39], [0.22, 1.39], [0.48, 1.31]], tyre: [60000, 150, 50000, 46], grip: 0.86, slide: 0.6, side: [0.55, [[1.1, 10], [0.6, 6]]], drum: [1.23, 0.54],
@@ -67,7 +67,7 @@ export const look = {
   },
   // nearly slick: ribs with short cuts at the shoulders
   rim: 1.06,
-  wheel: (m, K) => K.wheel(m, { rim: 1.06, face: 0.55, wall: [1.115, 1.285, ['DESKRIDE', 'DESKRIDE', 1]], tread(block, R, W) { const n = 26, o = PI / n; for (let i = 0; i < n; i++) { const a = i / n * PI * 2; for (const s of [-1, 1]) { block(0.325, 0.07, 0.19, R + 0.03, s * 0.115, a, s * 0.08); block(0.315, 0.07, 0.17, R + 0.018, s * W * 0.68, a + o, s * 0.08, s * 0.14); } } },
+  wheel: (m, K) => K.wheel(m, { rim: 1.06, face: 0.55, wall: [1.11, 1.262, ['DESKRIDE', 'DESKRIDE', 1]], tread(block, R, W) { const n = 26, o = PI / n; for (let i = 0; i < n; i++) { const a = i / n * PI * 2; for (const s of [-1, 1]) { block(0.325, 0.07, 0.19, R + 0.03, s * 0.115, a, s * 0.08); block(0.315, 0.07, 0.17, R + 0.018, s * W * 0.68, a + o, s * 0.08, s * 0.14); } } },
     // five thin forged spokes, each forking twice on its way out to a deep rim
     spokes(b, m, r, z) { const { plate, ring } = K.L, P = (q, a) => [cos(a) * q, sin(a) * q], bar = (p, q, w, v, t = 0.11) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), x = -(q[1] - p[1]) / l, y = (q[0] - p[0]) / l; b.add(m.wheel, plate([[p[0] + x * w, p[1] + y * w], [q[0] + x * v, q[1] + y * v], [q[0] - x * v, q[1] - y * v], [p[0] - x * w, p[1] - y * w]], t, 0.025), 0, 0, z); };
       for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + PI / 10; for (const s of [-1, 1]) { bar(P(0.2, a + s * 0.25), P(r * 0.62, a + s * 0.17), 0.06, 0.048, 0.13); bar(P(r * 0.6, a + s * 0.17), P(r, a + s * 0.09), 0.046, 0.04); bar(P(r * 0.6, a + s * 0.17), P(r, a + s * 0.42), 0.046, 0.04); } }
@@ -95,7 +95,7 @@ export const look = {
     b.add(m.trim, rbox(5.3, 0.12, 5.1, 0.04), 0, 1.12, 0); b.add(m.trim, rbox(0.7, 0.55, 4.6, 0.18, 5), 1.5, 3.38, 0); b.add(m.gloss, rbox(0.1, 0.26, 0.9, 0.04), 1.15, 3.56, -1.05); b.add(m.trim, rbox(0.1, 2.5, 5.0, 0.03), -2.75, 2.45, 0); b.add(m.trim, rbox(1.6, 0.1, 4.4, 0.04), -3.5, 3.72, 0);
     b.pair(s => { const z = s * 1.12; K.seat(b, m, -0.75, 2.2, z, 0.96); b.add(m.gloss, tube([[-1.85, 1.2, s * 2.35], [-1.85, 3.9, s * 2.36], [-1.8, 4.98, s * 1.95]], 0.08, 8, 5)); b.add(m.gloss, rod([-1.8, 4.95, s * 1.95], [-3.6, 3.8, s * 1.8], 0.07)); }); K.driver(b, m, -0.6, 2.3, -1.12, 'suit', 'helmet', 0.96); b.add(m.gloss, rod([-1.8, 4.98, -1.95], [-1.8, 4.98, 1.95], 0.08));
     // ---- running gear on the spine: diffs and shock towers
-    for (const e of [1, -1]) { b.add(m.housing, cyl(0.52, 0.8, 24).rotateX(H), 4.7 * e, 1.42, 0); b.add(m.arm, K.L.plate([[-0.95, 2.4], [-0.45, 3.3], [0.45, 3.3], [0.95, 2.4]], 0.12, 0.03).rotateY(H), 3.66 * e, 0, 0); b.pair(s => b.add(m.dark, cyl(0.07, 0.62, 10).rotateX(H), 4.0 * e, 3.1, s * 0.98).add(m.arm, rbox(0.4, 0.28, 0.3, 0.05), 3.85 * e, 3.1, s * 0.68)); }
+    for (const e of [1, -1]) { b.add(m.housing, cyl(0.52, 0.8, 24).rotateX(H), 4.7 * e, 1.42, 0); b.add(m.arm, K.L.plate([[-0.95, 2.4], [-0.45, 3.3], [0.45, 3.3], [0.95, 2.4]], 0.12, 0.03).rotateY(H), 3.66 * e, 0, 0); b.pair(s => b.add(m.dark, cyl(0.07, 0.62, 10).rotateX(H), 4.14 * e, 3.1, s * 0.98).add(m.arm, rbox(0.56, 0.28, 0.3, 0.05), 3.94 * e, 3.1, s * 0.68)); }
     // ---- the name along the skirts, repeaters behind the front wheels, and the engine grille
     const S = loft(skirt.secs, skirt.r), sk = (x, y, z) => S.skin(x, y, z - skirt.z); for (const s of [-1, 1]) { K.sticker(sk, -2.0, 2.0, 1.03, 1.37, s, word('SIDEWAYS  BY  DESIGN', '800 #px ui-monospace,Menlo,Consolas,monospace', '#0c0e0e'), 1024); const z = body.wide(2.12, 2.72) * s; b.add(m.black, rbox(0.3, 0.19, 0.04, 0.015), 2.12, 2.72, z).add(m.amber, rbox(0.24, 0.13, 0.05, 0.02), 2.12, 2.72, z + s * 0.012); }
     K.onTop(body.top, -5.95, -5.3, -1.15, 1.15, slats);
@@ -110,6 +110,6 @@ const cyl2 = (K, r, h) => K.L.cyl(r, h, 24);
 function band(K, p) {
   const { e, yc, h, r, x0 } = p, O = x0 - 1, reach = (a, c) => { let u = 0, v = 9; for (let i = 0; i < 26; i++) { const m = (u + v) / 2; if (p.plan(O + cos(a) * m, Math.abs(sin(a) * m)) < c) u = m; else v = m; } return u; };
   let lo = 0, hi = H; for (let i = 0; i < 26; i++) { const a = (lo + hi) / 2; if (O + cos(a) * reach(a, 0) > x0) lo = a; else hi = a; } const row = [[-0.4, h], ...[90, 60, 30, 0].map(a => [r * cos(a * PI / 180) - r, h - r + r * sin(a * PI / 180)])], rows = [...row, ...row.map(([c, y]) => [c, -y]).reverse()];
-  return K.grid(K.L.PHONE ? 48 : 72, rows.length - 1, (u, v, i, j) => { const a = lo * (u * 2 - 1), [c, y] = rows[j], q = reach(a, c), x = O + cos(a) * q, z = sin(a) * q, k = 0.01, nx = p.plan(x + k, Math.abs(z)) - p.plan(x - k, Math.abs(z)), nz = p.plan(x, Math.abs(z + k)) - p.plan(x, Math.abs(z - k)), l = Math.hypot(nx, nz) || 1, t = c < -r ? 0 : (c + r) / r, s = Math.sign(y) * Math.sqrt(1 - t * t); return [x * e, yc + y, z, nx / l * t * e, s, nz / l * t]; });
+  return K.grid(K.L.PHONE ? 48 : 72, rows.length - 1, (u, v, i, j) => { const a = lo * (u * 2 - 1), [c, y] = rows[j], q = reach(a, c), x = Math.max(x0, O + cos(a) * q), z = sin(a) * q, k = 0.01, nx = p.plan(x + k, Math.abs(z)) - p.plan(x - k, Math.abs(z)), nz = p.plan(x, Math.abs(z + k)) - p.plan(x, Math.abs(z - k)), l = Math.hypot(nx, nz) || 1, t = c < -r ? 0 : (c + r) / r, s = Math.sign(y) * Math.sqrt(1 - t * t); return [x * e, yc + y, z, nx / l * t * e, s, nz / l * t]; });
 }
 export { rig } from './rig.js';
