@@ -30,7 +30,7 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
 
-## Version 0.45: a new way in (on the branch, not published)
+## Version 0.45: a new way in
 
 - **Start screen:** `src/ui/title.ts`, `src/ui/theme.css`, `public/title/`. A bare address now opens it; Maple Street has moved to `?world=street`, with its save untouched.
 - **Explore together:** `src/online/meet.ts`, `src/valley/city-room.ts`, `cloudflare/empire-city.mjs`. The room server only gained messages; rooms made before it work as they did.
