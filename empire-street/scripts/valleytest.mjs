@@ -19,7 +19,7 @@ const open = async (query = '', look) => {
   const page = await newPage(look);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' || /NaN/.test(m.text())) errors.push(m.text()); });
-  await page.goto(new URL('?world=valley&fresh&day' + query, url).href, { timeout: 120000 });
+  await page.goto(new URL('?world=valley&fresh&day&quickdoors' + query, url).href, { timeout: 120000 });
   await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
   // The tests step the game themselves, so the drawn loop only idles.
   await page.evaluate(() => { const v = __valley; v.stop(); v.input.update = () => {}; v.persist = () => {}; });
@@ -1144,7 +1144,7 @@ try {
     // The car and the bicycle have controls of their own. The overhead view never turns by itself; the one behind follows, and a drag looks round.
     const wheel = await page.evaluate(() => {
       const v = __valley, p = v.player, out = {}, old = v.input.update; v.guide.clear(); delete v.input.update;
-      const shown = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, bits = () => [shown('.vl-pad'), shown('.vl-brake'), document.querySelector('.vl-horn').innerText.trim(), shown('.reverse-drive')].join();
+      const shown = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, bits = () => [shown('.vl-pad'), shown('.vl-brake'), document.querySelector('.vl-horn').innerText.trim(), shown('.vl-speed')].join();
       const draw = n => { for (let i = 0; i < n; i++) v.draw(1 / 30, 33); }; sim(0.2); draw(8); out.foot = bits();
       const e = v.net.edge('corniche-m'), f = v.net.frame(e, 8, e.spec.lane); put(f.x, f.z); v.car.put(f.x, f.z, Math.atan2(f.tx, f.tz)); v.car.seat(p); v.car.driving = true;
       const key = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
@@ -1158,7 +1158,7 @@ try {
       v.useVehicle(); sim(0.5); put(87, 47); p.bikeSelected = true; sim(0.4); draw(8); out.bike = bits(); out.bell = v.horn(); p.bikeSelected = false; sim(0.3); out.quiet = v.horn(); v.input.update = old; return out;
     });
     check(wheel.foot === 'false,false,,false' || /^false,false/.test(wheel.foot) && wheel.foot.endsWith('false'), `on foot there are no driving buttons (${wheel.foot})`);
-    check(wheel.car === 'true,true,Horn,true' && wheel.fast > 5 && /km\/h/.test(wheel.read) && wheel.horn && wheel.bike === 'true,true,Bell,true' && wheel.bell && !wheel.quiet, `the car has a brake, reverse, horn and speed (${wheel.read}), the bicycle a brake, reverse and bell ${wheel.car} ${wheel.bike} ${wheel.fast.toFixed(1)}`);
+    check(wheel.car === 'true,true,Horn,true' && wheel.fast > 5 && /km\/h/.test(wheel.read) && wheel.horn && wheel.bike === 'true,true,Bell,true' && wheel.bell && !wheel.quiet, `the car has a brake, horn and speed control (${wheel.read}), the bicycle a brake, bell and speed control ${wheel.car} ${wheel.bike} ${wheel.fast.toFixed(1)}`);
     check(wheel.stop[0] < 2.5 && wheel.stop[1] < 9 && wheel.held, `holding Brake stops the car in ${wheel.stop[1]} m and ${wheel.stop[0]} s, and holds it with the throttle down`);
     check(wheel.over < 0.001 && wheel.behind > 0.6 && wheel.look > 0.3, `the overhead view keeps its bearing round a corner, the one behind follows (${wheel.over.toFixed(4)}, ${wheel.behind.toFixed(2)}) and a drag turns it (${wheel.look.toFixed(2)})`);
     await page.close();
@@ -1171,12 +1171,12 @@ try {
       const page = await open('&own=bakery,gym&friends&quiet&at=87,47,3.1', look); await page.evaluate(steer);
       const r = await page.evaluate(async () => {
         const v = __valley, out = { hit: [], small: [], out: [] }, W = innerWidth, H = innerHeight;
-        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.vl-corner', '.vl-stick', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed', '.reverse-drive', '.money'];
+        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.vl-corner', '.vl-stick', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed', '.money'];
         const boxes = state => {
           const all = [...parts.flatMap(s => [...document.querySelectorAll(s)].map(e => [s, e])), ...v.friends.list.filter(f => f.tag.classList.contains('off')).map(f => [f.name, f.tag])].filter(([, e]) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(([s, e]) => [s, e.getBoundingClientRect()]);
           for (const [s, a] of all) if (a.left < -1 || a.top < -1 || a.right > W + 1 || a.bottom > H + 1) out.out.push(`${state}: ${s}`);
           for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const [s, a] = all[i], [t, b] = all[j], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 2 && h > 2) out.hit.push(`${state}: ${s} on ${t} (${w.toFixed(0)} by ${h.toFixed(0)})`); }
-          for (const s of ['.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.reverse-drive', '.vl-corner button', '.vl-guide button']) for (const e of document.querySelectorAll(s)) { const q = e.getBoundingClientRect(); if (q.width && Math.min(q.width, q.height) < 36) out.small.push(`${state}: ${s} ${q.width.toFixed(0)}x${q.height.toFixed(0)}`); }
+          for (const s of ['.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-corner button', '.vl-guide button']) for (const e of document.querySelectorAll(s)) { const q = e.getBoundingClientRect(); if (q.width && Math.min(q.width, q.height) < 36) out.small.push(`${state}: ${s} ${q.width.toFixed(0)}x${q.height.toFixed(0)}`); }
           return all.length;
         };
         const look = async () => { sim(0.2); for (let i = 0; i < 3; i++) v.draw(1 / 30, 33); await new Promise(q => setTimeout(q, 60)); };
@@ -1201,11 +1201,11 @@ try {
     await page.goto(new URL('?world=street', url).href, { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
     const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
     check(!(await page.evaluate(() => !!window.__valley)), 'Maple Street still opens, at its own address');
-    await page.goto(new URL('?world=valley&quiet&at=-108,36', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    await page.goto(new URL('?world=valley&quiet&quickdoors&at=-108,36', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const map = await page.evaluate(() => { const v = __valley, key = key => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return v.map.open; }; return [key('m'), key('m'), key('m'), key('Escape'), v.input.enabled].join(); });
     check(map === 'true,false,true,false,true', `M opens and closes the city map, and so does Escape ${map}`);
     const at = await page.evaluate(() => { const v = __valley; v.stop(); v.player.bikeSelected = true; v.guide.to(8, 108, 'Quay Corner'); v.persist(); return [v.player.x, v.player.z]; });
-    await page.goto(new URL('?world=valley&quiet', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    await page.goto(new URL('?world=valley&quiet&quickdoors', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
     check(Math.hypot(back.x - at[0], back.z - at[1]) < 0.5 && back.bike && back.goal === 'Quay Corner', `place, bicycle and destination come back ${JSON.stringify(back)}`);
     // The city keeps its own two entries, and both games share the device's choices of view and sound. Everything the original game had stored must be exactly as it was.
@@ -1233,7 +1233,7 @@ try {
     check(!r.count, `${r.n} places all over the map are safe to come back to, ${r.moved} of them moved to the nearest clear ground ${JSON.stringify(r.bad)}`);
     await page.close();
     // The real thing: notes with a bad place, or no sense at all, in a browser that opens the city.
-    const p2 = await newPage(); p2.on('pageerror', e => errors.push(e.message)); const u = new URL('?world=valley&quiet', url).href;
+    const p2 = await newPage(); p2.on('pageerror', e => errors.push(e.message)); const u = new URL('?world=valley&quiet&quickdoors', url).href;
     await p2.goto(u, { timeout: 120000 }); await p2.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const load = async (note, reach) => {
       await p2.evaluate(note => { const v = __valley; v.stop(); v.persist = () => {}; v.shops.persist = () => {}; const old = JSON.parse(localStorage.getItem('empire-valley-test') ?? '{}'); localStorage.setItem('empire-valley-test', typeof note === 'string' ? note : JSON.stringify({ ...old, v: 1, ...note })); }, note);

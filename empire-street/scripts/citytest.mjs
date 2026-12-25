@@ -12,7 +12,7 @@ const browser = await launch(), other = only.length && !only.some(o => o === 'pe
 let failed = 0; const errors = [];
 const check = (ok, text, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}${!ok && more !== '' ? ' — ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); };
 const until = async (page, fn, arg, ms = 12_000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
-async function person(name, { size = [844, 390], touch = true, query = '?world=valley&meet', look = 9, saves = {}, before } = {}) {
+async function person(name, { size = [844, 390], touch = true, query = '?world=valley&meet&quickdoors', look = 9, saves = {}, before } = {}) {
   const context = await (turn++ % 2 ? other : browser).newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: touch, isMobile: touch });
   await context.addInitScript(saves => { for (const [k, v] of Object.entries(saves)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); sessionStorage.setItem('es-turned', '1'); if (!localStorage.getItem('empire-street-prefs')) localStorage.setItem('empire-street-prefs', '{"wide":false}'); }, saves);
   const page = await context.newPage(); page.on('pageerror', e => errors.push(`${name}: ${e.message}`)); page.setDefaultTimeout(25_000);
@@ -27,7 +27,7 @@ const still = page => page.evaluate(() => { const { stage } = window.__valley; s
 const shot = async (page, name) => { await page.evaluate(() => { const { stage } = window.__valley; stage.paint(16, 0.016); stage.paint(16, 0.016); }); await page.screenshot({ path: `${out}/${name}.png` }); };
 /** Anything of the game's own that covers something else, leaves the screen or is too small to press. */
 const crowding = page => page.evaluate(() => {
-  const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.reverse-drive', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
+  const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
   const bad = [];
   for (const { q, e, r } of list) {
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(`${q} leaves the screen`);
@@ -116,8 +116,8 @@ const parts = {
   },
   /** A city of one's own, with typing. */
   async private() {
-    const a = await person('Leila', { query: '?world=valley&online&explore', size: [390, 844] }), code = await a.evaluate(() => window.__valley.room.code); check(/^[A-HJ-NP-Z2-9]{6}$/.test(code), 'a private city has a code', code);
-    const b = await person('Sam', { query: '?world=valley&room=' + code, touch: false, size: [1280, 720] }); check(await b.evaluate(() => window.__valley.room.city && document.querySelector('.hud').classList.contains('visiting')), 'the code opens the same kind of city');
+    const a = await person('Leila', { query: '?world=valley&online&explore&quickdoors', size: [390, 844] }), code = await a.evaluate(() => window.__valley.room.code); check(/^[A-HJ-NP-Z2-9]{6}$/.test(code), 'a private city has a code', code);
+    const b = await person('Sam', { query: '?world=valley&quickdoors&room=' + code, touch: false, size: [1280, 720] }); check(await b.evaluate(() => window.__valley.room.city && document.querySelector('.hud').classList.contains('visiting')), 'the code opens the same kind of city');
     await b.keyboard.press('t'); const input = b.locator('.chat input'); await input.waitFor(); await input.fill('Meet me at the beach <b>now</b>'); await input.press('Enter'); await b.waitForTimeout(300); await shot(b, `typed`);
     check(await until(a, () => document.querySelector('.chat-feed').textContent.includes('Meet me at the beach <b>now</b>')), 'typed words arrive as they were written'); await shot(a, `typed-phone`);
     check(!(await crowding(a)).bad.length, 'the upright screen is clear', (await crowding(a)).bad);

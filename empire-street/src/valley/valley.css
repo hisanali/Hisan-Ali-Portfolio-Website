@@ -159,6 +159,10 @@ body:has(.sheet.on, .side.open) .chat-feed { visibility: hidden; }
   .vl .online-roster { display: none; } .hud.in-valley .toasts .toast:not(:last-child) { display: none; }
   .in-valley .toast, .vl-toast { font-size: 13.5px; padding: 7px 13px 5px; }
 }
+@media (max-width: 800px) and (max-height: 500px) {
+  /* A small phone on its side: the goal keeps to the right of the place's name. */
+  .vl-guide, .hud.in-valley > .goal { left: auto; right: calc(var(--edge) + 60px + var(--safe-r)); transform: none; max-width: calc(100vw - 2 * var(--edge) - var(--lead) - 252px - var(--safe-l) - var(--safe-r)); }
+}
 @media (max-width: 760px) and (min-height: 501px) {
   /* Held upright, the corner runs down the side and the directions go under the small map. */
   .vl-corner, .vl-corner .room-row { flex-direction: column; align-items: flex-end; } .vl-corner { flex-direction: column-reverse; } .vl .online-room { align-items: flex-end; } .vl-corner .room-row { gap: 8px; }

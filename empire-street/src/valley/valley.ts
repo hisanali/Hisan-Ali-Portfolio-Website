@@ -527,7 +527,7 @@ export class Valley {
   private get gearKey() { return this.player.carSeat ? 'vehicleSpeed' as const : 'bikeSpeed' as const; }
   gear(by: number) {
     const s = this.shops.save.settings, k = this.gearKey, i = PACES.indexOf(s[k] as 60), to = PACES[THREE.MathUtils.clamp((i < 0 ? 2 : i) + by, 0, 2)];
-    if (to !== s[k]) { this.shops.setTravelSpeed(k, to); this.audio.tap(); }
+    if (to !== s[k]) { this.shops.setTravelSpeed(k, to); this.audio.tap(); this.slower.disabled = to <= 60; this.faster.disabled = to >= 100; }
     if (this.player.carSeat) this.say(`Top speed ${Math.round(this.car.spec.top * paceOf(to) * 3.6)} km/h`);
   }
   /** When the horn last went, for the tests. */

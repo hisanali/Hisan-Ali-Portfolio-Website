@@ -27,7 +27,7 @@ export interface Resident {
   id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look;
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
-  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; d: number;
+  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; d: number;
 }
 
 const random = (seed: number) => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -244,25 +244,30 @@ export class Life {
   // ---- close by ------------------------------------------------------------------------------------
   /** The player's car is coming straight at them, on the pavement or across a square: skip out of its way. */
   private dodge(r: Resident, dt: number) {
-    const c = this.driven!, way = Math.sign(c.v), speed = Math.abs(c.v); r.hop = Math.max(0, r.hop - dt * 3.2);
+    const c = this.driven!, way = Math.sign(c.v), speed = Math.abs(c.v); r.hop = Math.max(0, r.hop - dt * 3.2); if (!r.hop && Math.abs(c.v) < 1) r.flee = 0;
     if (speed < 1 || r.at?.kind === 'seat') return false;
     const sx = Math.sin(c.rot) * way, sz = Math.cos(c.rot) * way, dx = r.x - c.x, dz = r.z - c.z, ahead = dx * sx + dz * sz, side = dx * sz - dz * sx, room = c.wide + 0.7;
-    if (Math.abs(side) > room || ahead < -c.length - 0.3 || ahead - c.length > 1.5 + speed * 1.1) return false;
-    // To whichever side is nearer, unless there is a wall there.
-    const pace = 5.2 * dt, first = Math.sign(side) || 1;
-    for (const k of [first, -first]) {
-      const x = r.x + sz * k * pace, z = r.z - sx * k * pace; if (!this.walks.open(x, z, 0.2)) continue;
-      if (r.hop <= 0) r.hop = 1;
-      r.rot = turnTo(r.rot, Math.atan2(sz * k, -sx * k), Math.min(1, dt * 12)); r.phase += dt * 9; r.v = 0; r.x = x; r.z = z; return true;
+    if (Math.abs(side) > room || ahead < -c.length - 0.3 || ahead - c.length > 1.5 + speed * 1.1) { if (!r.hop) r.flee = 0; return false; }
+    // To whichever side is nearer, unless there is a wall there; hemmed in, on ahead of it.
+    const pace = 5.2 * dt, slim = this.walks.open(r.x, r.z, 0.2) ? 0.2 : 0.03, first = r.flee ? r.flee : Math.sign(side) || 1;
+    for (const [k, on] of [[first, 0], [-first, 0], [first, 1], [-first, 1], [0, 1.6]]) {
+      const x = r.x + (sz * k + sx * on) * pace, z = r.z + (sz * on - sx * k) * pace; if (!this.walks.open(x, z, slim)) continue;
+      if (r.hop <= 0) r.hop = 1; if (k) r.flee = k;
+      r.rot = turnTo(r.rot, Math.atan2(sz * k + sx * on, sz * on - sx * k), Math.min(1, dt * 12)); r.phase += dt * 9; r.v = 0; r.x = x; r.z = z; return true;
     }
     return false;
+  }
+  /** Where the player's car is standing, or a step from it. */
+  private underCar(p: { x: number; z: number }) {
+    const c = this.driven; if (!c) return false;
+    const s = Math.sin(c.rot), k = Math.cos(c.rot), dx = p.x - c.x, dz = p.z - c.z; return Math.abs(dx * k - dz * s) < c.wide + 0.4 && Math.abs(dx * s + dz * k) < c.length + 0.4;
   }
   private stay(r: Resident, dt: number, x: number, z: number) {
     const s = r.at!; r.v = 0; r.phase += dt;
     if (s.kind === 'seat') r.sit = Math.min(1, r.sit + dt * 1.6);
     r.rot = turnTo(r.rot, s.ry, Math.min(1, dt * 5));
     // Back to where they were, once a car that made them jump has gone by.
-    if (s.kind !== 'seat') { const p = s.line[s.line.length - 1], ox = p.x - r.x, oz = p.z - r.z, off = Math.hypot(ox, oz); if (off > 0.02) { const k = Math.min(1, 1.1 * dt / off); r.x += ox * k; r.z += oz * k; r.v = off > 0.1 ? 1.1 : 0; r.phase += dt * 4; if (off > 0.1) r.rot = Math.atan2(ox, oz); } }
+    if (s.kind !== 'seat') { const p = s.line[s.line.length - 1], ox = p.x - r.x, oz = p.z - r.z, off = Math.hypot(ox, oz); if (off > 0.02 && !this.underCar(p) && !this.underCar({ x: r.x + ox / off * 0.15, z: r.z + oz / off * 0.15 })) { const k = Math.min(1, 1.1 * dt / off); r.x += ox * k; r.z += oz * k; r.v = off > 0.1 ? 1.1 : 0; r.phase += dt * 4; if (off > 0.1) r.rot = Math.atan2(ox, oz); } }
     this.greet(r, x, z, dt);
   }
   /** A wave to somebody they pass, which is not something everybody does. */
