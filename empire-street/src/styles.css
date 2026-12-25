@@ -714,3 +714,5 @@ button.motor-sales.marina-return:not([hidden]) {
 /* Running by touch on Maple Street; with a keyboard it is Shift. */
 .run-btn { display: none; } @media (pointer: coarse) { .run-btn:not([hidden]) { display: block; position: absolute; z-index: 4; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid #fdf3dc88; background: #121838cc; color: #fdf3dc; font: inherit; font-size: 13px; font-weight: 800; touch-action: none; } }
 .run-btn[aria-pressed='true'] { background: #f4b942; color: #121838; }
+/* An open panel has the whole corner to itself. */
+#game:has(.sheet.on) .run-btn { visibility: hidden; }

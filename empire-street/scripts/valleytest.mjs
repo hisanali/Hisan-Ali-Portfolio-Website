@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !PARTS.includes(a));
+const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -13,7 +13,9 @@ const browsers = new Set(), newPage = async (look = {}) => {
   const page = await b.newPage({ viewport: { width: 480, height: 300 }, ...look }); page.on('close', () => { browsers.delete(b); b.close(); }); return page;
 };
 const problems = [], errors = [];
-const want = n => !only.length || only.includes(n);
+/** `floors 2of3` walks a third of the shops, so that three runs can share them out. */
+const share = /^(\d)of(\d)$/.exec(only.find(o => /^\dof\d$/.test(o)) ?? '1of1'), parts = only.filter(o => !/^\dof\d$/.test(o));
+const want = n => !parts.length || parts.includes(n);
 const check = (ok, text) => { console.log(`${ok ? '  ok  ' : ' FAIL '} ${text}`); if (!ok) problems.push(text); };
 const open = async (query = '', look) => {
   const page = await newPage(look);
@@ -496,7 +498,7 @@ try {
   if (want('floors')) {
     console.log('Upper floors');
     const page = await open('&own=all&floors=2'); await page.evaluate(steer);
-    const ids = await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id)), bad = []; let sat = 0;
+    const ids = (await page.evaluate(() => __valley.shops.lots.all.map(l => l.def.id))).filter((_, i) => i % share[2] === share[1] - 1), bad = []; let sat = 0;
     for (const id of ids) {
       const r = await page.evaluate(id => {
         const v = __valley, s = v.shops.site(id), lot = s.lot, d = s.def.shell.door, w = lot.place.toWorld({ x: s.def.lotX + (d[0] + d[1]) / 2, z: 2 });
@@ -505,7 +507,7 @@ try {
         const b = [...f.buildings.values()][0], x0 = b.x(0), x1 = b.x(1), mid = x0 - 1.45, back = -b.landing - 0.6, out = {}; // both flights climb the same side wall; the way between them runs along the rail
         const q = lot.place.toWorld({ x: x0, z: -1.6 }); put(q.x, q.z); sim(0.2);
         out.one = walk(lot, x0, back); walk(lot, mid, back); const sits = () => !!v.shops.above?.diningSeat();
-        for (const c of b.seats[1]) { if (out.seat) break; walk(lot, b.center, back, 5); walk(lot, b.center, c.out[1], 5); if (sits()) { out.seat = true; break; } walk(lot, c.out[0], c.out[1], 3); out.seat = sits(); }
+        for (const c of [...b.seats[1]].sort((p, q) => Math.abs(p.x - b.center) - Math.abs(q.x - b.center)).slice(0, 4)) { if (out.seat) break; walk(lot, b.center, back, 5); walk(lot, b.center, c.out[1], 5); if (sits()) { out.seat = true; break; } walk(lot, c.out[0], c.out[1], 3); out.seat = sits(); }
         if (out.seat) { v.useVehicle(); out.sat = !!v.player.sitting; sim(1); v.useVehicle(); out.stood = !v.player.sitting; }
         if (out.seat) walk(lot, b.center, -1.2, 6); walk(lot, mid, -1.2); walk(lot, x1, -1.2); out.two = walk(lot, x1, back); out.roof = v.shops.above?.storey;
         const e = v.player.shopExit; out.exit = e ? (v.net.query(e.x, e.z, true)?.kerb ?? 9) : -9;
@@ -516,7 +518,7 @@ try {
       if (r.none || Math.abs(r.one - 3.8) > 0.05 || Math.abs(r.two - 7.4) > 0.05 || r.roof !== 2 || Math.abs(r.down) > 0.1 || r.above || r.exit < 0 || (r.seat && !(r.sat && r.stood))) bad.push(`\n        ${id} ${JSON.stringify(r)}`);
     }
     check(!bad.length, `up to the first floor and the roof and down again in all ${ids.length} shops ${bad}`);
-    check(sat > 5, `people can sit down upstairs (${sat} shops)`);
+    check(sat > 5 / share[2], `people can sit down upstairs (${sat} shops)`);
     // Opened up from overhead, nothing flat and wide may be left hanging over the rooms.
     const over = await open('&own=all&view=over&quiet');
     const lids = await over.evaluate(() => {

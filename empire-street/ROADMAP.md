@@ -527,3 +527,19 @@ to the business theme. There will be no forced ads and no paywalled progression.
   is pressed; the route, the card of a place and the zoom buttons no longer lie over each other
 - Messages come one at a time in one place, wait while a panel is open, and are told once it closes
 - Settings, missions and the other sheets are the same cream paper as the menu
+
+## New rooms, steady ground (built, version 0.50)
+
+- Every shop is furnished afresh in the new city: timber posts and beams, plaster with patches of old brick, plank,
+  tile and herringbone floors, shelves, pictures, plants, string lights and warm lamps. Each business has its own
+  colours, floor and things to look at
+- The stairs climb along the side wall, with a screen and a rail, and leave clear aisles from the door to the counter
+- The upper floors have sofas, tables, workbenches, displays or gym machines to suit the business, on both sides of an aisle
+- The home has a new hall and stairs, a sitting room with a brick fireplace, a country kitchen, a farmhouse table, a
+  four-poster bedroom, a bathroom with a clawfoot bath, a study and a reading corner. Bought furniture still shows
+- Walls and floors melt away gradually and evenly instead of flickering, and their shadows go with them
+- Wheels follow the ground without steps, on roads, pavements, drives and forest slopes; plots meet the pavement level
+- Many more of the parked cars can be driven away, with a longer reach
+- Trees, houses and people fade in further away instead of appearing close by
+- The city no longer opens without its style sheet when a file is lost on the way: it asks again first
+- Maple Street, the first version of the game, keeps its own rooms

@@ -92,7 +92,7 @@ export class House {
       for (const x of [-21.55, -21]) if (!balcony || x < -21.3) { b.push(x, Y + 0.02, Z1 - 0.34, 0, 0.95); pot(b, CLAY, r); b.pop(); }
     } else {
       // Coats by the door, a bench for boots, a mat.
-      this.on(b, 'front', -21.62, 0, () => { b.box(1.2, 0.12, 0.03, st.wood, 0, 1.62, 0.025); for (let i = 0; i < 4; i++) { b.cyl(0.015, 0.015, 0.1, BRASS, -0.45 + i * 0.3, 1.66, 0.08, { rx: Math.PI / 2, seg: 6 }); if (i < 3) b.cyl(0.05, 0.15, 0.66, [st.paint, st.accent, 0x8b5a63][i], -0.45 + i * 0.3, 0.98, 0.12, { seg: 8, sz: 0.55 }); } });
+      this.on(b, 'front', -21.62, 0, () => { b.box(1.2, 0.12, 0.03, st.wood, 0, 1.62, 0.025); for (let i = 0; i < 4; i++) { b.cyl(0.015, 0.015, 0.1, BRASS, -0.45 + i * 0.3, 1.66, 0.08, { rx: Math.PI / 2, seg: 6 }); if (i < 3) { const c = [st.paint, st.accent, 0x8b5a63][i], q = -0.45 + i * 0.3; b.box(0.22, 0.62, 0.1, c, q, 1.0, 0.11, { r: 0.045 }); b.box(0.24, 0.1, 0.12, shade(c, 0.07), q, 1.56, 0.11, { r: 0.045 }); for (const e of [-1, 1]) b.box(0.065, 0.48, 0.08, shade(c, -0.05), q + e * 0.125, 1.1, 0.12, { r: 0.03, rz: e * 0.07 }); b.box(0.012, 0.5, 0.012, shade(c, -0.16), q, 1.04, 0.162); } } });
       b.box(1.2, 0.014, 0.78, 0x7d5d3f, HOME.door, 0.06, Z1 - 0.62); b.box(0.98, 0.006, 0.56, st.accent, HOME.door, 0.074, Z1 - 0.62);
       hang('back', -20.05, 1.35, 0.5, 0.42); hang('back', -20.05, 1.86, 0.36, 0.44);
       this.on(b, 'west', -11.2, 0, () => picture(b, 0.62, 0.5, 0, 1.3, FACE, st, r));
