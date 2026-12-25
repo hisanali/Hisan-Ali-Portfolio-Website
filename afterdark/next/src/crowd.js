@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BEHIND } from './mirrors.js';
 import { seats } from './seated.js';
 import { reach } from './handover.js';
+import { strike, fingersOf } from './moves.js';
 import { extras, share, centre, soften } from './joints.js';
 import { HELD, OFFER, RUN, round, turns } from './fingers.js';
 import { qmul, qconj } from './math.js';
@@ -77,15 +78,16 @@ export class Crowd {
   fingers(C, t, w) { const L = this.lq, n = C.fn - 1, f = t * n, a = Math.floor(f), b = Math.min(n, a + 1), u = f - a, Q = C.fq; for (let i = 0; i < 120; i += 4) { const A = a * 120 + i, B = b * 120 + i, k = NB * 4 + i; let s = Q[A] * Q[B] + Q[A + 1] * Q[B + 1] + Q[A + 2] * Q[B + 2] + Q[A + 3] * Q[B + 3] < 0 ? -u : u; const r = 1 - u; blend(L, k, Q[A] * r + Q[B] * s, Q[A + 1] * r + Q[B + 1] * s, Q[A + 2] * r + Q[B + 2] * s, Q[A + 3] * r + Q[B + 3] * s, w); } }
   pose(p, near) {
     const K = this.skel[p.as.male ? 'm' : 'f'], L = this.lq, h = HIP, count = near ? NA : NB; if (p.fade < 1) { this.sample(this.clips[p.was], p.wasT, L, h, 0); const e = p.fade; this.sample(this.clips[p.clip], p.t, L, h, 1 - e * e * (3 - 2 * e)); } else this.sample(this.clips[p.clip], p.t, L, h, 0);
-    if (p.look) { const only = p.clip.endsWith('Drive'), g = p.look * (only ? .6 : .3), s = Math.sin(g), c = Math.cos(g); for (const i of only ? [5] : [4, 5]) /* the arms hang from the lower one, and a driver's stay on the wheel */ turn(L, i * 4, s, c); }
-    if (p.reach?.w > .001) reach(p, L, h, this.par, K);
-    if (near) { if (p.fade < 1) { this.fingers(this.clips[p.was], p.wasT, 1); const e = p.fade; this.fingers(this.clips[p.clip], p.t, e * e * (3 - 2 * e)); } else this.fingers(this.clips[p.clip], p.t, 1); if (p.hold === 'cup') GRIP[p.left ? 0 : 1].forEach((q, i) => blend(L, ((p.left ? 22 : 37) + i) * 4, q[0], q[1], q[2], q[3], 1)); if (p.reach?.w > .001) PALM.forEach((q, i) => blend(L, (37 + i) * 4, q[0], q[1], q[2], q[3], p.reach.w)); K.extra.set(i => [L[i * 4], L[i * 4 + 1], L[i * 4 + 2], L[i * 4 + 3]], (i, q) => L.set(q, i * 4)); }
+    if (p.look && !(p.move?.w > .4)) { const only = p.clip.endsWith('Drive'), g = p.look * (only ? .6 : .3), s = Math.sin(g), c = Math.cos(g); for (const i of only ? [5] : [4, 5]) /* the arms hang from the lower one, and a driver's stay on the wheel */ turn(L, i * 4, s, c); }
+    if (p.reach?.w > .001) reach(p, L, h, this.par, K); if (p.move?.w > .001) strike(p, L, h, this.par, K);
+    if (near) { if (p.fade < 1) { this.fingers(this.clips[p.was], p.wasT, 1); const e = p.fade; this.fingers(this.clips[p.clip], p.t, e * e * (3 - 2 * e)); } else this.fingers(this.clips[p.clip], p.t, 1); if (p.hold === 'cup') GRIP[p.left ? 0 : 1].forEach((q, i) => blend(L, ((p.left ? 22 : 37) + i) * 4, q[0], q[1], q[2], q[3], 1)); if (p.reach?.w > .001) PALM.forEach((q, i) => blend(L, (37 + i) * 4, q[0], q[1], q[2], q[3], p.reach.w)); if (p.move?.w > .001) { const F = fingersOf(p.move); if (F) for (let s = 0; s < 2; s++) if (F[s + 2] > .01) F[s].forEach((q, i) => blend(L, ((s ? 37 : 22) + i) * 4, q[0], q[1], q[2], q[3], F[s + 2])); } K.extra.set(i => [L[i * 4], L[i * 4 + 1], L[i * 4 + 2], L[i * 4 + 3]], (i, q) => L.set(q, i * 4)); }
     const w = this.world[p.row], B = p.q, s0 = Math.sin(p.yaw / 2), c0 = Math.cos(p.yaw / 2), S = p.scale, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), D = this.data; for (let i = 0; i < count; i++) {
       const k = i * 7, l = i * 4; let ax, ay, az, aw, px, py, pz; if (!i) { ax = B ? B[0] : 0; ay = B ? B[1] : s0; az = B ? B[2] : 0; aw = B ? B[3] : c0; const x = h[0] * S, z = h[2] * S; px = p.x + x * cy + z * sy; py = p.y + h[1] * S + (p.lift || 0); pz = p.z - x * sy + z * cy; } else { const j = this.par[i] * 7; ax = w[j]; ay = w[j + 1]; az = w[j + 2]; aw = w[j + 3]; const o = K.pos[i], x = o[0] * S, y = o[1] * S, z = o[2] * S, a = 2 * (ay * z - az * y), b = 2 * (az * x - ax * z), c = 2 * (ax * y - ay * x); px = w[j + 4] + x + aw * a + ay * c - az * b; py = w[j + 5] + y + aw * b + az * a - ax * c; pz = w[j + 6] + z + aw * c + ax * b - ay * a; }
       const bx = L[l], by = L[l + 1], bz = L[l + 2], bw = L[l + 3], x = aw * bx + ax * bw + ay * bz - az * by, y = aw * by - ax * bz + ay * bw + az * bx, z = aw * bz + ax * by - ay * bx + az * bw, v = aw * bw - ax * bx - ay * by - az * bz; w[k] = x; w[k + 1] = y; w[k + 2] = z; w[k + 3] = v; w[k + 4] = px; w[k + 5] = py; w[k + 6] = pz;
       const m0 = (1 - 2 * (y * y + z * z)) * S, m1 = 2 * (x * y + z * v) * S, m2 = 2 * (x * z - y * v) * S, m4 = 2 * (x * y - z * v) * S, m5 = (1 - 2 * (x * x + z * z)) * S, m6 = 2 * (y * z + x * v) * S, m8 = 2 * (x * z + y * v) * S, m9 = 2 * (y * z - x * v) * S, m10 = (1 - 2 * (x * x + y * y)) * S, I = K.inv[i], o = (p.row * W + i * 3) * 4;
       for (let c = 0; c < 4; c++) { const a = I[c * 4], b = I[c * 4 + 1], g = I[c * 4 + 2], t = c === 3 ? 1 : 0; D[o + c] = m0 * a + m4 * b + m8 * g + px * t; D[o + 4 + c] = m1 * a + m5 * b + m9 * g + py * t; D[o + 8 + c] = m2 * a + m6 * b + m10 * g + pz * t; }
     }
+    p.move?.late?.(w);
   }
 }
 const PALM = turns(OFFER, 1), GRIP = [-1, 1].map(s => turns(round({ ...HELD.cup, y: .050, r: .034 }), s)), blend = (L, k, x, y, z, v, w) => { if (w < 1) { const r = 1 - w, g = x * L[k] + y * L[k + 1] + z * L[k + 2] + v * L[k + 3] < 0 ? -r : r; x = x * w + L[k] * g; y = y * w + L[k + 1] * g; z = z * w + L[k + 2] * g; v = v * w + L[k + 3] * g; } const l = 1 / Math.hypot(x, y, z, v); L[k] = x * l; L[k + 1] = y * l; L[k + 2] = z * l; L[k + 3] = v * l; };

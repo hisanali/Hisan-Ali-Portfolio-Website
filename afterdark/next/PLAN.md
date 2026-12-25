@@ -243,8 +243,21 @@ Owner approved filling the empty courts inside the map as it stands. No road, ju
 - [x] Looked at up close and fixed: lawns that read as green domes, washing cut as plain squares, thin hedges, an open-ended cloth on a covered car, a torn sail through a car, gaps in the screen by the chillers, black paving patches, and a black hole in the stern of the small boats (there since they were built).
 - [x] New check: cars, trees, people and loose things in the courts keep clear of one another, of buildings and of roads.
 - [x] Cost: against the last build on the same machine with software drawing: download 452 to 473 KB compressed (+21 KB, `gzip -9`); first control 3.9 s now, 4.0 s before (middle of three). Frame time, last build then now: Marina Drive 309 and 326 ms, Marina court 272 and 307, garden court 220 and 388 (bare paving before), fountain garden 424 and 526. Soft worn patches were first drawn with far more faces than they needed; cutting them halved the gardens' triangles.
-- [ ] Ball court, cricket and exercise frames: people stand and watch, nobody plays yet. The taxis cannot be hired.
+- [x] Ball court and cricket: played since the fifteenth round.
+- [ ] Exercise frames: people only stand by them. The taxis cannot be hired.
 - [ ] Backs of the glass towers are still one repeated wall. Balconies are only on flats that face an open court.
+
+## Games people play, fifteenth round (25 December 2026)
+
+Owner approved making the ball court and cricket players play. Nothing on the map changed. All motion is drawn from numbers in `src/moves.js`; no outside motion, models or services.
+
+- [x] Basketball, two against two at the east hoop, 15:30 to 23:00: dribbling, passing, guarding, set shots, lay-ups, rebounds, ball taken back out after a change of side. The ball meets the ring, board, post and fence.
+- [x] Cricket on the Harbour strip, 15:00 to 19:36: run-up and bowling, a bounce, four strokes, fielders who chase, pick up and throw in, a keeper, and runs when the ball goes far. Three or four fielders by quality level.
+- [x] Beach football: passes, shots and clearances are now kicked with a swing of the leg. Short touches on the run have no swing of their own.
+- [x] Looked at in motion from close by, high and touch quality, day and evening; fixed: a kick that lifted the knee like a march, ragged seams on the basketball, an open end on the bat, players standing inside one another during a lay-up.
+- [x] New check `tests/play.cjs <hoops|cricket> [minutes] [quality]`: play never stalls, the ball stays in, players stay at least 0.3 m apart, planted feet do not slide. Last build: 12 minutes of basketball and 4 of cricket, closest 0.60 m and 2.22 m.
+- [x] Cost, against the last build, software drawing: download 473 to 492 KB compressed (+18 KB); first control 3.9 s in both (middle of three). Frame time old and new, high: ball court 508 and 469 ms, cricket 514 and 541, beach 432 and 437. Touch: 291 and 296, 330 and 325, 316 and 312.
+- [ ] Players wear ordinary shirts and trousers, not sports kit. Nobody is ever out in cricket. No blocks or steals in basketball. You can walk among them and nudge the ball, but not join in.
 
 ## Actual drives (24 December 2026)
 

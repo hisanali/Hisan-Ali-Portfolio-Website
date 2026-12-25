@@ -11,6 +11,7 @@ import { MOVING, BAYS, height } from './ground.js';
 import { YARD } from './map.js';
 import { PARKED, KERB, YARDCARS } from './venues.js';
 import { Match } from './match.js';
+import { Sport, LAB } from './sport.js';
 import { Smoke } from './smoke.js';
 import { Birds } from './birds.js';
 import { rng } from './build-rng.js';
@@ -21,7 +22,7 @@ import { audio } from './audio.js';
 export class Life {
   constructor(world, tier) { this.world = world; this.tier = tier; this.net = city(); this.heads = []; this.fr = new THREE.Frustum(); this.pv = new THREE.Matrix4(); this.ball = new THREE.Sphere(new THREE.Vector3(), 2); this.on = 1; }
   async load(motion) {
-    const t = this.tier, S = this.world.scene, [pp, cc, pt] = await Promise.all([open('assets/people.bin'), open('assets/crowd.bin'), texture(t ? 'people.webp' : 'people-1024.webp', 1, 4)]); this.crowd = new Crowd(S, pp, clipsOf(cc, motion), pt, t ? 84 : 54, t); this.crew = new Crew(this.crowd, t ? 26 : 14, t); this.people = new People(this.net, this.crowd, t ? 58 : 40); gather(this.people, this.world.shops); this.match = new Match(this.people, S, t); this.smoke = new Smoke(S, this.world.u.t);
+    const t = this.tier, S = this.world.scene, [pp, cc, pt] = await Promise.all([open('assets/people.bin'), open('assets/crowd.bin'), texture(t ? 'people.webp' : 'people-1024.webp', 1, 4)]); this.crowd = new Crowd(S, pp, clipsOf(cc, motion), pt, t ? 84 : 54, t); this.crew = new Crew(this.crowd, t ? 26 : 14, t); this.people = new People(this.net, this.crowd, t ? 58 : 40); gather(this.people, this.world.shops); this.lab = LAB; this.sport = new Sport(this.people, S, t); this.match = new Match(this.people, S, t); this.smoke = new Smoke(S, this.world.u.t);
     const [tb, tt] = await Promise.all([open('assets/traffic.bin'), texture('traffic.webp', 1, 4, 'none')]); this.fleet = new Fleet(S, tb, tt, 64, t); this.traffic = new Traffic(this.net, this.fleet, t ? 24 : 17); this.traffic.gone = c => this.crew.leave(c); this.park(); this.birds = new Birds(S, t); this.signals(); this.ready = 1;
   }
   /** cars left in the bays along the front, nose to tail; the space by the flat and the ones by the café stay free for you */
@@ -41,7 +42,7 @@ export class Life {
     if (!this.ready || !this.on) return; this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const seen = (x, z) => { this.ball.center.set(x, 1, z); return this.fr.intersectsSphere(this.ball); }, W = this.world, h = W.hour, quiet = h > 1 && h < 5.5 ? .25 : h < 7 || h > 23 ? .55 : 1;
     const P0 = { x: player.x, z: player.z, r: .26, v: player.speed, yaw: player.yaw, foot: player.mode === 'foot' }, T = this.traffic, F = this.people; T.density = quiet; F.density = quiet * (1 - .55 * W.w.rain); if (!this.begun) { this.begun = 1; T.fill(P0, T.max * .7); F.hour = h; F.fill(P0, this.tier ? 26 : 17); this.still = this.still.filter(c => !rides.some(r => Math.hypot(r.drive.body.x - c.x, r.drive.body.z - c.z) < 5.6)); for (const c of [...this.still, ...this.calls]) MOVING.add(c.body); }
     const things = F.onRoad(); if (P0.foot) things.push(P0); for (const r of rides) { r.drive.body.v = r.drive.u; things.push(r.drive.body); } const cars = []; for (const m of MOVING) if (m.hl) cars.push(m);
-    this.net.lights(dt); T.clock = (T.clock || 0) + dt; T.stock(dt, P0, seen); T.update(dt, things, W.lit > .35 ? 1 : 0); for (const c of T.cars.filter(c => c.gone)) T.drop(c); F.stock(dt, P0, seen, h); F.update(dt, P0, cars); this.match.update(dt, P0, h); this.shine(); this.birds.update(dt, P0, T.cars, W.lit); this.sounds(dt, P0, h);
+    this.net.lights(dt); T.clock = (T.clock || 0) + dt; T.stock(dt, P0, seen); T.update(dt, things, W.lit > .35 ? 1 : 0); for (const c of T.cars.filter(c => c.gone)) T.drop(c); F.stock(dt, P0, seen, h); F.update(dt, P0, cars); this.match.update(dt, P0, h); this.sport.update(dt, P0, h); this.shine(); this.birds.update(dt, P0, T.cars, W.lit); this.sounds(dt, P0, h);
     if (T.horn) { const d = Math.hypot(T.horn.x - P0.x, T.horn.z - P0.z); if (d < 60) audio.beep(1 - d / 60); T.horn = 0; } let hum = 0; for (const c of T.cars) { const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); hum += (c.v / 13) / (1 + (d / 7) ** 2); } this.hum = Math.min(1.4, hum); void driving;
   }
   /** after the camera has moved for this frame */
