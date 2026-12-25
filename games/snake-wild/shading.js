@@ -7,10 +7,11 @@ export const WORLD = 150, LEVEL = -.24; // the stream's surface
 export const POOL = { x: 20, z: -32, r: 9.2 }; // the clear pool, off the stream and well outside the Classic clearing
 export const SUN = new THREE.Vector3(-.42, 1, .34).normalize();
 export const shared = {
-  uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uTime: { value: 0 }, uGobo: { value: null }, uSun: { value: SUN }, uHawk: { value: new THREE.Vector4(0, 0, 0, 0) }, uWing: { value: new THREE.Vector4(1, .3, 3.6, .06) },
   uTrail: { value: null }, uFocus: { value: new THREE.Vector3(0, 0, -1) }, uCut: { value: 0 }, uClear: { value: .93 }, uOpen: { value: 0 }, uGulp: { value: new THREE.Vector4() }, uGulpAt: { value: new THREE.Vector3() }, uHeight: { value: null }, uDapple: { value: 1 },
   uCover: { value: new THREE.Vector4(0, 0, 0, 0) }, uRain: { value: 0 }, uSoak: { value: 0 }, uMist: { value: 0 }, // weather.js
   uPond: { value: null }, uPondAt: { value: new THREE.Vector3(1e6, 1e6, 1) }, // moving water near the python
+  uTracks: { value: null }, uTracksAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // marks pressed into the ground; w: size of one texel, 0 for none
   uPools: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) }
 };
 
@@ -45,16 +46,18 @@ float jGust(vec2 p) { float a = dot(p, jWind), b = dot(p, vec2(-.56, .83)); retu
 // What a length of water does to light: the stream is brown-green and thick, the pool clear and faintly blue.
 export const MURK = /* glsl */`vec3 jMurk(vec3 c, float path, float clear, float lit) { vec3 keep = exp(-mix(vec3(1.75, 1.05, 2.0), vec3(.27, .082, .120), clear) * path); return c * keep + mix(vec3(.034, .046, .022), vec3(.013, .066, .056), clear) * lit * (1. - keep); }`;
 const COMMON = /* glsl */`
-uniform float uTime, uCut, uClear, uOpen, uDapple, uRain, uSoak, uMist; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk; uniform vec3 uPools[6];
+uniform float uTime, uCut, uClear, uOpen, uDapple, uRain, uSoak, uMist; uniform vec4 uCover;${GUST} uniform sampler2D uGobo; uniform vec3 uSun, uFocus; uniform vec4 uHawk, uWing; uniform vec3 uPools[6];
 vec3 jWorld() { return transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); }
 float jHawk(vec2 p) {
   if (uHawk.w <= 0.) return 1.;
   vec2 d = p - uHawk.xy; float c = cos(uHawk.z), s = sin(uHawk.z);
-  d = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / 4.4;
-  float x = abs(d.x);
-  float wing = smoothstep(.05, -.03, abs(d.y - .10 + x * x * .22) - .23 * (1. - x * .62)) * smoothstep(1.04, .9, x);
-  float body = smoothstep(.06, -.05, length(d * vec2(1., .42)) - .13);
-  float tail = smoothstep(.05, -.04, max(abs(d.x) - .05 - max(0., -d.y - .2) * .42, abs(d.y + .48) - .20));
+  d = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / uWing.z; float e = uWing.w, open = uWing.x, k = mix(.34, 1., open), x = abs(d.x) / k; if (dot(d, d) > 1.6) return 1.;
+  // Its real outline: a straight leading edge with the wrist forward, fingers at the tips, and a tail that fans.
+  float y = d.y + (1. - open) * x * .85, lead = .135 + .09 * smoothstep(0., .42, x) - .30 * smoothstep(.45, 1.05, x) * smoothstep(.45, 1.05, x), chord = .37 * (1. - .20 * smoothstep(.5, 1., x)), mid = lead - chord * .5;
+  vec2 w = vec2(x - .40, y - .16); float slot = smoothstep(.30, .55, length(w)) * smoothstep(-.35, .15, w.x) * (.5 - .5 * cos(atan(w.y, w.x) * 23.)) * smoothstep(.10, .03, e);
+  float wing = smoothstep(e, -e, abs(y - mid) - chord * .5) * smoothstep(1. + e, 1. - e, x + max(0., .10 - y) * .10) * (1. - .85 * slot);
+  float body = smoothstep(e, -e, length((d - vec2(0., .03)) * vec2(1., .30)) - .085), fan = .05 + max(0., -d.y - .22) * mix(.12, .85, uWing.y);
+  float tail = smoothstep(e, -e, max(abs(d.x) - fan, max(length(d - vec2(0., -.2)) - .43, d.y + .2)));
   return 1. - max(wing, max(body, tail)) * uHawk.w;
 }
 float jPool(vec2 p) { return 1. - smoothstep(${(POOL.r+.4).toFixed(2)}, ${(POOL.r+2.4).toFixed(2)}, length(p - vec2(${POOL.x.toFixed(2)}, ${POOL.z.toFixed(2)}))); }
@@ -131,6 +134,7 @@ export function jungle(material, o = {}) {
       .replace('#include <common>', `#include <common>\n${o.fragmentHead || ''}`)
       .replace('void main() {', `${COMMON}\nvoid main() {`)
       .replace('#include <lights_fragment_begin>', `float jSunlight = jDapple(jWorld());\n${LIGHTS}`);
+    if (/^(hawk|feather)$/.test(o.tag)) f = f.replace('if (uHawk.w <= 0.) return 1.;', 'return 1.;'); // it does not stand in its own shadow
     // Prey already inside the snake's mouth is out of sight.
     if (o.gulp) f = f.replace('void main() {', 'uniform vec4 uGulp; uniform vec3 uGulpAt;\nvoid main() {').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       if (uGulp.w > 0.) { vec3 gv = jWorld() - uGulpAt; float gd = dot(gv, uGulp.xyz); if (gd > 0. && length(gv - uGulp.xyz * gd) < .75 && gd < 2.) discard; }`);
