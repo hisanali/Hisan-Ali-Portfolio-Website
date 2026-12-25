@@ -157,7 +157,7 @@ export function valleyState(state) {
     for (const c of state.cars) {
       if (!object(c) || !Number.isSafeInteger(c.paint) || c.paint < 0 || c.paint > 0xffffff || !['x', 'y', 'z', 'rot'].every((k) => num(c[k]) && Math.abs(c[k]) < 2000)) return undefined;
       clean.cars.push({ paint: c.paint, x: c.x, y: c.y, z: c.z, rot: c.rot, driving: c.driving === true,
-        kind: CAR_KINDS.has(c.kind) ? c.kind : undefined, door: c.door === 1 || c.door === -1 ? c.door : undefined });
+        ...(CAR_KINDS.has(c.kind) && { kind: c.kind }), ...((c.door === 1 || c.door === -1) && { door: c.door }) });
     }
   }
   for (const key of ['aboard', 'rest', 'place']) {
