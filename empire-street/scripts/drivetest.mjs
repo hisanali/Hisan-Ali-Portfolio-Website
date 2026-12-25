@@ -132,11 +132,11 @@ const parts = {
       const roads = net.edges.filter(e => !e.foot && e.t1 - e.t0 > 30);
       for (let i = 0; i < roads.length; i++) for (const y of [1, -1]) {
         const e = roads[i]; net.frame(e, y > 0 ? e.t0 + 4 : (e.t0 + e.t1) / 2, e.hw * 0.5 * y, f); P.x = f.x; P.z = f.z; P.y = t.ground(f.x, f.z); P.vx = P.vz = 0; v.settle(); P.bikeSelected = true; P.cycling = false; step(0.2);
-        let y0 = P.y, d0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
+        let y0 = P.y, d0, g0 = 0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
         for (let k = 0; k < 200; k++) {
           step(1 / 60); const gone = Math.hypot(P.x - x, P.z - z), d = P.y - y0; ride.metres += gone;
-          if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } if (d0 !== undefined && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
-          y0 = P.y; x = P.x; z = P.z;
+          if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
+          g0 = gone; y0 = P.y; x = P.x; z = P.z;
         }
       }
       v.input.x = v.input.y = 0; v.input.update = old; return { ...out, ...ride };
