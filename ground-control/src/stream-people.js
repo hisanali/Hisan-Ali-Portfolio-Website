@@ -16,11 +16,12 @@ function uniform(material, vest) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 gcRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  gcRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 gcRest; uniform float gcVest;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-  { float ax = abs(gcRest.x), fold = clamp(0.55 + dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * 2.2, 0.5, 1.25);
-    if (gcRest.y > 0.1 && gcRest.y < 1.0 && ax < 0.32) diffuseColor.rgb = vec3(0.016, 0.03, 0.062) * fold;            // navy trousers
+  { float gcWv = 1. + 0.09 * sin(gcRest.x * 1500.) * sin(gcRest.y * 1500.) + 0.05 * sin((gcRest.y + gcRest.z) * 420.);
+    float ax = abs(gcRest.x), fold = clamp(0.55 + dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * 2.2, 0.5, 1.25);
+    if (gcRest.y > 0.1 && gcRest.y < 1.0 && ax < 0.32) diffuseColor.rgb = vec3(0.022, 0.034, 0.06) * fold * gcWv;            // navy trousers
     float chest = step(1.02, gcRest.y) * step(gcRest.y, 1.44) * step(ax, 0.2) * gcVest;
     if (chest > 0.) { float band = step(1.1, gcRest.y) * step(gcRest.y, 1.15) + step(1.15, gcRest.y) * step(0.085, ax) * step(ax, 0.125);
-      diffuseColor.rgb = mix(vec3(0.95, 0.22, 0.02), vec3(0.72, 0.74, 0.76), min(1., band)) * fold; } }`);
+      diffuseColor.rgb = mix(vec3(0.86, 0.21, 0.03), vec3(0.66, 0.68, 0.7), min(1., band)) * fold * gcWv * (0.9 + 0.1 * sin(gcRest.y * 37.)); } }`);
   };
   material.customProgramCacheKey = () => 'gc-uniform';
 }

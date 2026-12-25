@@ -50,17 +50,63 @@ function weather(m, strength = 1) {
   return m;
 }
 
+// Wear for paint, bare metal and soft parts (rubber, seats, bags). A real surface is never one colour with one
+// shine: the paint film is slightly uneven, dust settles on top faces, rain leaves streaks down the sides and
+// the lowest parts carry road grime. The pattern is fixed to the object, so it travels with a vehicle.
+const SURF = `
+varying vec3 gcO; varying vec3 gcW; varying vec3 gcN;
+float gcH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float gcNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(gcH(i), gcH(i + vec2(1., 0.)), f.x), mix(gcH(i + vec2(0., 1.)), gcH(i + vec2(1., 1.)), f.x), f.y); }
+float gcN3(vec3 p){ return (gcNoise(p.xy) + gcNoise(p.yz + 7.3) + gcNoise(p.zx + 13.7)) / 3.; }
+vec3 gcBump = vec3(0.); float gcRo = 0.;`;
+function surface(m, kind) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 gcO; varying vec3 gcW; varying vec3 gcN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\ngcO = transformed; gcW = (modelMatrix * vec4(transformed, 1.)).xyz; gcN = normalize(mat3(modelMatrix) * objectNormal);');
+    const body = kind === 'paint' ? `
+    diffuseColor.rgb *= 1. + ((big - 0.5) * 0.14 + (mid - 0.5) * 0.07) * gcMid - streak * 0.13 * gcMid - low * (0.12 + 0.2 * mid);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.40, 0.32), dust * 0.13);
+    gcRo = (big - 0.5) * 0.3 + streak * 0.3 + dust * 0.35 + low * 0.4 + (fine - 0.5) * 0.14 * gcNear;
+    ${LOW ? '' : 'gcBump = (vec3(gcN3(gcO * 7.), gcN3(gcO * 7. + 31.), gcN3(gcO * 7. + 57.)) - 0.5) * 0.05 * gcMid;'}`
+      : kind === 'metal' ? `
+    float brush = gcNoise(vec2(u * 110., gcO.y * 4.));
+    diffuseColor.rgb *= 0.84 + big * 0.26 + (brush - 0.5) * 0.16 * gcNear - streak * 0.1 - low * 0.2;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.35, 0.28), dust * 0.2);
+    gcRo = (big - 0.5) * 0.45 + (brush - 0.5) * 0.3 * gcNear + dust * 0.4 + low * 0.3;
+    ${LOW ? '' : 'gcBump = (vec3(gcN3(gcO * 19.), gcN3(gcO * 19. + 31.), gcN3(gcO * 19. + 57.)) - 0.5) * 0.06 * gcNear;'}`
+      : `
+    float dark = 1. - smoothstep(0.02, 0.2, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+    diffuseColor.rgb *= 1. + (fine - 0.5) * 0.3 * gcNear + (mid - 0.5) * 0.18 + (big - 0.5) * 0.1;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.32, 0.27), dust * (0.14 + dark * 0.2) + low * dark * 0.25 + dark * 0.07);
+    gcRo = 0.06 + (mid - 0.5) * 0.2;
+    ${LOW ? '' : 'gcBump = (vec3(gcN3(gcO * 61.), gcN3(gcO * 61. + 31.), gcN3(gcO * 61. + 57.)) - 0.5) * 0.3 * gcNear;'}`;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + SURF)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  { float gcD = length(gcW - cameraPosition), gcNear = 1. - smoothstep(5., 40., gcD), gcMid = 1. - smoothstep(80., 400., gcD) * 0.6;
+    float big = gcN3(gcO * 0.55), mid = gcN3(gcO * 3.7 + 2.), fine = gcN3(gcO * 43.);
+    float up = smoothstep(0.35, 0.9, gcN.y), side = 1. - smoothstep(0.25, 0.7, abs(gcN.y));
+    float u = abs(gcN.z) > abs(gcN.x) ? gcO.x : gcO.z;
+    float streak = smoothstep(0.42, 0.85, gcNoise(vec2(u * 4.3, gcO.y * 0.3))) * side * (0.5 + 0.5 * mid);
+    float dust = up * (0.3 + 0.7 * mid), low = smoothstep(0.6, 0.05, gcW.y) * (1. - up * 0.5);${body} }`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normal + gcBump);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + gcRo, 0.1, 1.);');
+  };
+  m.customProgramCacheKey = () => 'gc-surface-' + kind;
+  return m;
+}
+
 export const materials = {
   matte: weather(make({ roughness: 0.92, metalness: 0 })),                                      // concrete, asphalt, walls, rubber
-  gloss: make({ roughness: 0.3, metalness: 0, envMapIntensity: 1 }),                             // aircraft and vehicle paint
-  metal: make({ roughness: 0.42, metalness: 0.9 }),                                              // bare steel and aluminium
+  gloss: surface(make({ roughness: 0.34, metalness: 0, envMapIntensity: 1 }), 'paint'),                             // aircraft and vehicle paint
+  metal: surface(make({ roughness: 0.45, metalness: 0.85 }), 'metal'),                                              // bare steel and aluminium
   paint: weather(make({ roughness: 0.75, metalness: 0 }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 1.6), // ground markings
   glass: LOW ? new MeshLambertMaterial({ color: 0x7fb4c4, transparent: true, opacity: 0.4, depthWrite: false })
     : new MeshStandardMaterial({ color: 0x9fc3cc, roughness: 0.05, metalness: 1, transparent: true, opacity: 0.62, depthWrite: false, emissive: 0xffc98a, emissiveIntensity: 0 }),
   glow: new MeshBasicMaterial({ vertexColors: true })                                            // lamps and beacons
 };
 materials.solid = materials.matte; // name used by the Phase 01 code
-materials.soft = make({ roughness: 0.85, metalness: 0 }); // matte parts of things that move: no world-fixed scan on them
+materials.soft = surface(make({ roughness: 0.85, metalness: 0 }), 'soft'); // matte parts of things that move: no world-fixed scan on them
 
 // Fetch the scans after the player has control. Colour only on the low tier; normals and roughness as well above it.
 export function loadSurfaces(renderer, base = 'assets/textures/') {
