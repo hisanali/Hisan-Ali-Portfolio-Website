@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WATER, poolDistance } from './terrain.js';
-import { Turtle, dryness } from './wildlife.js';
+import { Turtle, dryness } from './turtle.js';
 import { clamp, lerp, smooth, wrap } from './util.js';
 
 /* ---------- Turtles that sun themselves on half-sunk logs ---------- */
@@ -48,9 +48,11 @@ class Basker {
     }
     this.stretch = ease(this.stretch, out, this.fear > .1 ? 12 : 1.6); this.swim = ease(this.swim, swim, 9); this.walk = ease(this.walk, walk, 12); this.look = ease(this.look, this.gaze, this.do === 'bask' ? 2.4 : 5); this.lifted = ease(this.lifted || 0, lift, 3); this.spread = ease(this.spread || 0, splay, 2.5);
     R.crossVectors(N, F).normalize(); M.makeBasis(R, N, F); Q.setFromRotationMatrix(M); if (this.do === 'swim' || this.do === 'climb') this.group.quaternion.slerp(Q, 1 - Math.exp(-dt * 11)); else this.group.quaternion.copy(Q); this.group.position.copy(this.pos);
-    this.model.pose({ t: this.t, out: this.stretch, look: this.look, lift: this.lifted, stride: this.stride, walk: this.walk * (1 - this.swim), swim: this.swim, splay: this.spread });
+    this.model.pose({ t: this.t, out: this.stretch, look: this.look, lift: this.lifted, stride: this.stride, walk: this.walk * (1 - this.swim), swim: this.swim, splay: this.spread * (1 - this.swim), round: this.round / this.size, shut: this.blink(dt), wag: this.t * .9, tuck: 0 + (1 - this.stretch) * .8 });
   }
   go(state) { this.do = state; this.clock = 0; }
+  // Heavy lids: a blink now and then, and long slow ones in the sun.
+  blink(dt) { this.wink = (this.wink ?? 3) - dt; if (this.wink < 0) { this.wink = 2.5 + Math.random() * 6; this.closed = this.do === 'bask' && this.fear < .05 && Math.random() < .5 ? 2.2 : .16; } this.closed = (this.closed || 0) - dt; return this.lids = lerp(this.lids || 0, this.closed > 0 ? 1 : 0, 1 - Math.exp(-dt * (this.closed > 1 ? 4 : 18))); }
 }
 
 // One by the clear pool, and one or two in the swamp.

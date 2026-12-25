@@ -156,7 +156,7 @@ export function jungle(material, o = {}) {
     if (o.cut) f = f.replace('#include <clipping_planes_fragment>', /* glsl */`#include <clipping_planes_fragment>
       { vec3 v = -vViewPosition; float along = dot(v, uFocus) / dot(uFocus, uFocus);
         float keep = smoothstep(1.2, 3.4, length(v));
-        if (along < uClear) keep = min(keep, mix(1., smoothstep(mix(.9, 1.7, uOpen), mix(2.6, 2.5, uOpen), length(v - uFocus * along)), uCut));
+        ${o.tag === 'log' ? '// lying logs are too low to hide anything, and a turtle may be sitting on one\n        if (false)' : 'if (along < uClear)'} keep = min(keep, mix(1., smoothstep(mix(.9, 1.7, uOpen), mix(2.6, 2.5, uOpen), length(v - uFocus * along)), uCut));
         if (keep < .98 && jDither(gl_FragCoord.xy) > keep) discard; }`);
     // Rain soaks in and darkens what is porous, glosses the leaves, and stands in shallow puddles on level ground.
     const soak = /^(ground|rock|log|stump|bark|litter|vine|root)/.test(o.tag) ? '.56' : /^(fern|leaves|crown|grass|drift)/.test(o.tag) ? '.84' : '';

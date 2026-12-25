@@ -92,6 +92,7 @@ export class Game {
       if (!m.under && !f.bird && near('bird', 13)) tell('bird', 'A ground bird. Creep up slowly or it will fly');
       else if (!m.under && !f.lizard && near('lizard', 9)) tell('lizard', 'A lizard. It sits still, then runs fast');
       else if (!m.under && !f.turtle && m.turtles.all.some((b) => b.do === 'bask') && m.turtles.near < 12) tell('turtle', 'A turtle in the sun. Too hard to eat');
+      else if (!m.under && !f.elder && m.elders.near < 11) tell('elder', 'A giant old turtle. It is harmless. You can crawl over it');
       else if (!f.fish && m.under) tell('fish', 'Small fish live down here. Strike to catch one');
       else if (!f.flies && this.world.weather.glow.value > .8) tell('flies', 'Evening. The fireflies are out');
       if (Object.keys(f).length > said) m.hush = m.time + 14;

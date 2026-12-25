@@ -3,6 +3,7 @@ import { PRESS } from './climb.js';
 import { CAVE, POOL, shared } from './shading.js';
 import { HeldFish, Shoal } from './shoal.js';
 import { Baskers } from './basker.js';
+import { Elders } from './elder.js';
 import { Crocs } from './lurker.js';
 import { ARENA, RANGE, WATER, arenaDistance, poolDistance, streamDistance, streamX, waterDistance } from './terrain.js';
 import { Prey } from './critters.js';
@@ -64,13 +65,13 @@ export class Survival extends Mode {
   constructor(...a) {
     super(...a, 'survival'); this.python.reset(-9, 5, -.3, 8.6); this.world.ring.visible = false; this.energy = 100; this.want = -.3; this.idle = 0; this.strike = null; this.cool = 0; this.cover = 0; this.evaded = 0; this.coiling = 0;
     this.raid = new Raid(this); this.drift = new Drift(this.world.scene, this.terrain); this.tracks = new Tracks(this.world); this.danger = { state: 'away', t: 26 }; this.jolt = 0; this.tally = {}; this.shoal = new Shoal(this.world.scene, this.terrain); this.turtles = new Baskers(this.world, this.sound); this.under = false; this.breath = 1; this.near = false; this.bitten = 0;
-    this.crocs = new Crocs(this.world, this.sound, (what, why, cost) => { if (why === 'bite') { this.energy -= cost; this.bitten = .6; this.jolt = .5; this.sound.thud(); this.under = false; } else if (why === 'missed') { this.score += 15; this.dodged = (this.dodged || 0) + 1; this.tell('score'); } this.tell(what, why); });
+    this.crocs = new Crocs(this.world, this.sound, (what, why, cost) => { if (why === 'bite') { this.energy -= cost; this.bitten = .6; this.jolt = .5; this.sound.thud(); this.under = false; } else if (why === 'missed') { this.score += 15; this.dodged = (this.dodged || 0) + 1; this.tell('score'); } this.tell(what, why); }); this.elders = new Elders(this.world, this.sound);
     this.spawn('frog', -1, 2.5); this.spawn('mouse', 1.5, -5); this.spawn('lizard', -13, -5); this.spawn('bird', 6, 7); for (let i = 0; i < 7; i++) this.populate(12);
   }
   get lurker() { return this.crocs.now; }
   spawn(kind, x, z) { const q = super.spawn(kind, x, z); if (kind === 'mouse') q.grow(1.5 + (this.python.girth - .37) * 1.6); return q; }
   end(reason) { if (!this.over && this.grip) { this.grip.drop(); this.grip.prey.remove(); this.grip = null; } super.end(reason); }
-  dispose() { this.release(); this.bite?.end(); super.dispose(); this.world.shelter = null; this.raid.dispose(); this.drift.dispose(); this.tracks.dispose(); this.sound.wary = false; this.shoal.dispose(); this.turtles.dispose(); this.crocs.dispose(); }
+  dispose() { this.release(); this.bite?.end(); super.dispose(); this.world.shelter = null; this.raid.dispose(); this.drift.dispose(); this.tracks.dispose(); this.sound.wary = false; this.shoal.dispose(); this.turtles.dispose(); this.elders.dispose(); this.crocs.dispose(); }
   open = (x, z) => Math.hypot(x, z) < RANGE - 3 && waterDistance(x, z) > .3 && this.terrain.clearance(x, z) > .75;
   populate(min = 20, more = 17) {
     const h = this.python.pos; for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, d = min + Math.random() * more, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; if (this.open(x, z) && this.prey.every((p) => Math.hypot(p.x - x, p.z - z) > 6)) { const n = (k) => this.prey.filter((p) => p.kind === k).length, frogs = n('frog'), mice = n('mouse'); this.spawn(n('lizard') < 2 ? 'lizard' : n('bird') < 2 && d > 15 ? 'bird' : frogs < 5 && (mice >= 3 || Math.random() < .6) ? 'frog' : 'mouse', x, z); return; } }
@@ -145,7 +146,7 @@ export class Survival extends Mode {
   mouthful(dt) { if (this.grip) this.grip.pose(); if (this.bite) { if (this.bite.update(dt)) { this.bite = null; this.python.mouthTo = 0; } else this.bite.pose(); } }
   feed(q, how = 'seen') { if (this.aloft) how = how === 'held' ? how : ''; const [food, full, size, points] = MEALS[q.band ? 'silver' : q.kind]; this.capture(q, how); this.tally[q.kind] = (this.tally[q.kind] || 0) + 1; this.energy = Math.min(100, this.energy + food); this.full = Math.max(this.full || 0, full); this.python.grow(size * clamp(1.2 - this.python.grown / 60, .12, 1)); this.score += points; this.tell('score'); }
   step(dt, input, camYaw) {
-    this.view = camYaw + Math.PI / 2; const p = this.python; if (this.over) { if (this.aloft) p.speed = 0; else p.steer(dt, { want: null, speed: 0, sway: 0 }); p.slack = damp(p.slack, 0, 5, dt); p.dead = damp(p.dead, 1, 4, dt) * (1 - p.high); p.update(dt); this.crocs.update(dt, { noise: 0 }, true); this.raid.update(dt); this.mouthful(dt); this.drift.update(dt); this.turtles.update(dt, { x: p.pos.x, z: p.pos.z, noise: 0 }); return; }
+    this.view = camYaw + Math.PI / 2; const p = this.python; if (this.over) { if (this.aloft) p.speed = 0; else p.steer(dt, { want: null, speed: 0, sway: 0 }); p.slack = damp(p.slack, 0, 5, dt); p.dead = damp(p.dead, 1, 4, dt) * (1 - p.high); p.update(dt); this.crocs.update(dt, { noise: 0 }, true); this.elders.update(dt, { x: p.pos.x, z: p.pos.z, noise: 0, high: p.high }); this.raid.update(dt); this.mouthful(dt); this.drift.update(dt); this.turtles.update(dt, { x: p.pos.x, z: p.pos.z, noise: 0 }); return; }
     this.time += dt; this.cool -= dt; const aloft = !this.grip && this.climbing(dt, this.near ? { ...input, dive: false } : input, camYaw); this.diving(dt, aloft || this.tree ? { ...input, dive: this.near && input.dive } : input); const moving = input.angle != null, sprint = moving && input.sprint && this.energy > 4;
     if (aloft) this.want = p.heading; else if (input.strike && !this.strike && !this.grip && this.cool <= 0) { this.strike = { phase: 'load', t: 0, aim: this.target() }; this.energy -= .5; this.idle = 0; this.coiling = 0; }
     if (this.grip) this.holding(dt, input); else if (aloft) { /* the line it climbs decides */ } else if (this.strike) this.striking(dt);
@@ -161,7 +162,7 @@ export class Survival extends Mode {
     if (!this.strike && p.sunk > .4) for (const q of this.shoal.fish) if (!q.gone && Math.hypot(q.x - s.x, q.z - s.z) < .34 + p.girth * .4 && Math.abs(q.y - p.y[0]) < .6) this.feed(q);
     const threat = { x: p.pos.x, y: p.y[0], z: p.pos.z, noise: (.16 + clamp(p.speed / 4.7, 0, 1) * .5 + smooth(5, 8.5, p.speed) * 1.15 + (this.strike?.phase === 'launch' ? .4 : 0)) * (1 - this.cover * .5) * (1 - .85 * p.high) }; const lure = this.aloft?.phase === 'rest' ? { x: p.pos.x, z: p.pos.z } : null;
     this.alarm(p); this.prey.forEach((q) => { if (q.gone) return; const hop = q.hop; q.lure = lure; q.update(dt, threat, this.open); if (q.hop && !hop) this.sound.hop(q.x, q.z); if (q.said) this.sound.said(q.said, q.x, q.z, q.high); }); this.drift.update(dt); this.turtles.update(dt, threat);
-    this.crocs.update(dt, threat, false); const { croc, biting } = this.crocs.pool; this.shoal.update(dt, threat, { x: croc.head.x, y: croc.head.y, z: croc.head.z, noise: biting ? 1.3 : .05 }, this.bodies(croc)); if (this.shoal.flash && this.under) this.sound.dart(this.shoal.school.x, this.shoal.school.z);
+    this.crocs.update(dt, threat, false); threat.high = p.high; this.elders.update(dt, threat); const { croc, biting } = this.crocs.pool; this.shoal.update(dt, threat, { x: croc.head.x, y: croc.head.y, z: croc.head.z, noise: biting ? 1.3 : .05 }, this.bodies(croc)); if (this.shoal.flash && this.under) this.sound.dart(this.shoal.school.x, this.shoal.school.z);
     for (const q of [...this.prey]) if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 42) { this.prey.splice(this.prey.indexOf(q), 1); q.remove(); } if (this.prey.length < 11) this.populate(this.prey.length < 6 ? 14 : 22);
     // A meal holds hunger off for a few seconds; after that it rises gently and levels out, so regular eating always keeps up.
     if (this.grip) this.full = Math.max(this.full || 0, .2); this.full = Math.max(0, (this.full || 0) - dt); this.energy -= dt * ((this.full ? 0 : .95 + Math.min(.6, this.time * .0025)) + (sprint ? 1.1 : 0)); this.points = (this.points || 0) + dt; if (this.points >= 1) { this.points -= 1; this.score += 1; this.tell('score'); }
@@ -174,6 +175,7 @@ export class Survival extends Mode {
     for (const q of this.prey) { if (q.gone) continue; if (over && Math.hypot(q.x - h.x, q.z - h.y) < 6.5) q.shade(h.x, h.y); }
     if (over) flies.startle(h.x, h.y, 3); if (s === 'holding' && this.was !== s) { const g = this.raid.goal; flies.startle(g.x, g.z, 9); for (const q of this.prey) if (Math.hypot(q.x - g.x, q.z - g.z) < 7) { q.frozen = 0; q.startle(g.x, g.z, .1); } } this.was = s;
     if (this.strike?.phase === 'launch') flies.startle(p.pos.x, p.pos.z, 4);
+    for (const e of this.elders.all) if (e.speed > .2) for (const q of this.prey) if (Math.hypot(q.x - e.x, q.z - e.z) < .3 * e.S) q.startle(e.x, e.z, .1);
     for (const l of this.crocs.all) { const c = l.croc, lunge = l.biting, pace = Math.abs(c.speed); if (!lunge && pace < .22) continue; const r = lunge ? 8 : 4 + Math.min(2, pace * 1.2); for (const q of this.prey) { const a = Math.hypot(q.x - c.head.x, q.z - c.head.z), b = Math.hypot(q.x - c.x, q.z - c.z); if (Math.min(a, b) < (q.kind === 'frog' ? r : r * .8)) q.startle(a < b ? c.head.x : c.x, a < b ? c.head.z : c.z, lunge ? 0 : .1); } if (lunge) flies.startle(c.head.x, c.head.z, 7); }
   }
   // What the player needs while a hawk is about: where to hide, whether it is working, and how long is left.

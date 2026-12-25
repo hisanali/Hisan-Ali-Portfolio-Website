@@ -4,19 +4,19 @@ import { Animal, Assembly, PASS, blend, blob, both, capsule, define, eyeball, fo
 import { jungle } from './shading.js';
 import { TAU, clamp, lerp, noise, smooth } from './util.js';
 
-const vec = () => new THREE.Vector3(), mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], bump = (v, at, w) => Math.exp(-(((v - at) / w) ** 2));
-const shape = (p, n, ix, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g; };
+const vec = () => new THREE.Vector3(); export const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], bump = (v, at, w) => Math.exp(-(((v - at) / w) ** 2));
+export const shape = (p, n, ix, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g; };
 // A tapering tube running back along -z.
 function tail(z0, z1, rows, sides, r, y, flat = 1) {
   const p = [], n = [], ix = []; for (let i = 0; i <= rows; i++) { const t = i / rows, z = lerp(z0, z1, t), q = r(t), c = y(t), slope = (r(Math.min(1, t + .01)) - r(Math.max(0, t - .01))) / ((z0 - z1) * .02); for (let k = 0; k <= sides; k++) { const a = k / sides * TAU; p.push(Math.cos(a) * q, c + Math.sin(a) * q * flat, z); const l = Math.hypot(1, slope); n.push(Math.cos(a) / l, Math.sin(a) / l, slope / l); if (i < rows && k < sides) { const u = i * (sides + 1) + k, v = u + sides + 1; ix.push(u, v, u + 1, u + 1, v, v + 1); } } }
   return shape(p, n, ix);
 }
 // A thin cone from a to b, for claws, spines and bills.
-function spike(out, a, b, r, sides = 5, flat = 1) {
+export function spike(out, a, b, r, sides = 5, flat = 1) {
   const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); d.normalize(); const x = new THREE.Vector3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), y = d.clone().cross(x), base = out.p.length / 3;
   for (let i = 0; i <= 3; i++) for (let k = 0; k <= sides; k++) { const t = i / 3, w = k / sides * TAU, u = Math.cos(w), v = Math.sin(w) * flat, q = r * (1 - t) ** .8 + .0002; out.p.push(A.x + d.x * l * t + (x.x * u + y.x * v) * q, A.y + d.y * l * t + (x.y * u + y.y * v) * q, A.z + d.z * l * t + (x.z * u + y.z * v) * q); out.n.push(x.x * u + y.x * v, x.y * u + y.y * v, x.z * u + y.z * v); if (i < 3 && k < sides) { const o = base + i * (sides + 1) + k, w2 = o + sides + 1; out.ix.push(o, o + 1, w2, o + 1, w2 + 1, w2); } }
 }
-const bag = () => ({ p: [], n: [], ix: [], c: [] });
+export const bag = () => ({ p: [], n: [], ix: [], c: [] });
 
 /* ---------- Lizard: a crested garden lizard, long legged and long tailed, fire red about the head. ---------- */
 // Bones: 0 hips, 1 chest, 2 head, 3 throat, then per side (4 / 10): thigh, shank, foot, arm, forearm, hand, and 16..22 the tail.
@@ -59,11 +59,11 @@ float zScale(vec2 p) { p.x += .5 * mod(floor(p.y), 2.); vec2 f = fract(p) - .5; 
 define('lizard', () => ({ g: lizard(), m: lizardSkin(), bones: 23 }));
 
 // Shared by the animals here: a joint turned about a point of the one before it.
-class Creature extends Animal {
+export class Creature extends Animal {
   constructor(kind) { super(kind); this.j = Array.from({ length: 7 }, vec); this.f = Array.from({ length: 7 }, () => new THREE.Matrix4()); this.t = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.none = new THREE.Matrix4(); }
   about(out, parent, p, x, y, z) { const t = this.t; out.makeRotationFromEuler(this.e.set(x, y, z, 'YXZ')).multiply(t.makeTranslation(-p[0], -p[1], -p[2])); return out.premultiply(t.makeTranslation(p[0], p[1], p[2])).premultiply(parent); }
 }
-const stepOf = (phase, reach, lift) => { const q = (phase / TAU % 1 + 1) % 1; return q < .5 ? [lerp(reach, -reach, q * 2), 0, 0] : [lerp(-reach, reach, smooth(0, 1, q * 2 - 1)), Math.sin((q * 2 - 1) * Math.PI) * lift, 1]; };
+export const stepOf = (phase, reach, lift) => { const q = (phase / TAU % 1 + 1) % 1; return q < .5 ? [lerp(reach, -reach, q * 2), 0, 0] : [lerp(-reach, reach, smooth(0, 1, q * 2 - 1)), Math.sin((q * 2 - 1) * Math.PI) * lift, 1]; };
 export class Lizard extends Creature {
   constructor() { super('lizard'); this.line = Array.from({ length: L.tail + 1 }, vec); this.S = [vec(), vec(), vec(), vec()]; }
   // stride: phase of the gait; run 0..1; rise: up on its arms; whip: the tail lashing; slack: held in a mouth, legs trailing.
@@ -154,51 +154,6 @@ export class Bird extends Creature {
       const M = q.makeTranslation(s * .058, .245, .038).premultiply(body).multiply(this.wing).multiply(t.makeRotationZ(s * raise)).multiply(t.makeRotationY(s * sweep)).multiply(t.makeRotationX(-.32 * -lift * power * open)).multiply(t.makeScale(grow, grow, grow)); this.bones[at + 4].matrix.copy(M); void rising;
       this.bones[at + 5].matrix.copy(M).multiply(t.makeTranslation(s * B.arm, 0, 0)).multiply(t.makeRotationZ(s * (-.42 * Math.max(0, lift) * power + .20 * Math.max(0, -lift) * power))).multiply(t.makeRotationY(s * (.05 + .55 * Math.max(0, lift) * power + (1 - open) * .7)));
     }
-  }
-}
-
-/* ---------- Turtle: a pond turtle with a low, polished shell. ---------- */
-// Bones: 0 shell, 1 neck, 2 head, 3..6 legs (front right, front left, hind right, hind left), 7 tail.
-function turtle() {
-  const A = new Assembly(), dome = (x, y, z) => { const q = Math.hypot(x / .158, z / (z > 0 ? .205 : .218)), h = .055 + .108 * Math.sqrt(Math.max(0, 1 - q * q)) - .004 * bump(x, 0, .012), under = .030; const side = (q - 1) * .15, top = y - h, low = under - y; let d = Math.max(side, top * .75, low); if (q > .82) d = blend(d, Math.max(Math.abs(y - .054 - .012 * smooth(.9, 1.06, q)) - .009, (q - 1.06) * .15), .012); return d; }, col = [.05, .034, .016];
-  A.add(sculpt((x, y, z) => dome(x, y, z) + noise(x * 40, z * 40) * .0012, (x, y, z) => { if (y < .05) { const m = noise(x * 26, z * 22); return mix3([.62, .43, .13], [.09, .05, .02], smooth(.1, .4, m)); } return mix3(col, [.11, .066, .022], .5 + .5 * noise(x * 30, z * 30)); }, [-.185, .01, -.25], [.185, .19, .235], .0105), 0, 4);
-  const stripe = (x, y, z, nx, ny) => { const a = Math.atan2(nx, ny), n = noise(z * 30, a * 2) * .25; return mix3([.07, .075, .03], [.66, .52, .07], smooth(.62, .9, Math.sin(a * 7 + n) * .5 + .5) * .9); };
-  const neck = limb(.115, [.036, .031, .028, .027], 1, 12); A.add(neck, 1, 2, { color: stripe });
-  const skull = blob([0, .004, .035], [.034, .029, .05]), nose = blob([0, .002, .074], [.021, .019, .025]); A.add(sculpt((x, y, z) => { let d = blend(skull(x, y, z), nose(x, y, z), .02); d += .0026 * bump(y, -.007 + .004 * smooth(.03, .06, z), .0024) * smooth(.03, .045, z); return d; }, (x, y, z) => { const ax = Math.abs(x); if (Math.hypot(ax - .006, y - .008, z - .0975) < .0032) return [.01, .01, .005]; if (bump(y, -.007 + .004 * smooth(.03, .06, z), .0022) > .5 && z > .035) return [.02, .018, .008]; if (ax > .016 && Math.hypot(y - .006, (z + .002) * .42) < .0075) return [.72, .13, .02]; return mix3([.075, .085, .035], [.70, .56, .08], smooth(.45, .85, Math.sin(Math.atan2(ax, y + .004) * 8.5 + z * 9) * .5 + .5) * .85); }, [-.05, -.04, -.03], [.05, .045, .115], .006), 2, 2);
-  both((s) => A.add(eyeball(.0088, [.0262, .0105, .060], s, 1.08, .16), 2, 1));
-  const claws = (n, l, r) => { const o = bag(); for (let i = 0; i < n; i++) { const a = lerp(-.62, .62, i / (n - 1)); spike(o, [Math.sin(a) * l * .8, 0, Math.cos(a) * l * .8], [Math.sin(a) * (l + .018), -.007, Math.cos(a) * (l + .018)], r, 4); } return shape(o.p, o.n, o.ix); }, web = (len, w) => { const g = sculpt(blob([0, 0, len * .5], [w, .011, len * .62]), () => [0, 0, 0], [-w - .01, -.02, -len * .2], [w + .01, .02, len * 1.2], .009); return g; };
-  for (const [bone, len, r] of [[3, .10, .030], [4, .10, .030], [5, .098, .033], [6, .098, .033]]) { A.add(limb(len, [r, r * 1.02, r * .84, r * .78], .72, 11), bone, 2, { color: stripe }); const f = web(.045, bone > 4 ? .031 : .027); f.translate(0, -.004, len - .008); A.add(f, bone, 2, { color: stripe }); const c = claws(bone > 4 ? 4 : 5, .044, .0034); c.translate(0, -.004, len - .008); A.add(c, bone, 3, { color: () => [.10, .075, .04] }); }
-  A.add(limb(.085, [.017, .011, .003], 1, 8), 7, 2, { color: stripe }); return A.done();
-}
-export const dryness = { value: 1 };
-const turtleSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), { tag: 'turtle', ...PASS, vertexHead: PASS.vertexHead + ' varying float vHigh;', vertex: PASS.vertex + ' vHigh = (modelMatrix * vec4(position, 1.)).y;', fragmentHead: PASS.fragmentHead + /* glsl */`
-uniform float uDry; varying float vHigh;
-// The plates: five down the middle, four to a side, and a ring of small ones round the rim. Returns the distance to the seam, and the plate's own centre.
-float plate(vec2 p, out vec2 home) {
-  p.x = abs(p.x); float a = 9., b = 9.; home = vec2(0.); float q = length(vec2(p.x / .158, p.y / (p.y > 0. ? .205 : .218)));
-  if (q > .86) { float n = atan(p.x, p.y) / 3.14159 * 12.; home = vec2(floor(n), 9.); return min(min(fract(n), 1. - fract(n)) * .036, (q - .86) * .16); }
-  for (int i = 0; i < 9; i++) { vec2 c = i < 5 ? vec2(0., .168 - float(i) * .083) : vec2(.108, .117 - float(i - 5) * .083); float d = length((p - c) * vec2(i < 5 ? 1. : .86, 1.)); if (d < a) { b = a; a = d; home = c; } else b = min(b, d); }
-  return min((b - a) * .5, (.86 - q) * .16); }`,
-  rough: /* glsl */`
-    if (vKind.x > .5 && vKind.x < 1.5) { vec3 e = normalize(vColor * 2. - 1.); float r = length(e.xy); diffuseColor.rgb = mix(vec3(.004), vec3(.55, .50, .08), smoothstep(.34, .40, r)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02), smoothstep(.10, .06, abs(e.y)) * step(r, .8)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .05, .02), max(smoothstep(.68, .75, r), step(e.z, 0.))); roughnessFactor = .04; }
-    else if (vKind.x > 3.5) { vec2 home; float s = plate(vRest.xz, home), f = aFine(60.), top = smoothstep(.05, .058, vRest.y), ring = sin(s * 900. + aNoise(vRest * 60.) * 1.5) * .5 + .5; vec3 warm = mix(diffuseColor.rgb, vec3(.30, .17, .04), smoothstep(.55, .75, aNoise(vec3((vRest.xz - home) * 62., home.x * 40. + home.y * 9.))) * .75); diffuseColor.rgb = mix(diffuseColor.rgb, warm * mix(1., .82 + .3 * ring, f * smoothstep(.0, .012, s)), top); diffuseColor.rgb *= mix(1., mix(.32, 1., smoothstep(.0005, .0028, s)), top); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .085, .018), smoothstep(.55, .8, aNoise(vRest * 24.)) * .5 * top); roughnessFactor = .36 + .2 * ring; }
-    else { float g = aNoise(vRest * 260.); diffuseColor.rgb *= .72 + .5 * mix(.5, g, aFine(200.)); roughnessFactor = .5; }
-    float wet = clamp(1. - uDry + smoothstep(.12, .0, vHigh + .24), 0., 1.); if (vKind.x < .5 || vKind.x > 1.5) { diffuseColor.rgb *= 1. - .38 * wet; roughnessFactor = mix(roughnessFactor + .12, .12, wet); }`,
-  normal: 'if (vKind.x > 3.5) { vec2 home; float s = plate(vRest.xz, home); if (vRest.y > .05) normal = aBump(normal, (smoothstep(.0, .005, s) * .0035 + (sin(s * 900.) * .5 + .5) * .0005 * aFine(200.)) * aFine(30.)); } else if (vKind.x > 1.5) { vec3 p = vRest * 150.; normal = aBump(normal, aNoise(p) * .0024 * aFine(150.)); }',
-  end: 'if (vKind.x > 1.5) reflectedLight.indirectDiffuse += aLift(diffuseColor.rgb, .3);', uniforms: { uDry: dryness } });
-define('turtle', () => ({ g: turtle(), m: turtleSkin(), bones: 8 }));
-
-export class Turtle extends Creature {
-  constructor() { super('turtle'); }
-  // out: neck and legs drawn in at 0, stretched at 1; walk and swim blend the gaits.
-  pose({ t = 0, out = 1, look = 0, lift = 0, stride = 0, walk = 0, swim = 0, rock = 0, splay = 0 }) {
-    const [shell, tail] = this.f, [h, a, b, up] = this.j; this.about(shell, this.none.makeTranslation(0, .008 * walk, 0), [0, .06, 0], rock, 0, Math.sin(stride) * .05 * walk); this.none.identity(); this.bones[0].matrix.copy(shell);
-    h.set(0, .062, lerp(.075, .165, out)).applyMatrix4(shell); a.set(Math.sin(look * .6) * .1, .062 + lift * .075 * out, lerp(.18, .275, out)).applyMatrix4(shell); this.lay(1, h, a); const n = b.subVectors(a, h).normalize(); a.copy(h).addScaledVector(n, .107); b.set(a.x + Math.sin(look) * .1, a.y + lift * .012 - .008, a.z + Math.cos(look) * .1); this.lay(2, a, b);
-    for (let i = 0; i < 4; i++) {
-      const s = i % 2 ? -1 : 1, front = i < 2, beat = stride + (i === 0 || i === 3 ? 0 : Math.PI), g = stepOf(beat, .055, .03), k = Math.sin(beat), z = front ? .115 : -.125; h.set(s * lerp(.07, .105, out), .052, z).applyMatrix4(shell);
-      a.set(s * (.16 + .02 * splay), .010 + g[1] * walk, z + (front ? .055 : -.045) + g[0] * walk).applyMatrix4(shell); if (!walk && !swim) a.y = Math.max(a.y, .006 - splay * .015); b.set(s * (.19 + (front ? .02 : .015) * k), .055 + .045 * Math.cos(beat) * (front ? 1 : .5), z + (front ? .02 : -.075) + .075 * k * (front ? 1 : .8)).applyMatrix4(shell); a.lerp(b, swim); b.set(s * .115, .05, z + (front ? .05 : -.035)).applyMatrix4(shell); a.lerp(b, (1 - out) * .85); up.set(0, 1, 0); this.lay(3 + i, h, a, up); if (out < 1) this.bones[3 + i].matrix.multiply(this.t.makeScale(1, 1, lerp(.62, 1, out)));
-    }
-    h.set(0, .05, -.185).applyMatrix4(shell); a.set(Math.sin(t * .9) * .03 + .03, .02, -.27).applyMatrix4(shell); this.lay(7, h, a); void tail;
   }
 }
 

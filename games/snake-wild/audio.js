@@ -79,6 +79,9 @@ export class Sound {
   strike() { this.burst({ freq: 700, sweep: 3600, time: .2, volume: .34, q: .8 }); }
   gulp(x, z) { if (!this.context) return; const p = this.at(x, z); this.burst({ freq: 420, time: .09, volume: .7, q: 1.4, to: p }); this.tone({ from: 190, to: 70, time: .17, volume: .5, out: p, delay: .07 }); this.tone({ from: 120, to: 55, time: .2, volume: .35, out: p, delay: .22 }); }
   growl(x, z) { if (!this.context) return; const p = this.at(x, z, 0, 9); this.tone({ from: 62, to: 44, time: 1.5, volume: .8, type: 'sawtooth', out: p, wobble: 9 }); this.tone({ from: 38, to: 31, time: 1.7, volume: .9, out: p, wobble: 5 }); this.burst({ freq: 170, time: 1.4, volume: .5, q: .8, to: p }); }
+  // A giant turtle lets its breath go as it pulls in, and sets its weight down.
+  sigh(x, z) { if (!this.context) return; const p = this.at(x, z, .3, 7); this.burst({ freq: 900, sweep: 380, time: 1.5, volume: .42, q: .5, to: p }); this.burst({ freq: 2100, sweep: 900, time: 1.1, volume: .12, q: .6, to: p }); }
+  tread(x, z, k) { if (!this.context) return; const p = this.at(x, z, .1, 5); this.burst({ freq: 120, sweep: 60, time: .24, volume: .7 * k, type: 'lowpass', to: p }); this.burst({ freq: 1500, time: .16, volume: .09 * k, to: p }); }
   hiss(x, z) { if (this.context) this.burst({ freq: 2600, sweep: 1500, time: 1.3, volume: .32, q: .7, to: this.at(x, z, .5, 6) }); }
   snap(x, z, v) { if (!this.context) return; const p = this.at(x, z, .2, 7); this.burst({ freq: 900, time: .07, volume: .9 * v, q: .7, to: p }); this.tone({ from: 150, to: 55, time: .14, volume: .7 * v, out: p }); }
   // Teeth through hide: a hard clack, small breaks close behind it, and something wet under both.

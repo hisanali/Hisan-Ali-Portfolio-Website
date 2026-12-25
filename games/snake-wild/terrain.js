@@ -32,6 +32,13 @@ export const DENS = [
   { x: -31, z: 10, yaw: .2, a: 7, b: 4.2, rest: .6, turn: 1, size: 1.3 }, { x: -24, z: -33, yaw: 1.1, a: 6.8, b: 4, rest: 2.4, turn: -1, size: 1.2 }, { x: 41, z: 11, yaw: 2.2, a: 7.2, b: 4.3, rest: 3.6, turn: 1, size: 1.4 },
   { x: 11, z: 67, yaw: .35, a: 6.6, b: 4, rest: 2.6, turn: 1, size: 1.6 } // the old one of the swamp, lying in the shallows
 ];
+// Where the giant turtles live: an oval path round a clearing. The valley itself decides where one fits, close to the places wished for.
+export const HAUNTS = [], WISHES = [[4, 13, 8.4], [27, -20, 9.2], [-21, 27, 8.8], [-24, 55, 9.6], [36, 36, 8.2], [-42, -14, 9.4], [-8, -40, 8.6], [47, -14, 9]];
+export function hauntDistance(x, z) { let d = 99; for (const h of HAUNTS) { const dx = x - h.x, dz = z - h.z; if (Math.abs(dx) + Math.abs(dz) > 16) continue; const c = Math.cos(h.yaw), s = Math.sin(h.yaw), u = (dx * c + dz * s) / h.a, v = (dz * c - dx * s) / h.b, l = Math.hypot(u, v) || 1e-3; d = Math.min(d, Math.hypot(u - u / l, v - v / l) * h.b - 1.9); } return d; }
+function haunts(T) {
+  HAUNTS.length = 0; const fits = (x, z, yaw, a, b, S) => { let room = 9; const c = Math.cos(yaw), s = Math.sin(yaw); let lo = 99, hi = -99; for (let i = 0; i < 20; i++) { const t = i / 20 * TAU, p = Math.cos(t) * a, q = Math.sin(t) * b, tx = -Math.sin(t) * a, tz = Math.cos(t) * b, l = Math.hypot(tx, tz), X = x + p * c - q * s, Z = z + p * s + q * c, hx = X + (tx * c - tz * s) / l * .33 * S, hz = Z + (tx * s + tz * c) / l * .33 * S, y = T.groundHeight(X, Z); lo = Math.min(lo, y); hi = Math.max(hi, y); room = Math.min(room, T.still(X, Z) - .225 * S, T.still(hx, hz) - .06 * S); if (y < LEVEL - .12 || denDistance(X, Z) < 2.6 || poolDistance(X, Z) < 2 || streamDistance(X, Z) < .8 || room < .1) return -1; } return Math.min(room, 1) - Math.max(0, hi - lo - .7); };
+  for (const [wx, wz, S] of WISHES) { let best = null, score = -1e9; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const x = wx + i * 1.7, z = wz + j * 1.7, far = Math.hypot(x - wx, z - wz); if (Math.hypot(x, z) > RANGE - 5 || Math.hypot(x + 9, z - 5) < 8 || T.still(x, z) < 0 || HAUNTS.some((h) => Math.hypot(h.x - x, h.z - z) < 17)) continue; for (const [a, b] of [[4.4, 3], [3.4, 2.5], [2.5, 2.2]]) for (let k = 0; k < 6; k++) { const v = fits(x, z, k * Math.PI / 6, a, b, S); if (v < 0) continue; const q = v * 1.5 + a * .8 - far * .22; if (q > score) { score = q; best = { x, z, yaw: k * Math.PI / 6, a, b, size: S }; } } } if (best) HAUNTS.push(best); }
+}
 export function denDistance(x, z) { let d = 99; for (const o of DENS) { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), A = o.a + 1.5 * o.size, B = o.b + 1.5 * o.size; d = Math.min(d, (Math.hypot((dx * c + dz * s) / A, (dz * c - dx * s) / B) - 1) * B); } return d; }
 // Signed distance to the Classic clearing (rounded rectangle); negative inside.
 export function arenaDistance(x, z) {
@@ -203,7 +210,7 @@ export class Terrain {
     for (let h = 0; h < queue.length; h++) { const i = queue[h], x = i % n; for (const j of [x ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) if (j >= 0 && j < n * n && !open[j] && free[j] > tight) { open[j] = 1; queue.push(j); } }
     const reach = distances(open, n), shut = new Uint8Array(n * n), room = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { shut[i] = reach[i] > tight - .5 ? 1 : 0; room[i] = 1 - shut[i]; }
     const out = distances(shut, n), into = distances(room, n); this.field = new Float32Array(n * n); for (let i = 0; i < n * n; i++) this.field[i] = (out[i] > 0 ? out[i] - .5 : .5 - into[i]) * cell;
-    this.mesh = free; // distance to the untouched outline, kept for tests
+    haunts(this); this.mesh = free; // distance to the untouched outline, kept for tests
   }
   // Distance to the nearest trunk, boulder or log, and to the edge of the world. Negative inside.
   still(x, z) { const d = Math.min(this.field ? bilinear(this.field, F, BOX, x, z) : 9, RANGE - Math.hypot(x, z)); return z < -50 ? Math.min(d, cliffAt(x, z).d) : d; }
