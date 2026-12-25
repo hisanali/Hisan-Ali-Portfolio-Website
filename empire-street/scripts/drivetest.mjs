@@ -210,15 +210,15 @@ const parts = {
     check(!r.through && !r.wet, `never through a wall (${r.through}) or into the water (${r.wet})`);
     const p = await page.evaluate(() => {
       const v = __valley, P = v.player, c = v.car, L = v.life, o = { n: 0, hit: 0, hops: 0 }, seen = new Set(); step(2); c.driving = true; c.seat(P); v.input.update = () => {};
-      for (let k = 0; k < 30; k++) {
+      for (let k = 0; k < 240; k++) {
         const t = L.near.find(r => r.at?.kind !== 'seat' && !seen.has(r)); if (!t) { const e = { x: 0, z: 0 }; L.where(L.people[k * 37 % L.people.length], e); c.put(e.x + 15, e.z, 0); c.seat(P); v.input.y = 0; step(1.5); continue; }
         seen.add(t); const a = k * 1.3; c.put(t.x - Math.sin(a) * 9, t.z - Math.cos(a) * 9, a); c.speed = 9; c.seat(P); v.input.x = 0; v.input.y = 1; let h = 0, j = 0;
         for (let i = 0; i < 75; i++) { step(1 / 60); if (t.hop > 0) j = 1; const dx = t.x - c.x, dz = t.z - c.z, s = Math.sin(c.rot), q = Math.cos(c.rot); if (Math.abs(dx * q - dz * s) < c.box.hw - 0.05 && Math.abs(dx * s + dz * q) < c.box.hd - 0.05) h = 1; }
         if (h) (o.who ??= []).push([+t.x.toFixed(1), +t.z.toFixed(1), t.at?.kind, +a.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1), +c.speed.toFixed(1), j]); o.n++; o.hit += h; o.hops += j;
       } return o;
     });
-    // One in thirty may be shut in between the car and two walls, with nowhere to skip to.
-    check(p.n > 9 && p.hops > p.n / 2 && p.hit <= 1, `people skip out of the way: ${p.hops} of ${p.n} had to, ${p.hit} were touched ${JSON.stringify(p.who ?? '')}`);
+    // A few (one in twenty here, as in 0.49) are shut in between the car and two walls, with nowhere to skip to.
+    check(p.n > 60 && p.hops > p.n / 2 && p.hit <= p.n * 0.07, `people skip out of the way: ${p.hops} of ${p.n} had to, ${p.hit} were touched ${JSON.stringify(p.who ?? '')}`);
     await close();
   },
   async buttons() {

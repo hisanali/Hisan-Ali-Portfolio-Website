@@ -125,7 +125,8 @@ export class CarParks {
     const back = m.way === 'back', look = m.track.heading(Math.min(m.track.long, m.s + 1.6)), bend = Math.abs(Math.atan2(Math.sin(look - m.track.heading(m.s)), Math.cos(look - m.track.heading(m.s))));
     const want = Math.min(back ? 1.5 : m.way === 'pull' ? Math.min(3.6, this.traffic.pace(car.x, car.z, car.rot, car.length)) : 3.4 - 2 * Math.min(1, bend / 0.6), Math.sqrt(2 * (m.way === 'pull' ? 9 : 1.4) * left) + 0.08);
     const next = m.track.point(m.s + Math.max(0.02, m.v * dt)), rot = m.track.heading(m.s) + (back ? Math.PI : 0), dir = back ? -1 : 1;
-    if (this.blocked(y, car, next.x + Math.sin(rot) * 0.5 * dir, next.z + Math.cos(rot) * 0.5 * dir, rot, m.way === 'pull')) {
+    // After a few seconds it squeezes by with a hand's breadth less to spare.
+    if (this.blocked(y, car, next.x + Math.sin(rot) * 0.5 * dir, next.z + Math.cos(rot) * 0.5 * dir, rot, m.way === 'pull' || m.stuck > 6)) {
       m.v = Math.max(0, m.v - 9 * dt); m.stuck += dt; car.brake = true;
       // Someone in the way before it is out on the road: let the traffic go by meanwhile.
       if (m.way === 'pull' && m.stuck > 2.5 && park.place.toLocal(car).z < park.setback + 0.7) { this.merge.release(car.mesh!); m.way = 'merge'; m.stop = m.s; m.stuck = 0; m.v = car.v = 0; return; }
@@ -134,7 +135,10 @@ export class CarParks {
         this.traffic.unpark(car); bay.car = undefined; y.mover = undefined; this.last.set(car, y); car.goal = undefined;
         this.traffic.enter(car, e, park.dir, park.along(park.place.toLocal(car).x) + park.dir * 0.4, car.x, car.z, car.rot, 0.5); return;
       }
-      if (m.stuck > 40 && this.traffic.hidden(car.x, car.z)) { m.s = m.stop - 0.04; m.stuck = 0; }
+      if (m.stuck > 40 && this.traffic.hidden(car.x, car.z)) {
+        // Out of sight it is simply there; left standing in the lane it would shut the car park for good.
+        m.s = m.stop - 0.04; m.stuck = 0; m.off.x = m.off.z = 0; const end = m.track.point(m.s); this.traffic.pose(car, end.x, end.z, m.track.heading(m.s) + (back ? Math.PI : 0), dt);
+      }
       if (m.v < 0.3) { m.v = car.v = 0; return; }
     } else { m.stuck = 0; const k = want - m.v; car.brake = k < -0.3; m.v += Math.max(-4 * dt, Math.min(1.7 * dt, k)); }
     m.s = Math.min(m.stop, m.s + m.v * dt); m.off.x *= Math.exp(-dt * 1.6); m.off.z *= Math.exp(-dt * 1.6);
