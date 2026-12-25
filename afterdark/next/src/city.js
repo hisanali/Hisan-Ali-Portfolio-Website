@@ -6,6 +6,7 @@ import { rng } from './build-rng.js';
 import { keeper, lobbyOf } from './trades.js';
 import { SPOTS, ROOMS, TERRACE_SEATS, KEEPERS } from './lots.js';
 import { FLEET, deck } from './fleet-at-sea.js';
+import { folk } from './venues.js';
 
 export const SIGNALS = [-48, 44, 204];
 export function city() {
@@ -37,5 +38,6 @@ export function gather(people, shops = []) {
   // somebody minding each shop, and now and then a customer, on their side of the counter
   const halls = PLOTS.filter(p => p.kind === 'tower').map(p => { const L = lobbyOf(p, p.w), c = Math.cos(p.ry), n = Math.sin(p.ry); return { id: 0, L, x0: L.x0, x1: L.x1, D: L.D, seed: L.seed, M: { elements: [c, 0, -n, 0, 0, 1, 0, 0, n, 0, c, 0, p.ox, 0, p.oz, 1] } }; });
   for (const s of [...shops, ...halls]) { const k = keeper(s); if (!k) continue; const e = s.M.elements, at = (x, z) => [e[0] * (s.x0 + x) + e[8] * z + e[12], e[2] * (s.x0 + x) + e[10] * z + e[14]], ry = k[2] || 0, out = Math.atan2(-e[8], -e[10]) + ry, [x, z] = at(...k), who = [{ yaw: out, act: 'stand', male: s.seed % 3 ? 1 : 0 }]; if (s.D > 3 && s.seed % 5 < 2) { const g = (s.seed % 7 - 3) * .12, [u, v] = at(k[0] + g * Math.cos(ry) - 1.75 * Math.sin(ry), k[1] - g * Math.sin(ry) - 1.75 * Math.cos(ry)); who.push({ dx: u - x, dz: v - z, yaw: out + PI + .15, act: 'stand', maybe: .7 }); } people.scene(x, z, who, s.L ? { chance: .92 } : { chance: .85, from: 7, to: 23 }); }
+  folk((x, z, who, o) => people.scene(x, z, who, o));
   people.scene(-232, 27.6, [{ yaw: PI / 2, act: 'stand', male: 1, body: 'polo' }], { always: 1 });
 }

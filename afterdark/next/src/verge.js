@@ -1,5 +1,6 @@
 // The rough ground beside the roads: stones, thorn, dry grass, rockfalls and what blows out of cars. Nothing here is evenly spread: things lie where water, slope and wind would leave them.
 import * as THREE from 'three';
+import { inVenue } from './venues.js';
 import { scrub } from './dress.js';
 import { HILL, PLOTS, VIEW, GROUND } from './map.js';
 import { collide } from './ground.js';
@@ -54,7 +55,7 @@ function litter(b, r, x, z) {
 /** the open plain in one square: bushy hollows, stony pans and long bare stretches between them */
 export function* plain(b, c, tier, size) {
   const r = rng(Math.abs(c.k) * 2 + (c.x < 0 ? 78 : 77)), x0 = c.x - size / 2, z0 = c.z - size / 2; let n = 0;
-  const free = (x, z) => { if (PLOTS.some(o => x > o.x0 - 1 && x < o.x1 + 1 && z > o.z0 - 1 && z < o.z1 + 1)) return 0; if (Math.abs(x) < 264 && z < 292) { const q = collide(x, z, .3); if (Math.hypot(q[0] - x, q[1] - z) > .01) return 0; } return 1; };
+  const free = (x, z) => { if (inVenue(x, z)) return 0; if (PLOTS.some(o => x > o.x0 - 1 && x < o.x1 + 1 && z > o.z0 - 1 && z < o.z1 + 1)) return 0; if (Math.abs(x) < 264 && z < 292) { const q = collide(x, z, .3); if (Math.hypot(q[0] - x, q[1] - z) > .01) return 0; } return 1; };
   for (const g of GROUND) {
     if (g.mat !== 'sand' || g.col === 0xffffff && g.z1 < 0) continue; const a = Math.max(x0, g.x0) + .4, e = Math.min(x0 + size, g.x1) - .4, p = Math.max(z0, g.z0) + .4, q = Math.min(z0 + size, g.z1) - .4; if (e <= a || q <= p) continue;
     const k = (e - a) * (q - p) / (tier ? 96 : 190); for (let i = 0; i < k; i++) {

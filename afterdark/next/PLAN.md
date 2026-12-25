@@ -183,6 +183,19 @@ No new land, roads or buildings. Only ground that was already there was dressed 
 - Cost in the software renderer, against the ninth round: about 10% more time per frame on open sand (about 20% at touch quality) and 12% more on Mountain Road. The waterfront street is within the measuring noise. Start-up is unchanged at about 4 seconds, and the program file is about 4.5 KB larger when compressed.
 - Cliff flicker is 4 to 9% higher than in the ninth round.
 
+## Gathering places, billboards and flex, eleventh round (25 December 2026)
+
+Owner's direction: leave clean things clean; more places, billboards, flex banners and things that make the world feel real. All of it stands on sand that was empty inside the frozen outline. No road, junction, plot, district or edge changed.
+
+- [x] Six places: night market with seven stalls, tables and a food trailer; sand football pitch with floodlights; karak stop with parked cars; roadside melon stall; tyre yard; building site behind printed hoarding.
+- [x] Football: two sides chase a ball that rolls, bounces and scores. The player can kick it on foot. Open early morning and late afternoon to late evening. Players have no kicking animation of their own yet.
+- [x] Twelve billboards with invented brands, lit at night, one torn. Flex banners and bunting over the corniche, pennants on lampposts, banners on some warehouses. Cloth moves in the wind.
+- [x] Trodden sand and tyre tracks fade out with no hard edge.
+- [ ] Stalls sell nothing to the player yet. That belongs to the deferred economy work.
+- [ ] Frame time in the market is 35 to 40 per cent above the same ground when it was empty (software renderer, desktop and touch). The street is unchanged. Real phones not measured.
+
+A test in `tests/freeze.test.mjs` keeps the places and hoardings inside the map and off roads and buildings.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.
