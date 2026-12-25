@@ -38,7 +38,7 @@ import { SeaSwim } from './swim';
 import { Wildlife } from './wildlife';
 import { overlap, pushOut, solid, type Solid } from './solids';
 import { Boarding } from './boarding';
-import { Borrow, NAMES, type Ride } from './borrow';
+import { Borrow, NAMES, REACH, type Ride } from './borrow';
 import type { ParkedBike } from './racks';
 import type { Car } from './traffic';
 import { PlayerCar } from './driving';
@@ -138,7 +138,7 @@ export class Valley {
     this.items = new ItemPool(scene);
     this.chars = new CharacterRenderer(scene);
     this.chars.prepare();
-    this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 14 : 26);
+    this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 18 : 32);
     this.wildlife = new Wildlife(this.scenery.park.moving, this.terrain); scene.add(this.wildlife.group);
     this.sealife = new Sealife(this.scenery.coast, this.terrain); scene.add(this.sealife.group);
     this.hills = new Hilllife(this.scenery.heights, this.terrain, this.net, this.scenery.solids); scene.add(this.hills.group);
@@ -157,7 +157,7 @@ export class Valley {
     spillCeiling.value = 200;
     const axis = new THREE.Vector3();
     worldTilt.at = (x, z, ry, out) => {
-      const s = Math.sin(ry), c = Math.cos(ry), pitch = Math.atan(this.terrain.slope(x, z, s, c, 0.5));
+      const s = Math.sin(ry), c = Math.cos(ry), { pitch } = this.terrain.cycle(x, z, ry);
       return out.setFromAxisAngle(axis.set(c, 0, -s), -pitch);
     };
     // Out of everyone's sight: outside the picture altogether, or too far off to make out.
@@ -359,8 +359,19 @@ export class Valley {
   get ride() {
     const p = this.player; if (this.rideAt === this.time) return this.rideNow;
     this.rideAt = this.time; const r = this.free && !p.carSeat && !p.cycling && !this.shops.visiting ? this.borrow.at(p) : undefined;
+    if (r && r.v < 0.4 && r.key !== this.borrow.hailed && (r.gap ?? 0) > REACH && !this.stroll(r)) return this.rideNow = undefined;
     // At the kerb side of a bus or a taxi that is taking people, one gets in the back.
     return this.rideNow = r && r.v < 0.4 && this.transit.spot() && !Borrow.atWheel(r, p) ? undefined : r;
+  }
+  /** A vehicle a few steps off gives way to anything nearer, and has to be on this side of the wall. */
+  private stroll(r: Ride) {
+    const p = this.player;
+    if (this.railway.spot() || this.shops.home.spot() || this.transit.spot() || this.seats.spot() || this.sea.spot() || this.scenery.bikes.near(p) || this.room?.offer()) return false;
+    const dx = r.x - p.x, dz = r.z - p.z, l = Math.hypot(dx, dz), long = r.gap! - 0.4;
+    // The rescue vehicles stand in the open doors of their hall, which is one solid block to walkers.
+    const housed = this.scenery.solids.push({ x: r.x, z: r.z }, 0.12);
+    for (let d = 0.4; d < long; d += 0.3) if (this.scenery.solids.push({ x: p.x + dx / l * d, z: p.z + dz / l * d }, 0.12)) return housed && long - d < 1.7;
+    return true;
   }
   private rideAt = -1; private rideNow?: Ride;
   /** Standing beside something that can be driven off in. */
@@ -628,7 +639,7 @@ export class Valley {
       let i = 0; while (i < 3 && this.touching(q)) i++;
       // Squeezed between two things: refuse the step, or little by little it would push them through the thinner one.
       if (i === 3 && pinned(q) && !(inside ??= pinned(from))) return false;
-      if (!this.terrain.canStep(from.x, from.z, q.x, q.z)) return false;
+      if (!this.terrain.canStep(from.x, from.z, q.x, q.z, p.bikeSelected)) return false;
       p.x = q.x; p.z = q.z;
       return true;
     };
@@ -665,9 +676,10 @@ export class Valley {
       if (was && !input.keyboardTravel && !input.x && !input.y && !riding) p.vx = p.vz = 0;
       const before = p.y - this.step;
       p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
-      const y = this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
+      const y = riding ? this.terrain.cycle(p.x, p.z, p.rot).y : this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
       // A kerb or a step is taken with the legs: the body eases over it instead of jumping.
-      if (Math.abs(rise) > 0.06 + 0.35 * moved) this.step -= rise;
+      // On a bicycle the wheels have already made a ramp of it.
+      if (!riding && Math.abs(rise) > 0.06 + 0.35 * moved) this.step -= rise;
       this.step = THREE.MathUtils.clamp(this.step * Math.exp(-dt * 14), -0.5, 0.5);
       p.y = y + this.step;
       if (!moved && this.touching({ x: p.x, z: p.z })) this.constrain();

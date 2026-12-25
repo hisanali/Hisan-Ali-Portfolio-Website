@@ -191,6 +191,19 @@ export class Terrain {
     return (this.ground(x + dx * reach, z + dz * reach) - this.ground(x - dx * reach, z - dz * reach)) / (2 * reach);
   }
 
+  /** Height a wheel rolls at, heading (dx, dz): round as it is, it takes a kerb as a short ramp and never as a jump. */
+  wheel(x: number, z: number, dx: number, dz: number) {
+    const base = this.ground(x, z); let y = base;
+    // Past a parapet or a quay the ground is a long way down, and no wheel is there.
+    for (const d of [-0.34, -0.17, 0.17, 0.34]) { const h = this.ground(x + dx * d, z + dz * d); y += Math.abs(h - base) < 0.6 ? h : base; }
+    return y / 5;
+  }
+  /** A bicycle's two wheels: its height half way between them, and its tilt. */
+  cycle(x: number, z: number, rot: number) {
+    const s = Math.sin(rot), c = Math.cos(rot), base = this.ground(x, z), at = (d: number) => { const h = this.wheel(x + s * d, z + c * d, s, c); return Math.abs(h - base) < 1 ? h : base; };
+    const f = at(0.55), b = at(-0.55); return { y: (f + b) / 2, pitch: Math.atan2(f - b, 1.1) };
+  }
+
   /** Depth of water over open ground here; zero or less on dry land. */
   depth(x: number, z: number) { return deckAt(x, z) ? -1 : this.water(x, z); }
   /** The same, whatever has been built over the water. */
@@ -201,7 +214,7 @@ export class Terrain {
   }
 
   /** May somebody on foot or on a bicycle move from one spot to the next? */
-  canStep(x0: number, z0: number, x: number, z: number) {
+  canStep(x0: number, z0: number, x: number, z: number, riding = false) {
     if (x < BOUNDS.x0 || x > BOUNDS.x1 || z < BOUNDS.z0 || z > BOUNDS.z1) return false;
     const hit = this.net.query(x, z);
     if (hit?.span) {
@@ -218,7 +231,8 @@ export class Terrain {
     if (run < 1e-5) return true;
     const dx = (x - x0) / run, dz = (z - z0) / run;
     const climb = (this.ground(x0 + dx * 0.7, z0 + dz * 0.7) - this.ground(x0, z0)) / 0.7;
-    return climb < 1.15 && climb > -1.7;
+    // Nobody rides straight up a bank or over a drop; along it, or slantwise, they can.
+    return riding ? climb < 0.62 && climb > -0.72 : climb < 1.15 && climb > -1.7;
   }
 }
 

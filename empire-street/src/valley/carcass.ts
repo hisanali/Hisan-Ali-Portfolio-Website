@@ -105,7 +105,7 @@ export class Carcass {
         for (let i = 1; i < bars; i++) b.box(0.055, tall - 0.12, 0.07, trim, x - w / 2 + w * i / bars, h.y0, -0.02);
         if (h.kind !== 'hatch') b.box(w - 0.1, 0.055, 0.07, trim, x, h.y0 + tall * 0.72, -0.021);
       }
-      if (h.glass) this.glass.box(w - 0.12, tall - 0.12, 0.02, 0xd9e8e4, x, h.y0 + 0.02, -0.05);
+      if (h.glass) this.glass.box(w - 0.12, tall - 0.12, 0.02, 0xd9e8e4, x, h.y0 + 0.02, -0.03);
       this.blind.box(w - 0.02, tall - 0.02, 0.04, light ? 0x4a5f63 : 0x57707a, x, h.y0 + 0.01, -thick * 0.7);
       this.blindLit.box(w - 0.12, tall - 0.14, 0.02, [0xffc272, 0xffd08a, 0xffb765][Math.abs(Math.round(h.a * 3)) % 3], x, h.y0 + 0.06, -thick * 0.7 + 0.04);
     });
@@ -155,7 +155,7 @@ export class Carcass {
       if (h.y0 > 0.5 && h.kind !== 'hatch') this.on('front', u => {
         // A panelled board under each window hides the plain wall of the room.
         const w = h.b - h.a, x = u((h.a + h.b) / 2), n = Math.max(1, Math.round(w / 1.1)), c = g.sill ?? shade(g.wall, -0.1);
-        b.box(w, 0.72, 0.1, c, x, 0, -0.09); b.box(w + 0.06, 0.07, 0.2, g.trim, x, 0.7, -0.02);
+        b.box(w, 0.72, 0.1, c, x, 0, -0.09); b.box(w + 0.06, 0.1, 0.2, g.trim, x, 0.7, -0.02);
         for (let i = 0; i < n; i++) b.box(w / n - 0.2, 0.4, 0.03, shade(c, 0.12), x - w / 2 + (i + 0.5) * w / n, 0.16, -0.03);
       });
     }

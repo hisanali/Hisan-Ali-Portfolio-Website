@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { lightStreetSurfaces } from '../gfx/night';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, air, snowOn } from './air';
 import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
-import type { Plot } from './lots';
+import { HOME } from '../config/home';
+import { HomePlot, SPLAY, type Plot } from './lots';
 import { plazaAt, polyDistance } from './paving';
 import { KERB, type Edge, type Junction, type Network } from './network';
 import { GRID, NX, NZ, VERGE, VERGE_DROP, X0, Z0, clamp01, coastZ, fbm, noise, smooth, type Terrain } from './terrain';
@@ -297,9 +298,11 @@ export class Ground {
       return sheet.vertex(w.x, y, w.z, nx * cs + nz * sn, ny, nz * cs - nx * sn, c, x, z, 0, surf, 99, 99, 99);
     };
     // Columns meet the edges of the building and its driveways exactly; rows follow the pavement's curve.
+    const home = l instanceof HomePlot, d = HOME.driveway;
     const xs = [x0, x1, X - 0.4, end + 0.4]; for (let x = Math.ceil(x0) + 0.5; x < x1; x++) xs.push(x);
     const cols = [...new Set(xs.filter(x => x >= x0 && x <= x1))].sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.05);
-    const front = (x: number) => l.edgeAt(x).z + (l.edge ? 0.06 : 0.5), rows = [z0, -deep - 0.4, -deep / 2, 0];
+    if (home) { const keep = cols.filter(x => [d.x0, d.x1].every(e => Math.abs(x - e) > 0.2)); cols.splice(0, cols.length, ...[...keep, d.x0 - SPLAY, d.x0 - 0.06, d.x0, d.x1, d.x1 + 0.06].sort((a, b) => a - b)); }
+    const front = (x: number) => l.edgeAt(x).z + (l.edge ? 0.06 : 0.5), rows = home ? [z0, -deep / 2, d.back, d.back + 0.05, -2, -0.4, 0] : [z0, -deep - 0.4, -deep / 2, 0];
     const tops = l.setback > 2 ? [0.35, 0.7, 0.8, 0.87, 0.94, 1] : [0.33, 0.66, 1];
     const at = (x: number, k: number) => k < rows.length ? rows[k] : front(x) * tops[k - rows.length];
     const n = rows.length + tops.length;
@@ -307,7 +310,7 @@ export class Ground {
       const a = cols[i], b = cols[i + 1], mid = (a + b) / 2, beside = mid < X - 0.4 || mid > end + 0.4, behind = rows[k + 1] <= -deep;
       const face = yard && (beside || behind || (l.kind === 'yard' && k >= 3)) ? Surf.Asphalt : l.kind === 'yard' || k < 3 ? Surf.Slabs : l.x < -50 ? Surf.Setts : Surf.Slabs;
       const hex = face === Surf.Asphalt ? tar : stone;
-      const p = [[a, at(a, k)], [b, at(b, k)], [b, at(b, k + 1)], [a, at(a, k + 1)]].map(([x, z]) => out(x, k + 1 < rows.length ? l.floor - 0.012 : l.surface(x, z) - (l.edge ? 0.012 : 0), z, 0, 1, 0, hex, face));
+      const p = [[a, at(a, k)], [b, at(b, k)], [b, at(b, k + 1)], [a, at(a, k + 1)]].map(([x, z]) => out(x, k + 1 < rows.length && !home ? l.floor - 0.012 : l.surface(x, z) - (l.edge ? 0.012 : 0), z, 0, 1, 0, hex, face));
       sheet.idx.push(p[0], p[2], p[1], p[0], p[3], p[2]);
     }
     // A stone edge down to the earth at the back and sides.

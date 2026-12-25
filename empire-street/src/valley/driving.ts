@@ -91,10 +91,11 @@ export class PlayerCar {
 
   /** Rest the four wheels on the road. */
   stand(dt: number) {
-    const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.ground(this.x + s * v + c * u, this.z + c * v - s * u);
+    const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.wheel(this.x + s * v + c * u, this.z + c * v - s * u, s, c);
     const a = g(-0.7, this.spec.axle), b = g(0.7, this.spec.axle), d = g(-0.7, -this.spec.axle), e = g(0.7, -this.spec.axle);
-    const k = dt ? 1 - Math.exp(-dt * 18) : 1, mid = (a + b + d + e) / 4;
-    this.y = Math.max(this.y + (mid - this.y) * k, mid - 0.05);
+    const k = dt ? 1 - Math.exp(-dt * 26) : 1, mid = (a + b + d + e) / 4;
+    // The springs smooth the ride, but never enough to leave the wheels in the air.
+    this.y = THREE.MathUtils.clamp(this.y + (mid - this.y) * k, mid - 0.05, mid + 0.05);
     this.pitch += (Math.atan2((a + b - d - e) / 2, 2 * this.spec.axle) - this.pitch) * k;
     // Seen from behind, +x of the body is its left side.
     this.roll += (THREE.MathUtils.clamp(Math.atan2((b + e - a - d) / 2, 1.4), -0.3, 0.3) - this.roll) * k;

@@ -11,7 +11,7 @@ import type { SaveData } from '../core/state';
 import type { Player } from '../world/actors';
 import { resolveCircle } from '../world/nav';
 import { ShopFloors } from '../world/shop-floors';
-import { foot, type ShopBuilding } from '../world/shop-building';
+import { foot, levels, type ShopBuilding } from '../world/shop-building';
 import type { Site } from '../world/site';
 import type { Well } from './carcass';
 import type { Lot } from './lots';
@@ -80,11 +80,12 @@ export class Upstairs extends ShopFloors {
     this.look();
     this.update(time, dt, time);
     const b: ShopBuilding | undefined = [...this.buildings.values()][0];
-    if (b !== this.built) { this.built = b; this.lot.build(this.shop, undefined, b && this.wells(b)); }
+    if (b !== this.built) { this.built = b; this.lot.build(this.shop, undefined, b && this.wells(b)); if (b) this.lot.cutaway?.dress(b.balcony); }
     if (!b) return;
     // The valley's own building stands round these rooms.
     b.shell.visible = false;
-    b.balcony.visible = this.storey > 0;
+    // The room above rises with the cut, and goes down with it.
+    b.balcony.visible = this.storey > 0 || (this.busy && !!this.lot.cutaway?.shows(levels[1] - 0.2));
     if (b.flights[1]) b.flights[1].visible = this.busy && (this.shown > 0 || this.flight === 1);
     this.lot.onRoof(this.storey > 1);
   }

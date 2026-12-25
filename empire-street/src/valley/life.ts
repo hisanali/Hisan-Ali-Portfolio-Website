@@ -52,7 +52,7 @@ export class Life {
   private leaves: THREE.InstancedMesh; private far: number; private most: number;
   constructor(private net: Network, private terrain: Terrain, solids: ConstructorParameters<typeof Walks>[2], houses: Lot[], gardens: Garden[], perches: Perch[], private traffic: Traffic, private vehicles: (x: number, z: number, r: number) => Solid[], private taken: (x: number, z: number) => boolean, phone: boolean) {
     this.walks = new Walks(net, terrain, solids);
-    this.far = phone ? 44 : 60; this.most = phone ? 12 : 26;
+    this.far = phone ? 66 : 85; this.most = phone ? 18 : 32;
     const gates = new Map(gardens.map(g => [`${g.o.x.toFixed(1)},${g.o.z.toFixed(1)}`, g.gate]));
     for (const l of houses) this.settle(l, gates.get(`${l.o.x.toFixed(1)},${l.o.z.toFixed(1)}`));
     for (const p of perches) if (p.kind === 'beach' || p.kind === 'dining') this.seats.push({ kind: 'seat', x: p.x, z: p.z, y: p.y, ry: p.ry, line: [{ x: p.outX, z: p.outZ }] });

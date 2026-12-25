@@ -21,7 +21,7 @@ import type { HomePlot } from './lots';
 import { overlap, solid, type Solid } from './solids';
 
 /** Metres from the plot at which the house comes to life, and past which it isn't drawn. */
-const NEAR = 40, FAR = 170;
+const NEAR = 40, FAR = 340;
 
 export interface Household {
   stage: Stage; input: Input; player: Player; save: SaveData;
@@ -59,12 +59,12 @@ export class Residence extends Home {
     const world = place.wrap({ ...folks, floats: {}, chars: {}, bubbles: {} } as unknown as Ctx);
     super({
       stage: { scene: group } as unknown as Stage, get save() { return folks.save; }, player: me,
-      flights: world.ctx.flights, particles: world.ctx.particles, audio: folks.audio, toast: folks.toast,
+      dip: plot.dip, flights: world.ctx.flights, particles: world.ctx.particles, audio: folks.audio, toast: folks.toast,
       garageDoorOccupied: () => folks.cars().some(c => overlap(c, door, 0.1)), onBuilt: folks.built,
       friends: () => (folks.friends?.() ?? []).filter(f => !f.aboard && !f.carSeat).map(guest),
     });
     this.group = group; this.me = me; this.tick = world.tick; this.door = door;
-    this.cutaway = new Cutaway(place, { x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 }, HOME.storey - 0.02, HOME.storey);
+    this.cutaway = new Cutaway(place, { x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 }, HOME.storey - 0.25, HOME.storey);
     folks.stage.scene.add(group);
     this.lay();
   }
@@ -75,15 +75,14 @@ export class Residence extends Home {
   /** Walls stay up here. The ones in the way are cut down as the camera moves round. */
   protected override updateView() {
     const inside = this.inside(), up = this.me.y > HOME.storey * 0.6, view = !inside ? 'out' : up ? 'up' : 'down';
-    if (this.bedroomWall) this.bedroomWall.visible = view !== 'up' || this.me.x > -22.12;
-    if (this.bathroomWall) this.bathroomWall.visible = view !== 'up' || this.me.x < -16.2 || this.me.z < -8.86;
-    if (view === this.view) return;
     this.view = view;
-    const g = this.groups;
-    g.roof.visible = g.flatRoof.visible = view === 'out';
+    // The cut sweeps down over the roof and the rooms above; they are left out once it has passed them.
+    const g = this.groups, out = view === 'out', cut = this.cutaway;
     g.groundCut.visible = true;
     g.groundStub.visible = g.upperStub.visible = false;
-    g.upper.visible = g.upperCut.visible = view !== 'down';
+    g.upper.visible = g.upperCut.visible = view !== 'down' || !cut || cut.shows(HOME.storey - 0.27);
+    g.roof.visible = out || !cut || cut.shows(HOME.storey + HOME.upperWall);
+    g.flatRoof.visible = out || !cut || cut.shows(HOME.storey - 0.27);
   }
 
   /** Tell the ground what has been laid on it. */
@@ -191,6 +190,8 @@ export class Residence extends Home {
       this.stale = false;
       // Build pads are flat on the floor and never in the way.
       for (const pad of this.pads) (pad.mesh.material as THREE.Material).userData.cutaway = true;
+      for (const m of [this.bedroomWall, this.bathroomWall]) if (m) m.userData.cut = 'low';
+      if (this.staircase) this.staircase.userData.cut = 'whole';
       this.cutaway.dress(this.group);
     }
     const e = place.toLocal(eye), y = p.y - floor;

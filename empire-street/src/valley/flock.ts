@@ -1,5 +1,6 @@
 // Thousands of houses, trees and lamps from a few dozen shapes. Each shape is drawn once for all of
-// its copies in view: in full detail nearby, as a simpler shape farther off.
+// its copies in view: in full detail nearby, as a simpler shape farther off. One melts into the other
+// over a few metres, and so does the last of it into the distance, so nothing ever pops up.
 
 import * as THREE from 'three';
 import { lightStreetSurfaces, nightLens } from '../gfx/night';
@@ -29,13 +30,25 @@ const FLUTTER = (at: string) => `
           transformed.z += hang * (push * (.42 + .24 * sin(beat)) + .03 * sin(beat * .6)); transformed.y += hang * push * (.16 + .10 * sin(beat + 1.1)); transformed.x += hang * push * .06 * sin(beat * 1.3 + position.y * 4.);
         }`;
 
+/** How far each thing is from the player, for the melting: `aBand` is where a shape begins, and where it ends (from, to). */
+const BAND_PARS = 'attribute vec4 aBand; varying float vIn, vOut;\n';
+const BAND = (at: string) => `
+        float away = distance(${at}, uWho.xz);
+        vIn = aBand.x > 0. ? smoothstep(aBand.x, aBand.y, away) : 1.;
+        vOut = aBand.z > 0. ? smoothstep(aBand.z, aBand.w, away) : 0.;`;
+const MELT = `
+      if (vIn < 1. || vOut > 0.) {
+        float melt = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+        if (melt >= vIn || melt < vOut) discard;
+      }`;
+
 function flockMaterial(sway: number) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? '' : 'varying vec4 vSkin;\n');
-    shader.vertexShader = vary + 'uniform float uBreeze, uGust;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader = vary + BAND_PARS + 'uniform float uBreeze, uGust; uniform vec3 uWho;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         ${sway > 0 ? `{
           vec3 root = instanceMatrix[3].xyz;
@@ -43,14 +56,14 @@ function flockMaterial(sway: number) {
           float lean = (sin(phase) * .6 + sin(phase * 2.3 + position.x) * .25 + .35) * (.008 + .034 * uGust * (.35 + gustAt(root.xz, uBreeze))) * reach;
           transformed.x += lean; transformed.z += lean * .6;
         }` : FLUTTER('(modelMatrix * instanceMatrix[3]).xz')}
-        vSnowW = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
+        vSnowW = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;${BAND('(modelMatrix * instanceMatrix[3]).xz')}
       #else${sway > 0 ? '' : FLUTTER('(modelMatrix * vec4(position, 1.)).xz')}
-        vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;
+        vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;${BAND('vSnowW.xz')}
       #endif
       vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`);
-    shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight;
+    shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight; varying float vIn, vOut;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-${SIGHT_CUT}`);
+${MELT}${SIGHT_CUT}`);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
       float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float kNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -92,6 +105,15 @@ const SKINS = `
           diffuseColor.rgb = c;
         }
       }`;
+/** One and the same `aBand` for everything a mesh draws. Without it a shape is simply there. */
+export function bandOf(geo: THREE.BufferGeometry) {
+  const a = new THREE.InstancedBufferAttribute(new Float32Array(4), 4, false, 1 << 20);
+  geo.setAttribute('aBand', a);
+  return (from: number, begun: number, fading: number, gone: number) => {
+    if (a.getX(0) === Math.fround(from) && a.getY(0) === Math.fround(begun) && a.getZ(0) === Math.fround(fading) && a.getW(0) === Math.fround(gone)) return;
+    a.setXYZW(0, from, begun, fading, gone); a.needsUpdate = true;
+  };
+}
 export const wallMaterial = flockMaterial(0), leafMaterial = flockMaterial(1);
 
 export interface Kind {
@@ -99,9 +121,16 @@ export interface Kind {
   nearRange: number; farRange: number; radius: number; leaf?: boolean; shadow?: boolean;
 }
 interface Item { x: number; y: number; z: number; m: THREE.Matrix4; tint?: THREE.Color }
-interface Group extends Kind { items: Item[]; nearMesh?: THREE.InstancedMesh; farMesh?: THREE.InstancedMesh; litMesh?: THREE.InstancedMesh }
+interface Group extends Kind { items: Item[]; nearMesh?: THREE.InstancedMesh; farMesh?: THREE.InstancedMesh; litMesh?: THREE.InstancedMesh; nearBand?: ReturnType<typeof bandOf>; farBand?: ReturnType<typeof bandOf> }
+/** Metres over which one shape melts into the next. */
+const melt = (range: number) => Math.max(5, range * 0.13);
+/** Small shapes cost little and show from far off; the richest hand over to their plain ones sooner. */
+const eager = (k: Kind) => {
+  const size = (k.near.index ?? k.near.getAttribute('position')).count / 3;
+  return k.far ? size < 1000 ? 1.6 : size < 9000 ? 1.45 : 1.2 : size < 400 ? 2.1 : size < 1000 ? 1.8 : 1.45;
+};
 
-const up = new THREE.Vector3(0, 1, 0);
+const up = new THREE.Vector3(0, 1, 0), dim = new THREE.Matrix4(), size = new THREE.Vector3();
 
 export class Flock {
   readonly group = new THREE.Group();
@@ -110,7 +139,7 @@ export class Flock {
   /** How much of the near range to use; lower on phones. */
   detail = 1;
 
-  kind(name: string, k: Kind) { this.kinds.set(name, { ...k, items: [] }); }
+  kind(name: string, k: Kind) { this.kinds.set(name, { ...k, nearRange: k.nearRange * eager(k), farRange: k.farRange * 1.3, items: [] }); }
   has(name: string) { return this.kinds.has(name); }
   add(name: string, x: number, y: number, z: number, ry = 0, scale = 1, tint?: number, tall = scale) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, ry), new THREE.Vector3(scale, tall, scale));
@@ -146,7 +175,8 @@ export class Flock {
       };
       const mat = g.leaf ? leafMaterial : wallMaterial;
       g.nearMesh = make(g.near, mat, g.shadow !== false);
-      if (g.far) g.farMesh = make(g.far, mat, false);
+      g.nearBand = bandOf(g.near);
+      if (g.far) { g.farMesh = make(g.far = g.far.clone(), mat, false); g.farBand = bandOf(g.far); }
       if (g.lit) { g.litMesh = make(g.lit, nightLens, false); g.litMesh.renderOrder = 2; g.litMesh.instanceColor = null; }
     }
   }
@@ -165,18 +195,24 @@ export class Flock {
     const spread = Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect) + 0.2 + steep * 0.5;
     for (const g of this.kinds.values()) {
       if (!g.nearMesh) continue;
-      const near = g.nearRange * this.detail, far = g.far ? g.farRange * this.reach : 0, r = g.radius + 5;
+      const near = g.nearRange * this.detail, far = g.far ? g.farRange * this.reach : 0, r = g.radius + 5, last = Math.max(near, far), over = melt(near), end = melt(last);
+      if (far > near) { g.nearBand!(0, 0, near - over, near); g.farBand!(near - over, near, last - end, last); } else g.nearBand!(0, 0, near - end, near);
       let n = 0, f = 0, l = 0;
       for (const item of g.items) {
         const dx = item.x - x, dz = item.z - z, d = Math.hypot(item.x - focusX, item.z - focusZ);
-        if (d > Math.max(near, far)) continue;
+        // A little more than the shader shows, as this is only done again after a few steps.
+        if (d > last + 3) continue;
         const along = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
         const seen = along > -r && across < Math.max(0, along) * spread + r;
         // Things just outside the frame still throw shadows into it.
         if (!seen && d > 24) continue;
-        if (d < near) { g.nearMesh.setMatrixAt(n, item.m); if (item.tint) g.nearMesh.setColorAt(n, item.tint); n++; }
-        else if (g.farMesh) { g.farMesh.setMatrixAt(f, item.m); if (item.tint) g.farMesh.setColorAt(f, item.tint); f++; }
-        if (g.litMesh && seen) g.litMesh.setMatrixAt(l++, item.m);
+        if (d < near + 3) { g.nearMesh.setMatrixAt(n, item.m); if (item.tint) g.nearMesh.setColorAt(n, item.tint); n++; }
+        if (g.farMesh && d > near - over - 3) { g.farMesh.setMatrixAt(f, item.m); if (item.tint) g.farMesh.setColorAt(f, item.tint); f++; }
+        if (g.litMesh && seen && d < last) {
+          // Its light grows with it.
+          const s = Math.min(1, (last - d) / end);
+          g.litMesh.setMatrixAt(l++, s < 1 ? dim.copy(item.m).scale(size.setScalar(s)) : item.m);
+        }
       }
       for (const [mesh, count] of [[g.nearMesh, n], [g.farMesh, f], [g.litMesh, l]] as const) {
         if (!mesh) continue;

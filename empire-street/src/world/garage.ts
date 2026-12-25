@@ -22,6 +22,7 @@ export class HomeGarage {
   constructor(
     group: THREE.Group,
     private walls: AABB[],
+    dip = 0,
   ) {
     const b = new Builder();
     const width = g.x1 - g.x0,
@@ -54,21 +55,24 @@ export class HomeGarage {
     }
     const drive = HOME.driveway;
     const run = -drive.back;
-    b.box(drive.x1 - drive.x0, 0.034, run, 0x85877d, (drive.x0 + drive.x1) / 2, 0.04, drive.back / 2);
+    // Where the street lies lower than the plot, the drive slopes down to it between two low walls.
+    const paved = dip ? new Builder() : b, set = dip ? -drive.back : 0;
+    paved.box(drive.x1 - drive.x0, 0.034, run, 0x85877d, (drive.x0 + drive.x1) / 2, 0.04, drive.back / 2 + set);
     for (let col = 0; col < 5; col++)
       for (let row = 0; row < 4; row++) {
         const w = (drive.x1 - drive.x0) / 5,
           d = run / 4;
-        b.box(
+        paved.box(
           w - 0.035,
           0.024,
           d - 0.035,
           (row + col) % 3 ? limestone : 0xd2cec1,
           drive.x0 + (col + 0.5) * w,
           0.077,
-          drive.back + (row + 0.5) * d,
+          drive.back + (row + 0.5) * d + set,
         );
       }
+    if (dip) { const slope = paved.mesh(); slope.name = 'Sloping drive'; slope.position.z = drive.back; slope.rotation.x = Math.atan2(dip, run); group.add(slope); }
     b.box(opening, 0.09, drive.back - g.z1, 0xb7b5a9, cx, 0.005, (g.z1 + drive.back) / 2);
     group.add(b.mesh());
     const roof = new Builder();

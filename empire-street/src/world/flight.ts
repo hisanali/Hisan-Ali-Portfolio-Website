@@ -266,6 +266,7 @@ function buildIsle(name: string): THREE.Group {
   b.box(16.2,.055,6,0xe6ddc8,12.1,.03,4);
   for(const x of [4.1,20.1])b.box(.2,3.8,6,look.wall,x,.04,4);
   const roof=new Builder(),front=new Builder(),frontLights=new Builder();
+  const roofAt=(x:number)=>3.9+port.roofRise*(((x-12)/2)**2-(port.roofRise<0?16:0));
   for(const z of [1.1,6.9]){
     const wall=z>4?front:b;
     for(const x of [7,17]){
@@ -281,10 +282,15 @@ function buildIsle(name: string): THREE.Group {
   }
   const facade=front.mesh();facade.add(frontLights.mesh(MAT.glow,false));
   for(let i=0;i<9;i++){
-    const x=4+i*2, roofY=3.9+port.roofRise*((i-4)**2-(port.roofRise<0?16:0));
-    roof.box(1.997,.18,8,look.roof,x,roofY,4);
-    roof.box(.12,.21,8.3,look.wall,x,roofY,4);
+    // Each length of the roof leans to meet the next, and the wall below is carried up to it.
+    const x0=3+i*2, x1=x0+2, y0=roofAt(x0), y1=roofAt(x1), across=(y1-y0)*.03;
+    sloped(roof,look.roof,x0,x1,y0,y1,y0+.18,y1+.18,0,8);
+    sloped(roof,look.wall,x0+.94,x0+1.06,(y0+y1)/2-across-.02,(y0+y1)/2+across-.02,(y0+y1)/2-across+.21,(y0+y1)/2+across+.21,-.15,8.15);
+    const a=Math.max(x0,4), c=Math.min(x1,20.2);
+    for(const z of [1.1,6.9])sloped(roof,(i+1)%3?glass:look.wall,a,c,3.8,3.8,roofAt(a)+.02,roofAt(c)+.02,z-.06,z+.06);
+    if(i<8)sloped(roof,frame,x1-.05,x1+.05,3.8,3.8,y1+.01,y1+.01,6.83,6.98);
   }
+  for(const x of [4,20])sloped(roof,look.wall,x,x+.2,3.8,3.8,roofAt(x)+.02,roofAt(x+.2)+.02,1.1,6.9);
   b.box(4,.95,1,frame,7,.08,3.5);
   b.box(4.1,.09,1.1,look.roof,7,1.03,3.5);
   for(let i=0;i<4;i++){
@@ -372,13 +378,27 @@ function buildIsle(name: string): THREE.Group {
   const ground = b.mesh(MAT.solid, true);
   group.add(ground, glow.mesh(MAT.glow, false));
   const board = signMesh(name.toUpperCase(), look.tag[0], look.tag[1], 7.2, 1.14);
-  board.position.set(12,4.98+Math.max(0,-port.roofRise*16),3.9);
+  board.position.set(12,Math.max(roofAt(8.4),roofAt(12),roofAt(15.6))+1.05,3.9);
   const back = new Builder().box(7.4, 1.18, 0.08, dark, 0, -.58, -0.05, { r: 0.03 });
-  board.add(back.mesh(MAT.solid, false));
+  for(const x of [-3,0,3])back.box(.12,.62,.12,dark,x,-1.17,-.12);
+  const behind=signMesh(name.toUpperCase(),look.tag[0],look.tag[1],7.2,1.14);
+  behind.position.z=-.1;behind.rotation.y=Math.PI;
+  board.add(back.mesh(MAT.solid, false),behind);
   const canopy=roof.mesh();
   canopy.name='Terminal canopy';canopy.add(board,facade,group.getObjectByName('Departures sign')!);group.add(canopy);
   group.position.set(port.x, 0, port.z);
   return group;
+}
+
+/** A block between x0 and x1 whose underside and top each run from one height to another. */
+function sloped(b:Builder,hex:number,x0:number,x1:number,low0:number,low1:number,top0:number,top1:number,z0:number,z1:number){
+  const g=new THREE.BoxGeometry(1,1,1),p=g.getAttribute('position');
+  for(let i=0;i<p.count;i++){
+    const right=p.getX(i)>0,up=p.getY(i)>0;
+    p.setXYZ(i,right?x1:x0,up?right?top1:top0:right?low1:low0,p.getZ(i)>0?z1:z0);
+  }
+  g.computeVertexNormals();
+  b.custom(g,hex,0,0,0);
 }
 
 function shadeOf(colour: number) {

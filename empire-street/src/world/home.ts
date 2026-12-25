@@ -35,6 +35,8 @@ export interface HomeCtx {
   save: SaveData;
   player: Player;
   friends?: () => Player[];
+  /** How far the street lies below the plot at the foot of the drive. */
+  dip?: number;
   flights: Flights;
   particles: Particles;
   audio: AudioSystem;
@@ -110,6 +112,7 @@ export class Home {
   protected bedroomWall?: THREE.Mesh;
   private quilt?: DoubleBedQuilt;
   protected bathroomWall?: THREE.Mesh;
+  protected staircase: THREE.Mesh | null = null;
 
   constructor(protected ctx: HomeCtx) {
     for (const g of Object.values(this.groups)) this.root.add(g);
@@ -385,7 +388,7 @@ export class Home {
     if (this.has('plot')) {
       if (this.has('garden')) this.buildGarden();
       if (this.has('pool')) this.buildPool();
-      if (this.has('garage')) this.garage = new HomeGarage(this.groups.always,this.ground);
+      if (this.has('garage')) this.garage = new HomeGarage(this.groups.always,this.ground,this.ctx.dip);
       if (this.has('lights')) this.buildLights();
       if (this.has('ground')) this.buildGroundFloor();
       else this.buildFootprint();
@@ -423,11 +426,19 @@ export class Home {
     const owned = this.has('plot');
     const cx = (H.x0 + H.x1) / 2;
     const w = H.x1 - H.x0;
-    b.box(w, 0.03, -H.z0, owned ? 0x8eab75 : 0x9fcf86, cx, 0, H.z0 / 2);
+    const lawn = owned ? 0x8eab75 : 0x9fcf86, { x0: dx0, x1: dx1, back } = H.driveway, dip = this.ctx.dip;
+    if (!dip) b.box(w, 0.03, -H.z0, lawn, cx, 0, H.z0 / 2);
+    else {
+      b.box(w, 0.03, back - H.z0, lawn, cx, 0, (H.z0 + back) / 2);
+      for (const [p, q, e] of [[H.x0, dx0 - 0.2, dx0 - 0.1], [dx1 + 0.2, H.x1, dx1 + 0.1]]) {
+        b.box(q - p, 0.03, -back, lawn, (p + q) / 2, 0, back / 2);
+        b.box(0.2, 0.75, -back, STONE, e, -0.7, back / 2);
+      }
+    }
     this.add(this.groups.always, b, false);
     // the front fence, with a gate onto the path once the plot is the player's
     const gaps: [number, number][] = owned ? [H.gate] : [];
-    if (this.has('garage')) gaps.push([H.driveway.x0, H.driveway.x1]);
+    if (this.has('garage') || dip) gaps.push([H.driveway.x0, H.driveway.x1]);
     gaps.sort((a, bb) => a[0] - bb[0]);
     let x = H.x0;
     for (const [g0, g1] of [...gaps, [H.x1, H.x1] as [number, number]]) {
@@ -600,7 +611,8 @@ export class Home {
       if (skylight) this.groups.flatRoof.add(skylight);
       this.add(this.groups.flatRoof, r);
     }
-    if (this.has('stairs')) this.buildStairs(always);
+    this.staircase = null;
+    if (this.has('stairs')) { const steps = new Builder(); this.buildStairs(steps); this.staircase = this.add(this.groups.always, steps); if (this.staircase) this.staircase.receiveShadow = true; }
     if (this.has('living')) this.buildLiving(always, lamp);
     if (this.has('kitchen')) this.buildKitchen(always, lamp);
     if (this.has('dining')) this.buildDining(always, lamp);
@@ -623,7 +635,7 @@ export class Home {
     for (let i = 0; i < n; i++) {
       const x = s.x0 + run * (i + 0.5);
       b.box(run, rise * (i + 1) - 0.04, w, WOOD_D, x, 0, zc);
-      b.box(run + 0.02, 0.05, w + 0.02, OAK, x, rise * (i + 1) - 0.05, zc); // tread
+      b.box(run + 0.02, 0.05, w + 0.01, OAK, x, rise * (i + 1) - 0.05, zc + 0.005); // tread, its nose clear of the wall
     }
     // the handrail on the open side
     const len = Math.hypot(s.x1 - s.x0, HOME.storey);

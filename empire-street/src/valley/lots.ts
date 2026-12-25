@@ -182,6 +182,8 @@ export class Lot extends Plot {
   }
 }
 
+/** How far to either side the foot of the drive spreads out. */
+export const SPLAY = 0.9;
 /** The player's own plot, with its gate and driveway onto the street. */
 export class HomePlot extends Plot {
   constructor(plan: LotPlan, net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number) {
@@ -189,11 +191,21 @@ export class HomePlot extends Plot {
   }
   /** What has been laid on the ground so far: the path, the drive, floors and decking, with their heights. */
   tops: { x0: number; x1: number; z0: number; z1: number; y: number }[] = [];
+  /** The street falls away along the plot, so the drive slopes down to it: this far, from the garage to the front. */
+  readonly dip = this.floor - (this.edgeAt(HOME.driveway.x0).y + this.edgeAt(HOME.driveway.x1).y) / 2;
+  override surface(x: number, z: number) {
+    const { x0, x1, back } = HOME.driveway, y = super.surface(x, z), off = Math.max(x0 - x, x - x1);
+    if (z <= back || off > (z > 0 ? SPLAY : 0)) return y;
+    if (z <= 0) return this.floor - this.dip * (z - back) / -back + 0.05 * Math.max(0, 1 + z / 0.4);
+    // In front of the plot it meets the pavement, and widens a little on its way.
+    const e = this.edgeAt(x), t = Math.min(1, z / Math.max(0.2, e.z)), low = this.floor - this.dip + 0.05, on = low + (e.y - low) * t, k = Math.max(0, off) / SPLAY;
+    return on + (y - on) * k * k * (3 - 2 * k);
+  }
   override height(x: number, z: number) {
     const y = super.height(x, z);
     if (y === undefined) return y;
     const p = this.place.toLocal({ x, z }), on = this.tops.find(o => p.x > o.x0 && p.x < o.x1 && p.z > o.z0 && p.z < o.z1);
-    return on ? this.floor + on.y : y;
+    return !on ? y : on.x0 === HOME.driveway.x0 ? this.floor - this.dip * Math.max(0, 1 - p.z / HOME.driveway.back) + on.y : this.floor + on.y;
   }
   openings(): [number, number][] { return [[HOME.gate[0] - 0.6, HOME.gate[1] + 0.6], [HOME.driveway.x0 - 0.8, HOME.driveway.x1 + 0.8]]; }
   /** On the drive, in the garage, or crossing the pavement to them: where a car may go off the road. */

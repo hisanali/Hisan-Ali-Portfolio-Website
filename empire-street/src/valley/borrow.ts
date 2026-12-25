@@ -29,6 +29,8 @@ export interface Ride {
   body?: THREE.Object3D;
   /** Whoever is at the wheel. */
   driver?: Look;
+  /** Metres from the player to its bodywork. */
+  gap?: number;
   /** Let go of it: from now on the player's copy is the only one. */
   take(): void;
 }
@@ -37,6 +39,8 @@ interface Works { traffic: Traffic; parks: CarParks; rescue: Rescue; transit: Tr
 
 /** Metres from the bodywork within which a standing vehicle can be got into, and a passing one waved down. */
 export const REACH = 1.7, HAIL = 3.4;
+/** A standing one is offered from this far when nothing nearer wants the button: a few steps, which the player walks. */
+export const STROLL = 3.2;
 
 export class Borrow {
   private drivers = new WeakMap<object, Look>();
@@ -57,7 +61,7 @@ export class Borrow {
   at(p: { x: number; y: number; z: number; rot: number }, vehicles = true): Ride | undefined {
     if (!vehicles) return undefined;
     const { w } = this; let best: Ride | undefined, near = Infinity;
-    const offer = (d: number, make: () => Ride) => { if (d < near) { near = d; best = make(); } };
+    const offer = (d: number, make: () => Ride) => { if (d < near) { near = d; best = make(); best.gap = d; } };
     // From the edge of the bodywork, not from the middle: a bus is long.
     const gap = (o: { x: number; z: number; rot: number }, hw: number, hd: number) => {
       const s = Math.sin(o.rot), c = Math.cos(o.rot), dx = p.x - o.x, dz = p.z - o.z; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - hw), Math.max(0, Math.abs(dx * s + dz * c) - hd));
@@ -67,7 +71,7 @@ export class Borrow {
         if (c === w.traffic.mine || Math.hypot(c.x - p.x, c.z - p.z) > (c === this.hailed ? 14 : 9) || Math.abs(c.y - p.y) > 1.6) continue;
         const kind = this.kindOf(c), { hw, hd } = VEHICLES[kind], d = gap(c, hw, hd), moving = Math.abs(c.v) > 0.4;
         // One going by is only meant when the player is looking at it.
-        if (d > (c === this.hailed ? 10 : moving ? HAIL : REACH) || (moving && c !== this.hailed && (c.x - p.x) * Math.sin(p.rot) + (c.z - p.z) * Math.cos(p.rot) < 0.4)) continue;
+        if (d > (c === this.hailed ? 10 : moving ? HAIL : STROLL) || (moving && c !== this.hailed && (c.x - p.x) * Math.sin(p.rot) + (c.z - p.z) * Math.cos(p.rot) < 0.4)) continue;
         const paint = (c.mesh?.userData.vehicle as { color: number } | undefined)?.color ?? c.color;
         offer(d + (moving ? 1.5 : 0), () => ({ key: c, kind, paint, body: c.mesh, x: c.x, y: c.y, z: c.z, rot: c.rot, v: Math.abs(c.v), driver: manned || !c.off ? this.look(c, c.rider) : undefined, take: () => take(c) }));
       }
@@ -76,14 +80,14 @@ export class Borrow {
     cars(w.traffic.parked, false, c => { if (!w.parks.release(c)) w.rescue.lend(c); });
     for (const g of w.gardens) if (g.car && g.parked !== undefined) {
       const o = g.car; if (Math.hypot(o.x - p.x, o.z - p.z) > 6) continue;
-      const rot = g.facing!, d = gap({ x: o.x, z: o.z, rot }, 0.95, 2.05), y = w.ground(o.x, o.z); if (d > REACH || Math.abs(y - p.y) > 1.6) continue;
+      const rot = g.facing!, d = gap({ x: o.x, z: o.z, rot }, 0.95, 2.05), y = w.ground(o.x, o.z); if (d > STROLL || Math.abs(y - p.y) > 1.6) continue;
       offer(d, () => ({ key: g, kind: CAR_PAINTS[g.parked!].style ?? 'saloon', paint: CAR_PAINTS[g.parked!].paint, x: o.x, y, z: o.z, rot, v: 0, take: () => { w.flock.remove('parked' + g.parked, o.x, o.z); w.solids.remove(o); g.car = undefined; } }));
     }
     for (const q of w.shops.borrowable(p.x, p.z, 9)) {
-      const kind: DriveKind = q.pickup ? 'pickup' : q.kind === 'car' ? q.style ?? 'saloon' : q.kind as DriveKind, { hw, hd } = VEHICLES[kind], d = gap(q, hw, hd); if (d > REACH || q.v > 1.2) continue;
+      const kind: DriveKind = q.pickup ? 'pickup' : q.kind === 'car' ? q.style ?? 'saloon' : q.kind as DriveKind, { hw, hd } = VEHICLES[kind], d = gap(q, hw, hd); if (d > STROLL || q.v > 1.2) continue;
       offer(d, () => ({ key: q.mesh, kind, paint: q.color, x: q.x, y: w.ground(q.x, q.z), z: q.z, rot: q.rot, v: 0, driver: this.look(q.mesh, q.rider), take: q.take }));
     }
-    const l = w.port.borrowable(); if (l) { const { hw, hd } = VEHICLES.flatbed, d = gap(l, hw, hd); if (d < REACH) offer(d, () => ({ key: l.mesh, kind: 'flatbed', paint: l.color, body: l.mesh, x: l.x, y: w.ground(l.x, l.z), z: l.z, rot: l.rot, v: 0, driver: this.look(l.mesh), take: l.take })); }
+    const l = w.port.borrowable(); if (l) { const { hw, hd } = VEHICLES.flatbed, d = gap(l, hw, hd); if (d < STROLL) offer(d, () => ({ key: l.mesh, kind: 'flatbed', paint: l.color, body: l.mesh, x: l.x, y: w.ground(l.x, l.z), z: l.z, rot: l.rot, v: 0, driver: this.look(l.mesh), take: l.take })); }
     return best;
   }
   /** Standing on the driver's side of it, rather than at the passengers' door. */
