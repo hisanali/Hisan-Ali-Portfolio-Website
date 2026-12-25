@@ -16,25 +16,19 @@ async function enter(ctx, name, code) {
   p.on('console', (m) => {
     if (m.type() === 'error' && /shader|GL_INVALID/i.test(m.text())) errors.push(m.text());
   });
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   const consent = button(p, 'Essential only');
   if (await consent.isVisible()) await consent.click();
   if (!name) await p.locator('.boot-play').click();
   else {
-    await p.locator('.boot-online:not(.boot-valley)').click();
+    await p.locator('.boot-online').click();
     if (code) {
       await p.locator('[data-mode=join]').click();
       await p.locator('[name=code]').fill(code);
     }
     await p.locator('[name=name]').fill(name);
-    for (const [field, value] of [
-      ['gender', name === 'Maya' ? 'female' : 'male'],
-      ['outfit', name === 'Maya' ? 'bistro' : 'varsity'],
-    ])
-      await p
-        .locator('label')
-        .filter({ has: p.locator('[name=' + field + '][value=' + value + ']') })
-        .click();
+    const look = (name === 'Maya' ? 4 : 2) + (name === 'Maya' ? 1 : 0);
+    await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
     await p.locator('.room-go').click();
   }
   await wait(p, () => window.__es?.running && window.__es.kites.available);

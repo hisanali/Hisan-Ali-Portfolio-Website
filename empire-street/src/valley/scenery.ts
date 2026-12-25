@@ -24,7 +24,7 @@ import { CORNERS, cornerNear } from './corner';
 import { yardOf } from './details';
 import { Clutter, loosen, washing } from './furniture';
 import type { Place } from './folk';
-import { polyDistance } from './paving';
+import { plazaAt } from './paving';
 import { Signs } from './signs';
 import { along, corners, doorstep, squares, type Lot, type Town } from './town';
 import { park, parkKinds, type Park, type Perch } from './park';
@@ -36,6 +36,7 @@ import { inWorks, lorryway } from './wharf';
 import { uplandKinds, uplands, type Uplands } from './uplands';
 import { deckAt, pondAt, rosesAt, sandAt } from './parkland';
 import { gardenKinds } from './garden-kit';
+import { Racks } from './racks';
 import { gardens, type Garden, type Homestead } from './gardens';
 
 type Style = NonNullable<House['style']>;
@@ -164,9 +165,10 @@ function lamp(tall: boolean) {
 function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
 const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
+export interface Scenery { flock: Flock; bikes: Racks; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
 
-export function buildScenery(net: Network, terrain: Terrain, small = false): Scenery {
+/** Everything that stands on the land. It is raised a piece at a time, so that the page stays alive meanwhile. */
+export function* raiseScenery(net: Network, terrain: Terrain, small = false): Generator<void, Scenery> {
   const group = new THREE.Group(), flock = new Flock(), solids = new Solids(), lots: Solid[] = [];
   const night = new NightBuilder(), statics = new Lean(), glow = new Builder();
   group.add(flock.group);
@@ -174,20 +176,22 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   for (const [i, h] of HOUSES.entries()) {
     const b = new Lean(), lit = new Builder(), far = new Builder();
     house(b, lit, h); houseFar(far, h);
-    flock.kind('house' + i, { near: houseGeometry(b, h), far: far.geometry(), lit: lit.geometry(), nearRange: 62, farRange: 430, radius: 9 });
+    flock.kind('house' + i, { near: houseGeometry(b, h), far: far.geometry(), lit: lit.geometry(), nearRange: 62, farRange: 430, radius: 9 }); yield;
   }
-  for (const [i, c] of CORNERS.entries()) flock.kind('corner' + i, { ...cornerNear(c), nearRange: 72, farRange: 460, radius: 9 });
+  for (const [i, c] of CORNERS.entries()) { flock.kind('corner' + i, { ...cornerNear(c), nearRange: 72, farRange: 460, radius: 9 }); yield; }
   const leafFar = (r: number, y: number, h: number, c: number, seg = 6) => make(b => { b.sphere(r, c, 0, y, 0, { seg, rings: 4, sy: h }); b.cyl(0.12, 0.18, y, 0x6d4f3b, 0, 0, 0, { seg: 4 }); });
   for (let i = 0; i < 4; i++) {
     flock.kind('oak' + i, { near: make(b => tree(b, 1, i * 3 + 1, 'park')), far: leafFar(1.35, 2.35, 0.86, [0x5f8a4a, 0x6f9650, 0x7a8f45, 0x55804c][i]), nearRange: 52, farRange: 400, radius: 3, leaf: true });
     flock.kind('street' + i, { near: make(b => tree(b, 1, i * 2 + 1, 'street')), far: leafFar(1.25, 2.6, 0.9, [0x66904c, 0x75994f, 0x5c874a, 0x83954c][i]), nearRange: 52, farRange: 300, radius: 3, leaf: true });
   }
   for (let i = 0; i < 3; i++) flock.kind('spruce' + i, { near: make(b => { b.push(-i * 5, 0, -i * 3); spruce(b, i * 5, 0, i * 3, 1); b.pop(); }), far: make(b => { b.cone(1.15, 3.7, [0x3f6b52, 0x4a7455, 0x3a6350][i], 0, 0.5, 0, { seg: 6 }); b.cyl(0.1, 0.14, 0.6, 0x5e4635, 0, 0, 0, { seg: 4 }); }), nearRange: 60, farRange: 430, radius: 4, leaf: true });
+  yield;
   flock.kind('blossom', { near: make(b => floweringTree(b, 1, 3)), far: leafFar(1.05, 1.9, 0.8, 0xe3a3ab), nearRange: 42, farRange: 260, radius: 3, leaf: true });
   flock.kind('palm', { near: make(b => palm(b, 1.35, 0.2)), far: make(b => { b.cyl(0.09, 0.15, 4, 0x9a7450, 0.2, 0, 0, { seg: 5 }); b.cone(1.6, 0.9, 0x5f8f4d, 0.35, 3.9, 0, { seg: 6 }); }), nearRange: 56, farRange: 320, radius: 4, leaf: true });
   flock.kind('bush', { near: make(b => { b.sphere(0.5, 0x7f9f4c, 0, 0.34, 0, { seg: 8, sy: 0.86 }); b.sphere(0.38, 0x93b058, 0.4, 0.28, 0.12, { seg: 7 }); b.sphere(0.36, 0x6f8f47, -0.38, 0.26, -0.06, { seg: 7 }); b.sphere(0.27, 0x86a551, 0.05, 0.26, 0.42, { seg: 7 }); }), nearRange: 44, farRange: 0, radius: 1, leaf: true });
   flock.kind('hedge', { near: make(b => { b.box(2.3, 0.86, 0.66, 0x5b7f47, 0, -0.1, 0, { r: 0.2 }); for (let i = 0; i < 6; i++) b.sphere(0.27, [0x668c4c, 0x547841][i % 2], -0.95 + i * 0.38, 0.72, (i % 2 ? 0.08 : -0.08), { seg: 6, rings: 4 }); }), far: make(b => { b.box(2.3, 0.9, 0.7, 0x5b7f47, 0, -0.1, 0); }), nearRange: 38, farRange: 140, radius: 2, leaf: true });
   for (const kind of ['garden', 'bank', 'alpine'] as const) flock.kind('drift-' + kind, { near: make(b => drift(b, 0, 0, 0, 1, kind)), nearRange: 34, farRange: 0, radius: 1, leaf: true, shadow: false });
+  yield;
   flock.kind('rock', { near: make(b => { for (const [r, x, y, z, c] of [[0.8, 0, 0.2, 0, 0x8d8b7e], [0.5, 0.75, 0.08, 0.3, 0x9a9688], [0.36, -0.6, 0.05, 0.42, 0x7f8078]]) { const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.78, 0.9); b.custom(g, c, x, y, z, { ry: r * 9 }); } }), nearRange: 90, farRange: 0, radius: 2 });
   flock.kind('bench', { near: make(b => bench(b)), nearRange: 46, farRange: 0, radius: 1 });
   flock.kind('bin', { near: make(b => wasteBin(b, 0x4e7568)), nearRange: 38, farRange: 0, radius: 1 });
@@ -195,12 +199,12 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   flock.kind('pathlamp', { near: lamp(false), lit: lampLight(false), nearRange: 60, farRange: 0, radius: 1 });
 
   for (let i = 0; i < 3; i++) flock.kind('washing' + i, { near: loosen(make(b => washing(b, 5.5, i * 2 + 2)), 0), nearRange: 70, farRange: 0, radius: 3 });
-  gardenKinds(flock);
-  parkKinds({ flock }); coastKinds({ flock }); uplandKinds({ flock });
+  yield; gardenKinds(flock);
+  yield; parkKinds({ flock }); yield; coastKinds({ flock }); yield; uplandKinds({ flock }); yield;
 
   // ---- buildings -------------------------------------------------------------------------------
   let houses = 0;
-  const inPlaza = (x: number, z: number, gap: number) => PLAZAS.some(p => polyDistance(p.poly, x, z) < gap);
+  const inPlaza = (x: number, z: number, gap: number) => !!plazaAt(x, z, gap);
   const clear = (o: Solid, gap: number, keepSquares = true) => {
     const nu = Math.ceil(o.hw / 1.5), nv = Math.ceil(o.hd / 1.5);
     let lo = Infinity, hi = -Infinity;
@@ -217,7 +221,8 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const order: Record<string, number[]> = {};
   for (const [i, h] of HOUSES.entries()) (order[h.style] ??= []).push(i);
   const recent: number[] = [], built: Lot[] = [], clutter = new Clutter(), signs = new Signs(), places: Place[] = [], homes: Homestead[] = [];
-  const town: Town = { net, terrain, solids, lots, flock, night, clutter, signs, places, rand: shuffle('corners'), clear };
+  const bikes = new Racks(flock);
+  const town: Town = { net, terrain, solids, lots, flock, night, clutter, signs, places, bikes, rand: shuffle('corners'), clear };
   const raise = (i: number, o: Solid, x: number, y: number, z: number, ry: number, rand: () => number) => {
     const h = HOUSES[i], warm = 0.93 + rand() * 0.12;
     solids.add(o); lots.push(o); houses++; built.push({ o, y, ry, h, kind: i });
@@ -228,7 +233,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   // The businesses' own plots, and the pavement in front of their doors and gates, are kept clear.
   const claims = terrain.lots.plots.flatMap(l => l.claims());
   for (const o of claims) solids.add(o);
-  houses += corners(town, net.junctions);
+  houses += corners(town, net.junctions); yield;
   // Houses that face the squares, wherever a side of one isn't a street.
   const squareRand = shuffle('squares');
   for (const p of PLAZAS) if (p.key !== 'skyline') for (let k = 0; k < p.poly.length; k++) {
@@ -278,7 +283,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
   const rank = (e: Edge) => e.kind === 'avenue' ? 0 : e.kind === 'street' ? 1 : e.kind === 'lane' ? 2 : 3;
   for (const e of [...net.edges].sort((a, b) => rank(a) - rank(b) || a.index - b.index)) {
     const f = FRONT[e.key.replace('path:', '')];
-    if (f) for (const [k, side] of ([-1, 1] as const).entries()) if (f.sides?.[k] !== false) build(e, side, f);
+    if (f) for (const [k, side] of ([-1, 1] as const).entries()) if (f.sides?.[k] !== false) { build(e, side, f); yield; }
   }
 
   // Everyone's own ground, once all the houses are standing.
@@ -287,6 +292,7 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
     return !(hit && hit.d < 0.18) && riverAt(x, z).d > 1.6 && z < coastZ(x) - 13 && !onPad(x, z, 6) && !inPark(x, z) && !inWorks(x, z) && !inPlaza(x, z, 0.4) && x > BOUNDS.x0 + 4 && x < BOUNDS.x1 - 4;
   } }, homes, shuffle);
 
+  yield;
   const benches: Perch[] = [], lawns = (x: number, z: number) => pondAt(x, z) < 1 || rosesAt(x, z) < 0.6 || sandAt(x, z) < 0.6 || !!deckAt(x, z, 1);
   // ---- along the roads -------------------------------------------------------------------------
   /** Whether a garden gate or a driveway opens onto the pavement at this point: nothing is planted in front of one. */
@@ -358,26 +364,27 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
       }
     }
   };
-  for (const e of net.edges) street(e);
+  for (const e of net.edges) { street(e); yield; }
   town.rand = shuffle('park');
   const green = park(town, (x, z, r, gap) => free(x, z, r, gap) && !deckAt(x, z, r + 0.2) && pondAt(x, z) > r);
-  group.add(green.ground);
+  group.add(green.ground); yield;
   town.rand = shuffle('seaside');
-  const shore = seaside(town, statics, glow); 
+  const shore = seaside(town, statics, glow); yield;
   town.rand = shuffle('uplands');
-  const heights = uplands(town, statics, glow); town.rand = shuffle('railway');
-  const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches); town.rand = shuffle('harbour');
+  const heights = uplands(town, statics, glow); yield; town.rand = shuffle('railway');
+  const rail = stations(town, statics, glow); green.perches.push(...benches, ...shore.perches, ...heights.perches, ...rail.perches); yield; town.rand = shuffle('harbour');
   const port = harbour(town, statics, glow); green.perches.push(...port.perches);
-  town.rand = shuffle('kerbs'); const curb = kerbs(town, statics, glow); green.perches.push(...curb.perches);
-  carParks(town, terrain.lots.parks, statics, glow); rescueStation(town, terrain.lots.rescue, statics, glow);
-  town.rand = shuffle('plazas'); squares(town);
-  for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); }
-  for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); }
-  clutter.finish(); group.add(clutter.group, signs.mesh(small));
+  yield; town.rand = shuffle('kerbs'); const curb = kerbs(town, statics, glow); green.perches.push(...curb.perches);
+  yield; carParks(town, terrain.lots.parks, statics, glow); rescueStation(town, terrain.lots.rescue, statics, glow);
+  yield; town.rand = shuffle('plazas'); squares(town); yield;
+  let n = 0;
+  for (const lot of built) { town.rand = shuffle('door' + Math.round(lot.o.x) + ',' + Math.round(lot.o.z)); doorstep(town, lot); if (n++ % 20 === 0) yield; }
+  for (const e of net.edges) { town.rand = shuffle('along ' + e.key); along(town, e); if (n++ % 6 === 0) yield; }
+  yield; clutter.finish(); yield; group.add(clutter.group, signs.mesh(small)); yield;
 
   // ---- woodland, parkland and shore --------------------------------------------------------------
   const GAP = 4.9, rand = shuffle('woods'), wild = (x: number, z: number, r: number) => !plots.near(x, z, r + 0.4).some(o => pushTest(o, x, z, r + 0.4));
-  for (let gx = BOUNDS.x0; gx < BOUNDS.x1; gx += GAP) for (let gz = BOUNDS.z0; gz < 206; gz += GAP) {
+  for (let gx = BOUNDS.x0; gx < BOUNDS.x1; gx += GAP) for (let gz = (n++ % 8 || (yield), BOUNDS.z0); gz < 206; gz += GAP) {
     const x = gx + rand() * GAP, z = gz + rand() * GAP, roll = rand();
     const forest = smooth(-84, -124, z), beach = z > coastZ(x) - 30, water = riverAt(x, z).d;
     if (onPad(x, z, 9) || (terrain.paving?.height(x, z) !== undefined && rand() > 0.3) || (x > 238 && z > -100 && z < 176) || green.mown(x, z, 1.4) || inWorks(x, z) || openGround(x, z)) continue;
@@ -450,9 +457,9 @@ export function buildScenery(net: Network, terrain: Terrain, small = false): Sce
 
   // ---- crossings ----------------------------------------------
   for (const e of net.edges) if (e.span) buildBridge(e, net, terrain, statics, glow, night);
-  statics.addSpatialMeshes(group, 64);
+  yield; statics.addSpatialMeshes(group, 64); yield;
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
-  flock.finish();
-  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, kerbs: curb };
+  yield; flock.finish();
+  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, bikes, kerbs: curb };
 }

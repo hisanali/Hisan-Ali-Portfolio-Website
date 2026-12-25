@@ -23,7 +23,7 @@ const shot = async (page, name) => { if (shotDir) await page.screenshot({ path: 
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 const page = await phone.newPage();
 watch(page);
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 await shot(page, 'boot');
 await page.tap('.boot-play');
@@ -181,7 +181,7 @@ await phone.close();
 const desk = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
 const dp = await desk.newPage();
 watch(dp);
-await dp.goto(url);
+await dp.goto(new URL('?world=street', url).href);
 await dp.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 await dp.click('.boot-play');
 await dp.waitForTimeout(800);
@@ -225,7 +225,7 @@ await desk.close();
 const land = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 const lp = await land.newPage();
 watch(lp);
-await lp.goto(url);
+await lp.goto(new URL('?world=street', url).href);
 await lp.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 await lp.tap('.boot-play');
 await lp.waitForTimeout(900);
@@ -241,7 +241,7 @@ const app = await browser.newContext({
 await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
 const installed = await app.newPage();
 watch(installed);
-await installed.goto(url);
+await installed.goto(new URL('?world=street', url).href);
 await installed.locator('.boot-play').click();
 const edges = await installed.evaluate(() => ({
   screen: screen.height, layout: innerHeight, stage: window.__es.stage.height,

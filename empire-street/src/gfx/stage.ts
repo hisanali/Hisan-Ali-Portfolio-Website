@@ -74,6 +74,8 @@ const SUN_P = new THREE.Vector3();
 
 export class Stage {
   renderer: THREE.WebGLRenderer;
+  /** Everything a frame does short of drawing it. */
+  rehearsing = false;
   scene = new THREE.Scene();
   readonly sky = skyDome(new THREE.Color());
   camera: THREE.PerspectiveCamera;
@@ -830,7 +832,7 @@ export class Stage {
         this.renderer.setPixelRatio(next);
       }
     }
-    try {this.renderer.render(this.scene, this.camera);}
+    try {if(!this.rehearsing)this.renderer.render(this.scene, this.camera);}
     finally {
       for(const mesh of this.cutaways)mesh.visible=true;
       this.cutaways.length=0;

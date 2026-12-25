@@ -2,7 +2,7 @@
 
 import type { AABB } from '../world/nav';
 
-export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean }
+export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean; /** A customer's vehicle at a shop. */ caller?: boolean }
 export const solid = (x: number, z: number, hw: number, hd: number, rot = 0, tall = false): Solid =>
   ({ x, z, hw, hd, c: Math.cos(rot), s: Math.sin(rot), r: Math.hypot(hw, hd), tall });
 
@@ -34,6 +34,20 @@ export function overlap(a: Solid, b: Solid, gap = 0) {
     if (Math.abs(dx * ux + dz * uz) >= reach(a) + reach(b) + gap) return false;
   }
   return true;
+}
+
+/** The shortest way out of `b` for `a`, as a direction and a distance, or nothing when they are apart. */
+export function wayOut(a: Solid, b: Solid): { x: number; z: number; deep: number } | undefined {
+  const dx = a.x - b.x, dz = a.z - b.z;
+  if (dx * dx + dz * dz > (a.r + b.r) ** 2) return undefined;
+  let deep = Infinity, x = 0, z = 0;
+  for (const [ux, uz] of [[a.c, -a.s], [a.s, a.c], [b.c, -b.s], [b.s, b.c]]) {
+    const reach = (o: Solid) => o.hw * Math.abs(o.c * ux - o.s * uz) + o.hd * Math.abs(o.s * ux + o.c * uz);
+    const along = dx * ux + dz * uz, over = reach(a) + reach(b) - Math.abs(along);
+    if (over <= 0) return undefined;
+    if (over < deep) { const k = along < 0 ? -1 : 1; deep = over; x = ux * k; z = uz * k; }
+  }
+  return { x, z, deep };
 }
 
 export class Solids {

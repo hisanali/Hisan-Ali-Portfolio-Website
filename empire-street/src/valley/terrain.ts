@@ -75,14 +75,16 @@ export class Terrain {
   paving?: Paving;
   /** Plots for the businesses, each levelled to its own floor. */
   readonly lots: Lots;
-  constructor(readonly net: Network) {
+  /** `slow`: the caller works through `bake` a piece at a time, so that the page stays alive meanwhile. */
+  constructor(readonly net: Network, slow = false) {
     this.lots = new Lots(net, natural, (x, z) => this.ground(x, z));
-    this.bake();
+    if (!slow) for (const _ of this.bake());
   }
 
-  private bake() {
+  *bake(): Generator<void> {
     const n = NX * NZ, base = new Float32Array(n), offset = new Float32Array(n), fixed = new Uint8Array(n), tucked = new Uint8Array(n);
     for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
+      if (!ix && iz % 6 === 0) yield;
       const i = iz * NX + ix, x = X0 + ix * GRID, z = Z0 + iz * GRID;
       base[i] = natural(x, z);
       const hit = this.net.query(x, z);
@@ -109,7 +111,7 @@ export class Terrain {
     }
     // Let each fixed height fade into the natural ground around it (a screened membrane).
     const keep = 4 + (GRID / 13) ** 2;
-    for (let pass = 0; pass < 90; pass++) for (let iz = 1; iz < NZ - 1; iz++) for (let ix = 1 + (iz + pass) % 2; ix < NX - 1; ix += 2) {
+    for (let pass = 0; pass < 90; pass++) for (let iz = (pass % 12 || (yield), 1); iz < NZ - 1; iz++) for (let ix = 1 + (iz + pass) % 2; ix < NX - 1; ix += 2) {
       const i = iz * NX + ix;
       if (!fixed[i]) offset[i] += 1.55 * ((offset[i - 1] + offset[i + 1] + offset[i - NX] + offset[i + NX]) / keep - offset[i]);
     }
@@ -120,11 +122,12 @@ export class Terrain {
       this.mesh[i] = this.land[i] - (tucked[i] ? TUCK : 0);
     }
     for (const d of DECKS) if (d.from) d.y = this.landHeight(d.from[0], d.from[1]) + d.lift;
-    this.clear();
+    yield;
+    yield* this.clear();
   }
 
   /** Three-metre triangles can cut the corner of a steep bend. Lower any that reach a road or path. */
-  private clear() {
+  private *clear(): Generator<void> {
     const press = (x: number, z: number, y: number) => {
       const over = this.meshHeight(x, z) - (y - CLEAR);
       if (over <= 0) return;
@@ -132,17 +135,22 @@ export class Terrain {
       const u = (x - X0) / GRID - ix, v = (z - Z0) / GRID - iz;
       for (const k of [i, u > v ? i + 1 : i + NX, i + NX + 1]) this.mesh[k] -= over;
     };
+    // What to press is the same both times round.
+    const spots: number[] = [];
+    for (const j of this.net.junctions.values()) for (let x = j.x - j.radius; x <= j.x + j.radius; x += 0.45) for (let z = j.z - j.radius; z <= j.z + j.radius; z += 0.45) {
+      const hit = this.net.query(x, z);
+      if (hit?.junction === j && hit.d <= 0.2) spots.push(x, z, j.y);
+    }
     for (let pass = 0; pass < 2; pass++) {
+      yield;
       for (const e of this.net.edges) for (let s = e.t0; s <= e.t1; s += 0.6) {
         if (e.span && s > e.span.s0 - 0.5 && s < e.span.s1 + 0.5) continue;
         // A little beyond the edge as well, where a trail is cut into a steep bank.
         const c = this.net.frame(e, s, 0), end = e.right + 0.3;
         for (let lat = -e.left - 0.3; ; lat = Math.min(lat + 0.5, end)) { press(c.x - c.tz * lat, c.z + c.tx * lat, c.y); if (lat >= end) break; }
       }
-      for (const j of this.net.junctions.values()) for (let x = j.x - j.radius; x <= j.x + j.radius; x += 0.45) for (let z = j.z - j.radius; z <= j.z + j.radius; z += 0.45) {
-        const hit = this.net.query(x, z);
-        if (hit?.junction === j && hit.d <= 0.2) press(x, z, j.y);
-      }
+      yield;
+      for (let i = 0; i < spots.length; i += 3) press(spots[i], spots[i + 1], spots[i + 2]);
       for (const l of this.lots.plots) for (let x = l.rect.x0; x <= l.rect.x1; x += 0.75) for (let z = l.rect.z0, end = l.edgeAt(x).z; z <= end; z += 0.75) {
         const w = l.place.toWorld({ x, z });
         press(w.x, w.z, l.surface(x, z));

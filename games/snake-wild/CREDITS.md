@@ -8,6 +8,6 @@ The python, frogs, mice, hawk, butterflies, water, grass, leaves and terrain are
 | Moss texture | [Google Filament](https://github.com/google/filament) sample assets | Apache-2.0 |
 | Canopy leaf texture | [EZ-Tree](https://github.com/dgreenheck/ez-tree) | MIT |
 | Stream sound | Thimras, OpenGameArt | CC0 |
-| Jungle and frog ambience | Moodist and Pixabay, as listed in `/eight-worlds/CREDITS.md` | See that file |
+| Jungle, frog and rain ambience | Moodist and Pixabay, as listed in `/eight-worlds/CREDITS.md` | See that file |
 
 Strike, gulp, hop, splash and hawk sounds are synthesised at run time. `scripts/artwork/snake-wild/` prepares the textures and models in `assets/`.

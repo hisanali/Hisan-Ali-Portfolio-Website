@@ -80,6 +80,8 @@ const names = {car:'City car', taxi:'Taxi', bus:'Bus', van:'Van', truck:'Truck',
 const paint = [0xbd4145, 0x297780, 0xc89049, 0x526ba0, 0x716389, 0x578469];
 // Use the same oriented bumper and reverse-out checks as for buildings.
 // Leave the pier for pedestrians and boats. The swim area stays open on foot.
+/** Backing out of a space or away from a knock, in metres a second. */
+const BACKING=5.5;
 const carBanks:AABB[]=[
   {x0:866,x1:910,z0:21,z1:190},
   {x0:-537,x1:-449,z0:28.3,z1:31.7},
@@ -629,6 +631,21 @@ export class HomeCars {
     return true;
   }
 
+  /** A knock is never the end of the drive: slide along what was hit, and work the nose or tail free of it. */
+  private slideOff(c: Car, heading: number, distance: number) {
+    if (isBoat(c.bay)) return false;
+    for (const a of [.3, -.3, .7, -.7, 1.15, -1.15]) {
+      const step = distance * Math.cos(a), x = c.x + Math.sin(heading + a) * step, z = c.z + Math.cos(heading + a) * step;
+      const nudge = Math.sign(a) * Math.min(.03, Math.abs(distance) * .25);
+      for (const rot of [heading + nudge, heading, c.rot]) if (this.canDrive(x, z, rot, c.owner)) {
+        c.x = x; c.z = z; c.rot = Math.atan2(Math.sin(rot), Math.cos(rot));
+        this.speed *= 1 - .1 * Math.abs(a);
+        return true;
+      }
+    }
+    return false;
+  }
+
   move(dt: number) {
     const c = this.current(),
       p = this.game.player;
@@ -645,12 +662,12 @@ export class HomeCars {
     // steering key can turn the wheels at rest without rolling the vehicle.
     const keyboard = input.reversing || (this.game.stage.behind && input.keyboardTravel);
     const heavy = vehicleBody(c).length > 2.5;
-    const topSpeed=c.bay==='speedboat'?17:c.bay==='yacht'?11:modelFor(c.bay)?.speed ?? (heavy?8.4:10.7);
+    const topSpeed=c.bay==='speedboat'?17:c.bay==='yacht'?11:modelFor(c.bay)?.speed ?? (heavy?11.5:15);
     const steer = keyboard && !this.parking ? Math.sign(input.x) : 0;
     this.steering += (steer-this.steering)*(1-Math.exp(-dt*(steer ? 9 : 21)));
     if (Math.abs(this.steering)<.001) this.steering=0;
     if (keyboard && !this.parking) {
-      if (!input.braking) target = input.reversing || input.y < 0 ? -3.7 : input.y > 0 ? topSpeed : 0;
+      if (!input.braking) target = input.reversing || input.y < 0 ? -BACKING : input.y > 0 ? topSpeed : 0;
       const grip = Math.min(1, Math.abs(this.speed)/2);
       const rate = (heavy ? 1.5 : 2.05) / (1 + .035*Math.abs(this.speed));
       heading -= Math.sign(this.speed)*this.steering*grip*rate*dt;
@@ -662,7 +679,7 @@ export class HomeCars {
       if (this.reversing) delta -= Math.sign(delta) * Math.PI;
       const turn = Math.min(1, 0.35 + Math.abs(this.speed) / 1.4) * (heavy?1.5:2.05) * dt;
       heading += this.game.stage.behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
-      target = (this.reversing ? -3.7 : topSpeed) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
+      target = (this.reversing ? -BACKING : topSpeed) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
     target *= this.game.save.settings.vehicleSpeed/100;
     if(c.x< -210 && c.z< -48 && target!==0){
@@ -672,7 +689,7 @@ export class HomeCars {
     if(c.fuel===0) target=THREE.MathUtils.clamp(target,-2,2);
     const startX=c.x,startZ=c.z,startRot=c.rot;
     const braking = this.speed * target < 0 || Math.abs(target) < Math.abs(this.speed);
-    const change = dt * (input.braking ? 18 : braking ? 10 : 5.5);
+    const change = dt * (input.braking ? 18 : braking ? 11 : 7);
     this.speed += THREE.MathUtils.clamp(target - this.speed, -change, change);
     if (this.parking && Math.abs(this.speed) < 0.12) {
       this.parking = false;
@@ -710,7 +727,7 @@ export class HomeCars {
           c.z = straightZ;
         } else {
           const aimingAlongLane = target !== 0 && Math.abs(dz) > Math.abs(dx);
-          if (!(aimingAlongLane && this.easeBackOntoBeachLane(c, dz, distance, dt))) {
+          if (!(aimingAlongLane && this.easeBackOntoBeachLane(c, dz, distance, dt)) && !this.slideOff(c, heading, distance)) {
             if (heading !== c.rot && this.canDrive(c.x, c.z, heading, c.owner)) c.rot = heading;
             this.speed = 0;
           }

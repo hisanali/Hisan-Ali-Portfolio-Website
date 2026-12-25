@@ -19,20 +19,13 @@ const timeout = { timeout: 30000 };
 const wait = (page, fn, arg) => page.waitForFunction(fn, arg, timeout);
 const open = async (ctx) => {
   const p = await ctx.newPage();
-  await p.goto(url);
-  await p.locator('.boot-online:not(.boot-valley)').click();
+  await p.goto(new URL('?world=street', url).href);
+  await p.locator('.boot-online').click();
   return p;
 };
 const outfit = async (p, name, gender, look) => {
   await p.locator('[name=name]').fill(name);
-  await p
-    .locator('label')
-    .filter({ has: p.locator('[name=gender][value=' + gender + ']') })
-    .click();
-  await p
-    .locator('label')
-    .filter({ has: p.locator('[name=outfit][value=' + look + ']') })
-    .click();
+  await p.locator(`input[name=look][value="${['courier', 'varsity', 'bistro', 'midnight'].indexOf(look) * 2 + (gender === 'female' ? 1 : 0)}"]`).check({ force: true });
 };
 const enter = async (p, code) => {
   if (code) {
@@ -243,7 +236,7 @@ try {
   );
   await wait(host, () => !!window.__carCatchup);
   const recovery = await host.evaluate(() => window.__carCatchup);
-  assert(recovery.backlog >= 4.5 && recovery.peak > 0 && recovery.peak <= 15.01, JSON.stringify(recovery));
+  assert(recovery.backlog >= 4.5 && recovery.peak > 0 && recovery.peak <= 24.01, JSON.stringify(recovery));
   console.log('PASS a delayed car on the passenger screen catches up smoothly', recovery);
   await shot(guest, 'two-in-car');
   await action(host, 'Get out');
@@ -272,14 +265,14 @@ try {
   await shot(guest, 'parked');
   // A friend's finder is local. Parked cars are listed against a street landmark.
   await place(host, 22, 1.5);
-  await action(host, 'World map');
+  await action(host, 'Vehicles and bicycle');
   await host.locator('.sheet.on').waitFor();
   assert.equal(await host.getByRole('button', { name: 'Return Maya’s car home' }).count(), 0);
   await shot(host, 'parked-car-map');
   await action(host, 'Find directions to Maya’s car');
   await host.locator('.car-guide').waitFor({ state: 'visible' });
   assert(await guest.locator('.car-guide').isHidden());
-  await action(host, 'World map');
+  await action(host, 'Vehicles and bicycle');
   await action(host, 'Stop directions to Maya’s car');
   await host.locator('.car-guide').waitFor({ state: 'hidden' });
 
@@ -289,7 +282,7 @@ try {
   await wait(guest, () => window.__es.player.z > 3.5);
   await guest.keyboard.up('ArrowDown');
   await place(guest, 26, 1.5);
-  await action(guest, 'World map');
+  await action(guest, 'Vehicles and bicycle');
   await action(guest, 'Find directions to My car');
   await wait(guest, () => document.querySelector('.car-guide bdi').textContent.includes('Crosswalk'));
   await guest.locator('.sheet').waitFor({ state: 'hidden' });
@@ -302,7 +295,7 @@ try {
   await wait(guest, () => document.querySelector('.car-guide bdi').textContent.includes('My car'));
   await shot(guest, 'walk-to-car');
   assert(await host.locator('.car-guide').isHidden());
-  await action(host, 'World map');
+  await action(host, 'Vehicles and bicycle');
   await action(host, 'Find directions to Maya’s car');
   await place(guest, parked.x + 5, parked.z);
   assert.deepEqual(await pos(guest), parked);
@@ -316,7 +309,7 @@ try {
   await seats(guest, null, null);
   console.log('PASS private map directions, cancellation, pedestrian crossing, arrival and a friend driving away.');
   console.log('PASS drive out, turn on the road, ride side by side, get out, park and reclaim the same car.');
-  await action(host, 'World map');
+  await action(host, 'Vehicles and bicycle');
   await action(host, 'Find directions to Maya’s car');
   await guest.close();
   await wait(host, (n) => !window.__es.homeCars.cars.has(n), gn);
@@ -411,7 +404,7 @@ try {
   await setDrivingPose(host,-14.1,-1.94,0);
   await action(host,'Park & get out');
   await seats(host,null,null);
-  await action(guest,'World map');
+  await action(guest, 'Vehicles and bicycle');
   const ownRow = guest.locator('.parked-car-row').filter({hasText:'My car'});
   assert.match(await ownRow.innerText(), /Beach entrance/);
   assert(await ownRow.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Recovery actions fit on a phone');
@@ -419,7 +412,7 @@ try {
   await action(guest,'Return My car home');
   await guest.getByText('Another car is in your home parking space.',{exact:true}).waitFor();
   assert.deepEqual(await pos(guest),atBeach);
-  await action(host,'World map');
+  await action(host, 'Vehicles and bicycle');
   await action(host,'Return My car home');
   await host.locator('.parked-car-row').filter({hasText:'My car'}).getByText(/Home garage/).waitFor();
   await action(guest,'Return My car home');

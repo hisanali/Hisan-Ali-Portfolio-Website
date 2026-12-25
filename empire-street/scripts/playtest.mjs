@@ -16,11 +16,11 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + (e.stack ?? '').split('\n').slice(0, 4).join('\n')));
 // ES_LOAD=<save.json> resumes from a checkpoint; ES_DUMP=<dir> writes one at every unlock.
 if (process.env.ES_LOAD) {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es);
   await page.evaluate((text) => { window.__es.persist = () => {}; localStorage.setItem('empire-street-save', text); }, readFileSync(process.env.ES_LOAD, 'utf8'));
 }
-await page.goto(`${url}?bot=1&speed=${speed}`);
+await page.goto(`${url}?world=street&bot=1&speed=${speed}`);
 
 if (process.env.ES_GRANT) await page.evaluate((n) => { window.__es.save.cash += n; }, +process.env.ES_GRANT);
 const seen = new Set();

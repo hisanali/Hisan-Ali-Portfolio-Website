@@ -27,7 +27,7 @@ const gameWait = async (seconds) => {
   await page.waitForFunction(([s, n]) => window.__es.save.stats.playTime - s >= n, [start, seconds], { timeout: 300_000, polling: 250 });
 };
 const start = async () => {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   await page.click('.boot-play');
   await page.waitForTimeout(400);
@@ -70,7 +70,7 @@ const mall = (fn, arg) => page.evaluate(([src, arg]) => {
 }, [fn, arg]);
 
 // ---- 1. the Financial District is closed until $3T has been earned ----------------------
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => { window.__es.persist = () => {}; localStorage.clear(); });
 await start();

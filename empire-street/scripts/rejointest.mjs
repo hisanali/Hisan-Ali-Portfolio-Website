@@ -25,14 +25,7 @@ async function lobby(ctx, code) {
 }
 async function choose(p, name) {
   await p.locator('[name=name]').fill(name);
-  for (const [field, value] of [
-    ['gender', 'male'],
-    ['outfit', 'bistro'],
-  ])
-    await p
-      .locator('label')
-      .filter({ has: p.locator('[name=' + field + '][value=' + value + ']') })
-      .click();
+  await p.locator('label').filter({ has: p.locator('[name=look][value="4"]') }).click();
 }
 const connected = (p) => p.waitForFunction(() => !!window.__es?.room?.connected);
 const roster = (p, n) =>

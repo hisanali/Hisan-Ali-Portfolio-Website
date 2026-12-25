@@ -58,7 +58,7 @@ export default {
     const html = branded.replace('</head>', () => tags + '</head>').replace(/<title>.*?<\/title>/, () => '<title>' + tab + '</title>');
     return previewResponse(new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}}));
   }
-  if (url.pathname.startsWith('/api/empire/rooms')) return empireRooms(request, env);
+  if (/^\/api\/empire\/(?:rooms|city)(?:\/|$)/.test(url.pathname)) return empireRooms(request, env);
   if (url.pathname.startsWith('/api/lawha/designs')) return previewResponse(await lawhaDesigns(request, env));
   const geo = (request as Request & {cf?: {city?:string; region?:string; country?:string}}).cf ?? {};
   const headers=new Headers(request.headers);

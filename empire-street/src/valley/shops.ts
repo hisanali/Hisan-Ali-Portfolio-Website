@@ -9,8 +9,10 @@ import { installed, rooms } from '../config/interiors';
 import type { UnlockDef } from '../config/types';
 import { rollDaily, rollWeekly } from '../core/daily';
 import { Empire } from '../core/empire';
+import { cityClock } from './city-clock';
 import type { Input } from '../core/input';
 import { fillMissions } from '../core/missions';
+import { gamePrefs, setPrefs } from '../core/prefs';
 import { bus, freshSave, migrate, type SaveData } from '../core/state';
 import { MAT } from '../gfx/builder';
 import type { CharacterRenderer, Look, Pose } from '../gfx/characters';
@@ -86,9 +88,10 @@ export class Shops extends Empire implements HudHost {
       audio: this.audio, save: this.save, player,
       streetObstacles: [], trafficEntry: x => x, vehicleBlocked: this.vehicleBlocked, trackRoadVehicle: mesh => { this.vehicles.push(mesh); },
       raining: () => this.wetWeather,
-      friends: room ? () => room.friends : undefined,
+      friends: room && !room.city ? () => room.friends : undefined,
       onCashPickup: room ? (p, site, station, amount, left) => room.collectedCash(p, site, station, amount, left) : undefined,
-      ...this.economy(),
+      visiting: this.visiting,
+      ...(this.visiting ? this.leisure() : this.economy()),
     };
     this.home = new Residence({
       stage, input, player, save: this.save, items: around.items, flights: this.flights, particles: this.particles, audio: this.audio,
@@ -101,7 +104,7 @@ export class Shops extends Empire implements HudHost {
     }, lots.home);
     for (const lot of lots.all) this.sites.push(new Site(lot.def, ctx, lot));
     this.pickActive(true);
-    if (!this.guest) {
+    if (!this.guest && !this.visiting) {
       fillMissions(this.save, this.incomeRate);
       rollDaily(this.save, this.incomeRate, this.today());
       rollWeekly(this.save, this.incomeRate, this.today());
@@ -116,24 +119,36 @@ export class Shops extends Empire implements HudHost {
     this.pointer.className = 'edge-pointer';
     this.pointer.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l8 10h-5v8H9v-8H4z" fill="currentColor"/></svg>';
     floatLayer.append(this.pointer);
-    if (!this.guest) this.computeOffline();
+    if (!this.guest && !this.visiting) this.computeOffline();
   }
 
   /** In a friend's room: the host's game runs the shops, and this one shows them. */
   get guest() { return !!this.room && !this.room.host; }
+  /** In the city people explore together: every shop is open and none of them is anybody's business. */
+  get visiting() { return !!this.room?.city; }
+  /** The shops' books, with nobody keeping them. */
+  private leisure() {
+    const none = () => {};
+    return { ...this.economy(), addCash: none, addXp: none, track: none, setFlag: none, addReputation: none, toast: none, onCritic: none, onUnlock: none, eventTraffic: () => 1, eventPrice: () => 1, districtOpen: () => true, powerOut: () => false };
+  }
+  override spend(amount: number) { return this.visiting || super.spend(amount); }
+  override addCash(amount: number, x: number, z: number, quiet = false, bonus = false) { if (!this.visiting) super.addCash(amount, x, z, quiet, bonus); }
 
   // ---- saving ------------------------------------------------------------------------------------
   private static load(params: URLSearchParams, room: ValleyRoom | null): SaveData {
     let save: SaveData | undefined;
-    if (room) {
+    // Everything is open where people only come to explore.
+    if (room?.city) params = new URLSearchParams('own=all&floors=2&home&cash=1e12');
+    else if (room) {
       // The room keeps the shops. The camera, the sound and the speeds stay each player's own.
       save = room.world ? migrate(room.world) : freshSave();
       const kept = ValleyRoom.notes().settings; let mine = kept;
       if (!mine) try { mine = JSON.parse(localStorage.getItem(KEY) ?? 'null')?.settings; } catch { /* the usual settings, then */ }
-      save.settings = { ...freshSave().settings, ...mine };
+      save.settings = { ...freshSave().settings, ...mine, ...gamePrefs() };
       if (room.world) return save;
     } else if (!params.has('fresh')) try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (raw) save = migrate(raw); } catch { /* start afresh */ }
     save ??= freshSave();
+    Object.assign(save.settings, gamePrefs());
     // For looking round: ?own=all or ?own=bakery,gym opens shops fully fitted out, ?floors=2 adds the
     // storeys above them, ?home builds the player's house, ?cash=5000 fills the till.
     if (params.has('home')) for (const p of HOME_PIECES) if (params.get('home') !== 'plot' || p.id === 'plot') save.home.built[p.id] = true;
@@ -144,12 +159,15 @@ export class Shops extends Empire implements HudHost {
       s.owned = true; if (floors) s.upgrades.upperFloors = floors;
       for (const q of [...def.stations, ...def.staff]) if (q.unlock) s.unlocked[q.id] = true;
       if (def.shell.expand) s.unlocked[def.shell.expand.id] = true;
+      for (const q of def.stations) if (q.type === 'producer') for (const belt of q.belts ?? []) s.unlocked[belt.id] = true;
       if (own === 'all') save.lifetime = Math.max(save.lifetime, 25e12);
     }
     if (cash > 0) save.cash = cash;
     return save;
   }
   persist() {
+    setPrefs(this.save.settings);
+    if (this.visiting) { this.around.leaving(); return; }
     if (this.room) {
       if (this.room.host) for (const s of this.sites) s.persist();
       const { x, z } = this.around.whereabouts(); this.save.pos.x = x; this.save.pos.z = z;
@@ -207,7 +225,7 @@ export class Shops extends Empire implements HudHost {
   /** The nearest player to a shop decides whether its people are about: in a room, any of the friends. */
   private nearest(s: Site) {
     const { x, z, r } = s.lot as Lot, off = (p: { x: number; z: number }) => Math.hypot(x - p.x, z - p.z) - r;
-    return this.room ? Math.min(off(this.player), ...this.room.friends.map(off)) : off(this.player);
+    return this.room && !this.visiting ? Math.min(off(this.player), ...this.room.friends.map(off)) : off(this.player);
   }
   /** Metres from a point to the shop's own ground. */
   private away(s: Site, x: number, z: number) { return Math.max(0, (s.lot as Lot).distance(x, z) - 2); }
@@ -261,8 +279,18 @@ export class Shops extends Empire implements HudHost {
   }
   /** Look after another yard's vehicle as if it called here: people walk round it and the traffic minds it. */
   mind(mesh: THREE.Mesh) { this.vehicles.push(mesh); }
+  /** Customers' vehicles round a point that the player could take, with what it takes to let each go. */
+  borrowable(x: number, z: number, r: number) {
+    if (this.guest) return [];
+    const out: { mesh: THREE.Mesh; kind: string; pickup?: boolean; color: number; x: number; z: number; rot: number; v: number; rider?: Look; take(): void }[] = [];
+    for (const s of this.sites) if (Math.hypot((s.lot as Lot).x - x, (s.lot as Lot).z - z) < (s.lot as Lot).r + 40) for (const car of s.callers) {
+      const b = this.box(car.mesh); if (Math.hypot(b.x - x, b.z - z) > r) continue;
+      out.push({ mesh: car.mesh, ...car.mesh.userData.vehicle, x: b.x, z: b.z, rot: Math.atan2(b.s, b.c), v: car.v, rider: car.rider ?? undefined, take: () => { s.release(car.mesh); this.vehicles = this.vehicles.filter(m => m !== car.mesh); } });
+    }
+    return out;
+  }
   /** Shop vehicles round a point, for the traffic to mind. */
-  vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r); }
+  vehiclesNear(x: number, z: number, r: number) { return this.vehicles.map(m => this.box(m)).filter(b => Math.hypot(b.x - x, b.z - z) < r && (b.caller = true)); }
 
   private box(mesh: THREE.Mesh, x = mesh.position.x, z = mesh.position.z, rot = mesh.rotation.y): Solid {
     const yard = mesh.parent, half = HALF[mesh.userData.vehicle?.kind === 'car' && mesh.userData.vehicle.pickup ? 'pickup' : mesh.userData.vehicle?.kind ?? 'car'] ?? HALF.car;
@@ -316,6 +344,7 @@ export class Shops extends Empire implements HudHost {
     this.time += dt;
     this.vehicles = this.vehicles.filter(m => m.parent && m.parent.name !== 'traffic');
     for (const [m, c] of this.around.claims) if (c.since > 90 || (!c.own && !this.vehicles.includes(m as THREE.Mesh))) this.around.claims.delete(m);
+    if (this.visiting) { this.visit(dt); return; }
     this.tickTill(dt);
     if (this.guest) {
       const step = dt / ECON.day.length, ease = THREE.MathUtils.clamp(this.late, -step / 2, step / 2);
@@ -335,6 +364,23 @@ export class Shops extends Empire implements HudHost {
     if (this.held.weather) save.weather.kind = this.held.weather;
     this.tickRecords(dt);
     this.homeHint();
+  }
+
+  private tidied = 0;
+  /** The day in the shared city: one clock and one sky for everybody, and shops that look after themselves. */
+  private visit(dt: number) {
+    const { save } = this, now = cityClock(this.room!.skew);
+    save.day = now.day; save.clock = this.held.clock ?? now.clock; save.weather.kind = this.held.weather ?? now.weather;
+    this.pickActive();
+    for (const s of this.sites) s.update(dt, this.time);
+    this.flights.update(dt); this.particles.update(dt);
+    if ((this.tidied -= dt) <= 0) { this.tidied = 2; for (const s of this.sites) if (s.live) s.tidy(); }
+  }
+  /** What can be ordered where the player stands. */
+  counter() {
+    const p = this.player; if (!this.visiting || p.unavailable || p.carSeat || p.cycling || this.above) return undefined;
+    for (const s of this.sites) if (this.away(s, p.x, p.z) < 4) { const c = s.counterAt(p); if (c) return { ...c, shop: s.def.name }; }
+    return undefined;
   }
 
   /** Once the first shop is doing well, the plot across from the park is pointed out. */
@@ -369,7 +415,7 @@ export class Shops extends Empire implements HudHost {
   /** Between the character renderer's begin and end. */
   draw(dt: number) {
     for (const c of this.around.riders()) this.around.chars.draw(c.x - Math.sin(c.rot) * 0.2, c.y + 0.49, c.z - Math.cos(c.rot) * 0.2, c.rot, c.rider!, RIDING);
-    const people = () => { for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90 || this.room?.friends.some(f => this.away(s, f.x, f.z) < 90)) s.draw(dt); };
+    const people = () => { for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90 || (!this.visiting && this.room?.friends.some(f => this.away(s, f.x, f.z) < 90))) s.draw(dt); };
     if (this.room) this.room.drawShops(this.around.chars, this.bubbles, dt, people); else people();
     for (const f of this.floors.values()) f.draw(this.around.chars);
     if (this.powerSite) { const m = this.powerSite.worldMeter(); this.bubbles.draw(m.x, this.around.ground(m.x, m.z) + 2.25, m.z, 'bolt', 0, false, 0.9 + Math.sin(this.time * 9) * 0.08); }

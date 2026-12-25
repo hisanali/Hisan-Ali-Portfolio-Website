@@ -142,7 +142,7 @@ export class Port {
   private box(i: number) { const c = K.PAINT[i % 7]; let g = SHELLS.get(c); if (!g) { const b = new Builder(); K.container(b, c); SHELLS.set(c, g = b.geometry()); } const m = new THREE.Mesh(g, MAT.solid); m.castShadow = m.receiveShadow = true; return m; }
   private put(s: Slot, m: THREE.Mesh) {
     this.slots.set(s, m); m.rotation.set(0, 0, 0);
-    if (s === 'lorry') { this.lorry!.mesh.add(m); m.rotation.y = Math.PI / 2; m.position.set(0, K.BED, -0.92); }
+    if (s === 'lorry') { m.userData.cargo = true; this.lorry!.mesh.add(m); m.rotation.y = Math.PI / 2; m.position.set(0, K.BED, -0.92); }
     else if (s === 'pad') { this.group.add(m); m.position.set(CRANE.x, WHARF.y + 0.01, PAD_Z); this.solids.add(this.pad); }
     else { this.vessel.add(m); m.position.set(CRANE.x - SHIP.x, this.floor(s) - SEA_LEVEL, ROWS_Z[+s[0]] - SHIP.z); }
   }
@@ -187,7 +187,7 @@ export class Port {
   /** Ask for a lorry. It sets out where nobody is looking and drives here by the ordinary roads. */
   private send() {
     const e = this.net.edge('cargo')!, brings = ABOARD.filter(s => this.slots.has(s)).length < 3 || (this.turn && !!this.room()), mesh = flatbedMesh(LORRIES[this.loads % 3]);
-    mesh.userData.vehicle = { kind: 'truck' };
+    mesh.userData.vehicle = { kind: 'truck', flat: true, color: LORRIES[this.loads % 3] };
     const l = this.lorry = { mesh, way: 'coming', brings, done: false, s: 0, v: 0, at: 0, x: 0, z: 0, rot: 0, stuck: 0 } as unknown as Lorry;
     if (brings) this.put('lorry', this.box(this.loads * 2 + 1));
     const ok = this.traffic.send({ key: 'port', edge: e, dir: -1, mesh, kind: 'truck', gate: () => GATE_IN, ready: () => true, arrive: car => {
@@ -196,6 +196,11 @@ export class Port {
       l.way = 'in'; l.v = car.v; l.x = car.x; l.z = car.z; l.rot = car.rot; this.group.add(mesh); this.yard.mind(mesh);
     } }, this.traffic.hidden);
     if (!ok) { this.slots.delete('lorry'); this.lorry = undefined; this.rest = 4; } else this.turn = !this.turn;
+  }
+  /** The lorry in the yard, unless the crane is over it, and how to hand it to the player. */
+  borrowable() {
+    const l = this.lorry; if (!l || l.way === 'coming' || this.job) return undefined;
+    return { mesh: l.mesh, x: l.x, z: l.z, rot: l.rot, color: l.mesh.userData.vehicle.color as number, take: () => { this.merge.release(l.mesh); l.mesh.removeFromParent(); this.slots.delete('lorry'); this.lorry = undefined; this.rest = 25; } };
   }
   private drive(dt: number) {
     const l = this.lorry;

@@ -14,7 +14,7 @@ const gameWait = async (seconds) => {
   const start = await page.evaluate(() => window.__es.save.stats.playTime);
   await page.waitForFunction(([s, n]) => window.__es.save.stats.playTime - s >= n, [start, seconds], { timeout: 300_000, polling: 250 });
 };
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => { window.__es.persist = () => {}; localStorage.clear(); });
 await page.waitForFunction(() => !document.querySelector('.boot-play')?.disabled);

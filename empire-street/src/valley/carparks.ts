@@ -77,6 +77,15 @@ export class CarParks {
       },
     };
   }
+  /** Hand over the one the player is getting into. */
+  release(car: Car) {
+    for (const y of this.yards) for (const b of y.bays) if (b.car === car) {
+      if (y.mover?.car === car) y.mover = undefined;
+      this.merge.release(car.mesh!); this.traffic.unpark(car); b.car = b.walk = undefined; b.rest = 0;
+      Object.assign(car, { off: false, goal: undefined }); this.traffic.whisk(car); return true;
+    }
+    return false;
+  }
   /** Nothing left standing across the way in. */
   private open(y: Yard) {
     const track = new Track(y.park.way.in.map(p => y.park.place.toWorld(p)));

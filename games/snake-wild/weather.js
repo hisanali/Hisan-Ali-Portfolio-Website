@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LEVEL, SUN, WORLD, shared } from './shading.js';
+import { CAVE, LEVEL, SUN, heightUv, shared } from './shading.js';
 import { clamp, damp, lerp, random, smooth } from './util.js';
 
 // The day as a loop of skies. A round opens under the next one and drifts slowly into the one after it.
@@ -11,7 +11,7 @@ const SKIES = {
   mist: { sun: col(0xffd9a4), power: 4.3, dir: [-.74, 1, -.3], sky: col(0xc3d3cf), earth: col(0x474530), fill: 2.35, env: .6, haze: col(0x829388), fog: 1.42, dapple: .9, expose: 1, rain: 0, mist: 1, dusk: 0, shafts: 1.7 }
 };
 const ORDER = ['clear', 'rain', 'dusk', 'mist'], STAY = 62, TURN = 26;
-const HEIGHT = `float ground(vec2 p) { return max(texture2D(uHeight, (p / ${WORLD}. + .5) * (256. / 257.) + .5 / 257.).r, ${LEVEL}); } float rand(float n) { return fract(sin(n) * 43758.5453); }`;
+const HEIGHT = `float ground(vec2 p) { return max(texture2D(uHeight, ${heightUv('p')}).r, ${LEVEL}); } float rand(float n) { return fract(sin(n) * 43758.5453); }`;
 
 function quads(count, seed) {
   const g = new THREE.InstancedBufferGeometry(), rnd = random(seed), s = new Float32Array(count * 4); for (let i = 0; i < s.length; i++) s[i] = rnd();
@@ -31,7 +31,7 @@ export class Weather {
         void main() { float drip = step(uRain, aSeed.w), speed = mix(13., 7.5, drip) + aSeed.x * 3., H = 15., fall = aSeed.y * H + uTime * speed, turn = floor(fall / H); vec3 dir = normalize(vec3(.10, -1., .07) * vec3(uBig, 1., uBig) * vec3(1. - drip, 1., 1. - drip));
           vec2 q = uAt.xz + mod(vec2(rand(aSeed.x * 91. + turn), rand(aSeed.z * 73. + turn * 1.7)) * uBox - uAt.xz, uBox) - uBox * .5; float y = H - mod(fall, H) + uAt.y - 1.; q += dir.xz * (H - y);
           float len = mix(.55 + .45 * aSeed.z, .13, drip) * uBig; vec3 a = vec3(q.x, y, q.y), to = cameraPosition - a; float dist = length(to), wide = max(mix(.012, .016, drip) * uBig, uPixel * dist); vec3 side = normalize(cross(dir, to));
-          vec3 p = a - dir * len * position.y + side * position.x * wide; vUv = vec2(position.x + .5, position.y); float on = step(aSeed.w, max(uRain, uSoak * .035)) * step(ground(q), y);
+          vec3 p = a - dir * len * position.y + side * position.x * wide; vUv = vec2(position.x + .5, position.y); float on = step(aSeed.w, max(uRain, uSoak * .035)) * step(ground(q), y) * step(${CAVE.r.toFixed(1)}, length(q - vec2(${CAVE.x.toFixed(1)}, ${CAVE.z.toFixed(1)})));
           vA = on * smoothstep(2.4, 6., dist) * mix(.5, .6, drip); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (on < .5) gl_Position = vec4(2., 2., 2., 1.); }`,
       fragmentShader: 'uniform vec3 uTint; varying vec2 vUv; varying float vA; void main() { gl_FragColor = vec4(uTint, vA * smoothstep(1., .35, vUv.y) * smoothstep(0., .12, vUv.y) * smoothstep(.5, .1, abs(vUv.x - .5))); }' })), 6);
     // Where drops land: a spreading ring on the ground, or the little crown thrown up beside it.
@@ -40,7 +40,7 @@ export class Weather {
         void main() { float life = uTime * (2.1 + aSeed.x) + aSeed.y * 9., n = floor(life); vT = fract(life); vCrown = step(.5, aSeed.z); vUv = vec2(position.x * 2., position.y * 2. - 1.);
           vec2 q = uAt.xz + mod(vec2(rand(aSeed.x * 57. + n), rand(aSeed.y * 83. + n * 1.3)) * uBox - uAt.xz, uBox) - uBox * .5; float r = (.05 + .12 * vT) * uBig; vec3 a = vec3(q.x, ground(q) + .025, q.y);
           vec3 side = normalize(cross(vec3(0., 1., 0.), cameraPosition - a)); vec3 p = vCrown > .5 ? a + side * position.x * .17 * uBig + vec3(0., position.y * .16 * uBig, 0.) : a + vec3(vUv.x * r, 0., vUv.y * r);
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (aSeed.w > uRain) gl_Position = vec4(2., 2., 2., 1.); }`,
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (aSeed.w > uRain || length(q - vec2(${CAVE.x.toFixed(1)}, ${CAVE.z.toFixed(1)})) < ${(CAVE.r+1).toFixed(1)}) gl_Position = vec4(2., 2., 2., 1.); }`,
       fragmentShader: `uniform vec3 uTint; varying vec2 vUv; varying float vT, vCrown; void main() { float a;
           if (vCrown > .5) { float h = vUv.y * .5 + .5, arc = vT * 3.4 * (1. - vT); a = 0.; for (int i = -1; i < 2; i++) { vec2 c = vec2(float(i) * .75 * vT, arc * (i == 0 ? 1. : .7)); a += smoothstep(.17, .05, length(vec2(vUv.x, h) - c)); } a *= .75 * (1. - vT * vT); }
           else { float d = length(vUv); a = smoothstep(.22, 0., abs(d - .78)) * .55 * (1. - vT); }

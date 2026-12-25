@@ -1,16 +1,16 @@
 :root {
-  --ink: #2b2d42;
-  --ink-soft: #6b6f85;
-  --paper: #fffaf0;
-  --paper-2: #f6eede;
-  --line: #eadfca;
-  --coral: #ef5b45;
-  --gold: #ffc23d;
-  --green: #35b86b;
-  --green-d: #23924f;
-  --blue: #4c8df6;
+  --ink: #1c2146;
+  --ink-soft: #5f6282;
+  --paper: #fdf6e6;
+  --paper-2: #f2e7cf;
+  --line: #e2d4b6;
+  --coral: #c4472a;
+  --gold: #f6bd4a;
+  --green: #2f8a66;
+  --green-d: #1f6449;
+  --blue: #3a69b8;
   --shadow: 0 6px 18px rgba(43, 45, 66, 0.18);
-  --font: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  --font: 'Overpass', ui-sans-serif, system-ui, sans-serif;
   --game-height: 100vh;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -304,23 +304,8 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
 #fade { position: absolute; inset: 0; background: #1f2338; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40; }
 #fade.on { opacity: 1; }
 
-#boot {
-  position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; padding: 24px;
-  background: radial-gradient(120% 80% at 50% 20%, #ffd9a0 0%, #ff9f6b 45%, #ef5b45 100%); color: #fff; transition: opacity 0.35s;
-}
+#boot { position: absolute; inset: 0; z-index: 50; transition: opacity 0.35s; }
 #boot.out { opacity: 0; pointer-events: none; }
-.boot-logo { margin: 0; font-size: clamp(44px, 13vw, 76px); font-weight: 900; line-height: 0.92; letter-spacing: -0.02em; text-shadow: 0 5px 0 #b93c2a, 0 12px 26px rgba(90, 20, 10, 0.35); }
-.boot-logo span { display: block; color: #fff2c2; }
-.boot-tag { margin: 14px 0 26px; font-size: 15px; font-weight: 700; opacity: 0.95; }
-.boot-play {
-  pointer-events: auto; min-width: 190px; min-height: 58px; border-radius: 20px; background: #fff; color: var(--coral); font-size: 21px; font-weight: 900;
-  box-shadow: 0 6px 0 #c9432f, 0 14px 30px rgba(90, 20, 10, 0.35); transition: transform 0.08s, box-shadow 0.08s;
-}
-.boot-play:active { transform: translateY(4px); box-shadow: 0 2px 0 #c9432f; }
-.boot-play:disabled { opacity: 0.7; }
-.boot-hint { margin-top: 20px; font-size: 12px; opacity: 0.9; font-weight: 600; }
-.boot-version { margin-top: 10px; font-size: 11px; opacity: 0.7; font-weight: 700; letter-spacing: 0.02em; }
-.boot-error { margin-top: 16px; font-size: 13px; background: rgba(0, 0, 0, 0.25); padding: 10px 14px; border-radius: 12px; }
 
 @media (min-width: 760px) {
   .side { top: auto; bottom: 24px; transform: none; }
@@ -406,7 +391,6 @@ textarea.code:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 
    available at launch and under Settings while the street is open. */
 body.game-active .journey-privacy .jp-open[aria-expanded="false"] { display: none; }
 body .journey-privacy {
-  bottom: calc(10px + var(--safe-b));
   left: calc(12px + var(--safe-l));
 }
 
@@ -692,8 +676,6 @@ button.motor-sales.marina-return:not([hidden]) {
 .cast-choice button[aria-pressed=true]{background:#d5eee5;border-color:#26816a;color:#125745}
 .cast-choice img{display:block;width:92px;height:100px;margin:auto;object-fit:contain}
 
-.reverse-drive{position:fixed;bottom:calc(var(--safe-b) + 18px);left:calc(var(--safe-l) + 16px);min-height:46px;padding:0 16px;background:#102331df;color:white;border:1px solid #ffffff66;border-radius:25px;touch-action:none;user-select:none;-webkit-touch-callout:none}
-.reverse-drive:active{background:#ffe3a7;color:#102331}
 .sheet[data-panel=map] .sheet-close{min-width:44px;min-height:44px}
 .navigator .marker{width:48px;height:48px}
 .navigator .marker i{width:33px;height:33px}

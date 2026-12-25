@@ -1,29 +1,4 @@
-.boot-online {
-  display: table;
-  margin: 16px auto 0;
-  color: #57291d;
-  font-size: 16px;
-  font-weight: 900;
-  text-decoration: none;
-  background: #ffe7be;
-  border-radius: 16px;
-  padding: 13px 35px;
-  box-shadow: 0 3px 0 #a95537;
-}
-.boot-valley { background: #dfeccb; color: #2f4a2c; box-shadow: 0 3px 0 #6f8f5c; padding: 10px 24px; }
-.boot-valley small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; opacity: 0.8; }
-.boot-error a { color: inherit; }
-#boot.online-lobby {
-  display: flex;
-  align-items: safe center;
-  justify-content: center;
-  text-align: left;
-  overflow: auto;
-  padding: max(14px, var(--safe-t)) 14px max(18px, var(--safe-b));
-  color: var(--ink);
-  background: radial-gradient(at 48% 0%, #ffe0ac 0, #ffac78 53%, #ed7356);
-}
-.room-card,
+
 .room-details {
   background: #fff9ed;
   border: 1px solid #f6d9ba;
@@ -34,15 +9,6 @@
     0 18px 46px #84392538;
   width: min(100%, 420px);
 }
-.room-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  color: #884b32;
-  font-weight: 900;
-}
-.room-heading a,
 .room-details form button {
   border-radius: 50%;
   background: #f2e5d3;
@@ -54,14 +20,12 @@
   color: var(--ink);
   font: 700 28px/1 system-ui;
 }
-.room-card h1,
 .room-details h2 {
   font-size: clamp(28px, 6vw, 36px);
   letter-spacing: -0.05em;
   margin: 13px 0 3px;
   line-height: 1.08;
 }
-.room-card p,
 .room-details p {
   font-size: 14px;
   font-weight: 600;
@@ -69,155 +33,12 @@
   color: #615b61;
   margin: 6px 0 16px;
 }
-.room-modes,
-.gender-options {
-  display: flex;
-  gap: 4px;
-}
-.room-modes {
-  background: #eee3d2;
-  padding: 4px;
-  border-radius: 15px;
-  margin: 16px 0;
-}
-.room-modes button,
-.gender-options span {
-  flex: 1;
-  border-radius: 11px;
-  padding: 10px 6px;
-  font-size: 14px;
-  background: transparent;
-  text-align: center;
-}
-.room-modes button[aria-pressed='true'] {
-  background: #fffaf0;
-  box-shadow: 0 2px 5px #68563827;
-}
-.room-field,
-.room-card legend {
-  font-size: 13px;
-  font-weight: 850;
-}
-.room-field {
-  display: block;
-  margin-bottom: 13px;
-}
-.room-field input {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  border: 1.5px solid #d9ccb9;
-  border-radius: 10px;
-  background: white;
-  padding: 10px 12px;
-  min-height: 43px;
-  font: 600 16px var(--font);
-  color: var(--ink);
-  user-select: text;
-}
-.room-field input[name='code'] {
-  letter-spacing: 0.15em;
-  font-family: ui-monospace, monospace;
-  text-transform: uppercase;
-}
-.room-card fieldset {
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  margin: 13px 0;
-}
-.room-card legend {
-  padding: 0;
-  margin-bottom: 7px;
-}
-.gender-options label,
-.outfits label {
-  position: relative;
-  flex: 1;
-  cursor: pointer;
-  min-width: 0;
-}
-.gender-options input,
-.outfits input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-.gender-options span {
-  display: block;
-  background: #f6efdf;
-  border: 1.5px solid #dfd2bb;
-}
-.gender-options input:checked + span {
-  background: #323449;
-  border-color: #323449;
-  color: white;
-}
-.outfits {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.outfits span {
-  display: block;
-  text-align: center;
-  border-radius: 12px;
-  border: 2px solid transparent;
-  background: var(--paper);
-  overflow: hidden;
-  padding: 1px 0 7px;
-}
-.outfits img {
-  display: block;
-  margin: auto;
-  width: 100%;
-  max-width: 77px;
-  aspect-ratio: 180/196;
-  object-fit: contain;
-}
-.outfits b {
-  font-size: 12px;
-  display: block;
-}
-.outfits input:checked + span {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.outfits input:checked + span:after {
-  content: '✓';
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  background: var(--accent);
-  color: white;
-  border-radius: 50%;
-  font: 900 11px/17px system-ui;
-  width: 17px;
-}
-.room-card :focus-visible,
-.room-details :focus-visible,
-.gender-options input:focus-visible + span,
-.outfits input:focus-visible + span {
+.room-details :focus-visible{
   outline: 3px solid #175db2;
   outline-offset: 2px;
 }
-.room-go {
-  background: #b93e2e;
-  color: white;
-  width: 100%;
-  border-radius: 13px;
-  min-height: 46px;
-  font-size: 16px;
-  box-shadow: 0 3px 0 #893225;
-}
 .room-go:disabled {
   opacity: 0.65;
-}
-.room-error {
-  font-size: 13px;
-  color: #92352b;
-  margin: 10px 0;
 }
 .online-room {
   display: flex;
@@ -442,14 +263,6 @@ button.player-name:focus-visible, #reaction-picker button:focus-visible { outlin
   width: 100%;
   background: #ece0cc;
 }
-@media (max-height: 620px) {
-  #boot.online-lobby {
-    align-items: flex-start;
-  }
-  .room-card {
-    padding: 14px 18px;
-  }
-}
 
 .bike-hop-off {
   position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
@@ -584,7 +397,3 @@ body.flight-riding .player-tag, body.flight-riding .edge-pointer { visibility: h
 @media(max-width:360px){
  .t2-flights:has(.flight-join) small {font-size:10px}
 }
-.outfits.city-cast {grid-template-columns:repeat(3,minmax(0,1fr))}
-.outfits.city-cast img {width:55px}
-.outfits.city-cast b {font-size:11px}
-.outfits.city-cast span {padding:2px 0 5px}

@@ -27,7 +27,7 @@ export interface Resident {
   id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look;
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
-  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; d: number;
+  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; d: number;
 }
 
 const random = (seed: number) => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -105,7 +105,7 @@ export class Life {
         pace: { worker: 1.42, keeper: 1.35, shopper: 1.22, elder: 0.98, jogger: 2.75, parent: 1.08, owl: 1.3 }[trade] * (0.92 + 0.16 * rand()), keep: -0.15 - 0.7 * rand(),
         from: { worker: 6 + 3 * rand(), keeper: 5.6 + 1.4 * rand(), shopper: 8.4 + 3 * rand(), elder: 7.4 + 2.5 * rand(), jogger: rand() < 0.5 ? 5.4 + 2 * rand() : 16.6 + 2 * rand(), parent: 8.8 + 2 * rand(), owl: 16.6 + 2 * rand() }[trade],
         till: { worker: 16 + 2.6 * rand(), keeper: 17.6 + 1.6 * rand(), shopper: 16.5 + 3 * rand(), elder: 17 + 2.4 * rand(), jogger: 0, parent: 16.6 + 2 * rand(), owl: 21.6 + 4.4 * rand() ** 2 }[trade],
-        left: rand() * 8, day: -1, stops: 0, at: home, go: home, run: 0, far: 1, x: home.x, z: home.z, rot: 0, aside: 0, want: 0, v: 0, phase: rand() * 9, wait: 0, stuck: 0, sit: 0, wave: 0, greeted: false, chat: 0, think: 0, parcel: false, d: 1e9,
+        left: rand() * 8, day: -1, stops: 0, at: home, go: home, run: 0, far: 1, x: home.x, z: home.z, rot: 0, aside: 0, want: 0, v: 0, phase: rand() * 9, wait: 0, stuck: 0, sit: 0, hop: 0, wave: 0, greeted: false, chat: 0, think: 0, parcel: false, d: 1e9,
       });
       const last = this.people[this.people.length - 1]; if (trade === 'jogger') last.till = last.from + 2.6;
     };
@@ -238,14 +238,36 @@ export class Life {
     this.crossing.length = 0; this.traffic.waiting.length = 0;
     if (!on) return;
     const wheels = this.vehicles(x, z, 62);
-    for (const r of this.near) { r.d = Math.hypot(r.x - x, r.z - z); if (r.way) this.walk(r, dt, wheels, player); else this.stay(r, dt, x, z); }
+    for (const r of this.near) { r.d = Math.hypot(r.x - x, r.z - z); if (this.driven && this.dodge(r, dt)) continue; if (r.way) this.walk(r, dt, wheels, player); else this.stay(r, dt, x, z); }
   }
 
   // ---- close by ------------------------------------------------------------------------------------
+  /** The player's car is coming straight at them, on the pavement or across a square: skip out of its way. */
+  private dodge(r: Resident, dt: number) {
+    const c = this.driven!, way = Math.sign(c.v), speed = Math.abs(c.v); r.hop = Math.max(0, r.hop - dt * 3.2); if (!r.hop && Math.abs(c.v) < 1) r.flee = 0;
+    if (speed < 1 || r.at?.kind === 'seat') return false;
+    const sx = Math.sin(c.rot) * way, sz = Math.cos(c.rot) * way, dx = r.x - c.x, dz = r.z - c.z, ahead = dx * sx + dz * sz, side = dx * sz - dz * sx, room = c.wide + 0.7;
+    if (Math.abs(side) > room || ahead < -c.length - 0.3 || ahead - c.length > 1.5 + speed * 1.1) { if (!r.hop) r.flee = 0; return false; }
+    // To whichever side is nearer, unless there is a wall there; hemmed in, on ahead of it.
+    const pace = 5.2 * dt, slim = this.walks.open(r.x, r.z, 0.2) ? 0.2 : 0.03, first = r.flee ? r.flee : Math.sign(side) || 1;
+    for (const [k, on] of [[first, 0], [-first, 0], [first, 1], [-first, 1], [0, 1.6]]) {
+      const x = r.x + (sz * k + sx * on) * pace, z = r.z + (sz * on - sx * k) * pace; if (!this.walks.open(x, z, slim)) continue;
+      if (r.hop <= 0) r.hop = 1; if (k) r.flee = k;
+      r.rot = turnTo(r.rot, Math.atan2(sz * k + sx * on, sz * on - sx * k), Math.min(1, dt * 12)); r.phase += dt * 9; r.v = 0; r.x = x; r.z = z; return true;
+    }
+    return false;
+  }
+  /** Where the player's car is standing, or a step from it. */
+  private underCar(p: { x: number; z: number }) {
+    const c = this.driven; if (!c) return false;
+    const s = Math.sin(c.rot), k = Math.cos(c.rot), dx = p.x - c.x, dz = p.z - c.z; return Math.abs(dx * k - dz * s) < c.wide + 0.4 && Math.abs(dx * s + dz * k) < c.length + 0.4;
+  }
   private stay(r: Resident, dt: number, x: number, z: number) {
     const s = r.at!; r.v = 0; r.phase += dt;
     if (s.kind === 'seat') r.sit = Math.min(1, r.sit + dt * 1.6);
     r.rot = turnTo(r.rot, s.ry, Math.min(1, dt * 5));
+    // Back to where they were, once a car that made them jump has gone by.
+    if (s.kind !== 'seat') { const p = s.line[s.line.length - 1], ox = p.x - r.x, oz = p.z - r.z, off = Math.hypot(ox, oz); if (off > 0.02 && !this.underCar(p) && !this.underCar({ x: r.x + ox / off * 0.15, z: r.z + oz / off * 0.15 })) { const k = Math.min(1, 1.1 * dt / off); r.x += ox * k; r.z += oz * k; r.v = off > 0.1 ? 1.1 : 0; r.phase += dt * 4; if (off > 0.1) r.rot = Math.atan2(ox, oz); } }
     this.greet(r, x, z, dt);
   }
   /** A wave to somebody they pass, which is not something everybody does. */
@@ -276,7 +298,7 @@ export class Life {
     return !this.driven || !near(this.driven);
   }
   /** The player's own car, while they are at the wheel. */
-  driven?: { x: number; z: number; rot: number; v: number; length: number };
+  driven?: { x: number; z: number; rot: number; v: number; length: number; wide: number };
 
   private walk(r: Resident, dt: number, wheels: Solid[], player: Solid | undefined) {
     const way = r.way!, q = this.q, left = way.length - r.run; way.at(r.run, r.keep, q);
@@ -380,7 +402,7 @@ export class Life {
     let open = 0;
     for (const r of shown) {
       const s = r.at, moving = Math.min(1, r.v / (r.pace * 0.7)), y = s?.kind === 'seat' ? 0 : this.floor(r), run = r.trade === 'jogger';
-      const pose: Pose = { phase: r.phase, stride: s ? 0 : moving, carrying: false, sitting: false, hop: 0, lookAround: moving > 0.5 ? 0.06 * Math.sin(t * 0.4 + r.id) : 0.3 * Math.sin(t * 0.45 + r.id), umbrella: this.wet && s?.kind !== 'seat' && !run && !r.dog, dog: r.dog && s?.kind !== 'seat' || undefined, jogging: run && moving > 0.4 || undefined, wave: r.wave > 0 ? Math.min(1, r.wave * 2) : undefined };
+      const pose: Pose = { phase: r.phase, stride: r.hop > 0 ? 1 : s && !r.v ? 0 : moving, carrying: false, sitting: false, hop: 0.22 * Math.sin(Math.PI * r.hop), lookAround: moving > 0.5 ? 0.06 * Math.sin(t * 0.4 + r.id) : 0.3 * Math.sin(t * 0.45 + r.id), umbrella: this.wet && s?.kind !== 'seat' && !run && !r.dog, dog: r.dog && s?.kind !== 'seat' || undefined, jogging: run && moving > 0.4 || undefined, wave: r.wave > 0 ? Math.min(1, r.wave * 2) : undefined };
       if (r.trade === 'shopper' && r.parcel && s?.kind !== 'seat' && !this.wet) { if (r.id % 2) pose.groceryBasket = true; else pose.paperParcel = true; }
       if (r.child) pose.link = 1;
       let { x, z } = r;

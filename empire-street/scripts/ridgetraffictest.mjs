@@ -3,7 +3,7 @@ const {webkit,devices}=createRequire(import.meta.url)('playwright');
 const browser=await webkit.launch();
 try {
   const page=await browser.newPage({...devices['iPad (gen 7) landscape'],deviceScaleFactor:1});
-  await page.goto(process.env.ES_URL ?? 'http://localhost:5183/');
+  await page.goto(new URL('?world=street', process.env.ES_URL ?? 'http://localhost:5183/').href);
   await page.locator('.boot-play').click();
   await page.waitForFunction(()=>window.__es?.running);
   console.log(await page.evaluate(()=>{

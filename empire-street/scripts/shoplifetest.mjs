@@ -10,12 +10,10 @@ async function enter(name, code) {
   // Two software-rendered clients can take longer than the default timeout to advance a full sale.
   page.setDefaultTimeout(120_000);
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(process.env.ES_URL || 'http://localhost:5183/');
-  await page.locator('.boot-online:not(.boot-valley)').click();
+  await page.goto(new URL('?world=street', process.env.ES_URL || 'http://localhost:5183/').href);
+  await page.locator('.boot-online').click();
   await page.locator('[name=name]').fill(name);
-  for (const selector of ['[name=gender][value=male]', '[name=outfit][value=courier]']) {
-    await page.locator('label').filter({ has: page.locator(selector) }).click();
-  }
+  await page.locator('input[name=look][value="0"]').check({ force: true });
   if (code) {
     await page.locator('[data-mode=join]').click();
     await page.locator('[name=code]').fill(code);
