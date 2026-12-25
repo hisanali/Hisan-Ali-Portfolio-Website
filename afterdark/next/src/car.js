@@ -4,7 +4,7 @@ import { open } from './unpack.js';
 
 export const HINGE = [.935, 0, 1.105], WHEEL = { c: [.45, 1.334, .627], r: .171, tilt: .4153 }; // metres in the car's own frame, +x is its left
 // where the body really is behind each plate, measured on the model: height, depth, lean, and how far the panel falls away at the plate's ends
-const PLATE = { f: [.687, 2.690, 0, .036], r: [1.115, -2.513, .105, .005] };
+const PLATE = { f: [.687, 2.690, 0, .036], r: [1.115, -2.508, -.105, .006] };
 export function meshes(p, mats) { // shared by every vehicle pack
   const out = []; for (const e of p.head.parts) {
     const n = e.v, P = p.i16(n, 3), N = e.n ? p.i16(n, 3) : p.i8(n, 3), C = p.i8(n, 5), code = p.raw(e.i * 2), pos = new Float32Array(n * 3), nor = e.n ? new Int16Array(n * 3) : new Int8Array(n * 3), col = new Float32Array(n * 3), rm = new Uint8Array(n * 2), ix = n > 65535 ? new Uint32Array(e.i) : new Uint16Array(e.i);
@@ -56,7 +56,7 @@ function badge(w, deep = 0) {
 function plate(fall) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 224; const g = c.getContext('2d'); g.fillStyle = '#e9b91c'; g.fillRect(0, 0, 1024, 224); g.strokeStyle = '#15120a'; g.lineWidth = 9; g.beginPath(); g.roundRect(12, 12, 1000, 200, 20); g.stroke(); g.fillRect(760, 16, 0, 0); g.beginPath(); g.moveTo(770, 14); g.lineTo(770, 210); g.stroke(); g.fillStyle = '#15120a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 158px "Arial Narrow",Arial,sans-serif'; g.fillText('2 4 0 7', 395, 124); g.font = '700 84px Arial,sans-serif'; g.fillText('A D', 890, 70); g.font = '700 58px Arial,sans-serif'; g.fillText('عمان', 890, 140); g.font = '700 32px Arial,sans-serif'; g.fillText('OMAN', 890, 186);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, roughness: .42 }), e = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .5 }), G = new THREE.Group(), bend = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - fall * Math.pow(Math.abs(p.getX(i)) / .27, 1.35)); g.computeVertexNormals(); return g; };
-  G.add(new THREE.Mesh(bend(new THREE.BoxGeometry(.536, .124, .040, 24, 1, 1).translate(0, 0, -.012)), e), new THREE.Mesh(bend(new THREE.PlaneGeometry(.52, .1115, 24, 1).translate(0, 0, .0088)), m)); const bolt = new THREE.MeshStandardMaterial({ color: 0x8b8d90, metalness: 1, roughness: .3 }); for (const x of [-.18, .18]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0055, .0065, .004, 12).rotateX(Math.PI / 2), bolt); s.position.set(x, .0375, .0098 - fall * Math.pow(Math.abs(x) / .27, 1.35)); G.add(s); } return G;
+  G.add(new THREE.Mesh(bend(new THREE.BoxGeometry(.536, .124, .040, 24, 1, 1).translate(0, 0, -.012)), e), new THREE.Mesh(bend(new THREE.PlaneGeometry(.52, .1115, 24, 1).translate(0, 0, .0088)), m)); const bolt = new THREE.MeshStandardMaterial({ color: 0x8b8d90, metalness: 1, roughness: .3 }); for (const x of [-.24, .24]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0055, .0065, .004, 12).rotateX(Math.PI / 2), bolt); s.position.set(x, 0, .0098 - fall * Math.pow(Math.abs(x) / .27, 1.35)); G.add(s); } return G;
 }
 /** the pressed inner half of a door: the outer skin again a little further in, facing the cabin, and the folded edge that joins the two, round the outside and round the window */
 function shell(skin, deep = .042) {

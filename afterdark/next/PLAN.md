@@ -159,7 +159,18 @@ No map change. Fixed in what already exists:
 - Car: a whole overhead console with reading lamps, a switch and a glasses lid closes the slits that showed the sky. Windscreen pillars have a moulded cover in the lining's cloth, in place of a black lump and a torn edge.
 - People: a full figure is fullest at the navel, about 5 cm at most instead of 8.5, and cloth hangs from there to its hem. The shading follows the shape. Few men are near the full figure, and age counts. The speckled light line along sleeves was the inside of the cloth lit from the wrong side.
 
-Still to do: everything listed under the seventh round; bolts overlap the border of the number plate; seats in traffic cars are not checked close up.
+The plate bolts and the traffic seats listed here at the time are corrected in the ninth round below.
+
+## Traffic cabins, plates and cliffs, ninth round (25 December 2026)
+
+No map change. Fixed in what already exists:
+
+- Traffic cabins: a flat sheet at window height closed off every car and hid the people from the chest down, with a second crude wheel, dials and seats behind it. Nearby cars now open up to shaped seats, a one-piece rear bench, a full dashboard, door linings and a floor. The van has its two rear rows. Beyond 42 m (26 m on touch) the old simple cabin stays.
+- Drivers: hands rest on the wheel. They floated beside it, because the wheel was just out of reach and turning the head swung the shoulders.
+- Number plates: bolts sit in blank yellow at the ends, clear of letters and border. The rear plate leans with the boot lid.
+- Cliffs: small stones and the edges of dark streaks fade by their size on screen. Rock that visibly flickers fell by 57 to 73% in five views. Far pebbles are fainter as a result.
+
+Still to do: traffic mirrors show a drawn street, not the cars behind; the skyline and larger stones still flicker slightly; drivers' fingers lie on the rim and do not close round it; the row of dots noted in the seventh round is not checked on a real device.
 
 ## Actual drives (24 December 2026)
 
