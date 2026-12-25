@@ -259,6 +259,21 @@ Owner approved making the ball court and cricket players play. Nothing on the ma
 - [x] Cost, against the last build, software drawing: download 473 to 492 KB compressed (+18 KB); first control 3.9 s in both (middle of three). Frame time old and new, high: ball court 508 and 469 ms, cricket 514 and 541, beach 432 and 437. Touch: 291 and 296, 330 and 325, 316 and 312.
 - [ ] Players wear ordinary shirts and trousers, not sports kit. Nobody is ever out in cricket. No blocks or steals in basketball. You can walk among them and nudge the ball, but not join in.
 
+## Light, colour and Oman, sixteenth round (25 December 2026)
+
+Owner asked for "more Oman feel" and said the whole game had bad colour grading and ambience. The map and its bounds did not change. Everything is drawn in code.
+
+- [x] One film curve and colour balance for the whole picture (`src/grade.js`): cool shade, warm light, bright things keep their colour. Haze is mixed in as light, warm towards the sun, instead of grey over the top.
+- [x] New sky, sun, moon and evening colours, softer clouds, darker nights with a glow round each street lamp.
+- [x] Driver's view: the windscreen no longer browns the street, and the cabin is lighter.
+- [x] New inside the old bounds: hill fort with flag and lookouts, incense burner monument, four sea-front shelters people sit in, a drinking fountain, a coffee pot monument, and a palm garden with a water channel, cistern, plots, jars, drying dates and lanterns.
+- [x] Eight goats (six on touch) that graze, walk and move away from you, a donkey and two camels.
+- [x] More robes and abayas in the old quarter and by the souq. Incense smoke. Oud and goat sounds, made in code; nobody has listened to them yet.
+- [x] Looked at from 06:00 to 21:00, in haze, dust and rain, on high and touch quality; the four interiors by day and night. Fixed: purple evening shade, dark garden, white bands on goats' legs, stray straps on the camels, blurred rugs.
+- [x] Checks: drive, freeze, map, motion, traffic, game, content policy, six screen sizes, handover at every stall, the full trip, basketball and cricket all pass.
+- [x] Cost against the last build, software drawing: download 492 to 510 KB compressed; first control 4.2 to 4.4 s (middle of three). Frame time old and new, high: ball court 409 and 419 ms, cricket 493 and 466, beach 451 and 480, waterfront 312 and 323, palm garden 545 and 572. Touch: 279 and 291, 321 and 318, 312 and 326, 188 and 201, palm garden 249 and 294.
+- [ ] No call to prayer: it needs a real recording. The animals cannot be touched or ridden.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.

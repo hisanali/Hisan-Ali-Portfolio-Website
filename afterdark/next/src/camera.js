@@ -1,14 +1,15 @@
 // One camera for walking, climbing in, driving and sitting: it eases between them instead of cutting.
+import { EYE } from './grade.js';
 import { height, solid } from './ground.js';
 import { clamp, wrap, qrot } from './math.js';
 const e = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-dt * r));
 export class Cam {
-  constructor(camera, zoom) { Object.assign(this, { camera, yaw: Math.PI / 2, pitch: .13, dist: zoom || 3.7, carDist: 6.6, d: 3.7, idle: 9, tx: 0, ty: 1.3, tz: 0, vy: 0, vp: 0, drag: false, k: 0, inside: 0, lookY: 0, lookP: 0, view: 0, side: .3, open: 0 }); }
+  constructor(camera, zoom) { Object.assign(this, { camera, eye: EYE, yaw: Math.PI / 2, pitch: .13, dist: zoom || 3.7, carDist: 6.6, d: 3.7, idle: 9, tx: 0, ty: 1.3, tz: 0, vy: 0, vp: 0, drag: false, k: 0, inside: 0, lookY: 0, lookP: 0, view: 0, side: .3, open: 0 }); }
   snap(p) { this.tx = p.x; this.tz = p.z; this.ty = p.y + 1.28; this.hit = undefined; const tall = this.camera.aspect < 1; this.k = 0; this.d = this.dist + this.open * (tall ? 1.1 : .3); this.camera.fov = tall ? 54 : 44; this.camera.updateProjectionMatrix(); }
   orbit(dx, dy, H) { const s = 2.6 / Math.min(700, H + 260); if (this.inside) { this.lookY = clamp(this.lookY - dx * s, -2.2, 2.2); this.lookP = clamp(this.lookP - dy * s * .75, -.7, .6); this.idle = 0; return; } this.vy = -dx * s; this.vp = dy * s * .75; this.yaw += this.vy; this.pitch = clamp(this.pitch + this.vp, -.32, 1.15); this.idle = 0; }
   zoom(k, car) { if (car) this.carDist = clamp(this.carDist * k, 4.4, 13); else this.dist = clamp(this.dist * k, 1.15, 7); }
   update(dt, p, turn = 0) {
-    const C = this.camera, car = p.ride && p.mode !== 'foot' ? p.ride.drive : null, driving = p.mode === 'drive'; if (turn) { this.yaw += turn * dt * 1.9; this.idle = 0; } this.idle += dt; if (this.open && (this.drag || p.mode !== 'foot' || p.speed > .3)) this.open = e(this.open, 0, 1.4, dt); this.inside = driving && this.view ? 1 : 0; p.hero.mats[1].visible = p.hero.mats[2].visible = !this.inside;
+    const C = this.camera, car = p.ride && p.mode !== 'foot' ? p.ride.drive : null, driving = p.mode === 'drive'; if (turn) { this.yaw += turn * dt * 1.9; this.idle = 0; } this.idle += dt; if (this.open && (this.drag || p.mode !== 'foot' || p.speed > .3)) this.open = e(this.open, 0, 1.4, dt); this.inside = driving && this.view ? 1 : 0; EYE.value = e(EYE.value, this.inside, this.inside ? 3 : 9, dt); p.hero.mats[1].visible = p.hero.mats[2].visible = !this.inside;
     if (this.inside) { // the driver's own eyes
       if (!this.drag && this.idle > 1.4) { this.lookY = e(this.lookY, 0, 3, dt); this.lookP = e(this.lookP, 0, 3, dt); } const f = p.hero.root, q = f.quaternion.toArray(), o = [.45 + clamp(-car.ay * .003, -.03, .03), 1.545, .19 - clamp(car.ax * .003, -.02, .03)], a = qrot(q, o), ly = this.lookY + clamp(car.steer * .5, -.25, .25), lp = this.lookP - .07, v = qrot(q, [Math.sin(ly) * Math.cos(lp), Math.sin(lp), Math.cos(ly) * Math.cos(lp)]), u = qrot(q, [0, 1, 0]); C.up.set(u[0] * .7, 1, u[2] * .7).normalize(); C.position.set(f.position.x + a[0], f.position.y + a[1], f.position.z + a[2]); C.lookAt(C.position.x + v[0], C.position.y + v[1], C.position.z + v[2]); this.fov(C.aspect < 1 ? 74 : 60, dt, 1); this.yaw = car.yaw; this.pitch = .16; this.hit = undefined; this.tx = car.x; this.tz = car.z; this.ty = car.y + 1.35; return;
     }

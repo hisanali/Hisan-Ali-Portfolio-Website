@@ -1,4 +1,5 @@
 // The road map and who gathers where. Numbers only.
+import { seats as shade } from './omanplan.js';
 import { Net } from './net.js';
 import { CROSS, BENCHES } from './ground.js';
 import { streets, PIERS, FURN, PARASOLS, PLOTS } from './map.js';
@@ -24,6 +25,7 @@ export function gather(people, shops = []) {
   for (const [x, z, n] of [[-232, -2.6, 2], [-178, -3, 3], [-122, 15.2, 2], [-88, 17, 4], [-61, -3.2, 2], [-3, -3.6, 3], [19, 16.6, 2], [52, -3.2, 2], [76, 15.8, 3], [93, -1, 2], [138, -2.8, 3], [176, 16.4, 2], [212, 16.2, 3], [236, -2.4, 2]]) talk(x, z, n);
   BENCHES.forEach(([x, z, out]) => { const y = out ? PI : 0; people.scene(x, z, [{ dx: -.42, dz: 0, yaw: y, act: 'sit', bench: 1 }, { dx: .42, dz: 0, yaw: y, act: 'sit', maybe: .5, bench: 1 }], { chance: .42, from: 7, to: 24, bench: 1 }); });
   for (const [x, z, y, act] of [[-200, 16.8, PI, 'text'], [-150, -3.6, PI, 'call'], [-66, 16.9, PI, 'text'], [31, 16.9, PI, 'text'], [62, -4.2, PI, 'call'], [118, 16.7, PI, 'text'], [150, -3.9, PI, 'text']]) people.scene(x, z, [{ yaw: y, act, male: act === 'call' ? 1 : undefined }], { chance: .7 });
+  for (const [i, [x, z, y]] of shade().entries()) people.scene(x, z, [{ dx: -.42 * Math.cos(y) * (i & 1 ? 0 : 1), dz: .42 * Math.sin(y) * (i & 1 ? 0 : 1), yaw: y, act: 'sit', bench: 1, body: i % 3 === 0 ? 'robe' : undefined, male: i % 3 === 0 ? 1 : undefined }, { dx: .42 * Math.cos(y), dz: -.42 * Math.sin(y), yaw: y, act: 'sit', maybe: i & 1 ? 0.001 : .5, bench: 1 }], { chance: .6, from: 7, to: 24, bench: 1 });
   const seats = SPOTS.filter(s => s.room === 'cafe' && s.do === 'sit'); seats.forEach((s, i) => { if (i % 3 === 2) return; people.scene(s.x, s.z, [{ yaw: s.yaw, act: 'table', spot: s }], { chance: .62, from: 7, to: 24 }); });
   for (const r of ROOMS) { const s = SPOTS.find(s => s.room === r.id && s.do === 'buy'); if (!s) continue; const x = s.x + Math.sin(s.yaw) * 1.45, z = s.z + Math.cos(s.yaw) * 1.45; people.scene(x, z, [{ yaw: s.yaw + PI, act: 'stand', male: 1, body: r.id === 'cafe' ? 'polo' : 'robe' }], { always: 1 }); }
   for (const [x, z, n] of [[-352, 14.6, 3], [-300, 2.4, 2], [-386, 30, 2], [-332.2, 60, 3], [-360, 145, 2], [-572, 2.2, 3], [-520, 14.4, 2], [310, 2.4, 3], [372, 14.6, 4], [430, 2.6, 2], [540, 14.6, 3], [600, 2.4, 2], [474, 70, 3], [560, 145, 3], [640, 156, 2], [-40, 435, 3], [30, 435.4, 4], [66, 449, 2], [774, 744, 2], [796, 748, 3], ...PIERS.map((p, i) => [p, -30 - i * 7, 2])]) talk(x, z, n);

@@ -10,11 +10,13 @@ const KUMMA = [WHITE, WHITE, [1, .93, .80], [.86, .92, .98], [.95, .84, .78], [.
 // heads and how far each may be darkened: the lighter ones pass for people from all round this sea
 const LOCAL = { bearded: [.72, 1.12], goatee: [.70, 1.15], stubble: [.78, 1.35], young: [.66, 1.10], dark: [.8, 1.5], tan: [.50, .82], slim: [.42, .78], grey: [.55, .85], old: [.55, .8], bald: [.42, .62] }, FAIR = { bald: [.8, 1], old: [.85, 1.05], grey: [.85, 1], tan: [.8, 1], slim: [.7, .95], young: [.8, 1.15], dark: [.9, 1.4], stubble: [.9, 1.3] };
 const CAPPED = { bearded: 1, goatee: 1 }; // these two were modelled with something on, and need it
+/** in the old quarter and at the souq most people wear what their parents wore */
+const OLD_MEN = { robe: .66, kameez: .15, shirt: .11, polo: .08 }, OLD_WOMEN = { abaya: .60, dress: .30, cardigan: .05, jacket: .05 };
 export const MEN = { robe: .46, kameez: .20, shirt: .19, polo: .15 }, WOMEN = { abaya: .50, dress: .28, cardigan: .12, jacket: .10 }, SPORT = { polo: 1, shirt: 1, cardigan: 1, jacket: 1 };
 const choose = (r, o) => { let s = 0; for (const k in o) s += o[k]; s *= r(); for (const k in o) if ((s -= o[k]) <= 0) return k; return Object.keys(o)[0]; };
 /** want: {male, body}; near: looks of the people round about, whose faces and clothes are avoided */
 export function look(r, cast, want = {}, near = []) {
-  const male = want.male ?? (want.body ? want.body in MEN : r() < .62), body = want.body || (() => { let b; for (let i = 0; i < 4; i++) { b = choose(r, male ? MEN : WOMEN); if (near.filter(l => l.body === b).length < 3 || r() < .3) break; } return b; })();
+  const male = want.male ?? (want.body ? want.body in MEN : r() < .62), body = want.body || (() => { let b; for (let i = 0; i < 4; i++) { b = choose(r, want.local ? male ? OLD_MEN : OLD_WOMEN : male ? MEN : WOMEN); if (near.filter(l => l.body === b).length < (want.local ? 7 : 3) || r() < .3) break; } return b; })();
   let options, set; if (male) { set = body === 'robe' || body === 'kameez' ? LOCAL : r() < .6 ? LOCAL : FAIR; options = Object.keys(set).filter(h => (body === 'robe' || body === 'kameez' || !CAPPED[h]) && !(body === 'robe' && h === 'bald')).map(h => [h, 0]); } else options = body === 'abaya' ? [0, 1, 2].map(i => ['hood', i]) : body === 'dress' ? [0, 1, 2].map(i => ['scarf', i]) : body === 'cardigan' ? [['bun', 0]] : [['bob', 0]];
   const uses = ([h, i]) => near.reduce((n, l) => n + (l.head === h && l.alt === i), 0), low = Math.min(...options.map(uses)), [head, alt] = pick(r, options.filter(o => uses(o) === low));
   const cap = !male ? null : body === 'robe' ? CAPPED[head] || r() < .94 ? r() < .62 ? 'kumma' : 'mussar' : null : body === 'kameez' && (CAPPED[head] || r() < .35) ? r() < .8 ? 'kumma' : 'mussar' : null;

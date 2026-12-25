@@ -57,6 +57,7 @@ import { VENUES, BOARDS, ACROSS, LIGHTS, LOOSE, MARKS, pennantOf } from './venue
 import { hoarding, strung, bunting, pennant, lashed } from './flex.js';
 import { spot, skeleton } from './spots.js';
 import { prints } from './prints.js';
+import { garden, GARDEN } from './oman.js';
 export const CELL = 100, cellOf = (x, z) => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL);
 const cells = new Map(), cell = (x, z) => { const k = cellOf(x, z); let c = cells.get(k); if (!c) cells.set(k, c = { k, x: Math.floor(x / CELL) * CELL + CELL / 2, z: Math.floor(z / CELL) * CELL + CELL / 2, plots: [], roads: [], trees: [], posts: [], rocks: [], extra: [] }); return c; };
 for (const p of PLOTS) if (p.kind !== 'runway') cell((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2).plots.push(p); for (const t of TREES) cell(...t).trees.push(t); for (const p of POSTS) cell(p[0], p[1]).posts.push(p); for (const r of ROCKS) cell(r[0], r[1]).rocks.push(r);
@@ -64,6 +65,7 @@ for (const r of ROADS) if (r.span) for (let a = r.span[0]; a < r.span[1] - .01;)
 for (const n of NODES) if (n.r) cell(n.x, n.z).extra.push(b => junction(b, n)); for (const q of BOATS) cell(q[0], q[1]).extra.push(b => yacht(b, ...q)); for (const q of PARASOLS) cell(q[0], q[1]).extra.push(b => parasol(b, ...q)); for (const q of FURN) (cell(q.x, q.z).furn ||= []).push(q); for (const q of SIGNPOSTS) cell(q[0], q[1]).extra.push(b => gantry(b, ...q));
 for (const g of GROUND) if (g.mat === 'sand' && g.z1 > 20) for (let x = Math.floor(g.x0 / CELL) * CELL + 50; x < g.x1 + 50; x += CELL) for (let z = Math.floor(g.z0 / CELL) * CELL + 50; z < g.z1 + 50; z += CELL) cell(x, z);
 for (let i = 0; i < HILL.length - 1; i += 6) { const p = HILL[Math.min(HILL.length - 1, i + 3)]; cell(p[0], p[1]).extra.push(b => rails(b, i, Math.min(HILL.length - 1, i + 6))); } cell(VIEW.x, VIEW.z).extra.push(b => lookout(b));
+for (const x of GARDEN) cell(x, 230).extra.push(b => garden(b, x));
 for (const q of MARKS) cell(q[0], q[1]).extra.push(b => ground(b, q)); for (const [k, x, z, a, seed] of LOOSE) (cell(x, z).furn ||= []).push({ k, x, z, a, seed }); for (const k in VENUES) cell(VENUES[k].x, VENUES[k].z).extra.push(b => spot(b, k)); ACROSS.forEach(([p, q, i], n) => cell(p[0], p[1]).extra.push(b => i < 0 ? bunting(b, [p[0], 5.3, p[1]], [q[0], 5.25, q[1]], n + 40) : strung(b, i, [p[0], 5.35, p[1]], [q[0], 5.3, q[1]], 5.2, { both: 1, seed: n + 3 })));
 for (const [x, z, t, s] of POSTS) { const i = pennantOf(x, z); if (i >= 0) cell(x, z).extra.push(b => pennant(b, x, z, t, s, i)); }
 

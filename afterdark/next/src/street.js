@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SHADES } from './map.js';
 import { STAIR, TERRACE, RAMP, CURB, FRONT, BEACH, BEACHED, BAYS, CROSS, BENCHES, LAMPS, PALMS, KIOSK, height } from './ground.js';
 import { canopy } from './yard.js';
+import { fortHill, lookouts, burner, promenade, majmar, OMAN_LIGHT } from './oman.js';
 import { LOTS, ROOMS, FUEL, TERRACE_SEATS, STUFF } from './lots.js';
 import { clutter, shoreline } from './clutter.js';
 import { Build, far, place } from './build.js';
@@ -88,7 +89,7 @@ export function* dressing(W, tier) {
   for (const r of ROOMS) if (r.id !== 'home') { interior(W, r); yield; }
   station(b); b.done(sc, W.m); yield;
   hills(W, 10, 150, 470, 176, tier ? 74 : 70, tier ? 150 : 96, tier ? 56 : 36, 3.1, 0xe6dccf); yield; hills(W, -40, 1650, 3600, 500, 300, tier ? 190 : 110, 22, 8.4, 0x8f8482, .3); yield; hills(W, 420, -1500, 1300, 300, 95, tier ? 120 : 70, 16, 5.7, 0x8d868c, .7);
-  { const x = 27, z = 118, y = 44, c = 0xd9be96; b.cyl('stone', x, y - 8, z, 5.6, 4.7, 18, 22, c); b.cyl('stone', x, y + 10, z, 4.8, 5.2, 1.2, 22, c); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; b.geo('stone', new THREE.BoxGeometry(1.1, 1.3, .7), c, place(x + Math.sin(a) * 4.8, y + 11.8, z + Math.cos(a) * 4.8, a)); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .4; b.geo('dark', new THREE.BoxGeometry(.5, 1.2, .2), 0x2a2622, place(x + Math.sin(a) * 4.85, y + 5, z + Math.cos(a) * 4.85, a)); } }
+  fortHill(b); lookouts(b); burner(b); promenade(b); majmar(b, 40.2, 17.2, 0, 1.3); b.at(null); b.done(sc, W.m, { cell: 160 }); W.lamps(OMAN_LIGHT); yield;
   yield* launch(W);
   { const g = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa08a6c, roughness: 1 })); g.position.set(0, -.45, 20 + 750); sc.add(g); }
 }

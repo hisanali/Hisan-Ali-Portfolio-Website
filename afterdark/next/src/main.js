@@ -30,7 +30,7 @@ const store = { get: k => { try { return localStorage.getItem('afterdark:p1:' + 
 const tier = q.get('q') ? +(q.get('q') !== 'low') : touch || (navigator.hardwareConcurrency || 8) < 5 ? 0 : 1; if (touch) root.classList.add('touch');
 
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92; renderer.shadowMap.enabled = true; renderer.shadowMap.type = tier ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = .92; renderer.shadowMap.enabled = true; renderer.shadowMap.type = tier ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .08, 2600), cam = new Cam(camera, +store.get('zoom'));
 let ratio = Math.min(devicePixelRatio || 1, tier ? 2 : 1.6), W = 0, H = 0;
 const size = () => { W = innerWidth; H = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }; let sized = 0; addEventListener('resize', () => { sized = 1; }); size();
