@@ -175,11 +175,11 @@ void main() {
   vec2 cf = clamp(f, 0.001, 0.999);
   vec3 albedo = texture2D(uColor, cf).rgb;
   // Unsharp mask against a blurrier level of the same picture brings the fine ground pattern forward.
-  albedo = max(albedo + (albedo - texture2D(uColor, cf, 2.2).rgb) * 0.85, 0.0);
+  albedo = max(albedo + (albedo - texture2D(uColor, cf, 2.2).rgb) * mix(0.08,0.85,smoothstep(450.,2600.,dist)), 0.0);
   albedo = mix(vec3(0.006, 0.030, 0.070), albedo, uHasColor);
   // Lift the picture's contrast and colour a little: it is a year's average and reads flat.
   albedo = pow(albedo, vec3(1.22)) * 1.08;
-  albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, 1.28), 0.0);
+  albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, mix(0.93,1.28,smoothstep(450.,2600.,dist))), 0.0);
 
   albedo=mix(albedo,vec3(.54,.43,.31),pointLand*water);
   water*=1.0-pointLand;
@@ -728,7 +728,7 @@ export class Terrain {
       uWaves: { value: noiseTexture(256, [[4, 0.35], [8, 0.3], [16, 0.25], [32, 0.16], [64, 0.1]], 91) },
       uSun: { value: atmosphere.sun }, uSunColor: { value: new THREE.Color() }, uSkyColor: { value: new THREE.Color() },
       uGroundColor: { value: new THREE.Color() }, uExag: { value: this.exag }, uTime: { value: 0 }, uCamY: { value: 0 },
-      uHaze: { value: 2.4 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
+      uHaze: { value: 3.15 }, uLights: { value: 0 }, uMoon: { value: new THREE.Color(0, 0, 0) },
       uPlaneShadow: { value: new THREE.Matrix4() }, uPlaneOutline: { value: null }, uPlaneShade: { value: 0 },
       uOv: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvT: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uOvShade: { value: 0 },
       uTrA: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uTrB: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }, uTrace: { value: 0 },

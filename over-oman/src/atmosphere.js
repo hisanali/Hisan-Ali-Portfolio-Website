@@ -234,6 +234,11 @@ export class Atmosphere {
     const t = sunTransmittance(sun, altitude, this._tmp);
     const up = THREE.MathUtils.smoothstep(sun.y, -0.035, 0.012);     // fades as the disc sets
     this.sunColor.setRGB(t[0] * 3.1 * up, t[1] * 3.1 * up, t[2] * 3.1 * up);
+    // Warm grazing sunlight and cooler skylight on shaded plaster.
+    const gold = THREE.MathUtils.smoothstep(sun.y,0,0.095) * (1-THREE.MathUtils.smoothstep(sun.y,0.16,0.52));
+    this.sunColor.r *= 1 + 0.14*gold;
+    this.sunColor.g *= 1 - 0.06*gold;
+    this.sunColor.b *= 1 - 0.25*gold;
     this.domeMaterial.uniforms.uSunColor.value.setRGB(t[0] * up, t[1] * up, t[2] * up);
 
     // Light from the open sky: a cosine-weighted handful of directions.
@@ -248,11 +253,13 @@ export class Atmosphere {
     }
     const k = Math.PI / wsum;
     this.skyColor.setRGB(acc[0] * k, acc[1] * k, acc[2] * k);
+    this.skyColor.r *= 1 - 0.15*gold;
+    this.skyColor.g *= 1 - 0.09*gold;
     this.groundColor.setRGB(0.42, 0.34, 0.26).multiplyScalar(0.22 * (this.sunColor.g * Math.max(sun.y, 0) + this.skyColor.g));
     this.night = 1 - THREE.MathUtils.smoothstep(sun.y, -0.2, -0.04);
     // Open the "aperture" through dusk so twilight and moonless night stay readable.
     const dayness = THREE.MathUtils.smoothstep(sun.y, -0.12, 0.25);
-    this.exposure = THREE.MathUtils.lerp(8.5, 0.62, Math.pow(dayness, 0.55));
+    this.exposure = THREE.MathUtils.lerp(8.5, 0.62, Math.pow(dayness, 0.55)) * (1 - 0.34 * gold);
     this.exposure *= 1 - 0.14 * THREE.MathUtils.smoothstep(sun.y, 0.3, 0.7);     // bare limestone at midday is very bright
     this.domeMaterial.uniforms.uNight.value = this.night;
   }
