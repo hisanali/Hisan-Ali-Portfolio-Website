@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WORLD, jungle, shared } from './shading.js';
+import { WORLD, heightUv, jungle, shared } from './shading.js';
 import { WATER, poolDistance, streamHalf, streamX } from './terrain.js';
 import { TAU, clamp, damp, random, smooth } from './util.js';
 
@@ -15,19 +15,25 @@ function waterNormals() {
 }
 
 // What the eye sees of open water. The stream runs; the pool only breathes.
-export function surface(waves, still = false) {
+export function surface(waves, still = false, swamp = false) {
   const go = (v) => (still ? v * .16 : v).toFixed(4);
   return jungle(new THREE.MeshStandardMaterial({ color: 0x2c3a24, transparent: true, roughness: .06, metalness: 0, envMapIntensity: 1.25, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), {
-      tag: still ? 'pool' : 'water', uniforms: { uWaves: { value: waves } },
+      tag: still ? 'pool' : swamp ? 'water-swamp' : 'water', uniforms: { uWaves: { value: waves } },
       vertexHead: 'attribute vec3 aFlow; varying vec3 vW, vFlow;', vertex: 'vW = position; vFlow = aFlow;',
-      fragmentHead: 'uniform sampler2D uWaves, uHeight; varying vec3 vW, vFlow; float jDepth, jFoam;',
-      color: /* glsl */`{ float h = texture2D(uHeight, (vW.xz / ${WORLD}. + .5) * (256. / 257.) + .5 / 257.).r; jDepth = vW.y - h + .012 * sin(uTime * 1.15 + vFlow.y * .9);
+      fragmentHead: 'uniform sampler2D uWaves, uHeight; varying vec3 vW, vFlow; float jDepth, jFoam, jWeed;',
+      color: /* glsl */`{ float h = texture2D(uHeight, ${heightUv('vW.xz')}).r; jDepth = vW.y - h + .012 * sin(uTime * 1.15 + vFlow.y * .9);
         if (jDepth < .003) discard;
         vec2 f = vFlow.xy; float n = texture2D(uWaves, f * .23 - vec2(0., uTime * ${go(.097)})).r, m = texture2D(uWaves, f.yx * .61 - vec2(uTime * ${go(.29)}, 0.)).g;
         float lace = smoothstep(.5, .72, n * .6 + m * .5), pond = jPond(vW.xz).z;
-        jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .16) * (.06 + ${still ? '.18' : '.6'} * lace) + pond * (.12 + .75 * lace) * ${still ? '.22' : '.40'};${' if (pond > .25) { float froth = texture2D(uWaves, f * 1.35 + m * .05).r * .55 + texture2D(uWaves, f.yx * 2.9).g * .45; jFoam += smoothstep(.25, .9, pond) * (.10 + .55 * smoothstep(.50, .72, froth)); }'}
+        jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .16) * (.06 + ${still ? '.18' : swamp ? '(.6 - .54 * smoothstep(55., 60., vW.z))' : '.6'} * lace) + pond * (.12 + .75 * lace) * ${still ? '.22' : '.40'};${' if (pond > .25) { float froth = texture2D(uWaves, f * 1.35 + m * .05).r * .55 + texture2D(uWaves, f.yx * 2.9).g * .45; jFoam += smoothstep(.25, .9, pond) * (.10 + .55 * smoothstep(.50, .72, froth)); }'}
+        ${swamp ? 'jFoam *= mix(1., smoothstep(0., .20, jDepth), smoothstep(54., 58., vW.z));' : ''}
         diffuseColor.rgb = mix(${still ? 'vec3(.020, .075, .062)' : 'vec3(.050, .070, .036)'}, vec3(.60, .64, .52), clamp(jFoam, 0., 1.));
-        diffuseColor.a = clamp(smoothstep(0., .05, jDepth) * mix(.05, .2, smoothstep(.1, .8, jDepth)) + jFoam * .8, 0., .9);
+        diffuseColor.a = clamp(smoothstep(0., ${swamp ? 'mix(.05, .17, smoothstep(54., 58., vW.z))' : '.05'}, jDepth) * mix(.05, .2, smoothstep(.1, .8, jDepth)) + jFoam * .8, 0., .9);
+        ${swamp ? `{ // Green weed, thousands of tiny round leaves, lies on the slack water and is parted by whatever swims through.
+          float open = smoothstep(56.5, 61., vW.z), raft = smoothstep(.50, .64, jCloud(vW.xz * .33 + vec2(uTime * .006, 4.)) + (jCloud(vW.xz * 2.1) - .5) * .30) * open * (1. - smoothstep(.02, .22, pond)) * smoothstep(.01, .06, jDepth); float leaf = 0., shade = 0.;
+          if (raft > 0.) for (int k = 0; k < 4; k++) { float g = float(k) * 1.13 + .4; vec2 q = mat2(cos(g), -sin(g), sin(g), cos(g)) * (vW.xz + (vec2(jCloud(vW.xz * 1.7), jCloud(vW.xz * 1.7 + 9.)) - .5) * .22) * (12. + float(k) * 3.7) + float(k) * 5.3 + jPond(vW.xz).xy * .6, c = floor(q); vec2 r = fract(q) - .5 - (vec2(jHash(c), jHash(c + 9.1)) - .5) * .5; float d = length(r) * (.85 + .6 * jHash(c + 1.7)), on = step(jHash(c + 3.3), raft * .62) * smoothstep(.40, .30, d); if (on > leaf) { leaf = on; shade = (.55 + .65 * jHash(c + 6.)) * (.7 + .13 * float(k)) * (1. - .35 * smoothstep(.1, .4, d)); } }
+          float far = smoothstep(5., 13., length(cameraPosition - vW)); leaf = mix(leaf, raft * .82, far); shade = mix(shade, .85, far);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.135, .215, .035) * shade, leaf); diffuseColor.a = max(diffuseColor.a, leaf * .96); jWeed = leaf; }` : ''}
         // Even straight from above, the flank of a wave catches or loses the sky.
         float lit = dot(jPond(vW.xz).xy * 1.5 + (uRain > 0. ? jRings(vW.xz) * uRain * .38 : vec2(0.)), vec2(.75, .62)); diffuseColor.rgb = mix(diffuseColor.rgb, lit > 0. ? vec3(.50, .60, .44) : vec3(.01, .02, .012), min(abs(lit), .5) * (1. - jFoam)); diffuseColor.a = max(diffuseColor.a, min(abs(lit), .5) * smoothstep(0., .1, jDepth)); }`,
       normal: /* glsl */`{ vec2 f = vFlow.xy; vec3 a = texture2D(uWaves, f * .15 - vec2(${go(.008)}, ${go(.063)}) * uTime).xyz * 2. - 1., b = texture2D(uWaves, f.yx * .33 - vec2(${go(.165)}, ${go(-.02)}) * uTime).yxz * 2. - 1., c = texture2D(uWaves, f * .83 - vec2(0., ${go(.45)}) * uTime).xyz * 2. - 1.;
@@ -36,7 +42,7 @@ export function surface(waves, still = false) {
         vec2 s = a.xy * .15 + b.xy * (.10 + .06 * gust) + c.xy * (.035 + .08 * quick + .05 * gust); s = vec2(s.x, s.y - vFlow.z * s.x)${still ? ' * .62' : ''}; s += jPond(vW.xz).xy * ${still ? '.8' : '1.35'}; if (uRain > 0.) s += jRings(vW.xz) * uRain * .42;
         normal = normalize((viewMatrix * vec4(-s.x, 1., -s.y, 0.)).xyz); }`,
       // Light bounced off the surface is added whole; only what comes up through the water is see-through.
-      end: /* glsl */`{ float a = diffuseColor.a, edge = smoothstep(0., .09, jDepth), fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 5.) * .85 * edge;
+      end: /* glsl */`{ float a = diffuseColor.a, edge = smoothstep(0., ${swamp ? 'mix(.09, .24, smoothstep(54., 58., vW.z))' : '.09'}, jDepth), fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 5.) * .85 * edge;${swamp ? ' edge *= 1. - .9 * jWeed; fr *= 1. - .9 * jWeed;' : ''}
         reflectedLight.directDiffuse *= a; reflectedLight.indirectDiffuse *= a; reflectedLight.directSpecular *= edge; reflectedLight.indirectSpecular *= edge * jHawk(vW.xz);
         diffuseColor.a = 1. - (1. - a) * (1. - fr);
         #ifdef USE_FOG
@@ -83,7 +89,7 @@ class Pond {
     this.follow(python.pos.x, python.pos.z, terrain); const n = this.cells.length; if (!n) return; this.hold(python, guest);
     if ((this.seed += dt) > .35) { this.seed = 0; const at = this.cells[Math.random() * n | 0]; this.h[at] += (Math.random() - .5) * .012; } // the current is never quite still
     if (this.energy < .0002) return; const { h, v, foam, wet, cells, data } = this, half = THREE.DataUtils.toHalfFloat, k = 2.1 * 2.1 / (CELL * CELL) * STEP;
-    this.rem = Math.min(this.rem + dt, STEP * 3); const drift = poolDistance(python.pos.x, python.pos.z) < 3 ? 0 : FLOW / CELL * STEP; // the pool stands still
+    this.rem = Math.min(this.rem + dt, STEP * 3); const drift = poolDistance(python.pos.x, python.pos.z) < 3 ? 0 : FLOW / CELL * STEP * smooth(66, 56, python.pos.z); // the pool stands still
     while (this.rem >= STEP) {
       this.rem -= STEP; let e = 0;
       for (let q = 0; q < n; q++) { const i = cells[q], c = h[i]; v[i] = (v[i] + ((wet[i - 1] ? h[i - 1] : c) + (wet[i + 1] ? h[i + 1] : c) + (wet[i - N] ? h[i - N] : c) + (wet[i + N] ? h[i + N] : c) - 4 * c) * k) * .984; }
@@ -96,8 +102,8 @@ class Pond {
 
 export class Water {
   constructor(scene) {
-    const pos = [], flow = [], index = [], rows = 200, cols = 10; let run = 0;
-    for (let i = 0; i <= rows; i++) { const z = (i / rows - .5) * WORLD, dz = WORLD / rows; run += Math.hypot(dz, streamX(z) - streamX(z - dz)); for (let j = 0; j <= cols; j++) { const o = (j / cols * 2 - 1) * (streamHalf(z) + 2.6); pos.push(streamX(z) + o, WATER, z); flow.push(o, run, (streamX(z + .5) - streamX(z - .5))); } }
+    const pos = [], flow = [], index = [], rows = 210, cols = 10, from = -77, to = 54; let run = 0; for (let i = 0; i < 400; i++) { const z = -100 + (from + 100) * i / 400; run += Math.hypot((from + 100) / 400, streamX(z) - streamX(z - (from + 100) / 400)); }
+    for (let i = 0; i <= rows; i++) { const dz = (to - from) / rows, z = from + i * dz; run += Math.hypot(dz, streamX(z) - streamX(z - dz)); for (let j = 0; j <= cols; j++) { const o = (j / cols * 2 - 1) * (streamHalf(z) + 2.6); pos.push(streamX(z) + o, WATER, z); flow.push(o, run, (streamX(z + .5) - streamX(z - .5))); } }
     for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j; index.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3)); g.setIndex(index); g.computeVertexNormals();
     this.waves = waterNormals(); this.mesh = new THREE.Mesh(g, surface(this.waves));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PRESS } from './climb.js';
-import { POOL, shared } from './shading.js';
+import { CAVE, POOL, shared } from './shading.js';
 import { Shoal } from './shoal.js';
 import { Crocs } from './lurker.js';
 import { ARENA, RANGE, WATER, arenaDistance, poolDistance, streamDistance, streamX, waterDistance } from './terrain.js';
@@ -172,10 +172,10 @@ export class Survival extends Mode {
   // What the player needs while a hawk is about: where to hide, whether it is working, and how long is left.
   refuge() {
     const h = this.danger, on = !this.over && (h.state === 'circling' || h.state === 'diving'); if (!on) { this.world.shelter = this.haven = null; return null; }
-    const c = this.nearestCover(); if (!this.haven || c.d < Math.hypot(this.haven.x - this.python.pos.x, this.haven.z - this.python.pos.z) - this.haven.r - 1.5) this.haven = c; const safe = this.cover > .5;
-    this.world.shelter = { x: this.haven.x, z: this.haven.z, r: this.haven.r, level: safe ? .3 : 1 }; return { x: this.haven.x, z: this.haven.z, pool: !!this.haven.pool, safe, left: h.state === 'circling' ? clamp(h.t / h.total) : 0 };
+    const c = this.nearestCover(); if (!this.haven || c.d < Math.hypot(this.haven.x - this.python.pos.x, this.haven.z - this.python.pos.z) - this.haven.r - 1.5 || (c.cave && c.d < 0)) this.haven = c; const safe = this.cover > .5;
+    this.world.shelter = { x: this.haven.x, z: this.haven.z, r: this.haven.r, level: safe ? .3 : 1 }; return { x: this.haven.x, z: this.haven.z, pool: !!this.haven.pool, cave: !!this.haven.cave, safe, left: h.state === 'circling' ? clamp(h.t / h.total) : 0 };
   }
-  nearestCover() { const p = this.python.pos; let best = null, d = 1e9; for (const c of this.terrain.cover) { const q = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (q < d) { d = q; best = c; } } const w = poolDistance(p.x, p.z) + 1.6; if (w < d && this.crocs.pool.asleep) return { x: POOL.x, z: POOL.z, r: POOL.r, d: w, pool: true }; return { x: best.x, z: best.z, r: best.r, d }; }
+  nearestCover() { const p = this.python.pos; let best = null, d = 1e9; for (const c of this.terrain.cover) { if (c.cave) continue; const q = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (q < d) { d = q; best = c; } } { const q = Math.hypot(CAVE.dx - p.x, CAVE.dz - p.z), into = Math.hypot(CAVE.x - p.x, CAVE.z - p.z) - CAVE.r; if (Math.min(q, into + 4) < d || into < 0) return { x: CAVE.dx - .6, z: CAVE.dz, r: 1.7, d: into < 0 ? into : q, cave: true }; } const w = poolDistance(p.x, p.z) + 1.6; if (w < d && this.crocs.pool.asleep) return { x: POOL.x, z: POOL.z, r: POOL.r, d: w, pool: true }; return { x: best.x, z: best.z, r: best.r, d }; }
   // Safe from the air once the head and the middle of the body are well down.
   get submerged() { const p = this.python; return p.under ? smooth(.25, .6, Math.min(p.sunk, p.sink[p.rings >> 1])) : 0; }
 }

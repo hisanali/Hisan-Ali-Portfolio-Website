@@ -15,7 +15,7 @@ function blade(rnd, length, width, lean) {
     if (i < n) for (let e = 0; e < 2; e++) { const q = i * 3 + e; index.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(index); return g;
 }
-const tuft = (rnd, count, length, width, lean) => mergeGeometries(Array.from({ length: count }, () => blade(rnd, length * rnd.range(.55, 1.1), width * rnd.range(.8, 1.2), lean * rnd.range(.3, 1.3))));
+export const tuft = (rnd, count, length, width, lean) => mergeGeometries(Array.from({ length: count }, () => blade(rnd, length * rnd.range(.55, 1.1), width * rnd.range(.8, 1.2), lean * rnd.range(.3, 1.3))));
 
 function padGeometry() {
   const n = 40, rings = 5, pos = [], uv = [], index = [], cut = .16;
