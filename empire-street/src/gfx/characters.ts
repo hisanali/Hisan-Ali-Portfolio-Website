@@ -558,6 +558,7 @@ function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,lengt
 }
 // Solve in world space so leaning, steering, banking and individual proportions
 // move the elbows without displacing the contact point.
+const reachAt=new THREE.Vector3();
 function reachGrip(side:number,scale:number){
   axis.subVectors(wrist,shoulder);
   const distance=axis.length();
@@ -572,6 +573,10 @@ function reachGrip(side:number,scale:number){
 }
 
 export interface Pose {
+  /** Part way into or out of a seat: 0 on their feet, 1 sitting. The leg nearer the way in goes first, on `side`. */
+  sitIn?:{k:number;side:number};
+  /** Hands holding something at a point in the world, by side: a door handle, the edge of a door. */
+  grip?:{side:number;x:number;y:number;z:number;k:number}[];
   umbrella?:boolean;
   run?:number;
   bagSwing?:number;
@@ -760,9 +765,9 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
-    const gait=!sitting&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(pose.phase,st,run):undefined;
+    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(pose.phase,st,run):undefined;
     const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
-    const drop = gait ? 0 : pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
+    const drop = gait || pose.sitIn ? 0 : pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if(pose.carSeat){
       // Transform seats in the same order as the car, including the ridge incline.
@@ -969,6 +974,11 @@ export class CharacterRenderer {
       } else if (pose.groundSit) {
         thigh = -1.34;
         knee = 1.8;
+      } else if (pose.sitIn) {
+        // One foot in, down onto the seat, then the other foot after it.
+        const lead=side===pose.sitIn.side,k=THREE.MathUtils.smoothstep(pose.sitIn.k,lead?0:.42,lead?.6:1),lift=Math.sin(k*Math.PI);
+        thigh=THREE.MathUtils.lerp(-.02,-1.5,k)-.42*lift;
+        knee=THREE.MathUtils.lerp(.04,1.42,k)+.62*lift;
       } else if (sitting) {
         thigh = -1.5;
         knee = 1.42 + Math.sin(pose.phase * 0.5 + own + side) * 0.12;
@@ -987,7 +997,7 @@ export class CharacterRenderer {
       this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint);
       xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
       this.add(kit?'kitShin':'legL', kit?0xffffff:shinColor, lower);
-      if((cycling||!sitting) && !pose.water){
+      if((cycling||!sitting) && !pose.water && !pose.sitIn){
         xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
         xform(lower,joint,0,THIGH,0,0,0,0);
       }
@@ -1002,7 +1012,8 @@ export class CharacterRenderer {
       let splay: number;
       const driving=pose.carSeat==='driver';
       const burger=pose.carrying&&pose.heldItem==='burger'&&!sitting&&!pose.groceryBasket&&!pose.mealTray;
-      if(cycling||driving||burger){
+      const grab=!cycling&&!driving?pose.grip?.find(g=>g.side===side&&g.k>.01):undefined;
+      if(cycling||driving||burger||grab){
         shoulder.set(side*SHOULDER_X*width,SHOULDER_Y,.022).applyMatrix4(body);
         if(cycling){
           xform(palm,root,0,HANDLE.y-SADDLE_LIFT,STEER_Z+.055,0,pose.steer??0,0);
@@ -1013,6 +1024,12 @@ export class CharacterRenderer {
           xform(palm,palm,side*rim.radius/sc,0,0,-Math.PI/2,0,0);
           palm.scale(s.setScalar(1/sc));
           wrist.set(0,.035,-.024).applyMatrix4(palm);
+        }else if(grab){
+          // From where the arm hangs to the handle, no farther than it can stretch.
+          wrist.set(side*(SHOULDER_X*width+.045),SHOULDER_Y-.36,.06).applyMatrix4(body).lerp(reachAt.set(grab.x,grab.y,grab.z),grab.k);
+          const far=wrist.distanceTo(shoulder),most=.44*sc;
+          if(far>most)wrist.sub(shoulder).multiplyScalar(most/far).add(shoulder);
+          palm.compose(wrist,q.setFromEuler(e.set(-1.35*grab.k,ry,0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
         }else{
           palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
           xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,0,0,0);
@@ -1022,8 +1039,8 @@ export class CharacterRenderer {
         const skin=kit?0xd58f65:dressed?0xf0a77f:look.skin;
         this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
         this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower);
-        if(!burger&&side<0)xform(palm,palm,0,0,0,0,Math.PI,0);
-        this.add(burger?(side<0?'supportL':'supportR'):'grasp',skin,palm);
+        if((!burger||grab)&&side<0)xform(palm,palm,0,0,0,0,Math.PI,0);
+        this.add(burger&&!grab?(side<0?'supportL':'supportR'):'grasp',skin,palm);
         (side>0?rightHand:leftHand)?.setFromMatrixPosition(palm);
         continue;
       }

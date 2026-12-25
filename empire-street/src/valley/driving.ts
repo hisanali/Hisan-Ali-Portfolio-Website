@@ -12,12 +12,18 @@ import type { Network } from './network';
 import type { Terrain } from './terrain';
 import { BOUNDS } from './plan';
 import { overlap, solid, wayOut, type Solid, type Solids } from './solids';
+import type { VehicleKind } from '../online/home-car';
+import { openDoor, type OpenDoor } from '../gfx/car-doors';
+import { fleetMesh } from '../gfx/city-fleet';
+import { ambulance, fireEngine, patrolCar } from './rescue-kit';
 import { VEHICLES, type DriveKind, type VehicleSpec } from './vehicles';
 
 /** The sideways pull, in metres a second squared, that the tyres hold, and the pace left on soft ground. */
 const GRIP = 15, SOFT = 0.72;
 /** Wheels may brush the dropped edge of the kerb, no more. */
 const KERB_ROOM = 0.16;
+const CAB = 0xf2c230;
+const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'truck', ambulance: 'van', patrol: 'car', saloon: 'car' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
@@ -36,11 +42,20 @@ export class PlayerCar {
   private reversing = false;
   braking = false;
 
+  /** The door that is open just now. */
+  door?: OpenDoor; ajar = 0; doorSide: 1 | -1 = -1;
+  setDoor(side: 1 | -1, open: number) {
+    if (this.door && (open <= 0 || side !== this.doorSide)) { this.door.shut(); this.door = undefined; }
+    this.ajar = Math.max(0, open);
+    if (open <= 0 || !this.spec.door) return;
+    this.doorSide = side; this.door ??= openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : this.paint); this.door?.set(open);
+  }
+
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
-    this.mesh = carMesh(paint, true);
+    this.mesh = kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : fleetMesh(kind as VehicleKind, paint);
     this.mesh.rotation.order = 'YXZ';
-    this.mesh.add(vehicleLamps('car'));
+    this.mesh.add(vehicleLamps(LAMPS[kind]));
     const b = new Builder();
     b.box(0.319, 0.033, 0.028, 0x252833, 0, -0.016, 0, { r: 0.009 });
     b.box(0.041, 0.155, 0.027, 0x252833, 0, -0.155, 0, { r: 0.01 });
@@ -48,7 +63,7 @@ export class PlayerCar {
     this.wheel = b.mesh();
     this.wheel.position.set(-cabin.side, rim.y, rim.z);
     this.wheel.rotation.x = rim.tilt;
-    this.mesh.add(this.wheel);
+    if (this.spec.open) this.mesh.add(this.wheel);
   }
 
   /** The player's own drive, and the car parks. */
@@ -214,13 +229,14 @@ export class PlayerCar {
 
   seat(p: Player) {
     p.x = this.x; p.z = this.z; p.y = this.y; p.rot = this.rot;
-    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = 0;
+    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : this.spec.seat.z; p.astride = this.kind === 'scooter';
+    if (p.astride) { p.x -= Math.sin(this.rot) * 0.2; p.z -= Math.cos(this.rot) * 0.2; p.y += 0.49; }
     p.seatPitch = this.pitch; p.seatSlope = this.roll; p.wheelAngle = this.wheel.rotation.z;
     p.cycling = false; p.waterPose = undefined; p.stride = 0;
     p.vx = Math.sin(this.rot) * this.speed; p.vz = Math.cos(this.rot) * this.speed;
   }
   leave(p: Player, free: (x: number, z: number) => boolean) {
-    p.carSeat = undefined; p.seatPitch = undefined; p.seatSlope = 0; p.vx = p.vz = 0;
+    p.carSeat = undefined; p.astride = false; p.seatForward = 0; p.seatPitch = undefined; p.seatSlope = 0; p.vx = p.vz = 0;
     const s = Math.sin(this.rot), c = Math.cos(this.rot), side = this.spec.hw + 0.56, end = this.spec.hd + 0.6;
     for (const [u, v] of [[side, 0.1], [-side, 0.1], [side, -1], [-side, -1], [0, -end], [0, end]]) {
       const x = this.x + c * u + s * v, z = this.z - s * u + c * v;

@@ -130,6 +130,12 @@ export class AudioSystem {
     this.tone(350,.24,'triangle',.23*volume);
     this.tone(440,.26,'triangle',.19*volume,.012);
   }
+  /** A car door: the latch giving, and the solid thud of it closing. */
+  doorOpen() { this.tone(1150, .03, 'square', .05); this.hiss(.05, .2, 2600); this.tone(170, .09, 'sine', .12, .035, 120); this.hiss(.22, .04, 700, .06); }
+  doorShut(heavy = false) { const f = heavy ? 62 : 82; this.tone(f, .16, 'sine', .5, 0, f * .6); this.hiss(.07, .32, heavy ? 260 : 380); this.tone(900, .025, 'square', .05, .012); this.hiss(.04, .12, 1900, .015); }
+  ignition() { for (let i = 0; i < 4; i++) this.tone(58 + i * 3, .07, 'sawtooth', .07, i * .085); this.tone(64, .5, 'sawtooth', .09, .36, 46); this.hiss(.4, .06, 220, .36); }
+  /** Bodywork against something, softly. */
+  bump(hard: number) { this.tone(95, .13, 'sine', .22 + .3 * hard, 0, 52); this.hiss(.1, .1 + .22 * hard, 420); if (hard > .35) this.hiss(.16, .1 * hard, 1700, .02); }
   /** A bicycle bell: two quick strikes. */
   bell() { for (const t of [0, .16]) { this.tone(2093, .3, 'sine', .11, t); this.tone(3140, .2, 'sine', .05, t); } }
   /** Item picked up or put down; pitch climbs with the stack. */

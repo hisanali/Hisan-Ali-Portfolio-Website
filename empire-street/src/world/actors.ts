@@ -65,6 +65,10 @@ export class Actor {
   jog = false;
   waterPose?: WaterPose;
   seatIndex=0;
+  /** Getting in or out of a vehicle, or astride a scooter. */
+  sitIn?:{k:number;side:number};
+  grip?:{side:number;x:number;y:number;z:number;k:number}[];
+  astride=false;
   seatSlope=0;
   /** Nose-up angle of the car, on a hilly map only. */
   seatPitch?:number;
@@ -235,7 +239,9 @@ export class Actor {
       pose.umbrella=!this.carSeat && this.umbrella;
       pose.phase = this.phase;
       pose.water = this.waterPose;
-      pose.carSeat = this.carSeat;
+      pose.carSeat = this.astride ? undefined : this.carSeat;
+      pose.riding = this.astride && !!this.carSeat || undefined;
+      pose.sitIn = this.sitIn; pose.grip = this.grip;
       pose.carSlot=this.seatIndex;
       pose.carSlope=this.seatSlope;
       pose.carPitch=this.seatPitch;
