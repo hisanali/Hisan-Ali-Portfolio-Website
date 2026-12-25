@@ -11,7 +11,7 @@ try {
   page.on('console', message => {
     if (message.type() === 'error' && /shader|WebGL|GL_INVALID/i.test(message.text())) errors.push(message.text());
   });
-  await page.goto(process.env.ES_URL ?? 'http://localhost:5183/');
+  await page.goto(new URL('?world=street', process.env.ES_URL ?? 'http://localhost:5183/').href);
   const consent = page.getByRole('button', { name: 'Essential only', exact: true });
   if (await consent.isVisible()) await consent.click();
   await page.locator('.boot-play').click();

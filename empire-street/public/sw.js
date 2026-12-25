@@ -1,7 +1,7 @@
 // Offline support: the app shell is fetched network-first (so updates arrive immediately)
 // and hashed build assets are served cache-first.
 const CACHE = 'empire-street-v1';
-const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './title/logo.svg', './title/evening.webp', './title/evening-tall.webp'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

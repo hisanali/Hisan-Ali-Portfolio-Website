@@ -1171,12 +1171,12 @@ try {
       const page = await open('&own=bakery,gym&friends&quiet&at=87,47,3.1', look); await page.evaluate(steer);
       const r = await page.evaluate(async () => {
         const v = __valley, out = { hit: [], small: [], out: [] }, W = innerWidth, H = innerHeight;
-        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.hud .side', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed', '.reverse-drive', '.money'];
+        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.vl-corner', '.vl-stick', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed', '.reverse-drive', '.money'];
         const boxes = state => {
           const all = [...parts.flatMap(s => [...document.querySelectorAll(s)].map(e => [s, e])), ...v.friends.list.filter(f => f.tag.classList.contains('off')).map(f => [f.name, f.tag])].filter(([, e]) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(([s, e]) => [s, e.getBoundingClientRect()]);
           for (const [s, a] of all) if (a.left < -1 || a.top < -1 || a.right > W + 1 || a.bottom > H + 1) out.out.push(`${state}: ${s}`);
           for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const [s, a] = all[i], [t, b] = all[j], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 2 && h > 2) out.hit.push(`${state}: ${s} on ${t} (${w.toFixed(0)} by ${h.toFixed(0)})`); }
-          for (const s of ['.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.reverse-drive', '.hud .side button', '.vl-guide button']) for (const e of document.querySelectorAll(s)) { const q = e.getBoundingClientRect(); if (q.width && Math.min(q.width, q.height) < 36) out.small.push(`${state}: ${s} ${q.width.toFixed(0)}x${q.height.toFixed(0)}`); }
+          for (const s of ['.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.reverse-drive', '.vl-corner button', '.vl-guide button']) for (const e of document.querySelectorAll(s)) { const q = e.getBoundingClientRect(); if (q.width && Math.min(q.width, q.height) < 36) out.small.push(`${state}: ${s} ${q.width.toFixed(0)}x${q.height.toFixed(0)}`); }
           return all.length;
         };
         const look = async () => { sim(0.2); for (let i = 0; i < 3; i++) v.draw(1 / 30, 33); await new Promise(q => setTimeout(q, 60)); };
@@ -1198,9 +1198,9 @@ try {
     console.log('Saves');
     const page = await newPage();
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(url, { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
+    await page.goto(new URL('?world=street', url).href, { timeout: 120000 }); await page.waitForFunction(() => document.querySelector('.boot-play')?.textContent === 'Play', null, { timeout: 120000 });
     const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
-    check(!(await page.evaluate(() => !!window.__valley)), 'the original world is what opens by default');
+    check(!(await page.evaluate(() => !!window.__valley)), 'Maple Street still opens, at its own address');
     await page.goto(new URL('?world=valley&quiet&at=-108,36', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const map = await page.evaluate(() => { const v = __valley, key = key => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return v.map.open; }; return [key('m'), key('m'), key('m'), key('Escape'), v.input.enabled].join(); });
     check(map === 'true,false,true,false,true', `M opens and closes the city map, and so does Escape ${map}`);
@@ -1208,8 +1208,8 @@ try {
     await page.goto(new URL('?world=valley&quiet', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
     const back = await page.evaluate(() => { const v = __valley; return { x: v.player.x, z: v.player.z, bike: v.player.bikeSelected, goal: v.guide.goal?.name }; });
     check(Math.hypot(back.x - at[0], back.z - at[1]) < 0.5 && back.bike && back.goal === 'Quay Corner', `place, bicycle and destination come back ${JSON.stringify(back)}`);
-    // The preview keeps its own two entries. Everything the original game had stored must be exactly as it was.
-    const all = await page.evaluate(() => Object.entries(localStorage).sort()), own = ['empire-valley-shops', 'empire-valley-test'];
+    // The city keeps its own two entries, and both games share the device's choices of view and sound. Everything the original game had stored must be exactly as it was.
+    const all = await page.evaluate(() => Object.entries(localStorage).sort()), own = ['empire-valley-shops', 'empire-valley-test', 'empire-street-prefs'];
     const after = JSON.stringify(all.filter(([k]) => !own.includes(k)));
     check(after === before, `the original game's storage is untouched ${after === before ? '' : JSON.stringify({ before: JSON.parse(before).map(([k, v]) => [k, v.length]), after: all.map(([k, v]) => [k, v.length]) })}`);
     await page.close();

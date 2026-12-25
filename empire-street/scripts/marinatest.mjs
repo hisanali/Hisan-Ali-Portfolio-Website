@@ -10,15 +10,14 @@ async function join(name, code) {
     ? { viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true }
     : { viewport: {width: 750, height: 680} });
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.click('.boot-online');
   if (code) {
     await page.click('[data-mode=join]');
     await page.fill('[name=code]', code);
   }
   await page.fill('[name=name]', name);
-  await page.click(code ? 'label:has([name=gender][value=female])' : 'label:has([name=gender][value=male])');
-  await page.click(code ? 'label:has([name=outfit][value=midnight])' : 'label:has([name=outfit][value=courier])');
+  await page.locator(`input[name=look][value="${code ? 7 : 0}"]`).check({ force: true });
   await page.click('.room-go');
   await page.waitForFunction(() => window.__es?.room?.connected);
   return page;

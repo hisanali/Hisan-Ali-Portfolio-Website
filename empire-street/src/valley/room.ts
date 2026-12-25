@@ -18,6 +18,7 @@ import { avatarLook, cast, OUTFITS } from '../online/avatar';
 import { type Entry, resumeRoom, returnToLobby } from '../online/lobby';
 import { ReactionPicker } from '../online/reaction-picker';
 import { canReply, FRIEND_REACH, friendDistance, isReaction, type Reaction, REACTION_MS, REACTIONS } from '../online/reactions';
+import { Chat, mute, mutes, type Said, sayText } from './chat-box';
 import { food, syncCarry } from '../online/room';
 import { SESSION_MOVED, SESSION_TIMEOUT_MS } from '../online/session';
 import type { CashPickup, Member, PlayerState, Position, Room, SceneCharacter, StreetScene, ValleyState } from '../online/types';
@@ -35,14 +36,13 @@ const POSE_EVERY = 85, SCENE_EVERY = 150, SAVE_EVERY = 1500, PING_EVERY = 8000;
 const PATIENCE = 8000;
 /** Friends' cars further off than this are not drawn. */
 const CAR_SEEN = 190;
-const KEY = 'empire-valley-room';
 const ABOARD: Record<string, string> = { bus: 'on the bus', taxi: 'in a taxi', train: 'on the train', plane: 'away by air' };
-const layer = () => document.getElementById('float-layer')!;
+export const layer = () => document.getElementById('float-layer')!;
 const point = new THREE.Vector3();
 
-interface Mate {
+export interface Mate {
   info: Member; actor: Player; friend?: Friend; cars: PlayerCar[]; target: Position; left: number; pace: number;
-  tag: HTMLElement; bubble: HTMLElement; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
+  tag: HTMLElement; bubble: HTMLElement; said: HTMLElement; hush?: number; /** When the last pose came. */ aimed?: number; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
 }
 interface Pass { from: number; to: number }
 
@@ -54,30 +54,39 @@ export function openRoom(entry: Entry, host: HTMLElement, ui: HTMLElement, param
 }
 
 export class ValleyRoom implements Room {
-  readonly host: boolean; readonly code: string; readonly myNumber: number;
+  readonly host: boolean; code: string; myNumber: number;
+  /** The city people explore together, where nobody runs a business. */
+  readonly city: boolean = false;
+  /** How far this device's clock is behind the server's, in milliseconds. */
+  skew = 0;
+  /** How many the room holds, and how often a friend's place is told, in milliseconds. */
+  size = 6; protected every = POSE_EVERY;
+  protected chat!: Chat;
   friends: Player[] = [];
   /** The friend whose car this player is sitting in. */
   riding?: number;
-  private valley!: Valley; private shops!: Shops;
-  private mates = new Map<number, Mate>();
-  private live = true; private leaving = false; private away = 0;
-  private nextPose = 0; private lastPose = ''; private nextScene = 0; private nextSave = 0; private heartbeat = 0; private heard = performance.now();
-  private lastState = '';
-  private pickups: CashPickup[] = []; private nextPickup = 0; private pass?: Pass;
-  private gestures: Together[] = []; private pairs = new Map<HTMLElement, [number, number]>(); private picker?: ReactionPicker;
-  private scene?: StreetScene; private sceneAt = 0; private blend = 0;
-  private looks = new WeakMap<Look, number>(); private nextLook = 1;
-  private shown = new Map<number, SceneCharacter>(); private held = new Map<number, { kind: ItemKind; slot: number }>(); private wheels = new Map<number, THREE.Mesh>();
-  private panel!: HTMLDialogElement; private roster!: HTMLUListElement; private status!: HTMLElement;
+  protected valley!: Valley; protected shops!: Shops;
+  protected mates = new Map<number, Mate>();
+  protected live = true; protected leaving = false; protected away = 0;
+  protected nextPose = 0; protected lastPose = ''; protected nextScene = 0; protected nextSave = 0; protected heartbeat = 0; protected heard = performance.now();
+  protected lastState = '';
+  protected pickups: CashPickup[] = []; protected nextPickup = 0; protected pass?: Pass;
+  protected gestures: Together[] = []; protected pairs = new Map<HTMLElement, [number, number]>(); protected picker?: ReactionPicker;
+  protected scene?: StreetScene; protected sceneAt = 0; protected blend = 0;
+  protected looks = new WeakMap<Look, number>(); protected nextLook = 1;
+  protected shown = new Map<number, SceneCharacter>(); protected held = new Map<number, { kind: ItemKind; slot: number }>(); protected wheels = new Map<number, THREE.Mesh>();
+  protected panel!: HTMLDialogElement; protected roster!: HTMLUListElement; protected status!: HTMLElement; protected chip!: HTMLButtonElement;
 
-  constructor(private entry: Entry) { this.host = entry.welcome.host; this.code = entry.code; this.myNumber = entry.welcome.number; }
+  constructor(protected entry: Entry) { this.host = entry.welcome.host || entry.welcome.map === 'meet'; this.code = entry.code; this.myNumber = entry.welcome.number; }
 
   // ---- what the player keeps ---------------------------------------------------------------------
   /** The shops as the room last saved them, or nothing for a new room. */
   get world() { return this.entry.welcome.world; }
   /** This browser's own notes about the room: where the car is, the camera and the sound. The game played alone is never touched. */
-  static notes(): Record<string, any> { try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return raw?.v === 1 ? raw : {}; } catch { return {}; } }
-  static note(more: Record<string, unknown>) { try { localStorage.setItem(KEY, JSON.stringify({ ...ValleyRoom.notes(), v: 1, ...more })); } catch { /* storage may be full or blocked */ } }
+  /** Where they are kept. The shared city has a drawer of its own. */
+  static keep = 'empire-valley-room';
+  static notes(): Record<string, any> { try { const raw = JSON.parse(localStorage.getItem(ValleyRoom.keep) ?? 'null'); return raw?.v === 1 ? raw : {}; } catch { return {}; } }
+  static note(more: Record<string, unknown>) { try { localStorage.setItem(ValleyRoom.keep, JSON.stringify({ ...ValleyRoom.notes(), v: 1, at: Date.now(), ...more })); } catch { /* storage may be full or blocked */ } }
   /** Where this player comes in: where the room last saw them, or beside the others at the start. */
   get entrance(): { x: number; z: number; rot: number } {
     const mine = this.entry.welcome.players.find(m => m.number === this.myNumber), at = mine?.pose ?? mine?.state?.pose, i = (this.myNumber - 1) % 6;
@@ -89,35 +98,42 @@ export class ValleyRoom implements Room {
   attach(valley: Valley) {
     this.valley = valley; const shops = this.shops = valley.shops, { input, stage, player } = valley, self = this;
     this.mount();
-    if (this.host) shops.flights.onHandover = (item, from, hand, to) => { if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() }); };
+    if (this.host && !this.city) shops.flights.onHandover = (item, from, hand, to) => { if (this.friends.length) this.send({ type: 'handover', item, from: from.toArray(), hand: hand.toArray(), to: to.toArray() }); };
     for (const m of this.entry.welcome.players) this.add(m);
     const mine = this.mates.get(this.myNumber)!;
     this.picker = new ReactionPicker({ player, stage, input, get room() { return self; } }, mine.tag.firstElementChild as HTMLButtonElement, id => this.react(id));
-    const { socket } = this.entry;
-    socket.onmessage = e => { this.heard = performance.now(); this.receive(JSON.parse(e.data)); };
-    socket.onclose = e => this.closed(e.code);
+    this.listen();
     document.addEventListener('visibilitychange', () => {
       clearTimeout(this.away);
       if (document.hidden) { this.shops.persist(); this.away = window.setTimeout(() => this.stepOut('Away'), PATIENCE); }
-      else if (!this.live && !this.leaving) resumeRoom(this.code);
+      else if (!this.live && !this.leaving) this.comeBack();
     });
     addEventListener('pagehide', () => { this.stepOut('Away'); this.leaving = true; });
-    addEventListener('pageshow', e => { if (e.persisted) resumeRoom(this.code); });
+    addEventListener('pageshow', e => { if (e.persisted) resumeRoom(this.seat); });
     if (this.host) shops.persist(); else this.sendPose(true);
     this.sendState();
   }
-  private stepOut(why: string) {
+  protected listen() {
+    const { socket } = this.entry;
+    socket.onmessage = e => { this.heard = performance.now(); this.receive(JSON.parse(e.data)); };
+    socket.onclose = e => { if (socket === this.entry.socket) this.closed(e.code); };
+  }
+  /** What the page remembers to come back to. */
+  protected get seat() { return this.code; }
+  /** The connection was let go: take the place in the room again. */
+  protected comeBack() { resumeRoom(this.code); }
+  protected stepOut(why: string) {
     if (!this.live || this.leaving) return;
     this.shops.persist(); this.send({ type: 'depart', pose: this.pose() }); this.live = false; this.entry.socket.close(1000, why);
   }
-  private closed(code: number) {
+  protected closed(code: number) {
     if (this.leaving) return;
     const was = this.live; this.live = false;
     if (code === SESSION_MOVED) { this.leaving = true; returnToLobby(this.code, 'valley'); return; }
     this.status.textContent = 'Reconnecting…'; this.status.hidden = false; this.list();
     if (was && !document.hidden) setTimeout(() => resumeRoom(this.code), 700);
   }
-  private receive(m: any) {
+  protected receive(m: any) {
     const mate = this.mates.get(m.number), { shops } = this;
     switch (m.type) {
       case 'joined': this.add(m.member); this.sendPose(true); if (this.host) shops.persist(); break;
@@ -134,26 +150,35 @@ export class ValleyRoom implements Room {
       case 'save': if (!this.host) this.adopt(m); break;
       case 'scene': if (!this.host) this.see(m.scene); break;
       case 'action': if (this.host) { this.perform(m.action, m.id, m.scope); shops.persist(); } break;
+      case 'said': this.heardSay(m); break;
+      case 'renamed':
+        if (!mate) break;
+        mate.info.profile = { ...mate.info.profile, name: m.name };
+        if (mate.friend) { mate.friend.name = m.name; mate.friend.tag.querySelector('bdi')!.textContent = m.name; }
+        this.list(); break;
+      case 'hushed': bus.emit('toast', { text: 'Several people reported you, so your chat is off for a while.', kind: 'red' }); this.chat.refused('hushed'); break;
+      case 'reported': bus.emit('toast', { text: 'Thank you. The report has been sent.', kind: 'blue' }); break;
+      case 'unsaid': this.chat.refused(m.why); break;
       case 'saved': this.saved(); break;
       case 'saveError': this.status.textContent = 'Room save failed'; this.status.hidden = false; this.panel.querySelector('.saved-note')!.textContent = 'The city could not be saved. Keep the room open and retry.'; break;
     }
   }
   get connected() { return this.live && this.entry.socket.readyState === WebSocket.OPEN; }
-  private send(message: object) { if (this.connected) this.entry.socket.send(JSON.stringify(message)); }
+  protected send(message: object) { if (this.connected) this.entry.socket.send(JSON.stringify(message)); }
 
   // ---- who is here -------------------------------------------------------------------------------
-  private add(info: Member) {
+  protected add(info: Member) {
     if (this.mates.has(info.number)) return;
-    const { valley } = this, me = info.number === this.myNumber, name = info.profile.name.trim().split(/\s+/)[0], color = OUTFITS[info.profile.outfit].color;
+    const { valley } = this, me = info.number === this.myNumber, name = this.city ? info.profile.name : info.profile.name.trim().split(/\s+/)[0], color = OUTFITS[info.profile.outfit].color;
     const friend = me ? undefined : valley.friends.add('room-' + info.number, name, color), actor = friend?.actor ?? valley.player;
     actor.look = info.character !== undefined && cast[info.character] ? { ...cast[info.character].look } : avatarLook(info.profile);
     const i = (info.number - 1) % 6, target: Position = info.pose ?? info.state?.pose ?? { x: SPAWN.x + i % 3 * 1.1, y: valley.terrain.ground(SPAWN.x, SPAWN.z), z: SPAWN.z + Math.floor(i / 3) * 1.1, rot: SPAWN.rot, stride: 0 };
     if (!me) { Object.assign(actor, target); actor.waterPose = info.water; }
     if (info.state) syncCarry(actor, info.state.carry);
-    const tag = document.createElement('div'), bubble = document.createElement('span'); tag.className = 'player-tag'; tag.hidden = true;
+    const tag = document.createElement('div'), bubble = document.createElement('span'), said = document.createElement('span'); tag.className = 'player-tag'; tag.hidden = true;
     if (me) { const label = document.createElement('button'); label.type = 'button'; label.className = 'player-name self-name'; label.style.setProperty('--accent', color); label.setAttribute('aria-label', 'Choose a reaction'); tag.append(label); }
-    bubble.className = 'player-reaction'; bubble.setAttribute('role', 'img'); bubble.hidden = true; tag.append(bubble);
-    const mate: Mate = { info, actor, friend, cars: [], target, left: 0, pace: 0, tag, bubble };
+    bubble.className = 'player-reaction'; bubble.setAttribute('role', 'img'); bubble.hidden = true; said.className = 'player-said'; said.hidden = true; tag.append(said, bubble);
+    const mate: Mate = { info, actor, friend, cars: [], target, left: 0, pace: 0, tag, bubble, said };
     if (!me) {
       const reply = mate.reply = document.createElement('button'); reply.type = 'button'; reply.className = 'reaction-reply'; reply.hidden = true;
       reply.onclick = () => { if (canReply(mate.reaction) && friendDistance(valley.player, actor) <= FRIEND_REACH) this.react(mate.reaction, info.number); };
@@ -165,14 +190,14 @@ export class ValleyRoom implements Room {
     if (info.reaction && isReaction(info.reaction.id)) { this.showReaction(info.number, info.reaction.id, info.reaction.remaining); if (info.reaction.paired) mate.reaction = undefined; }
     this.list();
   }
-  private drop(number: number) {
+  protected drop(number: number) {
     const m = this.mates.get(number); if (!m) return;
     if (this.riding === number) this.alight();
-    m.actor.stack.clear(); clearTimeout(m.timer); m.tag.remove(); for (const c of m.cars) c.mesh.removeFromParent();
+    m.actor.stack.clear(); clearTimeout(m.timer); clearTimeout(m.hush); m.tag.remove(); for (const c of m.cars) c.mesh.removeFromParent();
     if (m.friend) this.valley.friends.remove(m.friend.id);
     this.mates.delete(number); this.list();
   }
-  private others() { return [...this.mates.values()].filter(m => m.info.number !== this.myNumber); }
+  protected others() { return [...this.mates.values()].filter(m => m.info.number !== this.myNumber); }
   /** Friends' cars, for everybody to walk round and the traffic to mind. */
   get cars() { return this.others().flatMap(m => m.cars); }
   /** Friends out on their own two feet or on a bicycle. */
@@ -181,12 +206,14 @@ export class ValleyRoom implements Room {
   sits(x: number, z: number) { return this.friends.some(a => (a.restSpot || a.sitting) && Math.hypot(a.x - x, a.z - z) < 0.6); }
 
   /** Where a friend is heading, as they last said. */
-  private aim(m: Mate, to: Position) {
-    m.pace = m.pace * 0.5 + Math.hypot(to.x - m.target.x, to.z - m.target.z) / (POSE_EVERY / 1000) * 0.5;
-    m.target = to; m.left = POSE_EVERY / 1000;
+  protected aim(m: Mate, to: Position) {
+    // Messages seldom come on the dot: walk for as long as the last one took to arrive.
+    const now = performance.now(), gap = this.city ? Math.min(260, Math.max(this.every, now - (m.aimed ?? now))) / 1000 : this.every / 1000; m.aimed = now;
+    m.pace = m.pace * 0.5 + Math.hypot(to.x - m.target.x, to.z - m.target.z) / gap * 0.5;
+    m.target = to; m.left = gap;
   }
   /** What a friend is driving, riding in or sitting on. */
-  private tell(m: Mate, s: ValleyState) {
+  protected tell(m: Mate, s: ValleyState) {
     const { valley } = this, a = m.actor, given = s.cars ?? [];
     m.info.valley = s;
     while (m.cars.length > given.length) m.cars.pop()!.mesh.removeFromParent();
@@ -205,7 +232,7 @@ export class ValleyRoom implements Room {
     if (!given.some(c => c.driving) && !s.driver) { a.carSeat = undefined; a.seatIndex = 0; a.seatPitch = undefined; a.seatSlope = 0; }
   }
   /** The car somebody is at the wheel of. */
-  private carOf(number: number) { return number === this.myNumber ? this.valley.atWheel : this.mates.get(number)?.cars.find(c => c.driving); }
+  protected carOf(number: number) { return number === this.myNumber ? this.valley.atWheel : this.mates.get(number)?.cars.find(c => c.driving); }
 
   // ---- riding along ------------------------------------------------------------------------------
   /** A friend who has stopped beside this player with room in the car. */
@@ -228,7 +255,7 @@ export class ValleyRoom implements Room {
   }
   /** Where a passenger would be put down if the game were closed now. */
   exit() { const c = this.riding && this.carOf(this.riding); return c ? { x: c.x - Math.cos(c.rot) * 1.6, z: c.z + Math.sin(c.rot) * 1.6 } : undefined; }
-  private sit(p: Player, c: PlayerCar) { c.seat(p); p.carSeat = 'guest'; p.seatIndex = 1; }
+  protected sit(p: Player, c: PlayerCar) { c.seat(p); p.carSeat = 'guest'; p.seatIndex = 1; }
 
   // ---- each step ---------------------------------------------------------------------------------
   advance(dt: number) {
@@ -258,20 +285,21 @@ export class ValleyRoom implements Room {
     if (now >= this.nextPose) { this.nextPose = now + POSE_EVERY; this.sendPose(false); this.sendState(); }
     if (this.host && now >= this.nextSave) { this.nextSave = now + SAVE_EVERY; this.shops.persist(); }
   }
-  private pose(): Position {
+  protected pose(): Position {
     const p = this.valley.player, at = this.valley.whereabouts, near = at === p;
     return { x: at.x, y: near ? p.y : this.valley.terrain.ground(at.x, at.z), z: at.z, rot: p.rot, stride: near ? p.stride : 0, cycling: p.cycling || undefined };
   }
-  private sendPose(force: boolean) {
+  protected sendPose(force: boolean) {
     const pose = this.pose(), { waterPose: water } = this.valley.player, car = this.valley.atWheel, braking = (car ? car.braking : pose.cycling && this.valley.player.braking) || undefined;
     const serial = [pose.x, pose.y, pose.z, pose.rot, pose.stride].map(v => v.toFixed(2)).join('/') + [pose.cycling, braking, water];
     if (!force && serial === this.lastPose) return;
     this.lastPose = serial; this.send({ type: 'pose', pose, braking, water });
   }
-  private sendState() {
+  protected carrying(): Partial<ValleyState> { return {}; }
+  protected sendState() {
     const v = this.valley, p = v.player, trip = v.trip, cm = (n: number) => Math.round(n * 1000) / 1000, up = !!p.shopExit;
     const cars = v.fleet.map(c => c === v.atWheel ? { paint: c.paint, x: 0, y: 0, z: 0, rot: 0, driving: true } : { paint: c.paint, x: cm(c.x), y: cm(c.y), z: cm(c.z), rot: cm(c.rot), driving: false });
-    const state: ValleyState = { cars, aboard: trip, driver: this.riding, rest: up ? 'upstairs' : p.restSpot?.id, place: up ? p.sitting ? 'sit' : 'walk' : p.restSpot?.kind }, serial = JSON.stringify(state);
+    const state: ValleyState = { ...this.carrying(), cars, aboard: trip, driver: this.riding, rest: up ? 'upstairs' : p.restSpot?.id, place: up ? p.sitting ? 'sit' : 'walk' : p.restSpot?.kind }, serial = JSON.stringify(state);
     if (serial === this.lastState || !this.connected) return;
     this.lastState = serial; this.send({ type: 'valley', state });
   }
@@ -284,11 +312,11 @@ export class ValleyRoom implements Room {
     this.sendPickups(); world.lastSeen = Date.now();
     this.send({ type: 'save', world, players: this.players(), restart, pass: this.pass }); this.pass = undefined;
   }
-  private players(): Record<string, PlayerState> {
+  protected players(): Record<string, PlayerState> {
     return Object.fromEntries([...this.mates].map(([n, m]) => [n, { pose: n === this.myNumber ? this.pose() : { ...m.target, cycling: m.target.cycling || undefined }, carry: m.actor.stack.items.map(i => [i.product, i.kind]) }])) as Record<string, PlayerState>;
   }
-  private carried(players: Record<string, PlayerState>) { for (const [n, p] of Object.entries(players)) { const m = this.mates.get(Number(n)); if (m) syncCarry(m.actor, p.carry); } }
-  private adopt(m: { world: SaveData; players: Record<string, PlayerState>; pass?: Pass }) {
+  protected carried(players: Record<string, PlayerState>) { for (const [n, p] of Object.entries(players)) { const m = this.mates.get(Number(n)); if (m) syncCarry(m.actor, p.carry); } }
+  protected adopt(m: { world: SaveData; players: Record<string, PlayerState>; pass?: Pass }) {
     const origin = m.pass && this.passOrigin(m.pass.from);
     this.shops.applyRoomSave(m.world); this.carried(m.players);
     if (m.pass && origin) this.animatePass(m.pass, origin);
@@ -298,12 +326,12 @@ export class ValleyRoom implements Room {
     if (!this.host || !this.friends.length) return;
     for (const [number, m] of this.mates) if (m.actor === player) { this.pickups.push({ player: number, site, station, amount, remaining }); return; }
   }
-  private sendPickups() {
+  protected sendPickups() {
     if (!this.pickups.length) return;
     const { cash, lifetime } = this.shops.save;
     this.send({ type: 'cash', balance: cash, lifetime, pickups: this.pickups }); this.pickups.length = 0; this.nextPickup = performance.now() + 65;
   }
-  private paid(m: { balance: number; lifetime: number; pickups: CashPickup[] }) {
+  protected paid(m: { balance: number; lifetime: number; pickups: CashPickup[] }) {
     const { shops } = this; shops.save.cash = m.balance; shops.save.lifetime = m.lifetime; let mine = 0;
     for (const c of m.pickups) { shops.site(c.site)?.showRoomPickup(c.station, c.remaining, this.mates.get(c.player)?.actor); if (c.player === this.myNumber) mine += c.amount; }
     if (mine) shops.cashFeedback(mine);
@@ -312,7 +340,7 @@ export class ValleyRoom implements Room {
     if (this.host || !['upgrade', 'train', 'claim', 'daily', 'weekly', 'contract', 'branch', 'regional', 'style', 'ipo'].includes(action)) return false;
     this.send({ type: 'action', action, id, scope }); return true;
   }
-  private perform(action: string, id: string, scope: string) {
+  protected perform(action: string, id: string, scope: string) {
     const g = this.shops, n = Number(id);
     switch (action) {
       case 'upgrade': g.buyUpgrade(scope, id); break; case 'train': g.trainStaff(scope, id); break;
@@ -334,21 +362,21 @@ export class ValleyRoom implements Room {
     if (this.host) this.transfer(this.myNumber, m.info.number, top.product, from.stack.count);
     else { this.sendPose(true); this.send({ type: 'passFood', to: m.info.number, product: top.product, count: from.stack.count }); }
   }
-  private problem(from: Player, to: Player) {
+  protected problem(from: Player, to: Player) {
     const top = from.stack.items[from.stack.count - 1];
     if (friendDistance(from, to) > FRIEND_REACH) return 'Move closer to pass food.';
     if (!top || !food.has(top.kind)) return 'Carry food on top of your stack to pass it.';
     if (to.unavailable || to.stack.count >= to.capacity(this.shops.save.playerUp.playerCarry ?? 0)) return 'Their hands are full.';
   }
-  private passOrigin(number: number) {
+  protected passOrigin(number: number) {
     const a = this.mates.get(number)?.actor, top = a?.stack.items[a.stack.count - 1];
     return top ? new THREE.Vector3(top.x, top.y, top.z) : a?.stackBase(new THREE.Vector3());
   }
-  private animatePass(pass: Pass, origin: THREE.Vector3) {
+  protected animatePass(pass: Pass, origin: THREE.Vector3) {
     const a = this.mates.get(pass.from)?.actor, b = this.mates.get(pass.to)?.actor; if (!a || !b) return;
     a.reachToward(b.x, b.z); b.reachToward(a.x, a.z); b.stack.animatePass(origin);
   }
-  private transfer(from: number, to: number, product: string, count: number) {
+  protected transfer(from: number, to: number, product: string, count: number) {
     const a = this.mates.get(from)?.actor, b = this.mates.get(to)?.actor;
     if (!a || !b || a === b || this.problem(a, b) || a.stack.count !== count || a.stack.items[count - 1].product !== product) return false;
     const origin = new THREE.Vector3(), kind = a.stack.remove(product, origin)!;
@@ -357,7 +385,7 @@ export class ValleyRoom implements Room {
   }
 
   // ---- reactions ---------------------------------------------------------------------------------
-  private react(id: Reaction, replyTo?: number) {
+  protected react(id: Reaction, replyTo?: number) {
     const me = this.valley.player; if (!this.connected || !this.valley.input.enabled) return;
     if (id === 'hug' || id === 'hands') {
       if (!available(me) || !this.friends.some(f => available(f) && friendDistance(f, me) <= FRIEND_REACH)) { bus.emit('toast', { text: 'Stand near a friend with both hands free.', kind: 'blue' }); return; }
@@ -365,15 +393,25 @@ export class ValleyRoom implements Room {
     }
     this.showReaction(this.myNumber, id); this.send({ type: 'reaction', id, pose: this.pose(), replyTo });
   }
-  private part(...actors: Player[]) { this.gestures = this.gestures.filter(g => { if (!actors.includes(g.a) && !actors.includes(g.b)) return true; g.clear(); return false; }); }
-  private showReaction(number: number, id: Reaction, ms = REACTION_MS) {
-    const m = this.mates.get(number); if (!m) return;
+  /** Something was said, by a friend or by this player. */
+  protected heardSay(m: Said & { number: number }) {
+    const mate = this.mates.get(m.number); if (!mate || this.muted(mate)) return;
+    const mine = m.number === this.myNumber, text = sayText(m); if (!text) return;
+    mate.said.textContent = text; mate.said.classList.toggle('big', m.emoji !== undefined); mate.said.hidden = false; clearTimeout(mate.hush);
+    mate.hush = window.setTimeout(() => { mate.said.hidden = true; }, 4500 + text.length * 45);
+    this.chat.add(mine ? 'You' : mate.info.profile.name, text, OUTFITS[mate.info.profile.outfit].color, mine);
+  }
+  /** People the player would rather not hear from. Kept on this device, and never told to anybody. */
+  muted(m: Mate) { return !!m.info.tag && mutes().includes(m.info.tag); }
+  protected part(...actors: Player[]) { this.gestures = this.gestures.filter(g => { if (!actors.includes(g.a) && !actors.includes(g.b)) return true; g.clear(); return false; }); }
+  protected showReaction(number: number, id: Reaction, ms = REACTION_MS) {
+    const m = this.mates.get(number); if (!m || this.muted(m)) return;
     this.part(m.actor); clearTimeout(m.timer); m.reaction = id;
     m.reply?.setAttribute('aria-label', `Answer ${m.info.profile.name}`);
     m.bubble.textContent = REACTIONS[id].emoji; m.bubble.setAttribute('aria-label', `${m.info.profile.name} · ${REACTIONS[id].label}`); m.bubble.hidden = false;
     m.timer = window.setTimeout(() => { m.bubble.hidden = true; m.reaction = undefined; if (m.reply) m.reply.hidden = true; }, ms);
   }
-  private showPair(first: number, second: number, id: 'wave' | 'heart' | 'hands' | 'hug') {
+  protected showPair(first: number, second: number, id: 'wave' | 'heart' | 'hands' | 'hug') {
     const a = this.mates.get(first), b = this.mates.get(second); if (!a || !b || a === b) return;
     for (const m of [a, b]) if (m.reaction === id) { m.reaction = undefined; m.bubble.hidden = true; if (m.reply) m.reply.hidden = true; }
     if (id === 'hug' || id === 'hands') { this.part(a.actor, b.actor); this.gestures.push(new Together(a.actor, b.actor, id)); return; }
@@ -404,7 +442,7 @@ export class ValleyRoom implements Room {
     } });
     chars.recording = null; bubbles.recording = null;
   }
-  private see(scene: StreetScene) {
+  protected see(scene: StreetScene) {
     const now = performance.now(), { shops, valley } = this, items = valley.items as ItemPool;
     this.blend = Math.min(250, Math.max(75, now - this.sceneAt)) / 1000; this.sceneAt = now; this.scene = scene;
     const before = this.shown; this.shown = new Map();
@@ -427,7 +465,7 @@ export class ValleyRoom implements Room {
     shops.event = scene.event || null; shops.powerSite = scene.powerSite ? shops.site(scene.powerSite) ?? null : null;
     this.carried(scene.players ?? {});
   }
-  private drawScene(chars: CharacterRenderer, dt: number) {
+  protected drawScene(chars: CharacterRenderer, dt: number) {
     const scene = this.scene!, { shops, valley } = this, items = valley.items as ItemPool, k = this.blend <= dt ? 1 : dt / this.blend;
     this.blend = Math.max(0, this.blend - dt);
     scene.chars.forEach((to, i) => {
@@ -459,7 +497,7 @@ export class ValleyRoom implements Room {
     for (const [n, m] of this.mates) {
       const a = m.actor, me = n === this.myNumber, head = a.waterPose || a.sitting || a.carSeat ? 1.6 : 2;
       point.set(a.together?.x ?? a.x, a.y + head, a.together?.z ?? a.z).project(stage.camera);
-      m.tag.hidden = hush || !!a.aboard || !onScreen() || (!me && m.bubble.hidden); if (m.tag.hidden) continue;
+      m.tag.hidden = hush || !!a.aboard || !onScreen() || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
       if (m.reply) m.reply.hidden = !canReply(m.reaction) || friendDistance(player, a) > FRIEND_REACH;
       const x = (point.x + 1) * w / 2, y = (1 - point.y) * h / 2 - (me ? 0 : 28);
       m.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (me) this.picker?.position(x, y);
@@ -472,19 +510,21 @@ export class ValleyRoom implements Room {
   }
 
   // ---- room details ------------------------------------------------------------------------------
-  private mount() {
-    const box = document.createElement('div'), chip = document.createElement('button'), input: Input = this.valley.input;
+  protected mount() {
+    const box = document.createElement('div'), chip = this.chip = document.createElement('button'), input: Input = this.valley.input;
     box.className = 'online-room'; chip.type = 'button'; chip.className = 'online-chip'; chip.textContent = this.code; chip.setAttribute('aria-label', `Room ${this.code}, open room details`); chip.setAttribute('aria-haspopup', 'dialog');
     this.roster = document.createElement('ul'); this.roster.className = 'online-roster'; this.roster.setAttribute('role', 'list'); this.roster.setAttribute('aria-label', 'Online players');
     this.status = document.createElement('span'); this.status.className = 'room-status'; this.status.setAttribute('role', 'status'); this.status.hidden = true;
     const row = document.createElement('div'), wave = document.createElement('button'); row.className = 'room-row';
     wave.type = 'button'; wave.className = 'room-wave'; wave.textContent = '👋'; wave.title = 'Wave to your friends'; wave.setAttribute('aria-label', 'Choose a reaction');
     wave.onpointerdown = e => e.stopPropagation(); wave.onclick = e => this.picker?.toggle(e.detail === 0);
-    row.append(chip, wave); box.append(row, this.roster, this.status); document.querySelector('.vl-top')!.append(box);
+    row.append(chip, wave); box.append(row, this.roster, this.status); document.querySelector('.vl-corner')!.prepend(box);
+    this.chat = new Chat(this.entry.welcome.map !== 'meet' || !this.entry.welcome.open, m => { if (this.connected) this.send({ type: 'say', ...m }); else bus.emit('toast', { text: 'You are not connected just now.', kind: 'blue' }); return this.connected; });
+    row.append(this.chat.button); document.getElementById('ui')!.append(this.chat.panel, this.chat.feed);
     const panel = this.panel = document.createElement('dialog'); panel.className = 'room-details';
     panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
       <p>Share this code to play together in the new city, or to reopen it.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
-      <h3 id="room-players">Online players <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
+      <h3 id="room-players">${this.city ? 'People here' : 'Online players'} <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
       <p>Tap a friend's name to hand them the food you carry, or to be shown the way to them. Tap the hand beside the room code to wave, send a heart or ask for a hug. When a friend stops beside you in a car, press F or Ride along to get in.</p>
       <p class="saved-note" role="status">Saving the city…</p><button class="leave-room">Leave room</button>`;
     document.body.append(panel); panel.querySelector('strong')!.textContent = this.code;
@@ -494,19 +534,33 @@ export class ValleyRoom implements Room {
       catch { const range = document.createRange(); range.selectNodeContents(panel.querySelector('strong')!); getSelection()?.removeAllRanges(); getSelection()?.addRange(range); }
     };
     panel.querySelector<HTMLButtonElement>('.leave-room')!.onclick = () => this.leave();
-    chip.onclick = () => { input.release(); input.enabled = false; this.list(); panel.showModal(); };
+    chip.onclick = () => this.details();
     panel.onclose = () => { input.enabled = true; copy.textContent = 'Copy'; };
   }
-  /** Out of the room and back to the city played alone. */
-  leave() { this.stepOut('Left room'); this.leaving = true; location.assign(location.pathname + '?world=valley'); }
-  private saved() { this.panel.querySelector('.saved-note')!.textContent = 'Progress saved to this room.'; if (this.live) this.status.hidden = true; }
-  private list() {
+  /** Who is here, and the code to share. */
+  details() { const { input } = this.valley; input.release(); input.enabled = false; this.list(); this.panel.showModal(); }
+  /** Out of the room and back to the start. */
+  leave() { this.stepOut('Left room'); this.leaving = true; location.assign(location.pathname); }
+  protected saved() { this.panel.querySelector('.saved-note')!.textContent = 'Progress saved to this room.'; if (this.live) this.status.hidden = true; }
+  /** The words on the button that shows who is here. */
+  protected label() { return this.code; }
+  /** A name in the room details was tapped. */
+  protected picked(m: Mate) { this.panel.close(); if (m.friend) this.valley.follow(m.friend); }
+  protected hush(m: Mate, on: boolean) { if (m.info.tag) mute(m.info.tag, on); if (on) { m.said.hidden = true; m.bubble.hidden = true; } this.list(); }
+  protected list() {
     this.friends = this.others().map(m => m.actor);
-    const online = this.live ? [...this.mates.values()].map(m => m.info).sort((a, b) => a.number - b.number) : [];
-    this.panel.querySelector('#room-players small')!.textContent = this.live ? `${online.length}/6` : '';
-    for (const list of [this.panel.querySelector('ul')!, this.roster]) list.replaceChildren(...online.map(({ number, profile }) => {
-      const row = document.createElement('li'), name = document.createElement('bdi'); row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
-      name.textContent = profile.name; row.append(name); if (number === this.myNumber) row.append(' (you)'); return row;
+    const online = this.live ? [...this.mates.values()].sort((a, b) => a.info.number - b.info.number) : [];
+    this.panel.querySelector('#room-players small')!.textContent = this.live ? `${online.length}/${this.size}` : '';
+    this.chip.textContent = this.label();
+    for (const list of [this.panel.querySelector('ul')!, this.roster]) list.replaceChildren(...online.map(m => {
+      const { number, profile, tag } = m.info, row = document.createElement('li'), name = document.createElement('bdi'), mine = number === this.myNumber; row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
+      name.textContent = profile.name; row.append(name); if (mine) row.append(' (you)');
+      if (list === this.roster || mine) return row;
+      const quiet = this.muted(m), go = document.createElement('button'); go.type = 'button'; go.className = 'roster-find'; go.textContent = 'Find'; go.setAttribute('aria-label', `Find ${profile.name}`); go.onclick = () => this.picked(m); row.append(go);
+      if (tag) { const b = document.createElement('button'); b.type = 'button'; b.className = 'roster-mute'; b.textContent = quiet ? 'Muted' : 'Mute'; b.setAttribute('aria-pressed', String(quiet)); b.setAttribute('aria-label', `Mute ${profile.name}`); b.onclick = () => this.hush(m, !quiet); row.append(b); }
+      // Asks once more before it is sent. The shared city has this on a person's card.
+      if (tag && this.entry.welcome.map !== 'meet') { const b = document.createElement('button'); b.type = 'button'; b.className = 'roster-report'; b.textContent = 'Report'; b.setAttribute('aria-label', `Report ${profile.name}`); b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Send report?'; b.setAttribute('aria-label', `Send a report about ${profile.name}`); return; } this.send({ type: 'report', number }); this.hush(m, true); }; row.append(b); }
+      return row;
     }));
   }
 }

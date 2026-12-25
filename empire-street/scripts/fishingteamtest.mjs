@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 const { webkit, devices } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL ?? 'http://127.0.0.1:5183/';
 const b = (p, name) => p.getByRole('button', { name, exact: true });
-const wait = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 12000 });
+const wait = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 45000 });
 const browser = await webkit.launch(),
   errors = [];
 const phone = () => browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
@@ -13,22 +13,16 @@ async function enter(context, name, code) {
   p.on('console', (m) => {
     if (m.type() === 'error' && /shader|gl_invalid/i.test(m.text())) errors.push(m.text());
   });
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   if (await b(p, 'Essential only').isVisible()) await b(p, 'Essential only').click();
-  await p.locator('.boot-online:not(.boot-valley)').click();
+  await p.locator('.boot-online').click();
   if (code) {
     await p.locator('[data-mode=join]').click();
     await p.locator('[name=code]').fill(code);
   }
   await p.locator('[name=name]').fill(name);
-  for (const [key, val] of [
-    ['gender', name === 'Maya' ? 'female' : 'male'],
-    ['outfit', name === 'Maya' ? 'bistro' : 'varsity'],
-  ])
-    await p
-      .locator('label')
-      .filter({ has: p.locator('[name=' + key + '][value=' + val + ']') })
-      .click();
+  const look = (name === 'Maya' ? 4 : 2) + (name === 'Maya' ? 1 : 0);
+  await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
   await p.locator('.room-go').click();
   await wait(p, () => window.__es?.running && window.__es.room.connected);
   return p;

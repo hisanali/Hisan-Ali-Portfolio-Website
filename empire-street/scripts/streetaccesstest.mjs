@@ -7,7 +7,7 @@ try {
   const page = await browser.newPage({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(process.env.ES_URL ?? 'http://localhost:5183/');
+  await page.goto(new URL('?world=street', process.env.ES_URL ?? 'http://localhost:5183/').href);
   await page.locator('.boot-play').click();
   await page.waitForFunction(() => window.__es?.running);
   const checks = await page.evaluate(() => {

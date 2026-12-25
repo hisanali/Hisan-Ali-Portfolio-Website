@@ -10,7 +10,7 @@ try {
   page.on('console', (msg) => {
     if (msg.type() === 'error' && /shader|GL_INVALID/i.test(msg.text())) errors.push(msg.text());
   });
-  await page.goto(process.env.ES_URL || 'http://localhost:5183/');
+  await page.goto(new URL('?world=street', process.env.ES_URL || 'http://localhost:5183/').href);
   await page.locator('.boot-play').click();
   await page.waitForFunction(() => window.__es?.running);
   const results = await page.evaluate(() => {

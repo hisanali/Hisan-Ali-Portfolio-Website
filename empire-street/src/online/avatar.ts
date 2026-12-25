@@ -1,19 +1,8 @@
 import {castLook} from '../gfx/market-cast';
 import { PLAYER_LOOK, staffLook, type Look } from '../gfx/characters';
 
-export const OUTFITS = {
-  courier: { name: 'Courier', color: '#34887b', paper: '#d6ece4' },
-  varsity: { name: 'Varsity', color: '#235254', paper: '#e2eee6' },
-  bistro: { name: 'Bistro', color: '#9c6928', paper: '#f4e7b9' },
-  midnight: { name: 'Midnight', color: '#635590', paper: '#e9e2f4' },
-};
-export type Outfit = keyof typeof OUTFITS;
-export interface Profile {
-  name: string;
-  gender: 'male' | 'female';
-  outfit: Outfit;
-  character?:number;
-}
+import {OUTFITS, type Outfit, type Profile} from './looks';
+export * from './looks';
 
 export function avatarLook(profile: Profile): Look {
   const female = profile.gender === 'female';
@@ -61,7 +50,3 @@ cast.push(
   {label:'Kit',look:{...PLAYER_LOOK,kit:true}},
   {label:'Neighbour',look:{...staffLook({shirt:0x946da9,pants:0x343c53,hat:'none'},3),apron:0,attire:'hoodie',sleeves:true}}
 );
-// Presentation order is independent of the saved and network character IDs.
-export const DEFAULT_CHARACTER=12; // Kit
-export const cityCharacters=[DEFAULT_CHARACTER,13,8,9,10,11];
-export const portraitUrl=(slot:number)=>import.meta.env.BASE_URL+'portraits/'+slot+'.webp';

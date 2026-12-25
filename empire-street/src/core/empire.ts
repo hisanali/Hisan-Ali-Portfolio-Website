@@ -1,3 +1,4 @@
+import { setPrefs } from './prefs';
 import * as THREE from 'three';
 import { DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { type ContractDef, CONTRACTS } from '../config/contracts';
@@ -744,7 +745,7 @@ export abstract class Empire {
   }
 
   setSetting(key: 'music' | 'sfx' | 'haptics', on: boolean) {
-    this.save.settings[key] = on;
+    this.save.settings[key] = on; setPrefs({ [key]: on });
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
     this.audio.hapticsOn = this.save.settings.haptics;

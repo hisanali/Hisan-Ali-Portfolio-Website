@@ -28,7 +28,7 @@ const device = async (permissions = []) => {
   return page;
 };
 const boot = async (page) => {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   await page.click('.boot-play');
   await page.waitForTimeout(400);
@@ -51,7 +51,7 @@ const near = (got, want) => got >= want && got - want <= Math.max(500, want * 0.
 
 // ---- 1. the first device makes a code ---------------------------------------
 const a = await device(['clipboard-read', 'clipboard-write']);
-await a.goto(url);
+await a.goto(new URL('?world=street', url).href);
 await a.waitForFunction(() => window.__es);
 if (process.env.ES_LOAD) {
   await a.evaluate((text) => { window.__es.persist = () => {}; localStorage.setItem('empire-street-save', text); }, readFileSync(process.env.ES_LOAD, 'utf8'));

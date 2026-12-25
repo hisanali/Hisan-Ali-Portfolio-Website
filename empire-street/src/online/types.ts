@@ -29,6 +29,8 @@ export interface ValleyState {
   rest?: string; place?: string;
   /** The friend whose car they are in. */
   driver?: number;
+  /** Food and shopping in their hands, where nobody keeps count of stock. */
+  carry?: [string, ItemKind][];
 }
 /** What the game itself needs to know about an online room. */
 export interface Room {
@@ -46,6 +48,8 @@ export interface Member {
   kite?: import('../config/kites').BorrowedKite;
   rest?: string;
   number: number;
+  /** A stand-in for who somebody is, to remember whom the player has muted. */
+  tag?: string;
   profile: Profile;
   character?:number;
   state: PlayerState | null;
@@ -60,7 +64,13 @@ export interface Member {
 }
 export interface Welcome {
   /** The city the room was opened in. Maple Street's rooms say nothing. */
-  map?: 'valley';
+  map?: 'valley' | 'meet';
+  /** A public city, which anybody may walk into. */
+  open?: boolean;
+  /** How many it holds. */
+  size?: number;
+  /** The server's clock, in milliseconds. */
+  now?: number;
   groupFlights?:boolean;
   boating?: { state: BoatState; now: number };
   airportTerrace?: boolean;

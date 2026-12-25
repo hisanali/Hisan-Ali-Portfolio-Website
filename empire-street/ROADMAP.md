@@ -455,6 +455,12 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 12 (built): the geographic map, an optional small map, directions, separate driving controls, phone layouts, and steady overhead and rear cameras.
 - Phase 13 (built): rooms for up to six friends in the new city, with lifts, shared shops and home, room codes that lead to the right city, and a safe place to stand for every old position. Measurements on real phones and the open notes on 10 to 12 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
+## A new way in (built, version 0.45)
+
+- A new start screen, logo, lettering, buttons, menu and settings, laid out for a phone held sideways first.
+- Explore together: a shared city with no business, 20 people to a city, and private cities with a code.
+- Talking: phrases and emoji for everyone, typing in rooms with a code, with mute, report and a filter.
+
 ## Platform and polish backlog
 
 - Capacitor wrapper for iOS and Android, native haptics and status-bar handling

@@ -1,7 +1,7 @@
 # Empire Street world rebuild: checklist
 
 Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
-All 13 phases are published. The original world stays the default.
+All 13 phases are published. A start screen now offers each world.
 
 **Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
 **Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
@@ -29,6 +29,19 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 **Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
+
+## Version 0.45: a new way in
+
+- **Start screen:** `src/ui/title.ts`, `src/ui/theme.css`, `public/title/`. A bare address now opens it; Maple Street has moved to `?world=street`, with its save untouched.
+- **Explore together:** `src/online/meet.ts`, `src/valley/city-room.ts`, `cloudflare/empire-city.mjs`. The room server only gained messages; rooms made before it work as they did.
+- **Talking:** `src/config/chat.ts` (phrases and the filter, shared by page and server), `src/valley/chat-box.ts`.
+- **Screen:** `src/valley/hud.ts`, `src/valley/valley.css`. Tests: `npm run test:city`, `npm run test:cityprotocol`. Pictures: `docs/world-rebuild/start/`.
+- **Mute and report** are in every room of the new city: on a person's card in Explore together, and in the player list of a business room.
+- **Tested:** every part of `test:valley` (traffic apart, below), `test:valleyrooms`, `test:city`, both protocol suites, `test:online`, and the older Maple Street scripts in Chromium.
+  Nine of those older scripts, and one line of `hometest`, stop at the same step on 0.44. Eight of the nine wait only seconds for a moving map or a car, and this machine draws in software;
+  the ninth, `shopstairstest`, says the way to the factory stairs on Maple Street is blocked, which was so before this release.
+- **Known limits:** not yet played on real phones; passers-by and traffic are each player's own; twenty people were tested as connections, not as twenty phones.
+  Traffic can still queue for up to a minute, or two vehicles touch by under 0.6 m, in some twelve-minute runs. With the same random numbers 0.44 does exactly the same, so this release did not cause it.
 
 ## Phase 1
 

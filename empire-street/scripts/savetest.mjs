@@ -65,7 +65,7 @@ const device = async (cloud = null, { seed = null, blocked = false } = {}) => {
   return page;
 };
 const boot = async (page) => {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled, null, { timeout: 30_000 });
   await page.click('.boot-play');
   await page.waitForTimeout(400);
@@ -97,7 +97,7 @@ const same = (got, want) => got.level === want.level && got.unlocked === want.un
 
 // ---- 1. this device only: leave and come back --------------------------------
 const a = await device();
-await a.goto(url);
+await a.goto(new URL('?world=street', url).href);
 await ready(a);
 const untouched = await a.evaluate(() => JSON.parse(JSON.stringify(window.__es.save)));
 await boot(a);
@@ -170,7 +170,7 @@ await c.context().close();
 
 // a second device signed in to the same account
 const d = await device(40);
-await d.goto(url);
+await d.goto(new URL('?world=street', url).href);
 await ready(d);
 const hint = await d.textContent('.boot-hint');
 const other = await state(d);
@@ -231,7 +231,7 @@ check('choosing the account game loads it and keeps the device game as the previ
 await h.context().close();
 
 const i = await device(7000, { seed: untouched }); // an untouched game on the device
-await i.goto(url);
+await i.goto(new URL('?world=street', url).href);
 await ready(i);
 await i.waitForFunction((id) => window.__es?.save.id === id, owned.id, { timeout: 30_000 });
 await ready(i);

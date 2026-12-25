@@ -1,20 +1,24 @@
 import './styles.css';
 import './online/style.css';
+import './ui/theme.css';
 import { fitInstalledViewport } from './ui/viewport';
-import {OUTFITS, type Outfit} from './online/avatar';
-import {enterOnline} from './online/lobby';
-import {OnlineRoom} from './online/room';
-import { BUILD, VERSION } from './config/version';
-import { CloudSave } from './core/cloud';
+import {OUTFITS, type Outfit} from './online/looks';
 import {highlands} from './config/ridge';
-import { Game } from './core/game';
-import { freshSave, loadStored, migrate, writeSave } from './core/state';
-import { Hud } from './ui/hud';
+import { goWide, hintTurn, watchNotice } from './ui/device';
+import { showLoading, showTitle } from './ui/title';
+import { soundPrefs } from './core/prefs';
 
 const boot = document.getElementById('boot')!;
-const play = boot.querySelector<HTMLButtonElement>('.boot-play')!;
-const hint = boot.querySelector<HTMLElement>('.boot-hint')!;
-boot.querySelector<HTMLElement>('.boot-version')!.textContent = `Version ${VERSION} · build ${BUILD}`;
+/** The line that says what is happening, and on Maple Street the button that starts the game. */
+const line = () => boot.querySelector<HTMLElement>('.boot-play')!;
+const hint = () => boot.querySelector<HTMLElement>('.boot-hint')!;
+const host = (id: string) => document.getElementById(id)!;
+const trouble = (html: string) => hint().insertAdjacentHTML('afterend', `<p class="boot-error">${html}</p>`);
+/** Everything the original game is made of; the start screen shows without waiting for it. */
+const classic = async () => {
+  const [{ CloudSave }, { Game }, state, { Hud }] = await Promise.all([import('./core/cloud'), import('./core/game'), import('./core/state'), import('./ui/hud')]);
+  return { CloudSave, Game, Hud, ...state };
+};
 
 /** How long to wait for the player's account before starting with what this device has. */
 const WAIT_WITH_SAVE = 5_000;
@@ -25,41 +29,53 @@ const WAIT_AFTER_SWITCH = 60_000;
 /** Set on the window by Game.switchTo, so it survives the restart even where storage does not. */
 const SWITCHED = 'empire-street-switch';
 
-async function main() {
+/** A way in chosen on the start screen. The page stays, so the tap still counts for sound and full screen. */
+function enter(search: string) {
+  history.pushState(null, '', location.pathname + search);
+  goWide();
+  void main(true);
+}
+
+async function main(tapped = false) {
   const params = new URLSearchParams(window.location.search);
   if (params.get('world') === 'valley') {
-    // The new city. It keeps a save of its own and leaves the game's alone. Players may choose where to
+    // The city. It keeps a save of its own and leaves Maple Street's alone. Players may choose where to
     // start and the light; the flags that hand out money and shops are for development.
-    let loaded!: typeof import('./valley/room');
     const flags = import.meta.env.DEV ? params : new URLSearchParams([...params].filter(([k]) => ['at', 'view', 'day', 'sunset', 'night', 'weather', 'quiet'].includes(k)));
-    if (params.has('online') || params.has('room')) {
-      const code = import('./valley/room');
-      await enterOnline(boot, entry => {
-        const valley = loaded.openRoom(entry, document.getElementById('game')!, document.getElementById('ui')!, flags, document.getElementById('float-layer')!);
-        (window as any).__valley = valley;
-        boot.remove();
-        valley.start();
-      }, 'valley', code.then(m => { loaded = m; }));
+    const began = (valley: { start(): void }) => { (window as any).__valley = valley; valley.start(); boot.remove(); hintTurn(host('ui')); };
+    if (params.has('meet')) {
+      showLoading(boot, 'Walking into the city…');
+      try {
+        const [{ openCity }, { openCityRoom }] = await Promise.all([import('./online/meet'), import('./valley/city-room')]);
+        await openCity(boot, async entry => began(openCityRoom(entry, host('game'), host('ui'), flags, host('float-layer'))));
+      } catch (err) { console.error(err); trouble('The shared city could not start here. <a href="./">Back to the start</a>'); }
       return;
     }
-    play.textContent = 'Building the valley…';
-    boot.querySelectorAll('.boot-online').forEach(a => a.remove());
+    if (params.has('online') || params.has('room')) {
+      let loaded!: typeof import('./valley/room');
+      const code = import('./valley/room');
+      const { enterOnline } = await import('./online/lobby');
+      await enterOnline(boot, async entry => {
+        if (entry.welcome.map === 'meet') return began((await import('./valley/city-room')).openCityRoom(entry, host('game'), host('ui'), flags, host('float-layer')));
+        began(loaded.openRoom(entry, host('game'), host('ui'), flags, host('float-layer')));
+      }, 'valley', code.then(async m => { loaded = m; await import('./valley/city-room'); }));
+      return;
+    }
+    showLoading(boot, 'Building the city…');
     // Let the words appear before the long build.
     await new Promise(done => setTimeout(done, 60));
     try {
       const { Valley } = await import('./valley/valley');
-      const valley = new Valley(document.getElementById('game')!, document.getElementById('ui')!, flags, document.getElementById('float-layer')!);
-      (window as any).__valley = valley;
-      valley.start();
-      boot.remove();
+      began(new Valley(host('game'), host('ui'), flags, host('float-layer')));
     } catch (err) {
       console.error(err);
-      play.textContent = 'Unavailable';
-      hint.insertAdjacentHTML('afterend', '<p class="boot-error">The new city could not start here. <a href="./">Back to Maple Street</a></p>');
+      line().textContent = 'Unavailable';
+      trouble('The city could not start here. <a href="./">Back to the start</a>');
     }
     return;
   }
   if (import.meta.env.DEV && (params.has('fleet') || params.has('cars') || params.has('floors') || params.has('wheel') || params.has('ridge') || params.has('friends'))) {
+    const { Game, Hud, freshSave } = await classic();
     // Isolated development walkthrough. Never load or write the player's save.
     const save = freshSave();
     save.pos.x = -149;
@@ -147,6 +163,7 @@ async function main() {
     return;
   }
   if (params.has('online') || params.has('room')) {
+    const [{ enterOnline }, { OnlineRoom }, { Game, Hud, freshSave, migrate }] = await Promise.all([import('./online/lobby'), import('./online/room'), classic()]);
     await enterOnline(boot, entry => {
       const room = new OnlineRoom(entry);
       const save = entry.welcome.world ? migrate(entry.welcome.world) : freshSave();
@@ -160,6 +177,14 @@ async function main() {
     });
     return;
   }
+  if (!params.has('world') && !params.has('bot')) {
+    showTitle(boot, enter);
+    return;
+  }
+  boot.className = 'title going';
+  boot.querySelector('.t-col')!.innerHTML = `<h1 class="boot-logo"><img src="${import.meta.env.BASE_URL}title/logo.svg" alt="Empire Street"></h1><button class="boot-play" disabled>Opening Maple Street…</button><a class="boot-online" href="?online">Maple Street with friends</a><p class="boot-hint"></p>`;
+  const play = line() as HTMLButtonElement;
+  const { CloudSave, Game, Hud, freshSave, loadStored, writeSave } = await classic();
   // The player's account may hold their game when this device does not (the browser or app
   // forgot its data, or they last played elsewhere), so it is asked before anything is built.
   const cloud = new CloudSave();
@@ -180,13 +205,14 @@ async function main() {
       writeSave(save, false);
     }
   }
-  let game: Game;
+  Object.assign(save.settings, soundPrefs());
+  let game: InstanceType<typeof Game>;
   try {
     game = new Game(document.getElementById('game')!, document.getElementById('float-layer')!, cloud, save);
   } catch (err) {
     console.error(err);
     play.textContent = 'Unavailable';
-    boot.querySelector('.boot-hint')!.insertAdjacentHTML('afterend', '<p class="boot-error">This device could not start 3D graphics (WebGL). Try another browser.</p>');
+    trouble('This device could not start 3D graphics (WebGL). Try another browser.');
     return;
   }
   new Hud(game, document.getElementById('ui')!);
@@ -194,7 +220,7 @@ async function main() {
   // An answer that comes after play has begun is still acted on: an untouched game gives way
   // to the account's one, and two real games are put to the player.
   if (late) cloud.whenAnswered(() => game.syncWithAccount());
-  if (fromAccount) hint.textContent = 'Welcome back. Your saved game was loaded from your account.';
+  if (fromAccount) hint().textContent = 'Welcome back. Your saved game was loaded from your account.';
 
   const begin = () => {
     game.audio.unlock();
@@ -205,6 +231,8 @@ async function main() {
   play.disabled = false;
   play.textContent = game.save.stats.playTime > 5 ? 'Continue' : 'Play';
   play.addEventListener('click', begin, { once: true });
+  // Chosen on the start screen: that was the tap. A choice between two saved games still waits for an answer.
+  if (tapped && !params.has('bot')) { play.removeEventListener('click', begin); begin(); }
 
   if (params.has('bot')) {
     const { installBot } = await import('./debug/bot');
@@ -212,15 +240,18 @@ async function main() {
     game.timeScale = Number(params.get('speed') ?? 1) || 1;
     begin();
   }
-
-  // Installable/offline support. Skipped for the single-file build (no manifest) and wherever
-  // the host frame forbids service workers.
-  try {
-    if (document.querySelector('link[rel="manifest"]') && window.location.protocol === 'https:' && !params.has('bot') && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => { /* offline play is optional */ });
-    }
-  } catch { /* offline play is optional */ }
 }
 
 fitInstalledViewport();
+watchNotice();
+// Installable/offline support. Skipped for the single-file build (no manifest) and wherever
+// the host frame forbids service workers.
+try {
+  if (document.querySelector('link[rel="manifest"]') && window.location.protocol === 'https:' && !location.search.includes('bot') && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => { /* offline play is optional */ });
+  }
+} catch { /* offline play is optional */ }
+// Going back leaves the game for the start screen, which is easiest done afresh.
+addEventListener('popstate', () => location.reload());
 void main();
+
