@@ -41,4 +41,4 @@ git add blog blog-cards app/insights-catalog.ts desk/find.json desk/locale/ar si
 git checkout -- .
 ```
 
-Open a pull request, wait for its build check, and squash merge it. Watch the **Cloudflare production** action for the merge commit, then open the article and https://hisanali.com/blog/ to confirm that it is live. If a check fails, fix it or leave the pull request open and report it. Never publish a post that failed its checks.
+Open a pull request, wait for its build check, and squash merge it. Watch the **Cloudflare production** action for the merge commit. Its last step opens the newest article, its cover, the blog page and the sitemap on hisanali.com, and logs "Newest article is live". Read that line before saying the post is live. Other ways of opening the site from a cloud session can show an old copy. If a check fails, fix it or leave the pull request open and report it. Never publish a post that failed its checks.
