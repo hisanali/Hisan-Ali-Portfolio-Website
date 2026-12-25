@@ -1,5 +1,6 @@
 // Who is about in the Drowned Quarter after dark, and what they have to do there: a lamplighter on a round, a candle seller, two at cards, an eel fisher,
 // and somebody at a window. And the few things that happen when nobody seems to be doing them.
+import { Letter } from './letter.js';
 import * as THREE from '../vendor/three.module.js';
 import { patch, WATER_Y, waveAt } from './gfx.js';
 import { hand, tool, ease } from './hands.js';
@@ -63,7 +64,7 @@ const LOOK = {
 };
 
 export class Night {
-  constructor(scene, city, crowd, sound) {
+  constructor(scene, city, crowd, sound, hero) {
     this.scene = scene; this.crowd = crowd; this.H = crowd.habits; this.sound = sound; this.D = city.drowned; this.F = this.D.flames; this.r = rng(4417); this.t = 0; this.cam = new V(); this.fr = new THREE.Frustum(); this.sph = new THREE.Sphere(new V(), 0.5);
     const add = (o, x, z, yaw, y) => { const p = crowd.add({ act: 'listen', ...o }, x, z, yaw); p.fixed = true; p.solid = true; if (y !== undefined) { p.pos.y = y; p.mesh.position.y = y; } return p; };
     const T = this.D.table; this.game = new Game(T); this.a = add({ ...LOOK.cardA, act: 'sit' }, T.a.x, T.a.z, 0, T.a.y); this.b = add({ ...LOOK.cardB, act: 'sit' }, T.b.x, T.b.z, PI, T.b.y); for (const k of this.game.cards) { scene.add(k.o); k.o.visible = false; }
@@ -75,6 +76,7 @@ export class Night {
     this.lighter = add(LOOK.lighter, -67.5, -108.2, PI); this.H.give(this.lighter, S => this.lamps(S));
     { const s = this.D.seat; this.ghost = add(LOOK.watcher, s.x, s.z, PI / 2, s.y); this.ghost.solid = false; this.gone = 0; this.seen = 0; }
     this.leaf = city.statics.filter(m => m.userData.tag === 'drleaf'); this.door = { k: 0, want: 0, t: 20 }; this.swing(0); this.stray = { t: 0, out: false }; this.steps = { t: 25, n: 0, d: 0, last: new V() }; this.you = new V();
+    this.letter = new Letter(city, sound, hero, crowd);
   }
   /** Is it in the picture? */
   shown(p, r = 0.6) { this.sph.center.copy(p); this.sph.radius = r; return this.fr.intersectsSphere(this.sph); }
@@ -197,14 +199,15 @@ export class Night {
 
   // ---- what nobody is seen to do
   swing(k) { for (const m of this.leaf) { M.makeRotationY(1.25 * k); m.matrix.copy(this.D.leaf).multiply(M); m.matrixWorld.copy(m.matrix); m.matrixWorldNeedsUpdate = false; } }
-  update(dt, pl, camera, moving, on) {
+  update(dt, pl, camera, moving, on, player) {
     const vis = this.a.mesh.visible && this.a.d < 26; for (const k of this.game.cards) k.o.visible = vis; for (const o of this.third) o.visible = vis; if (vis) this.game.update(dt);
     for (const S of this.H.l) if (S.p === this.seller) { /* flames only where there is something to burn */ } if (!on || !dt) return;
     this.t += dt; this.fr.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); this.cam.setFromMatrixPosition(camera.matrixWorld); const g = this.ghost;
+    this.letter.update(dt, player, camera, (p, r) => this.shown(p, r), on);
     // the one at the window: there while she is looked at from below, and then not
     { const at = a.copy(g.pos); at.y += 1.2; const s = this.shown(at, 0.35), d = Math.hypot(pl.x - g.pos.x, pl.z - g.pos.z); if (!g.off) { if (s && d < 20) this.seen += dt; g.yaw = PI / 2 + clamp(Math.atan2(pl.x - g.pos.x, pl.z - g.pos.z) - PI / 2, -0.5, 0.5) * 0.7; g.mesh.rotation.y = g.yaw; if (!s && this.seen > 1.2) { g.off = true; g.mesh.visible = false; this.gone = 100; this.seen = 0; } } else if ((this.gone -= dt) < 0 && !s && d > 12) g.off = false; }
     // the lamp in the lane goes out once one's back is to it
-    { const l = this.D.stray, s = this.stray; b.set(l.x, l.y, l.z); const v = this.shown(b, 0.4); if (!s.out) { if (pl.x < l.x - 2.6 && pl.x > l.x - 9 && pl.z < -131 && !v) { s.out = true; s.t = 0; this.F.set(l, 0); this.sound?.play('drip', 0.3, { pos: [l.x, l.z], rate: 0.6 }); } } else if ((s.t += dt) > 45 && !v && Math.hypot(pl.x - l.x, pl.z - l.z) > 9) { s.out = false; this.F.set(l, 1); } }
+    { const l = this.D.stray, s = this.stray; b.set(l.x, l.y, l.z); const v = this.shown(b, 0.4); if (!s.out) { if (pl.x < l.x - 2.6 && pl.x > l.x - 9 && pl.x > -96 && pl.z < -131 && !v) { s.out = true; s.t = 0; this.F.set(l, 0); this.sound?.play('drip', 0.3, { pos: [l.x, l.z], rate: 0.6 }); } } else if ((s.t += dt) > 45 && !v && Math.hypot(pl.x - l.x, pl.z - l.z) > 9) { s.out = false; this.F.set(l, 1); } }
     // a door that was shut
     { const D = this.door, m = this.D.leaf.elements; b.set(m[12] - 0.4, 1.1, m[14]); const v = this.shown(b, 0.9), d = Math.hypot(pl.x - b.x, pl.z - b.z); if (D.want === 0 && !v && d > 3 && d < 14 && pl.x < b.x - 1 && (D.t -= dt) < 0) { D.want = 1; this.sound?.play('creak', 0.5, { pos: [b.x, b.z], rate: 0.55 }); } else if (D.want === 1 && !v && d > 22) { D.want = 0; D.t = 20; } if (D.k !== D.want) { D.k = D.want > D.k ? Math.min(1, D.k + dt * 0.7) : 0; this.swing(ease(D.k)); } }
     // steps behind, that stop a little after one's own

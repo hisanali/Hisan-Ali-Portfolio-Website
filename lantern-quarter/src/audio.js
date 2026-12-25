@@ -1,8 +1,10 @@
 import { store } from './store.js';
-// Every sound is a recording (src/samples.js, credits in README.md), placed where it happens. Nothing plays before a user gesture.
+import { EERIE } from './eerie.js';
+// Every sound but the few in eerie.js is a recording (src/samples.js, credits in README.md), placed where it happens. Nothing plays before a user gesture.
 const R = Math.random, near = (x, z, a, b, r) => Math.max(0, 1 - Math.hypot(x - a, z - b) / r), pick = l => l[R() * l.length | 0];
 const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
 const STALLS = ['knock', 'slide', 'coin', 'coins', 'page', 'cup', 'knock'], ORGAN = [0, 4, 7, 9, 7, 4, 2, 5, 9, 11, 9, 5, 4, 7, 12, 11, 7, 4, 2, 5, 7, 4, 2, null, 0, 4, 7, 12, 9, 7, 5, 9, 5, 4, 2, null, 0, null, null];
+const ROOST = [-115.75, -139.25]; // up among the bell frame
 export class Sound {
   constructor() { this.on = store.get('lq.sound') !== '0'; this.buf = {}; this.last = {}; this.at = [0, 0]; this.right = [1, 0]; this.k = 0; this.wait = 2; this.quay = 4; this.hum = 0; }
   start() {
@@ -29,8 +31,8 @@ export class Sound {
   pan(x, z) { const dx = x - this.at[0], dz = z - this.at[1], d = Math.hypot(dx, dz); return d < 0.3 ? 0 : (dx * this.right[0] + dz * this.right[1]) / d * Math.min(1, d / 3); }
   /** Play one recording. o: rate, at (seconds from now), pos [x, z], bus, wet, dur */
   play(n, vol, o = {}) {
-    const ac = this.ac, b = this.buf[n]; if (!ac || !b || !this.on || ac.state !== 'running') return; let g0 = vol, pan = 0; if (o.pos) { const d = Math.hypot(o.pos[0] - this.at[0], o.pos[1] - this.at[1]); g0 *= 1 / (1 + (d / 2.2) ** 1.6); pan = this.pan(o.pos[0], o.pos[1]) * 0.8; } if (g0 < 0.002) return;
-    const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.setValueAtTime(g0, t); if (o.dur) g.gain.setTargetAtTime(0, t + o.dur * 0.4, o.dur * 0.25); let e = s.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; e = e.connect(p); } e.connect(o.bus || this.out); const w = (o.wet ?? 1); if (w) { const q = ac.createGain(); q.gain.value = w; e.connect(q); q.connect(this.lane.i); q.connect(this.box.i); } s.start(t); if (o.dur) s.stop(t + o.dur * 2);
+    const ac = this.ac, b = this.buf[n]; if (!ac || !b || !this.on || ac.state !== 'running') return; let g0 = vol, pan = 0; if (o.pos) { const d = Math.hypot(o.pos[0] - this.at[0], o.pos[1] - this.at[1]); g0 *= 1 / (1 + (d / 2.2) ** 1.6); pan = this.pan(o.pos[0], o.pos[1]) * 0.8; } if (g0 < 0.002) return; if (o.sweep) pan = 1e-6;
+    const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.setValueAtTime(g0, t); if (o.dur) g.gain.setTargetAtTime(0, t + o.dur * 0.4, o.dur * 0.25); let e = s.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); if (o.sweep) { p.pan.setValueAtTime(o.sweep[0], t); p.pan.linearRampToValueAtTime(o.sweep[1], t + b.duration / s.playbackRate.value); } else p.pan.value = pan; e = e.connect(p); } e.connect(o.bus || this.out); const w = (o.wet ?? 1); if (w) { const q = ac.createGain(); q.gain.value = w; e.connect(q); q.connect(this.lane.i); q.connect(this.box.i); } s.start(t); if (o.dur) s.stop(t + o.dur * 2);
   }
   /** One of several takes, never the same one twice running. */
   take(n, of, vol, o) { let i; do i = R() * of | 0; while (i === this.last[n]); this.last[n] = i; this.play(n + i, vol, o); }
@@ -44,8 +46,23 @@ export class Sound {
   }
   /** The drowned streets by night: water falling somewhere, old boards, a knock a long way off. Never two at once, and long spells of nothing. */
   low(dt, S) {
+    this.eek(dt, S);
     if ((this.quay -= dt) < 0) { this.quay = 3.5 + R() * 8; const k = R(); if (k < 0.55) { const n = 1 + (R() * 3 | 0), pos = this.around(3, 9), rate = 0.75 + R() * 0.3; for (let i = 0; i < n; i++) this.play('drip', 0.42 - i * 0.05, { ...S, pos, at: i * (0.8 + R() * 0.25), rate, wet: 2.2 }); } else if (k < 0.80) this.play('creak', 0.26, { ...S, pos: this.around(5, 13), rate: 0.40 + R() * 0.12, wet: 1.8 }); else if (k < 0.93) this.play('splash', 0.22, { ...S, pos: this.around(8, 16), rate: 0.8 + R() * 0.2, wet: 1.8 }); else { const pos = this.around(13, 20); for (let i = 0; i < 3; i++) this.play('knock', 0.42, { ...S, pos, at: i * 0.62, rate: 0.62, wet: 2.6 }); } }
   }
+  /** The sounds of eerie.js are worked out one at a time, in the first quiet moments ashore. */
+  made(id) { const ac = this.ac; if (!ac) return false; if (!this.buf[id]) { const [, k, n] = /^([a-z]+)(\d?)$/.exec(id), d = EERIE[k](ac.sampleRate, +n); (this.buf[id] = ac.createBuffer(1, d.length, ac.sampleRate)).copyToChannel(d, 0); } return true; }
+  eerie(id, vol, o) { if (this.made(id)) this.play(id, vol, o); }
+  /** Small things in the dark: bats, most of all near the bell; claws behind a board; wind in the louvres; an owl over the water. Quiet, seldom, and never on top of one another. */
+  eek(dt, S) {
+    if (this.todo === undefined) this.todo = ['toll', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); }
+    if ((this.dread = (this.dread ?? 9) - dt) > 0) return; const [x, z] = this.at, roost = Math.hypot(x - ROOST[0], z - ROOST[1]), k = R(), bats = roost < 26 ? 0.62 : 0.38; this.dread = (roost < 26 ? 8 : 12) + R() * 14; this.quay = Math.max(this.quay, 3.5);
+    if (k < bats) { if (roost < 26 && R() < 0.6) this.eerie('bat' + (R() * 3 | 0), 2.0, { ...S, pos: this.toward(ROOST, 5), rate: 0.92 + R() * 0.14, wet: 1.5 }); else this.flit(S, 0); }
+    else if (k < bats + 0.14) this.eerie('claw' + (R() * 2 | 0), 0.7, { ...S, pos: this.around(3, 6), rate: 0.85 + R() * 0.3, wet: 1.2 }); else if (k < bats + 0.28) this.eerie('moan', 0.15, { ...S, rate: 0.88 + R() * 0.2, wet: 1.6 }); else this.eerie('owl', 0.085, { ...S, sweep: [R() - 0.5, R() - 0.5], rate: 0.95 + R() * 0.08, wet: 2.6 });
+  }
+  /** One bat across the lane over your head, one ear to the other, and a word or two from it. */
+  flit(S, at) { const s = R() < 0.5 ? 1 : -1, r = 0.94 + R() * 0.16; this.eerie('wing' + (R() * 2 | 0), 0.30, { ...S, at, sweep: [-0.8 * s, 0.8 * s], rate: r, wet: 0.7 }); if (R() < 0.75) this.eerie('bat' + (R() * 3 | 0), 0.13, { ...S, at: at + 0.25 + R() * 0.3, sweep: [-0.3 * s, 0.8 * s], rate: 0.95 + R() * 0.15, wet: 1.4 }); }
+  toward(p, d) { const x = p[0] - this.at[0], z = p[1] - this.at[1], l = Math.hypot(x, z); return l < d ? p : [this.at[0] + x / l * d, this.at[1] + z / l * d]; }
+  startle(d) { if (d > 24) return; this.dread = 14; const S = { bus: this.street }; this.eerie('bat' + (R() * 3 | 0), 2.2, { ...S, at: 0.35, pos: this.toward(ROOST, 5), wet: 1.5 }); for (let i = 0; i < 3; i++) this.flit(S, 0.6 + i * 0.55 + R() * 0.3); }
   /** Indoors the street is heard through a wall, or through the doorway when it stands open. k: how far in, open: the door. */
   room(dt, k, open, id) {
     this.k = k; if (!this.bed) return; const t = this.ac.currentTime, shut = k * (1 - open * 0.8); this.wall.frequency.setTargetAtTime(18000 * Math.pow(0.022, shut), t, 0.12); this.street.gain.setTargetAtTime(1 - 0.62 * shut, t, 0.15); this.lane.g.gain.setTargetAtTime(0.22 * (1 - k), t, 0.2); this.box.g.gain.setTargetAtTime(0.32 * k, t, 0.2); this.bed.fire.g.setTargetAtTime(HEARTH.has(id) ? k * 1.5 : 0, t, 0.5);
@@ -67,5 +84,10 @@ export class Sound {
   drop() { this.play('drip', 0.5); this.play('splash', 0.25, { at: 0.05 }); }
   knock() { this.play('knock', 0.8, { rate: 0.6 }); }
   chime() { this.note(587, 1.4, 0.32); setTimeout(() => this.note(880, 2.0, 0.26), 130); }
+  /** The chapel bell, struck as hard as the clapper meets it. The first stroke sends the bats out. */
+  toll(v, d, out) {
+    if (!this.made('toll')) return;
+    this.play('toll', (out ? 0.75 : 1) * (0.35 + 0.65 * v) / (1 + (d / 17) ** 1.5), { rate: 1, wet: out ? 1.2 : 1.8 });
+  }
   bell() { for (let k = 0; k < 3; k++) { this.play('bowl', 0.75, { at: k * 2.3, rate: 0.53, wet: 2 }); this.play('bowl', 0.2, { at: k * 2.3, rate: 1.27, wet: 2 }); } }
 }

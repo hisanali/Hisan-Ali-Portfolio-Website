@@ -39,7 +39,7 @@ export function makeSmoke(scene, src) {
 
 /** A soft pool of lantern light where the errand leads. */
 export function makeMarker(scene) {
-  const g = new THREE.Group(), mk = (geo, f) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: U.uTime }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: f })); g.add(m); return m; };
-  const r = mk(new THREE.CircleGeometry(1.25, 40), 'varying vec2 vUv; uniform float uTime; void main(){ float r=min(1.0,length(vUv-0.5)*2.0), a=pow(1.0-r*r,2.0); gl_FragColor=vec4(vec3(1.0,0.58,0.22)*a*(0.15+0.03*sin(uTime*1.7)),1.0); }'); r.rotation.x = -Math.PI / 2; r.position.y = 0.04;
+  const g = new THREE.Group(), mk = (geo, f) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: U.uTime, uNight: U.uNight }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: f })); g.add(m); return m; };
+  const r = mk(new THREE.CircleGeometry(1.25, 40), 'varying vec2 vUv; uniform float uTime,uNight; void main(){ float r=min(1.0,length(vUv-0.5)*2.0), a=pow(1.0-r*r,2.0); gl_FragColor=vec4(vec3(1.0,0.58,0.22)*a*(1.0-0.80*uNight)*(0.15+0.03*sin(uTime*1.7)),1.0); }'); r.rotation.x = -Math.PI / 2; r.position.y = 0.04;
   g.renderOrder = 7; scene.add(g); return g;
 }

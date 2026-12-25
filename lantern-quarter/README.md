@@ -51,7 +51,7 @@ Forty-one shops are open, in every street of the quarter; each has a yellow door
 
 ## How it is made
 
-The city, its shops and goods, textures and lettering are generated at load. The sounds are recordings and the people skinned models, credited below.
+The city, its shops and goods, textures and lettering are generated at load. The sounds are recordings, except the chapel bell and the small night sounds (bats, wind, claws, owl), which are worked out in `src/eerie.js`; the people are skinned models, credited below.
 
 | File | Does |
 |---|---|

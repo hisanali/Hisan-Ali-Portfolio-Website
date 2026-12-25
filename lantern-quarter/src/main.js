@@ -85,16 +85,17 @@ const MISSION = [
 const g = { mode: 'load', step: 0, time: 0, line: 0, talk: null, fin: 0, near: null };
 let past, noteT = 0;
 function note(a, b = '') { $('note').hidden = false; $('note-a').textContent = a; $('note-b').textContent = b; $('note').classList.remove('new'); void $('note').offsetWidth; $('note').classList.add('new'); noteT = b ? 5 : 2.6; }
-const goal = () => MISSION[g.step], npc = () => PEOPLE[goal()?.who];
+const errand = () => sunken.on && dark?.letter.goal ? dark.letter : null; // by night it is the letter
+const goal = () => errand()?.goal ?? MISSION[g.step], npc = () => { const e = errand(); return e ? { at: e.target } : PEOPLE[goal()?.who]; };
 
 function setObjective(pulse) {
   const m = goal(); $('obj').hidden = !m; if (!m) { marker.visible = false; return; }
-  $('obj-n').textContent = `${g.step + 1} of ${MISSION.length}`; $('obj-t').textContent = m.text; $('obj-h').textContent = m.hint;
+  $('obj-n').textContent = errand() ? 'By night' : `${g.step + 1} of ${MISSION.length}`; $('obj').classList.toggle('night', !!errand()); $('obj-t').textContent = m.text; $('obj-h').textContent = m.hint;
   const n = npc(); marker.position.set(n.at[0], heightAt(...n.at), n.at[1]); marker.visible = true;
   if (pulse) { $('obj').classList.remove('new'); void $('obj').offsetWidth; $('obj').classList.add('new'); }
 }
 function reset() {
-  doors.reset(); ferry.reset(); tight = 0; ask(false); told = false;
+  doors.reset(); ferry.reset(); dark.letter.reset(); g.last = false; tight = 0; ask(false); told = false;
   Object.assign(g, { step: 0, time: 0, line: 0, talk: null, fin: 0, near: null }); pl.pos.set(START.x, 0, START.z); pl.vel.set(0, 0, 0); pl.yaw = START.yaw; pl.y = 0; cam.yaw = Math.PI; cam.pitch = 0.13; cam.shot = null; cam.pivot.set(START.x, 1.5, START.z); cam.dist = cam.want = cam.zoom = 2.3;
   parcel.visible = false; hero.reach = 0; lit(0); $('talk').hidden = true; $('done').hidden = true; setObjective(true); input.reset(); $('b-run').setAttribute('aria-pressed', input.run);
 }
@@ -108,17 +109,19 @@ function pause(on = g.mode !== 'pause') {
 }
 function atlas() { const n = goal() && npc(), W = Math.min(innerWidth - 80, 380), H = innerHeight - (innerWidth > 760 ? 110 : 330), s = Math.max(1.9, Math.min(W / MAP_W, H / 105.5)); $('map').style.width = MAP_W * s + 'px'; drawMap($('map'), s, { dpr: Math.min(3, devicePixelRatio || 1), player: [pl.pos.x, pl.pos.z, pl.yaw], goal: n && n.at }); $('keeps').replaceChildren(...Object.entries(KEEPS).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); li.className = past.got.has(k) ? 'got' : ''; b.textContent = v.name; li.append(b, past.got.has(k) ? 'Found' : v.how); return li; })); }
 function talk() { const m = goal(), n = npc(); g.talk = m; g.line = 0; pl.vel.set(0, 0, 0); $('talk').hidden = false; $('talk-n').textContent = n.name; say(); sound.page(); }
-function say() { $('talk-t').textContent = g.talk.say[g.line]; $('talk-c').textContent = g.line < g.talk.say.length - 1 ? 'Next' : 'Take it'; if (g.talk === MISSION[3]) $('talk-c').textContent = 'Hand it over'; }
+function say() { $('talk-t').textContent = g.talk.say[g.line]; $('talk-c').textContent = g.line < g.talk.say.length - 1 ? 'Next' : g.talk.last || 'Take it'; if (g.talk === MISSION[3]) $('talk-c').textContent = 'Hand it over'; }
 function advance() {
   if (!g.talk) return false; if (++g.line < g.talk.say.length) { say(); sound.page(); return true; }
-  const m = g.talk; g.talk = null; $('talk').hidden = true; if (m.gain) parcel.visible = true; g.step++; sound.chime();
+  const m = g.talk; g.talk = null; $('talk').hidden = true; if (m.end) { m.end(); return true; } if (m.gain) parcel.visible = true; g.step++; sound.chime();
   if (g.step === MISSION.length) finale(); else setObjective(true); return true;
 }
 function finale() { g.fin = 0.001; parcel.visible = false; marker.visible = false; $('obj').hidden = true; g.mode = 'fin'; document.body.dataset.mode = 'fin'; input.enabled = false; input.reset(); document.exitPointerLock?.(); sound.bell(); }
-function results() {
-  g.mode = 'done'; document.body.dataset.mode = 'done'; const t = g.time, best = +store.get('lq.best') || Infinity, rec = t < best; if (rec) store.set('lq.best', t.toFixed(2));
+function results(night) {
+  const L = night !== undefined, key = L ? 'lq.best2' : 'lq.best'; g.last = L; if (L) { input.enabled = false; input.reset(); document.exitPointerLock?.(); marker.visible = false; $('obj').hidden = true; } $('done').querySelector('h2').textContent = L ? 'The letter is answered' : 'The great lamp is lit';
+  g.mode = 'done'; document.body.dataset.mode = 'done'; const t = L ? night : g.time, best = +store.get(key) || Infinity, rec = t < best; if (rec) store.set(key, t.toFixed(2));
   $('d-time').textContent = clock(t); $('d-best').textContent = clock(Math.min(t, best)); $('d-rank').textContent = t < 100 ? 'Lightning in a long coat' : t < 160 ? 'A steady, trusted hand' : 'Unhurried, and nothing broken';
-  $('d-note').textContent = rec && best < Infinity ? 'A new best for this errand.' : t < 100 ? 'Marrow will be telling this one for weeks.' : 'Under 1:40 earns the top courier’s mark.'; $('hud').hidden = true; $('done').hidden = false; $('d-again').focus();
+  if (L) $('d-rank').textContent = t < 150 ? 'Did not wait about' : t < 260 ? 'Steady hands in the dark' : 'Stopped to listen to the bell';
+  $('d-note').textContent = L ? 'Behind you, out over the water, a lamp is still burning.' : rec && best < Infinity ? 'A new best for this errand.' : t < 100 ? 'Marrow will be telling this one for weeks.' : 'Under 1:40 earns the top courier’s mark.'; $('hud').hidden = true; $('done').hidden = false; $('d-again').focus();
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -126,8 +129,8 @@ input.on.use = () => { if (g.mode !== 'play') return; if (g.pick) sail(g.pick.i)
 input.on.click = () => g.pick ? (sail(g.pick.i), true) : g.talk ? advance() : false;
 input.on.pause = () => { if (g.pick) ask(false); else if (g.mode === 'play') pause(true); else if (g.mode === 'pause') pause(false); };
 input.on.unlock = () => pause(true); input.on.zoom = d => { cam.zoom = clamp(cam.zoom + d * 0.3, 1.5, 5.2); };
-$('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
-$('d-stay').onclick = () => { play(); if (!input.touch) lock(); };
+$('start').onclick = begin; $('p-resume').onclick = () => pause(false); $('d-again').onclick = () => { if (g.last) { dark.letter.reset(); pl.pos.set(-66.5, 0, -96); pl.vel.set(0, 0, 0); pl.yaw = Math.PI; pl.y = heightAt(-66.5, -96); cam.yaw = Math.PI; cam.shot = null; setObjective(true); } else reset(); play(); if (!input.touch) lock(); }; $('p-restart').onclick = () => { sound.pause(false); reset(); play(); }; $('b-pause').onclick = () => pause(true); $('talk').onclick = () => advance(); $('r-load').onclick = () => location.reload();
+$('d-stay').onclick = () => { play(); setObjective(); if (!input.touch) lock(); };
 $('q').onchange = e => { choice = e.target.value; store.set('lq.quality', choice); if (choice !== 'auto') tier = choice; else if (PHONE) tier = 'low'; dyn = choice === 'auto' ? FRESH : 1; roof = 9; applyTier(); };
 $('sens').value = input.sens; $('sens').oninput = e => { input.sens = +e.target.value; store.set('lq.sens', input.sens); };
 $('snd').checked = sound.on; $('snd').onchange = e => sound.set(e.target.checked);
@@ -137,18 +140,18 @@ addEventListener('resize', () => { if (g.mode !== 'load') applyTier(); }); docum
 const tmp = new V3();
 function movePlayer(dt) {
   const m = g.talk || g.pick || g.mode !== 'play' ? { x: 0, y: 0, run: false } : input.move(), mag = Math.min(1, Math.hypot(m.x, m.y));
-  const on = ferry.ride(dt, pl, { ...m, mag }, cam), lead = on ? null : doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
+  const on = ferry.ride(dt, pl, { ...m, mag }, cam), lead = on ? null : dark.letter.drive(dt, pl) ?? doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
   const top = (m.run ? 5.0 : 2.35) * (1 - 0.32 * doors.k * (m.run ? 1.35 : 0.6)), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
   const wx = lead ? lead.vx : (-m.y * s - m.x * c) * top, wz = lead ? lead.vz : (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 || lead ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
   if (mag > 0.05 && !lead) { tmp.set(pl.vel.x, 0, pl.vel.z); doors.funnel(pl.pos, tmp); drift.set(tmp.x - pl.vel.x, 0, tmp.z - pl.vel.z); } else drift.set(0, 0, 0);
   const ox = pl.pos.x, oz = pl.pos.z, d = Math.hypot(pl.vel.x, pl.vel.z) * dt, n = Math.max(1, Math.ceil(d / 0.12)); // sub-step so nothing tunnels
-  if (!on) for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); resolve(pl.pos, 0.30, true); }
+  if (!on) for (let i = 0; i < n; i++) { pl.pos.x += (pl.vel.x + drift.x) * dt / n; pl.pos.z += (pl.vel.z + drift.z) * dt / n; crowd.push(pl.pos, 0.28, pl.vel, dt / n); doors.push(pl.pos, 0.26); if (sunken.on) dark.letter.push(pl.pos, 0.30); resolve(pl.pos, 0.30, true); }
   const v = on ? on.v : Math.hypot(pl.pos.x - ox, pl.pos.z - oz) / Math.max(dt, 1e-4); let tr = on ? on.tr : 0;
   const face = on ? null : lead ? lead.yaw : g.talk ? Math.atan2(npc().at[0] - pl.pos.x, npc().at[1] - pl.pos.z) : mag > 0.05 ? Math.atan2(pl.vel.x, pl.vel.z) : null; if (face !== null) { const w = wrap(face - pl.yaw); tr = w * (1 - Math.exp(-(g.talk ? 6 : 10) * dt)); pl.yaw += tr; }
   const h = on?.y ?? heightAt(pl.pos.x, pl.pos.z), oy = pl.pos.y; pl.pos.y = h; { const y = damp(pl.y, h, 16, dt), m = on ? 2.6 * dt : 1e9; pl.y += clamp(y - pl.y, -m, m); } /* over the boat's side in a step, not a drop */ pl.grade = damp(pl.grade, v > 0.4 ? clamp((h - oy) / Math.max(v * dt, 1e-4), -0.5, 0.5) : 0, 8, dt);
   hero.mesh.position.set(pl.pos.x, pl.y, pl.pos.z); hero.mesh.rotation.y = pl.yaw; hero.reach = damp(hero.reach, g.talk && g.line === g.talk.say.length - 1 ? 0.85 : 0, 6, dt); hero.look = damp(hero.look, mag > 0.05 ? 0 : wrap(cam.yaw - pl.yaw) * 0.35, 4, dt);
   hero.pose(dt, Math.min(v, 5.2), tr / Math.max(dt, 1e-4), pl.grade); if (hero.stepped && g.mode === 'play') sound.step(v > 3, !!on || onBoards(pl.pos.x, pl.pos.z));
-  G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = ((0.55 - 0.25 * doors.k) * (1 - night) + 5.0 * night) * (1 - 0.6 * doors.hand.k) * (1 + night * 0.035 * Math.sin(hero.t * 13) * Math.sin(hero.t * 7.1)); lampLight.distance = 4 + 10 * night; lampLight.decay = 1.5 - 0.75 * night; hero.gear.up = damp(hero.gear.up, night > 0.55 && g.mode === 'play' ? 1 : 0, 2.6, dt); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28 - 0.16 * hero.gear.up); return { v, mag, x: m.x };
+  G_HERO.foot.set(pl.pos.x, pl.y, pl.pos.z); G_HERO.lamp.copy(hero.gear.at); hero.gear.hang(hero, dt); lampLight.intensity = dark.letter.gutter * ((0.55 - 0.25 * doors.k) * (1 - night) + 5.0 * night) * (1 - 0.6 * doors.hand.k) * (1 - 0.35 * dark.letter.hand.k) * (1 + night * 0.035 * Math.sin(hero.t * 13) * Math.sin(hero.t * 7.1)); lampLight.distance = 4 + 10 * night; lampLight.decay = 1.5 - 0.75 * night; hero.gear.up = damp(hero.gear.up, night > 0.55 && g.mode === 'play' ? 1 : 0, 2.6, dt); lampLight.position.copy(hero.gear.at).addScaledVector(tmp.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)), 0.28 - 0.16 * hero.gear.up); return { v, mag, x: m.x };
 }
 // the boom also feels a little to either side, so an edge about to swing across the view draws the camera in beforehand instead of all at once
 let aside = 1; // but not while going in at a door, where the frame is meant to pass close by
@@ -174,12 +177,12 @@ function moveCamera(dt, mv) {
 // ---------------------------------------------------------------- HUD marker
 const proj = new V3();
 function hud() {
-  const n = goal() && g.mode === 'play' && !g.talk ? npc() : null, W = $('way'); $('place').textContent = placeName(pl.pos.x, pl.pos.z); $('time').textContent = clock(g.time);
+  const n = goal() && g.mode === 'play' && !g.talk ? npc() : null, W = $('way'); $('place').textContent = placeName(pl.pos.x, pl.pos.z); $('time').textContent = clock(errand()?.time ?? g.time); if (g.ern !== !!errand()) { g.ern = !!errand(); setObjective(true); }
   if (!n) { W.hidden = true; } else {
     const y = heightAt(...n.at), d = Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z); proj.set(n.at[0], y + 2.35, n.at[1]).applyMatrix4(camera.matrixWorldInverse); const behind = proj.z > -0.1; proj.applyMatrix4(camera.projectionMatrix);
     let x = proj.x, yy = proj.y; if (behind) { x = x > 0 ? -1 : 1; yy = -0.2; } const mx = 1 - 70 / innerWidth, my = 1 - 150 / innerHeight, edge = Math.abs(x) > mx || Math.abs(yy) > my; x = clamp(x, -mx, mx); yy = clamp(yy, -my, my); W.hidden = d < 3; W.classList.toggle('edge', edge); W.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - yy) / 2 * innerHeight).toFixed(1)}px)`; $('way-d').textContent = Math.round(d) + ' m';
   }
-  const near = n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk && !g.pick && !ferry.on ? ferry.near(pl.pos) ?? past.near(pl.pos) ?? doors.near(pl.pos, pl.yaw) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
+  const E = errand(), near = E ? (g.mode === 'play' && !g.talk && !ferry.on && !g.pick ? E.near(pl.pos) ?? ferry.near(pl.pos) : null) : n && Math.hypot(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) < 2.3 ? n : g.mode === 'play' && !g.talk && !g.pick && !ferry.on ? ferry.near(pl.pos) ?? past.near(pl.pos) ?? doors.near(pl.pos, pl.yaw) : null; if (near !== g.near) { g.near = near; $('prompt').hidden = !near; $('b-use').hidden = !near; if (near) $('b-use').textContent = near.verb || 'Speak'; } if (near) { const t = near.text ? near.text() : `Speak with ${near.name}`; if ($('prompt-t').textContent !== t) $('prompt-t').textContent = t; } if (g.talk && !$('prompt').hidden) { $('prompt').hidden = true; g.near = null; $('b-use').hidden = true; }
 }
 
 // ---------------------------------------------------------------- cinematic shots
@@ -195,11 +198,11 @@ let last = 0, slow = 0, fast = 0, ema = 16, hold = 0, roof = 9, roofT = 0;
 function tick(now) { requestAnimationFrame(tick); const raw = now - last; last = now; if (g.mode === 'pause') return; const dt = Math.min(0.05, Math.max(0.001, raw / 1000)); adapt(Math.max(0, raw)); // the first frame can be stamped before `last`
   frame(dt); }
 function frame(dt) {
-  U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal(); if (g.mode === 'play' && !g.talk && g.step < MISSION.length) g.time += dt; // reading is free
+  U.uTime.value += dt; U.uWind.value = WIND.k; marker.visible = g.mode === 'play' && !g.talk && !!goal() && !(errand()?.busy); if (g.mode === 'play' && !g.talk && g.step < MISSION.length && !errand()) g.time += dt; // reading is free
   ferry.step(dt); city.boats.update(dt); ferry.sit(dt, pl.pos); // the river first, so whoever stands in the boat stands where it is now
-  const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if (g.mode === 'fin' || g.mode === 'done') finShot(dt); else moveCamera(dt, mv);
-  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && goal()?.who === k; b.heed = b.speak ? (b.heed || new THREE.Vector3()).copy(pl.pos).setY(pl.y + 1.58) : null; }
-  nightfall(dt); city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); dark.update(dt, pl.pos, camera, Math.hypot(pl.vel.x, pl.vel.z), sunken.on && g.mode === 'play'); camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
+  const mv = movePlayer(dt); if (g.mode === 'title') titleShot(dt); else if ((g.mode === 'fin' || g.mode === 'done') && !g.last) finShot(dt); else moveCamera(dt, mv);
+  for (const k in PEOPLE) { const n = PEOPLE[k], b = n.body, to = g.talk && goal()?.who === k ? Math.atan2(pl.pos.x - b.pos.x, pl.pos.z - b.pos.z) : n.yaw; b.yaw += wrap(to - b.yaw) * (1 - Math.exp(-5 * dt)); b.mesh.rotation.y = b.yaw; b.speak = !!g.talk && !g.talk.end && goal()?.who === k; b.heed = b.speak ? (b.heed || new THREE.Vector3()).copy(pl.pos).setY(pl.y + 1.58) : null; }
+  nightfall(dt); city.shops.update(camera.position, tier === 'low' ? 34 : 46, tier === 'low' ? 17 : 25); zones(camera.position); doors.update(dt, pl, crowd, camera.position); sound.room(dt, doors.k, doors.open, doors.shop?.id ?? doors.last); if (doors.shop) doors.last = doors.shop.id; past.update(dt, pl.pos, zone); if (noteT > 0 && (noteT -= dt) <= 0) $('note').hidden = true; crowd.update(dt, pl.pos, camera.position, zone); dark.update(dt, pl.pos, camera, Math.hypot(pl.vel.x, pl.vel.z), sunken.on && g.mode === 'play', pl); hero.hold = dark.letter.act || dark.letter.hand.k > 0 ? dark.letter.hand : doors.hand; camera.updateMatrixWorld(); if (g.mode !== 'title') hud(); sound.place(pl.pos.x, pl.pos.z, camera); if (g.mode === 'play') sound.life(dt, zoneOf(pl.pos.x, pl.pos.z), past.lit.every(Boolean));
   render();
 }
 // ---------------------------------------------------------------- upriver, night comes down
@@ -258,11 +261,11 @@ const bar = k => { $('bar').style.transform = `scaleX(${k})`; }, rest = () => ne
 async function boot() {
   const t0 = performance.now(); let got = 0; const people = loadPeople(k => { got = k; }); people.catch(() => { }); T = await buildTextures(k => bar(k * 0.75)); $('load-t').textContent = 'Raising the market'; await rest();
   city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(CITY, city.shops.list); await rest(); await bakeVolume(DROWN, city.drowned.rooms); useVolume(CITY); bar(0.9); await rest();
-  makeSky(renderer, scene); halos = makeHalos(scene, lamps.filter(l => !city.drowned.lamps.includes(l))); city.drowned.flames = new Flames(scene); for (const l of city.drowned.lamps) city.drowned.flames.add(l, l.body.k); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
+  makeSky(renderer, scene); halos = makeHalos(scene, lamps.filter(l => !city.drowned.lamps.includes(l))); city.drowned.flames = new Flames(scene); for (const l of city.drowned.lamps) city.drowned.flames.add(l, l.body.k); for (const [o, k] of city.drowned.wicks) city.drowned.flames.add(o, k, false); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; let i = 60; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; employ(crowd.habits, p, n.work, i++); }
   hero = new Person(PLAYER); scene.add(hero.mesh);
-  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); dark = new Night(scene, city, crowd, sound); ferry = new Ferry(scene, city.boats, sound, folk.man, crowd.habits); hero.hold = doors.hand; G_HERO.on = true;
+  doors = new Doors(scene, city, sound); pl.feet = hero.feet; const folk = bankFolk(crowd); dark = new Night(scene, city, crowd, sound, hero); ferry = new Ferry(scene, city.boats, sound, folk.man, crowd.habits); hero.hold = doors.hand; G_HERO.on = true; { const L = dark.letter; L.onSpeak = (t, end) => { g.talk = { ...t, end }; g.line = 0; pl.vel.set(0, 0, 0); $('talk').hidden = false; $('talk-n').textContent = t.name; say(); sound.page(); }; L.onStep = () => { sound.chime(); setObjective(true); }; L.onDone = t => { sound.chime(); results(t); }; }
   const gear = outfit(hero, city.mats); parcel = { set visible(v) { gear.carry(v); } };
   { const seen = new Set(); scene.traverse(m => { const n = m.geometry?.attributes.normal; if (!n?.array || seen.has(n) || !(m.isInstancedMesh || m.isSkinnedMesh)) return; seen.add(n); for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) n.setXYZ(i, 0, 1, 0); }); } // sliver triangles in the scans carry no normal
   wares();

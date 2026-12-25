@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.js';
 import { LOW, addCollider, rng as rngOf } from './layout.js';
 import { ROOMS, addLamp, setLamp, U, WATER_Y } from './gfx.js';
 import { makeHalos } from './fx.js';
+import { buildChapel } from './chapel.js';
 
 const PI = Math.PI, E = PI / 2, W = -PI / 2, lerp = THREE.MathUtils.lerp, IRON = 0x24262a, FLAME = 0xffa24e, SLIME = new THREE.Color(0x141a10), WEED = new THREE.Color(0x272d1c);
 const TIDE = [WATER_Y + 0.09, WATER_Y + 0.60, WATER_Y + 0.92], DEEP = -2.6;
@@ -15,7 +16,7 @@ export const ROUND = [];
 export const SELLER = { x: -66.80, z: -131.15, yaw: -Math.PI / 2, T: 0.80, can: [-0.47, 0.42], tin: [0.47, 0.42], sticks: [-0.34, -0.17, 0, 0.17, 0.34], row: 0.60 }, FISHER = { x: -64.60, z: -100.6, yaw: Math.PI / 2, pail: [0.50, 0.12] };
 
 export function buildDrowned(c, kit) {
-  const { K, glass, scene, pave, solid } = c, { beam, pile, line, sag, coil, hitch, bollard, plankZ, deck } = kit, q = rngOf(9203), out = { lamps: [] }, cc = new THREE.Color(), cd = new THREE.Color();
+  const { K, glass, scene, pave, solid } = c, { beam, pile, line, sag, coil, hitch, bollard, plankZ, deck } = kit, q = rngOf(9203), out = { lamps: [], wicks: [], altar: [], house: {} }, cc = new THREE.Color(), cd = new THREE.Color();
   const shade = (h, k) => cc.set(h).multiplyScalar(k).getHex(), pick = a => q.pick(a), mix = (a, b, k) => cc.set(a).lerp(b, k).getHex();
   let sink = 0, cell = 0; const tag = n => { K.tag = 'dr' + n; cell = n; };
   const RENDER = [0x8c8474, 0x7a766c, 0x94866e, 0x6e7270, 0x867468, 0x7c7a66], OAK = [0x3a3028, 0x443830, 0x332c28, 0x4a3e32], STONE = [0x7c7a74, 0x86806e, 0x70706e], DOORS = [0x2e3c3a, 0x46302a, 0x2c3440, 0x3c3a2c], ROOF = [0x4a4442, 0x544840, 0x3e4044];
@@ -153,13 +154,9 @@ export function buildDrowned(c, kit) {
   // ================================================================ the chapel gate that closes the lane
   { tag(6); K.frame(-97, 0, -132, E); const w = 3.5, x0 = 0.55, x1 = 2.95, spring = 2.1, r = (x1 - x0) / 2, cx = (x0 + x1) / 2, n = 14, col = 0x6c6e6e, arc = i => { const a = PI - PI * i / n; return [cx + Math.cos(a) * r, spring + Math.sin(a) * r * 1.28]; }, top = 6.6; sink = 0;
     skin('stone', x0, DEEP, spring, [], 0, col); K.push(x1, 0, 0); skin('stone', w - x1, DEEP, spring, [], 0, col); K.pop(); K.quad('stone', [0, spring, 0], [x0, spring, 0], [x0, top, 0], [0, top, 0], [0, 0.7, x0 / 3, top / 3], col); K.quad('stone', [x1, spring, 0], [w, spring, 0], [w, top, 0], [x1, top, 0], [x1 / 3, 0.7, w / 3, top / 3], col);
-    for (let i = 0; i < n; i++) { const a = arc(i), b = arc(i + 1); K.quad('stone', [a[0], a[1], 0], [b[0], b[1], 0], [b[0], top, 0], [a[0], top, 0], [a[0] / 3, a[1] / 3, b[0] / 3, top / 3], col); K.quad('stone', [a[0], a[1], -0.55], [b[0], b[1], -0.55], [b[0], b[1], 0], [a[0], a[1], 0], [0, 0, 0.2, 0.18], shade(col, 0.55)); K.quad('wood', [cx, spring, -0.42], [cx, spring, -0.42], [b[0], b[1], -0.42], [a[0], a[1], -0.42], [0, 0, 0.1, 0.5], 0x2c2620); }
+    for (let i = 0; i < n; i++) { const a = arc(i), b = arc(i + 1); K.quad('stone', [a[0], a[1], 0], [b[0], b[1], 0], [b[0], top, 0], [a[0], top, 0], [a[0] / 3, a[1] / 3, b[0] / 3, top / 3], col); K.quad('stone', [a[0], a[1], -0.55], [b[0], b[1], -0.55], [b[0], b[1], 0], [a[0], a[1], 0], [0, 0, 0.2, 0.18], shade(col, 0.55)); }
     for (const [X, s] of [[x0, 1], [x1, -1]]) K.quad('stone', ...(s > 0 ? [[X, 0, 0], [X, 0, -0.55], [X, spring, -0.55], [X, spring, 0]] : [[X, 0, -0.55], [X, 0, 0], [X, spring, 0], [X, spring, -0.55]]), [0, 0, 0.18, 0.7], shade(col, 0.7)); for (let i = 0; i <= n; i++) { const a = PI - PI * i / n, [X, Y] = arc(i); K.push(X, Y, 0, 0, 0, a - PI / 2); K.box('stone', -0.14, 0, -0.02, 0.28, 0.32, 0.09, shade(0x80807a, 0.85 + 0.25 * ((i * 0.618) % 1)), { o: i * 0.3 }); K.pop(); }
-    for (const s of [0, 1]) { const X = s ? cx + 0.004 : x0, L = r - 0.004; for (let i = 0; i < 6; i++) K.box('wood', X + i * L / 6 + 0.002, 0.03, -0.44, L / 6 - 0.004, spring - 0.03, 0.06, shade(0x3a3228, q.range(0.8, 1.15)), { o: q() }); for (const y of [0.35, 1.15, 1.92]) { K.box('metal', X + 0.02, y, -0.38, L - 0.10, 0.07, 0.012, IRON); for (let i = 0; i < 5; i++) K.lathe('metal', X + 0.12 + i * (L - 0.3) / 4, y + 0.035, -0.368, [[0.018, -0.018], [0.02, 0], [0.018, 0.018]], 6, IRON); } K.tube('metal', Array.from({ length: 15 }, (_, i) => [cx + (s ? 0.22 : -0.22) + 0.085 * Math.sin(i / 14 * PI * 2), 1.02 - 0.085 * Math.cos(i / 14 * PI * 2), -0.345]), 0.011, 7, 0x3a3a38); }
-    for (let k = 0; k < 2; k++) line(Array.from({ length: 22 }, (_, i) => { const a = i / 21 * PI * 2 + k; return [cx + 0.235 * Math.cos(a), 0.95 + 0.06 * Math.sin(a * 2 + k) - 0.03 * k, -0.33 + 0.02 * Math.sin(a)]; }), 0.012, 0x4a4a48); // a chain's worth of old rope through both rings
-    K.quad('plain', [x0, -0.1, -0.5], [x1, -0.1, -0.5], [x1, spring, -0.5], [x0, spring, -0.5], [0, 0, 0.2, 0.2], 0x0b0a09); K.box('stone', -0.05, top - 0.02, -0.45, w + 0.1, 0.22, 0.60, 0x7c7c76); K.box('stone', x0 - 0.1, 0, 0, x1 - x0 + 0.2, 0.03, 0.42, 0x74746e); 
-    // its gable and the bell tower behind, only a shape in the fog
-    K.push(-3.2, 0, -3); const T = 9.9, B = 9; skin('stone', T, 0, B, [win(T / 2 - 0.8, 6.9, 1.6, 1.4, 'x')], 0, 0x5c6062); dark(win(T / 2 - 0.8, 6.9, 1.6, 1.4), 0, 0.5, 0); peak('stone', T, B, 5.4, 0, 0x565a5c); roofBack(T, B, 5.4, 0, -12, 0x3a3c40); K.pop(); K.push(4.6, 0, -4.4); const tw = 4.0; for (const [X, Z, y] of [[0, 0, 0], [tw, 0, E], [tw, -tw, PI], [0, -tw, W]]) { K.push(X, 0, Z, y); const o = win(tw / 2 - 0.6, 12.4, 1.2, 2.6, 'x'); skin('stone', tw, 0, 16, [o], 0, 0x585c5e); reveal(o, 0, 0.4, 'stone', 0x3a3c3e); for (let i = 0; i < 7; i++) { K.push(o.x, o.y + 0.2 + i * 0.36, -0.15, 0, 0.7); beam(0, 0, 0, o.w, 0.03, 0.26, 0x2c2824); K.pop(); } K.pop(); } K.box('stone', -0.2, 16, -tw - 0.2, tw + 0.4, 0.35, tw + 0.4, 0x606466); for (const [a, b] of [[[0, 0], [tw, 0]], [[tw, 0], [tw, -tw]], [[tw, -tw], [0, -tw]], [[0, -tw], [0, 0]]]) K.quad('tile', [a[0], 16.3, a[1]], [b[0], 16.3, b[1]], [tw / 2, 22, -tw / 2], [tw / 2, 22, -tw / 2], [0, 0, 2, 3], 0x34363a); K.pop(); }
+    K.box('stone', -0.05, top - 0.02, -0.45, w + 0.1, 0.22, 0.60, 0x7c7c76); K.box('stone', x0 - 0.1, 0, 0, x1 - x0 + 0.2, 0.03, 0.42, 0x74746e); }
 
   // ================================================================ lamps
   tag(0); { K.frame(-64.75, 0, -93.6, W); const h = 2.95; K.box('wood', -0.075, 0, -0.075, 0.15, h, 0.15, 0x443a30); K.box('stone', -0.16, 0, -0.16, 0.32, 0.20, 0.32, 0x74706a); K.box('metal', -0.09, h, -0.09, 0.18, 0.03, 0.18, IRON); const o = bracket(0, h - 0.34, 0.075, 0.42, 1.25); solid(-0.12, -0.12, 0.24, 0.24, h, false); light(o, 1.25, 10, 1); }
@@ -218,9 +215,10 @@ export function buildDrowned(c, kit) {
   // ---- things left about
   tag(0); K.frame(-70.9, 0, -90.2); c.barrel?.(0, 0, 0); c.barrel?.(0.74, 0, 0.12); solid(-0.35, -0.35, 1.45, 0.9, 0.9, false); tag(3); K.frame(-67.1, 0, -136.1); c.barrel?.(0, 0, 0); solid(-0.33, -0.33, 0.66, 0.66, 0.9, false);
   K.tag = 0; out.watch = watch; out.cards = cards;
+  buildChapel({ K, solid, kit, q, out, shade, mix, skin, peak, slope, oil, bracket, light, slab, ramp, rail, chair, bottle, inside, window, tag, SLIME, WEED });
 
   // ---------------------------------------------------------------- water of its own, fine where one stands over it
-  { const X = [-104], Z = [-180, -158]; for (let x = -80; x < -48; x += 0.6) X.push(x); X.push(-40, -30); for (let z = -150; z <= -84; z += 0.6) Z.push(z); Z.push(-70, -40, 0); const g = new THREE.PlaneGeometry(1, 1, X.length - 1, Z.length - 1), p = g.attributes.position; for (let j = 0, n = 0; j < Z.length; j++) for (let i = 0; i < X.length; i++, n++) p.setXYZ(n, X[i], -Z[j], 0); g.computeBoundingSphere(); const w = new THREE.Mesh(g, c.waterMat); w.rotation.x = -PI / 2; w.position.y = WATER_Y; w.receiveShadow = true; w.visible = false; scene.add(w); out.water = w; }
+  { const X = [-200, -150]; const Z = [-180, -158]; for (let x = -138; x < -80; x += 0.8) X.push(x); for (let x = -80; x < -48; x += 0.6) X.push(x); X.push(-40, -30); for (let z = -150; z <= -84; z += 0.6) Z.push(z); Z.push(-70, -40, 0); const g = new THREE.PlaneGeometry(1, 1, X.length - 1, Z.length - 1), p = g.attributes.position; for (let j = 0, n = 0; j < Z.length; j++) for (let i = 0; i < X.length; i++, n++) p.setXYZ(n, X[i], -Z[j], 0); g.computeBoundingSphere(); const w = new THREE.Mesh(g, c.waterMat); w.rotation.x = -PI / 2; w.position.y = WATER_Y; w.receiveShadow = true; w.visible = false; scene.add(w); out.water = w; }
   return out;
 }
 

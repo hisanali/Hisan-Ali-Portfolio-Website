@@ -32,7 +32,7 @@ class Fall {
     });
     const rock = jungle(new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide }), { tag: 'rock-face', uniforms: { ...mossUniforms(tex), uRock: { value: tex.rock_d } }, fragmentHead: MOSS_HEAD + 'uniform sampler2D uRock; vec3 jPatch(vec2 q, vec2 c, vec2 h) { return texture2D(uRock, c + h * (abs(fract(q) * 2. - 1.) * 2. - 1.)).rgb; }', color: /* glsl */`{ vec3 w = jWorld(); vec2 q = vec2(w.x + w.z * .6, w.y); float a = jCloud(q * .7), b = jCloud(q * 2.6 + 7.), seam = smoothstep(.07, .0, abs(jCloud(q * vec2(.9, 2.2) + 3.) - .5)); vec2 k = q * .23 + vec2(b, a) * .05;
         diffuseColor.rgb = mix(jPatch(k, vec2(.425, .50), vec2(.045, .07)), jPatch(k.yx * 1.3 + .4, vec2(.485, .235), vec2(.035, .045)), smoothstep(.35, .65, a)) * (.62 + .6 * b) * (1. - .6 * seam);
-        float wet = smoothstep(6.5, 2., length(w.xz - vec2(${FALL.x.toFixed(1)}, ${FALL.z.toFixed(1)}))); diffuseColor.rgb *= 1. - .5 * wet; }` + mossColor('.12'), rough: `roughnessFactor = mix(.85, .44, smoothstep(6.5, 2., length(jWorld().xz - vec2(${FALL.x.toFixed(1)}, ${FALL.z.toFixed(1)}))));`,
+        float wet = smoothstep(6.5, 2., length(w.xz - vec2(${FALL.x.toFixed(1)}, ${FALL.z.toFixed(1)}))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(.92, 1., .94), .45 * wet) * (1. - .62 * wet); }` + mossColor('.12'), rough: `roughnessFactor = mix(.85, .36, smoothstep(6.5, 2., length(jWorld().xz - vec2(${FALL.x.toFixed(1)}, ${FALL.z.toFixed(1)}))));`,
       normal: '{ vec3 w = jWorld(); vec2 q = vec2(w.x + w.z * .6, w.y) * 3.; float a = jCloud(q), b = jCloud(q + vec2(.3, 0.)), c = jCloud(q + vec2(0., .3)); normal = normalize(normal + (viewMatrix * vec4(a - b, a - c, 0., 0.)).xyz * .9); }' });
     const m = new THREE.Mesh(face, rock); m.receiveShadow = m.castShadow = true; g.add(m);
 
@@ -47,6 +47,7 @@ class Fall {
     const sheet = (push, lift, cols, rows) => {
       const threads = [], flow = [], S = (a) => (a - .5) * 5.4; for (let i = 0; i <= cols; i++) threads.push(thread(S(i / cols), push));
       const smoothed = threads.map((t, i) => t.path.map((p, k) => { let d = 0, n = 0, h = 0; for (let o = -2; o <= 2; o++) { const q = threads[clamp(i + o, 0, cols)].path, e = q[Math.min(k, q.length - 1)]; d += e[1]; h += e[3]; n++; } return [p[0], Math.max(p[1], d / n), p[2], h / n]; }));
+      if (!lift) this.gouts(smoothed, S, terrain, u);
       const g = grid(cols, rows, (a, v) => { const i = Math.round(a * cols), s = S(a), t = smoothed[i], pre = v < .1 ? 1 - v / .1 : 0, run = Math.max(0, v - .1) / .9, e = t[Math.round(run * (t.length - 1))], p = terrain.facing(s * (1 + .10 * run), e[1] + lift * smooth(0, .2, run) - pre * 3.2); flow.push(flowAt(s), e[3], clamp((e[0] - WATER) / (FALL.top - WATER)), pre); return [p.x, e[0] - pre * .03, p.z, s, e[2] - pre * 1.1]; });
       g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 4)); return g; };
     const water = (front) => new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -60,10 +61,11 @@ class Fall {
           float a = texture2D(uWaves, vec2(x * .31, t * .26)).r, b = texture2D(uWaves, vec2(x * .83, t * .47 + .3)).g, c = texture2D(uWaves, vec2(x * 2.1, t * .62)).r, e = texture2D(uWaves, vec2(x * 1.7, t * 1.9)).g;
           float k1 = clump(x + b * .12, t, 2.3, 1.55), k2 = clump(x + .37 + a * .10, t + .4, 4.7, 2.1), k3 = clump(x + c * .05, t + .9, 9.5, 2.9), body = a * .40 + b * .30 + c * .30;
           float flow = clamp(vF.x + (a - .5) * .55 * (.4 + low), 0., 1.2), lit = clamp(.86 + (texture2D(uWaves, vec2(x * .83 + .06, t * .47 + .3)).g - b) * 1.5, .56, 1.06);
+          float g1 = texture2D(uWaves, vec2(x * 1.35 + b * .10, t * 2.6)).r, g2 = texture2D(uWaves, vec2(x * 3.1 + a * .12, t * 5.2 + .4)).g, g3 = texture2D(uWaves, vec2(x * 6.3, t * 9.7 + .2)).r, grain = g1 * .42 + g2 * .34 + g3 * .24, rag = smoothstep(.36, .62, grain + (.10 + .10 * low) * (body - .4)), fall = smoothstep(.02, .30, T);
           float froth = smoothstep(.42, .70, body + hit * .42 + low * .10 + (e - .5) * .5 * max(hit, low * .7)), thick = ${front ? 'max(k1 * .95, k2 * .8) * (.35 + .8 * c) + k3 * .30' : 'froth * .50 + k1 * .46 + k2 * .30 + hit * .34'};
-          float glass = smoothstep(.12, .0, T) * (1. - hit), white = clamp(mix(thick, .10 + .25 * smoothstep(.55, .75, c), glass), 0., 1.);
-          vec3 col = mix(vec3(.10, .15, .125), vec3(.90, .95, .93) * lit, white);
-          float al = ${front ? 'thick * smoothstep(.25, .75, flow) * smoothstep(.03, .25, T)' : 'smoothstep(.06, .62, flow * (.72 + .55 * body)) * mix(.30 + .66 * white, .55, glass)'} * (1. - still * still); al *= 1. - .5 * smoothstep(.06, .0, vF.z);
+          float glass = smoothstep(.12, .0, T) * (1. - hit), white = clamp(mix(thick * mix(1., .34 + .86 * rag, fall), .10 + .25 * smoothstep(.55, .75, c), glass), 0., 1.);
+          vec3 col = mix(vec3(.13, .19, .165), vec3(.90, .95, .94) * lit * (.70 + .62 * smoothstep(.34, .66, grain)), white);
+          float al = ${front ? 'thick * smoothstep(.25, .75, flow) * smoothstep(.03, .25, T)' : 'smoothstep(.06, .62, flow * (.72 + .55 * body)) * mix(.16 + .84 * white, .5, glass) * mix(1., smoothstep(.0, .5, flow * .8 + rag - .25), fall)'} * (1. - still * still); al *= 1. - .5 * smoothstep(.06, .0, vF.z);
           gl_FragColor = vec4(col * uLight, clamp(al, 0., .96));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -80,14 +82,14 @@ class Fall {
           #include <colorspace_fragment>
         }` })); boil.position.set(foot.x, WATER + .018, foot.z); boil.renderOrder = 3; g.add(boil); this.foot = foot;
     // Spray: churning white where the water strikes, drops flung off the rocks and the basin, and a slow veil of mist over all of it.
-    const n = 330, rnd = random(61), seed = new Float32Array(n * 4).map(() => rnd()), from = new Float32Array(n * 4), out2 = terrain.facing(0, 1), in3 = terrain.facing(0, 0), away = new THREE.Vector3(out2.x - in3.x, 0, out2.z - in3.z).normalize(), feet = landing.filter(([s]) => flowAt(s) > .3);
-    for (let i = 0; i < n; i++) { const k = rnd(), kind = k < .30 ? 0 : k < .62 ? 2 : 1, high = kind === 1 && rnd() < .45 && struck.length, [s, y, d] = high ? struck[rnd() * struck.length | 0] : ((f) => [f[0], WATER, f[1]])(feet[rnd() * feet.length | 0]), p = terrain.facing(s * 1.08, d + (kind === 2 ? rnd.range(-.05, .3) : 0)); from.set([p.x, y, p.z, kind], i * 4); }
+    const n = 420, rnd = random(61), seed = new Float32Array(n * 4).map(() => rnd()), from = new Float32Array(n * 4), out2 = terrain.facing(0, 1), in3 = terrain.facing(0, 0), away = new THREE.Vector3(out2.x - in3.x, 0, out2.z - in3.z).normalize(), feet = landing.filter(([s]) => flowAt(s) > .3);
+    for (let i = 0; i < n; i++) { const k = rnd(), kind = k < .24 ? 0 : k < .64 ? 2 : 1, high = kind === 1 && rnd() < .45 && struck.length, [s, y, d] = high ? struck[rnd() * struck.length | 0] : ((f) => [f[0], WATER, f[1]])(feet[rnd() * feet.length | 0]), p = terrain.facing(s * 1.08, d + (kind === 2 ? rnd.range(-.05, .3) : 0)); from.set([p.x, y, p.z, kind], i * 4); }
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); q.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4)); q.setAttribute('aFrom', new THREE.BufferAttribute(from, 4)); this.scale = { value: 700 };
     this.mist = new THREE.Points(q, new THREE.ShaderMaterial({ uniforms: { ...u, uScale: this.scale, uAway: { value: away } }, transparent: true, depthWrite: false,
       vertexShader: /* glsl */`attribute vec4 aSeed, aFrom; uniform float uTime, uScale; uniform vec3 uAway; varying float vA, vKind, vSpin; void main() { float kind = aFrom.w, rate = kind < .5 ? .10 : kind < 1.5 ? .95 : 1.3, k = uTime * rate * (.7 + .6 * aSeed.x) + aSeed.y, life = fract(k), a = (aSeed.z + floor(k) * .37) * 6.283; vec3 p = aFrom.xyz, side = vec3(-uAway.z, 0., uAway.x); float size; vKind = kind; vSpin = a;
-          if (kind < .5) { float r = .3 + 4.6 * life * (.4 + aSeed.x); p += side * cos(a) * r + uAway * (abs(sin(a)) * r * .8 + .4) + vec3(0., .25 + 2.8 * life * (.4 + aSeed.w * 1.3), 0.); size = 1.4 + 3.4 * life; vA = .10 * smoothstep(0., .2, life) * smoothstep(1., .35, life); }
+          if (kind < .5) { float r = .3 + 4.6 * life * (.4 + aSeed.x); p += side * cos(a) * r + uAway * (abs(sin(a)) * r * .8 + .4) + vec3(0., .25 + 2.8 * life * (.4 + aSeed.w * 1.3), 0.); size = 1.6 + 3.8 * life; vA = .13 * smoothstep(0., .2, life) * smoothstep(1., .35, life); }
           else if (kind < 1.5) { float t = life * .95; p += side * cos(a) * (.4 + 1.3 * aSeed.x) * t + uAway * (.5 + 1.9 * aSeed.w) * t + vec3(0., .04 + (.7 + 2.6 * aSeed.x * aSeed.x) * t - 4.6 * t * t, 0.); size = .025 + .045 * aSeed.w; vA = .8 * smoothstep(1., .8, life) * step(${(WATER).toFixed(2)}, p.y); }
-          else { p += side * cos(a) * .35 * life + uAway * .55 * life + vec3(0., .02 + (.35 + .45 * aSeed.x) * sin(life * 2.9), 0.); size = (.45 + .55 * aSeed.w) * (.55 + .6 * life); vA = .56 * smoothstep(0., .15, life) * smoothstep(1., .4, life); }
+          else { p += side * cos(a) * .35 * life + uAway * .55 * life + vec3(0., .02 + (.35 + 1.05 * aSeed.x * aSeed.x) * sin(life * 2.9), 0.); size = (.5 + .75 * aSeed.w) * (.5 + .9 * life); vA = .5 * smoothstep(0., .15, life) * smoothstep(1., .4, life); }
           vec4 v = viewMatrix * vec4(p, 1.); vA *= kind < .5 ? smoothstep(1., 4.5, -v.z) : smoothstep(.4, 1.6, -v.z); gl_Position = projectionMatrix * v; gl_PointSize = min(size * uScale / -v.z, 620.); }`,
       fragmentShader: /* glsl */`uniform sampler2D uWaves; uniform float uTime; varying float vA, vKind, vSpin; uniform vec3 uLight; void main() { vec2 q = gl_PointCoord - .5; float d = length(q), al = vA, lit = 1.;
           if (vKind < .5) al *= exp(-d * d * 13.) * smoothstep(.5, .36, d); else if (vKind < 1.5) al *= smoothstep(.5, .1, d);
@@ -97,8 +99,29 @@ class Fall {
           #include <colorspace_fragment>
         }` })); this.mist.frustumCulled = false; this.mist.renderOrder = 5; g.add(this.mist);
   }
+  // The body of the fall: ragged gouts of water, each let go at the brow and followed down the same way as the sheet, gathering speed, stretching and coming apart.
+  gouts(threads, S, terrain, u) {
+    const H = 72, W = threads.length, data = new Float32Array(W * H * 4), rnd = random(47), n = 760, seed = new Float32Array(n * 4), high = Math.max(...threads.filter((_, i) => flowAt(S(i / (W - 1))) > .25).map((t) => t[t.length - 1][2]));
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const t = threads[i], e = t[Math.min(t.length - 1, Math.round(j / (H - 1) * high / .012))], p = terrain.facing(S(i / (W - 1)) * (1 + .10 * clamp(e[2] / 1.1)), e[1]); data.set([p.x, e[0], p.z, e[3]], (j * W + i) * 4); }
+    const path = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType); path.needsUpdate = true;
+    for (let i = 0; i < n; i++) { let a; do a = rnd(); while (rnd() > flowAt(S(a)) * 1.05 - .1); seed.set([a, rnd(), rnd(), rnd()], i * 4); }
+    const q = new THREE.InstancedBufferGeometry(), out = terrain.facing(0, 1), back = terrain.facing(0, 0); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); q.instanceCount = n;
+    this.gout = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { ...u, uPath: { value: path }, uOut: { value: new THREE.Vector3(out.x - back.x, 0, out.z - back.z).normalize() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: /* glsl */`attribute vec4 aSeed; uniform float uTime; uniform sampler2D uPath; uniform vec3 uOut; varying vec2 vQ; varying vec4 vK; varying float vY;
+        vec4 at(float a, float T) { vec2 g = vec2(a * ${W - 1}., clamp(T / ${high.toFixed(3)}, 0., 1.) * ${H - 1}.), i = min(floor(g), vec2(${W - 2}., ${H - 2}.)), f = g - i; ivec2 k = ivec2(i); return mix(mix(texelFetch(uPath, k, 0), texelFetch(uPath, k + ivec2(1, 0), 0), f.x), mix(texelFetch(uPath, k + ivec2(0, 1), 0), texelFetch(uPath, k + ivec2(1, 1), 0), f.x), f.y); }
+        void main() { float span = ${high.toFixed(3)}, beat = uTime / span + aSeed.y, n = floor(beat), T = fract(beat) * span, r = fract(sin(n * 12.9898 + aSeed.z * 78.233) * 4375.5453), a = clamp(aSeed.x + (r - .5) * .05, 0., 1.);
+          vec4 e = at(a, T), e0 = at(a, max(0., T - .05)); vec3 v = (e.xyz - e0.xyz) / .05, side = vec3(-uOut.z, 0., uOut.x), away = normalize(cameraPosition - e.xyz); float loose = min(T * T, 1.1), big = .5 + aSeed.w * r * 1.3;
+          vec3 p = e.xyz + uOut * (.05 + (.04 + .20 * r) * loose + .16 * e.w * aSeed.z) + side * (aSeed.z - .5) * (.26 * loose + .16 * e.w);
+          vec3 along = normalize(v + vec3(0., -.6, 0.)), across = normalize(cross(along, away)); float len = (.10 + .055 * length(v)) * big, wide = (.06 + .085 * T + .03 * e.w) * big;
+          p += across * position.x * wide + along * position.y * len; vY = p.y; vQ = position.xy; vK = vec4(smoothstep(.05, .3, T) * smoothstep(${(-.05).toFixed(2)}, .35, e.y - ${(WATER).toFixed(2)}), r * 9. + aSeed.z * 5., e.w, r); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+      fragmentShader: /* glsl */`uniform sampler2D uWaves; uniform vec3 uLight; varying vec2 vQ; varying vec4 vK; varying float vY; void main() { vec2 q = vQ; float d = length(vec2(q.x * (1. + .45 * q.y * -1.), q.y)); vec2 k = vec2(q.x * .34, q.y * .17) + vK.y; float n = texture2D(uWaves, k).r * .4 + texture2D(uWaves, k * 2.7).g * .35 + texture2D(uWaves, k * 6.1).r * .25;
+          float al = smoothstep(.10, .36, n * 1.5 - .02 - d * .95) * smoothstep(1., .72, d) * vK.x * (.24 + .42 * vK.w) * (1. - .35 * vK.z) * smoothstep(${(WATER - .02).toFixed(2)}, ${(WATER + .3).toFixed(2)}, vY); gl_FragColor = vec4(vec3(.90, .95, .94) * (.44 + 1.05 * (n - .12) + .22 * vK.w - .10 * q.x) * uLight, clamp(al, 0., .9));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` })); this.gout.frustumCulled = false; this.gout.renderOrder = 4; this.group.add(this.gout);
+  }
   update(dt, x, z, now, water) {
-    const d = Math.hypot(x - this.foot.x, z - this.foot.z); this.group.visible = d < 78; this.mist.visible = d < 42; if (d > 78) return;
+    const d = Math.hypot(x - this.foot.x, z - this.foot.z); this.group.visible = d < 78; this.mist.visible = d < 42; this.gout.visible = d < 55; if (d > 78) return;
     this.uniforms.uLight.value.copy(now.sun).lerp(new THREE.Color(1, 1, 1), .55).multiplyScalar(.95 * (now.level ?? 1));
     if (d < 11 && (this.near -= dt) < 0) { this.near = .05; const a = Math.random() * TAU, r = Math.random() * 1.9; water.pond.poke(this.foot.x + Math.cos(a) * r, this.foot.z + Math.sin(a) * r * .6, .34, -.045, .22); } // the basin is never still
   }
@@ -162,6 +185,6 @@ export class Places {
   constructor(scene, terrain, { tex }) { this.scene = scene; this.terrain = terrain; this.cave = new Cave(scene, terrain, tex); this.tex = tex; }
   // The water needs the waves, which are made after the ground is settled.
   fill(water) { this.fall = new Fall(this.scene, this.terrain, this.tex, water.waves); this.swamp = new Swamp(this.scene, this.terrain, water.waves); this.water = water; }
-  tier(i) { this.swamp.tier(i); this.fall.mist.geometry.setDrawRange(0, [170, 250, 330][i]); }
+  tier(i) { this.swamp.tier(i); this.fall.mist.geometry.setDrawRange(0, [200, 310, 420][i]); this.fall.gout.geometry.instanceCount = [280, 500, 760][i]; }
   update(dt, focus, now) { this.fall.update(dt, focus.x, focus.z, now, this.water); this.swamp.update(focus.x, focus.z); this.cave.update(focus.x, focus.z, now); }
 }
