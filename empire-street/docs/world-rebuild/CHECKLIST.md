@@ -476,3 +476,10 @@ Pictures: `phase13/`, taken with two players in one room by day, at sunset and a
 `home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`, `friends` (three simulated friends).
 **Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.
+
+## Version 0.48: either door, and Run on a phone
+
+| Check | Result |
+|---|---|
+| `drivetest sides`: seven kinds of vehicle, in and out by both doors | in by the side one stands on, across only with the door shut, no move over 0.06 m a frame |
+| `drivetest run`: real touches, phone sideways and upright | 4.8 m/s against 1.3 at the same push of the stick; stops with the thumb; covers no other button |

@@ -82,6 +82,10 @@
 @media (pointer: coarse) { .vl-stick { display: block; } body:has(.joy-base.on) .vl-stick { opacity: 0; } }
 body:has(.in-valley) .joy-base { background: rgba(18, 24, 56, .24); border-color: rgba(253, 243, 220, .65); } body:has(.in-valley) .joy-knob { background: var(--cream); }
 
+/* Running is for the thumb; with a keyboard it is Shift. It sits above the others, where the right thumb rests. */
+.vl-modes .vl-run { display: none; } @media (pointer: coarse) { .vl-modes .vl-run { display: grid; position: absolute; right: 0; bottom: calc(100% + 12px); width: 64px; height: 64px; touch-action: none; } }
+.vl-modes .vl-run svg { width: 27px; height: 27px; } .vl-modes .vl-run[aria-pressed='true'] { background: var(--lamp); color: var(--night); }
+
 /* On the move, whatever is not needed for it steps back. */
 @media (max-width: 760px), (max-height: 500px) {
   .vl.moving :is(.vl-place, .vl-corner, .vl-bike, .vl-snack), .vl.moving .vl-car:not(.ready), #ui:has(.vl.moving) .hud.in-valley .hud-top { opacity: .42; }

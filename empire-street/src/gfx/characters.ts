@@ -574,7 +574,7 @@ function reachGrip(side:number,scale:number){
 
 export interface Pose {
   /** Part way into or out of a seat: 0 on their feet, 1 sitting. The leg nearer the way in goes first, on `side`. */
-  sitIn?:{k:number;side:number};
+  sitIn?:{k:number;side:number;over?:number};
   /** Hands holding something at a point in the world, by side: a door handle, the edge of a door. */
   grip?:{side:number;x:number;y:number;z:number;k:number}[];
   umbrella?:boolean;
@@ -806,7 +806,7 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const kit=!!look.kit;
@@ -953,7 +953,7 @@ export class CharacterRenderer {
         this.add(kit||costume?'kitBoot':'shoe',kit||costume?0xffffff:shoes,joint);
         continue;
       }
-      let thigh: number;
+      let thigh: number, spread=0;
       let knee: number;
       if (cycling) {
         const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
@@ -979,6 +979,11 @@ export class CharacterRenderer {
         const lead=side===pose.sitIn.side,k=THREE.MathUtils.smoothstep(pose.sitIn.k,lead?0:.42,lead?.6:1),lift=Math.sin(k*Math.PI);
         thigh=THREE.MathUtils.lerp(-.02,-1.5,k)-.42*lift;
         knee=THREE.MathUtils.lerp(.04,1.42,k)+.62*lift;
+        if(pose.sitIn.over){
+          // Across the middle of the car: the near leg over first, then the other drawn after it.
+          const o=pose.sitIn.over,go=THREE.MathUtils.clamp(lead?o/.56:(o-.44)/.56,0,1),up=Math.sin(go*Math.PI);
+          thigh-=.34*up; knee+=.3*up; spread=side*.42*Math.sin(o*Math.PI);
+        }
       } else if (sitting) {
         thigh = -1.5;
         knee = 1.42 + Math.sin(pose.phase * 0.5 + own + side) * 0.12;
@@ -992,7 +997,7 @@ export class CharacterRenderer {
         thigh=-Math.atan2(forward,down)-bend;
         knee=2*bend;
       }
-      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands?side*.15*still:0, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
+      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands&&!pose.sitIn?side*.15*still:spread, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
       joint.scale(s.set(1,1+rise/HIP,1));
       this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint);
       xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);

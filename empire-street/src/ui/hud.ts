@@ -216,7 +216,7 @@ export class Hud extends HudCore<Game> {
           </div>
           <div class="row"><div class="row-main"><div class="row-title">Start over</div><div class="row-sub">${this.game.cloud?.state === 'on' ? 'Begins a new game. The one you have now is kept in your account as the previous game, in case you change your mind.' : 'Erases all progress on this device.'}</div></div>
             <button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>
-          <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrows · Hold Shift to run</div>`;
+          <div class="note center">Empire Street v${VERSION} · Move with the joystick, WASD or arrows · Hold Shift or tap Run to run</div>`;
       }
     return html;
   }
