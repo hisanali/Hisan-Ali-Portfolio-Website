@@ -119,7 +119,7 @@ export class Residence extends Home {
   private lay() {
     this.laid = this.version;
     const { driveway: d, garage: g, deck: k } = HOME, tops = this.plot.tops = [] as HomePlot['tops'];
-    if (this.has('ground')) tops.push({ x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1, y: 0.05 }, { x0: HOME.door - 1.1, x1: HOME.door + 1.1, z0: HOME.hz1, z1: HOME.hz1 + 0.81, y: 0.12 });
+    if (this.has('ground')) tops.push({ x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1, y: 0.1 }, { x0: HOME.door - 1.1, x1: HOME.door + 1.1, z0: HOME.hz1, z1: HOME.hz1 + 0.81, y: 0.12 });
     if (this.has('garage')) tops.push({ x0: d.x0, x1: d.x1, z0: d.back, z1: 0, y: 0.1 }, { x0: g.x0, x1: g.x1, z0: g.z0, z1: d.back, y: 0.09 });
     if (this.has('pool')) tops.push({ ...k, y: 0.1 });
     if (this.has('plot')) tops.push({ x0: HOME.door - 0.82, x1: HOME.door + 0.82, z0: HOME.hz1, z1: 0, y: 0.1 });
