@@ -59,7 +59,7 @@ export class Classic extends Mode {
 
 const REACH = 4.6;
 // What each animal is worth: energy, seconds without hunger, growth, points.
-const MEALS = { frog: [32, 5, 1, 10], mouse: [50, 9, 1.7, 20], lizard: [36, 6, 1, 15], bird: [62, 11, 1.9, 30], fish: [32, 5, 1, 10], silver: [18, 3, .5, 6] };
+const MEALS = { frog: [32, 5, 1, 10], mouse: [50, 9, 1.7, 20], lizard: [36, 6, 1, 15], bird: [62, 11, 1.9, 30], fish: [24, 5, .8, 10], silver: [14, 3, .4, 6] };
 export class Survival extends Mode {
   constructor(...a) {
     super(...a, 'survival'); this.python.reset(-9, 5, -.3, 8.6); this.world.ring.visible = false; this.energy = 100; this.want = -.3; this.idle = 0; this.strike = null; this.cool = 0; this.cover = 0; this.evaded = 0; this.coiling = 0;
@@ -110,14 +110,15 @@ export class Survival extends Mode {
   striking(dt) {
     const k = this.strike, p = this.python; k.t += dt; p.dart = k.phase === 'launch'; p.ahead = k.phase === 'load' ? REACH : k.phase === 'launch' ? k.reach - k.moved : 0;
     if (k.phase === 'load') {
+      if (k.wary == null) k.wary = k.aim?.kind === 'fish' ? k.aim.fear : 0; // a fish that has already seen the snake slips the strike
       if (k.aim) p.lookAt = k.aim; // only the head turns; the launch itself curves toward the prey
       p.speed = damp(p.speed, 0, 9, dt); k.coil = p.gather; p.slack = Math.min(k.coil, p.slack + dt * 10); p.liftTo = .5; p.mouthTo = k.t > .1 ? .7 : 0; if (p.speed > .2) p.steer(dt, { want: null, speed: 0, sway: 0, solid: true });
-      if (k.t > .19) { k.phase = 'launch'; k.t = 0; k.moved = 0; k.from = p.length - p.slack; k.reach = k.aim && !k.aim.gone ? clamp(Math.hypot(k.aim.x - p.pos.x, k.aim.z - p.pos.z) - p.headLength * .35, 1.4, REACH + .8) : REACH; this.sound.strike(); }
+      if (k.t > .19) { k.phase = 'launch'; k.t = 0; if (p.sunk > .4) { this.shoal.startle(p.snout, k.wary > .35 ? k.aim : null); if (k.wary > .35) k.aim = null; } k.moved = 0; k.from = p.length - p.slack; k.reach = k.aim && !k.aim.gone ? clamp(Math.hypot(k.aim.x - p.pos.x, k.aim.z - p.pos.z) - p.headLength * .35, 1.4, REACH + .8) : REACH; this.sound.strike(); }
     } else if (k.phase === 'launch') {
       const v = lerp(38, 22, clamp(k.moved / k.reach)), d = Math.min(v * dt, k.reach - k.moved), before = p.odometer, o = k.aim && !k.aim.gone && k.reach - k.moved > .6 ? k.aim : null; let met = false;
       for (let q = 0; q < d && !met; q += .04) { const e = Math.min(.04, d - q); if (o) p.bend(Math.atan2(o.z - p.pos.z, o.x - p.pos.x), e); met = p.headSpace(p.heading, p.pos.x + Math.cos(p.heading) * .06, p.pos.z + Math.sin(p.heading) * .06) < 0; if (!met) p.advance(Math.cos(p.heading) * e, Math.sin(p.heading) * e, true); } p.travel = p.heading; p.phase = 0; p.lookAt = null; k.met = met;
       k.moved += d; p.slack = Math.max(0, k.coil * (1 - k.moved / k.reach * 1.1)); p.stretch = clamp((k.from + k.moved) / (p.length - p.slack), 1, 1.13); p.mouthTo = 1; p.liftTo = .28;
-      const s = p.snout; for (const q of p.sunk > .4 ? this.shoal.fish : [...this.prey]) if (!q.gone && !(q.high > .8) && Math.hypot(q.x - s.x, q.z - s.z) < 1.05) { k.hit = true; k.moved = k.reach; if (!this.hold(q)) this.feed(q); break; }
+      const s = p.snout; for (const q of p.sunk > .4 ? this.shoal.fish : [...this.prey]) if (!q.gone && !(q.high > .8) && (q.kind !== 'fish' || Math.abs(q.y - p.y[0]) < .8) && Math.hypot(q.x - s.x, q.z - s.z) < (q.kind !== 'fish' ? 1.05 : q === k.aim ? .95 : .4)) { k.hit = true; k.moved = k.reach; if (!this.hold(q)) this.feed(q); break; }
       if (met || k.moved >= k.reach - .01 || (d > .1 && p.odometer - before < d * .3)) { k.phase = 'recover'; k.t = 0; p.speed = 0; }
     } else { p.mouthTo = k.hit && k.t < .5 ? .35 * (1 + Math.sin(k.t * 26)) * .5 : 0; p.liftTo = 0; p.lookAt = null; if (k.met && k.t < .2) p.back(dt * 2.6); else p.slack = damp(p.slack, 0, 7, dt); if (k.t > (k.hit ? .42 : .3)) { this.strike = null; this.cool = .22; p.mouthTo = 0; } }
   }

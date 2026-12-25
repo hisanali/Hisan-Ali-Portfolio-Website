@@ -89,9 +89,9 @@ export class Game {
     else if (!f.swamp && p.z > 50 && swampDistance(p.x, p.z) < 1) tell('swamp', 'The swamp. Watch for crocodiles');
     else {
       const m = this.mode, near = (kind, d) => m.prey.some((q) => q.kind === kind && !q.gone && !q.aloft && Math.hypot(q.x - p.x, q.z - p.z) < d); if (m.time < (m.hush || 0)) return; const said = Object.keys(f).length;
-      if (!f.bird && near('bird', 13)) tell('bird', 'A ground bird. Creep up slowly or it will fly');
-      else if (!f.lizard && near('lizard', 9)) tell('lizard', 'A lizard. It sits still, then runs fast');
-      else if (!f.turtle && m.turtles.near < 12) tell('turtle', 'A turtle in the sun. Too hard to eat');
+      if (!m.under && !f.bird && near('bird', 13)) tell('bird', 'A ground bird. Creep up slowly or it will fly');
+      else if (!m.under && !f.lizard && near('lizard', 9)) tell('lizard', 'A lizard. It sits still, then runs fast');
+      else if (!m.under && !f.turtle && m.turtles.all.some((b) => b.do === 'bask') && m.turtles.near < 12) tell('turtle', 'A turtle in the sun. Too hard to eat');
       else if (!f.fish && m.under) tell('fish', 'Small fish live down here. Strike to catch one');
       else if (!f.flies && this.world.weather.glow.value > .8) tell('flies', 'Evening. The fireflies are out');
       if (Object.keys(f).length > said) m.hush = m.time + 14;
