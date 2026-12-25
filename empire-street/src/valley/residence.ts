@@ -4,12 +4,17 @@
 
 import * as THREE from 'three';
 import { HOME, type HomePiece } from '../config/home';
+import { collections, installed } from '../config/interiors';
 import { bedSpots, canReachSpot, closestSpot, dinnerSeats, type RestSpot, restById, sofaSeats, toiletSpot } from '../config/rest';
 import type { AudioSystem } from '../core/audio';
 import type { Input } from '../core/input';
 import type { SaveData } from '../core/state';
+import { Builder } from '../gfx/builder';
+import { CinemaFilm } from '../gfx/cinema-film';
 import type { Particles } from '../gfx/fx';
+import { DoubleBedQuilt } from '../gfx/home-rest';
 import type { Flights, ItemPool } from '../gfx/items';
+import type { NightBuilder } from '../gfx/night';
 import type { Stage } from '../gfx/stage';
 import type { Player } from '../world/actors';
 import { Home } from '../world/home';
@@ -18,6 +23,7 @@ import type { Ctx } from '../world/site';
 import { SwimArea } from '../world/swimming';
 import { Cutaway } from './cutaway';
 import type { HomePlot } from './lots';
+import { House } from './rooms/house';
 import { overlap, solid, type Solid } from './solids';
 
 /** Metres from the plot at which the house comes to life, and past which it isn't drawn. */
@@ -84,6 +90,30 @@ export class Residence extends Home {
     g.roof.visible = out || !cut || cut.shows(HOME.storey + HOME.upperWall);
     g.flatRoof.visible = out || !cut || cut.shows(HOME.storey - 0.27);
   }
+
+  // ---- rooms -------------------------------------------------------------------------------------
+  // The house is first built while the parent sets itself up, so the rooms are made on first use.
+  private interior?: House;
+  private get rooms() { return this.interior ??= new House(id => this.has(id)); }
+  protected override finish(floor: 0 | 1, lamp: NightBuilder) { this.groups[floor ? 'upper' : 'always'].add(this.rooms.finish(floor, lamp)); }
+  protected override buildStairs(b: Builder) {
+    const s = HOME.stairs, open = this.has('upper'); this.rooms.stairs(b, open);
+    if (open) this.ground.push({ x0: s.x0 + 0.5, x1: s.x1, z0: s.z1, z1: s.z1 + 0.12 }, { x0: s.x1, x1: HOME.hx1, z0: s.z0, z1: s.z1 + 0.12 });
+    else this.ground.push({ x0: s.x0 - 0.35, x1: HOME.hx1, z0: s.z0, z1: s.z1 + 0.12 });
+    this.stairs.push({ x0: s.x0 - 2, x1: s.x1 + 2, z0: s.z0 - 0.4, z1: s.z0 }, { x0: s.x0 - 0.1, x1: s.x1 + 0.1, z0: s.z1, z1: s.z1 + 0.3 });
+  }
+  protected override buildLiving(b: Builder, lamp: NightBuilder) {
+    this.ground.push(...this.rooms.living(b, lamp, installed(this.ctx.save, 'living')));
+    const tv = this.tv = new CinemaFilm(2.12); tv.name = 'Living room TV'; tv.scale.y = 1.13 / 2.1; tv.position.set(-24.5, 1.64, HOME.hz0 + 0.22 + 0.29); tv.visible = false; this.groups.always.add(tv);
+  }
+  protected override buildKitchen(b: Builder, lamp: NightBuilder) { this.ground.push(...this.rooms.kitchen(b, lamp)); }
+  protected override buildDining(b: Builder, lamp: NightBuilder) { this.ground.push(...this.rooms.dining(b, lamp, installed(this.ctx.save, 'dining'))); this.serve(); }
+  protected override buildBedroom(b: Builder, lamp: NightBuilder) {
+    const choice = installed(this.ctx.save, 'bedroom'), screen = new Builder(); this.upper.push(...this.rooms.bedroom(b, screen, lamp, choice));
+    this.quilt = new DoubleBedQuilt(choice ? collections[choice] : undefined); this.groups.upper.add(this.quilt); this.bedroomWall = this.add(this.groups.upper, screen)!;
+  }
+  protected override buildBathroom(b: Builder, lamp: NightBuilder) { const screen = new Builder(); this.upper.push(...this.rooms.bathroom(b, screen, lamp)); this.bathroomWall = this.add(this.groups.upper, screen)!; }
+  protected override buildStudy(b: Builder, lamp: NightBuilder) { this.upper.push(...this.rooms.study(b, lamp)); }
 
   /** Tell the ground what has been laid on it. */
   private lay() {

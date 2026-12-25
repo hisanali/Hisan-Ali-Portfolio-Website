@@ -16,6 +16,8 @@ import type { AABB } from '../../world/nav';
 import { buildForecourt, hash, ranges, type Shell } from '../../world/shell';
 import { IRON, board, dice, lantern, pendant, picture, piece, pot, REACH, shelf, trail, type Rand } from './props';
 import { decorated, EMPTY, flight, sideHoles, type SideHole, type Piece, type RoomStyle } from './style';
+import { upperMeal, upperStyle } from '../../world/shop-upper';
+import { CENTRES, SETS } from './sets';
 import { DADO, floor, WALL, walls, type Side } from './surfaces';
 
 const T = 0.3, WARM = 0xffd79a;
@@ -223,6 +225,25 @@ export class Room {
     run('back', 0.75, f.x - 1.4, 0.3); run('west', -D + 1, -1, 0.3); run('front', 0.8, W - 0.8, 0.3, true);
   }
 
+  /** A few pieces in the open middle of a large floor, with a wide aisle left on every side. */
+  private centre() {
+    const { b, glow, st, r, W, D, def } = this, [d0, d1] = this.door, kinds = CENTRES[def.id] ?? [], most = Math.min(kinds.length, Math.floor(W * D / 62));
+    const spots: [number, number, number][] = [];
+    for (let x = 2; x <= W - 2.6; x += 0.4) for (let z = -D + 2.4; z <= -2.1; z += 0.35) spots.push([x, z, Math.abs(x - W / 2) * 0.35 + Math.abs(z + D * 0.45)]);
+    spots.sort((a, c) => a[2] - c[2]);
+    for (let i = 0, n = 0; i < kinds.length && n < most; i++) {
+      const { hw, hd } = SETS[kinds[i]], GAP = 0.95;
+      const at = spots.find(([x, z]) => {
+        const box = { x0: x - hw - GAP, x1: x + hw + GAP, z0: z - hd - GAP, z1: z + hd + GAP };
+        if ((def.departures || box.z1 > -2.6) && box.x1 > d0 - 0.4 && box.x0 < d1 + 0.4) return false;
+        return !this.solid.some(o => o.x0 < box.x1 && o.x1 > box.x0 && o.z0 < box.z1 && o.z1 > box.z0) && this.free(x - hw, x + hw, z - hd, z + hd, 0.85);
+      });
+      if (!at) continue;
+      const [x, z] = at, box = { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd }; n++;
+      b.push(x, 0, z); glow.push(x, 0, z); SETS[kinds[i]].draw({ b, glow, st, r, items: upperStyle(def.id).items, meal: upperMeal(def.id) }); b.pop(); glow.pop(); this.solid.push(box); this.obstacles.push(box);
+    }
+  }
+
   /** Doorway, mat, and what stands on the pavement outside. */
   protected entrance(clearFront: boolean) {
     const { b, st, W, def, obstacles } = this, [d0, d1] = this.door, mid = (d0 + d1) / 2;
@@ -249,7 +270,7 @@ export class Room {
     if (owned) { this.backWall(); this.sideWalls(); }
     // The bay the stairs climb through belongs to them from the start.
     const bay: AABB = { x0: f.x - 0.72, x1: W, z0: -f.landing, z1: -f.foot };
-    if (owned) { this.solid.push(bay); obstacles.push(bay); this.furniture(); }
+    if (owned) { this.solid.push(bay); obstacles.push(bay); this.furniture(); this.centre(); }
     const back = this.openBack();
     if (!back.length) obstacles.push({ x0: -T, x1: W + T, z0: -D - T, z1: -D }); else for (const [a, c] of ranges([-T, W + T], [[def.departures!.door[0] - 0.83, def.departures!.door[0] + 0.83]])) obstacles.push({ x0: a, x1: c, z0: -D - T, z1: -D });
     const westDoor = owned && sh.westDoor ? [sh.westDoor] : [];

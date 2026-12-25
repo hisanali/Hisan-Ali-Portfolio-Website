@@ -99,8 +99,8 @@ export class Home {
   get garageRevealed() { return this.garage?.revealed ?? false; }
   private entry?: THREE.Mesh;
   private slider?: THREE.Mesh;
-  private tv?: CinemaFilm;
-  private meals: THREE.Mesh[] = [];
+  protected tv?: CinemaFilm;
+  protected meals: THREE.Mesh[] = [];
 
   showProgram(seconds: number) {
     if (this.tv?.visible) {
@@ -110,7 +110,7 @@ export class Home {
   }
 
   protected bedroomWall?: THREE.Mesh;
-  private quilt?: DoubleBedQuilt;
+  protected quilt?: DoubleBedQuilt;
   protected bathroomWall?: THREE.Mesh;
   protected staircase: THREE.Mesh | null = null;
 
@@ -399,7 +399,7 @@ export class Home {
     this.version++;
   }
 
-  private add(group: THREE.Group, b: Builder, shadows = true) {
+  protected add(group: THREE.Group, b: Builder, shadows = true) {
     if (b.empty) return null;
     const m = b.mesh(MAT.solid, shadows);
     group.add(m);
@@ -616,6 +616,7 @@ export class Home {
     if (this.has('living')) this.buildLiving(always, lamp);
     if (this.has('kitchen')) this.buildKitchen(always, lamp);
     if (this.has('dining')) this.buildDining(always, lamp);
+    this.finish(0, lamp);
     this.add(this.groups.always, always)!.receiveShadow = true;
     this.add(this.groups.groundCut, cut);
     this.add(this.groups.groundStub, stub);
@@ -625,7 +626,7 @@ export class Home {
   }
 
   /** The stairs up the back wall, and a cupboard under the landing. */
-  private buildStairs(b: Builder) {
+  protected buildStairs(b: Builder) {
     const s = HOME.stairs;
     const n = 14;
     const run = (s.x1 - s.x0) / n;
@@ -663,7 +664,7 @@ export class Home {
     this.stairs.push({ x0: s.x0 - 0.1, x1: s.x1 + 0.1, z0: s.z1, z1: s.z1 + 0.3 });
   }
 
-  private buildLiving(b: Builder, lamp: NightBuilder) {
+  protected buildLiving(b: Builder, lamp: NightBuilder) {
     const z0 = HOME.hz0 + T;
     const choice=installed(this.ctx.save,'living');
     const set=collections[choice];
@@ -709,7 +710,7 @@ export class Home {
     this.ground.push({ x0: -26.8, x1: -25.65, z0: -10.7, z1: -9.7 });
   }
 
-  private buildKitchen(b: Builder, lamp: NightBuilder) {
+  protected buildKitchen(b: Builder, lamp: NightBuilder) {
     const x1 = HOME.hx1 - T;
     const cx = x1 - 0.33;
     // a run of units along the east wall, with a hob, a sink, wall cupboards and a tall fridge
@@ -736,7 +737,7 @@ export class Home {
     this.ground.push({ x0: x1 - 0.7, x1, z0: -11.4, z1: -5.0 });
   }
 
-  private buildDining(b: Builder, lamp: NightBuilder) {
+  protected buildDining(b: Builder, lamp: NightBuilder) {
     const choice=installed(this.ctx.save,'dining'), set=collections[choice];
     const x = -18.0, z = -7.6;
     if(choice){
@@ -759,17 +760,8 @@ export class Home {
         for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]) b.box(0.04, 0.45, 0.04, OAK, x + dx + lx, 0, z + s * 0.78 + lz);
       }
     }
-    for (const seat of dinnerSeats) {
-      const px = seat.x, pz = z + Math.sign(seat.z - z)*.255;
-      b.cyl(.205, .17, .025, 0xfff5dc, px, .81, pz, { seg: 16 });
-      const meal = new Builder();
-      meal.sphere(.114, 0xffd78d, px-.056, .838, pz, { sy: .62, seg: 9 });
-      for (let i = -1; i <= 1; i++)
-        meal.sphere(.056, i ? 0x86af51 : 0xc94f31, px+.086, .864, pz+i*.085, { seg: 7 });
-      const dish = this.add(this.groups.always, meal, false)!;
-      dish.visible = false;
-      this.meals.push(dish);
-    }
+    for (const seat of dinnerSeats) b.cyl(.205, .17, .025, 0xfff5dc, seat.x, .81, z + Math.sign(seat.z - z)*.255, { seg: 16 });
+    this.serve();
     b.cyl(0.06, 0.06, 0.25, 0x57c785, x, 0.8, z, { seg: 8 }); // a vase
     b.sphere(0.12, 0xf2706a, x, 1.12, z, { seg: 8 });
     // a pendant over the table
@@ -778,6 +770,19 @@ export class Home {
     b.cyl(0.27, 0.27, 0.022, 0xffdfad, x, 1.995, z, { seg: 16 });
     lamp.fixture(x, 1.98, z, 0.6, 0xffd28a, 4, 0.52);
     this.ground.push({ x0: x - 1.0, x1: x + 1.0, z0: z - 1.05, z1: z + 1.05 });
+  }
+
+  /** A dinner on each plate, out of sight until somebody sits down to it. */
+  protected serve() {
+    for (const seat of dinnerSeats) {
+      const px = seat.x, pz = -7.6 + Math.sign(seat.z + 7.6)*.255, meal = new Builder();
+      meal.sphere(.114, 0xffd78d, px-.056, .838, pz, { sy: .62, seg: 9 });
+      for (let i = -1; i <= 1; i++)
+        meal.sphere(.056, i ? 0x86af51 : 0xc94f31, px+.086, .864, pz+i*.085, { seg: 7 });
+      const dish = this.add(this.groups.always, meal, false)!;
+      dish.visible = false;
+      this.meals.push(dish);
+    }
   }
 
   /** The first floor: floorboards over the ground floor, walls, roof and rooms. */
@@ -847,8 +852,9 @@ export class Home {
       this.upper.push({ x0: hx0, x1: H.door - 0.62, z0: hz1 - T, z1: hz1 }, { x0: H.door + 0.62, x1: hx1, z0: hz1 - T, z1: hz1 });
     } else this.upper.push({ x0: hx0, x1: hx1, z0: hz1 - T, z1: hz1 + 3 });
     if (this.has('bedroom')) this.buildBedroom(up, lamp);
-    if (this.has('bathroom')) this.buildBathroom(up);
+    if (this.has('bathroom')) this.buildBathroom(up, lamp);
     if (this.has('study')) this.buildStudy(up, lamp);
+    this.finish(1, lamp);
     if (balconyOpen) this.buildBalcony(up, back.glass, lamp);
     this.add(this.groups.upper, up)!.receiveShadow = true;
     this.add(this.groups.upperCut, cut);
@@ -859,13 +865,16 @@ export class Home {
     this.buildRoof();
   }
 
+  /** Whatever dresses the walls and the floor of a storey, once its rooms are in. */
+  protected finish(_floor: 0 | 1, _lamp: NightBuilder) { /* plain walls on the original street */ }
+
   private buildRoof() {
     const roof = new Builder();
     villaRoof(roof, HOME.storey + HOME.upperWall, true);
     this.add(this.groups.roof, roof);
   }
 
-  private buildBedroom(b: Builder, lamp: NightBuilder) {
+  protected buildBedroom(b: Builder, lamp: NightBuilder) {
     const y = HOME.storey;
     const z0 = HOME.hz0 + T;
     const choice=installed(this.ctx.save,'bedroom'),set=collections[choice];
@@ -917,7 +926,7 @@ export class Home {
     this.upper.push({ x0: HOME.hx0, x1: wx + 0.32, z0: -9.1, z1: -6.9 });
   }
 
-  private buildBathroom(b: Builder) {
+  protected buildBathroom(b: Builder, _lamp: NightBuilder) {
     const y = HOME.storey;
     const x1 = HOME.hx1 - T;
     // a frosted screen with a way in at the back
@@ -946,7 +955,7 @@ export class Home {
     this.upper.push({ x0: x1 - 0.55, x1, z0: -7.85, z1: -7.02 });
   }
 
-  private buildStudy(b: Builder, lamp: NightBuilder) {
+  protected buildStudy(b: Builder, lamp: NightBuilder) {
     const y = HOME.storey;
     const x = -18.6, z = -10.35;
     // a desk facing the stairwell, a monitor, a chair, and books

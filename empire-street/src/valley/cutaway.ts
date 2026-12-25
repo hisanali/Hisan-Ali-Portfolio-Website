@@ -53,6 +53,7 @@ export class Cutaway {
       const how = (mesh.userData.cut ?? '') as Cut, one = mesh.material as THREE.Material, plain = !Array.isArray(mesh.material) && !(mesh as THREE.InstancedMesh).isInstancedMesh && !(mesh as THREE.SkinnedMesh).isSkinnedMesh;
       const closed = plain && !one.userData.cutaway && one.side === THREE.FrontSide && !one.transparent;
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(m => this.patch(m, how)) : this.patch(one, how);
+      if (mesh.castShadow) mesh.customDepthMaterial ??= this.shade(how);
       if (!closed) continue;
       const cap = new THREE.Mesh(mesh.geometry, this.lining(how));
       cap.userData.cap = true; cap.raycast = () => {};
@@ -79,6 +80,26 @@ export class Cutaway {
     };
     mat.visible = this.open;
     return this.linings[how] = mat;
+  }
+
+  private readonly shades: Partial<Record<Cut, THREE.Material>> = {};
+  /** What has been cleared from overhead stops casting shadows as it goes, so daylight sweeps in with the cut and never jumps. */
+  private shade(how: Cut) {
+    if (this.shades[how]) return this.shades[how]!;
+    const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), slack = how === 'whole' ? ' + 1.25' : '';
+    mat.customProgramCacheKey = () => 'cutaway-shade-' + how;
+    mat.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, { uCutTop: this.top, uCutFrame: this.frame });
+      shader.vertexShader = 'varying float vCutY; uniform mat4 uCutFrame;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  #ifdef USE_INSTANCING
+    vCutY = (uCutFrame * modelMatrix * instanceMatrix * vec4(transformed, 1.)).y;
+  #else
+    vCutY = (uCutFrame * modelMatrix * vec4(transformed, 1.)).y;
+  #endif`);
+      shader.fragmentShader = 'varying float vCutY; uniform float uCutTop;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (vCutY > uCutTop${slack}) discard;`);
+    };
+    return this.shades[how] = mat;
   }
 
   private patch(base: THREE.Material, how: Cut): THREE.Material {

@@ -14,7 +14,7 @@ export interface Seat { x: number; z: number; rot: number; out: [number, number]
 export interface Props { b: Builder; glow: Builder; st: RoomStyle; r: Rand; items: ItemKind[]; meal: ItemKind }
 interface SetDef { hw: number; hd: number; seats: Seat[]; draw(p: Props): void }
 
-const item = (b: Builder, kind: ItemKind, x: number, y: number, z: number, k = 1, ry = 0) => b.custom(itemGeometry(kind), null, x, y, z, { sx: k, sy: k, sz: k, ry });
+export const item = (b: Builder, kind: ItemKind, x: number, y: number, z: number, k = 1, ry = 0) => b.custom(itemGeometry(kind), null, x, y, z, { sx: k, sy: k, sz: k, ry });
 /** A leg turned on a lathe. */
 function leg(b: Builder, x: number, z: number, h: number, c: number, r = 0.045) {
   b.cyl(r * 0.8, r * 0.6, h * 0.42, c, x, 0, z, { seg: 7 }); b.sphere(r * 1.35, c, x, h * 0.46, z, { sy: 0.7, seg: 8, rings: 5 }); b.cyl(r * 1.1, r * 0.8, h * 0.5, c, x, h * 0.5, z, { seg: 7 });
@@ -27,14 +27,15 @@ export function chair(b: Builder, x: number, z: number, ry: number, st: RoomStyl
   b.box(0.4, 0.13, 0.03, st.wood, 0, 0.79, -0.235, { rx: -0.06 }); b.box(0.36, 0.06, 0.025, st.wood, 0, 0.62, -0.222, { rx: -0.06 });
   b.pop();
 }
-function lamp(p: Props, x: number, y: number, z: number) {
+export function lamp(p: Props, x: number, y: number, z: number) {
   const { b, glow, st } = p; b.cyl(0.075, 0.085, 0.025, BRASS, x, y, z, { seg: 10 }); b.cyl(0.014, 0.014, 0.24, BRASS, x, y + 0.02, z, { seg: 6 }); b.cyl(0.055, 0.125, 0.13, st.shade, x, y + 0.24, z, { seg: 12 }); glow.sphere(0.045, 0xffdc98, x, y + 0.24, z, { seg: 7, rings: 5 });
 }
-function rug(b: Builder, w: number, d: number, st: RoomStyle) {
+export function rug(b: Builder, w: number, d: number, st: RoomStyle) {
   b.box(w, 0.012, d, st.paint, 0, 0.004, 0); b.box(w - 0.16, 0.006, d - 0.16, shade(st.accent, 0.05), 0, 0.0155, 0); b.box(w - 0.26, 0.006, d - 0.26, shade(st.paint, 0.06), 0, 0.0215, 0);
-  for (let i = -1; i <= 1; i++) b.cyl(0.13, 0.13, 0.005, st.accent, i * w * 0.26, 0.0275, 0, { seg: 4 });
+  const n = Math.max(3, Math.round(d / 0.34)); // a row of small diamonds woven across either end
+  for (const s of [-1, 1]) for (let i = 0; i < n; i++) b.cyl(0.075, 0.075, 0.005, st.accent, s * (w / 2 - 0.27), 0.0275, (i - (n - 1) / 2) * (d - 0.5) / (n - 1), { seg: 4 });
 }
-function sofa(b: Builder, w: number, x: number, z: number, ry: number, st: RoomStyle, cloth: number) {
+export function sofa(b: Builder, w: number, x: number, z: number, ry: number, st: RoomStyle, cloth: number) {
   b.push(x, 0, z, ry); const n = Math.max(1, Math.round(w / 0.62));
   b.box(w, 0.2, 0.68, cloth, 0, 0.13, 0, { r: 0.05 }); b.box(w, 0.6, 0.18, cloth, 0, 0.26, -0.27, { r: 0.08, rx: -0.1 });
   for (const s of [-1, 1]) { b.box(0.17, 0.34, 0.68, shade(cloth, 0.05), s * (w / 2 - 0.02), 0.24, 0.01, { r: 0.07 }); for (const t of [-1, 1]) b.cyl(0.032, 0.022, 0.14, st.beam, s * (w / 2 - 0.1), 0, t * 0.26, { seg: 6 }); }
@@ -42,7 +43,7 @@ function sofa(b: Builder, w: number, x: number, z: number, ry: number, st: RoomS
   b.box(0.3, 0.27, 0.11, st.accent, -w / 2 + 0.3, 0.45, -0.1, { rx: -0.3, r: 0.045 }); b.pop();
 }
 /** A panelled chest with a timber top. */
-function chest(b: Builder, w: number, h: number, d: number, st: RoomStyle, c = st.paint) {
+export function chest(b: Builder, w: number, h: number, d: number, st: RoomStyle, c = st.paint) {
   b.box(w - 0.08, 0.08, d - 0.08, st.beam, 0, 0, 0); b.box(w, h - 0.13, d, c, 0, 0.08, 0, { r: 0.012 }); b.box(w + 0.08, 0.05, d + 0.08, st.wood, 0, h - 0.05, 0, { r: 0.012 });
   const n = Math.max(1, Math.round(w / 0.6)); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const x = (i - (n - 1) / 2) * w / n; b.box(w / n - 0.12, h - 0.33, 0.018, shade(c, 0.09), x, 0.17, s * (d / 2 + 0.007)); }
 }
@@ -187,4 +188,11 @@ export const LOFTS: Record<string, { name: string; sets: SetKind[] }> = {
   warehouse: { name: 'DISPATCH FLOOR', sets: ['freight', 'stack', 'freight', 'desk', 'freight', 'stack'] },
   mall: { name: 'STYLE GALLERY', sets: ['island', 'dresses', 'sofa', 'stack', 'plants', 'model', 'table'] },
   airport: { name: 'DEPARTURE LOUNGE', sets: ['gate', 'table', 'gate', 'plants', 'sofa', 'gate', 'desk'] },
+};
+
+/** What stands in the open middle of a shop floor where the plan leaves room, in order of choice. */
+export const CENTRES: Record<string, SetKind[]> = {
+  burger: ['plants'], coffee: ['stack', 'sofa'], pizza: ['stack', 'plants'], bakery: ['island', 'stack'], noodles: ['plants'], arcade: ['model', 'sofa'], boba: ['plants'], supermarket: ['island', 'plants', 'stack', 'freight'], icecream: ['plants'],
+  carwash: ['stack'], petrol: ['stack'], fashion: ['dresses', 'sofa', 'plants'], electronics: ['model', 'works', 'sofa', 'island'], cinema: ['sofa', 'plants'], gym: ['bikes', 'bench', 'sofa'], furniture: ['sofa', 'desk', 'works'], hotel: ['sofa', 'piano', 'plants'],
+  factory: ['engine', 'works', 'freight', 'model'], warehouse: ['freight', 'stack', 'works'], mall: ['plants', 'sofa', 'model', 'dresses'], airport: ['plants', 'sofa', 'stack', 'model'],
 };

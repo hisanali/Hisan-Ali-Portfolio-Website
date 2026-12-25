@@ -20,7 +20,8 @@ import { buildExterior } from './exteriors';
 import { solid, type Solid } from './solids';
 import { nook } from './storeys';
 import { cityRoom } from './rooms/room';
-import { cityDef, roomTheme } from './rooms/style';
+import { cityFittings } from './rooms/fittings';
+import { cityDef, decorated, roomTheme } from './rooms/style';
 
 /** How vehicles use a lot: not at all, along a loading yard in front, or round the building. */
 export type LotKind = 'walk' | 'yard' | 'drive';
@@ -151,6 +152,7 @@ export class Lot extends Plot {
   }
   room(expanded: boolean, owned: boolean, theme: ThemeDef, lamp: (x: number, z: number) => [number, number, number]) { return cityRoom(this.def, expanded, owned, theme, lamp); }
   theme(theme: ThemeDef) { return roomTheme(this.def, theme); }
+  fittings(theme: ThemeDef) { return cityFittings(this.def.id, decorated(this.def, theme)); }
   /** Put up the building round the rooms, with floors left open where the stairs come through. */
   build(site: Site, wide = site.width, wells?: Well[]) {
     if (this.outside) { this.outside.removeFromParent(); disposeObject(this.outside); }

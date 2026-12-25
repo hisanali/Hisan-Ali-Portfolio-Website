@@ -80,26 +80,26 @@ export function floor(w: number, d: number, st: RoomStyle, seed: number, lamps: 
 
 export interface Side { long: number; /** Local frame: where it starts and which way it runs, with its face to the left of that. */ at: [number, number]; run: [number, number]; holes: { a: number; b: number; lo: number; hi: number }[]; lamps: number[]; brick: number }
 /** All the walls of a room as one mesh, and one picture: plaster above, panelling below, with openings left out. */
-export function walls(sides: Side[], st: RoomStyle, seed: number) {
-  const w = Math.max(...sides.map(s => s.long)), gap = 0.1, tall = sides.length * (WALL + gap), { c, g } = sheet(w, tall, 46), r = dice(seed + 17);
+export function walls(sides: Side[], st: RoomStyle, seed: number, high = WALL) {
+  const w = Math.max(...sides.map(s => s.long)), gap = 0.1, tall = sides.length * (high + gap), { c, g } = sheet(w, tall, 46), r = dice(seed + 17);
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
   sides.forEach((s, n) => {
-    const top = n * (WALL + gap), y = (h: number) => top + WALL - h;
-    g.save(); g.beginPath(); g.rect(0, top - 0.02, w, WALL + 0.06); g.clip();
-    g.fillStyle = css(st.plaster); g.fillRect(0, top - 0.02, w, WALL + 0.06);
-    for (let i = 0; i < s.long * 12; i++) glowAt(g, r() * s.long, top + r() * WALL, 0.2 + r() * 0.5, shade(st.plaster, r() > 0.5 ? 0.07 : -0.07), 0.16);
+    const top = n * (high + gap), y = (h: number) => top + high - h;
+    g.save(); g.beginPath(); g.rect(0, top - 0.02, w, high + 0.06); g.clip();
+    g.fillStyle = css(st.plaster); g.fillRect(0, top - 0.02, w, high + 0.06);
+    for (let i = 0; i < s.long * 12; i++) glowAt(g, r() * s.long, top + r() * high, 0.2 + r() * 0.5, shade(st.plaster, r() > 0.5 ? 0.07 : -0.07), 0.16);
     // Where the plaster has come away: soft-edged patches of brick.
     for (let i = 0; i < s.brick; i++) {
       const px = s.long * (i + 0.2 + r() * 0.6) / s.brick, py = 0.7 + r() * 1.5, rx = 0.55 + r() * 0.6, ry = 0.35 + r() * 0.4, k = r() * 6, edge = (x: number, y: number) => Math.hypot((x - px) / rx, (y - py) / ry) + 0.16 * Math.sin(x * 7 + k) + 0.13 * Math.cos(y * 9 + k);
       g.fillStyle = css(shade(st.plaster, -0.14)); for (let q = 0; q < 40; q++) { const a = q / 40 * 6.283; g.beginPath(); g.arc(px + Math.cos(a) * rx * 0.92, top + py + Math.sin(a) * ry * 0.92, 0.09, 0, 6.3); g.fill(); }
-      bricks(g, 0, top, s.long, WALL - DADO - 0.05, st.brick, r, (x, yy) => edge(x, yy) < 1);
+      bricks(g, 0, top, s.long, high - DADO - 0.05, st.brick, r, (x, yy) => edge(x, yy) < 1);
     }
     const p = st.panelColor, h = DADO;
     if (st.panel === 'brick') bricks(g, 0, y(h), s.long, h, p, r);
     else if (st.panel === 'tile') { g.fillStyle = css(shade(p, -0.16)); g.fillRect(0, y(h), s.long, h); for (let yy = 0, k = 0; yy < h; yy += 0.15, k++) for (let x = k % 2 ? -0.15 : 0; x < s.long; x += 0.3) { g.fillStyle = vary(p, r, 0.05); g.fillRect(x + 0.008, y(h) + yy + 0.008, 0.284, 0.134); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 0.02, y(h) + yy + 0.02, 0.24, 0.018); } g.fillStyle = css(st.accent); g.fillRect(0, y(h) + 0.15, s.long, 0.07); }
     else { const step = st.panel === 'slat' ? 0.09 : 0.16; for (let x = 0; x < s.long; x += step) { g.fillStyle = vary(p, r, 0.045); g.fillRect(x, y(h), step, h); g.fillStyle = css(shade(p, -0.22), 0.85); g.fillRect(x, y(h), 0.013, h); g.fillStyle = css(shade(p, 0.16), 0.5); g.fillRect(x + 0.018, y(h), 0.012, h); } }
     // Shade under the ceiling, along the floor and in the corners; warm round each lamp.
-    const dim = (x0: number, y0: number, x1: number, y1: number, a: number) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(48,26,16,${a})`); l.addColorStop(1, 'rgba(48,26,16,0)'); g.fillStyle = l; g.fillRect(0, top - 0.02, s.long, WALL + 0.06); };
+    const dim = (x0: number, y0: number, x1: number, y1: number, a: number) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(48,26,16,${a})`); l.addColorStop(1, 'rgba(48,26,16,0)'); g.fillStyle = l; g.fillRect(0, top - 0.02, s.long, high + 0.06); };
     dim(0, top, 0, top + 0.9, 0.3); dim(0, y(0), 0, y(0.5), 0.34); dim(0, 0, 0.7, 0, 0.3); dim(s.long, 0, s.long - 0.7, 0, 0.3);
     for (const x of s.lamps) { glowAt(g, x, y(2.05), 1.35, 0xffce84, 0.5); glowAt(g, x, y(2.05), 0.6, 0xffe9b8, 0.45); }
     g.restore();
@@ -108,7 +108,7 @@ export function walls(sides: Side[], st: RoomStyle, seed: number) {
       const v = pos.length / 3; for (const [q, h2] of [[a, lo], [b, lo], [a, hi], [b, hi]]) { pos.push(s.at[0] + s.run[0] * q, h2, s.at[1] + s.run[1] * q); uv.push(q / w, 1 - y(h2) / tall); }
       idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
     };
-    let at = 0; for (const o of [...s.holes].sort((p2, q) => p2.a - q.a)) { quad(at, o.a, 0, WALL); quad(o.a, o.b, 0, o.lo); quad(o.a, o.b, o.hi, WALL); at = o.b; } quad(at, s.long, 0, WALL);
+    let at = 0; for (const o of [...s.holes].sort((p2, q) => p2.a - q.a)) { quad(at, o.a, 0, high); quad(o.a, o.b, 0, o.lo); quad(o.a, o.b, o.hi, high); at = o.b; } quad(at, s.long, 0, high);
   });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, surfaceMaterial(c)); mesh.receiveShadow = true; return mesh;

@@ -109,6 +109,17 @@ export interface Lot {
   /** Its own rooms, in place of the ones on the original street, and the colours of what stands in them. */
   room?(expanded: boolean, owned: boolean, theme: ThemeDef, lamp: (x: number, z: number) => [number, number, number]): Shell;
   theme?(theme: ThemeDef): ThemeDef;
+  fittings?(theme: ThemeDef): Fittings;
+}
+/** Its own counters, tables and joinery. Each keeps the footprint and heights of the one it stands in for. */
+export interface Fittings {
+  counter(b: Builder, glass: Builder, d: ServiceDef): M.WorkLight;
+  checkout(b: Builder): M.WorkLight;
+  table(b: Builder): void;
+  /** Bring what is already built into the colours of the room. */
+  tone(o: THREE.Object3D): void;
+  machine(model: string): THREE.Object3D | null;
+  frame(shelf: THREE.Object3D): THREE.Object3D | null;
 }
 /** A vehicle sent for by a business, which comes by road and is handed over where it turns in. */
 export interface Visit {
@@ -558,6 +569,8 @@ export class Site {
     const theme = this.decor;
     return this.lot?.theme?.(theme) ?? theme;
   }
+  private get fit(): Fittings | undefined { return this.fitted ??= this.lot?.fittings?.(this.decor); }
+  private fitted?: Fittings;
   /** The colour scheme its owner has chosen. */
   private get decor(): ThemeDef {
     const style = STYLES[this.save.style];
@@ -567,6 +580,7 @@ export class Site {
   setStyle(index: number) {
     if (!STYLES[index] || this.save.style === index) return;
     this.save.style = index;
+    this.fitted = undefined;
     this.rebuildShell();
     for (const s of this.services) if (this.stationOpen(s.def)) this.buildServiceMesh(s);
     for (const s of this.shelves) if (this.stationOpen(s.def)) this.buildShelfMesh(s);
@@ -798,6 +812,7 @@ export class Site {
     const b = new Builder();
     M.conveyor(b, x0, x1, y, z);
     const m = b.mesh();
+    this.fit?.tone(m);
     const old = this.beltMeshes.get(belt.id);
     if (old) disposeObject(old);
     this.group.add(m);
@@ -813,6 +828,7 @@ export class Site {
 
   private setMesh(holder: { mesh: THREE.Object3D | null }, obj: THREE.Object3D, x: number, z: number, ry = 0) {
     if (holder.mesh) disposeObject(holder.mesh);
+    this.fit?.tone(obj);
     obj.position.set(x, 0, z);
     obj.rotation.y = ry;
     this.group.add(obj);
@@ -890,6 +906,8 @@ export class Site {
       for (const [x, y, z, color] of bulbs) night.halo(x, y, z, 0.16, color, 0.55);
       g.add(night.build());
     }
+    const joinery = facing(p.def) > 0 && p.def.z < 1.8 - this.depth ? this.fit?.machine(p.def.model) : null;
+    if (joinery) { this.fit!.tone(g); g.add(joinery); }
     this.setMesh(p, g, p.def.x, p.def.z, facing(p.def) < 0 ? Math.PI : 0);
   }
 
@@ -911,16 +929,17 @@ export class Site {
       light = [0, 2.555, 1.55];
     }
     else if (d.model === 'till') {
-      light = checkoutLane(b, this.theme, this.def.id);
+      light = this.fit?.checkout(b) ?? checkoutLane(b, this.theme, this.def.id);
       if (this.def.id === 'supermarket') laneFurniture(b, this.services.indexOf(s) + 1, this.theme);
     }
-    else if (d.kind === 'counter') light = serviceCounter(b, glass, this.def.id, this.theme, d);
+    else if (d.kind === 'counter') light = this.fit?.counter(b, glass, d) ?? serviceCounter(b, glass, this.def.id, this.theme, d);
     else light = pickupWindow(b, this.theme, d, this.def.id);
     const cashX = d.cash[0] - d.x, cashZ = d.cash[1] - d.z;
     const mat = new Builder();
     mat.box(1.15, 0.03, 1.0, 0x2f7d67, cashX, 0, cashZ, { r: 0.012 });
     mat.box(0.95, 0.032, 0.8, 0x3c9a7f, cashX, 0, cashZ, { r: 0.012 });
     const cashMat = mat.mesh(MAT.solid, false);
+    cashMat.geometry.userData.toned = true; // the same green everywhere, so it is always known
     const g = new THREE.Group();
     if (this.def.departures && d.lane === 'checkin') checkinDetails(g, b, this.services.indexOf(s) + 1);
     const counter = b.mesh();
@@ -950,6 +969,8 @@ export class Site {
     const display = retailDisplay(s.def, this.theme, s.pile.kind, this.def.id);
     if (display) {
       s.pile.showSample(display.stock);
+      const frame = this.fit?.frame(display.group);
+      if (frame) { this.fit!.tone(display.group); display.group.add(frame); }
       this.setMesh(s, display.group, s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
       return;
     }
@@ -981,7 +1002,11 @@ export class Site {
       this.setMesh(s, g, s.def.x, s.def.z, yaw);
       return;
     }
-    this.setMesh(s, b.mesh(), s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
+    const built = new THREE.Group();
+    built.add(b.mesh());
+    const frame = this.fit?.frame(built);
+    if (frame) { this.fit!.tone(built); built.add(frame); }
+    this.setMesh(s, built, s.def.x, s.def.z, (s.def.rot ?? 0) * Math.PI / 2);
   }
 
   private buildTableMesh(t: TableRT) {
@@ -1023,10 +1048,11 @@ export class Site {
     }
     else {
       // a dining table, with a candle that is lit in the evening
-      if (this.def.id === 'noodles' || this.def.id === 'boba') {
+      if ((this.def.id === 'noodles' || this.def.id === 'boba') && !this.fit) {
         const upholstery = this.save.style > 0 ? this.theme.accent : undefined;
         mapleTable(b, this.def.id === 'noodles', t.def.model === 'patio', upholstery);
-      } else M.table(b, this.theme, this.def.id, t.def.model === 'patio' && t.def.id !== 'gardenTable');
+      } else if (this.fit && t.def.model !== 'patio') this.fit.table(b);
+      else M.table(b, this.theme, this.def.id, t.def.model === 'patio' && t.def.id !== 'gardenTable');
       M.tableCandle(b);
       const night = new NightBuilder();
       night.fixture(0, 0.93, 0, 0.34, 0xffbe68, 2.5, 0.48);
