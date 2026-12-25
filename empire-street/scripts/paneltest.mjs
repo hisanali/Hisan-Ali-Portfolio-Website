@@ -52,7 +52,7 @@ async function solo(shape) {
   const held = await page.evaluate(() => { const b = window.__held = document.querySelector('.sheet.on .sheet-body button'); b.scrollIntoView({ block: 'center' }); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); return !!b; });
   let told = true; for (let i = 0; i < 6; i++) { told &&= await news(); await page.waitForTimeout(200); }
   check(held && told && await page.evaluate(() => window.__held.isConnected), 'news from the shops never swaps a button under the finger');
-  await page.evaluate(() => dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' }))); await page.waitForTimeout(1200);
+  await page.evaluate(() => { const g = window.__valley.shops.save; g.playerUp.playerSpeed = (g.playerUp.playerSpeed ?? 0) + 1; dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' })); }); await news(); await page.waitForTimeout(1200);
   check(!(await page.evaluate(() => window.__held.isConnected)), 'and the panel catches up once the finger is lifted'); await press('.sheet-close'); await settle(page);
 
   await press('.vl-mini'); await settle(page); const small = touch;

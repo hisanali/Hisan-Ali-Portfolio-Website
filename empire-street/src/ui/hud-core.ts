@@ -413,20 +413,21 @@ export abstract class HudCore<G extends HudHost> {
     }
   }
 
-  private pressed = 0; private lifted = 0; private drawn = 0; private due = 0;
+  private pressed = 0; private lifted = 0; private drawn = 0; private due = 0; private shown = '';
+  /** A finger is on the panel, or has only just left it. */
+  protected get touched() { const now = performance.now(); return this.pressed && now - this.pressed < 5000 || now - this.lifted < 120; }
   /**
    * The open panel follows the game, but never under a finger: a button replaced between
    * touching and letting go would lose the tap, and a list replaced while it scrolls would stop.
    */
   private refresh() {
     if (!this.open || this.open === 'settings' || this.due) return;
-    const now = performance.now(), busy = this.pressed && now - this.pressed < 5000 || now - this.lifted < 120;
-    const wait = busy ? 150 : this.drawn + 600 - now;
+    const now = performance.now(), wait = this.touched ? 150 : this.drawn + (this.open === 'map' ? 4000 : 600) - now;
     if (wait > 0) { this.due = window.setTimeout(() => { this.due = 0; this.refresh(); }, wait); return; }
-    if (!this.sheetBody.querySelector('.atlas-search input:focus')) this.render();
+    if (!this.sheetBody.querySelector('.atlas-search input:focus')) this.render(true);
   }
 
-  protected render() {
+  protected render(news = false) {
     if (!this.open) return;
     this.drawn = performance.now();
     const scroll = this.sheetBody.scrollTop;
@@ -728,6 +729,10 @@ export abstract class HudCore<G extends HudHost> {
       }
       html += this.saving();
     }
+    // The map also shows where people are, which its text does not tell.
+    const who = this.open === 'map' ? [g.player, ...(g.room?.friends ?? [])].map(p => `${Math.round(p.x / 6)},${Math.round(p.z / 6)}`).join() : '';
+    const now = this.open + who + html, same = this.shown === now; this.shown = now;
+    if (news && same) { this.refreshAffordable(); return; }
     this.sheetTitle.textContent = title;
     const icon=this.root.querySelector(`[data-open="${this.open}"] svg`);
     if(icon)this.sheetTitle.prepend(icon.cloneNode(true));

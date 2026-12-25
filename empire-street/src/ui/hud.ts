@@ -14,7 +14,7 @@ import { ICON } from './icons';
 
 export class Hud extends HudCore<Game> {
   private atlas: AtlasState = {};
-  private carRows = '';
+  private carRows = ''; private carBox?: HTMLElement;
   private catalogueOpen = false;
   private roomDesign = 'living';
   /** Recovery code section of the settings sheet. */
@@ -94,7 +94,6 @@ export class Hud extends HudCore<Game> {
   protected rides() {
     const g = this.game;
     let html = '';
-      this.carRows = '';
       html += `<div class="section">Travel mode</div><div class="tabs views">
         <button class="tab ${g.player.bikeSelected ? '' : 'on'}" data-act="transport" data-id="walk" aria-pressed="${!g.player.bikeSelected}">Walk</button>
         <button class="tab ${g.player.bikeSelected ? 'on' : ''}" data-act="transport" data-id="bicycle" aria-pressed="${g.player.bikeSelected}">Bicycle</button></div>
@@ -253,9 +252,12 @@ export class Hud extends HudCore<Game> {
           ${c.nearby ? 'disabled' : ''}>${action}</button>
         ${c.canReturn ? `<button class="buy" data-act="return-car" data-id="${c.owner}" aria-label="Return ${esc(c.name)} home">Return home</button>` : ''}</div>`;
     }).join('');
+    const box = this.sheetBody.querySelector<HTMLElement>('[data-parked-cars]')!;
+    if (box !== this.carBox) { this.carBox = box; this.carRows = ''; }
+    else if (this.touched) return;
     if (rows === this.carRows) return;
     this.carRows = rows;
-    this.sheetBody.querySelector<HTMLElement>('[data-parked-cars]')!.innerHTML = rows;
+    box.innerHTML = rows;
   }
 
   /** One line describing a saved game, for the player to tell two of them apart. */
