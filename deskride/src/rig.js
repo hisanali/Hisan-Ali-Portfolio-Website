@@ -43,7 +43,7 @@ export function rig(L, spec, look) {
       for (const c of arches) { const at = d => { let a = 0; for (let i = 0; i < 12; i++) a = asin(max(-1, min(1, (sill(c.x + d * cos(a) * c.r) - c.y) / c.r))); return a; }, a0 = at(1), a1 = PI - at(-1), bay = o.bay ?? 0.8; for (const s of [1, -1]) lining.push(grid(26, 5, (u, v) => { const a = a0 + (a1 - a0) * u, x = c.x + cos(a) * c.r, y = c.y + sin(a) * c.r, p = [x, y, bay + (wide(x, y) - 0.03 - bay) * v, -cos(a), -sin(a), 0]; return s < 0 ? flip(p) : p; })); }
       for (const [a, b] of [[-arch.x + arch.r, arch.x - arch.r], [arch.x + arch.r, front(sill(9), 0) - 0.03], [rear(sill(-9), 0) + 0.03, -arch.x - arch.r]]) lining.push(grid(8, 8, (u, v) => { const x = a + (b - a) * u, y = sill(x) + 0.01; return [min(max(x, rear(y, v * 6 - 3)), front(y, v * 6 - 3)), y, (wide(x, y) - 0.04) * (v * 2 - 1), 0, -1, 0]; }));
       const g = P.glass, lo = g.belt - 0.35, hs = []; let a = -20, b = 20; while (C.roof(a, 0) < lo + 0.03) a += 0.05; while (C.roof(b, 0) < lo + 0.03) b -= 0.05;
-      const house = wrapped(C.top, stations(a, b, PHONE ? 0.24 : 0.16), () => lo, x => C.roof(x, 0), (x, y) => C.lean(y, x), PHONE ? 14 : 20, () => 99, () => -99);
+      const house = wrapped(C.top, [...stations(a, b, PHONE ? 0.24 : 0.16), ...g.at ?? []].sort((p, q) => p - q), () => lo, x => C.roof(x, 0), (x, y) => C.lean(y, x), PHONE ? 14 : 20, () => 99, () => -99);
       return { lower: merge(lower), house: merge(house), lining: merge(lining) };
     },
     // a tapering body on its own
@@ -104,7 +104,7 @@ export function rig(L, spec, look) {
     materials() { return { ...super.materials(), ...look.materials(surface, L) }; }
     wheelParts(m) { return look.wheel(m, kit); }
     get lamps() { return look.lamps; }
-    extras() { if (!kit.wall) return; const w = new MeshStandardMaterial({ name: 'sidewall', map: kit.wallTex, transparent: true, opacity: 0.8, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); this.side = w; for (const { spin } of this.wheels) { const o = new Mesh(kit.wall, w); o.receiveShadow = true; spin.add(o); } }
+    extras() { this.stow?.(); if (!kit.wall) return; const w = new MeshStandardMaterial({ name: 'sidewall', map: kit.wallTex, transparent: true, opacity: 0.8, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); this.side = w; for (const { spin } of this.wheels) { const o = new Mesh(kit.wall, w); o.receiveShadow = true; spin.add(o); } }
     buildBody(m) { truck = this; this.squash = new Matrix4().makeScale(1, 3.85 / G.cg[1], 1); const b = new Bin(); glow(m, canvasTex); look.body(b, m, kit, this); b.build(this.body); for (const [k, b] of Object.entries(off)) { const g = this.extra[k] = new Group(); b.build(g); this.body.add(g); } }
     buildFrame(m) { const b = new Bin(); look.frame?.(b, m, kit); b.build(this.body); }
     buildAxles(m) { if (!spec.hubs) return look.axles(m, kit, this);

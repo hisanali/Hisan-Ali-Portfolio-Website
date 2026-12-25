@@ -1,6 +1,6 @@
 // What the garage's choices do to each RC, measured. Run: node tests/custom.mjs (one process per RC), or node tests/custom.mjs <rc>
 import { spawn } from 'node:child_process'; import { build } from 'esbuild'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, dirname } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url)), IDS = ['crawler', 'buggy', 'monster', 'rally', 'drift'], one = process.argv[2];
+const here = dirname(fileURLToPath(import.meta.url)), IDS = ['crawler', 'buggy', 'monster', 'rally', 'drift', 'baja'], one = process.argv[2];
 if (!one) { let bad = 0; const queue = [...IDS]; await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) { const id = queue.shift(); await new Promise(r => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url), id]); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', k => { bad += k ? 1 : 0; console.log(o.trim()); r(); }); }); } })); process.exit(bad ? 1 : 0); }
 const dir = mkdtempSync(join(tmpdir(), 'custom-')), file = join(dir, 'm.mjs');
 await build({ stdin: { contents: `export * from './physics.js'; export * as C from './custom.js'; ${one === 'crawler' ? '' : `export * as R from './${one}.js';`}`, resolveDir: join(here, '../src') }, bundle: true, format: 'esm', platform: 'node', outfile: file, logLevel: 'error' });

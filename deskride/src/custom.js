@@ -39,6 +39,7 @@ const CARS = {
   monster: { rest: [4.24, 4.27], ride: [-0.45, 0.5], paint: ['shell', 'cabin'], first: 'Blue', bar: { stock: true, m: 8, at: [0, 11.7], top: 11.95, boxes: [B(-0.25, 0.25, 11.42, 11.95, 0, 1.7)], hide: 2 }, rack: rack({ x0: -2.98, x1: -0.44, y: 11.74, w: 1.7, m: 34, feet: [[-0.85, 11.36, 1.3], [-2.9, 11.1, 1.45]], load: crates }) },
   rally: { rest: [2.28, 2.3], ride: [-0.15, 0.25], paint: ['shell', 'cabin'], first: 'White', bar: lightBar({ x: 0.86, y: 6.34, w: 1.7, n: 7, feet: [[0.82, 6.0, 1.2]] }), rack: rack({ x0: -4.35, x1: -0.95, y: 6.68, w: 1.88, m: 24, feet: [[-1.3, 6.25, 1.45], [-4.0, 6.15, 1.45]], load: wheel(-2.65, 1.62, 1.14) }), aerial: true },
   drift: { rest: [2.26, 2.27], ride: [-0.12, 0.22], paint: ['shell', 'coat', 'cabin'], first: 'Graphite', bar: lightBar({ x: 0.34, y: 5.72, w: 1.5, n: 6, feet: [[0.3, 5.3, 1.05]] }), rack: rack({ x0: -2.82, x1: -0.32, y: 5.95, w: 1.55, m: 20, feet: [[-0.6, 5.5, 1.25], [-2.5, 5.33, 1.2]], load: cases }) },
+  baja: { rest: [3.22, 3.26], ride: [-0.4, 0.5], paint: ['shell', 'cabin', 'panel'], trim: ['ring'], first: 'Red', bar: lightBar({ x: 1.0, y: 9.72, w: 1.9, n: 8, feet: [[0.95, 9.42, 1.4]] }), rack: rack({ x0: -3.15, x1: -0.3, y: 9.92, w: 1.8, m: 24, feet: [[-0.6, 9.5, 1.95], [-2.95, 9.5, 1.95]].map(([x, b, z]) => [x, b, z - 0.15]), load: crates }) },
 };
 export const stock = id => ({ paint: CARS[id].first, tyre: 'std', ride: 0, spring: 'std', bar: CARS[id].bar.stock, rack: CARS[id].rack.stock });
 export const colours = id => [...PAINT].sort((a, b) => (b[0] === CARS[id].first) - (a[0] === CARS[id].first));
@@ -83,7 +84,7 @@ function tyre(t, V, kind, L) {
 export function dress(t, V, set, move, L) {
   const C = CARS[V.id], m = t.m, hex = PAINT.find(p => p[0] === set.paint)[1], S = KEEP.get(V), was = t.was ??= Object.fromEntries([...C.paint, ...C.trim ?? []].map(k => [k, m[k].color.clone()])), first = set.paint === C.first;
   for (const k of C.paint) first ? m[k].color.copy(was[k]) : m[k].color.set(hex); for (const k of C.trim ?? []) first ? m[k].color.copy(was[k]) : m[k].color.set(hex);
-  const g = tyre(t, V, set.tyre, L); for (const w of t.wheels) w.t.geometry = g; if (t.spare) t.spare.children[0].geometry = g; t.side?.color.set(TYRES[set.tyre].wall);
+  const g = tyre(t, V, set.tyre, L); for (const w of t.wheels) w.t.geometry = g; for (const o of t.spares ?? [t.spare]) if (o) o.children[0].geometry = g; t.side?.color.set(TYRES[set.tyre].wall);
   // roof parts, each made the first time it is wanted
   for (const n of ['bar', 'rack']) { let o = t.extra[n]; const c = C[n]; if (!o && set[n] && c.draw) { for (const [k, a] of Object.entries(LOADS)) m[k] ??= L.surface({ name: a[0], color: a[1], roughness: a[2], metalness: a[3] ?? 0 }, { world: false, shade: '.85' }); o = t.extra[n] = t.loading = new L.Group(); const b = new L.Bin(); c.draw(b, m, L, t); b.build(o); for (const [x, y, z, s] of c.flares ?? []) for (const e of [-1, 1]) { const f = new L.Mesh(new L.PlaneGeometry(s, s).rotateY(H), t.flare); f.position.set(x, y, z * e); f.renderOrder = 4; o.add(f); } t.body.add(o); } if (o) o.visible = set[n]; }
   if (t.extra.aerial) t.extra.aerial.visible = !set.rack; // it stands where the rack goes

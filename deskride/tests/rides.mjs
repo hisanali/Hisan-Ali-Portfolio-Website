@@ -1,11 +1,11 @@
 // How each RC handles. Run: node --no-warnings tests/rides.mjs
-import { spec as buggy } from '../src/buggy.js'; import { spec as monster } from '../src/monster.js'; import { spec as rally } from '../src/rally.js'; import { spec as drift } from '../src/drift.js';
+import { spec as buggy } from '../src/buggy.js'; import { spec as monster } from '../src/monster.js'; import { spec as rally } from '../src/rally.js'; import { spec as drift } from '../src/drift.js'; import { spec as baja } from '../src/baja.js';
 import { Crawler, CRAWLER } from '../src/physics.js';
 import { heightAt } from '../src/world.js';
 import { abs, check, done, f, hypot, max, min, PI, sunk, T } from './kit.mjs';
 const top = {}, links = c => max(...c.links.map(l => abs(hypot(l.A[0] - l.C[0], l.A[1] - l.C[1], l.A[2] - l.C[2]) - l.len)));
 const make = (V, x, z, yaw = 0, lift = 0.2) => { const c = new Crawler(V); c.place(x, z, yaw, lift, 200); const s = { c, run(t, i = {}, each) { Object.assign(c.in, { throttle: 0, steer: 0, brake: 0, high: false }, i); for (let k = 0; k < t * 60; k++) { c.update(1 / 60); each?.(k); } return s; } }; return s.run(1.2); };
-for (const V of [CRAWLER, buggy, monster, rally, drift]) {
+for (const V of [CRAWLER, buggy, monster, rally, drift, baja]) {
   const n = V.name + ': ';
   T(() => { const s = make(V, -21, 0), c = s.c, x = c.ch.p[0], G = V.G; check(n + 'stands level at the height it is drawn', c.up() > 0.999 && abs(c.ch.p[1] - G.cg[1]) < 0.3 && c.grounded === 4, { up: f(c.up()), height: f(c.ch.p[1]), drawn: G.cg[1], at: c.ax.map(a => f(a.p[1])) }); s.run(3); check(n + 'does not creep', abs(c.ch.p[0] - x) < 0.15, f(c.ch.p[0] - x));
     let v = 0; s.run(0.8, { throttle: 1 }, () => v = max(v, c.speed())); check(n + 'pulls away', c.ch.p[0] - x > 6, { cm: f(c.ch.p[0] - x), speed: f(v) }); const q = c.ch.p[0]; s.run(1, { brake: 1 }); check(n + 'stops on the brake', c.speed() < 1, { cm: f(c.ch.p[0] - q) }); const b = c.ch.p[0]; s.run(1, { throttle: -1 }); check(n + 'reverses', b - c.ch.p[0] > 6, f(b - c.ch.p[0])); });

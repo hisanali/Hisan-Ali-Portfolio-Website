@@ -15,7 +15,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The
 
 const scene = new Scene(), cam = new PerspectiveCamera(34, 1, 0.6, 700), lens = new Lens(), light = makeLight(scene, renderer), desk = buildDesk(scene, renderer), phys = new Crawler();
 // ---------------------------------------------------------------- the RCs: the crawler comes with the game, each other one is fetched the first time it is chosen
-const FETCH = { buggy: () => import('./buggy.js'), monster: () => import('./monster.js'), rally: () => import('./rally.js'), drift: () => import('./drift.js') }, cars = {}, mine = { read() { try { return localStorage.getItem('deskride-rc'); } catch { return null; } }, write(id) { try { localStorage.setItem('deskride-rc', id); } catch { } } };
+const FETCH = { buggy: () => import('./buggy.js'), monster: () => import('./monster.js'), rally: () => import('./rally.js'), drift: () => import('./drift.js'), baja: () => import('./baja.js') }, cars = {}, mine = { read() { try { return localStorage.getItem('deskride-rc'); } catch { return null; } }, write(id) { try { localStorage.setItem('deskride-rc', id); } catch { } } };
 // What has been changed on each RC. The parts themselves (custom.js) are only fetched for one that has been changed.
 const builds = (() => { try { const b = JSON.parse(localStorage.getItem('deskride-build')); return b && typeof b === 'object' ? b : {}; } catch { return {}; } })(), kitOut = { ...K, Truck, aim, stretch, bolt, surface, BufferAttribute, BufferGeometry, BackSide, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector3, canvasTex, PHONE, scene };
 async function make(id) {

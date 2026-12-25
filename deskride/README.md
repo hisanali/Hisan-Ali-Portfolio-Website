@@ -1,6 +1,6 @@
 # Deskride
 
-A 1:24 radio-controlled rock crawler, about 17 cm long, and a garage with a buggy, a monster truck, a rally car and a drift car, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
+A 1:24 radio-controlled rock crawler, about 17 cm long, and a garage with a buggy, a monster truck, a rally car, a drift car and a baja truck, on a full-sized wooden desk in the study around it and on the balcony outside. Everything is made in code: there are no model, picture or sound files.
 
 Open `/deskride/`. `npm run build:deskride` rebuilds `build/` after a change in `src/`; the built files are committed because the page loads them directly.
 
@@ -15,7 +15,7 @@ Open `/deskride/`. `npm run build:deskride` rebuilds `build/` after a change in 
 | Recover | R | recover button |
 | Back up to the desk, or to the last gate of a trail | hold R | hold recover |
 | Put everything back | T | tidy button |
-| Trails and challenges | G | flag button |
+| Trails and challenges | G | flag button | 8 |
 | Garage | V | car button |
 | Sound on, off | M | speaker button |
 
@@ -37,22 +37,22 @@ Eight trails between cones: two on the desk, one down to the floor, one in the d
 
 ## The garage
 
-| | Crawler | Buggy | Monster truck | Rally car | Drift car |
-| --- | --- | --- | --- | --- | --- |
-| Suspension | solid axles on links | long, soft, each wheel on its own | solid axles, long travel | short, each wheel on its own | short, each wheel on its own, most of the drive to the back |
-| Top speed, low / high | 24 / 65 cm/s | 50 / 120 | 29 / 86 | 60 / 124 | 58 / 145 |
-| Trails a scripted driver finishes | 8 | 6 | 8 | 3 | 4 |
+| | Crawler | Buggy | Monster truck | Rally car | Drift car | Baja truck |
+| --- | --- | --- | --- | --- | --- | --- |
+| Suspension | solid axles on links | long, soft, each wheel on its own | solid axles, long travel | short, each wheel on its own | short, each wheel on its own, most of the drive to the back | solid axles on links, as the crawler |
+| Top speed, low / high | 24 / 65 cm/s | 50 / 120 | 29 / 86 | 60 / 124 | 58 / 145 | 28 / 85 |
+| Trails a scripted driver finishes | 8 | 6 | 8 | 3 | 4 | 8 |
 
-Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car; those but night in the drift car, which is low and belongs on the open floor. The drift car is shaped after a widebody air-cooled rear-engined coupe of the nineties: arches bolted on, a splitter, a big rear wing, wire mesh intakes and thin forked wheels, with the game's own lettering. In high gear at full throttle and full steering the drift car settles into a slide of about 45 degrees at 120 cm/s; half steering keeps it straight, and letting go brings it back in about half a second. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. Each RC keeps its own stars and times, and the last one driven is there next time.
+Not finished by that driver: washing and rocks in the buggy; night, washing, shelf, rocks and the climb in the rally car; those but night in the drift car, which is low and belongs on the open floor. The drift car is shaped after a widebody air-cooled rear-engined coupe of the nineties: arches bolted on, a splitter, a big rear wing, wire mesh intakes and thin forked wheels, with the game's own lettering. In high gear at full throttle and full steering the drift car settles into a slide of about 45 degrees at 120 cm/s; half steering keeps it straight, and letting go brings it back in about half a second. In high gear the rally car's tail is loose: hold the steering under power and it slides, let go and it straightens. The baja truck is shaped after an open-windowed desert racer with a long flat roof: slanted grey blocks running into red, race number 2069, six light bars in the grille, a tube frame at the back with two spares strapped into it, and the game's own lettering. It is 22 cm long, and its wheels are 11.2 cm apart so that both ends do not meet the two steps at the desk's edge at once. Each RC keeps its own stars and times, and the last one driven is there next time.
 
-**Customise** (in the garage) changes any of the five: eleven paints, three tyres, three heights, three springs, a light bar and a loaded roof rack. Each RC keeps its own set-up in `localStorage`, and "Back to standard" undoes it all. Everything but the paint changes the physics:
+**Customise** (in the garage) changes any of the six: eleven paints, three tyres, three heights, three springs, a light bar and a loaded roof rack. Each RC keeps its own set-up in `localStorage`, and "Back to standard" undoes it all. Everything but the paint changes the physics:
 
-| | Crawler | Buggy | Monster truck | Rally car | Drift car |
-| --- | --- | --- | --- | --- | --- |
-| Stopping distance, soft / standard / hard tyres (cm) | 1.9 / 2.6 / 4.1 | 2.5 / 3.1 / 4.5 | 1.2 / 2.4 / 3.9 | 3.6 / 4.5 / 6.4 | 4.0 / 5.0 / 7.1 |
-| Height, low / high against normal (mm) | -2.6 / +2.5 | -3.1 / +2.5 | -2.3 / +2.0 | -2.9 / +3.5 | -2.1 / +3.2 |
-| Nose dive under braking, soft / firm springs (degrees) | 7.6 / 3.9 | 8.2 / 4.3 | 7.3 / 4.6 | 2.5 / 1.0 | 2.3 / 0.9 |
-| Balance point raised by the loaded rack (mm) | 3.7 | 5.6 | 7.5 | 6.7 | 6.1 |
+| | Crawler | Buggy | Monster truck | Rally car | Drift car | Baja truck |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stopping distance, soft / standard / hard tyres (cm) | 1.9 / 2.6 / 4.1 | 2.5 / 3.1 / 4.5 | 1.2 / 2.4 / 3.9 | 3.6 / 4.5 / 6.4 | 4.0 / 5.0 / 7.1 | 1.9 / 2.6 / 4.1 |
+| Height, low / high against normal (mm) | -2.6 / +2.5 | -3.1 / +2.5 | -2.3 / +2.0 | -2.9 / +3.5 | -2.1 / +3.2 | -3.0 / +2.9 |
+| Nose dive under braking, soft / firm springs (degrees) | 7.6 / 3.9 | 8.2 / 4.3 | 7.3 / 4.6 | 2.5 / 1.0 | 2.3 / 0.9 | 7.5 / 3.6 |
+| Balance point raised by the loaded rack (mm) | 3.7 | 5.6 | 7.5 | 6.7 | 6.1 | 6.7 |
 
 Parts on the roof are as solid as they look: they count in a rollover and under low things.
 
@@ -64,7 +64,7 @@ The game never waits for any of this: you start in control on the desk, and the 
 - `src/physics.js`: a chassis and two solid axles as separate bodies, held by eight link rods and four coilovers. Each tyre is 192 tread points with their own load, grip and slip. The motor drives both axles through differentials with lockers that ease off as you steer. Fixed steps, so frame rate does not change the drive.
 - `src/body.js`, `src/loose.js`: rigid bodies for the loose things and the see-saw. They push back on the truck, and sleep in groups once still.
 - `src/skin.js`: what keeps solid things out of each other. The truck, tyres and loose things carry dense surface points, and the points nearest something are tested every step. Contacts are springy, so expect about a millimetre of give, and between one and two centimetres for an instant when the truck lands on a corner after a fall to the floor.
-- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/custom.js`: what each set-up does to the parts, the shape that is felt and the handling, fetched when it is first needed. `src/buggy.js`, `src/monster.js`, `src/rally.js`, `src/drift.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
+- `src/shape.js`, `src/rig.js`: how the other RCs are made. One set of shapes gives both the drawn body and the body that is felt. `src/custom.js`: what each set-up does to the parts, the shape that is felt and the handling, fetched when it is first needed. `src/buggy.js`, `src/monster.js`, `src/rally.js`, `src/drift.js`, `src/baja.js` hold their measurements, handling and paint, and are fetched when picked. `src/garage.js` is the sheet you pick from.
 - `src/truck.js`: the model of the crawler. Rods, coils, shafts and steering are placed from the physics every frame.
 - `src/desk.js`, `src/gfx.js`, `src/kit.js`: desk, light, lens and shape helpers.
 - `src/station.js`: the workstation, loaded once you can already drive. It is no obstacle until it has been drawn.

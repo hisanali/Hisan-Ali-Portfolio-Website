@@ -42,7 +42,7 @@ const S = { // start: runs once; drive: sets I each frame, t in seconds
   door: { s: 7, room: 1, start: 'DR.phys.place(201,-14,1.57,1,-50);DR.c.mode=0;', drive: way([[201, -64], [201, -96], [214, -112], [214, -134]], 0.6) },
   boulders: { s: 11, room: 1, start: 'DR.phys.place(214,-138,1.57,1,-40);DR.c.mode=0;', drive: way([[211, -154], [200, -164], [186, -164], [172, -162], [158, -164], [146, -160]], 0.75) },
   rockclose: { s: 6, room: 1, start: 'DR.phys.place(186,-163,3.14,1,0);DR.c.mode=1;', drive: way([[172, -162], [158, -164], [146, -160]], 0.6) },
-  // ---- the garage: RC=buggy|monster|rally|drift films another one in any of these
+  // ---- the garage: RC=buggy|monster|rally|drift|baja films another one in any of these
   slide: { s: 3.4, room: 1, rc: 'rally', start: 'DR.phys.place(150,75,1.57,.3,-50);DR.c.mode=0;DR.c.zoom=1.25;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<1?0:t<2.6?1:0;' },
   slideside: { s: 2.6, room: 1, rc: 'rally', start: 'DR.phys.place(150,75,1.57,.3,-50);DR.c.mode=2;DR.c.orbit=2.2;DR.c.orbitP=.35;DR.c.zoom=1.3;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<1?0:1;' },
   drift: { s: 3.9, room: 1, rc: 'drift', start: 'DR.phys.place(80,30,3.142,.3,-60);DR.c.mode=0;DR.c.zoom=1.25;', drive: 'I.high=true;I.brake=0;I.throttle=t<.3?0:1;I.steer=t<.8?0:t<2.6?1:-1;' },
