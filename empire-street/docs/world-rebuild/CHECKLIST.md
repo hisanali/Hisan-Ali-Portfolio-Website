@@ -30,6 +30,14 @@ See `AUDIT.md` for every hard-coded position found in the original world, and wh
 Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
 Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
 
+## Version 0.46: a quicker, kinder start
+
+- **Why it was slow:** everything downloads in about a second. The rest was the device building the whole city in one go, with the page frozen, and then preparing its materials during the first frame.
+- **Same city:** checksums of the land, streets, squares, solids and all 1,766 scenery items match 0.45 exactly.
+- **Measured** in an emulated phone on a computer without a graphics chip, from the tap to walking about: 10.6 s before; 9.3 to 10.0 s after a tap straight away; 6.9 to 7.9 s after four seconds on the start screen. The longest freeze while building went from 5.7 s to about 1 s. About 3 s of what is left is that computer drawing without a graphics chip.
+- **Not measured:** a real phone.
+- **Pictures:** `ride/`. **Test:** `npm run test:ride`.
+
 ## Version 0.45: a new way in
 
 - **Start screen:** `src/ui/title.ts`, `src/ui/theme.css`, `public/title/`. A bare address now opens it; Maple Street has moved to `?world=street`, with its save untouched.

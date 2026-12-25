@@ -23,12 +23,14 @@ export async function findCity(resume: boolean, takeover: boolean): Promise<Entr
 }
 
 /** Walk into the shared city, asking for a name first if there is none yet. */
-export async function openCity(boot: HTMLElement, start: (entry: Entry) => Promise<void>) {
+export async function openCity(boot: HTMLElement, start: (entry: Entry) => Promise<void>, ready: () => Promise<unknown>) {
   const card: PersonCard = { title: 'Explore together', note: 'A shared city with nothing to run. Choose the name and the look others will see.', button: 'Walk into the city' };
   if (nameProblem(me().name)) await showPerson(boot, card).then(goWide);
   for (let takeover = false, resume = resuming('public');;) {
     showLoading(boot, 'Walking into the city…');
     let entry: Entry;
+    // Once in the city the game has to start at once, so everything is made ready first.
+    await ready();
     try { entry = await findCity(resume, takeover); }
     catch (e) {
       resume = false; takeover = e instanceof PlayerConnected;

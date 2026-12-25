@@ -6,6 +6,7 @@ import { BUILD, VERSION } from '../config/version';
 import { nameProblem } from '../config/chat';
 import { lookPicker, me, setMe } from '../online/me';
 import { portraitUrl } from '../online/looks';
+import { rideScene, rideWords, tellTales } from './ride';
 import { formatCash } from '../config/economy';
 import { touchOnly } from './device';
 
@@ -28,8 +29,9 @@ function saved(key: string): { cash: number; shops: number; level: number } | un
 const summary = (s: ReturnType<typeof saved>) => s ? `Level ${s.level} · ${s.shops} ${s.shops === 1 ? 'shop' : 'shops'} · ${formatCash(s.cash)}` : '';
 
 export function showLoading(boot: HTMLElement, text: string) {
-  boot.className = 'title going';
-  boot.innerHTML = `<div class="t-scene"></div><div class="t-col"><h1 class="boot-logo"><img src="${import.meta.env.BASE_URL}title/logo.svg" alt="Empire Street"></h1><p class="boot-play" role="status">${text}</p><div class="t-bulbs" aria-hidden="true">${'<i></i>'.repeat(7)}</div><p class="boot-hint"></p></div>`;
+  boot.className = 'title going riding';
+  boot.innerHTML = `${rideScene()}<div class="t-col"><h1 class="boot-logo"><img src="${import.meta.env.BASE_URL}title/logo.svg" alt="Empire Street"></h1>${rideWords(text)}<p class="boot-hint"></p></div>`;
+  tellTales(boot);
 }
 
 /** A sheet of paper over the evening street, with a way back. */

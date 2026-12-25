@@ -2,6 +2,7 @@
 // everyone sees them; each player walks, cycles, drives and rides by themselves. The room server is the
 // one Maple Street uses, and a room belongs to the city it was opened in.
 
+import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
 import { restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
@@ -47,8 +48,8 @@ export interface Mate {
 interface Pass { from: number; to: number }
 
 /** The new city, joined to a room. */
-export function openRoom(entry: Entry, host: HTMLElement, ui: HTMLElement, params: URLSearchParams, floats: HTMLElement) {
-  const room = new ValleyRoom(entry), valley = new Valley(host, ui, params, floats, room);
+export function openRoom(work: Groundwork, entry: Entry, host: HTMLElement, ui: HTMLElement, params: URLSearchParams, floats: HTMLElement) {
+  const room = new ValleyRoom(entry), valley = new Valley(work, host, ui, params, floats, room);
   room.attach(valley);
   return valley;
 }

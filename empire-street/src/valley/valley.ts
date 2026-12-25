@@ -18,16 +18,14 @@ import { BOUNDS, DISTRICTS, SPAWN } from './plan';
 import { Network, riverAt } from './network';
 import { ROSES, pondAt } from './parkland';
 import { Terrain, coastZ } from './terrain';
-import { Paving } from './paving';
-import { Ground } from './ground';
 import { HOME } from '../config/home';
 import { Air, air, thickenAir } from './air';
 import { Adrift } from './adrift';
 import { flues } from './buildings';
 import { waterClock } from '../gfx/open-water';
 import { isWinterDay } from '../core/weather';
-import { buildWater } from './water';
-import { buildScenery, type Scenery } from './scenery';
+import type { Groundwork } from './groundwork';
+import type { Scenery } from './scenery';
 import { sight } from './flock';
 import { Folk } from './folk';
 import { Life } from './life';
@@ -84,7 +82,7 @@ const ICONS = {
 export class Valley {
   /** What is thinned out between the lens and the player; the picture tools switch it off. */
   readonly sight = sight;
-  readonly stage: Stage; readonly input: Input; readonly net = new Network(); readonly terrain = new Terrain(this.net);
+  readonly stage: Stage; readonly input: Input; readonly net: Network; readonly terrain: Terrain;
   readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic;
   /** The car the player drives, out of all the cars they own. */
   car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
@@ -107,16 +105,14 @@ export class Valley {
   frames = { count: 0, ms: 0 };
   timeScale = 1;
 
-  constructor(host: HTMLElement, layer: HTMLElement, params: URLSearchParams, floats: HTMLElement, readonly room?: ValleyRoom) {
+  constructor(work: Groundwork, host: HTMLElement, layer: HTMLElement, params: URLSearchParams, floats: HTMLElement, readonly room?: ValleyRoom) {
     thickenAir();
+    this.net = work.net; this.terrain = work.terrain; this.scenery = work.scenery;
     this.save = this.load(params);
     const stage = this.stage = new Stage(host);
     this.input = new Input(host);
     const scene = stage.scene;
-    this.terrain.paving = new Paving(this.net, this.terrain);
-    scene.add(new Ground(this.net, this.terrain).group, buildWater(this.terrain));
-    this.scenery = buildScenery(this.net, this.terrain, Math.min(innerWidth, innerHeight) < 600);
-    scene.add(this.scenery.group);
+    scene.add(...work.land, this.scenery.group);
     this.car = new PlayerCar(this.net, this.terrain, this.scenery.solids, this.room?.paint);
     this.fleet.push(this.car); scene.add(this.car.mesh);
     const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -686,6 +682,20 @@ export class Valley {
   // ---- loop --------------------------------------------------------------------------------------
   private mapAt = 0;
   private intervals = new Float64Array(8).fill(1 / 60); private slot = 0;
+  /** Prepare the materials on the graphics side, without holding up the page, so the first picture comes at once. */
+  async warm() {
+    const { stage } = this;
+    stage.rehearsing = true; try { this.draw(1 / 60, 16); } finally { stage.rehearsing = false; }
+    let late = 0;
+    await Promise.race([stage.renderer.compileAsync(stage.scene, stage.camera).catch(() => undefined), new Promise(done => { late = window.setTimeout(done, 8000); })]);
+    clearTimeout(late);
+    // Some phones only finish a program when it is first asked about: ask one at a time, with a breath between.
+    let until = performance.now() + 20;
+    for (const program of [...stage.renderer.info.programs ?? []]) {
+      program.getUniforms();
+      if (performance.now() > until) { await new Promise(done => setTimeout(done, 0)); until = performance.now() + 20; }
+    }
+  }
   start() {
     this.draw(1 / 60, 16);
     this.last = performance.now();

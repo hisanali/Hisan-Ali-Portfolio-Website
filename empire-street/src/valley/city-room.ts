@@ -1,6 +1,7 @@
 // The city people explore together. Every shop is open and nobody runs one, so there is no host, no
 // money and nothing to save: only who is here, where they are, what they say and what they carry.
 
+import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
 import { bus } from '../core/state';
 import type { ItemKind } from '../config/types';
@@ -26,9 +27,9 @@ const FRESH = 30 * 60_000;
 const button = (name: string, text: string, press: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = name; b.textContent = text; b.onclick = press; return b; };
 
 /** The new city, shared, with nothing to run. */
-export function openCityRoom(entry: Entry, host: HTMLElement, ui: HTMLElement, params: URLSearchParams, floats: HTMLElement) {
+export function openCityRoom(work: Groundwork, entry: Entry, host: HTMLElement, ui: HTMLElement, params: URLSearchParams, floats: HTMLElement) {
   ValleyRoom.keep = 'empire-city-visit';
-  const room = new CityRoom(entry), valley = new Valley(host, ui, params, floats, room);
+  const room = new CityRoom(entry), valley = new Valley(work, host, ui, params, floats, room);
   room.attach(valley);
   return valley;
 }

@@ -4,6 +4,14 @@ import { Music, THEMES } from './music';
 
 type Wave = OscillatorType;
 
+let playing: AudioSystem | undefined;
+/** Music for the way in, begun by the tap that chose it. The game takes over the same player, so the tune carries on. */
+export function overture(prefs: { music?: boolean; sfx?: boolean }) {
+  if (playing) return;
+  playing = new AudioSystem(); playing.musicOn = prefs.music ?? true; playing.sfxOn = prefs.sfx ?? true; playing.unlock();
+}
+export function gameAudio() { const audio = playing ?? new AudioSystem(); playing = undefined; return audio; }
+
 export class AudioSystem {
   private ctx: AudioContext | null = null;
   private sfxGain!: GainNode;

@@ -7,7 +7,7 @@ import { lightStreetSurfaces } from '../gfx/night';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, air, snowOn } from './air';
 import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
 import type { Plot } from './lots';
-import { polyDistance } from './paving';
+import { plazaAt, polyDistance } from './paving';
 import { KERB, type Edge, type Junction, type Network } from './network';
 import { GRID, NX, NZ, VERGE, VERGE_DROP, X0, Z0, clamp01, coastZ, fbm, noise, smooth, type Terrain } from './terrain';
 
@@ -185,13 +185,18 @@ export const groundMaterial = material();
 export class Ground {
   readonly group = new THREE.Group();
   private sheets = new Map<string, Sheet>();
-  constructor(private net: Network, private terrain: Terrain) {
-    this.land();
-    for (const e of net.edges) this.ribbon(e);
-    for (const j of net.junctions.values()) this.junction(j);
-    this.pave();
-    for (const l of terrain.lots.plots) this.plot(l);
+  constructor(private net: Network, private terrain: Terrain, slow = false) { if (!slow) for (const _ of this.build()); }
+  /** Draw it a piece at a time. */
+  *build(): Generator<void> {
+    const { net, terrain } = this;
+    this.land(); yield;
+    let n = 0;
+    for (const e of net.edges) { this.ribbon(e); if (n++ % 12 === 0) yield; }
+    for (const j of net.junctions.values()) { this.junction(j); if (n++ % 24 === 0) yield; }
+    yield* this.pave();
+    for (const l of terrain.lots.plots) { this.plot(l); if (n++ % 8 === 0) yield; }
     for (const [key, sheet] of this.sheets) {
+      if (n++ % 6 === 0) yield;
       const mesh = new THREE.Mesh(sheet.geometry(), groundMaterial);
       mesh.name = 'ground:' + key;
       mesh.receiveShadow = true;
@@ -238,7 +243,7 @@ export class Ground {
   /** Is the ground here paved or part of a plot, so that no grass verge runs beside the pavement? */
   private built(x: number, z: number) { return !!this.terrain.paving?.covers(x, z, 0.05) || this.terrain.lots.distance(x, z) < 0; }
 
-  private pave() {
+  private *pave(): Generator<void> {
     const c = new THREE.Color(), dark = new THREE.Color(0x6f7350);
     type Tile = { x: number; y: number; z: number };
     // Tiles are cut along the edge of a square and along the inside of its border course, so both run clean.
@@ -255,7 +260,7 @@ export class Ground {
     };
     const lay = (town: TownPlan, tile: Tile[], [a, b, d]: Tile[]) => {
       const mx = tile.reduce((n, q) => n + q.x, 0) / tile.length, mz = tile.reduce((n, q) => n + q.z, 0) / tile.length;
-      const plaza = PLAZAS.find(p => polyDistance(p.poly, mx, mz) < 0), sheet = this.sheet(mx, mz), border = !!plaza && polyDistance(plaza.poly, mx, mz) > -0.45;
+      const plaza = plazaAt(mx, mz), sheet = this.sheet(mx, mz), border = !!plaza && polyDistance(plaza.poly, mx, mz) > -0.45;
       const surf = border ? Surf.Slabs : plaza?.laid === 'rings' ? Surf.Rings : plaza?.laid === 'slabs' ? Surf.Slabs : Surf.Setts;
       const cs = Math.cos(town.turn), sn = Math.sin(town.turn), ox = plaza?.cx ?? 0, oz = plaza?.cz ?? 0;
       const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, vx = d.x - a.x, vy = d.y - a.y, vz = d.z - a.z;
@@ -270,14 +275,16 @@ export class Ground {
       });
       for (let i = 1; i < ids.length - 1; i++) sheet.idx.push(ids[0], ids[i], ids[i + 1]);
     };
-    this.terrain.paving?.each((town, ...tile) => {
+    let n = 0;
+    for (const [town, ...tile] of this.terrain.paving?.tiles() ?? []) {
+      if (n++ % 1500 === 0) yield;
       let pieces: Tile[][] = [tile];
       for (const p of PLAZAS) {
-        if (Math.abs(polyDistance(p.poly, tile[0].x, tile[0].z)) > 3) continue;
+        if (!plazaAt(tile[0].x, tile[0].z, 3) || Math.abs(polyDistance(p.poly, tile[0].x, tile[0].z)) > 3) continue;
         for (const at of [0, 0.45]) pieces = pieces.flatMap(q => split(q, n => polyDistance(p.poly, n.x, n.z) + at));
       }
       for (const q of pieces) lay(town, q, tile);
-    });
+    }
   }
 
   /** A business's own ground: paving or tarmac at its floor level, coming down to meet the pavement, with a stone edge. */

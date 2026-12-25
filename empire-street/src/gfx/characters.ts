@@ -628,6 +628,10 @@ export interface Pose {
   lap?: boolean;
 }
 
+/** Shapes made before there was anybody to wear them; the first cast to be prepared takes them. */
+const sewn = new Map<PartName, THREE.BufferGeometry>();
+export function* sewParts(): Generator<void> { for (const { name } of PARTS) if (!isWoodlandPart(name)) { sewn.set(name, partGeometry(name)); yield; } }
+
 export class CharacterRenderer {
   private meshes = new Map<PartName, THREE.InstancedMesh>();
 
@@ -638,7 +642,7 @@ export class CharacterRenderer {
 
   /** Builds every shape people wear while the world loads: a detailed head of hair takes a tenth of a second, which would show as a stutter on the street. */
   prepare() {
-    for (const { name } of PARTS) if (!isWoodlandPart(name) && !this.meshes.has(name)) this.ready.set(name, partGeometry(name));
+    for (const { name } of PARTS) if (!isWoodlandPart(name) && !this.meshes.has(name)) { this.ready.set(name, sewn.get(name) ?? partGeometry(name)); sewn.delete(name); }
   }
 
   /** A shared batch is created the first time this camera sees a part. Wardrobe portraits only build what they wear. */

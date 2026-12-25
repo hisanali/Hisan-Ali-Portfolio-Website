@@ -5,6 +5,7 @@ import { fitInstalledViewport } from './ui/viewport';
 import {OUTFITS, type Outfit} from './online/looks';
 import {highlands} from './config/ridge';
 import { goWide, hintTurn, watchNotice } from './ui/device';
+import { packRide, rideOver, rideScene, rideTo } from './ui/ride';
 import { showLoading, showTitle } from './ui/title';
 import { soundPrefs } from './core/prefs';
 
@@ -29,6 +30,11 @@ const WAIT_AFTER_SWITCH = 60_000;
 /** Set on the window by Game.switchTo, so it survives the restart even where storage does not. */
 const SWITCHED = 'empire-street-switch';
 
+/** Let what was just written appear before something that takes a while. */
+const paint = () => new Promise<void>(done => { requestAnimationFrame(() => setTimeout(done, 0)); setTimeout(done, 120); });
+/** The start screen gives way to the game. */
+const leave = () => { boot.classList.add('out'); setTimeout(() => boot.remove(), 700); };
+
 /** A way in chosen on the start screen. The page stays, so the tap still counts for sound and full screen. */
 function enter(search: string) {
   history.pushState(null, '', location.pathname + search);
@@ -42,31 +48,43 @@ async function main(tapped = false) {
     // The city. It keeps a save of its own and leaves Maple Street's alone. Players may choose where to
     // start and the light; the flags that hand out money and shops are for development.
     const flags = import.meta.env.DEV ? params : new URLSearchParams([...params].filter(([k]) => ['at', 'view', 'day', 'sunset', 'night', 'weather', 'quiet'].includes(k)));
-    const began = (valley: { start(): void }) => { (window as any).__valley = valley; valley.start(); boot.remove(); hintTurn(host('ui')); };
+    type City = import('./valley/valley').Valley;
+    let work: import('./valley/groundwork').Groundwork | undefined;
+    if (tapped) void import('./core/audio').then(m => m.overture(soundPrefs()));
+    /** The city itself, before anybody walks into it. The rest of the way is for the shops and the lamps. */
+    const lay = async (heard: (share: number) => void) => { work ??= await (await import('./valley/groundwork')).groundwork(share => heard(share * 0.8)); heard(0.8); await paint(); };
+    const open = async (make: (ground: NonNullable<typeof work>) => City, heard: (share: number) => void) => {
+      const valley = make(work!); work = undefined; heard(0.9);
+      await valley.warm(); heard(1);
+      (window as any).__valley = valley; valley.start(); leave(); hintTurn(host('ui'));
+    };
+    const ride = (share: number) => rideTo(boot, share);
     if (params.has('meet')) {
       showLoading(boot, 'Walking into the city…');
       try {
         const [{ openCity }, { openCityRoom }] = await Promise.all([import('./online/meet'), import('./valley/city-room')]);
-        await openCity(boot, async entry => began(openCityRoom(entry, host('game'), host('ui'), flags, host('float-layer'))));
+        void import('./valley/groundwork').then(m => { if (!work) m.begin(); });
+        await openCity(boot, entry => open(ground => openCityRoom(ground, entry, host('game'), host('ui'), flags, host('float-layer')), ride), () => lay(ride));
       } catch (err) { console.error(err); trouble('The shared city could not start here. <a href="./">Back to the start</a>'); }
       return;
     }
     if (params.has('online') || params.has('room')) {
-      let loaded!: typeof import('./valley/room');
-      const code = import('./valley/room');
       const { enterOnline } = await import('./online/lobby');
+      const code = Promise.all([import('./valley/room'), import('./valley/city-room')]);
+      void import('./valley/groundwork').then(m => { if (!work) m.begin(); });
+      let over: ReturnType<typeof rideOver> | undefined;
+      const heard = (share: number) => over?.to(share);
       await enterOnline(boot, async entry => {
-        if (entry.welcome.map === 'meet') return began((await import('./valley/city-room')).openCityRoom(entry, host('game'), host('ui'), flags, host('float-layer')));
-        began(loaded.openRoom(entry, host('game'), host('ui'), flags, host('float-layer')));
-      }, 'valley', code.then(async m => { loaded = m; await import('./valley/city-room'); }));
+        const [{ openRoom }, { openCityRoom }] = await code;
+        await open(ground => (entry.welcome.map === 'meet' ? openCityRoom : openRoom)(ground, entry, host('game'), host('ui'), flags, host('float-layer')), heard);
+      }, 'valley', async () => { over = rideOver(boot, 'Laying the streets'); await code; await lay(heard); }, () => { over?.end(); over = undefined; });
       return;
     }
-    showLoading(boot, 'Building the city…');
-    // Let the words appear before the long build.
-    await new Promise(done => setTimeout(done, 60));
+    showLoading(boot, 'Laying the streets');
     try {
       const { Valley } = await import('./valley/valley');
-      began(new Valley(host('game'), host('ui'), flags, host('float-layer')));
+      await lay(ride);
+      await open(ground => new Valley(ground, host('game'), host('ui'), flags, host('float-layer')), ride);
     } catch (err) {
       console.error(err);
       line().textContent = 'Unavailable';
@@ -179,9 +197,16 @@ async function main(tapped = false) {
   }
   if (!params.has('world') && !params.has('bot')) {
     showTitle(boot, enter);
+    // Most people go on into the city, so it starts going up quietly while they choose.
+    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) setTimeout(() => {
+      packRide();
+      if (!location.search) void Promise.all([import('./valley/groundwork'), import('./valley/valley')]).then(([m]) => { if (!location.search) m.begin(); }).catch(() => { /* it is asked for again when it is needed */ });
+    }, 600);
     return;
   }
-  boot.className = 'title going';
+  if (tapped) void import('./valley/groundwork').then(m => m.abandon());
+  boot.className = 'title going riding';
+  boot.querySelector('.t-scene, .ride')!.outerHTML = rideScene();
   boot.querySelector('.t-col')!.innerHTML = `<h1 class="boot-logo"><img src="${import.meta.env.BASE_URL}title/logo.svg" alt="Empire Street"></h1><button class="boot-play" disabled>Opening Maple Street…</button><a class="boot-online" href="?online">Maple Street with friends</a><p class="boot-hint"></p>`;
   const play = line() as HTMLButtonElement;
   const { CloudSave, Game, Hud, freshSave, loadStored, writeSave } = await classic();
@@ -224,8 +249,7 @@ async function main(tapped = false) {
 
   const begin = () => {
     game.audio.unlock();
-    boot.classList.add('out');
-    setTimeout(() => boot.remove(), 400);
+    leave();
     game.start();
   };
   play.disabled = false;

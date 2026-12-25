@@ -124,10 +124,43 @@ body .journey-privacy { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 #boot.title .boot-hint { margin: 0; font-size: 14px; font-weight: 600; } .boot-hint:empty { display: none; }
 #boot.title .boot-error { margin: 0; padding: 12px 14px; border-radius: 10px; background: #5a1d10; font-size: 15px; line-height: 1.35; }
 #boot.title .boot-online { align-self: flex-start; margin: 0; padding: 12px 0; background: none; box-shadow: none; color: var(--lamp); font-size: 16px; font-weight: 700; text-underline-offset: 3px; text-decoration: underline; }
-.t-bulbs { display: flex; gap: 20px; padding: 10px 6px 0; border-top: 2px solid #0a0e24; width: max-content; }
-.t-bulbs i { width: 11px; height: 11px; border-radius: 50%; background: #5d6186; animation: t-bulb 2.8s infinite; }
-.t-bulbs i:nth-child(2) { animation-delay: .25s; } .t-bulbs i:nth-child(3) { animation-delay: .5s; } .t-bulbs i:nth-child(4) { animation-delay: .75s; } .t-bulbs i:nth-child(5) { animation-delay: 1s; } .t-bulbs i:nth-child(6) { animation-delay: 1.25s; } .t-bulbs i:nth-child(7) { animation-delay: 1.5s; }
-@keyframes t-bulb { 0%, 12% { background: #5d6186; box-shadow: none; } 26%, 72% { background: #ffdf93; box-shadow: 0 0 14px 3px #f6bd4a99; } 100% { background: #5d6186; box-shadow: none; } }
+/* The bus ride. --m is a metre; the pictures are drawn to it, so everything sits on the same road. */
+.ride { --m: 6.7vh; --road: 0px; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #131a44 0%, #27306b 45%, #6a4a7c 78%, #d58a63 100%); }
+.ride > *, .ride i, .ride img { position: absolute; }
+.r-stars { inset: 0 0 45%; background: radial-gradient(1.4px 1.4px at 22px 34px, #fff8, #0000), radial-gradient(1.8px 1.8px at 118px 82px, #ffe9b8cc, #0000), radial-gradient(1.2px 1.2px at 190px 22px, #fffa, #0000), radial-gradient(1.5px 1.5px at 74px 138px, #cfd8ff99, #0000), radial-gradient(1.2px 1.2px at 232px 124px, #fff9, #0000); background-size: 260px 170px; animation: r-twinkle 4s steps(4) infinite alternate; }
+@keyframes r-twinkle { from { opacity: .55; } to { opacity: 1; } }
+.r-moon { right: 11%; top: 7%; width: calc(var(--m) * 1.7); height: calc(var(--m) * 1.7); border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffaf0, #ffe7b0 70%, #f3cf87); box-shadow: 0 0 60px 18px #ffe0a03d; }
+.r-hills, .r-street, .r-hedge { left: 0; background-repeat: repeat-x; background-position: 0 100%; will-change: transform; }
+.r-hills { bottom: calc(var(--road) + var(--m) * 1.5); height: calc(var(--m) * 12); width: calc(100vw + var(--m) * 60); background-image: url('/ride/hills.webp'); background-size: calc(var(--m) * 60) 100%; animation: r-hills 150s linear infinite; }
+.r-street { bottom: var(--road); height: calc(var(--m) * 15.75); width: calc(100vw + var(--m) * 48); background-image: url('/ride/street.webp'); background-size: calc(var(--m) * 48) 100%; animation: r-street 30s linear infinite; }
+.r-hedge { bottom: calc(var(--road) - var(--m) * .35); height: calc(var(--m) * 1.7); width: calc(100vw + var(--m) * 36); background-image: url('/ride/hedge.webp'); background-size: calc(var(--m) * 36) 100%; animation: r-hedge 14s linear infinite; }
+@keyframes r-hills { to { transform: translate3d(calc(var(--m) * -60), 0, 0); } } @keyframes r-street { to { transform: translate3d(calc(var(--m) * -48), 0, 0); } } @keyframes r-hedge { to { transform: translate3d(calc(var(--m) * -36), 0, 0); } }
+/* It rolls in from the left, then holds its place while the street goes by. */
+.r-bus { --b: calc(var(--m) * 1.45); left: 52%; bottom: calc(var(--road) + var(--m) * .3); width: calc(var(--b) * 5.7); height: calc(var(--b) * 3.3); animation: r-arrive 2.6s cubic-bezier(.16, .84, .3, 1) both; }
+@keyframes r-arrive { from { transform: translate3d(-75vw, 0, 0); } }
+.r-sway { position: absolute; inset: 0; transform-origin: 50% 90%; animation: r-sway 1.5s steps(5) infinite alternate; }
+@keyframes r-sway { from { transform: translateY(0) rotate(-.35deg); } to { transform: translateY(-2%) rotate(.45deg); } }
+.r-body { inset: 0; width: 100%; height: 100%; }
+.r-you, .r-other { width: calc(var(--b) * 1.91); height: auto; bottom: calc(var(--b) * 1.68); animation: r-nod 2.1s steps(4) infinite alternate; }
+.r-you { left: calc(var(--b) * 2.62); } .r-other { left: calc(var(--b) * .7); animation-duration: 2.8s; }
+@keyframes r-nod { from { transform: scaleX(-1) translateY(0); } to { transform: scaleX(-1) translateY(-2.2%) rotate(1.6deg); } }
+.r-wheel { left: calc(var(--b) * 1); bottom: calc(var(--b) * .445); width: calc(var(--b) * .4); height: calc(var(--b) * .4); border-radius: 50%; background: radial-gradient(circle, #6b4c20 16%, #0000 18%), repeating-conic-gradient(#7d5a2a 0 9deg, #0000 9deg 60deg); animation: r-wheel 1s steps(12) infinite; }
+.r-front { left: calc(var(--b) * 4.3); } @keyframes r-wheel { to { transform: rotate(360deg); } }
+.r-beam { left: 98%; bottom: 4%; width: calc(var(--b) * 3.4); height: calc(var(--b) * 1.2); background: radial-gradient(ellipse at 0 45%, #ffe9a888, #ffd98222 55%, #0000 72%); clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 56%); }
+/* Paper lanterns let go somewhere over the roofs. */
+.r-lanterns i { bottom: 40vh; width: calc(var(--m) * .42); height: calc(var(--m) * .56); border-radius: 42% 42% 30% 30%; background: linear-gradient(#ffd27a, #ff9c4c); box-shadow: 0 0 22px 7px #ffab5555; animation: r-rise 26s linear infinite; }
+.r-lanterns { inset: 0; }
+.r-lanterns i:nth-child(1) { left: 44%; animation-delay: -3s; } .r-lanterns i:nth-child(2) { left: 61%; scale: .7; animation-delay: -11s; } .r-lanterns i:nth-child(3) { left: 73%; animation-delay: -19s; } .r-lanterns i:nth-child(4) { left: 88%; scale: .6; animation-delay: -7s; } .r-lanterns i:nth-child(5) { left: 30%; scale: .75; animation-delay: -15s; } .r-lanterns i:nth-child(6) { left: 12%; scale: .6; animation-delay: -23s; }
+@keyframes r-rise { from { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate3d(calc(var(--m) * .9), -32vh, 0); } 85% { opacity: .9; } to { transform: translate3d(calc(var(--m) * -.3), -66vh, 0); opacity: 0; } }
+.r-shade { inset: 0; background: linear-gradient(90deg, rgba(15, 20, 48, .94), rgba(15, 20, 48, .8) 30%, rgba(15, 20, 48, 0) 56%); }
+/* The line on the map: a stop lights up as each part of the city is done. */
+.r-line { position: relative; display: flex; justify-content: space-between; width: min(300px, 100%); height: 16px; margin: 2px 0; } .r-line::before, .r-line b { content: ''; position: absolute; left: 4px; right: 4px; top: 6px; height: 4px; border-radius: 2px; background: #4a5185; }
+.r-line b { background: var(--lamp); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s ease-out; }
+.r-line i { position: relative; box-sizing: border-box; width: 16px; height: 16px; border: 4px solid #4a5185; border-radius: 50%; background: var(--night); transition: border-color .4s, background .4s; } .r-line i.on { border-color: var(--lamp); background: #fff6dc; }
+.r-tale { margin: 0; min-height: 2.7em; max-width: 30ch; color: #e6e2f3; font-size: 16px; font-weight: 600; line-height: 1.35; transition: opacity .4s; } .r-tale.gone { opacity: 0; }
+@media (min-width: 1100px) and (min-height: 600px) { #boot.title.going .boot-play { font-size: 26px; } .r-line { width: 380px; } .r-tale { font-size: 20px; } }
+.ride-over { position: absolute; inset: 0; z-index: 3; background: var(--night); }
+#boot { transition: opacity .6s; }
 
 @media (max-aspect-ratio: 1/1) {
   .t-scene { background: url('/title/evening-tall.webp') 50% 30% / cover no-repeat; }
@@ -139,7 +172,10 @@ body .journey-privacy { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .paper .boot-logo img { width: min(48vw, 230px); }
   .looks > div { grid-template-columns: repeat(7, 1fr); }
   .t-foot { justify-content: space-between; }
-  .going .t-col { justify-content: space-between; } .t-bulbs { margin-bottom: 8vh; }
+  .going .t-col { justify-content: flex-start; } .riding .boot-play, .ride-over .boot-play { margin-top: auto !important; }
+  .ride { --road: calc(190px + var(--safe-b)); --m: calc((100vh - 190px) / 21); background: linear-gradient(180deg, #131a44 0%, #27306b 35%, #6a4a7c 62%, #d58a63 80%); } .r-bus { --b: calc(var(--m) * 1.5); left: calc(50% - var(--b) * 2.9); }
+  .r-moon { top: 21%; right: 14%; }
+  .r-shade { background: linear-gradient(0deg, #141a3e calc(var(--road) - 10px), rgba(20, 26, 62, 0) calc(var(--road) + 40px), rgba(15, 20, 48, 0) 72%, rgba(15, 20, 48, .55)); }
 }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .t-col { width: min(400px, 52vw); gap: 8px; padding-top: calc(10px + var(--safe-t)); padding-bottom: calc(8px + var(--safe-b)); }
@@ -156,7 +192,7 @@ body .journey-privacy { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   body:has(#boot.title:not(.paper):not(.online-lobby)) .journey-privacy { left: auto; right: calc(12px + var(--safe-r)); width: min(330px, 40vw); }
   body:has(#boot.title:not(.paper):not(.online-lobby)) .jp-panel { display: block; width: auto; max-width: none; } body:has(#boot.title:not(.paper):not(.online-lobby)) .jp-actions { margin-top: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .t-scene, .t-bulbs i { animation: none; } .t-bulbs i { background: #ffdf93; } }
+@media (prefers-reduced-motion: reduce) { .t-scene, .ride *, .r-bus { animation: none; } .r-lanterns i { transform: translateY(-24vh); } }
 
 .turn-hint { position: fixed; z-index: 45; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--night); color: var(--cream); font-size: 15px; font-weight: 700; box-shadow: 0 8px 26px #0006; pointer-events: auto; }
 .turn-hint svg { width: 26px; height: 26px; fill: none; stroke: var(--lamp); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .turn-hint button { width: 40px; height: 40px; background: none; color: inherit; }

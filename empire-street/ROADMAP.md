@@ -455,6 +455,12 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 12 (built): the geographic map, an optional small map, directions, separate driving controls, phone layouts, and steady overhead and rear cameras.
 - Phase 13 (built): rooms for up to six friends in the new city, with lifts, shared shops and home, room codes that lead to the right city, and a safe place to stand for every old position. Measurements on real phones and the open notes on 10 to 12 are tracked in `docs/world-rebuild/CHECKLIST.md`.
 
+## A quicker, kinder start (built, version 0.46)
+
+- The city is put up in small pieces (`src/valley/groundwork.ts`), beginning quietly while the start screen is showing, so the page no longer stands still for the whole build. The sums behind the streets, squares and woods are faster and give exactly the same city.
+- Materials are prepared before the first picture instead of during it.
+- While that happens a night bus drives through the city with the player on the top deck (`src/ui/ride.ts`). Its line fills in with what has really been done. The music starts with the tap and carries on into the game.
+
 ## A new way in (built, version 0.45)
 
 - A new start screen, logo, lettering, buttons, menu and settings, laid out for a phone held sideways first.

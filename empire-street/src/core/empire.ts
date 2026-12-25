@@ -12,7 +12,7 @@ import type { Player } from '../world/actors';
 import { floorUpgrade } from '../world/shop-floors';
 import type { Ctx, Site } from '../world/site';
 import { GATES } from '../world/street';
-import { AudioSystem } from './audio';
+import { gameAudio } from './audio';
 import { claimDaily, claimWeekly, localDate, rollDaily, rollWeekly, trackDaily, trackWeekly, weeklyChest, weeklyReward } from './daily';
 import { rollMission, trackMission } from './missions';
 import { bus, freshSave, type SaveData, totalEarned } from './state';
@@ -41,7 +41,7 @@ type EconomyCtx = Pick<Ctx, 'addCash' | 'addXp' | 'track' | 'setFlag' | 'isRush'
  */
 export abstract class Empire {
   save!: SaveData;
-  readonly audio = new AudioSystem();
+  readonly audio = gameAudio();
   player!: Player;
   sites: Site[] = [];
   activeSite!: Site;

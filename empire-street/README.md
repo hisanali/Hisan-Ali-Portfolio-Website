@@ -106,6 +106,8 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:city` | Explore together as people see it: the start screen and room form at five sizes with the cookie notice showing, every shop open with something to order, two people meeting, talking, muting and coming back, a private city, and no button over another on seven screens (`npm run dev` and `npm run dev:rooms` must be running; parts: `start shops people private screen`) |
 | `npm run test:cityprotocol` | The shared city's messages, with 20 people in one city and the 21st in the next (`npm run dev:rooms` must be running) |
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
+| `npm run test:ride` | Check the way in: the bus ride, its line filling in as the city is built, a clean hand-over to the game, and still pictures for reduced motion |
+| `node scripts/ride-art.mjs` | Paint the pictures for the bus ride again from the game's own houses, trees and bus (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |
