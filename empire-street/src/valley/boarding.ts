@@ -109,7 +109,7 @@ export class Boarding {
     const seat = spec.open ? { x: slot % 2 ? cabin.side : -cabin.side, h: cabin.hip, z: cabin.front } : { x: slot % 2 ? -spec.seat.x : spec.seat.x, h: d.cab.seat + 0.12, z: spec.seat.z };
     // Beside the car, then in the opening with the door held back, then down onto the seat.
     const ajar = world(side * (spec.hw + 0.02), 0, seat.z - 0.06).clone(), down = world(seat.x, seat.h, seat.z).clone(), k = ease(t, T.in, T.stood), j = ease(t, T.stood - 0.08, T.sat);
-    const y0 = this.ground(stand.x, stand.z), hip = y0 + HIP * sc, tall = down.y - y0 > 0.95;
+    const y0 = this.ground(stand.x, stand.z), hip = y0 + HIP * sc, tall = down.y - y0 > 0.86;
     who.x = mix(mix(stand.x, ajar.x, k), down.x, j); who.z = mix(mix(stand.z, ajar.z, k), down.z, j);
     // Heads are ducked under the roof; a high cab is climbed.
     who.y = mix(hip, down.y, tall ? ease(t, T.stood - 0.25, T.sat - 0.18) : j) - HIP * sc - (d.tall && !tall ? 0.1 * Math.sin(j * Math.PI) : 0);
