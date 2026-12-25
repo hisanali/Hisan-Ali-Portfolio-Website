@@ -676,8 +676,6 @@ button.motor-sales.marina-return:not([hidden]) {
 .cast-choice button[aria-pressed=true]{background:#d5eee5;border-color:#26816a;color:#125745}
 .cast-choice img{display:block;width:92px;height:100px;margin:auto;object-fit:contain}
 
-.reverse-drive{position:fixed;bottom:calc(var(--safe-b) + 18px);left:calc(var(--safe-l) + 16px);min-height:46px;padding:0 16px;background:#102331df;color:white;border:1px solid #ffffff66;border-radius:25px;touch-action:none;user-select:none;-webkit-touch-callout:none}
-.reverse-drive:active{background:#ffe3a7;color:#102331}
 .sheet[data-panel=map] .sheet-close{min-width:44px;min-height:44px}
 .navigator .marker{width:48px;height:48px}
 .navigator .marker i{width:33px;height:33px}

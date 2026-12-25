@@ -37,6 +37,7 @@ import { SeaSwim } from './swim';
 import { Wildlife } from './wildlife';
 import { overlap, pushOut, solid, type Solid } from './solids';
 import { PlayerCar } from './driving';
+import { PACES, paceOf } from './vehicles';
 import { FAR, Traffic, type Obstacle } from './traffic';
 import { Guide, type Advice } from './guide';
 import { CityMap, drawCity, metres, minutes, type Choice, type Marker } from './map';
@@ -97,7 +98,7 @@ export class Valley {
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
-  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
+  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private toast!: HTMLElement; private pad!: HTMLElement; private speedo!: HTMLElement; private paces: HTMLElement[] = []; private slower!: HTMLButtonElement; private faster!: HTMLButtonElement; private hornButton!: HTMLButtonElement;
   private toastUntil = 0; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
@@ -335,13 +336,14 @@ export class Valley {
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
       <div class="vl-modes"><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
-      <div class="vl-pad" hidden><output class="vl-speed"></output><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
+      <div class="vl-pad" hidden><div class="vl-speed"><button type="button" class="vl-slower" aria-label="Lower top speed">−</button><output><span></span><i aria-hidden="true"><b></b><b></b><b></b></i></output><button type="button" class="vl-faster" aria-label="Higher top speed">+</button></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
       <section class="vl-order" hidden aria-label="Order"><header><h2></h2><button type="button" aria-label="Close">✕</button></header><p>Everything is on the house.</p><div class="vl-goods"></div></section>
       <div class="vl-toast" role="status"></div>`;
     layer.append(ui);
     const $ = <T extends HTMLElement>(s: string) => ui.querySelector<T>(s)!;
     this.name = $('.vl-place strong'); this.where = $('.vl-place span'); this.banner = $('.vl-guide'); this.bannerText = $('.vl-guide b'); this.bannerFar = $('.vl-guide small'); this.bannerIcon = $('.vl-guide i');
-    this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed'); this.hornButton = $('.vl-horn');
+    this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed output span'); this.paces = [...this.ui.querySelectorAll<HTMLElement>('.vl-speed b')];
+    this.slower = $('.vl-slower'); this.faster = $('.vl-faster'); this.slower.onclick = () => this.gear(-1); this.faster.onclick = () => this.gear(1); this.hornButton = $('.vl-horn');
     this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake'));
     this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.toast = $('.vl-toast');
     this.snackButton = $('.vl-snack'); this.input.bindTapTarget(this.snackButton, () => this.enjoy()); this.orders = $('.vl-order'); $('.vl-order header button').onclick = () => { this.orders.hidden = true; };
@@ -422,6 +424,13 @@ export class Valley {
     this.audio.unlock(); if (p.carSeat) this.audio.horn(0.8); else this.audio.bell();
     this.honked = this.time; return true;
   }
+  /** Which speed the driver or rider has chosen: `car` or `bike`, on the same three steps as the menu. */
+  private get gearKey() { return this.player.carSeat ? 'vehicleSpeed' as const : 'bikeSpeed' as const; }
+  gear(by: number) {
+    const s = this.shops.save.settings, k = this.gearKey, i = PACES.indexOf(s[k] as 60), to = PACES[THREE.MathUtils.clamp((i < 0 ? 2 : i) + by, 0, 2)];
+    if (to !== s[k]) { this.shops.setTravelSpeed(k, to); this.audio.tap(); }
+    if (this.player.carSeat) this.say(`Top speed ${Math.round(this.car.spec.top * paceOf(to) * 3.6)} km/h`);
+  }
   /** When the horn last went, for the tests. */
   honked = -1;
   toggleBike() {
@@ -444,6 +453,16 @@ export class Valley {
   }
   /** The player's cars that are standing still. */
   private parked() { return this.about.filter(c => c !== this.car && (this.fleet.includes(c) || !overlap(this.car.box, c.box))).map(c => c.box); }
+  /** What a driven car can run into besides the city itself: traffic, parked cars, and the buildings' own rooms. */
+  private obstacles(car: PlayerCar) {
+    const out = [...this.traffic.boxes(car.x, car.z, 14), ...this.parked(), ...this.shops.solidsNear(car.x, car.z), ...this.shops.vehiclesNear(car.x, car.z, 14)];
+    for (const l of this.terrain.lots.all) {
+      if (Math.hypot(car.x - l.x, car.z - l.z) > l.r + 4) continue;
+      const home = l.id === 'home', [x0, x1, z0, z1] = home ? [HOME.hx0, HOME.hx1, HOME.hz0, HOME.hz1] : [l.a, l.b, -l.depth, 0], c = l.place.toWorld({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 });
+      out.push(solid(c.x, c.z, (x1 - x0) / 2, (z1 - z0) / 2, l.place.turn));
+    }
+    return out;
+  }
   /** F gets in and out. The button also brings the car round when it is parked far away. */
   useVehicle(fetch = false) {
     const p = this.player, c = this.car, up = this.shops.above, home = this.shops.home;
@@ -512,15 +531,14 @@ export class Valley {
     this.time += dt;
     input.update();
     this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.about) if (!p.carSeat || this.carried || c !== car) this.cars.push(c.box);
-    input.showReverse(!!p.carSeat && !this.carried || p.bikeSelected);
     const oldX = p.x, oldZ = p.z;
     const holiday = this.airport.holiday;
     if (holiday.riding || holiday.holdSeat()) { p.vx = p.vz = 0; this.step = 0; p.animate(dt, 0, 1); }
     else if (this.carried) { this.step = 0; this.lastGood.x = p.x; this.lastGood.z = p.z; }
     else if (holiday.ashore) { p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, holiday.obstacles, stage.yaw); p.y = 0; }
     else if (p.carSeat) {
-      car.pace = this.shops.save.settings.vehicleSpeed / 100;
-      car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, [...this.traffic.boxes(car.x, car.z, 14), ...this.parked(), ...this.shops.home.solids(car.x, car.z)]);
+      car.pace = paceOf(this.shops.save.settings.vehicleSpeed);
+      car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, this.obstacles(car));
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
     } else if (this.sea.step(dt, input, stage.yaw, this.time) || this.seats.step(dt, this.time, Math.hypot(input.x, input.y)) || this.shops.home.step(dt) || this.shops.climb(dt)) {
       this.lastGood.x = p.x; this.lastGood.z = p.z; this.step = 0;
@@ -668,6 +686,7 @@ export class Valley {
     const wheels = !!p.carSeat && !this.carried, riding = p.cycling && !this.carried && !this.airport.away;
     this.pad.hidden = !wheels && !riding;
     if (!this.pad.hidden) {
+      this.paces.forEach((b, i) => b.classList.toggle('on', this.shops.save.settings[this.gearKey] >= PACES[i])); this.slower.disabled = this.shops.save.settings[this.gearKey] <= 60; this.faster.disabled = this.shops.save.settings[this.gearKey] >= 100;
       set(this.speedo, `${Math.round(Math.abs(wheels ? this.car.speed : Math.hypot(p.vx, p.vz)) * 3.6)} km/h`);
       const kind = wheels ? 'horn' : 'bell'; if (this.hornButton.dataset.kind !== kind) { this.hornButton.dataset.kind = kind; this.hornButton.innerHTML = `${wheels ? ICONS.horn : ICONS.bell}<span>${wheels ? 'Horn' : 'Bell'}</span>`; }
     }

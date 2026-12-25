@@ -10,7 +10,7 @@
 .vl [hidden] { display: none !important; }
 
 /* Everything round is the same enamelled lamp: night blue glass with a thin cream rim. */
-.vl-round, .vl-modes button, .vl-pad button, .vl .chat-open, .vl .room-wave, body:has(.in-valley) .reverse-drive {
+.vl-round, .vl-modes button, .vl-pad button, .vl .chat-open, .vl .room-wave {
   box-sizing: border-box; width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%; background: var(--glass); color: var(--cream); border: 1.5px solid var(--rim); display: grid; place-content: center; justify-items: center; gap: 1px;
   font-size: 10.5px; line-height: 1.05; font-weight: 700; text-align: center; box-shadow: 0 3px 12px rgba(8, 10, 30, .28); user-select: none; -webkit-user-select: none; transition: transform .08s, opacity .35s, background .15s;
 }
@@ -72,14 +72,14 @@
 .vl-car.ready svg { width: 31px; height: 31px; } .vl-car span, .vl-snack span { max-width: 68px; }
 .vl-car i { font-style: normal; line-height: 0; display: none; } .vl-car[data-do='drive'] .vl-wheel, .vl-car[data-do='seat'] .vl-seat, .vl-car[data-do='order'] .vl-till { display: block; }
 .vl-pad { position: absolute; right: calc(var(--edge) + 4px + var(--safe-r)); bottom: calc(var(--edge) + 4px + var(--safe-b)); display: flex; align-items: flex-end; gap: 10px; }
-.vl-pad button { touch-action: none; } .vl-pad button:active, body:has(.in-valley) .reverse-drive:active { background: var(--lamp); color: var(--night); }
-.vl-pad .vl-horn { margin-right: 66px; }
+.vl-pad button { touch-action: none; } .vl-pad button:active { background: var(--lamp); color: var(--night); }
 .vl-pad .vl-brake { width: 84px; height: 84px; background: var(--brick); color: #fff8e8; font-size: 13px; font-weight: 800; } .vl-brake svg { width: 30px; height: 30px; }
-body:has(.in-valley) .reverse-drive { left: auto; right: calc(var(--edge) + 4px + 94px + var(--safe-r)); bottom: calc(var(--edge) + 4px + var(--safe-b)); white-space: normal; z-index: 4; }
-body:has(.in-valley) .reverse-drive[hidden] { display: none; }
 .vl:has(.vl-pad:not([hidden])) .vl-modes { bottom: calc(var(--edge) + 98px + var(--safe-b)); right: calc(var(--edge) + 18px + var(--safe-r)); }
 .vl:has(.vl-pad:not([hidden])) .vl-car.ready { width: 56px; height: 56px; font-size: 10.5px; background: var(--glass); box-shadow: none; } .vl:has(.vl-pad:not([hidden])) .vl-car.ready svg { width: 23px; height: 23px; }
-.vl-speed { position: absolute; left: 0; bottom: 66px; min-width: 122px; text-align: center; padding: 5px 11px 3px; border-radius: 14px; background: var(--glass); color: var(--cream); font-weight: 800; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vl-speed { position: absolute; right: 0; bottom: 96px; display: flex; align-items: center; padding: 3px; border-radius: 26px; background: var(--glass); color: var(--cream); white-space: nowrap; }
+.vl-speed output { min-width: 78px; text-align: center; font-weight: 800; font-size: 15px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vl-speed output i { display: flex; justify-content: center; gap: 3px; margin-top: 4px; } .vl-speed output i b { width: 15px; height: 4px; border-radius: 2px; background: #fff3; } .vl-speed output i b.on { background: var(--lamp); }
+.vl-pad .vl-speed button { width: 44px; height: 44px; font-size: 24px; line-height: 1; font-weight: 700; box-shadow: none; background: #ffffff1c; } .vl-pad .vl-speed button:disabled { opacity: 0.35; }
 /* Where the left thumb goes. Dragging works anywhere; this only shows it. */
 .vl-stick { display: none; position: absolute; left: calc(26px + var(--safe-l)); bottom: calc(24px + var(--safe-b)); width: 104px; height: 104px; border-radius: 50%; border: 2px solid rgba(253, 243, 220, .42); background: radial-gradient(circle, rgba(253, 243, 220, .5) 0 22px, rgba(18, 24, 56, .16) 23px); transition: opacity .25s; }
 @media (pointer: coarse) { .vl-stick { display: block; } body:has(.joy-base.on) .vl-stick { opacity: 0; } }
