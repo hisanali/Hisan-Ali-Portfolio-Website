@@ -113,7 +113,7 @@ export class CarParks {
       this.traffic.enter(car, e, park.dir, park.gateOut, car.x, car.z, car.rot, 3); return;
     }
     const back = m.way === 'back', look = m.track.heading(Math.min(m.track.long, m.s + 1.6)), bend = Math.abs(Math.atan2(Math.sin(look - m.track.heading(m.s)), Math.cos(look - m.track.heading(m.s))));
-    const want = Math.min(back ? 1.5 : m.way === 'pull' ? 3.6 : 3.4 - 2 * Math.min(1, bend / 0.6), Math.sqrt(2 * (m.way === 'pull' ? 9 : 1.4) * left) + 0.08);
+    const want = Math.min(back ? 1.5 : m.way === 'pull' ? Math.min(3.6, this.traffic.pace(car.x, car.z, car.rot, car.length)) : 3.4 - 2 * Math.min(1, bend / 0.6), Math.sqrt(2 * (m.way === 'pull' ? 9 : 1.4) * left) + 0.08);
     const next = m.track.point(m.s + Math.max(0.02, m.v * dt)), rot = m.track.heading(m.s) + (back ? Math.PI : 0), dir = back ? -1 : 1;
     if (this.blocked(y, car, next.x + Math.sin(rot) * 0.5 * dir, next.z + Math.cos(rot) * 0.5 * dir, rot, m.way === 'pull')) {
       m.v = Math.max(0, m.v - 9 * dt); m.stuck += dt; car.brake = true;

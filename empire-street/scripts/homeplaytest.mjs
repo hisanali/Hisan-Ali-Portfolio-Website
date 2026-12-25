@@ -20,7 +20,7 @@ const wait = (page, fn, arg) => page.waitForFunction(fn, arg, timeout);
 const open = async (ctx) => {
   const p = await ctx.newPage();
   await p.goto(url);
-  await p.locator('.boot-online').click();
+  await p.locator('.boot-online:not(.boot-valley)').click();
   return p;
 };
 const outfit = async (p, name, gender, look) => {

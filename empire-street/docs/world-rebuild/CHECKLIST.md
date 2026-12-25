@@ -1,7 +1,7 @@
 # Empire Street world rebuild: checklist
 
 Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
-Nothing here is merged, published or connected to live rooms. The original world stays the default.
+All 13 phases are published. The original world stays the default.
 
 **Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
 **Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
@@ -19,15 +19,16 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
 | 9. Traffic on real routes | done: playable and tested | `a1176d143` |
 | 10. People with routines | done: playable and tested | `d55031e6f` |
-| 11. Skies, weather, light, sound, performance | built, tested and measured; pictures to do | `6b3d2a4c0` |
-| 12. Map, guidance, HUD, cameras | built and tested; pictures to do | `6b3d2a4c0` |
-| 13. Save and room migration, multiplayer, regression | not started | |
+| 11. Skies, weather, light, sound, performance | done: built, tested and measured | `6b3d2a4c0` |
+| 12. Map, guidance, HUD, cameras | done: built, tested and pictured | `6b3d2a4c0` |
+| 13. Save and room migration, multiplayer, regression | published | `978ee28e2` |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
 
 **Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
-Phases 9 to 12 followed the same day as version 0.43, build 162, at the owner's request.
+Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
+Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
 
 ## Phase 1
 
@@ -57,7 +58,7 @@ street signs standing across a pavement; the paving at the airport junction; a l
 - From the summit you see the valley, with no simplified far city yet (Phase 7). The verge steps down 5 m beside Falls Bridge (Phase 7).
 - Traffic gives way and queues but doesn't overtake or park (Phase 9).
 - Frame rate has only been measured with software rendering here; it needs a real phone and Mac. Up to 190 draw calls and 590k triangles in the busiest view (Phase 11).
-- Single player only; online rooms still use the original world (Phase 13).
+- Single player only at this point; rooms in the new city came with Phase 13.
 
 ## Phase 2
 
@@ -128,7 +129,7 @@ save suites give the same results as main or one better. Main's own known failur
 - The airport business is not here yet: it opens with the terminal, runway and flights in Phase 8.
 - The first look at a building after an upgrade rebuilds it, which can cost a frame or two (Phase 11).
 - Busiest view with every shop open: about 360 draw calls and 760k triangles, measured with software rendering only (Phase 11).
-- No friends in the valley yet, so no friends upstairs either (Phase 13).
+- Friends upstairs came with Phase 13.
 
 ## Phase 4
 
@@ -162,7 +163,7 @@ Looked at from the street, from above and from the gardens, by day, sunset and n
 **Known limits, and where they are dealt with**
 - Residents stay in their gardens at all hours (Phase 10 gives them a day).
 - Busiest residential view: 306 draw calls and 646k triangles, measured with software rendering only (Phase 11).
-- Friends cannot visit your home in the valley yet (Phase 13).
+- Friends visiting your home came with Phase 13.
 
 ## Phase 5
 
@@ -194,7 +195,7 @@ now moved. Looked at by day, sunset and night, on desktop and phone.
 **Known limits, and where they are dealt with**
 - Birdsong, water and the guitar are wired up but have not been judged by ear.
 - The rowing boat cannot be taken out by the player.
-- Friends do not see you sitting in the park yet (Phase 13).
+- Friends seeing you sit in the park came with Phase 13.
 
 ## Phase 6
 
@@ -228,7 +229,7 @@ a set of loungers stood through the café deck; a planter stood across a gangway
 - Waves and gulls are wired up but have not been judged by ear.
 - Boats cannot be taken out by the player.
 - Wide views of the beach with the old town behind it reach 460 draw calls from a free camera, 335 in play (Phase 11).
-- Friends do not see you swimming yet (Phase 13).
+- Friends seeing you swim came with Phase 13.
 
 ## Phase 7
 
@@ -368,8 +369,9 @@ a fire engine could pull out past a queue and meet a turning car nose to nose; a
 **Known limits, and where they are dealt with**
 - 48 of 214 seats, mostly out on the piers and the sand, can't be reached on foot from a pavement, so residents don't use them.
 - Residents don't ride the buses or drive; the drivers are other people.
-- Friends playing together don't see the same residents (Phase 13).
+- Friends playing together don't see the same residents.
 - A rescue vehicle squeezing past a car that has drawn aside can still brush it: 5 touches of 0.13 to 0.55 m in about 29,000 simulated seconds.
+- Nine pairs of opposing left and right turns are a little tight for a bus (up to 0.45 m on paper); no bus touched anything in eight hours of simulated traffic.
 
 ## Phase 11
 
@@ -377,17 +379,61 @@ Built and pushed, not closed. Skies, layered weather, wind, mist, chimney smoke,
 - [x] Measured beside version 0.42, with software graphics: a whole frame takes 155 ms instead of 139 in the phone layout and 297 instead of 258 on a desktop; the simulation's share is 1.3 ms instead of 0.8; loading takes about 1 s longer (12.0 s and 14.6 s); memory 250 to 272 MB
 - [x] A person with a new hairstyle stopped the picture for a tenth of a second; everybody's shapes are now built while the city loads
 - [ ] Measure on a real phone and Mac
-- [ ] Pictures, README and ROADMAP
+- [x] Pictures in `phase11/`, README and ROADMAP
+- [x] Drawing cost at ten places hardly changed: the busiest view (the summit) takes 514 draw calls and 1.1 M triangles, the heaviest (Evening Square, Bakers' Row, the park) 1.1 to 1.3 M
 
 ## Phase 12
 
 Built and pushed, not closed. The geographic map, the small map, directions, friend pointers, separate driving controls, the phone layouts and the steady overhead and rear cameras are in, and the `map` and `screen` parts pass.
-Friends on the map are simulated for now (`friends`, development only); real ones come with Phase 13.
-- [ ] Pictures, README and ROADMAP
+`friends` (development only) shows simulated friends on the map; real ones came with Phase 13.
+- [x] Pictures in `phase12/`, README and ROADMAP
 
 ## Phase 13
 
-Not started in code. The plan is a marker on each room for which city it belongs to (none means the original), a room client for the valley, and safe places to stand for old positions.
+Rooms for up to six friends in the new city, and old saves that always open somewhere safe. Version 0.44, build 163.
+
+- [x] Every room remembers its city. A room without a mark is a Maple Street room, so all existing codes and older copies of the game work as before
+- [x] A code typed on either start screen leads to the right city; an older copy of the game is politely refused by a new-city room
+- [x] A room keeps its own shops, money and home. The city played alone, and the original game's saves and rooms, are never written to by a room
+- [x] Friends walk, cycle, drive, park, sit, climb stairs and travel by bus, taxi, train and plane in each other's view, on the map and at the edge of the picture
+- [x] Lifts: stand beside a friend's stopped car and ride along; get out when it stops
+- [x] The host's customers and staff are seen in the same places by everyone. Friends serve, carry, pay and buy through the host
+- [x] Passing food, reactions, waving back, hugs and holding hands; a hand beside the room code opens them
+- [x] When the host leaves, somebody else carries on with everything kept
+- [x] Coming back puts a player where they were. A place in the river, the sea, a road, a wall, beside a bridge or off the map becomes the nearest clear ground; a car in a bad spot is moved to a free one
+- [x] The room messages for the new city are checked field by field on the server (`test:protocol`)
+- [x] Longest pauses while travelling: aircraft colours and lorries are prepared while the city opens, and at most one new vehicle body is made in a frame
+- [ ] Measure on a real phone and Mac, and two real phones in one room
+
+**Traffic repairs found by the last review**
+
+- A driver who had started round a parked car could nose into, or slide back against, a car swinging out of a car park (0.15 to 0.4 m, about once in five runs). Both are fixed; one touch of 0.18 m came in about fifty runs' worth of driving since.
+- Customers' cars, lorries and rescue vehicles joined the road at full speed even when a queue stood right there, and ran up to 0.8 m into it. They now slow down for it.
+
+**Test results**
+
+| Check | Result |
+| --- | --- |
+| `test:valleyrooms`, two browsers in one room | 13 of 13 steps |
+| `test:valley`, 27 parts | 26 passed; `carparks` had the touch above once, and passed the 11 longer runs after it |
+| Every shop open, watching for touches and queues, over 40 simulated hours | no lasting queue; touches only of 0.12 to 0.23 m at one junction by the port |
+| `test:protocol`, valley checks included | passed |
+| `spawn`: 5,476 places across the map, and four real reloads with bad notes | all clear ground |
+| A save made in 0.43 opened in 0.44, at four places | shops, upgrades, home, car, cash and place kept |
+| Original game: home, save, interface | 36 of 37, 29 of 30, 24 of 26, the same checks as versions 0.42 and 0.43 |
+| Original game: rejoining a room | passed, in Chromium |
+| Original game: two players | stops at the waving-back step, exactly as build 161 does |
+| Loading and frame time against 0.43 | no measurable difference |
+
+Pictures: `phase13/`, taken with two players in one room by day, at sunset and at night, on a desktop and a phone.
+
+**Known limits**
+
+- With every shop open, bumpers brush by 12 to 20 cm now and then where Turbo Fuel's customers join the queue at the port junction.
+- Once, in a long run of version 0.43 with every shop open, the roads by Patty Palace and Crust & Co. locked up and did not clear. It has not been seen since the repairs above, but its cause was not found.
+- Traffic, buses and residents belong to each player: two friends do not see the same passers-by, so a friend may stop for, or seem to drive through, a car that you see differently.
+- Only the host's shops trade. While the host is away from the tab for long, the room passes to a friend.
+- Each house car is driven by the host only; friends bring their own car.
 
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
 `view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls),

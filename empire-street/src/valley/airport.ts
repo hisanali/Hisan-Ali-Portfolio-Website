@@ -110,6 +110,8 @@ export class Airport {
     this.fence();
     this.ramp.add(this.crew.group);
     this.skyPlane = planeMesh(fleet['Seabrook Bay'].color); this.skyPlane.castShadow = false; this.skyParts = fitAirliner(this.skyPlane);
+    // Every airline's paint is prepared while the city opens, not in the middle of somebody's walk.
+    for (const line of Object.values(fleet)) planeMesh(line.color);
     this.sky = place.frame(); this.sky.position.y += lift; this.sky.add(this.skyPlane); this.group.add(this.sky);
     this.group.add(this.red.group); this.plot();
     this.seen = place.actor(on.player);

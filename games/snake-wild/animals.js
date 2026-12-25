@@ -164,7 +164,7 @@ const tailSkin = () => jungle(new THREE.MeshStandardMaterial({ color: 0x9c6a58, 
 const kits = {}; const vec = () => new THREE.Vector3(), X = vec(), Y = vec(), Z = vec(), UP = new THREE.Vector3(0, 1, 0), T = vec(), K = vec();
 const kit = (kind) => kits[kind] ||= kind === 'frog' ? { g: frog(), m: frogSkin(), bones: 17 } : { g: rat(), m: ratSkin(), bones: 16, tail: tailSkin() };
 
-class Animal {
+export class Animal {
   constructor(kind) {
     const k = this.kit = kit(kind); this.root = new THREE.Group(); this.bones = Array.from({ length: k.bones }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; this.root.add(b); return b; });
     const m = this.mesh = new THREE.SkinnedMesh(k.g, k.m); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .2, 0), 1.3); this.root.add(m);

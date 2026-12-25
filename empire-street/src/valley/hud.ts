@@ -51,9 +51,12 @@ export class ValleyHud extends HudCore<Shops> {
   }
   protected chart() { /* the city map is its own screen here */ }
   protected saving() {
-    const mini = this.valley.mini.on;
-    return `<div class="section">Map</div><div class="row"><div class="row-ico">${ICON.map}</div><div class="row-main"><div class="row-title">Small map</div><div class="row-sub">In the corner while you are out and about</div></div>
-        <button class="switch ${mini ? 'on' : ''}" data-act="minimap" role="switch" aria-label="Small map" aria-checked="${mini}"><i></i></button></div>
+    const mini = this.valley.mini.on, { room } = this.game;
+    const small = `<div class="section">Map</div><div class="row"><div class="row-ico">${ICON.map}</div><div class="row-main"><div class="row-title">Small map</div><div class="row-sub">In the corner while you are out and about</div></div>
+        <button class="switch ${mini ? 'on' : ''}" data-act="minimap" role="switch" aria-label="Small map" aria-checked="${mini}"><i></i></button></div>`;
+    if (room) return `${small}<div class="section">Your room</div><div class="note">Room ${room.code} keeps the city's shops and everyone's progress. ${room.host ? 'Your game is running the shops. If you leave, a friend\'s game takes over.' : 'A friend\'s game is running the shops.'} The city you play alone stays as it was.</div>
+      <div class="row"><div class="row-main"><div class="row-title">Room ${room.code}</div><div class="row-sub">Come back with the same code</div></div><button class="buy" data-act="leave">Leave room</button></div>`;
+    return `${small}<div class="section">Friends</div><div class="row"><div class="row-main"><div class="row-title">Play with friends</div><div class="row-sub">Open a room, or join one with its code</div></div><button class="buy" data-act="friends">Play online</button></div>
       <div class="section">Saving</div><div class="note">This is an early preview of the new city. It saves in this browser only, apart from your Maple Street game and any online room.</div>
       <div class="row"><div class="row-main"><div class="row-title">Your Maple Street game</div><div class="row-sub">Everything is as you left it</div></div><button class="buy" data-act="classic">Go back</button></div>
       <div class="row"><div class="row-main"><div class="row-title">Start this city again</div></div><button class="buy danger" data-act="reset">${this.confirmReset ? 'Tap again to erase' : 'Reset'}</button></div>`;
@@ -61,6 +64,8 @@ export class ValleyHud extends HudCore<Shops> {
   protected override act(action: string, id: string) {
     const v = this.valley, p = this.game.player;
     if (action === 'classic') location.href = './';
+    else if (action === 'friends') { this.game.persist(); location.href = './?world=valley&online'; }
+    else if (action === 'leave') this.game.room?.leave();
     else if (action === 'minimap') { v.mini.toggle(); this.render(); }
     else if (action === 'transport') { this.closeSheet(); if ((id === 'bicycle') !== p.bikeSelected || p.carSeat) v.toggleBike(); }
     else if (action === 'car') { this.closeSheet(); v.useVehicle(true); }

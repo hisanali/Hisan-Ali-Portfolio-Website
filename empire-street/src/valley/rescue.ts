@@ -105,6 +105,7 @@ export class Rescue {
   private follow(u: Unit, dt: number, top: number) {
     const { car } = u, t = u.track!, left = u.stop - u.s, back = u.state === 'reverse', dir = back ? -1 : 1; if (left < 0.05) { u.v = 0; return true; }
     const look = t.heading(Math.min(t.long, u.s + 1.8)), bend = Math.abs(Math.atan2(Math.sin(look - t.heading(u.s)), Math.cos(look - t.heading(u.s)))), end = u.state === 'pull' ? 9 : 1.3;
+    if (u.state === 'pull') top = Math.min(top, this.traffic.pace(car.x, car.z, car.rot, car.length));
     const want = Math.min(top - top * 0.45 * Math.min(1, bend / 0.6), Math.sqrt(2 * end * left) + 0.08), q = t.point(u.s + Math.max(0.03, u.v * dt)), rot = t.heading(u.s) + (back ? Math.PI : 0);
     if (this.blocked(u, q.x + Math.sin(rot) * 0.6 * dir, q.z + Math.cos(rot) * 0.6 * dir, rot)) {
       u.v = Math.max(0, u.v - 9 * dt); u.stuck += dt; car.brake = true;

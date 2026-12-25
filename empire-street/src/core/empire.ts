@@ -6,7 +6,7 @@ import { ACHIEVEMENTS, REGIONAL, type RegionalDef } from '../config/meta';
 import type { BusinessDef, UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import type { FloatText, Particles } from '../gfx/fx';
 import type { Flights } from '../gfx/items';
-import type { OnlineRoom } from '../online/room';
+import type { Room } from '../online/types';
 import type { Player } from '../world/actors';
 import { floorUpgrade } from '../world/shop-floors';
 import type { Ctx, Site } from '../world/site';
@@ -44,10 +44,10 @@ export abstract class Empire {
   player!: Player;
   sites: Site[] = [];
   activeSite!: Site;
-  room: OnlineRoom | null = null;
+  room: Room | null = null;
   floats!: FloatText;
   protected particles!: Particles;
-  protected flights!: Flights;
+  flights!: Flights;
 
   /** Tests and debugging: holds the season at winter or summer; null follows the calendar. */
   seasonOverride: 'winter' | 'summer' | null = null;

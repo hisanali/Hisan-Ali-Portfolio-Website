@@ -5,27 +5,24 @@ import { TAU, clamp, damp, lerp, smooth } from './util.js';
 
 // Three bites can show at once: where along the body, where around it, how thick it is there, and how fresh.
 export const WOUNDS = 3;
-export const wounds = { uWound: { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) }, uHurt: { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) } };
+export const wounds = { uWound: { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) }, uHurt: { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) }, uRows: { value: new Array(WOUNDS).fill(.3) } };
 // Teeth go in along two rows, then the shaking drags some of them through the skin. Scales come away whole, the flesh under them shows, and blood fills the grooves before it runs.
 export const woundHead = /* glsl */`
-uniform vec4 uWound[${WOUNDS}], uHurt[${WOUNDS}]; float wUp, wGloss, wFlat, wEdge;
+uniform vec4 uWound[${WOUNDS}], uHurt[${WOUNDS}]; uniform float uRows[${WOUNDS}]; float wUp, wGloss, wFlat, wEdge;
 float wHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wHash(i), wHash(i + vec2(1., 0.)), f.x), mix(wHash(i + vec2(0., 1.)), wHash(i + 1.), f.x), f.y); }
 // The middle of the scale a point lies on, in the same tiling the scale texture is made from.
 vec2 wScale(vec2 uv) { vec2 g = uv * 8., mid = g; float best = -9.;
   for (int k = 0; k < 2; k++) { float o = float(k) * .5; vec2 c = floor(g - o) + .5 + o, d = (g - c) * 2., q = abs(d); float v = 1. - pow(clamp(pow(pow(q.x, 1.25) + pow(q.y, 1.25), .8) / 1.03, 0., 1.), 3.2) + max(0., .05 - q.x * .3) * 1.2 - d.y * .2; if (v > best) { best = v; mid = c; } }
   return mid / 8.; }
-// How far inside a tear a point is; below zero, how far outside. x runs round the body, y along it.
-float wTear(vec2 p, vec2 seed, float grow) {
-  p += (vec2(wNoise(p * 7. + seed), wNoise(p * 7. + seed + 31.)) - .5) * .085 + (vec2(wNoise(p * 27. + seed), wNoise(p * 27. + seed + 17.)) - .5) * .022; float best = -9.;
-  for (int k = 0; k < 5; k++) { // where a tooth held and ripped: wide at one end, closing to nothing at the other
-    float id = float(k), a = wHash(vec2(id, 7.) + seed), b = wHash(vec2(id, 11.) + seed), c = wHash(vec2(id, 23.) + seed), side = k == 0 ? 1. : k == 1 ? -1. : a > .5 ? 1. : -1.; if (k > 1 && c < .22) continue; // the two long ones run out from under the jaw, one either side of it
-    vec2 from = vec2((k == 0 ? -.30 : k == 1 ? .14 : (id - 2.) * .225) + (b - .5) * .16, side * (.27 + .08 * (c - .5))), way = vec2((c - .5) * .34, side * (k < 2 ? .27 + .16 * b : -.06 - .16 * b)) * grow; float t = clamp(dot(p - from, way) / dot(way, way), 0., 1.), wide = (k < 2 ? .040 + .022 * a : .020 + .018 * b) * (1. - .8 * t * t);
-    best = max(best, wide - length(p - from - way * t - vec2(.05 * sin(t * 3.1) * (b - .5), 0.)));
-  }
-  for (int k = 0; k < 2; k++) { // and where it only went in
-    float side = k == 0 ? -1. : 1., c = floor(p.x / .14 + .5); for (int j = -1; j <= 1; j++) { float id = c + float(j), a = wHash(vec2(id, side * 5.) + seed), b = wHash(vec2(id * 1.7 + 3., side) + seed); if (abs(id) > 4. || a < .34) continue;
-      vec2 q = p - vec2((id + (a - .5) * .9) * .14, side * (.27 + .05 * p.x * p.x) + (b - .5) * .17); q.y *= .72; best = max(best, mix(.010, .030, b * b) - length(q)); } }
+// How far inside a tear a point is; below zero, how far outside. x runs round the body, y along it; rows is how far to either side the teeth stood.
+float wTear(vec2 p, vec2 seed, float grow, float rows) {
+  p += (vec2(wNoise(p * 9. + seed), wNoise(p * 9. + seed + 31.)) - .5) * .040 + (vec2(wNoise(p * 31. + seed), wNoise(p * 31. + seed + 17.)) - .5) * .018; float best = -9.;
+  for (int k = 0; k < 2; k++) { if (rows < 0.) { float f = k == 0 ? -.33 : .33; for (int j = 0; j < 4; j++) { float a = wHash(vec2(float(j) + 3., f * 9.) + seed); vec2 q = p - (j == 3 ? vec2(.24, f) : vec2(-.25 + .05 * abs(float(j) - 1.), f + (float(j) - 1.) * .15)); float t = clamp(-q.x * (j == 3 ? 1. : -1.) / .07, 0., 1.); best = max(best, mix(.020, .031, a) * (1. - .75 * t) - length(q - vec2((j == 3 ? -1. : 1.) * t * .07 * grow, 0.))); } continue; } // claws: three in front, one behind, for each foot
+    float side = k == 0 ? -1. : 1., c = floor(p.x / .128 + .5); // one hole for every tooth, and from most of them a rip the way the head was thrown
+    for (int j = -1; j <= 1; j++) { float id = c + float(j), a = wHash(vec2(id + 9., side * 5.) + seed), b = wHash(vec2(id * 1.7 + 3., side) + seed), d = wHash(vec2(id * 2.3, side * 3.) + seed); if (abs(id) > 5. || a < .06) continue;
+      vec2 from = vec2((id + (a - .5) * .42) * .128, side * rows * (1. - .16 * (id / 5.)) + (b - .5) * .045), way = vec2((a - .5) * .10, (d > .42 ? side : -side) * (.03 + .30 * b * b * b + .05 * a)) * grow; float big = mix(.013, .032, d * d) * (1. - .35 * abs(id) / 5.), t = clamp(dot(p - from, way) / dot(way, way), 0., 1.);
+      best = max(best, big * (1. - .82 * t) - length(p - from - way * t)); } }
   return best; }
 vec3 jWounds(vec3 skin, vec2 uv) {
   wUp = 0.; wGloss = 0.; wFlat = 0.; wEdge = 0.; float s = uv.y * .62; vec4 tile = texture2D(uScale, uv); vec2 mid = wScale(uv);
@@ -33,15 +30,15 @@ vec3 jWounds(vec3 skin, vec2 uv) {
     vec4 w = uWound[n], h = uHurt[n]; if (w.z <= 0. || abs(s - w.x) > 1.05) continue; // w: along, around, girth, how long it has run. h: open, clotted, healed, blood lying on the skin
     float e = w.z / .45, turnup = w.z * 1.257 / e; vec2 seed = vec2(w.x * 7.3, w.y * 3.1);
     vec2 p = vec2((uv.x - w.y) * turnup, (s - w.x) / e), m = vec2((mid.x - w.y) * turnup, (mid.y * .62 - w.x) / e); float grow = min(1., .35 + w.w * 6.);
-    float cut = wTear(p, seed, grow), base = wTear(m, seed, grow), id = tile.g, high = tile.r, groove = 1. - smoothstep(.10, .62, high), open = 1. - h.z;
+    float rows = uRows[n], cut = wTear(p, seed, grow, rows), base = wTear(m, seed, grow, rows), id = tile.g, high = tile.r, groove = 1. - smoothstep(.10, .62, high), open = 1. - h.z;
     float bare = step(-.012 - .030 * id, base) * smoothstep(.03, .30, high), slit = smoothstep(-.003, .004, cut), deep = smoothstep(.008, .030, cut), raw = max(bare, slit), loose = smoothstep(-.11, -.045, base) * (1. - bare) * step(.45, id);
     float grain = wNoise(p * 24. + seed), fine = wNoise(p * 85. + seed), fibre = wNoise(vec2(p.x * 95., p.y * 13.) + seed + 3. * grain), near = smoothstep(-.30, -.01, cut);
     // Blood: heaviest at the edges, along the grooves further out, and running down the flank in a few threads that find their way between the scales.
     float out_ = sign(w.y - 2.5) * (uv.x - 2.5), down = abs(uv.x - 2.5) * turnup, lane = .062, wob = (wNoise(vec2(down * 5., p.y * 1.5) + seed) - .5) * .085 + (id - .5) * .010 * (1. - high), c = floor((p.y + wob) / lane + .5), run = 0.;
-    if (w.w > .02 && down > .06) for (int j = -1; j <= 1; j++) { float k = c + float(j), a = wHash(vec2(k, 41.) + seed), b = wHash(vec2(k, 53.) + seed); if (abs(k * lane) > .62 || a < .30) continue; float top = (out_ > 0. ? .16 + .62 * b : .04 + .20 * b), y0 = (k + (b - .5) * .5) * lane; if (wTear(vec2((out_ > 0. ? 1. : -1.) * sign(w.y - 2.5) * top - (w.y - 2.5) * turnup, y0), seed, grow) < -.05) continue; // it only runs from where it is torn
+    if (w.w > .02 && down > .06) for (int j = -1; j <= 1; j++) { float k = c + float(j), a = wHash(vec2(k, 41.) + seed), b = wHash(vec2(k, 53.) + seed); if (abs(k * lane) > .62 || a < .30) continue; float top = (out_ > 0. ? .16 + .62 * b : .04 + .20 * b), y0 = (k + (b - .5) * .5) * lane; if (wTear(vec2((out_ > 0. ? 1. : -1.) * sign(w.y - 2.5) * top - (w.y - 2.5) * turnup, y0), seed, grow, rows) < -.05) continue; // it only runs from where it is torn
       float len = (.10 + .75 * a * a * a) * w.w, t = (down - top) / max(.02, len); if (t < 0. || t > 1.) continue; float x = abs(p.y + wob - y0), half_ = mix(.021, .0055, pow(t, .7)) * (.55 + .7 * b) + .0055 * smoothstep(.90, .97, t); run = max(run, smoothstep(half_ * 1.5, half_ * .45, x) * smoothstep(1., .985, t) * mix(1., .72, t)); }
-    float soak = near * near * .78 + .34 * (grain - .5) * smoothstep(-.42, -.05, cut) + run * 1.15 + .30 * smoothstep(-.02, .0, cut), film = smoothstep(.34, .66, soak + (groove - .42) * .52 * smoothstep(-.55, -.08, max(cut, run - .55))) * h.w;
-    vec3 blood = mix(mix(vec3(.150, .0030, .0025), vec3(.060, .0018, .0018), smoothstep(.55, 1.1, near * near * h.w * .9 + .30 * groove)), vec3(.036, .0045, .0030), h.y) * (.82 + .30 * grain);
+    float soak = near * near * .78 + .34 * (grain - .5) * smoothstep(-.42, -.05, cut) + run * 1.15 + .50 * smoothstep(rows + .30, rows - .04, abs(p.y)) * smoothstep(.95, .30, abs(p.x)) * smoothstep(.30, .72, wNoise(p * 7.5 + seed) * .7 + grain * .3) + .30 * smoothstep(-.02, .0, cut), film = smoothstep(.34, .66, soak + (groove - .42) * .52 * smoothstep(-.55, -.08, max(cut, run - .55))) * h.w;
+    vec3 blood = mix(mix(vec3(.215, .0045, .0035), vec3(.085, .0022, .0020), smoothstep(.55, 1.1, near * near * h.w * .9 + .30 * groove)), vec3(.036, .0045, .0030), h.y) * (.82 + .30 * grain);
     // Bruised, dulled scales round about; the loose ones stand up and darken at the root.
     skin = mix(skin, skin * vec3(.46, .38, .34), smoothstep(-.16, .0, cut) * .75 * open); skin *= 1. - .45 * loose * (1. - high) * open;
     vec3 flesh = mix(mix(vec3(.255, .034, .026), vec3(.40, .115, .080), smoothstep(.55, .85, fibre)), vec3(.120, .010, .009), smoothstep(.35, .75, grain)); flesh = mix(flesh, vec3(.034, .0022, .0020), deep * .92); flesh = mix(flesh, vec3(.52, .36, .27), smoothstep(.004, -.002, abs(cut) - .002) * step(.45, fine) * .35 * (1. - h.w * .7)); // a pale edge of torn skin
@@ -68,9 +65,9 @@ export class Blood {
     this.haze = inst(g, PUFFS, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: shared.uTime },
       vertexShader: 'attribute vec3 aLook; varying vec2 vP; varying vec3 vL; varying float vD, vY; varying vec3 vW; void main() { vP = uv * 2. - 1.; vL = aLook; vec4 c = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float s = instanceMatrix[0].x, a = aLook.y * 6.283 + aLook.z * .25, k = cos(a), q = sin(a); c.xy += mat2(k, q, -q, k) * position.xy * s; vW = transpose(mat3(viewMatrix)) * c.xyz + cameraPosition; vD = -c.z; vY = instanceMatrix[3].y; gl_Position = projectionMatrix * c; }',
       fragmentShader: `varying vec2 vP; varying vec3 vL; varying float vD, vY; varying vec3 vW; ${CLOUD}
-        void main() { float r = length(vP); if (r > 1.) discard; vec2 p = vec2(vW.x + vW.z * .7, vW.y * 1.15 + (vW.z - vW.x) * .3) * 2.1 + vP * .35 + vL.y * .9; float t = vL.z * .11; vec2 w = vec2(n2(p * 1.3 + t), n2(p * 1.3 + 9. - t)); float rib = 1. - abs(n2(p * 2.3 + w * 4.2 + 5.) * 2. - 1.), f = n2(p * 1.4 + w * 2.8) * .50 + rib * rib * .34 + n2(p * 6.1 + w * 3. - t) * .16;
-          float a = smoothstep(.36, .88, f + (1. - r) * .26 - .03 - min(.10, vL.z * .018)) * smoothstep(1., .1, r) * vL.x * (cameraPosition.y < 0. ? .66 : 1.25) * smoothstep(.25, 1.1, vD); if (a < .004) discard;
-          float deep = clamp(${WATER.toFixed(3)} - vY, 0., 3.); vec3 c = mix(vec3(.165, .0095, .008), vec3(.040, .003, .003), clamp(f * .9 - .15 + a * .75, 0., 1.)) * mix(1.1, .55, deep / 3.);
+        void main() { float r = length(vP); if (r > 1. || vW.y > ${WATER.toFixed(3)}) discard; vec2 p = vec2(vW.x + vW.z * .7, vW.y * 1.15 + (vW.z - vW.x) * .3) * 2.1 + vP * .35 + vL.y * .9; float t = vL.z * .11; vec2 w = vec2(n2(p * 1.3 + t), n2(p * 1.3 + 9. - t)); float rib = 1. - abs(n2(p * 2.3 + w * 4.2 + 5.) * 2. - 1.), f = n2(p * 1.4 + w * 2.8) * .50 + rib * rib * .34 + n2(p * 6.1 + w * 3. - t) * .16;
+          float a = smoothstep(.36, .88, f + (1. - r) * .26 - .03 - min(.10, vL.z * .018)) * smoothstep(1., .1, r) * vL.x * smoothstep(0., .22, ${WATER.toFixed(3)} - vW.y) * (cameraPosition.y < 0. ? .36 : 1.25) * smoothstep(.7, 2.6, vD); if (a < .004) discard;
+          float deep = clamp(${WATER.toFixed(3)} - vY, 0., 3.); vec3 c = mix(vec3(.230, .0085, .007), vec3(.070, .003, .003), clamp(f * .9 - .15 + a * .75, 0., 1.)) * mix(1.1, .55, deep / 3.);
           float far = 1. - exp(-vD * .075); gl_FragColor = vec4(mix(c, vec3(.013, .066, .056), far * .7), a * (1. - far * .45));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -83,20 +80,21 @@ export class Blood {
   }
   dispose() { this.scene.remove(this.group); for (const m of [this.haze, this.stain, this.fall]) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } wounds.uWound.value.forEach((v) => v.set(0, 0, 0, 0)); }
   // A new wound at arc `s`, opened from the side `side` (-1 or 1, which flank).
-  open(s, side, r, power) { if (this.list.length === WOUNDS) this.list.shift(); const w = { s, around: 2.5 + side * .55, r, power, t: 0, film: 0, next: 0, run: 0 }; this.list.push(w); return w; }
+  // Rows below zero are the marks of two clawed feet instead of teeth.
+  open(s, side, r, power, rows = .3) { if (this.list.length === WOUNDS) this.list.shift(); const w = { s, around: 2.5 + side * .55, r, power, rows: rows < 0 ? -1 : clamp(rows * .45 / r, .16, .5), t: 0, film: 0, next: 0, run: 0 }; this.list.push(w); return w; }
   puff(x, y, z, size, dense, life, vx = 0, vy = 0, vz = 0) { const p = this.puffs[this.at = (this.at + 1) % PUFFS]; Object.assign(p, { x, y, z, size, dense, life, t: 0, vx, vy, vz, id: Math.random() }); }
   mark(x, z, size, way = 0, long = 1) { const T = this.terrain; if (T.height(x, z) < WATER + .02) return; Object.assign(this.spots[this.spot = (this.spot + 1) % SPOTS], { x, z, size, way, long, life: 70, t: 0, id: Math.random() }); }
   drip(x, y, z, vx = 0, vy = 0, vz = 0, size = .014 + Math.random() * .012) { Object.assign(this.drops[this.drop = (this.drop + 1) % DROPS], { x, y, z, vx, vy, vz, size, on: true }); }
   // The moment the teeth go in: a dark cloud under water, and above it a spray that lands where it was thrown.
   burst(x, y, z, r) {
-    const R = () => (Math.random() - .5) * 2; if (y < WATER + .1) for (let i = 0; i < 20 * this.most; i++) { const a = Math.random() * TAU, v = .2 + Math.random() * 1.9; this.puff(x + R() * r * .6, Math.min(WATER - .1, y + R() * r * .7), z + R() * r * .6, .20 + Math.random() * .42, .30 + Math.random() * .30, 8 + Math.random() * 6, Math.cos(a) * v, R() * .75 + .1, Math.sin(a) * v); }
-    if (y > WATER - r * .9) this.spurt(x, Math.max(y + r * .5, WATER + .05), z, 0, 0, 16);
+    const R = () => (Math.random() - .5) * 2; if (y < WATER + .1) for (let i = 0; i < 30 * this.most; i++) { const a = Math.random() * TAU, v = .2 + Math.random() * 1.9; this.puff(x + R() * r * .6, Math.min(WATER - .1, y + R() * r * .7), z + R() * r * .6, .26 + Math.random() * .60, .44 + Math.random() * .34, 8 + Math.random() * 6, Math.cos(a) * v, R() * .75 + .1, Math.sin(a) * v); }
+    if (y > WATER - r * .9) this.spurt(x, Math.max(y + r * .5, WATER + .05), z, 0, 0, 18);
   }
   // Drops thrown off by a jerk of the head, mostly the way it went.
-  spurt(x, y, z, dx, dz, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = Math.random() * 1.5; this.drip(x + Math.cos(a) * .12, y, z + Math.sin(a) * .12, Math.cos(a) * v + dx * (.5 + Math.random()), .7 + Math.random() * 2, Math.sin(a) * v + dz * (.5 + Math.random()), .005 + .017 * Math.random() ** 2); } }
+  spurt(x, y, z, dx, dz, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = Math.random() * 1.5; this.drip(x + Math.cos(a) * .12, y, z + Math.sin(a) * .12, Math.cos(a) * v + dx * (.5 + Math.random()), .7 + Math.random() * 2, Math.sin(a) * v + dz * (.5 + Math.random()), .005 + .012 * Math.random() ** 2); } }
   // The jaws worrying at it: every jerk pushes out more, to one side and then the other.
   jerk(x, y, z, dx, dz, r) {
-    const R = () => (Math.random() - .5) * 2; if (y < WATER + .1) for (let i = 0; i < 5 * this.most; i++) this.puff(x + R() * r * .7, Math.min(WATER - .08, y + R() * r * .6), z + R() * r * .7, .18 + Math.random() * .36, .24 + Math.random() * .30, 8 + Math.random() * 5, dx * (.4 + Math.random() * 2) + R() * .6, .05 + R() * .4, dz * (.4 + Math.random() * 2) + R() * .6);
+    const R = () => (Math.random() - .5) * 2; if (y < WATER + .1) for (let i = 0; i < 8 * this.most; i++) this.puff(x + R() * r * .7, Math.min(WATER - .08, y + R() * r * .6), z + R() * r * .7, .24 + Math.random() * .50, .34 + Math.random() * .30, 8 + Math.random() * 5, dx * (.4 + Math.random() * 2) + R() * .6, .05 + R() * .4, dz * (.4 + Math.random() * 2) + R() * .6);
     if (y > WATER - r * .9) this.spurt(x, Math.max(y + r * .3, WATER + .05), z, dx * 1.3, dz * 1.3, 16);
     if (y > WATER) for (let i = 0; i < 3; i++) this.mark(x + dx * Math.random() * .9 + R() * .25, z + dz * Math.random() * .9 + R() * .25, .12 + Math.random() * .22, Math.atan2(dz, dx) + R() * .3, 1.6 + Math.random() * 1.6);
   }
@@ -106,7 +104,7 @@ export class Blood {
       const w = this.list[n]; if (w) w.t += dt * (1 + 5 * python.moult.fresh); if (!w || w.t < 0) { W[n].z = 0; continue; } let k = 1; while (k < N - 1 && S[k] < w.s) k++;
       const a = (k - 1) * 3, b = k * 3, e = (k + 1) * 3, y = c[b + 1], wet = y < WATER - r[k] * .2, bleed = smooth(26, 5, w.t) * w.power, l = Math.hypot(c[a] - c[e], c[a + 2] - c[e + 2]) || 1, sd = Math.sign(w.around - 2.5), ox = -(c[a + 2] - c[e + 2]) / l * sd, oz = (c[a] - c[e]) / l * sd;
       w.film = damp(w.film, wet ? .16 * bleed : Math.max(w.film * .985, bleed), wet ? 1.6 : bleed > .05 ? .55 : .02, dt); // water washes it clean as fast as it runs
-      w.run = damp(w.run, wet ? .3 : 1, wet ? .3 : .45, dt); W[n].set(w.s, w.around, w.r, w.run); H[n].set(bleed, smooth(12, 45, w.t), smooth(70, 170, w.t), w.film);
+      w.run = damp(w.run, wet ? .3 : 1, wet ? .3 : .45, dt); W[n].set(w.s, w.around, w.r, w.run); wounds.uRows.value[n] = w.rows; H[n].set(bleed, smooth(12, 45, w.t), smooth(70, 170, w.t), w.film);
       if (bleed > .04) {
         const j = () => (Math.random() - .5) * r[k], x = c[b] + ox * r[k] * .55 + j(), z = c[b + 2] + oz * r[k] * .55 + j(), hx = w.x === undefined ? 0 : c[b] - w.x, hz = w.x === undefined ? 0 : c[b + 2] - w.z, moved = Math.hypot(hx, hz); w.next -= dt;
         if (wet) { // moving, it leaves an unbroken trail; still, the cloud builds round it
@@ -127,8 +125,8 @@ export class Blood {
       o.position.set(p.x, p.y, p.z); o.scale.setScalar(size * 1.7); o.updateMatrix(); this.haze.setMatrixAt(i, o.matrix); L[i * 3] = p.dense * smooth(0, .03, q) * (1 - smooth(.18, 1, q)) ** 1.3; L[i * 3 + 1] = p.id; L[i * 3 + 2] = p.t; if (q >= 1) p.life = 0; });
     this.haze.visible = live > 0; if (live) { this.look.needsUpdate = this.haze.instanceMatrix.needsUpdate = true; }
     live = 0; this.drops.forEach((d, i) => { if (d.on) { d.vy -= 9.2 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; const g = this.terrain.height(d.x, d.z); if (d.y < Math.max(g, WATER)) { d.on = false; if (g < WATER) { this.puff(d.x, WATER - .07, d.z, .05 + d.size * 2, .5, 3.5); this.water.pond.poke(d.x, d.z, .16, -.010); } else this.mark(d.x, d.z, d.size * lerp(6, 11, Math.random())); } }
-      if (d.on) { live++; o.position.set(d.x, d.y, d.z); o.scale.set(d.size, d.size * (1 + Math.min(1.2, Math.abs(d.vy) * .25)), d.size); } else { o.position.set(0, -50, 0); o.scale.setScalar(1e-4); } o.updateMatrix(); this.fall.setMatrixAt(i, o.matrix); }); if (this.fall.visible || live) this.fall.instanceMatrix.needsUpdate = true; this.fall.visible = live > 0;
-    live = 0; const A = this.spotLook.array, T = this.terrain, nrm = this.nrm ||= new THREE.Vector3(); this.spots.forEach((p, i) => { if (p.life <= 0) { o.position.set(0, -50, 0); o.scale.setScalar(1e-4); o.quaternion.identity(); o.updateMatrix(); this.stain.setMatrixAt(i, o.matrix); return; } live++; p.t += dt; if (p.t > p.life) p.life = 0; A[i * 2] = (1 - smooth(.55, 1, p.t / 70)) * lerp(1, .72, smooth(0, 14, p.t)); A[i * 2 + 1] = p.id;
+      if (d.on) { live++; o.position.set(d.x, d.y, d.z); const v = Math.hypot(d.vx, d.vy, d.vz) || 1; o.quaternion.setFromUnitVectors(UP, (this.dir ||= new THREE.Vector3()).set(d.vx / v, d.vy / v, d.vz / v)); const long = 1 + Math.min(3, v * .7); o.scale.set(d.size * .8, d.size * long, d.size * .8); } else { o.position.set(0, -50, 0); o.quaternion.identity(); o.scale.setScalar(1e-4); } o.updateMatrix(); this.fall.setMatrixAt(i, o.matrix); }); if (this.fall.visible || live) this.fall.instanceMatrix.needsUpdate = true; this.fall.visible = live > 0;
+    o.quaternion.identity(); live = 0; const A = this.spotLook.array, T = this.terrain, nrm = this.nrm ||= new THREE.Vector3(); this.spots.forEach((p, i) => { if (p.life <= 0) { o.position.set(0, -50, 0); o.scale.setScalar(1e-4); o.quaternion.identity(); o.updateMatrix(); this.stain.setMatrixAt(i, o.matrix); return; } live++; p.t += dt; if (p.t > p.life) p.life = 0; A[i * 2] = (1 - smooth(.55, 1, p.t / 70)) * lerp(1, .72, smooth(0, 14, p.t)); A[i * 2 + 1] = p.id;
       const e = .12; nrm.set(T.height(p.x - e, p.z) - T.height(p.x + e, p.z), e * 2, T.height(p.x, p.z - e) - T.height(p.x, p.z + e)).normalize(); o.quaternion.setFromUnitVectors(UP, nrm).multiply((this.spin ||= new THREE.Quaternion()).setFromAxisAngle(UP, -p.way)); o.position.set(p.x, T.height(p.x, p.z) + .022, p.z); o.scale.setScalar(p.size * 1.6 * lerp(.5, 1, smooth(0, .5, p.t))); o.scale.x *= p.long; o.updateMatrix(); this.stain.setMatrixAt(i, o.matrix); });
     if (this.stain.visible || live) { this.spotLook.needsUpdate = this.stain.instanceMatrix.needsUpdate = true; } this.stain.visible = live > 0; o.quaternion.identity();
   }

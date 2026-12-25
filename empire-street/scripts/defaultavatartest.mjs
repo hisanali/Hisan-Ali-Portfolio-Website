@@ -11,7 +11,7 @@ try{
   await p.waitForFunction(()=>window.__es?.running);
   assert.equal(await p.evaluate(()=>window.__es.player.look.kit),true);
   await p.goto(url);
-  await p.locator('.boot-online').click();
+  await p.locator('.boot-online:not(.boot-valley)').click();
   assert.equal(await p.locator('.city-cast input').first().inputValue(),'12');
   assert.equal(await p.locator('[name=outfit]:checked').inputValue(),'12');
   await p.locator('[name=name]').fill('Test');
@@ -21,7 +21,7 @@ try{
   await p.evaluate(()=>localStorage.setItem('es-online-profile',JSON.stringify({gender:'female',outfit:'bistro',name:'Test'})));
   await p.evaluate(()=>localStorage.removeItem('es-online-room'));
   await p.goto(url);
-  await p.locator('.boot-online').click();
+  await p.locator('.boot-online:not(.boot-valley)').click();
   assert.equal(await p.locator('[name=outfit]:checked').inputValue(),'bistro');
   console.log('Kit default in solo and online, saved outfit retained');
 }finally{await browser.close()}

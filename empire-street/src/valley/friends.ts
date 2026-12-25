@@ -14,7 +14,7 @@ import type { Network } from './network';
 
 /** How far off a friend's figure is still drawn. */
 const SEEN = 110;
-export interface Friend { id: string; name: string; color: string; actor: Player; tag: HTMLButtonElement; far: HTMLElement; nose: HTMLElement }
+export interface Friend { /** Shown in place of the distance, such as “on the train”. */ note?: string; /** On another floor of the shop the player is in. */ unseen?: boolean; id: string; name: string; color: string; actor: Player; tag: HTMLButtonElement; far: HTMLElement; nose: HTMLElement }
 
 export class Friends {
   readonly list: Friend[] = [];
@@ -42,7 +42,7 @@ export class Friends {
     const taken: number[] = []; this.shown = 0;
     for (const f of this.list) {
       const a = f.actor, dx = a.x - me.x, dz = a.z - me.z, d = Math.hypot(dx, dz);
-      if (d < SEEN && !hush) a.draw(chars, dt);
+      if (d < SEEN && !hush && !a.aboard && !f.unseen) a.draw(chars, dt);
       if (hush) { f.tag.hidden = true; continue; }
       f.tag.hidden = false; this.shown++;
       const p = this.spot.set(a.x, a.y + (a.sitting ? 1.6 : 2), a.z).project(stage.camera), sx = (p.x + 1) / 2 * w, sy = (1 - p.y) / 2 * h;
@@ -59,7 +59,7 @@ export class Friends {
       }
       f.tag.classList.toggle('off', !inside);
       f.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${inside ? '-100%' : '-50%'})`;
-      const text = d > 18 ? metres(d) : ''; if (f.far.textContent !== text) f.far.textContent = text;
+      const text = f.note ?? (d > 18 ? metres(d) : ''); if (f.far.textContent !== text) f.far.textContent = text;
     }
   }
 }

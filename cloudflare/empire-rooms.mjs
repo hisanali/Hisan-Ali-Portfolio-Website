@@ -12,7 +12,7 @@ import { court, freshMatch, playGarden } from '../empire-street/src/online/garde
 import { PLAYER_CONNECTED, SESSION_MOVED, SESSION_TIMEOUT_MS } from '../empire-street/src/online/session.ts';
 import { riding, changeSeat, vehicleBody, publicBay, DRIVE, nearCar, atHome, besideCar, homeCar, homeParkingFor, HOUSE_BAYS } from '../empire-street/src/online/home-car.ts';
 import { carBody, blocksMove } from '../empire-street/src/world/vehicle-contact.ts';
-import { poseOK, validWorld, validScene, validPlayers, validCashUpdate } from './empire-protocol.mjs';
+import { poseOK, validWorld, validScene, validPlayers, validCashUpdate, valleyState } from './empire-protocol.mjs';
 import { canReply, friendDistance, FRIEND_REACH, isReaction, REACTION_MS } from '../empire-street/src/online/reactions.ts';
 // One Durable Object per invitation code. SQLite keeps the street and each visitor's
 // inventory even after the last socket closes. Exactly one live socket runs the simulation.
@@ -35,7 +35,9 @@ export async function empireRooms(request, env) {
     for (let i = 0; i < 4; i++) {
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % 32]).join('');
       const stub = rooms.get(rooms.idFromName(code));
-      const created = await stub.fetch('https://room/create', { method: 'POST' });
+      // A room belongs to one city for good. Anything but the new city is Maple Street, as before.
+      const city = url.searchParams.get('map') === 'valley' ? '?map=valley' : '';
+      const created = await stub.fetch('https://room/create' + city, { method: 'POST' });
       if (created.ok) return response({ code }, 201);
     }
     return response({ error: 'Try creating your room again.' }, 503);
@@ -62,9 +64,15 @@ export class EmpireRoom {
     this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS one_beach_spread ON beach_picnics(served) WHERE served=1');
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_matches (kind TEXT PRIMARY KEY, data TEXT, seen INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, world TEXT)');
+    // Kept beside the world, never inside it: rooms made before the new city have no row here.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS room_map (id INTEGER PRIMARY KEY, map TEXT NOT NULL)');
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS players (number INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, state TEXT)',
     );
+  }
+  /** The city this room plays in, or undefined for Maple Street. */
+  city() {
+    return this.sql.exec('SELECT map FROM room_map WHERE id=1').toArray()[0]?.map;
   }
   glassState() {
     const row=this.sql.exec('SELECT state FROM garden_glass WHERE id=1').toArray()[0];
@@ -372,9 +380,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite } = s.deserializeAttachment();
+      const { number, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, state: this.playerState(number),
+      return { number, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -387,13 +395,15 @@ export class EmpireRoom {
   }
   async fetch(request) {
     const row = this.sql.exec('SELECT id FROM room WHERE id=1').toArray()[0];
-    if (new URL(request.url).pathname === '/create') {
+    const url = new URL(request.url);
+    if (url.pathname === '/create') {
       if (row) return response({}, 409);
       this.sql.exec('INSERT INTO room (id) VALUES (1)');
+      if (url.searchParams.get('map') === 'valley') this.sql.exec("INSERT INTO room_map VALUES (1,'valley')");
       return response({});
     }
     if (!row) return response({ error: 'Room not found. Check the six characters.' }, 404);
-    if (request.headers.get('Upgrade') !== 'websocket') return response({ exists: true });
+    if (request.headers.get('Upgrade') !== 'websocket') return response({ exists: true, map: this.city() });
     const [client, socket] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(socket);
     return new Response(null, { status: 101, webSocket: client });
@@ -422,6 +432,11 @@ export class EmpireRoom {
         !outfits.includes(p.outfit)
       ) {
         return s.close(4000, 'Update the game and choose your character again.');
+      }
+      const city = this.city();
+      if (city !== (m.map === 'valley' ? 'valley' : undefined)) {
+        return s.close(4000, city ? 'This room is in the new city. Open the new city to join it.'
+          : 'This room is on Maple Street. Open the original game to join it.');
       }
       const known = this.sql.exec('SELECT number FROM players WHERE token=?', m.token).toArray()[0];
       const online = this.sockets();
@@ -480,7 +495,7 @@ export class EmpireRoom {
       const picnic = this.picnicState();
       const glass=m.glassworks?this.glassState():undefined;
       const glassSales=!!(m.glassSales && hostInfo?.glassSales);
-      send(s, { type: 'welcome', number, host, picnic, groupFlights:true, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
+      send(s, { type: 'welcome', number, host, map: city, picnic, groupFlights:true, parkedFleet:this.parkedFleet(), boating: boating ? this.boat.sync() : undefined,
         airportTerrace: m.airportTerrace === true, sunprint: m.sunprint === true ? this.studio.sync() : undefined,
         kiteMeadow:m.kiteMeadow===true, glassSales, glassworks: glass ? {...glass,state:glassForClient(glass.state,m.glassSales)} : undefined, railway: m.railway ? this.railway.sync() : undefined, houseBays, carRecovery: true, sharedRest: true, bikeSeats: !!hostInfo?.bikeSeats, foodPass: !!hostInfo?.foodPass, world: world ? JSON.parse(world) : null, players: this.roster() });
       this.broadcast({ type: 'joined', member: { number, profile, character, pose, rest:terrace?.id, car, bikeSeats: m.bikeSeats === true, state: this.playerState(number) } }, s);
@@ -488,6 +503,14 @@ export class EmpireRoom {
       return;
     }
     if (!a.number) return;
+    if (m.type === 'valley') {
+      // What a player drives, rides or sits on in the new city. It lasts as long as the connection.
+      const valley = this.city() ? valleyState(m.state) : undefined;
+      if (!valley) return;
+      s.serializeAttachment({ ...a, valley });
+      this.broadcast({ type: 'valley', number: a.number, state: valley }, s);
+      return;
+    }
     if (m.type === 'sunprint' && a.sunprint) return this.studio.act(s, a, m);
     if (m.type === 'boating' && a.boating) return this.boat.act(s, m);
     if (a.boatSeat && ['pose','railway','kite','glassworks','homeCar','bikeSeat','garden','picnic','rest'].includes(m.type)) return;

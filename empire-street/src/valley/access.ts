@@ -164,6 +164,8 @@ export class Access implements LotAccess {
     return this.merge.claim(mesh, kind, at.x, at.z, rot + place.turn, way, dt, { edge: this.lot.edge!, dir: this.lot.dir }, this.along(x), this.along(route[route.length - 2]));
   }
   release(mesh: THREE.Mesh) { this.merge.release(mesh); }
+  /** Coming out behind a queue it slows down for it. */
+  pace(kind: Visit['kind'], x: number, z: number, rot: number) { const w = this.lot.place.toWorld({ x, z }); return this.traffic.pace(w.x, w.z, rot + this.lot.place.turn, (HALF[kind] ?? HALF.car)[0]); }
   private merge: Merge;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Visit['rider']) {
     const w = this.lot.place.toWorld({ x, z });

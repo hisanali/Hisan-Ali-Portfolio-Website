@@ -3,7 +3,7 @@ import { WORLD, jungle, shared } from './shading.js';
 import { WATER, poolDistance, streamHalf, streamX } from './terrain.js';
 import { TAU, clamp, damp, random, smooth } from './util.js';
 
-const N = 144, CELL = .13, SIZE = N * CELL, STEP = 1 / 60, FLOW = .42, DROPS = 110;
+const N = 144, CELL = .13, SIZE = N * CELL, STEP = 1 / 60, FLOW = .42, DROPS = 420;
 
 function waterNormals() {
   const n = 256, c = document.createElement('canvas'), g = c.getContext('2d'), im = g.createImageData(n, n), h = new Float32Array(n * n), rnd = random(2), waves = Array.from({ length: 34 }, () => [Math.round(rnd.range(-9, 9)), Math.round(rnd.range(-9, 9)), rnd() * TAU]);
@@ -25,7 +25,7 @@ export function surface(waves, still = false) {
         if (jDepth < .003) discard;
         vec2 f = vFlow.xy; float n = texture2D(uWaves, f * .23 - vec2(0., uTime * ${go(.097)})).r, m = texture2D(uWaves, f.yx * .61 - vec2(uTime * ${go(.29)}, 0.)).g;
         float lace = smoothstep(.5, .72, n * .6 + m * .5), pond = jPond(vW.xz).z;
-        jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .16) * (.06 + ${still ? '.18' : '.6'} * lace) + pond * (.12 + .75 * lace) * ${still ? '.22' : '1.'};
+        jFoam = smoothstep(.10, .0, jDepth + (n - .5) * .16) * (.06 + ${still ? '.18' : '.6'} * lace) + pond * (.12 + .75 * lace) * ${still ? '.22' : '.40'};${' if (pond > .25) { float froth = texture2D(uWaves, f * 1.35 + m * .05).r * .55 + texture2D(uWaves, f.yx * 2.9).g * .45; jFoam += smoothstep(.25, .9, pond) * (.10 + .55 * smoothstep(.50, .72, froth)); }'}
         diffuseColor.rgb = mix(${still ? 'vec3(.020, .075, .062)' : 'vec3(.050, .070, .036)'}, vec3(.60, .64, .52), clamp(jFoam, 0., 1.));
         diffuseColor.a = clamp(smoothstep(0., .05, jDepth) * mix(.05, .2, smoothstep(.1, .8, jDepth)) + jFoam * .8, 0., .9);
         // Even straight from above, the flank of a wave catches or loses the sky.
@@ -105,15 +105,20 @@ export class Water {
     // Drops thrown up by the body, and running off it as it climbs out.
     const d = this.drops = new THREE.BufferGeometry(); this.p = new Float32Array(DROPS * 3); this.vel = new Float32Array(DROPS * 3); this.size = new Float32Array(DROPS); this.at = 0;
     d.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); d.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage)); this.scale = { value: 700 };
-    this.spray = new THREE.Points(d, new THREE.ShaderMaterial({ uniforms: { uScale: this.scale }, transparent: true, depthWrite: false, vertexShader: 'attribute float aSize; uniform float uScale; void main() { vec4 v = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = aSize <= 0. ? 0. : max(1.5, aSize * uScale / -v.z); }',
-      fragmentShader: 'void main() { vec2 q = gl_PointCoord - .5; float d = length(q); if (d > .5) discard; float hi = smoothstep(.22, .0, length(q + vec2(.12, .14))); gl_FragColor = vec4(mix(vec3(.34, .46, .34), vec3(1., 1., .92), hi + .35 * smoothstep(.3, .5, d)), .62 * smoothstep(.5, .4, d)); }' }));
+    this.spray = new THREE.Points(d, new THREE.ShaderMaterial({ uniforms: { uScale: this.scale }, transparent: true, depthWrite: false, vertexShader: 'attribute float aSize; uniform float uScale; varying float vBig, vSeed; void main() { vBig = step(.2, aSize); vSeed = aSize * 91.7; vec4 v = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = aSize <= 0. ? 0. : max(1.5, aSize * uScale / -v.z); }',
+      fragmentShader: `varying float vBig, vSeed; float sH(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      void main() { vec2 q = gl_PointCoord - .5; float d = length(q); if (d > .5) discard;
+        if (vBig > .5) { float c = cos(vSeed), s = sin(vSeed), a = 0.; vec2 p = mat2(c, s, -s, c) * q; for (int k = 0; k < 3; k++) { float n = 5. + 5. * float(k); vec2 g = p * n * vec2(1., .72) + vSeed + float(k) * 3.7, i = floor(g), r = fract(g) - .5; float h = sH(i), w = sH(i + 17.); r += (vec2(h, w) - .5) * .5; a = max(a, step(.42 + d * .9, w) * smoothstep(.34 * h + .06, .10 * h, length(r)) * (.95 - .18 * float(k))); }
+          a = max(a, .20 * smoothstep(.5, .1, d)); if (a < .02) discard; gl_FragColor = vec4(vec3(.74, .82, .76), a * smoothstep(.5, .3, d) * .85); return; }
+        float hi = smoothstep(.22, .0, length(q + vec2(.12, .14))); gl_FragColor = vec4(mix(vec3(.46, .57, .48), vec3(1., 1., .92), hi + .35 * smoothstep(.3, .5, d)), .62 * smoothstep(.5, .4, d)); }` }));
     this.spray.frustumCulled = false; this.spray.renderOrder = 3; this.spray.visible = false; scene.add(this.spray);
   }
   drop(x, y, z, vx, vy, vz, size) { const i = this.at = (this.at + 1) % DROPS; this.p.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3); this.size[i] = size; this.spray.visible = true; }
   ripple(x, z, strength) { this.pond.poke(x, z, .26, -.05 * strength); }
   splash(x, z, power, heading) {
-    this.pond.poke(x, z, .55, -.10 * power, .5 * power); const n = Math.round(9 + power * 13);
-    for (let i = 0; i < n; i++) { const a = heading + (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * 1.2), v = (.7 + Math.random() * 1.5) * power; this.drop(x + Math.cos(a) * .2, WATER + .03, z + Math.sin(a) * .2, Math.cos(a) * v, 1.1 + Math.random() * 2 * power, Math.sin(a) * v, .012 + Math.random() * .024); }
+    this.pond.poke(x, z, .55, -.10 * power, .5 * power); const n = Math.round(9 + power * 13 + Math.max(0, power - 1.2) * 70), big = 1 + Math.max(0, power - 1.2) * .5;
+    for (let i = 0; i < n; i++) { const a = heading + (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * 1.2), v = (.7 + Math.random() * 1.5) * power; this.drop(x + Math.cos(a) * .2, WATER + .03, z + Math.sin(a) * .2, Math.cos(a) * v, 1.1 + Math.random() * 2 * power, Math.sin(a) * v, (.012 + Math.random() ** 2 * .030) * big); }
+    if (power > 1.2) for (let i = 0; i < 8 + power * 7; i++) { const a = heading + (Math.random() < .5 ? -1 : 1) * (.2 + Math.random() * 1.4), v = (.3 + Math.random() * 1.1) * power; this.drop(x + Math.cos(a) * .3, WATER + .05, z + Math.sin(a) * .3, Math.cos(a) * v, 1.2 + Math.random() * 1.5 * power, Math.sin(a) * v, .28 + Math.random() * .42); } // torn sheets of spray
   }
   update(dt, python, terrain, guest) {
     this.pond.update(dt, python, terrain, guest); const q = python.snout, dived = python.sunk > .3, wet = terrain.height(q.x, q.z) < WATER - .1 && python.y[0] < WATER + .5, was = this.inside;

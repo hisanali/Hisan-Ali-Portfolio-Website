@@ -111,6 +111,7 @@ export function testCodeAmount(text: string): number {
 }
 
 export class Game extends Empire {
+  declare room: OnlineRoom | null;
   companionPreview?: (chars: CharacterRenderer, dt: number) => void;
   readonly gardenGames: GardenGames;
   readonly glassworks: Glassworks;

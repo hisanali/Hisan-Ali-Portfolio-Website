@@ -30,7 +30,18 @@ async function main() {
   if (params.get('world') === 'valley') {
     // The new city. It keeps a save of its own and leaves the game's alone. Players may choose where to
     // start and the light; the flags that hand out money and shops are for development.
+    let loaded!: typeof import('./valley/room');
     const flags = import.meta.env.DEV ? params : new URLSearchParams([...params].filter(([k]) => ['at', 'view', 'day', 'sunset', 'night', 'weather', 'quiet'].includes(k)));
+    if (params.has('online') || params.has('room')) {
+      const code = import('./valley/room');
+      await enterOnline(boot, entry => {
+        const valley = loaded.openRoom(entry, document.getElementById('game')!, document.getElementById('ui')!, flags, document.getElementById('float-layer')!);
+        (window as any).__valley = valley;
+        boot.remove();
+        valley.start();
+      }, 'valley', code.then(m => { loaded = m; }));
+      return;
+    }
     play.textContent = 'Building the valley…';
     boot.querySelectorAll('.boot-online').forEach(a => a.remove());
     // Let the words appear before the long build.
