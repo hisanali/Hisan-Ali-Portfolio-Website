@@ -111,6 +111,7 @@ export function testCodeAmount(text: string): number {
 }
 
 export class Game extends Empire {
+  declare room: OnlineRoom | null;
   companionPreview?: (chars: CharacterRenderer, dt: number) => void;
   readonly gardenGames: GardenGames;
   readonly glassworks: Glassworks;
@@ -1329,7 +1330,6 @@ export class Game extends Empire {
     }
     this.gardenGames.update();
     this.updateClawButton();
-    this.input.showReverse(this.input.enabled && (this.player.carSeat==='driver'||(this.player.cycling&&!this.player.passenger)));
     this.ring.visible = !this.player.aboard && !this.player.trainExit && !this.player.boatExit && !this.player.carSeat && !this.player.waterPose && !activeRest;
     this.ring.rotation.z=ridgeSlope(this.player.x,this.player.z);
     this.ring.position.set(this.player.x, this.player.y + 0.035, this.player.z);

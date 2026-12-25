@@ -138,7 +138,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
   put('quay stall', q.x - 19, q.z - 4.6, 0, 1.25, 0.85, (b, lit) => F.stall(b, lit, K.STRIPE[1], 1)); who(q.x - 19, q.z - 5.6, 0, 'sell', { from: 0 }); who(q.x - 18.4, q.z - 3.3, Math.PI, 'browse', { from: 0.3 });
   put('oyster stall', q.x - 14.6, q.z - 4.9, 0.12, 1.25, 0.85, (b, lit) => F.stall(b, lit, K.STRIPE[4], 3)); who(q.x - 14.5, q.z - 5.9, 0.12, 'sell', { from: 0 });
   put('marina kiosk', q.x + 9.5, q.z - 4.8, -0.2, 1.2, 1.2, F.kiosk, { tall: true, y: q.y }); for (const [i, [u, v]] of [[13, -5], [16.4, -3.6], [13.6, -1.4], [6, -2.4], [20, -5.6]].entries()) table('quay table', q.x + u, q.z + v, i * 1.1, 2 + i % 2, K.STRIPE[(i + 1) % 5], i % 2 === 0, [2, 2, 1, 1, 2][i]);
-  put('quay bikes', q.x - 8.4, q.z - 7.1, 0, 1.4, 0.8, b => F.bikes(b, 2)); put('quay flowers', q.x + 4.6, q.z - 7.4, 0, 1, 0.5, F.flowerCart, { must: false }); for (const u of [-7.4, 4.6, 20.6]) put('quay planter', q.x + u, q.z + 1.2, 0, 1, 0.3, b => F.planterBox(b, 1.8, Math.round(u + 20)));
+  put('quay bikes', q.x - 8.4, q.z - 7.1, 0, 1.4, 0.8, b => F.bikes(b)); t.bikes.stand(q.x - 8.4, q.y, q.z - 7.1, 0, 2); put('quay flowers', q.x + 4.6, q.z - 7.4, 0, 1, 0.5, F.flowerCart, { must: false }); for (const u of [-7.4, 4.6, 20.6]) put('quay planter', q.x + u, q.z + 1.2, 0, 1, 0.3, b => F.planterBox(b, 1.8, Math.round(u + 20)));
   put('quay life ring', q.x + 3.2, q.z + q.hd - 1.2, Math.PI, 0.3, 0.12, K.lifeRing); put('barrels', q.x - 22.6, q.z + 2.5, 0.4, 0.5, 0.5, b => F.barrel(b, 1)); put('quay telescope', q.x + 11, q.z + q.hd - 1.1, 0, 0.2, 0.2, K.telescope);
   { const x = q.x - 2.2, z = q.z - 1.6; who(x, z, 0.3, 'play', { from: 0.05 }); for (const [u, v] of [[-1.5, 2.6], [0.4, 3], [2.1, 2.4]]) who(x + u, z + v, Math.atan2(-u, -v), 'listen', { from: 0.2 + 0.2 * Math.abs(u) }); }
   who(q.x - 20, q.z + 5.4, Math.PI / 2, 'stroll', { reach: 34, from: 0.1 }); who(q.x + 19, q.z + 4.3, -Math.PI / 2, 'stroll', { reach: 32, from: 0.45 });
@@ -172,7 +172,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
 
   // ---- fishermen's beach -------------------------------------------------------------------------------------
   put('net shed', 128, 178.5, 0, 2.5, 1.8, K.netShed, { tall: true }); t.signs.add('coast', 4, 128 - 1.15, land(128, 178.5) + 2.3, 178.5 + 1.62, 0, 1.5, 0.4, true);
-  put('net shed', 149, 176, 0.06, 2.5, 1.8, K.netShed, { tall: true });
+  put('net shed', 143.5, 176.4, 0.06, 2.5, 1.8, K.netShed, { tall: true });
   for (const [i, x] of [121, 134.5, 141, 156].entries()) { const z = sand(x, 6.5 + (i % 2) * 2), y = land(x, z); put('beached boat', x, z, Math.PI + 0.15 * (i - 1.5), 0.95, 2.2, b => { b.push(0, 0.32, 0); K.skiff(b, i); b.pop(); for (const v of [-1.2, 1.2]) b.box(1.5, 0.14, 0.2, 0x5f4231, 0, -0.02, v); }, { y }); }
   put('creels', 133.4, 178.6, 0.3, 1.3, 0.35, b => K.creels(b, 1)); put('creels', 145, sand(145, 11), -0.2, 1.3, 0.35, b => K.creels(b, 2)); put('nets', 138.6, sand(138.6, 14.5), 0.1, 2, 0.35, K.nets); put('nets', 157, sand(157, 13), -0.2, 2, 0.35, K.nets);
   who(138.2, sand(138.6, 13.6), Math.PI, 'tend', { from: 0.05 }); who(130, 181.2, 0.5, 'talk', { from: 0.2 }); who(131, 181.6, -1.2, 'talk', { from: 0.2 }); gulls.push({ x: 145, z: sand(145, 5), y: land(145, sand(145, 5)), ry: 2 });

@@ -66,6 +66,8 @@ export interface Ctx {
   vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean): boolean;
   trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
+  /** Nobody runs a business here: visitors take nothing from the shelves and earn nothing. */
+  visiting?: boolean;
   onCashPickup?(player: Player, site: string, station: string, amount: number, remaining: number): void;
   addXp(n: number): void;
   track(type: string, n: number, site: string): void;
@@ -123,7 +125,11 @@ export interface LotAccess {
   /** Ask for room to follow this route out into the lane. Once given, the road is kept free until release. */
   claim(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, route: number[], dt: number): boolean;
   release(mesh: THREE.Mesh): void;
+  /** Top speed on the way out, given who stands in the lane ahead. */
+  pace(kind: Visit['kind'], x: number, z: number, rot: number): number;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Look): void;
+  /** Would nobody notice something vanish from here? */
+  unseen(x: number, z: number): boolean;
   /** Set a vehicle down on the ground. */
   stand(mesh: THREE.Object3D, x: number, z: number, rot: number): void;
 }
@@ -332,6 +338,10 @@ class Car {
   dead = false;
   /** Waiting at the edge of a lot for a gap in the traffic. */
   merging = false;
+  /** Where it stood when it was let out onto the road, how long it has been stuck on the way, and whether it is backing up again. */
+  from?: { x: number; z: number; rot: number };
+  stall = 0;
+  backing = false;
   /** Has set off round the back of the building. */
   rounding = false;
   /** Seconds spent waiting for a place in that row: the longest wait goes first. */
@@ -3168,7 +3178,15 @@ export class Site {
         const x = car.x + (s.def.kind === 'delivery' ? 5.5 : 6);
         if (!car.route.length) {
           const a = access.lane(x - 2.4), b = access.lane(x), out = s.def.kind === 'delivery' ? [a.x, a.z, b.x, b.z] : [car.x + 0.5, a.z - 1.9, a.x, a.z, b.x, b.z];
-          if (access.claim(car.mesh, car.kind, car.x, car.z, car.rot, out, dt)) this.setCarRoute(car, out);
+          if (access.claim(car.mesh, car.kind, car.x, car.z, car.rot, out, dt)) { this.setCarRoute(car, out); car.from = { x: car.x, z: car.z, rot: car.rot }; car.stall = 0; }
+        } else if (car.from) {
+          // Half out, and whoever stands in front is waiting for it: neither would ever move. It lets the road go,
+          // backs up to the pavement and waits its turn again, or is gone already if nobody is there to see.
+          car.stall = car.backing || Math.abs(car.v) > 0.05 ? 0 : car.stall + dt;
+          if (car.stall > 20) {
+            access.release(car.mesh); car.stall = 0;
+            if (access.unseen(car.x, car.z)) car.dead = true; else car.backing = true;
+          }
         }
       }
       // Lanes join behind the building. A car stops short of the bend until its place in the row is clear, and
@@ -3187,6 +3205,14 @@ export class Site {
       // follow route
       let target = 0;
       if (after) car.v = 0;
+      else if (car.backing && car.from) {
+        const { from } = car, dx = from.x - car.x, dz = from.z - car.z, d = Math.hypot(dx, dz), step = Math.min(d, 1.3 * dt), k = d > 1e-6 ? step / d : 1;
+        const x = car.x + dx * k, z = car.z + dz * k, rot = car.rot + Math.atan2(Math.sin(from.rot - car.rot), Math.cos(from.rot - car.rot)) * k;
+        // Looking the other way, so that what counts is whatever is behind it.
+        if (d < 0.02) { car.x = from.x; car.z = from.z; car.rot = from.rot; car.backing = false; car.from = undefined; car.v = 0; car.route = []; }
+        else if (this.ctx.vehicleBlocked(car.mesh, x, z, rot + Math.PI)) { car.v = 0; if ((car.held += dt) > 8) { car.held = 0; car.backing = false; } }
+        else { car.x = x; car.z = z; car.rot = rot; car.v = 0; car.held = 0; }
+      }
       else if (car.route.length >= 2) {
         const tx = car.route[0];
         const tz = car.route[1];
@@ -3195,6 +3221,7 @@ export class Site {
         const d = Math.hypot(dx, dz);
         const last = car.route.length === 2;
         target = last && car.state !== 'exit' ? Math.min(6.5, 1 + d * 2.2) : 6.5;
+        if (access && car.merging) target = Math.min(target, access.pace(car.kind, car.x, car.z, car.rot));
         // Brake for the player crossing in front.
         const ax = car.x + Math.sin(car.rot) * 2.4;
         const az = car.z + Math.cos(car.rot) * 2.4;
@@ -3266,10 +3293,37 @@ export class Site {
     }
   }
 
+  /** Whoever has called here on wheels. */
+  get callers(): readonly { mesh: THREE.Mesh; v: number; rider: Look | null }[] { return this.cars; }
+  /** The player has taken a customer's vehicle: their order goes with it. */
+  release(mesh: THREE.Mesh) {
+    const i = this.cars.findIndex(c => c.mesh === mesh); if (i < 0) return;
+    const [car] = this.cars.splice(i, 1), at = car.service.cars.indexOf(car); if (at >= 0) car.service.cars.splice(at, 1);
+    mesh.removeFromParent(); this.lot?.access?.release(mesh);
+  }
+
   // ---- player interaction -------------------------------------------------
 
+  /** With nobody in charge the takings are put away and machines set right by themselves. */
+  tidy() {
+    for (const s of this.services) if (s.cash.amount > 0) s.cash.set(0);
+    for (const t of this.tables) if (t.tip.amount > 0) t.tip.set(0);
+    for (const p of this.producers) if (p.jammed) { this.fixMachine(p, false); if (p.claimed) { p.claimed.machine = null; p.claimed.state = 'idle'; p.claimed = null; } }
+  }
+  /** What a visitor standing here could ask for at the counter. */
+  counterAt(at: { x: number; z: number }) {
+    for (const { def } of this.services) {
+      if ((def.kind !== 'counter' && def.kind !== 'window') || !this.stationOpen(def)) continue;
+      const { start, step } = def.queue;
+      if (![0, 1].some(i => { const q = this.toWorld({ x: this.wx(start[0] + step[0] * i), z: start[1] + step[1] * i }); return Math.hypot(q.x - at.x, q.z - at.z) < 1.5; })) continue;
+      const ids = new Set([...def.menu.map(m => m.product), ...(def.browse ?? []).map(b => this.shelves.find(s => s.def.id === b.shelf)?.def.product)]);
+      const goods = this.def.products.filter(p => ids.has(p.id)); if (goods.length) return { goods, at: this.toWorld({ x: this.wx(def.stock[0]), z: def.stock[1] }) };
+    }
+    return undefined;
+  }
+
   private playerInteract(dt: number, pl: Player) {
-    if (pl.unavailable) return;
+    if (pl.unavailable || this.ctx.visiting) return;
     const ctx = this.ctx;
     const save = ctx.save;
     pl.transferTimer -= dt;

@@ -23,20 +23,13 @@ const checkRoster = async (page, code, names) => {
 };
 const open = async (ctx) => {
   const p = await ctx.newPage();
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   await p.locator('.boot-online').click();
   return p;
 };
 const outfit = async (p, name, gender, look) => {
   await p.locator('[name=name]').fill(name);
-  await p
-    .locator('label')
-    .filter({ has: p.locator('[name=gender][value=' + gender + ']') })
-    .click();
-  await p
-    .locator('label')
-    .filter({ has: p.locator('[name=outfit][value=' + look + ']') })
-    .click();
+  await p.locator(`input[name=look][value="${['courier', 'varsity', 'bistro', 'midnight'].indexOf(look) * 2 + (gender === 'female' ? 1 : 0)}"]`).check({ force: true });
 };
 const enter = async (p, code) => {
   if (code) {
@@ -347,7 +340,7 @@ try {
   await outfit(fresh, 'Noor', 'female', 'varsity');
   await enter(fresh, code);
   assert.ok(await fresh.evaluate(() => window.__es.sites[0].save.unlocked.grill1));
-  assert.equal(await fresh.evaluate(() => window.__es.player.look.shirt), 0xc54a37);
+  assert.equal(await fresh.evaluate(() => window.__es.player.look.shirt), 0x235254);
   const bAgain = await context({ storageState: returningDevice });
   const again = await open(bAgain);
   await enter(again, code);

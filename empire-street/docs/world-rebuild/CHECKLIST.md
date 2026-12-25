@@ -1,7 +1,7 @@
 # Empire Street world rebuild: checklist
 
 Branch `claude/empire-street-world-rebuild`, cut from `main` at `e99412fe4` (build 159, `4c076133e`, included).
-Nothing here is merged, published or connected to live rooms. The original world stays the default.
+All 13 phases are published. A start screen now offers each world.
 
 **Open it:** `npm run dev`, then `http://localhost:5183/?world=valley`. Its save keys are `empire-valley-test` and `empire-valley-shops`.
 **Rules:** no merge, no publish, no live rooms or data; keep business ids, balance, upgrades, room codes and controls;
@@ -17,16 +17,51 @@ commit and push only this branch at each checkpoint; build and test, desktop and
 | 6. Beach, corniche, marina | done: playable and tested | `9dcdb9ae7` |
 | 7. Mountains, falls, trails, summit view | done | `c5c0ce59d` + the shop-exit commit after it |
 | 8. Airport, station, industry | done: playable and tested | f39a95aae |
-| 9. Traffic on real routes | not started | |
-| 10. People with routines | not started | |
-| 11. Skies, weather, light, sound, performance | not started | |
-| 12. Map, guidance, HUD, cameras | not started | |
-| 13. Save and room migration, multiplayer, regression | not started | |
+| 9. Traffic on real routes | done: playable and tested | `a1176d143` |
+| 10. People with routines | done: playable and tested | `d55031e6f` |
+| 11. Skies, weather, light, sound, performance | done: built, tested and measured | `6b3d2a4c0` |
+| 12. Map, guidance, HUD, cameras | done: built, tested and pictured | `6b3d2a4c0` |
+| 13. Save and room migration, multiplayer, regression | published | `978ee28e2` |
 
 See `AUDIT.md` for every hard-coded position found in the original world, and what each needs before it can move.
 
 
-**Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 carries on on the development branch.
+**Published:** Phases 1 to 8 went to production on 24 December 2026 as version 0.42, build 161, at the owner's request. The original world is still the default. The start screen's **Explore the new city** opens the valley (`?world=valley`) with its own save, and the development flags that give money or shops do nothing in a production build. Phase 9 and later are on the development branch only.
+Phases 9 to 12 followed the same day as version 0.43, build 162 (`13039b0db`), at the owner's request; the live site was checked on desktop and phone sizes.
+Phase 13 followed as version 0.44, build 163, at the owner's request, together with the room server's additions for the new city.
+
+## Version 0.47: it always opens
+
+- [x] The failure on an iPhone reproduced in WebKit with one file cut off, and gone after the change: `test:lost`
+      in Chromium, and the same four cases by hand in WebKitGTK (not on a real iPhone)
+- [x] Car speed in both settings sheets, no speed buttons while driving
+- [x] Cookie notice clear of the stick on a sideways phone; the car stays in view against a wall
+
+## Version 0.46: a quicker, kinder start
+
+- **Why it was slow:** everything downloads in about a second. The rest was the device building the whole city in one go, with the page frozen, and then preparing its materials during the first frame.
+- **Same city:** checksums of the land, streets, squares, solids and all 1,766 scenery items match 0.45 exactly.
+- **Measured** in an emulated phone on a computer without a graphics chip, from the tap to walking about: 10.6 s before; 9.3 to 10.0 s after a tap straight away; 6.9 to 7.9 s after four seconds on the start screen. The longest freeze while building went from 5.7 s to about 1 s. About 3 s of what is left is that computer drawing without a graphics chip.
+- **Not measured:** a real phone.
+- **Pictures:** `ride/`. **Test:** `npm run test:ride`.
+- **Driving:** `npm run test:drive`. Pictures: `drive/`.
+- **Traffic:** long runs found a rare lock-up near the warehouse, where vehicles going round a breakdown met a lorry head on and nobody could give way; one wait reached 55 minutes of game time.
+  With the finished fix, four runs of `node scripts/valleytest.mjs jams` had no lock-up: nobody on the road waited longer than 81 s, and nobody in a yard longer than 132 s.
+- **Known limits:** a vehicle freeing a jam may pass through the edge of another. Queues of a minute or so still happen, and a busy yard can take two. Maple Street doors, and friends' passengers, are still instant.
+  Trains, planes, boats and friends' parked cars can't be driven. One person in thirty, cornered in a nook, can still be touched by a car.
+
+## Version 0.45: a new way in
+
+- **Start screen:** `src/ui/title.ts`, `src/ui/theme.css`, `public/title/`. A bare address now opens it; Maple Street has moved to `?world=street`, with its save untouched.
+- **Explore together:** `src/online/meet.ts`, `src/valley/city-room.ts`, `cloudflare/empire-city.mjs`. The room server only gained messages; rooms made before it work as they did.
+- **Talking:** `src/config/chat.ts` (phrases and the filter, shared by page and server), `src/valley/chat-box.ts`.
+- **Screen:** `src/valley/hud.ts`, `src/valley/valley.css`. Tests: `npm run test:city`, `npm run test:cityprotocol`. Pictures: `docs/world-rebuild/start/`.
+- **Mute and report** are in every room of the new city: on a person's card in Explore together, and in the player list of a business room.
+- **Tested:** every part of `test:valley` (traffic apart, below), `test:valleyrooms`, `test:city`, both protocol suites, `test:online`, and the older Maple Street scripts in Chromium.
+  Nine of those older scripts, and one line of `hometest`, stop at the same step on 0.44. Eight of the nine wait only seconds for a moving map or a car, and this machine draws in software;
+  the ninth, `shopstairstest`, says the way to the factory stairs on Maple Street is blocked, which was so before this release.
+- **Known limits:** not yet played on real phones; passers-by and traffic are each player's own; twenty people were tested as connections, not as twenty phones.
+  Traffic can still queue for up to a minute, or two vehicles touch by under 0.6 m, in some twelve-minute runs. With the same random numbers 0.44 does exactly the same, so this release did not cause it.
 
 ## Phase 1
 
@@ -56,7 +91,7 @@ street signs standing across a pavement; the paving at the airport junction; a l
 - From the summit you see the valley, with no simplified far city yet (Phase 7). The verge steps down 5 m beside Falls Bridge (Phase 7).
 - Traffic gives way and queues but doesn't overtake or park (Phase 9).
 - Frame rate has only been measured with software rendering here; it needs a real phone and Mac. Up to 190 draw calls and 590k triangles in the busiest view (Phase 11).
-- Single player only; online rooms still use the original world (Phase 13).
+- Single player only at this point; rooms in the new city came with Phase 13.
 
 ## Phase 2
 
@@ -127,7 +162,7 @@ save suites give the same results as main or one better. Main's own known failur
 - The airport business is not here yet: it opens with the terminal, runway and flights in Phase 8.
 - The first look at a building after an upgrade rebuilds it, which can cost a frame or two (Phase 11).
 - Busiest view with every shop open: about 360 draw calls and 760k triangles, measured with software rendering only (Phase 11).
-- No friends in the valley yet, so no friends upstairs either (Phase 13).
+- Friends upstairs came with Phase 13.
 
 ## Phase 4
 
@@ -161,7 +196,7 @@ Looked at from the street, from above and from the gardens, by day, sunset and n
 **Known limits, and where they are dealt with**
 - Residents stay in their gardens at all hours (Phase 10 gives them a day).
 - Busiest residential view: 306 draw calls and 646k triangles, measured with software rendering only (Phase 11).
-- Friends cannot visit your home in the valley yet (Phase 13).
+- Friends visiting your home came with Phase 13.
 
 ## Phase 5
 
@@ -193,7 +228,7 @@ now moved. Looked at by day, sunset and night, on desktop and phone.
 **Known limits, and where they are dealt with**
 - Birdsong, water and the guitar are wired up but have not been judged by ear.
 - The rowing boat cannot be taken out by the player.
-- Friends do not see you sitting in the park yet (Phase 13).
+- Friends seeing you sit in the park came with Phase 13.
 
 ## Phase 6
 
@@ -227,7 +262,7 @@ a set of loungers stood through the café deck; a planter stood across a gangway
 - Waves and gulls are wired up but have not been judged by ear.
 - Boats cannot be taken out by the player.
 - Wide views of the beach with the old town behind it reach 460 draw calls from a free camera, 335 in play (Phase 11).
-- Friends do not see you swimming yet (Phase 13).
+- Friends seeing you swim came with Phase 13.
 
 ## Phase 7
 
@@ -304,8 +339,140 @@ the sheet under several roofs that hid rooms from the overhead camera; the airpo
 - The cargo ship stays moored; it does not sail in and out.
 - The overview from out at sea reaches about 420 draw calls and 860k triangles at desktop size (Phase 11).
 
+## Phase 9
+
+Everybody on the road is going somewhere. Buses keep to their lines, taxis wait at ranks, drivers park and walk off, and Valley Rescue answers calls.
+
+- [x] **Traffic with destinations.** Each driver has a place to go and picks the road there. Junctions let one movement through at a time, drivers ease off for bends and corners, and nobody turns round in the road
+- [x] **Two bus lines you can ride.** Line 1 "Coast & Airport", three open-topped buses and 12 stops; line 2 "Village & Town", two buses and 8 stops. Shelters at 19 stops, boards that count down to the next bus, and a seat on the top deck
+- [x] **Taxis.** One at each of six ranks. Get in, choose a place on the map, and watch the city go by; or hop out early
+- [x] **Five car parks.** Drivers signal, turn in, find a bay, back out again later, and walk to and from the pavement. The way in and out keeps the road clear, and a blue P marks each on the map
+- [x] **Valley Rescue** on Port Road: a fire engine, an ambulance and a patrol car. They answer calls about the city, drivers draw in to the kerb for them, and they come home and back into their bays
+- [x] Passing: round a bus at its stop, a taxi at the kerb or anything left in the lane, once the other side is clear, with room kept for coming back in
+- [x] Nothing pops in or out where it can be seen
+
+**How it was checked** (`npm run test:valley`, new `transit`, `carparks` and `rescue` parts; `traffic` and `jams` now run the whole city at once): bus rides stop to stop, taxi rides with a change of mind,
+every car park used and left, every rescue vehicle out and home, and a call every 25 seconds without anybody being shut in. Twelve minutes of all traffic watched frame by frame for overlaps, kerbs and jumps,
+then twelve minutes beside each of seven shops that take vehicles, with the roads full.
+
+**Found and fixed on the way:** your own car started the game parked across a car park's entrance, and the first driver to turn in shut the bridge junction behind them; it now starts clear of every entrance, and drivers who find
+one blocked give up and drive on. Reserved ways out of the car parks were being cancelled by the shops. A taxi at the kerb was never overtaken. An overtaking car could meet another nose to nose on the bridge.
+Two rescue vehicles met on the forecourt. A call that had pulled out past a queue could face somebody turning into the same road.
+Late in the phase: the beach car park lay across the Beach Walk and shut the way to the pier, so it moved to the inland side of the Corniche; 21 street trees and lamps brushed the top deck of the bus and were pruned or
+moved back; closing the game during a ride could put you 75 m from where you got off; and a fire engine could stand nose to nose with a car overtaking a bus.
+
+**Preview:** [bus stop](phase9/1-bus-stop.jpg), [top deck](phase9/2-top-deck.jpg), [taxi](phase9/3-taxi.jpg), [car park](phase9/4-car-park.jpg), [Valley Rescue](phase9/5-rescue-station.jpg),
+[Valley Rescue at night](phase9/10-rescue-night.jpg), [an ambulance on a call](phase9/6-ambulance-night.jpg), [rain at night](phase9/7-rain-night.jpg), [a taxi on a phone](phase9/8-phone-taxi.jpg), [the map on a phone](phase9/9-phone-map.jpg).
+
+**Places to try:** `at=20,60` bus stop and taxi rank, `at=190,75,3.1` Valley Rescue, `at=32.4,33.5,0.6` Market Bridge car park, `at=-182,163,3` Palm Beach car park.
+
+**Known limits, and where they are dealt with**
+- A car that has been stuck for 45 seconds where nobody can see it is moved along quietly.
+- Horns, sirens and engines have not been judged by ear.
+- Cars far away are plain shapes in the right colours.
+
+## Phase 10
+
+348 residents live in the city. Each has a front door, a trade and a day: they get up, go to work, have lunch on a bench, shop, meet in the squares in the evening and go home to bed.
+
+- [x] **Real homes and work.** 300 of the 302 front doors have a way to them. Workers, shopkeepers, shoppers, older people (some with a dog), joggers, parents with a child, and night owls each keep their own hours
+- [x] **Real ways.** They keep to the pavements, cut through squares and lanes, use the crossings, look before they step out, and open and close the door behind them
+- [x] **Drivers and walkers mind each other.** Drivers wait behind the painted line and stop for people waiting to cross. Somebody who meets a turning lorry half way steps back to the kerb
+- [x] **They mind you too.** They walk round you, wave, and two who know each other stop to talk. Nobody walks through you
+- [x] **Weather.** Rain keeps most of them in; the rest carry umbrellas and hurry
+- [x] **Light on the phone.** Only people within about 80 m walk step by step; everybody else is a clock and a place. At most 26 are drawn on a computer and 12 on a phone
+- [x] **Distant shops keep earning.** With a manager the bakery takes money at a bit over half its usual pace while you are at the airport; without one its staff keep the takings in the till for you
+
+**How it was checked** (`npm run test:valley -- life`): 300 walks between doors and seats with none lost; a whole day hour by hour; four street scenes watched frame by frame for walls, jumps, kerbs and cars;
+somebody standing in the way 14 times; drivers at a crossing; a shop near and far.
+All 26 valley parts were run on the release code (version 0.43): 25 passed the first time. `traffic` failed one limit once, when a queue from Evening Square reached back over the old bridge and five cars waited 45 to 46 s against a limit of 45; it cleared by itself, and the part passed when run again.
+The original game's home, save and interface suites fail on the same checks as version 0.42 (36 of 37, 29 of 30, 24 of 26). A save made in version 0.42 opens in 0.43 with its shops, upgrades, home, car, cash and place.
+With every shop open, three runs of 4,000 s had no lock-up and nobody waited more than 83 s. In three runs of about 9,700 s with ordinary traffic the longest wait was 54 s.
+
+**Found and fixed on the way:** drivers took people on a crossing for something parked, pulled out to pass them and shut a junction for good; a lorry and a walker could wait for each other for ever;
+two cars passing on either side of a stopped bus could stand nose to nose; homes on the hill roads had no way to them; the dog's lead stuck out in front of the dog instead of ending at its collar (in the original world too).
+Lorries at the warehouse waited up to 182 s to get out, because a stopped scooter and the lorry each stood just inside the room the other wanted; the bridge car park let cars out past the stop line, so they waited on the crossing (it now has three bays and its way out is farther from the corner);
+a fire engine could pull out past a queue and meet a turning car nose to nose; a road full at both ends could lock.
+
+**Preview:** [Bakers' Row](phase10/1-bakers-row.jpg), [market](phase10/2-market.jpg), [Evening Square at noon](phase10/3-square-noon.jpg), [in the evening](phase10/4-square-evening.jpg), [at night](phase10/5-square-night.jpg),
+[rain](phase10/6-rain.jpg), [market on a phone](phase10/7-phone-market.jpg), [night on a phone](phase10/8-phone-night.jpg), [walking the dog](phase10/9-dog-walk.jpg), [a crossing](phase10/10-crossing.jpg), [a front door](phase10/11-front-door.jpg).
+
+**Places to try:** `at=-79,107,2.7` Bakers' Row in the morning, `at=87,41,3.1` Evening Square at noon and in the evening, `at=-108,36,-2.6` the market.
+
+**Known limits, and where they are dealt with**
+- 48 of 214 seats, mostly out on the piers and the sand, can't be reached on foot from a pavement, so residents don't use them.
+- Residents don't ride the buses or drive; the drivers are other people.
+- Friends playing together don't see the same residents.
+- A rescue vehicle squeezing past a car that has drawn aside can still brush it: 5 touches of 0.13 to 0.55 m in about 29,000 simulated seconds.
+- Nine pairs of opposing left and right turns are a little tight for a bus (up to 0.45 m on paper); no bus touched anything in eight hours of simulated traffic.
+
+## Phase 11
+
+Built and pushed, not closed. Skies, layered weather, wind, mist, chimney smoke, fireflies, falling leaves, snow, wet pavements, softer night light and quiet weather sounds are in, and the `air` part passes.
+- [x] Measured beside version 0.42, with software graphics: a whole frame takes 155 ms instead of 139 in the phone layout and 297 instead of 258 on a desktop; the simulation's share is 1.3 ms instead of 0.8; loading takes about 1 s longer (12.0 s and 14.6 s); memory 250 to 272 MB
+- [x] A person with a new hairstyle stopped the picture for a tenth of a second; everybody's shapes are now built while the city loads
+- [ ] Measure on a real phone and Mac
+- [x] Pictures in `phase11/`, README and ROADMAP
+- [x] Drawing cost at ten places hardly changed: the busiest view (the summit) takes 514 draw calls and 1.1 M triangles, the heaviest (Evening Square, Bakers' Row, the park) 1.1 to 1.3 M
+
+## Phase 12
+
+Built and pushed, not closed. The geographic map, the small map, directions, friend pointers, separate driving controls, the phone layouts and the steady overhead and rear cameras are in, and the `map` and `screen` parts pass.
+`friends` (development only) shows simulated friends on the map; real ones came with Phase 13.
+- [x] Pictures in `phase12/`, README and ROADMAP
+
+## Phase 13
+
+Rooms for up to six friends in the new city, and old saves that always open somewhere safe. Version 0.44, build 163.
+
+- [x] Every room remembers its city. A room without a mark is a Maple Street room, so all existing codes and older copies of the game work as before
+- [x] A code typed on either start screen leads to the right city; an older copy of the game is politely refused by a new-city room
+- [x] A room keeps its own shops, money and home. The city played alone, and the original game's saves and rooms, are never written to by a room
+- [x] Friends walk, cycle, drive, park, sit, climb stairs and travel by bus, taxi, train and plane in each other's view, on the map and at the edge of the picture
+- [x] Lifts: stand beside a friend's stopped car and ride along; get out when it stops
+- [x] The host's customers and staff are seen in the same places by everyone. Friends serve, carry, pay and buy through the host
+- [x] Passing food, reactions, waving back, hugs and holding hands; a hand beside the room code opens them
+- [x] When the host leaves, somebody else carries on with everything kept
+- [x] Coming back puts a player where they were. A place in the river, the sea, a road, a wall, beside a bridge or off the map becomes the nearest clear ground; a car in a bad spot is moved to a free one
+- [x] The room messages for the new city are checked field by field on the server (`test:protocol`)
+- [x] Longest pauses while travelling: aircraft colours and lorries are prepared while the city opens, and at most one new vehicle body is made in a frame
+- [ ] Measure on a real phone and Mac, and two real phones in one room
+
+**Traffic repairs found by the last review**
+
+- A driver who had started round a parked car could nose into, or slide back against, a car swinging out of a car park (0.15 to 0.4 m, about once in five runs). Both are fixed; one touch of 0.18 m came in about fifty runs' worth of driving since.
+- Customers' cars, lorries and rescue vehicles joined the road at full speed even when a queue stood right there, and ran up to 0.8 m into it. They now slow down for it.
+
+**Test results**
+
+| Check | Result |
+| --- | --- |
+| `test:valleyrooms`, two browsers in one room | 13 of 13 steps |
+| `test:valley`, 27 parts | 26 passed; `carparks` had the touch above once, and passed the 11 longer runs after it |
+| Every shop open, watching for touches and queues, over 40 simulated hours | no lasting queue; touches only of 0.12 to 0.23 m at one junction by the port |
+| `test:protocol`, valley checks included | passed |
+| `spawn`: 5,476 places across the map, and four real reloads with bad notes | all clear ground |
+| A save made in 0.43 opened in 0.44, at four places | shops, upgrades, home, car, cash and place kept |
+| Original game: home, save, interface | 36 of 37, 29 of 30, 24 of 26, the same checks as versions 0.42 and 0.43 |
+| Original game: rejoining a room | passed, in Chromium |
+| Original game: two players | stops at the waving-back step, exactly as build 161 does |
+| Loading and frame time against 0.43 | no measurable difference |
+
+Pictures: `phase13/`, taken with two players in one room by day, at sunset and at night, on a desktop and a phone.
+
+**Known limits**
+
+- People standing in a tight nook have nowhere to skip to, and a car driven straight at them can touch them (1 in 30 in the test).
+- A passenger in a friend's car still gets in and out at once, without the door. So does everybody on Maple Street.
+- Trains, planes, boats and friends' parked cars cannot be driven.
+- With every shop open, bumpers brush by 12 to 20 cm now and then where Turbo Fuel's customers join the queue at the port junction.
+- Once, in a long run of version 0.43 with every shop open, the roads by Patty Palace and Crust & Co. locked up and did not clear. It has not been seen since the repairs above, but its cause was not found.
+- Traffic, buses and residents belong to each player: two friends do not see the same passers-by, so a friend may stop for, or seem to drive through, a car that you see differently.
+- Only the host's shops trade. While the host is away from the tab for long, the room passes to a friend.
+- Each house car is driven by the host only; friends bring their own car.
+
 **Flags:** `fresh` (ignore the test save), `day`, `sunset`, `night`, `weather=rain|mist|cloudy|drizzle`,
-`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic),
-`home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`.
-**Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, M map, C camera, V rear zoom,
+`view=over|behind`, `at=<place>` (`oldtown`, `summit`, `falls`, `promenade`, `lantern`, `village`, `terminal`, or `x,z` with an optional facing, `x,z,rot`), `quiet` (no traffic, buses or calls), `quickdoors` (straight into the seat, for tests),
+`home` (your home finished), `home=plot` (the empty plot), `own=all` or `own=bakery,gym` (shops fully fitted out), `floors=1|2` (the storeys above them), `cash=5000`, `friends` (three simulated friends).
+**Keys:** WASD or drag, Shift sprint, F or E car (or sit, upstairs), B bicycle, R reverse, Space brake, N horn or bell, M map, C camera, V rear zoom,
 G rides, J missions, U upgrades, H staff, P settings.

@@ -8,7 +8,7 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(process.env.ES_URL ?? 'http://localhost:5183/');
+  await page.goto(new URL('?world=street', process.env.ES_URL ?? 'http://localhost:5183/').href);
   const consent = page.getByRole('button', { name: 'Essential only', exact: true });
   if (await consent.isVisible()) await consent.click();
   await page.locator('.boot-play').click();

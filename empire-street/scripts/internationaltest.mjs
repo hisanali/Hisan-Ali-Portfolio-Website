@@ -27,7 +27,7 @@ const gameWait = async (seconds) => {
   await page.waitForFunction(([s, n]) => window.__es.save.stats.playTime - s >= n, [start, seconds], { timeout: 300_000, polling: 250 });
 };
 const start = async () => {
-  await page.goto(url);
+  await page.goto(new URL('?world=street', url).href);
   await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
   await page.click('.boot-play');
   await page.waitForTimeout(400);
@@ -81,7 +81,7 @@ const waitSeated = async (n = 1) => (await page.waitForFunction((n) => {
 }, n, { timeout: 240_000, polling: 120 })).jsonValue();
 
 // ---- 1. the International Hub is closed until $20T has been earned -------------------------
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => { window.__es.persist = () => {}; localStorage.clear(); });
 await start();
@@ -355,7 +355,7 @@ const flightsSaved = await page.evaluate(() => {
   return g.save.stats.flights;
 });
 // Read the restored inventory before the next shift deposits another real suitcase.
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es && !document.querySelector('.boot-play')?.disabled);
 const re = await page.evaluate(() => {
   const g = window.__es;

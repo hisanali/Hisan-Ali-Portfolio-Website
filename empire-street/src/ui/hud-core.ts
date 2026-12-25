@@ -680,14 +680,14 @@ export abstract class HudCore<G extends HudHost> {
         <div class="tabs views">${ZOOMS.map((v) => `<button class="tab ${near === v ? 'on' : ''}" data-act="zoom" data-id="${v.id}" aria-pressed="${near === v}">${v.name}</button>`).join('')}</div>
         <div class="note">${g.stage.chase ? 'Press V to cycle distances. ' : ''}Pinch or scroll to fine-tune the distance.</div>`;
       for (const key of ['bikeSpeed','vehicleSpeed'] as const) {
-        const label=key==='bikeSpeed'?'Bicycle speed':'Cars, buses & boats';
+        const label=key==='bikeSpeed'?'Bicycle speed':'Car speed';
         html+=`<div class="section">${label}</div>
           <div class="tabs views" role="group" aria-label="${label}">${[60,80,100].map(speed=>{
             const active=save.settings[key]===speed;
-            return `<button class="tab ${active?'on':''}" data-act="${key}" data-id="${speed}" aria-pressed="${active}">${speed}%</button>`;
+            return `<button class="tab ${active?'on':''}" data-act="${key}" data-id="${speed}" aria-pressed="${active}">${speed===60?'Slow':speed===80?'Medium':'Fast'}</button>`;
           }).join('')}</div>`;
       }
-      html+='<div class="note">Choose your top speed. 100% keeps the original speed.</div>';
+      html+='<div class="note">Your top speed, in everything you drive.</div>';
       const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
       html += `<div class="section">Graphics</div>
         <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>
@@ -727,7 +727,7 @@ export abstract class HudCore<G extends HudHost> {
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
     if (this.open === 'map') { this.chart(); this.sheetTitle.after(this.mapClock); }
     if (this.open !== 'map') this.mapClock.remove();
-    if (this.open === 'missions') {
+    if (this.open === 'missions' || this.open === 'settings') {
       const sections = Array.from(this.sheetBody.querySelectorAll<HTMLElement>(':scope > .section:not(.map-clock), :scope > .district'));
       const nav = document.createElement('nav');
       nav.className = 'sheet-jumps';

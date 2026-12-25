@@ -52,7 +52,8 @@ export function pavement(net: Network, edge: Edge, side: 1 | -1, s: number, dir:
 
 /** Pulling out of a yard into the traffic. Everything here is in world coordinates. */
 export class Merge {
-  constructor(private traffic: Traffic, private yards: (x: number, z: number, r: number) => Solid[]) {}
+  /** `own`: the caller lets go of its road itself. Otherwise the shops clear up after vehicles that have left them. */
+  constructor(private traffic: Traffic, private yards: (x: number, z: number, r: number) => Solid[], private own = false) {}
   /** Wait at the pavement for a gap, then keep that piece of road until the vehicle is out on it. */
   claim(mesh: THREE.Mesh, kind: string, x: number, z: number, rot: number, route: number[], dt: number, lane: { edge: Edge; dir: 1 | -1 }, from: number, to: number) {
     const { claims } = this.traffic, asked = claims.get(mesh);
@@ -65,7 +66,7 @@ export class Merge {
     if (!asked && this.traffic.held(lane.edge, lane.dir, from) > Math.max(12, waited)) return false;
     if (this.traffic.free(path, junction)
       && !path.slice(2).some(q => this.yards(q.x, q.z, 9).some(o => Math.hypot(o.x - path[0].x, o.z - path[0].z) > 0.5 && overlap(q, o)))) {
-      claims.set(mesh, { path, since: 0, moving: true, junction, lane });
+      claims.set(mesh, { path, since: 0, moving: true, junction, lane, own: this.own });
       return true;
     }
     // After a fair wait somebody lets it out: sooner when others are lined up behind it. It keeps its turn as long
@@ -75,10 +76,12 @@ export class Merge {
       const way = this.traffic.inTheWay(path), mark = way.reduce((n, c) => n + c.x * 3 + c.z, way.length * 1000);
       asked.clear = !this.traffic.cluttered(path, lane.edge, lane.dir);
       asked.stuck = asked.mark !== undefined && Math.abs(mark - asked.mark) < 0.02 ? (asked.stuck ?? 0) + dt : 0; asked.mark = mark;
-      if (asked.stuck > 22 || asked.since > 80) { claims.delete(mesh); this.rests.set(mesh, waited + 7); }
+      // A slow queue may stand longer than that between two moves: the longer the wait so far, the longer it holds on.
+      const long = Math.min(30, waited * 0.4);
+      if (asked.stuck > 22 + long || asked.since > 80 + long) { claims.delete(mesh); this.rests.set(mesh, waited + (waited > 60 ? 3 : 7)); }
     } else {
       const behind = this.yards(path[0].x, path[0].z, 12).length - 1;
-      if (waited > Math.max(9 - 2 * Math.min(3, Math.max(0, behind)), this.rests.get(mesh) ?? 0) && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane });
+      if (waited > Math.max(9 - 2 * Math.min(3, Math.max(0, behind)), this.rests.get(mesh) ?? 0) && ![...claims.values()].some(c => c.path.some(a => path.some(b => overlap(a, b))))) claims.set(mesh, { path, since: 0, moving: false, junction, lane, own: this.own });
     }
     return false;
   }
@@ -161,6 +164,9 @@ export class Access implements LotAccess {
     return this.merge.claim(mesh, kind, at.x, at.z, rot + place.turn, way, dt, { edge: this.lot.edge!, dir: this.lot.dir }, this.along(x), this.along(route[route.length - 2]));
   }
   release(mesh: THREE.Mesh) { this.merge.release(mesh); }
+  unseen(x: number, z: number) { const w = this.lot.place.toWorld({ x, z }); return this.hidden(w.x, w.z); }
+  /** Coming out behind a queue it slows down for it. */
+  pace(kind: Visit['kind'], x: number, z: number, rot: number) { const w = this.lot.place.toWorld({ x, z }); return this.traffic.pace(w.x, w.z, rot + this.lot.place.turn, (HALF[kind] ?? HALF.car)[0]); }
   private merge: Merge;
   join(mesh: THREE.Mesh, kind: Visit['kind'], x: number, z: number, rot: number, v: number, rider?: Visit['rider']) {
     const w = this.lot.place.toWorld({ x, z });

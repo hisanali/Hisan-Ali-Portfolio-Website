@@ -11,17 +11,24 @@ export class Input {
   get enabled(){return this.active;}
   set enabled(value:boolean){
     this.active=value;
-    if(!value){this.reset();this.showReverse(false);}
+    if(!value)this.reset();
   }
-  private reverseTouch:number|null=null;
-  private reverseButton=document.createElement('button');
-  get reversing(){return this.enabled&&(this.reverseTouch!==null||this.keys.has('r'));}
-  showReverse(show:boolean){
-    if(!show)this.reverseTouch=null;
-    if(this.reverseButton.hidden===show)this.reverseButton.hidden=!show;
+  /** R backs up. The stick does too: pull it towards you. */
+  get reversing(){return this.enabled&&this.keys.has('r');}
+  private brakeTouch:number|null=null;
+  /** A button that brakes for as long as a finger stays on it. */
+  bindBrake(button:HTMLElement){
+    button.addEventListener('pointerdown',e=>{
+      if(!this.enabled||this.brakeTouch!==null)return;
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      this.brakeTouch=e.pointerId;
+    });
+    for(const kind of ['lostpointercapture','pointerup','pointercancel'] as const)
+      button.addEventListener(kind,e=>{if(this.brakeTouch===e.pointerId)this.brakeTouch=null;});
   }
   private reset(){
-    this.reverseTouch=null;
+    this.brakeTouch=null;
     this.keys.clear();this.fingers.clear();this.pinch=0;this.release();
     this.x=this.y=0;this.keyboardTravel=false;
   }
@@ -50,20 +57,6 @@ export class Input {
   private pinch = 0;
 
   constructor(private area: HTMLElement) {
-    const reverse=this.reverseButton;
-    reverse.className='reverse-drive';
-    reverse.textContent='R · Reverse';
-    reverse.hidden=true;
-    reverse.onpointerdown=e=>{
-      if(!this.enabled||this.reverseTouch!==null)return;
-      e.preventDefault();
-      reverse.setPointerCapture(e.pointerId);
-      this.reverseTouch=e.pointerId;
-    };
-    reverse.onlostpointercapture=reverse.onpointerup=reverse.onpointercancel=e=>{
-      if(this.reverseTouch===e.pointerId)this.reverseTouch=null;
-    };
-    document.body.append(reverse);
     this.base = document.createElement('div');
     this.base.className = 'joy-base';
     this.knob = document.createElement('div');
@@ -246,7 +239,7 @@ export class Input {
       (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('shift'));
   }
 
-  get braking() { return this.enabled && this.keys.has(' '); }
+  get braking() { return this.enabled && (this.brakeTouch !== null || this.keys.has(' ')); }
 
   update() {
     let kx = 0;

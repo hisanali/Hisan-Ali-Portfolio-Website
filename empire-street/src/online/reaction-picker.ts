@@ -1,14 +1,17 @@
 import * as THREE from 'three';
-import type { Game } from '../core/game';
+import type { Stage } from '../gfx/stage';
 import type { Player } from '../world/actors';
 import { isReaction, REACTIONS, type Reaction } from './reactions';
+
+/** Whatever game the player is in. */
+export interface Reacting { readonly player: Player; readonly stage: Stage; readonly input: { enabled: boolean }; readonly room: { connected: boolean } | null }
 
 /** A short tap on the avatar or its name opens the tray. Dragging still moves the player. */
 export class ReactionPicker {
   private tray = document.createElement('div');
   private point = new THREE.Vector3();
 
-  constructor(private game: Game, private trigger: HTMLButtonElement, select: (id: Reaction) => void) {
+  constructor(private game: Reacting, private trigger: HTMLButtonElement, select: (id: Reaction) => void) {
     const tray = this.tray;
     tray.id = 'reaction-picker';
     tray.hidden = true;

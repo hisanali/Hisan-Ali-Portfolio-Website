@@ -142,3 +142,32 @@ export function validScene(scene) {
     )
   );
 }
+/** What somebody may be driving besides their own car. */
+const CAR_KINDS = new Set(['taxi', 'pickup', 'van', 'truck', 'flatbed', 'bus', 'scooter', 'engine', 'ambulance', 'patrol', 'saloon']);
+/**
+ * What a player is driving, riding or sitting on in the new city, rebuilt field by field
+ * so nothing unexpected reaches another browser. Undefined when the message is malformed.
+ */
+export function valleyState(state) {
+  if (!object(state)) return undefined;
+  const clean = {};
+  if (state.cars !== undefined) {
+    if (!Array.isArray(state.cars) || state.cars.length > 4) return undefined;
+    clean.cars = [];
+    for (const c of state.cars) {
+      if (!object(c) || !Number.isSafeInteger(c.paint) || c.paint < 0 || c.paint > 0xffffff || !['x', 'y', 'z', 'rot'].every((k) => num(c[k]) && Math.abs(c[k]) < 2000)) return undefined;
+      clean.cars.push({ paint: c.paint, x: c.x, y: c.y, z: c.z, rot: c.rot, driving: c.driving === true,
+        ...(CAR_KINDS.has(c.kind) && { kind: c.kind }), ...((c.door === 1 || c.door === -1) && { door: c.door }) });
+    }
+  }
+  for (const key of ['aboard', 'rest', 'place']) {
+    if (state[key] === undefined) continue;
+    if (!id(state[key])) return undefined;
+    clean[key] = state[key];
+  }
+  if (state.driver !== undefined) {
+    if (!Number.isSafeInteger(state.driver) || state.driver < 1) return undefined;
+    clean.driver = state.driver;
+  }
+  return clean;
+}

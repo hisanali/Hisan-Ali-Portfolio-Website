@@ -37,14 +37,14 @@ const state = (p: Player): PlayerState => ({ pose: standingPose(p), carry: p.sta
 const point = new THREE.Vector3();
 const POSE_INTERVAL = 85;
 const SCENE_INTERVAL = 150;
-const food = new Set<ItemKind>(['burger','coffee','beans','croissant','dough','pizza','bread','donut','produce','milk','snack',
+export const food = new Set<ItemKind>(['burger','coffee','beans','croissant','dough','pizza','bread','donut','produce','milk','snack',
   'icecream','shake','popcorn','soda','smoothie','water','tray','bottle','noodles','boba','chocolate']);
 type FoodPass = { from: number; to: number };
 interface RoomPlayer {
   actor: Player; info: Member; tag: HTMLElement; arrow?: HTMLElement; bubble: HTMLElement; reply?: HTMLButtonElement;
   reaction?: Reaction; timer?: number; target: Position; poseTimeLeft: number;
 }
-function syncCarry(p: Player, items: PlayerState['carry']) {
+export function syncCarry(p: Player, items: PlayerState['carry']) {
   if (
     p.stack.count === items.length &&
     items.every(([product, kind], i) => p.stack.items[i].product === product && p.stack.items[i].kind === kind)
@@ -776,7 +776,7 @@ export class OnlineRoom {
   private vehicleBlend(x: number, targetX: number, distance: number, fraction: number, dt: number) {
     const playerX = this.game.player.x, reach = this.game.stage.trafficViewRadius;
     if (distance > .01 && (Math.abs(x-playerX) < reach || Math.abs(targetX-playerX) < reach))
-      return Math.min(fraction, 15*dt/distance);
+      return Math.min(fraction, 24*dt/distance);
     return fraction;
   }
 

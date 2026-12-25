@@ -28,9 +28,16 @@ export interface Household {
   items: ItemPool; flights: Flights; particles: Particles; audio: AudioSystem;
   toast(text: string, kind?: string): void;
   built(piece: HomePiece): void;
-  /** The cars the player owns. */
+  /** The cars that may stand on the drive. */
   cars(): Solid[];
+  /** Friends playing in the same city. */
+  friends?(): Player[];
 }
+/** Seats are kept in world terms while someone uses them; the house knows them by name. */
+const housemate = (seen: Player) => new Proxy(seen, {
+  get(t, k) { return k === 'restSpot' ? t.restSpot && restById(t.restSpot.id) : Reflect.get(t, k, t); },
+  set(t, k, v) { return Reflect.set(t, k, v, t); },
+});
 
 export class Residence extends Home {
   readonly group: THREE.Group;
@@ -46,17 +53,15 @@ export class Residence extends Home {
 
   constructor(private readonly folks: Household, readonly plot: HomePlot) {
     const { place } = plot, group = place.frame(), seen = place.actor(folks.player);
-    // Seats are kept in world terms while someone uses them; the house knows them by name.
-    const me = new Proxy(seen, {
-      get(t, k) { return k === 'restSpot' ? t.restSpot && restById(t.restSpot.id) : Reflect.get(t, k, t); },
-      set(t, k, v) { return Reflect.set(t, k, v, t); },
-    });
+    const me = housemate(seen), known = new WeakMap<Player, Player>();
+    const guest = (f: Player) => { let g = known.get(f); if (!g) known.set(f, g = housemate(place.actor(f))); return g; };
     const g = HOME.garage, mid = place.toWorld({ x: (g.x0 + g.x1) / 2, z: g.z1 }), door = solid(mid.x, mid.z, 2, 0.5, place.turn);
     const world = place.wrap({ ...folks, floats: {}, chars: {}, bubbles: {} } as unknown as Ctx);
     super({
       stage: { scene: group } as unknown as Stage, get save() { return folks.save; }, player: me,
       flights: world.ctx.flights, particles: world.ctx.particles, audio: folks.audio, toast: folks.toast,
       garageDoorOccupied: () => folks.cars().some(c => overlap(c, door, 0.1)), onBuilt: folks.built,
+      friends: () => (folks.friends?.() ?? []).filter(f => !f.aboard && !f.carSeat).map(guest),
     });
     this.group = group; this.me = me; this.tick = world.tick; this.door = door;
     this.cutaway = new Cutaway(place, { x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 }, HOME.storey - 0.02, HOME.storey);
@@ -113,14 +118,14 @@ export class Residence extends Home {
     return true;
   }
   /** After any step: stairs, doors, pads and the pool's edge. */
-  live(dt: number, time: number, oldX: number, oldZ: number) {
+  live(dt: number, time: number, oldX: number, oldZ: number, replica = false) {
     const p = this.folks.player;
-    if (this.off(p.x, p.z) > NEAR) return;
+    if (this.off(p.x, p.z) > NEAR && !this.folks.friends?.().some(f => this.off(f.x, f.z) < NEAR)) return;
     if (this.has('pool') && this.level === 'ground' && !p.waterPose && !p.restSpot && !p.carSeat) {
       const old = this.plot.place.toLocal({ x: oldX, z: oldZ });
       this.pool.enter(this.me, old.x, old.z);
     }
-    this.update(dt, time);
+    this.update(dt, time, replica);
     if (this.laid !== this.version) this.lay();
     this.tick(dt);
   }
@@ -157,11 +162,12 @@ export class Residence extends Home {
     if (p.unavailable || p.stack.count || !this.inside()) return undefined;
     if (this.level === 'upper') {
       if (this.has('bathroom') && canReachSpot(p, toiletSpot)) return toiletSpot;
-      return this.has('bedroom') ? closestSpot(bedSpots, p.x, p.z, s => !canReachSpot(p, s)) : undefined;
+      return this.has('bedroom') ? closestSpot(bedSpots, p.x, p.z, s => this.used(s) || !canReachSpot(p, s)) : undefined;
     }
     const seats = p.x < -21 ? sofaSeats : dinnerSeats;
-    return this.level === 'ground' && this.has(seats[0].kind) ? closestSpot(seats, p.x, p.z, s => !canReachSpot(p, s)) : undefined;
+    return this.level === 'ground' && this.has(seats[0].kind) ? closestSpot(seats, p.x, p.z, s => this.used(s) || !canReachSpot(p, s)) : undefined;
   }
+  private used(s: RestSpot) { return !!this.folks.friends?.().some(f => f.restSpot?.id === s.id); }
   /** Sit or lie down there, or get up again. */
   rest() {
     if (this.folks.player.restSpot) return this.rise();

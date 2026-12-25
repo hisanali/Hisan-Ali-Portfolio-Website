@@ -4,6 +4,14 @@ import { Music, THEMES } from './music';
 
 type Wave = OscillatorType;
 
+let playing: AudioSystem | undefined;
+/** Music for the way in, begun by the tap that chose it. The game takes over the same player, so the tune carries on. */
+export function overture(prefs: { music?: boolean; sfx?: boolean }) {
+  if (playing) return;
+  playing = new AudioSystem(); playing.musicOn = prefs.music ?? true; playing.sfxOn = prefs.sfx ?? true; playing.unlock();
+}
+export function gameAudio() { const audio = playing ?? new AudioSystem(); playing = undefined; return audio; }
+
 export class AudioSystem {
   private ctx: AudioContext | null = null;
   private sfxGain!: GainNode;
@@ -39,7 +47,7 @@ export class AudioSystem {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     this.applySettings();
-    this.startSizzle();
+    this.startSizzle(); this.beds = undefined;
     this.music = new Music(ctx, this.musicGain);
     this.music.setTheme(this.pendingTheme);
     this.music.setNight(this.night);
@@ -122,6 +130,16 @@ export class AudioSystem {
     this.tone(350,.24,'triangle',.23*volume);
     this.tone(440,.26,'triangle',.19*volume,.012);
   }
+  /** A car door: the latch giving, and the solid thud of it closing. */
+  doorOpen() { this.tone(1150, .03, 'square', .05); this.hiss(.05, .2, 2600); this.tone(170, .09, 'sine', .12, .035, 120); this.hiss(.22, .04, 700, .06); }
+  doorShut(heavy = false) { const f = heavy ? 62 : 82; this.tone(f, .16, 'sine', .5, 0, f * .6); this.hiss(.07, .32, heavy ? 260 : 380); this.tone(900, .025, 'square', .05, .012); this.hiss(.04, .12, 1900, .015); }
+  ignition() { for (let i = 0; i < 4; i++) this.tone(58 + i * 3, .07, 'sawtooth', .07, i * .085); this.tone(64, .5, 'sawtooth', .09, .36, 46); this.hiss(.4, .06, 220, .36); }
+  /** Bodywork against something, softly. */
+  bump(hard: number) { this.tone(95, .13, 'sine', .22 + .3 * hard, 0, 52); this.hiss(.1, .1 + .22 * hard, 420); if (hard > .35) this.hiss(.16, .1 * hard, 1700, .02); }
+  /** A bicycle bell: two quick strikes. */
+  bell() { for (const t of [0, .16]) { this.tone(2093, .3, 'sine', .11, t); this.tone(3140, .2, 'sine', .05, t); } }
+  /** Two fingers to the lips, for a passing driver. */
+  whistle() { this.tone(1500, .13, 'sine', .07, 0, 2300); this.tone(1700, .24, 'sine', .08, .19, 2500); }
   /** Item picked up or put down; pitch climbs with the stack. */
   pop(index = 0) { this.tone(430 + Math.min(index, 16) * 34, 0.07, 'sine', 0.22, 0, 640 + Math.min(index, 16) * 34); }
   drop(index = 0) { this.tone(360 + Math.min(index, 16) * 22, 0.06, 'triangle', 0.16); }
@@ -308,6 +326,26 @@ export class AudioSystem {
     src.connect(f).connect(this.sizzleGain).connect(this.sfxGain);
     src.start();
   }
+
+  /** The sound of the weather itself: three long loops of soft noise that are only ever turned up and down. */
+  weather(level: { wind: number; leaves: number; rain: number }) {
+    const ctx = this.ctx; if (!ctx) return;
+    if (!this.beds) {
+      const bed = (type: BiquadFilterType, freq: number, q: number, rate: number) => { const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = this.noise; src.loop = true; src.playbackRate.value = rate; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; src.connect(f).connect(g).connect(this.sfxGain); src.start(); return { f, g }; };
+      this.beds = { wind: bed('bandpass', 260, 0.7, 0.61), leaves: bed('bandpass', 3100, 0.5, 0.83), rain: bed('highpass', 2300, 0.4, 0.93) };
+    }
+    const t = ctx.currentTime, b = this.beds;
+    b.wind.g.gain.setTargetAtTime(Math.min(1, level.wind) * 0.16, t, 0.9); b.wind.f.frequency.setTargetAtTime(210 + 260 * Math.min(1, level.wind), t, 0.9);
+    b.leaves.g.gain.setTargetAtTime(Math.min(1, level.leaves) * 0.018, t, 0.7); b.rain.g.gain.setTargetAtTime(Math.min(1.2, level.rain) * 0.022, t, 1.4);
+  }
+  private beds?: Record<'wind' | 'leaves' | 'rain', { f: BiquadFilterNode; g: GainNode }>;
+  /** Crickets in the grass after dark, a few pulses at a time. */
+  crickets(volume: number) {
+    const ctx = this.ctx; if (!ctx || !this.sfxOn || volume <= 0 || ctx.currentTime < this.nextCricket) return;
+    this.nextCricket = ctx.currentTime + 0.9 + Math.random() * 1.8; const f = 4100 + Math.random() * 500;
+    for (let i = 0; i < 4; i++) this.tone(f, 0.035, 'sine', 0.006 * volume, i * 0.062);
+  }
+  private nextCricket = 0;
 
   /** 0..1 loudness of nearby working equipment. */
   setEquipment(level: number) {

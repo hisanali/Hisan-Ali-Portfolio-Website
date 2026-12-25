@@ -1,3 +1,4 @@
+import { setPrefs } from './prefs';
 import * as THREE from 'three';
 import { DISTRICTS, PLAYER_UPGRADES, STYLES } from '../config/businesses';
 import { type ContractDef, CONTRACTS } from '../config/contracts';
@@ -6,12 +7,12 @@ import { ACHIEVEMENTS, REGIONAL, type RegionalDef } from '../config/meta';
 import type { BusinessDef, UnlockDef, UpgradeDef, WeatherKind } from '../config/types';
 import type { FloatText, Particles } from '../gfx/fx';
 import type { Flights } from '../gfx/items';
-import type { OnlineRoom } from '../online/room';
+import type { Room } from '../online/types';
 import type { Player } from '../world/actors';
 import { floorUpgrade } from '../world/shop-floors';
 import type { Ctx, Site } from '../world/site';
 import { GATES } from '../world/street';
-import { AudioSystem } from './audio';
+import { gameAudio } from './audio';
 import { claimDaily, claimWeekly, localDate, rollDaily, rollWeekly, trackDaily, trackWeekly, weeklyChest, weeklyReward } from './daily';
 import { rollMission, trackMission } from './missions';
 import { bus, freshSave, type SaveData, totalEarned } from './state';
@@ -40,14 +41,14 @@ type EconomyCtx = Pick<Ctx, 'addCash' | 'addXp' | 'track' | 'setFlag' | 'isRush'
  */
 export abstract class Empire {
   save!: SaveData;
-  readonly audio = new AudioSystem();
+  readonly audio = gameAudio();
   player!: Player;
   sites: Site[] = [];
   activeSite!: Site;
-  room: OnlineRoom | null = null;
+  room: Room | null = null;
   floats!: FloatText;
   protected particles!: Particles;
-  protected flights!: Flights;
+  flights!: Flights;
 
   /** Tests and debugging: holds the season at winter or summer; null follows the calendar. */
   seasonOverride: 'winter' | 'summer' | null = null;
@@ -744,7 +745,7 @@ export abstract class Empire {
   }
 
   setSetting(key: 'music' | 'sfx' | 'haptics', on: boolean) {
-    this.save.settings[key] = on;
+    this.save.settings[key] = on; setPrefs({ [key]: on });
     this.audio.sfxOn = this.save.settings.sfx;
     this.audio.musicOn = this.save.settings.music;
     this.audio.hapticsOn = this.save.settings.haptics;

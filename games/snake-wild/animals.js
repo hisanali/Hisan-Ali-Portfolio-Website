@@ -9,11 +9,14 @@ export const both = (f) => [f(1), f(-1)];
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // Sculpts a smooth creature from a distance field (surface nets) with colours painted from position.
-export function sculpt(sdf, paint, lo, hi, cell) {
+export function sculpt(...a) { const work = sculpting(...a); let q; do q = work.next(); while (!q.done); return q.value; }
+// The same in small pieces, for anything big enough to be felt.
+export function* sculpting(sdf, paint, lo, hi, cell) {
   const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), at = (i, j, k) => (k * n[1] + j) * n[0] + i, f = new Float32Array(n[0] * n[1] * n[2]);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  for (let k = 0; k < n[2]; k++) { yield; for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell); }
   const id = new Int32Array(f.length).fill(-1), pos = [], col = [], nor = [], index = [];
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+    if (!i && !(j & 7)) yield;
     let sx = 0, sy = 0, sz = 0, c = 0;
     const edge = (a, b) => { const u = f[at(i + a[0], j + a[1], k + a[2])], v = f[at(i + b[0], j + b[1], k + b[2])]; if ((u < 0) === (v < 0)) return; const t = u / (u - v); sx += lerp(a[0], b[0], t); sy += lerp(a[1], b[1], t); sz += lerp(a[2], b[2], t); c++; };
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { edge([0, a, b], [1, a, b]); edge([a, 0, b], [a, 1, b]); edge([a, b, 0], [a, b, 1]); }
@@ -33,7 +36,7 @@ export function sculpt(sdf, paint, lo, hi, cell) {
 }
 
 // Collects parts into one skinned geometry, so a whole animal is a single draw. Each part is modelled in the frame of its own bone.
-class Assembly {
+export class Assembly {
   constructor() { this.p = []; this.n = []; this.c = []; this.k = []; this.b = []; this.w = []; this.i = [[], [], []]; }
   add(g, bones, kind, { color, weigh, fur, layers = 0 } = {}) {
     const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, ix = g.index?.array || Array.from({ length: P.count }, (_, i) => i);
@@ -53,7 +56,7 @@ class Assembly {
   done() { const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aKind', f(this.k, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.b, 4)); g.setAttribute('skinWeight', f(this.w, 4)); g.setIndex(this.i.flat()); const [a, b, c] = this.i.map((q) => q.length); g.userData.coats = [a, a + b, a + b + c]; return g; }
 }
 // A limb segment along +z: radii at points along its length, slightly flattened if asked.
-function limb(length, radii, flat = 1, sides = 9) {
+export function limb(length, radii, flat = 1, sides = 9) {
   const p = [], n = [], ix = [], rows = sides > 8 ? 10 : 4, R = (t) => { const q = clamp(t) * (radii.length - 1), i = Math.min(radii.length - 2, q | 0), f = q - i; return lerp(radii[i], radii[i + 1], f * f * (3 - 2 * f)); };
   const put = (z, r, slope) => { for (let k = 0; k <= sides; k++) { const a = k / sides * TAU; p.push(Math.cos(a) * r, Math.sin(a) * r * flat, z); n.push(Math.cos(a), Math.sin(a) / flat, slope); } };
   for (const e of [1, .7, .35]) put(-radii[0] * e * .95, radii[0] * Math.sqrt(1 - (e * .98) ** 2), -e * 1.6); for (let i = 0; i <= rows; i++) put(length * i / rows, R(i / rows), (R(i / rows - .05) - R(i / rows + .05)) / (length * .1)); const e1 = radii[radii.length - 1]; for (const e of [.35, .7, 1]) put(length + e1 * e * .95, e1 * Math.sqrt(1 - (e * .98) ** 2), e * 1.6);
@@ -61,13 +64,13 @@ function limb(length, radii, flat = 1, sides = 9) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.normalizeNormals(); return g;
 }
 // Toes fanned from the ankle, with webbing between them when the animal has it.
-function foot(toes, r, web, disc) {
+export function foot(toes, r, web, disc) {
   const out = []; for (const [a, l, z = 0] of toes) { const g = limb(l, [r * 1.15, r, r * .8, r * disc], .8, 6); g.rotateX(.05); g.rotateY(a); g.translate(Math.sin(a) * z, 0, z); out.push(g); }
   if (web) { const p = [], n = [], ix = []; for (let i = 0; i < toes.length - 1; i++) { const [a, l] = toes[i], [b, m] = toes[i + 1], base = p.length / 3, c = (a + b) / 2, mid = Math.min(l, m) * web * .82; for (const y of [.002, -.002]) for (const [q, d] of [[0, 0], [a, l * web], [c, mid], [b, m * web]]) { p.push(Math.sin(q) * d, y, Math.cos(q) * d); n.push(0, Math.sign(y), 0); } ix.push(base, base + 1, base + 2, base, base + 2, base + 3, base + 4, base + 6, base + 5, base + 4, base + 7, base + 6); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); out.push(g); }
   return out;
 }
 // Eyes carry their own surface direction as colour, so the shader can draw iris and pupil.
-function eyeball(r, at, side, turnOut, up) { const g = new THREE.SphereGeometry(r, 18, 14), n = g.attributes.normal, c = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { c[i * 3] = n.getX(i) * side * .5 + .5; c[i * 3 + 1] = n.getY(i) * .5 + .5; c[i * 3 + 2] = n.getZ(i) * .5 + .5; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.rotateX(-up); g.rotateY(side * turnOut); g.translate(side * at[0], at[1], at[2]); return g; }
+export function eyeball(r, at, side, turnOut, up) { const g = new THREE.SphereGeometry(r, 18, 14), n = g.attributes.normal, c = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { c[i * 3] = n.getX(i) * side * .5 + .5; c[i * 3 + 1] = n.getY(i) * .5 + .5; c[i * 3 + 2] = n.getZ(i) * .5 + .5; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.rotateX(-up); g.rotateY(side * turnOut); g.translate(side * at[0], at[1], at[2]); return g; }
 
 const NOISE = /* glsl */`
 varying vec3 vRest; varying vec2 vKind;
@@ -77,7 +80,7 @@ vec3 aBump(vec3 N, float h) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPo
 float aFine(float freq) { return smoothstep(1.1, .25, length(fwidth(vRest)) * freq); }
 float aFar() { return smoothstep(3.5, 10., vViewPosition.z); }
 vec3 aLift(vec3 c, float amount) { return c * aFar() * amount; }`;
-const PASS = { vertexHead: 'attribute vec2 aKind; varying vec3 vRest; varying vec2 vKind;', vertex: 'vRest = position; vKind = aKind;', fragmentHead: NOISE };
+export const PASS = { vertexHead: 'attribute vec2 aKind; varying vec3 vRest; varying vec2 vKind;', vertex: 'vRest = position; vKind = aKind;', fragmentHead: NOISE };
 
 /* ---------- Frog: a leaf-litter frog, copper above, dark-masked, cream below, with barred legs. ---------- */
 // Bones: 0 body, 1 throat, 2 eyes, then per side (3 / 9): thigh, shank, tarsus, foot … arm, forearm, hand.
@@ -107,7 +110,7 @@ function frog() {
   A.add(limb(ARM, [.036, .038, .025], 1, 10), [7, 14], 2, { color: barred }); A.add(limb(FOREARM, [.024, .031, .025, .0165], .95, 10), [8, 15], 2, { color: barred }); for (const g of foot(hand, .0085, 0, 1.3)) A.add(g, [9, 16], 3, { color: pale });
   return A.done();
 }
-const frogSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, envMapIntensity: 1.1 }), { tag: 'frog', ...PASS,
+const frogSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, envMapIntensity: 1.1 }), { tag: 'frog', gulp: true, ...PASS,
   rough: /* glsl */`
     if (vKind.x > .5 && vKind.x < 1.5) { vec3 e = normalize(vColor * 2. - 1.); float iris = length(e.xy), pupil = length(e.xy * vec2(1., 1.75) + vec2(0., .02)); float vein = aNoise(vec3(atan(e.y, e.x) * 9., iris * 6., 2.));
       vec3 gold = mix(vec3(.62, .30, .035), vec3(.16, .045, .008), smoothstep(.32, .0, abs(e.y) + vein * .16 - .05)) * (.55 + .8 * vein); diffuseColor.rgb = mix(vec3(.003), gold, smoothstep(.40, .455, pupil)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .5, .1), smoothstep(.05, .0, abs(pupil - .475)) * .6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .009, .004), smoothstep(.76, .86, iris) + step(e.z, 0.)); roughnessFactor = .04; }
@@ -145,23 +148,26 @@ function rat() {
   A.add(limb(.022, [.012, .0145, .013], .7, 8), [9, 15], 2, { color: skin }); for (const g of foot([[-.5, .028], [-.17, .036], [.17, .036], [.5, .028]], .0056, 0, .7)) { g.translate(0, -.001, .02); A.add(g, [9, 15], 2, { color: skin }); }
   return A.done();
 }
-const ratSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { tag: 'rat', ...PASS,
+const ratSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { tag: 'rat', gulp: true, ...PASS,
   // Every layer keeps only the hairs still growing at that height; hairs lie back along the body.
   rough: /* glsl */`
     if (vKind.x < .5) { vec3 q = vRest * vec3(300., 300., 74.); q += (aNoise(vRest * 42.) - .5) * vec3(3.4, 3.4, 2.); float hair = aHash(floor(q)), clump = aNoise(vRest * vec3(38., 38., 15.)); vec3 c = fract(q) - .5; float d = length(c.xy) * 1.7, f = 1. - aFar(), tall = .28 + .72 * mix(.55, hair, f) * (.6 + .55 * clump);
       if (vKind.y > 0. && (vKind.y > tall || d > mix(1.15, 1.25 - vKind.y * .75, f))) discard;
-      float tone = mix(.5, hair, f); diffuseColor.rgb *= mix(.5, 1.12, vKind.y) * (.86 + .28 * tone) * (.72 + .5 * mix(.55, clump, 1. - aFar())); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.65, 1.5, 1.25), smoothstep(.5, .9, vKind.y) * smoothstep(.3, .8, tone) * .8); roughnessFactor = .74; }
+      float tone = mix(.5, hair, f); diffuseColor.rgb *= mix(.5, 1.12, vKind.y) * (.86 + .28 * tone) * (.72 + .5 * mix(.55, clump, 1. - aFar())); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.65, 1.5, 1.25), smoothstep(.5, .9, vKind.y) * smoothstep(.3, .8, tone) * .8); roughnessFactor = .74;
+      // Fur that has been in the mouth clings together, dark and wet, and the bite has drawn a little blood.
+      if (uGulp.w > 0.) { vec3 gv = jWorld() - uGulpAt; float far = -dot(gv, uGulp.xyz), near = smoothstep(1.4, 1., length(gv)) * uGulp.w, wet = near * smoothstep(.92, .62, far + clump * .14); diffuseColor.rgb *= 1. - .52 * wet; roughnessFactor = mix(roughnessFactor, .24, wet);
+        float bite = near * smoothstep(.62, .78, aNoise(vRest * vec3(26., 26., 17.)) + .55 * exp(-pow((vRest.z - .13) / .075, 2.)) - .34) * smoothstep(.10, .2, vRest.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .004, .003), bite * .8); roughnessFactor = mix(roughnessFactor, .2, bite); } }
     else if (vKind.x < 1.5) { diffuseColor.rgb = vec3(.006, .003, .002); roughnessFactor = .03; }
     else if (vKind.x < 2.5) { diffuseColor.rgb *= .82 + .36 * aNoise(vRest * 90.); roughnessFactor = .52; }`,
   normal: 'if (vKind.x > 1.5 && vKind.x < 2.5) normal = aBump(normal, aNoise(vRest * 150.) * .003 * aFine(150.));',
   end: /* glsl */`if (vKind.x < .5) { float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2); reflectedLight.indirectDiffuse += diffuseColor.rgb * rim * (.5 + 1.1 * jSunlight) * vKind.y; } else if (vKind.x > 1.5 && vKind.x < 2.5) reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.3, .55, .4) * max(0., dot(-normal, directLight.direction)) * directLight.color * .3; if (vKind.x < .5) reflectedLight.indirectDiffuse += aLift(diffuseColor.rgb, .55);` });
-const tailSkin = () => jungle(new THREE.MeshStandardMaterial({ color: 0x9c6a58, roughness: .62 }), { tag: 'tail', fragmentHead: NOISE.replace('varying vec3 vRest; varying vec2 vKind;', 'varying vec2 vRing; vec3 vRest;'), vertexHead: 'attribute vec2 aRing; varying vec2 vRing;', vertex: 'vRing = aRing;',
+const tailSkin = () => jungle(new THREE.MeshStandardMaterial({ color: 0x9c6a58, roughness: .62 }), { tag: 'tail', gulp: true, fragmentHead: NOISE.replace('varying vec3 vRest; varying vec2 vKind;', 'varying vec2 vRing; vec3 vRest;'), vertexHead: 'attribute vec2 aRing; varying vec2 vRing;', vertex: 'vRing = aRing;',
   rough: 'vRest = vec3(vRing * vec2(3., 1.), 0.); float ring = abs(fract(vRing.y * 62.) - .5) * 2.; diffuseColor.rgb *= mix(.55, 1.08, smoothstep(.05, .5, ring)) * mix(.72, 1.1, vRing.y) * (.85 + .3 * aNoise(vec3(vRing.x * 9., vRing.y * 90., 1.)));' });
 
 const kits = {}; const vec = () => new THREE.Vector3(), X = vec(), Y = vec(), Z = vec(), UP = new THREE.Vector3(0, 1, 0), T = vec(), K = vec();
 const kit = (kind) => kits[kind] ||= kind === 'frog' ? { g: frog(), m: frogSkin(), bones: 17 } : { g: rat(), m: ratSkin(), bones: 16, tail: tailSkin() };
 
-class Animal {
+export class Animal {
   constructor(kind) {
     const k = this.kit = kit(kind); this.root = new THREE.Group(); this.bones = Array.from({ length: k.bones }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; this.root.add(b); return b; });
     const m = this.mesh = new THREE.SkinnedMesh(k.g, k.m); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .2, 0), 1.3); this.root.add(m);
@@ -213,8 +219,34 @@ export class Rat extends Animal {
       h.set(s * .062, .15, .115).applyMatrix4(this.chest); a.set(s * .06, .022 + fore[1] * run, .155 + fore[0] * run); c.set(s * .035, h.y - .055, h.z + .105); a.lerp(c, smooth(.12, .5, upright)); if (wash > .01) { c.set(s * (.036 + .012 * Math.sin(t * 17)), .19 + .022 * Math.sin(t * 17 + s * .5), .425).applyMatrix4(this.head); a.lerp(c, wash); } pole.set(s * .3, -.1, -1); this.reach(at + 3, h, a, R_ARM, R_FORE, pole); b.set(a.x, a.y - .015 - .04 * upright, a.z + .05 * (1 - wash * .6)); if (fore[2]) b.y -= .035 * run; this.lay(at + 5, a, b);
     }
     // The tail leaves the rump, drops, and drags in loose curves that answer the turning of the body.
-    const P = this.tail.geometry.attributes.position, N = this.tail.geometry.attributes.normal, root = a.set(0, .15, -.375).applyMatrix4(this.hip), at = (q, o) => o.set(root.x + (Math.sin(q * 5.2 - t * 1.3 - stride * .35) * .09 * q - bend * .5 * q * q) , lerp(root.y, .022 + .05 * gallop * Math.sin(q * 6 - stride), smooth(0, .34, q)), root.z - q * .74);
+    const root = a.set(0, .15, -.375).applyMatrix4(this.hip), at = (q, o) => o.set(root.x + (Math.sin(q * 5.2 - t * 1.3 - stride * .35) * .09 * q - bend * .5 * q * q) , lerp(root.y, .022 + .05 * gallop * Math.sin(q * 6 - stride), smooth(0, .34, q)), root.z - q * .74);
+    this.whip(at);
+  }
+  whip(at) {
+    const [h, , b, c] = this.w ||= Array.from({ length: 4 }, vec), P = this.tail.geometry.attributes.position, N = this.tail.geometry.attributes.normal;
     for (let i = 0; i < TAIL; i++) { const q = i / (TAIL - 1), r = lerp(.0215, .0045, q ** .8); at(q, b); at(Math.min(1, q + .03), c); at(Math.max(0, q - .03), h); Z.subVectors(c, h).normalize(); X.crossVectors(UP, Z).normalize(); Y.crossVectors(Z, X); for (let k = 0; k <= AROUND; k++) { const w = k / AROUND * TAU, u = Math.cos(w), v = Math.sin(w), n = i * (AROUND + 1) + k; N.setXYZ(n, X.x * u + Y.x * v, X.y * u + Y.y * v, X.z * u + Y.z * v); P.setXYZ(n, b.x + N.getX(n) * r, b.y + N.getY(n) * r, b.z + N.getZ(n) * r); } } P.needsUpdate = N.needsUpdate = true;
+  }
+  // Where every bone is at this moment, in the world, so that a grip can carry on from it.
+  grab(group) { group.updateMatrixWorld(true); const m = new THREE.Matrix4(), s = group.scale.x; return this.bones.map((b) => { const o = { p: vec(), q: new THREE.Quaternion(), s: vec() }; m.multiplyMatrices(group.matrixWorld, b.matrix).decompose(o.p, o.q, o.s); o.p.divideScalar(s); return o; }); }
+  // Held by the head: the spine follows the line it is drawn along, the legs kick and then trail, and the tail lashes and falls slack.
+  hold({ from, k, group, O, size, track, up, eaten, fight, limp, t, ground, clear }) {
+    const o = this.h ||= { p: vec(), f: vec(), x: vec(), y: vec(), m: new THREE.Matrix4(), a: vec(), b: vec(), c: vec(), pole: vec(), h: vec(), q: new THREE.Quaternion(), u: vec(), one: new THREE.Vector3(1, 1, 1), g: vec() }, low = (ground - O.y) / size, GRIPPED = .30;
+    group.position.copy(O); group.rotation.set(0, 0, 0); group.scale.setScalar(size); group.children[0].rotation.set(0, 0, 0);
+    // A frame on that line, `z` along the resting animal; twist rolls it, sway bends it aside.
+    const frame = (out, z, y, twist, sx = 0, sy = 0) => { const q = (GRIPPED - z) * size - eaten; track(q, o.p, o.f); o.u.copy(up).applyAxisAngle(o.f, twist); o.x.crossVectors(o.u, o.f).normalize(); o.y.crossVectors(o.f, o.x); out.makeBasis(o.x, o.y, o.f); o.p.divideScalar(size); o.p.addScaledVector(o.x, sx).addScaledVector(o.y, sy); out.setPosition(o.p); out.multiply(this.t.makeTranslation(0, -y, -z)); return out; };
+    const w = fight * Math.sin(t * 23), v = fight * Math.sin(t * 17 + 1), breath = .006 * Math.sin(t * 15) * (1 - limp);
+    frame(this.head, .285, .20, w * .10); frame(this.chest, .02, .165, v * .16, w * .012, breath); frame(this.hip, -.2, .16, w * .3 + limp * .25, v * .03, w * .02);
+    const go = (i, m) => { this.bones[i].matrix.copy(m); }; go(0, this.hip); go(1, this.chest); go(2, this.head); go(3, this.head);
+    const along = (m, x, y, z, out) => out.set(x, y, z).applyMatrix4(m), floor = (p, h) => { if (p.y < low + h) p.y = low + h; return p; };
+    for (const s of [1, -1]) {
+      const at = s > 0 ? 4 : 10, beat = Math.sin(t * 27 + s * 1.3) * fight, reach = lerp(.5 + .5 * beat, .72, limp), { a, b, h, pole } = o;
+      along(this.hip, s * .078, .165, -.2, h); along(this.hip, s * (.075 + .02 * beat), .115 - .03 * limp - .035 * beat, -.27 - .15 * reach, a); floor(a, .02); pole.set(s * .25, -.9, .5).transformDirection(this.hip); this.reach(at, h, a, R_THIGH, R_SHANK, pole); along(this.hip, s * .085, .08 - .05 * beat - .02 * limp, -.38 - .15 * reach, b); floor(b, .012); this.lay(at + 2, a, b);
+      along(this.chest, s * .062, .15, .115, h); along(this.chest, s * (.07 + .008 * beat), .075 + .02 * beat, .045 - .07 * reach, a); floor(a, .02); pole.set(s * .4, -.8, .3).transformDirection(this.chest); this.reach(at + 3, h, a, R_ARM, R_FORE, pole); along(this.chest, s * .066, .055 + .02 * beat, -.01 - .07 * reach, b); floor(b, .012); this.lay(at + 5, a, b);
+    }
+    if (k < 1) for (let i = 0; i < 16; i++) { const m = this.bones[i].matrix; m.decompose(o.a, o.q, o.b); o.a.addScaledVector(o.g.copy(O).divideScalar(size), 1).lerp(from[i].p, 1 - k).sub(o.g); o.q.slerp(from[i].q, 1 - k); m.compose(o.a, o.q, o.one); }
+    const root = o.c.set(0, .15, -.375).applyMatrix4(this.bones[0].matrix), back = o.a.set(0, -.1, -1).transformDirection(this.bones[0].matrix), side = o.b.set(1, 0, 0).transformDirection(this.bones[0].matrix), rise = o.pole.set(0, 1, 0).transformDirection(this.bones[0].matrix);
+    // Once the hips are in, the tail follows them round the lips.
+    const inside = -((GRIPPED + .375) * size - eaten); this.whip((q, out) => { const d = q * .74; if (inside > -.25 && !(k < 1)) { track(d * size - inside, out, o.h); out.divideScalar(size); const free = Math.max(0, d - Math.max(0, inside) / size); out.y -= .55 * free * smooth(0, .3, free); out.addScaledVector(side, Math.sin(q * 5 + t * 2) * .02 * free); } else { out.copy(root).addScaledVector(back, d * (1 - .3 * q * limp)); const l = Math.sin(q * 5.5 - t * 15) * .16 * fight * q + Math.sin(q * 4.4 + .6) * .07 * q; out.addScaledVector(side, l).addScaledVector(rise, Math.cos(q * 4.5 - t * 11) * .10 * fight * q); out.y -= q * q * (.10 + .5 * limp); } if (clear && q > .12) { out.multiplyScalar(size).add(O); clear(out); out.sub(O).divideScalar(size); } if (out.y < low + .014) out.y = low + .014; });
   }
   dispose() { super.dispose(); this.tail.geometry.dispose(); }
 }

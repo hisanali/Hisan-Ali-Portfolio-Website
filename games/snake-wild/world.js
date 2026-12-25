@@ -3,8 +3,10 @@ import { SUN, Trail, WORLD, canopyTexture, jungle, shared } from './shading.js';
 import { Terrain, WATER, buildGround, buildRing, buildRoots, poolDistance, streamX } from './terrain.js';
 import { Water } from './water.js';
 import { Pool } from './pool.js';
+import { Places } from './places.js';
 import { Flora, loadAssets } from './flora.js';
 import { Weather } from './weather.js';
+import { Crocodile } from './crocodile.js';
 import { Python } from './python.js';
 import { TAU, clamp, damp, fbm, lerp, noise, random, smooth } from './util.js';
 
@@ -36,12 +38,14 @@ class Butterflies {
     this.mesh = new THREE.InstancedMesh(geo, mat, count); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.customDepthMaterial = mat.userData.depth; scene.add(this.mesh);
     const rnd = random(6); this.list = Array.from({ length: count }, () => ({ a: rnd() * TAU, x: rnd.range(-22, 22), z: rnd.range(-14, 14), y: rnd.range(1, 2.6), t: rnd() * 50, flap: 0 }));
   }
+  // Anything sudden sends the near ones off in a burst, each its own way.
+  startle(x, z, r) { this.list.forEach((b, i) => { const d = Math.hypot(b.x - x, b.z - z); if (d < r && !(b.rush > .5)) { b.rush = 1.1 + (i % 5) * .16; b.a = Math.atan2(b.z - z, b.x - x) + (Math.random() - .5) * 1.5; } }); }
   update(dt, focus, terrain) {
     const m = new THREE.Object3D(), out = 1 - smooth(.1, .7, this.rest || 0); m.rotation.order = 'YXZ'; // they shelter from rain and roost at dusk
     this.list.forEach((b, i) => {
-      b.t += dt; const glide = smooth(.2, .7, noise(b.t * .6, i)); b.flap += dt * lerp(19, 3, glide); this.phase[i] = lerp(Math.sin(b.flap) * 1.15 + .3, .32, glide * .8);
+      b.t += dt; b.rush = Math.max(0, (b.rush || 0) - dt); const dash = smooth(0, .7, b.rush), glide = smooth(.2, .7, noise(b.t * .6, i)) * (1 - dash); b.flap += dt * lerp(lerp(19, 3, glide), 34, dash); this.phase[i] = lerp(Math.sin(b.flap) * 1.15 + .3, .32, glide * .8);
       b.a += noise(b.t * .55, i * 7) * dt * 3.4; const far = Math.hypot(b.x - focus.x, b.z - focus.z); if (far > 15) b.a += Math.sin(Math.atan2(focus.z - b.z, focus.x - b.x) - b.a) * dt * 2.4; if (far > 36) { b.x = focus.x + Math.cos(i * 2.4) * 24; b.z = focus.z + Math.sin(i * 2.4) * 24; }
-      b.x += Math.cos(b.a) * dt * 2.1; b.z += Math.sin(b.a) * dt * 2.1; const y = Math.max(terrain.groundHeight(b.x, b.z), WATER) + 1.5 + noise(b.t * .4, i * 3) * 1.2 + Math.sin(b.flap) * .05;
+      const pace = dt * lerp(2.1, 5.6, dash); b.x += Math.cos(b.a) * pace; b.z += Math.sin(b.a) * pace; const y = dash * 1.1 + Math.max(terrain.groundHeight(b.x, b.z), WATER) + 1.5 + noise(b.t * .4, i * 3) * 1.2 + Math.sin(b.flap) * .05;
       b.y = damp(b.y, y, 3, dt); m.position.set(b.x, b.y, b.z); m.rotation.set(-.2, Math.PI / 2 - b.a, 0); m.scale.setScalar(Math.max(.0001, (.28 + (i % 4) * .04) * out)); m.updateMatrix(); this.mesh.setMatrixAt(i, m.matrix);
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.geometry.attributes.aFlap.needsUpdate = true;
@@ -114,22 +118,24 @@ export class World {
   }
   async load(base, onProgress) {
     const { scene, renderer } = this; shared.uGobo.value = canopyTexture();
-    this.assets = await loadAssets(base, onProgress); const { tex } = this.assets;
+    let waiting = true; const spare = () => { if (waiting && !Crocodile.warm(this.tier > 1, 12)) setTimeout(spare, 4); }; setTimeout(spare); // the wait for files is put to use
+    try { this.assets = await loadAssets(base, onProgress); } finally { waiting = false; } const { tex } = this.assets;
     scene.environment = environment(renderer); scene.environmentIntensity = .62;
     this.sun = new THREE.DirectionalLight(0xffe7b4, 5.4); this.sun.castShadow = true; this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .035; scene.add(this.sun, this.sun.target);
     const sky = new THREE.HemisphereLight(0xb9d6b4, 0x4a4426, 2.3); scene.add(sky); this.weather = new Weather(scene, this.sun, sky);
     this.terrain = new Terrain(); this.trail = new Trail();
     const ground = buildGround(this.terrain, tex); scene.add(ground, buildRoots(this.terrain, tex)); this.ring = buildRing(this.terrain, tex); scene.add(this.ring);
-    this.flora = new Flora(scene, this.terrain, this.assets); this.water = new Water(scene); this.pool = new Pool(scene, this.terrain, this.assets, this.water);
+    this.places = new Places(scene, this.terrain, this.assets); this.flora = new Flora(scene, this.terrain, this.assets, this.places.cave.parts); this.water = new Water(scene); this.places.fill(this.water); this.pool = new Pool(scene, this.terrain, this.assets, this.water);
     this.python = new Python(scene, this.terrain, this.trail); this.butterflies = new Butterflies(scene); this.air = air(scene); this.drift = new Drift(scene, this.flora.litter); this.beacon = new Beacon(scene); this.shelter = null;
     this.setTier(this.tier, true);
   }
+  warm(ms) { return Crocodile.warm(this.tier > 1, ms); }
   setTier(i, force) {
     i = clamp(i, 0, 2); if (i === this.tier && !force) return; this.tier = this.scene.userData.tier = i; const q = this.quality = TIERS[i]; if (this.flora) this.flora.x = 1e9;
-    this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.weather.tier(i); this.pool.tier(i); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
+    this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.python.build(q.rings); this.weather.tier(i); this.pool.tier(i); this.places.tier(i); this.air.motes.geometry.setDrawRange(0, q.motes); this.flora.x = 1e9; this.resize();
   }
   resize(w = this.w, h = this.h) {
-    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05; this.water.scale.value = this.renderer.domElement.height * 1.2; this.weather.scale.value = this.renderer.domElement.height * .05; this.weather.uniforms.uPixel.value = 1.1 / this.renderer.domElement.height;
+    if (!w || !h) return; this.w = w; this.h = h; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.dpr)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.air.scale.value = this.renderer.domElement.height * .05; this.water.scale.value = this.renderer.domElement.height * 1.2; this.places.fall.scale.value = this.renderer.domElement.height * 1.2; this.weather.scale.value = this.renderer.domElement.height * .05; this.weather.uniforms.uPixel.value = 1.1 / this.renderer.domElement.height;
   }
   // The sun's shadow volume follows the action and snaps to texels so shadows never crawl.
   light(x, z, span) {
@@ -138,9 +144,9 @@ export class World {
     s.target.position.copy(right).multiplyScalar(a).addScaledVector(up, b); s.position.copy(s.target.position).addScaledVector(dir, 48); s.shadow.camera.up.copy(up);
   }
   update(dt, focus, span) {
-    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); const w = this.weather, n = w.now; w.update(dt, focus, !this.center); this.air.show.value = n.shafts; this.air.tint.setRGB(.98, .93, .65).lerp(n.sun, .45); this.butterflies.rest = Math.max(n.rain, n.dusk); this.trail.update(dt); this.water.update(dt, this.python, this.terrain); this.butterflies.update(dt, focus, this.terrain); this.drift.update(dt, focus, this.terrain, this.water); this.beacon.update(dt, this.shelter, this.terrain); this.pool.update(dt, this.python, this.camera); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
+    this.time += dt; shared.uTime.value = this.time; this.focus.copy(focus); const w = this.weather, n = w.now; w.update(dt, focus, !this.center); this.air.show.value = n.shafts; this.air.tint.setRGB(.98, .93, .65).lerp(n.sun, .45); this.butterflies.rest = Math.max(n.rain, n.dusk); this.trail.update(dt); this.water.update(dt, this.python, this.terrain, this.guest); this.butterflies.update(dt, focus, this.terrain); this.drift.update(dt, focus, this.terrain, this.water); this.beacon.update(dt, this.shelter, this.terrain); this.pool.update(dt, this.python, this.camera); this.places.update(dt, focus, n); this.air.at.copy(focus); this.light(focus.x, focus.z, span); this.camera.updateMatrixWorld(); this.flora.update(focus.x, focus.z, this.quality, this.camera);
   }
   render() {
-    this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);
+    this.camera.updateMatrixWorld(); shared.uFocus.value.copy(this.sight || this.focus).applyMatrix4(this.camera.matrixWorldInverse); this.renderer.render(this.scene, this.camera);
   }
 }

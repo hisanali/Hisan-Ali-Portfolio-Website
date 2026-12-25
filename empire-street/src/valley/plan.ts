@@ -293,6 +293,17 @@ export type LotPlan = { id: string; setback?: number } & (
   { square: string; x: number; z: number; face: number });
 /** The player's own plot, across the road from Central Park. */
 export const HOME_PLOT: LotPlan = { id: 'home', road: 'park-m', at: 32, side: -1 };
+/** Public car parks: in at one end, out at the other, with bays along the back. The way out has to meet the road short of the next stop line. */
+export type CarParkPlan = Extract<LotPlan, { road: string }> & { name: string; bays: number; style: 'wall' | 'hedge' | 'dune' };
+export const CAR_PARKS: CarParkPlan[] = [
+  { id: 'park-bridge', name: 'Market Bridge car park', road: 'market-d', at: 25.4, side: -1, bays: 3, style: 'wall' },
+  { id: 'park-green', name: 'Central Park car park', road: 'park-m', at: 40, side: 1, bays: 5, style: 'hedge' },
+  { id: 'park-street', name: 'Park Street car park', road: 'parkstreet', at: 54, side: -1, bays: 4, style: 'hedge' },
+  { id: 'park-beach', name: 'Palm Beach car park', road: 'corniche-w', at: 46, side: -1, bays: 5, style: 'dune' },
+  { id: 'park-harbour', name: 'Harbour car park', road: 'corniche-e', at: 45, side: 1, bays: 4, style: 'dune' },
+];
+/** Valley Rescue: the fire engine, the ambulance and the police car stand here nose out, ready to go. */
+export const RESCUE: Extract<LotPlan, { road: string }> = { id: 'rescue', road: 'port-n', at: 38, side: 1 };
 export const LOTS: LotPlan[] = [
   // Downtown
   { id: 'burger', road: 'harbour-n', at: 28, side: 1 },
@@ -324,3 +335,28 @@ export const LOTS: LotPlan[] = [
 
 /** Where a new visitor starts: on the pavement at Bridge Place, facing downtown. */
 export const SPAWN = { x: 17, z: 36.4, rot: 1.2 };
+
+/** Somewhere a bus or a taxi draws in: beside one lane of a road, on the kerb to its left. */
+export interface KerbPlan { name: string; road: string; dir: 1 | -1; at: number }
+export const BUS_STOPS: Record<string, KerbPlan> = {
+  square: { name: 'Evening Square', road: 'market-e', dir: 1, at: 24 }, airport: { name: 'Valley Airport', road: 'market-t', dir: 1, at: 23 },
+  harbour: { name: 'Harbour Mall', road: 'corniche-e', dir: -1, at: 18 },
+  marina: { name: 'Lantern Marina', road: 'corniche-m', dir: -1, at: 38 }, pier: { name: 'The Long Pier', road: 'corniche-h', dir: -1, at: 50 },
+  beach: { name: 'Palm Beach', road: 'corniche-b', dir: -1, at: 42 }, cape: { name: 'Cape Point', road: 'corniche-w', dir: -1, at: 34 },
+  westway: { name: 'Westgate Halt', road: 'westway', dir: 1, at: 34 }, chapel: { name: 'Chapel Green', road: 'park-w', dir: 1, at: 36 },
+  park: { name: 'Central Park', road: 'park-b', dir: 1, at: 78 }, home: { name: 'Park Side', road: 'park-m', dir: 1, at: 30 },
+  village: { name: 'Hillside Village', road: 'terrace-n', dir: 1, at: 34 }, orchard: { name: 'Orchard Walk', road: 'park-o', dir: -1, at: 28 },
+  parkstreet: { name: 'Park Street', road: 'parkstreet', dir: -1, at: 62 }, bridge: { name: 'Market Bridge', road: 'market-d', dir: -1, at: 28 },
+  lantern: { name: 'Lantern Street', road: 'lantern-w', dir: 1, at: 34 }, works: { name: 'The Works', road: 'station-s', dir: 1, at: 34 },
+  gardens: { name: 'Orchard Homes', road: 'orchard', dir: 1, at: 62 }, hillfoot: { name: 'Hillfoot Market', road: 'park-e', dir: 1, at: 34 },
+};
+/** The bus lines, each a round trip that never turns back on itself. `buses` run on it at once. */
+export const BUS_LINES = [
+  { no: '1', name: 'Coast & Airport', color: 0x2f7f7a, buses: 3, stops: ['square', 'airport', 'harbour', 'marina', 'pier', 'beach', 'cape', 'westway', 'chapel', 'park', 'home', 'parkstreet'] },
+  { no: '2', name: 'Village & Town', color: 0xb24d3e, buses: 2, stops: ['village', 'orchard', 'parkstreet', 'bridge', 'lantern', 'works', 'gardens', 'hillfoot'] },
+];
+/** Where taxis wait. One stands at each; there is always a rank free for the next. */
+export const TAXI_RANKS: KerbPlan[] = [
+  { name: 'Airport taxis', road: 'market-t', dir: -1, at: 23 }, { name: 'Evening Square taxis', road: 'market-e', dir: -1, at: 26 }, { name: 'Marina taxis', road: 'corniche-h', dir: 1, at: 88 },
+  { name: 'Old Town taxis', road: 'market-o', dir: 1, at: 28 }, { name: 'Village taxis', road: 'terrace-n', dir: -1, at: 26 }, { name: 'Beach taxis', road: 'corniche-b', dir: 1, at: 30 },
+];

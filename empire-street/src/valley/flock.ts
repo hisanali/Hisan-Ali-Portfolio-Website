@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { lightStreetSurfaces, nightLens } from '../gfx/night';
 import { waterClock } from '../gfx/open-water';
+import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
 
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
 export const sight = { eye: { value: new THREE.Vector3() }, who: { value: new THREE.Vector3() }, radius: { value: 0 } };
@@ -20,37 +21,50 @@ export const SIGHT_CUT = `
         }
       }`;
 
+/** Washing on a line: a normal longer than six marks cloth, and how much longer says how loosely that corner hangs. */
+const FLUTTER = (at: string) => `
+        float hang = length(normal) - 6.;
+        if (hang > .01) {
+          float gust = gustAt(${at}, uBreeze), push = uGust * (.35 + gust), beat = uBreeze * (2.2 + 2.6 * uGust) + (${at}).x * .7 + position.x * 1.9;
+          transformed.z += hang * (push * (.42 + .24 * sin(beat)) + .03 * sin(beat * .6)); transformed.y += hang * push * (.16 + .10 * sin(beat + 1.1)); transformed.x += hang * push * .06 * sin(beat * 1.3 + position.y * 4.);
+        }`;
+
 function flockMaterial(sway: number) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind });
+    Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? '' : 'varying vec4 vSkin;\n');
-    shader.vertexShader = vary + 'uniform float uBreeze, uGust;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader = vary + 'uniform float uBreeze, uGust;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         ${sway > 0 ? `{
           vec3 root = instanceMatrix[3].xyz;
           float reach = max(0., position.y - .5), phase = uBreeze * 1.15 + root.x * .19 + root.z * .13;
-          float lean = (sin(phase) * .6 + sin(phase * 2.3 + position.x) * .25 + .35) * (.010 + .022 * uGust) * reach;
+          float lean = (sin(phase) * .6 + sin(phase * 2.3 + position.x) * .25 + .35) * (.008 + .034 * uGust * (.35 + gustAt(root.xz, uBreeze))) * reach;
           transformed.x += lean; transformed.z += lean * .6;
-        }` : ''}
+        }` : FLUTTER('(modelMatrix * instanceMatrix[3]).xz')}
         vSnowW = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
-      #else
+      #else${sway > 0 ? '' : FLUTTER('(modelMatrix * vec4(position, 1.)).xz')}
         vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;
       #endif
       vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`);
-    shader.fragmentShader = vary + `uniform vec3 uEye, uWho; uniform float uSight;
+    shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 ${SIGHT_CUT}`);
-    if (!sway) shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
       float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float kNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(kHash(i), kHash(i+vec2(1,0)), f.x), mix(kHash(i+vec2(0,1)), kHash(i+vec2(1,1)), f.x), f.y); }
-      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>${sway > 0 ? '' : SKINS}${CLOUD_SHADE}${snowOn(sway > 0 ? '.8' : '1.', 'kNoise')}`);
+    lightStreetSurfaces(shader);
+  };
+  return mat;
+}
+const SKINS = `
       {
         // Bricks, boards, tiles and limewash follow the wall they are on; see texture() in details.ts.
         int skin = int(vSkin.w + .5);
-        if (skin > 1) {
+        if (skin > 1 && skin < 6) {
           vec3 n = abs(normalize(vSnowN));
           vec2 q = vec2(n.x > n.z ? vSkin.z : vSkin.x, vSkin.y);
           float px = max(fwidth(q.x), fwidth(q.y)), fine = 1. - smoothstep(.02, .11, px), mid = 1. - smoothstep(.15, .8, px);
@@ -77,11 +91,7 @@ ${SIGHT_CUT}`);
           }
           diffuseColor.rgb = c;
         }
-      }`);
-    lightStreetSurfaces(shader);
-  };
-  return mat;
-}
+      }`;
 export const wallMaterial = flockMaterial(0), leafMaterial = flockMaterial(1);
 
 export interface Kind {
@@ -95,7 +105,7 @@ const up = new THREE.Vector3(0, 1, 0);
 
 export class Flock {
   readonly group = new THREE.Group();
-  private kinds = new Map<string, Group>();
+  readonly kinds = new Map<string, Group>();
   private at = new THREE.Vector4(NaN, 0, 0, 0);
   /** How much of the near range to use; lower on phones. */
   detail = 1;
@@ -112,6 +122,13 @@ export class Flock {
     const m = new THREE.Matrix4().set(c * long, 0, s, x, px * long, tall, pz, y, -s * long, 0, c, z, 0, 0, 0, 1);
     this.kinds.get(name)!.items.push({ x, y, z, m, tint: tint === undefined ? undefined : new THREE.Color(tint) });
   }
+  /** Take away the one that stands here. */
+  remove(name: string, x: number, z: number) {
+    const g = this.kinds.get(name), i = g ? g.items.findIndex(o => Math.hypot(o.x - x, o.z - z) < 0.05) : -1; if (i < 0) return;
+    g!.items.splice(i, 1); this.at.x = NaN;
+  }
+  /** Look again at what there is to draw. */
+  refresh() { this.at.x = NaN; }
   count(prefix = '') { let n = 0; for (const [k, g] of this.kinds) if (k.startsWith(prefix)) n += g.items.length; return n; }
 
   /** Create the batches once everything is placed. */

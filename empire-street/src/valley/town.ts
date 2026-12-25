@@ -1,6 +1,7 @@
 // Dresses the two towns: a round building on the main corners, houses facing the squares, tables
 // and stalls in them, and everything people leave outside their doors.
 
+import type { Racks } from './racks';
 import { Builder } from '../gfx/builder';
 import type { NightBuilder } from '../gfx/night';
 import { KERB, type Edge, type Network } from './network';
@@ -18,7 +19,7 @@ import * as F from './furniture';
 
 export interface Lot { o: Solid; y: number; ry: number; h: House; kind: number }
 export interface Town {
-  net: Network; terrain: Terrain; solids: Solids; lots: Solid[]; flock: Flock; night: NightBuilder; clutter: F.Clutter; signs: Signs; places: Place[]; rand: () => number;
+  net: Network; terrain: Terrain; solids: Solids; lots: Solid[]; flock: Flock; night: NightBuilder; clutter: F.Clutter; signs: Signs; places: Place[]; bikes: Racks; rand: () => number;
   /** Can a building stand here, and between what heights is its ground? */
   clear(o: Solid, gap: number, inPlaza?: boolean): { lo: number; hi: number } | undefined;
 }
@@ -98,7 +99,8 @@ export function along(t: Town, e: Edge) {
     const kind = Math.floor(rand() * 6), half = [0.86, 0.28, 0.6, 0.12, 0.86, 0.3][kind], o = solid(p.x, p.z, half, 0.28, ry);
     const over = net.query(p.x, p.z); if (solids.hits(o, 0.75) || (over && over.kerb < 0.3)) continue;
     const y = p.y + KERB; solids.add(o);
-    clutter.put(p.x, y, p.z, ry, b => { const seed = Math.floor(s * 3); if (kind === 0) F.bikes(b, seed); else if (kind === 1) F.postbox(b); else if (kind === 2) F.planterBox(b, 1.2, seed); else if (kind === 3) F.bollard(b); else if (kind === 4) F.seat(b); else F.barrel(b, seed); });
+    clutter.put(p.x, y, p.z, ry, b => { const seed = Math.floor(s * 3); if (kind === 0) F.bikes(b); else if (kind === 1) F.postbox(b); else if (kind === 2) F.planterBox(b, 1.2, seed); else if (kind === 3) F.bollard(b); else if (kind === 4) F.seat(b); else F.barrel(b, seed); });
+    if (kind === 0) t.bikes.stand(p.x, y, p.z, ry, Math.floor(s * 3));
     if (kind === 4) t.places.push({ x: p.x - 0.35 * o.c, y, z: p.z + 0.35 * o.s, ry, doing: 'sit' });
   }
   if (!(e.kind === 'lane' || e.kind === 'path')) return;
@@ -106,7 +108,7 @@ export function along(t: Town, e: Edge) {
   for (let s = e.t0 + 6, n = 0; s < e.t1 - 5; s += 1.5) {
     const a = reach(s, -1), c = reach(s, 1); if (!a || !c) continue;
     const l = Math.hypot(c.x - a.x, c.z - a.z), y = net.frame(e, s).y, mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, ry = -Math.atan2(c.z - a.z, c.x - a.x);
-    if (n++ % 3 === 2) clutter.put(mx, y + 5.1, mz, ry, b => F.washing(b, l, n)); else { clutter.put(mx, y, mz, ry, (b, lit) => festoon(b, lit, -l / 2, 4.7, 0, l / 2, 4.7, 0, 0.45, 0.62)); t.night.fixture(mx, y + 4.2, mz, 0.12, 0xffcf8c, 5.2, 0.5); }
+    if (n++ % 3 === 2) t.flock.lay('washing' + (n / 3 | 0) % 3, mx, y + 5.1, mz, ry, l / 5.5); else { clutter.put(mx, y, mz, ry, (b, lit) => festoon(b, lit, -l / 2, 4.7, 0, l / 2, 4.7, 0, 0.45, 0.62)); t.night.fixture(mx, y + 4.2, mz, 0.12, 0xffcf8c, 5.2, 0.5); }
     s += 7.5;
   }
 }

@@ -449,7 +449,33 @@ A compact river valley to explore, built phase by phase behind `?world=valley` i
 - Phase 6 (done): the broad beach, the Long Pier, Lantern Marina and its lighthouse, the coast road, and swimming in the sea.
 - Phase 7 (done): the mountain road, waterfalls, forest trails, Lantern Glade, the hillside village and the summit view over the real city.
 - Phase 8 (done): the airport and its holidays, a railway with two stations, Harbour Wharf with its crane and lorries, a warehouse, a timber yard and workshops.
-- Phases 9 to 13 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+- Phase 9 (done): traffic with destinations, two bus lines and six taxi ranks you can ride from, five car parks, and Valley Rescue with its fire engine, ambulance and patrol car.
+- Phase 10 (done): 348 residents with homes, work and a day of their own, who cross at the crossings and mind the traffic, and distant shops that keep earning.
+- Phase 11 (built): layered skies and weather, mist, wind, chimney smoke, leaves, fireflies, snow, softer night light and quiet weather sounds.
+- Phase 12 (built): the geographic map, an optional small map, directions, separate driving controls, phone layouts, and steady overhead and rear cameras.
+- Phase 13 (built): rooms for up to six friends in the new city, with lifts, shared shops and home, room codes that lead to the right city, and a safe place to stand for every old position. Measurements on real phones and the open notes on 10 to 12 are tracked in `docs/world-rebuild/CHECKLIST.md`.
+
+## A quicker, kinder start (built, version 0.46)
+
+- The city is put up in small pieces (`src/valley/groundwork.ts`), beginning quietly while the start screen is showing, so the page no longer stands still for the whole build. The sums behind the streets, squares and woods are faster and give exactly the same city.
+- Materials are prepared before the first picture instead of during it.
+- While that happens a night bus drives through the city with the player on the top deck (`src/ui/ride.ts`). Its line fills in with what has really been done. The music starts with the tap and carries on into the game.
+
+## Drive anything (built, version 0.46)
+
+- Everything on wheels in the new city can be driven: the traffic, taxis, buses, lorries, vans, scooters, parked cars, cars in driveways, customers' cars, the fire engine, the ambulance and the patrol car. A moving one is flagged down first. Parked bicycles can be ridden off and left anywhere (`src/valley/borrow.ts`).
+- Getting in is acted out: round the car, the door, the step in, sitting down, the door again (`src/valley/boarding.ts`). The driver gets out first, waves and walks off.
+- Cars drive over pavements, squares and grass as well as the road, reach 70 km/h, and a knock never holds them. Pull the stick back to brake and then reverse; there is no reverse button. A speed control sets the top speed.
+- People skip out of the way.
+- Traffic can no longer lock up for good. A lorry shut in half way out of a yard backs up and tries again, and when a queue has stood for 80 seconds the vehicle at its front edges past the others (`src/valley/traffic.ts`).
+- On Maple Street the cars are faster, reverse sooner and slide off what they hit. Getting in is still instant there.
+- Next: doors on Maple Street, friends' passengers using the doors, and driving trains, boats and planes.
+
+## A new way in (built, version 0.45)
+
+- A new start screen, logo, lettering, buttons, menu and settings, laid out for a phone held sideways first.
+- Explore together: a shared city with no business, 20 people to a city, and private cities with a code.
+- Talking: phrases and emoji for everyone, typing in rooms with a code, with mute, report and a filter.
 
 ## Platform and polish backlog
 
@@ -472,3 +498,13 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - A change to the save shape that is not just a new field with a default bumps `SAVE_VERSION`
   and adds a migration (new fields are filled in by `migrate()`).
 - Keep a frame at a few dozen draw calls: merge static geometry, instance anything repeated.
+
+## It always opens (built, version 0.47)
+
+- A game file that is lost on the way is fetched again, several times and once the phone is back online. Safari
+  keeps a failed file in mind, so the page starts itself again if it must, twice at most. Before, one lost
+  file ended in "The city could not start here"
+- If a file really cannot be had, the start says so with a "Try again" button and the reason in small print
+- Car speed is chosen in the settings only; the driving screen keeps a small km/h reading
+- Reversing against a building opens a wider view of the car, and on a sideways phone the cookie notice sits
+  at the top instead of over the driving stick

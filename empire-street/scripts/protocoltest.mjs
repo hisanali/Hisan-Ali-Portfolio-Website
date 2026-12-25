@@ -65,6 +65,15 @@ try {
     assert.equal(validWorld(w), false, `${name} must be rejected`);
   }
   console.log('PASS malformed plush lists and unknown fields are still rejected');
+  const { valleyState } = await server.ssrLoadModule(fileURLToPath(new URL('../../cloudflare/empire-protocol.mjs', import.meta.url)));
+  const car = { paint: 0x3a7ca5, x: 60, y: 5, z: -20, rot: 1.5, driving: true };
+  assert.deepEqual(valleyState({ cars: [car], rest: 'bench', place: 'park', driver: 2 }), { cars: [car], rest: 'bench', place: 'park', driver: 2 });
+  assert.deepEqual(valleyState({ cars: [{ ...car, script: 'x' }], extra: 1 }), { cars: [car] }, 'fields nobody asked for are left out');
+  assert.deepEqual(valleyState({}), {});
+  for (const [name, bad] of [['no state', null], ['a list', []], ['five cars', { cars: Array(5).fill(car) }], ['a car nowhere', { cars: [{ ...car, x: NaN }] }], ['a car beyond the map', { cars: [{ ...car, z: 1e6 }] }],
+    ['a paint that is no colour', { cars: [{ ...car, paint: 0x1000000 }] }], ['a seat with a tag in it', { rest: '<b>' }], ['a driver who is nobody', { driver: 0 }]])
+    assert.equal(valleyState(bad), undefined, `${name} must be refused`);
+  console.log('PASS what friends drive, ride and sit on in the new city is checked field by field');
 } finally {
   await server.close();
 }

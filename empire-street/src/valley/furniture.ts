@@ -144,14 +144,9 @@ export function kiosk(b: Builder, lit: Builder) {
   for (let i = -1; i <= 1; i++) { b.push(0, 0, 0, i * Math.PI / 4); lit.push(0, 0, 0, i * Math.PI / 4); b.box(0.7, 1.05, 0.05, 0x4e5f5c, 0, 1.15, 1.02); b.box(0.84, 0.07, 0.36, WOOD, 0, 1.06, 1.12, { r: 0.02 }); lit.box(0.66, 1, 0.02, 0xffd08a, 0, 1.17, 1.055); for (let k = 0; k < 4; k++) b.box(0.13, 0.19, 0.025, [0xd9583f, 0xf2c25e, 0x5f8d97, CREAM][(k + i + 4) % 4], -0.24 + k * 0.16, 1.14, 1.2, { rx: -0.3 }); b.pop(); lit.pop(); }
 }
 export function postbox(b: Builder) { b.cyl(0.24, 0.27, 0.16, 0x7d2f28, 0, 0, 0, { seg: 12 }); b.cyl(0.22, 0.22, 1.06, 0xc2463a, 0, 0.14, 0, { seg: 12 }); b.cyl(0.27, 0.27, 0.07, 0xa63a30, 0, 1.18, 0, { seg: 12 }); b.sphere(0.25, 0xc2463a, 0, 1.23, 0, { seg: 12, rings: 6, sy: 0.4 }); b.box(0.24, 0.05, 0.04, 0x2b2b2b, 0, 0.98, 0.21); b.box(0.16, 0.2, 0.03, CREAM, 0, 0.66, 0.21); }
-export function bikes(b: Builder, seed: number) {
-  for (let i = 0; i < 2; i++) {
-    b.push(0, 0, (i - 0.5) * 0.52, 0); const c = [0xc9553f, 0x3f6b62, 0xe0a848, 0x4c6687][(seed + i) % 4], lean = { rx: (i ? 1 : -1) * 0.07 };
-    for (const s of [-1, 1]) b.torus(0.31, 0.025, 0x3a3a38, s * 0.5, 0.33, 0, { seg: 14, rings: 4, ...lean });
-    b.box(0.6, 0.035, 0.035, c, 0.04, 0.68, 0, { rz: 0.06 }); b.box(0.62, 0.035, 0.035, c, 0.1, 0.46, 0, { rz: 0.72 }); b.box(0.46, 0.035, 0.035, c, -0.34, 0.5, 0, { rz: -0.9 }); b.box(0.035, 0.44, 0.035, c, -0.2, 0.34, 0, { rz: 0.2 }); b.box(0.035, 0.6, 0.035, c, 0.42, 0.33, 0, { rz: 0.24 });
-    b.box(0.24, 0.05, 0.13, DARK, -0.26, 0.82, 0, { r: 0.02 }); b.box(0.04, 0.03, 0.42, IRON, 0.33, 0.95, 0); if (i) { b.box(0.28, 0.2, 0.26, 0xb98a52, 0.52, 0.76, 0, { r: 0.03 }); b.sphere(0.09, 0xf2c25e, 0.52, 1, 0, { seg: 5, rings: 4 }); } b.pop();
-    b.box(0.05, 0.72, 0.05, IRON, (i - 0.5) * 1.5, 0, 0);
-  }
+/** A stand for two bicycles. The bicycles themselves can be taken, so they are set out by `rack`. */
+export function bikes(b: Builder) {
+  for (const s of [-1, 1]) { b.box(0.05, 0.72, 0.05, IRON, s * 0.75, 0, 0); b.box(0.09, 0.03, 0.62, IRON, s * 0.75, 0, 0); }
   b.box(1.54, 0.05, 0.05, IRON, 0, 0.7, 0);
 }
 export function bollard(b: Builder) { b.lathe([[0.12, 0], [0.12, 0.1], [0.075, 0.16], [0.07, 0.72], [0.1, 0.78], [0.08, 0.88], [0.01, 0.95]], IRON, 0, 0, 0, { seg: 8 }); }
@@ -160,12 +155,22 @@ export function cat(b: Builder, seed: number) {
   b.sphere(0.15, c, 0, 0.14, 0, { seg: 8, rings: 6, sy: 1.15 }); b.sphere(0.105, c, 0, 0.36, 0.06, { seg: 8, rings: 6 }); for (const s of [-1, 1]) { b.cone(0.045, 0.08, c, s * 0.055, 0.43, 0.05, { seg: 4 }); b.sphere(0.013, 0x2a3a2a, s * 0.04, 0.38, 0.155, { seg: 5, rings: 4 }); }
   b.torus(0.13, 0.03, c, 0.06, 0.05, -0.08, { rx: Math.PI / 2, seg: 10, rings: 5 });
 }
+const CLOTH = [0xf0e6d2, 0x86a7b0, 0xd98a72, 0xe3c06c, 0xa9b78f];
 /** Shirts and sheets drying on a line between two houses. */
 export function washing(b: Builder, l: number, seed: number) {
   const n = Math.max(3, Math.floor(l / 0.85));
   for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, sag = 0.28 * 4 * u * (1 - u), x = (u - 0.5) * l; b.box(l / n + 0.02, 0.018, 0.018, 0xe9dcc2, x, -sag, 0);
-    const k = (i * 3 + seed) % 5, c = [0xf0e6d2, 0x86a7b0, 0xd98a72, 0xe3c06c, 0xa9b78f][k]; if ((i + seed) % 6 === 5) continue;
+    const k = (i * 3 + seed) % 5, c = CLOTH[k]; if ((i + seed) % 6 === 5) continue;
     if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.74, 0, { rx: 0.06 }); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.53, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.18, 0, { r: 0.02 }); } }
+}
+/** Lets the wind at the washing: each corner of cloth moves the more, the further it hangs below the line at `top`. */
+export function loosen(g: THREE.BufferGeometry, top: number) {
+  const c = new THREE.Color(), dye = CLOTH.map(h => { c.set(h); return [Math.fround(c.r), Math.fround(c.g), Math.fround(c.b)]; }), col = g.getAttribute('color'), pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+  for (let i = 0; i < col.count; i++) {
+    const down = top - 0.2 - pos.getY(i); if (down < 0 || down > 1.3 || !dye.some(d => Math.abs(d[0] - col.getX(i)) + Math.abs(d[1] - col.getY(i)) + Math.abs(d[2] - col.getZ(i)) < 0.004)) continue;
+    const k = (6 + Math.min(0.95, 0.05 + down)) / Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)); nor.setXYZ(i, nor.getX(i) * k, nor.getY(i) * k, nor.getZ(i) * k);
+  }
+  return g;
 }
 export const seat = (b: Builder) => bench(b);
 /** A four-faced clock on a fluted post, for a square where people have something to catch. */

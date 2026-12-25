@@ -15,33 +15,42 @@ export function polyDistance(p: [number, number][], x: number, z: number) {
   let best = Infinity, inside = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
     const [ax, az] = p[i], [bx, bz] = p[j], ex = bx - ax, ez = bz - az;
-    const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
-    best = Math.min(best, Math.hypot(x - ax - ex * t, z - az - ez * t));
+    let t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez); t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = x - ax - ex * t, pz = z - az - ez * t, q = px * px + pz * pz;
+    if (q < best) best = q;
     if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
   }
-  return inside ? -best : best;
+  return inside ? -Math.sqrt(best) : Math.sqrt(best);
 }
-export const plazaAt = (x: number, z: number, gap = 0): PlazaPlan | undefined => PLAZAS.find(p => polyDistance(p.poly, x, z) < gap);
+/** The box round each square, so that a point far from one is told apart at a glance. */
+const boxes = PLAZAS.map(p => { const x = p.poly.map(q => q[0]), z = p.poly.map(q => q[1]); return [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]; });
+export const plazaAt = (x: number, z: number, gap = 0): PlazaPlan | undefined => PLAZAS.find((p, i) => {
+  const b = boxes[i];
+  return x > b[0] - gap && x < b[1] + gap && z > b[2] - gap && z < b[3] + gap && polyDistance(p.poly, x, z) < gap;
+});
 
 export interface Tile { x: number; y: number; z: number }
 interface Patch { town: TownPlan; ix: number; iz: number; nx: number; nz: number; f: Float32Array; h: Float32Array }
 
 export class Paving {
   readonly patches: Patch[] = [];
-  constructor(private net: Network, private terrain: Terrain) {
+  constructor(private net: Network, private terrain: Terrain, slow = false) { if (!slow) for (const _ of this.build()); }
+  /** Lay it a piece at a time. */
+  *build(): Generator<void> {
     // The evening square lies north of its street, so each town's grid also covers its squares.
     for (const town of TOWNS) {
       const mine = PLAZAS.filter(p => polyDistance(town.poly, p.cx, p.cz) < 40), all = [town.poly, ...mine.map(p => p.poly)].flat();
-      this.patches.push(this.lay(town, mine, all));
+      this.patches.push(yield* this.lay(town, mine, all));
     }
   }
 
-  private lay(town: TownPlan, plazas: PlazaPlan[], all: [number, number][]): Patch {
+  private *lay(town: TownPlan, plazas: PlazaPlan[], all: [number, number][]): Generator<void, Patch> {
     const lo = (k: 0 | 1, o: number) => Math.floor((Math.min(...all.map(p => p[k])) - 4 - o) / GRID) * 2;
     const hi = (k: 0 | 1, o: number) => Math.ceil((Math.max(...all.map(p => p[k])) + 4 - o) / GRID) * 2;
     const ix = lo(0, X0), iz = lo(1, Z0), nx = hi(0, X0) - ix + 1, nz = hi(1, Z0) - iz + 1;
     const f = new Float32Array(nx * nz), h = new Float32Array(nx * nz), road = new Float32Array(nx * nz), street = new Float32Array(nx * nz).fill(1e3), low = new Float32Array(nx * nz), back = new Uint8Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!i && j % 24 === 0) yield;
       const k = j * nx + i, x = X0 + (ix + i) * CELL, z = Z0 + (iz + j) * CELL, hit = this.net.query(x, z);
       const land = this.terrain.landHeight(x, z);
       road[k] = hit ? hit.d : 9; low[k] = land + 0.012;
@@ -56,14 +65,24 @@ export class Paving {
       h[k] = y;
     }
     // On curves and slopes a triangle can still cross the kerb between two corners: press those down.
-    for (let round = 0; round < 3; round++) for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    // The streets don't move between rounds, so the points that matter are looked up once: cell, u, v, height.
+    const near: number[] = [];
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      if (!i && j % 24 === 0) yield;
       const k = j * nx + i;
-      if (Math.min(road[k], road[k + 1], road[k + nx], road[k + nx + 1]) > 0) continue;
+      const r0 = road[k], r1 = road[k + 1], r2 = road[k + nx], r3 = road[k + nx + 1];
+      // Every point of a cell is within its diagonal of each corner; cells wholly outside or deep inside have none.
+      if (Math.min(r0, r1, r2, r3) > 0 || Math.max(r0, r1, r2, r3) < -UNDER - 0.2 - CELL * 1.5) continue;
       for (let a = 0; a <= 4; a++) for (let c = 0; c <= 4; c++) {
-        const u = a / 4, v = c / 4, hit = this.net.query(X0 + (ix + i + u) * CELL, Z0 + (iz + j + v) * CELL);
+        const hit = this.net.query(X0 + (ix + i + a / 4) * CELL, Z0 + (iz + j + c / 4) * CELL);
         if (!hit || hit.span || hit.d > 0 || hit.d < -UNDER - 0.2) continue;
+        near.push(k, a / 4, c / 4, hit.y);
+      }
+    }
+    for (let round = 0; round < 3; round++) for (let n = 0; n < near.length; n += 4) {
+      const k = near[n], u = near[n + 1], v = near[n + 2]; {
         const corners: [number, number][] = [[k, 1 - Math.max(u, v)], [u > v ? k + 1 : k + nx, Math.abs(u - v)], [k + nx + 1, Math.min(u, v)]];
-        const over = corners.reduce((y, [q, w]) => y + h[q] * w, 0) - hit.y + 0.012, under = corners.filter(([q]) => road[q] < 0.3), share = under.reduce((n, [, w]) => n + w, 0);
+        const over = corners.reduce((y, [q, w]) => y + h[q] * w, 0) - near[n + 3] + 0.012, under = corners.filter(([q]) => road[q] < 0.3), share = under.reduce((n, [, w]) => n + w, 0);
         if (over > 0 && share > 0.02) for (const [q] of under) {
           h[q] = Math.max(low[q], h[q] - over / share);
           // Too steep to tuck under: the stone stops short of the kerb here instead.
@@ -81,6 +100,7 @@ export class Paving {
     pass(0, nz, 1, [[-1, 0], [0, -1], [-1, -1], [1, -1]]);
     pass(nz - 1, -1, -1, [[1, 0], [0, 1], [1, 1], [-1, 1]]);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!i && j % 24 === 0) yield;
       const k = j * nx + i, x = X0 + (ix + i) * CELL, z = Z0 + (iz + j) * CELL;
       const wobble = (noise(x * 0.31, z * 0.31) - 0.5) * 1.7;
       let v = Math.max(polyDistance(town.poly, x, z), street[k] - town.depth + wobble);
@@ -107,7 +127,7 @@ export class Paving {
   covers(x: number, z: number, by = 0.3) { const s = this.sample(x, z); return !!s && s.f < -by; }
 
   /** Every paved triangle, cut where the paving ends. Corners run clockwise seen from below. */
-  each(draw: (town: TownPlan, a: Tile, b: Tile, c: Tile) => void) {
+  *tiles(): Generator<[town: TownPlan, a: Tile, b: Tile, c: Tile]> {
     for (const p of this.patches) for (let j = 0; j < p.nz - 1; j++) for (let i = 0; i < p.nx - 1; i++) {
       const at = (di: number, dj: number) => { const k = (j + dj) * p.nx + i + di; return { x: X0 + (p.ix + i + di) * CELL, z: Z0 + (p.iz + j + dj) * CELL, y: p.h[k], f: p.f[k] }; };
       const a = at(0, 0), b = at(1, 0), c = at(0, 1), d = at(1, 1);
@@ -119,7 +139,7 @@ export class Paving {
           if (q.f < 0) cut.push(q);
           if ((q.f < 0) !== (n.f < 0)) { const t = q.f / (q.f - n.f); cut.push({ x: q.x + (n.x - q.x) * t, y: q.y + (n.y - q.y) * t, z: q.z + (n.z - q.z) * t }); }
         }
-        for (let k = 1; k < cut.length - 1; k++) draw(p.town, cut[0], cut[k], cut[k + 1]);
+        for (let k = 1; k < cut.length - 1; k++) yield [p.town, cut[0], cut[k], cut[k + 1]];
       }
     }
   }

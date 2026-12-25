@@ -19,20 +19,13 @@ const timeout = { timeout: 30000 };
 const wait = (page, fn, arg) => page.waitForFunction(fn, arg, timeout);
 const open = async (ctx) => {
   const p = await ctx.newPage();
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   await p.locator('.boot-online').click();
   return p;
 };
 const outfit = async (p, name, gender, look) => {
   await p.locator('[name=name]').fill(name);
-  await p
-    .locator('label')
-    .filter({ has: p.locator('[name=gender][value=' + gender + ']') })
-    .click();
-  await p
-    .locator('label')
-    .filter({ has: p.locator('[name=outfit][value=' + look + ']') })
-    .click();
+  await p.locator(`input[name=look][value="${['courier', 'varsity', 'bistro', 'midnight'].indexOf(look) * 2 + (gender === 'female' ? 1 : 0)}"]`).check({ force: true });
 };
 const enter = async (p, code) => {
   if (code) {

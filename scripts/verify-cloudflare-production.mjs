@@ -72,6 +72,21 @@ const insights = await fetch('https://hisanali.com/blog/');
 assert(insights.ok, `Insights hub returned ${insights.status}`);
 const insightsHtml = await insights.text();
 assert(insightsHtml.includes('/desk/insights.js') && insightsHtml.includes('data-in-grid'), 'Insights hub is not on the Open Desk page system');
+// The newest article must open, and be listed on the hub and in the sitemap. The daily post relies on this check.
+const newest = (await readFile('app/insights-catalog.ts', 'utf8')).match(/^  \{"slug": "([^"]+)"/m)?.[1];
+assert(newest, 'No newest article found in app/insights-catalog.ts');
+let newestProblem;
+for (let attempt = 0; attempt < 12; attempt++) {
+  const [page, cover, hub, sitemap] = await Promise.all([`blog/${newest}/`, `blog-cards/${newest}.webp`, 'blog/', 'sitemap.xml'].map((path) => fetch(`https://hisanali.com/${path}`, {cache: 'no-store'})));
+  newestProblem = !page.ok || !(await page.text()).includes(`/blog/${newest}/#article`) ? `page returned ${page.status}`
+    : !cover.ok ? `cover returned ${cover.status}`
+    : !(await hub.text()).includes(`/blog/${newest}/`) ? 'missing from the Insights hub'
+    : !(await sitemap.text()).includes(`/blog/${newest}/`) ? 'missing from the sitemap' : null;
+  if (!newestProblem) break;
+  await new Promise(resolve => setTimeout(resolve, 5000));
+}
+assert(!newestProblem, `Newest article ${newest}: ${newestProblem}`);
+console.log(`Newest article is live: https://hisanali.com/blog/${newest}/`);
 const article = await fetch('https://hisanali.com/blog/ads-incrementality-test-oman/');
 assert(article.ok, `Sample article returned ${article.status}`);
 const articleHtml = await article.text();

@@ -8,7 +8,7 @@ import { randomLook, staffLook, type CharacterRenderer, type Look } from '../gfx
 import { flatbedMesh } from '../gfx/models';
 import { nightLens } from '../gfx/night';
 import type { Player } from '../world/actors';
-import type { Merge } from './access';
+import { HALF, type Merge } from './access';
 import { festoon } from './details';
 import * as F from './furniture';
 import type { Network } from './network';
@@ -113,6 +113,7 @@ type Slot = 'lorry' | 'pad' | `${0 | 1 | 2}${0 | 1}`;
 const ABOARD = [0, 1, 2].flatMap(r => [0, 1].map(k => `${r}${k}` as Slot)), HATCH = SHIP.deck + 0.47, HIGH = 9.95, LIFT = 1.9, RUN = 2.5;
 interface Lorry { mesh: THREE.Mesh; way: 'coming' | 'in' | 'load' | 'out' | 'merge' | 'pull'; brings: boolean; done: boolean; s: number; v: number; at: number; line: THREE.CatmullRomCurve3; long: number; x: number; z: number; rot: number; stuck: number }
 
+const LORRIES = [0x3f7a78, 0xb95a40, 0xd19a45];
 export class Port {
   readonly group = new THREE.Group();
   readonly slots = new Map<Slot, THREE.Mesh>();
@@ -125,6 +126,7 @@ export class Port {
   private pad: Solid = solid(CRANE.x, PAD_Z, BOX.l / 2, BOX.w / 2, 0, true);
   constructor(private player: Player, private net: Network, private traffic: Traffic, private merge: Merge, private ground: (x: number, z: number) => number, private solids: Solids,
     private yard: { mind(m: THREE.Mesh): void; blocked(m: THREE.Mesh, x: number, z: number, rot: number): boolean }) {
+    for (const color of LORRIES) flatbedMesh(color);
     this.group.name = 'port';
     const part = (parent: THREE.Object3D, f: (b: Builder, lit: Builder) => void) => { const b = new Builder(), lit = new Builder(); f(b, lit); const m = b.mesh(MAT.solid, true); parent.add(m); if (!lit.empty) { const g = new THREE.Mesh(lit.geometry(), nightLens); g.renderOrder = 2; parent.add(g); } return m; };
     part(this.vessel, (b, lit) => { K.ship(b, lit, SEA_LEVEL); [225.1, 230.5, 235.9].forEach((x, i) => { b.push(x - SHIP.x, 0, 0); K.cargo(b, i, HATCH - SEA_LEVEL); b.pop(); }); });
@@ -140,7 +142,7 @@ export class Port {
   private box(i: number) { const c = K.PAINT[i % 7]; let g = SHELLS.get(c); if (!g) { const b = new Builder(); K.container(b, c); SHELLS.set(c, g = b.geometry()); } const m = new THREE.Mesh(g, MAT.solid); m.castShadow = m.receiveShadow = true; return m; }
   private put(s: Slot, m: THREE.Mesh) {
     this.slots.set(s, m); m.rotation.set(0, 0, 0);
-    if (s === 'lorry') { this.lorry!.mesh.add(m); m.rotation.y = Math.PI / 2; m.position.set(0, K.BED, -0.92); }
+    if (s === 'lorry') { m.userData.cargo = true; this.lorry!.mesh.add(m); m.rotation.y = Math.PI / 2; m.position.set(0, K.BED, -0.92); }
     else if (s === 'pad') { this.group.add(m); m.position.set(CRANE.x, WHARF.y + 0.01, PAD_Z); this.solids.add(this.pad); }
     else { this.vessel.add(m); m.position.set(CRANE.x - SHIP.x, this.floor(s) - SEA_LEVEL, ROWS_Z[+s[0]] - SHIP.z); }
   }
@@ -184,8 +186,8 @@ export class Port {
 
   /** Ask for a lorry. It sets out where nobody is looking and drives here by the ordinary roads. */
   private send() {
-    const e = this.net.edge('cargo')!, brings = ABOARD.filter(s => this.slots.has(s)).length < 3 || (this.turn && !!this.room()), mesh = flatbedMesh([0x3f7a78, 0xb95a40, 0xd19a45][this.loads % 3]);
-    mesh.userData.vehicle = { kind: 'truck' };
+    const e = this.net.edge('cargo')!, brings = ABOARD.filter(s => this.slots.has(s)).length < 3 || (this.turn && !!this.room()), mesh = flatbedMesh(LORRIES[this.loads % 3]);
+    mesh.userData.vehicle = { kind: 'truck', flat: true, color: LORRIES[this.loads % 3] };
     const l = this.lorry = { mesh, way: 'coming', brings, done: false, s: 0, v: 0, at: 0, x: 0, z: 0, rot: 0, stuck: 0 } as unknown as Lorry;
     if (brings) this.put('lorry', this.box(this.loads * 2 + 1));
     const ok = this.traffic.send({ key: 'port', edge: e, dir: -1, mesh, kind: 'truck', gate: () => GATE_IN, ready: () => true, arrive: car => {
@@ -194,6 +196,11 @@ export class Port {
       l.way = 'in'; l.v = car.v; l.x = car.x; l.z = car.z; l.rot = car.rot; this.group.add(mesh); this.yard.mind(mesh);
     } }, this.traffic.hidden);
     if (!ok) { this.slots.delete('lorry'); this.lorry = undefined; this.rest = 4; } else this.turn = !this.turn;
+  }
+  /** The lorry in the yard, unless the crane is over it, and how to hand it to the player. */
+  borrowable() {
+    const l = this.lorry; if (!l || l.way === 'coming' || this.job) return undefined;
+    return { mesh: l.mesh, x: l.x, z: l.z, rot: l.rot, color: l.mesh.userData.vehicle.color as number, take: () => { this.merge.release(l.mesh); l.mesh.removeFromParent(); this.slots.delete('lorry'); this.lorry = undefined; this.rest = 25; } };
   }
   private drive(dt: number) {
     const l = this.lorry;
@@ -214,7 +221,7 @@ export class Port {
       if (l.s > l.long - 0.1) {
         this.merge.release(l.mesh); this.traffic.join(l.mesh, 'truck', e, -1, GATE_OUT, l.x, l.z, l.rot, l.v); this.slots.delete('lorry'); this.lorry = undefined; this.rest = 16 + Math.random() * 16; return;
       }
-      this.roll(l, dt, 3.2, l.line.getPointAt(Math.min(1, (l.s + Math.max(0.01, l.v * dt)) / l.long)), l.line.getTangentAt(Math.min(1, (l.s + l.v * dt) / l.long)));
+      this.roll(l, dt, Math.min(3.2, this.traffic.pace(l.x, l.z, l.rot, HALF.truck[0])), l.line.getPointAt(Math.min(1, (l.s + Math.max(0.01, l.v * dt)) / l.long)), l.line.getTangentAt(Math.min(1, (l.s + l.v * dt) / l.long)));
     }
   }
   private roll(l: Lorry, dt: number, want: number, q: THREE.Vector3, dir: THREE.Vector3) {

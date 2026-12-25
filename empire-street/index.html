@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <title>Empire Street | 3D Business Tycoon Game</title>
-    <meta name="description" content="Start with a burger grill, serve customers and grow your businesses in Empire Street, a free 3D tycoon game you can play solo or with friends.">
+    <title>Empire Street | A 3D City to Run or Explore With Friends</title>
+    <meta name="description" content="Run your own shops, or just explore a cosy 3D city with other people. Empire Street is free to play in the browser, alone or with friends.">
     <link rel="canonical" href="https://hisanali.com/empire-street/">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Empire Street | 3D Business Tycoon Game">
-    <meta property="og:description" content="Start with a burger grill, serve customers and grow your businesses in Empire Street, a free 3D tycoon game you can play solo or with friends.">
+    <meta property="og:title" content="Empire Street | A 3D City to Run or Explore With Friends">
+    <meta property="og:description" content="Run your own shops, or just explore a cosy 3D city with other people. Empire Street is free to play in the browser, alone or with friends.">
     <meta property="og:url" content="https://hisanali.com/empire-street/">
     <meta property="og:image" content="https://hisanali.com/games/thumbs/empire-street.webp">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="theme-color" content="#ef5b45" />
+    <meta name="theme-color" content="#151b3d" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -26,15 +26,12 @@
     <div id="float-layer"></div>
     <div id="ui"></div>
     <div id="fade"></div>
-    <div id="boot">
-      <div>
-        <h1 class="boot-logo">Empire <span>Street</span></h1>
-        <p class="boot-tag">Build a business empire, one burger at a time.</p>
-        <button class="boot-play" disabled>Loading…</button>
-        <a class="boot-online" href="?online">Play online</a>
-        <a class="boot-online boot-valley" href="?world=valley">Explore the new city <small>Early preview · separate save</small></a>
-        <p class="boot-hint">Drag anywhere to move · WASD or arrows · Hold Shift to run</p>
-        <p class="boot-version"></p>
+    <div id="boot" class="title going">
+      <div class="t-scene"></div>
+      <div class="t-col">
+        <h1 class="boot-logo"><img src="./title/logo.svg" alt=""><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Empire Street</span></h1>
+        <button class="boot-play" disabled>Opening…</button>
+        <p class="boot-hint"></p>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

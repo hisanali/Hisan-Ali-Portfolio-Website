@@ -61,7 +61,7 @@ const season = () => page.evaluate(() => {
   };
 });
 
-await page.goto(url);
+await page.goto(new URL('?world=street', url).href);
 await page.waitForFunction(() => window.__es);
 await page.evaluate(() => localStorage.clear());
 await page.reload();

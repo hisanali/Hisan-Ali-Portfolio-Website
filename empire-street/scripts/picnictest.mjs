@@ -32,7 +32,7 @@ async function open(ctx, name, code) {
   p.on('console', (m) => {
     if (m.type() === 'error' && /shader|GL_INVALID/i.test(m.text())) errors.push(m.text());
   });
-  await p.goto(url);
+  await p.goto(new URL('?world=street', url).href);
   if (!name) await p.locator('.boot-play').click();
   else {
     await p.locator('.boot-online').click();
@@ -41,14 +41,8 @@ async function open(ctx, name, code) {
       await p.locator('[name=code]').fill(code);
     }
     await p.locator('[name=name]').fill(name);
-    for (const [field, value] of [
-      ['gender', name === 'Maya' ? 'female' : 'male'],
-      ['outfit', name === 'Maya' ? 'varsity' : 'courier'],
-    ])
-      await p
-        .locator('label')
-        .filter({ has: p.locator('[name=' + field + '][value=' + value + ']') })
-        .click();
+    const look = (name === 'Maya' ? 2 : 0) + (name === 'Maya' ? 1 : 0);
+    await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
     await p.locator('.room-go').click();
   }
   await wait(p, () => window.__es?.running && window.__es.picnic.available);

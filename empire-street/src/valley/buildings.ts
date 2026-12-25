@@ -127,6 +127,8 @@ export function doorway(h: House) {
   return { bay, x: h.ground === 'home' || h.ground === 'plain' ? -h.w / 2 + 0.3 + (bay + 0.5) * (h.w - 0.6) / bays : -h.w / 2 + 1.15 + (bay % 2 ? h.w - 2.3 : 0) };
 }
 
+/** Where the smoke leaves each house that has a chimney. */
+export const flues = new Map<House, THREE.Vector3>();
 export function house(b: Builder, night: Builder, h: House) {
   if (h.style === 'alp') return chalet(b, night, h);
   let n = h.seed * 9301 + 49297;
@@ -312,6 +314,7 @@ export function house(b: Builder, night: Builder, h: House) {
   }
   if (h.roof !== 'flat' && h.roof !== 'saw' && h.roof !== 'terrace' && rand() < 0.8) {
     const x = (rand() < 0.5 ? -1 : 1) * h.w * 0.27, y = top + 0.2, tall = (h.roof === 'gable' ? h.d * 0.36 : h.roof === 'hip' || h.roof === 'mansard' ? 2 : h.w * 0.44) + 0.7;
+    flues.set(h, new THREE.Vector3(x, y + tall + 0.5, -h.d * 0.16));
     b.box(0.66, tall, 0.66, 0x9d6a53, x, y, -h.d * 0.16, { r: 0.04 });
     b.box(0.82, 0.14, 0.82, 0xc7ad8b, x, y + tall, -h.d * 0.16, { r: 0.03 });
     for (const s of [-1, 1]) b.cyl(0.11, 0.13, 0.36, 0xb4623f, x + s * 0.17, y + tall + 0.13, -h.d * 0.16, { seg: 7 });

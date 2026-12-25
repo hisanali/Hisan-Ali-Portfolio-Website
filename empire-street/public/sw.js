@@ -1,7 +1,8 @@
 // Offline support: the app shell is fetched network-first (so updates arrive immediately)
 // and hashed build assets are served cache-first.
 const CACHE = 'empire-street-v1';
-const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './title/logo.svg', './title/evening.webp', './title/evening-tall.webp',
+  './ride/street.webp', './ride/hills.webp', './ride/bus.webp', './ride/hedge.webp'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -15,6 +16,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A game file that fails on the way is asked for again before the page hears of it.
+const again = (req, waits = [300, 1200]) => fetch(req).catch((err) => {
+  if (!waits.length) throw err;
+  return new Promise((done) => setTimeout(done, waits[0])).then(() => again(req, waits.slice(1)));
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -26,7 +33,7 @@ self.addEventListener('fetch', (event) => {
     return res;
   };
   if (url.pathname.includes('/assets/')) {
-    event.respondWith(caches.match(req).then((hit) => hit ?? fetch(req).then(store)));
+    event.respondWith(caches.match(req).then((hit) => hit ?? again(req).then(store)));
   } else {
     event.respondWith(fetch(req).then(store).catch(() => caches.match(req).then((hit) => hit ?? caches.match('./'))));
   }

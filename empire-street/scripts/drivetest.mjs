@@ -1,0 +1,148 @@
+// Driving in the new city: every kind of vehicle can be taken, its door is opened, got through and shut,
+// a knock never holds a car, people skip aside, and friends see what somebody drives. Needs the game
+// (npm run dev), and for `friends` the room server (npm run dev:rooms). `node scripts/drivetest.mjs doors`: one part.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright-core')); }
+const BASE = process.env.BASE_URL ?? process.env.ES_URL ?? 'http://localhost:5183/', only = process.argv.slice(2);
+const launch = () => chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let failed = 0; const errors = [];
+const check = (ok, text) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+const open = async (query, look = { viewport: { width: 640, height: 360 } }, browser = undefined) => {
+  const b = browser ?? await launch(), page = await (await b.newContext(look)).newPage(); page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential'));
+  await page.goto(BASE + '?world=valley&fresh&day' + query, { timeout: 120_000 });
+  await page.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 });
+  await page.evaluate(() => {
+    // The test turns the clock itself, so a slow machine sees just what a fast one does.
+    window.requestAnimationFrame = () => 0; const v = window.__valley, P = v.player;
+    window.step = s => { for (let i = 0; i < Math.round(s * 60); i++) v.advance(1 / 60); };
+    window.beside = (c, u, w) => { const s = Math.sin(c.rot), k = Math.cos(c.rot); P.x = c.x + k * u + s * w; P.z = c.z - s * u + k * w; P.y = v.terrain.ground(P.x, P.z); v.settle(); };
+  });
+  return { page, close: () => b.close() };
+};
+const parts = {
+  async doors() {
+    const { page, close } = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const v = __valley, P = v.player, c = v.car, out = { wide: 0, step: 0, order: [] }; beside(c, -2.2, -0.8); step(0.1); out.label = v.handyLabel; v.useVehicle();
+      let t = 0, last = { x: P.x, z: P.z }, say = s => out.order.at(-1) !== s && out.order.push(s); out.started = !!v.boarding && !c.driving;
+      while (v.boarding && t < 12) { step(1 / 60); t += 1 / 60; const o = Math.abs(c.ajar ?? 0); out.wide = Math.max(out.wide, o); if (!P.carSeat) out.step = Math.max(out.step, Math.hypot(P.x - last.x, P.z - last.z)); last = { x: P.x, z: P.z }; if (P.carSeat) say(o > 0.05 ? 'in, open' : 'in, shut'); }
+      out.time = t; out.seat = P.carSeat; out.driving = c.driving; step(0.3); v.useVehicle(); t = 0; while (v.boarding && t < 12) { step(1 / 60); t += 1 / 60; }
+      out.off = t; out.out = !P.carSeat && !c.driving; out.near = Math.hypot(P.x - c.x, P.z - c.z); return out;
+    });
+    check(r.label === 'Drive' && r.started && r.time > 1.8 && r.time < 6 && r.seat && r.driving, `getting in takes the time it takes: door, step in, sit, shut (${r.time.toFixed(1)} s)`);
+    check(r.wide > 0.8, `the door swings all the way open (${(r.wide * 100).toFixed(0)}%)`);
+    check(r.step < 0.12, `nobody appears in the seat: the longest single move is ${r.step.toFixed(3)} m`);
+    check(r.out && r.off > 1.2 && r.off < 6 && r.near < 2.6, `getting out is done the same way (${r.off.toFixed(1)} s, ${r.near.toFixed(1)} m from the car)`);
+    await close();
+  },
+  /** One of everything on wheels, from wherever it is found. */
+  async every() {
+    const { page, close } = await open('');
+    const r = await page.evaluate(() => {
+      const v = __valley, P = v.player, T = v.traffic, list = {}; step(3);
+      const take = (name, pick) => {
+        let c, label, tries = 0;
+        do { step(tries ? 8 : 0); c = pick(); if (!c) continue; const hw = c.box?.hw ?? 0.95; label = undefined;
+          // In a row of bays another one may be nearer from the side: then from in front.
+          for (const [u, w] of [[-(hw + 1.1), 1], [-(hw + 0.6), 0.6], [0, (c.box?.hd ?? 2) + 0.9]]) { beside(c, u, w); step(0.05); if (v.ride && Math.hypot(v.ride.x - c.x, v.ride.z - c.z) < 1) { label = v.handyLabel; break; } } if (!label) continue;
+          const before = v.borrowed.length, was = v.borrowed.at(-1); v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
+          const w = v.atWheel; if (!w?.driving || (w === was && v.borrowed.length === before)) continue;
+          const x = w.x, z = w.z, old = v.input.update; v.input.update = () => {}; let far = 0; for (const y of [1, -1]) { v.input.x = 0; v.input.y = y; step(2); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } v.input.y = 0; v.input.braking = true; step(1.5); v.input.braking = false; v.input.update = old;
+          v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60);
+          list[name] = { label, kind: w.kind, far: +far.toFixed(1), out: !P.carSeat }; return;
+        } while (++tries < 14); list[name] = { missing: true, label };
+      };
+      for (const k of ['engine', 'ambulance', 'patrol']) take('station ' + k, () => v.rescue.units.map(u => u.car).find(c => v.borrow.kindOf(c) === k && T.parked.includes(c)));
+      take('driveway', () => { const g = v.borrow.w.gardens.find(g => g.car && g.parked !== undefined); return g && { x: g.car.x, z: g.car.z, rot: g.facing }; });
+      const road = kind => () => T.cars.filter(c => c.kind === kind && !c.turn && !c.errand && (kind === 'bus' || kind === 'taxi' || !c.role)).sort((a, b) => a.v - b.v)[0];
+      for (const k of ['car', 'taxi', 'pickup', 'van', 'truck', 'bus']) take(k, road(k));
+      take('parked', () => T.parked.find(c => c.off && !c.role));
+      return list;
+    });
+    for (const [name, q] of Object.entries(r)) check(!q.missing && q.far > 2 && q.out, `${name}: ${q.missing ? 'none could be taken' + (q.label ? ` (${q.label})` : '') : `"${q.label}", drove ${q.far} m, got out`}`);
+    const shop = await open('&own=burger,pizza'), call = await shop.page.evaluate(() => {
+      // Customers' own cars, and the scooters of a delivery kitchen, while they wait outside.
+      const v = __valley, P = v.player, got = {};
+      for (let i = 0; i < 90 && Object.keys(got).length < 2; i++) {
+        const site = v.shops.sites.filter(s => s.save?.owned ?? true)[i % 3]; if (!site) continue; if (i < 3 || i % 3 === 0) { P.x = site.lot.x; P.z = site.lot.z; v.settle(); } step(2);
+        for (const s of v.shops.sites) for (const c of s.callers) {
+          const b = v.shops.box(c.mesh), kind = c.mesh.userData.vehicle?.kind; if (!kind || got[kind] || c.v > 0.2) continue; const rot = Math.atan2(b.s, b.c); beside({ x: b.x, z: b.z, rot }, -(b.hw + 0.9), 0.4); P.rot = rot + Math.PI / 2; step(0.05); if (!v.ride) continue;
+          const label = v.handyLabel; v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60); if (!v.atWheel) continue; const w = v.atWheel; v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60); got[kind] = { label, kind: w.kind, out: !P.carSeat };
+        }
+      } return got;
+    }); await shop.close();
+    check(Object.keys(call).length > 0 && Object.values(call).every(q => q.out), `customers' vehicles outside the shops too (${JSON.stringify(call)})`);
+    const bike = await page.evaluate(() => {
+      const v = __valley, P = v.player, all = v.scenery.bikes.all, n = all.length, q = all.find(b => !v.borrow.at({ ...P, x: b.x, z: b.z })) ?? all[0]; P.x = q.x; P.z = q.z + 1; P.y = q.y; v.settle(); step(0.1);
+      const seen = !!v.rack; v.useVehicle(); step(0.3); const on = P.bikeSelected, left = all.length; P.x += 6; v.settle(); step(0.2); v.toggleBike(); step(0.3); return { seen, on, taken: n - left, back: v.scenery.bikes.all.length === n, off: !P.bikeSelected };
+    });
+    check(bike.seen && bike.on && bike.taken === 1 && bike.off && bike.back, `a parked bicycle can be ridden off, and stands where it is left (${JSON.stringify(bike)})`);
+    await close();
+  },
+  /** Driven blind from all over the city, then backed out of whatever was hit. */
+  async knocks() {
+    const { page, close } = await open('&quiet&quickdoors');
+    const r = await page.evaluate(() => {
+      const v = __valley, c = v.car, out = { n: 0, hits: 0, stuck: 0, through: 0, wet: 0 }, pull = (x, y) => ({ x, y, reversing: false, braking: false, keyboardTravel: true });
+      const obs = () => v.obstacles(c), run = (t, x, y) => { let top = 0; for (let k = 0; k < t * 60; k++) { c.drive(1 / 60, pull(x, y), 0, true, false, obs()); top = Math.max(top, Math.abs(c.speed)); } return top; };
+      c.hit = () => out.hits++; c.pace = 1; out.top = run(3, 0, 1); let seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+      for (let k = 0; k < 420; k++) {
+        const a = rnd() * 6.28, d = rnd() * 260, X = Math.sin(a) * d, Z = Math.cos(a) * d; if (v.terrain.depth(X, Z) > 0.1) continue; c.put(X, Z, rnd() * 6.28);
+        if (c.pressed(X, Z, c.rot, obs()) > 0 || [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]].some(([u, w]) => c.bad(X + Math.sin(c.rot) * w * 1.86 + Math.cos(c.rot) * u * 0.92, Z + Math.cos(c.rot) * w * 1.86 - Math.sin(c.rot) * u * 0.92) > 0)) continue;
+        out.n++; run(4, rnd() < 0.5 ? 0 : rnd() < 0.5 ? -1 : 1, 1); if (c.pressed(c.x, c.z, c.rot, obs()) > 0.12) out.through++; if (c.bad(c.x, c.z) > 0.05) out.wet++;
+        let best = 0; for (const [x, y] of [[0, -1], [1, -1], [-1, -1], [0, 1], [1, 1], [-1, 1]]) { const q = [c.x, c.z]; run(1.5, x, y); best = Math.max(best, Math.hypot(c.x - q[0], c.z - q[1])); if (best > 3) break; }
+        if (best < 0.4) out.stuck++;
+      }
+      return out;
+    });
+    check(r.top > 17, `flat out the car does ${(r.top * 3.6).toFixed(0)} km/h`);
+    check(r.n > 150 && r.hits > 100 && !r.stuck, `after ${r.hits} knocks in ${r.n} blind drives it always comes away again (${r.stuck} held)`);
+    check(!r.through && !r.wet, `never through a wall (${r.through}) or into the water (${r.wet})`);
+    const p = await page.evaluate(() => {
+      const v = __valley, P = v.player, c = v.car, L = v.life, o = { n: 0, hit: 0, hops: 0 }, seen = new Set(); step(2); c.driving = true; c.seat(P); v.input.update = () => {};
+      for (let k = 0; k < 30; k++) {
+        const t = L.near.find(r => r.at?.kind !== 'seat' && !seen.has(r)); if (!t) { const e = { x: 0, z: 0 }; L.where(L.people[k * 37 % L.people.length], e); c.put(e.x + 15, e.z, 0); c.seat(P); v.input.y = 0; step(1.5); continue; }
+        seen.add(t); const a = k * 1.3; c.put(t.x - Math.sin(a) * 9, t.z - Math.cos(a) * 9, a); c.speed = 9; c.seat(P); v.input.x = 0; v.input.y = 1; let h = 0, j = 0;
+        for (let i = 0; i < 75; i++) { step(1 / 60); if (t.hop > 0) j = 1; const dx = t.x - c.x, dz = t.z - c.z, s = Math.sin(c.rot), q = Math.cos(c.rot); if (Math.abs(dx * q - dz * s) < c.box.hw - 0.05 && Math.abs(dx * s + dz * q) < c.box.hd - 0.05) h = 1; }
+        if (h) (o.who ??= []).push([+t.x.toFixed(1), +t.z.toFixed(1), t.at?.kind, +a.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1), +c.speed.toFixed(1), j]); o.n++; o.hit += h; o.hops += j;
+      } return o;
+    });
+    // One in thirty may be shut in between the car and two walls, with nowhere to skip to.
+    check(p.n > 9 && p.hops > p.n / 2 && p.hit <= 1, `people skip out of the way: ${p.hops} of ${p.n} had to, ${p.hit} were touched ${JSON.stringify(p.who ?? '')}`);
+    await close();
+  },
+  async buttons() {
+    for (const [name, w, h] of [['phone on its side', 844, 390], ['small phone on its side', 667, 375], ['phone upright', 390, 844], ['small phone', 360, 640], ['desktop', 1280, 720]]) {
+      const { page, close } = await open('&quickdoors', { viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000 });
+      const bad = await page.evaluate(() => {
+        const v = __valley, P = v.player, e = v.net.edge('market-d'), f = v.net.frame(e, 12, e.spec.lane), c = v.car; c.put(f.x, f.z, Math.atan2(f.tx, f.tz)); c.driving = true; c.seat(P); step(1); for (let i = 0; i < 6; i++) v.draw(1 / 30, 33);
+        document.querySelector('.goal-text')?.append(' down the long street'); const list = ['.vl-place', '.vl-mini', '.goal', '.vl-corner', '.vl-stick', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed'].flatMap(q => [...document.querySelectorAll(q)].map(e => [q, e.getBoundingClientRect()])).filter(([, r]) => r.width), bad = [];
+        list.forEach(([q, a], i) => { if (a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) bad.push(q + ' leaves the screen'); list.slice(i + 1).forEach(([r, b]) => { const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 1 && y > 1) bad.push(`${q} on ${r} ${x.toFixed()}x${y.toFixed()}`); }); });
+        if (document.querySelector('.reverse-drive')) bad.push('a reverse button'); if (document.querySelector('.vl-speed button')) bad.push('speed buttons');
+        // The top speed is chosen in the settings, and the car keeps to it.
+        const save = () => v.shops.save.settings.vehicleSpeed, was = save(); v.shops.setTravelSpeed('vehicleSpeed', 60); v.advance(1 / 30); const slow = v.car.pace; v.shops.setTravelSpeed('vehicleSpeed', 100); v.advance(1 / 30); if (!(slow < v.car.pace)) bad.push(`speed setting ${slow} ${v.car.pace}`); v.shops.setTravelSpeed('vehicleSpeed', was); return bad;
+      });
+      check(!bad.length, `${name}: brake, horn, speed and Get out each have their own place${bad.length ? ': ' + bad.join(', ') : ''}`); await close();
+    }
+  },
+  async friends() {
+    const bs = await Promise.all([launch(), launch()]);
+    const enter = async (b, name, query) => {
+      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
+      await page.locator('.room-go').waitFor({ timeout: 60_000 }); await page.locator('[name=name]').fill(name); await page.locator('.room-go').click(); await page.waitForFunction(() => window.__valley?.room?.connected && window.__valley.frames.count > 1, undefined, { timeout: 60_000 });
+      await page.evaluate(() => { __valley.stage.render = () => {}; }); return page;
+    };
+    const a = await enter(bs[0], 'Ada', '?world=valley&online'), b = await enter(bs[1], 'Ben', '?room=' + await a.evaluate(() => __valley.room.code));
+    const got = await a.evaluate(async () => { const v = __valley, P = v.player, c = v.rescue.units.map(u => u.car).find(c => v.borrow.kindOf(c) === 'ambulance'), s = Math.sin(c.rot), k = Math.cos(c.rot); P.x = c.x + s * 3; P.z = c.z + k * 3; v.settle(); await new Promise(r => setTimeout(r, 600)); v.useVehicle(); return 'ambulance'; });
+    const wheel = await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).then(() => true, () => false);
+    await b.evaluate(([x, z]) => { const v = __valley; v.player.x = x + 4; v.player.z = z + 4; v.settle(); }, await a.evaluate(() => [__valley.player.x, __valley.player.z]));
+    const seen = await b.waitForFunction(kind => { const c = window.__valley.room.cars.find(c => c.driving); return c && c.kind === kind && c.mesh.parent; }, got, { timeout: 15_000 }).then(() => true, () => false);
+    check(wheel && seen, `a friend sees which vehicle somebody drives (${got})`);
+    const ride = await b.evaluate(async () => { const v = __valley, c = v.room.cars.find(c => c.driving); if (!c) return; v.player.x = c.x + Math.cos(c.rot) * 1.9; v.player.z = c.z - Math.sin(c.rot) * 1.9; v.settle(); await new Promise(r => setTimeout(r, 900)); const offered = !!v.room.offer(); if (offered) v.room.board(); await new Promise(r => setTimeout(r, 1200)); return offered && v.player.carSeat; });
+    check(ride === 'guest', `and can get in beside them (${ride})`); await Promise.all(bs.map(b => b.close()));
+  },
+};
+for (const [name, run] of Object.entries(parts)) if (!only.length || only.includes(name)) { console.log(name); try { await run(); } catch (e) { check(false, `${name}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); } }
+check(!errors.length, `no errors on the page ${errors.slice(0, 3).join(' | ')}`); console.log(failed ? `${failed} FAILED` : 'All fine'); process.exit(failed ? 1 : 0);
