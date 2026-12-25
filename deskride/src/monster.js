@@ -31,7 +31,7 @@ export const spec = {
 };
 
 // ---------------------------------------------------------------- what it looks like
-const paint = `float sd=abs(q.z);float up=vG.y;vec3 hot=vec3(.95,.62,.03),red=vec3(.8,.05,.01);// flames: long tongues licking back from the nose, over the wings and the bonnet alike
+const paint = `float sd=abs(q.z);float up=vN.y;vec3 hot=vec3(.95,.62,.03),red=vec3(.8,.05,.01);// flames: long tongues licking back from the nose, over the wings and the bonnet alike
 float x=q.x,v=q.y+max(0.,2.8-sd)*step(6.,q.y);v+=.13*sin(x*1.25+.6)+.05*sin(x*3.1);float k=v/.78,tn=abs(fract(k)*2.-1.),n=floor(k),L=5.2+2.6*sin(n*2.4+1.),e=pow(1.-tn,1.7);float f=(x-(5.6-L*e))/(1.+L*1.7*pow(1.-tn,.7)*2.56);f*=step(q.y,9.4);
 float fr=smoothstep(-1.5,6.5,x);float aa=max(length(fwidth(q))*.6,.004);col=mix(col,red,smoothstep(-.05-aa,-.05,f));col=mix(col,mix(vec3(.95,.22,.01),hot,fr),smoothstep(0.,aa,f));`;
 const lines = `float side=step(1.6,sd)*(1.-smoothstep(.5,.8,abs(up)));float g=0.;if(q.x<-8.4)g=max(g,ln(bx(vec2(sd,q.y),vec2(-2.16,7.42),vec2(2.16,8.72),.12),.024)*step(up,.4));if(q.z>0.)g=max(g,ln(length(q.xy-vec2(-3.05,8.45))-.24,.02)*side);g=max(g,ln(q.x-1.95+.1*max(0.,8.-q.y),.024)*side);g=max(g,ln(q.x+1.75,.024)*side);g=max(g,ln(q.y-6.62,.022)*side*step(-1.75,q.x)*step(q.x,1.95));g=max(g,ln(q.x+2.55,.026)*side);

@@ -142,7 +142,7 @@ transformed=vec3(gp.x,${F.toFixed(1)}+ty,gp.y)+vec3(position.x,0.,position.z)*(.
       const kx = x + S.x / S.y * 70.8, kz = z + S.z / S.y * 70.8, tz = (z + 58.6) / -S.z, wx = x + S.x * tz, wy = F + S.y * tz; let s = 1; if (!(kx > -66 && kx < 94 && kz > -56 && kz < 50) && wy > 15 && wy < 260 && wx > -155 && wx < 228) for (let r = 0.6; r < 190;) { const X = x + S.x * r, Y = F + S.y * r, Z = z + S.z * r, q = distTo(near(X, Z), X, Y, Z); if (Y > 125 || Z < -57) break; s = min(s, 0.5 + q * 0.5 / (0.25 + r * 0.012)); if (s <= 0) break; r += max(0.7, min(q, 12)); } d[(j * w + i) * 2 + 1] = max(0, s) * 255;
       if (performance.now() - t > 6) { await pause(); if (mine !== round) return; t = performance.now(); }
     }
-    const x = new DataTexture(d, w, h, RGFormat); x.minFilter = x.magFilter = LinearFilter; x.unpackAlignment = 1; x.needsUpdate = true; U.uFloor.value = x;
+    lib.fade(U.uFloor, d, w, h, RGFormat);
   };
   const tufts = root.userData.tufts, eye = { x: 0, z: 0 };
   const tick = p => { const on = p[1] < F + 14 && p[0] > RUG.x0 - 30 && p[0] < RUG.x1 + 30 && p[2] > RUG.z0 - 30; tufts.visible = on; uC.value[0] = p[0]; uC.value[2] = p[2]; };

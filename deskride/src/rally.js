@@ -31,7 +31,7 @@ export const spec = {
 };
 
 // ---------------------------------------------------------------- what it looks like
-const paint = `float up=vG.y,sd=abs(q.z);float bon=max(step(2.,q.x)*step(sd,2.86)*step(.35,up)*step(q.x,8.3),step(5.7,q.y));vec3 red=vec3(.62,.012,.018),navy=vec3(.008,.016,.075);
+const paint = `float up=vN.y,sd=abs(q.z);float bon=max(step(2.,q.x)*step(sd,2.86)*step(.35,up)*step(q.x,8.3),step(5.7,q.y));vec3 red=vec3(.62,.012,.018),navy=vec3(.008,.016,.075);
 float sw=q.y-(2.05+.018*(q.x+8.)*(q.x+8.)*.62);float sv=step(q.y,4.9)*(1.-bon);col=mix(col,navy,ed(-sw)*sv);col=mix(col,red,ed(abs(sw-.34)-.2)*sv);
 col=mix(col,navy,ed(abs(sd-.72)-.3)*bon);col=mix(col,red,ed(abs(sd-1.18)-.09)*bon);`;
 const lines = `float side=step(1.6,sd)*(1.-smoothstep(.55,.8,abs(up)));float g=0.;

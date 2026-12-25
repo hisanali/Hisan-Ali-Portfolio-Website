@@ -94,3 +94,5 @@ The game never waits for any of this: you start in control on the desk, and the 
 - `node deskride/tests/load.cjs deskride|lantern desktop|phone 10`: cold download and time to play.
 
 `?dev` on the address exposes `window.DR` for the scripts above.
+
+Surfaces made together share shaders: `surface()` in `gfx.js` gathers up to ten of the same sort into one, so 16 shaders are built before the crawler can be driven, where it used to be 27. On an RC, paint must go by `vN` (the way a panel faces on the car), never `vG` (the way it faces in the room), or panels change colour as it turns. The picture's sharpness gives way only on a device that is truly slow, and comes back; `node deskride/tests/sharp.mjs` checks both.

@@ -112,7 +112,7 @@ float pd=length((w.xz-vec2(${PUDDLE.x.toFixed(1)},${PUDDLE.z.toFixed(1)}))/${PUD
       let s = 1; for (let r = 1; r < 140;) { const X = x + S.x * r, Y = y0 + S.y * r, Z = z + S.z * r, q = min(distTo(l, X, Y, Z), 8); if (Z < z0 || X < x0) { const e = Z < z0 ? X : Z, top = Y - F; if (top < 26.6) s = min(s, 0.1); else if (top > 88 && top < 91.4) s = min(s, 0.35); else if (top < 90 && abs(((e / 9.5) % 1 + 1) % 1 - 0.5) > 0.44) s = min(s, 0.45); break; } s = min(s, 0.5 + q * 0.5 / (0.3 + r * 0.012)); if (s <= 0) break; r += max(0.6, q); }
       d[(j * w + i) * 2] = a * 255; d[(j * w + i) * 2 + 1] = max(0, s) * 255; if (performance.now() - t > 6) { await pause(); t = performance.now(); }
     }
-    const x = new DataTexture(d, w, h, RGFormat); x.minFilter = x.magFilter = LinearFilter; x.unpackAlignment = 1; x.needsUpdate = true; uOut.value = x;
+    lib.fade(uOut, d, w, h, RGFormat);
   };
   await pause(); renderer.setRenderTarget(target); const built = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(root, cam, scene).catch(() => { }) : renderer.compile(root, cam, scene); renderer.setRenderTarget(null); await built;
   desk.root.add(root); room.doorSky.visible = false; let slide = 0;

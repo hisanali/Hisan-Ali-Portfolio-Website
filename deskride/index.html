@@ -38,6 +38,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1a120ccc}b
 #stop{display:block;position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 88px);bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));width:68px;height:68px;border-radius:50%;font-size:14px;font-weight:700;touch-action:none}#stop:active{background:#b3261e}}
 @media(max-width:560px){.top{display:grid;grid-template-columns:repeat(4,48px)}.top button:nth-child(5){grid-column:2}#toast{top:calc(max(12px,env(safe-area-inset-top)) + 116px)}}
 @media(max-width:760px) and (pointer:fine){#keys{flex-wrap:wrap;justify-content:center;gap:4px 14px;width:calc(100vw - 24px)}}
+body>.journey-privacy{top:calc(max(12px,env(safe-area-inset-top)) + 56px);bottom:auto;left:max(12px,env(safe-area-inset-left))}body>.journey-privacy .jp-panel{margin:0}body>.journey-privacy:has(.jp-panel:not([hidden])) .jp-open{display:none}body:has(#trail:not([hidden]))>.journey-privacy:has(.jp-panel[hidden]){display:none}@media(max-width:560px){body>.journey-privacy:has(.jp-panel:not([hidden])){top:calc(max(12px,env(safe-area-inset-top)) + 116px)}}
+@media(max-width:560px){body>#trail{top:calc(max(12px,env(safe-area-inset-top)) + 112px)}body:has(#trail:not([hidden]))>#toast{top:calc(max(12px,env(safe-area-inset-top)) + 182px)}}
 @media(prefers-reduced-motion:reduce){#load i,#b-rec.ask{animation:none}}
 </style>
 </HEAD>
