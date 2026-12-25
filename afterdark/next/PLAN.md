@@ -230,7 +230,21 @@ Owner's direction: more places, shops, billboards and flex inside the map as it 
 - [x] Cost, against the last build on the same machine with software drawing: download 435.8 to 452.2 KB compressed (+16 KB); first control 3.8 s then, 3.9 s now (middle of three); frame time level on the first street, the market, Marina Drive and the towers, 14% higher in the food-truck square, 20% higher at the courtyard kiosk.
 - [x] Hand-over tried at every stall and truck, the four new ones included: all pass. Sofa-to-cafe trip passes, 158 s.
 - [ ] The kiosk swings and slide have no children on them and cannot be used. Hire cars cannot be hired. The plant seller sells nothing.
-- [ ] The big paved courts behind the blocks are still mostly empty away from the new places, and the back walls round them are plain.
+- [x] The big paved courts behind the blocks: see the fourteenth round.
+
+## Courts behind the blocks, fourteenth round (25 December 2026)
+
+Owner approved filling the empty courts inside the map as it stands. No road, junction, plot, district or edge changed; `tests/freeze.test.mjs` confirms it.
+
+- [x] Nineteen laid-out places in the courts (`src/courts.js`), none a copy of another. Marina: residents' car park with shade sails, ball court, washing lines, small garden, bin store. Harbour: cricket strip, vegetable plots, card tables under the trees, joiner's yard, delivery riders' corner. Downtown: staff and visitor car parks, lawns, fountain garden, taxi rank, chillers and kitchen yard, exercise frames, maintenance corner. Port: small boats up for repair.
+- [x] People in them by time of day, and cars parked in the bays.
+- [x] Back walls of blocks of flats that face a court have kitchen balconies: walled or railed, with washing, boxes, tanks and blinds. Which column, and what is on each, differs by block.
+- [x] 141 loose things along the walls and out on the paving (planters, bikes, drums, reels, bins, benches, cones, pallets), clear of doors, cars, trees, people and roads. The benches can be sat on. 350 marks on the paving: worn tracks, covers, drains, spills, weeds.
+- [x] Looked at up close and fixed: lawns that read as green domes, washing cut as plain squares, thin hedges, an open-ended cloth on a covered car, a torn sail through a car, gaps in the screen by the chillers, black paving patches, and a black hole in the stern of the small boats (there since they were built).
+- [x] New check: cars, trees, people and loose things in the courts keep clear of one another, of buildings and of roads.
+- [x] Cost: against the last build on the same machine with software drawing: download 452 to 473 KB compressed (+21 KB, `gzip -9`); first control 3.9 s now, 4.0 s before (middle of three). Frame time, last build then now: Marina Drive 309 and 326 ms, Marina court 272 and 307, garden court 220 and 388 (bare paving before), fountain garden 424 and 526. Soft worn patches were first drawn with far more faces than they needed; cutting them halved the gardens' triangles.
+- [ ] Ball court, cricket and exercise frames: people stand and watch, nobody plays yet. The taxis cannot be hired.
+- [ ] Backs of the glass towers are still one repeated wall. Balconies are only on flats that face an open court.
 
 ## Actual drives (24 December 2026)
 

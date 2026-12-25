@@ -5,11 +5,11 @@ import { SPOTS, FUEL, ROOMS } from './lots.js';
 import { BENCHES, collide, height } from './ground.js';
 import { FURN } from './map.js';
 import { GOODS } from './game.js';
-import { COUNTERS } from './venues.js';
+import { COUNTERS, RESTS } from './venues.js';
 import { clamp, wrap } from './math.js';
 import { HELD, inHand } from './fingers.js';
 
-const PI = Math.PI; export const PLACES = [...SPOTS, ...COUNTERS, ...BENCHES.flatMap(([x, z, out]) => [-.42, .42].map(d => ({ do: 'sit', x: x + d, z, yaw: out ? PI : 0, h: .46, label: 'Sit on the bench', bench: 1 }))), ...FURN.filter(q => q.k === 'bench').flatMap(q => [-.42, .42].map(d => ({ do: 'sit', x: q.x + d * Math.cos(q.a), z: q.z - d * Math.sin(q.a), yaw: q.a + PI, h: .46, label: 'Sit on the bench', bench: 1 })))];
+const PI = Math.PI; export const PLACES = [...SPOTS, ...COUNTERS, ...RESTS, ...BENCHES.flatMap(([x, z, out]) => [-.42, .42].map(d => ({ do: 'sit', x: x + d, z, yaw: out ? PI : 0, h: .46, label: 'Sit on the bench', bench: 1 }))), ...FURN.filter(q => q.k === 'bench').flatMap(q => [-.42, .42].map(d => ({ do: 'sit', x: q.x + d * Math.cos(q.a), z: q.z - d * Math.sin(q.a), yaw: q.a + PI, h: .46, label: 'Sit on the bench', bench: 1 })))];
 const to = (f, a, b) => { const s = Math.sin(f.yaw), c = Math.cos(f.yaw); return [f.x + a * c + b * s, f.z - a * s + b * c]; };
 const open = (x, z) => { const [a, b] = collide(x, z, .22); return Math.hypot(a - x, b - z) < .05; };
 /** nearest thing to use from here, looked at rather than behind */

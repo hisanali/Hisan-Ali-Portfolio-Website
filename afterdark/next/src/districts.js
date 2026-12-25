@@ -52,7 +52,8 @@ function farMat(W) { if (W.m.far) return W.m.far; const paint = lit => canvas(51
 const skin = (b, L, w, d, h, sides, o = 0) => { const c = HUE[L.kind](L), nx = v => Math.max(1, Math.round(v / 3)) / 8, F = Math.max(1, Math.round(h / 3.4)) / 8, s0 = (L.seed % 8) / 8, uv = v => [[s0, s0], [s0 + nx(v), s0], [s0 + nx(v), s0 + F], [s0, s0 + F]], m = WINDOWED.has(L.kind) ? 'far' : 'wall'; if (sides.includes('n')) b.quad(m, [w, 0, -o], [0, 0, -o], [0, h, -o], [w, h, -o], c, uv(w)); if (sides.includes('s')) b.quad(m, [0, 0, d + o], [w, 0, d + o], [w, h, d + o], [0, h, d + o], c, uv(w)); if (sides.includes('e')) b.quad(m, [w + o, 0, d], [w + o, 0, 0], [w + o, h, 0], [w + o, h, d], c, uv(d)); if (sides.includes('w')) b.quad(m, [-o, 0, 0], [-o, 0, d], [-o, h, d], [-o, h, 0], c, uv(d)); };
 
 import { dressed, big } from './adverts.js';
-import { VENUES, BOARDS, ACROSS, LIGHTS, pennantOf } from './venues.js';
+import { ground } from './courts.js';
+import { VENUES, BOARDS, ACROSS, LIGHTS, LOOSE, MARKS, pennantOf } from './venues.js';
 import { hoarding, strung, bunting, pennant, lashed } from './flex.js';
 import { spot, skeleton } from './spots.js';
 import { prints } from './prints.js';
@@ -63,7 +64,7 @@ for (const r of ROADS) if (r.span) for (let a = r.span[0]; a < r.span[1] - .01;)
 for (const n of NODES) if (n.r) cell(n.x, n.z).extra.push(b => junction(b, n)); for (const q of BOATS) cell(q[0], q[1]).extra.push(b => yacht(b, ...q)); for (const q of PARASOLS) cell(q[0], q[1]).extra.push(b => parasol(b, ...q)); for (const q of FURN) (cell(q.x, q.z).furn ||= []).push(q); for (const q of SIGNPOSTS) cell(q[0], q[1]).extra.push(b => gantry(b, ...q));
 for (const g of GROUND) if (g.mat === 'sand' && g.z1 > 20) for (let x = Math.floor(g.x0 / CELL) * CELL + 50; x < g.x1 + 50; x += CELL) for (let z = Math.floor(g.z0 / CELL) * CELL + 50; z < g.z1 + 50; z += CELL) cell(x, z);
 for (let i = 0; i < HILL.length - 1; i += 6) { const p = HILL[Math.min(HILL.length - 1, i + 3)]; cell(p[0], p[1]).extra.push(b => rails(b, i, Math.min(HILL.length - 1, i + 6))); } cell(VIEW.x, VIEW.z).extra.push(b => lookout(b));
-for (const k in VENUES) cell(VENUES[k].x, VENUES[k].z).extra.push(b => spot(b, k)); ACROSS.forEach(([p, q, i], n) => cell(p[0], p[1]).extra.push(b => i < 0 ? bunting(b, [p[0], 5.3, p[1]], [q[0], 5.25, q[1]], n + 40) : strung(b, i, [p[0], 5.35, p[1]], [q[0], 5.3, q[1]], 5.2, { both: 1, seed: n + 3 })));
+for (const q of MARKS) cell(q[0], q[1]).extra.push(b => ground(b, q)); for (const [k, x, z, a, seed] of LOOSE) (cell(x, z).furn ||= []).push({ k, x, z, a, seed }); for (const k in VENUES) cell(VENUES[k].x, VENUES[k].z).extra.push(b => spot(b, k)); ACROSS.forEach(([p, q, i], n) => cell(p[0], p[1]).extra.push(b => i < 0 ? bunting(b, [p[0], 5.3, p[1]], [q[0], 5.25, q[1]], n + 40) : strung(b, i, [p[0], 5.35, p[1]], [q[0], 5.3, q[1]], 5.2, { both: 1, seed: n + 3 })));
 for (const [x, z, t, s] of POSTS) { const i = pennantOf(x, z); if (i >= 0) cell(x, z).extra.push(b => pennant(b, x, z, t, s, i)); }
 
 /** kerbs, paint and dropped crossings for one stretch of road */
