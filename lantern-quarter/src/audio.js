@@ -4,7 +4,7 @@ import { vault } from './layout.js';
 // Every sound but the few in eerie.js is a recording (src/samples.js, credits in README.md), placed where it happens. Nothing plays before a user gesture.
 const R = Math.random, near = (x, z, a, b, r) => Math.max(0, 1 - Math.hypot(x - a, z - b) / r), pick = l => l[R() * l.length | 0];
 const smooth01 = v => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
-const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
+const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas', 'tavern']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
 const STALLS = ['knock', 'slide', 'coin', 'coins', 'page', 'cup', 'knock'], ORGAN = [0, 4, 7, 9, 7, 4, 2, 5, 9, 11, 9, 5, 4, 7, 12, 11, 7, 4, 2, 5, 7, 4, 2, null, 0, 4, 7, 12, 9, 7, 5, 9, 5, 4, 2, null, 0, null, null];
 const DULL = new Set(['gale', 'groan', 'breath', 'moan', 'owl']); // nothing in these above ten thousand
 const ROOST = [-115.75, -139.25]; // up among the bell frame
@@ -96,7 +96,7 @@ export class Sound {
   room(dt, k, open, id) {
     this.k = k; if (!this.bed) return; const t = this.ac.currentTime, shut = k * (1 - open * 0.8); this.wall.frequency.setTargetAtTime(18000 * Math.pow(0.022, shut), t, 0.12); this.street.gain.setTargetAtTime(1 - 0.62 * shut, t, 0.15); this.lane.g.gain.setTargetAtTime(0.22 * (1 - k), t, 0.2); this.box.g.gain.setTargetAtTime(0.32 * k, t, 0.2); this.bed.fire.g.setTargetAtTime(HEARTH.has(id) ? k * 1.5 : 0, t, 0.5);
     if (k < 0.3 || !this.on) return; if (CLOCKS.has(id) && (this.tock = (this.tock ?? 0) - dt) < 0) { this.tock += 1; if (this.tock < 0) this.tock = 1; this.side = !this.side; this.play(this.side ? 'tick' : 'tock', 0.22 * k, { wet: 0.6 }); if (id !== 'post') this.play(this.side ? 'tock' : 'tick', 0.12 * k, { at: 0.37, rate: 1.22 }); }
-    if ((this.hum -= dt) < 0) { this.hum = 3 + R() * 6; this.play(id === 'lamps' || id === 'shiplamps' ? 'cup' : pick(['knock', 'slide', 'page', 'coins']), 0.22 * k, { pos: this.around(1.5, 3), rate: 0.9 + R() * 0.2 }); }
+    if ((this.hum -= dt) < 0) { this.hum = 3 + R() * 6; this.play(id === 'lamps' || id === 'shiplamps' ? 'cup' : pick(id === 'tavern' ? ['cup', 'cup', 'creak', 'coins', 'slide'] : ['knock', 'slide', 'page', 'coins']), 0.22 * k, { pos: this.around(1.5, 3), rate: 0.9 + R() * 0.2 }); }
   }
   latch(at, p = 1) { this.play('handle', 0.75, { at, rate: 0.95 + 0.08 * p }); }
   /** Called over and over while the leaf swings: the hinge speaks now and then, not all the way round. */

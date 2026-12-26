@@ -31,11 +31,11 @@ export class Crowd {
     // someone behind every counter
     for (const s of city.shops.list) for (const t of s.staff) { const q = new THREE.Vector3(t.x, 0, t.z).applyMatrix4(s.frame), p = add({ ...randomLook(r, APRON), coat: 0, apron: s.apron, act: r.chance(0.65) ? 'work' : 'listen' }, q.x, q.z, Math.atan2(s.n.x, s.n.z) + t.yaw); p.pos.y = q.y + 0.02; p.mesh.position.y = p.pos.y; p.fixed = true; p.shop = s; }
     for (const [x, z, y] of [[1.6, -7.2, 0.6], [2.5, -6.5, 3.8], [-22, -3.4, 2.2], [-21.2, -4.2, 5.3], [-3, -34.5, 1.2], [-2.0, -34.2, 4.4]]) { const p = add({ ...randomLook(r), act: 'talk' }, x, z, y); p.fixed = p.solid = true; }
-    for (const [x, z, y] of [[-1.55, -7.98, 0], [2.6, 6.75, Math.PI], [3.35, 6.75, Math.PI]]) add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y).fixed = true;
+    for (const [x, z, y] of [[-1.55, -7.98, 0], [2.6, 6.75, Math.PI], [3.35, 6.75, Math.PI]]) add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'hugo', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y).fixed = true;
     // the garden, the bridge and the weighhouse have their own regulars
     const role = (o, x, z, y, solid = true) => { const p = add({ ...randomLook(r, o.as && [o.as]), ...o }, x, z, y); p.fixed = true; p.solid = solid; return p; };
     role({ as: 'iris', coat: 0, apron: 0x4a5a3a, act: 'work' }, -14.85, 38.3, Math.PI / 2); role({ as: 'karl', coat: 0, act: 'work' }, -19.4, 38.90, Math.PI); role({ act: 'listen' }, -20.6, 36.9, 0.6); role({ act: 'browse' }, -27.42, 16.7, -Math.PI / 2); role({ as: 'otto', coat: 0, apron: 0x5a4a3a, act: 'work' }, 22.0, 44.55, 0); role({ as: 'tess', act: 'listen' }, 23.3, 43.9, -0.5); role({ act: 'talk' }, 27.9, 53.0, -2.2); role({ act: 'listen' }, 27.2, 52.2, 0.8);
-    const seat = (x, z, y) => { const p = add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'nadia', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y); p.fixed = true; };
+    const seat = (x, z, y) => { const p = add({ ...randomLook(r, ['bram', 'otto', 'karl', 'finn', 'hugo', 'emil']), coat: 0, height: 0.97, act: 'sit' }, x, z, y); p.fixed = true; };
     for (const [i, s] of [[0, -0.38], [0, 0.4], [2, 0.1], [3, -0.35]]) { const [x, z, y] = BENCHES[i], Y = i < 2 ? -Math.PI / 2 : y; seat(x + Math.cos(y) * s, z - Math.sin(y) * s, Y); } for (const [i, s] of [[0, 1], [0, -1], [1, 1], [3, -1]]) seat(TABLES[i][0] + s * 0.78, TABLES[i][1], -s * Math.PI / 2);
     const ids = Object.keys(NODES);
     this.walkers = [];

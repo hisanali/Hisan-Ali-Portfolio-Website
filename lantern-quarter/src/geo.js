@@ -1,6 +1,8 @@
 // Merges thousands of small parts into a few chunked meshes per material.
 import * as THREE from '../vendor/three.module.js';
 
+/** Middles of the planks in the wood sheet, in metres: a board up to 16 cm wide laid there shows no seam. */
+export const CLEAN = [0.105, 0.305, 0.505, 0.705, 0.90, 1.105, 1.31, 1.51, 1.71];
 const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -94,10 +96,16 @@ export class Kit {
   cyl(mat, x, y, z, r, h, seg = 8, color = 0xffffff, r2 = r, cap = true) {
     this.lathe(mat, x, y, z, cap ? [[0.001, 0], [r * 0.999, 0], [r, 0], [r2, h], [r2 * 0.999, h], [0.001, h]] : [[r, 0], [r2, h]], seg, color);
   }
+  /** A round of joined boards with a turned edge, its foot at y: grain straight across the top and along the rim, never a seam cut short by the edge. */
+  disc(mat, x, y, z, r, h, color, pick = 0) {
+    const b = 0.007, R = r - b, m = Math.max(1, Math.ceil(2 * R / 0.165)), c = new THREE.Color(color);
+    for (const s of [1, 0]) for (let i = 0; i < m; i++) { const a = -R + 2 * R * i / m, w = 2 * R / m; this.sheet(mat, 6, 1, (u, v) => { const X = a + w * (s ? u : 1 - u), Z = Math.sqrt(Math.max(0, R * R - X * X)); return [x + X, y + (s ? h : 0), z + Z - 2 * Z * v]; }, c.clone().multiplyScalar((s ? 1 : 0.5) * (0.94 + 0.12 * ((i * 0.618 + pick * 0.3) % 1))).getHex(), null, w * 0.94, 2 * R, CLEAN[(pick + i) % CLEAN.length] - w * 0.47, pick * 0.31); }
+    this.sheet(mat, 8, 32, (u, v) => { const t = u * 8, a = -v * Math.PI * 2, k = t <= 3 ? t / 3 * Math.PI / 2 : t >= 5 ? Math.PI / 2 + (t - 5) / 3 * Math.PI / 2 : Math.PI / 2, rr = R + b * Math.sin(k), yy = t <= 3 ? h - b + b * Math.cos(k) : t >= 5 ? b + b * Math.cos(k) : h - b + (2 * b - h) * (t - 3) / 2; return [x + Math.cos(a) * rr, y + yy, z + Math.sin(a) * rr]; }, c.clone().multiplyScalar(0.86).getHex(), null, h + 0.012, 1, CLEAN[pick % CLEAN.length] - h / 2, pick * 0.17);
+  }
   /** Box with softened edges, centred on x and z, standing on y. */
-  rbox(mat, x, y, z, w, h, d, r = 0.008, color = 0xffffff, ao = 1) {
+  rbox(mat, x, y, z, w, h, d, r = 0.008, color = 0xffffff, ao = 1, o = 0) {
     const B = this.buf(mat), s = B.p.length / 3, H = [w / 2, h / 2, d / 2], k = 1 / METRES[mat], id = (a, i, j, l) => s + ((i * 4 + j * 2 + l) * 3) + a; _c.set(color); const { r: R, g: G, b: L } = _c; r = Math.min(r, w * 0.45, h * 0.45, d * 0.45);
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let l = 0; l < 2; l++) { const S = [i * 2 - 1, j * 2 - 1, l * 2 - 1], m = j ? 1 : ao; for (let a = 0; a < 3; a++) { const p = S.map((q, b) => q * (H[b] - (b === a ? 0 : r))), n = S.map((q, b) => q * (b === a ? 1 : 0.32)), g = Math.hypot(...n), U = a === 0 ? p[2] : p[0], V = a === 1 ? p[2] : p[1]; this.vert(B, x + p[0], y + H[1] + p[1], z + p[2], n[0] / g, n[1] / g, n[2] / g, w > h ? V * k : U * k, w > h ? U * k : V * k, R * m, G * m, L * m); } }
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let l = 0; l < 2; l++) { const S = [i * 2 - 1, j * 2 - 1, l * 2 - 1], m = j ? 1 : ao; for (let a = 0; a < 3; a++) { const p = S.map((q, b) => q * (H[b] - (b === a ? 0 : r))), n = S.map((q, b) => q * (b === a ? 1 : 0.32)), g = Math.hypot(...n), U = a === 0 ? p[2] : p[0], V = a === 1 ? p[2] : p[1]; this.vert(B, x + p[0], y + H[1] + p[1], z + p[2], n[0] / g, n[1] / g, n[2] / g, o ? (Math.abs((w > d ? p[2] : p[0])) + (a === 1 ? 0 : 0.004)) * Math.sign(w > d ? p[2] : p[0]) * k + o * k : w > h ? V * k : U * k, o ? (w > d ? p[0] : p[2]) * k + o * 0.37 : w > h ? U * k : V * k, R * m, G * m, L * m); } }
     const P = v => [B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]], C = this.world(x, y + H[1], z), T = (a, b, c) => { const p = P(a), q = P(b), t = P(c), u = [0, 1, 2].map(i => q[i] - p[i]), v = [0, 1, 2].map(i => t[i] - p[i]), o = [p[0] - C.x, p[1] - C.y, p[2] - C.z]; (u[1] * v[2] - u[2] * v[1]) * o[0] + (u[2] * v[0] - u[0] * v[2]) * o[1] + (u[0] * v[1] - u[1] * v[0]) * o[2] > 0 ? B.i.push(a, b, c) : B.i.push(a, c, b); this.tris++; }, F = (a, b, c, e) => { T(a, b, c); T(a, c, e); };
     if (this.mute) return;
     for (const q of [0, 1]) { F(id(0, q, 0, 0), id(0, q, 1, 0), id(0, q, 1, 1), id(0, q, 0, 1)); F(id(1, 0, q, 0), id(1, 1, q, 0), id(1, 1, q, 1), id(1, 0, q, 1)); F(id(2, 0, 0, q), id(2, 1, 0, q), id(2, 1, 1, q), id(2, 0, 1, q));
@@ -128,14 +136,14 @@ export class Kit {
     for (const [i, q] of [[0, -1], [n - 1, 1]]) { const v = B.p.length / 3; _v.set(...T[i]).multiplyScalar(q).transformDirection(this.m); for (let j = 0; j < seg; j++) { const e = (s + i * w + j) * 3; B.p.push(B.p[e], B.p[e + 1], B.p[e + 2]); B.n.push(_v.x, _v.y, _v.z); B.u.push(Math.cos(j / seg * 6.283) * rad[i][0] * k, Math.sin(j / seg * 6.283) * rad[i][1] * k); B.c.push(_c.r, _c.g, _c.b); B.w.push(0); } for (let j = 1; j < seg - 1; j++) i ? B.i.push(v, v + j, v + j + 1) : B.i.push(v, v + j + 1, v + j); this.tris += seg - 2; }
   }
   /** Parametric sheet f(u,v)->[x,y,z], colour fn(u,v)->hex, wind fn(u,v)->0..1 */
-  sheet(mat, nu, nv, f, color, wind, su = 1, sv = 1) {
+  sheet(mat, nu, nv, f, color, wind, su = 1, sv = 1, ou = 0, ov = 0) {
     const B = this.buf(mat), s = B.p.length / 3, k = 1 / METRES[mat], e = 1e-3, col = typeof color === 'function' ? color : () => color;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const u = i / nu, v = j / nv, p = f(u, v), a = f(u + e, v), b = f(u, v + e);
       const ux = a[0] - p[0], uy = a[1] - p[1], uz = a[2] - p[2], vx = b[0] - p[0], vy = b[1] - p[1], vz = b[2] - p[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
       _c.set(col(u, v));
-      this.vert(B, ...p, nx / l, ny / l, nz / l, u * su * k, v * sv * k, _c.r, _c.g, _c.b, wind ? wind(u, v) : 0);
+      this.vert(B, ...p, nx / l, ny / l, nz / l, (ou + u * su) * k, (ov + v * sv) * k, _c.r, _c.g, _c.b, wind ? wind(u, v) : 0);
     }
     const w = nu + 1;
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * w + i; B.i.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); this.tris += 2; }
