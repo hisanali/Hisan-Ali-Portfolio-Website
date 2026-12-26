@@ -33,7 +33,7 @@ export const table = () => ({ who: 0, host: false, still: [false, false], mugs: 
 /** Drinks, listens and has something to say; keeps off the mug while it is being filled. k: which of the two. */
 export function* drink(H, S, G, k, other) {
   const A = S.A, r = S.r, p = S.p, him = H.face(other), O = [-0.15, T, k ? 0.445 : 0.47], C = H.thing(S, mug()), turn = rot(0, PI * 0.80, 0), near = rot(0, PI * 0.80 + 0.95, 0), F = { f: [0.77, 0.24, 0.59], s: [-0.18, 0.97, -0.16] }, take = at => hand([at[0], at[1] + 0.046, at[2]], F.f, F.s, 0.72, 0.036), lie = x => hand([x, T + 0.024, 0.375], [-0.80, 0.02, 0.60], [-0.60, 0.05, -0.80], 0.22, 0.004);
-  C.level = k ? 0.45 : 0.7; pour(C); H.lay(S, C, O, turn); G.mugs[k] = C; G.at[k] = H.world(S, O, new V()); const FORE = lie(0.085), holdOn = { R: take(O), L: FORE };
+  C.level = k ? 0.45 : 0.7; pour(C); H.lay(S, C, O, turn); G.mugs[k] = C; G.at[k] = H.world(S, O, new V()); const FORE = lie(0.085), holdOn = { R: take(O), L: FORE }, KNEE = hand([0.125, 0.655, 0.20], [-0.20, -0.10, 0.97], [-0.97, 0.02, -0.20], 0.24, 0.004); // out of the way of the jug, on his thigh
   const sip = function* () {
     yield { d: 0.6, R: take(O), look: O, lean: 0.08, L: FORE }; mount(A, 'R', C, take(O), O, turn); A.grab('R', C); const o = A.R.held, q0 = o.q.clone(), p0 = o.p.clone(), slip = k => { k = k * k * (3 - 2 * k); q.setFromAxisAngle(a.set(0, 0, 1), -0.42 * k); o.q.copy(q).multiply(q0); o.p.copy(p0).applyQuaternion(q); };
     const deep = () => 0.62 + 0.50 * (1 - C.level), tip = u => { const m = A.mouth(), g = -0.12 - u * deep(), R = new Q().setFromAxisAngle(X, g).multiply(near), rim = b.set(0, 0.085, 0).applyQuaternion(R), k = new V(0, 0, -0.038).applyQuaternion(q.setFromAxisAngle(X, g)); return A.bring('R', [m[0] - rim.x - k.x, m[1] - rim.y - k.y - 0.004, m[2] - rim.z - k.z + 0.002], R, 0.72, 0.036); }; let u = 0; const l0 = C.level, l1 = Math.max(0, l0 - r.range(0.12, 0.20));
@@ -43,7 +43,7 @@ export function* drink(H, S, G, k, other) {
   yield { d: 0.6, ...holdOn, look: him, lean: 0.06 };
   for (;;) {
     if (G.host) { // hands off, and room for the jug
-      yield { d: 0.6, R: hand([-0.075, T + 0.026, 0.325], [0.80, 0.02, 0.60], [0.60, 0.05, -0.80], 0.22, 0.004), L: FORE, lean: -0.02, look: him }; G.still[k] = true; while (G.host) yield wait(0.2, { look: G.now === k ? () => G.lip : G.host === true ? him : () => G.host });
+      yield { d: 0.6, R: hand([-0.075, T + 0.026, 0.325], [0.80, 0.02, 0.60], [0.60, 0.05, -0.80], 0.22, 0.004), L: k ? FORE : KNEE, lean: -0.02, look: him }; G.still[k] = true; while (G.host) yield wait(0.2, { look: G.now === k ? () => G.lip : G.host === true ? him : () => G.host });
       G.still[k] = false; if (G.thanks & (1 << k)) { G.thanks &= ~(1 << k); yield { d: 0.3, nod: 0.12, look: () => G.eye }; p.speak = true; yield { d: 0.5, nod: 0 }; p.speak = false; yield wait(0.5); } yield { d: 0.6, ...holdOn, look: him, lean: 0.06 }; continue;
     }
     if (G.who === k) { // his turn to talk: a hand goes with it, now and then
