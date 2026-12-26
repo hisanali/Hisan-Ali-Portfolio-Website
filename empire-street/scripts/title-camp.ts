@@ -125,7 +125,7 @@ export function camp({ fire: [fx, fz], turn, ground, scene, warm = 1 }: Camp) {
   home.add(b.mesh()); home.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), false));
 
   // Where hands go, in each friend's own frame: x to their left as they look out, z ahead of them.
-  const HANDS = [[{ side: 1, x: 0.04, y: 0.74, z: 0.38, tilt: 0.12, yaw: 0 }, { side: -1, x: 0.04, y: 0.762, z: 0.2, tilt: 0.12, yaw: 0 }], [{ side: 1, x: 0.1, y: 0.84, z: 0.3 }, { side: -1, x: -0.12, y: 0.68, z: 0.31 }], [{ side: 1, x: 0.36, y: 0.8, z: 0.3, tilt: -0.3, yaw: Math.PI / 2 }, { side: -1, x: -0.04, y: 0.69, z: 0.4, tilt: 0.5, yaw: 0.9 }]];
+  const HANDS = [[{ side: 1, x: 0.04, y: 0.74, z: 0.38, tilt: 0.12, yaw: 0 }, { side: -1, x: 0.04, y: 0.762, z: 0.2, tilt: 0.12, yaw: 0 }], [{ side: 1, x: 0.1, y: 0.84, z: 0.3 }, { side: -1, x: -0.12, y: 0.68, z: 0.31 }], [{ side: 1, x: 0.36, y: 0.8, z: 0.34, tilt: -0.3, yaw: Math.PI / 2 }, { side: -1, x: -0.05, y: 0.67, z: 0.36, tilt: 0.5, yaw: 0.9, elbow: [-1, 0.5, 0.75] as [number, number, number] }]];
   const sitters = seats.map((s, i) => { const [wx, wz] = world(s.x, s.z), rot = s.ry + turn; return { x: wx, z: wz, y: base - 0.02, rot, grip: HANDS[i].map(h => ({ ...h, k: 1, x: wx + h.x * Math.cos(rot) + h.z * Math.sin(rot), y: base + h.y, z: wz - h.x * Math.sin(rot) + h.z * Math.cos(rot) })) }; });
   /** Everything held is fixed to the fist that was really drawn, so nothing can float beside a hand. */
   const equip = (fists: THREE.InstancedMesh) => {
@@ -141,7 +141,7 @@ export function camp({ fire: [fx, fz], turn, ground, scene, warm = 1 }: Camp) {
     const twig = fist(1, 1); if (twig.axis.y < 0) twig.axis.negate(); const qt = new THREE.Quaternion().setFromUnitVectors(up, twig.axis); put(new THREE.CylinderGeometry(0.007, 0.009, 0.36, 10), wood, twig.at.clone().addScaledVector(twig.axis, 0.02), qt); const toast = put(new THREE.CapsuleGeometry(0.036, 0.034, 8, 20), new THREE.MeshLambertMaterial({ color: 0xf6d9ae, emissive: 0x3a2010 }), twig.at.clone().addScaledVector(twig.axis, 0.17), qt); toast.scale.y = 1.05;
     // The strumming hand is in front of the strings, over the sound hole; the neck runs through the other.
     const neck = fist(2, 0), strum = fist(2, 1), S = 0.8, GAP = 0.052 + 0.044 * S - 0.0635 * S + 0.02, box = guitar(), rot = seats[2].ry, toward = new THREE.Vector3(Math.sin(rot), 0.16, Math.cos(rot)).normalize(), span = neck.at.clone().sub(strum.at), zz = toward.clone().addScaledVector(span.clone().normalize(), -toward.dot(span.clone().normalize())).normalize(), along = span.clone().addScaledVector(zz, GAP).normalize(); zz.addScaledVector(along, -zz.dot(along)).normalize();
-    box.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, new THREE.Vector3().crossVectors(zz, along).normalize(), zz)); box.scale.setScalar(S); box.position.copy(strum.at).addScaledVector(along, -0.05 * S).addScaledVector(zz, -(GAP + 0.044 * S)); home.add(box);
+    box.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, new THREE.Vector3().crossVectors(zz, along).normalize(), zz)); box.scale.setScalar(S); box.position.copy(strum.at).addScaledVector(along, 0.03 * S).addScaledVector(zz, -(GAP + 0.044 * S)); home.add(box);
     return [a.off, fist(0, 1).off, cup.off, twig.off, neck.off, strum.off];
   };
   return { base, sitters, equip, eye: (x: number, up: number, z: number) => { const [wx, wz] = world(x, z); return new THREE.Vector3(wx, base + up, wz); } };

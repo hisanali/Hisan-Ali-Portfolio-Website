@@ -31,7 +31,7 @@ shopGlass.onBeforeCompile = (shader, renderer) => {
 
 /** How far the outer faces stand from the edge of the room: on the front, and on the other three sides. */
 export const FRONT = 0.16, OUT = 0.58;
-const INNER = 0.34, INNER_FRONT = 0.28;
+export const INNER = 0.34, INNER_FRONT = 0.28;
 
 export type Side = 'front' | 'back' | 'west' | 'east';
 export interface Hole { a: number; b: number; y0: number; y1: number; glass?: boolean; bars?: number; kind?: 'door' | 'hatch' }

@@ -537,3 +537,10 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - The picture is a photograph of the real mountain lookout with a camp put up for it (`scripts/title-camp.ts` and `scripts/title-props.ts`, taken by `scripts/title-photo.mjs`); the camp is not in the game.
 - Everything held is fixed to the fist that was really drawn, and the script stops if a hand is more than 8 cm from its place. Every string of lights runs from post to post. A grip can now be tilted and turned (`tilt`, `yaw` in `Pose.grip`); the game's own grips use the same angles as before. The firelight flickers gently, and keeps still for people who ask for less motion.
 - Three framings: wide phones, tablets and computers, and upright tablets. Looked at in 844×390, 667×375, 1180×820, 1440×810 and 820×1180: all three friends and the fire are clear of the buttons sideways.
+
+### Walls and the camera, also in 0.53
+
+- `src/valley/lens.ts` decides how far the camera behind the player may go and how high: against the walls, doors, floors, ceilings and stairs of every shop and of the house. In this view nothing is cut away any more (`src/valley/cutaway.ts`).
+- `node scripts/lenstest.mjs burger,gym,home` walks in, round, up and down with the view turning. In every frame it checks that the camera is in no wall and no flight of stairs, that no wall is cut, and that the camera moves less than 0.95 m against the player. The largest step is 0.89 m, when spinning round in two seconds with the back flat to a wall.
+- One look along the camera's way costs about 0.02 ms in software on the test machine.
+- Known: on the stairs a small see-through ring can show around the player, seen from the side. Not tried on a real iPhone or iPad.

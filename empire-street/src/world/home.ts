@@ -152,6 +152,8 @@ export class Home {
     return this.pads.map((p) => ({ id: p.piece.id, x: p.x, z: p.z, floor: p.piece.floor, remaining: p.piece.cost - (this.ctx.save.home.paid[p.piece.id] ?? 0) }));
   }
 
+  /** Does the garage roof lift off for someone inside? */
+  protected get peeks() { return true; }
   /** Is the player inside the house (or up on its balcony)? */
   inside(): boolean {
     const pl = this.ctx.player;
@@ -215,7 +217,7 @@ export class Home {
     if (this.garage) {
       const local = this.garage.nearby(this.ctx.player);
       const occupied = local || !!this.ctx.friends?.().some(p => this.garage!.nearby(p)) || this.ctx.garageDoorOccupied();
-      if (this.garage.update(dt,occupied,local)) this.version++;
+      if (this.garage.update(dt,occupied,local && this.peeks)) this.version++;
     }
     if (!this.entry) return;
     const near = (p: Player, y: number) => Math.abs(p.y - y) < 1.1 &&

@@ -562,3 +562,9 @@ The same version has new menus, in night blue with paper-cut pictures: the menu,
 ## A campfire to start from (built, version 0.53)
 
 The start screen shows three friends on a road trip, in place of the square outside the cinema: a camper van with its door open and its roof piled with luggage, tents, strings of lights and a campfire, at the mountain lookout above the city and the sea. One toasts a marshmallow, one has a mug, one plays the guitar.
+
+The same version stops walls from showing their insides and from coming and going:
+
+- Behind the player, walls, floors and roofs stay whole. The camera keeps inside the room, looks through a door only while someone stands at it, and follows up and down the stairs
+- With its back to a wall it rises and looks over the player's head; it draws in evenly before a corner comes round
+- From overhead a roof opens in the doorway, no longer for everyone who walks past

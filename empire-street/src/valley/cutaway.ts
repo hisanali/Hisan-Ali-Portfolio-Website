@@ -141,6 +141,8 @@ export class Cutaway {
       ${sees ? '' : SIGHT_CUT.replace(/vSnowW/g, 'vCutW')}`);
   }
 
+  /** Is the player in the building? */
+  get occupied() { return this.within; }
   /** Whether anything this high above the floor can be seen. */
   shows(y: number) { return this.top.value > y; }
 
@@ -153,15 +155,16 @@ export class Cutaway {
     for (const made of Object.values(this.made)) for (const [from, to] of made) if (from.transparent) { to.opacity = from.opacity; to.visible = from.visible; }
     const b = this.bounds, m = this.within ? 0.3 : 0, inside = this.within = who.x > b.x0 - 0.1 - m && who.x < b.x1 + 0.1 + m && who.z > b.z0 - 0.1 - m && who.z < b.z1 + 0.35 + m;
     const near = Math.max(b.x0 - who.x, who.x - b.x1, b.z0 - who.z, who.z - b.z1);
-    // From overhead the roof also lifts for someone right beside the building.
+    // From overhead the roof lifts in the doorway, and not for someone who only walks along the wall.
     // What has been opened stays open until the lens is well past the wall, so nothing goes up and down on the spot.
     const was = this.wanted, slack = (i: number) => was[i] ? SLACK : 0;
-    const want = roof ? [false, false, false, false, false] : [inside && eye.x < b.x0 + REACH + slack(0), inside && eye.x > b.x1 - REACH - slack(1), inside && eye.z < b.z0 + REACH + slack(2), inside && eye.z > b.z1 - REACH - slack(3), inside || (over && near < 3.5 + slack(4))];
+    // Behind the player the walls stay whole: the lens keeps inside the room instead.
+    const want = roof || !over ? [false, false, false, false, false] : [inside && eye.x < b.x0 + REACH + slack(0), inside && eye.x > b.x1 - REACH - slack(1), inside && eye.z < b.z0 + REACH + slack(2), inside && eye.z > b.z1 - REACH - slack(3), inside || (over && near < 0.15 + slack(4))];
     for (let i = 0; i < 5; i++) { was[i] = want[i]; const a = THREE.MathUtils.damp(this.amount[i], want[i] ? 1 : 0, 7, dt); this.amount[i] = want[i] && a > 0.996 ? 1 : !want[i] && a < 0.004 ? 0 : a; }
     const open = this.amount.some(a => a > 0);
     this.open = open;
     for (const m of Object.values(this.linings)) m.visible = open;
-    this.low.value = THREE.MathUtils.lerp(FULL / 8, this.storeyHeight + 1.15, Math.min(1, this.base.value / this.storeyHeight));
+    this.low.value = !over ? FULL : THREE.MathUtils.lerp(FULL / 8, this.storeyHeight + 1.15, Math.min(1, this.base.value / this.storeyHeight));
     const base = this.base.value, line = (k: number) => k < 0.004 ? FULL : base + THREE.MathUtils.lerp(this.ceiling, LOW, k), a = this.amount;
     this.cut.value.set(line(a[0]), line(a[1]), line(a[2]), line(a[3]));
     this.top.value = a[4] < 0.004 ? FULL : THREE.MathUtils.lerp(this.ceiling + 11, this.ceiling - 0.03 + base * 0.92, a[4]);

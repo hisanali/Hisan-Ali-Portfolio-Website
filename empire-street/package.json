@@ -58,6 +58,7 @@
     "test:sunprint": "node scripts/sunprinttest.mjs",
     "test:airport-terrace": "node scripts/airportterracetest.mjs",
     "test:voice": "node scripts/voicetest.mjs",
+    "test:lens": "node scripts/lenstest.mjs",
     "test:drive": "node scripts/drivetest.mjs",
     "test:panels": "node scripts/paneltest.mjs",
     "test:lost": "node scripts/losttest.mjs",

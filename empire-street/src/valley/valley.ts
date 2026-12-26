@@ -38,6 +38,7 @@ import { Hilllife } from './hilllife';
 import { GREEN } from './upland';
 import { SeaSwim } from './swim';
 import { Wildlife } from './wildlife';
+import { Lens } from './lens';
 import { overlap, pushOut, solid, type Solid } from './solids';
 import { Boarding } from './boarding';
 import { Borrow, NAMES, REACH, type Ride } from './borrow';
@@ -706,6 +707,8 @@ export class Valley {
     this.audio.setMood(this.shops.home.inside() ? 'home' : this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
+  private readonly lens = new Lens((x, z, r) => this.scenery.solids.near(x, z, r), (x, z, r) => this.shops.hollows(x, z, r));
+
   // ---- drawing -----------------------------------------------------------------------------------
   draw(dt: number, frameMs: number) {
     const { stage, player: p, chars, shops } = this, sky = this.weather ?? shops.weather, wet = sky === 'rain' || sky === 'drizzle' || sky === 'squall';
@@ -716,10 +719,10 @@ export class Valley {
     const lantern = this.lanterns ??= this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
-    else if (stage.chase) stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : shops.above || (shops.home.busy && !this.sea.active) ? [] : this.scenery.solids.walls(p.x, p.z, 13), undefined as never);
+    else if (stage.chase) { stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
-    sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.75 : 2.7;
+    sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
     this.scenery.flock.reach = 1 + 0.75 * Math.round(stage.vista * 8) / 8;
     this.scenery.flock.update(stage.camera, p.x, p.z);
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
