@@ -6,8 +6,16 @@ import { Solid } from './body.js';
 import { rng } from './layout.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, UP = new V(0, 1, 0), a = new V(), b = new V(), q = new Q(), made = {}, once = (k, f) => made[k] ??= f(), mix = (x, y, t) => x + (y - x) * t;
-const COPPER = [0x9a5a34, 0xa8743c, 0x8c8a84, 0xb0843c, 0x8a5030, 0x98948a];
-export const bitGeo = (i, n = 22) => once('bit' + i % 6 + n, () => { const R = [0.0125, 0.0115, 0.0105][i % 3]; return lathe([[0.0002, 0], [R * 0.96, 0], [R, 0.0004], [R, 0.0015], [R * 0.92, 0.0018], [R * 0.88, 0.0015], [0.0002, 0.0015]], n, COPPER[i % 6]); });
+const COPPER = [0xa04f2a, 0xb8783a, 0x9c9a94, 0xc08a3a, 0x86452a, 0xaaa69c]; // copper, brass and worn silver
+/** What is struck on it, 0 to 1 at a point of the face: a head in profile, a bust under it, and a ring of beads inside the rim. */
+const struck = (x, y) => { const l = Math.hypot(x, y), el = (cx, cy, rx, ry) => 1 - Math.hypot((x - cx) / rx, (y - cy) / ry), k = Math.max(el(0.02, 0.16, 0.30, 0.38), el(-0.12, 0.24, 0.30, 0.32), el(0.30, 0.08, 0.13, 0.10), 0.8 * el(0.20, -0.12, 0.17, 0.14), 0.7 * el(-0.04, -0.24, 0.17, 0.32), 0.9 * el(-0.02, -0.52, 0.44, 0.17)), bead = l > 0.72 && l < 0.86 ? 0.55 * Math.max(0, Math.cos(Math.atan2(y, x) * 26)) : 0; return Math.max(Math.min(1, Math.max(0, k * 4)), bead); };
+const BIG = [0.001, 0.10, 0.20, 0.28, 0.36, 0.44, 0.52, 0.60, 0.68, 0.74, 0.79, 0.84, 0.885], SMALL = [0.001, 0.45, 0.885];
+export const bitGeo = (i, n = 52) => once('bit' + i % 6 + n, () => {
+  const R = [0.0125, 0.0115, 0.0105][i % 3], F = n > 20 ? BIG : SMALL, H = 0.0018, D = 0.0004, m = F.length, pr = [...F.map(f => [f, 0, -1]), [0.90, -1, 0], [0.975, -1, 0], [1, -0.6, 0], [1, 0.6, 0], [0.975, 1, 0], [0.90, 1, 0], ...F.slice().reverse().map(f => [f, 0, 1])];
+  const mark = (k, v) => { const [f, , s] = pr[k], t = v * PI * 2; return s ? struck(Math.cos(t) * f * s, Math.sin(t) * f) : 1; }, dark = new THREE.Color(COPPER[i % 6]).multiplyScalar(0.46).getHex(), lit = new THREE.Color(COPPER[i % 6]).lerp(new THREE.Color(0xfff0d0), 0.16).getHex();
+  const g = lathe(pr.map(([f, e, s]) => [f * R, e ? H / 2 + e * H / 2 : s < 0 ? D : H - D]), n, (u, v, k) => [dark, lit, 0.3 + 0.7 * mark(k, v)]);
+  const P = g.attributes.position; for (let k = 0; k < pr.length; k++) for (let c = 0; c <= n; c++) if (pr[k][2]) P.setY(k * (n + 1) + c, P.getY(k * (n + 1) + c) + pr[k][2] * mark(k, c % n / n) * 0.00032); if (n > 20) { g.computeVertexNormals(); } return g;
+});
 /** One small coin, lying flat, its underside at the origin. */
 export const bit = i => mesh(bitGeo(i), 'steel');
 
