@@ -1,6 +1,7 @@
 // Who is about in the Drowned Quarter after dark, and what they have to do there: a lamplighter on a round, a candle seller, two at cards, an eel fisher,
 // and somebody at a window. And the few things that happen when nobody seems to be doing them.
 import { Letter } from './letter.js';
+import { Dread } from './dread.js';
 import * as THREE from '../vendor/three.module.js';
 import { patch, WATER_Y, waveAt } from './gfx.js';
 import { hand, tool, ease } from './hands.js';
@@ -76,7 +77,7 @@ export class Night {
     this.lighter = add(LOOK.lighter, -67.5, -108.2, PI); this.H.give(this.lighter, S => this.lamps(S));
     { const s = this.D.seat; this.ghost = add(LOOK.watcher, s.x, s.z, PI / 2, s.y); this.ghost.solid = false; this.gone = 0; this.seen = 0; }
     this.leaf = city.statics.filter(m => m.userData.tag === 'drleaf'); this.door = { k: 0, want: 0, t: 20 }; this.swing(0); this.stray = { t: 0, out: false }; this.steps = { t: 25, n: 0, d: 0, last: new V() }; this.you = new V();
-    this.letter = new Letter(city, sound, hero, crowd);
+    this.letter = new Letter(city, sound, hero, crowd); this.dread = new Dread(scene, crowd, sound, hero, (p, r) => this.shown(p, r));
   }
   /** Is it in the picture? */
   shown(p, r = 0.6) { this.sph.center.copy(p); this.sph.radius = r; return this.fr.intersectsSphere(this.sph); }
@@ -203,15 +204,15 @@ export class Night {
     const vis = this.a.mesh.visible && this.a.d < 26; for (const k of this.game.cards) k.o.visible = vis; for (const o of this.third) o.visible = vis; if (vis) this.game.update(dt);
     for (const S of this.H.l) if (S.p === this.seller) { /* flames only where there is something to burn */ } if (!on || !dt) return;
     this.t += dt; this.fr.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); this.cam.setFromMatrixPosition(camera.matrixWorld); const g = this.ghost;
-    this.letter.update(dt, player, camera, (p, r) => this.shown(p, r), on);
+    this.letter.update(dt, player, camera, (p, r) => this.shown(p, r), on); this.dread.update(dt, pl, camera, moving, on, player, !!this.letter.act || !!player?.pin);
     // the one at the window: there while she is looked at from below, and then not
     { const at = a.copy(g.pos); at.y += 1.2; const s = this.shown(at, 0.35), d = Math.hypot(pl.x - g.pos.x, pl.z - g.pos.z); if (!g.off) { if (s && d < 20) this.seen += dt; g.yaw = PI / 2 + clamp(Math.atan2(pl.x - g.pos.x, pl.z - g.pos.z) - PI / 2, -0.5, 0.5) * 0.7; g.mesh.rotation.y = g.yaw; if (!s && this.seen > 1.2) { g.off = true; g.mesh.visible = false; this.gone = 100; this.seen = 0; } } else if ((this.gone -= dt) < 0 && !s && d > 12) g.off = false; }
     // the lamp in the lane goes out once one's back is to it
     { const l = this.D.stray, s = this.stray; b.set(l.x, l.y, l.z); const v = this.shown(b, 0.4); if (!s.out) { if (pl.x < l.x - 2.6 && pl.x > l.x - 9 && pl.x > -96 && pl.z < -131 && !v) { s.out = true; s.t = 0; this.F.set(l, 0); this.sound?.play('drip', 0.3, { pos: [l.x, l.z], rate: 0.6 }); } } else if ((s.t += dt) > 45 && !v && Math.hypot(pl.x - l.x, pl.z - l.z) > 9) { s.out = false; this.F.set(l, 1); } }
     // a door that was shut
-    { const D = this.door, m = this.D.leaf.elements; b.set(m[12] - 0.4, 1.1, m[14]); const v = this.shown(b, 0.9), d = Math.hypot(pl.x - b.x, pl.z - b.z); if (D.want === 0 && !v && d > 3 && d < 14 && pl.x < b.x - 1 && (D.t -= dt) < 0) { D.want = 1; this.sound?.play('creak', 0.5, { pos: [b.x, b.z], rate: 0.55 }); } else if (D.want === 1 && !v && d > 22) { D.want = 0; D.t = 20; } if (D.k !== D.want) { D.k = D.want > D.k ? Math.min(1, D.k + dt * 0.7) : 0; this.swing(ease(D.k)); } }
+    { const D = this.door, m = this.D.leaf.elements; b.set(m[12] - 0.4, 1.1, m[14]); const v = this.shown(b, 0.9), d = Math.hypot(pl.x - b.x, pl.z - b.z); if (D.want === 0 && !v && d > 3 && d < 14 && pl.x < b.x - 1 && (D.t -= dt) < 0) { D.want = 1; this.sound?.play('creak', 1.6, { pos: [b.x, b.z], rate: 0.55 }); } else if (D.want === 1 && !v && d > 22) { D.want = 0; D.t = 20; } if (D.k !== D.want) { D.k = D.want > D.k ? Math.min(1, D.k + dt * 0.7) : 0; this.swing(ease(D.k)); } }
     // steps behind, that stop a little after one's own
-    { const s = this.steps, x = pl.x - s.last.x, z = pl.z - s.last.z; if (moving > 0.6) { s.dx = x; s.dz = z; } s.last.set(pl.x, 0, pl.z); if (s.n <= 0) { if (moving > 0.6 && pl.z < -119 && (s.t -= dt) < 0) { s.n = 9 + this.r.int(0, 6); s.d = 0.3; s.still = 0; } } else { const l = Math.hypot(s.dx, s.dz) || 1; if (moving < 0.3) { s.still += dt; if (s.still > 0.62) { s.n = 0; s.t = this.r.range(50, 90); } } if ((s.d -= dt) < 0 && s.n > 0) { s.d = 0.60 + this.r() * 0.05; s.n--; if (!s.n) s.t = this.r.range(50, 90); const X = pl.x - s.dx / l * 4.6, Z = pl.z - s.dz / l * 4.6; this.sound?.take(onBoards(X, Z) ? 'floor' : 'stone', onBoards(X, Z) ? 8 : 10, 0.55, { pos: [X, Z], rate: 0.80, bus: this.sound.street, wet: 1.8 }); } } }
+    { const s = this.steps, x = pl.x - s.last.x, z = pl.z - s.last.z; if (moving > 0.6) { s.dx = x; s.dz = z; } s.last.set(pl.x, 0, pl.z); if (s.n <= 0) { if (moving > 0.6 && pl.z < -98 && (s.t -= dt) < 0) { s.n = 9 + this.r.int(0, 6); s.d = 0.3; s.still = 0; } } else { const l = Math.hypot(s.dx, s.dz) || 1; if (moving < 0.3) { s.still += dt; if (s.still > 0.62) { s.n = 0; s.t = this.r.range(28, 55); } } if ((s.d -= dt) < 0 && s.n > 0) { s.d = 0.60 + this.r() * 0.05; s.n--; if (!s.n) s.t = this.r.range(28, 55); const X = pl.x - s.dx / l * 4.6, Z = pl.z - s.dz / l * 4.6; this.sound?.take(onBoards(X, Z) ? 'floor' : 'stone', onBoards(X, Z) ? 8 : 10, 1.7, { pos: [X, Z], rate: 0.76, bus: this.sound.street, wet: 1.8 }); } } }
   }
 }
 

@@ -20,7 +20,7 @@ function rod(f, n, turns, a, b, closed = false) {
     (u, v) => { C.set(a).lerp(D.set(b), 0.5 - 0.5 * Math.cos(3 * (-u * TAU + v * turns))); });
 }
 function weave(tone) {
-  const dark = new THREE.Color(tone).multiplyScalar(0.34).getHex(), R = 13, S = 21, K = 4, top = 0;
+  const dark = new THREE.Color(tone).multiplyScalar(0.34).getHex(), R = 13, S = 22, K = 4, top = 0;
   const wall = grid(R * 2, S * K, (u, v, i, j) => { const a = u * TAU, k = swell(v), row = j >> 1, over = Math.cos(a * S / 2 * 1 + row * Math.PI), b = j & 1 ? 0.0032 : -0.0008, r = b + over * 0.0030 * (j & 1 ? 1 : 0.5); return [Math.cos(a) * (WID * k + r), top - DEEP * (1 - v), Math.sin(a) * (LEN * k + r)]; },
     (u, v, i, j) => { const over = Math.cos(u * TAU * S / 2 + (j >> 1) * Math.PI) * 0.5 + 0.5; C.set(dark).lerp(D.set(tone), (j & 1 ? 0.62 : 0.05) + over * 0.38 * (j & 1)); C.multiplyScalar((0.72 + 0.28 * v) * (0.93 + 0.07 * Math.sin((j >> 1) * 2.3))); });
   const base = grid(2, 28, (u, v) => { const a = -u * TAU; return [Math.cos(a) * WID * swell(0) * v, top - DEEP + 0.004, Math.sin(a) * LEN * swell(0) * v]; }, () => C.set(dark)), foot = t => [Math.cos(t * TAU) * WID * 0.79, top - DEEP + 0.004, Math.sin(t * TAU) * LEN * 0.79]; foot.r = 0.0075;

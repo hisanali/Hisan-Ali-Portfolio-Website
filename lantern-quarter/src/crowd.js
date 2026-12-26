@@ -49,13 +49,13 @@ export class Crowd {
   nearest(x, z) { let b = null, d = 9e9; for (const k in NODES) { const n = NODES[k], e = Math.hypot(n[0] - x, n[1] - z); if (e < d && ADJ[k]) { d = e; b = k; } } return b; }
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
   setCount(n) { this.walkers.forEach((p, i) => { p.off = i >= n; p.mesh.visible = !p.off; }); }
-  update(dt, player, cam, zone = { hall: true, garden: true }) {
+  update(dt, player, cam, zone = { hall: true, garden: true }, view) {
     const cz = zoneOf(cam.x, cam.z); this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
-      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } if (cd < 0.42 && cam.y < p.mesh.position.y + 1.95) p.mesh.visible = false; /* never look out from inside somebody */ p.lod(cd); p.shadow(cd < 22);
+      const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.deep ? this.deep && cd < 34 : this.deep === 2 ? false : p.shop ? p.shop.g.visible && cd < 30 : cd < 58; if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank')) p.mesh.visible = false; } if (cd < 0.42 && cam.y < p.mesh.position.y + 1.95) p.mesh.visible = false; /* never look out from inside somebody */ p.lod(cd); p.shadow(cd < 22);
       p.look = pd < 3.2 && p.act !== 'browse' ? wrap(Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - p.yaw) * 0.7 : p.look * 0.94; if (Math.abs(p.look) > 1.1) p.look *= 0.8;
-      if (p.trade || p.job) p.look *= 0.9;
+      if (p.trade || p.job) p.look *= p.blind ? 0 : 0.9; /* some do not look at anybody */
       if (p.walk && p.busy) { const w = wrap(p.errand.front - p.yaw); p.yaw += w * (1 - Math.exp(-6 * dt)); p.mesh.rotation.y = p.yaw; const k = 1 - Math.exp(-6 * dt); p.pos.x += (p.errand.wx - p.pos.x) * k; p.pos.z += (p.errand.wz - p.pos.z) * k; p.mesh.position.x = p.pos.x; p.mesh.position.z = p.pos.z; p.v = 0; p.tr = Math.abs(w) > 0.05 ? w * 3 : 0; }
       else if (p.walk) {
         let dx = p.tx - p.pos.x, dz = p.tz - p.pos.z, d = Math.hypot(dx, dz);
@@ -74,7 +74,7 @@ export class Crowd {
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
       }
-      if (!p.mesh.visible && !(p.job && cd < 16)) { p.met = false; continue; } /* a customer goes on with what they are doing even while the view is too close to show them */ p.acc = (p.acc || 0) + dt; const every = cd > 32 ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every && p.met) continue; if (!p.met) p.speed = p.v || 0; p.met = true; /* nobody comes into view holding an old pose */ p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if ((p.walk || p.job && p.v > 0.3) && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
+      if (!p.mesh.visible && !(p.job && cd < 16)) { p.met = false; continue; } /* a customer goes on with what they are doing even while the view is too close to show them */ p.acc = (p.acc || 0) + dt; const e = view?.matrixWorld.elements; p.back = !!e && cd > 7 && (p.pos.x - cam.x) * e[8] + (p.pos.z - cam.z) * e[10] > 0.22 * cd * Math.hypot(e[8], e[10]); /* well behind the eye */ const every = cd > 32 || p.back && !p.job ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every && p.met) continue; if (!p.met) p.speed = p.v || 0; p.met = true; /* nobody comes into view holding an old pose */ p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if ((p.walk || p.job && p.v > 0.3) && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);
     }
     this.trades.update(dt, cam, player); this.habits.update(dt, player);
   }

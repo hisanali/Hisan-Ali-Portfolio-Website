@@ -41,7 +41,7 @@ export class Act {
   aim(dt) {
     for (const k of ['R', 'L']) { const h = this[k], u = ease((h.t += dt) / h.ramp), o = h.from; if (!h.to) { h.w = o.w * (1 - u); h.c.copy(o.c); h.far = 0; continue; } const t = typeof h.to === 'function' ? h.to(h.t) : h.to;
       if (t.own) { T.set(...t.at); F.set(...t.f); L.set(...t.s); } else { this.own(t.at, T); F.set(...t.f).applyQuaternion(this.mq).applyQuaternion(this.inv); L.set(...t.s).applyQuaternion(this.mq).applyQuaternion(this.inv); }
-      q.setFromRotationMatrix(basis(M, F, L)); h.ax = t.ax ?? 0; h.fix = t.fix; h.one = damp(h.one ?? 1, t.one ?? 1, 9, dt); /* the first finger may stay straight: pointing, counting */ if (o.w < 0.02) { h.c.copy(T); h.q.copy(q); h.w = u; h.curl = t.curl; h.r = t.r; continue; }
+      q.setFromRotationMatrix(basis(M, F, L)); h.ax = t.ax ?? 0; h.fix = t.fix; h.one = damp(h.one ?? 1, t.one ?? 1, 9, dt); h.pin = damp(h.pin ?? 0, t.pin ?? 0, 9, dt); /* the first finger may stay straight: pointing, counting */ if (o.w < 0.02) { h.c.copy(T); h.q.copy(q); h.w = u; h.curl = t.curl; h.r = t.r; continue; }
       h.w = o.w + (1 - o.w) * u; const d = o.c.distanceTo(T); h.c.lerpVectors(o.c, T, u); if (typeof h.to !== 'function' || u < 1) h.c.y += Math.sin(PI * u) * Math.min(0.1, d * h.arc); if (this.edge && u < 1) this.round(h.c, o.c, T, u); h.q.slerpQuaternions(o.q, q, u); h.curl = o.curl + (t.curl - o.curl) * u; h.r = o.r + (t.r - o.r) * u; }
   }
   body(dt) {
@@ -75,9 +75,23 @@ export class Act {
     h.off = p.d < 12 && !p.isFar ? clearArm(p, k, w) : 0; // never through belly, hips or knees
     const g = this.fist && k === 'R' ? 1 : h.curl * w; if (g > 0.01) { this.palm(k, M); a.setFromMatrixColumn(M, 0); b.setFromMatrixColumn(M, 1); if (e) b.negate(); const amt = [0.72, 1.1, 0.75]; for (let j = 0; j < 3; j++) { q2.setFromAxisAngle(b, amt[j] * g); for (const f of [1, 2, 3, 4]) { const i = A[k + 'Finger' + f + ['', '1', '2'][j]]; if (i !== undefined) set(i, q1.copy(W[i].q).premultiply(f === 1 && h.one !== undefined && h.one < 0.99 ? q3.setFromAxisAngle(b, amt[j] * g * h.one) : q2)); } p.fk(); }
       c.copy(a); for (let j = 0; j < 3; j++) { const i = A[k + 'Finger0' + ['', '1', '2'][j]]; if (i === undefined) continue; q2.setFromAxisAngle(c, (e ? 1 : -1) * [0.5, 0.3, 0.35][j] * Math.min(1, g)); set(i, q1.copy(W[i].q).premultiply(q2)); p.fk(); } }
+    if (h.pin > 0.02 && w > 0.002) this.nip(k, h, h.pin * w, set);
     // where the palm really ended up, in the world
     this.palm(k, M); F.setFromMatrixColumn(M, 0); L.setFromMatrixColumn(M, 1); N.crossVectors(F, L); if (!e) N.negate(); const m = p.mesh; h.at.copy(W[iH].p).addScaledVector(F, PALM).addScaledVector(N, SKIN + h.r).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position); q.setFromRotationMatrix(M); h.aq.copy(m.quaternion).multiply(q); if (w > 0.002) q.slerp(h.q, w); h.dq.copy(m.quaternion).multiply(q); this.follow(k);
   }
+  /** Thumb against first finger: the thumb swings over until its tip lies on the other's. Remembers where the two meet, in the palm's own directions. */
+  nip(k, h, w, set) {
+    const W = this.p.W, A = this.p.rig.at, n = k + 'Finger', end = (o, i, j, g) => o.copy(W[A[n + i]].p).multiplyScalar(1 + g).addScaledVector(W[A[n + j]].p, -g); this.palm(k, M); F.setFromMatrixColumn(M, 0); L.setFromMatrixColumn(M, 1); N.crossVectors(F, L); if (k === 'R') N.negate();
+    end(jg, '12', '11', 0.9).addScaledVector(F, -0.011).addScaledVector(L, 0.005).addScaledVector(N, -0.004); /* the pad of the first finger */ const o = b.copy(W[A[k + 'Hand']].p).addScaledVector(F, PALM).addScaledVector(N, SKIN + h.r), P = h.pp ||= new V(0.026, 0.018, 0.042), g = h.pin > 0.9 ? 1 - Math.exp(-6 * this.dt) : 0; jd.subVectors(jg, o); P.x += (jd.dot(F) - P.x) * g; P.y += (jd.dot(L) - P.y) * g; P.z += (jd.dot(N) - P.z) * g;
+    const i = A[n + '0']; jg.addScaledVector(F, -0.007).addScaledVector(L, 0.004).addScaledVector(N, -0.006); end(ja, '02', '01', 0.8).sub(W[i].p).normalize(); jb.copy(jg).sub(W[i].p).normalize(); q2.identity().slerp(q1.setFromUnitVectors(ja, jb), w); set(i, q1.copy(W[i].q).premultiply(q2)); this.p.fk();
+  }
+  /** Something slim held between thumb and first finger like a pencil: its point at `tip`, `u` the way from the point up to its other end, `f` roughly where the fingers look, `len` from the point to the grip. */
+  pinch(k, tip, u, f, len = 0.03, curl = 0.6) {
+    const h = this[k], det = k === 'R' ? -1 : 1, z = this.p.mesh.scale.y, P = h.pp ||= new V(0.026, 0.018, 0.042), e = new V(-0.012, 0.036, -0.014).sub(P).normalize(), g = new V(1, 0, 0).addScaledVector(e, -e.x).normalize(), c = new V().crossVectors(e, g), U = new V(...u).normalize(), G = new V(...f); G.addScaledVector(U, -G.dot(U)).normalize(); const C = new V().crossVectors(U, G).multiplyScalar(det), on = i => new V().addScaledVector(U, e.getComponent(i)).addScaledVector(G, g.getComponent(i)).addScaledVector(C, c.getComponent(i)), f1 = on(0), s1 = on(1), n1 = on(2), at = new V(...tip).addScaledVector(U, len).addScaledVector(f1, -P.x * z).addScaledVector(s1, -P.y * z).addScaledVector(n1, -P.z * z);
+    return { at: at.toArray(), f: f1.toArray(), s: s1.toArray(), curl, r: 0.004, pin: 1 };
+  }
+  /** Give the hand a thing to pinch: its point is at `y` on its own +y axis, `len` from there to the grip. */
+  nib(k, obj, y, len = 0.03) { this[k].held = { obj, nib: y, len, q: new Q(), p: new V() }; }
   /** Someone at work behind a counter keeps an idle arm clear of it: `edge` is { z, y }, its near edge and its top in the script's own space. */
   off(iU, iH, set, k) {
     const p = this.p, W = p.W, S = W[iU].p, H = W[iH].p; this.own([0, this.edge.y, this.edge.z], a); b.set(0, 0, 1).applyQuaternion(this.mq).applyQuaternion(this.inv); c.subVectors(H, W[p.rig.par[iH]].p).normalize().multiplyScalar(0.17).add(H);
@@ -115,7 +129,7 @@ export class Act {
   }
   arm(h, S, l1, l2, sg, R) { jn.crossVectors(jf, js); if (sg < 0) jn.negate(); WR.copy(h.c).addScaledVector(jf, -PALM).addScaledVector(jn, -R); jc.subVectors(WR, S); const D = this.D = jc.length(), d = Math.min(D, (l1 + l2) * 0.995); jc.divideScalar(D); this.eu = (l1 * l1 - l2 * l2 + d * d) / (2 * d); this.er = Math.sqrt(Math.max(0, l1 * l1 - this.eu * this.eu)); jp.set(sg * 0.62, -1, -0.35).normalize(); jp.addScaledVector(jc, -jp.dot(jc)).normalize(); }
   palm(k, m) { const W = this.p.W, A = this.p.rig.at; return basis(m, a.subVectors(W[A[k + 'Finger2']].p, W[A[k + 'Hand']].p), b.subVectors(W[A[k + 'Finger1']].p, W[A[k + 'Finger4']].p)); }
-  follow(k) { const h = this[k], o = h.held; if (!o) return; if (o.hang) { o.obj.position.copy(h.at); o.obj.position.y -= o.hang; o.obj.rotation.set(Math.sin(this.p.t * 2.1) * 0.05, this.p.mesh.rotation.y + o.yaw, Math.cos(this.p.t * 1.7) * 0.04); return; } const Z = o.tight ? h.aq : h.dq; o.obj.quaternion.copy(Z).multiply(o.q); o.obj.position.copy(o.p).applyQuaternion(Z).add(h.at); }
+  follow(k) { const h = this[k], o = h.held; if (!o) return; if (o.hang) { o.obj.position.copy(h.at); o.obj.position.y -= o.hang; o.obj.rotation.set(Math.sin(this.p.t * 2.1) * 0.05, this.p.mesh.rotation.y + o.yaw, Math.cos(this.p.t * 1.7) * 0.04); return; } if (o.nib !== undefined) { const s = k === 'R' ? -1 : 1, z = this.p.mesh.scale.y, P = h.pp || (h.pp = new V(0.026, 0.018, 0.042)); a.set(-0.012, 0.036, -0.014).sub(P).normalize(); a.z *= s; o.q.setFromUnitVectors(UP, b.copy(a).negate()); o.p.set(P.x * z, P.y * z, P.z * z * s).addScaledVector(a, o.nib - o.len); } const Z = o.tight ? h.aq : h.dq; o.obj.quaternion.copy(Z).multiply(o.q); o.obj.position.copy(o.p).applyQuaternion(Z).add(h.at); }
   /** A tool taken by its grip: its own +y runs towards the thumb, its +z is the edge or front. */
   wield(k, obj, tilt = 0.55, off = [0, 0, 0]) { const c1 = Math.cos(tilt), s1 = Math.sin(tilt); a.set(s1, c1, 0); b.set(c1, -s1, 0); N.crossVectors(a, b); q.setFromRotationMatrix(M2.makeBasis(N, a, b)); this[k].held = { obj, q: q.clone(), p: new V(...off).applyQuaternion(q) }; }
   /** Close on something where it lies; it keeps its place in the hand. */

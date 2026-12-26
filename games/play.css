@@ -266,7 +266,9 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 .p-drive .p-big .p-go { opacity:1; transform:none; top:16px; right:16px; }
 .p-drive .p-big:not(.is-lead) .p-go { background:white; color:#0d1122; }
 .p-drive .p-big:nth-child(2) .p-go { padding:10px 14px; font-size:14px; }
-.p-drive .p-big:nth-child(n+4) img { object-position:50% 18%; }
+.p-drive .p-big:nth-child(n+5) img { object-position:50% 18%; }
+@media (min-width:701px) { .p-drive .p-big:nth-child(n+3) { grid-column:span 6; } }
+@media (min-width:1101px) { .p-drive .p-big:nth-child(n+3) { grid-column:span 3; } }
 @media (max-width:760px) {
   .p-drive { grid-template-columns:1fr; gap:12px; }
   .p-drive .p-big:nth-child(n) { grid-column:1; min-height:170px; }

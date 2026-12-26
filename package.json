@@ -21,6 +21,8 @@
     "test:penalty": "node --test tests/penalty/*.test.mjs",
     "test:penalty-browser": "node scripts/test-penalty-browser.cjs",
     "build:avatar": "esbuild home-avatar.entry.js --bundle --minify --format=iife --target=es2020 --outfile=home-avatar.bundle.js",
+    "build:deskride": "rm -rf deskride/build && esbuild deskride/src/main.js --bundle --splitting --minify --format=esm --target=es2022 --outdir=deskride/build",
+    "test:deskride": "node --no-warnings deskride/tests/physics.mjs && node --no-warnings deskride/tests/trails.mjs && node --no-warnings deskride/tests/custom.mjs && node --no-warnings deskride/tests/sharp.mjs",
     "build:foundry": "esbuild work/foundry/src/main.js --bundle --minify --format=iife --target=es2020 --outfile=work/foundry/foundry.bundle.js"
   },
   "dependencies": {

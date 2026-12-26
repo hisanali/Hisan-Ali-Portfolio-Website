@@ -6,16 +6,49 @@ const ring = (n, q) => { let a = 0, b = 0; return (x, f) => { const r = Math.exp
 const level = (o, peak) => { let m = 0; for (const v of o) m = Math.max(m, Math.abs(v)); for (let i = 0; i < o.length; i++) o[i] *= peak / (m || 1); return o; };
 
 export const EERIE = {
+  /** The wind that never stops down there: three notes of it, wandering, each swelling and dying in its own time. Twelve seconds that join on to themselves. */
+  gale(n) {
+    const T = 12, N = n * T | 0, X = n * 1.5 | 0, H = n * 0.1 | 0, r = rng(2203), w = new Float32Array(N + X), A = ring(n, 34), B = ring(n, 26), C = ring(n, 20), D = ring(n, 2.2), W = TAU / T; // all its changes come round again every T
+    for (let i = 0; i < w.length; i++) { const t = i / n, x = r() * 2 - 1, g = 0.5 + 0.5 * Math.sin(W * t + 0.6) * (0.7 + 0.3 * Math.sin(3 * W * t)), h = 0.5 + 0.5 * Math.sin(2 * W * t + 2.4), k = 0.5 + 0.5 * Math.sin(3 * W * t + 4.4); w[i] = (0.35 + 0.9 * g * g) * A(x, 262 + 46 * g + 14 * Math.sin(5 * W * t)) + (0.15 + 0.85 * h * h) * 0.75 * B(x, 392 + 70 * h + 12 * Math.sin(7 * W * t + 1)) + k * k * k * 0.5 * C(x, 610 + 110 * k) + 0.16 * (0.5 + g) * D(x, 150); }
+    const o = new Float32Array(N + H + 64); for (let i = 0; i < N; i++) { const u = i / X; o[i] = u < 1 ? w[i] * Math.sin(u * Math.PI / 2) + w[N + i] * Math.cos(u * Math.PI / 2) : w[i]; } for (let i = N; i < o.length; i++) o[i] = o[i - N]; return level(o, 0.5);
+  },
+  /** An old house shifting on its piles: wood that sticks and slips, slower and slower. */
+  groan(n) {
+    const r = rng(2309), T = 3.4, o = new Float32Array(n * T | 0), A = ring(n, 11), B = ring(n, 13), C = ring(n, 9); let ph = 0, hit = 0;
+    for (let i = 0; i < o.length; i++) { const u = i / o.length, e = Math.sin(Math.PI * u ** 0.7) ** 1.2 * (0.72 + 0.28 * Math.sin(u * 21 + 2 * Math.sin(u * 9))), f = 34 + 38 * bell(u, 0.34, 0.2) + 9 * Math.sin(u * 17); ph += f / n * (1 + 0.10 * (r() - 0.5)); if (ph >= 1) { ph -= 1; hit = 0.6 + 0.4 * r(); } const x = hit * (0.8 + 0.4 * r()) + 0.015 * (r() * 2 - 1); hit *= 0.90; o[i] = e * (A(x, 172 + 40 * bell(u, 0.35, 0.25)) + 0.8 * B(x, 408 + 70 * bell(u, 0.4, 0.2)) + 0.35 * C(x, 930)); }
+    return level(o, 0.5);
+  },
+  /** Somebody breathing close by: in through the mouth, a catch, and slowly out. */
+  breath(n) {
+    const r = rng(2411), T = 3.0, o = new Float32Array(n * T | 0), A = ring(n, 3), B = ring(n, 5), C = ring(n, 4); let s = 0;
+    for (let i = 0; i < o.length; i++) { const t = i / n, a = t < 1.05 ? Math.sin(Math.PI * (t / 1.05) ** 1.5) ** 1.4 * 0.7 : 0, v = t > 1.25 ? ((t - 1.25) / 0.16 < 1 ? (t - 1.25) / 0.16 : Math.max(0, 1 - (t - 1.41) / 1.55) ** 1.5) : 0, rough = 1 + 0.25 * Math.sin(TAU * 27 * t) * v, x = r() * 2 - 1; s += (x - s) * 0.5; o[i] = a * (0.5 * A(s, 900 + 500 * t) + 0.6 * B(s, 2300 + 300 * t)) + v * rough * (A(s, 620 - 120 * (t - 1.25)) + 0.55 * B(s, 1450 - 180 * (t - 1.25)) + 0.2 * C(s, 2900)); }
+    return level(o, 0.5);
+  },
+  /** A hand bell, cracked a little. */
+  tink(n) { const o = new Float32Array(n * 3 | 0); for (const [f, g, d] of [[1046, 1, 1.0], [1052, 0.5, 0.9], [2230, 0.55, 0.5], [2874, 0.35, 0.35], [4310, 0.22, 0.18], [5640, 0.12, 0.1]]) for (let i = 0; i < o.length; i++) { const t = i / n; o[i] += g * Math.sin(TAU * f * t) * Math.exp(-t / d) * Math.min(1, t / 0.002) * Math.min(1, (3 - t) / 0.3); } return level(o, 0.5); },
+  /** Something said under the breath: no voice in it, only air, shaped into syllables that never quite make a word. */
+  hush(n, k) {
+    const r = rng(1201 + k * 17), T = 2.4, o = new Float32Array(n * T | 0), A = ring(n, 7), B = ring(n, 9), C = ring(n, 5), S = []; let t = 0.05;
+    while (t < T - 0.35) { const len = 0.09 + r() * 0.13; S.push({ t, len, f: 420 + r() * 480, g: 1250 + r() * 1150, s: r() < 0.34 ? 0.05 + r() * 0.06 : 0, v: 0.5 + r() * 0.5 }); t += len + (r() < 0.22 ? 0.16 + r() * 0.16 : 0.012 + r() * 0.03); }
+    let q = 0, f = 600, g = 1700, e = 0, h = 0; for (let i = 0; i < o.length; i++) { const t = i / n; while (q < S.length - 1 && t > S[q].t + S[q].len) q++; const s = S[q], u = (t - s.t) / s.len, on = u > 0 && u < 1 ? s.v * Math.sin(Math.PI * Math.pow(u, 0.7)) : 0, hs = s.s && t > s.t - 0.01 && t < s.t + s.s ? 1 : 0; f += (s.f - f) * 40 / n; g += (s.g - g) * 40 / n; e += (on - e) * 180 / n; h += (hs - h) * 160 / n; const x = r() * 2 - 1; o[i] = e * (0.55 * A(x, f) + B(x, g) + 0.35 * C(x, 3100)) * 3 + h * 0.10 * (C(x, 6100) * 2 + x * 0.25); }
+    return level(o, 0.5);
+  },
+  /** One stroke of a fine file on brass: it bites, sings up a little, and lets go. */
+  rasp(n, k) {
+    const r = rng(1409 + k * 11), T = 0.44, o = new Float32Array(n * T | 0), A = ring(n, 6), B = ring(n, 9), C = ring(n, 14); let ph = 0;
+    for (let i = 0; i < o.length; i++) { const u = i / o.length, e = Math.min(1, u / 0.10) * Math.min(1, (1 - u) / 0.16) * (0.8 + 0.2 * Math.sin(u * 9)); ph += (330 + 90 * Math.sin(Math.PI * u)) / n; const tooth = 0.35 + 0.65 * Math.abs(Math.sin(Math.PI * ph)), x = (r() * 2 - 1) * tooth; o[i] = e * (A(x, 2300 + 380 * u + k * 160) + 0.8 * B(x, 3900 + 500 * u) + 0.4 * C(x, 6400)); }
+    return level(o, 0.5);
+  },
   /** Partials tuned the way a founder tunes them; each one a rotating pair, so nine seconds cost next to nothing. */
   toll(n) {
     const o = new Float32Array(n * 9), r = rng(9), F = 233, P = [[0.5, 0.55, 7.5], [1, 0.75, 4.6], [1.003, 0.35, 4.1], [1.19, 0.62, 3.4], [1.194, 0.25, 3.0], [1.5, 0.22, 2.2], [2, 0.80, 2.1], [2.008, 0.30, 1.9], [2.52, 0.24, 1.2], [2.66, 0.20, 1.0], [3.01, 0.34, 0.9], [4.17, 0.22, 0.55], [5.43, 0.15, 0.35], [6.79, 0.10, 0.22], [8.2, 0.06, 0.14]];
     for (const [k, g, t] of P) { const w = TAU * F * k / n, d = Math.exp(-2.2 / t / n), c = Math.cos(w) * d, s = Math.sin(w) * d, end = Math.min(o.length, t * 4.2 * n | 0); let x = g * Math.cos(k * 5), y = g * Math.sin(k * 5); for (let i = 0; i < end; i++) { o[i] += y; const q = x * c - y * s; y = x * s + y * c; x = q; } }
     for (let i = 0; i < o.length; i++) { const t = i / n; o[i] = (o[i] * Math.min(1, t / 0.003) + (t < 0.05 ? 0.5 * (r() * 2 - 1) * Math.exp(-t / 0.006) : 0)) * 0.22 * Math.min(1, (9 - t) / 0.5); } return o;
   },
-  /** Bats squabbling at the roost: runs of falling chirps, each a hundredth of a second or two, never evenly spaced. */
+  /** Bats muttering at the roost: one short run of small falling chirps, kept low and round so that they never pierce. */
   bat(n, k) {
     const r = rng(71 + k * 13), o = new Float32Array(n * 1.5 | 0); let t = 0.02;
-    for (let run = 0; run < 2 + (k & 1); run++) { const top = 7600 + r() * 2200, m = 4 + (r() * 5 | 0), gap = 0.040 + r() * 0.035; for (let c = 0; c < m && t < 1.35; c++) { const len = 0.012 + r() * 0.016, a = top * (0.92 + r() * 0.16), z = a * (0.46 + r() * 0.12), g = (0.45 + 0.55 * r()) * Math.sin(Math.PI * (c + 0.7) / (m + 0.4)), i0 = t * n | 0, N = len * n | 0; let p = 0; for (let i = 0; i < N && i0 + i < o.length; i++) { const u = i / N, f = a * (z / a) ** (u ** 0.8) * (1 + 0.03 * Math.sin(u * 19)), e = Math.sin(Math.PI * u ** 0.6) ** 1.5; p += TAU * f / n; o[i0 + i] += g * e * (Math.sin(p) + 0.28 * Math.sin(p * 0.5)); } t += gap * (0.7 + r() * 0.7); } t += 0.10 + r() * 0.22; }
+    for (let run = 0; run < 1 + (k & 1); run++) { const top = 3300 + r() * 700, m = 2 + (r() * 3 | 0), gap = 0.075 + r() * 0.05; for (let c = 0; c < m && t < 1.35; c++) { const len = 0.024 + r() * 0.016, a = top * (0.92 + r() * 0.16), z = a * (0.46 + r() * 0.12), g = (0.45 + 0.55 * r()) * Math.sin(Math.PI * (c + 0.7) / (m + 0.4)), i0 = t * n | 0, N = len * n | 0; let p = 0; for (let i = 0; i < N && i0 + i < o.length; i++) { const u = i / N, f = a * (z / a) ** (u ** 0.8) * (1 + 0.03 * Math.sin(u * 19)), e = Math.sin(Math.PI * u ** 0.6) ** 1.5; p += TAU * f / n; o[i0 + i] += g * e * e * (Math.sin(p) + 0.40 * Math.sin(p * 0.5)); } t += gap * (0.7 + r() * 0.7); } t += 0.10 + r() * 0.22; }
     return level(o, 0.5);
   },
   /** One going over: skin wings, a dozen beats a second, louder as it passes. */

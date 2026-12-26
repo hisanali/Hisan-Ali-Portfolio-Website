@@ -85,6 +85,12 @@ export class Kit {
       i = j;
     }
   }
+  /** Something thrown on a wheel: the same outline as a lathe, drawn as one flowing line, with the faint rings a potter's fingers leave. */
+  turned(mat, x, y, z, prof, seg = 24, color = 0xffffff, cut = 4, band = null) {
+    const P = [], at = i => prof[Math.max(0, Math.min(prof.length - 1, i))];
+    for (let i = 0; i < prof.length - 1; i++) for (let s = 0; s < cut; s++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], k = q => Math.max(1e-4, Math.sqrt(Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]))), t0 = k([a, b]), t1 = k([b, c]), t2 = k([c, d]), t = s / cut, h = j => { const m1 = (c[j] - b[j]) + t1 * ((b[j] - a[j]) / t0 - (c[j] - a[j]) / (t0 + t1)), m2 = (c[j] - b[j]) + t1 * ((d[j] - c[j]) / t2 - (d[j] - b[j]) / (t1 + t2)); return (2 * t ** 3 - 3 * t * t + 1) * b[j] + (t ** 3 - 2 * t * t + t) * m1 + (-2 * t ** 3 + 3 * t * t) * c[j] + (t ** 3 - t * t) * m2; }; P.push([Math.max(0.0005, h(0)), h(1), ((b[2] ?? 1) + ((c[2] ?? 1) - (b[2] ?? 1)) * t) * (1 + 0.035 * Math.sin((i * cut + s) * 2.1))]); }
+    P.push(at(prof.length - 1)); this.lathe(mat, x, y, z, P, seg, color); if (band) this.lathe(mat, x, y, z, P.slice(band[0] * cut, band[1] * cut + 1).map(p => [p[0] + 0.0007, p[1], p[2]]), seg, band[2]);
+  }
   cyl(mat, x, y, z, r, h, seg = 8, color = 0xffffff, r2 = r, cap = true) {
     this.lathe(mat, x, y, z, cap ? [[0.001, 0], [r * 0.999, 0], [r, 0], [r2, h], [r2 * 0.999, h], [0.001, h]] : [[r, 0], [r2, h]], seg, color);
   }

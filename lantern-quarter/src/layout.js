@@ -33,6 +33,10 @@ export const WALK = [
   { id: 'dcorner', x0: -75,  z0: -137,   x1: -66,   z1: -130,   own: true },
   { id: 'dlane',  x0: -97,   z0: -135.5, x1: -75,   z1: -132,   own: true },
   { id: 'dalley', x0: -70,   z0: -144,   x1: -68,   z1: -137,   own: true },
+  // a door in the alley: a stair under the houses, a vaulted street below the water, and the room of the well at the end of it
+  { id: 'ustair', x0: -68,   z0: -139.5, x1: -62,   z1: -138,   own: true },
+  { id: 'ustreet', x0: -62,  z0: -161.5, x1: -57.5, z1: -137,   own: true },
+  { id: 'uwell',  x0: -64,   z0: -170,   x1: -55.5, z1: -161.5, own: true },
   // through the gate: a porch, planks down a flooded nave, the choir, the foot of the bell tower, planks again, and one house on its own
   { id: 'cporch', x0: -100.5, z0: -135,  x1: -97,   z1: -132.5, own: true },
   { id: 'cnave',  x0: -113,  z0: -135,   x1: -100.5, z1: -132.5, own: true },
@@ -51,6 +55,14 @@ export const DROWNED = [[-79, -130, -72, -84], [-72, -89, -64, -84], [-66, -137,
   [-113.5, -139, -113, -136], [-113.5, -131.5, -113, -128.5], [-118, -130.5, -113.5, -130], [-118, -137.5, -117.5, -130], // the arch and the choir
   [-117.5, -137.5, -116, -137], [-115, -137.5, -113.5, -137], [-118, -139.5, -117.5, -137.5], [-118, -141.5, -117.5, -140.5], [-117.5, -141.5, -113.5, -141], [-114, -141, -113.5, -137.5], // the tower
   [-131.5, -142.5, -131, -140], [-131.5, -139, -131, -136.5], [-136.5, -142.5, -136, -136.5], [-136, -142.5, -131.5, -142], [-136, -137, -131.5, -136.5]]; // the house
+/** The Undermarket: its floor, the flight down to it (n treads of `go` from x0) and the outline of everything dug out down there. */
+export const UNDER = { y: -3.9, x0: -67.7, go: 0.285, n: 20, z0: -139.5, z1: -138, bays: [-144, -149, -154, -159], well: { x: -59.75, z: -165.75, r: 0.95 } };
+/** Is this point under the houses rather than beside them? True from the threshold of the door in the alley. */
+export const below = (x, z) => x > -68 && x < -53 && z < -136.98 && z > -174;
+/** The plan of what is dug out: the stair, the street with its arched stalls (every side of every bay but the first on the left), the well room. */
+export const vault = (x, z) => z > -139.5 && z < -138 ? x > -68 && x < -57.5 : x > -62 && x < -57.5 && z < -137 && z > -161.6 || x > -64 && x < -55.5 && (z < -161.4 && z > -170 || UNDER.bays.some((b, i) => Math.abs(z - b) < 1.5 && (i > 0 || x > -60)));
+const ROCK = [[-66, -173, -53, -148], [-59, -148, -53, -137]]; // what the camera must not swim through: the river stands over it
+const dug = (x, z) => x > -68 && x < -59 && z > -148 && z < -137; // seen from the street this is the inside of a house
 export const LOW = -0.38; // the planks of Low Water Street
 /** Shops one can walk into. (ox, oz) is the left end of the shopfront as seen from the street and (nx, nz) the way it faces.
  *  Their own frame: x along the front, z = 0 at the wall face, inside is -z. `win` is where the window starts and its width;
@@ -124,6 +136,7 @@ export const STEPS = 18;
 export function zoneOf(x, z) { return x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
+  if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
   if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
@@ -147,7 +160,8 @@ const lerp = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
 /** Heights of the Drowned Quarter: stone at 0, planks a step lower, and an alley whose steps go on down under the water. */
 function drowned(x, z) {
   if (x < -96.98) return chapel(x, z);
-  if (z < -136.98) return x > -70.02 && x < -67.98 ? lerp(0, -0.62, (-138 - z) / 5) : -0.62;
+  if (below(x, z)) return x < -61.9 && z > -139.6 ? lerp(0, UNDER.y, (x - UNDER.x0 + UNDER.go / 2) / (UNDER.go * UNDER.n)) : UNDER.y;
+  if (z < -136.98) return x > -70.02 && x < -67.98 ? lerp(0, -0.62, (-139.7 - z) / 3.584) : -0.62;
   if (z < -129.98) return x < -65.98 ? 0 : -0.62;
   if (z < -102.98) return x < -69.48 && z < -117 ? lerp(LOW, 0, (-128.2 - z) / 1.7) : z < -116.98 || x > -68.52 ? lerp(0, LOW, (-103.1 - z) / 1.7) : -0.62;
   if (x <= -64) return 0;
@@ -170,7 +184,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => z < -62 ? x > -63.95 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
 export function heightAt(x, z) {
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   const shop = indoors(x, z); if (shop) return shop.y + SILL;
@@ -182,6 +196,7 @@ export function heightAt(x, z) {
 /** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
 export function floorAt(x, z) {
   if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
+  if (x < -61.9 && x > -68 && z < -137.9 && z > -139.6) return -Math.min(UNDER.n, Math.max(0, Math.floor((x - UNDER.x0) / UNDER.go) + 1)) * -UNDER.y / UNDER.n;
   return heightAt(x, z);
 }
 
@@ -200,10 +215,10 @@ function outdoors(x, z) {
 }
 // open water is not walkable but does not block light
 export function isWater(x, z) { return (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
-export function blocksLight(x, z) { return !outdoors(x, z) && !isWater(x, z); }
+export function blocksLight(x, z) { return dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
-// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player}
+// {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player, pc: stops only the player}
 export const colliders = [];
 const HASH = 4, hash = new Map();
 const key = (i, j) => i * 4096 + j;
@@ -232,7 +247,7 @@ for (const s of SHOPS) { // and the exact walls that stand in the carved cells, 
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
 {
   const solid = new Uint8Array(GW * GH);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) ? 2 : 1;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) && !ROCK.some(b => GX0 + (i + 0.5) * CELL > b[0] && GX0 + (i + 0.5) * CELL < b[2] && GZ0 + (j + 0.5) * CELL > b[1] && GZ0 + (j + 0.5) * CELL < b[3]) ? 2 : 1;
   for (const s of SHOPS) { const [X, Z, X1, Z1] = plot(s); for (let j = Math.floor((Z - GZ0) / CELL); j * CELL + GZ0 < Z1; j++) for (let i = Math.floor((X - GX0) / CELL); i * CELL + GX0 < X1; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const kind = solid[j * GW + i]; if (!kind) continue;
@@ -261,7 +276,7 @@ export function resolve(p, r, player = false) {
   for (let it = 0; it < 3; it++) {
     let moved = false;
     for (const c of gather(p.x - r, p.z - r, p.x + r, p.z + r)) {
-      if (!c.body || (player && c.npc)) continue;
+      if (!c.body || (player ? c.npc : c.pc)) continue;
       const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1));
       let dx = p.x - nx, dz = p.z - nz;
       const d2 = dx * dx + dz * dz;

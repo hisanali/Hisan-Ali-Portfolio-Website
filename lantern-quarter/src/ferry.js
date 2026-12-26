@@ -45,7 +45,7 @@ export class Ferry {
   local(lx, lz) {
     const D = DECK, y = lz > D.z0 - 0.1 && lz < D.z1 + 0.1 ? (lx > D.x1 ? D.side : lx > D.x0 ? D.step : D.sole) : D.sole; return y === D.sole && Math.abs(Math.abs(lz) - D.bench) < 0.15 ? D.seat : y;
   }
-  near(pos) { if (this.state !== 'moored') return null; const o = this.o, p = this.v3.set(2.0, 0, 0.35).applyMatrix4(o.g.matrixWorld); return Math.hypot(pos.x - p.x, pos.z - p.z) < 1.75 ? this.item : null; }
+  near(pos) { if (this.state !== 'moored' || this.worker.tying) return null; const o = this.o, p = this.v3.set(2.0, 0, 0.35).applyMatrix4(o.g.matrixWorld); return Math.hypot(pos.x - p.x, pos.z - p.z) < 1.75 ? this.item : null; }
   /** Aboard for `to`: from the quay either landing, from a landing only back to the quay. */
   board(to = 1) { if (this.state !== 'moored') return; this.to = this.side ? 0 : to; this.state = 'board'; this.t = 0; this.leg = 0; this.on = true; this.fresh = true; }
   go(s) { this.state = s; this.t = 0; }
@@ -55,7 +55,7 @@ export class Ferry {
     if (st === 'cast' || st === 'fast') { // the ferryman is busy with the lines, and says when he is done
     } else if (st === 'shove' || st === 'close') { // a push off the stage with the oar, or the last of her way carrying her in
       if (st === 'shove') o.wall = undefined; const T = st === 'shove' ? 2.6 : 3.0, k = ease(clamp(this.t / T, 0, 1)), D = st === 'shove' ? A : B, e = (st === 'shove' ? k : 1 - k) * OFF; o.x = D.x - Math.cos(D.yaw) * e; o.z = D.z + Math.sin(D.yaw) * e; o.yaw = D.yaw; row = st === 'shove' ? k * 0.8 : 0; this.v = st === 'shove' ? 0 : this.v * Math.exp(-2 * dt);
-      if (this.t >= T) { if (st === 'shove') { this.go('row'); this.s = 0; this.v = 0; } else { this.berth(this.to); o.len = null; this.go('fast'); o.vr += 0.10; this.sound.play('knock', 0.7, { pos: [B.wall, o.z], rate: 0.45 }); this.sound.play('creak', 0.35, { pos: [B.wall, o.z], rate: 0.5 }); } }
+      if (this.t >= T) { if (st === 'shove') { this.go('row'); this.s = 0; this.v = 0; } else { this.berth(this.to); o.len = null; this.leg = 0; this.go('land'); /* she is alongside: nobody has to wait for the lines */ o.vr += 0.10; this.sound.play('knock', 0.7, { pos: [B.wall, o.z], rate: 0.45 }); this.sound.play('creak', 0.35, { pos: [B.wall, o.z], rate: 0.5 }); } }
     } else if (st === 'row') {
       const far = this.side + this.to === 2, R = this.routes[`${this.side}>${this.to}`], L = R.at(-1)[2], left = L - this.s, want = Math.min(far ? 2.6 : 1.62, Math.sqrt(Math.max(0, left) * 2 * 0.16) + 0.03), pull = this.drive ? 1 : 0; this.v = damp(this.v, want * (0.90 + 0.20 * pull), want < this.v ? 3 : 0.55, dt); this.s = Math.min(L, this.s + this.v * dt); row = left > 3 ? 1 : 0;
       const p = at(R, this.s), a = at(R, Math.max(0, this.s - 0.35)), b = at(R, Math.min(L, this.s + 0.35)); o.x = p[0]; o.z = p[1]; const y = Math.atan2(b[0] - a[0], b[1] - a[1]); o.yaw += wrap(y - o.yaw); if (left < 0.02) this.go('close');

@@ -1,6 +1,6 @@
 // Render core: baked light volume, material patching, sky, planar wet reflections, post.
 import * as THREE from '../vendor/three.module.js';
-import { isOpen, blocksLight, heightAt } from './layout.js';
+import { isOpen, below, blocksLight, heightAt, vault } from './layout.js';
 
 export const SUN = new THREE.Vector3(-0.93, 0.17, -0.32).normalize();   // afterglow over the water
 const WEST = 'vec3(-0.9455,0.0,-0.3253)';
@@ -8,7 +8,8 @@ const WEST = 'vec3(-0.9455,0.0,-0.3253)';
 export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
-  uNight: { value: 0 }, uFog: { value: 0 }, // how far night has fallen, and how much thicker the air is than at dusk
+  uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, /* 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
+  uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
@@ -32,8 +33,9 @@ export function addLamp(x, y, z, color = 0xffa050, power = 1, radius = 8, halo =
 const IRR_SCALE = 7;
 
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
+ *  A lamp marked `deep` burns under the houses and lights only what is dug out there (2: it hangs at the door and does both).
  *  The river city and the Drowned Quarter each have their own; `useVolume` says which one the eye is in. */
-export const CITY = { o: new THREE.Vector3(-94, -1, -52), cs: 0.75, csy: 0.8, nx: 176, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -1, -152), cs: 0.6, csy: 0.6, nx: 148, ny: 18, nz: 114 };
+export const CITY = { o: new THREE.Vector3(-94, -1, -52), cs: 0.75, csy: 0.8, nx: 176, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true };
 export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.value = v.irr; U.uVolDir.value = v.dir; U.uVolMin.value.copy(v.o); U.uVolInv.value.set(1 / (v.nx * v.cs), 1 / (v.ny * v.csy), 1 / (v.nz * v.cs)); }
 /** Lamps with a `level` can be lit and put out: this turns one up or down and works the change into the volume that holds it. */
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }
@@ -42,12 +44,14 @@ export async function bakeVolume(v, rooms = []) {
   const irr = new Float32Array(N * 3), dir = new Float32Array(N * 3);
   const V = (i, a) => a + i;
   // visibility on the plan; low awnings and stalls are left to shadow maps and vertex AO
-  const vis = (ax, az, bx, bz) => {
+  const vis = (ax, az, bx, bz, shut) => {
     const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.45);
-    for (let i = 1; i < n; i++) { const t = i / n; if (blocksLight(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
+    for (let i = 1; i < n; i++) { const t = i / n; if (shut(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
     return true;
   };
+  const under = (x, y, z) => v.cellar && (y < -1 || below(x, z) && vault(x, z));
   for (const L of lamps) {
+    const shut = L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocksLight; if (L.deep && !v.cellar) continue;
     const R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;
     const i0 = Math.max(0, Math.floor((L.x - R - o.x) / cs)), i1 = Math.min(nx - 1, Math.ceil((L.x + R - o.x) / cs));
     const j0 = Math.max(0, Math.floor((L.y - R - o.y) / csy)), j1 = Math.min(ny - 1, Math.ceil((L.y + R - o.y) / csy));
@@ -56,9 +60,9 @@ export async function bakeVolume(v, rooms = []) {
       const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, h2 = (x - L.x) ** 2 + (z - L.z) ** 2;
       if (h2 > R * R) continue;
       const roof = L.y > 8;
-      if (!roof && (blocksLight(x, z) || !vis(L.x, L.z, x, z))) continue;
+      if (!roof && (shut(x, z) || !vis(L.x, L.z, x, z, shut))) continue;
       for (let j = j0; j <= j1; j++) {
-        const y = o.y + (j + 0.5) * csy, d2 = h2 + (y - L.y) ** 2; if (d2 > R * R) continue;
+        const y = o.y + (j + 0.5) * csy, d2 = h2 + (y - L.y) ** 2; if (d2 > R * R || (L.deep !== 2 && under(x, y, z) !== !!L.deep)) continue;
         const w = 1 - d2 / (R * R), e = L.power * w * w * 3.4 / (d2 + 0.55), d = Math.sqrt(d2) + 1e-3, p = ((k * ny + j) * nx + i) * 3;
         const s = (L.c.r + L.c.g + L.c.b) / 3 * e / d;
         if (mine) { mine.push(p, L.c.r * e, L.c.g * e, L.c.b * e, (L.x - x) * s, (L.y - y) * s, (L.z - z) * s); if (!at) continue; }
@@ -73,7 +77,7 @@ export async function bakeVolume(v, rooms = []) {
   const sky = new Float32Array(nx * ny * nz), DIRS = 12;
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
     const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs;
-    if (blocksLight(x, z)) { for (let j = 0; j < ny; j++) sky[(k * ny + j) * nx + i] = -1; continue; }
+    if (blocksLight(x, z)) { const a = v.cellar && vault(x, z); for (let j = 0; j < ny; j++) { const y = o.y + (j + 0.5) * csy; sky[(k * ny + j) * nx + i] = a && under(x, y, z) ? 0.05 + 0.14 * Math.min(1, Math.max(0, y + 1.6) / 2.4) : -1; } continue; }
     const dist = [];
     for (let a = 0; a < DIRS; a++) {
       const ca = Math.cos(a / DIRS * 6.2832), sa = Math.sin(a / DIRS * 6.2832); let t = 0.5;
@@ -81,7 +85,7 @@ export async function bakeVolume(v, rooms = []) {
       dist.push(t);
     }
     for (let j = 0; j < ny; j++) {
-      const y = o.y + (j + 0.5) * csy; let s = 0;
+      const y = o.y + (j + 0.5) * csy; let s = 0; if (under(x, y, z)) { sky[(k * ny + j) * nx + i] = vault(x, z) ? 0.05 : -1; continue; }
       for (const t of dist) { const h = Math.max(0, 11 + Math.min(3, heightAt(x, z)) - y); s += t >= 26 ? 1 : 1 - h / Math.hypot(h, t); }
       sky[(k * ny + j) * nx + i] = s / DIRS;
     }
@@ -105,7 +109,7 @@ export async function bakeVolume(v, rooms = []) {
         const q = (K * ny + j) * nx + I; if (sky[q] < 0) continue;
         r += irr[q * 3]; g += irr[q * 3 + 1]; b += irr[q * 3 + 2]; x += dir[q * 3]; y += dir[q * 3 + 1]; z += dir[q * 3 + 2]; s += sky[q]; n++;
       }
-      if (n) { r /= n; g /= n; b /= n; x /= n; y /= n; z /= n; s /= n; } else s = j > 13 ? 0.9 : 0.5;
+      if (n) { r /= n; g /= n; b /= n; x /= n; y /= n; z /= n; s /= n; } else s = v.cellar && j < 9 ? 0.05 : j > 13 ? 0.9 : 0.5;
     }
     const m = Math.max((r + g + b) / 3, 1e-4), p = c * 4, enc = v => Math.min(255, Math.sqrt(Math.max(0, v) / IRR_SCALE) * 255);
     A[p] = enc(r); A[p + 1] = enc(g); A[p + 2] = enc(b); A[p + 3] = Math.min(1, s) * 255;
@@ -119,12 +123,12 @@ export async function bakeVolume(v, rooms = []) {
 // ---- shared GLSL -------------------------------------------------------------
 export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
-uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog;
+uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep;
 vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);
   vec3 c = mix(vec3(0.036,0.056,0.098), vec3(0.062,0.080,0.118), clamp(1.0-abs(d.y)*2.0,0.0,1.0));
-  return mix(c + vec3(0.20,0.085,0.05)*pow(w,6.0)*exp(-max(d.y,0.0)*5.0), mix(vec3(0.0085,0.0125,0.0175), vec3(0.0165,0.0225,0.0290), clamp(1.0-abs(d.y-0.05)*2.2,0.0,1.0)), uNight);
+  return mix(c + vec3(0.20,0.085,0.05)*pow(w,6.0)*exp(-max(d.y,0.0)*5.0), mix(vec3(0.0085,0.0125,0.0175), vec3(0.0165,0.0225,0.0290), clamp(1.0-abs(d.y-0.05)*2.2,0.0,1.0)), uNight)*(1.0-0.72*uDeep) + vec3(0.0030,0.0022,0.0014)*uDeep;
 }
 vec3 applyAir(vec3 col, vec3 wp){
   vec3 v = wp-cameraPosition; float d = length(v); v /= max(d,1e-3);
@@ -156,7 +160,7 @@ export function patch(mat, opt = {}) {
         #endif
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\n${opt.pars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4];\n${opt.pars || ''}`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -175,6 +179,7 @@ export function patch(mat, opt = {}) {
         float ao = mix(0.10,1.0,A.a);
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
+        if (uNight > 0.5) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         ${opt.lit || ''}
       }`);
     if (opt.edge) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= mix( smoothstep( 0.04, 0.30, dot( geometryNormal, geometryViewDir ) ), 1.0, smoothstep( -0.35, 0.25, dot( directLight.direction, geometryViewDir ) ) );\n float rake = dot( nonPerturbedNormal, directLight.direction ); vec3 clothN = normalize( mix( nonPerturbedNormal, geometryNormal, 0.15 + 0.85 * smoothstep( 0.10, 0.70, rake ) ) ); directLight.color *= smoothstep( -0.05, 0.22, rake );').replace(/(pointLightShadow[\s\S]*?RE_Direct\( directLight, geometryPosition, )geometryNormal/, '$1clothN')); /* a flame that only grazes the cloth would turn every thread of its folds into a black crag: there the shape of the sleeve decides, not its grain */ /* cloth seen edge-on is a pixel wide: a lamp on its far side would draw it as a string of bright dots */
@@ -323,7 +328,7 @@ export class Post {
       void main(){ vec3 c=vec3(0.0); c+=texture2D(t,vUv+vec2(-2,0)*px).rgb+texture2D(t,vUv+vec2(2,0)*px).rgb+texture2D(t,vUv+vec2(0,2)*px).rgb+texture2D(t,vUv+vec2(0,-2)*px).rgb;
       c+=2.0*(texture2D(t,vUv+vec2(-1,1)*px).rgb+texture2D(t,vUv+vec2(1,1)*px).rgb+texture2D(t,vUv+vec2(1,-1)*px).rgb+texture2D(t,vUv+vec2(-1,-1)*px).rgb); gl_FragColor=vec4(c/12.0*g,1.0); }`,
       { t: { value: null }, px: { value: new THREE.Vector2() }, g: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true });
-    this.fin = mk(`varying vec2 vUv; uniform sampler2D t, b; uniform float time, bloom, fade, asp, crisp; uniform vec2 px; float lu(vec2 o){ float l=dot(texture2D(t,vUv+o*px).rgb,vec3(0.2126,0.7152,0.0722)); return l/(0.35+l); }
+    this.fin = mk(`varying vec2 vUv; uniform sampler2D t, b; uniform float time, bloom, fade, asp, crisp, deep; uniform vec2 px; float lu(vec2 o){ float l=dot(texture2D(t,vUv+o*px).rgb,vec3(0.2126,0.7152,0.0722)); return l/(0.35+l); }
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
       void main(){ vec2 c=vUv-0.5; float r2=dot(c*vec2(asp,1.0),c*vec2(asp,1.0));
@@ -334,12 +339,12 @@ export class Post {
         col = aces(col);
         float l=dot(col,vec3(0.2126,0.7152,0.0722));
         col = mix(vec3(l),col,0.98);
-        col += (1.0-smoothstep(0.0,0.35,l))*vec3(-0.010,0.004,0.022);     // cool shadows
+        col += (1.0-smoothstep(0.0,0.35,l))*mix(vec3(-0.010,0.004,0.022), vec3(0.002,0.001,0.002), deep);     // cool shadows
         col *= mix(vec3(1.0),vec3(1.01,1.0,0.98),smoothstep(0.3,0.9,l)); // warm lights
         col = pow(max(col,0.0),vec3(1.0/2.2));
         col += (h(vUv*vec2(1613.0,911.0)+fract(time)*7.0)-0.5)*0.022;
         gl_FragColor=vec4(col*fade,1.0); }`,
-      { t: { value: null }, b: { value: null }, time: U.uTime, bloom: { value: 0.55 }, fade: { value: 1 }, asp: { value: 1 }, crisp: { value: 0 }, px: { value: new THREE.Vector2(1, 1) } });
+      { t: { value: null }, b: { value: null }, time: U.uTime, bloom: { value: 0.55 }, fade: { value: 1 }, asp: { value: 1 }, crisp: { value: 0 }, deep: U.uDeep, px: { value: new THREE.Vector2(1, 1) } });
     this.lv = [];
   }
   size(w, h, samples, bloom) {

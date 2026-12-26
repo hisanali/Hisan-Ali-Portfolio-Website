@@ -152,20 +152,22 @@ const ratSkin = () => jungle(new THREE.MeshStandardMaterial({ vertexColors: true
   // Every layer keeps only the hairs still growing at that height; hairs lie back along the body.
   rough: /* glsl */`
     if (vKind.x < .5) { vec3 q = vRest * vec3(300., 300., 74.); q += (aNoise(vRest * 42.) - .5) * vec3(3.4, 3.4, 2.); float hair = aHash(floor(q)), clump = aNoise(vRest * vec3(38., 38., 15.)); vec3 c = fract(q) - .5; float d = length(c.xy) * 1.7, f = 1. - aFar(), tall = .28 + .72 * mix(.55, hair, f) * (.6 + .55 * clump);
-      if (vKind.y > 0. && (vKind.y > tall || d > mix(1.15, 1.25 - vKind.y * .75, f))) discard;
-      float tone = mix(.5, hair, f); diffuseColor.rgb *= mix(.5, 1.12, vKind.y) * (.86 + .28 * tone) * (.72 + .5 * mix(.55, clump, 1. - aFar())); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.65, 1.5, 1.25), smoothstep(.5, .9, vKind.y) * smoothstep(.3, .8, tone) * .8); roughnessFactor = .74;
+      tall *= 1. - uSoak * (.30 + .35 * (1. - clump)); if (vKind.y > 0. && (vKind.y > tall || d > mix(1.15, 1.25 - vKind.y * .75, f))) discard;
+      float tone = mix(.5, hair, f); diffuseColor.rgb *= mix(.5, 1.12, vKind.y) * (.86 + .28 * tone) * (.72 + .5 * mix(.55, clump, 1. - aFar())); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.65, 1.5, 1.25), smoothstep(.5, .9, vKind.y) * smoothstep(.3, .8, tone) * .8); roughnessFactor = .74; diffuseColor.rgb *= 1. - uSoak * .45 * smoothstep(.55, .25, clump); // soaked fur parts into dark points
       // Fur that has been in the mouth clings together, dark and wet, and the bite has drawn a little blood.
       if (uGulp.w > 0.) { vec3 gv = jWorld() - uGulpAt; float far = -dot(gv, uGulp.xyz), near = smoothstep(1.4, 1., length(gv)) * uGulp.w, wet = near * smoothstep(.92, .62, far + clump * .14); diffuseColor.rgb *= 1. - .52 * wet; roughnessFactor = mix(roughnessFactor, .24, wet);
         float bite = near * smoothstep(.62, .78, aNoise(vRest * vec3(26., 26., 17.)) + .55 * exp(-pow((vRest.z - .13) / .075, 2.)) - .34) * smoothstep(.10, .2, vRest.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .004, .003), bite * .8); roughnessFactor = mix(roughnessFactor, .2, bite); } }
     else if (vKind.x < 1.5) { diffuseColor.rgb = vec3(.006, .003, .002); roughnessFactor = .03; }
     else if (vKind.x < 2.5) { diffuseColor.rgb *= .82 + .36 * aNoise(vRest * 90.); roughnessFactor = .52; }`,
   normal: 'if (vKind.x > 1.5 && vKind.x < 2.5) normal = aBump(normal, aNoise(vRest * 150.) * .003 * aFine(150.));',
-  end: /* glsl */`if (vKind.x < .5) { float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2); reflectedLight.indirectDiffuse += diffuseColor.rgb * rim * (.5 + 1.1 * jSunlight) * vKind.y; } else if (vKind.x > 1.5 && vKind.x < 2.5) reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.3, .55, .4) * max(0., dot(-normal, directLight.direction)) * directLight.color * .3; if (vKind.x < .5) reflectedLight.indirectDiffuse += aLift(diffuseColor.rgb, .55);` });
+  end: /* glsl */`if (vKind.x < .5) { float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2); reflectedLight.indirectDiffuse += diffuseColor.rgb * rim * (.5 + 1.1 * jSunlight) * vKind.y * (1. - .8 * uSoak); } else if (vKind.x > 1.5 && vKind.x < 2.5) reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.3, .55, .4) * max(0., dot(-normal, directLight.direction)) * directLight.color * .3; if (vKind.x < .5) reflectedLight.indirectDiffuse += aLift(diffuseColor.rgb, .55);` });
 const tailSkin = () => jungle(new THREE.MeshStandardMaterial({ color: 0x9c6a58, roughness: .62 }), { tag: 'tail', gulp: true, fragmentHead: NOISE.replace('varying vec3 vRest; varying vec2 vKind;', 'varying vec2 vRing; vec3 vRest;'), vertexHead: 'attribute vec2 aRing; varying vec2 vRing;', vertex: 'vRing = aRing;',
   rough: 'vRest = vec3(vRing * vec2(3., 1.), 0.); float ring = abs(fract(vRing.y * 62.) - .5) * 2.; diffuseColor.rgb *= mix(.55, 1.08, smoothstep(.05, .5, ring)) * mix(.72, 1.1, vRing.y) * (.85 + .3 * aNoise(vec3(vRing.x * 9., vRing.y * 90., 1.)));' });
 
-const kits = {}; const vec = () => new THREE.Vector3(), X = vec(), Y = vec(), Z = vec(), UP = new THREE.Vector3(0, 1, 0), T = vec(), K = vec();
-const kit = (kind) => kits[kind] ||= kind === 'frog' ? { g: frog(), m: frogSkin(), bones: 17 } : { g: rat(), m: ratSkin(), bones: 16, tail: tailSkin() };
+const kits = {}, makers = {}; export const define = (kind, make) => { makers[kind] = make; };
+export const kit = (kind) => kits[kind] ||= makers[kind]();
+define('frog', () => ({ g: frog(), m: frogSkin(), bones: 17 })); define('rat', () => ({ g: rat(), m: ratSkin(), bones: 16, tail: tailSkin() }));
+ const vec = () => new THREE.Vector3(), X = vec(), Y = vec(), Z = vec(), UP = new THREE.Vector3(0, 1, 0), T = vec(), K = vec();
 
 export class Animal {
   constructor(kind) {

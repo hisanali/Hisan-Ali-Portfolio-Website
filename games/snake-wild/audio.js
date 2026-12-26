@@ -79,6 +79,9 @@ export class Sound {
   strike() { this.burst({ freq: 700, sweep: 3600, time: .2, volume: .34, q: .8 }); }
   gulp(x, z) { if (!this.context) return; const p = this.at(x, z); this.burst({ freq: 420, time: .09, volume: .7, q: 1.4, to: p }); this.tone({ from: 190, to: 70, time: .17, volume: .5, out: p, delay: .07 }); this.tone({ from: 120, to: 55, time: .2, volume: .35, out: p, delay: .22 }); }
   growl(x, z) { if (!this.context) return; const p = this.at(x, z, 0, 9); this.tone({ from: 62, to: 44, time: 1.5, volume: .8, type: 'sawtooth', out: p, wobble: 9 }); this.tone({ from: 38, to: 31, time: 1.7, volume: .9, out: p, wobble: 5 }); this.burst({ freq: 170, time: 1.4, volume: .5, q: .8, to: p }); }
+  // A giant turtle lets its breath go as it pulls in, and sets its weight down.
+  sigh(x, z) { if (!this.context) return; const p = this.at(x, z, .3, 7); this.burst({ freq: 900, sweep: 380, time: 1.5, volume: .42, q: .5, to: p }); this.burst({ freq: 2100, sweep: 900, time: 1.1, volume: .12, q: .6, to: p }); }
+  tread(x, z, k) { if (!this.context) return; const p = this.at(x, z, .1, 5); this.burst({ freq: 120, sweep: 60, time: .24, volume: .7 * k, type: 'lowpass', to: p }); this.burst({ freq: 1500, time: .16, volume: .09 * k, to: p }); }
   hiss(x, z) { if (this.context) this.burst({ freq: 2600, sweep: 1500, time: 1.3, volume: .32, q: .7, to: this.at(x, z, .5, 6) }); }
   snap(x, z, v) { if (!this.context) return; const p = this.at(x, z, .2, 7); this.burst({ freq: 900, time: .07, volume: .9 * v, q: .7, to: p }); this.tone({ from: 150, to: 55, time: .14, volume: .7 * v, out: p }); }
   // Teeth through hide: a hard clack, small breaks close behind it, and something wet under both.
@@ -89,6 +92,17 @@ export class Sound {
   // A held animal: thin, broken cries, and claws and body scraping about in the leaves.
   squeak(x, z, v = 1) { if (!this.context) return; const p = this.at(x, z, .5, 5), f = 2500 + Math.random() * 900, n = 1 + (Math.random() * 2 | 0); for (let i = 0; i < n; i++) this.tone({ from: f * (1 + i * .12), to: f * (.62 + Math.random() * .2), time: .07 + Math.random() * .07, volume: .16 * v, type: 'triangle', out: p, wobble: 160, delay: i * .1 }); }
   scuffle(x, z, v = 1) { if (!this.context) return; const p = this.at(x, z, .2, 5); this.burst({ freq: 1900 + Math.random() * 900, sweep: 1100, time: .09, volume: .26 * v, q: .7, to: p }); this.burst({ freq: 260, time: .08, volume: .3 * v, type: 'lowpass', to: p }); }
+  // The small ones: claws racing over leaves, a beak turning litter, a clear double whistle, wings bursting away, a shell dropping into water.
+  said(what, x, z, high = 0) {
+    if (!this.context) return; const p = this.at(x, z, .3 + high, 5);
+    if (what === 'dash') for (let i = 0; i < 9; i++) this.burst({ freq: 2300 + Math.random() * 1700, time: .022 + Math.random() * .018, volume: .20 * (1 - i * .07), q: 1.1, to: p, delay: i * .038 + Math.random() * .014 });
+    else if (what === 'peck') { this.burst({ freq: 3100 + Math.random() * 900, sweep: 1700, time: .05, volume: .15, q: .8, to: p }); this.burst({ freq: 1500, time: .03, volume: .13, q: 2, to: p, delay: .06 }); }
+    else if (what === 'call') for (let i = 0; i < 2; i++) { const f = 1980 + Math.random() * 80; this.tone({ from: f * .86, to: f * 1.12, time: .13, volume: .17, out: p, delay: i * .17 }); this.tone({ from: f * 1.73, to: f * 2.22, time: .11, volume: .03, out: p, delay: i * .17 }); }
+    else if (what === 'flush') for (let i = 0; i < 6; i++) { this.burst({ freq: 520, sweep: 260, time: .055, volume: .5 - i * .05, type: 'lowpass', to: p, delay: i * .062 }); this.burst({ freq: 2100, sweep: 1200, time: .045, volume: .15 - i * .015, q: .7, to: p, delay: i * .062 }); }
+    else if (what === 'flap') { this.burst({ freq: 420, sweep: 240, time: .05, volume: .22, type: 'lowpass', to: p }); this.burst({ freq: 1700, time: .035, volume: .05, q: .7, to: p }); }
+  }
+  plop(x, z) { if (!this.context) return; const p = this.at(x, z, 0, 6); this.tone({ from: 210, to: 520, time: .13, volume: .4, out: p, delay: .03 }); this.burst({ freq: 480, sweep: 1700, time: .2, volume: .42, q: .6, to: p }); this.burst({ freq: 2600, time: .3, volume: .08, q: .7, to: p, delay: .1 }); for (let i = 0; i < 3; i++) { const f = 420 + Math.random() * 420; this.tone({ from: f, to: f * 1.7, time: .06, volume: .10, out: p, delay: .2 + i * .08 + Math.random() * .05 }); } }
+  dart(x, z) { if (this.context) this.burst({ freq: 900, sweep: 2600, time: .16, volume: .5, q: .5, to: this.at(x, z, -.8, 5) }); }
   splash(x, z) { if (this.context) this.burst({ freq: 900, sweep: 2400, time: .22, volume: .12, q: .6, to: this.at(x, z) }); }
   thud() { this.burst({ freq: 130, time: .3, volume: .9, type: 'lowpass' }); this.burst({ freq: 1800, time: .25, volume: .14 }); }
   // One beat of big wings: a soft push of air. A stoop is the same air, tearing.
