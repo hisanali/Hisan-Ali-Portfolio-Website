@@ -31,9 +31,12 @@ body.game-active .journey-privacy .jp-open { display: none; }
   display: block; padding: 0; text-align: left; background: var(--night); color: var(--cream); overflow: hidden; font-weight: 600;
 }
 .t-scene {
-  content: ''; position: absolute; inset: -2.5%; background: url('/title/evening.webp') 78% 50% / cover no-repeat; animation: t-drift 46s ease-in-out infinite alternate;
+  content: ''; position: absolute; inset: -2.5%; background: url('/title/camp.webp') 100% 62% / cover no-repeat; animation: t-drift 46s ease-in-out infinite alternate;
 }
-.t-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15, 20, 48, .9), rgba(15, 20, 48, .62) 36%, transparent 62%); }
+/* The firelight, breathing over the same spot of the picture. */
+.t-scene::before { content: ''; position: absolute; inset: 0; background: url('/title/camp-glow.webp') 100% 62% / cover no-repeat; animation: t-fire 3.4s ease-in-out infinite; }
+.t-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15, 20, 48, .74), rgba(15, 20, 48, .46) 34%, transparent 56%); }
+@keyframes t-fire { 0%, 100% { opacity: .5; } 18% { opacity: .95; } 31% { opacity: .62; } 47% { opacity: 1; } 63% { opacity: .48; } 81% { opacity: .85; } }
 @keyframes t-drift { from { transform: scale(1) translate(-.8%, .6%); } to { transform: scale(1.035) translate(.8%, -.6%); } }
 .t-col {
   position: relative; box-sizing: border-box; height: 100%; width: min(500px, 54vw); overflow: auto; scrollbar-width: none;
@@ -172,8 +175,12 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
 .ride-over { position: absolute; inset: 0; z-index: 3; background: var(--night); }
 #boot { transition: opacity .6s; }
 
+@media (max-aspect-ratio: 9/5) {
+  .t-scene { background: url('/title/camp-mid.webp') 100% 62% / cover no-repeat; } .t-scene::before { background-image: url('/title/camp-mid-glow.webp'); }
+}
 @media (max-aspect-ratio: 1/1) {
-  .t-scene { background: url('/title/evening-tall.webp') 50% 30% / cover no-repeat; }
+  .t-scene { background: url('/title/camp-tall.webp') 50% 0 / cover no-repeat; }
+  .t-scene::before { display: none; }
   .t-scene::after { background: linear-gradient(180deg, rgba(15, 20, 48, .5), transparent 28%, transparent 46%, rgba(15, 20, 48, .82) 78%); }
   .t-col, .paper .t-col { width: 100%; max-width: 620px; margin: 0 auto; padding: calc(24px + var(--safe-t)) calc(20px + var(--safe-r)) calc(14px + var(--safe-b)) calc(20px + var(--safe-l)); justify-content: space-between; }
   .t-col > .boot-logo { margin-bottom: auto; text-align: center; } .boot-logo img { height: auto; width: min(78vw, 360px); }
@@ -196,7 +203,7 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
   .t-field input { min-height: 44px; } .t-go { min-height: 48px; } .room-modes button { min-height: 38px; } .looks > div { grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .t-card { padding: 4px 16px 12px; } .t-card h2 { font-size: 22px; } .t-side { gap: 8px; } .t-card p { font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .t-scene, .ride *, .r-bus { animation: none; } .r-lanterns i { transform: translateY(-24vh); } }
+@media (prefers-reduced-motion: reduce) { .t-scene, .t-scene::before, .ride *, .r-bus { animation: none; } .r-lanterns i { transform: translateY(-24vh); } }
 
 /* Upright phones see only this. */
 .turn { box-sizing: border-box; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 32px; border: 0; background: radial-gradient(circle at 50% 38%, #2f3b78 0, var(--night) 62%); color: var(--cream); text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }

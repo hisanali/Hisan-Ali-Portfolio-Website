@@ -41,6 +41,8 @@ committed.
 
 Four ways in, with your name and look kept for all of them:
 
+The campfire picture is taken in the real forest by `node scripts/title-photo.mjs <folder>` while `npm run dev` runs; the finished pictures are in `public/title/`.
+
 | Way in | What it is | Address |
 | --- | --- | --- |
 | **Explore together** | A shared city with no business to run. Type a name, pick a look and walk in. Every shop is open, staffed and fully fitted; food is on the house; bicycles, cars, buses, taxis, trains, boats and flights all run. Up to 20 people to a city; when one is full the next opens. | `?world=valley&meet` |

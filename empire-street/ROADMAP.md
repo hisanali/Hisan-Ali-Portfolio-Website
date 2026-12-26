@@ -558,3 +558,7 @@ The same version has new menus, in night blue with paper-cut pictures: the menu,
 - A car that has waited too long for a parking space no longer blocks the car park for good
 - A car caught with a corner in a bank or wall can always be driven off again
 - Maple Street, the first version of the game, keeps its own rooms
+
+## A campfire to start from (built, version 0.53)
+
+The start screen shows three friends at a campfire in Lantern Glade, with tents, lights and the mountain bridge behind them, in place of the square outside the cinema.

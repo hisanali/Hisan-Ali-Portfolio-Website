@@ -531,3 +531,8 @@ G rides, J missions, U upgrades, H staff, P settings.
 
 Known and older than this version: `airportterracetest` stops at the security check of the Maple Street airport (0.49 stops at
 the same line), `doorwaytest` at the burger counter, `shopstairstest` at the factory. Not tried on a real iPhone or iPad.
+
+## Version 0.53: a campfire on the start screen
+
+- The picture is a photograph of the real forest with a camp put up for it (`scripts/title-camp.ts`, taken by `scripts/title-photo.mjs`); the camp is not in the game. The firelight flickers gently, and keeps still for people who ask for less motion.
+- Three framings: wide phones, tablets and computers, and upright tablets. Looked at in 844×390, 667×375, 1180×820, 1440×810 and 820×1180: all three friends and the fire are clear of the buttons sideways.
