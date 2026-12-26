@@ -200,7 +200,8 @@
     const show=()=>{panel.hidden=false;opener.setAttribute('aria-expanded','true');};
     opener.onclick=()=>{panel.hidden=!panel.hidden;opener.setAttribute('aria-expanded',String(!panel.hidden));};
     const valid=preference && typeof preference.allowed==='boolean' && Number.isFinite(preference.at) && Date.now()-preference.at<180*86400000;
-    if(!valid)show();
+    // The game keeps its picture clear: nothing optional runs there until somebody opens this and allows it.
+    if(!valid && !/^\/empire-street(?:\/|$)/.test(path))show();
     box.addEventListener('click',event=>{
       const choice=event.target.dataset.choice;if(choice!=='allow'&&choice!=='basic')return;
       preference={allowed:choice==='allow',at:Date.now()};try{localStorage.setItem(preferenceKey,JSON.stringify(preference));}catch{}

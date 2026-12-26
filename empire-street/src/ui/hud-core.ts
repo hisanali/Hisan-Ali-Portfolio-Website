@@ -824,8 +824,8 @@ export abstract class HudCore<G extends HudHost> {
       case 'quality': g.setQuality(id as 'auto' | 'low' | 'high'); g.audio.tap(); this.render(); break;
       case 'privacy': {
         const opener = document.querySelector<HTMLButtonElement>('.journey-privacy .jp-open');
-        if (opener?.getAttribute('aria-expanded') === 'false') opener.click();
-        opener?.focus({ preventScroll: true });
+        this.closeSheet(); if (opener?.getAttribute('aria-expanded') === 'false') opener.click();
+        document.querySelector<HTMLElement>('.journey-privacy [data-choice]')?.focus({ preventScroll: true });
         break;
       }
       case 'checkupdate': g.audio.tap(); void this.release.check(true); break;

@@ -1,7 +1,7 @@
 // Exploring together, as two people see it: in from the start screen, no business anywhere, every shop
 // open with something on the counter, chat, people's cards, and a private city with a code. Needs the
 // game (npm run dev) and the room server (npm run dev:rooms). `node scripts/citytest.mjs shops`: one part.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright-core')); }
@@ -27,7 +27,7 @@ const still = page => page.evaluate(() => { const { stage } = window.__valley; s
 const shot = async (page, name) => { await page.evaluate(() => { const { stage } = window.__valley; stage.paint(16, 0.016); stage.paint(16, 0.016); }); await page.screenshot({ path: `${out}/${name}.png` }); };
 /** Anything of the game's own that covers something else, leaves the screen or is too small to press. */
 const crowding = page => page.evaluate(() => {
-  const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
+  const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.vl-mic', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
   const bad = [];
   for (const { q, e, r } of list) {
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(`${q} leaves the screen`);
@@ -38,23 +38,46 @@ const crowding = page => page.evaluate(() => {
   return { bad, covered };
 });
 const parts = {
-  /** The start screen on a phone held sideways, on a first visit, with the cookie notice showing. */
+  /** The start screen on a phone held sideways, on a first visit, with nothing of the site's over it. */
   async start() {
     for (const [w, h] of [[844, 390], [667, 375], [390, 844], [360, 640], [1280, 720]]) {
       const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000 }), page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
       // The site's own notice, as the finished page has it.
-      await context.route('**/site-activity.js', r => r.fulfill({ path: '../site-activity.js', contentType: 'text/javascript' }));
+      const own = readFileSync('../site-activity.js', 'utf8'), here = '/^\\/empire-street(?:\\/|$)/.test(path)'; if (!own.includes(here)) throw Error('the site no longer leaves the game alone');
+      await context.route('**/site-activity.js', r => r.fulfill({ body: own.replace(here, 'true'), contentType: 'text/javascript' })); await context.route('**/journey-privacy.css*', r => r.fulfill({ path: '../journey-privacy.css', contentType: 'text/css' }));
       await context.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = '/site-activity.js'; document.head.append(s); }));
-      await page.goto(BASE); await page.waitForSelector('.journey-privacy'); await page.locator('.t-way').first().waitFor();
+      await page.goto(BASE); await page.waitForSelector('.journey-privacy', { state: 'attached' }); await page.locator('.t-way').first().waitFor();
       const free = q => page.evaluate(q => [...document.querySelectorAll(q)].filter(e => { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [[.5, .5], [.08, .5], [.9, .5], [.5, .12], [.5, .88]].some(([x, y]) => { const at = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return !at || !(e === at || e.contains(at)); }); }).map(e => e.textContent.trim().slice(0, 30)), q);
-      const notice = await page.locator('.journey-privacy').count();
-      const ways = await page.locator('.t-way').allTextContents(); check(ways.length === 3 && !(await free('.t-way, .t-foot button')).length, `${w}×${h}: three ways in, nothing over them${notice ? ', cookie notice showing' : ''}`, await free('.t-way, .t-foot button'));
-      await page.screenshot({ path: `${out}/start-${w}.png` });
-      await page.goto(BASE + '?world=valley&online'); await page.locator('.room-go').waitFor(); await page.waitForSelector('.journey-privacy'); await page.waitForTimeout(200);
+      const ways = await page.locator('.t-way').allTextContents(); check(ways.length === 3 && !(await free('.t-way, .t-foot button')).length, `${w}×${h}: three ways in, nothing over them`, await free('.t-way, .t-foot button'));
+      check(!(await page.locator('.jp-panel').isVisible()), `${w}×${h}: the cookie card stays away on a first visit`); await page.screenshot({ path: `${out}/start-${w}.png` });
+      await page.locator('.jp-open').click(); const card = await page.locator('.jp-panel').boundingBox(); check(card && card.x >= 0 && card.y >= 0 && card.x + card.width <= w && card.y + card.height <= h && await page.evaluate(() => !localStorage.getItem('portfolio-journey-choice')), `${w}×${h}: it opens when asked, on the screen, with nothing chosen beforehand`, card);
+      await page.screenshot({ path: `${out}/cookies-${w}.png` }); await page.mouse.click(w / 2, 6); check(!(await page.locator('.jp-panel').isVisible()), `${w}×${h}: a tap beside it puts it away`);
+      await page.locator('.jp-open').click(); await page.locator('[data-choice=basic]').click(); check(!(await page.locator('.jp-panel').isVisible()) && await page.evaluate(() => JSON.parse(localStorage.getItem('portfolio-journey-choice')).allowed === false), `${w}×${h}: a choice is kept`);
+      await page.goto(BASE + '?world=valley&online'); await page.locator('.room-go').waitFor(); await page.waitForSelector('.journey-privacy', { state: 'attached' }); await page.waitForTimeout(200);
       check(!(await free('.room-go, .room-modes button, input[name=name]')).length, `${w}×${h}: “Create and enter” can be pressed`, await free('.room-go, .room-modes button, input[name=name]'));
       const seen = await page.evaluate(() => { document.querySelector('.t-col').scrollTop = 0; const r = document.querySelector('.room-go').getBoundingClientRect(); return r.bottom <= innerHeight; }); check(seen, `${w}×${h}: and is in view without scrolling`);
       await page.screenshot({ path: `${out}/lobby-${w}.png` }); await context.close();
     }
+  },
+  /** A phone is played on its side: upright it shows only how to turn it. */
+  async turn() {
+    const gate = p => p.locator('dialog.turn[open]').isVisible();
+    for (const [w, h, touch, wanted] of [[390, 844, true, true], [360, 640, true, true], [430, 932, true, true], [844, 390, true, false], [820, 1180, true, false], [700, 900, false, false]]) {
+      const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
+      await page.goto(BASE + '?turn'); await page.locator('.t-way').first().waitFor({ state: 'attached' }); check(await gate(page) === wanted, `${w}×${h}${touch ? '' : ' with a mouse'}: ${wanted ? 'asked to turn the phone' : 'straight in'}`);
+      if (wanted) {
+        await page.screenshot({ path: `${out}/turn-${w}.png` }); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(150); check(await gate(page), `${w}×${h}: it cannot be put away`);
+        const box = await page.locator('dialog.turn').boundingBox(); check(box.x <= 0 && box.y <= 0 && box.width >= w && box.height >= h, `${w}×${h}: and covers the whole screen`, box);
+        await page.setViewportSize({ width: h, height: w }); check(await until(page, () => !document.querySelector('dialog.turn[open]')), `${w}×${h}: turned, it is gone`);
+      }
+      await context.close();
+    }
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }), page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
+    await page.goto(BASE + '?world=valley&fresh&turn&day'); await page.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 }); await still(page);
+    await page.keyboard.down('w'); await page.waitForTimeout(400); await page.setViewportSize({ width: 390, height: 844 }); check(await until(page, () => !!document.querySelector('dialog.turn[open]')), 'turned upright in the game: asked to turn it back');
+    await page.waitForTimeout(300); const at = await page.evaluate(() => [__valley.player.x, __valley.player.z]); await page.waitForTimeout(900); const now = await page.evaluate(() => [__valley.player.x, __valley.player.z]); check(Math.hypot(at[0] - now[0], at[1] - now[1]) < 0.02, 'and the game waits', [at, now]); await page.keyboard.up('w');
+    await page.setViewportSize({ width: 844, height: 390 }); await until(page, () => !document.querySelector('dialog.turn[open]')); await page.keyboard.down('w'); await page.waitForTimeout(1200); await page.keyboard.up('w'); const on = await page.evaluate(() => [__valley.player.x, __valley.player.z]); check(Math.hypot(on[0] - now[0], on[1] - now[1]) > 0.3, 'turned back, it goes on', [now, on]);
+    await page.context().close();
   },
   async shops() {
     const kept = JSON.stringify({ marker: 'the business game' }), page = await person('Mira', { saves: { 'empire-valley-shops': kept, 'empire-street-save': kept } });

@@ -55,12 +55,14 @@ export class AudioSystem {
     this.musicTimer = window.setInterval(() => this.scheduleMusic(), 120);
   }
 
+  /** Friends are talking: the music steps back. */
+  talking = false;
   applySettings() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.sfxGain.gain.setTargetAtTime(this.sfxOn ? 0.5 : 0, t, 0.05);
     // quieter after dark
-    this.musicGain.gain.setTargetAtTime(this.musicOn ? (this.night ? 0.48 : 0.6) : 0, t, 1.5);
+    this.musicGain.gain.setTargetAtTime(this.musicOn ? (this.night ? 0.48 : 0.6) * (this.talking ? 0.35 : 1) : 0, t, this.talking ? 0.4 : 1.5);
   }
 
   suspend() { void this.ctx?.suspend(); }
