@@ -4,13 +4,13 @@ import { hand, ease } from './hands.js';
 import { mesh, rod, lathe, join, grid } from './wares.js';
 import { employ, mount } from './keep.js';
 import { rng } from './layout.js';
+import { bit } from './till.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, a = new V(), made = {}, once = (k, f) => made[k] ??= f(), wait = (d, o) => ({ d, ...o }), mix = (x, y, t) => x + (y - x) * t;
 
 // ---- what they carry
 /** A slip of paper with lines of writing, folded once across: the middle at the origin, its top along +z, face up. */
 const slip = (w = 0.050, h = 0.082) => mesh(once('slip' + w, () => { const lay = s => (u, v) => { const z = (v - 0.5) * 2 * h; return [(u - 0.5) * 2 * w, s * 0.0004 + 0.006 * Math.abs(z / h) + 0.004 * Math.pow(u * 2 - 1, 2) + 0.0006 * Math.sin(u * 9 + v * 7), z]; }, ink = (u, v) => { const row = (1 - v) * 13, k = Math.floor(row), len = 0.34 + 0.46 * Math.abs(Math.sin(k * 2.7 + 1)), x = 0.92 - u, y = row % 1, line = 0.70 + 0.13 * Math.sin(x * 150 + k * 3) * (0.6 + 0.4 * Math.sin(x * 47 + k)), gap = Math.sin(x * 34 + k * 9) > 0.86; return v < 0.94 && v > 0.10 && k !== 1 && x > 0 && x < len && !gap && Math.abs(y - line) < 0.10 + 0.05 * Math.sin(x * 90 + k) ? 0x3c342c : Math.abs(v - 0.5) < 0.006 ? 0x94886c : [0xa89c82, 0x988b70, 0.5 + 0.5 * Math.sin(u * 7 + v * 5) * Math.sin(v * 11)]; }; return join([grid(72, 130, lay(1), ink), grid(8, 16, (u, v) => lay(-1)(1 - u, v), 0x9a8e74)]); }), 'matte', true);
-const COPPER = [0x9a5a34, 0xa8743c, 0x8c8a84, 0xb0843c, 0x8a5030, 0x98948a], bit = i => mesh(once('bit' + i, () => { const R = [0.0125, 0.0115, 0.0105][i % 3]; return lathe([[0.0002, 0], [R * 0.96, 0], [R, 0.0004], [R, 0.0015], [R * 0.92, 0.0018], [R * 0.88, 0.0015], [0.0002, 0.0015]], 22, COPPER[i % 6]); }), 'steel');
 
 // ---- how hands rest while somebody listens
 const h = p => p.h ?? 1, FOLD = p => ({ L: hand([0.012, 1.020 * h(p), 0.200], [-0.86, -0.34, 0.30], [-0.28, 0.93, 0.20], 0.34, 0.008), R: hand([-0.018, 1.022 * h(p), 0.232], [0.88, -0.32, 0.12], [0.28, 0.93, 0.12], 0.42, 0.010) }); /* one hand laid in the other */
