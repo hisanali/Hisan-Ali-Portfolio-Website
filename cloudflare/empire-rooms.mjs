@@ -3,6 +3,7 @@ import {modelFor} from '../empire-street/src/config/motors.ts';
 import { atGlassBench, atGlassCounter, creditGlass, freshGlass, glassForClient, isGlassSale, makeGlass } from '../empire-street/src/config/glassworks.ts';
 import { atKiteCart, nextKite, onKiteLawn } from '../empire-street/src/config/kites.ts';
 import { tagOf, publicCity, RoomCity, says } from './empire-city.mjs';
+import { RoomVoice } from './empire-voice.mjs';
 import { cleanName, PACE } from '../empire-street/src/config/chat.ts';
 import { RoomRailway } from './empire-railway.mjs';
 import { RoomBoat } from './empire-boating.mjs';
@@ -52,13 +53,14 @@ export async function empireRooms(request, env) {
 }
 
 export class EmpireRoom {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
     this.sql = ctx.storage.sql;
     this.railway = new RoomRailway(this);
     this.boat = new RoomBoat(this);
     this.studio = new RoomStudio(this);
     this.people = new RoomCity(this);
+    this.voice = new RoomVoice(this, env);
     this.sql.exec('CREATE TABLE IF NOT EXISTS garden_glass (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
     // Only bridge a forced host change. A normal room entry always starts with the car at home.
     this.sql.exec('CREATE TABLE IF NOT EXISTS parked_fleet (bay TEXT PRIMARY KEY, location TEXT NOT NULL)');
@@ -384,9 +386,9 @@ export class EmpireRoom {
   }
   roster() {
     return this.sockets().map((s) => {
-      const { number, tag, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley } = s.deserializeAttachment();
+      const { number, tag, profile, character, pose, reaction, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley, voice } = s.deserializeAttachment();
       const remaining = reaction ? reaction.until - Date.now() : 0;
-      return { number, tag, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley, state: this.playerState(number),
+      return { number, tag, profile, character, pose, driver, bikeSeats, braking, flightSlot, car, water, rest, kite, valley, voice, state: this.playerState(number),
         reaction: remaining > 0 ? { id: reaction.id, remaining, paired: !!reaction.paired } : undefined };
     });
   }
@@ -517,6 +519,7 @@ export class EmpireRoom {
       return;
     }
     if (!a.number) return;
+    if (this.city() && !a.city && this.voice.act(s, a, m)) return;
     if (a.city) return this.people.message(s, a, m);
     if (m.type === 'say') {
       // Friends with a code can type to each other in the new city. Maple Street has no chat.

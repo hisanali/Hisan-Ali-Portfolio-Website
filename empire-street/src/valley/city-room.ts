@@ -92,7 +92,7 @@ export class CityRoom extends ValleyRoom {
     this.mates.set(this.myNumber, mine);
     this.live = true; this.heard = performance.now(); this.status.hidden = true; this.listen();
     for (const m of entry.welcome.players) this.add(m);
-    this.lastState = ''; this.sendPose(true); this.sendState(); this.list();
+    this.lastState = ''; this.sendPose(true); this.sendState(); this.list(); this.voice?.again();
   }
 
   protected override receive(m: any) {

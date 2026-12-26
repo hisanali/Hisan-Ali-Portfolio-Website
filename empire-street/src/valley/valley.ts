@@ -7,6 +7,7 @@ import './valley.css';
 import './panels.css';
 import './guide.css';
 import { Input } from '../core/input';
+import { turning } from '../ui/device';
 import type { WeatherKind } from '../config/types';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { CharacterRenderer, worldTilt } from '../gfx/characters';
@@ -856,7 +857,7 @@ export class Valley {
       const real = Math.max(0.004, total / 8), elapsed = real * this.timeScale;
       // The others carry on while somebody looks at the map.
       if (this.map.open && this.room && now > this.mapAt) { this.mapAt = now + 500; this.map.markers = this.markers(); this.map.draw(); }
-      if (!this.map.open || this.room) { const n = Math.max(1, Math.ceil(elapsed * 30 - 1e-6)); for (let i = 0; i < n; i++) this.advance(elapsed / n); this.draw(real, ms); }
+      if (this.room || !this.map.open && !turning()) { const n = Math.max(1, Math.ceil(elapsed * 30 - 1e-6)); for (let i = 0; i < n; i++) this.advance(elapsed / n); this.draw(real, ms); }
       this.frames.count++; this.frames.ms += ms;
       this.frameId = requestAnimationFrame(frame);
     };

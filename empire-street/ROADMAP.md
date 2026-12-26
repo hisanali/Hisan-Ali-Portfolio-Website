@@ -528,6 +528,12 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - Messages come one at a time in one place, wait while a panel is open, and are told once it closes
 - Settings, missions and the other sheets are the same cream paper as the menu
 
+## Talk with friends (built, version 0.52)
+
+Friends in a room with a code can talk to each other anywhere in the city: a microphone beside the chat, green while it is on, with the names of those speaking. Phones play sideways only and ask to be turned when held upright. The cookie card opens only when somebody asks for it.
+
+Planned: a relay for the few networks that do not let two devices connect directly.
+
 ## No sudden falls (built, version 0.51)
 
 Hillside roads and paths have sloping banks instead of small cliffs, nobody walks or rides off a ledge or into a stream, and a bicycle no longer hops beside a bank. `node scripts/valleytest.mjs falls` checks it.

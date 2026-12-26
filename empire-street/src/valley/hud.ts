@@ -102,6 +102,7 @@ export class ValleyHud extends HudCore<Shops> {
     else if (k === 'f' || k === 'e') v.useVehicle();
     else if (k === 'b') v.toggleBike();
     else if (k === 'n') v.horn();
+    else if (k === 'k') v.room?.voice?.press();
     else if ((k === '-' || k === '=' || k === '+') && (v.atWheel || v.player.cycling)) v.gear(k === '-' ? -1 : 1);
     else return false;
     return true;

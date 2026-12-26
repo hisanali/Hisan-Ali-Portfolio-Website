@@ -21,6 +21,7 @@ import { avatarLook, cast, OUTFITS } from '../online/avatar';
 import { type Entry, resumeRoom, returnToLobby } from '../online/lobby';
 import { ReactionPicker } from '../online/reaction-picker';
 import { canReply, FRIEND_REACH, friendDistance, isReaction, type Reaction, REACTION_MS, REACTIONS } from '../online/reactions';
+import { Voice } from './voice';
 import { Chat, mute, mutes, type Said, sayText } from './chat-box';
 import { food, syncCarry } from '../online/room';
 import { SESSION_MOVED, SESSION_TIMEOUT_MS } from '../online/session';
@@ -68,6 +69,8 @@ export class ValleyRoom implements Room {
   /** How many the room holds, and how often a friend's place is told, in milliseconds. */
   size = 6; protected every = POSE_EVERY;
   protected chat!: Chat;
+  /** Talking aloud, among friends who share a code. */
+  voice?: Voice;
   friends: Player[] = [];
   /** The friend whose car this player is sitting in. */
   riding?: number;
@@ -117,7 +120,7 @@ export class ValleyRoom implements Room {
     addEventListener('pagehide', () => { this.stepOut('Away'); this.leaving = true; });
     addEventListener('pageshow', e => { if (e.persisted) resumeRoom(this.seat); });
     if (this.host) shops.persist(); else this.sendPose(true);
-    this.sendState();
+    this.sendState(); this.voice?.again();
   }
   protected listen() {
     const { socket } = this.entry;
@@ -157,6 +160,8 @@ export class ValleyRoom implements Room {
       case 'scene': if (!this.host) this.see(m.scene); break;
       case 'action': if (this.host) { this.perform(m.action, m.id, m.scope); shops.persist(); } break;
       case 'said': this.heardSay(m); break;
+      case 'voice': if (mate) { mate.info.voice = m.on ? { mic: !!m.mic } : undefined; this.voice?.heard(m.number, !!m.on, !!m.fresh); this.list(); } break;
+      case 'voiceOn': case 'voiceOff': case 'signal': this.voice?.receive(m); break;
       case 'renamed':
         if (!mate) break;
         mate.info.profile = { ...mate.info.profile, name: m.name };
@@ -207,7 +212,7 @@ export class ValleyRoom implements Room {
     if (this.riding === number) this.alight();
     m.actor.stack.clear(); clearTimeout(m.timer); clearTimeout(m.hush); m.tag.remove(); for (const c of m.cars) c.mesh.removeFromParent();
     if (m.friend) this.valley.friends.remove(m.friend.id);
-    this.mates.delete(number); this.list();
+    this.mates.delete(number); this.voice?.gone(number); this.list();
   }
   protected others() { return [...this.mates.values()].filter(m => m.info.number !== this.myNumber); }
   /** Friends' cars, for everybody to walk round and the traffic to mind. */
@@ -537,13 +542,18 @@ export class ValleyRoom implements Room {
     wave.onpointerdown = e => e.stopPropagation(); wave.onclick = e => this.picker?.toggle(e.detail === 0);
     row.append(chip, wave); box.append(row, this.roster, this.status); document.querySelector('.vl-corner')!.prepend(box);
     this.chat = new Chat(this.entry.welcome.map !== 'meet' || !this.entry.welcome.open, m => { if (this.connected) this.send({ type: 'say', ...m }); else bus.emit('toast', { text: 'You are not connected just now.', kind: 'blue' }); return this.connected; });
-    row.append(this.chat.button); document.getElementById('ui')!.append(this.chat.panel, this.chat.feed);
+    if (this.entry.welcome.map !== 'meet' || !this.entry.welcome.open) this.voice = this.talk();
+    row.append(this.chat.button, ...(this.voice ? [this.voice.button] : [])); if (this.voice) box.append(this.voice.line); document.getElementById('ui')!.append(this.chat.panel, this.chat.feed);
     const panel = this.panel = document.createElement('dialog'); panel.className = 'room-details';
     panel.innerHTML = `<form method="dialog"><button aria-label="Close">✕</button></form><h2><span>Your room</span></h2>
       <p>Share this code to play together in the new city, or to reopen it.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
       <h3 id="room-players">${this.city ? 'People here' : 'Online players'} <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
       <p>Tap a friend's name to hand them the food you carry, or to be shown the way to them. Tap the hand beside the room code to wave, send a heart or ask for a hug. When a friend stops beside you in a car, press F or Ride along to get in.</p>
       <p class="saved-note" role="status">Saving the city…</p><button class="leave-room">Leave room</button>`;
+    if (this.voice) {
+      const part = document.createElement('div'); part.className = 'room-voice'; part.innerHTML = '<p></p><button type="button"></button>'; panel.querySelector('h3')!.before(part);
+      part.querySelector('button')!.onclick = () => { if (this.voice!.on) this.voice!.leave(); else void this.voice!.press(); };
+    }
     document.body.append(panel); panel.querySelector('strong')!.textContent = this.code;
     const copy = panel.querySelector<HTMLButtonElement>('.invite-code button')!;
     copy.onclick = async () => {
@@ -556,8 +566,30 @@ export class ValleyRoom implements Room {
   }
   /** Who is here, and the code to share. */
   details() { const { input } = this.valley; input.release(); input.enabled = false; this.list(); this.panel.showModal(); }
+  private talk() {
+    const self = this, voice = new Voice({
+      get me() { return self.myNumber; }, get connected() { return self.connected; }, send: m => this.send(m),
+      talkers: () => this.others().flatMap(m => m.info.voice ? [[m.info.number, m.info.voice] as [number, { mic: boolean }]] : []),
+      name: n => this.mates.get(n)?.info.profile.name ?? 'A friend', muted: n => { const m = this.mates.get(n); return !!m && this.muted(m); }, changed: () => this.voices(),
+    });
+    voice.onTalk = on => { const { audio } = this.shops; audio.talking = on; audio.applySettings(); };
+    return voice;
+  }
+  /** Whose microphone is on, and who is speaking, on every list and label. */
+  protected voices() {
+    const { voice } = this; if (!voice) return;
+    for (const [n, m] of this.mates) {
+      const mine = n === this.myNumber, mic = mine ? voice.on ? voice.mic : undefined : m.info.voice?.mic, speaking = mine ? voice.speaking : voice.on && voice.state(n).speaking, now = mic === undefined ? '' : speaking ? 'speaking' : mic ? 'open' : 'shut';
+      for (const e of [m.friend?.tag, ...document.querySelectorAll<HTMLElement>(`[data-mate="${n}"]`)]) if (e && (e.dataset.voice ?? '') !== now) { if (now) e.dataset.voice = now; else delete e.dataset.voice; }
+    }
+    const part = this.panel?.querySelector('.room-voice'); if (!part) return;
+    const count = this.others().filter(m => m.info.voice).length, button = part.querySelector('button')!, text = voice.on ? 'Everybody in the talk can hear you while your microphone is on. Nothing is recorded.' : count ? `${count} ${count === 1 ? 'friend is' : 'friends are'} talking now.` : 'Talk with your friends wherever you are in the city.';
+    if (part.firstElementChild!.textContent !== text) part.firstElementChild!.textContent = text;
+    const name = voice.on ? 'Leave the talk' : count ? 'Join the talk' : 'Start talking'; if (button.textContent !== name) button.textContent = name; button.classList.toggle('in', voice.on);
+  }
   /** Out of the room and back to the start. */
-  leave() { this.stepOut('Left room'); this.leaving = true; location.assign(location.pathname); }
+  leave() {
+    this.voice?.leave(); this.stepOut('Left room'); this.leaving = true; location.assign(location.pathname); }
   protected saved() { this.panel.querySelector('.saved-note')!.textContent = 'Progress saved to this room.'; if (this.live) this.status.hidden = true; }
   /** The words on the button that shows who is here. */
   protected label() { return this.code; }
@@ -571,7 +603,7 @@ export class ValleyRoom implements Room {
     this.chip.textContent = this.label();
     for (const list of [this.panel.querySelector('ul')!, this.roster]) list.replaceChildren(...online.map(m => {
       const { number, profile, tag } = m.info, row = document.createElement('li'), name = document.createElement('bdi'), mine = number === this.myNumber; row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
-      name.textContent = profile.name;
+      name.textContent = profile.name; row.dataset.mate = String(number);
       if (list !== this.roster) { const face = document.createElement('img'); face.src = portraitUrl(m.info.character ?? profile.character ?? Object.keys(OUTFITS).indexOf(profile.outfit) * 2 + (profile.gender === 'female' ? 1 : 0)); face.alt = ''; const round = document.createElement('i'); round.className = 'face'; round.append(face); row.append(round); }
       row.append(name); if (mine) row.append(' (you)');
       if (list === this.roster || mine) return row;
@@ -581,5 +613,6 @@ export class ValleyRoom implements Room {
       if (tag && this.entry.welcome.map !== 'meet') { const b = document.createElement('button'); b.type = 'button'; b.className = 'roster-report'; b.textContent = 'Report'; b.setAttribute('aria-label', `Report ${profile.name}`); b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Send report?'; b.setAttribute('aria-label', `Send a report about ${profile.name}`); return; } this.send({ type: 'report', number }); this.hush(m, true); }; row.append(b); }
       return row;
     }));
+    this.voices();
   }
 }

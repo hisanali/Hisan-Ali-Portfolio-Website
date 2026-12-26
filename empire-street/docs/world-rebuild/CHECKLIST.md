@@ -493,6 +493,16 @@ G rides, J missions, U upgrades, H staff, P settings.
 | the same, on the map | nothing lies over anything else; the list folds on phones; "Guide me there" puts the map away |
 | the same, messages | held while a panel is open, told once it closes |
 
+## Version 0.52: talk with friends, always sideways
+
+- **Talking.** A microphone beside the chat in every room that needs a code, heard anywhere in the city. Not in the public cities, and not on Maple Street. Tap to join, tap again to mute; without a microphone a player can still listen. Up to eight at once.
+- The sound goes straight between the devices and is never recorded; the room only introduces them (`cloudflare/empire-voice.mjs`, `src/valley/voice.ts`). Devices that connect directly learn each other's network address, as in any call of this kind.
+- **Known limit:** some mobile and office networks do not allow a direct connection. The player is told after 25 seconds. A relay solves it: set `TURN_KEY_ID` and `TURN_KEY_TOKEN` (a Cloudflare Realtime TURN key) on the Worker, and it is used by itself.
+- **Sideways.** A phone held upright shows only a screen that asks for it to be turned, and playing alone waits meanwhile. Tablets and computers are not asked.
+- **Cookies.** The card no longer opens by itself in the game. Nothing optional runs until somebody opens it, from the start screen or Settings, and allows it. The rest of the website is unchanged.
+- With friends, the goal on a phone ran beneath the row of buttons. It now sits under it.
+- `voicetest` lets two real browsers hear each other; `citytest turn` and `citytest start` check the other two. Not tried on a real iPhone or iPad.
+
 ## Version 0.51: no sudden falls
 
 - Found by walking off every road: 1,524 places where one stride dropped more than a kerb, up to 1.6 m, and 18 that ended in water.
