@@ -26,7 +26,7 @@ export const castReady=new Promise<void>(done=>{resolve=done;});
 let shared:T.MeshLambertMaterial|undefined;
 export function castMaterial(){
   if(shared)return shared;
-  const map=new T.TextureLoader().load(new URL('./market-faces.jpg',import.meta.url).href,
+  const map=new T.TextureLoader().load(new URL('./market-faces.webp',import.meta.url).href,
     ()=>{ready=true;resolve();},undefined,()=>resolve());
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const mat=new T.MeshLambertMaterial({map});

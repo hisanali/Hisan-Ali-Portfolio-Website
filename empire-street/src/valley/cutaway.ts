@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type { Placement } from '../world/placement';
 import { levels } from '../world/shop-building';
-import { SIGHT_CUT, sight } from './flock';
+import { fadeOut, SIGHT_CUT, sight } from './flock';
 
 /** What is left of a wall you are looking over. */
 const LOW = 0.95;
@@ -73,11 +73,11 @@ export class Cutaway {
    */
   private lining(how: Cut) {
     if (this.linings[how]) return this.linings[how]!;
-    const mat = new THREE.MeshLambertMaterial({ color: 0x9d968a, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 24 });
+    const mat = new THREE.MeshLambertMaterial({ color: 0x9d968a, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 24, alphaToCoverage: true });
     mat.userData.cutaway = true;
     mat.customProgramCacheKey = () => 'cutaway-lining-' + how;
     mat.onBeforeCompile = shader => {
-      this.slice(shader, how, 'if (cutLine > 50.) discard;');
+      this.slice(mat, shader, how, 'if (cutLine > 50.) discard;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize((viewMatrix * vec4(.35, 1., .25, 0.)).xyz);');
     };
     mat.visible = this.open;
@@ -109,15 +109,16 @@ export class Cutaway {
     const known = this.made[how].get(base);
     if (known) return known;
     const mat = base.clone(), key = base.customProgramCacheKey();
+    if (!mat.transparent) mat.alphaToCoverage = true;
     mat.userData = { ...base.userData, cutaway: true };
     mat.customProgramCacheKey = () => key + '-cutaway-' + how;
-    mat.onBeforeCompile = (shader, renderer) => { base.onBeforeCompile(shader, renderer); this.slice(shader, how); };
+    mat.onBeforeCompile = (shader, renderer) => { base.onBeforeCompile(shader, renderer); this.slice(mat, shader, how); };
     this.made[how].set(base, mat);
     return mat;
   }
 
   /** Leave out whatever is above the cut. */
-  private slice(shader: THREE.WebGLProgramParametersWithUniforms, how: Cut, extra = '') {
+  private slice(mat: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms, how: Cut, extra = '') {
     Object.assign(shader.uniforms, { uCut: this.cut, uCutTop: this.top, uCutBase: this.base, uCutLow: this.low, uCutBox: this.box, uCutFrame: this.frame, uEye: sight.eye, uWho: sight.who, uSight: sight.radius });
     shader.vertexShader = 'varying vec3 vCutW;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   #ifdef USE_INSTANCING
@@ -139,6 +140,7 @@ export class Cutaway {
       if (cutAt.y > cutLine + ${OFF}) discard;
       ${extra}
       ${sees ? '' : SIGHT_CUT.replace(/vSnowW/g, 'vCutW')}`);
+    if (!sees) fadeOut(mat, shader);
   }
 
   /** Is the player in the building? */

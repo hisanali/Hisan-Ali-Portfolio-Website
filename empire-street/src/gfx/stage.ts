@@ -112,6 +112,11 @@ export class Stage {
   quality: 'auto' | 'low' | 'high' = 'auto';
   private ratio: number;
   private frameAvg = 16;
+  /** The last second or so of frames, to tell a phone that is slow from one that only stumbled. */
+  private readonly recent = new Float32Array(72).fill(16);
+  private slot = 0;
+  /** Checks in a row that found every usual frame late. */
+  private late = 0;
   private steady30 = 0;
   private ratioTimer = 0;
   private shadowAge = Infinity;
@@ -169,11 +174,14 @@ export class Stage {
   constructor(private container: HTMLElement) {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.coarse = coarse;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // A solid canvas: whatever is fading must thin out against the city, not against the page behind it.
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, ...(context && { context }), antialias: true, powerPreference: 'high-performance' });
     // Reading every shader's log back holds up the first picture; only the development build needs it.
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 2);
-    this.ratio = Math.min(this.maxRatio, coarse ? 1.5 : 2);
+    this.ratio = this.maxRatio;
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -750,7 +758,7 @@ export class Stage {
     this.springLight=spring;
     if(!this.loadingSpringSky){
       this.loadingSpringSky=true;
-      new THREE.TextureLoader().load(new URL('./sakura-sky.jpg',import.meta.url).href,texture=>{
+      new THREE.TextureLoader().load(new URL('./sakura-sky.webp',import.meta.url).href,texture=>{
         texture.colorSpace=THREE.SRGBColorSpace;
         dome.sakuraSky.value=texture;
       });
@@ -823,7 +831,11 @@ export class Stage {
   render(frameMs: number, dt: number) {
     if(this.sky.material.uniforms.sakuraSky.value)this.skyBlend=Math.min(1,this.skyBlend+dt*.9);
     this.sky.visible = this.behind;
-    this.frameAvg += (Math.min(100, frameMs) - this.frameAvg) * 0.05;
+    // Something new coming into view holds up a frame or two. That says nothing about how fast this
+    // device draws, so the usual frame decides, not the average: a stumble never blurs the picture.
+    this.recent[this.slot] = Math.min(100, frameMs);
+    this.slot = (this.slot + 1) % this.recent.length;
+    if (this.slot % 12 === 0) this.frameAvg = Float32Array.from(this.recent).sort()[Math.floor(this.recent.length * 0.6)];
     // A paced 30 Hz browser keeps delivering 33 ms frames even at the
     // lowest resolution. Distinguish that cadence from missed deadlines.
     this.steady30=THREE.MathUtils.clamp(this.steady30+
@@ -846,11 +858,14 @@ export class Stage {
     if (this.ratioTimer > 1.5 && this.quality === 'auto') {
       this.ratioTimer = 0;
       let next = this.ratio;
-      if (!paced30 && this.frameAvg > 25 && this.ratio > 0.7) {
-        const target = Math.min(this.ratio - 0.1, this.ratio * Math.sqrt(18 / this.frameAvg));
-        next = Math.max(0.7, Math.round(target * 10) / 10);
+      this.late = !paced30 && this.frameAvg > 25 ? this.late + 1 : 0;
+      // Under twenty frames a second at its softest, movement matters more than sharpness.
+      const least = this.sharpEnough * (this.frameAvg > 48 && this.late > 3 ? 0.7 : 1);
+      if (this.late > 1 && this.ratio > least) {
+        const target = Math.min(this.ratio - 0.1, this.ratio * Math.max(0.85, Math.sqrt(18 / this.frameAvg)));
+        next = Math.max(least, Math.round(target * 10) / 10);
         this.drops++;
-        this.raiseHold = Math.min(120, 8 * 2 ** this.drops);
+        this.raiseHold = Math.min(45, 6 * 2 ** this.drops);
       } else if (!this.cameraMoving && this.frameAvg < 17.2 && this.raiseHold <= 0 && this.ratio < this.maxRatio) {
         next = Math.min(this.maxRatio, Math.round((this.ratio + 0.1) * 10) / 10);
         this.raiseHold = 6;
@@ -869,8 +884,13 @@ export class Stage {
 
   get pixelRatio() { return this.ratio; }
 
+  /** The softest picture that still looks clean: a phone's fine screen shows every step below this as grain. */
+  private get sharpEnough() {
+    return Math.min(this.maxRatio, (window.devicePixelRatio || 1) >= 2 ? 1.5 : 1);
+  }
+
   /**
-   * Low: no sun shadows and a pixel ratio of at most 1.25, for older phones. High: the sharpest
+   * Low: no sun shadows and a pixel ratio of at most 1.5, for older phones. High: the sharpest
    * picture the screen can show (up to 2.5) and a large shadow map, never lowered. Auto: as sharp
    * as 2, lowered by itself while frames are slow.
    */
@@ -878,7 +898,7 @@ export class Stage {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
     const budget=Math.sqrt(2400000/(Math.max(1,this.width)*Math.max(1,this.height)));
-    this.maxRatio = q === 'low' ? Math.min(dpr, 1.25) : q === 'high' ? Math.min(dpr, 2.5) : Math.min(dpr, 2,Math.max(.85,budget));
+    this.maxRatio = q === 'low' ? Math.min(dpr, 1.5) : q === 'high' ? Math.min(dpr, 2.5) : Math.min(dpr, 2,Math.max(.85,budget));
     this.sun.castShadow = q !== 'low';
     const size = q === 'high' ? 2048 : this.coarse ? 1024 : 1536;
     if (this.sun.shadow.mapSize.x !== size) {
@@ -888,9 +908,11 @@ export class Stage {
     }
     this.drops = 0;
     this.raiseHold = 0;
-    this.ratio = q === 'auto' && this.coarse ? Math.min(1.5, this.maxRatio) : this.maxRatio;
+    this.ratio = this.maxRatio;
     this.shadowAge = Infinity;
     this.frameAvg = 16;
+    this.recent.fill(16);
+    this.late = 0;
     this.steady30=0;
     this.ratioTimer = 0;
     if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio);

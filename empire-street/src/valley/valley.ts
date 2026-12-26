@@ -130,7 +130,7 @@ export class Valley {
     this.car = new PlayerCar(this.net, this.terrain, this.scenery.solids, this.room?.paint);
     this.fleet.push(this.car); scene.add(this.car.mesh);
     const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    this.scenery.flock.detail = phone ? 0.72 : 1;
+    this.scenery.flock.detail = phone ? 0.86 : 1;
     this.adrift = new Adrift(this.terrain, this.scenery.solids, this.scenery.shops.flatMap(l => { const f = flues.get(l.h); return f ? [{ x: l.o.x + f.x * l.o.c + f.z * l.o.s, y: l.y + f.y, z: l.o.z - f.x * l.o.s + f.z * l.o.c }] : []; }), phone ? { leaves: 26, flues: 12, flies: 22, beams: 10 } : { leaves: 54, flues: 26, flies: 40, beams: 20 });
     scene.add(this.adrift.group);
     this.traffic = new Traffic(this.net, this.terrain, params.has('quiet') ? 0 : 46, this.save);

@@ -544,3 +544,9 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - `node scripts/lenstest.mjs burger,gym,home` walks in, round, up and down with the view turning. In every frame it checks that the camera is in no wall and no flight of stairs, that no wall is cut, and that the camera moves less than 0.95 m against the player. The largest step is 0.89 m, when spinning round in two seconds with the back flat to a wall.
 - One look along the camera's way costs about 0.02 ms in software on the test machine.
 - Known: on the stairs a small see-through ring can show around the player, seen from the side. Not tried on a real iPhone or iPad.
+
+## Version 0.54: a clean picture on phones
+- [x] Sharpness on a phone: `npm run test:sharp`
+- [x] Smooth fades by day and at night, in phone size
+- [x] First load in phone size: 6.7 MB became 3.9 MB
+- [ ] Seen on a real iPhone

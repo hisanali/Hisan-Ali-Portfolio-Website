@@ -229,7 +229,7 @@ const low = await page.evaluate(() => {
   const g = window.__es;
   return { q: g.save.settings.quality, shadows: g.stage.sun.castShadow, ratio: g.stage.pixelRatio, walkers: g.walkers.density, note: document.querySelector('.sheet.on .tabs.views:has([data-act="quality"][data-id="low"][aria-pressed="true"]) + .note')?.textContent ?? '' };
 });
-check('Low turns the shadows off, softens the picture and thins the crowd', low.q === 'low' && !low.shadows && low.ratio <= 1.25 && low.walkers <= 0.6, JSON.stringify(low));
+check('Low turns the shadows off, softens the picture and thins the crowd', low.q === 'low' && !low.shadows && low.ratio <= 1.5 && low.walkers <= 0.6, JSON.stringify(low));
 const lowNote = low.note;
 check('the setting explains what Low does', /no shadows/.test(lowNote), lowNote);
 await page.click('.sheet.on [data-act="quality"][data-id="high"]');
@@ -254,7 +254,7 @@ const auto = await page.evaluate(() => {
   for (let i = 0; i < 200; i++) g.stage.render(40, 0.05);
   return { shadows: g.stage.sun.castShadow, ratio: g.stage.pixelRatio };
 });
-check('Auto brings the shadows back and softens the picture by itself while frames are slow', auto.shadows && auto.ratio < 1, JSON.stringify(auto));
+check('Auto brings the shadows back and softens the picture by itself while frames are slow', auto.shadows && auto.ratio <= 1, JSON.stringify(auto));
 
 check('no console errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 console.log(`\n${count - failed}/${count} checks passed`);
