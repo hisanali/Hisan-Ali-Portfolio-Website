@@ -262,7 +262,7 @@ export function kitMaterial(name:KitPart){
   const cached=finishes.get(mode);if(cached)return cached;
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   if(mode==='skin'){
-    const map=new T.TextureLoader().load(new URL('./kit-portrait.png',import.meta.url).href);
+    const map=new T.TextureLoader().load(new URL('./kit-portrait.webp',import.meta.url).href);
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;m.map=map;
   }
   m.customProgramCacheKey=()=>mode;

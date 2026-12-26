@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { nightIntensity } from '../gfx/night';
 import type { Trade } from './details';
-import { sight, SIGHT_CUT } from './flock';
+import { fadeOut, sight, SIGHT_CUT } from './flock';
 import { BUS_STOPS } from './plan';
 
 type Board = Trade | 'place' | 'coast' | 'walk' | 'high' | 'rail' | 'works' | 'bus1' | 'bus2' | 'bus3' | 'bus4';
@@ -90,6 +90,7 @@ export class Signs {
       shader.fragmentShader = 'varying vec3 vSnowW; uniform vec3 uEye, uWho; uniform float uSight, uLate;\n' + shader.fragmentShader
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + SIGHT_CUT)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .86, .62) * uLate * .7;');
+      fadeOut(mat, shader);
     };
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = 'shop-names'; mesh.receiveShadow = true;

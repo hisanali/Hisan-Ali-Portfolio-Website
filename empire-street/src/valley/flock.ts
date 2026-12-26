@@ -10,15 +10,26 @@ import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
 export const sight = { eye: { value: new THREE.Vector3() }, who: { value: new THREE.Vector3() }, radius: { value: 0 } };
 
-/** Opens a soft round gap in whatever stands between the lens and the player. */
+/**
+ * How much of a dot is there, given how far it is from an edge that fades. Every dot is made of four parts, and the
+ * graphics side leaves out as many of them as it should (`alphaToCoverage`), so a fade is smooth and never a pattern of dots.
+ */
+export function fadeOut(mat: THREE.Material, shader: { fragmentShader: string }, left = 'sightLeft') {
+  if (!mat.transparent) mat.alphaToCoverage = true;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      gl_FragColor.a ${mat.transparent || mat.alphaTest > 0 ? '*=' : '='} ${left};`);
+}
+
+/** Opens a soft round gap in whatever stands between the lens and the player. It leaves how much remains in `sightLeft`. */
 export const SIGHT_CUT = `
+      float sightLeft = 1.;
       if (uSight > 0.) {
         vec3 ray = uWho - uEye; float reach = length(ray); ray /= reach;
         vec3 rel = vSnowW - uEye; float along = dot(rel, ray);
         if (along < reach - .9 && vSnowW.y > uWho.y - .5) {
           float off = length(rel - ray * along) / (uSight * (.35 + .65 * along / reach));
-          float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-          if (off < .72 + .5 * grain) discard;
+          sightLeft = smoothstep(.72, 1.22, off);
+          if (sightLeft < .02) discard;
         }
       }`;
 
@@ -37,13 +48,18 @@ const BAND = (at: string) => `
         vIn = aBand.x > 0. ? smoothstep(aBand.x, aBand.y, away) : 1.;
         vOut = aBand.z > 0. ? smoothstep(aBand.z, aBand.w, away) : 0.;`;
 const MELT = `
-      if (vIn < 1. || vOut > 0.) {
-        float melt = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-        if (melt >= vIn || melt < vOut) discard;
+      float melt = vIn * (1. - vOut);
+      if (melt < 1.) {
+        // Evens out the steps between one part of a dot and the next.
+        melt += (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) - .5) * .12 * min(1., 8. * melt * (1. - melt));
+        if (melt < .02) discard;
       }`;
+/** The plain shape waits just behind the rich one, so the two never flicker while both are there. */
+const BEHIND = `
+      if (aBand.x > 0.) { vec4 back = projectionMatrix * (mvPosition + vec4(0., 0., -.3, 0.)); gl_Position.z = back.z / back.w * gl_Position.w; }`;
 
 function flockMaterial(sway: number) {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, alphaToCoverage: true });
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
@@ -60,10 +76,11 @@ function flockMaterial(sway: number) {
       #else${sway > 0 ? '' : FLUTTER('(modelMatrix * vec4(position, 1.)).xz')}
         vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;${BAND('vSnowW.xz')}
       #endif
-      vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`);
+      vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
     shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight; varying float vIn, vOut;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 ${MELT}${SIGHT_CUT}`);
+    fadeOut(mat, shader, 'sightLeft * melt');
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
       float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float kNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -196,7 +213,8 @@ export class Flock {
     for (const g of this.kinds.values()) {
       if (!g.nearMesh) continue;
       const near = g.nearRange * this.detail, far = g.far ? g.farRange * this.reach : 0, r = g.radius + 5, last = Math.max(near, far), over = melt(near), end = melt(last);
-      if (far > near) { g.nearBand!(0, 0, near - over, near); g.farBand!(near - over, near, last - end, last); } else g.nearBand!(0, 0, near - end, near);
+      if (far > near) { // First the plain shape comes in behind, then the rich one goes: something whole is always there.
+        g.nearBand!(0, 0, near - over / 2, near); g.farBand!(near - over, near - over / 2, last - end, last); } else g.nearBand!(0, 0, near - end, near);
       let n = 0, f = 0, l = 0;
       for (const item of g.items) {
         const dx = item.x - x, dz = item.z - z, d = Math.hypot(item.x - focusX, item.z - focusZ);
