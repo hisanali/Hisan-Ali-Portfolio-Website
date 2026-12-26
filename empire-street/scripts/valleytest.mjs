@@ -604,7 +604,7 @@ try {
       // Into the pool, across it, and out.
       stand(-28.2, -9); walk(lot, -31, -9, 1.2); sim(1); out.swim = v.player.waterPose; out.depth = +(v.player.y - lot.floor).toFixed(2); walk(lot, -39, -9, 6); sim(1); out.dry = !v.player.waterPose; out.deck = +(v.player.y - lot.floor).toFixed(2); out.at = +q().x.toFixed(1);
       // Drive a house car out of the garage, onto the road and back in.
-      out.fleet = v.fleet.length; stand(-10, -2); sim(3); out.revealed = h.garageRevealed; walk(lot, -12, -5.2, 5);
+      out.fleet = v.fleet.length; stand(-10, -2); sim(3); out.roof = h.garageRevealed === !v.stage.chase; walk(lot, -12, -5.2, 5);
       const car = v.fleet[1]; const w = lot.place.toWorld({ x: -11.6, z: -5.4 }); put(w.x, w.z); sim(2);
       out.near = v.nearCar === car; v.useVehicle(); out.drives = v.car === car && !!v.player.carSeat;
       const drive = (x, z, t, gas) => { const g = v.input.update; v.input.update = () => { const p = lot.place.toLocal(v.car); const Y = v.stage.chase ? v.car.rot + Math.PI : v.stage.yaw; const a = lot.place.toWorld({ x, z }); const dx = a.x - v.car.x, dz = a.z - v.car.z, d = Math.hypot(dx, dz) || 1; v.input.x = (dx * Math.cos(Y) - dz * Math.sin(Y)) / d * gas; v.input.y = (-dx * Math.sin(Y) - dz * Math.cos(Y)) / d * gas; if (Math.abs(p.z - z) < 0.6) v.input.x = v.input.y = 0; }; sim(t); v.input.update = g; sim(0.6); return lot.place.toLocal(v.car); };
@@ -618,7 +618,7 @@ try {
     check(r.inside && Math.abs(r.door - 0.05) < 0.1 && Math.abs(r.up - 3) < 0.1 && r.level === 'upper' && Math.abs(r.down) < 0.15 && r.ground === 'ground', 'in by the front door, up the stairs and down again');
     check(r.bed === 'bed' && r.lying && r.saves && r.rose === 'upper' && r.sofa === 'living' && r.sat === 'living' && r.stood, 'a bed to lie on and a sofa to sit on, and up again');
     check(r.swim === 'swim' && r.depth < -0.3 && r.dry && Math.abs(r.deck) < 0.2, 'into the pool, across it and out');
-    check(r.fleet === 3 && r.revealed && r.near && r.drives && r.outside > 2.5 && r.road < 0 && r.parked < -6.2 && r.out, 'a house car drives out of the garage to the road, and back in');
+    check(r.fleet === 3 && r.roof && r.near && r.drives && r.outside > 2.5 && r.road < 0 && r.parked < -6.2 && r.out, 'a house car drives out of the garage to the road, and back in; its roof lifts only from overhead');
     await page.close();
   }
 
