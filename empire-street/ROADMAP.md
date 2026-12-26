@@ -561,4 +561,4 @@ The same version has new menus, in night blue with paper-cut pictures: the menu,
 
 ## A campfire to start from (built, version 0.53)
 
-The start screen shows three friends at a campfire in Lantern Glade, with tents, lights and the mountain bridge behind them, in place of the square outside the cinema.
+The start screen shows three friends on a road trip, in place of the square outside the cinema: a camper van with its door open and its roof piled with luggage, tents, strings of lights and a campfire, at the mountain lookout above the city and the sea. One toasts a marshmallow, one has a mug, one plays the guitar.

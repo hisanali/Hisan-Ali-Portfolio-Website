@@ -576,7 +576,7 @@ export interface Pose {
   /** Part way into or out of a seat: 0 on their feet, 1 sitting. The leg nearer the way in goes first, on `side`. */
   sitIn?:{k:number;side:number;over?:number};
   /** Hands holding something at a point in the world, by side: a door handle, the edge of a door. */
-  grip?:{side:number;x:number;y:number;z:number;k:number}[];
+  grip?:{side:number;x:number;y:number;z:number;k:number;/** How the fist lies, when it is not round something upright. */tilt?:number;yaw?:number}[];
   umbrella?:boolean;
   run?:number;
   bagSwing?:number;
@@ -1034,7 +1034,7 @@ export class CharacterRenderer {
           wrist.set(side*(SHOULDER_X*width+.045),SHOULDER_Y-.36,.06).applyMatrix4(body).lerp(reachAt.set(grab.x,grab.y,grab.z),grab.k);
           const far=wrist.distanceTo(shoulder),most=.44*sc;
           if(far>most)wrist.sub(shoulder).multiplyScalar(most/far).add(shoulder);
-          palm.compose(wrist,q.setFromEuler(e.set(-1.35*grab.k,ry,0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
+          palm.compose(wrist,q.setFromEuler(e.set((grab.tilt??-1.35)*grab.k,ry+(grab.yaw??0),0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
         }else{
           palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
           xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,0,0,0);

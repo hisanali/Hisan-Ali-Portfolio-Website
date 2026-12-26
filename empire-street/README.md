@@ -41,7 +41,7 @@ committed.
 
 Four ways in, with your name and look kept for all of them:
 
-The campfire picture is taken in the real forest by `node scripts/title-photo.mjs <folder>` while `npm run dev` runs; the finished pictures are in `public/title/`.
+The road-trip picture is taken at the real mountain lookout by `node scripts/title-photo.mjs <folder>` while `npm run dev` runs; the finished pictures are in `public/title/`.
 
 | Way in | What it is | Address |
 | --- | --- | --- |

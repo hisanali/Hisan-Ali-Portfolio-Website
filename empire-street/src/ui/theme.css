@@ -181,7 +181,8 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
 @media (max-aspect-ratio: 1/1) {
   .t-scene { background: url('/title/camp-tall.webp') 50% 0 / cover no-repeat; }
   .t-scene::before { display: none; }
-  .t-scene::after { background: linear-gradient(180deg, rgba(15, 20, 48, .5), transparent 28%, transparent 46%, rgba(15, 20, 48, .82) 78%); }
+  .t-scene::after { background: linear-gradient(180deg, rgba(15, 20, 48, .5), transparent 28%, transparent 56%, rgba(15, 20, 48, .42) 70%, rgba(15, 20, 48, .3) 84%, rgba(15, 20, 48, .7)); }
+  .t-col { text-shadow: 0 1px 5px rgba(12, 14, 34, .9); }
   .t-col, .paper .t-col { width: 100%; max-width: 620px; margin: 0 auto; padding: calc(24px + var(--safe-t)) calc(20px + var(--safe-r)) calc(14px + var(--safe-b)) calc(20px + var(--safe-l)); justify-content: space-between; }
   .t-col > .boot-logo { margin-bottom: auto; text-align: center; } .boot-logo img { height: auto; width: min(78vw, 360px); }
   .t-way { min-height: 62px; } .t-way:nth-child(2) { margin: 0; }

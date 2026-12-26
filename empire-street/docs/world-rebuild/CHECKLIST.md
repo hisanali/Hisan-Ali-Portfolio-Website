@@ -534,5 +534,6 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 
 ## Version 0.53: a campfire on the start screen
 
-- The picture is a photograph of the real forest with a camp put up for it (`scripts/title-camp.ts`, taken by `scripts/title-photo.mjs`); the camp is not in the game. The firelight flickers gently, and keeps still for people who ask for less motion.
+- The picture is a photograph of the real mountain lookout with a camp put up for it (`scripts/title-camp.ts` and `scripts/title-props.ts`, taken by `scripts/title-photo.mjs`); the camp is not in the game.
+- Everything held is fixed to the fist that was really drawn, and the script stops if a hand is more than 8 cm from its place. Every string of lights runs from post to post. A grip can now be tilted and turned (`tilt`, `yaw` in `Pose.grip`); the game's own grips use the same angles as before. The firelight flickers gently, and keeps still for people who ask for less motion.
 - Three framings: wide phones, tablets and computers, and upright tablets. Looked at in 844×390, 667×375, 1180×820, 1440×810 and 820×1180: all three friends and the fire are clear of the buttons sideways.
