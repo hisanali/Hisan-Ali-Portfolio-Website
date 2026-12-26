@@ -5,6 +5,7 @@ import { ICON } from '../ui/icons';
 import * as THREE from 'three';
 import './valley.css';
 import './panels.css';
+import './guide.css';
 import { Input } from '../core/input';
 import type { WeatherKind } from '../config/types';
 import { beginBicycleLights } from '../gfx/bicycle';
@@ -358,7 +359,7 @@ export class Valley {
   /** Anything on wheels within reach that is not the player's own. */
   get ride() {
     const p = this.player; if (this.rideAt === this.time) return this.rideNow;
-    this.rideAt = this.time; const r = this.free && !p.carSeat && !p.cycling && !this.shops.visiting ? this.borrow.at(p) : undefined;
+    this.rideAt = this.time; const r = this.free && !p.carSeat && !p.cycling ? this.borrow.at(p) : undefined;
     if (r && r.v < 0.4 && r.key !== this.borrow.hailed && (r.gap ?? 0) > REACH && !this.stroll(r)) return this.rideNow = undefined;
     // At the kerb side of a bus or a taxi that is taking people, one gets in the back.
     return this.rideNow = r && r.v < 0.4 && this.transit.spot() && !Borrow.atWheel(r, p) ? undefined : r;
@@ -678,8 +679,8 @@ export class Valley {
       p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
       const y = riding ? this.terrain.cycle(p.x, p.z, p.rot).y : this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
       // A kerb or a step is taken with the legs: the body eases over it instead of jumping.
-      // On a bicycle the wheels have already made a ramp of it.
-      if (!riding && Math.abs(rise) > 0.06 + 0.35 * moved) this.step -= rise;
+      // On a bicycle the wheels have already made a ramp of it, unless one of them swings out over a bank.
+      if (Math.abs(rise) > (riding ? 0.1 + 0.9 * moved : 0.06 + 0.35 * moved)) this.step -= rise;
       this.step = THREE.MathUtils.clamp(this.step * Math.exp(-dt * 14), -0.5, 0.5);
       p.y = y + this.step;
       if (!moved && this.touching({ x: p.x, z: p.z })) this.constrain();

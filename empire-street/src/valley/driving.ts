@@ -230,9 +230,14 @@ export class PlayerCar {
         if (climb < -3 && this.terrain.ground(x0, z0) < this.terrain.ground(from.x, from.z) + 1.5) return false;
         continue;
       }
-      if (climb > (free ? 0.5 : 0.95) || climb < -1.5) return false;
+      if (climb > (free && !this.awash(from) ? 0.5 : 0.95) || climb < -1.5) return false;
     }
     return true;
+  }
+  /** With an end of it in the water, as after sliding down a river bank: then it may climb back the way it came. */
+  private awash(at: { x: number; z: number; rot: number }) {
+    const s = Math.sin(at.rot) * this.spec.hd, c = Math.cos(at.rot) * this.spec.hd;
+    return this.terrain.depth(at.x + s, at.z + c) > 0 || this.terrain.depth(at.x - s, at.z - c) > 0;
   }
   /** Tarmac, paving or a drive, rather than grass and sand. */
   private paved(x: number, z: number) {

@@ -528,6 +528,12 @@ to the business theme. There will be no forced ads and no paywalled progression.
 - Messages come one at a time in one place, wait while a panel is open, and are told once it closes
 - Settings, missions and the other sheets are the same cream paper as the menu
 
+## No sudden falls (built, version 0.51)
+
+Hillside roads and paths have sloping banks instead of small cliffs, nobody walks or rides off a ledge or into a stream, and a bicycle no longer hops beside a bank. `node scripts/valleytest.mjs falls` checks it.
+
+The same version has new menus, in night blue with paper-cut pictures: the menu, Ride, map, chat, people, and Settings and Missions kept in five short pages each. Ride also shows the way to the nearest bus stop, train and plane. And parked cars can be driven in the online city too, which only worked when playing alone.
+
 ## New rooms, steady ground (built, version 0.50)
 
 - Every shop is furnished afresh in the new city: timber posts and beams, plaster with patches of old brick, plank,

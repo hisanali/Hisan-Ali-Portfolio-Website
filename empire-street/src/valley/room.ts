@@ -2,6 +2,7 @@
 // everyone sees them; each player walks, cycles, drives and rides by themselves. The room server is the
 // one Maple Street uses, and a room belongs to the city it was opened in.
 
+import { portraitUrl } from '../online/looks';
 import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
 import { restById, type RestSpot } from '../config/rest';
@@ -538,7 +539,7 @@ export class ValleyRoom implements Room {
     this.chat = new Chat(this.entry.welcome.map !== 'meet' || !this.entry.welcome.open, m => { if (this.connected) this.send({ type: 'say', ...m }); else bus.emit('toast', { text: 'You are not connected just now.', kind: 'blue' }); return this.connected; });
     row.append(this.chat.button); document.getElementById('ui')!.append(this.chat.panel, this.chat.feed);
     const panel = this.panel = document.createElement('dialog'); panel.className = 'room-details';
-    panel.innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><h2>Room code</h2>
+    panel.innerHTML = `<form method="dialog"><button aria-label="Close">✕</button></form><h2><span>Your room</span></h2>
       <p>Share this code to play together in the new city, or to reopen it.</p><div class="invite-code"><strong></strong><button type="button">Copy</button></div>
       <h3 id="room-players">${this.city ? 'People here' : 'Online players'} <small></small></h3><ul role="list" aria-labelledby="room-players"></ul>
       <p>Tap a friend's name to hand them the food you carry, or to be shown the way to them. Tap the hand beside the room code to wave, send a heart or ask for a hug. When a friend stops beside you in a car, press F or Ride along to get in.</p>
@@ -570,7 +571,9 @@ export class ValleyRoom implements Room {
     this.chip.textContent = this.label();
     for (const list of [this.panel.querySelector('ul')!, this.roster]) list.replaceChildren(...online.map(m => {
       const { number, profile, tag } = m.info, row = document.createElement('li'), name = document.createElement('bdi'), mine = number === this.myNumber; row.style.setProperty('--accent', OUTFITS[profile.outfit].color);
-      name.textContent = profile.name; row.append(name); if (mine) row.append(' (you)');
+      name.textContent = profile.name;
+      if (list !== this.roster) { const face = document.createElement('img'); face.src = portraitUrl(m.info.character ?? profile.character ?? Object.keys(OUTFITS).indexOf(profile.outfit) * 2 + (profile.gender === 'female' ? 1 : 0)); face.alt = ''; const round = document.createElement('i'); round.className = 'face'; round.append(face); row.append(round); }
+      row.append(name); if (mine) row.append(' (you)');
       if (list === this.roster || mine) return row;
       const quiet = this.muted(m), go = document.createElement('button'); go.type = 'button'; go.className = 'roster-find'; go.textContent = 'Find'; go.setAttribute('aria-label', `Find ${profile.name}`); go.onclick = () => this.picked(m); row.append(go);
       if (tag) { const b = document.createElement('button'); b.type = 'button'; b.className = 'roster-mute'; b.textContent = quiet ? 'Muted' : 'Mute'; b.setAttribute('aria-pressed', String(quiet)); b.setAttribute('aria-label', `Mute ${profile.name}`); b.onclick = () => this.hush(m, !quiet); row.append(b); }

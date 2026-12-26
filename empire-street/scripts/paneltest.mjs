@@ -44,6 +44,18 @@ async function solo(shape) {
   const press = q => page.locator(q).first()[touch ? 'tap' : 'click'](), menu = await spot(page, '.vl-menu'), openMenu = () => press('.vl-menu');
   await closes(page, touch, 'menu', '.side', '.menu-head button', '.menu-head', openMenu, menu);
   for (const which of ['settings', 'missions']) await closes(page, touch, which, '.sheet', '.sheet-close', '.sheet-head', async () => { await openMenu(); await press(`[data-open=${which}]`); }, menu, shape !== 'up');
+  // Settings and missions are kept in pages, with the whole row of them in sight.
+  for (const which of ['settings', 'missions']) {
+    await openMenu(); await settle(page); await press(`[data-open=${which}]`); await settle(page); const names = await page.locator('.page-tabs [data-page]').evaluateAll(es => es.map(e => e.dataset.page)), bad = [], seen = new Set();
+    for (const n of names) { await press(`.page-tabs [data-page="${n}"]`); await page.waitForTimeout(120); const r = await page.evaluate(n => { const b = document.querySelector('.sheet.on .sheet-body'), t = document.querySelector(`.page-tabs [data-page="${n}"]`), q = t.getBoundingClientRect(); return { text: b.innerText, wide: b.scrollWidth - b.clientWidth, tab: q.height, out: q.right > innerWidth + 1 || q.left < -1 }; }, n); if (r.wide > 1 || r.tab < 40 || r.out || r.text.length < 20) bad.push([n, r.wide, r.tab, r.out]); seen.add(r.text); }
+    check(names.length === 5 && seen.size === 5 && !bad.length, `${which}: five pages, each its own and none too wide`, { names, bad });
+    await press('.sheet-back'); await settle(page); check(await up(page, '.side') && !(await up(page, '.sheet')), `${which}: the arrow goes back to the menu`); await page.keyboard.press('Escape'); await settle(page);
+  }
+  for (const trip of ['tobus', 'totrain', 'toplane']) {
+    await openMenu(); await settle(page); await press('[data-open=rides]'); await settle(page); await press(`[data-act=${trip}]`); await settle(page);
+    const way = await page.evaluate(() => { const v = __valley; for (let i = 0; i < 30; i++) v.advance(1 / 30); const g = document.querySelector('.vl-guide'); return g && g.getClientRects().length ? g.innerText.replace(/\s+/g, ' ') : ''; });
+    check(!!way && !(await up(page, '.sheet')), `ride: ${trip} shows the way (${way})`, way); if (way) await press('.vl-halt').catch(() => {}); await settle(page);
+  }
   await closes(page, touch, 'map', '.vl-map', '.vl-close', '', () => press('.vl-mini'), menu, false);
 
   // The open panel follows the game, but a button is never swapped for another under the finger.

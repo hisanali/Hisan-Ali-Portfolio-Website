@@ -1,5 +1,6 @@
 // Talking to the people in the same city. Everywhere there are ready-made phrases and emoji to tap;
 // among friends who share a room code there is a line to type in as well.
+import { ART } from './art';
 import { EMOJI, LONGEST, PHRASE_GROUPS, PHRASES } from '../config/chat';
 
 export interface Said { phrase?: number; emoji?: number; text?: string }
@@ -33,7 +34,7 @@ export class Chat {
     feed.className = 'chat-feed'; feed.setAttribute('role', 'log'); feed.setAttribute('aria-label', 'What people say');
     panel.className = 'chat'; panel.hidden = true; panel.setAttribute('aria-label', 'Chat');
     panel.innerHTML = `<header><h2>Chat</h2><button type="button" class="chat-close" aria-label="Close">✕</button></header>
-      <ol class="chat-log"></ol>
+      <ol class="chat-log"></ol><div class="chat-empty">${ART.walk}<b>Say hello</b><span>What people say in the city shows up here.</span></div>
       <div class="chat-emoji" role="group" aria-label="Emoji">${EMOJI.map((e, i) => `<button type="button" data-emoji="${i}">${e}</button>`).join('')}</div>
       <div class="chat-tabs" role="tablist">${PHRASE_GROUPS.map(([name], i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${!i}">${name}</button>`).join('')}</div>
       <div class="chat-phrases"></div>
