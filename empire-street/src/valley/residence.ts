@@ -4,12 +4,17 @@
 
 import * as THREE from 'three';
 import { HOME, type HomePiece } from '../config/home';
+import { collections, installed } from '../config/interiors';
 import { bedSpots, canReachSpot, closestSpot, dinnerSeats, type RestSpot, restById, sofaSeats, toiletSpot } from '../config/rest';
 import type { AudioSystem } from '../core/audio';
 import type { Input } from '../core/input';
 import type { SaveData } from '../core/state';
+import { Builder } from '../gfx/builder';
+import { CinemaFilm } from '../gfx/cinema-film';
 import type { Particles } from '../gfx/fx';
+import { DoubleBedQuilt } from '../gfx/home-rest';
 import type { Flights, ItemPool } from '../gfx/items';
+import type { NightBuilder } from '../gfx/night';
 import type { Stage } from '../gfx/stage';
 import type { Player } from '../world/actors';
 import { Home } from '../world/home';
@@ -18,10 +23,11 @@ import type { Ctx } from '../world/site';
 import { SwimArea } from '../world/swimming';
 import { Cutaway } from './cutaway';
 import type { HomePlot } from './lots';
+import { House } from './rooms/house';
 import { overlap, solid, type Solid } from './solids';
 
 /** Metres from the plot at which the house comes to life, and past which it isn't drawn. */
-const NEAR = 40, FAR = 170;
+const NEAR = 40, FAR = 340;
 
 export interface Household {
   stage: Stage; input: Input; player: Player; save: SaveData;
@@ -59,12 +65,12 @@ export class Residence extends Home {
     const world = place.wrap({ ...folks, floats: {}, chars: {}, bubbles: {} } as unknown as Ctx);
     super({
       stage: { scene: group } as unknown as Stage, get save() { return folks.save; }, player: me,
-      flights: world.ctx.flights, particles: world.ctx.particles, audio: folks.audio, toast: folks.toast,
+      dip: plot.dip, flights: world.ctx.flights, particles: world.ctx.particles, audio: folks.audio, toast: folks.toast,
       garageDoorOccupied: () => folks.cars().some(c => overlap(c, door, 0.1)), onBuilt: folks.built,
       friends: () => (folks.friends?.() ?? []).filter(f => !f.aboard && !f.carSeat).map(guest),
     });
     this.group = group; this.me = me; this.tick = world.tick; this.door = door;
-    this.cutaway = new Cutaway(place, { x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 }, HOME.storey - 0.02, HOME.storey);
+    this.cutaway = new Cutaway(place, { x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1 }, HOME.storey - 0.25, HOME.storey);
     folks.stage.scene.add(group);
     this.lay();
   }
@@ -75,22 +81,45 @@ export class Residence extends Home {
   /** Walls stay up here. The ones in the way are cut down as the camera moves round. */
   protected override updateView() {
     const inside = this.inside(), up = this.me.y > HOME.storey * 0.6, view = !inside ? 'out' : up ? 'up' : 'down';
-    if (this.bedroomWall) this.bedroomWall.visible = view !== 'up' || this.me.x > -22.12;
-    if (this.bathroomWall) this.bathroomWall.visible = view !== 'up' || this.me.x < -16.2 || this.me.z < -8.86;
-    if (view === this.view) return;
     this.view = view;
-    const g = this.groups;
-    g.roof.visible = g.flatRoof.visible = view === 'out';
+    // The cut sweeps down over the roof and the rooms above; they are left out once it has passed them.
+    const g = this.groups, out = view === 'out', cut = this.cutaway;
     g.groundCut.visible = true;
     g.groundStub.visible = g.upperStub.visible = false;
-    g.upper.visible = g.upperCut.visible = view !== 'down';
+    g.upper.visible = g.upperCut.visible = view !== 'down' || !cut || cut.shows(HOME.storey - 0.27);
+    g.roof.visible = out || !cut || cut.shows(HOME.storey + HOME.upperWall);
+    g.flatRoof.visible = out || !cut || cut.shows(HOME.storey - 0.27);
   }
+
+  // ---- rooms -------------------------------------------------------------------------------------
+  // The house is first built while the parent sets itself up, so the rooms are made on first use.
+  private interior?: House;
+  private get rooms() { return this.interior ??= new House(id => this.has(id)); }
+  protected override finish(floor: 0 | 1, lamp: NightBuilder) { this.groups[floor ? 'upper' : 'always'].add(this.rooms.finish(floor, lamp)); }
+  protected override buildStairs(b: Builder) {
+    const s = HOME.stairs, open = this.has('upper'); this.rooms.stairs(b, open);
+    if (open) this.ground.push({ x0: s.x0 + 0.5, x1: s.x1, z0: s.z1, z1: s.z1 + 0.12 }, { x0: s.x1, x1: HOME.hx1, z0: s.z0, z1: s.z1 + 0.12 });
+    else this.ground.push({ x0: s.x0 - 0.35, x1: HOME.hx1, z0: s.z0, z1: s.z1 + 0.12 });
+    this.stairs.push({ x0: s.x0 - 2, x1: s.x1 + 2, z0: s.z0 - 0.4, z1: s.z0 }, { x0: s.x0 - 0.1, x1: s.x1 + 0.1, z0: s.z1, z1: s.z1 + 0.3 });
+  }
+  protected override buildLiving(b: Builder, lamp: NightBuilder) {
+    this.ground.push(...this.rooms.living(b, lamp, installed(this.ctx.save, 'living')));
+    const tv = this.tv = new CinemaFilm(2.12); tv.name = 'Living room TV'; tv.scale.y = 1.13 / 2.1; tv.position.set(-24.5, 1.64, HOME.hz0 + 0.22 + 0.29); tv.visible = false; this.groups.always.add(tv);
+  }
+  protected override buildKitchen(b: Builder, lamp: NightBuilder) { this.ground.push(...this.rooms.kitchen(b, lamp)); }
+  protected override buildDining(b: Builder, lamp: NightBuilder) { this.ground.push(...this.rooms.dining(b, lamp, installed(this.ctx.save, 'dining'))); this.serve(); }
+  protected override buildBedroom(b: Builder, lamp: NightBuilder) {
+    const choice = installed(this.ctx.save, 'bedroom'), screen = new Builder(); this.upper.push(...this.rooms.bedroom(b, screen, lamp, choice));
+    this.quilt = new DoubleBedQuilt(choice ? collections[choice] : undefined); this.groups.upper.add(this.quilt); this.bedroomWall = this.add(this.groups.upper, screen)!;
+  }
+  protected override buildBathroom(b: Builder, lamp: NightBuilder) { const screen = new Builder(); this.upper.push(...this.rooms.bathroom(b, screen, lamp)); this.bathroomWall = this.add(this.groups.upper, screen)!; }
+  protected override buildStudy(b: Builder, lamp: NightBuilder) { this.upper.push(...this.rooms.study(b, lamp)); }
 
   /** Tell the ground what has been laid on it. */
   private lay() {
     this.laid = this.version;
     const { driveway: d, garage: g, deck: k } = HOME, tops = this.plot.tops = [] as HomePlot['tops'];
-    if (this.has('ground')) tops.push({ x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1, y: 0.05 }, { x0: HOME.door - 1.1, x1: HOME.door + 1.1, z0: HOME.hz1, z1: HOME.hz1 + 0.81, y: 0.12 });
+    if (this.has('ground')) tops.push({ x0: HOME.hx0, x1: HOME.hx1, z0: HOME.hz0, z1: HOME.hz1, y: 0.1 }, { x0: HOME.door - 1.1, x1: HOME.door + 1.1, z0: HOME.hz1, z1: HOME.hz1 + 0.81, y: 0.12 });
     if (this.has('garage')) tops.push({ x0: d.x0, x1: d.x1, z0: d.back, z1: 0, y: 0.1 }, { x0: g.x0, x1: g.x1, z0: g.z0, z1: d.back, y: 0.09 });
     if (this.has('pool')) tops.push({ ...k, y: 0.1 });
     if (this.has('plot')) tops.push({ x0: HOME.door - 0.82, x1: HOME.door + 0.82, z0: HOME.hz1, z1: 0, y: 0.1 });
@@ -191,6 +220,8 @@ export class Residence extends Home {
       this.stale = false;
       // Build pads are flat on the floor and never in the way.
       for (const pad of this.pads) (pad.mesh.material as THREE.Material).userData.cutaway = true;
+      for (const m of [this.bedroomWall, this.bathroomWall]) if (m) m.userData.cut = 'low';
+      if (this.staircase) this.staircase.userData.cut = 'whole';
       this.cutaway.dress(this.group);
     }
     const e = place.toLocal(eye), y = p.y - floor;

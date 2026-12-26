@@ -16,10 +16,16 @@
   --brick: #c4472a;
   --brick-d: #7a2c19;
   --display: 'Sansita Swashed', Georgia, serif;
-  --notice: 0px;
 }
-body { --safe-b: calc(env(safe-area-inset-bottom, 0px) + var(--notice)); }
-body .journey-privacy { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+body { --safe-b: env(safe-area-inset-bottom, 0px); }
+/* The site's cookie choices: one quiet line at the start, and in the game under Settings. Opened, a small card. */
+body .journey-privacy { left: auto; right: calc(8px + var(--safe-r)); bottom: var(--safe-b); font-family: inherit; }
+body .journey-privacy .jp-open { min-height: 40px; padding: 0 8px; border: 0; background: none; color: #fff3dc; opacity: .7; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px #0b1030; }
+@media (orientation: portrait) { body .journey-privacy { bottom: calc(20px + var(--safe-b)); } }
+body .journey-privacy .jp-panel:not([hidden]) { position: fixed; left: 50%; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%); display: block; width: min(430px, calc(100vw - 32px)); max-width: none; margin: 0; padding: 14px 16px; border: 0; border-radius: 20px; background: #fbf1dc; color: #2b2440; box-shadow: 0 10px 40px rgba(8, 10, 30, .5); box-sizing: border-box; }
+body .journey-privacy .jp-panel strong { color: #2b2440; font-size: 17px; } body .journey-privacy .jp-panel p { color: #4b4260; max-width: none; margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; } body .jp-panel a { color: #7b2f2a; }
+body .jp-panel .jp-actions { display: flex; gap: 8px; margin-top: 12px; } body .jp-panel .jp-actions button { flex: 1; min-height: 44px; padding: 4px 10px; border: 1.5px solid #2b2440; border-radius: 14px; background: none; color: #2b2440; font-size: 14px; font-weight: 700; }
+body.game-active .journey-privacy .jp-open { display: none; }
 .title, .title * { -webkit-user-select: none; user-select: none; }
 #boot.title {
   display: block; padding: 0; text-align: left; background: var(--night); color: var(--cream); overflow: hidden; font-weight: 600;
@@ -190,22 +196,17 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
   .t-field input { min-height: 44px; } .t-go { min-height: 48px; } .room-modes button { min-height: 38px; } .looks > div { grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .t-card { padding: 4px 16px 12px; } .t-card h2 { font-size: 22px; } .t-side { gap: 8px; } .t-card p { font-size: 14px; }
 }
-/* On a phone held sideways the cookie notice sits over the picture, not over the choices. */
-@media (max-height: 460px) and (min-width: 640px) {
-  body:has(#boot.title:not(.paper):not(.online-lobby)) { --notice: 0px !important; }
-  body:has(#boot.title:not(.paper):not(.online-lobby)) .journey-privacy { left: auto; right: calc(12px + var(--safe-r)); width: min(330px, 40vw); }
-  body:has(#boot.title:not(.paper):not(.online-lobby)) .jp-panel { display: block; width: auto; max-width: none; } body:has(#boot.title:not(.paper):not(.online-lobby)) .jp-actions { margin-top: 10px; }
-}
-/* In the game it goes to the top, between the map and the menu, clear of both thumbs. */
-@media (max-height: 460px) and (min-width: 640px) {
-  body.game-active { --notice: 0px !important; } body.game-active .journey-privacy .jp-open { display: none; }
-  body.game-active .journey-privacy { left: 50%; top: calc(8px + var(--safe-t)); bottom: auto; transform: translateX(-50%); width: min(400px, 48vw); }
-  body.game-active .jp-panel { display: block; width: auto; max-width: none; margin-top: 0; padding: 10px 14px; } body.game-active .jp-panel p { max-width: none; font-size: 11px; line-height: 1.35; } body.game-active .jp-actions { margin-top: 8px; } body.game-active .jp-actions button { flex: 1; padding: 7px 10px; }
-}
 @media (prefers-reduced-motion: reduce) { .t-scene, .ride *, .r-bus { animation: none; } .r-lanterns i { transform: translateY(-24vh); } }
 
-.turn-hint { position: fixed; z-index: 45; left: 50%; bottom: calc(168px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--night); color: var(--cream); font-size: 15px; font-weight: 700; box-shadow: 0 8px 26px #0006; pointer-events: auto; }
-.turn-hint svg { width: 26px; height: 26px; fill: none; stroke: var(--lamp); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .turn-hint button { width: 40px; height: 40px; background: none; color: inherit; }
+/* Upright phones see only this. */
+.turn { box-sizing: border-box; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 32px; border: 0; background: radial-gradient(circle at 50% 38%, #2f3b78 0, var(--night) 62%); color: var(--cream); text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.turn[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; } .turn:focus { outline: none; }
+.turn svg { width: 190px; height: 190px; fill: none; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; } .turn-way { stroke: var(--lamp); stroke-width: 4; }
+.turn-phone { stroke: var(--cream); stroke-width: 4.5; transform-origin: 60px 60px; animation: turn-over 3s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes turn-over { 0%, 22% { transform: none; } 55%, 88% { transform: rotate(90deg); } 100% { transform: rotate(90deg); opacity: 0; } }
+.turn h2 { margin: 0; font: 800 34px/1.08 var(--display); max-width: 9.5em; text-wrap: balance; } .turn p { margin: 0; max-width: 19em; font-size: 17px; line-height: 1.4; font-weight: 600; opacity: .92; }
+.turn button { margin-top: 12px; min-height: 54px; padding: 4px 28px 2px; border-radius: 27px; background: var(--lamp); color: var(--night); font-size: 18px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .turn-phone { animation: none; transform: rotate(90deg); } }
 
 /* Sheets and settings, in either world: the same cream paper, green for what is chosen. */
 #ui .sheet[data-panel] { --paper: #fdf6e6; --accent: var(--sign); --line: #e4d6b4; --ocean: var(--sign); --foam: #e3ecd9; --deep: var(--ink); background: var(--paper); color: var(--ink); box-shadow: 0 14px 44px rgba(6, 8, 28, .5); }

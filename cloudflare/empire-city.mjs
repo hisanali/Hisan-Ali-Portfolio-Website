@@ -56,7 +56,7 @@ export class RoomCity {
   hushed(tag) { return this.reports.exec('SELECT COUNT(*) AS n FROM city_reports WHERE tag=? AND at>?', tag, Date.now() - HOUR).one().n >= REPORTS; }
   member(a) {
     const left = a.reaction ? a.reaction.until - Date.now() : 0, latest = this.moved.get(a.number);
-    return { number: a.number, tag: a.tag, profile: a.profile, character: a.character, pose: latest?.pose ?? a.pose, braking: a.braking, water: a.water, valley: a.valley, state: null,
+    return { number: a.number, tag: a.tag, profile: a.profile, character: a.character, pose: latest?.pose ?? a.pose, braking: a.braking, water: a.water, valley: a.valley, voice: a.voice, state: null,
       reaction: left > 0 ? { id: a.reaction.id, remaining: left, paired: !!a.reaction.paired } : undefined };
   }
 
@@ -87,6 +87,7 @@ export class RoomCity {
     if (now - busy.from > 1000) { busy.from = now; busy.count = 0; }
     busy.at = now; this.busy.set(a.number, busy);
     if (++busy.count > FLOOD) { this.lose(s, 1008, 'Too many messages'); return; }
+    if (this.room.voice.act(s, a, m)) return;
     switch (m.type) {
       case 'ping': s.serializeAttachment({ ...a, lastPing: now }); for (const peer of this.room.sockets()) { const p = peer.deserializeAttachment(); if (now - Math.max(p.lastPing, this.busy.get(p.number)?.at ?? 0) > SESSION_TIMEOUT_MS) this.lose(peer); } return send(s, '{"type":"pong"}');
       case 'pose': {
@@ -130,7 +131,7 @@ export class RoomCity {
     const name = `Guest ${b.number}`;
     peer.serializeAttachment({ ...b, profile: { ...b.profile, name } });
     this.tell({ type: 'renamed', number: b.number, name });
-    send(peer, '{"type":"hushed"}');
+    send(peer, '{"type":"hushed"}'); this.room.voice.hush(peer);
   }
   /** Everybody who has moved since the last time, in one message. */
   flush() {

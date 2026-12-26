@@ -91,10 +91,11 @@ export class PlayerCar {
 
   /** Rest the four wheels on the road. */
   stand(dt: number) {
-    const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.ground(this.x + s * v + c * u, this.z + c * v - s * u);
+    const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.wheel(this.x + s * v + c * u, this.z + c * v - s * u, s, c);
     const a = g(-0.7, this.spec.axle), b = g(0.7, this.spec.axle), d = g(-0.7, -this.spec.axle), e = g(0.7, -this.spec.axle);
-    const k = dt ? 1 - Math.exp(-dt * 18) : 1, mid = (a + b + d + e) / 4;
-    this.y = Math.max(this.y + (mid - this.y) * k, mid - 0.05);
+    const k = dt ? 1 - Math.exp(-dt * 26) : 1, mid = (a + b + d + e) / 4;
+    // The springs smooth the ride, but never enough to leave the wheels in the air.
+    this.y = THREE.MathUtils.clamp(this.y + (mid - this.y) * k, mid - 0.05, mid + 0.05);
     this.pitch += (Math.atan2((a + b - d - e) / 2, 2 * this.spec.axle) - this.pitch) * k;
     // Seen from behind, +x of the body is its left side.
     this.roll += (THREE.MathUtils.clamp(Math.atan2((b + e - a - d) / 2, 1.4), -0.3, 0.3) - this.roll) * k;
@@ -162,15 +163,18 @@ export class PlayerCar {
     if (!this.dry(from, x, z, rot)) {
       // The water's edge, a parapet or a drop: go along it if there is a way.
       let found = false, along = 0;
-      for (const a of [0.3, -0.3, 0.7, -0.7, 1.15, -1.15]) {
+      // Held for a moment with a wheel against a bank, it may lift that wheel, so long as the car itself does not climb.
+      const free = this.held > 0.4; this.held += 1 / 60;
+      for (const a of free ? [0, 0.3, -0.3, 0.7, -0.7, 1.15, -1.15] : [0.3, -0.3, 0.7, -0.7, 1.15, -1.15]) {
         const X = from.x + Math.sin(rot + a) * far * Math.cos(a), Z = from.z + Math.cos(rot + a) * far * Math.cos(a);
-        if (this.pressed(X, Z, rot, others) > Math.max(0.1, was) || !this.dry(from, X, Z, rot)) continue;
+        if (this.pressed(X, Z, rot, others) > Math.max(0.1, was) || !this.dry(from, X, Z, rot, free)) continue;
         x = X; z = Z; found = true; this.speed *= 1 - 0.12 * Math.abs(a); along = Math.sign(a) * Math.sign(far) * 0.02;
         break;
       }
       if (!found) { this.bump(Math.abs(this.speed)); this.speed = Math.abs(this.speed) > 2 ? this.speed * -0.15 : 0; return; }
       this.x = x; this.z = z; this.rot = wrap(rot); this.nudge(along); return;
     }
+    if (Math.hypot(x - from.x, z - from.z) > 0.002) this.held = Math.max(0, this.held - 1 / 180);
     this.x = x; this.z = z; this.rot = wrap(rot);
     const n = Math.hypot(nx, nz);
     if (!n || !far) return;
@@ -181,6 +185,7 @@ export class PlayerCar {
     if (square > 0.75) this.speed = Math.abs(this.speed) > 2.5 ? this.speed * -0.14 : 0;
     else { this.speed *= 1 - square * 0.22; this.nudge(-Math.sign(side) * Math.sign(far) * Math.min(0.03, 0.05 * square)); }
   }
+  private held = 0;
   private nudge(turn: number) { const to = wrap(this.rot + turn); if (this.dry(this, this.x, this.z, to)) this.rot = to; }
   /** Something has come up against the car while it stood still: give way to it. */
   private settle(others: Solid[]) {
@@ -206,7 +211,7 @@ export class PlayerCar {
     return hit && hit.d <= 0 ? 0 : Math.max(0, this.terrain.depth(x, z) - 0.3);
   }
   /** Would every part of the body stay on ground it can stand on? A part that is already somewhere bad may only get out of it. */
-  private dry(from: { x: number; z: number; rot: number }, x: number, z: number, rot: number) {
+  private dry(from: { x: number; z: number; rot: number }, x: number, z: number, rot: number, free = false) {
     const s0 = Math.sin(from.rot), c0 = Math.cos(from.rot), s = Math.sin(rot), c = Math.cos(rot), { hw, hd } = this.spec;
     for (const [u, v] of [[-hw, hd], [hw, hd], [0, 0], [-hw, 0], [hw, 0], [-hw, -hd], [hw, -hd]]) {
       const x0 = from.x + s0 * v + c0 * u, z0 = from.z + c0 * v - s0 * u, x1 = x + s * v + c * u, z1 = z + c * v - s * u;
@@ -220,9 +225,19 @@ export class PlayerCar {
       if (a && a.d <= 0) continue;
       const run = Math.hypot(x1 - x0, z1 - z0); if (run < 1e-5) continue;
       const dx = (x1 - x0) / run, dz = (z1 - z0) / run, climb = (this.terrain.ground(x0 + dx * 0.9, z0 + dz * 0.9) - this.terrain.ground(x0, z0)) / 0.9;
-      if (climb > 0.95 || climb < -1.5) return false;
+      if (free && (u || v)) {
+        // A corner already inside a bank comes out of it freely; one on the level still may not hang over a drop.
+        if (climb < -3 && this.terrain.ground(x0, z0) < this.terrain.ground(from.x, from.z) + 1.5) return false;
+        continue;
+      }
+      if (climb > (free && !this.awash(from) ? 0.5 : 0.95) || climb < -1.5) return false;
     }
     return true;
+  }
+  /** With an end of it in the water, as after sliding down a river bank: then it may climb back the way it came. */
+  private awash(at: { x: number; z: number; rot: number }) {
+    const s = Math.sin(at.rot) * this.spec.hd, c = Math.cos(at.rot) * this.spec.hd;
+    return this.terrain.depth(at.x + s, at.z + c) > 0 || this.terrain.depth(at.x - s, at.z - c) > 0;
   }
   /** Tarmac, paving or a drive, rather than grass and sand. */
   private paved(x: number, z: number) {

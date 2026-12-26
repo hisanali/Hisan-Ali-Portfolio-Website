@@ -5,7 +5,7 @@
 import type * as THREE from 'three';
 import { BUSINESSES } from '../config/businesses';
 import { HOME } from '../config/home';
-import type { BusinessDef } from '../config/types';
+import type { BusinessDef, ThemeDef } from '../config/types';
 import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
 import { disposeObject } from '../gfx/builder';
@@ -18,6 +18,10 @@ import { CEILING, type Well } from './carcass';
 import { Cutaway } from './cutaway';
 import { buildExterior } from './exteriors';
 import { solid, type Solid } from './solids';
+import { nook } from './storeys';
+import { cityRoom } from './rooms/room';
+import { cityFittings } from './rooms/fittings';
+import { cityDef, decorated, roomTheme } from './rooms/style';
 
 /** How vehicles use a lot: not at all, along a loading yard in front, or round the building. */
 export type LotKind = 'walk' | 'yard' | 'drive';
@@ -146,6 +150,9 @@ export class Lot extends Plot {
     this.cutaway.dress(shell.group);
     this.build(site, shell.width);
   }
+  room(expanded: boolean, owned: boolean, theme: ThemeDef, lamp: (x: number, z: number) => [number, number, number]) { return cityRoom(this.def, expanded, owned, theme, lamp); }
+  theme(theme: ThemeDef) { return roomTheme(this.def, theme); }
+  fittings(theme: ThemeDef) { return cityFittings(this.def.id, decorated(this.def, theme)); }
   /** Put up the building round the rooms, with floors left open where the stairs come through. */
   build(site: Site, wide = site.width, wells?: Well[]) {
     if (this.outside) { this.outside.removeFromParent(); disposeObject(this.outside); }
@@ -153,6 +160,7 @@ export class Lot extends Plot {
     if (!made) return;
     this.outside = this.place.frame(); this.blinds = made.far; this.inside = site.group; this.plants = made.group.getObjectByName('roof-garden');
     for (const g of [made.group, made.far]) { g.position.x = this.def.lotX; this.outside.add(g); }
+    if (site.owned && !site.upgradeLevel('upperFloors')) { const n = nook(this.def, wide, site.depth, site.theme); n.position.x = this.def.lotX; this.outside.add(n); }
     this.cutaway!.dress(this.outside);
     site.group.parent!.add(this.outside);
     this.settle(this.far);
@@ -182,6 +190,8 @@ export class Lot extends Plot {
   }
 }
 
+/** How far to either side the foot of the drive spreads out. */
+export const SPLAY = 0.9;
 /** The player's own plot, with its gate and driveway onto the street. */
 export class HomePlot extends Plot {
   constructor(plan: LotPlan, net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number) {
@@ -189,11 +199,21 @@ export class HomePlot extends Plot {
   }
   /** What has been laid on the ground so far: the path, the drive, floors and decking, with their heights. */
   tops: { x0: number; x1: number; z0: number; z1: number; y: number }[] = [];
+  /** The street falls away along the plot, so the drive slopes down to it: this far, from the garage to the front. */
+  readonly dip = this.floor - (this.edgeAt(HOME.driveway.x0).y + this.edgeAt(HOME.driveway.x1).y) / 2;
+  override surface(x: number, z: number) {
+    const { x0, x1, back } = HOME.driveway, y = super.surface(x, z), off = Math.max(x0 - x, x - x1);
+    if (z <= back || off > (z > 0 ? SPLAY : 0)) return y;
+    if (z <= 0) return this.floor - this.dip * (z - back) / -back + 0.05 * Math.max(0, 1 + z / 0.4);
+    // In front of the plot it meets the pavement, and widens a little on its way.
+    const e = this.edgeAt(x), t = Math.min(1, z / Math.max(0.2, e.z)), low = this.floor - this.dip + 0.05, on = low + (e.y - low) * t, k = Math.max(0, off) / SPLAY;
+    return on + (y - on) * k * k * (3 - 2 * k);
+  }
   override height(x: number, z: number) {
     const y = super.height(x, z);
     if (y === undefined) return y;
     const p = this.place.toLocal({ x, z }), on = this.tops.find(o => p.x > o.x0 && p.x < o.x1 && p.z > o.z0 && p.z < o.z1);
-    return on ? this.floor + on.y : y;
+    return !on ? y : on.x0 === HOME.driveway.x0 ? this.floor - this.dip * Math.max(0, 1 - p.z / HOME.driveway.back) + on.y : this.floor + on.y;
   }
   openings(): [number, number][] { return [[HOME.gate[0] - 0.6, HOME.gate[1] + 0.6], [HOME.driveway.x0 - 0.8, HOME.driveway.x1 + 0.8]]; }
   /** On the drive, in the garage, or crossing the pavement to them: where a car may go off the road. */
@@ -310,7 +330,7 @@ export class Lots {
   readonly plots: Plot[];
   private byId = new Map<string, Lot>();
   constructor(net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number, plans: LotPlan[] = LOTS) {
-    this.all = plans.map(p => new Lot(BUSINESSES.find(b => b.id === p.id)!, p, net, level, ground));
+    this.all = plans.map(p => new Lot(cityDef(BUSINESSES.find(b => b.id === p.id)!), p, net, level, ground));
     for (const l of this.all) this.byId.set(l.id, l);
     this.home = new HomePlot(HOME_PLOT, net, level, ground);
     this.parks = CAR_PARKS.map(p => new CarPark(p, net, level, ground));

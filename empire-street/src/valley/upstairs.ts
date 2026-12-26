@@ -1,5 +1,5 @@
 // The floors above the shops: stairs, a room suited to each business, and a garden on the roof.
-// They are the same rooms as on the original street. Each shop's are run in the shop's own frame,
+// The going up and down is the same as on the original street. It is run in the shop's own frame,
 // so stairs, rails and seats line up whichever way the building faces.
 
 import * as THREE from 'three';
@@ -11,11 +11,13 @@ import type { SaveData } from '../core/state';
 import type { Player } from '../world/actors';
 import { resolveCircle } from '../world/nav';
 import { ShopFloors } from '../world/shop-floors';
-import { foot, type ShopBuilding } from '../world/shop-building';
+import { levels, type Building } from '../world/shop-building';
 import type { Site } from '../world/site';
 import type { Well } from './carcass';
 import type { Lot } from './lots';
 import { solid, type Solid } from './solids';
+import { Storeys } from './storeys';
+import type { Seat } from './rooms/sets';
 
 /** Room left round a flight of stairs. */
 const GAP = 0.72;
@@ -24,7 +26,7 @@ export interface Company { stage: Stage; input: Input; player: Player; save: Sav
 export class Upstairs extends ShopFloors {
   protected override doorways = false;
   readonly group: THREE.Group;
-  private built?: ShopBuilding;
+  private built?: Storeys;
   private readonly here: { yaw: number; eye: THREE.Vector3 };
 
   constructor(private readonly shop: Site, private readonly lot: Lot, private readonly company: Company) {
@@ -75,22 +77,54 @@ export class Upstairs extends ShopFloors {
   /** The storey that is opened up: 0 the shop, 1 the room above, 2 the roof. */
   get storey() { return this.site ? this.shown : 0; }
   step(dt: number) { this.look(); return this.move(dt, this.here.yaw); }
+  protected override raise(site: Site, count: number): Building {
+    const { place } = this.lot;
+    return new Storeys(site, count, (x, z) => { const p = place.toWorld({ x, z }); return [p.x, p.z, place.turn]; });
+  }
+  private get tower() { return [...this.buildings.values()][0] as Storeys | undefined; }
+  /** Open up a storey: 0 the shop, 1 the room above, 2 the roof. */
+  protected override showRoom(_: Site, level: number) {
+    this.shown = level; const b = this.tower!;
+    this.fill(b); this.walls = b.blocks[level]; b.roof.visible = level > 1;
+    const { lotX } = this.lot.def; this.rear = level ? [{ x0: lotX, x1: lotX + b.width, z0: -b.site.depth - 0.12, z1: -b.site.depth + 0.12 }] : [];
+  }
+  private fill(b: Storeys) { if (b.fill()) this.lot.cutaway?.dress(b.balcony); }
   /** Keep pace with the shop's upgrades and show what can be seen. Rebuilds the house round new stairs. */
   tend(dt: number, time: number) {
     this.look();
     this.update(time, dt, time);
-    const b: ShopBuilding | undefined = [...this.buildings.values()][0];
+    const b = this.tower, p = this.company.player;
     if (b !== this.built) { this.built = b; this.lot.build(this.shop, undefined, b && this.wells(b)); }
     if (!b) return;
-    // The valley's own building stands round these rooms.
-    b.shell.visible = false;
-    b.balcony.visible = this.storey > 0;
+    if (this.busy || Math.hypot(p.x - this.lot.x, p.z - this.lot.z) < this.lot.r) this.fill(b);
+    // The room above rises with the cut, and goes down with it.
+    b.balcony.visible = this.storey > 0 || (this.busy && !!this.lot.cutaway?.shows(levels[1] - 0.2));
     if (b.flights[1]) b.flights[1].visible = this.busy && (this.shown > 0 || this.flight === 1);
+    b.roof.visible = this.storey > 1;
+    if (this.storey === 1) b.film?.update(time % 48, 0, true);
     this.lot.onRoof(this.storey > 1);
   }
-  private wells(b: ShopBuilding): Well[] {
+  private seat?: Seat;
+  private freeSeat() {
+    const b = this.tower, { player: p } = this.company;
+    if (!this.site || !b || this.flight >= 0) return;
+    const q = this.lot.place.toLocal(p); let best = 1.3, found: Seat | undefined;
+    for (const s of b.seats[this.level]) {
+      const d = Math.hypot(s.x - q.x, s.z - q.z); if (d >= best) continue;
+      const w = this.lot.place.toWorld(s); if (this.game.room?.friends.some(f => f.sitting && Math.hypot(f.x - w.x, f.z - w.z) < 0.35)) continue;
+      best = d; found = s;
+    }
+    return found;
+  }
+  override diningSeat() { const s = this.freeSeat(); return s && { x: s.x, z: s.z, rot: s.rot, sitting: true, vx: 0, vz: 0, stride: 0 }; }
+  override dine() {
+    const p = this.game.player;
+    if (p.sitting) { p.sitting = false; if (this.seat) { [p.x, p.z] = this.seat.out; this.seat = undefined; } else p.z -= Math.cos(p.rot) * 0.8; return; }
+    this.seat = this.freeSeat(); const s = this.diningSeat(); if (s) Object.assign(p, s);
+  }
+  private wells(b: Storeys): Well[] {
     const X = this.lot.def.lotX;
-    return Array.from({ length: b.count }, (_, i) => ({ x0: b.x(i) - X - GAP * b.scale, x1: b.x(i) - X + GAP * b.scale, z0: -b.landing, z1: -foot }));
+    return Array.from({ length: b.count }, (_, i) => ({ x0: b.x(i) - X - GAP * b.scale, x1: b.x(i) - X + GAP * b.scale, z0: -b.landing, z1: -b.foot }));
   }
   draw(chars: CharacterRenderer) {
     const { place, floor } = this.lot;

@@ -61,8 +61,8 @@ body:has(.vl-map:not([hidden])) :is(.vl-menu, .vl-mini, .vl-pad button, .vl-guid
 @media (max-width: 760px) and (min-height: 501px) {
   .vl-find { top: auto; right: calc(var(--edge) + var(--safe-r)); bottom: calc(var(--edge) + var(--safe-b)); width: auto; }
   .vl-places { flex-direction: row; order: -1; } .vl-places button { padding: 9px 13px; } .vl-places span { display: none; } .vl-places button::before { grid-row: 1; }
-  .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 68px); } .vl-map:has(.vl-halt:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 118px); }
-  .vl-map:has(.vl-places:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 124px); } .vl-map:has(.vl-halt:not([hidden])):has(.vl-places:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 174px); }
+  .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 82px); } .vl-map:has(.vl-halt:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 132px); }
+  .vl-map:has(.vl-places:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 138px); } .vl-map:has(.vl-halt:not([hidden])):has(.vl-places:not([hidden])) .vl-card { bottom: calc(var(--edge) + var(--safe-b) + 188px); }
 }
 
 /* What the city has to say: one line at a time, always here, never over a panel. */

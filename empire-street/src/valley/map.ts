@@ -81,6 +81,9 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''
 export const metres = (v: number) => v < 100 ? `${Math.max(5, Math.round(v / 5) * 5)} m` : v < 995 ? `${Math.round(v / 10) * 10} m` : `${(v / 1000).toFixed(1)} km`;
 export const minutes = (s: number) => s < 50 ? `${Math.max(5, Math.round(s / 10) * 10)} s` : `${Math.max(1, Math.round(s / 60))} min`;
 
+const SIGNS = { places: '<path d="M12 21c-4-5.500-6.500-8.500-6.500-12a6.500 6.500 0 0 1 13 0c0 3.500-2.500 6.500-6.500 12z"/><circle cx="12" cy="9" r="2.200"/>', shops: '<path d="M4 9l1.500-5h13L20 9M5 9v11h14V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0"/>', friends: '<circle cx="9" cy="8" r="3.200"/><path d="M3 19.500c0-4 2.500-6 6-6s6 2 6 6M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 14c2.300.6 3.700 2.400 3.700 5.500"/>' };
+const sign = (id: List) => { const s = document.createElement('i'); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGNS[id]}</svg>`; return s; };
+
 export class CityMap {
   readonly root = make('section', 'vl-map');
   private canvas = make('canvas');
@@ -110,7 +113,7 @@ export class CityMap {
     shut.setAttribute('aria-label', 'Close map'); shut.onclick = close;
     this.halt.onclick = () => { this.onStop?.(); this.route = undefined; this.markers = this.markers.filter(m => m.kind !== 'goal'); this.halt.hidden = true; this.draw(); };
     head.append(make('h2', '', 'Where to?'), this.halt);
-    for (const [id, name] of [['places', 'Places'], ['shops', 'Shops'], ['friends', 'Friends']] as const) { const b = make('button', '', name); b.dataset.list = id; b.onclick = () => { this.unfold(this.list.hidden || this.shown !== id); this.fill(id); this.draw(); }; this.tabs.append(b); }
+    for (const [id, name] of [['places', 'Places'], ['shops', 'Shops'], ['friends', 'Friends']] as const) { const b = make('button', '', name); b.dataset.list = id; b.prepend(sign(id)); b.onclick = () => { this.unfold(this.list.hidden || this.shown !== id); this.fill(id); this.draw(); }; this.tabs.append(b); }
     for (const [text, name, act] of [['+', 'Closer', () => this.closer(1.5)], ['−', 'Farther', () => this.closer(1 / 1.5)], ['◎', 'Where I am', () => { const me = this.markers.find(m => m.kind === 'player'); if (me) { this.x = me.x; this.z = me.z; this.zoom = Math.max(this.zoom, 2.6); this.draw(); } }]] as const) { const b = make('button', '', text); b.setAttribute('aria-label', name); b.onclick = act; zoom.append(b); }
     this.card.hidden = true;
     this.find.append(head, this.tabs, this.list); this.root.append(this.canvas, this.find, zoom, this.card, shut); parent.append(this.root);
@@ -185,7 +188,7 @@ export class CityMap {
     this.open = on; this.root.hidden = !on; this.choice = undefined; this.card.hidden = true;
     if (!on) return;
     this.halt.hidden = !this.markers.some(m => m.kind === 'goal'); this.unfold(!this.small); this.fill(this.shown);
-    this.zoom = window.innerHeight <= 500 ? 2 : window.innerWidth > 760 ? 1 : 2.1; this.x = x; this.z = z;
+    this.zoom = window.innerHeight <= 500 ? 2 : window.innerWidth > 760 ? 1 : Math.max(2.1, window.innerHeight / H / Math.min(window.innerWidth / W, window.innerHeight / H)); this.x = x; this.z = z;
     this.draw();
   }
   draw() {
@@ -195,9 +198,18 @@ export class CityMap {
     if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
     const k = this.scale(), hw = r.width / 2 / k, hh = r.height / 2 / k, [left, below] = this.hidden(), keep = (v: number, a: number, b: number, h: number) => b - a <= h * 2 ? (a + b) / 2 : Math.min(b - h, Math.max(a + h, v));
     this.x = keep(this.x, BOUNDS.x0 - left / k, BOUNDS.x1, hw); this.z = keep(this.z, BOUNDS.z0, BOUNDS.z1 + below / k, hh);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#dfe4c8'; g.fillRect(0, 0, r.width, r.height);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); 
     const X = (x: number) => r.width / 2 + (x - this.x) * k, Y = (z: number) => r.height / 2 + (z - this.z) * k, at = (x: number, z: number): [number, number] => [X(x), Y(z)];
-    g.imageSmoothingEnabled = true; g.drawImage(this.sheet, X(BOUNDS.x0), Y(BOUNDS.z0), W * k, H * k);
+    g.imageSmoothingEnabled = true;
+    // Past the edge of the sheet its last colours simply go on, so the land and the sea have no border.
+    const L = X(BOUNDS.x0), T = Y(BOUNDS.z0), R = L + W * k, B = T + H * k, sw = this.sheet.width, sh = this.sheet.height;
+    const past = (sx: number, sy: number, w: number, h: number, x: number, y: number, dw: number, dh: number) => { if (dw > 0 && dh > 0) g.drawImage(this.sheet, sx, sy, w, h, x, y, dw, dh); };
+    past(0, 0, 2, 2, 0, 0, L + 1, T + 1); past(sw - 2, 0, 2, 2, R - 1, 0, r.width - R + 1, T + 1); past(0, sh - 2, 2, 2, 0, B - 1, L + 1, r.height - B + 1); past(sw - 2, sh - 2, 2, 2, R - 1, B - 1, r.width - R + 1, r.height - B + 1);
+    past(0, 0, sw, 2, L, 0, W * k, T + 1); past(0, sh - 2, sw, 2, L, B - 1, W * k, r.height - B + 1); past(0, 0, 2, sh, 0, T, L + 1, H * k); past(sw - 2, 0, 2, sh, R - 1, T, r.width - R + 1, H * k);
+    g.drawImage(this.sheet, L, T, W * k, H * k);
+    // Mist lies over what nobody has drawn.
+    const mist = (x0: number, y0: number, x1: number, y1: number, x: number, y: number, w: number, h: number) => { if (w < 1 || h < 1) return; const m = g.createLinearGradient(x0, y0, x1, y1); m.addColorStop(0, 'rgba(236,232,214,0)'); m.addColorStop(1, 'rgba(236,232,214,.96)'); g.fillStyle = m; g.fillRect(x, y, w, h); }, fade = 46;
+    if (T > 0) mist(0, T + fade, 0, T - 8, 0, 0, r.width, T + fade); if (L > 0) mist(L + fade, 0, L - 8, 0, 0, 0, L + fade, r.height); if (R < r.width) mist(R - fade, 0, R + 8, 0, R - fade, 0, r.width - R + fade, r.height);
     const picked = this.choice;
     if (this.route && !picked) drawWay(g, this.route, at);
     if (picked?.line) drawWay(g, picked.line, at, 5, '#3f7fa8', [11, 8]);
@@ -217,9 +229,9 @@ export class CityMap {
     if (picked) used.push([X(picked.x), Y(picked.z) - 11, 9, 13]);
     for (const m of friends) if (m.label) words(m.label, X(m.x), Y(m.z) + 18, 12, '#2b2d42');
     for (const d of DISTRICTS) for (const dy of [0, -17, 17, -32, 32, 46, 60]) { const n = used.length; words(d.name, X(d.x), Y(d.z) + dy, 14, '#3c3a35'); if (used.length > n) break; }
-    // From far off, a bus stop or a car park is left out where it would sit on a name.
-    const quiet = k < 1.35 ? new Set(this.markers.filter(m => minor(m) && used.some(u => Math.abs(u[0] - X(m.x)) < u[2] + 5 && Math.abs(u[1] - Y(m.z)) < u[3] + 5))) : undefined;
     if (k > 1.35) for (const m of shops) if (m.label) words(m.label, X(m.x), Y(m.z) + 17, 11.5, m.owned ? '#22504a' : '#5d564c');
+    // From far off, a bus stop or a car park is left out where it would sit on a name.
+    const quiet = k < 2.6 ? new Set(this.markers.filter(m => minor(m) && used.some(u => Math.abs(u[0] - X(m.x)) < u[2] + 5 && Math.abs(u[1] - Y(m.z)) < u[3] + 5))) : undefined;
     if (k > 1.9) for (const m of this.markers) if (m.kind === 'stop' && m.label) words(m.label, X(m.x), Y(m.z) + 12, 10.5, '#2a6660');
     if (k > 1.7) {
       const names = new Set<string>();

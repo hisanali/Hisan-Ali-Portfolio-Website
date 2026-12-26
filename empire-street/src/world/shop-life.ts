@@ -4,7 +4,7 @@ import {Builder,MAT,disposeObject} from '../gfx/builder';
 import type {CharacterRenderer,Look,Pose} from '../gfx/characters';
 import type {Game} from '../core/game';
 import type {Site} from './site';
-import {diningDepth,seatGap,foot,levels,middle,type ShopBuilding} from './shop-building';
+import {diningDepth,seatGap,levels,middle,type Building} from './shop-building';
 
 /** Independent of cutaway meshes, so both sides of the doorway stay open during a crossing. */
 export class ShopDoor {
@@ -88,7 +88,7 @@ export class ShopVisitor {
   private rot=0;
   private pose:Pose={phase:0,stride:0,carrying:false,sitting:false,hop:0};
   private duration=0;
-  constructor(private b:ShopBuilding){
+  constructor(private b:Building){
     const site=b.site, door=site.doorFront();
     this.look={skin:site.x0%3?0xbe7952:0xffc195,hair:0x392520,shirt:site.theme.accent2,pants:0x324861,hat:'none',hatColor:0xdeb155,scale:.94,hairStyle:site.x0%3};
     const add=(x:number,y:number,z:number,wait=0)=>{
@@ -97,7 +97,7 @@ export class ShopVisitor {
       this.stops.push({x,y,z,time:this.duration});
     };
     const step=(x:number,level:number,d:number,wait=0)=>add(x,levels[level],b.front+d*b.dir,wait);
-    const a=b.x(0),c=b.x(1),m=b.center,landing=b.landing;
+    const a=b.x(0),c=b.x(1),m=b.center,{landing,foot}=b;
     step(door.x,0,-1.65);
     const path=site.findPath(door.x,door.z,a,b.front+b.dir*b.approach);
     for(let i=0;i<path.length;i+=2)add(path[i],0,path[i+1]);
@@ -126,6 +126,11 @@ export class ShopVisitor {
   }
   diners(chars:CharacterRenderer,time:number){
     const room=this.b.upper;
+    if(this.b.guests){
+      this.b.guests.forEach((g,i)=>chars.draw(g.x,levels[1],this.b.front+this.b.dir*g.depth,g.rot,
+        {...this.look,shirt:[0x238b87,0xf3ad55,0xb4584f,0x5d7044][i%4],skin:i%3?this.look.skin:0x8a5638,hairStyle:i%3},{phase:time*3+i,stride:0,sitting:true,carrying:false,hop:0}));
+      return;
+    }
     for(const x of this.b.tables){
       if(Math.abs(x)<4)continue;
       const side=Math.sign(x);

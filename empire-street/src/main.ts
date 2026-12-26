@@ -4,7 +4,7 @@ import './ui/theme.css';
 import { fitInstalledViewport } from './ui/viewport';
 import {OUTFITS, type Outfit} from './online/looks';
 import {highlands} from './config/ridge';
-import { goWide, hintTurn, watchNotice } from './ui/device';
+import { goWide, keepSideways, quietCookies } from './ui/device';
 import { packRide, rideOver, rideScene, rideTo } from './ui/ride';
 import { showLoading, showTitle } from './ui/title';
 import { afresh, arrived, mend, part } from './core/part';
@@ -70,7 +70,7 @@ async function main(tapped = false) {
     const open = async (make: (ground: NonNullable<typeof work>) => City, heard: (share: number) => void) => {
       const valley = make(work!); work = undefined; heard(0.9);
       await valley.warm(); heard(1); arrived();
-      (window as any).__valley = valley; valley.start(); leave(); hintTurn(host('ui'));
+      (window as any).__valley = valley; valley.start(); leave();
     };
     const ride = (share: number) => rideTo(boot, share);
     if (params.has('meet')) {
@@ -279,7 +279,7 @@ async function main(tapped = false) {
 }
 
 fitInstalledViewport();
-watchNotice();
+quietCookies(); keepSideways();
 // Installable/offline support. Skipped for the single-file build (no manifest) and wherever
 // the host frame forbids service workers.
 try {

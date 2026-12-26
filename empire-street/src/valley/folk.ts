@@ -23,7 +23,7 @@ export interface Place { x: number; y: number; z: number; ry: number; doing: Doi
   from?: number }
 interface Person extends Place { look: Look; from: number; beat: number }
 const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite', 'sun', 'volley', 'bathe', 'float']);
-const NEAR = 46;
+const NEAR = 72;
 
 export class Folk {
   readonly people: Person[];

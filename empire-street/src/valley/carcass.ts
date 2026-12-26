@@ -11,6 +11,7 @@ import { windowGlass } from '../gfx/shop-windows';
 import { block, corners, windowPane, type House } from './buildings';
 import { Skin, texture } from './details';
 import { wallMaterial } from './flock';
+import { sideHoles } from './rooms/style';
 import { Lean } from './lean';
 import { letterMaterial, lettering, type Lettering } from './lettering';
 
@@ -105,7 +106,7 @@ export class Carcass {
         for (let i = 1; i < bars; i++) b.box(0.055, tall - 0.12, 0.07, trim, x - w / 2 + w * i / bars, h.y0, -0.02);
         if (h.kind !== 'hatch') b.box(w - 0.1, 0.055, 0.07, trim, x, h.y0 + tall * 0.72, -0.021);
       }
-      if (h.glass) this.glass.box(w - 0.12, tall - 0.12, 0.02, 0xd9e8e4, x, h.y0 + 0.02, -0.05);
+      if (h.glass) this.glass.box(w - 0.12, tall - 0.12, 0.02, 0xd9e8e4, x, h.y0 + 0.02, -0.03);
       this.blind.box(w - 0.02, tall - 0.02, 0.04, light ? 0x4a5f63 : 0x57707a, x, h.y0 + 0.01, -thick * 0.7);
       this.blindLit.box(w - 0.12, tall - 0.14, 0.02, [0xffc272, 0xffd08a, 0xffb765][Math.abs(Math.round(h.a * 3)) % 3], x, h.y0 + 0.06, -thick * 0.7 + 0.04);
     });
@@ -134,16 +135,7 @@ export class Carcass {
   }
   /** Side openings line up with the windows of the room, and with its doors and hatches. */
   private flank(side: 'west' | 'east'): Hole[] {
-    const { D, def, owned } = this, south = def.side === 'south', cuts: { at: [number, number]; door: boolean }[] = [];
-    if (side === 'west' && owned) { for (const at of def.shell.westWindows ?? []) cuts.push({ at, door: false }); if (def.shell.westDoor) cuts.push({ at: def.shell.westDoor, door: true }); }
-    const out: Hole[] = cuts.map(c => ({ a: c.at[0] - 0.12, b: c.at[1] + 0.12, y0: c.door ? 0 : 0.9, y1: 2.72, kind: c.door ? 'door' : 'hatch', bars: 1 }));
-    if (south) { for (let i = 0; i < 2; i++) { const z = -D * (0.32 + 0.38 * i); out.push({ a: z - 0.8, b: z + 0.8, y0: 1.86, y1: 2.8, glass: true, bars: 2 }); } return out; }
-    const edges = [-D, ...cuts.flatMap(c => c.at).sort((p, q) => p - q), 0];
-    for (let i = 0; i < edges.length; i += 2) {
-      const a = edges[i], c = edges[i + 1], start = a + (a === -D ? 0.6 : 0.5), end = c - (c === 0 ? 0.6 : 0.5), n = Math.max(0, Math.floor((end - start - 1.2) / 3.2));
-      for (let k = 0; k < n; k++) { const z = start + (end - start) * (k + 0.5) / n; out.push({ a: z - 0.82, b: z + 0.82, y0: 0.62, y1: 2.8, glass: true, bars: 2 }); }
-    }
-    return out;
+    return sideHoles(this.def, side, this.owned).map(h => ({ a: h.a, b: h.b, y0: h.lo, y1: h.hi, glass: h.kind === 'window', kind: h.kind === 'window' ? undefined : h.kind, bars: h.kind === 'window' ? 2 : 1 }));
   }
 
   /** Everything up to the ceiling. */
@@ -155,7 +147,7 @@ export class Carcass {
       if (h.y0 > 0.5 && h.kind !== 'hatch') this.on('front', u => {
         // A panelled board under each window hides the plain wall of the room.
         const w = h.b - h.a, x = u((h.a + h.b) / 2), n = Math.max(1, Math.round(w / 1.1)), c = g.sill ?? shade(g.wall, -0.1);
-        b.box(w, 0.72, 0.1, c, x, 0, -0.09); b.box(w + 0.06, 0.07, 0.2, g.trim, x, 0.7, -0.02);
+        b.box(w - 0.012, 0.712, 0.1, c, x, 0, -0.09); b.box(w + 0.06, 0.1, 0.2, g.trim, x, 0.7, -0.02);
         for (let i = 0; i < n; i++) b.box(w / n - 0.2, 0.4, 0.03, shade(c, 0.12), x - w / 2 + (i + 0.5) * w / n, 0.16, -0.03);
       });
     }
@@ -172,9 +164,6 @@ export class Carcass {
     }
     const deep = this.wall('back', 0, CEILING, back, rear);
     for (const h of rear) this.frame('back', h, g.trim, deep);
-    // Plaster above the low walls of the room, where they show from inside.
-    const lining = shade(this.def.theme.wall, -0.03);
-    if (this.def.side === 'south') b.box(W, 2.76, 0.05, lining, W / 2, 0.86, -D - INNER + 0.025);
     if (gate === undefined) this.on('back', (u, half) => {
       this.serviceDoor(u(W * 0.78)); b.box(0.5, 0.7, 0.2, 0x8a938f, u(W * 0.62), 1.1, 0.1, { r: 0.03 });
       for (const s of [-1, 1]) this.pipe(s * (half - 0.35), CEILING);

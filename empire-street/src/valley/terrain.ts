@@ -19,6 +19,12 @@ const TUCK = 0.5;
 const CLEAR = 0.06;
 export const VERGE = 1.7;
 export const VERGE_DROP = 0.5;
+/** Beyond the verge an earth bank carries on down, so that a road on a hillside never ends in a little cliff. */
+export const BANK = 2.6;
+export const BANK_FALL = 0.62;
+/** The most that anybody drops in one stride: a kerb or a step, not a ledge. */
+const LEDGE = 0.24;
+const PADDLE = 0.16;
 
 export const clamp01 = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -183,12 +189,30 @@ export class Terrain {
     const stone = this.paving?.height(x, z);
     if (stone !== undefined) return stone;
     const y = this.meshHeight(x, z);
-    return hit && !hit.span && hit.d < VERGE ? Math.max(y, hit.y - VERGE_DROP * hit.d / VERGE) : y;
+    if (!hit || hit.span || hit.d >= VERGE + BANK) return y;
+    if (hit.d < VERGE) return Math.max(y, hit.y - VERGE_DROP * hit.d / VERGE);
+    const bank = hit.y - VERGE_DROP - (hit.d - VERGE) * BANK_FALL;
+    return bank > y ? Math.max(y, bank - this.washed(x, z)) : y;
   }
+  /** How far a bank is worn away beside the river, so that it never juts out over the water. */
+  washed(x: number, z: number) { return 1.7 * Math.max(0, 1.6 - riverAt(x, z).d); }
 
   /** Slope along a heading, as rise over run. */
   slope(x: number, z: number, dx: number, dz: number, reach = 0.8) {
     return (this.ground(x + dx * reach, z + dz * reach) - this.ground(x - dx * reach, z - dz * reach)) / (2 * reach);
+  }
+
+  /** Height a wheel rolls at, heading (dx, dz): round as it is, it takes a kerb as a short ramp and never as a jump. */
+  wheel(x: number, z: number, dx: number, dz: number) {
+    const base = this.ground(x, z); let y = base;
+    // Past a parapet or a quay the ground is a long way down, and no wheel is there.
+    for (const d of [-0.34, -0.17, 0.17, 0.34]) { const h = this.ground(x + dx * d, z + dz * d); y += Math.abs(h - base) < 0.6 ? h : base; }
+    return y / 5;
+  }
+  /** A bicycle's two wheels: its height half way between them, and its tilt. */
+  cycle(x: number, z: number, rot: number) {
+    const s = Math.sin(rot), c = Math.cos(rot), base = this.ground(x, z), at = (d: number) => { const h = this.wheel(x + s * d, z + c * d, s, c); return Math.abs(h - base) < 0.6 ? h : base; };
+    const f = at(0.55), b = at(-0.55); return { y: (f + b) / 2, pitch: Math.atan2(f - b, 1.1) };
   }
 
   /** Depth of water over open ground here; zero or less on dry land. */
@@ -201,7 +225,7 @@ export class Terrain {
   }
 
   /** May somebody on foot or on a bicycle move from one spot to the next? */
-  canStep(x0: number, z0: number, x: number, z: number) {
+  canStep(x0: number, z0: number, x: number, z: number, riding = false) {
     if (x < BOUNDS.x0 || x > BOUNDS.x1 || z < BOUNDS.z0 || z > BOUNDS.z1) return false;
     const hit = this.net.query(x, z);
     if (hit?.span) {
@@ -210,15 +234,27 @@ export class Terrain {
       const was = this.net.query(x0, z0);
       return !!was && was.d <= 0.1;
     }
+    // Nobody walks off a ledge: they are turned along it instead.
+    const run = Math.hypot(x - x0, z - z0);
+    // Looked at a hand's breadth at a time, so that a bicycle at speed does not leap one between two frames.
+    // A bandstand, a terrace or a flight of stairs has a floor of its own, with a step up to it.
+    const stage = deckAt(x, z) || deckAt(x0, z0) ? 0.85 : 0, down = stage || LEDGE, up = stage || 0.45;
+    for (let i = 1, n = Math.max(1, Math.min(4, Math.ceil(run / 0.12))), y = this.ground(x0, z0); i <= n; i++) {
+      const next = i === n ? this.ground(x, z, hit) : this.ground(x0 + (x - x0) * i / n, z0 + (z - z0) * i / n);
+      if (y - next > down + 0.95 * run / n || next - y > up + 1.15 * run / n) return false;
+      y = next;
+    }
     if (hit && hit.d <= 0) return true;
     const was = this.net.query(x0, z0);
     if (was?.span && was.d <= 0) return false;
-    if (this.depth(x, z) > 0.45) return false;
-    const run = Math.hypot(x - x0, z - z0);
+    // The sea shelves gently and is there to swim in. A stream or a pond is for paddling at its very edge.
+    const deep = this.depth(x, z);
+    if (deep > (z > coastZ(x) - 40 ? 0.45 : PADDLE) && deep >= this.depth(x0, z0)) return false;
     if (run < 1e-5) return true;
     const dx = (x - x0) / run, dz = (z - z0) / run;
     const climb = (this.ground(x0 + dx * 0.7, z0 + dz * 0.7) - this.ground(x0, z0)) / 0.7;
-    return climb < 1.15 && climb > -1.7;
+    // Nobody rides straight up a bank or over a drop; along it, or slantwise, they can.
+    return riding ? climb < 0.62 && climb > -0.72 : climb < 1.15 && climb > -1.7;
   }
 }
 

@@ -46,6 +46,7 @@ import { setSwimTime } from '../gfx/swim-water';
 import { BEACH_LANE, BEACH_SWIM } from '../world/beach';
 import { beachCarObstacles } from '../world/beach-life';
 import { gondolaSeats, fishingSeats, cruiseSeats, lakeSeats, flatSeats, cabins, ridgeSeats, dinnerSeats, sofaSeats, beachSeats, picnicSeats, bedSpots, toiletSpot, portraitSpots, terraceSeats, closestSpot, canReachSpot, type RestSpot } from '../config/rest';
+import { turning } from '../ui/device';
 import type { OnlineRoom } from '../online/room';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { setNight } from '../gfx/night';
@@ -1154,7 +1155,7 @@ export class Game extends Empire {
     this.last = now;
     const real = this.pacedDelta(frameMs);
     const elapsed=real*this.timeScale;
-    const count=Math.max(1,Math.ceil(elapsed*30-1e-6));
+    const count=turning()&&!this.room?0:Math.max(1,Math.ceil(elapsed*30-1e-6));
     for(let i=0;i<count;i++)this.step(elapsed/count);
     this.render(real, frameMs);
     this.frameId = requestAnimationFrame((t) => this.frame(t));

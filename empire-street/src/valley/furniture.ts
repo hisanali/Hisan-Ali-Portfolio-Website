@@ -6,14 +6,14 @@ import { Builder, shade } from '../gfx/builder';
 import { Lean } from './lean';
 import { nightLens } from '../gfx/night';
 import { bench } from '../gfx/models';
-import { wallMaterial } from './flock';
+import { bandOf, wallMaterial } from './flock';
 import { Skin, festoon, texture } from './details';
 
 const CELL = 40, IRON = 0x35494a, WOOD = 0x8f6242, DARK = 0x5f4231, CREAM = 0xf3e4c4, LEAF = [0x5c8a4b, 0x76a058, 0x4f7a41], PETAL = [0xe2694f, 0xf2c25e, 0xd9798a, 0xf0e6d2, 0x9a7fb8];
 
 export class Clutter {
   private cells = new Map<string, { b: Builder; lit: Builder; x: number; z: number }>();
-  private shown: { group: THREE.Group; x: number; z: number }[] = [];
+  private shown: { group: THREE.Group; band: ReturnType<typeof bandOf>; x: number; z: number }[] = [];
   readonly group = new THREE.Group();
   count = 0;
 
@@ -30,12 +30,15 @@ export class Clutter {
       const group = new THREE.Group(), body = new THREE.Mesh(texture(c.b.geometry(), [[WOOD, Skin.Boards], [DARK, Skin.Boards], [0xb8653f, Skin.Tiles]]), wallMaterial);
       body.castShadow = body.receiveShadow = true; group.add(body);
       if (!c.lit.empty) { const lit = new THREE.Mesh(c.lit.geometry(), nightLens); lit.renderOrder = 2; group.add(lit); }
-      this.group.add(group); this.shown.push({ group, x: c.x, z: c.z });
+      this.group.add(group); this.shown.push({ group, band: bandOf(body.geometry), x: c.x, z: c.z });
     }
     this.cells.clear();
   }
 
-  update(x: number, z: number, detail: number) { for (const c of this.shown) c.group.visible = Math.hypot(c.x - x, c.z - z) < 28 + 62 * detail; }
+  update(x: number, z: number, detail: number) {
+    const far = 45 + 85 * detail;
+    for (const c of this.shown) if (c.group.visible = Math.hypot(c.x - x, c.z - z) < far + CELL * 0.71) c.band(0, 0, far * 0.86, far);
+  }
 }
 
 export const posy = (b: Builder, x: number, y: number, z: number, wide: number, n: number, seed: number) => {

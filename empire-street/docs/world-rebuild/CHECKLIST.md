@@ -492,3 +492,42 @@ G rides, J missions, U upgrades, H staff, P settings.
 | `paneltest`: menu, settings, missions, map, chat and people; phone sideways and upright, and a computer | every closing button within 3 px of the menu button; closes by button, Escape, swipe and a press beside it |
 | the same, on the map | nothing lies over anything else; the list folds on phones; "Guide me there" puts the map away |
 | the same, messages | held while a panel is open, told once it closes |
+
+## Version 0.52: talk with friends, always sideways
+
+- **Talking.** A microphone beside the chat in every room that needs a code, heard anywhere in the city. Not in the public cities, and not on Maple Street. Tap to join, tap again to mute; without a microphone a player can still listen. Up to eight at once.
+- The sound goes straight between the devices and is never recorded; the room only introduces them (`cloudflare/empire-voice.mjs`, `src/valley/voice.ts`). Devices that connect directly learn each other's network address, as in any call of this kind.
+- **Known limit:** some mobile and office networks do not allow a direct connection. The player is told after 25 seconds. A relay solves it: set `TURN_KEY_ID` and `TURN_KEY_TOKEN` (a Cloudflare Realtime TURN key) on the Worker, and it is used by itself.
+- **Sideways.** A phone held upright shows only a screen that asks for it to be turned, and playing alone waits meanwhile. Tablets and computers are not asked.
+- **Cookies.** The card no longer opens by itself in the game. Nothing optional runs until somebody opens it, from the start screen or Settings, and allows it. The rest of the website is unchanged.
+- With friends, the goal on a phone ran beneath the row of buttons. It now sits under it.
+- `voicetest` lets two real browsers hear each other; `citytest turn` and `citytest start` check the other two. Not tried on a real iPhone or iPad.
+
+## Version 0.51: no sudden falls
+
+- Found by walking off every road: 1,524 places where one stride dropped more than a kerb, up to 1.6 m, and 18 that ended in water.
+- Roads and paths on a hillside now have an earth bank below the verge instead of a small cliff (`Terrain.ground`, `Ground.banked`).
+- Nobody steps or rides off a ledge: they are turned along it (`Terrain.canStep`). Streams and ponds can only be paddled at the edge; the sea is still for swimming.
+- A bicycle turning beside a bank no longer hops.
+- `valleytest falls` walks and rides off every road and path through the real game loop and allows no fall.
+- A car that has slid nose first down a river bank can back out again (`PlayerCar.dry`); `drivetest knocks` found one that could not.
+- Parked cars could not be driven in the online city: a rule for visitors to a friend's shops also covered everybody exploring. The older tests only drove when playing alone. `citytest drive` now takes a parked car and a bicycle online with another person looking on.
+- New panels (`guide.css`, `art.ts`): night blue, pictures for Map, Ride and Home, a back arrow, and five pages each for Settings and Missions. `paneltest` opens every page and follows each trip in Ride, on three shapes of screen.
+- Not tried on a real iPhone or iPad.
+
+## Version 0.50: new rooms, steady ground
+
+| Check | Result |
+|---|---|
+| Every shop and the home, walked into from the pavement by keyboard | the front opens, the room and the player stay in view, the aisle is clear, stairs along the wall |
+| Faces lying exactly on each other, ground floors | none |
+| `valleytest` in every part, `drivetest`, `citytest`, `paneltest`, `homeplaytest`, `ridetest`, `rejointest`, `flighttest`, `valleyroomtest` | pass; those that depend on time were run one at a time |
+| `onlinetest` on the production build | 15 of 15; one earlier run missed a wave that shows only for a moment |
+| `losttest`: the style sheet or the streets lost on the way | opens after up to five lost requests; says so if they never come |
+| Sudden steps in the road under a wheel | 3765 before, none after |
+| Parked cars that can be driven away, of 167 | 61 before, 124 after |
+| `drivetest knocks`: 231 blind drives | the car always comes away; 7 of 126 people boxed in against a wall were touched (0.49: 6 of 133) |
+| Triangles in a room on a phone, against 0.49 | burger +17 %, arcade +29 %, fashion +31 %, home +43 % |
+
+Known and older than this version: `airportterracetest` stops at the security check of the Maple Street airport (0.49 stops at
+the same line), `doorwaytest` at the burger counter, `shopstairstest` at the factory. Not tried on a real iPhone or iPad.

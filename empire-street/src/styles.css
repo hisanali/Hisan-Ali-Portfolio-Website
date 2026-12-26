@@ -387,12 +387,6 @@ textarea.code:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 
 .tabs.views { margin: 0 0 8px; }
 .tabs.views .tab { min-height: 44px; }
 
-/* The portfolio supplies the consent panel on the hosted game. Its choices remain
-   available at launch and under Settings while the street is open. */
-body.game-active .journey-privacy .jp-open[aria-expanded="false"] { display: none; }
-body .journey-privacy {
-  left: calc(12px + var(--safe-l));
-}
 
 .parked-car-label {
   position: absolute; top: 0; left: 0; pointer-events: auto; touch-action: none;
@@ -714,3 +708,5 @@ button.motor-sales.marina-return:not([hidden]) {
 /* Running by touch on Maple Street; with a keyboard it is Shift. */
 .run-btn { display: none; } @media (pointer: coarse) { .run-btn:not([hidden]) { display: block; position: absolute; z-index: 4; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid #fdf3dc88; background: #121838cc; color: #fdf3dc; font: inherit; font-size: 13px; font-weight: 800; touch-action: none; } }
 .run-btn[aria-pressed='true'] { background: #f4b942; color: #121838; }
+/* An open panel has the whole corner to itself. */
+body:has(.sheet.on) .run-btn { visibility: hidden; }

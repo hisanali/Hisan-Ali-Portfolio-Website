@@ -1,6 +1,6 @@
 import {lightWorkSurface} from '../gfx/night';
 import {ShopDoor,ShopVisitor} from './shop-life';
-import {diningDepth,seatGap,ShopBuilding, foot, levels, middle} from './shop-building';
+import {diningDepth,seatGap,ShopBuilding, type Building, foot, levels, middle} from './shop-building';
 import * as THREE from 'three';
 import {lounge} from './shop-lounge';
 import { Builder, MAT, disposeObject } from '../gfx/builder';
@@ -31,7 +31,7 @@ export function floorUpgradeEffect(id:string,level:number){
 }
 
 // One cutaway per level, reused as the player visits different businesses.
-function interior(garden:boolean,site:Site,building:ShopBuilding) {
+function interior(garden:boolean,site:Site,building:Building) {
   const group=new THREE.Group(), b=new Builder();
   const green=0x28665d, stone=0xfce4c1;
   // The roof garden is decked in timber whatever the shop keeps on the floor below.
@@ -173,16 +173,16 @@ function interior(garden:boolean,site:Site,building:ShopBuilding) {
 export class ShopFloors {
   protected rooms:THREE.Group[]=[];
   protected site?:Site;
-  protected buildings=new Map<Site,ShopBuilding>();
+  protected buildings=new Map<Site,Building>();
   private doors=new Map<Site,ShopDoor>();
   private visitors=new Map<Site,ShopVisitor>();
   protected level=0;
   protected flight=-1;
   protected shown=0;
-  private rear:AABB[]=[];
+  protected rear:AABB[]=[];
   cameraWalls(){return this.site ? this.rear : undefined;}
   protected walls:AABB[]=[];
-  private elapsed=0;
+  protected elapsed=0;
   protected groundBlocks:AABB[]=[];
   keepClear(p:{x:number;z:number}){
     if(!this.site && this.groundBlocks.length)resolveCircle(p,.38,this.groundBlocks);
@@ -223,7 +223,8 @@ export class ShopFloors {
     Object.assign(p,this.site.doorFront(),{sitting:false,vx:0,vz:0,y:0,shopExit:undefined});
     this.site=undefined;
   }
-  private showRoom(site:Site,level:number){
+  protected raise(site:Site,count:number):Building{return new ShopBuilding(site,count);}
+  protected showRoom(site:Site,level:number){
     this.shown=level;
     this.rear=[];
     for(const r of this.rooms) if(r) r.visible=false;
@@ -339,7 +340,7 @@ export class ShopFloors {
     if(!this.site && (p.unavailable||p.sitting||p.kite||p.rearOccupied||p.cycling))return false;
     for(const b of this.buildings.values()){
       if(this.site && this.site!==b.site) continue;
-      const {landing}=b;
+      const {landing,foot}=b;
       const depth=b.depth(p.z);
       if(this.flight<0){
         if(depth<.42 || depth>landing+1.1 || Math.abs(forward)<.35)continue;
@@ -429,7 +430,7 @@ export class ShopFloors {
       }
       if(!count){door?.update(g,dt);continue;}
       if(!b){
-        b=new ShopBuilding(site,count);
+        b=this.raise(site,count);
         this.buildings.set(site,b);
         this.visitors.set(site,new ShopVisitor(b));
         g.stage.scene.add(b.group);
@@ -450,11 +451,11 @@ export class ShopFloors {
       b.flights[0].visible=this.site!==site||this.shown<=1;
       if(b.flights[1]) b.flights[1].visible=b.shell.visible || (this.site===site&&(this.shown>0||this.flight===1));
     }
-    if(this.shown===1 && this.site){
-      const bar=this.rooms[1].getObjectByName('back-wall')!;
+    const bar=this.shown===1 && this.site && this.rooms[1]?.getObjectByName('back-wall');
+    if(bar && this.site){
       const b=this.buildings.get(this.site)!;
       bar.visible=b.depth(g.stage.camera.position.z)<this.site.depth-.4 || b.depth(p.z)<this.site.depth-4;
     }
-    if(this.level===1&&this.flight<0) (this.rooms[1].getObjectByName('cinema-film') as CinemaFilm|undefined)?.update(seconds%48,0,true);
+    if(this.level===1&&this.flight<0) (this.rooms[1]?.getObjectByName('cinema-film') as CinemaFilm|undefined)?.update(seconds%48,0,true);
   }
 }

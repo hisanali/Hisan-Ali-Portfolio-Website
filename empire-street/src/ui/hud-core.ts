@@ -117,7 +117,7 @@ export abstract class HudCore<G extends HudHost> {
     bus.on('frame', (dt: number) => this.frame(dt));
     bus.on('toast', (t: { text: string; kind?: string }) => this.toast(t.text, t.kind));
     // Settings holds text boxes, and nothing on it depends on play, so it is left alone.
-    bus.on('change', () => { if (this.open && this.open !== 'settings' && !this.sheetBody.querySelector('.atlas-search input:focus')) this.render(); this.updateBadges(); });
+    bus.on('change', () => { this.refresh(); this.updateBadges(); });
     bus.on('offline', () => this.showOffline());
     bus.on('exchange', () => this.showExchange());
     this.updateBadges();
@@ -185,6 +185,12 @@ export abstract class HudCore<G extends HudHost> {
     this.backdrop.addEventListener('pointerdown', () => this.closeSheet());
     this.sheet.querySelector('.sheet-close')!.addEventListener('click', () => this.closeSheet());
     this.sheetBody.addEventListener('click', (e) => this.onAction(e));
+    const press = () => { this.pressed = performance.now(); }, lift = () => { if (this.pressed) this.pressed = 0; this.lifted = performance.now(); };
+    this.sheetBody.addEventListener('pointerdown', press);
+    this.sheetBody.addEventListener('touchmove', press, { passive: true });
+    // A finger that scrolls ends in a cancelled pointer first, and only then in the end of the touch.
+    addEventListener('pointerup', lift); addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') lift(); });
+    addEventListener('touchend', (e) => { if (!e.touches.length) lift(); }); addEventListener('touchcancel', lift);
     this.modal = el('<div class="modal" hidden></div>');
     this.root.appendChild(this.modal);
     let overhead: CameraView = this.game.save.settings.view === 'chase' ? 'right' : this.game.save.settings.view;
@@ -407,8 +413,23 @@ export abstract class HudCore<G extends HudHost> {
     }
   }
 
-  protected render() {
+  private pressed = 0; private lifted = 0; private drawn = 0; private due = 0; private shown = '';
+  /** A finger is on the panel, or has only just left it. */
+  protected get touched() { const now = performance.now(); return this.pressed && now - this.pressed < 5000 || now - this.lifted < 120; }
+  /**
+   * The open panel follows the game, but never under a finger: a button replaced between
+   * touching and letting go would lose the tap, and a list replaced while it scrolls would stop.
+   */
+  private refresh() {
+    if (!this.open || this.open === 'settings' || this.due) return;
+    const now = performance.now(), wait = this.touched ? 150 : this.drawn + (this.open === 'map' ? 4000 : 600) - now;
+    if (wait > 0) { this.due = window.setTimeout(() => { this.due = 0; this.refresh(); }, wait); return; }
+    if (!this.sheetBody.querySelector('.atlas-search input:focus')) this.render(true);
+  }
+
+  protected render(news = false) {
     if (!this.open) return;
+    this.drawn = performance.now();
     const scroll = this.sheetBody.scrollTop;
     const g = this.game;
     const save = g.save;
@@ -708,6 +729,10 @@ export abstract class HudCore<G extends HudHost> {
       }
       html += this.saving();
     }
+    // The map also shows where people are, which its text does not tell.
+    const who = this.open === 'map' ? [g.player, ...(g.room?.friends ?? [])].map(p => `${Math.round(p.x / 6)},${Math.round(p.z / 6)}`).join() : '';
+    const now = this.open + who + html, same = this.shown === now; this.shown = now;
+    if (news && same) { this.refreshAffordable(); return; }
     this.sheetTitle.textContent = title;
     const icon=this.root.querySelector(`[data-open="${this.open}"] svg`);
     if(icon)this.sheetTitle.prepend(icon.cloneNode(true));
@@ -799,8 +824,8 @@ export abstract class HudCore<G extends HudHost> {
       case 'quality': g.setQuality(id as 'auto' | 'low' | 'high'); g.audio.tap(); this.render(); break;
       case 'privacy': {
         const opener = document.querySelector<HTMLButtonElement>('.journey-privacy .jp-open');
-        if (opener?.getAttribute('aria-expanded') === 'false') opener.click();
-        opener?.focus({ preventScroll: true });
+        this.closeSheet(); if (opener?.getAttribute('aria-expanded') === 'false') opener.click();
+        document.querySelector<HTMLElement>('.journey-privacy [data-choice]')?.focus({ preventScroll: true });
         break;
       }
       case 'checkupdate': g.audio.tap(); void this.release.check(true); break;

@@ -325,7 +325,7 @@ export const LOTS: LotPlan[] = [
   { id: 'mall', road: 'corniche-e', at: 47.5, side: -1 },
   { id: 'carwash', road: 'corniche-e', at: 15.6, side: -1 },
   // The main road and the port
-  { id: 'petrol', road: 'market-l', at: 36, side: -1 },
+  { id: 'petrol', road: 'market-l', at: 36.9, side: -1 },
   { id: 'furniture', road: 'port-n', at: 35, side: -1 },
   { id: 'factory', road: 'port-s', at: 49, side: 1 },
   { id: 'warehouse', road: 'cargo', at: 125, side: -1 },

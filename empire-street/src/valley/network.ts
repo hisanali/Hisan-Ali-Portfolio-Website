@@ -412,29 +412,46 @@ export class Network {
     }
   }
 
+  /** Height of the drawn ribbon beside sample `i`: it is laid between cross-sections square to the curve, not to each short chord. */
+  private level(e: Edge, i: number, u: number, x: number, z: number) {
+    const along = (k: number) => (x - e.x[k]) * e.tx[k] + (z - e.z[k]) * e.tz[k];
+    let a = along(i), b = along(i + 1);
+    for (let k = 0; k < 2 && a < 0 && i > 0; k++) { i--; b = a; a = along(i); }
+    for (let k = 0; k < 2 && b > 0 && i < e.n - 2; k++) { i++; a = b; b = along(i + 1); }
+    if (a >= 0 && b <= 0 && a - b > 1e-6) u = a / (a - b); else u = a < 0 ? 0 : 1;
+    return e.y[i] + (e.y[i + 1] - e.y[i]) * u;
+  }
+
   /** The nearest part of the network within about five metres, or undefined. `drive` looks only at carriageways. */
   query(x: number, z: number, drive = false): Hit | undefined {
     const cell = this.cells.get((Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512);
     if (!cell) return;
     // Asked hundreds of thousands of times while the city is built, so only the winner becomes an object.
     let best = Infinity, won = -1, wu = 0, ws = 0, wlat = 0, wkerb = 0, wd = 0, hit: Hit | undefined;
-    for (let k = 0; k < cell.seg.length; k += 2) {
-      const e = this.edges[cell.seg[k]], i = cell.seg[k + 1];
-      if (drive && e.foot) continue;
-      const ax = e.x[i], az = e.z[i], dx = e.x[i + 1] - ax, dz = e.z[i + 1] - az, l2 = dx * dx + dz * dz;
-      const raw = ((x - ax) * dx + (z - az) * dz) / l2, u = raw < 0 ? 0 : raw > 1 ? 1 : raw;
-      const px = x - ax - dx * u, pz = z - az - dz * u;
-      const lat = Math.sqrt(px * px + pz * pz) * (px * -dz + pz * dx >= 0 ? 1 : -1);
-      const s = (i + u) * e.step + (i === 0 && raw < 0 || i === e.n - 2 && raw > 1 ? (raw - u) * e.step : 0);
+    const { seg } = cell;
+    for (let k = 0; k < seg.length;) {
+      const road = seg[k], e = this.edges[road];
+      if (drive && e.foot) { while (k < seg.length && seg[k] === road) k += 2; continue; }
+      // The nearest stretch of this road. Which side has the wider pavement only matters between one road and another:
+      // choosing by it along a single road jumps from bend to bend, and the ground jumps with it.
+      let near = Infinity, at = k, nu = 0, nraw = 0, ox = 0, oz = 0;
+      for (; k < seg.length && seg[k] === road; k += 2) {
+        const i = seg[k + 1], ax = e.x[i], az = e.z[i], dx = e.x[i + 1] - ax, dz = e.z[i + 1] - az;
+        const raw = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), u = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+        const px = x - ax - dx * u, pz = z - az - dz * u, l2 = px * px + pz * pz;
+        if (l2 < near) { near = l2; at = k; nu = u; nraw = raw; ox = px * -dz + pz * dx; oz = l2; }
+      }
+      const i = seg[at + 1], lat = Math.sqrt(oz) * (ox >= 0 ? 1 : -1);
+      const s = (i + nu) * e.step + (i === 0 && nraw < 0 || i === e.n - 2 && nraw > 1 ? (nraw - nu) * e.step : 0);
       const past = Math.max(e.t0 - s, s - e.t1);
       const kerb = Math.max(Math.abs(lat) - e.hw, past);
       const d = Math.max(lat > 0 ? lat - e.right : -lat - e.left, past);
       const rank = drive ? kerb : d + (e.foot ? 0.02 : 0);
-      if (rank < best) { best = rank; won = k; wu = u; ws = s; wlat = lat; wkerb = kerb; wd = d; }
+      if (rank < best) { best = rank; won = at; wu = nu; ws = s; wlat = lat; wkerb = kerb; wd = d; }
     }
     if (won >= 0) {
-      const e = this.edges[cell.seg[won]], i = cell.seg[won + 1], kerb = wkerb, d = wd, s = ws, lat = wlat, y = e.y[i] + (e.y[i + 1] - e.y[i]) * wu;
-      hit = { d, kerb, y: y + (!e.foot && kerb > 0 ? KERB : 0), edge: e, s, lat, span: !!e.span && s > e.span.s0 && s < e.span.s1 };
+      const e = this.edges[seg[won]], kerb = wkerb;
+      hit = { d: wd, kerb, y: this.level(e, seg[won + 1], wu, x, z) + (!e.foot && kerb > 0 ? KERB : 0), edge: e, s: ws, lat: wlat, span: !!e.span && ws > e.span.s0 && ws < e.span.s1 };
     }
     for (const j of cell.junctions) {
       const far = Math.sqrt((x - j.x) * (x - j.x) + (z - j.z) * (z - j.z));

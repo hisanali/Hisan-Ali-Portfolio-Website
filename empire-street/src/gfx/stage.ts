@@ -760,8 +760,9 @@ export class Stage {
     }
     if (this.indoors > 0.002) {
       const k = this.indoors;
-      this.hemi.intensity *= 1 + k * (.2 + .42 * day);
-      this.hemi.color.lerp(cA.set(0xffefd8), .62 * k); this.hemi.groundColor.lerp(cB.set(0xe6cfb4), .6 * k);
+      // By lamplight in the evening, not by the blue of the night sky.
+      this.hemi.intensity *= 1 + k * (.42 + .2 * day);
+      this.hemi.color.lerp(cA.set(0xffefd8).lerp(cB.set(0xffd3a0), 1 - day), (.9 - .28 * day) * k); this.hemi.groundColor.lerp(cB.set(0xe6cfb4), (.75 - .15 * day) * k);
     }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }

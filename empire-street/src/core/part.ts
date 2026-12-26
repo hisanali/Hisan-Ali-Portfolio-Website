@@ -24,15 +24,39 @@ export async function mend() {
   return (await Promise.all([...new Set(files)].map(bring))).every(Boolean);
 }
 
+/** Is a style sheet really on the page? One that never came leaves an empty link behind, or one that may not be looked into. */
+const worn = (l: HTMLLinkElement) => { try { return !!l.sheet?.cssRules.length; } catch { return false; } };
+/**
+ * Put on every style sheet the page has asked for. The browser and the loader both count one as had once it has been
+ * asked for, so a sheet lost while the title was up would leave the city open without its buttons in their places.
+ */
+export async function dress() {
+  const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].filter(l => l.href.startsWith(location.origin) && l.href.includes('/assets/') && !l.dataset.worn);
+  await Promise.all(links.map(async l => {
+    for (let i = 0; !worn(l); i++) {
+      try {
+        const r = await fetch(l.href + (i ? `?again=${i}` : ''), { cache: i ? 'reload' : 'default' });
+        if (r.ok && /css/.test(r.headers.get('content-type') ?? '')) {
+          const text = await r.text(); if (worn(l) || l.dataset.worn) break;
+          const style = document.createElement('style'); l.dataset.worn = 'copy';
+          style.textContent = text.replace(/url\((['"]?)(?!data:|https?:|\/|#)([^'")]+)\1\)/g, (_, _q, u) => `url("${new URL(u, l.href).href}")`);
+          l.after(style); break;
+        }
+      } catch { /* asked for again below */ }
+      if (i >= WAITS.length) throw new Error('A style sheet did not load');
+      await sleep(WAITS[i]); await connected();
+    }
+  }));
+}
+
 /** Have part of the game, fetching what is missing if it does not arrive. `slow` hears about it. */
 export async function part<T>(get: () => Promise<T>, slow?: () => void): Promise<T> {
-  try { return await get(); } catch (err) {
+  try { const it = await get(); await dress(); return it; } catch (err) {
     if (!missing(err)) throw err;
     slow?.();
     const whole = await mend();
-    // A style sheet counts as fetched from here on, so only a fresh page would put it on.
-    if (!whole || /CSS/.test(String((err as Error).message))) throw err;
-    return get();
+    if (!whole) throw err;
+    const it = await get(); await dress(); return it;
   }
 }
 

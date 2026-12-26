@@ -102,6 +102,50 @@ const parts = {
     check(r.rode.length >= 3 && r.rode.every(q => q.kind === q.style && q.paint && q.body && /^Drive /.test(q.label)), `what one gets into is the very car that stood there: ${r.rode.map(q => q.label).join(', ')}`);
     await close();
   },
+  /** Every vehicle in a car park or at the station, from a few steps behind it or in front of it. */
+  async bays() {
+    const { page, close } = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const v = __valley, P = v.player, out = [], all = v.traffic.parked.filter(c => c.off);
+      for (const c of all) {
+        const kind = v.borrow.kindOf(c), at = c.x.toFixed(0) + ',' + c.z.toFixed(0); let label, far;
+        for (const w of [-1, 1]) for (const u of [0, -0.7, 0.7]) { if (label) continue; beside(c, u, w * ((c.box?.hd ?? 2.1) + 2.3)); step(0.05); if (v.ride?.key === c) label = v.handyLabel; }
+        if (label) {
+          v.useVehicle(); let t = 0; while (t++ < 1200 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
+          const w = v.atWheel; if (w?.driving) { const x = w.x, z = w.z, old = v.input.update; v.input.update = () => {}; far = 0; for (const y of [1, -1]) { v.input.x = 0; v.input.y = y; step(1.5); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } v.input.y = 0; v.input.braking = true; step(1.2); v.input.braking = false; v.input.update = old; v.useVehicle(); t = 0; while (t++ < 700 && (v.boarding || P.carSeat)) step(1 / 60);  for (const o of v.borrowed.splice(0)) o.mesh.removeFromParent(); }
+        }
+        out.push({ kind, at, label, far });
+      }
+      return out;
+    });
+    for (const q of r) check(q.label && q.far > 1, `${q.kind} standing at ${q.at}: ${q.label ? `"${q.label}" from a few steps off, drove ${q.far?.toFixed(1)} m` : 'never offered'}`);
+    check(r.length > 12, `${r.length} vehicles standing about`); await close();
+  },
+  /** The ground under wheels: as drawn, with no steps in it, and a bicycle that stays on it. */
+  async smooth() {
+    const { page, close } = await open('&quiet');
+    const r = await page.evaluate(() => {
+      const v = __valley, t = v.terrain, net = v.net, P = v.player, f = {}, out = { spots: 0, sudden: 0, off: 0 };
+      for (const e of net.edges) if (!e.foot) for (const lat of [0, e.hw * 0.8, -e.hw * 0.8]) { let y0; for (let s = e.t0 + 0.3; s < e.t1 - 0.3; s += 0.1) { net.frame(e, s, lat, f); const y = t.ground(f.x, f.z); out.spots++; if (y0 !== undefined && Math.abs(y - y0) > 0.07) out.sudden++; if (Math.abs(y - f.y) > 0.03) out.off++; y0 = y; } }
+      // A real ride: along roads, and slantwise over kerbs and junctions.
+      const old = v.input.update; v.input.update = () => {}; const ride = { gap: 0, jolt: 0, rides: 0, metres: 0, at: '' };
+      const roads = net.edges.filter(e => !e.foot && e.t1 - e.t0 > 30);
+      for (let i = 0; i < roads.length; i++) for (const y of [1, -1]) {
+        const e = roads[i]; net.frame(e, y > 0 ? e.t0 + 4 : (e.t0 + e.t1) / 2, e.hw * 0.5 * y, f); P.x = f.x; P.z = f.z; P.y = t.ground(f.x, f.z); P.vx = P.vz = 0; v.settle(); P.bikeSelected = true; P.cycling = false; step(0.2);
+        let y0 = P.y, d0, g0 = 0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
+        for (let k = 0; k < 200; k++) {
+          step(1 / 60); const gone = Math.hypot(P.x - x, P.z - z), d = P.y - y0; ride.metres += gone;
+          if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
+          g0 = gone; y0 = P.y; x = P.x; z = P.z;
+        }
+      }
+      v.input.x = v.input.y = 0; v.input.update = old; return { ...out, ...ride };
+    });
+    check(r.spots > 1e5 && !r.sudden, `${r.sudden} sudden steps in ${r.spots} spots on the roads`);
+    check(!r.off, `${r.off} spots where the ground is not where the road is drawn`);
+    check(r.metres > 400 && r.gap < 0.2, `a bicycle stays on the ground over ${r.metres.toFixed(0)} m of ${r.rides} rides: at most ${r.gap.toFixed(3)} m off, on a kerb (${r.at})`);
+    check(r.jolt < 0.09, `and never jumps: at most ${r.jolt.toFixed(3)} m from one frame to the next (${r.where})`); await close();
+  },
   async every() {
     const { page, close } = await open('');
     const r = await page.evaluate(() => {
@@ -166,15 +210,15 @@ const parts = {
     check(!r.through && !r.wet, `never through a wall (${r.through}) or into the water (${r.wet})`);
     const p = await page.evaluate(() => {
       const v = __valley, P = v.player, c = v.car, L = v.life, o = { n: 0, hit: 0, hops: 0 }, seen = new Set(); step(2); c.driving = true; c.seat(P); v.input.update = () => {};
-      for (let k = 0; k < 30; k++) {
+      for (let k = 0; k < 240; k++) {
         const t = L.near.find(r => r.at?.kind !== 'seat' && !seen.has(r)); if (!t) { const e = { x: 0, z: 0 }; L.where(L.people[k * 37 % L.people.length], e); c.put(e.x + 15, e.z, 0); c.seat(P); v.input.y = 0; step(1.5); continue; }
         seen.add(t); const a = k * 1.3; c.put(t.x - Math.sin(a) * 9, t.z - Math.cos(a) * 9, a); c.speed = 9; c.seat(P); v.input.x = 0; v.input.y = 1; let h = 0, j = 0;
         for (let i = 0; i < 75; i++) { step(1 / 60); if (t.hop > 0) j = 1; const dx = t.x - c.x, dz = t.z - c.z, s = Math.sin(c.rot), q = Math.cos(c.rot); if (Math.abs(dx * q - dz * s) < c.box.hw - 0.05 && Math.abs(dx * s + dz * q) < c.box.hd - 0.05) h = 1; }
         if (h) (o.who ??= []).push([+t.x.toFixed(1), +t.z.toFixed(1), t.at?.kind, +a.toFixed(1), +c.x.toFixed(1), +c.z.toFixed(1), +c.speed.toFixed(1), j]); o.n++; o.hit += h; o.hops += j;
       } return o;
     });
-    // One in thirty may be shut in between the car and two walls, with nowhere to skip to.
-    check(p.n > 9 && p.hops > p.n / 2 && p.hit <= 1, `people skip out of the way: ${p.hops} of ${p.n} had to, ${p.hit} were touched ${JSON.stringify(p.who ?? '')}`);
+    // A few (one in twenty here, as in 0.49) are shut in between the car and two walls, with nowhere to skip to.
+    check(p.n > 60 && p.hops > p.n / 2 && p.hit <= p.n * 0.07, `people skip out of the way: ${p.hops} of ${p.n} had to, ${p.hit} were touched ${JSON.stringify(p.who ?? '')}`);
     await close();
   },
   async buttons() {

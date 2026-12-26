@@ -527,3 +527,34 @@ to the business theme. There will be no forced ads and no paywalled progression.
   is pressed; the route, the card of a place and the zoom buttons no longer lie over each other
 - Messages come one at a time in one place, wait while a panel is open, and are told once it closes
 - Settings, missions and the other sheets are the same cream paper as the menu
+
+## Talk with friends (built, version 0.52)
+
+Friends in a room with a code can talk to each other anywhere in the city: a microphone beside the chat, green while it is on, with the names of those speaking. Phones play sideways only and ask to be turned when held upright. The cookie card opens only when somebody asks for it.
+
+Planned: a relay for the few networks that do not let two devices connect directly.
+
+## No sudden falls (built, version 0.51)
+
+Hillside roads and paths have sloping banks instead of small cliffs, nobody walks or rides off a ledge or into a stream, and a bicycle no longer hops beside a bank. `node scripts/valleytest.mjs falls` checks it.
+
+The same version has new menus, in night blue with paper-cut pictures: the menu, Ride, map, chat, people, and Settings and Missions kept in five short pages each. Ride also shows the way to the nearest bus stop, train and plane. And parked cars can be driven in the online city too, which only worked when playing alone.
+
+## New rooms, steady ground (built, version 0.50)
+
+- Every shop is furnished afresh in the new city: timber posts and beams, plaster with patches of old brick, plank,
+  tile and herringbone floors, shelves, pictures, plants, string lights and warm lamps. Each business has its own
+  colours, floor and things to look at
+- The stairs climb along the side wall, with a screen and a rail, and leave clear aisles from the door to the counter
+- The upper floors have sofas, tables, workbenches, displays or gym machines to suit the business, on both sides of an aisle
+- The home has a new hall and stairs, a sitting room with a brick fireplace, a country kitchen, a farmhouse table, a
+  four-poster bedroom, a bathroom with a clawfoot bath, a study and a reading corner. Bought furniture still shows
+- Walls and floors melt away gradually and evenly instead of flickering, and their shadows go with them
+- Wheels follow the ground without steps, on roads, pavements, drives and forest slopes; plots meet the pavement level
+- Many more of the parked cars can be driven away, with a longer reach
+- Trees, houses and people fade in further away instead of appearing close by
+- The city no longer opens without its style sheet when a file is lost on the way: it asks again first
+- A button in an open panel is never replaced under the finger, so a tap no longer goes missing
+- A car that has waited too long for a parking space no longer blocks the car park for good
+- A car caught with a corner in a bank or wall can always be driven off again
+- Maple Street, the first version of the game, keeps its own rooms

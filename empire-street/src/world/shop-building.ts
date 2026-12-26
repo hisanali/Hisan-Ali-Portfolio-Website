@@ -33,7 +33,19 @@ function stairs(rise:number,accent:number,landing:number){
   return b.mesh(MAT.solid,true);
 }
 
-export class ShopBuilding {
+/** What the stairs, the doors and the visitors need to know of a building with floors above the shop. */
+export interface Building {
+  group: THREE.Group; shell: THREE.Object3D; balcony: THREE.Object3D; flights: THREE.Object3D[]; takeaway?: THREE.Object3D;
+  tables: number[]; cutUntil: number; deckCutUntil: number;
+  readonly upper: UpperStyle; readonly foot: number; readonly landing: number; readonly approach: number;
+  footprint: import('./nav').AABB; front: number; dir: number; center: number; side: number; scale: number;
+  site: Site; count: number; width: number; style: number; layout: Site['obstacles'];
+  /** People already sitting upstairs, if the room says where: x along the front and depth from it. */
+  guests?: { x: number; depth: number; rot: number }[];
+  x(i: number): number; depth(z: number): number; light(night: number, time: number): void; dispose(): void;
+}
+
+export class ShopBuilding implements Building {
   group=new THREE.Group();
   shell:THREE.Mesh;
   balcony:THREE.Mesh;
@@ -52,6 +64,7 @@ export class ShopBuilding {
   takeaway?:THREE.Mesh;
   flights:THREE.Mesh[]=[];
   readonly landing:number;
+  readonly foot=foot;
   readonly approach:number;
   footprint:import('./nav').AABB;
   front:number;
