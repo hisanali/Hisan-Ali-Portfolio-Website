@@ -13,6 +13,9 @@ export const WALK = [
   { id: 'fquay',  x0: -35,  z0: -6,   x1: -30, z1: -4, own: true },
   { id: 'fstage', x0: -78,  z0: -2,   x1: -72, z1: 0,  own: true },
   { id: 'wharf',  x0: -88,  z0: -15,  x1: -78, z1: 13, own: true },
+  // the boatbuilder's hall on it, and the width of its doors
+  { id: 'shedgate', x0: -85.5, z0: -15.5, x1: -81.5, z1: -15, own: true },
+  { id: 'shed',   x0: -88, z0: -27, x1: -79, z1: -15.5, own: true },
   // west loop: quay, towpath arch, landing, Heron Bridge, Halfmoon Garden, Dyer's Arch, Tallow Row
   { id: 'tow',    x0: -29.5, z0: 6,    x1: -27, z1: 13, own: true },
   { id: 'landing', x0: -30,  z0: 13,   x1: -16, z1: 14.5, own: true },
@@ -138,7 +141,7 @@ export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
   if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
-  if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
+  if (x < -77.9 && z < -15.2) return 'Hallow & Sons’ Shed'; if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
   if (z > 31 && x > 6) return 'Cooper’s Cut';

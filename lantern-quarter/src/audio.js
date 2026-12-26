@@ -62,7 +62,7 @@ export class Sound {
   made(id) { const ac = this.ac; if (!ac) return false; if (!this.buf[id]) { const [, k, n] = /^([a-z]+)(\d?)$/.exec(id), rate = DULL.has(k) ? 22050 : ac.sampleRate, d = EERIE[k](rate, +n); (this.buf[id] = ac.createBuffer(1, d.length, rate)).copyToChannel(d, 0); if (k === 'gale') this.buf[id].loop = 12; } return true; }
   eerie(id, vol, o) { if (this.made(id)) this.play(id, vol, o); }
   /** Small things in the dark: bats, most of all near the bell; claws behind a board; wind in the louvres; an owl over the water. Quiet, seldom, and never on top of one another. */
-  brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
+  brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1', 'tap0', 'tap1', 'tap2', 'shave0', 'shave1', 'shave2']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
   eek(dt, S) {
     this.brew(dt);
     if ((this.dread = (this.dread ?? 7) - dt) > 0) return; const [x, z] = this.at, roost = Math.hypot(x - ROOST[0], z - ROOST[1]) < 26; this.dread = 11 + R() * 13; this.quay = Math.max(this.quay, 4.5);

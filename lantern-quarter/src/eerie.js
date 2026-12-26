@@ -33,6 +33,18 @@ export const EERIE = {
     let q = 0, f = 600, g = 1700, e = 0, h = 0; for (let i = 0; i < o.length; i++) { const t = i / n; while (q < S.length - 1 && t > S[q].t + S[q].len) q++; const s = S[q], u = (t - s.t) / s.len, on = u > 0 && u < 1 ? s.v * Math.sin(Math.PI * Math.pow(u, 0.7)) : 0, hs = s.s && t > s.t - 0.01 && t < s.t + s.s ? 1 : 0; f += (s.f - f) * 40 / n; g += (s.g - g) * 40 / n; e += (on - e) * 180 / n; h += (hs - h) * 160 / n; const x = r() * 2 - 1; o[i] = e * (0.55 * A(x, f) + B(x, g) + 0.35 * C(x, 3100)) * 3 + h * 0.10 * (C(x, 6100) * 2 + x * 0.25); }
     return level(o, 0.5);
   },
+  /** A light hammer on a copper nail in larch: a click of metal, and the plank answering under it. */
+  tap(n, k) {
+    const r = rng(1511 + k * 13), T = 0.30, o = new Float32Array(n * T | 0), A = ring(n, 9), B = ring(n, 7), C = ring(n, 5), F = 205 + k * 14;
+    for (let i = 0; i < o.length; i++) { const t = i / n, x = (r() * 2 - 1) * Math.exp(-t / 0.0022); o[i] = (1.6 * A(x, F) + 1.1 * B(x, F * 2.42) + 0.8 * C(x, F * 4.9) + 0.18 * Math.sin(TAU * (2350 + 60 * k) * t) * Math.exp(-t / 0.016) + 0.07 * Math.sin(TAU * 3910 * t) * Math.exp(-t / 0.010) + 0.5 * x) * Math.min(1, (T - t) / 0.05); }
+    return level(o, 0.5);
+  },
+  /** A plane taking one long shaving: it bites, hisses along, and runs out at the end of the cut. */
+  shave(n, k) {
+    const r = rng(1607 + k * 17), T = 0.86, o = new Float32Array(n * T | 0), A = ring(n, 2.4), B = ring(n, 3.2), C = ring(n, 5); let s = 0, g = 1;
+    for (let i = 0; i < o.length; i++) { const u = i / o.length, e = Math.min(1, u / 0.07) * Math.min(1, (1 - u) / 0.12) * (0.72 + 0.28 * Math.sin(Math.PI * u)); if (i % 220 === 0) s = r(); g += (0.7 + 0.6 * s - g) * 0.004; const x = r() * 2 - 1; o[i] = e * g * (A(x, 1250 + 520 * u + 60 * k) + 0.75 * B(x, 2900 + 500 * u) + 0.35 * C(x, 420)); }
+    return level(o, 0.5);
+  },
   /** One stroke of a fine file on brass: it bites, sings up a little, and lets go. */
   rasp(n, k) {
     const r = rng(1409 + k * 11), T = 0.44, o = new Float32Array(n * T | 0), A = ring(n, 6), B = ring(n, 9), C = ring(n, 14); let ph = 0;

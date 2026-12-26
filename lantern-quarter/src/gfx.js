@@ -49,7 +49,7 @@ export async function bakeVolume(v, rooms = []) {
     for (let i = 1; i < n; i++) { const t = i / n; if (shut(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
     return true;
   };
-  const under = (x, y, z) => v.cellar && (y < -1 || below(x, z) && vault(x, z));
+  const under = (x, y, z) => !!(v.cellar && (y < -1 || below(x, z) && vault(x, z))); /* always a yes or no: it is compared with one */
   for (const L of lamps) {
     const shut = L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocksLight; if (L.deep && !v.cellar) continue;
     const R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;

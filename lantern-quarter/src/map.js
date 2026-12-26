@@ -2,7 +2,7 @@
 import { BRIDGE, CANAL, DROWNED, SHOPS, UNDER, WALK, fromShop, vault } from './layout.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
-const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
+const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Boatshed', -83.2, -20.6, 1], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
 /** The river is drawn narrower than it is, so the far bank fits on the sheet. */
 const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -66, X1 = 39;
 export const MAP_W = X1 - X0;
@@ -17,7 +17,7 @@ export function drawMap(cv, s, o = {}) {
   { // the other crossing: upriver, off the top of the sheet
     const x = X(-42), top = Z(-45.2), k = Math.max(5, s * 0.9); g.strokeStyle = '#ffc845'; g.lineWidth = Math.max(1.5, s * 0.28); g.setLineDash([s * 0.9, s * 0.8]); g.beginPath(); g.moveTo(X(-36.5), Z(-6)); g.quadraticCurveTo(x, Z(-8), x, Z(-16)); g.lineTo(x, top + k); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffc845'; g.beginPath(); g.moveTo(x, top - k * 0.6); g.lineTo(x + k * 0.8, top + k); g.lineTo(x - k * 0.8, top + k); g.closePath(); g.fill(); }
   g.lineJoin = 'round'; g.strokeStyle = '#0c1514'; g.lineWidth = s * 0.9; for (const r of WALK) if (r.id !== 'bridge') g.strokeRect(X(r.x0), Z(r.z0), X(r.x1) - X(r.x0), (r.z1 - r.z0) * s);
-  for (const r of WALK) { g.fillStyle = r.id === 'stair' ? '#a8987a' : r.own && r.id.match(/cut|tow|fquay|fstage|wharf/) ? '#8f8164' : r.id === 'hall' ? '#c9ae7c' : r.id === 'garden' ? '#b9b089' : '#cdbb95'; box(r.x0, r.z0, r.x1, r.z1); }
+  for (const r of WALK) { g.fillStyle = r.id === 'stair' ? '#a8987a' : r.own && r.id.match(/cut|tow|fquay|fstage|wharf|shedgate/) ? '#8f8164' : r.id === 'hall' || r.id === 'shed' ? '#c9ae7c' : r.id === 'garden' ? '#b9b089' : '#cdbb95'; box(r.x0, r.z0, r.x1, r.z1); }
   g.strokeStyle = '#6e6048'; for (let z = -25.5; z < -18; z += 0.9) { g.beginPath(); g.moveTo(X(-5), Z(z)); g.lineTo(X(5), Z(z)); g.stroke(); }
   g.strokeStyle = '#4a4232'; g.lineWidth = s * 0.3; for (const x of [BRIDGE.x0 + 0.1, BRIDGE.x1 - 0.1]) { g.beginPath(); g.moveTo(X(x), Z(14)); g.lineTo(X(x), Z(20)); g.stroke(); }
   // garden beds, trees, fountain; hall columns and balance

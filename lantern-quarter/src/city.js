@@ -644,7 +644,7 @@ export function buildCity(scene, T) {
   // ---------------------------------------------------------------- the west and east loops, laid out from their own draws
   r = rng(70707); d2 = rng(5150);
   const places = buildPlaces({ K, cord, scene, mats, plots, PASS, rng, get r() { return r; }, get d2() { return d2; }, lamp, lantern, bulb, glass, band, building, stall, place, box, barrel, sacks, post, plants, railing, wallLamp, board, banner, solid, camBox, put, crop1, strung, slate, laundry, string, pave, boat, awning, smoke, vendors, browsers, water, E, W });
-  r = rng(31337); d2 = rng(2718); const bank = buildBank({ building, plots, rear: places.rear, pave, post, K, rng, lantern, glass, smoke, solid, camBox, barrel, box, sacks, scene, mats }); delete places.rear; /* builders are let go, with the raw geometry they hold */
+  r = rng(31337); d2 = rng(2718); const bank = buildBank({ building, plots, rear: places.rear, pave, post, K, rng, lantern, glass, smoke, solid, camBox, barrel, box, sacks, scene, mats, T }); delete places.rear; /* builders are let go, with the raw geometry they hold */
   // her sisters and her neighbours over there: the ferry herself, two boats at the wharf and one turned up on trestles for tarring
   boat(-36.22, -5, 0, 6.6, 0x24363c, 0xb89a54, false, 1, [[-34.78, -0.02, -4.14], [-34.88, 0.44, -6.11]], { B: 2.0, F: 0.46, D: 0.28, ferry: true, wall: -35, seed: 907 });
   boat(-76.65, -8.0, 0.03, 5.2, 0x4e4a3a, 0x8a5a34, false, -1, [[-78.45, 0.3, -5.2], [-78.45, 0.3, -10.4]], { wall: -77.86, edge: [-77.86, 0.18], seed: 911 }); boat(-76.7, 5.0, Math.PI - 0.04, 4.9, 0x5e2e24, 0xa89878, false, 1, [[-78.45, 0.3, 3.0], [-78.45, 0.3, 7.2]], { wall: -77.86, edge: [-77.86, 0.18], seed: 914 });
