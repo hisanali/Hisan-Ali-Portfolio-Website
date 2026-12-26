@@ -87,6 +87,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run preview` | Serve the production build |
 | `npm run build:single` | Also write `dist/empire-street.html`, one self-contained file that runs from disk |
 | `npm run test:ui` | Drive touch, keyboard, HUD, save and offline earnings in headless Chromium (dev server must be running) |
+| `npm run test:sharp` | Check that a phone draws sharply from the start and is never blurred by a stumble (dev server must be running) |
 | `npm run test:phase3` | Check the pizzeria, bakery, events, styles, daily challenges, achievements and save migration (dev server must be running) |
 | `npm run test:commercial` | Check Commercial Street: the gate, supermarket lanes, ice cream shop, car wash, weather, supply contracts, weekly challenges and power cuts (dev server must be running) |
 | `npm run test:downtown` | Check Downtown: the second gate, the petrol station's pumps and kiosk, fashion trends, the electronics workbenches, the Downtown contracts and branches (dev server must be running) |
@@ -755,7 +756,7 @@ manager fills its till at `ECON.automation.unattended` of its estimate, up to `u
 seconds of takings. Night lights are not real lights: `src/gfx/night.ts` fakes each one with a
 soft additive disc on the floor and a glowing point sprite at the bulb, merged so that a whole
 street of lamps is two draw calls, and switched off entirely by day. The shadow camera moves in whole texels of its shadow map, so shadow edges
-do not shimmer as the player walks, and the pixel ratio waits longer before rising again each
+do not shimmer as the player walks, and the pixel ratio follows the usual frame rather than the odd stumble, stops at 1.5 on fine screens, and waits longer before rising again each
 time it has had to drop, so it does not see-saw. `Stage.setQuality()` applies the Graphics
 setting; only Auto adapts. Opening hours are `ECON.hours` in `src/config/economy.ts`: when night
 and the morning commute fall, three profiles (late, early, retail) and which business follows

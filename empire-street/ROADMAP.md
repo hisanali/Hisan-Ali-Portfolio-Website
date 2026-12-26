@@ -242,7 +242,7 @@ Alongside it, from player reports:
 - Fewer passers-by late at night.
 - Music: a tune for each of the eight districts, each in its own key, tempo and feel, changing
   on a bar line as the player walks through a gate. After dark it is quieter, lower and sparser.
-- Graphics setting: Auto (adaptive, as before), Low (no shadows, pixel ratio at most 1.25, fewer
+- Graphics setting: Auto (adaptive, as before), Low (no shadows, pixel ratio at most 1.5, fewer
   passers-by) and High (pixel ratio up to 2.5, a 2048 shadow map, never lowered). Saved.
 - `npm run test:night` covers all of the above.
 
@@ -568,3 +568,9 @@ The same version stops walls from showing their insides and from coming and goin
 - Behind the player, walls, floors and roofs stay whole. The camera keeps inside the room, looks through a door only while someone stands at it, and follows up and down the stairs
 - With its back to a wall it rises and looks over the player's head; it draws in evenly before a corner comes round
 - From overhead a roof opens in the doorway, no longer for everyone who walks past
+
+## A clean picture on phones (built, version 0.54)
+- Phones start at a pixel ratio of 2 instead of 1.5. Auto judges the usual frame, not the average, so a stumble while
+  something loads no longer blurs the picture; it stops at 1.5 (1.05 only under twenty frames a second) and recovers sooner.
+- Scenery and walls fade by parts of a dot instead of a pattern of dots, and rich shapes reach further on phones.
+- The three large pictures are WebP: 3.5 MB became 0.6 MB.
