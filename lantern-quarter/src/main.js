@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import { UNDER, below, castCamera, onBoards, walled, heightAt, placeName, resolve, zoneOf } from './layout.js';
+import { UNDER, below, castCamera, onBoards, walled, heightAt, moonlit, placeName, resolve, zoneOf } from './layout.js';
 import { buildTextures } from './textures.js';
-import { bakeVolume, CITY, DROWN, lamps, makeSky, Mirror, Post, U, useVolume, WATER_Y } from './gfx.js';
+import { bakeVolume, CITY, DROWN, lamps, makeSky, Mirror, MOON, Post, U, useVolume, WATER_Y } from './gfx.js';
 import { buildCity } from './city.js';
 import { Crowd, wrap } from './crowd.js';
 import { G_HERO, shootProbes } from './shops.js';
@@ -51,7 +51,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.0
 const input = new Input(canvas, { stick: $('stick'), nub: $('nub'), run: $('b-run'), use: $('b-use') });
 
 const key = new THREE.DirectionalLight(0x9db6e4, 2.0); key.castShadow = true; key.shadow.camera.near = 1; key.shadow.camera.far = 70; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.024; key.shadow.radius = 3.5; scene.add(key, key.target);
-const KEYDIR = new V3(-0.42, 0.86, 0.30).normalize();
+const DUSKDIR = new V3(-0.42, 0.86, 0.30).normalize(), KEYDIR = DUSKDIR.clone(), DUSKLIGHT = new THREE.Color(0x9db6e4), MOONLIGHT = new THREE.Color(0xb4c8ee), MOONDIR = new V3(MOON.x, MOON.y + 0.06, MOON.z).normalize(); let moon = 0;
 const skylight = new THREE.HemisphereLight(0x7d9cd6, 0x3c3836, 1.15); scene.add(skylight); scene.environmentIntensity = 1.1;
 const lampLight = new THREE.PointLight(0xffb870, 0.55, 4, 1.5); scene.add(lampLight); { const s = lampLight.shadow; lampLight.castShadow = true; s.mapSize.set(PHONE ? 384 : 640, PHONE ? 384 : 640); s.camera.near = 0.15; /* outside the lantern itself */ s.bias = -0.004; s.normalBias = 0.03; s.radius = 5.5; s.intensity = 0; s.autoUpdate = false; s.needsUpdate = true; } // only throws shadows by night: see nightfall
 
@@ -65,7 +65,7 @@ function applyTier() {
 }
 
 // ---------------------------------------------------------------- world state
-let city, crowd, hero, smoke, halos, marker, T, parcel, heroLamp;
+let sky, city, crowd, hero, smoke, halos, marker, T, parcel, heroLamp;
 const START = { x: 0.6, z: 52, yaw: Math.PI };
 const pl = { pos: new V3(START.x, 0, START.z), vel: new V3(), yaw: START.yaw, y: 0, grade: 0 };
 const cam = { yaw: Math.PI, pitch: 0.13, dist: 2.3, want: 2.3, zoom: 2.3, pivot: new V3(), shot: null };
@@ -164,7 +164,8 @@ function feel(x, y, z, yaw, cp, sp, want, slim, dt) {
 function moveCamera(dt, mv) {
   if (cam.shot) { cam.shot(dt); return; }
   cam.yaw = wrap(cam.yaw - input.mx); cam.pitch = clamp(cam.pitch + input.my, -0.42, 0.72); input.mx = input.my = 0;
-  if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13, 0.8, dt); }
+  cam.sky = pl.pos.x < -95.4 && pl.pos.z > -1.4 && pl.pos.z < 8.6 && pl.pos.x > -98 ? 1 : 0;
+  if (mv.v > 0.8 && performance.now() - input.lastLook > 1400) { cam.yaw = wrap(cam.yaw - mv.x * Math.min(1, mv.v / 2.4) * dt * 1.15); cam.pitch = damp(cam.pitch, 0.13 - 0.15 * cam.sky, 0.8, dt); } else if (cam.sky > 0.5 && performance.now() - input.lastLook > 1400) cam.pitch = damp(cam.pitch, -0.02, 0.8, dt); // out on the gallery the eye lifts to the moon
   if (g.talk) { const n = npc(), a = Math.atan2(n.at[0] - pl.pos.x, n.at[1] - pl.pos.z) + 0.72; cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * (1 - Math.exp(-3 * dt))); cam.pitch = damp(cam.pitch, 0.08, 3, dt); }
   const job = doors.job, mine = performance.now() - input.lastLook > 700, line = !mine ? null : job ? doors.yaw(job.d, 0, job.out ? -1 : 1) + 0.34 * doors.show : mv.v > 0.5 ? doors.line(pl) : null; if (line != null) cam.yaw = wrap(cam.yaw + wrap(line - cam.yaw) * (1 - Math.exp(-4 * dt)));
   const p = cam.pivot, fy = pl.y + 1.50; p.x = damp(p.x, pl.pos.x, 16, dt); p.z = damp(p.z, pl.pos.z, 16, dt); p.y = damp(p.y, fy, 9, dt);
@@ -214,6 +215,8 @@ let beat = false;
 function nightfall(dt) {
   const p = g.mode === 'title' || g.mode === 'fin' || g.mode === 'done' ? camera.position : pl.pos, n = p.x < -30 ? step01(16, 54, -p.z) : 0, b = p.x < -30 ? Math.exp(-(((camera.position.z + 62) / 10) ** 2)) : 0; night = Math.abs(n - night) > 0.3 ? n : damp(night, n, 3, dt); const d = U.uDeep.value = sunken.on && below(camera.position.x, camera.position.z) ? step01(1.2, -1.5, camera.position.y) : 0; /* under the houses there is neither moon nor sky */
   U.uNight.value = night; U.uFog.value = night * (0.045 + 0.007 * Math.sin(U.uTime.value * 0.11) + 0.012 * dark.dread.haze) + b * 0.075 + d * 0.004; key.intensity = (2.0 - 1.68 * night) * (1 - d); key.shadow.intensity = 1 - 0.4 * night; skylight.intensity = (1.15 - 0.90 * night) * (1 - 0.55 * d); scene.environmentIntensity = 1.1 - 0.87 * night; const far = night > 0.98 ? 84 : 420; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+  { const m = g.mode === 'play' ? moonlit(pl.pos.x, pl.pos.z) : 0; moon = Math.abs(m - moon) > 0.7 ? m : damp(moon, m, 3, dt); if (moon < 0.002) moon = 0; if (moon > 0.998) moon = 1; sound.moon = moon; U.uMoon.value = moon; const e = sky.envs[moon > 0.5 ? 1 : 0]; if (scene.environment !== e) scene.environment = e; /* up the stair the dusk is left behind for a clear night */
+    if (moon) { const k = step01(0, 1, moon); KEYDIR.lerpVectors(DUSKDIR, MOONDIR, k).normalize(); key.color.lerpColors(DUSKLIGHT, MOONLIGHT, k); key.intensity += (3.2 - key.intensity) * k; skylight.intensity += (1.9 - skylight.intensity) * k; scene.environmentIntensity *= moon > 0.5 ? 0.35 + 1.0 * (moon - 0.5) * 2 : 1 - 1.3 * moon; } else if (key.color.r !== DUSKLIGHT.r || KEYDIR.y !== DUSKDIR.y) { KEYDIR.copy(DUSKDIR); key.color.copy(DUSKLIGHT); } }
   const s = lampLight.shadow; s.intensity = 0.80 * step01(0.3, 0.8, night); /* pale stone and pale cloth throw some of it back */ s.autoUpdate = false; if (night > 0.3 && (tier === 'high' || (beat = !beat))) s.needsUpdate = true; /* once for all the views of a frame, and every other frame will do on a phone */ city.drowned.flames.update(dt); city.drowned.low.update(dt);
   if (ferry.on && ferry.side + ferry.to === 2 && ferry.to === 2 && ferry.state === 'row' && pl.pos.z < -72 && !told) { told = true; note('“Keep your lantern up, and keep to the boards.”', 'The ferryman does not get out here'); }
 }
@@ -230,9 +233,9 @@ function sail(i) { ask(false); if (i < TRIPS.length) ferry.board(TRIPS[i]); }
 addEventListener('keydown', e => { if (!g.pick || e.repeat) return; const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code]; if (n !== undefined) sail(n); else if (e.code === 'ArrowUp' || e.code === 'KeyW') mark((g.pick.i + 2) % 3); else if (e.code === 'ArrowDown' || e.code === 'KeyS') mark((g.pick.i + 1) % 3); });
 for (const [k, b] of [...$('pick').querySelectorAll('button')].entries()) b.onclick = () => { if (g.pick) sail(k); };
 // The garden and the weighhouse are only reachable by sight through their gateways, so they are drawn only from there.
-const zone = { hall: true, garden: true, bank: true, bankfine: true, face: true };
+const zone = { hall: true, garden: true, bank: true, bankfine: true, face: true, farm: true };
 function zones(c) {
-  if (under(c)) return;
+  { const f = moon > 0 || c.x < -96; if (f !== zone.farm) { zone.farm = f; for (const m of city.bank.farm.list) m.visible = f; for (const m of city.bank.farm.skyline) m.visible = !f; } } if (under(c)) return;
   const garden = c.y > 9 || (c.x < -13 && c.z > 12) || (c.x < 6.6 && c.z > 13.5 && c.z < 28.5) || (c.x < -18 && c.z > -22) || (c.x < -5.5 && c.z > 18), hall = c.y > 9 || (c.x > 12 && c.z > 24), bank = c.y > 9 || c.x < -12 || (c.z > -20 && c.z < 12 && c.x < 17), bankfine = c.x < -31, face = c.y > 9 || c.x < -26.5;
   if (garden !== zone.garden) { zone.garden = garden; for (const m of city.places.zones.garden) m.visible = garden; } if (hall !== zone.hall) { zone.hall = hall; for (const m of city.places.zones.hall) m.visible = hall; }
   if (bank !== zone.bank) { zone.bank = bank; for (const m of city.places.zones.bank) m.visible = bank; } if (face !== zone.face) { zone.face = face; for (const m of city.places.zones.face) m.visible = face; } if (bankfine !== zone.bankfine) { zone.bankfine = bankfine; for (const m of city.places.zones.bankfine) m.visible = bankfine; }
@@ -265,7 +268,7 @@ const bar = k => { $('bar').style.transform = `scaleX(${k})`; }, rest = () => ne
 async function boot() {
   const t0 = performance.now(); let got = 0; const people = loadPeople(k => { got = k; }); people.catch(() => { }); T = await buildTextures(k => bar(k * 0.75)); $('load-t').textContent = 'Raising the market'; await rest();
   city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(CITY, [...city.shops.list, ...city.bank.rooms]); await rest(); await bakeVolume(DROWN, city.drowned.rooms); useVolume(CITY); bar(0.9); await rest();
-  makeSky(renderer, scene); halos = makeHalos(scene, lamps.filter(l => !city.drowned.lamps.includes(l))); city.drowned.flames = new Flames(scene); const low = city.drowned.low = new Flames(scene); /* those under the houses */ for (const l of city.drowned.lamps) (l.deep === 1 ? low : city.drowned.flames).add(l, l.body.k); for (const [o, k, d] of city.drowned.wicks) (d ? low : city.drowned.flames).add(o, k, false); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
+  sky = makeSky(renderer, scene); halos = makeHalos(scene, lamps.filter(l => !city.drowned.lamps.includes(l))); city.drowned.flames = new Flames(scene); const low = city.drowned.low = new Flames(scene); /* those under the houses */ for (const l of city.drowned.lamps) (l.deep === 1 ? low : city.drowned.flames).add(l, l.body.k); for (const [o, k, d] of city.drowned.wicks) (d ? low : city.drowned.flames).add(o, k, false); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => sound.other(x, z); crowd.trades.heard = (n, v, x, z, rate = 1) => sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; let i = 60; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; employ(crowd.habits, p, n.work, i++); }
   hero = new Person(PLAYER); scene.add(hero.mesh);

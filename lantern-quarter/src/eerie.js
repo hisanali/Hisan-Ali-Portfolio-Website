@@ -82,6 +82,14 @@ export const EERIE = {
     for (let i = 0; i < o.length; i++) o[i] = A(o[i], 1500) + 0.7 * B(o[i], 2900); return level(o, 0.5);
   },
   /** A tawny owl across the water: one long, a wait, then the shaking one. */
+  /** One chirp of a field cricket: four quick strokes of one wing over the other, a clear small note. */
+  cricket(n) {
+    const o = new Float32Array(n * 0.17 | 0); for (let k = 0; k < 4; k++) { const i0 = (0.004 + k * 0.034) * n | 0, N = 0.021 * n | 0, g = [0.55, 0.85, 1, 0.9][k]; let p = 0; for (let i = 0; i < N; i++) { const u = i / N; p += TAU * (4420 - 190 * u) / n; o[i0 + i] += g * Math.sin(Math.PI * u) ** 1.4 * (Math.sin(p) + 0.05 * Math.sin(2 * p)); } } return level(o, 0.5);
+  },
+  /** A small frog in the paddy: one soft creaking croak, rising a little. */
+  frog(n, k) {
+    const len = [0.34, 0.26, 0.42][k], o = new Float32Array(n * (len + 0.08) | 0), f = [760, 905, 640][k]; for (let t0 = 0.01; t0 < len;) { const u = t0 / len, e = Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.10)) ** 0.8, i0 = t0 * n | 0, N = 0.030 * n | 0, h = f * (0.94 + 0.12 * u); for (let i = 0; i < N && i0 + i < o.length; i++) { const t = i / n, w = Math.min(1, t / 0.002) * Math.exp(-t / 0.0065); o[i0 + i] += e * w * (Math.sin(TAU * h * t) + 0.45 * Math.sin(TAU * h * 1.94 * t) + 0.16 * Math.sin(TAU * h * 3.1 * t)); } t0 += 1 / (52 + 16 * u + 3 * Math.sin(t0 * 71)); } return level(o, 0.5);
+  },
   owl(n) {
     const o = new Float32Array(n * 4.2 | 0), hoo = (t0, len, f, g, shake) => { let p = 0; const N = len * n | 0, i0 = t0 * n | 0; for (let i = 0; i < N; i++) { const u = i / N, t = i / n; p += TAU * f * (0.955 + 0.045 * Math.sin(Math.PI * Math.min(1, u * 1.25)) - 0.03 * u) / n; const e = Math.min(1, t / 0.07) * Math.min(1, (len - t) / 0.16) * (1 - shake * (0.5 + 0.5 * Math.sin(t * TAU * 14)) * Math.max(0, 1 - u * 1.3)); o[i0 + i] += g * e * (Math.sin(p) + 0.10 * Math.sin(2 * p) + 0.04 * Math.sin(3 * p)); } };
     hoo(0.05, 0.62, 806, 0.8, 0); hoo(2.0, 0.13, 770, 0.35, 0); hoo(2.42, 1.35, 812, 1, 0.75); return level(o, 0.5);

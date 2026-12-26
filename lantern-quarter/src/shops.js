@@ -235,7 +235,7 @@ export const PORTAL = 'if (uRD.w<0.5) { float pz = uCam.z/(uCam.z-vL.z); float p
 /** Where the player and their lamp are, for the rooms they can stand in. */
 export const G_HERO = { on: false, lamp: new V3(), foot: new V3() };
 export function makeShops(scene, T, list, glassPanes) {
-  const mats = {}, uni = { uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() }, uHL: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard', 'uNight', 'uFog'].map(k => [k, U[k]]));
+  const mats = {}, uni = { uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() }, uHL: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard', 'uNight', 'uFog', 'uMoon'].map(k => [k, U[k]]));
   for (const k of new Set(Object.values(FINISH).map(f => f[0]))) mats[k] = new THREE.ShaderMaterial({
     vertexColors: true, side: k === 'cloth' || k === 'sea' ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, uniforms: { ...vol, ...uni, map: { value: k === 'sea' ? catchMap() : T[k].map || T[k] } },
     vertexShader: `attribute vec3 aF; attribute vec4 aV; varying vec3 vL, vWP, vN, vC, vF; varying vec3 vV; varying vec2 vT; void main(){ vL=position; vN=normal; vC=color; vF=aF; vV=aV.xyz; vT=uv; vec4 w=modelMatrix*vec4(position,1.0); vWP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,

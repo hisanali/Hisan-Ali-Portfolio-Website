@@ -5,10 +5,14 @@ import { isOpen, below, blocksLight, heightAt, vault } from './layout.js';
 export const SUN = new THREE.Vector3(-0.93, 0.17, -0.32).normalize();   // afterglow over the water
 const WEST = 'vec3(-0.9455,0.0,-0.3253)';
 
+/** Where the full moon stands over the fields behind the Far Bank: low in the west, a little to the left of the way the gallery looks. */
+export const MOON = new THREE.Vector3(-0.905, 0.262, 0.335).normalize();
+const MOONGL = `vec3(${MOON.toArray().map(v => v.toFixed(4)).join(',')})`;
+
 export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
-  uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, /* 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
+  uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, uMoon: { value: 0 }, /* uMoon: 1 out on the gallery behind the Far Bank, on a clear night; uDeep: 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
   uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
@@ -35,7 +39,7 @@ const IRR_SCALE = 7;
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
  *  A lamp marked `deep` burns under the houses and lights only what is dug out there (2: it hangs at the door and does both).
  *  The river city and the Drowned Quarter each have their own; `useVolume` says which one the eye is in. */
-export const CITY = { o: new THREE.Vector3(-97, -1, -52), cs: 0.75, csy: 0.8, nx: 180, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true };
+export const CITY = { o: new THREE.Vector3(-103, -1, -52), cs: 0.75, csy: 0.8, nx: 188, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true };
 export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.value = v.irr; U.uVolDir.value = v.dir; U.uVolMin.value.copy(v.o); U.uVolInv.value.set(1 / (v.nx * v.cs), 1 / (v.ny * v.csy), 1 / (v.nz * v.cs)); }
 /** Lamps with a `level` can be lit and put out: this turns one up or down and works the change into the volume that holds it. */
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }
@@ -121,19 +125,28 @@ export async function bakeVolume(v, rooms = []) {
 }
 
 // ---- shared GLSL -------------------------------------------------------------
+/** Clear air under the moon, looking along d: silver low down, deep blue overhead, and brighter towards the moon itself. */
+const MOONAIR = /* glsl */`
+vec3 moonAir(vec3 d){ float y = max(d.y,0.0), a = acos(clamp(dot(d,${MOONGL}),-1.0,1.0));
+  vec3 c = mix(vec3(0.060,0.088,0.138), vec3(0.020,0.036,0.078), smoothstep(0.0,0.35,y)); c = mix(c, vec3(0.009,0.017,0.044), smoothstep(0.25,0.95,y));
+  return c + vec3(0.115,0.140,0.180)*exp(-a*3.2) + vec3(0.17,0.195,0.225)*exp(-a*13.0); }
+`;
 export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
-uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep;
+uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep, uMoon;
+${MOONAIR}
 vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
+  if (uMoon > 0.995) return moonAir(d);
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);
   vec3 c = mix(vec3(0.036,0.056,0.098), vec3(0.062,0.080,0.118), clamp(1.0-abs(d.y)*2.0,0.0,1.0));
-  return mix(c + vec3(0.20,0.085,0.05)*pow(w,6.0)*exp(-max(d.y,0.0)*5.0), mix(vec3(0.0085,0.0125,0.0175), vec3(0.0165,0.0225,0.0290), clamp(1.0-abs(d.y-0.05)*2.2,0.0,1.0)), uNight)*(1.0-0.72*uDeep) + vec3(0.0030,0.0022,0.0014)*uDeep;
+  vec3 o = mix(c + vec3(0.20,0.085,0.05)*pow(w,6.0)*exp(-max(d.y,0.0)*5.0), mix(vec3(0.0085,0.0125,0.0175), vec3(0.0165,0.0225,0.0290), clamp(1.0-abs(d.y-0.05)*2.2,0.0,1.0)), uNight)*(1.0-0.72*uDeep) + vec3(0.0030,0.0022,0.0014)*uDeep; return uMoon > 0.0 ? mix(o, moonAir(d), uMoon) : o;
 }
 vec3 applyAir(vec3 col, vec3 wp){
   vec3 v = wp-cameraPosition; float d = length(v); v /= max(d,1e-3);
   float hgt = exp(-max((wp.y+cameraPosition.y)*0.5-1.0,0.0)*0.05);
-  float f = 1.0-exp(-pow(d*(0.0125+uFog)*hgt,1.45));
+  float f = 1.0-exp(-pow(d*(0.0125+uFog)*hgt*(1.0-0.70*uMoon),1.45));
+  if (uMoon > 0.0 && wp.x < -99.0) f = 1.0-(1.0-f)*(1.0-uMoon*0.36*smoothstep(12.0,150.0,d)*exp(-max(wp.y,0.0)*0.62)*(0.62+0.38*sin(wp.x*0.043+uTime*0.05+2.0*sin(wp.z*0.031))*sin(wp.z*0.057-uTime*0.03))); // mist lying on the fields
   vec3 mid = cameraPosition+v*min(d*0.6,16.0);
   vec3 glow = volIrr(mid).rgb*0.0042 + volIrr(cameraPosition+v*min(d*0.9,30.0)).rgb*0.0034;
   return mix(col, airColor(v), f) + glow*(1.0-exp(-d*0.05));
@@ -255,7 +268,8 @@ export function makeTimber(mat, paint) {
 
 // ---- sky ---------------------------------------------------------------------
 const SKY_FRAG = /* glsl */`
-varying vec3 vD; uniform float uTime, uEnv, uNight;
+varying vec3 vD; uniform float uTime, uEnv, uNight, uMoon;
+${MOONAIR}
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=0.5,s=0.0; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(1.7,9.2); a*=0.5; } return s; }
@@ -273,16 +287,36 @@ void main(){
   if (uEnv < 0.5 && d.y < 0.0) c = mix(c, vec3(0.06,0.06,0.08), smoothstep(0.0,-0.1,d.y));
   if (uNight > 0.0) { vec3 m = mix(vec3(0.0165,0.0225,0.0290), vec3(0.0070,0.0105,0.0165), smoothstep(0.02,0.6,y)); // a moon somewhere behind the cloud, and the fog lying under it
     float g = max(dot(d, vec3(0.545,0.640,-0.541)),0.0); m += vec3(0.030,0.037,0.044)*pow(g,14.0)*(0.35+0.9*n2) + vec3(0.05,0.058,0.062)*pow(g,260.0)*(1.0-cl*0.7); c = mix(c, m*(0.8+0.4*n), uNight); }
+  if (uMoon > 0.0) { // over the fields: a clear night and a full moon
+    vec3 M = ${MOONGL}, m = moonAir(vec3(d.x,max(d.y,0.0),d.z)); float a = acos(clamp(dot(d,M),-1.0,1.0)), veil = smoothstep(0.47,0.80,n*0.62+n2*0.42)*smoothstep(0.015,0.16,y);
+    m = mix(m, vec3(0.060,0.076,0.104) + vec3(0.36,0.41,0.47)*exp(-a*4.6) + vec3(0.42,0.44,0.46)*exp(-a*17.0), veil*0.62);
+    if (uEnv < 0.5) { vec2 g = d.xz/(d.y+0.4)*120.0, s = floor(g), o = vec2(h2(s+7.0),h2(s+13.0))*0.6+0.2; float r = length(fract(g)-o), w = max(fwidth(g.x),fwidth(g.y))*0.75+0.02, st = step(0.9965,h2(s))*(0.12+0.88*pow(h2(s+3.0),3.0))*exp(-r*r/(w*w)); m += st*0.62*mix(vec3(0.75,0.86,1.0),vec3(1.0,0.90,0.76),h2(s+5.0))*(1.0-veil)*smoothstep(0.03,0.32,y)*(1.0-0.9*exp(-a*5.0))*(0.86+0.14*sin(uTime*2.0+h2(s)*40.0)); }
+    vec3 X = normalize(cross(vec3(0,1,0),M)), Y = cross(M,X); vec2 p = vec2(dot(d,X),dot(d,Y))/0.0255; float R = length(p), e = max(fwidth(R),0.02);
+    if (R < 1.3 && dot(d,M) > 0.0) { vec3 N = vec3(p, sqrt(max(1.0-R*R,0.0))); vec2 u = N.xy/(0.55+0.45*N.z)*1.55; float sea = smoothstep(0.44,0.66,fbm(u*1.15+vec2(3.7,8.1)))*0.75 + smoothstep(0.50,0.72,fbm(u*2.6+vec2(11.0,2.0)))*0.30, ray = fbm(u*7.0+5.0);
+      vec3 face = vec3(1.62,1.56,1.40)*(1.0-0.40*clamp(sea,0.0,1.0))*(0.90+0.20*ray)*(0.80+0.20*N.z); m = mix(m, face, (1.0-smoothstep(1.0-e,1.0+e,R))*(1.0-0.30*veil)); }
+    if (uEnv > 0.5) m = mix(m, vec3(0.020,0.026,0.034), smoothstep(0.05,-0.2,d.y)); c = mix(c, m, uMoon); }
   gl_FragColor = vec4(c,1.0);
 }`;
+/** What a pool in the fields gives back: the sky, the moon broken up on it, and the dark line of the trees beyond. */
+export function makePaddy() {
+  return new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: U, vertexShader: 'varying vec3 vWP; void main(){ vWP = (modelMatrix*vec4(position,1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vWP,1.0); }',
+    fragmentShader: `varying vec3 vWP; ${VOL_GLSL}
+      float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 v = vWP-cameraPosition; float d = length(v); v /= d; vec2 p = vWP.xz; float t = uTime*0.35, k = 1.0/(1.0+d*0.012);
+        float gust = 0.35+0.65*smoothstep(0.35,0.75,vn(p*0.06+vec2(t*0.22,t*0.08))); vec2 s = vec2(vn(p*1.7+vec2(t*1.3,0.0))-vn(p*1.7+vec2(0.25,t*1.1)), vn(p*2.1+vec2(4.0,t))-vn(p*2.1+vec2(t,4.25)))*0.060 + vec2(vn(p*6.0+t*2.2)-0.5, vn(p*6.4-t*2.0+9.0)-0.5)*0.030*k; s *= gust;
+        vec3 n = normalize(vec3(s.x,1.0,s.y)), r = reflect(v,n); r.y = abs(r.y); float a = acos(clamp(dot(r,${MOONGL}),-1.0,1.0)), F = 0.03+0.97*pow(1.0-clamp(dot(-v,n),0.0,1.0),5.0);
+        float az = atan(r.x,r.z)*40.0, trees = 0.028+0.030*vn(vec2(az,1.0))+0.016*vn(vec2(az*3.7,5.0)); vec3 c = moonAir(r); c = mix(vec3(0.010,0.015,0.020), c, smoothstep(trees-0.012,trees+0.012,r.y));
+        c = c*max(F,0.16) + vec3(1.5,1.46,1.34)*F*(1.0-smoothstep(0.020,0.032,a))*1.4 + vec3(0.55,0.58,0.60)*F*exp(-a*15.0) + vec3(0.006,0.009,0.010);
+        gl_FragColor = vec4(applyAir(c, vWP),1.0); }` });
+}
 export function makeSky(renderer, scene) {
   const mk = env => new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: env ? true : false, toneMapped: false, uniforms: { uTime: U.uTime, uNight: env ? { value: 0 } : U.uNight, uEnv: { value: env } },
+    side: THREE.BackSide, depthWrite: false, depthTest: env ? true : false, toneMapped: false, uniforms: { uTime: U.uTime, uNight: env ? { value: 0 } : U.uNight, uMoon: env ? { value: 0 } : U.uMoon, uEnv: { value: env } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.0); p.z = p.w*0.99999; gl_Position = p; }', fragmentShader: SKY_FRAG }));
   const sky = mk(0); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const es = new THREE.Scene(), em = mk(1); em.material.vertexShader = 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }'; es.add(em);
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(es, 0.02, 1, 1000);
-  scene.environment = rt.texture; pm.dispose();
+  em.material.uniforms.uMoon.value = 1; const lit = pm.fromScene(es, 0.02, 1, 1000); scene.environment = rt.texture; sky.envs = [rt.texture, lit.texture]; pm.dispose();
   return sky;
 }
 

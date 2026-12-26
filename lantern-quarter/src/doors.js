@@ -37,7 +37,7 @@ function hang(scene, room, city) {
 }
 
 export class Doors {
-  constructor(scene, city, sound) { this.list = city.shops.list.filter(r => r.walk).map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
+  constructor(scene, city, sound) { this.list = [...city.shops.list.filter(r => r.walk), city.bank.loft].map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
   reset() { this.job = null; this.show = this.pass = 0; this.hand.k = this.hand.lean = this.hand.twist = this.hand.nod = 0; this.k = 0; this.shop = null; this.squeeze = 0; for (const d of this.list) { d.a = d.v = d.lever = d.clear = d.ba = d.bv = 0; d.held = false; d.state = 'shut'; this.pose(d); } }
   yaw(d, dx, dz) { const a = fromShop(d.s, 0, 0), b = fromShop(d.s, dx, dz); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
   /** Distance from a point in the shop's frame to the leaf at angle `a`, and the nearest point on it. */

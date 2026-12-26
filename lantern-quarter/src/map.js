@@ -1,10 +1,10 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
-import { BRIDGE, CANAL, DROWNED, SHOPS, UNDER, WALK, fromShop, vault } from './layout.js';
+import { BRIDGE, CANAL, DROWNED, LODGE, SHOPS, UNDER, WALK, fromShop, vault } from './layout.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
-const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Boatshed', -83.2, -20.6, 1], ['Inn', -91.8, -4], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
+const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Boatshed', -83.2, -20.6, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
 /** The river is drawn narrower than it is, so the far bank fits on the sheet. */
-const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -69, X1 = 39;
+const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -71.6, X1 = 39;
 export const MAP_W = X1 - X0;
 /** s = pixels per metre; o: { player:[x,z,yaw], goal:[x,z], kept:Set, route:[[x,z]..] } */
 export function drawMap(cv, s, o = {}) {
@@ -17,7 +17,7 @@ export function drawMap(cv, s, o = {}) {
   { // the other crossing: upriver, off the top of the sheet
     const x = X(-42), top = Z(-45.2), k = Math.max(5, s * 0.9); g.strokeStyle = '#ffc845'; g.lineWidth = Math.max(1.5, s * 0.28); g.setLineDash([s * 0.9, s * 0.8]); g.beginPath(); g.moveTo(X(-36.5), Z(-6)); g.quadraticCurveTo(x, Z(-8), x, Z(-16)); g.lineTo(x, top + k); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffc845'; g.beginPath(); g.moveTo(x, top - k * 0.6); g.lineTo(x + k * 0.8, top + k); g.lineTo(x - k * 0.8, top + k); g.closePath(); g.fill(); }
   g.lineJoin = 'round'; g.strokeStyle = '#0c1514'; g.lineWidth = s * 0.9; for (const r of WALK) if (r.id !== 'bridge') g.strokeRect(X(r.x0), Z(r.z0), X(r.x1) - X(r.x0), (r.z1 - r.z0) * s);
-  for (const r of WALK) { g.fillStyle = r.id === 'stair' ? '#a8987a' : r.own && r.id.match(/cut|tow|fquay|fstage|wharf|shedgate|inngate/) ? '#8f8164' : r.id === 'hall' || r.id === 'shed' || r.id === 'inn' ? '#c9ae7c' : r.id === 'garden' ? '#b9b089' : '#cdbb95'; box(r.x0, r.z0, r.x1, r.z1); }
+  for (const r of WALK) { g.fillStyle = r.id === 'stair' ? '#a8987a' : r.own && r.id.match(/cut|tow|fquay|fstage|wharf|shedgate|inngate|stair(gate|hall|top)|gallery|lodgegate/) ? '#8f8164' : r.id === 'hall' || r.id === 'shed' || r.id === 'inn' || r.id === 'lodge' ? '#c9ae7c' : r.id === 'garden' ? '#b9b089' : '#cdbb95'; box(r.x0, r.z0, r.x1, r.z1); }
   g.strokeStyle = '#6e6048'; for (let z = -25.5; z < -18; z += 0.9) { g.beginPath(); g.moveTo(X(-5), Z(z)); g.lineTo(X(5), Z(z)); g.stroke(); }
   g.strokeStyle = '#4a4232'; g.lineWidth = s * 0.3; for (const x of [BRIDGE.x0 + 0.1, BRIDGE.x1 - 0.1]) { g.beginPath(); g.moveTo(X(x), Z(14)); g.lineTo(X(x), Z(20)); g.stroke(); }
   // garden beds, trees, fountain; hall columns and balance
@@ -25,7 +25,7 @@ export function drawMap(cv, s, o = {}) {
   const dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Z(z), r * s, 0, 7); g.fill(); }; dot(GARDEN.x, GARDEN.z, 1.5, '#4d7f8c'); dot(-27.2, 36, 2.2, '#5c7a45'); dot(-16.2, 34.6, 1.5, '#6d8a4c'); dot(-14.7, 27.4, 1.2, '#6d8a4c'); for (const [x, z] of LAMPS) dot(x, z, 0.35, '#7a3a1c'); for (const [x, z] of BENCHES) dot(x, z, 0.4, '#7a6547');
   for (const x of [18.5, 25.5]) for (const z of [41.5, 46, 50.5]) dot(x, z, 0.35, '#5a4a30'); g.strokeStyle = '#7a3a1c'; g.lineWidth = s * 0.35; g.beginPath(); g.moveTo(X(SCALE.x - 2.2), Z(SCALE.z)); g.lineTo(X(SCALE.x + 2.2), Z(SCALE.z)); g.stroke(); dot(SCALE.x, SCALE.z, 0.8, '#7a3a1c');
   // a small lit doorway for every shop that can be walked into
-  for (const q of [...SHOPS, null]) { const [x, z] = q ? fromShop(q, q.door + q.dw / 2, 0) : [-88, -2.75], k = Math.max(2.3, s * 0.55), ax = !q || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
+  for (const q of [...SHOPS, LODGE, [-88, -2.75], [-88, 0.3]]) { const [x, z] = q.id ? fromShop(q, q.door + q.dw / 2, 0) : q, k = Math.max(2.3, s * 0.55), ax = !q.id || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
   if (o.route) { g.strokeStyle = '#a63f26'; g.lineWidth = Math.max(2, s * 0.35); g.setLineDash([s, s * 0.7]); g.beginPath(); for (const [x, z] of o.route) g.lineTo(X(x), Z(z)); g.stroke(); g.setLineDash([]); }
   const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; for (const [t, x, z, v] of NAMES) { g.save(); g.translate(X(x), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = /Heron|Ferry|Drowned/.test(t) ? '#2f5663' : t === 'Far Bank' ? '#8f8164' : '#cdbb95'; g.fillStyle = /Heron|Ferry|Drowned/.test(t) ? '#f0e2c6' : '#20180c'; const m = Math.min(1, W / 4.1 / g.measureText(t).width * 1.35); g.scale(m, m); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
   if (o.goal) { const [x, z] = o.goal; g.save(); g.translate(X(x), Z(z)); g.rotate(Math.PI / 4); g.fillStyle = '#a63f26'; g.strokeStyle = '#f0e2c6'; g.lineWidth = 2; const k = Math.max(5, s); g.fillRect(-k, -k, 2 * k, 2 * k); g.strokeRect(-k, -k, 2 * k, 2 * k); g.restore(); }

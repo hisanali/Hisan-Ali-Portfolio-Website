@@ -4,7 +4,7 @@ import { vault } from './layout.js';
 // Every sound but the few in eerie.js is a recording (src/samples.js, credits in README.md), placed where it happens. Nothing plays before a user gesture.
 const R = Math.random, near = (x, z, a, b, r) => Math.max(0, 1 - Math.hypot(x - a, z - b) / r), pick = l => l[R() * l.length | 0];
 const smooth01 = v => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
-const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas', 'tavern']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
+const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas', 'tavern', 'lodge']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
 const STALLS = ['knock', 'slide', 'coin', 'coins', 'page', 'cup', 'knock'], ORGAN = [0, 4, 7, 9, 7, 4, 2, 5, 9, 11, 9, 5, 4, 7, 12, 11, 7, 4, 2, 5, 7, 4, 2, null, 0, 4, 7, 12, 9, 7, 5, 9, 5, 4, 2, null, 0, null, null];
 const DULL = new Set(['gale', 'groan', 'breath', 'moan', 'owl']); // nothing in these above ten thousand
 const ROOST = [-115.75, -139.25]; // up among the bell frame
@@ -42,10 +42,17 @@ export class Sound {
   around(a, b) { const r = a + R() * (b - a), q = R() * Math.PI * 2; return [this.at[0] + Math.cos(q) * r, this.at[1] + Math.sin(q) * r]; }
   /** The small business of a place: wares set down and coins counted at the stalls, moored boats working at the quay, the barrel organ. */
   life(dt, where, awake) {
-    if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }; if (z < -80) return vault(x, z) ? this.under(dt, S) : this.low(dt, S); const busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
+    if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }; if (this.moon > 0.05) return this.fields(dt, S, this.moon); if (z < -80) return vault(x, z) ? this.under(dt, S) : this.low(dt, S); const busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
     if (this.wait < 0) { this.wait = (0.35 + R() * 1.7) * (where === 'hall' ? 1 : 2.4); /* the sellers in sight make their own */ if (busy > 0.05) this.play(where === 'hall' && R() < 0.4 ? 'cup' : pick(STALLS), 0.30 + R() * 0.25, { ...S, pos: this.around(3, 9), rate: 0.88 + R() * 0.24, wet: 1.5 }); }
     const far = x < -55, q = Math.max(near(x, z, -32, -4, 15), near(x, z, -24, 17, 11), far ? near(x, z, -78, z, 14) : 0); if (q > 0 && (this.quay -= dt) < 0) { this.quay = 2.5 + R() * 6; const pos = [(far ? -78 : -30) + R() * 2, z + R() * 8 - 4], k = R(); if (k < 0.45) this.play('creak', 0.35, { ...S, pos, rate: 0.42 + R() * 0.14 }); else if (k < 0.75) this.play('knock', 0.6, { ...S, pos, rate: 0.5 + R() * 0.15 }); else this.play(k < 0.92 ? 'drip' : 'splash', 0.5, { ...S, pos, rate: 0.8 + R() * 0.3 }); }
     if (where === 'garden' && awake && (this.beat = (this.beat ?? 0) - dt) < 0) { this.beat = 0.27; const i = this.bar = ((this.bar ?? -1) + 1) % ORGAN.length, pos = [-19.4, 38.85]; if (ORGAN[i] !== null) this.note(784 * 2 ** (ORGAN[i] / 12), 0.5, 0.35, pos); if (i % 3 === 0) this.note(392 * 2 ** ([0, 5, 7, 0][(i / 6 | 0) % 4] / 12), 0.7, 0.28, pos); }
+  }
+  /** The fields under the moon: three crickets in the grass, each keeping its own time and falling silent now and then, frogs answering over the paddy, seldom an owl. */
+  fields(dt, S, k) {
+    this.brew(dt); this.chirr ??= [[-99.6, 1.5, 0.50, 1.0], [-101.5, 9, 0.61, 0.955], [-103, -5.5, 0.72, 1.05]].map(([x, z, per, rate]) => ({ pos: [x, z], per, rate, t: R() * 2, n: 9 }));
+    for (const c of this.chirr) if ((c.t -= dt) < 0) { if (--c.n < 0) { c.n = 7 + (R() * 16 | 0); c.t = 1.8 + R() * 5; } else { c.t = c.per * (0.97 + R() * 0.06); this.eerie('cricket', 0.30 * k * (0.85 + R() * 0.15), { ...S, pos: c.pos, rate: c.rate, wet: 0.15 }); } }
+    if ((this.croak = (this.croak ?? 2) - dt) < 0) { this.croak = 2.2 + R() * 6; const a = R() * 3 | 0, n = 1 + (R() * 3 | 0), z = -3 + R() * 18; for (let i = 0; i < n; i++) this.eerie('frog' + a, 0.62 * k, { ...S, pos: [-105, z], at: i * (0.46 + 0.1 * a), rate: 0.96 + R() * 0.06, wet: 0.4 }); if (R() < 0.55) this.eerie('frog' + (a + 1) % 3, 0.60 * k, { ...S, pos: [-108, z + (R() < 0.5 ? -9 : 9)], at: n * 0.5 + 0.35, rate: 0.97, wet: 0.7 }); }
+    if ((this.hoot = (this.hoot ?? 25) - dt) < 0) { this.hoot = 55 + R() * 60; this.eerie('owl', 0.10 * k, { ...S, sweep: [-0.4, -0.3], rate: 0.94, wet: 1.6 }); }
   }
   /** The drowned streets by night: water falling somewhere, old boards, a knock a long way off. Never two at once, and long spells of nothing. */
   low(dt, S) {
@@ -62,7 +69,7 @@ export class Sound {
   made(id) { const ac = this.ac; if (!ac) return false; if (!this.buf[id]) { const [, k, n] = /^([a-z]+)(\d?)$/.exec(id), rate = DULL.has(k) ? 22050 : ac.sampleRate, d = EERIE[k](rate, +n); (this.buf[id] = ac.createBuffer(1, d.length, rate)).copyToChannel(d, 0); if (k === 'gale') this.buf[id].loop = 12; } return true; }
   eerie(id, vol, o) { if (this.made(id)) this.play(id, vol, o); }
   /** Small things in the dark: bats, most of all near the bell; claws behind a board; wind in the louvres; an owl over the water. Quiet, seldom, and never on top of one another. */
-  brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1', 'tap0', 'tap1', 'tap2', 'shave0', 'shave1', 'shave2']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
+  brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1', 'tap0', 'tap1', 'tap2', 'shave0', 'shave1', 'shave2', 'cricket', 'frog0', 'frog1', 'frog2']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
   eek(dt, S) {
     this.brew(dt);
     if ((this.dread = (this.dread ?? 7) - dt) > 0) return; const [x, z] = this.at, roost = Math.hypot(x - ROOST[0], z - ROOST[1]) < 26; this.dread = 11 + R() * 13; this.quay = Math.max(this.quay, 4.5);

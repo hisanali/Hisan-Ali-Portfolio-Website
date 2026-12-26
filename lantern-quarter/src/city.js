@@ -553,15 +553,17 @@ export function buildCity(scene, T) {
   const wgeo = (() => { const X = [-150, -92], Z = [-140, -60, -40]; for (let x = -88.2; x < -30.1; x += 0.6) X.push(x); X.push(-30); for (let z = -30; z <= 22; z += 0.6) Z.push(z); Z.push(40, 120); const g = new THREE.PlaneGeometry(1, 1, X.length - 1, Z.length - 1), p = g.attributes.position; for (let j = 0, n = 0; j < Z.length; j++) for (let i = 0; i < X.length; i++, n++) p.setXYZ(n, X[i], -Z[j], 0); g.computeBoundingSphere(); return g; })();
   const water = new THREE.Mesh(wgeo, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.75, 0); water.receiveShadow = true; scene.add(water);
   // far shore silhouettes with lights
+  const farlit = new Instances(sphLo, glow);
   for (let L = 0; L < 2; L++) for (let i = 0; i < 40; i++) { // two ranks of roofs, stepped back
-    const th = -1.62 + i * 0.081 + r() * 0.03, R = (L ? 112 : 86) + r() * 9, h = r.range(3, 8) * (L ? 1.7 : 1) * (r.chance(0.15) ? 1.6 : 1), w = r.range(5, 10); { let X = -20 - Math.cos(th) * R, Z = -4 + Math.sin(th) * R; if (X < -62) X = Math.min(X, L ? -112 : -98); else Z = Math.sign(Z) * Math.max(Math.abs(Z), 86); K.frame(X, -0.1, Z, Math.PI / 2 + th); } // behind the near houses of the far bank, and beyond the bends of the river
+    const th = -1.62 + i * 0.081 + r() * 0.03, R = (L ? 112 : 86) + r() * 9, h = r.range(3, 8) * (L ? 1.7 : 1) * (r.chance(0.15) ? 1.6 : 1), w = r.range(5, 10); { let X = -20 - Math.cos(th) * R, Z = -4 + Math.sin(th) * R; if (X < -62) X = Math.min(X, L ? -112 : -98); else Z = Math.sign(Z) * Math.max(Math.abs(Z), 86); K.tag = X < -62 ? 'skyline' : 0; K.frame(X, -0.1, Z, Math.PI / 2 + th); } // behind the near houses of the far bank, and beyond the bends of the river
     K.box('plain', -w / 2, 0, -4, w, h, 8, 0x2a2622, { skip: 'bd' }); const t = r();
     if (t < 0.55) K.lathe('plain', 0, h, 0, [[w * 0.68, 0], [0.1, r.range(1.2, 3)]], 4, 0x24201e, Math.PI / 4, Math.PI * 2.25);
     else if (t < 0.68) { K.lathe('plain', 0, h, 0, [[w * 0.34, 0], [w * 0.34, 2], [w * 0.36, 2.2], [w * 0.28, 3.6], [w * 0.1, 4.8], [0.12, 5.4], [0.05, 8]], 10, 0x24201e); }
     else if (t < 0.8) K.lathe('plain', 0, 0, 0, [[0.7, 0], [0.45, h + r.range(5, 9)], [0.55, h + 9]], 8, 0x24201e);
     else K.box('plain', -w / 4, h, -1.5, w / 2.4, r.range(1, 3), 3, 0x24201e, { skip: 'b' });
-    for (let q = 0; q < 6; q++) if (r.chance(0.6)) bulb(K.world(r.range(-w / 2 + 0.5, w / 2 - 0.5), r.range(0.8, h - 0.6), 4.1), L ? 0.12 : 0.13, r.pick([AMBER, GOLD]), 2.6);
+    for (let q = 0; q < 6; q++) if (r.chance(0.6)) (K.tag ? (p, s, c, k) => farlit.add(p, s, s * 1.18, s, c, 0, k) : bulb)(K.world(r.range(-w / 2 + 0.5, w / 2 - 0.5), r.range(0.8, h - 0.6), 4.1), L ? 0.12 : 0.13, r.pick([AMBER, GOLD]), 2.6);
   }
+  K.tag = 0;
 
   // ---------------------------------------------------------------- overhead: wires, strings, lanterns
   K.frame(0, 0, 0);
@@ -651,7 +653,7 @@ export function buildCity(scene, T) {
   for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; tieUp(K, x, y - 0.030, z, r - 0.012, 0x9a8866); } } // each line is hitched round its bollard
   r = rng(60611); const drowned = buildDrowned({ K, scene, pave, solid, glass, barrel, waterMat }, bank.kit); delete bank.kit; K.tag = 0;
   for (const k in bank.mats) if (mats[k]) throw new Error('two materials called ' + k);
-  const statics = K.build(scene, { ...mats, ...bank.mats }, ['cloth', 'leaf']); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
+  const statics = K.build(scene, { ...mats, ...bank.mats }, ['cloth', 'leaf', 'blade', 'bush']); bank.farm.skyline = [farlit.build(scene), ...statics.filter(m => m.userData.tag === 'skyline')]; /* the roofs that close the view from the quarter: from the gallery one looks past them, to the fields */ bank.farm.list.push(...statics.filter(m => m.userData.tag === 'farm')); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
   fleet.push({ up: [-82.6, 1.29, 7.25, 0, -0.029], L: 4.5, B: 1.5, F: 0.42, D: 0.26, paint: 0x3c3a34, trim: 0x6e4a34, seed: 921 });
   const boats = new Boats(scene, mats, fleet, { geo: lanternGeo, mat: paper.mat }, T); for (const o of fleet) if (o.garden) places.groups.garden.push(o.g);
