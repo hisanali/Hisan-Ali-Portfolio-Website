@@ -493,6 +493,18 @@ G rides, J missions, U upgrades, H staff, P settings.
 | the same, on the map | nothing lies over anything else; the list folds on phones; "Guide me there" puts the map away |
 | the same, messages | held while a panel is open, told once it closes |
 
+## Version 0.51: no sudden falls
+
+- Found by walking off every road: 1,524 places where one stride dropped more than a kerb, up to 1.6 m, and 18 that ended in water.
+- Roads and paths on a hillside now have an earth bank below the verge instead of a small cliff (`Terrain.ground`, `Ground.banked`).
+- Nobody steps or rides off a ledge: they are turned along it (`Terrain.canStep`). Streams and ponds can only be paddled at the edge; the sea is still for swimming.
+- A bicycle turning beside a bank no longer hops.
+- `valleytest falls` walks and rides off every road and path through the real game loop and allows no fall.
+- A car that has slid nose first down a river bank can back out again (`PlayerCar.dry`); `drivetest knocks` found one that could not.
+- Parked cars could not be driven in the online city: a rule for visitors to a friend's shops also covered everybody exploring. The older tests only drove when playing alone. `citytest drive` now takes a parked car and a bicycle online with another person looking on.
+- New panels (`guide.css`, `art.ts`): night blue, pictures for Map, Ride and Home, a back arrow, and five pages each for Settings and Missions. `paneltest` opens every page and follows each trip in Ride, on three shapes of screen.
+- Not tried on a real iPhone or iPad.
+
 ## Version 0.50: new rooms, steady ground
 
 | Check | Result |

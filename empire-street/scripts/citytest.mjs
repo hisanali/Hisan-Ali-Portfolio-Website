@@ -8,7 +8,7 @@ let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromiu
 const BASE = process.env.BASE_URL ?? 'http://localhost:5183/', only = process.argv.slice(2), out = 'artifacts/city'; mkdirSync(out, { recursive: true });
 const launch = () => chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // Two people are two browsers, so that neither waits for the other's picture.
-const browser = await launch(), other = only.length && !only.some(o => o === 'people' || o === 'private') ? browser : await launch(); let turn = 0;
+const browser = await launch(), other = only.length && !only.some(o => o === 'people' || o === 'private' || o === 'drive') ? browser : await launch(); let turn = 0;
 let failed = 0; const errors = [];
 const check = (ok, text, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}${!ok && more !== '' ? ' — ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); };
 const until = async (page, fn, arg, ms = 12_000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
@@ -113,6 +113,23 @@ const parts = {
     const city = await a.evaluate(() => window.__valley.room.code); await a.reload(); if (await until(a, () => document.querySelector('input[name=who]'), undefined, 2500)) await a.locator('.t-go').click();
     await a.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 }); await still(a); check(await a.evaluate(c => window.__valley.room.code === c, city), 'after a reload it is the same city', city);
     await Promise.all([a.context().close(), b.context().close()]);
+  },
+  /** Vehicles that stand about can be driven by whoever comes along, while others look on. */
+  async drive() {
+    const [a, b] = await Promise.all([person('Aisha'), person('Bruno', { size: [1280, 720], touch: false, look: 11 })]);
+    const beside = kind => a.evaluate(kind => { const v = window.__valley, p = v.player, all = [...v.traffic.parked, ...v.traffic.cars].filter(c => Math.abs(c.v ?? 0) < 0.3);
+      for (const c of kind ? all.filter(c => c.role === kind) : all.filter(c => c.off && !c.role)) { const s = Math.sin(c.rot), k = Math.cos(c.rot); p.x = c.x - k * 1.7 + s * 0.3; p.z = c.z + s * 1.7 + k * 0.3; v.settle(); v.time += 0.001; if (v.ride) return [c.x, c.z]; } return null; }, kind);
+    const spot = await beside(); check(!!spot, 'in the public city there is a parked car to take', spot);
+    check(await until(a, () => /^Drive/.test(window.__valley.handyLabel ?? '') && document.querySelector('.vl-car')?.getClientRects().length > 0), 'the button beside it says Drive', await a.evaluate(() => window.__valley.handyLabel));
+    await a.locator('.vl-car').tap(); check(await until(a, () => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, 40_000), 'one tap and it is at the wheel');
+    if (spot) await b.evaluate(([x, z]) => { const v = window.__valley; v.player.x = x + 5; v.player.z = z + 5; v.settle(); }, spot);
+    check(await until(b, () => window.__valley.room.cars.some(c => c.driving), undefined, 20_000), 'the other person sees it being driven');
+    const far = await a.evaluate(async () => { const v = window.__valley, w = v.atWheel, x = w.x, z = w.z; let far = 0; v.input.update = () => {}; for (const y of [1, -1]) { v.input.y = y; for (let i = 0; i < 150; i++) { v.advance(1 / 60); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } } v.input.y = 0; return far; });
+    check(far > 2, `and it drives off (${far.toFixed(1)} m)`); await shot(a, 'driving');
+    await a.evaluate(() => { const v = window.__valley; v.input.braking = true; for (let i = 0; i < 90; i++) v.advance(1 / 60); v.input.braking = false; v.useVehicle(); });
+    check(await until(a, () => !window.__valley.player.carSeat && !window.__valley.boarding, undefined, 40_000), 'and it can be left again');
+    const bike = await a.evaluate(() => { const v = window.__valley, p = v.player, q = v.scenery.bikes.all.find(b => !v.borrow.at({ ...p, x: b.x, z: b.z })); p.x = q.x; p.z = q.z + 1; p.y = q.y; v.settle(); v.advance(0.1); const seen = !!v.rack; v.useVehicle(); v.advance(0.3); return seen && p.bikeSelected; });
+    check(bike, 'a bicycle at a rack can be ridden'); await Promise.all([a.context().close(), b.context().close()]);
   },
   /** A city of one's own, with typing. */
   async private() {

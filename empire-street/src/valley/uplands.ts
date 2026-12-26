@@ -161,10 +161,10 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
       for (let i = 0; i < n;) { if (!want[i]) { i++; continue; } let j = i; while (j < n && want[j]) j++; if (j - i < 3) want.fill(false, i, j); else if (j - i > 7) for (let k = i + 3; k < j - 3; k++) if (drop[k] > best.d) best = { i: k, d: drop[k] }; i = j; }
       for (let i = 0; i < n; i++) {
         if (want[i]) {
-          const back = best.d > 3 && Math.abs(i - best.i) <= 1, q = along(e, at(i), u, w + (back ? 1.6 : 0.45)), o = solid(q.x, q.z, STEP / 2 * q.long, 0.13, q.ry);
+          const back = best.d > 3 && Math.abs(i - best.i) <= 1, q = along(e, at(i), u, w + (back ? 1.72 : 0.45)), o = solid(q.x, q.z, STEP / 2 * q.long, 0.13, q.ry);
           if (solids.hits(o, -0.05) && solids.near(q.x, q.z, 1.5).some(k => !rails.some(r => Math.hypot(r.x - k.x, r.z - k.z) < 0.01))) continue;
           flock.lay('guard' + (i % 2), q.x, q.y - 0.03, q.z, q.ry, q.long, 1, q.px); solids.add(o); rails.push({ x: q.x, y: q.y, z: q.z, ry: q.ry, long: q.long, road: key });
-          if (back && i === best.i) { const p = net.frame(e, at(i), u * (w + 0.85)); if (Math.abs(q.px) < 0.16) bench('viewpoint', p.x, p.z, q.ry + Math.PI, false); }
+          if (back && i === best.i) { const p = net.frame(e, at(i), u * (w + 0.42)); if (Math.abs(q.px) < 0.16) bench('viewpoint', p.x, p.z, q.ry + Math.PI, false); }
           continue;
         }
         // Uphill, a cutting is held back with stone.

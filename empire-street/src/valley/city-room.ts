@@ -137,8 +137,8 @@ export class CityRoom extends ValleyRoom {
     this.looking = m; this.card.hidden = !m; if (!m) return;
     const { valley } = this, { profile, number, character } = m.info, p = valley.player, top = p.stack.items[p.stack.count - 1], hush = this.muted(m);
     const slot = character ?? profile.character ?? Object.keys(OUTFITS).indexOf(profile.outfit) * 2 + (profile.gender === 'female' ? 1 : 0);
-    const face = document.createElement('img'), who = document.createElement('div'), name = document.createElement('strong'), note = document.createElement('span'), all = document.createElement('div');
-    face.src = portraitUrl(slot); face.alt = ''; name.textContent = profile.name; who.className = 'person-name'; note.className = 'person-far'; who.append(name, note); all.className = 'person-do';
+    const face = document.createElement('img'), round = document.createElement('i'), who = document.createElement('div'), name = document.createElement('strong'), note = document.createElement('span'), all = document.createElement('div');
+    face.src = portraitUrl(slot); face.alt = ''; round.className = 'face'; round.append(face); name.textContent = profile.name; who.className = 'person-name'; note.className = 'person-far'; who.append(name, note); all.className = 'person-do';
     const done = (press: () => void) => () => { press(); this.look(); };
     all.append(button('person-main', 'Walk to them', done(() => valley.follow(m.friend!))));
     all.append(button('', 'Go straight there', () => { const why = this.drawn(m); if (why) valley.say(why); else this.look(); }));
@@ -146,7 +146,7 @@ export class CityRoom extends ValleyRoom {
     if (top) all.append(button('', food.has(top.kind) ? 'Share food' : 'Hand it over', done(() => this.hand(m))));
     all.append(button('person-quiet', hush ? 'Hear them again' : 'Mute', () => { this.hush(m, !hush); this.look(m); }));
     all.append(button('person-quiet', 'Report', () => this.askReport(m)));
-    this.card.replaceChildren(face, who, button('person-close', '✕', () => this.look()), all);
+    this.card.replaceChildren(round, who, button('person-close', '✕', () => this.look()), all);
     this.card.querySelector('.person-close')!.setAttribute('aria-label', 'Close');
     this.card.setAttribute('aria-label', profile.name); this.cardAt = 0; this.far(number);
   }
@@ -185,7 +185,7 @@ export class CityRoom extends ValleyRoom {
     const { panel, open } = this, $ = <T extends HTMLElement>(s: string) => panel.querySelector<T>(s)!;
     this.card = document.createElement('section'); this.card.className = 'person'; this.card.hidden = true; document.getElementById('ui')!.append(this.card);
     layer().classList.add('shared-city');
-    $('h2').textContent = open ? 'Explore together' : 'Your private city';
+    $('h2 span').textContent = open ? 'Explore together' : 'Your private city';
     const [how, more] = panel.querySelectorAll<HTMLElement>(':scope > p');
     how.textContent = open ? 'Everybody here walked in from somewhere else. Say hello with the ready-made words, or tap a name.' : 'Share this code with up to nineteen friends. The same code opens this city again.';
     if (open) $('.invite-code').hidden = true;

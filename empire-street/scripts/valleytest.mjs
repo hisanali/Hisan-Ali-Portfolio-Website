@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
+const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -110,6 +110,31 @@ try {
     await page.close();
   }
 
+  if (want('falls')) {
+    console.log('No sudden falls');
+    for (const riding of [false, true]) {
+      const page = await open('&quiet');
+      // Walk or ride off every kind of road and path in every direction, through the game's own loop.
+      const r = await page.evaluate(riding => {
+        const v = __valley, { net, terrain, player: p, input } = v; v.stop(); v.persist = () => {}; input.update = () => {};
+        let seed = riding ? 11 : 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, falls = [], wet = []; let far = 0;
+        for (let run = 0; run < 2400; run++) {
+          const e = net.edges[run % net.edges.length], f = net.frame(e, e.t0 + rnd() * (e.t1 - e.t0), 0);
+          p.carSeat = 0; p.bikeSelected = riding; p.x = f.x; p.z = f.z; p.vx = p.vz = 0; v.sea.active = false; p.waterPose = undefined; v.lastGood.x = p.x; v.lastGood.z = p.z;
+          let a = rnd() * Math.PI * 2; input.x = Math.sin(a); input.y = Math.cos(a); v.advance(1 / 30);
+          for (let i = 0; i < 100; i++) {
+            if (i === 50) { a += Math.PI * (0.5 + rnd()); input.x = Math.sin(a); input.y = Math.cos(a); }
+            const { x, y, z } = p; v.advance(1 / 30); const d = Math.hypot(p.x - x, p.z - z); far += d;
+            if (d < 2 && !v.sea.active && Math.abs(p.y - y) > 0.3 + 1.05 * d) falls.push([+(p.y - y).toFixed(2), +x.toFixed(1), +z.toFixed(1)]);
+            if (z < 175 && terrain.depth(p.x, p.z) > 0.2 && !net.query(p.x, p.z)?.span) wet.push([+x.toFixed(1), +z.toFixed(1)]);
+          }
+        }
+        return { far: Math.round(far), falls: falls.length, first: falls.slice(0, 5), wet: wet.length, firstWet: wet.slice(0, 5) };
+      }, riding);
+      check(r.far > 5000 && !r.falls && !r.wet, `nobody drops suddenly ${riding ? 'on a bicycle, or rides' : 'on foot, or walks'} into a stream ${JSON.stringify(r)}`);
+      await page.close();
+    }
+  }
   if (want('land')) {
     console.log('Land');
     const page = await open('&quiet');
