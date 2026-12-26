@@ -443,13 +443,15 @@ export class Stage {
     // Rise smoothly past low obstacles instead of snapping to a top-down view.
     // A glancing contact with a kerb, parked car or pole must not repeatedly
     // push the lens into the actor. Hold the closer framing briefly on release.
-    clear=Math.max(driving?1.2:1.85,clear);
+    // In the valley walls are solid from every side: the lens never goes into one, however close it is.
+    const lens=this.lens, reach=lens?lens.reach(x,y,z,sx,sz,range):range, solid=!!lens&&reach<range-.01;
+    clear=lens?(driving?Math.max(1.2,reach):reach):Math.max(driving?1.2:1.85,clear);
     if(first || clear<this.boom-.02)this.boomHold=.12;
     else this.boomHold=Math.max(0,this.boomHold-dt);
     if(first)this.boom=clear;
     else if(clear<this.boom || !this.boomHold){
       const change=(clear-this.boom)*(1-Math.exp(-dt*(clear<this.boom?8:3)));
-      this.boom+=THREE.MathUtils.clamp(change,-dt*6,dt*3);
+      this.boom=solid&&clear<this.boom?clear:this.boom+THREE.MathUtils.clamp(change,-dt*6,dt*(lens?5:3));
     }
     const flat=Math.max(.08,this.boom);
     const normalLift=this.orbitY+(large?5.7:driving?3.9:2.65) + framing*(framing>0 ? (driving?2:1.5) : (driving?.85:.52));
@@ -473,17 +475,42 @@ export class Stage {
     const height=THREE.MathUtils.lerp(lift,portrait?1.49:1.32,mix)+onDeck*.85+distance*this.passPitch*.72;
     const target=THREE.MathUtils.lerp(aim,portrait?1.38:.92,mix)-ahead*this.passPitch*.72;
     const lead=ahead*(1-mix);
-    cam.position.set(this.focus.x+sx*distance,this.focusY+height,this.focus.z+sz*distance);
+    // With its back to a wall the lens rises and looks over the player's head into the room.
+    const near=lens&&!driving?1-THREE.MathUtils.smoothstep(flat,.35,1.9):0;
+    // And with no room at all it looks out over their head, down the street.
+    const over=near?1-THREE.MathUtils.smoothstep(flat,.12,.85):0;
+    this.near=near;
+    let up=this.focusY+THREE.MathUtils.lerp(height,THREE.MathUtils.lerp(2.95,2.3,over),near);
+    if(!lens){this.headroom=Infinity;this.sill=-Infinity;}
+    else {
+      if(lens.low!==this.sill||lens.top===Infinity&&this.headroom>this.focusY+8)this.headroom=lens.top;
+      this.sill=lens.low;
+      // Heights ease as well, except where a ceiling or a floor would be crossed.
+      this.headroom=first?lens.top:lens.top<this.headroom?Math.max(lens.top,Math.min(this.headroom,this.focusY+5)-dt*14):Math.min(lens.top,Math.max(this.headroom+dt*4,this.focusY+2));
+      up=Math.max(Math.min(up,this.headroom),lens.tread);
+      if(!first)up=this.focusY+this.lift+THREE.MathUtils.clamp(up-this.focusY-this.lift,-dt*9,dt*9);
+      up=Math.max(Math.min(up,this.headroom),lens.low,lens.tread-.4);
+      this.lift=up-this.focusY;
+    }
+    cam.position.set(this.focus.x+sx*distance,up,this.focus.z+sz*distance);
     // On a hillside, ride over the bank behind instead of looking through it.
     if(this.land)cam.position.y=Math.max(cam.position.y,this.land(cam.position.x,cam.position.z)+.75);
-    this.pitch=Math.atan2(height-target,distance+lead);
-    cam.lookAt(this.focus.x-sx*lead,this.focusY+target,this.focus.z-sz*lead);
+    const look=THREE.MathUtils.lerp(lead,1.9+4.1*over,near), eye=THREE.MathUtils.lerp(target,1.05+.45*over,near);
+    this.pitch=Math.atan2(cam.position.y-this.focusY-eye,distance+look);
+    cam.lookAt(this.focus.x-sx*look,this.focusY+eye,this.focus.z-sz*look);
     this.placeSun();
     this.fall(dt);
   }
 
   /** How high the point the camera looks at is: the floor the player is standing on. */
   private focusY = 0;
+  /** In the valley: how far and how high the camera behind the player may go without leaving the room. */
+  lens?: { top: number; low: number; tread: number; reach(x: number, y: number, z: number, sx: number, sz: number, range: number): number };
+  private headroom = Infinity;
+  private sill = -Infinity;
+  private lift = 0;
+  /** 0..1: how close the lens has had to come to the player. */
+  near = 0;
   /** Ground height of a hilly map. Undefined on the original street, which keeps its own ridge. */
   /** The same, near enough for a raindrop: it is asked about hundreds of them in every frame. */
   landing?: (x: number, z: number) => number;

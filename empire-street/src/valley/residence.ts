@@ -22,6 +22,7 @@ import { resolveCircle } from '../world/nav';
 import type { Ctx } from '../world/site';
 import { SwimArea } from '../world/swimming';
 import { Cutaway } from './cutaway';
+import type { Hollow } from './lens';
 import type { HomePlot } from './lots';
 import { House } from './rooms/house';
 import { overlap, solid, type Solid } from './solids';
@@ -75,6 +76,23 @@ export class Residence extends Home {
     this.lay();
   }
 
+  protected override get peeks() { return !this.folks?.stage.chase; }
+  /** The house and the garage, for a lens that keeps to the rooms. */
+  get hollows(): Hollow[] {
+    const { place, floor } = this.plot, H = HOME, T = 0.22, out: Hollow[] = [], g = H.garage;
+    if (this.has('ground')) out.push({
+      place, floor, hull: { x0: H.hx0, x1: H.hx1, z0: H.hz0, z1: H.hz1 }, room: { x0: H.hx0 + T, x1: H.hx1 - T, z0: H.hz0 + T, z1: H.hz1 - T },
+      doors: [{ along: 'x', face: H.hz1, back: H.hz1 - T, a: H.door - 0.62, b: H.door + 0.62, top: 2.33 }, ...(this.has('balcony') ? [{ along: 'x' as const, face: H.hz1, back: H.hz1 - T, a: H.door - 0.62, b: H.door + 0.62, top: 2.24, storey: 1 }] : [])],
+      storeys: this.has('upper') ? [[0, H.storey - 0.22], [H.storey, H.storey + H.upperWall]] : [[0, H.storey]],
+      stairs: this.has('upper') ? [{ along: 'x', box: H.stairs, foot: H.stairs.x0, landing: H.stairs.x1, storey: 0, solid: true }] : [],
+      inner: [this.has('upper') ? [{ x0: H.stairs.x1, x1: H.hx1, z0: H.stairs.z0, z1: H.stairs.z1 }] : [], [...(this.has('bedroom') ? [{ x0: -22.185, x1: -22.055, z0: H.hz0, z1: -9.4 }, { x0: -22.185, x1: -22.055, z0: -6.08, z1: H.hz1 }] : []), ...(this.has('bathroom') ? [{ x0: -16.26, x1: -16.14, z0: -8.82, z1: H.hz1 }] : [])]],
+    });
+    if (this.has('garage')) out.push({
+      place, floor, hull: { x0: g.x0, x1: g.x1, z0: g.z0, z1: g.z1 }, room: { x0: g.x0 + 0.2, x1: g.x1 - 0.2, z0: g.z0 + 0.2, z1: g.z1 - 0.2 },
+      doors: [{ along: 'x', face: g.z1, back: g.z1 - 0.2, a: H.driveway.x0, b: H.driveway.x1, top: 2.3 }], storeys: [[0, g.h]],
+    });
+    return out;
+  }
   protected override rebuild() { super.rebuild(); this.stale = true; }
   /** The valley sets people on the ground itself. */
   protected override ontoGround() { /* the terrain knows how high it is */ }

@@ -41,6 +41,8 @@ committed.
 
 Four ways in, with your name and look kept for all of them:
 
+The road-trip picture is taken at the real mountain lookout by `node scripts/title-photo.mjs <folder>` while `npm run dev` runs; the finished pictures are in `public/title/`.
+
 | Way in | What it is | Address |
 | --- | --- | --- |
 | **Explore together** | A shared city with no business to run. Type a name, pick a look and walk in. Every shop is open, staffed and fully fitted; food is on the house; bicycles, cars, buses, taxis, trains, boats and flights all run. Up to 20 people to a city; when one is full the next opens. | `?world=valley&meet` |
@@ -112,6 +114,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:recovery` | Check recovery codes (back up, restore on another device, bad codes), tester codes, the camera switch and zoom (dev server must be running) |
 | `npm run test:ride` | Check the way in: the bus ride, its line filling in as the city is built, a clean hand-over to the game, and still pictures for reduced motion |
 | `node scripts/ride-art.mjs` | Paint the pictures for the bus ride again from the game's own houses, trees and bus (dev server must be running) |
+| `npm run test:lens` | Walk through shops and the house with the view turning: the camera is never in a wall or the stairs, no wall is cut away, and the picture never jumps (dev server must be running) |
 | `npm run test:version` | Check the version line in Settings and the "newer version is out" notice (dev server must be running) |
 | `npm run test:save` | Check nothing is lost on leaving and reopening, on a lost or damaged local save, with storage blocked, and that the account save is never replaced by a different game (dev server must be running) |
 | `npm run test:play` | Let the built-in AI player run the whole game and print the unlock timeline |

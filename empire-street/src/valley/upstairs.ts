@@ -14,6 +14,7 @@ import { ShopFloors } from '../world/shop-floors';
 import { levels, type Building } from '../world/shop-building';
 import type { Site } from '../world/site';
 import type { Well } from './carcass';
+import type { Flight } from './lens';
 import type { Lot } from './lots';
 import { solid, type Solid } from './solids';
 import { Storeys } from './storeys';
@@ -98,7 +99,7 @@ export class Upstairs extends ShopFloors {
     if (!b) return;
     if (this.busy || Math.hypot(p.x - this.lot.x, p.z - this.lot.z) < this.lot.r) this.fill(b);
     // The room above rises with the cut, and goes down with it.
-    b.balcony.visible = this.storey > 0 || (this.busy && !!this.lot.cutaway?.shows(levels[1] - 0.2));
+    b.balcony.visible = this.storey > 0 || ((this.busy || !!this.lot.cutaway?.occupied) && !!this.lot.cutaway?.shows(levels[1] - 0.2));
     if (b.flights[1]) b.flights[1].visible = this.busy && (this.shown > 0 || this.flight === 1);
     b.roof.visible = this.storey > 1;
     if (this.storey === 1) b.film?.update(time % 48, 0, true);
@@ -121,6 +122,11 @@ export class Upstairs extends ShopFloors {
     const p = this.game.player;
     if (p.sitting) { p.sitting = false; if (this.seat) { [p.x, p.z] = this.seat.out; this.seat = undefined; } else p.z -= Math.cos(p.rot) * 0.8; return; }
     this.seat = this.freeSeat(); const s = this.diningSeat(); if (s) Object.assign(p, s);
+  }
+  /** The flights, for a camera that keeps clear of them. */
+  stairs(n: number): Flight[] {
+    const b = this.built; if (!b) return [];
+    return Array.from({ length: n }, (_, i) => ({ along: 'z' as const, box: { x0: b.x(i) - 0.66 * b.scale, x1: b.x(i) + 0.66 * b.scale, z0: -b.landing, z1: -b.foot }, foot: -b.foot, landing: -b.landing, storey: i, solid: !i }));
   }
   private wells(b: Storeys): Well[] {
     const X = this.lot.def.lotX;

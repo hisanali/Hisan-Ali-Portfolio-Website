@@ -29,6 +29,10 @@ import { Residence } from './residence';
 import { Upstairs } from './upstairs';
 import type { CarStyle } from '../gfx/car-styles';
 import { HALF } from './access';
+import { CEILING, FRONT, INNER, INNER_FRONT, OUT } from './carcass';
+import type { Hollow, Way } from './lens';
+import { SKYLINE } from '../config/airfield';
+import { levels } from '../world/shop-building';
 import { overlap, pushOut, solid, type Solid } from './solids';
 
 const KEY = 'empire-valley-shops';
@@ -317,6 +321,22 @@ export class Shops extends Empire implements HudHost {
   };
 
   // ---- upstairs ----------------------------------------------------------------------------------
+  private readonly found: Hollow[] = [];
+  /** The buildings round a point that have rooms in them, with their doors and floors. */
+  hollows(x: number, z: number, r: number) {
+    const out = this.found; out.length = 0;
+    for (const s of this.sites) {
+      const l = s.lot as Lot | undefined;
+      if (!l?.cutaway || Math.hypot(l.x - x, l.z - z) > l.r + r) continue;
+      const X = s.def.lotX, W = X + s.width, D = -s.depth, n = s.owned ? Math.min(2, s.upgradeLevel('upperFloors')) : 0, [a, b] = s.def.shell.door, gate = s.def.departures?.door[0];
+      const doors: Way[] = [{ along: 'x', face: FRONT, back: -INNER_FRONT, a: X + a - 0.24, b: X + b + 0.24, top: 2.75 }];
+      if (s.owned && s.def.shell.westDoor) doors.push({ along: 'z', face: X - OUT, back: X - INNER, a: s.def.shell.westDoor[0] - 0.12, b: s.def.shell.westDoor[1] + 0.12, top: 2.72 });
+      if (gate !== undefined) doors.push({ along: 'x', face: D - OUT, back: D - INNER, a: X + gate - 0.83, b: X + gate + 0.83, top: SKYLINE.windowHead });
+      out.push({ place: l.place, floor: l.floor, room: { x0: X, x1: W, z0: D, z1: -INNER_FRONT }, hull: { x0: X - OUT, x1: W + OUT, z0: D - OUT, z1: FRONT }, doors, stairs: this.floors.get(s)?.stairs(n) ?? [], storeys: n ? [[0, CEILING], [levels[1], levels[2] - 0.15]] : [[0, CEILING]] });
+    }
+    if (Math.hypot(this.home.plot.x - x, this.home.plot.z - z) < this.home.plot.r + r) out.push(...this.home.hollows);
+    return out;
+  }
   /** The storeys the player is up among, if they are on a shop's stairs or above them. */
   get above() { for (const f of this.floors.values()) if (f.busy) return f; return undefined; }
   /** Take a step on the stairs or upstairs. False on the ground. */

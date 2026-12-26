@@ -559,11 +559,11 @@ function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,lengt
 // Solve in world space so leaning, steering, banking and individual proportions
 // move the elbows without displacing the contact point.
 const reachAt=new THREE.Vector3();
-function reachGrip(side:number,scale:number){
+function reachGrip(side:number,scale:number,out?:[number,number,number]){
   axis.subVectors(wrist,shoulder);
   const distance=axis.length();
   axis.normalize();
-  pole.set(side*.52,-1,-.32).transformDirection(root);
+  (out?pole.set(...out):pole.set(side*.52,-1,-.32)).transformDirection(root);
   pole.addScaledVector(axis,-pole.dot(axis)).normalize();
   const upper=Math.max(.22*scale,distance*.562), fore=Math.max(.174*scale,distance*.446);
   const mid=(distance*distance+upper*upper-fore*fore)/(2*Math.max(.001,distance));
@@ -576,7 +576,7 @@ export interface Pose {
   /** Part way into or out of a seat: 0 on their feet, 1 sitting. The leg nearer the way in goes first, on `side`. */
   sitIn?:{k:number;side:number;over?:number};
   /** Hands holding something at a point in the world, by side: a door handle, the edge of a door. */
-  grip?:{side:number;x:number;y:number;z:number;k:number}[];
+  grip?:{side:number;x:number;y:number;z:number;k:number;/** How the fist lies, when it is not round something upright. */tilt?:number;yaw?:number;/** Which way the elbow points, seen from the body, when it does not hang down. */elbow?:[number,number,number]}[];
   umbrella?:boolean;
   run?:number;
   bagSwing?:number;
@@ -1034,13 +1034,13 @@ export class CharacterRenderer {
           wrist.set(side*(SHOULDER_X*width+.045),SHOULDER_Y-.36,.06).applyMatrix4(body).lerp(reachAt.set(grab.x,grab.y,grab.z),grab.k);
           const far=wrist.distanceTo(shoulder),most=.44*sc;
           if(far>most)wrist.sub(shoulder).multiplyScalar(most/far).add(shoulder);
-          palm.compose(wrist,q.setFromEuler(e.set(-1.35*grab.k,ry,0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
+          palm.compose(wrist,q.setFromEuler(e.set((grab.tilt??-1.35)*grab.k,ry+(grab.yaw??0),0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
         }else{
           palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
           xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,0,0,0);
           wrist.set(side*.019,-.02,-.034).applyMatrix4(palm);
         }
-        reachGrip(side,sc);
+        reachGrip(side,sc,grab?.elbow);
         const skin=kit?0xd58f65:dressed?0xf0a77f:look.skin;
         this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
         this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower);
