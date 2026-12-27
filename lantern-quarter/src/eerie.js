@@ -5,7 +5,23 @@ const TAU = Math.PI * 2, bell = (t, at, w) => Math.exp(-(((t - at) / w) ** 2));
 const ring = (n, q) => { let a = 0, b = 0; return (x, f) => { const r = Math.exp(-Math.PI * f / q / n), y = x * (1 - r) + 2 * r * Math.cos(TAU * f / n) * a - r * r * b; b = a; a = y; return y; }; };
 const level = (o, peak) => { let m = 0; for (const v of o) m = Math.max(m, Math.abs(v)); for (let i = 0; i < o.length; i++) o[i] *= peak / (m || 1); return o; };
 
+/** A handful of water out of the stream recording, played slow, shaped by e(t) and as dull as f(t): the smoothest stretch of it, with no drop falling in the middle. */
+const slosh = (n, buf, T, speed, skip, e, f) => {
+  const s = buf.water.getChannelData(0), N = n * T | 0, k = speed * buf.water.sampleRate / n, L = N * k | 0, from = s.length * 0.03 | 0, room = s.length * 0.9 - L - from, o = new Float32Array(N), l = []; for (let i = 0; i < 40; i++) { const a = from + room * i / 40 | 0; let m = 0; for (let j = 0; j < L; j += 7) m = Math.max(m, Math.abs(s[a + j])); l.push([m, a]); }
+  const a = l.sort((p, q) => p[0] - q[0])[skip][1]; let x = 0, y = 0, w = 0, z = 0; for (let i = 0; i < N; i++) { const p = i * k, j = p | 0, t = i / n, c = 1 - Math.exp(-TAU * f(t) / n), v = s[a + j] + (s[a + j + 1] - s[a + j]) * (p - j); x += (v - x) * c; y += (x - y) * c; w += (y - w) * c; z += (w - z) * TAU * 90 / n; o[i] = (w - z) * e(t); } return level(o, 1);
+};
+/** Air shut in under a plank and let go: a few round notes, each rising as it leaves. */
+const bubbles = (n, o, r, t0, len, count, g) => { for (let b = 0; b < count; b++) { const i0 = (t0 + len * r()) * n | 0, f = 260 + 380 * r() * r(), d = 0.016 + 0.016 * r(), v = g * (0.4 + 0.6 * r()); let p = 0; for (let i = 0; i < d * 7 * n && i0 + i < o.length; i++) { const t = i / n; p += TAU * f * (1 + 2.2 * t) / n; o[i0 + i] += v * Math.sin(p) * Math.min(1, t / 0.005) * Math.exp(-t / d) * Math.min(1, (o.length - i0 - i) / (0.02 * n)); } } };
+
 export const EERIE = {
+  /** One lap of slack water: it comes up the boards, turns over, and runs back. */
+  lap(n, k, buf) {
+    const r = rng(3301 + k * 13), T = 1.0 + 0.12 * k, up = 0.16 + 0.05 * r(), back = 0.48 + 0.10 * r(), e = t => (t < up ? Math.sin(t / up * Math.PI / 2) ** 2 : Math.exp(-(t - up) / 0.15)) + 0.38 * bell(t, back, 0.12), o = slosh(n, buf, T, 0.52 + 0.04 * k, k, t => e(t) * Math.min(1, (T - t) / 0.2), t => 260 + 620 * e(t)); bubbles(n, o, r, up * 0.7, 0.34, 3 + (r() * 3 | 0), 0.42); return level(o, 0.5);
+  },
+  /** The long oar drawn through it: a soft push that gathers and lets go, and a gulp behind the blade. */
+  pull(n, k, buf) {
+    const r = rng(3407 + k * 11), T = 1.5, e = t => Math.sin(Math.PI * Math.min(1, t / 1.25) ** 0.8) ** 1.5 + 0.12 * bell(t, 1.2, 0.12), o = slosh(n, buf, T, 0.62 + 0.05 * k, 6 + k, t => e(t) * Math.min(1, (T - t) / 0.15), t => 240 + 560 * e(t)); bubbles(n, o, r, 0.75, 0.45, 5, 0.40); return level(o, 0.5);
+  },
   /** The wind that never stops down there: three notes of it, wandering, each swelling and dying in its own time. Twelve seconds that join on to themselves. */
   gale(n) {
     const T = 12, N = n * T | 0, X = n * 1.5 | 0, H = n * 0.1 | 0, r = rng(2203), w = new Float32Array(N + X), A = ring(n, 34), B = ring(n, 26), C = ring(n, 20), D = ring(n, 2.2), W = TAU / T; // all its changes come round again every T

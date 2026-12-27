@@ -20,8 +20,8 @@ export class Sound {
     this.ready = import('./samples.js').then(async m => { await Promise.all(Object.entries(m.default).map(async ([n, [b64, loop]]) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); this.buf[n] = await new Promise((ok, no) => ac.decodeAudioData(u.buffer, ok, no)); this.buf[n].loop = loop; })); this.beds(gain); }).catch(e => console.warn('No sound:', e));
   }
   beds(gain) {
-    const ac = this.ac, bed = this.loop = (n, rate, to) => { const s = ac.createBufferSource(), b = s.buffer = this.buf[n], g = gain(0), p = ac.createStereoPanner?.(); s.loop = true; s.loopStart = 0.1; s.loopEnd = 0.1 + b.loop; s.playbackRate.value = rate; s.connect(g); if (p) g.connect(p).connect(to); else g.connect(to); s.start(0, 0.1 + R() * b.loop * 0.9); return { g: g.gain, p: p?.pan }; };
-    this.bed = { water: bed('water', 0.92, this.street), jet: bed('water', 1.3, this.street), wind: bed('wind', 1, this.street), crickets: bed('crickets', 1, this.street), fire: bed('fire', 1, this.out) };
+    const ac = this.ac, bed = this.loop = (n, rate, to, cut) => { const s = ac.createBufferSource(), b = s.buffer = this.buf[n], g = gain(0), p = ac.createStereoPanner?.(); s.loop = true; s.loopStart = 0.1; s.loopEnd = 0.1 + b.loop; s.playbackRate.value = rate; if (cut) { let e = s; for (let i = 0; i < 2; i++) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.5; e = e.connect(f); } e.connect(g); } else s.connect(g); if (p) g.connect(p).connect(to); else g.connect(to); s.start(0, 0.1 + R() * b.loop * 0.9); return { g: g.gain, p: p?.pan }; };
+    this.bed = { water: bed('water', 0.42, this.street, 420), /* a broad slow river hardly speaks: the laps and the oar are what is heard */ jet: bed('water', 1.3, this.street), wind: bed('wind', 1, this.street), crickets: bed('crickets', 1, this.street), fire: bed('fire', 1, this.out) };
   }
   set(on) { this.on = on; store.set('lq.sound', on ? '1' : '0'); if (this.out) this.out.gain.setTargetAtTime(on ? 0.9 : 0, this.ac.currentTime, 0.1); }
   pause(p) { if (this.ac) p ? this.ac.suspend() : this.ac.resume(); }
@@ -29,7 +29,7 @@ export class Sound {
   place(x, z, cam) {
     this.at[0] = x; this.at[1] = z; if (cam) { const e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1; this.right[0] = e[0] / l; this.right[1] = e[2] / l; } if (!this.bed) return; const t = this.ac.currentTime, B = this.bed;
     const go = (b, v, to) => { b.g.setTargetAtTime(v, t, 0.5); if (to && b.p) b.p.setTargetAtTime(this.pan(to[0], to[1]) * 0.7, t, 0.2); }, sq = v => v * v, canal = x < -45 ? [-77, z] : x < -35 ? [x, z + 1] : [-32, z < 6 ? -4 : 17], low = z < -80, deep = low && vault(x, z) ? smooth01((-62.5 - x) / 5.2) : 1, river = low ? 0.62 * deep : x < -30 ? (x > -78 ? 1 : near(x, z, -78, z, 20)) : 0;
-    go(B.water, sq(Math.max(river * 0.92, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14))) * 0.8, canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, 0.10 + near(x, z, -26, 35, 16) * 0.09 + (low ? 0.07 * deep - 0.10 * (1 - deep) : 0)); if (low && !B.gale && this.buf.gale) B.gale = this.loop('gale', 1, this.street); if (B.gale) go(B.gale, low ? deep * (0.28 + 0.18 * (this.dreadful || 0)) + 0.10 * (1 - deep) : 0); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, near(x, z, -90, 0, 26) * 0.035));
+    this.wet = Math.max(river, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14)) * (low && deep < 1 ? 0 : 1); go(B.water, this.wet * (0.10 + 0.04 * Math.sin(t * 0.53) + 0.03 * Math.sin(t * 0.31 + 1)), canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, 0.10 + near(x, z, -26, 35, 16) * 0.09 + (low ? 0.07 * deep - 0.10 * (1 - deep) : 0)); if (low && !B.gale && this.buf.gale) B.gale = this.loop('gale', 1, this.street); if (B.gale) go(B.gale, low ? deep * (0.28 + 0.18 * (this.dreadful || 0)) + 0.10 * (1 - deep) : 0); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, near(x, z, -90, 0, 26) * 0.035));
   }
   pan(x, z) { const dx = x - this.at[0], dz = z - this.at[1], d = Math.hypot(dx, dz); return d < 0.3 ? 0 : (dx * this.right[0] + dz * this.right[1]) / d * Math.min(1, d / 3); }
   /** Play one recording. o: rate, at (seconds from now), pos [x, z], bus, wet, dur */
@@ -38,15 +38,22 @@ export class Sound {
     const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.setValueAtTime(g0, t); if (o.dur) g.gain.setTargetAtTime(0, t + o.dur * 0.4, o.dur * 0.25); let e = s.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); if (o.sweep) { p.pan.setValueAtTime(o.sweep[0], t); p.pan.linearRampToValueAtTime(o.sweep[1], t + b.duration / s.playbackRate.value); } else p.pan.value = pan; e = e.connect(p); } e.connect(o.bus || this.out); const w = (o.wet ?? 1); if (w) { const q = ac.createGain(); q.gain.value = w; e.connect(q); q.connect(this.lane.i); q.connect(this.box.i); } s.start(t); if (o.dur) s.stop(t + o.dur * 2);
   }
   /** One of several takes, never the same one twice running. */
-  take(n, of, vol, o) { let i; do i = R() * of | 0; while (i === this.last[n]); this.last[n] = i; this.play(n + i, vol, o); }
+  take(n, of, vol, o, made) { let i; do i = R() * of | 0; while (i === this.last[n]); this.last[n] = i; this[made ? 'eerie' : 'play'](n + i, vol, o); }
   around(a, b) { const r = a + R() * (b - a), q = R() * Math.PI * 2; return [this.at[0] + Math.cos(q) * r, this.at[1] + Math.sin(q) * r]; }
   /** The small business of a place: wares set down and coins counted at the stalls, moored boats working at the quay, the barrel organ. */
   life(dt, where, awake) {
-    if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }; if (this.moon > 0.05) return this.fields(dt, S, this.moon); if (z < -80) return vault(x, z) ? this.under(dt, S) : this.low(dt, S); const busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
+    if (!this.bed || !this.on) return; const [x, z] = this.at, S = { bus: this.street }; if (this.wet > 0.05) this.laps(dt, S); if (this.moon > 0.05) return this.fields(dt, S, this.moon); if (z < -80) return vault(x, z) ? this.under(dt, S) : this.low(dt, S); const busy = where === 'hall' ? 1 : where === 'garden' ? 0 : Math.max(near(x, z, 0, 32, 30), near(x, z, 0, -4, 24)); this.wait -= dt * (0.15 + busy);
     if (this.wait < 0) { this.wait = (0.35 + R() * 1.7) * (where === 'hall' ? 1 : 2.4); /* the sellers in sight make their own */ if (busy > 0.05) this.play(where === 'hall' && R() < 0.4 ? 'cup' : pick(STALLS), 0.30 + R() * 0.25, { ...S, pos: this.around(3, 9), rate: 0.88 + R() * 0.24, wet: 1.5 }); }
     const far = x < -55, q = Math.max(near(x, z, -32, -4, 15), near(x, z, -24, 17, 11), far ? near(x, z, -78, z, 14) : 0); if (q > 0 && (this.quay -= dt) < 0) { this.quay = 2.5 + R() * 6; const pos = [(far ? -78 : -30) + R() * 2, z + R() * 8 - 4], k = R(); if (k < 0.45) this.play('creak', 0.35, { ...S, pos, rate: 0.42 + R() * 0.14 }); else if (k < 0.75) this.play('knock', 0.6, { ...S, pos, rate: 0.5 + R() * 0.15 }); else this.play(k < 0.92 ? 'drip' : 'splash', 0.5, { ...S, pos, rate: 0.8 + R() * 0.3 }); }
     if (where === 'garden' && awake && (this.beat = (this.beat ?? 0) - dt) < 0) { this.beat = 0.27; const i = this.bar = ((this.bar ?? -1) + 1) % ORGAN.length, pos = [-19.4, 38.85]; if (ORGAN[i] !== null) this.note(784 * 2 ** (ORGAN[i] / 12), 0.5, 0.35, pos); if (i % 3 === 0) this.note(392 * 2 ** ([0, 5, 7, 0][(i / 6 | 0) % 4] / 12), 0.7, 0.28, pos); }
   }
+  /** Slack water against a hull or a quay wall: one small lap, then nothing, then another, never evenly. Under way they come along her sides, oftener the faster she goes. */
+  laps(dt, S) {
+    const [x, z] = this.at, v = Math.min(1, (this.way || 0) / 2.4); if ((this.lap = (this.lap ?? 1) - dt * (1 + 0.9 * v)) > 0) return; this.lap = 1.3 + R() * 3.2; if (R() < 0.3) this.lap *= 0.35; // now and then two close together
+    const pos = v > 0.02 ? this.around(1.1, 1.7) : [x > -34 ? -31 : x > -75 ? x + (R() - 0.5) * 3 : x > -81 ? -76 + R() : x + (R() - 0.5) * 6, z + (R() - 0.5) * 6]; this.take('lap', 5, (0.14 + 0.14 * R()) * this.wet, { ...S, pos, rate: 0.85 + R() * 0.3, wet: 0.5 }, true);
+  }
+  /** The blade drawn through the water, once for every stroke. */
+  pull(k, pos) { this.take('pull', 3, 0.44 * k, { bus: this.street, pos, rate: 0.92 + R() * 0.14, wet: 0.4 }, true); }
   /** The fields under the moon: three crickets in the grass, each keeping its own time and falling silent now and then, frogs answering over the paddy, seldom an owl. */
   fields(dt, S, k) {
     this.brew(dt); this.chirr ??= [[-99.6, 1.5, 0.50, 1.0], [-101.5, 9, 0.61, 0.955], [-103, -5.5, 0.72, 1.05]].map(([x, z, per, rate]) => ({ pos: [x, z], per, rate, t: R() * 2, n: 9 }));
@@ -66,7 +73,7 @@ export class Sound {
     else if (k < 0.86) this.eerie('hush' + (R() * 3 | 0), 0.10, { ...S, pos: this.around(4, 8), rate: 0.90 + R() * 0.14, wet: 2.4 }); else if (k < 0.95) this.eerie('moan', 0.085, { ...S, rate: 0.62 + R() * 0.1, wet: 2.4 }); else this.play('creak', 0.16, { ...S, pos: this.around(6, 12), rate: 0.34 + R() * 0.08, wet: 2.6 });
   }
   /** The sounds of eerie.js are worked out one at a time, in the first quiet moments ashore. */
-  made(id) { const ac = this.ac; if (!ac) return false; if (!this.buf[id]) { const [, k, n] = /^([a-z]+)(\d?)$/.exec(id), rate = DULL.has(k) ? 22050 : ac.sampleRate, d = EERIE[k](rate, +n); (this.buf[id] = ac.createBuffer(1, d.length, rate)).copyToChannel(d, 0); if (k === 'gale') this.buf[id].loop = 12; } return true; }
+  made(id) { const ac = this.ac; if (!ac) return false; if (!this.buf[id]) { const [, k, n] = /^([a-z]+)(\d?)$/.exec(id), rate = DULL.has(k) ? 22050 : ac.sampleRate, d = EERIE[k](rate, +n, this.buf); (this.buf[id] = ac.createBuffer(1, d.length, rate)).copyToChannel(d, 0); if (k === 'gale') this.buf[id].loop = 12; } return true; }
   eerie(id, vol, o) { if (this.made(id)) this.play(id, vol, o); }
   /** Small things in the dark: bats, most of all near the bell; claws behind a board; wind in the louvres; an owl over the water. Quiet, seldom, and never on top of one another. */
   brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1', 'tap0', 'tap1', 'tap2', 'shave0', 'shave1', 'shave2', 'cricket', 'frog0', 'frog1', 'frog2']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
