@@ -1,4 +1,4 @@
-export const rng = s => { s = (s * 7919 + 13) % 2147483647 || 1; const f = () => (s = s * 16807 % 2147483647) / 2147483647; f(); f(); f.pick = a => a[Math.floor(f() * a.length)]; f.r = (a, b) => a + f() * (b - a); return f; };
+export const rng = s => { s = Math.abs(s * 7919 + 13) % 2147483647 || 1; const f = () => (s = s * 16807 % 2147483647) / 2147483647; f(); f(); f.pick = a => a[Math.floor(f() * a.length)]; f.r = (a, b) => a + f() * (b - a); return f; };
 
 // How one building differs from the next. Pure functions of its seed, so the near copy, the far copy and what stands at its foot all agree.
 /** the bays of a front, none quite as wide as its neighbour: [centre, width] each, and which one has the door */

@@ -274,6 +274,23 @@ Owner asked for "more Oman feel" and said the whole game had bad colour grading 
 - [x] Cost against the last build, software drawing: download 492 to 510 KB compressed; first control 4.2 to 4.4 s (middle of three). Frame time old and new, high: ball court 409 and 419 ms, cricket 493 and 466, beach 451 and 480, waterfront 312 and 323, palm garden 545 and 572. Touch: 279 and 291, 321 and 318, 312 and 326, 188 and 201, palm garden 249 and 294.
 - [ ] No call to prayer: it needs a real recording. The animals cannot be touched or ridden.
 
+## Light and materials, seventeenth round (28 December 2026)
+
+Owner asked for production-quality 3D: instancing, physically based materials, reflections, bloom, volumetric light, colour grading, and quality that adapts to the machine. The map and its bounds did not change. Everything is made in code.
+
+- [x] The picture is now drawn in high range with 4x smoothing and finished in one place (`src/lens.js`): eye adaptation, soft glow on real light sources only, contact shade in corners, reflections of what is on screen, haze lit by the sun with shafts through palms, then the film curve.
+- [x] Reflections follow the angle and the roughness: wet ground and puddles, sea, polished floors, car paint and glass. Wet streets draw out the lamps. Shop glass on foot reflects the street around the player.
+- [x] Shadows in three pictures (`src/cast.js`): moving things every frame, the still street kept and redrawn only when the player or the sun moves on. Sun shines through leaves and cloth.
+- [x] Relief, stains, dust, scratches and smudges on walls, stone, roads, sand, metal and plain surfaces (`src/surface.js`).
+- [x] Gravel, fallen leaves and tufts scattered round the player by instancing (`src/scatter.js`), tufts move in the wind; dust in the sunlight on desktop.
+- [x] Quality adapts by itself: touch starts light, desktop starts full; effects go first, then sharpness, and they come back when there is room.
+- [x] Fixed on the way: shops west of the map centre had colourless goods, all one shape (the random numbers failed on negative seeds). Packets have labels.
+- [x] Looked at by day, dusk, night, rain, haze and dust, on both qualities, plus the rooms, car and cabin.
+- [x] Toned down after comparing with the old build: plaster that looked blistered, and nights that had become darker.
+- [x] Checks on the final build: drive 9, freeze 6, game 1, map 7, motion 18, traffic 10; both content policy runs; six screen layouts; food hand-over at the stalls, tills and odd spots; the whole trip from sofa to cafe chair with no cut; three-minute basketball and cricket runs.
+- [x] Cost against the last build, software drawing: download 510 to 523 KB compressed; first control 4.7 to 5.2 s (middle of three), after the effects were moved to load behind play. Frame time old and new: ball court high 530 and 535 ms, touch 404 and 399. Waterfront, measured before the last shadow saving: high 312 and 307, touch 237 and 236.
+- [ ] Not measured on a real graphics card or phone: 60 frames a second is a target, not a result. Relief on walls and ground is desktop only. Moving things more than about 12 m away on foot (24 m when driving) cast no sun shadow. Reflections only show what is on screen. Generated textures are not GPU-compressed. Seams show in the car seat from very close.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.

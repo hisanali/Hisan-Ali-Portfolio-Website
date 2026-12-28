@@ -1,5 +1,6 @@
 // Gathers thousands of small faces into a few meshes. Everything goes through one placement matrix, so a building can face any way.
 import * as THREE from 'three';
+import { still } from './cast.js';
 import { paneUV, paneCol } from './surface.js';
 const V = THREE.Vector3, N0 = new V(), C0 = new THREE.Color(), T0 = new V(), A0 = new V(), B0 = new V();
 export { rng } from './build-rng.js';
@@ -41,7 +42,7 @@ export class Build {
   /** keep the slender parts with the rest: for things that are cloned or move */
   whole() { for (const k of Object.keys(this.b)) if (SMALL(k)) { const A = this.b[k], B = this.bin(k.slice(0, -1)), o = B.p.length / 3; for (const q of 'pnuc') for (const v of A[q]) B[q].push(v); for (const i of A.i) B.i.push(i + o); delete this.b[k]; } return this; }
   /** one mesh per material, cut into pieces `cell` metres long so what is behind you costs nothing */
-  done(parent, mats, { cast = true, cell = 0 } = {}) {
+  done(parent, mats, { cast = true, cell = 0, moves = 0 } = {}) {
     const wide = cell;
     const made = []; for (const [name, B] of Object.entries(this.b)) {
       const fine = SMALL(name), m = fine ? name.slice(0, -1) : name; if (fine) cell = Math.min(cell || 50, 50); else cell = wide;
@@ -50,7 +51,7 @@ export class Build {
         const g = new THREE.BufferGeometry(); let p = B.p, n = B.n, u = B.u, c = B.c, id = ix; if (bins.size > 1) { const map = new Map(); p = []; n = []; u = []; c = []; id = ix.map(v => { let k = map.get(v); if (k === undefined) { k = map.size; map.set(v, k); p.push(B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]); n.push(B.n[v * 3], B.n[v * 3 + 1], B.n[v * 3 + 2]); u.push(B.u[v * 2], B.u[v * 2 + 1]); c.push(B.c[v * 3], B.c[v * 3 + 1], B.c[v * 3 + 2]); } return k; }); }
         const cnt = p.length / 3, nn = new Int8Array(cnt * 3), cc = new Uint8Array(cnt * 3); for (let i = 0; i < cnt * 3; i++) { nn[i] = Math.round(n[i] * 127); cc[i] = Math.round(Math.sqrt(Math.min(1, c[i])) * 255); } // colour kept as a square root, undone in the shader
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3, true)); g.setIndex(id);
-        const o = new THREE.Mesh(g, mats[m]); o.receiveShadow = true; o.castShadow = cast && !mats[m].userData.noCast; o.matrixAutoUpdate = false; parent.add(o); made.push(o); if (fine) { o.userData.fine = 1; if (name.endsWith('+')) o.userData.reach = 62; FINE.add(o); }
+        const o = new THREE.Mesh(g, mats[m]); o.receiveShadow = true; if (!moves) still(o, fine); o.castShadow = cast && !mats[m].userData.noCast; o.matrixAutoUpdate = false; parent.add(o); made.push(o); if (fine) { o.userData.fine = 1; if (name.endsWith('+')) o.userData.reach = 62; FINE.add(o); }
       }
     } this.b = {}; return made;
   }
@@ -58,5 +59,5 @@ export class Build {
 /** join small still meshes that share a material and a neighbourhood, one join at a time; `skip` holds the ones something else keeps a hand on */
 export function* fuse(parent, mats, cell, skip) {
   const own = new Set(Object.values(mats)), sets = new Map(); for (const o of parent.children) { const g = o.geometry; if (!o.isMesh || o.isInstancedMesh || !own.has(o.material) || skip.has(o) || o.userData.fine || !g.index || o.children.length || !g.attributes.color || !(g.attributes.normal.array instanceof Int8Array)) continue; g.computeBoundingSphere(); const c = g.boundingSphere; if (c.radius > cell) continue; const k = [o.material.uuid, o.castShadow, o.receiveShadow, Math.floor(c.center.x / cell), Math.floor(c.center.z / cell)].join(); let s = sets.get(k); if (!s) sets.set(k, s = []); s.push(o); }
-  for (const s of sets.values()) { if (s.length < 2) continue; const nv = s.reduce((a, o) => a + o.geometry.attributes.position.count, 0), ni = s.reduce((a, o) => a + o.geometry.index.count, 0), g = new THREE.BufferGeometry(), ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); for (const [k, T, n, norm] of [['position', Float32Array, 3], ['normal', Int8Array, 3, 1], ['uv', Float32Array, 2], ['color', Uint8Array, 3, 1]]) { const a = new T(nv * n); let at = 0; for (const o of s) { a.set(o.geometry.attributes[k].array, at); at += o.geometry.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, n, !!norm)); } let at = 0, v = 0; for (const o of s) { const q = o.geometry.index.array; for (let i = 0; i < q.length; i++) ix[at++] = q[i] + v; v += o.geometry.attributes.position.count; } g.setIndex(new THREE.BufferAttribute(ix, 1)); const m = new THREE.Mesh(g, s[0].material); m.castShadow = s[0].castShadow; m.receiveShadow = s[0].receiveShadow; m.matrixAutoUpdate = false; parent.add(m); for (const o of s) { parent.remove(o); o.geometry.dispose(); } yield; }
+  for (const s of sets.values()) { if (s.length < 2) continue; const nv = s.reduce((a, o) => a + o.geometry.attributes.position.count, 0), ni = s.reduce((a, o) => a + o.geometry.index.count, 0), g = new THREE.BufferGeometry(), ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); for (const [k, T, n, norm] of [['position', Float32Array, 3], ['normal', Int8Array, 3, 1], ['uv', Float32Array, 2], ['color', Uint8Array, 3, 1]]) { const a = new T(nv * n); let at = 0; for (const o of s) { a.set(o.geometry.attributes[k].array, at); at += o.geometry.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, n, !!norm)); } let at = 0, v = 0; for (const o of s) { const q = o.geometry.index.array; for (let i = 0; i < q.length; i++) ix[at++] = q[i] + v; v += o.geometry.attributes.position.count; } g.setIndex(new THREE.BufferAttribute(ix, 1)); const m = new THREE.Mesh(g, s[0].material); m.castShadow = s[0].castShadow; m.receiveShadow = s[0].receiveShadow; still(m); m.matrixAutoUpdate = false; parent.add(m); for (const o of s) { parent.remove(o); o.geometry.dispose(); } yield; }
 }

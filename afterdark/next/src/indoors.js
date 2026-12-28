@@ -27,7 +27,7 @@ export function inside(m, kind, dt) {
       float edge2(float v,float f){ float d=.5-abs(fract(v)-.5), w=.007; return (1.-smoothstep(w,w+f,d))*w/(w+f*.6); } float edge(float v){ return edge2(v,fwidth(v)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n for(int i=0;i<4;i++){ vec2 q=iW.xz-iB[i].xy; if(q.x>-.02&&q.y>-.01&&q.x<iB[i].z+.02&&q.y<iB[i].w+.02){ iA=iB[i]; iK=iD[i]; } }
         if(iK.w>-.5){ float n1=tx(iW.xz*.11+iW.y*.17).r, n2=tx(iW.zx*.7+iW.y*.6).r; ${FINISH[kind]} }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+iR,.08,1.);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+iR,.08,1.);' + (kind === 'tile' ? 'lensK=.75*max(0.,iN.y)*(1.-roughnessFactor);' : kind === 'plank' ? 'lensK=.45*max(0.,iN.y)*(1.-roughnessFactor);' : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if(iK.w>-.5){ vec3 N=inverseTransformDirection(normal,viewMatrix); vec2 q=iW.xz-iA.xy, uv=.5-.5*cos(6.2832*q/iA.zw*iK.yz), e=iA.zw-q; float H=iK.x, h=iW.y/H, up=max(N.y,0.), dn=max(-N.y,0.), sd=1.-abs(N.y), p=uv.x*uv.y, sc=mix(uv.x,uv.y,N.x*N.x/(N.x*N.x+N.z*N.z+1e-4));
           float lamp=up*(.40+.42*p)+dn*(.40+.12*p)+sd*(.34+.44*sc*exp(-pow((h-.60)/.34,2.)));

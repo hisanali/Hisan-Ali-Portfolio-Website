@@ -21,7 +21,7 @@ void main() {
 }`;
 export class Mirrors {
   constructor(renderer, scene, car, tier) {
-    this.r = renderer; this.scene = scene; this.car = car; this.gap = tier ? 2 : 4; this.beat = 0; const w = tier ? 768 : 448; this.rt = new THREE.WebGLRenderTarget(w, w / 2, { type: THREE.HalfFloatType, samples: tier ? 4 : 0 }); this.cam = new THREE.PerspectiveCamera(40, 2, .5, tier ? 420 : 260);
+    this.r = renderer; this.scene = scene; this.car = car; this.gap = tier ? 2 : 4; this.beat = 0; const w = tier ? 768 : 448; this.rt = new THREE.WebGLRenderTarget(w, w / 2, { type: THREE.HalfFloatType, samples: tier ? 4 : 0 }); this.cam = new THREE.PerspectiveCamera(40, 2, .5, tier ? 420 : 260); this.cam.layers.enableAll();
     const E = new THREE.Vector3(.45, 1.545, .19), one = { eye: { value: E.clone() }, map: { value: this.rt.texture }, rear: { value: new THREE.Matrix4() }, on: { value: 0 }, paint: { value: car.mats[0].color } }; this.u = one; this.glass = []; const o = car.high;
     const mat = (mid, to, bend, side) => { const m = new THREE.Vector3(...mid), v = m.clone().sub(E).normalize(), aim = new THREE.Vector3(...to).normalize().sub(v).normalize(); return [aim, new THREE.ShaderMaterial({ uniforms: { ...one, mid: { value: m }, aim: { value: aim }, bend: { value: bend }, side: { value: side }, body: { value: new THREE.Matrix4() } }, vertexShader: 'uniform mat4 body;' + VERT, fragmentShader: FRAG })]; };
     // the door mirrors: the glass already modelled there, taken out again as a skin of its own

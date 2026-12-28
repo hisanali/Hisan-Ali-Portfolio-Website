@@ -1,5 +1,6 @@
 // Street trees: date palms and round-headed shade trees. Every one has its own height, lean and girth, worked out from where it stands, so the near tree and the picture of it far away agree.
 import * as THREE from 'three';
+import { still } from './cast.js';
 import { rng } from './build-rng.js';
 import { canvas } from './world.js';
 
@@ -25,7 +26,7 @@ function shade(k) {
 /** `parts` are the palm: its head, its trunks (straight and bent) and the material of its leaves */
 export function plant(list, mats, { g, tg, lm }) {
   const out = new THREE.Group(), cell = new Map(); for (const q of list) { const t = grown(q[0], q[1]), k = `${Math.floor(q[0] / 90)} ${Math.floor(q[1] / 90)} ${t.broad ? 's' + t.form : t.bend}`; (cell.get(k) || cell.set(k, []).get(k)).push([q, t]); }
-  const M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), up = new V(0, 1, 0), one = n => new THREE.InstancedMesh(...n), set = o => { o.receiveShadow = o.castShadow = true; o.computeBoundingSphere(); out.add(o); };
+  const M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), up = new V(0, 1, 0), one = n => new THREE.InstancedMesh(...n), set = o => { o.receiveShadow = o.castShadow = true; still(o); o.computeBoundingSphere(); out.add(o); };
   for (const L of cell.values()) { const f = L[0][1]; if (f.broad) { const [a, b] = shade(f.form), A = one([a, mats.plain, L.length]), B = one([b, leafOf(mats.spray), L.length]); L.forEach(([[x, z, y = 0], t], i) => { Qt.setFromAxisAngle(up, t.turn); M.compose(new V(x, y, z), Qt, new V(t.h * t.wide, t.h * t.tall, t.h * t.wide)); A.setMatrixAt(i, M); B.setMatrixAt(i, M); }); set(A); set(B); continue; }
     const A = one([g, leafOf(lm), L.length]), T = one([tg[f.bend], mats.plain, L.length]); L.forEach(([[x, z, y = 0], t], i) => { const tip = new THREE.Quaternion().setFromAxisAngle(new V(Math.cos(t.a), 0, Math.sin(t.a)), t.lean), k = t.young ? 1.15 : .8 + .045 * t.h; Qt.setFromAxisAngle(up, t.turn).premultiply(tip); T.setMatrixAt(i, M.compose(new V(x, y, z), Qt, new V(k, t.h, k))); const top = new V(t.bend * BEND * k, t.h, 0).applyQuaternion(Qt); A.setMatrixAt(i, M.compose(new V(x + top.x, y + top.y - .05, z + top.z), Qt.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, t.turn * 3)), new V(t.wide, t.wide * t.tall, t.wide))); }); set(T); set(A); }
   out.userData.mat = lm; return out;

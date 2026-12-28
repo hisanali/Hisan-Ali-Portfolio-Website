@@ -14,13 +14,15 @@ const C = THREE.ShaderChunk;
 C.bumpmap_pars_fragment = C.bumpmap_pars_fragment.replace('return normalize( abs( fDet ) * surf_norm - vGrad );', 'vec3 nB = abs( fDet ) * surf_norm - vGrad; float lB = dot( nB, nB ); return lB > 0. ? nB * inversesqrt( lB ) : surf_norm;');
 C.lights_pars_begin += `
 #ifdef STANDARD
-uniform sampler2D lgMap; uniform vec4 lgBox; uniform float lgOn;
+float lensK = 0.; uniform sampler2D lgMap; uniform vec4 lgBox; uniform float lgOn;
 #endif`;
 C.lights_fragment_begin = C.lights_fragment_begin.replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', `vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );
 	#ifdef STANDARD
 	if( lgOn > .01 ){ vec3 lgP = cameraPosition - ( vec4( vViewPosition, 0. ) * viewMatrix ).xyz, lgN = ( vec4( normal, 0. ) * viewMatrix ).xyz; vec4 lg = texture2D( lgMap, ( lgP.xz - lgBox.xy ) * lgBox.zw ); float up = lgP.y - lg.a * 102. + 2.; vec3 dir = normalize( vec3( ( lg.g - .5 ) * 2.6, max( .25, .9 - up * .12 ), ( lg.b - .5 ) * 2.6 ) );
 		irradiance += vec3( 1., .60, .29 ) * ( lg.r * lg.r * lgOn * 11. * ( .16 + .84 * max( 0., dot( lgN, dir ) ) ) * smoothstep( 8.2, 4.2, up ) * smoothstep( -4., -.6, up ) ); }
 	#endif`);
+// smooth level ground says how mirror-like it is in the picture's fourth channel; the lens reads it
+C.opaque_fragment += `\n#if defined( STANDARD ) && defined( OPAQUE )\nif( lensK > 0. ) gl_FragColor.a = 1. - lensK * ( .05 + .95 * pow( 1. - clamp( dot( normal, normalize( vViewPosition ) ), 0., 1. ), 4. ) );\n#endif`;
 // rough plaster, paving and leaves do not turn to mirrors when the sun is low
 C.lights_physical_fragment = C.lights_physical_fragment.replace(/material\.specularF90 = 1\.0;/g, 'material.specularF90 = mix( 1., .12, roughnessFactor * roughnessFactor );');
 const bind = s => { s.uniforms.lgMap = tex; s.uniforms.lgBox = box; s.uniforms.lgOn = LAMP; Object.assign(s.uniforms, AIR); };
