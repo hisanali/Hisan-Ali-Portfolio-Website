@@ -4,6 +4,8 @@ import { SHADES } from './map.js';
 import { STAIR, TERRACE, RAMP, CURB, FRONT, BEACH, BEACHED, BAYS, CROSS, BENCHES, LAMPS, PALMS, KIOSK, height } from './ground.js';
 import { canopy } from './yard.js';
 import { fortHill, lookouts, burner, promenade, majmar, OMAN_LIGHT } from './oman.js';
+import { raise, shut } from './oldrooms.js';
+import { rooms } from './indoors.js';
 import { LOTS, ROOMS, FUEL, TERRACE_SEATS, STUFF } from './lots.js';
 import { clutter, shoreline } from './clutter.js';
 import { Build, far, place } from './build.js';
@@ -58,7 +60,7 @@ export const ridged = (x, z, n = 5) => { const wx = x + vn(x * .7 + 9, z * .7) *
 export function hills(W, cx, cz, w, d, h, nx, nz, sd, col, edge = .22) {
   const g = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-Math.PI / 2), P = g.attributes.position, U = g.attributes.uv, C = new Uint8Array(P.count * 3), e = (v, k) => { const q = Math.min(1, Math.max(0, (1 - Math.abs(v)) / k)); return q * q * (3 - 2 * q); }; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = e(x / w * 2, edge) * e(z / d * 2, edge * 1.6), y = (ridged(x / 150 + sd, z / 150 - sd, 6) * .85 + .22) * k * h; P.setY(i, y - 2.5); U.setXY(i, x + z * .35, y * 1.7 + z * .5); } g.computeVertexNormals(); const N = g.attributes.normal, base = new THREE.Color(col); for (let i = 0; i < P.count; i++) { const s = N.getY(i), y = P.getY(i) / h, q = .72 + .34 * s + .12 * y; [base.r, base.g, base.b].forEach((v, c) => { C[i * 3 + c] = 255 * Math.sqrt(Math.min(1, v * q)); }); } g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); const m = new THREE.Mesh(g, W.m.rock); m.position.set(cx, 0, cz); m.receiveShadow = false; m.updateMatrix(); m.matrixAutoUpdate = false; W.town.add(m); return m;
 }
-const LIVE = []; // doors that open as someone comes near
+const LIVE = []; // doors that open as someone comes near, and never shut on the camera
 const FIN = { home: [0xf6f0e4, 0xe0b684, 'wood'], cafe: [0xf2e6d0, 0xe6d3b2, 'tile'], mart: [0xf4f2ec, 0xe4e0d8, 'tile'], fuelshop: [0xf0efe8, 0xdedbd2, 'tile'] };
 /** a room you can walk into: shell, windows, doors, lights and furniture, in its own group so it is only drawn nearby */
 function interior(W, r, front = 18) {
@@ -72,7 +74,7 @@ function interior(W, r, front = 18) {
   g.userData.at = [(x0 + x1) / 2, (z0 + z1) / 2]; (W.rooms ||= []).push(g); W.scene.add(g); return g;
 }
 const art = (b, x, y, z, s) => { const q = (p, y0, y1, z0, z1, c) => b.quad('plain', ...(s > 0 ? [[x + p, y0, z1], [x + p, y0, z0], [x + p, y1, z0], [x + p, y1, z1]] : [[x - p, y0, z0], [x - p, y0, z1], [x - p, y1, z1], [x - p, y1, z0]]), c); q(.01, y, y + .8, z, z + 1.2, 0x2b2118); q(.015, y + .05, y + .75, z + .05, z + 1.15, 0xe9b98a); q(.018, y + .05, y + .34, z + .05, z + 1.15, 0x2f6a78); q(.02, y + .30, y + .46, z + .15, z + .75, 0x8a6a5a); q(.022, y + .5, y + .62, z + .8, z + .93, 0xfff0d0); };
-export function animate(W, dt, people) { for (const g of W.rooms || []) { const q = W.tier || Math.hypot(people[0].x - g.userData.at[0], people[0].z - g.userData.at[1]) < 13; if (g.userData.cast !== q) { g.userData.cast = q; g.traverse(o => { if (o.isMesh && (o.userData.cs ??= o.castShadow)) o.castShadow = !!q; }); } } WIND.value += dt; sway(dt, people[0]); for (const d of LIVE) { let n = 9; for (const p of people) n = Math.min(n, Math.hypot(p.x - d.x, p.z - d.z)); const goal = n < 2.1 ? 1 : 0; if (d.k !== goal || !d.done) { d.k += Math.sign(goal - d.k) * Math.min(Math.abs(goal - d.k), dt * 1.9); d.set(d.k * d.k * (3 - 2 * d.k)); d.done = d.k === goal; } } const p = people[0]; for (const g of W.rooms || []) { const a = g.userData.at; g.visible = Math.hypot(p.x - a[0], p.z - a[1]) < 75; } }
+export function animate(W, dt, people) { rooms(people[0]); if (W.inner && people[0].x < -270) { const d = raise(W, people[0]); if (d) LIVE.push(d); shut(W); } for (const g of W.rooms || []) { const q = W.tier || Math.hypot(people[0].x - g.userData.at[0], people[0].z - g.userData.at[1]) < 13; if (g.userData.cast !== q) { g.userData.cast = q; g.traverse(o => { if (o.isMesh && (o.userData.cs ??= o.castShadow)) o.castShadow = !!q; }); } } WIND.value += dt; sway(dt, people[0]); for (const d of LIVE) { let n = W.eye ? Math.hypot(W.eye.x - d.x, W.eye.z - d.z) + .7 : 9; for (const p of d.own ? [people[0]] : people) n = Math.min(n, Math.hypot(p.x - d.x, p.z - d.z)); const goal = n < 2.1 ? 1 : 0; if (d.k !== goal || !d.done) { d.k += Math.sign(goal - d.k) * Math.min(Math.abs(goal - d.k), dt * 1.9); d.set(d.k * d.k * (3 - 2 * d.k)); d.done = d.k === goal; } } const p = people[0]; for (const g of W.rooms || []) { const a = g.userData.at; g.visible = Math.hypot(p.x - a[0], p.z - a[1]) < 75; } }
 /** everything that can wait until the player already has the controls, nearest first */
 export function* dressing(W, tier) {
   LOTS.forEach((l, i) => { const bare = n => !n || ['fuel', 'mosque', 'gate'].includes(n.kind); if (['merchant', 'house', 'flats'].includes(l.kind)) l.open = [bare(LOTS[i - 1]), bare(LOTS[i + 1])]; });

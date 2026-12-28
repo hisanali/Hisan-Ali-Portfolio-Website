@@ -25,7 +25,7 @@ export class Deeds {
   /** they get to work when you order, hand over what you bought when you are done, and go back to waiting */
   serve(s) {
     const S = SHOPS[s.stall], a = this.keeper(s), F = this.people?.(), act = a?.act, back = () => { if (F && a && a.act !== act) { a.act = act; F.pose(a); } }; if (a) this.audio.voice(.5, a.m); this.last = null;
-    this.counter(S ? S.title : s.shop === 'cafe' ? 'Qahwa Bahr' : 'Al Mina Market', S ? Object.entries(S.sells) : MENU[s.shop].map(id => [id, GOODS[id].p]), () => { if (F && a && a.act !== 'serve') { a.act = 'serve'; F.pose(a); } }, () => {
+    this.counter(S ? S.title : s.title ? s.title : s.shop === 'cafe' ? 'Qahwa Bahr' : 'Al Mina Market', S || s.sells ? Object.entries((S || s).sells) : MENU[s.shop].map(id => [id, GOODS[id].p]), () => { if (F && a && a.act !== 'serve') { a.act = 'serve'; F.pose(a); } }, () => {
       const id = this.last, u = this.use; this.last = null; if (!id) { back(); this.done(); return; } if (!a || !F.list.includes(a)) { u.hold(GOODS[id].k, id); this.done(); return; }
       new Handover({ use: u, a, crowd: F.crowd, scene: u.scene, kind: GOODS[id].k, id, high: s.high, given: () => this.audio.voice(.35, a.m), done: () => { back(); this.done(); } });
     });

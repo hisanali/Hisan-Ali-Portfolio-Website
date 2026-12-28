@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { spotAt } from './venues.js';
 import { MAJMAR } from './omanplan.js';
+import { OLD } from './oldplan.js';
 const FROM = [['market', -11.0, 6.52, 1.15, 1, 34], ['market', -16.0, -2.6, 2.9, .5, 12], ['karak', -1.5, 5.6, 1.45, .42, 14], ['karak', 1.9, 5.7, 1.45, .35, 10]];
 const FAR = 80, AT = [[-245, 70], [-190, 326], ...MAJMAR];
+for (const [i, x, z, y, s, n] of [[0, .68, 3.0, .9, .16, 16], [0, .68, 4.5, .9, .1, 9], [1, 7.2, 3.02, 1.02, .02, 7]]) FROM.push([null, OLD[i].x0 + x, OLD[i].z0 + z, y, s, n]); for (const R of OLD) AT.push([R.x0, R.z0]);
 for (const [x, z] of MAJMAR) FROM.push([null, x, z, .46, .22, 14]);
 export class Smoke {
   constructor(scene, time) {

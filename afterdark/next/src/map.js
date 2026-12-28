@@ -1,6 +1,7 @@
 // The whole city as numbers: junctions, roads, plots, the mountain. Feet, tyres, traffic, directions and the scenery all read this. No renderer in here.
 import { patch, road as tar, box, post, LAND, BEACHES } from './ground.js';
 import { rng, lets } from './build-rng.js';
+import { shell } from './oldplan.js';
 import { outside, shopsIn, tradeAt, tradeNo } from './trades.js';
 
 export const PV = 6, DISTRICTS = [
@@ -58,7 +59,7 @@ for (const r of ROADS) { if (!r.span) continue; const { span: [a, b], c, ew, w }
 // ---- plots. Each has its front line at (x, z), running w metres, facing the way `f` says: n, s, e or w.
 export const PLOTS = [], YAW = { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 };
 const Q = rng(77), seed = () => Math.floor(Q() * 1e6);
-function plot(kind, f, x0, x1, z0, z1, o = {}) { const ns = f === 'n' || f === 's', p = { kind, f, x0, x1, z0, z1, w: ns ? x1 - x0 : z1 - z0, d: ns ? z1 - z0 : x1 - x0, ry: YAW[f], ox: f === 'n' || f === 'w' ? x0 : x1, oz: f === 'n' || f === 'e' ? z0 : z1, seed: seed(), floors: 3, ...o }; p.ox = { n: x0, s: x1, e: x1, w: x0 }[f]; p.oz = { n: z0, s: z1, e: z0, w: z1 }[f]; PLOTS.push(p); if (p.solid !== 0) box(x0, x1, z0, z1, p.h || (p.floors || 2) * 3.4); return p; }
+function plot(kind, f, x0, x1, z0, z1, o = {}) { const ns = f === 'n' || f === 's', p = { kind, f, x0, x1, z0, z1, w: ns ? x1 - x0 : z1 - z0, d: ns ? z1 - z0 : x1 - x0, ry: YAW[f], ox: f === 'n' || f === 'w' ? x0 : x1, oz: f === 'n' || f === 'e' ? z0 : z1, seed: seed(), floors: 3, ...o }; p.ox = { n: x0, s: x1, e: x1, w: x0 }[f]; p.oz = { n: z0, s: z1, e: z0, w: z1 }[f]; PLOTS.push(p); if (p.solid !== 0 && !shell(p)) box(x0, x1, z0, z1, p.h || (p.floors || 2) * 3.4); return p; }
 /** lots side by side along one line */
 function row(f, a, b, front, depth, w0, w1, make, gap = .05) { const ns = f === 'n' || f === 's'; let x = a; while (b - x > w0 * .7) { let w = Q.r(w0, w1); if (b - x - w < w0) w = b - x; if (w > w1 * 1.25) w /= 2; const o = make(w, x); if (o) { const [z0, z1] = f === 'n' || f === 'w' ? [front, front + depth] : [front - depth, front]; if (ns) plot(o.kind, f, x, x + w - gap, z0, z1, o); else plot(o.kind, f, z0, z1, x, x + w - gap, o); } x += w; } }
 const ring = (x0, x1, z0, z1, d, w0, w1, make, gap) => { row('n', x0, x1, z0, d, w0, w1, make, gap); row('s', x0, x1, z1, d, w0, w1, make, gap); row('w', z0 + d, z1 - d, x0, d, w0, w1, make, gap); row('e', z0 + d, z1 - d, x1, d, w0, w1, make, gap); };

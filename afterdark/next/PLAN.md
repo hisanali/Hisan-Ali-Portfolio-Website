@@ -47,7 +47,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
 | Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; the steering wheel turns with the front wheels. Their door mirrors show sky, houses and road, drawn rather than the real street behind |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
-| Old Town | yes | part | lanes, market roof, fort stone and lanterns done in round 18; shells, no interiors; heaviest area to draw |
+| Old Town | yes | part | lanes, market roof, fort stone and lanterns done in round 18; three rooms to enter since round 19, the other houses are shells; heaviest area to draw |
 | The Villas | yes | part | gardens now planted; seen by day and dusk only |
 | Shati Beach | yes | part | seen by day only since the change |
 | Industrial Port | yes | part | shed sides now have ribs, doors, louvres, gutters and replaced sheets. Still wrong: red hull shows a little above the water |
@@ -307,6 +307,20 @@ Old Town only. No new land, roads, plots or junctions; its footprint and lanes a
 - [x] Checks on the final build: drive 9, freeze 6, game 1, map 7, motion 18, traffic 10; both content policy runs; six screen layouts; food hand-over; the whole trip from sofa to cafe chair with no cut; three minutes each of basketball and cricket.
 - [x] Cost against the last build, software drawing. Download 523 to 528 KB compressed. First control 6.6 and 6.4 s (middle of three, no real change). Frame time beside the fort: high 348 to 426 ms, touch 304 to 363 (about a fifth more); under the market roof about 12 to 17% more. Most of it is the stone floor and wall surface.
 - [ ] Not measured on a real graphics card or phone. Houses here are still shells with no rooms to enter.
+
+## Rooms in the old quarter, nineteenth round (28 December 2026)
+
+Three houses that already stood in Old Town now have a room behind the door. No new land, roads, plots or junctions; the freeze test is unchanged and passes.
+
+- [x] Halwa kitchen on the market lane: fire under copper pans, a cook stirring, soot on the wall, a counter that sells halwa, coffee, dates and bukhoor, a bench to sit on.
+- [x] Family sitting room near the fort: mattresses and bolsters on low benches, rugs laid askew, coffee tray, dowry chest, wall niches, water jar. Three places to sit, a robed man already there.
+- [x] Old silversmith: glass counter, khanjars, coffee pots, chests, a craftsman at his bench. Sells a ring, a bangle and a small coffee pot as gifts.
+- [x] Thick walls with real openings: you see in from the lane and out from the room. Double doors swing in for the player, not for every passer-by, and never shut on the camera. From far off the houses show shut doors.
+- [x] Also mended: people no longer fill the screen when the camera passes through them; gulls stay out of rooms; less yellow haze round indoor lamps at night, in every room.
+- [x] New check, `tests/rooms.cjs`: from the lane through each door to a seat or counter and out again, on inputs alone.
+- [x] Checks: drive 9, freeze 6, game 1, map 7, motion 18, traffic 10; both content policy runs; six screen layouts; hand-over at both new counters; hoops and cricket. The sofa-to-cafe trip failed once because guests held every chair it tried; it now tries more of the cafe's chairs and passed three times out of three.
+- [x] Cost against the last build, software drawing. Download 528 to 542 KB compressed. First control 5.4 to 5.7 s (middle of three). Frame time in the lanes: no change (617 and 610 ms high, 625 and 614 touch). Each room is built the first time somebody comes within 72 m: 70 to 110 ms, once, spaced apart.
+- [ ] Not measured on a real graphics card or phone. The cook's paddle does not move with his hands. The other houses are still shells.
 
 ## Actual drives (24 December 2026)
 

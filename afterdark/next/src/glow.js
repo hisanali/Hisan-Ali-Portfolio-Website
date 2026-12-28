@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { height, LIMIT } from './ground.js';
 import { ROOMS } from './lots.js';
+import { OLD } from './oldplan.js';
 import { AIR } from './grade.js';
 
 const Q = 2, X0 = LIMIT.x0 - 12, Z0 = LIMIT.z0 - 12, W = Math.ceil((LIMIT.x1 + 12 - X0) / Q), H = Math.ceil((LIMIT.z1 + 12 - Z0) / Q), D = new Uint8Array(W * H * 4), map = new THREE.DataTexture(D, W, H);
@@ -31,7 +32,7 @@ Object.defineProperty(THREE.MeshStandardMaterial.prototype, 'onBeforeCompile', {
 const all = [];
 /** [x, y, z, reach, strength] for each lamp; more can be added as the city arrives */
 export function shine(list) {
-  all.push(...list); const L = new Float32Array(W * H), A = new Float32Array(W * H), B = new Float32Array(W * H), inside = (x, z) => ROOMS.some(r => x > r.x0 - .4 && x < r.x1 + .4 && z > r.z0 + .3 && z < r.z1 + .4);
+  all.push(...list); const L = new Float32Array(W * H), A = new Float32Array(W * H), B = new Float32Array(W * H), inside = (x, z) => [...ROOMS, ...OLD].some(r => x > r.x0 - .4 && x < r.x1 + .4 && z > r.z0 + .3 && z < r.z1 + .4);
   for (const [x, , z, r, k = 1] of all) { const i0 = Math.max(0, Math.floor((x - r - X0) / Q)), i1 = Math.min(W - 1, Math.ceil((x + r - X0) / Q)), j0 = Math.max(0, Math.floor((z - r - Z0) / Q)), j1 = Math.min(H - 1, Math.ceil((z + r - Z0) / Q)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = X0 + (i + .5) * Q, Z = Z0 + (j + .5) * Q, d = Math.hypot(X - x, Z - z); if (d >= r || inside(X, Z)) continue; const f = (1 - (d / r) ** 2) ** 2 * k / (1 + (d / 6) ** 2), n = j * W + i, m = Math.max(d, 1.5); L[n] += f; A[n] += (x - X) / m * f; B[n] += (z - Z) / m * f; } }
   for (let n = 0; n < L.length; n++) if (L[n]) { const X = X0 + (n % W + .5) * Q, Z = Z0 + ((n / W | 0) + .5) * Q; D[n * 4] = Math.min(255, Math.sqrt(Math.min(1, L[n])) * 255); D[n * 4 + 1] = 128 + A[n] / L[n] * 127; D[n * 4 + 2] = 128 + B[n] / L[n] * 127; D[n * 4 + 3] = Math.max(0, Math.min(255, (height(X, Z) + 2) / 102 * 255)); }
   map.needsUpdate = true; glare();

@@ -19,7 +19,7 @@ const cone = (b, x, y, z, s, h, c) => b.geo('plain', new THREE.ConeGeometry(s, h
 
 // ---- goods, laid along a shelf from x0 to x1 at height y, facing -z, up to `h` tall. `d` is how deep the shelf is
 const WARM = [0x8a4a1c, 0xb9781e, 0x5b7a3a, 0xc8a24a, 0x6a3a5a, 0xd8d2c2, 0x9b3a24], PACK = [0xc23b32, 0x2f6fb0, 0xf0ede4, 0x3f8f5a, 0xe2a63a, 0x1f4f58, 0xd8d2c6], CLOTH = [0x7a2430, 0x1f4a5c, 0xc79a4a, 0x35513a, 0xd9d0bf, 0x3a2f4d, 0x9c4a3a, 0x6b7f86, 0xe5d9c4], METAL = [0xc9a24a, 0xd3d6d8, 0xb87a4a];
-const G = {
+export const G = {
   books: (b, r, x0, x1, y) => { for (let x = x0; x < x1 - .1; x += .62) books(b, x, Math.min(x1, x + .6), y, r); },
   jars(b, r, x0, x1, y, h, d) { const R = r.r(.045, .062), k = Math.min(h * .62, r.r(.13, .2)); for (let x = x0 + R; x < x1 - R; x += R * 2.25) { if (r() < .1) continue; const c = r.pick(WARM), z = -d * .55 + r.r(-.02, .02); const f = k * r.r(.6, .92); b.cyl('glass', x, y, z, R, R, f, 12, c); b.cyl('glass', x, y + f, z, R, R, k - f, 12, 0xb9b4a4); b.cyl('metal', x, y + k, z, R * .9, R * .9, .022, 10, 0xc9a24a); } },
   boxes(b, r, x0, x1, y, h, d) { for (let x = x0; x < x1 - .05;) { const w = r.r(.06, .15), t = Math.min(h - .05, r.r(.08, .22)), c = r.pick(PACK), k = 1 + (r() * 3 | 0), n = Math.max(1, Math.min(3, (h - .04) / t | 0)); for (let j = 0; j < k && x + w < x1; j++, x += w + .004) for (let i = 0; i < (r() < .5 ? n : 1); i++) { b.box('plain', x, x + w, y + i * t, y + (i + 1) * t - .002, -d + .02, -.08, c, 'bs'); b.box('plain', x + .008, x + w - .008, y + t * (i + .3), y + t * (i + .62), -d + .0185, -d + .02, c === 0xf0ede4 ? 0x2f6fb0 : 0xf4f1e8, 'sbtew'); } x += r() < .16 ? .1 : .012; } },

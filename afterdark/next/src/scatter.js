@@ -3,7 +3,9 @@
 // They gather against walls and kerbs, thin out on swept paving, and grow out of nothing at the edge of sight.
 import * as THREE from 'three';
 import { height, surface, solid } from './ground.js';
-import { ROOMS } from './lots.js';
+import { ROOMS as LOTROOMS } from './lots.js';
+import { OLD } from './oldplan.js';
+const ROOMS = [...LOTROOMS, ...OLD];
 import { GROUND, ROADS } from './map.js';
 const V = THREE.Vector3, h1 = (x, z, k) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); h = Math.imul(h ^ h >>> 16, 2246822519); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 const soft = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), a = (p, q) => h1(i + p, j + q, 9); return (a(0, 0) * (1 - s) + a(1, 0) * s) * (1 - t) + (a(0, 1) * (1 - s) + a(1, 1) * s) * t; };
