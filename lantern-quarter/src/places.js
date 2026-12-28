@@ -185,10 +185,10 @@ export function buildPlaces(c) {
   zone('hall', () => {
     pave(13, 37, 31, 55, 0, 0xf4ead8);
     // walls: brick piers and blind arches
-    const wallH = 4.7, side = (x, z, yaw, w, holes = []) => { K.frame(x, 0, z, yaw); band('brick', w, 0, wallH, 0, 0xc8b4a4, holes.map(([a, b]) => ({ x: a, w: b - a, y: 0, h: 2.95 })), q() * 3, 0.5); K.box('stone', 0, wallH - 0.1, 0, w, 0.2, 0.2, 0xb8ac98);
+    const wallH = 4.7, side = (x, z, yaw, w, holes = []) => { K.frame(x, 0, z, yaw); band('brick', w, 0, wallH, 0, 0xc8b4a4, holes.map(([a, b, H]) => ({ x: a, w: b - a, y: 0, h: H ?? 2.95 })), q() * 3, 0.5); K.box('stone', 0, wallH - 0.1, 0, w, 0.2, 0.2, 0xb8ac98);
       const n = Math.round(w / 4.5); for (let i = 0; i <= n; i++) { const X = Math.min(w - 0.24, Math.max(-0.24, i * w / n - 0.24)); if (holes.some(([a, b]) => X + 0.5 > a && X < b)) continue; K.box('brick', X, 0, 0, 0.48, wallH, 0.14, 0xb8a494, { ao: 0.5 }); K.box('stone', X - 0.04, 0, 0, 0.56, 0.4, 0.2, 0xa89c88, { ao: 0.5 }); }
       for (let i = 0; i < n; i++) { const cx = (i + 0.5) * w / n; if (holes.some(([a, b]) => cx > a - 1.6 && cx < b + 1.6)) continue; for (let j = 0; j < 13; j++) { const a = PI * (j + 0.5) / 13; K.push(cx + Math.cos(a) * 1.5, 2.6 + Math.sin(a) * 1.5, 0.0, 0, 0, a - PI / 2); K.box('stone', -0.19, -0.12, 0, 0.38, 0.24, 0.06, tint2()); K.pop(); } K.box('stone', cx - 1.62, 2.5, 0, 3.24, 0.1, 0.06, 0xb0a490); } };
-    side(13, 55, E, 18); side(31, 37, W, 18); side(13, 37, 0, 18, [[0.02, 2], [6.5, 9]]); side(31, 55, PI, 18);
+    side(13, 55, E, 18); side(31, 37, W, 18, [[5, 5.95, 2.2]]); /* the plain door of the iron stair */ side(13, 37, 0, 18, [[0.02, 2], [6.5, 9]]); side(31, 55, PI, 18);
     K.frame(13, 0, 37); nameBoard(4, 6.75, 3.1, 0.16, 2); nameBoard(2, 0.2, 3.1, 0.16, 1.7);
     // iron: columns, brackets, arched ribs, purlins, glass
     const c0 = 5.5, c1 = 12.5, eave = 4.75, spring = 6.4, ridge = 9.9, bays = [0, 4.5, 9, 13.5, 18], arc = t => [9 - Math.cos(t * PI) * 3.5, spring + 0.5 + Math.sin(t * PI) * (ridge - spring - 0.5)]; K.frame(13, 0, 37);

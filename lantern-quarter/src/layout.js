@@ -61,6 +61,19 @@ export const WALK = [
   { id: 'cwalk',  x0: -131,  z0: -140.5, x1: -118,  z1: -139,   own: true },
   { id: 'csill',  x0: -131.5, z0: -140,  x1: -131,  z1: -139,   own: true },
   { id: 'croom',  x0: -136,  z0: -142,   x1: -131.5, z1: -137,  own: true },
+  // a plain door in the back wall of the weighhouse: a lobby, a long iron stair, and the old station under the quarter
+  { id: 'mdoor',  x0: 31,    z0: 42,     x1: 31.5,  z1: 43,     own: true },
+  { id: 'mlobby', x0: 31.5,  z0: 41.5,   x1: 34,    z1: 44,     own: true },
+  { id: 'mstair', x0: 32,    z0: 44,     x1: 33.5,  z1: 53,     own: true },
+  { id: 'mland',  x0: 32,    z0: 53,     x1: 34,    z1: 54.5,   own: true },
+  { id: 'march',  x0: 34,    z0: 53,     x1: 34.5,  z1: 54.5,   own: true },
+  { id: 'mgal',   x0: 34.5,  z0: 51,     x1: 37,    z1: 64,     own: true },
+  { id: 'mflight', x0: 37,   z0: 51,     x1: 43.5,  z1: 52.5,   own: true },
+  { id: 'mside',  x0: 37,    z0: 52.5,   x1: 43.5,  z1: 54.5,   own: true },
+  { id: 'mnorth', x0: 43.5,  z0: 50.5,   x1: 68.5,  z1: 54.5,   own: true },
+  { id: 'msouth', x0: 37,    z0: 60.5,   x1: 68.5,  z1: 64.5,   own: true },
+  { id: 'mplank1', x0: 46.5, z0: 54.5,   x1: 48,    z1: 60.5,   own: true },
+  { id: 'mplank2', x0: 60,   z0: 54.5,   x1: 61.5,  z1: 60.5,   own: true },
 ];
 /** The houses of the Drowned Quarter, as solid blocks: [x0, z0, x1, z1]. Between them and the walks there is only water. */
 export const DROWNED = [[-79, -130, -72, -84], [-72, -89, -64, -84], [-66, -137, -59, -103], [-99, -132, -75, -125], [-99, -142.5, -75, -135.5], [-75, -148, -70, -137], [-68, -148, -59, -137],
@@ -74,6 +87,16 @@ export const UNDER = { y: -3.9, x0: -67.7, go: 0.285, n: 20, z0: -139.5, z1: -13
 export const below = (x, z) => x > -68 && x < -53 && z < -136.98 && z > -174;
 /** The plan of what is dug out: the stair, the street with its arched stalls (every side of every bay but the first on the left), the well room. */
 export const vault = (x, z) => z > -139.5 && z < -138 ? x > -68 && x < -57.5 : x > -62 && x < -57.5 && z < -137 && z > -161.6 || x > -64 && x < -55.5 && (z < -161.4 && z > -170 || UNDER.bays.some((b, i) => Math.abs(z - b) < 1.5 && (i > 0 || x > -60)));
+/** The Downmarket, in the old station: `y` the platforms, `gal` the iron gallery the first flight comes out on, `water` the black canal between the platforms,
+ *  x0..x1 and z0..z1 the hall, `sill` where the vault springs, `rise` how far it goes up from there. Flight a goes down southwards from z `az`, flight b eastwards from x `bx`. */
+export const DOWN = { y: -11, gal: -6.6, water: -11.55, x0: 34.5, x1: 68.5, z0: 50.5, z1: 64.5, axis: 57.5, c0: 54.5, c1: 60.5, sill: -6, rise: 4.9, bay: 4.25, az: 44.1, an: 35, ago: 0.25, bx: 37, bn: 23, bgo: 0.27, planks: [47.25, 60.75] };
+/** Anywhere below or behind that door. */
+export const downIn = (x, z) => x > 31.02 && x < 68.6 && z > 41.4 && z < 64.6;
+/** What is open to the lamps down there: lobby, shaft, landing, arch, the hall and the arched stalls along it. */
+export const downOpen = (x, z) => z < 44.05 ? x > 31.05 && x < 34 && z > 41.5 : z < 53 && x < 34.4 ? x > 31.95 && x < 33.55 : x < 34.5 ? x > 31.95 && z > 53 && z < 54.5 || x > 31.5 && z > 55 && z < 60 : x < 68.5 ? z > 50.5 && z < 64.5 || z > 49 && z < 66 && stallAt(x) : x < 72 && z > 55 && z < 60;
+/** The arched stalls stand in the middle of each bay, `half` a width either side. */
+export const STALL = { half: 1.45, deep: 1.5 };
+const stallAt = x => { const u = ((x - DOWN.x0) % DOWN.bay) - DOWN.bay / 2; return Math.abs(u) < STALL.half; };
 const ROCK = [[-66, -173, -53, -148], [-59, -148, -53, -137]]; // what the camera must not swim through: the river stands over it
 const dug = (x, z) => x > -68 && x < -59 && z > -148 && z < -137; // seen from the street this is the inside of a house
 export const LOW = -0.38; // the planks of Low Water Street
@@ -137,6 +160,7 @@ export const shopRect = (s, x0, z0, x1, z1) => { const a = fromShop(s, x0, z0), 
 for (const s of SHOPS) s.box = shopRect(s, s.x0, -s.D, s.x1, 0);
 /** The shop whose floor (doorway included) this point is on, if any. */
 export function indoors(X, Z) {
+  if (X > 31 && Z > 40) return X < 34 && Z > 41.5 && Z < 44.05 ? GATE : null;
   if (X < -90.85 && X > LOFT.back && Z > 2.9 && Z < 8.4) return LODGE;
   for (let i = 0; i < SHOPS.length; i++) { const s = SHOPS[i], b = s.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (z >= 0 || z < -s.D) continue; if (z < -FRONT ? x > s.x0 && x < s.x1 : x > s.door && x < s.door + s.dw) return s; }
   return null;
@@ -146,6 +170,8 @@ export function indoors(X, Z) {
 export const LOFT = { x: -88, z: 8.4, w: 9.8, d: 7.4, hw: 5.6, y: 2.90, n: 17, go: 0.265, foot: -89.9, z0: 1.30, z1: 2.66, back: -95.4 };
 /** The room's door, in the same terms as a shop's; its front is the back of the house, looking west. */
 export const LODGE = { key: 'lodge', id: 'lodge', name: 'Your Room', short: 'your room', ox: LOFT.back, oz: -1.4, nx: -1, nz: 0, y: LOFT.y, w: LOFT.w, x0: 4.34, x1: 9.66, D: 4.5, door: 7.93, dw: 0.95 };
+/** The door of the iron stair, in the same terms: it faces west, into the weighhouse. */
+export const GATE = { key: 'gate', id: 'gate', name: 'The Iron Stair', short: 'the old station', ox: 31, oz: 41.5, nx: -1, nz: 0, y: 0, w: 2.5, x0: 0, x1: 2.5, D: 3, door: 0.5, dw: 0.95 };
 /** How far one is out on the gallery under the moon, 0 to 1: it grows on the way up the stair. */
 export const moonlit = (x, z) => x < LOFT.foot && x > -98 && z > -1.4 && z < 8.4 ? x < -94.2 ? 1 : z > 2.7 ? 1 : z > 1.24 ? Math.min(1, (LOFT.foot - x) / 3.6) : 0 : 0;
 /** Fields behind the houses of the Far Bank: nobody walks there, but the eye goes out over them. */
@@ -156,12 +182,13 @@ export const TERRACE_Y = 3;
 export const STEPS = 18;
 
 /** Three districts that cannot see into each other except through their gateways. */
-export function zoneOf(x, z) { return x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
+export function zoneOf(x, z) { return downIn(x, z) ? 'down' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
   if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
   if (x < -95.4 && z >= -1.1 && z < 8.4) return 'The Moonlit Gallery'; if (x < -88.05 && z > -1.1 && z < 2.9) return 'The Lodging Stair'; if (x < -88.05 && z > -7 && z < -1) return 'The Dry Anchor'; if (x < -77.9 && z < -15.2) return 'Hallow & Sons’ Shed'; if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
+  if (downIn(x, z)) return x < 34.5 ? 'The Iron Stair' : 'The Downmarket';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
   if (z > 31 && x > 6) return 'Cooper’s Cut';
@@ -213,8 +240,20 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
+/** Heights of the iron stair and the station below it. */
+function down(x, z) {
+  if (z < 44.05) return SILL;
+  if (x < 34 && z < 53) return lerp(SILL, DOWN.gal, (z - DOWN.az + DOWN.ago / 2) / (DOWN.ago * DOWN.an));
+  if (x < 37 && !(z > 54.55 && x < 34.5)) return DOWN.gal;
+  if (z < 52.55 && x < 43.5 && z > 50.9) return lerp(DOWN.gal, DOWN.y, (x - DOWN.bx + DOWN.bgo / 2) / (DOWN.bgo * DOWN.bn));
+  if (z > DOWN.c0 && z < DOWN.c1) { const d = (z - DOWN.axis) / 3; return DOWN.planks.some(c => Math.abs(x - c) < 0.85) ? DOWN.y + 0.34 * (1 - d * d) + 0.04 : DOWN.water; }
+  return DOWN.y;
+}
+/** On either flight: which way it falls and how steeply, for the camera. */
+export const downFlight = (x, z) => x > 31.9 && x < 33.6 && z > 43.6 && z < 53.2 ? 1 : x > 36.6 && x < 43.6 && z > 50.9 && z < 52.55 ? 2 : 0;
 export function heightAt(x, z) {
+  if (x > 31 && downIn(x, z)) return down(x, z);
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   const shop = indoors(x, z); if (shop) return shop.y + SILL;
   if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
@@ -226,12 +265,13 @@ export function heightAt(x, z) {
 export function floorAt(x, z) {
   if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
   if (x < -61.9 && x > -68 && z < -137.9 && z > -139.6) return -Math.min(UNDER.n, Math.max(0, Math.floor((x - UNDER.x0) / UNDER.go) + 1)) * -UNDER.y / UNDER.n;
+  if (x > 31.9) { const f = downFlight(x, z); if (f === 1 && z > 44.05) return SILL + (DOWN.gal - SILL) * Math.min(DOWN.an, Math.max(0, Math.floor((z - DOWN.az) / DOWN.ago) + 1)) / DOWN.an; if (f === 2) return DOWN.gal + (DOWN.y - DOWN.gal) * Math.min(DOWN.bn, Math.max(0, Math.floor((x - DOWN.bx) / DOWN.bgo) + 1)) / DOWN.bn; }
   if (x < LOFT.foot && x > -95.26 && z > 1.24 && z < 2.75) return Math.min(LOFT.n, Math.floor((LOFT.foot - x) / LOFT.go) + 1) * LOFT.y / LOFT.n;
   return heightAt(x, z);
 }
 
 // ---- walk grid ------------------------------------------------------------
-export const CELL = 0.5, GX0 = -144, GZ0 = -180, GW = 392, GH = 496;
+export const CELL = 0.5, GX0 = -144, GZ0 = -180, GW = 432, GH = 496;
 export const open = new Uint8Array(GW * GH);
 for (const r of WALK) {
   for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
@@ -244,8 +284,8 @@ function outdoors(x, z) {
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water and open fields are not walkable but does not block light
-export function isWater(x, z) { return (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
-export function blocksLight(x, z) { return dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
+export function isWater(x, z) { return (x > 37 && x < 68.5 && z > DOWN.c0 && z < DOWN.c1) || (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function blocksLight(x, z) { return x > 31 && z > 41 || dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
 // {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player, pc: stops only the player}
@@ -286,8 +326,8 @@ for (const s of SHOPS) { // and the exact walls that stand in the carved cells, 
     outer: while (j + h < GH) { for (let k = 0; k < w; k++) if (solid[(j + h) * GW + i + k] !== kind) break outer; h++; }
     for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) solid[(j + b) * GW + i + a] = 0;
     const x0 = GX0 + i * CELL, z0 = GZ0 + j * CELL, x1 = x0 + w * CELL, z1 = z0 + h * CELL;
-    if (kind === 2) { addCollider({ x0, z0, x1, z1, cam: false }); continue; }   // water: camera may drift over it
-    addCollider({ x0, z0, x1, z1 });
+    if (kind === 2) { addCollider({ x0, z0, x1, z1, y0: -20, cam: false }); continue; }   // water: camera may drift over it
+    addCollider({ x0, z0, x1, z1, y0: x1 > 31 && z1 > 41 ? -20 : -5 });   // the station lies deep
   }
 }
 const _near = [], _seen = new Set();

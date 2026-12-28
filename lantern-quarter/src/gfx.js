@@ -1,6 +1,6 @@
 // Render core: baked light volume, material patching, sky, planar wet reflections, post.
 import * as THREE from '../vendor/three.module.js';
-import { isOpen, below, blocksLight, heightAt, vault } from './layout.js';
+import { isOpen, below, blocksLight, downOpen, heightAt, vault } from './layout.js';
 
 export const SUN = new THREE.Vector3(-0.93, 0.17, -0.32).normalize();   // afterglow over the water
 const WEST = 'vec3(-0.9455,0.0,-0.3253)';
@@ -40,7 +40,7 @@ const IRR_SCALE = 7;
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
  *  A lamp marked `deep` burns under the houses and lights only what is dug out there (2: it hangs at the door and does both).
  *  The river city and the Drowned Quarter each have their own; `useVolume` says which one the eye is in. */
-export const CITY = { o: new THREE.Vector3(-103, -1, -52), cs: 0.75, csy: 0.8, nx: 188, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true };
+export const CITY = { o: new THREE.Vector3(-103, -1, -52), cs: 0.75, csy: 0.8, nx: 188, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true }, STATION = { o: new THREE.Vector3(30, -12.5, 40.5), cs: 0.5, csy: 0.5, nx: 84, ny: 32, nz: 52, down: true };
 export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.value = v.irr; U.uVolDir.value = v.dir; U.uVolMin.value.copy(v.o); U.uVolInv.value.set(1 / (v.nx * v.cs), 1 / (v.ny * v.csy), 1 / (v.nz * v.cs)); }
 /** Lamps with a `level` can be lit and put out: this turns one up or down and works the change into the volume that holds it. */
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }
@@ -56,7 +56,8 @@ export async function bakeVolume(v, rooms = []) {
   };
   const under = (x, y, z) => !!(v.cellar && (y < -1 || below(x, z) && vault(x, z))); /* always a yes or no: it is compared with one */
   for (const L of lamps) {
-    const shut = L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocksLight; if (L.deep && !v.cellar) continue;
+    if (v.down ? !L.down : L.down && (L.down < 2 || v.cellar)) continue; /* the station's lamps are its own, but for the one at its door */
+    const shut = L.down ? (x, z) => !downOpen(x, z) : L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocksLight; if (L.deep && !v.cellar) continue;
     const R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;
     const i0 = Math.max(0, Math.floor((L.x - R - o.x) / cs)), i1 = Math.min(nx - 1, Math.ceil((L.x + R - o.x) / cs));
     const j0 = Math.max(0, Math.floor((L.y - R - o.y) / csy)), j1 = Math.min(ny - 1, Math.ceil((L.y + R - o.y) / csy));
@@ -82,6 +83,7 @@ export async function bakeVolume(v, rooms = []) {
   const sky = new Float32Array(nx * ny * nz), DIRS = 12;
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
     const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs;
+    if (v.down || z < 44 && downOpen(x, z)) { for (let j = 0; j < ny; j++) sky[(k * ny + j) * nx + i] = downOpen(x, z) ? v.down ? 0.035 : 0.06 : -1; continue; }
     if (blocksLight(x, z)) { const a = v.cellar && vault(x, z); for (let j = 0; j < ny; j++) { const y = o.y + (j + 0.5) * csy; sky[(k * ny + j) * nx + i] = a && under(x, y, z) ? 0.05 + 0.14 * Math.min(1, Math.max(0, y + 1.6) / 2.4) : -1; } continue; }
     const dist = [];
     for (let a = 0; a < DIRS; a++) {
@@ -114,7 +116,7 @@ export async function bakeVolume(v, rooms = []) {
         const q = (K * ny + j) * nx + I; if (sky[q] < 0) continue;
         r += irr[q * 3]; g += irr[q * 3 + 1]; b += irr[q * 3 + 2]; x += dir[q * 3]; y += dir[q * 3 + 1]; z += dir[q * 3 + 2]; s += sky[q]; n++;
       }
-      if (n) { r /= n; g /= n; b /= n; x /= n; y /= n; z /= n; s /= n; } else s = v.cellar && j < 9 ? 0.05 : j > 13 ? 0.9 : 0.5;
+      if (n) { r /= n; g /= n; b /= n; x /= n; y /= n; z /= n; s /= n; } else s = v.down ? 0.035 : v.cellar && j < 9 ? 0.05 : j > 13 ? 0.9 : 0.5;
     }
     const m = Math.max((r + g + b) / 3, 1e-4), p = c * 4, enc = v => Math.min(255, Math.sqrt(Math.max(0, v) / IRR_SCALE) * 255);
     A[p] = enc(r); A[p + 1] = enc(g); A[p + 2] = enc(b); A[p + 3] = Math.min(1, s) * 255;
@@ -210,7 +212,7 @@ export function patch(mat, opt = {}) {
 }
 
 // Wet paving: puddles from noise, rough reflections from a mip-mapped mirror pass.
-const WET = {
+export const WET = {
   pars: /* glsl */`
 uniform sampler2D uRefl; uniform mat4 uReflM; uniform float uReflOn;
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
