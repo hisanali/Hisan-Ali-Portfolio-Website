@@ -13,6 +13,7 @@ export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
   uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, uMoon: { value: 0 }, /* uMoon: 1 out on the gallery behind the Far Bank, on a clear night; uDeep: 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
+  uBoat: { value: new THREE.Vector4() }, // the ferry's own lantern, which goes where she goes: where, and how bright
   uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
@@ -173,7 +174,7 @@ export function patch(mat, opt = {}) {
         #endif
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4];\n${opt.pars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat;\n${opt.pars || ''}`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -192,6 +193,7 @@ export function patch(mat, opt = {}) {
         float ao = mix(0.10,1.0,A.a);
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
+        if (uBoat.w > 0.0) { vec3 cv = uBoat.xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/6.5,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uBoat.w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         if (uNight > 0.5) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         ${opt.lit || ''}
       }`);

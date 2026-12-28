@@ -61,6 +61,7 @@ export class Ferryman {
     else { this.shore(A.x, A.z, p.pos); const y = heightAt(p.pos.x, p.pos.z); A.y = dt ? A.y + clamp(damp(A.y, y, 10, dt) - A.y, -1.5 * dt, 1.5 * dt) : y; p.pos.y = A.y; p.yaw = f.at.yaw + A.yaw; }
     if (dt) p.yaw = y0 + wrap(p.yaw - y0); /* never the long way round */ p.v = vel < 0.06 ? 0 : vel; p.tr = dt ? tr / dt : 0; p.mesh.position.copy(p.pos); p.mesh.rotation.set(0, p.yaw, 0); p.solid = !A.boat; const M = this.A.m; M.compose(p.mesh.position, p.mesh.quaternion, ONE); this.A.mq.copy(p.mesh.quaternion); this.A.mi = null;
     this.low = damp(this.low, this.wantLow, 4.5, dt); const Z = p.squat; Z.y = this.low * 0.37; Z.z = this.low * 0.19; Z.tip = this.low * 0.50;
+    { const g = f.o.g.matrixWorld, under = f.state === 'shove' || f.state === 'row' || f.state === 'close'; this.was ||= g.clone(); if (under && dt) { this.by ||= new THREE.Matrix4(); this.by.copy(this.was).invert().premultiply(g); for (const r of this.ropes) if (!r.on) r.carry(this.by); } this.was.copy(g); }
     for (let i = 0; i < 2; i++) this.ropes[i].C.copy(f.boats.end(f.o, LINES[i].cleat, a)); this.idle = (this.idle || 0) + dt; if (this.idle > 0.1 && dt) for (const r of this.ropes) r.update(dt);
   }
   ahead(pl, far = 0.95, wide = 0.42) { const p = this.p, s = Math.sin(p.yaw), k = Math.cos(p.yaw), x = pl.x - p.pos.x, z = pl.z - p.pos.z, d = x * s + z * k; return d > 0.1 && d < far && Math.abs(x * k - z * s) < wide; }
