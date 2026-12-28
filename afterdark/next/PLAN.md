@@ -47,7 +47,7 @@ The brief was a 500 m waterfront. Before the freeze it had grown by: Old Town, T
 | Opening | yes | part | whole car and player in frame from the first picture, no blank flashes or zoom drift. Still wrong: slower to the first moving frame than before, see README |
 | Traffic vehicles | yes | part | number plates; see-through windows, seats, wheel and a driver in every car, often passengers; the steering wheel turns with the front wheels. Their door mirrors show sky, houses and road, drawn rather than the real street behind |
 | Traffic signals | yes | part | plain heads, checked at the kerb by day only |
-| Old Town | yes | part | shells, no interiors; heaviest area to draw |
+| Old Town | yes | part | lanes, market roof, fort stone and lanterns done in round 18; shells, no interiors; heaviest area to draw |
 | The Villas | yes | part | gardens now planted; seen by day and dusk only |
 | Shati Beach | yes | part | seen by day only since the change |
 | Industrial Port | yes | part | shed sides now have ribs, doors, louvres, gutters and replaced sheets. Still wrong: red hull shows a little above the water |
@@ -290,6 +290,23 @@ Owner asked for production-quality 3D: instancing, physically based materials, r
 - [x] Checks on the final build: drive 9, freeze 6, game 1, map 7, motion 18, traffic 10; both content policy runs; six screen layouts; food hand-over at the stalls, tills and odd spots; the whole trip from sofa to cafe chair with no cut; three-minute basketball and cricket runs.
 - [x] Cost against the last build, software drawing: download 510 to 523 KB compressed; first control 4.7 to 5.2 s (middle of three), after the effects were moved to load behind play. Frame time old and new: ball court high 530 and 535 ms, touch 404 and 399. Waterfront, measured before the last shadow saving: high 312 and 307, touch 237 and 236.
 - [ ] Not measured on a real graphics card or phone: 60 frames a second is a target, not a result. Relief on walls and ground is desktop only. Moving things more than about 12 m away on foot (24 m when driving) cast no sun shadow. Reflections only show what is on screen. Generated textures are not GPU-compressed. Seams show in the car seat from very close.
+
+## The old quarter, eighteenth round (28 December 2026)
+
+Old Town only. No new land, roads, plots or junctions; its footprint and lanes are where they were.
+
+- [x] Stone floors with an off-centre drain in most lanes; some keep their worn concrete.
+- [x] A covered stretch of market: poles, mats and cloth overhead, hanging baskets, pots, cloth and herbs, eight hanging lanterns.
+- [x] Four rooms built across the lanes on beams, and six stone arches between houses.
+- [x] Five stone seats by the walls, with robed people sitting on four of them from morning to midnight.
+- [x] Iron lanterns at uneven spacing on the houses, instead of an even flood of light: pools of light with dark between them.
+- [x] The fort: patches of field stone where the plaster has gone, beam holes, rust streaks, a less yellow colour, two lanterns.
+- [x] Nothing hangs across a lane where something is now built over it; one seat moved off a doorway; the camera stops under the roof and rooms.
+- [x] Looked at by day, dusk, night and in rain, on the desktop and touch settings.
+
+- [x] Checks on the final build: drive 9, freeze 6, game 1, map 7, motion 18, traffic 10; both content policy runs; six screen layouts; food hand-over; the whole trip from sofa to cafe chair with no cut; three minutes each of basketball and cricket.
+- [x] Cost against the last build, software drawing. Download 523 to 528 KB compressed. First control 6.6 and 6.4 s (middle of three, no real change). Frame time beside the fort: high 348 to 426 ms, touch 304 to 363 (about a fifth more); under the market roof about 12 to 17% more. Most of it is the stone floor and wall surface.
+- [ ] Not measured on a real graphics card or phone. Houses here are still shells with no rooms to enter.
 
 ## Actual drives (24 December 2026)
 
