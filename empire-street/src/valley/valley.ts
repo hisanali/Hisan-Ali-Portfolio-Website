@@ -28,6 +28,8 @@ import { flues } from './buildings';
 import { waterClock } from '../gfx/open-water';
 import { isWinterDay } from '../core/weather';
 import type { Groundwork } from './groundwork';
+import { Grass } from './grass';
+import { Vault } from './vault';
 import type { Scenery } from './scenery';
 import { sight } from './flock';
 import { Folk } from './folk';
@@ -115,6 +117,7 @@ export class Valley {
   private notices!: Notices; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
+  private grass!: Grass; private vault!: Vault;
   readonly air = new Air(); private adrift!: Adrift; private seasoned = false;
   frames = { count: 0, ms: 0 };
   timeScale = 1;
@@ -133,6 +136,8 @@ export class Valley {
     this.scenery.flock.detail = phone ? 0.86 : 1;
     this.adrift = new Adrift(this.terrain, this.scenery.solids, this.scenery.shops.flatMap(l => { const f = flues.get(l.h); return f ? [{ x: l.o.x + f.x * l.o.c + f.z * l.o.s, y: l.y + f.y, z: l.o.z - f.x * l.o.s + f.z * l.o.c }] : []; }), phone ? { leaves: 26, flues: 12, flies: 22, beams: 10 } : { leaves: 54, flues: 26, flies: 40, beams: 20 });
     scene.add(this.adrift.group);
+    this.grass = new Grass(this.terrain, this.scenery.solids, this.scenery.flock, (x, z) => this.scenery.lawn(x, z), phone); scene.add(this.grass.mesh);
+    this.vault = new Vault(this.terrain, this.scenery.solids, (x, z) => [...this.cars, ...this.shops.solidsNear(x, z)]);
     this.traffic = new Traffic(this.net, this.terrain, params.has('quiet') ? 0 : 46, this.save);
     if (phone) this.traffic.view = 95;
     scene.add(this.traffic.group);
@@ -319,7 +324,7 @@ export class Valley {
   /** How much the player can carry about where nothing is for sale. */
   readonly hands = 4;
   /** The player has been put somewhere else: walk on from here. */
-  settle() { this.lastGood = { x: this.player.x, z: this.player.z }; this.step = 0; }
+  settle() { this.lastGood = { x: this.player.x, z: this.player.z }; this.step = 0; this.vault?.stop(); }
   /** Step out of a car, on a side with room to stand. */
   leaveCar(c: PlayerCar) {
     const { driving } = c;
@@ -670,6 +675,8 @@ export class Valley {
       car.pace = paceOf(this.shops.save.settings.vehicleSpeed);
       car.drive(dt, input, stage.yaw, stage.behind, stage.manualLook, this.obstacles(car));
       car.seat(p); this.lastGood.x = p.x; this.lastGood.z = p.z;
+    } else if (this.vault.step(dt, p)) {
+      this.lastGood.x = p.x; this.lastGood.z = p.z; this.step = 0; p.animate(dt, p.cycling ? 0.25 : 0.9, 4);
     } else if (this.sea.step(dt, input, stage.yaw, this.time) || this.seats.step(dt, this.time, Math.hypot(input.x, input.y)) || this.shops.home.step(dt) || this.shops.climb(dt)) {
       this.lastGood.x = p.x; this.lastGood.z = p.z; this.step = 0;
     } else {
@@ -685,6 +692,16 @@ export class Valley {
       if (Math.abs(rise) > (riding ? 0.1 + 0.9 * moved : 0.06 + 0.35 * moved)) this.step -= rise;
       this.step = THREE.MathUtils.clamp(this.step * Math.exp(-dt * 14), -0.5, 0.5);
       p.y = y + this.step;
+      // Where the player means to go: a bicycle held up by a fence has no speed left to tell it by.
+      const c = Math.cos(stage.yaw), s = Math.sin(stage.yaw), pace = (riding ? 1.4 : 2) * dt, vx = (input.x * c - input.y * s) * pace, vz = (-input.x * s - input.y * c) * pace, way = Math.hypot(vx, vz);
+      if (!this.shops.visiting && !p.onShopFloor && (!riding || vx * Math.sin(p.rot) + vz * Math.cos(p.rot) > way * 0.5)) this.vault.watch(dt, p, vx, vz, way ? ((p.x - oldX) * vx + (p.z - oldZ) * vz) / way : 0);
+      // A front wheel stopped by a trunk or a post is walked round it, on the nearer side.
+      if (riding && way && !this.vault.active && moved < way * 0.4) {
+        const o = this.scenery.solids.near(p.x, p.z, 1.2).find(o => o.hw === o.hd && o.hw < 0.7 && Math.hypot(o.x - p.x, o.z - p.z) < o.hw + 0.6 && (o.x - p.x) * vx + (o.z - p.z) * vz > 0);
+        if (o) { const k = (p.x - o.x) * vz - (p.z - o.z) * vx < 0 ? -1 : 1; p.x += vz / way * k * dt * 0.9; p.z -= vx / way * k * dt * 0.9; this.constrain(); }
+      }
+      // Down a steep hillside the brakes are on.
+      if (riding && way && rise < -0.6 * moved) { const k = Math.exp(-dt * 2.4); if (Math.hypot(p.vx, p.vz) > 3.4) { p.vx *= k; p.vz *= k; } }
       if (!moved && this.touching({ x: p.x, z: p.z })) this.constrain();
       car.braking = false;
     }
@@ -725,6 +742,7 @@ export class Valley {
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
     this.scenery.flock.reach = 1 + 0.75 * Math.round(stage.vista * 8) / 8;
     this.scenery.flock.update(stage.camera, p.x, p.z);
+    this.grass.mesh.visible = !this.airport.away; if (this.grass.mesh.visible) this.grass.update(p.x, p.z);
     this.scenery.clutter.update(p.x, p.z, this.scenery.flock.detail);
     for (const c of this.owned) c.signals();
     if (this.fleet.length < 2) this.stock();
@@ -806,9 +824,9 @@ export class Valley {
     set(this.name, this.airport.holiday.abroad ? this.airport.holiday.destination : best < 1.7 ? area.name : 'The Valley'); set(this.where, `${clock}${this.airport.away ? '' : this.railway.riding ? ' · Valley Railway' : this.transit.where ? ' · ' + this.transit.where : road ? ' · ' + road.edge.name : ''}`);
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
-    const above = this.shops.above, home = this.shops.home, rest = this.room?.riding ? { label: 'Get out' } : this.sea.active ? this.sea.spot() : this.transit.riding ? this.transit.spot() : p.carSeat || this.boarding || this.waiting ? undefined : this.railway.spot() ?? home.spot() ?? (this.handy || this.rack || above ? undefined : (this.seats.sitting ? undefined : this.transit.spot()) ?? this.seats.spot() ?? this.sea.spot()), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
+    const above = this.shops.above, home = this.shops.home, rest = this.room?.riding ? { label: this.room.pillion ? 'Hop off' : 'Get out' } : this.sea.active ? this.sea.spot() : this.transit.riding ? this.transit.spot() : p.carSeat || this.boarding || this.waiting ? undefined : this.railway.spot() ?? home.spot() ?? (this.handy || this.rack || above ? undefined : (this.seats.sitting ? undefined : this.transit.spot()) ?? this.seats.spot() ?? this.sea.spot()), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
     this.bikeButton.hidden ||= up || this.airport.away || this.carried; this.bikeButton.hidden ||= !!this.boarding || !!this.waiting; this.carButton.hidden = up && !seat || this.airport.away || !!this.boarding || !!this.waiting || (p.cycling && !seat && !this.nearCar);
-    set(this.carButton.querySelector('span')!, this.carried ? rest?.label ?? '' : up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.handy ? this.handyLabel! : this.room?.offer() ? 'Ride along' : this.rack ? 'Take bicycle' : this.handyLabel ?? 'Bring my car');
+    set(this.carButton.querySelector('span')!, this.carried ? rest?.label ?? '' : up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.handy ? this.handyLabel! : this.room?.offer() ? this.room.offer()!.actor.cycling ? 'Hop on the back' : 'Ride along' : this.rack ? 'Take bicycle' : this.handyLabel ?? 'Bring my car');
     const till = this.till = this.shops.counter(), item = p.stack.items[p.stack.count - 1];
     if (till) { set(this.carButton.querySelector('span')!, 'Order'); this.carButton.hidden = false; } else this.orders.hidden = true;
     this.runButton.hidden = !!p.carSeat || p.cycling || p.bikeSelected || up || this.carried || !!this.boarding || !!this.waiting || this.seats.sitting;

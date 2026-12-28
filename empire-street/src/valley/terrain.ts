@@ -191,8 +191,13 @@ export class Terrain {
     const y = this.meshHeight(x, z);
     if (!hit || hit.span || hit.d >= VERGE + BANK) return y;
     if (hit.d < VERGE) return Math.max(y, hit.y - VERGE_DROP * hit.d / VERGE);
-    const bank = hit.y - VERGE_DROP - (hit.d - VERGE) * BANK_FALL;
-    return bank > y ? Math.max(y, bank - this.washed(x, z)) : y;
+    return Math.max(y, this.bank(x, z, hit.y - VERGE_DROP - (hit.d - VERGE) * BANK_FALL, (hit.d - VERGE) / BANK, y));
+  }
+  /** Height of a road's bank, `k` of the way down it. It runs out onto the land at its foot; only over a real drop does it end in a ledge. */
+  bank(x: number, z: number, high: number, k: number, y = this.meshHeight(x, z)) {
+    const over = high - this.washed(x, z) - y; if (over <= 0) return y + over;
+    const u = Math.min(1, Math.max(0, (over - 1.3) / 1.1)), ledge = u * u * (3 - 2 * u);
+    return y + over * (1 - (1 - ledge) * Math.min(1, Math.max(0, (k - 0.3) / 0.7)));
   }
   /** How far a bank is worn away beside the river, so that it never juts out over the water. */
   washed(x: number, z: number) { return 1.7 * Math.max(0, 1.6 - riverAt(x, z).d); }
@@ -228,7 +233,8 @@ export class Terrain {
   canStep(x0: number, z0: number, x: number, z: number, riding = false) {
     if (x < BOUNDS.x0 || x > BOUNDS.x1 || z < BOUNDS.z0 || z > BOUNDS.z1) return false;
     const hit = this.net.query(x, z);
-    if (hit?.span) {
+    // (Dry land that merely has a bridge for its nearest road is open ground like any other.)
+    if (hit?.span && hit.d < 0.35) {
       // Parapets: a bridge is entered only from its ends, never up through its side.
       if (hit.d > -0.42) return false;
       const was = this.net.query(x0, z0);
@@ -254,7 +260,8 @@ export class Terrain {
     const dx = (x - x0) / run, dz = (z - z0) / run;
     const climb = (this.ground(x0 + dx * 0.7, z0 + dz * 0.7) - this.ground(x0, z0)) / 0.7;
     // Nobody rides straight up a bank or over a drop; along it, or slantwise, they can.
-    return riding ? climb < 0.62 && climb > -0.72 : climb < 1.15 && climb > -1.7;
+    // Down is another matter: a hillside that is only steep is ridden down with the brakes on.
+    return riding ? climb < 0.62 && climb > -1.5 : climb < 1.15 && climb > -2.4;
   }
 }
 

@@ -165,7 +165,7 @@ function lamp(tall: boolean) {
 function lampLight(tall: boolean) { const b = new Lean(); tall ? b.cyl(0.15, 0.185, 0.24, 0xffdf9f, 0, 3.05, 0.66, { seg: 7 }) : b.box(0.21, 0.26, 0.21, 0xffd592, 0, 1.74, 0); return b.geometry(); }
 const make = (f: (b: Builder) => void) => { const b = new Lean(); f(b); return b.geometry(); };
 
-export interface Scenery { flock: Flock; bikes: Racks; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
+export interface Scenery { flock: Flock; /** Is this somebody's mown garden? */ lawn: (x: number, z: number) => boolean; bikes: Racks; solids: Solids; group: THREE.Group; houses: number; lots: Solid[]; clutter: Clutter; places: Place[]; signs: Signs; shops: Lot[]; rail: ReturnType<typeof stations>; kerbs: Kerbs; port: Harbour; gardens: Garden[]; park: Park; coast: Seaside; heights: Uplands }
 
 /** Everything that stands on the land. It is raised a piece at a time, so that the page stays alive meanwhile. */
 export function* raiseScenery(net: Network, terrain: Terrain, small = false): Generator<void, Scenery> {
@@ -461,5 +461,5 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
   const lights = night.build(); group.add(lights);
   const lit = new THREE.Mesh(glow.geometry(), MAT.glow); lit.visible = false; lit.name = 'lanterns'; group.add(lit);
   yield; flock.finish();
-  return { flock, solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, bikes, kerbs: curb };
+  return { flock, lawn: (x, z) => plots.near(x, z, 0.1).some(o => pushTest(o, x, z, 0.05)), solids, group, houses, lots, clutter, places, signs, shops: built, gardens: yards, park: green, coast: shore, heights, rail, port, bikes, kerbs: curb };
 }
