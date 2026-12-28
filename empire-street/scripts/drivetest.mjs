@@ -135,7 +135,7 @@ const parts = {
         let y0 = P.y, d0, g0 = 0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
         for (let k = 0; k < 200; k++) {
           step(1 / 60); const gone = Math.hypot(P.x - x, P.z - z), d = P.y - y0; ride.metres += gone;
-          if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
+          /* A hop over a fence is meant. */ const hop = v.vault.active, landed = P.hopped && !hop; P.hopped = hop; if (hop || landed) d0 = undefined; else if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
           g0 = gone; y0 = P.y; x = P.x; z = P.z;
         }
       }

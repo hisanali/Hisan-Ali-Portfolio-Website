@@ -574,3 +574,9 @@ The same version stops walls from showing their insides and from coming and goin
   something loads no longer blurs the picture; it stops at 1.5 (1.05 only under twenty frames a second) and recovers sooner.
 - Scenery and walls fade by parts of a dot instead of a pattern of dots, and rich shapes reach further on phones.
 - The three large pictures are WebP: 3.5 MB became 0.6 MB.
+
+## Over the grass, together (built, version 0.55)
+- Grass and gardens have real blades of grass round the player (`src/valley/grass.ts`): one draw, thinning out with distance, parted by feet and wheels.
+- Low fences, hedges, holding walls and banks are hopped over by walking or cycling on into them (`src/valley/vault.ts`); trunks and posts are slid past. Tall walls, houses and real drops still stop you.
+- An unseen wall over open ground near bridges is gone, and the banks beside roads run out onto the land instead of ending in a hidden ledge.
+- In a room or the shared city, a friend can hop on the back of a bicycle.

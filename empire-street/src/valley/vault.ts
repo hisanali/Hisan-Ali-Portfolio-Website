@@ -51,7 +51,9 @@ export class Vault {
   watch(dt: number, p: Player, wantX: number, wantZ: number, went: number) {
     const want = Math.hypot(wantX, wantZ);
     if (want < 0.4 * dt || went > want * 0.4) { this.press = Math.max(0, this.press - dt * (want ? 1 : 4)); return; }
+    // On a road or a path it takes a longer push, so that nobody cutting a bend goes over the rail by accident.
     this.press += dt; if (this.press < 0.2) return;
+    if (this.press < 0.6 && (this.terrain.net.query(p.x, p.z)?.d ?? 9) < 0.1) return;
     this.press = 0;
     const dx = wantX / want, dz = wantZ / want; let to = this.look(p.x, p.z, dx, dz);
     // Met at a slant, a fence is taken square on.
@@ -62,7 +64,9 @@ export class Vault {
       if (to = this.look(p.x, p.z, nx / n, nz / n)) break;
     }
     if (!to) return;
-    this.hop = { x: p.x, y: p.y, z: p.z, tx: to.x, ty: to.y, tz: to.z, t: 0, long: 0.34 + 0.13 * to.long + 0.06 * Math.max(0, p.y - to.y), high: to.top + 0.05 };
+    // A bicycle comes down on both its wheels.
+    const ty = p.cycling ? this.terrain.cycle(to.x, to.z, p.rot).y : to.y;
+    this.hop = { x: p.x, y: p.y, z: p.z, tx: to.x, ty, tz: to.z, t: 0, long: 0.34 + 0.13 * to.long + 0.06 * Math.max(0, p.y - ty), high: to.top + 0.05 };
   }
 
   /** Carries the player over. True while they are in the air. */

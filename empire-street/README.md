@@ -45,7 +45,7 @@ The road-trip picture is taken at the real mountain lookout by `node scripts/tit
 
 | Way in | What it is | Address |
 | --- | --- | --- |
-| **Explore together** | A shared city with no business to run. Type a name, pick a look and walk in. Every shop is open, staffed and fully fitted; food is on the house; bicycles, cars, buses, taxis, trains, boats and flights all run. Up to 20 people to a city; when one is full the next opens. | `?world=valley&meet` |
+| **Explore together** | A shared city with no business to run. Type a name, pick a look and walk in. Every shop is open, staffed and fully fitted; food is on the house; bicycles, cars, buses, taxis, trains, boats and flights all run. Up to 20 people to a city; when one is full the next opens. | `?world=valley&meet` Friends can ride on the back of a bicycle. |
 | **Play with friends** | A room of up to six with one shared business and a six-character code. | `?world=valley&online`, `?room=CODE` |
 | **Play alone** | Your own row of shops in the new city. | `?world=valley` |
 | **Maple Street** | The original game, with its own save and rooms. | `?world=street` |
@@ -102,7 +102,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:night` | Check the living night and the graphics setting: opening hours, the nightfall and morning messages, neon signs fading in at dusk, a tune per district, fewer passers-by at night, and Auto, Low and High graphics (dev server must be running) |
 | `npm run test:flicker` | Build the shops and home, then measure overlapping surfaces and check the wall tops and door frames for flicker (dev server must be running) |
 | `npm run test:shop-stairs` | Walk both flights of stairs in every shop, check the aisles, doors and visitors, check that each kind of business has its own upstairs room and seating, and that fronts and roofs vary: open and closed storeys, and no two neighbours alike (dev server must be running; set `ES_BROWSER=chromium` where WebKit is not installed) |
-| `npm run test:drive` | Check driving in the new city: every kind of vehicle and a parked bicycle taken, driven and left, the doors, 400 knocks driven away from, people skipping aside, the driving buttons on five screens, and what a friend sees (dev server and `npm run dev:rooms`) |
+| `npm run test:drive` | Check driving in the new city (`friends` and `pillion` also need `npm run dev:rooms`), hills and fences crossed on foot and by bicycle: every kind of vehicle and a parked bicycle taken, driven and left, the doors, 400 knocks driven away from, people skipping aside, the driving buttons on five screens, and what a friend sees (dev server and `npm run dev:rooms`) |
 | `npm run test:panels` | Check every page of Settings and Missions and the trips in Ride, and that the menu, sheets, map, chat and people list open and close in one place: button, Escape, swipe and a press beside them, on three shapes of screen; the map's arrangement and held messages (add side, up, desk or talk for one part; talk needs the room server) |
 | `npm run test:lost` | Check that the city opens when game files go missing on the way: a chunk, a shared part and a style sheet, and a file that never comes. Runs on the built game (`npm run build` first) |
 | `npm run test:flight` | Check holiday flights: the prompt at the gate, paying the fare and boarding, the take-off and landing, the passport stamp and first-visit bonus, walking on the island and its shoreline, flying home, the map from the island, and reopening a game closed on holiday (dev server must be running) |
