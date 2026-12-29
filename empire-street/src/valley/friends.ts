@@ -34,11 +34,14 @@ export class Friends {
   find(id: string) { return this.list.find(f => f.id === id); }
   markers(): Marker[] { return this.list.map(f => ({ kind: 'friend', id: f.id, x: f.actor.x, z: f.actor.z, rot: f.actor.rot, color: f.color, label: f.name })); }
 
+  /** The steering wheel and pedals are up, so the pointers keep off those as well. */
+  wheel = false;
   /** Draw whoever is near and put every name where it belongs. `hush`: no names, as during a flight. */
   draw(chars: CharacterRenderer, dt: number, me: { x: number; z: number }, hush: boolean) {
     const { stage } = this, w = stage.width, h = stage.height, cos = Math.cos(stage.yaw), sin = Math.sin(stage.yaw), small = w < 760 || h < 500;
     // The edge pointers keep clear of the menu, the till and the driving buttons.
     const box = h < 500 ? { l: 60, r: w - 290, t: 128, b: h - 26 } : small ? { l: 58, r: w - 112, t: 178, b: h - 190 } : { l: 70, r: w - 90, t: 186, b: h - 196 };
+    if (this.wheel) { if (h < 500) box.l = 240; else box.b -= 50; }
     const taken: number[] = []; this.shown = 0;
     for (const f of this.list) {
       const a = f.actor, dx = a.x - me.x, dz = a.z - me.z, d = Math.hypot(dx, dz);

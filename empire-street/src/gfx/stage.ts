@@ -140,7 +140,10 @@ export class Stage {
   private bearing = 0;
 
   private touchLook=false;
-  get manualLook(){return this.behind && (this.touchLook || this.coarse);}
+  /** Keep behind the car by itself, because both thumbs are busy driving. */
+  trailing=false;
+  private looked=0;
+  get manualLook(){return this.behind && !this.trailing && (this.touchLook || this.coarse);}
   useTouchLook(){this.touchLook=true;}
   private orbitY=0;
   private orbitX=0;
@@ -148,6 +151,7 @@ export class Stage {
     const angle=-dx*.006;
     this.yaw+=angle;
     this.orbitX+=angle;
+    this.looked=1.2;
     this.orbitY=THREE.MathUtils.clamp(this.orbitY+dy*.009,-1.1,4);
 
   }
@@ -429,6 +433,11 @@ export class Stage {
     const tracking=driving || p.cycling || p.passenger;
     if(first || tracking)this.bearing=this.kitPreview?Math.PI:rot+Math.PI;
     if(first || !tracking){this.orbitX=0;if(first)this.orbitY=0;}
+    // A look to the side lasts a moment, then the view comes back behind the car.
+    if(this.trailing && driving){
+      this.looked=Math.max(0,this.looked-dt);
+      if(!this.looked && Math.hypot(p.vx,p.vz)>.8)this.orbitX=Math.atan2(Math.sin(this.orbitX),Math.cos(this.orbitX))*Math.exp(-dt*2.2);
+    }
     const delta = !first && (this.manualLook || !tracking) ? 0 : this.bearing + this.orbitX - this.yaw;
     const turn = Math.atan2(Math.sin(delta),Math.cos(delta));
     const bike=p.cycling||p.passenger;

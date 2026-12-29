@@ -3,7 +3,12 @@
 
 const RADIUS = 58;
 
+/** What the hands and feet are doing at the wheel: `steer` runs from -1, full left, to 1. */
+export interface Pedals { steer: number; gas: boolean; brake: boolean }
+
 export class Input {
+  /** Set while a car is driven by wheel and pedals. The stick rests then, and dragging anywhere looks round. */
+  pedals?: Pedals;
   /** Movement vector in screen space: x right, y up. Length 0..1. */
   x = 0;
   y = 0;
@@ -121,13 +126,13 @@ export class Input {
       if(this.canOrbit?.()){
         this.onTouchLook?.();
         const bounds=this.area.getBoundingClientRect();
-        if(e.clientX>=bounds.left+bounds.width/2 && !this.look && !this.pinch){
+        if((this.pedals || e.clientX>=bounds.left+bounds.width/2) && !this.look && !this.pinch){
           this.look={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),tap:targetTap};
           e.preventDefault();
           return;
         }
         // Two fingers on the look side still support pinch zoom.
-        if(this.look && e.clientX>=bounds.left+bounds.width/2 && this.pointerId===null){
+        if(this.look && (this.pedals || e.clientX>=bounds.left+bounds.width/2) && this.pointerId===null){
           this.fingers.set(this.look.id,{x:this.look.x,y:this.look.y});
           this.look=undefined;
         }
@@ -152,7 +157,7 @@ export class Input {
     this.base.style.transform = `translate(${e.clientX - RADIUS}px, ${e.clientY - RADIUS}px)`;
     this.knob.style.transform = 'translate(0px, 0px)';
     this.orbit=e.pointerType==='mouse' && !!this.canOrbit?.();
-    if(!this.orbit)this.base.classList.add('on');
+    if(!this.orbit&&!this.pedals)this.base.classList.add('on');
     e.preventDefault();
   }
 
@@ -188,6 +193,7 @@ export class Input {
     }
     const len = Math.hypot(dx, dy);
     if (len > 8) this.tapStarted = -Infinity;
+    if (this.pedals) return;
     if (len > RADIUS) {
       // Drag the base along so the thumb never runs out of travel.
       const over = len - RADIUS;

@@ -54,6 +54,8 @@ export interface HudHost extends Empire {
   setZoom(zoom: number): void;
   setQuality(quality: 'auto' | 'low' | 'high'): void;
   setTravelSpeed(key: 'bikeSpeed' | 'vehicleSpeed', value: number): void;
+  /** Only where cars have a wheel and pedals on the screen. */
+  setDrive?(drive: 'wheel' | 'stick'): void;
   resetProgress(): void;
 }
 
@@ -709,6 +711,9 @@ export abstract class HudCore<G extends HudHost> {
           }).join('')}</div>`;
       }
       html+='<div class="note">Your top speed, in everything you drive.</div>';
+      if (g.setDrive && matchMedia('(pointer: coarse)').matches) html += `<div class="section">Car controls</div>
+        <div class="tabs views" role="group" aria-label="Car controls">${([['wheel', 'Steering wheel'], ['stick', 'Thumb drag']] as const).map(([id, name]) => `<button class="tab ${save.settings.drive === id ? 'on' : ''}" data-act="drive" data-id="${id}" aria-pressed="${save.settings.drive === id}">${name}</button>`).join('')}</div>
+        <div class="note">${save.settings.drive === 'stick' ? 'Drag your left thumb the way you want to go.' : 'Turn the wheel with your left thumb. Hold the brake once you have stopped to go backwards.'}</div>`;
       const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
       html += `<div class="section">Graphics</div>
         <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>
@@ -820,6 +825,7 @@ export abstract class HudCore<G extends HudHost> {
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
       case 'bikeSpeed': case 'vehicleSpeed': g.setTravelSpeed(btn.dataset.act,Number(id)); g.audio.tap(); this.render(); break;
+      case 'drive': g.setDrive?.(id as 'wheel' | 'stick'); g.audio.tap(); this.render(); break;
       case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
       case 'quality': g.setQuality(id as 'auto' | 'low' | 'high'); g.audio.tap(); this.render(); break;
       case 'privacy': {
