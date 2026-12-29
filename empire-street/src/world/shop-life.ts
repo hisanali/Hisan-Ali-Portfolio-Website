@@ -128,7 +128,7 @@ export class ShopVisitor {
     const room=this.b.upper;
     if(this.b.guests){
       this.b.guests.forEach((g,i)=>chars.draw(g.x,levels[1],this.b.front+this.b.dir*g.depth,g.rot,
-        {...this.look,shirt:[0x238b87,0xf3ad55,0xb4584f,0x5d7044][i%4],skin:i%3?this.look.skin:0x8a5638,hairStyle:i%3},{phase:time*3+i,stride:0,sitting:true,carrying:false,hop:0}));
+        {...this.look,shirt:[0x238b87,0xf3ad55,0xb4584f,0x5d7044][i%4],skin:i%3?this.look.skin:0x8a5638,hairStyle:i%3},{phase:time*3+i,stride:0,sitting:true,seat:g.seat,carrying:false,hop:0}));
       return;
     }
     for(const x of this.b.tables){

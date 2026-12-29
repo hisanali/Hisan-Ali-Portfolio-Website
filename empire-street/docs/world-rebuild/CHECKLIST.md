@@ -557,3 +557,13 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] Hidden ledges at the foot of road banks: 589 samples became 257; those left are over real drops
 - [x] Grass by day and at night in phone size. It adds 116,000 triangles in one draw on a phone (10 to 28 % of a view)
 - [ ] Speed and look on a real iPhone
+
+## Version 0.56: room to climb, seats that fit
+- [x] All 21 shops walked from the door to the first floor, on to the roof and back down: `node scripts/stairstest.mjs` (at least 1.1 m clear all the way, and nothing within 0.5 m of the straight line from the door to the first step)
+- [x] The surface under everybody's hips compared with the height they sit at: `node scripts/seattest.mjs` (619 seats in shops, 201 outdoors, 6 at home; none more than 5 cm out)
+- [x] Before and after pictures of the shops, the pavement tables and the benches looked at by eye
+- [x] Anglers on the jetties, the pier and the breakwater hold their rods; an empty seat has no rod over it
+- [x] Shop trading, the camera indoors, the valley walk, the home and the town run again after the furniture moved
+- [ ] `acrosstest`: on Maple Street (the older game) a far shop's sign can hide the player at some spots on the far pavement; the same 23 spots as in 0.55
+- [ ] Look and feel on a real iPhone
+

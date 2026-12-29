@@ -168,6 +168,8 @@ const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
 export const TRAY_TABLE_Y = 0.836;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
+/** From the hips down to what they rest on, down to the sole from the ankle, and a seated thigh and shin. */
+const SEAT_PAD = 0.085, SOLE = 0.04, SEATED = 0.325;
 
 type PartName =
   | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
@@ -607,6 +609,10 @@ export interface Pose {
   curling?: boolean;
   gesture?: 'strum' | 'clap' | 'pour' | 'watch' | 'marshal' | 'inspect';
   sitting: boolean;
+  /** How high the seat is above the floor that `y` gives: the hips rest on it and the feet on the floor. 0 is an edge the legs hang over. */
+  seat?: number;
+  /** Lying back in a deckchair, legs along it. */
+  recline?: boolean;
   groundSit?: boolean;
   /** Extra squash for a quick "hop" when reacting. */
   hop: number;
@@ -767,7 +773,8 @@ export class CharacterRenderer {
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
     const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(pose.phase,st,run):undefined;
     const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
-    const drop = gait || pose.sitIn ? 0 : pose.passenger ? 0 : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
+    const perched = pose.sitting && pose.seat !== undefined && !riding && !pose.passenger && !pose.carSeat && !pose.groundSit;
+    const drop = gait || pose.sitIn ? 0 : pose.passenger ? 0 : perched ? pose.seat! / sc + SEAT_PAD - HIP : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if(pose.carSeat){
       // Transform seats in the same order as the car, including the ridge incline.
@@ -806,7 +813,7 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
+    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const kit=!!look.kit;
@@ -984,6 +991,23 @@ export class CharacterRenderer {
           const o=pose.sitIn.over,go=THREE.MathUtils.clamp(lead?o/.56:(o-.44)/.56,0,1),up=Math.sin(go*Math.PI);
           thigh-=.34*up; knee+=.3*up; spread=side*.42*Math.sin(o*Math.PI);
         }
+      } else if (perched) {
+        const hip = side * HIP_X * (kit ? .655 : .83), floor = -drop + SOLE;
+        // Thighs level enough to clear the front of the seat, shins down to the floor.
+        const hangs = pose.seat! < .12, fall = hangs ? .02 : THREE.MathUtils.clamp(HIP - floor - SEATED, -.13, .07);
+        const thighs = pose.recline ? -1.62 : -Math.acos(fall / SEATED), reachY = HIP - SEATED * Math.cos(thighs), reachZ = -SEATED * Math.sin(thighs);
+        const sway = Math.sin(pose.phase * 0.5 + own + side), shinTilt = pose.recline ? -1.5 : hangs ? .12 * sway : side * .07 - .03;
+        const shin = pose.recline || hangs ? SEATED : Math.max(.16, (reachY - floor) / Math.cos(shinTilt));
+        xform(legPlane, root, hip, HIP, 0, 0, side * .09, 0);
+        xform(joint, legPlane, 0, 0, 0, thighs, 0, 0); joint.scale(s.set(1, SEATED / THIGH, 1));
+        this.add(kit ? 'kitThigh' : 'legU', kit ? 0xffffff : thighColor, joint);
+        xform(lower, legPlane, 0, reachY - HIP, reachZ, shinTilt, 0, 0); lower.scale(s.set(1, shin / THIGH, 1));
+        this.add(kit ? 'kitShin' : 'legL', kit ? 0xffffff : shinColor, lower);
+        // The shoe hangs from the ankle at its own size.
+        xform(lower, legPlane, 0, reachY - HIP - shin * Math.cos(shinTilt), reachZ - shin * Math.sin(shinTilt), pose.recline ? -1.2 : hangs ? shinTilt + .12 : 0, 0, 0);
+        xform(lower, lower, 0, THIGH, 0, 0, 0, 0);
+        this.add(kit || costume ? 'kitBoot' : 'shoe', kit || costume ? 0xffffff : shoes, lower);
+        continue;
       } else if (sitting) {
         thigh = -1.5;
         knee = 1.42 + Math.sin(pose.phase * 0.5 + own + side) * 0.12;

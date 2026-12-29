@@ -10,7 +10,8 @@ import type { RoomStyle } from './style';
 
 export type SetKind = 'table' | 'booth' | 'sofa' | 'island' | 'stack' | 'rows' | 'works' | 'freight' | 'cabinets' | 'desk' | 'dresses' | 'bench' | 'bikes' | 'piano' | 'plants' | 'engine' | 'gate' | 'model';
 /** `rot` 0 looks towards the street. `out` is where someone steps to when they get up. */
-export interface Seat { x: number; z: number; rot: number; out: [number, number] }
+/** `high` is the top of the seat above the floor. */
+export interface Seat { x: number; z: number; rot: number; out: [number, number]; high: number }
 export interface Props { b: Builder; glow: Builder; st: RoomStyle; r: Rand; items: ItemKind[]; meal: ItemKind }
 interface SetDef { hw: number; hd: number; seats: Seat[]; draw(p: Props): void }
 
@@ -48,17 +49,17 @@ export function chest(b: Builder, w: number, h: number, d: number, st: RoomStyle
   const n = Math.max(1, Math.round(w / 0.6)); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const x = (i - (n - 1) / 2) * w / n; b.box(w / n - 0.12, h - 0.33, 0.018, shade(c, 0.09), x, 0.17, s * (d / 2 + 0.007)); }
 }
 
-const facing = (gap: number): Seat[] => [{ x: -gap, z: 0, rot: Math.PI / 2, out: [-gap, 0.86] }, { x: gap, z: 0, rot: -Math.PI / 2, out: [gap, 0.86] }];
+const facing = (gap: number, high: number): Seat[] => [{ x: -gap, z: 0, rot: Math.PI / 2, out: [-gap, 0.86], high }, { x: gap, z: 0, rot: -Math.PI / 2, out: [gap, 0.86], high }];
 
 export const SETS: Record<SetKind, SetDef> = {
-  table: { hw: 0.98, hd: 0.52, seats: facing(0.72), draw(p) {
+  table: { hw: 0.98, hd: 0.52, seats: facing(0.7, 0.503), draw(p) {
     const { b, st } = p;
     b.cyl(0.24, 0.3, 0.05, st.beam, 0, 0, 0, { seg: 12 }); leg(b, 0, 0, 0.7, st.beam, 0.075);
     b.cyl(0.55, 0.55, 0.045, st.wood, 0, 0.7, 0, { seg: 20 }); b.cyl(0.42, 0.42, 0.008, CREAM, 0, 0.746, 0, { seg: 4 });
     for (const s of [-1, 1]) { chair(b, s * 0.72, 0, -s * Math.PI / 2, st, s > 0 ? st.accent : st.paint); b.cyl(0.13, 0.1, 0.02, 0xfaf3e4, s * 0.29, 0.754, 0, { seg: 12 }); item(b, p.meal, s * 0.29, 0.775, 0, 0.62, s); b.cyl(0.035, 0.03, 0.1, shade(st.paint, 0.2), s * 0.24, 0.754, -0.24, { seg: 8 }); }
     lamp(p, 0, 0.754, 0.02);
   } },
-  booth: { hw: 1, hd: 0.62, seats: facing(0.68), draw(p) {
+  booth: { hw: 1, hd: 0.62, seats: facing(0.73, 0.46), draw(p) {
     const { b, st } = p;
     b.box(0.86, 0.05, 0.78, st.wood, 0, 0.7, 0, { r: 0.015 }); b.box(0.09, 0.7, 0.42, st.beam, 0, 0, 0); b.box(0.42, 0.05, 0.52, st.beam, 0, 0, 0);
     for (const s of [-1, 1]) {
@@ -69,7 +70,7 @@ export const SETS: Record<SetKind, SetDef> = {
     }
     lamp(p, 0, 0.75, -0.24);
   } },
-  sofa: { hw: 1, hd: 0.82, seats: [{ x: -0.3, z: -0.42, rot: 0, out: [-0.3, 0.98] }, { x: 0.32, z: -0.42, rot: 0, out: [0.32, 0.98] }], draw(p) {
+  sofa: { hw: 1, hd: 0.82, seats: [{ x: -0.3, z: -0.42, rot: 0, out: [-0.3, 0.98], high: 0.45 }, { x: 0.32, z: -0.42, rot: 0, out: [0.32, 0.98], high: 0.45 }], draw(p) {
     const { b, st } = p; rug(b, 1.9, 1.56, st); sofa(b, 1.5, 0, -0.44, 0, st, st.paint);
     b.box(0.78, 0.04, 0.4, st.wood, 0, 0.32, 0.4, { r: 0.015 }); for (const s of [-1, 1]) for (const t of [-1, 1]) leg(b, s * 0.3, 0.4 + t * 0.13, 0.32, st.beam, 0.03);
     item(b, p.meal, -0.16, 0.36, 0.4, 0.6); lamp(p, 0.24, 0.36, 0.38);
@@ -87,7 +88,7 @@ export const SETS: Record<SetKind, SetDef> = {
     for (let k = 0; k < 3; k++) { b.box(w - 0.09, 0.035, 0.5, st.wood, 0, 0.09 + k * 0.38, 0); for (const s of [-1, 1]) { b.push(0, 0, 0, s > 0 ? 0 : Math.PI); goods(b, st.goods[(k + (s > 0 ? 0 : 1)) % 2], w - 0.2, 0.125 + k * 0.38, 0.14, st, r, 0.29); b.pop(); } }
     b.box(w + 0.06, 0.05, 0.6, st.wood, 0, 1.22, 0, { r: 0.012 }); for (let i = 0; i < 3; i++) item(b, p.items[i % p.items.length], -0.5 + i * 0.5, 1.27, 0, 0.6, r() * 6);
   } },
-  rows: { hw: 1, hd: 0.5, seats: [-0.62, 0, 0.62].map(x => ({ x, z: 0, rot: Math.PI, out: [x, -0.82] as [number, number] })), draw(p) {
+  rows: { hw: 1, hd: 0.5, seats: [-0.62, 0, 0.62].map(x => ({ x, z: 0, rot: Math.PI, out: [x, -0.82] as [number, number], high: 0.41 })), draw(p) {
     const { b, st } = p; b.box(1.98, 0.05, 0.86, st.beam, 0, 0, 0.04);
     for (const x of [-0.62, 0, 0.62]) { b.push(x, 0.05, 0, Math.PI); b.box(0.44, 0.24, 0.5, st.paint, 0, 0.12, 0.03, { r: 0.06 }); b.box(0.46, 0.68, 0.16, st.paint, 0, 0.3, -0.26, { r: 0.07, rx: -0.14 }); b.box(0.3, 0.1, 0.05, st.accent, 0, 0.82, -0.23, { r: 0.02, rx: -0.14 }); b.pop(); }
     for (const x of [-0.93, -0.31, 0.31, 0.93]) { b.box(0.09, 0.46, 0.5, st.wood, x, 0.05, 0.02, { r: 0.015 }); b.box(0.12, 0.05, 0.54, st.beam, x, 0.5, 0.02, { r: 0.015 }); }
@@ -115,7 +116,7 @@ export const SETS: Record<SetKind, SetDef> = {
       b.sphere(0.034, 0xc9452f, -0.12, 1.02, 0.2, { seg: 7, rings: 5 }); b.cyl(0.009, 0.009, 0.1, IRON, -0.12, 0.92, 0.2, { seg: 5 }); for (const s of [0, 1]) b.cyl(0.024, 0.024, 0.024, s ? st.accent : CREAM, 0.05 + s * 0.09, 0.925, 0.2, { seg: 8 }); b.box(0.16, 0.2, 0.012, IRON, 0, 0.3, 0.256); b.pop();
     }
   } },
-  desk: { hw: 0.96, hd: 0.72, seats: [{ x: 0, z: -0.42, rot: 0, out: [0, -0.98] }], draw(p) {
+  desk: { hw: 0.96, hd: 0.72, seats: [{ x: 0, z: -0.42, rot: 0, out: [0, -0.98], high: 0.503 }], draw(p) {
     const { b, st, r } = p; rug(b, 1.9, 1.4, st);
     b.box(1.4, 0.05, 0.66, st.wood, 0, 0.7, 0.16, { r: 0.015 }); for (const s of [-1, 1]) { b.box(0.36, 0.66, 0.58, st.paint, s * 0.48, 0.04, 0.16, { r: 0.012 }); for (let i = 0; i < 3; i++) { b.box(0.29, 0.17, 0.014, shade(st.paint, 0.09), s * 0.48, 0.09 + i * 0.2, 0.455); b.sphere(0.018, BRASS, s * 0.48, 0.175 + i * 0.2, 0.472, { seg: 6, rings: 4 }); } }
     chair(b, 0, -0.42, 0, st); lamp(p, 0.52, 0.75, 0.1);
@@ -136,7 +137,7 @@ export const SETS: Record<SetKind, SetDef> = {
     const { b, st } = p; b.box(1.74, 0.02, 1.16, 0x43413c, 0, 0.003, 0, { r: 0.008 });
     for (const x of [-0.45, 0.45]) { b.push(x, 0.02, 0); for (const z of [-0.36, 0.38]) b.box(0.46, 0.05, 0.08, IRON, 0, 0, z); b.box(0.07, 0.07, 0.74, st.paint, 0, 0.09, 0); b.cyl(0.25, 0.25, 0.06, st.accent, 0, 0.35, 0.24, { rz: Math.PI / 2, seg: 16 }); b.cyl(0.08, 0.08, 0.075, IRON, 0, 0.35, 0.24, { rz: Math.PI / 2, seg: 10 }); b.box(0.06, 0.74, 0.06, st.paint, 0, 0.1, -0.24, { rx: -0.1 }); b.box(0.17, 0.07, 0.27, 0x5b3a28, 0, 0.84, -0.27, { r: 0.03 }); b.box(0.06, 0.8, 0.06, st.paint, 0, 0.3, 0.36, { rx: 0.1 }); b.cyl(0.018, 0.018, 0.4, IRON, 0, 0.92, 0.38, { rz: Math.PI / 2, seg: 6 }); b.pop(); }
   } },
-  piano: { hw: 0.96, hd: 0.72, seats: [{ x: 0, z: -0.5, rot: 0, out: [0, -1.04] }], draw(p) {
+  piano: { hw: 0.96, hd: 0.72, seats: [{ x: 0, z: -0.5, rot: 0, out: [0, -1.04], high: 0.48 }], draw(p) {
     const { b, st, r } = p; b.box(1.5, 0.98, 0.42, st.beam, 0, 0.04, 0.4, { r: 0.015 }); b.box(1.58, 0.05, 0.5, st.wood, 0, 1.02, 0.4, { r: 0.015 }); b.box(1.44, 0.12, 0.28, st.beam, 0, 0.58, 0.08); b.box(1.3, 0.02, 0.2, 0xf6efdf, 0, 0.7, 0.06);
     for (let i = 0; i < 12; i++) if (i % 7 !== 2 && i % 7 !== 6) b.box(0.05, 0.022, 0.12, 0x26221f, -0.6 + i * 0.107, 0.714, 0.1); for (const s of [-1, 1]) leg(b, s * 0.66, -0.02, 0.58, st.beam, 0.045);
     b.box(0.62, 0.08, 0.34, st.paint, 0, 0.4, -0.5, { r: 0.03 }); for (const s of [-1, 1]) for (const t of [-1, 1]) leg(b, s * 0.25, -0.5 + t * 0.12, 0.4, st.beam, 0.028); b.box(0.4, 0.28, 0.015, CREAM, 0, 0.74, 0.2, { rx: 0.2 }); lamp(p, -0.55, 1.07, 0.4); b.push(0.52, 1.07, 0.4, 0, 0.5); pot(b, 0xb9694a, r); b.pop();
@@ -150,7 +151,7 @@ export const SETS: Record<SetKind, SetDef> = {
     b.box(0.72, 0.42, 0.44, 0x67767a, 0, 0.46, 0, { r: 0.03 }); for (let i = 0; i < 4; i++) b.cyl(0.065, 0.065, 0.13, BRASS, -0.27 + i * 0.18, 0.87, 0, { seg: 10 }); b.cyl(0.15, 0.15, 0.07, IRON, 0.4, 0.66, 0, { rz: Math.PI / 2, seg: 14 }); b.box(0.6, 0.06, 0.16, st.accent, 0, 0.88, -0.15, { r: 0.015 }); b.torus(0.2, 0.035, 0x37352f, -0.56, 0.52, 0.16, { rx: Math.PI / 2, seg: 14 });
     for (let i = 0; i < 2; i++) item(b, p.items[i % p.items.length], 0.58, 0.42, -0.2 + i * 0.4, 0.62, r() * 6);
   } },
-  gate: { hw: 1, hd: 0.66, seats: [-0.6, 0, 0.6].map(x => ({ x, z: 0.12, rot: 0, out: [x, 0.98] as [number, number] })), draw(p) {
+  gate: { hw: 1, hd: 0.66, seats: [-0.6, 0, 0.6].map(x => ({ x, z: 0.12, rot: 0, out: [x, 0.98] as [number, number], high: 0.49 })), draw(p) {
     const { b, st } = p; b.box(1.94, 0.07, 0.05, st.wood, 0, 0.98, -0.2); for (const s of [-1, 1]) { b.box(0.09, 0.98, 0.09, st.beam, s * 0.9, 0, -0.18); b.box(0.09, 0.36, 0.5, st.beam, s * 0.9, 0, 0.1); }
     b.box(1.86, 0.06, 0.52, st.wood, 0, 0.36, 0.08, { r: 0.015 }); for (const x of [-0.6, 0, 0.6]) { b.box(0.54, 0.08, 0.46, st.paint, x, 0.41, 0.1, { r: 0.03 }); b.box(0.54, 0.4, 0.09, st.paint, x, 0.54, -0.14, { r: 0.035, rx: -0.1 }); }
     for (const [x, c, h] of [[-0.62, 0x9b5f36, 0.44], [-0.16, st.accent, 0.36], [0.36, 0x4f7480, 0.5]] as const) { b.box(0.4, h, 0.22, c, x, 0.02, -0.44, { r: 0.03 }); for (const s of [-1, 1]) b.box(0.035, h + 0.01, 0.235, st.beam, x + s * 0.12, 0.015, -0.44); b.box(0.13, 0.03, 0.03, BRASS, x, h + 0.02, -0.44); }

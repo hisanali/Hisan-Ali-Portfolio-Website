@@ -6,28 +6,32 @@ import { Builder } from '../gfx/builder';
 import { randomLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { guitar } from '../gfx/garden-promenade';
 import { wallMaterial } from './flock';
-import { SEESAW_LONG, SWING_LONG } from './park-kit';
+import { SEESAW_LONG, SWING_LONG, rod } from './park-kit';
 import { VOLLEY, playtime, rowing, seesawTilt, sliding, stroke, swingAngle, volleyAt } from './motion';
 
 export type Doing = 'sit' | 'talk' | 'listen' | 'play' | 'browse' | 'sell' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'
   | 'picnic' | 'paint' | 'fish' | 'row' | 'ride' | 'swing' | 'seesaw' | 'dig' | 'slide' | 'kite' | 'sing'
   | 'sun' | 'volley' | 'bathe' | 'gaze' | 'stroll' | 'float';
-export interface Place { x: number; y: number; z: number; ry: number; doing: Doing; seat?: number; raised?: boolean;
+export interface Place { x: number; y: number; z: number; ry: number; doing: Doing; raised?: boolean;
+  /** How high what they sit on is above `y`: 0 for an edge with the legs over it. */
+  seat?: number; recline?: boolean;
   /** A child. Children, and everybody at a game, go home at dusk and in the rain. */
   child?: boolean;
   /** Which of two swings, or which end of the see-saw. */
   index?: number;
+  /** Fishing: where the water is, in metres above `y`. The rod is in their hands, and goes home with them. */
+  rod?: number;
   /** How far a stroll goes, in metres, straight ahead and back. */
   reach?: number;
   /** How keen they are to be out: 0 always, 1 only on the busiest evening. Left out, it is dealt round. */
   from?: number }
 interface Person extends Place { look: Look; from: number; beat: number }
 const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite', 'sun', 'volley', 'bathe', 'float']);
-const NEAR = 72;
+const NEAR = 72, rodKey = (p: Place) => `${p.seat ?? 0} ${p.rod!.toFixed(1)}`;
 
 export class Folk {
   readonly people: Person[];
-  private instruments?: THREE.InstancedMesh;
+  private instruments?: THREE.InstancedMesh; private rods = new Map<string, THREE.InstancedMesh>();
   constructor(scene: THREE.Object3D, places: Place[], private most: number) {
     this.people = places.map((p, i) => ({ ...p, look: { ...randomLook(), bag: 0 }, beat: i * 1.7, from: p.from ?? (p.doing === 'play' || p.doing === 'sell' || p.doing === 'sing' ? 0 : ((i * 0.618034) % 1)) }));
     for (const p of this.people) if (p.child) { p.look.scale = 0.66 + 0.07 * ((p.beat * 0.37) % 1); p.look.apron = 0; }
@@ -35,6 +39,10 @@ export class Folk {
     if (players) {
       const b = new Builder(); guitar(b);
       this.instruments = new THREE.InstancedMesh(b.geometry(), wallMaterial, players); this.instruments.castShadow = true; this.instruments.frustumCulled = false; this.instruments.count = 0; scene.add(this.instruments);
+    }
+    for (const p of this.people) if (p.rod !== undefined && !this.rods.has(rodKey(p))) {
+      const b = new Builder(); rod(b, p.seat, p.rod); const mesh = new THREE.InstancedMesh(b.geometry(), wallMaterial, this.people.filter(q => q.rod !== undefined && rodKey(q) === rodKey(p)).length);
+      mesh.castShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; scene.add(mesh); this.rods.set(rodKey(p), mesh);
     }
   }
   private near: { p: Person; d: number }[] = [];
@@ -47,7 +55,7 @@ export class Folk {
   draw(chars: CharacterRenderer, t: number, x: number, z: number, evening: number, wet: boolean, sitting = false) {
     this.shown.length = 0;
     const share = wet ? 0.16 : 0.52 + 0.4 * evening, games = playtime(evening, wet), at = this.spot;
-    let playing = 0;
+    let playing = 0; for (const m of this.rods.values()) m.count = 0;
     this.near.length = 0;
     for (const p of this.people) { const d = Math.hypot(p.x - x, p.z - z); if (d < NEAR && p.from < share && !(sitting && d < 0.5) && (games || !(p.child || DAYTIME.has(p.doing)))) this.near.push({ p, d }); }
     this.near.sort((a, b) => a.d - b.d);
@@ -67,18 +75,18 @@ export class Folk {
         continue;
       }
       if (p.doing === 'swing') {
-        const a = swingAngle(t, p.index ?? 0), k = p.look.scale, r = SWING_LONG - 0.02;
-        chars.draw(p.x - Math.sin(a) * r * Math.sin(p.ry), p.y - Math.cos(a) * r - 0.45 * k, p.z - Math.sin(a) * r * Math.cos(p.ry), p.ry, p.look, { ...pose, sitting: true, lap: true });
+        const a = swingAngle(t, p.index ?? 0), r = SWING_LONG - 0.02;
+        chars.draw(p.x - Math.sin(a) * r * Math.sin(p.ry), p.y - Math.cos(a) * r, p.z - Math.sin(a) * r * Math.cos(p.ry), p.ry, p.look, { ...pose, sitting: true, seat: 0, lap: true });
         continue;
       }
       if (p.doing === 'seesaw') {
-        const side = p.index ? -1 : 1, a = seesawTilt(t) * side, k = p.look.scale;
-        chars.draw(p.x + Math.sin(p.ry) * side * SEESAW_LONG, p.y + 0.1 + Math.sin(a) * SEESAW_LONG - 0.42 * k, p.z + Math.cos(p.ry) * side * SEESAW_LONG, p.ry + (side > 0 ? Math.PI : 0), p.look, { ...pose, sitting: true, lap: true });
+        const side = p.index ? -1 : 1, a = seesawTilt(t) * side;
+        chars.draw(p.x + Math.sin(p.ry) * side * SEESAW_LONG, p.y + 0.12 + Math.sin(a) * SEESAW_LONG, p.z + Math.cos(p.ry) * side * SEESAW_LONG, p.ry + (side > 0 ? Math.PI : 0), p.look, { ...pose, sitting: true, seat: 0, lap: true });
         continue;
       }
       if (p.doing === 'slide') {
-        sliding(t, at); const k = p.look.scale;
-        chars.draw(p.x + at.x, p.y + at.y - (at.sit ? 0.42 * k : 0), p.z + at.z, at.ry, p.look, { ...pose, sitting: at.sit, stride: at.walk ? 0.7 : 0, phase: at.walk ? t * 7 : slow, wave: at.sit ? 1 : 0, lookAround: 0 });
+        sliding(t, at);
+        chars.draw(p.x + at.x, p.y + at.y, p.z + at.z, at.ry, p.look, { ...pose, sitting: at.sit, seat: at.sit ? 0 : undefined, recline: at.sit, stride: at.walk ? 0.7 : 0, phase: at.walk ? t * 7 : slow, wave: at.sit ? 1 : 0, lookAround: 0 });
         continue;
       }
       if (p.doing === 'row' || p.doing === 'ride') {
@@ -125,8 +133,14 @@ export class Folk {
       }
       if (p.doing === 'listen' && Math.sin(t * 0.21 + p.beat) > 0.1) pose.gesture = 'clap';
       if (p.doing === 'talk') { ry += 0.12 * Math.sin(t * 0.5 + p.beat); if (Math.sin(t * 0.33 + p.beat * 3) > 0.72) pose.wave = 1; }
-      chars.draw(p.x, p.y + (p.seat ?? 0), p.z, ry, p.look, pose);
+      if (p.rod !== undefined) {
+        const m = this.rods.get(rodKey(p))!, o = this.pose3; pose.lap = true;
+        o.position.set(p.x, p.y, p.z); o.rotation.set(0, ry, 0, 'YXZ'); o.scale.set(1, 1, 1); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix);
+      }
+      pose.seat = p.seat; pose.recline = p.recline;
+      chars.draw(p.x, p.y, p.z, ry, p.look, pose);
     }
+    for (const m of this.rods.values()) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
     if (this.instruments) { this.instruments.count = playing; this.instruments.visible = playing > 0; this.instruments.instanceMatrix.needsUpdate = true; }
   }
 }

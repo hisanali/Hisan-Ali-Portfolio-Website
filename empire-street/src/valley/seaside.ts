@@ -72,7 +72,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
   who(head.x - 3.4, head.z + 4.2, 0, 'gaze', { from: 0.3 }); who(head.x + 0.9, head.z + 4.2, 0, 'talk', { from: 0.35 }); who(head.x - 0.1, head.z + 4.3, 0.5, 'gaze', { from: 0.35 });
   put('pier life ring', PIER.x - 1.78, 197, Math.PI / 2, 0.3, 0.12, K.lifeRing);
   // Anglers sit on crates along the west side of the head, rods over the rail.
-  for (const [z, from] of [[-3, 0.1], [0.4, 0.3], [2.6, 0.55]]) { const x = head.x - head.hw + 0.95; put('angler', x, head.z + z, -Math.PI / 2, 0.3, 0.3, b => { b.box(0.5, 0.42, 0.42, 0x8a6a48, 0, 0, -0.02, { r: 0.02 }); P.rod(b); b.cyl(0.14, 0.11, 0.26, 0x7f9a8c, 0.52, 0, 0.1, { seg: 8 }); }); who(x, head.z + z, -Math.PI / 2, 'sit', { from }); }
+  for (const [z, from] of [[-3, 0.1], [0.4, 0.3], [2.6, 0.55]]) { const x = head.x - head.hw + 0.95; put('angler', x, head.z + z, -Math.PI / 2, 0.3, 0.3, b => { b.box(0.5, 0.42, 0.42, 0x8a6a48, 0, 0, -0.02, { r: 0.02 }); b.cyl(0.14, 0.11, 0.26, 0x7f9a8c, 0.52, 0, 0.1, { seg: 8 }); }); who(x, head.z + z, -Math.PI / 2, 'sit', { seat: 0.42, from, rod: SEA_LEVEL - head.y }); }
   who(PIER.x - 0.7, 199, 0, 'stroll', { reach: 42, from: 0.05 }); who(PIER.x + 0.6, 240, Math.PI, 'stroll', { reach: 36, from: 0.4 }); who(PIER.x + 1.05, 240, Math.PI, 'stroll', { reach: 36, from: 0.4 });
   sign('The Long Pier', 1, PIER.x, 195.6, PIER.y);
   /** An arch of two posts with the painted name between them, read from the land and from the sea. */
@@ -105,7 +105,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
     flock.add('parasol' + look, px, g, pz, rand() * TAU, 1); solids.add(solid(px, pz, 0.06, 0.06)); sets++;
     for (const s of [-1, 1]) {
       const p = local({ x: px, z: pz }, tilt, s * 0.95, 0.25), y = land(p.x, p.z);
-      if (roll < 0.36) { flock.add('lounger' + (look + (s > 0 ? 1 : 0)) % 5, p.x, y, p.z, tilt); solids.add(solid(p.x, p.z, 0.32, 0.85, tilt)); if (rand() < 0.5) who(p.x, p.z, tilt, 'sit', { seat: -0.07, from: rand() }); else perch(p.x, p.z, tilt, 'Lie back', 'beach', 1.25); }
+      if (roll < 0.36) { flock.add('lounger' + (look + (s > 0 ? 1 : 0)) % 5, p.x, y, p.z, tilt); solids.add(solid(p.x, p.z, 0.32, 0.85, tilt)); if (rand() < 0.5) who(p.x, p.z, tilt, 'sit', { seat: 0.39, recline: true, from: rand() }); else perch(p.x, p.z, tilt, 'Lie back', 'beach', 1.25, undefined, 0.39, true); }
       else { t.clutter.put(p.x, y, p.z, tilt, b => K.towel(b, look + s + 1)); if (rand() < 0.62) who(p.x, p.z + 0.25, tilt, 'sun', { from: rand() * 0.8 }); else perch(p.x, p.z + 0.2, tilt, 'Sit in the sun', 'picnic', 1.2); }
     }
   }
@@ -149,7 +149,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
     put('marina post', x + 0.95, 211.2, 0, 0.12, 0.12, K.pedestal); night.fixture(x + 0.95, FLOAT + 0.9, 211.2, 0.2, 0xffd592, 3.2, 0.6);
     for (const z of FINGERS) for (const s of [-1, 1]) { const px = x + s * 1.02; both(px, FLOAT, z - 0.75, 0, (b, lit) => K.pedestal(b, lit)); solids.add(solid(px, z - 0.75, 0.12, 0.12)); night.fixture(px, FLOAT + 0.9, z - 0.75, 0.18, 0xffd592, 2.8, 0.55); }
     who(x, 214, 0, 'stroll', { reach: 24, from: x < 70 ? 0.2 : 0.55 });
-    perch(x + (x < 70 ? 0.5 : -0.5), 243.55, 0, 'Dangle your feet', 'fishing', -1.1, FLOAT);
+    perch(x + (x < 70 ? 0.5 : -0.5), 243.55, 0, 'Dangle your feet', 'fishing', -1.1, FLOAT, 0);
     both(x, FLOAT, 244, 0, b => { b.push(-0.75, 0, 0); K.ladder(b, 1.1); b.pop(); });
   }
   for (const b of BERTHS) solids.add(solid(b.x, b.z, b.kind === 'cruiser' ? 1.15 : b.kind === 'sail' ? 1 : 0.8, b.kind === 'skiff' ? 2 : 3, b.ry));
@@ -168,7 +168,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
   for (let i = 0; i < 22; i++) { const a = i * TAU / 22; if (Math.sin(a) > 0.5 && Math.cos(a) < 0.35 && Math.cos(a) > -0.9) continue; const x = LIGHT.x + Math.sin(a) * 6, z = LIGHT.z + Math.cos(a) * 6; flock.add('rock', x, SEA_LEVEL - 0.3 + rand() * 0.3, z, rand() * 6, 1.4 + rand() * 0.7); }
   function inside(d: (typeof COAST_DECKS)[number], x: number, z: number, g: number) { const dx = x - d.x, dz = z - d.z; return d.round ? Math.hypot(dx, dz) < d.hw + g : Math.abs(dx * d.c - dz * d.s) < d.hw + g && Math.abs(dx * d.s + dz * d.c) < d.hd + g; }
   bench('lighthouse bench', LIGHT.x - 3.6, LIGHT.z - 0.4, -Math.PI / 2, false); bench('lighthouse bench', LIGHT.x - 0.4, LIGHT.z + 3.6, 0, true); put('light telescope', LIGHT.x - 3, LIGHT.z + 3, -0.8, 0.2, 0.2, K.telescope);
-  for (const [i, k] of [[1, 0.4], [2, 0.6], [3, 0.45]]) { const [ax, az] = MOLE[i], [bx, bz] = MOLE[i + 1], l = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / l, tz = (bz - az) / l, x = ax + tx * l * k - tz * -1.55, z = az + tz * l * k + tx * -1.55, ry = Math.atan2(tz, -tx); put('breakwater angler', x, z, ry, 0.3, 0.3, b => { b.box(0.5, 0.42, 0.42, 0x8a6a48, 0, 0, -0.02, { r: 0.02 }); P.rod(b); }); who(x, z, ry, 'sit', { from: 0.1 + i * 0.15 }); }
+  for (const [i, k] of [[1, 0.4], [2, 0.6], [3, 0.45]]) { const [ax, az] = MOLE[i], [bx, bz] = MOLE[i + 1], l = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / l, tz = (bz - az) / l, x = ax + tx * l * k - tz * -1.55, z = az + tz * l * k + tx * -1.55, ry = Math.atan2(tz, -tx); put('breakwater angler', x, z, ry, 0.3, 0.3, b => { b.box(0.5, 0.42, 0.42, 0x8a6a48, 0, 0, -0.02, { r: 0.02 }); }); who(x, z, ry, 'sit', { seat: 0.42, from: 0.1 + i * 0.15, rod: SEA_LEVEL - land(x, z) }); }
 
   // ---- fishermen's beach -------------------------------------------------------------------------------------
   put('net shed', 128, 178.5, 0, 2.5, 1.8, K.netShed, { tall: true }); t.signs.add('coast', 4, 128 - 1.15, land(128, 178.5) + 2.3, 178.5 + 1.62, 0, 1.5, 0.4, true);
@@ -179,7 +179,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
 
   // ---- quiet corners: the cove below the cape, and the river's mouth --------------------------------------------
   const cove = { x: -217, z: sand(-217, 14.5) }, fy = land(cove.x, cove.z); put('campfire', cove.x, cove.z, 0, 0.62, 0.62, K.fire); fires.push({ x: cove.x, y: fy, z: cove.z }); night.fixture(cove.x, fy + 0.5, cove.z, 0.9, 0xff9a4a, 6, 1);
-  for (const [i, a] of [0.2, 1.9, 3.6].entries()) { const x = cove.x + Math.sin(a) * 1.95, z = cove.z + Math.cos(a) * 1.95; if (!put('driftwood seat', x, z, a, 0.95, 0.24, b => K.log(b, 1.9, i))) continue; for (const u of [-0.45, 0.45]) { const p = local({ x, z }, a, u, 0); if (i === 0 || u > 0) who(p.x, p.z, a + Math.PI, 'sit', { seat: -0.05, from: 0.56 + 0.1 * i }); else perch(p.x, p.z, a + Math.PI, 'Sit by the fire', 'beach', 0.8); } }
+  for (const [i, a] of [0.2, 1.9, 3.6].entries()) { const x = cove.x + Math.sin(a) * 1.95, z = cove.z + Math.cos(a) * 1.95; if (!put('driftwood seat', x, z, a, 0.95, 0.24, b => K.log(b, 1.9, i))) continue; for (const u of [-0.45, 0.45]) { const p = local({ x, z }, a, u, 0); if (i === 0 || u > 0) who(p.x, p.z, a + Math.PI, 'sit', { seat: 0.42, from: 0.56 + 0.1 * i }); else perch(p.x, p.z, a + Math.PI, 'Sit by the fire', 'beach', 0.8, undefined, 0.42); } }
   who(cove.x + Math.sin(5.1) * 2, cove.z + Math.cos(5.1) * 2, 5.1 + Math.PI, 'play', { from: 0.6 });
   for (let i = 0; i < 26; i++) { const x = -232 + rand() * 13 - (i % 3) * 3, z = sand(x, -4 + rand() * 9); if (Math.hypot(x - cove.x, z - cove.z) < 4.6) continue; flock.add('rock', x, bed(x, z) - 0.15, z, rand() * 6, 1 + rand() * 1.6); if (terrain.depth(x, z) < 1.2) solids.add(solid(x, z, 0.6, 0.6)); }
   for (const [i, [x, d]] of ([[-207, 5], [-183, 4], [-34, 9], [-26, 12], [20, 9], [34, 11], [101, 9]] as const).entries()) put('driftwood', x, sand(x, d), i * 1.3, 0.9, 0.3, b => K.driftwood(b, i), { must: false });

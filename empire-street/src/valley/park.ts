@@ -15,7 +15,9 @@ import type { Town } from './town';
 import type { Doing, Place } from './folk';
 
 /** Somewhere the player can sit down. `y` is the ground under the seat. */
-export interface Perch { x: number; y: number; z: number; ry: number; label: string; kind: 'beach' | 'dining' | 'picnic' | 'fishing' | 'terrace'; outX: number; outZ: number; swing?: number }
+export interface Perch { x: number; y: number; z: number; ry: number; label: string; kind: 'beach' | 'dining' | 'picnic' | 'fishing' | 'terrace'; outX: number; outZ: number; swing?: number;
+  /** How high the seat is above `y`; 0 is an edge the legs hang over. */
+  seat?: number; recline?: boolean }
 /** What moves: the drawing of it lives in wildlife.ts. */
 export interface Moving {
   boats: { x: number; y: number; z: number; ry: number; tint: number }[];
@@ -105,7 +107,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
   if (seats < 3) missed.push('pond benches');
   const landing = decks.get('pond-jetty')!;
   for (const [i, s] of [-1, 1].entries()) { const p = local(landing, landing.ry, s * 1.72, 0.7 + i * 0.35); moving.boats.push({ x: p.x, y: POND.level, z: p.z, ry: landing.ry + i * Math.PI, tint: CLOTH[i] }); }
-  const end = local(landing, landing.ry, 0.35, landing.hd - 0.12); perch(end.x, end.z, landing.ry, 'Sit by the water', 'fishing', -0.9, landing.y - 0.43);
+  const end = local(landing, landing.ry, 0.35, landing.hd - 0.12); perch(end.x, end.z, landing.ry, 'Sit by the water', 'fishing', -0.9, landing.y, 0);
   who(POND.x, POND.z, 0, 'row', { y: POND.level, from: 0 }); who(POND.x, POND.z, 0, 'ride', { y: POND.level, from: 0 });
 
   // ---- the bandstand -------------------------------------------------------------------------------
@@ -142,7 +144,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
   { const o = sand(1.5, -0.7); put('play tower', o.x, o.z, 0, 1.0, 1.0, K.playTower, { y: o.y }); solids.add(solid(o.x + 2.2, o.z, 1.25, 0.38)); solids.add(solid(o.x - 1.35, o.z, 0.35, 0.75)); solids.add(solid(o.x, o.z - 1.4, 0.45, 0.45)); who(o.x, o.z, 0, 'slide', { y: o.y, child: true, from: 0 }); }
   { const o = sand(-3.5, -1.4); put('swings', o.x, o.z, 0, 1.75, 0.06, K.swingFrame, { y: o.y }); for (const s of [-1, 1]) solids.add(solid(o.x + s * 1.75, o.z, 0.1, 0.9)); for (const [i, u] of [-0.8, 0.8].entries()) { const w = { x: o.x + u, y: o.y + K.SWING_TOP, z: o.z, ry: 0 }; moving.swings.push(w);
       // One swing is always being used; the other is for the player.
-      if (i) perches.push({ x: w.x, y: w.y - K.SWING_LONG - 0.44, z: w.z, ry: 0, label: 'Have a swing', kind: 'fishing', outX: w.x, outZ: w.z + 1.5, swing: i }); else who(w.x, w.z, 0, 'swing', { y: w.y, child: true, index: i, from: 0 }); } }
+      if (i) perches.push({ x: w.x, y: w.y - K.SWING_LONG + 0.02, seat: 0, z: w.z, ry: 0, label: 'Have a swing', kind: 'fishing', outX: w.x, outZ: w.z + 1.5, swing: i }); else who(w.x, w.z, 0, 'swing', { y: w.y, child: true, index: i, from: 0 }); } }
   { const o = sand(-2.6, 2.1), ry = Math.PI / 2; put('see-saw', o.x, o.z, ry, 0.3, 1.6, K.seesawBase, { y: o.y }); moving.seesaw = { ...o, y: o.y + K.SEESAW_H, ry }; for (const i of [0, 1]) who(o.x, o.z, ry, 'seesaw', { y: o.y + K.SEESAW_H, child: true, index: i, from: 0 }); }
   for (const [i, [x, z, a]] of ([[0.9, 3.0, 0.5], [2.6, 3.1, -0.4]] as const).entries()) { const o = sand(x, z); put('spring horse', o.x, o.z, a, 0.25, 0.45, b => K.springHorse(b, [0xb24d3e, 0x5f8d97][i]), { y: o.y }); }
   { const o = sand(4.5, 1.9); put('sandcastle', o.x, o.z, 0.4, 0.45, 0.4, K.sandcastle, { y: o.y }); who(o.x - 0.9, o.z + 0.35, 1.2, 'dig', { y: o.y, child: true, from: 0 }); who(o.x + 0.5, o.z - 0.95, -0.4, 'dig', { y: o.y, child: true }); }
@@ -162,7 +164,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
   for (const [i, [x, z, s]] of ([[-10.2, -11.4, 1.75], [8.4, -13.2, 1.6], [11.4, 6.8, 1.7], [-3.6, 8.8, 1.5]] as const).entries()) if (free(x, z, 0.6, 1.4)) { flock.add('oak' + i, x, land(x, z) - 0.1, z, i * 2, s); solids.add(solid(x, z, 0.32, 0.32)); } else missed.push('lawn oak ' + i);
   { const x = 0.4, z = -4.4; who(x, z, -0.7, 'kite', { child: true, from: 0 }); moving.kite = { x, y: land(x, z), z }; who(x + 1.5, z + 1, -1.2, 'stand'); }
   { const p = shore(1.95, 3.3); if (put('easel', p.x, p.z, Math.atan2(POND.x - p.x, POND.z - p.z) + Math.PI, 0.4, 0.3, b => K.easel(b, 0))) { const ry = Math.atan2(POND.x - p.x, POND.z - p.z), q = local(p, ry + Math.PI, 0.1, 0.85); who(q.x, q.z, ry, 'paint', { from: 0 }); } }
-  for (const [i, [x, z]] of ([[13.6, 3.4], [15.2, 7.4]] as const).entries()) if (put('chess table ' + i, x, z, 0.5, 0.42, 1.0, K.chessTable)) for (const s of [-1, 1]) { const q = local({ x, z }, 0.5, 0, s * 0.78), ry = 0.5 + (s > 0 ? Math.PI : 0); if (i === 0 || s > 0) who(q.x, q.z, ry, 'sit'); else perch(q.x, q.z, ry, 'Play chess', 'dining', -0.7); }
+  for (const [i, [x, z]] of ([[13.6, 3.4], [15.2, 7.4]] as const).entries()) if (put('chess table ' + i, x, z, 0.5, 0.42, 1.0, K.chessTable)) for (const s of [-1, 1]) { const q = local({ x, z }, 0.5, 0, s * 0.78), ry = 0.5 + (s > 0 ? Math.PI : 0); if (i === 0 || s > 0) who(q.x, q.z, ry, 'sit', { seat: 0.47 }); else perch(q.x, q.z, ry, 'Play chess', 'dining', -0.7, undefined, 0.47); }
   { const x = 3.6, z = 11.4; if (put('ice cream cart', x, z, 0.3, 0.85, 0.45, K.iceCart)) { const a = local({ x, z }, 0.3, 0, -0.85), b = local({ x, z }, 0.3, 0.3, 1.05); who(a.x, a.z, 0.3, 'sell'); who(b.x, b.z, 0.3 + Math.PI, 'browse', { child: true }); night.fixture(x, land(x, z) + 2.2, z, 0.2, 0xffd592, 4, 0.7); } }
   who(-1.5, -9.8, 0.8, 'talk'); who(-0.75, -9.05, 0.8 + Math.PI, 'talk');
 
@@ -197,8 +199,8 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
       const d = decks.get(key)!, side = i % 2 ? 1 : -1, b = local(d, d.ry, side * 1.72, 0.5), level = d.y - 0.36;
       moving.boats.push({ x: b.x, y: level, z: b.z, ry: d.ry + (i > 1 ? Math.PI : 0), tint: [0x5f8d97, 0xb24d3e, 0xd39a3f, 0x5f7f4c][i] });
       const f = local(d, d.ry, -0.42, d.hd - 0.12), g = local(d, d.ry, 0.42, d.hd - 0.12);
-      places.push({ x: f.x, y: d.y - 0.43, z: f.z, ry: d.ry, doing: 'fish', from: 0.1 * i }); clutter.put(f.x, d.y - 0.43, f.z, d.ry, b => { b.push(0.16, 0.1, 0.1); K.rod(b); b.pop(); });
-      perch(g.x, g.z, d.ry, 'Sit by the water', 'fishing', -0.9, d.y - 0.43);
+      places.push({ x: f.x, y: d.y, z: f.z, ry: d.ry, seat: 0, doing: 'fish', from: 0.1 * i, rod: -0.42 });
+      perch(g.x, g.z, d.ry, 'Sit by the water', 'fishing', -0.9, d.y, 0);
     }
     let shores = 0;
     for (let z = -62; z < 152; z += 2.1) for (const side of [1, -1] as const) {

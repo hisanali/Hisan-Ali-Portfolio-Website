@@ -79,7 +79,7 @@ export function doorstep(t: Town, lot: Lot) {
     case 'bread': case 'tea': case 'cheese': case 'book': case 'music':
       if (put(free * wide * 0.42, 0.98, (b, lit) => { b.push(0, 0, -0.02); F.cafe(b, lit, CANVAS[seed % 6], 2, false); b.pop(); }, 0.4)) {
         const x = o.x + free * wide * 0.42 * o.c + (v - 0.02) * o.s, z = o.z - free * wide * 0.42 * o.s + (v - 0.02) * o.c;
-        for (const s of [-1, 1]) t.places.push({ x: x + s * 0.72 * o.c, y, z: z - s * 0.72 * o.s, ry: ry - s * Math.PI / 2, doing: 'sit' });
+        for (const s of [-1, 1]) t.places.push({ x: x + s * 0.72 * o.c, y, z: z - s * 0.72 * o.s, ry: ry - s * Math.PI / 2, doing: 'sit', seat: F.CAFE });
       } break;
     case 'flower': case 'pot': put(free * wide * 0.5, 0.86, b => { F.planterBox(b, 0.8, seed); b.push(0.62, 0, 0); F.barrel(b, seed + 2); b.pop(); }, 0.3); break;
     case 'fish': case 'bottle': put(free * wide * 0.45, 0.82, b => F.fruitCrates(b, seed), 0.26); break;
@@ -101,7 +101,7 @@ export function along(t: Town, e: Edge) {
     const y = p.y + KERB; solids.add(o);
     clutter.put(p.x, y, p.z, ry, b => { const seed = Math.floor(s * 3); if (kind === 0) F.bikes(b); else if (kind === 1) F.postbox(b); else if (kind === 2) F.planterBox(b, 1.2, seed); else if (kind === 3) F.bollard(b); else if (kind === 4) F.seat(b); else F.barrel(b, seed); });
     if (kind === 0) t.bikes.stand(p.x, y, p.z, ry, Math.floor(s * 3));
-    if (kind === 4) t.places.push({ x: p.x - 0.35 * o.c, y, z: p.z + 0.35 * o.s, ry, doing: 'sit' });
+    if (kind === 4) t.places.push({ x: p.x - 0.35 * o.c, y, z: p.z + 0.35 * o.s, ry, doing: 'sit', seat: F.BENCH });
   }
   if (!(e.kind === 'lane' || e.kind === 'path')) return;
   const reach = (s: number, u: 1 | -1) => { for (let lat = (u > 0 ? e.right : e.left); lat < 6.4; lat += 0.12) { const p = net.frame(e, s, u * lat); if (solids.near(p.x, p.z, 0.1).some(o => { const dx = p.x - o.x, dz = p.z - o.z; return o.tall && Math.abs(dx * o.c - dz * o.s) < o.hw - 0.3 && Math.abs(dx * o.s + dz * o.c) < o.hd; })) return p; } return undefined; };
@@ -119,12 +119,13 @@ export function squares(t: Town) {
   const put = (x: number, z: number, ry: number, hw: number, hd: number, f: (b: Builder, lit: Builder) => void, tall = false) => {
     const o = solid(x, z, hw, hd, ry, tall), hit = t.net.query(x, z);
     if (hw && (solids.hits(o, 0.25) || (hit && hit.d < Math.min(hw, hd)))) return false;
-    clutter.put(x, land(x, z), z, ry, f); if (hw) solids.add(o); return true;
+    clutter.put(x, land(x, z), z, ry, f); if (hw) solids.add(o); last = { x, z, y: land(x, z) }; return true;
   };
-  const sit = (x: number, z: number, ry: number) => places.push({ x, y: land(x, z), z, ry, doing: 'sit' });
+  let last = { x: 0, z: 0, y: 0 };
+  const sit = (x: number, z: number, ry: number, seat = F.BENCH) => places.push({ x, y: land(x, z), z, ry, doing: 'sit', seat: Math.hypot(x - last.x, z - last.z) < 2.6 ? seat + Math.max(-0.2, Math.min(0.2, last.y - land(x, z))) : seat });
   const table = (x: number, z: number, turn: number, seats: number, color: number, shade: boolean) => {
     if (!put(x, z, turn, 0.42, 0.42, (b, lit) => F.cafe(b, lit, color, seats, shade))) return;
-    for (let i = 0; i < seats; i++) { const a = Math.PI / 2 + i * Math.PI * 2 / seats + turn; sit(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + Math.PI); solids.add(solid(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, 0.2, 0.2, turn)); }
+    for (let i = 0; i < seats; i++) { const a = Math.PI / 2 + i * Math.PI * 2 / seats + turn; sit(x + Math.sin(a) * 0.67, z + Math.cos(a) * 0.67, a + Math.PI, F.CAFE); solids.add(solid(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, 0.2, 0.2, turn)); }
     if (!shade) night.fixture(x, land(x, z) + 0.9, z, 0.16, 0xffc060, 1.7, 0.45);
   };
   const seat = (x: number, z: number, ry: number) => { if (put(x, z, ry, 0.82, 0.28, F.seat)) for (const s of [-0.36, 0.36]) sit(x + s * Math.cos(ry), z - s * Math.sin(ry), ry); };

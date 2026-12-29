@@ -117,10 +117,15 @@ export class Upstairs extends ShopFloors {
     }
     return found;
   }
-  override diningSeat() { const s = this.freeSeat(); return s && { x: s.x, z: s.z, rot: s.rot, sitting: true, vx: 0, vz: 0, stride: 0 }; }
+  override diningSeat() { const s = this.freeSeat(); return s && { x: s.x, z: s.z, rot: s.rot, sitting: true, seatHigh: s.high, vx: 0, vz: 0, stride: 0 }; }
+  /** How high the seat at a point upstairs is, for a friend sitting there. */
+  seatAt(x: number, z: number) {
+    for (const s of this.tower?.seats.flat() ?? []) { const w = this.lot.place.toWorld(s); if (Math.hypot(w.x - x, w.z - z) < 0.35) return s.high; }
+    return undefined;
+  }
   override dine() {
     const p = this.game.player;
-    if (p.sitting) { p.sitting = false; if (this.seat) { [p.x, p.z] = this.seat.out; this.seat = undefined; } else p.z -= Math.cos(p.rot) * 0.8; return; }
+    if (p.sitting) { p.sitting = false; p.seatHigh = undefined; if (this.seat) { [p.x, p.z] = this.seat.out; this.seat = undefined; } else p.z -= Math.cos(p.rot) * 0.8; return; }
     this.seat = this.freeSeat(); const s = this.diningSeat(); if (s) Object.assign(p, s);
   }
   /** The flights, for a camera that keeps clear of them. */

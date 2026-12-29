@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Builder } from '../gfx/builder';
 import { randomLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
-import type { RestSpot } from '../config/rest';
+import { COACH_SEATS, type RestSpot } from '../config/rest';
 import type { Player } from '../world/actors';
 import { fleetMesh } from '../gfx/city-fleet';
 import { vehicleLamps } from '../gfx/night';
@@ -21,9 +21,11 @@ import type { Town } from './town';
 import type { Car, Goal, Halt, Traffic } from './traffic';
 
 interface Spot { x: number; z: number }
-interface Wait extends Spot { ry: number; sit?: boolean }
+/** How high the bench of a shelter is. */
+const SHELTER_SEAT = 0.48;
+interface Wait extends Spot { ry: number; sit?: boolean; y?: number }
 /** A kerb where something stops: its place on the road, and where people wait for it. */
-export interface Kerb extends KerbPlan { id: string; edge: Edge; s: number; slots: Wait[]; board: Spot; sheltered: boolean }
+export interface Kerb extends KerbPlan { /** The floor of its shelter. */ base?: number; id: string; edge: Edge; s: number; slots: Wait[]; board: Spot; sheltered: boolean }
 export interface Kerbs { stops: Kerb[]; ranks: Kerb[]; perches: Perch[]; missed: string[] }
 
 const lat = (e: Edge, dir: number, out: number) => -dir * (e.hw + out);
@@ -55,8 +57,8 @@ export function kerbs(t: Town, statics: Builder, glow: Builder): Kerbs {
       const f = beside(net, k, 2.1, 0.8), d = beside(net, k, DOOR.z, 0.7);
       if (!free(f.x, f.z, 0.3) || !free(d.x, d.z, 0.5)) return false;
       if (!roofed) return true;
-      const h = beside(net, k, -1.6, wide + 0.7), g = land(h.x, h.z), hit = [-1.4, 1.4].some(u => Math.abs(land(beside(net, k, -1.6 + u, wide + 0.7).x, beside(net, k, -1.6 + u, wide + 0.7).z) - g) > 0.35);
-      return !hit && t.terrain.water(h.x, h.z) < 0.02 && put('shelter', h.x, h.z, h.ry, 1.45, 0.6, (b, lit) => shelter(b, lit, lines[0]), { must: false, gap: 0.1, y: Math.max(g, land(d.x, d.z)) }) && !!(k.sheltered = true);
+      const h = beside(net, k, -1.6, wide + 0.7), g = land(h.x, h.z), base = Math.max(g, land(d.x, d.z)), hit = [-1.4, 1.4].some(u => Math.abs(land(beside(net, k, -1.6 + u, wide + 0.7).x, beside(net, k, -1.6 + u, wide + 0.7).z) - g) > 0.35);
+      return !hit && t.terrain.water(h.x, h.z) < 0.02 && put('shelter', h.x, h.z, h.ry, 1.45, 0.6, (b, lit) => shelter(b, lit, lines[0]), { must: false, gap: 0.1, y: base }) && !!(k.sheltered = true) && !!((k.base = base), true);
     };
     let k = find(plan, id, room); if (!k) { roofed = false; k = find(plan, id, room); }
     if (!k) { missed.push(`bus stop ${plan.name}`); k = { ...plan, id, edge: net.edge(plan.road), s: plan.at, slots: [], board: { x: 0, z: 0 }, sheltered: false }; }
@@ -67,7 +69,7 @@ export function kerbs(t: Town, statics: Builder, glow: Builder): Kerbs {
     if (k.sheltered) {
       const h = beside(net, k, -1.6, wide + 0.7), at = (u: number, v: number) => ({ x: h.x + u * Math.cos(h.ry) + v * Math.sin(h.ry), z: h.z - u * Math.sin(h.ry) + v * Math.cos(h.ry), ry: h.ry });
       night.fixture(h.x, land(h.x, h.z) + 2.1, h.z, 0.3, 0xffd592, 4, 0.8);
-      k.slots.push({ ...at(-0.85, -0.16), sit: true }, { ...at(-0.25, -0.16), sit: true }); const p = at(0.4, -0.16); perch(p.x, p.z, h.ry, 'Wait for the bus', 'beach', 0.95);
+      k.slots.push({ ...at(-0.85, -0.14), sit: true, y: k.base }, { ...at(-0.25, -0.14), sit: true, y: k.base }); const p = at(0.4, -0.14); perch(p.x, p.z, h.ry, 'Wait for the bus', 'beach', 0.95, k.base, SHELTER_SEAT);
     }
     for (const u of [-0.9, -1.8, -2.7]) { const w = beside(net, k, u, Math.min(1.1, wide - 0.5)); if (free(w.x, w.z, 0.2)) k.slots.push(w); }
     return k;
@@ -248,7 +250,7 @@ export class Transit {
     this.aboard = o; this.wants = false; this.trip = undefined; p.vx = p.vz = 0; p.bikeSelected = p.cycling = false;
     if (o.bus) {
       this.slot = o.bus.riders[0] ? o.bus.riders.findIndex(r => !r) : 0; if (this.slot < 0) { this.slot = 0; o.bus.riders[0] = undefined; }
-      p.restAt({ id: 'bus', group: 'bus', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z } as RestSpot);
+      p.restAt({ id: 'bus', group: 'bus', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z, seat: COACH_SEATS.bus } as RestSpot);
       this.say(`Bus ${BUS_LINES[o.bus.line].no}, ${BUS_LINES[o.bus.line].name}. Next stop ${this.stopOf(o.bus, o.bus.next + 1).name}`, 4);
     } else { p.carSeat = 'guest'; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
     this.seat(); this.relocated(p.x, p.z); if (o.taxi) this.choose?.(); return true;
@@ -357,7 +359,7 @@ export class Transit {
     const walker = (w: Walker, i: number, k?: Kerb) => {
       if (w.state === 'leave' && w.pause > 0) return;
       const slot = k?.slots[w.slot], still = w.state === 'wait' || (w.state === 'board' && w.pause > 0);
-      if (still && slot) { chars.draw(slot.x, this.ground(slot.x, slot.z), slot.z, slot.ry + (slot.sit ? 0 : 0.35 * Math.sin(time * 0.21 + i * 2)), w.look, pose(time * 1.5 + i * 3, { sitting: slot.sit, umbrella: wet && !slot.sit })); return; }
+      if (still && slot) { chars.draw(slot.x, slot.y ?? this.ground(slot.x, slot.z), slot.z, slot.ry + (slot.sit ? 0 : 0.35 * Math.sin(time * 0.21 + i * 2)), w.look, pose(time * 1.5 + i * 3, { sitting: slot.sit, seat: slot.sit ? SHELTER_SEAT : undefined, umbrella: wet && !slot.sit })); return; }
       let left = w.run;
       for (let n = 1; n < w.path.length; n++) { const a = w.path[n - 1], b = w.path[n], l = Math.hypot(b.x - a.x, b.z - a.z); if (left <= l || n === w.path.length - 1) { const u = l ? Math.min(1, left / l) : 1, x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u; chars.draw(x, this.ground(x, z), z, Math.atan2(b.x - a.x, b.z - a.z), w.look, pose(w.run * 4.4, { stride: 1, lookAround: 0, umbrella: wet })); return; } left -= l; }
     };
@@ -365,7 +367,7 @@ export class Transit {
     this.loose.forEach((w, i) => walker(w, i));
     for (const b of this.buses) {
       const c = b.car; if (Math.hypot(c.x - p.x, c.z - p.z) > 85) continue;
-      b.riders.forEach((r, i) => { if (!r || (this.aboard?.bus === b && i === this.slot)) return; const [u, v] = SEATS[i], q = this.top(c, u, v); chars.draw(q.x, q.y + 0.012, q.z, c.rot, r, pose(time * 1.4 + i * 2, { sitting: true, lookAround: 0.7 * Math.sin(time * 0.31 + i * 1.7), umbrella: wet && i % 2 === 0 })); });
+      b.riders.forEach((r, i) => { if (!r || (this.aboard?.bus === b && i === this.slot)) return; const [u, v] = SEATS[i], q = this.top(c, u, v); chars.draw(q.x, q.y + 0.012, q.z, c.rot, r, pose(time * 1.4 + i * 2, { sitting: true, seat: 0.4, lookAround: 0.7 * Math.sin(time * 0.31 + i * 1.7), umbrella: wet && i % 2 === 0 })); });
     }
   }
 }
