@@ -578,6 +578,16 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.60: a lodge of your own
+
+- [x] New house in the city, inside and out; the original street keeps its own house, and prices, pieces and saves are unchanged
+- [x] `valleytest home`: every piece bought on its own pad, all doors and stairs walked, bed, sofa, terrace, pool and garage
+- [x] A map of where the player can stand reaches every room on both floors
+- [x] `seattest home`: 6 seats, 0 wrong
+- [x] `lenstest home`: 1195 frames through both floors and the terrace; never in a wall, no jump, no wall cut away
+- [x] Pictures looked at by day and night, on a phone screen, from the street and garden, and at three stages of building
+- [ ] Not seen on a real iPhone, iPad or graphics card
+
 ## Version 0.59: wheel and pedals
 
 - [x] `node scripts/drivetest.mjs wheel`: real fingers on three screen sizes (844×390, 667×330, 1180×820), two thumbs at once
