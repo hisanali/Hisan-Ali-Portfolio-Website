@@ -1,6 +1,8 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import {Builder} from './builder';
-import {drape} from './tailoring';
+import {drape,limb} from './tailoring';
+import {FACE_VERTEX,FACE_SPREAD,KIT_MARKS,faceFragment,skinLight} from './face';
 
 export const kitParts=['kitSkin','kitLocks','kitJacket','kitBag','kitScarf','kitCollar','kitUpper','kitLower','kitPalm','kitThigh','kitShin','kitBoot','kitHip','kitNote'] as const;
 export type KitPart=typeof kitParts[number];
@@ -20,6 +22,19 @@ export function cord(b:Builder,pts:Point[],r:number,col:number,tip=1,n=10){
     }
   }
   b.custom(g,col,0,0,0);
+}
+
+/** One hand, open and hanging: a palm, four fingers of their own lengths with knuckles, and a thumb. It is curled as it is drawn. */
+export function handShape(b:Builder,skin:number,size=1){
+  const k=size,at=(y:number)=>-.176+(y+.176)*k;
+  limb(b,[[at(-.232),0,0],[at(-.229),.010*k,.026*k],[at(-.219),.0145*k,.035*k],[at(-.203),.0185*k,.0355*k],[at(-.188),.021*k,.031*k],[-.172,.0235,.0275],[-.146,.027,.029]],skin,.012);
+  const long=[.061,.068,.063,.049],wide=[.0095,.0098,.0094,.0083];
+  for(let i=0;i<4;i++){
+    const z=(.0262-i*.0174)*k,out=(1.2-i)*.0035*k,r=wide[i]*k,y=at(-.214),l=long[i]*k;
+    cord(b,[[0,y,z],[0,y-l*.5,z+out*.6],[0,y-l,z+out]],r,skin,.80,6);
+    b.sphere(r*1.09,skin,0,y-l*.46,z+out*.55,{seg:7,rings:5});b.sphere(r*.82,skin,0,y-l,z+out,{seg:7,rings:5});
+  }
+  cord(b,[[0,at(-.182),.017*k],[0,at(-.203),.041*k],[0,at(-.234),.053*k]],.0135*k,skin,.78,6);b.sphere(.0106*k,skin,0,at(-.234),.053*k,{seg:7,rings:5});
 }
 
 // Model the skull as horizontal elliptical sections from chin to crown.
@@ -56,7 +71,25 @@ function portrait(){
   g.setAttribute('position',new T.Float32BufferAttribute(points,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   g.setAttribute('color',new T.Float32BufferAttribute(colors,4));
-  g.setIndex(faces);g.computeVertexNormals();return g;
+  g.setIndex(faces);g.computeVertexNormals();
+  // Ears and neck are the same skin as the face, so they take the light with it.
+  const more:T.BufferGeometry[]=[g];
+  const flesh=(shape:T.BufferGeometry,shade=1)=>{
+    const s=shape,n=s.attributes.position.count;
+    s.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:n*4},(_,i)=>i%4===3?0:i%4===0?1:shade),4));
+    s.setAttribute('uv',new T.Float32BufferAttribute(new Array(n*2).fill(.5),2));more.push(s);
+  };
+  for(const s of [-1,1]){
+    const place=new T.Matrix4().makeRotationFromEuler(new T.Euler(.16,s*-.62,-s*.13)).setPosition(s*.111,-.036,.006);
+    const bowl=new T.SphereGeometry(1,16,12).scale(.011,.033,.022).applyMatrix4(place);bowl.computeVertexNormals();flesh(bowl,.93);
+    const rim=new T.CatmullRomCurve3(([[0,-.004,.018],[.005,.012,.021],[.007,.030,.012],[.008,.036,-.006],[.007,.024,-.022],[.006,.002,-.024],[.004,-.020,-.014],[.002,-.034,.003],[0,-.030,.014]] as Point[]).map(([x,y,z])=>new T.Vector3(s*x,y,z)));
+    flesh(new T.TubeGeometry(rim,30,.0062,8,false).applyMatrix4(place));
+    const fold=new T.CatmullRomCurve3(([[.006,.018,-.008],[.010,.006,-.012],[.010,-.010,-.008],[.008,-.016,.004]] as Point[]).map(([x,y,z])=>new T.Vector3(s*x,y,z)));
+    flesh(new T.TubeGeometry(fold,12,.0042,6,false).applyMatrix4(place),.97);
+    flesh(new T.SphereGeometry(.0095,10,8).scale(.7,1.1,.9).translate(s*.003,-.031,.006).applyMatrix4(place));
+  }
+  flesh(new T.CylinderGeometry(.049,.057,.17,20,4,true).translate(0,-.222,-.008));
+  return mergeGeometries(more)!;
 }
 
 function curls(b:Builder){
@@ -102,12 +135,6 @@ function curls(b:Builder){
       [-.174+dx,.092+dy,.093],[-.185+dx,.125+dy,.056]],.0011,shades[i%5],.05,18);
   }
   lock([[.024,.179,.069],[-.018,.151,.12],[.008,.102,.136],[-.007,.069,.131],[-.04,.055,.124]],.012,0x45271a);
-  for(const s of [-1,1]){
-    b.sphere(.036,skin,s*.119,-.043,.034,{sx:.65,sz:.5,sy:1.14,rz:-s*.22,seg:12});
-    b.sphere(.022,0xb4674a,s*.12,-.043,.046,{sx:.57,sz:.44});
-    cord(b,[[s*.11,-.051,.056],[s*.119,-.031,.056],[s*.125,-.029,.056],[s*.13,-.044,.05]],.004,0xe99d72,.24);
-  }
-  b.cyl(.05,.056,.16,skin,0,-.225,-.008,{seg:16});
 }
 
 function jacket(b:Builder){
@@ -149,7 +176,7 @@ function jacket(b:Builder){
 
 function satchel(b:Builder){
   // The flat strap crosses from the right shoulder to the left hip.
-  const path:Point[]=[[-.235,.008,.082],[-.162,.137,.135],[0,.298,.176],[.131,.447,.11],[.141,.464,-.075],[-.02,.288,-.155],[-.194,.115,-.129],[-.24,.014,-.075]];
+  const path:Point[]=[[-.235,.008,.082],[-.162,.137,.135],[-.02,.284,.186],[.095,.408,.172],[.152,.474,.066],[.147,.470,-.055],[-.02,.288,-.155],[-.194,.115,-.129],[-.24,.014,-.075]];
   const spline=new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v)));
   const p:number[]=[],idx:number[]=[];
   for(let j=0;j<=48;j++){
@@ -181,7 +208,15 @@ function satchel(b:Builder){
 
 function scarf(b:Builder){
   b.cyl(.077,.094,.122,knit,0,.432,0,{seg:24});
-  for(let i=0;i<3;i++)b.torus(.113+i*.006,.026,i===1?0xe3b583:0x9b4329,0,.5-i*.023,0,{rx:1.37+i*.04,ry:i*.12,seg:32,rings:9});
+  // One long scarf wound round three times: each turn sags, thickens and thins as wool does.
+  for(let i=0;i<3;i++){
+    const loop=new T.CatmullRomCurve3(Array.from({length:14},(_,j)=>{const a=j/14*Math.PI*2,r=.108+i*.006+.004*Math.sin(a*2+i*2);
+      return new T.Vector3(r*1.04*Math.sin(a),.502-i*.027+.010*Math.sin(a*3+i*1.7)-.020*Math.cos(a)*(1+.25*i),r*.98*Math.cos(a)+.004);}),true);
+    const g=new T.TubeGeometry(loop,56,.027,12,true),p=g.attributes.position;
+    for(let j=0;j<=56;j++){const c=loop.getPointAt(j%56/56),k=1+.10*Math.sin(j*.67+i*2)+.05*Math.sin(j*1.9);
+      for(let m=0;m<13;m++){const n=j*13+m;p.setXYZ(n,c.x+(p.getX(n)-c.x)*k,c.y+(p.getY(n)-c.y)*k*.92,c.z+(p.getZ(n)-c.z)*k);}}
+    g.computeVertexNormals();b.custom(g,i===1?0xe3b583:0x9b4329,0,0,0);
+  }
 }
 // Continuous woven ribbon with a shallow fold at each selvedge.
 function scarfTail(b:Builder){
@@ -204,7 +239,6 @@ function scarfTail(b:Builder){
   }
 }
 export const kitClothMotion={value:new T.Vector2()};
-export const kitBlink={value:0};
 export function kitGeometry(part:KitPart){
   const b=new Builder();
   switch(part){
@@ -214,27 +248,28 @@ export function kitGeometry(part:KitPart){
     case 'kitCollar':scarf(b);break;
     case 'kitScarf':scarfTail(b);break;
     case 'kitBag':satchel(b);break;
-    case 'kitHip':b.sphere(.149,0x53473f,0,-.02,0,{sy:.53,sz:.72,seg:16});break;
+    case 'kitHip':
+      // The seat of the trousers, wide enough to run into the top of both legs.
+      limb(b,[[-.132,0,0],[-.126,.07,.058],[-.104,.140,.086],[-.06,.180,.099],[0,.180,.101],[.06,.170,.098],[.12,.166,.094]],0x514541);
+      break;
     case 'kitUpper':
-      drape(b,[[-.25,0,0],[-.237,.05,.055],[-.211,.071,.069],[-.19,.059,.062],[-.174,.065,.066],[-.12,.057,.065],[-.02,.074,.078],[.024,.069,.067],[.056,.049,.044],[.066,0,0]],tan);
+      limb(b,[[-.222,.067,.066],[-.19,.065,.067],[-.12,.063,.069],[-.02,.074,.079],[.024,.070,.070],[.052,.051,.048],[.068,0,0]],tan);
       break;
     case 'kitLower':
-      drape(b,[[-.16,.044,.042],[-.114,.053,.052],[-.099,.065,.069],[-.084,.059,.062],[-.071,.063,.061],[-.011,.066,.068],[.016,.058,.058],[.04,0,0]],tan);
+      limb(b,[[-.16,.046,.045],[-.13,.050,.050],[-.105,.058,.060],[-.088,.055,.058],[-.05,.058,.060],[0,.0565,.058],[.012,.054,.055]],tan);
       b.cyl(.057,.055,.043,folded,0,-.156,0,{seg:14});
-      for(let j=0;j<3;j++)b.torus(.059,.0055,0xbd7f31,0,-.094+j*.022,0,{rx:1.47+j*.076,ry:.14*j,seg:15,rings:5});
+      for(let j=0;j<2;j++)b.torus(.0555,.0055,0xbd7f31,0,-.112+j*.022,0,{rx:1.49+j*.09,ry:.14*j,seg:18,rings:6});
       b.cyl(.041,.039,.039,knit,0,-.182,0);
       b.cyl(.056,.056,.003,thread,0,-.15,0);
       break;
     case 'kitPalm':
-      b.sphere(.034,skin,0,-.207,.002,{sx:.68,sy:1.48,sz:1.12});
-      for(let i=0;i<4;i++)cord(b,[[0,-.215,i*.017-.023],[0,-.248,i*.018-.026],[.013,-.273-.013*Math.sin(i),i*.018-.022]],.011,skin,.66,5);
-      cord(b,[[0,-.193,.016],[.008,-.214,.041],[.02,-.239,.049]],.014,skin,.65);
+      handShape(b,skin,.94);
       break;
     case 'kitThigh':
-      drape(b,[[-.296,0,0],[-.27,.046,.048],[-.253,.049,.048],[-.233,.046,.053],[-.133,.053,.058],[-.045,.068,.071],[.018,.069,.073],[.047,0,0]],0x514541);
+      limb(b,[[-.262,.0485,.0515],[-.22,.0505,.0555],[-.133,.056,.061],[-.045,.068,.073],[.018,.071,.076],[.047,.05,.055],[.056,0,0]],0x514541,.012);
       break;
     case 'kitShin':
-      drape(b,[[-.172,.041,.039],[-.141,.045,.043],[-.11,.042,.041],[-.051,.048,.048],[-.017,.051,.049],[.009,.048,.044],[.035,0,0]],0x514541);
+      limb(b,[[-.172,.041,.039],[-.141,.044,.043],[-.11,.043,.042],[-.051,.048,.051],[0,.0485,.0515],[.009,.047,.049]],0x514541,.012);
       b.cyl(.051,.049,.029,0x64524a,0,-.164,0,{seg:14});
       b.cyl(.051,.05,.004,0x302a27,0,-.138,0,{seg:14});
       b.cyl(.03,.032,.067,0xad5026,0,-.215,0);
@@ -257,8 +292,8 @@ export function kitGeometry(part:KitPart){
 }
 
 const finishes=new Map<string,T.MeshLambertMaterial>();
-export function kitMaterial(name:KitPart){
-  const mode=name==='kitJacket'||name==='kitUpper'||name==='kitLower'?'felt':name==='kitScarf'?'scarf':name==='kitLocks'?'hair':name==='kitSkin'?'skin':name==='kitThigh'||name==='kitShin'||name==='kitHip'?'check':'wool';
+export function kitMaterial(name:KitPart,kind?:'weave'){
+  const mode=kind??(name==='kitJacket'||name==='kitUpper'||name==='kitLower'?'felt':name==='kitScarf'?'scarf':name==='kitLocks'?'hair':name==='kitSkin'?'skin':name==='kitThigh'||name==='kitShin'||name==='kitHip'?'check':'wool');
   const cached=finishes.get(mode);if(cached)return cached;
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   if(mode==='skin'){
@@ -270,18 +305,24 @@ export function kitMaterial(name:KitPart){
     shader.vertexShader='varying vec3 clothPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nclothPos=position;');
     shader.fragmentShader='varying vec3 clothPos;\n'+shader.fragmentShader.replace('#include <map_fragment>','')
     .replace('#include <color_fragment>',mode==='skin'?`
-      vec3 paint=texture2D(map,vMapUv).rgb;
-      diffuseColor.rgb=mix(vec3(.63,.265,.135),paint*1.04,vColor.a);
+      diffuseColor.rgb=mix(vec3(.63,.265,.135),facePaint(vFaceAt.xy)*1.04,vColor.a);
     `:`
       #include <color_fragment>
       vec2 p=vec2(clothPos.x+clothPos.z*.78,clothPos.y);
-      float fade=1.-smoothstep(.002,.013,length(fwidth(p)));
+      float fade=1.-smoothstep(.002,.013,length(fwidth(clothPos)));
       float speck=fract(sin(dot(floor(p*670.),vec2(87.39,34.91)))*1278.55);
       diffuseColor.rgb*=1.+fade*(speck-.5)*.49;
       ${mode==='check'?`
       vec2 grid=abs(fract(p*21.)-.5);
       diffuseColor.rgb+=vec3(.12,.069,.029)*(1.-smoothstep(.008,.053,min(grid.x,grid.y)))*fade;`:''}
     `);
+    if(mode==='weave')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      // Knitted wool: columns of stitches close to, soft folds from farther off, and a little fuzz against the light.
+      float fuzz=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);
+      outgoingLight*=.94+.10*sin(clothPos.y*31.+2.2*sin(clothPos.x*13.+clothPos.z*9.))*smoothstep(-.2,.3,.3-abs(clothPos.y));
+      outgoingLight+=diffuseColor.rgb*(.08+.36*fuzz)*vec3(1.06,.97,.9);
+      #include <opaque_fragment>
+    `).replace('float speck=','float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(lum),diffuseColor.rgb,.80)*.95; vec2 st=vec2(atan(clothPos.x,clothPos.z*1.3)*22.6,p.y*96.); float purl=abs(fract(st.x)-.5); diffuseColor.rgb*=1.+fade*.20*(cos((st.y+purl*1.1)*6.2832)*.5-smoothstep(.36,.5,purl)); float speck=').replace('(speck-.5)*.49','(speck-.5)*.24');
     if(mode==='felt')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float nap=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.8);
       outgoingLight+=diffuseColor.rgb*(.12+.43*nap)*vec3(1.1,.94,.84);
@@ -298,26 +339,22 @@ export function kitMaterial(name:KitPart){
       `);
     }
     if(mode==='skin'){
-      shader.uniforms.lid=kitBlink;
-      shader.fragmentShader='uniform float lid;\n'+shader.fragmentShader.replace('vec3 paint=texture2D(map,vMapUv).rgb;',`
-        float x=(abs(clothPos.x)-.052)/.036;
-        float y=clothPos.y-.004*x;
-        float coverage=(1.-smoothstep(.86,1.1,abs(x)))*(1.-smoothstep(.014,.022,abs(y)))*lid;
-        vec3 paint=texture2D(map,vMapUv).rgb;
-        vec3 eyelid=texture2D(map,vMapUv-vec2(.004,.043)).rgb;
-        float lashes=1.-smoothstep(.0008,.003,abs(y+.005-.006*x*x));
-        paint=mix(paint,eyelid*(1.-.86*lashes),coverage);
-      `);
+      shader.vertexShader=FACE_VERTEX+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        ${FACE_SPREAD}
+        // The jaw drops and the cheeks rise with what the paint on them does.
+        float front=smoothstep(.0,.06,position.z);
+        transformed.y-=front*.020*lips.x*(1.-smoothstep(-.150,-.112,position.y));
+        float cheek=1.-smoothstep(.01,.055,length(vec2(abs(position.x-.008)-.055,position.y+.066)));
+        transformed.z+=front*.006*max(0.,play.w)*cheek; transformed.y+=front*.004*play.w*cheek;`);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\n'+faceFragment(KIT_MARKS));
+      skinLight(shader,.34);
     }
     if(mode==='hair')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float rim=1.-abs(dot(normal,normalize(vViewPosition)));
       outgoingLight+=vec3(.085,.036,.014)*pow(rim,3.);
       #include <opaque_fragment>
     `);
-    if(mode==='skin')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(1.18,1.07,.98),.64);
-      #include <opaque_fragment>
-    `);
+
   };
   if(mode==='skin')m.emissive.setRGB(.008,.003,.001);
   finishes.set(mode,m);return m;

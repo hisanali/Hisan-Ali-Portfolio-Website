@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 // A ring is a cross-section through the garment, with an independent
 // waist, depth and centre line. Pleats open gradually below the belt.
-export function drape(b:Builder,rows:number[][],colour:number,pleats=0){
-  const n=pleats?pleats*2:16,points:number[]=[],faces:number[]=[];
+export function drape(b:Builder,rows:number[][],colour:number,pleats=0,sides=16){
+  const n=pleats?pleats*2:sides,points:number[]=[],faces:number[]=[];
   rows.forEach(([y,w,d,z=0],j)=>{
     for(let i=0;i<n;i++){
       const a=i*2*Math.PI/n,r=1+(i%2&&pleats?.105*(1-j/(rows.length-1)):0);
@@ -18,6 +18,24 @@ export function drape(b:Builder,rows:number[][],colour:number,pleats=0){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   g.setIndex(faces);g.computeVertexNormals();b.custom(g,colour,0,0,0);
+}
+
+/** A sleeve or a trouser leg: the same rings, with enough of them in between to bend smoothly anywhere. */
+export function limb(b:Builder,rows:number[][],colour:number,gap=.017,sides=16){
+  const all:number[][]=[];
+  const at=(i:number)=>rows[Math.max(0,Math.min(rows.length-1,i))];
+  for(let i=0;i<rows.length-1;i++){
+    const n=Math.max(1,Math.round((rows[i+1][0]-rows[i][0])/gap));
+    for(let j=0;j<n;j++){
+      const t=j/n,row=[rows[i][0]+(rows[i+1][0]-rows[i][0])*t];
+      for(let c=1;c<3;c++){
+        const [p,q,r,s]=[at(i-1)[c],at(i)[c],at(i+1)[c],at(i+2)[c]],m0=(r-p)*.35,m1=(s-q)*.35,t2=t*t,t3=t2*t;
+        row.push(Math.max(0,(2*t3-3*t2+1)*q+(t3-2*t2+t)*m0+(3*t2-2*t3)*r+(t3-t2)*m1));
+      }
+      all.push(row);
+    }
+  }
+  all.push(rows[rows.length-1]);drape(b,all,colour,0,sides);
 }
 
 export function tailoring(part:'coat'|'wrap'|'boot'|'pleats'){
