@@ -249,13 +249,13 @@ export class Downtrade {
     for (;;) {
       if (!this.door) { yield wait(0.5); continue; } const d = away(); if (d > 7.5 && !inside()) seen = false; rest -= 0.3; const come = d < 5.5 && this.you.x < 31 && !seen, bored = rest < 0 && !inside() && d > 5.5; if (!(come || bored) || wanted() || this.door.state !== 'shut' || inside()) { yield wait(0.3, { look: inside() ? you : S.at, lean: 0 }); if (r.chance(0.06)) S.at = r.pick([null, [0.8, 0.02, 2.4], [-1.2, 1.4, 1.8]]); continue; }
       rest = r.range(14, 26); H.go(S, ...POST, 1.15); yield* H.gone(S, { look: null }); if (!wanted()) {
-        yield { d: 0.45, R: S.nip('R', knob(0.03), 0.5, D), look: knob(0) }; yield { d: 0.15, R: S.nip('R', knob(0), 0.8, D), arc: 0 }; H.noise(S, 'slide', 0.16, 1.5); yield { d: 0.35, ramp: 0.05, arc: 0, R: S.nip('R', knob(0), 0.8, D), run: draw(1), look: street }; if (come) seen = true; const end = come ? 7 : r.int(3, 5); for (let i = 0; i < end && !wanted(); i++) yield { d: 0.35, ramp: 0.2, arc: 0, R: S.nip('R', knob(0), 0.8, D), look: street, lean: 0.10, nod: 0.02 }; H.noise(S, 'slide', 0.14, 1.7); yield { d: 0.28, ramp: 0.05, arc: 0, R: S.nip('R', knob(0), 0.8, D), run: draw(0), lean: 0.04 }; H.noise(S, 'knock', 0.08, 1.9); }
-      yield { d: 0.3, R: null, look: null, lean: 0, nod: 0 }; H.go(S, ...HOME, 1.25); yield* H.gone(S);
+        yield { d: 0.45, R: S.nip('R', knob(0.03), 0.5, D), look: knob(0) }; yield { d: 0.15, R: S.nip('R', knob(0), 0.8, D), arc: 0 }; H.noise(S, 'slide', 0.16, 1.5); yield { d: 0.35, ramp: 0.05, arc: 0, R: S.nip('R', knob(0), 0.8, D), run: draw(1), look: street }; if (come) seen = true; const end = come ? 12 : r.int(5, 9); for (let i = 0; i < end && !wanted(); i++) yield { d: 0.2, ramp: 0.2, arc: 0, R: S.nip('R', knob(0), 0.8, D), look: street, lean: 0.10, nod: 0.02 }; H.noise(S, 'slide', 0.14, 1.7); yield { d: 0.24, ramp: 0.05, arc: 0, R: S.nip('R', knob(0), 0.8, D), run: draw(0), lean: 0.04 }; H.noise(S, 'knock', 0.08, 1.9); }
+      yield { d: 0.12, R: null, look: null, lean: 0, nod: 0 }; H.go(S, ...HOME, 1.5); yield* H.gone(S);
     }
   }
 
   update(dt, pl, on, door, job) {
-    this.job = job; if (door && !this.door) { this.door = door; const g = this.guard; door.keeper = () => g.pos.x < 32.75; }
+    this.job = job; if (door && !this.door) { this.door = door; const g = this.guard; door.keeper = () => g.pos.x < 32.42; }
     if (this.guard.mesh.visible) this.you = pl;
  this.game.g.visible = on; this.sparks.o.visible = on; if (!on) return; this.t += dt; this.you = pl; this.sparks.update(dt, F); }
 }

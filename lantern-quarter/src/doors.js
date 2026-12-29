@@ -16,7 +16,7 @@ const stance = s => ({ hinge: -1, out: [s.door + 0.56, 0.30, 0.0], in: [s.door +
 function planked(box, w, h, t, P) {
   const I = 0x2c2c2d, n = 6, b = w / n, y0 = 1.54, y1 = 1.70, xa = b * 2, xb = b * 4, tone = [0, 0x050302, -0x030201, 0x030201, -0x050302, 0x020100];
   for (let i = 0; i < n; i++) { const x = i * b + (i ? 0.0015 : 0), e = b - (i && i < n - 1 ? 0.003 : 0.0015), cut = i === 2 || i === 3, c = P + tone[i], g = { o: 3 + CLEAN[(i * 4 + 1) % 9] }; if (cut) { box('wood', x, 0, -t / 2, e, y0, t * 0.62, c, g); box('wood', x, y1, -t / 2, e, h - y1, t * 0.62, c, g); } else box('wood', x, 0, -t / 2, e, h, t * 0.62, c, g);
-    if (i) for (const [a, d] of i === 3 ? [[0, y0], [y1, h - y1]] : [[0, h]]) box('plain', x - 0.006, a, -t * 0.2, 0.012, d, t * 0.1, 0x0b0908); } // the tongue in each joint: no light through it
+    if (i) for (const [a, d] of i === 3 ? [[0, y0], [y1, h - y1]] : [[0, h]]) box('plain', x - 0.006, a, -t / 2 + 0.0008, 0.012, d, t * 0.62 - 0.0016, 0x0b0908); } // the tongue in each joint: no light through it
   for (const [y, d] of [[0.16, 0.17], [0.98, 0.17], [1.86, 0.17]]) box('wood', 0.03, y, t * 0.12, w - 0.06, d, t * 0.38, P - 0x030201, { swap: true, o: 3 + CLEAN[Math.round(y * 5) % 9] }); // the ledges, on the street side, under the straps
   for (const y of [0.245, 1.945]) { box('metal', 0, y - 0.03, t / 2, w * 0.86, 0.06, 0.006, I); box('metal', 0, y - 0.03, -t / 2 - 0.006, w * 0.6, 0.06, 0.006, I); for (let i = 0; i < 6; i++) box('metal', b * (i + 0.5) * 0.86 - 0.009, y - 0.009, t / 2 + 0.006, 0.018, 0.018, 0.006, 0x3a3937); }
   for (let i = 0; i < n; i++) for (const y of [1.02, 1.11]) box('metal', b * (i + 0.5) - 0.007, y - 0.007, t / 2, 0.014, 0.014, 0.004, 0x3a3937);
