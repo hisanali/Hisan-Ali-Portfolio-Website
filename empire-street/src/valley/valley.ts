@@ -1,6 +1,7 @@
 // The rebuilt city, playable on its own while it grows. It has its own save and never reads or
 // writes the live game's. Opened from the start screen or with ?world=valley.
 
+import { shopGlass } from './carcass';
 import { ICON } from '../ui/icons';
 import * as THREE from 'three';
 import './valley.css';
@@ -801,6 +802,7 @@ export class Valley {
   /** Water, birds and the band, by where the player is standing. */
   private listen(wet: boolean) {
     const { x, y, z } = this.player, buzz = this.airport.buzz;
+    shopGlass.depthWrite = !this.shops.within; // seen from the street a pane counts as something there, so that puddles mirror it whole
     { const away = this.airport.holiday.away, under = !!this.shops.within || this.shops.home.inside(), k = away ? 0 : under ? 0.3 : 1, sky = this.weather ?? this.shops.weather, night = this.stage.night;
       const green = x > -60 && x < 60 && z > -70 && z < 34 || z < -70 ? 1 : 0.4, b = this.air.here;
       this.audio.weather({ wind: k * b * b * (0.6 + 0.5 * Math.min(1, Math.max(0, y) / 50)), leaves: k * b * green * (this.winter ? 0.2 : 1), rain: k * (sky === 'rain' ? 1 : sky === 'squall' ? 1.2 : sky === 'drizzle' ? 0.4 : 0) });

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { LOOKS, surround } from '../gfx/finish';
 import { lightStreetSurfaces, nightLens } from '../gfx/night';
 import { waterClock } from '../gfx/open-water';
+import { LEAF_GLSL, LEAF_LIT, LEAF_TILT, leafTile } from './foliage';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
 
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
@@ -64,7 +65,7 @@ function flockMaterial(sway: number) {
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
-    const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? '' : 'varying vec4 vSkin;\n');
+    const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? 'varying vec4 vLeaf;\n' : 'varying vec4 vSkin;\n');
     shader.vertexShader = vary + BAND_PARS + 'uniform float uBreeze, uGust; uniform vec3 uWho;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         ${sway > 0 ? `{
@@ -77,18 +78,23 @@ function flockMaterial(sway: number) {
       #else${sway > 0 ? '' : FLUTTER('(modelMatrix * vec4(position, 1.)).xz')}
         vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;${BAND('vSnowW.xz')}
       #endif
-      vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
+      vSnowN = normalize(objectNormal);${sway > 0 ? ' vLeaf' : ' vSkin'} = vec4(position, length(normal));`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
     shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight; varying float vIn, vOut;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 ${MELT}${SIGHT_CUT}`);
-    fadeOut(mat, shader, 'sightLeft * melt');
+    fadeOut(mat, shader, sway > 0 ? 'sightLeft * melt * leafLeft' : 'sightLeft * melt');
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
       float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float kNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(kHash(i), kHash(i+vec2(1,0)), f.x), mix(kHash(i+vec2(0,1)), kHash(i+vec2(1,1)), f.x), f.y); }
-      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>${sway > 0 ? '' : SKINS}${CLOUD_SHADE}${snowOn(sway > 0 ? '.8' : '1.', 'kNoise')}`);
+      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>${sway > 0 ? LEAF_GLSL : SKINS}${CLOUD_SHADE}${snowOn(sway > 0 ? '.8' : '1.', 'kNoise')}`);
     lightStreetSurfaces(shader);
-    if (sway > 0) return;
+    if (sway > 0) {
+      surround(shader); shader.uniforms.uLeaves = { value: leafTile() };
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLeaves; uniform vec4 uLookSun; uniform vec3 uLookGlow; float leafLeft = 1., leafy = 0.; vec3 leafTilt = vec3(0.);`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + LEAF_TILT).replace('#include <opaque_fragment>', LEAF_LIT + '\n#include <opaque_fragment>');
+      return;
+    }
     // Lamplight reaches a wall from the pavement in front of it, not from the line it stands on.
     shader.fragmentShader = shader.fragmentShader.replace('float spill = texture2D(uSpill, (vSnowW.xz - uBounds.xy) * uBounds.zw).r;', `vec2 front = inverseTransformDirection(normal, viewMatrix).xz, side = vec2(-front.y, front.x); float spill = 0.;
         for (int i = 0; i < 5; i++) spill += .2 * texture2D(uSpill, (vSnowW.xz + front * 1.1 + side * (float(i) - 2.) * .55 - uBounds.xy) * uBounds.zw).r;`);

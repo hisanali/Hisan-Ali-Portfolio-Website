@@ -180,7 +180,7 @@ function material() {
         // Wet stone is rough and gives back a blur; standing water is a mirror until the next drop falls in it.
         vec3 tilt = normalize(vec3(ring.x * (.10 + .26 * pool) + shiver * .05 * (1. - pool), 1., ring.y * (.10 + .26 * pool))), r = reflect(-look, tilt); r.y = abs(r.y);
         float mirror = mix(.10 + .42 * graze, .18 + .82 * graze, pool) * shiny; vec3 seenSky = skyLook(r, mix(.5, .03, pool));
-        vec4 seen = mirror > .04 ? lastLook(vSnowW + vec3(0., .04, 0.), r, 22.) : vec4(0.); seenSky = mix(seenSky, seen.rgb, seen.a * mix(.65, 1., pool));
+        vec4 seen = mirror > .04 ? lastLook(vSnowW + vec3(0., .04, 0.), reflect(-look, normalize(vec3(tilt.x * .22, tilt.y, tilt.z * .22))), 22.) : vec4(0.); seenSky = mix(seenSky, seen.rgb, seen.a * mix(.65, 1., pool));
         outgoingLight = mix(outgoingLight, seenSky, mirror) + seenSky * dot(ring, ring) * .5 * shiny;
         if (uNightSpill > .01) {
           vec2 at = vSnowW.xz + shiver * .5; float s = 0.;

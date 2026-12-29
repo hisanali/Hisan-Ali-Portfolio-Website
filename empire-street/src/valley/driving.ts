@@ -1,6 +1,7 @@
 // The player's own car on the road graph. The pedals and steering match the original street; what
 // is new is that the car goes anywhere there is dry ground, slides along what it meets, and leans with the slope.
 
+import { Rolling } from './rolling';
 import * as THREE from 'three';
 import type { Input } from '../core/input';
 import type { Player } from '../world/actors';
@@ -57,7 +58,7 @@ export class PlayerCar {
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
     this.mesh = finished(crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint)));
-    this.mesh.rotation.order = 'YXZ';
+    this.mesh.rotation.order = 'YXZ'; this.rolling = new Rolling(this.mesh, true);
     this.mesh.add(vehicleLamps(LAMPS[kind]));
     const b = new Builder();
     b.box(0.319, 0.033, 0.028, 0x252833, 0, -0.016, 0, { r: 0.009 });
@@ -89,6 +90,7 @@ export class PlayerCar {
     this.show();
   }
 
+  private rolling: Rolling;
   /** Rest the four wheels on the road. */
   stand(dt: number) {
     const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.wheel(this.x + s * v + c * u, this.z + c * v - s * u, s, c);
@@ -103,7 +105,7 @@ export class PlayerCar {
   }
   private show() {
     this.mesh.position.set(this.x, this.y + 0.012, this.z);
-    this.mesh.rotation.set(-this.pitch, this.rot, this.roll);
+    this.mesh.rotation.set(-this.pitch, this.rot, this.roll); this.rolling.tip();
   }
 
   drive(dt: number, input: Input, yaw: number, behind: boolean, manual: boolean, others: Solid[]) {
@@ -142,6 +144,7 @@ export class PlayerCar {
     const curve = Math.abs(distance) > 0.001 ? wrap(this.rot - startRot) / distance : 0;
     const wheel = keyboard ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.34, 0.34);
     this.wheel.rotation.z = -wheel * 1.85;
+    this.rolling.turn(this.speed * dt, wheel); this.rolling.spring(dt, this.speed, this.rot);
     this.stand(dt);
     this.show();
   }
@@ -250,7 +253,7 @@ export class PlayerCar {
     p.x = this.x; p.z = this.z; p.y = this.y; p.rot = this.rot;
     p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : Math.max(0.01, this.spec.seat.z); p.astride = this.kind === 'scooter';
     if (p.astride) { p.x -= Math.sin(this.rot) * 0.2; p.z -= Math.cos(this.rot) * 0.2; p.y += 0.49; }
-    p.seatPitch = this.pitch; p.seatSlope = this.roll; p.wheelAngle = this.wheel.rotation.z;
+    p.seatPitch = this.pitch + this.rolling.pitch; p.seatSlope = this.roll + this.rolling.roll; p.wheelAngle = this.wheel.rotation.z;
     p.cycling = false; p.waterPose = undefined; p.stride = 0;
     p.vx = Math.sin(this.rot) * this.speed; p.vz = Math.cos(this.rot) * this.speed;
   }

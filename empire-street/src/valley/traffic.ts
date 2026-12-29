@@ -2,6 +2,7 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
+import { Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
 import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
@@ -20,6 +21,7 @@ interface Turn { line: number[]; length: number; junction: Junction; from: Arm; 
 export interface Car {
   /** Which shape of car a 'car' is; without one it is the saloon. */
   style?: CarStyle;
+  rolling?: Rolling; shownAt?: number;
   id: number; kind: VehicleKind | 'scooter'; color: number; mesh?: THREE.Mesh;
   edge: Edge; dir: 1 | -1; s: number; turn?: Turn; t: number; next: Turn;
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
@@ -905,7 +907,7 @@ export class Traffic {
   private wear(car: Car) {
     if (car.mesh) return;
     const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
-    mesh.rotation.order = 'YXZ'; mesh.add(lamps);
+    mesh.rotation.order = 'YXZ'; car.rolling = new Rolling(mesh); mesh.add(lamps);
   }
 
   private worn = -1; private swinging = new Set<Solid>();
@@ -916,6 +918,7 @@ export class Traffic {
     if (!car.mesh) return;
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
+    if (car.rolling) { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn(car.v * dt); if (d < 40) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
     car.mesh.visible = d < this.view;
     // One that has driven up under the camera is left out, or its roof would fill the picture.
     const q = this.eye;
