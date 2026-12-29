@@ -597,6 +597,17 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## Steady people (built, version 0.61)
+
+People no longer tremble or jerk, the player and the townspeople alike.
+
+- Breathing, leaning and turning are measured with the game's own steps, not the wall clock, so a late picture no longer looks like a stumble.
+- An arm glides from what it was doing to what it does next: starting to walk, waving, taking hold of a rail and letting go.
+- Bodies gather speed into a turn and settle out of it, instead of swinging up to 40 degrees in one picture.
+- Townspeople look where they are heading and keep to the side they chose to pass on.
+- Friends online follow a smooth line between messages.
+- A thumb resting near the edge of running no longer switches it on and off.
+
 ## A lodge of your own (built, version 0.60)
 
 Your house in the city is a new building. The house on the original street stays as it was.

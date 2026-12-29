@@ -7,6 +7,7 @@
 import { move, senses } from '../gfx/mood';
 import * as THREE from 'three';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
+import { turnBody } from '../world/actors';
 import { kitStep } from '../world/kit-motion';
 import { doorway } from './buildings';
 import type { Garden } from './gardens';
@@ -28,7 +29,7 @@ export interface Resident {
   id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look;
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
-  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; /** How often they have met the player, and when they were last bumped into. */ met?: number; sore?: number; d: number; foot?: number;
+  x: number; z: number; rot: number; spin: number; settle: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; /** How often they have met the player, and when they were last bumped into. */ met?: number; sore?: number; d: number; foot?: number;
 }
 
 const random = (seed: number) => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -36,7 +37,6 @@ const random = (seed: number) => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0
 const HASTE = 3;
 const WAKE = 80, SLEEP = 112;
 const DOORS = 10;
-const turnTo = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 /** How far aside somebody looks for a way past what is in front of them. */
 const STEPS = [0, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.4, 1.4], WIDE = [...STEPS, -2, 2, -2.6, 2.6, -3.2, 3.2];
@@ -106,7 +106,7 @@ export class Life {
         pace: { worker: 1.42, keeper: 1.35, shopper: 1.22, elder: 0.98, jogger: 2.75, parent: 1.08, owl: 1.3 }[trade] * (0.92 + 0.16 * rand()), keep: -0.15 - 0.7 * rand(),
         from: { worker: 6 + 3 * rand(), keeper: 5.6 + 1.4 * rand(), shopper: 8.4 + 3 * rand(), elder: 7.4 + 2.5 * rand(), jogger: rand() < 0.5 ? 5.4 + 2 * rand() : 16.6 + 2 * rand(), parent: 8.8 + 2 * rand(), owl: 16.6 + 2 * rand() }[trade],
         till: { worker: 16 + 2.6 * rand(), keeper: 17.6 + 1.6 * rand(), shopper: 16.5 + 3 * rand(), elder: 17 + 2.4 * rand(), jogger: 0, parent: 16.6 + 2 * rand(), owl: 21.6 + 4.4 * rand() ** 2 }[trade],
-        left: rand() * 8, day: -1, stops: 0, at: home, go: home, run: 0, far: 1, x: home.x, z: home.z, rot: 0, aside: 0, want: 0, v: 0, phase: rand() * 9, wait: 0, stuck: 0, sit: 0, hop: 0, wave: 0, greeted: false, chat: 0, think: 0, parcel: false, d: 1e9,
+        left: rand() * 8, day: -1, stops: 0, at: home, go: home, run: 0, far: 1, x: home.x, z: home.z, rot: 0, spin: 0, settle: 0, aside: 0, want: 0, v: 0, phase: rand() * 9, wait: 0, stuck: 0, sit: 0, hop: 0, wave: 0, greeted: false, chat: 0, think: 0, parcel: false, d: 1e9,
       });
       const last = this.people[this.people.length - 1]; if (trade === 'jogger') last.till = last.from + 2.6;
     };
@@ -254,7 +254,7 @@ export class Life {
     for (const [k, on] of [[first, 0], [-first, 0], [first, 1], [-first, 1], [0, 1.6]]) {
       const x = r.x + (sz * k + sx * on) * pace, z = r.z + (sz * on - sx * k) * pace; if (!this.walks.open(x, z, slim)) continue;
       if (r.hop <= 0) r.hop = 1; if (k) r.flee = k;
-      r.rot = turnTo(r.rot, Math.atan2(sz * k + sx * on, sz * on - sx * k), Math.min(1, dt * 12)); r.phase += dt * 9; r.v = 0; r.x = x; r.z = z; return true;
+      turnBody(r, Math.atan2(sz * k + sx * on, sz * on - sx * k), 18, dt); r.phase += dt * 9; r.v = 0; r.x = x; r.z = z; return true;
     }
     return false;
   }
@@ -266,7 +266,7 @@ export class Life {
   private stay(r: Resident, dt: number, x: number, z: number) {
     const s = r.at!; r.v = 0; r.phase += dt;
     if (s.kind === 'seat') r.sit = Math.min(1, r.sit + dt * 1.6);
-    r.rot = turnTo(r.rot, s.ry, Math.min(1, dt * 5));
+    turnBody(r, s.ry, 8, dt);
     // Back to where they were, once a car that made them jump has gone by.
     if (s.kind !== 'seat') { const p = s.line[s.line.length - 1], ox = p.x - r.x, oz = p.z - r.z, off = Math.hypot(ox, oz); if (off > 0.02 && !this.underCar(p) && !this.underCar({ x: r.x + ox / off * 0.15, z: r.z + oz / off * 0.15 })) { const k = Math.min(1, 1.1 * dt / off); r.x += ox * k; r.z += oz * k; r.v = off > 0.1 ? 1.1 : 0; r.phase += dt * 4; if (off > 0.1) r.rot = Math.atan2(ox, oz); } }
     this.greet(r, x, z, dt);
@@ -320,14 +320,15 @@ export class Life {
     } else r.wait = 0;
     if (r.wait < 0 && c) { this.traffic.waiting.push({ edge: c.edge, s: c.s, since: 0 }); want = Math.max(want, 1.2); }
     // Stop for a word with somebody they know.
-    if (r.chat > 0) { r.chat -= dt; const m = r.mate!; want = 0; r.rot = turnTo(r.rot, Math.atan2(m.x - r.x, m.z - r.z), Math.min(1, dt * 5)); if (r.chat <= 0) r.mate = undefined; }
+    if (r.chat > 0) { r.chat -= dt; const m = r.mate!; want = 0; turnBody(r, Math.atan2(m.x - r.x, m.z - r.z), 8, dt); if (r.chat <= 0) r.mate = undefined; }
     // Look where to put the next few steps.
+    r.settle -= dt;
     if ((r.think -= dt) < 0) {
       r.think = 0.16 + 0.05 * (r.id % 3); let best = Infinity, side = 0;
       const others = this.near.filter(o => o !== r && Math.abs(o.x - r.x) < 3 && Math.abs(o.z - r.z) < 3), cars = wheels.filter(o => Math.abs(o.x - r.x) < 7 && Math.abs(o.z - r.z) < 7), me = player && Math.hypot(player.x - r.x, player.z - r.z) < 3.4 ? player : undefined;
-      if (!others.length && !cars.length && !me) { r.want = 0; r.stuck = 0; }
+      if (!others.length && !cars.length && !me) { if (r.settle <= 0) r.want = 0; r.stuck = 0; }
       else {
-        const ahead = this.p2; let free = false;
+        const ahead = this.p2; let free = false, kept = false;
         // Shut in on a crossing by a car standing on it, they go right round its nose or its tail.
         for (const w of over && r.stuck > 2 ? WIDE : STEPS) {
           let cost = Math.abs(w) * 0.5 + Math.abs(w - r.aside) * 0.35, shut = false;
@@ -339,10 +340,12 @@ export class Life {
             for (const o of others) { const t = f / Math.max(0.6, r.pace), d = Math.hypot(o.x + Math.sin(o.rot) * o.v * t - x, o.z + Math.cos(o.rot) * o.v * t - z); if (d < 0.62 && r.stuck < 4) cost += (0.62 - d) * 6 / f; }
             if (shut) break;
           }
-          if (shut) cost += 40; else free = true;
+          if (shut) cost += 40; else { free = true; if (w === r.want) kept = true; }
           if (cost < best) { best = cost; side = w; }
         }
-        r.want = side; r.halt = !free;
+        // A side once chosen is kept for a moment, unless it turns out to be shut.
+        if (side !== r.want && (!kept || r.stuck > 0 || r.settle <= 0)) { r.want = side; r.settle = 0.9; }
+        r.halt = !free;
         // Having stepped off the kerb to get by, they finish getting by.
         if (!free) r.stuck += 0.2; else r.stuck = r.stuck > 1.5 && (me || cars.length) ? Math.max(1.51, r.stuck - 0.2) : 0;
       }
@@ -377,7 +380,11 @@ export class Life {
       }
     }
     const dx = x - r.x, dz = z - r.z, gone = Math.hypot(dx, dz);
-    if (r.v > 0.08 && gone > 1e-4 && gone < 1) r.rot = turnTo(r.rot, Math.atan2(dx, dz), Math.min(1, dt * 9));
+    if (r.v > 0.08 && gone > 1e-4 && gone < 1) {
+      // They face where they are going, a step further on, and not wherever this last little step happened to lead.
+      const to = this.p2; way.at(r.run + 0.8, r.keep, to); const hx = to.x - to.tz * r.want * mid - x, hz = to.z + to.tx * r.want * mid - z;
+      if (hx * hx + hz * hz > 0.04) turnBody(r, Math.atan2(hx, hz), 9, dt);
+    }
     r.x = x; r.z = z;
     const run = r.trade === 'jogger' ? 1 : 0; r.phase += Math.min(gone, 0.3) * Math.PI / (kitStep(run) * r.look.scale) + dt * (1 - Math.min(1, r.v)); if (r.d < 8 && r.v > 0.4 && Math.floor(r.phase / Math.PI) !== r.foot) { r.foot = Math.floor(r.phase / Math.PI); this.heel?.(x, z, run); }
     if (over || (Math.abs(r.aside) > 0.3 && (this.net.query(x, z, true)?.kerb ?? 1) < 0)) this.crossing.push({ x, z, r: 0.35, walking: true });

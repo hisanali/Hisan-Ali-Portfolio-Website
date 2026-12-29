@@ -763,7 +763,7 @@ export class Valley {
     beginBicycleLights();
     shops.drawBefore(dt);
     this.sense(wet);
-    chars.begin(stage.camera);
+    chars.begin(stage.camera, dt);
     p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
