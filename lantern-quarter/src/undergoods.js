@@ -11,19 +11,25 @@ export const MASKS = [{ c: 0xd8cfba, eye: 0x8a2a20, lip: 0x7a1c18, nose: 1, gild
 export const maskForm = m => { const g = (x, y, a, b) => Math.exp(-((x / a) ** 2) - ((y / b) ** 2)), R = 0.076, eyes = (x, y) => { const X = (Math.abs(x) - 0.031) / 0.0165, Y = (y - 0.022 - (Math.abs(x) - 0.031) * 0.16) / 0.0078; return Math.hypot(X, Y); };
     const f = (u, v) => { const a = (u - 0.5) * PI * 0.94, t = v * 2 - 1, w = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t + 0.06), 2.6) * 0.93), 0.5) * (t < 0 ? 1 - 0.20 * t * t - 0.10 * -t : 1), x = Math.sin(a) * R * w, y = t * 0.112; let z = Math.cos(a) * 0.060 * (0.35 + 0.65 * w); const N = m.nose, dy = m.droop ? 0.006 : -0.008; z += 0.0145 * N * g(x, y - dy, m.droop ? 0.013 : 0.0115, m.droop ? 0.016 : 0.017) + (N < 7 ? 0.009 * g(x, y - 0.014, 0.008, 0.024) : 0); z += 0.006 * g(Math.abs(x) - 0.036, y + 0.018, 0.020, 0.018); z += (0.005 + 0.012 * (m.brow || 0)) * g(Math.abs(x) - 0.026, y - 0.040 - (m.brow ? (Math.abs(x) - 0.026) * 0.5 : 0), 0.022, 0.0085); z += 0.0065 * g(x, y + 0.052, 0.021, 0.008) + 0.005 * g(x, y + 0.085, 0.016, 0.012); z -= 0.007 * g(Math.abs(x) - 0.031, y - 0.022, 0.020, 0.012); const e = eyes(x, y); if (e < 1.05) z -= 0.012; return [x, m.droop ? y - 0.030 * g(x, y - dy, 0.012, 0.014) : y, z]; };
   return { f, c: (p, u, v) => { const x = p[0], y = v * 0.224 - 0.112, e = eyes(x, y), l = Math.hypot(x / 0.022, (y + 0.052 + Math.abs(x) * 0.12) / 0.0068); if (e < 1.05) return 0x030202; let c = m.c; if (m.lip && l < 1) c = m.lip; else if (e < 1.75) c = m.eye; else if (m.half && x > 0) c = 0x2a2c34; else if (m.gild && (Math.abs(y - 0.075) < 0.005 || e < 2.1 || Math.abs(Math.abs(x) - 0.052) < 0.0035)) c = BRASS; else if (m.tear && Math.abs(x - 0.034) < 0.0028 && y < 0.008 && y > -0.045) c = 0x2e4a5c; else if (m.sun && Math.cos(Math.atan2(y, x) * 16) > 0.55 && Math.hypot(x, y) > 0.066) c = 0x7a3a1c; return shade(c, 0.72 + 0.34 * hash(Math.floor(u * 9), Math.floor(v * 9)) * 0.4 + 0.12); } }; };
-export function furnish(h) {
-  const { K, F, shade, hash, mesh, lamp, flame, kit, oil, out, BAYS, X0, X1, MID, solidW, tag, LIGHTS, WX, WZ, STALL, lerp } = h, { line, sag, coil } = kit;
-  const stall = (i, s) => K.frame(s > 0 ? X1 : X0, F, BAYS[i], s > 0 ? W : E), col = c => () => c, ell = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
-  const turned = (x, y, z, p, c, n = 12, mat = 'wood') => K.lathe(mat, x, y, z, p, n, c), rod = (pts, r, c, mat = 'metal', n = 6) => K.tube(mat, pts, r, n, c);
-  const loop = (x, y, z, r, t, c, n = 12) => K.tube('metal', ell(n, a => [x + r * Math.sin(a * 2 * PI), y + r * Math.cos(a * 2 * PI), z]), t, 5, c);
-
-  // ---------------------------------------------------------------- joinery
+/** Tables, shelves and stools, in whatever frame is set. */
+export function joinery(K) {
+  const turned = (x, y, z, p, c, n = 12) => K.lathe('wood', x, y, z, p, n, c), rod = (pts, r, c) => K.tube('metal', pts, r, 6, c);
   /** A table of planks on four legs with rails under the top and a stretcher low down. */
   const table = (x0, x1, z0, z1, ht, c = OAK, k = 0) => { const n = Math.round((z1 - z0) / 0.15), d = (z1 - z0) / n; for (let i = 0; i < n; i++) K.rbox('wood', (x0 + x1) / 2 + (hash(i, k) - 0.5) * 0.014, ht - 0.036, z0 + d * (i + 0.5), x1 - x0, 0.036, d - 0.003, 0.004, shade(c, 0.82 + 0.34 * hash(i, k + 3))); const X = [x0 + 0.09, x1 - 0.09], Z = [z0 + 0.06, z1 - 0.06], L = shade(c, 0.72);
     for (const x of X) for (const z of Z) K.rbox('wood', x, 0, z, 0.062, ht - 0.036, 0.062, 0.006, shade(L, 0.9 + 0.2 * hash(x, z))); for (const z of Z) K.box('wood', X[0] + 0.031, ht - 0.036 - 0.105, z - 0.014, X[1] - X[0] - 0.062, 0.105, 0.028, L, { swap: true, o: z }); for (const x of X) { K.box('wood', x - 0.014, ht - 0.036 - 0.105, Z[0] + 0.031, 0.028, 0.105, Z[1] - Z[0] - 0.062, L, { o: x }); K.box('wood', x - 0.018, 0.13, Z[0] + 0.031, 0.036, 0.045, Z[1] - Z[0] - 0.062, L, { o: x }); } K.box('wood', X[0] + 0.018, 0.137, (Z[0] + Z[1]) / 2 - 0.018, X[1] - X[0] - 0.036, 0.034, 0.036, L, { swap: true }); };
   /** A shelf on two iron angle brackets, against a wall at z. */
   const shelf = (x0, x1, y, z, d, c = OAK) => { K.rbox('wood', (x0 + x1) / 2, y - 0.026, z + d / 2, x1 - x0, 0.026, d, 0.004, shade(c, 0.9)); for (const x of [x0 + 0.16, x1 - 0.16]) { rod([[x, y - 0.03, z + d * 0.85], [x, y - 0.03, z + 0.008], [x, y - 0.19, z + 0.008]], 0.006, IRON); rod([[x, y - 0.034, z + d * 0.75], [x, y - 0.11, z + d * 0.22], [x, y - 0.165, z + 0.012]], 0.005, IRON); } };
   const stool = (x, z, ht = 0.46, c = DARK) => { turned(x, ht - 0.034, z, [[0.001, 0], [0.15, 0], [0.158, 0.012], [0.155, 0.03], [0.14, 0.034], [0.001, 0.030]], c, 18); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4, p = r => [x + Math.cos(a) * r, 0, z + Math.sin(a) * r], t = p(0.10), b = p(0.165); K.tube('wood', [[b[0], 0, b[2]], [t[0], ht - 0.03, t[2]]], 0.016, 8, c); } };
+  return { table, shelf, stool };
+}
+
+export function furnish(h) {
+  const { K, F, shade, hash, mesh, lamp, flame, kit, oil, out, BAYS, X0, X1, MID, solidW, tag, LIGHTS, WX, WZ, STALL, lerp } = h, { line, sag, coil } = kit;
+  const stall = (i, s) => K.frame(s > 0 ? X1 : X0, F, BAYS[i], s > 0 ? W : E), col = c => () => c, ell = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  const turned = (x, y, z, p, c, n = 12, mat = 'wood') => K.lathe(mat, x, y, z, p, n, c), rod = (pts, r, c, mat = 'metal', n = 6) => K.tube(mat, pts, r, n, c);
+  const loop = (x, y, z, r, t, c, n = 12) => K.tube('metal', ell(n, a => [x + r * Math.sin(a * 2 * PI), y + r * Math.cos(a * 2 * PI), z]), t, 5, c);
+
+  const { table, shelf, stool } = joinery(K);
 
   // ---------------------------------------------------------------- light
   /** A candle, burning or not, run down its side; lit as a lamp when `power` is given, else only a flame to look at. */
