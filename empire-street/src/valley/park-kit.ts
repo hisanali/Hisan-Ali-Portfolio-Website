@@ -185,7 +185,13 @@ export function easel(b: Builder, seed: number) {
   b.box(0.78, 0.6, 0.035, WHITE, 0, 0.78, 0.09, { rx: -0.13 }); b.push(0, 0.78, 0.115); b.box(0.7, 0.24, 0.02, 0x9fc9cf, 0, 0.29, 0.0, { rx: -0.13 }); b.box(0.7, 0.16, 0.02, 0x7fa05c, 0, 0.14, 0.018, { rx: -0.13 }); b.box(0.7, 0.1, 0.02, 0x4b9fab, 0, 0.04, 0.034, { rx: -0.13 }); b.sphere(0.07, [GOLD, RED][seed % 2], 0.18, 0.43, 0.0, { seg: 7, rings: 5, sz: 0.3 }); b.pop();
   b.box(0.32, 0.4, 0.3, WOOD, 0.62, 0, 0.42); for (let i = 0; i < 4; i++) b.cyl(0.03, 0.03, 0.1, PETAL[i], 0.52 + i * 0.07, 0.4, 0.42, { seg: 6 });
 }
-export function rod(b: Builder) { b.cyl(0.012, 0.025, 2.7, 0x7a5139, 0, 0.5, 0.9, { rx: 0.98, seg: 5 }); b.cyl(0.004, 0.004, 1.9, 0xf4efe2, 0, 0.35, 2.03, { seg: 3 }); b.sphere(0.05, RED, 0, 0.34, 2.03, { seg: 6, rings: 4 }); }
+/** A fishing rod for somebody sitting `seat` above the floor: the grip in their hands, the line running down to a float `water` above it. */
+export function rod(b: Builder, seat = 0, water = -0.42) {
+  const tilt = 0.96, long = 2.7, y = seat + 0.13, z = 0.14, up = y + long * Math.cos(tilt), out = z + long * Math.sin(tilt);
+  const along = (h: number, r0: number, r1: number, color: number, at: number) => b.cyl(r1, r0, h, color, 0, y + (at + h / 2) * Math.cos(tilt) - h / 2, z + (at + h / 2) * Math.sin(tilt), { rx: tilt, seg: 6 });
+  along(long, 0.018, 0.008, 0x7a5139, 0); along(0.36, 0.026, 0.024, 0xb98a57, 0); along(0.05, 0.034, 0.034, 0x3a2c24, 0.36);
+  b.cyl(0.004, 0.004, up - water, 0xf4efe2, 0, water, out, { seg: 3 }); b.sphere(0.05, RED, 0, water, out, { seg: 6, rings: 4 });
+}
 export function chessTable(b: Builder) {
   b.cyl(0.13, 0.2, 0.7, STONE, 0, 0, 0, { seg: 8 }); b.box(0.86, 0.07, 0.86, SLAB, 0, 0.7, 0, { r: 0.02 }); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) b.box(0.08, 0.006, 0.08, 0x5c4a3e, -0.28 + i * 0.08, 0.77, -0.28 + j * 0.08);
   for (let i = 0; i < 11; i++) b.cone(0.028, 0.12, i % 2 ? WHITE : 0x3a2c24, -0.28 + ((i * 3) % 8) * 0.08, 0.775, -0.28 + ((i * 5) % 8) * 0.08, { seg: 6 });

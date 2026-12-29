@@ -292,6 +292,8 @@ const tags = (mapText.match(/across the road/g) ?? []).length;
 check('the map lists the three far shops with an "across the road" tag', tags === 3 && /Lucky Noodle/.test(mapText) && /Pixel Arcade/.test(mapText) && /Pearl Tea/.test(mapText), `${tags} tags`);
 
 // ---- 7. nothing on the far side hides the player from the camera -----------------------------
+// The same shape at half the size: the camera is the same, and the many frames draw sooner.
+await page.setViewportSize({ width: 195, height: 422 });
 const blocked = await page.evaluate(async () => {
   const THREE = await import('/node_modules/three/build/three.module.js');
   const g = window.__es;
@@ -332,6 +334,8 @@ const blocked = await page.evaluate(async () => {
 });
 check('from the far pavement and inside every far shop, their walls, shopfronts and signs never hide the player from the camera',
   blocked.spots > 50 && blocked.out.length === 0, JSON.stringify({ spots: blocked.spots, blocked: blocked.out.slice(0, 6) }));
+
+await page.setViewportSize({ width: 390, height: 844 });
 
 // ---- 8. a reload ----------------------------------------------------------------------------
 await page.evaluate(() => { const g = window.__es; g.player.x = 40; g.player.z = 14.2; delete g.persist; g.persist(true); });

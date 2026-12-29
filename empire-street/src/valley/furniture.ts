@@ -176,6 +176,8 @@ export function loosen(g: THREE.BufferGeometry, top: number) {
   return g;
 }
 export const seat = (b: Builder) => bench(b);
+/** How high people sit on a bench and on a café chair. */
+export const BENCH = 0.5, CAFE = 0.485;
 /** A four-faced clock on a fluted post, for a square where people have something to catch. */
 export function streetClock(b: Builder, lit: Builder) {
   const iron = 0x2f5b58;

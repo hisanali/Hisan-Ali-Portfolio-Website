@@ -13,6 +13,8 @@ interface Particle {
 /** Pooled, instanced particles: confetti, sparkles, steam. */
 export class Particles {
   private mesh: THREE.InstancedMesh;
+  /** Steam and smoke: soft round wisps that fade away. */
+  private wisps: THREE.InstancedMesh;
   private list: Particle[] = [];
   private capacity = 320;
 
@@ -23,6 +25,9 @@ export class Particles {
     this.mesh.setColorAt(0, col.set(0xffffff));
     this.mesh.count = 0;
     scene.add(this.mesh);
+    this.wisps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 10, 7), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, depthWrite: false }), 48);
+    this.wisps.frustumCulled = false; this.wisps.setColorAt(0, col.set(0xffffff)); this.wisps.count = 0; this.wisps.visible = false;
+    scene.add(this.wisps);
   }
 
   spawn(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, color: number, gravity = 9) {
@@ -45,7 +50,7 @@ export class Particles {
   }
 
   update(dt: number) {
-    let n = 0;
+    let n = 0, soft = 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const p = this.list[i];
       p.life -= dt;
@@ -60,12 +65,19 @@ export class Particles {
       const k = p.life / p.max;
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(p.spin + p.life * 5, p.spin * 2 + p.life * 4, 0);
-      dummy.scale.setScalar(p.size * (p.gravity < 0 ? 0.6 + (1 - k) * 1.4 : Math.min(1, k * 2.5)));
+      if (p.gravity < 0) {
+        if (soft >= 48) continue;
+        dummy.scale.setScalar(p.size * (0.5 + (1 - k) * 1.3) * Math.min(1, k * 3)); dummy.updateMatrix();
+        this.wisps.setMatrixAt(soft, dummy.matrix); this.wisps.setColorAt(soft++, col.set(p.color)); continue;
+      }
+      dummy.scale.setScalar(p.size * Math.min(1, k * 2.5));
       dummy.updateMatrix();
       this.mesh.setMatrixAt(n, dummy.matrix);
       this.mesh.setColorAt(n, col.set(p.color));
       n++;
     }
+    this.wisps.count = soft; this.wisps.visible = soft > 0;
+    if (soft) this.wisps.instanceMatrix.needsUpdate = this.wisps.instanceColor!.needsUpdate = true;
     this.mesh.count = n;
     this.mesh.visible = n > 0;
     if (n) {

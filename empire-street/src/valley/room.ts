@@ -5,7 +5,7 @@
 import { portraitUrl } from '../online/looks';
 import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
-import { restById, type RestSpot } from '../config/rest';
+import { COACH_SEATS, HOUSE_SEATS, restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
 import type { ItemKind } from '../config/types';
 import { burgerHold, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
@@ -229,6 +229,12 @@ export class ValleyRoom implements Room {
     m.pace = m.pace * 0.5 + Math.hypot(to.x - m.target.x, to.z - m.target.z) / gap * 0.5;
     m.target = to; m.left = gap;
   }
+  /** How high the seat a friend is on is: they only send which it is and where. */
+  private seatOf(rest: string, kind: string, x: number, z: number): { seat?: number; recline?: boolean } {
+    if (rest === 'bus' || rest === 'train') return { seat: COACH_SEATS[rest] };
+    if (rest !== 'park') return { seat: HOUSE_SEATS[kind] };
+    const s = this.valley.seats.at(x, z); return { seat: s?.seat, recline: s?.recline };
+  }
   /** What a friend is driving, riding in or sitting on. */
   protected tell(m: Mate, s: ValleyState) {
     const { valley } = this, a = m.actor, given = s.cars ?? [];
@@ -248,9 +254,9 @@ export class ValleyRoom implements Room {
     if (m.friend) m.friend.note = s.aboard ? ABOARD[s.aboard] ?? 'away' : undefined;
     const up = s.rest === 'upstairs', seat = !up && s.rest && s.place ? s : undefined, t = m.target;
     if (a.restSpot && a.restSpot.id !== seat?.rest) a.restAt(undefined);
-    if (seat && !a.restSpot) a.restAt({ id: seat.rest, group: seat.rest, kind: restById(seat.rest!)?.kind ?? seat.place, label: '', x: t.x, y: t.y, z: t.z, rot: t.rot, exitX: t.x, exitZ: t.z } as unknown as RestSpot);
+    if (seat && !a.restSpot) a.restAt({ id: seat.rest, group: seat.rest, kind: restById(seat.rest!)?.kind ?? seat.place, label: '', x: t.x, y: t.y, z: t.z, rot: t.rot, exitX: t.x, exitZ: t.z, ...this.seatOf(seat.rest!, seat.place!, t.x, t.z) } as unknown as RestSpot);
     a.shopExit = up ? { x: t.x, y: t.y, z: t.z, rot: t.rot, stride: 0 } : undefined;
-    if (!seat) a.sitting = up && s.place === 'sit';
+    if (!seat) { a.sitting = up && s.place === 'sit'; a.seatHigh = a.sitting ? valley.shops.seatAt(t.x, t.z) ?? 0.47 : undefined; }
     if (!s.driver) a.passenger = false;
     if (!given.some(c => c.driving) && !s.driver) { a.carSeat = undefined; a.seatIndex = 0; a.seatPitch = undefined; a.seatSlope = 0; }
   }

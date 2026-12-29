@@ -53,6 +53,8 @@ export class Actor {
   boatSide = 0;
   rowPull = 0;
   sitting = false;
+  /** How high the seat is above `y`, when somebody has measured it. */
+  seatHigh?: number;
   gymTowel = false;
   mealTray = false;
   groceryBasket = false;
@@ -220,6 +222,7 @@ export class Actor {
     this.restSpot = spot;
     this.lying = spot?.kind === 'bed';
     this.sitting = !!spot && !this.lying && spot.kind !== 'portrait';
+    this.seatHigh = spot?.seat;
     if (spot) {
       this.x = spot.x; this.y = spot.y; this.z = spot.z; this.rot = spot.rot;
       this.stride = this.hop = 0;
@@ -274,6 +277,8 @@ export class Actor {
       }
       pose.heldItem = chars.recording || this.stack.items[0]?.kind==="burger" ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
+      pose.seat = pose.sitting && !atPicnic ? this.seatHigh : undefined;
+      pose.recline = pose.seat !== undefined && !!this.restSpot?.recline || undefined;
       pose.lying = this.lying;
       pose.lap = this.restSpot?.kind === 'fishing' || this.restSpot?.kind === 'lake' || !!this.cabin || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living' || !!this.trainExit || this.restSpot?.kind === 'toilet';
       pose.row = this.boatExit ? this.rowPull : undefined;

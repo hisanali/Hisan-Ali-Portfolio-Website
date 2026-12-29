@@ -81,7 +81,7 @@ const chair = (b: Builder, x: number, z: number, ry: number, c: number) => { b.p
 const hen = (b: Builder, x: number, z: number, ry: number, c: number) => { b.push(x, 0, z, ry); b.sphere(0.12, c, 0, 0.19, 0, { seg: 7, rings: 5, sz: 1.35 }); b.cone(0.08, 0.16, shade(c, -0.15), 0, 0.24, -0.16, { seg: 5, rx: -0.9 }); b.sphere(0.065, c, 0, 0.34, 0.13, { seg: 6, rings: 5 }); b.sphere(0.028, 0xc9402f, 0, 0.41, 0.13, { seg: 5, rings: 4 }); b.cone(0.022, 0.05, 0xe8a93c, 0, 0.32, 0.18, { seg: 4, rx: Math.PI / 2 }); for (const s of [-1, 1]) b.box(0.015, 0.1, 0.015, 0xe8a93c, s * 0.04, 0, 0); b.pop(); };
 
 /** Somebody who belongs with it: where they are and what they are doing. */
-export interface Role { u: number; v: number; y?: number; ry: number; doing: 'sit' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'; seat?: number }
+export interface Role { u: number; v: number; y?: number; ry: number; doing: 'sit' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'; seat?: number; recline?: boolean }
 export interface Feature {
   hw: number; hd: number;
   /** How far the ground may fall across it. Things on a deck or legs forgive more than things on grass. */
@@ -94,7 +94,7 @@ export interface Feature {
   build: (b: Builder, lit: Builder) => void;
 }
 export const FEATURES = {
-  pool: { hw: 3.3, hd: 2.3, fall: 1.3, deck: true, light: [0, 0.4, 0], roles: [{ u: -0.7, v: -0.2, y: -0.32, ry: 0.6, doing: 'swim' }, { u: 2.72, v: -0.55, ry: -1.57, doing: 'sit', seat: -0.08 }],
+  pool: { hw: 3.3, hd: 2.3, fall: 1.3, deck: true, light: [0, 0.4, 0], roles: [{ u: -0.7, v: -0.2, y: -0.32, ry: 0.6, doing: 'swim' }, { u: 2.62, v: -0.55, ry: -1.57, doing: 'sit', seat: 0.38, recline: true }],
     build: (b, lit) => {
       b.box(6.4, 1.6, 0.9, SLAB, 0, -1.6, 1.75, { r: 0.02 }); b.box(6.4, 1.6, 0.6, SLAB, 0, -1.6, -1.9, { r: 0.02 }); b.box(0.5, 1.6, 2.9, SLAB, -2.95, -1.6, -0.15); b.box(1.7, 1.6, 2.9, shade(SLAB, -0.05), 2.35, -1.6, -0.15);
       b.box(4.2, 0.1, 2.9, 0x2f7f92, -0.6, -1.1, -0.15); b.box(4.2, 0.04, 2.9, WATER, -0.6, -0.16, -0.15); for (let i = 0; i < 7; i++) b.box(0.5, 0.008, 0.05, 0x9fd6d6, -2.3 + i * 0.58, -0.119, -0.15 + Math.sin(i * 2.4) * 1.1, { ry: 0.3 * Math.sin(i) });
@@ -103,7 +103,7 @@ export const FEATURES = {
       for (const z of [-0.55, 0.65]) { b.box(1.5, 0.1, 0.56, WHITE, 2.45, 0.24, z, { r: 0.03 }); b.box(0.62, 0.09, 0.56, WHITE, 2.95, 0.36, z, { rz: 0.6, r: 0.03 }); b.box(1.3, 0.05, 0.4, z < 0 ? 0xd98a72 : 0x86a7b0, 2.4, 0.33, z, { r: 0.02 }); for (const q of [-1, 1]) b.box(0.05, 0.26, 0.46, PALE, 2.45 + q * 0.6, 0, z); }
       b.torus(0.3, 0.1, 0xe2694f, -1.9, -0.06, 0.6, { rx: Math.PI / 2, seg: 12, rings: 6 });
     } },
-  patio: { hw: 1.9, hd: 1.7, fall: 0.8, deck: true, light: [0, 1.6, 0], solid: [[0, 0, 0.75, 0.75], [-1.45, -1.2, 0.4, 0.32]], roles: [{ u: -0.95, v: 0.1, ry: 1.57, doing: 'sit' }, { u: 0.95, v: 0.1, ry: -1.57, doing: 'sit' }, { u: -1.4, v: -0.55, ry: Math.PI, doing: 'grill' }],
+  patio: { hw: 1.9, hd: 1.7, fall: 0.8, deck: true, light: [0, 1.6, 0], solid: [[0, 0, 0.75, 0.75], [-1.45, -1.2, 0.4, 0.32]], roles: [{ u: -0.95, v: 0.1, ry: 1.57, doing: 'sit', seat: 0.51 }, { u: 0.95, v: 0.1, ry: -1.57, doing: 'sit', seat: 0.51 }, { u: -1.4, v: -0.55, ry: Math.PI, doing: 'grill' }],
     build: (b, lit) => {
       b.box(3.8, 1.1, 3.4, 0xa8764f, 0, -1.1, 0); for (let i = 0; i < 12; i++) b.box(0.3, 0.05, 3.42, shade(0xb07f57, [0, -0.06, 0.05][i % 3]), -1.74 + i * 0.316, 0, 0);
       b.cyl(0.62, 0.62, 0.06, WHITE, 0, 0.76, 0, { seg: 14 }); b.cyl(0.06, 0.06, 2.3, PALE, 0, 0.05, 0, { seg: 7 }); b.cyl(0.3, 0.34, 0.1, STONE, 0, 0.05, 0, { seg: 10 });
@@ -162,7 +162,7 @@ export const FEATURES = {
     for (let i = 0; i < 15; i++) { const a = i * Math.PI * 2 / 15, r = 0.17 + 0.05 * Math.sin(i * 5); b.sphere(r, [STONE, 0xa89f8c, 0x85827a][i % 3], 1.36 * Math.cos(a), 0.03, 0.97 * Math.sin(a), { seg: 6, rings: 4, sy: 0.7 }); }
     for (const [x, z] of [[-0.5, 0.2], [0.35, -0.3], [0.62, 0.25]]) b.cyl(0.17, 0.17, 0.02, 0x6d9a52, x, 0.055, z, { seg: 9 }); b.sphere(0.07, 0xf0b9c4, -0.45, 0.11, 0.2, { seg: 6, rings: 4 }); for (let i = 0; i < 6; i++) { b.box(0.03, 0.7 + 0.1 * (i % 3), 0.03, GREEN[i % 3], -1.05 + 0.08 * i, 0, -0.62 - 0.05 * (i % 2), { rz: 0.08 * Math.sin(i * 3) }); if (i % 2) b.cyl(0.035, 0.035, 0.16, DARK, -1.05 + 0.08 * i, 0.7, -0.66, { seg: 5 }); }
   } },
-  firepit: { hw: 1.7, hd: 1.6, fall: 0.4, light: [0, 0.5, 0], solid: [[0, 0, 0.5, 0.5]], roles: [{ u: -1.15, v: 0.15, ry: 1.57, doing: 'sit', seat: -0.08 }, { u: 1.12, v: 0.3, ry: -1.75, doing: 'sit', seat: -0.08 }], build: (b, lit) => {
+  firepit: { hw: 1.7, hd: 1.6, fall: 0.4, light: [0, 0.5, 0], solid: [[0, 0, 0.5, 0.5]], roles: [{ u: -1.15, v: 0.15, ry: 1.57, doing: 'sit', seat: 0.2 }, { u: 1.12, v: 0.3, ry: -1.75, doing: 'sit', seat: 0.2 }], build: (b, lit) => {
     for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; b.box(0.32, 0.28, 0.2, [STONE, 0x85827a][i % 2], 0.46 * Math.cos(a), 0, 0.46 * Math.sin(a), { ry: Math.PI / 2 - a, r: 0.04 }); }
     b.cyl(0.4, 0.4, 0.08, 0x3a332e, 0, 0, 0, { seg: 10 }); for (let i = 0; i < 4; i++) b.cyl(0.045, 0.055, 0.62, DARK, 0.1 * Math.cos(i * 1.6), 0.02, 0.1 * Math.sin(i * 1.6), { seg: 6, rx: 0.62 * Math.sin(i * 1.6), rz: -0.62 * Math.cos(i * 1.6) });
     lit.cone(0.17, 0.52, 0xff9a3c, 0, 0.12, 0, { seg: 6 }); lit.cone(0.1, 0.34, 0xffd27a, 0.07, 0.12, 0.1, { seg: 5 }); lit.cone(0.09, 0.3, 0xffb452, -0.1, 0.12, -0.05, { seg: 5 });

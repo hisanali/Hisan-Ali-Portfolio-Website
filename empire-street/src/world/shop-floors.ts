@@ -336,14 +336,14 @@ export class ShopFloors {
       if(!taken && Math.hypot(g.input.x,g.input.y)<.1)return true;
       this.dine();
     }
-    const forward=-g.input.x*Math.sin(yaw)-g.input.y*Math.cos(yaw);
+    const forward=-g.input.x*Math.sin(yaw)-g.input.y*Math.cos(yaw), side=Math.abs(g.input.x*Math.cos(yaw)-g.input.y*Math.sin(yaw));
     if(!this.site && (p.unavailable||p.sitting||p.kite||p.rearOccupied||p.cycling))return false;
     for(const b of this.buildings.values()){
       if(this.site && this.site!==b.site) continue;
       const {landing,foot}=b;
       const depth=b.depth(p.z);
       if(this.flight<0){
-        if(depth<.42 || depth>landing+1.1 || Math.abs(forward)<.35)continue;
+        if(depth<.42 || depth>landing+1.1 || Math.abs(forward)<Math.max(.35,side))continue;
         const up=forward*b.dir>0, i=up?this.level:this.level-1;
         if(i<0||i>=b.count||Math.abs(p.x-b.x(i))>1.04*b.scale)continue;
         if(up ? depth<foot-.78 || depth>foot+.24 : depth<landing-.22 || depth>landing+.78)continue;
@@ -361,7 +361,8 @@ export class ShopFloors {
       // Finish the last half-step onto the flat even if the player has
       // already turned across the landing, then return lateral control.
       const exit=depth>=landing-.06 ? b.dir : depth<=foot+.06 ? -b.dir : 0;
-      const along=exit && Math.abs(forward)<.15 ? exit*.55 : forward;
+      // Turning away at either end steps off the stairs instead of holding on to them.
+      const along=exit && side>Math.abs(forward)*1.25 ? exit*.8 : exit && Math.abs(forward)<.15 ? exit*.55 : forward;
       p.vz+=(along*speed-p.vz)*(1-Math.exp(-dt*15));
       p.z+=p.vz*dt;
       p.x+=(b.x(i)-p.x)*(1-Math.exp(-dt*10));

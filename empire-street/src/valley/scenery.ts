@@ -339,7 +339,7 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
       const u: 1 | -1 = rand() < 0.5 ? 1 : -1, p = net.frame(e, s, u * ((u > 0 ? e.right : e.left) + 0.75)), ry = Math.atan2(u * p.tz, -u * p.tx);
       if (!free(p.x, p.z, 0.6, 0.3) || lawns(p.x, p.z)) continue;
       flock.add('bench', p.x, land(p.x, p.z), p.z, ry); solids.add(solid(p.x, p.z, 0.82, 0.28, ry));
-      benches.push({ x: p.x, y: land(p.x, p.z), z: p.z, ry, label: 'Sit down', kind: 'beach', outX: p.x + Math.sin(ry) * 0.75, outZ: p.z + Math.cos(ry) * 0.75 });
+      benches.push({ x: p.x, y: land(p.x, p.z), z: p.z, ry, label: 'Sit down', kind: 'beach', seat: 0.5, outX: p.x + Math.sin(ry) * 0.75, outZ: p.z + Math.cos(ry) * 0.75 });
       if (rand() < 0.4) { const q = net.frame(e, s + 1.4, u * ((u > 0 ? e.right : e.left) + 0.7)); if (free(q.x, q.z, 0.3, 0.3)) { flock.add('bin', q.x, land(q.x, q.z), q.z); solids.add(solid(q.x, q.z, 0.25, 0.25)); } }
     }
     if (e.kind === 'avenue' || e.kind === 'street') for (const u of [1, -1] as const) {

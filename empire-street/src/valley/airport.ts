@@ -121,7 +121,7 @@ export class Airport {
     this.solids(on.solids);
     for (const offset of SKYLINE.seats) {
       const at = place.toWorld({ x: SKYLINE.terrace.x + offset, z: SKYLINE.terrace.z }), out = place.toWorld({ x: SKYLINE.terrace.x + offset, z: SKYLINE.terrace.z + 1.15 });
-      this.perches.push({ x: at.x, y: base + 0.055, z: at.z, ry: Math.PI + place.turn, label: 'Watch the planes', kind: 'terrace', outX: out.x, outZ: out.z });
+      this.perches.push({ x: at.x, y: base + 0.055, z: at.z, ry: Math.PI + place.turn, label: 'Watch the planes', kind: 'terrace', seat: 0.43, outX: out.x, outZ: out.z });
     }
     on.stage.scene.add(this.group);
 

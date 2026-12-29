@@ -77,6 +77,8 @@ export class Shops extends Empire implements HudHost {
   /** The floors above the shops near the player. */
   private readonly floors = new Map<Site, Upstairs>();
 
+  seatAt(x: number, z: number) { for (const f of this.floors.values()) { const high = f.seatAt(x, z); if (high !== undefined) return high; } return undefined; }
+
   constructor(private around: Surroundings, readonly lots: Lots, floatLayer: HTMLElement, params: URLSearchParams, override readonly room: ValleyRoom | null = null) {
     super();
     const { stage, input, player } = around;

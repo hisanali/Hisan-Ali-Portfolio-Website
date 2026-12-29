@@ -12,6 +12,8 @@ export interface RestSpot {
   group: string;
   kind: 'gondola' | 'fishing' | 'cruise' | 'lake' | 'loft' | 'penthouse' | 'beach' | 'picnic' | 'bed' | 'toilet' | 'portrait' | 'terrace' | 'living' | 'dining' | 'ridge' | 'wheel';
   label: string;
+  /** The height of the seat above `y`, and whether it is one to lie back in. */
+  seat?: number; recline?: boolean;
   x: number;
   y: number;
   z: number;
@@ -19,6 +21,10 @@ export interface RestSpot {
   exitX: number;
   exitZ: number;
 }
+
+/** Seat heights above the floor in the valley's house, by what the seat is for, and in the bus and the train. */
+export const HOUSE_SEATS: Partial<Record<string, number>> = { living: 0.475, dining: 0.503 };
+export const COACH_SEATS = { bus: 0.41, train: 0.47 };
 
 export const beachBenches = [272, 273.8, 275.6];
 export const beachBenchZ = -21.5-COAST_OFFSET;
