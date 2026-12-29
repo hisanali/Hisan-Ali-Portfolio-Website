@@ -3,8 +3,10 @@
 // over a few metres, and so does the last of it into the distance, so nothing ever pops up.
 
 import * as THREE from 'three';
+import { LOOKS, surround } from '../gfx/finish';
 import { lightStreetSurfaces, nightLens } from '../gfx/night';
 import { waterClock } from '../gfx/open-water';
+import { LEAF_GLSL, LEAF_LIT, LEAF_TILT, leafTile } from './foliage';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
 
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
@@ -63,7 +65,7 @@ function flockMaterial(sway: number) {
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
-    const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? '' : 'varying vec4 vSkin;\n');
+    const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? 'varying vec4 vLeaf;\n' : 'varying vec4 vSkin;\n');
     shader.vertexShader = vary + BAND_PARS + 'uniform float uBreeze, uGust; uniform vec3 uWho;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         ${sway > 0 ? `{
@@ -76,24 +78,50 @@ function flockMaterial(sway: number) {
       #else${sway > 0 ? '' : FLUTTER('(modelMatrix * vec4(position, 1.)).xz')}
         vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;${BAND('vSnowW.xz')}
       #endif
-      vSnowN = normalize(objectNormal);${sway > 0 ? '' : ' vSkin = vec4(position, length(normal));'}`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
+      vSnowN = normalize(objectNormal);${sway > 0 ? ' vLeaf' : ' vSkin'} = vec4(position, length(normal));`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
     shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight; varying float vIn, vOut;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 ${MELT}${SIGHT_CUT}`);
-    fadeOut(mat, shader, 'sightLeft * melt');
+    fadeOut(mat, shader, sway > 0 ? 'sightLeft * melt * leafLeft' : 'sightLeft * melt');
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
       float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float kNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(kHash(i), kHash(i+vec2(1,0)), f.x), mix(kHash(i+vec2(0,1)), kHash(i+vec2(1,1)), f.x), f.y); }
-      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>${sway > 0 ? '' : SKINS}${CLOUD_SHADE}${snowOn(sway > 0 ? '.8' : '1.', 'kNoise')}`);
+      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>${sway > 0 ? LEAF_GLSL : SKINS}${CLOUD_SHADE}${snowOn(sway > 0 ? '.8' : '1.', 'kNoise')}`);
     lightStreetSurfaces(shader);
+    if (sway > 0) {
+      surround(shader); shader.uniforms.uLeaves = { value: leafTile() };
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLeaves; uniform vec4 uLookSun; uniform vec3 uLookGlow; float leafLeft = 1., leafy = 0.; vec3 leafTilt = vec3(0.);`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + LEAF_TILT).replace('#include <opaque_fragment>', LEAF_LIT + '\n#include <opaque_fragment>');
+      return;
+    }
+    // Lamplight reaches a wall from the pavement in front of it, not from the line it stands on.
+    shader.fragmentShader = shader.fragmentShader.replace('float spill = texture2D(uSpill, (vSnowW.xz - uBounds.xy) * uBounds.zw).r;', `vec2 front = inverseTransformDirection(normal, viewMatrix).xz, side = vec2(-front.y, front.x); float spill = 0.;
+        for (int i = 0; i < 5; i++) spill += .2 * texture2D(uSpill, (vSnowW.xz + front * 1.1 + side * (float(i) - 2.) * .55 - uBounds.xy) * uBounds.zw).r;`);
+    surround(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${LOOKS}\nfloat wallRise = 0., wallGlass = 0.;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + RELIEF).replace('#include <opaque_fragment>', PANES + '\n#include <opaque_fragment>');
   };
   return mat;
 }
+/** A pane in a wall shows the street and the sky, and only a little of the dark room behind it. */
+const PANES = `
+      if (wallGlass > .5) {
+        vec3 see = normalize(vSnowW - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); vec4 roll = texture2D(uNap, vSnowW.xy * .23 + vSnowW.zx * .19);
+        n = normalize(n + (roll.r - .5) * vec3(.08, .05, -.08)); vec3 r = reflect(see, n), look = skyLook(r, .04); float nv = max(0., -dot(n, see));
+        vec4 seen = lastLook(vSnowW + n * .06, r, 14.); look = mix(look, seen.rgb, seen.a);
+        outgoingLight = outgoingLight * .42 + look * min(1., .20 + pow(1. - nv, 4.)) + uLookGlow * uLookSun.w * pow(max(0., dot(r, uLookSun.xyz)), 700.) * 2.;
+      }`;
+const RELIEF = `
+      if (wallRise != 0.) {
+        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a);
+        normal = normalize(abs(det) * normal - sign(det) * (dFdx(wallRise) * a + dFdy(wallRise) * b));
+      }`;
 const SKINS = `
       {
         // Bricks, boards, tiles and limewash follow the wall they are on; see texture() in details.ts.
         int skin = int(vSkin.w + .5);
+        if (skin == 6 && vSkin.w < 6.01) wallGlass = 1.;
         if (skin > 1 && skin < 6) {
           vec3 n = abs(normalize(vSnowN));
           vec2 q = vec2(n.x > n.z ? vSkin.z : vSkin.x, vSkin.y);
@@ -105,19 +133,26 @@ const SKINS = `
             vec2 id = floor(r), f = abs(fract(r) - .5);
             float joint = smoothstep(.40, .47, max(f.x + .05, f.y)) ;
             c *= 1. + (kHash(id) - .5) * .34 * fine + .16 * cloud * mid;
-            c = mix(c, c * 1.28 + .03, joint * fine * .75);
+            c = mix(c, c * 1.28 + .03, joint * fine * .75); wallRise = -.007 * joint * fine + .003 * grain * fine;
+            float soot = smoothstep(.56, .82, kNoise(vec2(q.x * 1.9, q.y * .28) + 3.)); c *= 1. - .20 * soot * mid;
           } else if (skin == 3) {
             float r = (n.y > .7 ? vSkin.z : q.x) / .17, id = floor(r);
+            wallRise = -.006 * smoothstep(.42, .49, abs(fract(r) - .5)) * fine;
             c *= (1. + (kHash(vec2(id, 3.)) - .5) * .16 * fine) * (1. - .26 * smoothstep(.42, .49, abs(fract(r) - .5)) * fine) * (1. + .1 * grain * fine);
           } else if (skin == 4) {
             vec2 r = vec2(q.x / .3, vSkin.y * (n.y > .3 ? 1.25 / max(.35, sqrt(1. - n.y * n.y)) : 1.) / .24); r.x += .5 * mod(floor(r.y), 2.);
             vec2 id = floor(r), f = fract(r);
-            float lip = smoothstep(.0, .3, f.y + .22 * cos((f.x - .5) * 3.1416) - .2);
+            float lip = smoothstep(.0, .3, f.y + .22 * cos((f.x - .5) * 3.1416) - .2); wallRise = .012 * lip * fine;
+            c = mix(c, c * vec3(.72, .80, .56), .45 * smoothstep(.62, .8, kNoise(vSkin.xz * .7 + 5.) + .1 * grain) * mid);
             c *= (1. + (kHash(id) - .5) * .26 * fine) * mix(1., .72 + .34 * lip, fine) * (1. + .2 * cloud * mid);
           } else {
             c *= 1. + .15 * cloud * mid + .07 * grain * fine;
             float damp = smoothstep(1.5, .3, vSkin.y + 1.1 * (kNoise(vec2(q.x * 1.7, 2.)) - .5));
             c *= 1. - .17 * damp * mid;
+            // Rain has run down it for years, and here and there the last coat has worn through to the one before.
+            float run = smoothstep(.55, .86, kNoise(vec2(q.x * 4.6, q.y * .3) + 7.)) * smoothstep(.3, .6, kNoise(q * .6 + 2.)), worn = smoothstep(.70, .735, kNoise(q * .62 + 19.) + .09 * grain);
+            c = mix(c * (1. - .15 * run * mid), c * vec3(.90, .87, .82) + .035, worn * .55 * mid);
+            wallRise = (.004 * (kNoise(q * 6.) - .5) - .0035 * worn) * fine;
           }
           diffuseColor.rgb = c;
         }
@@ -132,6 +167,23 @@ export function bandOf(geo: THREE.BufferGeometry) {
   };
 }
 export const wallMaterial = flockMaterial(0), leafMaterial = flockMaterial(1);
+
+/** No two rooms are lit alike: some burn low, some are cooler, and none is even from corner to corner. */
+nightLens.onBeforeCompile = (shader) => {
+  shader.vertexShader = 'varying vec3 vRoomAt;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    { vec4 at = vec4(transformed, 1.);
+    #ifdef USE_INSTANCING
+      at = instanceMatrix * at;
+    #endif
+    vRoomAt = (modelMatrix * at).xyz; }`);
+  shader.fragmentShader = `varying vec3 vRoomAt;
+    float roomHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float roomNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.);
+      return mix(mix(mix(roomHash(i), roomHash(i + e.yxx), f.x), mix(roomHash(i + e.xyx), roomHash(i + e.yyx), f.x), f.y), mix(mix(roomHash(i + e.xxy), roomHash(i + e.yxy), f.x), mix(roomHash(i + e.xyy), roomHash(i + e.yyy), f.x), f.y), f.z); }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    { float whose = roomNoise(vRoomAt * vec3(.42, .3, .42)), within = roomNoise(vRoomAt * 1.7 + 9.);
+      diffuseColor.rgb *= mix(.5, 1.12, smoothstep(.22, .72, whose)) * (.72 + .5 * within); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.86, 1.02, 1.32), smoothstep(.62, .8, roomNoise(vRoomAt * .31 + 40.))); }`);
+};
 
 export interface Kind {
   near: THREE.BufferGeometry; far?: THREE.BufferGeometry; lit?: THREE.BufferGeometry;

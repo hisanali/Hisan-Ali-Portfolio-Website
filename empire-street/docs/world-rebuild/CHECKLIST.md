@@ -567,3 +567,13 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: on Maple Street (the older game) a far shop's sign can hide the player at some spots on the far pavement; the same 23 spots as in 0.55
 - [ ] Look and feel on a real iPhone
 
+
+## Version 0.57: real materials, light and water
+
+- [x] `stairstest`, `seattest` (826 seats, 0 wrong), `valleytest` walk, home and town, `lenstest`, `sharptest`, `overheadtest`, `cameraturntest`, `chasewalktest`
+- [x] `drivetest` all parts but `knocks`; `citytest` drive, people and private; `voicetest`; port, picnic, airport, traffic and fleet suites
+- [x] Found by `drivetest sides` and put right: a private saloon could not be made, because its cabin lacked the marks its finished body had
+- [x] Compared with 0.56 in software drawing: a phone frame takes about 8% longer and a desktop frame about 30%; the city opens 1 to 2 s later; memory in use 197 MB instead of 181
+- [ ] The same in 0.56: `drivetest knocks` (1 of 362 held), `valleyroomtest` "food is passed", `railwaytest` second half, `griptest`, `motorstest`, `crossingtest`
+- [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
+- [ ] Not seen on a real iPhone, iPad or graphics card

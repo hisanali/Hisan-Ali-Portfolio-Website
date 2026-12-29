@@ -105,7 +105,7 @@ class Loft extends Room {
       { long: W, at: [W, -FACE], run: [-1, 0], holes: this.front().map(flip), lamps: [], brick: 1 },
     ];
     this.backing(sides); high.add(b.mesh());
-    const wall = walls(sides, st, seed); wall.name = 'loft-walls'; high.add(wall, floor(W, D, st, seed, this.sets.map(s => ({ x: s.x, z: s.z + D })), [run.x - 0.72, run.x + 0.72, D - run.landing, D - run.foot]));
+    const wall = walls(sides, st, seed); wall.name = 'loft-walls'; high.add(wall, floor(W, D, st, seed, this.sets.map(s => ({ x: s.x, z: s.z + D })), [run.x - 0.72, run.x + 0.72, D - run.landing, D - run.foot], boxes(this.sets).map(s => ({ x0: s.x0 + 0.1, x1: s.x1 - 0.1, z0: s.z0 + D + 0.1, z1: s.z1 + D - 0.1 }))));
     if (!this.glow.empty) high.add(this.glow.mesh(MAT.glow, false));
     if (!this.bulbs.empty) group.add(this.bulbs.build(...lamp(def.lotX, 0)));
     return group;
@@ -171,12 +171,14 @@ export class Storeys implements Building {
       if (!i && n++ % 4 === 1 && this.guests.length < 6) this.guests.push({ x: seat.x, depth: -seat.z, rot: seat.rot, seat: q.high }); else this.seats[i + 1].push(seat);
     } });
   }
+  /** The lamps upstairs, measured from its own floor. */
+  look?: { lamps: { x: number; y: number; z: number; k: number }[]; wall: number; floor: number };
   private furnished = false;
   /** Fit out the rooms, once somebody is close enough to go up. True the first time. */
   fill() {
     if (this.furnished) return false; this.furnished = true;
     const { def, width: W, site, run } = this, theme = site.theme, st = decorated(def, theme), loft = new Loft(def, W, theme, run, this.sets.sets, this.sets.aisle, this.count);
-    this.balcony.add(loft.raise(this.lamp, theme, this.upper.items)); this.film = loft.film;
+    this.balcony.add(loft.raise(this.lamp, theme, this.upper.items)); this.film = loft.film; this.look = { lamps: loft.shining.map(l => ({ ...l, y: l.y - levels[1] })), wall: st.plaster, floor: st.floor.a };
     for (const o of loft.obstacles) this.blocks[1].push({ x0: o.x0 + def.lotX, x1: o.x1 + def.lotX, z0: o.z0, z1: o.z1 });
     if (this.count > 1) this.roof.add(roofTop(def, W, site.depth, st, theme, run, this.above.sets, this.upper, loft.r));
     return true;

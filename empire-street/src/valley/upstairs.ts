@@ -3,6 +3,7 @@
 // so stairs, rails and seats line up whichever way the building faces.
 
 import * as THREE from 'three';
+import { crafted } from '../gfx/builder';
 import type { Game } from '../core/game';
 import type { CharacterRenderer } from '../gfx/characters';
 import type { Input } from '../core/input';
@@ -80,8 +81,10 @@ export class Upstairs extends ShopFloors {
   step(dt: number) { this.look(); return this.move(dt, this.here.yaw); }
   protected override raise(site: Site, count: number): Building {
     const { place } = this.lot;
-    return new Storeys(site, count, (x, z) => { const p = place.toWorld({ x, z }); return [p.x, p.z, place.turn]; });
+    return crafted('room', () => new Storeys(site, count, (x, z) => { const p = place.toWorld({ x, z }); return [p.x, p.z, place.turn]; }));
   }
+  /** The lamps of the room above. */
+  get glow() { return this.tower?.look; }
   private get tower() { return [...this.buildings.values()][0] as Storeys | undefined; }
   /** Open up a storey: 0 the shop, 1 the room above, 2 the roof. */
   protected override showRoom(_: Site, level: number) {
@@ -89,7 +92,7 @@ export class Upstairs extends ShopFloors {
     this.fill(b); this.walls = b.blocks[level]; b.roof.visible = level > 1;
     const { lotX } = this.lot.def; this.rear = level ? [{ x0: lotX, x1: lotX + b.width, z0: -b.site.depth - 0.12, z1: -b.site.depth + 0.12 }] : [];
   }
-  private fill(b: Storeys) { if (b.fill()) this.lot.cutaway?.dress(b.balcony); }
+  private fill(b: Storeys) { if (crafted('room', () => b.fill())) this.lot.cutaway?.dress(b.balcony); }
   /** Keep pace with the shop's upgrades and show what can be seen. Rebuilds the house round new stairs. */
   tend(dt: number, time: number) {
     this.look();

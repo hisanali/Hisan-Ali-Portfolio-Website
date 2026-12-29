@@ -233,7 +233,7 @@ export function willow(b: Builder, seed: number) {
   for (const [x, y, z, r, k] of [[0.2, 3.7, 0, 1.45, 0], [1.05, 3.35, 0.45, 1.05, 1], [-0.75, 3.4, 0.5, 1.1, 2], [0.1, 3.4, -0.95, 1.1, 1], [0.35, 3.3, 1.1, 0.95, 0]]) b.sphere(r, leaf[k], x, y, z, { seg: 9, rings: 6, sy: 0.62 });
   for (let i = 0; i < 44; i++) { const a = i * 2 * Math.PI / 44 + 0.16 * Math.sin(i * 3 + seed), r = 1.5 + 0.5 * Math.sin(i * 5.3 + seed), l = 1.55 + 0.95 * Math.abs(Math.sin(i * 2.7 + seed)), y = 3.5 + 0.2 * Math.sin(i * 1.9); b.cyl(0.17, 0.035, l, leaf[i % 3], 0.15 + Math.sin(a) * r, y - l, Math.cos(a) * r, { seg: 5, ry: a, rx: -0.05, sz: 0.5 }); }
 }
-export const willowFar: Make = b => { b.cyl(0.18, 0.3, 2.6, 0x6d5140, 0, -0.2, 0, { seg: 5 }); b.sphere(1.95, 0x86a44e, 0.15, 3.1, 0, { seg: 8, rings: 5, sy: 0.72 }); b.cyl(1.9, 1.75, 1.6, 0x7b9b48, 0.15, 1.5, 0, { seg: 8 }); };
+export const willowFar: Make = b => { b.cyl(0.18, 0.3, 2.6, 0x6d5140, 0, -0.2, 0, { seg: 5 }); b.sphere(1.95, 0x86a44e, 0.15, 3.1, 0, { seg: 8, rings: 5, sy: 0.72 }); for (let i = 0; i < 9; i++) { const a = i * 0.698 + (i % 3) * 0.11, h = 1.5 + (i * 7 % 5) * 0.22; b.cyl(0.4, 0.17, h, i % 2 ? 0x7b9b48 : 0x88a550, 0.15 + Math.cos(a) * 1.6, 3.05 - h, Math.sin(a) * 1.6, { seg: 4 }); } };
 
 // ---- small animals ------------------------------------------------------------------------------------------
 export function duck(b: Builder, body: number, head: number) { b.sphere(0.17, body, 0, 0.06, -0.02, { seg: 8, rings: 6, sz: 1.5, sy: 0.8 }); b.cone(0.09, 0.18, shade(body, -0.12), 0, 0.12, -0.28, { rx: -1.1, seg: 6 }); b.cyl(0.05, 0.065, 0.16, head, 0, 0.1, 0.17, { seg: 6 }); b.sphere(0.085, head, 0, 0.29, 0.19, { seg: 7, rings: 5 }); b.box(0.07, 0.025, 0.1, 0xe0a13c, 0, 0.27, 0.29); }

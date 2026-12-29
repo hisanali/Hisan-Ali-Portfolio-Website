@@ -589,3 +589,10 @@ The same version stops walls from showing their insides and from coming and goin
 - Steam and smoke are soft wisps instead of small white cubes.
 - Anglers hold their rods in both hands, the line runs down to the water, and the rod goes home with them.
 
+
+## Real materials, light and water (built, version 0.57)
+
+- Everything in the shops is made of something: wood has grain, metal shines, stone and tile catch the light. Counters and machines have doors, drawers, handles and vents. Lamps light the wall and floor around them, and things rest in soft shadow.
+- Glass is clear and reflects the sky. Walls are weathered. Wet roads and water mirror the street, water has layered waves and depth, and trees have leaves that move.
+- Wheels turn and steer, and car bodies nod, dip and lean on springs.
+- The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.

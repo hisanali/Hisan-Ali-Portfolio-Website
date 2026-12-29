@@ -3,7 +3,7 @@
 // Every piece keeps the footprint, the height of its goods and the places people stand at.
 
 import * as THREE from 'three';
-import { Builder, MAT, shade } from '../../gfx/builder';
+import { Builder, MAT, shade, isSolid } from '../../gfx/builder';
 import { flatLetters } from '../../gfx/shop-letters';
 import { PRODUCER_LAYOUT, type WorkLight } from '../../gfx/models';
 import type { ServiceDef } from '../../config/types';
@@ -131,7 +131,7 @@ function settle(st: RoomStyle, r: number, g: number, bl: number) {
   else to.setHSL(h, Math.min(s, 0.62) * 0.92, l * 0.96, THREE.SRGBColorSpace);
   return to;
 }
-const plain = (m: THREE.Material | THREE.Material[]) => !Array.isArray(m) && (m === MAT.solid || (m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial) && m.vertexColors && !m.transparent);
+const plain = (m: THREE.Material | THREE.Material[]) => !Array.isArray(m) && (isSolid(m) || (m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial) && m.vertexColors && !m.transparent);
 function tone(o: THREE.Object3D, st: RoomStyle) {
   const seen = new Map<number, [number, number, number]>();
   o.traverse((m) => {

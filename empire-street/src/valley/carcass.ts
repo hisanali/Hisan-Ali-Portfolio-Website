@@ -7,6 +7,7 @@ import { SKYLINE } from '../config/airfield';
 import type { BusinessDef } from '../config/types';
 import { Builder, shade } from '../gfx/builder';
 import { nightIntensity, nightLens } from '../gfx/night';
+import { glaze } from '../gfx/finish';
 import { windowGlass } from '../gfx/shop-windows';
 import { block, corners, windowPane, type House } from './buildings';
 import { Skin, texture } from './details';
@@ -20,14 +21,8 @@ export const CEILING = 3.62;
 /** From the floor of one upper storey to the next. The first starts at 3.8. */
 export const RISE = 3.6;
 /** Shop windows hold a little of the sky by day and the warmth of the room at night. */
-const shopGlass = windowGlass.clone();
-shopGlass.customProgramCacheKey = () => 'valley-shop-glass';
-shopGlass.onBeforeCompile = (shader, renderer) => {
-  windowGlass.onBeforeCompile(shader, renderer);
-  shader.uniforms.uGlassNight = nightIntensity;
-  shader.fragmentShader = 'uniform float uGlassNight;\n' + shader.fragmentShader
-    .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .66, .3), uGlassNight * .92);\ndiffuseColor.a = mix(diffuseColor.a, .3, uGlassNight);\n#include <opaque_fragment>');
-};
+export const shopGlass = windowGlass.clone();
+glaze(shopGlass, 'shop', nightIntensity);
 
 /** How far the outer faces stand from the edge of the room: on the front, and on the other three sides. */
 export const FRONT = 0.16, OUT = 0.58;
@@ -172,6 +167,12 @@ export class Carcass {
     // The floor above, seen from under it, and the plinth the walls stand on.
     this.slab(-OUT / 2, W + OUT / 2, -D - 0.35, 0.15, CEILING, 0.16, shade(g.trim, 0.1), this.wells[0]);
     this.slab(0, W, -D, 0, CEILING - 0.02, 0.02, 0xf4ead9, this.wells[0]);
+    // Joists from front to back with a bearer across the middle, trimmed round the stairs.
+    { const well = this.wells[0], n = Math.max(2, Math.round(W / 1.55)), wood = 0x6a4a33, y = CEILING - 0.135, hit = (x: number) => well && x > well.x0 - 0.1 && x < well.x1 + 0.1;
+      const beam = (x: number, a: number, c: number) => { if (c - a > 0.2) this.b.box(0.11, 0.125, c - a, wood, x, y, (a + c) / 2); };
+      for (let i = 1; i < n; i++) { const x = W * i / n; if (hit(x)) { beam(x, -D, well!.z0 - 0.06); beam(x, well!.z1 + 0.06, 0); } else beam(x, -D, 0); }
+      if (well) for (const x of [well.x0 - 0.05, well.x1 + 0.05]) if (x > 0.1 && x < W - 0.1) this.b.box(0.1, 0.13, well.z1 - well.z0 + 0.2, wood, x, y - 0.004, (well.z0 + well.z1) / 2);
+    }
     for (const x of [-OUT, W + OUT]) b.box(0.1, 0.34, this.long - 0.02, shade(sides, -0.28), x, -0.08, (FRONT - D - OUT) / 2);
     b.box(this.wide + 0.06, 0.34, 0.1, shade(back, -0.28), W / 2, -0.08, -D - OUT);
   }
@@ -194,7 +195,8 @@ export class Carcass {
   /** The walls of one storey above the ground floor, with rows of windows. Returns its top. */
   storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes>> = {}) {
     const color = (s: Side) => s === 'front' ? walls.front : s === 'back' ? walls.back ?? walls.sides ?? walls.front : walls.sides ?? walls.front;
-    for (const s of ['front', 'back', 'west', 'east'] as const) { this.wall(s, y, y + tall, color(s)); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
+    // A wall nobody gave a surface to is plastered.
+    for (const s of ['front', 'back', 'west', 'east'] as const) { const c = color(s); if (!this.skins.some(k => k[0] === c)) this.skins.push([c, Skin.Lime]); this.wall(s, y, y + tall, c); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
     return y + tall;
   }
   row(side: Side, y: number, p: Panes) {

@@ -9,7 +9,7 @@ import { HOUSE_SEATS, bedSpots, canReachSpot, closestSpot, dinnerSeats, type Res
 import type { AudioSystem } from '../core/audio';
 import type { Input } from '../core/input';
 import type { SaveData } from '../core/state';
-import { Builder } from '../gfx/builder';
+import { Builder, crafted } from '../gfx/builder';
 import { CinemaFilm } from '../gfx/cinema-film';
 import type { Particles } from '../gfx/fx';
 import { DoubleBedQuilt } from '../gfx/home-rest';
@@ -93,7 +93,7 @@ export class Residence extends Home {
     });
     return out;
   }
-  protected override rebuild() { super.rebuild(); this.stale = true; }
+  protected override rebuild() { crafted('room', () => super.rebuild()); this.stale = true; }
   /** The valley sets people on the ground itself. */
   protected override ontoGround() { /* the terrain knows how high it is */ }
   /** Walls stay up here. The ones in the way are cut down as the camera moves round. */
@@ -112,6 +112,8 @@ export class Residence extends Home {
   // ---- rooms -------------------------------------------------------------------------------------
   // The house is first built while the parent sets itself up, so the rooms are made on first use.
   private interior?: House;
+  /** Its lamps, storey by storey. */
+  look(up: 0 | 1) { return { lamps: this.rooms.shining[up], wall: 0xe6d6ba, floor: 0x8a6242 }; }
   private get rooms() { return this.interior ??= new House(id => this.has(id)); }
   protected override finish(floor: 0 | 1, lamp: NightBuilder) { this.groups[floor ? 'upper' : 'always'].add(this.rooms.finish(floor, lamp)); }
   protected override buildStairs(b: Builder) {

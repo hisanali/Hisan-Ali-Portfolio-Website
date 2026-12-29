@@ -2,6 +2,7 @@
 // water and its neighbours before it is placed; anything that has to stand somewhere and cannot is
 // named in `missed`, so a test can insist that the list is empty.
 
+import { leaved, sprigged } from './foliage';
 import * as THREE from 'three';
 import { Builder, MAT } from '../gfx/builder';
 import * as F from './furniture';
@@ -34,7 +35,7 @@ export function parkKinds(t: Pick<Town, 'flock'>) {
   const pair = (f: (b: Builder, lit: Builder) => void) => { const b = new Builder(), lit = new Builder(); f(b, lit); return { near: b.geometry(), lit: lit.geometry() }; };
   t.flock.kind('boathouse', { ...pair(K.boathouse), far: make(b => K.boathouseFar(b, b)), nearRange: 74, farRange: 320, radius: 7 });
   t.flock.kind('bandstand', { ...pair(K.bandstand), far: make(b => K.bandstandFar(b, b)), nearRange: 74, farRange: 320, radius: 6 });
-  for (let i = 0; i < 2; i++) t.flock.kind('willow' + i, { near: make(b => K.willow(b, i * 2.2 + 1)), far: make(b => K.willowFar(b, b)), nearRange: 58, farRange: 340, radius: 4, leaf: true });
+  for (let i = 0; i < 2; i++) t.flock.kind('willow' + i, { near: sprigged(leaved(make(b => K.willow(b, i * 2.2 + 1))), 900, 0.18), far: leaved(make(b => K.willowFar(b, b))), nearRange: 58, farRange: 340, radius: 4, leaf: true });
   for (let i = 0; i < 3; i++) t.flock.kind('reeds' + i, { near: make(b => K.reeds(b, i * 1.7 + 1)), nearRange: 44, farRange: 0, radius: 1, leaf: true, shadow: false });
   for (let i = 0; i < 2; i++) t.flock.kind('lily' + i, { near: make(b => K.lily(b, i * 2 + 1)), nearRange: 40, farRange: 0, radius: 1, shadow: false });
 }

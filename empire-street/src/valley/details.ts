@@ -9,9 +9,10 @@ export type Trade = 'bread' | 'tea' | 'book' | 'flower' | 'fish' | 'key' | 'cloc
 export const IRON = 0x35494a, WOOD = 0x7a5139, OAK = 0x94694a, BEAM = 0x6e4a33;
 
 /** What surface a colour stands for, so the shader can lay bricks, boards, tiles or limewash on it. */
-export const enum Skin { Plain = 1, Brick, Boards, Tiles, Lime }
+export const enum Skin { Plain = 1, Brick, Boards, Tiles, Lime, Glass }
 export function texture(g: THREE.BufferGeometry, skins: [number, Skin][]) {
   const c = new THREE.Color(), key = (r: number, gr: number, b: number) => Math.round(r * 4000) * 4001 * 4001 + Math.round(gr * 4000) * 4001 + Math.round(b * 4000);
+  skins = [...skins, [0x4e6d78, Skin.Glass], [0x5e7f86, Skin.Glass], [0x8fb4b2, Skin.Glass], [0x7fa0a0, Skin.Glass], [0x9fc3c3, Skin.Glass], [0xa6c8c6, Skin.Glass]];
   const map = new Map(skins.map(([hex, skin]) => { c.set(hex); return [key(Math.fround(c.r), Math.fround(c.g), Math.fround(c.b)), skin]; }));
   const col = g.getAttribute('color'), nor = g.getAttribute('normal');
   if (!col) return g;

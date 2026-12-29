@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder } from './builder';
+import { cabinet } from './models';
 import { flatLetters } from './shop-letters';
 
 const steel = 0x788b91,
@@ -79,7 +80,7 @@ export class WorkoutStation extends THREE.Group {
 type Utility = 'washer' | 'blender';
 export function gymUtility(b: Builder, kind: Utility, tier: number) {
   b.box(2.16, 0.11, 1.03, iron, 0, 0, 0, { r: 0.03 });
-  b.box(2.1, 0.8, 0.96, kind === 'washer' ? 0xa8c4c3 : 0x497c74, 0, 0.1, 0, { r: 0.035 });
+  if (kind === 'blender') cabinet(b, 2.1, 0.9, 0.96, 0x497c74, 'dkkd'); else b.box(2.1, 0.8, 0.96, 0xa8c4c3, 0, 0.1, 0, { r: 0.035 });
   b.box(2.21, 0.062, 1.08, 0xe2e5d6, 0, 0.897, 0, { r: 0.022 });
   if (kind === 'washer') {
     b.box(1.07, 0.8, 0.066, 0xd2dfd9, -0.47, 0.11, 0.48, { r: 0.04 });
@@ -95,7 +96,6 @@ export function gymUtility(b: Builder, kind: Utility, tier: number) {
     b.torus(0.124, 0.026, steel, 0.191, 1.37, 0, { sx: 0.64, sy: 1.15 });
     b.cyl(0.18, 0.18, 0.055, iron, 0, 1.526, 0, { seg: 12 });
     b.cyl(0.066, 0.066, 0.044, rubber, 0, 1.581, 0, { seg: 10 });
-    for (const x of [-0.76, 0.76]) b.box(0.42, 0.49, 0.046, 0x395e58, x, 0.22, 0.481, { r: 0.016 });
   }
 }
 
