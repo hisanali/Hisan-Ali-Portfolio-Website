@@ -76,7 +76,7 @@ export class Downtrade {
     this.game = this.table(scene); ['dealer', 'left', 'right'].forEach((id, i) => { const y = CARDS.yaw[i]; H.give(add(id, [CARDS.x - Math.sin(y) * CARDS.seat, CARDS.z - Math.cos(y) * CARDS.seat, y], 'sit'), S => this.play(S, i)); });
     H.give(add('grind', [GRIND.x, GRIND.z, PI]), S => this.grinding(S));
     H.give(add('fence', place('fence', -0.30, -0.88)), S => this.weighing(S));
-    { const p = add('guard', [31.86, 43.44, PI * 0.86], 'listen', 0.022); p.down = false; p.porch = true; H.give(p, S => this.keeping(S)); }
+    { const p = add('guard', [33.58, 42.78, -PI * 0.44], 'listen', 0.022); p.down = false; p.porch = true; H.give(p, S => this.keeping(S)); }
     H.give(add('watch', [WATCH.x, WATCH.z, PI / 2], 'listen', DOWN.gal), S => this.watching(S));
   }
   /** Nobody is there to see it. */
@@ -243,7 +243,7 @@ export class Downtrade {
 
   // ---- the doorkeeper: hears a step, goes to the hatch, has a look, and is out of the way before the door moves
   *keeping(S) {
-    const A = S.A, H = this.H, p = S.p, r = S.r = rng(7208), tips = fingers(S), HOME = [31.86, 43.44, PI * 0.86], POST = [31.745, 42.52, -PI / 2], m = new THREE.Matrix4(), v = new V(); A.after = tips; let rest = 9, seen = false;
+    const A = S.A, H = this.H, p = S.p, r = S.r = rng(7208), tips = fingers(S), HOME = [33.58, 42.78, -PI * 0.44], POST = [31.745, 42.52, -PI / 2], m = new THREE.Matrix4(), v = new V(); A.after = tips; let rest = 9, seen = false;
     const away = () => { const u = this.you; return u ? Math.hypot(u.x - 30.2, u.z - 42.47) : 99; }, inside = () => this.you && this.you.x > 31.2 && this.you.x < 34.2 && this.you.z > 41 && this.you.z < 47, wanted = () => this.job?.d === this.door, you = () => { const u = this.you; return u && Math.hypot(u.x - p.pos.x, u.z - p.pos.z) < 7 ? new V(u.x, (u.y ?? 0) + 1.55, u.z) : null; }, street = () => you() ?? new V(28.2, 1.35, 42.3);
     const knob = back => () => { const h = this.door.hatch; v.copy(h.knob); v.x += h.g.position.x; v.z -= back; v.applyMatrix4(this.door.leaf.matrixWorld).applyMatrix4(m.copy(A.m).invert()); return v.toArray(); }, D = { f: [0.10, 0.22, 0.97], s: [0.94, 0.30, -0.12] }, draw = to => { const h = this.door.hatch, k0 = h.k; return (t, dt, u) => h.set(k0 + (to - k0) * ease(Math.min(1, u * 1.15))); };
     for (;;) {
@@ -255,7 +255,7 @@ export class Downtrade {
   }
 
   update(dt, pl, on, door, job) {
-    this.job = job; if (door && !this.door) { this.door = door; const g = this.guard; door.keeper = () => g.pos.z < 43.12; }
+    this.job = job; if (door && !this.door) { this.door = door; const g = this.guard; door.keeper = () => g.pos.x < 32.75; }
     if (this.guard.mesh.visible) this.you = pl;
  this.game.g.visible = on; this.sparks.o.visible = on; if (!on) return; this.t += dt; this.you = pl; this.sparks.update(dt, F); }
 }
