@@ -16,9 +16,9 @@ export function nailAt(i, off = 0.0235) { const { o } = BOAT, t = 0.345 - i * 0.
 
 const FRESH = [0xb48c5a, 0xa67f50, 0xbd9661, 0xad8656], OLD = [0x6e5c46, 0x64533f, 0x786550, 0x5c4d3c], IRON = 0x2c2a28, COPPER = 0xb8693e, AMBER = 0xffa850;
 
-export function buildShed(c) {
-  const { K, q, shade, boards, sash, beam, pile, plate, lantern, plankZ, tone, scene, smoke, LAP } = c, { x: X, z: Z, w, d: D, h: H, rise } = AT, F = () => K.frame(X, 0, Z), pick = a => shade(q.pick(a), q.range(0.86, 1.12));
-  const big = { x: 2.3, y: 0, w: 4.6, h: 3.5 }, loft = { x: w / 2 - 0.55, y: H + LAP * 4, w: 1.1, h: LAP * 5, clear: true }, rear = { x: 5.6, y: 1.3, w: 1.3, h: 1.1, clear: true }, side = [1.3, 4.0, 7.2].map(x => ({ x, y: 1.3, w: 1.3, h: 1.1, clear: true }));
+/** What any boarded building here is put together from: w along the front, H to the eaves, rise to the ridge. */
+export function joiner(c, { w, d: D, h: H, rise }) {
+  const { K, q, shade, plankZ, tone, LAP } = c, pick = a => shade(q.pick(a), q.range(0.86, 1.12));
   /** Squared timber swept along points. */
   const spar = (mat, pts, sw, sh, color, up = [0, 1, 0]) => {
     const S = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], t = new V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), s = new V3().crossVectors(new V3(...(typeof up === 'function' ? up(i) : up)), t).normalize(), n = new V3().crossVectors(t, s), A = typeof sw === 'function' ? sw(i) : sw, B = typeof sh === 'function' ? sh(i) : sh; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [p[0] + s.x * x * A / 2 + n.x * y * B / 2, p[1] + s.y * x * A / 2 + n.y * y * B / 2, p[2] + s.z * x * A / 2 + n.z * y * B / 2]); });
@@ -37,6 +37,13 @@ export function buildShed(c) {
   const rail_ = (x, y, z, rw, rh, rd, color, o = {}) => K.box('aged', x, y, z, rw, rh, rd, color, { swap: true, o: q(), ...o });
   /** Posts, rails and the plate the roof sits on, standing on the inside of a wall. */
   const frame = (lw, holes, mains, lesser) => { const g = 0x5a4a38; for (const x of mains) { K.box('aged', x - 0.09, 0, -0.21, 0.18, H - 0.18, 0.20, shade(g, 0.95)); } for (const x of lesser) K.box('aged', x - 0.045, 0, -0.11, 0.09, H - 0.18, 0.10, pick([g, 0x645240])); rail_(0, H - 0.18, -0.19, lw, 0.18, 0.18, g); rail_(0, 0, -0.13, lw, 0.10, 0.12, shade(g, 0.8)); for (const o of holes) { rail_(o.x - 0.12, o.y - 0.10, -0.16, o.w + 0.24, 0.045, 0.16, 0x6a5a46); rail_(o.x - 0.05, o.y + o.h, -0.13, o.w + 0.1, 0.09, 0.12, 0x5e4e3c); for (const x of [o.x - 0.07, o.x + o.w]) K.box('aged', x, o.y - 0.06, -0.13, 0.07, o.h + 0.06, 0.12, 0x5e4e3c); } };
+  return { spar, aged, lining, peak, corner, rail_, frame, pick };
+}
+
+export function buildShed(c) {
+  const { K, q, shade, boards, sash, beam, pile, plate, lantern, plankZ, tone, scene, smoke, LAP } = c, { x: X, z: Z, w, d: D, h: H, rise } = AT, F = () => K.frame(X, 0, Z);
+  const big = { x: 2.3, y: 0, w: 4.6, h: 3.5 }, loft = { x: w / 2 - 0.55, y: H + LAP * 4, w: 1.1, h: LAP * 5, clear: true }, rear = { x: 5.6, y: 1.3, w: 1.3, h: 1.1, clear: true }, side = [1.3, 4.0, 7.2].map(x => ({ x, y: 1.3, w: 1.3, h: 1.1, clear: true }));
+  const { spar, aged, lining, peak, corner, rail_, frame, pick } = joiner(c, AT);
 
   // ---------------------------------------------------------------- the hall
   K.tag = 'bank'; F();
@@ -57,7 +64,7 @@ export function buildShed(c) {
   // roof: tiles outside; boards, rafters, purlins and three trusses within
   const slope = Math.hypot(rise, w / 2), ov = 0.4, k = rise / (w / 2), tl = 0x5c4a42;
   for (const s of [-1, 1]) { const xe = w / 2 + s * (w / 2 + ov), ye = H - ov * k + 0.09, yr = H + rise + 0.09, z0 = -D - 0.3, z1 = 0.45, P = [[xe, ye, z0], [xe, ye, z1], [w / 2, yr, z1], [w / 2, yr, z0]], uv = [0, 0, (z1 - z0) / 2, slope / 2]; s < 0 ? K.quad('tile', P[0], P[1], P[2], P[3], uv, tl) : K.quad('tile', P[1], P[0], P[3], P[2], uv, tl);
-    const n = 25; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, p = (u, z) => [xe + (w / 2 - xe) * u, ye - 0.1 + (yr - ye) * u, z], m = shade(OLD[(i * 3) % 4], 0.72 + 0.24 * ((i * 0.618) % 1)), t = [i * 0.17, 0, i * 0.17 + 0.12, (z1 - z0) / 1.6]; s < 0 ? K.quad('aged', p(b, z0), p(b, z1), p(a, z1), p(a, z0), [t[1], t[0], t[3], t[2]], m) : K.quad('aged', p(a, z0), p(a, z1), p(b, z1), p(b, z0), [t[1], t[0], t[3], t[2]], m); }
+    const n = 25; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, p = (u, z) => [xe + (w / 2 - xe) * u, ye - 0.1 + (yr - ye) * u, z], m = shade(OLD[(i * 3) % 4], 0.72 + 0.24 * ((i * 0.618) % 1)), t = [i * 0.17, 0, i * 0.17 + 0.12, (z1 - z0) / 1.6]; s < 0 ? K.quad('aged', p(a, z0), p(b, z0), p(b, z1), p(a, z1), t, m) : K.quad('aged', p(b, z0), p(a, z0), p(a, z1), p(b, z1), t, m); }
     const a = [xe, ye - 0.2, z1], b = [w / 2, yr - 0.2, z1], e = [w / 2, yr + 0.01, z1], f = [xe, ye + 0.01, z1]; s < 0 ? K.quad('wood', a, b, e, f, [0, 0, 0.12, slope / 1.6], 0x5c5042) : K.quad('wood', b, a, f, e, [0, 0, 0.12, slope / 1.6], 0x5c5042); const g = [xe, ye - 0.1, z0], h = [xe, ye - 0.1, z1], i = [xe, ye, z1], j = [xe, ye, z0]; s < 0 ? K.quad('wood', g, h, i, j, [0, 0, 0.06, 6], 0x54483a) : K.quad('wood', h, g, j, i, [0, 0, 0.06, 6], 0x54483a);
     const on = (u, drop) => [w / 2 + s * (w / 2) * (1 - u), H - 0.01 + rise * u - drop]; // u from the plate to the ridge, a drop below the boards
     for (let z = -0.55; z > -D + 0.2; z -= 0.6) { if ([3.2, 6.2, 9.2].some(t => Math.abs(z + t) < 0.13)) continue; const p = on(0.01, 0.062), r = on(0.985, 0.062); spar('aged', [[...p, z], [...r, z]], 0.06, 0.10, pick([0x54452f, 0x5e4e38]), [0, 1, 0]); }

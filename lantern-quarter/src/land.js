@@ -82,6 +82,11 @@ export const country = (x, z) => x < -95.4 && (x < -147 || z > -60 && z < 70);
 /** Up on the gallery or on its stair, over the heads of the yard. */
 export const aloft = (x, z) => x > -97.66 && x < -95.2 && z > -1.26 && z < 8.4 ? 1 : x > STAIR.x0 - 0.12 && x < -95.2 && z <= -1.26 && z > STAIR.z - STAIR.n * STAIR.go ? 2 : 0;
 const HUBS = [FORK, [INN.x, INN.z], [MILL.x, MILL.z]];
+/** The stable, across the south end of the yard behind the houses. */
+export const STABLE = { x0: -105.1, x1: -98.1, z0: 21.4, z1: 31.4 };
+export const inStable = (x, z, r = 0) => x > STABLE.x0 - r && x < STABLE.x1 + r && z > STABLE.z0 - r && z < STABLE.z1 + r;
+/** Its walls, as lamplight meets them: open only where the big doors stand back. */
+export const stableWall = (x, z) => { const S = STABLE; if (x < S.x0 - 0.75 || x > S.x1 + 0.75 || z < S.z0 - 0.10 || z > S.z1 + 0.75) return false; return z < S.z0 + 0.40 ? !(x > S.x1 - 3.45 && x < S.x1 - 1.35) : !(x > S.x0 && x < S.x1 && z < S.z1); };
 /** The top of the ground one stands on, road and all: one answer for every place, so roads that meet lie in one surface. */
 export function surface(x, z) {
   const r = roadAt(x, z), g = x > -106 ? 0 : ground(x, z); if (!r || r.d > 3 || x > -102.5) return g;
@@ -117,6 +122,7 @@ export function hem(x, z) {
   if (wood(x, z) > 0.22) return 'thicket'; if (z < 40 && x < -462) return 'hedge'; return x > -276 ? 'rail' : 'wall';
 }
 export function landName(x, z) {
+  if (inStable(x, z)) return 'The Stable';
   const u = aloft(x, z); if (u) return u === 1 ? 'The Moonlit Gallery' : 'The Yard Stair'; if (x > -106) return 'Behind the Houses'; const h = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
   if (h(SPAN, 10)) return 'Willow Bridge'; if (h(INN, 17)) return 'The Last Lantern'; if (h(MILL, 18)) return 'Gallows Hill Mill'; if (Math.hypot(x - FORK[0], z - FORK[1]) < 9) return 'The Parting'; if (x > -196 && x < -174) return 'Lantern Farm'; if (x > -262) return 'The Night Road';
   if (wood(x, z) > 0.4) return 'Hollow Wood'; const r = roadAt(x, z); return r?.p.L.id === 'lane' ? 'Mill Lane' : r?.p.L.id === 'rise' ? 'The Hill Road' : 'The Night Road';

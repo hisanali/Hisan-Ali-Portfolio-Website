@@ -1,6 +1,6 @@
 // District plan: x = east, z = south, metres. Everything else (collision, facades,
 // light occlusion, crowd routes) derives from these rectangles.
-import { country, landY, landKeep, landName, aloft } from './land.js';
+import { country, landY, landKeep, landName, aloft, stableWall } from './land.js';
 export const WALK = [
   { id: 'row',    x0: -6,  z0: 10,   x1: 6,   z1: 56 },    // Tallow Row, the market street
   { id: 'court',  x0: -16, z0: -18,  x1: 16,  z1: 10 },    // Lamp Court
@@ -289,7 +289,7 @@ function outdoors(x, z) {
 }
 // open water and open fields are not walkable but does not block light
 export function isWater(x, z) { return country(x, z) || (x > 37 && x < 68.5 && z > DOWN.c0 && z < DOWN.c1) || (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
-export function blocksLight(x, z) { return x > 31 && z > 41 || dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
+export function blocksLight(x, z) { return x > 31 && z > 41 || x < -97 && stableWall(x, z) || dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
 // {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player, pc: stops only the player}
