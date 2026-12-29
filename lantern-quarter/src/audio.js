@@ -1,6 +1,7 @@
 import { store } from './store.js';
 import { EERIE } from './eerie.js';
 import { vault } from './layout.js';
+import { MERE, country, streamX } from './land.js';
 // Every sound but the few in eerie.js is a recording (src/samples.js, credits in README.md), placed where it happens. Nothing plays before a user gesture.
 const R = Math.random, near = (x, z, a, b, r) => Math.max(0, 1 - Math.hypot(x - a, z - b) / r), pick = l => l[R() * l.length | 0];
 const smooth01 = v => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
@@ -29,7 +30,8 @@ export class Sound {
   place(x, z, cam) {
     this.at[0] = x; this.at[1] = z; if (cam) { const e = cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1; this.right[0] = e[0] / l; this.right[1] = e[2] / l; } if (!this.bed) return; const t = this.ac.currentTime, B = this.bed;
     const go = (b, v, to) => { b.g.setTargetAtTime(v, t, 0.5); if (to && b.p) b.p.setTargetAtTime(this.pan(to[0], to[1]) * 0.7, t, 0.2); }, sq = v => v * v, canal = x < -45 ? [-77, z] : x < -35 ? [x, z + 1] : [-32, z < 6 ? -4 : 17], low = z < -80, deep = low && vault(x, z) ? smooth01((-62.5 - x) / 5.2) : 1, river = low ? 0.62 * deep : x < -30 ? (x > -78 ? 1 : near(x, z, -78, z, 20)) : 0;
-    this.wet = Math.max(river, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14)) * (low && deep < 1 ? 0 : 1); go(B.water, this.wet * (0.10 + 0.04 * Math.sin(t * 0.53) + 0.03 * Math.sin(t * 0.31 + 1)), canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, (x > 31 && z > 44.6 ? 0.025 : 0.10) + near(x, z, -26, 35, 16) * 0.09 + (low ? 0.07 * deep - 0.10 * (1 - deep) : 0)); if (low && !B.gale && this.buf.gale) B.gale = this.loop('gale', 1, this.street); if (B.gale) go(B.gale, low ? deep * (0.28 + 0.18 * (this.dreadful || 0)) + 0.10 * (1 - deep) : 0); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, near(x, z, -90, 0, 26) * 0.035));
+    this.wet = Math.max(river, near(x, z, -32, -4, 20), near(x, z, -24, 17, 14)) * (low && deep < 1 ? 0 : 1); go(B.water, this.wet * (0.10 + 0.04 * Math.sin(t * 0.53) + 0.03 * Math.sin(t * 0.31 + 1)), canal); go(B.jet, sq(near(x, z, -21.5, 30, 12)) * 0.55, [-21.5, 30]); go(B.wind, (x > 31 && z > 44.6 ? 0.025 : 0.10) + near(x, z, -26, 35, 16) * 0.09 + (low ? 0.07 * deep - 0.10 * (1 - deep) : 0)); if (low && !B.gale && this.buf.gale) B.gale = this.loop('gale', 1, this.street); if (B.gale) go(B.gale, low ? deep * (0.28 + 0.18 * (this.dreadful || 0)) + 0.10 * (1 - deep) : 0); go(B.crickets, Math.max(near(x, z, -24, 34, 20) * 0.06, x < -104 && country(x, z) ? 0.020 * (1 - 0.8 * (this.wild || 0)) : near(x, z, -90, 0, 26) * 0.035));
+    if (x < -200) { /* the stream talks to itself under the bridge; over the open hill there is always a little wind, and in the wood it is all overhead */ const sx = streamX(z), k = near(x, z, sx, z, 22), w = this.wild || 0; go(B.water, 0.065 * k * k, [sx, z]); go(B.wind, 0.08 + 0.05 * smooth01((-300 - x) / 90) + 0.05 * w); if (w > 0.05 && !B.gale && this.buf.gale) B.gale = this.loop('gale', 1, this.street); if (B.gale) go(B.gale, 0.13 * w); }
   }
   pan(x, z) { const dx = x - this.at[0], dz = z - this.at[1], d = Math.hypot(dx, dz); return d < 0.3 ? 0 : (dx * this.right[0] + dz * this.right[1]) / d * Math.min(1, d / 3); }
   /** Play one recording. o: rate, at (seconds from now), pos [x, z], bus, wet, dur */
@@ -56,10 +58,21 @@ export class Sound {
   pull(k, pos) { this.take('pull', 3, 0.44 * k, { bus: this.street, pos, rate: 0.92 + R() * 0.14, wet: 0.4 }, true); }
   /** The fields under the moon: three crickets in the grass, each keeping its own time and falling silent now and then, frogs answering over the paddy, seldom an owl. */
   fields(dt, S, k) {
-    this.brew(dt); this.chirr ??= [[-99.6, 1.5, 0.50, 1.0], [-101.5, 9, 0.61, 0.955], [-103, -5.5, 0.72, 1.05]].map(([x, z, per, rate]) => ({ pos: [x, z], per, rate, t: R() * 2, n: 9 }));
+    this.brew(dt); this.chirr ??= [[-99.6, 1.5, 0.50, 1.0], [-101.5, 9, 0.61, 0.955], [-103, -5.5, 0.72, 1.05]].map(([x, z, per, rate]) => ({ pos: [x, z], home: [x, z], per, rate, t: R() * 2, n: 9 }));
+    const [x, z] = this.at, out = x < -112, w = this.wild || 0; if (w > 0.4) this.woods(dt, S, w); k *= 1 - 0.85 * w;
+    for (const c of this.chirr) { if (!out) c.pos = c.home; else if (Math.hypot(c.pos[0] - x, c.pos[1] - z) > 24) { c.pos = this.around(6, 15); c.n = -1; c.t = 0.5 + R() * 3; } }
     for (const c of this.chirr) if ((c.t -= dt) < 0) { if (--c.n < 0) { c.n = 7 + (R() * 16 | 0); c.t = 1.8 + R() * 5; } else { c.t = c.per * (0.97 + R() * 0.06); this.eerie('cricket', 0.30 * k * (0.85 + R() * 0.15), { ...S, pos: c.pos, rate: c.rate, wet: 0.15 }); } }
-    if ((this.croak = (this.croak ?? 2) - dt) < 0) { this.croak = 2.2 + R() * 6; const a = R() * 3 | 0, n = 1 + (R() * 3 | 0), z = -3 + R() * 18; for (let i = 0; i < n; i++) this.eerie('frog' + a, 0.62 * k, { ...S, pos: [-105, z], at: i * (0.46 + 0.1 * a), rate: 0.96 + R() * 0.06, wet: 0.4 }); if (R() < 0.55) this.eerie('frog' + (a + 1) % 3, 0.60 * k, { ...S, pos: [-108, z + (R() < 0.5 ? -9 : 9)], at: n * 0.5 + 0.35, rate: 0.97, wet: 0.7 }); }
+    if ((this.croak = (this.croak ?? 2) - dt) < 0) { this.croak = 2.2 + R() * 6; const a = R() * 3 | 0, n = 1 + (R() * 3 | 0), wet = !out ? 1 : x > -240 ? 1 : Math.max(near(x, z, streamX(z), z, 40), near(x, z, MERE.x, MERE.z, 70)); k *= wet; const [px, pz] = out ? this.around(7, 13) : [-105, -3 + R() * 18]; if (wet > 0.05) for (let i = 0; i < n; i++) this.eerie('frog' + a, 0.62 * k, { ...S, pos: [px, pz], at: i * (0.46 + 0.1 * a), rate: 0.96 + R() * 0.06, wet: 0.4 }); if (wet > 0.05 && R() < 0.55) this.eerie('frog' + (a + 1) % 3, 0.60 * k, { ...S, pos: [px - 3, pz + (R() < 0.5 ? -9 : 9)], at: n * 0.5 + 0.35, rate: 0.97, wet: 0.7 }); }
     if ((this.hoot = (this.hoot ?? 25) - dt) < 0) { this.hoot = 55 + R() * 60; this.eerie('owl', 0.10 * k, { ...S, sweep: [-0.4, -0.3], rate: 0.94, wet: 1.6 }); }
+  }
+  /** The wood at night. Almost nothing: a twig, leaves pushed aside, a bough leaning on another, an owl nearer than one likes. One thing at a time, and long quiet between. */
+  woods(dt, S, w) {
+    if ((this.stir = (this.stir ?? 5) - dt) > 0) return; this.stir = 7 + R() * 12; const k = R(), pos = this.around(5, 10), rate = 0.85 + R() * 0.25;
+    if (k < 0.30) { this.eerie('twig' + (R() * 2 | 0), 0.85 * w, { ...S, pos, rate, wet: 1.0 }); if (R() < 0.35) this.eerie('rustle' + (R() * 2 | 0), 0.55 * w, { ...S, pos, at: 0.7 + R(), rate, wet: 0.6 }); }
+    else if (k < 0.62) { this.eerie('rustle' + (R() * 2 | 0), 0.75 * w, { ...S, pos, rate, wet: 0.6 }); if (R() < 0.4) this.eerie('twig' + (R() * 2 | 0), 0.5 * w, { ...S, pos: [pos[0] + 2, pos[1]], at: 1.3 + R(), rate, wet: 1 }); }
+    else if (k < 0.80) this.play('creak', 0.40 * w, { ...S, pos, rate: 0.26 + R() * 0.08, wet: 2.2 });
+    else if (k < 0.93) { this.eerie('owl', 0.13 * w, { ...S, sweep: [R() - 0.5, R() - 0.5], rate: 0.90 + R() * 0.06, wet: 2.0 }); this.stir += 8; }
+    else { this.eerie('moan', 0.07 * w, { ...S, sweep: [-0.4, 0.4], rate: 0.72, wet: 2.4 }); this.stir += 8; }
   }
   /** The drowned streets by night: water falling somewhere, old boards, a knock a long way off. Never two at once, and long spells of nothing. */
   low(dt, S) {
@@ -82,7 +95,7 @@ export class Sound {
   made(id) { const ac = this.ac; if (!ac) return false; if (!this.buf[id]) { const [, k, n] = /^([a-z]+)(\d?)$/.exec(id); if ((k === 'lap' || k === 'pull') && !this.buf.water) return false; /* these two are cut from the stream, which may not have come down the line yet */ const rate = DULL.has(k) ? 22050 : ac.sampleRate, d = EERIE[k](rate, +n, this.buf); (this.buf[id] = ac.createBuffer(1, d.length, rate)).copyToChannel(d, 0); if (k === 'gale') this.buf[id].loop = 12; } return true; }
   eerie(id, vol, o) { if (this.made(id)) this.play(id, vol, o); }
   /** Small things in the dark: bats, most of all near the bell; claws behind a board; wind in the louvres; an owl over the water. Quiet, seldom, and never on top of one another. */
-  brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1', 'tap0', 'tap1', 'tap2', 'shave0', 'shave1', 'shave2', 'cricket', 'frog0', 'frog1', 'frog2']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
+  brew(dt) { this.todo ??= ['gale', 'groan', 'breath', 'toll', 'tink', 'bat0', 'bat1', 'bat2', 'wing0', 'wing1', 'claw0', 'claw1', 'owl', 'moan', 'hush0', 'hush1', 'hush2', 'rasp0', 'rasp1', 'tap0', 'tap1', 'tap2', 'shave0', 'shave1', 'shave2', 'cricket', 'frog0', 'frog1', 'frog2', 'twig0', 'twig1', 'rustle0', 'rustle1']; if (this.todo.length && (this.make = (this.make ?? 1) - dt) < 0) { this.make = 0.35; this.made(this.todo.shift()); } }
   eek(dt, S) {
     this.brew(dt);
     if ((this.dread = (this.dread ?? 7) - dt) > 0) return; const [x, z] = this.at, roost = Math.hypot(x - ROOST[0], z - ROOST[1]) < 26; this.dread = 11 + R() * 13; this.quay = Math.max(this.quay, 4.5);
@@ -123,7 +136,7 @@ export class Sound {
   creak(p, v) { if (!this.ac) return; const t = this.ac.currentTime; if (t < (this.quiet || 0)) return; const rate = (0.72 + R() * 0.2) * p; this.quiet = t + 0.75 / rate + 0.5 + R(); this.play('creak', 0.10 + 0.22 * v, { rate }); }
   thud(p = 1) { this.play('shut', 0.62, { rate: 0.94 * p, wet: 1.4 }); }
   shopBell(v) { this.play('shopbell', 0.22 * v, { rate: 0.98 + R() * 0.04 }); }
-  step(run, boards) { const wood = this.k > 0.4 || boards; this.take(wood ? 'floor' : 'stone', wood ? 8 : 10, (wood ? 0.42 : 0.62) * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.14, wet: 0.8 }); }
+  step(run, boards) { const wood = this.k > 0.4 || boards; if (!wood && this.at[0] < -95.4 && country(...this.at) && !(Math.hypot(this.at[0] + 262, this.at[1] + 17.6) < 6)) { this.take('earth', 5, 0.44 * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.16, wet: 0.25 }, true); return; } this.take(wood ? 'floor' : 'stone', wood ? 8 : 10, (wood ? 0.42 : 0.62) * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.14, wet: 0.8 }); }
   /** Somebody else's footfall. */
   other(x, z) { this.take('stone', 10, 0.42 * (0.7 + R() * 0.5), { pos: [x, z], rate: 0.86 + R() * 0.28, bus: this.street }); }
   page() { this.play('page', 0.45, { rate: 0.95 + R() * 0.1 }); }

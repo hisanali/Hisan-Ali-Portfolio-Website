@@ -12,7 +12,7 @@ const MOONGL = `vec3(${MOON.toArray().map(v => v.toFixed(4)).join(',')})`;
 export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
-  uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, uMoon: { value: 0 }, /* uMoon: 1 out on the gallery behind the Far Bank, on a clear night; uDeep: 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
+  uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, uMoon: { value: 0 }, uWild: { value: 0 }, /* uWild: 1 in the depth of Hollow Wood */ /* uMoon: 1 out on the gallery behind the Far Bank, on a clear night; uDeep: 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
   uBoat: { value: new THREE.Vector4() }, // the ferry's own lantern, which goes where she goes: where, and how bright
   uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
@@ -46,7 +46,7 @@ export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }
 export async function bakeVolume(v, rooms = []) {
   const { o, cs, csy, nx, ny, nz } = v, N = nx * ny * nz;
-  const irr = new Float32Array(N * 3), dir = new Float32Array(N * 3);
+  const irr = new Float32Array(N * 3), dir = new Float32Array(N * 3), blocked = v.walls ? (x, z) => v.walls.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]) : blocksLight; /* out in the country everything is open but the house itself */
   const V = (i, a) => a + i;
   // visibility on the plan; low awnings and stalls are left to shadow maps and vertex AO
   const vis = (ax, az, bx, bz, shut) => {
@@ -57,7 +57,7 @@ export async function bakeVolume(v, rooms = []) {
   const under = (x, y, z) => !!(v.cellar && (y < -1 || below(x, z) && vault(x, z))); /* always a yes or no: it is compared with one */
   for (const L of lamps) {
     if (v.down ? !L.down : L.down && (L.down < 2 || v.cellar)) continue; /* the station's lamps are its own, but for the one at its door */
-    const shut = L.down ? (x, z) => !downOpen(x, z) : L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocksLight; if (L.deep && !v.cellar) continue;
+    const shut = L.down ? (x, z) => !downOpen(x, z) : L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocked; if (L.deep && !v.cellar) continue;
     const R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;
     const i0 = Math.max(0, Math.floor((L.x - R - o.x) / cs)), i1 = Math.min(nx - 1, Math.ceil((L.x + R - o.x) / cs));
     const j0 = Math.max(0, Math.floor((L.y - R - o.y) / csy)), j1 = Math.min(ny - 1, Math.ceil((L.y + R - o.y) / csy));
@@ -84,11 +84,11 @@ export async function bakeVolume(v, rooms = []) {
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
     const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs;
     if (v.down || z < 44 && downOpen(x, z)) { for (let j = 0; j < ny; j++) sky[(k * ny + j) * nx + i] = downOpen(x, z) ? v.down ? 0.035 : 0.06 : -1; continue; }
-    if (blocksLight(x, z)) { const a = v.cellar && vault(x, z); for (let j = 0; j < ny; j++) { const y = o.y + (j + 0.5) * csy; sky[(k * ny + j) * nx + i] = a && under(x, y, z) ? 0.05 + 0.14 * Math.min(1, Math.max(0, y + 1.6) / 2.4) : -1; } continue; }
+    if (blocked(x, z)) { const a = v.cellar && vault(x, z); for (let j = 0; j < ny; j++) { const y = o.y + (j + 0.5) * csy; sky[(k * ny + j) * nx + i] = a && under(x, y, z) ? 0.05 + 0.14 * Math.min(1, Math.max(0, y + 1.6) / 2.4) : -1; } continue; }
     const dist = [];
     for (let a = 0; a < DIRS; a++) {
       const ca = Math.cos(a / DIRS * 6.2832), sa = Math.sin(a / DIRS * 6.2832); let t = 0.5;
-      while (t < 26 && !blocksLight(x + ca * t, z + sa * t)) t += 0.7;
+      while (t < 26 && !blocked(x + ca * t, z + sa * t)) t += 0.7;
       dist.push(t);
     }
     for (let j = 0; j < ny; j++) {
@@ -136,7 +136,7 @@ vec3 moonAir(vec3 d){ float y = max(d.y,0.0), a = acos(clamp(dot(d,${MOONGL}),-1
 `;
 export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
-uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep, uMoon;
+uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep, uMoon, uWild;
 ${MOONAIR}
 vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
@@ -148,8 +148,8 @@ vec3 airColor(vec3 d){
 vec3 applyAir(vec3 col, vec3 wp){
   vec3 v = wp-cameraPosition; float d = length(v); v /= max(d,1e-3);
   float hgt = exp(-max((wp.y+cameraPosition.y)*0.5-1.0,0.0)*0.05);
-  float f = 1.0-exp(-pow(d*(0.0125+uFog)*hgt*(1.0-0.70*uMoon),1.45));
-  if (uMoon > 0.0 && wp.x < -99.0) f = 1.0-(1.0-f)*(1.0-uMoon*0.36*smoothstep(12.0,150.0,d)*exp(-max(wp.y,0.0)*0.62)*(0.62+0.38*sin(wp.x*0.043+uTime*0.05+2.0*sin(wp.z*0.031))*sin(wp.z*0.057-uTime*0.03))); // mist lying on the fields
+  float f = 1.0-exp(-pow(d*(0.0125+uFog)*hgt*(1.0-0.70*uMoon+0.62*uWild),1.45));
+  if (uMoon > 0.0 && wp.x < -99.0) f = 1.0-(1.0-f)*(1.0-uMoon*0.36*smoothstep(12.0,150.0,d)*exp(-max(wp.y-(wp.x < -300.0 ? 3.2*smoothstep(-300.0,-380.0,wp.x) : 0.0),0.0)*0.62)*(0.62+0.5*uWild*smoothstep(-262.0,-300.0,wp.x)+0.38*sin(wp.x*0.043+uTime*0.05+2.0*sin(wp.z*0.031))*sin(wp.z*0.057-uTime*0.03))); // mist lying on the fields
   vec3 mid = cameraPosition+v*min(d*0.6,16.0);
   vec3 glow = volIrr(mid).rgb*0.0042 + volIrr(cameraPosition+v*min(d*0.9,30.0)).rgb*0.0034;
   return mix(col, airColor(v), f) + glow*(1.0-exp(-d*0.05));
@@ -164,7 +164,11 @@ export function patch(mat, opt = {}) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uTime; ${opt.wind ? 'attribute float aWind; uniform float uWind;' : ''}\n${opt.vpars || ''}`)
       .replace('#include <project_vertex>', `
-        ${opt.wind ? `{ vec3 q = (modelMatrix*vec4(transformed,1.0)).xyz; float t = uTime; // the same gusts that move the coats, see windAt in cloth.js
+        ${opt.wind ? `{ vec4 q4 = vec4(transformed,1.0);
+          #ifdef USE_INSTANCING
+            q4 = instanceMatrix*q4;
+          #endif
+          vec3 q = (modelMatrix*q4).xyz; float t = uTime; // the same gusts that move the coats, see windAt in cloth.js
           float gu = max(0.0, sin(t*0.43+q.x*0.06-q.z*0.04)*0.7+sin(t*0.97+q.z*0.11)*0.45), s = (0.45+gu*gu*2.6)*uWind;
           float g = sin(t*1.3+q.x*0.6+q.z*0.5)+0.5*sin(t*2.7+q.x*1.7+q.y*2.0)+0.3*sin(t*5.3+q.x*2.3+q.z*1.9)*min(s,1.6);
           transformed += (vec3(0.93,0.0,0.35)*s*0.020+vec3(0.05,0.015,0.045)*g*(0.45+0.4*min(s,2.5)))*aWind*${opt.amp || '1.0'}; }` : ''}

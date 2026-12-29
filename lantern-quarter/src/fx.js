@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { lamps, U, VOL_GLSL } from './gfx.js';
 
 const quadGeo = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
-const volU = () => Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard', 'uNight', 'uFog', 'uMoon'].map(k => [k, U[k]]));
+const volU = () => Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard', 'uNight', 'uFog', 'uMoon', 'uWild'].map(k => [k, U[k]]));
 
 /** Soft halo in the damp air around every lamp. */
 export function makeHalos(scene, all = lamps) {
@@ -11,8 +11,8 @@ export function makeHalos(scene, all = lamps) {
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(p), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(c), 3)); g.instanceCount = L.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: U.uTime, uLamp: U.uLamp, uFog: U.uFog, uPull: { value: L.length === 1 ? L[0].pull ?? 1 : 1 } },
     vertexShader: `uniform float uPull; attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC; uniform float uTime,uLamp,uFog;
-      void main(){ vQ=position.xy; vec4 v=viewMatrix*vec4(iP.xyz,1.0); float d=-v.z; v.xyz*=max(0.15,(d-0.35*uPull)/max(d,0.01)); /* nearer, but still straight before the flame */ v.xy+=position.xy*iP.w*(1.0+d*0.012); vec4 near=projectionMatrix*vec4(v.xy,v.z+iP.w*0.9*uPull,1.0);
-      float fl=0.93+0.07*sin(uTime*7.0+iP.x*9.0+iP.z*5.0)*sin(uTime*3.1+iP.z*7.0); vC=iC*uLamp*fl*smoothstep(0.6,2.2,d)*exp(-pow(d*uFog*1.1,1.45)); gl_Position=projectionMatrix*v; if(near.w>0.05) gl_Position.z=near.z/near.w*gl_Position.w; /* the glow hangs in the air before whatever is behind or beside the lamp, so an awning never bites into it */ }`,
+      void main(){ vQ=position.xy; vec4 v=viewMatrix*vec4(iP.xyz,1.0); float d=-v.z; v.xyz*=max(0.15,(d-0.35*uPull)/max(d,0.01)); /* nearer, but still straight before the flame */ v.xy+=position.xy*iP.w*(1.0+min(d,80.0)*0.012); vec4 near=projectionMatrix*vec4(v.xy,v.z+iP.w*0.9*uPull,1.0);
+      float fl=0.93+0.07*sin(uTime*7.0+iP.x*9.0+iP.z*5.0)*sin(uTime*3.1+iP.z*7.0); vC=iC*uLamp*fl*smoothstep(0.6,2.2,d)/(1.0+pow(max(d-70.0,0.0)/300.0,2.0))*exp(-pow(d*uFog*1.1,1.45)); gl_Position=projectionMatrix*v; if(near.w>0.05) gl_Position.z=near.z/near.w*gl_Position.w; /* the glow hangs in the air before whatever is behind or beside the lamp, so an awning never bites into it */ }`,
     fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float r=length(vQ); if(r>1.0) discard; float a=pow(1.0-r,2.6)+0.7*exp(-r*r*40.0); gl_FragColor=vec4(vC*a,1.0); }` }));
   m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m;
 }

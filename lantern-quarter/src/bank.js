@@ -12,6 +12,7 @@ import { addLamp, WATER_Y } from './gfx.js';
 import { AT, buildShed, fitShed } from './shed.js';
 import { buildLoft } from './loft.js';
 import { buildFarm, farmMats } from './farm.js';
+import { buildInn, countryMats } from './country.js';
 import { SPOT, buildTavern, fitTavern, inn } from './tavern.js';
 import { drink, host, table } from './host.js';
 import { makeTimber, patch } from './gfx.js';
@@ -30,7 +31,7 @@ export function tieUp(K, x, y, z, r, color = ROPE, a0 = 0.8, th = 0.0135) {
 
 export function buildBank(c) {
   const { K, rng, lantern, glass, smoke, solid, camBox, barrel, box, sacks, scene, building, plots, rear, pave, post: street } = c, col = new THREE.Color();
-  let q = rng(4407); const qb = rng(7741); // qb: the backs of the houses
+  let q = rng(4407), qb = rng(7741); // qb: the backs of the houses
   const shade = (h, k) => col.set(h).multiplyScalar(k).getHex(), pick = a => shade(q.pick(a), q.range(0.82, 1.1));
   /** Horizontal timber: grain along x. */
   const beam = (x, y, z, w, h, d, color, o = {}) => K.box('wood', x, y, z, w, h, d, color, { swap: true, o: q(), ...o });
@@ -73,7 +74,7 @@ export function buildBank(c) {
   const stack = (x, y0, y1, z, s = 0.62) => { K.box('brick', x - s / 2, y0, z - s / 2, s, y1 - y0, s, 0x8a6a58, { skip: 'b' }); K.box('brick', x - s / 2 - 0.05, y1 - 0.2, z - s / 2 - 0.05, s + 0.1, 0.1, s + 0.1, 0x9a7a66); for (const e of [-0.14, 0.14]) K.lathe('plain', x + e, y1, z, [[0.09, 0], [0.10, 0.04], [0.075, 0.08], [0.085, 0.32], [0.06, 0.32], [0.06, 0.1]], 10, 0x7a4e38); smoke.push({ p: K.world(x, y1 + 0.35, z), k: 1 }); };
 
   /** One house, its front at local z = 0. Ridge along the front; the ends are boarded because neighbours differ in height. */
-  const house = (x, z, yaw, w, floors, o = {}) => { const D = o.D || 6.5, tone = o.tone || (q.chance(0.55) ? TAR : GREY), trim = shade(q.pick([0xa89c86, 0x5c6a62, 0x6c4a38, 0x8c8470]), 0.8), fh = 2.75, base = 0.16, H = base + floors * fh, rise = o.rise || q.range(1.9, 2.8), holes = []; K.frame(x, 0, z, yaw); K.box('stone', -0.02, -0.02, -D - 0.05, w + 0.04, base + 0.02, D + 0.10, 0x8c8478, { skip: 'b' });
+  const house = (x, z, yaw, w, floors, o = {}) => { const D = o.D || 6.5, tone = o.tone || (q.chance(0.55) ? TAR : GREY), trim = shade(q.pick([0xa89c86, 0x5c6a62, 0x6c4a38, 0x8c8470]), 0.8), fh = 2.75, base = 0.16, H = base + floors * fh, rise = o.rise || q.range(1.9, 2.8), holes = []; K.frame(x, o.y || 0, z, yaw); K.box('stone', -0.02, -0.02, -D - 0.05, w + 0.04, base + 0.02, D + 0.10, 0x8c8478, { skip: 'b' });
     const dw = 0.98, dx = o.door ?? (q.chance(0.5) ? 0.55 : w - 1.6); if (dx !== null) holes.push({ x: dx, y: base, w: dw, h: 2.08, door: true });
     for (let f = 0; f < floors; f++) { const n = Math.max(1, Math.round((w - 0.6) / 1.95)); for (let i = 0; i < n; i++) { const ww = 0.86, X = (i + 0.5) * w / n - ww / 2, Y = base + f * fh + (f ? 0.85 : 0.95); if (!f && dx !== null && X < dx + dw + 0.32 && X + ww > dx - 0.32) continue; holes.push({ x: X, y: Y, w: ww, h: f ? 1.12 : 1.18, lit: q.chance(f ? 0.42 : 0.6) }); } }
     K.push(0, base, 0); boards(w, H - base, holes.map(h => ({ ...h, y: h.y - base })), tone); K.pop(); const sh = q.chance(0.6) ? q.pick([0x4c5c54, 0x5e4436, 0x3e4a58]) : null; for (const h of holes) if (h.door) { door(h, q.pick([0x4a5a50, 0x5c3c2e, 0x40505e])); K.box('stone', h.x - 0.12, 0, 0.0, h.w + 0.24, base, 0.34, 0x968c7e); solid(h.x - 0.12, 0, h.w + 0.24, 0.34, base, false); } else sash(h, trim, h.w * 0.52 * 2 + 1.1 < w / Math.max(1, Math.round((w - 0.6) / 1.95)) + 0.1 ? sh : null);
@@ -83,7 +84,7 @@ export function buildBank(c) {
       K.push(w, 0, -D, PI); K.push(0, base, 0); boards(w, H - base, B.map(h => ({ ...h, y: h.y - base })), tone); K.pop(); for (const h of B) if (h.door) { door(h, qb.pick([0x4a5a50, 0x5c3c2e, 0x40505e])); K.box('stone', h.x - 0.12, 0, 0, h.w + 0.24, base, 0.34, 0x968c7e); } else sash(h, trim, null); for (const X of [-0.03, w - 0.11]) K.box('wood', X, base, -0.02, 0.14, H - base, 0.07, trim); K.pop(); }
     const slate = shade(0x8a6a5a, q.range(0.62, 0.9)), ov = 0.36, k = rise / (D / 2); pitch(-0.22, w + 0.22, H - ov * k + 0.09, ov, H + rise + 0.09, -D / 2, slate); pitch(-0.22, w + 0.22, H - ov * k + 0.09, -D - ov, H + rise + 0.09, -D / 2, slate); K.tube('tile', [[-0.24, H + rise + 0.09, -D / 2], [w + 0.24, H + rise + 0.09, -D / 2]], 0.09, 8, shade(slate, 0.8)); if (o.chimney !== false) stack(q.range(0.9, w - 0.9), H + rise * 0.35, H + rise + 0.95, -D * 0.62);
     if (o.lamp) { const X = o.lamp; K.tube('metal', [[X, 2.5, 0.02], [X, 2.62, 0.2], [X, 2.55, 0.34]], 0.011, 6, IRON); K.tube('metal', [[X, 2.56, 0.33], [X, 2.44, 0.33]], 0.004, 4, IRON); lantern(X, 2.29, 0.33, 0.12, GOLD, 0, 1.2); const p = K.world(X, 2.29, 0.4); addLamp(p.x, p.y, p.z, GOLD, 0.7, 7, 0.7); }
-    if (!o.far) { const a = K.world(0, 0, 0), b = K.world(w, 0, -D); addCollider({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z), y1: H + rise * 0.6 }); } return { H, D, w }; };
+    if (!o.far) { const a = K.world(0, 0, 0), b = K.world(w, 0, -D); addCollider({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z), y0: (o.y || 0) - 1, y1: (o.y || 0) + H + rise * 0.6 }); } return { H, D, w }; };
 
   const sign = (() => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; const row = (y, bg, fg, t, f) => { g.fillStyle = bg; g.fillRect(0, y, 1024, 128); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${q() < 0.5 ? '0,0,0' : '255,240,210'},${0.03 + q() * 0.05})`; g.fillRect(q() * 1024, y + q() * 126, 20 + q() * 160, 1.5); } g.strokeStyle = fg; g.globalAlpha = 0.6; g.lineWidth = 4; g.strokeRect(10, y + 10, 1004, 108); g.globalAlpha = 1; g.fillStyle = fg; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; g.fillText(t, 512, y + 68); };
     row(0, '#22363a', '#e6d4a4', 'FERRY  ·  FAR BANK', 74); row(128, '#22363a', '#e6d4a4', 'FERRY  ·  THE QUARTER', 70); row(256, '#3c2a1e', '#dcc08a', 'HALLOW & SONS, BOATBUILDERS', 58); row(384, '#1f2b28', '#e0c07a', 'THE DRY ANCHOR', 84); row(512, '#2c2622', '#d8c498', 'LODGINGS  ·  UP THE STAIR', 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = c.mats.plain.clone(); m.map = t; m.onBeforeCompile = c.mats.plain.onBeforeCompile; m.customProgramCacheKey = signKey; return m; })();
@@ -160,8 +161,9 @@ export function buildBank(c) {
   // trestles for the upturned boat, which is set on them in boats.js
   for (const z of [6.0, 8.5]) { K.frame(-82.6, 0, z); beam(-0.75, 0.62, -0.06, 1.5, 0.12, 0.12, 0x6a5c4a); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube('wood', [[s * 0.6, 0.66, e * 0.03], [s * 0.72, 0, e * 0.28]], 0.032, 7, 0x5e5042); for (const s of [-1, 1]) K.box('wood', s * 0.67 - 0.02, 0.24, -0.20, 0.04, 0.045, 0.40, 0x5e5042); beam(-0.69, 0.28, -0.02, 1.38, 0.05, 0.04, 0x5e5042); } K.frame(0, 0, 0); solid(-83.4, 4.9, 1.6, 4.7, 1.4, true);
   K.tag = 'bank'; lampPost(-78.55, -3.05, 0, 0, 2.9, 1.1); lampPost(-78.55, 9.8, 0, W, 2.9, 0.9); lampPost(-78.55, -8.6, 0, W, 2.9, 0.9); lampPost(-84.6, 11.9, 0, PI, 2.8, 0.7); K.frame(-78.5, 0, 0.45, E); K.box('wood', -0.05, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); K.box('wood', 2.45, 0, -0.05, 0.1, 2.45, 0.1, 0x584c40); plate(1, 2.6, 0.34, 1.25, 2.27, 0.07);
-  const FM = farmMats(c.mats), was = q, farm = buildFarm({ K, shade, house: (...a) => { a[5].far = true; q = rng(5150 + Math.abs(a[1] | 0)); house(...a); q = was; }, smoke, scene }, FM);
-  K.tag = 0; return { farm, rooms: [room, tavern, loft], tavern, loft, mats: { ...FM, banksign: sign, rope: makeRope(c.mats), fresh: bare(1.70, 2.02, 2.50), aged: bare(1.35, 1.55, 1.85), brass: patch(new THREE.MeshStandardMaterial({ ...c.T.plain, vertexColors: true, metalness: 0.45, roughness: 0.34 })) }, plates: boardsUp, kit: { beam, pile, line, sag, coil, hitch, bollard, plankZ, deck } };
+  const CM = countryMats(c.mats), FM = { ...farmMats({ ...c.mats, dirt: CM.land }), ...CM }, was = q, farm = buildFarm({ K, shade, house: (...a) => { a[5].far = true; q = rng(5150 + Math.abs(a[1] | 0)); house(...a); q = was; }, smoke, scene }, FM);
+  const far = buildInn({ ...yard, K, house, bollard, hitch, line, sag, coil, lampPost, set: (s, f) => { const w = q, wb = qb; q = qb = rng(s); f(); q = w; qb = wb; } }, c);
+  K.tag = 0; return { farm, far, rooms: [room, tavern, loft], tavern, loft, mats: { ...FM, banksign: sign, rope: makeRope(c.mats), fresh: bare(1.70, 2.02, 2.50), aged: bare(1.35, 1.55, 1.85), brass: patch(new THREE.MeshStandardMaterial({ ...c.T.plain, vertexColors: true, metalness: 0.45, roughness: 0.34 })) }, plates: boardsUp, kit: { beam, pile, line, sag, coil, hitch, bollard, plankZ, deck } };
 }
 
 /** Who works this side: the ferryman, the net-mender, two talking, a hand at the pots, and a couple with somewhere to be. */

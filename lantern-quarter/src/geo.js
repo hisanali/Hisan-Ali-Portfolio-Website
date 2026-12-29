@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 
 /** Middles of the planks in the wood sheet, in metres: a board up to 16 cm wide laid there shows no seam. */
 export const CLEAN = [0.105, 0.305, 0.505, 0.705, 0.90, 1.105, 1.31, 1.51, 1.71];
-const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, blade: 1, paddy: 1, soil: 2, earth: 6, bush: 1, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1 };
+const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, blade: 1, paddy: 1, soil: 2, earth: 4, bush: 1, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1, bark: 1.2, drystone: 2.4, frond: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -180,4 +180,17 @@ export class Instances {
     this.l.forEach((e, i) => { o.position.copy(e.pos); o.scale.set(...e.s); Array.isArray(e.ry) ? o.rotation.set(...e.ry, 'YXZ') : o.rotation.set(0, e.ry, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, e.c); });
     im.castShadow = shadow; im.receiveShadow = shadow; im.computeBoundingSphere(); scene.add(im); return im;
   }
+}
+
+/** One big still mesh cut into tiles that share its vertices, so that a lamp or the eye asks only for the tiles it can see. */
+export function chop(m, size, least = 12000) {
+  const ix = m.geometry.index, P = m.geometry.attributes.position; if (!ix || ix.count / 3 < least) return [m];
+  const T = new Map(), I = ix.array, p = P.array; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, k = Math.floor((p[a] + p[b] + p[c]) / 3 / size) + '|' + Math.floor((p[a + 2] + p[b + 2] + p[c + 2]) / 3 / size); let l = T.get(k); if (!l) T.set(k, l = []); l.push(I[i], I[i + 1], I[i + 2]); }
+  if (T.size < 2) return [m]; const out = [];
+  for (const l of T.values()) {
+    const g = new THREE.BufferGeometry(); for (const n in m.geometry.attributes) g.setAttribute(n, m.geometry.attributes[n]); g.setIndex(new THREE.BufferAttribute(new I.constructor(l), 1));
+    const B = g.boundingBox = new THREE.Box3(), v = new THREE.Vector3(); for (const i of l) B.expandByPoint(v.fromArray(p, i * 3)); const S = g.boundingSphere = B.getBoundingSphere(new THREE.Sphere()); let r = 0; for (const i of l) r = Math.max(r, S.center.distanceToSquared(v.fromArray(p, i * 3))); S.radius = Math.sqrt(r);
+    const o = new THREE.Mesh(g, m.material); o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.matrixAutoUpdate = false; o.name = m.name; o.renderOrder = m.renderOrder; o.visible = m.visible; o.userData = { ...m.userData }; m.parent.add(o); out.push(o);
+  }
+  m.parent.remove(m); return out;
 }

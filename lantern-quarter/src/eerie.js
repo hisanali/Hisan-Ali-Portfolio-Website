@@ -106,6 +106,19 @@ export const EERIE = {
   frog(n, k) {
     const len = [0.34, 0.26, 0.42][k], o = new Float32Array(n * (len + 0.08) | 0), f = [760, 905, 640][k]; for (let t0 = 0.01; t0 < len;) { const u = t0 / len, e = Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.10)) ** 0.8, i0 = t0 * n | 0, N = 0.030 * n | 0, h = f * (0.94 + 0.12 * u); for (let i = 0; i < N && i0 + i < o.length; i++) { const t = i / n, w = Math.min(1, t / 0.002) * Math.exp(-t / 0.0065); o[i0 + i] += e * w * (Math.sin(TAU * h * t) + 0.45 * Math.sin(TAU * h * 1.94 * t) + 0.16 * Math.sin(TAU * h * 3.1 * t)); } t0 += 1 / (52 + 16 * u + 3 * Math.sin(t0 * 71)); } return level(o, 0.5);
   },
+  /** A dead twig under something's foot: one dry crack, a smaller after it. */
+  twig(n, k) {
+    const r = rng(1709 + k * 9), o = new Float32Array(n * 0.34 | 0), A = ring(n, 4), B = ring(n, 6); for (const [t0, g] of [[0.01, 1], [0.05 + 0.05 * r(), 0.45], [0.15 + 0.06 * r(), 0.2]]) { const i0 = t0 * n | 0; for (let i = 0; i < 0.02 * n && i0 + i < o.length; i++) o[i0 + i] += g * (r() * 2 - 1) * Math.exp(-i / n / 0.0022); } for (let i = 0; i < o.length; i++) o[i] = 0.8 * A(o[i], 1150 + 260 * k) + 0.6 * B(o[i], 2300 + 300 * k) + 0.12 * o[i]; return level(o, 0.5);
+  },
+  /** Dry leaves pushed aside, low down, by something that then stands still. */
+  rustle(n, k) {
+    const r = rng(1811 + k * 9), T = 1.1, o = new Float32Array(n * T | 0), A = ring(n, 1.4), B = ring(n, 2); for (let t = 0.05; t < 0.85;) { const i0 = t * n | 0, g = bell(t, 0.35 + 0.1 * k, 0.26) * (0.3 + 0.7 * r()), d = 0.002 + 0.006 * r(); for (let i = 0; i < d * 6 * n && i0 + i < o.length; i++) o[i0 + i] += g * (r() * 2 - 1) * Math.exp(-i / n / d); t += 0.006 + 0.026 * r(); } for (let i = 0; i < o.length; i++) o[i] = A(o[i], 2100) + 0.6 * B(o[i], 3900); return level(o, 0.5);
+  },
+  /** A boot on a dirt road: the heel's dull weight, then the grit under the sole as it rolls off. */
+  earth(n, k) {
+    const r = rng(1907 + k * 7), o = new Float32Array(n * 0.34 | 0), A = ring(n, 1.1), B = ring(n, 1.3), C = ring(n, 1.6), roll = 0.085 + 0.03 * r(), a = 0.8 + 0.4 * r(); let s = 0;
+    for (let i = 0; i < o.length; i++) { const t = i / n, x = r() * 2 - 1; s += (x - s) * 0.08; const heel = Math.min(1, t / 0.004) * Math.exp(-t / 0.028), sole = 0.55 * bell(t, roll, 0.028); o[i] = A(s, 150 + 14 * k) * 7 * heel + B(s, 260) * 4 * sole + C(x * (r() < 0.05 + 0.10 * bell(t, roll, 0.04) ? 1 : 0.05), 1500 + 130 * k) * 1.1 * a * (0.5 * heel + bell(t, roll + 0.015, 0.045)); } return level(o, 0.5);
+  },
   owl(n) {
     const o = new Float32Array(n * 4.2 | 0), hoo = (t0, len, f, g, shake) => { let p = 0; const N = len * n | 0, i0 = t0 * n | 0; for (let i = 0; i < N; i++) { const u = i / N, t = i / n; p += TAU * f * (0.955 + 0.045 * Math.sin(Math.PI * Math.min(1, u * 1.25)) - 0.03 * u) / n; const e = Math.min(1, t / 0.07) * Math.min(1, (len - t) / 0.16) * (1 - shake * (0.5 + 0.5 * Math.sin(t * TAU * 14)) * Math.max(0, 1 - u * 1.3)); o[i0 + i] += g * e * (Math.sin(p) + 0.10 * Math.sin(2 * p) + 0.04 * Math.sin(3 * p)); } };
     hoo(0.05, 0.62, 806, 0.8, 0); hoo(2.0, 0.13, 770, 0.35, 0); hoo(2.42, 1.35, 812, 1, 0.75); return level(o, 0.5);

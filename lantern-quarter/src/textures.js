@@ -29,6 +29,8 @@ function makeNoise(seed, base, oct) {
   return out;
 }
 let nLow, nMid, nHi;
+/** One of the noise fields, once buildTextures has begun: 0 broad, 1 middling, 2 fine. */
+export const field = (k, u, v) => at(k === 0 ? nLow : k === 1 ? nMid : nHi, u, v);
 const at = (f, u, v) => { // u,v in tiles, nearest is fine at these sizes
   const x = ((u * NS) | 0) & (NS - 1), y = ((v * NS) | 0) & (NS - 1);
   return f[y * NS + x];
@@ -45,7 +47,7 @@ function tex(data, size, srgb) {
   return t;
 }
 // fn(u, v, o): writes o.r,g,b (0..1 sRGB), o.h (height), o.k (roughness)
-function surface(size, metres, depth, fn) {
+export function surface(size, metres, depth, fn) {
   const N = size * size, col = new Uint8Array(N * 4), nor = new Uint8Array(N * 4), rough = new Uint8Array(N * 4), H = new Float32Array(N);
   const o = { r: 0, g: 0, b: 0, h: 0, k: 0.8 };
   for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) {
