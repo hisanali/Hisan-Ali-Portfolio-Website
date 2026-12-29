@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { wallMaterial } from './flock';
+import { stir } from './stir';
 import * as K from './park-kit';
 import type { Moving } from './park';
 import { POND, ROSES, bankAt, pondAt } from './parkland';
@@ -17,6 +18,7 @@ interface Floater { home: { x: number; z: number; level: number }; r: number; a:
 interface Hopper { x: number; z: number; hx: number; hz: number; up: number; turn: number; wait: number }
 
 export class Wildlife {
+  private paddling = 0; private turn = 0;
   readonly group = new THREE.Group();
   private o = new THREE.Object3D(); private sets = new Map<string, { mesh: THREE.InstancedMesh; range: number }>(); private n = new Map<string, number>();
   private floaters: Floater[] = []; private robins: Hopper[] = []; private flowers: { x: number; z: number; r: number }[] = [];
@@ -77,11 +79,14 @@ export class Wildlife {
         this.line.visible = true; this.line.position.set(hand.x, hand.y, hand.z); this.line.scale.set(1, l, 1); this.line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.divideScalar(l));
       }
     }
+    // One of the birds nearby at a time leaves a ring on the water.
+    const paddle = (this.paddling += dt) > 0.4; if (paddle) { this.paddling = 0; this.turn++; }
     for (const [i, f] of this.floaters.entries()) {
       if (Math.hypot(f.home.x - x, f.home.z - z) > 90) continue;
       const a = f.a + t * f.pace * (f.swan ? 1 : 1.4) + 0.15 * Math.sin(t * 0.21 + i), long = f.home.level === POND.level ? 0.62 : 1.5;
       const px = f.home.x + f.r * Math.cos(a), pz = f.home.z + f.r * long * Math.sin(a);
       if ((f.home.level === POND.level ? pondAt(px, pz) : riverAt(px, pz).d) > -0.4) continue;
+      if (paddle && (i + this.turn) % 3 === 0 && Math.hypot(px - x, pz - z) < 32) stir(px, pz, f.swan ? 0.45 : 0.3);
       const w = Math.sign(f.pace), dip = !f.swan && Math.sin(t * 0.37 + i * 2.3) > 0.93 ? 1.1 : 0;
       this.put(f.swan ? 'swan' : f.tint ? 'duck2' : 'duck', px, (f.home.level === POND.level ? f.home.level : riverAt(px, pz).level) + 0.012 * Math.sin(t * 2 + i), pz, dip, Math.atan2(-Math.sin(a) * w, long * Math.cos(a) * w), 0);
     }

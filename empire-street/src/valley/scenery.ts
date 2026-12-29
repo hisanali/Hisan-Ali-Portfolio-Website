@@ -15,6 +15,7 @@ import { drift, spruce } from '../gfx/understory';
 import { BOUNDS, BUS_STOPS, DISTRICTS, PADS, PLAZAS, railAt } from './plan';
 import { KERB, Network, riverAt, type Edge } from './network';
 import { Terrain, coastZ, noise, smooth } from './terrain';
+import { leaved, sprigged } from './foliage';
 import { Flock } from './flock';
 import { Solids, solid, type Solid } from './solids';
 import { house, houseGeometry, type House, type Roof } from './buildings';
@@ -179,17 +180,17 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
     flock.kind('house' + i, { near: houseGeometry(b, h), far: far.geometry(), lit: lit.geometry(), nearRange: 62, farRange: 430, radius: 9 }); yield;
   }
   for (const [i, c] of CORNERS.entries()) { flock.kind('corner' + i, { ...cornerNear(c), nearRange: 72, farRange: 460, radius: 9 }); yield; }
-  const leafFar = (r: number, y: number, h: number, c: number, seg = 6) => make(b => { b.sphere(r, c, 0, y, 0, { seg, rings: 4, sy: h }); b.cyl(0.12, 0.18, y, 0x6d4f3b, 0, 0, 0, { seg: 4 }); });
+  const leafFar = (r: number, y: number, h: number, c: number, seg = 6) => leaved(make(b => { b.sphere(r, c, 0, y, 0, { seg, rings: 4, sy: h }); b.cyl(0.12, 0.18, y, 0x6d4f3b, 0, 0, 0, { seg: 4 }); }), true);
   for (let i = 0; i < 4; i++) {
-    flock.kind('oak' + i, { near: make(b => tree(b, 1, i * 3 + 1, 'park')), far: leafFar(1.35, 2.35, 0.86, [0x5f8a4a, 0x6f9650, 0x7a8f45, 0x55804c][i]), nearRange: 52, farRange: 400, radius: 3, leaf: true });
-    flock.kind('street' + i, { near: make(b => tree(b, 1, i * 2 + 1, 'street')), far: leafFar(1.25, 2.6, 0.9, [0x66904c, 0x75994f, 0x5c874a, 0x83954c][i]), nearRange: 52, farRange: 300, radius: 3, leaf: true });
+    flock.kind('oak' + i, { near: sprigged(leaved(make(b => tree(b, 1, i * 3 + 1, 'park'))), 620, 0.17), far: leafFar(1.35, 2.35, 0.86, [0x5f8a4a, 0x6f9650, 0x7a8f45, 0x55804c][i]), nearRange: 52, farRange: 400, radius: 3, leaf: true });
+    flock.kind('street' + i, { near: sprigged(leaved(make(b => tree(b, 1, i * 2 + 1, 'street'))), 700, 0.17), far: leafFar(1.25, 2.6, 0.9, [0x66904c, 0x75994f, 0x5c874a, 0x83954c][i]), nearRange: 52, farRange: 300, radius: 3, leaf: true });
   }
-  for (let i = 0; i < 3; i++) flock.kind('spruce' + i, { near: make(b => { b.push(-i * 5, 0, -i * 3); spruce(b, i * 5, 0, i * 3, 1); b.pop(); }), far: make(b => { b.cone(1.15, 3.7, [0x3f6b52, 0x4a7455, 0x3a6350][i], 0, 0.5, 0, { seg: 6 }); b.cyl(0.1, 0.14, 0.6, 0x5e4635, 0, 0, 0, { seg: 4 }); }), nearRange: 60, farRange: 430, radius: 4, leaf: true });
+  for (let i = 0; i < 3; i++) flock.kind('spruce' + i, { near: leaved(make(b => { b.push(-i * 5, 0, -i * 3); spruce(b, i * 5, 0, i * 3, 1); b.pop(); })), far: leaved(make(b => { b.cone(1.15, 3.7, [0x3f6b52, 0x4a7455, 0x3a6350][i], 0, 0.5, 0, { seg: 6 }); b.cyl(0.1, 0.14, 0.6, 0x5e4635, 0, 0, 0, { seg: 4 }); })), nearRange: 60, farRange: 430, radius: 4, leaf: true });
   yield;
-  flock.kind('blossom', { near: make(b => floweringTree(b, 1, 3)), far: leafFar(1.05, 1.9, 0.8, 0xe3a3ab), nearRange: 42, farRange: 260, radius: 3, leaf: true });
+  flock.kind('blossom', { near: sprigged(leaved(make(b => floweringTree(b, 1, 3))), 260, 0.125), far: leafFar(1.05, 1.9, 0.8, 0xe3a3ab), nearRange: 42, farRange: 260, radius: 3, leaf: true });
   flock.kind('palm', { near: make(b => palm(b, 1.35, 0.2)), far: make(b => { b.cyl(0.09, 0.15, 4, 0x9a7450, 0.2, 0, 0, { seg: 5 }); b.cone(1.6, 0.9, 0x5f8f4d, 0.35, 3.9, 0, { seg: 6 }); }), nearRange: 56, farRange: 320, radius: 4, leaf: true });
-  flock.kind('bush', { near: make(b => { b.sphere(0.5, 0x7f9f4c, 0, 0.34, 0, { seg: 8, sy: 0.86 }); b.sphere(0.38, 0x93b058, 0.4, 0.28, 0.12, { seg: 7 }); b.sphere(0.36, 0x6f8f47, -0.38, 0.26, -0.06, { seg: 7 }); b.sphere(0.27, 0x86a551, 0.05, 0.26, 0.42, { seg: 7 }); }), nearRange: 44, farRange: 0, radius: 1, leaf: true });
-  flock.kind('hedge', { near: make(b => { b.box(2.3, 0.86, 0.66, 0x5b7f47, 0, -0.1, 0, { r: 0.2 }); for (let i = 0; i < 6; i++) b.sphere(0.27, [0x668c4c, 0x547841][i % 2], -0.95 + i * 0.38, 0.72, (i % 2 ? 0.08 : -0.08), { seg: 6, rings: 4 }); }), far: make(b => { b.box(2.3, 0.9, 0.7, 0x5b7f47, 0, -0.1, 0); }), nearRange: 38, farRange: 140, radius: 2, leaf: true });
+  flock.kind('bush', { near: sprigged(leaved(make(b => { b.sphere(0.5, 0x7f9f4c, 0, 0.34, 0, { seg: 8, sy: 0.86 }); b.sphere(0.38, 0x93b058, 0.4, 0.28, 0.12, { seg: 7 }); b.sphere(0.36, 0x6f8f47, -0.38, 0.26, -0.06, { seg: 7 }); b.sphere(0.27, 0x86a551, 0.05, 0.26, 0.42, { seg: 7 }); })), 170, 0.11), nearRange: 44, farRange: 0, radius: 1, leaf: true });
+  flock.kind('hedge', { near: sprigged(leaved(make(b => { b.box(2.3, 0.86, 0.66, 0x5b7f47, 0, -0.1, 0, { r: 0.2 }); for (let i = 0; i < 6; i++) b.sphere(0.27, [0x668c4c, 0x547841][i % 2], -0.95 + i * 0.38, 0.72, (i % 2 ? 0.08 : -0.08), { seg: 6, rings: 4 }); })), 260, 0.085), far: leaved(make(b => { b.box(2.3, 0.9, 0.7, 0x5b7f47, 0, -0.1, 0); })), nearRange: 38, farRange: 140, radius: 2, leaf: true });
   for (const kind of ['garden', 'bank', 'alpine'] as const) flock.kind('drift-' + kind, { near: make(b => drift(b, 0, 0, 0, 1, kind)), nearRange: 34, farRange: 0, radius: 1, leaf: true, shadow: false });
   yield;
   flock.kind('rock', { near: make(b => { for (const [r, x, y, z, c] of [[0.8, 0, 0.2, 0, 0x8d8b7e], [0.5, 0.75, 0.08, 0.3, 0x9a9688], [0.36, -0.6, 0.05, 0.42, 0x7f8078]]) { const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.78, 0.9); b.custom(g, c, x, y, z, { ry: r * 9 }); } }), nearRange: 90, farRange: 0, radius: 2 });

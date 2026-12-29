@@ -3,6 +3,8 @@
 // and paint. Because markings are part of the surface there is nothing to flicker against it.
 
 import * as THREE from 'three';
+import { LOOKS, surround } from '../gfx/finish';
+import { STIR, STIR_GLSL } from './stir';
 import { lightStreetSurfaces } from '../gfx/night';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, air, snowOn } from './air';
 import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
@@ -66,11 +68,11 @@ function material() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.customProgramCacheKey = () => 'valley-ground';
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, STIR); surround(shader);
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN; varying vec3 vLane; varying vec4 vRoad;\n';
     shader.vertexShader = 'attribute vec3 lane; attribute vec4 road;\n' + vary + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vSnowW = transformed; vSnowN = objectNormal; vLane = lane; vRoad = road;`);
-    shader.fragmentShader = vary + AIR_PARS + `uniform float uWet; uniform vec3 uAirSky; float shiny = 0., pool = 0.;
+    shader.fragmentShader = vary + AIR_PARS + STIR_GLSL + `uniform float uWet; uniform vec3 uAirSky; float shiny = 0., pool = 0.;
       float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(gHash(i), gHash(i+vec2(1,0)), f.x), mix(gHash(i+vec2(0,1)), gHash(i+vec2(1,1)), f.x), f.y); }
@@ -162,18 +164,24 @@ function material() {
           gloss = .7;
         }
         // Rain finds the low places first and leaves them last.
-        if (uWet > .01 && gloss > .3) { shiny = gloss * uWet * (1. - .8 * uSnowLie); pool = smoothstep(.62 - .17 * uWet, .70 - .13 * uWet, gNoise(w * .42 + 5.) * .7 + gNoise(w * 1.7) * .3) * shiny; }
+        if (uWet > .01 && gloss > .3) { shiny = gloss * uWet * (1. - .8 * uSnowLie); pool = smoothstep(.55 - .15 * uWet, .73 - .13 * uWet, gNoise(w * .37 + 5.) * .5 + gNoise(w * 1.15 + 3.) * .28 + gNoise(w * 3.9) * .14 + gNoise(w * 11.) * .08) * shiny; }
         diffuseColor.rgb = c * (1. - uWet * (.12 + .22 * gloss) - .30 * pool);
         ${CLOUD_SHADE}
         ${snowOn('gloss > .9 ? .42 : gloss > .3 ? .74 : 1.', 'gNoise')}
       }`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${LOOKS}`);
     lightStreetSurfaces(shader);
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       if (shiny > .01) {
         // Wet ground gives back the sky at a shallow angle, and draws every lamp out towards whoever is looking.
         vec3 look = normalize(cameraPosition - vSnowW); vec2 away = -look.xz / max(.05, length(look.xz));
-        float graze = pow(1. - clamp(look.y, 0., 1.), 3.), mirror = mix(.16 * (.1 + .9 * graze), .42 + .58 * graze, pool) * shiny, shiver = gNoise(vSnowW.xz * 6.) - .5;
-        outgoingLight = mix(outgoingLight, uAirSky * (.82 + .1 * shiver), mirror * .8);
+        float graze = pow(1. - clamp(look.y, 0., 1.), 3.), shiver = gNoise(vSnowW.xz * 6.) - .5, near = 1. - smoothstep(14., 34., length(cameraPosition - vSnowW));
+        vec2 ring = near > 0. && uDrops > .01 ? dropRings(vSnowW.xz) * near : vec2(0.);
+        // Wet stone is rough and gives back a blur; standing water is a mirror until the next drop falls in it.
+        vec3 tilt = normalize(vec3(ring.x * (.10 + .26 * pool) + shiver * .05 * (1. - pool), 1., ring.y * (.10 + .26 * pool))), r = reflect(-look, tilt); r.y = abs(r.y);
+        float mirror = mix(.10 + .42 * graze, .18 + .82 * graze, pool) * shiny; vec3 seenSky = skyLook(r, mix(.5, .03, pool));
+        vec4 seen = mirror > .04 ? lastLook(vSnowW + vec3(0., .04, 0.), reflect(-look, normalize(vec3(tilt.x * .22, tilt.y, tilt.z * .22))), 22.) : vec4(0.); seenSky = mix(seenSky, seen.rgb, seen.a * mix(.65, 1., pool));
+        outgoingLight = mix(outgoingLight, seenSky, mirror) + seenSky * dot(ring, ring) * .5 * shiny;
         if (uNightSpill > .01) {
           vec2 at = vSnowW.xz + shiver * .5; float s = 0.;
           for (int i = 1; i < 5; i++) { float f = float(i); s += texture2D(uSpill, (at + away * f * f * .55 - uBounds.xy) * uBounds.zw).r * (.42 - .07 * f); }

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {CAST_MARKS,FACE_SPREAD,FACE_VERTEX,faceFragment,skinLight} from './face';
+import type {Mind} from './mood';
 import {Builder} from './builder';
 import type {Look} from './characters';
 
@@ -31,44 +33,34 @@ export function castMaterial(){
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const mat=new T.MeshLambertMaterial({map});
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute vec3 portrait; attribute vec4 emotion; varying vec4 mood; varying vec3 id; varying vec3 localPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    shader.vertexShader='attribute vec4 who, marks, bend; varying vec4 vWho, vMarks;\n'+FACE_VERTEX+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      id=portrait; mood=emotion; localPoint=position;
-      float front=smoothstep(.07,.17,position.z);
+      vWho=who; vMarks=marks; ${FACE_SPREAD}
+      float front=smoothstep(.07,.17,position.z), smile=play.w;
       float cheek=1.-smoothstep(.02,.103,length(vec2(abs(position.x)-.109,position.y+.091)));
-      transformed.z+=front*(.012*emotion.y*cheek+emotion.w*smoothstep(.145,.25,position.z));
-      transformed.y+=front*.009*emotion.y*cheek;
+      transformed.z+=front*(.014*smile*cheek+who.z*smoothstep(.145,.25,position.z));
+      transformed.y+=front*.010*smile*cheek;
+      // The chin goes down with the jaw, and the lips push forward to say "oo".
+      transformed.y-=smoothstep(-.02,.10,position.z)*.036*lips.x*(1.-smoothstep(-.245,-.18,position.y))*smoothstep(-.34,-.26,position.y);
+      transformed.z+=front*.013*max(0.,lips.w)*(1.-smoothstep(.02,.075,length(vec2(position.x,position.y+.18))));
+      // The neck keeps its foot in the collar however the head is turned.
+      float foot=1.-smoothstep(-.42,-.29,position.y);
+      transformed.xz*=1.-.22*foot; transformed.xyz+=bend.xyz*foot;
+      // Nobody is the same on both sides.
+      transformed.x+=front*.004*sin(who.w*6.3+position.y*17.); transformed.y+=front*.0035*sin(who.w*9.1)*sign(position.x)*smoothstep(.02,.09,abs(position.x));
     `);
-    shader.fragmentShader='varying vec4 mood; varying vec3 id; varying vec3 localPoint;\n'+shader.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`
+    shader.fragmentShader='varying vec4 vWho, vMarks;\n'+shader.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\n'+faceFragment(CAST_MARKS)).replace('#include <map_fragment>','').replace('#include <color_fragment>',`
       #include <color_fragment>
-      vec2 p=localPoint.xy;
-      vec2 feature=p;
-      float eye=1.-smoothstep(.021,.051,length(vec2(abs(p.x)-.094,p.y*1.32)));
-      float brow=(1.-smoothstep(.013,.041,abs(p.y-.076)))*smoothstep(.008,.046,abs(p.x));
-      float corner=(1.-smoothstep(.016,.067,abs(p.y+.171)))*smoothstep(.012,.077,abs(p.x));
-      feature.x-=.012*mood.x*eye;
-      feature.y-=.021*mood.y*corner*(.88+1.8*p.x);
-      feature.y-=.023*mood.z*brow*(.9-1.8*p.x);
-      feature.y+=.005*mood.y*eye;
-      vec2 uv=(vec2(id.x,887.-id.y)+feature*vec2(700.,799.))/vec2(1774.,887.);
-      vec3 pigment=texture2D(map,uv).rgb;
-      pigment*=1.+.17*eye;
-      float glint=length(vec2(abs(feature.x-.008)-.094,feature.y-.008));
-      pigment+=vec3(.45,.4,.34)*(1.-smoothstep(.002,.006+fwidth(p.x),glint))*eye;
-      float lid=id.z*(1.-smoothstep(.028,.044,abs(p.y)))*(1.-smoothstep(.045,.061,abs(abs(p.x)-.094)));
-      vec3 closed=texture2D(map,uv+vec2(0.,-.052)).rgb;
-      closed*=.24+.76*smoothstep(.002,.008,abs(p.y+.011-2.7*pow(abs(abs(p.x)-.094),2.)));
-      float blend=smoothstep(.078,.167,localPoint.z)*(1.-smoothstep(.129,.178,abs(p.x)))*(1.-smoothstep(.132,.19,p.y))*smoothstep(-.29,-.241,p.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(pigment,closed,lid)*1.17,blend);
-    `).replace('#include <opaque_fragment>',`
-      outgoingLight=mix(outgoingLight,diffuseColor.rgb,.32);
-      #include <opaque_fragment>
+      vec2 p=vFaceAt.xy;
+      float blend=smoothstep(.078,.167,vFaceAt.z)*(1.-smoothstep(.129,.178,abs(p.x)))*(1.-smoothstep(.132,.19,p.y))*smoothstep(-.29,-.241,p.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,facePaint(p)*1.10,blend);
     `);
+    skinLight(shader,.24);
   };
   shared=mat;return mat;
 }
 export function castHead(){
-  const b=new Builder(),g=new T.SphereGeometry(1,32,24),p=g.attributes.position;
+  const b=new Builder(),g=new T.SphereGeometry(1,34,28),p=g.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const bump=(cx:number,cy:number,w:number,h:number)=>Math.exp(-(((Math.abs(x)-cx)/w)**2+((y-cy)/h)**2));
@@ -82,19 +74,28 @@ export function castHead(){
   b.cyl(.069,.086,.22,0xffffff,0,-.403,-.008,{seg:10});
   return b.geometry();
 }
-// Resting smile, brow attitude and nose projection for each portrait.
+// How each face rests: smile, brow attitude and how far the nose projects.
 const traits=[
-  [.24,.28,.009],[.56,-.15,-.008],[.36,.36,-.014],[-.21,-.32,.019],
-  [.16,.14,.003],[.42,.39,-.007],[.33,.08,0],[.12,.26,-.01]
+  [.10,.16,.009],[.22,-.10,-.008],[.16,.20,-.014],[-.10,-.18,.019],
+  [.08,.08,.003],[.18,.2,-.007],[.14,.05,0],[.05,.14,-.01]
 ];
-export function faceData(mesh:T.InstancedMesh,i:number,index:number,lid:number,time:number,focus:number,greeting:boolean){
-  const [x,y]=centres[index];
-  const [smile,brow,nose]=traits[index];
-  const glance=Math.sin(time*1.26+.52*Math.sin(time*.9));
-  const curious=T.MathUtils.smoothstep(Math.sin(time*1.64),.45,.98);
-  mesh.geometry.attributes.emotion.setXYZW(i,
-    Math.tanh(glance*3)*(.85-.68*focus),
-    greeting?1:smile+.32*Math.sin(time*1.07)-.31*focus,
-    greeting?.8:brow+.41*curious-.33*focus,nose);
-  mesh.geometry.attributes.portrait.setXYZ(i,x,y,lid);
+// Where the painter put the eyes and the mouth: both irises, the line of the lips and half their width.
+const marks=[
+  [-.088,.091,-.187,.083],[-.095,.099,-.174,.085],[-.095,.095,-.182,.085],[-.096,.099,-.197,.080],
+  [-.091,.097,-.181,.082],[-.097,.103,-.173,.085],[-.099,.101,-.177,.084],[-.101,.101,-.183,.080]
+];
+const at=(m:T.InstancedMesh,name:string)=>m.geometry.attributes[name] as T.InstancedBufferAttribute;
+/** Puts an expression on a face: the first two for every head, the rest for the painted townspeople. */
+export function express(mesh:T.InstancedMesh,i:number,m:Mind,index?:number,neck?:T.Vector3){
+  const t=index===undefined?undefined:traits[index];
+  at(mesh,'play').setXYZW(i,m.eyeX,m.eyeY,m.lid,m.smile+(t?.[0]??0)*(1-Math.min(1,Math.abs(m.smile))));
+  at(mesh,'lips').setXYZW(i,m.jaw,m.up+(t?.[1]??0)*.6,m.inner,m.pucker);
+  if(index===undefined)return;
+  const c=centres[index];at(mesh,'who').setXYZW(i,c[0],c[1],t![2],m.seed);
+  const k=marks[index];at(mesh,'marks').setXYZW(i,k[0],k[1],k[2],k[3]);
+  at(mesh,'bend').setXYZW(i,neck?.x??0,neck?.y??0,neck?.z??0,0);
+}
+/** Room for the expressions of `n` faces. */
+export function facial(mesh:T.InstancedMesh,n:number,painted:boolean){
+  for(const name of painted?['play','lips','who','marks','bend']:['play','lips'])mesh.geometry.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage));
 }

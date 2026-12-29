@@ -109,9 +109,9 @@ export function skyDome(horizon: THREE.Color) {
         vec3 spoke = (ray-sunDir)/max(.001,radius);
         float gaps = texture2D(clouds,spoke.xy*.42+spoke.z*.58+wind).r;
         float shafts = smoothstep(.38,.7,gaps)*smoothstep(.03,.12,radius);
-        float glow = exp(-radius*5.0)*(.46+.58*shafts) + exp(-radius*19.)*1.25;
-        float disk = 1.-smoothstep(.026,.030,radius);
-        vec3 beam = sunlight*glow + vec3(2.6,2.3,1.8)*disk;
+        float glow = exp(-radius*4.2)*(.30+.26*shafts) + exp(-radius*17.)*.52;
+        float disk = 1.-smoothstep(.014,.034,radius);
+        vec3 beam = sunlight*glow + vec3(1.25,1.02,.70)*disk;
         if(spring>.001){
           float az=atan(-ray.x,ray.z);
           float alt=asin(clamp(ray.y,-1.,1.));

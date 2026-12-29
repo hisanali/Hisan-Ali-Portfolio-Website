@@ -202,7 +202,7 @@ export class BeachLife {
           z = f.z + 0.77 * cos(a);
         chars.draw(
           x,
-          -0.16 * look.scale - 0.05,
+          0.01,
           z,
           a + PI,
           look,
@@ -323,7 +323,7 @@ export class BeachLife {
     const digging = 0.5 + 0.5 * sin(t * 4);
     chars.draw(
       x - 0.73,
-      -0.12,
+      0.08,
       z + 0.49,
       2.15,
       child,

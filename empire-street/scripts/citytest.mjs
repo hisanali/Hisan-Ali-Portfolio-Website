@@ -23,8 +23,8 @@ async function person(name, { size = [844, 390], touch = true, query = '?world=v
   await still(page); return page;
 }
 /** What is checked is what the page does; the city is only painted for a picture. */
-const still = page => page.evaluate(() => { const { stage } = window.__valley; stage.paint = stage.render; stage.render = () => {}; });
-const shot = async (page, name) => { await page.evaluate(() => { const { stage } = window.__valley; stage.paint(16, 0.016); stage.paint(16, 0.016); }); await page.screenshot({ path: `${out}/${name}.png` }); };
+const still = page => page.evaluate(() => { const { stage } = window.__valley; stage.drawn = stage.render; stage.render = () => {}; });
+const shot = async (page, name) => { await page.evaluate(() => { const { stage } = window.__valley; stage.drawn(16, 0.016); stage.drawn(16, 0.016); }); await page.screenshot({ path: `${out}/${name}.png` }); };
 /** Anything of the game's own that covers something else, leaves the screen or is too small to press. */
 const crowding = page => page.evaluate(() => {
   const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.vl-mic', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');

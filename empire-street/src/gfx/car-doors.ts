@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import type { VehicleSpec } from '../valley/vehicles';
-import { Builder, MAT } from './builder';
+import { Builder, MAT, isSolid } from './builder';
 
 type Cut = { inside?: THREE.BufferGeometry; outside: THREE.BufferGeometry };
 /** Shapes kept for the next time the same vehicle opens. */
@@ -96,7 +96,7 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
     let room = byKey.get(key); if (room === undefined) byKey.set(key, room = cut(mesh.geometry, new THREE.Box3(new THREE.Vector3(-d.x - 0.01, c.y0, c.z0), new THREE.Vector3(d.x + 0.01, c.y1, c.z1)), new THREE.Matrix4()));
     if (room) mesh.geometry = room.outside;
   }
-  const parts = mesh.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.visible && (o.material === MAT.solid || o.material === MAT.glass));
+  const parts = mesh.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.visible && (isSolid(o.material) || o.material === MAT.glass));
   const bounds = new THREE.Box3();
   carve(mesh);
   // Doors belong to one side; the windscreen and the roof reach right across and stay.

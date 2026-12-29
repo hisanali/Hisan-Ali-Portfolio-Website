@@ -30,7 +30,7 @@ import type {
 } from '../config/types';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
-import { Builder, disposeObject, MAT } from '../gfx/builder';
+import { Builder, crafted, disposeObject, MAT } from '../gfx/builder';
 import { sweepGlass } from '../gfx/wipers';
 import { lightWorkSurface, NightBuilder, registerWorkLamp, setCarSignals, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
@@ -283,6 +283,14 @@ class Customer extends Actor {
     super(pool, randomLook());
   }
 
+  override draw(chars: CharacterRenderer, dt: number, visible = true) {
+    // Their face says what the wait, the goods and the food are like.
+    const waited = this.state === 'queue' ? 1 - this.patience / ECON.customers.patience : 0;
+    [this.feeling, this.moodK] = this.mood === 'angry' ? ['anger', .8] : this.mood === 'happy' ? ['happiness', 1] : waited > .7 ? ['frustration', waited] : waited > .35 ? ['boredom', .8]
+      : this.state === 'browse' ? ['curiosity', .7] : this.state === 'eat' ? ['relaxation', .8] : [undefined, 1];
+    super.draw(chars, dt, visible);
+  }
+
   get remaining() {
     let n = 0;
     for (const o of this.order) n += o.need - o.got;
@@ -413,6 +421,8 @@ export class Site {
   products = new Map<string, ProductDef>();
 
   private shell: Shell | null = null;
+  /** The lamps of its room and the colours round them. */
+  get look() { return this.shell?.look; }
   producers: ProducerRT[] = [];
   services: ServiceRT[] = [];
   private shelves: ShelfRT[] = [];
@@ -502,6 +512,11 @@ export class Site {
     } else this.group.position.set(def.lotX, 0, 0);
     ctx.stage.scene.add(this.group);
     for (const p of def.products) this.products.set(p.id, p);
+    if (lot) {
+      // In the city everything a shop is made of has its own grain, polish and wear.
+      const self = this as unknown as Record<string, (...a: unknown[]) => unknown>;
+      for (const k of ['rebuildShell', 'buildBeltMesh', 'buildProducerMesh', 'buildServiceMesh', 'buildShelfMesh', 'buildTableMesh']) { const make = self[k]; self[k] = (...a) => crafted('room', () => make.apply(this, a)); }
+    }
     this.applyUpgrades();
     this.createStations();
     this.rebuildShell();

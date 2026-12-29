@@ -2,9 +2,11 @@
 // everyone sees them; each player walks, cycles, drives and rides by themselves. The room server is the
 // one Maple Street uses, and a room belongs to the city it was opened in.
 
+import type { Feeling } from '../gfx/mood';
 import { portraitUrl } from '../online/looks';
 import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
+import { crafted, finished } from '../gfx/builder';
 import { COACH_SEATS, HOUSE_SEATS, restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
 import type { ItemKind } from '../config/types';
@@ -46,9 +48,11 @@ const ABOARD: Record<string, string> = { bus: 'on the bus', taxi: 'in a taxi', t
 export const layer = () => document.getElementById('float-layer')!;
 const point = new THREE.Vector3();
 
+/** What a reaction puts on the face of whoever sent it. */
+const FELT: Record<Reaction, Feeling> = { wave: 'happiness', like: 'confidence', heart: 'happiness', laugh: 'excitement', wow: 'surprise', cheer: 'excitement', hug: 'happiness', hands: 'happiness' };
 export interface Mate {
   info: Member; actor: Player; friend?: Friend; cars: PlayerCar[]; target: Position; left: number; pace: number;
-  tag: HTMLElement; bubble: HTMLElement; said: HTMLElement; hush?: number; /** When the last pose came. */ aimed?: number; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
+  tag: HTMLElement; bubble: HTMLElement; said: HTMLElement; hush?: number; /** Until when their lips move for what they wrote. */ words?: number; /** When the last pose came. */ aimed?: number; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
   /** Getting in or out of one of their cars. */ boarding?: Boarding;
 }
 interface Pass { from: number; to: number }
@@ -329,6 +333,7 @@ export class ValleyRoom implements Room {
     };
     for (const m of this.others()) if (m.info.valley?.driver) along(m.actor, m.info.valley.driver);
     if (this.riding && !along(this.valley.player, this.riding)) this.alight();
+    this.faces();
     this.gestures = this.gestures.filter(g => { if (this.connected && [g.a, g.b].every(a => a === this.valley.player || this.friends.includes(a))) return g.update(dt); g.clear(); return false; });
     const now = performance.now();
     if (now >= this.heartbeat) {
@@ -452,6 +457,7 @@ export class ValleyRoom implements Room {
     const mate = this.mates.get(m.number); if (!mate || this.muted(mate)) return;
     const mine = m.number === this.myNumber, text = sayText(m); if (!text) return;
     mate.said.textContent = text; mate.said.classList.toggle('big', m.emoji !== undefined); mate.said.hidden = false; clearTimeout(mate.hush);
+    mate.words = performance.now() + Math.min(6000, 700 + text.length * 65);
     mate.hush = window.setTimeout(() => { mate.said.hidden = true; }, 4500 + text.length * 45);
     this.chat.add(mine ? 'You' : mate.info.profile.name, text, OUTFITS[mate.info.profile.outfit].color, mine);
   }
@@ -511,7 +517,7 @@ export class ValleyRoom implements Room {
     const here = new Set(scene.cars.map(c => c.id));
     for (const [id, mesh] of this.wheels) if (!here.has(id)) { mesh.removeFromParent(); this.wheels.delete(id); }
     for (const c of scene.cars) if (!this.wheels.has(c.id)) {
-      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color);
+      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
       mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
       mesh.position.set(c.x, valley.terrain.ground(c.x, c.z), c.z); mesh.rotation.y = c.rot;
       valley.stage.scene.add(mesh); shops.mind(mesh); this.wheels.set(c.id, mesh);
@@ -606,6 +612,19 @@ export class ValleyRoom implements Room {
     });
     voice.onTalk = on => { const { audio } = this.shops; audio.talking = on; audio.applySettings(); };
     return voice;
+  }
+  /** Lips move for a voice or a written word, and whoever is standing near looks at the one who is speaking. */
+  faces() {
+    const { voice } = this, now = performance.now(); let speaker: Player | undefined;
+    for (const [n, m] of this.mates) {
+      const a = n === this.myNumber ? this.valley.player : m.actor, aloud = !!voice?.on && (n === this.myNumber ? voice.speaking : voice.state(n).speaking);
+      a.talk = aloud || (m.words ?? 0) > now ? 0.9 : 0; if (a.talk) speaker = a;
+      a.feeling = m.reaction && FELT[m.reaction] || undefined;
+    }
+    for (const [n, m] of this.mates) {
+      const a = n === this.myNumber ? this.valley.player : m.actor, d = speaker && speaker !== a ? Math.hypot(speaker.x - a.x, speaker.z - a.z) : 99;
+      a.listen = d < 7; a.lookAt = d < 7 && Math.cos(Math.atan2(speaker!.x - a.x, speaker!.z - a.z) - a.rot) > 0.1 ? { x: speaker!.x, y: speaker!.y + 1.35 * speaker!.look.scale, z: speaker!.z } : undefined;
+    }
   }
   /** Whose microphone is on, and who is speaking, on every list and label. */
   protected voices() {

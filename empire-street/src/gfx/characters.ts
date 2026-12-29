@@ -1,10 +1,13 @@
 import {ridgeSlope} from '../config/ridge';
 import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
-import {castMaterial,castHead,castLoaded,faceData,faceIndex,castLook} from './market-cast';
+import {castMaterial,castHead,castLoaded,express,facial,faceIndex,castLook} from './market-cast';
+import {fleshMaterial} from './face';
+import {FLEX,supple,suppleShadow} from './flex';
+import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,type Feeling} from './mood';
 import {kitGait} from '../world/kit-motion';
-import {cord,kitBlink,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
+import {cord,handShape,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
 import {woodland,woodlandParts,type WoodlandPart} from './woodland';
-import {tailoring,drape} from './tailoring';
+import {tailoring,drape,limb} from './tailoring';
 import {puppetFinish,puppetHead} from './puppet';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {cabin,seatZ,steeringWheel as rim} from './car-seats';
@@ -167,12 +170,14 @@ const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
 export const TRAY_TABLE_Y = 0.836;
+/** How high the hips are of somebody sitting cross-legged on a rug. */
+const GROUND_HIP = 0.155;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 /** From the hips down to what they rest on, down to the sole from the ankle, and a seated thigh and shin. */
 const SEAT_PAD = 0.085, SOLE = 0.04, SEATED = 0.325;
 
 type PartName =
-  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'sleeveU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
 
@@ -193,7 +198,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   { name: 'sleepingHead', per: 1, shadow: true },
   { name:'grasp',per:2,shadow:false }, {name:'supportL',per:1,shadow:false},
   { name:'supportR',per:1,shadow:false }, {name:'forearm',per:2,shadow:false},
-  { name: 'armU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
+  { name: 'armU', per: 2, shadow: true }, { name: 'sleeveU', per: 2, shadow: true }, { name: 'armL', per: 2, shadow: false }, { name: 'hand', per: 2, shadow: false },
   { name: 'legU', per: 2, shadow: true }, { name: 'legL', per: 2, shadow: true }, { name: 'shoe', per: 2, shadow: false },
   { name: 'scalp', per: 1, shadow: true }, { name: 'fringe', per: 1, shadow: false }, { name: 'bob', per: 1, shadow: true },
   { name: 'tail', per: 1, shadow: true }, { name: 'bun', per: 1, shadow: false }, { name: 'curls', per: 1, shadow: true },
@@ -275,17 +280,16 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       handWeight(b.push(0, -0.215, 0.005)); b.pop();
       break;
     case 'torso':
-      b.lathe([[0.2, -0.07], [0.2, 0.03], [0.2, 0.13], [0.214, 0.24], [0.224, 0.32], [0.212, 0.39], [0.165, 0.45], [0.09, 0.485], [0.07, 0.5]],
-        W, 0, 0, 0, { seg: 12, sz: 0.74 });
-      b.cyl(.207,.204,.043,0xc4b8a9,0,-.069,0,{seg:16,sz:.75});
-      for(let i=0;i<3;i++)b.sphere(.012,0xffefd9,0,.39-i*.054,.158,{seg:7,rings:4,sz:.6});
-      b.torus(0.082, 0.024, 0xdcdcdc, 0, 0.487, 0, { rx: Math.PI / 2, seg: 10, rings: 5 });
+      limb(b,[[-.118,.200,.166],[-.08,.206,.172],[-.055,.213,.177],[.01,.211,.166],[.12,.196,.146],[.22,.205,.151],[.30,.215,.157],[.355,.213,.150],[.395,.203,.137],[.425,.170,.118],[.452,.124,.102],[.478,.084,.084],[.495,.074,.076]],W,.045,20);
+      limb(b,[[-.124,.190,.156],[-.121,.205,.171],[-.108,.211,.177],[-.082,.213,.179],[-.073,.212,.178],[-.070,.202,.168]],0xddd5cb,.03,20);
+      for(let i=0;i<3;i++)b.sphere(.012,0xffefd9,0,.375-i*.06,.152+.004*i,{seg:9,rings:6,sz:.55});
+      b.torus(0.082, 0.022, 0xdcdcdc, 0, 0.487, 0, { rx: Math.PI / 2, seg: 18, rings: 7 });
       return gradient(b.geometry(), -0.07, 0.3, 0.84, 1);
     case 'hips':
-      b.sphere(0.186, W, 0, -0.03, 0, { seg: 10, rings: 6, sy: 0.66, sz: 0.76 });
+      limb(b,[[-.125,0,0],[-.118,.08,.07],[-.095,.15,.115],[-.05,.172,.128],[.01,.172,.130],[.10,.166,.126]],W);
       break;
     case 'skirt':
-      b.lathe([[0.3, -0.25], [0.262, -0.12], [0.218, 0.02], [0.2, 0.1]], W, 0, 0, 0, { seg: 12, sz: 0.82 });
+      b.lathe([[0.3, -0.25], [0.276, -0.19], [0.226, -0.125], [0.18, -0.085], [0.165, 0.04]], W, 0, 0, 0, { seg: 24, sz: 0.82 });
       return gradient(b.geometry(), -0.25, 0.05, 0.86, 1);
     case 'apron':
       b.panel(0.236, 0.34, 2.1, W, 0, -0.14, 0, { seg: 8, sz: 0.76 });
@@ -369,16 +373,17 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
     case 'armU':
       b.cyl(.071,.069,.032,0xe5d4bf,0,-.214,0,{seg:14});
       b.torus(.071,.005,W,0,-.183,0,{rx:1.49,seg:14,rings:4});
-      drape(b,[[-.235,0,0],[-.226,.057,.059],[-.21,.067,.067],[-.189,.061,.061],[-.172,.068,.07],[-.081,.074,.078],[-.025,.082,.083],[.019,.077,.076],[.05,.058,.057],[.07,.015,.015],[.071,0,0]],W);
+      limb(b,[[-.232,.062,.062],[-.21,.068,.068],[-.189,.064,.064],[-.172,.068,.07],[-.081,.073,.077],[-.025,.079,.081],[.015,.074,.075],[.043,.056,.056],[.062,0,0]],W,.026,12);
+      break;
+    case 'sleeveU':
+      limb(b,[[-.222,.067,.066],[-.172,.068,.070],[-.081,.073,.077],[-.025,.079,.081],[.015,.074,.075],[.043,.056,.056],[.062,0,0]],W,.026,12);
       break;
     case 'armL':
-      for(let j=0;j<3;j++)b.torus(.063,.005, j===1?W:0xd5cbc2,0,-.108+.024*j,0,{rx:1.43+.14*j,seg:12,rings:4});
-      b.cyl(.055,.054,.005,W,0,-.178,0,{seg:12});
-      drape(b,[[-.171,.041,.041],[-.137,.048,.05],[-.115,.063,.064],[-.091,.062,.064],[-.04,.067,.069],[.004,.057,.057],[.042,0,0]],W);
-      b.cyl(.054,.049,.04,0xcabfb4,0,-.17,0,{seg:12});
+      limb(b,[[-.184,.040,.040],[-.181,.049,.050],[-.172,.052,.053],[-.150,.052,.054],[-.146,.044,.045]],0xd5cbc2,.02,12);
+      limb(b,[[-.150,.044,.045],[-.139,.053,.055],[-.115,.057,.059],[-.088,.056,.058],[-.04,.060,.062],[0,.0565,.058],[.012,.054,.055]],W,.026,12);
       break;
     case 'forearm':
-      drape(b,[[-.18,.031,.034],[-.08,.044,.043],[0,.043,.042],[.035,0,0]],W);
+      limb(b,[[-.18,.027,.030],[-.13,.034,.036],[-.06,.043,.044],[0,.042,.042],[.035,.038,.038]],W,.026,12);
       break;
     case 'grasp':
       // A hollow grip around the local Z axis. Rotate the same grip onto the wheel rim.
@@ -402,27 +407,22 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       break;
     }
     case 'hand': {
-      drape(b,[[-.22,.025,.031],[-.17,.033,.034],[-.08,.044,.043],[0,.043,.042],[.035,0,0]],W);
-      b.sphere(.037,W,0,-.204,0,{sx:.71,sy:1.3,sz:1.18});
-      for(let i=0;i<4;i++){
-        const z=(i-1.5)*.019;
-        cord(b,[[0,-.218,z],[.003,-.25,z],[.014,-.271-.011*Math.sin(i),z+.007]],.011,W,.58,4);
-      }
-      cord(b,[[0,-.19,.019],[.016,-.212,.044],[.023,-.241,.047]],.016,W,.48,4);
+      handShape(b,W,1,false);
       break;
     }
     case 'legU':
-      drape(b,[[-.307,0,0],[-.29,.044,.052],[-.263,.059,.069],[-.235,.065,.074],[-.198,.063,.07],[-.08,.088,.092],[0,.09,.086],[.05,0,0]],W);
+      limb(b,[[-.262,.0585,.0635],[-.21,.062,.069],[-.08,.077,.081],[0,.078,.078],[.035,.062,.062],[.05,0,0]],W,.022,12);
       break;
     case 'legL':
-      drape(b,[[-.233,0,0],[-.211,.047,.047],[-.152,.052,.053],[-.083,.062,.067],[-.042,.058,.061],[-.022,.064,.07],[.013,.055,.061],[.04,0,0]],W);
+      limb(b,[[-.226,.047,.049],[-.216,.053,.055],[-.152,.052,.055],[-.083,.057,.063],[0,.0585,.0635],[.009,.056,.061]],W,.022,12);
       break;
     case 'shoe':
       b.slab([[-0.067,-0.053],[-0.043,-0.077],[0.046,-0.077],[0.067,-0.052],[0.079,0.088],
         [0.066,0.145],[0.032,0.17],[-0.034,0.17],[-0.066,0.146],[-0.080,0.089]], 0.024,0xadaba7,0,-0.30,0);
-      b.cyl(.063,.068,.076,W,0,-.251,0,{seg:10});
-      for(let j=0;j<3;j++)b.box(.067,.008,.012,0xefdfc2,0,-.19-j*.009,.048+j*.018,{rz:j%2?.1:-.1});
-      b.sphere(0.086, W, 0, -0.236, 0.044, { seg: 8, rings: 5, sx: 0.91, sy: 0.76, sz: 1.43, rx: 0.18 });
+      drape(b,[[-.288,.069,.119,.045],[-.268,.070,.119,.045],[-.250,.064,.106,.038],[-.236,.055,.082,.02],[-.222,.049,.061,.004],[-.205,.047,.053,-.004],[-.186,.050,.055,-.005],[-.181,.044,.049,-.005]],W);
+      b.sphere(.058,0xd9d2c8,0,-.268,.104,{seg:14,rings:8,sx:1.06,sy:.55,sz:1.0});
+      b.torus(.050,.006,0xd9d2c8,0,-.186,-.005,{rx:Math.PI/2,seg:16,rings:5});
+      for(let j=0;j<4;j++)b.box(.046,.006,.008,0xf4ead2,0,-.214-j*.0085,.058+j*.0165,{rx:.5,rz:j%2?.16:-.16});
       break;
 
     // ---- head and everything on it: measured from the centre of the head ----
@@ -526,13 +526,14 @@ const bikeEuler=new THREE.Euler(0,0,0,'YXZ');
 const gradeRotation=new THREE.Quaternion();
 const gradeAxis=new THREE.Vector3(0,0,1);
 /** A hilly map tilts bicycles to its own ground. Unset, the original ridge is used. */
-export const worldTilt: { at?: (x: number, z: number, ry: number, out: THREE.Quaternion) => THREE.Quaternion } = {};
+export const worldTilt: { /** The height of the ground, for feet to find on slopes, kerbs and steps. */ ground?: (x: number, z: number) => number; at?: (x: number, z: number, ry: number, out: THREE.Quaternion) => THREE.Quaternion } = {};
 const roadTilt = (x: number, z: number, ry: number) => worldTilt.at
   ? worldTilt.at(x, z, ry, gradeRotation) : gradeRotation.setFromAxisAngle(gradeAxis, ridgeSlope(x, z));
 const hillEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const carEuler = new THREE.Euler(0,0,0,'ZXY');
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
+const headBack = new THREE.Matrix4(), neckFoot = new THREE.Vector3();
 const legPlane = new THREE.Matrix4();
 const joint = new THREE.Matrix4();
 const lower = new THREE.Matrix4();
@@ -552,27 +553,54 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
 export const burgerHold={height:.96,front:.31};
 const palm=new THREE.Matrix4(),shoulder=new THREE.Vector3(),wrist=new THREE.Vector3();
 const bend=new THREE.Vector3(),axis=new THREE.Vector3(),pole=new THREE.Vector3();
-const downArm=new THREE.Vector3(0,-1,0),along=new THREE.Vector3();
-function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,length:number,scale:number,width:number){
+const along=new THREE.Vector3(),crookAt=new THREE.Vector3(),acrossAt=new THREE.Vector3(),basis=new THREE.Matrix4();
+/** How far the last arm solved is bent at the elbow, in the sense the limb parts are drawn. */
+let crook=0;
+// Lay one link of an arm from joint to joint, with the crook of the elbow on the side away from the pole.
+function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,length:number,scale:number,w:number,d:number){
   along.subVectors(end,start);
   const stretch=along.length()/length;
-  matrix.compose(start,q.setFromUnitVectors(downArm,along.normalize()),s.set(scale*width,stretch,scale*width));
+  along.normalize();
+  crookAt.copy(pole).addScaledVector(along,-pole.dot(along)).normalize().negate();
+  along.negate();acrossAt.crossVectors(along,crookAt);
+  basis.makeBasis(acrossAt,along,crookAt);
+  matrix.compose(start,q.setFromRotationMatrix(basis),s.set(scale*w,stretch,scale*d));
 }
 // Solve in world space so leaning, steering, banking and individual proportions
 // move the elbows without displacing the contact point.
-const reachAt=new THREE.Vector3();
-function reachGrip(side:number,scale:number,out?:[number,number,number]){
+const hipSpot=new THREE.Vector3(),footSpot=new THREE.Vector3(),behind=new THREE.Vector3();
+const reachAt=new THREE.Vector3(),fkPole=new THREE.Vector3();
+const FORE=.174;
+function reachGrip(side:number,scale:number,out?:[number,number,number],inWorld=false){
   axis.subVectors(wrist,shoulder);
   const distance=axis.length();
   axis.normalize();
-  (out?pole.set(...out):pole.set(side*.52,-1,-.32)).transformDirection(root);
+  if(inWorld)pole.copy(fkPole);else (out?pole.set(...out):pole.set(side*.52,-1,-.32)).transformDirection(root);
   pole.addScaledVector(axis,-pole.dot(axis)).normalize();
-  const upper=Math.max(.22*scale,distance*.562), fore=Math.max(.174*scale,distance*.446);
+  const upper=Math.max(UPPER*scale,distance*.562), fore=Math.max(FORE*scale,distance*.446);
   const mid=(distance*distance+upper*upper-fore*fore)/(2*Math.max(.001,distance));
   bend.copy(shoulder).addScaledVector(axis,mid).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-mid*mid)));
-  sleeve(joint,shoulder,bend,UPPER,scale,.91);
-  sleeve(lower,bend,wrist,.165,scale,1);
+  sleeve(joint,shoulder,bend,UPPER,scale,.84,.87);
+  sleeve(lower,bend,wrist,FORE,scale,1,1);
+  const cos=(upper*upper+fore*fore-distance*distance)/(2*upper*fore);
+  crook=-(Math.PI-Math.acos(THREE.MathUtils.clamp(cos,-1,1)));
 }
+/** Where a hand goes that has nothing better to do, measured from the hips: right, up and forward, and which way the elbow points. */
+interface Rest { x:number;y:number;z:number;k:number;ex:number;ey:number;ez:number }
+const rests:Rest[]=[0,1].map(()=>({x:0,y:0,z:0,k:0,ex:0,ey:-1,ez:-.5}));
+function rest(side:number,x:number,y:number,z:number,k:number,ex:number,ey:number,ez:number){Object.assign(rests[side<0?0:1],{x:side*x,y,z,k,ex:side*ex,ey,ez});}
+
+// ---- parts that bend ----
+const bending=new Map<string,number>();
+for(const n of ['armU','sleeveU','legU','kitUpper','kitThigh'])bending.set(n,FLEX.upper);
+for(const n of ['armL','forearm','legL','kitLower','kitShin'])bending.set(n,FLEX.lower);
+for(const n of ['hand','kitPalm'])bending.set(n,FLEX.hand);
+for(const n of ['kitLocks','bob','tail','pinnedHair','capTail','capWaves','pleats','skirt',...cutByFace])bending.set(n,FLEX.hang);
+const flexible=(name:string)=>bending.get(name)??0;
+const pliable=new Map<THREE.Material,THREE.Material>();
+const FOLDED=new Set(['felt','weave','check']);
+function pliant(base:THREE.Material){let m=pliable.get(base);if(!m)pliable.set(base,m=supple(base,FOLDED.has(base.customProgramCacheKey())));return m;}
+let bentShadow:THREE.Material|undefined;
 
 export interface Pose {
   /** Part way into or out of a seat: 0 on their feet, 1 sitting. The leg nearer the way in goes first, on `side`. */
@@ -637,6 +665,14 @@ export interface Pose {
   /** Flat on the back with the head toward -z (asleep in a bed); `ry` is ignored. */
   lying?: boolean;
   lap?: boolean;
+  /** Sitting with nothing to do: the hands lie on the thighs. */
+  settled?: boolean;
+  /** A feeling that comes from what is happening to them, and how strong it is. Without one, people have their own. */
+  mood?: Feeling; moodK?: number;
+  /** Speaking, from 0 to 1, or listening to somebody who is. */
+  talk?: number; listen?: boolean;
+  /** Something or somebody they are looking at. */
+  lookAt?: { x: number; y: number; z: number };
 }
 
 /** Shapes made before there was anybody to wear them; the first cast to be prepared takes them. */
@@ -660,14 +696,18 @@ export class CharacterRenderer {
   private createBatch(name: PartName) {
     const part = partSpecs.get(name)!;
     const face=['head','hazelHead','umberHead','sleepingHead'].includes(name);
-    const fabric=['courierJacket','wildHair','wildCoat','wildPack','wildSleeve','wildCuff','wrap','coat','pleats','pinafore','torso','knit','overshirt','hoodie','bag','cap','armU','armL','legU','legL','apron','skirt','beanie'].includes(name);
-    const weave=name==='legU'||name==='legL'?'kitThigh':'kitJacket';
-    const finish=name==='castHead'?castMaterial():isKit(name)?kitMaterial(name):this.material===MAT.instancedVC && (face||fabric)?(face?puppetFinish(name):kitMaterial(weave)):this.material;
+    const fabric=['courierJacket','wildHair','wildCoat','wildPack','wildSleeve','wildCuff','wrap','coat','pleats','pinafore','torso','hips','knit','overshirt','hoodie','bag','cap','armU','sleeveU','armL','legU','legL','apron','skirt','beanie'].includes(name);
+    const trousers=name==='legU'||name==='legL'||name==='hips',bends=flexible(name);
+    const plain=name==='castHead'?castMaterial():isKit(name)&&name!=='kitPalm'?kitMaterial(name):this.material===MAT.instancedVC && (face||fabric)?(face?puppetFinish(name):trousers?kitMaterial('kitThigh'):kitMaterial('kitJacket','weave')):this.material===MAT.instancedVC&&(name==='hand'||name==='forearm'||name==='grasp'||name==='supportL'||name==='supportR'||name==='kitPalm')?fleshMaterial():this.material;
+    const finish=bends?pliant(plain):plain;
     const shape = this.ready.get(name) ?? partGeometry(name);
     this.ready.delete(name);
     const mesh = new THREE.InstancedMesh(shape, name === 'bikeLamp' ? bicycleLens : finish, this.capacity * part.per);
-    if(name==='castHead')mesh.geometry.setAttribute('emotion',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*4),4).setUsage(THREE.DynamicDrawUsage));
-    if(name==='castHead')mesh.geometry.setAttribute('portrait',new THREE.InstancedBufferAttribute(new Float32Array(this.capacity*3),3).setUsage(THREE.DynamicDrawUsage));
+    if(name==='castHead'||name==='kitSkin')facial(mesh,this.capacity*part.per,name==='castHead');
+    if(bends){
+      mesh.geometry.setAttribute('flex',new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*4),4).setUsage(THREE.DynamicDrawUsage));
+      if(part.shadow)mesh.customDepthMaterial=bentShadow??=suppleShadow();
+    }
     if (name === 'bikeLamp') {
       const levels = new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1);
       mesh.geometry.setAttribute('brakeGlow', levels.setUsage(THREE.DynamicDrawUsage));
@@ -691,18 +731,21 @@ export class CharacterRenderer {
   private cull = false;
 
   private blinkTime=0;
+  private eye=new THREE.Vector3();
   begin(camera?: THREE.Camera) {
     this.blinkTime=performance.now()*.001;
+    if(this.capacity>4)beginMinds();
     for (const mesh of this.meshes.values()) mesh.count = 0;
     if(this.material===MAT.instancedVC)castMaterial();
     this.cull = !!camera;
     if (camera) {
       camera.updateMatrixWorld();
+      this.eye.setFromMatrixPosition(camera.matrixWorld);
       this.frustum.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     }
   }
 
-  private add(name: PartName, color: number, m: THREE.Matrix4, brakeGlow = 0) {
+  private add(name: PartName, color: number, m: THREE.Matrix4, brakeGlow = 0, bendBy = 0, joinAt = 0, across = 1) {
     const mesh = this.meshes.get(name) ?? this.createBatch(name);
     const i = mesh.count;
     if (i >= mesh.instanceMatrix.count) return;
@@ -713,6 +756,8 @@ export class CharacterRenderer {
       levels.setX(i, brakeGlow);
       levels.needsUpdate = true;
     }
+    const kind = flexible(name);
+    if (kind) (mesh.geometry.attributes.flex as THREE.InstancedBufferAttribute).setXYZW(i, bendBy, joinAt, across, kind);
     mesh.count = i + 1;
   }
 
@@ -757,24 +802,46 @@ export class CharacterRenderer {
       return;
     }
     const sc = pose.carSeat ? Math.min(look.scale,cabin.scale) : look.scale;
-    const st = pose.stride;
     const run=pose.jogging?1:pose.run??0;
-    const sw = Math.sin(pose.phase);
-    const cw = Math.cos(pose.phase);
+    const kit=!!look.kit,portrait=this.capacity<=4;
+    const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
+    const freeHands=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
+    const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
+    const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
+      moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
+      idle:freeHands&&pose.stride<.05&&!pose.jogging,still:portrait,far});
+    // Feet shuffle round when somebody turns where they stand.
+    const steps=seated||pose.water?0:m.shuffle,moving=steps>pose.stride&&steps>.02;
+    const st = seated?pose.stride:Math.max(m.stride,steps);
+    const phase=moving?m.phase:pose.phase;
+    const sw = Math.sin(phase);
+    const cw = Math.cos(phase);
     const still = 1 - st;
     // Nobody shares a rhythm: the scale doubles as a per-person offset.
     const own = sc * 61.7;
-    const breathe = Math.sin(pose.phase * 0.9 + own);
+    const breathe = m.breath;
     const cycling = pose.pedal !== undefined;
     const riding = cycling || !!pose.riding;
     const sitting = pose.sitting || riding || !!pose.passenger || !!pose.carSeat;
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
-    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(pose.phase,st,run):undefined;
+    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(phase,st,run,m.rest):undefined;
+    // On a slope or a kerb each foot finds its own ground, and the hips come down with the lower one.
+    let liftL=0,liftR=0,sink=0,grade=0;
+    if(gait&&!portrait&&worldTilt.ground&&distance<18&&pose.hop<.02){
+      const under=worldTilt.ground(x,z),sn=Math.sin(ry),cs=Math.cos(ry);
+      if(Math.abs(under-y)<.05){
+        const rise=(side:number)=>{const f=gait.foot(side);return (worldTilt.ground!(x+(f.x*cs+f.z*sn)*sc,z+(f.z*cs-f.x*sn)*sc)-under)/sc;};
+        liftL=settleFoot(m,-1,rise(-1));liftR=settleFoot(m,1,rise(1));
+        const ahead=worldTilt.ground(x+sn*.2,z+cs*.2)-worldTilt.ground(x-sn*.2,z-cs*.2);
+        grade=Math.abs(ahead)<.14?Math.atan2(ahead,.4):0;
+      }else{liftL=settleFoot(m,-1,0);liftR=settleFoot(m,1,0);}
+      sink=Math.min(0,liftL,liftR);liftL-=sink;liftR-=sink;
+    }
     const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
     const perched = pose.sitting && pose.seat !== undefined && !riding && !pose.passenger && !pose.carSeat && !pose.groundSit;
-    const drop = gait || pose.sitIn ? 0 : pose.passenger ? 0 : perched ? pose.seat! / sc + SEAT_PAD - HIP : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
+    const drop = pose.groundSit ? GROUND_HIP - HIP : gait || pose.sitIn ? 0 : pose.passenger ? 0 : perched ? pose.seat! / sc + SEAT_PAD - HIP : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if(pose.carSeat){
       // Transform seats in the same order as the car, including the ridge incline.
@@ -783,7 +850,7 @@ export class CharacterRenderer {
       xform(root,root,slot%2?cabin.side:-cabin.side,cabin.hip-HIP*sc,seatZ(slot),0,0,0);
       root.scale(s.set(sc,sc,sc));
     } else if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
-    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
+    else root.compose(p.set(x, y + (drop + sink + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     if(pose.passenger){
       q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
@@ -813,21 +880,21 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? 0.03 : 0.11+.1*run) + reach * 0.24;
-    const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.11+.07*run)-.14*still:-sw * 0.075 * st;
+    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? -.05 : .045+.14*run) + reach * 0.24 + (m.push*.13+m.slump*.055)*(gait?1:0) + (m.habit==='stretch'?-.10*m.habitK:0);
+    const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.10+.08*run)*m.pace-.14*still*m.rest:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
-    const kit=!!look.kit;
-    const freeHands=!sitting&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
     const wild=!!look.woodland;
     const dressed=wild&&!pose.lying&&!pose.water&&!pose.carSeat;
     const rise=gait?gait.height-HIP:sitting||pose.water||pose.lying||pose.groundSit?0:(kit?.21:wild?.133:.075)*(1-(pose.sitIn?.k??0));
-    const roll=gait?(pose.turnLean??0)+gait.sway*.74-.098*still:0;
+    const roll=gait?(pose.turnLean??THREE.MathUtils.clamp(-m.turning*st*(.016+.03*run),-.14,.14))+gait.sway*.74-.098*still*m.rest:0;
     xform(body,root,gait?.sway??0,HIP+rise,0,lean,twist,roll);
     const cut = look.attire;
     const costume=look.costume==='rambler'&&(look.apron||look.skirt||look.shorts||cut)?undefined:look.costume;
     const identity=faceIndex(look);
     const width=kit?.736:identity===3?.91:identity===2?.85:costume==='bistro'||costume==='midnight'?.74:costume==='varsity'?.9:.81;
-    body.scale(s.set(width,1,.86));
+    const slim=kit?1:Math.min(1,width+.1);
+    const chest=1+.013*m.breath,build=identity===3?1.05:1;
+    body.scale(s.set(width*(1+.004*m.breath),1,.86*chest*build));
     if(kit){
       this.add('kitJacket',0xffffff,body);
       if(!pose.water&&!pose.carSeat&&!pose.lying){
@@ -848,7 +915,10 @@ export class CharacterRenderer {
       const top = cut === 'security' ? 'overshirt' : cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
       const coat=!sitting&&(costume==='rambler'||costume==='varsity'||costume==='midnight'&&!look.skirt);
       if(costume==='courier')this.add('courierJacket',0xffffff,body);
-      else this.add(coat?'coat':top, look.shirt, body);
+      else if(sitting&&!coat){
+        // A jumper rucks up on the seat rather than hanging down through it.
+        xform(joint,body,0,.045,0,0,0,0);joint.scale(s.set(1,.909,1));this.add(top,look.shirt,joint);
+      }else this.add(coat?'coat':top, look.shirt, body);
       if(costume&&!pose.water&&!pose.carSeat&&costume!=='bistro'&&costume!=='midnight')
         this.add('wrap',costume==='courier'?0xffb93c:costume==='varsity'?0x25455c:0xb83325,body);
       if (cut === 'security') this.add('securityTrim', 0xffffff, body);
@@ -865,26 +935,31 @@ export class CharacterRenderer {
       }
     }
 
-    body.scale(s.set(1/width,1,1/.86));
+    body.scale(s.set(1/(width*(1+.004*m.breath)),1,1/(.86*chest*build)));
     // ---- head: nods with each step, looks around when idle ----
-    let glance = Math.sin(pose.phase * 0.23 + own) * 0.4 * still + (pose.lookAround ?? 0);
-    let nod = -lean * 0.6 + sw * sw * 0.015 * st;
-    if (pose.water) { glance = .16 * sw; nod = pose.water === 'swim' ? -.70*st : -.1; }
-    else if (riding) { glance = 0; nod = -0.3; }
-    else if (sitting) { glance = Math.sin(pose.phase * 0.31 + own) * 0.22; nod = 0.1 + Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.14; }
-    if(!kit&&gait)glance=glance*.65+.08*still*Math.sin(own);
-    if(kit)glance=glance*.36+.19*still;
-    xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + 0.004 * breathe * still, 0, nod, glance - twist * 0.7, freeHands?.085*still-roll*.66:0);
+    // Hair, hems and scarves follow a little late and swing on when the body stops.
+    const airy=senses.wind*(.5+.5*Math.sin(clockNow()*2.1+x*.7+z*.4));
+    const swayX=THREE.MathUtils.clamp(-m.turning*.016,-.06,.06)+.012*st*Math.sin(phase-.5)+.03*airy*Math.sin(ry+1), trailZ=-(.030+.075*run)*st-m.push*.07+.014*st*(1+run)*Math.sin(2*phase-.9)-.03*airy*Math.cos(ry+1);
+    let glance = m.yaw + (pose.lookAround ?? 0) + (portrait&&kit?.19:0);
+    let nod = -lean * .72 + m.down + .018*st*Math.sin(2*phase-.6);
+    if (pose.water) { glance = .16 * sw + m.yaw*.3; nod = pose.water === 'swim' ? -.70*st : -.1; }
+    else if (riding) { glance = m.yaw*.55; nod = -0.3; }
+    else if (pose.carSeat) { glance = m.yaw*.7; nod = .1+m.down*.6; }
+    else if (sitting) nod = .05 + m.down + (pose.gesture||pose.settled||pose.lap||pose.recline ? 0 : Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.12);
+    if(m.habit==='note'&&freeHands)nod+=.30*m.habitK*still;
+    if(m.habit==='stretch')nod-=.22*m.habitK;
+    xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + .003 * breathe * still - .012*Math.max(0,m.slump), .022*Math.max(0,m.slump), nod, glance - twist * 0.7, m.tilt+(gait?.05*still*m.rest*(freeHands?1:.5)-roll*.66:0));
     headM.scale(s.set(.77,.83,.8));
     const expression=((look.hairStyle??0)+look.hair)%3;
     const blink=this.capacity>1&&(this.blinkTime+own+look.hair%13+look.shirt%17)%4.37<.114;
     if(kit){
-      const lidTime=(this.blinkTime+1.27)%4.1;
-      kitBlink.value=pose.lying?1:1-THREE.MathUtils.smoothstep(Math.abs(lidTime-2),.018,.094);
       headM.scale(s.set(.75/.77,.716/.83,.75/.8));
+      const batch=this.meshes.get('kitSkin')??this.createBatch('kitSkin');
+      if(pose.lying)m.lid=1;
+      if(batch.count<this.capacity)express(batch,batch.count,m);
       this.add('kitSkin',0xffffff,headM);
       xform(joint,headM,0,0,0,gait?st*.024*Math.sin(pose.phase*2-.8):0,0,0);
-      this.add('kitLocks',0xffffff,joint);
+      this.add('kitLocks',0xffffff,joint,0,swayX,.0,trailZ);
     }else if(wild&&!castLoaded()){
       headM.scale(s.set(1.09,1.12,1.05));
       this.add(pose.lying||blink?'wildSleep':'wildFace',0xffffff,headM);
@@ -896,9 +971,11 @@ export class CharacterRenderer {
       headM.scale(s.set(scale*.94,.78,.76));
       const batch=this.meshes.get('castHead')??this.createBatch('castHead');
       if(batch.count<this.capacity){
-        const time=this.blinkTime+own+look.shirt%17+identity;
-        const lid=time%(3.28+identity*.293);
-        faceData(batch,batch.count,identity,pose.lying?1:this.capacity===1?0:1-THREE.MathUtils.smoothstep(Math.abs(lid-2),.026,.104),this.capacity===1?0:time,pose.lying||riding?1:st,!!pose.wave);
+        if(pose.lying)m.lid=1;
+        // Where the foot of the neck belongs, seen from the head: straight down the middle of the collar.
+        neckFoot.set(0,HEAD_Y-.022-.513*.78,.016).applyMatrix4(body).applyMatrix4(headBack.copy(headM).invert());
+        neckFoot.y+=.513;neckFoot.z+=.008;
+        express(batch,batch.count,m,identity,neckFoot);
         this.add('castHead',look.skin,headM);
       }
     }else this.add(pose.lying||blink?'sleepingHead':expression===1?'hazelHead':expression===2?'umberHead':'head', look.skin, headM);
@@ -909,16 +986,16 @@ export class CharacterRenderer {
       const hairPart=hatted?(style===PONYTAIL?'capTail':'capWaves'):cutByFace[identity];
       if(hairPart==='capTail'){
         xform(joint,headM,0,0,0,.055*st*sw,.09*st*cw,0);
-        this.add(hairPart,0xffffff,joint);
+        this.add(hairPart,0xffffff,joint,0,swayX,-.03,trailZ);
       }else if(hairPart==='quiff'){
         this.add('scalp',look.hair,headM);
-        this.add('quiff',look.hair,headM);
-      }else this.add(hairPart,0xffffff,headM);
+        this.add('quiff',look.hair,headM,0,swayX,-.03,trailZ);
+      }else this.add(hairPart,0xffffff,headM,0,swayX,-.03,trailZ);
     }
     else {
       if (look.hat !== 'swimcap' || pose.lying) this.add('scalp', look.hair, headM);
-      if (style === BOB || identity===5 && style===CURLY) this.add('bob', look.hair, headM);
-      else if (style === PONYTAIL) this.add('tail', look.hair, headM);
+      if (style === BOB || identity===5 && style===CURLY) this.add('bob', look.hair, headM,0,swayX,-.03,trailZ);
+      else if (style === PONYTAIL) this.add('tail', look.hair, headM,0,swayX,-.03,trailZ);
       // Whatever stands up on top of the head does not fit under a hat.
       if (!hatted) this.add(style === BUN ? 'bun' : style === CURLY ? 'curls' : style === QUIFF ? 'quiff' : 'fringe', look.hair, headM);
       if (!hatted && style === BUN) this.add('fringe', look.hair, headM);
@@ -933,30 +1010,30 @@ export class CharacterRenderer {
 
     }
     // ---- hips and legs ----
-    xform(joint, root, gait?.sway??0, HIP+rise, 0, 0, twist * -0.35, 0);
+    xform(joint, root, gait?.sway??0, HIP+rise, 0, 0, gait?-.42*Math.asin(THREE.MathUtils.clamp(gait.foot(1).hip/.0655,-.9,.9)):twist * -0.35, gait?-gait.sway*1.2:0);
     joint.scale(s.set(width,1,.86));
     this.add(kit?'kitHip':'hips', kit?0xffffff:look.skirt ? look.skirt : look.pants, joint);
-    if (look.skirt) this.add(!sitting?'pleats':'skirt', look.skirt, joint);
-    const thighColor = look.skirt ? look.skin : look.pants;
+    if (look.skirt && !sitting && !pose.groundSit) this.add('pleats', look.skirt, joint,0,swayX*1.6+.03*st*sw,.05,trailZ*1.3);
+    const thighColor = look.skirt ? sitting || pose.groundSit ? look.skirt : look.skin : look.pants;
     const shinColor = look.skirt || look.shorts ? look.skin : look.pants;
     const shoes = look.shoes ?? 0x2a2a30;
     for (let side = -1; side <= 1; side += 2) {
       if(gait){
-        const leg=gait.foot(side);
+        const lift=side<0?liftL:liftR,leg=gait.foot(side,lift);
         const length=leg.extension;
-        const x=side*.0655+gait.sway;
+        const x=side*.0655*slim+gait.sway;
         const pitch=leg.thigh+leg.knee;
         // Scale each link in its own frame. Scaling a parent before bending
         // its child shears the shin and stretches the shoe on every step.
-        xform(legPlane,root,x,gait.height,0,0,0,leg.tilt);
+        xform(legPlane,root,x,gait.height,leg.hip,0,0,leg.tilt);
         xform(joint,legPlane,0,0,0,leg.thigh,0,0);
-        joint.scale(s.set(1,length/THIGH,1));
-        this.add(kit?'kitThigh':'legU',kit?0xffffff:thighColor,joint);
+        joint.scale(s.set(slim,length/THIGH,1));
+        this.add(kit?'kitThigh':'legU',kit?0xffffff:thighColor,joint,0,leg.knee,-THIGH,length/THIGH);
         xform(lower,legPlane,0,-length*Math.cos(leg.thigh),-length*Math.sin(leg.thigh),pitch,0,0);
-        lower.scale(s.set(1,length/THIGH,1));
-        this.add(kit?'kitShin':'legL',kit?0xffffff:shinColor,lower);
+        lower.scale(s.set(slim,length/THIGH,1));
+        this.add(kit?'kitShin':'legL',kit?0xffffff:shinColor,lower,0,leg.knee,0,length/THIGH);
         xform(legPlane,root,leg.x,leg.y,leg.z,0,leg.yaw,0);
-        xform(joint,legPlane,0,.26*Math.cos(leg.pitch),.26*Math.sin(leg.pitch),leg.pitch,0,0);
+        const tread=leg.pitch-grade;xform(joint,legPlane,0,.26*Math.cos(tread),.26*Math.sin(tread),tread,0,0);
         this.add(kit||costume?'kitBoot':'shoe',kit||costume?0xffffff:shoes,joint);
         continue;
       }
@@ -979,8 +1056,21 @@ export class CharacterRenderer {
         thigh = -1.3;
         knee = 1.15;
       } else if (pose.groundSit) {
-        thigh = -1.34;
-        knee = 1.8;
+        // Cross-legged: the knees out to the sides and low, one shin tucked behind the other, feet on their edges.
+        const by=HIP-GROUND_HIP,shift=.012*Math.sin(pose.phase*.5+own+side);
+        const hipAt=hipSpot.set(side*HIP_X*(kit?.655:.83),HIP,0),kneeAt=p.set(side*.235,by+.118+shift,.165),footAt=footSpot.set(-side*.035,by+.074,side>0?.285:.185);
+        const t=along.subVectors(kneeAt,hipAt),long=t.length()/THIGH;t.normalize();
+        const f=crookAt.subVectors(footAt,kneeAt),low=f.length()/THIGH;f.normalize();
+        const fold=Math.acos(THREE.MathUtils.clamp(t.dot(f),-1,1)),hinge=acrossAt.crossVectors(t,f).normalize();
+        basis.makeBasis(hinge,t.negate(),behind.crossVectors(hinge,t));
+        basis.setPosition(hipAt);joint.multiplyMatrices(root,basis);joint.scale(s.set(1,long,1));
+        this.add(kit?'kitThigh':'legU',kit?0xffffff:thighColor,joint,0,fold,-THIGH,long);
+        basis.makeBasis(hinge,f.negate(),behind.crossVectors(hinge,f));
+        basis.setPosition(kneeAt);lower.multiplyMatrices(root,basis);joint.copy(lower).scale(s.set(1,low,1));
+        this.add(kit?'kitShin':'legL',kit?0xffffff:shinColor,joint,0,fold,0,low);
+        xform(lower,lower,0,THIGH*(1-low),0,0,0,0);
+        this.add(kit||costume?'kitBoot':'shoe',kit||costume?0xffffff:shoes,lower);
+        continue;
       } else if (pose.sitIn) {
         // One foot in, down onto the seat, then the other foot after it.
         const lead=side===pose.sitIn.side,k=THREE.MathUtils.smoothstep(pose.sitIn.k,lead?0:.42,lead?.6:1),lift=Math.sin(k*Math.PI);
@@ -1000,9 +1090,9 @@ export class CharacterRenderer {
         const shin = pose.recline || hangs ? SEATED : Math.max(.16, (reachY - floor) / Math.cos(shinTilt));
         xform(legPlane, root, hip, HIP, 0, 0, side * .09, 0);
         xform(joint, legPlane, 0, 0, 0, thighs, 0, 0); joint.scale(s.set(1, SEATED / THIGH, 1));
-        this.add(kit ? 'kitThigh' : 'legU', kit ? 0xffffff : thighColor, joint);
+        this.add(kit ? 'kitThigh' : 'legU', kit ? 0xffffff : thighColor, joint, 0, shinTilt - thighs, -THIGH, SEATED / THIGH);
         xform(lower, legPlane, 0, reachY - HIP, reachZ, shinTilt, 0, 0); lower.scale(s.set(1, shin / THIGH, 1));
-        this.add(kit ? 'kitShin' : 'legL', kit ? 0xffffff : shinColor, lower);
+        this.add(kit ? 'kitShin' : 'legL', kit ? 0xffffff : shinColor, lower, 0, shinTilt - thighs, 0, shin / THIGH);
         // The shoe hangs from the ankle at its own size.
         xform(lower, legPlane, 0, reachY - HIP - shin * Math.cos(shinTilt), reachZ - shin * Math.sin(shinTilt), pose.recline ? -1.2 : hangs ? shinTilt + .12 : 0, 0, 0);
         xform(lower, lower, 0, THIGH, 0, 0, 0, 0);
@@ -1021,11 +1111,13 @@ export class CharacterRenderer {
         thigh=-Math.atan2(forward,down)-bend;
         knee=2*bend;
       }
-      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands&&!pose.sitIn?side*.15*still:spread, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
+      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, freeHands&&!pose.sitIn?side*.15*still:spread, freeHands?side*.039*still:0);
       joint.scale(s.set(1,1+rise/HIP,1));
-      this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint);
-      xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
-      this.add(kit?'kitShin':'legL', kit?0xffffff:shinColor, lower);
+      if(sitting&&look.skirt)joint.scale(s.set(1.16,1,1.12));
+      this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint,0,knee,-THIGH,1+rise/HIP);
+      if(sitting&&look.skirt)joint.scale(s.set(1/1.16,1,1/1.12));
+      xform(lower, joint, 0, -THIGH, 0, knee, 0, 0);
+      this.add(kit?'kitShin':'legL', kit?0xffffff:shinColor, lower,0,knee,0,1+rise/HIP);
       if((cycling||!sitting) && !pose.water && !pose.sitIn){
         xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
         xform(lower,joint,0,THIGH,0,0,0,0);
@@ -1066,8 +1158,8 @@ export class CharacterRenderer {
         }
         reachGrip(side,sc,grab?.elbow);
         const skin=kit?0xd58f65:dressed?0xf0a77f:look.skin;
-        this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
-        this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower);
+        this.add(kit?'kitUpper':dressed?'wildSleeve':look.sleeves?'sleeveU':'armU',kit||dressed?0xffffff:look.shirt,joint,0,crook,-UPPER,1.15);
+        this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower,0,crook);
         if((!burger||grab)&&side<0)xform(palm,palm,0,0,0,0,Math.PI,0);
         this.add(burger&&!grab?(side<0?'supportL':'supportR'):'grasp',skin,palm);
         (side>0?rightHand:leftHand)?.setFromMatrixPosition(palm);
@@ -1164,7 +1256,7 @@ export class CharacterRenderer {
         elbow = pose.mealTray ? -0.59 : -0.70;
         splay = side * (pose.mealTray ? 0.30 : -0.20);
       } else {
-        const f = gait?-side*Math.cos(pose.phase-.32):side*sw;
+        const f = gait?-side*Math.cos(phase-.32):side*sw;
         upper = (wild?.12*still:0)-0.6 * f * st + 0.03 * breathe * still;
         elbow = -((wild?.41:.16) + 0.3 * st + 0.35 * Math.max(0, f) * st);
         splay = side * (0.17 + 0.02 * breathe * still);
@@ -1193,11 +1285,11 @@ export class CharacterRenderer {
         splay = -0.24 + 0.42 * Math.cos(pose.phase * 4);
       }
       if(freeHands&&gait){
-        const swing=side*Math.cos(pose.phase-.32-.13*run)*st;
+        const swing=side*Math.cos(phase-.32-.13*run)*st*m.pace,late=side*Math.cos(phase-.75-.13*run)*st*m.pace;
         const hold=side===-1?grip:0;
-        upper=THREE.MathUtils.lerp(.15+.29*run+swing*(.49+.35*run),-.47+.028*sw*st,hold);
-        elbow=THREE.MathUtils.lerp(-.29-.95*run-.21*Math.max(0,-swing),-2.45+.026*sw*st,hold);
-        splay=side*THREE.MathUtils.lerp(.13+(kit&&side<0?.185:0),.18,hold);
+        upper=THREE.MathUtils.lerp(.055+.24*run*st+swing*(.34+.50*run)-.06*m.slump,-.47+.028*sw*st,hold);
+        elbow=THREE.MathUtils.lerp(-.20-.05*m.curl-1.12*run*st-(.24+.2*run)*Math.max(0,-late),-2.45+.026*sw*st,hold);
+        splay=side*THREE.MathUtils.lerp(.115+(kit&&side<0?.185:0)+.012*m.breath-.05*m.rest*side*still,.18,hold);
       }
       if (reach && !sitting) {
         const weight = side > 0 ? reach : reach * 0.78;
@@ -1205,23 +1297,59 @@ export class CharacterRenderer {
         elbow += (-0.28 - elbow) * weight;
         splay += (-side * 0.35 - splay) * weight;
       }
-      xform(joint, body, side * SHOULDER_X * width, SHOULDER_Y, 0, upper, 0, splay);
-      joint.scale(s.set(.84,1,.87));
-      this.add(kit?'kitUpper':dressed?'wildSleeve':'armU',kit||dressed?0xffffff:look.shirt,joint);
-      joint.scale(s.set(1/.84,1,1/.87));
+      const lift=(m.shrug*.026+.004*m.breath-m.slump*.012)*(sitting?.6:1),forward=.024*Math.max(0,m.slump);
+      xform(joint, body, side * SHOULDER_X * width, SHOULDER_Y+lift, forward, upper, 0, splay);
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, side===-1?.62*grip:0);
-      if(kit)this.add('kitLower',0xffffff,lower);
+      crook=elbow;
+      // Hands that are free to go somewhere: to a hip or a chin, or drawing shapes in the air while their owner speaks.
+      const idle=rests[side<0?0:1];idle.k=0;
+      if(!far&&!portrait&&(freeHands||(sitting||pose.groundSit)&&!(pose.groundSit&&pose.reach)&&!pose.carSeat&&!riding&&!pose.passenger&&!pose.gesture&&!pose.lap&&!pose.curling&&!pose.mealTray&&!rightHand&&!leftHand&&!pose.recline)&&(!kit||side>0||pose.groundSit||pose.settled||m.habit==='stretch')){
+        const h=m.habitK*(sitting||pose.groundSit?0:still),t=clockNow(),o=m.seed*40;
+        if(pose.groundSit&&pose.picnicSnack&&side>0){const bite=THREE.MathUtils.smoothstep(Math.sin(t*.62+o),.35,.85);rest(side,.15-.115*bite,.105+.265*bite,.235-.02*bite,1,1,-.55,-.2);}
+        else if(pose.groundSit)rest(side,.175+.008*Math.sin(t*.7+o),.035,.215,1,1,-.25,-.55);
+        else if(pose.settled)rest(side,.095+.01*Math.sin(t*.5+o+side),.075,.21+.05*(side>0?m.seed-.5:.5-m.seed),1,1,-.2,-.55);
+        if(m.talking>.06){
+          const beat=t*2.3+o,amount=.5+.5*Math.sin(t*.55+o+side*1.3);
+          rest(side,.13+.07*Math.sin(beat+side*.8),.17+.09*Math.sin(beat*1.37+side)*amount,.235+.05*Math.cos(beat*.9),m.talking*THREE.MathUtils.smoothstep(amount,.25,.7)*(side>0?1:.85),.5,-1,-.45);
+        }else if(h>.01){
+          if(m.habit==='chin')side===(m.seed>.5?1:-1)?rest(side,.070,.385+.006*Math.sin(t*1.7),.205,h,.35,-1,.25):rest(side,-.045,.135,.185,h,.9,-.6,-.2);
+          else if(m.habit==='hip'){if(side===(m.seed>.45?1:-1)||m.seed>.8)rest(side,.185,.055,.035,h,1,-.1,-.62);}
+          else if(m.habit==='neck'){if(side>0)rest(side,.115,.475+.012*Math.sin(t*5),-.075,h,1,.25,.45);}
+          else if(m.habit==='clasp')rest(side,.036,.035+.004*Math.sin(t*2+o),.20+side*.012,h,1,-.45,-.35);
+          else if(m.habit==='stretch')rest(side,.225,.69,.03,h,1,.2,-.2);
+          else if(m.habit==='cuff')side<0?rest(side,.035,.165,.225,h,.8,-.8,-.2):rest(side,-.005,.175+.012*Math.sin(t*6),.262,h,.7,-.8,-.1);
+          else if(m.habit==='note'&&side>0)rest(side,.075,.345,.235,h,.5,-1,-.1);
+        }
+      }
+      let fist=grip>.5&&side<0?1:kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wiping?.15:pose.wave?.05:m.curl+.35*run;
+      if(idle.k>.01){
+        const h=THREE.MathUtils.smoothstep(idle.k,0,1);
+        shoulder.setFromMatrixPosition(joint);
+        wrist.set(0,-FORE,0).applyMatrix4(lower);bend.setFromMatrixPosition(lower);
+        fkPole.subVectors(bend,shoulder);along.subVectors(wrist,shoulder).normalize();fkPole.addScaledVector(along,-fkPole.dot(along)).normalize();
+        along.set(idle.ex,idle.ey,idle.ez).transformDirection(body);fkPole.lerp(along,h).normalize();
+        reachAt.set(idle.x,idle.y,idle.z).applyMatrix4(body);
+        // The hand travels in a curve, out from the body and in again.
+        along.set(side*.05,0,.07).transformDirection(body);wrist.lerp(reachAt,h).addScaledVector(along,.07*Math.sin(Math.PI*h)*sc);
+        reachGrip(side,sc,undefined,true);
+        joint.scale(s.set(1/.84,1,1/.87));
+        fist+=((m.habit==='hip'?.5:m.habit==='chin'?.55:m.habit==='clasp'?.5:m.talking>.06?.16+.2*Math.sin(clockNow()*3+side):.3)-fist)*h;
+      }
+      joint.scale(s.set(.84,1,.87));
+      this.add(kit?'kitUpper':dressed?'wildSleeve':look.sleeves?'sleeveU':'armU',kit||dressed?0xffffff:look.shirt,joint,0,crook,-UPPER,1.15);
+      if(kit)this.add('kitLower',0xffffff,lower,0,crook);
       else if(dressed)this.add('wildCuff',0xffffff,lower);
-      else if (look.sleeves) this.add('armL', look.shirt, lower);
+      else if (look.sleeves) this.add('armL', look.shirt, lower,0,crook);
+      else this.add('forearm', look.skin, lower,0,crook);
       // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
       let palmTurn = -side * 0.46 * reach;
       if (pose.wiping && side > 0) palmTurn = 1.08;
       else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
       if (palmTurn) xform(joint, lower, 0, 0, 0, 0, palmTurn, 0);
-      this.add(kit?'kitPalm':dressed?'wildHand':'hand',kit||dressed?0xffffff:look.skin, palmTurn ? joint : lower);
+      this.add(kit?'kitPalm':dressed?'wildHand':'hand',kit||dressed?0xffffff:look.skin, palmTurn ? joint : lower,0,fist,-.212,-side);
       if(kit&&freeHands&&side>0)
         {
-          xform(joint,lower,0,-.255,0,.07+.21*st*Math.cos(pose.phase-.68),.18,.13+.07*sw);
+          xform(joint,lower,0,-.255,0,.07+.21*st*Math.cos(phase-.68),.18,.13+.07*sw);
           xform(joint,joint,0,.255,0,0,0,0);
           this.add('kitNote',0xffffff,joint);
         }
@@ -1262,14 +1390,12 @@ export class CharacterRenderer {
 
   end() {
     for (const mesh of this.meshes.values()) {
-      if(mesh.count&&mesh.geometry.attributes.portrait){
-        mesh.geometry.attributes.portrait.needsUpdate=true;
-        mesh.geometry.attributes.emotion.needsUpdate=true;
-      }
       const n = mesh.count;
       mesh.visible = n > 0;
       if (!n) continue;
-      for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!]) {
+      const { flex, play, lips, who, marks, bend } = mesh.geometry.attributes as Record<string, THREE.InstancedBufferAttribute>;
+      for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!, flex, play, lips, who, marks, bend]) {
+        if (!attribute) continue;
         attribute.clearUpdateRanges();
         attribute.addUpdateRange(0, n * attribute.itemSize);
         attribute.needsUpdate = true;

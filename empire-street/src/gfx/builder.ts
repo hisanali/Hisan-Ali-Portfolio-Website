@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { craftMaterial, guess, mark, type Kind, type Shape } from './finish';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 // Every prop is assembled from primitives into ONE vertex-coloured geometry, so a whole
 // shop interior costs a couple of draw calls and all props share a single material.
 
+const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const MAT = {
-  solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
+  solid,
+  /** The same for parts that know what they are made of. */
+  craft: craftMaterial(solid),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   glass: new THREE.MeshLambertMaterial({ color: 0xbfe6f5, transparent: true, opacity: 0.38, depthWrite: false }),
   instanced: new THREE.MeshLambertMaterial({ color: 0xffffff }),
@@ -57,12 +61,34 @@ export interface PartOpts {
   seg?: number;
   /** Rings from pole to pole on a sphere, or along each round end of a capsule. Fewer is cheaper. */
   rings?: number;
+  /** What it is made of, where the colour does not say so. */
+  k?: Kind;
+}
+
+/** How closely things are being made: only shapes and colours, a room and what stands in it, or something sprayed and polished. */
+type Care = '' | 'room' | 'body';
+let care: Care = '';
+/** Everything built inside `make` remembers what it is made of. */
+export function crafted<T>(how: Care, make: () => T): T { const was = care; care = how; try { return make(); } finally { care = was; } }
+/** Whether what is being made now gets a finish. */
+export const crafting = () => !!care;
+/** Give things put together from ready shapes the finish their parts were made for. */
+export function finished<T extends THREE.Object3D>(o: T): T {
+  o.traverse(m => { if (m instanceof THREE.Mesh && !(m instanceof THREE.InstancedMesh) && m.material === solid && m.geometry.getAttribute('aPart')) m.material = MAT.craft; }); return o;
+}
+export const isSolid = (m: unknown) => m === solid || m === MAT.craft;
+/** On a car: bright trim, tyres and the few things that are not paint. */
+const BODY: Record<number, Kind> = { 0xd8d1be: 'steel', 0x23252b: 'rubber', 0xa8703f: 'wood', 0xe2bd83: 'wood', 0x99563c: 'leather', 0xffebbb: 'glass', 0xf6e7c6: 'leather' };
+function made(color: number | null, how: Care, o?: PartOpts): Kind {
+  if (o?.k) return o.k; if (color === null) return how === 'body' ? 'glass' : 'plain'; if (how === 'room') return guess(color);
+  const said = BODY[color]; if (said) return said; const k = guess(color); return k === 'iron' ? 'rubber' : k === 'steel' ? 'steel' : 'lacquer';
 }
 
 export class Builder {
   private parts: THREE.BufferGeometry[] = [];
   private stack: THREE.Matrix4[] = [];
   private cur = new THREE.Matrix4();
+  private readonly care: Care = care;
 
   /** Push a local frame: subsequent parts are placed relative to it. */
   push(x: number, y: number, z: number, ry = 0, s = 1): this {
@@ -78,10 +104,12 @@ export class Builder {
     return this;
   }
 
-  private add(geo: THREE.BufferGeometry, color: number | null, x: number, y: number, z: number, o?: PartOpts): this {
+  private add(geo: THREE.BufferGeometry, color: number | null, x: number, y: number, z: number, o?: PartOpts, shape: Shape = 'box'): this {
     geo.deleteAttribute('uv');
     const g = geo.index ? geo : mergeVertices(geo);
     if (g !== geo) geo.dispose();
+    if (this.care) { if (!g.getAttribute('aPart')) { const e = this.cur.elements, s = Math.hypot(e[0], e[1], e[2]); mark(g, [s * (o?.sx ?? 1), s * (o?.sy ?? 1), s * (o?.sz ?? 1)], shape, made(color, this.care, o)); } }
+    else if (g.getAttribute('aPart')) { g.deleteAttribute('aPart'); g.deleteAttribute('aHalf'); }
     tmpMat.compose(
       tmpPos.set(x, y, z),
       tmpQuat.setFromEuler(tmpEuler.set(o?.rx ?? 0, o?.ry ?? 0, o?.rz ?? 0)),
@@ -114,41 +142,41 @@ export class Builder {
 
   /** Cylinder whose base sits at y. */
   cyl(rTop: number, rBot: number, h: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.CylinderGeometry(rTop, rBot, h, o?.seg ?? 14), color, x, y + h / 2, z, o);
+    return this.add(new THREE.CylinderGeometry(rTop, rBot, h, o?.seg ?? 14), color, x, y + h / 2, z, o, 'rod');
   }
 
   /** Sphere centred at (x, y, z). */
   sphere(r: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.SphereGeometry(r, o?.seg ?? 12, o?.rings ?? Math.max(6, Math.round((o?.seg ?? 12) * 0.7))), color, x, y, z, o);
+    return this.add(new THREE.SphereGeometry(r, o?.seg ?? 12, o?.rings ?? Math.max(6, Math.round((o?.seg ?? 12) * 0.7))), color, x, y, z, o, 'ball');
   }
 
   /** Top cap of a sphere, open at the bottom (hair, awnings, domes). */
   dome(r: number, color: number, x: number, y: number, z: number, theta: number, o?: PartOpts): this {
     const seg = o?.seg ?? 12;
-    return this.add(new THREE.SphereGeometry(r, seg, Math.max(5, Math.round(seg * 0.6)), 0, Math.PI * 2, 0, theta), color, x, y, z, o);
+    return this.add(new THREE.SphereGeometry(r, seg, Math.max(5, Math.round(seg * 0.6)), 0, Math.PI * 2, 0, theta), color, x, y, z, o, 'ball');
   }
 
   cone(r: number, h: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.ConeGeometry(r, h, o?.seg ?? 12), color, x, y + h / 2, z, o);
+    return this.add(new THREE.ConeGeometry(r, h, o?.seg ?? 12), color, x, y + h / 2, z, o, 'ball');
   }
 
   torus(r: number, tube: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.TorusGeometry(r, tube, o?.rings ?? 6, o?.seg ?? 16), color, x, y, z, o);
+    return this.add(new THREE.TorusGeometry(r, tube, o?.rings ?? 6, o?.seg ?? 16), color, x, y, z, o, 'ball');
   }
 
   /** Pill centred at (x, y, z), standing upright; `len` is the straight part between the round ends. */
   capsule(r: number, len: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.CapsuleGeometry(r, len, o?.rings ?? 3, o?.seg ?? 8), color, x, y, z, o);
+    return this.add(new THREE.CapsuleGeometry(r, len, o?.rings ?? 3, o?.seg ?? 8), color, x, y, z, o, 'ball');
   }
 
   /** A profile of [radius, height] points, bottom to top, spun around the vertical axis. */
   lathe(profile: [number, number][], color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), o?.seg ?? 14), color, x, y, z, o);
+    return this.add(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), o?.seg ?? 14), color, x, y, z, o, 'ball');
   }
 
   /** A curved panel: part of a cylinder wall facing +z, `arc` radians wide, base at y. */
   panel(r: number, h: number, arc: number, color: number, x: number, y: number, z: number, o?: PartOpts): this {
-    return this.add(new THREE.CylinderGeometry(r, r, h, o?.seg ?? 8, 1, true, -arc / 2, arc), color, x, y + h / 2, z, o);
+    return this.add(new THREE.CylinderGeometry(r, r, h, o?.seg ?? 8, 1, true, -arc / 2, arc), color, x, y + h / 2, z, o, 'ball');
   }
 
   /** Any geometry, centred at (x, y, z) before the frame is applied. The geometry is consumed; pass null to keep its vertex colours. */
@@ -201,7 +229,7 @@ export class Builder {
   }
 
   mesh(material: THREE.Material = MAT.solid, shadows = true): THREE.Mesh {
-    const mesh = new THREE.Mesh(this.geometry(), material);
+    const mesh = new THREE.Mesh(this.geometry(), material === solid && this.care ? MAT.craft : material);
     mesh.castShadow = shadows;
     mesh.receiveShadow = true;
     return mesh;

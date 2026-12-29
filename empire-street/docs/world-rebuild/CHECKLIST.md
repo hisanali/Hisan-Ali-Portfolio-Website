@@ -567,3 +567,25 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: on Maple Street (the older game) a far shop's sign can hide the player at some spots on the far pavement; the same 23 spots as in 0.55
 - [ ] Look and feel on a real iPhone
 
+
+## Version 0.57: real materials, light and water
+
+- [x] `stairstest`, `seattest` (826 seats, 0 wrong), `valleytest` walk, home and town, `lenstest`, `sharptest`, `overheadtest`, `cameraturntest`, `chasewalktest`
+- [x] `drivetest` all parts but `knocks`; `citytest` drive, people and private; `voicetest`; port, picnic, airport, traffic and fleet suites
+- [x] Found by `drivetest sides` and put right: a private saloon could not be made, because its cabin lacked the marks its finished body had
+- [x] Compared with 0.56 in software drawing: a phone frame takes about 8% longer and a desktop frame about 30%; the city opens 1 to 2 s later; memory in use 197 MB instead of 181
+- [ ] The same in 0.56: `drivetest knocks` (1 of 362 held), `valleyroomtest` "food is passed", `railwaytest` second half, `griptest`, `motorstest`, `crossingtest`
+- [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
+- [ ] Not seen on a real iPhone, iPad or graphics card
+
+## Version 0.58: living people
+
+- [x] Every person rebuilt in the same handmade style, the player's own character first and then everybody else
+- [x] Pictures looked at from the front, side and back, close to the face, walking, running, talking, sitting on chairs and rugs, carrying, swimming, driving, startled, and standing on a slope
+- [x] `npm run test:people` measures the running city: blinking out of time with each other, eyes, gradual faces, idle hands, starting at a horn and getting over it, and planted feet
+- [ ] No ragdoll or cloth simulation: hair, scarves, skirts and coats swing by springs and bending, and falling over is a stumble
+- [ ] Lips follow how loud a voice is, not its actual sounds
+- [ ] Not tried on a real phone
+- [x] Speed compared with 0.57 by software drawing: city on a phone screen about 407 ms against 396 ms a frame, on a desktop screen about 595 ms against 579 ms (within the spread between runs); the original beach 133 ms in both, after thinning the townspeople's shapes
+- [x] Saving, voice, riding, driving, picnics, private rooms, seats, stairs and cameras behave as in 0.57
+- [ ] Tests that fail in 0.57 too: one of 362 knocks holds a car, "food is passed" in the friends test, four checks of the old beach test, "a slow account" in the save test, and `griptest`, `crossingtest`, `railwaytest`, `shoplifetest`, `travelspeedtest`
