@@ -12,6 +12,8 @@ import { turning } from '../ui/device';
 import type { WeatherKind } from '../config/types';
 import { beginBicycleLights } from '../gfx/bicycle';
 import { CharacterRenderer, worldTilt } from '../gfx/characters';
+import { alarm, mindOf, move, senses, speaker } from '../gfx/mood';
+import type { Footing } from '../core/audio';
 import { ItemPool } from '../gfx/items';
 import { setNight, spillCeiling } from '../gfx/night';
 import { waterWeather } from '../gfx/open-water';
@@ -22,6 +24,7 @@ import { BOUNDS, DISTRICTS, SPAWN } from './plan';
 import { Network, riverAt } from './network';
 import { ROSES, pondAt } from './parkland';
 import { Terrain, coastZ } from './terrain';
+import { deckAt } from './parkland';
 import { HOME } from '../config/home';
 import { Air, air, thickenAir } from './air';
 import { Adrift } from './adrift';
@@ -163,7 +166,8 @@ export class Valley {
     this.lastGood = { x: p.x, z: p.z };
     this.sea = new SeaSwim(p, this.terrain, this.scenery.solids, t => this.say(t));
     p.constrain = () => this.constrain();
-    p.onStep = () => this.audio.step();
+    p.onStep = () => this.audio.step(this.footing(p.x, p.z, true), 1, p.runBlend);
+    worldTilt.ground = (x, z) => this.terrain.ground(x, z);
     if (this.save.goal) this.guide.to(this.save.goal.x, this.save.goal.z, this.save.goal.name);
 
     stage.land = this.land; stage.landing = this.landing;
@@ -216,6 +220,7 @@ export class Valley {
     this.borrow = new Borrow({ traffic: this.traffic, parks: this.carparks, rescue: this.rescue, transit: this.transit, port: this.port, shops: this.shops, gardens: this.scenery.gardens, flock: this.scenery.flock, solids: this.scenery.solids, net: this.net, items: this.items, ground: (x, z) => this.terrain.ground(x, z) });
     this.life = new Life(this.net, this.terrain, this.scenery.solids, this.scenery.shops, this.scenery.gardens, this.scenery.park.perches, this.traffic, (x, z, r) => [...this.traffic.boxes(x, z, r), ...wheels(x, z, r)], (x, z) => this.folk.at(x, z) || (this.seats.sitting && Math.hypot(p.x - x, p.z - z) < 0.5), Math.min(innerWidth, innerHeight) < 600);
     stage.scene.add(this.life.group);
+    this.life.heel = (x, z, run) => { const d = Math.hypot(x - p.x, z - p.z); if (!this.shops.within) this.audio.step(this.footing(x, z), 0.55 * Math.max(0, 1 - d / 8) ** 1.5, run, false); };
     this.shops.save.clock = this.save.clock; this.shops.save.settings.view = this.save.view; this.shops.save.settings.zoom = this.save.zoom;
     if (this.clockFixed) this.shops.held.clock = this.save.clock;
     if (!params.has('at')) this.safeSpot();
@@ -358,7 +363,7 @@ export class Valley {
     return ok(first) ? first : c.spec.door?.leaves !== 2 && ok(-first as 1 | -1) ? -first as 1 | -1 : undefined;
   }
   private getIn(c: PlayerCar) {
-    const p = this.player, side = this.doorway(c, p); this.car = c; p.bikeSelected = p.cycling = false; p.vx = p.vz = 0; c.hit = hard => this.audio.bump(hard); if (this.lent) this.dropBike();
+    const p = this.player, side = this.doorway(c, p); this.car = c; p.bikeSelected = p.cycling = false; p.vx = p.vz = 0; c.hit = hard => { this.audio.bump(hard); if (hard > 0.15) { alarm(c.x, c.z, 0.6 + 0.6 * hard); move(p.look, hard > 0.5 ? 'fear' : 'surprise', 1, 1.6); } }; if (this.lent) this.dropBike();
     if (Boarding.quick || !side) { c.driving = true; c.seat(p); return; }
     this.boarding = new Boarding(p, c, side, false, (x, z) => this.terrain.ground(x, z), this.sounds);
   }
@@ -555,7 +560,7 @@ export class Valley {
   horn() {
     const p = this.player; if (this.carried || (!p.carSeat && !p.cycling)) return false;
     this.audio.unlock(); if (p.carSeat) this.audio.horn(0.8); else this.audio.bell();
-    this.honked = this.time; return true;
+    this.honked = this.time; alarm(p.x, p.z, p.carSeat ? 1 : 0.45); return true;
   }
   /** Which speed the driver or rider has chosen: `car` or `bike`, on the same three steps as the menu. */
   private get gearKey() { return this.player.carSeat ? 'vehicleSpeed' as const : 'bikeSpeed' as const; }
@@ -753,6 +758,7 @@ export class Valley {
     if (this.fleet.length < 2) this.stock();
     beginBicycleLights();
     shops.drawBefore(dt);
+    this.sense(wet);
     chars.begin(stage.camera);
     p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
@@ -798,6 +804,27 @@ export class Valley {
   private roofed() {
     const { within, home } = this.shops; if (home.inside()) return home.covers;
     return within && ((x: number, z: number) => { const q = within.place!.toLocal({ x, z }); return q.x > within.x0 && q.x < within.x1 && q.z < 0 && q.z > -within.depth; });
+  }
+  /** What the sun, the sky and the night are doing to people, and who the player is, for everybody to notice. */
+  private sense(wet: boolean) {
+    const p = this.player, { stage } = this, sky = stage.look, inside = !!this.shops.within || this.shops.home.inside(), s = sky.sunDir;
+    senses.sun.copy(s); senses.glare = inside ? 0 : THREE.MathUtils.smoothstep(s.y, 0, 0.15) * (1 - sky.cover * 0.9); senses.wind = inside ? 0 : Math.min(1, sky.wind * 0.5 + this.air.here * 0.35);
+    senses.rain = wet && !inside ? 1 : 0; senses.cold = inside ? 0 : this.winter ? 0.8 : Math.max(0, p.y - 45) / 60 + 0.25 * stage.night; senses.dark = inside ? 0 : stage.night;
+    senses.me = p.look; senses.at.set(p.x, p.y + 1.35 * p.look.scale, p.z);
+    // Voices close by, and the player's own breath after a run.
+    const now = this.time; if (now < this.voiceAt) return;
+    this.voiceAt = now + 0.13 + 0.1 * Math.random();
+    const who = speaker(p.x, p.z, look => look === p.look || this.friends.list.some(f => f.actor.look === look)); if (who) this.audio.murmur(who.pitch, (1 - who.d / 6.5) ** 1.5);
+    const tire = mindOf(p.look)?.tire ?? 0; if (tire > 0.55 && now > this.breathAt && !p.carSeat) { this.breathAt = now + 1.15 - 0.3 * tire; this.audio.pant(tire); }
+  }
+  private voiceAt = 0; private breathAt = 0;
+  /** What is underfoot at a spot. */
+  private footing(x: number, z: number, me = false): Footing {
+    if (me && (this.shops.within || this.shops.home.inside())) return 'wood';
+    if (this.terrain.water(x, z) > 0.03 && this.player.y < this.terrain.landHeight(x, z) + 0.6) return 'water';
+    const hit = this.net.query(x, z); if (deckAt(x, z)) return 'wood';
+    if (hit && hit.d <= 0.2 || this.terrain.paving?.covers(x, z, 0)) return 'stone';
+    return this.winter ? 'snow' : z > 120 && z - coastZ(x) > -42 ? 'sand' : this.terrain.lots.distance(x, z) < 0 ? 'stone' : 'grass';
   }
   /** Water, birds and the band, by where the player is standing. */
   private listen(wet: boolean) {

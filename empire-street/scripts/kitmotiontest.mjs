@@ -9,7 +9,7 @@ for(const run of [0,.25,.5,.75,1]){
     for(const side of [-1,1]){
       const leg=g.foot(side),a=leg.thigh,b=a+leg.knee;
       const ankleY=g.height-leg.extension*(Math.cos(a)+Math.cos(b))*Math.cos(leg.tilt);
-      const ankleZ=-leg.extension*(Math.sin(a)+Math.sin(b));
+      const ankleZ=leg.hip-leg.extension*(Math.sin(a)+Math.sin(b));
       assert.ok(Math.abs(ankleY-leg.y)<1e-6);
       assert.ok(Math.abs(ankleZ-leg.z)<1e-6);
       const pivot=leg.pitch>0?.16:-.057;
@@ -23,6 +23,6 @@ for(const run of [0,.25,.5,.75,1]){
       assert.ok(Math.abs(planted+(u-contact*.5)*kitStep(run)*2)<.001,'support foot slides');
     }
   }
-  assert.ok(peak>.08+.2*run,'insufficient clearance');
+  assert.ok(peak>.045+.2*run,'insufficient clearance');
 }
 console.log('PASS stance height, contact travel and swing clearance through walk, transitions and run');

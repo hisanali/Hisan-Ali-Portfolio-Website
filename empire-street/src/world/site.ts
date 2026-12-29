@@ -283,6 +283,14 @@ class Customer extends Actor {
     super(pool, randomLook());
   }
 
+  override draw(chars: CharacterRenderer, dt: number, visible = true) {
+    // Their face says what the wait, the goods and the food are like.
+    const waited = this.state === 'queue' ? 1 - this.patience / ECON.customers.patience : 0;
+    [this.feeling, this.moodK] = this.mood === 'angry' ? ['anger', .8] : this.mood === 'happy' ? ['happiness', 1] : waited > .7 ? ['frustration', waited] : waited > .35 ? ['boredom', .8]
+      : this.state === 'browse' ? ['curiosity', .7] : this.state === 'eat' ? ['relaxation', .8] : [undefined, 1];
+    super.draw(chars, dt, visible);
+  }
+
   get remaining() {
     let n = 0;
     for (const o of this.order) n += o.need - o.got;

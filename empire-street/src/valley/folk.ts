@@ -25,12 +25,13 @@ export interface Place { x: number; y: number; z: number; ry: number; doing: Doi
   reach?: number;
   /** How keen they are to be out: 0 always, 1 only on the busiest evening. Left out, it is dealt round. */
   from?: number }
-interface Person extends Place { look: Look; from: number; beat: number }
+interface Person extends Place { look: Look; from: number; beat: number; mate?: Person }
 const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite', 'sun', 'volley', 'bathe', 'float']);
 const NEAR = 72, rodKey = (p: Place) => `${p.seat ?? 0} ${p.rod!.toFixed(1)}`;
 
 export class Folk {
   readonly people: Person[];
+  private eyes = { x: 0, y: 0, z: 0 };
   private instruments?: THREE.InstancedMesh; private rods = new Map<string, THREE.InstancedMesh>();
   constructor(scene: THREE.Object3D, places: Place[], private most: number) {
     this.people = places.map((p, i) => ({ ...p, look: { ...randomLook(), bag: 0 }, beat: i * 1.7, from: p.from ?? (p.doing === 'play' || p.doing === 'sell' || p.doing === 'sing' ? 0 : ((i * 0.618034) % 1)) }));
@@ -113,7 +114,7 @@ export class Folk {
         continue;
       }
       if (p.doing === 'picnic' || p.doing === 'dig' || p.doing === 'sun') {
-        chars.draw(p.x, p.y - 0.16 * p.look.scale - 0.05, p.z, p.ry, p.look, { ...pose, groundSit: true, picnicSnack: p.doing === 'picnic' || undefined, reach: p.doing === 'dig' ? 0.45 + 0.4 * Math.sin(t * 2.6 + p.beat) : undefined });
+        chars.draw(p.x, p.y + 0.01, p.z, p.ry, p.look, { ...pose, groundSit: true, picnicSnack: p.doing === 'picnic' || undefined, reach: p.doing === 'dig' ? 0.45 + 0.4 * Math.sin(t * 2.6 + p.beat) : undefined });
         continue;
       }
       if (p.doing === 'fish') { pose.sitting = pose.lap = true; pose.lookAround = 0.12 * Math.sin(t * 0.3 + p.beat); }
@@ -132,7 +133,13 @@ export class Folk {
         continue;
       }
       if (p.doing === 'listen' && Math.sin(t * 0.21 + p.beat) > 0.1) pose.gesture = 'clap';
-      if (p.doing === 'talk') { ry += 0.12 * Math.sin(t * 0.5 + p.beat); if (Math.sin(t * 0.33 + p.beat * 3) > 0.72) pose.wave = 1; }
+      if (p.doing === 'talk') { ry += 0.12 * Math.sin(t * 0.5 + p.beat); 
+        // Whoever they are with: they take turns, and look at each other while they do.
+        const o = p.mate ??= this.people.filter(q => q !== p && q.doing === 'talk' && Math.hypot(q.x - p.x, q.z - p.z) < 2.6).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? p;
+        const pair = p.beat + o.beat, turn = Math.sin(t * 0.55 + pair) + 0.4 * Math.sin(t * 1.43 + pair * 2);
+        if (o !== p) { pose.lookAround = 0; this.eyes.x = o.x; this.eyes.y = o.y + 1.35 * o.look.scale; this.eyes.z = o.z; pose.lookAt = this.eyes; if (p.beat < o.beat ? turn > 0.1 : turn < -0.1) pose.talk = 1; else pose.listen = true; if (Math.sin(t * 0.21 + pair) > 0.86) { pose.mood = 'happiness'; pose.moodK = 0.9; } }
+      }
+      if (p.doing === 'listen') pose.mood = 'happiness'; else if (p.doing === 'gaze') pose.mood = 'relaxation'; else if (p.doing === 'paint' || p.doing === 'fish') { pose.mood = 'concentration'; pose.moodK = 0.6; }
       if (p.rod !== undefined) {
         const m = this.rods.get(rodKey(p))!, o = this.pose3; pose.lap = true;
         o.position.set(p.x, p.y, p.z); o.rotation.set(0, ry, 0, 'YXZ'); o.scale.set(1, 1, 1); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix);

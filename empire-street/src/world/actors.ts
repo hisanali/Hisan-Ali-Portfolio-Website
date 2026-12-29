@@ -1,3 +1,4 @@
+import type { Feeling } from '../gfx/mood';
 import {kitStep} from './kit-motion';
 import {inFlat} from '../config/east';
 import { restExit, type RestSpot } from '../config/rest';
@@ -43,6 +44,8 @@ export class Actor {
   bagSwing=0;
   turnLean=0;
   strapGrip=1;
+  /** What they feel about what is happening, whether they are speaking, and to whom. */
+  feeling?: Feeling; moodK = 1; talk = 0; listen = false; lookAt?: { x: number; y: number; z: number };
   hop = 0;
   protected reachTime = 0;
   protected reachAngle = 0;
@@ -243,6 +246,7 @@ export class Actor {
       pose.picnicBag = (this.picnicBag && !this.unavailable && !this.cycling && !this.sitting) || undefined;
       pose.umbrella=!this.carSeat && this.umbrella;
       pose.phase = this.phase;
+      pose.mood = this.feeling; pose.moodK = this.moodK; pose.talk = this.talk || undefined; pose.listen = this.listen || undefined; pose.lookAt = this.lookAt;
       pose.water = this.waterPose;
       pose.carSeat = this.astride ? undefined : this.carSeat;
       pose.riding = this.astride && !!this.carSeat || undefined;
@@ -280,7 +284,8 @@ export class Actor {
       pose.seat = pose.sitting && !atPicnic ? this.seatHigh : undefined;
       pose.recline = pose.seat !== undefined && !!this.restSpot?.recline || undefined;
       pose.lying = this.lying;
-      pose.lap = this.restSpot?.kind === 'fishing' || this.restSpot?.kind === 'lake' || !!this.cabin || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living' || !!this.trainExit || this.restSpot?.kind === 'toilet';
+      pose.lap = this.restSpot?.kind === 'fishing' || this.restSpot?.kind === 'lake' || !!this.cabin || !!this.trainExit || this.restSpot?.kind === 'toilet';
+      pose.settled = pose.sitting && (this.restSpot?.kind === 'beach' || this.restSpot?.kind === 'ridge' || this.restSpot?.kind === 'living') || undefined;
       pose.row = this.boatExit ? this.rowPull : undefined;
       pose.rowSide = this.boatSide;
       pose.hop = this.hop;
@@ -291,7 +296,7 @@ export class Actor {
       const angle = swing === undefined ? 0 : swingAngle(swing);
       chars.draw(
         (this.cabin?.x ?? this.together?.x ?? this.x),
-        (this.cabin?.y ?? this.y) + (atPicnic ? -.16*this.look.scale-.05 : 0) + 2.25*(1-Math.cos(angle)),
+        (this.cabin?.y ?? this.y) + (atPicnic ? .01 : 0) + 2.25*(1-Math.cos(angle)),
         (this.cabin?.z ?? this.together?.z ?? this.z) - 2.25*Math.sin(angle),
         this.together?.rot ?? this.rot, this.look, pose,
         holdingReel ? this.kiteHand : this.boatSide === 1 ? this.boatGrip : undefined,
