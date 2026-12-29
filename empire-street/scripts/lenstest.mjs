@@ -42,8 +42,10 @@ try {
       const walk = (x, z, most = 75, turn = 0) => { for (let i = 0; i < most; i++) { const q = l.place.toLocal(p), dx = x - q.x, dz = z - q.z, n = Math.hypot(dx, dz); if (n < 0.25) break; const a = l.place.toWorld({ x: dx / n, z: dz / n }); go = [a.x - o.x, a.z - o.z]; step(1, turn); } go = null; };
       if (home) {
         name = 'in'; put(-20, 1.5); walk(-20, -6); name = 'round'; step(60, Math.PI / 30);
-        name = 'up'; put(-20.5, -12.15, -Math.PI / 2); walk(-13.6, -12.15); name = 'top'; step(60, Math.PI / 30);
-        name = 'down'; put(-13.7, -12.15, -Math.PI / 2); walk(-21, -12.15); name = 'down, looking back'; put(-13.7, -12.15, Math.PI / 2); walk(-21, -12.15);
+        name = 'great room'; put(-20.6, -13.6, Math.PI); walk(-20.6, -18.2); step(60, Math.PI / 30); name = 'terrace'; walk(-21.75, -18.4); walk(-21.75, -21.4); step(60, Math.PI / 30); name = 'back in'; walk(-21.75, -18.2);
+        name = 'up'; put(-26.1, -5.2, Math.PI); walk(-26.1, -12.1); name = 'top'; step(60, Math.PI / 30); name = 'gallery'; walk(-24.7, -12.1); walk(-20.6, -11.9); walk(-18.7, -11); name = 'bedroom'; walk(-18.7, -13.6); step(60, Math.PI / 30); name = 'out'; walk(-18.7, -10.6);
+        name = 'bathroom'; walk(-18.2, -8.9); walk(-15.4, -8.9); step(60, Math.PI / 30);
+        name = 'down'; put(-26.1, -12.1, 0); walk(-26.1, -5.2); name = 'down, looking back'; put(-26.1, -12.1, Math.PI); walk(-26.1, -5.2);
       } else {
         const X = site.def.lotX, m = X + (site.def.shell.door[0] + site.def.shell.door[1]) / 2, f = v.shops.floors.get(site)?.stairs(2) ?? [];
         name = 'in'; put(m, 3); walk(m, -2.5); name = 'round'; step(60, Math.PI / 30); name = 'out'; walk(m, 2.6);

@@ -38,9 +38,9 @@ export function rug(b: Builder, w: number, d: number, st: RoomStyle) {
 }
 export function sofa(b: Builder, w: number, x: number, z: number, ry: number, st: RoomStyle, cloth: number) {
   b.push(x, 0, z, ry); const n = Math.max(1, Math.round(w / 0.62));
-  b.box(w, 0.2, 0.68, cloth, 0, 0.13, 0, { r: 0.05 }); b.box(w, 0.6, 0.18, cloth, 0, 0.26, -0.27, { r: 0.08, rx: -0.1 });
-  for (const s of [-1, 1]) { b.box(0.17, 0.34, 0.68, shade(cloth, 0.05), s * (w / 2 - 0.02), 0.24, 0.01, { r: 0.07 }); for (const t of [-1, 1]) b.cyl(0.032, 0.022, 0.14, st.beam, s * (w / 2 - 0.1), 0, t * 0.26, { seg: 6 }); }
-  for (let i = 0; i < n; i++) b.box((w - 0.24) / n - 0.02, 0.13, 0.48, shade(cloth, 0.08), (i - (n - 1) / 2) * (w - 0.24) / n, 0.32, 0.08, { r: 0.045 });
+  b.box(w, 0.2, 0.68, cloth, 0, 0.13, 0, { r: 0.05, k: 'cloth' }); b.box(w, 0.6, 0.18, cloth, 0, 0.26, -0.27, { r: 0.08, rx: -0.1, k: 'cloth' });
+  for (const s of [-1, 1]) { b.box(0.17, 0.34, 0.68, shade(cloth, 0.05), s * (w / 2 - 0.02), 0.24, 0.01, { r: 0.07, k: 'cloth' }); for (const t of [-1, 1]) b.cyl(0.032, 0.022, 0.14, st.beam, s * (w / 2 - 0.1), 0, t * 0.26, { seg: 6 }); }
+  for (let i = 0; i < n; i++) b.box((w - 0.24) / n - 0.02, 0.13, 0.48, shade(cloth, 0.08), (i - (n - 1) / 2) * (w - 0.24) / n, 0.32, 0.08, { r: 0.045, k: 'cloth' });
   b.box(0.3, 0.27, 0.11, st.accent, -w / 2 + 0.3, 0.45, -0.1, { rx: -0.3, r: 0.045 }); b.pop();
 }
 /** A panelled chest with a timber top. */

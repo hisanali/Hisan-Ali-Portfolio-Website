@@ -53,9 +53,9 @@ try {
     }, id));
   }
   if (what === 'all' || what === 'home') say(await page.evaluate(async () => {
-    const v = window.__valley, house = v.shops.home, { sofaSeats, dinnerSeats, HOUSE_SEATS } = await import('/src/config/rest.ts'), { place, floor } = house.plot, g = house.gate;
+    const v = window.__valley, house = v.shops.home, { HOUSE_SEATS } = await import('/src/config/rest.ts'), { lodgeSofa, lodgeDinner } = await import('/src/config/home-city.ts'), { place, floor } = house.plot, g = house.gate;
     to(g.x, g.z, 20); const c = place.toWorld({ x: -20, z: -4 }); to(c.x, c.z, 20);
-    return [...sofaSeats, ...dinnerSeats].map(q => { const w = place.toWorld(q); return under(`home ${q.id}`, w.x, floor + 0.05, w.z, q.rot + place.turn, HOUSE_SEATS[q.kind]); });
+    return [...lodgeSofa, ...lodgeDinner].map(q => { const w = place.toWorld(q); return under(`home ${q.id}`, w.x, floor + 0.05, w.z, q.rot + place.turn, HOUSE_SEATS[q.kind]); });
   }));
 } finally { await browser.close(); }
 console.log(`${seen} seats, ${bad} wrong`);
