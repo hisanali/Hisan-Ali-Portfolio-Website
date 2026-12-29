@@ -70,6 +70,8 @@ type Care = '' | 'room' | 'body';
 let care: Care = '';
 /** Everything built inside `make` remembers what it is made of. */
 export function crafted<T>(how: Care, make: () => T): T { const was = care; care = how; try { return make(); } finally { care = was; } }
+/** Whether what is being made now gets a finish. */
+export const crafting = () => !!care;
 /** Give things put together from ready shapes the finish their parts were made for. */
 export function finished<T extends THREE.Object3D>(o: T): T {
   o.traverse(m => { if (m instanceof THREE.Mesh && !(m instanceof THREE.InstancedMesh) && m.material === solid && m.geometry.getAttribute('aPart')) m.material = MAT.craft; }); return o;

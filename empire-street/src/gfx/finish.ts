@@ -88,6 +88,8 @@ export const around = {
 };
 
 /** Light, reflections and lamps, wherever they are wanted. Needs `vWorldAt`. */
+/** Phones keep to the sky and the room in their reflections, so they need not even prepare the search through the last picture. */
+const MIRRORS = typeof matchMedia === 'undefined' || !matchMedia('(pointer: coarse)').matches;
 export const LOOKS = /* glsl */`
 uniform sampler2D uNap, uLookSky, uLast; uniform vec3 uLookZenith, uLookRim, uLookEarth, uLookGlow, uRoomWall, uRoomFloor, uRoomLit, uRoomDay, uLampColor;
 uniform vec4 uLookSun, uLookAir, uRoomAt, uRoomBox, uLastLens, uLamp[${LAMPS}]; uniform mat4 uLastEye;
@@ -120,7 +122,7 @@ vec3 roomLook(vec3 q, vec3 r, float rough) {
   return look;
 }
 /** Whatever was in the last picture along a reflected ray. The alpha says how sure it is. */
-/** How far away the thing at that dot is. Never blended with its neighbour: halfway between a post and the hill behind it there is nothing. */
+${MIRRORS ? `/** How far away the thing at that dot is. Never blended with its neighbour: halfway between a post and the hill behind it there is nothing. */
 float lastFar(vec2 at) { vec2 size = vec2(textureSize(uLast, 0)); return texelFetch(uLast, ivec2(clamp(at * size, vec2(0.), size - 1.)), 0).a; }
 vec4 lastLook(vec3 p, vec3 r, float reach) {
   if (uLastLens.w < .5) return vec4(0.);
@@ -142,7 +144,7 @@ vec4 lastLook(vec3 p, vec3 r, float reach) {
   float most = .15 + width * 2. + .02 * min(seen.a, 200.); past = clamp(past, -99., 99.); vec2 rim = smoothstep(vec2(0.), vec2(.12), at) * (1. - smoothstep(vec2(.88), vec2(1.), at));
   return vec4(max(seen.rgb, 0.), found * rim.x * rim.y * (1. - smoothstep(.6, 1., hi / reach)) * (1. - smoothstep(.45, 1., past / most)));
 }
-float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.14159 * d * d); }
+` : 'vec4 lastLook(vec3 p, vec3 r, float reach) { return vec4(0.); }\n'}float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.14159 * d * d); }
 /** Microfacet highlight, without the light's colour. */
 vec3 shine(vec3 n, vec3 v, vec3 l, vec3 f0, float rough) {
   vec3 h = normalize(l + v); float nl = max(dot(n, l), 0.), nv = max(dot(n, v), .05), nh = max(dot(n, h), 0.), vh = max(dot(v, h), 0.), a = max(rough * rough, .006), k = (rough + 1.) * (rough + 1.) * .125;

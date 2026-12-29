@@ -6,7 +6,8 @@ import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
 import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
-import { Builder, MAT, shade } from './builder';
+import { Builder, MAT, crafting, shade } from './builder';
+import { mark } from './finish';
 export { tree, floweringTree, palm } from './trees';
 
 // Procedural low-poly props. Every function draws into a Builder at the local origin;
@@ -1143,7 +1144,8 @@ function coachwork(b:Builder,paint:number,separateWheels:boolean){
 
 export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
-  const key = separateWheels ? 0x1000000 + color : open ? -color : color;
+  // A car made with a finish and a plain one are two shapes.
+  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0);
   const hit = carCache.get(key);
   if (hit) return hit;
   const b = new Builder();
@@ -1196,9 +1198,10 @@ export function carGeometry(color: number, open = false, separateWheels = false)
   }
   const body = b.geometry();
   const cabin = carCabin(color, rear, roofRear, roofFront, height);
+  if (body.getAttribute('aPart')) mark(cabin, [1, 1, 1], 'box', 'lacquer');
   const geometry = mergeGeometries([body, cabin])!;
   body.dispose(); cabin.dispose();
-  carCache.set(color, geometry);
+  carCache.set(key, geometry);
   return geometry;
 }
 
