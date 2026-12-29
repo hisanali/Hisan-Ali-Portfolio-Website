@@ -3,6 +3,7 @@
 // taxi to anywhere on the map.
 
 import * as THREE from 'three';
+import { crafted, finished } from '../gfx/builder';
 import type { Builder } from '../gfx/builder';
 import { randomLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { COACH_SEATS, type RestSpot } from '../config/rest';
@@ -115,7 +116,7 @@ export class Transit {
       const car = this.put('bus', k, mesh, l.color, 2.75), b: Bus = { car, line, next: i, open: 0, stood: 0, riders: SEATS.map((_, j) => j && (j * 3 + n) % 5 < 2 ? this.someone() : undefined) };
       this.buses.push(b); this.head(b, i);
     } });
-    for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(fleetMesh('taxi', 0), 'car'), 0xf2c230, 1.86), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
+    for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(finished(crafted('body', () => fleetMesh('taxi', 0))), 'car'), 0xf2c230, 1.86), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
   }
   private someone(): Look { return { ...randomLook(), bag: 0 }; }
   private dress(mesh: THREE.Mesh, kind: 'bus' | 'car') { mesh.rotation.order = 'YXZ'; mesh.add(vehicleLamps(kind)); return mesh; }

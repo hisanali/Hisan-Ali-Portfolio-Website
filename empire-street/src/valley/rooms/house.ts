@@ -34,7 +34,9 @@ export class House {
   private fixtures = 0;
   constructor(private readonly has: (id: string) => boolean) {}
 
+  readonly shining: [{ x: number; y: number; z: number; k: number }[], { x: number; y: number; z: number; k: number }[]] = [[], []];
   private lit(up: 0 | 1, lamp: NightBuilder, x: number, y: number, z: number, big = false) {
+    if (big) this.shining[up].push({ x, y: y - (up ? HOME.storey : 0), z, k: 0.85 });
     this.glow[up].sphere(0.055, 0xffe2a8, x, y, z, { seg: 7, rings: 5 });
     if (big && this.fixtures++ < 7) lamp.fixture(x, y, z, 0.5, WARM, 3.8, 0.42); else lamp.halo(x, y, z, 0.36, WARM, 0.65);
   }

@@ -8,7 +8,7 @@ import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
 import { VEHICLES } from './vehicles';
 import type { Look } from '../gfx/characters';
 import type { VehicleKind } from '../online/home-car';
-import { Builder, MAT } from '../gfx/builder';
+import { Builder, MAT, crafted, finished } from '../gfx/builder';
 import { CAR_COLORS } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Arm, Edge, Junction, Network } from './network';
@@ -904,7 +904,7 @@ export class Traffic {
 
   private wear(car: Car) {
     if (car.mesh) return;
-    const mesh = car.mesh = car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
+    const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
     mesh.rotation.order = 'YXZ'; mesh.add(lamps);
   }
 

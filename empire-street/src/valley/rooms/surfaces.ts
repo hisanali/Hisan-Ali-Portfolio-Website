@@ -3,11 +3,14 @@
 
 import * as THREE from 'three';
 import { shade } from '../../gfx/builder';
+import { polish } from '../../gfx/finish';
 import { surfaceMaterial } from '../../gfx/surfaces';
 import { dice, type Rand } from './props';
 import type { RoomStyle } from './style';
 
 export const WALL = 3.56, DADO = 0.9;
+/** How smooth each kind of floor is worn: 0 a mirror, 1 dull. */
+const SHEEN: Record<string, number> = { plank: 0.36, herring: 0.32, parquet: 0.3, checker: 0.16, hex: 0.2, slab: 0.24, flag: 0.5, brick: 0.7, carpet: 0.9 };
 const css = (c: number, a = 1) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`;
 const vary = (c: number, r: Rand, k = 0.07) => css(shade(c, (r() - 0.5) * k * 2));
 function sheet(w: number, h: number, scale: number) {
@@ -41,7 +44,7 @@ function bricks(g: Pen, x0: number, y0: number, w: number, h: number, c: number,
 }
 
 /** `hole` leaves an opening, given as x0, x1 and the depths from the back wall between which it lies. */
-export function floor(w: number, d: number, st: RoomStyle, seed: number, lamps: { x: number; z: number }[], hole?: [number, number, number, number]) {
+export function floor(w: number, d: number, st: RoomStyle, seed: number, lamps: { x: number; z: number }[], hole?: [number, number, number, number], stands: { x0: number; x1: number; z0: number; z1: number }[] = []) {
   const { c, g } = sheet(w, d, 52), r = dice(seed), { kind, a, b } = st.floor;
   g.fillStyle = css(a); g.fillRect(0, 0, w, d);
   const joint = css(shade(b, -0.22), 0.8);
@@ -67,6 +70,8 @@ export function floor(w: number, d: number, st: RoomStyle, seed: number, lamps: 
   // Worn along the middle, darker by the walls, and lit in pools under the lamps.
   for (const [x0, y0, x1, y1] of [[0, 0, 0, 0.9], [0, d, 0, d - 0.6], [0, 0, 0.8, 0], [w, 0, w - 0.8, 0]]) { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, 'rgba(50,28,18,.42)'); l.addColorStop(1, 'rgba(50,28,18,0)'); g.fillStyle = l; g.fillRect(0, 0, w, d); }
   for (const l of lamps) glowAt(g, l.x, l.z, 2.1, 0xffc878, 0.26);
+  // Soft shade under and round whatever stands on it.
+  for (const o of stands) for (let i = 0; i < 6; i++) { const e = 0.34 - i * 0.065, x0 = o.x0 - e, y0 = o.z0 - e, wide = o.x1 - o.x0 + e * 2, long = o.z1 - o.z0 + e * 2, q = Math.min(e + 0.12, wide / 2, long / 2); if (wide <= 0 || long <= 0) continue; g.fillStyle = 'rgba(34,18,12,.085)'; g.beginPath(); g.roundRect(x0, y0, wide, long, Math.max(0, q)); g.fill(); }
   const pos: number[] = [], uv: number[] = [], idx: number[] = [], up: number[] = [];
   const quad = (x0: number, x1: number, z0: number, z1: number) => {
     if (x1 - x0 < 0.005 || z1 - z0 < 0.005) return; const v = pos.length / 3;
@@ -74,7 +79,7 @@ export function floor(w: number, d: number, st: RoomStyle, seed: number, lamps: 
   };
   if (hole) { const [a, e, p, q] = hole; quad(0, w, 0, p); quad(0, w, q, d); quad(0, a, p, q); quad(e, w, p, q); } else quad(0, w, 0, d);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, surfaceMaterial(c));
+  const mesh = new THREE.Mesh(geo, polish(surfaceMaterial(c), SHEEN[kind] ?? 0.5, true));
   mesh.receiveShadow = true; return mesh;
 }
 
@@ -111,5 +116,5 @@ export function walls(sides: Side[], st: RoomStyle, seed: number, high = WALL) {
     let at = 0; for (const o of [...s.holes].sort((p2, q) => p2.a - q.a)) { quad(at, o.a, 0, high); quad(o.a, o.b, 0, o.lo); quad(o.a, o.b, o.hi, high); at = o.b; } quad(at, s.long, 0, high);
   });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, surfaceMaterial(c)); mesh.receiveShadow = true; return mesh;
+  const mesh = new THREE.Mesh(geo, polish(surfaceMaterial(c), st.panel === 'tile' ? 0.5 : 0.78)); mesh.receiveShadow = true; return mesh;
 }

@@ -1,5 +1,6 @@
 import {ridgeHeight,ridgeSlope} from '../config/ridge';
 import * as THREE from 'three';
+import { Film } from './film';
 import { gradeWorld, skyDome } from './color-grade';
 import type { WeatherKind } from '../config/types';
 import { setCarShadowLight } from './car-shadow';
@@ -186,6 +187,7 @@ export class Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     gradeWorld(this.renderer);
+    this.film = new Film(this.renderer, coarse);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
@@ -796,8 +798,8 @@ export class Stage {
     if (this.indoors > 0.002) {
       const k = this.indoors;
       // By lamplight in the evening, not by the blue of the night sky.
-      this.hemi.intensity *= 1 + k * (.42 + .2 * day);
-      this.hemi.color.lerp(cA.set(0xffefd8).lerp(cB.set(0xffd3a0), 1 - day), (.9 - .28 * day) * k); this.hemi.groundColor.lerp(cB.set(0xe6cfb4), (.75 - .15 * day) * k);
+      this.hemi.intensity *= 1 + k * (.42 + .62 * day);
+      this.hemi.color.lerp(cA.set(0xfff6ea).lerp(cB.set(0xffd9ae), 1 - day), .9 * k); this.hemi.groundColor.lerp(cB.set(0xeadcc8), (.75 + .1 * day) * k);
     }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }
@@ -826,6 +828,17 @@ export class Stage {
     this.cutaways.push(mesh);
     mesh.visible=false;
     return true;
+  }
+
+  /** 0..1: how plainly the sun throws shafts just now. */
+  shafts = 0;
+  /** What the picture has given up to keep moving: 0 nothing, 1 shading and reflections, 2 the glow too. */
+  private eased = 0;
+  private film!: Film;
+  /** Draw the scene as the camera sees it, with everything that belongs to the picture. */
+  paint(dt: number) {
+    const u = this.sky.material.uniforms;
+    this.film.render(this.scene, this.camera, dt, { night: this.night * (1 - this.dim), indoors: this.indoors, sun: u.sunDir.value, shafts: this.shafts, glow: this.sun.color, fogFar: (this.scene.fog as THREE.Fog).far });
   }
 
   render(frameMs: number, dt: number) {
@@ -861,7 +874,9 @@ export class Stage {
       this.late = !paced30 && this.frameAvg > 25 ? this.late + 1 : 0;
       // Under twenty frames a second at its softest, movement matters more than sharpness.
       const least = this.sharpEnough * (this.frameAvg > 48 && this.late > 3 ? 0.7 : 1);
-      if (this.late > 1 && this.ratio > least) {
+      // Effects go before sharpness does.
+      if (this.late > 1 && this.quality === 'auto' && this.film.most - this.eased > 0) { this.eased++; this.late = 0; this.raiseHold = 45; }
+      else if (this.late > 1 && this.ratio > least) {
         const target = Math.min(this.ratio - 0.1, this.ratio * Math.max(0.85, Math.sqrt(18 / this.frameAvg)));
         next = Math.max(least, Math.round(target * 10) / 10);
         this.drops++;
@@ -875,12 +890,21 @@ export class Stage {
         this.renderer.setPixelRatio(next);
       }
     }
-    try {if(!this.rehearsing)this.renderer.render(this.scene, this.camera);}
+    this.film.level = this.quality === 'low' ? 0 : Math.max(0, this.film.most - this.eased) as 0 | 1 | 2;
+    try {if(!this.rehearsing)this.paint(dt);}
     finally {
       for(const mesh of this.cutaways)mesh.visible=true;
       this.cutaways.length=0;
     }
   }
+
+  /** The sky as it is now, for whatever reflects it. */
+  get look() { const u = this.sky.material.uniforms; return { zenith: u.zenith.value as THREE.Color, horizon: u.horizon.value as THREE.Color, clouds: u.clouds.value as THREE.Texture, sunDir: u.sunDir.value as THREE.Vector3, cover: u.cover.value as number, wind: u.wind.value as number }; }
+  get sunColor() { return this.sun.color; }
+  get hemiGround() { return this.hemi.groundColor; }
+  get hemiPower() { return this.hemi.intensity; }
+  /** 1 with the lamps on, less in a power cut. */
+  get power() { return 1 - this.dim; }
 
   get pixelRatio() { return this.ratio; }
 
@@ -907,6 +931,7 @@ export class Stage {
       (this.sun.shadow as any).map = null;
     }
     this.drops = 0;
+    this.eased = 0;
     this.raiseHold = 0;
     this.ratio = this.maxRatio;
     this.shadowAge = Infinity;

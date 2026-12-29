@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type { Input } from '../core/input';
 import type { Player } from '../world/actors';
-import { Builder } from '../gfx/builder';
+import { Builder, crafted, finished } from '../gfx/builder';
 import { CAR_COLORS, carMesh } from '../gfx/models';
 import { cabin, steeringWheel as rim } from '../gfx/car-seats';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
@@ -51,12 +51,12 @@ export class PlayerCar {
     if (this.door && (open <= 0 || side !== this.doorSide)) { this.door.shut(); this.door = undefined; }
     this.ajar = Math.max(0, open);
     if (open <= 0 || !this.spec.door) return;
-    this.doorSide = side; this.door ??= openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : this.paint); this.door?.set(open);
+    this.doorSide = side; this.door ??= crafted('body', () => openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : this.paint)); this.door?.set(open);
   }
 
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
-    this.mesh = kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint);
+    this.mesh = finished(crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint)));
     this.mesh.rotation.order = 'YXZ';
     this.mesh.add(vehicleLamps(LAMPS[kind]));
     const b = new Builder();

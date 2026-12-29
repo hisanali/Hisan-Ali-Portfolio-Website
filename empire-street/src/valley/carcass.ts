@@ -172,6 +172,12 @@ export class Carcass {
     // The floor above, seen from under it, and the plinth the walls stand on.
     this.slab(-OUT / 2, W + OUT / 2, -D - 0.35, 0.15, CEILING, 0.16, shade(g.trim, 0.1), this.wells[0]);
     this.slab(0, W, -D, 0, CEILING - 0.02, 0.02, 0xf4ead9, this.wells[0]);
+    // Joists from front to back with a bearer across the middle, trimmed round the stairs.
+    { const well = this.wells[0], n = Math.max(2, Math.round(W / 1.55)), wood = 0x6a4a33, y = CEILING - 0.135, hit = (x: number) => well && x > well.x0 - 0.1 && x < well.x1 + 0.1;
+      const beam = (x: number, a: number, c: number) => { if (c - a > 0.2) this.b.box(0.11, 0.125, c - a, wood, x, y, (a + c) / 2); };
+      for (let i = 1; i < n; i++) { const x = W * i / n; if (hit(x)) { beam(x, -D, well!.z0 - 0.06); beam(x, well!.z1 + 0.06, 0); } else beam(x, -D, 0); }
+      if (well) for (const x of [well.x0 - 0.05, well.x1 + 0.05]) if (x > 0.1 && x < W - 0.1) this.b.box(0.1, 0.13, well.z1 - well.z0 + 0.2, wood, x, y - 0.004, (well.z0 + well.z1) / 2);
+    }
     for (const x of [-OUT, W + OUT]) b.box(0.1, 0.34, this.long - 0.02, shade(sides, -0.28), x, -0.08, (FRONT - D - OUT) / 2);
     b.box(this.wide + 0.06, 0.34, 0.1, shade(back, -0.28), W / 2, -0.08, -D - OUT);
   }

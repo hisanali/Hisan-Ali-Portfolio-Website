@@ -40,6 +40,8 @@ export interface Shell {
   /** Local-space collision boxes. */
   obstacles: AABB[];
   width: number;
+  /** Where its lamps hang, and the colours its walls and floor throw back. */
+  look?: { lamps: { x: number; y: number; z: number; k: number }[]; wall: number; floor: number };
   fashionDisplay?: FashionWindow;
   cinemaProgramme?: CinemaProgramme;
 }

@@ -75,7 +75,9 @@ export class Room {
     this.b.push(x, 0, z, ry); this.glow.push(x, 0, z, ry); f(); this.b.pop(); this.glow.pop();
   }
   /** Light a lamp at a point of the room. Only so many cast light on their surroundings. */
+  readonly shining: { x: number; y: number; z: number; k: number }[] = [];
   protected light(x: number, y: number, z: number, big = false) {
+    this.shining.push({ x: x + this.def.lotX, y: y + this.up, z, k: big ? 1 : 0.7 });
     if (this.fixtures++ < 9) this.bulbs.fixture(x, y + this.up, z, big ? 0.62 : 0.46, WARM, big ? 5.4 : 3.8, big ? 0.62 : 0.42); else this.bulbs.halo(x, y + this.up, z, 0.42, WARM, 0.7);
   }
   protected free(x0: number, x1: number, z0: number, z1: number, clear = 0.62) {
@@ -319,12 +321,15 @@ export class Room {
     b.box(W + 0.6, 0.15, D + 0.6, shade(st.floor.b, -0.25), W / 2, -0.18, -D / 2);
     group.add(b.mesh());
     const wall = walls(sides, st, hash(def.id)); wall.name = 'room-walls';
-    const ground = floor(W, D, st, hash(def.id), [...this.lamps, ...sides[0].lamps.map(x => ({ x, z: 0.9 })), { x: (d0 + d1) / 2, z: D - 1.4 }, ...def.stations.filter(s => s.type === 'service' || s.type === 'table').map(s => ({ x: s.x, z: s.z + D }))]); ground.name = 'room-floor';
+    const ground = floor(W, D, st, hash(def.id), [...this.lamps, ...sides[0].lamps.map(x => ({ x, z: 0.9 })), { x: (d0 + d1) / 2, z: D - 1.4 }, ...def.stations.filter(s => s.type === 'service' || s.type === 'table').map(s => ({ x: s.x, z: s.z + D }))], undefined, [
+      ...obstacles.filter(o => o.x0 >= 0 && o.x1 <= W + 0.01 && o.z0 >= -D && o.z1 <= 0 && o !== bay).map(o => ({ x0: o.x0, x1: o.x1, z0: o.z0 + D, z1: o.z1 + D })),
+      ...(owned ? def.stations.filter(s => s.z < -0.6).map(s => { const p = s.type === 'producer' ? PRODUCER_LAYOUT[s.model] : undefined, w = p ? p.w / 2 : s.type === 'table' ? 0.5 : 0.62, d = p ? p.d / 2 : s.type === 'table' ? 0.45 : 0.34; return { x0: s.x - w, x1: s.x + w, z0: s.z + D - d, z1: s.z + D + d }; }) : []),
+    ]); ground.name = 'room-floor';
     group.add(wall, ground);
     if (!this.glass.empty) { const g = this.glass.mesh(windowGlass, false); g.name = 'shop-window-glass'; group.add(g); }
     if (!this.glow.empty) group.add(this.glow.mesh(MAT.glow, false));
     if (!this.bulbs.empty) { const l = lamp ? this.bulbs.build(...lamp(def.lotX, 0)) : this.bulbs.build(def.lotX); l.name = 'shop-fixtures'; group.add(l); }
-    return { group, obstacles, width: W, fashionDisplay: this.fashion, cinemaProgramme: this.cinema };
+    return { group, obstacles, width: W, look: { lamps: this.shining, wall: st.plaster, floor: st.floor.a }, fashionDisplay: this.fashion, cinemaProgramme: this.cinema };
   }
 }
 export function cityRoom(def: BusinessDef, expanded: boolean, owned: boolean, theme: ThemeDef, lamp?: (x: number, z: number) => [number, number, number]): Shell {
