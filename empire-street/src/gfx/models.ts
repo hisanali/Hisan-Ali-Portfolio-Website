@@ -63,12 +63,48 @@ function hazard(b: Builder, w: number, h: number, x: number, y: number, z: numbe
   for (let i = 0; i < n; i++) b.box(w / n, h, 0.025, i%2 ? HAZARD : 0x26282f, x - w / 2 + (i + 0.5) * (w / n), y, z);
 }
 
+/**
+ * A fitted base cabinet: legs and a set-back kick board, a carcass, doors and drawers with real gaps
+ * and pulls, vented ends and a worktop with a lip. `y` is where the worktop starts.
+ */
+export function cabinet(b: Builder, w: number, y: number, d: number, color: number, lay: string) {
+  const dark = shade(color, -0.3), pull = 0xc3c9cc, z = d / 2;
+  b.box(w - 0.14, 0.11, d - 0.16, 0x33332f, 0, 0, -0.03);
+  b.box(w, y - 0.09, d - 0.045, dark, 0, 0.09, -0.0225, { r: 0.022 });
+  const n = lay.length, cell = (w - 0.06) / n, tall = y - 0.16;
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + 0.03 + cell * (i + 0.5), cw = cell - 0.022;
+    if (lay[i] === 'd') {                              // a frame-and-panel door
+      const hinge = i % 2 ? 1 : -1;
+      b.box(cw, tall, 0.03, color, x, 0.12, z - 0.02, { r: 0.008 });
+      b.box(cw - 0.13, tall - 0.15, 0.012, shade(color, -0.07), x, 0.195, z - 0.001, { r: 0.004 });
+      for (const s of [-1, 1]) b.box(0.012, tall - 0.13, 0.014, shade(color, 0.12), x + s * (cw / 2 - 0.063), 0.185, z);
+      b.box(0.018, 0.17, 0.022, pull, x - hinge * (cw / 2 - 0.035), 0.12 + tall * 0.58, z + 0.022, { r: 0.007, k: 'steel' });
+      for (const dy of [0.012, 0.142]) b.box(0.014, 0.016, 0.024, pull, x - hinge * (cw / 2 - 0.035), 0.12 + tall * 0.58 + dy, z + 0.004, { k: 'steel' });
+    } else if (lay[i] === 'v') {                       // where the motor breathes
+      b.box(cw, tall, 0.03, shade(color, -0.04), x, 0.12, z - 0.02, { r: 0.008 });
+      for (let k = 0; k < 6; k++) b.box(cw - 0.1, 0.018, 0.016, 0x3a3f42, x, 0.2 + k * 0.05, z - 0.002, { rx: 0.35 });
+      b.box(cw - 0.1, 0.07, 0.008, 0xd8d2c0, x, 0.12 + tall - 0.14, z - 0.003, { k: 'steel' });
+    } else for (let k = 0; k < 3; k++) {               // drawers, the lowest the deepest
+      const hs = [0.44, 0.31, 0.25], y0 = 0.12 + tall * (k === 0 ? 0 : k === 1 ? 0.44 : 0.75), dh = tall * hs[k] - 0.014;
+      b.box(cw, dh, 0.03, color, x, y0, z - 0.02, { r: 0.008 });
+      b.box(Math.min(0.26, cw * 0.55), 0.018, 0.02, pull, x, y0 + dh * 0.62, z + 0.02, { r: 0.007, k: 'steel' });
+      for (const s of [-1, 1]) b.box(0.014, 0.014, 0.022, pull, x + s * Math.min(0.11, cw * 0.23), y0 + dh * 0.62 + 0.002, z + 0.003, { k: 'steel' });
+    }
+  }
+  for (const s of [-1, 1]) {
+    b.box(0.014, y - 0.26, d - 0.26, color, s * (w / 2 + 0.003), 0.17, -0.02, { r: 0.004 });
+    for (const dz of [-1, 1]) for (const dy of [0.2, y - 0.14]) b.cyl(0.011, 0.011, 0.008, pull, s * (w / 2 + 0.01), dy, dz * (d / 2 - 0.17), { rz: Math.PI / 2, seg: 6, k: 'steel' });
+  }
+}
+
 /** A workbench base the industrial machines share: steel table with a dark plinth. */
 function machineBase(b: Builder, w: number, d: number, trim: number) {
-  b.box(w, 0.82, d * 0.9, 0x5a6472, 0, 0, 0, { r: 0.04 });
-  b.box(w + 0.08, 0.1, d, STEEL_D, 0, 0.82, 0, { r: 0.03 });
-  hazard(b, w - 0.1, 0.1, 0, 0.12, d * 0.45 + 0.005);
-  b.box(w, 0.06, 0.03, trim, 0, 0.6, d * 0.45 + 0.01);
+  cabinet(b, w, 0.82, d * 0.9, 0x5a6472, 'dkdv');
+  for (const x of [-1, 1]) for (const z of [-1, 1]) b.cyl(0.024, 0.028, 0.014, 0xb9c1c6, x * (w / 2 - 0.05), 0.92, z * (d / 2 - 0.07), { seg: 6, k: 'steel' });
+  b.box(w + 0.08, 0.1, d, STEEL_D, 0, 0.82, 0, { r: 0.03, k: 'steel' });
+  hazard(b, w - 0.1, 0.055, 0, 0.845, d * 0.5 - 0.002);
+  b.box(w + 0.1, 0.02, 0.02, trim, 0, 0.8, d * 0.5 - 0.01);
 }
 
 // ---- industrial zone ------------------------------------------------------------------------
@@ -82,7 +118,16 @@ export function steelPress(b: Builder, tier: number) {
   b.box(1.1, 0.42, 0.62, trim, 0, 2.42, -0.15, { r: 0.05 });
   b.box(0.9, 0.08, 0.5, HAZARD, 0, 2.84, -0.15);
   b.cyl(0.113, 0.113, 0.33, STEEL_D, 0, 2.12, -0.12, { seg: 12 });
-  b.box(0.66, 0.1, 0.46, STEEL, 0, 0.92, -0.12);
+  b.box(0.66, 0.1, 0.46, STEEL, 0, 0.92, -0.12, { r: 0.012, k: 'steel' });
+  for (const x of [-0.27, 0.27]) for (const z of [-0.29, 0.05]) b.cyl(0.026, 0.026, 1.1, 0xd4dade, x, 1.02, z, { seg: 10, k: 'steel' });
+  for (const x of [-1, 1]) {
+    for (const y of [1.06, 1.42, 1.78, 2.14]) b.cyl(0.02, 0.02, 0.016, 0xc3c9cc, x * 0.42, y, 0.078, { rx: Math.PI / 2, seg: 6, k: 'steel' });
+    b.box(0.1, 1.2, 0.012, shade(trim, -0.12), x * 0.42, 1.02, 0.074);
+  }
+  b.cyl(0.024, 0.024, 1.35, 0x26282f, 0.56, 1.08, -0.3, { seg: 8, k: 'rubber' });
+  b.cyl(0.1, 0.1, 0.42, 0xc3c9cc, 0.78, 0.94, -0.36, { seg: 16, k: 'steel' });
+  b.cyl(0.055, 0.055, 0.02, WHITE, 0.3, 2.62, 0.17, { rx: Math.PI / 2, seg: 14 });
+  b.box(0.008, 0.04, 0.008, 0xe8503a, 0.3, 2.62, 0.185, { rz: 0.6 });
   // a light curtain and the two-hand buttons
   for (const x of [-0.36, 0.36]) b.box(0.04, 0.55, 0.04, 0xe8503a, x, 1.02, 0.2);
   b.box(0.5, 0.1, 0.16, DARK, 0, 0.92, 0.36);
@@ -94,13 +139,19 @@ export function steelPress(b: Builder, tier: number) {
 export function assemblyLine(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0x3c5a78;
   machineBase(b, 2.6, 1.0, trim);
-  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.7, STEEL, -1.1 + i * 0.275, 0.94, 0, { rx: Math.PI / 2, seg: 6 });
+  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.7, STEEL, -1.1 + i * 0.275, 0.94, 0, { rx: Math.PI / 2, seg: 12, k: 'steel' });
+  for (const z of [-0.38, 0.38]) b.box(2.4, 0.09, 0.04, 0x8d979c, 0, 0.92, z, { r: 0.01, k: 'steel' });
   // gantry with a hanging tool head
   for (const x of [-0.5, 0.5]) b.box(0.1, 1.55, 0.1, trim, x, 0.92, -0.38);
   b.box(1.16, 0.14, 0.14, trim, 0, 2.47, -0.38);
   // an appliance half way through, its drum showing
   b.box(0.42, 0.44, 0.4, WHITE, 0, 0.94, 0.02, { r: 0.02 });
-  b.cyl(0.13, 0.13, 0.02, 0x2a3a4c, 0, 1.15, 0.225, { rx: Math.PI / 2, seg: 12 });
+  b.cyl(0.13, 0.13, 0.02, 0x2a3a4c, 0, 1.15, 0.225, { rx: Math.PI / 2, seg: 22, k: 'glass' });
+  b.torus(0.135, 0.018, 0xc3c9cc, 0, 1.15, 0.238, { seg: 22, rings: 6, k: 'steel' });
+  b.box(0.36, 0.055, 0.012, 0xd9dee0, 0, 1.31, 0.222, { k: 'steel' });
+  b.cyl(0.02, 0.02, 0.02, DARK, 0.13, 1.337, 0.235, { rx: Math.PI / 2, seg: 10 });
+  for (const x of [-0.5, 0.5]) for (const y of [1.2, 1.7, 2.2]) b.box(0.112, 0.03, 0.112, shade(trim, 0.14), x, y, -0.38);
+  b.cyl(0.018, 0.018, 0.6, 0x26282f, 0.12, 1.88, -0.32, { seg: 8, k: 'rubber' });
   // control panel at the end of the line
   b.box(0.3, 0.42, 0.12, DARK, 1.1, 1.3, -0.42, { r: 0.02 });
   b.box(0.22, 0.14, 0.02, 0x7cc7ea, 1.1, 1.52, -0.355);
@@ -115,7 +166,11 @@ export function cncMill(b: Builder, tier: number) {
   for(const x of [-.475,.475]) b.box(.108,1.24,.82,body,x,.93,-.04,{r:.022});
   b.box(1.08,.15,.87,body,0,2.02,-.04,{r:.025});
   b.box(.84,.11,.52,STEEL_D,-.016,1.20,.044);
-  b.box(.33,.075,.22,STEEL,0,1.31,.06);
+  b.box(.33,.075,.22,STEEL,0,1.31,.06,{r:.01,k:'steel'});
+  for(const z of [-.12,.2]) b.box(.8,.024,.03,0xd4dade,-.016,1.31,z,{k:'steel'});
+  b.cyl(.075,.075,.34,0xc3c9cc,0,1.7,-.02,{seg:16,k:'steel'}); b.cyl(.03,.045,.1,STEEL_D,0,1.6,-.02,{seg:12,k:'steel'}); b.cyl(.013,.013,.1,0xe8e8e2,0,1.5,-.02,{seg:8,k:'steel'});
+  for(const x of [-.475,.475]) for(let i=0;i<5;i++) b.box(.114,.014,.4,0x26282f,x,1.72+i*.045,-.1);
+  b.cyl(.016,.016,.34,0x2b7fb0,.17,1.62,.02,{rz:.35,seg:8,k:'rubber'});
   // screen and buttons
   b.box(0.2, 0.42, 0.06, DARK, 0.44, 1.32, 0.42, { r: 0.02 });
   b.box(0.15, 0.13, 0.015, 0x57c785, 0.44, 1.56, 0.455);
@@ -368,7 +423,7 @@ export function grill(b: Builder, tier: number) {
 
 export function espresso(b: Builder, tier: number) {
   const body = tier >= 2 ? 0x1f2430 : 0xc9463a;
-  b.box(2.4, 0.86, 1.0, 0x6b4a36, 0, 0, 0, { r: 0.06 });
+  cabinet(b, 2.4, 0.86, 1.0, 0x6b4a36, 'dkkd');
   b.box(2.46, 0.08, 1.06, 0xf4ead9, 0, 0.86, 0, { r: 0.03 });
   b.box(2.42, 0.08, 0.04, 0x2f7d67, 0, 0.66, 0.5);
   // Boiler and brew head bridge the open drip tray; the cups sit underneath the groups.
@@ -449,18 +504,27 @@ export function crates(b: Builder) {
 /** Dough bench with a stand mixer. */
 export function mixer(b: Builder, tier: number) {
   const body = tier >= 2 ? GOLD : 0xe4572e;
-  b.box(2.0, 0.86, 1.0, 0xe9e2d4, 0, 0, 0, { r: 0.06 });
+  cabinet(b, 2.0, 0.86, 1.0, 0xe9e2d4, 'dkd');
   b.box(2.06, 0.08, 1.06, WOOD, 0, 0.86, 0, { r: 0.03 });
   b.box(0.5, 0.1, 0.62, body, -0.58, 0.94, 0, { r: 0.04 });
   b.box(0.22, 0.56, 0.26, body, -0.58, 1.02, -0.22, { r: 0.05 });
   b.box(0.3, 0.2, 0.62, body, -0.58, 1.5, -0.02, { r: 0.08 });
-  b.cyl(0.25, 0.17, 0.26, STEEL, -0.58, 1.04, 0.1, { seg: 12 });
-  b.cyl(0.04, 0.04, 0.26, STEEL_D, -0.58, 1.26, 0.1, { seg: 6 });
+  b.lathe([[0.1, 0], [0.13, 0.012], [0.2, 0.07], [0.243, 0.17], [0.25, 0.262], [0.262, 0.27], [0.25, 0.276], [0.236, 0.262], [0.22, 0.16], [0.12, 0.05], [0, 0.04]], STEEL, -0.58, 1.04, 0.1, { seg: 22, k: 'steel' });
+  b.sphere(0.2, 0xf3e6c8, -0.58, 1.17, 0.1, { sy: 0.4, seg: 14, rings: 6, k: 'cloth' });
+  b.torus(0.075, 0.013, STEEL, -0.808, 1.2, 0.2, { seg: 12, rings: 5, sy: 1.2, ry: 0.5, k: 'steel' });
+  b.cyl(0.05, 0.06, 0.05, STEEL, -0.58, 1.46, 0.1, { seg: 14, k: 'steel' });
+  b.cyl(0.016, 0.016, 0.2, STEEL_D, -0.58, 1.27, 0.1, { seg: 8, k: 'steel' });
+  b.torus(0.07, 0.012, STEEL, -0.58, 1.27, 0.1, { seg: 12, rings: 5, sy: 1.25, k: 'steel' });
+  b.box(0.306, 0.022, 0.6, STEEL, -0.58, 1.585, -0.02, { r: 0.008, k: 'steel' });
+  b.cyl(0.034, 0.034, 0.03, STEEL, -0.42, 1.6, -0.18, { rz: Math.PI / 2, seg: 12, k: 'steel' });
+  b.box(0.05, 0.012, 0.012, 0x33332f, -0.397, 1.6, -0.18, { rz: Math.PI / 2 });
   // flour sack and floured board
   b.box(0.34, 0.44, 0.3, 0xf3ead8, -0.05, 0.94, -0.28, { r: 0.09 });
   b.box(0.2, 0.1, 0.02, 0xc8402f, -0.05, 1.1, -0.125);
-  b.box(0.86, 0.03, 0.82, 0xf6efe0, 0.52, 0.94, 0.05, { r: 0.01 });
-  if (tier >= 1) b.box(1.9, 0.05, 0.9, WOOD_D, 0, 0.36, 0);
+  b.box(0.86, 0.03, 0.82, 0xe2c08d, 0.52, 0.94, 0.05, { r: 0.01, k: 'wood' });
+  b.cyl(0.032, 0.032, 0.34, 0xc9955a, 0.5, 0.996, -0.27, { rz: Math.PI / 2, seg: 12, k: 'wood' });
+  for (const x of [0.235, 0.765]) b.cyl(0.013, 0.018, 0.08, 0x7b5230, x + (x < 0.5 ? -0.02 : 0.02), 1.0, -0.27, { rz: Math.PI / 2, seg: 8, k: 'wood' });
+  if (tier >= 1) b.box(0.24, 0.18, 0.16, STEEL, 0.13, 0.94, 0.36, { r: 0.02, k: 'steel' });
 }
 
 /** Brick dome oven with a dough shelf on the left and a serving board on the right. */
@@ -573,12 +637,16 @@ export function pallet(b: Builder, tint: number) {
 /** Milkshake bench: a row of blenders, with a bay on the left for milk. */
 export function blender(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0x4c8df6;
-  b.box(2.3, 0.86, 1.0, 0xfdf6ee, 0, 0, 0, { r: 0.06 });
+  cabinet(b, 2.3, 0.86, 1.0, 0xfdf6ee, 'dvkd');
   b.box(2.36, 0.08, 1.06, 0xdfe6ee, 0, 0.86, 0, { r: 0.03 });
   for (const x of [-0.18, 0.2]) {
     b.box(0.3, 0.16, 0.3, trim, x, 0.94, -0.1, { r: 0.04 });
-    b.cyl(0.12, 0.09, 0.34, 0xe9f4fb, x, 1.1, -0.1, { seg: 8 });
-    b.cyl(0.125, 0.125, 0.04, DARK, x, 1.44, -0.1, { seg: 8 });
+    b.cyl(0.075, 0.085, 0.03, STEEL, x, 1.1, -0.1, { seg: 16, k: 'steel' });
+    b.cyl(0.12, 0.08, 0.31, 0xe9f4fb, x, 1.13, -0.1, { seg: 16, k: 'glass' });
+    b.torus(0.08, 0.015, 0xdbe9f2, x + 0.115, 1.3, -0.1, { seg: 12, rings: 5, sy: 1.2, sx: 0.7, k: 'glass' });
+    b.cyl(0.125, 0.125, 0.035, DARK, x, 1.44, -0.1, { seg: 16, k: 'rubber' });
+    b.cyl(0.04, 0.045, 0.035, DARK, x, 1.475, -0.1, { seg: 12, k: 'rubber' });
+    b.cyl(0.03, 0.03, 0.025, STEEL, x, 1.02, 0.062, { rx: Math.PI / 2, seg: 12, k: 'steel' });
   }
   b.box(0.62, 0.03, 0.5, 0xcfd6dd, -0.78, 0.945, 0.05);
   b.box(2.3, 0.5, 0.06, trim, 0, 0.94, -0.47, { r: 0.03 });
@@ -1186,7 +1254,7 @@ export function carMesh(color: number, open = false): THREE.Mesh {
 /** Ticket printer: a roll of tickets feeding out of a machine on a short cabinet. */
 export function ticketPrinter(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0xb3263a;
-  b.box(1.7, 0.86, 1.0, 0x3a2f4a, 0, 0, 0, { r: 0.06 });
+  cabinet(b, 1.7, 0.86, 1.0, 0x3a2f4a, 'dkd');
   b.box(1.76, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
   b.box(1.72, 0.1, 0.04, trim, 0, 0.62, 0.5);
   b.box(0.62, 0.42, 0.56, 0x22262e, -0.42, 0.94, -0.12, { r: 0.05 });
@@ -1233,9 +1301,8 @@ export function parasol(b: Builder, color: number) {
 /** Table saw: timber goes in on the left, planks come off on the right. */
 export function sawmill(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0xe8503a;
-  b.box(2.3, 0.82, 0.9, 0x5a6472, 0, 0, 0, { r: 0.04 });
+  cabinet(b, 2.3, 0.82, 0.9, 0x5a6472, 'dkdv');
   b.box(2.4, 0.08, 1.0, STEEL, 0, 0.82, 0, { r: 0.03 });
-  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x3a4250, x, 0.36, 0.455);
   // fence along the back, the blade and its guard
   b.box(2.4, 0.42, 0.06, 0x3a4250, 0, 0.9, -0.47);
   b.box(2.44, 0.08, 0.1, trim, 0, 1.32, -0.47, { r: 0.03 });
@@ -1251,9 +1318,8 @@ export function sawmill(b: Builder, tier: number) {
 
 /** Joiner's bench: planks on the left, finished pieces on the right, a frame in the vice. */
 export function joineryBench(b: Builder, tier: number) {
-  b.box(2.2, 0.82, 0.9, WOOD_D, 0, 0, 0, { r: 0.04 });
+  cabinet(b, 2.2, 0.82, 0.9, WOOD_D, 'kddk');
   b.box(2.3, 0.08, 1.0, 0xe2c08d, 0, 0.82, 0, { r: 0.03 });
-  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x6b4a2e, x, 0.36, 0.455);
   b.box(2.3, 0.95, 0.06, 0x6b4a2e, 0, 0.9, -0.47);
   // saws, a square and chisels on the board
   b.box(0.5, 0.16, 0.03, STEEL, -0.72, 1.44, -0.43, { rz: 0.12 });
@@ -1270,9 +1336,8 @@ export function joineryBench(b: Builder, tier: number) {
 
 /** Upholstery bench: rolls of fabric on the wall and a sewing machine. */
 export function upholsteryBench(b: Builder, tier: number) {
-  b.box(2.2, 0.82, 0.9, 0x5b4636, 0, 0, 0, { r: 0.04 });
+  cabinet(b, 2.2, 0.82, 0.9, 0x5b4636, 'kddk');
   b.box(2.3, 0.08, 1.0, 0xf1e6d2, 0, 0.82, 0, { r: 0.03 });
-  for (const x of [-0.55, 0.55]) b.box(0.9, 0.3, 0.02, 0x46362a, x, 0.36, 0.455);
   b.box(2.3, 0.95, 0.06, 0x6b4a2e, 0, 0.9, -0.47);
   [0x4f7396, 0xb3563a, 0xd9a441].forEach((c, i) => {
     b.cyl(0.11, 0.11, 0.62, c, -0.72 + i * 0.72, 1.14, -0.36, { rz: Math.PI / 2, seg: 10 });
@@ -1307,7 +1372,7 @@ export function showroomStage(b: Builder, theme: ThemeDef) {
 /** Noodle station: two flaming woks on a steel range, takeaway boxes stack up on the right. */
 export function wokStation(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0xbb7754;
-  b.box(2.1, 0.86, 1.0, DARK, 0, 0, 0, { r: 0.06 });
+  cabinet(b, 2.1, 0.86, 1.0, DARK, 'dvd');
   b.box(2.16, 0.08, 1.06, STEEL, 0, 0.86, 0, { r: 0.03 });
   b.box(2.12, 0.1, 0.04, trim, 0, 0.66, 0.5);
   for (const [index, x] of [-0.72, -0.18].entries()) {
