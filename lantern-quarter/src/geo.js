@@ -59,10 +59,10 @@ export class Kit {
     this.quad(mat, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [(x0 + o) * k, y0 * k, (x1 + o) * k, y1 * k], color, ao);
   }
   /** Box by min corner + size. skip: letters among l r b t d f (left right bottom top back front). swap: grain along x. */
-  box(mat, x, y, z, w, h, d, color = 0xffffff, { skip = '', ao = 1, swap = false, o = 0 } = {}) {
-    const k = 1 / METRES[mat], X = x + w, Y = y + h, Z = z + d;
-    const q = (a, b, c, e, W, H, a0) => this.quad(mat, a, b, c, e, swap ? [o + H * k, 0, o, W * k] : [o, 0, o + W * k, H * k], color, a0);
-    const Q = swap ? (a, b, c, e, W, H, a0) => this.quad(mat, b, c, e, a, [o, 0, o + H * k, W * k], color, 1) : q;
+  box(mat, x, y, z, w, h, d, color = 0xffffff, { skip = '', ao = 1, swap = false, o = 0, e: v = 0, clean = false, fine = 1 } = {}) { // o: which board of the texture, e: how far along it a swapped one begins, clean: one piece of wood with no joint in it, fine: less than 1 for a surface worked smooth
+    const k = fine / METRES[mat], one = v => clean ? Math.min(v * k, 0.08) : v * k, X = x + w, Y = y + h, Z = z + d;
+    const q = (a, b, c, e, W, H, a0) => this.quad(mat, a, b, c, e, swap ? [o + H * k, 0, o, W * k] : [o, 0, o + one(W), H * k], color, a0);
+    const Q = swap ? (a, b, c, e, W, H, a0) => this.quad(mat, b, c, e, a, [o, v, o + one(H), v + W * k], color, 1) : q;
     if (!skip.includes('f')) Q([x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z], w, h, ao);
     if (!skip.includes('d')) Q([X, y, z], [x, y, z], [x, Y, z], [X, Y, z], w, h, ao);
     if (!skip.includes('l')) Q([x, y, z], [x, y, Z], [x, Y, Z], [x, Y, z], d, h, ao);

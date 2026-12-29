@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { Kit } from './geo.js';
+import { Kit, CLEAN } from './geo.js';
 import { FRONT, fromShop, indoors, SILL, toShop } from './layout.js';
 // The working doors of the shops one can walk into. Each is a leaf on a real hinge with a sprung lever, moved by the hand that
 // holds it; it slows for its own weight, never moves into anybody, and lets itself shut once everyone is clear.
@@ -15,8 +15,9 @@ const stance = s => ({ hinge: -1, out: [s.door + 0.56, 0.30, 0.0], in: [s.door +
 /** A door meant to keep people out: planks, straps and studs, and a hatch to be looked at through. */
 function planked(box, w, h, t, P) {
   const I = 0x2c2c2d, n = 6, b = w / n, y0 = 1.44, y1 = 1.60, xa = b * 2, xb = b * 4, tone = [0, 0x050302, -0x030201, 0x030201, -0x050302, 0x020100];
-  for (let i = 0; i < n; i++) { const x = i * b + (i ? 0.0015 : 0), e = b - (i && i < n - 1 ? 0.003 : 0.0015), cut = i === 2 || i === 3, c = P + tone[i]; if (cut) { box('wood', x, 0, -t / 2, e, y0, t * 0.62, c); box('wood', x, y1, -t / 2, e, h - y1, t * 0.62, c); } else box('wood', x, 0, -t / 2, e, h, t * 0.62, c); }
-  for (const [y, d] of [[0.16, 0.17], [0.98, 0.17], [1.86, 0.17]]) box('wood', 0.03, y, t * 0.12, w - 0.06, d, t * 0.38, P - 0x030201, { swap: true }); // the ledges, on the street side, under the straps
+  for (let i = 0; i < n; i++) { const x = i * b + (i ? 0.0015 : 0), e = b - (i && i < n - 1 ? 0.003 : 0.0015), cut = i === 2 || i === 3, c = P + tone[i], g = { o: 3 + CLEAN[(i * 4 + 1) % 9] }; if (cut) { box('wood', x, 0, -t / 2, e, y0, t * 0.62, c, g); box('wood', x, y1, -t / 2, e, h - y1, t * 0.62, c, g); } else box('wood', x, 0, -t / 2, e, h, t * 0.62, c, g);
+    if (i) for (const [a, d] of i === 3 ? [[0, y0], [y1, h - y1]] : [[0, h]]) box('plain', x - 0.006, a, -t * 0.2, 0.012, d, t * 0.1, 0x0b0908); } // the tongue in each joint: no light through it
+  for (const [y, d] of [[0.16, 0.17], [0.98, 0.17], [1.86, 0.17]]) box('wood', 0.03, y, t * 0.12, w - 0.06, d, t * 0.38, P - 0x030201, { swap: true, o: 3 + CLEAN[Math.round(y * 5) % 9] }); // the ledges, on the street side, under the straps
   for (const y of [0.245, 1.945]) { box('metal', 0, y - 0.03, t / 2, w * 0.86, 0.06, 0.006, I); box('metal', 0, y - 0.03, -t / 2 - 0.006, w * 0.6, 0.06, 0.006, I); for (let i = 0; i < 6; i++) box('metal', b * (i + 0.5) * 0.86 - 0.009, y - 0.009, t / 2 + 0.006, 0.018, 0.018, 0.006, 0x3a3937); }
   for (let i = 0; i < n; i++) for (const y of [1.02, 1.11]) box('metal', b * (i + 0.5) - 0.007, y - 0.007, t / 2, 0.014, 0.014, 0.004, 0x3a3937);
   // the hatch: an iron slide in two runners behind a hole cut through the middle planks
@@ -30,7 +31,7 @@ function hang(scene, room, city) {
   g.applyMatrix4(room.frame); leaf.position.set(how.hinge < 0 ? s.door + 0.006 : s.door + s.dw - 0.006, SILL + 0.006, PIVOT); g.add(leaf); scene.add(g);
   { const k = new Kit(), z = PIVOT + t / 2 + 0.004; k.tag = 0; for (const x of [s.door, s.door + s.dw - 0.028]) k.box('wood', x, SILL, z, 0.028, 2.2 - SILL, 0.022, W); k.box('wood', s.door, 2.2 - 0.034, z, s.dw, 0.034, 0.022, W, { swap: true }); k.build(g, city.mats); } // the bead the leaf shuts against
   // the leaf, laid out from the hinge edge; z 0 is the pin, the street side is +z
-  const box = (m, x, y, z, a, b, d, c, o) => K.box(m, n > 0 ? x : -x - a, y, z, a, b, d, c, { o: 3, ...o }), st = 0.115, z0 = -t / 2;
+  const box = (m, x, y, z, a, b, d, c, o) => K.box(m, n > 0 ? x : -x - a, y, z, a, b, d, c, m === 'metal' ? { fine: 0.1, o: 0.3, ...o } : { clean: true, o: 3.105, ...o }), st = 0.115, z0 = -t / 2;
   if (room.solid) planked(box, w, h, t, P); else {
   box('wood', 0, 0, z0, st, h, t, P); box('wood', w - st, 0, z0, st, h, t, P); for (const [y, b] of [[0, 0.2], [0.83, 0.12], [1.62, 0.045], [h - 0.12, 0.12]]) box('wood', st, y, z0, w - st * 2, b, t, P, { swap: true });
   box('wood', st, 0.2, -0.012, w - st * 2, 0.63, 0.024, P); for (const z of [0.012, -0.022]) box('wood', st + 0.06, 0.27, z, w - st * 2 - 0.12, 0.49, 0.01, P); // raised panel
