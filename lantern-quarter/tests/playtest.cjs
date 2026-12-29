@@ -1,5 +1,5 @@
 // Headless playtest. From the repo root: `python3 -m http.server 8917`, then
-//   node lantern-quarter/tests/playtest.cjs [errand|fuzz|fuzz2|west|east|pastimes|crowd|touch|doors|blocked|boats|ferry|drown|letter|under|down|road|stable|bank]
+//   node lantern-quarter/tests/playtest.cjs [errand|fuzz|fuzz2|west|east|pastimes|crowd|touch|doors|blocked|boats|ferry|drown|letter|under|down|road|stable|horse|bank]
 // Time is stepped by hand and most draws are skipped, so it runs on a software renderer.
 const { chromium } = require('playwright');
 const URL = process.env.LQ_URL || 'http://127.0.0.1:8917/lantern-quarter/', which = process.argv.slice(2), want = n => !which.length || which.includes(n);
@@ -174,6 +174,15 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     await p.evaluate(() => { const L = LQ; L.pl.pos.set(-96.5, 2.9, 4); L.pl.vel.set(0, 0, 0); L.pl.y = 2.9; L.cam.pivot.set(-96.5, 4.4, 4); step(60); jump = 0; }); await go([[-96.4, 1.98, 'back to the stairhead', 2.9, 1], [-89.2, 1.98, 'down', 0], [-85.5, 0.3, 'out on the wharf', 0, 0]]);
     const j = await p.evaluate(() => jump); ok(j < 0.10, 'no leap in height on the stair ' + j.toFixed(3)); const s = await p.evaluate(() => stats); ok(!s.inWall && !s.camIn && !s.camLow, 'loft clearance ' + JSON.stringify(s)); ok(!errs.length, 'loft: no errors ' + errs.slice(0, 2).join(' | '));
   };
+  /** The horse on the road: it comes, one cannot walk through it from any side, its hooves stay on the ground at every pace, and the eye never ends up inside it. */
+  const horse = async () => {
+    const { p, errs } = await open(); await p.click('#start'); await p.waitForFunction(() => LQ.bay?.h, null, { timeout: 90000, polling: 300 });
+    const r = await p.evaluate(() => { const L = LQ, b = L.bay, h = b.h, pl = L.pl, o = { near: 9, cam: 9, foot: 0, x: [1e9, -1e9], z: [1e9, -1e9], v: 0, wild: 0 }; pl.pos.set(-116, 0, -7.4); L.cam.shot = null; const P = pl.pos.clone(), run = (n, each) => { for (let i = 0; i < n; i++) { each?.(i); step(1); } };
+      const flank = q => { const s = Math.sin(h.yaw), c = Math.cos(h.yaw), dx = q.x - h.pos.x, dz = q.z - h.pos.z, f = dx * s + dz * c, k = Math.max(-0.92, Math.min(0.72, f)); return Math.hypot(dx - s * k, dz - c * k); };
+      step(30); for (const a of [0, 1.2, 2.4, 3.6, 4.8]) { b.what = 'stand'; b.t = 1e9; pl.pos.set(h.pos.x + 2.2 * Math.cos(a), 0, h.pos.z + 1.6 * Math.sin(a)); run(40, () => { const dx = h.pos.x - pl.pos.x, dz = h.pos.z - pl.pos.z, l = Math.hypot(dx, dz) || 1; pl.vel.set(dx / l * 2.3, 0, dz / l * 2.3); o.near = Math.min(o.near, flank(pl.pos)); if (L.camera.position.y < h.pos.y + 1.75) o.cam = Math.min(o.cam, flank(L.camera.position)); }); }
+      pl.pos.set(-108, 0, -7.4); for (const [w, d, n] of [['gallop', -1, 420], ['stand', -1, 90], ['trot', 1, 420], ['walk', -1, 300]]) { b.what = w; b.dir = d; b.to = d < 0 ? -172 : -118; b.t = 90; run(n, () => { o.v = Math.max(o.v, h.v); o.x = [Math.min(o.x[0], h.pos.x), Math.max(o.x[1], h.pos.x)]; o.z = [Math.min(o.z[0], h.pos.z), Math.max(o.z[1], h.pos.z)]; for (const l of h.legs) if (l.down && Math.abs(l.pitch) < 0.02) { P.setFromMatrixPosition(h.b[(l.hind ? 'HHoof' : 'Hoof') + l.q].matrixWorld); o.foot = Math.max(o.foot, Math.abs(P.y - l.at.y - 0.098)); } }); } return o; });
+    ok(r.near > 0.54, 'nobody walks into the horse ' + r.near.toFixed(2)); ok(r.cam > 0.3, 'the eye stays out of it ' + r.cam.toFixed(2)); ok(r.v > 8, 'it gallops ' + r.v.toFixed(1)); ok(r.foot < 0.08, 'its hooves stay on the ground ' + r.foot.toFixed(3)); ok(r.x[0] > -181 && r.x[1] < -108 && r.z[0] > -9.6 && r.z[1] < -6.1, 'it keeps to the road ' + JSON.stringify([r.x, r.z])); ok(!errs.length, 'horse: no errors ' + errs.slice(0, 2).join(' | '));
+  };
   /** The stable: in from the yard, up the aisle, into the open box and out, a minute's blundering about in each part, and nothing walked through; the shut box and the walls stay shut. */
   const stable = async () => {
     const { p, errs } = await open(); await p.click('#start'); await p.evaluate(async () => { const G = await import('./src/land.js'); window.S = G.STABLE; window.inLand = G.country; LQ.pl.pos.set(-100.5, 0, 14); LQ.pl.vel.set(0, 0, 0); step(60); window.swing = 0; });
@@ -223,6 +232,6 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
   };
   const jobs = { errand, fuzz: () => fuzz(), fuzz2: () => fuzz([[-21.5, 23], [-28.2, 17], [-24, 13.9], [-26, 33], [-15.8, 30], [-9.5, 21], [22, 40], [17.4, 47], [26.5, 52], [14, 34], [20.7, 33]], 'fuzz2'),
     west: () => loops([[0, 21], [-9.5, 21], [-15.6, 21.8], [-21.5, 23.2], [-28.2, 23.4], [-27, 30], [-21.5, 35.7], [-15.6, 29.3], [-15.6, 21.8], [-28.2, 21.5], [-28.2, 17], [-28.2, 13], [-22.8, 13.9], [-28.2, 12], [-28.2, 6], [-26, 0], [-10, 4.2], [0, 12]], 'west', 7),
-    east: () => loops([[0, 33], [8, 33], [14, 33], [14, 38.6], [17.4, 41], [17.4, 50], [22, 51.9], [26.9, 50], [26.9, 41], [20.7, 38.6], [20.7, 31], [24, 27.9], [0, 28]], 'east', 5), pastimes, crowd, touch, doors, blocked, boats, ferry, drown, letter, under, shed, tavern, loft, down, road, stable, bank: () => fuzz([[-80, -6], [-86, -10], [-80, 11], [-75, -1], [-85, 5], [-33, -5]], 'bank') }; await Promise.all(Object.keys(jobs).filter(want).map(k => jobs[k]().catch(e => ok(false, k + ' threw ' + e.message.slice(0, 400)))));
+    east: () => loops([[0, 33], [8, 33], [14, 33], [14, 38.6], [17.4, 41], [17.4, 50], [22, 51.9], [26.9, 50], [26.9, 41], [20.7, 38.6], [20.7, 31], [24, 27.9], [0, 28]], 'east', 5), pastimes, crowd, touch, doors, blocked, boats, ferry, drown, letter, under, shed, tavern, loft, down, road, stable, horse, bank: () => fuzz([[-80, -6], [-86, -10], [-80, 11], [-75, -1], [-85, 5], [-33, -5]], 'bank') }; await Promise.all(Object.keys(jobs).filter(want).map(k => jobs[k]().catch(e => ok(false, k + ' threw ' + e.message.slice(0, 400)))));
   await browser.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
 })();

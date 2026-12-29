@@ -137,6 +137,8 @@ export class Sound {
   thud(p = 1) { this.play('shut', 0.62, { rate: 0.94 * p, wet: 1.4 }); }
   shopBell(v) { this.play('shopbell', 0.22 * v, { rate: 0.98 + R() * 0.04 }); }
   step(run, boards) { const wood = this.k > 0.4 || boards; if (!wood && this.at[0] < -95.4 && country(...this.at) && !(Math.hypot(this.at[0] + 262, this.at[1] + 17.6) < 6)) { this.take('earth', 5, 0.44 * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.16, wet: 0.25 }, true); return; } this.take(wood ? 'floor' : 'stone', wood ? 8 : 10, (wood ? 0.42 : 0.62) * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.14, wet: 0.8 }); }
+  /** A hoof on the packed road: the dull knock of the horn, and the earth under it. */
+  hoof(x, z, v) { const k = 0.55 + 0.45 * Math.min(1, v / 6), pos = [x, z]; this.take('earth', 5, 0.95 * k, { pos, rate: 0.62 + R() * 0.10, bus: this.street, wet: 0.3 }, true); this.play('knock', 0.34 * k, { pos, rate: 0.62 + R() * 0.10, bus: this.street, wet: 0.5 }); }
   /** Somebody else's footfall. */
   other(x, z) { this.take('stone', 10, 0.42 * (0.7 + R() * 0.5), { pos: [x, z], rate: 0.86 + R() * 0.28, bus: this.street }); }
   page() { this.play('page', 0.45, { rate: 0.95 + R() * 0.1 }); }
