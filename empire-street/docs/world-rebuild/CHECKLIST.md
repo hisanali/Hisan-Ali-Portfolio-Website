@@ -577,3 +577,12 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] The same in 0.56: `drivetest knocks` (1 of 362 held), `valleyroomtest` "food is passed", `railwaytest` second half, `griptest`, `motorstest`, `crossingtest`
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
+
+## Version 0.58: living people
+
+- [x] Every person rebuilt in the same handmade style, the player's own character first and then everybody else
+- [x] Pictures looked at from the front, side and back, close to the face, walking, running, talking, sitting on chairs and rugs, carrying, swimming, driving, startled, and standing on a slope
+- [x] `npm run test:people` measures the running city: blinking out of time with each other, eyes, gradual faces, idle hands, starting at a horn and getting over it, and planted feet
+- [ ] No ragdoll or cloth simulation: hair, scarves, skirts and coats swing by springs and bending, and falling over is a stumble
+- [ ] Lips follow how loud a voice is, not its actual sounds
+- [ ] Not tried on a real phone

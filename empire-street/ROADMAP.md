@@ -596,3 +596,14 @@ The same version stops walls from showing their insides and from coming and goin
 - Glass is clear and reflects the sky. Walls are weathered. Wet roads and water mirror the street, water has layered waves and depth, and trees have leaves that move.
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
+
+## Living people (built, version 0.58)
+
+- People keep who they are and the handmade film look, with better making: shaped faces with lids, lips, ears, brows and lashes, separate locks of hair, hands with fingers, bending limbs, seams and folds in their clothes (`src/gfx/face.ts`, `flex.ts`, `tailoring.ts`, `market-cast.ts`).
+- They walk on planted feet with weight in the hips, start and stop over a few steps, and set each foot to the slope or kerb under it.
+- Twenty feelings show in the face, the shoulders, the breathing and the pace, and fade by themselves (`src/gfx/mood.ts`). Eyes blink, dart and meet yours, and the head follows.
+- Mates take turns talking and listening. A horn or a crash makes people start and look, waiting makes them bored, rain makes them hunch, and somebody you bump into remembers it for a minute.
+- Sitting people rest their hands on their thighs, sit cross-legged on rugs, and hold what they are eating.
+- In a room, lips move for whoever is speaking, and friends look at them.
+- Footsteps sound like what is under them, for you and for people close by. You are out of breath after a long sprint.
+- Near people have everything; from 26 m off the small movements are worked out less often or left out.
