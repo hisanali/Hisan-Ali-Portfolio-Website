@@ -333,6 +333,8 @@ class Employee extends Actor {
 
 type CarState = 'drive' | 'wait' | 'exit';
 
+/** The top of the chairs at a shop's own tables. */
+const SHOP_CHAIR = 0.362;
 const RIDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: true, hop: 0, riding: true };
 const STANDING: Pose = { phase: 0, stride: 0, carrying: false, sitting: false, hop: 0 };
 
@@ -2499,12 +2501,12 @@ export class Site {
             c.state = 'eat';
             c.rot = c.seat!.rot;
             if (td.model === 'treadmill') { c.jog = true; c.y = 0.14; c.stack.clear(); }
-            else if (td.model === 'weights') { c.sitting = true; c.curling = true; c.y = 0.13; c.stack.clear(); }
+            else if (td.model === 'weights') { c.sitting = true; c.curling = true; c.y = 0; c.seatHigh = 0.47; c.stack.clear(); }
             else if (td.model === 'room') {
               c.lying = true; c.y = 0.64; c.z = c.table!.z + 0.84; c.rot = 0; c.stack.clear();
             }
             else if (td.model === 'cabinet') c.reachToward(c.table!.x, c.table!.z, 0);
-            else if (td.model !== 'unit') { c.sitting = true; c.y = 0.1; }
+            else if (td.model !== 'unit') { c.sitting = true; c.y = 0; c.seatHigh = td.rowLetter ? 0.41 : td.waitFor === 'flight' ? 0.48 : SHOP_CHAIR; }
             const stay = td.stay ?? cfg.eatSeconds;
             c.eatT = td.waitFor ? Infinity : rand(stay[0], stay[1]);
             c.eatStep = c.eatT / Math.max(1, c.stack.count);

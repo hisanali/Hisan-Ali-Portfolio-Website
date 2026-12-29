@@ -580,3 +580,12 @@ The same version stops walls from showing their insides and from coming and goin
 - Low fences, hedges, holding walls and banks are hopped over by walking or cycling on into them (`src/valley/vault.ts`); trunks and posts are slid past. Tall walls, houses and real drops still stop you.
 - An unseen wall over open ground near bridges is gone, and the banks beside roads run out onto the land instead of ending in a hidden ledge.
 - In a room or the shared city, a friend can hop on the back of a bicycle.
+
+## Room to climb, seats that fit (built, version 0.56)
+- In every shop you can walk in a straight line from the door to the stairs: tables, tills, racks and counters that stood in the way have moved, and nothing is placed on that line, in front of the first step, on the landing or at the top of the roof stairs.
+- Everybody sits on their seat with their feet on the ground. Each kind of seat has its own height: café and dining chairs, stools, sofas, booths, benches, loungers, cinema and airport rows, buses, trains and boats.
+- Pavement tables stand clear of the flower boxes and the menu board, which picks a free stretch of the shop front.
+- Stairs are only entered by walking towards them, and can be stepped off sideways at either end.
+- Steam and smoke are soft wisps instead of small white cubes.
+- Anglers hold their rods in both hands, the line runs down to the water, and the rod goes home with them.
+

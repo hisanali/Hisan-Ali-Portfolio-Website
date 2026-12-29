@@ -63,6 +63,8 @@
     "test:drive": "node scripts/drivetest.mjs",
     "test:panels": "node scripts/paneltest.mjs",
     "test:lost": "node scripts/losttest.mjs",
+    "test:seats": "node scripts/seattest.mjs",
+    "test:stairs": "node scripts/stairstest.mjs",
     "test:flight": "node scripts/flighttest.mjs"
   },
   "dependencies": {

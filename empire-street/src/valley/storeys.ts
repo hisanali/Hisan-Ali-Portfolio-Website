@@ -127,7 +127,7 @@ function roofTop(def: BusinessDef, W: number, D: number, st: RoomStyle, theme: T
   });
   // Planters along the back and the near side wall.
   const bed = (x: number, z: number, ry: number) => { b.push(x, 0, z, ry); SETS.plants.draw(p); b.pop(); };
-  for (let i = 0, n = Math.max(1, Math.floor((W - 1) / 3.4)); i < n; i++) bed(0.4 + (W - 0.8) * (i + 0.5) / n, -D + 0.42, 0);
+  for (let i = 0, n = Math.max(1, Math.floor((W - 1) / 3.4)); i < n; i++) { const x = 0.4 + (W - 0.8) * (i + 0.5) / n; if (x + SETS.plants.hw < f.x - 1.9) bed(x, -D + 0.42, 0); }
   // Lamps on strings.
   const posts: [number, number][] = []; for (const z of [-0.25, -D * 0.5, -D + 0.05]) for (const x of [0.05, W - 0.05]) { posts.push([x, z]); b.box(0.09, 2.7, 0.09, st.beam, x, 0, z); b.sphere(0.07, st.wood, x, 2.74, z, { seg: 7, rings: 5 }); }
   for (let i = 0; i < posts.length; i += 2) { const [a, z] = posts[i], n = Math.round(W / 0.55); let px = a, py = 2.6; for (let j = 1; j <= n; j++) { const t = j / n, x = a + (W - 0.1) * t, y = 2.6 - Math.sin(t * Math.PI) * 0.45; b.box(Math.hypot(x - px, y - py) + 0.01, 0.014, 0.014, IRON, (x + px) / 2, (y + py) / 2, z, { rz: Math.atan2(y - py, x - px) }); if (j < n) glow.sphere(0.045, j % 3 ? 0xffd68c : st.shade, x, y - 0.05, z, { seg: 7, rings: 5 }); px = x; py = y; } }
@@ -143,7 +143,7 @@ export class Storeys implements Building {
   readonly front = 0; readonly dir = -1; readonly side = 1; readonly scale = 1;
   readonly foot: number; readonly landing: number; readonly approach: number; readonly center: number; readonly footprint: AABB;
   readonly upper: UpperStyle; readonly layout: Site['obstacles']; readonly style: number; readonly width: number;
-  readonly guests: { x: number; depth: number; rot: number }[] = [];
+  readonly guests: { x: number; depth: number; rot: number; seat?: number }[] = [];
   /** Places to sit, by storey, that nobody is in. */
   readonly seats: Seat[][] = [[], [], []];
   /** What stands in the way on each storey. */
@@ -165,10 +165,10 @@ export class Storeys implements Building {
     this.group.add(...this.flights, this.balcony, this.roof); this.balcony.position.x = this.roof.position.x = X; this.roof.position.y = levels[2] + 0.015; this.roof.visible = false;
     const out: AABB[] = [{ x0: -1, x1: 0, z0: -D - 1, z1: 1 }, { x0: W, x1: W + 1, z0: -D - 1, z1: 1 }, { x0: -1, x1: W + 1, z0: -FACE, z1: 1 }, { x0: -1, x1: W + 1, z0: -D - 1, z1: -D }, { x0: run.x - HALF - 0.2, x1: W, z0: -run.landing, z1: -run.foot }];
     const shift = (o: AABB) => ({ x0: o.x0 + X, x1: o.x1 + X, z0: o.z0, z1: o.z1 });
-    this.blocks[1] = [...out, ...boxes(this.sets.sets)].map(shift); this.blocks[2] = [...out, { x0: 0, x1: W, z0: -D, z1: -D + 0.88 }, ...boxes(this.above.sets)].map(shift);
+    this.blocks[1] = [...out, ...boxes(this.sets.sets)].map(shift); this.blocks[2] = [...out, { x0: 0, x1: run.x - 1.9, z0: -D, z1: -D + 0.88 }, ...boxes(this.above.sets)].map(shift);
     [this.sets, this.above].forEach((a, i) => { let n = 0; for (const s of a.sets) if (!(i && s.kind === 'model')) for (const q of SETS[s.kind].seats) {
       const seat = { ...q, x: X + s.x + q.x, z: s.z + q.z, out: [X + s.x + q.out[0], s.z + q.out[1]] as [number, number] };
-      if (!i && n++ % 4 === 1 && this.guests.length < 6) this.guests.push({ x: seat.x, depth: -seat.z, rot: seat.rot }); else this.seats[i + 1].push(seat);
+      if (!i && n++ % 4 === 1 && this.guests.length < 6) this.guests.push({ x: seat.x, depth: -seat.z, rot: seat.rot, seat: q.high }); else this.seats[i + 1].push(seat);
     } });
   }
   private furnished = false;

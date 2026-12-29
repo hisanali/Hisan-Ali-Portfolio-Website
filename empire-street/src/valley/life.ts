@@ -21,7 +21,7 @@ import { Walks, type Reach, type Way } from './walks';
 type Trade = 'worker' | 'keeper' | 'shopper' | 'elder' | 'jogger' | 'parent' | 'owl';
 interface Door { home: boolean; shop: boolean; y: number; face: number; x: number; z: number; ry: number; wide: number; lit: number; foot: number }
 /** Somewhere to be: indoors, on a seat, or standing about. */
-interface Spot { kind: 'door' | 'seat' | 'stand'; x: number; z: number; ry: number; y?: number; door?: Door; line: { x: number; z: number }[]; reach?: Reach | null; watch?: boolean; shop?: Door }
+interface Spot { kind: 'door' | 'seat' | 'stand'; x: number; z: number; ry: number; y?: number; seat?: number; door?: Door; line: { x: number; z: number }[]; reach?: Reach | null; watch?: boolean; shop?: Door }
 interface Errand { to: Spot; stay: number }
 export interface Resident {
   id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look;
@@ -55,7 +55,7 @@ export class Life {
     this.far = phone ? 66 : 85; this.most = phone ? 18 : 32;
     const gates = new Map(gardens.map(g => [`${g.o.x.toFixed(1)},${g.o.z.toFixed(1)}`, g.gate]));
     for (const l of houses) this.settle(l, gates.get(`${l.o.x.toFixed(1)},${l.o.z.toFixed(1)}`));
-    for (const p of perches) if (p.kind === 'beach' || p.kind === 'dining') this.seats.push({ kind: 'seat', x: p.x, z: p.z, y: p.y, ry: p.ry, line: [{ x: p.outX, z: p.outZ }] });
+    for (const p of perches) if (p.kind === 'beach' || p.kind === 'dining') this.seats.push({ kind: 'seat', x: p.x, z: p.z, y: p.y, seat: p.seat, ry: p.ry, line: [{ x: p.outX, z: p.outZ }] });
     for (const p of PLAZAS) for (let i = 0; i < 9; i++) {
       const a = i * 2.4, r = 3 + i * 1.15, x = p.cx + r * Math.cos(a), z = p.cz + r * Math.sin(a);
       this.squares.push({ kind: 'stand', x, z, ry: Math.atan2(p.cx - x, p.cz - z) + 0.4 * Math.sin(i), line: [{ x, z }], watch: true });
@@ -407,7 +407,7 @@ export class Life {
       if (r.child) pose.link = 1;
       let { x, z } = r;
       if (s?.kind === 'seat') {
-        const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; if (r.trade === 'worker') pose.picnicSnack = true;
+        const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true;
         chars.draw(x, this.terrain.ground(p.x, p.z) * (1 - k) + s.y! * k, z, r.rot, r.look, pose); continue;
       }
       if (s) {

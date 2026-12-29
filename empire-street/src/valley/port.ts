@@ -103,7 +103,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     // Lights strung between the two shops over the passage.
     const a = { x: o.x + 1, y: g + 3, z: o.z + K.COOPER.hd }, c = { x: o.x + 1.6, y: land(o.x, 122.6) + 3.4, z: JOINERY_AT.z - K.JOINERY.hd }; festoon(statics, glow, a.x, a.y, a.z, c.x, c.y, c.z); night.fixture((a.x + c.x) / 2, (a.y + c.y) / 2 - 0.5, (a.z + c.z) / 2, 0.3, 0xffcf8c, 6, 0.7);
   }
-  perch(208.6, front - 1.1, 0.2, 'Look out to sea', 'beach', -0.8, y);
+  if (put('quay bench', 208.6, front - 1.3, 0.2, 0.82, 0.28, F.seat, { y, must: false })) perch(208.6, front - 1.28, 0.2, 'Look out to sea', 'beach', -0.8, y, F.BENCH);
   return { perches, missed };
   function at(o: { x: number; z: number; ry: number }, u: number, v: number): [number, number] { const p = local(o, o.ry, u, v); return [p.x, p.z]; }
 }

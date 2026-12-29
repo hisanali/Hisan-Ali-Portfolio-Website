@@ -20,6 +20,8 @@ import { upperMeal, upperStyle } from '../../world/shop-upper';
 import { CENTRES, SETS } from './sets';
 import { DADO, floor, WALL, walls, type Side } from './surfaces';
 
+/** How many pieces the way to the stairs is measured in. */
+const AISLE = 24;
 const T = 0.3, WARM = 0xffd79a;
 
 /** How far a station reaches from its middle, across and along the room. */
@@ -199,6 +201,12 @@ export class Room {
     }
   }
 
+  /** The straight way from the door to the foot of the stairs, where nothing may stand. */
+  private lane(): AABB[] {
+    const f = flight(this.D, this.W), x = (this.door[0] + this.door[1]) / 2, z = -0.6, tz = -(f.foot - 0.62), w = 0.55;
+    return Array.from({ length: AISLE }, (_, i) => { const t = i / (AISLE - 1), px = x + (f.x - x) * t, pz = z + (tz - z) * t; return { x0: px - w, x1: px + w, z0: pz - w, z1: pz + w }; });
+  }
+
   /** Furniture that stands against the walls wherever there is room for it. */
   protected furniture() {
     const { b, st, r, W, D } = this, f = flight(D, W), list = [...st.pieces];
@@ -244,6 +252,9 @@ export class Room {
     }
   }
 
+  /** The tables out on the pavement, chairs included. */
+  private pavement(): AABB[] { return this.def.stations.filter(s => s.type === 'table' && s.model === 'patio' && s.z > -0.5 && s.z < 1.5).map(s => ({ x0: s.x - 1.32, x1: s.x + 1.32, z0: 0, z1: s.z + 0.4 })); }
+
   /** Doorway, mat, and what stands on the pavement outside. */
   protected entrance(clearFront: boolean) {
     const { b, st, W, def, obstacles } = this, [d0, d1] = this.door, mid = (d0 + d1) / 2;
@@ -253,7 +264,7 @@ export class Room {
     // Flower boxes on either side of the door.
     for (const s of [-1, 1]) {
       const x = s < 0 ? d0 - 0.95 : d1 + 1.0, hatch = (def.shell.frontWindows ?? []).some(([p, q]) => x > p - 0.8 && x < q + 0.8); if (hatch || x < 0.6 || x > W - 0.6) continue;
-      const used = [def.shell.meter ?? d1 + 1, def.shell.bin ?? d0 - 0.75]; const near = used.find(u => Math.abs(u - x) < 1); const at = near === undefined ? x : near + s * 1.15; if (at < 0.6 || at > W - 0.6 || used.some(u => Math.abs(u - at) < 0.95)) continue;
+      const used = [def.shell.meter ?? d1 + 1, def.shell.bin ?? d0 - 0.75]; const near = used.find(u => Math.abs(u - x) < 1); const at = near === undefined ? x : near + s * 1.15; if (at < 0.6 || at > W - 0.6 || used.some(u => Math.abs(u - at) < 0.95) || this.pavement().some(t => at + 0.5 > t.x0 && at - 0.5 < t.x1)) continue;
       b.push(at, 0, 0.42); b.box(1.1, 0.36, 0.36, st.wood, 0, 0, 0, { r: 0.02 }); b.box(1.16, 0.05, 0.42, st.beam, 0, 0.34, 0); for (let i = 0; i < 9; i++) { const p = -0.45 + i * 0.112; b.sphere(0.11, [0x5f8a4c, 0x7a9e56, 0x4b7443][i % 3], p, 0.46, (i % 2 - 0.5) * 0.14, { seg: 6, rings: 4 }); b.sphere(0.06, [0xe58a8a, 0xf2c14e, 0xf4e7d3, st.accent][i % 4], p, 0.59 + (i % 3) * 0.03, (i % 2 - 0.5) * 0.16, { seg: 6, rings: 4 }); } b.pop();
       obstacles.push({ x0: at - 0.56, x1: at + 0.56, z0: 0.2, z1: 0.64 });
     }
@@ -270,7 +281,7 @@ export class Room {
     if (owned) { this.backWall(); this.sideWalls(); }
     // The bay the stairs climb through belongs to them from the start.
     const bay: AABB = { x0: f.x - 0.72, x1: W, z0: -f.landing, z1: -f.foot };
-    if (owned) { this.solid.push(bay); obstacles.push(bay); this.furniture(); this.centre(); }
+    if (owned) { this.solid.push(bay, { x0: f.x - 1.9, x1: W, z0: -f.foot, z1: 0 }); obstacles.push(bay); const own = this.solid.length; this.solid.push(...this.lane()); this.furniture(); this.centre(); this.solid.splice(own, AISLE); }
     const back = this.openBack();
     if (!back.length) obstacles.push({ x0: -T, x1: W + T, z0: -D - T, z1: -D }); else for (const [a, c] of ranges([-T, W + T], [[def.departures!.door[0] - 0.83, def.departures!.door[0] + 0.83]])) obstacles.push({ x0: a, x1: c, z0: -D - T, z1: -D });
     const westDoor = owned && sh.westDoor ? [sh.westDoor] : [];
@@ -281,8 +292,10 @@ export class Room {
     if (sh.forecourt) buildForecourt(b, def, D, owned, this.theme, obstacles);
     if (owned) {
       this.entrance(!def.departures);
-      const ax = d1 + 1.9 + 1.2;
-      if (!def.departures && ax < W - 0.5 && !(sh.frontWindows ?? []).some(([p, q]) => ax > p - 0.6 && ax < q + 0.6)) { group.add(pavementSign(b, def, this.theme, ax)); obstacles.push({ x0: ax - 0.34, x1: ax + 0.34, z0: 0, z1: 0.56 }); }
+      // The board goes on whichever stretch of the front has nothing else on it.
+      const tables = this.pavement(), free = (x: number) => x >= 0.45 && x < W - 0.45 && !(sh.frontWindows ?? []).some(([p, q]) => x > p - 0.6 && x < q + 0.6) && ![...tables, ...obstacles.filter(o => o.z0 >= 0 && o.z0 < 1)].some(o => x > o.x0 - 0.36 && x < o.x1 + 0.36);
+      const ax = [d1 + 3.1, ...tables.map(t => t.x1 + 0.4), d0 - 3.1].find(free);
+      if (!def.departures && ax !== undefined) { group.add(pavementSign(b, def, this.theme, ax)); obstacles.push({ x0: ax - 0.34, x1: ax + 0.34, z0: 0, z1: 0.56 }); }
       if (def.id === 'fashion') {
         this.fashion = fashionWindow(); this.fashion.position.set(4.52, 0.45, -0.91); group.add(this.fashion);
         b.box(2.24, 0.42, 0.84, st.paint, 4.52, 0.01, -0.91, { r: 0.02 }); b.box(2.3, 0.05, 0.9, st.wood, 4.52, 0.4, -0.91); obstacles.push({ x0: 3.4, x1: 5.64, z0: -1.36, z1: -0.46 });

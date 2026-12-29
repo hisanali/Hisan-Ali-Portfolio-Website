@@ -33,10 +33,15 @@ export class Seats {
     }
     return best;
   }
+  /** The seat somebody at that point is on, for a friend whose message only says where they are. */
+  at(x: number, z: number) {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of this.cells.get(this.key(x + i * CELL, z + j * CELL)) ?? []) if (Math.hypot(s.x - x, s.z - z) < (s.swing === undefined ? 0.3 : 1.6)) return s;
+    return undefined;
+  }
   sit() {
     const s = this.spot(), p = this.player; if (!s) return false;
     this.on = s; p.vx = p.vz = 0;
-    p.restAt({ id: 'park', group: 'park', kind: s.kind, label: s.label, x: s.x, y: s.y, z: s.z, rot: s.ry, exitX: s.outX, exitZ: s.outZ } as RestSpot);
+    p.restAt({ id: 'park', group: 'park', kind: s.kind, label: s.label, x: s.x, y: s.y, z: s.z, rot: s.ry, exitX: s.outX, exitZ: s.outZ, seat: s.seat, recline: s.recline } as RestSpot);
     return true;
   }
   stand() {

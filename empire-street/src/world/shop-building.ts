@@ -41,7 +41,7 @@ export interface Building {
   footprint: import('./nav').AABB; front: number; dir: number; center: number; side: number; scale: number;
   site: Site; count: number; width: number; style: number; layout: Site['obstacles'];
   /** People already sitting upstairs, if the room says where: x along the front and depth from it. */
-  guests?: { x: number; depth: number; rot: number }[];
+  guests?: { x: number; depth: number; rot: number; seat?: number }[];
   x(i: number): number; depth(z: number): number; light(night: number, time: number): void; dispose(): void;
 }
 

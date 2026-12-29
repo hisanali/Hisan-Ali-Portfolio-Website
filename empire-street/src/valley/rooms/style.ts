@@ -7,9 +7,53 @@ import type { BusinessDef, ThemeDef } from '../../config/types';
 export const BAY = 1.7;
 const wide = new Map<string, BusinessDef>();
 /** A business as it is built in the city. */
+/** Where things stand in the city's shops when their usual place would be in the way of the stairs: how far each one moves, with its pad and the people who use it. */
+const MOVED: Record<string, Record<string, [number, number, number?]>> = {
+  // A straight, empty way leads from the door to the foot of the stairs, so whatever stood in it is further back.
+  // Pavement tables keep clear of the flower boxes beside the door.
+  burger: { patio: [0.75, 0], table3: [0, -0.15], table5: [0, -0.7], table6: [0, -1.7] },
+  coffee: { ctable1: [0, -1.5], ctable2: [0, -1.4], patio: [-0.3, 0] },
+  pizza: { patio: [0.9, 0], ptable1: [0, -1.7], ptable2: [0, -1.1], ptable3: [0, -0.2] },
+  icecream: { bar: [0, 0], patio: [1.1, 0], itable1: [0, -1.9], itable2: [0, -1.7] },
+  // Racks stand along the side of the stairs, not across the way to them.
+  bakery: { donutShelf: [0.5, -2.4], croShelf: [0.5, -1.45] },
+  boba: { teabar1: [-2.1, -5.65, 0], btable2: [0.9, 0], gardenTable: [-0.95, 4.2] },
+  noodles: { wok2: [0, -3.4] },
+  arcade: { changer2: [-0.5, -3.3] },
+  electronics: { till1: [0, -2.5], till2: [0, -2.5] },
+  fashion: { till1: [0, -2.8], till2: [0, -2.8] },
+  furniture: { till1: [0, -2.8], till2: [0, -2.8] },
+  supermarket: { till1: [0, -3.7], till2: [0, -3.7], till3: [0, -3.7] },
+  petrol: { till: [0, -1.9] },
+  cinema: { rowA1: [-0.5, -0.6], rowB1: [-0.5, -0.6], rowA2: [-0.5, -0.9], rowB2: [-0.5, -0.9], rowA3: [-0.5, -1.3], rowB3: [-0.5, -1.3] },
+  gym: { tread3: [0, 0], bench1: [0, -0.9], bench2: [0, -0.9], bench3: [0, -1.2], bench4: [0, -1.2] },
+  hotel: { room5: [0, -0.9], room6: [0, -0.9], room7: [0, -0.9], room8: [0, -0.9] },
+  mall: { ftable2: [0, -0.4], ftable3: [6.9, 0] },
+};
+/** Where a moved thing is bought, when that is not simply as far from it as before. */
+const PADS: Record<string, Record<string, [number, number]>> = { icecream: { shakeMaker: [6.8, -6.3] }, boba: { teabar1: [4.9, -5.6], server: [8.2, -5.5] }, coffee: { baker: [11.4, -7.6] }, gym: { tread3: [14.9, -9] } };
+/** Where the takings of a counter lie, when a chair has come to stand there. */
+const CASH: Record<string, [number, number]> = { icecream: [7.1, -6.5] };
+/** Where somebody's own place is, a manager's desk with it. */
+const HOMES: Record<string, Record<string, [number, number]>> = { carwash: { manager: [4.8, -8.2] } };
+type Step = [number, number, number?];
+const by = (p: [number, number] | undefined, [x, z]: Step) => p && [p[0] + x, p[1] + z] as [number, number];
+function clearWay(def: BusinessDef): Partial<BusinessDef> {
+  const m = MOVED[def.id] ?? {}, pads = PADS[def.id], homes = HOMES[def.id];
+  return {
+    stations: def.stations.map(s => {
+      const o = m[s.id]; if (!o) return s;
+      const q = { ...s, x: s.x + o[0], z: s.z + o[1], rot: o[2] ?? s.rot }; if (s.unlock) q.unlock = { ...s.unlock, pad: pads?.[s.id] ?? by(s.unlock.pad, o)! };
+      if (q.type === 'shelf') Object.assign(q, { browse: by(q.browse, o), restock: by(q.restock, o) });
+      if (q.type === 'service') Object.assign(q, { server: by(q.server, o), stock: by(q.stock, o), restock: by(q.restock, o), cash: CASH[def.id] ?? by(q.cash, o), queue: { ...q.queue, start: by(q.queue.start, o) } });
+      return q;
+    }),
+    staff: def.staff.map(s => ({ ...s, home: homes?.[s.id] ?? s.home, unlock: s.unlock && pads?.[s.id] ? { ...s.unlock, pad: pads[s.id] } : s.unlock })),
+  };
+}
 export function cityDef(def: BusinessDef): BusinessDef {
   let d = wide.get(def.id);
-  if (!d) wide.set(def.id, d = { ...def, shell: { ...def.shell, w: def.shell.w + BAY } });
+  if (!d) wide.set(def.id, d = { ...def, shell: { ...def.shell, w: def.shell.w + BAY }, ...clearWay(def) });
   return d;
 }
 

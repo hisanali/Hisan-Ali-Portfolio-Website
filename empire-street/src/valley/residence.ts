@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { HOME, type HomePiece } from '../config/home';
 import { collections, installed } from '../config/interiors';
-import { bedSpots, canReachSpot, closestSpot, dinnerSeats, type RestSpot, restById, sofaSeats, toiletSpot } from '../config/rest';
+import { HOUSE_SEATS, bedSpots, canReachSpot, closestSpot, dinnerSeats, type RestSpot, restById, sofaSeats, toiletSpot } from '../config/rest';
 import type { AudioSystem } from '../core/audio';
 import type { Input } from '../core/input';
 import type { SaveData } from '../core/state';
@@ -221,7 +221,8 @@ export class Residence extends Home {
     const s = this.spot();
     if (!s) return;
     const { place, floor } = this.plot, at = place.toWorld(s), out = place.toWorld({ x: s.exitX, z: s.exitZ });
-    this.folks.player.restAt({ ...s, x: at.x, z: at.z, y: floor + s.y, rot: s.rot + place.turn, exitX: out.x, exitZ: out.z });
+    const sat = HOUSE_SEATS[s.kind];
+    this.folks.player.restAt({ ...s, seat: sat, x: at.x, z: at.z, y: floor + (sat ? 0.05 : s.y), rot: s.rot + place.turn, exitX: out.x, exitZ: out.z });
   }
   private rise() {
     const p = this.folks.player;

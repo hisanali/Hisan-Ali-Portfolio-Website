@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Builder, MAT } from '../gfx/builder';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
-import type { RestSpot } from '../config/rest';
+import { COACH_SEATS, type RestSpot } from '../config/rest';
 import type { Player } from '../world/actors';
 import { nightLens } from '../gfx/night';
 import { luggage, planterBox, streetClock } from './furniture';
@@ -121,7 +121,7 @@ export class Railway {
     }
     if (!this.canBoard) return false;
     const p = this.player; this.riding = true; p.vx = p.vz = 0; p.bikeSelected = p.cycling = false;
-    p.restAt({ id: 'train', group: 'train', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z } as RestSpot);
+    p.restAt({ id: 'train', group: 'train', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z, seat: COACH_SEATS.train } as RestSpot);
     // The view turns round with them, to look along the train.
     this.seat(); this.relocated(p.x, p.z); this.say(`All aboard for ${stationName(1 - this.train.at)}`); return true;
   }
@@ -209,7 +209,7 @@ export class Railway {
     // Company in the open coach, all the way.
     if (!train.under && Math.hypot(RAILS[train.at].x - this.player.x, train.z - this.player.z) < 80) {
       const r = RAILS[train.at], a = AHEAD[train.at], crowd = this.folk[((Math.floor((trip + (phase > LEG.dwell / 2 ? 1 : 0)) / 2) % 6) + 6) % 6];
-      crowd.riders.forEach((look, i) => { const [u, f] = K.BENCHES[[1, 2, 3][i]], z = train.z + a * (K.OPEN + u); if (z < FACE[train.at] - 1) return; chars.draw(r.x + a * [0.5, -0.4, 0.45][i], railY(r, z) + K.RAIL_TOP + K.FLOOR - 0.03, z, a * f > 0 ? 0 : Math.PI, look, { ...this.pose(time * 1.6 + i * 2), sitting: true, wave: i === 1 && train.speed > 1 ? 0.8 : 0 }); });
+      crowd.riders.forEach((look, i) => { const [u, f] = K.BENCHES[[1, 2, 3][i]], z = train.z + a * (K.OPEN + u); if (z < FACE[train.at] - 1) return; chars.draw(r.x + a * [0.5, -0.4, 0.45][i], railY(r, z) + K.RAIL_TOP + K.FLOOR - 0.03, z, a * f > 0 ? 0 : Math.PI, look, { ...this.pose(time * 1.6 + i * 2), sitting: true, seat: COACH_SEATS.train, wave: i === 1 && train.speed > 1 ? 0.8 : 0 }); });
     }
   }
 }
