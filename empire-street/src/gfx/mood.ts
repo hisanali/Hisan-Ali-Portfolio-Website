@@ -59,6 +59,8 @@ export interface Mind {
   gaze: number; gazeDown: number; toYaw: number; toDown: number; headYaw: number; headDown: number; look: number; whom: number;
   blink: number; blinks: number; habit: Habit; habitK: number; habitAt: number; habitEnd: number;
   met: number; bored: number; phase: number; shuffle: number; warm: number; tire: number; heard: number; rest: number; talking: number; nod: number;
+  /** How far the ground under each foot lies above the ground under the body. */
+  left: number; right: number;
   // ---- what the body and the face do this frame ----
   eyeX: number; eyeY: number; lid: number; smile: number; jaw: number; up: number; inner: number; pucker: number;
   slump: number; shrug: number; breath: number; tilt: number; down: number; curl: number; pace: number; yaw: number; stride: number; start: number;
@@ -79,12 +81,18 @@ export function breathe() {
   while (alarms.length && now - alarms[0].t > 1.5) alarms.shift();
 }
 export const time = () => now;
+/** Whoever is speaking near a spot, for their voice to be heard: how far off, and what sort of voice. */
+export function speaker(x: number, z: number, quiet: (look: Look) => boolean) {
+  let best: { d: number; pitch: number } | undefined;
+  for (const c of crowd) { const d = Math.hypot(c.x - x, c.z - z); if (!c.talking || d > 6.5 || best && d >= best.d || quiet(c.look)) continue; const m = minds.get(c.look); if (m && m.jaw > .12) best = { d, pitch: .5 + m.seed + (c.look.scale < .8 ? 1 : 0) }; }
+  return best;
+}
 
 function meet(look: Look): Mind {
   const seed = hash(look.skin * .00013 + look.shirt * .00071 + look.hair * .0019 + look.scale * 91.7 + (look.pants + (look.shoes ?? 0)) * .00037 + (look.hairStyle ?? 0));
   const m: Mind = { seed, seen: -9, x: NaN, z: 0, ry: 0, speed: 0, push: 0, turning: 0, v: Float32Array.from(SHAPES.calm), feel: 'calm', force: 0, until: 0, next: now + 2 + seed * 14,
     gaze: 0, gazeDown: 0, toYaw: 0, toDown: 0, headYaw: 0, headDown: 0, look: 0, whom: 0, blink: now + seed * 4, blinks: 0, habit: 'none', habitK: 0, habitAt: now + 3 + seed * 11, habitEnd: 0,
-    met: -99, bored: 0, phase: seed * 6, shuffle: 0, warm: 0, tire: 0, heard: -9, rest: 1, talking: 0, nod: 0,
+    met: -99, bored: 0, phase: seed * 6, shuffle: 0, warm: 0, tire: 0, heard: -9, rest: 1, left: 0, right: 0, talking: 0, nod: 0,
     eyeX: 0, eyeY: 0, lid: 0, smile: 0, jaw: 0, up: 0, inner: 0, pucker: 0, slump: 0, shrug: 0, breath: 0, tilt: 0, down: 0, curl: .3, pace: 1, yaw: 0, stride: 0, start: 0 };
   return m;
 }
@@ -105,6 +113,9 @@ export interface Cue {
 
 /** Visemes a small mouth can make: jaw, pucker, corners. */
 const SOUNDS = [[.62, 0, .05], [.36, -.2, .22], [.16, -.3, .30], [.42, .8, -.1], [.22, 1, -.1], [0, .1, 0], [.12, 0, .1], [.30, .1, 0]];
+
+/** Bring a foot to the height of the ground beneath it, without a jump at a kerb. */
+export function settleFoot(m: Mind, side: number, to: number) { const k = side < 0 ? 'left' : 'right'; return m[k] = ease(m[k], clamp(to, -.17, .17), 20); }
 
 export function feel(look: Look, x: number, y: number, z: number, ry: number, cue: Cue): Mind {
   let m = minds.get(look); if (!m) minds.set(look, m = meet(look));

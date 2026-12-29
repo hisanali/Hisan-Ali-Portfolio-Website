@@ -4,6 +4,7 @@
 // Everyone's day goes on wherever the player is, but far away it is only a countdown. A person gets a
 // real way along the pavements, over the crossings and round other people once the player is near.
 
+import { move, senses } from '../gfx/mood';
 import * as THREE from 'three';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { kitStep } from '../world/kit-motion';
@@ -27,7 +28,7 @@ export interface Resident {
   id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look;
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
-  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; d: number;
+  x: number; z: number; rot: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; /** How often they have met the player, and when they were last bumped into. */ met?: number; sore?: number; d: number; foot?: number;
 }
 
 const random = (seed: number) => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -270,11 +271,17 @@ export class Life {
     if (s.kind !== 'seat') { const p = s.line[s.line.length - 1], ox = p.x - r.x, oz = p.z - r.z, off = Math.hypot(ox, oz); if (off > 0.02 && !this.underCar(p) && !this.underCar({ x: r.x + ox / off * 0.15, z: r.z + oz / off * 0.15 })) { const k = Math.min(1, 1.1 * dt / off); r.x += ox * k; r.z += oz * k; r.v = off > 0.1 ? 1.1 : 0; r.phase += dt * 4; if (off > 0.1) r.rot = Math.atan2(ox, oz); } }
     this.greet(r, x, z, dt);
   }
+  /** A child looks up at whoever has their hand, every now and then. */
+  private up(x: number, y: number, z: number, t: number) { if (Math.sin(t * 0.7) < 0.4) return undefined; this.eyes.x = x; this.eyes.y = y; this.eyes.z = z; return this.eyes; }
   /** A wave to somebody they pass, which is not something everybody does. */
   private greet(r: Resident, x: number, z: number, dt: number) {
     r.wave = Math.max(0, r.wave - dt);
-    const d = Math.hypot(r.x - x, r.z - z);
-    if (d < 3.4 && !r.greeted) { r.greeted = true; if ((r.id * 0.618) % 1 < 0.45 && Math.cos(Math.atan2(x - r.x, z - r.z) - r.rot) > 0) r.wave = 1.5; }
+    const d = Math.hypot(r.x - x, r.z - z), now = this.time;
+    // Knocked into by the player: a start, a sore word, and for a minute they would rather look away than wave.
+    if (d < 0.62 && r.v > 0.1 && now > (r.sore ?? -99) + 6) { r.sore = now; move(r.look, 'surprise', 0.8, 1); }
+    if (d < 3.4 && !r.greeted) { r.greeted = true; r.met = (r.met ?? 0) + 1; if (now < (r.sore ?? -99) + 60) { move(r.look, 'suspicion', 0.7, 3); return; }
+      // Somebody they have passed a few times already is a familiar face.
+      if (r.met > 2) move(r.look, 'happiness', 0.8, 3); if ((r.id * 0.618) % 1 < 0.45 + 0.15 * Math.min(3, r.met - 1) && Math.cos(Math.atan2(x - r.x, z - r.z) - r.rot) > 0) r.wave = 1.5; }
     if (d > 14) r.greeted = false;
   }
   /** Can the road be crossed from here, by somebody this quick? Whoever has waited a while trusts the drivers to stop. */
@@ -372,7 +379,7 @@ export class Life {
     const dx = x - r.x, dz = z - r.z, gone = Math.hypot(dx, dz);
     if (r.v > 0.08 && gone > 1e-4 && gone < 1) r.rot = turnTo(r.rot, Math.atan2(dx, dz), Math.min(1, dt * 9));
     r.x = x; r.z = z;
-    const run = r.trade === 'jogger' ? 1 : 0; r.phase += Math.min(gone, 0.3) * Math.PI / (kitStep(run) * r.look.scale) + dt * (1 - Math.min(1, r.v));
+    const run = r.trade === 'jogger' ? 1 : 0; r.phase += Math.min(gone, 0.3) * Math.PI / (kitStep(run) * r.look.scale) + dt * (1 - Math.min(1, r.v)); if (r.d < 8 && r.v > 0.4 && Math.floor(r.phase / Math.PI) !== r.foot) { r.foot = Math.floor(r.phase / Math.PI); this.heel?.(x, z, run); }
     if (over || (Math.abs(r.aside) > 0.3 && (this.net.query(x, z, true)?.kerb ?? 1) < 0)) this.crossing.push({ x, z, r: 0.35, walking: true });
     if (r.chat <= 0) this.greet(r, this.last.x, this.last.z, dt);
     // Two who come face to face now and then stop to talk.
@@ -392,7 +399,9 @@ export class Life {
     const v = (r.x - d.x) * Math.sin(d.ry) + (r.z - d.z) * Math.cos(d.ry), top = d.y + 0.12, foot = Math.max(0.85, d.foot); if (v > foot) return y;
     return v < 0.4 ? top : Math.max(y, top + (y - top) * (v - 0.4) / (foot - 0.4));
   }
-  private shown: Resident[] = [];
+  private shown: Resident[] = []; private eyes = { x: 0, y: 0, z: 0 };
+  /** A footfall of somebody close by. */
+  heel?: (x: number, z: number, run: number) => void;
   /** How many are in the picture at the moment. */
   get about() { return this.shown.length; }
   draw(chars: CharacterRenderer, night: number) {
@@ -407,19 +416,28 @@ export class Life {
       if (r.child) pose.link = 1;
       let { x, z } = r;
       if (s?.kind === 'seat') {
-        const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true;
+        const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true; else pose.settled = true;
         chars.draw(x, this.terrain.ground(p.x, p.z) * (1 - k) + s.y! * k, z, r.rot, r.look, pose); continue;
       }
       if (s) {
-        if (r.trade === 'keeper') { const beat = (t * 0.17 + r.id * 0.37) % 1; if (beat < 0.4) pose.wiping = true; else if (beat < 0.65) pose.gesture = 'inspect'; }
+        if (r.trade === 'keeper') { pose.mood = 'concentration'; pose.moodK = 0.6; const beat = (t * 0.17 + r.id * 0.37) % 1; if (beat < 0.4) pose.wiping = true; else if (beat < 0.65) pose.gesture = 'inspect'; }
         else if (s.watch) pose.gesture = Math.sin(t * 0.3 + r.id) > 0.55 ? 'clap' : undefined;
         else if (run) { pose.stride = 0.25; pose.phase = t * 5; }
-      } else if (r.mate && Math.sin(t * 1.1 + r.id * 2) > 0.6) pose.wave = 0.5;
+      } else if (r.mate) {
+        // One speaks while the other listens, and then it is the other's turn.
+        const o = r.mate, first = r.id < o.id, turn = Math.sin(t * 0.62 + Math.min(r.id, o.id)) + 0.35 * Math.sin(t * 1.7 + o.id + r.id), mine = first ? turn > 0.12 : turn < -0.12;
+        this.eyes.x = o.x; this.eyes.z = o.z; this.eyes.y = y + 1.35 * o.look.scale; pose.lookAt = this.eyes; pose.lookAround = 0; pose.umbrella = false;
+        if (mine) pose.talk = 1; else pose.listen = true;
+        if (r.chat < 1.1) { pose.mood = 'happiness'; pose.talk = undefined; pose.wave = r.chat < 0.9 && r.id % 2 ? 0.7 : undefined; }
+      } else if (r.halt && r.stuck > 1.4) { pose.mood = 'frustration'; pose.moodK = 0.5; }
+      if (r.flee !== undefined) pose.mood = 'fear';
+      else if (r.wave > 0) { pose.lookAt = senses.at; pose.lookAround = 0; pose.mood = 'happiness'; }
+      else if (r.wait > 4) { pose.mood = 'boredom'; pose.moodK = 0.7; }
       chars.draw(x, y, z, r.rot, r.look, pose);
       if (r.child) {
         // The little one walks at their right hand, with quicker steps.
         const cx = x - Math.cos(r.rot) * 0.5, cz = z + Math.sin(r.rot) * 0.5;
-        chars.draw(cx, y, cz, r.rot, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: -1, groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false });
+        chars.draw(cx, y, cz, r.rot, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: -1, groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false, talk: undefined, listen: undefined, lookAt: r.mate ? this.eyes : this.up(x, y + 1.35 * r.look.scale, z, t + r.id), mood: r.mate ? 'boredom' : 'curiosity' });
       }
       const d = r.way && (r.way.length - r.run < 2.2 ? r.go.door : r.run < 1.7 ? r.from0!.door : undefined);
       if (d && open < DOORS) {

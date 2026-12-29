@@ -12,6 +12,8 @@ export function overture(prefs: { music?: boolean; sfx?: boolean }) {
 }
 export function gameAudio() { const audio = playing ?? new AudioSystem(); playing = undefined; return audio; }
 
+/** What a foot comes down on. */
+export type Footing = 'stone' | 'wood' | 'grass' | 'sand' | 'snow' | 'water';
 export class AudioSystem {
   private ctx: AudioContext | null = null;
   private sfxGain!: GainNode;
@@ -219,12 +221,27 @@ export class AudioSystem {
   }
   honk() { this.tone(392, 0.14, 'square', 0.035); this.tone(494, 0.14, 'square', 0.035); }
 
-  step() {
+  /** One footfall: what it lands on, how loud it is from here, and how hard it comes down. No two are the same. */
+  step(on: Footing = 'stone', loud = 1, run = 0, mine = true) {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
-    if (ctx.currentTime - this.lastStep < 0.2) return;
-    this.lastStep = ctx.currentTime;
-    this.hiss(0.05, 0.035, 900 + Math.random() * 300);
+    if (!ctx || ctx.state !== 'running' || loud < .04) return;
+    if (mine) { if (ctx.currentTime - this.lastStep < 0.2) return; this.lastStep = ctx.currentTime; }
+    const r = Math.random(), k = loud * (.8 + .4 * Math.random()) * (1 + .6 * run), f = .9 + .2 * r;
+    if (on === 'stone') { this.hiss(.045, .034 * k, 1050 * f); this.tone(150 * f, .035, 'sine', .035 * k, 0, 85); this.hiss(.035, .013 * k, 2100 * f, .05); }
+    else if (on === 'wood') { this.tone(118 * f, .07, 'sine', .075 * k, 0, 72); this.hiss(.04, .022 * k, 640 * f); if (r > .93) this.tone(310, .12, 'triangle', .007 * k, .04, 365); }
+    else if (on === 'grass') { this.hiss(.09, .022 * k, 2600 * f); this.hiss(.07, .018 * k, 700 * f, .02); }
+    else if (on === 'sand') { this.hiss(.13, .024 * k, 1500 * f); this.hiss(.09, .012 * k, 3200 * f, .04); }
+    else if (on === 'snow') { this.hiss(.11, .032 * k, 1900 * f); this.hiss(.06, .02 * k, 3600 * f, .05); }
+    else { this.hiss(.14, .05 * k, 1250 * f); this.hiss(.10, .024 * k, 2700 * f, .05); this.tone(300 * f, .06, 'sine', .018 * k, .02, 170); }
+    // The clothes of the one who is moving.
+    if (mine && r < .5) this.hiss(.12, .006 * (1 + run), 4300, .08);
+  }
+  /** Out of breath: in through the nose, out through the mouth. */
+  pant(k: number) { this.hiss(.30, .016 * k, 1900); this.hiss(.42, .022 * k, 950, .40); }
+  /** Somebody talking nearby: the tune of a voice, with no words in it. */
+  murmur(pitch: number, loud: number) {
+    const f = (125 + 75 * pitch) * (.88 + .3 * Math.random()), v = .017 * loud, d = .07 + .08 * Math.random();
+    this.tone(f, d, 'triangle', v, 0, f * (Math.random() < .4 ? 1.14 : .87)); this.tone(f * (3 + Math.round(Math.random() * 3)), d * .8, 'sine', v * .3, .005); if (Math.random() < .3) this.hiss(.03, v * .4, 3400);
   }
 
   /** A bird somewhere in the trees: two or three falling notes, now and then. */

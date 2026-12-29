@@ -3,7 +3,7 @@ import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
 import {castMaterial,castHead,castLoaded,express,facial,faceIndex,castLook} from './market-cast';
 import {fleshMaterial} from './face';
 import {FLEX,supple,suppleShadow} from './flex';
-import {breathe as beginMinds,feel,senses,time as clockNow,type Feeling} from './mood';
+import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,type Feeling} from './mood';
 import {kitGait} from '../world/kit-motion';
 import {cord,handShape,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
 import {woodland,woodlandParts,type WoodlandPart} from './woodland';
@@ -170,6 +170,8 @@ const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
 export const TRAY_TABLE_Y = 0.836;
+/** How high the hips are of somebody sitting cross-legged on a rug. */
+const GROUND_HIP = 0.155;
 const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 /** From the hips down to what they rest on, down to the sole from the ankle, and a seated thigh and shin. */
 const SEAT_PAD = 0.085, SOLE = 0.04, SEATED = 0.325;
@@ -278,16 +280,16 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       handWeight(b.push(0, -0.215, 0.005)); b.pop();
       break;
     case 'torso':
-      limb(b,[[-.10,.193,.143],[-.066,.199,.149],[-.045,.207,.157],[.01,.206,.152],[.12,.196,.146],[.22,.205,.151],[.30,.215,.157],[.355,.213,.150],[.395,.203,.137],[.425,.170,.118],[.452,.124,.102],[.478,.084,.084],[.495,.074,.076]],W,.03,28);
-limb(b,[[-.106,.186,.136],[-.103,.199,.149],[-.09,.204,.154],[-.066,.206,.156],[-.058,.205,.155],[-.055,.196,.146]],0xddd5cb,.02,28);
+      limb(b,[[-.118,.200,.166],[-.08,.206,.172],[-.055,.213,.177],[.01,.211,.166],[.12,.196,.146],[.22,.205,.151],[.30,.215,.157],[.355,.213,.150],[.395,.203,.137],[.425,.170,.118],[.452,.124,.102],[.478,.084,.084],[.495,.074,.076]],W,.03,28);
+      limb(b,[[-.124,.190,.156],[-.121,.205,.171],[-.108,.211,.177],[-.082,.213,.179],[-.073,.212,.178],[-.070,.202,.168]],0xddd5cb,.02,28);
       for(let i=0;i<3;i++)b.sphere(.012,0xffefd9,0,.375-i*.06,.152+.004*i,{seg:9,rings:6,sz:.55});
       b.torus(0.082, 0.022, 0xdcdcdc, 0, 0.487, 0, { rx: Math.PI / 2, seg: 22, rings: 9 });
       return gradient(b.geometry(), -0.07, 0.3, 0.84, 1);
     case 'hips':
-      limb(b,[[-.125,0,0],[-.118,.08,.07],[-.095,.15,.115],[-.05,.182,.128],[.01,.184,.130],[.10,.176,.126]],W);
+      limb(b,[[-.125,0,0],[-.118,.08,.07],[-.095,.15,.115],[-.05,.172,.128],[.01,.172,.130],[.10,.166,.126]],W);
       break;
     case 'skirt':
-      b.lathe([[0.3, -0.25], [0.262, -0.12], [0.218, 0.02], [0.2, 0.1]], W, 0, 0, 0, { seg: 12, sz: 0.82 });
+      b.lathe([[0.3, -0.25], [0.276, -0.19], [0.226, -0.125], [0.18, -0.085], [0.165, 0.04]], W, 0, 0, 0, { seg: 24, sz: 0.82 });
       return gradient(b.geometry(), -0.25, 0.05, 0.86, 1);
     case 'apron':
       b.panel(0.236, 0.34, 2.1, W, 0, -0.14, 0, { seg: 8, sz: 0.76 });
@@ -409,7 +411,7 @@ limb(b,[[-.106,.186,.136],[-.103,.199,.149],[-.09,.204,.154],[-.066,.206,.156],[
       break;
     }
     case 'legU':
-      limb(b,[[-.262,.0585,.0635],[-.21,.062,.069],[-.08,.079,.085],[0,.085,.085],[.035,.07,.07],[.056,0,0]],W,.012);
+      limb(b,[[-.262,.0585,.0635],[-.21,.062,.069],[-.08,.077,.081],[0,.078,.078],[.035,.062,.062],[.05,0,0]],W,.012);
       break;
     case 'legL':
       limb(b,[[-.226,.047,.049],[-.216,.053,.055],[-.152,.052,.055],[-.083,.057,.063],[0,.0585,.0635],[.009,.056,.061]],W,.012);
@@ -524,7 +526,7 @@ const bikeEuler=new THREE.Euler(0,0,0,'YXZ');
 const gradeRotation=new THREE.Quaternion();
 const gradeAxis=new THREE.Vector3(0,0,1);
 /** A hilly map tilts bicycles to its own ground. Unset, the original ridge is used. */
-export const worldTilt: { at?: (x: number, z: number, ry: number, out: THREE.Quaternion) => THREE.Quaternion } = {};
+export const worldTilt: { /** The height of the ground, for feet to find on slopes, kerbs and steps. */ ground?: (x: number, z: number) => number; at?: (x: number, z: number, ry: number, out: THREE.Quaternion) => THREE.Quaternion } = {};
 const roadTilt = (x: number, z: number, ry: number) => worldTilt.at
   ? worldTilt.at(x, z, ry, gradeRotation) : gradeRotation.setFromAxisAngle(gradeAxis, ridgeSlope(x, z));
 const hillEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -565,6 +567,7 @@ function sleeve(matrix:THREE.Matrix4,start:THREE.Vector3,end:THREE.Vector3,lengt
 }
 // Solve in world space so leaning, steering, banking and individual proportions
 // move the elbows without displacing the contact point.
+const hipSpot=new THREE.Vector3(),footSpot=new THREE.Vector3(),behind=new THREE.Vector3();
 const reachAt=new THREE.Vector3(),fkPole=new THREE.Vector3();
 const FORE=.174;
 function reachGrip(side:number,scale:number,out?:[number,number,number],inWorld=false){
@@ -661,6 +664,8 @@ export interface Pose {
   /** Flat on the back with the head toward -z (asleep in a bed); `ry` is ignored. */
   lying?: boolean;
   lap?: boolean;
+  /** Sitting with nothing to do: the hands lie on the thighs. */
+  settled?: boolean;
   /** A feeling that comes from what is happening to them, and how strong it is. Without one, people have their own. */
   mood?: Feeling; moodK?: number;
   /** Speaking, from 0 to 1, or listening to somebody who is. */
@@ -821,9 +826,21 @@ export class CharacterRenderer {
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
     const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(phase,st,run,m.rest):undefined;
+    // On a slope or a kerb each foot finds its own ground, and the hips come down with the lower one.
+    let liftL=0,liftR=0,sink=0,grade=0;
+    if(gait&&!portrait&&worldTilt.ground&&distance<18&&pose.hop<.02){
+      const under=worldTilt.ground(x,z),sn=Math.sin(ry),cs=Math.cos(ry);
+      if(Math.abs(under-y)<.05){
+        const rise=(side:number)=>{const f=gait.foot(side);return (worldTilt.ground!(x+(f.x*cs+f.z*sn)*sc,z+(f.z*cs-f.x*sn)*sc)-under)/sc;};
+        liftL=settleFoot(m,-1,rise(-1));liftR=settleFoot(m,1,rise(1));
+        const ahead=worldTilt.ground(x+sn*.2,z+cs*.2)-worldTilt.ground(x-sn*.2,z-cs*.2);
+        grade=Math.abs(ahead)<.14?Math.atan2(ahead,.4):0;
+      }else{liftL=settleFoot(m,-1,0);liftR=settleFoot(m,1,0);}
+      sink=Math.min(0,liftL,liftR);liftL-=sink;liftR-=sink;
+    }
     const strideDip = pose.carrying || pose.mealTray || pose.groceryBasket ? .004 : .007;
     const perched = pose.sitting && pose.seat !== undefined && !riding && !pose.passenger && !pose.carSeat && !pose.groundSit;
-    const drop = gait || pose.sitIn ? 0 : pose.passenger ? 0 : perched ? pose.seat! / sc + SEAT_PAD - HIP : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
+    const drop = pose.groundSit ? GROUND_HIP - HIP : gait || pose.sitIn ? 0 : pose.passenger ? 0 : perched ? pose.seat! / sc + SEAT_PAD - HIP : sitting ? SIT_DROP : -strideDip * st * sw * sw + 0.007 * breathe * still;
     // The feet arrive at the footboard. Move the head to the pillow regardless of the guest's height.
     if(pose.carSeat){
       // Transform seats in the same order as the car, including the ridge incline.
@@ -832,7 +849,7 @@ export class CharacterRenderer {
       xform(root,root,slot%2?cabin.side:-cabin.side,cabin.hip-HIP*sc,seatZ(slot),0,0,0);
       root.scale(s.set(sc,sc,sc));
     } else if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
-    else root.compose(p.set(x, y + (drop + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
+    else root.compose(p.set(x, y + (drop + sink + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
 
     if(pose.passenger){
       q.setFromEuler(bikeEuler.set(0,ry,pose.bank??0));
@@ -874,6 +891,7 @@ export class CharacterRenderer {
     const costume=look.costume==='rambler'&&(look.apron||look.skirt||look.shorts||cut)?undefined:look.costume;
     const identity=faceIndex(look);
     const width=kit?.736:identity===3?.91:identity===2?.85:costume==='bistro'||costume==='midnight'?.74:costume==='varsity'?.9:.81;
+    const slim=kit?1:Math.min(1,width+.1);
     const chest=1+.013*m.breath,build=identity===3?1.05:1;
     body.scale(s.set(width*(1+.004*m.breath),1,.86*chest*build));
     if(kit){
@@ -896,7 +914,10 @@ export class CharacterRenderer {
       const top = cut === 'security' ? 'overshirt' : cut === 'hoodie' || cut === 'knit' || cut === 'overshirt' || cut === 'cook' ? cut : 'torso';
       const coat=!sitting&&(costume==='rambler'||costume==='varsity'||costume==='midnight'&&!look.skirt);
       if(costume==='courier')this.add('courierJacket',0xffffff,body);
-      else this.add(coat?'coat':top, look.shirt, body);
+      else if(sitting&&!coat){
+        // A jumper rucks up on the seat rather than hanging down through it.
+        xform(joint,body,0,.045,0,0,0,0);joint.scale(s.set(1,.909,1));this.add(top,look.shirt,joint);
+      }else this.add(coat?'coat':top, look.shirt, body);
       if(costume&&!pose.water&&!pose.carSeat&&costume!=='bistro'&&costume!=='midnight')
         this.add('wrap',costume==='courier'?0xffb93c:costume==='varsity'?0x25455c:0xb83325,body);
       if (cut === 'security') this.add('securityTrim', 0xffffff, body);
@@ -923,7 +944,7 @@ export class CharacterRenderer {
     if (pose.water) { glance = .16 * sw + m.yaw*.3; nod = pose.water === 'swim' ? -.70*st : -.1; }
     else if (riding) { glance = m.yaw*.55; nod = -0.3; }
     else if (pose.carSeat) { glance = m.yaw*.7; nod = .1+m.down*.6; }
-    else if (sitting) nod = .05 + m.down + (pose.gesture||pose.lap||pose.recline ? 0 : Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.12);
+    else if (sitting) nod = .05 + m.down + (pose.gesture||pose.settled||pose.lap||pose.recline ? 0 : Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.12);
     if(m.habit==='note'&&freeHands)nod+=.30*m.habitK*still;
     if(m.habit==='stretch')nod-=.22*m.habitK;
     xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + .003 * breathe * still - .012*Math.max(0,m.slump), .022*Math.max(0,m.slump), nod, glance - twist * 0.7, m.tilt+(gait?.05*still*m.rest*(freeHands?1:.5)-roll*.66:0));
@@ -988,27 +1009,27 @@ export class CharacterRenderer {
     xform(joint, root, gait?.sway??0, HIP+rise, 0, 0, gait?-.42*Math.asin(THREE.MathUtils.clamp(gait.foot(1).hip/.0655,-.9,.9)):twist * -0.35, gait?-gait.sway*1.2:0);
     joint.scale(s.set(width,1,.86));
     this.add(kit?'kitHip':'hips', kit?0xffffff:look.skirt ? look.skirt : look.pants, joint);
-    if (look.skirt) this.add(!sitting?'pleats':'skirt', look.skirt, joint,0,swayX*1.6+.03*st*sw,.05,trailZ*1.3);
-    const thighColor = look.skirt ? look.skin : look.pants;
+    if (look.skirt && !sitting && !pose.groundSit) this.add('pleats', look.skirt, joint,0,swayX*1.6+.03*st*sw,.05,trailZ*1.3);
+    const thighColor = look.skirt ? sitting || pose.groundSit ? look.skirt : look.skin : look.pants;
     const shinColor = look.skirt || look.shorts ? look.skin : look.pants;
     const shoes = look.shoes ?? 0x2a2a30;
     for (let side = -1; side <= 1; side += 2) {
       if(gait){
-        const leg=gait.foot(side);
+        const lift=side<0?liftL:liftR,leg=gait.foot(side,lift);
         const length=leg.extension;
-        const x=side*.0655+gait.sway;
+        const x=side*.0655*slim+gait.sway;
         const pitch=leg.thigh+leg.knee;
         // Scale each link in its own frame. Scaling a parent before bending
         // its child shears the shin and stretches the shoe on every step.
         xform(legPlane,root,x,gait.height,leg.hip,0,0,leg.tilt);
         xform(joint,legPlane,0,0,0,leg.thigh,0,0);
-        joint.scale(s.set(1,length/THIGH,1));
+        joint.scale(s.set(slim,length/THIGH,1));
         this.add(kit?'kitThigh':'legU',kit?0xffffff:thighColor,joint,0,leg.knee,-THIGH,length/THIGH);
         xform(lower,legPlane,0,-length*Math.cos(leg.thigh),-length*Math.sin(leg.thigh),pitch,0,0);
-        lower.scale(s.set(1,length/THIGH,1));
+        lower.scale(s.set(slim,length/THIGH,1));
         this.add(kit?'kitShin':'legL',kit?0xffffff:shinColor,lower,0,leg.knee,0,length/THIGH);
         xform(legPlane,root,leg.x,leg.y,leg.z,0,leg.yaw,0);
-        xform(joint,legPlane,0,.26*Math.cos(leg.pitch),.26*Math.sin(leg.pitch),leg.pitch,0,0);
+        const tread=leg.pitch-grade;xform(joint,legPlane,0,.26*Math.cos(tread),.26*Math.sin(tread),tread,0,0);
         this.add(kit||costume?'kitBoot':'shoe',kit||costume?0xffffff:shoes,joint);
         continue;
       }
@@ -1031,8 +1052,21 @@ export class CharacterRenderer {
         thigh = -1.3;
         knee = 1.15;
       } else if (pose.groundSit) {
-        thigh = -1.34;
-        knee = 1.8;
+        // Cross-legged: the knees out to the sides and low, one shin tucked behind the other, feet on their edges.
+        const by=HIP-GROUND_HIP,shift=.012*Math.sin(pose.phase*.5+own+side);
+        const hipAt=hipSpot.set(side*HIP_X*(kit?.655:.83),HIP,0),kneeAt=p.set(side*.235,by+.118+shift,.165),footAt=footSpot.set(-side*.035,by+.074,side>0?.285:.185);
+        const t=along.subVectors(kneeAt,hipAt),long=t.length()/THIGH;t.normalize();
+        const f=crookAt.subVectors(footAt,kneeAt),low=f.length()/THIGH;f.normalize();
+        const fold=Math.acos(THREE.MathUtils.clamp(t.dot(f),-1,1)),hinge=acrossAt.crossVectors(t,f).normalize();
+        basis.makeBasis(hinge,t.negate(),behind.crossVectors(hinge,t));
+        basis.setPosition(hipAt);joint.multiplyMatrices(root,basis);joint.scale(s.set(1,long,1));
+        this.add(kit?'kitThigh':'legU',kit?0xffffff:thighColor,joint,0,fold,-THIGH,long);
+        basis.makeBasis(hinge,f.negate(),behind.crossVectors(hinge,f));
+        basis.setPosition(kneeAt);lower.multiplyMatrices(root,basis);joint.copy(lower).scale(s.set(1,low,1));
+        this.add(kit?'kitShin':'legL',kit?0xffffff:shinColor,joint,0,fold,0,low);
+        xform(lower,lower,0,THIGH*(1-low),0,0,0,0);
+        this.add(kit||costume?'kitBoot':'shoe',kit||costume?0xffffff:shoes,lower);
+        continue;
       } else if (pose.sitIn) {
         // One foot in, down onto the seat, then the other foot after it.
         const lead=side===pose.sitIn.side,k=THREE.MathUtils.smoothstep(pose.sitIn.k,lead?0:.42,lead?.6:1),lift=Math.sin(k*Math.PI);
@@ -1073,10 +1107,12 @@ export class CharacterRenderer {
         thigh=-Math.atan2(forward,down)-bend;
         knee=2*bend;
       }
-      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, pose.groundSit ? side * .62 : freeHands&&!pose.sitIn?side*.15*still:spread, pose.groundSit ? side * .32 : freeHands?side*.039*still:0);
+      xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, freeHands&&!pose.sitIn?side*.15*still:spread, freeHands?side*.039*still:0);
       joint.scale(s.set(1,1+rise/HIP,1));
+      if(sitting&&look.skirt)joint.scale(s.set(1.16,1,1.12));
       this.add(kit?'kitThigh':'legU', kit?0xffffff:thighColor, joint,0,knee,-THIGH,1+rise/HIP);
-      xform(lower, joint, 0, -THIGH, 0, knee, pose.groundSit ? -side * .95 : 0, pose.groundSit ? -side * .90 : 0);
+      if(sitting&&look.skirt)joint.scale(s.set(1/1.16,1,1/1.12));
+      xform(lower, joint, 0, -THIGH, 0, knee, 0, 0);
       this.add(kit?'kitShin':'legL', kit?0xffffff:shinColor, lower,0,knee,0,1+rise/HIP);
       if((cycling||!sitting) && !pose.water && !pose.sitIn){
         xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
@@ -1263,8 +1299,11 @@ export class CharacterRenderer {
       crook=elbow;
       // Hands that are free to go somewhere: to a hip or a chin, or drawing shapes in the air while their owner speaks.
       const idle=rests[side<0?0:1];idle.k=0;
-      if(!far&&!portrait&&(freeHands||sitting&&!pose.carSeat&&!riding&&!pose.passenger&&!pose.gesture&&!pose.lap&&!pose.curling&&!pose.mealTray&&!rightHand&&!leftHand&&!pose.recline)&&(!kit||side>0||m.habit==='stretch')){
-        const h=m.habitK*(sitting?0:still),t=clockNow(),o=m.seed*40;
+      if(!far&&!portrait&&(freeHands||(sitting||pose.groundSit)&&!(pose.groundSit&&pose.reach)&&!pose.carSeat&&!riding&&!pose.passenger&&!pose.gesture&&!pose.lap&&!pose.curling&&!pose.mealTray&&!rightHand&&!leftHand&&!pose.recline)&&(!kit||side>0||pose.groundSit||pose.settled||m.habit==='stretch')){
+        const h=m.habitK*(sitting||pose.groundSit?0:still),t=clockNow(),o=m.seed*40;
+        if(pose.groundSit&&pose.picnicSnack&&side>0){const bite=THREE.MathUtils.smoothstep(Math.sin(t*.62+o),.35,.85);rest(side,.15-.115*bite,.105+.265*bite,.235-.02*bite,1,1,-.55,-.2);}
+        else if(pose.groundSit)rest(side,.175+.008*Math.sin(t*.7+o),.035,.215,1,1,-.25,-.55);
+        else if(pose.settled)rest(side,.095+.01*Math.sin(t*.5+o+side),.075,.21+.05*(side>0?m.seed-.5:.5-m.seed),1,1,-.2,-.55);
         if(m.talking>.06){
           const beat=t*2.3+o,amount=.5+.5*Math.sin(t*.55+o+side*1.3);
           rest(side,.13+.07*Math.sin(beat+side*.8),.17+.09*Math.sin(beat*1.37+side)*amount,.235+.05*Math.cos(beat*.9),m.talking*THREE.MathUtils.smoothstep(amount,.25,.7)*(side>0?1:.85),.5,-1,-.45);
