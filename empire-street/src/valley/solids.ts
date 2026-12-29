@@ -2,9 +2,12 @@
 
 import type { AABB } from '../world/nav';
 
-export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean; /** A customer's vehicle at a shop. */ caller?: boolean }
+export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean; /** Low enough to be hopped over: a garden fence, a hedge, a holding wall. */ low?: boolean; /** A customer's vehicle at a shop. */ caller?: boolean }
 export const solid = (x: number, z: number, hw: number, hd: number, rot = 0, tall = false): Solid =>
   ({ x, z, hw, hd, c: Math.cos(rot), s: Math.sin(rot), r: Math.hypot(hw, hd), tall });
+
+/** A fence or a wall that can be hopped over. */
+export const low = (o: Solid): Solid => { o.low = true; return o; };
 
 const CELL = 12;
 const key = (cx: number, cz: number) => (cx + 512) * 1024 + cz + 512;
@@ -13,6 +16,11 @@ const key = (cx: number, cz: number) => (cx + 512) * 1024 + cz + 512;
 export function pushOut(p: { x: number; z: number }, r: number, o: Solid) {
   const dx = p.x - o.x, dz = p.z - o.z;
   if (Math.abs(dx) > o.r + r || Math.abs(dz) > o.r + r) return false;
+  // A trunk or a post is round: whoever meets it slips past on the nearer side instead of stopping flat against it.
+  if (o.hw === o.hd && o.hw < 0.7) {
+    const far = Math.hypot(dx, dz), full = o.hw * 1.06 + r; if (far >= full) return false;
+    const k = far > 1e-6 ? full / far : 0; p.x = k ? o.x + dx * k : o.x + full; p.z = o.z + dz * k; return true;
+  }
   let u = dx * o.c - dz * o.s, v = dx * o.s + dz * o.c;
   const cu = Math.min(o.hw, Math.max(-o.hw, u)), cv = Math.min(o.hd, Math.max(-o.hd, v));
   const du = u - cu, dv = v - cv, d = Math.hypot(du, dv);

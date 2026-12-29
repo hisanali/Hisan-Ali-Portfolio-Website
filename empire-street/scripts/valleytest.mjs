@@ -272,6 +272,7 @@ try {
     if (drive) { car.put(start[0], start[1], rot); car.driving = true; car.seat(p); } else { p.x = start[0]; p.z = start[1]; p.rot = rot; p.bikeSelected = mode === 'ride'; }
     p.y = v.terrain.ground(p.x, p.z); v.lastGood.x = p.x; v.lastGood.z = p.z; v.step = 0; v.car.x = drive ? v.car.x : 9999; if (!drive) v.car.box.x = 9999;
     v.port.rest = 1e9;   // the port's lorries stay away too, so that nothing but the city itself can be in the way
+    v.vault.watch = () => {};   // the streets themselves must be clear; `npm run test:drive` tries the hop over a garden fence
     v.input.sprinting = mode === 'walk'; v.stage.setView('straight'); v.stage.behind = false;
     let i = 0, reached = 0, time = 0, far = 0, worst = 0, rise = 0, riseAt = '', stuck = 0, back = 0, backs = 0, calm = 0, off = 0, offAt = '', wet = 0, low = 0; const jams = [];
     const top = drive ? 11 : mode === 'ride' ? 16 : 5;

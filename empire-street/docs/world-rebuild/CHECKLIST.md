@@ -550,3 +550,10 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] Smooth fades by day and at night, in phone size
 - [x] First load in phone size: 6.7 MB became 3.9 MB
 - [ ] Seen on a real iPhone
+
+## Version 0.55: over the grass, together
+- [x] Straight down 146 hillsides on foot and riding, and over garden fences: `node scripts/drivetest.mjs downhill` (stopped 3 and 16 times, at houses and trees; 21 of 22 fences or more hopped)
+- [x] Two people on one bicycle, in a real room with two browsers: `node scripts/drivetest.mjs pillion` (needs `npm run dev:rooms`)
+- [x] Hidden ledges at the foot of road banks: 589 samples became 257; those left are over real drops
+- [x] Grass by day and at night in phone size. It adds 116,000 triangles in one draw on a phone (10 to 28 % of a view)
+- [ ] Speed and look on a real iPhone

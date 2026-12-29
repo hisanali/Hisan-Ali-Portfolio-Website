@@ -7,7 +7,7 @@ import type { Player } from '../world/actors';
 import { pavement, type Merge } from './access';
 import type { CarPark } from './lots';
 import type { Network } from './network';
-import { overlap, solid, type Solid } from './solids';
+import { low, overlap, solid, type Solid } from './solids';
 import type { Town } from './town';
 import type { Car, Errand, Traffic } from './traffic';
 
@@ -219,13 +219,13 @@ export function carParks(t: Town, parks: CarPark[], statics: Builder, glow: Buil
   for (const [n, park] of parks.entries()) {
     const { place, floor, rect: r, bays, style } = park, turn = place.turn;
     const at = (x: number, z: number, ry: number, f: (b: Builder, lit: Builder) => void, y = park.surface(x, z) - 0.02) => { const w = place.toWorld({ x, z }); statics.push(w.x, y, w.z, turn + ry); glow.push(w.x, y, w.z, turn + ry); f(statics, glow); statics.pop(); glow.pop(); };
-    const block = (x: number, z: number, hw: number, hd: number, tall = false) => { const w = place.toWorld({ x, z }); t.solids.add(solid(w.x, w.z, hw, hd, turn, tall)); };
+    const block = (x: number, z: number, hw: number, hd: number, tall = false, hop = false) => { const w = place.toWorld({ x, z }); const o = solid(w.x, w.z, hw, hd, turn, tall); t.solids.add(hop ? low(o) : o); };
     // Bays, an arrow along the aisle and a stop for the wheels.
     at(0, 0, 0, b => {
       for (let i = 0; i <= bays.length; i++) b.box(0.1, 0.03, 4.3, WHITE, (bays[i] ?? bays[bays.length - 1] + 2.7) - 1.35, -0.022, park.deep - 0.05);
       for (const [i, x] of bays.entries()) { b.box(1.7, 0.12, 0.17, STONE, x, 0, park.deep - 2.32, { r: 0.03 }); if (i % 2) b.fin([[-0.75, -0.07], [0.25, -0.07], [0.25, -0.24], [0.75, 0], [0.25, 0.24], [0.25, 0.07], [-0.75, 0.07]], 0.03, WHITE, x - 1.3, -0.007, -1.1, { rx: -Math.PI / 2 }); }
     }, floor);
-    for (const [i, [a, c]] of park.wall.entries()) if (c - a > 0.8) { at((a + c) / 2, 0.75, 0, b => front(b, c - a, style, n + i)); block((a + c) / 2, 0.75, (c - a) / 2, 0.2); }
+    for (const [i, [a, c]] of park.wall.entries()) if (c - a > 0.8) { at((a + c) / 2, 0.75, 0, b => front(b, c - a, style, n + i)); block((a + c) / 2, 0.75, (c - a) / 2, 0.2, false, true); }
     // The back and the ends are planted; the hedge is what headlamps fall on.
     const back = (x: number, z: number, l: number, ry: number) => { at(x, z, ry, b => { if (style === 'wall') { b.box(l, 1.15, 0.28, BRICK, 0, -0.1, 0, { r: 0.02 }); b.box(l + 0.1, 0.1, 0.4, STONE, 0, 1.05, 0, { r: 0.03 }); } else if (style === 'dune') { for (let i = 0; i < l / 0.24; i++) b.box(0.17, 0.86 + 0.09 * ((i * 5 + n) % 4) / 4, 0.035, [0xb79f78, 0xa98f68, 0xc4ad86][(i * 7) % 3], -l / 2 + 0.12 + i * 0.24, 0, 0, { r: 0.01 }); for (const y of [0.24, 0.66]) b.box(l, 0.06, 0.05, 0x9a8060, 0, y, -0.04); } else for (let i = 0, k = Math.round(l / 0.75); i < k; i++) b.sphere(0.56, [LEAF, 0x6a8f58, 0x55784c, 0x719660][(i * 5 + n) % 4], -l / 2 + 0.4 + i * (l - 0.8) / (k - 1), 0.5, 0, { seg: 9, rings: 7, sy: 1.02 + 0.1 * ((i * 7 + n) % 3), sz: 0.72 }); }); block(x, z, ry ? 0.2 : l / 2, ry ? l / 2 : 0.2); };
     back(0, r.z0 + 0.42, r.x1 - r.x0 - 0.5, 0); for (const s of [-1, 1]) back(s * (r.x1 - 0.42), r.z0 + 2.95, 4.4, Math.PI / 2);

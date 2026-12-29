@@ -232,6 +232,7 @@ export class ValleyRoom implements Room {
   /** What a friend is driving, riding in or sitting on. */
   protected tell(m: Mate, s: ValleyState) {
     const { valley } = this, a = m.actor, given = s.cars ?? [];
+    if (s.driver === this.myNumber && m.info.valley?.driver !== s.driver && valley.player.cycling) valley.say(`${m.friend?.name ?? 'A friend'} is on the back`);
     m.info.valley = s;
     while (m.cars.length > given.length) m.cars.pop()!.mesh.removeFromParent();
     given.forEach((c, i) => {
@@ -250,32 +251,51 @@ export class ValleyRoom implements Room {
     if (seat && !a.restSpot) a.restAt({ id: seat.rest, group: seat.rest, kind: restById(seat.rest!)?.kind ?? seat.place, label: '', x: t.x, y: t.y, z: t.z, rot: t.rot, exitX: t.x, exitZ: t.z } as unknown as RestSpot);
     a.shopExit = up ? { x: t.x, y: t.y, z: t.z, rot: t.rot, stride: 0 } : undefined;
     if (!seat) a.sitting = up && s.place === 'sit';
+    if (!s.driver) a.passenger = false;
     if (!given.some(c => c.driving) && !s.driver) { a.carSeat = undefined; a.seatIndex = 0; a.seatPitch = undefined; a.seatSlope = 0; }
   }
   /** The car somebody is at the wheel of. */
   protected carOf(number: number) { return number === this.myNumber ? this.valley.atWheel : this.mates.get(number)?.cars.find(c => c.driving); }
 
   // ---- riding along ------------------------------------------------------------------------------
-  /** A friend who has stopped beside this player with room in the car. */
+  /** Somebody who is on a bicycle, with room on the rack behind them. */
+  protected cyclist(number: number) { const a = number === this.myNumber ? this.valley.player : this.mates.get(number)?.actor; return a?.cycling && !a.passenger ? a : undefined; }
+  /** Whether the ride being taken is on the back of a bicycle. */
+  get pillion() { return !!this.riding && !this.carOf(this.riding); }
+  /** A friend who has stopped beside this player with room in the car, or on the back of the bicycle. */
   offer() {
     const p = this.valley.player; if (p.unavailable || p.bikeSelected) return undefined;
-    return this.others().find(m => { const c = this.carOf(m.info.number); return c && m.pace < 1.5 && Math.hypot(c.x - p.x, c.z - p.z) < 3.6 && !this.others().some(o => o.info.valley?.driver === m.info.number); });
+    return this.others().find(m => { const c = this.carOf(m.info.number) ?? this.cyclist(m.info.number); return c && !m.info.valley?.aboard && m.pace < 1.5 && Math.hypot(c.x - p.x, c.z - p.z) < 3.6 && !this.others().some(o => o.info.valley?.driver === m.info.number); });
   }
   board() {
     const m = this.offer(), p = this.valley.player; if (!m) return false;
-    this.riding = m.info.number; p.vx = p.vz = 0; p.bikeSelected = p.cycling = false; p.carSeat = 'guest'; p.seatIndex = 1; p.seatForward = 0;
+    this.riding = m.info.number; p.vx = p.vz = 0; p.bikeSelected = p.cycling = false;
+    if (this.carOf(this.riding)) { p.carSeat = 'guest'; p.seatIndex = 1; p.seatForward = 0; } else p.passenger = true;
     this.valley.say(`Riding with ${m.friend!.name}`); this.sendState(); return true;
   }
   /** Get out at the side of the car. False while it is moving. */
   alight(ask = false) {
-    const m = this.mates.get(this.riding ?? -1), c = this.riding && this.carOf(this.riding), p = this.valley.player;
-    if (ask && c && (m?.pace ?? 0) > 2.2) { this.valley.say('Wait until the car slows down'); return false; }
+    const m = this.mates.get(this.riding ?? -1), c = this.riding && this.carOf(this.riding), p = this.valley.player, beside = p.passenger && this.exit();
+    if (ask && (c || p.passenger) && (m?.pace ?? 0) > 2.2) { this.valley.say(c ? 'Wait until the car slows down' : 'Wait until the bicycle slows down'); return false; }
+    if (p.passenger) { p.passenger = false; p.bank = 0; if (m) m.actor.rearOccupied = false; if (beside) { p.x = beside.x; p.z = beside.z; } }
     this.riding = undefined; p.seatIndex = 0;
     if (c) this.valley.leaveCar(c); else { p.carSeat = undefined; p.seatPitch = undefined; p.seatSlope = 0; }
     this.valley.settle(); this.sendState(); return true;
   }
   /** Where a passenger would be put down if the game were closed now. */
-  exit() { const c = this.riding && this.carOf(this.riding); return c ? { x: c.x - Math.cos(c.rot) * 1.6, z: c.z + Math.sin(c.rot) * 1.6 } : undefined; }
+  exit() {
+    const c = this.riding && this.carOf(this.riding), r = this.riding && !c && this.mates.get(this.riding)?.actor;
+    // Off the back of a bicycle on whichever side is clear.
+    if (r) { const { scenery: { solids }, terrain } = this.valley, at = (u: number, v: number) => ({ x: r.x + Math.cos(r.rot) * u + Math.sin(r.rot) * v, z: r.z - Math.sin(r.rot) * u + Math.cos(r.rot) * v }); const spots = [at(-0.95, -0.3), at(0.95, -0.3), at(0, -1.3)]; return spots.find(q => !solids.push({ ...q }, 0.38) && Math.abs(terrain.ground(q.x, q.z) - terrain.ground(r.x, r.z)) < 0.6 && terrain.depth(q.x, q.z) <= 0) ?? { x: r.x, z: r.z }; }
+    return c ? { x: c.x - Math.cos(c.rot) * 1.6, z: c.z + Math.sin(c.rot) * 1.6 } : undefined;
+  }
+  /** On the rack behind a cyclist, leaning with them and tipping with the hill. */
+  protected behind(p: Player, r: Player) {
+    const big = r.look.scale, s = Math.sin(r.rot), c = Math.cos(r.rot), up = 0.71 * big - 0.56 * p.look.scale, side = -Math.sin(r.bank) * up, { pitch } = this.valley.terrain.cycle(r.x, r.z, r.rot), k = Math.cos(pitch), h = Math.sin(pitch), lift = Math.cos(r.bank) * up;
+    const back = -0.48 * big * k - lift * h;
+    r.rearOccupied = true; p.passenger = true; p.cycling = false; p.rot = r.rot; p.bank = r.bank; p.vx = p.vz = p.stride = 0;
+    p.x = r.x + s * back + c * side; p.z = r.z + c * back - s * side; p.y = r.y + lift * k - 0.48 * big * h;
+  }
   protected sit(p: Player, c: PlayerCar) { c.seat(p); p.carSeat = 'guest'; p.seatIndex = 1; }
 
   // ---- each step ---------------------------------------------------------------------------------
@@ -295,8 +315,14 @@ export class ValleyRoom implements Room {
       if (a.cycling && moved < 3) a.rollBicycle(dt, (a.x - x) * Math.sin(a.rot) + (a.z - z) * Math.cos(a.rot), a.rot - rot, t.stride > 0.08 ? 1 : 0);
       if (a.cycling || a.carSeat || a.restSpot) a.animate(dt, a.restSpot ? 0 : t.stride, 4); else a.animateTravel(dt, t.stride, moved);
     }
-    for (const m of this.others()) { const c = m.info.valley?.driver && this.carOf(m.info.valley.driver); if (c) { this.sit(m.actor, c); m.actor.animate(dt, 0, 1); } }
-    if (this.riding) { const c = this.carOf(this.riding); if (c) { this.sit(this.valley.player, c); this.valley.player.animate(dt, 0, 1); } else this.alight(); }
+    this.valley.player.rearOccupied = false; for (const m of this.others()) m.actor.rearOccupied = false;
+    const along = (a: Player, number: number) => {
+      const c = this.carOf(number), r = c ? undefined : this.cyclist(number); if (!c && !r) return false;
+      if (c) this.sit(a, c); else this.behind(a, r!);
+      a.animate(dt, 0, 1); return true;
+    };
+    for (const m of this.others()) if (m.info.valley?.driver) along(m.actor, m.info.valley.driver);
+    if (this.riding && !along(this.valley.player, this.riding)) this.alight();
     this.gestures = this.gestures.filter(g => { if (this.connected && [g.a, g.b].every(a => a === this.valley.player || this.friends.includes(a))) return g.update(dt); g.clear(); return false; });
     const now = performance.now();
     if (now >= this.heartbeat) {

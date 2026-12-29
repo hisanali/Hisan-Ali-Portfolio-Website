@@ -134,6 +134,9 @@ function material() {
           vec2 b = vec2(w.x * .8 + w.y * .6, w.y * .8 - w.x * .6);
           float stroke = gNoise(b * vec2(2.2, 9.)) - .5, tuft = gNoise(b * vec2(.9, 2.7) + 30.) - .5;
           c *= 1. + .20 * tuft * mid + .22 * stroke * fine + .13 * cloud;
+          // Thick and springy close by: darker down between the tufts.
+          float deep = smoothstep(.62, .25, gNoise(w * 3.4) * .6 + gNoise(w * 8.7) * .4) * smoothstep(.02, .3, c.g - c.b * .95);
+          c *= 1. - .3 * deep * fine;
           c = mix(c, c * vec3(1.16, 1.08, .78), .55 * smoothstep(.12, .38, gNoise(w * .23) - .42));
         } else if (surf == 5) {
           c *= 1. + .12 * blot * mid - .22 * band(mod(p.y, 1.1) - .55, .02, px * .5 + .008) * fine;
@@ -182,6 +185,9 @@ function material() {
   return mat;
 }
 export const groundMaterial = material();
+
+/** How far down a bank its rows of points lie. */
+const FALLS = [0, 0.3, 0.65, 1];
 
 export class Ground {
   readonly group = new THREE.Group();
@@ -382,7 +388,7 @@ export class Ground {
     cuts.sort((a, b) => a - b);
     const busy = (id: string) => !e.foot && e.kind !== 'lane' && e.kind !== 'road' && (net.junctions.get(id)?.arms.length ?? 0) > 2;
     const extra = e.spec.bike + (busy(e.a) ? 4 : 0) + (busy(e.b) ? 8 : 0);
-    type Strip = { a: number; b: number; ya: number; yb: number; surf: Surf; c: (x: number, z: number, y: number) => number | THREE.Color; side?: number; verge?: boolean; bank?: boolean };
+    type Strip = { a: number; b: number; ya: number; yb: number; surf: Surf; c: (x: number, z: number, y: number) => number | THREE.Color; side?: number; verge?: boolean; bank?: number };
     const strips: Strip[] = [];
     const earth = (x: number, z: number, y: number) => landColour(x, z, y, 0.1, colour);
     const kerb = 0xb7ab98;
@@ -397,7 +403,7 @@ export class Ground {
       }
       list.push({ a: out, b: out + VERGE, ya: e.foot ? 0 : KERB, yb: (e.foot ? 0 : KERB) - VERGE_DROP, surf: Surf.Land, c: earth, verge: true });
       const foot = (e.foot ? 0 : KERB) - VERGE_DROP;
-      list.push({ a: out + VERGE, b: out + VERGE + BANK, ya: foot, yb: foot - BANK * BANK_FALL, surf: Surf.Land, c: earth, verge: true, bank: true });
+      for (let i = 1; i < FALLS.length; i++) { const [u, w] = [FALLS[i - 1], FALLS[i]]; list.push({ a: out + VERGE + BANK * u, b: out + VERGE + BANK * w, ya: foot - BANK * BANK_FALL * u, yb: foot - BANK * BANK_FALL * w, surf: Surf.Land, c: earth, verge: true, bank: out + VERGE }); }
       // Strips run left to right so that every quad faces up.
       for (const q of list) strips.push(sign > 0 ? q : { ...q, a: -q.b, b: -q.a, ya: q.yb, yb: q.ya });
     };
@@ -414,15 +420,15 @@ export class Ground {
       for (const q of strips) {
         if (q.verge && (spanned || bare(q.a + q.b))) continue;
         if (q.bank) {
-          const out = q.a + q.b > 0 ? 1 : -1, near = out > 0 ? q.a : q.b, y = out > 0 ? q.ya : q.yb;
+          const out = q.a + q.b > 0 ? 1 : -1, near = out * q.bank, y = (e.foot ? 0 : KERB) - VERGE_DROP;
           if (!this.banked([f0, f1].flatMap(f => [0, 0.5, 1].map(u => { const lat = near + out * BANK * u; const x = f.x - f.tz * lat, z = f.z + f.tx * lat; return { x, z, y: f.y + y - BANK * BANK_FALL * u - this.terrain.washed(x, z) }; })))) continue;
         }
         const planks = spanned && (e.span!.style === 'timber' || e.span!.style === 'foot') && q.surf !== Surf.Kerb;
         const face = planks ? Surf.Planks : q.surf;
         const put = (f: typeof f0, s: number, lat: number, dy: number) => {
-          const x = f.x - f.tz * lat, z = f.z + f.tx * lat, own = q.bank && (lat === q.a) !== (q.a + q.b > 0), y = f.y + dy - (own ? this.terrain.washed(x, z) : 0);
+          const x = f.x - f.tz * lat, z = f.z + f.tx * lat, y = q.bank ? this.terrain.bank(x, z, f.y + dy, (Math.abs(lat) - q.bank) / BANK) : f.y + dy;
           // A bank keeps the turf of the verge it hangs from, down to the bottom.
-          const top = q.bank ? (q.a + q.b > 0 ? q.a : q.b) : 0, c = q.bank ? landColour(f.x - f.tz * top, f.z + f.tx * top, f.y, 0.1, colour) : q.c(x, z, y);
+          const top = q.bank ? (q.a + q.b > 0 ? q.bank : -q.bank) : 0, c = q.bank ? landColour(f.x - f.tz * top, f.z + f.tx * top, f.y, 0.1, colour) : q.c(x, z, y);
           const tint = planks ? colour.setHex(Math.abs(lat) > e.hw ? 0xa77549 : 0x8f6644) : typeof c === 'number' ? colour.setHex(c) : c;
           const nx = q.side ? -f.tz * q.side : -g * f.tx, nz = q.side ? f.tx * q.side : -g * f.tz, ny = q.side ? 0.35 : 1, l = Math.hypot(nx, ny, nz);
           return sheet.vertex(x, y, z, nx / l, ny / l, nz / l, tint, lat, s, extra, face, e.hw, s - e.t0, e.t1 - s);
@@ -478,15 +484,16 @@ export class Ground {
         }
         const gc = landColour(ox, oz, j.y, 0.1, colour).clone();
         row.push(up(ox, j.y + lift, oz, gc, Surf.Land), up(ox + bx * VERGE, j.y + lift - VERGE_DROP, oz + bz * VERGE, gc, Surf.Land));
-        const fx = ox + bx * (VERGE + BANK), fz = oz + bz * (VERGE + BANK), foot = j.y + lift - VERGE_DROP;
-        row.push(up(ox + bx * VERGE, foot, oz + bz * VERGE, gc, Surf.Land), up(fx, foot - BANK * BANK_FALL - this.terrain.washed(fx, fz), fz, gc, Surf.Land));
+        const foot = j.y + lift - VERGE_DROP, fall = (u: number) => { const x = ox + bx * (VERGE + BANK * u), z = oz + bz * (VERGE + BANK * u); return up(x, this.terrain.bank(x, z, foot - BANK * BANK_FALL * u, u), z, gc, Surf.Land); };
+        for (let i = 1; i < FALLS.length; i++) row.push(fall(FALLS[i - 1]), fall(FALLS[i]));
         falls.push([0, 0.5, 1].map(u => { const x = ox + bx * (VERGE + BANK * u), z = oz + bz * (VERGE + BANK * u); return { x, z, y: foot - BANK * BANK_FALL * u - this.terrain.washed(x, z) }; }));
         ids.push(row);
       }
       const bare = (k: number) => { const x = outer[2 * k], z = outer[2 * k + 1], l = Math.hypot(x - j.x, z - j.z) || 1; return this.built(x + (x - j.x) / l * 0.5, z + (z - j.z) / l * 0.5); };
       for (let k = 0; k < n - 1; k++) for (let c = 0; c + 1 < ids[k].length; c += 2) {
-        if (c >= ids[k].length - 4 && bare(k) && bare(k + 1)) continue;
-        if (c === ids[k].length - 2 && !this.banked([...falls[k], ...falls[k + 1]])) continue;
+        const bank = ids[k].length - 2 * (FALLS.length - 1);
+        if (c >= bank - 2 && bare(k) && bare(k + 1)) continue;
+        if (c >= bank && !this.banked([...falls[k], ...falls[k + 1]])) continue;
         const a = ids[k][c], b = ids[k][c + 1], d = ids[k + 1][c], f = ids[k + 1][c + 1];
         // Corner curves run clockwise from above, so inner to outer turns left.
         sheet.idx.push(a, d, f, a, f, b);

@@ -135,7 +135,7 @@ const parts = {
         let y0 = P.y, d0, g0 = 0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
         for (let k = 0; k < 200; k++) {
           step(1 / 60); const gone = Math.hypot(P.x - x, P.z - z), d = P.y - y0; ride.metres += gone;
-          if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
+          /* A hop over a fence is meant. */ const hop = v.vault.active, landed = P.hopped && !hop; P.hopped = hop; if (hop || landed) d0 = undefined; else if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
           g0 = gone; y0 = P.y; x = P.x; z = P.z;
         }
       }
@@ -258,6 +258,66 @@ const parts = {
     check(wheel && seen, `a friend sees which vehicle somebody drives (${got})`);
     const ride = await b.evaluate(async () => { const v = __valley, c = v.room.cars.find(c => c.driving); if (!c) return; v.player.x = c.x + Math.cos(c.rot) * 1.9; v.player.z = c.z - Math.sin(c.rot) * 1.9; v.settle(); await new Promise(r => setTimeout(r, 900)); const offered = !!v.room.offer(); if (offered) v.room.board(); await new Promise(r => setTimeout(r, 1200)); return offered && v.player.carSeat; });
     check(ride === 'guest', `and can get in beside them (${ride})`); await Promise.all(bs.map(b => b.close()));
+  },
+  // Over the grass, straight down, wherever the hills are; and over the garden fences in the way.
+  async downhill() {
+    const { page, close } = await open('&quiet&weather=sunny');
+    const r = await page.evaluate(() => {
+      const v = __valley, t = v.terrain, P = v.player, I = v.input, sol = v.scenery.solids, G = (x, z) => t.ground(x, z); v.stop(); I.update = () => {};
+      const push = (x, z) => { const w = v.stage.yaw, c = Math.cos(w), s = Math.sin(w); I.x = x * c - z * s; I.y = -x * s - z * c; };
+      const put = (x, z, nx, nz, riding) => { P.bikeSelected = riding; P.cycling = false; P.x = x; P.z = z; P.vx = P.vz = 0; P.rot = Math.atan2(nx, nz); v.settle(); P.y = G(x, z); };
+      const out = { n: [0, 0], still: [0, 0], drop: 0, fences: [0, 0], over: [0, 0], jolt: 0 };
+      for (let x = -240; x <= 240; x += 24) for (let z = -285; z < 100; z += 24) {
+        const gx = G(x + 4, z) - G(x - 4, z), gz = G(x, z + 4) - G(x, z - 4), l = Math.hypot(gx, gz), q = { x, z }, hit = v.net.query(x, z);
+        if (l < 1 || t.water(x, z) > -0.4 || t.lots.distance(x, z) < 1 || hit?.span || sol.push(q, 0.5)) continue;
+        for (const k of [0, 1]) {
+          put(x, z, -gx / l, -gz / l, !!k); out.n[k]++; let from = { x, z }, still = false;
+          for (let i = 0; i < 180; i++) { push(-gx / l, -gz / l); const y = P.y; v.advance(1 / 30); out.drop = Math.max(out.drop, y - P.y); if (i % 60 === 59) { still = Math.hypot(P.x - from.x, P.z - from.z) < 0.5; from = { x: P.x, z: P.z }; } }
+          if (still && t.water(P.x - gx / l * 2, P.z - gz / l * 2) < -0.1) out.still[k]++;
+        }
+      }
+      let i = 0; for (const o of sol.all) { if (!o.low || ++i % 15) continue; const nx = o.s, nz = o.c;
+        if (![-2, -1.4, -0.8, 0.8, 1.2].every(d => { const x = o.x + nx * (o.hd * Math.sign(d) + d), z = o.z + nz * (o.hd * Math.sign(d) + d); return !sol.push({ x, z }, 0.45) && t.water(x, z) < -0.1 && t.lots.distance(x, z) > 0.3 && Math.abs(G(x, z) - G(o.x, o.z)) < 1.2; })) continue;
+        for (const k of [0, 1]) { put(o.x - nx * (o.hd + 2), o.z - nz * (o.hd + 2), nx, nz, !!k); out.fences[k]++; for (let j = 0; j < 120; j++) { push(nx, nz); const y = P.y; v.advance(1 / 60); out.jolt = Math.max(out.jolt, Math.abs(P.y - y)); if ((P.x - o.x) * nx + (P.z - o.z) * nz > o.hd + 0.3 && !v.vault.active) { out.over[k]++; break; } } } }
+      return out;
+    });
+    check(r.still[0] <= r.n[0] * 0.06 && r.still[1] <= r.n[1] * 0.12, `nothing unseen stops you on the way down (${r.still[0]} of ${r.n[0]} on foot, ${r.still[1]} of ${r.n[1]} riding, at houses and trees)`);
+    check(r.drop < 0.6, `and the ground never breaks away (most ${r.drop.toFixed(2)} m in a step)`);
+    check(r.fences[0] > 20 && r.over[0] >= r.fences[0] * 0.95 && r.over[1] >= r.fences[1] * 0.9, `a low fence is hopped over (${r.over[0]} of ${r.fences[0]} on foot, ${r.over[1]} of ${r.fences[1]} riding)`);
+    check(r.jolt < 0.25, `in one smooth arc (${r.jolt.toFixed(2)} m at most in a frame)`); await close();
+  },
+  // On the back of a friend's bicycle: offered, seen from both sides, carried along, and off again.
+  async pillion() {
+    const bs = await Promise.all([launch(), launch()]);
+    const enter = async (b, name, query) => {
+      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
+      await page.locator('.room-go').waitFor({ timeout: 60_000 }); await page.locator('[name=name]').fill(name); await page.locator('.room-go').click(); await page.waitForFunction(() => window.__valley?.room?.connected && window.__valley.frames.count > 1, undefined, { timeout: 60_000 });
+      await page.evaluate(() => { const r = __valley.stage.render; __valley.stage.render = () => {}; window.picture = () => r.call(__valley.stage); }); return page;
+    };
+    const a = await enter(bs[0], 'Ada', '?world=valley&online&quiet'), b = await enter(bs[1], 'Ben', '?room=' + await a.evaluate(() => __valley.room.code) + '&quiet');
+    // A long straight stretch of an avenue for Ada, with Ben waiting on the pavement.
+    const at = await a.evaluate(() => { const v = __valley, P = v.player, e = v.net.edges.filter(e => e.kind === 'avenue' && !e.span).sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0], p = v.net.frame(e, (e.t0 + e.t1) / 2 - 12, 0), q = v.net.frame(e, (e.t0 + e.t1) / 2 + 12, 0); P.x = p.x; P.z = p.z; P.rot = Math.atan2(q.x - p.x, q.z - p.z); P.bikeSelected = true; v.settle(); return [P.x, P.z, P.rot]; });
+    await b.evaluate(([x, z, r]) => { const v = __valley; v.player.x = x + Math.cos(r) * 1.6; v.player.z = z - Math.sin(r) * 1.6; v.settle(); }, at);
+    const offered = await b.waitForFunction(() => window.__valley.room.offer()?.actor.cycling && [...document.querySelectorAll('button')].some(b => /Hop on the back/.test(b.textContent)), undefined, { timeout: 12_000 }).then(() => true, () => false);
+    check(offered, 'a friend waiting on a bicycle offers the back of it');
+    await b.evaluate(() => __valley.useVehicle());
+    const seen = await a.waitForFunction(() => { const v = window.__valley, m = v.room.friends[0]; return m.passenger && v.player.rearOccupied && Math.hypot(m.x - v.player.x, m.z - v.player.z) < 0.7; }, undefined, { timeout: 8000 }).then(() => true, () => false);
+    check(seen, 'the rider has them sitting right behind');
+    // Off they go together.
+    const from = await a.evaluate(() => { const v = __valley, I = v.input, u = I.update; const P = v.player, r = P.rot; I.update = () => { const w = v.stage.yaw; I.x = Math.sin(r) * Math.cos(w) - Math.cos(r) * Math.sin(w); I.y = -Math.sin(r) * Math.sin(w) - Math.cos(r) * Math.cos(w); }; window.halt = () => { I.update = u; I.x = I.y = 0; }; return [P.x, P.z]; });
+    const gap = await b.evaluate(async () => { const v = __valley, P = v.player; let most = 0, tall = 0; for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 50)); const m = v.room.friends[0]; if (!P.passenger) return { off: true }; most = Math.max(most, Math.hypot(m.x - P.x, m.z - P.z)); tall = Math.max(tall, Math.abs(P.y - m.y)); } return { most, tall, early: v.room.alight(true), button: [...document.querySelectorAll('button')].some(b => /Hop off/.test(b.textContent)) }; });
+    const gone = await a.evaluate(([x, z]) => Math.hypot(__valley.player.x - x, __valley.player.z - z), from);
+    check(gone > 5 && gap.most < 0.7 && gap.tall < 0.6, `they ride along together (${gone.toFixed(0)} m, never ${gap.most?.toFixed(2)} m apart)`);
+    check(gap.early === false && gap.button, 'nobody hops off while it is moving, and the button says how to');
+    if (process.env.SHOT) for (const [p, n] of [[a, 'rider'], [b, 'back']]) { await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(400); const d = await p.evaluate(side => { picture(); if (side) { const v = __valley, P = v.player, c = v.stage.camera, r = P.rot; c.position.set(P.x + Math.cos(r) * 3.6 + Math.sin(r) * 1.6, P.y + 1.7, P.z - Math.sin(r) * 3.6 + Math.cos(r) * 1.6); c.lookAt(P.x, P.y + 0.9, P.z); c.updateMatrixWorld(); v.stage.renderer.render(v.stage.scene, c); } return __valley.stage.renderer.domElement.toDataURL('image/png'); }, n === 'back'); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-${n}.png`, Buffer.from(d.split(',')[1], 'base64')); }
+    await a.evaluate(() => halt()); await b.waitForFunction(() => window.__valley.room.others()[0].pace < 1, undefined, { timeout: 10_000 }).catch(() => {});
+    const off = await b.evaluate(() => { const v = __valley, P = v.player; v.useVehicle(); const m = v.room.friends[0]; return { free: !P.passenger && !v.room.riding, near: Math.hypot(P.x - m.x, P.z - m.z), level: Math.abs(P.y - v.terrain.ground(P.x, P.z)) }; });
+    check(off.free && off.near > 0.6 && off.near < 2, `and off again beside it (${off.near.toFixed(1)} m)`);
+    // Back on, and then the rider puts the bicycle away.
+    await b.waitForTimeout(500); const again = await b.evaluate(() => { __valley.useVehicle(); return __valley.player.passenger; }); await a.waitForTimeout(700); await a.evaluate(() => { __valley.player.bikeSelected = false; });
+    const down = await b.waitForFunction(() => !window.__valley.player.passenger && !window.__valley.room.riding, undefined, { timeout: 8000 }).then(() => true, () => false);
+    const clear = await a.waitForFunction(() => !window.__valley.player.rearOccupied && !window.__valley.room.friends[0].passenger, undefined, { timeout: 8000 }).then(() => true, () => false);
+    check(again && down && clear, 'when the bicycle is put away the passenger is back on their feet'); await Promise.all(bs.map(b => b.close()));
   },
 };
 for (const [name, run] of Object.entries(parts)) if (!only.length || only.includes(name)) { console.log(name); try { await run(); } catch (e) { check(false, `${name}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); } }
