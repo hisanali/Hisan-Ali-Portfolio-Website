@@ -127,7 +127,7 @@ vec4 lastLook(vec3 p, vec3 r, float reach) {
     float t = go * (float(i) - .5) * (.35 + float(i) * .065); vec4 v = uLastEye * vec4(p + r * t, 1.); if (v.z > -1.) break;
     vec2 at = v.xy * uLastLens.xy / -v.z * .5 + .5; if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1.) break;
     vec4 seen = textureLod(uLast, at, 0.); float past = -v.z - seen.a;
-    if (past > 0. && past < .35 + t * .3) {
+    if (past > 0. && past < .4 + (t - was) * 1.6) {
       float lo = was, hi = t; for (int k = 0; k < 4; k++) { float m = (lo + hi) * .5; v = uLastEye * vec4(p + r * m, 1.); at = v.xy * uLastLens.xy / -v.z * .5 + .5; if (-v.z > textureLod(uLast, at, 0.).a) hi = m; else lo = m; }
       vec2 rim = smoothstep(vec2(0.), vec2(.12), at) * (1. - smoothstep(vec2(.88), vec2(1.), at));
       return vec4(textureLod(uLast, at, 0.).rgb, rim.x * rim.y * (1. - smoothstep(.6, 1., t / reach)));
@@ -231,6 +231,35 @@ const GATHER = /* glsl */`
 `;
 
 type Shader = THREE.WebGLProgramParametersWithUniforms;
+/** Lets a material of its own look at the sky, the room and the last picture: put LOOKS in front of its code. */
+export function surround(shader: Shader) { around.uNap.value ??= nap(); Object.assign(shader.uniforms, around); }
+
+/**
+ * A pane: clear straight on, a mirror at a slant. What is behind it stays plain to see, and the street, the sky and
+ * the low sun lie on top. `warm` is how much the lit room behind it colours it (0..1).
+ */
+export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
+  mat.customProgramCacheKey = () => 'glazed-' + key;
+  mat.onBeforeCompile = (shader) => {
+    surround(shader); shader.uniforms.uPaneWarm = warm;
+    shader.vertexShader = 'varying vec3 vPaneAt;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vPaneAt = (modelMatrix * vec4(transformed, 1.)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaneAt; uniform float uPaneWarm;\n${LOOKS}`)
+      .replace('#include <opaque_fragment>', `{
+        vec3 see = normalize(vPaneAt - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); if (dot(n, see) > 0.) n = -n;
+        // Drawn glass is never quite flat.
+        vec4 roll = texture2D(uNap, vPaneAt.xy * .21 + vPaneAt.zx * .17); n = normalize(n + (roll.r - .5) * vec3(.05, .03, -.05));
+        float nv = max(dot(n, -see), 0.), back = min(1., .06 + 1.5 * pow(1. - nv, 4.)); vec3 r = reflect(see, n), look = skyLook(r, .03);
+        vec4 seen = lastLook(vPaneAt + n * .05, r, 14.); look = mix(look, seen.rgb, seen.a);
+        look += uLookGlow * uLookSun.w * pow(max(0., dot(r, uLookSun.xyz)), 900.) * 3.;
+        back *= 1. - .75 * roomed(roomLocal(cameraPosition));
+        float dust = .035 + .03 * smoothstep(.4, .9, roll.r) * (1. - uPaneWarm), a = min(.92, back + dust + .07 * uPaneWarm);
+        outgoingLight = (look * back + outgoingLight * dust + vec3(1., .66, .3) * .07 * uPaneWarm) / a; diffuseColor.a = a;
+      }
+      #include <opaque_fragment>`);
+  };
+}
+
 /** `share` is how much of its surroundings shows in it. */
 function finish(shader: Shader, colour: string, head: string, bump: string, share: string) {
   around.uNap.value ??= nap();

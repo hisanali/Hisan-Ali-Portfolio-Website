@@ -63,7 +63,12 @@ export function windowPane(b: Builder, night: Builder, x: number, y: number, z: 
   b.push(x, y, z, o.ry ?? 0); night.push(x, y, z, o.ry ?? 0);
   b.box(w + 0.22, h + 0.2, 0.1, h0.trim, 0, -0.1, 0.02, { r: 0.03 });
   b.box(w, h, 0.05, r < 0.3 ? 0x4e6d78 : 0x5e7f86, 0, 0, 0.065);
-  if (r < 0.62) night.box(w - 0.04, h - 0.04, 0.02, r < 0.2 ? 0xffc878 : r < 0.45 ? 0xffb765 : 0xf5d79a, 0, 0.02, 0.095);
+  if (r < 0.62) {
+    const lamp = r < 0.2 ? 0xffc878 : r < 0.45 ? 0xffb765 : 0xf5d79a;
+    // Half of them have their curtains drawn a little way.
+    if (Math.floor(r * 50) % 2) night.box(w - 0.04, h - 0.04, 0.02, lamp, 0, 0.02, 0.095);
+    else { const c = w * (0.18 + 0.1 * r); for (const s of [-1, 1]) night.box(c, h - 0.04, 0.02, shade(lamp, -0.42), s * (w - 0.04 - c) / 2, 0.02, 0.095); night.box(w - 0.04 - 2 * c, h - 0.04, 0.02, lamp, 0, 0.02, 0.095); }
+  }
   b.box(0.05, h, 0.03, h0.trim, 0, 0, 0.115);
   if (h > 1) b.box(w, 0.05, 0.03, h0.trim, 0, h * 0.6, 0.117);
   if (o.arch) b.cyl(w / 2 + 0.11, w / 2 + 0.11, 0.1, h0.trim, 0, h - 0.05, 0.02, { rx: Math.PI / 2, seg: 14, sz: 0.6 });

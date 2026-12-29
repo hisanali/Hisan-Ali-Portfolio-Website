@@ -38,6 +38,7 @@ import { Seats } from './seats';
 import { Sealife } from './sealife';
 import { Hilllife } from './hilllife';
 import { GREEN } from './upland';
+import { settle, stir } from './stir';
 import { SeaSwim } from './swim';
 import { Wildlife } from './wildlife';
 import { Looks } from './looks';
@@ -777,6 +778,7 @@ export class Valley {
   private get winter() { return this.weather === 'snow' || isWinterDay(this.shops.save.day); }
   private get sun() { return this.stage.sky.material.uniforms.sunDir.value as THREE.Vector3; }
   /** Wind, mist, cloud shade and snow for this frame. */
+  private stroke = 0;
   private breathe(dt: number, sky: WeatherKind) {
     const { stage, player: p, shops } = this, drift = stage.snow.uniforms, { within, home } = shops;
     if (!this.seasoned) { this.seasoned = true; this.air.start(this.winter); }
@@ -784,6 +786,8 @@ export class Valley {
     let dry: { x: number; z: number; ry: number; hw: number; hd: number } | undefined; if (within?.place) { const c = within.place.toWorld({ x: (within.x0 + within.x1) / 2, z: -within.depth / 2 }); dry = { x: c.x, z: c.z, ry: within.place.turn, hw: (within.x1 - within.x0) / 2, hd: within.depth / 2 }; }
     else if (home.inside()) { const c = home.plot.place.toWorld({ x: (HOME.hx0 + HOME.hx1) / 2, z: (HOME.hz0 + HOME.hz1) / 2 }); dry = { x: c.x, z: c.z, ry: home.plot.place.turn, hw: (HOME.hx1 - HOME.hx0) / 2, hd: (HOME.hz1 - HOME.hz0) / 2 }; }
     this.air.update({ dt, time: this.time, hour: this.save.clock * 24, night: stage.night, sky, wet: stage.roadWetness.value, winter: this.winter, x: p.x, y: p.y, z: p.z, sun: this.sun, behind: stage.chase, background: stage.scene.background as THREE.Color, dry });
+    settle(sky === 'rain' || sky === 'squall' ? 0.85 : sky === 'drizzle' ? 0.35 : 0);
+    if ((this.stroke += dt) > 0.34 && (this.sea.active || this.terrain.water(p.x, p.z) > 0.03 && Math.hypot(p.vx, p.vz) > 0.4 && p.y < this.terrain.landHeight(p.x, p.z) + 0.6)) { this.stroke = 0; stir(p.x, p.z, this.sea.active ? 0.9 : 0.55); }
     waterClock.wind.value = air.wind.value; stage.shafts = this.air.shafts;
     const up = shops.above, high = home.inside() ? p.y - home.plot.floor > HOME.storey * 0.6 : (up?.storey ?? 0) === 1;
     (this.looks ??= new Looks(stage)).update(dt, dry && ((up?.storey ?? 0) < 2 || home.inside()) ? { key: within ?? home, ...dry, floor: within ? within.place!.floor + (high ? levels[1] : 0) : home.plot.floor + (high ? HOME.storey : 0.05), high: within ? CEILING : HOME.storey - 0.2, look: within ? high ? up!.glow : within.look : home.look(high ? 1 : 0), toWorld: q => (within ? within.place! : home.plot.place).toWorld(q) } : undefined, p);

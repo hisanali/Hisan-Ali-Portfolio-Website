@@ -11,7 +11,7 @@ import { leaseFront } from '../../gfx/lease-front';
 import { PRODUCER_LAYOUT } from '../../gfx/models';
 import { NightBuilder } from '../../gfx/night';
 import { pavementSign } from '../../gfx/pavement-signs';
-import { windowGlass } from '../../gfx/shop-windows';
+import { shopGlass } from '../carcass';
 import type { AABB } from '../../world/nav';
 import { buildForecourt, hash, ranges, type Shell } from '../../world/shell';
 import { IRON, board, dice, lantern, pendant, picture, piece, pot, REACH, shelf, trail, type Rand } from './props';
@@ -326,7 +326,7 @@ export class Room {
       ...(owned ? def.stations.filter(s => s.z < -0.6).map(s => { const p = s.type === 'producer' ? PRODUCER_LAYOUT[s.model] : undefined, w = p ? p.w / 2 : s.type === 'table' ? 0.5 : 0.62, d = p ? p.d / 2 : s.type === 'table' ? 0.45 : 0.34; return { x0: s.x - w, x1: s.x + w, z0: s.z + D - d, z1: s.z + D + d }; }) : []),
     ]); ground.name = 'room-floor';
     group.add(wall, ground);
-    if (!this.glass.empty) { const g = this.glass.mesh(windowGlass, false); g.name = 'shop-window-glass'; group.add(g); }
+    if (!this.glass.empty) { const g = this.glass.mesh(shopGlass, false); g.name = 'shop-window-glass'; group.add(g); }
     if (!this.glow.empty) group.add(this.glow.mesh(MAT.glow, false));
     if (!this.bulbs.empty) { const l = lamp ? this.bulbs.build(...lamp(def.lotX, 0)) : this.bulbs.build(def.lotX); l.name = 'shop-fixtures'; group.add(l); }
     return { group, obstacles, width: W, look: { lamps: this.shining, wall: st.plaster, floor: st.floor.a }, fashionDisplay: this.fashion, cinemaProgramme: this.cinema };

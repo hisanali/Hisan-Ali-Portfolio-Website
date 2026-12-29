@@ -7,6 +7,7 @@ import { SKYLINE } from '../config/airfield';
 import type { BusinessDef } from '../config/types';
 import { Builder, shade } from '../gfx/builder';
 import { nightIntensity, nightLens } from '../gfx/night';
+import { glaze } from '../gfx/finish';
 import { windowGlass } from '../gfx/shop-windows';
 import { block, corners, windowPane, type House } from './buildings';
 import { Skin, texture } from './details';
@@ -20,14 +21,8 @@ export const CEILING = 3.62;
 /** From the floor of one upper storey to the next. The first starts at 3.8. */
 export const RISE = 3.6;
 /** Shop windows hold a little of the sky by day and the warmth of the room at night. */
-const shopGlass = windowGlass.clone();
-shopGlass.customProgramCacheKey = () => 'valley-shop-glass';
-shopGlass.onBeforeCompile = (shader, renderer) => {
-  windowGlass.onBeforeCompile(shader, renderer);
-  shader.uniforms.uGlassNight = nightIntensity;
-  shader.fragmentShader = 'uniform float uGlassNight;\n' + shader.fragmentShader
-    .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .66, .3), uGlassNight * .92);\ndiffuseColor.a = mix(diffuseColor.a, .3, uGlassNight);\n#include <opaque_fragment>');
-};
+export const shopGlass = windowGlass.clone();
+glaze(shopGlass, 'shop', nightIntensity);
 
 /** How far the outer faces stand from the edge of the room: on the front, and on the other three sides. */
 export const FRONT = 0.16, OUT = 0.58;
@@ -200,7 +195,8 @@ export class Carcass {
   /** The walls of one storey above the ground floor, with rows of windows. Returns its top. */
   storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes>> = {}) {
     const color = (s: Side) => s === 'front' ? walls.front : s === 'back' ? walls.back ?? walls.sides ?? walls.front : walls.sides ?? walls.front;
-    for (const s of ['front', 'back', 'west', 'east'] as const) { this.wall(s, y, y + tall, color(s)); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
+    // A wall nobody gave a surface to is plastered.
+    for (const s of ['front', 'back', 'west', 'east'] as const) { const c = color(s); if (!this.skins.some(k => k[0] === c)) this.skins.push([c, Skin.Lime]); this.wall(s, y, y + tall, c); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
     return y + tall;
   }
   row(side: Side, y: number, p: Panes) {

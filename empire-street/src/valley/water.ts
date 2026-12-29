@@ -3,7 +3,9 @@
 
 import * as THREE from 'three';
 import { lightStreetSurfaces } from '../gfx/night';
-import { horizon, rippleLight, waterClock } from '../gfx/open-water';
+import { LOOKS, surround } from '../gfx/finish';
+import { waterClock } from '../gfx/open-water';
+import { STIR, STIR_GLSL } from './stir';
 import { SEA_LEVEL } from './plan';
 import { river } from './network';
 import { Terrain, coastZ } from './terrain';
@@ -12,11 +14,16 @@ import { POND, pondAt } from './parkland';
 const material = new THREE.MeshLambertMaterial({ color: 0x2b7f86 });
 material.customProgramCacheKey = () => 'valley-water';
 material.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, { waveTime: waterClock.seconds, skyTint: horizon, storm: waterClock.wind });
+  Object.assign(shader.uniforms, { waveTime: waterClock.seconds, storm: waterClock.wind }, STIR); surround(shader);
   const vary = 'varying vec3 surfacePos; varying vec4 vFlow;\n';
-  shader.vertexShader = 'attribute vec4 flow;\n' + vary + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  shader.vertexShader = 'attribute vec4 flow; uniform float waveTime, storm;\n' + vary + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (flow.w < -.5) {
+      // The open sea rises and falls. It is still where it meets the land, and where the coarse sheets begin.
+      vec2 e = min(position.xz - vec2(-340., 130.), vec2(380., 274.) - position.xz); float room = smoothstep(0., 18., min(e.x, e.y)) * smoothstep(1.5, 12., flow.z);
+      transformed.y += room * (.05 + .05 * storm) * (sin(position.x * .16 + position.z * .23 - waveTime * .9) + .6 * sin(position.z * .41 - position.x * .12 + waveTime * 1.2));
+    }
     surfacePos = (modelMatrix * vec4(transformed, 1.)).xyz; vFlow = flow;`);
-  shader.fragmentShader = vary + '#define vSnowW surfacePos\n#define vSnowN vec3(0., 1., 0.)\nuniform float waveTime, storm; uniform vec3 skyTint;\n' + rippleLight + `
+  shader.fragmentShader = vary + '#define vSnowW surfacePos\n#define vSnowN vec3(0., 1., 0.)\nuniform float waveTime, storm; \nvec3 lie = vec3(0., 1., 0.); float foam = 0.;\n' + STIR_GLSL + `
     float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
       return mix(mix(wHash(i), wHash(i+vec2(1,0)), f.x), mix(wHash(i+vec2(0,1)), wHash(i+vec2(1,1)), f.x), f.y); }
@@ -38,10 +45,21 @@ material.onBeforeCompile = (shader) => {
       froth = max(froth * (1. - sea), edge * mix(.42, .72, sea));
       float roll = smoothstep(.86, 1., sin(reach * 1.05 + t * .8 + swell * .7)) * (1. - smoothstep(3., 15., reach)) * smoothstep(.3, .65, wNoise(p * .33 + 4.));
       froth = max(froth, roll * .62 * sea);
-      vec2 rp = mix(q, p, sea);
-      diffuseColor.rgb = rippleLight(bed, rp, t, mix(.55 + rush * .5, 1.05, sea) + .42 * storm, skyTint, cameraPosition - surfacePos);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .93, .92), clamp(froth, 0., .92));
+      // Waves over waves: long ones that roll, short ones that cross them, and a fine shiver of wind on top.
+      vec2 rp = mix(q, p, sea); float px = max(fwidth(p.x), fwidth(p.y)), wind = mix(.5 + rush, 1., sea) + .6 * storm; vec2 slope = vec2(0.);
+      for (int i = 0; i < 5; i++) { float f = float(i), k = mix(1.1, .42, sea) * pow(1.72, f), turn = 1.1 + f * 2.4; vec2 way = vec2(cos(turn), sin(turn)); if (px * k > 1.2) break; slope += way * cos(dot(p, way) * k + t * sqrt(k * 5.) * (.55 + .1 * f) + 1.5 * sin(dot(p, way.yx) * k * .31)) * .036 * (1. - smoothstep(.5, 1.2, px * k)); }
+      vec4 fineA = texture2D(uNap, rp * .13 + vec2(t * .011, -t * .017)), fineB = texture2D(uNap, rp.yx * .31 - vec2(t * .023, t * .013)), fineC = texture2D(uNap, rp * .29 + vec2(-t * .019, t * .021) + .37);
+      slope = (slope + vec2(fineA.r - .5, fineB.r - .5) * .13 + vec2(fineC.r - .5, fineC.g - .5) * .06) * wind;
+      float close = 1. - smoothstep(16., 45., length(cameraPosition - surfacePos));
+      if (close > 0.) { slope += stirred(surfacePos.xz) * .5 * close; if (uDrops > .01) slope += dropRings(surfacePos.xz) * .3 * close; }
+      lie = normalize(vec3(-slope.x, 1., -slope.y));
+      // Where it is shallow the bed shows, bent by the surface, with the sun drawing nets of light over it.
+      vec2 bent = p + lie.xz * 1.6; vec4 stones = texture2D(uNap, bent * .42); float net = 1. - abs(texture2D(uNap, bent * .19 + t * .012).r - texture2D(uNap, bent.yx * .17 - t * .014).r) * 5.;
+      bed *= 1. + shallow * ((stones.r - .5) * .7 + (stones.g - .5) * .35) + shallow * .55 * uLookSun.w * uLookAir.z * pow(max(0., net), 5.) * close;
+      foam = clamp(froth, 0., .92); foam *= .7 + .5 * wNoise(rp * 7.);
+      diffuseColor.rgb = mix(bed * (.92 + .9 * (slope.x + slope.y)), vec3(.80, .92, .92), clamp(foam, 0., .95));
     }`);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${LOOKS}`);
   lightStreetSurfaces(shader);
   shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
     {
@@ -49,9 +67,13 @@ material.onBeforeCompile = (shader) => {
       vec3 look = normalize(cameraPosition - surfacePos); vec2 away = -look.xz / max(.05, length(look.xz)), w = surfacePos.xz;
       float near = 1. - smoothstep(20., 160., length(cameraPosition - surfacePos)), flat1 = .5 + .5 * vFlow.w * step(vFlow.w, -.5) * -1.;
       vec2 chop = vec2(wNoise(w * vec2(1.3, 2.6) + waveTime * .7) - .5, wNoise(w * vec2(2.4, 1.2) - waveTime * .6) - .5) * (.20 + .12 * storm);
+      float nv = max(dot(lie, look), 0.), far = smoothstep(30., 260., length(cameraPosition - surfacePos)), back = (.025 + .975 * pow(1. - nv, 5.)) * mix(1., .62, far) * (1. - .85 * foam);
+      vec3 r = reflect(-look, normalize(mix(lie, vec3(0., 1., 0.), .35 * far))); r.y = abs(r.y) + .01; vec3 mirror = skyLook(r, .05 + .15 * far); vec4 seen = back > .05 ? lastLook(surfacePos, r, 40.) : vec4(0.);
+      outgoingLight = mix(outgoingLight, mix(mirror, seen.rgb, seen.a), back);
+      outgoingLight += uLookGlow * uLookSun.w * (1. - foam) * pow(max(0., dot(r, uLookSun.xyz)), 420.) * .9 * (1. - far);
       #ifdef USE_FOG
         float path = pow(max(0., dot(reflect(-look, normalize(vec3(chop.x, 1., chop.y))), uRay)), mix(120., 420., near));
-        outgoingLight += (uGlow * 5. + vec3(.12, .08, .04) * min(1., uGlow.r * 6.)) * path * (.6 + .4 * flat1);
+        outgoingLight += (uGlow * 1.7 + vec3(.06, .04, .02) * min(1., uGlow.r * 6.)) * path * (.6 + .4 * flat1);
       #endif
       if (uNightSpill > .01) {
         float s = 0.; for (int i = 1; i < 6; i++) { float f = float(i); s += texture2D(uSpill, (w + chop * 5. + away * f * f * .7 - uBounds.xy) * uBounds.zw).r * (.40 - .055 * f); }
