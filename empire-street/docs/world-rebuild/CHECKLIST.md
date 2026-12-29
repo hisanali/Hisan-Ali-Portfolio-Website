@@ -586,3 +586,6 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] No ragdoll or cloth simulation: hair, scarves, skirts and coats swing by springs and bending, and falling over is a stumble
 - [ ] Lips follow how loud a voice is, not its actual sounds
 - [ ] Not tried on a real phone
+- [x] Speed compared with 0.57 by software drawing: city on a phone screen about 407 ms against 396 ms a frame, on a desktop screen about 595 ms against 579 ms (within the spread between runs); the original beach 133 ms in both, after thinning the townspeople's shapes
+- [x] Saving, voice, riding, driving, picnics, private rooms, seats, stairs and cameras behave as in 0.57
+- [ ] Tests that fail in 0.57 too: one of 362 knocks holds a car, "food is passed" in the friends test, four checks of the old beach test, "a slow account" in the save test, and `griptest`, `crossingtest`, `railwaytest`, `shoplifetest`, `travelspeedtest`

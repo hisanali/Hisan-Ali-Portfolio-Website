@@ -60,7 +60,7 @@ export function castMaterial(){
   shared=mat;return mat;
 }
 export function castHead(){
-  const b=new Builder(),g=new T.SphereGeometry(1,40,34),p=g.attributes.position;
+  const b=new Builder(),g=new T.SphereGeometry(1,34,28),p=g.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const bump=(cx:number,cy:number,w:number,h:number)=>Math.exp(-(((Math.abs(x)-cx)/w)**2+((y-cy)/h)**2));

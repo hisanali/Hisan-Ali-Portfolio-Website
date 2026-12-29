@@ -25,16 +25,17 @@ export function cord(b:Builder,pts:Point[],r:number,col:number,tip=1,n=10){
 }
 
 /** One hand, open and hanging: a palm, four fingers of their own lengths with knuckles, and a thumb. It is curled as it is drawn. */
-export function handShape(b:Builder,skin:number,size=1){
+export function handShape(b:Builder,skin:number,size=1,fine=true){
+  const ball=fine?{seg:7,rings:5}:{seg:5,rings:3},turns=fine?6:4;
   const k=size,at=(y:number)=>-.176+(y+.176)*k;
-  limb(b,[[at(-.232),0,0],[at(-.229),.010*k,.026*k],[at(-.219),.0145*k,.035*k],[at(-.203),.0185*k,.0355*k],[at(-.188),.021*k,.031*k],[-.172,.0235,.0275],[-.146,.027,.029]],skin,.012);
+  limb(b,[[at(-.232),0,0],[at(-.229),.010*k,.026*k],[at(-.219),.0145*k,.035*k],[at(-.203),.0185*k,.0355*k],[at(-.188),.021*k,.031*k],[-.172,.0235,.0275],[-.146,.027,.029]],skin,fine?.012:.02,fine?16:10);
   const long=[.061,.068,.063,.049],wide=[.0095,.0098,.0094,.0083];
   for(let i=0;i<4;i++){
     const z=(.0262-i*.0174)*k,out=(1.2-i)*.0035*k,r=wide[i]*k,y=at(-.214),l=long[i]*k;
-    cord(b,[[0,y,z],[0,y-l*.5,z+out*.6],[0,y-l,z+out]],r,skin,.80,6);
-    b.sphere(r*1.09,skin,0,y-l*.46,z+out*.55,{seg:7,rings:5});b.sphere(r*.82,skin,0,y-l,z+out,{seg:7,rings:5});
+    cord(b,[[0,y,z],[0,y-l*.5,z+out*.6],[0,y-l,z+out]],r,skin,.80,turns);
+    b.sphere(r*1.09,skin,0,y-l*.46,z+out*.55,ball);b.sphere(r*.82,skin,0,y-l,z+out,ball);
   }
-  cord(b,[[0,at(-.182),.017*k],[0,at(-.203),.041*k],[0,at(-.234),.053*k]],.0135*k,skin,.78,6);b.sphere(.0106*k,skin,0,at(-.234),.053*k,{seg:7,rings:5});
+  cord(b,[[0,at(-.182),.017*k],[0,at(-.203),.041*k],[0,at(-.234),.053*k]],.0135*k,skin,.78,turns);b.sphere(.0106*k,skin,0,at(-.234),.053*k,ball);
 }
 
 // Model the skull as horizontal elliptical sections from chin to crown.
