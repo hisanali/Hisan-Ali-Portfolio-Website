@@ -14,7 +14,7 @@ import type { Edge } from './network';
 import { river, riverAt } from './network';
 import { deckAt } from './parkland';
 import type { Perch } from './park';
-import { solid } from './solids';
+import { low, solid } from './solids';
 import type { Town } from './town';
 import { GLADE, GREEN, HUT, OUTLOOK, UPLAND_DECKS } from './upland';
 import * as K from './upland-kit';
@@ -112,7 +112,7 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
     if (e.span && s > e.span.s0 - 1 && s < e.span.s1 + 1) continue;
     const u = rand() < 0.5 ? 1 : -1, w = u > 0 ? e.right : e.left, roll = rand(), p = net.frame(e, s, u * (w + 0.7 + rand() * 2.4)), y = bed(p.x, p.z);
     if (roll < 0.44) { if (free(p.x, p.z, 0.3, 0.45) && Math.hypot(p.x - GLADE.x, p.z - GLADE.z) > 10) flock.add('fern' + (roll < 0.22 ? 0 : 1), p.x, y - 0.02, p.z, rand() * 6, 0.6 + rand() * 0.55); }
-    else if (roll < 0.5) { const ry = rand() * 6, o = solid(p.x, p.z, 1.5, 0.3, ry); if (free(p.x, p.z, 1.6, 1.8) && !solids.hits(o, 0.2)) { flock.lay('log' + (roll < 0.47 ? 0 : 1), p.x, y, p.z, ry, 1, 1, terrain.slope(p.x, p.z, Math.cos(ry), -Math.sin(ry), 1.2)); solids.add(o); } }
+    else if (roll < 0.5) { const ry = rand() * 6, o = solid(p.x, p.z, 1.5, 0.3, ry); if (free(p.x, p.z, 1.6, 1.8) && !solids.hits(o, 0.2)) { flock.lay('log' + (roll < 0.47 ? 0 : 1), p.x, y, p.z, ry, 1, 1, terrain.slope(p.x, p.z, Math.cos(ry), -Math.sin(ry), 1.2)); solids.add(low(o)); } }
     else if (roll < 0.58) { if (free(p.x, p.z, 0.5, 0.8)) { flock.add('stump' + (roll < 0.54 ? 0 : 1), p.x, y, p.z, rand() * 6, 0.85 + rand() * 0.4); solids.add(solid(p.x, p.z, 0.42, 0.42)); } }
     else if (roll < 0.68 && free(p.x, p.z, 0.8, 1.1)) { const k = 0.5 + rand() * 0.8; flock.add('rock', p.x, y - 0.16, p.z, rand() * 6, k); solids.add(solid(p.x, p.z, 0.75 * k, 0.6 * k)); }
   }
@@ -163,7 +163,7 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
         if (want[i]) {
           const back = best.d > 3 && Math.abs(i - best.i) <= 1, q = along(e, at(i), u, w + (back ? 1.72 : 0.45)), o = solid(q.x, q.z, STEP / 2 * q.long, 0.13, q.ry);
           if (solids.hits(o, -0.05) && solids.near(q.x, q.z, 1.5).some(k => !rails.some(r => Math.hypot(r.x - k.x, r.z - k.z) < 0.01))) continue;
-          flock.lay('guard' + (i % 2), q.x, q.y - 0.03, q.z, q.ry, q.long, 1, q.px); solids.add(o); rails.push({ x: q.x, y: q.y, z: q.z, ry: q.ry, long: q.long, road: key });
+          flock.lay('guard' + (i % 2), q.x, q.y - 0.03, q.z, q.ry, q.long, 1, q.px); solids.add(low(o)); rails.push({ x: q.x, y: q.y, z: q.z, ry: q.ry, long: q.long, road: key });
           if (back && i === best.i) { const p = net.frame(e, at(i), u * (w + 0.42)); if (Math.abs(q.px) < 0.16) bench('viewpoint', p.x, p.z, q.ry + Math.PI, false); }
           continue;
         }
@@ -171,7 +171,7 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
         if (!hold[i]) continue;
         const p = along(e, at(i), u, w + 1.5), top = above[i]; if (built(p.x, p.z, 4.5)) continue;
         const o = solid(p.x, p.z, STEP / 2 * p.long, 0.26, p.ry), other = net.query(p.x, p.z); if (!other || other.d < 0.9 || solids.hits(o, -0.08)) continue;
-        flock.lay('holding' + (i % 2), p.x, p.y - 0.12, p.z, p.ry, p.long, Math.min(1.5, 0.75 + top * 0.16), p.px); solids.add(o); walls++;
+        flock.lay('holding' + (i % 2), p.x, p.y - 0.12, p.z, p.ry, p.long, Math.min(1.5, 0.75 + top * 0.16), p.px); solids.add(low(o)); walls++;
       }
     }
     // A pair of boards at every sharp bend, one for each way.

@@ -6,7 +6,7 @@ import type { NightBuilder } from '../gfx/night';
 import type { Network } from './network';
 import type { Terrain } from './terrain';
 import type { Flock } from './flock';
-import { Solids, overlap, pushOut, solid, type Solid } from './solids';
+import { Solids, low, overlap, pushOut, solid, type Solid } from './solids';
 import { GROUND, STOREY, doorway, type House } from './buildings';
 import type { Place } from './folk';
 import { CAR_KINDS, FEATURES, FENCES, PATHS, type Feature, type FeatureKind, type FenceKind, type GateKind, type PathKind } from './garden-kit';
@@ -88,7 +88,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
         const q0 = i * step, q1 = q0 + step, ya = land(p0.x + dx * q0, p0.z + dz * q0), yb = land(p0.x + dx * q1, p0.z + dz * q1), x = p0.x + dx * (q0 + step / 2), z = p0.z + dz * (q0 + step / 2);
         flock.lay(name, x, (ya + yb) / 2, z, turn, step / l, 1, (yb - ya) / step);
       }
-      if (block) solids.add(solid((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, long / 2, block, turn));
+      if (block) solids.add(low(solid((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, long / 2, block, turn)));
     };
     const surface = (kind: PathKind, a: [number, number], b: [number, number]) => {
       const { l, w: across } = PATHS[kind], du = b[0] - a[0], dv = b[1] - a[1], long = Math.hypot(du, dv), parts = Math.max(1, Math.round(long / l)), p0 = at(a[0], a[1]), p1 = at(b[0], b[1]), dx = (p1.x - p0.x) / long, dz = (p1.z - p0.z) / long, turn = Math.atan2(-dz, dx), step = long / parts;
