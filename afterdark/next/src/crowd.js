@@ -37,7 +37,7 @@ vec3 own( vec3 p ) {
   float h = on( 5., 5. ); vec3 r = p - vec3( 0., face.w, .02 );
   float low = smoothstep( .015, -.085, r.y ) * smoothstep( -.09, .01, r.z ); r.x *= 1. + h * ( face.x * low - face.z * .35 ); if ( r.y < 0. ) r.y *= 1. + h * face.z;
   r.z += h * face.y * smoothstep( .026, .004, abs( r.x ) ) * smoothstep( -.068, -.042, r.y ) * smoothstep( .008, -.022, r.y ) * smoothstep( .03, .06, r.z );
-  if ( form.w > .5 ) { r.y = min( r.y, .086 + ( r.y - .086 ) * .15 ); float q = length( vec2( r.x / .092, ( r.z + .001 ) / .112 ) ), e = max( 0., q - 1. ), hold = smoothstep( -.055, .012, r.y ) * h; if ( e > 0. ) r.xz *= mix( 1., ( 1. + e * ( r.y > .012 ? 0. : .3 ) ) / q, hold ); }
+  if ( form.w > .5 ) { r.y = min( r.y, .078 + ( r.y - .078 ) * .12 ); float slim = 1. - .10 * smoothstep( .045, .084, r.y ), q = length( vec2( r.x / .0885, ( r.z + .001 ) / .107 ) ) / slim, e = max( 0., q - 1. ), hold = smoothstep( -.055, .012, r.y ) * h; if ( e > 0. ) r.xz *= mix( 1., ( 1. + e * ( r.y > .012 ? 0. : .3 ) ) / q, hold ); }
   p = r + vec3( 0., face.w, .02 );
   float m = trunk(), t = m * full( p.y ); p.z += form.x * t * ( smoothstep( -.06, .10, p.z ) - .22 * smoothstep( 0., -.09, p.z ) ); p.x *= 1. + m * form.y * smoothstep( .1, .6, p.y ) * smoothstep( 1.5, 1.32, p.y ) + form.x * t * 1.2; return p; }`;
 const HEM = { robe: .1, kameez: .5, shirt: .86, polo: .86, abaya: .1, dress: .2, cardigan: .84, jacket: .84 }; // where each garment ends
@@ -55,7 +55,7 @@ export class Crowd {
   /** p: {as: a look, x, y, z, yaw, scale}; play() then sets what the body does */
   add(p) { if (!this.free.length) return null; p.row = this.free.pop(); p.t = Math.random(); p.clip ||= p.male === false ? 'fStand' : 'mStand'; p.fade = 1; p.rate = 1; p.scale ||= 1; this.wear(p); this.people.push(p); return p; }
   /** the pieces somebody is made of, with what each instance needs to know */
-  wear(p) { const L = p.as, C = this.cast, g = L.clothGain, eye = L.male ? 1.686 : 1.613, alt = L.alt ? C[L.head].alt[L.alt - 1] : null, F = [...L.face, eye], none = [0, 0]; p.parts = [{ c: C[L.body], dye: L.dye.map(v => v * g), tone: L.hand, face: [0, 0, 0, eye], form: [...L.form, 1, -HEM[L.body]], uv: none }, { c: C[L.head], dye: L.hat, tone: L.skin, face: F, form: [0, 0, 1, L.cap ? 1 : 0], uv: alt ? [alt.du, alt.dv] : none }]; if (L.cap) p.parts.push({ c: C[L.cap], dye: L.hat, tone: ONES, face: F, form: [0, 0, 1, 0], uv: none }); }
+  wear(p) { const L = p.as, C = this.cast, g = L.clothGain, eye = L.male ? 1.686 : 1.613, alt = L.alt ? C[L.head].alt[L.alt - 1] : null, F = [...L.face, eye], none = [0, 0]; p.parts = [{ c: C[L.body], dye: L.dye.map(v => v * g), tone: L.hand, face: [0, 0, 0, eye], form: [...L.form, 1, -HEM[L.body]], uv: C[L.body].kinds?.[L.braid] || none }, { c: C[L.head], dye: L.hat, tone: L.skin, face: F, form: [0, 0, 1, L.cap ? 1 : 0], uv: alt ? [alt.du, alt.dv] : none }]; if (L.cap) p.parts.push({ c: C[L.cap], dye: L.hat, tone: ONES, face: F, form: [0, 0, 1, 0], uv: C[L.cap].kinds?.[L.kind] || none }); }
   remove(p) { const i = this.people.indexOf(p); if (i >= 0) { this.people.splice(i, 1); this.free.push(p.row); } }
   play(p, clip, fade = .3, at) { if (p.clip === clip) return; p.was = p.clip; p.wasT = p.t; p.wasRate = p.rate; p.fade = 0; p.fadeT = fade; p.clip = clip; p.t = at === undefined ? this.clips[clip].stride && this.clips[p.was].stride ? p.t : Math.random() : at; }
   update(dt, camera) {

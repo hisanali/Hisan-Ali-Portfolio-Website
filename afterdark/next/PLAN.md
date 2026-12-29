@@ -322,6 +322,21 @@ Three houses that already stood in Old Town now have a room behind the door. No 
 - [x] Cost against the last build, software drawing. Download 528 to 542 KB compressed. First control 5.4 to 5.7 s (middle of three). Frame time in the lanes: no change (617 and 610 ms high, 625 and 614 touch). Each room is built the first time somebody comes within 72 m: 70 to 110 ms, once, spaced apart.
 - [ ] Not measured on a real graphics card or phone. The cook's paddle does not move with his hands. The other houses are still shells.
 
+## People at work, and Omani dress, twentieth round (29 December 2026)
+
+Why the dress looked wrong: the long robe was a Gulf one (stand-up shirt collar, button strip), the caps were plain and too big, the turbans looked like rope, and the men wore black town shoes. No new land, roads or buildings; the map stays frozen.
+
+- [x] Dishdasha: round neck without a collar, embroidered edge at the neck, a short bound opening, the scented tassel (furakha), embroidered cuffs. Seven braids, chosen to suit the cloth.
+- [x] Kumma: closer to the head, eight stitched patterns. Massar: flat overlapping wraps of paisley wool with a border and a loose end, eight colourways. People near each other avoid the same one.
+- [x] Leather sandals for men in a dishdasha. Women's dresses have embroidered cuffs, hem and trouser ends; abayas have a worked cuff.
+- [x] All patterns are drawn by our own code (`tools/people/omani.py`); nothing generated or bought.
+- [x] The cook stirs with both hands and his back, the silversmith hammers a bangle and holds it up to look, one guest sips coffee and talks with a hand, one turns prayer beads, two sellers wipe a counter and polish silver (`src/craft.js`). They look up when you come near.
+- [x] Mended on the way: the silversmith's right arm and hammer were not drawn at all; the cook's paddle went through his back; idle hands sank into laps.
+- [x] Mended: on a walking woman the trouser legs came through the front of the long shirt. The shirt now hangs from the legs, and drapes over the knees when she sits.
+- [x] Measured old against new, software drawing: touch 426 / 426 ms a frame; high 569 / 581 and 537 / 549 (one run of three gave 575 / 720). First control in three runs each 4.8 to 5.0 s / 4.7 to 5.6 s. Game download 542 / 547 KB. The people picture, which loads after control, 562 / 834 KB (small one 174 / 259 KB).
+- [ ] The player still wears their own clothes, not a dishdasha. Nobody wears the khanjar, bisht or carries a cane yet.
+- [ ] Patterns shimmer or blur into plain colour from across a street, as on a real cloth but sooner.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.

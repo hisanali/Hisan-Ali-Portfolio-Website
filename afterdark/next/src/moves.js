@@ -1,7 +1,7 @@
 // What a body does at play: a low stance, a dribble, a jump shot, a pass, bowling, batting, throwing, a kick. Keyed by hand as numbers in the person's own frame (+z ahead, +x their left) and laid over whatever they were doing, feet planted and hands on the thing they hold.
 import { qmul, qrot, qconj, qyaw, qaxis, qto, qnlerp, clamp, smooth, wrap } from './math.js';
 import { basis, arm, armOf, ease } from './joints.js';
-import { round, turns } from './fingers.js';
+import { round, turns, OPEN } from './fingers.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), len = a => Math.hypot(a[0], a[1], a[2]), norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], lerp = (a, b, t) => a + (b - a) * t;
 const F = 'px py pz yaw pitch roll bend side twist hy hp Lx Ly Lz La Lp Rx Ry Rz Ra Rp lx ly lz lw lfx lfy lfz lnx lny lnz rx ry rz rw rfx rfy rfz rnx rny rnz ox oy oz ax ay az dx dy dz adv'.split(' ');
@@ -101,6 +101,6 @@ export function strike(p, Lq, h, par, K) {
     const ids = [c, u, fo, ha], to = [r.qC, r.qU, r.qF, r.qH], k = ease(hw), own = ids.map(i => qmul(qconj(W[par[i]]), W[i])); ids.forEach((i, j) => { own[j] = mix(own[j], qmul(qconj(j ? to[j - 1] : W[par[c]]), to[j]), k); }); ids.forEach((i, j) => { W[i] = qmul(W[par[i]], own[j]); }); }
   for (let i = 0; i < 22; i++) { const v = par[i] < 0 ? W[i] : qmul(qconj(W[par[i]]), W[i]); for (let j = 0; j < 4; j++) Lq[i * 4 + j] = v[j]; }
 }
-const kept = {}, shape = k => kept[k] ||= [1, -1].map(s => turns(round({ ball: { x: .088, y: .026 + HOLD, r: HOLD }, bat: { x: .088, y: .026 + HANDLE, r: HANDLE - .001, lean: -.3 }, seam: { x: .100, y: .046, r: SEAM } }[k]), -s));
-/** fingers for the left hand and the right, with how much of each */
-export const fingersOf = M => { const g = M.grip; if (!g) return null; const [l, r] = shape(g), w = smooth(M.w); return [l, r, g === 'seam' ? 0 : w * M.P[IX.lw], g === 'seam' ? w : w * M.P[IX.rw]]; };
+const kept = {}, SHAPES = { ball: { x: .088, y: .026 + HOLD, r: HOLD }, bat: { x: .088, y: .026 + HANDLE, r: HANDLE - .001, lean: -.3 }, seam: { x: .100, y: .046, r: SEAM }, shaft: { x: .086, y: .0445, r: .018, lean: .5 }, thin: { x: .088, y: .036, r: .0095, lean: .3 }, pinch: { x: .108, y: .037, r: .008 }, finjan: { x: .092, y: .049, r: .024 }, bowl: { x: .090, y: .064, r: .038 }, rag: { x: .094, y: .047, r: .023 } }, shape = k => kept[k] ||= [1, -1].map(s => turns(k === 'open' ? OPEN : round(SHAPES[k]), -s)), none = [null, null];
+/** fingers for the left hand and the right, with how much of each. A pair of grips is one for each hand */
+export const fingersOf = M => { const g = M.grip; if (!g) return null; const two = Array.isArray(g), l = (two ? g[0] ? shape(g[0]) : none : shape(g))[0], r = (two ? g[1] ? shape(g[1]) : none : shape(g))[1], w = smooth(M.w); return [l, r, g === 'seam' || !l ? 0 : w * M.P[IX.lw], g === 'seam' ? w : r ? w * M.P[IX.rw] : 0]; };
