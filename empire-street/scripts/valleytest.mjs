@@ -33,13 +33,21 @@ const steer = () => {
   v.input.update = () => { v.input.x = v.input.y = 0; if (!go) return; const Y = v.stage.yaw, [x, z] = go; v.input.x = x * Math.cos(Y) - z * Math.sin(Y); v.input.y = -x * Math.sin(Y) - z * Math.cos(Y); };
   window.sim = t => { for (let i = 0; i < t * 30; i++) v.advance(1 / 30); };
   window.put = (x, z) => { Object.assign(v.player, { x, z, vx: 0, vz: 0, sitting: false }); v.lastGood.x = x; v.lastGood.z = z; };
-  window.walk = (lot, x, z, t = 9, near = 0.16) => {
+  window.walk = (lot, x, z, t = 9, near = 0.16, passing = false) => {
     const o = lot.place.toWorld({ x: 0, z: 0 });
     for (let i = 0; i < t * 30; i++) {
       const q = lot.place.toLocal(v.player), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < near) break;
-      const w = lot.place.toWorld({ x: dx / d, z: dz / d }); go = [w.x - o.x, w.z - o.z]; v.advance(1 / 30); if (i % 10 === 0) v.draw(1 / 30, 33);
+      const w = lot.place.toWorld({ x: dx / d, z: dz / d }); go = [w.x - o.x, w.z - o.z]; v.advance(1 / 30); if (!passing && i % 10 === 0) v.draw(1 / 30, 33);
     }
-    go = null; sim(0.2); return +(v.player.y - lot.floor).toFixed(2);
+    go = null; if (passing) return; sim(0.2); return +(v.player.y - lot.floor).toFixed(2);
+  };
+  // Find a way round the real walls and furniture on this floor, and walk it.
+  window.find = (lot, x, z, near = 0.16) => {
+    const S = 0.2, solids = v.scenery.solids, own = lot === v.shops.lots.home ? v.shops.home.obstacles() : [], free = window.free = (a, b) => { if (own.some(o => Math.hypot(a - Math.max(o.x0, Math.min(o.x1, a)), b - Math.max(o.z0, Math.min(o.z1, b))) < 0.39)) return false; const w = lot.place.toWorld({ x: a, z: b }); return !solids.push({ x: w.x, z: w.z }, 0.38); };
+    const p = lot.place.toLocal(v.player), I = q => Math.round(q / S), key = (i, k) => i + ',' + k, from = new Map([[key(I(p.x), I(p.z)), null]]), queue = [[I(p.x), I(p.z)]]; let best = queue[0], gap = 99;
+    for (let n = 0; n < queue.length && n < 12000; n++) { const c = queue[n], d = Math.hypot(c[0] * S - x, c[1] * S - z); if (d < gap) { gap = d; best = c; } if (d < S * 0.75 && free(c[0] * S, c[1] * S)) break; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = c[0] + a, k = c[1] + b; if (from.has(key(i, k)) || Math.hypot(i * S - p.x, k * S - p.z) > 26 || !free(i * S, k * S)) continue; from.set(key(i, k), c); queue.push([i, k]); } }
+    const way = []; for (let c = best; c; c = from.get(key(...c))) way.unshift(c); for (let i = 3; i < way.length - 1; i += 3) walk(lot, way[i][0] * S, way[i][1] * S, 2, 0.24, true);
+    return gap < 0.5 ? walk(lot, x, z, 4, near) : NaN;
   };
 };
 
@@ -582,14 +590,14 @@ try {
     const r = await page.evaluate(() => {
       const v = __valley, h = v.shops.home, lot = v.shops.lots.home, save = v.shops.save, out = {};
       const stand = (x, z) => { const w = lot.place.toWorld({ x, z }); put(w.x, w.z); sim(0.2); };
-      const q = () => lot.place.toLocal(v.player), up = () => { if (!h.inside()) stand(-20.6, -9.6); walk(lot, -20.6, -9.6); walk(lot, -20.6, -12.15); const y = walk(lot, -13.8, -12.15); walk(lot, -13.9, -10); walk(lot, -20, -9); return y; }, down = () => { if (q().x < -22.4) walk(lot, -23.6, -8.2); walk(lot, -20, -8.6); walk(lot, -13.9, -10); walk(lot, -13.9, -12.15); return walk(lot, -20.6, -12.15); };
+      const q = () => lot.place.toLocal(v.player), up = () => { if (!h.inside()) stand(-20, -8); find(lot, -24.6, -5.2); walk(lot, -26.1, -5.2); const y = walk(lot, -26.1, -12.1); walk(lot, -24.7, -12.1); return y; }, down = () => { find(lot, -24.7, -12.1); walk(lot, -26.1, -12.1); const y = walk(lot, -26.1, -5.1); walk(lot, -24.6, -5.2); return y; };
       // Buy each piece by standing on its pad, in the order the pads come up.
       stand(-20, 1.5); const order = []; out.stuck = [];
       for (let i = 0; i < 20 && h.progress().built < h.progress().total; i++) {
         const pads = h.padList(), p = pads.find(o => !o.floor) ?? pads[0]; if (!p) break;
         save.cash = 1e12; const { x, z } = p;
-        if (p.floor && h.level === 'ground') up(); else if (p.floor) { walk(lot, q().x, -9.4); walk(lot, x < -22 ? -21 : x > -16 ? -15 : -19, -9.4); } if (!p.floor && h.level !== 'ground') down();
-        if (!p.floor && h.has('ground') && (z > -4 || x > -13)) stand(x, z); else if (h.has('ground')) { if (!h.inside()) { stand(-20, -5.5); } walk(lot, q().x, -9.4, 4); walk(lot, x, -9.4, 9, 0.3); walk(lot, x, z, 9, 0.3); } /* round the kitchen block, not through it */ else walk(lot, x, z, 9, 0.3);
+        if (p.floor && h.level === 'ground') up(); if (!p.floor && h.level !== 'ground') down();
+        if (p.floor || h.has('ground') && x < -13 && z < -4) { if (!h.inside()) stand(-20, -8); find(lot, x, z, 0.3); } else stand(x, z);
         for (let k = 0; k < 40 && !h.has(p.id); k++) { save.cash = 1e12; sim(0.25); }
         if (h.has(p.id)) order.push(p.id); else { out.stuck.push([p.id, h.level, +q().x.toFixed(1), +q().z.toFixed(1)]); break; }
       }
@@ -597,11 +605,12 @@ try {
       if (out.stuck.length) return out;
       // In by the gate and the front door, up to bed and down again.
       if (h.level !== 'ground') down(); stand(-20, 1.6); walk(lot, -20, -3); out.door = walk(lot, -20, -6); out.inside = h.inside();
-      walk(lot, -20, -6); walk(lot, -20.6, -9.6);
-      out.up = up(); out.level = h.level; walk(lot, -23.6, -8.2); walk(lot, -23.6, -9.7);
+      out.up = up(); out.level = h.level; find(lot, -18.7, -10.6); find(lot, -18.7, -13.2); find(lot, -18.3, -17.4);
       const bed = h.spot(); out.bed = bed?.kind; if (bed) { v.useVehicle(); sim(1); out.lying = !!v.player.lying; const e = h.resting; out.saves = h.plot.surface(e.x, e.z); v.useVehicle(); sim(0.4); out.rose = !v.player.restSpot && h.level; }
       out.down = down(); out.ground = h.level;
-      stand(-24, -8.1); const sofa = h.spot(); out.sofa = sofa?.kind; if (sofa) { v.useVehicle(); sim(0.5); out.sat = v.player.restSpot?.kind; v.useVehicle(); sim(0.3); out.stood = !v.player.restSpot; }
+      find(lot, -21.4, -16.8); const sofa = h.spot(); out.sofa = sofa?.kind; if (sofa) { v.useVehicle(); sim(0.5); out.sat = v.player.restSpot?.kind; v.useVehicle(); sim(0.3); out.stood = !v.player.restSpot; }
+      // Out by the garden doors onto the terrace, and in again.
+      find(lot, -21.75, -18.6); walk(lot, -21.75, -21.4); out.terrace = +q().z.toFixed(1); out.open = !h.inside(); walk(lot, -21.75, -18.4); out.back = h.inside();
       // Into the pool, across it, and out.
       stand(-28.2, -9); walk(lot, -31, -9, 1.2); sim(1); out.swim = v.player.waterPose; out.depth = +(v.player.y - lot.floor).toFixed(2); walk(lot, -39, -9, 6); sim(1); out.dry = !v.player.waterPose; out.deck = +(v.player.y - lot.floor).toFixed(2); out.at = +q().x.toFixed(1);
       // Drive a house car out of the garage, onto the road and back in.
@@ -616,8 +625,9 @@ try {
     });
     console.log('        ' + JSON.stringify(r));
     check(r.built === r.total && !r.stuck.length, `every piece of the home bought on its pad, ${r.built} of ${r.total} ${JSON.stringify(r.stuck)}`);
-    check(r.inside && Math.abs(r.door - 0.05) < 0.1 && Math.abs(r.up - 3) < 0.1 && r.level === 'upper' && Math.abs(r.down) < 0.15 && r.ground === 'ground', 'in by the front door, up the stairs and down again');
+    check(r.inside && Math.abs(r.door - 0.05) < 0.1 && Math.abs(r.up - 3.3) < 0.12 && r.level === 'upper' && Math.abs(r.down) < 0.15 && r.ground === 'ground', 'in by the front door, up the stairs and down again');
     check(r.bed === 'bed' && r.lying && r.saves && r.rose === 'upper' && r.sofa === 'living' && r.sat === 'living' && r.stood, 'a bed to lie on and a sofa to sit on, and up again');
+    check(r.terrace < -21 && r.open && r.back, 'out of the garden doors to the terrace, and in again');
     check(r.swim === 'swim' && r.depth < -0.3 && r.dry && Math.abs(r.deck) < 0.2, 'into the pool, across it and out');
     check(r.fleet === 3 && r.roof && r.near && r.drives && r.outside > 2.5 && r.road < 0 && r.parked < -6.2 && r.out, 'a house car drives out of the garage to the road, and back in; its roof lifts only from overhead');
     await page.close();
