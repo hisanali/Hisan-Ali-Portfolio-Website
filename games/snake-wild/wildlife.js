@@ -180,7 +180,7 @@ export class Drift {
 }
 
 /* ---------- How the new small animals live ---------- */
-class Wary extends Prey {
+export class Wary extends Prey {
   // Fear builds while the python is near enough to be noticed, and drains away when it keeps still.
   notice(dt, threat, range, rise = 1.1) {
     this.t += dt; const dx = this.x - (threat?.x ?? 1e6), dz = this.z - (threat?.z ?? 1e6), d = this.d = Math.hypot(dx, dz); this.away = Math.atan2(dz, dx); if (this.scare && (this.scare.t -= dt) <= 0) { this.away = Math.atan2(this.z - this.scare.z, this.x - this.scare.x); this.scare = null; this.frozen = 0; this.fear = 1; this.fled = this.away; return true; }

@@ -121,7 +121,7 @@ export function gulp(at, inward) { const a = shared.uGulp.value, b = shared.uGul
 /* ---------- A small meal: no wrapping, just down ---------- */
 // deep: where in the head the throat swallows it from sight; hoist: how far the head is raised to clear the ground.
 // time: seconds from the bite to the last of it; long: how far it has to travel; gape; how far below the jaws' line its middle sits; and how much it is squeezed.
-const MEAL = { mouse: [.95, .92, .6, -.27, .02, .74], frog: [.7, .62, .42, -.13, .02, .92], lizard: [1.25, 1.62, .34, -.078, .02, .96, .30, .05], bird: [1.3, .66, .62, -.235, .02, .8, .23, .30], fish: [.95, .60, .20, -.03, .0, .95, .36, .14] };
+const MEAL = { mouse: [.95, .92, .6, -.27, .02, .74], frog: [.7, .62, .42, -.13, .02, .92], lizard: [1.25, 1.62, .34, -.078, .02, .96, .30, .05], bird: [1.3, .66, .62, -.235, .02, .8, .23, .30], fish: [.95, .60, .20, -.03, .0, .95, .36, .14], crab: [1.15, .92, .44, -.15, .02, .74, .30, .10] };
 export class Mouthful {
   constructor(python, prey, terrain) { this.python = python; this.prey = prey; this.terrain = terrain; this.t = 0; this.from = prey.group.position.clone(); this.turn = prey.group.quaternion.clone(); [this.time, this.long, this.open, this.low, this.lip, this.thin, this.deep = .42, this.hoist = 0] = MEAL[prey.kind]; }
   update(dt) { this.t += dt; const p = this.python, q = clamp(this.t / this.time); p.hoist = q < .8 ? this.hoist : 0; p.mouthTo = Math.max(p.mouthTo, q < .86 ? this.open * (this.prey.kind === 'lizard' ? lerp(1, .32, smooth(.3, .6, q)) : 1) + .16 * Math.sin(this.t * 24) * (this.prey.kind === 'lizard' || this.prey.kind === 'fish' ? .4 : 1) : 0); if (q < 1) return false; this.end(); return true; }
