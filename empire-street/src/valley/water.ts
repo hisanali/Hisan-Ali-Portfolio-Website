@@ -68,7 +68,7 @@ material.onBeforeCompile = (shader) => {
       float near = 1. - smoothstep(20., 160., length(cameraPosition - surfacePos)), flat1 = .5 + .5 * vFlow.w * step(vFlow.w, -.5) * -1.;
       vec2 chop = vec2(wNoise(w * vec2(1.3, 2.6) + waveTime * .7) - .5, wNoise(w * vec2(2.4, 1.2) - waveTime * .6) - .5) * (.20 + .12 * storm);
       float nv = max(dot(lie, look), 0.), far = smoothstep(30., 260., length(cameraPosition - surfacePos)), back = (.025 + .975 * pow(1. - nv, 5.)) * mix(1., .62, far) * (1. - .85 * foam);
-      vec3 r = reflect(-look, normalize(mix(lie, vec3(0., 1., 0.), .35 * far))); r.y = abs(r.y) + .01; vec3 mirror = skyLook(r, .05 + .15 * far); vec4 seen = back > .05 ? lastLook(surfacePos, r, 40.) : vec4(0.);
+      vec3 r = reflect(-look, normalize(mix(lie, vec3(0., 1., 0.), .35 * far))); r.y = abs(r.y) + .01; vec3 mirror = skyLook(r, .05 + .15 * far); vec4 seen = lastLook(surfacePos + vec3(0., .05, 0.), r, 40.);
       outgoingLight = mix(outgoingLight, mix(mirror, seen.rgb, seen.a), back);
       outgoingLight += uLookGlow * uLookSun.w * (1. - foam) * pow(max(0., dot(r, uLookSun.xyz)), 420.) * .9 * (1. - far);
       #ifdef USE_FOG

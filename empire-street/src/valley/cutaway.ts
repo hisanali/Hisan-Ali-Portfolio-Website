@@ -109,6 +109,8 @@ export class Cutaway {
     const known = this.made[how].get(base);
     if (known) return known;
     const mat = base.clone(), key = base.customProgramCacheKey();
+    // Panes are switched between solid and clear as the player comes and goes: the copy follows.
+    if (base.transparent) Object.defineProperty(mat, 'depthWrite', { get: () => base.depthWrite, set: () => {} });
     if (!mat.transparent) mat.alphaToCoverage = true;
     mat.userData = { ...base.userData, cutaway: true };
     mat.customProgramCacheKey = () => key + '-cutaway-' + how;

@@ -120,25 +120,27 @@ vec3 roomLook(vec3 q, vec3 r, float rough) {
   return look;
 }
 /** Whatever was in the last picture along a reflected ray. The alpha says how sure it is. */
+/** How far away the thing at that dot is. Never blended with its neighbour: halfway between a post and the hill behind it there is nothing. */
+float lastFar(vec2 at) { vec2 size = vec2(textureSize(uLast, 0)); return texelFetch(uLast, ivec2(clamp(at * size, vec2(0.), size - 1.)), 0).a; }
 vec4 lastLook(vec3 p, vec3 r, float reach) {
   if (uLastLens.w < .5) return vec4(0.);
-  float was = 0., go = reach / 14.; bool front = true;
+  float was = 0., lo = 0., hi = -1., go = reach / 14.; bool front = true;
   for (int i = 1; i <= 14; i++) {
-    float t = go * (float(i) - .5) * (.35 + float(i) * .065); vec4 v = uLastEye * vec4(p + r * t, 1.); if (v.z > -1.) break;
-    vec2 at = v.xy * uLastLens.xy / -v.z * .5 + .5; if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1.) break;
-    float past = -v.z - textureLod(uLast, at, 0.).a;
-    // Where it goes from in front of things to behind them, look closer: either it met something there, or it only slipped behind an edge.
-    if (past > 0. && front) {
-      float lo = was, hi = t; vec4 seen = vec4(0.); for (int k = 0; k < 5; k++) { float m = (lo + hi) * .5; v = uLastEye * vec4(p + r * m, 1.); vec2 q = v.xy * uLastLens.xy / -v.z * .5 + .5; vec4 s = textureLod(uLast, q, 0.); if (-v.z > s.a) { hi = m; seen = s; at = q; past = -v.z - s.a; } else lo = m; }
-      float most = .15 + (hi - lo) * 2. + .02 * -v.z; if (past < most) {
-        if (seen.a == 0.) seen = textureLod(uLast, at, 0.);
-        vec2 rim = smoothstep(vec2(0.), vec2(.12), at) * (1. - smoothstep(vec2(.88), vec2(1.), at));
-        return vec4(seen.rgb, rim.x * rim.y * (1. - smoothstep(.6, 1., hi / reach)) * (1. - smoothstep(.45, 1., past / most)));
-      }
-    }
-    front = past <= 0.; was = t;
+    float t = go * (float(i) - .5) * (.35 + float(i) * .065); vec4 v = uLastEye * vec4(p + r * t, 1.); float deep = max(.5, -v.z);
+    vec2 at = v.xy * uLastLens.xy / deep * .5 + .5; bool here = -v.z > 1. && at.x > 0. && at.x < 1. && at.y > 0. && at.y < 1.;
+    // Where it goes from in front of things to behind them, look closer below. A little slack, or a surface would find itself.
+    bool behind = here && deep * .994 - .02 > lastFar(at);
+    if (behind && front && hi < 0.) { float most = .4 + (t - was) * 1.1 + .02 * deep; if (deep - lastFar(at) < most) { lo = was; hi = t; } }
+    front = here && !behind; was = t;
   }
-  return vec4(0.);
+  float found = step(0., hi); vec4 seen = vec4(0.); vec2 at = vec2(.5); float past = 0., width = max(0., hi - lo) / 32.; lo = max(lo, 0.); hi = max(hi, .01);
+  for (int k = 0; k < 6; k++) {
+    float m = k == 5 ? hi : (lo + hi) * .5; vec4 v = uLastEye * vec4(p + r * m, 1.); float deep = max(.5, -v.z); vec2 q = clamp(v.xy * uLastLens.xy / deep * .5 + .5, 0., 1.); float there = lastFar(q);
+    if (k == 5) { seen = vec4(textureLod(uLast, q, 0.).rgb, there); at = q; past = deep - there; } else if (deep * .994 - .02 > there) hi = m; else lo = m;
+  }
+  // It either met something there, or it only slipped behind an edge.
+  float most = .15 + width * 2. + .02 * min(seen.a, 200.); past = clamp(past, -99., 99.); vec2 rim = smoothstep(vec2(0.), vec2(.12), at) * (1. - smoothstep(vec2(.88), vec2(1.), at));
+  return vec4(max(seen.rgb, 0.), found * rim.x * rim.y * (1. - smoothstep(.6, 1., hi / reach)) * (1. - smoothstep(.45, 1., past / most)));
 }
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.14159 * d * d); }
 /** Microfacet highlight, without the light's colour. */
