@@ -33,7 +33,7 @@ export function castMaterial(){
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const mat=new T.MeshLambertMaterial({map});
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute vec4 who, marks; varying vec4 vWho, vMarks;\n'+FACE_VERTEX+shader.vertexShader.replace('#include <begin_vertex>',`
+    shader.vertexShader='attribute vec4 who, marks, bend; varying vec4 vWho, vMarks;\n'+FACE_VERTEX+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vWho=who; vMarks=marks; ${FACE_SPREAD}
       float front=smoothstep(.07,.17,position.z), smile=play.w;
@@ -43,6 +43,9 @@ export function castMaterial(){
       // The chin goes down with the jaw, and the lips push forward to say "oo".
       transformed.y-=smoothstep(-.02,.10,position.z)*.036*lips.x*(1.-smoothstep(-.245,-.18,position.y))*smoothstep(-.34,-.26,position.y);
       transformed.z+=front*.013*max(0.,lips.w)*(1.-smoothstep(.02,.075,length(vec2(position.x,position.y+.18))));
+      // The neck keeps its foot in the collar however the head is turned.
+      float foot=1.-smoothstep(-.42,-.29,position.y);
+      transformed.xz*=1.-.22*foot; transformed.xyz+=bend.xyz*foot;
       // Nobody is the same on both sides.
       transformed.x+=front*.004*sin(who.w*6.3+position.y*17.); transformed.y+=front*.0035*sin(who.w*9.1)*sign(position.x)*smoothstep(.02,.09,abs(position.x));
     `);
@@ -83,15 +86,16 @@ const marks=[
 ];
 const at=(m:T.InstancedMesh,name:string)=>m.geometry.attributes[name] as T.InstancedBufferAttribute;
 /** Puts an expression on a face: the first two for every head, the rest for the painted townspeople. */
-export function express(mesh:T.InstancedMesh,i:number,m:Mind,index?:number){
+export function express(mesh:T.InstancedMesh,i:number,m:Mind,index?:number,neck?:T.Vector3){
   const t=index===undefined?undefined:traits[index];
   at(mesh,'play').setXYZW(i,m.eyeX,m.eyeY,m.lid,m.smile+(t?.[0]??0)*(1-Math.min(1,Math.abs(m.smile))));
   at(mesh,'lips').setXYZW(i,m.jaw,m.up+(t?.[1]??0)*.6,m.inner,m.pucker);
   if(index===undefined)return;
   const c=centres[index];at(mesh,'who').setXYZW(i,c[0],c[1],t![2],m.seed);
   const k=marks[index];at(mesh,'marks').setXYZW(i,k[0],k[1],k[2],k[3]);
+  at(mesh,'bend').setXYZW(i,neck?.x??0,neck?.y??0,neck?.z??0,0);
 }
 /** Room for the expressions of `n` faces. */
 export function facial(mesh:T.InstancedMesh,n:number,painted:boolean){
-  for(const name of painted?['play','lips','who','marks']:['play','lips'])mesh.geometry.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage));
+  for(const name of painted?['play','lips','who','marks','bend']:['play','lips'])mesh.geometry.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage));
 }

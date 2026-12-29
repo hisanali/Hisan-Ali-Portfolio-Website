@@ -533,6 +533,7 @@ const hillEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const carEuler = new THREE.Euler(0,0,0,'ZXY');
 const body = new THREE.Matrix4();
 const headM = new THREE.Matrix4();
+const headBack = new THREE.Matrix4(), neckFoot = new THREE.Vector3();
 const legPlane = new THREE.Matrix4();
 const joint = new THREE.Matrix4();
 const lower = new THREE.Matrix4();
@@ -971,7 +972,10 @@ export class CharacterRenderer {
       const batch=this.meshes.get('castHead')??this.createBatch('castHead');
       if(batch.count<this.capacity){
         if(pose.lying)m.lid=1;
-        express(batch,batch.count,m,identity);
+        // Where the foot of the neck belongs, seen from the head: straight down the middle of the collar.
+        neckFoot.set(0,HEAD_Y-.022-.513*.78,.016).applyMatrix4(body).applyMatrix4(headBack.copy(headM).invert());
+        neckFoot.y+=.513;neckFoot.z+=.008;
+        express(batch,batch.count,m,identity,neckFoot);
         this.add('castHead',look.skin,headM);
       }
     }else this.add(pose.lying||blink?'sleepingHead':expression===1?'hazelHead':expression===2?'umberHead':'head', look.skin, headM);
@@ -1389,8 +1393,8 @@ export class CharacterRenderer {
       const n = mesh.count;
       mesh.visible = n > 0;
       if (!n) continue;
-      const { flex, play, lips, who, marks } = mesh.geometry.attributes as Record<string, THREE.InstancedBufferAttribute>;
-      for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!, flex, play, lips, who, marks]) {
+      const { flex, play, lips, who, marks, bend } = mesh.geometry.attributes as Record<string, THREE.InstancedBufferAttribute>;
+      for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!, flex, play, lips, who, marks, bend]) {
         if (!attribute) continue;
         attribute.clearUpdateRanges();
         attribute.addUpdateRange(0, n * attribute.itemSize);
