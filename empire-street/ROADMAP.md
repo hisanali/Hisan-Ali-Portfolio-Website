@@ -597,6 +597,14 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## Wheel and pedals (built, version 0.59)
+
+- Cars in the city are driven by touch with a steering wheel, an accelerator and a brake. This is the usual way now.
+- The wheel turns with the thumb and comes back by itself. Its middle is the horn. The driver's own steering wheel follows it.
+- The brake stops the car and, still held, backs it up: there is no reverse button. Off both pedals the car rolls on.
+- The view keeps behind the car. A drag anywhere on the picture looks round, and comes back.
+- The thumb drag is a choice in Settings. Keys, bicycles and Maple Street, the original game, are as they were.
+
 ## Living people (built, version 0.58)
 
 - People keep who they are and the handmade film look, with better making: shaped faces with lids, lips, ears, brows and lashes, separate locks of hair, hands with fingers, bending limbs, seams and folds in their clothes (`src/gfx/face.ts`, `flex.ts`, `tailoring.ts`, `market-cast.ts`).

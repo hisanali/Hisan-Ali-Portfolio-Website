@@ -27,7 +27,7 @@ const still = page => page.evaluate(() => { const { stage } = window.__valley; s
 const shot = async (page, name) => { await page.evaluate(() => { const { stage } = window.__valley; stage.drawn(16, 0.016); stage.drawn(16, 0.016); }); await page.screenshot({ path: `${out}/${name}.png` }); };
 /** Anything of the game's own that covers something else, leaves the screen or is too small to press. */
 const crowding = page => page.evaluate(() => {
-  const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.vl-mic', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
+  const list = ['.vl-place', '.vl-mini', '.vl-menu', '.room-wave', '.chat-open', '.vl-mic', '.online-chip', '.vl-car', '.vl-bike', '.vl-snack', '.vl-pad button', '.vl-helm', '.vl-speed', '.vl-guide', '.goal', '.hud-top .pill', '.vl-stick'].flatMap(q => [...document.querySelectorAll(q)].map(e => ({ q, e, r: e.getBoundingClientRect() }))).filter(o => o.r.width && getComputedStyle(o.e).visibility !== 'hidden');
   const bad = [];
   for (const { q, e, r } of list) {
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(`${q} leaves the screen`);
@@ -147,7 +147,12 @@ const parts = {
     await a.locator('.vl-car').tap(); check(await until(a, () => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, 40_000), 'one tap and it is at the wheel');
     if (spot) await b.evaluate(([x, z]) => { const v = window.__valley; v.player.x = x + 5; v.player.z = z + 5; v.settle(); }, spot);
     check(await until(b, () => window.__valley.room.cars.some(c => c.driving), undefined, 20_000), 'the other person sees it being driven');
-    const far = await a.evaluate(async () => { const v = window.__valley, w = v.atWheel, x = w.x, z = w.z; let far = 0; v.input.update = () => {}; for (const y of [1, -1]) { v.input.y = y; for (let i = 0; i < 150; i++) { v.advance(1 / 60); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } } v.input.y = 0; return far; });
+    // A thumb on the accelerator, then on the brake, which backs up when held.
+    const from = await a.evaluate(() => { const w = window.__valley.atWheel; return [w.x, w.z]; }), thumb = await a.context().newCDPSession(a); let far = 0;
+    for (const pedal of ['.vl-gas', '.vl-stop']) {
+      const box = await a.locator(pedal).boundingBox(), touchPoints = [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }]; await thumb.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints });
+      far = Math.max(far, await a.evaluate(([x, z]) => { const v = window.__valley, w = v.atWheel; let far = 0; for (let i = 0; i < 150; i++) { v.advance(1 / 60); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } return far; }, from)); await thumb.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints });
+    }
     check(far > 2, `and it drives off (${far.toFixed(1)} m)`); await shot(a, 'driving');
     await a.evaluate(() => { const v = window.__valley; v.input.braking = true; for (let i = 0; i < 90; i++) v.advance(1 / 60); v.input.braking = false; v.useVehicle(); });
     check(await until(a, () => !window.__valley.player.carSeat && !window.__valley.boarding, undefined, 40_000), 'and it can be left again');

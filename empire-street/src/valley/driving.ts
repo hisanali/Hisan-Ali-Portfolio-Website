@@ -44,6 +44,8 @@ export class PlayerCar {
   private wheel: THREE.Mesh;
   private steering = 0;
   private reversing = false;
+  /** How long the brake has been held since the car stood still. */
+  private still = 0;
   braking = false;
 
   /** The door that is open just now. */
@@ -112,14 +114,20 @@ export class PlayerCar {
     if (behind && !manual) yaw = this.rot + Math.PI;
     const { spec } = this, strength = Math.min(1, Math.hypot(input.x, input.y)), v = Math.abs(this.speed);
     const dx = input.x * Math.cos(yaw) - input.y * Math.sin(yaw), dz = -input.x * Math.sin(yaw) - input.y * Math.cos(yaw);
-    const keyboard = input.reversing || (behind && input.keyboardTravel), steer = keyboard ? Math.sign(input.x) : 0;
+    const keyboard = input.reversing || (behind && input.keyboardTravel), feet = input.enabled && !keyboard && !input.keyboardTravel ? input.pedals : undefined, steer = keyboard ? Math.sign(input.x) : feet?.steer ?? 0;
+    // The brake stops the car first. Held on, it then backs up, so there is no gear to choose.
+    this.still = feet?.brake && this.speed < 0.3 ? this.still + dt : 0;
+    const back = this.still > 0.22 || !!feet?.brake && this.speed < -0.3, brake = input.braking || !!feet?.brake && !back;
     // Tight at a crawl, and no sharper at speed than the tyres could hold.
     const agile = Math.min(spec.turn, GRIP / Math.max(1, v)), onward = this.pace * (this.paved(this.x, this.z) ? 1 : SOFT);
     let heading = this.rot, target = 0;
-    this.steering += (steer - this.steering) * (1 - Math.exp(-dt * (steer ? 9 : 21)));
+    this.steering += (steer - this.steering) * (1 - Math.exp(-dt * (feet ? 18 : steer ? 9 : 21)));
     if (Math.abs(this.steering) < 0.001) this.steering = 0;
     if (keyboard) {
       if (!input.braking) target = input.reversing || input.y < 0 ? -spec.back : input.y > 0 ? spec.top * onward : 0;
+      heading -= Math.sign(this.speed) * this.steering * Math.min(1, v / 2) * agile * dt;
+    } else if (feet) {
+      target = back ? -spec.back : feet.gas && !brake ? spec.top * onward : 0;
       heading -= Math.sign(this.speed) * this.steering * Math.min(1, v / 2) * agile * dt;
     } else if (!input.braking && strength > 0.025) {
       let delta = wrap(Math.atan2(dx, dz) - this.rot);
@@ -132,8 +140,10 @@ export class PlayerCar {
     }
     target *= THREE.MathUtils.clamp(1 - Math.tan(this.pitch) * Math.sign(target) * 1.65, 0.65, 1.16);
     const slowing = this.speed * target < 0 || Math.abs(target) < v;
-    this.braking = input.braking || (slowing && v > 0.2);
-    const change = dt * (input.braking ? 20 : slowing ? 11 : spec.pull * (1 - 0.55 * Math.min(1, v / spec.top)));
+    // Off both pedals the car rolls on and slows gently.
+    const rolling = !!feet && !brake && !back && !feet.gas;
+    this.braking = brake || (slowing && v > 0.2 && !rolling);
+    const change = dt * (brake ? 20 : rolling ? 3.2 : slowing ? 11 : spec.pull * (1 - 0.55 * Math.min(1, v / spec.top)));
     this.speed += THREE.MathUtils.clamp(target - this.speed, -change, change);
     const startRot = this.rot, distance = this.speed * dt;
     this.knock = Math.max(0, this.knock - dt * 3);
@@ -142,7 +152,7 @@ export class PlayerCar {
       for (let i = 0; i < n; i++) { this.step(this.rot + turn, distance / n, others); if (Math.sign(this.speed) !== way) break; }
     } else this.settle(others);
     const curve = Math.abs(distance) > 0.001 ? wrap(this.rot - startRot) / distance : 0;
-    const wheel = keyboard ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.34, 0.34);
+    const wheel = keyboard || feet ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.34, 0.34);
     this.wheel.rotation.z = -wheel * 1.85;
     this.rolling.turn(this.speed * dt, wheel); this.rolling.spring(dt, this.speed, this.rot);
     this.stand(dt);

@@ -1225,7 +1225,7 @@ try {
       const page = await open('&own=bakery,gym&friends&quiet&at=87,47,3.1', look); await page.evaluate(steer);
       const r = await page.evaluate(async () => {
         const v = __valley, out = { hit: [], small: [], out: [] }, W = innerWidth, H = innerHeight;
-        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.vl-corner', '.vl-stick', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed', '.money'];
+        const parts = ['.vl-place', '.vl-mini', '.vl-guide', '.goal.intro', '.vl-corner', '.vl-stick', '.vl-bike', '.vl-car', '.vl-horn', '.vl-brake', '.vl-helm', '.vl-stop', '.vl-gas', '.vl-speed', '.money'];
         const boxes = state => {
           const all = [...parts.flatMap(s => [...document.querySelectorAll(s)].map(e => [s, e])), ...v.friends.list.filter(f => f.tag.classList.contains('off')).map(f => [f.name, f.tag])].filter(([, e]) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(([s, e]) => [s, e.getBoundingClientRect()]);
           for (const [s, a] of all) if (a.left < -1 || a.top < -1 || a.right > W + 1 || a.bottom > H + 1) out.out.push(`${state}: ${s}`);

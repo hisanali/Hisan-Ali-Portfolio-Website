@@ -152,6 +152,8 @@ sharp as the screen allows, softened by itself when the game slows down), Low (n
 softer picture and fewer passers-by, for older phones and a longer battery) or High (the
 sharpest picture and finest shadows, never softened). All three choices are saved.
 
+- **Cars by touch, in the city:** a steering wheel on the left, brake and accelerator on the right. The horn is the middle of the wheel.
+  Held on after the car has stopped, the brake backs up. Settings → Driving → Car controls brings back the thumb drag.
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb. Tap **Run** to go faster, and
   again to stroll.
 - **Desktop:** WASD or arrow keys and Shift to run (click-and-drag also works).

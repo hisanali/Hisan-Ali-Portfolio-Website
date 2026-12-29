@@ -1,6 +1,7 @@
 // The rebuilt city, playable on its own while it grows. It has its own save and never reads or
 // writes the live game's. Opened from the start screen or with ?world=valley.
 
+import { Helm } from './helm';
 import { shopGlass } from './carcass';
 import { ICON } from '../ui/icons';
 import * as THREE from 'three';
@@ -464,7 +465,7 @@ export class Valley {
     window.addEventListener('pagehide', () => this.shops.persist());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.shops.persist(); this.audio.suspend(); } else { this.audio.resume(); this.shops.back(); } });
   }
-  private column!: HTMLElement;
+  private column!: HTMLElement; private helm!: Helm; private touch = matchMedia('(pointer: coarse)').matches;
   private build(layer: HTMLElement) {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
@@ -478,7 +479,7 @@ export class Valley {
     this.name = $('.vl-place strong'); this.where = $('.vl-place span'); this.banner = $('.vl-guide'); this.bannerText = $('.vl-guide b'); this.bannerFar = $('.vl-guide small'); this.bannerIcon = $('.vl-guide i');
     this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed output span');
     this.hornButton = $('.vl-horn');
-    this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake'));
+    this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake')); this.helm = new Helm(ui, this.pad, ICONS.horn, () => this.horn());
     this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.notices = new Notices($('.vl-toast')); easyToClose();
     this.snackButton = $('.vl-snack'); this.input.bindTapTarget(this.snackButton, () => this.enjoy()); this.orders = $('.vl-order'); $('.vl-order header button').onclick = () => { this.orders.hidden = true; };
     this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
@@ -673,6 +674,9 @@ export class Valley {
     const { player: p, stage, input, car } = this;
     if (this.room && !this.room.connected && !this.room.city) return;
     this.time += dt;
+    const helm = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && this.shops.save.settings.drive !== 'stick';
+    if (this.helm.show(helm)) try { if (!localStorage.getItem('empire-street-wheel')) { localStorage.setItem('empire-street-wheel', '1'); this.say('Turn the wheel, hold the green pedal to go. Hold the brake to back up'); } } catch { /* told next time, then */ }
+    this.helm.step(dt, car.speed); input.pedals = helm ? this.helm.state : undefined; stage.trailing = helm;
     input.update();
     this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.about) if (!p.carSeat || this.carried || c !== car) if (c !== this.boarding?.car) this.cars.push(c.box);
     const oldX = p.x, oldZ = p.z;
@@ -767,7 +771,7 @@ export class Valley {
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
     if (!holiday.away) this.life.draw(chars, stage.night);
     for (const f of this.friends.list) f.unseen = !!shops.within && !!f.actor.shopExit !== !!p.shopExit && Math.abs(f.actor.y - p.y) > 2;
-    this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
+    this.friends.wheel = !!this.input.pedals; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
     this.airport.draw(this.time);
     if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);
@@ -876,7 +880,7 @@ export class Valley {
     const going = Math.hypot(p.vx, p.vz) > 1 || !!p.carSeat && Math.abs(this.car.speed) > 1; this.moved = going ? this.moved || now : 0; this.ui.classList.toggle('moving', going && now - this.moved > 700);
     this.carButton.classList.toggle('vl-drive', !up && !p.carSeat && !!(this.handy ?? this.rack));
     const wheels = !!p.carSeat && !this.carried, riding = p.cycling && !this.carried && !this.airport.away;
-    this.pad.hidden = !wheels && !riding;
+    this.pad.hidden = !wheels && !riding; this.ui.classList.toggle('helmed', !!this.input.pedals);
     if (!this.pad.hidden) {
       set(this.speedo, `${Math.round(Math.abs(wheels ? this.car.speed : Math.hypot(p.vx, p.vz)) * 3.6)} km/h`);
       const kind = wheels ? 'horn' : 'bell'; if (this.hornButton.dataset.kind !== kind) { this.hornButton.dataset.kind = kind; this.hornButton.innerHTML = `${wheels ? ICONS.horn : ICONS.bell}<span>${wheels ? 'Horn' : 'Bell'}</span>`; }

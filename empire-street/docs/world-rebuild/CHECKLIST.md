@@ -578,6 +578,12 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.59: wheel and pedals
+
+- [x] `node scripts/drivetest.mjs wheel`: real fingers on three screen sizes (844×390, 667×330, 1180×820), two thumbs at once
+- [x] Nothing overlaps, and the wheel and pedals are gone on foot
+- [ ] Not tried on a real phone
+
 ## Version 0.58: living people
 
 - [x] Every person rebuilt in the same handmade style, the player's own character first and then everybody else
