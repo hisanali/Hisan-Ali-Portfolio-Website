@@ -138,7 +138,7 @@ export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep, uMoon, uWild;
 ${MOONAIR}
-vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); return vec4(a.rgb*a.rgb*${IRR_SCALE}.0*uLamp*mix(1.0,uGard,gd), a.a); }
+vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); vec3 c = a.rgb*a.rgb*${IRR_SCALE}.0; float m = max(c.r,max(c.g,c.b)), o = max(m-1.4,0.0); c *= (min(m,1.4)+o/(1.0+0.9*o))/max(m,1e-4); /* close under a lamp the eye closes a little: cloth keeps its folds there */ return vec4(c*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
   if (uMoon > 0.995) return moonAir(d);
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);

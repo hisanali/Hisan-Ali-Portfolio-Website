@@ -13,7 +13,7 @@ export const STAIR = { x0: -96.90, x1: -95.62, z: -1.24, n: 15, go: 0.26, top: 2
 export const GATE_X = -105, INN = { x: -484, z: -10, r: 11.5, y: 5.2, front: -494.4 }, MILL = { x: -405, z: 108, r: 13, y: 20, tx: -405, tz: 117.4, tr: 3.7 }, MERE = { x: -428, z: 2, r: 25, y: 2.5 }, SPAN = { x: -262, z: -17.6, dx: -0.8944, dz: -0.4472, half: 7.5, w: 2.35 };
 export const FORK = [-292, -33];
 /** Middle of the stream at z. */
-export const streamX = z => -262 + 6.5 * Math.sin((z + 17.6) * 0.031) + 2.2 * Math.sin((z + 17.6) * 0.083);
+export const streamX = z => -262 - 6.5 * Math.sin((z + 17.6) * 0.031) - 2.2 * Math.sin((z + 17.6) * 0.083);
 
 // ---------------------------------------------------------------- the ground before any road was made
 const inWood = (x, z) => ease(-306, -330, x) * ease(-26, -52, z + 9 * lumps(x * 0.03, 3)) * ease(-505, -478, x + 0.0);
@@ -71,7 +71,7 @@ const plot = (x, z, y) => { const d = Math.min(Math.hypot(x - INN.x, z - INN.z) 
 const LX = Math.ceil(NX / 4) + 1, LZ = Math.ceil(NZ / 4) + 1, lift = new Float32Array(LX * LZ * 2), high = road.filter((p, i) => i % 4 === 0 && (p.L.id === 'rise' || p.L.id === 'lane'));
 for (let j = 0; j < LZ; j++) for (let i = 0; i < LX; i++) { const x = X0 + i * 4, z = Z0 + j * 4; let a = 0, b = 0, m = 1e9; if (x < -270 && x > -560 && z > -70 && z < 180) for (const p of high) { const d2 = (p.x - x) ** 2 + (p.z - z) ** 2, w = 1 / (30 + d2) ** 1.6; a += w * p.y; b += w; if (d2 < m) m = d2; } lift[(j * LX + i) * 2] = b ? a / b : 0; lift[(j * LX + i) * 2 + 1] = b ? (1 - ease(3, 50, Math.sqrt(m))) * ease(-272, -292, x) * ease(-70, -46, z) : 0; }
 const lifted = (x, z, y) => { const a = (x - X0) / 4, b = (z - Z0) / 4, i = a | 0, j = b | 0, u = a - i, v = b - j, k = (j * LX + i) * 2, f = o => mix(mix(lift[k + o], lift[k + 2 + o], u), mix(lift[k + LX * 2 + o], lift[k + LX * 2 + 2 + o], u), v), w = f(1); return w > 0.001 ? mix(y, Math.max(y - 1, f(0)), w * ease(18, 60, Math.hypot(x - MERE.x, z - MERE.z))) : y; };
-for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i, z = Z0 + j, k = j * NX + i; let y = plot(x, z, lifted(x, z, raw(x, z))); const c = near[k]; if (c >= 0) { const r = roadAt(x, z), w = x > -240 ? 0.4 : 4 + 7.5 * ease(0.6, 5, Math.abs(r.y - y)); if (r) y = mix(r.y - 0.03, y, ease(HALF + 0.35, HALF + 0.35 + w, r.d)); if (arch(x, z)) y = Math.min(y, raw(x, z)); } H[k] = y; }
+for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i, z = Z0 + j, k = j * NX + i; let y = plot(x, z, lifted(x, z, raw(x, z))); const c = near[k]; if (c >= 0) { const r = roadAt(x, z), w = x > -240 ? 0.4 : 4 + 7.5 * ease(0.6, 5, Math.abs(r.y - y)); if (r) y = mix(r.y - 0.03, y, ease(HALF + 0.35, HALF + 0.35 + w, r.d)); if (x < -246 && Math.abs(z - SPAN.z) < 26) { const b = raw(x, z); y = mix(Math.min(y, b), y, ease(2.5, 6.4, 0.9 * Math.abs(x - streamX(z)) + 0.35 * lumps(x * 0.6, z * 0.6))); } if (arch(x, z)) y = Math.min(y, raw(x, z)); } H[k] = y; }
 /** The ground itself, without the road that lies on it. */
 export function ground(x, z) { const a = clamp(x - X0, 0, NX - 1.001), b = clamp(z - Z0, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i; return mix(mix(H[k], H[k + 1], u), mix(H[k + NX], H[k + NX + 1], u), v); }
 export const heights = H;
@@ -106,7 +106,7 @@ export function beyond(x, z, n = null) {
 const N = [0, 0];
 /** Keep a circle on the road, and out of what stands on it. */
 export function landKeep(p, r) {
-  let hit = false; for (let k = 0; k < 3; k++) { const d = beyond(p.x, p.z, N) + r; if (d <= 1e-5) break; p.x -= N[0] * d; p.z -= N[1] * d; hit = true; }
+  let hit = false; for (let k = 0; k < 3; k++) { const d = beyond(p.x, p.z, N) + r; if (d <= 1e-5 || N[0] > 0.9 && p.x > -97) break; /* that side is the backs of the houses, with walls and doorways of their own */ p.x -= N[0] * d; p.z -= N[1] * d; hit = true; }
   for (const o of POSTS) { const dx = p.x - o[0], dz = p.z - o[1], l = Math.hypot(dx, dz), m = o[2] + r; if (l < m) { p.x = o[0] + (l ? dx / l : 1) * m; p.z = o[1] + (l ? dz / l : 0) * m; hit = true; } }
   return hit;
 }

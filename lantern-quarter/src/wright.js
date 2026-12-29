@@ -34,7 +34,7 @@ export function* fasten(me, S) {
     const top = big ? 0.95 : 0.42; th = u < 0.60 ? mix(t0, top, ease(u / 0.60)) : u < 0.80 ? top * (1 - ((u - 0.60) / 0.20) ** 2) : 0.10 * Math.sin((u - 0.80) / 0.20 * PI / 2); const w = Math.min(1, Math.max(0, (u - 0.78) / 0.05)); out = mix(o0, to, w); aim.copy(L[i].h).addScaledVector(L[i].d, -out); if (u >= 0.79 && !hit) { hit = true; tap(v); }
   }, end: () => { out = to; th = 0.10; } }; }, tap = v => me.sound?.eerie('tap' + r.int(0, 2), v, { pos: [p.pos.x, p.pos.z], rate: r.range(0.95, 1.06), bus: me.sound.street, wet: 0.9 });
   const T = [0.465, POST.tray + 0.035, 0.18], pick = A.pinch('L', T, [0.25, 0.86, -0.44], [-0.25, -0.44, 0.86], 0.021, 0.66), hold = () => { const { h, d } = L[i], tip = a.copy(h).addScaledVector(d, LEN - out); return A.pinch('L', tip.toArray(), [-d.x, -d.y, -d.z], [-0.62, 0.42, 0.66], Math.max(0.020, 0.021 + LEN - out), 0.66); };
-  const lie = (x, y = 0) => { const q = rail(Math.min(x, 0.44)); return hand([q.x, q.y + 0.016 + y, q.z - 0.012], [-0.22, -0.16, 0.96], [-0.96, 0.10, -0.20], 0.62, 0.012); }, see = () => a.copy(L[i].h).applyMatrix4(A.m).clone();
+  const lie = (x, y = 0) => { const q = rail(Math.min(x, 0.38)); return hand([q.x, q.y + 0.016 + y, q.z - 0.012], [-0.22, -0.16, 0.96], [-0.96, 0.10, -0.20], 0.62, 0.012); }, see = () => a.copy(L[i].h).applyMatrix4(A.m).clone();
   const begin = () => { k = r.int(5, 7); show(); }; begin(); i = k; aim.copy(L[i].h).addScaledVector(L[i].d, -LEN); yield { d: 0.9, R: swing, L: lie(0.25), look: see, lean: 0.10 };
   for (;;) {
     while (k < n) {
@@ -50,7 +50,7 @@ export function* fasten(me, S) {
     out = 0; let still = r.int(5, 9);
     do {
       const j = r.int(5, n - 1), x = L[j].h.x + 0.22; yield { d: 0.75, L: lie(x), look: see, lean: 0.17, twist: 0.12, R: swing, ...go(j, 0) }; for (let m = r.int(2, 3); m--;) yield blow(0, 0, 0.13); yield { d: 0.25, run: (t, dt, u) => { th = mix(0.10, 0.4, ease(u)); } };
-      if (!--still) { still = r.int(5, 9); const S0 = L[n - 1].h.x + 0.10, S1 = 0.42; yield { d: 0.8, L: lie(S1), look: () => a.copy(rail(S1)).applyMatrix4(A.m).clone(), twist: 0.05 }; let q = S1; yield { d: 2.6, ramp: 0.2, arc: 0, L: () => lie(q), look: () => a.copy(rail(q)).applyMatrix4(A.m).clone(), run: (t, dt, u) => { q = mix(S1, S0 + 0.12, ease(u)); } }; yield { d: 0.9, lean: 0.0, twist: 0, look: r.pick([[2.6, 1.5, 2.2], [-1.6, 1.5, 3.0], [0.6, 1.7, 3.5]]) }; yield { d: r.range(1.6, 3.2) }; }
+      if (!--still) { still = r.int(5, 9); const S0 = L[n - 1].h.x + 0.10, S1 = 0.37; yield { d: 0.8, lean: 0.14, L: lie(S1), look: () => a.copy(rail(S1)).applyMatrix4(A.m).clone(), twist: 0.05 }; let q = S1; yield { d: 2.6, lean: 0.14, ramp: 0.2, arc: 0, L: () => lie(q), look: () => a.copy(rail(q)).applyMatrix4(A.m).clone(), run: (t, dt, u) => { q = mix(S1, S0 + 0.12, ease(u)); } }; yield { d: 0.9, lean: 0.0, twist: 0, look: r.pick([[2.6, 1.5, 2.2], [-1.6, 1.5, 3.0], [0.6, 1.7, 3.5]]) }; yield { d: r.range(1.6, 3.2) }; }
     } while (p.mesh.visible && p.d < 30); begin();
   }
 }

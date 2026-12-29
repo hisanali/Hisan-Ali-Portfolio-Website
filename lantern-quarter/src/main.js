@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { DOWN, UNDER, below, downFlight, castCamera, onBoards, veil, walled, heightAt, moonlit, placeName, resolve, zoneOf } from './layout.js';
+import { DOWN, UNDER, WALK, below, downFlight, castCamera, onBoards, veil, walled, heightAt, moonlit, placeName, resolve, zoneOf } from './layout.js';
 import { buildTextures } from './textures.js';
 import { bakeVolume, CITY, DROWN, lamps, makeSky, Mirror, MOON, Post, STATION, U, useVolume, WATER_Y } from './gfx.js';
 import { buildCity } from './city.js';
@@ -17,7 +17,7 @@ import { country, landY, wood } from './land.js';
 import { Night } from './night.js';
 import { Undertrade } from './undertrade.js';
 import { Downtrade } from './downtrade.js';
-import { makeHalos, makeMarker, makeSmoke } from './fx.js';
+import { HERE, INDOORS, makeHalos, makeMarker, makeSmoke, roomAt } from './fx.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { KEEPS, Pastimes } from './pastimes.js';
@@ -250,6 +250,7 @@ for (const [k, b] of [...$('pick').querySelectorAll('button')].entries()) b.oncl
 const zone = { hall: true, garden: true, bank: true, bankfine: true, face: true, farm: true };
 let DT = 0;
 function zones(c) {
+  HERE.value = roomAt(c.x, c.z);
   { const f = moon > 0 || c.x < -96; if (f !== zone.farm) { zone.farm = f; for (const m of city.bank.farm.list) m.visible = f; for (const m of city.bank.farm.skyline) m.visible = !f; } city.bank.farm.tend(c, f); } { const m = sunken.on || metro.on ? false : moon > 0 && country(c.x, c.z) || moon > 0.5, near = c.x < -60 && !sunken.on && g.mode === 'play'; land.update(DT, c, near, m, tier); const w = m && c.x < -215, hill = w && c.y > (zone.hill ? 11 : 12.5); if (w !== !!away) { if (w) { away = sunken.far.filter(o => o !== halos && o !== smoke && !city.bank.farm.list.includes(o) && !city.bank.farm.skyline.includes(o) && o.userData.tag !== 'bank').map(o => [o, o.visible, o.isMesh && !o.isInstancedMesh && (o.userData.tag === 'face' || /^(null|0)$/.test(o.userData.tag))]); for (const [o] of away) o.visible = false; for (const o of city.bank.farm.skyline) o.visible = true; } else { for (const [o, v] of away) o.visible = v; away = null; zone.hill = false; for (const o of city.bank.farm.skyline) o.visible = !zone.farm; } } /* from the hill the whole town is seen again, small and shining */ if (w && hill !== !!zone.hill) { zone.hill = hill; for (const [o, v, t] of away) if (t) o.visible = hill && v; } if (m && c.x < -300) { useVolume(INNVOL); } else if (!sunken.on && !metro.on) useVolume(CITY); if (away) return; }
   if (under(c) || station(c)) return;
   const garden = c.y > 9 || (c.x < -13 && c.z > 12) || (c.x < 6.6 && c.z > 13.5 && c.z < 28.5) || (c.x < -18 && c.z > -22) || (c.x < -5.5 && c.z > 18), hall = c.y > 9 || (c.x > 12 && c.z > 24), bank = c.y > 9 || c.x < -12 || (c.z > -20 && c.z < 12 && c.x < 17), bankfine = c.x < -31, face = c.y > 9 || c.x < -26.5;
@@ -284,6 +285,7 @@ const bar = k => { $('bar').style.transform = `scaleX(${k})`; }, rest = () => ne
 async function boot() {
   const t0 = performance.now(); let got = 0; const people = loadPeople(k => { got = k; }); people.catch(() => { }); T = await buildTextures(k => bar(k * 0.75)); $('load-t').textContent = 'Raising the market'; await rest();
   city = buildCity(scene, T); bar(0.82); await rest(); await bakeVolume(CITY, [...city.shops.list, ...city.bank.rooms]); await rest(); await bakeVolume(DROWN, city.drowned.rooms); await rest(); await bakeVolume(STATION, []); await bakeVolume(INNVOL, []); useVolume(CITY); bar(0.9); await rest();
+  for (const w of WALK) if (/^(hall|inn|shed|stairhall|lodge)$/.test(w.id)) INDOORS.push([w.x0, w.z0, w.x1, w.z1]); for (const s of city.shops.list) if (s.walk) { const [a, b] = [[s.walk.x0, -s.D], [s.walk.x1, -0.3]].map(([x, z]) => new THREE.Vector3(x, 0, z).applyMatrix4(s.frame)); INDOORS.push([Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)]); }
   sky = makeSky(renderer, scene); halos = makeHalos(scene, lamps.filter(l => !city.drowned.lamps.includes(l) && !city.down.lamps.includes(l) && !city.down.near.includes(l))); city.drowned.flames = new Flames(scene); const low = city.drowned.low = new Flames(scene); /* those under the houses */ for (const l of city.drowned.lamps) (l.deep === 1 ? low : city.drowned.flames).add(l, l.body.k); for (const [o, k, d] of city.drowned.wicks) (d ? low : city.drowned.flames).add(o, k, false); city.down.flames = new Flames(scene); city.down.porch = new Flames(scene); for (const l of city.down.lamps) city.down.flames.add(l, l.body.k); for (const l of city.down.near) city.down.porch.add(l, l.body.k); city.down.mist = makeSmoke(scene, city.down.smoke, true); smoke = makeSmoke(scene, city.smoke); marker = makeMarker(scene); marker.visible = false;
   $('load-t').textContent = 'Calling the stallholders'; for (let k = 0.9; got < 1 && !(await Promise.race([people.then(() => true), new Promise(r => setTimeout(r, 120))]));) bar(k + got * 0.04); await people;
   crowd = new Crowd(scene, city, TIERS.high.walkers); crowd.heard = (x, z) => { if (!metro.on) sound.other(x, z); }; crowd.trades.heard = (n, v, x, z, rate = 1) => !metro.on && sound.play(n, v, { pos: [x, z], rate, bus: sound.street, wet: 1.5 }); crowd.habits.sound = sound; let i = 60; for (const k in PEOPLE) { const n = PEOPLE[k], p = crowd.add(n.look, n.at[0], n.at[1], n.yaw); p.fixed = p.solid = true; n.body = p; employ(crowd.habits, p, n.work, i++); }

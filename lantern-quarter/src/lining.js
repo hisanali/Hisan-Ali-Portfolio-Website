@@ -29,3 +29,11 @@ export function scarf(body, coat, rig) {
   const M = g.attributes.normal; for (let j = 0; j < S.length; j++) { const a = j * w, b = a + N, q = [0, 1, 2].map(k => M.getComponent(a, k) + M.getComponent(b, k)), l = Math.hypot(...q) || 1; M.setXYZ(a, ...q.map(e => e / l)); M.setXYZ(b, ...q.map(e => e / l)); }
   return g;
 }
+/** The skin that lies wholly under the wool is left out: it cannot come through when the head turns. */
+export function bareUnder(g, scarf, rig) {
+  const v = k => new THREE.Vector3().setFromMatrixPosition(rig.restW[rig.at[k]]), n = v('Neck'), h = v('Head'), P = g.attributes.position, I = g.index, Q = scarf.attributes.position, X = scarf.index, axis = y => n.z + (h.z - n.z) * Math.min(1.2, Math.max(-0.4, (y - n.y) / (h.y - n.y))), T = [], ray = new THREE.Ray(), hit = new THREE.Vector3(), d = new THREE.Vector3(), memo = new Map(), o = [], e = Math.min(I.count, g.drawRange.start + g.drawRange.count);
+  for (let t = 0; t < X.count; t += 3) { const q = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(Q, X.getX(t + k))); T.push([...q, Math.min(...q.map(p => p.y)), Math.max(...q.map(p => p.y))]); }
+  const in2 = p => { d.set(p.x, 0, p.z - axis(p.y)); if (d.length() > 0.13) return false; d.normalize(); ray.origin.copy(p).addScaledVector(d, -0.014); ray.direction.copy(d); for (const [a, b, c, lo, hi] of T) if (p.y > lo && p.y < hi && ray.intersectTriangle(a, b, c, false, hit) && hit.distanceTo(ray.origin) < 0.05) return true; return false; };
+  const under = i => { if (!memo.has(i)) { const p = new THREE.Vector3().fromBufferAttribute(P, i), y = p.y; memo.set(i, y > h.y - 0.07 && y < h.y + 0.05 && [-0.006, 0, 0.006].every(q => { p.y = y + q; return in2(p); })); } return memo.get(i); };
+  for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)); if (t >= g.drawRange.start && t < e && q.every(under)) o.push(q[0], q[0], q[0]); else o.push(...q); } g.setIndex(o); return g;
+}
