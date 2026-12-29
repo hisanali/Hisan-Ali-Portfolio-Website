@@ -39,8 +39,8 @@ export function* fasten(me, S) {
   for (;;) {
     while (k < n) {
       const s = r.range(0.92, 1.1), j = k; out = LEN;
-      yield { d: 0.62 * s, L: pick, look: T, lean: 0.17, twist: 0.05, R: swing, ...go(j, LEN, 0.55), end: () => { held = true; A.nib('L', N, LEN / 2, 0.021); } }; yield { d: 0.16 };
-      yield { d: 0.66 * s, L: hold, look: see, lean: 0.16, twist: 0.10, ramp: 0.6 }; yield { d: 0.14, end: () => { stuck = true; held = false; A.drop('L'); } };
+      yield { d: 0.62 * s, L: pick, look: T, lean: 0.20, tilt: -0.09, twist: 0.05, R: swing, ...go(j, LEN, 0.55), end: () => { held = true; A.nib('L', N, LEN / 2, 0.021); } }; yield { d: 0.16 };
+      yield { d: 0.66 * s, L: hold, look: see, lean: 0.16, tilt: 0, twist: 0.10, ramp: 0.6 }; yield { d: 0.14, end: () => { stuck = true; held = false; A.drop('L'); } };
       yield blow(0, LEN - 0.005, 0.10); yield blow(0, LEN - 0.010, 0.12); yield blow(0, LEN - 0.016, 0.14);
       { const x = L[j].h.x + 0.23; yield { d: 0.40 * s, L: lie(x), run: (t, dt, u) => { th = mix(0.10, 0.5, ease(u)); } }; }
       yield blow(1, 0.016, 0.26); yield blow(1, 0.006, 0.28); yield blow(1, 0, 0.30); stuck = false; k = j + 1; show();
@@ -83,7 +83,7 @@ export function* plane(me, S) {
       yield { d: 0.86 * s, lean: 0.36, twist: -0.12, start: () => { cut = 0.02; f.on = true; f.t = 1; me.sound?.eerie('shave' + r.int(0, 2), 0.17, { pos: [p.pos.x, p.pos.z], rate: 0.95 / s, bus: me.sound.street, wet: 0.8 }); }, run: (t, dt, u) => { const e = u < 0.5 ? 2 * u * u * 0.9 + 0.1 * u : 1 - (1 - u) * (1 - u) * 1.9 + 0.0 * u; z = mix(z0, z1, Math.min(1, Math.max(0, e))); cut = Math.max(cut, 0.02 + 0.98 * (z - z0) / (z1 - z0)); } };
       yield { d: 0.16, end: () => { f.from = f.at.clone(); f.q0 = f.q.clone(); f.q1 = rot(r.range(-0.3, 0.3), f.a, r.pick([0, PI / 2]) + r.range(-0.2, 0.2)); f.to.set(r.range(-0.15, 0.22), 0.020, r.range(0.62, 1.10)); f.t = 0; cut = 0; } }; // it drops off the end of the cut
     }
-    if (r.chance(0.6)) { let q = 0.08; const flat = () => hand([X + 0.01, SOLE + 0.012, z + 0.27 + q], [-0.55, -0.06, 0.83], [-0.83, 0.02, -0.55], 0.16, 0.004); const back = z; yield { d: 0.8, run: (t, dt, u) => { z = mix(back, 0.15, ease(u)); }, lean: 0.20, look: () => a.set(X, SOLE, z + 0.4).applyMatrix4(A.m).clone() }; yield { d: 0.45, L: flat, lean: 0.45 }; yield { d: 1.5, ramp: 0.1, arc: 0, L: flat, lean: 0.45, run: (t, dt, u) => { q = 0.08 - 0.07 * Math.sin(PI * u); } }; yield { d: 0.6, L: knob, lean: 0.16 }; } // a palm along the wood tells him where it is still high
-    else { const back = z; yield { d: 0.8, lean: 0.12, twist: -0.20, run: (t, dt, u) => { z = mix(back, 0.15, ease(u)); }, look: r.pick([[2.4, 1.4, 2.0], [1.2, 1.5, 4.5], [0.3, 1.6, 4.0]]) }; yield { d: r.range(1.4, 2.6) }; }
+    if (r.chance(0.6)) { let q = 0.08; const flat = () => hand([X + 0.01, SOLE + 0.012, z + 0.27 + q], [-0.55, -0.06, 0.83], [-0.83, 0.02, -0.55], 0.16, 0.004); const back = z; yield { d: 0.8, run: (t, dt, u) => { z = mix(back, 0.15, ease(u)); }, lean: 0.24, twist: -0.32, look: () => a.set(X, SOLE, z + 0.4).applyMatrix4(A.m).clone() }; yield { d: 0.45, L: flat, lean: 0.45, twist: -0.12 }; yield { d: 1.5, ramp: 0.1, arc: 0, L: flat, lean: 0.45, run: (t, dt, u) => { q = 0.08 - 0.07 * Math.sin(PI * u); } }; yield { d: 0.6, L: knob, lean: 0.16 }; } // a palm along the wood tells him where it is still high
+    else { const back = z; yield { d: 0.8, lean: 0.20, twist: -0.32, run: (t, dt, u) => { z = mix(back, 0.15, ease(u)); }, look: r.pick([[2.4, 1.4, 2.0], [1.2, 1.5, 4.5], [0.3, 1.6, 4.0]]) }; yield { d: r.range(1.4, 2.6), lean: 0.12, twist: -0.20 }; }
   }
 }
