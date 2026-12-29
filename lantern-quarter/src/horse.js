@@ -10,14 +10,15 @@ let lib = null;
 
 export async function loadHorse() {
   const L = new GLTFLoader(); L.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-images' }; });
-  const g = await L.loadAsync(new URL('../assets/horse.glb', import.meta.url).href), scene = g.scene, m = {};
+  const T = new THREE.TextureLoader(), pic = n => T.loadAsync(new URL(`../assets/horse-${n}.webp`, import.meta.url).href), [g, greyC, greyH] = await Promise.all([L.loadAsync(new URL('../assets/horse.glb', import.meta.url).href), pic('grey'), pic('grey-mane')]), scene = g.scene, m = {};
   scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isSkinnedMesh) { m[o.name] = o; for (const t of [o.material.map, o.material.normalMap]) if (t) t.anisotropy = 8; } });
   const coat = m.horse.material, hair = m.hair.material, eye = m.eyes.material;
   const C = new THREE.MeshStandardMaterial({ map: coat.map, normalMap: coat.normalMap, roughness: 0.74 }), H = new THREE.MeshStandardMaterial({ map: hair.map, roughness: 0.56, alphaTest: 0.42, side: THREE.DoubleSide }), E = new THREE.MeshStandardMaterial({ map: eye.map, roughness: 0.07 });
-  patch(C, { key: 'coat', edge: true, wrap: '0.30', lit: 'float gz = smoothstep(0.05, 0.45, dot(normal, normalize(vViewPosition))); reflectedLight.directSpecular = min(reflectedLight.directSpecular*gz*0.7, vec3(0.16)); reflectedLight.indirectSpecular *= 0.35 + 0.65*gz; // short hair does not flash at its edges' }); patch(H, { key: 'mane', wrap: '0.45' }); patch(E, { key: 'eye' });
+  const short = m => patch(m, { key: 'coat', edge: true, wrap: '0.30', lit: 'float gz = smoothstep(0.05, 0.45, dot(normal, normalize(vViewPosition))); reflectedLight.directSpecular = min(reflectedLight.directSpecular*gz*0.7, vec3(0.16)); reflectedLight.indirectSpecular *= 0.35 + 0.65*gz; // short hair does not flash at its edges' }), long = m => patch(m, { key: 'mane', wrap: '0.45' }); short(C); long(H); patch(E, { key: 'eye' });
+  const twin = (m, t, skin) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT; const n = new THREE.MeshStandardMaterial({ map: t, normalMap: m.normalMap, roughness: m.roughness, alphaTest: m.alphaTest, side: m.side }); return skin(n), n; }, coats = { bay: [C, H], grey: [twin(C, greyC, short), twin(H, greyH, long)] };
   for (const k of ['horse', 'horse1']) m[k].material = C; for (const k of ['hair', 'hair1']) m[k].material = H; m.eyes.material = E;
   const bones = m.horse.skeleton.bones, inv = m.horse.skeleton.boneInverses, rest = {}; bones.forEach((b, i) => { const w = inv[i].clone().invert(), p = new V(), q = new Q(), s = new V(); w.decompose(p, q, s); rest[b.name] = { p, q, iq: q.clone().invert(), l: b.quaternion.clone(), lp: b.position.clone() }; });
-  return lib = { scene, rest };
+  return lib = { scene, rest, coats };
 }
 
 // ---------------------------------------------------------------- how it goes
@@ -45,7 +46,7 @@ const X = new V(1, 0, 0), Yv = new V(0, 1, 0), Zv = new V(0, 0, 1), q0 = new Q()
 
 export class Horse {
   constructor(o = {}) {
-    this.group = new THREE.Group(); const s = clone(lib.scene); this.group.add(s); this.b = {}; this.m = {}; s.traverse(k => { if (k.isBone) this.b[k.name] = k; else if (k.isSkinnedMesh) { this.m[k.name] = k; k.frustumCulled = false; k.castShadow = k.name !== 'eyes'; k.receiveShadow = true; } });
+    this.group = new THREE.Group(); const s = clone(lib.scene); this.group.add(s); this.b = {}; this.m = {}; s.traverse(k => { if (k.isBone) this.b[k.name] = k; else if (k.isSkinnedMesh) { this.m[k.name] = k; if (o.coat && k.name !== 'eyes') k.material = lib.coats[o.coat][k.name.startsWith('hair') ? 1 : 0]; k.frustumCulled = false; k.castShadow = k.name !== 'eyes'; k.receiveShadow = true; } });
     this.root = s; this.pos = this.group.position; this.yaw = o.yaw ?? 0; this.v = 0; this.turn = 0; this.want = 0; this.ph = o.seed ?? 0; this.t = (o.seed ?? 0) * 37; this.seed = o.seed ?? 0; this.moving = 0; this.y = 0; this.pitch = 0; this.roll = 0; this.sway = 0; this.lean = 0;
     this.look = { yaw: 0, pitch: 0 }; this.lookTo = null; this.legs = ['L', 'R'].flatMap(q => [{ q, hind: true }, { q, hind: false }]).map((l, i) => ({ ...l, i, R: l.hind ? HIND : FORE, sx: l.q === 'L' ? 1 : -1, down: true, at: new V(), from: new V(), pitch: 0, yaw: 0, s: 0, load: 1, set: false }));
     this.ear = [0, 0]; this.earTo = [0, 0]; this.earT = 0; this.tail = Array.from({ length: 5 }, () => ({ x: 0, z: 0, vx: 0, vz: 0 })); this.swish = 0; this.swishT = 3 + this.seed * 5; this.restLeg = 0; this.restT = 4 + this.seed * 9; this.restSide = this.seed > 0.5 ? 1 : -1; this.was = {}; this.off = false; this.ez = 0; this.lod(0); this.wasV = 0; this.surge = 0;
