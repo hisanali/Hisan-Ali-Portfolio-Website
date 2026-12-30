@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 // Alterations made once to shared garments: layers kept in order at the neck, seams that shade as one cloth, a pressed hat crown.
-const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2;
+const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2, V = THREE.Vector3, clamp = THREE.MathUtils.clamp;
 
 /** Interleaved attributes, laid out plainly so they can be read and extended by index. */
 export function plain(g) {
@@ -28,6 +28,23 @@ export function dropStraps(g) {
   const I = g.index, { of, box } = pieces(g), off = new Set([...box].filter(([, b]) => b.n < 700 && Math.max(Math.abs(b.x0), Math.abs(b.x1)) < 0.6 && Math.min(Math.abs(b.x0), Math.abs(b.x1)) > 0.36 && b.x0 * b.x1 > 0 && b.y1 - b.y0 > 0.07 && b.z1 - b.z0 > 0.07 || /* and the straps on the shoulders, thin plates that stood up off the cloth */ b.y0 > 1.42 && b.y1 < 1.58 && b.y1 - b.y0 < 0.075 && b.x0 * b.x1 > 0 && Math.min(Math.abs(b.x0), Math.abs(b.x1)) > 0.07 && Math.max(Math.abs(b.x0), Math.abs(b.x1)) < 0.25 && b.z1 - b.z0 < 0.075).map(e => e[0])), keep = [];
   for (let t = 0; t < I.count; t += 3) if (!off.has(of[I.getX(t)])) keep.push(I.getX(t), I.getX(t + 1), I.getX(t + 2));
   g.setIndex(keep); return off.size;
+}
+/** In their place straps cut to lie on the shoulder: each follows the cloth under it from the collar to the sleeve, over the seam where front and back meet. */
+export function layStraps(g) {
+  plain(g); const P = g.attributes.position, I = g.index, base = P.count, NR = 21, NC = 9, T = [], ray = new THREE.Ray(), c = new V(), bar = new V(), keep = Array.from(I.array), B = [], id = [];
+  for (let t = 0; t < I.count; t += 3) { const p = [0, 1, 2].map(k => new V().fromBufferAttribute(P, I.getX(t + k))); if (p.some(q => Math.abs(q.x) > 0.04 && Math.abs(q.x) < 0.27 && q.y > 1.42 && q.y < 1.555 && Math.abs(q.z + 0.03) < 0.09)) { p.i = [0, 1, 2].map(k => I.getX(t + k)); T.push(p); } }
+  for (const s of [1, -1]) {
+    const F = []; for (let r = 0; r < NR; r++) for (let k = 0; k < NC; k++) { const f = r / (NR - 1), w = (k / (NC - 1) - 0.5) * (0.044 - 0.006 * f), x = s * (0.098 + 0.100 * f), z = -0.022 - 0.006 * f + w; ray.origin.set(x, 1.70, z); ray.direction.set(0, -1, 0); let y = -9, X = null; for (const p of T) if (ray.intersectTriangle(...p, false, c) && c.y > y) { y = c.y; THREE.Triangle.getBarycoord(c, ...p, bar); X = p.i.map((i, e) => [i, bar.getComponent(e)]); } F.push({ x, y, z, X }); }
+    for (const f of F) if (f.y < 0 || !f.X) { const n = F.filter(e => e.X).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0]; f.fill = n; } for (const f of F) if (f.fill) { f.y = f.fill.y; f.X = f.fill.X; }
+    const at = (r, k) => F[clamp(r, 0, NR - 1) * NC + clamp(k, 0, NC - 1)], o = base + B.length;
+    F.forEach((f, i) => { const r = i / NC | 0, k = i % NC; let e = 0, w = 0, m = f.y; for (let a = -4; a <= 4; a++) for (let b = -3; b <= 3; b++) { const q = Math.exp(-(a * a + b * b * 1.6) / 7), y = at(r + a, k + b).y; e += y * q; w += q; if (a * a + b * b < 3) m = Math.max(m, y); } f.s = e / w; f.m = m; });
+    F.forEach((f, i) => { const r = i / NC | 0, k = i % NC, rim = r === 0 || r === NR - 1 || k === 0 || k === NC - 1; f.h = rim ? Math.min(f.s, f.y) - 0.003 : Math.max(f.s, f.m) + 0.0028; });
+    F.forEach((f, i) => { const r = i / NC | 0, k = i % NC, a = at(r + 1, k), b = at(r - 1, k), d = at(r, k + 1), e = at(r, k - 1), n = new V(a.x - b.x, Math.max(a.s, a.m) - Math.max(b.s, b.m), a.z - b.z).cross(new V(d.x - e.x, Math.max(d.s, d.m) - Math.max(e.s, e.m), d.z - e.z)).normalize(); if (n.y < 0) n.negate(); const m = new Map(); for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) for (const [j, w] of at(r + u, k + v).X) for (let q = 0; q < 4; q++) { const J = g.attributes.skinIndex.getComponent(j, q); m.set(J, (m.get(J) || 0) + Math.max(0, w) * g.attributes.skinWeight.getComponent(j, q) * Math.exp(-(u * u + v * v) / 5)); } const j = [...m].sort((p, q) => q[1] - p[1]).slice(0, 4), S = j.reduce((p, q) => p + q[1], 0); while (j.length < 4) j.push([0, 0]); for (const q of j) q[1] = Math.round(q[1] / S * 255); j[0][1] += 255 - j.reduce((p, q) => p + q[1], 0); // kept in bytes: they must still add up to one
+      B.push({ position: [f.x, f.h, f.z], normal: n.toArray(), uv: [0.826 - 0.137 * r / (NR - 1), 0.912 + 0.037 * k / (NC - 1)], skinIndex: j.map(q => q[0]), skinWeight: j.map(q => q[1] / 255), X: f.X }); });
+    for (let r = 0; r < NR - 1; r++) for (let k = 0; k < NC - 1; k++) { const p = o + r * NC + k, q = p + NC; keep.push(...s < 0 ? [p, q, p + 1, p + 1, q, q + 1] : [p, p + 1, q, p + 1, q + 1, q]); }
+  }
+  for (const k in g.attributes) { const a = g.attributes[k], z = a.itemSize, o = new THREE.BufferAttribute(new a.array.constructor((base + B.length) * z), z, a.normalized); o.array.set(a.array); B.forEach((b, i) => { for (let e = 0; e < z; e++) o.setComponent(base + i, e, b[k] ? b[k][e] : b.X.reduce((s, [j, w]) => s + a.getComponent(j, e) * w, 0)); }); g.setAttribute(k, o); }
+  g.setIndex(keep); return g;
 }
 /** A felt crown pressed down the middle, in place of a cone of long triangles that met at a point. */
 export function pressCrown(g) {
