@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { grille, headlamps, runningGear } from '../gfx/coach-trim';
+import { house } from '../gfx/car-styles';
 import { carGroundShadow } from '../gfx/car-shadow';
 import { carMesh, vanMesh } from '../gfx/models';
 import { NightBuilder } from '../gfx/night';
@@ -17,10 +18,9 @@ export function fireEngine(): THREE.Mesh {
   const b = new Builder();
   b.box(2.16, 0.3, 5.86, 0x30333d, 0, 0.42, 0, { r: 0.06 });
   // Cab, with a rounded roof and a tall split windscreen.
-  b.box(2.18, 1.2, 1.96, RED, 0, 0.56, 1.95, { r: 0.2 }); b.box(2.08, 0.96, 1.7, CREAM, 0, 1.6, 1.86, { r: 0.2 }); b.sphere(1, RED, 0, 2.5, 1.84, { sx: 1.08, sy: 0.24, sz: 0.98, seg: 18, rings: 8 });
-  b.box(1.8, 0.66, 0.08, GLASS, 0, 1.72, 2.69, { rx: -0.05, r: 0.03 }); b.box(0.07, 0.7, 0.1, CREAM, 0, 1.7, 2.7, { rx: -0.05 });
+  b.box(2.18, 1.2, 1.96, RED, 0, 0.56, 1.95, { r: 0.2 });
+  house(b, CREAM, { y0: 1.7, y1: 2.5, z0: 1.0, z1: 2.88, r0: 1.04, r1: 2.6, wb: 1.05, wr: 0.98, roof: RED, crown: 0.19, sides: [[0.06, 0.4], [0.45, 0.94]], screens: [[0.05, 0.49], [0.51, 0.95]] });
   for (const s of [-1, 1]) {
-    b.box(0.06, 0.58, 0.72, GLASS, s * 1.03, 1.74, 2.12, { r: 0.03 }); b.box(0.06, 0.58, 0.5, GLASS, s * 1.03, 1.74, 1.36, { r: 0.03 });
     b.box(0.05, 1.02, 0.03, 0x7c2a20, s * 1.075, 0.62, 1.7); b.box(0.09, 0.05, 0.2, BRASS, s * 1.09, 1.22, 1.9); b.box(0.19, 0.38, 0.14, IRON, s * 1.2, 1.7, 2.62, { r: 0.05 });
     // The body: lockers with ribbed shutters, a brass rail and a gold line.
     for (let i = 0; i < 3; i++) { const z = 0.4 - i * 1.06; b.box(0.06, 0.92, 0.94, CREAM, s * 1.075, 0.82, z, { r: 0.02 }); for (let k = 0; k < 6; k++) b.box(0.075, 0.035, 0.84, 0xc9bb9b, s * 1.08, 0.9 + k * 0.135, z); b.box(0.1, 0.05, 0.3, BRASS, s * 1.085, 0.84, z); }

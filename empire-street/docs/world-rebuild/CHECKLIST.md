@@ -578,6 +578,14 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.63: new vehicles with real wheels
+
+- [x] Wheels are marked where they are built, not guessed; all 20 kinds of vehicle checked at full lock by `npm run test:wheels`
+- [x] Lamps on every kind of vehicle checked for place and side
+- [x] New scooter, pickup, van, ambulance, lorry, flatbed, town bus, taxi and fire engine cab, looked at in a studio sheet and in the running city
+- [x] Distant vehicles keep a real outline
+- [ ] Not tried on a real phone
+
 ## Version 0.62: real walking and running
 
 - [x] Side pictures of a whole walk, run and jog, eight to a cycle, compared before and after, for the player and the townspeople

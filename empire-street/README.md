@@ -108,6 +108,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:seats` | Compare the height everybody sits at with the seat under them: shops, outdoors and home (dev server must be running) |
 | `npm run test:shake` | Follow every joint of the player and the townspeople picture by picture, and check that nobody trembles or dithers (dev server must be running) |
 | `npm run test:carslide` | Follow the back wheels of every car in town and fail if any slides sideways; `stand` puts the player in front of one (dev server must be running) |
+| `npm run test:wheels` | Every vehicle: each wheel turns on its own hub at full lock and the lamps sit on the vehicle, on the right side (dev server) |
 | `npm run test:hands` | Follow every hand in town for a minute and name what its owner was doing when it jumped (dev server must be running) |
 | `npm run test:gait` | Check the walk, jog and run: planted feet stay put, knees fold and never snap, a walk never leaves the ground |
 | `npm run test:people` | Measure the people of the running city: blinking, eyes, faces, idle hands, starting at a horn, and planted feet (dev server must be running) |

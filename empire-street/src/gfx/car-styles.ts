@@ -19,13 +19,13 @@ export const styleAt = (n: number): CarStyle | undefined => [...TOWN_STYLES, und
 export const styleFor = (color: number) => styleAt((color >> 3) + (color >> 12));
 
 const CHROME = 0xd8d1be, INK = 0x23252b, CREAM = 0xf6e7c6, WOOD = 0xa8703f, ASH = 0xe2bd83, AMBER = 0xe78a34, RED = 0xbb3031, LIGHT = 0xffebbb, LEATHER = 0x99563c;
-type P2 = [number, number];
+export type P2 = [number, number];
 interface Hull { sill: number; axles?: number[]; r?: number; arch?: number; curve?: boolean; bevel?: number; grow?: number; nose?: number; shoulder?: number }
 
 /** Pressing a body is the slow part of building a car, so each is pressed once and then only painted. */
 const pressed = new Map<string, THREE.BufferGeometry>();
 /** A body pressed from its side view: `top` runs over the car from the nose to the tail as [z, y]. */
-function hull(b: Builder, top: P2[], hw: number, paint: number, o: Hull, x = 0) {
+export function hull(b: Builder, top: P2[], hw: number, paint: number, o: Hull, x = 0) {
   const key = JSON.stringify([top, hw, o]), done = pressed.get(key); if (done) { b.custom(done.clone(), paint, x, 0, 0); return; }
   const s = new THREE.Shape(), bevel = o.bevel ?? 0.07, tail = top[top.length - 1], nose = top[0];
   s.moveTo(tail[0], o.sill);
@@ -44,7 +44,7 @@ function hull(b: Builder, top: P2[], hw: number, paint: number, o: Hull, x = 0) 
 }
 
 /** A pressed roof: flat edges all round that swell towards the middle. Or only a stripe of it, `sw` wide at `sx`. */
-function crown(w: number, l: number, h: number, sx = 0, sw = w) {
+export function crown(w: number, l: number, h: number, sx = 0, sw = w) {
   const g = new THREE.PlaneGeometry(sw, l, sw < w ? 2 : 10, 12); g.rotateX(-Math.PI / 2); g.translate(sx, 0, 0); g.deleteAttribute('uv'); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, h * (1 - Math.abs(2 * p.getX(i) / w) ** 3) * (1 - Math.abs(2 * p.getZ(i) / l) ** 4));
   g.computeVertexNormals(); return g;
@@ -52,7 +52,7 @@ function crown(w: number, l: number, h: number, sx = 0, sw = w) {
 
 interface Glass { y0: number; y1: number; /** The foot of the glass, tail to screen, and the roof above it. */ z0: number; z1: number; r0: number; r1: number; wb: number; wr: number; roof?: number; /** Side windows, as parts of the length from the tail. */ sides: P2[]; screens?: P2[]; flat?: boolean; crown?: number }
 /** Everything above the waist: painted pillars, panes with the sky in them and a roof. */
-function house(b: Builder, paint: number, g: Glass) {
+export function house(b: Builder, paint: number, g: Glass) {
   const at = (x: number, k: number, side: 'l' | 'r' | 'f' | 'b'): THREE.Vector3 => {
     // x runs along the pane, k up it.
     const w = g.wb + (g.wr - g.wb) * k, y = g.y0 + (g.y1 - g.y0) * k, a = g.z0 + (g.r0 - g.z0) * k, c = g.z1 + (g.r1 - g.z1) * k;
@@ -77,7 +77,7 @@ function house(b: Builder, paint: number, g: Glass) {
 }
 
 type Rim = 'cap' | 'alloy' | 'wire' | 'steel';
-function wheels(b: Builder, hw: number, axles: number[], r: number | number[], wide: number, kind: Rim, paint: number) {
+export function wheels(b: Builder, hw: number, axles: number[], r: number | number[], wide: number, kind: Rim, paint: number) {
   axles.forEach((z, i) => {
     const R = typeof r === 'number' ? r : r[i];
     for (const s of [-1, 1]) {
@@ -105,14 +105,14 @@ function wheels(b: Builder, hw: number, axles: number[], r: number | number[], w
     }
   });
 }
-const round = (b: Builder, x: number, y: number, z: number, r: number, dir: 1 | -1 = 1, lens = dir > 0 ? LIGHT : RED) => { for (const s of [-1, 1]) { b.torus(r, r * 0.17, CHROME, s * x, y, z, { seg: 18, rings: 6 }); b.sphere(r * 0.97, lens, s * x, y, z, { sz: 0.45, seg: 16, rings: 8 }); b.sphere(r * 0.24, 0xfffaf1, s * x - r * 0.3, y + r * 0.34, z + dir * r * 0.4, { sz: 0.34, seg: 8 }); } };
-const bumper = (b: Builder, w: number, y: number, z: number, c = CHROME) => { b.box(w, 0.1, 0.1, c, 0, y, z, { r: 0.045 }); const e = Math.sign(z); for (const s of [-1, 1]) b.box(0.07, 0.17, 0.07, c, s * w * 0.27, y - 0.03, z + e * 0.045, { r: 0.03 }); };
-const plate = (b: Builder, y: number, z: number) => { b.box(0.44, 0.13, 0.03, INK, 0, y, z, { r: 0.012 }); b.box(0.39, 0.09, 0.02, 0xffdfa3, 0, y + 0.02, z + Math.sign(z) * 0.014, { r: 0.008 }); };
-const mirrors = (b: Builder, x: number, y: number, z: number, c: number) => { for (const s of [-1, 1]) { b.box(0.16, 0.03, 0.03, CHROME, s * (x + 0.02), y - 0.06, z, { rz: s * 0.5 }); b.sphere(0.09, c, s * (x + 0.1), y, z, { sy: 0.75, sz: 0.55, seg: 12 }); b.sphere(0.075, 0xbad5db, s * (x + 0.1), y, z - 0.035, { sy: 0.7, sz: 0.3, seg: 10 }); } };
-const handles = (b: Builder, x: number, y: number, zs: number[]) => { for (const s of [-1, 1]) for (const z of zs) { b.box(0.034, 0.045, 0.16, shade(CHROME, -0.45), s * x, y, z, { r: 0.015 }); b.box(0.036, 0.024, 0.13, CHROME, s * (x + 0.018), y + 0.014, z, { r: 0.01 }); } };
+export const round = (b: Builder, x: number, y: number, z: number, r: number, dir: 1 | -1 = 1, lens = dir > 0 ? LIGHT : RED) => { for (const s of [-1, 1]) { b.torus(r, r * 0.17, CHROME, s * x, y, z, { seg: 18, rings: 6 }); b.sphere(r * 0.97, lens, s * x, y, z, { sz: 0.45, seg: 16, rings: 8 }); b.sphere(r * 0.24, 0xfffaf1, s * x - r * 0.3, y + r * 0.34, z + dir * r * 0.4, { sz: 0.34, seg: 8 }); } };
+export const bumper = (b: Builder, w: number, y: number, z: number, c = CHROME) => { b.box(w, 0.1, 0.1, c, 0, y, z, { r: 0.045 }); const e = Math.sign(z); for (const s of [-1, 1]) b.box(0.07, 0.17, 0.07, c, s * w * 0.27, y - 0.03, z + e * 0.045, { r: 0.03 }); };
+export const plate = (b: Builder, y: number, z: number) => { b.box(0.44, 0.13, 0.03, INK, 0, y, z, { r: 0.012 }); b.box(0.39, 0.09, 0.02, 0xffdfa3, 0, y + 0.02, z + Math.sign(z) * 0.014, { r: 0.008 }); };
+export const mirrors = (b: Builder, x: number, y: number, z: number, c: number) => { for (const s of [-1, 1]) { b.box(0.16, 0.03, 0.03, CHROME, s * (x + 0.02), y - 0.06, z, { rz: s * 0.5 }); b.sphere(0.09, c, s * (x + 0.1), y, z, { sy: 0.75, sz: 0.55, seg: 12 }); b.sphere(0.075, 0xbad5db, s * (x + 0.1), y, z - 0.035, { sy: 0.7, sz: 0.3, seg: 10 }); } };
+export const handles = (b: Builder, x: number, y: number, zs: number[]) => { for (const s of [-1, 1]) for (const z of zs) { b.box(0.034, 0.045, 0.16, shade(CHROME, -0.45), s * x, y, z, { r: 0.015 }); b.box(0.036, 0.024, 0.13, CHROME, s * (x + 0.018), y + 0.014, z, { r: 0.01 }); } };
 /** Dark lines where the doors meet the body. */
-const seams = (b: Builder, x: number, y0: number, y1: number, zs: number[], c: number) => { for (const s of [-1, 1]) for (const z of zs) b.box(0.012, y1 - y0, 0.014, c, s * x, y0, z); };
-function rod(b: Builder, a: [number, number, number], c: [number, number, number], r: number, color: number) {
+export const seams = (b: Builder, x: number, y0: number, y1: number, zs: number[], c: number) => { for (const s of [-1, 1]) for (const z of zs) b.box(0.012, y1 - y0, 0.014, c, s * x, y0, z); };
+export function rod(b: Builder, a: [number, number, number], c: [number, number, number], r: number, color: number) {
   const p = new THREE.Vector3(...a), q = new THREE.Vector3(...c), g = new THREE.CylinderGeometry(r, r, p.distanceTo(q), 8); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()));
   b.custom(g, color, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2);
 }

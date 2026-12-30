@@ -1,5 +1,6 @@
 // The valley's buses and what stands at their stops: an open-topped bus, shelters, flags and the taxi ranks' posts.
 
+import { wheels } from '../gfx/car-styles';
 import * as THREE from 'three';
 import { Builder, MAT } from '../gfx/builder';
 import { signMesh } from '../gfx/labels';
@@ -17,11 +18,11 @@ export const DOOR = { x: 1.06, z: 0.38 };
 const shells = new Map<number, THREE.BufferGeometry>();
 function body(color: number) {
   const known = shells.get(color); if (known) return known;
-  const b = new Builder();
+  const b = new Builder(); wheels(b, 1.1, [-1.65, 1.65], 0.41, 0.24, 'cap', IVORY);
   b.box(2.02, 1.5, 5.3, IVORY, 0, 0.4, 0, { r: 0.15 }); b.box(2.06, 0.66, 5.34, color, 0, 0.38, 0, { r: 0.1 }); b.box(2.08, 0.16, 5.36, color, 0, 1.8, 0, { r: 0.05 });
   for (const s of [-1, 1]) {
     // Wheels under rounded arches.
-    for (const z of [-1.65, 1.65]) { b.cyl(0.41, 0.41, 0.26, 0x1f2226, s * 0.94, 0.28, z, { rz: Math.PI / 2, seg: 16 }); b.cyl(0.2, 0.2, 0.03, BRASS, s * 1.08, 0.395, z, { rz: Math.PI / 2, seg: 12 }); b.box(0.05, 0.07, 1.06, IVORY, s * 1.03, 0.84, z, { r: 0.02 }); }
+    for (const z of [-1.65, 1.65]) { b.box(0.05, 0.07, 1.06, IVORY, s * 1.03, 0.84, z, { r: 0.02 }); }
     for (let i = 0; i < 5; i++) { if (s > 0 && (i === 2 || i === 3)) continue; b.box(0.04, 0.58, 0.86, GLASS, s * 1.012, 1.16, -2 + i, { r: 0.02 }); b.box(0.06, 0.05, 0.88, WOOD, s * 1.026, 1.12, -2 + i, { r: 0.015 }); }
     b.box(0.03, 0.05, 5.0, BRASS, s * 1.04, 1.045, 0);
     // The side of the top deck: a painted panel under a wooden rail.
