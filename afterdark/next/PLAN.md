@@ -381,6 +381,10 @@ The freeze is commit `529cfb23`. `git log -- afterdark/next` gives the latest.
 
 Phone, directions, money and jobs. Missions, properties, customisation, more vehicles. Private two-player. None of these is started, except the small set of things already in the save (money, food, fuel, clothes, time, weather, place).
 
+## Proposed direction: real Oman
+
+The proposal for building the real Muscat block by block, starting at Bella Bathwares in Ma'bela, is in [docs/oman-master-plan.md](docs/oman-master-plan.md). It is waiting for approval; the freeze above still holds for the Muttrah map.
+
 ## Future extensions: ideas only
 
 | | Idea | Would join at |
