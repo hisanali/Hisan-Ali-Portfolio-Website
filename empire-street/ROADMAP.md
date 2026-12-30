@@ -605,7 +605,9 @@ The same version stops walls from showing their insides and from coming and goin
 - A new scooter: curved shield, round cowls, whitewall tyres, mirrors, leather saddle and a delivery box on a rack.
 - The pickup, van, ambulance, lorry, flatbed, buses, taxi and fire engine cab are built again with curved panels and tinted glass instead of solid blocks.
 - Vehicles far down the road keep their real outline instead of turning into plain boxes.
-- New check: `npm run test:wheels`.
+- Both buses have rounded bodies, flush glass, folding doors and padded seats on the open deck.
+- No more flicker where two surfaces lay in one plane: windows, frames, shop fronts, signs and trims now each stand a few millimetres clear of what is behind them. This is done once while the city loads, for every model.
+- New checks: `npm run test:wheels` and `npm run test:cityflicker`.
 
 ## Real walking and running (built, version 0.62)
 

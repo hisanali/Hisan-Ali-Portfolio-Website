@@ -25,7 +25,7 @@ export function airfieldBuildings(scene:Scene,b:Builder,glow:Builder,x:number,z:
     const a=(k+.5)*Math.PI/7;
     b.push(0,0,0,a);
     b.box(.18,13.4,.13,0xd5b996,0,1.37,1.61,{rx:-.035});
-    for(let j=0;j<4;j++)b.box(.37,.91,.13,petrol,0,2.5+j*2.72,1.79-j*.091,{rx:-.035});
+    for(let j=0;j<4;j++)b.box(.37,.91,.13,petrol,0,2.5+j*2.72,1.83-j*.0935,{rx:-.035});
     b.cyl(.034,.04,.78,ink,0,15.47,3.04,{seg:5});
     b.box(.11,2.21,.12,ink,0,16.58,2.58,{rx:.14});
     b.pop();

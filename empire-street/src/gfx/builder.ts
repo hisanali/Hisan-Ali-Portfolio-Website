@@ -1,3 +1,4 @@
+import { settle } from './settle';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { craftMaterial, guess, mark, type Kind, type Shape } from './finish';
@@ -11,7 +12,8 @@ export const MAT = {
   solid,
   /** The same for parts that know what they are made of. */
   craft: craftMaterial(solid),
-  glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  // Lit panes lie on dark ones: they win every dot, near or far.
+  glow: new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
   glass: new THREE.MeshLambertMaterial({ color: 0xbfe6f5, transparent: true, opacity: 0.38, depthWrite: false }),
   instanced: new THREE.MeshLambertMaterial({ color: 0xffffff }),
   instancedVC: new THREE.MeshLambertMaterial({ vertexColors: true }),
@@ -214,6 +216,7 @@ export class Builder {
 
   geometry(): THREE.BufferGeometry {
     if (this.parts.length === 0) return new THREE.BufferGeometry();
+    settle(this.parts);
     const merged = mergeGeometries(this.parts, false)!;
     if (this.turning.length) {
       const at = [0]; for (const p of this.parts) at.push(at[at.length - 1] + p.index!.count);
@@ -226,7 +229,7 @@ export class Builder {
 
   /** Batch nearby scenery together so both the view and the shadow pass can skip distant pieces. */
   addSpatialMeshes(parent: THREE.Object3D, cellSize: number, shadows = true) {
-    const cells = new Map<string, Builder>();
+    settle(this.parts); const cells = new Map<string, Builder>();
     for (const part of this.parts) {
       part.computeBoundingBox();
       const centre = part.boundingBox!.getCenter(tmpPos);

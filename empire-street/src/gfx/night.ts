@@ -57,7 +57,7 @@ function haloMaterial(): THREE.ShaderMaterial {
 
 export const nightLens = new THREE.MeshBasicMaterial({
   vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: true,
-  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
 });
 
 export const apartmentLights = [nightLens.clone(), nightLens.clone()];

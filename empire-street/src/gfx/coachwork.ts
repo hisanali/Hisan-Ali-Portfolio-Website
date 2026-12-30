@@ -92,13 +92,13 @@ const tint = (dark = 0) => (u: number, y: number) => { const k = THREE.MathUtils
 
 /** A pane in its rubber, with the seats just showing behind it. */
 function pane(b: Builder, S: Shell, s: number, z0: number, z1: number, y0: number, y1: number, seats = true) {
-  const a = S.along(z1), c = S.along(z0); S.patch(b, s, a, c, y0, y1, tint(), 0.012, 0.06);
-  if (seats) for (let z = z0 + 0.28; z < z1 - 0.1; z += 0.62) S.patch(b, s, S.along(z + 0.15), S.along(z - 0.15), y0 + 0.012, y0 + 0.3, 0x3b4c55, 0.015, 0.07);
+  const a = S.along(z1), c = S.along(z0); S.patch(b, s, a, c, y0, y1, tint(), 0.02, 0.06);
+  if (seats) for (let z = z0 + 0.28; z < z1 - 0.1; z += 0.62) S.patch(b, s, S.along(z + 0.15), S.along(z - 0.15), y0 + 0.012, y0 + 0.3, 0x3b4c55, 0.0245, 0.07);
 }
 /** Two glazed leaves that fold, in slim dark frames, over a lit step. */
 function doors(b: Builder, S: Shell, y1: number, z0 = -0.21, z1 = 0.97) {
-  const mid = (z0 + z1) / 2; S.patch(b, 1, S.along(z1), S.along(z0), 0.36, y1, INK, 0.008, 0.04);
-  for (const [a, c] of [[z0 + 0.035, mid - 0.02], [mid + 0.02, z1 - 0.035]]) { S.patch(b, 1, S.along(c), S.along(a), 0.46, y1 - 0.05, tint(0.25), 0.02, 0.07); S.patch(b, 1, S.along(c - 0.03), S.along(a + 0.03), 0.92, 0.945, SMOKE, 0.028); }
+  const mid = (z0 + z1) / 2; S.patch(b, 1, S.along(z1), S.along(z0), 0.36, y1, INK, 0.0165, 0.04);
+  for (const [a, c] of [[z0 + 0.035, mid - 0.02], [mid + 0.02, z1 - 0.035]]) { S.patch(b, 1, S.along(c), S.along(a), 0.46, y1 - 0.05, tint(0.25), 0.023, 0.07); S.patch(b, 1, S.along(c - 0.03), S.along(a + 0.03), 0.92, 0.945, SMOKE, 0.032); }
   const x = S.at(2.5, 1).x; for (const z of [mid - 0.09, mid + 0.09]) { rod(b, [x + 0.045, 0.86, z], [x + 0.045, 1.42, z], 0.011, CHROME); for (const y of [0.88, 1.4]) rod(b, [x + 0.01, y, z], [x + 0.045, y, z], 0.01, CHROME); }
   b.box(0.1, 0.035, z1 - z0 - 0.04, CHROME, x + 0.02, 0.325, mid, { r: 0.012 });
 }
@@ -140,14 +140,14 @@ export function cityBus(b: Builder, c: number) {
   wheels(b, 1.045, AXLES, R, 0.26, 'coach', 0xd6d3c8);
   for (const s of [-1, 1]) {
     // One dark band of glass runs round from the windscreen to the back window.
-    S.patch(b, s, 0, 5, 1.17, 2.29, INK, 0.006); S.patch(b, s, 2, 5, 1.115, 1.15, CREAM, 0.007); S.patch(b, s, 0, 5, 2.325, 2.34, shade(CREAM, -0.3), 0.004);
-    S.patch(b, s, 0, 1.78, 1.21, 2.04, tint(), 0.014, 0.1); S.patch(b, s, 4.12, 5, 1.24, 2.05, tint(0.2), 0.014, 0.09);
+    S.patch(b, s, 0, 5, 1.17, 2.29, INK, 0.012); S.patch(b, s, 2, 5, 1.115, 1.15, CREAM, 0.012); S.patch(b, s, 0, 5, 2.325, 2.34, shade(CREAM, -0.3), 0.01);
+    S.patch(b, s, 0, 1.78, 1.21, 2.04, tint(), 0.02, 0.1); S.patch(b, s, 4.12, 5, 1.24, 2.05, tint(0.2), 0.02, 0.09);
   }
   const rows: P2[] = [[-2.36, -1.66], [-1.6, -0.94], [-0.88, -0.3], [1.06, 1.62], [1.68, 2.24]];
   for (const [a, z] of rows) pane(b, S, 1, a, z, 1.22, 2.2, z < 1); for (const [a, z] of [[-2.36, -1.5], [-1.44, -0.58], [-0.52, 0.34], [0.4, 1.26], [1.32, 2.24]] as P2[]) pane(b, S, -1, a, z, 1.22, 2.2, z < 2);
   // Tip-in lights along the top of the windows.
-  for (const [s, a, z] of [[1, -1.6, -0.94], [1, -2.36, -1.66], [-1, -1.44, -0.58], [-1, -0.52, 0.34], [-1, 0.4, 1.26]]) S.patch(b, s, S.along(z - 0.02), S.along(a + 0.02), 1.93, 1.948, INK, 0.018);
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) S.patch(b, s, S.along(-0.98 + i * 0.1), S.along(-1.04 + i * 0.1), 0.52, 1.115, i === 1 ? AMBER : CREAM, 0.005);
+  for (const [s, a, z] of [[1, -1.6, -0.94], [1, -2.36, -1.66], [-1, -1.44, -0.58], [-1, -0.52, 0.34], [-1, 0.4, 1.26]]) S.patch(b, s, S.along(z - 0.02), S.along(a + 0.02), 1.93, 1.948, INK, 0.0285);
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) S.patch(b, s, S.along(-0.98 + i * 0.1), S.along(-1.04 + i * 0.1), 0.52, 1.115, i === 1 ? AMBER : CREAM, 0.012);
   doors(b, S, 2.25); dress(b, S, c, 2.42, [1.24, 1.98]);
   b.box(1.08, 0.13, 1.5, CREAM, 0, 2.55, -0.9, { r: 0.06 }); for (const x of [-0.27, 0.27]) { b.cyl(0.19, 0.19, 0.012, SMOKE, x, 2.678, -0.9, { seg: 22 }); b.torus(0.12, 0.008, 0x7d858a, x, 2.692, -0.9, { rx: Math.PI / 2, seg: 18, rings: 4 }); } b.box(0.62, 0.035, 0.62, shade(CREAM, -0.14), 0, 2.575, 1.1, { r: 0.015 });
 }
@@ -164,10 +164,10 @@ export const OPEN_BOARDS = { front: { y: 2.12, z: OPEN.at(0, 2.12).z + 0.014, le
 export function openDeckBus(b: Builder, c: number, seats: [number, number][]) {
   const S = OPEN, dark = shade(c, -0.35), y1 = 2.42; S.body(b, 0.3, y1, c, c, 1.86); wheels(b, 1.045, AXLES, R, 0.26, 'coach', 0xd6d3c8);
   for (const s of [-1, 1]) {
-    S.patch(b, s, 0, 5, 1.07, 1.8, INK, 0.006); S.patch(b, s, 0, 5, 1.835, 1.89, CREAM, 0.008); S.patch(b, s, 2, 5, 1.0, 1.03, CREAM, 0.007);
-    S.patch(b, s, 0, 1.78, 1.11, 1.76, tint(), 0.014, 0.1); S.patch(b, s, 4.12, 5, 1.12, 1.74, tint(0.2), 0.014, 0.09);
+    S.patch(b, s, 0, 5, 1.07, 1.8, INK, 0.012); S.patch(b, s, 0, 5, 1.835, 1.89, CREAM, 0.013); S.patch(b, s, 2, 5, 1.0, 1.03, CREAM, 0.012);
+    S.patch(b, s, 0, 1.78, 1.11, 1.76, tint(), 0.02, 0.1); S.patch(b, s, 4.12, 5, 1.12, 1.74, tint(0.2), 0.02, 0.09);
     for (const [a, z] of PANES[s]) pane(b, S, s, a, z, 1.11, 1.76, z < 1 || (s < 0 && z < 2));
-    for (let i = 0; i < 3; i++) S.patch(b, s, S.along(0.62 + i * 0.12 - (s > 0 ? 0 : 2.2)), S.along(0.55 + i * 0.12 - (s > 0 ? 0 : 2.2)), 1.89, 2.38, i === 1 ? AMBER : CREAM, 0.006);
+    for (let i = 0; i < 3; i++) S.patch(b, s, S.along(0.62 + i * 0.12 - (s > 0 ? 0 : 2.2)), S.along(0.55 + i * 0.12 - (s > 0 ? 0 : 2.2)), 1.89, 2.38, i === 1 ? AMBER : CREAM, 0.012);
     // The deck's own side, trimmed inside.
     S.patch(b, s, 0, 5, DECK - 0.03, y1, CREAM, -0.055, 0, true);
     for (const z of [-2.0, -0.95, 0.1, 1.15, 2.1]) { const x = S.at(2.5, y1).x - 0.028; rod(b, [s * x, y1, z], [s * x, y1 + 0.24, z], 0.016, CHROME); }
@@ -189,6 +189,6 @@ export function windscreen(b: Builder) { for (const s of [-1, 1]) { OPEN.patch(b
 /** After dark: the lit saloon in every lower window, the seats and a few heads against it. */
 export function litSaloon(b: Builder) {
   const S = OPEN, LIT = new THREE.Color(0xc99a5c), HIGH = new THREE.Color(0xffdc9a), glow = (_: number, y: number) => LIT.clone().lerp(HIGH, THREE.MathUtils.clamp((y - 1.15) / 0.55, 0, 1)); let n = 0;
-  for (const s of [-1, 1]) for (const [a, z] of PANES[s]) { S.patch(b, s, S.along(z - 0.02), S.along(a + 0.02), 1.13, 1.74, glow, 0.02, 0.05); for (let k = a + 0.28; k < z - 0.1 && z < 2; k += 0.62) { S.patch(b, s, S.along(k + 0.15), S.along(k - 0.15), 1.135, 1.4, 0x6d4a33, 0.024, 0.07); if (n++ % 2) S.patch(b, s, S.along(k + 0.09), S.along(k - 0.09), 1.42, 1.6, 0x6d4a33, 0.024, 0.085); } }
-  for (const s of [-1, 1]) S.patch(b, s, 4.14, 5, 1.14, 1.72, glow, 0.02, 0.08);
+  for (const s of [-1, 1]) for (const [a, z] of PANES[s]) { S.patch(b, s, S.along(z - 0.02), S.along(a + 0.02), 1.13, 1.74, glow, 0.031, 0.05); for (let k = a + 0.28; k < z - 0.1 && z < 2; k += 0.62) { S.patch(b, s, S.along(k + 0.15), S.along(k - 0.15), 1.135, 1.4, 0x6d4a33, 0.036, 0.07); if (n++ % 2) S.patch(b, s, S.along(k + 0.09), S.along(k - 0.09), 1.42, 1.6, 0x6d4a33, 0.036, 0.085); } }
+  for (const s of [-1, 1]) S.patch(b, s, 4.14, 5, 1.14, 1.72, glow, 0.031, 0.08);
 }
