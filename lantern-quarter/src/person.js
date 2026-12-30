@@ -31,10 +31,35 @@ const DYE = {
 const SKIN = { karl: new THREE.Color(1.22, 1.62, 1.72) }; // his sheet is painted a dark brick red: under a cap at dusk that goes nearly black
 const ALL = new THREE.Vector2(0, 1); // where on a sheet the hands are, top to bottom
 const FINE = [new WeakMap(), new WeakMap()], bare = p => Math.max(smooth(Math.abs(p.x), 0.17, 0.22), smooth(p.y, 1.50, 1.54)), fine = (g, apron) => { const F = FINE[+apron]; if (!F.has(g)) F.set(g, refine(g, apron && bare)); return F.get(g); }; // under an apron the clothes keep the shape it was fitted to
+/**
+ * Wool. The folds painted on the sheets never moved, whatever the wearer did, and that is what makes a coat look cast in one piece: only the seams and stitches are kept
+ * of them. In their place: the weave, a nap that catches light at the edge, the soft irregular creasing of cloth that has been worn, and shadow in the hollows the cloth really has just now.
+ */
+const FELT = {
+  key: 'worn', vpars: DYE.vpars + ' varying float vFold; varying vec3 vRest;', vmain: DYE.vmain + ` vRest = position;
+    #ifdef CLOTHED
+      vFold = clF*clW;
+    #else
+      vFold = 0.0;
+    #endif`,
+  pars: DYE.pars + ` varying float vFold; varying vec3 vRest;
+    float wh(vec2 p){ p = fract(p*vec2(0.1031,0.1030)); p += dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+    vec3 wn(vec2 p){ vec2 i = floor(p), f = p-i, u = f*f*f*(f*(f*6.0-15.0)+10.0), g = 30.0*f*f*(f*(f-2.0)+1.0); float a = wh(i), b = wh(i+vec2(1,0)), c = wh(i+vec2(0,1)), d = wh(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y, g*(vec2(b-a,c-a)+(a-b-c+d)*u.yx)); }`,
+  color: DYE.color + ` { vec2 w = vMapUv*vec2(1.30,1.75); float d = length(fwidth(w)), near = 1.0-smoothstep(0.0006,0.0022,d), nap = wn(w*420.0).x*0.6+wn(w*vec2(90.0,150.0)).x*0.4, tw = sin((w.x+w.y)*2100.0);
+      diffuseColor.rgb *= 0.90+0.20*wn(w*7.0).x; diffuseColor.rgb *= 1.0+near*((nap-0.5)*0.34+tw*0.07*(1.0-smoothstep(0.0003,0.0010,d)));
+      float h = smoothstep(0.02,0.42,vFold); diffuseColor.rgb *= 1.0-0.62*h; diffuseColor.rgb *= 1.0+0.10*smoothstep(0.02,0.30,-vFold); if (!gl_FrontFacing) diffuseColor.rgb *= 0.38; }`,
+  nmap: `#ifdef USE_NORMALMAP_TANGENTSPACE
+    { vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz*2.0-1.0, lo = textureLod(normalMap, vNormalMapUv, 4.0).xyz*2.0-1.0; vec2 w = vMapUv*vec2(1.30,1.75);
+      mapN.xy = (mapN.xy-lo.xy)*0.8+lo.xy*0.12; float d = length(fwidth(w)), near = 1.0-smoothstep(0.0006,0.0022,d);
+      vec3 a = wn(w*vec2(9.0,6.0)+3.0), b = wn(w*vec2(21.0,16.0)+a.x*1.4), c = wn(w*420.0); mapN.xy -= a.yz*0.075+b.yz*0.05*(0.4+a.x)+c.yz*0.10*near; mapN.z = max(mapN.z,0.4);
+      mapN.xy *= normalScale; normal = normalize(tbn*mapN); }
+    #endif`,
+  end: `{ float rim = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0); outgoingLight += reflectedLight.directDiffuse*rim*0.30; } /* the nap stands up at the edge */`,
+};
 function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
-  if (inside) m.side = THREE.DoubleSide;
-  return patch(m, { ...DYE, edge: true, ...(inside ? { key: 'worn', color: DYE.color + ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.38;' } : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 }, uBare: { value: src.userData.bare ? 1 : 0 }, uGlove: { value: src.userData.glove ? 1 : 0 }, uHand: { value: src.userData.hand ?? ALL } } });
+  if (inside) { m.side = THREE.DoubleSide; m.roughness = 1; }
+  return patch(m, { ...DYE, edge: true, ...(inside ? FELT : {}), uniforms: { uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 }, uBare: { value: src.userData.bare ? 1 : 0 }, uGlove: { value: src.userData.glove ? 1 : 0 }, uHand: { value: src.userData.hand ?? ALL } } });
 }
 
 // ---------------------------------------------------------------- loading
@@ -58,7 +83,7 @@ export async function loadPeople(step) {
   }
   for (const k of [...MALE, ...FEMALE]) lib.who[k] = meshes(G[k]);
   lib.courier = meshes(G.courier); for (const o of [...Object.values(lib.who), { body: lib.courier.body }]) for (const m of Object.values(o)) m.material.userData.mouth = true; for (const m of Object.values(lib.who.otto)) m.material.userData.glove = true; for (const k of ['lena', 'june']) for (const m of Object.values(lib.who[k])) m.material.userData.sock = true; /* wool stockings under a knee-length skirt: nobody sells fish at dusk with bare knees */ for (const k of ['lena', 'june', 'tess', 'iris']) for (const m of Object.values(lib.who[k])) m.material.userData.bare = true; for (const k in lib.who) for (const m of Object.values(lib.who[k])) m.material.userData.hand = new THREE.Vector2(...FEMALE.includes(k) ? [0, 0.29] : [k === 'finn' ? 0.7 : 0.82, 1]); tuckIn(lib.who.lena.lod0.geometry); tuckIn(lib.who.lena.lod1.geometry); blendStrip(lib.who.june.lod0.geometry); blendStrip(lib.who.june.lod1.geometry); for (const m of [lib.who.karl.lod0, lib.who.karl.lod1]) setUnder(m.geometry, lib.m); for (const m of [lib.who.finn.lod0, lib.who.finn.lod1]) gansey(m.geometry, lib.m); for (const m of [lib.who.nadia.lod0, lib.who.nadia.lod1]) lineCuffs(m.geometry, lib.f); // only a head has a mouth to shade: the same corner of a coat's sheet is cloth
-  cutCloth(lib.courier.coat.geometry, lib.courier.coat.material.map); closeCollar(lib.courier.coat.geometry, lib.m); dropStraps(lib.courier.coat.geometry); sewYoke(lib.courier.coat.geometry); layCoat(lib.courier.coat.geometry); fitBelt(lib.courier.coat.geometry); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); sewPockets(lib.courier.coat.geometry, lib.m.core); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 44, 11, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); under(lib.courier.body.geometry, lib.courier.coat.geometry, lib.m, 0.007, 0.016);
+  cutCloth(lib.courier.coat.geometry, lib.courier.coat.material.map); closeCollar(lib.courier.coat.geometry, lib.m); dropStraps(lib.courier.coat.geometry); sewYoke(lib.courier.coat.geometry); layCoat(lib.courier.coat.geometry); fitBelt(lib.courier.coat.geometry); setSleeves(lib.courier.coat.geometry); pressCrown(lib.courier.coat.geometry); evenShade(lib.courier.coat.geometry); sewPockets(lib.courier.coat.geometry, lib.m.core); lib.heroCoat = readCloth(lib.courier.coat.geometry, lib.m.core, 60, 16, null, 0.095); lib.courier.body.geometry.attributes.position = slim(lib.courier.body.geometry, lib.m, lib.heroCoat.y0); under(lib.courier.body.geometry, lib.courier.coat.geometry, lib.m, 0.007, 0.016);
 }
 const GOWN = new WeakMap(), gown = (a, b, rig) => { if (!GOWN.has(a)) { GOWN.set(a, readCloth(a, rig.core, 27, 9, null, 0.02, tunic(a))); readCloth(b, rig.core, 27, 9, GOWN.get(a), 0, tunic(b)); } return GOWN.get(a); }; // the tunic hangs as cloth, so the trousers walk about inside it
 const HL = new V(), LIMBS = [['LThigh', 'LCalf'], ['LCalf', 'LFoot'], ['LFoot', 'LToe0'], ['RThigh', 'RCalf'], ['RCalf', 'RFoot'], ['RFoot', 'RToe0']];
