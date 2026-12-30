@@ -75,12 +75,16 @@ const ease = (a: number, b: number, rate: number) => a + (b - a) * (1 - Math.exp
 const clamp = THREE.MathUtils.clamp, turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** A new frame. People who were drawn last time are the ones there are to look at. */
-export function breathe() {
-  const t = senses.clock ?? performance.now() * .001; step = clamp(t - now, 0, .25); now = t; frame++;
+export function breathe(dt?: number) {
+  // People move by the game's own steps, so what is read from their movement has to be measured by them too:
+  // against the wall clock, a picture that comes late looks like a stumble.
+  const t = senses.clock ?? (dt === undefined ? performance.now() * .001 : now + dt); step = clamp(t - now, 0, .25); now = t; frame++;
   [crowd, coming] = [coming, crowd]; coming.length = 0;
   while (alarms.length && now - alarms[0].t > 1.5) alarms.shift();
 }
 export const time = () => now;
+export const pace = () => step;
+export const picture = () => frame;
 /** Whoever is speaking near a spot, for their voice to be heard: how far off, and what sort of voice. */
 export function speaker(x: number, z: number, quiet: (look: Look) => boolean) {
   let best: { d: number; pitch: number } | undefined;
@@ -92,7 +96,7 @@ function meet(look: Look): Mind {
   const seed = hash(look.skin * .00013 + look.shirt * .00071 + look.hair * .0019 + look.scale * 91.7 + (look.pants + (look.shoes ?? 0)) * .00037 + (look.hairStyle ?? 0));
   const m: Mind = { seed, seen: -9, x: NaN, z: 0, ry: 0, speed: 0, push: 0, turning: 0, v: Float32Array.from(SHAPES.calm), feel: 'calm', force: 0, until: 0, next: now + 2 + seed * 14,
     gaze: 0, gazeDown: 0, toYaw: 0, toDown: 0, headYaw: 0, headDown: 0, look: 0, whom: 0, blink: now + seed * 4, blinks: 0, habit: 'none', habitK: 0, habitAt: now + 3 + seed * 11, habitEnd: 0,
-    met: -99, bored: 0, phase: seed * 6, shuffle: 0, warm: 0, tire: 0, heard: -9, rest: 1, left: 0, right: 0, talking: 0, nod: 0,
+    met: -99, bored: 0, phase: 0, shuffle: 0, warm: 0, tire: 0, heard: -9, rest: 1, left: 0, right: 0, talking: 0, nod: 0,
     eyeX: 0, eyeY: 0, lid: 0, smile: 0, jaw: 0, up: 0, inner: 0, pucker: 0, slump: 0, shrug: 0, breath: 0, tilt: 0, down: 0, curl: .3, pace: 1, yaw: 0, stride: 0, start: 0 };
   return m;
 }
@@ -134,10 +138,12 @@ export function feel(look: Look, x: number, y: number, z: number, ry: number, cu
     m.turning = ease(m.turning, clamp(turn(ry - m.ry) / tick, -6, 6), 8);
     m.x = x; m.z = z; m.ry = ry;
     // Legs do not start or stop within one picture, whatever the one who moves them says.
-    m.stride = Math.abs(going - m.stride) > .22 ? ease(m.stride, going, 13) : going;
+    m.stride += clamp(going - m.stride, -7 * step, 7 * step);
     // Turning on the spot is done with the feet.
     const shuffle = going < .1 && !cue.sitting ? clamp((Math.abs(m.turning) - .5) * .22, 0, .42) : 0;
-    m.shuffle = ease(m.shuffle, shuffle, shuffle > m.shuffle ? 14 : 6); m.phase += step * (4 + 5 * m.shuffle);
+    m.shuffle = ease(m.shuffle, shuffle, shuffle > m.shuffle ? 14 : 6); 
+    // The shuffle runs ahead of the walk; afterwards the feet find the walk's rhythm again.
+    if (m.shuffle > .02) m.phase += step * (4 + 5 * m.shuffle); else m.phase = ease(turn(m.phase), 0, 6);
     const effort = going * (cue.run ?? 0); m.tire = clamp(m.tire + step * (effort > .5 ? 1 / 16 : -1 / 9), 0, 1);
   }
   const mine = look === senses.me, near = mine ? 99 : Math.hypot(senses.at.x - x, senses.at.z - z);

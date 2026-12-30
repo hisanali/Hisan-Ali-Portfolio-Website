@@ -52,9 +52,10 @@ const point = new THREE.Vector3();
 const FELT: Record<Reaction, Feeling> = { wave: 'happiness', like: 'confidence', heart: 'happiness', laugh: 'excitement', wow: 'surprise', cheer: 'excitement', hug: 'happiness', hands: 'happiness' };
 export interface Mate {
   info: Member; actor: Player; friend?: Friend; cars: PlayerCar[]; target: Position; left: number; pace: number;
-  tag: HTMLElement; bubble: HTMLElement; said: HTMLElement; hush?: number; /** Until when their lips move for what they wrote. */ words?: number; /** When the last pose came. */ aimed?: number; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
+  tag: HTMLElement; bubble: HTMLElement; said: HTMLElement; hush?: number; /** Until when their lips move for what they wrote. */ words?: number; /** When the last pose came. */ aimed?: number; /** The walk between two messages, and how fast they follow it. */ glide?: Glide; reply?: HTMLButtonElement; reaction?: Reaction; timer?: number;
   /** Getting in or out of one of their cars. */ boarding?: Boarding;
 }
+interface Glide { x: number; z: number; rot: number; ax: number; az: number; ar: number; vx: number; vz: number; vr: number }
 interface Pass { from: number; to: number }
 
 /** The new city, joined to a room. */
@@ -318,7 +319,16 @@ export class ValleyRoom implements Room {
       m.left = Math.max(0, m.left - dt);
       // Nothing is sent while somebody stands still.
       if (!m.left) m.pace *= Math.exp(-dt * 6);
-      a.x += (t.x - x) * k; a.z += (t.z - z) * k; a.y += (t.y - a.y) * k; a.rot = angleLerp(rot, t.rot, k); a.cycling = !!t.cycling;
+      // Messages come in fits and starts. A point goes from one to the next, and the friend follows it with some weight.
+      let g = m.glide; if (!g || k === 1 && far > 6 || Math.abs(g.ax - x) + Math.abs(g.az - z) > 1e-6 || g.ar !== rot) g = m.glide = { x, z, rot, ax: x, az: z, ar: rot, vx: 0, vz: 0, vr: 0 };
+      g.x += (t.x - g.x) * k; g.z += (t.z - g.z) * k; g.rot = angleLerp(g.rot, t.rot, k); a.y += (t.y - a.y) * k;
+      if (far > 6) { a.x = g.x; a.z = g.z; a.rot = g.rot; g.vx = g.vz = g.vr = 0; }
+      else {
+        const w = 16, e = Math.exp(-w * dt), qx = x - g.x, qz = z - g.z, qr = Math.atan2(Math.sin(rot - g.rot), Math.cos(rot - g.rot)), px = (g.vx + w * qx) * dt, pz = (g.vz + w * qz) * dt, pr = (g.vr + w * qr) * dt;
+        a.x = g.x + (qx + px) * e; a.z = g.z + (qz + pz) * e; a.rot = g.rot + (qr + pr) * e;
+        g.vx = (g.vx - w * px) * e; g.vz = (g.vz - w * pz) * e; g.vr = (g.vr - w * pr) * e;
+      }
+      g.ax = a.x; g.az = a.z; g.ar = a.rot; a.cycling = !!t.cycling;
       a.updateBrakeLight(dt, m.info.braking === true);
       const car = m.cars.find(c => c.driving), moved = Math.hypot(a.x - x, a.z - z);
       if (car) { car.put(a.x, a.z, a.rot); car.braking = m.info.braking === true; car.seat(a); }
