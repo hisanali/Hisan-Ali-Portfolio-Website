@@ -5,7 +5,7 @@ import {fleshMaterial} from './face';
 import {FLEX,supple,suppleShadow} from './flex';
 import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,pace as tick,picture,type Mind,type Feeling} from './mood';
 import {JOG, kitGait} from '../world/kit-motion';
-import {ANKLE,BUILD,LEG,rig,round,type Grip} from './people/rig';
+import {ANKLE,BUILD,LEG,rig,curled,round,type Grip} from './people/rig';
 import {act,BAR,DEEDS,HANDHOLD,LEASH,seatedDeed,lyingBack,WHEEL,type Deed,type DeedName,type Held} from './people/deeds';
 import {isProp,prop,PROPS,type PropName} from './people/props';
 import {Crowd,type Mood as Mien} from './people/crowd';
@@ -688,8 +688,18 @@ function steady(m:Mind,side:number,hold=false){
 type Triple=[number,number,number];
 const gripAt:Triple=[0,0,0],elbowAt:Triple=[0,0,0],overAt:Triple=[0,0,0];
 const flat=(o:Triple,a:THREE.Vector3)=>{o[0]=a.x;o[1]=a.y;o[2]=a.z;return o;};
-interface Travel { seen:number;age:number;rate:number;at:THREE.Vector3;off:THREE.Vector3;out:THREE.Vector3 }
-const travels=new WeakMap<Mind,Travel[]>(),wristAt=new THREE.Vector3(),chestAt=new THREE.Vector3(),chestQ=new THREE.Quaternion();
+interface Travel { seen:number;age:number;rate:number;at:THREE.Vector3;off:THREE.Vector3;out:THREE.Vector3;run:THREE.Vector3;pace:THREE.Vector3;turned:boolean;
+  /** The same for how the hand is turned, and for its grip. */
+  turnAge:number;turnRate:number;turn:THREE.Quaternion;turnOff:THREE.Quaternion;turnOut:THREE.Quaternion;gripAge:number;grip:number[];gripOff:number[];gripOut:number[];bend:Way;face:Way }
+/** A direction that may be asked to change at once, and comes round instead. */
+interface Way { age:number;rate:number;at:THREE.Vector3;off:THREE.Vector3;out:THREE.Vector3 }
+const newWay=():Way=>({age:9,rate:0,at:new THREE.Vector3(),off:new THREE.Vector3(),out:new THREE.Vector3()});
+function comeRound(w:Way,want:THREE.Vector3,dt:number,fresh:boolean){
+  if(fresh){w.age=9;w.rate=0;}
+  else{w.age+=dt;const step=want.angleTo(w.at),most=Math.min(Math.max(.14,15*dt),w.rate*dt*1.15+.04+130*dt*dt);w.rate=Math.min(15,step/Math.max(.001,dt));if(step>most){w.rate=0;w.off.subVectors(w.out,want);w.age=dt;}}
+  w.at.copy(want);w.out.copy(want);if(w.age>=.6)return false;w.out.addScaledVector(w.off,(1+13*w.age)*Math.exp(-13*w.age)).normalize();return true;
+}
+const travels=new WeakMap<Mind,Travel[]>(),wristAt=new THREE.Vector3(),handQ=new THREE.Quaternion(),bendAt=new THREE.Vector3(),faceAt=new THREE.Vector3(),turnBack=new THREE.Quaternion(),easedGrip=[0,0,0,0,0,0,0,0,0],chestAt=new THREE.Vector3(),chestQ=new THREE.Quaternion();
 /** A hand that is suddenly wanted somewhere else - on a wheel, at a tray, back at its side - goes there from where it was. */
 /** How far what they do bends the trunk and the head, and where it draws the eyes: it comes and goes as gently as a person would do it. */
 interface Posture{lean:number;nod:number;turn:number;jaw:number;down:number}
@@ -704,17 +714,32 @@ function posture(m:Mind,deed:Deed|undefined,t:number,k0:number,stoop:number,atOn
 /** What the older ways of asking for a gesture mean. */
 const GESTURES:Partial<Record<NonNullable<Pose['gesture']>,DeedName>>={clap:'clap',inspect:'note',pour:'froth',watch:'shade',marshal:'marshal'};
 function glide(m:Mind,side:number,fist:number|Grip,shrug:number){
-  let pair=travels.get(m);if(!pair)travels.set(m,pair=[0,1].map(()=>({seen:-9,age:9,rate:0,at:new THREE.Vector3(),off:new THREE.Vector3(),out:new THREE.Vector3()})));
+  let pair=travels.get(m);if(!pair)travels.set(m,pair=[0,1].map(()=>({seen:-9,age:9,rate:0,at:new THREE.Vector3(),off:new THREE.Vector3(),out:new THREE.Vector3(),run:new THREE.Vector3(),pace:new THREE.Vector3(),turned:false,turnAge:9,turnRate:0,turn:new THREE.Quaternion(),turnOff:new THREE.Quaternion(),turnOut:new THREE.Quaternion(),gripAge:9,grip:new Array(9).fill(0),gripOff:new Array(9).fill(0),gripOut:new Array(9).fill(0),bend:newWay(),face:newWay()})));
   const a=pair[side<0?0:1],f=picture(),dt=tick();if(a.seen===f)return;
   rig.wrist(side,wristAt);rig.chest(chestAt,chestQ);wristAt.sub(chestAt).applyQuaternion(unbody.copy(chestQ).invert()).divideScalar(rig.size);
-  if(f-a.seen>2){a.age=9;a.rate=0;}
+  rig.handTurn(handQ).premultiply(unbody);const want=typeof fist==='number'?curled(fist):fist;
+  rig.bends(joint,bendAt,faceAt);const fresh=f-a.seen>2,bends=comeRound(a.bend,bendAt.applyQuaternion(unbody),dt,fresh),faces=comeRound(a.face,faceAt.applyQuaternion(unbody),dt,fresh);
+  if(fresh){a.age=a.turnAge=a.gripAge=9;a.rate=a.turnRate=0;a.off.set(0,0,0);a.run.set(0,0,0);a.pace.set(0,0,0);a.turned=false;}
   else{
-    a.age+=dt;const step=wristAt.distanceTo(a.at),most=Math.min(Math.max(.07,7.5*dt),a.rate*dt*1.15+.02+65*dt*dt);
-    a.rate=Math.min(7.5,step/Math.max(.001,dt));if(step>most){a.rate=0;a.off.subVectors(a.out,wristAt);a.age=dt;}
+    a.age+=dt;a.turnAge+=dt;a.gripAge+=dt;const step=wristAt.distanceTo(a.at),most=Math.min(Math.max(.07,7.5*dt),a.rate*dt*1.15+.02+65*dt*dt);
+    // How far the hand is behind where it is wanted, on a spring: it keeps its place and its speed whatever is asked of it.
+    const fade=Math.exp(-13*dt);along.copy(a.off).multiplyScalar(13).add(a.run).multiplyScalar(dt);a.run.addScaledVector(along,-13).multiplyScalar(fade);a.off.add(along).multiplyScalar(fade);
+    along.subVectors(wristAt,a.at);a.rate=Math.min(7.5,step/Math.max(.001,dt));
+    if(step>most){a.rate=0;a.off.sub(along);a.run.add(a.pace);a.pace.set(0,0,0);a.age=dt;a.turned=true;}
+    else{along.multiplyScalar(1/Math.max(.004,dt));if(a.turned)a.run.sub(along);a.turned=false;a.pace.copy(along);}
+    const turn=handQ.angleTo(a.turn),mostTurn=Math.min(Math.max(.14,15*dt),a.turnRate*dt*1.15+.04+130*dt*dt);
+    a.turnRate=Math.min(15,turn/Math.max(.001,dt));if(turn>mostTurn){a.turnRate=0;a.turnOff.copy(handQ).invert().premultiply(a.turnOut);if(a.turnOff.w<0)a.turnOff.set(-a.turnOff.x,-a.turnOff.y,-a.turnOff.z,-a.turnOff.w);a.turnAge=dt;}
+    // Six angles, then the place of the thumb's end in millimetres.
+    let odd=0;for(let i=0;i<9;i++)odd=Math.max(odd,Math.abs(want[i]-a.grip[i])*(i<6?1:.02));
+    if(odd>.05+4*dt){for(let i=0;i<9;i++)a.gripOff[i]=a.gripOut[i]-want[i];a.gripAge=dt;}
   }
-  a.seen=f;a.at.copy(wristAt);a.out.copy(wristAt);if(a.age>=.6)return;
-  const k=(1+13*a.age)*Math.exp(-13*a.age);a.out.addScaledVector(a.off,k);
-  rig.again(side,joint,flat(overAt,along.copy(a.off).multiplyScalar(k*rig.size).applyQuaternion(chestQ)),fist,shrug);
+  a.seen=f;a.at.copy(wristAt);a.out.copy(wristAt);a.turn.copy(handQ);a.turnOut.copy(handQ);for(let i=0;i<9;i++)a.grip[i]=a.gripOut[i]=want[i];
+  if(a.age>=.9&&a.turnAge>=.6&&a.gripAge>=.6&&!bends&&!faces)return;
+  const ease=(age:number)=>age>=.6?0:(1+13*age)*Math.exp(-13*age),k=a.age>=.9?0:1,kt=ease(a.turnAge),kg=ease(a.gripAge);
+  a.out.addScaledVector(a.off,k);if(kg)for(let i=0;i<9;i++)a.gripOut[i]+=a.gripOff[i]*kg;
+  turnBack.identity();if(kt){turnBack.slerpQuaternions(STILL,a.turnOff,kt);a.turnOut.premultiply(turnBack);turnBack.premultiply(chestQ).multiply(unbody);}
+  for(let i=0;i<9;i++)easedGrip[i]=a.gripOut[i];
+  rig.again(side,joint,flat(overAt,along.copy(a.off).multiplyScalar(k*rig.size).applyQuaternion(chestQ)),easedGrip as unknown as Grip,shrug,kt?turnBack:undefined,bendAt.copy(a.bend.out).applyQuaternion(chestQ),faceAt.copy(a.face.out).applyQuaternion(chestQ));
 }
 /** How high the hips ride over the feet: as high as both legs reach, and never on a leg that is quite straight. */
 function ride(height:number,sway:number,feet:{x:number;z:number;tread:number;pitch:number;hip:number}[]){
