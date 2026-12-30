@@ -132,6 +132,11 @@ export class CarParks {
       m.v = Math.max(0, m.v - 9 * dt); m.stuck += dt; car.brake = true;
       // Someone in the way before it is out on the road: let the traffic go by meanwhile.
       if (m.way === 'pull' && m.stuck > 2.5 && park.place.toLocal(car).z < park.setback + 0.7) { this.merge.release(car.mesh!); m.way = 'merge'; m.stop = m.s; m.stuck = 0; m.v = car.v = 0; return; }
+      // Out on the road and nose to nose with somebody: it joins the traffic where it stands, which knows how to shuffle free.
+      if (m.way === 'pull' && m.stuck > 10 && park.place.toLocal(car).z > park.setback + 0.7) {
+        this.merge.release(car.mesh!); this.traffic.unpark(car); bay.car = undefined; y.mover = undefined; this.last.set(car, y); car.goal = undefined;
+        this.traffic.enter(car, e, park.dir, park.along(park.place.toLocal(car).x), car.x, car.z, car.rot, 0); return;
+      }
       // The way in is shut after all: give the bay up and drive on.
       if (m.way === 'in' && m.stuck > 5 && park.place.toLocal(car).z > park.setback + 1.6) {
         this.traffic.unpark(car); bay.car = undefined; y.mover = undefined; this.last.set(car, y); car.goal = undefined;

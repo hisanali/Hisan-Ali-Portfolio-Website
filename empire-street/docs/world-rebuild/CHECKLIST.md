@@ -586,7 +586,8 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] Distant vehicles keep a real outline
 - [x] Indicators show the side the car turns to: 90 of 90 junction turns, against 0 of 52 in 0.62
 - [x] Closed cabs keep their roof and windscreen while the door is open
-- [ ] Seen in 0.62 as well: now and then two vehicles brush each other by a few centimetres in a tight junction or at the market car park
+- [ ] Seen in 0.62 as well: now and then two vehicles overlap for a moment at a tight junction or outside the market car park, by up to about half a metre, in roughly one eight-minute run out of five
+- [x] A car leaving a car park nose to nose with another no longer waits for ever while the player watches: after 10 seconds it joins the traffic
 - [ ] Not tried on a real phone
 
 ## Version 0.62: real walking and running
