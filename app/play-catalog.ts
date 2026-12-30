@@ -29,6 +29,7 @@ type Quick = {
 /* 3D games that open on their own page */
 export const bigGames: Big[] = [
   { href: '/over-oman/', name: 'Over Oman', kind: 'Flight simulator', text: 'Fly a jet over the fjords of Musandam and the peaks of Jebel Shams, mapped from satellite imagery.', group: 'drive', img: '/games/thumbs/over-oman.webp?v=print4', w: 1000, h: 750, tags: ['Flying', 'Real map'], tone: '#f2bd72' },
+  { href: '/signal-flight/', name: 'Signal Flight', kind: 'Air race · Blue hour', text: 'Race a jet through sixteen gates of light over Neon Harbour: under the bridge, between the towers and across the ridge. Tap-to-lift Classic, Arcade and Expert.', group: 'drive', img: '/games/thumbs/sm/signal-flight.webp', w: 560, h: 420, tags: ['Air race', 'Three modes', 'Ghosts'], tone: '#4aa8ff' },
   { href: '/afterdark/', name: 'Afterdark', kind: 'Driving · Open world', text: 'Race the clock or take a midnight drive along the coast.', group: 'drive', img: '/games/thumbs/afterdark-wide.webp?v=print4', w: 1200, h: 675, tags: ['Open world', 'Day and night', 'Garage'], tone: '#35e8ff' },
   { href: '/evermile/', name: 'Evermile', kind: 'Driving · Endless', text: 'Take the scenic route. An endless drive through open hills, changing seasons and times of day, in a coupe you can restyle.', group: 'drive', img: '/games/thumbs/sm/evermile.webp?v=print4', w: 560, h: 420, tags: ['Endless', 'Seasons'], tone: '#e0843a' },
   { href: '/deskride/', name: 'Deskride', kind: 'Driving · RC cars', text: 'Drive a palm-sized RC across a desk: over a keyboard, up a stack of books, down to the floor and out on to the balcony. Six RCs to choose and customise, and eight coned trails.', group: 'drive', img: '/games/thumbs/sm/deskride.webp', w: 560, h: 420, tags: ['Six RCs', 'Eight trails', 'Garage'], tone: '#f0560c' },
@@ -57,7 +58,6 @@ export const quickGames: Quick[] = [
   { key: 'connect', name: 'Four in a Row', kind: 'Strategy · Turn based', text: 'Drop pieces and connect four before your rival.', category: 'strategy', online: true, cover: '/games/covers/connect.svg', tone: '#7b6bff' },
   { key: 'dots', name: 'Dots & Boxes', kind: 'Strategy · Turn based', text: 'Draw lines, close boxes and keep your turn.', category: 'strategy', online: true, cover: '/games/covers/dots.svg', tone: '#c0569e' },
   { key: 'memory', name: 'Memory Match', kind: 'Focus · 2 to 4 min', text: 'Flip cards and find all eight matching pairs.', category: 'focus', online: true, cover: '/games/covers/memory.svg', tone: '#7c6ce0' },
-  { key: 'flight', name: 'Signal Flight', kind: 'Arcade · Endless', text: 'Tap to lift the signal through moving gates.', category: 'arcade', online: false, cover: '/games/thumbs/sm/flight.webp', tone: '#5b7cff' },
   { key: 'word', name: 'Word Scramble', kind: 'Words · 10 rounds', text: 'Unscramble ten words from short clues.', category: 'focus', online: true, cover: '/games/covers/word.svg', tone: '#ff9a4d' },
   { key: 'pong', name: 'Mini Pong', kind: 'Arcade · Score chase', text: 'Keep the rally alive with your paddle.', category: 'arcade', online: false, cover: '/games/thumbs/sm/pong.webp', tone: '#4b8dff' },
   { key: 'reaction', name: 'Reaction Rush', kind: 'Reflex · 30 sec', text: 'Wait for green, then tap as fast as you can.', category: 'focus', online: false, cover: '/games/covers/reaction.svg', tone: '#ffb83d' },
@@ -90,7 +90,7 @@ function quickCard(game: Quick) {
 
 /* the handheld console in the Play hero: one screen per game, flicked with the d-pad or a swipe.
    3D games link to their own page; quick games open in the player through data-open-game. */
-const consoleKeys = ['/over-oman/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', 'flight', '/penalty/', 'pong'];
+const consoleKeys = ['/over-oman/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', '/signal-flight/', '/penalty/', 'pong'];
 const consoleImg: Record<string, [string, number, number]> = {
   '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp?v=print4', 720, 405],
 };

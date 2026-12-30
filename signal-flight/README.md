@@ -2,7 +2,7 @@
 
 A precision air race: three laps through sixteen gates over a harbour city at blue hour. This is the Phase 04 build. It adds medals, split times, ghosts, and sound and music to the three modes and the Neon Harbour art: the Neon Harbour art (SF-01 Peregrine, glass towers, marina, bridge, spire, sea and gates at blue hour), scenery built in sectors, and the 20-second opening. Everything on screen is made in code; no models or textures are downloaded.
 
-Static files only: no build step, and nothing is fetched from outside this folder. The page is marked `noindex` and nothing on the site links to it yet. The older Signal Flight in the games hub is untouched.
+Static files only: no build step, and nothing is fetched from outside this folder. The page is marked `noindex`. It is listed on the Play hub (`app/play-catalog.ts`) in place of the older tap-to-lift Signal Flight, and old `/games/#flight` links are sent here. The older game's code is still in `games/games.js` and `games/arcade3d.entry.js`, unused.
 
 ## Preview
 
