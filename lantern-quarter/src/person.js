@@ -56,12 +56,12 @@ const FELT = {
     #endif
     { vec3 q = vec3(abs(vRest.x), vRest.yz)-uElbow; float on = smoothstep(-0.10,-0.05,q.x)*step(0.30,abs(vRest.x)), s = dot(q, normalize(uUpper+uFore)); if (on > 0.0) { // a sleeve creases where the arm bends, and only as far as it bends; above the cuff it always sits in a few soft rings
         float k = vRest.x > 0.0 ? uBend.x : uBend.y, side = clamp(q.z*16.0+0.35,0.0,1.0), wav = wn(vec2(q.z*17.0+vRest.x*3.0, s*7.0)).x; vec2 a = vec2(s*30.0+wav*2.6+q.z*5.0, q.z*9.0+step(0.0,vRest.x)*7.0), b = vec2(s*17.0-q.z*9.0+wav*2.0, 4.0+q.z*6.0);
-        float h = (wn(a).x-0.5)*0.034*k*mix(0.35,1.0,side)*exp(-pow(s/0.075,2.0))+(wn(b).x-0.5)*(0.009+0.016*k)*(1.0-smoothstep(0.10,0.19,abs(s)))+(wn(vec2(s*44.0+wav*3.0+q.z*8.0,q.z*11.0)).x-0.5)*0.013*smoothstep(0.08,0.14,s)*(1.0-smoothstep(0.19,0.22,s)); h *= on; gCrease = clamp(-h*70.0,0.0,1.0);
+        float h = (wn(a).x-0.5)*0.034*k*mix(0.35,1.0,side)*exp(-pow(s/0.075,2.0))+(wn(b).x-0.5)*(0.009+0.016*k)*(1.0-smoothstep(0.10,0.19,abs(s)))+(wn(vec2(s*44.0+wav*3.0+q.z*8.0,q.z*27.0)).x-0.5)*0.008*smoothstep(0.08,0.14,s)*(1.0-smoothstep(0.19,0.22,s)); h *= on; gCrease = clamp(-h*70.0,0.0,1.0);
         vec3 vx = -dFdx(vViewPosition), vy = -dFdy(vViewPosition), r1 = cross(vy,normal), r2 = cross(normal,vx); float d = dot(vx,r1)*faceDirection; normal = normalize(abs(d)*normal-sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); } }`,
   end: `outgoingLight *= 1.0-0.38*gCrease; { float rim = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0); outgoingLight += reflectedLight.directDiffuse*rim*0.30; } /* the nap stands up at the edge */`,
 };
 function dyed(src, tint = 0xffffff, skin = 0xffffff, inside) {
-  const arm = inside && { uBend: { value: new THREE.Vector2() }, uElbow: { value: new V() }, uUpper: { value: new V() }, uFore: { value: new V() } }; const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: src.roughness, metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
+  const arm = inside && { uBend: { value: new THREE.Vector2() }, uElbow: { value: new V() }, uUpper: { value: new V() }, uFore: { value: new V() } }; const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, roughness: Math.max(0.95, src.roughness), metalness: 0, alphaTest: 0.5 }); m.normalScale.copy(src.normalScale);
   if (inside) { m.userData.arm = arm; m.side = THREE.DoubleSide; m.roughness = 1; }
   return patch(m, { ...DYE, edge: true, ...(inside ? FELT : {}), uniforms: { ...arm, uTint: { value: new THREE.Color(tint) }, uSkin: { value: new THREE.Color(skin) }, uMouth: { value: src.userData.mouth ? 1 : 0 }, uSock: { value: src.userData.sock ? 1 : 0 }, uBare: { value: src.userData.bare ? 1 : 0 }, uGlove: { value: src.userData.glove ? 1 : 0 }, uHand: { value: src.userData.hand ?? ALL } } });
 }
