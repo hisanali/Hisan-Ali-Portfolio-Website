@@ -106,6 +106,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:panels` | Check every page of Settings and Missions and the trips in Ride, and that the menu, sheets, map, chat and people list open and close in one place: button, Escape, swipe and a press beside them, on three shapes of screen; the map's arrangement and held messages (add side, up, desk or talk for one part; talk needs the room server) |
 | `npm run test:lost` | Check that the city opens when game files go missing on the way: a chunk, a shared part and a style sheet, and a file that never comes. Runs on the built game (`npm run build` first) |
 | `npm run test:seats` | Compare the height everybody sits at with the seat under them: shops, outdoors and home (dev server must be running) |
+| `npm run test:shake` | Follow every joint of the player and the townspeople picture by picture, and check that nobody trembles or dithers (dev server must be running) |
 | `npm run test:people` | Measure the people of the running city: blinking, eyes, faces, idle hands, starting at a horn, and planted feet (dev server must be running) |
 | `npm run test:stairs` | Walk every shop from the door up the stairs to the roof and back down, and measure the room on the way (dev server must be running) |
 | `npm run test:flight` | Check holiday flights: the prompt at the gate, paying the fare and boarding, the take-off and landing, the passport stamp and first-visit bonus, walking on the island and its shoreline, flying home, the map from the island, and reopening a game closed on holiday (dev server must be running) |
@@ -128,7 +129,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 
 The start screen opens it with **Play alone**, or add `?world=valley` to the address. It saves apart from the main game. On the live site only `at`, `view`, `day`, `sunset`, `night`, `weather` and `quiet` work; the flags that give money, shops or a fresh start are for development.
 
-A new, connected world is being built beside the original one. In the dev server, open http://localhost:5183/?world=valley. All 20 shops and the airport trade there, each on its own plot, and your home stands by Central Park among streets of houses with gardens. The park has a pond, a playground and a bandstand, and the river has jetties and tables over the water. By the sea there is a beach to swim from, a pier, a marina and a lighthouse. A mountain road climbs through the forest, past a village and a waterfall, to a lookout over the whole city. In the east are an airport you can fly away from, a small railway you can ride, and a port with a working crane. Two bus lines and taxis take you round, drivers use the car parks, and Valley Rescue answers calls. 348 residents live by the clock, from the first walk to work to the last light out. Weather comes in layers, with morning mist, wind in the leaves, wet pavements and snow. The map shows the real streets; tap a place for directions, or keep the small map on screen. It keeps its own test save, and the original street,
+A new, connected world is being built beside the original one. In the dev server, open http://localhost:5183/?world=valley. All 20 shops and the airport trade there, each on its own plot, and your home, a timber lodge with a great room open to the rafters, stands by Central Park among streets of houses with gardens. The park has a pond, a playground and a bandstand, and the river has jetties and tables over the water. By the sea there is a beach to swim from, a pier, a marina and a lighthouse. A mountain road climbs through the forest, past a village and a waterfall, to a lookout over the whole city. In the east are an airport you can fly away from, a small railway you can ride, and a port with a working crane. Two bus lines and taxis take you round, drivers use the car parks, and Valley Rescue answers calls. 348 residents live by the clock, from the first walk to work to the last light out. Weather comes in layers, with morning mist, wind in the leaves, wet pavements and snow. The map shows the real streets; tap a place for directions, or keep the small map on screen. It keeps its own test save, and the original street,
 its saves and its online rooms are untouched. The plan, flags, keys and progress are in
 [docs/world-rebuild/CHECKLIST.md](docs/world-rebuild/CHECKLIST.md).
 
@@ -152,6 +153,8 @@ sharp as the screen allows, softened by itself when the game slows down), Low (n
 softer picture and fewer passers-by, for older phones and a longer battery) or High (the
 sharpest picture and finest shadows, never softened). All three choices are saved.
 
+- **Cars by touch, in the city:** a steering wheel on the left, brake and accelerator on the right. The horn is the middle of the wheel.
+  Held on after the car has stopped, the brake backs up. Settings → Driving → Car controls brings back the thumb drag.
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb. Tap **Run** to go faster, and
   again to stroll.
 - **Desktop:** WASD or arrow keys and Shift to run (click-and-drag also works).

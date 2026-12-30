@@ -91,6 +91,9 @@ export class Game {
       const m = this.mode, near = (kind, d) => m.prey.some((q) => q.kind === kind && !q.gone && !q.aloft && Math.hypot(q.x - p.x, q.z - p.z) < d); if (m.time < (m.hush || 0)) return; const said = Object.keys(f).length;
       if (!m.under && !f.bird && near('bird', 13)) tell('bird', 'A ground bird. Creep up slowly or it will fly');
       else if (!m.under && !f.lizard && near('lizard', 9)) tell('lizard', 'A lizard. It sits still, then runs fast');
+      else if (!m.under && !f.crab && near('crab', 8)) tell('crab', 'A crab. It runs sideways along the water');
+      else if (!f.monkey && m.troop.near < 16) tell('monkey', 'Monkeys. They climb away when you come close');
+      else if (!f.deer && m.herd.near < 20) tell('deer', 'Spotted deer. Too big to eat, and they bolt if you come close');
       else if (!m.under && !f.turtle && m.turtles.all.some((b) => b.do === 'bask') && m.turtles.near < 12) tell('turtle', 'A turtle in the sun. Too hard to eat');
       else if (!m.under && !f.elder && m.elders.near < 11) tell('elder', 'A giant old turtle. It is harmless. You can crawl over it');
       else if (!f.fish && m.under) tell('fish', 'Small fish live down here. Strike to catch one');

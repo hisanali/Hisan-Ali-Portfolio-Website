@@ -35,6 +35,22 @@ export function* sculpting(sdf, paint, lo, hi, cell) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(index); return g;
 }
 
+// The same on a grid that is finer where the detail is. Each axis is a list of [where, spacing there].
+export function graded(sdf, paint, ...axes) {
+  const line = (knots) => { const out = []; let v = knots[0][0], i = 0; const last = knots[knots.length - 1][0]; while (v < last) { out.push(v); while (i < knots.length - 2 && v >= knots[i + 1][0]) i++; const [a, p] = knots[i], [b, q] = knots[i + 1]; v += lerp(p, q, clamp((v - a) / (b - a))); } out.push(last, last + knots[knots.length - 1][1]); return out; }, [X, Y, Z] = axes.map(line), at = (L, u) => { const i = Math.max(0, Math.min(L.length - 2, Math.floor(u))); return lerp(L[i], L[i + 1], u - i); };
+  const g = sculpt((x, y, z) => sdf(at(X, x), at(Y, y), at(Z, z)), (x, y, z) => paint(at(X, x), at(Y, y), at(Z, z)), [0, 0, 0], [X.length - 1, Y.length - 1, Z.length - 1], 1), P = g.attributes.position, N = g.attributes.normal, n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { const x = at(X, P.getX(i)), y = at(Y, P.getY(i)), z = at(Z, P.getZ(i)), k = Math.max(0, Math.min(Y.length - 2, Math.floor(P.getY(i)))), j = Math.max(0, Math.min(Z.length - 2, Math.floor(P.getZ(i)))), e = Math.min(Y[k + 1] - Y[k], Z[j + 1] - Z[j]) * .6; n.set(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); P.setXYZ(i, x, y, z); N.setXYZ(i, n.x, n.y, n.z); }
+  return g;
+}
+// Eyelids: a rim that opens in an almond over the ball and sinks away into the face. `wide` and `high` are half the opening, as angles.
+export function lids(r, at, side, turnOut, up, { wide, high, slant = 0, rim, skin, heavy = .12, reach = 1.75, deep = .30 }) {
+  const p = [], c = [], ix = [], U = 28, rows = [[1.015, 0, 0], [1.05, .03, 0], [1.02 + heavy, .14, .25], [1.02 + heavy * .9, .30, .8], [1, .52, 1], [0, 0, 1]];
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i <= U; i++) { const a = i / U * TAU, ca = Math.cos(a), sa = Math.sin(a), w = wide, h = high * Math.sqrt(Math.abs(sa)) * (sa > 0 ? 1 : .82), x = ca * w, y = Math.sign(sa) * Math.abs(sa) ** .5 * h * (1 - .25 * ca * ca), [k, more, t] = rows[j]; let q = [];
+    if (k) { const l = Math.hypot(x, y) || 1, X = x + x / l * more, Y = y + y / l * more, m = Math.hypot(X, Y), s = Math.sin(m) / m; q = [X * s * r * k, Y * s * r * k, Math.cos(m) * r * k]; } else q = [ca * r * reach, sa * r * reach, r * deep];
+    const cs = Math.cos(slant), sn = Math.sin(slant); p.push((q[0] * cs - q[1] * sn) * side, q[0] * sn + q[1] * cs, q[2]); c.push(...rim.map((v, n) => lerp(v, skin[n], t))); if (j < rows.length - 1 && i < U) { const u = j * (U + 1) + i, v = u + U + 1; side > 0 ? ix.push(u, v, u + 1, u + 1, v, v + 1) : ix.push(u, u + 1, v, u + 1, v + 1, v); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); g.rotateX(-up); g.rotateY(side * turnOut); g.translate(side * at[0], at[1], at[2]); return g;
+}
+
 // Collects parts into one skinned geometry, so a whole animal is a single draw. Each part is modelled in the frame of its own bone.
 export class Assembly {
   constructor() { this.p = []; this.n = []; this.c = []; this.k = []; this.b = []; this.w = []; this.i = [[], [], []]; }
@@ -59,7 +75,7 @@ export class Assembly {
 export function limb(length, radii, flat = 1, sides = 9) {
   const p = [], n = [], ix = [], rows = sides > 8 ? 10 : 4, R = (t) => { const q = clamp(t) * (radii.length - 1), i = Math.min(radii.length - 2, q | 0), f = q - i; return lerp(radii[i], radii[i + 1], f * f * (3 - 2 * f)); };
   const put = (z, r, slope) => { for (let k = 0; k <= sides; k++) { const a = k / sides * TAU; p.push(Math.cos(a) * r, Math.sin(a) * r * flat, z); n.push(Math.cos(a), Math.sin(a) / flat, slope); } };
-  for (const e of [1, .7, .35]) put(-radii[0] * e * .95, radii[0] * Math.sqrt(1 - (e * .98) ** 2), -e * 1.6); for (let i = 0; i <= rows; i++) put(length * i / rows, R(i / rows), (R(i / rows - .05) - R(i / rows + .05)) / (length * .1)); const e1 = radii[radii.length - 1]; for (const e of [.35, .7, 1]) put(length + e1 * e * .95, e1 * Math.sqrt(1 - (e * .98) ** 2), e * 1.6);
+  for (const e of [1, .7, .35]) put(-radii[0] * e * .95, radii[0] * Math.sqrt(1 - e * e), -e * 1.6); for (let i = 0; i <= rows; i++) put(length * i / rows, R(i / rows), (R(i / rows - .05) - R(i / rows + .05)) / (length * .1)); const e1 = radii[radii.length - 1]; for (const e of [.35, .7, 1]) put(length + e1 * e * .95, e1 * Math.sqrt(1 - e * e), e * 1.6);
   const total = rows + 7; for (let i = 0; i < total - 1; i++) for (let k = 0; k < sides; k++) { const a = i * (sides + 1) + k, b = a + sides + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); g.normalizeNormals(); return g;
 }

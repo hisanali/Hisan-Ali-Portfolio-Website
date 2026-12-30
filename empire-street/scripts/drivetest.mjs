@@ -79,6 +79,38 @@ const parts = {
     check(await page.evaluate(() => { step(5); __valley.draw(1 / 60, 16); return document.querySelector('.vl-run').hidden && __valley.car.driving; }), 'Run steps aside at the wheel');
     await close();
   },
+  /** The steering wheel and the pedals, with real fingers: two thumbs at once, on a phone and on a tablet. */
+  async wheel() {
+    for (const [width, height] of [[844, 390], [667, 330], [1180, 820]]) {
+      const { page, close } = await open('&quiet&view=behind', { viewport: { width, height }, hasTouch: true, isMobile: true });
+      const cdp = await page.context().newCDPSession(page), held = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...held].map(([id, p]) => ({ id, ...p })) });
+      const down = (id, p) => { held.set(id, p); return send('touchStart'); }, move = (id, p) => { held.set(id, p); return send('touchMove'); }, up = id => { const p = held.get(id); held.delete(id); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...p }] }); };
+      const go = s => page.evaluate(t => { const c = __valley.car; go60(t); return { v: c.speed, rot: c.rot, x: c.x, z: c.z, yaw: __valley.stage.yaw }; }, s);
+      const mid = q => page.evaluate(k => { const r = document.querySelector(k).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q), turned = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), at = `${width}×${height}`;
+      await page.evaluate(() => { const v = __valley; beside(v.car, 2.1, -0.4); step(0.1); v.useVehicle(); step(6); window.go60 = s => { for (let i = 0; i < Math.round(s * 60); i++) { v.advance(1 / 60); v.stage.followBehind(v.player, 1 / 60, []); } };
+        // A long straight piece of road, with nobody else on it.
+        const c = v.car; let best; v.obstacles = () => []; v.traffic.boxes = () => [];
+        for (const e of v.net.edges) if (e.spec.speed && e.kind !== 'path') for (let s = 8; s + 70 < e.length; s += 10) { const p = v.net.frame(e, s), q = v.net.frame(e, s + 60), m = v.net.frame(e, s + 30), bend = 2 - p.tx * q.tx - p.tz * q.tz - (p.tx * m.tx + p.tz * m.tz - 1) + Math.abs(p.y - q.y) * 0.02; if (!best || bend < best.bend) best = { bend, p }; }
+        window.again = v0 => { const was = c.speed; c.put(best.p.x, best.p.z, Math.atan2(best.p.tx, best.p.tz)); c.speed = v0 ?? was; c.seat(v.player); }; again(0); go60(0.3); v.draw(1 / 60, 16); });
+      const seen = await page.evaluate(() => { const on = q => !!document.querySelector(q)?.getClientRects().length, list = ['.vl-place', '.vl-mini', '.vl-corner', '.vl-helm', '.vl-stop', '.vl-gas', '.vl-speed', '.vl-car', '.goal'], box = list.map(q => [q, document.querySelector(q)?.getBoundingClientRect()]).filter(([, r]) => r?.width), hits = [];
+        for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) hits.push(a + b); }
+        const off = box.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(b => b[0]); return { on: on('.vl-helm') && on('.vl-gas') && on('.vl-stop'), old: on('.vl-brake') || on('.vl-stick') || on('.vl-horn'), hits, off }; });
+      check(seen.on && !seen.old && !seen.hits.length && !seen.off.length, `${at}: wheel and pedals are there without asking, nothing overlaps ${seen.hits} ${seen.off}`);
+      const w = await mid('.vl-helm'), gas = await mid('.vl-gas'), stop = await mid('.vl-stop'), rim = a => ({ x: w.x + Math.sin(a) * w.r * 0.85, y: w.y - Math.cos(a) * w.r * 0.85 });
+      await down(1, gas); const a = await go(1.6); check(a.v > 6, `${at}: the accelerator goes (${a.v.toFixed(1)} m/s)`);
+      await down(2, rim(-0.6)); for (const t of [-0.2, 0.2, 0.6]) await move(2, rim(t)); const b = await go(0.7); check(turned(a.rot, b.rot) < -0.15 && b.v > 5, `${at}: both thumbs at once, right goes right (${turned(a.rot, b.rot).toFixed(2)})`);
+      for (const t of [0.2, -0.2, -0.6, -1, -1.4, -1.8]) await move(2, rim(t)); const c = await go(0.7); check(turned(b.rot, c.rot) > 0.15, `${at}: left goes left (${turned(b.rot, c.rot).toFixed(2)})`);
+      await up(2); await page.evaluate(() => again()); const d0 = await go(1), d = await go(0.5); check(Math.abs(turned(d0.rot, d.rot)) < 0.02 && await page.evaluate(() => __valley.input.pedals.steer === 0), `${at}: let go, the wheel comes back to the middle and the car runs straight (${turned(d0.rot, d.rot).toFixed(3)}, ${await page.evaluate(() => [__valley.input.pedals.steer, __valley.car.steering, __valley.car.speed].map(n => n.toFixed(3)))})`);
+      check(Math.abs(turned(d.yaw, d.rot + Math.PI)) < 0.35, `${at}: the view stays behind the car (${turned(d.yaw, d.rot + Math.PI).toFixed(2)})`);
+      await page.evaluate(() => again()); await up(1); const e = await go(0.5); check(e.v > d.v * 0.6 && e.v < d.v, `${at}: off the pedal it rolls on, slowing (${d.v.toFixed(1)} to ${e.v.toFixed(1)})`);
+      await page.evaluate(() => again(0)); await down(1, gas); await go(0.8); await move(1, stop); const f = await go(0.15), lit = await page.evaluate(() => __valley.car.braking); await go(1); const g = await go(1.2); check(lit && f.v > 0 && g.v < -1, `${at}: one thumb slides over to the brake: it stops, then backs up (${g.v.toFixed(1)})`);
+      await up(1); await go(3); await page.evaluate(() => __valley.draw(1 / 60, 16)); const honk = await page.evaluate(() => __valley.honked); await down(3, { x: w.x, y: w.y }); await up(3); check(await page.evaluate(h => __valley.honked > h, honk), `${at}: the middle of the wheel is the horn`);
+      const yaw = (await go(0.1)).yaw; await down(4, { x: width * 0.5, y: height * 0.45 }); for (let i = 1; i < 6; i++) await move(4, { x: width * 0.5 - i * 14, y: height * 0.45 }); const look = await go(0.6); await up(4); check(Math.abs(turned(yaw, look.yaw)) > 0.2 && Math.abs(look.v) < 0.3, `${at}: a drag on the picture looks round and drives nothing`);
+      await page.evaluate(() => { __valley.shops.setDrive('stick'); step(0.1); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !document.querySelector('.vl-helm').getClientRects().length && !!document.querySelector('.vl-brake').getClientRects().length), `${at}: the thumb drag is still there in Settings`);
+      await page.evaluate(() => { __valley.shops.setDrive('wheel'); step(0.1); __valley.useVehicle(); step(6); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !__valley.player.carSeat && !document.querySelector('.vl-helm').getClientRects().length && !__valley.input.pedals), `${at}: on foot they are gone`);
+      await close();
+    }
+  },
   /** One of everything on wheels, from wherever it is found. */
   /** The city's cars come in different shapes, and what one gets into is the car one saw. */
   async styles() {
@@ -226,7 +258,7 @@ const parts = {
       const { page, close } = await open('&quickdoors', { viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000 });
       const bad = await page.evaluate(() => {
         const v = __valley, P = v.player, e = v.net.edge('market-d'), f = v.net.frame(e, 12, e.spec.lane), c = v.car; c.put(f.x, f.z, Math.atan2(f.tx, f.tz)); c.driving = true; c.seat(P); step(1); for (let i = 0; i < 6; i++) v.draw(1 / 30, 33);
-        document.querySelector('.goal-text')?.append(' down the long street'); const list = ['.vl-place', '.vl-mini', '.goal', '.vl-corner', '.vl-stick', '.vl-car', '.vl-horn', '.vl-brake', '.vl-speed'].flatMap(q => [...document.querySelectorAll(q)].map(e => [q, e.getBoundingClientRect()])).filter(([, r]) => r.width), bad = [];
+        document.querySelector('.goal-text')?.append(' down the long street'); const list = ['.vl-place', '.vl-mini', '.goal', '.vl-corner', '.vl-stick', '.vl-car', '.vl-horn', '.vl-brake', '.vl-helm', '.vl-stop', '.vl-gas', '.vl-speed'].flatMap(q => [...document.querySelectorAll(q)].map(e => [q, e.getBoundingClientRect()])).filter(([, r]) => r.width), bad = [];
         list.forEach(([q, a], i) => { if (a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) bad.push(q + ' leaves the screen'); list.slice(i + 1).forEach(([r, b]) => { const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 1 && y > 1) bad.push(`${q} on ${r} ${x.toFixed()}x${y.toFixed()}`); }); });
         if (document.querySelector('.reverse-drive')) bad.push('a reverse button'); if (document.querySelector('.vl-speed button')) bad.push('speed buttons');
         // The top speed is chosen in the settings, and the car keeps to it.

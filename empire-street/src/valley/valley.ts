@@ -1,6 +1,7 @@
 // The rebuilt city, playable on its own while it grows. It has its own save and never reads or
 // writes the live game's. Opened from the start screen or with ?world=valley.
 
+import { Helm } from './helm';
 import { shopGlass } from './carcass';
 import { ICON } from '../ui/icons';
 import * as THREE from 'three';
@@ -25,7 +26,7 @@ import { Network, riverAt } from './network';
 import { ROSES, pondAt } from './parkland';
 import { Terrain, coastZ } from './terrain';
 import { deckAt } from './parkland';
-import { HOME } from '../config/home';
+import { LODGE } from '../config/home-city';
 import { Air, air, thickenAir } from './air';
 import { Adrift } from './adrift';
 import { flues } from './buildings';
@@ -464,7 +465,7 @@ export class Valley {
     window.addEventListener('pagehide', () => this.shops.persist());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.shops.persist(); this.audio.suspend(); } else { this.audio.resume(); this.shops.back(); } });
   }
-  private column!: HTMLElement;
+  private column!: HTMLElement; private helm!: Helm; private touch = matchMedia('(pointer: coarse)').matches;
   private build(layer: HTMLElement) {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
@@ -478,7 +479,7 @@ export class Valley {
     this.name = $('.vl-place strong'); this.where = $('.vl-place span'); this.banner = $('.vl-guide'); this.bannerText = $('.vl-guide b'); this.bannerFar = $('.vl-guide small'); this.bannerIcon = $('.vl-guide i');
     this.column = $('.vl-top'); this.pad = $('.vl-pad'); this.speedo = $('.vl-speed output span');
     this.hornButton = $('.vl-horn');
-    this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake'));
+    this.hornButton.onclick = () => this.horn(); this.input.bindBrake($('.vl-brake')); this.helm = new Helm(ui, this.pad, ICONS.horn, () => this.horn());
     this.bikeButton = $('.vl-bike'); this.carButton = $('.vl-car'); this.notices = new Notices($('.vl-toast')); easyToClose();
     this.snackButton = $('.vl-snack'); this.input.bindTapTarget(this.snackButton, () => this.enjoy()); this.orders = $('.vl-order'); $('.vl-order header button').onclick = () => { this.orders.hidden = true; };
     this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
@@ -597,7 +598,7 @@ export class Valley {
     const out = [...this.traffic.boxes(car.x, car.z, 14), ...this.parked(), ...this.shops.solidsNear(car.x, car.z), ...this.shops.vehiclesNear(car.x, car.z, 14)];
     for (const l of this.terrain.lots.all) {
       if (Math.hypot(car.x - l.x, car.z - l.z) > l.r + 4) continue;
-      const home = l.id === 'home', [x0, x1, z0, z1] = home ? [HOME.hx0, HOME.hx1, HOME.hz0, HOME.hz1] : [l.a, l.b, -l.depth, 0], c = l.place.toWorld({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 });
+      const home = l.id === 'home', [x0, x1, z0, z1] = home ? [LODGE.hx0, LODGE.hx1, LODGE.hz0, LODGE.hz1] : [l.a, l.b, -l.depth, 0], c = l.place.toWorld({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 });
       out.push(solid(c.x, c.z, (x1 - x0) / 2, (z1 - z0) / 2, l.place.turn));
     }
     return out;
@@ -673,6 +674,9 @@ export class Valley {
     const { player: p, stage, input, car } = this;
     if (this.room && !this.room.connected && !this.room.city) return;
     this.time += dt;
+    const helm = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && this.shops.save.settings.drive !== 'stick';
+    if (this.helm.show(helm)) try { if (!localStorage.getItem('empire-street-wheel')) { localStorage.setItem('empire-street-wheel', '1'); this.say('Turn the wheel, hold the green pedal to go. Hold the brake to back up'); } } catch { /* told next time, then */ }
+    this.helm.step(dt, car.speed); input.pedals = helm ? this.helm.state : undefined; stage.trailing = helm;
     input.update();
     this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.about) if (!p.carSeat || this.carried || c !== car) if (c !== this.boarding?.car) this.cars.push(c.box);
     const oldX = p.x, oldZ = p.z;
@@ -759,7 +763,7 @@ export class Valley {
     beginBicycleLights();
     shops.drawBefore(dt);
     this.sense(wet);
-    chars.begin(stage.camera);
+    chars.begin(stage.camera, dt);
     p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
@@ -767,7 +771,7 @@ export class Valley {
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
     if (!holiday.away) this.life.draw(chars, stage.night);
     for (const f of this.friends.list) f.unseen = !!shops.within && !!f.actor.shopExit !== !!p.shopExit && Math.abs(f.actor.y - p.y) > 2;
-    this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
+    this.friends.wheel = !!this.input.pedals; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
     this.airport.draw(this.time);
     if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);
@@ -791,13 +795,13 @@ export class Valley {
     if (!this.seasoned) { this.seasoned = true; this.air.start(this.winter); }
     air.field.value = drift.uSkyField.value; air.drift.value.copy(drift.uSkyDrift.value as THREE.Vector4);
     let dry: { x: number; z: number; ry: number; hw: number; hd: number } | undefined; if (within?.place) { const c = within.place.toWorld({ x: (within.x0 + within.x1) / 2, z: -within.depth / 2 }); dry = { x: c.x, z: c.z, ry: within.place.turn, hw: (within.x1 - within.x0) / 2, hd: within.depth / 2 }; }
-    else if (home.inside()) { const c = home.plot.place.toWorld({ x: (HOME.hx0 + HOME.hx1) / 2, z: (HOME.hz0 + HOME.hz1) / 2 }); dry = { x: c.x, z: c.z, ry: home.plot.place.turn, hw: (HOME.hx1 - HOME.hx0) / 2, hd: (HOME.hz1 - HOME.hz0) / 2 }; }
+    else if (home.inside()) { const c = home.plot.place.toWorld({ x: (LODGE.hx0 + LODGE.hx1) / 2, z: (LODGE.hz0 + LODGE.hz1) / 2 }); dry = { x: c.x, z: c.z, ry: home.plot.place.turn, hw: (LODGE.hx1 - LODGE.hx0) / 2, hd: (LODGE.hz1 - LODGE.hz0) / 2 }; }
     this.air.update({ dt, time: this.time, hour: this.save.clock * 24, night: stage.night, sky, wet: stage.roadWetness.value, winter: this.winter, x: p.x, y: p.y, z: p.z, sun: this.sun, behind: stage.chase, background: stage.scene.background as THREE.Color, dry });
     settle(sky === 'rain' || sky === 'squall' ? 0.85 : sky === 'drizzle' ? 0.35 : 0);
     if ((this.stroke += dt) > 0.34 && (this.sea.active || this.terrain.water(p.x, p.z) > 0.03 && Math.hypot(p.vx, p.vz) > 0.4 && p.y < this.terrain.landHeight(p.x, p.z) + 0.6)) { this.stroke = 0; stir(p.x, p.z, this.sea.active ? 0.9 : 0.55); }
     waterClock.wind.value = air.wind.value; stage.shafts = this.air.shafts;
-    const up = shops.above, high = home.inside() ? p.y - home.plot.floor > HOME.storey * 0.6 : (up?.storey ?? 0) === 1;
-    (this.looks ??= new Looks(stage)).update(dt, dry && ((up?.storey ?? 0) < 2 || home.inside()) ? { key: within ?? home, ...dry, floor: within ? within.place!.floor + (high ? levels[1] : 0) : home.plot.floor + (high ? HOME.storey : 0.05), high: within ? CEILING : HOME.storey - 0.2, look: within ? high ? up!.glow : within.look : home.look(high ? 1 : 0), toWorld: q => (within ? within.place! : home.plot.place).toWorld(q) } : undefined, p);
+    const up = shops.above, high = home.inside() ? p.y - home.plot.floor > LODGE.storey * 0.6 : (up?.storey ?? 0) === 1;
+    (this.looks ??= new Looks(stage)).update(dt, dry && ((up?.storey ?? 0) < 2 || home.inside()) ? { key: within ?? home, ...dry, floor: within ? within.place!.floor + (high ? levels[1] : 0) : home.plot.floor + (high ? LODGE.storey : 0.05), high: within ? CEILING : (high ? 0 : LODGE.storey) + LODGE.upperWall + LODGE.rise, look: within ? high ? up!.glow : within.look : home.look(high ? 1 : 0), toWorld: q => (within ? within.place! : home.plot.place).toWorld(q) } : undefined, p);
   }
   private looks?: Looks;
   /** The roof over the player's head, if there is one: whether a spot is under it too. */
@@ -876,7 +880,7 @@ export class Valley {
     const going = Math.hypot(p.vx, p.vz) > 1 || !!p.carSeat && Math.abs(this.car.speed) > 1; this.moved = going ? this.moved || now : 0; this.ui.classList.toggle('moving', going && now - this.moved > 700);
     this.carButton.classList.toggle('vl-drive', !up && !p.carSeat && !!(this.handy ?? this.rack));
     const wheels = !!p.carSeat && !this.carried, riding = p.cycling && !this.carried && !this.airport.away;
-    this.pad.hidden = !wheels && !riding;
+    this.pad.hidden = !wheels && !riding; this.ui.classList.toggle('helmed', !!this.input.pedals);
     if (!this.pad.hidden) {
       set(this.speedo, `${Math.round(Math.abs(wheels ? this.car.speed : Math.hypot(p.vx, p.vz)) * 3.6)} km/h`);
       const kind = wheels ? 'horn' : 'bell'; if (this.hornButton.dataset.kind !== kind) { this.hornButton.dataset.kind = kind; this.hornButton.innerHTML = `${wheels ? ICONS.horn : ICONS.bell}<span>${wheels ? 'Horn' : 'Bell'}</span>`; }

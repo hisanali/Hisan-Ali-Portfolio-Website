@@ -4,7 +4,7 @@
 
 import type * as THREE from 'three';
 import { BUSINESSES } from '../config/businesses';
-import { HOME } from '../config/home';
+import { LODGE } from '../config/home-city';
 import type { BusinessDef, ThemeDef } from '../config/types';
 import type { AABB } from '../world/nav';
 import { Placement } from '../world/placement';
@@ -195,14 +195,14 @@ export const SPLAY = 0.9;
 /** The player's own plot, with its gate and driveway onto the street. */
 export class HomePlot extends Plot {
   constructor(plan: LotPlan, net: Network, level: (x: number, z: number) => number, ground: (x: number, z: number) => number) {
-    super('home', plan, { a: HOME.x0, b: HOME.x1, depth: -HOME.z0, kind: 'walk', rect: { x0: HOME.x0 - 0.35, x1: HOME.x1 + 0.35, z0: HOME.z0 - 0.45, z1: 0 }, setback: 0.35 }, net, level, ground);
+    super('home', plan, { a: LODGE.x0, b: LODGE.x1, depth: -LODGE.z0, kind: 'walk', rect: { x0: LODGE.x0 - 0.35, x1: LODGE.x1 + 0.35, z0: LODGE.z0 - 0.45, z1: 0 }, setback: 0.35 }, net, level, ground);
   }
   /** What has been laid on the ground so far: the path, the drive, floors and decking, with their heights. */
   tops: { x0: number; x1: number; z0: number; z1: number; y: number }[] = [];
   /** The street falls away along the plot, so the drive slopes down to it: this far, from the garage to the front. */
-  readonly dip = this.floor - (this.edgeAt(HOME.driveway.x0).y + this.edgeAt(HOME.driveway.x1).y) / 2;
+  readonly dip = this.floor - (this.edgeAt(LODGE.driveway.x0).y + this.edgeAt(LODGE.driveway.x1).y) / 2;
   override surface(x: number, z: number) {
-    const { x0, x1, back } = HOME.driveway, y = super.surface(x, z), off = Math.max(x0 - x, x - x1);
+    const { x0, x1, back } = LODGE.driveway, y = super.surface(x, z), off = Math.max(x0 - x, x - x1);
     if (z <= back || off > (z > 0 ? SPLAY : 0)) return y;
     if (z <= 0) return this.floor - this.dip * (z - back) / -back + 0.05 * Math.max(0, 1 + z / 0.4);
     // In front of the plot it meets the pavement, and widens a little on its way.
@@ -213,12 +213,12 @@ export class HomePlot extends Plot {
     const y = super.height(x, z);
     if (y === undefined) return y;
     const p = this.place.toLocal({ x, z }), on = this.tops.find(o => p.x > o.x0 && p.x < o.x1 && p.z > o.z0 && p.z < o.z1);
-    return !on ? y : on.x0 === HOME.driveway.x0 ? this.floor - this.dip * Math.max(0, 1 - p.z / HOME.driveway.back) + on.y : this.floor + on.y;
+    return !on ? y : on.x0 === LODGE.driveway.x0 ? this.floor - this.dip * Math.max(0, 1 - p.z / LODGE.driveway.back) + on.y : this.floor + on.y;
   }
-  openings(): [number, number][] { return [[HOME.gate[0] - 0.6, HOME.gate[1] + 0.6], [HOME.driveway.x0 - 0.8, HOME.driveway.x1 + 0.8]]; }
+  openings(): [number, number][] { return [[LODGE.gate[0] - 0.6, LODGE.gate[1] + 0.6], [LODGE.driveway.x0 - 0.8, LODGE.driveway.x1 + 0.8]]; }
   /** On the drive, in the garage, or crossing the pavement to them: where a car may go off the road. */
   drives(x: number, z: number) {
-    const p = this.place.toLocal({ x, z }), d = HOME.driveway, g = HOME.garage;
+    const p = this.place.toLocal({ x, z }), d = LODGE.driveway, g = LODGE.garage;
     if (p.x > d.x0 && p.x < d.x1 && p.z > d.back && p.z < 6) return true;
     return p.x > g.x0 && p.x < g.x1 && p.z > g.z0 && p.z < d.back + 0.1;
   }

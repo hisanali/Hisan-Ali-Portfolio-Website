@@ -113,7 +113,7 @@ const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
 
 // o: { sway, leaf, cut, tag, uniforms, vertexHead, vertex, fragmentHead, color, normal, rough, end }
 // Animals out in the rain: how much darker their coat turns, how glossy, and how large the drops are that stand on it, in the measure each was modelled in (0 where the skin has no such measure).
-const COATS = { frog: [.60, .06, 60], rat: [.50, .34, 0], tail: [.72, .22, 0], lizard: [.50, .09, 110], bird: [.56, .26, 0], hawk: [.56, .28, 0], feather: [.58, .26, 0], croc: [.66, .16, 110], turtle: [.70, .14, 260], giant: [.80, .24, 300], python: [.80, .13, 0], head: [.80, .13, 0], moult: [.86, .16, 0] };
+const COATS = { frog: [.60, .06, 60], rat: [.50, .34, 0], tail: [.72, .22, 0], lizard: [.50, .09, 110], bird: [.56, .26, 0], hawk: [.56, .28, 0], deer: [.50, .36, 0], monkey: [.52, .34, 0], crab: [.66, .10, 120], feather: [.58, .26, 0], croc: [.66, .16, 110], turtle: [.70, .14, 260], giant: [.80, .24, 300], python: [.80, .13, 0], head: [.80, .13, 0], moult: [.86, .16, 0] };
 export function jungle(material, o = {}) {
   const coat = COATS[o.tag];
   const patch = (shader, shadowPass) => {
