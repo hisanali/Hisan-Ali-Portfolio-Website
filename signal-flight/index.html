@@ -2,6 +2,7 @@
 <html lang="en">
 <!-- The body tags are left out (they are optional in HTML) and the closing head tag is in capitals on purpose: the site build looks for them to add its own header, footer and styles, and this game fills the whole screen without them. -->
 <head>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
@@ -33,16 +34,19 @@
   <button id="b-cam" class="tb" aria-label="Change camera">Cam</button>
 </div>
 
+<div id="cine" hidden><i class="bar"></i><i class="bar"></i><div class="title"><p>Signal Flight</p><h2>Neon Harbour</h2></div><button id="b-skip">Skip</button></div>
+<pre id="perf" hidden></pre>
+
 <div id="start" class="screen">
   <div class="card">
     <p class="eyebrow">Signal Flight · World 1</p>
     <h1>Neon Harbour</h1>
-    <p class="lede">Three laps, sixteen gates. Under the bridge, over the marina, between the towers and across the ridge.</p>
+    <p class="lede">Three laps, sixteen gates of light. Under the bridge, over the marina, between the towers and across the ridge.</p>
     <div class="keys" id="keys-desk"><span><kbd>W</kbd> climb</span><span><kbd>S</kbd> dive</span><span><kbd>A</kbd><kbd>D</kbd> turn</span><span><kbd>Shift</kbd> boost</span><span><kbd>Space</kbd> brake</span><span><kbd>C</kbd> camera</span></div>
     <div class="keys" id="keys-touch" hidden><span>Left thumb steers</span><span>Up on the stick climbs</span><span>Right thumb: boost and brake</span></div>
     <button id="b-start" disabled>Loading…</button>
     <button id="b-watch" class="ghost" disabled>Watch a lap</button>
-    <p class="small">Arcade mode. Early build: plain shapes, final course.</p>
+    <p class="small">Arcade mode. Blue hour.</p>
   </div>
 </div>
 
@@ -55,6 +59,7 @@
     <div class="row"><span>Picture</span><button id="o-q" class="opt">Auto</button></div>
     <div class="row"><span>Guide line</span><button id="o-guide" class="opt">On</button></div>
     <div class="row"><span>Sound</span><button id="o-sound" class="opt">On</button></div>
+    <div class="row"><span>Opening</span><button id="o-intro" class="opt">On</button></div>
   </div>
 </div>
 

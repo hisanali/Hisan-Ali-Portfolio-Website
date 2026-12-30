@@ -25,9 +25,16 @@ export const hit = (x, y, alt, room = 3.6) => {
   return null;
 };
 
-const spawnAt = (li, s) => { const p = LINE[(li + N) % N], t = tangent((li + N) % N); Object.assign(s, {x: p.x, y: p.y, alt: p.alt, heading: Math.atan2(t.x, -t.y), pitch: Math.asin(t.z), bank: 0, speed: TUNE.cruise, turn: 0}); };
-export const create = () => { const s = {mode: 'arcade', next: 0, lap: 0, started: false, finished: false, time: 0, lapStart: 0, laps: [], penalty: 0, score: 0, streak: 0, mult: 1, shields: TUNE.shields, boost: 1, safe: 1.5, cleared: 0, missed: 0, hits: 0, lastGate: -1, events: []}; spawnAt(gates[0].li - 9, s); return s; };
+const spawnAt = (li, s) => { const p = LINE[(li % N + N) % N], t = tangent((li % N + N) % N); Object.assign(s, {x: p.x, y: p.y, alt: p.alt, heading: Math.atan2(t.x, -t.y), pitch: Math.asin(t.z), bank: 0, speed: TUNE.cruise, turn: 0}); };
+// The race has a rolling start about 400 m before gate 06, where the opening sequence hands over. A lap is sixteen gates from there.
+export const FIRST = 5;
+export const START = (() => { let i = gates[FIRST].li, d = 0; while (d < 400) { const a = LINE[i], b = LINE[i - 1]; d += Math.hypot(a.x - b.x, a.y - b.y, a.alt - b.alt); i -= 1; } return i; })();
+export const create = () => { const s = {mode: 'arcade', next: FIRST, lap: 0, passed: 0, started: true, finished: false, time: 0, lapStart: 0, laps: [], penalty: 0, score: 0, streak: 0, mult: 1, shields: TUNE.shields, boost: 1, safe: 1.5, cleared: 0, missed: 0, hits: 0, lastGate: -1, events: []}; spawnAt(START, s); return s; };
+/** Put the jet on the racing line at index li, pointing along it, with the next gate set to match. Used by the opening sequence. */
+export const place = (s, li) => { spawnAt(li, s); s.next = Math.ceil((((li % N) + N) % N) / 24) % gates.length; s.safe = 0.2; return s; };
 const say = (s, type, data = {}) => { s.events.push({type, ...data}); };
+
+const lapCheck = (s) => { s.passed += 1; if (s.passed % gates.length) return; s.laps.push(s.time - s.lapStart); s.lapStart = s.time; s.lap += 1; say(s, 'lap', {time: s.laps[s.laps.length - 1], lap: s.lap}); if (s.lap >= TUNE.laps) { s.finished = true; say(s, 'finish', {time: s.time + s.penalty}); } };
 
 /** Advance one step. input: {turn -1..1 (right positive), climb -1..1 (up positive), boost, brake}. */
 export const step = (s, input, dt) => {
@@ -44,16 +51,15 @@ export const step = (s, input, dt) => {
   if (before < 0 && after >= 0) {
     const f = before / (before - after), cx = px + (s.x - px) * f, cy = py + (s.y - py) * f, ca = pa + (s.alt - pa) * f, side = (cx - g.x) * -g.ny + (cy - g.y) * g.nx, up = ca - g.alt, hw = g.w / 2 * TUNE.gateScale, hh = g.h / 2 * TUNE.gateScale;
     if (Math.abs(side) <= hw && Math.abs(up) <= hh) {
-      if (g.n === 1) { if (s.started) { s.laps.push(s.time - s.lapStart); s.lap += 1; say(s, 'lap', {time: s.laps[s.laps.length - 1], lap: s.lap}); if (s.lap >= TUNE.laps) { s.finished = true; say(s, 'finish', {time: s.time + s.penalty}); } } else { s.started = true; say(s, 'start'); } s.lapStart = s.time; }
-      const centre = Math.round(100 * Math.max(0, 1 - Math.hypot(side / hw, up / hh))); s.streak += 1; s.mult = Math.min(5, 1 + Math.floor(s.streak / 4)); const pts = (100 + centre) * s.mult; s.score += pts; s.cleared += 1; s.lastGate = s.next; s.next = (s.next + 1) % gates.length; say(s, 'gate', {n: g.n, pts, centre});
-    } else if (Math.hypot(side, up) < 450) { s.streak = 0; s.mult = 1; s.missed += 1; s.penalty += TUNE.missPenalty; s.lastGate = s.next; if (g.n === 1 && !s.started) { s.started = true; s.lapStart = s.time; } s.next = (s.next + 1) % gates.length; say(s, 'miss', {n: g.n}); }
+      const centre = Math.round(100 * Math.max(0, 1 - Math.hypot(side / hw, up / hh))); s.streak += 1; s.mult = Math.min(5, 1 + Math.floor(s.streak / 4)); const pts = (100 + centre) * s.mult; s.score += pts; s.cleared += 1; s.lastGate = s.next; s.next = (s.next + 1) % gates.length; say(s, 'gate', {n: g.n, i: g.i, pts, centre}); lapCheck(s);
+    } else if (Math.hypot(side, up) < 450) { s.streak = 0; s.mult = 1; s.missed += 1; s.penalty += TUNE.missPenalty; s.lastGate = s.next; s.next = (s.next + 1) % gates.length; say(s, 'miss', {n: g.n}); lapCheck(s); }
   }
   // collisions
   const what = s.safe > 0 ? null : hit(s.x, s.y, s.alt);
   if (what) { s.hits += 1; s.shields -= 1; s.streak = 0; s.mult = 1;
-    if (s.shields <= 0) { s.shields = TUNE.shields; s.penalty += TUNE.resetPenalty; spawnAt(gates[Math.max(0, s.lastGate)].li + 2, s); say(s, 'reset', {what}); }
+    if (s.shields <= 0) { s.shields = TUNE.shields; s.penalty += TUNE.resetPenalty; spawnAt(s.lastGate < 0 ? START : gates[s.lastGate].li + 2, s); say(s, 'reset', {what}); }
     else { // back onto the line at the nearest point between the last gate and the next one, never past the next gate
-      const from = s.lastGate < 0 ? gates[0].li - 9 : gates[s.lastGate].li + 1, span = ((gates[s.next].li - from) % N + N) % N || N, top = Math.max(0, span - 4); let best = 0, bd = 1e9;
+      const from = s.lastGate < 0 ? START - 2 : gates[s.lastGate].li + 1, span = ((gates[s.next].li - from) % N + N) % N || N, top = Math.max(0, span - 4); let best = 0, bd = 1e9;
       for (let j = 0; j <= top; j += 1) { const q = LINE[((from + j) % N + N) % N], dd = (q.x - s.x) ** 2 + (q.y - s.y) ** 2 + (q.alt - s.alt) ** 2; if (dd < bd) { bd = dd; best = j; } }
       spawnAt(from + Math.min(best + 2, top), s); say(s, 'hit', {what}); }
     s.safe = 1.5; }
@@ -61,7 +67,7 @@ export const step = (s, input, dt) => {
 };
 
 /** The pilot asks to be put back at the last gate. */
-export const recover = (s) => { if (s.finished) return; s.penalty += TUNE.resetPenalty; s.streak = 0; s.mult = 1; s.shields = TUNE.shields; spawnAt(gates[Math.max(0, s.lastGate)].li + 2, s); s.safe = 1.5; say(s, 'reset', {what: 'pilot'}); };
+export const recover = (s) => { if (s.finished) return; s.penalty += TUNE.resetPenalty; s.streak = 0; s.mult = 1; s.shields = TUNE.shields; spawnAt(s.lastGate < 0 ? START : gates[s.lastGate].li + 2, s); s.safe = 1.5; say(s, 'reset', {what: 'pilot'}); };
 
 /** A simple pilot that follows the racing line; used by the tests and the demo flight. */
 export const autopilot = (s) => {
