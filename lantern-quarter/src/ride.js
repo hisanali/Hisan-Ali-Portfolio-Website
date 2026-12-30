@@ -207,9 +207,14 @@ export class Ride {
 
   // ---------------------------------------------------------------- riding
   shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); resolve(b, 0.42, true); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5) return 3; return 0; }
+  /** Ridden at a slant into a hedge or a fence it turns along it, as any horse would; ridden straight at one, it stops. */
+  along(to) {
+    const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) if (this.shutAt(h.pos.x + s * f, h.pos.z + k * f)) return false; return true; };
+    if (abs(wrap(to - h.yaw)) > 1.6 || open(to)) { this.lean2 = 0; return to; } const w = this.lean2 || (wrap(h.yaw - to) < 0 ? -1 : 1); for (let i = 1; i < 12; i++) for (const q of [w, -w]) if (open(to + q * i * 0.12)) { this.lean2 = q; return to + q * i * 0.12; } return h.v < 0.6 ? h.yaw : to;
+  }
   steer(dt, m, mag, cam) {
     const h = this.h, s = sin(cam.yaw), k = cos(cam.yaw), wx = -m.y * s - m.x * k, wz = -m.y * k + m.x * s; this.pushed = mag > 0.12; let want = 0, turn = 0, back = false;
-    if (this.pushed) { const er = wrap(atan2(wx, wz) - h.yaw), v = h.v, lim = lerp(lerp(0.95, 0.85, smooth(v, 0, 2)), 0.42, smooth(v, 3, 9)); back = abs(er) > 2.15 && (v > 0.5 || this.was2); this.was2 = back && v > 0.12;
+    if (this.pushed) { const er = wrap(this.along(atan2(wx, wz)) - h.yaw), v = h.v, lim = lerp(lerp(0.95, 0.85, smooth(v, 0, 2)), 0.42, smooth(v, 3, 9)); back = abs(er) > 2.15 && (v > 0.5 || this.was2); this.was2 = back && v > 0.12;
       if (back) this.runT = 0; else { this.runT = m.run ? this.runT + dt : max(0, this.runT - dt * 3); want = m.run ? min(9.6, 3.4 + max(0, this.runT - 1.6) * 1.9) : 1.75 * min(1, 0.55 + mag * 0.45); if (abs(er) > 0.9) want = min(want, abs(er) > 1.6 ? 0.55 : 1.6); turn = clamp(er * 1.9, -lim, lim); } } else this.runT = 0;
     // it stops of its own accord before whatever it cannot get through
     const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note('The bay will not go in among the houses', 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
@@ -223,7 +228,7 @@ export class Ride {
   /** The rider goes with it: sits to the walk, rises to the trot, stands a little over the gallop. */
   gait(dt) {
     const h = this.h, v = h.v, trot = smooth(v, 2.1, 2.7) * (1 - smooth(v, 4.4, 5.4)), run = smooth(v, 4.6, 6.4), walk = smooth(v, 0.2, 1.2) * (1 - trot) * (1 - run), ph = h.ph * TAU, r = 0.5 - 0.5 * cos(ph - 0.9), k = 1 - Math.exp(-14 * dt); this.go2 = run;
-    const up = trot * 0.075 * r * r * (3 - 2 * r) + run * (0.052 + 0.012 * sin(ph)), fork = trot * 0.030 * r + run * 0.035 + walk * 0.008 * sin(ph * 2); this.up += (up - this.up) * k; this.fork += (fork - this.fork) * k; this.bow = damp(this.bw || 0, 0.03 * walk + 0.13 * trot + 0.40 * run + clamp((v - this.wasV) / max(dt, 1e-3) * 0.02, -0.07, 0.08), 6, dt); this.bw = this.bow; this.wasV = v; this.nodZ = damp(this.nodZ || 0, walk * 0.012 * sin(ph * 2 + 0.6) + run * 0.030 * sin(ph + 0.4), 16, dt);
+    const up = trot * 0.075 * r * r * (3 - 2 * r) + run * (0.052 + 0.012 * sin(ph)), fork = trot * 0.030 * r + run * 0.035 + walk * 0.008 * sin(ph * 2); this.up += (up - this.up) * k; this.fork += (fork - this.fork) * k; this.bow = damp(this.bw || 0, 0.03 * walk + 0.13 * trot + 0.48 * run + clamp((v - this.wasV) / max(dt, 1e-3) * 0.02, -0.07, 0.08), 6, dt); this.bw = this.bow; this.wasV = v; this.nodZ = damp(this.nodZ || 0, walk * 0.012 * sin(ph * 2 + 0.6) + run * 0.030 * sin(ph + 0.4), 16, dt);
   }
 }
 const qA = new Q(), qB = new Q(), qC = new Q(), fx = new V(), fy = new V(), fz = new V();

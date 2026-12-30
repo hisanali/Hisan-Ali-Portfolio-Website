@@ -154,7 +154,7 @@ export class Cloth {
         for (let l = 0; l < this.limbs; l++) { // tapered capsules, swept between frames; cloth on the wrong side is led out the way it faces
           const j = l * 6, p0 = L[j] + (Lb[j] - L[j]) * f, p1 = L[j + 1] + (Lb[j + 1] - L[j + 1]) * f, p2 = L[j + 2] + (Lb[j + 2] - L[j + 2]) * f, d0 = L[j + 3] + (Lb[j + 3] - L[j + 3]) * f - p0, d1 = L[j + 4] + (Lb[j + 4] - L[j + 4]) * f - p1, d2 = L[j + 5] + (Lb[j + 5] - L[j + 5]) * f - p2, dd = 1 / (d0 * d0 + d1 * d1 + d2 * d2), ra = lr[l * 2] * S, rb = lr[l * 2 + 1] * S;
           for (let i = first * 3; i < n * 3; i += 3) {
-            let qx = x[i] - p0, qy = x[i + 1] - p1, qz = x[i + 2] - p2; let t = (qx * d0 + qy * d1 + qz * d2) * dd; t = t < 0 ? 0 : t > 1 ? 1 : t; qx -= d0 * t; qy -= d1 * t; qz -= d2 * t; const r2 = qx * qx + qy * qy + qz * qz, R = ra + (rb - ra) * t; let ex, ey, ez;
+            let qx = x[i] - p0, qy = x[i + 1] - p1, qz = x[i + 2] - p2; let t = (qx * d0 + qy * d1 + qz * d2) * dd; t = t < 0 ? 0 : t > 1 ? 1 : t; qx -= d0 * t; qy -= d1 * t; qz -= d2 * t; const r2 = qx * qx + qy * qy + qz * qz, R = ra + (rb - ra) * t + 0.014 * wide * S; let ex, ey, ez;
             const nx = fc[i], ny = fc[i + 1], nz = fc[i + 2], dn = qx * nx + qy * ny + qz * nz;
             if (dn > 0) { if (r2 >= R * R) continue; const m = Math.sqrt(r2) || 1e-6, k = (R - m) / m; ex = qx * k; ey = qy * k; ez = qz * k; } // simply too close
             else { const g = R * R - r2 + dn * dn; if (g <= 0) continue; const k = Math.sqrt(g) - dn; if (k > this.gap) continue; const m = Math.min(k, 0.09); ex = nx * m; ey = ny * m; ez = nz * m; } // the leg has got ahead of the cloth: carry it out the way this panel faces
