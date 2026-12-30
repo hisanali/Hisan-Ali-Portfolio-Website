@@ -11,6 +11,7 @@ import { WAYS, HALF, toSeg, near, pairs } from './ground.js';
 import { POSTS, TREES, SKIPS, HEAPS } from './map.js';
 import { RING } from './net-plan.js';
 import { mass, raise, yard, design } from './houses.js';
+import { outside } from './outside.js';
 import { mosque, mosqueFar, hotel, hotelFar, hotelWash, HOTEL_GLOW, KITCHEN_GLOW } from './special.js';
 
 const CELL = 75, PI = Math.PI, hyp = Math.hypot, cells = new Map();
@@ -47,7 +48,7 @@ function* detail(W, c, tier, g) {
   for (const [x, z, dx, dz, l, w, k] of c.paint) ribbon(b, 'paint', x, z, dx, dz, l, w, .014, [k, k, k * .97].reduce((s, v) => s << 8 | Math.round(v * 238), 0)); for (const h of c.humps || []) hump(b, h); c.posts.forEach((p, i) => post(b, p, i + Math.abs(p[0] | 0))); c.skips.forEach((s, i) => skip(b, s, i + Math.abs(s[1] | 0))); for (const h of c.heaps) heap(b, h); if (Math.abs(c.x - RING.x) < CELL / 2 && Math.abs(c.z - RING.z) < CELL / 2) isle(b); wear(b, c); yield; yield* flush();
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
-  for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else yield* raise(b, L); b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
+  for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else { yield* raise(b, L); outside(b, L); } b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
 }
 export { detail, cells };
 

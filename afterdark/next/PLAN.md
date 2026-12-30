@@ -420,7 +420,11 @@ No map change. Every name here is invented except Bella Bathwares and Water Stud
 - [ ] Google Street View pictures could not be opened from here. Public shop photographs and map pins were used instead.
 - [ ] Shops marked `n` in `src/mabela/names.js` have a real name and place, but their front was not seen.
 - [ ] Which bay of a building a shop has is the nearest one to its pin, not surveyed. A few shops share crowded walls and sit some metres off.
-- [ ] The grass terraces, umbrellas and brick arch of some shops are not built. One building that clashes with the mosque was left out.
+- [x] The owner confirmed on 30 December 2026: the neighbours' real names stay on the public preview.
+- [x] Outside the shops, from customers' photographs (`src/mabela/fore.js`, `outside.js`): Darbar's grass carpet, lit gate and tables; Mezza's orange umbrellas, ivy fence and leafy gate; Bani Gala's dish pictures, bulbs and railing; the Syrian grill's green steps, picket fence and awning; Hassan's brick arch and old machines; the stacked coolers at Used AC; the raised walk at Al Rokn; steps at Glass Solutions, City Lock and Al Rahi. Fences, tables and steps are solid; cars keep off. Depths are fitted to our street and are approximate.
+- [x] Traffic: with other random runs cars could overlap at junctions, which the single tested run had hidden. Fixed: buses swing clear, cars stopped inside a junction are seen, short links are entered slowly. Four runs are tested now, twenty were checked.
+- [ ] No full-length bus in Al Ma'bela for now: it cannot get round the split roads at the roundabout without crossing the other lane.
+- [ ] Left out: Darbar's flag stickers (the Omani flag carries the state emblem). One building that clashes with the mosque.
 
 ## Future extensions: ideas only
 

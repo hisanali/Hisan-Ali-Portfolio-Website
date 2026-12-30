@@ -41,7 +41,7 @@
 
 ## Names
 
-Bella's marks belong to their owner and are used as the owner asked. Since 30 December 2026 the neighbours carry their real business names, because the owner asked for only real things. They are written in our own plain lettering, with no copied logos, no phone numbers and no photographs. `NAMED` in `src/mabela/real.js` turns them all off. The mosque is drawn without a name. Homes have no names or personal details.
+Bella's marks belong to their owner and are used as the owner asked. Since 30 December 2026 the neighbours carry their real business names, because the owner asked for only real things and then confirmed they stay on the public preview. They are written in our own plain lettering, with no copied logos, no phone numbers and no photographs. `NAMED` in `src/mabela/real.js` turns them all off. The mosque is drawn without a name. Homes have no names or personal details.
 
 ## What would make it exact
 

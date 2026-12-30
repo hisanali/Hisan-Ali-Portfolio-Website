@@ -26,7 +26,8 @@ export function city() {
   // round and round
   const C = RING.c, ang = p => Math.atan2(p[1] - RING.z, p[0] - RING.x); for (const k in C) node(k, ...C[k], { r: 4.2 });
   for (const [a, b] of [['NE', 'NW'], ['NW', 'SW'], ['SW', 'SE'], ['SE', 'NE']]) { let u = ang(C[a]), v = ang(C[b]); while (v > u) v -= Math.PI * 2; const mid = []; for (let i = 1; i < 6; i++) { const t = u + (v - u) * i / 6; mid.push([RING.x + Math.cos(t) * RING.r, RING.z + Math.sin(t) * RING.r]); } n.road('o' + a, a, b, mid, { oneway: 1, lane: .01, v: 6.6, y: 0 }); }
-  for (const [w, c, into] of ARMS) { let p = WAYS[w].p.map(q => [...q]); const far = q => hyp(q[0] - RING.x, q[1] - RING.z); if ((far(p[0]) > far(p.at(-1))) !== !!into) p.reverse(); const o = into ? p[0] : p.at(-1), k = root(id(...o)); if (!at.has(k)) node(k, ...o, { r: 6 }); n.road('a' + w, into ? k : c, into ? c : k, p.slice(1, -1), { oneway: 1, lane: .01, v: 8, y: 0 }); }
+  for (const [w, c, into] of ARMS) { let p = WAYS[w].p.map(q => [...q]); const far = q => hyp(q[0] - RING.x, q[1] - RING.z); if ((far(p[0]) > far(p.at(-1))) !== !!into) p.reverse(); const o = into ? p[0] : p.at(-1), k = root(id(...o)); if (!at.has(k)) node(k, ...o, { r: 6 }); n.road('a' + w, into ? k : c, into ? c : k, p.slice(1, -1), { oneway: 1, lane: .85, v: 8, y: 0 }); }
+  for (const r of n.roads) r.small = 1; // a twelve-metre bus cannot get round these corners without its tail crossing the other lane
   n.build(); walks(n, E); return n;
 }
 const M = 6, inBlock = (x, z) => x > LIMIT.x0 + M && x < LIMIT.x1 - M && z > LIMIT.z0 + M && z < LIMIT.z1 - M;

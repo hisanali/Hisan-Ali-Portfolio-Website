@@ -5,7 +5,7 @@ import { NAMES } from './names.js';
 const COLS = 6, ROWS = 21, CARDS = 123, PILLARS = 121;
 export const BOARDS = parse(NAMES);
 /** which fitted-out room (see trades.js and rooms.js) suits each trade */
-export const FIT = { tiles: 20, sanitary: 21, build: 22, store: 22, steel: 36, wood: 36, alu: 36, electric: 23, paint: 24, food: 25, laundry: 26, furniture: 27, kitchen: 22, parts: 28, tyres: 28, garage: 28, wash: 28, polish: 28, carparts: 28, office: 29, clinic: 29, rent: 29, hotel: 14, toys: 30, print: 31, optic: 32, gym: 33, butcher: 34, flowers: 35, tailor: 4, barber: 16, pharmacy: 7, grill: 10, bakery: 3, juice: 11, mobiles: 17, textiles: 9, spices: 13, incense: 6, books: 12, silver: 8, carpets: 19, halwa: 5, fish: 18, coffee: 37, stone: 20, doors: 36, light: 23, glass: 36, sign: 31, seat: 28, coolfix: 22, lock: 24 };
+export const FIT = { tiles: 20, sanitary: 21, build: 22, store: 22, steel: 36, wood: 36, alu: 36, electric: 23, paint: 24, food: 25, laundry: 26, furniture: 27, kitchen: 22, parts: 28, tyres: 28, garage: 28, wash: 28, polish: 28, carparts: 28, office: 29, clinic: 29, rent: 29, hotel: 14, toys: 30, print: 31, optic: 32, gym: 33, butcher: 34, flowers: 35, tailor: 4, barber: 16, pharmacy: 7, grill: 10, bakery: 3, juice: 11, mobiles: 17, textiles: 9, spices: 13, incense: 6, books: 12, silver: 8, carpets: 19, halwa: 5, fish: 18, coffee: 37, stone: 20, doors: 36, light: 23, glass: 36, sign: 31, seat: 28, coolfix: 22, lock: 22 };
 export const byKey = k => { const i = BOARDS.findIndex(s => s.key === k); if (i < 0) throw new Error('no board ' + k); return i; };
 export const byTrade = t => BOARDS.flatMap((s, i) => s.trade === t ? [i] : []);
 /** the sheet starts as plain colour and is painted once its fonts are here: `t.done` tells when */
