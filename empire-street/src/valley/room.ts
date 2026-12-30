@@ -15,6 +15,7 @@ import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { handBurgerScale, ITEM_HEIGHT, type ItemPool } from '../gfx/items';
 import type { Bubbles } from '../gfx/labels';
 import { styleFor, styleMesh } from '../gfx/car-styles';
+import { rollingOf } from './rolling';
 import { CAR_COLORS, carMesh, scooterMesh, truckMesh, vanMesh } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Input } from '../core/input';
@@ -555,7 +556,7 @@ export class ValleyRoom implements Room {
     });
     for (const c of scene.cars) {
       const mesh = this.wheels.get(c.id)!, p = mesh.position, far = Math.hypot(c.x - p.x, c.z - p.z), f = far > 9 ? 1 : Math.min(k, 15 * dt / Math.max(far, 0.01));
-      p.x += (c.x - p.x) * f; p.z += (c.z - p.z) * f; p.y = valley.terrain.ground(p.x, p.z); mesh.rotation.y = angleLerp(mesh.rotation.y, c.rot, f);
+      p.x += (c.x - p.x) * f; p.z += (c.z - p.z) * f; p.y = valley.terrain.ground(p.x, p.z); mesh.rotation.y = angleLerp(mesh.rotation.y, c.rot, f); rollingOf(mesh).follow();
       if (c.pickup) showPickup(mesh, c.cargo ?? [], c.loading && { kind: c.loading.kind, progress: Math.min(1, c.loading.progress + Math.min(0.25, (performance.now() - this.sceneAt) / 1000) / LOAD_SECONDS) });
       if (c.kind === 'car') setCarSignals(mesh, !!c.indicator, c.brakes ?? 0);
     }

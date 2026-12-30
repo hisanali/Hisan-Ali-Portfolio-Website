@@ -120,11 +120,11 @@ const parts = {
       for (const c of all()) seen[c.style ?? 'saloon'] = (seen[c.style ?? 'saloon'] ?? 0) + 1;
       const drives = new Set(v.borrow.w.gardens.filter(g => g.car && g.parked !== undefined).map(g => g.parked)).size;
       for (const style of Object.keys(seen).filter(k => k !== 'saloon')) for (const c of T.parked.filter(c => c.style === style)) {
-        const body = c.mesh.geometry; let label;
+        const parts = m => { let n = 0; m.traverse(o => { if (o === m || /wheel/.test(o.parent?.name + o.parent?.parent?.name)) n += o.geometry?.index?.count ?? 0; }); return n; }, body = parts(c.mesh); let label;
         for (const [u, w] of [[-2.05, 0.6], [2.05, 0.6], [0, 2.9], [0, -2.9]]) { beside(c, u, w); step(0.05); if (v.ride?.key === c) { label = v.handyLabel; break; } } if (!label) continue;
         v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
         const w = v.atWheel; if (!w) continue;
-        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: w.mesh.geometry === body, top: w.spec.top });
+        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) === body, top: w.spec.top });
         v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60); w.mesh.removeFromParent(); v.borrowed.splice(v.borrowed.indexOf(w), 1); break;
       }
       return { seen, drives, rode };

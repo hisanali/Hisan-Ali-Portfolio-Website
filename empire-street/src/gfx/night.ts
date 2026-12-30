@@ -57,7 +57,7 @@ function haloMaterial(): THREE.ShaderMaterial {
 
 export const nightLens = new THREE.MeshBasicMaterial({
   vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: true,
-  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
 });
 
 export const apartmentLights = [nightLens.clone(), nightLens.clone()];
@@ -348,16 +348,16 @@ export interface LampLayout {
   /** The same for the tail lamps. */
   tx: number; ty: number; back: number;
   /** How long the beam on the road is. */
-  beam: number;
-}
+  beam: number; /** The amber lamps at the back, where they are apart from the red ones. */ ax?: number; ay?: number }
 
-export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'scooter' | 'pickup' | CarStyle, LampLayout> = {
-  bus: { hx:.71, y:.79, front:2.73, tx:.83, ty:.78, back:-2.73, beam:4 },
+export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'engine' | 'scooter' | 'pickup' | CarStyle, LampLayout> = {
+  engine: { hx: 0.78, y: 0.98, front: 2.96, tx: 0.92, ty: 0.86, back: -2.96, beam: 4 },
+  bus: { hx: 0.74, y: 0.78, front: 2.73, tx: 0.84, ty: 0.88, back: -2.7, beam: 4, ax: 0.84, ay: 0.73 },
   car: { hx: 0.58, y: 0.56, front: 1.88, tx: 0.58, ty: 0.58, back: -1.88, beam: 3.2 },
-  pickup: { hx: 0.68, y: 0.94, front: 2.30, tx: 0.82, ty: 1.02, back: -2.26, beam: 3.4 },
-  van: { hx: 0.6, y: 0.56, front: 2.14, tx: 0.6, ty: 0.6, back: -2.2, beam: 3.4 },
-  truck: { hx: 0.75, y: 0.95, front: 3.26, tx: 0.9, ty: 0.9, back: -3.41, beam: 4.0 },
-  scooter: { hx: 0, y: 0.96, front: 0.66, tx: 0, ty: 0.8, back: -0.7, beam: 2.2 },
+  pickup: { hx: 0.68, y: 0.94, front: 2.28, tx: 0.82, ty: 1.05, back: -2.26, beam: 3.4, ax: 0.82, ay: 0.92 },
+  van: { hx: 0.6, y: 0.62, front: 2.15, tx: 0.78, ty: 0.88, back: -2.16, beam: 3.4, ax: 0.78, ay: 0.72 },
+  truck: { hx: 0.78, y: 1.0, front: 3.29, tx: 0.92, ty: 0.9, back: -3.4, beam: 4, ax: 0.92, ay: 0.79 },
+  scooter: { hx: 0, y: 1.08, front: 0.62, tx: 0, ty: 0.605, back: -1.005, beam: 2.2 },
   bubble: { hx: 0.5, y: 0.66, front: 1.52, tx: 0.55, ty: 0.62, back: -1.46, beam: 3 },
   estate: { hx: 0.66, y: 0.64, front: 1.98, tx: 0.76, ty: 0.72, back: -1.97, beam: 3.2 },
   coupe: { hx: 0.66, y: 0.61, front: 1.86, tx: 0.62, ty: 0.61, back: -1.94, beam: 3.8 },
@@ -412,25 +412,31 @@ const brakeLevels = Array.from({ length: 9 }, (_, i) => new THREE.MeshBasicMater
   color: new THREE.Color(0x9f3830).lerp(new THREE.Color(0xff5140), i / 8),
 }));
 
-const lenses = new Map<CarStyle, { turn: THREE.BufferGeometry; stop: THREE.BufferGeometry }>();
-/** The other shapes of car carry their lenses where their own lamps are. */
-function styleLenses(style: CarStyle) {
+const lenses = new Map<keyof typeof LAMPS, { turn: THREE.BufferGeometry; stop: THREE.BufferGeometry }>();
+/** Every other shape of car, and the vans, lorries, buses and scooters, carry their lenses where their own lamps are. */
+function styleLenses(style: keyof typeof LAMPS) {
   let l = lenses.get(style); if (l) return l;
   const L = LAMPS[style], turn = new Builder(), stop = new Builder();
-  turn.sphere(0.085, 0xffffff, L.hx + 0.16, L.y - 0.03, L.front - 0.1, { sz: 0.6, seg: 8 }); turn.sphere(0.075, 0xffffff, Math.max(0.3, L.tx - 0.16), L.ty, L.back + 0.02, { sz: 0.5, seg: 8 });
+  if (style === 'scooter') {
+    // One small tail lamp under the saddle, and little lamps out at the sides.
+    stop.box(0.17, 0.06, 0.02, 0xffffff, 0, L.ty - 0.03, L.back); turn.sphere(0.04, 0xffffff, 0.2, 0.62, -0.93, { seg: 10 }); turn.sphere(0.04, 0xffffff, 0.17, 0.95, 0.575, { seg: 10 });
+    lenses.set(style, l = { turn: turn.geometry(), stop: stop.geometry() }); return l;
+  }
+  turn.sphere(0.085, 0xffffff, L.hx + 0.16, L.y - 0.03, L.front - 0.1, { sz: 0.6, seg: 8 }); turn.sphere(0.075, 0xffffff, L.ax ?? Math.max(0.3, L.tx - 0.16), L.ay ?? L.ty, L.back + 0.02, { sz: 0.5, seg: 8 });
   for (const s of [-1, 1]) stop.sphere(0.095, 0xffffff, s * L.tx, L.ty, L.back + 0.03, { sz: 0.5, seg: 10 });
   lenses.set(style, l = { turn: turn.geometry(), stop: stop.geometry() }); return l;
 }
-export function setCarSignals(car: THREE.Mesh, blink: boolean, braking: number) {
+/** `side` is the one that blinks: 1 for the left, -1 for the right. */
+export function setCarSignals(car: THREE.Mesh, blink: boolean, braking: number, side = 1) {
   let lamps = car.userData.signals as { turn: THREE.Mesh; stop: THREE.Mesh } | undefined;
   if (!lamps) {
     if (!blink && braking <= 0) return;
-    const own = car.userData.style ? styleLenses(car.userData.style as CarStyle) : { turn: indicatorLens, stop: stopLens };
+    const own = car.userData.style ?? car.userData.lampKind ? styleLenses((car.userData.style ?? car.userData.lampKind) as keyof typeof LAMPS) : { turn: indicatorLens, stop: stopLens };
     lamps = { turn: new THREE.Mesh(own.turn, amber), stop: new THREE.Mesh(own.stop, brakeLevels[0]) };
     car.add(lamps.turn, lamps.stop);
     car.userData.signals = lamps;
   }
-  lamps.turn.visible = blink;
+  lamps.turn.visible = blink; lamps.turn.scale.x = side;
   lamps.stop.visible = braking > 0.03;
   lamps.stop.material = brakeLevels[Math.round(THREE.MathUtils.clamp(braking, 0, 1) * 8)];
 }
