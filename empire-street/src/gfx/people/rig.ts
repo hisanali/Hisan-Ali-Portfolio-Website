@@ -67,6 +67,7 @@ const toWaist = step(Mid.pelvis, Mid.waist), toChest = step(Mid.waist, Mid.chest
 const toCollar = [LEFT, RIGHT].map(b => step(Mid.chest, b)), toShoulder = [LEFT, RIGHT].map(b => step(b, b + Limb.upper)), toHip = [LEFT, RIGHT].map(b => step(Mid.pelvis, b + Limb.thigh)), toToe = [LEFT, RIGHT].map(b => step(b + Limb.foot, b + Limb.toe));
 const toWay = Array.from({ length: WAYS }, (_, i) => step(Mid.pelvis, DRAPE + i)), toKnee = Array.from({ length: WAYS }, (_, i) => step(DRAPE + i, DRAPE + WAYS + i));
 /** Middle of the closed hand, from the wrist: along it, out of its back, toward the thumb. */
+const heldPlace = v(), bentWay = v();
 const GRIP: V = [.080 * HAND, -.026 * HAND, .004 * HAND];
 const setTurn = (b: number, m: THREE.Matrix4, near: number, x = v(), y = v(), z = v()) => { axis(y, m, 1); axis(z, m, 2); square(z, z, y); cross(x, y, z); turn(b, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2], near); };
 
@@ -131,6 +132,20 @@ export const rig = {
   clasp(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palm: THREE.Matrix4, tip: number, fist: number | Grip, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT; axis(a4, palm, 1); axis(a5, palm, 2); const c = Math.cos(tip), n = Math.sin(tip); put(hand, a4, -c); more(hand, a5, n); put(thumb, a5, c); more(thumb, a4, n); spot(a6, palm, 0, 0, 0);
     spot(a1, upper, 0, 0, 0); spot(a2, upper, 0, -.22, 0); spot(a3, lower, 0, -.174, 0); this.reach(side, s, b, a6, a1, a2, a3, hand, thumb, upper, shrug); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
+  },
+  /**
+   * A hand at work. `palm` lies in the middle of the closed hand with the wrist on its y side and the thumb on its z side;
+   * the elbow goes out toward `elbow`. A wrist bends about sixty-five degrees: asked for more, the arm comes round instead.
+   */
+  grasp(side: number, palm: THREE.Matrix4, elbow: V, fist: number | Grip, shrug = 0) {
+    const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size; axis(hand, palm, 1); put(hand, hand, -1); axis(thumb, palm, 2); spot(heldPlace, palm, 0, 0, 0);
+    for (let turn = 0; ; turn++) {
+      square(thumb, thumb, hand); cross(back, thumb, hand); if (side < 0) put(back, back, -1);
+      put(foot, heldPlace); more(foot, hand, -GRIP[0] * U); more(foot, back, -GRIP[1] * U); more(foot, thumb, -GRIP[2] * U); put(pole, elbow); this.solve(side, s, b, shrug, foreLong * U);
+      const c = dot(low, hand); if (turn > 1 || c > .40) break;
+      put(bentWay, hand); more(bentWay, low, -c); if (!unit(bentWay)) break; put(hand, low, .41); more(hand, bentWay, .912);
+    }
+    turnBy(pole, Mid.chest, AHEAD, 1); this.finishArm(s, b, 0, hand, thumb, fist);
   },
   /** Leaves shoulder, elbow and wrist in hip, knee and foot. */
   reach(side: number, s: number, b: number, grip: V, oldShoulder: V, oldElbow: V, oldWrist: V, along: V, toThumb: V, upper: THREE.Matrix4, shrug: number) {
@@ -253,6 +268,15 @@ export function round(r: number, most = 82, thumbSide = 18): Grip {
   const m = wrap(89.5, 1, 33, 8.8), i = wrap(87, 1, 30.8, 8.7), l = wrap(81, 1, 24.7, 7.7); let a = most, x = 0, y = 0;
   do { const w = a * Math.PI / 180; x = c - (r + 10) * Math.cos(w); y = d - (r + 10) * Math.sin(w); a -= 2; } while (a > -20 && Math.hypot(x - DIGITS.thumb[0], y - DIGITS.thumb[1], thumbSide - DIGITS.thumb[2]) > (THUMB + THUMB_END) * .97);
   return [m[0], m[1], i[0], i[1], l[0], l[1], x, y, thumbSide];
+}
+/** The bent first finger and the thumb meeting on something `gap` millimetres thick; the others curl a little more, by `rest`. */
+export function pinch(a: number, b: number, gap = 5, rest = 1): Grip {
+  const c = a + b, off = 18.5 + gap; return [a + .08 * rest, b + .08 * rest, a, b, a + .22 * rest, b + .25 * rest, DIGITS.first[0] + 30.8 * Math.cos(a) + 26 * Math.cos(c) - off * Math.sin(c), 1 - 30.8 * Math.sin(a) - 26 * Math.sin(c) - off * Math.cos(c), 21];
+}
+/** Where what is pinched like that lies, in metres from the middle of the closed hand of a person of scale 1: out of the back, against the fingers, toward the thumb. */
+export function pinched(a: number, b: number, gap = 5): V {
+  const c = a + b, off = 8.7 + gap / 2, t = DIGITS.first[0] + 30.8 * Math.cos(a) + 26 * Math.cos(c) - off * Math.sin(c), u = 1 - 30.8 * Math.sin(a) - 26 * Math.sin(c) - off * Math.cos(c), k = HAND * BUILD / 1000;
+  return [(u + 26) * k, (80 - t) * k, 19.4 * k];
 }
 function copyTurn(to: number, from: number) { for (let i = 0; i < 4; i++) Q[to * 4 + i] = Q[from * 4 + i]; }
 const spun = v();
