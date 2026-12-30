@@ -164,7 +164,7 @@ export class Ride {
     q.copy(this.Gq).slerp(this.Fq, 0.55 * k); a.set(B[0], 0, B[1] + this.fork); b.copy(a).applyMatrix4(this.G); a.y = v.hip; a.applyMatrix4(this.F); c.set(0, v.hip, 0).applyQuaternion(q); a.sub(c); m.position.copy(b.lerp(a, k)); m.quaternion.copy(q).multiply(q1.setFromAxisAngle(Y, B[2])); m.updateMatrix(); m.updateMatrixWorld(true);
     const A = this.act, bend = B[5] + this.bow; if (A) { A.want.look = (this.view ||= new V()).set(...(t < 1.5 ? [0.05, 1.45, 0.2] : t < 3.3 ? [0, 1.75, 1.1] : [-0.9 * (this.h.turn || 0), 2.25, 5])).applyMatrix4(this.F); A.want.lean = A.lean = bend; A.want.twist = A.twist = B[6]; A.m.copy(this.F); A.mq.copy(this.Fq); }
     // the coat parts in front and lies over the horse
-    const on = smooth(t, 0.5, 1.2); for (const l of p.cloths) l.astride(on > 0 ? this.barrel : null, smooth(t, 2.95, 3.7));
+    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 3.45, 4.35) : damp(this.snug || 0, this.state === 'ride' && this.h.v < 0.3 ? 1 : 0, 1.8, this.dt); for (const l of p.cloths) { l.astride(on > 0 ? this.barrel : null, smooth(t, 2.95, 3.7)); l.snug = this.snug; }
   }
 
   // ---------------------------------------------------------------- each frame
@@ -172,7 +172,7 @@ export class Ride {
   step(dt, pl, m, mag, cam) {
     const h = this.h; if (this.walk) return null;
     if (this.state === 'calm') { this.o.met = false; this.floor = undefined; return { v: 0, tr: 0, still: true }; }
-    if (!this.on) return null; this.t += dt; this.bow = 0;
+    if (!this.on) return null; this.t += dt; this.dt = dt; this.bow = 0;
     if (this.state === 'ride') this.steer(dt, m, mag, cam); else { h.want = 0; h.turn = damp(h.turn, 0, 8, dt); }
     h.lookTo = this.state === 'ride' ? null : { yaw: 0.25, pitch: 0.05 }; h.update(dt, heightAt); if (this.state === 'ride') this.clear(dt); h.legs.forEach(l => { if (l.landed) { l.landed = false; this.sound?.hoof(l.at.x, l.at.z, h.v); } });
     this.floor = this.state === 'ride' ? undefined : h.y; this.frames(); this.shape();
@@ -203,7 +203,7 @@ export class Ride {
     const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < 14 || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(TIED.x, TIED.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
   }
   rope(dt) { if (this.held && this.act) { a.copy(this.act.R.at); this.lead.update(dt, a); } else { const w = this.tied ? this.tack.bit(1, a).add(b.set(0, -0.012, 0)) : null; this.lead.update(dt, w); } }
-  shape() { const B = this.barrel ||= [0, 1, 2, 3].map(() => ({ a: new V(), b: new V(), r: 0.3 })), at = (i, x, y, z, X2, Y2, Z2, r) => { B[i].a.set(x, y, z).applyMatrix4(this.F); B[i].b.set(X2, Y2, Z2).applyMatrix4(this.F); B[i].r = r; }; at(0, 0, 1.175, 0.42, 0, 1.18, -0.30, 0.335); at(1, 0, 1.18, -0.28, 0, 1.20, -0.85, 0.345); at(2, 0, 1.50, 0.18, 0, 1.52, -0.20, 0.105); at(3, 0.13, 1.585, -0.215, -0.13, 1.585, -0.215, 0.074); }
+  shape() { const B = this.barrel ||= [0, 1, 2, 3, 4, 5].map(() => ({ a: new V(), b: new V(), r: 0.3 })), at = (i, x, y, z, X2, Y2, Z2, r) => { B[i].a.set(x, y, z).applyMatrix4(this.F); B[i].b.set(X2, Y2, Z2).applyMatrix4(this.F); B[i].r = r; }; at(0, 0, 1.175, 0.42, 0, 1.18, -0.30, 0.335); const up = 0.032 * clamp((this.h.v - 1.5) / 6, 0, 1); /* the back rounds as it runs */ at(1, 0, 1.18 + up * 0.6, -0.28, 0, 1.20 + up, -0.85, 0.345); at(2, 0, 1.50, 0.18, 0, 1.52, -0.20, 0.105); at(3, 0.13, 1.585, -0.215, -0.13, 1.585, -0.215, 0.074); /* its two hips */ for (const q of [1, -1]) at(q > 0 ? 4 : 5, q * 0.10, 1.375, -0.25, q * 0.10, 1.375, -0.66, 0.17); }
 
   // ---------------------------------------------------------------- riding
   shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); resolve(b, 0.42, true); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5) return 3; return 0; }

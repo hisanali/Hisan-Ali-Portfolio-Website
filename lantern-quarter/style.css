@@ -77,7 +77,7 @@ body:has(#talk:not([hidden])) :is(#stick,#b-run,#b-use){visibility:hidden}body:h
 #pause{box-shadow:0 0 0 200vmax #070b0e8a}
 @media (max-width:760px) and (min-height:471px){#pause{grid-template-columns:1fr;justify-items:center;gap:16px}.side{width:100%;gap:11px}}
 @media (max-width:700px){#done{right:16px;left:16px;width:auto;top:auto;bottom:var(--b);transform:none}#place{display:none}.front{background:linear-gradient(0deg,#070b0ef0 0,#070b0eb0 45%,#070b0e00 80%)}}
-@media (max-height:470px){.front h1{font-size:58px}.front h1 br{display:none}.lede{margin:10px 0 14px}.keys,.keys-t{margin-top:12px}#talk-t{font-size:17px}#talk{padding:12px 16px}.panel{padding:16px 22px;gap:9px}.panel h2{font-size:25px}}
+@media (max-height:470px){.front h1{font-size:58px}.front h1 br{display:none}.lede{margin:10px 0 14px}.keys,.keys-t{margin-top:12px}#note{top:calc(var(--t) + 86px)}#note-a{font-size:19px}#note-b{font-size:15px}#talk-t{font-size:17px}#talk{padding:12px 16px}.panel{padding:16px 22px;gap:9px}.panel h2{font-size:25px}}
 @media (prefers-reduced-motion:reduce){#obj.new,#note.new{animation:none}}
 /* On hisanali.com the site adds its cookie notice: kept up in the corner, clear of the buttons and the touch stick, and its reopening tab stays off the screen while walking. */
 body>.journey-privacy{inset:var(--t) var(--r) auto auto;width:min(330px,calc(100vw - 32px));max-width:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
