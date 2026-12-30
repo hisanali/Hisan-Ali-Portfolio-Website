@@ -195,7 +195,7 @@ const CLOTH = /* glsl */`
   else if (kind < 3.5) { float near_ = 1. - smoothstep(.00022, .00055, px), twill = .5 + .5 * sin((round_ + down) * 2600.) * near_; col *= .86 + .22 * cloud.r + .22 * (fine.g - .5) * see + .10 * (twill - .5); col = mix(col, col * 1.28 + .012, smoothstep(.45, .8, cloud.r) * .30); fRough = .88; fSheen = .2; fHeight = .00025 * twill * see; }
   else if (kind < 4.5) { float c = round_ * 300., r = down * 340. + .45 * abs(fract(c) - .5) * 2.; float loop = sin(3.14159 * fract(c)) * (.55 + .45 * sin(r * 6.2832)); float s2 = 1. - smoothstep(.0005, .0013, px); col *= .90 + .10 * cloud.r + (.18 * loop - .09) * s2; fRough = .97; fSheen = .6; fHeight = .0007 * loop * s2; }
   else if (kind < 5.5) { col *= .96 + .08 * cloud.r; fRough = .46; fSheen = .12; fHeight = .0005 * cloud.r + .0001 * fine.g * see; }
-  else if (kind < 6.5) { col *= .86 + .24 * cloud.r; fRough = .46 + .15 * cloud.r; fHeight = .00014 * fine.g * see; }
+  else if (kind < 6.5) { col *= .93 + .12 * cloud.r; fRough = .66 + .06 * cloud.r; fHeight = .00010 * fine.g * see; }
   else if (kind < 7.5) { fMetal = 1.; fRough = .30; }
   else if (kind < 8.5) { fRough = .72; col *= .95 + .10 * fine.g; }
   else if (kind < 9.5) { float w = sin(round_ * 3300.) * sin(down * 3300.); col *= .92 + .14 * cloud.r + .05 * w * (1. - smoothstep(.0003, .0010, px)) + .06 * (fine.g - .5) * see; fRough = .86; fSheen = .15; fHeight = .0002 * fine.g * see; }

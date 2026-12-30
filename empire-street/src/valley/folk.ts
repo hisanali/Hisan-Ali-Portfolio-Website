@@ -126,7 +126,7 @@ export class Folk {
       if (p.doing === 'sing') { pose.deed = 'sing'; pose.lookAround = 0; ry += 0.2 * Math.sin(t * 0.6); }
       if (p.doing === 'water') { pose.deed = 'water'; ry += 0.3 * Math.sin(t * 0.4 + p.beat); }
       if (p.doing === 'grill') { pose.deed = 'grill'; pose.deedAt = p.at ?? [0.06, 0.98, 0.63]; }
-      if (p.doing === 'tend') { pose.deed = 'tend'; ry += 0.25 * Math.sin(t * 0.23 + p.beat); }
+      if (p.doing === 'tend') { pose.deed = 'tend'; if (!p.at) ry += 0.25 * Math.sin(t * 0.23 + p.beat); }
       if (p.doing === 'stand') pose.deed = p.child ? undefined : turnOf(IDLING, t, p.beat);
       if (p.doing === 'gaze') pose.deed = p.child ? undefined : turnOf(LOOKING, t, p.beat);
       if (p.doing === 'sell' || p.doing === 'browse') { pose.deed = p.doing; pose.deedAt = [p.doing === 'sell' ? 0.12 : 0.10, 1.07, p.doing === 'sell' ? 0.62 : 0.68]; }

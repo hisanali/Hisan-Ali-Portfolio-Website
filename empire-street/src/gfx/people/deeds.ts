@@ -101,7 +101,7 @@ const brush = pen(.55, .62, 7, .012), bristles = tipOf(brush, 0, 0, .078), palet
 const nip: P = [PALM - .030, -.072, .046];
 const driver = pen(.55, .62, 7, .012), driverTip = tipOf(driver, 0, 0, .078), donut = fix([0, 0, -1], [0, 1, 0], [PALM - .024, 0, .040]), glaze = tipOf(donut, -.046, 0, 0), popcorn = stand(.041, .008, .010), planer = stand(.0140);
 const can = tool(.0085), tongs = point(.009, -.012, .010), jaws = tipOf(tongs, 0, -.004, .245), spatula = point(.010, -.030, .010), blade = tipOf(spatula, 0, .008, .250), pan = tool(.0105, 0, .55);
-const spade = tool(.0122, .004, .42), scoop = tipOf(spade, 0, -.004, .240), spanner = tool(.0085, .010, .38), jaw = tipOf(spanner, 0, 0, .118), knife = point(.0100, -.020, .010), edge = tipOf(knife, 0, -.022, .150);
+const spade = tool(.0122, .004, .42), scoop = tipOf(spade, 0, -.004, .240), spanner = tool(.0085, .010, .38), jaw = tipOf(spanner, 0, 0, .118), mallet = tool(.0112, .012, .30), knock = tipOf(mallet, 0, -.054, .215), knife = point(.0100, -.020, .010), edge = tipOf(knife, 0, -.022, .150);
 const mic = stand(.0148), micTop = tipOf(mic, -.010, .104, 0), weight = tool(.0155), wand = tool(.0150, 0, .62), pitcher = stand(.0060, -.004), stick = tool(.0060, 0, .50), flag = stand(.0090), nozzle = tool(.0150, 0, .30), swab = flat(.022, -.010, 0);
 const fingerTip: P = [-.012, -.108, .026], touch = pinched(.62, .62, 8);
 
@@ -247,6 +247,11 @@ const D = {
   /** A barbell from the chest to over the head, fists closed over it. */
   press: { both: true, nod: t => -.12 * up(cycle(t, 3.6), .1, .4, .55, .9), hand(h, _, t) { const k = up(cycle(t, 3.6), .08, .42, .56, .94); lay(h, S([.27, .42 + .50 * k, .20 - .13 * k], [0, .80, .60], [-1, 0, 0], [.7, -1, .25]), round(11)); }, props: [held('mid', 'barbell', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
   /** Working a bolt with a spanner. */
+  /** A wooden mallet: lifted slowly, down quickly, a short rest on the work; the other hand steadies the piece. */
+  hammer: { spot: [.02, .10, .50], both: true, gaze: .9, nod: () => .28, lean: () => .07, hand(h, other, t) {
+    if (other) { lay(h, S([.19, .105, .44], [-.42, -.10, .90], [-.90, 0, -.42], [.9, -.5, -.3]), CUPPED); return; }
+    const u = cycle(t, 1.15), l = up(u, .06, .50, .56, .68), a = -.10 + .95 * l; lay(h, S([0, 0, 0], [0, 0, 0], [0, 0, 0], [.85, -.6, -.3]), round(10)); bar(h, [-.42, Math.sin(a), Math.cos(a)], [0, 1, .2], .30); aim(h, -.02, .10 + .21 * l, .50 - .07 * l, knock);
+  }, props: [held('main', 'mallet', mallet)] },
   fix: { spot: [.02, .10, .50], gaze: .8, nod: () => .26, lean: () => .12, hand(h, _, t) { const a = -.35 + .75 * up(cycle(t, 1.5), .05, .50, .60, .95); lay(h, S([0, 0, 0], [0, 0, 0], [0, 0, 0], [.8, -.8, -.2]), round(8)); bar(h, [-.35, -Math.sin(a) + .2, Math.cos(a)], [0, 1, .2], .38); aim(h, .02, .10, .50, jaw); }, props: [held('main', 'spanner', spanner)] },
 
   // ----------------------------------------------------------------------------------------------- music and applause
