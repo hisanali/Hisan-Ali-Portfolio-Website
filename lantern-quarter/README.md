@@ -62,6 +62,7 @@ The city, its shops and goods, textures and lettering are generated at load. The
 | `src/doors.js` | Shop doors: the courier's reach and grip, the latch, the swing on its hinge, closing |
 | `src/boats.js`, `src/gear.js` | Planked boats, their motion on the swell and their mooring lines; the courier's lantern, case and straps |
 | `src/person.js`, `src/motion.js`, `src/cloth.js`, `src/crowd.js` | Skinned people; gait, foot planting and idles; coat simulation; routes and routines |
+| `src/looks.js`, `src/wardrobe.js`, `src/loft.js` | His outfits and hats; how he changes, by the pegs in his room; the room itself |
 | `src/pastimes.js`, `src/map.js` | The three pastimes; the pause map |
 | `src/rig.js`, `src/basket.js` | Overhead lines made fast to real walls; woven baskets with their goods |
 | `src/lining.js`, `src/fit.js` | Shirt collar inside a coat, layers kept in order at the neck, sleeve seams, hat crown |
@@ -85,6 +86,7 @@ python3 coat.py Female_Adult_09 ../coatf 40 body && python3 coat.py Female_Adult
 python3 tailor.py Male_Adult_07 ../coat ../out/courier
 python3 wardrobe.py Male_Adult_03 ../coat ../out m && python3 wardrobe.py Female_Adult_09 ../coatf ../out f
 python3 clips.py ../out && python3 cast.py ../out
+python3 outfits.py ../out /path/to/lantern-quarter/assets   # the other clothes on his pegs
 ```
 
 It needs `bpy`, `numpy`, `scipy` and `pillow`. The finished `.glb` files are already in `assets/`, so this is only for changing them.
