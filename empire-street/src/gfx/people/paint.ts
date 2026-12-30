@@ -17,6 +17,7 @@ vec4 told(int row, int x) { return texelFetch(uPeople, ivec2(x, row), 0); }
 /** A smooth step down from one to nothing between a and the smaller b. */
 float fall(float a, float b, float x) { return 1. - smoothstep(b, a, x); }
 /** aMark.y is the first colour of the garment a point belongs to, so that its seams and buttons go with the cloth they are sewn to. */
+/** The neck is never put further back than its own middle, or the back of a scarf would show through it. */
 /** How much further away than it is a piece is taken to be when it is decided what hides what (m), so that whatever is worn over it always covers it. The picture of the piece itself stays where it was. */
 float under(int row, vec3 q) {
   vec4 tuck = told(row, ${SHAPE + 6}); float scarf = step(.5, tuck.w), over = tuck.w - scarf, top = .005 + (over > .012 && over < .021 ? .040 : over) + .064 * scarf * smoothstep(1.20, 1.28, q.y), front = over > .02 && q.z > 0. ? fall(.990, .965, q.y) : 0.;
@@ -204,8 +205,10 @@ const CLOTH = /* glsl */`
   else { float w = sin((round_ + down) * 1500.) * sin((round_ - down) * 1500.); col *= .86 + .18 * cloud.r + .07 * w * (1. - smoothstep(.0005, .0018, px)) + .22 * (fine.g - .5) * see; fRough = .96; fSheen = .5; }
   diffuseColor.rgb = col;
 `;
-/** Light goes a little way into skin: it creeps past the edge of a shadow, red first, and glows at the rim. */
+/** Light goes a little way into skin: it creeps past the edge of a shadow, red first, and glows at the rim. In the shade it keeps its own warmth and does not go grey. */
 const GLOW = /* glsl */`
+  if (fSkin > .5) { vec3 cool = reflectedLight.indirectDiffuse / max(fAlbedo, vec3(.02)), deep = mix(fAlbedo, fAlbedo * fAlbedo / max(dot(fAlbedo, vec3(.3, .6, .1)), .05), .10 + .45 * smoothstep(.10, .55, fAlbedo.r));
+    outgoingLight += (dot(cool, vec3(.3, .6, .1)) * vec3(1.24, 1.08, 1.) * deep - reflectedLight.indirectDiffuse) * .72; }
   if (fSkin > .5) { vec3 view = normalize(vViewPosition), sun = normalize((viewMatrix * vec4(uLookSun.xyz, 0.)).xyz); float nl = dot(normal, sun), away = 1. - .8 * roomed(roomLocal(vWorldAt));
     outgoingLight += fAlbedo * vec3(.34, .10, .055) * smoothstep(-.45, .10, nl) * (1. - smoothstep(.10, .60, nl)) * uLookSun.w * away; outgoingLight += uLookRim * fAlbedo * pow(1. - max(0., dot(normal, view)), 3.) * .35 * (.25 + .75 * uLookSun.w) * away; }
   outgoingLight += vec3(1., .98, .94) * fGlint * (.30 + .55 * uLookSun.w);
@@ -219,7 +222,7 @@ export function peopleMaterial(kind: Kind, table: { value: THREE.Texture | null 
     ink?.onBeforeCompile(shader, renderer); Object.assign(shader.uniforms, lampSpill, { uPeople: table });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${READ}${FEEL}${PASS_VERTEX}`).replace('#include <beginnormal_vertex>', PLACE).replace('#include <begin_vertex>', `vec3 transformed = set; vec4 tint = told(who, ${TINT} + int(aMark.x));
   vWorldAt = (modelMatrix * vec4(set, 1.)).xyz; vRest = rest; vTint = tint; vWho = who; vZone = aMark.w; vCover = covered(who); vLook = vec3(0., aMark.y / 255., told(who, ${SHAPE + 3}).y * 7.); if (uNightSpill > 0.) vLook.x = uNightSpill * texture2D(uSpill, (base.xz - uBounds.xy) * uBounds.zw).r; vLit = max(0., aLit.w);`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\nif (aRow < 0.) gl_Position = vec4(2., 2., 2., 1.); else { float apart = under(who, rest) * (1. + .05 * length(mvPosition.xyz)); if (apart > 0.) { vec4 off = projectionMatrix * vec4(mvPosition.xyz * (1. + apart / length(mvPosition.xyz)), 1.); gl_Position.z = off.z / off.w * gl_Position.w; } }');
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (aRow < 0.) gl_Position = vec4(2., 2., 2., 1.); else { float apart = under(who, rest) * (1. + .05 * length(mvPosition.xyz));\n#ifdef FACE\n apart = min(apart, .008 + .055 * max(0., dot(vNormal, normalize(-mvPosition.xyz))));\n#endif\n if (apart > 0.) { vec4 off = projectionMatrix * vec4(mvPosition.xyz * (1. + apart / length(mvPosition.xyz)), 1.); gl_Position.z = off.z / off.w * gl_Position.w; } }');
     shader.vertexShader = shader.vertexShader.replace('flat out float vZone; flat out vec3 vCover;', 'flat out float vZone; flat out vec3 vCover; varying float vLit;');
     const paint = hidden(kind) + (kind === 'face' ? FACE : kind === 'limb' ? LIMB : kind === 'hair' ? HAIR : CLOTH);
     if (ink) { shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uNap;\n${HEAD} varying float vLit; float fGlint = 0.;`).replace('#include <color_fragment>', `diffuseColor.rgb = vTint.rgb; ${paint} diffuseColor.rgb *= .45 + .55 * vLit;`); return; }

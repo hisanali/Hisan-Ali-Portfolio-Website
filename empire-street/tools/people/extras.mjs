@@ -22,7 +22,7 @@ const edge = (at, turn = 5) => (a, v) => { if (v > 0) return at(a, v); const p =
 
 export function cap() {
   const rim = a => mix(40, 6, step(0.5, 2.5, a)), R = [94, 95, 110], groove = a => -1.6 * Math.exp(-(((a % 1.0472) / 0.06) ** 2)) - 1.6 * Math.exp(-(((1.0472 - a % 1.0472) / 0.06) ** 2)), at = crown(rim, R, (a, v) => groove(a) * step(0, 0.1, v) + 5 * Math.cos(a) * Math.sin(Math.PI * Math.min(1, v * 1.4)) * step(1.6, 0.2, a));
-  const wide = 1.2, brim = (u, v) => { const a = u * wide, p = at(a, 0.02), reach = 80 * Math.sqrt(Math.max(0, 1 - (a / wide) ** 2)) ** 0.75, k = v < 0.5 ? v * 2 : (1 - v) * 2, x = p[0] * (1 + 0.1 * k), curl = (x / 70) ** 2; return [x, p[1] + 1 - 16 * curl * (0.35 + 0.65 * k) - 7 * k * k + (v < 0.5 ? 1.8 : -1.8), p[2] - 3 + reach * k + (k < 0.01 ? -4 : 0)]; };
+  const wide = 1.3, brim = (u, v) => { const a = u * wide, p = at(a, 0.02), reach = 80 * Math.max(0, 1 - (a / wide) ** 2) ** 0.62, k = v < 0.5 ? v * 2 : (1 - v) * 2, x = p[0] * (1 + 0.1 * k), curl = (x / 70) ** 2; return [x, p[1] + 1 - (18 * curl * k + 7 * k * k) * (reach / 80) ** 0.9 + (v < 0.5 ? 1.8 : -1.8), p[2] - 3 + reach * k + (k < 0.01 ? -4 : 0)]; };
   return [made(0, k => side(edge(at), FINE[k][0], FINE[k][1])), made(1, k => { const m = sheet((u, v) => { const p = brim(u, v); if (u === 0) p[0] = 0; return p; }, [14, 8, 5][k], [10, 6, 4][k], { soft: false }); return seam(onHead(away(m, [0, 34, 90]))); }), made(0, k => side((a, v) => { const w = v * 1.5; return [Math.sin(a) * 7 * Math.sin(w), MID[1] + R[1] + 0.5 + 4 * Math.cos(w), MID[2] + Math.cos(a) * 7 * Math.sin(w)]; }, 6, 3), 0)];
 }
 export function beanie() {
