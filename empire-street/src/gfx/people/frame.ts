@@ -53,7 +53,7 @@ export function bind(x: number, y: number, z: number, cloth: Cloth, bones: Uint8
   else if (cloth === 'hair' || cloth === 'tail') {
     const free = cloth === 'tail' ? ramp(12, 110, Math.hypot(x - root![0], y - root![1], z - root![2])) : ramp(1452, 1360, y) * ramp(70, 10, z), end = free * ramp(1400, 1300, y); give(Mid.head, 1 - free); give(TAIL, free - end); give(TAIL + 1, end);
   } else {
-    const edge = y > 1190 ? SHOULDER[0] + 6 : 158 + (1190 - y) * .42, half = y > 1235 ? 36 : 22 + 14 * ramp(1190, 1235, y), over = cloth === 'shoe' || y < 700 && ax < 260 ? 0 : ramp(edge - half, edge + half, ax);
+    const edge = y > 1190 ? SHOULDER[0] + 6 + .72 * Math.max(0, y - 1288) : 158 + (1190 - y) * .42, half = y > 1235 ? 36 : 22 + 14 * ramp(1190, 1235, y), over = cloth === 'shoe' || y < 700 && ax < 260 ? 0 : ramp(edge - half, edge + half, ax);
     if (over) arm(x, y, z, over);
     const rest = 1 - over;
     if (rest > .004) {

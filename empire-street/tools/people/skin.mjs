@@ -6,7 +6,7 @@ import { EYE, EYE_WIDE, MOUTH, head, lid, lips } from './head.mjs';
 import { cloth, facing, onto, round, sheet } from './tailor.mjs';
 
 const R = [0, 0, 0], G = [0, 0, 0], woman = head(0), man = head(1), OUT = HEAD_AT;
-const whole = H => (ax, y, z) => { let d = y > 1262 ? H(ax, y - OUT[1], z - OUT[2]) : 1e3; if (y < 1400) d = join(d, body(ax, y, z), 14); return d; };
+const whole = H => (ax, y, z) => { let d = y > 1262 ? H(ax, y - OUT[1], z - OUT[2]) : 1e3; if (y < 1400) d = join(d, body(ax, y, z) + 40 * step(1345, 1400, y), 14); return d; };
 const face = whole(woman);
 /** How each point of the face moves: the upper lid (radians it turns shut), the jaw, a smile and the brow, each 0 to 1. */
 function moves(P) {
@@ -30,10 +30,10 @@ const eyeball = k => { const [nu, nv] = [[14, 7], [9, 4], [6, 2]][k], m = sheet(
 const outward = m => { const [a, b, c] = [m.tri[0] * 3, m.tri[1] * 3, m.tri[2] * 3], P = m.pos, e = [0, 1, 2].map(k => P[b + k] - P[a + k]), f = [0, 1, 2].map(k => P[c + k] - P[a + k]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; return n[0] * m.nor[a] + n[1] * m.nor[a + 1] + n[2] * m.nor[a + 2] > 0; };
 const turn = m => { for (let i = 0; i < m.tri.length; i += 3) { const t = m.tri[i + 1]; m.tri[i + 1] = m.tri[i + 2]; m.tri[i + 2] = t; } };
 /** Upper lashes as one thin leaf standing out from the edge of the lid. */
-const lashes = k => { const n = [14, 7][k]; const m = sheet((a, v) => { const i = Math.round(v * 3), u = mix(-0.93, 1.02, a), x = EYE.x + u * EYE_WIDE, y = lid(clamp(u, -1, 1)).up + 0.5, z = onto(face, x, y + OUT[1] + 1) , l = (1.4 + 4.2 * step(-0.8, 0.75, u)) * (i === 1 || i === 2 ? 1 : 0), d = [0.35 * u, 0.42, 0.84]; return [x + d[0] * l, OUT[1] + y + d[1] * l + (i < 2 ? 0.9 : -0.5), z + d[2] * l + (i === 0 || i === 3 ? -1.2 : 0)]; }, n, 3, { flip: true, soft: false }); return m; };
+const lashes = k => { const n = [14, 7][k]; const m = sheet((a, v) => { const i = Math.round(v * 3), u = mix(-0.84, 0.93, a), x = EYE.x + u * EYE_WIDE, y = lid(clamp(u, -1, 1)).up + 0.5, z = onto(face, x, y + OUT[1] + 1) , l = (0.6 + 4.6 * step(-0.8, 0.70, u)) * step(0, 0.10, a) * step(1, 0.86, a) * (i === 1 || i === 2 ? 1 : 0), d = [0.35 * u, 0.42, 0.84]; return [x + d[0] * l, OUT[1] + y + d[1] * l + (i < 2 ? 0.9 : -0.5), z + d[2] * l + (i === 0 || i === 3 ? -1.2 : 0)]; }, n, 3, { flip: true, soft: false }); return m; };
 const lidOf = P => { const out = new Uint8Array(P.length / 3 * 4); for (let i = 0; i < P.length / 3; i++) { const u = clamp((Math.abs(P[i * 3]) - EYE.x) / EYE_WIDE, -1, 1), o = lid(u); out[i * 4] = (Math.atan2(o.up, 14) - Math.atan2(o.low + 1.2, 14)) * 255; } return out; };
 export function headPart() {
-  const far = (ax, y, z) => { if (y > 1410) return -60; round(ax, y, z, R); return Math.max(R[1] - 150, -104 - R[0]); }, c = cloth({ f: face, cuts: [far], box: [-10, 1185, -190, 170, 1612, 150], h: 1.5, hem: 0, fine: 0.9, error: 0.02, normal: 0.55 });
+  const far = (ax, y, z) => { if (y > 1410) return -60; round(ax, y, z, R); return Math.max(R[1] - 106, -mix(110, 46, step(1.45, 2.5, R[2])) - R[0]); }, c = cloth({ f: face, cuts: [far], box: [-10, 1185, -190, 170, 1612, 150], h: 1.5, hem: 0, fine: 0.9, error: 0.02, normal: 0.55 });
   const with_ = (m, zone, move) => ({ ...m, zone, move: move ?? new Uint8Array(m.pos.length / 3 * 4), man: new Float32Array(m.pos.length) });
   return [{ zone: 0, f: face, at: async k => { const m = await c.at([3000, 760, 190][k], false); return { ...m, move: moves(m.pos), man: change(m.pos) }; } }, { zone: 1, at: k => with_(eyeball(k), 1) }, { zone: 2, at: k => { if (k > 1) return null; const m = lashes(k); return with_(m, 2, lidOf(m.pos)); } }];
 }

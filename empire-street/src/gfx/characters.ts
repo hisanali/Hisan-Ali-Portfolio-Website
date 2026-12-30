@@ -655,7 +655,7 @@ function ride(height:number,sway:number,feet:{x:number;z:number;tread:number;pit
   let h=ANKLE+(height-SOLE)*LEG/.754*1.0135;
   for(let i=0;i<2;i++){
     const f=feet[i],solid=ANKLE-SOLE,dx=f.x-sway-(i?.094:-.094),dz=f.z+solid*Math.sin(f.pitch)-f.hip*.4;
-    const top=f.tread+solid*Math.cos(f.pitch)+Math.sqrt(Math.max(.2,(LEG*.9965)**2-dx*dx-dz*dz)),near=Math.max(0,.03-Math.abs(h-top))/.03;
+    const top=f.tread+solid*Math.cos(f.pitch)+Math.sqrt(Math.max(.2,(LEG*.998)**2-dx*dx-dz*dz)),near=Math.max(0,.03-Math.abs(h-top))/.03;
     h=Math.min(h,top)-near*near*.0075;
   }
   return h;
@@ -1256,10 +1256,9 @@ export class CharacterRenderer {
       }
       if(freeHands&&gait){
         const swing=side*Math.cos(phase-.32-.13*run)*st*m.pace,late=side*Math.cos(phase-.75-.13*run)*st*m.pace;
-        const hold=side===-1?grip:0;
-        upper=THREE.MathUtils.lerp(.055+.24*run*st+swing*(.40+.38*run)-.06*m.slump,-.47+.028*sw*st,hold);
-        elbow=THREE.MathUtils.lerp(-.20-.05*m.curl-1.12*run*st-(.24+.2*run)*Math.max(0,-late),-2.45+.026*sw*st,hold);
-        splay=side*THREE.MathUtils.lerp(.115+(kit&&side<0?.185:0)+.012*m.breath-.05*m.rest*side*still,.18,hold);
+        upper=.055+.24*run*st+swing*(.40+.38*run)-.06*m.slump;
+        elbow=-.20-.05*m.curl-1.12*run*st-(.24+.2*run)*Math.max(0,-late);
+        splay=side*(.115+outfit.flare+.012*m.breath-.05*m.rest*side*still);
       }
       if (reach && !sitting) {
         const weight = side > 0 ? reach : reach * 0.78;
@@ -1273,7 +1272,7 @@ export class CharacterRenderer {
       const held=busy?1:Math.max(reach,pose.embrace??0,link);
       const airborne=pose.gesture&&pose.gesture!=='strum'&&pose.gesture!=='inspect'||pose.curling;
       xform(joint, ghost, side*.155, SHOULDER_Y+(airborne?SHOULDER.y-SHOULDER_Y:0), .024*Math.max(0,m.slump), upper, 0, splay);
-      xform(lower, joint, 0, -UPPER, 0, elbow, 0, side===-1?.62*grip:0);
+      xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
       // Hands that are free to go somewhere: to a hip or a chin, or drawing shapes in the air while their owner speaks.
       const idle=rests[side<0?0:1];idle.k=0;
       if(!far&&!portrait&&(freeHands||(sitting||pose.groundSit)&&!(pose.groundSit&&pose.reach)&&!pose.carSeat&&!riding&&!pose.passenger&&!pose.gesture&&!pose.lap&&!pose.curling&&!pose.mealTray&&!rightHand&&!leftHand&&!pose.recline)&&(!kit||side>0||pose.groundSit||pose.settled||m.habit==='stretch')){
@@ -1294,7 +1293,7 @@ export class CharacterRenderer {
           else if(m.habit==='note'&&side>0)rest(side,.075,.430,.270,h,.5,-1,-.1);
         }
       }
-      let fist=grip>.5&&side<0?1:kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wiping?.15:pose.wave?.05:m.curl+.35*run;
+      let fist=kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wiping?.15:pose.wave?.05:m.curl+.35*run;
       steady(m,side);
       // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
       let palmTurn = -side * 0.46 * reach;
@@ -1304,6 +1303,12 @@ export class CharacterRenderer {
       if(held>.001){
         wrist.set(0,-.211,.014).applyMatrix4(lower);if(held<1)wrist.lerp(rig.palm(side,reachAt),1-held);
         rig.hold(side,joint,lower,flat(gripAt,wrist),-palmTurn,fist,lift);
+      }
+      if(side<0&&grip>.01&&idle.k<=.01){
+        // Kit's hand on the strap of the bag, where it lies on the chest.
+        rig.chest(chestAt,chestQ);reachAt.set(-.100,.052,.150+outfit.bulk).applyQuaternion(chestQ).multiplyScalar(rig.size).add(chestAt);
+        fkPole.set(-.62,-1,-.10).applyQuaternion(chestQ);along.set(-.05,0,.05).applyQuaternion(chestQ).multiplyScalar(Math.sin(Math.PI*grip));
+        fist+=(.92-fist)*grip;rig.bring(side,joint,flat(gripAt,reachAt),flat(elbowAt,fkPole),grip,flat(overAt,along),fist,lift);
       }
       if(idle.k>.01){
         const h=THREE.MathUtils.smoothstep(idle.k,0,1);
@@ -1362,7 +1367,7 @@ export class CharacterRenderer {
   /** Puts whoever the skeleton is standing as into the picture. */
   private wear(outfit:Outfit,parts:string[],pack:boolean,level:number,m:Mind){
     if(!this.crowd.ready)return;
-    mien.lid=m.lid;mien.jaw=m.jaw;mien.smile=m.smile;mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=m.eyeY;
+    mien.lid=m.lid;mien.jaw=m.jaw;mien.smile=Math.min(1.1,m.smile+.14);mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=m.eyeY;
     this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
   }
 

@@ -1,13 +1,12 @@
 // Everybody in the city at once. Each garment is one shape drawn for all who wear it; a person is one line
 // in a table: how their bones lie, their colours, and what their face is doing.
 import * as THREE from 'three';
-import { BONES } from './frame';
 import { garments, peopleReady, piece, type Piece } from './pack';
 import { ROOT, SHAPE, TINT, WIDTH, peopleMaterial, peopleShadow } from './paint';
 import type { Outfit } from './wardrobe';
 import { rig } from './rig';
 
-const USED = SHAPE + 6, LINE = WIDTH * 4;
+const USED = SHAPE + 7, LINE = WIDTH * 4;
 interface Cell { mesh: THREE.Mesh; rows: THREE.InstancedBufferAttribute; count: number }
 export interface Mood { lid: number; jaw: number; smile: number; brow: number; gazeX: number; gazeY: number }
 
@@ -36,7 +35,7 @@ export class Crowd {
   add(o: Outfit, parts: string[], pack: boolean, level: number, bulk: number, mood: Mood) {
     if (this.people >= this.capacity) return; const row = this.people++, d = this.data; let i = row * LINE; rig.write(d, i); i += ROOT * 4; d[i] = rig.root[0]; d[i + 1] = rig.root[1]; d[i + 2] = rig.root[2]; d[i + 3] = rig.size; d.set(o.tints, row * LINE + TINT * 4);
     i = row * LINE + SHAPE * 4; const put = (a: number, b: number, c: number, e: number) => { d[i++] = a; d[i++] = b; d[i++] = c; d[i++] = e; };
-    put(o.man, o.heavy, mood.lid, mood.jaw); put(mood.smile, mood.brow, mood.gazeX, mood.gazeY); const swim = parts === o.swim; put(swim ? .204 : o.sleeve, swim || parts === o.bed ? 1.3685 : o.neck, swim || parts === o.bed ? -.421 : o.lean, bulk); put(o.stubble, o.self, o.blush, o.eye); const b = o.brim; if (parts === o.bed) put(9, 0, 1, 0); else put(b[0], b[1], b[2], b[3]); const f = o.face; put(f[0], f[1], f[2], f[3]);
+    put(o.man, o.heavy, mood.lid, mood.jaw); put(mood.smile, mood.brow, mood.gazeX, mood.gazeY); const swim = parts === o.swim; const bed = parts === o.bed; put(swim ? .204 : bed ? .172 : o.sleeve, swim ? .056 : bed ? .061 : o.neck, swim || bed ? .064 : o.deep, bulk); put(o.stubble, o.self, o.blush, o.eye); const b = o.brim; if (bed) put(9, 0, 1, 0); else put(b[0], b[1], b[2], b[3]); const f = o.face; put(f[0], f[1], f[2], f[3]); const u = o.tuck; if (swim || bed) put(0, 0, 0, 0); else put(u[0], u[1], u[2], 0);
     for (const name of parts) this.wear(name, level, row); if (pack) this.wear('backpack', level, row);
   }
   private wear(name: string, level: number, row: number) {
@@ -50,4 +49,3 @@ export class Crowd {
   }
   get count() { return this.people; }
 }
-void BONES;

@@ -104,7 +104,7 @@ export const rig = {
   across(s: number) { const a = toShoulder[s]; wide[0] = a[0] * this.broad; wide[1] = a[1]; wide[2] = a[2]; return wide; },
   /** Lifts the collar bone a little with a raised arm and hangs the shoulder from it. */
   collar(side: number, toward: V, shrug: number) {
-    const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size; hang(b, Mid.chest, toCollar[s], U); const down = turnBy(a0, Mid.chest, UP, -1), fore = turnBy(a1, Mid.chest, AHEAD, 1), c = dot(down, toward), up = clamp(.30 * (Math.acos(clamp(c, -1, 1)) - .75), 0, .52) + shrug, ahead = clamp(.20 * dot(fore, toward), -.05, .20);
+    const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size; hang(b, Mid.chest, toCollar[s], U); const down = turnBy(a0, Mid.chest, UP, -1), fore = turnBy(a1, Mid.chest, AHEAD, 1), c = dot(down, toward), up = clamp(.30 * (Math.acos(clamp(c, -1, 1)) - .45), -.10, .52) + shrug, ahead = clamp(.20 * dot(fore, toward), -.05, .20);
     // Up about the line running forward, then forward about the line running up.
     put(a2, UP); turnBy(a3, Mid.chest, [side, 0, 0], 1); put(a4, a3, Math.cos(up)); more(a4, down, -Math.sin(up)); unit(a4); more(a4, fore, ahead); unit(a4); if (!square(a5, fore, a4)) put(a5, fore); aim(b, side < 0 ? collarLay[0] : collarLay[1], a4, a5, Mid.chest); hang(b + Limb.upper, b, this.across(s), U);
   },
@@ -172,12 +172,10 @@ export const rig = {
     const U = this.size, side3 = turnBy(a0, Mid.pelvis, [1, 0, 0], 1), up3 = turnBy(a1, Mid.pelvis, UP, 1), fore3 = turnBy(a2, Mid.pelvis, AHEAD, 1), pitch = [0, 0], out = [0, 0], shin = [0, 0];
     for (let s = 0; s < 2; s++) { const b = s ? RIGHT : LEFT; at(hip, b + Limb.thigh); at(knee, b + Limb.shin); at(foot, b + Limb.foot); sub(dir, knee, hip); unit(dir); pitch[s] = Math.atan2(dot(dir, fore3), Math.max(-.25, -dot(dir, up3)) + 1e-6); out[s] = Math.asin(clamp(dot(dir, side3), -1, 1)); sub(low, foot, knee); unit(low); shin[s] = Math.atan2(dot(low, fore3), Math.max(.02, -dot(low, up3))); }
     const larger = (a: number, b: number) => .5 * (a + b + Math.sqrt((a - b) ** 2 + .004)), ahead = larger(pitch[0], pitch[1]), behind = -larger(-pitch[0], -pitch[1]), shinAhead = larger(larger(shin[0], shin[1]), 0), shinBehind = -larger(-larger(-shin[0], -shin[1]) * -1, 0);
-    // How far the hips themselves are tipped, so that what hangs below the knee still hangs down.
-    const tipped = Math.atan2(-fore3[1], up3[1]) * -1;
     for (let i = 0; i < WAYS; i++) {
-      const a = wayAt(i), c = Math.cos(a), n = Math.sin(a), f = Math.max(0, c) ** 2, g = Math.max(0, -c) ** 2, r = n * n, own = n > 0 ? 1 : 0; let p = f * ahead + g * behind + r * pitch[own]; const w = r * out[own] + sway * .5 + (c > 0 ? .02 : .02) * n; p += trail * .6 * (1 - Math.min(1, Math.abs(p)));
+      const a = wayAt(i), c = Math.cos(a), n = Math.sin(a), f = Math.max(0, c) ** 2, g = Math.max(0, -c) ** 2, r = n * n, own = n > 0 ? 1 : 0; let p = f * ahead + g * behind + r * pitch[own]; const w = r * out[own] + sway * .5 + .02 * n; p += trail * .6 * (1 - Math.min(1, Math.abs(p)));
       // Folded over the knee at most as far as the leg goes.
-      drape(DRAPE + i, p, w, Mid.pelvis); hang(DRAPE + i, Mid.pelvis, toWay[i], U); const seated = ramp(.7, 1.3, Math.abs(p)), hangs = (c > .2 ? Math.max(shinAhead, 0) : c < -.2 ? Math.min(shinBehind, 0) : shin[own] * .5) * (1 - .4 * seated) - tipped * 0 + trail; drape(DRAPE + WAYS + i, clamp(hangs, -1.1, 1.1), w * .6 + sway * .5, Mid.pelvis); hang(DRAPE + WAYS + i, DRAPE + i, toKnee[i], U);
+      drape(DRAPE + i, p, w, Mid.pelvis); hang(DRAPE + i, Mid.pelvis, toWay[i], U); const seated = ramp(.7, 1.3, Math.abs(p)), hangs = (c > .2 ? Math.max(shinAhead, 0) : c < -.2 ? Math.min(shinBehind, 0) : shin[own] * .5) * (1 - .4 * seated) + trail; drape(DRAPE + WAYS + i, clamp(hangs, -1.1, 1.1), w * .6 + sway * .5, Mid.pelvis); hang(DRAPE + WAYS + i, DRAPE + i, toKnee[i], U);
     }
   },
   /** Long hair hangs down from the back of the head whichever way it is turned, and follows a little late. */

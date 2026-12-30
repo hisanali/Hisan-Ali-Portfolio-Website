@@ -8,12 +8,12 @@ const hill = (x, y, cx, cy, rx, ry) => { const a = (x - cx) / rx, b = (y - cy) /
 const face = table([[42, 71, 88.5, 2.3], [30, 70.5, 91, 2.3], [17, 69.5, 93.4, 2.3], [5, 68.5, 89.5, 2.25], [-10, 67.4, 89, 2.2], [-22, 67, 91, 2.15], [-35, 64.4, 94, 2.1], [-46, 60.6, 96.4, 2.05], [-58, 56.4, 96.8, 2], [-68, 52.6, 95, 2], [-78, 48.4, 93, 2], [-86, 44.6, 91, 2], [-95, 40, 92, 2], [-103, 35, 89.6, 2], [-112, 28, 83, 2]]);
 // The ridge of the nose over the face, and half the nose's width.
 const ridge = table([[16, 0, 9], [8, 0.6, 10], [0, 3, 11], [-10, 6.4, 12.4], [-19, 10, 13.4], [-27, 13, 14.6], [-33, 14.4, 15.6], [-38, 13.8, 16.4], [-43, 9.6, 16.6], [-48, 3.4, 16], [-53, 0, 15]]);
-const upper = table([[0, -0.4], [0.18, 2.6], [0.45, 5], [0.75, 4.8], [1, 3], [1.35, 0.8], [1.9, 0]]), lower = table([[0, -0.4], [0.18, 3], [0.46, 6], [0.76, 5.2], [1, 2.9], [1.45, 0.4], [2, 0]]);
+const upper = table([[0, -0.4], [0.18, 2.2], [0.45, 4], [0.75, 3.9], [1, 2.5], [1.35, 0.7], [1.9, 0]]), lower = table([[0, -0.4], [0.18, 2.5], [0.46, 4.8], [0.76, 4.3], [1, 2.4], [1.45, 0.3], [2, 0]]);
 export const MOUTH = { y: -66, wide: 24 };
 /** The line between the lips and their outer edges at a distance `x` from the middle. */
 export const lips = x => { const u = Math.min(1, x / MOUTH.wide), line = MOUTH.y + 1.2 * u * u - 0.9 * hill(x, 0, 0, 0, 5, 1), full = Math.pow(Math.max(0, 1 - u * u), 0.75); return { line, up: 0.6 + 8.6 * full - 1.6 * hill(x, 0, 0, 0, 3.6, 1), low: 0.6 + 10.4 * Math.pow(Math.max(0, 1 - u * u), 0.6) }; };
 /** The lids' edges, as heights over the eye by how far round to the side: -1 at the nose, 1 at the temple. */
-export const lid = u => { const c = Math.max(0, 1 - u * u), lean = u * 1.5; return { up: 7.3 * Math.pow(c, 0.58) * (1 - 0.05 * u) + lean, low: -6 * Math.pow(c, 0.72) * (1 + 0.18 * u) + lean }; };
+export const lid = u => { const c = Math.max(0, 1 - u * u), lean = u * 1.5; return { up: 8.4 * Math.pow(c, 0.58) * (1 - 0.05 * u) + lean, low: -6 * Math.pow(c, 0.72) * (1 + 0.18 * u) + lean }; };
 export const EYE_WIDE = 16;
 
 const T = [0, 0, 0], N = [0, 0], L = [0];
@@ -57,7 +57,7 @@ export function head(man = 0) {
     // Neck: a column leaning forward, the two cords from behind the ears to the notch, and the throat.
     if (y < 20) {
       const nw = 43 + man * 11; let n = bone(x * (1 + 0.06 * step(-60, -160, y)), y, z, 0, -40, -22, 0, -215, -36, nw, nw + 4);
-      n = join(n, bone(x, y, z, 54, -44, -14, 10, -205, 14, 8, 8 + man * 2), 15); if (man) n = join(n, bone(x, y, z, 0, -128, 29, 0, -142, 28, 6 * man, 4 * man), 10); d = join(d, n, 13);
+      n = join(n, bone(x, y, z, 52, -44, -14, 10, -205, 12, 6 + man * 1.5, 7 + man * 2), 24); if (man) n = join(n, bone(x, y, z, 0, -128, 29, 0, -142, 28, 6 * man, 4 * man), 10); d = join(d, n, 13);
     }
     // Lids: a skin over the eyeball, open between their edges.
     const ex = ax - EYE.x, ez = z - EYE.z, r = Math.sqrt(ex * ex + y * y + ez * ez);

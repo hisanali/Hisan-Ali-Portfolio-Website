@@ -11,12 +11,12 @@ export interface Outfit {
   parts: string[]; swim: string[]; bed: string[];
   /** Red, green, blue and what it is made of, for each colour a person has. */
   tints: Float32Array;
-  man: number; heavy: number; /** Width of the shoulders. */ broad: number; sleeve: number; neck: number; lean: number; bulk: number; brim: [number, number, number, number];
-  stubble: number; self: number; blush: number; eye: number; face: [number, number, number, number]; pack: string; skirted: boolean;
+  man: number; heavy: number; /** Width of the shoulders. */ broad: number; sleeve: number; /** How wide and how deep the neck is cut (m). */ neck: number; deep: number; /** Where the top ends over what is worn below it, the waistband it is tucked into, and how high the shoes come (m). */ tuck: [number, number, number]; bulk: number; brim: [number, number, number, number];
+  stubble: number; self: number; blush: number; eye: number; face: [number, number, number, number]; pack: string; skirted: boolean; /** How much wider the arms hang because of what is worn. */ flare: number;
 }
-/** How high the neck of each garment stands, in front and behind, and how far its sleeves come down the arm (mm). */
-const NECK: Record<string, [number, number, number]> = {
-  tee: [1337, 1393, 172], shirt: [1326, 1405, 522], knit: [1351, 1409, 524], hoodie: [1342, 1402, 522], overshirt: [1337, 1405, 522], varsity: [1337, 1405, 522], parka: [1341, 1406, 526], overcoat: [1325, 1405, 526], chef: [1357, 1412, 474], blouse: [1305, 1355, 164], swim: [1337, 1391, 204],
+/** How wide and how deep the neck of each garment is cut, how far its sleeves come down the arm, and where it ends (mm): the numbers it was made with in tools/people/clothes.mjs. */
+const CUT: Record<string, [number, number, number, number]> = {
+  tee: [61, 64, 172, 857], shirt: [58, 64, 522, 838], knit: [59, 64, 524, 850], hoodie: [64, 64, 522, 850], overshirt: [60, 64, 522, 835], varsity: [60, 64, 522, 852], parka: [66, 64, 526, 705], overcoat: [60, 64, 526, 608], chef: [57, 64, 474, 804], blouse: [70, 92, 164, 0], swim: [56, 64, 204, 0],
 };
 /** Height and tilt of the rim of each hat, and how tightly it sits. */
 const RIM: Record<string, [number, number, number, number]> = { cap: [1.514, .157, 1, 1], beanie: [1.506, .25, 1, 1], swimcap: [1.496, .4, .98, 1], chefHat: [1.523, .045, 1, 1], sunhat: [1.522, 0, 1, 1], beret: [1.526, .075, 1, 1] };
@@ -78,9 +78,9 @@ function choose(look: Look, key: number): Outfit {
   const hatColour = look.hat === 'beret' ? look.hatColor === 0xffffff ? 0x8a3a3a : look.hatColor : look.hatColor; set(11, dye(hatColour, .82, .95), hat === 'beanie' ? Stuff.knit : hat === 'swimcap' ? Stuff.rubber : hat === 'sunhat' ? Stuff.canvas : hat === 'beret' ? Stuff.wool : hat === 'chefHat' ? Stuff.woven : Stuff.canvas); set(12, dye(hat === 'sunhat' ? 0x4a3a30 : hatColour, .8, .78), hat === 'beanie' ? Stuff.knit : Stuff.canvas);
   const bag = look.bag || 0xff8c42; set(13, dye(bag, .72, .86), Stuff.canvas); set(14, dye(0x5b3b26), Stuff.leather); const apron = look.apron || 0xd9822b; set(15, dye(over === 'vest' ? apron === 0xd9822b ? 0xe0792a : apron : apron, .78, .95), over === 'vest' ? Stuff.shell : Stuff.canvas); set(16, over === 'vest' ? c.setHex(0xe4e6df) : dye(apron, .7, .74), over === 'vest' ? Stuff.shell : Stuff.canvas);
   set(17, dye(scarf || look.hatColor, .8), scarf ? Stuff.knit : Stuff.woven); set(18, eyes ? c.setHex([0x1c1a1a, 0x5a3a24, 0x9a8560][Math.floor(rnd() * 3)]) : c.setHex(0xb9b4a8), eyes ? Stuff.glass : Stuff.metal); set(19, c.setHex(0x0d0e10), eyes === 'shades' ? Stuff.glass : Stuff.rubber);
-  const [front, behind, sleeve] = NECK[top], lean = (front - behind) / 133, light = grey(complexion(look.skin)), pale = light > .33, wide = () => (rnd() + rnd() - 1) * .95;
+  const [neck, deep, sleeve, hem] = CUT[top], light = grey(complexion(look.skin)), pale = light > .33, wide = () => (rnd() + rnd() - 1) * .95;
   return {
-    parts, swim: ['head', 'arm', 'leg', 'swim', ...(hat === 'swimcap' ? [hat] : [hair])], bed: ['head', hair, 'tee'], tints: t, man, broad: kit ? .98 : man ? 1.02 + .05 * rnd() : .90 + .04 * rnd(), heavy: who === 3 ? .013 : who === 2 ? .008 : kit ? 0 : rnd() * .006, sleeve: sleeve * .001, neck: (behind + lean * 58) * .001, lean, bulk: THICK[top], brim: RIM[hat] ?? [9, 0, 1, 0],
-    stubble: man < 1 ? 0 : [0, .28, .5, .8, 1][Math.floor(rnd() * 5)], self: kit ? .3 : rnd(), blush: man > .5 ? .25 : .55 + .3 * rnd(), eye: kit ? 1 : pale ? Math.floor(rnd() * 4) : Math.floor(rnd() * 1.6), face: kit ? [-.25, .2, -.2, -.1] : [wide(), wide(), wide(), wide()], pack, skirted: !!look.skirt || top === 'parka' || top === 'overcoat' || over === 'bib' || over === 'waistApron',
+    parts, swim: ['head', 'arm', 'leg', 'swim', ...(hat === 'swimcap' ? [hat] : [hair])], bed: ['head', hair, 'tee'], tints: t, man, broad: kit ? .98 : man ? 1.02 + .05 * rnd() : .90 + .04 * rnd(), heavy: who === 3 ? .013 : who === 2 ? .008 : kit ? 0 : rnd() * .006, sleeve: sleeve * .001, neck: neck * .001, deep: deep * .001, tuck: [hem * .001, hem ? 0 : legs === 'skirt' || legs === 'longSkirt' ? .986 : .971, booted ? .185 : .088], bulk: THICK[top], brim: RIM[hat] ?? [9, 0, 1, 0],
+    stubble: man < 1 ? 0 : [0, .28, .5, .8, 1][Math.floor(rnd() * 5)], self: kit ? .3 : rnd(), blush: man > .5 ? .25 : .55 + .3 * rnd(), eye: kit ? 1 : pale ? Math.floor(rnd() * 4) : Math.floor(rnd() * 1.6), face: kit ? [-.25, .2, -.2, -.1] : [wide(), wide(), wide(), wide()], pack, skirted: !!look.skirt || top === 'parka' || top === 'overcoat' || over === 'bib' || over === 'waistApron', flare: look.skirt ? .10 : top === 'parka' || top === 'overcoat' ? .05 : 0,
   };
 }
