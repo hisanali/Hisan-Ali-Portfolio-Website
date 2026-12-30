@@ -153,7 +153,7 @@ export class Rescue {
       } else if (u.state === 'pull') {
         if (this.follow(u, dt, 4)) { this.merge.release(car.mesh!); this.traffic.unpark(car); this.traffic.enter(car, plot.edge!, plot.dir, plot.gateOut(u.bay), car.x, car.z, car.rot, 3); this.attend(u); }
         else if (u.stuck > 3 && plot.place.toLocal(car).z < plot.setback + 0.5) { this.merge.release(car.mesh!); u.state = 'merge'; u.stop = u.s; u.stuck = 0; u.v = car.v = 0; }
-      } else if (u.state === 'in') { car.blink = -1; if (this.follow(u, dt, 3.2)) { u.track = new Track(plot.back(u.bay).map(p => plot.place.toWorld(p))); u.s = 0; u.stop = u.track.long; u.state = 'reverse'; u.off = { x: 0, z: 0 }; } }
+      } else if (u.state === 'in') { car.blink = u.track!.veer(0, 9); if (this.follow(u, dt, 3.2)) { u.track = new Track(plot.back(u.bay).map(p => plot.place.toWorld(p))); u.s = 0; u.stop = u.track.long; u.state = 'reverse'; u.off = { x: 0, z: 0 }; } }
       else if (u.state === 'reverse') { car.blink = time % 0.9 < 0.45 ? -1 : 1; if (this.follow(u, dt, 1.5)) { this.traffic.unpark(car); this.settle(u); } }
       else {
         // Passed the gate because somebody else was in the way there: round again.

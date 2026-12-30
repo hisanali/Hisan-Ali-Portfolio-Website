@@ -2,7 +2,7 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
-import { Rolling } from './rolling';
+import { rollingOf, type Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
 import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
@@ -108,9 +108,19 @@ const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup:
 /** How far away a car on the road can still be made out. */
 export const FAR = 320;
 const PUT = new THREE.Matrix4(), SPIN = new THREE.Quaternion(), LEAN = new THREE.Euler(), SPOT = new THREE.Vector3(), SIZE = new THREE.Vector3(), HUE = new THREE.Color();
-function distantCars() {
-  const b = new Builder();
-  b.box(1.66, 0.62, 3.7, 0xffffff, 0, 0.3, 0); b.box(1.44, 0.52, 1.9, 0xb9bcc4, 0, 0.92, -0.15); b.box(1.7, 0.3, 3.0, 0x3a3a40, 0, 0, 0);
+/** Far-off vehicles in their real outlines: a car with a raked cabin on its wheels, and a tall one with a cab. */
+function distantCars(tall: boolean) {
+  const b = new Builder(), GLASS = 0x4b5d68, TYRE = 0x24262b;
+  for (const s of [-1, 1]) for (const z of tall ? [-1.15, 1.1] : [-1.16, 1.18]) b.cyl(0.34, 0.34, 0.2, TYRE, s * 0.8, tall ? 0.16 : 0.24, z, { rz: Math.PI / 2, seg: 10 });
+  if (tall) {
+    b.box(1.86, 0.5, 3.66, 0xffffff, 0, 0.32, 0, { r: 0.08 }); b.box(1.8, 0.8, 2.6, 0xf1ead9, 0, 0.8, -0.5, { r: 0.08 });
+    b.fin([[-1.82, 0], [-1.2, 0], [-1.2, 0.62], [-1.62, 0.62]], 1.72, 0xffffff, 0, 0.8, 0, { ry: Math.PI / 2 }); b.fin([[-1.86, 0], [-1.3, 0], [-1.3, 0.46], [-1.68, 0.46]], 1.56, GLASS, 0, 0.87, 0, { ry: Math.PI / 2 }); b.fin([[-1.72, 0], [-1.24, 0], [-1.24, 0.44], [-1.6, 0.44]], 1.76, GLASS, 0, 0.88, 0, { ry: Math.PI / 2 });
+  } else {
+    b.fin([[-1.86, 0], [-1.88, 0.32], [-1.7, 0.46], [-0.8, 0.54], [1.5, 0.54], [1.84, 0.42], [1.86, 0]], 1.72, 0xffffff, 0, 0.32, 0, { ry: Math.PI / 2 });
+    b.fin([[-0.84, 0], [-0.24, 0.5], [0.86, 0.5], [1.34, 0]], 1.44, GLASS, 0, 0.85, 0, { ry: Math.PI / 2 }); b.box(1.42, 0.06, 1.2, 0xffffff, 0, 1.33, -0.32, { r: 0.025 });
+    for (const s of [-1, 1]) b.box(0.03, 0.48, 0.08, 0xffffff, s * 0.72, 0.86, -0.2);
+  }
+  for (const s of [-1, 1]) { b.box(0.24, 0.12, 0.05, 0xfff3cf, s * 0.6, 0.56, 1.86); b.box(0.22, 0.12, 0.05, 0xb5382f, s * 0.62, 0.58, -1.86); }
   const m = new THREE.InstancedMesh(b.geometry(), MAT.solid, 90);
   m.name = 'far-cars'; m.frustumCulled = false; m.count = 0; m.visible = false; return m;
 }
@@ -128,7 +138,7 @@ export class Traffic {
   mine?: Car;
 
   constructor(private net: Network, private terrain: Terrain, count: number, avoid: { x: number; z: number }) {
-    this.group.name = 'traffic'; this.group.add(this.far);
+    this.group.name = 'traffic'; this.group.add(...this.far);
     const roads = net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16), total = roads.reduce((n, e) => n + e.length, 0);
     const kinds: VehicleKind[] = ['car', 'car', 'van', 'car', 'pickup', 'car', 'truck', 'car', 'car'];
     for (let i = 0; i < count; i++) {
@@ -727,7 +737,7 @@ export class Traffic {
         car.aim = beside ? car.shift : 0; car.yielding = false;
       }
       const turning = car.halt && !car.pulling && car.halt.edge === e && car.halt.dir === car.dir && (car.halt.at - car.s) * car.dir < 16 ? true : car.errand && car.errand.edge === e && car.errand.dir === car.dir && (car.errand.gate() - car.s) * car.dir < 13;
-      car.blink = car.pulling || (car.halted && car.aim === 0) ? 1 : turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? 1 : -1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? 1 : -1) : 0;
+      car.blink = car.pulling || (car.halted && car.aim === 0) ? 1 : turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? -1 : 1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? -1 : 1) : 0;
       if (step || car.shift || !car.mesh) this.place(car);
       this.stand(car, dt);
       this.show(car, focusX, focusZ, time);
@@ -954,7 +964,7 @@ export class Traffic {
   private wear(car: Car) {
     if (car.mesh) return;
     const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
-    mesh.rotation.order = 'YXZ'; car.rolling = new Rolling(mesh, 'front'); mesh.add(lamps);
+    mesh.add(lamps);
   }
 
   private worn = -1; private swinging = new Set<Solid>();
@@ -965,29 +975,33 @@ export class Traffic {
     if (!car.mesh) return;
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
-    if (car.rolling) { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn((car.v - (car.rev ?? 0)) * dt, car.steer); if (d < 40) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
+    if (!car.rolling) {
+      if (!car.mesh.userData.style && car.kind !== 'car' && car.kind !== 'taxi') car.mesh.userData.lampKind ??= car.kind;
+      car.mesh.rotation.order = 'YXZ'; car.rolling = rollingOf(car.mesh);
+    }
+    { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn((car.v - (car.rev ?? 0)) * dt, car.steer); if (d < 40 && !car.role && !car.extra) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
     car.mesh.visible = d < this.view;
     // One that has driven up under the camera is left out, or its roof would fill the picture.
     const q = this.eye;
     if (q && d < 14 && car !== this.mine) { const b = car.box, dx = q.x - b.x, dz = q.z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + 0.7 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.7 && q.y < car.y + (car.kind === 'truck' || car.kind === 'bus' ? 4.6 : 3)) car.mesh.visible = false; }
     if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
-    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0);
+    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0, car.blink < 0 ? -1 : 1);
   }
 
   /** Beyond the distance where cars are drawn in full, a plain shape in the right colour keeps the far roads alive. */
-  private far = distantCars();
+  private far = [distantCars(false), distantCars(true)];
   private distance(x: number, z: number) {
-    let n = 0;
+    const n = [0, 0];
     for (const c of [...this.cars, ...this.parked]) {
       const d = Math.hypot(c.x - x, c.z - z);
-      if (d < this.view || d > FAR || c.kind === 'scooter' || n >= 90) continue;
-      const long = c.length / 1.86, tall = c.kind === 'car' || c.kind === 'taxi' ? 1 : c.kind === 'pickup' ? 1.15 : 1.6;
+      if (d < this.view || d > FAR || c.kind === 'scooter') continue;
+      const big = c.kind === 'van' || c.kind === 'truck' || c.kind === 'bus' ? 1 : 0; if (n[big] >= 90) continue;
+      const long = c.length / 1.86, high = !big ? c.kind === 'pickup' ? 1.12 : 1 : c.kind === 'van' ? 1.25 : c.kind === 'bus' ? 1.55 : 1.8;
       SPIN.setFromEuler(LEAN.set(-c.pitch, c.rot, 0, 'YXZ'));
-      this.far.setMatrixAt(n, PUT.compose(SPOT.set(c.x, c.y, c.z), SPIN, SIZE.set(1, tall, long)));
-      this.far.setColorAt(n++, HUE.setHex(c.color || 0xd8cfc0));
+      this.far[big].setMatrixAt(n[big], PUT.compose(SPOT.set(c.x, c.y, c.z), SPIN, SIZE.set(c.kind === 'truck' ? 1.2 : 1, high, long)));
+      this.far[big].setColorAt(n[big]++, HUE.setHex(c.color || 0xd8cfc0));
     }
-    this.far.count = n; this.far.visible = n > 0;
-    this.far.instanceMatrix.needsUpdate = true; if (this.far.instanceColor) this.far.instanceColor.needsUpdate = true;
+    this.far.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   }
 
   /** Solid boxes of the cars near a point, for people and for the player's own car. */

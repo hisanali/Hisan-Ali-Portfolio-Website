@@ -1,41 +1,28 @@
-// Wheels that turn, and a body that rides on springs above them. Every vehicle is made in one piece; here its
-// wheels are found by the tyres that touch the ground, and hung on axles of their own. The points stay shared.
+// Wheels that turn, and a body that rides on springs above them. Every vehicle is made in one piece; here the
+// wheels its makers marked are taken out of it and hung on hubs of their own. The points stay shared.
 
 import * as THREE from 'three';
+import type { WheelPart } from '../gfx/builder';
 
 interface Axle { z: number; r: number; hub: THREE.Group[] }
-const known = new WeakMap<THREE.BufferGeometry, { body: THREE.BufferGeometry; wheels: { z: number; r: number; side: number; geo: THREE.BufferGeometry }[] } | null>();
+interface Taken { body: THREE.BufferGeometry; wheels: { x: number; z: number; r: number; geo: THREE.BufferGeometry }[] }
+const known = new WeakMap<THREE.BufferGeometry, Map<boolean | 'front', Taken | null>>();
 
 function part(geo: THREE.BufferGeometry, index: number[]) { const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a); g.setIndex(index); return g; }
 
+/** The makers of a vehicle say which pieces are its wheels. Nothing else ever turns with them. */
 function take(geo: THREE.BufferGeometry, apart: boolean | 'front') {
-  const was = known.get(geo); if (was !== undefined) return was;
-  const p = geo.getAttribute('position'), tone = geo.getAttribute('color'), ix = geo.index; known.set(geo, null); if (!ix) return null;
-  // Every point that rests on the ground belongs to a tyre.
-  const low: number[] = []; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.03 && p.getY(i) > -0.03 && Math.abs(p.getX(i)) > 0.3) low.push(p.getZ(i));
-  low.sort((a, b) => a - b); const axles: { z: number; r: number; x0: number; x1: number }[] = [];
-  for (let i = 0; i < low.length;) { let j = i; while (j + 1 < low.length && low[j + 1] - low[j] < 0.12) j++; if (low[j] - low[i] < 0.4) axles.push({ z: (low[i] + low[j]) / 2, r: 0, x0: 9, x1: 0 }); i = j + 1; }
-  if (axles.length < 2) return null;
-  for (const a of axles) {
-    // The tyre's own points stand on one circle that touches the ground: find how big it is.
-    const votes = new Map<number, number>(); for (let i = 0; i < p.count; i++) { const y = p.getY(i), dz = p.getZ(i) - a.z, x = Math.abs(p.getX(i)); if (x < 0.3 || y < 0.05 || Math.abs(dz) < 0.05 || Math.abs(dz) > 0.6) continue; const r = (y * y + dz * dz) / (2 * y); if (r > 0.18 && r < 0.62) { const k = Math.round(r * 200); votes.set(k, (votes.get(k) ?? 0) + 1); } }
-    let best = 0; for (const [k, n] of votes) { const all = n + (votes.get(k - 1) ?? 0) + (votes.get(k + 1) ?? 0); if (all > best) { best = all; a.r = k / 200; } }
-    if (best < 16) return null;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), dz = p.getZ(i) - a.z; if (y < 0.03 && Math.abs(dz) < 0.2) { const x = Math.abs(p.getX(i)); if (x < 0.3) continue; a.x0 = Math.min(a.x0, x); a.x1 = Math.max(a.x1, x); } }
+  let ways = known.get(geo); if (!ways) known.set(geo, ways = new Map()); const was = ways.get(apart); if (was !== undefined) return was;
+  const marks = geo.userData.wheels as WheelPart[] | undefined, ix = geo.index; if (!marks?.length || !ix) { ways.set(apart, null); return null; }
+  const body: number[] = [], own: { x: number; z: number; r: number; list: number[] }[] = [], cuts = [...marks].sort((a, b) => a.from - b.from); let at = 0;
+  for (const m of cuts) {
+    while (at < m.from) body.push(ix.getX(at++));
+    // Wheels that only roll share an axle; one that also steers has its own hub to turn about.
+    const x = apart === true || apart && m.z > 0.3 ? m.x : 0; let w = own.find(q => q.z === m.z && q.x === x); if (!w) own.push(w = { x, z: m.z, r: m.r, list: [] });
+    while (at < m.to) w.list.push(ix.getX(at++));
   }
-  // Only the tyre itself reaches the rim of its circle: paint or chrome out there is mudguard, and stays.
-  const body: number[] = [], own = axles.map(() => [[], []] as number[][]);
-  for (let f = 0; f < ix.count; f += 3) {
-    let to: number[] = body;
-    for (let n = 0; n < axles.length && to === body; n++) {
-      const a = axles[n]; let all = true, side = 0;
-      for (let k = 0; k < 3 && all; k++) { const v = ix.getX(f + k), x = p.getX(v), at = Math.abs(x); side = x > 0 ? 1 : 0; if (at < a.x0 - 0.02 || at > a.x1 + 0.09 || Math.hypot(p.getY(v) - a.r, p.getZ(v) - a.z) > (tone && tone.getX(v) + tone.getY(v) + tone.getZ(v) < 0.12 ? a.r + 0.045 : a.r * 0.93)) all = false; }
-      if (all) to = own[n][apart === true || apart && a.z > 0.3 ? side : 0];
-    }
-    to.push(ix.getX(f), ix.getX(f + 1), ix.getX(f + 2));
-  }
-  const made = { body: part(geo, body), wheels: axles.flatMap((a, n) => own[n].flatMap((list, side) => list.length ? [{ z: a.z, r: a.r, side, geo: part(geo, list) }] : [])) };
-  known.set(geo, made); return made;
+  while (at < ix.count) body.push(ix.getX(at++));
+  const taken: Taken = { body: part(geo, body), wheels: own.map(w => ({ x: w.x, z: w.z, r: w.r, geo: part(geo, w.list) })) }; ways.set(apart, taken); return taken;
 }
 
 export class Rolling {
@@ -49,9 +36,8 @@ export class Rolling {
     const got = take(mesh.geometry, apart); if (!got) return;
     mesh.geometry = got.body; this.under.name = 'wheels'; mesh.add(this.under);
     for (const w of got.wheels) {
-      const hub = new THREE.Group(), m = new THREE.Mesh(w.geo, mesh.material); m.position.set(0, -w.r, -w.z); m.castShadow = apart === true; m.receiveShadow = true;
-      hub.rotation.order = 'YXZ'; hub.position.set(0, w.r, w.z);
-      if (apart === true || apart && w.z > 0.3) { w.geo.computeBoundingBox(); const x = w.geo.boundingBox!.getCenter(new THREE.Vector3()).x; hub.position.x = x; m.position.x = -x; }
+      const hub = new THREE.Group(), m = new THREE.Mesh(w.geo, mesh.material); m.position.set(-w.x, -w.r, -w.z); m.castShadow = apart === true; m.receiveShadow = true;
+      hub.rotation.order = 'YXZ'; hub.position.set(w.x, w.r, w.z);
       hub.add(m); this.under.add(hub); let a = this.axles.find(q => q.z === w.z); if (!a) this.axles.push(a = { z: w.z, r: w.r, hub: [] }); a.hub.push(hub);
     }
   }
@@ -69,4 +55,18 @@ export class Rolling {
   }
   /** Tip the body, once the mesh stands where it should. The wheels stay on the road. */
   tip() { if (!this.axles.length) return; this.lean.setFromEuler(this.angles.set(-this.nod, 0, this.bank)); this.mesh.quaternion.multiply(this.lean); this.under.quaternion.copy(this.lean).invert(); }
+
+  private px = NaN; private pz = 0; private yaw = 0; private point = 0;
+  /** Turn the wheels by however far the mesh was moved since the last time, and point them where it bends. */
+  follow() {
+    const p = this.mesh.position, rot = this.mesh.rotation.y, dx = p.x - this.px, dz = p.z - this.pz, bend = Math.atan2(Math.sin(rot - this.yaw), Math.cos(rot - this.yaw)), fresh = !(Math.hypot(dx, dz) < 2);
+    this.px = p.x; this.pz = p.z; this.yaw = rot; if (fresh || !this.axles.length) return;
+    const far = dx * Math.sin(rot) + dz * Math.cos(rot); if (Math.abs(far) < 0.002) return;
+    const apart = Math.abs(this.axles[this.axles.length - 1].z - this.axles[0].z);
+    this.point += (THREE.MathUtils.clamp(Math.atan(apart * bend / far), -0.6, 0.6) - this.point) * Math.min(1, Math.abs(far) * 2.5); this.turn(far, this.point);
+  }
 }
+
+const owned = new WeakMap<THREE.Mesh, Rolling>();
+/** The wheels of a vehicle that changes hands, from a shop's yard to the road and back: taken apart once. A scooter's fork is part of its body, so its front wheel only rolls. */
+export function rollingOf(mesh: THREE.Mesh) { let r = owned.get(mesh); if (!r) owned.set(mesh, r = new Rolling(mesh, mesh.userData.lampKind === 'scooter' ? false : 'front')); return r; }
