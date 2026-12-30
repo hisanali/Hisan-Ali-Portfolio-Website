@@ -11,7 +11,7 @@ const X = new V(1, 0, 0), Y = new V(0, 1, 0), ONE = new V(1, 1, 1), a = new V(),
 const SIDE = [0.90, 0.02], HEAD = [0.66, 1.06]; // where one stands to climb on, and to make friends, seen from the horse
 
 /** Values that change through time, eased where they rest and flowing where they do not. A key: [t, value or function, rest?]. */
-class Track {
+export class Track {
   constructor(keys) { this.k = keys; this.n = keys.length; }
   at(t) {
     const K = this.k, v = i => typeof K[i][1] === 'function' ? K[i][1]() : K[i][1]; let i = 0; while (i < this.n - 2 && t > K[i + 1][0]) i++; const p = v(i), r = v(i + 1), T = K[i + 1][0] - K[i][0], u = clamp((t - K[i][0]) / T, 0, 1), u2 = u * u, u3 = u2 * u;
@@ -21,9 +21,9 @@ class Track {
 }
 
 /** The rope from the rail to the horse's head, with a brass snap at the end of it. */
-class Lead {
-  constructor(scene, mats) {
-    const L = this.len = 1.62, n = this.n = 26; this.c = new Cord(n, L); this.c.drag = 2.4; this.c.stiff = 0.10; this.s = new Strip(mats.rope, n, 0.017, 0.017, 0xb8a67e, 1); this.o = new Float32Array(n * 3); for (let i = 0; i < n; i++) this.o[i * 3 + 1] = 1; this.root = new V(RAIL.x + 0.052, RAIL.y - 0.03, TIED.z + 0.02); this.end = new V();
+export class Lead {
+  constructor(scene, mats, root) {
+    const L = this.len = 1.62, n = this.n = 26; this.c = new Cord(n, L); this.c.drag = 2.4; this.c.stiff = 0.10; this.s = new Strip(mats.rope, n, 0.017, 0.017, 0xb8a67e, 1); this.o = new Float32Array(n * 3); for (let i = 0; i < n; i++) this.o[i * 3 + 1] = 1; this.root = new V(...root); this.end = new V();
     const K = new Kit(); K.tag = 'x'; K.loft('metal', Array.from({ length: 15 }, (_, i) => { const w = -0.5 + (TAU - 0.5) * i / 14; return [sin(w) * 0.013, -0.028 + cos(w) * -0.021, 0]; }), Array.from({ length: 15 }, () => [0.0036, 0.0036]), 7, 0xc8a050); K.tube('metal', [[0, -0.008, 0], [0, 0.016, 0]], 0.0062, 8, 0xc8a050); K.tube('metal', Array.from({ length: 13 }, (_, i) => [cos(i / 12 * TAU) * 0.010, 0.024 + sin(i / 12 * TAU) * 0.009, 0]), 0.0026, 6, 0xc8a050);
     this.snap = new THREE.Group(); this.snap.add(new THREE.Mesh(kitGeo(K), mats.metal)); this.group = new THREE.Group(); this.group.add(this.s.mesh, this.snap); scene.add(this.group);
   }
@@ -38,28 +38,35 @@ function kitGeo(K) { const g = new THREE.BufferGeometry(), p = [], n = [], cc = 
 
 const LEG = [['LThigh', 'LCalf', 'LFoot', 'LToe0'], ['RThigh', 'RCalf', 'RFoot', 'RToe0']], BODY = [[-0.72, 0.36], [-0.2, 0.40], [0.35, 0.38], [0.95, 0.27], [1.42, 0.20]];
 /** Palm laid flat: at = the place touched, o = out from it, f = the way the fingers lie. */
-const flat = (k, at, o, f, curl = 0.12) => { a.set(...o).normalize(); b.set(...f); b.addScaledVector(a, -b.dot(a)).normalize(); c.crossVectors(a, b); if (k === 'L') c.negate(); return { at, f: b.toArray(), s: c.toArray(), curl, r: 0.004 }; };
+export const flat = (k, at, o, f, curl = 0.12) => { a.set(...o).normalize(); b.set(...f); b.addScaledVector(a, -b.dot(a)).normalize(); c.crossVectors(a, b); if (k === 'L') c.negate(); return { at, f: b.toArray(), s: c.toArray(), curl, r: 0.004 }; };
 
 export class Ride {
-  constructor(roam, hero, scene, mats, sound, note) {
-    this.o = roam; this.h = roam.h; this.hero = hero; this.sound = sound; this.note = note; this.tack = new Tack(this.h, mats); this.lead = new Lead(scene, mats); this.state = 'tied'; this.calm = false; this.k = 0; this.t = 0; this.act = null; this.F = new M4(); this.Fq = new Q(); this.G = new M4(); this.Gq = new Q(); this.hold = [null, null]; this.runT = 0; this.wasV = 0; this.feet = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.shut = 0; this.told = false; this.fork = 0; this.rise = 0; this.up = 0; this.hook = { p: new V(), k: 0, yaw: 0 };
+  constructor(roam, hero, scene, mats, sound, note, o = {}) {
+    this.name = 'bay'; this.home = TIED; this.root = [RAIL.x + 0.052, RAIL.y - 0.03, TIED.z + 0.02]; Object.assign(this, o); this.o = roam; this.h = roam.h; this.hero = hero; this.sound = sound; this.note = note; this.tack ??= new Tack(this.h, mats); this.lead = new Lead(scene, mats, this.root); this.state = 'tied'; this.calm = false; this.k = 0; this.t = 0; this.act = null; this.F = new M4(); this.Fq = new Q(); this.G = new M4(); this.Gq = new Q(); this.hold = [null, null]; this.runT = 0; this.wasV = 0; this.feet = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.shut = 0; this.told = false; this.fork = 0; this.rise = 0; this.up = 0; this.hook = { p: new V(), k: 0, yaw: 0 };
     const R = hero.rig, A = R.at, P = n => new V().setFromMatrixPosition(R.restW[A[n]]), rq = n => new Q().setFromRotationMatrix(R.restW[A[n]]); this.leg = LEG.map(n => { const [H, K, F, T] = n.map(P); return { n, l1: H.distanceTo(K), l2: K.distanceTo(F), d1: K.clone().sub(H).normalize(), d2: F.clone().sub(K).normalize(), q1: rq(n[0]), q2: rq(n[1]), q3: rq(n[2]), ball: T.clone().sub(F), toe: T.y }; });
     roam.rider = this; this.tie();
   }
   get on() { return this.state === 'mount' || this.state === 'ride' || this.state === 'down'; }
   get busy() { return this.on || this.state === 'calm' || !!this.walk; }
   /** Back at the rail, saddled, the rope on it. */
-  tie() { const h = this.h; h.v = h.want = h.turn = 0; h.place(TIED.x, TIED.z, TIED.yaw, heightAt); h.y0 = undefined; h.lookTo = null; h.update(1 / 60, heightAt); this.o.what = 'tied'; this.state = 'tied'; this.tied = true; this.lead.c.fresh = true; this.tack.rein.fresh = true; }
+  tie() { const h = this.h; h.v = h.want = h.turn = 0; h.side = 0; h.place(this.home.x, this.home.z, this.home.yaw, heightAt); h.y0 = undefined; h.lookTo = null; h.update(1 / 60, heightAt); this.o.what = 'tied'; this.state = 'tied'; this.tied = true; this.lead.c.fresh = true; if (this.tack.rein) this.tack.rein.fresh = true; }
   reset() { this.leave(); this.calm = false; this.tie(); }
-  leave() { this.act?.stop(); this.act = null; this.walk = null; const p = this.hero; p.ride = null; for (const l of p.cloths) l.astride(null); p.gear.hook = null; this.k = 0; this.up = 0; this.hold[0] = this.hold[1] = null; for (const I of this.tack.irons) I.k = 0; this.o.ridden = false; }
+  /** Kept out of whatever is solid, and out of the other horse with all it draws. */
+  firm(p, r) { resolve(p, r, true); this.other?.block(p, r); }
+  block(p, r) {
+    const h = this.h; if (!h.group.visible) return; const s = sin(h.yaw), k = cos(h.yaw), dx = p.x - h.pos.x, dz = p.z - h.pos.z, f = clamp(dx * s + dz * k, -0.95, 1.05), ox = dx - s * f, oz = dz - k * f, l = hypot(ox, oz), R = r + 0.36; if (l >= R) return; const X = l > 1e-4 ? ox / l : k, Z = l > 1e-4 ? oz / l : -s; p.x += X * (R - l); p.z += Z * (R - l);
+  }
+  leave() { this.act?.stop(); this.act = null; this.walk = null; const p = this.hero; p.ride = null; for (const l of p.cloths) { l.astride(null); l.bench(null); } p.gear.hook = null; this.k = 0; this.up = 0; this.hold[0] = this.hold[1] = null; for (const I of this.tack.irons) I.k = 0; this.o.ridden = false; }
 
   // ---------------------------------------------------------------- where the horse is
   frames() {
     const h = this.h; h.group.updateMatrixWorld(true); this.F.copy(this.tack.frame()).multiply(mA.makeTranslation(-SEAT[0], -SEAT[1], -SEAT[2])); this.Fq.setFromRotationMatrix(this.F); this.Gq.setFromAxisAngle(Y, h.yaw); this.G.compose(a.set(h.pos.x, this.floor ?? h.y, h.pos.z), this.Gq, ONE);
   }
+  /** What places are measured from: the horse; for one who climbs on a cart, the cart. */
+  get base() { return this.h; }
   /** World to the horse's own measures, as it stands. */
-  local(p, o) { const h = this.h, s = sin(h.yaw), k = cos(h.yaw), x = p.x - h.pos.x, z = p.z - h.pos.z; return o.set(x * k - z * s, 0, x * s + z * k); }
-  spot([x, z], o = new V()) { const h = this.h, s = sin(h.yaw), k = cos(h.yaw); return o.set(h.pos.x + x * k + z * s, 0, h.pos.z - x * s + z * k); }
+  local(p, o) { const h = this.base, s = sin(h.yaw), k = cos(h.yaw), x = p.x - h.pos.x, z = p.z - h.pos.z; return o.set(x * k - z * s, 0, x * s + z * k); }
+  spot([x, z], o = new V()) { const h = this.base, s = sin(h.yaw), k = cos(h.yaw); return o.set(h.pos.x + x * k + z * s, 0, h.pos.z - x * s + z * k); }
   inF(w) { return a.copy(w).applyMatrix4(mB.copy(this.F).invert()).toArray(); }
   /** A place on its neck: how far up from the withers, and how far round from its left side to the crest. */
   neck(f, an, out = 0) {
@@ -72,14 +79,14 @@ export class Ride {
     if (this.state === 'ride') return h.v < 0.35 && !this.pushed ? this.offDown ||= { use: () => this.getDown(pl), verb: 'Get down', text: () => 'Get down' } : null;
     if (!h.group.visible || h.v > 0.3) return null; const l = this.local(pl.pos, d); if (l.z < -1.0 || l.z > 2.3 || abs(l.x) > 1.7) return null;
     if (l.x < 0.15) return this.offSide ||= { use: () => this.note('Go round to the horse’s left side', 'It is climbed from the left'), verb: 'Horse', text: () => 'Go round to its left side' };
-    return this.calm ? this.offOn ||= { use: () => this.climb(pl), verb: 'Climb on', text: () => 'Climb on' } : this.offCalm ||= { use: () => this.befriend(pl), verb: 'Calm', text: () => 'Calm the bay' };
+    return this.calm ? this.offOn ||= { use: () => this.climb(pl), verb: 'Climb on', text: () => 'Climb on' } : this.offCalm ||= { use: () => this.befriend(pl), verb: 'Calm', text: () => `Calm the ${this.name}` };
   }
   befriend(pl) { this.go(HEAD, -E, () => this.stroke(pl)); }
   climb(pl) { if (this.tied) this.next = () => this.climb(pl); if (this.tied) this.go(HEAD, -E, () => this.stroke(pl, true)); else this.go(SIDE, -E, () => this.mount(pl)); }
   /** A few steps to a place beside the horse, and turn the right way. */
   go(to, yaw, then) { this.walk = { to, yaw, then, t: 0 }; }
   drive(dt, pl) {
-    const w = this.walk; if (!w) return null; w.t += dt; const h = this.h, l = this.local(pl.pos, d), way = w.to; let tx = way[0], tz = way[1]; if (l.x < way[0] - 0.04 && abs(l.z - tz) > 0.35) tz = l.z; /* out from its side first, then along it */ this.spot([tx, tz], a); const dx = a.x - pl.pos.x, dz = a.z - pl.pos.z, r = hypot(dx, dz), last = tz === way[1], yaw = wrap(h.yaw + w.yaw);
+    const w = this.walk; if (!w) return null; w.t += dt; const h = this.base, l = this.local(pl.pos, d), way = w.to; let tx = way[0], tz = way[1]; if (l.x < way[0] - 0.04 && abs(l.z - tz) > 0.35) tz = l.z; /* out from its side first, then along it */ this.spot([tx, tz], a); const dx = a.x - pl.pos.x, dz = a.z - pl.pos.z, r = hypot(dx, dz), last = tz === way[1], yaw = wrap(h.yaw + w.yaw);
     if (last && r < 0.05 || w.t > 6) { const off = wrap(yaw - pl.yaw); if (abs(off) < 0.12 || w.t > 7) { this.walk = null; pl.vel.set(0, 0, 0); w.then(); return { vx: 0, vz: 0, yaw }; } return { vx: 0, vz: 0, yaw }; }
     const v = min(1.7, max(0.35, r * 3.2)), far = r > 0.4; return { vx: dx / (r || 1) * v, vz: dz / (r || 1) * v, yaw: far ? atan2(dx, dz) : yaw };
   }
@@ -134,7 +141,7 @@ export class Ride {
   /** A rein in each hand: thumbs up, wrists straight, low in front of the saddle; they give with the horse's head. */
   fist(s) { const h = this.h, run = this.go2 || 0, nod = this.nodZ || 0; return { ...hand([s * 0.078, 1.745 + 0.045 * run + this.up * 0.5, 0.335 + 0.07 * run + nod - 0.05 * (this.pull || 0)], [-0.32 * s, -0.12, 0.95], [0.10 * s, 0.98, 0.14], 1.22, 0.004), one: 1 }; }
   getDown(pl) {
-    this.spot([0.95, 0.05], a); b.copy(a); resolve(b, 0.28, true); if (hypot(b.x - a.x, b.z - a.z) > 0.06) { this.note('There is no room to get down here', 'Its left side has to be clear'); return; }
+    this.spot([0.95, 0.05], a); b.copy(a); this.firm(b, 0.28); if (hypot(b.x - a.x, b.z - a.z) > 0.06) { this.note('There is no room to get down here', 'Its left side has to be clear'); return; }
     this.state = 'down'; this.t = 0; this.len = 3.75; this.h.want = 0; this.took = [false, false, false, false, false]; this.g0 = heightAt(a.x, a.z) - this.h.y; const g = this.g0, y0 = -1.45; this.from = [0.92, 0.06, y0]; this.foot0 = [[0.80, g + this.leg[0].toe, 0.16, -1.48, 0, 1], [0.78, g + this.leg[1].toe, -0.09, -1.56, 0, 1]]; this.script();
   }
   /** And coming down. t runs backwards along the same path. */
@@ -189,7 +196,7 @@ export class Ride {
   /** After the player's own pose is made: ropes, reins and the rest that follows hands. */
   after(dt) {
     const T = this.tack, A = this.act; if (this.state === 'calm') { if (A) { A.m.copy(this.F); A.mq.copy(this.Fq); } if (this.ending !== undefined && (this.ending -= dt) < 0) { this.ending = undefined; A?.stop(); this.act = null; this.state = 'left'; if (this.next) { const f = this.next; this.next = null; f(); } } }
-    for (const [i, s] of [[0, 'L'], [1, 'R']]) if (this.hold[i] && A) this.hold[i].p.copy(A[s].at); if (this.on) T.update(dt, this.hold.some(Boolean) ? this.hold : null);
+    for (const [i, s] of [[0, 'L'], [1, 'R']]) if (this.hold[i] && A) this.hold[i].p.copy(A[s].at); if (this.on && !this.cart) T.update(dt, this.hold.some(Boolean) ? this.hold : null);
   }
   /** The horse while nobody is on it. */
   idle(dt, p, pv, cd) {
@@ -199,14 +206,14 @@ export class Ride {
   }
   /** The rope, wherever its other end is; and the horse led home once nobody is there to see. */
   tail(dt, cam) {
-    const C = cam.position, near = hypot(C.x - RAIL.x, C.z - TIED.z) < 45 && country(C.x, C.z); this.lead.group.visible = near; if (near) this.rope(dt); if (this.state !== 'left' || this.walk) return;
-    const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < 14 || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(TIED.x, TIED.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
+    const C = cam.position, near = hypot(C.x - this.root[0], C.z - this.root[2]) < 45 && country(C.x, C.z); this.lead.group.visible = near; if (near) this.rope(dt); if (this.state !== 'left' || this.walk) return;
+    const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < 14 || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(this.home.x, this.home.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
   }
   rope(dt) { if (this.held && this.act) { a.copy(this.act.R.at); this.lead.update(dt, a); } else { const w = this.tied ? this.tack.bit(1, a).add(b.set(0, -0.012, 0)) : null; this.lead.update(dt, w); } }
   shape() { const B = this.barrel ||= [0, 1, 2, 3, 4, 5].map(() => ({ a: new V(), b: new V(), r: 0.3 })), at = (i, x, y, z, X2, Y2, Z2, r) => { B[i].a.set(x, y, z).applyMatrix4(this.F); B[i].b.set(X2, Y2, Z2).applyMatrix4(this.F); B[i].r = r; }; at(0, 0, 1.175, 0.42, 0, 1.18, -0.30, 0.335); const up = 0.032 * clamp((this.h.v - 1.5) / 6, 0, 1); /* the back rounds as it runs */ at(1, 0, 1.18 + up * 0.6, -0.28, 0, 1.20 + up, -0.85, 0.345); at(2, 0, 1.50, 0.18, 0, 1.52, -0.20, 0.105); at(3, 0.13, 1.585, -0.215, -0.13, 1.585, -0.215, 0.074); /* its two hips */ for (const q of [1, -1]) at(q > 0 ? 4 : 5, q * 0.10, 1.375, -0.25, q * 0.10, 1.375, -0.66, 0.17); }
 
   // ---------------------------------------------------------------- riding
-  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); resolve(b, 0.42, true); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5) return 3; return 0; }
+  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5) return 3; return 0; }
   /** Ridden at a slant into a hedge or a fence it turns along it, as any horse would; ridden straight at one, it stops. */
   along(to) {
     const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) if (this.shutAt(h.pos.x + s * f, h.pos.z + k * f)) return false; return true; };
@@ -217,12 +224,12 @@ export class Ride {
     if (this.pushed) { const er = wrap(this.along(atan2(wx, wz)) - h.yaw), v = h.v, lim = lerp(lerp(0.95, 0.85, smooth(v, 0, 2)), 0.42, smooth(v, 3, 9)); back = abs(er) > 2.15 && (v > 0.5 || this.was2); this.was2 = back && v > 0.12;
       if (back) this.runT = 0; else { this.runT = m.run ? this.runT + dt : max(0, this.runT - dt * 3); want = m.run ? min(9.6, 3.4 + max(0, this.runT - 1.6) * 1.9) : 1.75 * min(1, 0.55 + mag * 0.45); if (abs(er) > 0.9) want = min(want, abs(er) > 1.6 ? 0.55 : 1.6); turn = clamp(er * 1.9, -lim, lim); } } else this.runT = 0;
     // it stops of its own accord before whatever it cannot get through
-    const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note('The bay will not go in among the houses', 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
+    const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note(`The ${this.name} will not go in among the houses`, 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
     h.want = want; h.turn = damp(h.turn, turn, 4, dt); this.pull = damp(this.pull || 0, back || !this.pushed && h.v > 0.5 ? 1 : 0, 6, dt);
   }
   /** Kept out of walls, trees and hedges all along its length: pushed aside, and turned by the push. */
   clear() {
-    const h = this.h; for (let it = 0; it < 2; it++) { const s = sin(h.yaw), k = cos(h.yaw); let px = 0, pz = 0, tq = 0; for (const [f, r] of BODY) { a.set(h.pos.x + s * f, h.pos.y, h.pos.z + k * f); b.copy(a); b.y = a.y = heightAt(a.x, a.z); resolve(b, r, true); if (b.x > -98.0) b.x = -98.0; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; if (abs(dx) > abs(px)) px = dx; if (abs(dz) > abs(pz)) pz = dz; tq += f * (dx * k - dz * s) / (f * f + 0.6); }
+    const h = this.h; for (let it = 0; it < 2; it++) { const s = sin(h.yaw), k = cos(h.yaw); let px = 0, pz = 0, tq = 0; for (const [f, r] of BODY) { a.set(h.pos.x + s * f, h.pos.y, h.pos.z + k * f); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); if (b.x > -98.0) b.x = -98.0; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; if (abs(dx) > abs(px)) px = dx; if (abs(dz) > abs(pz)) pz = dz; tq += f * (dx * k - dz * s) / (f * f + 0.6); }
       if (!px && !pz) break; h.pos.x += px * 0.8; h.pos.z += pz * 0.8; h.yaw += clamp(tq, -0.03, 0.03); const ahead = px * s + pz * k; if (ahead < -0.004) h.v = min(h.v, max(0.2, h.v * 0.9)); }
   }
   /** The rider goes with it: sits to the walk, rises to the trot, stands a little over the gallop. */
