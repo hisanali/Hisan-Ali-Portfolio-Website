@@ -674,8 +674,8 @@ export class Valley {
     const { player: p, stage, input, car } = this;
     if (this.room && !this.room.connected && !this.room.city) return;
     this.time += dt;
-    const helm = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && this.shops.save.settings.drive !== 'stick';
-    if (this.helm.show(helm)) try { if (!localStorage.getItem('empire-street-wheel')) { localStorage.setItem('empire-street-wheel', '1'); this.say('Turn the wheel, hold the green pedal to go. Hold the brake to back up'); } } catch { /* told next time, then */ }
+    const drive = this.shops.save.settings.drive, hands = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && drive !== 'stick' ? drive : undefined, helm = !!hands;
+    if (this.helm.show(hands)) try { const told = `empire-street-${hands}`; if (!localStorage.getItem(told)) { localStorage.setItem(told, '1'); this.say(hands === 'arrows' ? 'Left and right steer, the green arrow goes. Hold the red one to back up' : 'Turn the wheel, hold the green pedal to go. Hold the brake to back up. Settings has arrows too'); } } catch { /* told next time, then */ }
     this.helm.step(dt, car.speed); input.pedals = helm ? this.helm.state : undefined; stage.trailing = helm;
     input.update();
     this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.about) if (!p.carSeat || this.carried || c !== car) if (c !== this.boarding?.car) this.cars.push(c.box);

@@ -21,6 +21,25 @@ const open = async (query, look = { viewport: { width: 640, height: 360 } }, bro
   });
   return { page, close: () => b.close() };
 };
+/** Real fingers, a car to sit in, and a long straight road with nobody else on it. */
+async function atTheWheel(width, height, drive) {
+  const { page, close } = await open('&quiet&view=behind', { viewport: { width, height }, hasTouch: true, isMobile: true });
+  const cdp = await page.context().newCDPSession(page), held = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...held].map(([id, p]) => ({ id, ...p })) });
+  const down = (id, p) => { held.set(id, p); return send('touchStart'); }, move = (id, p) => { held.set(id, p); return send('touchMove'); }, up = id => { const p = held.get(id); held.delete(id); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...p }] }); };
+  const go = s => page.evaluate(t => { const c = __valley.car; go60(t); return { v: c.speed, rot: c.rot, x: c.x, z: c.z, yaw: __valley.stage.yaw }; }, s);
+  const mid = q => page.evaluate(k => { const r = document.querySelector(k).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q), turned = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), at = `${width}×${height}`;
+  await page.evaluate(d => { const v = __valley; v.shops.save.settings.drive = d; beside(v.car, 2.1, -0.4); step(0.1); v.useVehicle(); step(6); window.go60 = s => { for (let i = 0; i < Math.round(s * 60); i++) { v.advance(1 / 60); v.stage.followBehind(v.player, 1 / 60, []); } };
+    // A long straight piece of road, with nobody else on it.
+    const c = v.car; let best; v.obstacles = () => []; v.traffic.boxes = () => [];
+    for (const e of v.net.edges) if (e.spec.speed && e.kind !== 'path') for (let s = 8; s + 70 < e.length; s += 10) { const p = v.net.frame(e, s), q = v.net.frame(e, s + 60), m = v.net.frame(e, s + 30), bend = 2 - p.tx * q.tx - p.tz * q.tz - (p.tx * m.tx + p.tz * m.tz - 1) + Math.abs(p.y - q.y) * 0.02; if (!best || bend < best.bend) best = { bend, p }; }
+    window.again = v0 => { const was = c.speed; c.put(best.p.x, best.p.z, Math.atan2(best.p.tx, best.p.tz)); c.speed = v0 ?? was; c.seat(v.player); }; again(0); go60(0.3); v.draw(1 / 60, 16); }, drive);
+  /** Which of these buttons and signs lie on top of each other or off the screen. */
+  const clash = list => page.evaluate(names => { const box = names.map(q => [q, document.querySelector(q)?.getBoundingClientRect()]).filter(([, r]) => r?.width), hits = [];
+    for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) hits.push(a + b); }
+    return { n: box.length, hits, off: box.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(b => b[0]) }; }, list);
+  return { page, close, down, move, up, go, mid, turned, at, clash };
+}
+
 const parts = {
   async doors() {
     const { page, close } = await open('&quiet');
@@ -82,16 +101,7 @@ const parts = {
   /** The steering wheel and the pedals, with real fingers: two thumbs at once, on a phone and on a tablet. */
   async wheel() {
     for (const [width, height] of [[844, 390], [667, 330], [1180, 820]]) {
-      const { page, close } = await open('&quiet&view=behind', { viewport: { width, height }, hasTouch: true, isMobile: true });
-      const cdp = await page.context().newCDPSession(page), held = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...held].map(([id, p]) => ({ id, ...p })) });
-      const down = (id, p) => { held.set(id, p); return send('touchStart'); }, move = (id, p) => { held.set(id, p); return send('touchMove'); }, up = id => { const p = held.get(id); held.delete(id); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...p }] }); };
-      const go = s => page.evaluate(t => { const c = __valley.car; go60(t); return { v: c.speed, rot: c.rot, x: c.x, z: c.z, yaw: __valley.stage.yaw }; }, s);
-      const mid = q => page.evaluate(k => { const r = document.querySelector(k).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q), turned = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), at = `${width}×${height}`;
-      await page.evaluate(() => { const v = __valley; beside(v.car, 2.1, -0.4); step(0.1); v.useVehicle(); step(6); window.go60 = s => { for (let i = 0; i < Math.round(s * 60); i++) { v.advance(1 / 60); v.stage.followBehind(v.player, 1 / 60, []); } };
-        // A long straight piece of road, with nobody else on it.
-        const c = v.car; let best; v.obstacles = () => []; v.traffic.boxes = () => [];
-        for (const e of v.net.edges) if (e.spec.speed && e.kind !== 'path') for (let s = 8; s + 70 < e.length; s += 10) { const p = v.net.frame(e, s), q = v.net.frame(e, s + 60), m = v.net.frame(e, s + 30), bend = 2 - p.tx * q.tx - p.tz * q.tz - (p.tx * m.tx + p.tz * m.tz - 1) + Math.abs(p.y - q.y) * 0.02; if (!best || bend < best.bend) best = { bend, p }; }
-        window.again = v0 => { const was = c.speed; c.put(best.p.x, best.p.z, Math.atan2(best.p.tx, best.p.tz)); c.speed = v0 ?? was; c.seat(v.player); }; again(0); go60(0.3); v.draw(1 / 60, 16); });
+      const { page, close, down, move, up, go, mid, turned, at } = await atTheWheel(width, height, 'wheel');
       const seen = await page.evaluate(() => { const on = q => !!document.querySelector(q)?.getClientRects().length, list = ['.vl-place', '.vl-mini', '.vl-corner', '.vl-helm', '.vl-stop', '.vl-gas', '.vl-speed', '.vl-car', '.goal'], box = list.map(q => [q, document.querySelector(q)?.getBoundingClientRect()]).filter(([, r]) => r?.width), hits = [];
         for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) hits.push(a + b); }
         const off = box.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(b => b[0]); return { on: on('.vl-helm') && on('.vl-gas') && on('.vl-stop'), old: on('.vl-brake') || on('.vl-stick') || on('.vl-horn'), hits, off }; });
@@ -108,6 +118,27 @@ const parts = {
       const yaw = (await go(0.1)).yaw; await down(4, { x: width * 0.5, y: height * 0.45 }); for (let i = 1; i < 6; i++) await move(4, { x: width * 0.5 - i * 14, y: height * 0.45 }); const look = await go(0.6); await up(4); check(Math.abs(turned(yaw, look.yaw)) > 0.2 && Math.abs(look.v) < 0.3, `${at}: a drag on the picture looks round and drives nothing`);
       await page.evaluate(() => { __valley.shops.setDrive('stick'); step(0.1); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !document.querySelector('.vl-helm').getClientRects().length && !!document.querySelector('.vl-brake').getClientRects().length), `${at}: the thumb drag is still there in Settings`);
       await page.evaluate(() => { __valley.shops.setDrive('wheel'); step(0.1); __valley.useVehicle(); step(6); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !__valley.player.carSeat && !document.querySelector('.vl-helm').getClientRects().length && !__valley.input.pedals), `${at}: on foot they are gone`);
+      await close();
+    }
+  },
+  /** The same with the four arrows, chosen in Settings: steering eases in, one thumb rolls from side to side, and both pedals work as before. */
+  async arrows() {
+    for (const [width, height] of [[844, 390], [667, 330], [1180, 820]]) {
+      const { page, close, down, move, up, go, mid, turned, at, clash } = await atTheWheel(width, height, 'arrows');
+      const seen = await clash(['.vl-place', '.vl-mini', '.vl-corner', '.vl-left', '.vl-right', '.vl-toot', '.vl-stop', '.vl-gas', '.vl-speed', '.vl-car', '.goal']);
+      check(seen.n >= 9 && !seen.hits.length && !seen.off.length && await page.evaluate(() => !document.querySelector('.vl-helm').getClientRects().length && !document.querySelector('.vl-brake').getClientRects().length), `${at}: four arrows and the horn, no wheel, nothing overlaps ${seen.hits} ${seen.off}`);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${width}.png` });
+      const left = await mid('.vl-left'), right = await mid('.vl-right'), gas = await mid('.vl-gas'), stop = await mid('.vl-stop'), steer = () => page.evaluate(() => __valley.input.pedals.steer);
+      await down(1, gas); const a = await go(1.6); check(a.v > 6, `${at}: the green arrow goes (${a.v.toFixed(1)} m/s)`);
+      await down(2, right); await go(0.1); const early = await steer(); const b = await go(0.6), full = await steer(); check(early > 0.03 && early < 0.6 && full > 0.98, `${at}: a tap steers a little, holding it goes right round (${early.toFixed(2)}, then ${full.toFixed(2)})`);
+      check(turned(a.rot, b.rot) < -0.15 && b.v > 5, `${at}: right goes right, both thumbs at once (${turned(a.rot, b.rot).toFixed(2)})`);
+      await move(2, left); const c = await go(0.8); check(await steer() < -0.98 && turned(b.rot, c.rot) > 0.1, `${at}: the thumb rolls over to left without lifting (${turned(b.rot, c.rot).toFixed(2)})`);
+      await up(2); await page.evaluate(() => again()); const d0 = await go(0.6), d = await go(0.5); check(Math.abs(turned(d0.rot, d.rot)) < 0.02 && await steer() === 0, `${at}: let go, it runs straight`);
+      await up(1); await page.evaluate(() => again(0)); await down(1, gas); await go(0.8); await move(1, stop); await go(1.1); const g = await go(1.2); check(g.v < -1, `${at}: the red arrow stops it, then backs up (${g.v.toFixed(1)})`);
+      await up(1); await go(3); const honk = await page.evaluate(() => __valley.honked), toot = await mid('.vl-toot'); await down(3, toot); await up(3); check(await page.evaluate(h => __valley.honked > h, honk), `${at}: the horn is above the arrows`);
+      const yaw = (await go(0.1)).yaw; await down(4, { x: width * 0.5, y: height * 0.45 }); for (let i = 1; i < 6; i++) await move(4, { x: width * 0.5 - i * 14, y: height * 0.45 }); const look = await go(0.6); await up(4); check(Math.abs(turned(yaw, look.yaw)) > 0.2 && Math.abs(look.v) < 0.3, `${at}: a drag on the picture still looks round`);
+      await page.evaluate(() => { __valley.shops.setDrive('wheel'); step(0.1); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !!document.querySelector('.vl-helm').getClientRects().length && !document.querySelector('.vl-arrows').getClientRects().length), `${at}: the wheel comes back when it is chosen`);
+      await page.evaluate(() => { __valley.shops.setDrive('arrows'); step(0.1); __valley.useVehicle(); step(6); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !__valley.player.carSeat && !document.querySelector('.vl-arrows').getClientRects().length && !__valley.input.pedals), `${at}: on foot they are gone`);
       await close();
     }
   },

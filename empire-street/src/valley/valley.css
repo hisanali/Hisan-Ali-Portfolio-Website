@@ -91,6 +91,15 @@ li[data-voice] > bdi::after { margin-left: 6px; vertical-align: -2px; } [data-vo
 .vl .vl-pedals .vl-gas { height: 124px; background: #2f7d5c; box-shadow: 0 6px 0 #1f5a41, 0 10px 20px rgba(8, 10, 30, .35); }
 .vl-pedals i { position: absolute; left: 13px; right: 13px; top: 13px; bottom: 32px; border-radius: 7px; background: repeating-linear-gradient(rgba(255, 248, 232, .5) 0 5px, transparent 5px 13px); }
 .vl .vl-pedals button.down { transform: translateY(5px) scaleY(.96); filter: brightness(1.18); box-shadow: 0 1px 0 var(--brick-d); }
+.vl-pedals svg { display: none; }
+/* Or four arrows: left and right under one thumb, go and brake under the other. */
+.vl-arrows { position: absolute; left: calc(min(16px, 3vw) + var(--safe-l)); bottom: calc(var(--edge) + 8px + var(--safe-b)); display: grid; gap: 14px; justify-items: start; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+.vl-arrows > div { display: flex; gap: 10px; pointer-events: auto; touch-action: none; }
+.vl .vl-arrows div button { width: min(94px, (100vw - 222px) / 2); height: 94px; border-radius: 22px 14px 14px 22px; border-color: rgba(255, 248, 232, .7); background: var(--glass); color: #fff8e8; box-shadow: 0 6px 0 rgba(20, 16, 38, .75), 0 10px 20px rgba(8, 10, 30, .35); }
+.vl .vl-arrows div .vl-right { border-radius: 14px 22px 22px 14px; } .vl .vl-arrows .vl-toot { width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 248, 232, .5); background: var(--glass); color: var(--cream); display: grid; place-content: center; pointer-events: auto; touch-action: none; }
+.vl-arrows .vl-toot svg { width: 26px; height: 26px; } .vl .vl-arrows .vl-toot:active { background: var(--lamp); color: var(--night); }
+.vl-arrows div svg, .vl-pedals.as-arrows svg { display: block; width: 56px; height: 56px; fill: currentColor; stroke: none; margin: auto; } .vl .vl-arrows div button.down { background: var(--lamp); color: var(--night); transform: translateY(5px); box-shadow: 0 1px 0 rgba(20, 16, 38, .75); }
+.vl .vl-pedals.as-arrows button { align-content: center; padding: 0; height: 94px; } .vl .vl-pedals.as-arrows .vl-gas { height: 124px; } .vl-pedals.as-arrows i { display: none; } .vl-pedals.as-arrows span { margin-top: 2px; }
 .vl.helmed :is(.vl-brake, .vl-horn, .vl-stick) { display: none; } .vl.helmed .vl-speed { right: 92px; bottom: 102px; width: 82px; }
 .vl.helmed .vl-modes { bottom: calc(var(--edge) + 142px + var(--safe-b)); }
 /* Where the left thumb goes. Dragging works anywhere; this only shows it. */
@@ -209,5 +218,5 @@ body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; 
 .sheet, .backdrop, .modal { z-index: 8; }
 @media (max-width: 960px) { body:has(.sheet.on) .vl > *, body:has(.sheet.on) .hud.in-valley { visibility: hidden; } }
 @media (max-width: 760px) and (min-height: 501px) { body:has(.side.open) .vl > *, body.chatting .vl > :not(.vl-top) { visibility: hidden; } }
-@media (max-height: 500px) { body:has(.side.open) .vl > :is(.vl-modes, .vl-pad, .vl-helm, .vl-guide, .vl-friend), body.chatting .vl > :is(.vl-corner, .vl-pad, .vl-helm, .vl-guide) { visibility: hidden; } }
+@media (max-height: 500px) { body:has(.side.open) .vl > :is(.vl-modes, .vl-pad, .vl-helm, .vl-arrows, .vl-guide, .vl-friend), body.chatting .vl > :is(.vl-corner, .vl-pad, .vl-helm, .vl-arrows, .vl-guide) { visibility: hidden; } }
 @media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) { .vl-guide, .hud.in-valley > .goal { top: calc(var(--edge) + var(--safe-t) + 60px); } }
