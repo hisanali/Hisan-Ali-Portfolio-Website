@@ -6,7 +6,7 @@ import { ac, pipe } from '../fittings.js';
 import { canvas } from '../world.js';
 import { pierced, frame, win } from './houses.js';
 import { solid, word, MARK } from './letters.js';
-const PI = Math.PI, H = 13.45, Y = p => H - p * .0351, GREY = 0x6a6d70, RED = 0x74252b, WHITE = 0xf1f1ee, BAND = 3.06, OUT = .13;
+const PI = Math.PI, H = 13.45, Y = p => H - p * .0351, GREY = 0x565758, RED = 0x561a20, WHITE = 0xf1f1ee, BAND = 3.06, OUT = .13;
 export const MAIN = place(-10, 0, -10.4, 0), SIDE = place(-10, 0, 10.5, PI / 2), LM = 20, LS = 20.9;
 const PILLS = [['سيراميك', 'CERAMICS'], ['دشاش', 'SHOWERS'], ['حنفيات', 'FAUCETS'], ['مغسلة', 'SINKS'], ['صحي', 'SANITARY']], PW = [[203, 246], [255, 293], [302, 338], [349, 378], [388, 425]];
 /** the printed parts: pill boards, the line under the name, the small company names */
@@ -17,7 +17,7 @@ const CELL = []; function sheet() { return canvas(1024, (g, W, Hh) => { g.clearR
   }, true, false); }
 const uv = i => { const [x, y, w, h] = CELL[i], a = x / 1024, e = (x + w) / 1024, t = 1 - y / 1024, l = 1 - (y + h) / 1024; return [[a, l], [e, l], [e, t], [a, t]]; };
 const print = (b, i, xl, xr, y0, y1, z, tilt = 0) => b.quad('bella', [xl, y0, z], [xr, y0 + tilt, z], [xr, y1 + tilt, z], [xl, y1, z], 0xffffff, uv(i));
-export function materials(W) { const map = sheet(); map.anisotropy = 8; W.m.bella = W.M({ map, alphaTest: .45, roughness: .4, vertexColors: false, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .2 }, { noCast: 1 }); W.m.acp = W.M({ roughness: .24, metalness: .12, envMapIntensity: 1.1 }); W.m.letter = W.M({ roughness: .4, emissive: 0xffffff, emissiveIntensity: .2 }); const n = W.m.letter, was = n.onBeforeCompile; n.onBeforeCompile = q => { was.call(n, q); q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=vColor.rgb;'); }; n.customProgramCacheKey = () => 'letter'; }
+export function materials(W) { const map = sheet(); map.anisotropy = 8; W.m.bella = W.M({ map, alphaTest: .45, roughness: .4, vertexColors: false, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .2 }, { noCast: 1 }); W.m.acp = W.M({ roughness: .2, metalness: .0, envMapIntensity: 1.15 }); W.m.letter = W.M({ roughness: .4, emissive: 0xffffff, emissiveIntensity: .2 }); const n = W.m.letter, was = n.onBeforeCompile; n.onBeforeCompile = q => { was.call(n, q); q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=vColor.rgb;'); }; n.customProgramCacheKey = () => 'letter'; }
 /** a capsule of the same outline as the printed pill */
 const capsule = (w, h) => { const r = h / 2; return [`M${r} 0L${w - r} 0Q${w - r * .42} 0 ${w - r * .16} ${r * .36}Q${w} ${r * .62} ${w} ${r}Q${w} ${r * 1.38} ${w - r * .16} ${r * 1.64}Q${w - r * .42} ${h} ${w - r} ${h}L${r} ${h}Q${r * .42} ${h} ${r * .16} ${r * 1.64}Q0 ${r * 1.38} 0 ${r}Q0 ${r * .62} ${r * .16} ${r * .36}Q${r * .42} 0 ${r} 0Z`]; };
 /** all that is fixed to the red: x(u) gives the place along the wall of a unit counted from the reader's left */
@@ -32,7 +32,7 @@ const spots = (b, x0, x1, y, z, n) => { for (let i = 0; i < n; i++) { const x = 
 const FM = { up: [[11, 93, 166, 240], [143, 194, 166, 240], [223, 284, 166, 241], [334, 417, 166, 241]], sq: [[57, 81, 65, 95], [164, 188, 65, 95]] }, FS = { up: [[27, 87, 166, 241], [119, 194, 166, 241]], sq: [[261, 293, 77, 108], [306, 331, 77, 108], [264, 274, 181, 204], [216.4, 229, 15, 54], [216.4, 229, 102, 138], [216.4, 229, 205, 245]], end: [361, 414, 169, 244] };
 /** the first-floor windows with goods standing in them: frame, opening, what is shown */
 export const SHOWN = [];
-const Xm = u => (440 - u) / 440 * LM, Xs = u => (440 - u) / 440 * LS, hole = (X, [a, e, t, l], d, rev) => ({ x0: X(e), x1: X(a), y0: Y(l), y1: Y(t), d, rev });
+const Xm = u => (440 - u) / 440 * LM, Xs = u => (440 - u) / 440 * LS, hole = (X, [a, e, t, l], d, rev) => ({ x0: X(e), x1: X(a), y0: Y(l), y1: Y(t), d, rev, see: 1 });
 SHOWN.push(...FM.up.map((q, i) => [MAIN, hole(Xm, q, i < 2 ? .34 : .55), i < 2 ? 0 : OUT, i]), ...FS.up.map((q, i) => [SIDE, hole(Xs, q, .55), OUT, 4 + i]), [SIDE, hole(Xs, FS.end, .3), 0, 6]);
 /** the walls, boards and everything fixed to the building */
 export function* outside(b) {
@@ -40,17 +40,18 @@ export function* outside(b) {
   for (const [M, X, L, main] of [[MAIN, Xm, LM, 1], [SIDE, Xs, LS, 0]]) { b.edge = null; const [ra, re] = main ? [-OUT, X(194)] : [X(216), L + OUT], [ga, ge] = main ? [re, L] : [0, ra];
     const gh = (main ? [...FM.up.slice(0, 2), ...FM.sq] : [...FS.sq, FS.end]).map((q, i) => hole(X, q, main && i < 2 ? .34 : .24, 0x4c4f52)), rh = (main ? FM.up.slice(2) : FS.up).map(q => hole(X, q, .55, 0xb5452c));
     b.at(M); pierced(b, ga, ge, BAND, H, gh, 'acp', GREY); joints(b, ga, ge, BAND, H, gh, 0, 0x2f3133, 1.48, 1.3); for (const h of gh.slice(main ? 2 : 0, main ? 4 : 6)) { b.pane(h.x0, h.x1, h.y0, h.y1, h.d - .01, 0, h.x0 * 7 & 63); b.box('plain', h.x0, h.x1, h.y0, h.y0 + .04, h.d - .04, h.d, 0x1d1e20, 's'); if (h.x1 - h.x0 > .9) b.box('plain', (h.x0 + h.x1) / 2 - .02, (h.x0 + h.x1) / 2 + .02, h.y0, h.y1, h.d - .04, h.d, 0x1d1e20, 's'); }
-    if (main) { const h = gh[2]; sub(b, place((h.x0 + h.x1) / 2, h.y0, .2), () => ac(b, 0, .02, null)); b.box('acp', X(140), X(105), Y(241), Y(166), -.012, 0, WHITE, 's'); }
+    if (main) { b.box('acp', X(140), X(105), Y(241), Y(166), -.012, 0, WHITE, 's'); }
     b.at(SK(M)); pierced(b, ra, re, BAND, H - .36, rh, 'acp', RED); joints(b, ra, re, BAND, H - .36, rh, 0, 0x4a1216, 2.45, 1.32); b.quad('acp', [ra, BAND, 0], [re, BAND, 0], [re, BAND, .4], [ra, BAND, .4], 0x4a1519); b.quad('acp', [ra, H - .36, .3], [re, H - .36, .3], [re, H - .36, 0], [ra, H - .36, 0], RED); if (main) b.quad('acp', [re, BAND, 0], [re, H - .36, 0], [re, H - .36, OUT], [re, BAND, OUT], RED); else b.quad('acp', [ra, BAND, OUT], [ra, H - .36, OUT], [ra, H - .36, 0], [ra, BAND, 0], RED);
     if (main) for (const h of rh) spots(b, h.x0 + .1, h.x1 - .1, h.y1, .28, h.x1 - h.x0 > 3 ? 4 : 3); else for (const h of rh) spots(b, h.x0 + .1, h.x1 - .1, h.y1, .28, 3); b.at(M); for (const h of gh.filter(h => h.x1 - h.x0 > 2)) spots(b, h.x0 + .2, h.x1 - .2, h.y1, .17, 3);
     // the red face behind its own edge, then the coping that runs round the whole roof
     b.box('acp', main ? -.16 : 0, main ? L : L + .16, H - .36, H + .06, main ? -.17 : -.17, .3, 0x74777a, main ? 'b' : 'b'); for (let x = 1.4; x < L; x += 2.45) b.box('plain', x - .006, x + .006, H - .36, H + .06, -.175, -.17, 0x3a3c3e, 'stbew');
     boards(b, main ? X : u => X((u - 194) * 216 / 246), main ? 1 : .88); yield;
     // ground floor
-    const open = main ? [[10, 91], [141, 194], [222, 283], [331, 428]] : [[12, 94], [111, 190], [216.6, 230], [255, 331], [353, 415]], holes = open.map(([a, e]) => ({ x0: X(e), x1: X(a), y0: 0, y1: 3.0, d: main ? .2 : .2, rev: 0xd9d7d1 })), wall = main ? [[0, 141, GREY], [91, 141, WHITE], [194, 222, 0x4b4e51], [283, 331, WHITE], [428, 446, WHITE]] : [[-6, 12, WHITE], [94, 111, GREY], [190, 204, GREY], [204, 216.6, RED], [230, 440, GREY]];
+    const open = main ? [[10, 91], [141, 194], [222, 283], [331, 428]] : [[12, 94], [111, 190], [216.6, 230], [255, 331], [353, 415]], holes = open.map(([a, e]) => ({ x0: X(e), x1: X(a), y0: 0, y1: 3.0, d: .2, rev: 0xd9d7d1, see: 1 })), wall = main ? [[0, 141, GREY], [91, 141, WHITE], [194, 222, 0x4b4e51], [283, 331, WHITE], [428, 446, WHITE]] : [[-6, 12, WHITE], [94, 111, GREY], [190, 204, GREY], [204, 216.6, RED], [230, 440, GREY]];
     for (const [a, e, c] of wall) { const x0 = Math.max(main ? 0 : 0, X(e)), x1 = Math.min(L, X(a)); pierced(b, x0, x1, 0, BAND + .02, holes.filter(h => h.x0 >= x0 - .01 && h.x1 <= x1 + .01).map(h => ({ ...h, d: 0 })), 'acp', c); } for (const h of holes) { pierced(b, h.x0, h.x1, 0, BAND, [h], 'acp', 0xd9d7d1); if (main) spots(b, h.x0 + .3, h.x1 - .3, 3.0, .1, 2); } b.box('stone', 0, L, 0, .10, -.02, 0, 0x8b8780, 'sb');
     if (main) { for (let i = 0; i < 4; i++) { const x = X(225 + i * 3.4); b.box('neon', x - .035, x + .035, .12, 2.9, -.05, -.02, 0xffd98a, 's'); } const m = X(252.5); b.box('fabric', m - 1.1, m + 1.1, 0, .016, -1.35, -.15, 0x3a3d3e, 'b'); } else { b.box('acp', X(206), L + .13, BAND - .14, BAND + .04, -.42, 0, 0xf3f1ea, 's'); for (let i = 0; i < 7; i++) { const x = X(196 - i * 30); b.cyl('metal', x, BAND - .17, -.3, .07, .08, .03, 12, 0x3a3a3a); b.cyl('neon', x, BAND - .176, -.3, .055, .055, .006, 12, 0xffd796); } const e = holes[4]; b.pane(e.x0, e.x1, .1, 3.0, .19, 3, 11); for (let i = 0; i <= 2; i++) { const x = e.x0 + (e.x1 - e.x0) * i / 2; b.box('metal', x - .03, x + .03, 0, 3.0, .13, .19, 0x2c2e30, 's'); } const v = holes[2]; b.pane(v.x0, v.x1, 0, 3.0, .19, 0, 5); }
-    if (r() < 2) for (let i = 0; i < 6; i++) { const x = r.r(ga + .5, ge - 1); stick(b, K.rust, x, x + .5, BAND + r.r(.2, 6), BAND + r.r(6.4, 9), -.007, 0xcfcfcf); }
+    // warm light washing the deep red sides of the upper windows
+    b.at(SK(M)); for (const h of rh) { const d = h.d - .06, e = .004, c = 0xb23c18, q = 0x6e1e10, t = .02; b.quad('letter', [h.x0 + e, h.y0, d], [h.x0 + e, h.y0, t], [h.x0 + e, h.y1, t], [h.x0 + e, h.y1, d], [q, q, c, c]); b.quad('letter', [h.x1 - e, h.y0, t], [h.x1 - e, h.y0, d], [h.x1 - e, h.y1, d], [h.x1 - e, h.y1, t], [q, q, c, c]); } b.at(M);
   }
   // the eye over the corner, and wires where they leave the wall
   b.at(null); b.box('plain', -10.36, -10.26, 2.72, 2.82, -10.72, -10.5, 0xe9e9e6); b.cyl('dark', -10.31, 2.72, -10.76, .035, .035, .05, 10, 0x111111);

@@ -1,6 +1,7 @@
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
 import { COURTS, YARDS, MOSQUE, PLOTS as REAL } from './plan.js';
 import { WAYS, near, within, toSeg, post, box, LAMPS, collide } from './ground.js';
+import { RING } from './net-plan.js';
 import { rng } from '../build-rng.js';
 /** the other town's plots and streets are kept as boxes along the axes; here the real outlines are in plan.js */
 export const PLOTS = [], ROADS = [], SHADES = [], ROCKS = [], SIGNPOSTS = [], ALLEYS = [], PIERS = [], GROUND = [{ mat: 'sand', x0: -345, x1: 345, z0: -345, z1: 345 }];
@@ -16,12 +17,13 @@ const inside = (x, z, m = 0) => REAL.some(L => hyp(L.x - x, L.z - z) < L.r + m &
 export const open = (x, z, m = 1) => Math.abs(x) < 336 && Math.abs(z) < 336 && near(x, z).d > m && !inside(x, z, m) && !court(x, z);
 const along = (w, step, from, f) => { let s = from; for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); for (; s < l; s += step) { const u = s / l, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; f(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, n, [n[1], -n[0]]); } s -= l; } };
 /** tall street lights: [x, z, towards the road x, z, height, arm] */
-export const POSTS = []; for (const w of WAYS) { if (w.k !== 't' && w.k !== 'r') continue; const big = w.k === 't', side = w.id % 2 ? 1 : -1; along(w, big ? 36 : 47, big ? 12 : 17, (x, z, n) => { for (const s of [side, -side]) { const X = x + n[0] * s * (w.w + 1.1), Z = z + n[1] * s * (w.w + 1.1); if (Math.abs(X) > 334 || Math.abs(Z) > 334 || near(X, Z).d < .7 || inside(X, Z, .5) || POSTS.some(p => hyp(p[0] - X, p[1] - Z) < 20)) continue; if (X > -17 && X < 9 && Z < 0 && Z > -21) continue; POSTS.push([X, Z, -n[0] * s, -n[1] * s, big ? 9.5 : 7.5, big ? 1.9 : 1.2]); break; } }); }
+export const POSTS = []; for (const w of WAYS) { if (w.k !== 't' && w.k !== 'r') continue; const big = w.k === 't', side = w.id % 2 ? 1 : -1; along(w, big ? 36 : 47, big ? 12 : 17, (x, z, n) => { for (const s of [side, -side]) { const X = x + n[0] * s * (w.w + 1.1), Z = z + n[1] * s * (w.w + 1.1); if (Math.abs(X) > 334 || Math.abs(Z) > 334 || near(X, Z).d < .7 || inside(X, Z, .5) || POSTS.some(p => hyp(p[0] - X, p[1] - Z) < 20)) continue; if (X > -34 && X < 14 && Z < 12 && Z > -42) continue; POSTS.push([X, Z, -n[0] * s, -n[1] * s, big ? 9.5 : 7.5, big ? 1.9 : 1.2]); break; } }); }
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
 export const TREES = []; { const r = rng(4021), far = (x, z, d) => TREES.every(t => hyp(t[0] - x, t[1] - z) > d) && POSTS.every(t => hyp(t[0] - x, t[1] - z) > 2.2), add = (x, z, d = 3) => { if (far(x, z, d) && !REAL.some(L => hyp(L.x - x, L.z - z) < L.r + 1.4 && L.p.some((a, i) => toSeg(x, z, a, L.p[(i + 1) % L.p.length])[0] < 1.25))) TREES.push([x, z]); };
   for (const y of YARDS) { const n = r() < .3 ? 0 : 1 + r() * 2.4 | 0; for (let i = 0; i < n; i++) { const c = r() * 4 | 0, x = c % 2 ? y.x1 - r.r(.9, 1.5) : y.x0 + r.r(.9, 1.5), z = c > 1 ? y.z1 - r.r(.9, 1.5) : y.z0 + r.r(.9, 1.5); if (!within(y.L.p, x, z)) add(x, z); } if (r() < .34) { const f = y.sides.find(s => s.front); for (let u = r.r(1, 3); u < f.len - 1; u += r.r(3.4, 6)) { if (u > f.gate[0] - 1 && u < f.gate[1] + 1 || Math.abs(u - (f.door[0] + f.door[1]) / 2) < 1.4) continue; const x = f.a[0] + (f.b[0] - f.a[0]) * u / f.len + f.n[0] * 1.2, z = f.a[1] + (f.b[1] - f.a[1]) * u / f.len + f.n[1] * 1.2; if (near(x, z).d > .9) add(x, z, 2.6); } } }
   for (const z of [-5.4, .4, 6.2, 12, 18, 24, 30]) if (z !== 18) add(-38.2 + r.r(-.2, .2), z); for (const x of [-72, -66, -60, -54]) add(x + r.r(-.5, .5), -5.6);
+  for (const a of [.4, 2.5, 4.6]) TREES.push([RING.x + Math.cos(a) * 1.9, RING.z + Math.sin(a) * 1.9]);
   for (let i = 0; i < 900 && TREES.length < 190; i++) { const x = r.r(-330, 330), z = r.r(-330, 330); if (open(x, z, 1.6) && Math.sin(x * .021 + 1) + Math.sin(z * .017 + x * .008) > .55) add(x, z, r.r(4, 15)); } }
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */

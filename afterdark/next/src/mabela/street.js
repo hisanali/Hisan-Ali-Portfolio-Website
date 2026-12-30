@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { Build } from '../build.js';
 import { rooms } from '../indoors.js';
-import { signSheet, WIND } from '../props.js';
+import { WIND } from '../props.js';
+import { signSheet } from './signs.js';
 import { terrain } from './ground-draw.js';
 import { materials, outside } from './bella.js';
 import { showroom } from './showroom.js';

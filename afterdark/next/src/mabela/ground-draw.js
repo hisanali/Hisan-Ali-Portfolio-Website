@@ -14,6 +14,9 @@ export function survey(n) {
     for (let j = px(z0 - 1), J = px(z1 + 1); j <= J; j++) for (let i = px(x0 - 1), I = px(x1 + 1); i <= I; i++) { const x = at(i), z = at(j); let d = 9; for (const [ex, ez, nx, nz] of E) d = Math.min(d, (x - ex) * nx + (z - ez) * nz); const g = Math.max(0, Math.min(1, .5 + d / 2)), o = j * n + i; if (g > P[o]) { P[o] = g; T[o] = c; } } }
   const o = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { o[i * 4] = Math.max(0, Math.min(255, (D[i] + 3) / 9 * 255)); o[i * 4 + 1] = P[i] * 255; o[i * 4 + 2] = T[i]; o[i * 4 + 3] = 255; } for (let i = 0; i < n; i++) for (const q of [i, (n - 1) * n + i, i * n, i * n + n - 1]) o[q * 4] = o[q * 4 + 1] = 0; return o;
 }
+// younger, cleaner render than the old quarter's: keep the foot dust, calm the stains
+CODE.wall = CODE.wall.replace('(.84+.30*n1)', '(.93+.13*n1)').replace('.42*texture2D', '.20*texture2D'); CODE.stone = CODE.stone.replace('(.84+.30*n1)', '(.92+.15*n1)').replace('.42*texture2D', '.22*texture2D');
+RISE.wall = [.10, 1.3, .09, .37, .14]; CODE.wall = CODE.wall.replace('(.92+.16*n2)', '(.97+.06*n2)');
 F.desert = 6; RISE.desert = [.62, 1.1, 0, 1, .1];
 const STONES = CODE.sand.slice(CODE.sand.indexOf('if(ds<38.)'), CODE.sand.indexOf('diffuseColor.rgb*=mix(vec3(1.),t,land)'));
 CODE.desert = `
@@ -21,16 +24,16 @@ CODE.desert = `
   float b1=texture2D(dt,vW.xz*.0071+.13).r, b2=texture2D(dt,vW.zx*.029).r, b3=texture2D(dt,vW.xz*.127).r, a2=texture2D(dt,m*2.3).b, crk=texture2D(dt,m*.13+.37).g, near1=smoothstep(30.,4.,ds);
   float ed=mk.r*9.-3., pad=smoothstep(.5-max(.03,fw*.5),.5+max(.03,fw*.5),mk.g), way=ed+(b3-.5)*.9*(1.-pad)+(gr-.5)*.22*(1.-pad), tar=smoothstep(-.03-fw,.03+fw,way);
   // open ground: pale gravel plain, packed darker where it is driven and walked on, sand blown thin over it
-  float rp=mix(texture2D(dt,m*.17).r,texture2D(dt,m.yx*.61+.4).r,.45), pan=max(smoothstep(.42,.64,b1*.55+b2*.33+b3*.17),smoothstep(-3.,-.2,ed+(b2-.5)*2.)*.8); vec3 t=mix(vec3(.80,.90,1.20),vec3(.50,.60,.88),pan)*(.76+.48*b2)*(.90+.2*b3)*(.86+.28*rp); t=mix(t,vec3(.90,1.02,1.36),smoothstep(.66,.86,b1*.4+(1.-b2)*.6)*.45);
+  float rp=mix(texture2D(dt,m*.17).r,texture2D(dt,m.yx*.61+.4).r,.45), pan=max(smoothstep(.42,.64,b1*.55+b2*.33+b3*.17),smoothstep(-3.,-.2,ed+(b2-.5)*2.)*.8); vec3 t=mix(vec3(.92,.92,1.00),vec3(.66,.66,.74),pan)*(.76+.48*b2)*(.90+.2*b3)*(.86+.28*rp); t=mix(t,vec3(1.02,1.02,1.12),smoothstep(.66,.86,b1*.4+(1.-b2)*.6)*.45);
   if(max(tar,pad)<.99){ ${STONES} }
   vec3 land=diffuseColor.rgb*t*(.86+.26*n1)*(.88+.24*gr), dust=vec3(.40,.335,.255)*(.8+.4*gr);
   // paving: small interlocking blocks, a sand joint round each, tyre-dark where cars stand
   { float dirt=step(.8,mk.b), conc=step(.6,mk.b)*(1.-dirt), red=step(.2,mk.b)*step(mk.b,.4), mx=step(.4,mk.b)*step(mk.b,.6); vec2 sb=vW.xz/vec2(.2,.1); float rw=floor(sb.y), cl=floor(sb.x-.5*mod(rw,2.)); vec2 f=abs(fract(vec2(sb.x-.5*mod(rw,2.),sb.y))-.5), h=RH(vec2(cl,rw)); float cls=1.-smoothstep(.10,.5,max(fwidth(sb.x),fwidth(sb.y))), jn=max(smoothstep(.455,.49,f.x),smoothstep(.41,.48,f.y))*cls;
-    vec3 grey=vec3(.300,.285,.262), rd=vec3(.285,.140,.100), c=mix(grey,rd,max(red,mx*step(.62,texture2D(dt,floor(vW.xz/.8)*.137).r))); c*=mix(1.,.80+.42*h.x,cls); c*=mix(vec3(1.),vec3(1.05,.99,.90),h.y*cls); c=mix(c,dust*.72,jn*.75);
+    vec3 grey=vec3(.300,.285,.262), rd=vec3(.285,.140,.100), c=mix(grey,rd,max(red,mx*max(step(abs(fract(vW.x/4.8)-.5),.042),step(abs(fract(vW.z/4.8)-.5),.042)))); c*=mix(1.,.80+.42*h.x,cls); c*=mix(vec3(1.),vec3(1.05,.99,.90),h.y*cls); c=mix(c,dust*.72,jn*.75);
     vec2 sl=vW.xz/2.6; vec2 sf=abs(fract(sl)-.5); vec3 cc=vec3(.41,.385,.345)*(.90+.18*RH(floor(sl)).x)*(1.-.5*smoothstep(.494,.499,max(sf.x,sf.y))*near1); c=mix(c,cc,conc); c=mix(c,vec3(.205,.165,.125)*(.7+.6*b3)*(.8+.4*gr),dirt);
     c*=(.78+.40*n1)*(.88+.22*n2)*(.92+.16*gr); c*=1.-.40*smoothstep(.52,.78,texture2D(dt,vW.xz*.083+.21).r)*(.5+.5*b3); c=mix(c,dust,smoothstep(.55,.85,b2*.6+b3*.45)*.42); c*=1.-.35*smoothstep(.90,.96,texture2D(dt,m*.31+.7).b); land=mix(land,c,pad); roughSwing=mix(0.,(n2-.5)*.2-.12,pad); }
   // tarmac: sun-bleached and polished in the wheel tracks, patched, cracked, sand lying along both edges
-  { float trk=smoothstep(.55,.0,abs(ed-1.55+(b3-.5)*.3))+smoothstep(.55,.0,abs(ed-3.35+(b3-.5)*.3)), pt=smoothstep(.60,.63,texture2D(dt,floor(vW.xz/vec2(3.7,1.9)+.3)*.219).r)*step(.8,ed)*step(.52,b1); vec3 c=vec3(.098,.095,.090)*(.78+.42*n1)*(.88+.24*n2)*mix(1.,.50+1.0*mix(gr,a2,.5),.35+.65*near1); c*=1.-.20*trk*(.6+.8*b2); c=mix(c,vec3(.052,.052,.054)*(.7+.6*a2),pt*.75); c*=1.-.6*crk*smoothstep(.45,.7,n1);
+  { float trk=smoothstep(.55,.0,abs(ed-1.55+(b3-.5)*.3))+smoothstep(.55,.0,abs(ed-3.35+(b3-.5)*.3)), pt=smoothstep(.70,.73,texture2D(dt,floor(vW.xz/vec2(3.7,1.9)+.3)*.219).r)*step(.8,ed)*step(.52,b1); vec3 c=vec3(.098,.095,.090)*(.78+.42*n1)*(.88+.24*n2)*mix(1.,.50+1.0*mix(gr,a2,.5),.35+.65*near1); c*=1.-.20*trk*(.6+.8*b2); c=mix(c,vec3(.060,.059,.058)*(.7+.6*a2),pt*.55); c*=1.-.6*crk*smoothstep(.45,.7,n1);
     float lie=smoothstep(1.7*b2+.35,-.1,way)*(1.-.55*pad)+.34*smoothstep(.55,.8,b2*.6+b3*.4)*(1.-.7*min(1.,trk)); c=mix(c,dust,clamp(lie,0.,1.)*.85); land=mix(land,c,tar); roughSwing=mix(roughSwing,(gr-.5)*.25-.14*trk-.08*smoothstep(.6,.8,n1),tar); }
   diffuseColor.rgb=land;`;
 export function terrain(W, tier) {
