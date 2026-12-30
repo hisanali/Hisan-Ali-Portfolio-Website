@@ -1,3 +1,4 @@
+import { settle } from './settle';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { craftMaterial, guess, mark, type Kind, type Shape } from './finish';
@@ -11,7 +12,8 @@ export const MAT = {
   solid,
   /** The same for parts that know what they are made of. */
   craft: craftMaterial(solid),
-  glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  // Lit panes lie on dark ones: they win every dot, near or far.
+  glow: new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
   glass: new THREE.MeshLambertMaterial({ color: 0xbfe6f5, transparent: true, opacity: 0.38, depthWrite: false }),
   instanced: new THREE.MeshLambertMaterial({ color: 0xffffff }),
   instancedVC: new THREE.MeshLambertMaterial({ vertexColors: true }),
@@ -84,11 +86,18 @@ function made(color: number | null, how: Care, o?: PartOpts): Kind {
   const said = BODY[color]; if (said) return said; const k = guess(color); return k === 'iron' ? 'rubber' : k === 'steel' ? 'steel' : 'lacquer';
 }
 
+/** One wheel inside a finished shape: where it stands, its radius, and which part of the index is its own. */
+export interface WheelPart { x: number; z: number; r: number; from: number; to: number }
+
 export class Builder {
   private parts: THREE.BufferGeometry[] = [];
+  private turning: { x: number; z: number; r: number; from: number; to: number }[] = [];
   private stack: THREE.Matrix4[] = [];
   private cur = new THREE.Matrix4();
   private readonly care: Care = care;
+
+  /** Whatever `make` adds is one wheel, standing on the ground at (x, z): it is remembered, so that it can turn on its own hub. */
+  wheel(x: number, z: number, r: number, make: () => void): this { const from = this.parts.length; make(); this.turning.push({ x, z, r, from, to: this.parts.length }); return this; }
 
   /** Push a local frame: subsequent parts are placed relative to it. */
   push(x: number, y: number, z: number, ry = 0, s = 1): this {
@@ -207,7 +216,12 @@ export class Builder {
 
   geometry(): THREE.BufferGeometry {
     if (this.parts.length === 0) return new THREE.BufferGeometry();
+    settle(this.parts);
     const merged = mergeGeometries(this.parts, false)!;
+    if (this.turning.length) {
+      const at = [0]; for (const p of this.parts) at.push(at[at.length - 1] + p.index!.count);
+      merged.userData.wheels = this.turning.map(w => ({ ...w, from: at[w.from], to: at[w.to] } as WheelPart)); this.turning = [];
+    }
     for (const p of this.parts) p.dispose();
     this.parts = [];
     return merged;
@@ -215,7 +229,7 @@ export class Builder {
 
   /** Batch nearby scenery together so both the view and the shadow pass can skip distant pieces. */
   addSpatialMeshes(parent: THREE.Object3D, cellSize: number, shadows = true) {
-    const cells = new Map<string, Builder>();
+    settle(this.parts); const cells = new Map<string, Builder>();
     for (const part of this.parts) {
       part.computeBoundingBox();
       const centre = part.boundingBox!.getCenter(tmpPos);

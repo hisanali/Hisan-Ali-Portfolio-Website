@@ -85,6 +85,8 @@ const HUBS = [FORK, [INN.x, INN.z], [MILL.x, MILL.z]];
 /** The stable, across the south end of the yard behind the houses. */
 /** The rail in the yard, and where the bay stands at it: its head to the west, its left side to the stable. */
 export const RAIL = { x: -103.95, z0: 16.0, z1: 18.7, y: 1.06 }, TIED = { x: -101.62, z: 17.35, yaw: -Math.PI / 2 };
+/** Where the cart waits, the grey already between its shafts: the middle of the axle; and the post the grey is tied to. */
+export const STAND = { x: -97.90, z: -10.60, yaw: -1.25 }, POST = { x: -102.40, z: -10.46, y: 1.20 };
 export const STABLE = { x0: -105.1, x1: -98.1, z0: 21.4, z1: 31.4 };
 export const inStable = (x, z, r = 0) => x > STABLE.x0 - r && x < STABLE.x1 + r && z > STABLE.z0 - r && z < STABLE.z1 + r;
 /** Its walls, as lamplight meets them: open only where the big doors stand back. */

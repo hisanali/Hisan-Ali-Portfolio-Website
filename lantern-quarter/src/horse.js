@@ -49,7 +49,7 @@ const X = new V(1, 0, 0), Yv = new V(0, 1, 0), Zv = new V(0, 0, 1), q0 = new Q()
 export class Horse {
   constructor(o = {}) {
     this.group = new THREE.Group(); const s = clone(lib.scene); this.group.add(s); this.b = {}; this.m = {}; s.traverse(k => { if (k.isBone) this.b[k.name] = k; else if (k.isSkinnedMesh) { this.m[k.name] = k; if (o.coat && k.name !== 'eyes') k.material = lib.coats[o.coat][k.name.startsWith('hair') ? 1 : 0]; k.frustumCulled = false; k.castShadow = k.name !== 'eyes'; k.receiveShadow = true; } });
-    this.root = s; this.pos = this.group.position; this.yaw = o.yaw ?? 0; this.v = 0; this.turn = 0; this.want = 0; this.ph = o.seed ?? 0; this.t = (o.seed ?? 0) * 37; this.seed = o.seed ?? 0; this.moving = 0; this.y = 0; this.pitch = 0; this.roll = 0; this.sway = 0; this.lean = 0;
+    this.root = s; this.pos = this.group.position; this.yaw = o.yaw ?? 0; this.v = 0; this.turn = 0; this.side = 0; /* sideways, to its left: between shafts it has to step across */ this.want = 0; this.ph = o.seed ?? 0; this.t = (o.seed ?? 0) * 37; this.seed = o.seed ?? 0; this.moving = 0; this.y = 0; this.pitch = 0; this.roll = 0; this.sway = 0; this.lean = 0;
     this.look = { yaw: 0, pitch: 0 }; this.lookTo = null; this.legs = ['L', 'R'].flatMap(q => [{ q, hind: true }, { q, hind: false }]).map((l, i) => ({ ...l, i, R: l.hind ? HIND : FORE, sx: l.q === 'L' ? 1 : -1, down: true, at: new V(), from: new V(), pitch: 0, yaw: 0, s: 0, load: 1, set: false }));
     this.ear = [0, 0]; this.earTo = [0, 0]; this.earT = 0; this.tail = Array.from({ length: 5 }, () => ({ x: 0, z: 0, vx: 0, vz: 0 })); this.swish = 0; this.swishT = 3 + this.seed * 5; this.restLeg = 0; this.restT = 4 + this.seed * 9; this.restSide = this.seed > 0.5 ? 1 : -1; this.was = {}; this.off = false; this.ez = 0; this.lod(0); this.wasV = 0; this.surge = 0;
   }
@@ -63,23 +63,23 @@ export class Horse {
   /** want: metres a second; steer: radians a second. */
   update(dt, ground) {
     this.t += dt; const t = this.t; this.v += clamp(this.want - this.v, -3.2 * dt, 2.6 * dt); if (abs(this.v) < 0.02 && !this.want) this.v = 0; const v = this.v, acc = dt ? (v - this.wasV) / dt : 0; this.wasV = v; this.surge = damp(this.surge, acc, 4, dt);
-    this.yaw += this.turn * dt; const c = cos(this.yaw), s = sin(this.yaw); this.pos.x += s * v * dt; this.pos.z += c * v * dt;
-    const walking = v > 0.05 || abs(this.turn) > 0.05, eff = max(v, abs(this.turn) * 0.75), G = gaitAt(eff), up = this.legs.some(l => !l.down); this.moving = damp(this.moving, walking ? 1 : 0, 5, dt); const mv = this.moving * smooth(eff, 0, 1.2);
-    if (walking || up) this.ph += dt * G.hz; const S = v / G.hz;
+    this.yaw += this.turn * dt; const c = cos(this.yaw), s = sin(this.yaw); const sd = this.side; this.pos.x += (s * v + c * sd) * dt; this.pos.z += (c * v - s * sd) * dt;
+    const pace = hypot(v, sd), walking = pace > 0.05 || abs(this.turn) > 0.05, eff = max(pace, abs(this.turn) * 0.75), G = gaitAt(eff), up = this.legs.some(l => !l.down); this.moving = damp(this.moving, walking ? 1 : 0, 5, dt); const mv = this.moving * smooth(eff, 0, 1.2);
+    if (walking || up) this.ph += dt * G.hz; const S = v / G.hz, SX = sd / G.hz, SA = hypot(S, SX);
     // each hoof: down, or on its way to where it is needed next
     for (const l of this.legs) {
       const R = l.R, beat = G.beats[[0, 1, 2, 3][l.i]], ph = frac(this.ph - beat), D = G.duty, home = this.world(R.x * l.sx * lerp(1, 0.62, smooth(v, 2, 9)), R.toe[0], v0), ahead = S * D * 0.5 + (l.hind ? 0.02 - 0.06 * smooth(v, 4, 10) : -0.03 + 0.09 * smooth(v, 2, 10)) * mv;
       if (!l.set) { l.at.copy(home); l.at.y = ground(home.x, home.z); l.set = true; l.down = true; l.pitch = 0; l.s = 1; l.yaw = this.yaw; }
       const mis = hypot(home.x - l.at.x, home.z - l.at.z);
       if (l.down) {
-        l.age = (l.age ?? 0) + dt; const go = walking ? l.age > 0.07 && (ph >= D && ph < D + 0.75 * (1 - D) || mis > min(S * D * 0.5 + 0.16, 0.66)) /* a leg is never left where it cannot reach */ : mis > 0.05 && !up && l.i === this.legs.reduce((b, k) => { const h = this.world(k.R.x * k.sx, k.R.toe[0], v1), d = hypot(h.x - k.at.x, h.z - k.at.z); return d > b[1] ? [k.i, d] : b; }, [0, 0])[0];
+        l.age = (l.age ?? 0) + dt; const go = walking ? l.age > 0.07 && (ph >= D && ph < D + 0.75 * (1 - D) || mis > min(SA * D * 0.5 + 0.16, 0.66)) /* a leg is never left where it cannot reach */ : mis > 0.05 && !up && l.i === this.legs.reduce((b, k) => { const h = this.world(k.R.x * k.sx, k.R.toe[0], v1), d = hypot(h.x - k.at.x, h.z - k.at.z); return d > b[1] ? [k.i, d] : b; }, [0, 0])[0];
         const p = walking ? ph / D : 0.5, k = smooth(eff, 0.2, 1.5); l.s = p; l.load = sin(PI * clamp(p, 0, 1)) ** 0.7; l.lift = 0; l.pitch = p < 0.10 ? lerp(-0.07, 0, p / 0.10) * k : smooth(p, 0.74, 1.0) ** 1.4 * lerp(0.35, 0.95, k) * (walking ? 1 : 0);
         if (go) { l.down = false; l.from.copy(l.at); l.p0 = max(l.pitch, l.eff ?? 0); l.u = 0; l.y0 = l.yaw; l.dur = (1 - D) / G.hz; l.age = 0; } l.w = l.w ?? new V(); l.w.copy(l.at);
       }
       if (!l.down) {
         l.dur = walking ? (1 - D) / G.hz : max(l.dur, 0.42); l.u = min(1, l.u + dt / l.dur); const u = l.u, left = (1 - u) * l.dur; l.s = u; l.load = 0;
         // where the shoulder or hip will be when it lands
-        const ya = this.yaw + this.turn * left, ca = cos(ya), sa = sin(ya), zf = R.toe[0] + ahead, xf = R.x * l.sx * lerp(1, 0.62, smooth(v, 2, 9)) + this.turn * ahead * 0.3, gx = this.pos.x + (s + sa) / 2 * v * left + xf * ca + zf * sa, gz = this.pos.z + (c + ca) / 2 * v * left - xf * sa + zf * ca;
+        const ya = this.yaw + this.turn * left, ca = cos(ya), sa = sin(ya), zf = R.toe[0] + ahead, xf = R.x * l.sx * lerp(1, 0.62, smooth(v, 2, 9)) + (sd ? SX * D * 0.5 : this.turn * ahead * 0.3), gx = this.pos.x + ((s + sa) / 2 * v + (c + ca) / 2 * sd) * left + xf * ca + zf * sa, gz = this.pos.z + ((c + ca) / 2 * v - (s + sa) / 2 * sd) * left - xf * sa + zf * ca;
         const f = u * u * (3 - 2 * u) * 0.55 + (1 - (1 - u) ** 1.6) * 0.45 * u + u * 0.45 * (1 - u), h = l.hind ? G.lift[0] : G.lift[1]; l.w = l.w ?? new V(); l.w.set(lerp(l.from.x, gx, f), 0, lerp(l.from.z, gz, f)); const g0 = ground(l.w.x, l.w.z);
         l.lift = h * (sin(PI * u ** 0.72) ** 1.15 * 0.92 + 0.08 * sin(PI * u)) * lerp(0.6, 1, smooth(eff, 0, 1)); l.w.y = max(g0, lerp(l.from.y, g0, smooth(u, 0, 0.5))) + l.lift; const k = smooth(eff, 0.2, 1.5);
         l.pitch = lerp(l.p0, lerp(0.5, 1.75, k) * (l.hind ? 0.72 : 1), smooth(u, 0, 0.24)) * (1 - smooth(u, 0.26, 0.86)) - 0.07 * k * smooth(u, 0.6, 1); l.yaw = l.y0 + norm(ya - l.y0) * smooth(u, 0, 1);
