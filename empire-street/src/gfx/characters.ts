@@ -577,14 +577,17 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
 
 /** Where the lowest thing somebody of size 1 carries rests on their hands: how high, and how far ahead. */
 const BURGER={up:1.0,front:.33},ON_TRAY={up:.93,front:.43},ON_PALMS={up:.93,front:.38},ON_LAP={up:.68,front:.46},NOTHING={up:0,front:0},BASKET=.535,IN_BASKET={up:BASKET+.20,front:.40};
-export function heldAt(by:{sitting?:boolean;mealTray?:boolean;groceryBasket?:boolean},kind?:string):{up:number;front:number}{
-  return by.groceryBasket?IN_BASKET:by.sitting?ON_LAP:by.mealTray?ON_TRAY:kind==='burger'?BURGER:ON_PALMS;
+/** The size of a serving tray in the city, against the one of the original street. */
+export const SERVING=.84,ON_SERVING={up:.93,front:.375};
+export function heldAt(by:{sitting?:boolean;mealTray?:boolean|number;groceryBasket?:boolean},kind?:string):{up:number;front:number}{
+  return by.groceryBasket?IN_BASKET:by.sitting?ON_LAP:by.mealTray?by.mealTray===true?ON_TRAY:ON_SERVING:kind==='burger'?BURGER:ON_PALMS;
 }
 /** Both hands on it: the grip beside the middle of the thing and above where it rests, which way the fingers and the thumb point, and how far the hand closes. */
 type Hold={at:readonly[number,number,number];along:readonly[number,number,number];thumb:readonly[number,number,number];fist:number|Grip};
 const HOLDS={
   burger:{at:[.082,.012,.0],along:[-.42,-.10,.90],thumb:[.62,.72,.30],fist:.30},
   tray:{at:[.235,-.074,-.15],along:[-.10,.03,.99],thumb:[.98,.16,.10],fist:0},
+  serving:{at:[.232,-.062,-.055],along:[-.12,.03,.99],thumb:[.98,.16,.12],fist:0},
   goods:{at:[.105,-.006,-.02],along:[-.30,.06,.95],thumb:[.90,.32,.28],fist:.08},
   basket:{at:[.118,-.20+.413,0],along:[-.05,-.62,.78],thumb:[-1,0,0],fist:round(12)},
   umbrella:{at:[.205,1.03,.27],along:[-.62,-.05,.78],thumb:[-.150,1.12,-.225],fist:.95},
@@ -772,7 +775,10 @@ export interface Pose {
   picnicBag?: boolean;
   picnicSnack?: boolean;
   gymTowel?: boolean;
-  mealTray?: boolean;
+  /** With a serving tray in both hands; a number is its size. */
+  mealTray?: boolean | number;
+  /** What a person in a shared room carries. */
+  goods?: ItemKind[];
   groceryBasket?: boolean;
   jogging?: boolean;
   lookAround?: number;
@@ -1035,7 +1041,8 @@ export class CharacterRenderer {
       this.add('groceryBasket', 0xffffff, joint);
     }
     if (pose.mealTray) {
-      xform(joint, root, 0, (sitting ? (TRAY_TABLE_Y - y) / sc : ON_TRAY.up) - drop, sitting ? 0.68 / sc : ON_TRAY.front, 0, 0, 0);
+      xform(joint, root, 0, (sitting ? (TRAY_TABLE_Y - y) / sc : ON_TRAY.up) - drop, sitting ? 0.68 / sc : pose.mealTray === true ? ON_TRAY.front : ON_SERVING.front, 0, 0, 0);
+      if (pose.mealTray !== true) joint.scale(s.setScalar(pose.mealTray));
       this.add('mealTray', 0xffffff, joint);
     }
 
@@ -1200,7 +1207,7 @@ export class CharacterRenderer {
       const driving=pose.carSeat==='driver';
       const grab=!cycling&&!driving?pose.grip?.find(g=>g.side===side&&g.k>.01):undefined;
       const lift=(m.shrug*.12+.02*m.breath-m.slump*.05)*(sitting?.6:1);
-      const load:Hold|undefined=pose.umbrella&&side>0?HOLDS.umbrella:sitting||cycling?undefined:pose.sweeping?sweepHold(side):pose.wiping&&side>0?wipe(pose.phase):pose.groceryBasket?HOLDS.basket:pose.mealTray?HOLDS.tray:!pose.carrying?undefined:pose.heldItem==='burger'?HOLDS.burger:HOLDS.goods;
+      const load:Hold|undefined=pose.umbrella&&side>0?HOLDS.umbrella:sitting||cycling?undefined:pose.sweeping?sweepHold(side):pose.wiping&&side>0?wipe(pose.phase):pose.groceryBasket?HOLDS.basket:pose.mealTray?pose.mealTray===true?HOLDS.tray:HOLDS.serving:!pose.carrying?undefined:pose.heldItem==='burger'?HOLDS.burger:HOLDS.goods;
       if(deed&&(deed.both||side===main)){
         // The hand goes where its work wants it, turned the way it wants it, and the arm follows.
         deed.hand(act,side!==main,when,pose.deedK??0);const from=deed.ground?root:body,to=deed.spot&&pose.deedAt;
@@ -1215,7 +1222,7 @@ export class CharacterRenderer {
         rig.grasp(side,palm,flat(elbowAt,fkPole),act.fist,lift);steady(m,side,true);joint.copy(body);glide(m,side,act.fist,lift);
         rig.handFrame(side,lower,sc,0,0);
         for(const h of deed.props??NONE)if((h.on==='both'||h.on===(side===main?'main':'other'))&&(!far||LARGE.has(h.part)))this.give(h,lower,main,side,when,ry);
-        const out=side>0?rightHand:leftHand;if(out)rig.palm(side,out);
+        const out=side>0?rightHand:leftHand;if(out){if(deed.holds){const q=deed.holds(pose.deedK??0);out.set(side*q[0],q[1],q[2]).applyMatrix4(lower);}else rig.palm(side,out);}
         continue;
       }
       if(cycling||driving||load||grab){
@@ -1237,7 +1244,7 @@ export class CharacterRenderer {
           palm.compose(wrist,q.setFromEuler(e.set((grab.tilt??-1.35)*grab.k,ry+(grab.yaw??0),0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
         }else{
           // Both hands on what is carried, or on their way to a shelf; a basket needs only one of them for that.
-          const l=load!,apart=l===WORK||l===HOLDS.umbrella,on=apart?NOTHING:heldAt(pose,pose.heldItem),k=apart||pose.groceryBasket&&side<0?0:reach*(side>0?1:.78),sn=Math.sin(ry),cs=Math.cos(ry);
+          const l=load!,apart=l===WORK||l===HOLDS.umbrella,on=apart?NOTHING:heldAt(pose,pose.heldItem),k=apart||(pose.groceryBasket||typeof pose.mealTray==='number')&&side<0?0:reach*(side>0?1:.78),sn=Math.sin(ry),cs=Math.cos(ry);
           const low=l===HOLDS.umbrella?(sitting?HIP-STAND:0)+drop:0;
           const turned=(o:THREE.Vector3,v:readonly[number,number,number],w:readonly[number,number,number],up:number,ahead:number)=>{const a=side*(v[0]+(w[0]-v[0])*k),b=v[1]+up+(w[1]-v[1]-up)*k,c=v[2]+ahead+(w[2]-v[2]-ahead)*k;return o.set(a*cs+c*sn,b,c*cs-a*sn);};
           turned(wrist,l.at,STRETCH.at,on.up+low,on.front).multiplyScalar(sc).add(p.set(x,y,z));

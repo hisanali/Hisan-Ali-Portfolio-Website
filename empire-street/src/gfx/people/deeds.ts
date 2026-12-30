@@ -18,6 +18,8 @@ export const act: Act = { at: [0, 0, 0], along: [0, 0, 1], thumb: [0, 1, 0], elb
 /** Something in a hand, in each, between the two, through both like a shaft (ahead is from the other hand to this one), or on the body; for a person who does it with the hand on the -x side, and with the other. */
 export interface Held { part: PropName; on: 'main' | 'other' | 'both' | 'mid' | 'shaft' | 'body'; fix: readonly [THREE.Matrix4, THREE.Matrix4]; upright?: boolean; show?(t: number): boolean; move?(m: THREE.Matrix4, t: number, main: number): void }
 export interface Deed {
+  /** Where a thing it brings along sits in the hand: out of the back, against the fingers, toward the thumb (metres, scale 1). */
+  holds?(k: number): readonly [number, number, number];
   /** Both hands are busy. Otherwise the other one hangs, swings or rests as it likes. */
   both?: boolean;
   /** The hand that does the main thing, where that is not a person's own choice. */
@@ -110,6 +112,12 @@ const turned = new THREE.Matrix4(), leafAt = (t: number) => ease(.86, .97, cycle
 const D = {
   // ------------------------------------------------------------------------------------------------- eating and drinking
   /** A paper cup: closed hand round the sleeve, tipped only at the mouth. */
+  // One thing brought along in one hand (`k` = how thick it is there, in metres), on the open palm, or between thumb and finger; and bags by their handles.
+  bring: { gaze: .1, hand(h, _, t, k) { lay(h, cupLow, k > .03 ? round(k * 817) : round(k * 817, 60)); }, holds: k => [PALM - k, .002, 0] },
+  offer: { gaze: .15, hand(h) { lay(h, S([.135, .205, .315], [-.34, .06, .94], [.92, .22, .30], [.8, -1, -.1]), CUPPED); }, holds: () => [PALM + .006, -.030, .004] },
+  show: { gaze: .15, hand(h) { lay(h, S([.150, .215, .300], [-.42, .02, .91], [-.30, .95, -.14], [.8, -1, -.1]), pinch(.50, .52, 4)); }, holds: () => { const q = pinched(.50, .52, 4); return [q[0], q[1] - .055, q[2]]; } },
+  bags: { both: true, gaze: 0, hand(h, _, t) { lay(h, S([.262, -.125 + .004 * Math.sin(t * 1.3), .015], [.06, -1, .03], [.02, .03, 1], [1, .1, -.5]), round(10)); }, holds: () => [PALM - .010, 0, 0] },
+  bag: { gaze: 0, hand(h, _, t) { lay(h, S([.262, -.125 + .004 * Math.sin(t * 1.3), .015], [.06, -1, .03], [.02, .03, 1], [1, .1, -.5]), round(10)); }, holds: () => [PALM - .010, 0, 0] },
   sip: { gaze: 0, nod: t => -.17 * swallow(t), hand(h, _, t) { lay(h, cupLow, CUP); lips(h, cupLips, swallow(t), cupLip); }, props: [held('main', 'cup', cup)] },
   /** A mug at a table: two fingers through the handle, set down between sips. */
   mug: { nod: t => .10 - .24 * swallow(t), hand(h, _, t) { lay(h, S([.17, .235, .37], [-.30, .02, .95], [.02, 1, -.02]), round(8)); lips(h, S(MOUTH, [-.10, .60, .80], [-.05, .80, -.60], [.8, -.9, .1]), swallow(t), mugLip); }, props: [held('main', 'mug', mug)] },

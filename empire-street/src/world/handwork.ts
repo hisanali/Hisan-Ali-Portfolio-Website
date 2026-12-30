@@ -5,7 +5,7 @@
 import { PRODUCER_LAYOUT } from '../gfx/models';
 import type { Look } from '../gfx/characters';
 import type { DeedName } from '../gfx/people/deeds';
-import { mindOf } from '../gfx/mood';
+import { mindOf, time as clockNow } from '../gfx/mood';
 import type { ItemKind, StaffDef, StationDef, Vec2 } from '../config/types';
 
 export type Spot3 = readonly [number, number, number];
@@ -75,20 +75,23 @@ export function postOf(p: StaffDef, stations: readonly StationDef[], taken: Set<
     return far > 1.2 && far < 2.6 ? [p.home[0] + dx / far * step, p.home[1] + dz / far * step] : p.home;
   }
   if (p.role !== 'hauler' || p.vehicle) return p.home;
-  let best: Work | null = null, near = 3.4;
-  for (const s of stations) {
-    const w = taken.has(s) ? null : workOf(s); if (!w) continue;
-    const d = Math.hypot(w.x - p.home[0], w.z - p.home[1]); if (d < near) { near = d; best = w; }
+  // Their own machine first: the one whose goods they carry. Else the nearest that still wants somebody.
+  const own = new Set(p.routes?.flatMap(r => r.from));
+  let best: { work: Work; round: number } | null = null, near = 6.5;
+  const rank = (s: StationDef) => !own.has(s.id) ? 2 : s.model === 'pallet' || s.model === 'crates' ? 1 : 0;
+  for (const round of [0, 1, 2]) for (const s of (best && best.round < round ? [] : stations) as readonly StationDef[]) {
+    const w: Work | null = taken.has(s) || rank(s) !== round ? null : workOf(s); if (!w) continue;
+    const d = Math.hypot(w.x - p.home[0], w.z - p.home[1]); if (d < Math.min(near, round < 2 ? 6.5 : 3.4)) { near = d; best = { work: w, round }; }
   }
   if (!best) return p.home;
-  taken.add(best.station);
-  return [best.x, best.z];
+  taken.add(best.work.station);
+  return [best.work.x, best.work.z];
 }
 
 /** Somebody who has not been drawn yet has no mind of their own so far. */
 const seedOf = (look: Look) => mindOf(look)?.seed ?? 0;
 /** Which of the turns it is; everybody has their own rhythm. */
-export function turnNow(turns: readonly Turn[], look: Look, long = 13): Turn { const t = performance.now() / 1000 / long + seedOf(look) * 17; return turns[Math.floor(t) % turns.length]; }
+export function turnNow(turns: readonly Turn[], look: Look, long = 13): Turn { const t = clockNow() / long + seedOf(look) * 17; return turns[Math.floor(t) % turns.length]; }
 /** A place in the room, as the working hand of somebody at (x, z) who faces `rot` would call it. */
 export function reachOf(look: Look, x: number, z: number, rot: number, at: Spot3, out: [number, number, number]) {
   const dx = at[0] - x, dz = at[2] - z, s = Math.sin(rot), c = Math.cos(rot);

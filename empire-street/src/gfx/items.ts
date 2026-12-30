@@ -22,6 +22,25 @@ export const ITEM_HEIGHT: Record<ItemKind, number> = {
   paperbag: 0.43, dessertbox: 0.34, grocerybag: 0.51, boutiquebag: 0.46, wastebag: 0.37, cash: 0.085, trash: 0.14,
 };
 
+/** How much of its old toy size a thing has in the city, where goods are about as large as in life. */
+const LIFE: Partial<Record<ItemKind, number>> = {
+  burger: .36, coffee: .44, beans: .95, croissant: .36, dough: .75, pizza: .80, bread: .75, donut: .38, fruit: .85, milk: .72, snack: .66, icecream: .52, shake: .48, soap: .62, wax: .66, fuel: .95, oil: .85,
+  sneakers: .95, parts: .90, phone: .58, laptop: .85, ticket: .55, popcorn: .58, soda: .54, smoothie: .52, water: .68, keycard: .36, tray: .90, bottle: .86, token: .40, boardingpass: .62, souvenir: .72, chocolate: .64,
+  perfume: .58, noodles: .60, boba: .52, cash: .55, paperbag: .80, dessertbox: .66, grocerybag: .82, boutiquebag: .86, handbag: .92, trash: .70,
+};
+/** What stands on a tray when it is carried, and what hangs by its handle: how many of those one hand takes. */
+/** One thing alone goes in one hand: closed round it (how thick it is there, in metres), on the open palm (0), or between thumb and finger (-1). */
+const ALONE: Partial<Record<ItemKind, number>> = { coffee: .046, milk: .052, icecream: .021, shake: .046, popcorn: .058, soda: .046, smoothie: .046, water: .044, noodles: .054, boba: .045, perfume: .042, bottle: .042, soap: .056, souvenir: .056, oil: .056, burger: 0, croissant: 0, donut: 0, chocolate: 0, snack: 0, fruit: 0, wax: 0, phone: 0, token: -1, ticket: -1, boardingpass: -1, keycard: -1, cash: -1 };
+const TRAYED = new Set<ItemKind>(['bread', 'dough', 'phone', 'keycard', 'ticket', 'boardingpass', 'wax', 'oil', 'cash', 'burger', 'coffee', 'croissant', 'donut', 'milk', 'icecream', 'shake', 'popcorn', 'soda', 'smoothie', 'water', 'noodles', 'boba', 'token', 'perfume', 'chocolate', 'souvenir', 'bottle', 'soap', 'snack']);
+const HUNG: Partial<Record<ItemKind, number>> = { fuel: 1, suitcase: 1, wastebag: 1, dessertbox: 1, handbag: 2, grocerybag: 2, boutiquebag: 2, paperbag: 2 };
+/** The room for things on a serving tray, along it and across. */
+const TRAY_ROOM = [.54, .37] as const;
+export type Lay = 'pile' | 'tray' | 'table' | 'bags' | 'hand';
+/** Where the goods of somebody holding themselves like this are. */
+export function layOf(p: { deed?: string; mealTray?: boolean | number; sitting?: boolean; groceryBasket?: boolean }): Lay {
+  return p.groceryBasket ? 'pile' : p.deed === 'bring' || p.deed === 'offer' || p.deed === 'show' ? 'hand' : p.deed === 'bags' || p.deed === 'bag' ? 'bags' : p.mealTray ? 'tray' : p.sitting ? 'table' : 'pile';
+}
+
 export function itemGeometry(kind: ItemKind): THREE.BufferGeometry {
   const b = new Builder();
   switch (kind) {
@@ -393,7 +412,8 @@ export class ItemPool {
   private used = {} as Record<ItemKind, Uint8Array>;
   private dirty = {} as Record<ItemKind, boolean>;
 
-  constructor(scene: THREE.Scene) {
+  /** `real`: things have the size they have in life (the city), not that of the original street. */
+  constructor(scene: THREE.Scene, readonly real = false) {
     for (const kind of Object.keys(CAPACITY) as ItemKind[]) {
       const mesh = new THREE.InstancedMesh(itemGeometry(kind), MAT.instancedVC, CAPACITY[kind]);
       mesh.castShadow = true;
@@ -411,6 +431,14 @@ export class ItemPool {
   }
 
   /** Returns a slot index, or -1 when the pool is exhausted (the item is simply not drawn). */
+  /** How large a thing is drawn here, against its model. */
+  size(kind: ItemKind): number { return this.real ? LIFE[kind] ?? 1 : 1; }
+  /** Its width and depth here. */
+  span(kind: ItemKind, out: [number, number]) {
+    const g = this.meshes[kind].geometry, q = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!), k = this.size(kind);
+    out[0] = (q.max.x - q.min.x) * k; out[1] = (q.max.z - q.min.z) * k; return out;
+  }
+
   alloc(kind: ItemKind): number {
     const slot = this.free[kind].pop();
     if (slot === undefined) return -1;
@@ -443,7 +471,7 @@ export class ItemPool {
     if (slot < 0) return;
     dummy.position.set(x, y, z);
     dummy.rotation.set(tilt, ry, 0);
-    dummy.scale.setScalar(s);
+    dummy.scale.setScalar(s * this.size(kind));
     dummy.updateMatrix();
     this.meshes[kind].setMatrixAt(slot, dummy.matrix);
     this.dirty[kind] = true;
@@ -503,16 +531,22 @@ export class Pile {
       // A newly built fixture scales into place. Pick up from the facing as it is drawn this frame.
       return this.pool.fromWorld(this.sample.localToWorld(out.setFromMatrixPosition(shelfMatrix)));
     }
-    const per = this.cols * this.rows;
+    let { cols, rows, gapX, gapZ } = this;
+    if (this.pool.real) {
+      // Smaller things stand closer: more beside each other, hardly any on top.
+      const [w, d] = this.pool.span(this.kind, span), W = cols * gapX, D = rows * gapZ;
+      gapX = w * 1.06 + .012; gapZ = d * 1.06 + .012; cols = Math.max(1, Math.floor(W / gapX)); rows = Math.max(1, Math.floor(D / gapZ));
+    }
+    const per = cols * rows;
     const layer = Math.floor(i / per);
     const j = i % per;
-    const cx = (j % this.cols) - (this.cols - 1) / 2;
-    const cz = Math.floor(j / this.cols) - (this.rows - 1) / 2;
-    const lx = cx * this.gapX;
-    const lz = cz * this.gapZ;
+    const cx = (j % cols) - (cols - 1) / 2;
+    const cz = Math.floor(j / cols) - (rows - 1) / 2;
+    const lx = cx * gapX;
+    const lz = cz * gapZ;
     const c = Math.cos(this.ry);
     const s = Math.sin(this.ry);
-    return out.set(this.x + lx * c + lz * s, this.y + layer * ITEM_HEIGHT[this.kind], this.z - lx * s + lz * c);
+    return out.set(this.x + lx * c + lz * s, this.y + layer * ITEM_HEIGHT[this.kind] * this.pool.size(this.kind), this.z - lx * s + lz * c);
   }
 
   /** Position where the next item will land. */
@@ -567,7 +601,7 @@ export class Pile {
   }
 }
 
-const tmp = new THREE.Vector3();
+const tmp = new THREE.Vector3(), span: [number, number] = [0, 0];
 const shelfMatrix = new THREE.Matrix4();
 
 interface Flight {
@@ -662,11 +696,65 @@ export class Flights {
 /** The wobbly tower of goods a character carries in front of them. */
 export class CarryStack {
   items: { product: string; kind: ItemKind; slot: number; x: number; y: number; z: number;
-    pass?: { origin: THREE.Vector3; elapsed: number } }[] = [];
+    pass?: { origin: THREE.Vector3; elapsed: number }; /** Where it stands on the tray or the table. */ on?: [number, number, number] }[] = [];
 
   constructor(private pool: ItemPool) {}
 
   get count() { return this.items.length; }
+  get real() { return this.pool.real; }
+  /** Have exactly these things, keeping what is already there; new ones start at a place. */
+  match(kinds: readonly ItemKind[], x: number, y: number, z: number) {
+    for (let i = 0; i < kinds.length; i++) {
+      const it = this.items[i]; if (it?.kind === kinds[i]) continue;
+      if (it) { this.pool.release(it.kind, it.slot); this.items.splice(i--, 1); } else this.push(kinds[i], kinds[i], x, y, z);
+    }
+    for (const it of this.items.splice(kinds.length)) this.pool.release(it.kind, it.slot);
+    return this;
+  }
+  /** Both hands, when things hang from them; the middle of the tray is the first. */
+  readonly hands = [new THREE.Vector3(), new THREE.Vector3()] as const;
+  /** How things like these are carried: one on the other over both arms, on a tray, or by their handles. */
+  get way(): 'pile' | 'tray' | 'bags' {
+    const k = this.items[0]?.kind; if (!k || !this.pool.real) return 'pile';
+    const hung = HUNG[k]; if (hung && this.items.length <= hung * 2 && this.items.every(i => HUNG[i.kind])) return 'bags';
+    return this.items.every(i => TRAYED.has(i.kind)) ? 'tray' : 'pile';
+  }
+  /** What the one hand does that has a single thing: how thick it is, or how else it is held. */
+  get alone(): number | undefined { return this.items.length === 1 && this.pool.real ? ALONE[this.items[0].kind] : undefined; }
+  private high(kind: ItemKind) { return this.pool.real ? ITEM_HEIGHT[kind] * this.pool.size(kind) : carriedHeight(kind); }
+
+  /** Standing beside each other on a tray, a table or a counter; it is level, so nothing sways. */
+  private spread(dt: number, x: number, y: number, z: number, ry: number, shown: number, table: boolean) {
+    let w = 0, d = 0, h = 0; for (const it of this.items) { this.pool.span(it.kind, span); w = Math.max(w, span[0]); d = Math.max(d, span[1]); h = Math.max(h, this.high(it.kind)); }
+    w += .012; d += .012; const n = shown, cols = Math.max(1, Math.floor(TRAY_ROOM[0] / w)), rows = Math.max(1, Math.floor(TRAY_ROOM[1] / d)), per = cols * rows, c = Math.cos(ry), s = Math.sin(ry);
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i]; if (i >= shown) { this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, 0); continue; }
+      const layer = Math.floor(i / per), here = Math.min(per, n - layer * per), j = i % per, deep = Math.ceil(here / cols), row = Math.floor(j / cols), wide = Math.min(cols, here - row * cols);
+      // On a table the first thing is in front of the plate, the others beside it.
+      const a = (j % cols - (wide - 1) / 2) * w * (table ? 1.15 : 1), b = (row - (deep - 1) / 2) * d, o = it.on ??= [a, layer * h, b], k = Math.min(1, dt * 12);
+      o[0] += (a - o[0]) * k; o[1] += (layer * h - o[1]) * k; o[2] += (b - o[2]) * k;
+      this.put(dt, it, x + o[0] * c + o[2] * s, y + o[1], z + o[2] * c - o[0] * s, ry);
+    }
+  }
+  /** One thing in one hand: closed round it a little below its middle, or lying on the hand. */
+  private single(dt: number, ry: number) {
+    const it = this.items[0], hand = this.hands[0], k = ALONE[it.kind]!, h = ITEM_HEIGHT[it.kind] * this.pool.size(it.kind);
+    this.put(dt, it, hand.x, hand.y - (k > 0 ? h * (it.kind === 'icecream' ? .30 : .44) : 0), hand.z, k > 0 ? ry : ry + Math.PI / 2);
+  }
+  /** Hanging by its handle from the hand that has it. */
+  private hang(dt: number, ry: number) {
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i], hand = this.hands[i % 2], more = i > 1 ? -.07 : this.items.length > i + 2 ? .07 : 0, g = ITEM_HEIGHT[it.kind] * this.pool.size(it.kind);
+      this.put(dt, it, hand.x + Math.sin(ry) * more, hand.y - g + .012, hand.z + Math.cos(ry) * more, ry + Math.PI / 2);
+    }
+  }
+  private put(dt: number, it: CarryStack['items'][number], x: number, y: number, z: number, ry: number) {
+    if (it.pass) {
+      it.pass.elapsed += dt; const t = Math.min(1, it.pass.elapsed / .42), from = it.pass.origin, e = t * t * (3 - 2 * t);
+      x = from.x + (x - from.x) * e; z = from.z + (z - from.z) * e; y = from.y + (y - from.y) * e + .22 * Math.sin(t * Math.PI); if (t === 1) it.pass = undefined;
+    }
+    it.x = x; it.y = y; it.z = z; this.pool.set(it.kind, it.slot, x, y, z, ry);
+  }
 
   countOf(product: string): number {
     let n = 0;
@@ -700,15 +788,19 @@ export class CarryStack {
   /** Top of the stack in world space (where the next item lands). */
   top(baseX: number, baseY: number, baseZ: number, out: THREE.Vector3): THREE.Vector3 {
     let y = baseY;
-    for (const it of this.items) y += carriedHeight(it.kind);
+    if (this.way !== 'pile') return out.set(baseX, y + .02, baseZ);
+    for (const it of this.items) y += this.high(it.kind);
     return out.set(baseX, y, baseZ);
   }
 
-  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean, basket = false, inHand = 0) {
+  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean, basket = false, inHand = 0, lay: Lay = 'pile') {
+    if (visible && lay === 'bags') return this.hang(dt, ry);
+    if (visible && lay === 'hand' && !inHand) return this.single(dt, ry);
+    if (visible && lay !== 'pile') return lay === 'tray' ? this.spread(dt, this.hands[0].x, this.hands[0].y, this.hands[0].z, ry, this.items.length - inHand, false) : this.spread(dt, baseX, baseY, baseZ, ry, this.items.length - inHand, true);
     let y = baseY;
     let px = baseX;
     let pz = baseZ;
-    const anchored=!basket && this.items[0]?.kind==="burger";
+    const real = this.pool.real, anchored=!basket && !real && this.items[0]?.kind==="burger";
     for (let i = 0; i < this.items.length; i++) {
       const it = this.items[i];
       // Each item chases the one below it, which makes tall stacks sway when turning.
@@ -729,11 +821,11 @@ export class CarryStack {
       if (!basket) {
         px = it.x;
         pz = it.z;
-        y += carriedHeight(it.kind);
+        y += this.high(it.kind);
       }
       // What is in the hand is drawn there, by the person holding it.
       const shown = visible && i < this.items.length - inHand && (!basket || i === this.items.length - 1);
-      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, shown ? (it.kind==='burger'?handBurgerScale:1) : 0);
+      this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, shown ? (it.kind==='burger'&&!real?handBurgerScale:1) : 0);
     }
   }
 

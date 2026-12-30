@@ -2530,7 +2530,7 @@ export class Site {
             else if (td.model === 'room') {
               c.lying = true; c.y = 0.64; c.z = c.table!.z + 0.84; c.rot = 0; c.stack.clear();
             }
-            else if (td.model === 'cabinet') c.reachToward(c.table!.x, c.table!.z, 0);
+            else if (td.model === 'cabinet') { if (!this.fit) c.reachToward(c.table!.x, c.table!.z, 0); }
             else if (td.model !== 'unit') { c.sitting = true; c.y = 0; c.seatHigh = td.rowLetter ? 0.41 : td.waitFor === 'flight' ? 0.48 : SHOP_CHAIR; }
             const stay = td.stay ?? cfg.eatSeconds;
             c.eatT = td.waitFor ? Infinity : rand(stay[0], stay[1]);
@@ -2540,7 +2540,7 @@ export class Site {
         case 'eat':
           c.eatT -= dt;
           // a game in full swing: hands on the stick and the buttons
-          if (c.table!.def.model === 'cabinet' && Math.random() < dt * 2.2) c.reachToward(c.table!.x + rand(-0.25, 0.25), c.table!.z);
+          if (!this.fit && c.table!.def.model === 'cabinet' && Math.random() < dt * 2.2) c.reachToward(c.table!.x + rand(-0.25, 0.25), c.table!.z);
           if (c.table!.def.waitFor) {
             // waits for the boarding call, then walks down the jet bridge to the plane
             if (this.boardingOpen()) this.startBoarding(c);
@@ -2971,7 +2971,7 @@ export class Site {
         } else if (!pending && front.remaining === 0) {
           progressed = true;
           if (s.payTimer === 0 && s.server?.atPost && s.def.kind === 'counter') {
-            s.server.reachToward(this.wx(s.def.x) + (s.def.model === 'till' ? 0.2 : 1.25), s.def.z);
+            if (!this.fit) s.server.reachToward(this.wx(s.def.x) + (s.def.model === 'till' ? 0.2 : 1.25), s.def.z);
           }
           s.payTimer += dt * work;
           if (s.payTimer >= cfg.payTime * this.checkoutMult) {

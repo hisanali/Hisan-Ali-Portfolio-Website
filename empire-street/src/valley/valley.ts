@@ -152,7 +152,7 @@ export class Valley {
     scene.add(this.traffic.group);
     this.guide = new Guide(this.net, this.terrain);
     scene.add(this.guide.arrows);
-    this.items = new ItemPool(scene);
+    this.items = new ItemPool(scene, true);
     this.chars = new CharacterRenderer(scene);
     this.chars.prepare();
     this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 18 : 32);
