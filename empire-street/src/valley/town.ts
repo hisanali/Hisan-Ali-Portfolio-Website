@@ -143,7 +143,7 @@ export function squares(t: Town) {
       for (const [i, [dx, dz]] of ([[-12.5, -8.2], [-9.8, -10.4], [-13.4, -5], [-6.6, -11], [11.6, -8.8], [14.4, -6.2], [9.2, -11]] as const).entries()) table(cx + dx, cz + dz, i * 0.7, 2 + (i % 2), CANVAS[i % 2 ? 0 : 1], i % 3 !== 1);
       for (const a of [0.8, 2.2, 3.9, 5.4]) seat(cx + Math.sin(a) * 5.9, cz + Math.cos(a) * 5.9, a + Math.PI);
       for (const [i, [dx, dz]] of ([[-15.6, 7.6], [15.6, 6.4], [-15.4, -11], [17.4, -11]] as const).entries()) planted(cx + dx, cz + dz, i % 2 ? 'blossom' : 'street' + i, 1.05);
-      put(cx + 13, cz + 11, Math.PI + 0.4, 1.15, 1.15, F.kiosk); places.push({ x: cx + 12.3, y: land(cx + 12.3, cz + 9.2), z: cz + 9.2, ry: 0.4, doing: 'browse' });
+      put(cx + 13, cz + 11, Math.PI + 0.4, 1.15, 1.15, F.kiosk); places.push({ x: cx + 12.3, y: land(cx + 12.3, cz + 9.2), z: cz + 9.2, ry: 0.4, doing: 'browse', deed: 'news' });
       put(cx - 12.6, cz + 11.6, 0.35, 0.95, 0.55, F.flowerCart);
       const bx = cx - 6.8, bz = cz + 7.6; places.push({ x: bx, y: land(bx, bz), z: bz, ry: -2.4, doing: 'play' });
       for (const [dx, dz] of [[-2.2, -1.6], [-1.3, -2.6], [-2.8, -0.4]]) places.push({ x: bx + dx, y: land(bx + dx, bz + dz), z: bz + dz, ry: Math.atan2(-dx, -dz), doing: 'listen' });
@@ -151,7 +151,7 @@ export function squares(t: Town) {
     } else if (p.key === 'oldtown') {
       put(cx, cz, 0.4, 1.05, 1.05, F.well);
       for (const [i, [dx, dz, a]] of ([[-8.6, -5.6, 0.7], [-9.2, 0.4, 1.5], [-8.2, 6.2, 2.3], [8.6, -5, -0.8], [9, 1.2, -1.6]] as const).entries()) if (put(cx + dx, cz + dz, a, 1.2, 0.72, (b, lit) => F.stall(b, lit, CANVAS[i], i))) {
-        for (const [px, pz, turn, doing] of [[-Math.sin(a) * 1.05, -Math.cos(a) * 1.05, a, 'sell'], [Math.sin(a) * 1.45 + 0.3, Math.cos(a) * 1.45, a + Math.PI, 'browse']] as const) places.push({ x: cx + dx + px, y: land(cx + dx + px, cz + dz + pz), z: cz + dz + pz, ry: turn, doing });
+        for (const [px, pz, turn, doing] of [[-Math.sin(a) * 0.84, -Math.cos(a) * 0.84, a, 'sell'], [Math.sin(a) * 1.18 + 0.3, Math.cos(a) * 1.18, a + Math.PI, 'browse']] as const) places.push({ x: cx + dx + px, y: land(cx + dx + px, cz + dz + pz), z: cz + dz + pz, ry: turn, doing });
         night.fixture(cx + dx + Math.sin(a) * 0.3, land(cx + dx, cz + dz) + 1.8, cz + dz + Math.cos(a) * 0.3, 0.3, 0xffd08a, 3.4, 0.6);
       }
       put(cx + 5.8, cz + 8.4, 0.5, 0.95, 0.55, F.flowerCart); planted(cx - 1.4, cz - 7.2, 'oak1', 1.25); planted(cx + 1.6, cz + 9.4, 'blossom', 1.1);

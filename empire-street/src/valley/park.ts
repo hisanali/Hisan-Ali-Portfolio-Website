@@ -88,7 +88,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
   for (const u of [-3.4, 0, 3.4]) night.fixture(boat.x + 2.2, boat.y + 2.6, boat.z - u, 0.12, 0xffcf8c, 5.5, 0.8);
   night.fixture(hut.x + 3, boat.y + 1.7, hut.z + 1.4, 0.7, 0xffc070, 4.6, 0.7);
   for (const [i, dz] of [-3.2, 0.1, 3.3].entries()) table('boathouse table ' + i, boat.x + 0.9, boat.z + dz, 0.3 + i, 2 + (i % 2), CLOTH[(i * 2) % 4], true, i === 1 ? 1 : 2);
-  who(hut.x + 3.65, hut.z + 2.5, -Math.PI / 2, 'browse'); who(boat.x - 1.1, boat.z - 1.7, 0.9, 'stand');
+  who(hut.x + 3.65, hut.z + 2.5, -Math.PI / 2, 'browse', { deed: 'sip' }); who(boat.x - 1.1, boat.z - 1.7, 0.9, 'stand');
   for (const [x, z, ry, w] of [[hut.x - 2.5, hut.z, -Math.PI / 2, 3.4], [hut.x, hut.z + 4.5, 0, 2.9]] as const) {
     clutter.put(x, boat.y - 0.13, z, ry, b => { b.box(w, 0.5, 0.09, 0x33544c, 0, 2.16, 0.07, { r: 0.03 }); });
     t.signs.add('place', 0, x + 0.13 * Math.sin(ry), boat.y + 2.28, z + 0.13 * Math.cos(ry), ry, w - 0.2, 0.38, true);
@@ -164,9 +164,9 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
   picnic(-7.4, -8.6, 0.4, 3, 1, 0); picnic(4.6, -10.4, 1.1, 2, 0, 1); picnic(7.4, 2.2, 0.2, 3, 1, 2); picnic(-7, 3.4, 0.9, 2, 1, 3); picnic(-16, 14, 0.5, 2, 0, 4);
   for (const [i, [x, z, s]] of ([[-10.2, -11.4, 1.75], [8.4, -13.2, 1.6], [11.4, 6.8, 1.7], [-3.6, 8.8, 1.5]] as const).entries()) if (free(x, z, 0.6, 1.4)) { flock.add('oak' + i, x, land(x, z) - 0.1, z, i * 2, s); solids.add(solid(x, z, 0.32, 0.32)); } else missed.push('lawn oak ' + i);
   { const x = 0.4, z = -4.4; who(x, z, -0.7, 'kite', { child: true, from: 0 }); moving.kite = { x, y: land(x, z), z }; who(x + 1.5, z + 1, -1.2, 'stand'); }
-  { const p = shore(1.95, 3.3); if (put('easel', p.x, p.z, Math.atan2(POND.x - p.x, POND.z - p.z) + Math.PI, 0.4, 0.3, b => K.easel(b, 0))) { const ry = Math.atan2(POND.x - p.x, POND.z - p.z), q = local(p, ry + Math.PI, 0.1, 0.85); who(q.x, q.z, ry, 'paint', { from: 0 }); } }
+  { const p = shore(1.95, 3.3); if (put('easel', p.x, p.z, Math.atan2(POND.x - p.x, POND.z - p.z) + Math.PI, 0.4, 0.3, b => K.easel(b, 0))) { const ry = Math.atan2(POND.x - p.x, POND.z - p.z), q = local(p, ry + Math.PI, 0.1, 0.78); who(q.x, q.z, ry, 'paint', { from: 0 }); } }
   for (const [i, [x, z]] of ([[13.6, 3.4], [15.2, 7.4]] as const).entries()) if (put('chess table ' + i, x, z, 0.5, 0.42, 1.0, K.chessTable)) for (const s of [-1, 1]) { const q = local({ x, z }, 0.5, 0, s * 0.78), ry = 0.5 + (s > 0 ? Math.PI : 0); if (i === 0 || s > 0) who(q.x, q.z, ry, 'sit', { seat: 0.47 }); else perch(q.x, q.z, ry, 'Play chess', 'dining', -0.7, undefined, 0.47); }
-  { const x = 3.6, z = 11.4; if (put('ice cream cart', x, z, 0.3, 0.85, 0.45, K.iceCart)) { const a = local({ x, z }, 0.3, 0, -0.85), b = local({ x, z }, 0.3, 0.3, 1.05); who(a.x, a.z, 0.3, 'sell'); who(b.x, b.z, 0.3 + Math.PI, 'browse', { child: true }); night.fixture(x, land(x, z) + 2.2, z, 0.2, 0xffd592, 4, 0.7); } }
+  { const x = 3.6, z = 11.4; if (put('ice cream cart', x, z, 0.3, 0.85, 0.45, K.iceCart)) { const a = local({ x, z }, 0.3, 0, -0.85), b = local({ x, z }, 0.3, 0.3, 1.05); who(a.x, a.z, 0.3, 'sell', { deed: 'serve' }); who(b.x, b.z, 0.3 + Math.PI, 'browse', { child: true, deed: 'cone' }); night.fixture(x, land(x, z) + 2.2, z, 0.2, 0xffd592, 4, 0.7); } }
   who(-1.5, -9.8, 0.8, 'talk'); who(-0.75, -9.05, 0.8 + Math.PI, 'talk');
 
   // ---- Willow Tables, on posts over the river --------------------------------------------------------

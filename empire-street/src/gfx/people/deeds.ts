@@ -25,7 +25,9 @@ export interface Deed {
   /** `at` is measured from the feet instead of the hips. */
   ground?: boolean;
   hand(h: Act, other: boolean, t: number, k: number): void;
-  lean?(t: number): number; nod?(t: number): number; turn?(t: number): number; jaw?(t: number): number;
+  /** Where its work lies when nobody says otherwise: a counter, a bar, a canvas. A pose that knows better moves everything there. */
+  spot?: V;
+  lean?(t: number, k: number): number; nod?(t: number, k: number): number; turn?(t: number): number; jaw?(t: number): number;
   /** How far the eyes look down at what the hands do. */
   gaze?: number;
   props?: Held[];
@@ -149,28 +151,28 @@ const D = {
   /** Watering: the can hangs from a closed fist and tips forward, slowly from side to side. */
   water: { gaze: .7, nod: () => .22, lean: () => .07, hand(h, _, t) { const p = .42 + .07 * Math.sin(t * 1.3); lay(h, S([.15 + .10 * Math.sin(t * .8), .14, .35], [0, 0, 0], [0, 0, 0], [.7, -1, -.4]), round(7)); bar(h, [-.10, -Math.sin(p), Math.cos(p)], [0, Math.cos(p), Math.sin(p)]); }, props: [held('main', 'wateringCan', can), held('main', 'waterFall', fix([1, 0, 0], [0, 1, 0], [PALM - .0085, -.075, .291]), { upright: true })] },
   /** Tongs over the grill: press, lift, and over it goes with a turn of the wrist. */
-  grill: { gaze: .8, nod: () => .30, lean: () => .08, hand(h, _, t) { const u = cycle(t, 5.4), i = which(t, 5.4, 3), lift = up(u, .26, .38, .58, .70) + .5 * up(u, .74, .80, .92, 1); lay(h, S([0, 0, 0], [-.16, -.46, .87], [-.70, .58, .41], [.8, -.9, -.2]), [.72, .92, .42, .55, .95, 1.10, 92, -40, 34]); roll(h, -1.5 * up(u, .34, .54, .76, .92)); aim(h, [.03, .15, .09][i], .14 + .075 * lift, [.62, .60, .69][i], jaws); }, props: [held('main', 'tongs', tongs)] },
+  grill: { spot: [.06, .14, .63], gaze: .8, nod: () => .30, lean: () => .08, hand(h, _, t) { const u = cycle(t, 5.4), i = which(t, 5.4, 3), lift = up(u, .26, .38, .58, .70) + .5 * up(u, .74, .80, .92, 1); lay(h, S([0, 0, 0], [-.16, -.46, .87], [-.70, .58, .41], [.8, -.9, -.2]), [.72, .92, .42, .55, .95, 1.10, 92, -40, 34]); roll(h, -1.5 * up(u, .34, .54, .76, .92)); aim(h, [.03, .15, .09][i], .14 + .075 * lift, [.62, .60, .69][i], jaws); }, props: [held('main', 'tongs', tongs)] },
   /** One hand on the pan, the other stirring with the spatula. */
-  cook: { both: true, gaze: .8, nod: () => .30, hand(h, other, t) {
+  cook: { spot: [-.03, .13, .49], both: true, gaze: .8, nod: () => .30, hand(h, other, t) {
     if (other) { const toss = up(cycle(t, 7), .80, .86, .88, .96); lay(h, S([.13, .15 + .05 * toss, .27], [0, 0, 0], [0, 0, 0]), round(9)); bar(h, [-.32, .30 * toss, .95], [0, 1, 0], .55); return; }
     lay(h, S([0, 0, 0], [-.30, -.52, .80], [-.66, .66, .36], [.8, -.9, -.2]), [1.0, 1.1, .30, .32, 1.15, 1.20, 88, -38, 30]); aim(h, -.045 + .045 * Math.sin(t * 2.6), .135 + .10 * up(cycle(t, 7), .76, .82, .90, .97), .49 + .035 * Math.cos(t * 2.6), blade);
   }, props: [held('other', 'pan', pan), held('main', 'spatula', spatula)] },
   /** Steady hand with the milk, the cup tilted to meet it. */
-  froth: { both: true, gaze: .8, nod: () => .32, hand(h, other, t) {
+  froth: { spot: [.05, .06, .36], both: true, gaze: .8, nod: () => .32, hand(h, other, t) {
     const k = up(cycle(t, 6.5), .18, .30, .70, .82); if (other) { lay(h, S([.055, .18, .33], [-.70, .10, .70], [-.10 * k, 1, .10 + .22 * k]), CUP); return; }
     lay(h, S([.105 - .02 * k, .235 + .03 * k + .006 * Math.sin(t * 9) * k, .36], [-.90, -.10 - .4 * k, .28], [-.46 * k, 1, .06], [.9, -.7, -.1]), round(7));
   }, props: [held('other', 'cup', cup), held('main', 'pitcher', pitcher)] },
   /** Knife under the first finger, the other hand's fingers tucked in on the board. */
-  chop: { both: true, gaze: .8, nod: () => .34, hand(h, other, t) {
+  chop: { spot: [.02, .085, .42], both: true, gaze: .8, nod: () => .34, hand(h, other, t) {
     if (other) { lay(h, S([.075, .10, .37], [-.72, -.42, .55], [-.45, .55, .30]), [.95, 1.15, .85, 1.05, 1.0, 1.2, 80, -34, 40]); return; }
     lay(h, S([0, 0, 0], [-.55, -.30, .78], [-.50, .72, .10], [.8, -.9, -.2]), [1.0, 1.1, .24, .26, 1.15, 1.20, 88, -38, 30]); aim(h, -.03 + .03 * cycle(t, 3), .085 + .035 * Math.abs(Math.sin(t * 6)), .43, edge);
   }, props: [held('main', 'knife', knife)] },
   /** Both heels of the hands into the dough, folding it over in turn. */
-  knead: { both: true, gaze: .8, lean: t => .10 + .05 * Math.sin(t * 3), nod: () => .30, hand(h, other, t) { const k = Math.sin(t * 3 + (other ? .5 : 0)); lay(h, S([.055, .115 - .012 * k, .39 + .055 * k], [-.18, -.20 - .16 * k, .95], [-.90, .10, -.10]), mix(other ? 1 : 0, FLAT, CUPPED, .5 - .5 * k)); } },
+  knead: { spot: [.06, .10, .42], both: true, gaze: .8, lean: t => .10 + .05 * Math.sin(t * 3), nod: () => .30, hand(h, other, t) { const k = Math.sin(t * 3 + (other ? .5 : 0)); lay(h, S([.055, .115 - .012 * k, .39 + .055 * k], [-.18, -.20 - .16 * k, .95], [-.90, .10, -.10]), mix(other ? 1 : 0, FLAT, CUPPED, .5 - .5 * k)); } },
   /** A flat cloth hand: long wipes across the counter. */
-  polish: { gaze: .6, nod: () => .22, lean: () => .06, hand(h, _, t) { lay(h, S([.12 + .13 * Math.cos(t * 3.4), .045, .40 + .05 * Math.sin(t * 3.4)], [-.30, -.10, .95], [-.95, 0, -.30]), FLAT); }, props: [held('main', 'swab', swab)] },
+  polish: { spot: [.10, .04, .42], gaze: .6, nod: () => .22, lean: () => .06, hand(h, _, t) { lay(h, S([.12 + .13 * Math.cos(t * 3.4), .045, .40 + .05 * Math.sin(t * 3.4)], [-.30, -.10, .95], [-.95, 0, -.30]), FLAT); }, props: [held('main', 'swab', swab)] },
   /** A brush between finger and thumb, a palette on the other hand; every few strokes back for paint. */
-  paint: { both: true, gaze: .2, nod: t => .02 + .30 * up(cycle(t, 9), .70, .75, .86, .92), turn: t => -.10 * up(cycle(t, 9), .70, .75, .86, .92), hand(h, other, t) {
+  paint: { spot: [.10, .36, .60], both: true, gaze: .2, nod: t => .02 + .30 * up(cycle(t, 9), .70, .75, .86, .92), turn: t => -.10 * up(cycle(t, 9), .70, .75, .86, .92), hand(h, other, t) {
     if (other) { lay(h, S([.155, .185, .285], [-.35, 0, .93], [.93, .10, .30]), [.10, .24, .08, .20, .16, .30, 62, -50, 46]); return; }
     const k = up(cycle(t, 9), .68, .75, .86, .93); lay(h, S([0, 0, 0], [-.25 - .4 * k, .45 - .75 * k, .85 - .2 * k], [-.91 + .5 * k, .02 + .7 * k, -.28 + .3 * k], [.8, -.9, -.1]), pinch(.55, .62, 7));
     aim(h, (.10 + .11 * Math.sin(t * .9)) * (1 - k) - .16 * k, (.36 + .10 * Math.sin(t * .53 + 1) + .025 * Math.sin(t * 5.2)) * (1 - k) + .235 * k, .60 * (1 - k) + .345 * k, bristles);
@@ -180,7 +182,7 @@ const D = {
   /** Picking and tidying plants with the fingertips of both hands. */
   tend: { both: true, gaze: .9, lean: () => .20, nod: () => .28, hand(h, other, t) { const u = cycle(t + (other ? 1.3 : 0), 2.6), k = up(u, .10, .34, .52, .84); lay(h, S([0, 0, 0], [-.30, -.72, .62], [-.62, .30, .50]), mix(other ? 1 : 0, CUPPED, pinch(.62, .62, 8), ease(.22, .40, u))); aim(h, .09 + .05 * Math.sin(t * .5 + (other ? 2 : 0)), .06 - .10 * k, .46 + .04 * Math.sin(t * .37), touch); } },
   /** Hanging washing: both hands at the line, a peg pressed on here and there. */
-  hang: { both: true, nod: () => -.34, hand(h, other, t) { const u = cycle(t + (other ? 1.7 : 0), 3.4), k = up(u, .30, .45, .60, .80); lay(h, S([0, 0, 0], [-.18, .90, .40], [-.78, -.10, -.30], [.9, -.5, .1]), pinch(.50, .62 + .10 * k, 5)); aim(h, .185 - .045 * k, .925 + .016 * k, .31, touch); }, props: [held('mid', 'cloths', same([1, 0, 0], [0, 1, 0], [0, .040, .012]))] },
+  hang: { spot: [.17, .925, .31], both: true, nod: () => -.34, hand(h, other, t) { const u = cycle(t + (other ? 1.7 : 0), 3.4), k = up(u, .30, .45, .60, .80); lay(h, S([0, 0, 0], [-.18, .90, .40], [-.78, -.10, -.30], [.9, -.5, .1]), pinch(.50, .62 + .10 * k, 5)); aim(h, .185 - .045 * k, .925 + .016 * k, .31, touch); }, props: [held('mid', 'cloths', same([1, 0, 0], [0, 1, 0], [0, .040, .012]))] },
 
   // --------------------------------------------------------------------------------------------- long tools and handles
   rake: { both: true, ground: true, gaze: .6, lean: () => .16, nod: () => .20, hand(h, other, t) { longTool(h, other, t, 3.0); }, props: [held('shaft', 'rake', same([1, 0, 0], [0, 0, -1], [0, 0, .80]))] },
@@ -189,18 +191,20 @@ const D = {
   fish: { both: true, gaze: .1, hand(h, other, t) { const pull = .045 * up(cycle(t, 9), .60, .68, .74, .90), z = other ? .19 : .33; lay(h, S([.004, .055 + .57 * z / .82 + pull, z - pull * .5], [0, 0, 0], [0, 0, 0], [.8, -.9, -.3]), round(12)); bar(h, [-.02, .57, .82], other ? [.55, .60, -.42] : [.62, .55, -.38], .30); }, props: [held('shaft', 'rod', same([1, 0, 0], [0, 1, 0], [0, 0, -.02]))] },
   /** The reel in two fists, overhand; winding, then letting out. */
   kite: { both: true, nod: () => -.36, lean: () => -.05, hand(h, other, t) { const a = t * 2.1 + (other ? Math.PI : 0), wind = up(cycle(t, 10), .1, .2, .6, .72); lay(h, S([.080, .24 + .035 * Math.sin(a) * wind, .33 + .035 * Math.cos(a) * wind], [0, -.45, .89], [-1, 0, 0]), round(11)); }, props: [held('mid', 'reel', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
-  /** Hands on the ropes of a swing. */
-  ropes: { both: true, hand(h) { lay(h, S([.205, .36, .13], [-.20, .18, .96], [0, 1, -.18], [.8, -.9, .1]), round(9)); } },
+  /** Hands on the ropes of a swing, the trunk going with them. `k` is the angle the ropes hang at. */
+  ropes: { both: true, spot: [.21, .36, .10], lean: (_, k) => .62 * k, nod: (_, k) => -.40 * k, hand(h, _, _t, k) { lay(h, S([.21, .36, .10], [0, 0, 0], [0, 0, 0], [.9, -.8, -.1]), round(10)); bar(h, [0, Math.cos(k), Math.sin(k)], [1, 0, -.15]); } },
+  /** Pulling a pair of oars: a long reach over the knees, the back opens, the hands come in to the ribs. `k` is how far through the pull. */
+  row: { both: true, gaze: .1, spot: [.29, .10, .28], lean: (_, k) => .44 - .60 * k, nod: (_, k) => -.28 + .36 * k, hand(h, _, _t, k) { const a = -.52 + .95 * k; lay(h, S([.29, .10, .28], [0, 0, 0], [0, 0, 0], [.9, -.45, -.55]), round(20)); bar(h, [-Math.cos(a), .16, -Math.sin(a)], [0, 1, -.25]); } },
   /** Both hands on a bar in front: a seesaw, a trolley, a pushchair. */
-  handle: { both: true, hand(h) { lay(h, S([.125, .30, .37], [-.05, -.34, .94], [-1, 0, 0], [.9, -.8, -.2]), round(14)); } },
+  handle: { spot: [.125, .30, .37], both: true, hand(h) { lay(h, S([.125, .30, .37], [-.05, -.34, .94], [-1, 0, 0], [.9, -.8, -.2]), round(14)); } },
   /** Leaning on a railing, looking out. */
-  rail: { both: true, lean: () => .11, hand(h, other) { lay(h, S([other ? .16 : .20, .14, .37], [-.10, -.30, .95], [-1, 0, 0], [.9, -.8, -.2]), [.75, .72, .62, .66, .85, .80, 90, -34, 34]); } },
+  rail: { spot: [.18, .14, .37], both: true, lean: () => .11, hand(h, other) { lay(h, S([other ? .16 : .20, .14, .37], [-.10, -.30, .95], [-1, 0, 0], [.9, -.8, -.2]), [.75, .72, .62, .66, .85, .80, 90, -34, 34]); } },
   /** A dumbbell in each fist, one arm and then the other: the palm turns up on the way. */
   curl: { both: true, hand(h, other, t) { const u = cycle(t / 3.1 + (other ? .5 : 0), 1), k = up(u, .04, .42, .52, .96), a = -1.38 + 2.28 * k, q = .30 + 1.2 * ease(0, .55, k), c = Math.cos(a), s = Math.sin(a); lay(h, S([.215 + .085 * c * (1 - k) + .045 * (1 - k), .15 + .335 * s, -.02 + .335 * c], [.12 * (1 - k), s, c], [Math.sin(q), Math.cos(q) * c, -Math.cos(q) * s], [.25, -1, -.25]), round(12.5)); }, props: [held('both', 'weight', weight)] },
   /** A barbell from the chest to over the head, fists closed over it. */
   press: { both: true, nod: t => -.12 * up(cycle(t, 3.6), .1, .4, .55, .9), hand(h, _, t) { const k = up(cycle(t, 3.6), .08, .42, .56, .94); lay(h, S([.27, .42 + .50 * k, .20 - .13 * k], [0, .80, .60], [-1, 0, 0], [.7, -1, .25]), round(11)); }, props: [held('mid', 'barbell', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
   /** Working a bolt with a spanner. */
-  fix: { gaze: .8, nod: () => .26, lean: () => .12, hand(h, _, t) { const a = -.35 + .75 * up(cycle(t, 1.5), .05, .50, .60, .95); lay(h, S([0, 0, 0], [0, 0, 0], [0, 0, 0], [.8, -.8, -.2]), round(8)); bar(h, [-.35, -Math.sin(a) + .2, Math.cos(a)], [0, 1, .2], .38); aim(h, .02, .10, .50, jaw); }, props: [held('main', 'spanner', spanner)] },
+  fix: { spot: [.02, .10, .50], gaze: .8, nod: () => .26, lean: () => .12, hand(h, _, t) { const a = -.35 + .75 * up(cycle(t, 1.5), .05, .50, .60, .95); lay(h, S([0, 0, 0], [0, 0, 0], [0, 0, 0], [.8, -.8, -.2]), round(8)); bar(h, [-.35, -Math.sin(a) + .2, Math.cos(a)], [0, 1, .2], .38); aim(h, .02, .10, .50, jaw); }, props: [held('main', 'spanner', spanner)] },
 
   // ----------------------------------------------------------------------------------------------- music and applause
   /** The microphone at the mouth in a loose fist, the free hand telling the story. */
@@ -219,7 +223,7 @@ const D = {
 
   // ------------------------------------------------------------------------------------------------- shops and stalls
   /** Behind a stall: straightening the goods, then an open hand over them. */
-  sell: { both: true, gaze: .2, nod: t => .12 * up(cycle(t, 12), .46, .54, .80, .88), lean: t => .05 * up(cycle(t, 12), .46, .54, .80, .88), hand(h, other, t) {
+  sell: { spot: [.12, .10, .46], both: true, gaze: .2, nod: t => .12 * up(cycle(t, 12), .46, .54, .80, .88), lean: t => .05 * up(cycle(t, 12), .46, .54, .80, .88), hand(h, other, t) {
     const u = cycle(t, 12), offer = up(u, .08, .18, .32, .42), tidy = up(u, .46, .56, .82, .90);
     lay(h, S([.10, .10, .22], [-.55, -.35, .72], [-.60, .55, .10], [.8, -1, -.4]), REST);
     if (!other) toward(h, S([.17 + .15 * ease(.16, .30, u), .20, .42], [.10, .05, .98], [.93, .25, -.10], [.7, -1, -.3]), offer);
@@ -227,28 +231,28 @@ const D = {
     h.fist = mix(other ? 1 : 0, REST, other ? CUPPED : offer > tidy ? OPEN : CUPPED, other ? tidy : Math.max(offer, tidy));
   } },
   /** Choosing: reach for one, turn it in the light, put it back. */
-  browse: { gaze: .6, nod: t => .16 + .10 * up(cycle(t, 9), .30, .42, .64, .74), lean: t => .07 * (up(cycle(t, 9), .08, .20, .28, .40) + up(cycle(t, 9), .64, .76, .82, .94)), hand(h, _, t) {
+  browse: { spot: [.12, .12, .52], gaze: .6, nod: t => .16 + .10 * up(cycle(t, 9), .30, .42, .64, .74), lean: t => .07 * (up(cycle(t, 9), .08, .20, .28, .40) + up(cycle(t, 9), .64, .76, .82, .94)), hand(h, _, t) {
     const u = cycle(t, 9), out = up(u, .08, .20, .28, .40) + up(u, .64, .76, .82, .94), look = up(u, .30, .42, .64, .74), shut = up(u, .20, .25, .77, .82);
     lay(h, S([.20, -.10, .10], [-.10, -.80, .55], [-.45, .30, .80]), mix(0, REST, round(31), shut)); toward(h, S([.12, .12, .52], [-.10, -.45, .88], [-.85, .40, .15], [.7, -1, -.4]), out); toward(h, S([.08, .27, .31], [-.50, .30, .82], [.78, .45, .30], [.5, -1, -.1]), look); roll(h, .5 * Math.sin(t * 1.5) * look);
   }, props: [held('main', 'apple', apple, { show: t => { const u = cycle(t, 9); return u > .225 && u < .795; } })] },
   /** At the till: one finger on the keys, the other hand flat on the counter. */
-  till: { both: true, gaze: .7, nod: () => .24, hand(h, other, t) {
+  till: { spot: [.07, .245, .50], both: true, gaze: .7, nod: () => .24, hand(h, other, t) {
     if (other) { lay(h, S([.20, .125, .38], [-.20, -.12, .97], [-.95, 0, -.25]), REST); return; }
     const i = which(t, .55, 6), tap = up(cycle(t, .55), .30, .50, .55, .80); lay(h, S([0, 0, 0], [-.18, -.42, .88], [-.80, .45, .15]), POINT); aim(h, .07 + [.02, .06, .00, .04, .07, .01][i], .245 - .026 * tap, .50 + [.00, .03, .04, .01, .04, .02][i], fingerTip);
   } },
   /** Ten fingers on a keyboard. */
-  type: { both: true, gaze: .4, nod: () => .14, hand(h, other, t) { const o = other ? 1 : 0, q = t * 11 + o * 2; lay(h, S([.085 + .012 * Math.sin(t * 1.3 + o), .215, .36], [-.14, -.10, .98], [-.92, .30, -.10], [.7, -1, -.3]), busy(o, [.42, .55, .36, .48, .46, .58, 92, -34, 42], .12 * Math.sin(q), .12 * Math.sin(q * .77 + 1), .12 * Math.sin(q * .61 + 2))); } },
+  type: { spot: [.085, .20, .36], both: true, gaze: .4, nod: () => .14, hand(h, other, t) { const o = other ? 1 : 0, q = t * 11 + o * 2; lay(h, S([.085 + .012 * Math.sin(t * 1.3 + o), .215, .36], [-.14, -.10, .98], [-.92, .30, -.10], [.7, -1, -.3]), busy(o, [.42, .55, .36, .48, .46, .58, 92, -34, 42], .12 * Math.sin(q), .12 * Math.sin(q * .77 + 1), .12 * Math.sin(q * .61 + 2))); } },
   /** Piano: wide hands that travel along the keys. */
-  piano: { both: true, gaze: .4, lean: t => .06 + .03 * Math.sin(t * .8), nod: t => .14 + .05 * Math.sin(t * 1.6), hand(h, other, t) { const o = other ? 1 : 0, q = t * 7.5 + o * 1.7; lay(h, S([.15 + .11 * Math.sin(t * .7 + o * 1.4), .245 + .014 * Math.max(0, Math.sin(t * 1.9 + o)), .43], [-.05, -.12, .99], [-.95, .25, -.05], [.8, -.9, -.2]), busy(o, [.34, .46, .28, .40, .38, .50, 90, -28, 54], .14 * Math.sin(q), .14 * Math.sin(q * .67 + 1), .14 * Math.sin(q * .5 + 2))); } },
+  piano: { spot: [.15, .24, .43], both: true, gaze: .4, lean: t => .06 + .03 * Math.sin(t * .8), nod: t => .14 + .05 * Math.sin(t * 1.6), hand(h, other, t) { const o = other ? 1 : 0, q = t * 7.5 + o * 1.7; lay(h, S([.15 + .11 * Math.sin(t * .7 + o * 1.4), .245 + .014 * Math.max(0, Math.sin(t * 1.9 + o)), .43], [-.05, -.12, .99], [-.95, .25, -.05], [.8, -.9, -.2]), busy(o, [.34, .46, .28, .40, .38, .50, 90, -28, 54], .14 * Math.sin(q), .14 * Math.sin(q * .67 + 1), .14 * Math.sin(q * .5 + 2))); } },
   /** A game of chess: long thinking with the chin on the hand, then one move. */
-  chess: { gaze: .8, lean: () => .10, nod: () => .24, hand(h, _, t) { const u = cycle(t, 10), k = up(u, .60, .68, .84, .93); lay(h, S([.08, .52, .26], [-.55, .55, .20], [-.10, .45, .80], [.5, -1, .5]), mix(0, [.95, 1.10, .60, .80, 1.05, 1.20, 92, -40, 34], pinch(.60, .62, 14), ease(.62, .72, u) - ease(.86, .95, u))); lips(h, S([.030, -.108, .078], [-.50, .62, -.10], [-.15, .35, .90], [.5, -1, .5]), 1 - k, [0, 0, .030]); if (k > 0) { toward(h, S([.07 + .10 * ease(.72, .80, u), .28 + .03 * up(u, .70, .74, .78, .82), .48], [-.10, -.60, .78], [-.80, .30, .25]), k); } } },
+  chess: { spot: [.12, .28, .48], gaze: .8, lean: () => .10, nod: () => .24, hand(h, _, t) { const u = cycle(t, 10), k = up(u, .60, .68, .84, .93); lay(h, S([.08, .52, .26], [-.55, .55, .20], [-.10, .45, .80], [.5, -1, .5]), mix(0, [.95, 1.10, .60, .80, 1.05, 1.20, 92, -40, 34], pinch(.60, .62, 14), ease(.62, .72, u) - ease(.86, .95, u))); lips(h, S([.030, -.108, .078], [-.50, .62, -.10], [-.15, .35, .90], [.5, -1, .5]), 1 - k, [0, 0, .030]); if (k > 0) { toward(h, S([.07 + .10 * ease(.72, .80, u), .28 + .03 * up(u, .70, .74, .78, .82), .48], [-.10, -.60, .78], [-.80, .30, .25]), k); } } },
   /** Left hand on the stick, two fingers of the right on the buttons. */
-  play: { both: true, main: -1, gaze: .5, lean: t => .07 + .03 * Math.sin(t * 2.4), nod: () => .12, hand(h, other, t) {
+  play: { spot: [.12, .275, .44], both: true, main: -1, gaze: .5, lean: t => .07 + .03 * Math.sin(t * 2.4), nod: () => .12, hand(h, other, t) {
     if (other) { lay(h, S([.23 + .028 * Math.sin(t * 3.7), .375, .42 + .026 * Math.sin(t * 2.9 + 1)], [-.10, -.42, .88], [-.85, .35, .10]), round(40, 60)); return; }
     const i = which(t, .34, 5), tap = up(cycle(t, .34), .2, .4, .5, .8), x = [.05, .15, .15, .26, .05][i]; lay(h, S([0, 0, 0], [-.10, -.45, .88], [-.85, .40, .12]), [.40, .62, .30, .42, .75, .95, 90, -30, 46]); aim(h, x - .02, .275 - .022 * tap, .46, fingerTip);
   } },
   /** Pressing a switch, a bell, a screen. */
-  tap: { gaze: .3, hand(h, _, t) { const u = cycle(t, 2.2), k = up(u, .20, .40, .50, .70); lay(h, S([0, 0, 0], [-.12, .25, .96], [-.55, .78, -.05]), POINT); aim(h, .06, .42, .44 + .06 * k, fingerTip); } },
+  tap: { spot: [.06, .42, .50], gaze: .3, hand(h, _, t) { const u = cycle(t, 2.2), k = up(u, .20, .40, .50, .70); lay(h, S([0, 0, 0], [-.12, .25, .96], [-.55, .78, -.05]), POINT); aim(h, .06, .42, .44 + .06 * k, fingerTip); } },
 
   // ------------------------------------------------------------------------------------------- looking, waiting, waving
   /** Flat hand over the brow. */
@@ -270,9 +274,9 @@ const D = {
   /** Filling up: the nozzle in the fist, a finger on its lever. */
   fuel: { gaze: .4, nod: () => .16, hand(h) { lay(h, S([.12, .06, .40], [0, 0, 0], [0, 0, 0], [.7, -1, -.4]), round(12)); bar(h, [-.10, -.30, .95], [0, 1, .3], .30); }, props: [held('main', 'nozzle', nozzle)] },
   /** Round and round with a wet sponge. */
-  scrub: { gaze: .5, lean: () => .10, hand(h, _, t) { lay(h, S([.06 + .13 * Math.cos(t * 4), .20 + .11 * Math.sin(t * 4), .47], [-.30, .50, .82], [-.60, .62, -.45], [.8, -.8, 0]), [.24, .40, .20, .34, .30, .46, 88, -30, 58]); }, props: [held('main', 'sponge', swab)] },
+  scrub: { spot: [.06, .20, .47], gaze: .5, lean: () => .10, hand(h, _, t) { lay(h, S([.06 + .13 * Math.cos(t * 4), .20 + .11 * Math.sin(t * 4), .47], [-.30, .50, .82], [-.60, .62, -.45], [.8, -.8, 0]), [.24, .40, .20, .34, .30, .46, 88, -30, 58]); }, props: [held('main', 'sponge', swab)] },
   /** Both hands pressing on a chest, straight arms. */
-  aid: { both: true, gaze: .9, lean: () => .50, nod: () => .10, hand(h, other, t) { const k = Math.max(0, Math.sin(t * 5.5)); lay(h, S([other ? .012 : -.004, (other ? -.075 : -.060) - .035 * k, .46], [-.55, -.45, .60], [-.55, .20, .70], [.9, -.2, 0]), other ? FLAT : CUPPED); } },
+  aid: { spot: [0, -.075, .46], both: true, gaze: .9, lean: () => .50, nod: () => .10, hand(h, other, t) { const k = Math.max(0, Math.sin(t * 5.5)); lay(h, S([other ? .012 : -.004, (other ? -.075 : -.060) - .035 * k, .46], [-.55, -.45, .60], [-.55, .20, .70], [.9, -.2, 0]), other ? FLAT : CUPPED); } },
   /** Bumping a volleyball: straight arms, one hand in the other. `k` is how far through the hit they are. */
   bump: { both: true, lean: () => .16, hand(h, other, _t, k) { const u = up(k, 0, .45, .6, 1); lay(h, S([other ? .010 : -.002, -.02 + .26 * u, .46 + .06 * u], [-.30, -.55 + .55 * u, .80], [-.35, .75, .35], [.4, -1, 0]), other ? .5 : round(24)); } },
   /** Setting it: fingertips over the forehead. */

@@ -691,10 +691,11 @@ const travels=new WeakMap<Mind,Travel[]>(),wristAt=new THREE.Vector3(),chestAt=n
 /** How far what they do bends the trunk and the head, and where it draws the eyes: it comes and goes as gently as a person would do it. */
 interface Posture{lean:number;nod:number;turn:number;jaw:number;down:number}
 const postures=new WeakMap<Mind,Posture>(),EASY:Posture={lean:0,nod:0,turn:0,jaw:0,down:0};
-function posture(m:Mind,deed:Deed|undefined,t:number,atOnce:boolean){
+const BOTH_SIDES=[-1,1] as const,RIGHT_SIDE=[-1] as const,LEFT_SIDE=[1] as const;
+function posture(m:Mind,deed:Deed|undefined,t:number,k0:number,stoop:number,atOnce:boolean){
   let o=postures.get(m);if(!o){if(!deed)return EASY;postures.set(m,o={...EASY});}
   const k=atOnce?1:1-Math.exp(-7*tick());
-  o.lean+=((deed?.lean?.(t)??0)-o.lean)*k;o.nod+=((deed?.nod?.(t)??0)-o.nod)*k;o.turn+=((deed?.turn?.(t)??0)-o.turn)*k;o.down+=((deed?.gaze??0)-o.down)*k;o.jaw=deed?.jaw?.(t)??o.jaw*(1-k);
+  o.lean+=((deed?.lean?.(t,k0)??0)+stoop-o.lean)*k;o.nod+=((deed?.nod?.(t,k0)??0)-o.nod)*k;o.turn+=((deed?.turn?.(t)??0)-o.turn)*k;o.down+=((deed?.gaze??0)-o.down)*k;o.jaw=deed?.jaw?.(t)??o.jaw*(1-k);
   return o;
 }
 /** What the older ways of asking for a gesture mean. */
@@ -751,6 +752,8 @@ export interface Pose {
   umbrella?:boolean;
   /** What their hands are doing, and for some deeds how far through it they are, from 0 to 1. */
   deed?:DeedName;deedK?:number;
+  /** Where that work really is: out to the side of the hand that does it, above the floor or edge `y` gives, and ahead, in metres. */
+  deedAt?:readonly [number,number,number];
   run?:number;
   bagSwing?:number;
   turnLean?:number;
@@ -1047,7 +1050,15 @@ export class CharacterRenderer {
     const reach = pose.reach ?? 0;
     m.bent+=((pose.wiping?1:0)-m.bent)*(portrait?1:1-Math.exp(-6*tick()));
     const upright = pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? -.05 : .035+.065*run) + reach * 0.24 + (m.push*.07+m.slump*.055)*(gait?1:0) + (m.habit==='stretch'?-.10*m.habitK:0);
-    const bearing=posture(m,deed,when,portrait);
+    // Work that is farther off than an arm reaches brings the shoulders after it.
+    let stoop=0;
+    if(deed?.spot&&pose.deedAt)for(const side of deed.both?BOTH_SIDES:main<0?RIGHT_SIDE:LEFT_SIDE){
+      deed.hand(act,side!==main,when,pose.deedK??0);if(act.near>.5)continue;
+      const a=pose.deedAt,w=deed.spot,high=(seated?(pose.seat??.45*sc)/sc+SEAT_PAD:.865)+.45;
+      const dx=(a[0]-(w[0]-act.at[0])*sc)/sc-SHOULDER.x,dy=(a[1]-(w[1]-act.at[1])*sc)/sc-high,dz=(a[2]-(w[2]-act.at[2])*sc)/sc,far=Math.hypot(dx,dy,dz)-.56-(act.aimed?Math.hypot(act.tip[0],act.tip[1],act.tip[2])*.8:0);
+      if(far>0)stoop=Math.max(stoop,Math.min(.42,far*1.7*Math.min(1,dz/.35)));
+    }
+    const bearing=posture(m,deed,when,pose.deedK??0,stoop,portrait);
     const lean = upright+(.34-upright)*m.bent+bearing.lean;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.16+.06*run)*m.pace-.14*still*m.rest:-sw * 0.075 * st;
     const feet = gait ? [gait.foot(-1,liftL),gait.foot(1,liftR)] : undefined, in_ = pose.sitIn?.k ?? 0;
@@ -1192,11 +1203,13 @@ export class CharacterRenderer {
       const load:Hold|undefined=pose.umbrella&&side>0?HOLDS.umbrella:sitting||cycling?undefined:pose.sweeping?sweepHold(side):pose.wiping&&side>0?wipe(pose.phase):pose.groceryBasket?HOLDS.basket:pose.mealTray?HOLDS.tray:!pose.carrying?undefined:pose.heldItem==='burger'?HOLDS.burger:HOLDS.goods;
       if(deed&&(deed.both||side===main)){
         // The hand goes where its work wants it, turned the way it wants it, and the arm follows.
-        deed.hand(act,side!==main,when,pose.deedK??0);const from=deed.ground?root:body;
+        deed.hand(act,side!==main,when,pose.deedK??0);const from=deed.ground?root:body,to=deed.spot&&pose.deedAt;
         fingers.set(-side*act.along[0],-act.along[1],-act.along[2]).transformDirection(from);thumbs.set(side*act.thumb[0],act.thumb[1],act.thumb[2]).transformDirection(from);
         sideways.crossVectors(fingers,thumbs).normalize();thumbs.crossVectors(sideways,fingers);
         along.copy(sideways).multiplyScalar(side*act.tip[0]*sc).addScaledVector(fingers,act.tip[1]*sc).addScaledVector(thumbs,act.tip[2]*sc);
-        wrist.set(side*act.at[0],act.at[1],act.at[2]).applyMatrix4(from);if(act.aimed)wrist.sub(along);
+        if(to){const w=deed.spot!,a=side*(to[0]+(act.at[0]-w[0])*sc),b=to[2]+(act.at[2]-w[2])*sc,sn=Math.sin(ry),cs=Math.cos(ry);wrist.set(x+a*cs+b*sn,y+to[1]+(act.at[1]-w[1])*sc,z+b*cs-a*sn);}
+        else wrist.set(side*act.at[0],act.at[1],act.at[2]).applyMatrix4(from);
+        if(act.aimed)wrist.sub(along);
         if(act.near>0){rig.face(reachAt,side*act.face[0],act.face[1],act.face[2]);wrist.lerp(reachAt.sub(along),act.near);}
         palm.makeBasis(sideways,fingers,thumbs).setPosition(wrist);fkPole.set(side*act.elbow[0],act.elbow[1],act.elbow[2]).transformDirection(body);
         rig.grasp(side,palm,flat(elbowAt,fkPole),act.fist,lift);steady(m,side,true);joint.copy(body);glide(m,side,act.fist,lift);

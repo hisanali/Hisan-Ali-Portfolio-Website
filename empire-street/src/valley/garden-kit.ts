@@ -2,6 +2,7 @@
 // that ends up on the grass behind. Each is drawn once and shared by every garden that has one.
 // Runs (fences, paths, drives) lie along local x; everything else faces local +z. Ground is 0.
 
+import type { DeedName } from '../gfx/people/deeds';
 import * as THREE from 'three';
 import { Builder, shade } from '../gfx/builder';
 import { carGeometry } from '../gfx/models';
@@ -81,7 +82,7 @@ const chair = (b: Builder, x: number, z: number, ry: number, c: number) => { b.p
 const hen = (b: Builder, x: number, z: number, ry: number, c: number) => { b.push(x, 0, z, ry); b.sphere(0.12, c, 0, 0.19, 0, { seg: 7, rings: 5, sz: 1.35 }); b.cone(0.08, 0.16, shade(c, -0.15), 0, 0.24, -0.16, { seg: 5, rx: -0.9 }); b.sphere(0.065, c, 0, 0.34, 0.13, { seg: 6, rings: 5 }); b.sphere(0.028, 0xc9402f, 0, 0.41, 0.13, { seg: 5, rings: 4 }); b.cone(0.022, 0.05, 0xe8a93c, 0, 0.32, 0.18, { seg: 4, rx: Math.PI / 2 }); for (const s of [-1, 1]) b.box(0.015, 0.1, 0.015, 0xe8a93c, s * 0.04, 0, 0); b.pop(); };
 
 /** Somebody who belongs with it: where they are and what they are doing. */
-export interface Role { u: number; v: number; y?: number; ry: number; doing: 'sit' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'; seat?: number; recline?: boolean }
+export interface Role { u: number; v: number; y?: number; ry: number; doing: 'sit' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'; seat?: number; recline?: boolean; deed?: DeedName; at?: readonly [number, number, number] }
 export interface Feature {
   hw: number; hd: number;
   /** How far the ground may fall across it. Things on a deck or legs forgive more than things on grass. */
@@ -112,7 +113,7 @@ export const FEATURES = {
       b.cyl(0.3, 0.2, 0.24, 0x2f3636, -1.45, 0.72, -1.2, { seg: 12 }); b.sphere(0.3, 0x9f4336, -1.45, 0.98, -1.34, { seg: 10, rings: 6, sy: 0.7 }); for (let i = 0; i < 3; i++) b.box(0.03, 0.8, 0.03, IRON, -1.45 + 0.2 * Math.cos(i * 2.1), 0.04, -1.2 + 0.2 * Math.sin(i * 2.1)); lit.cyl(0.24, 0.24, 0.02, 0xff8a42, -1.45, 0.962, -1.18, { seg: 10 });
       lit.sphere(0.09, 0xffd48a, 0, 0.92, 0, { seg: 7, rings: 5 }); b.cyl(0.09, 0.09, 0.05, IRON, 0.02, 0.82, -0.2, { seg: 7 });
     } },
-  veg: { hw: 1.9, hd: 1.5, fall: 0.5, solid: [[0, -0.75, 1.55, 0.45], [0, 0.85, 1.55, 0.45]], roles: [{ u: 0.4, v: 0.08, ry: Math.PI, doing: 'tend' }],
+  veg: { hw: 1.9, hd: 1.5, fall: 0.5, solid: [[0, -0.75, 1.55, 0.45], [0, 0.85, 1.55, 0.45]], roles: [{ u: 0.4, v: 0.08, ry: Math.PI, doing: 'tend', deed: 'hoe' }],
     build: b => {
       for (const [z, crop] of [[-0.75, 0], [0.85, 1]]) {
         b.box(3.1, 0.62, 0.92, WOOD, 0, -0.32, z, { r: 0.02 }); b.box(2.94, 0.04, 0.76, SOIL, 0, 0.29, z);
@@ -143,7 +144,7 @@ export const FEATURES = {
     for (const [x, a] of [[-0.7, 0.16], [0.7, -0.28]]) { b.push(x, 2.2, 0); for (const s of [-1, 1]) b.box(0.02, 1.7, 0.02, 0xc8b88f, s * 0.2, -0.85 - 0.85 * Math.cos(a), -0.85 * Math.sin(a), { rx: a }); b.box(0.5, 0.05, 0.24, PALE, 0, -1.72 * Math.cos(a), -1.7 * Math.sin(a), { rx: a }); b.pop(); }
     b.box(1.1, 0.1, 0.42, 0xe0a848, 0.1, 0, 0.92, { r: 0.03 }); b.box(0.96, 0.05, 0.3, 0xe3cf9b, 0.1, 0.09, 0.92); b.sphere(0.13, 0x4c6687, 1.35, 0.12, 0.85, { seg: 8, rings: 6 });
   } },
-  washing: { hw: 2.2, hd: 0.45, fall: 0.6, solid: [[-2.05, 0, 0.1, 0.1], [2.05, 0, 0.1, 0.1]], roles: [{ u: 0.6, v: 0.62, ry: Math.PI, doing: 'stand' }], build: b => {
+  washing: { hw: 2.2, hd: 0.45, fall: 0.6, solid: [[-2.05, 0, 0.1, 0.1], [2.05, 0, 0.1, 0.1]], roles: [{ u: 0.6, v: 0.62, ry: Math.PI, doing: 'stand', deed: 'hang', at: [0.17, 1.84, 0.32] }], build: b => {
     for (const s of [-1, 1]) { b.box(0.09, 2.3, 0.09, WHITE, s * 2.05, -0.4, 0); b.box(0.09, 0.07, 0.8, WHITE, s * 2.05, 1.8, 0); }
     b.push(0, 1.84, 0.3); washing(b, 4.1, 3); b.pop(); b.push(0, 1.84, -0.3); washing(b, 4.1, 1); b.pop(); b.lathe([[0.2, 0], [0.26, 0.26], [0.24, 0.27]], PALE, 0.9, 0, 0.1, { seg: 9 }); b.sphere(0.2, 0xf0e6d2, 0.9, 0.28, 0.1, { seg: 7, rings: 4, sy: 0.4 });
   } },

@@ -9,7 +9,9 @@ import * as THREE from 'three';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { turnBody } from '../world/actors';
 import { JOG, kitStep } from '../world/kit-motion';
+import { seatedDeed, strollingDeed } from '../gfx/people/deeds';
 import { doorway } from './buildings';
+import { LOOKING, turnOf } from './folk';
 import type { Garden } from './gardens';
 import type { Edge, Network } from './network';
 import type { Perch } from './park';
@@ -423,13 +425,14 @@ export class Life {
       if (r.child) pose.link = 1;
       let { x, z } = r;
       if (s?.kind === 'seat') {
-        const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true; else pose.settled = true;
+        const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true; else if (u > 0.98 && r.id % 5 < 3) pose.deed = seatedDeed((r.id * 0.618034) % 1); else pose.settled = true;
         chars.draw(x, this.terrain.ground(p.x, p.z) * (1 - k) + s.y! * k, z, r.rot, r.look, pose); continue;
       }
       if (s) {
         if (r.trade === 'keeper') { pose.mood = 'concentration'; pose.moodK = 0.6; const beat = (t * 0.17 + r.id * 0.37) % 1; if (beat < 0.4) pose.sweeping = true; else if (beat < 0.65) pose.gesture = 'inspect'; }
-        else if (s.watch) pose.gesture = Math.sin(t * 0.3 + r.id) > 0.55 ? 'clap' : undefined;
+        else if (s.watch && Math.sin(t * 0.3 + r.id) > 0.55) pose.deed = 'clap';
         else if (run) { pose.stride = 0.25; pose.phase = t * 5; }
+        else if (!r.v && !r.child) pose.deed = turnOf(LOOKING, t, r.id * 1.7);
       } else if (r.mate) {
         // One speaks while the other listens, and then it is the other's turn.
         const o = r.mate, first = r.id < o.id, turn = Math.sin(t * 0.62 + Math.min(r.id, o.id)) + 0.35 * Math.sin(t * 1.7 + o.id + r.id), mine = first ? turn > 0.12 : turn < -0.12;
@@ -437,8 +440,10 @@ export class Life {
         if (mine) pose.talk = 1; else pose.listen = true;
         if (r.chat < 1.1) { pose.mood = 'happiness'; pose.talk = undefined; pose.wave = r.chat < 0.9 && r.id % 2 ? 0.7 : undefined; }
       } else if (r.halt && r.stuck > 1.4) { pose.mood = 'frustration'; pose.moodK = 0.5; }
-      if (r.flee !== undefined) pose.mood = 'fear';
-      else if (r.wave > 0) { pose.lookAt = senses.at; pose.lookAround = 0; pose.mood = 'happiness'; }
+      // About one walker in three has a cup, a phone or something to eat along.
+      else if (!s && !run && !r.child) pose.deed = strollingDeed((r.id * 0.618034) % 1);
+      if (r.flee !== undefined) { pose.mood = 'fear'; pose.deed = undefined; }
+      else if (r.wave > 0) { pose.deed = undefined; pose.lookAt = senses.at; pose.lookAround = 0; pose.mood = 'happiness'; }
       else if (r.wait > 4) { pose.mood = 'boredom'; pose.moodK = 0.7; }
       chars.draw(x, y, z, r.rot, r.look, pose);
       if (r.child) {

@@ -182,7 +182,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
         for (const [x, z, p, r] of f.solid && !f.deck ? f.solid : [[0, 0, f.hw - 0.05, f.hd - 0.05]]) { const e = to(x, z); solids.add(solid(e.x, e.z, p, r, face)); }
         if (f.light) { const e = to(f.light[0], f.light[2]); night.fixture(e.x, base + f.light[1], e.z, 0.35, 0xffc885, 4.4, 0.7); }
         // Someone is usually out here, though never everybody at once.
-        for (const r of f.roles ?? []) if (rand() < 0.62) { const e = to(r.u, r.v); w.places.push({ x: e.x, y: base + (r.y ?? 0), z: e.z, ry: face + r.ry, doing: r.doing, seat: r.seat, recline: r.recline, raised: true }); }
+        for (const r of f.roles ?? []) if (rand() < 0.62) { const e = to(r.u, r.v); w.places.push({ x: e.x, y: base + (r.y ?? 0), z: e.z, ry: face + r.ry, doing: r.doing, seat: r.seat, recline: r.recline, deed: r.deed, at: r.at, raised: true }); }
         keep(u, v, a, b); g.things.push(name); placed = true;
       }
     }

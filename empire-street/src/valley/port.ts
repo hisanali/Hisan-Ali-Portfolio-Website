@@ -91,7 +91,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     const o = JOINERY_AT, g = Math.max(land(o.x - 6, o.z), land(o.x + 6, o.z), land(o.x, o.z - 4)) - 0.28; both(o.x, g, o.z, o.ry, (b, lit) => K.joinery(b, lit)); block(o, 0, 0, K.JOINERY.hw, K.JOINERY.hd); t.lots.push(solid(o.x, o.z, K.JOINERY.hw, K.JOINERY.hd, o.ry));
     const s = local(o, o.ry, 0, K.JOINERY.hd + 0.3); both(s.x, g + 3.0, s.z, o.ry, b => { b.box(4.8, 0.72, 0.08, 0x3f5a50, 0, 0.18, -0.12, { r: 0.03 }); }); { const p = local(o, o.ry, 0, K.JOINERY.hd + 0.235); signs.add('works', 2, p.x, g + 3.54, p.z, o.ry, 4.5, 0.56, true); }
     const l = local(o, o.ry, 0, K.JOINERY.hd - 1); night.fixture(l.x, g + 2.6, l.z, 0.4, 0xffc070, 6.5, 1);
-    put('sawhorse', ...at(o, 3.2, K.JOINERY.hd + 1.2), o.ry, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 3.3, K.JOINERY.hd + 2), o.ry + Math.PI, 'tend'); put('boards', ...at(o, -4.6, K.JOINERY.hd + 1), o.ry, 1.7, 0.66, b => K.boards(b, 3.2, 4, 1)); who(...at(o, -1.1, K.JOINERY.hd + 1.4), o.ry + 0.4, 'stand');
+    put('sawhorse', ...at(o, 3.2, K.JOINERY.hd + 1.2), o.ry, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 3.3, K.JOINERY.hd + 1.86), o.ry + Math.PI, 'tend', { deed: 'polish', at: [0.10, 0.91, 0.66] }); put('boards', ...at(o, -4.6, K.JOINERY.hd + 1), o.ry, 1.7, 0.66, b => K.boards(b, 3.2, 4, 1)); who(...at(o, -1.1, K.JOINERY.hd + 1.4), o.ry + 0.4, 'stand');
     put('new chairs', ...at(o, 6.2, K.JOINERY.hd + 0.8), o.ry, 0.82, 0.3, F.seat, { must: false });
   }
   {

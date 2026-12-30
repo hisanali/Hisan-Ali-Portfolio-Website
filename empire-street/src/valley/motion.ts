@@ -16,7 +16,13 @@ export function rowing(t: number, out: Spot) {
   out.ry = Math.atan2(-rx * Math.sin(a), rz * Math.cos(a));
   return out;
 }
-export const stroke = (t: number) => 0.5 + 0.5 * Math.sin(t * 1.7);
+const ease = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** A pair of oars: `pull` from 0 at the catch to 1 at the finish, `yaw` the blade from the bow to the stern, `dip` how far it points down. */
+export const OARLOCK = { x: 0.62, y: 0.42, z: -0.32 }, GRIP = 0.38;
+export function oars(t: number, out: { pull: number; yaw: number; dip: number }) {
+  const n = t * 0.27, u = n - Math.floor(n); out.pull = ease(0.02, 0.44, u) - ease(0.52, 0.99, u);
+  out.yaw = -0.52 + 0.95 * out.pull; out.dip = 0.05 + 0.17 * (ease(-0.04, 0.05, u) - ease(0.42, 0.50, u) + ease(0.96, 1.05, u)); return out;
+}
 
 /** One turn on the slide: up the steps, along the platform, down, and round the back again. Local to the tower. */
 export function sliding(t: number, out: Spot & { sit: boolean; walk: boolean }) {
@@ -37,8 +43,10 @@ export function kiteAt(t: number, hand: { x: number; y: number; z: number }, out
 /** Where the four at the volleyball net stand, and the ball's way between them, local to the net. */
 export const VOLLEY: [number, number][] = [[-2, -3], [2.1, -2.7], [-1.9, 2.8], [2, 3.1]];
 const RALLY = [0, 2, 1, 3, 2, 0, 3, 1];
-export function volleyAt(t: number, out: { x: number; y: number; z: number; from: number; to: number; u: number }) {
+export function volleyAt(t: number, out: { x: number; y: number; z: number; from: number; to: number; u: number; low: boolean; was: boolean }) {
   const n = t / 1.55, i = Math.floor(n), u = n - i; out.from = RALLY[((i % 8) + 8) % 8]; out.to = RALLY[(((i + 1) % 8) + 8) % 8]; out.u = u;
-  const a = VOLLEY[out.from], b = VOLLEY[out.to]; out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; out.y = 1.95 + 6.4 * u * (1 - u);
+  const a = VOLLEY[out.from], b = VOLLEY[out.to]; out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; // A ball from over the net is dug up low with both arms; one from a team mate is met overhead.
+  const last = VOLLEY[RALLY[(((i - 1) % 8) + 8) % 8]]; out.low = a[1] * b[1] < 0; out.was = last[1] * a[1] < 0;
+  const y0 = out.was ? 1.08 : 2.02, y1 = out.low ? 1.08 : 2.02; out.y = y0 + (y1 - y0) * u + 6.8 * u * (1 - u);
   return out;
 }
