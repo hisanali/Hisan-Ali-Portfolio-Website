@@ -81,6 +81,7 @@ const mix = (slot: number, a: Grip, b: Grip, k: number): Grip => { const o = liv
 
 const MOUTH: P = [0, -.061, .094];
 const cup = stand(.0367), cupLip = tipOf(cup, -.031, .076, 0), CUP = round(30), cupLow = S([.15, .22, .27], [-.55, .12, .83], [.05, 1, -.08]), cupLips = S(MOUTH, [-.80, .16, .42], [-.06, .80, -.58], [.75, -1, .05]);
+const slide = (t: number) => up(cycle(t, 6.5), .10, .30, .46, .70), stroke = (t: number) => up(cycle(t, 2.1), .04, .50, .56, .98);
 const swallow = (t: number) => up(cycle(t, 8.6), .52, .64, .79, .92), bite = (t: number) => up(cycle(t, 6.4), .42, .56, .68, .84), nibble = (t: number) => up(cycle(t, 4.6), .30, .46, .72, .90);
 /** Opens for the bite, then chews. */
 const chew = (t: number, period: number, open: number, shut: number) => { const u = cycle(t, period); return .55 * up(u, open - .05, open, open + .05, open + .09) + (u > shut || u < open - .12 ? .16 * Math.max(0, Math.sin(t * 9)) : 0); };
@@ -95,6 +96,8 @@ const croissant = fix([0, 0, 1], [-1, 0, 0], [PALM - .024, 0, .024]), horn = tip
 const noodleBox = stand(.045, .006), sticks = pen(.55, .72, 6, -.030), sticksTip = tipOf(sticks, 0, 0, .134);
 const board = flat(.0035, -.030, .020), biro = pen(.62, .66, 6, .002), nib = tipOf(biro, 0, 0, .044);
 const brush = pen(.55, .62, 7, .012), bristles = tipOf(brush, 0, 0, .078), palette = fix([0, 0, -1], [0, -1, 0], [PALM - .010, -.006, -.050]);
+const nip: P = [PALM - .030, -.072, .046];
+const driver = pen(.55, .62, 7, .012), driverTip = tipOf(driver, 0, 0, .078), donut = fix([0, 0, -1], [0, 1, 0], [PALM - .024, 0, .040]), glaze = tipOf(donut, -.046, 0, 0), popcorn = stand(.041, .008, .010), planer = stand(.0140);
 const can = tool(.0085), tongs = point(.009, -.012, .010), jaws = tipOf(tongs, 0, -.004, .245), spatula = point(.010, -.030, .010), blade = tipOf(spatula, 0, .008, .250), pan = tool(.0105, 0, .55);
 const spade = tool(.0122, .004, .42), scoop = tipOf(spade, 0, -.004, .240), spanner = tool(.0085, .010, .38), jaw = tipOf(spanner, 0, 0, .118), knife = point(.0100, -.020, .010), edge = tipOf(knife, 0, -.022, .150);
 const mic = stand(.0148), micTop = tipOf(mic, -.010, .104, 0), weight = tool(.0155), wand = tool(.0150, 0, .62), pitcher = stand(.0060, -.004), stick = tool(.0060, 0, .50), flag = stand(.0090), nozzle = tool(.0150, 0, .30), swab = flat(.022, -.010, 0);
@@ -120,6 +123,14 @@ const D = {
   slice: { gaze: .3, jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.15, .20, .32], [-.86, .08, .46], [.44, .05, .89]), [.42, .42, .36, .40, .50, .50, 97, -40, 22]); lips(h, S([0, -.063, .097], [-.97, .12, -.10], [-.05, -.24, .97], [.8, -1, .35]), bite(t), sliceTip); }, props: [held('main', 'slice', slice)] },
   /** A croissant held by one end. */
   croissant: { jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.14, .20, .29], [-.62, .12, .77], [-.12, .97, -.10]), round(21)); lips(h, S(MOUTH, [-.78, .18, .55], [-.30, .74, -.60], [.75, -1, .05]), bite(t), horn); }, props: [held('main', 'croissant', croissant)] },
+  /** A ring held at one side, thumb on the glaze. */
+  donut: { jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.14, .20, .29], [-.62, .12, .77], [-.12, .97, -.10]), pinch(.52, .50, 26)); lips(h, S(MOUTH, [-.78, .18, .55], [-.30, .74, -.60], [.75, -1, .05]), bite(t), glaze); }, props: [held('main', 'donut', donut)] },
+  /** The tub in the crook of one hand, the other going from it to the mouth. */
+  popcorn: { both: true, gaze: .1, jaw: t => .30 * up(cycle(t, 4.6), .56, .66, .74, .84), hand(h, other, t) {
+    if (other) { lay(h, S([.045, .135, .27], [-.80, -.05, .60], [-.05, 1, .05]), round(34)); return; }
+    const k = up(cycle(t, 4.6), .34, .56, .70, .92), dip = up(cycle(t, 4.6), .04, .16, .20, .34); lay(h, S([.015, .275 - .030 * dip, .30], [-.52, -.72, .46], [-.50, .62, .42]), pinch(.72, .80, 9 + 6 * (1 - dip) * (1 - k)));
+    lips(h, S(MOUTH, [-.66, .56, .50], [-.20, .30, -.93], [.8, -1, .1]), k, nip);
+  }, props: [held('other', 'popcorn', popcorn)] },
   /** A burger needs both hands: palms either side of the bun, fingers over it, thumbs below the rim. */
   burger: { both: true, gaze: .4, nod: t => .16 - .10 * bite(t), jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.047, .25, .30], [-.12, .40, .91], [-.14, .88, -.44], [.7, -1, -.1]), round(46, 70)); lips(h, S([.029, -.060, .133], [-.16, .44, .88], [-.10, .86, -.48], [.8, -.9, .1]), bite(t), [0, 0, 0]); }, props: [held('mid', 'halfBurger', same([1, 0, 0], [0, 1, 0], [0, -.008, 0]))] },
   /** Noodles: the box in one hand, chopsticks in the other, back and forth. */
@@ -157,6 +168,28 @@ const D = {
     if (other) { const toss = up(cycle(t, 7), .80, .86, .88, .96); lay(h, S([.13, .15 + .05 * toss, .27], [0, 0, 0], [0, 0, 0]), round(9)); bar(h, [-.32, .30 * toss, .95], [0, 1, 0], .55); return; }
     lay(h, S([0, 0, 0], [-.30, -.52, .80], [-.66, .66, .36], [.8, -.9, -.2]), [1.0, 1.1, .30, .32, 1.15, 1.20, 88, -38, 30]); aim(h, -.045 + .045 * Math.sin(t * 2.6), .135 + .10 * up(cycle(t, 7), .76, .82, .90, .97), .49 + .035 * Math.cos(t * 2.6), blade);
   }, props: [held('other', 'pan', pan), held('main', 'spatula', spatula)] },
+  /** Round and round in the wok, then a turn of the wrist to toss it. */
+  stir: { spot: [.02, .10, .60], gaze: .8, nod: () => .28, lean: () => .08, hand(h, _, t) { const toss = up(cycle(t, 5), .74, .82, .88, .98); lay(h, S([0, 0, 0], [-.18, -.62, .76], [-.72, .52, .40], [.8, -.9, -.2]), [.72, .92, .42, .55, .95, 1.10, 92, -40, 34]); aim(h, .02 + .075 * Math.cos(t * 3.2), .10 + .075 * toss, .60 + .055 * Math.sin(t * 3.2) - .05 * toss, blade); }, props: [held('main', 'spatula', spatula)] },
+  /** The long peel: one hand carries it from below, the one behind drives it into the oven and out again. */
+  peel: { spot: [.04, .19, .46], both: true, gaze: .5, nod: () => .10, lean: t => .04 + .16 * slide(t), hand(h, other, t) {
+    const z = (other ? .42 : .06) + .20 * slide(t), s = other ? -1 : 1; lay(h, S([s * (other ? .055 : .16), other ? .19 : .20, z], [0, 0, 0], [0, 0, 0], [.9, -.8, -.4]), round(12)); bar(h, [s * -.28, -.02, .96], other ? [.55, -.80, 0] : [.60, .80, 0], .12);
+  }, props: [held('shaft', 'peel', same([1, 0, 0], [0, 0, 1], [0, 0, -.46]))] },
+  /** One hand on the lever, the cone going round under the spout. */
+  swirl: { spot: [.10, .42, .50], both: true, gaze: .7, nod: () => .10, hand(h, other, t) {
+    const k = up(cycle(t, 7), .10, .20, .66, .76); if (other) { lay(h, S([.035 + .014 * Math.cos(t * 5) * k, .20 - .045 * k * cycle(t, 7), .44 + .014 * Math.sin(t * 5) * k], [-.66, .10, .74], [0, 1, -.06]), round(13)); return; }
+    lay(h, S([.10, .42 - .055 * k, .50 - .015 * k], [0, 0, 0], [0, 0, 0], [.8, -.9, -.2]), round(12)); bar(h, [-1, 0, 0], [0, .80, -.60], .1);
+  }, props: [held('other', 'cone', cone)] },
+  /** Fine work: a slim tool between finger and thumb, the other hand steadying the piece. */
+  mend: { spot: [.02, .085, .40], both: true, gaze: .9, nod: () => .34, lean: () => .07, hand(h, other, t) {
+    if (other) { lay(h, S([.085, .105, .385], [-.80, -.42, .42], [-.30, .60, .55]), pinch(.70, .74, 14)); return; }
+    const u = cycle(t, 3.4), k = up(u, .06, .20, .66, .80); lay(h, S([0, 0, 0], [-.42, -.52, .74], [-.66, .74, .10], [.8, -.9, -.2]), pinch(.55, .62, 7)); roll(h, -.55 * k * Math.sin(t * 6)); aim(h, .02 + .035 * which(t, 3.4, 3) * (1 - k), .085 + .045 * (1 - k), .40, driverTip);
+  }, props: [held('main', 'driver', driver)] },
+  /** A plane along the board: the back hand pushes, the front hand holds it down. */
+  plane: { spot: [.03, .040, .34], both: true, gaze: .7, nod: () => .24, lean: t => .12 + .07 * stroke(t), hand(h, other, t) {
+    const z = .20 + .13 * stroke(t), lift = .018 * up(cycle(t, 2.1), .52, .60, .86, .97);
+    if (other) { lay(h, S([-.035, .145 + lift, z + .165], [-.42, -.52, .74], [-.88, .10, -.42], [.9, -.6, -.3]), CUPPED); return; }
+    lay(h, S([.03, .115 + lift, z], [0, 0, 0], [0, 0, 0], [.8, -.5, -.7]), round(12)); bar(h, [-.06, .96, -.26], [.95, .06, -.10], 0);
+  }, props: [held('main', 'plane', planer)] },
   /** Steady hand with the milk, the cup tilted to meet it. */
   froth: { spot: [.05, .06, .36], both: true, gaze: .8, nod: () => .32, hand(h, other, t) {
     const k = up(cycle(t, 6.5), .18, .30, .70, .82); if (other) { lay(h, S([.055, .18, .33], [-.70, .10, .70], [-.10 * k, 1, .10 + .22 * k]), CUP); return; }

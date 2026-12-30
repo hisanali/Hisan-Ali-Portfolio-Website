@@ -7,7 +7,7 @@ import type { Builder } from '../builder';
  * flat ones (a phone, a book) stand along y and show their face to +z.
  */
 export const PROPS = ['cup', 'boba', 'mug', 'phone', 'wateringCan', 'waterFall', 'spatula', 'brush', 'palette', 'handSpade', 'mic', 'reel', 'book', 'bookLeaf', 'newspaper', 'clipboard', 'pen', 'wand', 'cone', 'apple',
-  'slice', 'croissant', 'chopsticks', 'fork', 'rake', 'hoe', 'knife', 'pan', 'pitcher', 'cloths', 'guitarBody', 'rod', 'spanner', 'towelRoll', 'barbell', 'oar', 'tongs', 'camera', 'halfBurger',
+  'slice', 'croissant', 'donut', 'popcorn', 'driver', 'peel', 'plane', 'chopsticks', 'fork', 'rake', 'hoe', 'knife', 'pan', 'pitcher', 'cloths', 'guitarBody', 'rod', 'spanner', 'towelRoll', 'barbell', 'oar', 'tongs', 'camera', 'halfBurger',
   'noodleBox', 'roundTray', 'toastStick', 'glasses', 'flag', 'sponge', 'swab', 'nozzle', 'weight'] as const;
 export type PropName = typeof PROPS[number];
 const names = new Set<string>(PROPS);
@@ -102,6 +102,19 @@ export function prop(name: PropName, b: Builder) {
     case 'brush':
       bar(b, [0, 0, -.150], [0, 0, .010], .0034, 0xd9a15b, .0062, 8); bar(b, [0, 0, .010], [0, 0, .036], .0066, STEEL, .0062, 8); bar(b, [0, 0, .035], [0, 0, .062], .0066, 0x5a4334, .0072, 8); bar(b, [0, 0, .060], [0, 0, .078], .0072, 0xe2695a, .0014, 8);
       break;
+    case 'driver': b.cyl(.0085, .0070, .080, 0xc2542d, 0, 0, -.045, { rx: Math.PI / 2, seg: 8 }); bar(b, [0, 0, -.010], [0, 0, .078], .0022, STEEL, .0016, 6); break;
+    case 'peel': bar(b, [0, 0, 0], [0, .90, 0], .0130, WOOD, .0120, 9); b.box(.066, .014, .110, WOOD, 0, -.050, -.007, { r: .004, rx: Math.PI / 2 }); b.box(.300, .009, .320, 0xd9a15b, 0, -.245, -.0045, { r: .004, rx: Math.PI / 2 }); break;
+    case 'plane': // a joiner's plane, seen from the grip at its back: the sole is .078 below the fist
+      b.box(.058, .046, .270, 0xb9793f, 0, -.078, .075, { r: .006 }); b.box(.050, .010, .262, STEEL, 0, -.080, .075, { r: .002 }); b.cyl(.0125, .0150, .088, 0x6b3d22, 0, -.036, -.004, { rx: -.22, seg: 9 }); b.cyl(.0110, .0140, .030, 0x6b3d22, 0, -.034, .172, { seg: 9 }); b.sphere(.0190, 0x6b3d22, 0, .006, .172, { seg: 10 }); b.box(.040, .070, .006, STEEL, 0, -.050, .070, { rx: -.75 });
+      b.torus(.014, .0050, 0xe3b679, .006, -.018, .108, { rx: .5, seg: 9 }); break;
+    case 'popcorn': {
+      // A striped paper tub, heaped.
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; b.box(.0245, .118, .004, i % 2 ? 0xf6efe0 : 0xc93a34, Math.sin(a) * .0425, -.060, Math.cos(a) * .0425, { ry: a, rx: .13 }); }
+      b.cyl(.044, .036, .110, 0xf6efe0, 0, -.058, 0, { seg: 12 });
+      for (let i = 0; i < 17; i++) { const a = i * 2.4, r = i < 11 ? .034 : .016; b.sphere(.0115, i % 4 ? 0xfbf0cf : 0xf2d27c, Math.sin(a) * r, i < 11 ? .058 : .068, Math.cos(a) * r, { seg: 6 }); }
+      break;
+    }
+    case 'donut': b.torus(.034, .0175, 0xd59a55, 0, 0, 0, { seg: 18 }); b.torus(.034, .0165, 0xe58aa6, 0, 0, .0042, { seg: 18 }); for (let i = 0; i < 12; i++) b.box(.0025, .0025, .0085, [0xfff3d6, 0x7fc7c0, 0xf2c14e][i % 3], Math.sin(i * 2.4) * (.028 + i % 3 * .006), Math.cos(i * 2.4) * (.028 + i % 3 * .006), .0195, { rz: i, rx: Math.PI / 2 }); break;
     case 'pen': bar(b, [0, 0, -.095], [0, 0, .030], .0048, 0x2f5d8a, .0054, 8); bar(b, [0, 0, .030], [0, 0, .044], .0052, 0x24252b, .0010, 8); bar(b, [.0062, 0, -.090], [.0062, 0, -.050], .0014, STEEL); break;
     case 'palette': {
       // The thumb goes through the hole; the dabs of paint lie round the far edge.

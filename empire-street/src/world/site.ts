@@ -1,3 +1,5 @@
+import { reachOf, TASTE, turnNow, workOf, type Turn, type Work } from './handwork';
+import type { DeedName } from '../gfx/people/deeds';
 import { styleFor, styleMesh } from '../gfx/car-styles';
 import { fitAirliner, planeMesh, PLANE_LIGHTS } from '../gfx/skyline-airliner';
 import { securityFootprints, SKYLINE, SKYLINE_DOCK } from '../config/airfield';
@@ -255,6 +257,9 @@ interface Pad {
   dwell: number; flyT: number; frac: number;
 }
 
+/** Between two customers at a counter, waiting for the next thing to do, and waiting in a queue. */
+const COUNTER: readonly Turn[] = [{ deed: 'polish' }, null, { deed: 'note' }, { deed: 'polish' }, null], WAITING: readonly Turn[] = [null, { deed: 'note' }, null, null, { deed: 'phone' }], QUEUEING: readonly Turn[] = [null, { deed: 'phone' }, null, null, { deed: 'phone' }, null];
+
 type CustomerState = 'come' | 'walk' | 'browse' | 'queue' | 'security' | 'screened' | 'seat' | 'eat' | 'board' | 'jetbridge' | 'leave';
 
 class Customer extends Actor {
@@ -311,6 +316,8 @@ class Employee extends Actor {
   table: TableRT | null = null;
   cash: CashPile | null = null;
   machine: ProducerRT | null = null;
+  /** The machine they work at when nothing is to be carried. */
+  work: Work | null = null;
   /** A forklift the employee drives instead of walking. */
   rig: THREE.Mesh | null = null;
 
@@ -1510,8 +1517,11 @@ export class Site {
       if (s.def.kind === 'window' || s.def.kind === 'drive') e.window = s;
       const q = vehicular(s.def) ? s.def.carSlots![0] : s.def.queue.start;
       e.faceAfter = Math.atan2(q[0] - def.home[0], q[1] - def.home[1]);
+      if (this.fit && s.def.kind === 'counter') e.faceAfter = s.def.model === 'till' ? -Math.PI / 2 : 0;
     } else if (def.role === 'manager') {
       e.faceAfter = 0;
+    } else if (this.fit && def.role === 'hauler' && !e.rig) {
+      for (const q of this.def.stations) { const w = workOf(q); if (w && Math.hypot(w.x - def.home[0], w.z - def.home[1]) < .05) e.work = w; }
     }
     this.staff.push(e);
     return e;
@@ -1689,7 +1699,7 @@ export class Site {
           e.goTo(this.nav, best.src.stand[0], best.src.stand[1]);
           e.state = 'toSrc';
           e.atPost = false;
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -1757,7 +1767,7 @@ export class Site {
           e.table = t;
           e.goTo(this.nav, t.x, t.z + (t.def.model === 'room' ? 1.5 : 1.0));
           e.state = 'toTable';
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -1820,7 +1830,7 @@ export class Site {
           e.goTo(this.nav, p.zone.x, p.zone.z);
           e.state = 'toFix';
           e.atPost = false;
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -1885,7 +1895,7 @@ export class Site {
           e.goTo(this.nav, best.x + 0.2, best.z + 0.75);
           e.state = 'toCash';
           e.atPost = false;
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -3787,9 +3797,57 @@ export class Site {
     return level;
   }
 
+  /** What somebody who works here does with their hands just now, on the thing itself. */
+  private employ(e: Employee) {
+    const d = e.def, home = e.arrived && Math.hypot(e.x - this.wx(d.home[0]), e.z - d.home[1]) < .2, s = d.role === 'server' ? e.window ?? this.services.find(q => q.server === e) : undefined;
+    e.deed = undefined; e.deedAt = undefined;
+    if (d.role === 'hauler') e.faceAfter = e.work && home && e.state === 'idle' ? e.work.face : null;
+    if (e.rig || e.stack.count || !e.arrived || e.reachTime > 0) return;
+    const at = (deed: DeedName, x: number, y: number, z: number) => { e.deed = deed; e.deedAt = reachOf(e.look, e.x, e.z, e.rot, [x, y, z], e.deedAt0); };
+    const turn = (t: Turn) => { if (t) { if (t.at) at(t.deed, this.wx(t.at[0]), t.at[1], t.at[2]); else e.deed = t.deed; } };
+    if (e.state === 'clean' && e.table) {
+      const dx = e.table.x - e.x, dz = e.table.z - e.z, l = Math.hypot(dx, dz) || 1, k = Math.min(.58, Math.max(.42, l - .12)) / l;
+      at('polish', e.x + dx * k, .80, e.z + dz * k); return;
+    }
+    if (e.state === 'fix') { e.deed = 'fix'; return; }
+    if (!home || e.state !== 'idle') return;
+    if (s) {
+      const c = s.queue[0], car = s.cars[0], q = s.def, open = this.stationOpen(q); if (!open) return;
+      if (q.kind === 'bay') {
+        if (!car?.atSlot || car.slot !== 0) { turn(turnNow(WAITING, e.look)); return; }
+        const pump = !s.wash && !s.roomWash; e.deed = pump ? 'fuel' : 'scrub'; return;
+      }
+      const busy = c?.arrived && c.slot === 0 || car?.atSlot && car.slot === 0;
+      if (q.kind !== 'counter') { turn(busy ? { deed: 'note' } : turnNow(WAITING, e.look)); return; }
+      const till = q.model === 'till', x = this.wx(q.x);
+      if (busy) { if (till) at('till', x + .36, 1.05, q.z + .30); else at('till', x + 1.07, 1.15, q.z - .07); return; }
+      const t = turnNow(COUNTER, e.look);
+      if (t?.deed === 'polish') { if (till) at('polish', x + .34, .93, q.z + .26); else at('polish', x + 1.02, 1.01, q.z - .34); } else turn(t);
+      return;
+    }
+    if (e.work) { if (this.stationOpen(e.work.station)) turn(turnNow(e.work.turns, e.look)); else turn(turnNow(WAITING, e.look)); return; }
+    turn(turnNow(WAITING, e.look));
+  }
+
+  /** The same for a customer: looking through a rack, waiting with a phone, eating what they bought. */
+  private occupy(c: Customer) {
+    c.deed = undefined; c.deedAt = undefined; c.inHand = 0;
+    if (!c.arrived || c.reachTime > 0) return;
+    if (c.state === 'eat') {
+      const model = c.table?.def.model;
+      if (model === 'cabinet') { c.deed = 'play'; return; }
+      const top = c.stack.items[c.stack.count - 1], bite = top && TASTE[top.kind];
+      if (c.sitting && !c.curling && bite) { c.deed = bite.deed; c.inHand = bite.whole ? 1 : 0; }
+      return;
+    }
+    if (c.stack.count) return;
+    if (c.state === 'browse') c.deed = 'browse';
+    else if (c.state === 'queue') { const t = turnNow(QUEUEING, c.look, 17); if (t) c.deed = t.deed; }
+  }
+
   draw(dt: number) {
     const { chars, bubbles } = this.ctx;
-    for (const e of this.staff) e.draw(chars, dt, this.owned);
+    for (const e of this.staff) { if (this.fit) this.employ(e); e.draw(chars, dt, this.owned); }
     for (const t of this.tables) {
       if (!t.def.unit || !this.stationOpen(t.def)) continue;
       let look = this.keepers.get(t.def.id);
@@ -3803,6 +3861,7 @@ export class Site {
     if (!this.live) return;
     for (const c of this.customers) {
       c.umbrella=this.ctx.raining() && c.z>.94 && !c.sitting && !c.stack.count;
+      if (this.fit) this.occupy(c);
       c.draw(chars, dt);
       const front = c.state === 'queue' && c.slot === 0 && c.arrived;
       if (c.lying) { bubbles.draw(c.x + 0.5, 1.75, c.z - 1.3, 'zzz', 0, false, 0.62 + Math.sin(c.phase * 0.5) * 0.04); continue; }

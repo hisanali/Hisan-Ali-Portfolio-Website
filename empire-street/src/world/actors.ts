@@ -1,4 +1,5 @@
 import type { Feeling } from '../gfx/mood';
+import type { DeedName } from '../gfx/people/deeds';
 import {kitStep} from './kit-motion';
 import {inFlat} from '../config/east';
 import { restExit, type RestSpot } from '../config/rest';
@@ -57,7 +58,8 @@ export class Actor {
   /** What they feel about what is happening, whether they are speaking, and to whom. */
   feeling?: Feeling; moodK = 1; talk = 0; listen = false; lookAt?: { x: number; y: number; z: number };
   hop = 0;
-  protected reachTime = 0;
+  /** Seconds left of holding a hand out to take or give something. */
+  reachTime = 0;
   protected reachAngle = 0;
   shopExit?: StandingPose;
   trainExit?: StandingPose;
@@ -108,6 +110,13 @@ export class Actor {
   steer = 0;
   bank = 0;
 
+  /** What the hands are at, how far along, and where that work really is (see `Pose.deedAt`). */
+  deed?: DeedName;
+  deedK?: number;
+  deedAt?: readonly [number, number, number];
+  readonly deedAt0: [number, number, number] = [0, 0, 0];
+  /** How many of the things carried are in that hand rather than on the pile. */
+  inHand = 0;
   curling = false;
   /** Asleep on a bed: drawn flat on the back. */
   lying = false;
@@ -273,7 +282,8 @@ export class Actor {
       pose.gymTowel = this.gymTowel || undefined;
       pose.mealTray = this.mealTray || undefined;
       pose.curling = this.curling || undefined;
-      pose.wiping = this.wiping || undefined;
+      pose.wiping = this.wiping && !this.deed || undefined;
+      pose.deed = this.deed; pose.deedK = this.deedK; pose.deedAt = this.deed && this.deedAt;
       pose.stride = this.stride;
       pose.run = this.look.kit ? this.runBlend : this.runBlend * this.stride;
       pose.bagSwing=this.bagSwing;
@@ -312,7 +322,7 @@ export class Actor {
       );
     }
     this.stackBase(tmp);
-    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.aboard && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket);
+    this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.aboard && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket, this.deed ? this.inHand : 0);
   }
 
   give(product: string, kind: ItemKind, from: THREE.Vector3) {

@@ -704,7 +704,7 @@ export class CarryStack {
     return out.set(baseX, y, baseZ);
   }
 
-  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean, basket = false) {
+  update(dt: number, baseX: number, baseY: number, baseZ: number, ry: number, visible: boolean, basket = false, inHand = 0) {
     let y = baseY;
     let px = baseX;
     let pz = baseZ;
@@ -731,7 +731,8 @@ export class CarryStack {
         pz = it.z;
         y += carriedHeight(it.kind);
       }
-      const shown = visible && (!basket || i === this.items.length - 1);
+      // What is in the hand is drawn there, by the person holding it.
+      const shown = visible && i < this.items.length - inHand && (!basket || i === this.items.length - 1);
       this.pool.set(it.kind, it.slot, it.x, it.y, it.z, ry, shown ? (it.kind==='burger'?handBurgerScale:1) : 0);
     }
   }

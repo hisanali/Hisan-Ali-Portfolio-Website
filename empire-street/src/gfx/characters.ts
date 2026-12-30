@@ -190,7 +190,7 @@ type PartName =
   | 'umbrella' | 'broom' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
 
 /** Held things big enough to be seen from across the street and to throw a shadow. */
-const LARGE=new Set<PropName>(['guitarBody','rake','hoe','rod','oar','barbell','cloths','newspaper','roundTray','wand','flag','wateringCan']);
+const LARGE=new Set<PropName>(['guitarBody','peel','rake','hoe','rod','oar','barbell','cloths','newspaper','roundTray','wand','flag','wateringCan']);
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   ...cuts.map(name=>({name,per:1,shadow:true})),
   ...PROPS.map(name=>({name,per:name==='wand'||name==='weight'?2:1,shadow:LARGE.has(name)})),
