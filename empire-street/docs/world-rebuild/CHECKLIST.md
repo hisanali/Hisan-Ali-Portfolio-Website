@@ -578,6 +578,15 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.62: real walking and running
+
+- [x] Side pictures of a whole walk, run and jog, eight to a cycle, compared before and after, for the player and the townspeople
+- [x] `kitmotiontest`: planted feet stay within 12 mm and on the ground, no knee snaps, the leg folds as it passes, a walk never leaves the ground, a run is in the air 40% of the time
+- [x] In play: the player takes 2.5 steps a second walking and 3.3 running; townspeople about 1.7
+- [x] `handtest` (new), a minute at the square and in the shops: 0 hand jumps; before it found 25 cm (hand to the neck) and 12 cm (wiping a table)
+- [x] `shaketest` even and uneven: nobody shakes
+- [ ] Not seen on a real iPhone, iPad or graphics card
+
 ## Version 0.61: steady people
 
 Measured by `scripts/shaketest.mjs` (every joint, picture by picture, with a phone's uneven picture times) and `scripts/dithertest.mjs` (everybody in town, about 3,300 person-seconds).

@@ -59,6 +59,8 @@
     "test:airport-terrace": "node scripts/airportterracetest.mjs",
     "test:people": "node scripts/peopletest.mjs",
     "test:shake": "node scripts/shaketest.mjs && node scripts/dithertest.mjs",
+    "test:hands": "node scripts/handtest.mjs",
+    "test:gait": "node scripts/kitmotiontest.mjs",
     "test:voice": "node scripts/voicetest.mjs",
     "test:sharp": "node scripts/sharptest.mjs",
     "test:lens": "node scripts/lenstest.mjs",
