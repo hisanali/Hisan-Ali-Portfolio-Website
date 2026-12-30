@@ -614,7 +614,7 @@ const warehouse: Design = c => {
   // Water tank on legs, and what came in this morning.
   const tx = W * 0.82, tz = -D - OUT - 1.6;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.16, 5.6, 0.16, oak, tx + sx * 0.8, 0, tz + sz * 0.8); for (const h of [1.6, 3.6]) b.box(1.9, 0.12, 1.9, oak, tx, h, tz);
-  b.cyl(1.35, 1.35, 2.3, c.skin(0xa9764a, Skin.Boards), tx, 5.6, tz, { seg: 18 }); for (const h of [6, 7.2]) b.cyl(1.4, 1.4, 0.1, 0x35494a, tx, h, tz, { seg: 18 }); b.cone(1.6, 1, c.pal.roofColor, tx, 8.4, tz, { seg: 18 });
+  b.cyl(1.35, 1.35, 2.3, c.skin(0xa9764a, Skin.Boards), tx, 5.6, tz, { seg: 18 }); for (const h of [6, 7.2]) b.cyl(1.4, 1.4, 0.1, 0x35494a, tx, h, tz, { seg: 18 }); b.cone(1.6, 1, c.pal.roofColor, tx, 7.88, tz, { seg: 18 });
   for (let i = 0; i < 5; i++) b.box(0.95, 0.8, 0.95, [0xb98048, 0xa9764a, 0xc9955c][i % 3], W * 0.2 + (i % 3) * 1.05, i > 2 ? 0.8 : 0, -D - OUT - 0.8, { ry: 0.06 * i, r: 0.02 });
 };
 
@@ -708,9 +708,9 @@ const airport: Design = c => {
   // The short name stands on a rail along the eaves, clear of the curve of the roof.
   c.on('front', () => {
     for (const y of [CEILING + 0.42, CEILING + 0.92]) b.box(5.2, 0.07, 0.07, teal, -W * 0.33, y, 0.86);
-    for (let i = 0; i < 5; i++) b.box(0.08, 0.9, 0.08, teal, -W * 0.33 + (i - 2) * 1.2, CEILING + 0.1, 0.82);
+    for (let i = 0; i < 5; i++) b.box(0.08, 1.1, 0.08, teal, -W * 0.33 + (i - 2) * 1.2, CEILING + 0.1, 0.82);
   });
-  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.93, hold: { foot: 0.52 } });
+  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.93, hold: { foot: 0.9 } });
 };
 
 const DESIGNS: Record<string, Design> = { airport, burger, coffee, pizza, bakery, noodles, arcade, boba, supermarket, icecream, carwash, petrol, fashion, electronics, cinema, gym, furniture, hotel, factory, warehouse, mall };

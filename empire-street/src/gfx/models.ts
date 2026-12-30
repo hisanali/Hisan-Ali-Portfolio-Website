@@ -300,7 +300,7 @@ export function forkliftMesh(): THREE.Mesh {
     b.box(0.5, 0.12, 0.42, 0x26282f, 0, 0.68, -0.32, { r: 0.04 });
     b.box(0.5, 0.42, 0.1, 0x26282f, 0, 0.68, -0.55, { r: 0.04 });
     for (const x of [-0.46, 0.46]) for (const z of [-0.6, 0.3]) {
-      b.cyl(0.2, 0.2, 0.18, 0x24262e, x, 0.2, z, { rz: Math.PI / 2, seg: 10 });
+      b.cyl(0.2, 0.2, 0.18, 0x24262e, x, 0.11, z, { rz: Math.PI / 2, seg: 10 });
     }
     // overhead guard
     for (const x of [-0.42, 0.42]) for (const z of [-0.62, 0.22]) b.box(0.05, 1.3, 0.05, 0x3a3e4a, x, 0.68, z);
@@ -479,8 +479,8 @@ export function mixer(b: Builder, tier: number) {
   b.box(0.34, 0.44, 0.3, 0xf3ead8, -0.05, 0.94, -0.28, { r: 0.09 });
   b.box(0.2, 0.1, 0.02, 0xc8402f, -0.05, 1.1, -0.125);
   b.box(0.86, 0.03, 0.82, 0xe2c08d, 0.52, 0.94, 0.05, { r: 0.01, k: 'wood' });
-  b.cyl(0.032, 0.032, 0.34, 0xc9955a, 0.5, 0.996, -0.27, { rz: Math.PI / 2, seg: 12, k: 'wood' });
-  for (const x of [0.235, 0.765]) b.cyl(0.013, 0.018, 0.08, 0x7b5230, x + (x < 0.5 ? -0.02 : 0.02), 1.0, -0.27, { rz: Math.PI / 2, seg: 8, k: 'wood' });
+  b.cyl(0.032, 0.032, 0.34, 0xc9955a, 0.5, 0.83, -0.27, { rz: Math.PI / 2, seg: 12, k: 'wood' });
+  for (const x of [0.235, 0.765]) b.cyl(0.013, 0.018, 0.08, 0x7b5230, x + (x < 0.5 ? -0.02 : 0.02), 0.96, -0.27, { rz: Math.PI / 2, seg: 8, k: 'wood' });
   if (tier >= 1) b.box(0.24, 0.18, 0.16, STEEL, 0.13, 0.94, 0.36, { r: 0.02, k: 'steel' });
 }
 

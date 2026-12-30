@@ -168,7 +168,7 @@ export const FEATURES = {
     b.cyl(0.4, 0.4, 0.08, 0x3a332e, 0, 0, 0, { seg: 10 }); for (let i = 0; i < 4; i++) b.cyl(0.045, 0.055, 0.62, DARK, 0.1 * Math.cos(i * 1.6), 0.02, 0.1 * Math.sin(i * 1.6), { seg: 6, rx: 0.62 * Math.sin(i * 1.6), rz: -0.62 * Math.cos(i * 1.6) });
     lit.cone(0.17, 0.52, 0xff9a3c, 0, 0.12, 0, { seg: 6 }); lit.cone(0.1, 0.34, 0xffd27a, 0.07, 0.12, 0.1, { seg: 5 }); lit.cone(0.09, 0.3, 0xffb452, -0.1, 0.12, -0.05, { seg: 5 });
     for (const x of [-1.15, 1.12]) b.cyl(0.2, 0.21, 1.2, WOOD, x, -0.4, x < 0 ? 0.15 : 0.3, { rx: Math.PI / 2, seg: 9 });
-    b.cyl(0.2, 0.21, 1.2, WOOD, 0.05, -0.4, -1.2, { rz: Math.PI / 2, seg: 9 });
+    b.cyl(0.2, 0.21, 1.2, WOOD, 0.05, -0.47, -1.2, { rz: Math.PI / 2, seg: 9 });
   } },
   treehouse: { hw: 1.7, hd: 1.7, fall: 0.9, light: [0, 3, 0.8], solid: [[0, 0, 0.32, 0.32], [0.75, 1.2, 0.3, 0.12]], build: (b, lit) => {
     b.cyl(0.24, 0.36, 3.6, 0x6d4f3b, 0, -0.5, 0, { seg: 8 }); b.box(2.7, 0.12, 2.6, WOOD, 0, 2.1, 0, { r: 0.02 }); for (const s of [-1, 1]) for (const q of [-1, 1]) b.box(0.1, 1.6, 0.1, DARK, s * 0.62, 0.9, q * 0.6, { rz: -s * 0.72, rx: q * 0.72 });
@@ -240,6 +240,6 @@ export function gardenKinds(flock: Flock) {
   kind('letterbox', b => { b.box(0.09, 1.5, 0.09, DARK, 0, -0.4, 0); b.box(0.28, 0.24, 0.42, 0xb24d3e, 0, 1.08, 0.04, { r: 0.05 }); b.box(0.2, 0.03, 0.02, WHITE, 0, 1.22, 0.26); b.box(0.02, 0.2, 0.09, 0xe0a848, 0.155, 1.2, 0.05); }, { radius: 0.4 });
   kind('birdbath', b => { b.lathe([[0.22, -0.2], [0.2, 0.06], [0.08, 0.16], [0.07, 0.62], [0.32, 0.74], [0.34, 0.8], [0.28, 0.78]], SLAB, 0, 0, 0, { seg: 12 }); b.cyl(0.29, 0.29, 0.02, WATER, 0, 0.77, 0, { seg: 12 }); b.sphere(0.06, 0x7a4c38, 0.27, 0.87, 0.05, { seg: 6, rings: 4 }); b.sphere(0.04, 0xe2694f, 0.24, 0.93, 0.08, { seg: 5, rings: 4 }); }, { radius: 0.4 });
   kind('barrow', b => { b.box(0.62, 0.26, 0.8, 0x3f6b62, 0, 0.28, 0, { r: 0.04 }); b.sphere(0.32, SOIL, 0, 0.5, 0, { seg: 8, rings: 5, sy: 0.35 }); b.cyl(0.17, 0.17, 0.07, 0x3a3a38, -0.035, 0.17, 0.58, { rz: Math.PI / 2, seg: 10 }); for (const s of [-1, 1]) { b.box(0.045, 0.045, 1.5, PALE, s * 0.24, 0.3, -0.3, { rx: -0.08 }); b.box(0.045, 0.3, 0.045, PALE, s * 0.24, 0, -0.35); } b.sphere(0.12, PETAL[1], 0.1, 0.62, 0.1, { seg: 6, rings: 4 }); b.sphere(0.12, PETAL[0], -0.13, 0.6, -0.08, { seg: 6, rings: 4 }); }, { radius: 0.9 });
-  kind('apple', b => { tree(b, 0.72, 4, 'park'); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.68 + 0.1 * Math.sin(i * 3); b.sphere(0.075, i % 3 ? 0xd8493a : 0xe8b04a, r * Math.cos(a), 1.35 + 0.11 * i * 0.6, r * Math.sin(a), { seg: 6, rings: 4 }); } }, { radius: 1.4, leaf: true, farRange: 180, far: plain(b => { b.sphere(1, 0x6f9650, 0, 1.75, 0, { seg: 6, rings: 4, sy: 0.85 }); b.cyl(0.09, 0.13, 1.7, 0x6d4f3b, 0, 0, 0, { seg: 4 }); }) });
+  kind('apple', b => { tree(b, 0.72, 4, 'park'); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.52 + 0.08 * Math.sin(i * 3); b.sphere(0.075, i % 3 ? 0xd8493a : 0xe8b04a, r * Math.cos(a), 1.35 + 0.11 * i * 0.6, r * Math.sin(a), { seg: 6, rings: 4 }); } }, { radius: 1.4, leaf: true, farRange: 180, far: plain(b => { b.sphere(1, 0x6f9650, 0, 1.75, 0, { seg: 6, rings: 4, sy: 0.85 }); b.cyl(0.09, 0.13, 1.7, 0x6d4f3b, 0, 0, 0, { seg: 4 }); }) });
 }
 export const CAR_KINDS = CAR_PAINTS.length;

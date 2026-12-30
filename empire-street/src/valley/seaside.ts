@@ -114,7 +114,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
   for (let i = 0; i < 9; i++) crabs.push({ x: -214 + i * 18, z: sand(-214 + i * 18, 2.4) });
   for (let i = 0; i < 26; i++) { const x = -216 + i * 6.6, d = 2 + (i * 7 % 5) * 0.7; if (terrain.depth(x, sand(x, d)) !== -1) put('shells', x, sand(x, d), i, 0, 0, b => K.shells(b, i)); }
   // Dune grass where the sand meets the green, and along the river's mouth.
-  for (let i = 0; i < 260; i++) { const x = -226 + rand() * 330, d = 21 + rand() * 12, z = sand(x, d), h = net.query(x, z); if ((h && h.d < 1) || riverAt(x, z).d < 1 || terrain.depth(x, z) > -0.3 || solids.hits(solid(x, z, 0.3, 0.3), 0.3) || COAST_DECKS.some(o => Math.abs(o.x - x) < Math.max(o.hw, o.hd) + 1 && Math.abs(o.z - z) < Math.max(o.hw, o.hd) + 1)) continue; flock.add('dune' + i % 2, x, terrain.landHeight(x, z), z, rand() * 6, 0.9 + rand() * 0.7); }
+  for (let i = 0; i < 260; i++) { const x = -226 + rand() * 330, d = 21 + rand() * 12, z = sand(x, d), h = net.query(x, z); if ((h && h.d < 1) || riverAt(x, z).d < 1 || terrain.depth(x, z) > -0.3 || solids.hits(solid(x, z, 0.3, 0.3), 0.3) || COAST_DECKS.some(o => Math.abs(o.x - x) < Math.max(o.hw, o.hd) + 1 && Math.abs(o.z - z) < Math.max(o.hw, o.hd) + 1)) continue; flock.add('dune' + i % 2, x, terrain.ground(x, z), z, rand() * 6, 0.9 + rand() * 0.7); }
 
   // ---- Driftwood Café ---------------------------------------------------------------------------------
   const cafe = decks.get('beach-cafe')!; rail(cafe, 'front', -5.3, 5.3); rail(cafe, 'left', -3.9, 3.9); rail(cafe, 'right', -3.9, 3.9);

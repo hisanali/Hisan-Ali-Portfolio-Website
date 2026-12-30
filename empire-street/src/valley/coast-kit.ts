@@ -90,11 +90,11 @@ export function pavilion(b: B, lit: B) {
     for (const s of [-1, 1]) b.box(0.55, 0.06, 0.06, TEAL, x - Math.cos(a) * s * 0.24, 2.6, z + Math.sin(a) * s * 0.24, { ry: a, rz: s * 0.8 });
     // Every other side of the roof is a darker blue, like a parasol.
     const g = new THREE.CylinderGeometry(1.05, R + 0.55, 1.5, 2, 1, true, i * TAU / 8 - TAU / 16, TAU / 8); b.custom(g, i % 2 ? 0x5b96a0 : 0xe9dcc0, 0, 3.8, 0);
-    b.sphere(0.16, i % 2 ? 0x5b96a0 : 0xe9dcc0, Math.sin(i * TAU / 8) * (R + 0.36), 3.03, Math.cos(i * TAU / 8) * (R + 0.36), { seg: 6, rings: 4, sx: 3, ry: i * TAU / 8 });
+    b.sphere(0.16, i % 2 ? 0x5b96a0 : 0xe9dcc0, Math.sin(i * TAU / 8) * (R + 0.36), 3.03, Math.cos(i * TAU / 8) * (R + 0.36), { seg: 6, rings: 4, sx: 3, ry: i * TAU / 8 }); b.box(0.07, 0.7, 0.07, WHITE, Math.sin(i * TAU / 8) * R, 2.66, Math.cos(i * TAU / 8) * R);
   }
   b.cyl(0.9, 0.98, 0.16, WHITE, 0, 4.5, 0, { seg: 8 }); for (let i = 0; i < 8; i++) b.box(0.07, 0.72, 0.07, WHITE, Math.sin(i * TAU / 8) * 0.8, 4.62, Math.cos(i * TAU / 8) * 0.8);
   b.cyl(0.7, 0.7, 0.64, 0xe9d6a4, 0, 4.66, 0, { seg: 8 }); lit.cyl(0.73, 0.73, 0.62, 0xffcf7e, 0, 4.67, 0, { seg: 8 });
-  b.lathe([[1.15, 0], [0.75, 0.4], [0.3, 0.75], [0.05, 1.3]], TEAL, 0, 5.3, 0, { seg: 8 }); b.sphere(0.12, GOLD, 0, 6.66, 0, { seg: 7, rings: 5 });
+  b.cyl(1.14, 1.08, 0.05, TEAL, 0, 5.27, 0, { seg: 8 }); b.lathe([[1.15, 0], [0.75, 0.4], [0.3, 0.75], [0.05, 1.3]], TEAL, 0, 5.3, 0, { seg: 8 }); b.sphere(0.12, GOLD, 0, 6.66, 0, { seg: 7, rings: 5 });
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 16; festoon(b, lit, 0, 3.5, 0, Math.sin(a) * (R - 0.15), 2.86, Math.cos(a) * (R - 0.15), 0.35, 0.5); }
 }
 export function telescope(b: B) { b.lathe([[0.2, 0], [0.18, 0.06], [0.05, 0.14], [0.05, 1.02]], IRON, 0, 0, 0, { seg: 8 }); b.box(0.16, 0.16, 0.16, GOLD, 0, 1.0, 0, { r: 0.03 }); b.cyl(0.075, 0.06, 0.62, TEAL, 0, 0.9, 0.05, { rx: 1.42, seg: 9 }); b.cyl(0.088, 0.088, 0.08, GOLD, 0, 1.21, 0.33, { rx: 1.42, seg: 9 }); b.box(0.42, 0.08, 0.3, WOOD, 0, 0, -0.42); }
@@ -110,7 +110,7 @@ function inward(g: THREE.BufferGeometry) {
   return g;
 }
 export function parasol(b: B, look: number) {
-  const a = STRIPE[look % 5]; b.cyl(0.03, 0.035, 2.35, PALE, 0, -0.2, 0, { seg: 6 });
+  const a = STRIPE[look % 5]; b.cyl(0.03, 0.035, 2.53, PALE, 0, -0.2, 0, { seg: 6 });
   for (let i = 0; i < 10; i++) { const g = new THREE.CylinderGeometry(0.06, 1.3, 0.44, 1, 1, true, i * TAU / 10, TAU / 10); b.custom(g, i % 2 ? 0xf3e8cf : a, 0, 2.08, 0); b.custom(inward(new THREE.CylinderGeometry(0.05, 1.28, 0.43, 1, 1, true, i * TAU / 10, TAU / 10)), i % 2 ? 0xd9ccb0 : shade(a, -0.14), 0, 2.065, 0); }
   for (let i = 0; i < 10; i++) { const q = (i + 0.5) * TAU / 10; b.box(0.36, 0.1, 0.02, i % 2 ? 0xf3e8cf : a, Math.sin(q) * 1.26, 1.79, Math.cos(q) * 1.26, { ry: q }); }
   b.sphere(0.05, WHITE, 0, 2.34, 0, { seg: 6, rings: 4 }); b.cone(0.34, 0.12, 0xe3cd9c, 0, -0.03, 0, { seg: 8 });
@@ -233,8 +233,8 @@ export function lighthouse(b: B, lit: B) {
   b.cyl(2.5, 2.7, 0.5, STONE, 0, 0, 0, { seg: 18 }); const R = (y: number) => 1.9 - 0.075 * (y - 0.5);
   for (let i = 0; i < 6; i++) { const y = 0.5 + i * 1.55; b.cyl(R(y + 1.55), R(y), 1.55, i % 2 ? 0xc25745 : 0xf3e8d0, 0, y, 0, { seg: 18 }); }
   b.cyl(1.95, 1.35, 0.4, 0xf3e8d0, 0, 9.8, 0, { seg: 18 }); b.cyl(1.95, 1.95, 0.12, IRON, 0, 10.2, 0, { seg: 18 }); for (let i = 0; i < 14; i++) b.box(0.05, 0.8, 0.05, IRON, Math.sin(i * TAU / 14) * 1.85, 10.32, Math.cos(i * TAU / 14) * 1.85); b.torus(1.85, 0.04, IRON, 0, 11.12, 0, { rx: Math.PI / 2, seg: 24, rings: 4 }); b.torus(1.85, 0.03, IRON, 0, 10.75, 0, { rx: Math.PI / 2, seg: 24, rings: 4 });
-  b.cyl(0.98, 1.0, 0.45, 0xc25745, 0, 10.32, 0, { seg: 10 }); for (let i = 0; i < 10; i++) b.box(0.06, 1.3, 0.06, IRON, Math.sin(i * TAU / 10) * 0.93, 10.75, Math.cos(i * TAU / 10) * 0.93); b.cyl(0.42, 0.42, 0.9, 0xf0d79c, 0, 10.9, 0, { seg: 9 }); lit.cyl(0.5, 0.5, 1.0, 0xffe0a0, 0, 10.85, 0, { seg: 9 });
-  b.lathe([[1.25, 0], [1.0, 0.36], [0.45, 0.85], [0.14, 1.05], [0.06, 1.6]], 0xa8473a, 0, 12.05, 0, { seg: 14 }); b.sphere(0.16, GOLD, 0, 13.6, 0, { seg: 8, rings: 5 });
+  b.cyl(0.98, 1.0, 0.45, 0xc25745, 0, 10.32, 0, { seg: 10 }); for (let i = 0; i < 10; i++) b.box(0.06, 1.3, 0.06, IRON, Math.sin(i * TAU / 10) * 0.93, 10.75, Math.cos(i * TAU / 10) * 0.93); b.cyl(0.42, 0.42, 1.3, 0xf0d79c, 0, 10.75, 0, { seg: 9 }); lit.cyl(0.5, 0.5, 1.0, 0xffe0a0, 0, 10.85, 0, { seg: 9 });
+  b.cyl(1.25, 1.2, 0.05, 0x8f3d32, 0, 12.02, 0, { seg: 14 }); b.lathe([[1.25, 0], [1.0, 0.36], [0.45, 0.85], [0.14, 1.05], [0.06, 1.6]], 0xa8473a, 0, 12.05, 0, { seg: 14 }); b.sphere(0.16, GOLD, 0, 13.6, 0, { seg: 8, rings: 5 });
   // The door, with a little hood and two steps, and windows that climb the tower.
   b.box(1.0, 1.9, 0.3, 0xf3e8d0, 0, 0.5, 1.78, { r: 0.04 }); b.box(0.76, 1.62, 0.08, TEAL, 0, 0.5, 1.93, { r: 0.03 }); b.box(1.3, 0.12, 0.6, 0xa8473a, 0, 2.4, 1.98, { rx: 0.18 }); b.box(1.5, 0.28, 0.7, STONE, 0, 0.0, 2.75); b.sphere(0.045, GOLD, 0.26, 1.3, 1.99, { seg: 6, rings: 4 });
   for (const [a, y] of [[0.9, 3.2], [2.6, 4.9], [4.4, 6.5], [0.2, 8.1], [0, 4.4]]) { const r = R(y) + 0.02; b.box(0.5, 0.86, 0.12, 0x8a6546, Math.sin(a) * r, y - 0.03, Math.cos(a) * r, { ry: a }); b.box(0.36, 0.7, 0.05, 0x4e5f5c, Math.sin(a) * (r + 0.06), y + 0.05, Math.cos(a) * (r + 0.06), { ry: a }); lit.box(0.34, 0.68, 0.02, 0xffd08a, Math.sin(a) * (r + 0.095), y + 0.06, Math.cos(a) * (r + 0.095), { ry: a }); }

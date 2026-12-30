@@ -139,7 +139,7 @@ export function pergola(b: Builder, lit: Builder, w: number, d: number) {
   for (const s of [-1, 1]) b.box(w + 0.9, 0.18, 0.12, DARK, 0, 2.6, s * d / 2);
   const n = Math.round(w / 0.55); for (let i = 0; i <= n; i++) b.box(0.07, 0.13, d + 0.9, WOOD, -w / 2 + i * w / n, 2.78, 0);
   for (let i = 0; i < n * 2; i++) { const x = (Math.sin(i * 7.3) * 0.5) * (w + 0.5), z = Math.sin(i * 3.1 + 1) * 0.5 * (d + 0.5); b.sphere(0.3 + 0.12 * Math.sin(i * 5), LEAF[i % 3], x, 2.96, z, { seg: 6, rings: 4, sy: 0.55 }); if (i % 2) b.sphere(0.11, 0xb58ac4, x + 0.1, 2.68 - 0.06 * (i % 3), z, { seg: 5, rings: 4, sy: 1.7 }); }
-  for (const s of [-1, 1]) festoon(b, lit, -w / 2, 2.52, s * d * 0.25, w / 2, 2.52, s * d * 0.25, 0.22, 0.7);
+  for (const s of [-1, 1]) festoon(b, lit, -w / 2, 2.76, s * d * 0.25, w / 2, 2.76, s * d * 0.25, 0.22, 0.7);
 }
 export function kiosk(b: Builder, lit: Builder) {
   b.cyl(1.2, 1.26, 0.2, 0x9c8f80, 0, 0, 0, { seg: 8, ry: Math.PI / 8 }); b.cyl(1.1, 1.1, 2.3, 0x3f6b62, 0, 0.2, 0, { seg: 8, ry: Math.PI / 8 }); b.cyl(1.5, 1.18, 0.16, CREAM, 0, 2.46, 0, { seg: 8, ry: Math.PI / 8 });
