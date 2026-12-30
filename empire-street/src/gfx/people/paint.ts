@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { BUMP, finish } from '../finish';
 import { lampSpill } from '../night';
-import { ALONG, BONES, DRAPE, HAND, HEAD_AT, HEAD_SIZE } from './frame';
+import { ALONG, BONES, DRAPE, HAND, HEAD_AT, HEAD_SIZE, OUT } from './frame';
 
-export const WIDTH = 128, ROOT = BONES * 2, TINT = 96, SHAPE = 116;
+export const WIDTH = 144, ROOT = BONES * 2, TINT = ROOT + 2, SHAPE = TINT + 20;
 /** What a colour is the colour of. */
 export const enum Stuff { skin, jersey, woven, denim, knit, shell, leather, metal, rubber, canvas, hair, wool, glass, tweed }
 
@@ -128,7 +128,14 @@ const SKIN = /* glsl */`
 const LIMB = /* glsl */`${SKIN}
   { vec2 o = vec2(abs(vRest.x) - .152, vRest.y - 1.29); float t = dot(o, vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)})) - .528, w = vRest.z + .012, arm = step(.69, vRest.y); if (t > 0.) { t /= ${HAND.toFixed(2)}; w /= ${HAND.toFixed(2)}; }
     // Knuckles, fingertips and knees; then the nails.
-    float warm = arm * max(.7 * exp(-pow((t - .090) / .012, 2.)), .8 * smoothstep(.135, .175, t)) + (1. - arm) * .5 * exp(-pow((vRest.y - .456) / .05, 2.)); diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .87, .83), warm); }
+    float warm = arm * max(.7 * exp(-pow((t - .090) / .012, 2.)), .8 * smoothstep(.135, .175, t)) + (1. - arm) * .5 * exp(-pow((vRest.y - .456) / .05, 2.)); diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .87, .83), warm);
+    if (arm > .5 && t > .070) {
+      // Where this point is on a hand of ordinary size, in millimetres; then the nail of each finger, and the thumb's.
+      float u = dot(o, vec2(${OUT[0].toFixed(5)}, ${OUT[1].toFixed(5)})) / ${(HAND * .001).toFixed(4)}; t *= 1000.; w *= 1000.; vec2 q = vec2(9.);
+      if (u > -9.) { ${[[25.8, 87, 67, 8.7, .055, .1], [8.7, 91, 74, 9, .012, .12], [-8.5, 88.5, 68, 8.6, -.03, .15], [-24.6, 81, 54, 7.7, -.085, .19]].map(([v, t, long, r, fan, curl]) => `if (u > ${(-long * curl * .9 - 1).toFixed(1)} && abs(w - ${(v + fan * long).toFixed(2)}) < 8.) q = vec2((t - ${(t + long * .955 + 1.2).toFixed(2)}) / 7.6, (w - ${(v + fan * long * .96).toFixed(2)}) / ${(r * .69).toFixed(2)});`).join(' ')} }
+      vec3 h = vec3(t, u, w) - vec3(90.2, -25.6, 62.3); if (length(h) < 16. && dot(h, vec3(-.52, .02, .85)) > 1.) q = vec2(dot(h, vec3(.86, -.15, .49)) / 8.2, dot(h, vec3(.13, .99, .06)) / 6.8);
+      q = abs(q); float d = pow(pow(q.x, 3.2) + pow(q.y, 3.2), .3125), nail = (1. - smoothstep(.92, 1.04, d)); diffuseColor.rgb *= 1. - .16 * (1. - smoothstep(1.02, 1.2, d)) * (1. - nail); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, .97, .95) + vec3(.045, .032, .032), nail);
+    } }
 `;
 /** Large, clear eyes: a wide iris that is dark at its rim and lit from below, under the shade of the lid. */
 const EYES = /* glsl */`

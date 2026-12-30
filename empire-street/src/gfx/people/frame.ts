@@ -19,12 +19,17 @@ const SHOULDER: P3 = [152, 1290, -12], down = (t: number, u = 0, v = 0): P3 => [
 export const HIP: P3 = [88, 848, -2], KNEE: P3 = [92, 456, 6], ANKLE: P3 = [96, 64, -12], TOE: P3 = [100, 20, 82];
 export const WAIST: P3 = [0, 985, -12], CHEST: P3 = [0, 1130, -18], NECK: P3 = [0, 1345, -26], HEAD: P3 = [0, 1448, -10], COLLAR: P3 = [26, 1300, 0], PELVIS: P3 = [0, 848, -2];
 
-/** Bones: five down the middle, twelve on either side, eight lengths of skirt in two parts each, and two for long hair. */
-export const SIDE = 12, LEFT = 5, RIGHT = LEFT + SIDE, DRAPE = RIGHT + SIDE, WAYS = 8, TAIL = DRAPE + WAYS * 2, BONES = TAIL + 2;
+/** Bones: five down the middle, seventeen on either side, eight lengths of skirt in two parts each, and two for long hair. */
+export const SIDE = 17, LEFT = 5, RIGHT = LEFT + SIDE, DRAPE = RIGHT + SIDE, WAYS = 8, TAIL = DRAPE + WAYS * 2, BONES = TAIL + 2;
 export const enum Mid { pelvis, waist, chest, neck, head }
-export const enum Limb { collar, upper, fore, twist, hand, finger, tip, thumb, thigh, shin, foot, toe }
+/** `finger` and `tip` carry the two middle fingers; the first, the little one and the thumb go their own ways. */
+export const enum Limb { collar, upper, fore, twist, hand, finger, tip, thumb, thigh, shin, foot, toe, first, firstTip, last, lastTip, thumbTip }
+/** Where the joints of a hand of ordinary size are (mm): toward the fingertips, out of its back, toward the thumb. The sculpture in tools/people/body.mjs has the same. */
+export const DIGITS = { first: [87, 1, 25.8], firstTip: [117.8, -1.4, 27.5], last: [81, 1, -24.6], lastTip: [105.7, -1.7, -26.7], thumb: [26, -9.5, 27], thumbTip: [71, -22, 54], thumbEnd: [95, -26.4, 64.2] } as const;
+const digit = (d: readonly [number, number, number]) => down(UPPER + FORE + d[0] * HAND, d[1] * HAND, d[2] * HAND);
 export const JOINTS: P3[] = [PELVIS, WAIST, CHEST, NECK, HEAD];
-const limb: P3[] = [COLLAR, SHOULDER, down(UPPER), down(410), down(UPPER + FORE), down(UPPER + FORE + KNUCKLE, 1), down(UPPER + FORE + SECOND, -3), down(UPPER + FORE + 34 * HAND, -9 * HAND, 34 * HAND), HIP, KNEE, ANKLE, TOE];
+const limb: P3[] = [COLLAR, SHOULDER, down(UPPER), down(410), down(UPPER + FORE), down(UPPER + FORE + KNUCKLE, 1), down(UPPER + FORE + SECOND, -3), digit(DIGITS.thumb), HIP, KNEE, ANKLE, TOE,
+  digit(DIGITS.first), digit(DIGITS.firstTip), digit(DIGITS.last), digit(DIGITS.lastTip), digit(DIGITS.thumbTip)];
 for (const side of [-1, 1]) for (const j of limb) JOINTS.push([j[0] * side, j[1], j[2]]);
 /** Skirts hang from the hips in eight directions, from the front round to the side, and give again at the knee. */
 export const wayAt = (i: number) => i * Math.PI * 2 / WAYS;
@@ -33,7 +38,7 @@ JOINTS.push([0, 1628, -178], [0, 1478, -270]);
 export const REST = JOINTS.map(j => new THREE.Vector3(j[0], j[1], j[2]).multiplyScalar(.001));
 
 export type Cloth = 'skin' | 'fitted' | 'leg' | 'drape' | 'shoe' | 'head' | 'hair' | 'tail' | 'pack';
-const id = new Uint8Array(12), amount = new Float32Array(12); let used = 0;
+const id = new Uint8Array(20), amount = new Float32Array(20); let used = 0;
 const give = (bone: number, w: number) => { if (w <= .004) return; for (let i = 0; i < used; i++) if (id[i] === bone) { amount[i] += w; return; } id[used] = bone; amount[used++] = w; };
 function middle(x: number, y: number, z: number, w: number, upTo = 4) {
   const ax = Math.abs(x), up = 1440 - clamp(z + 10, 0, 110) * .8, parts = [ramp(905, 1015, y), ramp(1030, 1150, y), ramp(1312, 1382, y) * ramp(104, 62, ax), ramp(up - 26, up + 26, y) * Math.max(ramp(118, 96, ax), ramp(1425, 1445, y))];
@@ -46,8 +51,14 @@ function leg(x: number, y: number, z: number, w: number, shoe: boolean) {
 }
 function arm(x: number, y: number, z: number, w: number) {
   const base = x < 0 ? LEFT : RIGHT, p = Math.abs(x) - SHOULDER[0], q = y - SHOULDER[1], t = p * ALONG[0] + q * ALONG[1], v = z - SHOULDER[2], h = t - UPPER - FORE;
-  const fore = ramp(UPPER - 46, UPPER + 46, t), twist = ramp(372, 452, t), hand = ramp(-22, 20, h), thumb = hand * ramp(33 * HAND, 41 * HAND, v) * ramp(14, 48 * HAND, h), finger = (hand - thumb) * ramp(KNUCKLE - 11, KNUCKLE + 9, h), tip = finger * ramp(SECOND - 8, SECOND + 8, h);
-  give(base + Limb.upper, w * (1 - fore)); give(base + Limb.fore, w * fore * (1 - twist)); give(base + Limb.twist, w * (fore * twist - hand)); give(base + Limb.hand, w * (hand - thumb - finger)); give(base + Limb.thumb, w * thumb); give(base + Limb.finger, w * (finger - tip)); give(base + Limb.tip, w * tip);
+  const fore = ramp(UPPER - 46, UPPER + 46, t), twist = ramp(372, 452, t), hand = ramp(-22, 20, h); give(base + Limb.upper, w * (1 - fore)); give(base + Limb.fore, w * fore * (1 - twist));
+  // The hand in its own millimetres. The thumb's side of a line that runs out between it and the first finger is the thumb.
+  const a = h / HAND, c = v / HAND, u = (p * OUT[0] + q * OUT[1]) / HAND, edge = clamp(27 + .3 * (a - 34), 23, 44), thumb = hand * ramp(edge - 4, edge + 4, c) * ramp(6, 40, a);
+  const end = thumb * ramp(-5, 5, (a - DIGITS.thumbTip[0]) * .82 + (u - DIGITS.thumbTip[1]) * -.15 + (c - DIGITS.thumbTip[2]) * .55), loose = 5 - 3.8 * ramp(92, 104, a);
+  const little = ramp(loose, -loose, c + 17 + (a - 85) * .058), start = 88 - 7 * little, fingers = (hand - thumb) * ramp(start - 9, start + 8, a), first = ramp(-loose, loose, c - 17.4 - (a - 89) * .034);
+  const joint = first * DIGITS.firstTip[0] + little * DIGITS.lastTip[0] + (1 - first - little) * (c > 0 ? 125 : 119.8), tip = ramp(joint - 6, joint + 6, a);
+  give(base + Limb.twist, w * (fore * twist - hand)); give(base + Limb.hand, w * (hand - thumb - fingers)); give(base + Limb.thumb, w * (thumb - end)); give(base + Limb.thumbTip, w * end);
+  for (const [bone, next, share] of [[Limb.first, Limb.firstTip, first], [Limb.last, Limb.lastTip, little], [Limb.finger, Limb.tip, 1 - first - little]]) { give(base + bone, w * fingers * share * (1 - tip)); give(base + next, w * fingers * share * tip); }
 }
 /** Writes four bones and their shares (out of 255) for one point. */
 export function bind(x: number, y: number, z: number, cloth: Cloth, bones: Uint8Array, shares: Uint8Array, at: number, root?: P3) {

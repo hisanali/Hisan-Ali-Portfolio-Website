@@ -427,7 +427,7 @@ export class Life {
         chars.draw(x, this.terrain.ground(p.x, p.z) * (1 - k) + s.y! * k, z, r.rot, r.look, pose); continue;
       }
       if (s) {
-        if (r.trade === 'keeper') { pose.mood = 'concentration'; pose.moodK = 0.6; const beat = (t * 0.17 + r.id * 0.37) % 1; if (beat < 0.4) pose.wiping = true; else if (beat < 0.65) pose.gesture = 'inspect'; }
+        if (r.trade === 'keeper') { pose.mood = 'concentration'; pose.moodK = 0.6; const beat = (t * 0.17 + r.id * 0.37) % 1; if (beat < 0.4) pose.sweeping = true; else if (beat < 0.65) pose.gesture = 'inspect'; }
         else if (s.watch) pose.gesture = Math.sin(t * 0.3 + r.id) > 0.55 ? 'clap' : undefined;
         else if (run) { pose.stride = 0.25; pose.phase = t * 5; }
       } else if (r.mate) {

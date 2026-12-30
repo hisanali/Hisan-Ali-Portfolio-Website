@@ -54,12 +54,18 @@ export function body(px, y, z) {
   return d;
 }
 
-// Fingers from first to little: where each starts across the palm, its length, thickness, and how much it is curled.
-export const FINGERS = [[23, 88, 70, 9.2, 0.26], [6.5, 92, 77, 9.4, 0.3], [-10, 89, 71, 9, 0.36], [-25.5, 80, 56, 8, 0.44]];
+// Fingers from first to little: where each starts across the palm and along it, its length, thickness, how much it
+// curls by itself, and how far it leans away from the middle one. `src/gfx/people/frame.ts` has the same joints.
+export const FINGERS = [[25.8, 87, 67, 8.7, 0.10, 0.055], [8.7, 91, 74, 9.0, 0.12, 0.012], [-8.5, 88.5, 68, 8.6, 0.15, -0.03], [-24.6, 81, 54, 7.7, 0.19, -0.085]];
 export const KNUCKLE = 86;
 /** The hand hanging from the wrist: `t` toward the fingertips, `u` out of its back, `v` toward the thumb. */
-const digits = FINGERS.map(([v, t, long, r, curl]) => { const p = []; let a = 0.12 + curl * 0.3, x = t, u = 1; const parts = [0.46, 0.3, 0.24]; p.push([x, u, v, r + 0.6]); parts.forEach((q, i) => { a += curl * (i ? 0.9 : 0.35); const n = 3; for (let k = 1; k <= n; k++) { x += Math.cos(a) * long * q / n; u -= Math.sin(a) * long * q / n; p.push([x, u, v * (1 - 0.05 * (i + k / n)), r * (1 - 0.085 * (i + k / n)) + (k === n && i < 2 ? 0.5 : 0) - (i === 2 && k === n ? 0.8 : 0)]); } }); return tube(p, 2); });
-const thumb = tube([[14, -4, 24, 13], [34, -9, 36, 12.6], [56, -13, 46, 10.6], [76, -16, 51, 10.2], [96, -20, 53, 8.8], [108, -23, 53.5, 7.4]], 3);
+const PLUMP = [0.965, 0.95, 1, 0.95, 0.925, 0.955, 0.95, 0.945, 0.8];
+const digits = FINGERS.map(([v, t, long, r, curl, fan]) => {
+  const p = [[t - 12, 1, v - fan * 12, r], [t, 1, v, r + 0.5]]; let a = 0.03, x = t, u = 1, n = 0;
+  [0.46, 0.3, 0.24].forEach((q, i) => { a += curl * (i ? 0.9 : 0.35); for (let k = 0; k < 3; k++) { x += Math.cos(a) * long * q / 3; u -= Math.sin(a) * long * q / 3; p.push([x, u, v + fan * (x - t), r * PLUMP[n++]]); } });
+  return tube(p, 2);
+});
+const thumb = tube([[10, -4, 19, 13.5], [26, -9.5, 27, 13.4], [43, -14.5, 37, 11.9], [58, -19, 46.5, 10.8], [71, -22, 54, 10.5], [84, -24.5, 60, 10.1], [95, -26.4, 64.2, 8.1]], 3);
 export function hand(t, u, v) {
   if (t < -60) return 60 - t;
   let d = oval(u + 1, v + 1, 14 - 0.03 * (t - 40) + 2 * step(70, 20, t), 34 - 0.1 * Math.abs(t - 72), 33 - 0.12 * Math.abs(t - 62), 2.5); d = meet(meet(d, t - 98, 12), 8 - t, 26);

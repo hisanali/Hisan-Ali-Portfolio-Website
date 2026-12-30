@@ -933,7 +933,9 @@ export class CharacterRenderer {
     const run=pose.jogging?JOG:pose.run??0;
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
-    const freeHands=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
+    const easy=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
+    // Somebody with an umbrella, a parcel or a lead in one hand still swings the other: `spare` is that side.
+    const right=!!(pose.umbrella||pose.dog||pose.paperParcel),left=!!pose.picnicBag,freeHands=easy&&!right&&!left,spare=!easy||right===left?0:right?-1:1;
     const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
     const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
@@ -1276,6 +1278,8 @@ export class CharacterRenderer {
         upper = -1.05;
         elbow = -1.02;
         splay = -side * 0.06;
+      } else if (pose.paperParcel && side > 0 && !pose.carrying && !pose.mealTray) {
+        upper = -.05 - .15*sw*st; elbow = -.16; splay = .26;
       } else if (pose.picnicBag && side < 0) {
         upper = -.13 + .17*sw*st; elbow = -.18; splay = -.32;
       } else if (pose.mealTray || pose.carrying) {
@@ -1306,7 +1310,7 @@ export class CharacterRenderer {
         elbow += (-.16 - elbow)*hold;
         splay += (side*.51 - splay)*hold;
       }
-      if(freeHands&&gait){
+      if((freeHands||side===spare)&&gait){
         const swing=side*Math.cos(phase-.32-.13*run)*st*m.pace,late=side*Math.cos(phase-.75-.13*run)*st*m.pace;
         upper=.055+.24*run*st+swing*(.40+.38*run)-.06*m.slump;
         elbow=-.20-.05*m.curl-1.12*run*st-(.24+.2*run)*Math.max(0,-late);

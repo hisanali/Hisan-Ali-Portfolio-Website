@@ -2,7 +2,7 @@
 // short links; this one has the proportions of a person and follows it: feet where its feet are, hands on
 // whatever its hands hold, and everything between them bending the way hips, knees, shoulders and wrists do.
 import * as THREE from 'three';
-import { ALONG, BONES, DRAPE, FORE, HAND, HEAD_AT, HEAD_SIZE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
+import { ALONG, BONES, DIGITS, DRAPE, FORE, HAND, HEAD_AT, HEAD_SIZE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
 
 /** How large the skeleton is for a person of scale 1: 1.71 m from sole to crown. */
 export const BUILD = 1.02;
@@ -111,7 +111,7 @@ export const rig = {
     put(a2, UP); turnBy(a3, Mid.chest, [side, 0, 0], 1); put(a4, a3, Math.cos(up)); more(a4, down, -Math.sin(up)); unit(a4); more(a4, fore, ahead); unit(a4); if (!square(a5, fore, a4)) put(a5, fore); aim(b, side < 0 ? collarLay[0] : collarLay[1], a4, a5, Mid.chest); hang(b + Limb.upper, b, this.across(s), U);
   },
   /** An arm that swings freely: the same angles as the simple figure's, on arms of a person's length. */
-  swing(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palmTurn: number, fist: number, shrug = 0) {
+  swing(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palmTurn: number, fist: number | Grip, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size; axis(dir, upper, 1); put(dir, dir, -1); this.collar(side, dir, shrug); axis(low, lower, 1); put(low, low, -1); at(hip, b + Limb.upper);
     put(knee, hip); more(knee, dir, upperLong * U); put(foot, knee); more(foot, low, foreLong * U); axis(pole, upper, 2); axis(thumb, lower, 2); this.clear(side);
     this.finishArm(s, b, palmTurn, low, thumb, fist);
@@ -123,12 +123,12 @@ export const rig = {
     more(dir, a3, short / whole); unit(dir); more(low, a3, short / whole); unit(low); put(knee, hip); more(knee, dir, upperLong * U); put(foot, knee); more(foot, low, foreLong * U);
   },
   /** An arm whose hand has to be somewhere: `grip` is the middle of the closed hand, `lower` how the hand is turned. */
-  hold(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, grip: V, palmTurn: number, fist: number, shrug = 0) {
+  hold(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, grip: V, palmTurn: number, fist: number | Grip, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT; axis(low, lower, 1); put(low, low, -1); axis(thumb, lower, 2); if (palmTurn) spin(thumb, low, palmTurn); put(hand, low);
     spot(a1, upper, 0, 0, 0); spot(a2, upper, 0, -.22, 0); spot(a3, lower, 0, -.174, 0); this.reach(side, s, b, grip, a1, a2, a3, hand, thumb, upper, shrug); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
   },
   /** A hand closed round something: `palm` lies in it with the bar along z and the wrist on its y side. */
-  clasp(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palm: THREE.Matrix4, tip: number, fist: number, shrug = 0) {
+  clasp(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palm: THREE.Matrix4, tip: number, fist: number | Grip, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT; axis(a4, palm, 1); axis(a5, palm, 2); const c = Math.cos(tip), n = Math.sin(tip); put(hand, a4, -c); more(hand, a5, n); put(thumb, a5, c); more(thumb, a4, n); spot(a6, palm, 0, 0, 0);
     spot(a1, upper, 0, 0, 0); spot(a2, upper, 0, -.22, 0); spot(a3, lower, 0, -.174, 0); this.reach(side, s, b, a6, a1, a2, a3, hand, thumb, upper, shrug); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
   },
@@ -146,27 +146,37 @@ export const rig = {
     if (!square(pole, pole, dir)) square(pole, [side * .5, -1, -.3], dir); const m = (d * d + a * a - c * c) / (2 * d), off = Math.sqrt(Math.max(0, a * a - m * m)); put(knee, hip); more(knee, dir, m); more(knee, pole, off); sub(dir, knee, hip); unit(dir); sub(low, foot, knee); unit(low);
   },
   /** From where the arm is now, a hand brought to `grip` with a straight wrist and the elbow out toward `elbow`: to a hip, to a chin, into the air while talking. */
-  bring(side: number, upper: THREE.Matrix4, grip: V, elbow: V, k: number, over: V, fist: number, shrug = 0) {
+  bring(side: number, upper: THREE.Matrix4, grip: V, elbow: V, k: number, over: V, fist: number | Grip, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size, c = (foreLong + GRIP[0]) * U; more(foot, low, GRIP[0] * U); this.bow(upper); mix(pole, pole, elbow, k); mix(foot, foot, grip, k); more(foot, over, 1);
     this.solve(side, s, b, shrug, c); put(foot, knee); more(foot, low, foreLong * U); axis(thumb, upper, 2); if (!square(thumb, thumb, low)) put(thumb, pole, -1); put(a4, dir, -1); if (square(a4, a4, low)) mix(thumb, thumb, a4, Math.max(k, ramp(.1, .5, Math.sqrt(Math.max(0, 1 - dot(dir, low) ** 2))))); put(hand, low); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
   },
   /** Which way the elbow of the arm just posed points. */
   bow(upper: THREE.Matrix4) { sub(a4, foot, hip); const l2 = dot(a4, a4) || 1; sub(pole, knee, hip); more(pole, a4, -dot(pole, a4) / l2); axis(a5, upper, 2); more(pole, a5, -.03 * this.size); unit(pole); },
   /** The arm just posed once more, with its hand a little to one side. */
-  again(side: number, upper: THREE.Matrix4, by: V, fist: number, shrug = 0) {
+  again(side: number, upper: THREE.Matrix4, by: V, fist: number | Grip, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT; this.bow(upper); more(foot, by, 1); this.solve(side, s, b, shrug, foreLong * this.size); put(hand, lastAlong); put(thumb, lastThumb); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
   },
-  finishArm(s: number, b: number, palmTurn: number, handAlong: V, toThumb: V, fist: number) {
+  finishArm(s: number, b: number, palmTurn: number, handAlong: V, toThumb: V, fist: number | Grip) {
     const U = this.size, side = s ? 1 : -1, rest = armLay[s]; place(b + Limb.fore, knee); place(b + Limb.hand, foot);
     // The elbow is a hinge: the front of the upper arm looks where the forearm goes.
     const bent = Math.sqrt(Math.max(0, 1 - dot(dir, low) ** 2)), k = ramp(.10, .42, bent); if (!square(a5, low, dir)) put(a5, pole); square(fr, pole, dir); if (dot(fr, a5) < -.2) put(fr, a5); mix(a4, fr, a5, k); aim(b + Limb.upper, rest, dir, a4, b);
     put(a6, dir, -1); if (!square(a6, a6, low)) put(a6, pole); square(fr, toThumb, low); const lean = dot(fr, a6) < -.5 ? 1 : k; mix(a4, fr, a6, lean); if (!unit(a4)) put(a4, a6); aim(b + Limb.fore, rest, low, a4, b + Limb.upper);
     if (palmTurn) spin(toThumb, handAlong, palmTurn); square(toThumb, toThumb, handAlong); put(lastAlong, handAlong); put(lastThumb, toThumb); square(a5, toThumb, low); mix(a3, a4, a5, .62); if (!unit(a3)) put(a3, a5); aim(b + Limb.twist, rest, low, a3, b + Limb.fore); const part = (.410 - upperLong) / foreLong; place(b + Limb.twist, [knee[0] + (foot[0] - knee[0]) * part, knee[1] + (foot[1] - knee[1]) * part, knee[2] + (foot[2] - knee[2]) * part]);
-    aim(b + Limb.hand, rest, handAlong, toThumb, b + Limb.twist); if (this.far) { for (const f of [Limb.finger, Limb.tip, Limb.thumb]) { copyTurn(b + f, b + Limb.hand); hang(b + f, b + Limb.hand, handStep[s][f], U); } return; }
+    aim(b + Limb.hand, rest, handAlong, toThumb, b + Limb.twist); if (this.far) { for (const f of FINGERS) { copyTurn(b + f, b + Limb.hand); hang(b + f, b + Limb.hand, handStep[s][f], U); } return; }
     // Fingers curl toward the palm; the thumb comes across to meet them.
-    cross(back, toThumb, handAlong); if (side < 0) put(back, back, -1); let c = .16 + 1.20 * fist; hang(b + Limb.finger, b + Limb.hand, handStep[s][Limb.finger], U); put(a1, handAlong, Math.cos(c)); more(a1, back, -Math.sin(c)); aim(b + Limb.finger, rest, a1, toThumb, b + Limb.hand);
-    hang(b + Limb.tip, b + Limb.finger, handStep[s][Limb.tip], U); c += .10 + 1.35 * fist; put(a1, handAlong, Math.cos(c)); more(a1, back, -Math.sin(c)); aim(b + Limb.tip, rest, a1, toThumb, b + Limb.finger);
-    hang(b + Limb.thumb, b + Limb.hand, handStep[s][Limb.thumb], U); const o = .18 + .85 * fist; put(a2, toThumb, Math.cos(o)); more(a2, back, -Math.sin(o)); put(a1, handAlong); more(a1, back, -.35 * fist); unit(a1); aim(b + Limb.thumb, rest, a1, a2, b + Limb.hand);
+    cross(back, toThumb, handAlong); if (side < 0) put(back, back, -1); const g = typeof fist === 'number' ? curled(fist) : fist;
+    this.finger(b, s, Limb.finger, Limb.tip, g[0], g[1], handAlong, toThumb); this.finger(b, s, Limb.first, Limb.firstTip, g[2], g[3], handAlong, toThumb); this.finger(b, s, Limb.last, Limb.lastTip, g[4], g[5], handAlong, toThumb);
+    // The thumb reaches for a place with its two bones, and its joint stands out on the side of the nail.
+    const D = DIGITS.thumb; let x = g[6] - D[0], y = g[7] - D[1], z = g[8] - D[2], far = Math.hypot(x, y, z); const most = (THUMB + THUMB_END) * .995; if (far > most) { const less = most / far; x *= less; y *= less; z *= less; far = most; }
+    const over = ramp(.1, .9, -y / far), c = (THUMB * THUMB + far * far - THUMB_END * THUMB_END) / (2 * THUMB * far), n = Math.sqrt(Math.max(0, 1 - c * c)) * THUMB, way = c * THUMB / far; nail(n0, x / far, y / far, z / far, over);
+    const jx = x * way + n0[0] * n, jy = y * way + n0[1] * n, jz = z * way + n0[2] * n; bendLine(n1, x / far, y / far, z / far, n0);
+    local(a2, n1[0], n1[1], n1[2], handAlong, toThumb); hang(b + Limb.thumb, b + Limb.hand, handStep[s][Limb.thumb], U); local(a1, jx, jy, jz, handAlong, toThumb); unit(a1); aim(b + Limb.thumb, thumbLay[s].base, a1, a2, b + Limb.hand);
+    hang(b + Limb.thumbTip, b + Limb.thumb, handStep[s][Limb.thumbTip], U); local(a1, x - jx, y - jy, z - jz, handAlong, toThumb); unit(a1); aim(b + Limb.thumbTip, thumbLay[s].end, a1, a2, b + Limb.thumb);
+  },
+  /** One finger, or two that go together: how far it is bent at the knuckle, and how much more at the next joint. */
+  finger(b: number, s: number, base: number, tip: number, knuckle: number, second: number, along: V, toThumb: V) {
+    hang(b + base, b + Limb.hand, handStep[s][base], this.size); put(a1, along, Math.cos(knuckle)); more(a1, back, -Math.sin(knuckle)); aim(b + base, armLay[s], a1, toThumb, b + Limb.hand);
+    const c = knuckle + second; hang(b + tip, b + base, handStep[s][tip], this.size); put(a1, along, Math.cos(c)); more(a1, back, -Math.sin(c)); aim(b + tip, armLay[s], a1, toThumb, b + base);
   },
   /** Middle of the closed hand. */
   palm(side: number, o: THREE.Vector3) { const s = side < 0 ? 0 : 1, b = (s ? RIGHT : LEFT) + Limb.hand; at(a1, b); more(a1, turnBy(a2, b, armLay[s].d, 1), GRIP[0] * this.size); more(a1, turnBy(a2, b, [OUT[0] * side, OUT[1], 0], 1), GRIP[1] * this.size); return o.set(a1[0], a1[1], a1[2]); },
@@ -208,7 +218,42 @@ export const rig = {
 const palmAt = new THREE.Vector3();
 const collarLay = [lay([-1, 0, 0], AHEAD), lay([1, 0, 0], AHEAD)];
 const grips = (t: number, u: number, w: number, s: number): V => { const side = s ? 1 : -1; return [(ALONG[0] * t + OUT[0] * u) * side * .001, (ALONG[1] * t + OUT[1] * u) * .001, w * .001]; };
-const handStep = [0, 1].map(s => ({ [Limb.finger]: grips(KNUCKLE, 1, 0, s), [Limb.tip]: grips(SECOND - KNUCKLE, -4, 0, s), [Limb.thumb]: grips(34 * HAND, -9 * HAND, 34 * HAND, s) } as Record<number, V>));
+const FINGERS = [Limb.finger, Limb.tip, Limb.first, Limb.firstTip, Limb.last, Limb.lastTip, Limb.thumb, Limb.thumbTip], digit = (d: readonly number[], from: readonly number[], s: number) => grips((d[0] - from[0]) * HAND, (d[1] - from[1]) * HAND, (d[2] - from[2]) * HAND, s), WRIST = [0, 0, 0];
+const handStep = [0, 1].map(s => ({ [Limb.finger]: grips(KNUCKLE, 1, 0, s), [Limb.tip]: grips(SECOND - KNUCKLE, -4, 0, s), [Limb.first]: digit(DIGITS.first, WRIST, s), [Limb.firstTip]: digit(DIGITS.firstTip, DIGITS.first, s), [Limb.last]: digit(DIGITS.last, WRIST, s), [Limb.lastTip]: digit(DIGITS.lastTip, DIGITS.last, s), [Limb.thumb]: digit(DIGITS.thumb, WRIST, s), [Limb.thumbTip]: digit(DIGITS.thumbTip, DIGITS.thumb, s) } as Record<number, V>));
+/** A direction in a hand (toward the fingertips, out of its back, toward the thumb) in the world. */
+function local(o: V, t: number, u: number, w: number, along: V, toThumb: V) { put(o, along, t); more(o, back, u); more(o, toThumb, w); return o; }
+/** The side of the thumb where its nail is, square to the line from its root to its end: away from the first finger, and away from the palm once it lies across. */
+function nail(o: V, x: number, y: number, z: number, over: number) {
+  o[0] = -.3; o[1] = .1 - .95 * over; o[2] = .95 - .5 * over; const k = o[0] * x + o[1] * y + o[2] * z; o[0] -= k * x; o[1] -= k * y; o[2] -= k * z; unit(o);
+}
+/** The line a thumb bends about. */
+function bendLine(o: V, x: number, y: number, z: number, out: V) { o[0] = y * out[2] - z * out[1]; o[1] = z * out[0] - x * out[2]; o[2] = x * out[1] - y * out[0]; }
+const THUMB = Math.hypot(...DIGITS.thumbTip.map((c, i) => c - DIGITS.thumb[i])), THUMB_END = Math.hypot(...DIGITS.thumbEnd.map((c, i) => c - DIGITS.thumbTip[i])), n0 = v(), n1 = v();
+const thumbLay = [0, 1].map(s => {
+  const D = DIGITS, way = D.thumbEnd.map((c, i) => c - D.thumb[i]) as unknown as V; unit(way); nail(n0, way[0], way[1], way[2], ramp(.1, .9, -way[1])); bendLine(n1, way[0], way[1], way[2], n0);
+  return { base: lay(digit(D.thumbTip, D.thumb, s), grips(n1[0], n1[1], n1[2], s)), end: lay(digit(D.thumbEnd, D.thumbTip, s), grips(n1[0], n1[1], n1[2], s)) };
+});
+/**
+ * How a hand closes. Bends in radians at the knuckle and at the next joint, for the two middle fingers, the first
+ * one and the little one; and where the end of the thumb goes, in millimetres of a hand of ordinary size: toward the
+ * fingertips, out of its back, toward its thumb side.
+ */
+export type Grip = readonly [knuckle: number, second: number, first: number, firstEnd: number, last: number, lastEnd: number, t: number, u: number, v: number];
+const loose: [number, number, number, number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+/** From a hand that hangs at ease (0) to a fist (1). */
+function curled(f: number): Grip {
+  const k = .24 + 1.16 * f, n = .38 + 1.16 * f; loose[0] = k; loose[1] = n; loose[2] = k * (.74 + .24 * f); loose[3] = n * (.78 + .18 * f); loose[4] = k * 1.14 + .04; loose[5] = n * 1.12 + .03;
+  loose[6] = 92 - 13 * f; loose[7] = -36 - 14 * f; loose[8] = 46 - 34 * f; return loose;
+}
+/** A hand round something `r` millimetres thick from its middle, on a hand of ordinary size: the palm and every finger touch it, and the thumb comes round the other way as far as `most` degrees. */
+export function round(r: number, most = 82, thumbSide = 18): Grip {
+  const c = r < 24 ? 80 : 76, d = -(12.5 + r), turn = (x: number, y: number, gap: number) => Math.atan2(y - d, c - x) - Math.asin(Math.min(1, gap / Math.hypot(c - x, d - y))), wrap = (x0: number, y0: number, l0: number, thick: number) => {
+    const k = turn(x0, y0, r + thick + .4), x = x0 + l0 * Math.cos(k), y = y0 - l0 * Math.sin(k); let n = turn(x, y, r + thick); if (n < k) n += Math.PI * 2; return [k - .07, Math.max(0, Math.min(1.9, n - k)) - .1];
+  };
+  const m = wrap(89.5, 1, 33, 8.8), i = wrap(87, 1, 30.8, 8.7), l = wrap(81, 1, 24.7, 7.7); let a = most, x = 0, y = 0;
+  do { const w = a * Math.PI / 180; x = c - (r + 10) * Math.cos(w); y = d - (r + 10) * Math.sin(w); a -= 2; } while (a > -20 && Math.hypot(x - DIGITS.thumb[0], y - DIGITS.thumb[1], thumbSide - DIGITS.thumb[2]) > (THUMB + THUMB_END) * .97);
+  return [m[0], m[1], i[0], i[1], l[0], l[1], x, y, thumbSide];
+}
 function copyTurn(to: number, from: number) { for (let i = 0; i < 4; i++) Q[to * 4 + i] = Q[from * 4 + i]; }
 const spun = v();
 /** Turns `a` about the direction `d`. */
