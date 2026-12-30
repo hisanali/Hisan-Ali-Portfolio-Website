@@ -13,7 +13,7 @@ const OLD = [0x6a5138, 0x5e4832, 0x745a3e, 0x584430], LIMED = 0xc2b192, SAGE = 0
 const WIN = { x: 5.10, y: Y + 0.86, w: 1.40, h: 1.24 }, DOOR = { x: LODGE.door, y: Y, w: LODGE.dw, h: 2.2 }, STAIR = { x: 2.90, y: Y, w: 1.0, h: 2.15 }, WAY = { x: 7.40, y: 0, w: 1.5, h: 2.36 };
 
 /** Where his clothes are kept, in the room's own frame. */
-export const WARD = { x: 9.522, y: 1.62, pegs: [-0.645, -1.185, -1.725, -2.255], shelf: { x: 9.475, y: 1.835, felt: -1.36, cap: -1.71 }, screen: [[9.62, -3.52], [9.21, -3.425], [8.80, -3.52]] };
+export const WARD = { x: 9.522, y: 1.42, pegs: [-0.645, -1.185, -1.725, -2.255], shelf: { x: 9.475, y: 1.625, felt: -1.36, cap: -1.71 }, screen: [[9.62, -3.52], [9.21, -3.425], [8.80, -3.52]] };
 export function buildLoft(c) {
   const { K, shade, boards, sash, door, beam, plate, lantern, tone: TAR, grey: GREY, clad, gable, pitch, stack, deck, plankZ, solid } = c, q = rng(7719), pick = a => shade(q.pick(a), q.range(0.88, 1.10));
   const col = (x0, z0, x1, z1, o) => addCollider({ x0, z0, x1, z1, ...o }), FE = (y = 0) => K.frame(LOFT.x, y, LOFT.z, E), FB = (y = 0) => K.frame(BACK, y, LODGE.oz, W), trim1 = 0x8a8068, trim2 = 0x4f5c55;
@@ -189,8 +189,8 @@ function furnish(c, { col, across, up, slab, pick, q, FE, FB }) {
     body(x0, z0, X1, z1); }
   { // pegs on the right-hand wall for his clothes, and a shelf over them for the hats. The clothes themselves are in wardrobe.js
     const { y, pegs } = WARD, x = X1 - 0.030, z0 = pegs[3] - 0.24, z1 = pegs[0] + 0.24; plankZ(x - 0.004, y - 0.055, z0, 0.026, 0.11, z1 - z0, 0x5e4630, 'aged'); for (const z of pegs) { K.tube('aged', [[x, y - 0.016, z], [WARD.x - 0.024, y + 0.002, z]], 0.010, 12, 0x74593c); K.push(WARD.x - 0.024, y + 0.002, z, 0, 0, PI / 2); K.lathe('aged', 0, -0.004, 0, [[0.001, 0], [0.013, 0], [0.018, 0.007], [0.013, 0.017], [0.001, 0.020]], 16, 0x74593c); K.pop(); }
-    const Y1 = WARD.shelf.y - 0.024, d = 0.36; for (const i of [0, 1]) plankZ(X1 - d + i * (d / 2 + 0.0005), Y1, z0, d / 2 - 0.0005, 0.024, z1 - z0, [0x74593c, 0x6b5236][i], 'aged'); plankZ(X1 - 0.026, Y1 - 0.07, z0, 0.022, 0.07, z1 - z0, 0x5e4630, 'aged');
-    for (const z of [z0 + 0.10, (pegs[1] + pegs[2]) / 2, z1 - 0.10]) { K.loft('aged', [[X1 - 0.030, Y1 - 0.105, z], [X1 - 0.055, Y1 - 0.060, z], [X1 - 0.14, Y1 - 0.026, z], [X1 - 0.29, Y1 - 0.011, z]], [[0.012, 0.012], [0.012, 0.013], [0.011, 0.012], [0.010, 0.009]], 12, 0x5e4630); }
+    const Y1 = WARD.shelf.y - 0.024, d = 0.32; for (const i of [0, 1]) plankZ(X1 - d + i * (d / 2 + 0.0005), Y1, z0, d / 2 - 0.0005, 0.024, z1 - z0, [0x74593c, 0x6b5236][i], 'aged'); plankZ(X1 - 0.026, Y1 - 0.07, z0, 0.022, 0.07, z1 - z0, 0x5e4630, 'aged');
+    for (const z of [z0 + 0.10, (pegs[1] + pegs[2]) / 2, z1 - 0.10]) { K.loft('aged', [[X1 - 0.030, Y1 - 0.105, z], [X1 - 0.055, Y1 - 0.060, z], [X1 - 0.14, Y1 - 0.026, z], [X1 - 0.26, Y1 - 0.011, z]], [[0.012, 0.012], [0.012, 0.013], [0.011, 0.012], [0.010, 0.009]], 12, 0x5e4630); }
     body(X1 - 0.24, z0, X1, z1); }
   { // a folding screen across the corner: two leaves of linen in a wooden frame, hinged down the middle
     const S = WARD.screen, h = 1.90; for (let i = 0; i < 2; i++) { const [xa, za] = S[i], [xb, zb] = S[i + 1], w = Math.hypot(xb - xa, zb - za) - 0.006, f = 0.034; K.push((xa + xb) / 2, 0, (za + zb) / 2, Math.atan2(-(zb - za), xb - xa));

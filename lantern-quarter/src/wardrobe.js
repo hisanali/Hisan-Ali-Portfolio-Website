@@ -6,7 +6,7 @@ import { WARD } from './loft.js';
 import { store } from './store.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, clamp = THREE.MathUtils.clamp, wrap = t => Math.atan2(Math.sin(t), Math.cos(t)), ease = k => k * k * (3 - 2 * k), step = (a, b, v) => ease(clamp((v - a) / (b - a), 0, 1)), UP = new V(0, 1, 0), EAST = Math.PI / 2;
-const NECK = 0.052, STAND = 9.03, HATZ = -1.56, REACH = 8.95; // how far under the hook he takes hold; where he stands to it, and to the shelf
+const NECK = 0.052, STAND = 9.03, HATZ = -1.56, REACH = 8.92; // how far under the hook he takes hold; where he stands to it, and to the shelf
 const IN = [[8.55, -2.70], [8.475, -3.55], [8.68, -4.0], [9.07, -4.03]], a = new V(), b = new V(), c = new V(), q = new Q(), q2 = new Q(), M = new THREE.Matrix4(), N = new THREE.Matrix4();
 
 /** A wooden hanger with a wire hook, and the trousers of the suit folded over its bar. */
@@ -108,7 +108,7 @@ export class Wardrobe {
   /** The hat between the shelf, u = 0, and his head, u = 1. */
   brim(h, p, r) {
     const m = this.hats[h.k], R = this.hero.rig, B = this.hero.bones[R.at.Head]; this.shelf(h.k, p).applyMatrix4(this.F); r.setFromAxisAngle(UP, this.turn); if (h.u <= 0) return; N.copy(B.matrixWorld).multiply(M.copy(R.restW[R.at.Head]).invert()); const e = N, k = h.u; b.copy(m.mid).applyMatrix4(e); q2.setFromRotationMatrix(M.extractRotation(e)); p.lerp(b, k); r.slerp(q2, k);
-    p.y += 0.17 * Math.sin(Math.PI * Math.pow(k, 1.5)); // over the brow and down on to it, not through it
+    p.y += 0.15 * Math.sin(Math.PI * Math.pow(k, 1.5)); // over the brow and down on to it, not through it
   }
   /** What he carries goes where the hand has got to. */
   after(dt) {
