@@ -62,7 +62,7 @@ export function responseHeaders(contentType = 'application/json; charset=utf-8')
   };
 }
 
-export const staticBuildExcludedDirectories = new Set(['app', 'components', 'api', 'server', 'scripts', 'node_modules', 'docs', 'tests', 'cloudflare', 'empire-street']);
+export const staticBuildExcludedDirectories = new Set(['app', 'components', 'api', 'server', 'scripts', 'node_modules', 'docs', 'tests', 'cloudflare', 'empire-street', 'design']);
 
 // These three attribution documents are linked from the public games.
 const publicCreditFiles = new Set(['evermile/ASSET-CREDITS.md', 'football/ASSET-CREDITS.md', 'tideworn/assets/audio/CREDITS.md']);

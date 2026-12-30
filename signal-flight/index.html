@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<!-- The body tags are left out (they are optional in HTML) and the closing head tag is in capitals on purpose: the site build looks for them to add its own header, footer and styles, and this game fills the whole screen without them. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0f1f">
+<title>Signal Flight: Neon Harbour</title>
+<meta name="description" content="A precision air race through sixteen gates over Neon Harbour at blue hour.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0f1f'/%3E%3Cpath d='M16 5l9 20-9-5-9 5z' fill='%234aa8ff'/%3E%3C/svg%3E">
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="stylesheet" href="style.css">
+</HEAD>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div class="box"><span class="k">Gate</span><b id="h-gate">01</b><i>/16</i></div>
+    <div class="box"><span class="k">Lap</span><b id="h-lap">1</b><i>/3</i></div>
+    <div class="box wide"><span class="k">Time</span><b id="h-time">0:00.0</b></div>
+    <div class="box wide"><span class="k">Score</span><b id="h-score">0</b><i id="h-mult">×1</i></div>
+    <button id="b-pause" aria-label="Pause"><i></i><i></i></button>
+  </div>
+  <div id="left"><span class="k">Speed</span><b id="h-speed">306</b><i>km/h</i><div id="boost" aria-label="Boost"><u id="h-boost"></u></div></div>
+  <div id="right"><span class="k">Height</span><b id="h-alt">45</b><i>m</i><div id="shields" aria-label="Shields"></div></div>
+  <canvas id="mini" width="180" height="120" aria-hidden="true"></canvas>
+  <div id="arrow" hidden><b></b><span id="h-dist"></span></div>
+  <div id="note" aria-live="polite"></div>
+  <div id="stick" aria-hidden="true"><div id="nub"></div></div>
+  <button id="b-boost" class="tb">Boost</button>
+  <button id="b-brake" class="tb">Brake</button>
+  <button id="b-cam" class="tb" aria-label="Change camera">Cam</button>
+</div>
+
+<div id="start" class="screen">
+  <div class="card">
+    <p class="eyebrow">Signal Flight · World 1</p>
+    <h1>Neon Harbour</h1>
+    <p class="lede">Three laps, sixteen gates. Under the bridge, over the marina, between the towers and across the ridge.</p>
+    <div class="keys" id="keys-desk"><span><kbd>W</kbd> climb</span><span><kbd>S</kbd> dive</span><span><kbd>A</kbd><kbd>D</kbd> turn</span><span><kbd>Shift</kbd> boost</span><span><kbd>Space</kbd> brake</span><span><kbd>C</kbd> camera</span></div>
+    <div class="keys" id="keys-touch" hidden><span>Left thumb steers</span><span>Up on the stick climbs</span><span>Right thumb: boost and brake</span></div>
+    <button id="b-start" disabled>Loading…</button>
+    <button id="b-watch" class="ghost" disabled>Watch a lap</button>
+    <p class="small">Arcade mode. Early build: plain shapes, final course.</p>
+  </div>
+</div>
+
+<div id="pause" class="screen" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <button id="b-resume">Resume</button>
+    <button id="b-restart" class="ghost">Restart race</button>
+    <div class="row"><span>Camera</span><button id="o-cam" class="opt">Chase</button></div>
+    <div class="row"><span>Picture</span><button id="o-q" class="opt">Auto</button></div>
+    <div class="row"><span>Guide line</span><button id="o-guide" class="opt">On</button></div>
+    <div class="row"><span>Sound</span><button id="o-sound" class="opt">On</button></div>
+  </div>
+</div>
+
+<div id="end" class="screen" hidden>
+  <div class="card">
+    <p class="eyebrow" id="e-tag">Race complete</p>
+    <h2 id="e-time">0:00.0</h2>
+    <table id="e-table"><tbody></tbody></table>
+    <button id="b-again">Fly again</button>
+    <button id="b-free" class="ghost">Keep flying</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>

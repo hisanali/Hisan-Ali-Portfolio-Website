@@ -1,0 +1,74 @@
+// Flight, gates, scoring and collisions for Arcade mode. No rendering here, so it runs under node for tests.
+import * as W from './world.js';
+
+export const TUNE = {cruise: 85, boost: 115, brake: 55, accel: 26, turnRate: 0.85, pitchMax: 0.56, respond: 3.2, bankMax: 1.05, gateScale: 1.25, missPenalty: 3, resetPenalty: 5, shields: 3, laps: 3};
+const LINE = W.racingLine(24), N = LINE.length;
+export const line = LINE;
+const tangent = (i) => { const a = LINE[(i - 1 + N) % N], b = LINE[(i + 1) % N], d = Math.hypot(b.x - a.x, b.y - a.y, b.alt - a.alt); return {x: (b.x - a.x) / d, y: (b.y - a.y) / d, z: (b.alt - a.alt) / d}; };
+export const gates = W.GATES.map((g, i) => { const t = tangent(i * 24), h = Math.hypot(t.x, t.y); return {...g, i, li: i * 24, nx: t.x / h, ny: t.y / h, heading: Math.atan2(t.x, -t.y)}; });
+
+// Solid things. Buildings are looked up through a 100 m grid.
+const BLD = W.buildings().map((b) => ({...b, g: Math.max(0, W.elevation(b.x, b.y) - 1), r: Math.hypot(b.w, b.d) / 2 + 6})), grid = new Map();
+BLD.forEach((b) => { for (let gx = Math.floor((b.x - b.r) / 100); gx <= Math.floor((b.x + b.r) / 100); gx += 1) for (let gy = Math.floor((b.y - b.r) / 100); gy <= Math.floor((b.y + b.r) / 100); gy += 1) { const k = gx * 1000 + gy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); } });
+export const solids = BLD;
+const spireRadius = (h) => (h < 236 ? 30 - 17 * (h / 236) : h < 272 ? 26 : h < 300 ? 8 : h < 342 ? 3 : -1);
+/** What the point (x, y, alt) is touching, or null. `room` is the jet's half span. */
+export const hit = (x, y, alt, room = 3.6) => {
+  if (alt < 2) return W.shore(x, y) > 0 ? 'ground' : 'water';
+  if (alt < W.elevation(x, y) + 2.5) { const T = W.PLACES.tunnel, t = ((x - T.b.x) * (T.a.x - T.b.x) + (y - T.b.y) * (T.a.y - T.b.y)) / ((T.a.x - T.b.x) ** 2 + (T.a.y - T.b.y) ** 2); const off = Math.abs((x - T.b.x) * (T.a.y - T.b.y) - (y - T.b.y) * (T.a.x - T.b.x)) / Math.hypot(T.a.x - T.b.x, T.a.y - T.b.y); if (!(t > -0.03 && t < 1.03 && off < T.w / 2 - room && alt > T.floor + 2 && alt < T.floor + T.h - 1)) return 'ground'; }
+  const B = W.PLACES.bridge;
+  if (Math.abs(y - B.y) < 17 + room && x > B.x1 && x < B.x2 && alt > B.clear - 1 && alt < B.deck + 3) return 'bridge';
+  if (alt < B.towerH + 5 && B.towers.some((tx) => Math.abs(x - tx) < 6 + room && Math.abs(Math.abs(y - B.y) - 19) < 5 + room)) return 'bridge';
+  const S = W.PLACES.spire, sr = spireRadius(alt - 8); if (sr > 0 && Math.hypot(x - S.x, y - S.y) < sr + room) return 'spire';
+  const cell = grid.get(Math.floor(x / 100) * 1000 + Math.floor(y / 100));
+  if (cell) for (const b of cell) { if (alt > b.g + b.h + 2) continue; const dx = x - b.x, dy = y - b.y, c = Math.cos(b.rot), s = Math.sin(b.rot), lx = dx * c + dy * s, ly = -dx * s + dy * c; if (Math.abs(lx) < b.w / 2 + room && Math.abs(ly) < b.d / 2 + room) return 'building'; }
+  return null;
+};
+
+const spawnAt = (li, s) => { const p = LINE[(li + N) % N], t = tangent((li + N) % N); Object.assign(s, {x: p.x, y: p.y, alt: p.alt, heading: Math.atan2(t.x, -t.y), pitch: Math.asin(t.z), bank: 0, speed: TUNE.cruise, turn: 0}); };
+export const create = () => { const s = {mode: 'arcade', next: 0, lap: 0, started: false, finished: false, time: 0, lapStart: 0, laps: [], penalty: 0, score: 0, streak: 0, mult: 1, shields: TUNE.shields, boost: 1, safe: 1.5, cleared: 0, missed: 0, hits: 0, lastGate: -1, events: []}; spawnAt(gates[0].li - 9, s); return s; };
+const say = (s, type, data = {}) => { s.events.push({type, ...data}); };
+
+/** Advance one step. input: {turn -1..1 (right positive), climb -1..1 (up positive), boost, brake}. */
+export const step = (s, input, dt) => {
+  if (s.finished) return s;
+  const k = Math.min(1, TUNE.respond * dt), turnIn = Math.max(-1, Math.min(1, input.turn || 0)), climbIn = Math.max(-1, Math.min(1, input.climb || 0));
+  const boosting = !!input.boost && s.boost > 0.02; s.boost = Math.max(0, Math.min(1, s.boost + (boosting ? -dt / 4 : dt / 12)));
+  const want = boosting ? TUNE.boost : input.brake ? TUNE.brake : TUNE.cruise; s.speed += Math.max(-TUNE.accel * dt, Math.min(TUNE.accel * dt, want - s.speed));
+  s.turn += (turnIn - s.turn) * k; s.heading += s.turn * TUNE.turnRate * dt; s.bank += (s.turn * TUNE.bankMax - s.bank) * k; s.pitch += (climbIn * TUNE.pitchMax - s.pitch) * k;
+  const px = s.x, py = s.y, pa = s.alt, cp = Math.cos(s.pitch), d = s.speed * dt;
+  s.x += Math.sin(s.heading) * cp * d; s.y -= Math.cos(s.heading) * cp * d; s.alt = Math.min(1200, s.alt + Math.sin(s.pitch) * d);
+  if (s.started) s.time += dt; s.safe = Math.max(0, s.safe - dt);
+  // next gate: did this step cross its plane?
+  const g = gates[s.next], before = (px - g.x) * g.nx + (py - g.y) * g.ny, after = (s.x - g.x) * g.nx + (s.y - g.y) * g.ny;
+  if (before < 0 && after >= 0) {
+    const f = before / (before - after), cx = px + (s.x - px) * f, cy = py + (s.y - py) * f, ca = pa + (s.alt - pa) * f, side = (cx - g.x) * -g.ny + (cy - g.y) * g.nx, up = ca - g.alt, hw = g.w / 2 * TUNE.gateScale, hh = g.h / 2 * TUNE.gateScale;
+    if (Math.abs(side) <= hw && Math.abs(up) <= hh) {
+      if (g.n === 1) { if (s.started) { s.laps.push(s.time - s.lapStart); s.lap += 1; say(s, 'lap', {time: s.laps[s.laps.length - 1], lap: s.lap}); if (s.lap >= TUNE.laps) { s.finished = true; say(s, 'finish', {time: s.time + s.penalty}); } } else { s.started = true; say(s, 'start'); } s.lapStart = s.time; }
+      const centre = Math.round(100 * Math.max(0, 1 - Math.hypot(side / hw, up / hh))); s.streak += 1; s.mult = Math.min(5, 1 + Math.floor(s.streak / 4)); const pts = (100 + centre) * s.mult; s.score += pts; s.cleared += 1; s.lastGate = s.next; s.next = (s.next + 1) % gates.length; say(s, 'gate', {n: g.n, pts, centre});
+    } else if (Math.hypot(side, up) < 450) { s.streak = 0; s.mult = 1; s.missed += 1; s.penalty += TUNE.missPenalty; s.lastGate = s.next; if (g.n === 1 && !s.started) { s.started = true; s.lapStart = s.time; } s.next = (s.next + 1) % gates.length; say(s, 'miss', {n: g.n}); }
+  }
+  // collisions
+  const what = s.safe > 0 ? null : hit(s.x, s.y, s.alt);
+  if (what) { s.hits += 1; s.shields -= 1; s.streak = 0; s.mult = 1;
+    if (s.shields <= 0) { s.shields = TUNE.shields; s.penalty += TUNE.resetPenalty; spawnAt(gates[Math.max(0, s.lastGate)].li + 2, s); say(s, 'reset', {what}); }
+    else { // back onto the line at the nearest point between the last gate and the next one, never past the next gate
+      const from = s.lastGate < 0 ? gates[0].li - 9 : gates[s.lastGate].li + 1, span = ((gates[s.next].li - from) % N + N) % N || N, top = Math.max(0, span - 4); let best = 0, bd = 1e9;
+      for (let j = 0; j <= top; j += 1) { const q = LINE[((from + j) % N + N) % N], dd = (q.x - s.x) ** 2 + (q.y - s.y) ** 2 + (q.alt - s.alt) ** 2; if (dd < bd) { bd = dd; best = j; } }
+      spawnAt(from + Math.min(best + 2, top), s); say(s, 'hit', {what}); }
+    s.safe = 1.5; }
+  return s;
+};
+
+/** The pilot asks to be put back at the last gate. */
+export const recover = (s) => { if (s.finished) return; s.penalty += TUNE.resetPenalty; s.streak = 0; s.mult = 1; s.shields = TUNE.shields; spawnAt(gates[Math.max(0, s.lastGate)].li + 2, s); s.safe = 1.5; say(s, 'reset', {what: 'pilot'}); };
+
+/** A simple pilot that follows the racing line; used by the tests and the demo flight. */
+export const autopilot = (s) => {
+  let best = 0, bd = 1e9; const from = gates[(s.next - 1 + gates.length) % gates.length].li - 30;
+  for (let j = 0; j < 80; j += 1) { const i = (from + j + N * 2) % N, q = LINE[i], dd = (q.x - s.x) ** 2 + (q.y - s.y) ** 2; if (dd < bd) { bd = dd; best = i; } }
+  const spacing = LINE.length_m / N, ahead = LINE[(best + Math.max(3, Math.round(s.speed * 1.5 / spacing))) % N];
+  let dh = Math.atan2(ahead.x - s.x, -(ahead.y - s.y)) - s.heading; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+  const want = Math.atan2(ahead.alt - s.alt, Math.hypot(ahead.x - s.x, ahead.y - s.y));
+  return {turn: Math.max(-1, Math.min(1, dh * 2.2)), climb: Math.max(-1, Math.min(1, want / TUNE.pitchMax * 1.25)), boost: false, brake: Math.abs(dh) > 0.5};
+};
