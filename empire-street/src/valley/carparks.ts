@@ -26,6 +26,8 @@ export class Track {
     const u = Math.max(0, Math.min(1, (d - at[i - 1]) / Math.max(1e-6, at[i] - at[i - 1]))); return { x: p[i - 1].x + (p[i].x - p[i - 1].x) * u, z: p[i - 1].z + (p[i].z - p[i - 1].z) * u };
   }
   heading(d: number, reach = 0.7) { const a = this.point(Math.max(0, d - reach)), b = this.point(Math.min(this.long, d + reach)); return Math.atan2(b.x - a.x, b.z - a.z); }
+  /** Which way it bends between two points, as an indicator shows it: 1 to the left, -1 to the right, 0 straight on. */
+  veer(a: number, b: number): -1 | 0 | 1 { const d = this.heading(Math.min(this.long, b)) - this.heading(Math.max(0, a)), t = Math.atan2(Math.sin(d), Math.cos(d)); return t > 0.3 ? 1 : t < -0.3 ? -1 : 0; }
   /** What is still ahead, for keeping the road clear. */
   rest(d: number) { const out: number[] = []; for (let s = d + 1; s < this.long; s += 1) { const q = this.point(s); out.push(q.x, q.z); } const e = this.points[this.points.length - 1]; out.push(e.x, e.z); return out; }
 }
@@ -143,7 +145,7 @@ export class CarParks {
     } else { m.stuck = 0; const k = want - m.v; car.brake = k < -0.3; m.v += Math.max(-4 * dt, Math.min(1.7 * dt, k)); }
     m.s = Math.min(m.stop, m.s + m.v * dt); m.off.x *= Math.exp(-dt * 1.6); m.off.z *= Math.exp(-dt * 1.6);
     const q = m.track.point(m.s), h = m.track.heading(m.s) + (back ? Math.PI : 0), turn = Math.atan2(Math.sin(h - car.rot), Math.cos(h - car.rot));
-    car.v = m.v; car.blink = m.way === 'in' && m.s < 9 ? -1 : m.way === 'out' || m.way === 'pull' ? 1 : 0;
+    car.v = m.v; car.blink = m.way === 'in' ? m.s < 9 ? m.track.veer(0, 9) : 0 : (m.way === 'out' || m.way === 'pull') && m.s > m.track.long - 9 ? m.track.veer(m.track.long - 9, m.track.long) : 0;
     this.traffic.pose(car, q.x + m.off.x, q.z + m.off.z, car.rot + turn * Math.min(1, dt * 9), dt);
   }
   private blocked(y: Yard, car: Car, x: number, z: number, rot: number, claimed: boolean) {

@@ -1,6 +1,5 @@
 import { crown, rod } from './car-styles';
 import { busBody } from './work-vehicles';
-import {runningGear,headlamps,grille} from './coach-trim';
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
 import { CAB_PAINT, carMesh, truckMesh, vanMesh } from './models';

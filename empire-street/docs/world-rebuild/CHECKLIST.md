@@ -584,6 +584,9 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] Lamps on every kind of vehicle checked for place and side
 - [x] New scooter, pickup, van, ambulance, lorry, flatbed, town bus, taxi and fire engine cab, looked at in a studio sheet and in the running city
 - [x] Distant vehicles keep a real outline
+- [x] Indicators show the side the car turns to: 90 of 90 junction turns, against 0 of 52 in 0.62
+- [x] Closed cabs keep their roof and windscreen while the door is open
+- [ ] Seen in 0.62 as well: now and then two vehicles brush each other by a few centimetres in a tight junction or at the market car park
 - [ ] Not tried on a real phone
 
 ## Version 0.62: real walking and running

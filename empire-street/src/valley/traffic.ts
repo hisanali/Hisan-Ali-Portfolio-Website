@@ -737,7 +737,7 @@ export class Traffic {
         car.aim = beside ? car.shift : 0; car.yielding = false;
       }
       const turning = car.halt && !car.pulling && car.halt.edge === e && car.halt.dir === car.dir && (car.halt.at - car.s) * car.dir < 16 ? true : car.errand && car.errand.edge === e && car.errand.dir === car.dir && (car.errand.gate() - car.s) * car.dir < 13;
-      car.blink = car.pulling || (car.halted && car.aim === 0) ? 1 : turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? 1 : -1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? 1 : -1) : 0;
+      car.blink = car.pulling || (car.halted && car.aim === 0) ? 1 : turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? -1 : 1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? -1 : 1) : 0;
       if (step || car.shift || !car.mesh) this.place(car);
       this.stand(car, dt);
       this.show(car, focusX, focusZ, time);

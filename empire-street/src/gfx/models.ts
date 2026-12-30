@@ -1,5 +1,5 @@
 import { flatbedBody, scooterBody, truckBody, vanBody } from './work-vehicles';
-import {townCar,runningGear,headlamps,grille} from './coach-trim';
+import {townCar} from './coach-trim';
 import {cabin as cabinSize,seatZ,steeringWheel as rim} from './car-seats';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
