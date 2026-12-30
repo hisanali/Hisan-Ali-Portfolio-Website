@@ -1,5 +1,5 @@
 // The vehicles that work for a living: the pickup, the delivery van and the ambulance, the lorry, the
-// flatbed, the bus and the little scooter. Pressed from the same curved panels and tinted glass as the
+// flatbed and the little scooter. Pressed from the same curved panels and tinted glass as the
 // cars in `car-styles`, each one merged geometry that faces +z with its wheels at y = 0.
 
 import * as THREE from 'three';
@@ -112,25 +112,6 @@ export function truckBody(b: Builder, c: number) {
 export function flatbedBody(b: Builder, c: number) {
   tractor(b, c, false); b.box(2.24, 0.14, 4.95, 0x30333d, 0, 0.6, -0.95, { r: 0.04 }); for (let i = 0; i < 9; i++) b.box(0.222, 0.1, 4.9, i % 2 ? 0x7a6048 : 0x6e5642, -0.94 + i * 0.235, 0.76, -0.95, { r: 0.01 });
   for (const s of [-1, 1]) { b.box(0.08, 0.2, 4.95, c, s * 1.12, 0.63, -0.95, { r: 0.03 }); for (const z of [-3.2, 1.36]) b.box(0.2, 0.12, 0.2, 0xe0b45a, s * 0.98, 0.8, z, { r: 0.02 }); }
-}
-
-/** A small town bus with big windows, one folding door and a board above each screen. */
-export function busBody(b: Builder, c: number) {
-  const top: P2[] = [[2.62, 0.5], [2.68, 0.72], [2.68, 0.98], [2.62, 1.18], [-2.6, 1.18], [-2.66, 1.0], [-2.66, 0.5]], dark = shade(c, -0.32);
-  hull(b, top, 1.05, c, { sill: 0.33, axles: [-1.65, 1.65], r: 0.41, arch: 0.5, bevel: 0.11 }); b.box(1.7, 0.16, 4.7, INK, 0, 0.28, 0);
-  house(b, CREAM, { y0: 1.16, y1: 2.42, z0: -2.62, z1: 2.62, r0: -2.52, r1: 2.46, wb: 1.02, wr: 0.96, roof: c, crown: 0.16, sides: [[0.03, 0.195], [0.22, 0.385], [0.41, 0.575], [0.6, 0.765], [0.79, 0.965]], screens: [[0.05, 0.95]] });
-  wheels(b, 1.08, [-1.65, 1.65], 0.41, 0.24, 'cap', CREAM); lips(b, 1.055, [-1.65, 1.65], 0.41, c);
-  for (const z of [1, -1]) b.box(1.78, 0.36, 0.3, INK, 0, z > 0 ? 2.05 : 1.77, z > 0 ? 2.53 : -2.54, { r: 0.04 });
-  grill(b, 0.86, 0.2, 0.62, 2.665, 9); round(b, 0.74, 0.78, 2.66, 0.14); b.sphere(0.11, c, 0, 0.98, 2.68, { sz: 0.35, seg: 14 }); b.sphere(0.075, AMBER, 0, 0.98, 2.71, { sz: 0.35, seg: 12 });
-  bumper(b, 2.0, 0.34, 2.72, CREAM); bumper(b, 2.0, 0.34, -2.7, CREAM); tails(b, 0.84, 0.82, -2.66, 0.34); plate(b, 0.5, -2.68); for (let i = 0; i < 5; i++) b.box(1.1, 0.026, 0.03, dark, 0, 0.72 + i * 0.065, -2.665);
-  for (const s of [-1, 1]) {
-    b.box(0.022, 0.07, 5.1, AMBER, s * 1.052, 1.06, 0, { r: 0.008 }); b.box(0.022, 0.035, 5.1, CREAM, s * 1.052, 0.97, 0, { r: 0.008 }); rod(b, [s * 0.1, 1.24, 2.63], [s * 0.6, 1.62, 2.58], 0.014, INK);
-    for (const u of [0, 0.22]) rod(b, [s * 1.0, 1.72 + u, 2.42], [s * 1.12, 1.7 + u, 2.6], 0.014, INK); b.box(0.12, 0.34, 0.08, INK, s * 1.13, 1.58, 2.62, { r: 0.035 });
-    b.box(0.03, 0.025, 4.7, shade(CREAM, -0.3), s * 0.985, 2.36, 0, { r: 0.01 });
-  }
-  // The folding door on the kerb side, all glass in a dark frame, with a bright step.
-  for (const z of [0.08, 0.68]) { b.box(0.07, 1.86, 0.58, INK, 1.035, 0.4, z, { r: 0.02 }); b.box(0.03, 0.66, 0.44, 0x4a636f, 1.064, 0.54, z, { r: 0.01 }); b.box(0.03, 0.88, 0.44, 0x7593a0, 1.064, 1.28, z, { r: 0.01 }); b.box(0.026, 0.3, 0.022, CHROME, 1.088, 1.02, z + (z < 0.4 ? 0.19 : -0.19), { r: 0.008 }); }
-  b.box(0.16, 0.06, 1.24, CHROME, 1.05, 0.33, 0.38, { r: 0.02 }); b.box(0.8, 0.1, 1.3, CREAM, 0, 2.53, -1.0, { r: 0.045 });
 }
 
 /** A classic city scooter: a curved shield, round cowls over the engine, a stitched saddle and the delivery box on its rack. */

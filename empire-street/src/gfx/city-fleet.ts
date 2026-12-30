@@ -1,5 +1,5 @@
 import { crown, rod } from './car-styles';
-import { busBody } from './work-vehicles';
+import { BOARDS, cityBus } from './coachwork';
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
 import { CAB_PAINT, carMesh, truckMesh, vanMesh } from './models';
@@ -9,15 +9,15 @@ import { carGroundShadow } from './car-shadow';
 import type { VehicleKind } from '../online/home-car';
 
 function minibus(color:number) {
-  const b=new Builder(); busBody(b,color);
+  const b=new Builder(); cityBus(b,color);
   const bus=b.mesh(MAT.solid,true);
-  const route=signMesh('01  CITY LOOP','#182c3d','#ffcf67',1.52,.28);
-  route.position.set(0,2.23,2.7);
+  const route=signMesh('01  CITY LOOP','#182c3d','#ffcf67',1.2,.2);
+  route.position.set(0,BOARDS.front.y,BOARDS.front.z); route.rotation.x=BOARDS.front.lean;
   const shadow=carGroundShadow();
   shadow.scale.set(1.18,1,1.45);
-  const rear=signMesh('01  CITY LOOP','#182c3d','#ffcf67',1.2,.24);
-  rear.position.set(0,1.95,-2.70);
-  rear.rotation.y=Math.PI;
+  const rear=signMesh('01  CITY LOOP','#182c3d','#ffcf67',1.0,.17);
+  rear.position.set(0,BOARDS.rear.y,BOARDS.rear.z);
+  rear.rotation.set(-BOARDS.rear.lean,Math.PI,0);
   bus.add(route,rear,shadow);
   return bus;
 }

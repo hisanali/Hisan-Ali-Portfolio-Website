@@ -587,6 +587,8 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] Indicators show the side the car turns to: 90 of 90 junction turns, against 0 of 52 in 0.62
 - [x] Closed cabs keep their roof and windscreen while the door is open
 - [ ] Seen in 0.62 as well: now and then two vehicles overlap for a moment at a tight junction or outside the market car park, by up to about half a metre, in roughly one eight-minute run out of five
+- [ ] Known, also in 0.62: now and then the streets round the bridge and the market snarl up for minutes, when a taxi or tow truck is wedged between others in view of the player
+- [x] Both buses rebuilt as one rounded shell (`src/gfx/coachwork.ts`): cut wheel arches, flush curved glass, wraparound lamps, folding glass doors, and padded seats on the open deck
 - [x] A car leaving a car park nose to nose with another no longer waits for ever while the player watches: after 10 seconds it joins the traffic
 - [ ] Not tried on a real phone
 

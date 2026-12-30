@@ -76,7 +76,7 @@ export function house(b: Builder, paint: number, g: Glass) {
   for (const s of [-1, 1]) b.box(0.03, 0.026, long - 0.04, CHROME, s * (g.wr + 0.012), g.y1 - 0.055, mid, { r: 0.01 });
 }
 
-type Rim = 'cap' | 'alloy' | 'wire' | 'steel';
+type Rim = 'cap' | 'alloy' | 'wire' | 'steel' | 'coach';
 export function wheels(b: Builder, hw: number, axles: number[], r: number | number[], wide: number, kind: Rim, paint: number) {
   axles.forEach((z, i) => {
     const R = typeof r === 'number' ? r : r[i];
@@ -91,6 +91,11 @@ export function wheels(b: Builder, hw: number, axles: number[], r: number | numb
           b.cyl(R * 0.7, R * 0.7, 0.02, 0x15171b, O, R - 0.01, z, { rz: Math.PI / 2, seg: 20 }); b.torus(R * 0.7, 0.022, 0xc9ced1, s * (hw + 0.006), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 });
           for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; b.box(0.026, R * 0.64, 0.055, 0xc9ced1, s * (hw + 0.014), R - R * 0.32 + Math.cos(a) * R * 0.34, z + Math.sin(a) * R * 0.34, { rx: a }); }
           b.cyl(R * 0.17, R * 0.17, 0.035, paint, s * (hw + 0.022), R - 0.0175, z, { rz: Math.PI / 2, seg: 12 });
+        } else if (kind === 'coach') {
+          // A road tyre with a rounded shoulder, and a dished rim held by a ring of nuts.
+          b.torus(R * 0.84, R * 0.12, INK, s * (hw - 0.035), R, z, { ry: Math.PI / 2, seg: 24, rings: 6 }); b.cyl(R * 0.7, R * 0.7, 0.02, 0x15171b, s * (hw - 0.012), R - 0.01, z, { rz: Math.PI / 2, seg: 22 }); b.torus(R * 0.66, 0.022, paint, s * (hw + 0.004), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 }); b.cyl(R * 0.62, R * 0.62, 0.02, paint, s * (hw - 0.006), R - 0.01, z, { rz: Math.PI / 2, seg: 22 });
+          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; b.cyl(0.028, 0.028, 0.012, 0x15171b, s * (hw + 0.004), R - 0.006 + Math.cos(a) * R * 0.49, z + Math.sin(a) * R * 0.49, { rz: Math.PI / 2, seg: 8 }); b.cyl(0.012, 0.012, 0.03, CHROME, s * (hw + 0.012), R - 0.015 + Math.cos(a + 0.39) * R * 0.31, z + Math.sin(a + 0.39) * R * 0.31, { rz: Math.PI / 2, seg: 6 }); }
+          b.cyl(R * 0.2, R * 0.23, 0.05, CHROME, s * (hw + 0.012), R - 0.025, z, { rz: -s * Math.PI / 2, seg: 14 });
         } else if (kind === 'wire') {
           b.torus(R * 0.74, 0.028, paint, s * (hw - 0.004), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 }); b.cyl(R * 0.7, R * 0.7, 0.012, 0x3a3230, s * (hw - 0.03), R - 0.006, z, { rz: Math.PI / 2, seg: 20 });
           for (let k = 0; k < 6; k++) bar(R * 1.42, 0.018, k / 6 * Math.PI, CREAM, s * (hw - 0.012 + (k % 2) * 0.006));

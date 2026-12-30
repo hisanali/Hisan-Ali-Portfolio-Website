@@ -1,65 +1,31 @@
 // The valley's buses and what stands at their stops: an open-topped bus, shelters, flags and the taxi ranks' posts.
 
-import { wheels } from '../gfx/car-styles';
 import * as THREE from 'three';
-import { Builder, MAT } from '../gfx/builder';
+import { Builder, MAT, crafted, finished } from '../gfx/builder';
+import { OPEN_BOARDS, litSaloon, openDeckBus, windscreen } from '../gfx/coachwork';
 import { signMesh } from '../gfx/labels';
 import { apartmentLights } from '../gfx/night';
 import { carGroundShadow } from '../gfx/car-shadow';
 
 type B = Builder;
 
-const IVORY = 0xfff1d2, GLASS = 0x21394b, DARK = 0x2b343b, WOOD = 0x8c5b38, BRASS = 0xd9ad58;
+const IVORY = 0xfff1d2, DARK = 0x2b343b, WOOD = 0x8c5b38, BRASS = 0xd9ad58;
 /** Where the top deck's floor is, and its seats: across and along, the first of them the front one by the kerb. */
 export const TOP = 1.95, SEATS: [number, number][] = [[0.52, 1.35], [-0.52, 1.35], [0.52, 0.42], [-0.52, 0.42], [0.52, -0.51], [-0.52, -0.51], [0.52, -1.44], [-0.52, -1.44]];
 /** The way in, on the kerb side. */
 export const DOOR = { x: 1.06, z: 0.38 };
 
 const shells = new Map<number, THREE.BufferGeometry>();
-function body(color: number) {
-  const known = shells.get(color); if (known) return known;
-  const b = new Builder(); wheels(b, 1.1, [-1.65, 1.65], 0.41, 0.24, 'cap', IVORY);
-  b.box(2.02, 1.5, 5.3, IVORY, 0, 0.4, 0, { r: 0.15 }); b.box(2.06, 0.66, 5.34, color, 0, 0.38, 0, { r: 0.1 }); b.box(2.08, 0.16, 5.36, color, 0, 1.8, 0, { r: 0.05 });
-  for (const s of [-1, 1]) {
-    // Wheels under rounded arches.
-    for (const z of [-1.65, 1.65]) { b.box(0.05, 0.07, 1.06, IVORY, s * 1.03, 0.84, z, { r: 0.02 }); }
-    for (let i = 0; i < 5; i++) { if (s > 0 && (i === 2 || i === 3)) continue; b.box(0.04, 0.58, 0.86, GLASS, s * 1.012, 1.16, -2 + i, { r: 0.02 }); b.box(0.06, 0.05, 0.88, WOOD, s * 1.026, 1.12, -2 + i, { r: 0.015 }); }
-    b.box(0.03, 0.05, 5.0, BRASS, s * 1.04, 1.045, 0);
-    // The side of the top deck: a painted panel under a wooden rail.
-    b.box(0.06, 0.46, 4.9, color, s * 0.99, TOP, -0.1, { r: 0.02 }); b.box(0.02, 0.06, 4.6, IVORY, s * 1.025, TOP + 0.26, -0.1); b.box(0.1, 0.05, 4.96, WOOD, s * 0.99, TOP + 0.46, -0.1, { r: 0.02 });
-    for (const z of [-2.4, -0.8, 0.8, 2.3]) b.cyl(0.022, 0.022, 0.2, BRASS, s * 0.99, TOP + 0.5, z, { seg: 6 }); b.cyl(0.02, 0.02, 4.72, BRASS, s * 0.99, TOP + 0.71 - 2.36, -0.05, { rx: Math.PI / 2, seg: 6 });
-    b.sphere(0.16, 0xfff3c4, s * 0.72, 0.86, 2.63, { sz: 0.5, seg: 12 }); b.cyl(0.19, 0.19, 0.05, BRASS, s * 0.72, 0.835, 2.63, { rx: Math.PI / 2, seg: 14 });
-    b.box(0.2, 0.34, 0.04, 0xe74940, s * 0.84, 0.62, -2.67); b.box(0.12, 0.24, 0.14, DARK, s * 1.14, 1.32, 2.36, { r: 0.03 });
-  }
-  b.box(1.78, 0.62, 0.05, GLASS, 0, 1.12, 2.64, { r: 0.03 }); b.box(0.05, 0.62, 0.06, IVORY, 0, 1.12, 2.655); b.box(1.5, 0.5, 0.05, GLASS, 0, 1.2, -2.64, { r: 0.03 });
-  for (let i = 0; i < 4; i++) b.box(0.78, 0.035, 0.05, DARK, 0, 0.6 + i * 0.075, 2.675); b.box(2.06, 0.14, 0.14, DARK, 0, 0.3, 2.62, { r: 0.05 }); b.box(2.06, 0.14, 0.14, DARK, 0, 0.3, -2.62, { r: 0.05 });
-  // Folding doors with a bright step.
-  for (const z of [0.08, 0.68]) { b.box(0.05, 1.34, 0.56, DARK, 1.02, 0.42, z); b.box(0.03, 1.0, 0.44, 0x47697a, 1.045, 0.64, z); } b.box(0.14, 0.07, 1.26, BRASS, 1.04, 0.34, 0.38);
-  // The top deck: boards, benches, and a curved stair at the back with its own rail.
-  b.box(1.92, 0.05, 4.9, 0xb08a5e, 0, TOP - 0.05, -0.05); b.box(1.96, 0.62, 0.06, color, 0, TOP, 2.34, { r: 0.02 }); b.box(2.02, 0.05, 0.1, WOOD, 0, TOP + 0.62, 2.34, { r: 0.02 }); b.box(1.96, 0.62, 0.06, color, 0, TOP, -2.54, { r: 0.02 }); b.box(2.02, 0.05, 0.1, WOOD, 0, TOP + 0.62, -2.54, { r: 0.02 });
-  for (const [x, z] of SEATS) { b.box(0.78, 0.07, 0.42, WOOD, x, TOP + 0.34, z, { r: 0.02 }); b.box(0.78, 0.36, 0.05, WOOD, x, TOP + 0.42, z - 0.24, { rx: -0.12, r: 0.02 }); for (const u of [-0.3, 0.3]) b.box(0.05, 0.34, 0.3, DARK, x + u, TOP, z); }
-  b.box(0.8, 0.02, 0.62, DARK, -0.5, TOP + 0.005, -2.12); for (let i = 0; i < 3; i++) b.box(0.7, 0.03, 0.16, BRASS, -0.5, TOP + 0.012 - i * 0.004, -1.94 - i * 0.18);
-  b.cyl(0.02, 0.02, 0.62, BRASS, -0.08, TOP, -1.82, { seg: 6 }); b.cyl(0.02, 0.02, 0.62, BRASS, -0.08, TOP, -2.42, { seg: 6 }); b.cyl(0.02, 0.02, 0.6, BRASS, -0.08, TOP + 0.62 - 0.3, -2.12, { rx: Math.PI / 2, seg: 6 });
-  const g = b.geometry(); shells.set(color, g); return g;
-}
-/** The lower deck's lamps after dark: a warm pane over every window, with the seats and a few heads against it. */
-let warm: THREE.BufferGeometry | undefined;
-function saloon() {
-  if (warm) return warm;
-  const b = new Builder(), LIT = 0xe8b768, HIGH = 0xffdc9a, SHADE = 0x6d4a33;
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const door = s > 0 && (i === 2 || i === 3); if (door) continue;
-    const x = s * 1.036, z = -2 + i; b.box(0.006, 0.34, 0.8, LIT, x, 1.2, z); b.box(0.006, 0.16, 0.8, HIGH, x, 1.54, z); b.box(0.004, 0.16, 0.36, SHADE, x + s * 0.004, 1.2, z - 0.12); if ((i + (s > 0 ? 1 : 0)) % 2) b.sphere(0.1, SHADE, x + s * 0.004, 1.44, z - 0.1, { sx: 0.04, seg: 10, rings: 6 });
-  }
-  b.box(1.4, 0.4, 0.006, LIT, 0, 1.25, -2.668); warm = b.geometry(); return warm;
-}
+function body(color: number) { let g = shells.get(color); if (!g) shells.set(color, g = crafted('body', () => { const b = new Builder(); openDeckBus(b, color, SEATS); return b.geometry(); })); return g; }
+let warm: THREE.BufferGeometry | undefined, clear: THREE.BufferGeometry | undefined;
 
 /** An open-topped bus with its line and destination on the front, back and kerb side. */
 export function openBus(color: number, title: string) {
-  const m = new THREE.Mesh(body(color), MAT.solid); m.castShadow = m.receiveShadow = true;
-  const front = signMesh(title, '#182c3d', '#ffcf67', 1.7, 0.28), rear = signMesh(title, '#182c3d', '#ffcf67', 1.5, 0.25), side = signMesh(title, '#fff1d2', '#33424c', 1.9, 0.2);
-  front.position.set(0, TOP + 0.32, 2.38); rear.position.set(0, TOP + 0.32, -2.58); rear.rotation.y = Math.PI; side.position.set(1.045, TOP + 0.13, -1.1); side.rotation.y = Math.PI / 2;
-  const shade = carGroundShadow(); shade.scale.set(1.18, 1, 1.45); m.add(front, rear, side, shade, new THREE.Mesh(saloon(), apartmentLights[0])); return m;
+  if (!warm) { const lit = new Builder(), pane = new Builder(); litSaloon(lit); windscreen(pane); warm = lit.geometry(); clear = pane.geometry(); }
+  const m = finished(new THREE.Mesh(body(color), MAT.solid)), at = OPEN_BOARDS; m.castShadow = m.receiveShadow = true;
+  const front = signMesh(title, '#182c3d', '#ffcf67', 1.24, 0.21), rear = signMesh(title, '#182c3d', '#ffcf67', 1.24, 0.21), side = signMesh(title, '#fff1d2', '#33424c', 1.9, 0.2);
+  front.position.set(0, at.front.y, at.front.z); front.rotation.x = at.front.lean; rear.position.set(0, at.rear.y, at.rear.z); rear.rotation.set(-at.rear.lean, Math.PI, 0); side.position.set(at.side.x, at.side.y, -1.1); side.rotation.y = Math.PI / 2;
+  const shade = carGroundShadow(); shade.scale.set(1.18, 1, 1.45); m.add(front, rear, side, shade, new THREE.Mesh(warm, apartmentLights[0]), new THREE.Mesh(clear, MAT.glass)); return m;
 }
 
 /** A timber and glass shelter 2.7 m wide, open towards the road (+z), with a bench along the back. */
