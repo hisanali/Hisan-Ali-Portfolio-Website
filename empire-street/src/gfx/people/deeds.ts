@@ -87,7 +87,7 @@ const mug = fix([1, 0, 0], [0, 0, 1], [PALM - .0055 - .064, 0, 0]), mugLip = tip
 const boba = stand(.0362, -.006), straw = tipOf(boba, 0, .168, -.016);
 const phone = flat(.0053, .004, .024), callEar = tipOf(phone, 0, .055, .006);
 const cone = stand(.0165, .010), coneTop = tipOf(cone, -.020, .098, 0);
-const apple = stand(.0385), appleSide = tipOf(apple, -.040, .004, 0);
+const apple = stand(.0385), appleSide = tipOf(apple, -.006, .036, .004);
 const slice = fix([0, -1, 0], [-1, 0, 0], [PALM - .007, -.016, -.040]), sliceTip = tipOf(slice, 0, .003, .091);
 const croissant = fix([0, 0, 1], [-1, 0, 0], [PALM - .024, 0, .024]), horn = tipOf(croissant, .056, .004, -.012);
 const noodleBox = stand(.045, .006), sticks = pen(.55, .72, 6, -.030), sticksTip = tipOf(sticks, 0, 0, .134);
@@ -113,7 +113,7 @@ const D = {
   /** Ice cream: thin cone between closed fingers, small licks. */
   cone: { gaze: .3, nod: t => .05 + .05 * nibble(t), jaw: t => .34 * nibble(t), hand(h, _, t) { lay(h, S([.10, .27, .27], [-.62, .16, .76], [.0, 1, -.10]), round(13)); const k = nibble(t); lips(h, S(MOUTH, [-.80, .10, .55], [-.10, .90, -.42], [.75, -1, .05]), k, coneTop); h.face[1] += .010 * Math.sin(t * 5) * k; }, props: [held('main', 'cone', cone)] },
   /** An apple in the whole hand, bitten from the side. */
-  apple: { jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.15, .20, .28], [-.60, .10, .78], [-.10, .98, .05]), round(31)); lips(h, S(MOUTH, [-.93, .12, .33], [.05, .95, -.12], [.8, -1, .1]), bite(t), appleSide); }, props: [held('main', 'apple', apple)] },
+  apple: { jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.15, .20, .28], [-.60, .10, .78], [-.10, .98, .05]), round(31)); lips(h, S(MOUTH, [-.72, .56, .40], [.10, .48, -.87], [.8, -1, .1]), bite(t), appleSide); }, props: [held('main', 'apple', apple)] },
   /** Pizza: crust between thumb and fingers, palm up, the point to the mouth. */
   slice: { gaze: .3, jaw: t => chew(t, 6.4, .55, .72), hand(h, _, t) { lay(h, S([.15, .20, .32], [-.86, .08, .46], [.44, .05, .89]), [.42, .42, .36, .40, .50, .50, 97, -40, 22]); lips(h, S([0, -.063, .097], [-.97, .12, -.10], [-.05, -.24, .97], [.8, -1, .35]), bite(t), sliceTip); }, props: [held('main', 'slice', slice)] },
   /** A croissant held by one end. */
@@ -130,7 +130,7 @@ const D = {
   /** The phone lies on the fingers; only the thumb moves. */
   phone: { gaze: 1, nod: () => .33, hand(h, _, t) { const u = cycle(t, 2.7), k = up(u, .10, .34, .50, .82); lay(h, S([.050, .29, .29], [-.86, .30, .42], [.10, .70, .70]), busy(0, [.34, .82, .30, .78, .40, .88, 84, -33, 26], 0, 0, 0, 0)); live[0][6] = 80 + 17 * k; live[0][8] = 22 + 16 * k; }, props: [held('main', 'phone', phone)] },
   /** On the phone: held at the ear, elbow out, a word now and then. */
-  call: { nod: t => .03 + .05 * Math.sin(t * .8), turn: t => .10 * Math.sin(t * .37), jaw: t => Math.max(0, Math.sin(t * .55)) * .38 * Math.abs(Math.sin(t * 6.3)), hand(h) { lay(h, S([.15, .55, .10], [-.10, .72, .62], [0, .66, -.70], [.9, -.8, .1]), [.30, .70, .22, .55, .36, .78, 92, -30, 48]); lips(h, S([.090, -.012, -.002], [-.10, .72, .62], [0, .66, -.70], [.9, -.8, .1]), 1, callEar); }, props: [held('main', 'phone', phone)] },
+  call: { nod: t => .03 + .05 * Math.sin(t * .8), turn: t => .10 * Math.sin(t * .37), jaw: t => Math.max(0, Math.sin(t * .55)) * .38 * Math.abs(Math.sin(t * 6.3)), hand(h) { lay(h, S([.15, .55, .10], [-.10, .72, .62], [0, .66, -.70], [.45, -1, .30]), [.30, .70, .22, .55, .36, .78, 92, -30, 48]); lips(h, S([.090, -.012, -.002], [-.10, .80, .55], [0, .55, -.80], [.45, -1, .30]), 1, callEar); }, props: [held('main', 'phone', phone)] },
   /** A book open in both hands, thumbs on the pages; now and then one hand turns a leaf. */
   book: { both: true, gaze: 1, nod: () => .36, hand(h, other, t) {
     lay(h, S([.118, .235, .285], [-.75, .45, .45], [.30, .78, .20], [.7, -1, -.2]), [.34, .42, .24, .36, .44, .52, 96, -46, 30]); if (other) return;
@@ -229,7 +229,7 @@ const D = {
   /** Choosing: reach for one, turn it in the light, put it back. */
   browse: { gaze: .6, nod: t => .16 + .10 * up(cycle(t, 9), .30, .42, .64, .74), lean: t => .07 * (up(cycle(t, 9), .08, .20, .28, .40) + up(cycle(t, 9), .64, .76, .82, .94)), hand(h, _, t) {
     const u = cycle(t, 9), out = up(u, .08, .20, .28, .40) + up(u, .64, .76, .82, .94), look = up(u, .30, .42, .64, .74), shut = up(u, .20, .25, .77, .82);
-    lay(h, S([.20, -.10, .10], [-.10, -.80, .55], [-.45, .30, .80]), mix(0, REST, round(31), shut)); toward(h, S([.12, .12, .52], [-.10, -.45, .88], [-.85, .40, .15], [.7, -1, -.4]), out); toward(h, S([.07, .29, .30], [-.55, .35, .75], [-.55, .75, .10], [.7, -1, -.1]), look); roll(h, .8 * Math.sin(t * 1.5) * look);
+    lay(h, S([.20, -.10, .10], [-.10, -.80, .55], [-.45, .30, .80]), mix(0, REST, round(31), shut)); toward(h, S([.12, .12, .52], [-.10, -.45, .88], [-.85, .40, .15], [.7, -1, -.4]), out); toward(h, S([.08, .27, .31], [-.50, .30, .82], [.78, .45, .30], [.5, -1, -.1]), look); roll(h, .5 * Math.sin(t * 1.5) * look);
   }, props: [held('main', 'apple', apple, { show: t => { const u = cycle(t, 9); return u > .225 && u < .795; } })] },
   /** At the till: one finger on the keys, the other hand flat on the counter. */
   till: { both: true, gaze: .7, nod: () => .24, hand(h, other, t) {

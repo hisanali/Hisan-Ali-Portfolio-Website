@@ -1490,7 +1490,7 @@ export class CharacterRenderer {
   private wear(outfit:Outfit,parts:string[],pack:boolean,level:number,m:Mind){
     if(!this.crowd.ready)return;
     const bearing=postures.get(m)??EASY;
-    mien.lid=Math.min(1,m.lid+.20*bearing.down);mien.jaw=Math.min(1,m.jaw+bearing.jaw);mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=Math.max(-1,m.eyeY-.7*bearing.down);
+    mien.lid=Math.min(1,m.lid+.20*bearing.down);mien.jaw=Math.min(1,m.jaw+bearing.jaw);mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up+.45*bearing.down;mien.gazeX=m.eyeX;mien.gazeY=Math.max(-1,m.eyeY-.7*bearing.down);
     this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
   }
 

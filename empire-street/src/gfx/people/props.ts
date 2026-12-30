@@ -129,6 +129,8 @@ export function prop(name: PropName, b: Builder) {
     case 'bookLeaf': b.box(.130, .196, .0012, PAPER, .065, -.098, 0); break;
     case 'newspaper':
       for (const s of [-1, 1]) { b.box(.200, .330, .004, 0xf0eadb, s * .099, -.165, .008, { ry: -s * .20 }); b.box(.150, .022, .0008, 0x5b5a5e, s * .096, .112, .0225, { ry: -s * .20 }); b.box(.082, .076, .0008, 0x9fb0b8, s * .120 - .012, .018, .024, { ry: -s * .20 }); for (let i = 0; i < 12; i++) b.box(i < 5 ? .056 : .150, .0046, .0008, 0xaaa59a, i < 5 ? s * .096 - .046 : s * .096, .082 - i * .0165 - (i > 4 ? .004 : 0), .0225, { ry: -s * .20 }); }
+      // The outside, which everybody else sees: a title over the front page, and the back page.
+      for (const s of [-1, 1]) { const k = { ry: -s * .20 }; b.box(.164, s > 0 ? .012 : .030, .0008, s > 0 ? 0x77726a : 0x4a4d55, s * .1035, .112, .0054, k); if (s < 0) b.box(.164, .098, .0008, 0xc58d63, s * .1035, .000, .0054, k); for (let i = 0; i < 14; i++) { const low = s > 0 || i > 8; if (low) for (const c of [-.058, 0, .058]) b.box(.048, .0046, .0008, 0xaaa59a, s * .1035 + c, .090 - i * .0162, .0054 - c * Math.sin(k.ry), k); } }
       break;
     case 'clipboard':
       b.box(.225, .305, .007, 0xa8743f, 0, -.1525, 0, { r: .006 }); b.box(.200, .262, .003, PAPER, 0, -.142, .0048); b.box(.082, .026, .012, STEEL, 0, .122, .008, { r: .004 }); b.cyl(.010, .010, .050, 0x8f979c, 0, .118, .014, { rz: Math.PI / 2, seg: 8 });
