@@ -1,0 +1,98 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T12:00:00Z"
+ },
+ "title": "Signal Flight — Phase 00 master plan",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 2310,
+   "title": "01 Master plan"
+  },
+  "Map.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 2400,
+   "h": 2360,
+   "title": "02 Neon Harbour course map"
+  },
+  "Gates.dc.html": {
+   "x": 0,
+   "y": 2480,
+   "w": 1600,
+   "h": 2640,
+   "title": "03 Gates, heights and clearances"
+  },
+  "Storyboard.dc.html": {
+   "x": 1680,
+   "y": 2480,
+   "w": 1600,
+   "h": 1640,
+   "title": "04 Opening 20 seconds"
+  },
+  "Peregrine.dc.html": {
+   "x": 3360,
+   "y": 2480,
+   "w": 1600,
+   "h": 1700,
+   "title": "05 SF-01 Peregrine"
+  },
+  "Cockpit.dc.html": {
+   "x": 0,
+   "y": 5240,
+   "w": 1600,
+   "h": 1650,
+   "title": "06 Cockpit layout"
+  },
+  "Lighting.dc.html": {
+   "x": 1680,
+   "y": 5240,
+   "w": 1600,
+   "h": 1970,
+   "title": "07 Day, sunset, blue hour, night"
+  },
+  "Modes.dc.html": {
+   "x": 3360,
+   "y": 5240,
+   "w": 1600,
+   "h": 2220,
+   "title": "08 Modes, controls, cameras, scoring"
+  },
+  "Performance.dc.html": {
+   "x": 0,
+   "y": 7580,
+   "w": 1600,
+   "h": 2010,
+   "title": "09 Loading and frame rate"
+  },
+  "Roadmap.dc.html": {
+   "x": 1680,
+   "y": 7580,
+   "w": 1600,
+   "h": 2350,
+   "title": "10 Later phases and open decisions"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Map.dc.html",
+  "Gates.dc.html",
+  "Storyboard.dc.html",
+  "Peregrine.dc.html",
+  "Cockpit.dc.html",
+  "Lighting.dc.html",
+  "Modes.dc.html",
+  "Performance.dc.html",
+  "Roadmap.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
