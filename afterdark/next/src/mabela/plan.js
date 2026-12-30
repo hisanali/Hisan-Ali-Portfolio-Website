@@ -10,9 +10,13 @@ set('row', { floors: 1 }, 54, 131, 149, 156, 145, 70, 104); set('row', { floors:
 // the workshops west of the second cross street, and the big sheds south of the roundabout
 set('work', { floors: 1 }, 56, 76, 81, 113, 133, 140, 143, 208, 203, 150, 220, 235, 239, 84); set('shed', { h: 8.2 }, 115, 139, 221); set('yard', { floors: 1 }, 60, 66, 77, 110, 96, 100, 123, 126, 141, 207, 61, 83, 231, 218);
 set('twin', { floors: 2 }, 65, 98, 43, 63, 108, 130, 213);
+// Real buildings the open map does not have, traced from the lie of the shops: opposite Bella, the City Lock block, the wing on the hotel's north side, the low restaurant behind Bella; then low rows where real shops are pinned but no outline exists (approximate).
+const R4 = (x0, x1, z0, z1) => [x0, z0, x1, z0, x1, z1, x0, z1], MORE = [[300, R4(-1.6, 19.1, -62.6, -39.4)], [301, [22.8, -86.3, 41, -86.3, 41, -81.3, 44.5, -81.3, 45.6, -41.8, 22.8, -41.1]], [302, R4(33.9, 48.7, 13.5, 23.4)], [303, R4(-18.5, -11.1, 24.5, 33.9)],
+  [304, R4(59.5, 77.5, -10.6, 6)], [305, R4(83, 96.5, -9.5, 11)], [306, R4(48, 97.5, 54, 66)], [307, R4(74, 96, 20, 33)], [308, R4(-149.5, -127, -10, 7)], [310, R4(-149, -127.5, 40, 66)], [311, R4(-26, -4, 101, 116)], [312, R4(-25, -9.6, 124, 146.5)], [313, R4(120, 168, 198, 212)], [314, R4(-16, 4, 56, 78)], [316, R4(-64, -45, 196.5, 211)]];
+set('row', { floors: 1, sure: 1, bays: 4, crest: 1 }, 300); set('mixed', { floors: 2, sure: 1, bays: 5 }, 301); set('row', { floors: 1, sure: 1 }, 302, 303, 305); set('row', { floors: 1 }, 304, 306, 307, 310, 311, 312, 314, 17); set('mixed', { floors: 3 }, 308, 70); set('work', { floors: 1 }, 313, 316, 23); set('row', { floors: 1, sure: 1 }, 11);
 const cen = p => { let a = 0, x = 0, z = 0; for (let i = 0; i < p.length; i++) { const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], c = ax * bz - bx * az; a += c; x += (ax + bx) * c; z += (az + bz) * c; } return [x / 3 / a, z / 3 / a, Math.abs(a) / 2]; };
 /** every building: outline, middle, kind, height, and for each wall its outward side, the street it looks at, and whether a neighbour stands close */
-export const PLOTS = OUTLINES.map(([id, f]) => {
+export const PLOTS = [...OUTLINES, ...MORE].map(([id, f]) => {
   const p = pairs(f), [x, z, area] = cen(p), t = T[id] || (area < 72 ? { kind: 'hut', floors: 1 } : z > 95 || z > -100 ? { kind: 'mixed', floors: 2 } : { kind: 'villa', floors: 2 }), r = rng(id * 131 + 7), floors = t.floors || 1;
   if (t.kind === 'villa' && r() < .13) t.floors = 3; const fh = t.kind === 'work' || t.kind === 'yard' ? r.r(4.3, 5.6) : t.kind === 'row' && floors === 1 ? r.r(4.4, 5.2) : t.kind === 'hut' ? r.r(2.7, 3.3) : t.kind === 'mixed' || t.kind === 'row' ? 4.3 : 3.55, h = t.h || fh + ((t.floors || floors) - 1) * 3.4 + (t.kind === 'hut' ? .2 : r.r(.8, 1.25));
   return { id, p, x, z, area, seed: id * 131 + 7, sure: 0, ...t, floors: t.floors || floors, fh, h };

@@ -407,8 +407,20 @@ No map change. Every name here is invented except Bella Bathwares and Water Stud
 - [x] Window cards, sticker strips and goods on the pavement suit the trade, and nothing stands across a door. Workshops differ between cars, metal and wood.
 - [x] Fixed on the way: a missing fence post in the marina quarter that gave a drawing error.
 - [x] Loading, software drawing, compressed, one run at each of two sizes: Ma'bela playable after 4.3 and 5.2 s with 1.1 MB; Muttrah 5.1 and 6.3 s with 1.2 MB; Lantern Quarter 21.5 and 18.0 s with 7.1 MB. A frame in Ma'bela takes 0.40 s, against 0.37 s before; still no measurement on a graphics card.
-- [ ] Shop names are ours, not the real neighbours', until their owners agree. Most fronts are still approximate.
+- [ ] Muttrah's shop names are still ours. Around Bella they are now the real ones, see below.
 - [ ] Muscat's rules on board sizes and lighting were not found in full.
+
+### Real neighbours around Bella (30 December 2026)
+
+- [x] 102 real shops stand on the front nearest their own map pin; no invented shop name is left in Al Ma'bela. The hotel board is the hotel's own.
+- [x] 15 buildings that our open map lacked but the shops' pins proved. Their outlines are approximate.
+- [x] Boards fill the whole panel over a front, as in the photographs, and are drawn by us in plain letters. Dust, water streaks, blown sand and blank panels in place of new ones.
+- [x] A front nobody could be found for has a shutter or dusty glass and no words.
+- [x] 59 node tests, all browser, room, till and trip tests pass. Load 4.3 s open and 5.3 s on 4G for 1.2 MB, as before. Frame time with software drawing went from about 395 to 432 ms. Not measured on a real phone or graphics card.
+- [ ] Google Street View pictures could not be opened from here. Public shop photographs and map pins were used instead.
+- [ ] Shops marked `n` in `src/mabela/names.js` have a real name and place, but their front was not seen.
+- [ ] Which bay of a building a shop has is the nearest one to its pin, not surveyed. A few shops share crowded walls and sit some metres off.
+- [ ] The grass terraces, umbrellas and brick arch of some shops are not built. One building that clashes with the mosque was left out.
 
 ## Future extensions: ideas only
 

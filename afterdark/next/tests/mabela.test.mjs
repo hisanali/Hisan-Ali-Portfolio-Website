@@ -8,6 +8,10 @@ test('the block is the real one: Bella on its corner, the mapped streets and bui
   assert.equal(PLACE, 'mabela'); assert.ok(P.PLOTS.length > 150, 'buildings ' + P.PLOTS.length); const b = P.byId.get(0) || P.byId.get('0'); assert.ok(hyp(b.x, b.z) < 2, 'Bella stands at the middle of the map'); assert.ok(G.WAYS.length > 25);
   const main = G.near(0, -27); assert.equal(main.s.k, 't', 'the main street passes in front'); assert.ok(main.d < 0);
 });
+test('every neighbour is a real shop, named once, on a building that exists; nothing is made up', async () => {
+  const { REAL } = await at('mabela/real.js'), B = readFileSync(new URL('../src/mabela/names.js', import.meta.url), 'utf8').split('\n').map(l => l.split('|')).filter(l => l.length === 12 && !l[0].startsWith('//')).map(l => ({ key: l[11].replace(/\W+$/, '') })), all = REAL.flatMap(q => q.shops.map(s => ({ ...s, id: q.id }))), keys = new Set(B.map(b => b.key)); for (const s of all) { assert.ok(P.byId.get(s.id), `building ${s.id} of ${s.key}`); assert.ok(keys.has(s.key), 'no board for ' + s.key); }
+  assert.equal(new Set(all.map(s => s.key)).size, all.length, 'a shop stands twice'); assert.deepEqual(B.filter(b => b.key !== 'hotel' && !all.some(s => s.key === b.key)).map(b => b.key), [], 'boards without a shop');
+});
 test('you, your car and everything you can use stand in the clear', () => {
   assert.ok(free(START[0], START[1]), 'start'); for (const [x, z] of [[HOME[0], HOME[1] - 2], [HOME[0], HOME[1] + 2]]) assert.ok(free(x, z, .9), 'car ' + [x, z]); const bad = V.PARKED.filter(([x, z, a]) => [-1.6, 0, 1.6].some(d => !free(x + Math.sin(a) * d, z + Math.cos(a) * d, .8))); assert.deepEqual(bad, [], 'parked cars in walls');
   const C = [...V.PARKED, [HOME[0], HOME[1], HOME[2], 'suv']]; for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) assert.ok(hyp(C[i][0] - C[j][0], C[i][1] - C[j][1]) > 1.9, `parked cars ${C[i]} and ${C[j]}`);

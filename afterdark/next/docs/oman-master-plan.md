@@ -39,7 +39,7 @@ Photos are looked at, never pasted onto walls. Everything is drawn by us.
 | Group | In the game |
 |---|---|
 | Bella Bathwares, SOAL Oman, Hisan Ali | real name and sign, once confirmed by the owner |
-| Real shops in the block | real place, size and trade. Real name and logo only when the shop agrees. Until then, our own believable name |
+| Real shops in the block | real place, size, trade and name, in our own plain lettering with no copied logo or phone number. Changed on 30 December 2026, when the owner asked for only real things. `NAMED` in `src/mabela/real.js` blanks every neighbour's board at once. A shop that is not known gets no name |
 | Big chains (supermarkets, fuel, telecom, banks, food) | the same rule |
 | State emblem, royal logo | never |
 

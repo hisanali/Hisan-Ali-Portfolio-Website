@@ -9,8 +9,9 @@
 | Streets, junctions, roundabout | all in the block | OpenStreetMap and TomTom through Overture Maps | true position. Widths, kerbs and markings approximate |
 | Building outlines | 207 | OpenStreetMap and Microsoft through Overture Maps | true position and shape. A few overlap the tarmac slightly |
 | Buildings matched to photographs | 2 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it |
-| Buildings with one shop front from a listing photograph | 2 | photographs on Google Maps listings, looked at only | the kitchen-equipment shop (one front of its building) and the car-shop row (two shops in it). The rest of both buildings is approximate |
-| Buildings known from the map or listings only | 4 | open listings | kind is known, front approximate: mosque, tower behind Bella, two shop buildings beside it |
+| Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
+| Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
+| Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: mosque and the tower behind Bella |
 | All other buildings | 199 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
@@ -34,13 +35,13 @@
 |---|---|
 | Hotel apartments behind Bella | street front, roof letters, sails, lattice screens, green matting and parked cars from photographs. **Corrected:** it stood five storeys high here and really has ten. Sides and back approximate |
 | Kitchen-equipment shop | yellow frames, deep grey board, white and yellow letters and steel goods from a photograph. Which goods stand where is ours |
-| Car shops | dark boards, yellow letters, white glass doors and shutter from a photograph. The other shops in the row are our guess |
+| Neighbour shops | board colour, wording, layout, frames and goods from photographs where there were any. Marked `n` in `names.js` where the front was not seen. Fronts with no known shop have no name |
 | Paint shop | **not placed**: its map pin falls on open ground, so its building is not known |
 | Mosque | one inside photograph found (cream walls, patterned square columns, white and gold arches). Not yet used, as nobody can go in. The outside was not seen |
 
 ## Names
 
-Bella's marks belong to their owner and are used as the owner asked. The mosque is drawn without a name, and the hotel and other shops have invented names. Homes have no names or personal details.
+Bella's marks belong to their owner and are used as the owner asked. Since 30 December 2026 the neighbours carry their real business names, because the owner asked for only real things. They are written in our own plain lettering, with no copied logos, no phone numbers and no photographs. `NAMED` in `src/mabela/real.js` turns them all off. The mosque is drawn without a name. Homes have no names or personal details.
 
 ## What would make it exact
 
