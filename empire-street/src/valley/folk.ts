@@ -33,6 +33,10 @@ const NEAR = 72, ROD = 1.90;
 /** What somebody does with a while to look at the view, and what a gardener or a net mender does with an hour. */
 export const LOOKING: readonly (DeedName | undefined)[] = ['shade', undefined, 'photo', 'behind', undefined, 'phone', 'behind', 'sip'], IDLING: readonly (DeedName | undefined)[] = ['phone', undefined, 'sip', 'behind', undefined, 'boba', 'call'];
 /** One of a list for some seconds, then the next: a person's own order, and never two neighbours at once. */
+type Turns = readonly (DeedName | undefined)[];
+/** What the hands do at a stop, on the bench there, aboard, in a small boat, on a ship's deck, and when somebody has come to help. */
+export const WAITING: Turns = ['phone', undefined, 'news', 'sip', undefined, 'call', 'behind'], WAITING_SEATED: Turns = ['book', 'phone', undefined, 'news', 'sip'], RIDING: Turns = ['phone', undefined, 'book', undefined],
+  AFLOAT: Turns = ['shade', undefined, 'photo', 'sip', 'phone'], DECK: Turns = ['shade', undefined, 'sip', 'behind'], HELPING: Turns = ['call', undefined];
 export const turnOf = <T>(list: readonly T[], t: number, beat: number, long = 14) => list[(Math.floor(t / long + beat * 0.37) + Math.floor(beat * 1.3)) % list.length];
 
 export class Folk {
@@ -92,7 +96,7 @@ export class Folk {
       if (p.doing === 'row' || p.doing === 'ride') {
         // The rower faces the stern, and the guest there looks where they are going.
         rowing(t, at); const row = p.doing === 'row', v = row ? 0.1 : -1.0, o = oars(t, this.pull), c = GRIP * Math.cos(o.dip);
-        chars.draw(at.x + Math.sin(at.ry) * v, at.y + 0.05, at.z + Math.cos(at.ry) * v, at.ry + (row ? Math.PI : 0), p.look, { ...pose, sitting: true, seat: 0.24, ...(row ? { deed: 'row', deedK: o.pull, deedAt: [OARLOCK.x - c * Math.cos(o.yaw), OARLOCK.y - 0.05 + GRIP * Math.sin(o.dip), v - OARLOCK.z - c * Math.sin(o.yaw)], lookAround: 0 } : { deed: turnOf(LOOKING, t, p.beat) }) });
+        chars.draw(at.x + Math.sin(at.ry) * v, at.y + 0.05, at.z + Math.cos(at.ry) * v, at.ry + (row ? Math.PI : 0), p.look, { ...pose, sitting: true, seat: 0.24, ...(row ? { deed: 'row', deedK: o.pull, deedAt: [OARLOCK.x - c * Math.cos(o.yaw), OARLOCK.y - 0.05 + GRIP * Math.sin(o.dip), v - OARLOCK.z - c * Math.sin(o.yaw)], lookAround: 0 } : { deed: turnOf(AFLOAT, t, p.beat) }) });
         continue;
       }
       if (p.doing === 'bathe' || p.doing === 'float') {

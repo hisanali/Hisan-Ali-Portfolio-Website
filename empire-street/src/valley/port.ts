@@ -20,6 +20,7 @@ import { solid, type Solid, type Solids } from './solids';
 import type { Town } from './town';
 import type { Traffic } from './traffic';
 import { BAY, BOX, COOPER_AT, CRANE, GATE_IN, GATE_OUT, JOINERY_AT, PAD_Z, PORT_DECKS, ROWS_Z, SHIP, STORE_AT, TIMBER_AT, WHARF, YARD_IN, YARD_OUT } from './wharf';
+import { DECK, turnOf } from './folk';
 
 export interface Harbour { perches: Perch[]; missed: string[] }
 
@@ -247,9 +248,9 @@ export class Port {
     if (Math.hypot(this.player.x - CRANE.x, this.player.z - CRANE.z) > 80) return;
     // The signaller watches the load and waves it down.
     const s = this.job ? this.job.step < 4 ? this.job.from : this.job.to : undefined, low = !!s && (s === 'lorry' || s === 'pad') && (this.job!.step === 2 || this.job!.step === 6), x = CRANE.x + 6.2, z = 188.4;
-    chars.draw(x, WHARF.y, z, Math.atan2(CRANE.x - x, this.z - z), this.signaller, { phase: time * 1.2, stride: 0, carrying: false, sitting: false, hop: 0, wave: low, lookAround: !low } as never);
+    chars.draw(x, WHARF.y, z, Math.atan2(CRANE.x - x, this.z - z), this.signaller, { phase: time * 1.2, stride: 0, carrying: false, sitting: false, hop: 0, deed: low ? 'marshal' : 'lookout' });
     // Two of the crew look down from the ship's rail.
-    this.hands.forEach((look, i) => chars.draw(SHIP.x + 11.2 + i * 0.9, SHIP.deck + 0.06, SHIP.z - 3.72, Math.PI + 0.3 * Math.sin(time * 0.3 + i * 2), look, { phase: time * 0.9 + i, stride: 0, carrying: false, sitting: false, hop: 0, lookAround: true } as never));
+    this.hands.forEach((look, i) => chars.draw(SHIP.x + 11.2 + i * 0.9, SHIP.deck + 0.06, SHIP.z - 3.72, Math.PI + 0.3 * Math.sin(time * 0.3 + i * 2), look, { phase: time * 0.9 + i, stride: 0, carrying: false, sitting: false, hop: 0, lookAround: .4 * Math.sin(time * .33 + i * 2), deed: turnOf(DECK, time, i * 6.1) }));
   }
 }
 const SHELLS = new Map<number, THREE.BufferGeometry>(), ROPE = K.rope(), STEEL = new THREE.MeshLambertMaterial({ color: 0x4a4f50 });

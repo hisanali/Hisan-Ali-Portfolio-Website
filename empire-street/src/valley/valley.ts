@@ -21,6 +21,7 @@ import { waterWeather } from '../gfx/open-water';
 import { type CameraView, Stage } from '../gfx/stage';
 import { cast } from '../online/avatar';
 import { Player } from '../world/actors';
+import { TASTE } from '../world/handwork';
 import { BOUNDS, DISTRICTS, SPAWN } from './plan';
 import { Network, riverAt } from './network';
 import { ROSES, pondAt } from './parkland';
@@ -498,10 +499,20 @@ export class Valley {
       b.onclick = () => { orders.hidden = true; if (this.player.stack.count < this.hands) { this.player.give(g.id, g.item, new THREE.Vector3(till.at.x, this.player.y + 1, till.at.z)); this.audio.pop(); } }; return b; }));
     orders.hidden = false;
   }
-  /** Eat or drink what is on top, or put it away. */
+  /** Eat or drink what is on top, or put it away. What is the last thing in the hands is really eaten, each thing in its own way. */
+  private savour = 0;
   private enjoy() {
-    const { stack } = this.player, top = stack.items[stack.count - 1]; if (!top) return;
+    const { stack } = this.player, top = stack.items[stack.count - 1]; if (!top || this.savour > 0) return;
+    const bite = stack.count === 1 && !this.player.waterPose ? TASTE[top.kind] : undefined;
+    if (bite) { this.player.deed = bite.deed; this.player.deedAt = undefined; this.savour = 6.5; }
     stack.remove(top.product, new THREE.Vector3(this.player.x, this.player.y + 1.4, this.player.z)); this.audio.pop(); this.say(food.has(top.kind) ? 'Delicious!' : 'Put away', 1.4);
+  }
+  /** A snack ends when it is eaten, or when the hands are needed for something else. */
+  private savouring(dt: number) {
+    if (this.savour <= 0) return;
+    const p = this.player; this.savour -= dt;
+    if (this.savour > 0 && !p.stack.count && !p.carSeat && !p.cycling && !p.waterPose) return;
+    this.savour = 0; p.deed = undefined;
   }
   say(text: string, seconds = 2.6) { this.notices.say(text, seconds); }
   /** News from the shops and the rooms, in the same place as everything else. */
@@ -673,7 +684,7 @@ export class Valley {
   advance(dt: number) {
     const { player: p, stage, input, car } = this;
     if (this.room && !this.room.connected && !this.room.city) return;
-    this.time += dt;
+    this.time += dt; this.savouring(dt);
     const drive = this.shops.save.settings.drive, hands = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && drive !== 'stick' ? drive : undefined, helm = !!hands;
     if (this.helm.show(hands)) try { const told = `empire-street-${hands}`; if (!localStorage.getItem(told)) { localStorage.setItem(told, '1'); this.say(hands === 'arrows' ? 'Left and right steer, the green arrow goes. Hold the red one to back up' : 'Turn the wheel, hold the green pedal to go. Hold the brake to back up. Settings has arrows too'); } } catch { /* told next time, then */ }
     this.helm.step(dt, car.speed); input.pedals = helm ? this.helm.state : undefined; stage.trailing = helm;

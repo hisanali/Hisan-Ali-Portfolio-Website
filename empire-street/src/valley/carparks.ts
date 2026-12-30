@@ -10,6 +10,7 @@ import type { Network } from './network';
 import { low, overlap, solid, type Solid } from './solids';
 import type { Town } from './town';
 import type { Car, Errand, Traffic } from './traffic';
+import { strollingDeed } from '../gfx/people/deeds';
 
 type P = { x: number; z: number };
 const TAU = Math.PI * 2;
@@ -192,7 +193,7 @@ export class CarParks {
     for (const y of this.yards) for (const b of y.bays) {
       if (!b.walk || !b.owner || Math.hypot(y.park.x - this.player.x, y.park.z - this.player.z) > NEAR + 20) continue;
       const { track, run } = b.walk, q = track.point(run);
-      chars.draw(q.x, this.ground(q.x, q.z), q.z, track.heading(run, 0.35), b.owner, { phase: time * 8.4 + b.index, stride: 0.85, carrying: false, sitting: false, hop: 0, lookAround: 0.3 * Math.sin(time * 0.4 + b.index), umbrella: wet });
+      chars.draw(q.x, this.ground(q.x, q.z), q.z, track.heading(run, 0.35), b.owner, { phase: time * 8.4 + b.index, stride: 0.85, carrying: false, sitting: false, hop: 0, lookAround: 0.3 * Math.sin(time * 0.4 + b.index), umbrella: wet, deed: strollingDeed((b.index * 0.37) % 1) });
     }
   }
   /** For the checks: where everything is. */

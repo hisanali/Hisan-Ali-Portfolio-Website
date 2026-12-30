@@ -49,7 +49,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
 
     if (h.balconies) for (let f = 1; f < h.floors; f++) for (const i of h.balconies) if (rand() < 0.3) {
       const bays = Math.max(2, Math.round((h.w - 0.6) / 2.05)), p = at(-h.w / 2 + 0.3 + (i + 0.5) * (h.w - 0.6) / bays, hv + 0.62);
-      w.places.push({ x: p.x, y: y + GROUND + (f - 1) * STOREY + 0.02, z: p.z, ry: ry + (rand() - 0.5) * 0.7, doing: 'stand', raised: true });
+      w.places.push({ x: p.x, y: y + GROUND + (f - 1) * STOREY + 0.02, z: p.z, ry: ry + (rand() - 0.5) * 0.3, doing: 'stand', raised: true, deed: 'rail', at: [0.18, 0.90, 0.38] });
     }
 
     // ---- how much ground there is -----------------------------------------------------------------
