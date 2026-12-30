@@ -65,7 +65,7 @@ export function piece(name: string): Piece | null {
         const v = at + i, o = v * 4; let x = c[0][i]; const seam = !isWhole && Math.abs(x) <= 6; if (seam) x = 0; pos[o] = x * side; pos[o + 1] = c[1][i]; pos[o + 2] = c[2][i];
         let a = c[3][i] / 127, b = c[4][i] / 127; const up = 1 - Math.abs(a) - Math.abs(b); if (up < 0) { const s = (1 - Math.abs(b)) * (a < 0 ? -1 : 1); b = (1 - Math.abs(a)) * (b < 0 ? -1 : 1); a = s; } if (seam) a = 0; const l = 127 / (Math.hypot(a, b, up) || 1);
         nor[o] = a * l * side; nor[o + 1] = b * l; nor[o + 2] = up * l; nor[o + 3] = Math.min(127, c[5][i] * 127 / 60);
-        const zone = c[6][i]; mark[o] = tint[Math.min(5, zone & 15)]; mark[o + 1] = hair ? c[7][i] * 17 : 0; mark[o + 2] = zone & 16 ? 1 : 0; mark[o + 3] = face ? zone & 15 : side < 0 ? 0 : 1;
+        const zone = c[6][i]; mark[o] = tint[Math.min(5, zone & 15)]; mark[o + 1] = hair ? c[7][i] * 17 : tint[0]; mark[o + 2] = zone & 16 ? 1 : 0; mark[o + 3] = face ? zone & 15 : side < 0 ? 0 : 1;
         if (man && move) { for (let k = 0; k < 4; k++) move[o + k] = c[7 + k][i]; man[o] = c[11][i] * side; man[o + 1] = c[12][i]; man[o + 2] = c[13][i]; }
         bind(pos[o] / 10, pos[o + 1] / 10, pos[o + 2] / 10, face && zone ? 'head' : root ? 'tail' : kind === 'pack' && zone & 16 ? 'fitted' : kind, bone, share, o, root);
       }

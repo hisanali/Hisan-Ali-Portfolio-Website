@@ -15,7 +15,7 @@ await page.goto(BASE + '?world=valley&fresh&quiet&day&weather=sunny', { timeout:
 await page.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 });
 const found = await page.evaluate(async ({ half, level, only, poseOnly, shots }) => {
   const v = window.__valley, R = v.stage.renderer; v.stop(); window.requestAnimationFrame = () => 0;
-  const T = await import('/node_modules/.vite/deps/three.js'), C = await import('/src/gfx/characters.ts'), K = await import('/src/gfx/people/pack.ts'); await K.fetchPeople();
+  const T = await import('/node_modules/.vite/deps/three.js'), C = await import('/src/gfx/characters.ts'), K = await import('/src/gfx/people/pack.ts'), P = await import('/src/gfx/people/paint.ts'); await K.fetchPeople();
   const W = 260, H = 520, scene = new T.Scene(), crowd = new C.CharacterRenderer(scene); crowd.prepare();
   const light = new T.DirectionalLight(0xffffff, 2.6); light.position.set(3, 6, 5); scene.add(new T.HemisphereLight(0xffffff, 0x887766, 2.2), light);
   // ---- who wears what ----
@@ -31,7 +31,7 @@ const found = await page.evaluate(async ({ half, level, only, poseOnly, shots })
   const LAYERS = [[/^(head|arm|leg)/, 0], [/^blouse/, 1], [/^(sneaker|boot|swim)/, 1.5], [/^(trousers|shorts)/, 2], [/^(skirt|longSkirt)/, 2.2], [/^(tee|shirt|knit|hoodie|chef)/, 3], [/^(vest|overshirt|varsity|parka|overcoat)/, 4], [/^(apron|bib|waistApron)/, 5], [/^(scarf|tie)/, 6], [/^backpack/, 7], [/^(cap|beanie|chefHat|sunhat|beret|swimcap)/, 8]], over = n => LAYERS.find(([r]) => r.test(n))?.[1] ?? -1;
   // ---- flat colours ----
   const ids = ['', 'thing'], flat = new Map(), thing = new T.MeshBasicMaterial({ color: new T.Color(1, 0, 0), toneMapped: false }), rt = new T.WebGLRenderTarget(W, H, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), buf = new Float32Array(W * H * 4);
-  const flatOf = o => { let f = flat.get(o); if (f) return f; const was = o.material; if (!o.name.startsWith('people-')) f = { was, m: thing }; else { const m = was.clone(), name = o.name.slice(7).replace(/-\d$/, ''); let id = ids.indexOf(name); if (id < 0) id = ids.push(name) - 1; m.defines = was.defines; m.onBeforeCompile = (s, r) => { was.onBeforeCompile(s, r); s.uniforms.uId = { value: id }; s.fragmentShader = 'uniform float uId; varying vec3 vViewPosition; void main() { gl_FragColor = vec4(uId, vViewPosition.z, gl_FrontFacing ? 1. : 0., 1.); }'; }; m.customProgramCacheKey = () => was.customProgramCacheKey() + 'flat'; f = { was, m }; } flat.set(o, f); return f; };
+  const flatOf = o => { let f = flat.get(o); if (f) return f; const was = o.material; if (!o.name.startsWith('people-')) f = { was, m: thing }; else { const m = was.clone(), name = o.name.slice(7).replace(/-\d$/, ''); let id = ids.indexOf(name); if (id < 0) id = ids.push(name) - 1; m.defines = was.defines; m.onBeforeCompile = (s, r) => { was.onBeforeCompile(s, r); s.uniforms.uId = { value: id }; s.fragmentShader = 'uniform float uId; varying vec3 vViewPosition, vRest; flat in vec3 vCover; void main() { ' + P.hidden(Object.keys(was.defines)[0].toLowerCase()) + ' gl_FragColor = vec4(uId, vViewPosition.z, vRest.y, 1.); }'; }; m.customProgramCacheKey = () => was.customProgramCacheKey() + 'flat'; f = { was, m }; } flat.set(o, f); return f; };
   const meshes = on => scene.traverse(o => { if (o.isMesh) o.material = on ? flatOf(o).m : flatOf(o).was; });
   const cam = new T.PerspectiveCamera(20, W / H, .5, 30), views = []; for (let i = 0; i < 6; i++) views.push([i * Math.PI / 3 + .2, 1.25]); views.push([.5, 4.4], [3.4, 4.4]);
   const eye = far => { if (!far) return undefined; const c = new T.PerspectiveCamera(50, 1, .1, 200); c.position.set(0, 1.5, far); c.updateMatrixWorld(); return c; }, seen = eye([0, 15, 40][level]);
@@ -44,12 +44,14 @@ const found = await page.evaluate(async ({ half, level, only, poseOnly, shots })
     for (let k = 0; k < views.length; k++) {
       look(k); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); pictures++; label.fill(0);
       for (let s = 0; s < W * H; s++) {
-        const id = buf[s * 4]; if (id < 2 || label[s]) continue; let head = 0, tail = 0, border = 0; const beside = new Map(); queue[tail++] = s; label[s] = 1; let x0 = W, x1 = 0, y0 = H, y1 = 0; pieces.add(id);
-        while (head < tail) { const q = queue[head++], x = q % W, y = q / W | 0, z = buf[q * 4 + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        const id = buf[s * 4]; if (id < 2 || label[s]) continue; let head = 0, tail = 0, border = 0, high = 0; const beside = new Map(); queue[tail++] = s; label[s] = 1; let x0 = W, x1 = 0, y0 = H, y1 = 0; pieces.add(id);
+        while (head < tail) { const q = queue[head++], x = q % W, y = q / W | 0, z = buf[q * 4 + 1]; high += buf[q * 4 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
           for (let d = 0; d < 4; d++) { const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= W || ny >= H) { border++; continue; } const n = ny * W + nx, other = buf[n * 4]; if (other === id) { if (!label[n]) { label[n] = 1; queue[tail++] = n; } continue; } border++; if (other < 2) continue; const e = beside.get(other) ?? [0, 0]; e[0]++; if (Math.abs(buf[n * 4 + 1] - z) < .009) e[1]++; beside.set(other, e); } }
         if (tail < 2 || tail > 2600) continue; const mine = over(ids[id]); if (mine < 0) continue;
         // Out through the cloth: nearly all round it lies the same piece worn over it, at the same depth.
-        for (const [o, [, touch]] of beside) if (over(ids[o]) > mine && touch > border * .62) out.push({ name, pose, view: k, inner: ids[id], outer: ids[o], size: tail, box: [x0, y0, x1, y1] });
+        // A sleeve where it comes out of the arm hole of a vest is meant to be seen.
+        const sleeve = ids[id] === 'tee' && high / tail > 1.14;
+        for (const [o, [, touch]] of beside) if (over(ids[o]) > mine && touch > border * .62 && !(sleeve && ids[o] === 'vest')) out.push({ name, pose, view: k, inner: ids[id], outer: ids[o], size: tail, box: [x0, y0, x1, y1] });
       }
     }
     meshes(false); R.setRenderTarget(null);
@@ -68,7 +70,9 @@ if (shots && found.picture) writeFileSync(`${shots}/fit${words.join('-') ? '-' +
 console.log(`     ${found.names.length} outfits, ${found.poses} poses, ${found.pictures} pictures in ${(found.took / 1000).toFixed(0)} s; pieces seen: ${found.pieces.sort().join(' ')}`);
 const pairs = new Map(); for (const o of found.out) { const k = `${o.inner} through ${o.outer}`, e = pairs.get(k) ?? { n: 0, size: 0, worst: o, who: new Set(), poses: new Set() }; e.n++; e.size += o.size; e.who.add(o.name); e.poses.add(o.pose); if (o.size > e.worst.size) e.worst = o; pairs.set(k, e); }
 // One point of the picture is about four millimetres across; single points are left out as the grain of the drawing.
-for (const [k, e] of [...pairs].sort((a, b) => b[1].size - a[1].size)) check(e.worst.size < 4, `${k}: seen ${e.n} times, worst ${e.worst.size} points on ${e.worst.name} (${e.worst.pose}, side ${e.worst.view}); outfits ${[...e.who].slice(0, 6).join(', ')}; poses ${[...e.poses].slice(0, 7).join(', ')}`);
+// The simpler shapes are only used from 7 and from 17 metres: what counts is how large a patch is from there.
+const limit = [4, 6, 30][level];
+for (const [k, e] of [...pairs].sort((a, b) => b[1].size - a[1].size)) check(e.worst.size < limit, `${k}: seen ${e.n} times, worst ${e.worst.size} points on ${e.worst.name} (${e.worst.pose}, side ${e.worst.view}); outfits ${[...e.who].slice(0, 6).join(', ')}; poses ${[...e.poses].slice(0, 7).join(', ')}`);
 check(!pairs.size || [...pairs.values()].every(e => e.worst.size < 4), 'nothing worn beneath stands out through what is worn over it');
 check(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ')})`);
 console.log(failed ? `${failed} checks failed` : 'all good'); process.exit(failed ? 1 : 0);
