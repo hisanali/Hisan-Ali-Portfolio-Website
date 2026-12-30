@@ -65,7 +65,7 @@ void feel(int row, inout vec3 p, inout vec3 n) {
   }
   if (zone != 1.) {
     float s = f.x < 0. ? -1. : 1., turn = aMove.x * shape.z; vec3 c = vec3(s * .0314, 1.488, .076), o = p - c; float a = cos(turn), b = sin(turn); if (turn != 0.) { p.y = c.y + o.y * a - o.z * b; p.z = c.z + o.y * b + o.z * a; n.yz = vec2(n.y * a - n.z * b, n.y * b + n.z * a); }
-    p += vec3(0., -.0170, -.0050) * aMove.y * shape.w; p += vec3(s * .0034, .0048, -.0016) * aMove.z * mood.x; p.y += .0052 * aMove.w * mood.y; p.x -= s * .0022 * aMove.w * max(0., -mood.y);
+    p += vec3(0., -.0170, -.0050) * aMove.y * shape.w; p += vec3(s * .0034, .0048, -.0016) * aMove.z * mood.x; float brow = max(-.45, mood.y); p.y += .0052 * aMove.w * brow; p.x -= s * .0022 * aMove.w * max(0., -brow);
   }
   // The skin under a collar keeps out of its way: the same opening the garment was cut with, wear.y wide and wear.z deep.
   float a1 = p.y - 1.336, a2 = p.z + .020, f1 = -a1 * .4226 + a2 * .9063, h1 = a1 * .9063 + a2 * .4226, r1 = length(vec2(p.x, f1 * 1.06)), way = atan(abs(p.x), f1);
@@ -87,7 +87,7 @@ float lineAt(float s) { return 63. + dot(max(vec4(0.), s - vec4(0.00, 0.35, 0.60
 /** Skin all over: a little redder where the blood is near, finely mottled, and never quite one colour. */
 const SKIN = /* glsl */`
   fSkin = 1.; fRough = .52; vec3 bare = diffuseColor.rgb; float px = length(fwidth(vRest)); vec4 fine = texture2D(uNap, vRest.xy * 5.3 + vRest.z * vec2(3.1, 2.3)), wide = texture2D(uNap, vRest.xy * 1.1 + vRest.z);
-  diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .965, .945), (wide.r - .4) * .8) * (1. + (fine.g - .5) * .10 * (1. - smoothstep(.0008, .004, px))); fHeight = fine.g * .00016 * (1. - smoothstep(.0006, .0022, px));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .965, .945), (wide.r - .4) * .8) * (1. + (fine.g - .5) * .10 * (1. - smoothstep(.0008, .004, px))); fHeight = fine.g * .00007 * (1. - smoothstep(.0006, .0022, px));
 `;
 const LIMB = /* glsl */`${SKIN}
   { vec2 o = vec2(abs(vRest.x) - .152, vRest.y - 1.29); float t = dot(o, vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)})) - .528, w = vRest.z + .012, arm = step(.69, vRest.y);
@@ -115,13 +115,14 @@ const FACE = /* glsl */`
     float cheek = exp(-dot(vec2((ax - 41.) / 17., (f.y + 35.) / 14.), vec2((ax - 41.) / 17., (f.y + 35.) / 14.))) * front, nose = exp(-dot(vec3(f.x, f.y + 38., f.z - 100.) / vec3(10., 9., 12.), vec3(f.x, f.y + 38., f.z - 100.) / vec3(10., 9., 12.))), ear = smoothstep(68., 76., ax) * smoothstep(-32., -20., f.y) * step(f.y, 24.);
     diffuseColor.rgb *= mix(vec3(1.), vec3(1.07, .80, .77), clamp(cheek * (.38 + .5 * own.z) + nose * .42 + ear * .5 + .10 * front * smoothstep(-95., -80., -abs(f.y + 88.) - 78.), 0., 1.));
     float under = exp(-pow((f.y + 12.5) / 5., 2.)) * exp(-pow((ax - 29.) / 13., 2.)) * front, over = smoothstep(4., 9., f.y) * smoothstep(17., 11., f.y) * exp(-pow((ax - 33.) / 14., 2.)) * front; diffuseColor.rgb *= mix(vec3(1.), vec3(.86, .77, .79), under * .50 + over * .16);
+    vec2 hole = vec2((ax - 7.2 - man * .6) / 3.1, (f.y + 46.6) / 1.9); diffuseColor.rgb *= mix(vec3(1.), vec3(.20, .11, .10), exp(-dot(hole, hole)) * front);
     // ---- lips ----
     float u = min(1., ax / 24.), line = -66. + 1.2 * u * u - .9 * exp(-pow(ax / 5., 2.)), full = pow(max(0., 1. - u * u), .75), up = .6 + 8.6 * full - 1.6 * exp(-pow(ax / 3.6, 2.)), low = .6 + 10.4 * pow(max(0., 1. - u * u), .6), y = f.y - line;
     float lip = smoothstep(-low - .9, -low + 1.1, y) * (1. - smoothstep(up - 1.1, up + .9, y)) * smoothstep(25.5, 22., ax) * step(50., f.z); vec3 rose = bare * mix(vec3(.80, .46, .44), vec3(.86, .63, .60), man) * (y > 0. ? .86 : 1.) * (.94 + .10 * sin(f.x * 3.1 + sin(f.x * 1.3) * 2.)); diffuseColor.rgb = mix(diffuseColor.rgb, rose, lip * mix(.92, .62, man)); fRough = mix(fRough, .34, lip);
     float seam = 1. - smoothstep(.25, .95 + mm * .5, abs(y)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(bare * vec3(.30, .13, .12), vec3(.045, .012, .010), clamp(shape.w * 3., 0., 1.)), seam * smoothstep(26., 23., ax) * step(50., f.z) * (.80 + .2 * shape.w));
     // ---- brows: short hairs lying outward ----
-    float b = (ax - 12.5) / 38., arch = 16.4 + 5.2 * smoothstep(0., .64, b) - 5.4 * smoothstep(.62, 1.06, b) + own.y * 1.2, half_ = mix(mix(2.5, 3.5, man), .9, smoothstep(.35, 1.05, b)) * (.85 + .5 * own.x), v = (f.y - arch) / half_, edge = smoothstep(-.03, .10, b) * (1. - smoothstep(.93, 1.04, b)) * (1. - smoothstep(.55, 1.15, abs(v)));
-    float strands = .5 + .5 * sin((f.y * .72 - ax * mix(-.35, .75, smoothstep(0., .8, b))) * 4.2 + fine.b * 6.); strands = mix(strands, .55, smoothstep(.25, .8, mm)); diffuseColor.rgb = mix(diffuseColor.rgb, hairs * mix(.55, .8, smoothstep(.0, .12, hairs.g)), edge * front * (.42 + .52 * strands)); 
+    float b = (ax - 12.5) / 38., arch = 17.4 + 4.2 * smoothstep(-.05, .64, b) - 5.4 * smoothstep(.62, 1.06, b) + own.y * 1.2, half_ = mix(mix(2.3, 3.2, man), .9, smoothstep(.35, 1.05, b)) * (.85 + .4 * own.x) * mix(.45, 1., smoothstep(-.04, .26, b)), v = (f.y - arch) / half_, edge = smoothstep(-.05, .16, b) * (1. - smoothstep(.93, 1.04, b)) * (1. - smoothstep(.55, 1.15, abs(v)));
+    float strands = .5 + .5 * sin((f.y * .72 - ax * mix(-.35, .75, smoothstep(0., .8, b))) * 7.4 + fine.b * 9.); strands = mix(strands, .55, smoothstep(.16, .5, mm)); diffuseColor.rgb = mix(diffuseColor.rgb, hairs * mix(.55, .8, smoothstep(.0, .12, hairs.g)), edge * front * (.60 + .26 * strands)); 
     // ---- the line of the lashes ----
     float w = clamp((ax - 31.4) / 16., -1.02, 1.02), c = max(0., 1. - w * w), lidUp = 8.4 * pow(c, .58) * (1. - .05 * w) + w * 1.5, lidLow = -6. * pow(c, .72) * (1. + .18 * w) + w * 1.5, rim = step(abs(ax - 31.4), 17.) * step(40., f.z); float upper = rim * (1. - smoothstep(.5, 1.9, abs(f.y - lidUp - .5))), lower = rim * (1. - smoothstep(.2, 1.1, abs(f.y - lidLow + .3)));
     diffuseColor.rgb *= 1. - upper * mix(.80, .62, man) - lower * .30; float crease = rim * (1. - smoothstep(.3, 1.3, abs(f.y - lidUp - 4.6 - w * .6))) * c; diffuseColor.rgb *= 1. - .22 * crease;
@@ -145,9 +146,9 @@ const CLOTH = /* glsl */`
   else if (kind < 1.5) { col *= .95 + .10 * cloud.r + .06 * (fine.g - .5) * see; fRough = .92; fSheen = .35; fHeight = .00022 * fine.g * see; }
   else if (kind < 2.5) { float w = sin(round_ * 3900.) * sin(down * 3900.); col *= .95 + .10 * cloud.r + .04 * w * (1. - smoothstep(.0003, .0009, px)); fRough = .82; fSheen = .25; fHeight = .0002 * fine.g * see; }
   else if (kind < 3.5) { float twill = .5 + .5 * sin((round_ + down) * 2600.); col *= .86 + .22 * cloud.r + .22 * (fine.g - .5) * see + .10 * (twill - .5) * (1. - smoothstep(.0004, .0014, px)); col = mix(col, col * 1.28 + .012, smoothstep(.45, .8, cloud.r) * .30); fRough = .88; fSheen = .2; fHeight = .00025 * twill * see; }
-  else if (kind < 4.5) { float c = round_ * 300., r = down * 340. + .45 * abs(fract(c) - .5) * 2.; float loop = sin(3.14159 * fract(c)) * (.55 + .45 * sin(r * 6.2832)); float s2 = 1. - smoothstep(.0006, .0020, px); col *= .90 + .10 * cloud.r + (.18 * loop - .09) * s2; fRough = .97; fSheen = .6; fHeight = .0007 * loop * s2; }
+  else if (kind < 4.5) { float c = round_ * 300., r = down * 340. + .45 * abs(fract(c) - .5) * 2.; float loop = sin(3.14159 * fract(c)) * (.55 + .45 * sin(r * 6.2832)); float s2 = 1. - smoothstep(.0005, .0013, px); col *= .90 + .10 * cloud.r + (.18 * loop - .09) * s2; fRough = .97; fSheen = .6; fHeight = .0007 * loop * s2; }
   else if (kind < 5.5) { col *= .96 + .08 * cloud.r; fRough = .46; fSheen = .12; fHeight = .0005 * cloud.r + .0001 * fine.g * see; }
-  else if (kind < 6.5) { col *= .86 + .24 * cloud.r; fRough = .42 + .15 * cloud.r; fHeight = .0004 * fine.g * see; }
+  else if (kind < 6.5) { col *= .86 + .24 * cloud.r; fRough = .46 + .15 * cloud.r; fHeight = .00014 * fine.g * see; }
   else if (kind < 7.5) { fMetal = 1.; fRough = .30; }
   else if (kind < 8.5) { fRough = .72; col *= .95 + .10 * fine.g; }
   else if (kind < 9.5) { float w = sin(round_ * 3300.) * sin(down * 3300.); col *= .92 + .14 * cloud.r + .05 * w * (1. - smoothstep(.0003, .0010, px)) + .06 * (fine.g - .5) * see; fRough = .86; fSheen = .15; fHeight = .0002 * fine.g * see; }

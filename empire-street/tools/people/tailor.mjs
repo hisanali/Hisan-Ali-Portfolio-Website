@@ -19,8 +19,10 @@ export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = 
   m = pack({ pos: P, nor: m.nor, tri: new Uint32Array(tri) });
   // The edge itself is drawn exactly where the cloth meets the cut.
   const edges = rim(m.tri), on = new Map(); for (const [a, b] of edges) for (const v of [a, b]) on.set(v, null);
+  // Where an edge crosses the middle one point always lies on both, so the two halves meet without a nick.
+  const corner = new Map(); if (!whole) for (const c of cuts) for (const s of [1, -1]) { let best = h * 1.6, who = -1; for (const v of on.keys()) { const q = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]]; if ((q[2] + 10) * s < 0) continue; const d = Math.hypot(q[0], at(c, ...q)); if (d < best) { best = d; who = v; } } if (who >= 0) corner.set(who, c); }
   for (const v of on.keys()) {
-    const p = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]], near = all.map((c, i) => [Math.abs(at(c, ...p)), i]).sort((a, b) => a[0] - b[0]), use = near.filter(([d], i) => !i || d < h * 0.45).map(([, i]) => all[i]);
+    const p = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]], near = all.map((c, i) => [Math.abs(at(c, ...p)), i]).sort((a, b) => a[0] - b[0]), use = corner.has(v) ? [middle, corner.get(v)] : near.filter(([d], i) => !i || d < h * 0.45).map(([, i]) => all[i]);
     for (let n = 0; n < 7; n++) {
       const d = own(...p); slope(own, ...p, 0.8, G); if (use.includes(middle)) G[0] = 0; let l = G[0] ** 2 + G[1] ** 2 + G[2] ** 2 || 1; const s = clamp(d / l, -h, h); for (let i = 0; i < 3; i++) p[i] -= G[i] * s;
       for (const c of use) { if (c === middle) { p[0] = 0; continue; } const e = at(c, ...p); slope((x, y, z) => at(c, x, y, z), ...p, 0.8, C); if (use.includes(middle)) C[0] = 0; l = C[0] ** 2 + C[1] ** 2 + C[2] ** 2 || 1; const q = clamp(e / l, -h, h); for (let i = 0; i < 3; i++) p[i] -= C[i] * q; }
@@ -28,7 +30,8 @@ export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = 
     m.pos.set(p, v * 3); on.set(v, all.indexOf(use.find(c => c !== middle) ?? middle));
   }
   for (let i = 0; i < m.pos.length; i += 3) { slope(own, m.pos[i], m.pos[i + 1], m.pos[i + 2], fine, G); if (m.pos[i] === 0 && !whole) G[0] = 0; unit(G); m.nor.set(G, i); }
-  return { full: m, f, own, at: async (count, edge = true) => { const t = count && count < m.tri.length / 3 ? await thin(m, count, { error, normal }) : m; return hem && edge ? edged(t, own, all, at, middle, hem, turn) : t; } };
+  const lock = new Uint8Array(m.pos.length / 3); for (const v of corner.keys()) lock[v] = 1;
+  return { full: m, f, own, at: async (count, edge = true) => { const t = count && count < m.tri.length / 3 ? await thin(m, count, { error, normal, lock }) : m; return hem && edge ? edged(t, own, all, at, middle, hem, turn) : t; } };
 }
 /** Edges that belong to one triangle only. */
 export function rim(tri) { const seen = new Map(); for (let i = 0; i < tri.length; i += 3) for (let k = 0; k < 3; k++) { const a = tri[i + k], b = tri[i + (k + 1) % 3], key = a < b ? a * 1e7 + b : b * 1e7 + a; if (seen.has(key)) seen.set(key, null); else seen.set(key, [a, b]); } return [...seen.values()].filter(Boolean); }

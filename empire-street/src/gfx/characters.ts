@@ -1307,7 +1307,7 @@ export class CharacterRenderer {
       if(side<0&&grip>.01&&idle.k<=.01){
         // Kit's hand on the strap of the bag, where it lies on the chest.
         rig.chest(chestAt,chestQ);reachAt.set(-.100,.052,.150+outfit.bulk).applyQuaternion(chestQ).multiplyScalar(rig.size).add(chestAt);
-        fkPole.set(-.62,-1,-.10).applyQuaternion(chestQ);along.set(-.05,0,.05).applyQuaternion(chestQ).multiplyScalar(Math.sin(Math.PI*grip));
+        fkPole.set(-.26,-1,-.42).applyQuaternion(chestQ);along.set(-.05,0,.05).applyQuaternion(chestQ).multiplyScalar(Math.sin(Math.PI*grip));
         fist+=(.92-fist)*grip;rig.bring(side,joint,flat(gripAt,reachAt),flat(elbowAt,fkPole),grip,flat(overAt,along),fist,lift);
       }
       if(idle.k>.01){

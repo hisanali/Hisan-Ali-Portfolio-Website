@@ -1,13 +1,13 @@
 // The head and neck, in millimetres: x to the side, y up from the eyes, z forward from the ears.
 import { bone, carve, clamp, egg, join, meet, oval, step, table, tube, turnedEgg } from './sdf.mjs';
 
-export const EYE = { x: 31.4, y: 0, z: 66, r: 13.6 };
+export const EYE = { x: 31.4, y: 0, z: 66, r: 13.6, wide: 17.6 };
 const hill = (x, y, cx, cy, rx, ry) => { const a = (x - cx) / rx, b = (y - cy) / ry, q = a * a + b * b; return q > 9 ? 0 : Math.exp(-q); };
 
 // The face from the forehead to the chin: half its width, how far forward its middle lies, and how square it is.
 const face = table([[42, 71, 88.5, 2.3], [30, 70.5, 91, 2.3], [17, 69.5, 93.4, 2.3], [5, 68.5, 89.5, 2.25], [-10, 67.4, 89, 2.2], [-22, 67, 91, 2.15], [-35, 64.4, 94, 2.1], [-46, 60.6, 96.4, 2.05], [-58, 56.4, 96.8, 2], [-68, 52.6, 95, 2], [-78, 48.4, 93, 2], [-86, 44.6, 91, 2], [-95, 40, 92, 2], [-103, 35, 89.6, 2], [-112, 28, 83, 2]]);
 // The ridge of the nose over the face, and half the nose's width.
-const ridge = table([[16, 0, 9], [8, 0.6, 10], [0, 3, 11], [-10, 6.4, 12.4], [-19, 10, 13.4], [-27, 13, 14.6], [-33, 14.4, 15.6], [-38, 13.8, 16.4], [-43, 9.6, 16.6], [-48, 3.4, 16], [-53, 0, 15]]);
+const ridge = table([[16, 0, 9], [8, 0.6, 10], [0, 3, 11], [-10, 6.4, 12.4], [-19, 10, 13.4], [-27, 13, 14.6], [-33, 14.6, 15.6], [-38, 14.6, 16.4], [-42, 12, 16.6], [-46, 5.4, 16], [-50, 1, 15], [-54, 0, 15]]);
 const upper = table([[0, -0.4], [0.18, 2.2], [0.45, 4], [0.75, 3.9], [1, 2.5], [1.35, 0.7], [1.9, 0]]), lower = table([[0, -0.4], [0.18, 2.5], [0.46, 4.8], [0.76, 4.3], [1, 2.4], [1.45, 0.3], [2, 0]]);
 export const MOUTH = { y: -66, wide: 24 };
 /** The line between the lips and their outer edges at a distance `x` from the middle. */
@@ -41,7 +41,7 @@ function relief(x, y, man) {
 }
 const helix = tube([[73, -22, 6, 2.4], [74.5, -13, 13, 2.6], [77, 1, 15.5, 2.7], [80.5, 12, 9.5, 2.9], [83.5, 15.4, -2, 3.1], [85.4, 9, -12.5, 3.1], [85, -6, -17.5, 2.9], [81.5, -21, -15.5, 2.9], [77, -34, -8.6, 3.8], [73.5, -41, -1, 4.6], [70.5, -38, 5, 4]], 5);
 const antihelix = tube([[80.6, 6, -3, 2], [81, -4, -8.5, 2.3], [79, -17, -8.5, 2.4], [76, -26, -3.5, 2.4]], 5);
-const plate = turnedEgg(75.5, -13, -3, 3.4, 26, 15, 0.12, -0.42, -0.14), nostril = turnedEgg(6.4, -46.4, 102, 2.8, 4, 5.4, 0.5, 0.2, 0.4);
+const plate = turnedEgg(75.5, -12.5, -2.5, 3.6, 29, 17.4, 0.12, -0.42, -0.14), nostril = turnedEgg(7.4, -46, 102, 2.3, 3, 4.6, 0.5, 0.2, 0.4);
 
 /** The bare head. `man` from 0 to 1 squares the jaw, brings the brow and nose out and thickens the neck. */
 export function head(man = 0) {
@@ -60,8 +60,8 @@ export function head(man = 0) {
       n = join(n, bone(x, y, z, 52, -44, -14, 10, -205, 12, 6 + man * 1.5, 7 + man * 2), 24); if (man) n = join(n, bone(x, y, z, 0, -128, 29, 0, -142, 28, 6 * man, 4 * man), 10); d = join(d, n, 13);
     }
     // Lids: a skin over the eyeball, open between their edges.
-    const ex = ax - EYE.x, ez = z - EYE.z, r = Math.sqrt(ex * ex + y * y + ez * ez);
-    if (r < 40) {
+    const ex = ax - EYE.x, ez = z - EYE.z, r = Math.sqrt((ex * EYE.r / EYE.wide) ** 2 + y * y + ez * ez);
+    if (r < 34) {
       d = join(d, r - EYE.r - 1.9, 4.5);
       const u = clamp(ex / EYE_WIDE, -1.05, 1.05), open = lid(u), gap = Math.max(y - open.up, open.low - y, Math.abs(ex) - EYE_WIDE);
       if (ez > -4) d = carve(d, gap, 1);
