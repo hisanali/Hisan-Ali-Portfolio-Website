@@ -1,4 +1,5 @@
-import {townCar,runningGear,headlamps,grille} from './coach-trim';
+import { flatbedBody, scooterBody, truckBody, vanBody } from './work-vehicles';
+import {townCar} from './coach-trim';
 import {cabin as cabinSize,seatZ,steeringWheel as rim} from './car-seats';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -267,48 +268,7 @@ export function truckMesh(color: number): THREE.Mesh {
   let g = truckCache.get(color);
   if (!g) {
     const b = new Builder();
-    // Rear door frame, hinges, tie bars and aerodynamic cab fairing.
-    b.box(2.1,.56,1.48,color,0,2.37,2.24,{r:.26});
-    b.box(2.28,.16,.22,0x39414a,0,.49,-3.34,{r:.06});
-    for(const side of [-1,1]){
-      b.box(1.04,1.90,.045,0xd6dfe2,side*.545,1.12,-3.36);
-      b.box(.045,1.91,.07,0x4c6073,side*.23,1.12,-3.408);
-      b.box(.24,.07,.08,0x425360,side*.33,1.32,-3.43);
-      for(const y of [1.25,2.02,2.85]) b.box(.17,.08,.07,0x83919c,side*1,y,-3.41);
-      b.box(.19,.38,.18,0x273745,side*1.16,1.64,2.89,{r:.06});
-
-    }
-    b.box(2.3, 2.45, 4.9, 0xf0dfbf, 0, 0.7, -0.9, { r: 0.155 });
-    b.box(2.32, 0.34, 4.92, color, 0, 0.72, -0.9);
-    // A winged freight badge sits proud of the wooden battens.
-    for(const side of [-1,1]){
-      for(let i=0;i<3;i++)b.box(.03,.096,3.49-i*.398,color,side*1.202,2.31-i*.15,-.9);
-      b.cyl(.531,.531,.06,color,side*1.217,2.17,-.9,{rz:Math.PI/2,seg:20});
-      b.torus(.445,.024,0xffe5b8,side*1.253,2.2,-.9,{ry:Math.PI/2,seg:20,rings:4});
-      for(let j=0;j<4;j++)b.box(.024,.59,.106,0xffdfa4,side*1.261,1.905,-.9,{rx:j*Math.PI/4});
-    }
-    b.box(2.2, 0.16, 4.8, 0x30333d, 0, 0.55, -0.9);
-    runningGear(b,color,1.19,.42,[-2.79,-1.89,2.55],true);
-    for(const side of [-1,1]){
-      b.box(.18,.12,2.12,0x464041,side*1.11,.866,-2.34,{r:.048});
-      b.box(.26,.118,1.87,0xa4a09a,side*.983,.42,-.31,{r:.054});
-      b.box(.228,.375,1.12,0x464041,side*.997,.554,.15,{r:.09});
-      b.box(.16,.1,.62,0xe3d4b7,side*1.083,.49,1.837,{r:.036});
-      b.box(.063,.085,4.63,0xa76132,side*1.166,2.94,-.9);
-      for(let i=0;i<7;i++)b.box(.062,1.29,.055,0xb99768,side*1.154,1.08,-2.956+i*.67);
-    }
-    // cab
-    b.box(2.2, 1.9, 1.6, color, 0, 0.55, 2.4, { r: 0.18 });
-    b.box(2.0, 0.7, 0.08, 0x2a3a4c, 0, 1.55, 3.2, { r: 0.03 });
-    b.box(2.24, 0.62, 0.9, 0x2a3a4c, 0, 1.55, 2.5, { r: 0.04 });
-    b.box(2.24,.13,.45,0xffedc2,0,2.256,3.058,{r:.063});
-    b.box(.064,.705,.045,0xf7dfb4,0,1.546,3.255);
-    b.box(2.17,.151,.203,0xe0d9c6,0,.497,3.218,{r:.07});
-    grille(b,3.234,1.081,1.081,.789,true);
-    headlamps(b,.783,1.013,3.232,.202);
-    for(let i=-2;i<=2;i++)b.sphere(.057,0xff9c42,i*.377,2.481,2.984,{seg:8});
-    for (const x of [-0.9, 0.9]) b.box(0.3, 0.16, 0.06, 0xe5484d, x, 0.9, -3.37, { r: 0.03 });
-    b.box(0.12, 0.5, 0.12, 0x9aa4b0, -0.85, 2.45, 1.75);
+    truckBody(b, color);
     g = b.geometry();
     truckCache.set(color, g);
   }
@@ -325,12 +285,7 @@ const flatbeds = new Map<number, THREE.Mesh>();
 export function flatbedMesh(color: number): THREE.Mesh {
   const made = flatbeds.get(color); if (made) return made.clone();
   const b = new Builder();
-  b.box(2.1, 0.16, 4.95, 0x6e5642, 0, 0.7, -0.92); b.box(2.24, 0.14, 5, 0x30333d, 0, 0.58, -0.92, { r: 0.04 });
-  for (const side of [-1, 1]) { b.box(0.08, 0.2, 5.0, color, side * 1.12, 0.6, -0.92, { r: 0.02 }); for (const z of [-3.2, 1.36]) b.box(0.2, 0.12, 0.2, 0xe0b45a, side * 0.98, 0.78, z); b.box(0.24, 0.36, 1.1, 0x464041, side, 0.36, 0.2, { r: 0.08 }); b.box(0.3, 0.16, 0.06, 0xe5484d, side * 0.85, 0.66, -3.43, { r: 0.03 }); b.box(0.19, 0.38, 0.18, 0x273745, side * 1.16, 1.64, 2.89, { r: 0.06 }); }
-  runningGear(b, color, 1.19, 0.42, [-2.79, -1.89, 2.55], true);
-  b.box(2.2, 1.9, 1.6, color, 0, 0.55, 2.4, { r: 0.18 }); b.box(2.0, 0.3, 1.2, color, 0, 2.38, 2.3, { r: 0.14 });
-  b.box(2.0, 0.7, 0.08, 0x2a3a4c, 0, 1.55, 3.2, { r: 0.03 }); b.box(2.24, 0.62, 0.9, 0x2a3a4c, 0, 1.55, 2.5, { r: 0.04 }); b.box(2.24, 0.13, 0.45, 0xffedc2, 0, 2.256, 3.058, { r: 0.06 });
-  b.box(2.17, 0.15, 0.2, 0xe0d9c6, 0, 0.497, 3.218, { r: 0.07 }); grille(b, 3.234, 1.081, 1.081, 0.789, true); headlamps(b, 0.783, 1.013, 3.232, 0.202); b.cyl(0.07, 0.07, 1.5, 0x9aa4b0, -0.95, 1.2, 1.5, { seg: 7 });
+  flatbedBody(b, color);
   const m = b.mesh(MAT.solid, true), shadow = carGroundShadow(); shadow.scale.set(1.29, 1, 1.79); m.add(shadow); flatbeds.set(color, m); return m.clone();
 }
 
@@ -1095,14 +1050,14 @@ function coachwork(b:Builder,paint:number,separateWheels:boolean){
       for(const [radius,tube,x,tint] of [[.389,.048,.921,dark],[.469,.096,.862,paint],[.382,.013,.968,nickel]]){
         b.custom(new THREE.TorusGeometry(radius,tube,6,16,Math.PI),tint,side*x,.335,z,{ry:side*Math.PI/2});
       }
-      if(!separateWheels){
+      if(!separateWheels)b.wheel(side*.824,z,.335,()=>{
         b.cyl(.335,.335,.222,ink,side*.824,.224,z,{rz:Math.PI/2,seg:24});
         b.torus(.233,.035,0xf5e4bc,side*.936,.335,z,{ry:Math.PI/2,seg:22,rings:5});
         b.cyl(.205,.205,.025,dark,side*.944,.3225,z,{rz:Math.PI/2,seg:20});
         b.torus(.178,.014,nickel,side*.963,.335,z,{ry:Math.PI/2,seg:18,rings:4});
         b.sphere(.135,nickel,side*.965,.335,z,{sx:.32,seg:12,rings:8});
         b.sphere(.051,paint,side*1.005,.335,z,{sx:.23,seg:10});
-      }
+      });
     }
     // Piping, split doors and enamel mirror shells.
     b.box(.11,.071,1.36,dark,side*.891,.311,0,{r:.035});
@@ -1200,6 +1155,7 @@ export function carGeometry(color: number, open = false, separateWheels = false)
   const cabin = carCabin(color, rear, roofRear, roofFront, height);
   if (body.getAttribute('aPart')) mark(cabin, [1, 1, 1], 'box', 'lacquer');
   const geometry = mergeGeometries([body, cabin])!;
+  geometry.userData.wheels = body.userData.wheels;
   body.dispose(); cabin.dispose();
   carCache.set(key, geometry);
   return geometry;
@@ -1212,26 +1168,12 @@ export function scooterMesh(color: number): THREE.Mesh {
   let g = scooterCache.get(color);
   if (!g) {
     const b = new Builder();
-    for (const z of [-0.62, 0.66]) {
-      b.cyl(0.24, 0.24, 0.14, 0x24262e, 0, 0.24, z, { rz: Math.PI / 2, seg: 12 });
-      b.cyl(0.1, 0.1, 0.16, 0xc9ced6, 0, 0.24, z, { rz: Math.PI / 2, seg: 8 });
-    }
-    b.box(0.36, 0.12, 1.1, color, 0, 0.28, 0, { r: 0.05 });
-    b.box(0.36, 0.34, 0.5, color, 0, 0.3, -0.38, { r: 0.08 });
-    b.box(0.4, 0.6, 0.12, color, 0, 0.34, 0.52, { r: 0.05, rx: -0.2 });
-    b.box(0.07, 0.34, 0.07, 0x30333d, 0, 0.86, 0.43, { rx: -0.42 });
-    b.box(0.62, 0.06, 0.07, 0x30333d, 0, 1.13, 0.36);
-    for (const x of [-0.3, 0.3]) b.box(0.12, 0.075, 0.085, 0x16171c, x, 1.122, 0.36, { r: 0.03 });
-    b.box(0.2, 0.12, 0.06, 0xfff4c2, 0, 0.96, 0.62, { r: 0.03 });
-    b.box(0.4, 0.1, 0.56, 0x30333d, 0, 0.64, -0.3, { r: 0.04 });
-    // insulated box
-    b.box(0.54, 0.46, 0.5, 0xfdf6ec, 0, 0.76, -0.82, { r: 0.05 });
-    b.box(0.56, 0.1, 0.52, color, 0, 1.0, -0.82);
+    scooterBody(b, color);
     g = b.geometry();
     scooterCache.set(color, g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
-  m.castShadow = true;
+  m.castShadow = true; m.userData.lampKind = 'scooter';
   return m;
 }
 
@@ -1504,57 +1446,7 @@ export function vanMesh(color: number, medical=false): THREE.Mesh {
   let g = vanCache.get(key);
   if (!g) {
     const b = new Builder();
-    // A rounded high-roof delivery van with a tapered windscreen and split rear doors.
-    const body=0xfff7e5, trim=0x303d49;
-    b.box(1.84,1.53,2.94,body,0,.41,-.68,{r:.22});
-    b.box(1.86,.38,4.14,color,0,.35,-.02,{r:.14});
-    b.box(1.79,.39,1.67,color,0,.57,1.26,{r:.14});
-    b.box(1.69,.14,1.06,body,0,1.66,1.06,{r:.07});
-    b.box(1.56,.87,.09,0x53707f,0,.885,1.72,{rx:-.47,r:.04});
-    b.box(1.43,.05,.06,trim,0,.99,1.93,{rx:-.47});
-    b.sphere(1,body,0,1.847,-.624,{sx:.927,sy:.245,sz:1.552,seg:18});
-    b.sphere(1,color,0,.858,1.552,{sx:.897,sy:.202,sz:.568,seg:16});
-    b.box(.04,.861,.037,body,0,.879,1.778,{rx:-.47});
-    grille(b,2.105,.716,.765,.346);
-    headlamps(b,.615,.669,2.091,.159);
-    runningGear(b,color,.972,.36,[-1.5,1.4]);
-    for(const side of [-1,1]){
-      b.box(.085,.85,.085,body,.78*side,.90,1.72,{rx:-.47});
-      b.box(.08,.78,.86,trim,.79*side,.93,1.10,{r:.04});
-      b.box(.055,.51,.23,trim,.78*side,.97,1.59,{rx:-.46});
-      b.box(.18,.24,.16,trim,.94*side,1.11,1.63,{r:.06});
-      b.box(.04,.05,.20,trim,.9*side,.81,.95);
-      b.box(.04,.32,2.39,color,.917*side,.83,-.70,{r:.02});
-      b.box(.06,.05,2.12,body,.925*side,.99,-.72);
-      b.box(.066,.093,2.32,trim,.623*side,1.966,-.66,{r:.027});
-      if(medical){
-        b.box(.036,.16,2.5,0xf7bd43,.935*side,.736,-.68);
-        b.cyl(.34,.34,.035,0x0d6675,.94*side,1.37,-1.28,{rz:Math.PI/2,seg:20});
-        for(const a of [0,Math.PI/3,-Math.PI/3])b.box(.024,.105,.52,body,.969*side,1.336,-1.28,{rx:a});
-        for(let j=0;j<4;j++)b.box(.155,.28,.03,j%2?0xffc845:color,(.14+j*.165)*side,.77,-2.18,{rz:side*.42});
-      }else{
-      b.box(.047,.097,2.49,color,.919*side,1.346,-.681,{r:.02});
-      b.cyl(.306,.306,.049,color,.938*side,1.369,-.681,{rz:Math.PI/2,seg:18});
-      b.torus(.252,.013,body,.969*side,1.394,-.681,{ry:Math.PI/2,seg:18,rings:4});
-      b.box(.023,.207,.307,body,.97*side,1.293,-.681,{r:.01});
-      for(const sign of [-1,1])b.box(.022,.019,.183,color,.985*side,1.427,-.681+.075*sign,{rx:sign*.51});
-      }
-      b.box(.76,1.07,.04,0xe2dfd5,.39*side,.70,-2.145,{r:.02});
-      b.box(.69,.55,.055,0x354854,.39*side,1.13,-2.16,{r:.027});
-      b.box(.58,.07,.03,0x658493,.39*side,1.54,-2.19);
-      b.box(.13,.52,.08,0xb82f35,.817*side,.64,-2.133,{r:.03});
-      b.box(.105,.1,.04,0xffba47,.817*side,.96,-2.18);
-      b.box(.18,.048,.065,trim,.17*side,1,-2.17);
-    }
-    b.box(.48,.14,.05,0xffda89,0,.51,-2.17);
-    b.box(.55,.06,.07,0xda4540,0,1.80,-2.12);
-    if(medical){
-      b.box(1.41,.105,.36,trim,0,2.035,.21,{r:.04});
-      b.box(1.54,.09,.39,trim,0,1.969,-1.64,{r:.03});
-      for(const a of [0,Math.PI/2])b.box(.23,.029,.82,0x137790,0,2.099,-.64,{ry:a});
-    }else for(let i=-1;i<=1;i++)b.box(1.48,.067,.092,0xae7240,0,2.056,-.662+i*.77,{r:.027});
-    b.box(1.6, 0.14, 0.1, 0x30333d, 0, 0.3, 2.12, { r: 0.04 });
-    b.box(1.7, 0.14, 0.1, 0x30333d, 0, 0.3, -2.16, { r: 0.04 });
+    vanBody(b, color, medical);
     g = b.geometry();
     vanCache.set(key, g);
   }

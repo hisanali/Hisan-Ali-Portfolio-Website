@@ -597,6 +597,18 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## New vehicles with real wheels (built, version 0.63)
+
+- Every wheel turns on its own hub. Before, the game guessed which parts were wheels, so on some cars the wheels sat at window height, turned bodywork with them, or swung into the car when steering.
+- Buses, taxis, scooters, customers' cars and friends' cars turn and steer their wheels too.
+- Brake lights and indicators sit on the vehicle they belong to, and the indicator is on the side it turns to.
+- A new scooter: curved shield, round cowls, whitewall tyres, mirrors, leather saddle and a delivery box on a rack.
+- The pickup, van, ambulance, lorry, flatbed, buses, taxi and fire engine cab are built again with curved panels and tinted glass instead of solid blocks.
+- Vehicles far down the road keep their real outline instead of turning into plain boxes.
+- Both buses have rounded bodies, flush glass, folding doors and padded seats on the open deck.
+- No more flicker where two surfaces lay in one plane: windows, frames, shop fronts, signs and trims now each stand a few millimetres clear of what is behind them. This is done once while the city loads, for every model.
+- New checks: `npm run test:wheels` and `npm run test:cityflicker`.
+
 ## Real walking and running (built, version 0.62)
 
 The walk and the run were made again after how people really move.

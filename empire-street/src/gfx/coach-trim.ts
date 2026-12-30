@@ -8,11 +8,13 @@ export function runningGear(b:Builder,color:number,outer:number,r:number,axles:n
   const dark=shade(color,-.39);
   for(const side of [-1,1])for(const z of axles){
     const axis={rz:Math.PI/2,seg:16};
+    b.wheel(side*(outer-.11),z,r,()=>{
     b.cyl(r,r,.22,rubber,side*(outer-.11),r-.11,z,axis);
     b.cyl(r*.77,r*.77,.022,commercial?0x77716a:milk,side*outer,r-.011,z,axis);
     b.cyl(r*.61,r*.61,.02,dark,side*(outer+.012),r-.01,z,axis);
     b.sphere(r*.445,chrome,side*(outer+.025),r,z,{sx:.27,seg:10,rings:5});
     b.cyl(r*.16,r*.16,.022,color,side*(outer+.08),r-.011,z,axis);
+    });
     // Keep the tandem axle arches separate on six-wheel trucks.
     const tandem=commercial&&axles.some(q=>q!==z&&Math.abs(q-z)<r*2.5);
     if(!tandem){
