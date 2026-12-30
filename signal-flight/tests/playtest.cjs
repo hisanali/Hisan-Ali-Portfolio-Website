@@ -43,6 +43,24 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     await p.click('#b-again'); ok(await p.evaluate(() => SF.state === 'fly' && SF.s.lap === 0 && SF.s.score === 0), 'Fly again starts a fresh race');
     ok(!errs.length, 'no page errors while playing ' + errs.slice(0, 3).join(' | ')); await p.context().close();
   }
+  { // modes and options
+    const { p, errs } = await open(); await p.evaluate(() => { SF.opt.intro = false; });
+    ok(await p.getAttribute('#modes [data-mode=arcade]', 'aria-pressed') === 'true', 'Arcade is the mode selected at first');
+    await p.click('#modes [data-mode=classic]'); ok(/Tap to lift/.test(await p.textContent('#mode-text')) && /lift/.test(await p.textContent('#keys-desk')), 'choosing Classic explains tap to lift');
+    await p.click('#b-start'); ok(await p.evaluate(() => SF.state === 'fly' && SF.s.mode === 'classic') && await p.isHidden('#box-lap') && await p.isHidden('#shields'), 'Classic starts with no lap or shield display');
+    await run(p, 1.5); ok(await p.evaluate(() => !SF.s.finished && SF.s.off === 0), 'Classic waits for the first lift');
+    for (let i = 0; i < 1000 && await p.evaluate(() => SF.s.cleared < 3 && !SF.s.finished); i++) { if (await p.evaluate(() => !SF.s.live || (SF.s.off < -1 && SF.s.vy < 0))) { await p.keyboard.down('Space'); await run(p, 0.05); await p.keyboard.up('Space'); } await run(p, 0.05); }
+    ok(await p.evaluate(() => SF.s.cleared >= 3 && !SF.s.finished), 'tapping Space carries the jet through three gates ' + JSON.stringify(await p.evaluate(() => [SF.s.cleared, SF.s.finished, SF.state, SF.s.off | 0]))); if (shots) { await run(p, 0.05, true); await p.screenshot({ path: shots + '/classic.png' }); }
+    await run(p, 6); ok(await p.isVisible('#end') && /gates?$/.test(await p.textContent('#e-time')) && await p.isHidden('#b-free'), 'letting go ends the run and shows the result: ' + (await p.textContent('#e-time')) + ', ' + (await p.textContent('#e-tag')));
+    await p.click('#b-modes'); ok(await p.isVisible('#start'), 'Change mode returns to the start card'); await p.click('#modes [data-mode=expert]'); await p.click('#b-start');
+    ok(await p.evaluate(() => SF.s.mode === 'expert' && SF.s.shields === 1 && !SF.view.guide.visible), 'Expert starts with one shield and no guide line');
+    await p.keyboard.down('KeyD'); await run(p, 0.4); await p.keyboard.up('KeyD'); const bk = await p.evaluate(() => SF.s.bank); await run(p, 0.5); ok(bk > 0.5 && await p.evaluate(b => Math.abs(SF.s.bank - b) < 1e-6, bk), 'in Expert, D rolls right and the bank stays when released');
+    await p.keyboard.down('KeyV'); await run(p, 0.1, true); const dot = await p.evaluate(() => { const c = SF.view.camera, d = c.getWorldDirection(c.position.clone()), s = SF.s; return d.x * Math.sin(s.heading) - d.z * Math.cos(s.heading); }); await p.keyboard.up('KeyV'); ok(dot < -0.5, 'holding V looks back');
+    await p.keyboard.press('KeyP'); for (const [id, want] of [['o-invert', 'S climbs, W dives'], ['o-lefty', 'Right'], ['o-contrast', 'On'], ['o-large', 'Large'], ['o-speed', '85%']]) { await p.click('#' + id); ok((await p.textContent('#' + id)) === want, `the ${id.slice(2)} option changes to "${want}"`); }
+    ok(await p.evaluate(() => document.documentElement.classList.contains('large') && SF.view.look.contrast), 'large text and high-contrast gates take effect'); if (shots) await p.screenshot({ path: shots + '/options.png' });
+    await p.click('#b-resume'); const a0 = await p.evaluate(() => SF.s.pitch); await p.keyboard.down('KeyS'); await run(p, 0.4, true); await p.keyboard.up('KeyS'); ok(await p.evaluate(a => SF.s.pitch > a + 0.1, a0), 'with pitch keys swapped, S climbs'); if (shots) await p.screenshot({ path: shots + '/contrast.png' });
+    ok(!errs.length, 'no page errors across modes and options ' + errs.slice(0, 3).join(' | ')); await p.context().close();
+  }
   for (const [name, dev] of [['phone upright', devices['iPhone 13']], ['phone sideways', devices['iPhone 13 landscape']]]) { // touch
     const { p, errs } = await open({ ...dev }, '?dev&manual&q=low&perf'); const vw = dev.viewport;
     const fits = async (sel) => p.evaluate(([s, w, h]) => [...document.querySelectorAll(s)].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= w + 1 && r.bottom <= h + 1; }), [sel, vw.width, vw.height]);
@@ -56,6 +74,8 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     await p.evaluate(([x, y]) => { const e = document.querySelector('#stick'), ev = (t, cx, cy) => e.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: cx, clientY: cy, bubbles: true })); e.setPointerCapture = () => {}; ev('pointerdown', x, y); ev('pointermove', x + 40, y - 40); }, [box.x + box.width / 2, box.y + box.height / 2]);
     await run(p, 0.9, true); ok(await p.evaluate(([a, h]) => SF.s.alt > a + 5 && SF.s.heading > h + 0.12, [a0, h0]), name + ': pushing the stick up and right climbs and turns right');
     if (shots) await p.screenshot({ path: `${shots}/${name.replace(' ', '-')}.png` });
+    await p.evaluate(() => { SF.opt.lefty = true; SF.paint(); }); const sb = await p.locator('#stick').boundingBox(); ok(sb.x > vw.width / 2 && !(await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, n = ['#stick', '#b-boost', '#b-brake', '#b-cam', '#left', '#right', '#top', '#mini']; for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) if (hit(r(n[i]), r(n[j]))) return true; return false; })), name + ': the stick can move to the right side without overlaps');
+    await p.evaluate(() => { SF.opt.lefty = false; SF.mode = 'classic'; SF.begin(false); }); ok(await p.isHidden('#stick') && await p.isHidden('#b-boost'), name + ': Classic hides the stick and buttons'); await p.tap('#view'); await run(p, 0.1); ok(await p.evaluate(() => SF.s.live === true && SF.s.vy > 0), name + ': a tap anywhere lifts the jet');
     ok(!errs.length, name + ': no page errors ' + errs.slice(0, 3).join(' | ')); await p.context().close();
   }
   await browser.close(); console.log(bad ? `\n${bad} failed` : '\nall passed'); process.exit(bad ? 1 : 0);

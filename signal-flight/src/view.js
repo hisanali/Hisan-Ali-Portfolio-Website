@@ -139,7 +139,7 @@ export const createView = (canvas, quality) => {
     const num = new THREE.Sprite(new THREE.SpriteMaterial({map: paint(128, 64, (x) => { x.font = '700 46px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#eaf4ff'; x.fillText(String(g.n).padStart(2, '0'), 64, 34); }, false), transparent: true, depthTest: false, fog: false})); num.scale.set(h * 0.6, h * 0.3, 1); num.position.y = h / 2 + h * 0.28; o.add(num);
     o.position.set(g.x, g.alt, g.y); o.rotation.y = -g.heading; scene.add(o); return {o, bar, halo, film, num, lamps, flash: 0}; });
   const setGates = (next, t, dt, show) => gateItems.forEach((it, i) => { const d = (i - next + gates.length) % gates.length, pulse = 0.5 + 0.5 * Math.sin(t * 5), amber = i === 0 && d !== 0; it.o.visible = show; it.flash = Math.max(0, it.flash - dt * 2.2);
-    it.bar.color.setHex(amber ? 0xffb454 : d === 0 ? 0x4aa8ff : 0x9fd4ff); it.halo.color.copy(it.bar.color); it.bar.opacity = d === 0 ? 0.9 + 0.1 * pulse : d === 1 ? 0.6 : d < 4 ? 0.3 : 0.12; it.halo.opacity = (d === 0 ? 0.3 + 0.15 * pulse : d === 1 ? 0.12 : 0.03) + it.flash * 0.5; it.film.material.opacity = (d === 0 ? 0.04 + 0.03 * pulse : 0) + it.flash * 0.35; it.num.material.opacity = d < 2 ? 1 : 0.25; it.lamps.material.opacity = d < 4 ? 1 : 0.4; });
+    it.bar.color.setHex(look2.contrast ? (d === 0 ? 0xffe600 : 0xffffff) : amber ? 0xffb454 : d === 0 ? 0x4aa8ff : 0x9fd4ff); it.halo.color.copy(it.bar.color); it.bar.opacity = look2.contrast ? (d < 2 ? 1 : 0.35) : d === 0 ? 0.9 + 0.1 * pulse : d === 1 ? 0.6 : d < 4 ? 0.3 : 0.12; it.o.scale.z = look2.contrast && d === 0 ? 3 : 1; it.halo.opacity = (d === 0 ? 0.3 + 0.15 * pulse : d === 1 ? 0.12 : 0.03) + it.flash * 0.5; it.film.material.opacity = (d === 0 ? 0.04 + 0.03 * pulse : 0) + it.flash * 0.35; it.num.material.opacity = d < 2 ? 1 : 0.25; it.lamps.material.opacity = d < 4 ? 1 : 0.4; });
   const gp = []; line.forEach((p, i) => { if (i % 2 === 0) gp.push(V(p.x, p.alt, p.y)); }); const guide = new THREE.Points(new THREE.BufferGeometry().setFromPoints(gp), new THREE.PointsMaterial({color: 0x4aa8ff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.4, depthWrite: false})); scene.add(guide);
 
   /* ---------- SF-01 Peregrine ---------- */
@@ -166,7 +166,8 @@ export const createView = (canvas, quality) => {
 
   /* ---------- cameras and the frame ---------- */
   const camPos = new THREE.Vector3(), look = new THREE.Vector3(), fwd = new THREE.Vector3(), tmp = new THREE.Vector3(); let first = true, shake = 0, pr = 0;
-  const CAMS = {chase: {back: 27, up: 7.5, ahead: 60, fov: 62}, close: {back: 15, up: 3.8, ahead: 80, fov: 68}, cockpit: {back: -5.6, up: 0.75, ahead: 200, fov: 78}};
+  const CAMS = {chase: {back: 27, up: 7.5, ahead: 60, fov: 62}, close: {back: 15, up: 3.8, ahead: 80, fov: 68}, cockpit: {back: -5.6, up: 0.75, ahead: 200, fov: 78}, far: {back: 52, up: 16, ahead: 40, fov: 54}, back: {back: -34, up: 5, ahead: -60, fov: 62}};
+  const look2 = {calm: false, contrast: false};
   const resize = (ratio = 1) => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, r = Math.min(devicePixelRatio || 1, q.ratio) * ratio; if (r !== pr) { renderer.setPixelRatio(r); pr = r; } renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   /** shot, when given, places the camera for the opening: {from: [x, alt, y], to: [x, alt, y], fov, roll, mix} where mix 0..1 blends towards the chase camera. */
   const frame = (s, cam, dt, t, draw = true, shot = null) => {
@@ -174,14 +175,14 @@ export const createView = (canvas, quality) => {
     plane.visible = (shot || cam !== 'cockpit') && !(s.safe > 0 && s.hits > 0 && Math.floor(t * 12) % 2 === 0); const thrust = 0.75 + (s.speed - 55) / 45 + 0.06 * Math.sin(t * 43); burn.plume.scale.set(1, thrust, 1); burn.plume.position.z = -4.9 - 2 * thrust; burn.glow.scale.setScalar(1 + thrust * 0.6);
     const c = CAMS[cam] || CAMS.chase, cp = Math.cos(s.pitch); fwd.set(Math.sin(s.heading) * cp, Math.sin(s.pitch), -Math.cos(s.heading) * cp);
     tmp.copy(plane.position).addScaledVector(fwd, -c.back); tmp.y += c.up * (cam === 'cockpit' ? 1 : cp); if (cam !== 'cockpit') tmp.y = Math.max(tmp.y, Math.max(0, W.elevation(tmp.x, tmp.z)) + 3);
-    const k = first || cam === 'cockpit' ? 1 : Math.min(1, dt * 7); camPos.lerp(tmp, k); first = false; if (s.safe > 1.4 && s.hits > 0) camPos.copy(tmp);
-    shake = Math.max(0, shake - dt * 2.5); camera.position.copy(camPos); if (shake > 0) camera.position.add(tmp.set(Math.sin(t * 91), Math.sin(t * 77), Math.sin(t * 63)).multiplyScalar(shake * 0.8));
-    look.copy(plane.position).addScaledVector(fwd, c.ahead); let roll = -s.bank * (cam === 'cockpit' ? 0.85 : 0.28), fov = c.fov + (s.speed - 85) * 0.22;
+    const k = first || cam === 'cockpit' || cam === 'back' ? 1 : Math.min(1, dt * 7); camPos.lerp(tmp, k); first = false; if (s.safe > 1.4 && s.hits > 0) camPos.copy(tmp);
+    shake = look2.calm ? 0 : Math.max(0, shake - dt * 2.5); camera.position.copy(camPos); if (shake > 0) camera.position.add(tmp.set(Math.sin(t * 91), Math.sin(t * 77), Math.sin(t * 63)).multiplyScalar(shake * 0.8));
+    look.copy(plane.position).addScaledVector(fwd, c.ahead); let roll = cam === 'back' ? 0 : -s.bank * (cam === 'cockpit' ? (look2.calm ? 0.4 : 0.85) : look2.calm ? 0 : 0.28), fov = c.fov + (s.speed - 85) * 0.22;
     if (shot) { const m = shot.mix || 0; camera.position.lerp(tmp.set(shot.from[0], shot.from[1], shot.from[2]), 1 - m); look.lerp(tmp.set(shot.to[0], shot.to[1], shot.to[2]), 1 - m); roll = roll * m + (shot.roll || 0) * (1 - m); fov = fov * m + shot.fov * (1 - m); camera.fov = fov; camera.updateProjectionMatrix(); if (m === 0) camPos.copy(camera.position); }
     else if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
     camera.up.set(0, 1, 0); camera.lookAt(look); camera.rotateZ(roll); sky.position.copy(camera.position); ripple.offset.set(t * 0.004, t * 0.0027); setGates(s.next, t, dt, !shot || (shot.mix || 0) > 0);
     if (spireParts.halo) spireParts.halo.scale.setScalar(110 * (1 + 0.12 * Math.sin(t * 3)));
     if (draw) { renderer.render(scene, camera); if (!stats.first) stats.first = Math.round(performance.now() - t0); }
   };
-  return {renderer, scene, camera, frame, resize, stream, stats, guide, bump: (v = 1) => { shake = v; }, snap: () => { first = true; }, flash: (i) => { if (gateItems[i]) gateItems[i].flash = 1; }, get loaded() { return 1 - jobs.length / total; }};
+  return {renderer, scene, camera, frame, resize, stream, stats, guide, look: look2, bump: (v = 1) => { shake = v; }, snap: () => { first = true; }, flash: (i) => { if (gateItems[i]) gateItems[i].flash = 1; }, get loaded() { return 1 - jobs.length / total; }};
 };

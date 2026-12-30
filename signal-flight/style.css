@@ -70,3 +70,22 @@ kbd{font:600 12px ui-monospace,Menlo,monospace;background:#1c2748;border:1px sol
 #perf{position:fixed;left:8px;bottom:8px;margin:0;padding:6px 9px;font:11px/1.45 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.6);color:#bfe0ff;border-radius:6px;pointer-events:none;white-space:pre}
 .touch #perf{bottom:auto;top:130px}
 @media (prefers-reduced-motion:reduce){#cine .bar{transition:none}#cine .title{animation:none}}
+#modes{display:flex;gap:6px;margin:0 0 12px}
+.card #modes button{margin:0;padding:10px 6px;font-size:15px;background:#1c2748;color:#eaf1ff;border:1px solid #33457a}
+.card #modes button[aria-pressed=true]{background:#eaf1ff;color:#06101f;border-color:#eaf1ff}
+.lede{min-height:4.2em}
+#pause .card{max-height:calc(100vh - 32px);overflow:auto}
+.card .row span{font-size:14.5px}
+.classic #box-lap,.classic #shields,.classic #boost,.classic.touch #stick,.classic.touch .tb:not(#b-cam),.classic #arrow{display:none!important}
+.lefty.touch #stick{left:auto;right:max(22px,env(safe-area-inset-right))}
+.lefty.touch #b-boost{right:auto;left:max(22px,env(safe-area-inset-left))}
+.lefty.touch #b-brake{right:auto;left:max(112px,calc(env(safe-area-inset-left) + 90px))}
+.large #hud b{font-size:34px}.large .k{font-size:14px}.large #hud i{font-size:16px}.large #note{font-size:32px}.large #note small{font-size:19px}.large .box{min-width:96px}.large .box.wide{min-width:150px}
+@media (max-width:720px),(max-height:480px){.large #hud b{font-size:24px}.large .k{font-size:12px}.large .box{min-width:64px}.large .box.wide{min-width:98px}}
+#canopy{position:absolute;inset:0;pointer-events:none}
+#canopy i{position:absolute;bottom:-12%;width:42%;height:150%;border:10px solid rgba(12,16,26,.92);border-bottom:0;border-radius:50% 50% 0 0/38% 38% 0 0}
+#canopy i:first-child{left:-21%}#canopy i:nth-child(2){right:-21%}
+#canopy b{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid rgba(159,212,255,.85);border-radius:50%}
+#canopy b::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#9fd4ff;border-radius:50%}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (forced-colors:active){.box,#left,#right,.card{border:1px solid CanvasText}}

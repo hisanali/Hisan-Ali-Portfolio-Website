@@ -31,3 +31,14 @@ test('the race starts rolling about 400 m before gate 06 and a lap is sixteen ga
   assert.equal(hit(s.x, s.y, s.alt), null); let laps = 0, t = 0; while (laps < 1 && t < 300) { step(s, autopilot(s), 1 / 60); t += 1 / 60; s.events.splice(0).forEach((e) => { if (e.type === 'lap') laps += 1; }); } assert.equal(s.passed, 16); assert.equal(s.next, FIRST);
   assert.equal(place(create(), 30).next, 2); assert.equal(place(create(), 60).next, 3); assert.ok(START > 0);
 });
+test('Classic: the jet waits for the first lift, then falls; taps keep it flying through 64 gates as it speeds up', async () => {
+  const {tapper, MODES} = await import('../src/sim.js'); let s = create('classic'); for (let i = 0; i < 240; i += 1) step(s, {lift: false}, 1 / 120); assert.equal(s.finished, false, 'no gravity before the first lift'); assert.equal(s.off, 0);
+  step(s, {lift: true}, 1 / 120); let t = 0; while (!s.finished && t < 20) { step(s, {lift: false}, 1 / 120); t += 1 / 120; } assert.ok(s.finished && t < 8, 'one lift and then nothing ends the run'); assert.ok(s.events.some((e) => e.type === 'down'));
+  s = create('classic'); t = 0; while (!s.finished && s.cleared < 64 && t < 900) { step(s, tapper(s), 1 / 120); t += 1 / 120; } assert.equal(s.cleared, 64); assert.equal(s.finished, false); assert.equal(Math.round(s.speed), MODES.classic.max); assert.equal(s.score, 64);
+  s = create('classic'); step(s, {lift: true}, 1 / 120); for (let i = 0; i < 2000 && !s.finished; i += 1) step(s, {lift: i % 30 === 0}, 1 / 120); assert.ok(s.finished, 'lifting without pause climbs out of the gate or into something');
+});
+test('Expert: nothing levels the jet, throttle holds, gates are true size, and the course can be flown clean', async () => {
+  const {MODES} = await import('../src/sim.js'); let s = create('expert'); for (let i = 0; i < 60; i += 1) step(s, {turn: 1}, 1 / 120); const bank = s.bank; assert.ok(bank > 0.8); for (let i = 0; i < 120; i += 1) step(s, {}, 1 / 120); assert.ok(Math.abs(s.bank - bank) < 1e-9, 'bank stays where it was left');
+  s = create('expert'); for (let i = 0; i < 240; i += 1) step(s, {boost: true}, 1 / 120); const thr = s.throttle; assert.ok(thr > 0.9); step(s, {}, 1 / 120); assert.equal(s.throttle, thr); assert.equal(MODES.expert.gateScale, 1); assert.equal(s.shields, 1);
+  s = create('expert'); let t = 0; while (!s.finished && t < 900) { step(s, autopilot(s), 1 / 120); t += 1 / 120; } assert.ok(s.finished); assert.equal(s.cleared, 48); assert.equal(s.hits, 0);
+});
