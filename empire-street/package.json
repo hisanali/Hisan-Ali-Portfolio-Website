@@ -73,7 +73,8 @@
     "test:lost": "node scripts/losttest.mjs",
     "test:seats": "node scripts/seattest.mjs",
     "test:stairs": "node scripts/stairstest.mjs",
-    "test:flight": "node scripts/flighttest.mjs"
+    "test:flight": "node scripts/flighttest.mjs",
+    "test:float": "node scripts/floattest.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

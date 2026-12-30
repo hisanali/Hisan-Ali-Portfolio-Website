@@ -416,6 +416,7 @@ export class ItemPool {
   constructor(scene: THREE.Scene, readonly real = false) {
     for (const kind of Object.keys(CAPACITY) as ItemKind[]) {
       const mesh = new THREE.InstancedMesh(itemGeometry(kind), MAT.instancedVC, CAPACITY[kind]);
+      mesh.name = `goods-${kind}`;
       mesh.castShadow = true;
       mesh.receiveShadow = false;
       mesh.frustumCulled = false;

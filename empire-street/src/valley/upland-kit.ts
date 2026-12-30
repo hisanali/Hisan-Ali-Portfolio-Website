@@ -37,7 +37,7 @@ export function crag(b: B, seed: number) {
   boulder(b, 1.2, -1.5, 0.7, -0.1, tones[(seed + 1) % 4], seed + 1.7, 1, 1.35, 0.8); boulder(b, 1.15, 1.45, 0.9, -0.2, tones[(seed + 2) % 4], seed + 3.1, 0.95, 1.5, 0.85);
   boulder(b, 0.8, 0.5 - r(1), 3.4, -0.75, tones[(seed + 3) % 4], seed + 4.4, 1.2, 0.8, 0.9); boulder(b, 0.55, 0.7, 0.1, 0.75, tones[(seed + 1) % 4], seed + 5.2); boulder(b, 0.42, -0.8, 0.05, 0.85, tones[seed % 4], seed + 6.8);
   // Moss and grass grow on the stone itself, wherever its top happens to be.
-  const stone = b.geometry(), top = (x: number, z: number) => reach(stone, x, z, -9);
+  const stone = b.geometry(), top = (x: number, z: number) => reach(stone, x, z, -9); b.custom(stone.clone(), null, 0, 0, 0);
   for (let i = 0; i < 4; i++) { const x = -1.5 + i + r(i) * 0.5, z = -0.35 + 0.3 * r(i + 7); if (top(x, z) > 0) b.sphere(0.34 + 0.2 * r(i + 2), i % 2 ? MOSS : 0x5f7a45, x, top(x, z) - 0.02, z, { seg: 7, rings: 4, sy: 0.35 }); }
   for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { const x = -1 + i + Math.sin(k * 1.6) * 0.12, z = 0.1 + Math.cos(k * 1.6) * 0.1; if (top(x, z) > 0) b.cone(0.05, 0.5, k % 2 ? 0x6e8b48 : 0x86a052, x, top(x, z) - 0.09, z, { seg: 4, rx: 0.3, rz: (k - 1.5) * 0.25 }); }
 }
