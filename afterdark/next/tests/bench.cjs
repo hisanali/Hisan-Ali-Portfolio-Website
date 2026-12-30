@@ -11,7 +11,7 @@ async function go(name, net, screen, play) {
   await p.addInitScript(() => { const o = new MutationObserver(() => { const b = document.getElementById('start'), t = document.getElementById('title'); if (b && t && !t.hidden && document.documentElement.dataset.ready) { o.disconnect(); window.titleAt = performance.now(); b.click(); } }); o.observe(document, { subtree: true, childList: true, attributes: true }); });
   await p.goto(base + g.path, { waitUntil: 'commit' }); await p.waitForFunction(g.on, null, { timeout: 100000, polling: 50 }); const at = await p.evaluate(() => window.__p1 ? __p1.stat.control : titleAt); const r = { game: name, net, screen: screen.width + 'x' + screen.height, control_s: +(at / 1000).toFixed(2), kb: Math.round(bytes / 1024), requests: reqs };
   if (play) {
-    if (name !== 'lantern') await p.waitForFunction(() => window.__p1.detail, null, { timeout: 60000 }); await p.keyboard.down('KeyW');
+    if (name !== 'lantern') await p.waitForFunction(() => window.__p1.detail, null, { timeout: 300000 }); await p.keyboard.down('KeyW');
     Object.assign(r, await p.evaluate(ms => new Promise(done => { const t0 = performance.now(), f = []; let l = t0; const k = t => { const n = performance.now(); f.push(n - l); l = n; if (n - t0 < ms) return requestAnimationFrame(k); f.shift(); f.sort((a, b) => a - b); const R = (window.__p1 || window.LQ).renderer.info; done({ frames: f.length, frame_ms: Math.round(f[f.length >> 1]), triangles: R.render.triangles, draws: R.render.calls, textures: R.memory.textures, geometries: R.memory.geometries }); }; requestAnimationFrame(k); }), play)); r.kb_playing = Math.round(bytes / 1024);
   }
   await b.close(); console.log(JSON.stringify(r));

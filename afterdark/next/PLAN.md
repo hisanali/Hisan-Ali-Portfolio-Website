@@ -396,6 +396,20 @@ Approved and built as a second place; the Muttrah map stays frozen and unchanged
 
 Loading, software drawing, compressed, one run at each of two sizes: Ma'bela can be played after 3.8 and 4.6 s with 0.9 MB; Muttrah 4.8 and 5.4 s with 1.0 MB; Lantern Quarter 19.0 and 18.2 s with 7.1 MB. Without a graphics card the last details arrive after about two minutes in Ma'bela and longer in Muttrah, the same as the version before; frames there take about 0.4 s, so 60 frames a second is still unproven.
 
+### Shops, boards and names, both places (30 December 2026)
+
+No map change. Every name here is invented except Bella Bathwares and Water Studio.
+
+- [x] Al Ma'bela: 120 different shop boards in Arabic and English, eight layouts, ten open typefaces, with worn and new ones. About 700 shop fronts; no board is used more than nine times, apart from "Shop for rent", and the nearest two of the same name are at least 30 m apart.
+- [x] Muttrah: its 40 boards redrawn the same way, and the direction signs made into blue Omani-style road signs, Arabic and English.
+- [x] Phone numbers on boards are one digit short on purpose, so nobody real can be called.
+- [x] 18 new kinds of fitted shop: tiles, bathroom ware, building materials, electrical, paint, groceries, laundry, furniture, car parts, offices, toys, printing, optician, gym, butcher, flowers, aluminium, coffee. All 34 kinds were built at 26 sizes each without a fault.
+- [x] Window cards, sticker strips and goods on the pavement suit the trade, and nothing stands across a door. Workshops differ between cars, metal and wood.
+- [x] Fixed on the way: a missing fence post in the marina quarter that gave a drawing error.
+- [x] Loading, software drawing, compressed, one run at each of two sizes: Ma'bela playable after 4.3 and 5.2 s with 1.1 MB; Muttrah 5.1 and 6.3 s with 1.2 MB; Lantern Quarter 21.5 and 18.0 s with 7.1 MB. A frame in Ma'bela takes 0.40 s, against 0.37 s before; still no measurement on a graphics card.
+- [ ] Shop names are ours, not the real neighbours', until their owners agree. Most fronts are still approximate.
+- [ ] Muscat's rules on board sizes and lighting were not found in full.
+
 ## Future extensions: ideas only
 
 | | Idea | Would join at |
