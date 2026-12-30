@@ -74,7 +74,7 @@ export function kitGait(phase:number,stride:number,run:number,rest=1){
     const plane=Math.hypot(down,dx);
     const bend=Math.acos(Math.min(1,Math.hypot(plane,z-hip)/.754));
     return {thigh:-Math.atan2(z-hip,plane)-bend,knee:2*bend,pitch,extension:.377,
-      hip,down:u<contact,tilt:Math.atan2(dx,down),x,z,y:height-down,yaw:side*(idle*.255+.04)};
+      hip,down:u<contact,tilt:Math.atan2(dx,down),x,z,y:height-down,/** Where the ankle belongs, whether or not these short legs get there. */tread:y,yaw:side*(idle*.255+.04)};
   };
   return {height,sway,swing,weight,foot};
 }

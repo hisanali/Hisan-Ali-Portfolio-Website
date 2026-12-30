@@ -2,7 +2,7 @@
 // short links; this one has the proportions of a person and follows it: feet where its feet are, hands on
 // whatever its hands hold, and everything between them bending the way hips, knees, shoulders and wrists do.
 import * as THREE from 'three';
-import { ALONG, BONES, DRAPE, FORE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, SIDE, TAIL, UPPER, WAYS, wayAt } from './frame';
+import { ALONG, BONES, DRAPE, FORE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
 
 /** How large the skeleton is for a person of scale 1: 1.71 m from sole to crown. */
 export const BUILD = 1.07;
@@ -70,7 +70,7 @@ const toWay = Array.from({ length: WAYS }, (_, i) => step(Mid.pelvis, DRAPE + i)
 const GRIP: V = [.080, -.026, .004];
 const setTurn = (b: number, m: THREE.Matrix4, near: number, x = v(), y = v(), z = v()) => { axis(y, m, 1); axis(z, m, 2); square(z, z, y); cross(x, y, z); turn(b, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2], near); };
 
-const a0 = v(), a1 = v(), a2 = v(), a3 = v(), a4 = v(), a5 = v(), a6 = v(), hip = v(), knee = v(), foot = v(), dir = v(), low = v(), pole = v(), fr = v(), hand = v(), thumb = v(), back = v();
+const a0 = v(), a1 = v(), a2 = v(), a3 = v(), a4 = v(), a5 = v(), a6 = v(), hip = v(), knee = v(), foot = v(), dir = v(), low = v(), pole = v(), fr = v(), hand = v(), thumb = v(), back = v(), lastAlong = v(), lastThumb = v();
 /** One person's skeleton, worked out afresh for every picture. */
 export const rig = {
   /** Metres per metre of the skeleton for whoever is being drawn. */
@@ -126,16 +126,32 @@ export const rig = {
   reach(side: number, s: number, b: number, grip: V, oldShoulder: V, oldElbow: V, oldWrist: V, along: V, toThumb: V, upper: THREE.Matrix4, shrug: number) {
     const U = this.size; square(toThumb, toThumb, along); cross(back, toThumb, along); if (side < 0) put(back, back, -1); put(foot, grip); more(foot, along, -GRIP[0] * U); more(foot, back, -GRIP[1] * U); more(foot, toThumb, -GRIP[2] * U);
     sub(low, oldWrist, oldShoulder); const l2 = dot(low, low) || 1; sub(pole, oldElbow, oldShoulder); more(pole, low, -dot(pole, low) / l2); axis(fr, upper, 2); more(pole, fr, -.03 * U);
+    this.solve(side, s, b, shrug, foreLong * U);
+  },
+  /** Finds the elbow for a wrist at `foot`, bending toward `pole`. With a longer `c` the forearm and the hand count as one. */
+  solve(side: number, s: number, b: number, shrug: number, c: number) {
+    const U = this.size;
     hang(b, Mid.chest, toCollar[s], U); copyTurn(b, Mid.chest); hang(b + Limb.upper, b, toShoulder[s], U); at(hip, b + Limb.upper); sub(dir, foot, hip); unit(dir); this.collar(side, dir, shrug); at(hip, b + Limb.upper);
-    const a = upperLong * U, c = foreLong * U, most = (a + c) * .995; sub(dir, foot, hip); let d = len(dir) || 1e-6; if (d > most) { put(foot, hip); more(foot, dir, most / d); d = most; } const least = Math.abs(a - c) + .09 * U; unit(dir); if (d < least) { put(foot, hip); more(foot, dir, least); d = least; }
+    const a = upperLong * U, most = (a + c) * .995; sub(dir, foot, hip); let d = len(dir) || 1e-6; if (d > most) { put(foot, hip); more(foot, dir, most / d); d = most; } const least = Math.abs(a - c) + .09 * U; unit(dir); if (d < least) { put(foot, hip); more(foot, dir, least); d = least; }
     if (!square(pole, pole, dir)) square(pole, [side * .5, -1, -.3], dir); const m = (d * d + a * a - c * c) / (2 * d), off = Math.sqrt(Math.max(0, a * a - m * m)); put(knee, hip); more(knee, dir, m); more(knee, pole, off); sub(dir, knee, hip); unit(dir); sub(low, foot, knee); unit(low);
+  },
+  /** From where the arm is now, a hand brought to `grip` with a straight wrist and the elbow out toward `elbow`: to a hip, to a chin, into the air while talking. */
+  bring(side: number, upper: THREE.Matrix4, grip: V, elbow: V, k: number, over: V, fist: number, shrug = 0) {
+    const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size, c = (foreLong + GRIP[0]) * U; more(foot, low, GRIP[0] * U); this.bow(upper); mix(pole, pole, elbow, k); mix(foot, foot, grip, k); more(foot, over, 1);
+    this.solve(side, s, b, shrug, c); put(foot, knee); more(foot, low, foreLong * U); axis(thumb, upper, 2); if (!square(thumb, thumb, low)) put(thumb, pole, -1); put(a4, dir, -1); if (square(a4, a4, low)) mix(thumb, thumb, a4, Math.max(k, ramp(.1, .5, Math.sqrt(Math.max(0, 1 - dot(dir, low) ** 2))))); put(hand, low); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
+  },
+  /** Which way the elbow of the arm just posed points. */
+  bow(upper: THREE.Matrix4) { sub(a4, foot, hip); const l2 = dot(a4, a4) || 1; sub(pole, knee, hip); more(pole, a4, -dot(pole, a4) / l2); axis(a5, upper, 2); more(pole, a5, -.03 * this.size); unit(pole); },
+  /** The arm just posed once more, with its hand a little to one side. */
+  again(side: number, upper: THREE.Matrix4, by: V, fist: number, shrug = 0) {
+    const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT; this.bow(upper); more(foot, by, 1); this.solve(side, s, b, shrug, foreLong * this.size); put(hand, lastAlong); put(thumb, lastThumb); axis(pole, upper, 2); this.finishArm(s, b, 0, hand, thumb, fist);
   },
   finishArm(s: number, b: number, palmTurn: number, handAlong: V, toThumb: V, fist: number) {
     const U = this.size, side = s ? 1 : -1, rest = armLay[s]; place(b + Limb.fore, knee); place(b + Limb.hand, foot);
     // The elbow is a hinge: the front of the upper arm looks where the forearm goes.
     const bent = Math.sqrt(Math.max(0, 1 - dot(dir, low) ** 2)), k = ramp(.10, .42, bent); if (!square(a5, low, dir)) put(a5, pole); square(fr, pole, dir); if (dot(fr, a5) < -.2) put(fr, a5); mix(a4, fr, a5, k); aim(b + Limb.upper, rest, dir, a4, b);
     put(a6, dir, -1); if (!square(a6, a6, low)) put(a6, pole); square(fr, toThumb, low); const lean = dot(fr, a6) < -.5 ? 1 : k; mix(a4, fr, a6, lean); if (!unit(a4)) put(a4, a6); aim(b + Limb.fore, rest, low, a4, b + Limb.upper);
-    if (palmTurn) spin(toThumb, handAlong, palmTurn); square(toThumb, toThumb, handAlong); square(a5, toThumb, low); mix(a3, a4, a5, .62); if (!unit(a3)) put(a3, a5); aim(b + Limb.twist, rest, low, a3, b + Limb.fore); const part = (.410 - upperLong) / foreLong; place(b + Limb.twist, [knee[0] + (foot[0] - knee[0]) * part, knee[1] + (foot[1] - knee[1]) * part, knee[2] + (foot[2] - knee[2]) * part]);
+    if (palmTurn) spin(toThumb, handAlong, palmTurn); square(toThumb, toThumb, handAlong); put(lastAlong, handAlong); put(lastThumb, toThumb); square(a5, toThumb, low); mix(a3, a4, a5, .62); if (!unit(a3)) put(a3, a5); aim(b + Limb.twist, rest, low, a3, b + Limb.fore); const part = (.410 - upperLong) / foreLong; place(b + Limb.twist, [knee[0] + (foot[0] - knee[0]) * part, knee[1] + (foot[1] - knee[1]) * part, knee[2] + (foot[2] - knee[2]) * part]);
     aim(b + Limb.hand, rest, handAlong, toThumb, b + Limb.twist); if (this.far) { for (const f of [Limb.finger, Limb.tip, Limb.thumb]) { copyTurn(b + f, b + Limb.hand); hang(b + f, b + Limb.hand, handStep[s][f], U); } return; }
     // Fingers curl toward the palm; the thumb comes across to meet them.
     cross(back, toThumb, handAlong); if (side < 0) put(back, back, -1); let c = .16 + 1.20 * fist; hang(b + Limb.finger, b + Limb.hand, handStep[s][Limb.finger], U); put(a1, handAlong, Math.cos(c)); more(a1, back, -Math.sin(c)); aim(b + Limb.finger, rest, a1, toThumb, b + Limb.hand);
@@ -176,6 +192,8 @@ export const rig = {
       o[i] = x; o[i + 1] = y; o[i + 2] = z; o[i + 3] = w; o[i + 4] = .5 * (sx * w + sy * z - sz * y); o[i + 5] = .5 * (-sx * z + sy * w + sz * x); o[i + 6] = .5 * (sx * y - sy * x + sz * w); o[i + 7] = -.5 * (sx * x + sy * y + sz * z);
     }
   },
+  wrist(side: number, o: THREE.Vector3) { const p = ((side < 0 ? LEFT : RIGHT) + Limb.hand) * 3; return o.set(P[p], P[p + 1], P[p + 2]); },
+  chest(o: THREE.Vector3, q: THREE.Quaternion) { o.set(P[Mid.chest * 3], P[Mid.chest * 3 + 1], P[Mid.chest * 3 + 2]); q.fromArray(Q as unknown as number[], Mid.chest * 4); },
   /** For checks: where a bone is. */
   bone(b: number, o: THREE.Vector3) { return o.set(P[b * 3], P[b * 3 + 1], P[b * 3 + 2]); },
 };
@@ -193,4 +211,3 @@ function drape(b: number, p: number, w: number, from: number) {
   Q[i] = e * x + a * q + c * z - d * y; Q[i + 1] = e * y - a * z + c * q + d * x; Q[i + 2] = e * z + a * y - c * x + d * q; Q[i + 3] = e * q - a * x - c * y - d * z;
 }
 export { P as places, Q as turns };
-void SIDE;
