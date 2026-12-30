@@ -1,4 +1,4 @@
-import { reachOf, TASTE, turnNow, workOf, type Turn, type Work } from './handwork';
+import { minding, reachOf, TASTE, turnNow, workOf, type Turn, type Work } from './handwork';
 import type { DeedName } from '../gfx/people/deeds';
 import { styleFor, styleMesh } from '../gfx/car-styles';
 import { fitAirliner, planeMesh, PLANE_LIGHTS } from '../gfx/skyline-airliner';
@@ -3856,6 +3856,7 @@ export class Site {
         this.keepers.set(t.def.id, look);
       }
       STANDING.phase = performance.now() / 400 + t.x;
+      STANDING.deed = minding(look);
       chars.draw(t.x - 0.3, 0, t.z - 1.0, 0, look, STANDING);
     }
     if (!this.live) return;
@@ -3895,6 +3896,7 @@ export class Site {
           stride: t < 0.42 || t > 0.76 ? 0.72 : 0, reach: t > 0.42 && t < 0.76 ? 0.65 : 0,
         });
       } else {
+        STANDING.deed = minding(dock.dockHand);
         chars.draw(this.wx(dock.def.x), 0.14, dock.def.z + 0.5, 0, dock.dockHand, STANDING);
       }
     }

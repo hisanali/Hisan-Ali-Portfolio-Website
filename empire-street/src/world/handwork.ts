@@ -91,6 +91,9 @@ export function postOf(p: StaffDef, stations: readonly StationDef[], taken: Set<
 /** Somebody who has not been drawn yet has no mind of their own so far. */
 const seedOf = (look: Look) => mindOf(look)?.seed ?? 0;
 /** Which of the turns it is; everybody has their own rhythm. */
+/** What somebody minding a stall or a loading bay does while nothing comes in. */
+const MINDING: readonly Turn[] = [{ deed: 'note' }, null, { deed: 'behind' }, { deed: 'phone' }, null, { deed: 'mug' }];
+export const minding = (look: Look) => turnNow(MINDING, look, 12)?.deed;
 export function turnNow(turns: readonly Turn[], look: Look, long = 13): Turn { const t = clockNow() / long + seedOf(look) * 17; return turns[Math.floor(t) % turns.length]; }
 /** A place in the room, as the working hand of somebody at (x, z) who faces `rot` would call it. */
 export function reachOf(look: Look, x: number, z: number, rot: number, at: Spot3, out: [number, number, number]) {

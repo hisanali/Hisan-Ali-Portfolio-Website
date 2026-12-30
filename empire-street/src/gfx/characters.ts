@@ -966,8 +966,8 @@ export class CharacterRenderer {
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
     // What the hands do: what somebody asks of them, what a gesture means, or what a person sitting down has brought along.
-    const spoken=!!pose.talk||!!pose.listen,idleHands=!pose.water&&!pose.lying&&!pose.carSeat&&!pose.riding&&!pose.passenger&&pose.pedal===undefined&&!pose.carrying&&!pose.heldItem&&!pose.mealTray&&!pose.groceryBasket&&!pose.sweeping&&!pose.wiping&&!pose.link&&!pose.embrace&&pose.row===undefined&&!pose.grip?.length&&!pose.sitIn;
-    let deedName=idleHands?pose.deed??(rightHand||leftHand?undefined:pose.wave?'wave':pose.gesture?GESTURES[pose.gesture]:pose.curling&&pose.sitting?'curl':pose.picnicSnack?PICNIC[Math.floor(fate(look)*997)%PICNIC.length]:pose.sitting&&pose.recline&&!pose.lap&&!pose.reach&&!spoken?lyingBack(fate(look)):pose.sitting&&!pose.settled&&!pose.lap&&!pose.recline&&!pose.reach&&!spoken&&!pose.groundSit?seatedDeed(fate(look)):undefined):undefined;
+    const spoken=!!pose.talk||!!pose.listen,idleHands=!pose.water&&!pose.lying&&!pose.carSeat&&!pose.riding&&!pose.passenger&&pose.pedal===undefined&&!pose.carrying&&!pose.heldItem&&!pose.mealTray&&!pose.groceryBasket&&!pose.sweeping&&!pose.wiping&&!pose.embrace&&pose.row===undefined&&!pose.grip?.length&&!pose.sitIn;
+    let deedName=idleHands?pose.deed??(pose.link?pose.link>0?'lead':'join':rightHand||leftHand?undefined:pose.wave?'wave':pose.gesture?GESTURES[pose.gesture]:pose.curling&&pose.sitting?'curl':pose.picnicSnack?PICNIC[Math.floor(fate(look)*997)%PICNIC.length]:pose.sitting&&pose.recline&&!pose.lap&&!pose.reach&&!spoken?lyingBack(fate(look)):pose.sitting&&!pose.settled&&!pose.lap&&!pose.recline&&!pose.reach&&!spoken&&!pose.groundSit?seatedDeed(fate(look)):undefined):undefined;
     if(deedName&&DEEDS[deedName].both&&(pose.umbrella||pose.dog||pose.picnicBag||pose.paperParcel))deedName=undefined;
     const deed:Deed|undefined=deedName&&DEEDS[deedName];
     const easy=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
@@ -977,7 +977,7 @@ export class CharacterRenderer {
     const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
       idle:freeHands&&pose.stride<.05&&!pose.jogging,still:portrait,far});
-    const main=!deed?0:deed.main??(deedName==='wave'?waving:pose.umbrella||pose.dog||pose.paperParcel?-1:m.seed>.88?1:-1),spare=deed?deed.both?0:-main:!easy||right===left?0:right?-1:1,when=clockNow()+m.seed*40;
+    const main=!deed?0:deed.main??(deedName==='wave'?waving:pose.link?Math.sign(pose.link):pose.umbrella||pose.dog||pose.paperParcel?-1:m.seed>.88?1:-1),spare=deed?deed.both?0:-main:!easy||right===left?0:right?-1:1,when=clockNow()+m.seed*40;
     // Feet shuffle round when somebody turns where they stand.
     const steps=seated||pose.water?0:m.shuffle;
     const st = seated?pose.stride:Math.max(m.stride,steps);
@@ -1370,11 +1370,6 @@ export class CharacterRenderer {
         upper += (-1.33 + side*.23 - upper)*pose.embrace;
         elbow += (-.49 - elbow)*pose.embrace;
         splay += (side*.19 - splay)*pose.embrace;
-      } else if (pose.link && side*pose.link > 0) {
-        const hold = Math.abs(pose.link);
-        upper += (-.05 - upper)*hold;
-        elbow += (-.16 - elbow)*hold;
-        splay += (side*.51 - splay)*hold;
       }
       if((freeHands||side===spare)&&gait){
         const swing=side*Math.cos(phase-.32-.13*run)*st*m.pace,late=side*Math.cos(phase-.75-.13*run)*st*m.pace;
@@ -1389,9 +1384,8 @@ export class CharacterRenderer {
         splay += (-side * 0.35 - splay) * weight;
       }
       // Hands with something in them, on something or at some work stay where the simple figure would have them; the others swing.
-      const link=pose.link&&side*pose.link>0?Math.abs(pose.link):0;
       const busy=!!pose.mealTray||pose.carrying||!!pose.groceryBasket||!!pose.umbrella&&side>0||!!pose.wiping&&side>0||pose.row!==undefined||sitting||!!pose.gesture||!!pose.groundSit;
-      const held=busy?1:Math.max(reach,pose.embrace??0,link);
+      const held=busy?1:Math.max(reach,pose.embrace??0);
       const airborne=pose.gesture&&pose.gesture!=='strum'&&pose.gesture!=='inspect'||pose.curling;
       xform(joint, ghost, side*.155, SHOULDER_Y+(airborne?SHOULDER.y-SHOULDER_Y:0), .024*Math.max(0,m.slump), upper, 0, splay);
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
@@ -1415,7 +1409,7 @@ export class CharacterRenderer {
           else if(m.habit==='note'&&side>0)rest(side,.075,.430,.270,h,.5,-1,-.1);
         }
       }
-      const grown:Grip|undefined=pose.dog&&side>0?LEASH:pose.picnicBag&&side<0?LEASH:pose.link&&side*pose.link>0?HANDHOLD:undefined;
+      const grown:Grip|undefined=pose.dog&&side>0?LEASH:pose.picnicBag&&side<0?LEASH:undefined;
       let fist=kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wave?.05:m.curl+.35*run;
       steady(m,side);
       // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.

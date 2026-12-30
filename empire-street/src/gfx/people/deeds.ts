@@ -313,6 +313,11 @@ const D = {
   /** Hands folded behind the back. */
   behind: { both: true, lean: () => -.02, hand(h, other) { lay(h, S([other ? .045 : .015, other ? .035 : .005, other ? -.155 : -.185], [-.76, -.60, -.12], [-.58, .78, -.05], [.9, -.4, -.7]), other ? .45 : round(26)); } },
   /** Two lit wands, both arms together: come ahead. */
+  /** Hand in hand. One palm faces back and the other forward, crossing over each other between the two people. */
+  lead: { spot: [.30, -.135, .02], hand(h, _, t) { lay(h, S([.30, -.135, .038 + .010 * Math.sin(t * 1.7)], [.42, -.90, .04], [-.90, -.42, .10], [.9, .2, -.6]), HANDHOLD); } },
+  join: { spot: [.30, -.135, .02], hand(h, _, t) { lay(h, S([.30, -.135, .002 + .010 * Math.sin(t * 1.7)], [.42, -.90, .04], [.90, .42, .10], [.9, .2, -.6]), HANDHOLD); } },
+  /** A child's hand up in a grown-up's. */
+  led: { spot: [.36, -.02, .02], nod: () => -.05, hand(h, _, t) { lay(h, S([.36, -.02, .002 + .012 * Math.sin(t * 1.7)], [.50, .86, .06], [-.86, .50, .10], [.6, -.8, -.4]), round(22)); } },
   /** The two wands on the way, hanging from closed fists and swinging a little with the steps. */
   wands: { both: true, hand(h, other, t) { lay(h, S([.226, -.158 + .004 * Math.sin(t * 1.3), .026 + .012 * Math.sin(t * 1.1 + (other ? 2 : 0))], [.04, -1, .10], [.02, .10, 1], [.8, .1, -.6]), round(12)); }, props: [held('both', 'wand', fix([1, 0, 0], [0, -Math.sin(.62), Math.cos(.62)], [PALM - .015, 0, .02]))] },
   marshal: { both: true, hand(h, _, t) { const k = .5 - .5 * Math.cos(t * 2.6); lay(h, S([.36 - .10 * k, .52 + .34 * k, .20 - .06 * k], [0, 0, 0], [0, 0, 0], [.9, -.8, .1]), round(12)); bar(h, [.25 - .45 * k, 1, .35 - .55 * k], [.2, .5, -1], .62); }, props: [held('both', 'wand', fix([1, 0, 0], [0, -Math.sin(.62), Math.cos(.62)], [PALM - .015, 0, .02]))] },
