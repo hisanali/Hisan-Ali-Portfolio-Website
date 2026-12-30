@@ -37,6 +37,7 @@ export const bigGames: Big[] = [
   { href: '/signal-flight/', name: 'Signal Flight', kind: 'Air race · Blue hour', text: 'Race a jet through sixteen gates of light over Neon Harbour: under the bridge, between the towers and across the ridge. Tap-to-lift Classic, Arcade and Expert.', group: 'drive', img: '/games/thumbs/sm/signal-flight.webp', w: 560, h: 420, tags: ['Air race', 'Three modes', 'Ghosts'], tone: '#4aa8ff' },
   { href: '/lantern-quarter/', name: 'Lantern Quarter', kind: 'Adventure · 3D city', text: 'Walk a lamplit market city at dusk as a courier in a long coat. Deliver parcels and a letter, cross the canal by ferry, find the markets under the streets, ride a horse or drive a cart down a moonlit road, and choose your clothes in your own room.', group: 'story', img: '/games/thumbs/lantern-quarter.webp', w: 1000, h: 750, tags: ['Open city', 'Missions', 'Horse and cart'], tone: '#ffa24e' },
   { href: '/empire-street/', name: 'Empire Street', kind: 'Tycoon · 3D city', text: 'Start with one burger grill and build a business empire: coffee shops, cinemas, hotels and an airport across nine districts, and a home of your own. Day and night, a snowy winter and calm music. Play solo or share a room code with up to five friends to build and return to the same street.', group: 'build', img: '/games/thumbs/empire-street.webp', w: 1000, h: 750, tags: ['Online co-op', 'Saves progress', 'Phone first'], tone: '#ef5b45' },
+  { href: '/stack-drop/', name: 'Stack Drop', kind: 'Timing · 3D tower', text: 'Swing each concrete floor under a tower crane and tap to set it on the tower. Perfect drops light up the city, and the sky turns from day to sunset to night as you climb.', group: 'build', img: '/games/thumbs/stack-drop.webp', w: 1000, h: 750, tags: ['One tap', 'Endless', 'Day to night'], tone: '#ffb52e' },
   { href: '/football/', name: 'Football', kind: 'Football · 5, 7 or 11 a side', text: 'A full 3D match: dribble, pass, shoot and tackle against computer teams in a packed stadium.', group: 'match', img: '/games/thumbs/sm/football.webp?v=sport3d2', w: 560, h: 420, tags: ['Full match'], tone: '#0f7a3e' },
   { href: '/penalty/', name: 'Penalty', kind: 'Football · Shootout', text: 'Swipe to curl your shot past the keeper, then dive to save theirs. Five kicks each, then sudden death.', group: 'match', img: '/games/thumbs/sm/penalty.webp?v=sport3d2', w: 560, h: 420, tags: ['Swipe to shoot'], tone: '#2bd17e' },
   { href: '/chess/', name: 'Chess', kind: 'Board · 3D', text: 'A 3D board with glossy pieces. Play the computer at four levels, pass and play, or a friend online.', group: 'match', img: '/games/thumbs/sm/chess.webp', w: 560, h: 420, tags: ['Online', '4 levels'], tone: '#d4ad62' },
@@ -62,7 +63,6 @@ export const quickGames: Quick[] = [
   { key: 'word', name: 'Word Scramble', kind: 'Words · 10 rounds', text: 'Unscramble ten words from short clues.', category: 'focus', online: true, cover: '/games/covers/word.svg', tone: '#ff9a4d' },
   { key: 'pong', name: 'Mini Pong', kind: 'Arcade · Score chase', text: 'Keep the rally alive with your paddle.', category: 'arcade', online: false, cover: '/games/thumbs/sm/pong.webp', tone: '#4b8dff' },
   { key: 'reaction', name: 'Reaction Rush', kind: 'Reflex · 30 sec', text: 'Wait for green, then tap as fast as you can.', category: 'focus', online: false, cover: '/games/covers/reaction.svg', tone: '#ffb83d' },
-  { key: 'stack', name: 'Stack Drop', kind: 'Timing · Endless', text: 'Time each drop to build the tallest tower.', category: 'arcade', online: false, cover: '/games/thumbs/sm/stack.webp', tone: '#37c3a5' },
   { key: 'color', name: 'Color Focus', kind: 'Focus · 10 rounds', text: 'Pick the ink colour, not the word.', category: 'focus', online: true, cover: '/games/covers/color.svg', tone: '#e05aa0' },
   { key: 'gravity', name: 'Gravity Flip', kind: 'Arcade · One tap', text: 'Flip between floor and ceiling to stay alive.', category: 'arcade', online: false, cover: '/games/thumbs/sm/gravity.webp', tone: '#9be15d' },
 ];
@@ -91,10 +91,11 @@ function quickCard(game: Quick) {
 
 /* the handheld console in the Play hero: one screen per game, flicked with the d-pad or a swipe.
    3D games link to their own page; quick games open in the player through data-open-game. */
-const consoleKeys = ['/over-oman/', '/lantern-quarter/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', '/signal-flight/', '/penalty/', 'pong'];
+const consoleKeys = ['/over-oman/', '/lantern-quarter/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', '/stack-drop/', '/evermile/', '/reefdive/', '/signal-flight/', '/penalty/', 'pong'];
 const consoleImg: Record<string, [string, number, number]> = {
   '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp?v=print4', 720, 405],
   '/lantern-quarter/': ['/games/thumbs/sm/lantern-quarter.webp', 560, 420],
+  '/stack-drop/': ['/games/thumbs/sm/stack-drop.webp', 560, 420],
 };
 function consoleSlides() {
   return consoleKeys.map((key, index) => {
