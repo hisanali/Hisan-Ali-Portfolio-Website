@@ -155,7 +155,7 @@ export class Ride {
   /** Instead of standing: hips where the track says, legs from there to the ground or the irons. */
   pose(dt) {
     const p = this.hero, W = p.W, A = p.rig.at, bn = p.bones, v = this.now; if (!v) return; this.blend = this.state === 'down' ? min(1, this.t < 0.5 ? this.t / 0.5 : 1) : min(1, this.blend + dt / 0.35); const w = smooth(this.blend, 0, 1);
-    bn[0].position.y += v.hip - 0.888; { const k = smooth(v.k, 0, 1); bn[0].position.x *= 1 - k; bn[0].position.z = lerp(bn[0].position.z, -0.035, k); } p.fk(); mA.copy(p.mesh.matrixWorld).invert(); q2.copy(p.mesh.quaternion).invert();
+    bn[0].position.y += v.hip - 0.888; { const k = smooth(v.k, 0, 1); bn[0].position.x *= 1 - k; bn[0].position.z = lerp(bn[0].position.z, -0.035, k); if (k > 0) { q.fromArray(p.rig.rq, 0); q1.copy(q).invert().premultiply(bn[0].quaternion); q1.y = q1.z = 0; q1.normalize().multiply(q); bn[0].quaternion.slerp(q1, k); } /* seated hips sit square: shifting from foot to foot is for those who stand */ } p.fk(); mA.copy(p.mesh.matrixWorld).invert(); q2.copy(p.mesh.quaternion).invert();
     this.leg.forEach((L, s) => {
       const [i0, i1, i2, i3] = L.n.map(n => A[n]), f = v.foot[s], sg = s ? -1 : 1; // the boot first
       q.copy(this.Gq).slerp(this.Fq, 1 - f[5]).premultiply(q2); eu.set(f[4], f[3], 0, 'YXZ'); q.multiply(q1.setFromEuler(eu)); /* rest boot, turned */ a.set(f[0], f[1], f[2]); b.copy(a).applyMatrix4(this.G); a.applyMatrix4(this.F).lerp(b, clamp(f[5], 0, 1)).applyMatrix4(mA); c.copy(L.ball).applyQuaternion(q); a.sub(c); // the ankle

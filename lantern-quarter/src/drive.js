@@ -73,7 +73,7 @@ export class Drive extends Ride {
     const B = this.body.at(t), v = this.now ||= {}, C = this.cart; v.k = clamp(B[4], 0, 1); v.hip = B[3] + this.up; v.foot = this.path.map(k => k.at(t)); v.knee = this.knee.map(k => k.at(t)); const p = this.hero, m = p.mesh, k = smooth(v.k, 0, 1);
     q.copy(this.Gq).slerp(this.Fq, 0.6 * k); a.set(B[0], 0, B[1]); b.copy(a).applyMatrix4(this.G); a.y = v.hip; a.applyMatrix4(this.F); c.set(0, v.hip, 0).applyQuaternion(q); a.sub(c); m.position.copy(b.lerp(a, k)); m.quaternion.copy(q).multiply(q1.setFromAxisAngle(Y, B[2])); m.updateMatrix(); m.updateMatrixWorld(true);
     const A = this.act, bend = B[5] + this.bow; if (A) { A.want.look = (this.view ||= new V()).set(...(t < 0.7 ? ON.hook : t < 2.1 ? [0.2, 1.3, 0.9] : t < 3.2 ? [0, 1.3, 1.6] : [6 * (this.w || 0), 1.9, 7])).applyMatrix4(this.F); A.want.lean = A.lean = bend; A.want.twist = A.twist = B[6]; A.want.tilt = this.tip = damp(this.tip || 0, -C.roll * 0.6 * k, 6, this.dt); A.m.copy(this.F); A.mq.copy(this.Fq); }
-    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 2.95, TOP) : damp(this.snug || 0, 1, 1.8, this.dt); for (const l of p.cloths) { l.bench(this.F, 1.383, 0.388, 0.692, 0.985, smooth(t, 2.70, 3.25)); l.snug = this.snug; }
+    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 2.95, TOP) : damp(this.snug || 0, 1, 1.8, this.dt); for (const l of p.cloths) { l.bench(this.F, 1.383, 0.388, 0.692, smooth(t, 2.70, 3.25)); l.snug = this.snug; }
   }
   shape() {}
 
@@ -98,12 +98,14 @@ export class Drive extends Ride {
   }
   /** Reins from the rail they lie on, or from the hands that hold them. */
   harness(dt) {
-    const A = this.act, on = this.on && A; for (const i of [0, 1]) { const s = i ? -1 : 1, r = this.rh[i]; this.cart.at([ON.reins[0] * s, ON.reins[1], ON.reins[2]], r); if (on && this.took2[i] > 0) { a.copy(A.L.at); if (i) a.lerp(A.R.at, this.right || 0); r.lerp(a, this.took2[i]); } } const loose = on && this.state === 'ride' ? lerp(0.55, 0.12, clamp((this.pull || 0) + 0.3 * smooth(this.cart.v, 1.5, 3), 0, 1)) : 0.75; this.loose = damp(this.loose ?? 0.75, loose, 5, dt); this.tack.update(dt, this.cart, this.rh, this.loose);
+    const A = this.act, on = this.on && A; for (const i of [0, 1]) { const s = i ? -1 : 1, r = this.rh[i]; this.cart.at([ON.reins[0] * s, ON.reins[1], ON.reins[2]], r); if (on && this.took2[i] > 0) { a.copy(A.L.at); if (i) a.lerp(A.R.at, this.right || 0); r.lerp(a, this.took2[i]); } } const loose = on && this.state === 'ride' ? lerp(0.55, 0.12, clamp((this.pull || 0) + 0.3 * smooth(this.cart.v, 1.5, 3), 0, 1)) : 0.75; this.loose = damp(this.loose ?? 0.75, loose, 5, dt); { const l = on && this.hero.cloths[0]; this.tack.lap = l && l.sit?.k > 0.9 ? p => { const g = this.h.group.matrixWorld; return this.lap(l, e.copy(p).applyMatrix4(g)) - g.elements[13]; } : null; (this.tack.lapped ??= new V()).set(0, 0, 1).transformDirection(this.F).applyQuaternion(q1.copy(this.h.group.quaternion).invert()); } this.tack.update(dt, this.cart, this.rh, this.loose);
   }
   idle(dt, p, pv, cd) {
     const h = this.h; if (this.on) return; this.byCart = false; const l = this.local(p, d), r = hypot(p.x - h.pos.x, p.z - h.pos.z), an = atan2(l.x, l.z), calmed = this.state === 'calm'; this.shy = damp(this.shy || 0, !this.calm && r < 4.5 && pv > 3.4 ? 1 : 0, 3, dt); h.want = h.v = h.turn = h.side = 0; this.w = 0; this.cart.v = 0; this.cart.w = 0;
     h.lookTo = calmed ? { yaw: 0.34, pitch: 0.30 } : r < 9 && abs(an) < 2.5 ? { yaw: clamp(an, -0.70, 0.70), pitch: 0.12 - 0.40 * this.shy } : null; h.update(dt, heightAt); for (const q of h.legs) q.landed = false; this.cart.update(dt, h.y); this.frames(); this.harness(dt); this.tack.lod(cd < 16 ? 0 : 1); this.sound?.wheels?.(dt, this.cart.pos.x, this.cart.pos.z, 0, 0); if (this.walk) this.byCart = this.walk.to === STEP;
   }
+  /** How high the coat lies over the knees at a place: what is left of the reins rests on it. */
+  lap(l, p) { const x = l.x, low = l.sit.m.elements[13] + l.sit.top + 0.05; let s = 0, y = 0; for (let i = l.D.cols * 3; i < l.n * 3; i += 3) { if (x[i + 1] < low) continue; const d = (x[i] - p.x) ** 2 + (x[i + 2] - p.z) ** 2; if (d > 0.01) continue; const w = Math.exp(-d / 0.0007); s += w; y += w * x[i + 1]; } return s > 0.02 ? y / s + 0.024 /* two layers where it buttons */ : -1e3; }
   tail(dt, cam) { this.cart.group.visible = this.h.group.visible; super.tail(dt, cam); }
   landed(pl) { super.landed(pl); this.byCart = false; }
 

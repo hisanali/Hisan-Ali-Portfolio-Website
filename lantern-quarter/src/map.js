@@ -3,7 +3,7 @@ import { rng, BRIDGE, CANAL, DOWN, DROWNED, downIn, LODGE, SHOPS, UNDER, WALK, f
 import { FIELDS, FORK, INN, MERE, MILL, SPAN, STABLE, STAND, TIED, ground, road, streamX, wood } from './land.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
-const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Boatshed', -83.2, -20.6, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Stable', -100.6, 27.5, 1], ['Horse', -101.6, 13.2], ['The Night Road', -101.6, -21, 1], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
+const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Boatshed', -83.2, -20.6, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Stable', -100.6, 27.5, 1], ['Horse', -101.6, 13.2], ['Cart', -98.2, -13.4], ['The Night Road', -101.6, -21, 1], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
 /** The river is drawn narrower than it is, so the far bank fits on the sheet. */
 const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -78, X1 = 39;
 const under = r => r.own && r.x0 > 30.9 && r.z0 > 41, UP = WALK.filter(r => !under(r)); // what lies under the city, and what does not
