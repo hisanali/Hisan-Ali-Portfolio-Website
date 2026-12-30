@@ -206,6 +206,8 @@ export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUnif
       #include <opaque_fragment>`);
 }
 
+/** The light of the lamps on the ground, for shaders that place their own points. */
+export const lampSpill = { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity };
 MAT.instancedVC.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
   shader.vertexShader = shader.vertexShader
