@@ -121,7 +121,7 @@ export function clockTower(b: Builder, lit: Builder) {
 }
 export function well(b: Builder) {
   b.cyl(1.05, 1.12, 0.78, 0xb5a78f, 0, 0, 0, { seg: 14 }); b.cyl(1.16, 1.16, 0.12, 0xcdbfa4, 0, 0.76, 0, { seg: 14 }); b.cyl(0.86, 0.86, 0.02, 0x4c8290, 0, 0.88, 0, { seg: 14 });
-  for (const s of [-1, 1]) b.box(0.13, 1.7, 0.13, DARK, s * 0.94, 0.84, 0); b.cyl(0.07, 0.07, 1.8, WOOD, 0, 2, 0, { rz: Math.PI / 2, seg: 7 });
+  for (const s of [-1, 1]) b.box(0.13, 2.16, 0.13, DARK, s * 0.94, 0.84, 0); b.cyl(0.07, 0.07, 1.8, WOOD, 0, 2 - 0.9, 0, { rz: Math.PI / 2, seg: 7 });
   b.sphere(0.13, IRON, 0, 1.32, 0, { seg: 7, rings: 5 }); b.box(0.02, 0.66, 0.02, 0xd9c49a, 0, 1.4, 0);
   for (const s of [-1, 1]) b.box(2.5, 0.1, 1.05, 0xb8653f, 0, 2.68, s * 0.42, { rx: s * 0.62, r: 0.02 }); b.box(2.55, 0.1, 0.14, DARK, 0, 3, 0);
 }

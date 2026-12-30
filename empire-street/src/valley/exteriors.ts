@@ -83,11 +83,12 @@ const burger: Design = c => {
   });
   // The burger everybody gives directions by.
   const bx = W * 0.3, bz = -2.6, base = open ? y + 0.72 : y + 1.0;
+  if (open) { b.cyl(0.62, 0.8, 0.68, steel, bx, y + 0.06, bz, { seg: 18 }); b.cyl(1.02, 1.1, 0.1, 0x8d9793, bx, y + 0.06, bz, { seg: 18 }); }
   b.cyl(0.42, 0.6, 0.6, steel, bx, base, bz, { seg: 14 });
   b.push(bx, base + 0.55, bz, 0.3);
   b.cyl(1.5, 1.36, 0.42, 0xd9954f, 0, 0, 0, { seg: 24 }); b.cyl(1.64, 1.64, 0.14, 0x7fa04a, 0, 0.42, 0, { seg: 11 });
   b.cyl(1.58, 1.58, 0.34, 0x6d3f2a, 0, 0.55, 0, { seg: 24 }); b.box(2.5, 0.09, 2.5, 0xf2b63c, 0, 0.88, 0, { ry: 0.5, r: 0.03 });
-  b.cyl(1.5, 1.5, 0.16, 0xcf4a35, 0, 0.96, 0, { seg: 18 }); b.dome(1.62, 0xdf9c55, 0, 1.12, 0, Math.PI / 2, { sy: 0.72 });
+  b.cyl(1.5, 1.5, 0.16, 0xcf4a35, 0, 0.96, 0, { seg: 18 }); b.cyl(1.6, 1.6, 0.03, 0xe9c08a, 0, 1.1, 0, { seg: 12 }); b.dome(1.62, 0xdf9c55, 0, 1.12, 0, Math.PI / 2, { sy: 0.72 });
   for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.25 + (i % 7) * 0.19; b.sphere(0.06, 0xfbeccb, Math.cos(a) * r, 1.12 + 1.17 * Math.sqrt(1 - (r / 1.62) ** 2), Math.sin(a) * r, { seg: 5, rings: 3, sy: 0.6 }); }
   b.pop();
   // The fin on the corner, with the name standing one letter under another.
@@ -203,7 +204,7 @@ function upturned(c: Carcass, y: number, w: number, d: number, rise: number, eav
   });
 }
 function paperLantern(c: Carcass, x: number, y: number, z: number, r = 0.26, color = 0xd8402f) {
-  c.b.cyl(0.012, 0.012, 0.3, 0x3a3f3e, x, y + r * 0.8, z, { seg: 4 }); c.b.sphere(r, color, x, y, z, { seg: 10, rings: 7, sy: 0.84 });
+  c.b.cyl(0.012, 0.012, CEILING - 0.01 - y - r * 0.8, 0x3a3f3e, x, y + r * 0.8, z, { seg: 4 }); c.b.cyl(0.07, 0.09, 0.05, 0x3a3f3e, x, y + r * 0.8, z, { seg: 8 }); c.b.sphere(r, color, x, y, z, { seg: 10, rings: 7, sy: 0.84 });
   for (const s of [-1, 1]) c.b.cyl(r * 0.45, r * 0.45, 0.06, 0xd9a94c, x, y + s * r * 0.8 - 0.03, z, { seg: 8 });
   c.lit.sphere(r * 1.03, 0xff8a55, x, y, z, { seg: 10, rings: 7, sy: 0.84 }); c.b.cyl(0.02, 0.05, 0.24, 0xd9a94c, x, y - r - 0.16, z, { seg: 5 });
 }
@@ -273,6 +274,7 @@ const boba: Design = c => {
   });
   // A cup of tea as big as a bandstand, straw and all.
   const cy = open ? y + 0.72 : y + 1.7, cx = open ? W * 0.82 : W / 2, cz = open ? -1.3 : (FRONT - c.D - OUT) / 2, k = open ? 0.62 : 1;
+  if (open) b.cyl(0.74, 0.82, 0.68, 0xd9b48a, cx, y + 0.06, cz, { seg: 20 });
   b.push(cx, cy, cz, 0.2, k);
   b.cyl(1.35, 0.98, 2.5, 0xe9c79c, 0, 0, 0, { seg: 24 }); b.cyl(1.36, 1.28, 0.62, white, 0, 1.94, 0, { seg: 24 }); b.cyl(1.46, 1.46, 0.16, pinkish, 0, 2.5, 0, { seg: 24 });
   b.dome(1.36, 0xf7efe3, 0, 2.62, 0, Math.PI / 2, { sy: 0.5 }); b.cyl(0.15, 0.15, 2.4, 0xd8567a, 0.4, 2.5, 0, { rz: -0.22, seg: 10 });
@@ -281,7 +283,7 @@ const boba: Design = c => {
   c.on('front', () => { b.box(W * 0.8, 0.6, 0.14, white, 0, 2.8, 0.86, { r: 0.06 }); for (const s of [-1, 1]) b.box(0.05, 0.3, 0.05, 0x4a4f4d, s * W * 0.34, 3.36, 0.86); });
   c.title(c.def.theme.sign, 2.93, { high: 0.38, wide: W * 0.72, color: 0xc65a72, side: 0x8a3a50, out: 0.94 });
   // Scalloped trim along the eave.
-  c.on('front', () => { for (let i = 0; i < 22; i++) if (open || i < 3 || i > 18) b.cyl(0.2, 0.2, 0.05, i % 2 ? white : pinkish, -W / 2 - 0.4 + (i + 0.5) * (W + 0.8) / 22, CEILING - 0.2, open ? 0.16 : 0.78, { rx: Math.PI / 2, seg: 10 }); });
+  c.on('front', () => { for (let i = 0; i < 22; i++) if (open || i < 3 || i > 18) b.cyl(0.2, 0.2, 0.05, i % 2 ? white : pinkish, -W / 2 - 0.4 + (i + 0.5) * (W + 0.8) / 22, CEILING - 0.2, open ? 0.03 : 0.78, { rx: Math.PI / 2, seg: 10 }); });
 };
 
 const supermarket: Design = c => {
@@ -335,6 +337,7 @@ const icecream: Design = c => {
   c.title(c.def.theme.sign, 3.08, { high: 0.46, wide: W * 0.84, color: pink, side: 0xc25f70, out: 1.2 });
   // Two scoops and a cone, leaning a little.
   const gx = W - 0.6, gy = open ? y + 0.4 : y + 0.5, gz = -1.4;
+  b.cyl(0.62, 0.7, 0.12, 0xf3ead8, gx, gy - 0.34, gz, { seg: 18 }); b.lathe([[0, 0], [0.4, 0], [0.24, 0.3], [0.24, 0.52], [0.36, 0.86], [0.33, 0.88], [0, 0.88]], 0xf3ead8, gx, gy - 0.24, gz, { seg: 18 });
   b.push(gx, gy, gz, 0.4, 0.9); b.cone(0.85, 2.3, sand, 0, 0, 0, { rx: Math.PI, seg: 16 }); for (let i = 0; i < 4; i++) { const h = 0.7 + i * 0.42; b.torus(0.85 * h / 2.3, 0.035, 0xcf9f5f, 0, h, 0, { rx: Math.PI / 2 }); }
   b.sphere(0.98, pink, 0, 2.7, 0, { seg: 18, rings: 12 }); b.sphere(0.8, 0xfdf6e3, 0.1, 3.75, 0, { seg: 18, rings: 12 }); b.sphere(0.2, 0xc5332f, 0.14, 4.6, 0, { seg: 10, rings: 8 }); b.box(0.18, 1.3, 0.18, 0x9a6b46, -0.45, 3.9, 0.1, { rz: 0.4 }); b.pop();
   for (let i = 0; i < 6; i++) { b.box(0.1, 0.9, 0.04, 0xfffaf0, -OUT - 0.9, 0, -D + i * 0.5, { r: 0.02 }); } b.box(0.05, 0.08, 2.9, 0xfffaf0, -OUT - 0.9, 0.55, -D + 1.25);
@@ -443,7 +446,7 @@ const electronics: Design = c => {
   const px = W + 0.1; b.box(0.3, 5.6, 0.9, steel, px, 2.9, FRONT + 0.5, { r: 0.05 });
   const bolt: [number, number][] = [[0.1, 0], [0.75, 1.35], [0.3, 1.35], [0.62, 2.5], [-0.42, 0.98], [0.06, 0.98], [-0.2, 0]];
   for (const s of [-1, 1]) { b.fin(bolt.slice().reverse(), 0.12, 0xf7cf4c, px + s * 0.2, 5.4, FRONT + 0.4, { ry: Math.PI / 2 }); c.lit.fin(bolt.slice().reverse(), 0.02, 0xffdf6e, px + s * 0.275, 5.4, FRONT + 0.4, { ry: Math.PI / 2 }); }
-  b.box(0.12, 2.6, 0.12, 0x8c9ba1, W * 0.12, y + 0.4, -D * 0.8); b.dome(0.9, pale, W * 0.12, y + 2.7, -D * 0.8, Math.PI / 2.4, { rx: 1.9 });
+  b.cyl(0.34, 0.4, 0.1, 0x8c9ba1, W * 0.12, y + 0.06, -D * 0.8, { seg: 12 }); b.box(0.12, 2.96, 0.12, 0x8c9ba1, W * 0.12, y + 0.06, -D * 0.8); b.dome(0.9, pale, W * 0.12, y + 2.7, -D * 0.8, Math.PI / 2.4, { rx: 1.9 });
 };
 
 const cinema: Design = c => {
@@ -463,7 +466,7 @@ const cinema: Design = c => {
     }
     b.box(W * steps[1], 2.7, 0.3, navy, 0, y - 0.1, -0.12); b.box(W * steps[2], 2.2, 0.3, cream, 0, y + 0.9, -0.24);
     const star: [number, number][] = Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.5 : 1.2; return [Math.cos(a) * r, Math.sin(a) * r] as [number, number]; });
-    b.fin(star, 0.3, 0xf7cf5c, 0, y + 4.6, 0.12); c.lit.fin(star, 0.02, 0xffe08a, 0, y + 4.6, 0.29);
+    b.fin(star, 0.3, 0xf7cf5c, 0, y + 4.49, 0.12); c.lit.fin(star, 0.02, 0xffe08a, 0, y + 4.49, 0.29);
   });
   // The marquee: names of films in lights over the queue.
   c.on('front', () => {
@@ -553,7 +556,7 @@ const hotel: Design = c => {
   for (const s of [-1, 1]) {
     const x = s < 0 ? -0.1 : W + 0.1, z = -0.6;
     b.cyl(1.5, 1.5, top - CEILING + 0.4, cream, x, CEILING - 0.4, z, { seg: 20 }); b.cone(1.5, 0.7, white, x, CEILING - 0.98, z, { seg: 20, rx: Math.PI }); b.cyl(1.66, 1.6, 0.24, white, x, top, z, { seg: 20 }); b.cyl(1.58, 1.58, 0.16, white, x, CEILING - 0.12, z, { seg: 20 });
-    b.dome(1.5, copper, x, top + 0.22, z, Math.PI / 2, { sy: 1.15 }); b.cyl(0.28, 0.34, 0.5, white, x, top + 1.85, z, { seg: 10 }); b.cone(0.36, 0.6, copper, x, top + 2.62, z, { seg: 10 }); b.sphere(0.13, gold, x, top + 3.1, z, { seg: 8, rings: 6 });
+    b.dome(1.5, copper, x, top + 0.22, z, Math.PI / 2, { sy: 1.15 }); b.cyl(0.28, 0.34, 0.5, white, x, top + 1.85, z, { seg: 10 }); b.cone(0.36, 0.6, copper, x, top + 2.33, z, { seg: 10 }); b.sphere(0.13, gold, x, top + 2.98, z, { seg: 8, rings: 6 });
     for (let i = 0; i < 4; i++) { const a = (s < 0 ? -0.95 : -0.15) + i * 0.38, px = x + Math.sin(a) * 1.48, pz = z + Math.cos(a) * 1.48; b.box(0.44, 1.9, 0.1, 0x5e7f86, px, CEILING + 0.75, pz, { ry: a }); c.lit.box(0.4, 1.8, 0.02, 0xffc67c, px + Math.sin(a) * 0.06, CEILING + 0.8, pz + Math.cos(a) * 0.06, { ry: a }); b.box(0.56, 0.12, 0.2, white, px, CEILING + 2.68, pz, { ry: a }); }
   }
   // Iron balconies, one to a window.

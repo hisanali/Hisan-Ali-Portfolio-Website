@@ -131,7 +131,7 @@ export function steelPress(b: Builder, tier: number) {
   b.cyl(0.055, 0.055, 0.02, WHITE, 0.3, 2.62, 0.17, { rx: Math.PI / 2, seg: 14 });
   b.box(0.008, 0.04, 0.008, 0xe8503a, 0.3, 2.62, 0.185, { rz: 0.6 });
   // a light curtain and the two-hand buttons
-  for (const x of [-0.36, 0.36]) b.box(0.04, 0.55, 0.04, 0xe8503a, x, 1.02, 0.2);
+  for (const x of [-0.36, 0.36]) b.box(0.04, 0.67, 0.04, 0xe8503a, x, 0.9, 0.2);
   b.box(0.5, 0.1, 0.16, DARK, 0, 0.92, 0.36);
   for (const x of [-0.14, 0.14]) b.cyl(0.035, 0.035, 0.04, 0x57c785, x, 1.02, 0.36, { seg: 8 });
   if (tier >= 1) b.box(1.16, 0.06, 0.66, ORANGE, 0, 2.86, -0.15);
@@ -141,7 +141,7 @@ export function steelPress(b: Builder, tier: number) {
 export function assemblyLine(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0x3c5a78;
   machineBase(b, 2.6, 1.0, trim);
-  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.7, STEEL, -1.1 + i * 0.275, 0.94, 0, { rx: Math.PI / 2, seg: 12, k: 'steel' });
+  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.74, STEEL, -1.1 + i * 0.275, 0.965 - 0.37, 0, { rx: Math.PI / 2, seg: 12, k: 'steel' });
   for (const z of [-0.38, 0.38]) b.box(2.4, 0.09, 0.04, 0x8d979c, 0, 0.92, z, { r: 0.01, k: 'steel' });
   // gantry with a hanging tool head
   for (const x of [-0.5, 0.5]) b.box(0.1, 1.55, 0.1, trim, x, 0.92, -0.38);
@@ -246,7 +246,7 @@ export function conveyor(b: Builder, x0: number, x1: number, y: number, z: numbe
   b.box(len + 0.3, 0.03, 0.4, 0x26282f, mid, y, z);
   for (const s of [-1, 1]) b.box(len + 0.4, 0.12, 0.04, HAZARD, mid, y - 0.02, z + s * 0.25);
   const rollers = Math.max(2, Math.round(len / 0.5));
-  for (let i = 0; i <= rollers; i++) b.cyl(0.035, 0.035, 0.44, STEEL_D, a - 0.1 + (i * (len + 0.2)) / rollers, y - 0.06, z, { rx: Math.PI / 2, seg: 6 });
+  for (let i = 0; i <= rollers; i++) b.cyl(0.035, 0.035, 0.44, STEEL_D, a - 0.1 + (i * (len + 0.2)) / rollers, y - 0.22, z, { rx: Math.PI / 2, seg: 6 });
   // drop chutes at both ends
   for (const x of [x0, x1]) {
     b.box(0.5, 0.28, 0.5, STEEL_D, x, y - 0.38, z, { r: 0.03 });
@@ -369,6 +369,7 @@ export function grill(b: Builder, tier: number) {
   // Cast-iron bars sit above the gas jets. The pass on the right stays clear for finished burgers.
   b.box(1.20, 0.027, 0.81, 0x282a2e, -0.42, 0.94, 0);
   for (const x of [-0.996, 0.156]) b.box(0.052, 0.13, 0.79, 0x383a3e, x, 0.968, 0);
+  for (const z of [-0.34, 0.29]) b.box(1.15, 0.05, 0.03, 0x383a3e, -0.42, 1.04, z);
   for (let i = 0; i < 12; i++) b.box(0.049, 0.052, 0.70, 0x414449, -0.95 + i * 0.096, 1.088, -0.025, { r: 0.009 });
   b.box(1.16, 0.035, 0.028, 0x4c4c4c, -0.42, 0.97, 0.398);
   b.box(0.74, 0.017, 0.76, 0x939fa3, 0.62, 0.94, 0.05, { r: 0.008 });

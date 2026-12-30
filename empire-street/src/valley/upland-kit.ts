@@ -63,17 +63,18 @@ export function fallenLog(b: B, seed: number) {
   for (let i = 0; i < 4; i++) b.sphere(0.24, i % 2 ? MOSS : 0x5f7a45, -1 + i * 0.62, 0.42, 0.02 * i, { seg: 7, rings: 4, sy: 0.32, sx: 1.4 });
   for (let i = 0; i < 5; i++) mushroom(b, -0.9 + i * 0.32, 0.12 + (i % 2) * 0.14, 0.27, 0.6 + 0.12 * ((i + seed) % 3), seed % 2 ? 0xd9b98a : 0xc8513c);
 }
-function mushroom(b: B, x: number, y: number, z: number, k: number, cap: number) { b.cyl(0.022 * k, 0.03 * k, 0.13 * k, CREAM, x, y, z, { seg: 6 }); b.sphere(0.085 * k, cap, x, y + 0.13 * k, z, { seg: 8, rings: 5, sy: 0.62 }); }
+function mushroom(b: B, x: number, y: number, z: number, k: number, cap: number, root = 0) { b.cyl(0.022 * k, 0.03 * k, 0.13 * k + root, CREAM, x, y - root, z, { seg: 6 }); b.sphere(0.085 * k, cap, x, y + 0.13 * k, z, { seg: 8, rings: 5, sy: 0.62 }); }
 export function stump(b: B, seed: number) {
   b.cyl(0.34, 0.46, 0.5, 0x7d6450, 0, -0.06, 0, { seg: 9 }); b.cyl(0.33, 0.33, 0.02, 0xc9a77c, 0, 0.44, 0, { seg: 9 }); b.cyl(0.2, 0.2, 0.01, 0xb18a62, 0, 0.46, 0, { seg: 8 });
   for (let i = 0; i < 4; i++) b.sphere(0.16, 0x7d6450, Math.sin(i * 1.7 + seed) * 0.44, 0.02, Math.cos(i * 1.7 + seed) * 0.44, { seg: 6, rings: 4, sy: 0.6 });
-  for (let i = 0; i < 4; i++) mushroom(b, Math.sin(i * 0.5 + seed) * (0.5 + 0.08 * i), 0, Math.cos(i * 0.5 + seed) * (0.5 + 0.08 * i), 0.9 + 0.3 * (i % 2), seed % 2 ? 0xc8513c : 0xd9b98a);
+  for (let i = 0; i < 4; i++) mushroom(b, Math.sin(i * 0.5 + seed) * (0.5 + 0.08 * i), 0, Math.cos(i * 0.5 + seed) * (0.5 + 0.08 * i), 0.9 + 0.3 * (i % 2), seed % 2 ? 0xc8513c : 0xd9b98a, 0.3);
 }
 export function fern(b: B, seed: number) {
+  b.cone(0.13, 0.62, 0x5a6b3c, 0, -0.42, 0, { seg: 6 });
   for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + seed, long = 0.62 + 0.14 * Math.sin(i * 2.3 + seed); for (let k = 0; k < 4; k++) { const t = (k + 0.5) / 4, r = long * t, y = 0.42 * Math.sin(t * 2.3); b.box(0.2 * (1 - t * 0.72), 0.012, long / 4 + 0.03, (i + k) % 2 ? 0x5c8443 : 0x6e9850, Math.sin(a) * r, y, Math.cos(a) * r, { ry: a, rx: 0.9 * (t - 0.52) + 0.0 }); } }
 }
 /** A cairn: flat stones, each a little smaller. */
-export function cairn(b: B) { for (let i = 0; i < 8; i++) b.sphere(0.62 - i * 0.066, shade(STONE, 0.08 * Math.sin(i * 2.7)), 0.05 * Math.sin(i * 2.2), 0.12 + i * 0.235, 0.05 * Math.cos(i * 1.9), { seg: 8, rings: 5, sy: 0.28, ry: i }); }
+export function cairn(b: B) { for (let i = 0; i < 8; i++) b.sphere(0.62 - i * 0.066, shade(STONE, 0.08 * Math.sin(i * 2.7)), 0.05 * Math.sin(i * 2.2), 0.12 + 0.28 * i * (1.12 - 0.066 * i), 0.05 * Math.cos(i * 1.9), { seg: 8, rings: 5, sy: 0.28, ry: i }); }
 export function picnicTable(b: B) {
   for (let i = 0; i < 4; i++) b.box(1.9, 0.05, 0.19, shade(PALE, 0.04 * Math.sin(i * 3)), 0, 0.72, -0.31 + i * 0.205, { r: 0.015 });
   for (const s of [-1, 1]) { b.box(1.9, 0.05, 0.26, shade(PALE, -0.04), 0, 0.42, s * 0.76, { r: 0.015 }); b.box(0.09, 0.07, 1.62, DARK, s * 0.66, 0.35, 0); for (const q of [-1, 1]) b.box(0.09, 0.86, 0.09, DARK, s * 0.66, -0.06, q * 0.46, { rx: -q * 0.42 }); }
@@ -171,7 +172,7 @@ export function hayrack(b: B) { for (const s of [-1, 1]) { b.box(0.09, 1.1, 0.09
 export function deer(b: B, down: boolean, stag: boolean) {
   const coat = 0xa8714a, pale = 0xe6cfae, leg = 0x7d5238;
   b.sphere(0.3, coat, 0, 0.98, -0.05, { seg: 10, rings: 7, sz: 1.85, sy: 0.95, sx: 0.82 }); b.sphere(0.2, pale, 0, 0.88, 0, { seg: 8, rings: 5, sz: 2.1, sy: 0.75, sx: 0.8 }); b.sphere(0.13, pale, 0, 1.02, -0.58, { seg: 7, rings: 5 }); b.cone(0.05, 0.16, coat, 0, 0.98, -0.64, { seg: 5, rx: -0.6 });
-  for (const s of [-1, 1]) for (const v of [-0.38, 0.3]) { b.cyl(0.055, 0.032, 0.76, leg, s * 0.13, 0.03, v, { seg: 6 }); b.cyl(0.036, 0.042, 0.08, 0x3a2b22, s * 0.13, 0, v, { seg: 6 }); }
+  for (const s of [-1, 1]) for (const v of [-0.38, 0.3]) { b.cyl(0.055, 0.032, 0.86, leg, s * 0.13, 0.03, v, { seg: 6 }); b.cyl(0.036, 0.042, 0.08, 0x3a2b22, s * 0.13, 0, v, { seg: 6 }); }
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) b.sphere(0.026, pale, s * 0.225, 1.1 - 0.03 * (i % 2), -0.42 + i * 0.13, { seg: 5, rings: 3 });
   const hy = down ? 0.34 : 1.62, hz = down ? 0.98 : 0.72, my = (1.12 + hy) / 2, mz = (0.38 + hz) / 2, l = Math.hypot(hy - 1.12, hz - 0.38);
   b.cyl(0.085, 0.13, l, coat, 0, my - l / 2, mz, { rx: Math.atan2(hz - 0.38, hy - 1.12), seg: 8 }); b.push(0, hy, hz, 0);
@@ -181,7 +182,7 @@ export function deer(b: B, down: boolean, stag: boolean) {
   b.pop();
 }
 export function goat(b: B, down: boolean, c: number) {
-  b.sphere(0.24, c, 0, 0.58, -0.02, { seg: 9, rings: 7, sz: 1.6 }); b.box(0.2, 0.1, 0.5, shade(c, -0.12), 0, 0.72, -0.05, { r: 0.04 }); for (const s of [-1, 1]) for (const v of [-0.24, 0.22]) b.cyl(0.045, 0.035, 0.42, shade(c, -0.2), s * 0.12, 0, v, { seg: 6 }); b.cone(0.05, 0.16, c, 0, 0.7, -0.42, { seg: 5, rx: -0.7 });
+  b.sphere(0.24, c, 0, 0.58, -0.02, { seg: 9, rings: 7, sz: 1.6 }); b.box(0.2, 0.1, 0.5, shade(c, -0.12), 0, 0.72, -0.05, { r: 0.04 }); for (const s of [-1, 1]) for (const v of [-0.24, 0.22]) b.cyl(0.045, 0.035, 0.52, shade(c, -0.2), s * 0.12, 0, v, { seg: 6 }); b.cone(0.05, 0.16, c, 0, 0.7, -0.42, { seg: 5, rx: -0.7 });
   const y = down ? 0.3 : 0.92, z = down ? 0.58 : 0.46; b.cyl(0.09, 0.13, down ? 0.4 : 0.36, c, 0, (0.62 + y) / 2 - 0.19, (0.3 + z) / 2, { rx: down ? 2.4 : 0.45, seg: 7 }); b.sphere(0.11, c, 0, y, z, { seg: 8, rings: 6, sz: 1.35 }); b.sphere(0.07, shade(c, 0.1), 0, y - 0.03, z + 0.13, { seg: 7, rings: 5 }); b.cone(0.035, 0.14, CREAM, 0, y - 0.2, z + 0.1, { seg: 5, rx: Math.PI });
   for (const s of [-1, 1]) { b.cyl(0.014, 0.026, 0.2, 0x6d6250, s * 0.055, y + 0.07, z - 0.06, { rx: -0.6, seg: 5 }); b.sphere(0.045, shade(c, -0.1), s * 0.13, y + 0.02, z - 0.03, { seg: 6, rings: 4, sx: 1.7, sy: 0.6 }); b.sphere(0.018, 0x241b16, s * 0.085, y + 0.03, z + 0.07, { seg: 5, rings: 4 }); } b.sphere(0.05, 0xd9ad58, 0, 0.62, 0.36, { seg: 6, rings: 5 });
 }

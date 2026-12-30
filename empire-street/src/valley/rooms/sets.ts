@@ -144,7 +144,7 @@ export const SETS: Record<SetKind, SetDef> = {
   } },
   plants: { hw: 0.9, hd: 0.52, seats: [], draw(p) {
     const { b, st, r } = p; b.box(1.7, 0.42, 0.84, st.wood, 0, 0, 0, { r: 0.02 }); b.box(1.78, 0.05, 0.92, st.beam, 0, 0.4, 0, { r: 0.015 }); b.box(1.54, 0.02, 0.68, 0x5a4030, 0, 0.45, 0);
-    for (let i = 0; i < 9; i++) { const x = -0.64 + (i % 5) * 0.32, z = i > 4 ? 0.17 : -0.15; b.sphere(0.2, GREENS[i % 4], x + (i > 4 ? 0.16 : 0), 0.62, z, { sy: 1.2, seg: 7, rings: 5 }); if (i % 2) for (let j = 0; j < 3; j++) b.sphere(0.045, [st.accent, 0xf4e7d3, 0xe58a8a][j], x + (r() - 0.5) * 0.22, 0.83 + r() * 0.05, z + (r() - 0.5) * 0.2, { seg: 6, rings: 4 }); }
+    for (let i = 0; i < 9; i++) { const x = -0.64 + (i % 5) * 0.32, z = i > 4 ? 0.17 : -0.15; b.sphere(0.2, GREENS[i % 4], x + (i > 4 ? 0.16 : 0), 0.62, z, { sy: 1.2, seg: 7, rings: 5 }); if (i % 2) for (let j = 0; j < 3; j++) b.sphere(0.045, [st.accent, 0xf4e7d3, 0xe58a8a][j], x + (r() - 0.5) * 0.18, 0.8 + r() * 0.03, z + (r() - 0.5) * 0.16, { seg: 6, rings: 4 }); }
   } },
   engine: { hw: 0.86, hd: 0.56, seats: [], draw(p) {
     const { b, st, r } = p; chest(b, 1.5, 0.42, 0.86, st, st.wood);

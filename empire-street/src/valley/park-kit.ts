@@ -75,7 +75,7 @@ export const boathouse: Make = (b, lit) => {
   for (const s of [-1, 1]) { b.box(0.05, 0.05, 2.5, PALE, 2.75 + s * 0.02, 2.6, d / 2 + 0.09, { ry: Math.PI / 2, rx: s * 0.14 }); b.box(0.04, 0.17, 0.5, RED, 2.75 + s * 1.1, 2.55 - 0.0, d / 2 + 0.1, { ry: Math.PI / 2, rx: s * 0.14 }); }
   // Round the back: stacked oars, a water butt and logs.
   b.lathe([[0.36, 0], [0.42, 0.5], [0.38, 1.0]], WOOD, -w / 2 - 0.5, -0.1, -1.4, { seg: 10 }); for (const y of [0.18, 0.75]) b.torus(0.42, 0.02, IRON, -w / 2 - 0.5, y, -1.4, { rx: Math.PI / 2, seg: 12, rings: 4 });
-  for (let i = 0; i < 9; i++) b.cyl(0.13, 0.13, 0.7, i % 2 ? WOOD : PALE, w / 2 + 0.42, 0.05 + 0.23 * Math.floor(i / 3), -1.6 + (i % 3) * 0.27, { rz: Math.PI / 2, seg: 7 });
+  for (let i = 0; i < 9; i++) b.cyl(0.13, 0.13, 0.7, i % 2 ? WOOD : PALE, w / 2 + 0.42, 0.13 - 0.35 + 0.23 * Math.floor(i / 3), -1.6 + (i % 3) * 0.27, { rz: Math.PI / 2, seg: 7 });
 };
 export const boathouseFar: Make = b => { b.box(9, 4, 5, SAGE, 0, -0.9, 0); for (const s of [-1, 1]) b.box(10, 0.16, 3.85, 0x7d5140, 0, 3.98, s * 1.62, { rx: s * 0.576 }); b.box(1.2, 1, 1.2, WHITE, 0, 4.75, 0); b.cone(1.1, 0.85, 0x5f8a80, 0, 5.6, 0, { seg: 4, ry: Math.PI / 4 }); b.box(4.8, 0.05, 1.35, RED, -1.4, 2.56, 3.12, { rx: 0.3 }); };
 
