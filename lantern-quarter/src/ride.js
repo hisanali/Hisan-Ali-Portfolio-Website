@@ -8,7 +8,7 @@ import { Kit } from './geo.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4, { clamp, damp, lerp, smoothstep: smooth } = THREE.MathUtils, { sin, cos, abs, max, min, PI, hypot, sqrt, atan2 } = Math, TAU = PI * 2, wrap = a => a - TAU * Math.round(a / TAU), E = PI / 2;
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), ONE = new V(1, 1, 1), a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), q = new Q(), q1 = new Q(), q2 = new Q(), mA = new M4(), mB = new M4(), eu = new THREE.Euler();
-const SIDE = [0.90, 0.02], HEAD = [0.66, 1.06]; // where one stands to climb on, and to make friends, seen from the horse
+const SIDE = [0.76, 0.00], HEAD = [0.66, 1.06]; // where one stands to climb on, and to make friends, seen from the horse
 
 /** Values that change through time, eased where they rest and flowing where they do not. A key: [t, value or function, rest?]. */
 export class Track {
@@ -110,7 +110,7 @@ export class Ride {
   // ---------------------------------------------------------------- up
   mount(pl) {
     const p = this.hero, T = this.tack, h = this.h; this.state = 'mount'; this.t = 0; this.len = 4.55; this.o.ridden = true; this.took = [false, false, false, false, false]; this.begin(pl); this.script(false);
-    this.act = new Act(p, this.F, function* () { while (true) yield { d: 1e9 }; }); this.act.mq.copy(this.Fq);
+    this.act = new Act(p, this.F, function* () { while (true) yield { d: 1e9 }; }); this.act.mq.copy(this.Fq); this.act.give = 0.14;
   }
   /** Where the feet and the hips are now, so that everything goes on from there. */
   begin(pl) {
@@ -121,12 +121,12 @@ export class Ride {
   script() {
     const I = this.tack.irons, iron = i => () => { const t = I[i].tread; return [t.x + SEAT[0], t.y + SEAT[1] + 0.016, t.z + SEAT[2] - 0.004, this.sole[i], this.heel[i], 0]; }, f = this.foot0, s = this.from, L0 = f[0], R0 = f[1], g = this.g0; this.sole = [-1.5, -0.2]; this.heel = [0, 0];
     // x, z, turned, hips, how much the saddle carries, bend of the back, twist
-    this.body = new Track([[0, [s[0], s[1], s[2], 0.888 + g, 0, 0.02, 0], 1], [0.55, [0.88, 0.05, -1.50, 0.888 + g, 0, 0.10, 0.15], 1], [1.45, [0.84, 0.03, -1.48, 0.90 + g, 0, 0.34, 0]], [1.80, [0.80, 0.03, -1.45, 0.96 + g, 0.15, 0.40, 0]], [2.35, [0.50, 0.02, -1.35, 1.55, 0.6, 0.50, 0]], [2.70, [0.36, -0.01, -1.15, 1.75, 1, 0.56, 0]], [3.10, [0.13, -0.03, -0.55, 1.825, 1, 0.48, 0]], [3.45, [0.01, -0.01, -0.08, 1.79, 1, 0.26, 0]], [3.95, [0, 0, 0, 1.655, 1, 0.04, 0], 1], [4.55, [0, 0, 0, 1.655, 1, 0.02, 0], 1]]);
+    this.body = new Track([[0, [s[0], s[1], s[2], 0.888 + g, 0, 0.02, 0], 1], [0.55, [0.74, 0, -1.38, 0.888 + g, 0, 0.05, 0.10], 1], [1.45, [0.70, -0.02, -1.20, 0.89 + g, 0, 0.12, 0]], [1.80, [0.62, -0.02, -1.20, 0.97 + g, 0.10, 0.19, 0]], [2.10, [0.48, -0.01, -1.15, 1.28, 0.50, 0.25, 0]], [2.40, [0.38, 0, -1.05, 1.56, 0.85, 0.29, 0]], [2.70, [0.31, -0.01, -0.90, 1.70, 1, 0.31, 0]], [3.00, [0.18, -0.02, -0.52, 1.745, 1, 0.29, 0]], [3.25, [0.07, -0.01, -0.20, 1.745, 1, 0.22, 0]], [3.55, [0.01, 0, -0.03, 1.71, 1, 0.12, 0]], [3.95, [0, 0, 0, 1.655, 1, 0.04, 0], 1], [4.55, [0, 0, 0, 1.655, 1, 0.02, 0], 1]]);
     // ball of the foot: x, y, z, the way it points, heel lifted, on the ground
-    this.path = [new Track([[0, L0, 1], [0.80, L0, 1], [1.10, [0.72, 0.72, 0.13, -1.5, 0.30, 0.2]], [1.42, iron(0), 1], [9, iron(0), 1]]),
-      new Track([[0, R0, 1], [0.30, R0, 1], [1.45, [R0[0], R0[1], R0[2], R0[3], 0.05, 1], 1], [1.72, [R0[0], R0[1], R0[2], R0[3], 0.55, 1]], [2.02, [0.80, 0.42, -0.10, -1.50, 0.75, 0]], [2.40, [0.66, 0.98, -0.42, -1.50, 0.95, 0]], [2.72, [0.52, 1.62, -0.78, -1.45, 1.10, 0]], [2.98, [0.10, 1.90, -0.86, -1.30, 1.10, 0]], [3.22, [-0.36, 1.72, -0.66, -0.75, 0.75, 0]], [3.48, [-0.50, 1.22, -0.18, -0.2, 0.35, 0]], [3.90, iron(1), 1], [9, iron(1), 1]])];
+    this.path = [new Track([[0, L0, 1], [0.80, L0, 1], [1.10, [0.60, 0.66, 0.16, -1.35, 0.30, 0.2]], [1.42, iron(0), 1], [9, iron(0), 1]]),
+      new Track([[0, R0, 1], [0.30, R0, 1], [1.45, [R0[0], R0[1], R0[2], R0[3], 0.05, 1], 1], [1.72, [R0[0], R0[1], R0[2], R0[3], 0.55, 1]], [2.02, [0.70, 0.32, -0.15, -1.25, 0.75, 0]], [2.32, [0.61, 0.76, -0.36, -1.20, 0.90, 0]], [2.60, [0.54, 1.12, -0.56, -1.10, 0.95, 0]], [2.84, [0.38, 1.50, -0.76, -0.92, 1.05, 0]], [3.05, [0.03, 1.735, -0.78, -0.72, 1.05, 0]], [3.26, [-0.32, 1.60, -0.58, -0.48, 0.80, 0]], [3.52, [-0.49, 1.20, -0.12, -0.22, 0.35, 0]], [3.90, iron(1), 1], [9, iron(1), 1]])];
     // which way the knees look: out from the middle, up, ahead
-    this.knee = [new Track([[0, [0.12, 0, 1], 1], [0.8, [0.12, 0.1, 1], 1], [1.2, [0.35, 0.9, 0.75]], [1.8, [0.40, 0.8, 0.8]], [2.7, [0.55, 0.2, 0.8]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]]), new Track([[0, [0.12, 0, 1], 1], [2.0, [0.15, 0, 1]], [2.6, [0.75, -0.1, 0.65]], [3.0, [0.9, 0.1, 0.45]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]])];
+    this.knee = [new Track([[0, [0.12, 0, 1], 1], [0.8, [0.12, 0.1, 1], 1], [1.2, [0.75, 0.75, 0.55]], [1.8, [0.80, 0.65, 0.55]], [2.7, [0.55, 0.2, 0.8]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]]), new Track([[0, [0.12, 0, 1], 1], [2.0, [0.15, 0, 1]], [2.6, [0.65, -0.45, 0.65]], [3.05, [0.95, 0.10, 0.45]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]])];
   }
   /** Cues for the hands, going up. */
   cues(t) {
@@ -138,14 +138,14 @@ export class Ride {
     once(4, 3.72, () => { A.set('L', () => this.fist(1), 0.5, 0.1); A.set('R', () => this.fist(-1), 0.55, 0.1); });
     this.hold[0] = t > 1.38 ? this.hL ||= { p: new V() } : null; this.hold[1] = t > 4.15 ? this.hR ||= { p: new V() } : null;
   }
-  mane() { const w = this.neck(0.7, 1.52, 0.012); return hand(this.inF(w), [-0.86, -0.50, 0.05], [0.05, 0, -1], 1.0, 0.014); }
+  mane() { const w = this.neck(0.35, 1.52, 0.012); return hand(this.inF(w), [-0.86, -0.50, 0.05], [0.05, 0, -1], 1.0, 0.014); }
   cantle() { return hand([0.095, 1.652, -0.205], [-0.80, -0.55, -0.12], [0.1, 0, 1], 0.75, 0.014); }
   front() { return hand([-0.075, 1.630, 0.215], [0.25, -0.45, 0.85], [0.95, 0.1, -0.25], 0.65, 0.012); }
   /** A rein in each hand: thumbs up, wrists straight, low in front of the saddle; they give with the horse's head. */
   fist(s) { const h = this.h, run = this.go2 || 0, nod = this.nodZ || 0; return { ...hand([s * 0.078, 1.745 + 0.045 * run + this.up * 0.5, 0.335 + 0.07 * run + nod - 0.05 * (this.pull || 0)], [-0.32 * s, -0.12, 0.95], [0.10 * s, 0.98, 0.14], 1.22, 0.004), one: 1 }; }
   getDown(pl) {
-    this.spot([0.95, 0.05], a); b.copy(a); this.firm(b, 0.28); if (hypot(b.x - a.x, b.z - a.z) > 0.06) { this.note('There is no room to get down here', 'Its left side has to be clear'); return; }
-    this.state = 'down'; this.t = 0; this.len = 3.75; this.h.want = 0; this.took = [false, false, false, false, false]; this.g0 = heightAt(a.x, a.z) - this.h.y; const g = this.g0, y0 = -1.45; this.from = [0.92, 0.06, y0]; this.foot0 = [[0.80, g + this.leg[0].toe, 0.16, -1.48, 0, 1], [0.78, g + this.leg[1].toe, -0.09, -1.56, 0, 1]]; this.script();
+    this.spot([0.80, 0], a); b.copy(a); this.firm(b, 0.28); if (hypot(b.x - a.x, b.z - a.z) > 0.06) { this.note('There is no room to get down here', 'Its left side has to be clear'); return; }
+    this.state = 'down'; this.t = 0; this.len = 3.75; this.h.want = 0; this.took = [false, false, false, false, false]; this.g0 = heightAt(a.x, a.z) - this.h.y; const g = this.g0, y0 = -1.30; this.from = [0.76, 0, y0]; this.foot0 = [[0.66, g + this.leg[0].toe, 0.13, -1.22, 0, 1], [0.70, g + this.leg[1].toe, -0.10, -1.42, 0, 1]]; this.script();
   }
   /** And coming down. t runs backwards along the same path. */
   uncues(t) {
@@ -174,7 +174,7 @@ export class Ride {
     q.copy(this.Gq).slerp(this.Fq, 0.55 * k); a.set(B[0], 0, B[1] + this.fork); b.copy(a).applyMatrix4(this.G); a.y = v.hip; a.applyMatrix4(this.F); c.set(0, v.hip, 0).applyQuaternion(q); a.sub(c); m.position.copy(b.lerp(a, k)); m.quaternion.copy(q).multiply(q1.setFromAxisAngle(Y, B[2])); m.updateMatrix(); m.updateMatrixWorld(true);
     const A = this.act, bend = B[5] + this.bow; if (A) { A.want.look = (this.view ||= new V()).set(...(t < 1.5 ? [0.05, 1.45, 0.2] : t < 3.3 ? [0, 1.75, 1.1] : [-0.9 * (this.h.turn || 0), 2.25, 5])).applyMatrix4(this.F); A.want.lean = A.lean = bend; A.want.twist = A.twist = B[6]; A.m.copy(this.F); A.mq.copy(this.Fq); }
     // the coat parts in front and lies over the horse
-    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 3.45, 4.35) : damp(this.snug || 0, this.state === 'ride' && this.h.v < 0.3 ? 1 : 0, 1.8, this.dt); for (const l of p.cloths) { l.astride(on > 0 ? this.barrel : null, smooth(t, 2.95, 3.7)); l.snug = this.snug; }
+    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 3.45, 4.35) : damp(this.snug || 0, this.state === 'ride' && this.h.v < 0.3 ? 1 : 0, 1.8, this.dt); for (const l of p.cloths) { l.astride(on > 0 ? this.barrel : null, smooth(t, 2.95, 3.7)); l.snug = this.snug; l.swing = 0.62 - 0.26 * smooth(t, 1.7, 2.1) * (1 - smooth(t, 3.6, 4.0)); /* heavy wool: a leg lifts it, it does not fly */ }
   }
 
   // ---------------------------------------------------------------- each frame

@@ -194,7 +194,7 @@ export function patch(mat, opt = {}) {
         reflectedLight.directDiffuse += A.rgb*w*material.diffuseContribution*0.56;
         vec3 vw = normalize(cameraPosition-vWP), Hh = normalize(L+vw); float nh = max(dot(wN,Hh),0.0);
         float a2 = max(pow(material.roughness,4.0),0.004), dd = nh*nh*(a2-1.0)+1.0;
-        float fr = 0.04+0.96*pow(1.0-max(dot(vw,Hh),0.0),5.0);
+        float fr = 0.04+0.96*pow(1.0-clamp(dot(vw,Hh),0.0,1.0),5.0);
         vec3 F0 = mix(vec3(fr), material.diffuseColor, material.metalness);
         reflectedLight.directSpecular += A.rgb*F0*min(a2/(3.1416*dd*dd),14.0)*max(nl,0.0)*dl*0.32;
         float ao = mix(0.10,1.0,A.a);
@@ -233,7 +233,7 @@ float gWet, gPud;`,
       vec4 rc = uReflM*vec4(vWP,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.10,0.05);
       float lod = mix(4.2, 0.6, gPud); vec3 rcol = vec3(0.0);
       for (int i=0;i<5;i++){ float o = (float(i)-2.0); rcol += textureLod(uRefl, ruv+vec2(0.0,o*mix(0.030,0.004,gPud)), lod).rgb; }
-      rcol *= 0.2; float fz = 0.045+0.955*pow(1.0-max(dot(vw,mix(wN,vec3(0,1,0),0.75)),0.0),4.0);
+      rcol *= 0.2; float fz = 0.045+0.955*pow(1.0-clamp(dot(vw,mix(wN,vec3(0,1,0),0.75)),0.0,1.0),4.0);
       float k = clamp(fz*mix(0.75,1.35,gPud)*(0.35+0.65*gWet),0.0,0.9);
       reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, rcol, k); reflectedLight.directDiffuse *= 1.0-k*0.6; }`,
 };
@@ -257,14 +257,14 @@ export function makeWater() {
       normal = normalize((viewMatrix*vec4(normalize(vec3(sl.x,1.0,sl.y)),0.0)).xyz); }`,
     lit: `reflectedLight.directDiffuse += A.rgb*gFoam*0.05; reflectedLight.directDiffuse *= gShade;
       if (uReflWOn > 0.5) { vec4 rc = uReflWM*vec4(vWP.x,${WATER_Y.toFixed(2)},vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.30,0.42);
-        float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uReflW, ruv+vec2(0.0,(float(i)-1.5)*0.007), 0.8).rgb;
+        float fz = 0.04+0.96*pow(1.0-clamp(dot(vw,wN),0.0,1.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uReflW, ruv+vec2(0.0,(float(i)-1.5)*0.007), 0.8).rgb;
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.35+0.05,0.0,1.0)); }
       else if (uReflOn > 0.5) { vec4 rc = uReflM*vec4(vWP.x,0.0,vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.35,0.5);
-        float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
+        float fz = 0.04+0.96*pow(1.0-clamp(dot(vw,wN),0.0,1.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.2,0.0,1.0)); }
       reflectedLight.indirectSpecular *= mix(0.72,1.0,gShade);
       for (int i=0;i<4;i++) { vec4 R = uRoom[i]; vec2 q = min(vWP.xz-R.xy, R.zw-vWP.xz); if (min(q.x,q.y) > 0.0) { reflectedLight.indirectSpecular *= i == 3 ? 0.85 : 0.10; reflectedLight.indirectDiffuse *= i == 3 ? 1.0 : 0.2; /* the chapel roof lets the moon in */
-        if (i == 3) { vec3 r = reflect(-vw, normalize(wN*vec3(1.6,1.0,1.6))); if (r.y > 0.05) { vec2 h = vWP.xz+r.xz*(8.7/r.y)-vec2(-107.6,-131.6); float m = smoothstep(1.7,0.9,abs(h.x))*smoothstep(1.5,0.7,abs(h.y)); float fr = 0.05+0.95*pow(1.0-max(dot(vw,wN),0.0),4.0); reflectedLight.indirectSpecular += vec3(0.42,0.62,0.95)*m*fr*3.0; }
+        if (i == 3) { vec3 r = reflect(-vw, normalize(wN*vec3(1.6,1.0,1.6))); if (r.y > 0.05) { vec2 h = vWP.xz+r.xz*(8.7/r.y)-vec2(-107.6,-131.6); float m = smoothstep(1.7,0.9,abs(h.x))*smoothstep(1.5,0.7,abs(h.y)); float fr = 0.05+0.95*pow(1.0-clamp(dot(vw,wN),0.0,1.0),4.0); reflectedLight.indirectSpecular += vec3(0.42,0.62,0.95)*m*fr*3.0; }
           vec2 g = (vWP.xz-vec2(-106.9,-132.4))/vec2(1.7,1.3); reflectedLight.indirectDiffuse += vec3(0.024,0.038,0.056)*exp(-dot(g,g))*(0.8+0.5*vn(vWP.xz*2.3+uTime*0.5)); } } }` });
 }
 /** Boat timber. Vertex colour is the paint; wear, drips and the wet line at the actual water surface come from here. */

@@ -69,7 +69,7 @@ export class Crowd {
         avoid(player.x, player.z, 1.9, 1.7);
         const l = Math.hypot(ax, az) || 1, sp = p.walk * slow, k = 1 - Math.exp(-5 * dt); p.vx += (ax / l * sp - p.vx) * k; p.vz += (az / l * sp - p.vz) * k;
         const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt;
-        if (!(p.errand && d < 0.9) && resolve(q, 0.27)) { /* slide along */ } p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
+        if (!(p.errand && d < 0.9) && resolve(q, 0.27)) { /* slide along */ } this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
         if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6 && !p.errand) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
@@ -78,9 +78,14 @@ export class Crowd {
     }
     this.trades.update(dt, cam, player); this.habits.update(dt, player);
   }
+  /** Nobody walks into the player: at arm's length they go round, and where there is no way round they wait. */
+  apart(q, player, ox, oz, y) {
+    if (Math.abs(player.y - y) > 1.2) return; const R = 0.58, e = Math.hypot(q.x - player.x, q.z - player.z); if (e >= R) return; const was = Math.hypot(ox - player.x, oz - player.z), ux = e > 1e-3 ? (q.x - player.x) / e : 1, uz = e > 1e-3 ? (q.z - player.z) / e : 0, g = Math.min(R - e, 0.05); q.x += ux * g; q.z += uz * g; resolve(q, 0.27);
+    if (Math.hypot(q.x - player.x, q.z - player.z) < Math.min(R, was) - 1e-4) { q.x = ox; q.z = oz; }
+  }
   /** More routes, laid once everyone else has theirs. */
   lay(nodes, edges) { Object.assign(NODES, nodes); for (const [a, b] of edges) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); } }
   /** keep the player out of bodies: soft circle push */
-  push(pos, r, vel, dt) { for (const p of this.list) { if (!p.solid || p.off || Math.abs(p.pos.y - pos.y) > 1.2) continue; const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz), R = r + 0.27; if (d < R && d > 1e-4) { const k = (R - d) / d; if (p.walk) { pos.x += dx * k * 0.5; pos.z += dz * k * 0.5; p.vx -= dx * k * 6; p.vz -= dz * k * 6; } else { pos.x += dx * k; pos.z += dz * k; if (vel) { const c = (vel.x * dz - vel.z * dx) / d, s = c >= 0 ? 1 : -1, t = Math.max(0, -(vel.x * dx + vel.z * dz) / d) * dt * 0.55; pos.x += dz / d * s * t; pos.z -= dx / d * s * t; } } /* slip round a standing body instead of stopping dead */ } } }
+  push(pos, r, vel, dt) { for (const p of this.list) { if (!p.solid || p.off || Math.abs(p.pos.y - pos.y) > 1.2) continue; const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz), R = r + 0.27; if (d < R && d > 1e-4) { const k = (R - d) / d; if (p.walk && !p.busy) { pos.x += dx * k * 0.6; pos.z += dz * k * 0.6; const x = p.pos.x, z = p.pos.z; p.pos.x -= dx * k * 0.4; p.pos.z -= dz * k * 0.4; resolve(p.pos, 0.27); const e = Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z); if (e < R && e > 1e-4) { const c = (R - e) / e; pos.x += (pos.x - p.pos.x) * c; pos.z += (pos.z - p.pos.z) * c; } p.vx -= dx * k * 6; p.vz -= dz * k * 6; } else { pos.x += dx * k; pos.z += dz * k; if (vel) { const c = (vel.x * dz - vel.z * dx) / d, s = c >= 0 ? 1 : -1, t = Math.max(0, -(vel.x * dx + vel.z * dz) / d) * dt * 0.55; pos.x += dz / d * s * t; pos.z -= dx / d * s * t; } } /* slip round a standing body instead of stopping dead */ } } }
 }
 export function wrap(a) { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; }

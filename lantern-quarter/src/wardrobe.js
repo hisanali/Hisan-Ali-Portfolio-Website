@@ -6,7 +6,7 @@ import { WARD } from './loft.js';
 import { store } from './store.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, clamp = THREE.MathUtils.clamp, wrap = t => Math.atan2(Math.sin(t), Math.cos(t)), ease = k => k * k * (3 - 2 * k), step = (a, b, v) => ease(clamp((v - a) / (b - a), 0, 1)), UP = new V(0, 1, 0), EAST = Math.PI / 2;
-const NECK = 0.052, STAND = 9.03, HATZ = -1.56; // how far under the hook he takes hold; where he stands to it, and to the shelf
+const NECK = 0.052, STAND = 9.03, HATZ = -1.56, REACH = 8.95; // how far under the hook he takes hold; where he stands to it, and to the shelf
 const IN = [[8.55, -2.70], [8.475, -3.55], [8.68, -4.0], [9.07, -4.03]], a = new V(), b = new V(), c = new V(), q = new Q(), q2 = new Q(), M = new THREE.Matrix4(), N = new THREE.Matrix4();
 
 /** A wooden hanger with a wire hook, and the trousers of the suit folded over its bar. */
@@ -75,7 +75,7 @@ export class Wardrobe {
     yield* this.over(0.40, k => { H.k = 1 - k; H.nod = 0.22 * (1 - k); H.lean = 0.10 * (1 - k); }, EAST);
   }
   *crown(id) {
-    const H = this.hand, by = k => [STAND + (k === 'cap' ? 0.035 : 0), HATZ - (k === 'cap' ? 0.13 : 0)]; let at = by(this.head || id); yield* this.walk([at], EAST, 0.10); const off = this.head;
+    const H = this.hand, by = k => [REACH, WARD.shelf[k] - 0.21]; let at = by(this.head || id); yield* this.walk([at], EAST, 0.10); const off = this.head;
     if (off) { // his own hat first
       this.hat = { k: off, u: 1 }; yield* this.over(0.42, k => { H.k = k; }, EAST, at); this.hero.dress(this.worn, ''); this.head = ''; this.hat.on = true; yield* this.over(0.72, k => { this.hat.u = 1 - k; H.lean = 0.10 * k; H.nod = 0.12 * k; }, EAST, at); this.hat.on = false; this.rest(); this.sound.play('page', 0.12, { rate: 0.5 });
     }
@@ -94,14 +94,16 @@ export class Wardrobe {
   }
   end(pl, hard) {
     if (hard) { this.settle(this.want.id, this.want.hat); const i = this.on.indexOf(null); if (i >= 0) this.on[i] = LOOKS.find(l => l.id !== this.worn && !this.on.includes(l.id)).id; a.set(STAND - 0.1, 0, HATZ).applyMatrix4(this.F); pl.pos.x = a.x; pl.pos.z = a.z; pl.vel.set(0, 0, 0); pl.yaw = this.turn + EAST; for (const o of this.hero.cloths) o.fresh = true; }
-    this.job = this.held = this.reach = this.hat = null; this.cut = 0; const H = this.hand; H.k = H.lean = H.nod = H.twist = 0; this.hero.hold = this.doors.hand; this.rest(); store.set('lq.wear', this.worn + '/' + this.head); this.done?.();
+    this.job = this.held = this.reach = this.hat = null; this.cut = 0; const H = this.hand; H.brim = false; H.k = H.lean = H.nod = H.twist = 0; this.hero.hold = this.doors.hand; this.rest(); store.set('lq.wear', this.worn + '/' + this.head); this.done?.();
   }
   reset() { if (this.job) { this.job = null; this.settle(this.want.id, this.want.hat); const i = this.on.indexOf(null); if (i >= 0) this.on[i] = LOOKS.find(l => l.id !== this.worn && !this.on.includes(l.id)).id; this.job = this.held = this.reach = this.hat = null; this.hand.k = 0; this.hero.hold = this.doors.hand; this.rest(); } this.w = this.fade = this.cut = 0; }
   /** Where his hand goes this frame, set once he stands where he will stand and before the arm is worked out. */
   aim(dt, pl) {
     if (!this.job) return; const H = this.hand, y = pl.yaw; q.setFromAxisAngle(UP, y);
     if (this.reach) { const k = this.reach.k, to = b.set(-0.335 + 0.125 * step(-2.55, -3.15, this.local(this.hero.mesh.position).z), 1.405, 0.40).applyQuaternion(q).add(this.hero.mesh.position), from = this.peg(this.reach.peg).applyMatrix4(this.F); from.y -= NECK; H.at.lerpVectors(from, to, k); H.at.y += 0.05 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (k < 0.625 ? 1 : 0); H.dir.set(0, 0, 1).applyQuaternion(q); }
-    else if (this.hat) { const h = this.hat; this.brim(h, a, q); H.at.copy(this.hats[h.k].grip).applyQuaternion(q).add(a); H.dir.set(1, 0, 0).applyQuaternion(q); if (h.from) { const g = { k: h.from, u: 0 }; this.brim(g, a, q); a.add(c.copy(this.hats[h.from].grip).applyQuaternion(q)); H.at.lerpVectors(a, H.at, h.s); H.at.addScaledVector(H.dir, -0.05 * Math.sin(Math.PI * h.s)); } }
+    else if (this.hat) { const h = this.hat; this.brim(h, a, q); H.at.copy(this.hats[h.k].grip).applyQuaternion(q).add(a); H.dir.set(1, 0, 0).applyQuaternion(q); if (h.from) { const g = { k: h.from, u: 0 }; this.brim(g, a, q); a.add(c.copy(this.hats[h.from].grip).applyQuaternion(q)); H.at.lerpVectors(a, H.at, h.s); H.at.addScaledVector(H.dir, -0.05 * Math.sin(Math.PI * h.s)); }
+      { const B = this.hero.bones[this.hero.rig.at.RUpperArm].matrixWorld; b.subVectors(H.at, c.setFromMatrixPosition(B)).normalize(); H.dir.multiplyScalar(0.35).addScaledVector(b, 0.8).normalize(); } } /* the hand goes on up the line of the arm: fingers over the brim, wrist straight */
+    H.brim = !!this.hat;
   }
   /** The hat between the shelf, u = 0, and his head, u = 1. */
   brim(h, p, r) {
@@ -120,6 +122,6 @@ export class Wardrobe {
   eye(dt, camera, narrow) {
     this.w = clamp(this.w + dt / (this.job ? 0.7 : -0.7), 0, 1); if (!this.job && this.fade > 0) this.fade = Math.max(0, this.fade - dt / 0.3); if (this.w <= 0) return 0; const l = this.local(this.hero.mesh.position), s = step(-2.1, -3.5, l.z), hat = this.kind === 'hat';
     this.eyeP.set(6.75, 1.56, -1.15).lerp(a.set(8.72, 1.52, -0.74), s); this.eyeT.set(8.95, 1.12, -1.5).lerp(a.set(9.0, 1.02, -3.6), s); if (hat) { this.eyeP.set(7.35, 1.66, -0.80); this.eyeT.set(9.10, 1.56, -1.55); } if (narrow) this.eyeP.addScaledVector(b.subVectors(this.eyeP, this.eyeT).setY(0).normalize(), s > 0.5 ? 0 : 0.5); this.eyeP.applyMatrix4(this.F); this.eyeT.applyMatrix4(this.F);
-    M.lookAt(this.eyeP, this.eyeT, UP); q.setFromRotationMatrix(M); const k = ease(this.w); camera.position.lerp(this.eyeP, k); camera.quaternion.slerp(q, k); return k;
+    M.lookAt(this.eyeP, this.eyeT, UP); q.setFromRotationMatrix(M); const k = ease(this.w); camera.position.lerp(this.eyeP, k); { const p = this.hero.mesh.position, dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1e-3, need = 0.72 - d; /* round him, never through him */ if (need > 0 && k < 1) { b.subVectors(this.eyeP, p).setY(0).normalize(); const s = dx * b.z - dz * b.x < 0 ? -1 : 1, w = need / 0.72; let X = dx / d + s * b.z * w, Z = dz / d - s * b.x * w; const l = Math.hypot(X, Z) || 1; camera.position.x = p.x + X / l * 0.72; camera.position.z = p.z + Z / l * 0.72; } } camera.quaternion.slerp(q, k); return k;
   }
 }

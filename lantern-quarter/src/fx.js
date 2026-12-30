@@ -16,7 +16,7 @@ export function makeHalos(scene, all = lamps) {
     vertexShader: `uniform float uPull, uHere; attribute float iR; attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC; uniform float uTime,uLamp,uFog;
       void main(){ vQ=position.xy; float own=iR<-0.5||abs(iR-uHere)<0.5?1.0:0.0; vec4 v=viewMatrix*vec4(iP.xyz,1.0); float d=-v.z; v.xyz*=max(0.15,(d-0.35*uPull*own)/max(d,0.01)); /* nearer, but still straight before the flame */ v.xy+=position.xy*iP.w*(1.0+min(d,80.0)*0.012); vec4 near=projectionMatrix*vec4(v.xy,v.z+iP.w*0.9*uPull*own,1.0);
       float fl=0.93+0.07*sin(uTime*7.0+iP.x*9.0+iP.z*5.0)*sin(uTime*3.1+iP.z*7.0); vC=iC*uLamp*fl*smoothstep(0.6,2.2,d)/(1.0+pow(max(d-70.0,0.0)/300.0,2.0))*exp(-pow(d*uFog*1.1,1.45)); gl_Position=projectionMatrix*v; if(near.w>0.05) gl_Position.z=near.z/near.w*gl_Position.w; /* the glow hangs in the air before whatever is behind or beside the lamp, so an awning never bites into it */ }`,
-    fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float r=length(vQ); if(r>1.0) discard; float a=pow(1.0-r,2.6)+0.7*exp(-r*r*40.0); gl_FragColor=vec4(vC*a,1.0); }` }));
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float r=length(vQ); if(r>1.0) discard; float a=pow(max(1.0-r,0.0),2.6)+0.7*exp(-r*r*40.0); gl_FragColor=vec4(vC*a,1.0); }` }));
   m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m;
 }
 
@@ -36,13 +36,13 @@ export function makeSmoke(scene, src, own = false) {
         vec4 irr=volIrr(p+vec3(0.0,0.3,0.0)); vL=irr.rgb*0.17+mix(vec3(0.055,0.060,0.080),vec3(0.018,0.024,0.030),uNight)*(0.35+irr.a); vec4 v=viewMatrix*vec4(p,1.0); vA*=smoothstep(0.7,2.8,-v.z);
         float a=iS.y*6.28+t*(iS.z-0.5)*3.0; vQ=position.xy; vR=iS.x*40.0; v.xy+=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xy*sz*(k>1.5?vec2(1.0,0.5):vec2(1.0)); gl_Position=projectionMatrix*v; }`,
     fragmentShader: `varying vec2 vQ; varying float vA,vR; varying vec3 vL; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){ float r=length(vQ); if(r>1.0) discard; float d=n(vQ*2.2+vR)*0.65+n(vQ*5.0+vR)*0.35; float a=vA*pow(1.0-r,1.3)*smoothstep(0.18,0.75,d)*2.0; gl_FragColor=vec4(vL,a); }` }));
+      void main(){ float r=length(vQ); if(r>1.0) discard; float d=n(vQ*2.2+vR)*0.65+n(vQ*5.0+vR)*0.35; float a=vA*pow(max(1.0-r,0.0),1.3)*smoothstep(0.18,0.75,d)*2.0; gl_FragColor=vec4(vL,a); }` }));
   m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m;
 }
 
 /** A soft pool of lantern light where the errand leads. */
 export function makeMarker(scene) {
   const g = new THREE.Group(), mk = (geo, f) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: U.uTime, uNight: U.uNight }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: f })); g.add(m); return m; };
-  const r = mk(new THREE.CircleGeometry(1.25, 40), 'varying vec2 vUv; uniform float uTime,uNight; void main(){ float r=min(1.0,length(vUv-0.5)*2.0), a=pow(1.0-r*r,2.0); gl_FragColor=vec4(vec3(1.0,0.58,0.22)*a*(1.0-0.80*uNight)*(0.15+0.03*sin(uTime*1.7)),1.0); }'); r.rotation.x = -Math.PI / 2; r.position.y = 0.04;
+  const r = mk(new THREE.CircleGeometry(1.25, 40), 'varying vec2 vUv; uniform float uTime,uNight; void main(){ float r=min(1.0,length(vUv-0.5)*2.0), a=pow(max(1.0-r*r,0.0),2.0); gl_FragColor=vec4(vec3(1.0,0.58,0.22)*a*(1.0-0.80*uNight)*(0.15+0.03*sin(uTime*1.7)),1.0); }'); r.rotation.x = -Math.PI / 2; r.position.y = 0.04;
   g.renderOrder = 7; scene.add(g); return g;
 }

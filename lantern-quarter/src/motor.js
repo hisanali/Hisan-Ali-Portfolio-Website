@@ -23,7 +23,7 @@ const rod = (K, mat, P, r, col, seg = 8, n = 0) => { const L = n ? bez(P, n) : P
 /** Buttoned leather over f(u, v): the mesh is cut so that the folds run along its edges. na, nb: how many diamonds each way; b0: where the first row starts. */
 const tufted = (K, f, col, na, nb, b0, k = 6) => { const m = 'leather', B = K.buf(m), s = B.p.length / 3, nu = Math.round(na * 2 * k), nv = Math.round(nb * 2 * k), o = Math.round(b0 * 2 * k), e = 0.45 / nu, g = 0.45 / nv; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, w = j / nv, p = f(u, w), a = f(max(0, u - e), w), b = f(min(1, u + e), w), c = f(u, max(0, w - g)), d = f(u, min(1, w + g)), x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = hypot(...n) || 1; _c.set(col(u, w)); K.vert(B, ...p, n[0] / l, n[1] / l, n[2] / l, u * na * 0.16 / METRES[m], w * nb * 0.3 / METRES[m], _c.r, _c.g, _c.b, 0); } const w = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * w + i, J = j + o; if (((i + J + 1) % (2 * k)) === 0) B.i.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); else B.i.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); K.tris += 2; } };
 /** A painted line, a hair's breadth proud of the panel. */
-const line = (K, P, col = CREAM, r = 0.0016) => K.loft('enamel', P, P.map(() => [r, 0.0008]), 5, col);
+const line = (K, P, col = 0xb9a67c, r = 0.0030) => K.loft('enamel', P, P.map(() => [r, 0.0010]), 5, col);
 
 export function wheel(K = new Kit(), bare = false) { // bare: a tyre by itself
   K.tag ||= 'x'; K.push(0, 0, 0, 0, 0, -E); // lying down, its outer face up
