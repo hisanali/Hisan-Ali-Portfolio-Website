@@ -34,6 +34,7 @@ export const bigGames: Big[] = [
   { href: '/deskride/', name: 'Deskride', kind: 'Driving · RC cars', text: 'Drive a palm-sized RC across a desk: over a keyboard, up a stack of books, down to the floor and out on to the balcony. Six RCs to choose and customise, and eight coned trails.', group: 'drive', img: '/games/thumbs/sm/deskride.webp', w: 560, h: 420, tags: ['Six RCs', 'Eight trails', 'Garage'], tone: '#f0560c' },
   { href: '/duneglider/', name: 'Dune Glider', kind: 'Flying · Golden hour', text: 'Soar a hang glider over desert dunes. Dive for speed, climb the ridges, fly eighteen pylon gates and find the oasis.', group: 'drive', img: '/games/thumbs/sm/duneglider.webp?v=print4', w: 560, h: 420, tags: ['Flying', 'Air race'], tone: '#ffb347' },
   { href: '/reefdive/', name: 'Reef Dive', kind: 'Exploration · Underwater', text: 'Take a small yellow research sub over a living reef, follow a distress call to a wreck and film rare wildlife.', group: 'drive', img: '/games/thumbs/sm/reefdive.webp?v=sub2', w: 560, h: 420, tags: ['Underwater', 'Mystery'], tone: '#3fd8ff' },
+  { href: '/signal-flight/', name: 'Signal Flight', kind: 'Air race · Blue hour', text: 'Race a jet through sixteen gates of light over Neon Harbour: under the bridge, between the towers and across the ridge. Tap-to-lift Classic, Arcade and Expert.', group: 'drive', img: '/games/thumbs/sm/signal-flight.webp', w: 560, h: 420, tags: ['Air race', 'Three modes', 'Ghosts'], tone: '#4aa8ff' },
   { href: '/empire-street/', name: 'Empire Street', kind: 'Tycoon · 3D city', text: 'Start with one burger grill and build a business empire: coffee shops, cinemas, hotels and an airport across nine districts, and a home of your own. Day and night, a snowy winter and calm music. Play solo or share a room code with up to five friends to build and return to the same street.', group: 'build', img: '/games/thumbs/empire-street.webp', w: 1000, h: 750, tags: ['Online co-op', 'Saves progress', 'Phone first'], tone: '#ef5b45' },
   { href: '/football/', name: 'Football', kind: 'Football · 5, 7 or 11 a side', text: 'A full 3D match: dribble, pass, shoot and tackle against computer teams in a packed stadium.', group: 'match', img: '/games/thumbs/sm/football.webp?v=sport3d2', w: 560, h: 420, tags: ['Full match'], tone: '#0f7a3e' },
   { href: '/penalty/', name: 'Penalty', kind: 'Football · Shootout', text: 'Swipe to curl your shot past the keeper, then dive to save theirs. Five kicks each, then sudden death.', group: 'match', img: '/games/thumbs/sm/penalty.webp?v=sport3d2', w: 560, h: 420, tags: ['Swipe to shoot'], tone: '#2bd17e' },
@@ -57,7 +58,6 @@ export const quickGames: Quick[] = [
   { key: 'connect', name: 'Four in a Row', kind: 'Strategy · Turn based', text: 'Drop pieces and connect four before your rival.', category: 'strategy', online: true, cover: '/games/covers/connect.svg', tone: '#7b6bff' },
   { key: 'dots', name: 'Dots & Boxes', kind: 'Strategy · Turn based', text: 'Draw lines, close boxes and keep your turn.', category: 'strategy', online: true, cover: '/games/covers/dots.svg', tone: '#c0569e' },
   { key: 'memory', name: 'Memory Match', kind: 'Focus · 2 to 4 min', text: 'Flip cards and find all eight matching pairs.', category: 'focus', online: true, cover: '/games/covers/memory.svg', tone: '#7c6ce0' },
-  { key: 'flight', name: 'Signal Flight', kind: 'Arcade · Endless', text: 'Tap to lift the signal through moving gates.', category: 'arcade', online: false, cover: '/games/thumbs/sm/flight.webp', tone: '#5b7cff' },
   { key: 'word', name: 'Word Scramble', kind: 'Words · 10 rounds', text: 'Unscramble ten words from short clues.', category: 'focus', online: true, cover: '/games/covers/word.svg', tone: '#ff9a4d' },
   { key: 'pong', name: 'Mini Pong', kind: 'Arcade · Score chase', text: 'Keep the rally alive with your paddle.', category: 'arcade', online: false, cover: '/games/thumbs/sm/pong.webp', tone: '#4b8dff' },
   { key: 'reaction', name: 'Reaction Rush', kind: 'Reflex · 30 sec', text: 'Wait for green, then tap as fast as you can.', category: 'focus', online: false, cover: '/games/covers/reaction.svg', tone: '#ffb83d' },
@@ -90,7 +90,7 @@ function quickCard(game: Quick) {
 
 /* the handheld console in the Play hero: one screen per game, flicked with the d-pad or a swipe.
    3D games link to their own page; quick games open in the player through data-open-game. */
-const consoleKeys = ['/over-oman/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', 'flight', '/penalty/', 'pong'];
+const consoleKeys = ['/over-oman/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', 'stack', '/evermile/', '/reefdive/', '/signal-flight/', '/penalty/', 'pong'];
 const consoleImg: Record<string, [string, number, number]> = {
   '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp?v=print4', 720, 405],
 };

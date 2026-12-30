@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signal Flight plan: Neon Harbour course map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#4aa8ff}a:hover{color:#8cc8ff}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #27345a;border-radius:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 2400px; min-height: 2360px; box-sizing: border-box; padding: 64px; background: #0a0f1f; color: #eef2fa; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 18px; font-weight: 600; letter-spacing: 3px; color: #4aa8ff">SIGNAL FLIGHT · PHASE 00 · 02</div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-size: 60px; line-height: 1.05; font-weight: 700; color: #eef2fa">Neon Harbour course map</h1>
+<p style="margin: 0; max-width: 1180px; font-size: 24px; line-height: 1.4; color: #b6c3df">One lap is 13.0 km, flown clockwise from the open sea. North is up, the grid is 500 m, and every gate shows its height above sea level and difficulty tier.</p>
+</div>
+<div style="position: relative; width: 2272px; height: 1515px; border-radius: 16px; overflow: hidden; border: 1px solid #27345a"><img src="/_blob/0b9b99b7033cdc6eb73c84fab5983ae3" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><img src="/_blob/83975bdf834f79cbb54b497a06cc90ac" alt="Scaled map of Neon Harbour. The racing line runs from the start pylons at sea, under the Sidra Strait Bridge, over Marina Noor, between the towers of the Signal District, east along the Corniche Highway, up through Saffron Heights, over Falcon Notch and Qarn Ridge in the Jabal Sahwa range, down Wadi Qarn and back to sea past the lighthouse." style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px"><div style="background: #111a33; border: 1px solid #27345a; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 14px; "><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-size: 24px; line-height: 1.2; font-weight: 600; color: #4aa8ff">Reading the map</h3><ul style="margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 21px; line-height: 1.4; color: #eef2fa"><li><span style="color: #4aa8ff; font-weight: 700">Blue line</span>: the racing line, arrows show direction</li><li><span style="color: #ffb454; font-weight: 700">Dashed amber</span>: alternate lines A to D</li><li>Numbered circle: gate. The bar across it is the gate opening.</li><li>Ring colour: blue T1–T2, white T3, amber T4</li><li>Yellow road: Corniche Highway. White road: the hill loop, dashed through Qarn Tunnel.</li></ul></div><div style="background: #111a33; border: 1px solid #27345a; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 14px; "><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-size: 24px; line-height: 1.2; font-weight: 600; color: #4aa8ff">Places</h3><ul style="margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 21px; line-height: 1.4; color: #eef2fa"><li><b>Gulf of Sidra and Harbour Bay</b>: open water start, sheltered bay</li><li><b>Sidra Strait Bridge</b>: 1,430 m suspension bridge, deck 68 m, towers 214 m</li><li><b>Marina Noor</b>: seven piers, yachts, a hotel crescent</li><li><b>Signal District</b>: glass financial towers to 262 m and the 340 m Signal Spire</li><li><b>Saffron Heights</b>: terraced villas on the foothills</li><li><b>Jabal Sahwa</b>: the range, with Falcon Notch and Qarn Ridge</li></ul></div><div style="background: #111a33; border: 1px solid #27345a; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 14px; "><h3 style="margin: 0; font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-size: 24px; line-height: 1.2; font-weight: 600; color: #ffb454">Alternate lines</h3><ul style="margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 21px; line-height: 1.4; color: #eef2fa"><li><b>A · Deck-top line</b> (T1, +1.8 s): Over the deck between the tower tops. Safe, slower, no proximity bonus.</li><li><b>B · Mast line</b> (T4, −0.6 s): Dip between yacht masts, then pull hard into the hotels.</li><li><b>C · Flyover undercut</b> (T4, −0.9 s): Under the interchange flyover: 14 m of clearance.</li><li><b>D · Tunnel line</b> (T5, −2.4 s): Through Qarn Tunnel: 30 × 18 m bore, 920 m long. Expert only.</li></ul><p style="margin: 0; font-size: 18px; line-height: 1.4; color: #b6c3df">Time deltas are design targets to be tuned in Phase 01.</p></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2400,"height":2360}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
