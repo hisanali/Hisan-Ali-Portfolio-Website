@@ -12,6 +12,11 @@ test('every neighbour is a real shop, named once, on a building that exists; not
   const { REAL } = await at('mabela/real.js'), B = readFileSync(new URL('../src/mabela/names.js', import.meta.url), 'utf8').split('\n').map(l => l.split('|')).filter(l => l.length === 12 && !l[0].startsWith('//')).map(l => ({ key: l[11].replace(/\W+$/, '') })), all = REAL.flatMap(q => q.shops.map(s => ({ ...s, id: q.id }))), keys = new Set(B.map(b => b.key)); for (const s of all) { assert.ok(P.byId.get(s.id), `building ${s.id} of ${s.key}`); assert.ok(keys.has(s.key), 'no board for ' + s.key); }
   assert.equal(new Set(all.map(s => s.key)).size, all.length, 'a shop stands twice'); assert.deepEqual(B.filter(b => b.key !== 'hotel' && !all.some(s => s.key === b.key)).map(b => b.key), [], 'boards without a shop');
 });
+test('the mosque stands as photographed: turned from the street, closed walls, an open forecourt', () => {
+  const { MOSQUE: q, masjid, STOP, BEDS } = P, inside = (e, n) => !free(...masjid(e, n)); for (const k of ['hall', 'stone', 'entry', 'side']) { const [a, c, d, f] = q[k]; assert.ok(inside(a + .2, (d + f) / 2) && inside(c - .2, (d + f) / 2), 'open wall: ' + k); }
+  const [a, b] = [masjid(0, 0), masjid(0, 22.2)]; assert.ok(Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI + 24.6) < 1, 'its angle to the street');
+  for (const [x, z] of [[-115, 15], [-95, 8], [-90, -8], [-87, 6]]) assert.ok(free(x, z), `something stands on the forecourt at ${x},${z}`); assert.ok(!M.HEAPS.some(h => hyp(h[0] + 90, h[1]) < 14) && !M.SKIPS.some(h => hyp(h[0] + 95, h[1] - 8) < 12), 'rubble that no photograph shows'); assert.ok(G.near(...STOP).d > 1, 'the STOP sign is off the road'); for (const [e, n] of BEDS) assert.ok(G.near(...masjid(e, n)).d > 3);
+});
 test('terraces and steps in front of the shops: a way in, no car parked on them, off the road', async () => {
   const { FORE, TABLES, onFront } = await at('mabela/fore.js'), gate = { darbar: 0, gala: 0, mezza: .92, syrian: .6 }, cars = [...V.PARKED, ...V.YARDCARS, ...V.KERB];
   for (const [k, q] of Object.entries(FORE)) { for (const x of [q.x0, q.m, q.x1]) assert.ok(G.near(...q.w(x, -q.d)).d > .3, k + ' stands on the road'); }

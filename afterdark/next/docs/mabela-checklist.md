@@ -11,7 +11,7 @@
 | Buildings matched to photographs | 2 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
-| Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: mosque and the tower behind Bella |
+| Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
 | All other buildings | 199 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
@@ -37,7 +37,9 @@
 | Kitchen-equipment shop | yellow frames, deep grey board, white and yellow letters and steel goods from a photograph. Which goods stand where is ours |
 | Neighbour shops | board colour, wording, layout, frames and goods from photographs where there were any. Marked `n` in `names.js` where the front was not seen. Fronts with no known shop have no name |
 | Paint shop | **not placed**: its map pin falls on open ground, so its building is not known |
-| Mosque | one inside photograph found (cream walls, patterned square columns, white and gold arches). Not yet used, as nobody can go in. The outside was not seen |
+| Mosque | south and west sides, minaret, forecourt: two visitors' photographs of December 2024, looked at only | built to sizes worked out from both photographs and the open map: hall, half-round tiled bay, women's prayer room with its sign, stone-faced block, minaret, worn kerb, raised beds, STOP sign. Entrance side (north) approximate, from an older description; east side not seen. Small unnamed changes since 2024 are possible |
+| Shops beside the mosque | outline from the open map; two names from an older 2019 note | hand bakery and butcher; a third pin has no name, so that unit stays blank and shut |
+| Hotel, west and north sides | the same two photographs | barred windows, grey lattice panels, stair tower, glazed corner room, green word on the roof |
 
 ## Names
 
@@ -50,7 +52,7 @@ Street-level photographs of each front. Google Street View does pass Bella's cor
 1. Bella inside: entrance, display walls, counter, stairs, upstairs.
 2. Bella's side and back.
 3. Bella's own street, both sides, from the roundabout road to 150 m past Bella.
-4. The shop row and mosque west of Bella.
+4. The shop row west of Bella, and the entrance side of the mosque.
 5. The workshop street.
 
 Wide, straight-on daylight photographs from a phone are enough. We look at them and draw everything ourselves.

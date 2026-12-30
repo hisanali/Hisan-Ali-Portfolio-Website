@@ -104,4 +104,6 @@ export const NAMES = `شقق سهول المعبيلة الفندقية|Suhool A
 خراطة المعادن|GRINDING OF METAL|steel|#1d2550|#f2c417|#f3f1ea|8|عرفان الدولية||RP|et|irfan
 إصلاح محامل وتروس ناقل الحركة|AUTO GEAR|garage|#1d2550|#f2c417|#f3f1ea|8|احمد بن سعيد||RP|et|gear
 |ALFATEH AUTO PROTECTION|polish|#2d3034|#eeebe2|#eeebe2|8|||CC|n|alfateh
-السيارة الرياضية|SPORT CAR|carparts|#1c1d1f|#f6d21c|#f6d21c|8||KHUBRA ALADAA LLC|GA|s|sport`;
+السيارة الرياضية|SPORT CAR|carparts|#1c1d1f|#f6d21c|#f6d21c|8||KHUBRA ALADAA LLC|GA|s|sport
+مخبز يدوي|HAND BAKERY|bakery|#a5322b|#ffffff|#ffffff|8|||RA|n|handbread
+ملحمة|BUTCHERY|butcher|#8f2626|#ffffff|#ffffff|8|||RA|n|lahmeh`;

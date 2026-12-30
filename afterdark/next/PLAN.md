@@ -425,7 +425,10 @@ No map change. Every name here is invented except Bella Bathwares and Water Stud
 - [x] Traffic: with other random runs cars could overlap at junctions, which the single tested run had hidden. Fixed: buses swing clear, cars stopped inside a junction are seen, short links are entered slowly. Four runs are tested now, twenty were checked.
 - [x] After this step: 63 node tests, all browser, room, till and trip tests pass. Load 4.2 s open and 5.3 s on 4G for 1.2 MB; a frame with software drawing 386 ms. Not measured on a real phone or graphics card.
 - [ ] No full-length bus in Al Ma'bela for now: it cannot get round the split roads at the roundabout without crossing the other lane.
-- [ ] Left out: Darbar's flag stickers (the Omani flag carries the state emblem). One building that clashes with the mosque.
+- [ ] Left out: Darbar's flag stickers (the Omani flag carries the state emblem).
+- [x] Mosque near Bella rebuilt from two photographs (December 2024) and the open map: turned to its true angle, tiled bay, minaret, women's prayer room, stone-faced block, planted beds, STOP sign. The earlier guessed court wall, palms, rubble and lamp are gone.
+- [x] The hotel's west and north sides follow the same photographs. The shop row beside the mosque added.
+- [ ] Mosque entrance side (north) and east side: no photograph yet, approximate.
 
 ## Future extensions: ideas only
 
