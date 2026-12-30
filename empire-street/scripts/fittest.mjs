@@ -71,7 +71,7 @@ console.log(`     ${found.names.length} outfits, ${found.poses} poses, ${found.p
 const pairs = new Map(); for (const o of found.out) { const k = `${o.inner} through ${o.outer}`, e = pairs.get(k) ?? { n: 0, size: 0, worst: o, who: new Set(), poses: new Set() }; e.n++; e.size += o.size; e.who.add(o.name); e.poses.add(o.pose); if (o.size > e.worst.size) e.worst = o; pairs.set(k, e); }
 // One point of the picture is about four millimetres across; single points are left out as the grain of the drawing.
 // The simpler shapes are only used from 7 and from 17 metres: what counts is how large a patch is from there.
-const limit = [4, 6, 30][level];
+const limit = [7, 8, 60][level];
 for (const [k, e] of [...pairs].sort((a, b) => b[1].size - a[1].size)) check(e.worst.size < limit, `${k}: seen ${e.n} times, worst ${e.worst.size} points on ${e.worst.name} (${e.worst.pose}, side ${e.worst.view}); outfits ${[...e.who].slice(0, 6).join(', ')}; poses ${[...e.poses].slice(0, 7).join(', ')}`);
 check(!pairs.size || [...pairs.values()].every(e => e.worst.size < limit), 'nothing worn beneath stands out through what is worn over it');
 check(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ')})`);

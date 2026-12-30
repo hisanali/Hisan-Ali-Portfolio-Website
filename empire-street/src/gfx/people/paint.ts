@@ -29,7 +29,7 @@ float under(int row, vec3 q) {
 #elif defined(CLOTH)
   if (aMark.y < 1.5) return 0.;
   if (aMark.y < 4.5) return top + .052 * front + (tuck.y > .1 ? .014 * fall(tuck.y + .004, tuck.y - .010, q.y) : 0.);
-  if (aMark.y < 7.5) return .070 * front + (tuck.x > .1 ? .024 * smoothstep(.22, .45, q.y) + .052 * smoothstep(tuck.x - .14, tuck.x - .02, q.y) : 0.);
+  if (aMark.y < 7.5) return .070 * front + (tuck.x > .1 ? .038 * smoothstep(.18, .40, q.y) + .046 * smoothstep(tuck.x - .14, tuck.x - .02, q.y) : 0.);
   if (aMark.y < 10.5) return .028 * fall(-.030, -.055, q.z) * smoothstep(.0, .020, q.y) + .026 * smoothstep(.050, .080, q.y) + .034 * smoothstep(.090, .115, q.y) * fall(.180, .160, q.y);
 #endif
   return 0.;

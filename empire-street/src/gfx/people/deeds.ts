@@ -297,6 +297,12 @@ const D = {
 
   // ------------------------------------------------------------------------------------------- looking, waiting, waving
   /** Flat hand over the brow. */
+  // Lying back: both hands folded on the belly, or one of them under the head.
+  bask: { both: true, nod: t => .02 * Math.sin(t * .9), hand(h, other, t) { const b = .004 * Math.sin(t * 1.5); lay(h, S([other ? .034 : .022, (other ? .120 : .150) + b, (other ? .212 : .236) + b], [-.95, -.12, -.20], [-.08, .92, .26], [1, -.45, -.35]), other ? .22 : .30); } },
+  pillow: { both: true, nod: t => .02 * Math.sin(t * .9), hand(h, other, t) {
+    if (other) { const b = .004 * Math.sin(t * 1.5); lay(h, S([.040, .130 + b, .214 + b], [-.95, -.12, -.20], [-.10, .92, .26], [1, -.45, -.35]), .25); return; }
+    lay(h, S([.10, .70, -.10], [-.80, .55, .10], [-.55, -.80, .10], [1, .30, .25]), .2); lips(h, S([.022, .004, -.104], [-.80, .55, .10], [-.55, -.80, .10], [1, .30, .25]), 1, [PALM, -.060, 0]);
+  } },
   shade: { turn: t => .32 * Math.sin(t * .4), hand(h) { lay(h, S([.10, .75, .2], [-.93, .10, .20], [-.20, -.05, -.98], [1, -.5, .2]), FLAT); lips(h, S([.028, .044, .086], [-.93, .06, .22], [-.20, -.12, -.97], [1, -.5, .2]), 1, [PALM, -.060, -.020]); } },
   /** Camera at the eye, a finger on the button; then a look at the picture. */
   photo: { both: true, gaze: 0, nod: t => .26 * (1 - up(cycle(t, 8), .12, .22, .66, .76)), hand(h, other, t) { const k = up(cycle(t, 8), .12, .22, .66, .76), press = other ? 0 : up(cycle(t, 8), .42, .45, .47, .50); lay(h, S([.070, .28, .32], [-.30, .42, .84], [-.30, .82, -.42], [.6, -1, .05]), busy(other ? 1 : 0, [.70, .92, .30, .52, .82, 1.0, 92, -30, 34], .18 * press, 0, 0)); lips(h, S([.045, -.002, .125], [-.30, .42, .84], [-.30, .82, -.42], [.6, -1, .1]), k, [0, 0, 0]); }, props: [held('mid', 'camera', same([-1, 0, 0], [0, 1, 0], [0, .002, .004]))] },
@@ -343,6 +349,8 @@ export const BAR = round(13), WHEEL = round(13), LEASH = round(12), HANDHOLD = r
 
 /** What somebody does with their hands when nothing else is asked of them: at a table, on a bench, out for a walk. */
 const SEATED: readonly DeedName[] = ['sip', 'phone', 'book', 'croissant', 'mug', 'news', 'boba', 'apple', 'phone', 'call', 'cone', 'sip'], STROLLING: readonly DeedName[] = ['phone', 'sip', 'cone', 'call', 'boba', 'apple'];
+/** How somebody lies back on a lounger or by the pool. */
+export const lyingBack = (seed: number): DeedName => seed * 7919 % 1 < .55 ? 'bask' : 'pillow';
 export const seatedDeed = (seed: number) => SEATED[Math.floor(seed * 7919) % SEATED.length];
 /** About one in three has something in the hand while walking. */
 export const strollingDeed = (seed: number): DeedName | undefined => { const i = Math.floor(seed * 6151) % (STROLLING.length * 3); return STROLLING[i]; };

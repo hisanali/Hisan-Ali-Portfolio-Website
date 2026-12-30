@@ -6,7 +6,7 @@ import {FLEX,supple,suppleShadow} from './flex';
 import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,pace as tick,picture,type Mind,type Feeling} from './mood';
 import {JOG, kitGait} from '../world/kit-motion';
 import {ANKLE,BUILD,LEG,rig,round,type Grip} from './people/rig';
-import {act,BAR,DEEDS,HANDHOLD,LEASH,seatedDeed,WHEEL,type Deed,type DeedName,type Held} from './people/deeds';
+import {act,BAR,DEEDS,HANDHOLD,LEASH,seatedDeed,lyingBack,WHEEL,type Deed,type DeedName,type Held} from './people/deeds';
 import {isProp,prop,PROPS,type PropName} from './people/props';
 import {Crowd,type Mood as Mien} from './people/crowd';
 import {fetchPeople,makePieces,peopleReady} from './people/pack';
@@ -967,7 +967,7 @@ export class CharacterRenderer {
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
     // What the hands do: what somebody asks of them, what a gesture means, or what a person sitting down has brought along.
     const spoken=!!pose.talk||!!pose.listen,idleHands=!pose.water&&!pose.lying&&!pose.carSeat&&!pose.riding&&!pose.passenger&&pose.pedal===undefined&&!pose.carrying&&!pose.heldItem&&!pose.mealTray&&!pose.groceryBasket&&!pose.sweeping&&!pose.wiping&&!pose.link&&!pose.embrace&&pose.row===undefined&&!pose.grip?.length&&!pose.sitIn;
-    let deedName=idleHands?pose.deed??(rightHand||leftHand?undefined:pose.wave?'wave':pose.gesture?GESTURES[pose.gesture]:pose.curling&&pose.sitting?'curl':pose.picnicSnack?PICNIC[Math.floor(fate(look)*997)%PICNIC.length]:pose.sitting&&!pose.settled&&!pose.lap&&!pose.recline&&!pose.reach&&!spoken&&!pose.groundSit?seatedDeed(fate(look)):undefined):undefined;
+    let deedName=idleHands?pose.deed??(rightHand||leftHand?undefined:pose.wave?'wave':pose.gesture?GESTURES[pose.gesture]:pose.curling&&pose.sitting?'curl':pose.picnicSnack?PICNIC[Math.floor(fate(look)*997)%PICNIC.length]:pose.sitting&&pose.recline&&!pose.lap&&!pose.reach&&!spoken?lyingBack(fate(look)):pose.sitting&&!pose.settled&&!pose.lap&&!pose.recline&&!pose.reach&&!spoken&&!pose.groundSit?seatedDeed(fate(look)):undefined):undefined;
     if(deedName&&DEEDS[deedName].both&&(pose.umbrella||pose.dog||pose.picnicBag||pose.paperParcel))deedName=undefined;
     const deed:Deed|undefined=deedName&&DEEDS[deedName];
     const easy=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
