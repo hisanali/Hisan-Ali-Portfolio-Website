@@ -58,7 +58,7 @@ export class Lens {
         if(on.y>.5){ vec4 r=textureLod(mir,uv,0.); c=c*(1.-r.a)+r.rgb; }
         if(on.z>.5) c+=textureLod(vol,uv,0.).rgb;
         c+=textureLod(glow,uv,0.).rgb*on.w; vec2 q=uv-.5; c*=1.-dot(q,q)*.20*seen;
-        c=film(c*textureLod(eye,vec2(.5),0.).r); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); o=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*mod(floor(t*24.),8.),vec2(.06711056,.00583715))))-.5)/255.,1.); }`, { ...pick(U, 'dep lens px t'), map: null, ao: null, glow: null, mir: null, vol: null, eye: null, on: new V4(), toneMappingExposure: 1, seen: 1 });
+        float ex=textureLod(eye,vec2(.5),0.).r; c=film(c*(ex>0.?ex:1.)); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); o=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*mod(floor(t*24.),8.),vec2(.06711056,.00583715))))-.5)/255.,1.); }`, { ...pick(U, 'dep lens px t'), map: null, ao: null, glow: null, mir: null, vol: null, eye: null, on: new V4(), toneMappingExposure: 1, seen: 1 });
   }
   size(w, h) { if (!this.ok || w === this.w && h === this.h) return; this.w = w; this.h = h; this.main.setSize(w, h); const f = (t, k) => t.setSize(Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))); this.down.forEach((t, i) => f(t, 2 << i)); this.up.forEach((t, i) => f(t, 2 << i)); this.sub(); }
   /** the optional pictures only take memory while they are in use */

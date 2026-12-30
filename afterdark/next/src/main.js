@@ -9,7 +9,8 @@ import { core, goods, dressing, animate } from './street.js';
 import { land, Stream } from './districts.js';
 import { Shops } from './shopfit.js';
 import { height, collide, MOVING } from './ground.js';
-import { START, HOME, inside, sea, arrive } from './start.js';
+import { START, TILT, HOME, inside, sea, PLACE } from './start.js';
+import { places } from './trip.js';
 import { clamp, wrap } from './math.js';
 import { Drive, SUV } from './drive.js';
 import { Car } from './car.js';
@@ -68,7 +69,7 @@ const pedals = () => ({ steer: clamp(k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRi
 // ---- boot: two packs and three pictures, then the player is in
 let loose, motes, mirror, rear, stream, shops, life, hero, mover, motion, world, contact, frames = 0, last = 0, manual = q.has('step'); const rides = [], stat = { control: 0, sharp: 0, kb: 0, fps: 0 };
 const kb = () => performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((s, r) => s + (r.encodedBodySize || 0), 0) / 1024;
-const spawn = () => { deeds.reset(); player.act.done = null; player.root(null); player.mode = 'foot'; player.ride = player.auto = null; mover.reset(...START); for (const r of rides) if (r.home) { r.drive.reset(...r.home); r.car.setDoor(0); } cam.yaw = START[2] + (camera.aspect < 1 ? .34 : .28); cam.pitch = .09; cam.idle = -2; cam.open = 1; cam.snap(player); mode(); };
+const spawn = () => { deeds.reset(); player.act.done = null; player.root(null); player.mode = 'foot'; player.ride = player.auto = null; mover.reset(...START); for (const r of rides) if (r.home) { r.drive.reset(...r.home); r.car.setDoor(0); } cam.yaw = START[2] + (camera.aspect < 1 ? .34 : .28); cam.pitch = TILT; cam.idle = -2; cam.open = 1; cam.snap(player); mode(); };
 const shine = now => { const r = player.ride || rides[0]; if (!r) return; const own = [hero.root, ...rides.flatMap(r => [r.car.root, r.slab])]; mirror.update(r.car, world.hour, own, now, tier && !world.indoors ? player : null); if (!rear && r.car.high && (now || mirror.on)) rear = new Mirrors(renderer, scene, r.car, tier); if (rear) { rear.eye = camera.position; rear.update(cam.inside && r === player.ride, own, now); } };
 const beam = lens.beam = new THREE.SpotLight(0xfff0d8, 0, 60, .52, .7, 1.1); scene.add(beam, beam.target);
 function garage(car) { const drive = new Drive(SUV), home = HOME, r = { ready: false, drive, car, home, slab: contact.slab(scene, 2.75, 6.1) }; drive.reset(...home); scene.add(car.root); MOVING.add(drive.body); rides.push(r); return r; }
@@ -122,7 +123,7 @@ function loop(t) {
   acc += raw; cnt++; if (acc > .5) { stat.fps = cnt / acc; acc = cnt = 0; show(); pace(); }
 }
 // ---- figures anyone can read off on their own phone
-const panel = () => { const p = $('stats'); p.hidden = !p.hidden; $('b-stats').setAttribute('aria-expanded', !p.hidden); show(); }; $('b-stats').onclick = panel; $('b-reset').onclick = () => spawn();
+const panel = () => { const p = $('stats'); p.hidden = !p.hidden; $('b-stats').setAttribute('aria-expanded', !p.hidden); show(); }; $('b-stats').onclick = panel; $('b-reset').onclick = () => spawn(); $('b-place').onclick = () => { if (game) places({ here: PLACE, game, world }); };
 function show() { if ($('stats').hidden) return; const i = { triangles: lens.tris ?? renderer.info.render.triangles, calls: lens.calls ?? renderer.info.render.calls }; $('s-ctl').textContent = (stat.control / 1000).toFixed(2) + ' s'; $('s-kb').textContent = Math.round(stat.kb) + ' KB'; $('s-all').textContent = stat.kbAll ? Math.round(stat.kbAll) + ' KB' : 'arriving'; $('s-fps').textContent = Math.round(stat.fps) + ' fps'; $('s-tri').textContent = Math.round(i.triangles / 1000) + 'k in ' + i.calls + ' draws'; $('s-res').textContent = Math.round(W * ratio) + ' × ' + Math.round(H * ratio); }
 if (q.has('stats')) panel();
 const api = window.__p1 = { stat, get mirror() { return mirror; }, cam, camera, scene, renderer, keys, inp, rides, audio, action, spawn, shine, step: (dt, w, p) => { tick(dt, w, p); shine(); paint(); }, lens, draw: paint, sim: (n, w, p) => { for (let i = 0; i < n; i++) tick(1 / 60, w, p); }, get player() { return player; }, get world() { return world; }, get mover() { return mover; }, get hero() { return hero; }, get life() { return life; }, get stream() { return stream; }, get shops() { return shops; }, get game() { return game; }, get use() { return use; }, get deeds() { return deeds; }, counters: COUNTERS, sheet, get frames() { return frames; }, collide, detail: false };

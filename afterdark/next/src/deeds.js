@@ -6,6 +6,7 @@ import { sheet, fade } from './ui.js';
 import { Handover } from './handover.js';
 import { height } from './ground.js';
 import * as THREE from 'three';
+import { PUMP } from './start.js';
 
 export class Deeds {
   constructor(o) { Object.assign(this, o); this.spot = null; this.scan = 0; this.pumping = 0; this.dress(); this.world.weather(forecast(this.game.s.day, this.game.s.hour), 1); this.world.time(this.game.s.hour, 1); this.sky = 1; }
@@ -54,7 +55,7 @@ export class Deeds {
   tick(dt) {
     const p = this.player, g = this.game, u = this.use, busy = p.mode === 'use'; u.give?.update(dt); if (this.later && (this.later[0] -= dt) <= 0) { const f = this.later[1]; this.later = null; f(); } if (busy && p.mode === 'foot') p.stand(dt); u.tick(dt);
     if ((this.scan -= dt) <= 0) { this.scan = .15; this.spot = p.mode === 'foot' && !p.auto && !u.sip ? nearest(p.x, p.z, p.yaw) : null; }
-    if (this.pumping) { const l = g.fill(dt * 4.2); this.took += l; if (l < 1e-4 || p.mode !== 'drive') this.stop(); } else if (p.mode === 'drive') { const d = p.ride.drive, was = g.s.fuel; g.burn(Math.abs(d.u) * dt, d.thr, dt); if (was > 8 && g.s.fuel <= 8) this.say('Fuel is low. The station is at the west end of the corniche.'); if (was > 0 && g.s.fuel <= 0) this.say('The tank is empty. The car will only crawl.'); }
+    if (this.pumping) { const l = g.fill(dt * 4.2); this.took += l; if (l < 1e-4 || p.mode !== 'drive') this.stop(); } else if (p.mode === 'drive') { const d = p.ride.drive, was = g.s.fuel; g.burn(Math.abs(d.u) * dt, d.thr, dt); if (was > 8 && g.s.fuel <= 8) this.say(PUMP); if (was > 0 && g.s.fuel <= 0) this.say('The tank is empty. The car will only crawl.'); }
     const h = this.world.hour, dh = this.h0 === undefined ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; if (this.sky && this.world.rate) { const f = forecast(g.s.day, h); if (f !== this.world.goal) { this.world.weather(f); this.say({ clear: 'The sky is clearing.', haze: 'Humid haze is coming in from the sea.', dust: 'Dust is blowing in from the desert.', rain: 'It is starting to rain. The road will be slippery.' }[f]); } } if (p.mode === 'drive') p.ride.drive.dry = 1 - .22 * this.world.w.wet; g.pass(dt, dh < 1 ? dh : 0, p.mode === 'foot' && p.speed > 4.5 ? 1 : 0);
   }
 }

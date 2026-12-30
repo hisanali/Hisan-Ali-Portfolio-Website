@@ -34,3 +34,11 @@ parts, recoloured, shading baked in, maker's badges removed and an invented badg
 Traffic (assets/traffic.bin, assets/traffic.webp): cars adapted from "Generic Passenger Car Pack" by Comrade1280, licensed under
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: simplified, repacked, repaintable and
 with turning wheels. The bus is adapted from "3D Bus" by ajanhallinta (CC0).
+
+Al Ma'bela (src/mabela/data.js): the street lines come from OpenStreetMap and the building outlines from OpenStreetMap and
+Microsoft's open building footprints, as published by the Overture Maps Foundation (https://overturemaps.org).
+(c) OpenStreetMap contributors, Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/,
+https://www.openstreetmap.org/copyright). The kinds of shops nearby come from Overture's places, which draw on Meta,
+Microsoft and Foursquare open data. src/mabela/data.js is the extract used here, made by tools/real/plan.py, and is offered
+under the same Open Database License.
+Bella Bathwares and Water Studio: names and marks belong to their owner. Every other shop name in Al Ma'bela is invented.

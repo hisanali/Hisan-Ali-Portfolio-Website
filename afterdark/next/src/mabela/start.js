@@ -1,11 +1,12 @@
 // Al Ma'bela: where you begin, where the car stands, and how the sun lies over streets that do not run north and south.
 import { ROOMS } from './lots.js';
-/** on the forecourt of Bella's showroom, with the car nose-in beside you */
-export const START = [-4.2, -13.2, -Math.PI / 2 - .5], HOME = [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela';
+/** on the forecourt, looking up at Bella's sign with its door ahead and the car nose-in beside you */
+export const START = [-8, -19, .4], HOME = [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = -.2;
 export const inside = P => ROOMS.some(r => P.x > r.x0 - .2 && P.x < r.x1 + .2 && P.z > r.z0 - .3 && P.z < r.z1);
 export const sea = () => 0;
 // the main street points 21.35 degrees east of north; east and south as they lie in the game's own axes
 const E = [.364, .9314], S = [-.9314, .364];
 export const compass = (e, s) => [e * E[0] + s * S[0], e * E[1] + s * S[1]];
 export const sunward = v => { const [x, z] = compass(v.x, v.z); v.x = x; v.z = z; return v; };
-export const arrive = () => {};
+/** said when the tank runs low */
+export const PUMP = 'Fuel is low. You can fill up on the drive to Muttrah.';
