@@ -8,7 +8,7 @@ import { move, senses } from '../gfx/mood';
 import * as THREE from 'three';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { turnBody } from '../world/actors';
-import { kitStep } from '../world/kit-motion';
+import { JOG, kitStep } from '../world/kit-motion';
 import { doorway } from './buildings';
 import type { Garden } from './gardens';
 import type { Edge, Network } from './network';
@@ -386,7 +386,7 @@ export class Life {
       if (hx * hx + hz * hz > 0.04) turnBody(r, Math.atan2(hx, hz), 9, dt);
     }
     r.x = x; r.z = z;
-    const run = r.trade === 'jogger' ? 1 : 0; r.phase += Math.min(gone, 0.3) * Math.PI / (kitStep(run) * r.look.scale) + dt * (1 - Math.min(1, r.v)); if (r.d < 8 && r.v > 0.4 && Math.floor(r.phase / Math.PI) !== r.foot) { r.foot = Math.floor(r.phase / Math.PI); this.heel?.(x, z, run); }
+    const run = r.trade === 'jogger' ? JOG : 0; r.phase += Math.min(gone, 0.3) * Math.PI / (kitStep(run) * r.look.scale) + dt * (1 - Math.min(1, r.v)); if (r.d < 8 && r.v > 0.4 && Math.floor(r.phase / Math.PI) !== r.foot) { r.foot = Math.floor(r.phase / Math.PI); this.heel?.(x, z, run); }
     if (over || (Math.abs(r.aside) > 0.3 && (this.net.query(x, z, true)?.kerb ?? 1) < 0)) this.crossing.push({ x, z, r: 0.35, walking: true });
     if (r.chat <= 0) this.greet(r, this.last.x, this.last.z, dt);
     // Two who come face to face now and then stop to talk.

@@ -8,7 +8,7 @@ const known = new WeakMap<THREE.BufferGeometry, { body: THREE.BufferGeometry; wh
 
 function part(geo: THREE.BufferGeometry, index: number[]) { const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a); g.setIndex(index); return g; }
 
-function take(geo: THREE.BufferGeometry, apart: boolean) {
+function take(geo: THREE.BufferGeometry, apart: boolean | 'front') {
   const was = known.get(geo); if (was !== undefined) return was;
   const p = geo.getAttribute('position'), tone = geo.getAttribute('color'), ix = geo.index; known.set(geo, null); if (!ix) return null;
   // Every point that rests on the ground belongs to a tyre.
@@ -30,7 +30,7 @@ function take(geo: THREE.BufferGeometry, apart: boolean) {
     for (let n = 0; n < axles.length && to === body; n++) {
       const a = axles[n]; let all = true, side = 0;
       for (let k = 0; k < 3 && all; k++) { const v = ix.getX(f + k), x = p.getX(v), at = Math.abs(x); side = x > 0 ? 1 : 0; if (at < a.x0 - 0.02 || at > a.x1 + 0.09 || Math.hypot(p.getY(v) - a.r, p.getZ(v) - a.z) > (tone && tone.getX(v) + tone.getY(v) + tone.getZ(v) < 0.12 ? a.r + 0.045 : a.r * 0.93)) all = false; }
-      if (all) to = own[n][apart ? side : 0];
+      if (all) to = own[n][apart === true || apart && a.z > 0.3 ? side : 0];
     }
     to.push(ix.getX(f), ix.getX(f + 1), ix.getX(f + 2));
   }
@@ -45,13 +45,13 @@ export class Rolling {
   get pitch() { return this.nod; } get roll() { return this.bank; }
 
   /** `apart` hangs the left and right wheels separately, so that the front ones can steer. */
-  constructor(private mesh: THREE.Mesh, private apart = false) {
+  constructor(private mesh: THREE.Mesh, private apart: boolean | 'front' = false) {
     const got = take(mesh.geometry, apart); if (!got) return;
     mesh.geometry = got.body; this.under.name = 'wheels'; mesh.add(this.under);
     for (const w of got.wheels) {
-      const hub = new THREE.Group(), m = new THREE.Mesh(w.geo, mesh.material); m.position.set(0, -w.r, -w.z); m.castShadow = apart; m.receiveShadow = true;
+      const hub = new THREE.Group(), m = new THREE.Mesh(w.geo, mesh.material); m.position.set(0, -w.r, -w.z); m.castShadow = apart === true; m.receiveShadow = true;
       hub.rotation.order = 'YXZ'; hub.position.set(0, w.r, w.z);
-      if (apart) { w.geo.computeBoundingBox(); const x = w.geo.boundingBox!.getCenter(new THREE.Vector3()).x; hub.position.x = x; m.position.x = -x; }
+      if (apart === true || apart && w.z > 0.3) { w.geo.computeBoundingBox(); const x = w.geo.boundingBox!.getCenter(new THREE.Vector3()).x; hub.position.x = x; m.position.x = -x; }
       hub.add(m); this.under.add(hub); let a = this.axles.find(q => q.z === w.z); if (!a) this.axles.push(a = { z: w.z, r: w.r, hub: [] }); a.hub.push(hub);
     }
   }

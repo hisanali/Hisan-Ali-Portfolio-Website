@@ -597,6 +597,25 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## Real walking and running (built, version 0.62)
+
+The walk and the run were made again after how people really move.
+
+- Walking: the heel lands first, the foot rolls over the toes, the knee folds and the foot swings low under the body. One foot is always on the ground.
+- Running: the heel folds up behind, the knee comes through bent and the foot is already coming back when it lands. The body leans about 6 degrees instead of 11, so a run no longer looks like a row of leaps to the front.
+- Joggers take short, quick steps for their speed instead of slow sprint strides.
+- Both of the player's arms swing; the hand goes back to the bag strap when standing. Shoulders and hips turn against each other.
+- A hand that goes to the neck swings out in front instead of through the shoulder, and people bend down to wipe a table and straighten up again.
+
+## Cars that steer (built, version 0.62)
+
+- Every car in the city now follows its front wheels, with the back wheels rolling only the way they point. Its front wheels are seen to turn.
+- A car never moves sideways while it stands. Over the same minute of town traffic, back wheels used to slide 598 m in all; now it is 13 m over 14.7 km, and none of it standing.
+- Stand in front of a car and it stops and waits. After a while it backs up if it is too close, waits for a gap in the oncoming cars, and steers round you with room to spare.
+- Buses and taxis roll in to the kerb and are in place when they stop.
+- Your own car turns about its back wheels, cannot turn while it stands, and turns no tighter than its wheels allow.
+- New check: `npm run test:carslide` (add `stand` to stand in front of a car).
+
 ## Steady people (built, version 0.61)
 
 People no longer tremble or jerk, the player and the townspeople alike.
