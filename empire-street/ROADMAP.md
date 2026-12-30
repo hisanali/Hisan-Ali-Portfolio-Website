@@ -597,6 +597,27 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## Steady people (built, version 0.61)
+
+People no longer tremble or jerk, the player and the townspeople alike.
+
+- Breathing, leaning and turning are measured with the game's own steps, not the wall clock, so a late picture no longer looks like a stumble.
+- An arm glides from what it was doing to what it does next: starting to walk, waving, taking hold of a rail and letting go.
+- Bodies gather speed into a turn and settle out of it, instead of swinging up to 40 degrees in one picture.
+- Townspeople look where they are heading and keep to the side they chose to pass on.
+- Friends online follow a smooth line between messages.
+- A thumb resting near the edge of running no longer switches it on and off.
+
+## A lodge of your own (built, version 0.60)
+
+Your house in the city is a new building. The house on the original street stays as it was.
+
+- **Outside.** A gabled timber lodge with a shingle roof, a stone chimney, a balcony on braced posts, a deep porch and a matching gable over the garage.
+- **Space.** The house reaches 4.4 m further back and its rooms are open to the rafters. The great room is two storeys high, with the gallery looking down into it. The stairs climb along the west wall, out of the way.
+- **Rooms.** A stone fireplace with a deep sofa, a ladder library, a kitchen with an island, a long dining table, a study and piano in the gallery, a bedroom with a window seat and a bathroom with a tub and shower. The bedroom and bathroom doors slide.
+- **Garden.** Glass doors open on a paved terrace with a pergola, a fire ring, a greenhouse and vegetable beds.
+- Prices, pieces, comfort, seats and saved houses are the same. A house already built appears in the new form.
+
 ## Wheel and pedals (built, version 0.59)
 
 - Cars in the city are driven by touch with a steering wheel, an accelerator and a brake. This is the usual way now.

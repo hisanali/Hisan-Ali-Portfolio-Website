@@ -15,6 +15,15 @@ import { CarryStack, ItemPool } from '../gfx/items';
 import type { Input } from '../core/input';
 import { type AABB, type NavGrid, resolveCircle } from './nav';
 
+/**
+ * Turn towards a heading the way a body does: gathering speed, then settling, with no overshoot.
+ * `spin` is the speed of the turn, carried from one step to the next; the result does not depend on their length.
+ */
+export function turnBody(who: { rot: number; spin: number }, to: number, quick: number, dt: number) {
+  const x = Math.atan2(Math.sin(who.rot - to), Math.cos(who.rot - to)), fade = Math.exp(-quick * dt), push = (who.spin + quick * x) * dt;
+  who.rot += (x + push) * fade - x; who.spin = (who.spin - quick * push) * fade;
+}
+
 export function angleLerp(a: number, b: number, k: number): number {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
@@ -42,6 +51,7 @@ export class Actor {
   stride = 0;
   runBlend = 0;
   bagSwing=0;
+  spin = 0;
   turnLean=0;
   strapGrip=1;
   /** What they feel about what is happening, whether they are speaking, and to whom. */
@@ -367,12 +377,12 @@ export class Player extends Actor {
       resolveCircle(this, 0.38, obstacles);
       resolveCircle(this, 0.38, roadVehicles);
       this.constrain?.(this);
-      if (sp > 0.6) this.rot = angleLerp(this.rot, Math.atan2(this.vx, this.vz), dt * 14);
+      if (sp > 0.6) turnBody(this, Math.atan2(this.vx, this.vz), 22, dt);
 
     } else {
       this.vx = 0;
       this.vz = 0;
-      if (this.reachTime > 0) this.rot = angleLerp(this.rot, this.reachAngle, dt * 14);
+      if (this.reachTime > 0) turnBody(this, this.reachAngle, 22, dt); else this.spin = 0;
     }
     this.speed = max;
     const travelled=Math.hypot(this.x-beforeX,this.z-beforeZ);

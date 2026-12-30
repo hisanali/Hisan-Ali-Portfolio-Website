@@ -247,9 +247,14 @@ export class Input {
   bikeSteering = false;
   walkingWithKeys=false;
 
+  private running=false;
   get sprinting() {
     if(!this.enabled)return false;
-    if(!this.keyboardTravel)return this.run && !this.runButton?.hidden && Math.hypot(this.joyX,this.joyY)>.3;
+    if(!this.keyboardTravel){
+      // A thumb resting near the edge of running must not start and stop it with every tremble.
+      this.running=this.run && !this.runButton?.hidden && Math.hypot(this.joyX,this.joyY)>(this.running?.18:.3);
+      return this.running;
+    }
     return (this.run && !this.runButton?.hidden) || (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('shift'));
   }
 

@@ -1269,7 +1269,7 @@ export class Game extends Empire {
     stage.camera.updateMatrixWorld();
     this.shopFloors.visibility();
     beginBicycleLights();
-    this.chars.begin(stage.camera);
+    this.chars.begin(stage.camera, dt);
     this.bubbles.begin();
     this.room?.updateGestures(dt);
     if (import.meta.env.DEV) this.companionPreview?.(this.chars, dt);

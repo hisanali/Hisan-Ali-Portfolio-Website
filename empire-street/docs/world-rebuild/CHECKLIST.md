@@ -578,6 +578,34 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.61: steady people
+
+Measured by `scripts/shaketest.mjs` (every joint, picture by picture, with a phone's uneven picture times) and `scripts/dithertest.mjs` (everybody in town, about 3,300 person-seconds).
+
+| What | 0.60 | 0.61 |
+| --- | --- | --- |
+| Largest jump of the player's arm, even pictures | 849 mm | 11 mm |
+| Townspeople's trembling, uneven pictures (mean) | 0.26 mm | 0.03 mm |
+| Largest jump of a townsperson's arm, uneven pictures | 362 mm | 35 mm |
+| Times somebody turned and turned straight back | 124 | 16 |
+
+The first figure for turning back was taken part of the way through the work, after bodies had been given weight but before people looked ahead and kept to a side; 0.60 itself was not counted.
+
+- [x] `peopletest`, `seattest`, `valleytest walk` and `town`, `cameraturntest`, `chasewalktest`, `drivetest doors`, `lenstest burger`, `citytest people` and `private`
+- [x] Friends online: worked out with late and early messages, the change of speed from picture to picture is about a quarter of what it was
+- [ ] `valleyroomtest`: "food is passed" fails, as it did before this version
+- [ ] Not seen on a real iPhone or iPad
+
+## Version 0.60: a lodge of your own
+
+- [x] New house in the city, inside and out; the original street keeps its own house, and prices, pieces and saves are unchanged
+- [x] `valleytest home`: every piece bought on its own pad, all doors and stairs walked, bed, sofa, terrace, pool and garage
+- [x] A map of where the player can stand reaches every room on both floors
+- [x] `seattest home`: 6 seats, 0 wrong
+- [x] `lenstest home`: 1195 frames through both floors and the terrace; never in a wall, no jump, no wall cut away
+- [x] Pictures looked at by day and night, on a phone screen, from the street and garden, and at three stages of building
+- [ ] Not seen on a real iPhone, iPad or graphics card
+
 ## Version 0.59: wheel and pedals
 
 - [x] `node scripts/drivetest.mjs wheel`: real fingers on three screen sizes (844×390, 667×330, 1180×820), two thumbs at once

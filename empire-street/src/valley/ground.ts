@@ -8,7 +8,7 @@ import { STIR, STIR_GLSL } from './stir';
 import { lightStreetSurfaces } from '../gfx/night';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, air, snowOn } from './air';
 import { PLAZAS, SEA_LEVEL, type TownPlan } from './plan';
-import { HOME } from '../config/home';
+import { LODGE } from '../config/home-city';
 import { HomePlot, SPLAY, type Plot } from './lots';
 import { plazaAt, polyDistance } from './paving';
 import { KERB, type Edge, type Junction, type Network } from './network';
@@ -320,7 +320,7 @@ export class Ground {
       return sheet.vertex(w.x, y, w.z, nx * cs + nz * sn, ny, nz * cs - nx * sn, c, x, z, 0, surf, 99, 99, 99);
     };
     // Columns meet the edges of the building and its driveways exactly; rows follow the pavement's curve.
-    const home = l instanceof HomePlot, d = HOME.driveway;
+    const home = l instanceof HomePlot, d = LODGE.driveway;
     const xs = [x0, x1, X - 0.4, end + 0.4]; for (let x = Math.ceil(x0) + 0.5; x < x1; x++) xs.push(x);
     const cols = [...new Set(xs.filter(x => x >= x0 && x <= x1))].sort((a, b) => a - b).filter((x, i, all) => !i || x - all[i - 1] > 0.05);
     if (home) { const keep = cols.filter(x => [d.x0, d.x1].every(e => Math.abs(x - e) > 0.2)); cols.splice(0, cols.length, ...[...keep, d.x0 - SPLAY, d.x0 - 0.06, d.x0, d.x1, d.x1 + 0.06].sort((a, b) => a - b)); }

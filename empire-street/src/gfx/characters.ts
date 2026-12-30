@@ -3,7 +3,7 @@ import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
 import {castMaterial,castHead,castLoaded,express,facial,faceIndex,castLook} from './market-cast';
 import {fleshMaterial} from './face';
 import {FLEX,supple,suppleShadow} from './flex';
-import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,type Feeling} from './mood';
+import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,pace as tick,picture,type Mind,type Feeling} from './mood';
 import {kitGait} from '../world/kit-motion';
 import {cord,handShape,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
 import {woodland,woodlandParts,type WoodlandPart} from './woodland';
@@ -585,6 +585,54 @@ function reachGrip(side:number,scale:number,out?:[number,number,number],inWorld=
   const cos=(upper*upper+fore*fore-distance*distance)/(2*upper*fore);
   crook=-(Math.PI-Math.acos(THREE.MathUtils.clamp(cos,-1,1)));
 }
+// ---- arms that never jump ----
+interface Arm { seen:number;age:number;upper:THREE.Quaternion;lower:THREE.Quaternion;offU:THREE.Quaternion;offL:THREE.Quaternion;outU:THREE.Quaternion;outL:THREE.Quaternion;crook:number;offC:number;hand:THREE.Vector3;offH:THREE.Vector3;held:number;was:boolean }
+const arms=new WeakMap<Mind,Arm[]>(),bodyQ=new THREE.Quaternion(),unbody=new THREE.Quaternion(),aimU=new THREE.Quaternion(),aimL=new THREE.Quaternion(),slide=new THREE.Quaternion(),STILL=new THREE.Quaternion(),atJoint=new THREE.Vector3(),atLower=new THREE.Vector3(),sizeAt=new THREE.Vector3(),turned=new THREE.Matrix4();
+const newArm=():Arm=>({seen:-9,age:9,upper:new THREE.Quaternion(),lower:new THREE.Quaternion(),offU:new THREE.Quaternion(),offL:new THREE.Quaternion(),outU:new THREE.Quaternion(),outL:new THREE.Quaternion(),crook:0,offC:0,hand:new THREE.Vector3(),offH:new THREE.Vector3(),held:9,was:false});
+/** Swing a part round where it is by a turn measured in the body's own frame. */
+const swing=(part:THREE.Matrix4,by:THREE.Quaternion,at:THREE.Vector3)=>{
+  slide.copy(bodyQ).multiply(by).multiply(unbody);turned.makeRotationFromQuaternion(slide);
+  part.setPosition(0,0,0).premultiply(turned).setPosition(at);
+};
+/**
+ * Whatever makes an arm do something else - a wave, a step, a bite - may change its mind from one picture to the
+ * next. The arm itself starts from where it was and glides over; between such changes it follows exactly.
+ * With `hold` the hand is on a wheel or a handle and stays there; only where it was is remembered.
+ */
+function steady(m:Mind,side:number,hold=false){
+  let pair=arms.get(m);if(!pair)arms.set(m,pair=[newArm(),newArm()]);
+  const a=pair[side<0?0:1],f=picture(),dt=tick();if(a.seen===f)return;
+  joint.decompose(atJoint,aimU,sizeAt);lower.decompose(atLower,aimL,sizeAt);body.decompose(sizeAt,bodyQ,along);unbody.copy(bodyQ).invert();
+  aimU.premultiply(unbody);aimL.premultiply(unbody);
+  if(hold||f-a.seen>2)a.age=9;
+  else{
+    a.age+=dt;const most=Math.max(.14,15*dt);
+    if(aimU.angleTo(a.upper)>most||aimL.angleTo(a.lower)>most){
+      a.offU.copy(aimU).invert().premultiply(a.outU);a.offL.copy(aimL).invert().premultiply(a.outL);a.offC=a.crook-crook;a.age=dt;
+      if(a.offU.w<0)a.offU.set(-a.offU.x,-a.offU.y,-a.offU.z,-a.offU.w);if(a.offL.w<0)a.offL.set(-a.offL.x,-a.offL.y,-a.offL.z,-a.offL.w);
+    }
+  }
+  a.seen=f;a.upper.copy(aimU);a.lower.copy(aimL);a.outU.copy(aimU);a.outL.copy(aimL);
+  if(a.age<.6){
+    const k=(1+13*a.age)*Math.exp(-13*a.age);
+    aimU.slerpQuaternions(STILL,a.offU,k);aimL.slerpQuaternions(STILL,a.offL,k);
+    atLower.sub(atJoint);swing(joint,aimU,atJoint);
+    atLower.applyMatrix4(turned).add(atJoint);swing(lower,aimL,atLower);
+    a.outU.premultiply(aimU);a.outL.premultiply(aimL);crook+=a.offC*k;
+  }
+  a.crook=crook;a.was=hold;
+  body.decompose(sizeAt,bodyQ,along);a.hand.set(0,-FORE,0).applyMatrix4(lower).sub(sizeAt).applyQuaternion(unbody);
+}
+/** A hand on its way to a wheel, a handle or a tray: it comes from where it was, and takes the palm along. */
+function fetch(m:Mind,side:number){
+  const a=arms.get(m)?.[side<0?0:1],f=picture();if(!a||a.seen===f)return;
+  body.decompose(sizeAt,bodyQ,along);
+  if(f-a.seen>2)a.held=9;
+  else if(!a.was){a.offH.copy(a.hand).applyQuaternion(bodyQ).add(sizeAt).sub(wrist);a.held=a.offH.length()<.9?0:9;a.offH.applyQuaternion(unbody.copy(bodyQ).invert());}
+  a.held+=tick();if(a.held>.6)return;
+  along.copy(a.offH).applyQuaternion(bodyQ).multiplyScalar((1+13*a.held)*Math.exp(-13*a.held));wrist.add(along);
+  sizeAt.setFromMatrixPosition(palm).add(along);palm.setPosition(sizeAt);
+}
 /** Where a hand goes that has nothing better to do, measured from the hips: right, up and forward, and which way the elbow points. */
 interface Rest { x:number;y:number;z:number;k:number;ex:number;ey:number;ez:number }
 const rests:Rest[]=[0,1].map(()=>({x:0,y:0,z:0,k:0,ex:0,ey:-1,ez:-.5}));
@@ -732,9 +780,9 @@ export class CharacterRenderer {
 
   private blinkTime=0;
   private eye=new THREE.Vector3();
-  begin(camera?: THREE.Camera) {
+  begin(camera?: THREE.Camera, dt?: number) {
     this.blinkTime=performance.now()*.001;
-    if(this.capacity>4)beginMinds();
+    if(this.capacity>4)beginMinds(dt);
     for (const mesh of this.meshes.values()) mesh.count = 0;
     if(this.material===MAT.instancedVC)castMaterial();
     this.cull = !!camera;
@@ -811,9 +859,9 @@ export class CharacterRenderer {
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
       idle:freeHands&&pose.stride<.05&&!pose.jogging,still:portrait,far});
     // Feet shuffle round when somebody turns where they stand.
-    const steps=seated||pose.water?0:m.shuffle,moving=steps>pose.stride&&steps>.02;
+    const steps=seated||pose.water?0:m.shuffle;
     const st = seated?pose.stride:Math.max(m.stride,steps);
-    const phase=moving?m.phase:pose.phase;
+    const phase=pose.phase+(seated||pose.water?0:m.phase);
     const sw = Math.sin(phase);
     const cw = Math.cos(phase);
     const still = 1 - st;
@@ -1156,7 +1204,9 @@ export class CharacterRenderer {
           xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,0,0,0);
           wrist.set(side*.019,-.02,-.034).applyMatrix4(palm);
         }
+        fetch(m,side);
         reachGrip(side,sc,grab?.elbow);
+        steady(m,side,true);
         const skin=kit?0xd58f65:dressed?0xf0a77f:look.skin;
         this.add(kit?'kitUpper':dressed?'wildSleeve':look.sleeves?'sleeveU':'armU',kit||dressed?0xffffff:look.shirt,joint,0,crook,-UPPER,1.15);
         this.add(kit?'kitLower':dressed?'wildCuff':look.sleeves?'armL':'forearm',kit||dressed?0xffffff:look.sleeves?look.shirt:skin,lower,0,crook);
@@ -1335,6 +1385,7 @@ export class CharacterRenderer {
         joint.scale(s.set(1/.84,1,1/.87));
         fist+=((m.habit==='hip'?.5:m.habit==='chin'?.55:m.habit==='clasp'?.5:m.talking>.06?.16+.2*Math.sin(clockNow()*3+side):.3)-fist)*h;
       }
+      steady(m,side);
       joint.scale(s.set(.84,1,.87));
       this.add(kit?'kitUpper':dressed?'wildSleeve':look.sleeves?'sleeveU':'armU',kit||dressed?0xffffff:look.shirt,joint,0,crook,-UPPER,1.15);
       if(kit)this.add('kitLower',0xffffff,lower,0,crook);

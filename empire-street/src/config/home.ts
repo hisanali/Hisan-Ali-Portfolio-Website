@@ -56,6 +56,8 @@ export const HOME = {
   gate: [-21.2, -18.8] as [number, number],
 };
 
+export type HomeShape = typeof HOME;
+
 /** The pieces, in the order the pads come up. */
 export const HOME_PIECES: HomePiece[] = [
   { id: 'plot', name: 'Home Plot', label: 'Buy the Plot', cost: 20_000, after: [], pad: [HOME.door, 1.5], floor: 0, comfort: 0,

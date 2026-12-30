@@ -3,14 +3,14 @@ import {collections,installed} from '../config/interiors';
 import { bridgeRise,westEdge,ridgeHeight, ridgeSlope } from '../config/ridge';
 import { CinemaFilm } from '../gfx/cinema-film';
 import { DoubleBedQuilt, ceramicToilet } from '../gfx/home-rest';
-import { dinnerSeats, bedSpots, bedX } from '../config/rest';
+import { dinnerSeats, bedSpots, bedX, type RestSpot } from '../config/rest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ECON } from '../config/economy';
 import { HomeGarage } from './garage';
 import { vehicleGround } from './street';
 import { poolSurface } from '../gfx/swim-water';
-import { HOME, HOME_COMFORT_MAX, HOME_PIECES, type HomePiece } from '../config/home';
+import { HOME, HOME_COMFORT_MAX, HOME_PIECES, type HomePiece, type HomeShape } from '../config/home';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData } from '../core/state';
 import { Builder, disposeObject, MAT } from '../gfx/builder';
@@ -73,6 +73,11 @@ const v2 = new THREE.Vector3();
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Home {
+  /** The shape of the house. The city has a larger one on the same plot. */
+  protected get H(): HomeShape { return HOME; }
+  protected get dinner(): readonly RestSpot[] { return dinnerSeats; }
+  protected get beds(): readonly RestSpot[] { return bedSpots; }
+  protected padAt(piece: HomePiece): readonly [number, number] { return piece.pad; }
   level: HomeLevel = 'ground';
   /** Obstacles for each place the player can be. `ground` is added to the street's. */
   readonly ground: AABB[] = [];
@@ -95,10 +100,10 @@ export class Home {
   protected pads: HomePad[] = [];
   private wet = new WeakSet<Player>();
   protected view = '';
-  private garage?: HomeGarage;
+  protected garage?: HomeGarage;
   get garageRevealed() { return this.garage?.revealed ?? false; }
-  private entry?: THREE.Mesh;
-  private slider?: THREE.Mesh;
+  protected entry?: THREE.Mesh;
+  protected slider?: THREE.Mesh;
   protected tv?: CinemaFilm;
   protected meals: THREE.Mesh[] = [];
 
@@ -158,7 +163,7 @@ export class Home {
   inside(): boolean {
     const pl = this.ctx.player;
     if (this.level !== 'ground') return true;
-    return this.has('ground') && pl.x > HOME.hx0 && pl.x < HOME.hx1 && pl.z > HOME.hz0 && pl.z < HOME.hz1;
+    return this.has('ground') && pl.x > this.H.hx0 && pl.x < this.H.hx1 && pl.z > this.H.hz0 && pl.z < this.H.hz1;
   }
 
   /** Back to the ground, for a jump across the map. */
@@ -172,7 +177,7 @@ export class Home {
   restPosition(): { x: number; z: number } {
     const pl = this.ctx.player;
     if (this.level === 'ground') return { x: pl.x, z: pl.z };
-    return { x: HOME.stairs.x0 - 0.7, z: (HOME.stairs.z0 + HOME.stairs.z1) / 2 };
+    return { x: this.H.stairs.x0 - 0.7, z: (this.H.stairs.z0 + this.H.stairs.z1) / 2 };
   }
 
   // ---- every frame ----------------------------------------------------------------------------
@@ -185,13 +190,13 @@ export class Home {
     if (this.tv) this.tv.visible = this.level === 'ground' && this.inside() &&
       (player.restSpot?.kind === 'living' || friends.some(f => f.restSpot?.kind === 'living'));
     for (let i = 0; i < this.meals.length; i++) {
-      const seat = dinnerSeats[i];
+      const seat = this.dinner[i];
       this.meals[i].visible = player.restSpot === seat || friends.some(f => f.restSpot === seat);
     }
     if (this.quilt && this.level === 'upper') {
       let mask = 0;
-      for (let i=0;i<bedSpots.length;i++) {
-        const spot=bedSpots[i];
+      for (let i=0;i<this.beds.length;i++) {
+        const spot=this.beds[i];
         if (player.restSpot===spot || friends.some(f => f.restSpot===spot)) mask |= 1<<i;
       }
       this.quilt.setOccupancy(mask);
@@ -213,7 +218,7 @@ export class Home {
     }
   }
 
-  private updateDoors(dt: number) {
+  protected updateDoors(dt: number) {
     if (this.garage) {
       const local = this.garage.nearby(this.ctx.player);
       const occupied = local || !!this.ctx.friends?.().some(p => this.garage!.nearby(p)) || this.ctx.garageDoorOccupied();
@@ -221,13 +226,13 @@ export class Home {
     }
     if (!this.entry) return;
     const near = (p: Player, y: number) => Math.abs(p.y - y) < 1.1 &&
-      Math.abs(p.x - HOME.door) < 1.5 && Math.abs(p.z - HOME.hz1) < 2.15;
+      Math.abs(p.x - this.H.door) < 1.5 && Math.abs(p.z - this.H.hz1) < 2.15;
     const occupied = (y: number) => near(this.ctx.player, y) || this.ctx.friends?.().some(p => near(p, y));
     const blend = 1 - Math.exp(-11 * dt);
     this.entry.rotation.y = THREE.MathUtils.lerp(this.entry.rotation.y, occupied(0) ? 1.54 : 0, blend);
     if (this.slider) {
-      const slide = this.has('balcony') && occupied(HOME.storey) ? 1.31 : 0;
-      this.slider.position.x = THREE.MathUtils.lerp(this.slider.position.x, HOME.door + slide, blend);
+      const slide = this.has('balcony') && occupied(this.H.storey) ? 1.31 : 0;
+      this.slider.position.x = THREE.MathUtils.lerp(this.slider.position.x, this.H.door + slide, blend);
     }
   }
 
@@ -236,9 +241,9 @@ export class Home {
     return this.level === 'stairs' ? this.stairs : this.level === 'upper' ? this.upper : this.ground;
   }
 
-  private climb() {
+  protected climb() {
     const pl = this.ctx.player;
-    const s = HOME.stairs;
+    const s = this.H.stairs;
     const inBand = pl.z > s.z0 && pl.z < s.z1 && pl.x >= s.x0 && pl.x <= s.x1;
     if (this.level === 'ground') {
       if (inBand && this.has('upper')) this.level = 'stairs';
@@ -246,8 +251,8 @@ export class Home {
       if (inBand) this.level = 'stairs';
     } else if (pl.x < s.x0 - 0.02) this.level = 'ground';
     else if (pl.x > s.x1 + 0.02) this.level = 'upper';
-    if (this.level === 'stairs') pl.y = HOME.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
-    else if (this.level === 'upper') pl.y = HOME.storey;
+    if (this.level === 'stairs') pl.y = this.H.storey * Math.max(0, Math.min(1, (pl.x - s.x0) / (s.x1 - s.x0)));
+    else if (this.level === 'upper') pl.y = this.H.storey;
     else this.ontoGround(pl);
   }
 
@@ -258,7 +263,7 @@ export class Home {
 
   protected updateView() {
     const inside = this.inside();
-    const up = this.ctx.player.y > HOME.storey * 0.6;
+    const up = this.ctx.player.y > this.H.storey * 0.6;
     const view = !inside ? 'out' : up ? 'up' : 'down';
     const p = this.ctx.player;
     if (this.bedroomWall) this.bedroomWall.visible = view !== 'up' || p.x > -22.12;
@@ -287,15 +292,15 @@ export class Home {
     this.pads = [];
     for (const piece of HOME_PIECES) {
       if (this.has(piece.id) || !piece.after.every((a) => this.has(a))) continue;
-      const label = new PadLabel(piece.label, piece.cost);
+      const [px, pz] = this.padAt(piece), label = new PadLabel(piece.label, piece.cost);
       const mat = new THREE.MeshBasicMaterial({ map: label.texture, transparent: true, depthWrite: false });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
       mesh.rotation.x = -Math.PI / 2;
-      mesh.position.set(piece.pad[0], piece.floor * HOME.storey + 0.07, piece.pad[1]);
+      mesh.position.set(px, piece.floor * this.H.storey + 0.07, pz);
       mesh.renderOrder = 2;
       (piece.floor === 1 ? this.groups.upper : this.groups.always).add(mesh);
       label.draw(this.ctx.save.home.paid[piece.id] ?? 0);
-      this.pads.push({ piece, x: piece.pad[0], z: piece.pad[1], mesh, label, dwell: 0, flyT: 0, frac: 0 });
+      this.pads.push({ piece, x: px, z: pz, mesh, label, dwell: 0, flyT: 0, frac: 0 });
     }
   }
 
@@ -308,7 +313,7 @@ export class Home {
       pad.mesh.scale.set(s, s, 1);
       const near = (p: Player) => !p.unavailable && Math.abs(p.x - pad.x) < 0.95 && Math.abs(p.z - pad.z) < 0.95;
       const pl = onFloor === pad.piece.floor && near(this.ctx.player) ? this.ctx.player
-        : this.ctx.friends?.().find(p => near(p) && Math.abs(p.y - pad.piece.floor * HOME.storey) < 0.2);
+        : this.ctx.friends?.().find(p => near(p) && Math.abs(p.y - pad.piece.floor * this.H.storey) < 0.2);
       if (!pl) { pad.dwell = 0; continue; }
       pad.dwell += dt;
       if (pad.dwell < 0.3) continue;
@@ -327,7 +332,7 @@ export class Home {
             pad.flyT = 0.07;
             pl.stackBase(v1);
             v1.y += 0.4;
-            v2.set(pad.x + rand(-0.4, 0.4), pad.piece.floor * HOME.storey + 0.1, pad.z + rand(-0.4, 0.4));
+            v2.set(pad.x + rand(-0.4, 0.4), pad.piece.floor * this.H.storey + 0.1, pad.z + rand(-0.4, 0.4));
             this.ctx.flights.launch('cash', v1, v2.clone(), null, 0.22, 0.7);
             this.ctx.audio.payTick();
           }
@@ -358,8 +363,8 @@ export class Home {
     delete save.home.paid[id];
     save.home.built[id] = true;
     this.rebuild();
-    const [x, z] = piece.pad;
-    const y = piece.floor * HOME.storey;
+    const [x, z] = this.padAt(piece);
+    const y = piece.floor * this.H.storey;
     for (let i = 0; i < 3; i++) {
       this.ctx.particles.burst(x + rand(-1.5, 1.5), y + 1.6, z + rand(-1.5, 1.5), [0xffc93c, 0xff6b6b, 0x57c785, 0x4c8df6, 0xffffff, 0xa97bf0], 22, 3.4, 0.13);
     }
@@ -408,9 +413,11 @@ export class Home {
     return m;
   }
 
-  private addWindows(group: THREE.Group, parts: WallParts) {
+  /** What the windows are glazed with. */
+  protected get pane(): THREE.Material { return MAT.glass; }
+  protected addWindows(group: THREE.Group, parts: WallParts) {
     if (!parts.glass.empty) {
-      const panes = parts.glass.mesh(MAT.glass, false);
+      const panes = parts.glass.mesh(this.pane, false);
       panes.receiveShadow = false;
       group.add(panes);
     }
@@ -424,7 +431,7 @@ export class Home {
   /** The plot: its lawn and fence, and a sale board until it is bought. */
   private buildPlot() {
     const b = new Builder();
-    const H = HOME;
+    const H = this.H;
     const owned = this.has('plot');
     const cx = (H.x0 + H.x1) / 2;
     const w = H.x1 - H.x0;
@@ -483,9 +490,9 @@ export class Home {
   }
 
   /** Before the house goes up: its outline pegged out on the lawn. */
-  private buildFootprint() {
+  protected buildFootprint() {
     const b = new Builder();
-    const H = HOME;
+    const H = this.H;
     const peg = 0xf2c230;
     for (let x = H.hx0; x < H.hx1; x += 1) {
       b.box(0.55, 0.02, 0.08, peg, x + 0.5, 0.03, H.hz0);
@@ -563,8 +570,8 @@ export class Home {
   }
 
   /** The ground floor: floor, walls, front door and porch, and whatever has been fitted inside. */
-  private buildGroundFloor() {
-    const H = HOME;
+  protected buildGroundFloor() {
+    const H = this.H;
     const always = new Builder();
     const cut = new Builder();
     const stub = new Builder();
@@ -629,10 +636,10 @@ export class Home {
 
   /** The stairs up the back wall, and a cupboard under the landing. */
   protected buildStairs(b: Builder) {
-    const s = HOME.stairs;
+    const s = this.H.stairs;
     const n = 14;
     const run = (s.x1 - s.x0) / n;
-    const rise = HOME.storey / n;
+    const rise = this.H.storey / n;
     const zc = (s.z0 + s.z1) / 2;
     const w = s.z1 - s.z0;
     for (let i = 0; i < n; i++) {
@@ -641,23 +648,23 @@ export class Home {
       b.box(run + 0.02, 0.05, w + 0.01, OAK, x, rise * (i + 1) - 0.05, zc + 0.005); // tread, its nose clear of the wall
     }
     // the handrail on the open side
-    const len = Math.hypot(s.x1 - s.x0, HOME.storey);
-    const ang = Math.atan2(HOME.storey, s.x1 - s.x0);
-    b.box(len, 0.07, 0.07, OAK, (s.x0 + s.x1) / 2, HOME.storey / 2 + 0.9, s.z1 - 0.03, { rz: ang });
+    const len = Math.hypot(s.x1 - s.x0, this.H.storey);
+    const ang = Math.atan2(this.H.storey, s.x1 - s.x0);
+    b.box(len, 0.07, 0.07, OAK, (s.x0 + s.x1) / 2, this.H.storey / 2 + 0.9, s.z1 - 0.03, { rz: ang });
     for (let i = 1; i < n; i += 2) {
       const x = s.x0 + run * (i + 0.5);
       b.box(0.05, 0.92, 0.05, TRIM, x, rise * (i + 1), s.z1 - 0.03);
     }
     b.box(0.1, 1.1, 0.1, OAK, s.x0 + 0.05, 0, s.z1 - 0.03, { r: 0.02 }); // newel post
     // the cupboard under the landing
-    b.box(HOME.hx1 - T - s.x1, HOME.storey - 0.2, w, WALL_IN, (HOME.hx1 - T + s.x1) / 2, 0, zc);
-    b.box(0.7, 1.9, 0.04, 0xe7dccb, (HOME.hx1 - T + s.x1) / 2, 0.05, s.z1 + 0.01);
+    b.box(this.H.hx1 - T - s.x1, this.H.storey - 0.2, w, WALL_IN, (this.H.hx1 - T + s.x1) / 2, 0, zc);
+    b.box(0.7, 1.9, 0.04, 0xe7dccb, (this.H.hx1 - T + s.x1) / 2, 0.05, s.z1 + 0.01);
     // walking: the side of the stairs is railed off below; the stairs are closed until there is an upper floor
     if (this.has('upper')) {
       this.ground.push({ x0: s.x0 + 0.5, x1: s.x1, z0: s.z1, z1: s.z1 + 0.12 });
-      this.ground.push({ x0: s.x1, x1: HOME.hx1, z0: s.z0, z1: s.z1 + 0.12 });
+      this.ground.push({ x0: s.x1, x1: this.H.hx1, z0: s.z0, z1: s.z1 + 0.12 });
     } else {
-      this.ground.push({ x0: s.x0, x1: HOME.hx1, z0: s.z0, z1: s.z1 + 0.12 });
+      this.ground.push({ x0: s.x0, x1: this.H.hx1, z0: s.z0, z1: s.z1 + 0.12 });
       b.box(0.06, 0.9, 0.06, 0xc9a227, s.x0 - 0.1, 0, s.z0 + 0.1);
       b.box(0.06, 0.9, 0.06, 0xc9a227, s.x0 - 0.1, 0, s.z1 - 0.1);
       b.box(0.04, 0.06, w - 0.2, 0xb3261e, s.x0 - 0.1, 0.78, zc); // a rope across until upstairs is built
@@ -667,7 +674,7 @@ export class Home {
   }
 
   protected buildLiving(b: Builder, lamp: NightBuilder) {
-    const z0 = HOME.hz0 + T;
+    const z0 = this.H.hz0 + T;
     const choice=installed(this.ctx.save,'living');
     const set=collections[choice];
     // a rug, the TV on the back wall over a low cabinet, the sofa facing it, a coffee table
@@ -708,12 +715,12 @@ export class Home {
     M.plant(b.push(-22.9, 0, -12.35), 1.2); b.pop();
     this.ground.push({ x0: -25.85, x1: -23.15, z0: -9.75, z1: -8.75 });
     this.ground.push({ x0: -25.2, x1: -23.8, z0: -11.1, z1: -10.3 });
-    this.ground.push({ x0: -25.65, x1: -23.35, z0: HOME.hz0, z1: HOME.hz0 + T + 0.5 });
+    this.ground.push({ x0: -25.65, x1: -23.35, z0: this.H.hz0, z1: this.H.hz0 + T + 0.5 });
     this.ground.push({ x0: -26.8, x1: -25.65, z0: -10.7, z1: -9.7 });
   }
 
   protected buildKitchen(b: Builder, lamp: NightBuilder) {
-    const x1 = HOME.hx1 - T;
+    const x1 = this.H.hx1 - T;
     const cx = x1 - 0.33;
     // a run of units along the east wall, with a hob, a sink, wall cupboards and a tall fridge
     b.box(0.66, 0.86, 5.4, bronze, cx, 0, -7.75);
@@ -788,8 +795,8 @@ export class Home {
   }
 
   /** The first floor: floorboards over the ground floor, walls, roof and rooms. */
-  private buildUpperFloor() {
-    const H = HOME;
+  protected buildUpperFloor() {
+    const H = this.H;
     const up = new Builder();
     const cut = new Builder();
     const stub = new Builder();
@@ -870,15 +877,15 @@ export class Home {
   /** Whatever dresses the walls and the floor of a storey, once its rooms are in. */
   protected finish(_floor: 0 | 1, _lamp: NightBuilder) { /* plain walls on the original street */ }
 
-  private buildRoof() {
+  protected buildRoof() {
     const roof = new Builder();
-    villaRoof(roof, HOME.storey + HOME.upperWall, true);
+    villaRoof(roof, this.H.storey + this.H.upperWall, true);
     this.add(this.groups.roof, roof);
   }
 
   protected buildBedroom(b: Builder, lamp: NightBuilder) {
-    const y = HOME.storey;
-    const z0 = HOME.hz0 + T;
+    const y = this.H.storey;
+    const z0 = this.H.hz0 + T;
     const choice=installed(this.ctx.save,'bedroom'),set=collections[choice];
     const x = bedX;
     if(choice){
@@ -901,7 +908,7 @@ export class Home {
     b.box(.24,.018,.17,0xf0ddbb,x-1.27,y+.556,z0+.40,{ry:.18});
     // A generous interior doorway leads to the bedroom from the upstairs landing.
     const screen = new Builder(), wallX = -22.12;
-    for (const [a, c] of [[z0, -9.4], [-6.08, HOME.hz1 - T]]) {
+    for (const [a, c] of [[z0, -9.4], [-6.08, this.H.hz1 - T]]) {
       const mid = (a + c) / 2;
       b.box(0.13, 0.32, c - a, limestone, wallX, y + 0.016, mid);
       screen.box(0.13, 2.14, c - a, plaster, wallX, y + 0.336, mid);
@@ -920,17 +927,17 @@ export class Home {
       lamp.pool(bx, z0 + 0.7, 1.0, 0xffcf92, { y: y + 0.04, strength: 0.28 });
     }
     // a wardrobe on the west wall
-    const wx = HOME.hx0 + T + 0.3;
+    const wx = this.H.hx0 + T + 0.3;
     b.box(0.6, 2.2, 2.2, 0xf2efe6, wx, y, -8.0, { r: 0.04 });
     b.box(0.02, 2.1, 0.02, 0xd8d0c0, wx + 0.31, y + 0.05, -8.0);
     for (const s of [-0.1, 0.1]) b.box(0.04, 0.35, 0.04, 0xd9b24a, wx + 0.32, y + 1.0, -8.0 + s);
-    this.upper.push({ x0: x - 1.6, x1: x + 1.6, z0: HOME.hz0, z1: z0 + 2.2 });
-    this.upper.push({ x0: HOME.hx0, x1: wx + 0.32, z0: -9.1, z1: -6.9 });
+    this.upper.push({ x0: x - 1.6, x1: x + 1.6, z0: this.H.hz0, z1: z0 + 2.2 });
+    this.upper.push({ x0: this.H.hx0, x1: wx + 0.32, z0: -9.1, z1: -6.9 });
   }
 
   protected buildBathroom(b: Builder, _lamp: NightBuilder) {
-    const y = HOME.storey;
-    const x1 = HOME.hx1 - T;
+    const y = this.H.storey;
+    const x1 = this.H.hx1 - T;
     // a frosted screen with a way in at the back
     b.box(0.11, 0.32, 4.6, limestone, -16.2, y + 0.016, -6.52);
     const partition = new Builder();
@@ -958,7 +965,7 @@ export class Home {
   }
 
   protected buildStudy(b: Builder, lamp: NightBuilder) {
-    const y = HOME.storey;
+    const y = this.H.storey;
     const x = -18.6, z = -10.35;
     // a desk facing the stairwell, a monitor, a chair, and books
     b.box(1.6, 0.05, 0.7, OAK, x, y + 0.74, z, { r: 0.02 });
@@ -982,22 +989,22 @@ export class Home {
     }
     // a bookcase between the bed and the stairs
     const bx = -21.4;
-    b.box(1.08, 2.0, 0.06, OAK, bx, y, HOME.hz0 + T + 0.04);
-    for (const s of [-0.57, 0.57]) b.box(0.06, 2, 0.35, cedar, bx + s, y, HOME.hz0 + T + 0.20);
-    for (let row = 0; row <= 4; row++) b.box(1.08, 0.06, 0.34, cedar, bx, y + 0.06 + row * 0.46, HOME.hz0 + T + 0.20);
+    b.box(1.08, 2.0, 0.06, OAK, bx, y, this.H.hz0 + T + 0.04);
+    for (const s of [-0.57, 0.57]) b.box(0.06, 2, 0.35, cedar, bx + s, y, this.H.hz0 + T + 0.20);
+    for (let row = 0; row <= 4; row++) b.box(1.08, 0.06, 0.34, cedar, bx, y + 0.06 + row * 0.46, this.H.hz0 + T + 0.20);
     const books = [0xaf6e57, 0x647c79, 0xd4b675, 0x75896a, 0x9b8380, 0xa6af9d];
     for (let r = 0; r < 4; r++) {
-      for (let i = 0; i < 6; i++) b.box(0.12, 0.3 + (i % 3) * 0.04, 0.24, books[(i + r) % books.length], bx - 0.42 + i * 0.165, y + 0.12 + r * 0.46, HOME.hz0 + T + 0.2);
+      for (let i = 0; i < 6; i++) b.box(0.12, 0.3 + (i % 3) * 0.04, 0.24, books[(i + r) % books.length], bx - 0.42 + i * 0.165, y + 0.12 + r * 0.46, this.H.hz0 + T + 0.2);
     }
     this.upper.push({ x0: x - 0.85, x1: x + 0.85, z0: z - 0.4, z1: z + 0.4 });
-    this.upper.push({ x0: bx - 0.65, x1: bx + 0.65, z0: HOME.hz0, z1: HOME.hz0 + T + 0.4 });
+    this.upper.push({ x0: bx - 0.65, x1: bx + 0.65, z0: this.H.hz0, z1: this.H.hz0 + T + 0.4 });
   }
 
   /** The balcony over the porch, with a rail, two chairs and a little table. */
-  private buildBalcony(b: Builder, glass: Builder, lamp: NightBuilder) {
-    const B = HOME.balcony;
-    const y = HOME.storey;
-    const z0 = HOME.hz1;
+  protected buildBalcony(b: Builder, glass: Builder, lamp: NightBuilder) {
+    const B = this.H.balcony;
+    const y = this.H.storey;
+    const z0 = this.H.hz1;
     const cx = (B.x0 + B.x1) / 2;
     const depth = B.z1 - z0, front = B.z1 - 0.075;
     b.box(B.x1 - B.x0, 0.19, depth, plaster, cx, y - 0.19, (z0 + B.z1) / 2);
@@ -1022,7 +1029,7 @@ export class Home {
     }
     b.cyl(0.26, 0.27, 0.047, limestone, cx + 1.48, y + 0.48, -3.19, { seg: 14 });
     b.cyl(0.09, 0.13, 0.46, bronze, cx + 1.48, y + 0.025, -3.19, { seg: 10 });
-    lamp.halo(HOME.door - 0.8, y + 2.29, z0 + 0.04, 0.32, 0xffd2a1, 0.55);
+    lamp.halo(this.H.door - 0.8, y + 2.29, z0 + 0.04, 0.32, 0xffd2a1, 0.55);
     this.upper.push(
       { x0: B.x0 - 1, x1: B.x1 + 1, z0: B.z1 - 0.12, z1: B.z1 + 1 },
       { x0: B.x0 - 1, x1: B.x0 + 0.1, z0, z1: B.z1 + 1 },
@@ -1030,8 +1037,8 @@ export class Home {
     );
   }
 
-  private buildGarden() {
-    const H = HOME;
+  protected buildGarden() {
+    const H = this.H;
     const b = new Builder();
     // flower beds along the front fence either side of the gate
     for (const [x0, x1] of [[H.x0 + 0.6, H.gate[0] - 0.4], [H.gate[1] + 0.4, (this.has('garage') ? H.driveway.x0 : H.garage.x0) - 0.4]] as [number, number][]) {
@@ -1078,7 +1085,7 @@ export class Home {
   }
 
   private buildPool() {
-    const H = HOME;
+    const H = this.H;
     const D = H.deck;
     const W = H.water;
     const b = new Builder();
@@ -1127,8 +1134,8 @@ export class Home {
   }
 
   /** Lanterns along the path and the fence, and strings of lights over the lawn. */
-  private buildLights() {
-    const H = HOME;
+  protected buildLights() {
+    const H = this.H;
     const b = new Builder();
     const night = new NightBuilder();
     for (const z of [-1.1, -2.8]) {
