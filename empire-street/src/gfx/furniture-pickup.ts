@@ -1,4 +1,4 @@
-import {runningGear,headlamps,grille} from './coach-trim';
+import { pickupBody } from './work-vehicles';
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
 import { carGroundShadow } from './car-shadow';
@@ -62,40 +62,8 @@ function piece(kind: FurniturePiece) {
 export function pickupMesh(color: number) {
   let geo = pickupBodies.get(color);
   if (!geo) {
-    const b = new Builder(),
-      rubber = 0x292f32,
-      chrome = 0xacb6b8,
-      glass = 0x3b5662;
-    b.box(1.65, 0.24, 4.52, rubber, 0, 0.4, 0, { r: 0.055 });
-    b.box(1.83, 0.36, 4.52, color, 0, 0.57, 0, { r: 0.08 });
-    b.box(1.78, 0.23, 0.84, color, 0, 0.91, 1.76, { r: 0.06 });
-    b.box(1.68, 0.7, 1.32, glass, 0, 0.94, 0.62, { r: 0.09 });
-    b.box(1.75, 0.12, 1.44, 0xffe3b4, 0, 1.63, 0.59, { r: 0.055 });
-    for (const x of [-0.85, 0.85]) {
-      for (const z of [-0.06, 0.61, 1.2]) b.box(0.055, 0.66, 0.064, color, x, 0.98, z);
-      b.box(0.06, 0.055, 0.17, chrome, x * 1.07, 0.91, 0.34);
-      b.box(0.15, 0.12, 0.18, color, x * 1.13, 1.28, 1.01, { r: 0.03 });
-      b.box(0.11, 0.33, 2.08, color, x, 0.9, -1.13, { r: 0.025 });
-      b.box(0.12, 0.045, 2.09, rubber, x, 1.22, -1.13);
-    }
-    b.box(1.62, 0.045, 2.18, 0x41484b, 0, 0.89, -1.1);
-    for (let x = -0.65; x <= 0.66; x += 0.16) b.box(0.035, 0.025, 2.06, 0x565e60, x, 0.935, -1.12);
-    b.box(1.71, 0.34, 0.08, color, 0, 0.91, -0.095);
-    b.box(1.8, 0.13, 0.12, chrome, 0, 0.52, -2.28);
-    b.box(1.8, 0.12, 0.12, chrome, 0, 0.51, 2.27);
-    runningGear(b,color,.978,.39,[-1.38,1.43]);
-    b.sphere(1,color,0,1.059,1.758,{sx:.884,sy:.169,sz:.503,seg:16});
-    b.sphere(1,0xffe3b4,0,1.692,.606,{sx:.903,sy:.155,sz:.76,seg:16});
-    b.box(.053,.59,.047,color,0,1.092,1.298);
-    grille(b,2.259,.872,.866,.446,true);
-    headlamps(b,.672,.861,2.243,.163);
-    for(const side of [-1,1]){
-      b.box(.177,.08,1.71,chrome,side*.913,.394,.014,{r:.034});
-      b.box(.051,.03,1.36,0xffe3b4,side*.915,.81,.266);
-      b.box(.169,.228,.066,0xcb372f,side*.788,.727,-2.257,{r:.03});
-      for(const z of [-2.065,-1.112,-.19])b.box(.071,.52,.071,0x794629,side*.85,1.125,z,{r:.016});
-      for(const y of [1.286,1.468])b.box(.057,.141,2.023,0xb87842,side*.82,y,-1.126,{r:.018});
-    }
+    const b = new Builder();
+    pickupBody(b, color);
     geo = b.geometry();
     pickupBodies.set(color, geo);
   }

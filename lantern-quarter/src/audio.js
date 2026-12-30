@@ -137,6 +137,13 @@ export class Sound {
   thud(p = 1) { this.play('shut', 0.62, { rate: 0.94 * p, wet: 1.4 }); }
   shopBell(v) { this.play('shopbell', 0.22 * v, { rate: 0.98 + R() * 0.04 }); }
   step(run, boards) { const wood = this.k > 0.4 || boards; if (!wood && this.at[0] < -95.4 && country(...this.at) && !(Math.hypot(this.at[0] + 262, this.at[1] + 17.6) < 6)) { this.take('earth', 5, 0.44 * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.16, wet: 0.25 }, true); return; } this.take(wood ? 'floor' : 'stone', wood ? 8 : 10, (wood ? 0.42 : 0.62) * (run ? 1.35 : 0.85) * (0.8 + R() * 0.3), { rate: 0.92 + R() * 0.14, wet: 0.8 }); }
+  /** A hoof on the packed road: the dull knock of the horn, and the earth under it. */
+  /** Iron tyres on a dirt road: a low grinding that rises with the pace, grit under it, now and then a groan from the bed and a clink of chain. v: metres a second, j: how hard it is shaken. */
+  wheels(dt, x, z, v, j) {
+    if (!this.bed || !this.on) return; const t = this.ac.currentTime, k = Math.min(1, v / 3.3), W = this.roll ??= this.buf.water && this.loop('water', 0.24, this.street, 190), d = 1 / (1 + (Math.hypot(x - this.at[0], z - this.at[1]) / 3) ** 1.6); if (W) { W.g.setTargetAtTime(k ** 0.8 * 0.42 * d, t, 0.15); W.p?.setTargetAtTime(this.pan(x, z) * 0.6, t, 0.2); } if (v < 0.12) return; const pos = [x, z], S = { pos, bus: this.street }; this.grit = (this.grit ?? 0) - v * dt; this.groan = (this.groan ?? 1) - dt * (0.4 + k); this.clink = (this.clink ?? 0.5) - dt * (0.4 + k);
+    if (this.grit < 0) { this.grit = 0.35 + R() * 0.75; this.take('earth', 5, 0.16 + 0.26 * k + j, { ...S, rate: 0.42 + R() * 0.16, wet: 0.2 }, true); if (R() < 0.25 + j) this.play('knock', 0.10 + 0.14 * k + j * 0.5, { ...S, rate: 0.42 + R() * 0.12, wet: 0.3 }); } if (this.groan < 0) { this.groan = 1.6 + R() * 2.6; this.play('creak', 0.13 + 0.08 * R(), { ...S, rate: 0.62 + R() * 0.25, wet: 0.4 }); } if (this.clink < 0) { this.clink = 0.5 + R() * 1.3; this.play('handle', 0.05 + 0.07 * k, { ...S, rate: 2.0 + R() * 0.7, wet: 0.3 }); }
+  }
+  hoof(x, z, v) { const k = 0.55 + 0.45 * Math.min(1, v / 6), pos = [x, z]; this.take('earth', 5, 0.95 * k, { pos, rate: 0.62 + R() * 0.10, bus: this.street, wet: 0.3 }, true); this.play('knock', 0.34 * k, { pos, rate: 0.62 + R() * 0.10, bus: this.street, wet: 0.5 }); }
   /** Somebody else's footfall. */
   other(x, z) { this.take('stone', 10, 0.42 * (0.7 + R() * 0.5), { pos: [x, z], rate: 0.86 + R() * 0.28, bus: this.street }); }
   page() { this.play('page', 0.45, { rate: 0.95 + R() * 0.1 }); }

@@ -4,7 +4,7 @@ import {castMaterial,castHead,castLoaded,express,facial,faceIndex,castLook} from
 import {fleshMaterial} from './face';
 import {FLEX,supple,suppleShadow} from './flex';
 import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,pace as tick,picture,type Mind,type Feeling} from './mood';
-import {kitGait} from '../world/kit-motion';
+import {JOG, kitGait} from '../world/kit-motion';
 import {cord,handShape,kitClothMotion,kitGeometry,kitMaterial,kitParts,isKit,type KitPart} from './kit';
 import {woodland,woodlandParts,type WoodlandPart} from './woodland';
 import {tailoring,drape,limb} from './tailoring';
@@ -586,9 +586,9 @@ function reachGrip(side:number,scale:number,out?:[number,number,number],inWorld=
   crook=-(Math.PI-Math.acos(THREE.MathUtils.clamp(cos,-1,1)));
 }
 // ---- arms that never jump ----
-interface Arm { seen:number;age:number;upper:THREE.Quaternion;lower:THREE.Quaternion;offU:THREE.Quaternion;offL:THREE.Quaternion;outU:THREE.Quaternion;outL:THREE.Quaternion;crook:number;offC:number;hand:THREE.Vector3;offH:THREE.Vector3;held:number;was:boolean }
+interface Arm { seen:number;age:number;rate:number;upper:THREE.Quaternion;lower:THREE.Quaternion;offU:THREE.Quaternion;offL:THREE.Quaternion;outU:THREE.Quaternion;outL:THREE.Quaternion;crook:number;offC:number;hand:THREE.Vector3;offH:THREE.Vector3;held:number;was:boolean }
 const arms=new WeakMap<Mind,Arm[]>(),bodyQ=new THREE.Quaternion(),unbody=new THREE.Quaternion(),aimU=new THREE.Quaternion(),aimL=new THREE.Quaternion(),slide=new THREE.Quaternion(),STILL=new THREE.Quaternion(),atJoint=new THREE.Vector3(),atLower=new THREE.Vector3(),sizeAt=new THREE.Vector3(),turned=new THREE.Matrix4();
-const newArm=():Arm=>({seen:-9,age:9,upper:new THREE.Quaternion(),lower:new THREE.Quaternion(),offU:new THREE.Quaternion(),offL:new THREE.Quaternion(),outU:new THREE.Quaternion(),outL:new THREE.Quaternion(),crook:0,offC:0,hand:new THREE.Vector3(),offH:new THREE.Vector3(),held:9,was:false});
+const newArm=():Arm=>({seen:-9,age:9,rate:0,upper:new THREE.Quaternion(),lower:new THREE.Quaternion(),offU:new THREE.Quaternion(),offL:new THREE.Quaternion(),outU:new THREE.Quaternion(),outL:new THREE.Quaternion(),crook:0,offC:0,hand:new THREE.Vector3(),offH:new THREE.Vector3(),held:9,was:false});
 /** Swing a part round where it is by a turn measured in the body's own frame. */
 const swing=(part:THREE.Matrix4,by:THREE.Quaternion,at:THREE.Vector3)=>{
   slide.copy(bodyQ).multiply(by).multiply(unbody);turned.makeRotationFromQuaternion(slide);
@@ -606,8 +606,10 @@ function steady(m:Mind,side:number,hold=false){
   aimU.premultiply(unbody);aimL.premultiply(unbody);
   if(hold||f-a.seen>2)a.age=9;
   else{
-    a.age+=dt;const most=Math.max(.14,15*dt);
-    if(aimU.angleTo(a.upper)>most||aimL.angleTo(a.lower)>most){
+    // An arm in full swing may go on swinging; one that suddenly goes much faster than it did has changed its mind.
+    a.age+=dt;const step=Math.max(aimU.angleTo(a.upper),aimL.angleTo(a.lower)),most=Math.min(Math.max(.14,15*dt),a.rate*dt*1.15+.04+130*dt*dt);
+    a.rate=Math.min(15,step/Math.max(.001,dt));
+    if(step>most){a.rate=0;
       a.offU.copy(aimU).invert().premultiply(a.outU);a.offL.copy(aimL).invert().premultiply(a.outL);a.offC=a.crook-crook;a.age=dt;
       if(a.offU.w<0)a.offU.set(-a.offU.x,-a.offU.y,-a.offU.z,-a.offU.w);if(a.offL.w<0)a.offL.set(-a.offL.x,-a.offL.y,-a.offL.z,-a.offL.w);
     }
@@ -850,7 +852,7 @@ export class CharacterRenderer {
       return;
     }
     const sc = pose.carSeat ? Math.min(look.scale,cabin.scale) : look.scale;
-    const run=pose.jogging?1:pose.run??0;
+    const run=pose.jogging?JOG:pose.run??0;
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
     const freeHands=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
@@ -928,13 +930,15 @@ export class CharacterRenderer {
 
     // ---- upper body: leans into the walk, shoulders turn against the legs ----
     const reach = pose.reach ?? 0;
-    const lean = pose.wiping ? 0.34 : pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? -.05 : .045+.14*run) + reach * 0.24 + (m.push*.13+m.slump*.055)*(gait?1:0) + (m.habit==='stretch'?-.10*m.habitK:0);
-    const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.10+.08*run)*m.pace-.14*still*m.rest:-sw * 0.075 * st;
+    m.bent+=((pose.wiping?1:0)-m.bent)*(portrait?1:1-Math.exp(-6*tick()));
+    const upright = pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? -.05 : .035+.065*run) + reach * 0.24 + (m.push*.07+m.slump*.055)*(gait?1:0) + (m.habit==='stretch'?-.10*m.habitK:0);
+    const lean = upright+(.34-upright)*m.bent;
+    const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.16+.06*run)*m.pace-.14*still*m.rest:-sw * 0.075 * st;
     // Keep the shorter rig when a seat, pool or bed dictates the contact plane.
     const wild=!!look.woodland;
     const dressed=wild&&!pose.lying&&!pose.water&&!pose.carSeat;
     const rise=gait?gait.height-HIP:sitting||pose.water||pose.lying||pose.groundSit?0:(kit?.21:wild?.133:.075)*(1-(pose.sitIn?.k??0));
-    const roll=gait?(pose.turnLean??THREE.MathUtils.clamp(-m.turning*st*(.016+.03*run),-.14,.14))+gait.sway*.74-.098*still*m.rest:0;
+    const roll=gait?(pose.turnLean??THREE.MathUtils.clamp(-m.turning*st*(.016+.03*run),-.14,.14))+gait.sway*.95-.098*still*m.rest:0;
     xform(body,root,gait?.sway??0,HIP+rise,0,lean,twist,roll);
     const cut = look.attire;
     const costume=look.costume==='rambler'&&(look.apron||look.skirt||look.shorts||cut)?undefined:look.costume;
@@ -1337,7 +1341,7 @@ export class CharacterRenderer {
       if(freeHands&&gait){
         const swing=side*Math.cos(phase-.32-.13*run)*st*m.pace,late=side*Math.cos(phase-.75-.13*run)*st*m.pace;
         const hold=side===-1?grip:0;
-        upper=THREE.MathUtils.lerp(.055+.24*run*st+swing*(.34+.50*run)-.06*m.slump,-.47+.028*sw*st,hold);
+        upper=THREE.MathUtils.lerp(.055+.24*run*st+swing*(.40+.38*run)-.06*m.slump,-.47+.028*sw*st,hold);
         elbow=THREE.MathUtils.lerp(-.20-.05*m.curl-1.12*run*st-(.24+.2*run)*Math.max(0,-late),-2.45+.026*sw*st,hold);
         splay=side*THREE.MathUtils.lerp(.115+(kit&&side<0?.185:0)+.012*m.breath-.05*m.rest*side*still,.18,hold);
       }
@@ -1380,7 +1384,7 @@ export class CharacterRenderer {
         along.set(idle.ex,idle.ey,idle.ez).transformDirection(body);fkPole.lerp(along,h).normalize();
         reachAt.set(idle.x,idle.y,idle.z).applyMatrix4(body);
         // The hand travels in a curve, out from the body and in again.
-        along.set(side*.05,0,.07).transformDirection(body);wrist.lerp(reachAt,h).addScaledVector(along,.07*Math.sin(Math.PI*h)*sc);
+        along.set(side*.05,0,.07).transformDirection(body);wrist.lerp(reachAt,h).addScaledVector(along,(.07+.8*Math.max(0,idle.y-.3))*Math.sin(Math.PI*h)*sc);
         reachGrip(side,sc,undefined,true);
         joint.scale(s.set(1/.84,1,1/.87));
         fist+=((m.habit==='hip'?.5:m.habit==='chin'?.55:m.habit==='clasp'?.5:m.talking>.06?.16+.2*Math.sin(clockNow()*3+side):.3)-fist)*h;

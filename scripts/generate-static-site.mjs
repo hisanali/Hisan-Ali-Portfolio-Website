@@ -11,7 +11,7 @@ import { articles, insightMaps } from '../app/insights-catalog.ts';
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptsDirectory, '..');
 const versionImages = templateImages(projectRoot);
-const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street']);
+const ignoredDirectories = new Set(['.git', '.next', '.vercel', 'node_modules', 'empire-street', 'design']);
 
 const sourceHome = await readFile(path.join(projectRoot, 'home-desk.html'), 'utf8');
 await writeFile(path.join(projectRoot, 'index.html'), versionImages(applyDeskShell(sourceHome, '/'), '/'), 'utf8');

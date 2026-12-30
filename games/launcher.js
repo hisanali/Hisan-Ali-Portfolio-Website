@@ -219,6 +219,7 @@
   const selected = $('.game-pick[aria-current="true"]', picker);
   const params = new URLSearchParams(location.search);
   const requested = location.hash.slice(1).replace(/^game-/, '');
+  if (requested === 'flight') { location.replace('/signal-flight/'); return; } // Signal Flight now has its own page
   const invited = params.has('play') || params.has('tic');
   if (selected && (invited || (requested && selected.dataset.game === requested))) open(selected);
   refresh();

@@ -578,6 +578,41 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.63: new vehicles with real wheels
+
+- [x] Wheels are marked where they are built, not guessed; all 20 kinds of vehicle checked at full lock by `npm run test:wheels`
+- [x] Lamps on every kind of vehicle checked for place and side
+- [x] New scooter, pickup, van, ambulance, lorry, flatbed, town bus, taxi and fire engine cab, looked at in a studio sheet and in the running city
+- [x] Distant vehicles keep a real outline
+- [x] Indicators show the side the car turns to: 90 of 90 junction turns, against 0 of 52 in 0.62
+- [x] Closed cabs keep their roof and windscreen while the door is open
+- [ ] Seen in 0.62 as well: now and then two vehicles overlap for a moment at a tight junction or outside the market car park, by up to about half a metre, in roughly one eight-minute run out of five
+- [x] Flicker: surfaces of different colours in one plane went from 436 m² in 286 models to under 2 m² in 15 across the city, day and night (`npm run test:cityflicker`); on the old Maple Street from 2,763 m² to 47 m² (`npm run test:flicker` still fails its 3 m² limit, as it did before)
+- [x] Shop fronts, sides and rooms with the camera moved by a hair at night: the worst shop went from 941 changing pixels to 15
+- [x] Shops, buses and the airport tower looked at by day and night beside the version before: nothing has visibly moved; loading takes roughly half a second longer on the slow test machine (about 12.5 s in all)
+- [ ] Known, also in 0.62: now and then the streets round the bridge and the market snarl up for minutes, when a taxi or tow truck is wedged between others in view of the player
+- [x] Both buses rebuilt as one rounded shell (`src/gfx/coachwork.ts`): cut wheel arches, flush curved glass, wraparound lamps, folding glass doors, and padded seats on the open deck
+- [x] A car leaving a car park nose to nose with another no longer waits for ever while the player watches: after 10 seconds it joins the traffic
+- [ ] Not tried on a real phone
+
+## Version 0.62: real walking and running
+
+- [x] Side pictures of a whole walk, run and jog, eight to a cycle, compared before and after, for the player and the townspeople
+- [x] `kitmotiontest`: planted feet stay within 12 mm and on the ground, no knee snaps, the leg folds as it passes, a walk never leaves the ground, a run is in the air 40% of the time
+- [x] In play: the player takes 2.5 steps a second walking and 3.3 running; townspeople about 1.7
+- [x] `handtest` (new), a minute at the square and in the shops: 0 hand jumps; before it found 25 cm (hand to the neck) and 12 cm (wiping a table)
+- [x] `shaketest` even and uneven: nobody shakes
+- [ ] Not seen on a real iPhone, iPad or graphics card
+
+### Cars that steer (built, version 0.62)
+
+- Every car in the city now follows its front wheels, with the back wheels rolling only the way they point. Its front wheels are seen to turn.
+- A car never moves sideways while it stands. Over the same minute of town traffic, back wheels used to slide 598 m in all; now it is 13 m over 14.7 km, and none of it standing.
+- Stand in front of a car and it stops and waits. After a while it backs up if it is too close, waits for a gap in the oncoming cars, and steers round you with room to spare.
+- Buses and taxis roll in to the kerb and are in place when they stop.
+- Your own car turns about its back wheels, cannot turn while it stands, and turns no tighter than its wheels allow.
+- New check: `npm run test:carslide` (add `stand` to stand in front of a car).
+
 ## Version 0.61: steady people
 
 Measured by `scripts/shaketest.mjs` (every joint, picture by picture, with a phone's uneven picture times) and `scripts/dithertest.mjs` (everybody in town, about 3,300 person-seconds).

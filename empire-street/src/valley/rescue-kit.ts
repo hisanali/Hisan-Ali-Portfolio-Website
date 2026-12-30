@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { grille, headlamps, runningGear } from '../gfx/coach-trim';
+import { house } from '../gfx/car-styles';
 import { carGroundShadow } from '../gfx/car-shadow';
 import { carMesh, vanMesh } from '../gfx/models';
 import { NightBuilder } from '../gfx/night';
@@ -17,10 +18,9 @@ export function fireEngine(): THREE.Mesh {
   const b = new Builder();
   b.box(2.16, 0.3, 5.86, 0x30333d, 0, 0.42, 0, { r: 0.06 });
   // Cab, with a rounded roof and a tall split windscreen.
-  b.box(2.18, 1.2, 1.96, RED, 0, 0.56, 1.95, { r: 0.2 }); b.box(2.08, 0.96, 1.7, CREAM, 0, 1.6, 1.86, { r: 0.2 }); b.sphere(1, RED, 0, 2.5, 1.84, { sx: 1.08, sy: 0.24, sz: 0.98, seg: 18, rings: 8 });
-  b.box(1.8, 0.66, 0.08, GLASS, 0, 1.72, 2.69, { rx: -0.05, r: 0.03 }); b.box(0.07, 0.7, 0.1, CREAM, 0, 1.7, 2.7, { rx: -0.05 });
+  b.box(2.18, 1.2, 1.96, RED, 0, 0.56, 1.95, { r: 0.2 });
+  house(b, CREAM, { y0: 1.7, y1: 2.5, z0: 1.0, z1: 2.88, r0: 1.04, r1: 2.6, wb: 1.05, wr: 0.98, roof: RED, crown: 0.19, sides: [[0.06, 0.4], [0.45, 0.94]], screens: [[0.05, 0.49], [0.51, 0.95]] });
   for (const s of [-1, 1]) {
-    b.box(0.06, 0.58, 0.72, GLASS, s * 1.03, 1.74, 2.12, { r: 0.03 }); b.box(0.06, 0.58, 0.5, GLASS, s * 1.03, 1.74, 1.36, { r: 0.03 });
     b.box(0.05, 1.02, 0.03, 0x7c2a20, s * 1.075, 0.62, 1.7); b.box(0.09, 0.05, 0.2, BRASS, s * 1.09, 1.22, 1.9); b.box(0.19, 0.38, 0.14, IRON, s * 1.2, 1.7, 2.62, { r: 0.05 });
     // The body: lockers with ribbed shutters, a brass rail and a gold line.
     for (let i = 0; i < 3; i++) { const z = 0.4 - i * 1.06; b.box(0.06, 0.92, 0.94, CREAM, s * 1.075, 0.82, z, { r: 0.02 }); for (let k = 0; k < 6; k++) b.box(0.075, 0.035, 0.84, 0xc9bb9b, s * 1.08, 0.9 + k * 0.135, z); b.box(0.1, 0.05, 0.3, BRASS, s * 1.085, 0.84, z); }
@@ -37,7 +37,7 @@ export function fireEngine(): THREE.Mesh {
   for (const s of [-1, 1]) { b.box(0.14, 0.32, 0.05, 0xe5484d, s * 0.92, 0.72, -2.94, { r: 0.02 }); b.box(0.14, 0.13, 0.05, 0xffb347, s * 0.92, 1.08, -2.94, { r: 0.02 }); b.torus(0.2, 0.075, 0xd8c79c, s * 0.62, 1.6, -2.95, { seg: 14, rings: 6 }); }
   runningGear(b, RED, 1.15, 0.45, [-1.72, 1.86], true); grille(b, 2.94, 1.2, 1.0, 0.62, true); headlamps(b, 0.78, 0.98, 2.93, 0.19);
   b.box(2.2, 0.17, 0.2, 0xe0d9c6, 0, 0.42, 2.95, { r: 0.07 }); b.lathe([[0.19, 0], [0.16, 0.06], [0.11, 0.2], [0.05, 0.25], [0.01, 0.27]], BRASS, 0.92, 1.36, 2.98, { seg: 14 }); b.box(0.05, 0.05, 0.24, IRON, 0.92, 1.64, 2.88);
-  const m = new THREE.Mesh(b.geometry(), MAT.solid); m.castShadow = true; const s = carGroundShadow(); s.scale.set(1.3, 1, 1.62); m.add(s); return m;
+  const m = new THREE.Mesh(b.geometry(), MAT.solid); m.castShadow = true; const s = carGroundShadow(); s.scale.set(1.3, 1, 1.62); m.add(s); m.userData.lampKind = 'engine'; return m;
 }
 
 /** Cream over teal, with a chequered band along the doors. */

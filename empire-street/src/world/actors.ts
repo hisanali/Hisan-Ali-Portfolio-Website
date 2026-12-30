@@ -394,7 +394,7 @@ export class Player extends Actor {
     if(this.look.kit||this.look.portrait!==undefined){
       const speed=travelled/Math.max(dt,.0001);
       this.runBlend=THREE.MathUtils.damp(this.runBlend,THREE.MathUtils.smoothstep(speed,2.15,4.55),14,dt);
-      this.strapGrip=THREE.MathUtils.damp(this.strapGrip,sprint&&motion>.3?0:1,8,dt);
+      this.strapGrip=THREE.MathUtils.damp(this.strapGrip,motion>.3?0:1,motion>.3?4.5:3.5,dt);
       const step=kitStep(this.runBlend)*this.look.scale;
       this.phase=phase+Math.PI*Math.min(travelled,max*dt)/step+dt*(1-this.stride);
       if(motion>.02&&Math.floor(phase/Math.PI)!==Math.floor(this.phase/Math.PI))this.onStep?.();

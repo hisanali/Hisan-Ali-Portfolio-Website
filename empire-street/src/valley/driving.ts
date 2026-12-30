@@ -22,11 +22,13 @@ import { ambulance, fireEngine, patrolCar } from './rescue-kit';
 import { VEHICLES, type DriveKind, type VehicleSpec } from './vehicles';
 
 /** The sideways pull, in metres a second squared, that the tyres hold, and the pace left on soft ground. */
+/** The tangent of the front wheels' angle at full lock. */
+const LOCK = 0.72;
 const GRIP = 15, SOFT = 0.72;
 /** Wheels may brush the dropped edge of the kerb, no more. */
 const KERB_ROOM = 0.16;
 const CAB = 0xf2c230;
-const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'truck', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
+const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'engine', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
   bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -60,8 +62,8 @@ export class PlayerCar {
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
     this.mesh = finished(crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint)));
-    this.mesh.rotation.order = 'YXZ'; this.rolling = new Rolling(this.mesh, true);
-    this.mesh.add(vehicleLamps(LAMPS[kind]));
+    this.mesh.rotation.order = 'YXZ'; this.rolling = new Rolling(this.mesh, kind !== 'scooter');
+    this.mesh.add(vehicleLamps(LAMPS[kind])); if (LAMPS[kind] !== 'car' && !this.mesh.userData.style) this.mesh.userData.lampKind = LAMPS[kind];
     const b = new Builder();
     b.box(0.319, 0.033, 0.028, 0x252833, 0, -0.016, 0, { r: 0.009 });
     b.box(0.041, 0.155, 0.027, 0x252833, 0, -0.155, 0, { r: 0.01 });
@@ -119,22 +121,23 @@ export class PlayerCar {
     this.still = feet?.brake && this.speed < 0.3 ? this.still + dt : 0;
     const back = this.still > 0.22 || !!feet?.brake && this.speed < -0.3, brake = input.braking || !!feet?.brake && !back;
     // Tight at a crawl, and no sharper at speed than the tyres could hold.
-    const agile = Math.min(spec.turn, GRIP / Math.max(1, v)), onward = this.pace * (this.paved(this.x, this.z) ? 1 : SOFT);
+    // The front wheels only turn so far, so a standing car cannot turn at all; one caught against something may shuffle round.
+    const agile = Math.min(spec.turn, GRIP / Math.max(1, v), v * Math.max(0.17, LOCK / (2 * spec.axle)) + (this.knock > 0 || this.held > 0.2 ? 0.5 : 0)), onward = this.pace * (this.paved(this.x, this.z) ? 1 : SOFT);
     let heading = this.rot, target = 0;
     this.steering += (steer - this.steering) * (1 - Math.exp(-dt * (feet ? 18 : steer ? 9 : 21)));
     if (Math.abs(this.steering) < 0.001) this.steering = 0;
     if (keyboard) {
       if (!input.braking) target = input.reversing || input.y < 0 ? -spec.back : input.y > 0 ? spec.top * onward : 0;
-      heading -= Math.sign(this.speed) * this.steering * Math.min(1, v / 2) * agile * dt;
+      heading -= Math.sign(this.speed) * this.steering * agile * dt;
     } else if (feet) {
       target = back ? -spec.back : feet.gas && !brake ? spec.top * onward : 0;
-      heading -= Math.sign(this.speed) * this.steering * Math.min(1, v / 2) * agile * dt;
+      heading -= Math.sign(this.speed) * this.steering * agile * dt;
     } else if (!input.braking && strength > 0.025) {
       let delta = wrap(Math.atan2(dx, dz) - this.rot);
       // Pulling back goes backwards: at once from a standstill or after a bump, and at speed once the stick is well round.
       this.reversing = Math.abs(delta) > (this.reversing ? Math.PI / 2 - 0.12 : v < 0.8 ? Math.PI / 2 + 0.12 : 2.2);
       if (this.reversing) delta -= Math.sign(delta) * Math.PI;
-      const turn = Math.min(1, 0.35 + v / 1.4) * agile * dt;
+      const turn = agile * dt;
       heading += behind ? turn * Math.sin(delta) : THREE.MathUtils.clamp(delta, -turn, turn);
       target = (this.reversing ? -spec.back : spec.top * onward) * strength * (0.32 + 0.68 * Math.max(0, Math.cos(delta)));
     }
@@ -162,7 +165,9 @@ export class PlayerCar {
   /** One small move. Whatever it meets pushes the body aside, so a wall is slid along, a corner turns it, and backing out always works. */
   private step(rot: number, far: number, others: Solid[]) {
     const from = { x: this.x, z: this.z, rot: this.rot }, was = this.pressed(this.x, this.z, this.rot, others);
-    let x = this.x + Math.sin(rot) * far, z = this.z + Math.cos(rot) * far;
+    // It turns about its back wheels, which only roll the way they point.
+    const axle = far ? this.spec.axle : 0;
+    let x = this.x + Math.sin(rot) * far + axle * (Math.sin(rot) - Math.sin(this.rot)), z = this.z + Math.cos(rot) * far + axle * (Math.cos(rot) - Math.cos(this.rot));
     let nx = 0, nz = 0;
     for (let k = 0; k < 5; k++) {
       const out = this.deepest(x, z, rot, others);

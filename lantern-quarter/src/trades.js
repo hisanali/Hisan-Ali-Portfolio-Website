@@ -74,7 +74,7 @@ function* cook(A, S) {
   for (;;) {
     if (S.back) { yield* leave(); yield* clear(); continue; }
     if (S.cust && S.order) { const C = S.cust; S.order = false; yield* serve(C); continue; }
-    if (S.cust && S.cust.near && !S.cust.eating) { if (S.stirring) yield { d: 0.8, look: () => S.cust?.eyes(), R: stirring, twist: 0, ...stir(1.5) }; else yield { d: 0.6, look: () => S.cust?.eyes(), lean: 0.05, twist: 0 }; continue; }
+    if (S.cust && S.cust.near && !S.cust.eating) { if (S.stirring) yield { d: 0.8, look: () => S.cust?.eyes?.(), R: stirring, twist: 0, ...stir(1.5) }; else yield { d: 0.6, look: () => S.cust?.eyes?.(), lean: 0.05, twist: 0 }; continue; }
     const k = turn(S, [6, 1.5, 1.6, 1, 0.8], 0); if (k === 0) { yield* take(); const w = r.chance(0.8) ? r.range(1.9, 2.7) : -r.range(1.8, 2.3); for (let n = r.int(3, 7); n-- && !(S.order || S.back);) yield { d: r.range(1.2, 2.2), R: stirring, look: r.chance(0.75) ? atPot : null, lean: 0.13, twist: -0.22, ...stir(w) }; }
     else if (k === 1) yield* taste(); else if (k === 2) yield* season(); else if (k === 3) yield* brow(); else { yield* leave(); yield wait(r.range(1.5, 3.5), { R: null, L: null, look: null, lean: 0.02, twist: 0 }); }
   }
@@ -124,7 +124,7 @@ function* fishmonger(A, S) {
   const ice = function* () { yield* leaveKnife(); const p = [r.range(-0.1, 0.15), TOP + 0.24, 0.36]; for (let i = 0; i < 2; i++) { yield { d: 0.6, R: hand(p, [0.1, -0.5, 0.85], [1, 0, 0.1], 0.35, 0.02), look: p, lean: 0.24 }; yield { d: 0.35, R: hand(add(p, [0, 0.0, 0.03]), [0.1, -0.35, 0.9], [1, 0, 0.1], 0.7, 0.02) }; const t = [p[0] + 0.12, p[1] + 0.13, 0.50]; yield { d: 0.6, R: hand(t, [0.2, -0.3, 0.9], [0.6, 0.8, 0], 0.6, 0.02), look: t }; yield { d: 0.7, ramp: 0.15, R: q => hand([t[0] + 0.05 * Math.sin(q * 5), t[1], t[2]], [0.2, -0.5, 0.8], [1, 0.2, 0], 0.4 + 0.2 * Math.sin(q * 15), 0.02) }; } yield { d: 0.5, R: null, lean: 0.05 }; };
   for (;;) {
     if (S.cust && S.order) { const C = S.cust; S.order = false; yield* serve(C); continue; }
-    if (S.cust?.near) { yield { d: 0.6, look: () => S.cust?.eyes(), lean: 0.05, twist: 0, L: null, R: null }; continue; }
+    if (S.cust?.near) { yield { d: 0.6, look: () => S.cust?.eyes?.(), lean: 0.05, twist: 0, L: null, R: null }; continue; }
     if (S.loose.some(o => o.gone)) { yield* leaveKnife(); yield* restock(); continue; }
     const k = turn(S, [3, 2.5, 2.5, 3]); if (k === 0) yield* wipe(); else if (k === 1) yield* hone(); else if (k === 2) yield* ice(); else yield wait(r.range(1.5, 4), { look: r.chance(0.5) ? [r.range(-1, 1), 1.0, 0.5] : null, lean: 0.03, twist: 0, L: null, R: null });
   }
@@ -164,7 +164,7 @@ function* greengrocer(A, S) {
   const call = function* () { yield { d: 0.6, R: () => { const m = A.mouth(); return hand([m[0] - 0.066, m[1] - 0.004, m[2] + 0.034], [0.18, 0.50, 0.84], [0.05, 0.84, -0.5], 0.12); }, look: [r.range(-3, 3), 1.6, 5], lean: -0.03 }; S.seller.speak = true; yield wait(1.6); S.seller.speak = false; yield { d: 0.6, R: hand([bx - 0.35, 1.25, 0.3], [-0.2, 0.0, 1], [0.1, 1, 0], 0.1), look: [bx, 1.1, 0.5] }; yield wait(0.7); yield { d: 0.6, R: null, lean: 0.02 }; };
   for (;;) {
     if (S.cust && S.order) { const C = S.cust; S.order = false; yield* serve(C); continue; }
-    if (S.cust?.near) { yield { d: 0.6, look: () => S.cust?.eyes(), lean: 0.04, twist: 0, L: null, R: null }; continue; }
+    if (S.cust?.near) { yield { d: 0.6, look: () => S.cust?.eyes?.(), lean: 0.04, twist: 0, L: null, R: null }; continue; }
     if (S.loose.some(o => o.gone)) { yield* restock(); continue; }
     const k = turn(S, [3, 3, 1.6, 3.5]); if (k === 0) yield* polish(); else if (k === 1) yield* tidy(); else if (k === 2) yield* call(); else yield wait(r.range(1.5, 4.5), { look: r.chance(0.4) ? [r.range(-1, 1), 1.05, 0.4] : null, lean: 0.02, twist: 0, L: null, R: null });
   }

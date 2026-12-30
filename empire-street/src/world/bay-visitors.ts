@@ -1,3 +1,4 @@
+import {JOG,kitStep} from './kit-motion';
 import {gardens} from '../config/east';
 import {randomLook,type CharacterRenderer,type Pose} from '../gfx/characters';
 
@@ -9,7 +10,7 @@ export class BayVisitors {
     const pose:Pose={phase:0,stride:1,carrying:false,sitting:false,hop:0};
     const draw=(id:number,px:number,pz:number,rot:number,speed=0)=>{
       if(Math.hypot(px-x,pz-z)>55)return;
-      pose.phase=time*(speed?4+speed*2:1.3)+id;
+      pose.phase=time*(speed?speed*Math.PI/(kitStep(speed>2?JOG:0)*this.looks[id].scale):1.3)+id;
       pose.stride=speed?1:0;
       // Paired walkers glance at one another, while runners look straight ahead.
       const pair=id>=47?(id-47)%6:-1;

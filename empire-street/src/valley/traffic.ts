@@ -2,7 +2,7 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
-import { Rolling } from './rolling';
+import { rollingOf, type Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
 import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
@@ -61,6 +61,12 @@ export interface Car {
   aim: number;
   /** How far the nose is turned out of line while it moves across. */
   slew: number;
+  /** Which way its lane runs here; the body itself follows its wheels. */
+  line?: number;
+  /** Where the front wheels point. */
+  steer?: number;
+  /** Seconds left of making its way round something: it steers out, backing up first when it stands too close. */
+  nudged?: number; round?: number; backed?: number; rev?: number; wide?: number;
   /** On a call, lamps flashing. Everyone makes room. */
   siren?: boolean;
   /** Drawn in to the kerb to let a call go by. */
@@ -102,9 +108,19 @@ const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup:
 /** How far away a car on the road can still be made out. */
 export const FAR = 320;
 const PUT = new THREE.Matrix4(), SPIN = new THREE.Quaternion(), LEAN = new THREE.Euler(), SPOT = new THREE.Vector3(), SIZE = new THREE.Vector3(), HUE = new THREE.Color();
-function distantCars() {
-  const b = new Builder();
-  b.box(1.66, 0.62, 3.7, 0xffffff, 0, 0.3, 0); b.box(1.44, 0.52, 1.9, 0xb9bcc4, 0, 0.92, -0.15); b.box(1.7, 0.3, 3.0, 0x3a3a40, 0, 0, 0);
+/** Far-off vehicles in their real outlines: a car with a raked cabin on its wheels, and a tall one with a cab. */
+function distantCars(tall: boolean) {
+  const b = new Builder(), GLASS = 0x4b5d68, TYRE = 0x24262b;
+  for (const s of [-1, 1]) for (const z of tall ? [-1.15, 1.1] : [-1.16, 1.18]) b.cyl(0.34, 0.34, 0.2, TYRE, s * 0.8, tall ? 0.16 : 0.24, z, { rz: Math.PI / 2, seg: 10 });
+  if (tall) {
+    b.box(1.86, 0.5, 3.66, 0xffffff, 0, 0.32, 0, { r: 0.08 }); b.box(1.8, 0.8, 2.6, 0xf1ead9, 0, 0.8, -0.5, { r: 0.08 });
+    b.fin([[-1.82, 0], [-1.2, 0], [-1.2, 0.62], [-1.62, 0.62]], 1.72, 0xffffff, 0, 0.8, 0, { ry: Math.PI / 2 }); b.fin([[-1.86, 0], [-1.3, 0], [-1.3, 0.46], [-1.68, 0.46]], 1.56, GLASS, 0, 0.87, 0, { ry: Math.PI / 2 }); b.fin([[-1.72, 0], [-1.24, 0], [-1.24, 0.44], [-1.6, 0.44]], 1.76, GLASS, 0, 0.88, 0, { ry: Math.PI / 2 });
+  } else {
+    b.fin([[-1.86, 0], [-1.88, 0.32], [-1.7, 0.46], [-0.8, 0.54], [1.5, 0.54], [1.84, 0.42], [1.86, 0]], 1.72, 0xffffff, 0, 0.32, 0, { ry: Math.PI / 2 });
+    b.fin([[-0.84, 0], [-0.24, 0.5], [0.86, 0.5], [1.34, 0]], 1.44, GLASS, 0, 0.85, 0, { ry: Math.PI / 2 }); b.box(1.42, 0.06, 1.2, 0xffffff, 0, 1.33, -0.32, { r: 0.025 });
+    for (const s of [-1, 1]) b.box(0.03, 0.48, 0.08, 0xffffff, s * 0.72, 0.86, -0.2);
+  }
+  for (const s of [-1, 1]) { b.box(0.24, 0.12, 0.05, 0xfff3cf, s * 0.6, 0.56, 1.86); b.box(0.22, 0.12, 0.05, 0xb5382f, s * 0.62, 0.58, -1.86); }
   const m = new THREE.InstancedMesh(b.geometry(), MAT.solid, 90);
   m.name = 'far-cars'; m.frustumCulled = false; m.count = 0; m.visible = false; return m;
 }
@@ -122,7 +138,7 @@ export class Traffic {
   mine?: Car;
 
   constructor(private net: Network, private terrain: Terrain, count: number, avoid: { x: number; z: number }) {
-    this.group.name = 'traffic'; this.group.add(this.far);
+    this.group.name = 'traffic'; this.group.add(...this.far);
     const roads = net.edges.filter(e => !e.foot && e.t1 - e.t0 > 16), total = roads.reduce((n, e) => n + e.length, 0);
     const kinds: VehicleKind[] = ['car', 'car', 'van', 'car', 'pickup', 'car', 'truck', 'car', 'car'];
     for (let i = 0; i < count; i++) {
@@ -476,16 +492,23 @@ export class Traffic {
     // The nose looks a little way along the lane, so the body follows a bend smoothly.
     const reach = car.length * 0.62, f = this.spot(car, reach, this.a), back = this.spot(car, 0, this.b);
     const dx = f.x - back.x, dz = f.z - back.z, want = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dx, dz) : back.rot;
-    const nose = want + car.slew;
-    // Edging over while it stands, it straightens up gently.
-    car.rot = car.moved || car.shift ? car.rot + Math.atan2(Math.sin(nose - car.rot), Math.cos(nose - car.rot)) * (car.moved ? Math.min(1, 0.35 + car.moved) : 0.04) : nose;
-    const line = car.rot - car.slew;
-    car.x = back.x - Math.cos(line) * car.shift; car.z = back.z + Math.sin(line) * car.shift;
+    const near = (to: number, from: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    const placed = car.line === undefined || Math.hypot(back.x - car.x, back.z - car.z) > 6, line = car.line = placed ? want : car.line! + near(want, car.line!) * Math.min(1, 0.35 + Math.abs(car.moved));
+    const wasX = car.x, wasZ = car.z, axle = car.length * 0.62;
+    let px = back.x - Math.cos(line) * car.shift, pz = back.z + Math.sin(line) * car.shift;
     if (car.drift) {
-      const k = Math.exp(-car.moved * 0.45); car.drift.x *= k; car.drift.z *= k;
-      car.x += car.drift.x; car.z += car.drift.z;
-      if (Math.abs(car.drift.x) + Math.abs(car.drift.z) < 0.01) car.drift = undefined;
+      // It comes over to its lane no steeper than its front wheels can turn it.
+      const off = Math.hypot(car.drift.x, car.drift.z), far = Math.abs(car.moved), k = off < 0.01 ? 0 : 1 - Math.min(1 - Math.exp(-far * 0.45), far * 0.6 / off);
+      car.drift.x *= k; car.drift.z *= k; px += car.drift.x; pz += car.drift.z;
+      if (off < 0.01) car.drift = undefined;
     }
+    // Like any car: the back wheels only roll the way they point, so the tail follows where the front has gone.
+    const before = car.rot, went = Math.hypot(px - wasX, pz - wasZ); car.x = px; car.z = pz;
+    if (placed || went > 2.5) car.rot = line;
+    else if (car.moved > 0.0005) car.rot = Math.atan2(px - wasX + Math.sin(car.rot) * axle, pz - wasZ + Math.cos(car.rot) * axle);
+    else if (car.moved < 0) car.rot += near(line, car.rot) * Math.min(1, -car.moved * 0.5);
+    const curve = Math.abs(car.moved) > 0.004 ? Math.atan(2 * axle * near(car.rot, before) / car.moved) : car.steer ?? 0;
+    car.steer = (car.steer ?? 0) + (THREE.MathUtils.clamp(curve, -0.6, 0.6) - (car.steer ?? 0)) * Math.min(1, Math.abs(car.moved) * 2.5);
     const o = car.box; o.x = car.x; o.z = car.z; o.c = Math.cos(car.rot); o.s = Math.sin(car.rot);
   }
 
@@ -674,15 +697,21 @@ export class Traffic {
       const stopping = car.halt && car.halt.edge === e && car.halt.dir === car.dir && (car.halt.at - car.s) * car.dir < 20;
       const still = car.turn || stopping ? [] : this.cars.filter(o => o.halted && o !== car && o.edge === e && o.dir === car.dir && Math.abs(o.s - car.s) < 16 && (car.shift > 0.1 || left > o.length * 2 + 13)).map(o => o.box);
       // Somebody standing about in the road is waited for, and then driven round.
-      if (!car.turn && (car.waited > 5 || car.shift > 0.1)) for (const q of people) if (!q.walking && Math.abs(q.x - car.x) < 9 && Math.abs(q.z - car.z) < 9) still.push(solid(q.x, q.z, q.r, q.r));
+      if (!car.turn && (car.waited > 5 || car.shift > 0.1 || car.round)) for (const q of people) if (!q.walking && Math.abs(q.x - car.x) < 9 && Math.abs(q.z - car.z) < 9) still.push(solid(q.x, q.z, q.r, q.r));
       this.pass(car, blocks, still, dt, blocked);
+      if (car.round) limit = this.goRound(car, blocks, still, dt, limit, car.by === 'person' || car.by === undefined || !(car.by as Car).edge || !!(car.by as Car).halted); else { car.rev = 0; car.backed = 0; }
+      // A corner of the body about to touch somebody: hold until they are by. Of two that move, one gives way.
+      const nudge = !car.creep && car.v + limit > 0.05 && (car.nudged ?? 0) < 2.5 && this.brush(car);
+      // A moment is all it gives: nobody stands in a junction over it.
+      car.nudged = nudge ? (car.nudged ?? 0) + dt : Math.max(0, (car.nudged ?? 0) - dt * 0.25);
+      if (nudge) limit = 0;
       car.brake = limit < car.v - 0.25 || limit < 0.1;
       const before = car.v;
-      car.v = limit < car.v ? Math.max(limit, car.v - 8.5 * dt) : Math.min(limit, car.v + 2.1 * dt);
+      car.v = limit < car.v ? Math.max(limit, car.v - (nudge ? 14 : 8.5) * dt) : Math.min(limit, car.v + 2.1 * dt);
       if (car.v < 0.03 && limit < 0.05) car.v = 0;
       car.waited = car.v < 0.12 ? car.waited + dt : 0;
       if (car.siren) car.held = car.v < 0.3 ? Math.min(9, (car.held ?? 0) + dt) : Math.max(0, (car.held ?? 0) - car.v * dt * 0.5); else car.held = undefined;
-      const step = (before + car.v) / 2 * dt;
+      const step = (before + car.v) / 2 * dt - (car.rev ?? 0) * dt;
       car.moved = step;
       if (car.turn) {
         car.t += step;
@@ -708,8 +737,8 @@ export class Traffic {
         car.aim = beside ? car.shift : 0; car.yielding = false;
       }
       const turning = car.halt && !car.pulling && car.halt.edge === e && car.halt.dir === car.dir && (car.halt.at - car.s) * car.dir < 16 ? true : car.errand && car.errand.edge === e && car.errand.dir === car.dir && (car.errand.gate() - car.s) * car.dir < 13;
-      car.blink = car.pulling || (car.halted && car.aim === 0) ? 1 : turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? 1 : -1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? 1 : -1) : 0;
-      if (step > 0 || car.shift || !car.mesh) this.place(car);
+      car.blink = car.pulling || (car.halted && car.aim === 0) ? 1 : turning ? -1 : car.turn ? (Math.abs(car.turn.bend) > 0.5 ? (car.turn.bend > 0 ? -1 : 1) : 0) : left < 13 && Math.abs(car.next.bend) > 0.5 ? (car.next.bend > 0 ? -1 : 1) : 0;
+      if (step || car.shift || !car.mesh) this.place(car);
       this.stand(car, dt);
       this.show(car, focusX, focusZ, time);
     }
@@ -718,7 +747,7 @@ export class Traffic {
   }
   /** Pull out round a car left standing in the lane, once nothing is coming the other way. */
   private pass(car: Car, blocks: Solid[], still: Solid[], dt: number, blocked: boolean) {
-    const sx = Math.sin(car.rot), sz = Math.cos(car.rot);
+    const sx = Math.sin(car.line ?? car.rot), sz = Math.cos(car.line ?? car.rot);
     let want = 0, past = 0, plea: number | undefined;
     // One that is just pulling out into the lane is waited for, not driven round.
     const leaving = [...this.claims.values()].filter(c => c.moving && c.at && (c.idle ?? 0) < 5 && Math.hypot(c.at.x - car.x, c.at.z - car.z) < 14);
@@ -745,15 +774,19 @@ export class Traffic {
         // ...and there is room to come back in on the far side.
         && !this.cars.some(o => { const a = (o.x - car.x) * sx + (o.z - car.z) * sz; return o !== car && !o.halted && a > 0 && a < past + o.length && Math.cos(o.rot - car.rot) > 0.3 && Math.abs(-(o.x - car.x) * sz + (o.z - car.z) * sx) < 1.8; });
       if (!clear && car.waited > 15) plea = past;
-      if (!blocked || car.waited < 0.8 || !clear) want = 0;
+      if (!clear || !car.round && (!blocked || car.waited < 0.8)) want = 0;
     }
     car.plea = plea;
     // Coming back across takes some road as well.
     car.out = want > 0.35 ? past + 4.5 : car.shift > 0.4 && !car.siren ? Math.max(car.shift * 2.2, (car.out ?? 0) - (car.v + 1.5) * dt) : undefined;
     // Going in to the kerb and coming out again takes some forward way on; nothing slides sideways.
     // Only one that drew in to the kerb and stands there with something other than a car before it edges back out.
-    const boxed = car.shift < -0.05 && car.aim > car.shift && car.waited > 3 && !!car.by && car.by !== 'person' && !(car.by as Car).edge;
-    const to = want ? Math.min(2.6, want) : car.squeeze ? Math.min(car.aim, this.inset(car.edge)) : car.aim, rate = want || (car.shift > 0 && !car.siren) ? 1.5 : Math.min(1.5, Math.max(car.siren ? 0.5 : car.squeeze || boxed || (car.halt && car.aim < car.shift) ? 0.4 : 0, 0.3 * car.v)), was = car.shift;
+    const boxed = car.shift < -0.05 && (want || car.aim) > car.shift && car.waited > 3 && !!car.by && car.by !== 'person' && !(car.by as Car).edge;
+    const to = want ? Math.min(2.6, want) : car.squeeze ? Math.min(car.aim, this.inset(car.edge)) : car.aim,
+      // It moves across only as it rolls: sharply round something, gently away from the kerb so that the tail does not sweep over it.
+      rate = Math.min(1.5, (car.siren || car.squeeze || boxed ? 0.45 : (want || car.shift > 0) && car.shift > -0.3 ? 0.6 : 0.2) * car.v), was = car.shift;
+    const stiff = (boxed || car.squeeze || car.siren) && Math.abs(to - car.shift) > 0.06 && (car.waited > 2 || !!car.round);
+    car.round = (want > 0.35 && !car.siren || stiff) && !car.creep ? 1.5 : Math.max(0, (car.round ?? 0) - dt); car.wide = to;
     let move = Math.max(-rate * dt, Math.min(rate * dt, to - car.shift));
     // Easing off as the kerb comes near, so that the nose of a long one doesn't swing over it first.
     if (move < 0 && to < 0 && car.v > 0.4) move = Math.max(move, -Math.max(0.05, (car.shift - to) * 0.8 * car.v / car.length) * dt);
@@ -762,7 +795,7 @@ export class Traffic {
       if (o === car || Math.abs(o.y - car.y) > 3) continue;
       const dx = o.x - car.x, dz = o.z - car.z, along = dx * sx + dz * sz, side = -dx * sz + dz * sx;
       if (Math.abs(along) > car.length + o.length + 0.5 || side * move <= 0) continue;
-      const room = Math.max(0, Math.abs(side) - car.box.hw - o.box.hw - 0.1);
+      const room = Math.max(0, Math.abs(side) - car.box.hw - o.box.hw - 0.18);
       // Steering across swings a corner out ahead of the body, so the angle is kept to what the gap allows.
       const most = car.v > 0.4 ? Math.min(room, room / car.length * car.v * dt) : room;
       if (Math.abs(move) > most) move = Math.sign(move) * most;
@@ -774,8 +807,32 @@ export class Traffic {
     }
     car.shift += move;
     if (!car.aim && Math.abs(car.shift) < 0.004) car.shift = 0;
-    const slew = !want && car.v > 0.4 && dt ? Math.max(-0.3, Math.min(0.3, -Math.atan2((car.shift - was) / dt, car.v))) : 0;
-    car.slew += (slew - car.slew) * Math.min(1, dt * 5); if (Math.abs(car.slew) < 0.002) car.slew = 0;
+  }
+  /** Would it touch another car within the road it needs to stop? */
+  private brush(car: Car) {
+    const far = 0.25 + car.v * car.v / 24, bend = Math.tan(car.steer ?? 0) / (car.length * 1.24) * far, rot = car.rot + bend, to = solid(car.x + Math.sin(rot) * far, car.z + Math.cos(rot) * far, car.box.hw, car.box.hd, rot);
+    for (const o of this.cars) {
+      if (o === car || Math.abs(o.x - car.x) > 11 || Math.abs(o.z - car.z) > 11 || Math.abs(o.y - car.y) > 3 || !overlap(to, o.box, 0.05) || overlap(car.box, o.box, -0.02)) continue;
+      if (o.nudged && o.v < 0.1) continue;
+      if (o.v < 0.1 || car.id > o.id || (o.x - car.x) * Math.sin(car.rot) + (o.z - car.z) * Math.cos(car.rot) > car.length) return true;
+    }
+    return false;
+  }
+  /** Round something in its way: back a little if the bumper is too near to swing out, then out on full lock, past, and in again. */
+  private goRound(car: Car, blocks: Solid[], still: Solid[], dt: number, limit: number, fixed: boolean) {
+    const sx = Math.sin(car.rot), sz = Math.cos(car.rot), all = blocks;
+    const hits = (far: number, room: number) => { const at = solid(car.x + sx * far, car.z + sz * far, car.box.hw, car.box.hd, car.rot); return all.some(q => Math.abs(q.x - at.x) < 9 && Math.abs(q.z - at.z) < 9 && overlap(at, q, room)) || still.some(q => Math.abs(q.x - at.x) < 9 && Math.abs(q.z - at.z) < 9 && overlap(at, q, room + 0.35)) || this.cars.some(o => o !== car && Math.abs(o.x - at.x) < 12 && Math.abs(o.z - at.z) < 12 && Math.abs(o.y - car.y) < 3 && overlap(at, o.box, room)); };
+    const out = Math.abs((car.wide ?? 0) - car.shift), need = Math.min(3.4, 0.5 + 1.35 * Math.max(0, out));
+    const start = car.dir > 0 ? car.s - car.edge.t0 : car.edge.t1 - car.s, end = car.dir > 0 ? car.edge.t1 - car.s : car.s - car.edge.t0, may = !car.turn && start > car.length * 2 + 5 && (car.backed ?? 0) < 4;
+    let back = false;
+    if (out > 0.3 && car.v < 0.3 && may) {
+      // Once it has begun to back up it goes on until there is room, rather than a hand's breadth at a time.
+      back = hits((car.rev ?? 0) > 0.05 ? need : Math.min(need, 0.6 + out * 1.2), 0.05) && !hits(-0.9, 0.12);
+    }
+    car.rev = back ? Math.min(0.9, (car.rev ?? 0) + 1.4 * dt) : Math.max(0, (car.rev ?? 0) - 3 * dt); car.backed = (car.backed ?? 0) + car.rev * dt;
+    if (car.rev > 0) return 0;
+    if (out > 0.05 && fixed && !car.turn && end > car.length + 3 && !hits(0.3, 0.04)) return Math.max(limit, 1.1);
+    return limit;
   }
   /** The way a call takes between those that have drawn in on either side: how far out from its own lane. */
   private through(car: Car) {
@@ -907,7 +964,7 @@ export class Traffic {
   private wear(car: Car) {
     if (car.mesh) return;
     const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
-    mesh.rotation.order = 'YXZ'; car.rolling = new Rolling(mesh); mesh.add(lamps);
+    mesh.add(lamps);
   }
 
   private worn = -1; private swinging = new Set<Solid>();
@@ -918,29 +975,33 @@ export class Traffic {
     if (!car.mesh) return;
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
-    if (car.rolling) { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn(car.v * dt); if (d < 40) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
+    if (!car.rolling) {
+      if (!car.mesh.userData.style && car.kind !== 'car' && car.kind !== 'taxi') car.mesh.userData.lampKind ??= car.kind;
+      car.mesh.rotation.order = 'YXZ'; car.rolling = rollingOf(car.mesh);
+    }
+    { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn((car.v - (car.rev ?? 0)) * dt, car.steer); if (d < 40 && !car.role && !car.extra) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
     car.mesh.visible = d < this.view;
     // One that has driven up under the camera is left out, or its roof would fill the picture.
     const q = this.eye;
     if (q && d < 14 && car !== this.mine) { const b = car.box, dx = q.x - b.x, dz = q.z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + 0.7 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.7 && q.y < car.y + (car.kind === 'truck' || car.kind === 'bus' ? 4.6 : 3)) car.mesh.visible = false; }
     if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
-    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0);
+    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0, car.blink < 0 ? -1 : 1);
   }
 
   /** Beyond the distance where cars are drawn in full, a plain shape in the right colour keeps the far roads alive. */
-  private far = distantCars();
+  private far = [distantCars(false), distantCars(true)];
   private distance(x: number, z: number) {
-    let n = 0;
+    const n = [0, 0];
     for (const c of [...this.cars, ...this.parked]) {
       const d = Math.hypot(c.x - x, c.z - z);
-      if (d < this.view || d > FAR || c.kind === 'scooter' || n >= 90) continue;
-      const long = c.length / 1.86, tall = c.kind === 'car' || c.kind === 'taxi' ? 1 : c.kind === 'pickup' ? 1.15 : 1.6;
+      if (d < this.view || d > FAR || c.kind === 'scooter') continue;
+      const big = c.kind === 'van' || c.kind === 'truck' || c.kind === 'bus' ? 1 : 0; if (n[big] >= 90) continue;
+      const long = c.length / 1.86, high = !big ? c.kind === 'pickup' ? 1.12 : 1 : c.kind === 'van' ? 1.25 : c.kind === 'bus' ? 1.55 : 1.8;
       SPIN.setFromEuler(LEAN.set(-c.pitch, c.rot, 0, 'YXZ'));
-      this.far.setMatrixAt(n, PUT.compose(SPOT.set(c.x, c.y, c.z), SPIN, SIZE.set(1, tall, long)));
-      this.far.setColorAt(n++, HUE.setHex(c.color || 0xd8cfc0));
+      this.far[big].setMatrixAt(n[big], PUT.compose(SPOT.set(c.x, c.y, c.z), SPIN, SIZE.set(c.kind === 'truck' ? 1.2 : 1, high, long)));
+      this.far[big].setColorAt(n[big]++, HUE.setHex(c.color || 0xd8cfc0));
     }
-    this.far.count = n; this.far.visible = n > 0;
-    this.far.instanceMatrix.needsUpdate = true; if (this.far.instanceColor) this.far.instanceColor.needsUpdate = true;
+    this.far.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   }
 
   /** Solid boxes of the cars near a point, for people and for the player's own car. */
