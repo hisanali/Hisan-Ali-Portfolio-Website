@@ -2,10 +2,10 @@
 // short links; this one has the proportions of a person and follows it: feet where its feet are, hands on
 // whatever its hands hold, and everything between them bending the way hips, knees, shoulders and wrists do.
 import * as THREE from 'three';
-import { ALONG, BONES, DRAPE, FORE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
+import { ALONG, BONES, DRAPE, FORE, HEAD_AT, HEAD_SIZE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
 
 /** How large the skeleton is for a person of scale 1: 1.71 m from sole to crown. */
-export const BUILD = 1.07;
+export const BUILD = 1.02;
 /** The sole lies this far under the ankle. */
 export const ANKLE = .064 * BUILD, LEG = .7845 * BUILD, HIP_AT = .848 * BUILD;
 
@@ -83,7 +83,7 @@ export const rig = {
     hang(Mid.waist, Mid.pelvis, toWaist, U); hang(Mid.chest, Mid.waist, toChest, U); hang(Mid.neck, Mid.chest, toNeck, U); blend(Mid.neck, Mid.chest, Mid.head, .46); hang(Mid.head, Mid.neck, toHead, U);
   },
   /** Where the skeleton carries a point of the head, given in metres from the middle of the eyes. */
-  face(o: THREE.Vector3, x: number, y: number, z: number) { const U = this.size; a0[0] = x - R[12]; a0[1] = 1.488 + y - R[13]; a0[2] = .010 + z - R[14]; turnBy(a1, Mid.head, a0, U); return o.set(P[12] + a1[0], P[13] + a1[1], P[14] + a1[2]); },
+  face(o: THREE.Vector3, x: number, y: number, z: number) { const U = this.size; a0[0] = x * HEAD_SIZE - R[12]; a0[1] = HEAD_AT[1] * .001 + y * HEAD_SIZE - R[13]; a0[2] = HEAD_AT[2] * .001 + z * HEAD_SIZE - R[14]; turnBy(a1, Mid.head, a0, U); return o.set(P[12] + a1[0], P[13] + a1[1], P[14] + a1[2]); },
   /** `thigh` hangs from the simple figure's hip; `shoe` holds its foot, with the ankle `drop` below. `ground` is the height the sole may not go under. */
   leg(side: number, thigh: THREE.Matrix4, shoe: THREE.Matrix4, drop: number, raise: number, ground: number, thighLongOld: number) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size, up = axis(a0, shoe, 1); hang(b + Limb.thigh, Mid.pelvis, toHip[s], U); at(hip, b + Limb.thigh);

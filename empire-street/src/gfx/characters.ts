@@ -1367,7 +1367,7 @@ export class CharacterRenderer {
   /** Puts whoever the skeleton is standing as into the picture. */
   private wear(outfit:Outfit,parts:string[],pack:boolean,level:number,m:Mind){
     if(!this.crowd.ready)return;
-    mien.lid=m.lid;mien.jaw=m.jaw;mien.smile=Math.min(1.1,m.smile+.14);mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=m.eyeY;
+    mien.lid=m.lid;mien.jaw=m.jaw;mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=m.eyeY;
     this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
   }
 

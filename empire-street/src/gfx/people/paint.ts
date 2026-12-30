@@ -3,12 +3,14 @@
 import * as THREE from 'three';
 import { BUMP, finish } from '../finish';
 import { lampSpill } from '../night';
-import { ALONG, BONES } from './frame';
+import { ALONG, BONES, HEAD_AT, HEAD_SIZE } from './frame';
 
 export const WIDTH = 128, ROOT = BONES * 2, TINT = 96, SHAPE = 116;
 /** What a colour is the colour of. */
 export const enum Stuff { skin, jersey, woven, denim, knit, shell, leather, metal, rubber, canvas, hair, wool, glass, tweed }
 
+/** The middle of the eyes on the body (m), and a head's own millimetres made from a place on the body. */
+const AT = `vec3(0., ${(HEAD_AT[1] * .001).toFixed(4)}, ${(HEAD_AT[2] * .001).toFixed(4)})`, BIG = HEAD_SIZE.toFixed(3);
 const READ = /* glsl */`
 uniform highp sampler2D uPeople; attribute float aRow; attribute vec4 aBone, aShare, aMark, aLit;
 vec4 told(int row, int x) { return texelFetch(uPeople, ivec2(x, row), 0); }
@@ -58,7 +60,7 @@ void fit(int row, inout vec3 p, inout vec3 n) {
 #endif
 #ifdef HAIR
   vec4 brim = told(row, ${SHAPE + 4});
-  if (brim.w > .5) { float over = p.y - brim.x - brim.y * p.z, k = smoothstep(-.012, .004, over); vec3 c = vec3(0., 1.507, -.002), e = (p - c) / brim.z / vec3(.0800, .0840, .0985); float l = length(e); if (l > 1.) p = mix(p, c + (p - c) / l, k); }
+  if (brim.w > .5) { float over = p.y - brim.x - brim.y * p.z, k = smoothstep(-.017, .006, over); vec3 c = vec3(0., 1.5673, -.0054), e = (p - c) / brim.z / vec3(.1200, .1170, .1395); float l = length(e); if (l > 1.) p = mix(p, c + (p - c) / l, k); }
 #endif
 }
 `;
@@ -74,16 +76,18 @@ const FEEL = /* glsl */`
 attribute vec4 aMan, aMove;
 /** The face itself: whose it is, and what it is doing. */
 void feel(int row, inout vec3 p, inout vec3 n) {
-  vec4 shape = told(row, ${SHAPE}), mood = told(row, ${SHAPE + 1}), own = told(row, ${SHAPE + 5}), wear = told(row, ${SHAPE + 2}); vec3 f = p - vec3(0., 1.488, .010); float zone = aMark.w;
+  vec4 shape = told(row, ${SHAPE}), mood = told(row, ${SHAPE + 1}), own = told(row, ${SHAPE + 5}), wear = told(row, ${SHAPE + 2}); vec3 f = (p - ${AT}) / ${BIG}; float zone = aMark.w;
   if (zone < .5) {
     p += aMan.xyz * .000125 * shape.x;
     // Nobody has quite the same jaw, cheeks, nose or chin.
-    float jaw = fall(-.035, -.075, f.y) * smoothstep(-.125, -.10, f.y), cheek = exp(-pow((f.y + .034) / .022, 2.)), front = smoothstep(.03, .07, f.z), nose = front * fall(.021, .009, abs(f.x)) * smoothstep(-.056, -.044, f.y) * fall(.004, -.018, f.y);
-    p.x *= 1. + .075 * own.x * jaw + .035 * own.y * cheek; p.z += .0042 * own.z * nose; p.x *= 1. + .13 * own.w * nose; p.y -= .005 * own.y * fall(-.078, -.105, f.y) * step(-.13, f.y);
-  }
+    float jaw = fall(-.030, -.066, f.y) * smoothstep(-.114, -.092, f.y), cheek = exp(-pow((f.y + .037) / .021, 2.)), front = smoothstep(.03, .07, f.z), nose = front * fall(.019, .008, abs(f.x)) * smoothstep(-.046, -.036, f.y) * fall(.006, -.012, f.y);
+    p.x *= 1. + .085 * own.x * jaw + .045 * own.y * cheek; p.z += .0065 * own.z * nose; p.x *= 1. + .17 * own.w * nose; p.y -= .0085 * own.y * fall(-.066, -.090, f.y) * smoothstep(-.124, -.100, f.y) * smoothstep(.0, .03, f.z);
+  } else if (zone > 1.5) p += aMan.xyz * .000125 * shape.x;
   if (zone != 1.) {
-    float s = f.x < 0. ? -1. : 1., turn = aMove.x * shape.z; vec3 c = vec3(s * .0314, 1.488, .076), o = p - c; float a = cos(turn), b = sin(turn); if (turn != 0.) { p.y = c.y + o.y * a - o.z * b; p.z = c.z + o.y * b + o.z * a; n.yz = vec2(n.y * a - n.z * b, n.y * b + n.z * a); }
-    p += vec3(0., -.0170, -.0050) * aMove.y * shape.w; p += vec3(s * .0034, .0048, -.0016) * aMove.z * mood.x; float brow = max(-.45, mood.y); p.y += .0052 * aMove.w * brow; p.x -= s * .0022 * aMove.w * max(0., -brow);
+    // The upper lid slides over the eye, turning about the eye's own axis.
+    float s = f.x < 0. ? -1. : 1., turn = aMove.x * 1.3 * shape.z; vec3 c = ${AT} + ${BIG} * vec3(s * .0345, 0., .060), o = p - c; float a = cos(turn), b = sin(turn);
+    if (turn != 0.) { const vec2 k = vec2(.9638, .2667); vec3 l = vec3(s * o.x * k.x - o.z * k.y, o.y, s * o.x * k.y + o.z * k.x), m = vec3(s * n.x * k.x - n.z * k.y, n.y, s * n.x * k.y + n.z * k.x); l.yz = vec2(l.y * a - l.z * b, l.y * b + l.z * a); m.yz = vec2(m.y * a - m.z * b, m.y * b + m.z * a); p = c + vec3(s * (l.x * k.x + l.z * k.y), l.y, l.z * k.x - l.x * k.y); n = vec3(s * (m.x * k.x + m.z * k.y), m.y, m.z * k.x - m.x * k.y); }
+    p += vec3(0., -.0230, -.0062) * aMove.y * shape.w; p += vec3(s * .0052, .0082, -.0026) * aMove.z * mood.x; float brow = max(-.45, mood.y); p.y += .0088 * aMove.w * brow; p.x -= s * .0034 * aMove.w * max(0., -brow);
   }
   // The skin under a collar keeps out of its way: the same opening the garment was cut with, wear.y wide and wear.z deep.
   float a1 = p.y - 1.336, a2 = p.z + .020, f1 = -a1 * .4226 + a2 * .9063, h1 = a1 * .9063 + a2 * .4226, r1 = length(vec2(p.x, f1 * 1.06)), way = atan(abs(p.x), f1);
@@ -107,55 +111,58 @@ float lineAt(float s) { return 63. + dot(max(vec4(0.), s - vec4(0.00, 0.35, 0.60
 /** Skin all over: a little redder where the blood is near, finely mottled, and never quite one colour. */
 const SKIN = /* glsl */`
   fSkin = 1.; fRough = .52; vec3 bare = diffuseColor.rgb; float px = length(fwidth(vRest)); vec4 fine = texture2D(uNap, vRest.xy * 5.3 + vRest.z * vec2(3.1, 2.3)), wide = texture2D(uNap, vRest.xy * 1.1 + vRest.z);
-  diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .965, .945), (wide.r - .4) * .8) * (1. + (fine.g - .5) * .10 * (1. - smoothstep(.0008, .004, px))); fHeight = fine.g * .00007 * (1. - smoothstep(.0006, .0022, px));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(1.03, .975, .96), (wide.r - .4) * .5) * (1. + (fine.g - .5) * .04 * (1. - smoothstep(.0008, .004, px))); fHeight = fine.g * .00007 * (1. - smoothstep(.0006, .0022, px));
 `;
 const LIMB = /* glsl */`${SKIN}
   { vec2 o = vec2(abs(vRest.x) - .152, vRest.y - 1.29); float t = dot(o, vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)})) - .528, w = vRest.z + .012, arm = step(.69, vRest.y);
     // Knuckles, fingertips and knees; then the nails.
     float warm = arm * max(.7 * exp(-pow((t - .090) / .012, 2.)), .8 * smoothstep(.135, .175, t)) + (1. - arm) * .5 * exp(-pow((vRest.y - .456) / .05, 2.)); diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .87, .83), warm); }
 `;
+/** Large, clear eyes: a wide iris that is dark at its rim and lit from below, under the shade of the lid. */
 const EYES = /* glsl */`
   if (vZone > .5 && vZone < 1.5) {
-    fSkin = 0.; vec4 own = told(${SHAPE + 3}), mood = told(${SHAPE + 1}), shape = told(${SHAPE}); float s = f.x < 0. ? -1. : 1.; vec3 ball = normalize(f - vec3(s * 31.4, 0., 66.)), ahead = normalize(vec3(mood.z + s * .035, mood.w, 1.)), side = normalize(cross(vec3(0., 1., 0.), ahead)), top = cross(ahead, side);
-    vec2 e = vec2(dot(ball, side), dot(ball, top)) * 13.6; float r = length(e), aa = fwidth(r) + .05, ang = atan(e.y, e.x); vec3 iris = own.w < .5 ? vec3(.115, .050, .020) : own.w < 1.5 ? vec3(.205, .115, .040) : own.w < 2.5 ? vec3(.115, .150, .070) : vec3(.120, .205, .270);
-    float ray = .72 + .28 * sin(ang * 23. + 2. * sin(ang * 7.)) * smoothstep(1.8, 4., r); iris *= ray * (.80 + .75 * fall(3.2, 1.9, r)) * (1. + .5 * fall(0., -5., e.y)); iris *= 1. - .72 * smoothstep(4.6, 6.0, r);
-    vec3 white = vec3(.74, .69, .655) * (1. - .18 * smoothstep(7., 13., abs(f.x - s * 31.4))); white = mix(white, vec3(.60, .33, .28), .55 * smoothstep(12.5, 15.5, (s * 31.4 - f.x) * s));
-    vec3 c = mix(iris, vec3(.004), 1. - smoothstep(2.15 - aa, 2.15 + aa, r)); c = mix(c, white, smoothstep(6.05 - aa, 6.05 + aa, r));
+    fSkin = 0.; vec4 own = told(${SHAPE + 3}), mood = told(${SHAPE + 1}); float s = f.x < 0. ? -1. : 1.; vec3 o = f - vec3(s * 34.5, 0., 60.), ahead = normalize(vec3(mood.z + s * .045, mood.w, 1.)), side = normalize(cross(vec3(0., 1., 0.), ahead)), top = cross(ahead, side);
+    vec2 e = vec2(dot(o, side), dot(o, top)); float r = length(e), aa = fwidth(r) + .08, ang = atan(e.y, e.x); vec3 iris = own.w < .5 ? vec3(.235, .100, .036) : own.w < 1.5 ? vec3(.330, .190, .060) : own.w < 2.5 ? vec3(.150, .260, .115) : vec3(.130, .300, .440);
+    iris *= .88 + .12 * sin(ang * 17. + 2. * sin(ang * 5.)) * smoothstep(5., 8., r); iris *= .62 + 1.05 * fall(5., -10., e.y); iris *= 1. - .80 * smoothstep(8.6, 12., r); iris *= 1. - .45 * fall(8.4, 5.4, r);
+    vec3 white = vec3(.83, .80, .775) * (1. - .16 * smoothstep(12., 23., abs(f.x - s * 34.5))); white = mix(white, vec3(.72, .42, .37), .50 * smoothstep(18.5, 22.5, (s * 34.5 - f.x) * s));
+    vec3 c = mix(iris, vec3(.004), 1. - smoothstep(5.2 - aa, 5.2 + aa, r)); c = mix(c, white, smoothstep(12.4 - aa, 12.4 + aa, r));
     // The upper lid and its lashes keep the light off the top of the eye.
-    float u = clamp((abs(f.x) - 31.4) / 16., -1., 1.), lidAt = 8.4 * pow(max(0., 1. - u * u), .58) + u * 1.5; c *= mix(.48, 1., smoothstep(0., 4.2, lidAt - f.y)); diffuseColor.rgb = c; fRough = .07; fCoat = 1.;
-    // A window's worth of light, always a little above the middle.
-    vec2 g = e - vec2(-1.9, 2.3); fGlint = (1. - smoothstep(.75, 1.25, length(g * vec2(1., .85)))) * .85 + .16 * (1. - smoothstep(.5, 1.6, length(e - vec2(1.8, -2.4))));
+    float u = clamp((abs(f.x) - 34.5) / 22.4, -1., 1.), lidAt = 13.8 * pow(max(0., 1. - u * u), .52) * (1. + .04 * u) + u * 1.8; c *= mix(.42, 1., smoothstep(-.5, 6.5, lidAt - f.y)); diffuseColor.rgb = c; fRough = .06; fCoat = 1.;
+    // A window's worth of light, always a little above the middle, and its echo below.
+    vec2 g = e - vec2(-4.4, 5.2); fGlint = (1. - smoothstep(2.5 - aa, 2.9 + aa, length(g * vec2(1., .88)))) + .26 * (1. - smoothstep(1., 2.4, length(e - vec2(4.6, -5.4))));
   } else if (vZone > 1.5) { diffuseColor.rgb = mix(vec3(.012, .008, .006), diffuseColor.rgb * .25, .3); fRough = .6; fSkin = 0.; }
 `;
+/** The face, in the head's own millimetres from between the eyes: the same shapes it was modelled with (tools/people/head.mjs). */
 const FACE = /* glsl */`
-  vec3 f = (vRest - vec3(0., 1.488, .010)) * 1000.; ${SKIN} float ax = abs(f.x), front = smoothstep(25., 60., f.z), mm = length(fwidth(f.xy)) + .05;
+  vec3 f = (vRest - ${AT}) * (1000. / ${BIG}); ${SKIN} float ax = abs(f.x), front = smoothstep(25., 60., f.z), mm = length(fwidth(f.xy)) + .05;
   if (vZone < .5) {
     vec4 own = told(${SHAPE + 3}), shape = told(${SHAPE}), mood = told(${SHAPE + 1}); float man = shape.x; vec3 hairs = told(${TINT + 1}).rgb;
-    // ---- where the blood shows, and where it does not ----
-    float cheek = exp(-dot(vec2((ax - 41.) / 17., (f.y + 35.) / 14.), vec2((ax - 41.) / 17., (f.y + 35.) / 14.))) * front, nose = exp(-dot(vec3(f.x, f.y + 38., f.z - 100.) / vec3(10., 9., 12.), vec3(f.x, f.y + 38., f.z - 100.) / vec3(10., 9., 12.))), ear = smoothstep(68., 76., ax) * smoothstep(-32., -20., f.y) * step(f.y, 24.);
-    diffuseColor.rgb *= mix(vec3(1.), vec3(1.07, .80, .77), clamp(cheek * (.38 + .5 * own.z) + nose * .42 + ear * .5 + .10 * front * smoothstep(-95., -80., -abs(f.y + 88.) - 78.), 0., 1.));
-    float under = exp(-pow((f.y + 12.5) / 5., 2.)) * exp(-pow((ax - 29.) / 13., 2.)) * front, over = smoothstep(4., 9., f.y) * fall(17., 11., f.y) * exp(-pow((ax - 33.) / 14., 2.)) * front; diffuseColor.rgb *= mix(vec3(1.), vec3(.86, .77, .79), under * .50 + over * .16);
-    vec2 hole = vec2((ax - 7.2 - man * .6) / 3.1, (f.y + 46.6) / 1.9); diffuseColor.rgb *= mix(vec3(1.), vec3(.20, .11, .10), exp(-dot(hole, hole)) * front);
-    // ---- lips ----
-    float u = min(1., ax / 24.), line = -66. + 1.2 * u * u - .9 * exp(-pow(ax / 5., 2.)), full = pow(max(0., 1. - u * u), .75), up = .6 + 8.6 * full - 1.6 * exp(-pow(ax / 3.6, 2.)), low = .6 + 10.4 * pow(max(0., 1. - u * u), .6), y = f.y - line;
-    float lip = smoothstep(-low - .9, -low + 1.1, y) * (1. - smoothstep(up - 1.1, up + .9, y)) * fall(25.5, 22., ax) * step(50., f.z); vec3 rose = bare * mix(vec3(.80, .46, .44), vec3(.86, .63, .60), man) * (y > 0. ? .86 : 1.) * (.94 + .10 * sin(f.x * 3.1 + sin(f.x * 1.3) * 2.)); diffuseColor.rgb = mix(diffuseColor.rgb, rose, lip * mix(.92, .62, man)); fRough = mix(fRough, .34, lip);
-    float seam = 1. - smoothstep(.25, .95 + mm * .5, abs(y)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(bare * vec3(.30, .13, .12), vec3(.045, .012, .010), clamp(shape.w * 3., 0., 1.)), seam * fall(26., 23., ax) * step(50., f.z) * (.80 + .2 * shape.w));
-    // ---- brows: short hairs lying outward ----
-    float b = (ax - 12.5) / 38., arch = 17.4 + 4.2 * smoothstep(-.05, .64, b) - 5.4 * smoothstep(.62, 1.06, b) + own.y * 1.2, half_ = mix(mix(2.3, 3.2, man), .9, smoothstep(.35, 1.05, b)) * (.85 + .4 * own.x) * mix(.45, 1., smoothstep(-.04, .26, b)), v = (f.y - arch) / half_, edge = smoothstep(-.05, .16, b) * (1. - smoothstep(.93, 1.04, b)) * (1. - smoothstep(.55, 1.15, abs(v)));
-    float strands = .5 + .5 * sin((f.y * .72 - ax * mix(-.35, .75, smoothstep(0., .8, b))) * 7.4 + fine.b * 9.); strands = mix(strands, .55, smoothstep(.16, .5, mm)); diffuseColor.rgb = mix(diffuseColor.rgb, hairs * mix(.55, .8, smoothstep(.0, .12, hairs.g)), edge * front * (.60 + .26 * strands)); 
-    // ---- the line of the lashes ----
-    float w = clamp((ax - 31.4) / 16., -1.02, 1.02), c = max(0., 1. - w * w), lidUp = 8.4 * pow(c, .58) * (1. - .05 * w) + w * 1.5, lidLow = -6. * pow(c, .72) * (1. + .18 * w) + w * 1.5, rim = step(abs(ax - 31.4), 17.) * step(40., f.z); float upper = rim * (1. - smoothstep(.5, 1.9, abs(f.y - lidUp - .5))), lower = rim * (1. - smoothstep(.2, 1.1, abs(f.y - lidLow + .3)));
-    diffuseColor.rgb *= 1. - upper * mix(.80, .62, man) - lower * .30; float crease = rim * (1. - smoothstep(.3, 1.3, abs(f.y - lidUp - 4.6 - w * .6))) * c; diffuseColor.rgb *= 1. - .22 * crease;
+    // ---- warm cheeks, nose and ears ----
+    vec2 c0 = vec2((ax - 45.) / 18., (f.y + 33.) / 14.); vec3 n0 = vec3(f.x, f.y + 27., f.z - 104.) / vec3(11., 10., 13.); float cheek = exp(-dot(c0, c0)) * front, nose = exp(-dot(n0, n0)), ear = smoothstep(79., 84., ax) * smoothstep(-36., -24., f.y) * step(f.y, 24.);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(1.08, .76, .72), clamp(cheek * (.46 + .5 * own.z) + nose * .46 + ear * .55 + .10 * front * smoothstep(-95., -80., -abs(f.y + 86.) - 78.), 0., 1.));
+    float over = smoothstep(9., 14., f.y) * fall(25., 17., f.y) * exp(-pow((ax - 35.) / 20., 2.)) * front; diffuseColor.rgb *= mix(vec3(1.), vec3(.90, .77, .76), over * .30);
+    vec2 hole = vec2((ax - 4.8 - man * .8) / 2.5, (f.y + 34.6 + man * 3.4) / 1.6); diffuseColor.rgb *= mix(vec3(1.), vec3(.34, .18, .16), exp(-dot(hole, hole)) * front);
+    // ---- lips, and behind them the teeth and the tongue ----
+    float u = min(1., ax / 24.), line = -60. + 2.6 * u * u - .4 * exp(-pow(ax / 5., 2.)), up = .4 + 4.2 * pow(max(0., 1. - u * u), .9) - .7 * exp(-pow(ax / 4., 2.)), low = .4 + 6. * pow(max(0., 1. - u * u), .8), y = f.y - line, ahead = step(50., f.z);
+    float lip = smoothstep(-low - .7, -low + .7, y) * (1. - smoothstep(up - .7, up + .7, y)) * fall(24.5, 21., ax) * ahead; vec3 rose = bare * mix(vec3(.88, .47, .44), vec3(.92, .68, .64), man) * (y > 0. ? .88 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, rose, lip * mix(.95, .72, man)); fRough = mix(fRough, .30, lip);
+    float gape = clamp(shape.w * 5., 0., 1.), seam = (1. - smoothstep(.35, 1. + mm * .5, abs(y))) * fall(26., 23., ax) * ahead; diffuseColor.rgb = mix(diffuseColor.rgb, bare * vec3(.36, .15, .13), seam * .88 * (1. - gape));
+    vec3 within = mix(vec3(.075, .014, .014), vec3(.46, .13, .12), fall(-.50, -.90, y) * fall(16., 9., ax)); within = mix(within, vec3(.82, .79, .73), smoothstep(-.34, -.22, y) * fall(20.5, 18., ax)); diffuseColor.rgb = mix(diffuseColor.rgb, within, gape * smoothstep(-1.35, -1.1, y) * fall(.62, .42, y) * fall(23.8, 22., ax) * ahead);
+    // ---- brows: one clean stroke each ----
+    float b = (ax - 11.5) / 45., arch = 27.2 + 5.2 * smoothstep(-.05, .62, b) - 7.4 * smoothstep(.58, 1.08, b) + own.y * 1.4, half_ = mix(mix(2.7, 4.0, man), 1.1, smoothstep(.35, 1.05, b)) * (.85 + .4 * own.x) * mix(.62, 1., smoothstep(-.02, .24, b)), v = (f.y - arch) / half_, edge = smoothstep(-.03, .03 + mm * .02, b) * (1. - smoothstep(.95, 1.03, b)) * (1. - smoothstep(.80 - mm * .08, 1.05 + mm * .08, abs(v)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, hairs * mix(.55, .82, smoothstep(.0, .12, hairs.g)) * (.94 + .12 * fine.b), edge * front * .94);
+    // ---- the line of the lashes and the fold above the lid ----
+    float w = clamp((ax - 34.5) / 22.4, -1.02, 1.02), c = max(0., 1. - w * w), lidUp = 13.8 * pow(c, .52) * (1. + .04 * w) + w * 1.8, lidLow = -13. * pow(c, .64) * (1. + .08 * w) + w * 1.8, rim = step(abs(ax - 34.5), 23.6) * step(40., f.z); float upper = rim * (1. - smoothstep(1.1, 2.6, abs(f.y - lidUp - 1.))), lower = rim * (1. - smoothstep(.3, 1.4, abs(f.y - lidLow + .4)));
+    diffuseColor.rgb *= 1. - upper * mix(.90, .74, man) - lower * .30; float crease = rim * (1. - smoothstep(.3, 1.5, abs(f.y - lidUp - 6.2 - w))) * c; diffuseColor.rgb *= 1. - .20 * crease;
     // ---- a shadow of beard, or the beard itself ----
-    float beard = fall(-34., -58., f.y + .28 * (ax - 30.)) * smoothstep(-128., -104., f.y) * smoothstep(2., 26., f.z) * (1. - lip) * (1. - (1. - smoothstep(9., 15., ax)) * fall(-76., -80., f.y) * smoothstep(-88., -84., f.y) * .5); beard *= fall(-20., -44., f.y); float stub = texture2D(uNap, f.xy * .021 + f.z * .013).g; diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(.80, .80, .83), hairs * .75, own.y > .6 ? .8 : .22), beard * man * own.x * (.55 + .75 * stub)); fRough = mix(fRough, .75, beard * man * own.x);
+    float beard = fall(-34., -52., f.y + .30 * (ax - 30.)) * smoothstep(-122., -100., f.y) * smoothstep(2., 26., f.z) * (1. - lip) * fall(-30., -44., f.y) * smoothstep(1.4, 2.6, length(vec2(ax * .36, f.y + 73.)) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(.80, .80, .83), hairs * .80, own.y > .6 ? .92 : .20), beard * man * own.x * (.82 + .25 * fine.g)); fRough = mix(fRough, .75, beard * man * own.x);
     // Hair grows out of the skin along the hairline rather than stopping at an edge.
-    float way = atan(ax, f.z + 7.), rise = f.y - lineAt(way) + (fine.g - .5) * 5., scalp = smoothstep(-7., 3., rise) * (1. - smoothstep(72., 76., ax)); diffuseColor.rgb = mix(diffuseColor.rgb, hairs * (.55 + .35 * fine.b), scalp * .90); fRough = mix(fRough, .7, scalp);
-    fRough = mix(fRough, .43, nose * .6 + .5 * exp(-dot(vec2(f.x / 24., (f.y - 40.) / 18.), vec2(f.x / 24., (f.y - 40.) / 18.))));
+    float way = atan(ax, f.z + 8.), rise = f.y - lineAt(way) + (fine.g - .5) * 3., scalp = smoothstep(-6., 3., rise) * (1. - smoothstep(80., 82., ax)); diffuseColor.rgb = mix(diffuseColor.rgb, hairs * (.60 + .20 * fine.b), scalp * .92); fRough = mix(fRough, .7, scalp);
+    fRough = mix(fRough, .40, nose * .6 + .5 * exp(-dot(vec2(f.x / 24., (f.y - 46.) / 18.), vec2(f.x / 24., (f.y - 46.) / 18.))));
   }
   ${EYES}
 `;
 const HAIR = /* glsl */`
-  float px = length(fwidth(vRest)); vec4 fine = texture2D(uNap, vec2(atan(vRest.x, vRest.z - .01) * 1.9, vRest.y * .55) + vRest.xz * .7); float lock = vLook.y; diffuseColor.rgb *= .62 + .62 * lock; diffuseColor.rgb *= 1. + (fine.b - .5) * .55 * (1. - smoothstep(.001, .006, px)); fRough = .46 + .16 * fine.b; fSheen = .55; fHeight = fine.b * .0006 * (1. - smoothstep(.0006, .003, px));
+  float px = length(fwidth(vRest)); vec4 fine = texture2D(uNap, vec2(atan(vRest.x, vRest.z - .01) * 1.9, vRest.y * .55) + vRest.xz * .7); float lock = vLook.y; diffuseColor.rgb *= .80 + .34 * lock; diffuseColor.rgb *= 1. + (fine.b - .5) * .22 * (1. - smoothstep(.001, .006, px)); fRough = .42 + .10 * fine.b; fSheen = .4; fHeight = fine.b * .0003 * (1. - smoothstep(.0006, .003, px));
 `;
 /** Cloth, leather, metal and rubber, told apart by the colour's own mark. */
 const CLOTH = /* glsl */`

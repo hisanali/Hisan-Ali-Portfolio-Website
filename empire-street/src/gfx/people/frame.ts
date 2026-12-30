@@ -6,7 +6,11 @@ type P3 = readonly [number, number, number];
 const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 const ramp = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-export const HEAD_AT: P3 = [0, 1488, 10];
+export const HEAD_AT: P3 = [0, 1519, 6];
+/** How much larger the head stands on the body than it is drawn. */
+export const HEAD_SIZE = 1.42;
+/** Where a ponytail is tied. */
+export const TIE: P3 = [0, 1603, -153];
 const LEAN = 38 * Math.PI / 180;
 /** Down the arm as it is held at rest, and out of its back. */
 export const ALONG = [Math.sin(LEAN), -Math.cos(LEAN)] as const, OUT = [Math.cos(LEAN), Math.sin(LEAN)] as const;
@@ -25,14 +29,14 @@ for (const side of [-1, 1]) for (const j of limb) JOINTS.push([j[0] * side, j[1]
 /** Skirts hang from the hips in eight directions, from the front round to the side, and give again at the knee. */
 export const wayAt = (i: number) => i * Math.PI * 2 / WAYS;
 for (const y of [HIP[1], KNEE[1]]) for (let i = 0; i < WAYS; i++) JOINTS.push([clamp(Math.sin(wayAt(i)) * 1.3, -1, 1) * HIP[0], y, y === HIP[1] ? HIP[2] : KNEE[2]]);
-JOINTS.push([0, 1505, -84], [0, 1380, -96]);
+JOINTS.push([0, 1600, -158], [0, 1455, -245]);
 export const REST = JOINTS.map(j => new THREE.Vector3(j[0], j[1], j[2]).multiplyScalar(.001));
 
 export type Cloth = 'skin' | 'fitted' | 'leg' | 'drape' | 'shoe' | 'head' | 'hair' | 'tail' | 'pack';
 const id = new Uint8Array(12), amount = new Float32Array(12); let used = 0;
 const give = (bone: number, w: number) => { if (w <= .004) return; for (let i = 0; i < used; i++) if (id[i] === bone) { amount[i] += w; return; } id[used] = bone; amount[used++] = w; };
 function middle(x: number, y: number, z: number, w: number, upTo = 4) {
-  const ax = Math.abs(x), up = 1440 - clamp(z + 10, 0, 92) * .58, parts = [ramp(905, 1015, y), ramp(1030, 1150, y), ramp(1312, 1382, y) * ramp(104, 62, ax), ramp(up - 26, up + 26, y) * ramp(118, 96, ax)];
+  const ax = Math.abs(x), up = 1440 - clamp(z + 10, 0, 110) * .8, parts = [ramp(905, 1015, y), ramp(1030, 1150, y), ramp(1312, 1382, y) * ramp(104, 62, ax), ramp(up - 26, up + 26, y) * Math.max(ramp(118, 96, ax), ramp(1425, 1445, y))];
   let left = w; for (let i = 3; i >= 0; i--) { const part = i < upTo ? left * parts[i] : 0; give(i + 1, part); left -= part; } give(0, left);
 }
 function leg(x: number, y: number, z: number, w: number, shoe: boolean) {
@@ -51,7 +55,7 @@ export function bind(x: number, y: number, z: number, cloth: Cloth, bones: Uint8
   if (cloth === 'head') give(Mid.head, 1);
   else if (cloth === 'pack') give(Mid.chest, 1);
   else if (cloth === 'hair' || cloth === 'tail') {
-    const free = cloth === 'tail' ? ramp(12, 110, Math.hypot(x - root![0], y - root![1], z - root![2])) : ramp(1452, 1360, y) * ramp(70, 10, z), end = free * ramp(1400, 1300, y); give(Mid.head, 1 - free); give(TAIL, free - end); give(TAIL + 1, end);
+    const free = cloth === 'tail' ? ramp(22, 150, Math.hypot(x - root![0], y - root![1], z - root![2])) : ramp(1440, 1340, y) * ramp(60, -10, z), end = free * (cloth === 'tail' ? ramp(1530, 1400, y) : ramp(1380, 1270, y)); give(Mid.head, 1 - free); give(TAIL, free - end); give(TAIL + 1, end);
   } else {
     const edge = y > 1190 ? SHOULDER[0] + 6 + .72 * Math.max(0, y - 1288) : 158 + (1190 - y) * .42, half = y > 1235 ? 36 : 22 + 14 * ramp(1190, 1235, y), over = cloth === 'shoe' || y < 700 && ax < 260 ? 0 : ramp(edge - half, edge + half, ax);
     if (over) arm(x, y, z, over);

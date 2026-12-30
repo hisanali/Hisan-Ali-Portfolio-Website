@@ -19,7 +19,7 @@ const CUT: Record<string, [number, number, number, number]> = {
   tee: [61, 64, 172, 857], shirt: [58, 64, 522, 838], knit: [59, 64, 524, 850], hoodie: [64, 64, 522, 850], overshirt: [60, 64, 522, 835], varsity: [60, 64, 522, 852], parka: [66, 64, 526, 705], overcoat: [60, 64, 526, 608], chef: [57, 64, 474, 804], blouse: [70, 92, 164, 0], swim: [56, 64, 204, 0],
 };
 /** Height and tilt of the rim of each hat, and how tightly it sits. */
-const RIM: Record<string, [number, number, number, number]> = { cap: [1.514, .157, 1, 1], beanie: [1.506, .25, 1, 1], swimcap: [1.496, .4, .98, 1], chefHat: [1.523, .045, 1, 1], sunhat: [1.522, 0, 1, 1], beret: [1.526, .075, 1, 1] };
+const RIM: Record<string, [number, number, number, number]> = { cap: [1.557, .157, 1, 1], beanie: [1.547, .25, 1, 1], swimcap: [1.534, .4, .98, 1], chefHat: [1.569, .045, 1, 1], sunhat: [1.567, 0, 1, 1], beret: [1.574, .075, 1, 1] };
 /** How far a strap has to come out over what is worn beneath it (m). */
 const THICK: Record<string, number> = { tee: 0, blouse: 0, swim: 0, shirt: .002, knit: .005, chef: .005, hoodie: .007, overshirt: .008, varsity: .009, parka: .016, overcoat: .015 };
 const CLOTH: Record<string, Stuff> = { tee: Stuff.jersey, shirt: Stuff.woven, knit: Stuff.knit, hoodie: Stuff.jersey, overshirt: Stuff.canvas, varsity: Stuff.wool, parka: Stuff.shell, overcoat: Stuff.wool, chef: Stuff.woven, blouse: Stuff.woven, swim: Stuff.shell };

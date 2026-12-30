@@ -1,6 +1,6 @@
 // Opens the file with every head, hairstyle and garment in it (made by tools/people/bake.mjs) and gets each one ready to be worn.
 import * as THREE from 'three';
-import { TAIL, bind, type Cloth } from './frame';
+import { TAIL, TIE, bind, type Cloth } from './frame';
 
 const SKIRTS = new Set(['skirt', 'longSkirt', 'parka', 'overcoat', 'chef', 'bib', 'waistApron', 'blouse']), ONHEAD = new Set(['cap', 'beanie', 'swimcap', 'chefHat', 'sunhat', 'beret', 'glasses', 'shades']);
 const SKIN = new Set(['head', 'arm', 'leg']), SHOES = new Set(['sneaker', 'boot']), LEGS = new Set(['trousers', 'shorts', 'swim']);
@@ -60,7 +60,7 @@ export function piece(name: string): Piece | null {
     const pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), bone = new Uint8Array(n * 4), share = new Uint8Array(n * 4), mark = new Uint8Array(n * 4), man = face ? new Int8Array(n * 4) : null, move = face ? new Uint8Array(n * 4) : null, tri = n > 65535 ? new Uint32Array(count) : new Uint16Array(count); let at = 0, to = 0;
     for (const [sheet, side] of [[half, 1], [half, -1], [whole, 1]] as const) {
       if (!sheet) continue; const c = sheet.cols, isWhole = sheet === whole; let root: [number, number, number] | undefined;
-      if (hair && isWhole && name === 'ponytail') { let best = 0; for (let i = 1; i < sheet.n; i++) if (c[1][i] > c[1][best]) best = i; root = [0, c[1][best] / 10 - 12, c[2][best] / 10]; }
+      if (hair && isWhole && name === 'ponytail') root = [...TIE];
       for (let i = 0; i < sheet.n; i++) {
         const v = at + i, o = v * 4; let x = c[0][i]; const seam = !isWhole && Math.abs(x) <= 6; if (seam) x = 0; pos[o] = x * side; pos[o + 1] = c[1][i]; pos[o + 2] = c[2][i];
         let a = c[3][i] / 127, b = c[4][i] / 127; const up = 1 - Math.abs(a) - Math.abs(b); if (up < 0) { const s = (1 - Math.abs(b)) * (a < 0 ? -1 : 1); b = (1 - Math.abs(a)) * (b < 0 ? -1 : 1); a = s; } if (seam) a = 0; const l = 127 / (Math.hypot(a, b, up) || 1);

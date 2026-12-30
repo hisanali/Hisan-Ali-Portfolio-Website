@@ -1,6 +1,7 @@
 // What people wear on top: hats, glasses, a backpack, a scarf and a tie. Figure millimetres; hats in the head's own frame until the end.
 import { bone, clamp, cloud, egg, join, mix, step } from './sdf.mjs';
 import { HEAD_AT } from './body.mjs';
+import { SIZE } from './head.mjs';
 import { cloth, cord, cross, facing, normalAt, onto, sheet, unround } from './tailor.mjs';
 import { OVER, SHIRTED } from './clothes.mjs';
 
@@ -10,8 +11,8 @@ function away(m, c) {
   let s = 0; for (let i = 0; i < m.tri.length; i += 3) { const [a, b, d] = [m.tri[i] * 3, m.tri[i + 1] * 3, m.tri[i + 2] * 3], P = m.pos, n = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[d] - P[a], P[d + 1] - P[a + 1], P[d + 2] - P[a + 2]]); s += n[0] * (P[a] - c[0]) + n[1] * (P[a + 1] - c[1]) + n[2] * (P[a + 2] - c[2]); }
   if (s < 0) { for (let i = 0; i < m.tri.length; i += 3) { const t = m.tri[i + 1]; m.tri[i + 1] = m.tri[i + 2]; m.tri[i + 2] = t; } for (let i = 0; i < m.nor.length; i++) m.nor[i] *= -1; } return m;
 }
-const onHead = m => { for (let i = 0; i < m.pos.length; i += 3) { m.pos[i] += HEAD_AT[0]; m.pos[i + 1] += HEAD_AT[1]; m.pos[i + 2] += HEAD_AT[2]; } return m; };
-const MID = [0, 33, -7], seam = m => { for (let i = 0; i < m.pos.length; i += 3) if (Math.abs(m.pos[i]) < 0.02) { m.pos[i] = 0; m.nor[i] = 0; const l = Math.hypot(m.nor[i + 1], m.nor[i + 2]) || 1; m.nor[i + 1] /= l; m.nor[i + 2] /= l; } return m; };
+const onHead = m => { for (let i = 0; i < m.pos.length; i += 3) { for (let k = 0; k < 3; k++) m.pos[i + k] = m.pos[i + k] * SIZE + HEAD_AT[k]; } return m; };
+const MID = [0, 34, -8], seam = m => { for (let i = 0; i < m.pos.length; i += 3) if (Math.abs(m.pos[i]) < 0.02) { m.pos[i] = 0; m.nor[i] = 0; const l = Math.hypot(m.nor[i + 1], m.nor[i + 2]) || 1; m.nor[i + 1] /= l; m.nor[i + 2] /= l; } return m; };
 /** One side of a hat, `at(a, v)` with a from the front (0) to the back (π). */
 const side = (at, nu, nv, c = MID) => seam(onHead(away(sheet((u, v) => { const p = at(u * Math.PI, v); if (u === 0 || u === 1) p[0] = 0; return p; }, nu, nv), c)));
 const FINE = [[26, 12], [14, 6], [8, 4]], made = (zone, make, upto = 2) => ({ zone, at: k => k <= upto ? make(k) : null });
@@ -20,31 +21,31 @@ const crown = (rim, R, more = () => 0, flat = 1) => (a, v) => { const y = rim(a)
 const edge = (at, turn = 5) => (a, v) => { if (v > 0) return at(a, v); const p = at(a, 0.001), q = [p[0] - MID[0], 0, p[2] - MID[2]], l = Math.hypot(...q) || 1; return [p[0] - q[0] / l * turn, p[1] + 1.5, p[2] - q[2] / l * turn]; };
 
 export function cap() {
-  const rim = a => mix(40, 6, step(0.5, 2.5, a)), R = [87, 92, 108], groove = a => -1.6 * Math.exp(-(((a % 1.0472) / 0.06) ** 2)) - 1.6 * Math.exp(-(((1.0472 - a % 1.0472) / 0.06) ** 2)), at = crown(rim, R, (a, v) => groove(a) * step(0, 0.1, v) + 5 * Math.cos(a) * Math.sin(Math.PI * Math.min(1, v * 1.4)) * step(1.6, 0.2, a));
-  const wide = 1.2, brim = (u, v) => { const a = u * wide, p = at(a, 0.02), reach = 74 * Math.sqrt(Math.max(0, 1 - (a / wide) ** 2)) ** 0.75, k = v < 0.5 ? v * 2 : (1 - v) * 2, x = p[0] * (1 + 0.1 * k), curl = (x / 70) ** 2; return [x, p[1] + 1 - 16 * curl * (0.35 + 0.65 * k) - 7 * k * k + (v < 0.5 ? 1.8 : -1.8), p[2] - 3 + reach * k + (k < 0.01 ? -4 : 0)]; };
+  const rim = a => mix(40, 6, step(0.5, 2.5, a)), R = [94, 95, 110], groove = a => -1.6 * Math.exp(-(((a % 1.0472) / 0.06) ** 2)) - 1.6 * Math.exp(-(((1.0472 - a % 1.0472) / 0.06) ** 2)), at = crown(rim, R, (a, v) => groove(a) * step(0, 0.1, v) + 5 * Math.cos(a) * Math.sin(Math.PI * Math.min(1, v * 1.4)) * step(1.6, 0.2, a));
+  const wide = 1.2, brim = (u, v) => { const a = u * wide, p = at(a, 0.02), reach = 80 * Math.sqrt(Math.max(0, 1 - (a / wide) ** 2)) ** 0.75, k = v < 0.5 ? v * 2 : (1 - v) * 2, x = p[0] * (1 + 0.1 * k), curl = (x / 70) ** 2; return [x, p[1] + 1 - 16 * curl * (0.35 + 0.65 * k) - 7 * k * k + (v < 0.5 ? 1.8 : -1.8), p[2] - 3 + reach * k + (k < 0.01 ? -4 : 0)]; };
   return [made(0, k => side(edge(at), FINE[k][0], FINE[k][1])), made(1, k => { const m = sheet((u, v) => { const p = brim(u, v); if (u === 0) p[0] = 0; return p; }, [14, 8, 5][k], [10, 6, 4][k], { soft: false }); return seam(onHead(away(m, [0, 34, 90]))); }), made(0, k => side((a, v) => { const w = v * 1.5; return [Math.sin(a) * 7 * Math.sin(w), MID[1] + R[1] + 0.5 + 4 * Math.cos(w), MID[2] + Math.cos(a) * 7 * Math.sin(w)]; }, 6, 3), 0)];
 }
 export function beanie() {
-  const rim = a => mix(40, -10, step(0.3, 2.4, a)), R = [89, 101, 110], rib = k => k ? () => 0 : (a, v) => 1.7 * Math.abs(Math.sin(a * 20)) * (1 - v * v), top = k => crown(rim, R, rib(k), 0.9), cuff = k => (a, v) => { const w = [[0, -4], [0, 5], [0.12, 8], [0.42, 8], [0.5, 5], [0.49, -1]][Math.round(v * 5)], p = top(k)(a, w[0] * 0.62), q = [p[0], 0, p[2] + 7], l = Math.hypot(...q) || 1; return [p[0] + q[0] / l * w[1], p[1], p[2] + q[2] / l * w[1]]; };
+  const rim = a => mix(40, -10, step(0.3, 2.4, a)), R = [95, 105, 111], rib = k => k ? () => 0 : (a, v) => 1.7 * Math.abs(Math.sin(a * 20)) * (1 - v * v), top = k => crown(rim, R, rib(k), 0.9), cuff = k => (a, v) => { const w = [[0, -4], [0, 5], [0.12, 8], [0.42, 8], [0.5, 5], [0.49, -1]][Math.round(v * 5)], p = top(k)(a, w[0] * 0.62), q = [p[0], 0, p[2] - MID[2]], l = Math.hypot(...q) || 1; return [p[0] + q[0] / l * w[1], p[1], p[2] + q[2] / l * w[1]]; };
   return [made(0, k => side(top(k), [64, 14, 8][k], FINE[k][1])), made(1, k => side(cuff(k), [64, 14, 8][k], 5))];
 }
-export function swimcap() { const rim = a => a < 1.5 ? mix(46, 8, step(0.5, 1.5, a)) : mix(8, -34, step(1.6, 2.6, a)), at = crown(rim, [80, 84, 101]); return [made(0, k => side(edge(at, 3), FINE[k][0], FINE[k][1]))]; }
+export function swimcap() { const rim = a => a < 1.5 ? mix(46, 8, step(0.5, 1.5, a)) : mix(8, -34, step(1.6, 2.6, a)), at = crown(rim, [85, 84, 99]); return [made(0, k => side(edge(at, 3), FINE[k][0], FINE[k][1]))]; }
 export function chef() {
-  const base = crown(a => mix(42, 24, step(0.4, 2.6, a)), [84, 90, 105]), ring = (a, y, r, pleat) => { const p = base(a, 0.01), k = r * (1 + pleat * Math.sin(a * 13)); return [p[0] * k, y + (p[1] - 34) * 0.5, MID[2] + (p[2] - MID[2]) * k]; };
+  const base = crown(a => mix(42, 24, step(0.4, 2.6, a)), [91, 93, 107]), ring = (a, y, r, pleat) => { const p = base(a, 0.01), k = r * (1 + pleat * Math.sin(a * 13)); return [p[0] * k, y + (p[1] - 34) * 0.5, MID[2] + (p[2] - MID[2]) * k]; };
   const rows = [[34, 0.96, 0], [34, 1.02, 0], [86, 1.05, 0], [90, 1.03, 0], [98, 1.15, 0.03], [122, 1.31, 0.045], [148, 1.34, 0.05], [166, 1.16, 0.045], [175, 0.72, 0.04], [172, 0.3, 0.02], [170, 0, 0]];
   return [made(0, k => side((a, v) => { const s = v * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(s)), t = s - i, r = rows[i].map((e, j) => mix(e, rows[i + 1][j], t)); return ring(a, r[0], r[1], r[2] * (k < 2 ? 1 : 0)); }, [52, 26, 8][k], 10))];
 }
 export function sunhat() {
-  const rim = () => 36, R = [86, 78, 105], at = crown(rim, R, () => 0, 0.72), wave = (a, k) => 36 - 16 * k * k - 9 * k * Math.cos(2 * a) + 3 * k * Math.sin(5 * a);
-  return [made(0, k => side(at, FINE[k][0], FINE[k][1])), made(0, k => side((a, v) => { const j = v < 0.5 ? v * 2 : (1 - v) * 2, p = at(a, 0), e = 92 + 5 * Math.cos(3 * a), l = Math.hypot(p[0], p[2] + 7) || 1, s = (l - 5 + e * j) / l; return [p[0] * s, wave(a, j) + (v < 0.5 ? 1.6 : -1.6), MID[2] + (p[2] + 7) * s]; }, [30, 16, 10][k], [8, 6, 4][k], [0, 36, -7])), made(1, k => side((a, v) => { const [h, o] = [[0, 0], [0, 3], [0.24, 3], [0.24, 0]][Math.round(v * 3)], p = at(a, h), l = Math.hypot(p[0], p[2] + 7) || 1; return [p[0] * (1 + o / l), p[1], MID[2] + (p[2] + 7) * (1 + o / l)]; }, FINE[k][0], 3))];
+  const rim = () => 36, R = [93, 82, 108], at = crown(rim, R, () => 0, 0.72), wave = (a, k) => 36 - 16 * k * k - 9 * k * Math.cos(2 * a) + 3 * k * Math.sin(5 * a);
+  return [made(0, k => side(at, FINE[k][0], FINE[k][1])), made(0, k => side((a, v) => { const j = v < 0.5 ? v * 2 : (1 - v) * 2, p = at(a, 0), e = 76 + 5 * Math.cos(3 * a), l = Math.hypot(p[0], p[2] - MID[2]) || 1, s = (l - 5 + e * j) / l; return [p[0] * s, wave(a, j) + (v < 0.5 ? 1.6 : -1.6), MID[2] + (p[2] - MID[2]) * s]; }, [30, 16, 10][k], [8, 6, 4][k], [0, 36, -7])), made(1, k => side((a, v) => { const [h, o] = [[0, 0], [0, 3], [0.24, 3], [0.24, 0]][Math.round(v * 3)], p = at(a, h), l = Math.hypot(p[0], p[2] - MID[2]) || 1; return [p[0] * (1 + o / l), p[1], MID[2] + (p[2] - MID[2]) * (1 + o / l)]; }, FINE[k][0], 3))];
 }
 export function beret() {
-  const rows = [[42, 0.97, 0], [46, 1.0, 0], [54, 1.18, 0.4], [66, 1.34, 0.8], [80, 1.36, 1], [96, 1.16, 1], [106, 0.78, 1], [110, 0.36, 1], [111, 0, 1]], base = crown(a => 42 - 16 * step(0.5, 2.6, a), [85, 90, 106]);
+  const rows = [[42, 0.97, 0], [46, 1.0, 0], [54, 1.18, 0.4], [66, 1.34, 0.8], [80, 1.36, 1], [96, 1.16, 1], [106, 0.78, 1], [110, 0.36, 1], [111, 0, 1]], base = crown(a => 42 - 16 * step(0.5, 2.6, a), [92, 93, 108]);
   const at = (a, v) => { const s = v * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(s)), t = s - i, [y, r, k] = rows[i].map((e, j) => mix(e, rows[i + 1][j], t)), q = Math.abs(a > Math.PI ? a - TAU : a), p = base(q, 0.01), x = a > Math.PI ? -p[0] : p[0]; return [x * r + 17 * k, y + (p[1] - 40) * (1 - k * 0.7) - x * r * 0.2 * k, MID[2] + (p[2] - MID[2]) * r - 12 * k]; };
   return [{ zone: 0, whole: true, at: k => onHead(away(sheet((u, v) => at(u * TAU, v), [40, 22, 12][k], [16, 8, 5][k], { round: true }), [0, 60, -7])) }];
 }
-const lens = (w, h, n) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 2.7 + Math.abs(s) ** 2.7) ** (-1 / 2.7), x = 32.5 + c * k * w, y = -5.5 + s * k * h; return [x, y, 93.5 - 0.0042 * x * x + 0.04 * y]; });
-const frames = dark => [made(0, k => seam(onHead(cord(lens(21, 15.6, [22, 12][k]), dark ? 1.9 : 1.35, 5))), 1), made(0, k => seam(onHead(cord([[0, 0.5, 95.6], [5, 0.9, 95.2], [11.6, -1.5, 93]], 1.3, 5))), 1), made(0, k => seam(onHead(cord([[53.4, 1.5, 81.6], [64, 4, 69], [72.6, 5.6, 40], [75.6, 6, 8], [74.6, 1, -8], [72, -8, -15]], 1.5, 4))), 1), ...(dark ? [made(1, k => { const ring = lens(20, 14.7, [18, 10][k]); return seam(onHead(away(sheet((u, v) => { const p = ring[Math.round(u * (ring.length - 1))]; return [mix(p[0], 32.5, v), mix(p[1], -5.5, v), p[2] + 1.6 * v]; }, ring.length - 1, 2), [32, 0, 0]))); }, 1)] : [])];
+const lens = (w, h, n) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 2.3 + Math.abs(s) ** 2.3) ** (-1 / 2.3), x = 35.4 + c * k * w, y = -1.5 + s * k * h; return [x, y, 98 - 0.0048 * x * x + 0.05 * y]; });
+const frames = dark => [made(0, k => seam(onHead(cord(lens(25.6, dark ? 20 : 22.5, [26, 14][k]), dark ? 2.5 : 1.9, 5))), 1), made(0, k => seam(onHead(cord([[0, 5, 100], [5, 5, 99.4], [11.4, 3, 97]], 1.9, 5))), 1), made(0, k => seam(onHead(cord([[60.6, 4, 80.4], [70, 5.4, 66], [77, 7, 40], [82, 8.4, 10], [80.4, 3.4, -8], [77.4, -5, -14]], 1.9, 4))), 1), ...(dark ? [made(1, k => { const ring = lens(24.6, 19, [22, 12][k]); return seam(onHead(away(sheet((u, v) => { const p = ring[Math.round(u * (ring.length - 1))]; return [mix(p[0], 35.4, v), mix(p[1], -1.5, v), p[2] + 2 * v]; }, ring.length - 1, 2), [34, 0, 0]))); }, 1)] : [])];
 export const glasses = () => frames(false), shades = () => frames(true);
 
 /** A flat strip lying on the cloth, through points with the way out at each. */

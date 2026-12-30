@@ -11,8 +11,8 @@ export type Feeling = 'calm' | 'happiness' | 'sadness' | 'anger' | 'fear' | 'sur
 
 // smile, jaw, brow up, brow inner (- frowns), lid (- wide open), pucker | slump (- stands tall), shrug, breath, head down, head tilt, restless eyes, fists, pace
 const SHAPES: Record<Feeling, number[]> = {
-  calm: [.06, 0, 0, 0, .05, 0, 0, 0, 1, 0, 0, .5, .34, 1],
-  happiness: [.95, .10, .32, .06, .15, -.3, -.35, 0, 1.15, -.04, .05, .5, .3, 1.06],
+  calm: [.14, 0, .04, 0, 0, 0, 0, 0, 1, 0, 0, .5, .34, 1],
+  happiness: [.95, .16, .36, .06, .06, -.3, -.35, 0, 1.15, -.04, .05, .5, .3, 1.06],
   sadness: [-.75, 0, .02, 1, .26, .05, .9, .05, .8, .24, .06, .3, .4, .76],
   anger: [-.5, .03, -.6, -1, .12, .12, -.1, .35, 1.5, .07, 0, .2, .95, 1.14],
   fear: [-.8, .36, .8, .95, -.75, .05, .35, .9, 1.9, -.05, 0, .9, .7, 1.1],
@@ -21,14 +21,14 @@ const SHAPES: Record<Feeling, number[]> = {
   curiosity: [.18, .06, .55, .1, -.22, 0, -.1, 0, 1.05, .05, .13, .4, .3, .95],
   excitement: [1, .38, .75, .1, -.35, -.3, -.5, .2, 1.7, -.06, 0, .7, .5, 1.12],
   nervousness: [-.18, .04, .25, .65, -.1, .18, .35, .5, 1.6, .07, 0, 1, .62, 1.05],
-  confidence: [.36, 0, .05, -.18, .1, 0, -.75, -.1, .95, -.05, 0, .25, .3, 1.05],
+  confidence: [.42, 0, .08, -.18, .05, 0, -.75, -.1, .95, -.05, 0, .25, .3, 1.05],
   disappointment: [-.5, 0, -.1, .6, .3, 0, .65, 0, .85, .2, .05, .3, .35, .85],
   embarrassment: [.3, 0, .3, .65, .22, .1, .45, .4, 1.2, .24, .12, .8, .5, .9],
   frustration: [-.45, .02, -.35, -.65, .28, .4, .1, .3, 1.35, .1, 0, .4, .8, 1.05],
   pain: [-.6, .34, -.35, -.25, .72, -.4, .6, .6, 1.6, .14, .06, .1, .85, .7],
   exhaustion: [-.12, .36, .1, .5, .42, 0, .85, -.1, 2.1, .18, 0, .2, .3, .8],
   boredom: [-.2, 0, -.1, .1, .42, .06, .5, -.1, .8, .08, .16, .6, .3, .9],
-  relaxation: [.36, 0, 0, .12, .22, 0, .1, -.1, .8, -.02, .05, .35, .26, .94],
+  relaxation: [.42, 0, .04, .12, .10, 0, .1, -.1, .8, -.02, .05, .35, .26, .94],
   suspicion: [-.2, 0, -.25, -.6, .38, .12, 0, .1, 1, .05, .1, .15, .45, .92],
   concentration: [-.04, 0, -.2, -.38, .15, .16, .15, 0, .95, .13, 0, .15, .36, .97],
 };
@@ -198,7 +198,7 @@ export function feel(look: Look, x: number, y: number, z: number, ry: number, cu
   if (now > m.blink + .24) { const r = hash(now * 11.3 + s * 3); m.blink = now + (r < .12 ? .06 : (1.1 + 4.6 * r) * (m.feel === 'nervousness' && k > .3 ? .45 : 1)); }
   const b = now - m.blink, shut = b < 0 ? 0 : b < .065 ? b / .065 : b < .10 ? 1 : Math.max(0, 1 - (b - .10) / .13);
   const facing = senses.glare * Math.max(0, Math.sin(ry + m.headYaw) * senses.sun.x + Math.cos(ry + m.headYaw) * senses.sun.z);
-  const squint = Math.max(facing * (senses.sun.y < .75 ? .42 : .15), senses.rain * (cue.umbrella ? 0 : .26), senses.wind * .10);
+  const squint = Math.max(facing * (senses.sun.y < .75 ? .13 : .05), senses.rain * (cue.umbrella ? 0 : .12), senses.wind * .05);
   const open = clamp(v[4] + squint + Math.max(0, m.eyeY < 0 ? -m.eyeY * .22 : 0), -1, .8);
   m.lid = cue.lying ? 1 : open + (1 - open) * shut;
   // ---- speech: a sound, a pause, a breath, and hands that go with it ----

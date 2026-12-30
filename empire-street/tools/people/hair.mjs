@@ -1,10 +1,12 @@
-// Hair as many tapering locks laid over the skull, in the head's own millimetres.
-import { bone, clamp, cloud, egg, join, mix, speck, step } from './sdf.mjs';
+// Hair the way it is sculpted for an animated film: a few broad, tapering locks laid over the head, in the head's own millimetres.
+import { bone, clamp, cloud, egg, join, mix, step } from './sdf.mjs';
+import { SKULL as K, head } from './head.mjs';
+const dome = head(0, false), TAU = Math.PI * 2, hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 /** Where a direction from the middle of the skull meets it: `side` round from the forehead (0) past the ear (1.57) to the nape (3.14), `up` from the brow line to the crown. */
-export const scalp = (side, up, out = 0) => { const c = Math.cos(up), dx = Math.sin(side) * c, dy = Math.sin(up), dz = Math.cos(side) * c, k = 1 / Math.sqrt((dx / 72.5) ** 2 + (dy / 75.5) ** 2 + (dz / 93.5) ** 2) + out; return [dx * k, 33 + dy * k, -7 + dz * k]; };
+export const scalp = (side, up, out = 0) => { const c = Math.cos(up), dx = Math.sin(side) * c, dy = Math.sin(up), dz = Math.cos(side) * c, k = 1 / Math.sqrt((dx / K.x) ** 2 + (dy / K.y) ** 2 + (dz / K.z) ** 2) + out; return [dx * k, K.up + dy * k, K.back + dz * k]; };
 /** A set of locks: each is points `[x, y, z, half width, half thickness]` with the flat side turned to the head's middle. */
 export function hairOf(locks, soft = 2.2) {
-  const CELL = 22, FAR = 13, cells = new Map(), pieces = [];
+  const CELL = 26, FAR = 15, cells = new Map(), pieces = [];
   locks.forEach((points, which) => {
     const p = curve(points, points.length > 12 ? 2 : 4); let run = 0; const long = p.reduce((m, q, i) => m + (i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1], q[2] - p[i - 1][2]) : 0), 0);
     for (let i = 0; i < p.length - 1; i++) {
@@ -34,22 +36,21 @@ export function curve(points, fine) {
 }
 
 // ---- the cuts -------------------------------------------------------------------------------
-const TAU = Math.PI * 2;
-/** Everything the hair must stay outside of: the skull, the face, the neck and the shoulders. */
+/** Everything the hair must stay outside of: the head, the neck and the shoulders with what is worn on them. */
 const block = (x, y, z, open) => {
-  const a = Math.abs(x); let d = egg(a, y - 33, z + 7, 73, 76, 94);
-  d = join(d, egg(a, y + 40, z - 24, 63, 68, 66), 20); d = join(d, bone(a, y, z, 0, -40, -22, 0, -150, -34, 46, 50), 20); d = join(d, bone(a, y, z, 0, -178, -34, 130, -196, -26, 46, 44), 30);
-  if (open) d = Math.min(d, egg(a, y + 22, z - 88, open, 88, 60));
+  const a = Math.abs(x); let d = dome(a, y, z); d = join(d, bone(a, y, z, 0, -34, -13, 0, -150, -21, 30, 34), 16); d = join(d, bone(a, y, z, 0, -147, -21, 92, -160, -15, 35, 33), 22);
+  if (open) d = Math.min(d, egg(a, y + 25, z - 92, open, 88, 60));
   return d;
 };
 let seed = 1; const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, between = (a, b) => a + (b - a) * rnd();
 /** Lets one lock go from `at` in the direction `go` and follows it as it lies on the head and falls. */
-function lay(at, go, long, { lift = 6, fall = 0.05, wide = 12, thick = 5, open = 0, curl = 0, turn = 0, tip = 0.25, root = 0.75, pull, end = -1e9 } = {}) {
-  let [x, y, z] = at, [a, b, c] = go; const ds = 9, points = [], n = Math.max(3, Math.round(long / ds)), phase = rnd() * TAU, g = [0, 0, 0]; let l = Math.hypot(a, b, c); a /= l; b /= l; c /= l;
+function lay(at, go, long, { lift = 6, fall = 0.05, wide = 12, thick = 5, open = 0, curl = 0, turn = 0, tip = 0.25, root = 0.75, pull, under = 0, end = -1e9 } = {}) {
+  let [x, y, z] = at, [a, b, c] = go; const ds = 16, points = [], n = Math.max(3, Math.round(long / ds)), phase = rnd() * TAU, g = [0, 0, 0]; let l = Math.hypot(a, b, c); a /= l; b /= l; c /= l;
   for (let i = 0; i <= n; i++) {
     const t = i / n, w = wide * (t < 0.2 ? mix(root, 1, t / 0.2) : t > 0.55 ? mix(1, tip, ((t - 0.55) / 0.45) ** 1.6) : 1), h = thick * (t > 0.6 ? mix(1, 0.4, (t - 0.6) / 0.4) : 1), wave = curl * step(0.05, 0.4, t);
     points.push([x + wave * Math.cos(phase + i * turn), y, z + wave * Math.sin(phase + i * turn), w, h]); if (y < end) break;
-    b -= fall; if (pull) { const px = pull[0] - x, py = pull[1] - y, pz = pull[2] - z, m = Math.hypot(px, py, pz) || 1; if (m < 10) break; const k = pull[3] ?? 0.35; a += px / m * k; b += py / m * k; c += pz / m * k; }
+    b -= fall; if (under && y < end + 46) { const m = Math.hypot(x, z + 14) || 1; a -= x / m * under; c -= (z + 14) / m * under; }
+    if (pull) { const px = pull[0] - x, py = pull[1] - y, pz = pull[2] - z, m = Math.hypot(px, py, pz) || 1; if (m < 10) break; const k = pull[3] ?? 0.35; a += px / m * k; b += py / m * k; c += pz / m * k; }
     l = Math.hypot(a, b, c); a /= l; b /= l; c /= l; let nx = x + a * ds, ny = y + b * ds, nz = z + c * ds;
     const want = lift * Math.min(1, 0.35 + t * 2);
     for (let k = 0; k < 3; k++) { const d = block(nx, ny, nz, open), e = 1; g[0] = block(nx + e, ny, nz, open) - d; g[1] = block(nx, ny + e, nz, open) - d; g[2] = block(nx, ny, nz + e, open) - d; const m = Math.hypot(...g) || 1, over = want - d; if (over > 0) { nx += g[0] / m * over; ny += g[1] / m * over; nz += g[2] / m * over; } else if (-over > 0 && ny > 20 && !pull?.[4]) { nx += g[0] / m * over * 0.6; ny += g[1] / m * over * 0.6; nz += g[2] / m * over * 0.6; } }
@@ -59,82 +60,85 @@ function lay(at, go, long, { lift = 6, fall = 0.05, wide = 12, thick = 5, open =
 }
 const line = [[0, 63], [0.35, 61], [0.6, 54], [0.85, 42], [1.02, 20], [1.12, -8], [1.2, -20], [1.28, -14], [1.36, 10], [1.5, 24], [1.72, 22], [1.92, 4], [2.1, -26], [2.35, -48], [2.7, -57], [3.15, -58]];
 /** How far a point on the head lies inside the hairline. */
-export const hairline = (x, y, z) => { const s = Math.atan2(Math.abs(x), z + 7); let i = 0; while (i < line.length - 2 && s > line[i + 1][0]) i++; const t = clamp((s - line[i][0]) / (line[i + 1][0] - line[i][0]), 0, 1); return y - mix(line[i][1], line[i + 1][1], t); };
+export const hairline = (x, y, z) => { const s = Math.atan2(Math.abs(x), z - K.back); let i = 0; while (i < line.length - 2 && s > line[i + 1][0]) i++; const t = clamp((s - line[i][0]) / (line[i + 1][0] - line[i][0]), 0, 1); return y - mix(line[i][1], line[i + 1][1], t); };
 /** Close-lying hair all over the scalp, `thick(x, y, z)` deep, running out at the hairline. */
-const close = thick => (x, y, z) => { if (z > 100 || y < -80) return 40; const h = hairline(x, y, z); return egg(Math.abs(x), y - 33, z + 7, 72.5 - 7 * step(30, 95, z), 75.5, 93.5) * 0.9 - mix(-7, thick(x, y, z), step(-7, 9, h)) + Math.max(0, -h - 12) * 0.5; };
+const close = thick => (x, y, z) => { if (z > 112 || y < -84) return 40; const h = hairline(x, y, z); return dome(Math.abs(x), y, z) * 0.9 - mix(-7, thick(x, y, z), step(-7, 9, h)) + Math.max(0, -h - 12) * 0.5; };
 
+const norm = v => { const l = Math.hypot(...v) || 1; return v.map(k => k / l); };
 const crossed = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-/** Hair brushed away from (or toward) one place on the head, `pole`: a volume `thick(x, y, z)` deep with grooves along the hairs, and a broken edge at the hairline. */
-function combed({ pole, turn = 0, n = 17, deep = 5, thick, edge = 5, soft = 10, both = false, drop = () => 0, low = -84 }) {
-  const p = norm(pole), t1 = norm(crossed(Math.abs(p[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], p)), t2 = crossed(p, t1), r = n / 6.28, out = [0, 0];
-  const way = (x, y, z) => { if (both) x = Math.abs(x); const a = x / 72.5, b = (y - 33) / 75.5, c = (z + 7) / 93.5, l = Math.hypot(a, b, c) || 1, s = Math.acos(clamp((a * p[0] + b * p[1] + c * p[2]) / l, -1, 1)); out[1] = s; out[0] = Math.atan2(a * t1[0] + b * t1[1] + c * t1[2], a * t2[0] + b * t2[1] + c * t2[2]) + turn * s; return out; };
-  const groove = (a, s, k, seed) => Math.pow(1 - Math.abs(cloud(Math.cos(a) * r * k + 20, Math.sin(a) * r * k + 40, s * 0.62 + seed) * 2 - 1), 2);
-  const f = (x, y, z) => {
-    if (z > 118 || y < low - 20) return 40; const [a, s] = way(x, y, z), near = step(0.08, 0.6, s) * step(3.1, 2.7, s), g = (groove(a, s, 1, 3) + 0.5 * groove(a, s, 2.4, 9)) * near, h = hairline(x, y, z) + drop(x, y, z) + edge * (cloud(Math.cos(a) * r * 1.9 + 7, Math.sin(a) * r * 1.9 + 70, 5) * 2 - 1);
-    return egg(Math.abs(x), y - 33, z + 7, 72.5 - 7 * step(30, 95, z), 75.5, 93.5) * 0.9 - mix(-7, (t => t - Math.min(deep, t * 0.42) * g)(thick(x, y, z)), step(-6, soft, h)) + Math.max(0, -h - 12) * 0.5;
+const round = u => Math.sqrt(Math.max(0.06, 1 - (2 * u - 1) ** 2)), laid = u => u < 0.88 ? u / 0.88 : (1 - u) / 0.12;
+/** Hair brushed away from (or toward) one place on the head, `pole`, as `n` broad locks: each a rounded ridge, `deep` high, that lies a little `over` the next and ends in its own soft point at the hairline. */
+function combed({ pole, turn = 0, n = 11, deep = 8, over = 4, thick, edge = 6, tip = 9, soft = 9, both = false, drop = () => 0, low = -88, wave = 0.55, uneven = 4 }) {
+  const p = norm(pole), t1 = norm(crossed(Math.abs(p[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], p)), t2 = crossed(p, t1), out = [0, 0, 0, 0];
+  const way = (x, y, z) => {
+    if (both) x = Math.abs(x); const a = x / K.x, b = (y - K.up) / K.y, c = (z - K.back) / K.z, l = Math.hypot(a, b, c) || 1, s = Math.acos(clamp((a * p[0] + b * p[1] + c * p[2]) / l, -1, 1)), w = Math.atan2(a * t1[0] + b * t1[1] + c * t1[2], a * t2[0] + b * t2[1] + c * t2[2]) + turn * s;
+    const A = (w / TAU + 3) * n + wave * (cloud(Math.cos(w) * 1.7 + 4, Math.sin(w) * 1.7 + 8, s * 0.9 + 2) * 2 - 1), i = Math.floor(A); out[0] = (i % n + n) % n; out[1] = A - i; out[2] = s; out[3] = step(0.06, 0.55, s) * step(3.1, 2.7, s); return out;
   };
-  f.strand = (x, y, z) => { const [a, s] = way(x, y, z); return [clamp(s / 2.6, 0, 1), a * 9.3, 1 - clamp(groove(a, s, 1, 3) + 0.4 * groove(a, s, 2.4, 9), 0, 1) * 1.4]; };
+  const f = (x, y, z) => {
+    if (z > 142 || y < low - 20) return 40; const [i, u, , near] = way(x, y, z), h = hairline(x, y, z) + drop(x, y, z) + edge * (hash(i) * 2 - 1) - tip * ((2 * u - 1) ** 2 - 0.4), T = thick(x, y, z);
+    const t = T + near * Math.min(1, T / 14) * (over * (laid(u) - 0.5) + uneven * (hash(i + 31) - 0.5) - Math.min(deep, T * 0.5) * (1 - round(u)));
+    return dome(Math.abs(x), y, z) * 0.9 - mix(-7, t, step(-6, soft, h)) + Math.max(0, -h - 12) * 0.5;
+  };
+  f.strand = (x, y, z) => { const [i, u, s] = way(x, y, z); return [clamp(s / 2.6, 0, 1), i * 3.7 + u * 1.6, round(u) * 1.9 - 0.9]; };
   return f;
 }
-/** A tail of hair as a grooved, tapering roll along points `[x, y, z, r]`. */
-export function rope(points, { n = 9, deep = 0.2, flat = 0.8 } = {}, fine = 1) {
-  const q = curve(points, 3), m = q.length - 1, around = Math.round(16 * fine) + 4, pos = [], tri = [], hair = []; let side = [1, 0, 0];
-  for (let j = 0; j <= m; j++) { const c = q[j], a = q[Math.max(0, j - 1)], b = q[Math.min(m, j + 1)], d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), lean = side[0] * d[0] + side[1] * d[1] + side[2] * d[2], s = norm([side[0] - d[0] * lean, side[1] - d[1] * lean, side[2] - d[2] * lean]), u = crossed(d, s); side = s; for (let i = 0; i < around; i++) { const w = i / around * TAU, g = Math.pow(1 - Math.abs(cloud(Math.cos(w) * n / 6.28 + 9, Math.sin(w) * n / 6.28 + 5, j * 0.16 + points[0][0]) * 2 - 1), 2.4), r = Math.max(0.4, c[3] * (1 - deep * g)); pos.push(c[0] + s[0] * Math.cos(w) * r + u[0] * Math.sin(w) * r * flat, c[1] + s[1] * Math.cos(w) * r + u[1] * Math.sin(w) * r * flat, c[2] + s[2] * Math.cos(w) * r + u[2] * Math.sin(w) * r * flat); hair.push(j / m, w * 3, 1 - g); } }
+/** A tail of hair as a tapering roll of `n` rounded strands along points `[x, y, z, r]`, `twist` turns to a point. */
+export function rope(points, { n = 6, deep = 0.3, flat = 0.85, twist = 0.05 } = {}, fine = 1) {
+  const q = curve(points, 3), m = q.length - 1, per = Math.max(2, Math.round(4 * fine)), around = n * per, pos = [], tri = [], hair = []; let side = [1, 0, 0];
+  for (let j = 0; j <= m; j++) { const c = q[j], a = q[Math.max(0, j - 1)], b = q[Math.min(m, j + 1)], d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), lean = side[0] * d[0] + side[1] * d[1] + side[2] * d[2], s = norm([side[0] - d[0] * lean, side[1] - d[1] * lean, side[2] - d[2] * lean]), u = crossed(d, s); side = s; for (let i = 0; i < around; i++) { const w = (i / around + j * twist / 3) * TAU, k = i % per / per, g = 1 - round(k), r = Math.max(0.4, c[3] * (1 - deep * g)), e = Math.sin(w) * r * flat; pos.push(c[0] + s[0] * Math.cos(w) * r + u[0] * e, c[1] + s[1] * Math.cos(w) * r + u[1] * e, c[2] + s[2] * Math.cos(w) * r + u[2] * e); hair.push(j / m, Math.floor(i / per) * 2.3 + points[0][0], 1 - 1.6 * g); } }
   for (let j = 0; j < m; j++) for (let i = 0; i < around; i++) { const a = j * around + i, b = j * around + (i + 1) % around, c = a + around, d = b + around; tri.push(a, b, c, b, d, c); }
   return { pos: new Float32Array(pos), tri: new Uint32Array(tri), hair: new Float32Array(hair) };
 }
 
-const part = (n, f) => { const out = []; for (let i = 0; i < n; i++) out.push(...f(n > 1 ? i / (n - 1) : 0.5, i)); return out; };
 export const CUTS = {
-  /** Short and brushed forward from the crown, the front swept to one side. */
+  /** Thick and a little unruly, swept from the crown to one side over the forehead. */
   short() {
-    const thick = (x, y, z) => mix(4.5, 16, step(8, 82, y)) + 9 * step(10, 78, z) * step(48, 92, y) - 3 * step(-20, -70, y);
-    return { base: combed({ pole: [0.12, 0.82, -0.55], turn: 0.55, n: 19, deep: 6.5, thick, edge: 6, soft: 11, drop: (x, y, z) => step(30, 84, z) * (6 + 11 * step(-30, 40, x)) }) };
+    const thick = (x, y, z) => mix(7.5, 21, step(0, 86, y)) + 8 * step(10, 82, z) * step(48, 96, y) - 4 * step(-14, -66, y);
+    return { base: combed({ pole: [0.22, 0.8, -0.52], turn: 0.7, n: 13, deep: 10, over: 5, thick, edge: 6, tip: 11, soft: 10, drop: (x, y, z) => step(34, 86, z) * (7 + 11 * step(-34, 44, x)) }) };
   },
-  /** Clipped at the sides, brushed up and back at the front. */
+  /** Close at the sides, with a tall soft wave brushed up and back from the forehead. */
   quiff() {
-    const thick = (x, y, z) => { const up = step(46, 84, y); return mix(3, 15, up) + up * 19 * step(-10, 74, z) * (1 - 0.35 * (x / 60) ** 2); };
-    return { base: combed({ pole: [0.1, -0.3, 1], turn: -0.12, n: 22, deep: 7.5, thick, edge: 4, soft: 7 }) };
+    const thick = (x, y, z) => mix(5.5, 17, step(32, 84, y)) + 27 * step(44, 82, y) * step(-40, 60, z) * (1 - 0.35 * (x / 62) ** 2);
+    return { base: combed({ pole: [0.14, -0.36, 1], turn: -0.16, n: 15, deep: 10, over: 5, thick, edge: 3, tip: 4, soft: 7 }) };
   },
-  /** To the chin, from a parting on one side. */
+  /** To the chin and turned under, from a parting on one side. */
   bob() {
     seed = 5; const locks = [];
-    for (const side of [1, -1]) for (let layer = 0; layer < 3; layer++) for (let i = 0; i < 11; i++) {
-      const u = i / 10, z = mix(68, -72, u) + between(-4, 4), x = 18 - 14 * u, at = drop(x, z, 2), back = step(0.45, 1, u);
-      locks.push(lay(at, [side * (1 - back * 0.55), 0.1, mix(0.28, -0.75, u)], 400, { lift: 5 + layer * 4.5, fall: 0.055 + 0.02 * layer, wide: between(11, 15), thick: 6, open: 50 + between(0, 4), end: between(-104, -92) + 6 * u, tip: 0.4 }));
+    for (const side of [1, -1]) for (let layer = 0; layer < 2; layer++) for (let i = 0; i < 7; i++) {
+      const u = (i + layer * 0.5) / 6.5, z = mix(66, -76, u), x = 16 - 13 * u, at = drop(x, z, 3), back = step(0.45, 1, u);
+      locks.push(lay(at, [side * (1 - back * 0.55), 0.12, mix(0.34, -0.75, u)], 430, { lift: 8 + layer * 8, fall: 0.05 + 0.02 * layer, wide: between(18, 23), thick: 9.5, open: 63 + between(0, 3), end: between(-98, -88) + 5 * u, tip: 0.45, under: 0.3 }));
     }
-    for (let i = 0; i < 12; i++) { const s = mix(2.2, 4.08, i / 11); locks.push(lay(scalp(s, 1.0, 3), [Math.sin(s), 0, Math.cos(s)], 400, { lift: 13, fall: 0.07, wide: 14, thick: 6, end: between(-102, -94), tip: 0.45 })); }
-    return { locks, base: close(() => 6) };
+    for (let i = 0; i < 8; i++) { const s = mix(2.15, 4.13, i / 7); locks.push(lay(scalp(s, 1.0, 4), [Math.sin(s), 0, Math.cos(s)], 430, { lift: 15, fall: 0.07, wide: 22, thick: 9.5, end: between(-98, -90), tip: 0.5, under: 0.3 })); }
+    return { locks, base: close(() => 8) };
   },
-  /** Drawn back into a tail. */
+  /** Drawn back into a full tail. */
   ponytail() {
-    const at = [0, 52, -106];
-    return { base: combed({ pole: [0, 0.2, -1], n: 30, deep: 3.4, thick: (x, y, z) => 7.5 + 3.5 * step(40, 100, y) - 2 * step(20, 80, z), edge: 2.5, soft: 9 }), tail: at, ropes: fine => [rope([[0, 52, -98, 14], [0, 53, -108, 11.5], [0, 54, -118, 13]], { n: 12, deep: 0.12, flat: 1 }, fine), rope([[0, 54, -112, 10], [1, 56, -132, 21], [3, 38, -158, 26], [5, -4, -166, 27], [5, -56, -158, 25], [3, -104, -150, 19], [1, -146, -148, 9], [0, -166, -150, 1]], { n: 13, deep: 0.3, flat: 0.72 }, fine)] };
+    const at = [0, 58, -106];
+    return { base: combed({ pole: [0, 0.27, -1], n: 17, deep: 5, over: 3, thick: (x, y, z) => 10 + 6 * step(40, 104, y) - 2 * step(20, 80, z), edge: 2, tip: 3, soft: 9, uneven: 2 }), tail: at, ropes: fine => [rope([[0, 57, -98, 15], [0, 59, -110, 13], [0, 60, -121, 14]], { n: 8, deep: 0.1, flat: 1, twist: 0 }, fine), rope([[0, 60, -115, 11], [1, 64, -138, 26], [4, 46, -168, 33], [6, 0, -181, 34], [6, -54, -171, 31], [4, -104, -158, 23], [1, -142, -152, 11], [0, -164, -158, 1]], { n: 7, deep: 0.42, flat: 0.78, twist: 0.1 }, fine)] };
   },
-  /** Drawn up into a knot. */
+  /** Drawn up into a big soft knot. */
   bun() {
-    const at = [0, 96, -78], coil = (r0, r1, z0, wide, from) => { const p = []; for (let k = 0; k <= 9; k++) { const a = from + k * 0.75, r = mix(r0, r1, k / 9); p.push([at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r * 0.86 + 4, at[2] - z0 - 3 * k / 9 + Math.sin(a) * r * 0.45, wide * (0.55 + 0.45 * Math.sin(Math.PI * k / 9))]); } return p; };
-    return { base: combed({ pole: [0, 0.68, -0.76], n: 30, deep: 3.4, thick: (x, y, z) => 7.5 + 2.5 * step(40, 100, y) - 2 * step(20, 80, z), edge: 2.5, soft: 9 }), ropes: fine => [rope(coil(21, 20, -4, 15, 0), { n: 9, deep: 0.26, flat: 1 }, fine), rope(coil(19, 17, 10, 14, 2.6), { n: 9, deep: 0.26, flat: 1 }, fine), rope(coil(10, 4, 20, 13, 4.6), { n: 9, deep: 0.26, flat: 1 }, fine)] };
+    const at = [0, 116, -56], coil = (r0, r1, z0, wide, from) => { const p = []; for (let k = 0; k <= 9; k++) { const a = from + k * 0.75, r = mix(r0, r1, k / 9), x = Math.cos(a) * r, y = Math.sin(a) * r, e = z0 + 3 * k / 9; p.push([at[0] + x, at[1] + y * 0.72 + e * 0.7, at[2] + y * 0.7 - e * 0.72, wide * (0.5 + 0.5 * Math.sin(Math.PI * k / 9))]); } return p; };
+    return { base: combed({ pole: [0, 0.8, -0.56], n: 17, deep: 5, over: 3, thick: (x, y, z) => 10 + 4 * step(40, 104, y) - 2 * step(20, 80, z), edge: 2, tip: 3, soft: 9, uneven: 2 }), ropes: fine => [rope(coil(23, 22, 2, 18, 0), { n: 5, deep: 0.3, flat: 1 }, fine), rope(coil(21, 18, 18, 17, 2.6), { n: 5, deep: 0.3, flat: 1 }, fine), rope(coil(11, 4, 30, 16, 4.6), { n: 5, deep: 0.3, flat: 1 }, fine)] };
   },
-  /** Loose curls all round. */
+  /** A round cloud of loose curls. */
   curly() {
-    const worm = (x, y, z) => { const wx = 9 * cloud(x / 17 + 3, y / 17, z / 17), wy = 9 * cloud(x / 17, y / 17 + 9, z / 17), wz = 9 * cloud(x / 17, y / 17, z / 17 + 5), n = cloud((x + wx) / 13 + 11, (y + wy) / 13 + 23, (z + wz) / 13 + 7) * 2 - 1, m = cloud((x + wy) / 6.5 + 1, (y + wz) / 6.5 + 3, (z + wx) / 6.5 + 2) * 2 - 1; return [Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(n) * 2.1) ** 2)), 1 - Math.abs(m)]; };
-    const f = (x, y, z) => { if (z > 122 || y < -84) return 40; const h = hairline(x, y, z) - 4 * step(40, 90, z), lump = cloud(x / 24 + 5, y / 24 + 2, z / 24 + 8) * 2 - 1, [a, b] = worm(x, y, z), full = 12 + 9 * step(10, 90, y) + 9 * lump; return egg(Math.abs(x), y - 33, z + 7, 72.5 - 5 * step(30, 95, z), 75.5, 93.5) * 0.9 - mix(-7, full + 6.5 * a + 1.2 * b, step(-7, 16, h)) + Math.max(0, -h - 12) * 0.5; };
-    f.strand = (x, y, z) => { const [a] = worm(x, y, z); return [0.5, (x + y * 1.7 + z) / 9, a * 1.6 - 0.8]; };
+    const worm = (x, y, z) => { const wx = 13 * cloud(x / 25 + 3, y / 25, z / 25), wy = 13 * cloud(x / 25, y / 25 + 9, z / 25), wz = 13 * cloud(x / 25, y / 25, z / 25 + 5), n = cloud((x + wx) / 20 + 11, (y + wy) / 20 + 23, (z + wz) / 20 + 7) * 2 - 1; return Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(n) * 2.1) ** 2)); };
+    const f = (x, y, z) => { if (z > 146 || y < -90) return 40; const h = hairline(x, y, z) + 3 - 5 * step(40, 90, z), lump = cloud(x / 34 + 5, y / 34 + 2, z / 34 + 8) * 2 - 1, a = worm(x, y, z), full = 19 + 11 * step(10, 90, y) + 9 * lump; return dome(Math.abs(x), y, z) * 0.9 - mix(-7, full + 10 * a, step(-7, 18, h)) + Math.max(0, -h - 12) * 0.5; };
+    f.strand = (x, y, z) => { const a = worm(x, y, z); return [0.5, (x + y * 1.7 + z) / 30, a * 1.8 - 0.9]; };
     return { base: f };
   },
-  /** Two long plaits in front of the shoulders. */
+  /** Two thick plaits in front of the shoulders. */
   plaits() {
-    const plait = (side, fine) => { const out = []; for (let strand = 0; strand < 3; strand++) { const p = []; for (let k = 0; k <= 22; k++) { const a = k * 0.74 + strand * TAU / 3, t = k / 22, c = [side * mix(70, 84, step(0, 0.35, t)), -46 - k * 7.4, mix(-16, 52, step(0.05, 0.7, t))]; p.push([c[0] + Math.sin(a) * 7.5, c[1], c[2] + Math.sin(a * 2) * 5, 9.4 * (1 - 0.32 * t)]); } out.push(rope(p, { n: 7, deep: 0.2, flat: 0.85 }, fine * 0.55)); } out.push(rope([[side * 84, -206, 52, 7], [side * 84, -222, 53, 10.5], [side * 84, -242, 53, 8], [side * 84, -258, 52, 1]], { n: 8, deep: 0.3 }, fine * 0.7)); return out; };
-    return { base: combed({ pole: [0.8, -0.72, -0.1], both: true, n: 30, deep: 3.6, thick: (x, y) => 8 + 2 * step(40, 100, y) - 5 * Math.exp(-((x / 6) ** 2)) * step(20, 60, y), edge: 2.5, soft: 9, drop: (x, y, z) => 10 * step(-40, 30, y) * step(10, 60, Math.abs(x)) * step(-40, 0, z) }), ropes: fine => [...plait(1, fine), ...plait(-1, fine)] };
+    const plait = (side, fine) => { const out = []; for (let strand = 0; strand < 3; strand++) { const p = []; for (let k = 0; k <= 20; k++) { const a = k * 0.72 + strand * TAU / 3, t = k / 20; p.push([side * mix(76, 84, step(0, 0.35, t)) + Math.sin(a) * 9, -46 - k * 7.6, mix(-14, 50, step(0.02, 0.6, t)) + Math.sin(a * 2) * 6, 12.5 * (1 - 0.28 * t)]); } out.push(rope(p, { n: 4, deep: 0.22, flat: 0.85, twist: 0 }, fine * 0.75)); } out.push(rope([[side * 84, -194, 50, 9], [side * 84, -210, 51, 14], [side * 84, -232, 51, 11], [side * 84, -250, 49, 1]], { n: 5, deep: 0.35 }, fine)); return out; };
+    return { base: combed({ pole: [0.8, -0.72, -0.1], both: true, n: 17, deep: 5, over: 3, thick: (x, y) => 10.5 + 4 * step(40, 104, y) - 7 * Math.exp(-((x / 7) ** 2)) * step(20, 60, y), edge: 2, tip: 3, soft: 9, uneven: 2, drop: (x, y, z) => 10 * step(-40, 30, y) * step(10, 60, Math.abs(x)) * step(-40, 0, z) }), ropes: fine => [...plait(1, fine), ...plait(-1, fine)] };
   }
 };
-const norm = v => { const l = Math.hypot(...v) || 1; return v.map(k => k / l); };
 /** The top of the head straight over (x, z). */
-function drop(x, z, out) { const q = 1 - (x / 72.5) ** 2 - ((z + 7) / 93.5) ** 2; if (q > 0.02) { const y = Math.sqrt(q) * 75.5, m = Math.hypot(x / 72.5 ** 2, y / 75.5 ** 2, (z + 7) / 93.5 ** 2); return [x + x / 72.5 ** 2 / m * out, 33 + y + y / 75.5 ** 2 / m * out, z + (z + 7) / 93.5 ** 2 / m * out]; } return scalp(Math.atan2(x, z + 7), 0.45, out); }
+function drop(x, z, out) { const c = z - K.back, q = 1 - (x / K.x) ** 2 - (c / K.z) ** 2; if (q > 0.02) { const y = Math.sqrt(q) * K.y, m = Math.hypot(x / K.x ** 2, y / K.y ** 2, c / K.z ** 2); return [x + x / K.x ** 2 / m * out, K.up + y + y / K.y ** 2 / m * out, z + c / K.z ** 2 / m * out]; } return scalp(Math.atan2(x, c), 0.45, out); }
 /** One cut as a solid: `f(x, y, z)`, with `f.strand` for the way the hairs run, and `f.ropes(fine)` for what hangs loose as finished pieces. */
 export function cut(name) {
   const c = CUTS[name](); if (!c.locks) { c.base.tail = c.tail; c.base.ropes = c.ropes; return c.base; }
   const h = hairOf(c.locks), f = (x, y, z) => { const b = c.base(x, y, z); return b > 40 ? Math.min(b, h(x, y, z)) : join(b, h(x, y, z), 3); }; f.strand = h.strand; return f;
 }
-export const HAIR_BOX = [-125, -260, -200, 125, 170, 125];
+export const HAIR_BOX = [-132, -126, -152, 132, 172, 148];
