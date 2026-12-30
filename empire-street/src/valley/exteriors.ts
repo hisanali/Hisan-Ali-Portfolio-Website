@@ -363,7 +363,8 @@ const carwash: Design = c => {
   const fin = y + 4.4; b.box(0.4, fin, 2.2, navy, W + OUT - 0.1, 0, -1.6, { r: 0.1 }); b.box(0.5, 0.14, 2.3, coral, W + OUT - 0.1, fin, -1.6, { r: 0.05 });
   for (const s of [-1, 1]) {
     c.name('WASH', W + OUT - 0.1 + s * 0.21, fin - 1.25, -1.6, { high: 0.86, wide: 9, color: 0xfdf6e3, side: 0x9fd4dd, down: true, ry: s * Math.PI / 2 });
-    for (let i = 0; i < 5; i++) { const r = 0.16 + (i * 7 % 5) * 0.05; b.sphere(r, 0xcfeef2, W + OUT - 0.1 + s * 0.12, fin + 0.45 + i * 0.36, -1.6 + Math.sin(i * 2.2) * 0.55, { seg: 9, rings: 6 }); }
+    // A heap of foam on the cap, every bubble resting on the ones below it.
+    for (const [y, z, r] of [[0.12, -0.42, 0.26], [0.16, 0.02, 0.33], [0.1, 0.44, 0.24], [0.5, -0.2, 0.27], [0.46, 0.24, 0.23], [0.82, 0.02, 0.21], [1.05, -0.08, 0.12]]) b.sphere(r, 0xcfeef2, W + OUT - 0.1 + s * 0.06 * Math.sin(z * 9), fin + 0.3 + y, -1.6 + z, { seg: 10, rings: 7 });
   }
   c.on('front', () => b.box(W + 0.7, 0.5, 0.14, navy, 0, 2.95, 0.08, { r: 0.06 }));
   c.title(c.def.theme.sign, 3.03, { high: 0.34, wide: W * 0.88, color: 0xfdf6e3, side: 0x8fd0da, out: 0.16 });
