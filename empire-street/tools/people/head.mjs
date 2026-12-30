@@ -78,6 +78,6 @@ export function head(man = 0, whole = true) {
 /** The neck in the body's millimetres: a slim column leaning forward, with the two cords from behind the ears to the notch. */
 export function neck(man = 0) {
   const r = 36 + man * 10;
-  return (px, y, z) => { const x = Math.abs(px); let n = bone(x * (1 + 0.06 * step(1420, 1320, y)), y, z, 0, 1470, -12, 0, 1273, -26, r, r + 9); n = join(n, bone(x, y, z, 49, 1448, -8, 10, 1283, 22, 5 + man * 1.5, 6.5 + man * 2), 26); return man ? join(n, bone(x, y, z, 0, 1362, 32 + r * 0.1, 0, 1346, 31 + r * 0.1, 6 * man, 4 * man), 10) : n; };
+  return (px, y, z) => { const x = Math.abs(px); let n = bone(x * (1 + 0.06 * step(1420, 1320, y)), y, z, 0, 1470, -12, 0, 1273, -19, r, r + 1); n = join(n, bone(x, y, z, 49, 1448, -8, 12, 1300, 13, 5 + man * 1.5, 6.5 + man * 2), 26); return man ? join(n, bone(x, y, z, 0, 1362, 32 + r * 0.1, 0, 1346, 31 + r * 0.1, 6 * man, 4 * man), 10) : n; };
 }
 export const HEAD_BOX = [-100, -136, -110, 100, 120, 126];
