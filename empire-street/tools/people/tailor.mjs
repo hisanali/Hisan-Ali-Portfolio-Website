@@ -8,6 +8,8 @@ const unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1]
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** One piece of cloth over the solid `f`, cut away wherever one of `cuts` is above zero. `hem` is how thick its edge is, `turn` how far that edge is turned in. */
+/** A point of the middle seam that was left standing a little to one side would open a slit between the two halves. */
+function shut(m) { const P = m.pos; for (const e of rim(m.tri)) for (const [v, u] of [e, [e[1], e[0]]]) { const x = P[v * 3]; if (x === 0 || Math.abs(x) > 5 || P[u * 3] !== 0) continue; if (Math.abs(x) < 0.2 * Math.hypot(P[v * 3 + 1] - P[u * 3 + 1], P[v * 3 + 2] - P[u * 3 + 2])) P[v * 3] = 0; } }
 export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = false, loose = 2.2, fine = 2, error = 0.06, normal = 0.35 }) {
   const middle = x => -x, all = whole ? cuts : [middle, ...cuts], solid = (x, y, z) => { let d = f(Math.abs(x), y, z, x); for (const c of all) { const e = c === middle ? -x : c(Math.abs(x), y, z, x); if (e > d) d = e; } return d; }, at = (c, x, y, z) => c === middle ? -x : c(Math.abs(x), y, z, x), own = (x, y, z) => f(Math.abs(x), y, z, x);
   let m = skinOver(solid, whole ? box : [-h * 2.5, ...box.slice(1)], h, loose);
@@ -31,7 +33,7 @@ export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = 
   }
   for (let i = 0; i < m.pos.length; i += 3) { slope(own, m.pos[i], m.pos[i + 1], m.pos[i + 2], fine, G); if (m.pos[i] === 0 && !whole) G[0] = 0; unit(G); m.nor.set(G, i); }
   const lock = new Uint8Array(m.pos.length / 3); for (const v of corner.keys()) lock[v] = 1;
-  return { full: m, f, own, at: async (count, edge = true) => { const t = count && count < m.tri.length / 3 ? await thin(m, count, { error, normal, lock }) : m; return hem && edge ? edged(t, own, all, at, middle, hem, turn) : t; } };
+  return { full: m, f, own, at: async (count, edge = true) => { const t = count && count < m.tri.length / 3 ? await thin(m, count, { error, normal, lock }) : m; if (!whole) shut(t); return hem && edge ? edged(t, own, all, at, middle, hem, turn) : t; } };
 }
 /** Edges that belong to one triangle only. */
 export function rim(tri) { const seen = new Map(); for (let i = 0; i < tri.length; i += 3) for (let k = 0; k < 3; k++) { const a = tri[i + k], b = tri[i + (k + 1) % 3], key = a < b ? a * 1e7 + b : b * 1e7 + a; if (seen.has(key)) seen.set(key, null); else seen.set(key, [a, b]); } return [...seen.values()].filter(Boolean); }
@@ -95,11 +97,14 @@ export const AXIS = [0, 0.9063, 0.4226];
 export const floorAt = (a, deep = 64, nape = 13) => -mix(deep, nape, step(1.45, 2.5, a));
 /** The edge of the neck hole on the cloth: straight out from the neck along the hole's floor, then up its side. */
 export function neckline(f, wide, n, from = 0, to = Math.PI, deep) {
-  const w = typeof wide === 'function' ? wide : () => wide; return Array.from({ length: n + 1 }, (_, i) => {
+  const w = typeof wide === 'function' ? wide : () => wide, line = Array.from({ length: n + 1 }, (_, i) => {
     const a = mix(from, to, i / n), r = w(a), h0 = floorAt(a, deep), on = s => s < r ? unround(h0, s, a) : unround(h0 + s - r, r, a); let lo = 0, hi = 0; while (hi < r + 200) { const p = on(hi); if (f(p[0], p[1], p[2], p[0]) > 0) break; lo = hi; hi += 4; }
     for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, p = on(m); if (f(p[0], p[1], p[2], p[0]) > 0) hi = m; else lo = m; }
     const s = (lo + hi) / 2, at = on(s), out = unit([Math.sin(a), -0.4226 * Math.cos(a), 0.9063 * Math.cos(a)]); if (a < 1e-6 || a > Math.PI - 1e-6) { at[0] = 0; out[0] = 0; } return { at, out, up: AXIS, h: s < r ? h0 : h0 + s - r, r: Math.min(s, r), a };
   });
+  // Behind, the line bridges the hollow of the nape instead of dipping into it.
+  if (to > Math.PI - 1e-6) for (let pass = 0; pass < 4; pass++) { const was = line.map(l => [...l.at, l.h]); for (let i = 1; i <= n; i++) { const k = 0.5 * step(2.1, 2.6, line[i].a), b = was[i - 1], c = was[i], d = i < n ? was[i + 1] : [-b[0], b[1], b[2], b[3]]; for (let q = 0; q < 3; q++) line[i].at[q] = mix(c[q], (b[q] + d[q]) / 2, k); line[i].h = mix(c[3], (b[3] + d[3]) / 2, k); if (i === n) line[i].at[0] = 0; } }
+  return line;
 }
 const S = [0, 0, 0];
 /** The hole for the neck. */

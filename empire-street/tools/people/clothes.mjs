@@ -59,7 +59,7 @@ export function knit() {
   const f = top(loose(1, 5)(TEE), 13, loose(1.12, 4)(LONG), 896, 470, 1.2), cuts = [below(902), past(474), neckHole(59)];
   return [piece(0, { f, cuts, box: TOP, h: 5 }, [1900, 520, 160]), hemBand(f, 902, 850, 2, [0, 1, -5, -8, -12]), cuff(f, 474, 526, 2, [0, 0.5, -4, -6, -9]), sewn(2, () => crewBand(f, 59, 20, 6, 0.3), f)];
 }
-const hoodDown = big => (x, y, z) => { const ax = Math.abs(x); round(ax, y, z, R); const back = step(0.8, 2.6, R[2]), q = egg(R[1] - 74 - 10 * back, R[0] - 14 - 8 * back, 0, 15 + 13 * back * big, 25 + 15 * back * big, 60), bag = egg(ax, y - 1272 - 0.0018 * ax * ax, z + 100 - 0.12 * ax, 112, 78 * big, 32); return carve(join(q, bag, 40) + 3 * Math.exp(-((ax / 7) ** 2)) * step(1330, 1290, y), join(egg(ax, y - 1372, z + 84, 74, 46, 30), Math.max(R[1] - 60, -40 - R[0]), 10), 14); }, R = [0, 0, 0];
+const hoodDown = big => (x, y, z) => { const ax = Math.abs(x); round(ax, y, z, R); const back = step(0.8, 2.6, R[2]), q = egg(R[1] - 74 - 10 * back, R[0] - 14 - 8 * back, 0, 15 + 13 * back * big, 25 + 15 * back * big, 60), bag = egg(ax, y - 1286 - 0.0010 * ax * ax, z + 102 - 0.12 * ax, 112, 92 * big, 33); return carve(join(q, bag, 40) + 3 * Math.exp(-((ax / 7) ** 2)) * step(1330, 1290, y), join(egg(ax, y - 1372, z + 84, 74, 46, 30), Math.max(R[1] - 60, -40 - R[0]), 10), 14); }, R = [0, 0, 0];
 export function hoodie() {
   const f = top(loose(1.05, 7)(TEE), 15, loose(1.2, 5)(LONG), 892, 470, 1.25), cuts = [below(896), past(474), neckHole(64)], h = hoodDown(1), pocket = (u, v) => [u * mix(116, 78, step(0.15, 1, v)), mix(902, 1016, v)];
   return [piece(0, { f, cuts, box: TOP, h: 5 }, [1900, 520, 170]), hemBand(f, 896, 846, 2, [0, 1, -5, -8, -12]), cuff(f, 474, 526, 2, [0, 0.5, -4, -6, -9]), piece(0, { f: h, box: [-10, 1180, -185, 130, 1420, 130], h: 5, hem: 0 }, [620, 200, 60], (x, y, z) => Math.min(h(x, y, z), f(x, y, z))), sewn(0, () => patch(f, pocket, 6, 5, { high: 3, puff: 7 }), f), sewn(1, () => cord([[22, 1300], [26, 1262], [27, 1220], [28, 1186]].map(([x, y]) => [x, y, onto(f, x, y) + 4]), 3), f, 0)];
@@ -137,8 +137,7 @@ export const waistApron = () => [apronSkirt(640, 1.62), strings, apronPocket];
 /** The front of a buttoned shirt, for a tie to lie on. */
 export const SHIRTED = torso(loose(0.9, 4)(TEE), 13);
 export function vest() {
-  const f = top(loose(0.95, 9)(TEE), 15, LONG, 850, 460, 0.8), hole = (ax, y, z) => Math.min(ax - 118 + 30 * step(1180, 1300, y) * 0, 40 - Math.hypot(ax - 158, (y - 1236) * 0.62)) , arm = (ax, y) => ax - 132 - 22 * step(1160, 1090, y) + (y < 1090 ? 60 : 0) - (y < 1090 ? 60 : 0);
-  void hole; const cuts = [below(850), (ax, y) => y > 1080 ? ax - 136 : ax - 262, (ax, y, z) => z > 0 ? (y - 1150) * 0.42 - ax : -99, neckHole(66)], stripe = (y0, y1) => sewn(1, k => around(f, RING.trunk, [[y0, 0], [y0 + 1, 2], [y1 - 1, 2], [y1, 0]], N(k, 26), { half: true }), f);
+  const f = top(loose(1, 13)(TEE), 20, LONG, 850, 460, 0.45), cuts = [below(850), (ax, y) => y > 1080 ? ax - 136 : ax - 262, (ax, y, z) => z > 0 ? (y - 1150) * 0.42 - ax : -99, neckHole(66)], stripe = (y0, y1) => sewn(1, k => around(f, RING.trunk, [[y0, 0], [y0 + 1, 2], [y1 - 1, 2], [y1, 0]], N(k, 26), { half: true }), f);
   return [piece(0, { f, cuts, box: [-10, 840, -200, 260, 1425, 200], h: 5.4, hem: 4 }, [1100, 320, 110]), stripe(960, 1000), stripe(1058, 1078), sewn(1, () => patch(f, (u, v) => [mix(92, 116, u), mix(1082, 1316, v)], 1, 9, { high: 1.8 }), f), sewn(1, () => patch(f, (u, v) => [mix(80, 104, u), mix(1082, 1300, v)], 1, 9, { high: 1.8, back: true }), f), sewn(5, () => patch(f, (u, v) => [u * 3, mix(856, 1146, v)], 1, 10, { high: 1 }), f, 0)];
 }
 
