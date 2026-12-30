@@ -1,6 +1,6 @@
 # Signal Flight: Neon Harbour
 
-A precision air race: three laps through sixteen gates over a harbour city at blue hour. This is the Phase 03 build. It adds Classic and Expert modes, a far camera, look back, a cockpit frame, touch options and accessibility settings to the Phase 02 art: the Neon Harbour art (SF-01 Peregrine, glass towers, marina, bridge, spire, sea and gates at blue hour), scenery built in sectors, and the 20-second opening. Everything on screen is made in code; no models or textures are downloaded.
+A precision air race: three laps through sixteen gates over a harbour city at blue hour. This is the Phase 04 build. It adds medals, split times, ghosts, and sound and music to the three modes and the Neon Harbour art: the Neon Harbour art (SF-01 Peregrine, glass towers, marina, bridge, spire, sea and gates at blue hour), scenery built in sectors, and the 20-second opening. Everything on screen is made in code; no models or textures are downloaded.
 
 Static files only: no build step, and nothing is fetched from outside this folder. The page is marked `noindex` and nothing on the site links to it yet. The older Signal Flight in the games hub is untouched.
 
@@ -43,6 +43,22 @@ Camera, picture quality, guide line, sound, the opening, which pitch key climbs,
 
 `?q=low|medium|high` forces a picture quality. Automatic lowers resolution when frames run slow. `?mode=classic|arcade|expert` picks a mode, `?demo` starts with the demo pilot flying, and `?perf` shows measurements: frame rate, worst frame, draw calls, triangles, picture scale, time to first picture and to all sectors, and bytes transferred.
 
+## Medals, splits and ghosts
+
+| Mode | Bronze | Silver | Gold |
+|---|---|---|---|
+| Arcade (three laps, with penalties) | 8:30 | 7:45 | 7:15 |
+| Expert (three laps, with penalties) | 9:00 | 8:10 | 7:30 |
+| Classic (gates in one run) | 16 | 32 | 64 |
+
+The demo pilot, flying the racing line with no boost, finishes Arcade in about 7:37, so Silver is a clean lap without boost and Gold needs boost used well. Medals and best scores are kept only at 100% game speed.
+
+In Arcade and Expert the best run of each mode is saved in the browser as a ghost (five poses a second, about 37 KB) and flown beside you as a see-through jet. Each gate shows the gap to it. Until there is a best run, a pace jet flown by the demo pilot stands in. The ghost can be turned off in the pause menu.
+
+## Sound and music
+
+Both are made in the browser with Web Audio; nothing is downloaded. Sound: engine and wind that follow speed, gate chimes that climb with the streak, miss, impact, lap and medal cues. Music: a four-bar loop at 96 beats a minute whose arpeggio and drums build with the multiplier and the lap. Sound and music have separate switches in the pause menu; M turns both off or on.
+
 ## The opening
 
 The first Start race plays six shots in twenty seconds: in from the ocean, under the bridge, a climb over the marina, a bank between the towers, and the blue signal ahead. The last shot eases into the chase camera and control passes to the player with no cut, about 400 m before gate 06. Any key, a tap or Skip ends it early. It is off when the device asks for reduced motion, and can be turned off in the pause menu.
@@ -63,7 +79,8 @@ The first Start race plays six shots in twenty seconds: in from the ocean, under
 | `src/sim.js` | Flight, gates, scoring, collisions and the demo pilot. No drawing, so it runs under Node. |
 | `src/view.js` | The three.js scene: sky, sea, terrain, city, landmarks, gates, the jet and cameras. Scenery is queued as sectors and built a few milliseconds per frame. |
 | `src/input.js` | Keyboard and touch. |
-| `src/main.js` | Screens, the opening, flight display, sound, measurements and the frame loop. |
+| `src/main.js` | Screens, the opening, flight display, medals, ghosts, measurements and the frame loop. |
+| `src/audio.js` | Sound effects and the music loop. |
 | `vendor/` | three.js, unmodified, with its licence. |
 
 ## Tests
@@ -72,7 +89,7 @@ The first Start race plays six shots in twenty seconds: in from the ocean, under
 node --test signal-flight/tests/sim.test.mjs
 ```
 
-With the preview server running, the browser play-through (sector streaming, the opening and hand-over, all three modes, options, keyboard, touch on two phone sizes, pause, crash, finish):
+With the preview server running, the browser play-through (sector streaming, the opening and hand-over, all three modes, medals, ghost saving and playback, options, keyboard, touch on two phone sizes, pause, crash, finish):
 
 ```bash
 node signal-flight/tests/playtest.cjs
@@ -80,4 +97,4 @@ node signal-flight/tests/playtest.cjs
 
 ## Not in this build
 
-Medals, ghosts, the alternate-route timing, bloom and other screen effects, day, sunset and night looks, music, and the other worlds. See the roadmap board in the plan.
+The alternate-route timing, online leaderboards, bloom and other screen effects, day, sunset and night looks, music, and the other worlds. See the roadmap board in the plan.

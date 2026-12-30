@@ -164,6 +164,12 @@ export const createView = (canvas, quality) => {
     burn.plume = add(new THREE.ConeGeometry(0.26, 4, 14, 1, true), new THREE.MeshBasicMaterial({color: 0x7fb8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false}), 0, 0.1, -6.9, jet); burn.plume.rotation.x = -Math.PI / 2;
     const fill = new THREE.PointLight(0xdfe8ff, 60, 60, 1.4); fill.position.set(5, 8, 8); plane.add(fill); }
 
+  /* ---------- ghost: a see-through copy of the jet ---------- */
+  const ghostMat = new THREE.MeshBasicMaterial({color: 0x7fc4ff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide}), ghostJet = plane.clone(true), drop = [];
+  ghostJet.traverse((o) => { if (o.isMesh) o.material = ghostMat; else if (o.isSprite || o.isLight) drop.push(o); }); drop.forEach((o) => o.parent.remove(o)); ghostJet.visible = false; scene.add(ghostJet);
+  /** Show the ghost at a pose {x, y, alt, heading, pitch, bank}, or hide it with null. */
+  const ghost = (p) => { ghostJet.visible = !!p; if (!p) return; ghostJet.position.set(p.x, p.alt, p.y); ghostJet.rotation.set(0, 0, 0); ghostJet.rotateY(-p.heading); ghostJet.rotateX(p.pitch); ghostJet.rotateZ(-p.bank); };
+
   /* ---------- cameras and the frame ---------- */
   const camPos = new THREE.Vector3(), look = new THREE.Vector3(), fwd = new THREE.Vector3(), tmp = new THREE.Vector3(); let first = true, shake = 0, pr = 0;
   const CAMS = {chase: {back: 27, up: 7.5, ahead: 60, fov: 62}, close: {back: 15, up: 3.8, ahead: 80, fov: 68}, cockpit: {back: -5.6, up: 0.75, ahead: 200, fov: 78}, far: {back: 52, up: 16, ahead: 40, fov: 54}, back: {back: -34, up: 5, ahead: -60, fov: 62}};
@@ -184,5 +190,5 @@ export const createView = (canvas, quality) => {
     if (spireParts.halo) spireParts.halo.scale.setScalar(110 * (1 + 0.12 * Math.sin(t * 3)));
     if (draw) { renderer.render(scene, camera); if (!stats.first) stats.first = Math.round(performance.now() - t0); }
   };
-  return {renderer, scene, camera, frame, resize, stream, stats, guide, look: look2, bump: (v = 1) => { shake = v; }, snap: () => { first = true; }, flash: (i) => { if (gateItems[i]) gateItems[i].flash = 1; }, get loaded() { return 1 - jobs.length / total; }};
+  return {renderer, scene, camera, frame, resize, stream, stats, guide, ghost, ghostJet, look: look2, bump: (v = 1) => { shake = v; }, snap: () => { first = true; }, flash: (i) => { if (gateItems[i]) gateItems[i].flash = 1; }, get loaded() { return 1 - jobs.length / total; }};
 };

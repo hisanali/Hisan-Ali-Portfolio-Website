@@ -31,7 +31,7 @@ const spawnAt = (li, s) => { const p = LINE[(li % N + N) % N], t = tangent((li %
 // The race has a rolling start about 400 m before gate 06, where the opening sequence hands over. A lap is sixteen gates from there.
 export const FIRST = 5;
 export const START = (() => { let i = gates[FIRST].li, d = 0; while (d < 400) { const a = LINE[i], b = LINE[i - 1]; d += Math.hypot(a.x - b.x, a.y - b.y, a.alt - b.alt); i -= 1; } return i; })();
-export const create = (mode = 'arcade') => { const s = {mode, u: START, off: 0, vy: 0, held: false, throttle: 0.5, next: FIRST, lap: 0, passed: 0, started: true, finished: false, time: 0, lapStart: 0, laps: [], penalty: 0, score: 0, streak: 0, mult: 1, shields: MODES[mode].shields, boost: 1, safe: 1.5, cleared: 0, missed: 0, hits: 0, lastGate: -1, events: []}; spawnAt(START, s); return s; };
+export const create = (mode = 'arcade') => { const s = {mode, u: START, off: 0, vy: 0, held: false, throttle: 0.5, next: FIRST, lap: 0, passed: 0, started: true, finished: false, time: 0, lapStart: 0, laps: [], penalty: 0, score: 0, streak: 0, mult: 1, shields: MODES[mode].shields, boost: 1, safe: 1.5, cleared: 0, missed: 0, hits: 0, lastGate: -1, splits: [], events: []}; spawnAt(START, s); return s; };
 /** Put the jet on the racing line at index li, pointing along it, with the next gate set to match. Used by the opening sequence. */
 export const place = (s, li) => { spawnAt(li, s); s.u = ((li % N) + N) % N; s.off = 0; s.vy = 0; s.next = Math.ceil((((li % N) + N) % N) / 24) % gates.length; s.safe = 0.2; return s; };
 const say = (s, type, data = {}) => { s.events.push({type, ...data}); };
@@ -49,7 +49,7 @@ const stepClassic = (s, input, dt) => { const C = MODES.classic;
 /** Taps for the demo and the tests in Classic: lift whenever the jet sinks below the line. */
 export const tapper = (s) => ({lift: !s.held && (!s.live || (s.off < -1 && s.vy < 0))});
 
-const lapCheck = (s) => { s.passed += 1; if (s.passed % gates.length) return; s.laps.push(s.time - s.lapStart); s.lapStart = s.time; s.lap += 1; say(s, 'lap', {time: s.laps[s.laps.length - 1], lap: s.lap}); if (s.lap >= TUNE.laps) { s.finished = true; say(s, 'finish', {time: s.time + s.penalty}); } };
+const lapCheck = (s) => { s.passed += 1; s.splits.push(s.time + s.penalty); if (s.passed % gates.length) return; s.laps.push(s.time - s.lapStart); s.lapStart = s.time; s.lap += 1; say(s, 'lap', {time: s.laps[s.laps.length - 1], lap: s.lap}); if (s.lap >= TUNE.laps) { s.finished = true; say(s, 'finish', {time: s.time + s.penalty}); } };
 
 /** Advance one step. input: {turn -1..1 (right positive), climb -1..1 (up positive), boost, brake}. */
 export const step = (s, input, dt) => {

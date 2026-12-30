@@ -28,6 +28,8 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     const ho = await p.evaluate(() => { const g = SF.gates[SF.s.next]; return { state: SF.state, n: g.n, d: Math.hypot(g.x - SF.s.x, g.y - SF.s.y, g.alt - SF.s.alt), t: SF.s.time, hits: SF.s.hits }; });
     ok(ho.state === 'fly' && ho.n === 6 && ho.d > 300 && ho.d < 480 && ho.t < 0.5 && await p.isVisible('#hud') && await p.isHidden('#cine'), `it hands over to the player at 20 seconds, ${ho.d.toFixed(0)} m before gate 06`);
     await p.evaluate(() => SF.startRace()); ok(await p.evaluate(() => SF.state === 'fly'), 'the opening plays once; later starts go straight to the race');
+    ok(await p.evaluate(() => SF.sound.ready), 'sound starts with the first press of Start');
+    ok(await p.evaluate(() => SF.ghost && SF.ghost.kind === 'pace' && SF.rec && SF.view.ghostJet.visible === false), 'with no best run yet, a pace jet is armed'); await run(p, 0.5, true); ok(await p.evaluate(() => SF.view.ghostJet.visible), 'the pace jet is drawn once flying');
     const a0 = await p.evaluate(() => SF.s.alt); await p.keyboard.down('KeyW'); await run(p, 1.2); await p.keyboard.up('KeyW'); const a1 = await p.evaluate(() => SF.s.alt); ok(a1 > a0 + 15, `W climbs (${a0.toFixed(0)} to ${a1.toFixed(0)} m)`);
     await p.keyboard.down('KeyS'); await run(p, 0.7); await p.keyboard.up('KeyS'); const a2 = await p.evaluate(() => SF.s.alt); ok(a2 < a1 + 8 && await p.evaluate(() => SF.s.pitch < 0), 'S dives');
     const h0 = await p.evaluate(() => SF.s.heading); await p.keyboard.down('KeyD'); await run(p, 0.7); await p.keyboard.up('KeyD'); ok(await p.evaluate(h => SF.s.heading > h + 0.15 && SF.s.hits === 0, h0), 'D turns right');
@@ -38,9 +40,20 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     // hand the rest of the race to the same pilot the demo uses, as the player
     await p.evaluate(async () => { const sim = await import('./src/sim.js'); for (let i = 0; i < 60 * 900 && !SF.s.finished; i++) sim.step(SF.s, sim.autopilot(SF.s), 1 / 60); SF.s.events.length = 0; SF.s.events.push({ type: 'finish' }); SF.tick(1 / 60); });
     ok(await p.evaluate(() => SF.s.finished && SF.s.lap === 3), 'the race reaches its third lap after a crash');
+    const md = await p.textContent('#e-medal'), tot = await p.evaluate(() => SF.s.time + SF.s.penalty); ok(await p.isVisible('#e-medal') && md === (tot <= 435 ? 'Gold' : tot <= 465 ? 'Silver' : 'Bronze') && /Next medal|Top medal/.test(await p.textContent('#e-table')), `a ${tot.toFixed(0)} second race earns ${md} and shows the next target`);
+    ok(await p.evaluate(() => SF.store.get('best2', null) === SF.s.time + SF.s.penalty && SF.s.splits.length === 48), 'the best time and 48 split times are kept');
     ok(await p.isVisible('#end') && /\d:\d\d\.\d/.test(await p.textContent('#e-time')), 'a finished race shows the results: ' + (await p.textContent('#e-time')) + ', ' + (await p.textContent('#e-table')).replace(/\s+/g, ' ').slice(0, 120));
     if (shots) await p.screenshot({ path: shots + '/end.png' });
     await p.click('#b-again'); ok(await p.evaluate(() => SF.state === 'fly' && SF.s.lap === 0 && SF.s.score === 0), 'Fly again starts a fresh race');
+    await p.evaluate(async () => { const sim = await import('./src/sim.js'); window.runPilot = (secs) => { for (let i = 0; i < secs * 120 && !SF.s.finished; i++) { sim.step(SF.s, sim.autopilot(SF.s), 1 / 120); } }; });
+    // the first race above was not recorded sample by sample (it was fast-forwarded), so record a real one through the game loop
+    await p.evaluate(() => { SF.store.set('best2', null); SF.store.set('ghost.arcade', null); SF.begin(false); const real = SF.input.read; SF.input.read = () => ({ ...real(), ...window.pilot() }); }); await p.evaluate(async () => { const sim = await import('./src/sim.js'); window.pilot = () => sim.autopilot(SF.s); });
+    for (let i = 0; i < 60 && await p.evaluate(() => SF.state === 'fly'); i++) await run(p, 10);
+    const saved = await p.evaluate(() => { const g = SF.store.get('ghost.arcade', null); return g ? { bytes: g.data.length, splits: g.splits.length, t: SF.s.time } : null; }); ok(saved && saved.splits === 48 && saved.bytes > 20000 && saved.bytes < 90000, 'a race flown through the game loop saves a ghost: ' + JSON.stringify(saved));
+    await p.click('#b-again'); ok(await p.evaluate(() => SF.ghost.kind === 'best'), 'the next race runs against that ghost'); await run(p, 8, true);
+    const gap = await p.evaluate(() => { const g = SF.view.ghostJet.position, s = SF.s; return SF.view.ghostJet.visible ? Math.hypot(g.x - s.x, g.z - s.y, g.y - s.alt) : -1; }); ok(gap >= 0 && gap < 40, `flown the same way, the ghost stays alongside (${gap.toFixed(1)} m apart after 8 seconds)`);
+    ok(/on your best/.test(await p.textContent('#note')), 'gates show the gap to the best run: ' + (await p.textContent('#note'))); if (shots) await p.screenshot({ path: shots + '/ghost.png' });
+    await p.keyboard.press('KeyP'); await p.click('#o-ghost'); await p.click('#b-resume'); await run(p, 0.2, true); ok(await p.evaluate(() => !SF.view.ghostJet.visible), 'the ghost can be turned off'); await p.evaluate(() => { SF.input.read = () => ({ turn: 0, climb: 0 }); });
     ok(!errs.length, 'no page errors while playing ' + errs.slice(0, 3).join(' | ')); await p.context().close();
   }
   { // modes and options
@@ -51,7 +64,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     await run(p, 1.5); ok(await p.evaluate(() => !SF.s.finished && SF.s.off === 0), 'Classic waits for the first lift');
     for (let i = 0; i < 1000 && await p.evaluate(() => SF.s.cleared < 3 && !SF.s.finished); i++) { if (await p.evaluate(() => !SF.s.live || (SF.s.off < -1 && SF.s.vy < 0))) { await p.keyboard.down('Space'); await run(p, 0.05); await p.keyboard.up('Space'); } await run(p, 0.05); }
     ok(await p.evaluate(() => SF.s.cleared >= 3 && !SF.s.finished), 'tapping Space carries the jet through three gates ' + JSON.stringify(await p.evaluate(() => [SF.s.cleared, SF.s.finished, SF.state, SF.s.off | 0]))); if (shots) { await run(p, 0.05, true); await p.screenshot({ path: shots + '/classic.png' }); }
-    await run(p, 6); ok(await p.isVisible('#end') && /gates?$/.test(await p.textContent('#e-time')) && await p.isHidden('#b-free'), 'letting go ends the run and shows the result: ' + (await p.textContent('#e-time')) + ', ' + (await p.textContent('#e-tag')));
+    await run(p, 6); ok(await p.isVisible('#end') && /gates?$/.test(await p.textContent('#e-time')) && await p.isHidden('#b-free') && await p.isHidden('#e-medal') && /Bronze is 16 gates/.test(await p.textContent('#e-table')), 'letting go ends the run and shows the result: ' + (await p.textContent('#e-time')) + ', ' + (await p.textContent('#e-tag')));
     await p.click('#b-modes'); ok(await p.isVisible('#start'), 'Change mode returns to the start card'); await p.click('#modes [data-mode=expert]'); await p.click('#b-start');
     ok(await p.evaluate(() => SF.s.mode === 'expert' && SF.s.shields === 1 && !SF.view.guide.visible), 'Expert starts with one shield and no guide line');
     await p.keyboard.down('KeyD'); await run(p, 0.4); await p.keyboard.up('KeyD'); const bk = await p.evaluate(() => SF.s.bank); await run(p, 0.5); ok(bk > 0.5 && await p.evaluate(b => Math.abs(SF.s.bank - b) < 1e-6, bk), 'in Expert, D rolls right and the bank stays when released');
