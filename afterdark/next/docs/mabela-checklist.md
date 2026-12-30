@@ -9,8 +9,9 @@
 | Streets, junctions, roundabout | all in the block | OpenStreetMap and TomTom through Overture Maps | true position. Widths, kerbs and markings approximate |
 | Building outlines | 207 | OpenStreetMap and Microsoft through Overture Maps | true position and shape. A few overlap the tarmac slightly |
 | Buildings matched to photographs | 2 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it |
+| Buildings with one shop front from a listing photograph | 2 | photographs on Google Maps listings, looked at only | the kitchen-equipment shop (one front of its building) and the car-shop row (two shops in it). The rest of both buildings is approximate |
 | Buildings known from the map or listings only | 4 | open listings | kind is known, front approximate: mosque, tower behind Bella, two shop buildings beside it |
-| All other buildings | 201 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 199 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -27,17 +28,27 @@
 | Blue number plates, green matting, lit sign in the window | from the photograph. The lit sign cannot be read there, so ours has bars in place of words |
 | Showroom inside | **approximate**: no photograph of the inside was found |
 
+## Neighbours seen in listing photographs
+
+| Item | State |
+|---|---|
+| Hotel apartments behind Bella | street front, roof letters, sails, lattice screens, green matting and parked cars from photographs. **Corrected:** it stood five storeys high here and really has ten. Sides and back approximate |
+| Kitchen-equipment shop | yellow frames, deep grey board, white and yellow letters and steel goods from a photograph. Which goods stand where is ours |
+| Car shops | dark boards, yellow letters, white glass doors and shutter from a photograph. The other shops in the row are our guess |
+| Paint shop | **not placed**: its map pin falls on open ground, so its building is not known |
+| Mosque | one inside photograph found (cream walls, patterned square columns, white and gold arches). Not yet used, as nobody can go in. The outside was not seen |
+
 ## Names
 
 Bella's marks belong to their owner and are used as the owner asked. The mosque is drawn without a name, and the hotel and other shops have invented names. Homes have no names or personal details.
 
 ## What would make it exact
 
-Street-level photographs of each front. Google Street View may not be copied under its terms, and no open street photographs of these streets were found. Most useful first:
+Street-level photographs of each front. Google Street View does pass Bella's corner, but Google refuses its street pictures to our browser, and its terms do not allow copying them. Open street photographs (Mapillary) exist only along Halban Street, about 500 m west. Most useful first:
 
 1. Bella inside: entrance, display walls, counter, stairs, upstairs.
 2. Bella's side and back.
-3. Halban Street, both sides, from the roundabout road to 150 m past Bella.
+3. Bella's own street, both sides, from the roundabout road to 150 m past Bella.
 4. The shop row and mosque west of Bella.
 5. The workshop street.
 

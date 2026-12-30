@@ -3,10 +3,10 @@
 import { OUTLINES, pairs, near, toSeg, ring, wall, WAYS, within } from './ground.js';
 import { rng } from '../build-rng.js';
 const T = {}; const set = (kind, o, ...ids) => { for (const i of ids) T[i] = { kind, ...o }; };
-set('bella', { h: 12.41, sure: 2 }, 0); set('mosque', { h: 7.84, sure: 1 }, 5); set('hotel', { floors: 5, h: 18.6, sure: 2 }, 3);
+set('bella', { h: 12.41, sure: 2 }, 0); set('mosque', { h: 7.84, sure: 1 }, 5); set('hotel', { floors: 10, h: 34.4, sure: 2 }, 3);
 // along the main street and round Bella: shops below, flats or offices above
-set('mixed', { floors: 5, h: 18.6, crest: 1, sure: 1 }, 1); set('mixed', { floors: 2, sure: 1 }, 2, 4); set('mixed', { floors: 2 }, 15, 9); set('mixed', { floors: 3 }, 8, 72); set('mixed', { floors: 2 }, 11, 97, 48); set('mixed', { floors: 3 }, 6, 26, 78); set('mixed', { floors: 2 }, 109, 44, 34, 35, 21); set('row', { floors: 1 }, 7, 101, 38); set('mixed', { floors: 3 }, 12, 40, 14); set('mixed', { floors: 2 }, 31, 41, 23, 29, 55, 64, 52, 30);
-set('row', { floors: 1 }, 54, 131, 149, 156, 88, 145, 70, 104); set('row', { floors: 2 }, 46, 16);
+set('mixed', { floors: 5, h: 18.6, crest: 1, sure: 1 }, 1); set('mixed', { floors: 2, sure: 1 }, 2, 4); set('mixed', { floors: 2 }, 15, 9); set('mixed', { floors: 3 }, 8, 72); set('mixed', { floors: 2 }, 11, 97, 48); set('mixed', { floors: 3 }, 6, 26, 78); set('mixed', { floors: 2 }, 109, 34, 35, 21); set('mixed', { floors: 2, sure: 1 }, 44); set('row', { floors: 1 }, 7, 101, 38); set('mixed', { floors: 3 }, 12, 40, 14); set('mixed', { floors: 2 }, 31, 41, 23, 29, 55, 64, 52, 30);
+set('row', { floors: 1 }, 54, 131, 149, 156, 145, 70, 104); set('row', { floors: 1, sure: 1 }, 88); set('row', { floors: 2 }, 46, 16);
 // the workshops west of the second cross street, and the big sheds south of the roundabout
 set('work', { floors: 1 }, 56, 76, 81, 113, 133, 140, 143, 208, 203, 150, 220, 235, 239, 84); set('shed', { h: 8.2 }, 115, 139, 221); set('yard', { floors: 1 }, 60, 66, 77, 110, 96, 100, 123, 126, 141, 207, 61, 83, 231, 218);
 set('twin', { floors: 2 }, 65, 98, 43, 63, 108, 130, 213);

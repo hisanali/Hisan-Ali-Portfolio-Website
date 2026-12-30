@@ -11,7 +11,7 @@ import { WAYS, HALF, toSeg, near, pairs } from './ground.js';
 import { POSTS, TREES, SKIPS, HEAPS } from './map.js';
 import { RING } from './net-plan.js';
 import { mass, raise, yard, design } from './houses.js';
-import { mosque, mosqueFar, hotel, hotelFar } from './special.js';
+import { mosque, mosqueFar, hotel, hotelFar, hotelWash, HOTEL_GLOW, KITCHEN_GLOW } from './special.js';
 
 const CELL = 75, PI = Math.PI, hyp = Math.hypot, cells = new Map();
 const cell = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i + ',' + j; let c = cells.get(k); if (!c) cells.set(k, c = { k, x: (i + .5) * CELL, z: (j + .5) * CELL, plots: [], yards: [], posts: [], trees: [], skips: [], heaps: [], paint: [] }); return c; };
@@ -65,7 +65,7 @@ export function* land(W) {
     if (d < 760 && h > 3.8) { const F = Math.min(6, Math.floor(h / 3.6)); for (const [q, len] of [[0, L], [1, V], [2, L], [3, V]]) { b.at(M.clone().multiply(place(0, 0, 0, q * PI / 2))); const m = Math.min(9, Math.floor(len * 2 / 3.7)), o = q % 2 ? L : V; for (let f = 0; f < F; f++) for (let i = 0; i < m; i++) if (r() < .72) { const u = (i + .5) / m * len * 2 - len, y = 1.1 + f * 3.6; b.pane(u - .6, u + .6, y, y + 1.4, -o - .03, r() < .25 ? 1 : 0, r() * 64 | 0); } } } if (++n % 120 === 0) yield; }
   b.at(null); for (const [k, f] of FARROADS) { const p = pairs(f), w = HALF[k] || 3; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], l = hyp(c[0] - a[0], c[1] - a[1]); if (l > .3) ribbon(b, 'road', (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (c[0] - a[0]) / l, (c[1] - a[1]) / l, l + w * .5, w * 2, .02 + (k === 't' ? .012 : 0), 0xffffff); } } yield;
   b.done(S, W.m, { cell: 640, cast: false }); yield; W.farTrees = farTrees(TREES); S.add(W.farTrees); yield;
-  { const l = []; for (const [x, z, dx, dz, h, arm] of POSTS) l.push([x + dx * arm, h - .1, z + dz * arm, h > 8 ? 16 : 13]); for (const L of PLOTS) { if (!['mixed', 'row', 'bella', 'hotel'].includes(L.kind)) continue; const Q = L.kind === 'mixed' || L.kind === 'row' ? design(L) : null, E = Q ? Q.E.filter(q => q.holes.some(h => h.k === 'shop')).map(q => q.e || q) : []; for (const e of E) if (e.a) for (let u = 3; u < e.len; u += 6.5) { const t = u / e.len; l.push([e.a[0] + (e.b[0] - e.a[0]) * t + e.n[0] * 2.2, 1.5, e.a[1] + (e.b[1] - e.a[1]) * t + e.n[1] * 2.2, 6, .55]); } } { const m = MOSQUE.minaret; l.push([m[0], 21, m[1], 9, .8]); } W.lamps(l); } yield; yield* fuse(S, W.m, 120, new Set(Object.values(W.skyline.mesh)));
+  { const l = []; for (const [x, z, dx, dz, h, arm] of POSTS) l.push([x + dx * arm, h - .1, z + dz * arm, h > 8 ? 16 : 13]); for (const L of PLOTS) { if (!['mixed', 'row', 'bella', 'hotel'].includes(L.kind)) continue; const Q = L.kind === 'mixed' || L.kind === 'row' ? design(L) : null, E = Q ? Q.E.filter(q => q.holes.some(h => h.k === 'shop')).map(q => q.e || q) : []; for (const e of E) if (e.a) for (let u = 3; u < e.len; u += 6.5) { const t = u / e.len; l.push([e.a[0] + (e.b[0] - e.a[0]) * t + e.n[0] * 2.2, 1.5, e.a[1] + (e.b[1] - e.a[1]) * t + e.n[1] * 2.2, 6, .55]); } } { const m = MOSQUE.minaret; l.push([m[0], 21, m[1], 9, .8], ...HOTEL_GLOW, ...KITCHEN_GLOW); hotelWash(W, PLOTS.find(L => L.kind === 'hotel')); } W.lamps(l); } yield; yield* fuse(S, W.m, 120, new Set(Object.values(W.skyline.mesh)));
 }
 
 export class Stream {
