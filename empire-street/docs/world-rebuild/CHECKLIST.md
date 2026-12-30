@@ -587,6 +587,15 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] `shaketest` even and uneven: nobody shakes
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+### Cars that steer (built, version 0.62)
+
+- Every car in the city now follows its front wheels, with the back wheels rolling only the way they point. Its front wheels are seen to turn.
+- A car never moves sideways while it stands. Over the same minute of town traffic, back wheels used to slide 598 m in all; now it is 13 m over 14.7 km, and none of it standing.
+- Stand in front of a car and it stops and waits. After a while it backs up if it is too close, waits for a gap in the oncoming cars, and steers round you with room to spare.
+- Buses and taxis roll in to the kerb and are in place when they stop.
+- Your own car turns about its back wheels, cannot turn while it stands, and turns no tighter than its wheels allow.
+- New check: `npm run test:carslide` (add `stand` to stand in front of a car).
+
 ## Version 0.61: steady people
 
 Measured by `scripts/shaketest.mjs` (every joint, picture by picture, with a phone's uneven picture times) and `scripts/dithertest.mjs` (everybody in town, about 3,300 person-seconds).

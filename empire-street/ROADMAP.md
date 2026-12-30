@@ -607,6 +607,15 @@ The walk and the run were made again after how people really move.
 - Both of the player's arms swing; the hand goes back to the bag strap when standing. Shoulders and hips turn against each other.
 - A hand that goes to the neck swings out in front instead of through the shoulder, and people bend down to wipe a table and straighten up again.
 
+## Cars that steer (built, version 0.62)
+
+- Every car in the city now follows its front wheels, with the back wheels rolling only the way they point. Its front wheels are seen to turn.
+- A car never moves sideways while it stands. Over the same minute of town traffic, back wheels used to slide 598 m in all; now it is 13 m over 14.7 km, and none of it standing.
+- Stand in front of a car and it stops and waits. After a while it backs up if it is too close, waits for a gap in the oncoming cars, and steers round you with room to spare.
+- Buses and taxis roll in to the kerb and are in place when they stop.
+- Your own car turns about its back wheels, cannot turn while it stands, and turns no tighter than its wheels allow.
+- New check: `npm run test:carslide` (add `stand` to stand in front of a car).
+
 ## Steady people (built, version 0.61)
 
 People no longer tremble or jerk, the player and the townspeople alike.
