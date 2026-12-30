@@ -54,17 +54,17 @@ export function lids(r, at, side, turnOut, up, { wide, high, slant = 0, rim, ski
 // Collects parts into one skinned geometry, so a whole animal is a single draw. Each part is modelled in the frame of its own bone.
 export class Assembly {
   constructor() { this.p = []; this.n = []; this.c = []; this.k = []; this.b = []; this.w = []; this.i = [[], [], []]; }
-  add(g, bones, kind, { color, weigh, fur, layers = 0 } = {}) {
+  add(g, bones, kind, { color, weigh, fur, lean, layers = 0 } = {}) {
     const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, ix = g.index?.array || Array.from({ length: P.count }, (_, i) => i);
     for (const bone of [].concat(bones)) for (let l = 0; l <= layers; l++) {
       const base = this.p.length / 3, h = layers ? l / layers : 0;
       for (let i = 0; i < P.count; i++) {
-        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), f = fur && l ? fur(x, y, z) * h : 0;
-        this.p.push(x + nx * f, y + (ny - .25 * h) * f, z + (nz - .9 * h) * f); this.n.push(nx, ny, nz); this.c.push(...(color ? color(x, y, z, nx, ny, nz) : [C.getX(i), C.getY(i), C.getZ(i)])); this.k.push(kind, h);
-        const w = weigh?.(x, y, z); if (w) { this.b.push(w[0], w[1], 0, 0); this.w.push(1 - w[2], w[2], 0, 0); } else { this.b.push(bone, 0, 0, 0); this.w.push(1, 0, 0, 0); }
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), f = fur && l ? fur(x, y, z, i) * h : 0, q = lean?.(i);
+        if (q) this.p.push(x + (nx + q[0] * h) * f, y + (ny + q[1] * h) * f, z + (nz + q[2] * h) * f); else this.p.push(x + nx * f, y + (ny - .25 * h) * f, z + (nz - .9 * h) * f); this.n.push(nx, ny, nz); this.c.push(...(color ? color(x, y, z, nx, ny, nz, i) : [C.getX(i), C.getY(i), C.getZ(i)])); this.k.push(typeof kind === 'function' ? kind(i) : kind, h);
+        const w = weigh?.(x, y, z, i); if (w) { this.b.push(w[0], w[1], 0, 0); this.w.push(1 - w[2], w[2], 0, 0); } else { this.b.push(bone, 0, 0, 0); this.w.push(1, 0, 0, 0); }
       }
       const rank = !l ? 0 : l % (layers > 6 ? 3 : 2) ? 2 : 1, out = this.i[rank]; // the skin, then a thin coat, then the rest of the fur
-      if (l && fur) for (let i = 0; i < ix.length; i += 3) { if (fur(P.getX(ix[i]), P.getY(ix[i]), P.getZ(ix[i])) > .002) out.push(base + ix[i], base + ix[i + 1], base + ix[i + 2]); }
+      if (l && fur) for (let i = 0; i < ix.length; i += 3) { if (fur(P.getX(ix[i]), P.getY(ix[i]), P.getZ(ix[i]), ix[i]) > .002) out.push(base + ix[i], base + ix[i + 1], base + ix[i + 2]); }
       else for (const i of ix) out.push(base + i);
     }
     return this;
