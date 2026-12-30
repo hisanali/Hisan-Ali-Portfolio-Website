@@ -20,14 +20,14 @@ float fall(float a, float b, float x) { return 1. - smoothstep(b, a, x); }
 float under(int row, vec3 q) {
   vec4 tuck = told(row, ${SHAPE + 6}); float scarf = step(.5, tuck.w), over = tuck.w - scarf, top = .005 + over + .035 * scarf * smoothstep(1.22, 1.30, q.y), front = over > .02 && q.z > 0. ? fall(.990, .965, q.y) : 0.;
 #ifdef FACE
-  return (top + .008) * fall(1.375, 1.345, q.y);
+  return (top + .022) * fall(1.375, 1.345, q.y);
 #elif defined(LIMB)
   if (q.y > .69) return (top + .012) * fall(.50, .44, dot(vec2(abs(q.x) - .152, q.y - 1.29), vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)})));
-  return .014 + .030 * smoothstep(.15, .30, q.y);
+  return .014 + .030 * smoothstep(.15, .30, q.y) + .030 * fall(.095, .070, q.y);
 #elif defined(CLOTH)
   if (aMark.x < 1.5) return 0.;
-  if (aMark.x < 4.5) return top + .045 * front + (tuck.y > .1 ? .014 * fall(tuck.y + .004, tuck.y - .010, q.y) : 0.);
-  if (aMark.x < 7.5) return .055 * front + (tuck.x > .1 ? .024 * smoothstep(.22, .45, q.y) + .030 * smoothstep(tuck.x - .14, tuck.x - .03, q.y) : 0.);
+  if (aMark.x < 4.5) return top + .052 * front + (tuck.y > .1 ? .014 * fall(tuck.y + .004, tuck.y - .010, q.y) : 0.);
+  if (aMark.x < 7.5) return .070 * front + (tuck.x > .1 ? .024 * smoothstep(.22, .45, q.y) + .052 * smoothstep(tuck.x - .14, tuck.x - .02, q.y) : 0.);
   if (aMark.x < 10.5) return .008 * smoothstep(.055, .085, q.y);
 #endif
   return 0.;
@@ -53,7 +53,7 @@ void fit(int row, inout vec3 p, inout vec3 n) {
   // What is worn beneath something else keeps out of its way: trousers under a hem, a blouse under a waistband.
   vec4 tuck = told(row, ${SHAPE + 6}); if (aMark.x > 4.5 && aMark.x < 7.5) p -= n * .014 * step(.1, tuck.x) * smoothstep(tuck.x - .004, tuck.x + .012, p.y); else if (aMark.x > 1.5 && aMark.x < 4.5) p -= n * .014 * (1. - smoothstep(tuck.y - .010, tuck.y + .004, p.y));
 #endif
-  if (p.z > 0. && p.y > 1.05 && p.y < 1.32) { float k = mix(.16, .76, shape.x) * smoothstep(0., .055, p.z), h = swell(p.xy); n.xy += k * n.z / .004 * vec2(swell(p.xy + vec2(.004, 0.)) - h, swell(p.xy + vec2(0., .004)) - h); n = normalize(n); p.z -= h * k; }
+  if (p.z > 0. && p.y > 1.05 && p.y < 1.32) { float k = mix(.42, 1., shape.x) * smoothstep(0., .055, p.z), h = swell(p.xy); n.xy += k * n.z / .004 * vec2(swell(p.xy + vec2(.004, 0.)) - h, swell(p.xy + vec2(0., .004)) - h); n = normalize(n); p.z -= h * k; }
 #ifdef LIMB
   if (p.y > .69) { vec2 along = vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)}), o = vec2(abs(p.x) - .152, p.y - 1.29); float t = dot(o, along), k = mix(.5, 1., smoothstep(wear.x - .040, wear.x - .010, t)); vec2 line = along * t + vec2(.152, 1.29); vec3 mid = vec3(line.x * sign(p.x), line.y, -.012); p = mix(mid, p, k); }
   else { float top = told(row, ${SHAPE + 6}).z; if (p.y < top) p = mix(vec3(sign(p.x) * .096, max(p.y, .07), -.012), p, mix(.55, 1., smoothstep(top - .035, top - .008, p.y))); }

@@ -989,7 +989,7 @@ export class CharacterRenderer {
     xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + .003 * breathe * still - .012*Math.max(0,m.slump), .022*Math.max(0,m.slump), nod, glance - twist * 0.7, m.tilt+(gait?.05*still*m.rest*(freeHands?1:.5)-roll*.66:0));
     if(pose.lying)m.lid=1;
     const outfit=dress(look),size=BUILD*sc;
-    rig.trunk(size,rootAt.set(x,y,z),hipSpot.setFromMatrixPosition(hips),hips,body,headM,far,outfit.broad);
+    rig.trunk(size,rootAt.set(x,y,z),hipSpot.setFromMatrixPosition(hips),hips,body,headM,far,outfit.broad);rig.beside=.226+outfit.heavy*.7+(outfit.flare?.026:0);
     if(pose.lying){
       for(let side=-1;side<=1;side+=2){
         xform(joint,root,side*.09,HIP,0,0,0,0);xform(lower,joint,0,-THIGH,0,0,0,0);rig.leg(side,joint,lower,.60,0,-99,THIGH);

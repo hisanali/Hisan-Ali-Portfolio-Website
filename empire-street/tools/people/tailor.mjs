@@ -96,14 +96,14 @@ export const AXIS = [0, 0.9063, 0.4226];
 /** The lowest the neck hole may go at a place round the neck: deep in front, only just below the nape behind. */
 export const floorAt = (a, deep = 64, nape = 13) => -mix(deep, nape, step(1.45, 2.5, a));
 /** The edge of the neck hole on the cloth: straight out from the neck along the hole's floor, then up its side. */
-export function neckline(f, wide, n, from = 0, to = Math.PI, deep) {
+export function neckline(f, wide, n, from = 0, to = Math.PI, deep, nape = true) {
   const w = typeof wide === 'function' ? wide : () => wide, line = Array.from({ length: n + 1 }, (_, i) => {
     const a = mix(from, to, i / n), r = w(a), h0 = floorAt(a, deep), on = s => s < r ? unround(h0, s, a) : unround(h0 + s - r, r, a); let lo = 0, hi = 0; while (hi < r + 200) { const p = on(hi); if (f(p[0], p[1], p[2], p[0]) > 0) break; lo = hi; hi += 4; }
     for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, p = on(m); if (f(p[0], p[1], p[2], p[0]) > 0) hi = m; else lo = m; }
     const s = (lo + hi) / 2, at = on(s), out = unit([Math.sin(a), -0.4226 * Math.cos(a), 0.9063 * Math.cos(a)]); if (a < 1e-6 || a > Math.PI - 1e-6) { at[0] = 0; out[0] = 0; } return { at, out, up: AXIS, h: s < r ? h0 : h0 + s - r, r: Math.min(s, r), a };
   });
   // Behind, the line bridges the hollow of the nape instead of dipping into it.
-  if (to > Math.PI - 1e-6) for (let pass = 0; pass < 4; pass++) { const was = line.map(l => [...l.at, l.h]); for (let i = 1; i <= n; i++) { const k = 0.5 * step(2.1, 2.6, line[i].a), b = was[i - 1], c = was[i], d = i < n ? was[i + 1] : [-b[0], b[1], b[2], b[3]]; for (let q = 0; q < 3; q++) line[i].at[q] = mix(c[q], (b[q] + d[q]) / 2, k); line[i].h = mix(c[3], (b[3] + d[3]) / 2, k); if (i === n) line[i].at[0] = 0; } }
+  if (nape && to > Math.PI - 1e-6) for (let pass = 0; pass < 4; pass++) { const was = line.map(l => [...l.at, l.h]); for (let i = 1; i <= n; i++) { const k = 0.5 * step(2.1, 2.6, line[i].a), b = was[i - 1], c = was[i], d = i < n ? was[i + 1] : [-b[0], b[1], b[2], b[3]]; for (let q = 0; q < 3; q++) line[i].at[q] = mix(c[q], (b[q] + d[q]) / 2, k); line[i].h = mix(c[3], (b[3] + d[3]) / 2, k); if (i === n) line[i].at[0] = 0; } }
   return line;
 }
 const S = [0, 0, 0];

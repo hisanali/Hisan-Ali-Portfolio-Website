@@ -59,7 +59,12 @@ export function knit() {
   const f = top(loose(1, 5)(TEE), 13, loose(1.12, 4)(LONG), 896, 470, 1.2), cuts = [below(902), past(474), neckHole(59)];
   return [piece(0, { f, cuts, box: TOP, h: 5 }, [1900, 520, 160]), hemBand(f, 902, 850, 2, [0, 1, -5, -8, -12]), cuff(f, 474, 526, 2, [0, 0.5, -4, -6, -9]), sewn(2, () => crewBand(f, 59, 20, 6, 0.3), f)];
 }
-const hoodDown = big => (x, y, z) => { const ax = Math.abs(x); round(ax, y, z, R); const back = step(0.8, 2.6, R[2]), q = egg(R[1] - 74 - 10 * back, R[0] - 14 - 8 * back, 0, 15 + 13 * back * big, 25 + 15 * back * big, 60), bag = egg(ax, y - 1286 - 0.0010 * ax * ax, z + 102 - 0.12 * ax, 112, 92 * big, 33); return carve(join(q, bag, 40) + 3 * Math.exp(-((ax / 7) ** 2)) * step(1330, 1290, y), join(egg(ax, y - 1372, z + 84, 74, 46, 30), Math.max(R[1] - 60, -40 - R[0]), 10), 14); }, R = [0, 0, 0];
+/** A hood lying on the shoulders: a soft roll round the neck that widens behind into the empty bag, with the fold of its opening along the top. */
+const hoodDown = big => (x, y, z) => {
+  const ax = Math.abs(x); round(ax, y, z, R); const back = step(0.8, 2.6, R[2]), q = egg(R[1] - 74 - 10 * back, R[0] - 14 - 8 * back, 0, 15 + 13 * back * big, 25 + 15 * back * big, 60), bag = egg(ax, y - 1286 - 0.0010 * ax * ax, z + 102 - 0.12 * ax, 112, 92 * big, 33);
+  const whole = join(q, bag, 40) + 3 * Math.exp(-((ax / 7) ** 2)) * step(1330, 1290, y), lip = R[1] - 88 - 10 * back + 0.0011 * ax * ax, fold = Math.max(Math.hypot(lip * 0.55, (R[0] - 66 - 8 * back) * 0.42) - 9, 60 * (1.75 - R[2]));
+  return carve(carve(whole, fold, 9), Math.max(R[1] - 60, -40 - R[0]), 10);
+}, R = [0, 0, 0];
 export function hoodie() {
   const f = top(loose(1.05, 7)(TEE), 15, loose(1.2, 5)(LONG), 892, 470, 1.25), cuts = [below(896), past(474), neckHole(64)], h = hoodDown(1), pocket = (u, v) => [u * mix(116, 78, step(0.15, 1, v)), mix(902, 1016, v)];
   return [piece(0, { f, cuts, box: TOP, h: 5 }, [1900, 520, 170]), hemBand(f, 896, 846, 2, [0, 1, -5, -8, -12]), cuff(f, 474, 526, 2, [0, 0.5, -4, -6, -9]), piece(0, { f: h, box: [-10, 1180, -185, 130, 1420, 130], h: 5, hem: 0 }, [620, 200, 60], (x, y, z) => Math.min(h(x, y, z), f(x, y, z))), sewn(0, () => patch(f, pocket, 6, 5, { high: 3, puff: 7 }), f), sewn(1, () => cord([[22, 1300], [26, 1262], [27, 1220], [28, 1186]].map(([x, y]) => [x, y, onto(f, x, y) + 4]), 3), f, 0)];
@@ -96,7 +101,7 @@ export function chef() {
 /** A light top drawn in at the waist, for skirts and dresses. */
 export function blouse() {
   const arms = [[-40, 6, 6, 6], [0, 9, 9, 9], [60, 13, 13, 13], [110, 19, 18, 18], [150, 12, 12, 12], [230, 12, 12, 12]], f = top([[1372, 5, 5, 5], [1290, 7, 7, 7], [1150, 8, 9, 8], [1040, 8, 14, 9], [985, 9, 11, 9], [960, 9, 11, 9], [900, 9, 11, 9]], 6, arms, 900, 150, 0.55), wide = a => 70 + 16 * step(1.1, 0, a);
-  return [piece(0, { f, cuts: [below(950), past(148), neckHole(wide, 92)], box: [-10, 940, -180, 330, 1425, 190], h: 5 }, [1300, 380, 120]), cuff(f, 146, 164, 2, [1, 3, 3, 2, -4]), sewn(2, () => band(neckline(f, wide, 18, 0, Math.PI, 92), [[3, -8], [4, 0], [2, 5], [-2, 6], [-3, -8]]), f)];
+  return [piece(0, { f, cuts: [below(950), past(148), neckHole(wide, 92)], box: [-10, 940, -180, 330, 1425, 190], h: 5 }, [1300, 380, 120]), cuff(f, 146, 164, 2, [1, 3, 3, 2, -4]), sewn(2, () => band(neckline(f, wide, 22, 0, Math.PI, 92, false), [[3, -8], [4, 0], [2, 5], [-2, 6], [-3, -8]]), f)];
 }
 /** For the water: close-fitting, to the elbow and the knee. */
 export function swim() {
@@ -147,7 +152,7 @@ const shoeOf = (x0, y, z, grow, floor) => { last(z, K); const x = x0 - 99 - (z -
 const soleOf = (grow, top) => (ax, y, z) => Math.max(shoeOf(ax, Math.min(y, 20), z, grow, 20), y - top - 3 * step(120, 190, z), -y + 0.5 + 9 * step(150, 212, z) * step(150, 212, z));
 const SHOE = [26, -4, -110, 188, 126, 262];
 /** Shoes a size larger than life, and still their own size where the trousers fall over them. */
-const big = f => (ax, y, z) => { const s = step(108, 66, y); return f(99 + (ax - 99) / (1 + 0.17 * s), y, -12 + (z + 12) / (1 + 0.13 * s)); };
+const big = f => (ax, y, z) => { const s = step(108, 66, y); return f(99 + (ax - 99) / (1 + 0.17 * s), y, -12 + (z + 12) / (1 + 0.06 * s)); };
 export function sneaker() {
   const upper = big((ax, y, z) => { let d = shoeOf(ax, y, z, 0, 20); d = join(d, bone(ax, y, z, 97, 60, -14, 97, 116, -14, 43, 42), 14); return d; }), sole = big(soleOf(4.5, 29)), tongue = big((ax, y, z) => bone(ax, y, z, 99, 106, 30, 103, 62, 98, 17, 19)), whole = (ax, y, z) => Math.min(upper(ax, y, z), sole(ax, y, z), tongue(ax, y, z));
   const lace = i => { const z = 50 + i * 18, y = 91 - i * 8.6, s = (x, dz) => { let a = 140; for (let q = 0; q < 60 && Math.min(upper(x, a, z + dz), tongue(x, a, z + dz)) > 0; q++) a -= 1.5; return [x, a + 2, z + dz]; }; void y; return cord([s(73, 0), s(87, 2), s(101, 3), s(115, 2), s(129, 0)], 4, 4); };

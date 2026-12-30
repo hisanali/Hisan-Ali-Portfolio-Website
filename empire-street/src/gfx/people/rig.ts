@@ -60,7 +60,7 @@ function aim(b: number, rest: Lay, d: V, f: V, near: number) {
     d[1] * a[0] + g[1] * c[0] + h[1] * e[0], d[1] * a[1] + g[1] * c[1] + h[1] * e[1], d[1] * a[2] + g[1] * c[2] + h[1] * e[2],
     d[2] * a[0] + g[2] * c[0] + h[2] * e[0], d[2] * a[1] + g[2] * c[1] + h[2] * e[1], d[2] * a[2] + g[2] * c[2] + h[2] * e[2], near);
 }
-const UP: V = [0, 1, 0], AHEAD: V = [0, 0, 1], trunkLay = lay(UP, AHEAD), sides = [-1, 1] as const;
+const UP: V = [0, 1, 0], AHEAD: V = [0, 0, 1], ACROSS: V = [1, 0, 0], trunkLay = lay(UP, AHEAD), sides = [-1, 1] as const;
 const armLay = sides.map(s => lay([ALONG[0] * s, ALONG[1], 0], AHEAD)), legLay = [LEFT, RIGHT].map(b => ({ thigh: lay(step(b + Limb.thigh, b + Limb.shin), AHEAD), shin: lay(step(b + Limb.shin, b + Limb.foot), AHEAD) }));
 const thighLong = len(step(LEFT + Limb.thigh, LEFT + Limb.shin)), shinLong = len(step(LEFT + Limb.shin, LEFT + Limb.foot)), upperLong = UPPER * .001, foreLong = FORE * .001;
 const toWaist = step(Mid.pelvis, Mid.waist), toChest = step(Mid.waist, Mid.chest), toNeck = step(Mid.chest, Mid.neck), toHead = step(Mid.neck, Mid.head), toTail = step(Mid.head, TAIL), toEnd = step(TAIL, TAIL + 1);
@@ -75,6 +75,8 @@ const a0 = v(), a1 = v(), a2 = v(), a3 = v(), a4 = v(), a5 = v(), a6 = v(), hip 
 export const rig = {
   /** Metres per metre of the skeleton for whoever is being drawn. */
   size: 1, root: v(), far: false, broad: 1,
+  /** How far from the middle of the body a hanging hand has to stay. */
+  beside: .235,
   /** `hips` and `body` say how the hips and the chest are turned, `skull` the head; `at` is the middle of the hips. */
   trunk(size: number, root: THREE.Vector3, at: THREE.Vector3, hips: THREE.Matrix4, body: THREE.Matrix4, skull: THREE.Matrix4, far: boolean, broad = 1) {
     this.size = size; this.far = far; this.broad = broad; const U = size; this.root[0] = root.x; this.root[1] = root.y; this.root[2] = root.z;
@@ -111,8 +113,14 @@ export const rig = {
   /** An arm that swings freely: the same angles as the simple figure's, on arms of a person's length. */
   swing(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palmTurn: number, fist: number, shrug = 0) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size; axis(dir, upper, 1); put(dir, dir, -1); this.collar(side, dir, shrug); axis(low, lower, 1); put(low, low, -1); at(hip, b + Limb.upper);
-    put(knee, hip); more(knee, dir, upperLong * U); put(foot, knee); more(foot, low, foreLong * U); axis(pole, upper, 2); axis(thumb, lower, 2);
+    put(knee, hip); more(knee, dir, upperLong * U); put(foot, knee); more(foot, low, foreLong * U); axis(pole, upper, 2); axis(thumb, lower, 2); this.clear(side);
     this.finishArm(s, b, palmTurn, low, thumb, fist);
+  },
+  /** A hand hanging beside a hip stays outside the cloth there: the whole arm opens a little from the shoulder. */
+  clear(side: number) {
+    const U = this.size, whole = upperLong + foreLong + GRIP[0]; at(a1, Mid.pelvis); put(a2, foot); more(a2, low, GRIP[0] * U); sub(a2, a2, a1); turnBy(a3, Mid.pelvis, ACROSS, side); turnBy(a4, Mid.pelvis, UP, 1); turnBy(a5, Mid.pelvis, AHEAD, 1);
+    const high = dot(a2, a4) / U, near = ramp(.22, .10, Math.abs(dot(a2, a5) / U)) * ramp(.16, .04, high), short = (this.beside + .02 * ramp(.02, -.10, high) - dot(a2, a3) / U) * near; if (short <= 0) return;
+    more(dir, a3, short / whole); unit(dir); more(low, a3, short / whole); unit(low); put(knee, hip); more(knee, dir, upperLong * U); put(foot, knee); more(foot, low, foreLong * U);
   },
   /** An arm whose hand has to be somewhere: `grip` is the middle of the closed hand, `lower` how the hand is turned. */
   hold(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, grip: V, palmTurn: number, fist: number, shrug = 0) {

@@ -38,6 +38,9 @@ function complexion(hex: number) {
 const wardrobe = new WeakMap<Look, { key: number; outfit: Outfit }>();
 const mark = (l: Look) => { let k = 7; for (const v of [l.skin, l.hair, l.shirt, l.pants, l.hatColor, l.hairStyle ?? 0, l.skirt ?? 0, l.shoes ?? 1, l.apron ?? 0, l.bag ?? 0, l.portrait ?? 9, (l.kit ? 1 : 0) + (l.woodland ? 2 : 0) + (l.sleeves ? 4 : 0) + (l.shorts ? 8 : 0), l.hat.length * 31 + l.hat.charCodeAt(1), (l.costume?.length ?? 0) * 7 + (l.attire?.charCodeAt(2) ?? 0)]) k = Math.imul(k ^ v, 16777619) + 13 | 0; return k; };
 
+/** Most people are slim, some are sturdy and a few are wonderfully round. */
+const build = (r: number, who: number) => (who === 3 ? .012 : who === 2 ? .006 : 0) + (r < .5 ? .004 * r : r < .78 ? .004 + .05 * (r - .5) : .020 + .10 * (r - .78));
+
 export function dress(look: Look): Outfit {
   const key = mark(look), had = wardrobe.get(look); if (had && had.key === key) return had.outfit; const outfit = choose(look, key); wardrobe.set(look, { key, outfit }); return outfit;
 }
@@ -68,12 +71,12 @@ function choose(look: Look, key: number): Outfit {
   const t = new Float32Array(COLOURS * 4), set = (i: number, col: THREE.Color, stuff: Stuff) => { t[i * 4] = col.r; t[i * 4 + 1] = col.g; t[i * 4 + 2] = col.b; t[i * 4 + 3] = stuff; };
   set(0, complexion(look.skin), Stuff.skin); set(1, dye(look.hair, .86, .92), Stuff.hair);
   // ---- the top ----
-  if (kit) topColour = look.shirt === 0x3d7bf5 ? 0x3767a8 : look.shirt; const main = cloth ?? CLOTH[top], white = topColour === 0xffffff; set(2, dye(topColour, .78, .95), main);
+  if (kit) topColour = look.shirt === 0x3d7bf5 ? 0x3767a8 : look.shirt; const main = cloth ?? CLOTH[top], white = topColour === 0xffffff; set(2, dye(topColour, .90, .95), main);
   const inner = rnd() < .6 ? 0xeee6da : 0x3a4048; if (top === 'overshirt' || top === 'varsity') { set(3, dye(inner), Stuff.jersey); set(4, dye(top === 'varsity' ? 0xe6dcc8 : topColour, .7, top === 'varsity' ? 1 : .72), top === 'varsity' ? Stuff.knit : main); }
   else { set(3, dye(top === 'hoodie' ? 0xe9e2d6 : top === 'overcoat' ? topColour : white ? 0xd9d6cf : topColour, .7, top === 'overcoat' ? .6 : .85), top === 'overcoat' ? Stuff.wool : main); set(4, dye(top === 'parka' ? 0xd8b98a : topColour, .72, top === 'parka' ? .9 : .80), top === 'parka' ? Stuff.wool : main); }
   // ---- legs and shoes ----
   const blue = dye(look.pants).getHSL(hsl).h, jeans = blue > .52 && blue < .70 && rnd() < .75, lower = look.skirt || look.pants, stuff = legs === 'trousers' ? jeans ? Stuff.denim : rnd() < .5 ? Stuff.canvas : Stuff.woven : legs === 'shorts' ? Stuff.canvas : rnd() < .4 ? Stuff.denim : Stuff.woven;
-  set(5, dye(lower, .75, jeans ? 1.12 : 1), stuff); set(6, dye(lower, .7, .8), stuff); set(7, dye(legs === 'trousers' || legs === 'shorts' ? 0x4a3524 : lower, .7, .8), legs === 'trousers' || legs === 'shorts' ? Stuff.leather : stuff);
+  set(5, dye(lower, .86, jeans ? 1.14 : 1.03), stuff); set(6, dye(lower, .8, .8), stuff); set(7, dye(legs === 'trousers' || legs === 'shorts' ? 0x4a3524 : lower, .7, .8), legs === 'trousers' || legs === 'shorts' ? Stuff.leather : stuff);
   const shoes = booted ? kit ? 0x7a4e30 : [0x6d4429, 0x3a2c26, 0x8a5c36, 0x4b4038][Math.floor(rnd() * 4)] : look.shoes ?? 0x2a2a30; set(8, dye(shoes, .8, .95), booted ? Stuff.leather : rnd() < .5 ? Stuff.canvas : Stuff.leather); set(9, dye(shoes, .7, .72), booted ? Stuff.leather : Stuff.canvas); set(10, dye(booted ? 0x2c2520 : 0xe9e5dc), Stuff.rubber);
   // ---- everything put on over that ----
   const hatColour = look.hat === 'beret' ? look.hatColor === 0xffffff ? 0x8a3a3a : look.hatColor : look.hatColor; set(11, dye(hatColour, .82, .95), hat === 'beanie' ? Stuff.knit : hat === 'swimcap' ? Stuff.rubber : hat === 'sunhat' ? Stuff.canvas : hat === 'beret' ? Stuff.wool : hat === 'chefHat' ? Stuff.woven : Stuff.canvas); set(12, dye(hat === 'sunhat' ? 0x4a3a30 : hatColour, .8, .78), hat === 'beanie' ? Stuff.knit : Stuff.canvas);
@@ -81,7 +84,7 @@ function choose(look: Look, key: number): Outfit {
   set(17, dye(scarf || look.hatColor, .8), scarf ? Stuff.knit : Stuff.woven); set(18, eyes ? c.setHex([0x1c1a1a, 0x5a3220, 0x9a7440, 0x7a2626, 0x20405e][Math.floor(rnd() * 5)]) : c.setHex(0xb9b4a8), eyes ? Stuff.rubber : Stuff.metal); set(19, c.setHex(0x0d0e10), eyes === 'shades' ? Stuff.glass : Stuff.rubber);
   const [neck, deep, sleeve, hem] = CUT[top], light = grey(complexion(look.skin)), pale = light > .33, wide = () => (rnd() + rnd() - 1) * .95;
   return {
-    parts, swim: ['head', 'arm', 'leg', 'swim', ...(hat === 'swimcap' ? [hat] : [hair])], bed: ['head', hair, 'tee'], tints: t, man, broad: kit ? .98 : man ? 1.02 + .05 * rnd() : .90 + .04 * rnd(), heavy: who === 3 ? .013 : who === 2 ? .008 : kit ? 0 : rnd() * .006, sleeve: sleeve * .001, neck: neck * .001, deep: deep * .001, tuck: [hem * .001, hem ? 0 : legs === 'skirt' || legs === 'longSkirt' ? .986 : .971, booted ? .185 : .088, (scarf ? 1 : 0) + (over === 'vest' ? .018 : over ? .024 : tie || pack ? .006 : 0)], bulk: THICK[top], brim: RIM[hat] ?? [9, 0, 1, 0],
+    parts, swim: ['head', 'arm', 'leg', 'swim', ...(hat === 'swimcap' ? [hat] : [hair])], bed: ['head', hair, 'tee'], tints: t, man, broad: kit ? .98 : man ? 1.02 + .05 * rnd() : .90 + .04 * rnd(), heavy: kit ? 0 : build(rnd(), who), sleeve: sleeve * .001, neck: neck * .001, deep: deep * .001, tuck: [hem * .001, hem ? 0 : legs === 'skirt' || legs === 'longSkirt' ? .986 : .971, booted ? .185 : .088, (scarf ? 1 : 0) + (over === 'vest' ? .018 : over ? .024 : tie || pack ? .006 : 0)], bulk: THICK[top], brim: RIM[hat] ?? [9, 0, 1, 0],
     stubble: man < 1 ? 0 : [0, .28, .5, .8, 1][Math.floor(rnd() * 5)], self: kit ? .3 : rnd(), blush: man > .5 ? .25 : .55 + .3 * rnd(), eye: kit ? 1 : pale ? Math.floor(rnd() * 4) : Math.floor(rnd() * 1.6), face: kit ? [-.25, .2, -.2, -.1] : [wide(), wide(), wide(), wide()], pack, skirted: !!look.skirt || top === 'parka' || top === 'overcoat' || over === 'bib' || over === 'waistApron', flare: look.skirt ? .10 : top === 'parka' || top === 'overcoat' ? .05 : 0,
   };
 }
