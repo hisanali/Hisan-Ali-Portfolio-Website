@@ -18,14 +18,28 @@ function boulder(b: B, r: number, x: number, y: number, z: number, color: number
   }
   g.computeVertexNormals(); b.custom(g, color, x, y, z, { ry: seed });
 }
+/** How high the stone built so far reaches at x, z; the lowest useful height where there is none. */
+function reach(g: THREE.BufferGeometry, x: number, z: number, least: number) {
+  const p = g.getAttribute('position'), index = g.getIndex(), n = index ? index.count : p.count, at = (i: number) => index ? index.getX(i) : i;
+  let best = least;
+  for (let i = 0; i < n; i += 3) {
+    const a = at(i), c = at(i + 1), e = at(i + 2), ax = p.getX(a), az = p.getZ(a), bx = p.getX(c) - ax, bz = p.getZ(c) - az, cx = p.getX(e) - ax, cz = p.getZ(e) - az, d = bx * cz - cx * bz;
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((x - ax) * cz - cx * (z - az)) / d, w = (bx * (z - az) - (x - ax) * bz) / d;
+    if (u >= 0 && w >= 0 && u + w <= 1) best = Math.max(best, p.getY(a) + u * (p.getY(c) - p.getY(a)) + w * (p.getY(e) - p.getY(a)));
+  }
+  return best;
+}
 /** Part of a cliff, about four metres wide and five high, standing out of the slope behind it. */
 export function crag(b: B, seed: number) {
   const tones = [0x8b8377, 0x7c766d, 0x988f80, 0x857a6a], r = (i: number) => { const s = Math.sin(seed * 12.9 + i * 78.2) * 43758.5; return s - Math.floor(s); };
   boulder(b, 1.75, 0, 1.3, -0.5, tones[seed % 4], seed + 0.3, 1.1, 1.5, 0.8);
   boulder(b, 1.2, -1.5, 0.7, -0.1, tones[(seed + 1) % 4], seed + 1.7, 1, 1.35, 0.8); boulder(b, 1.15, 1.45, 0.9, -0.2, tones[(seed + 2) % 4], seed + 3.1, 0.95, 1.5, 0.85);
   boulder(b, 0.8, 0.5 - r(1), 3.4, -0.75, tones[(seed + 3) % 4], seed + 4.4, 1.2, 0.8, 0.9); boulder(b, 0.55, 0.7, 0.1, 0.75, tones[(seed + 1) % 4], seed + 5.2); boulder(b, 0.42, -0.8, 0.05, 0.85, tones[seed % 4], seed + 6.8);
-  for (let i = 0; i < 4; i++) b.sphere(0.34 + 0.2 * r(i + 2), i % 2 ? MOSS : 0x5f7a45, -1.5 + i + r(i) * 0.5, [1.9, 3.1, 3.7, 2.2][i], -0.35 + 0.3 * r(i + 7), { seg: 7, rings: 4, sy: 0.35 });
-  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) b.cone(0.05, 0.5, k % 2 ? 0x6e8b48 : 0x86a052, -1 + i + Math.sin(k * 1.6) * 0.12, [1.7, 2.9, 2.1][i], 0.4 + Math.cos(k * 1.6) * 0.1, { seg: 4, rx: 0.5, rz: (k - 1.5) * 0.35 });
+  // Moss and grass grow on the stone itself, wherever its top happens to be.
+  const stone = b.geometry(), top = (x: number, z: number) => reach(stone, x, z, 0.05);
+  for (let i = 0; i < 4; i++) { const x = -1.5 + i + r(i) * 0.5, z = -0.35 + 0.3 * r(i + 7); b.sphere(0.34 + 0.2 * r(i + 2), i % 2 ? MOSS : 0x5f7a45, x, top(x, z) - 0.02, z, { seg: 7, rings: 4, sy: 0.35 }); }
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { const x = -1 + i + Math.sin(k * 1.6) * 0.12, z = 0.1 + Math.cos(k * 1.6) * 0.1; b.cone(0.05, 0.5, k % 2 ? 0x6e8b48 : 0x86a052, x, top(x, z) - 0.09, z, { seg: 4, rx: 0.3, rz: (k - 1.5) * 0.25 }); }
 }
 export function cragFar(b: B, seed: number) { boulder(b, 1.8, 0, 1.4, -0.5, [0x8b8377, 0x7c766d, 0x988f80, 0x857a6a][seed % 4], seed + 0.3, 1.5, 1.5, 0.85); }
 /** Two and a half metres of dry stone wall that holds back a cutting. */
@@ -86,7 +100,7 @@ export function tent(b: B, lit: B, look: number) {
   for (const q of [-1, 1]) { b.box(0.05, s, l, q > 0 ? c : shade(c, -0.05), q * w / 2, h / 2 - s / 2, 0, { rz: q * a, r: 0.02 }); b.box(0.07, s, 0.07, CREAM, q * w / 2, h / 2 - s / 2, l / 2, { rz: q * a }); }
   b.fin([[-w, 0], [w, 0], [0, h]], 0.04, shade(c, -0.1), 0, 0, -l / 2 + 0.04); lit.fin([[-0.85, 0.05], [0.85, 0.05], [0, 1.24]], 0.02, 0xffc36e, 0, 0, l / 2 - 0.75);
   b.fin([[-w, 0], [w, 0], [0, h]], 0.02, 0x5b4030, 0, 0, l / 2 - 0.8); for (const q of [-1, 1]) b.fin([[q * w, 0], [q * 0.42, 0], [0, h - 0.08]], 0.04, shade(c, 0.08), 0, 0, l / 2 - 0.02);
-  b.cyl(0.035, 0.035, l + 0.3, DARK, 0, h - (l + 0.3) / 2, 0, { rx: Math.PI / 2, seg: 6 }); for (const q of [-1, 1]) for (const v of [-1, 1]) b.box(0.05, 0.22, 0.05, DARK, q * (w + 0.36), -0.06, v * (l / 2 + 0.1), { rz: -q * 0.4 });
+  b.cyl(0.035, 0.035, l + 0.3, DARK, 0, h - (l + 0.3) / 2, 0, { rx: Math.PI / 2, seg: 6 }); for (const q of [-1, 1]) for (const v of [-1, 1]) b.box(0.05, 0.6, 0.05, DARK, q * (w + 0.4), -0.42, v * (l / 2 + 0.1), { rz: -q * 0.4 });
   b.box(0.9, 0.06, 1.7, 0x4c6687, 0, 0.02, 0.35, { r: 0.02 }); b.box(0.6, 0.12, 0.3, CREAM, 0, 0.06, -0.4, { r: 0.05 });
 }
 /** An open log shelter with a bench along the back and a stove; walkers wait out the rain here. */

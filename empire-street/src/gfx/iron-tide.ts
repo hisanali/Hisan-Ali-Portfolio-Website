@@ -32,7 +32,7 @@ export class WorkoutStation extends THREE.Group {
         b.box(0.12, 0.32, 0.13, steel, 0, 0.069, z);
       }
       b.box(0.14, 0.12, 1.06, iron, 0, 0.22, -0.04);
-      b.box(0.46, 0.12, 0.53, 0x32756e, 0, 0.35, 0.075, { r: 0.045 });
+      b.box(0.46, 0.15, 0.53, 0x32756e, 0, 0.32, 0.075, { r: 0.045 });
       b.box(0.46, 0.13, 0.59, 0x30665f, 0, 0.48, -0.42, { rx: -0.38, r: 0.04 });
       for (const side of [-1, 1]) {
         const x = side * 0.53,

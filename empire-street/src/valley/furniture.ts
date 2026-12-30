@@ -162,9 +162,9 @@ const CLOTH = [0xf0e6d2, 0x86a7b0, 0xd98a72, 0xe3c06c, 0xa9b78f];
 /** Shirts and sheets drying on a line between two houses. */
 export function washing(b: Builder, l: number, seed: number) {
   const n = Math.max(3, Math.floor(l / 0.85));
-  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, sag = 0.28 * 4 * u * (1 - u), x = (u - 0.5) * l; b.box(l / n + 0.02, 0.018, 0.018, 0xe9dcc2, x, -sag, 0);
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, sag = 0.28 * 4 * u * (1 - u), x = (u - 0.5) * l, fall = Math.atan2(0.28 * 4 * (1 - 2 * u) / n, l / n); b.box(l / n / Math.cos(fall) + 0.02, 0.018, 0.018, 0xe9dcc2, x, -sag, 0, { rz: -fall });
     const k = (i * 3 + seed) % 5, c = CLOTH[k]; if ((i + seed) % 6 === 5) continue;
-    if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.74, 0, { rx: 0.06 }); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.53, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.18, 0, { r: 0.02 }); } }
+    if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.71, 0); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.5, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.15, 0, { r: 0.02 }); } }
 }
 /** Lets the wind at the washing: each corner of cloth moves the more, the further it hangs below the line at `top`. */
 export function loosen(g: THREE.BufferGeometry, top: number) {

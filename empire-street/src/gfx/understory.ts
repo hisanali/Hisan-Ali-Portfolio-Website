@@ -60,19 +60,19 @@ export function drift(b:Builder,x:number,y:number,z:number,r:number,kind:Habitat
   const clusters=sun?30:bank?16:13;
   for(let i=0;i<clusters;i++){
     const t=rand()*6.28,d=r*Math.sqrt(rand()),u=d*Math.sin(t),v=d*Math.cos(t)*.67;
-    const base=ground?ground(x+u)-y:0;
+    const base=ground?ground(x+u)-y:0,deep=ground?.16:.34;
     const h=(.16+rand()*.27)*(bank?1.65:1);
     for(let j=0;j<5;j++){
       const a=t+j*1.257,dx=Math.cos(a),dz=Math.sin(a),lean=.09+rand()*.21;
-      const p=m.point(u-.048*dz,base-.046,v+.048*dx,root);
-      m.point(u+.048*dz,base-.046,v-.048*dx,root);
+      const p=m.point(u-.048*dz,base-deep,v+.048*dx,root);
+      m.point(u+.048*dz,base-deep,v-.048*dx,root);
       m.point(u+dx*lean,base+h*(.56+rand()*.6),v+dz*lean,tips);
       m.faces.push(p,p+1,p+2,p+2,p+1,p);
     }
     if(i>=(sun?5:bank?2:4))continue;
     const top=base+h+(sun?.49:.11),w=sun?.165:.087;
-    const p=m.point(u-.015,base-.04,v,root);
-    m.point(u+.015,base-.04,v,root);m.point(u,top,v,tips);
+    const p=m.point(u-.015,base-deep,v,root);
+    m.point(u+.015,base-deep,v,root);m.point(u,top,v,tips);
     m.faces.push(p,p+1,p+2,p+2,p+1,p);
     if(bank){
       b.cyl(.032,.038,.21,0x966036,x+u,y+top-.1,z+v,{seg:5});

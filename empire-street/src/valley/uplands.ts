@@ -76,7 +76,7 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
 
   // Cloud Hut looks south over its tables and the road.
   { const s = solid(HUT.x, HUT.z, HUT.hw - 0.2, HUT.hd - 0.2, 0, true), y = land(HUT.x, HUT.z); if (solids.hits(s, 0)) missed.push('Cloud Hut'); solids.add(s); flock.add('cloudhut', HUT.x, y + 0.02, HUT.z, 0); smoke.push({ x: HUT.x - 1.7, y: y + 4.95, z: HUT.z - 0.7 });
-    signs.add('high', 0, HUT.x + 1.05, y + 2.42, HUT.z + 2.62, 0, 1.9, 0.36, true); both(HUT.x + 1.05, y + 2.24, HUT.z + 2.56, 0, b => b.box(2.1, 0.44, 0.06, 0x4e3a2e, 0, 0, 0, { r: 0.02 }));
+    signs.add('high', 0, HUT.x + 1.05, y + 2.42, HUT.z + 2.62, 0, 1.9, 0.36, true); both(HUT.x + 1.05, y + 2.24, HUT.z + 2.56, 0, b => { b.box(2.1, 0.44, 0.06, 0x4e3a2e, 0, 0, 0, { r: 0.02 }); for (const s of [-0.8, 0.8]) { b.box(0.06, 0.7, 0.06, 0x3a2c22, s, -0.32, -0.06); b.box(0.05, 0.05, 0.5, 0x3a2c22, s, 0.3, -0.3); } });
     night.fixture(HUT.x - 0.85, y + 1.6, HUT.z + 2.7, 0.5, 0xffc87a, 5.5, 1); who(HUT.x - 0.85, HUT.z + 3.5, Math.PI, 'browse', { from: 0.02, deed: 'mug' }); who(HUT.x + 0.1, HUT.z + 3.9, Math.PI - 0.3, 'talk', { from: 0.3 }); }
   for (const [i, [x, z]] of ([[-54.2, -300.2], [-57.6, -301.8], [-54.6, -303.6]] as const).entries()) table('hut table', x, z, 0.4 + i, 3, [0xb8584a, 0x5f8a80, 0xe0a848][i], i !== 1, i === 1 ? 1 : 2);
   put('hut menu', HUT.x - 4.1, HUT.z + 2.9, 0.4, 0.34, 0.3, b => F.aBoard(b, 0x5f8a80), { must: false }); put('hut wood', HUT.x + 4.2, HUT.z - 0.4, Math.PI / 2, 1.3, 0.4, b => K.woodpile(b, 1), { must: false });
@@ -110,7 +110,7 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
   // ---- the forest floor beside the trails ---------------------------------------------------------------------------------
   for (const e of net.edges) if (e.kind === 'trail' || /forest|mist|falls|summit/.test(e.key)) for (let s = e.t0 + 2; s < e.t1 - 2; s += 1.7) {
     if (e.span && s > e.span.s0 - 1 && s < e.span.s1 + 1) continue;
-    const u = rand() < 0.5 ? 1 : -1, w = u > 0 ? e.right : e.left, roll = rand(), p = net.frame(e, s, u * (w + 0.7 + rand() * 2.4)), y = bed(p.x, p.z);
+    const u = rand() < 0.5 ? 1 : -1, w = u > 0 ? e.right : e.left, roll = rand(), p = net.frame(e, s, u * (w + 0.7 + rand() * 2.4)), y = terrain.ground(p.x, p.z);
     if (roll < 0.44) { if (free(p.x, p.z, 0.3, 0.45) && Math.hypot(p.x - GLADE.x, p.z - GLADE.z) > 10) flock.add('fern' + (roll < 0.22 ? 0 : 1), p.x, y - 0.02, p.z, rand() * 6, 0.6 + rand() * 0.55); }
     else if (roll < 0.5) { const ry = rand() * 6, o = solid(p.x, p.z, 1.5, 0.3, ry); if (free(p.x, p.z, 1.6, 1.8) && !solids.hits(o, 0.2)) { flock.lay('log' + (roll < 0.47 ? 0 : 1), p.x, y, p.z, ry, 1, 1, terrain.slope(p.x, p.z, Math.cos(ry), -Math.sin(ry), 1.2)); solids.add(low(o)); } }
     else if (roll < 0.58) { if (free(p.x, p.z, 0.5, 0.8)) { flock.add('stump' + (roll < 0.54 ? 0 : 1), p.x, y, p.z, rand() * 6, 0.85 + rand() * 0.4); solids.add(solid(p.x, p.z, 0.42, 0.42)); } }
@@ -190,8 +190,8 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
     const x = gx + rand() * 4, z = gz + rand() * 4, sx = terrain.slope(x, z, 1, 0, 2), sz = terrain.slope(x, z, 0, 1, 2), steep = Math.hypot(sx, sz), gorge = Math.hypot(x - 18, z + 272) < 46;
     if (steep < (gorge ? 0.62 : 0.74) || rand() > (gorge ? 0.85 : 0.42)) continue;
     const size = (gorge ? 1.15 : 0.85) + rand() * 0.75, r = 2.1 * size; if (!free(x, z, r * 0.8, r + 0.9)) continue;
-    const ry = Math.atan2(-sx, -sz) + (rand() - 0.5) * 0.7; flock.add('crag' + Math.floor(rand() * 4), x, bed(x, z) - 1.5 * size, z, ry, size, undefined, 0.8 + rand() * 0.5); solids.add(solid(x, z, 1.5 * size, 0.8 * size, ry, true));
-    if (rand() < 0.6) { const a = ry + (rand() - 0.5) * 2, k = 0.6 + rand() * 0.8, px = x + Math.sin(a) * r * 1.3, pz = z + Math.cos(a) * r * 1.3; if (free(px, pz, 0.6, 1.6)) flock.add('rock', px, bed(px, pz) - 0.2, pz, rand() * 6, k); }
+    const ry = Math.atan2(-sx, -sz) + (rand() - 0.5) * 0.7; flock.add('crag' + Math.floor(rand() * 4), x, terrain.ground(x, z) - 1.5 * size, z, ry, size, undefined, 0.8 + rand() * 0.5); solids.add(solid(x, z, 1.5 * size, 0.8 * size, ry, true));
+    if (rand() < 0.6) { const a = ry + (rand() - 0.5) * 2, k = 0.6 + rand() * 0.8, px = x + Math.sin(a) * r * 1.3, pz = z + Math.cos(a) * r * 1.3; if (free(px, pz, 0.6, 1.6)) flock.add('rock', px, terrain.ground(px, pz) - 0.2, pz, rand() * 6, k); }
   }
 
   // ---- where the animals live ---------------------------------------------------------------------------------------------------
