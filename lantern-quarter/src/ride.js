@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand } from './hands.js';
 import { heightAt, resolve } from './layout.js';
-import { GARAGE, RAIL, STABLE, TIED, country } from './land.js';
+import { GARAGE, RAIL, STABLE, TIED, country, rideKeep } from './land.js';
 import { Cord, HOOK, SEAT, Strip, Tack } from './tack.js';
 import { Kit } from './geo.js';
 
@@ -55,7 +55,7 @@ export class Ride {
   tie() { const h = this.h; h.v = h.want = h.turn = 0; h.side = 0; h.place(this.home.x, this.home.z, this.home.yaw, heightAt); h.y0 = undefined; h.lookTo = null; h.update(1 / 60, heightAt); this.o.what = 'tied'; this.state = 'tied'; this.tied = true; this.lead.c.fresh = true; if (this.tack.rein) this.tack.rein.fresh = true; }
   reset() { this.leave(); this.calm = false; this.tie(); }
   /** Kept out of whatever is solid, and out of the other horse with all it draws. */
-  firm(p, r) { if (!this.car && p.z < GARAGE.z1 + 0.6 + r && p.x > -106 && p.x < -96) p.z = GARAGE.z1 + 0.6 + r; /* no horse goes in with the motor car, nor down the slit beside it */ resolve(p, r, true); for (const o of this.others || NONE) o.block(p, r); }
+  firm(p, r) { if (!this.car && p.z < GARAGE.z1 + 0.6 + r && p.x > -106 && p.x < -96) p.z = GARAGE.z1 + 0.6 + r; /* no horse goes in with the motor car, nor down the slit beside it */ resolve(p, r, true); if (r > 0.31) rideKeep(p, r); for (const o of this.others || NONE) o.block(p, r); }
   block(p, r) {
     const h = this.h; if (!h.group.visible) return; const s = sin(h.yaw), k = cos(h.yaw), dx = p.x - h.pos.x, dz = p.z - h.pos.z, f = clamp(dx * s + dz * k, -0.95, 1.05), ox = dx - s * f, oz = dz - k * f, l = hypot(ox, oz), R = r + 0.36; if (l >= R) return; const X = l > 1e-4 ? ox / l : k, Z = l > 1e-4 ? oz / l : -s; p.x += X * (R - l); p.z += Z * (R - l);
   }

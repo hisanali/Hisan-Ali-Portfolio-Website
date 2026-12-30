@@ -201,7 +201,7 @@ export function patch(mat, opt = {}) {
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
         if (uBoat.w > 0.0) { vec3 cv = uBoat.xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/6.5,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uBoat.w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
-        if (uNight > 0.5) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
+        if (uNight > 0.5 || uWild > 0.0) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         if (uBeam.w > 0.0) { vec3 cv = uBeam.xyz-vWP; float cd = length(cv); cv /= max(cd,1e-3); float ca = dot(-cv,uBeamD); if (ca > 0.80 && cd < 34.0) { float cf = 1.0-cd/34.0, cs = 0.14*smoothstep(0.80,0.95,ca)+0.86*smoothstep(0.925,0.990,ca); reflectedLight.directDiffuse += vec3(1.0,0.80,0.52)*uBeam.w*34.0*cs*cf*cf/(3.2+0.085*cd*cd)*sqrt(clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0))*material.diffuseContribution; } }
         ${opt.lit || ''}
       }`);

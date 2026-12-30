@@ -116,10 +116,14 @@ export function landY(x, z, tread) {
   const u = aloft(x, z); if (u === 1) return STAIR.top; if (u) { const k = (STAIR.z - z) / STAIR.go; return Math.max(0, STAIR.top * (1 - (tread ? Math.floor(k) + 1 : k + 0.5) / STAIR.n)); }
   return surface(x, z);
 }
+/** The charcoal burner's clearing on the north side of the road in Hollow Wood, and the old cross a little before it. Plan: a along the road, b away from it. */
+const BURN = [...road].filter(p => p.L.id === 'wood').reduce((a, b) => Math.abs(b.s - 128) < Math.abs(a.s - 128) ? b : a), spot = (a, b) => [BURN.x - BURN.tz * 8.6 + BURN.tx * a - BURN.tz * b, BURN.z + BURN.tx * 8.6 + BURN.tz * a + BURN.tx * b], put = (a, b, o) => { const [x, z] = spot(a, b); return { x, z, ...o }; }, BYAW = Math.atan2(BURN.tz, -BURN.tx); // BYAW: looking from there to the road
+export const CLEARING = put(0, 0, { r: 7.5 }), MOUND = put(-0.2, 1.7, { r: 2.35, h: 1.62, leaks: [BYAW + 0.42, BYAW - 0.36, BYAW - 1.10], ladder: BYAW + 1.25 }), HUT = put(4.75, 2.6, { yaw: BYAW + 0.62, r: 1.60 }), HEAP = put(-3.7, -1.9, { r: 0.92, h: 0.46, stand: spot(-2.28, -2.525) }), PILE = put(-5.5, 1.9, { yaw: BYAW + 1.05 }), BLOCK = put(-5.6, -1.2), STAKE = put(-1.2, -2.35), HEARTH = put(2.7, -2.9, { seat: [...spot(3.55, -3.75), 0.75] });
+export const CROSS = (() => { const p = road.filter(p => p.L.id === 'wood').reduce((a, b) => Math.abs(b.s - 111) < Math.abs(a.s - 111) ? b : a), e = -2.85; return { x: p.x - p.tz * e, z: p.z + p.tx * e, yaw: Math.atan2(-p.tz, p.tx) + 0.55, r: 0.85 }; })();
 /** Everything one can walk on besides the roads: [x0, z0, x1, z1] or a round [x, z, radius]. */
-export const FIELDS = [[-104.8, -29.6, -95.4, 43.6], [INN.x, INN.z, INN.r], [MILL.x, MILL.z, MILL.r], [FORK[0] - 1.5, FORK[1] - 1, 6.2]];
+export const FIELDS = [[-104.8, -29.6, -95.4, 43.6], [INN.x, INN.z, INN.r], [MILL.x, MILL.z, MILL.r], [FORK[0] - 1.5, FORK[1] - 1, 6.2], [CLEARING.x, CLEARING.z, CLEARING.r]];
 /** Things standing in the way: [x, z, radius]. */
-export const POSTS = [[MILL.tx, MILL.tz, MILL.tr]];
+export const POSTS = [[MILL.tx, MILL.tz, MILL.tr], [MOUND.x, MOUND.z, MOUND.r - 0.02], [HUT.x, HUT.z, HUT.r], [HEAP.x, HEAP.z, HEAP.r - 0.15], [HEARTH.x, HEARTH.z, 0.52], [HEARTH.seat[0], HEARTH.seat[1], 0.42], [BLOCK.x, BLOCK.z, 0.30], [STAKE.x, STAKE.z, 0.10], ...[-0.75, 0, 0.75].map(k => [PILE.x + Math.cos(PILE.yaw) * k, PILE.z - Math.sin(PILE.yaw) * k, 0.55]), [CROSS.x, CROSS.z, 0.72]];
 /** How far a point lies outside all one can walk on; less than nought within it. */
 export function beyond(x, z, n = null) {
   let d = 1e9; for (const a of FIELDS) { if (a.length === 3) { const dx = x - a[0], dz = z - a[1], l = Math.hypot(dx, dz) || 1e-6; if (l - a[2] < d) { d = l - a[2]; if (n) { n[0] = dx / l; n[1] = dz / l; } } }
@@ -134,6 +138,10 @@ export function landKeep(p, r) {
   for (const o of POSTS) { const dx = p.x - o[0], dz = p.z - o[1], l = Math.hypot(dx, dz), m = o[2] + r; if (l < m) { p.x = o[0] + (l ? dx / l : 1) * m; p.z = o[1] + (l ? dz / l : 0) * m; hit = true; } }
   return hit;
 }
+/** Nothing on hooves or wheels goes in where the mound burns: it stays on the road, and one walks from there. */
+export function rideKeep(p, r) {
+  if (Math.hypot(p.x - CLEARING.x, p.z - CLEARING.z) > CLEARING.r + 4) return; const c = roadAt(p.x, p.z); if (!c) return; const d = c.d - c.w + r; if (d > 0) { const q = c.e >= 0 ? 1 : -1; p.x += c.tz * q * d; p.z -= c.tx * q * d; }
+}
 /** What keeps one on the road at a point of its edge. */
 export function hem(x, z) {
   if (x > -106) return 'yard'; if (Math.hypot(x - SPAN.x, z - SPAN.z) < SPAN.half + 2.3) return 'bridge'; if (x > -243) return z < -8 ? 'rail' : 'ditch';
@@ -144,5 +152,5 @@ export function landName(x, z) {
   if (inStable(x, z)) return 'The Stable'; if (inGarage(x, z)) return 'The Motor House';
   const u = aloft(x, z); if (u) return u === 1 ? 'The Moonlit Gallery' : 'The Yard Stair'; if (x > -106) return 'Behind the Houses'; const h = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
   if (h(SPAN, 10)) return 'Willow Bridge'; if (h(INN, 17)) return 'The Last Lantern'; if (h(MILL, 18)) return 'Gallows Hill Mill'; if (Math.hypot(x - FORK[0], z - FORK[1]) < 9) return 'The Parting'; if (x > -196 && x < -174) return 'Lantern Farm'; if (x > -262) return 'The Night Road';
-  if (wood(x, z) > 0.4) return 'Hollow Wood'; const r = roadAt(x, z); return r?.p.L.id === 'lane' ? 'Mill Lane' : r?.p.L.id === 'rise' ? 'The Hill Road' : 'The Night Road';
+  if (h(CLEARING, 7.6)) return 'The Charcoal Burner’s Clearing'; if (h(CROSS, 5)) return 'The Wayfarer’s Cross'; if (wood(x, z) > 0.4) return 'Hollow Wood'; const r = roadAt(x, z); return r?.p.L.id === 'lane' ? 'Mill Lane' : r?.p.L.id === 'rise' ? 'The Hill Road' : 'The Night Road';
 }

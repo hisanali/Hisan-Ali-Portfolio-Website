@@ -11,10 +11,10 @@ const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, M = new THREE.Matri
 const made = {}, once = (k, f) => made[k] ??= f();
 
 // ---- smoke that leaves lips and embers
-class Puffs {
-  constructor(scene, n = 26) {
+export class Puffs {
+  constructor(scene, n = 26, tint = 0x8f8a86) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 9; i++) { const X = 32 + Math.cos(i * 2.4) * i * 1.3, Y = 32 + Math.sin(i * 2.4) * i * 1.3, R = 20 - i * 0.8, g = x.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } const map = new THREE.CanvasTexture(c);
-    this.l = Array.from({ length: n }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0x8f8a86, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); return { s, t: 9, life: 1, v: new V(), from: 0, to: 0, k: 0 }; }); this.i = 0;
+    this.l = Array.from({ length: n }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: tint, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); return { s, t: 9, life: 1, v: new V(), from: 0, to: 0, k: 0 }; }); this.i = 0;
   }
   /** at, velocity, seconds, size at first and last, thickness */
   add(at, v, life, from, to, k) { const e = this.l[this.i = (this.i + 1) % this.l.length]; e.s.position.copy(at); e.v.copy(v); e.t = 0; e.life = life; e.from = from; e.to = to; e.k = k; e.s.material.rotation = Math.random() * 6; e.s.visible = true; }
