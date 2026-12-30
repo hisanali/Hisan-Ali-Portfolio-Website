@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand } from './hands.js';
 import { heightAt, resolve } from './layout.js';
-import { POST, STABLE, STAND, country } from './land.js';
+import { GARAGE, POST, STABLE, STAND, country } from './land.js';
 import { Harness } from './harness.js';
 import { AHEAD, Cart, ON } from './cart.js';
 import { Ride, Track, flat } from './ride.js';
@@ -110,7 +110,7 @@ export class Drive extends Ride {
   landed(pl) { super.landed(pl); this.byCart = false; }
 
   // ---------------------------------------------------------------- driving
-  shutAt(x, z, r = 0.95) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, r); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > (z > -8.5 ? -98.7 : -97.2)) return 2; if (x > STABLE.x0 - 1 && x < STABLE.x1 + 1 && z > STABLE.z0 - 1.2 && z < STABLE.z1 + 1) return 3; return 0; }
+  shutAt(x, z, r = 0.95) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, r); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > (z > -8.5 ? -98.7 : -97.2)) return 2; if (x > STABLE.x0 - 1 && x < STABLE.x1 + 1 && z > STABLE.z0 - 1.2 && z < STABLE.z1 + 1 || x > GARAGE.x0 - 1 && z < GARAGE.z1 + 1) return 3; return 0; }
   along(to) {
     const C = this.cart, far = AHEAD + 2.2 + C.v * C.v / 4, open = y => { const s = sin(y), k = cos(y); for (let f = 1.6; f < far; f += 0.6) if (this.shutAt(C.pos.x + s * f, C.pos.z + k * f, f < AHEAD ? 0.7 : 0.95)) return false; return true; };
     if (abs(wrap(to - C.yaw)) > 1.3 || open(to)) { this.lean2 = 0; return to; } const w = this.lean2 || (wrap(C.yaw - to) < 0 ? -1 : 1); for (let i = 1; i < 11; i++) for (const q of [w, -w]) if (open(to + q * i * 0.10)) { this.lean2 = q; return to + q * i * 0.10; } return C.v < 0.5 ? C.yaw : to;
@@ -149,11 +149,11 @@ export class Drive extends Ride {
 
 /** The bay to ride and the cart to drive, minded as one. */
 export class Mounts {
-  constructor(...l) { this.list = l; l.forEach((r, i) => r.other = l[1 - i]); }
+  constructor(...l) { this.list = l; l.forEach((r, i) => r.others = l.filter(o => o !== r)); }
   get now() { return this.list.find(r => r.busy); }
   get on() { return !!this.now?.on; }
   get k() { return this.now?.k ?? 0; }
-  get far() { return this.now?.cart ? 6.2 : 4.9; }
+  get far() { return this.now?.cart ? 6.2 : this.now?.car ? 6.0 : 4.9; }
   get busy() { return !!this.now; }
   near(pl) { const n = this.now; if (n) return n.near(pl); for (const r of this.list) { const o = r.near(pl); if (o) return o; } return null; }
   step(...a) { return this.now?.step(...a) ?? null; }

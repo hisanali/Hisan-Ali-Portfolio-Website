@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand } from './hands.js';
 import { heightAt, resolve } from './layout.js';
-import { RAIL, STABLE, TIED, country } from './land.js';
+import { GARAGE, RAIL, STABLE, TIED, country } from './land.js';
 import { Cord, HOOK, SEAT, Strip, Tack } from './tack.js';
 import { Kit } from './geo.js';
 
@@ -40,10 +40,13 @@ const LEG = [['LThigh', 'LCalf', 'LFoot', 'LToe0'], ['RThigh', 'RCalf', 'RFoot',
 /** Palm laid flat: at = the place touched, o = out from it, f = the way the fingers lie. */
 export const flat = (k, at, o, f, curl = 0.12) => { a.set(...o).normalize(); b.set(...f); b.addScaledVector(a, -b.dot(a)).normalize(); c.crossVectors(a, b); if (k === 'L') c.negate(); return { at, f: b.toArray(), s: c.toArray(), curl, r: 0.004 }; };
 
+const NONE = [];
+export const legs = hero => { const R = hero.rig, A = R.at, P = n => new V().setFromMatrixPosition(R.restW[A[n]]), rq = n => new Q().setFromRotationMatrix(R.restW[A[n]]); return LEG.map(n => { const [H, K, F, T] = n.map(P); return { n, l1: H.distanceTo(K), l2: K.distanceTo(F), d1: K.clone().sub(H).normalize(), d2: F.clone().sub(K).normalize(), q1: rq(n[0]), q2: rq(n[1]), q3: rq(n[2]), ball: T.clone().sub(F), toe: T.y }; }); };
+
 export class Ride {
   constructor(roam, hero, scene, mats, sound, note, o = {}) {
     this.name = 'bay'; this.home = TIED; this.root = [RAIL.x + 0.052, RAIL.y - 0.03, TIED.z + 0.02]; Object.assign(this, o); this.o = roam; this.h = roam.h; this.hero = hero; this.sound = sound; this.note = note; this.tack ??= new Tack(this.h, mats); this.lead = new Lead(scene, mats, this.root); this.state = 'tied'; this.calm = false; this.k = 0; this.t = 0; this.act = null; this.F = new M4(); this.Fq = new Q(); this.G = new M4(); this.Gq = new Q(); this.hold = [null, null]; this.runT = 0; this.wasV = 0; this.feet = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.shut = 0; this.told = false; this.fork = 0; this.rise = 0; this.up = 0; this.hook = { p: new V(), k: 0, yaw: 0 };
-    const R = hero.rig, A = R.at, P = n => new V().setFromMatrixPosition(R.restW[A[n]]), rq = n => new Q().setFromRotationMatrix(R.restW[A[n]]); this.leg = LEG.map(n => { const [H, K, F, T] = n.map(P); return { n, l1: H.distanceTo(K), l2: K.distanceTo(F), d1: K.clone().sub(H).normalize(), d2: F.clone().sub(K).normalize(), q1: rq(n[0]), q2: rq(n[1]), q3: rq(n[2]), ball: T.clone().sub(F), toe: T.y }; });
+    this.leg = legs(hero);
     roam.rider = this; this.tie();
   }
   get on() { return this.state === 'mount' || this.state === 'ride' || this.state === 'down'; }
@@ -52,7 +55,7 @@ export class Ride {
   tie() { const h = this.h; h.v = h.want = h.turn = 0; h.side = 0; h.place(this.home.x, this.home.z, this.home.yaw, heightAt); h.y0 = undefined; h.lookTo = null; h.update(1 / 60, heightAt); this.o.what = 'tied'; this.state = 'tied'; this.tied = true; this.lead.c.fresh = true; if (this.tack.rein) this.tack.rein.fresh = true; }
   reset() { this.leave(); this.calm = false; this.tie(); }
   /** Kept out of whatever is solid, and out of the other horse with all it draws. */
-  firm(p, r) { resolve(p, r, true); this.other?.block(p, r); }
+  firm(p, r) { resolve(p, r, true); for (const o of this.others || NONE) o.block(p, r); }
   block(p, r) {
     const h = this.h; if (!h.group.visible) return; const s = sin(h.yaw), k = cos(h.yaw), dx = p.x - h.pos.x, dz = p.z - h.pos.z, f = clamp(dx * s + dz * k, -0.95, 1.05), ox = dx - s * f, oz = dz - k * f, l = hypot(ox, oz), R = r + 0.36; if (l >= R) return; const X = l > 1e-4 ? ox / l : k, Z = l > 1e-4 ? oz / l : -s; p.x += X * (R - l); p.z += Z * (R - l);
   }
@@ -213,7 +216,7 @@ export class Ride {
   shape() { const B = this.barrel ||= [0, 1, 2, 3, 4, 5].map(() => ({ a: new V(), b: new V(), r: 0.3 })), at = (i, x, y, z, X2, Y2, Z2, r) => { B[i].a.set(x, y, z).applyMatrix4(this.F); B[i].b.set(X2, Y2, Z2).applyMatrix4(this.F); B[i].r = r; }; at(0, 0, 1.175, 0.42, 0, 1.18, -0.30, 0.335); const up = 0.032 * clamp((this.h.v - 1.5) / 6, 0, 1); /* the back rounds as it runs */ at(1, 0, 1.18 + up * 0.6, -0.28, 0, 1.20 + up, -0.85, 0.345); at(2, 0, 1.50, 0.18, 0, 1.52, -0.20, 0.105); at(3, 0.13, 1.585, -0.215, -0.13, 1.585, -0.215, 0.074); /* its two hips */ for (const q of [1, -1]) at(q > 0 ? 4 : 5, q * 0.10, 1.375, -0.25, q * 0.10, 1.375, -0.66, 0.17); }
 
   // ---------------------------------------------------------------- riding
-  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5) return 3; return 0; }
+  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5 || x > GARAGE.x0 - 0.5 && z < GARAGE.z1 + 0.5) return 3; return 0; }
   /** Ridden at a slant into a hedge or a fence it turns along it, as any horse would; ridden straight at one, it stops. */
   along(to) {
     const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) if (this.shutAt(h.pos.x + s * f, h.pos.z + k * f)) return false; return true; };

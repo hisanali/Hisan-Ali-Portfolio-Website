@@ -91,6 +91,15 @@ export const STABLE = { x0: -105.1, x1: -98.1, z0: 21.4, z1: 31.4 };
 export const inStable = (x, z, r = 0) => x > STABLE.x0 - r && x < STABLE.x1 + r && z > STABLE.z0 - r && z < STABLE.z1 + r;
 /** Its walls, as lamplight meets them: open only where the big doors stand back. */
 export const stableWall = (x, z) => { const S = STABLE; if (x < S.x0 - 0.75 || x > S.x1 + 0.75 || z < S.z0 - 0.10 || z > S.z1 + 0.75) return false; return z < S.z0 + 0.40 ? !(x > S.x1 - 3.45 && x < S.x1 - 1.35) : !(x > S.x0 && x < S.x1 && z < S.z1); };
+/** The motor house across the north end of the yard, its doors to the south; and where the car stands in it: the middle of its back axle. */
+export const GARAGE = { x0: -103.4, x1: -98.0, z0: -28.9, z1: -22.5, gap: [1.38, 4.02] }, HOME = { x: -100.65, z: -27.35, yaw: 0 };
+export const inGarage = (x, z, r = 0) => x > GARAGE.x0 - r && x < GARAGE.x1 + r && z > GARAGE.z0 - r && z < GARAGE.z1 + r;
+export const garageWall = (x, z) => { const S = GARAGE; if (x < S.x0 - 0.75 || x > S.x1 + 0.75 || z < S.z0 - 0.75 || z > S.z1 + 0.10) return false; return z > S.z1 - 0.40 ? !(x > S.x0 + S.gap[0] && x < S.x0 + S.gap[1]) : !(x > S.x0 && x < S.x1 && z > S.z0); };
+/** How the wheels have worn their way from its doors to the gate: how far one is from the middle of the track. */
+const TRACK = Array.from({ length: 25 }, (_, i) => { const t = i / 24, a = 1 - t, P = [[-100.65, -22.6], [-100.35, -12.0], [-100.55, -7.85], [-106.0, -7.85]]; return [0, 1].map(k => a * a * a * P[0][k] + 3 * a * a * t * P[1][k] + 3 * a * t * t * P[2][k] + t * t * t * P[3][k]); });
+/** A place along the track, and so far to the side of it. */
+export const trackAt = (v, o) => { const f = Math.min(23.999, Math.max(0, v * 24)), i = f | 0, t = f - i, a = TRACK[i], b = TRACK[i + 1], d = k => { const p = TRACK[Math.max(0, k - 1)], q = TRACK[Math.min(24, k + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }, m = d(i), n = d(i + 1), ux = m[0] + (n[0] - m[0]) * t, uz = m[1] + (n[1] - m[1]) * t; return [a[0] + (b[0] - a[0]) * t - uz * o, a[1] + (b[1] - a[1]) * t + ux * o]; };
+export const track = (x, z) => { let d = 9; if (z > -4 || z < -23.6 || x < -108) return d; for (let i = 0; i < 24; i++) { const a = TRACK[i], b = TRACK[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz))); d = Math.min(d, Math.hypot(x - a[0] - ux * k, z - a[1] - uz * k)); } return d; };
 /** The top of the ground one stands on, road and all: one answer for every place, so roads that meet lie in one surface. */
 export function surface(x, z) {
   const r = roadAt(x, z), g = x > -106 ? 0 : ground(x, z); if (!r || r.d > 3 || x > -102.5) return g;
@@ -126,7 +135,7 @@ export function hem(x, z) {
   if (wood(x, z) > 0.22) return 'thicket'; if (z < 40 && x < -462) return 'hedge'; return x > -276 ? 'rail' : 'wall';
 }
 export function landName(x, z) {
-  if (inStable(x, z)) return 'The Stable';
+  if (inStable(x, z)) return 'The Stable'; if (inGarage(x, z)) return 'The Motor House';
   const u = aloft(x, z); if (u) return u === 1 ? 'The Moonlit Gallery' : 'The Yard Stair'; if (x > -106) return 'Behind the Houses'; const h = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
   if (h(SPAN, 10)) return 'Willow Bridge'; if (h(INN, 17)) return 'The Last Lantern'; if (h(MILL, 18)) return 'Gallows Hill Mill'; if (Math.hypot(x - FORK[0], z - FORK[1]) < 9) return 'The Parting'; if (x > -196 && x < -174) return 'Lantern Farm'; if (x > -262) return 'The Night Road';
   if (wood(x, z) > 0.4) return 'Hollow Wood'; const r = roadAt(x, z); return r?.p.L.id === 'lane' ? 'Mill Lane' : r?.p.L.id === 'rise' ? 'The Hill Road' : 'The Night Road';
