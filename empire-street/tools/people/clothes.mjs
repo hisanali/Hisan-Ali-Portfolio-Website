@@ -126,7 +126,7 @@ export const skirt = skirtOf(478, 214, 174, 8, 14), longSkirt = skirtOf(330, 224
 
 // ---- over everything --------------------------------------------------------------------------
 /** The largest thing an apron or a strap has to lie on. */
-const OVER = (() => { const g = torso(loose(0.96, 10)(TEE), 17), low = table([[780, 188, 130, 142], [560, 204, 148, 154]]), L = [0, 0, 0]; return (ax, y, z) => { if (y > 800) return g(ax, y, z); low(y, L); const b = oval(ax, z + 4, ...L, 2.3) * 0.88; return y < 740 ? b : mix(b, g(ax, y, z), step(740, 800, y)); }; })();
+export const OVER = (() => { const g = torso(loose(0.96, 10)(TEE), 17), low = table([[780, 188, 130, 142], [560, 204, 148, 154]]), L = [0, 0, 0]; return (ax, y, z) => { if (y > 800) return g(ax, y, z); low(y, L); const b = oval(ax, z + 4, ...L, 2.3) * 0.88; return y < 740 ? b : mix(b, g(ax, y, z), step(740, 800, y)); }; })();
 const lie = (a, y, off) => { let r0 = 0, r1 = 300; const d = [Math.sin(a), 0, Math.cos(a)]; for (let i = 0; i < 26; i++) { const m = (r0 + r1) / 2; if (OVER(Math.abs(d[0] * m), y, d[2] * m - 6) < 0) r0 = m; else r1 = m; } return [d[0] * (r0 + off), y, d[2] * (r0 + off) - 6]; };
 const apronSkirt = (hem, reach) => sewn(0, k => sheet((u, v) => { const y = mix(972, hem, v), a = u * reach * (1 - 0.1 * v), p = lie(a, y, 5 + 5 * v * (crease(a * 3, y / 200, 3) + 0.3) - (u === 1 ? 4 : 0)); return p; }, [14, 8, 4][k], [12, 7, 3][k], { flip: true }), OVER, 2);
 const strings = sewn(2, k => sheet((u, v) => { const p = lie(mix(1.3, Math.PI, u), mix(976, 958, v), 5); if (u === 1) p[0] = 0; return p; }, N(k, 12), 1, { flip: true }), OVER);
@@ -134,6 +134,8 @@ const apronPocket = sewn(0, () => sheet((u, v) => { const e = u === 1 || v === 0
 export const bib = () => [apronSkirt(620, 1.62), strings, apronPocket, sewn(0, k => sheet((u, v) => { const y = mix(1222, 970, v), x = u * mix(82, 150, Math.pow(v, 1.6)), z = onto(OVER, x, y); return [x, y, z + 5]; }, N(k, 6, 4), N(k, 10, 5), { flip: true }), OVER, 2), sewn(2, k => { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14, x = mix(76, 0, Math.pow(Math.max(0, t - 0.55) / 0.45, 1.5)), y = t < 0.5 ? mix(1216, 1338, t * 2) : mix(1338, 1346, (t - 0.5) * 2); let z; if (t < 0.5) z = onto(OVER, x, Math.min(y, 1330)) + 4; else z = mix(onto(OVER, 76, 1330) + 4, -96, step(0.5, 1, t)); pts.push([x, y + 8 * Math.sin(Math.PI * clamp((t - 0.35) / 0.4, 0, 1)), z]); } return cord(pts, 5, 4); }, OVER)];
 export const waistApron = () => [apronSkirt(640, 1.62), strings, apronPocket];
 /** Bright, sleeveless and open at the neck, with silver bands. */
+/** The front of a buttoned shirt, for a tie to lie on. */
+export const SHIRTED = torso(loose(0.9, 4)(TEE), 13);
 export function vest() {
   const f = top(loose(0.95, 9)(TEE), 15, LONG, 850, 460, 0.8), hole = (ax, y, z) => Math.min(ax - 118 + 30 * step(1180, 1300, y) * 0, 40 - Math.hypot(ax - 158, (y - 1236) * 0.62)) , arm = (ax, y) => ax - 132 - 22 * step(1160, 1090, y) + (y < 1090 ? 60 : 0) - (y < 1090 ? 60 : 0);
   void hole; const cuts = [below(850), (ax, y) => y > 1080 ? ax - 136 : ax - 262, (ax, y, z) => z > 0 ? (y - 1150) * 0.42 - ax : -99, neckHole(66)], stripe = (y0, y1) => sewn(1, k => around(f, RING.trunk, [[y0, 0], [y0 + 1, 2], [y1 - 1, 2], [y1, 0]], N(k, 26), { half: true }), f);

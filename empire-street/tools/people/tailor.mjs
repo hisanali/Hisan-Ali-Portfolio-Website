@@ -8,7 +8,7 @@ const unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1]
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** One piece of cloth over the solid `f`, cut away wherever one of `cuts` is above zero. `hem` is how thick its edge is, `turn` how far that edge is turned in. */
-export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = false, loose = 2.2 }) {
+export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = false, loose = 2.2, fine = 2, error = 0.06, normal = 0.35 }) {
   const middle = x => -x, all = whole ? cuts : [middle, ...cuts], solid = (x, y, z) => { let d = f(Math.abs(x), y, z, x); for (const c of all) { const e = c === middle ? -x : c(Math.abs(x), y, z, x); if (e > d) d = e; } return d; }, at = (c, x, y, z) => c === middle ? -x : c(Math.abs(x), y, z, x), own = (x, y, z) => f(Math.abs(x), y, z, x);
   let m = skinOver(solid, whole ? box : [-h * 2.5, ...box.slice(1)], h, loose);
   const P = m.pos, tri = [];
@@ -27,8 +27,8 @@ export function cloth({ f, cuts = [], box, h = 5, hem = 3.5, turn = 13, whole = 
     }
     m.pos.set(p, v * 3); on.set(v, all.indexOf(use.find(c => c !== middle) ?? middle));
   }
-  for (let i = 0; i < m.pos.length; i += 3) { slope(own, m.pos[i], m.pos[i + 1], m.pos[i + 2], 2, G); if (m.pos[i] === 0 && !whole) G[0] = 0; unit(G); m.nor.set(G, i); }
-  return { full: m, f, own, at: async (count, edge = true) => { const t = count && count < m.tri.length / 3 ? await thin(m, count, { error: 0.06, normal: 0.35 }) : m; return hem && edge ? edged(t, own, all, at, middle, hem, turn) : t; } };
+  for (let i = 0; i < m.pos.length; i += 3) { slope(own, m.pos[i], m.pos[i + 1], m.pos[i + 2], fine, G); if (m.pos[i] === 0 && !whole) G[0] = 0; unit(G); m.nor.set(G, i); }
+  return { full: m, f, own, at: async (count, edge = true) => { const t = count && count < m.tri.length / 3 ? await thin(m, count, { error, normal }) : m; return hem && edge ? edged(t, own, all, at, middle, hem, turn) : t; } };
 }
 /** Edges that belong to one triangle only. */
 export function rim(tri) { const seen = new Map(); for (let i = 0; i < tri.length; i += 3) for (let k = 0; k < 3; k++) { const a = tri[i + k], b = tri[i + (k + 1) % 3], key = a < b ? a * 1e7 + b : b * 1e7 + a; if (seen.has(key)) seen.set(key, null); else seen.set(key, [a, b]); } return [...seen.values()].filter(Boolean); }

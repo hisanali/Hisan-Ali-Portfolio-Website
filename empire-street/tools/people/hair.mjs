@@ -119,7 +119,7 @@ export const CUTS = {
   /** Loose curls all round. */
   curly() {
     const worm = (x, y, z) => { const wx = 9 * cloud(x / 17 + 3, y / 17, z / 17), wy = 9 * cloud(x / 17, y / 17 + 9, z / 17), wz = 9 * cloud(x / 17, y / 17, z / 17 + 5), n = cloud((x + wx) / 13 + 11, (y + wy) / 13 + 23, (z + wz) / 13 + 7) * 2 - 1, m = cloud((x + wy) / 6.5 + 1, (y + wz) / 6.5 + 3, (z + wx) / 6.5 + 2) * 2 - 1; return [Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(n) * 2.1) ** 2)), 1 - Math.abs(m)]; };
-    const f = (x, y, z) => { if (z > 122 || y < -84) return 40; const h = hairline(x, y, z) - 4 * step(40, 90, z), lump = cloud(x / 24 + 5, y / 24 + 2, z / 24 + 8) * 2 - 1, [a, b] = worm(x, y, z), full = 12 + 9 * step(10, 90, y) + 9 * lump; return egg(Math.abs(x), y - 33, z + 7, 72.5 - 5 * step(30, 95, z), 75.5, 93.5) * 0.9 - mix(-7, full + 8 * a + 2 * b, step(-7, 16, h)) + Math.max(0, -h - 12) * 0.5; };
+    const f = (x, y, z) => { if (z > 122 || y < -84) return 40; const h = hairline(x, y, z) - 4 * step(40, 90, z), lump = cloud(x / 24 + 5, y / 24 + 2, z / 24 + 8) * 2 - 1, [a, b] = worm(x, y, z), full = 12 + 9 * step(10, 90, y) + 9 * lump; return egg(Math.abs(x), y - 33, z + 7, 72.5 - 5 * step(30, 95, z), 75.5, 93.5) * 0.9 - mix(-7, full + 6.5 * a + 1.2 * b, step(-7, 16, h)) + Math.max(0, -h - 12) * 0.5; };
     f.strand = (x, y, z) => { const [a] = worm(x, y, z); return [0.5, (x + y * 1.7 + z) / 9, a * 1.6 - 0.8]; };
     return { base: f };
   },
