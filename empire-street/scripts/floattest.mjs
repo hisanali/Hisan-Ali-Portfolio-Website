@@ -29,11 +29,12 @@ try {
       const r = window.islands(v, q => { const t = l.place.toLocal(q); return { x: t.x - X, y: q.y - l.floor, z: t.z }; }, { x0: -3, x1: W + 3, z0: -D - 3, z1: 3.3, y0: -1.5, y1: 16 }, { h: Math.max(0.03, 0.03 * Math.sqrt(W * D / 300)) });
       // Something small beside a person at hand height is in that person's hand.
       for (const f of r.list) f.held = Math.max(f.w, f.h, f.d) < .5 && who.some(q => Math.hypot(q[0] - f.x, q[2] - f.z) < .75 && f.y > q[1] + .5 && f.y < q[1] + 1.9);
+      for (const f of r.list) f.by = who.map(q => [Math.hypot(q[0] - f.x, q[2] - f.z), q]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(q => `${q[0].toFixed(2)} from somebody at ${q[1].map(n => n.toFixed(2))}`).join('; ');
       return r;
     }, id);
     const loose = r.list.filter(f => !f.held && !/goods|item|product/i.test(f.who)); shops++; bad += loose.length;
     console.log(`${loose.length ? 'FAIL' : 'ok  '} ${id}: ${r.info}`);
-    for (const f of loose) console.log(`     ${f.w}x${f.h}x${f.d} at ${f.x},${f.y},${f.z} #${f.c} [${f.near}] ${f.who}`);
+    for (const f of loose) console.log(`     ${f.w}x${f.h}x${f.d} at ${f.x},${f.y},${f.z} #${f.c} [${f.near}] ${f.who} ${f.by}`);
   }
 } finally { await browser.close(); }
 console.log(`${shops} shops, ${bad} pieces in the air`);
