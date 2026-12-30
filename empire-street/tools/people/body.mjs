@@ -2,7 +2,7 @@
 import { bone, carve, clamp, egg, join, meet, mix, oval, step, table, tube, turnedEgg } from './sdf.mjs';
 
 /** The middle of the eyes. The head in `head.mjs` is SIZE times larger here than in its own millimetres. */
-export const HEAD_AT = [0, 1519, 6];
+export const HEAD_AT = [0, 1536, 6];
 const lean = 38 * Math.PI / 180;
 /** Where the joints are on the side of +x. */
 export const JOINT = { hip: [88, 848, -2], knee: [92, 456, 6], ankle: [96, 64, -12], toe: [100, 22, 88], waist: [0, 985, -12], chest: [0, 1130, -18], neck: [0, 1345, -26], head: [0, 1462, -8], collar: [26, 1300, 0], shoulder: [152, 1290, -12] };
@@ -67,7 +67,9 @@ export function hand(t, u, v) {
   let f = 1e3; for (const g of digits) f = Math.min(f, g(t, u, v)); d = join(d, f, 7);
   return join(d, thumb(t, u, v), 7);
 }
-export const handAt = (ax, y, z) => { const p = ax - JOINT.wrist[0], q = y - JOINT.wrist[1]; return hand(p * ARM.along[0] + q * ARM.along[1], p * ARM.out[0] + q * ARM.out[1], z - JOINT.wrist[2]); };
+/** How much larger the hands are than life. */
+export const HAND = 1.2;
+export const handAt = (ax, y, z) => { const p = (ax - JOINT.wrist[0]) / HAND, q = (y - JOINT.wrist[1]) / HAND; return HAND * hand(p * ARM.along[0] + q * ARM.along[1], p * ARM.out[0] + q * ARM.out[1], (z - JOINT.wrist[2]) / HAND); };
 
 const sole = table([[-62, 22, 26, 34], [-40, 31, 30, 62], [-10, 32, 30, 74], [30, 33, 27, 66], [70, 41, 33, 46], [110, 47, 39, 33], [140, 47, 38, 26], [165, 41, 32, 21], [184, 26, 20, 15]]), F = [0, 0, 0];
 /** The bare foot. */

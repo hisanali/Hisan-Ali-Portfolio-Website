@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { MeshoptEncoder } from 'meshoptimizer';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url)), store = here('../../node_modules/.cache/people/'), target = here('../../src/gfx/people/people.bin');
-const HAIR = { short: true, quiff: true, bob: true, ponytail: false, bun: false, curly: false, plaits: false };
+const HAIR = { short: true, quiff: true, bob: true, ponytail: false, bun: false, curly: true, plaits: false };
 const SKIN = ['head', 'arm', 'leg'], names = async () => [...SKIN, ...Object.keys(HAIR), ...Object.keys((await import('./clothes.mjs')).GARMENTS), ...Object.keys((await import('./extras.mjs')).EXTRAS)];
 
 /** One part at one level: what is made for one side only (`half`, to be mirrored) and what is whole. */
@@ -22,7 +22,7 @@ async function make(name) {
     const under = m => { const keep = []; for (let i = 0; i < m.tri.length; i += 3) { let deep = 0; for (let k = 0; k < 3; k++) { const v = m.tri[i + k] * 3; if (skull(...own(m.pos[v], m.pos[v + 1], m.pos[v + 2])) < -2.4) deep++; } if (deep < 3) keep.push(m.tri[i], m.tri[i + 1], m.tri[i + 2]); } return packed({ ...m, tri: new Uint32Array(keep) }); };
     const tone = m => { const n = m.pos.length / 3, strand = new Uint8Array(n), light = new Float32Array(n); for (let i = 0; i < n; i++) { const s = f.strand(...own(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2])); strand[i] = 255 * hash(Math.floor(s[1] * 1.6)); light[i] = 0.42 + 0.58 * Math.min(1, Math.max(0, s[2] * 0.5 + 0.5)); } return { ...m, strand, light }; };
     const { pack: packed, only } = await import('./mesh.mjs'), hash = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
-    pieces = [{ zone: 0, whole: all, at: async k => tone(under(await c.at(Math.round((all ? 1 : 0.55) * [2600, 680, 170][k]), false))) }];
+    pieces = [{ zone: 0, whole: all, at: async k => tone(under(await c.at(Math.round((all ? 1 : 0.55) * [3700, 900, 220][k]), false))) }];
     if (f.ropes) pieces.push({ zone: 0, whole: name !== 'plaits', at: k => { const list = f.ropes([1, 0.55, 0.25][k]), take = name === 'plaits' ? list.slice(0, list.length / 2) : list; const parts = take.map(r => { const n = r.pos.length / 3, pos = r.pos.map((v, i) => v * SIZE + HEAD_AT[i % 3]), strand = new Uint8Array(n), light = new Float32Array(n); for (let i = 0; i < n; i++) { strand[i] = 255 * hash(Math.floor(r.hair[i * 3 + 1] * 2.2)); light[i] = 0.5 + 0.5 * Math.max(0, r.hair[i * 3 + 2]); } return { pos, tri: r.tri, strand, light, zone: 0 }; }); const m = join_(parts); m.nor = T.facing(m); return m; } });
   }
   else { const list = { ...(await import('./clothes.mjs')).GARMENTS, ...(await import('./extras.mjs')).EXTRAS }; pieces = list[name](); }

@@ -19,15 +19,15 @@ const crease = (x, y, z) => { const n = Math.abs(cloud(x, y, z) * 2 - 1); return
 const sleeveFolds = (ax, y, z, to, much = 1) => {
   const t = along(ax, y); if (t < 40 || ax < 170) return 0; const u = outward(ax, y), v = z - JOINT.shoulder[2], a = Math.atan2(v, u), s = Math.sin(a), c = Math.cos(a);
   const inside = 0.5 - 0.5 * c, bend = Math.exp(-(((t - 292) / 62) ** 2)), low = to > 300 ? step(to - 150, to - 30, t) * step(to + 4, to - 22, t) : 0;
-  return much * (6.5 * bend * (0.35 + inside * 0.65) * crease(t / 25 + s * 0.7, c * 1.1 + 5, s * 1.1) + 6 * low * crease(t / 23 - c * 0.8, c * 1.2 + 11, s * 1.2 + 3) + 3.2 * step(50, 130, t) * step(to, to - 60, t) * crease(t / 74 + s, c * 1.5 + 20, s * 1.5 + 8));
+  return 0.6 * much * (6.5 * bend * (0.35 + inside * 0.65) * crease(t / 34 + s * 0.7, c * 1.1 + 5, s * 1.1) + 6 * low * crease(t / 31 - c * 0.8, c * 1.2 + 11, s * 1.2 + 3) + 3.2 * step(50, 130, t) * step(to, to - 60, t) * crease(t / 92 + s, c * 1.5 + 20, s * 1.5 + 8));
 };
 const bodyFolds = (ax, y, z, hem, much = 1) => {
   const a = Math.atan2(ax, z), s = Math.sin(a), c = Math.cos(a), under = Math.hypot(ax - 140, y - 1180), way = Math.atan2(1180 - y, 150 - ax);
-  return much * (3 * Math.exp(-(((under - 34) / 40) ** 2)) * crease(way * 2.6, under / 90 + 3, z > 0 ? 2 : 9) + 3.6 * step(1110, 1030, y) * step(hem - 10, hem + 60, y) * crease(y / 52 + s * 1.5, s * 1.6 + 4, c * 1.2 + 7) + 4.2 * step(1090, hem + 40, y) * crease(a * 2.7 + y / 260, y / 230, 5));
+  return 0.6 * much * (3 * Math.exp(-(((under - 34) / 40) ** 2)) * crease(way * 2.6, under / 90 + 3, z > 0 ? 2 : 9) + 3.6 * step(1110, 1030, y) * step(hem - 10, hem + 60, y) * crease(y / 68 + s * 1.5, s * 1.6 + 4, c * 1.2 + 7) + 4.2 * step(1090, hem + 40, y) * crease(a * 2.1 + y / 260, y / 230, 5));
 };
 const legFolds = (ax, y, z, hem, much = 1) => {
   const x = ax - 91, a = Math.atan2(x, z), s = Math.sin(a), c = Math.cos(a), low = hem < 200 ? step(260, 110, y) * step(hem, hem + 34, y) : 0;
-  return much * (3.4 * Math.exp(-(((y - 806) / 46) ** 2)) * step(-30, 50, z) * crease((y + ax * 0.8) / 34, ax / 90, 3) + 6 * Math.exp(-(((y - 462) / 66) ** 2)) * (0.45 + 0.55 * step(20, -40, z)) * crease(y / 27 + s * 0.6, s * 1.2, c * 1.2 + 6) + 7 * low * crease(y / 28 + s * 0.8, s * 1.3 + 9, c * 1.3) + 3.4 * step(860, 720, y) * step(hem, hem + 120, y) * crease(y / 120 + s * 0.4, s * 1.7 + 15, c * 1.7));
+  return 0.6 * much * (3.4 * Math.exp(-(((y - 806) / 46) ** 2)) * step(-30, 50, z) * crease((y + ax * 0.8) / 46, ax / 90, 3) + 6 * Math.exp(-(((y - 462) / 66) ** 2)) * (0.45 + 0.55 * step(20, -40, z)) * crease(y / 37 + s * 0.6, s * 1.2, c * 1.2 + 6) + 7 * low * crease(y / 38 + s * 0.8, s * 1.3 + 9, c * 1.3) + 3.4 * step(860, 720, y) * step(hem, hem + 120, y) * crease(y / 120 + s * 0.4, s * 1.7 + 15, c * 1.7));
 };
 
 // ---- the shapes underneath --------------------------------------------------------------------
@@ -145,15 +145,17 @@ export function vest() {
 const last = table([[-70, 20, 20, 60], [-58, 33, 32, 84], [-30, 38, 37, 90], [10, 38, 36, 86], [50, 43, 37, 72], [95, 50, 42, 55], [135, 52, 45, 46], [170, 47, 40, 40], [196, 34, 28, 34], [208, 16, 14, 26]]), K = [0, 0, 0];
 const shoeOf = (x0, y, z, grow, floor) => { last(z, K); const x = x0 - 99 - (z - 40) * 0.07, w = (x < 0 ? K[1] : K[0]) + grow, h = K[2] + grow, u = Math.abs(x) / w, v = Math.max(0, y - floor) / Math.max(8, h - floor); return Math.max((Math.pow(Math.pow(u, 2.6) + Math.pow(v, 2.3), 1 / 2.45) - 1) * Math.min(w, h) * 0.8, z - 208 - grow, -70 - grow - z); };
 const soleOf = (grow, top) => (ax, y, z) => Math.max(shoeOf(ax, Math.min(y, 20), z, grow, 20), y - top - 3 * step(120, 190, z), -y + 0.5 + 9 * step(150, 212, z) * step(150, 212, z));
-const SHOE = [36, -4, -95, 170, 126, 225];
+const SHOE = [26, -4, -110, 188, 126, 262];
+/** Shoes a size larger than life, and still their own size where the trousers fall over them. */
+const big = f => (ax, y, z) => { const s = step(108, 66, y); return f(99 + (ax - 99) / (1 + 0.17 * s), y, -12 + (z + 12) / (1 + 0.13 * s)); };
 export function sneaker() {
-  const upper = (ax, y, z) => { let d = shoeOf(ax, y, z, 0, 20); d = join(d, bone(ax, y, z, 97, 60, -14, 97, 116, -14, 43, 42), 14); return d; }, sole = soleOf(4.5, 27), tongue = (ax, y, z) => bone(ax, y, z, 99, 106, 30, 103, 62, 98, 17, 19), whole = (ax, y, z) => Math.min(upper(ax, y, z), sole(ax, y, z), tongue(ax, y, z));
-  const lace = i => { const z = 46 + i * 16, y = 91 - i * 8.6, s = (x, dz) => { let a = 140; for (let q = 0; q < 60 && Math.min(upper(x, a, z + dz), tongue(x, a, z + dz)) > 0; q++) a -= 1.5; return [x, a + 2, z + dz]; }; void y; return cord([s(76, 0), s(88, 2), s(101, 3), s(114, 2), s(126, 0)], 3.2, 4); };
-  return [piece(0, { f: upper, cuts: [(ax, y, z) => y - 97 - 10 * step(20, 60, z) + 8 * step(-20, 10, z) * step(40, 15, z), (ax, y) => 20 - y, (ax, y, z) => z > 44 && y > 52 ? 13 - Math.abs(ax - 101 - (z - 60) * 0.04) - step(96, 112, z) * 20 : -9], box: SHOE, h: 4, whole: true, hem: 4, turn: 24 }, [620, 190, 60], whole), piece(1, { f: sole, box: SHOE, h: 4, whole: true, hem: 0 }, [260, 90, 40], whole), piece(2, { f: tongue, cuts: [(ax, y) => 58 - y], box: SHOE, h: 4, whole: true, hem: 0 }, [140, 50, 0], whole), ...[0, 1, 2, 3].map(i => sewn(1, () => lace(i), whole, 0))];
+  const upper = big((ax, y, z) => { let d = shoeOf(ax, y, z, 0, 20); d = join(d, bone(ax, y, z, 97, 60, -14, 97, 116, -14, 43, 42), 14); return d; }), sole = big(soleOf(4.5, 29)), tongue = big((ax, y, z) => bone(ax, y, z, 99, 106, 30, 103, 62, 98, 17, 19)), whole = (ax, y, z) => Math.min(upper(ax, y, z), sole(ax, y, z), tongue(ax, y, z));
+  const lace = i => { const z = 50 + i * 18, y = 91 - i * 8.6, s = (x, dz) => { let a = 140; for (let q = 0; q < 60 && Math.min(upper(x, a, z + dz), tongue(x, a, z + dz)) > 0; q++) a -= 1.5; return [x, a + 2, z + dz]; }; void y; return cord([s(73, 0), s(87, 2), s(101, 3), s(115, 2), s(129, 0)], 4, 4); };
+  return [piece(0, { f: upper, cuts: [big((ax, y, z) => y - 97 - 10 * step(20, 60, z) + 8 * step(-20, 10, z) * step(40, 15, z)), (ax, y) => 20 - y, big((ax, y, z) => z > 44 && y > 52 ? 13 - Math.abs(ax - 101 - (z - 60) * 0.04) - step(96, 112, z) * 20 : -9)], box: SHOE, h: 4, whole: true, hem: 4, turn: 24 }, [620, 190, 60], whole), piece(1, { f: sole, box: SHOE, h: 4, whole: true, hem: 0 }, [260, 90, 40], whole), piece(2, { f: tongue, cuts: [(ax, y) => 58 - y], box: SHOE, h: 4, whole: true, hem: 0 }, [140, 50, 0], whole), ...[0, 1, 2, 3].map(i => sewn(1, () => lace(i), whole, 0))];
 }
 export function boot() {
-  const shaft = legOf(ease([[240, 18, 16, 14], [150, 15, 14, 13], [64, 12, 12, 12]]), 40), upper = (ax, y, z) => join(shoeOf(ax, y, z, 2, 22), shaft(ax, y, z) - 4 * crease(y / 26, ax / 40, z / 40) * step(150, 100, y) * step(60, 80, y), 16), sole = (ax, y, z) => Math.max(shoeOf(ax, Math.min(y, 20), z, 6, 20), y - 24, -y + 0.5 + 6 * step(160, 212, z), -Math.max(z - 34, -10 - z, y - 9)), whole = (ax, y, z) => Math.min(upper(ax, y, z), sole(ax, y, z));
-  const box = [30, -4, -100, 172, 215, 226];
+  const shaft = legOf(ease([[240, 18, 16, 14], [150, 15, 14, 13], [64, 12, 12, 12]]), 40), upper = big((ax, y, z) => join(shoeOf(ax, y, z, 2, 22), shaft(ax, y, z) - 2.4 * crease(y / 34, ax / 50, z / 50) * step(150, 100, y) * step(60, 80, y), 16)), sole = big((ax, y, z) => Math.max(shoeOf(ax, Math.min(y, 20), z, 6, 20), y - 26, -y + 0.5 + 6 * step(160, 212, z), -Math.max(z - 34, -10 - z, y - 9))), whole = (ax, y, z) => Math.min(upper(ax, y, z), sole(ax, y, z));
+  const box = [22, -4, -114, 190, 215, 264];
   return [piece(0, { f: upper, cuts: [(ax, y) => y - 196, (ax, y) => 18 - y], box, h: 4.4, whole: true, hem: 5, turn: 30 }, [760, 220, 70], whole), piece(5, { f: sole, box, h: 4, whole: true, hem: 0 }, [260, 90, 40], whole), sewn(2, () => around(upper, y => ({ c: [96, y, -12], a: [1, 0, 0], b: [0, 0, 1] }), [[180, 0], [182, 4], [198, 4], [201, 1], [199, -5]], 16), whole), ...[0, 1, 2, 3, 4].map(i => sewn(1, () => { const y = 170 - i * 20, s = x => { let a = 130; for (let q = 0; q < 80 && upper(x, y - Math.abs(x - 98) * 0.3, a) > 0; q++) a -= 1.5; return [x, y - Math.abs(x - 98) * 0.3, a + 2]; }; return cord([s(78), s(88), s(98), s(108), s(118)], 3.4, 4); }, whole, 0))];
 }
 void unround; void AXIS; void alongArm; void meet;

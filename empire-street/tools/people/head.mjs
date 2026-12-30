@@ -2,7 +2,7 @@
 // It is drawn in its own millimetres, x to the side, y up from the eyes, z forward from the ears, and stands SIZE times larger on the body.
 import { ball, bone, carve, clamp, egg, join, meet, oval, step, table, tube, turnedEgg } from './sdf.mjs';
 
-export const SIZE = 1.42;
+export const SIZE = 1.6;
 /** The eyeball: its middle, how high and deep it is, how wide, and how far it is turned outward (radians). */
 export const EYE = { x: 34.5, y: 0, z: 60, r: 23.6, wide: 26.6, yaw: 0.27 }, EYE_WIDE = 22.4;
 /** The skull under the hair: half its width, height and depth, and where its middle lies. */
@@ -48,7 +48,7 @@ const plate = turnedEgg(79.6, -8, -3, 4.2, 25, 16.4, 0.12, -0.46, -0.16);
 export function head(man = 0, whole = true) {
   return (px, y, z) => {
     const ax = Math.abs(px); let x = ax, d = egg(x, y - SKULL.up, z - SKULL.back, SKULL.x - 4 * step(30, 95, z), SKULL.y, SKULL.z);
-    if (y < 92 && y > -136) {
+    if (y < (whole ? 92 : 190) && y > -136) {
       const front = step(14, 44, z); if (z > -10 && z < 95) x += 1.4 * hill(y, z, 22, 44, 18, 20);
       face(y, T); const w = T[0] + man * (0.5 + 7 * step(-32, -68, y)), f = T[1] + man * 2 * step(-66, -86, y);
       const zz = z - 10 - (front > 0 && whole ? relief(ax, y, man) * front : 0), jaw = (y + 50 + man * 5 + (z - 2) * 0.52 - 6 * step(52, 84, z)) * -0.887;

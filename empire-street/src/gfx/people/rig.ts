@@ -2,7 +2,7 @@
 // short links; this one has the proportions of a person and follows it: feet where its feet are, hands on
 // whatever its hands hold, and everything between them bending the way hips, knees, shoulders and wrists do.
 import * as THREE from 'three';
-import { ALONG, BONES, DRAPE, FORE, HEAD_AT, HEAD_SIZE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
+import { ALONG, BONES, DRAPE, FORE, HAND, HEAD_AT, HEAD_SIZE, KNUCKLE, LEFT, Limb, Mid, OUT, REST, RIGHT, SECOND, TAIL, UPPER, WAYS, wayAt } from './frame';
 
 /** How large the skeleton is for a person of scale 1: 1.71 m from sole to crown. */
 export const BUILD = 1.02;
@@ -67,7 +67,7 @@ const toWaist = step(Mid.pelvis, Mid.waist), toChest = step(Mid.waist, Mid.chest
 const toCollar = [LEFT, RIGHT].map(b => step(Mid.chest, b)), toShoulder = [LEFT, RIGHT].map(b => step(b, b + Limb.upper)), toHip = [LEFT, RIGHT].map(b => step(Mid.pelvis, b + Limb.thigh)), toToe = [LEFT, RIGHT].map(b => step(b + Limb.foot, b + Limb.toe));
 const toWay = Array.from({ length: WAYS }, (_, i) => step(Mid.pelvis, DRAPE + i)), toKnee = Array.from({ length: WAYS }, (_, i) => step(DRAPE + i, DRAPE + WAYS + i));
 /** Middle of the closed hand, from the wrist: along it, out of its back, toward the thumb. */
-const GRIP: V = [.080, -.026, .004];
+const GRIP: V = [.080 * HAND, -.026 * HAND, .004 * HAND];
 const setTurn = (b: number, m: THREE.Matrix4, near: number, x = v(), y = v(), z = v()) => { axis(y, m, 1); axis(z, m, 2); square(z, z, y); cross(x, y, z); turn(b, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2], near); };
 
 const a0 = v(), a1 = v(), a2 = v(), a3 = v(), a4 = v(), a5 = v(), a6 = v(), hip = v(), knee = v(), foot = v(), dir = v(), low = v(), pole = v(), fr = v(), hand = v(), thumb = v(), back = v(), lastAlong = v(), lastThumb = v(), wide = v();
@@ -200,7 +200,7 @@ export const rig = {
 const palmAt = new THREE.Vector3();
 const collarLay = [lay([-1, 0, 0], AHEAD), lay([1, 0, 0], AHEAD)];
 const grips = (t: number, u: number, w: number, s: number): V => { const side = s ? 1 : -1; return [(ALONG[0] * t + OUT[0] * u) * side * .001, (ALONG[1] * t + OUT[1] * u) * .001, w * .001]; };
-const handStep = [0, 1].map(s => ({ [Limb.finger]: grips(KNUCKLE, 1, 0, s), [Limb.tip]: grips(SECOND - KNUCKLE, -4, 0, s), [Limb.thumb]: grips(34, -9, 34, s) } as Record<number, V>));
+const handStep = [0, 1].map(s => ({ [Limb.finger]: grips(KNUCKLE, 1, 0, s), [Limb.tip]: grips(SECOND - KNUCKLE, -4, 0, s), [Limb.thumb]: grips(34 * HAND, -9 * HAND, 34 * HAND, s) } as Record<number, V>));
 function copyTurn(to: number, from: number) { for (let i = 0; i < 4; i++) Q[to * 4 + i] = Q[from * 4 + i]; }
 const spun = v();
 /** Turns `a` about the direction `d`. */

@@ -1,5 +1,6 @@
 // Who wears what. A look is a handful of colours and names; this turns it into whole clothes that belong
 // together, the cloth they are made of, and the small differences that make a face somebody's own.
+import { HEAD_AT, HEAD_SIZE } from './frame';
 import * as THREE from 'three';
 import type { Look } from '../characters';
 import { faceIndex } from '../market-cast';
@@ -19,7 +20,7 @@ const CUT: Record<string, [number, number, number, number]> = {
   tee: [61, 64, 172, 857], shirt: [58, 64, 522, 838], knit: [59, 64, 524, 850], hoodie: [64, 64, 522, 850], overshirt: [60, 64, 522, 835], varsity: [60, 64, 522, 852], parka: [66, 64, 526, 705], overcoat: [60, 64, 526, 608], chef: [57, 64, 474, 804], blouse: [70, 92, 164, 0], swim: [56, 64, 204, 0],
 };
 /** Height and tilt of the rim of each hat, and how tightly it sits. */
-const RIM: Record<string, [number, number, number, number]> = { cap: [1.557, .157, 1, 1], beanie: [1.547, .25, 1, 1], swimcap: [1.534, .4, .98, 1], chefHat: [1.569, .045, 1, 1], sunhat: [1.567, 0, 1, 1], beret: [1.574, .075, 1, 1] };
+const RIM: Record<string, [number, number, number, number]> = Object.fromEntries(([['cap', 26.8, .157, 1], ['beanie', 19.7, .25, 1], ['swimcap', 10.6, .4, .98], ['chefHat', 35.2, .045, 1], ['sunhat', 33.8, 0, 1], ['beret', 38.7, .075, 1]] as [string, number, number, number][]).map(([hat, up, tilt, tight]) => [hat, [(HEAD_AT[1] + up * HEAD_SIZE) * .001, tilt, tight, 1]]));
 /** How far a strap has to come out over what is worn beneath it (m). */
 const THICK: Record<string, number> = { tee: 0, blouse: 0, swim: 0, shirt: .002, knit: .005, chef: .005, hoodie: .007, overshirt: .008, varsity: .009, parka: .016, overcoat: .015 };
 const CLOTH: Record<string, Stuff> = { tee: Stuff.jersey, shirt: Stuff.woven, knit: Stuff.knit, hoodie: Stuff.jersey, overshirt: Stuff.canvas, varsity: Stuff.wool, parka: Stuff.shell, overcoat: Stuff.wool, chef: Stuff.woven, blouse: Stuff.woven, swim: Stuff.shell };
@@ -77,7 +78,7 @@ function choose(look: Look, key: number): Outfit {
   // ---- everything put on over that ----
   const hatColour = look.hat === 'beret' ? look.hatColor === 0xffffff ? 0x8a3a3a : look.hatColor : look.hatColor; set(11, dye(hatColour, .82, .95), hat === 'beanie' ? Stuff.knit : hat === 'swimcap' ? Stuff.rubber : hat === 'sunhat' ? Stuff.canvas : hat === 'beret' ? Stuff.wool : hat === 'chefHat' ? Stuff.woven : Stuff.canvas); set(12, dye(hat === 'sunhat' ? 0x4a3a30 : hatColour, .8, .78), hat === 'beanie' ? Stuff.knit : Stuff.canvas);
   const bag = look.bag || 0xff8c42; set(13, dye(bag, .72, .86), Stuff.canvas); set(14, dye(0x5b3b26), Stuff.leather); const apron = look.apron || 0xd9822b; set(15, dye(over === 'vest' ? apron === 0xd9822b ? 0xe0792a : apron : apron, .78, .95), over === 'vest' ? Stuff.shell : Stuff.canvas); set(16, over === 'vest' ? c.setHex(0xe4e6df) : dye(apron, .7, .74), over === 'vest' ? Stuff.shell : Stuff.canvas);
-  set(17, dye(scarf || look.hatColor, .8), scarf ? Stuff.knit : Stuff.woven); set(18, eyes ? c.setHex([0x1c1a1a, 0x5a3a24, 0x9a8560][Math.floor(rnd() * 3)]) : c.setHex(0xb9b4a8), eyes ? Stuff.glass : Stuff.metal); set(19, c.setHex(0x0d0e10), eyes === 'shades' ? Stuff.glass : Stuff.rubber);
+  set(17, dye(scarf || look.hatColor, .8), scarf ? Stuff.knit : Stuff.woven); set(18, eyes ? c.setHex([0x1c1a1a, 0x5a3220, 0x9a7440, 0x7a2626, 0x20405e][Math.floor(rnd() * 5)]) : c.setHex(0xb9b4a8), eyes ? Stuff.rubber : Stuff.metal); set(19, c.setHex(0x0d0e10), eyes === 'shades' ? Stuff.glass : Stuff.rubber);
   const [neck, deep, sleeve, hem] = CUT[top], light = grey(complexion(look.skin)), pale = light > .33, wide = () => (rnd() + rnd() - 1) * .95;
   return {
     parts, swim: ['head', 'arm', 'leg', 'swim', ...(hat === 'swimcap' ? [hat] : [hair])], bed: ['head', hair, 'tee'], tints: t, man, broad: kit ? .98 : man ? 1.02 + .05 * rnd() : .90 + .04 * rnd(), heavy: who === 3 ? .013 : who === 2 ? .008 : kit ? 0 : rnd() * .006, sleeve: sleeve * .001, neck: neck * .001, deep: deep * .001, tuck: [hem * .001, hem ? 0 : legs === 'skirt' || legs === 'longSkirt' ? .986 : .971, booted ? .185 : .088, (scarf ? 1 : 0) + (over === 'vest' ? .018 : over ? .024 : tie || pack ? .006 : 0)], bulk: THICK[top], brim: RIM[hat] ?? [9, 0, 1, 0],

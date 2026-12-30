@@ -6,15 +6,15 @@ type P3 = readonly [number, number, number];
 const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 const ramp = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-export const HEAD_AT: P3 = [0, 1519, 6];
+export const HEAD_AT: P3 = [0, 1536, 6];
 /** How much larger the head stands on the body than it is drawn. */
-export const HEAD_SIZE = 1.42;
+export const HEAD_SIZE = 1.6;
 /** Where a ponytail is tied. */
-export const TIE: P3 = [0, 1603, -153];
+export const TIE: P3 = [0, 1631, -173];
 const LEAN = 38 * Math.PI / 180;
 /** Down the arm as it is held at rest, and out of its back. */
 export const ALONG = [Math.sin(LEAN), -Math.cos(LEAN)] as const, OUT = [Math.cos(LEAN), Math.sin(LEAN)] as const;
-export const UPPER = 296, FORE = 232, KNUCKLE = 88, SECOND = 122;
+export const UPPER = 296, FORE = 232, /** How much larger the hands are than life. */ HAND = 1.2, KNUCKLE = 88 * HAND, SECOND = 122 * HAND;
 const SHOULDER: P3 = [152, 1290, -12], down = (t: number, u = 0, v = 0): P3 => [152 + ALONG[0] * t + OUT[0] * u, 1290 + ALONG[1] * t + OUT[1] * u, -12 + v];
 export const HIP: P3 = [88, 848, -2], KNEE: P3 = [92, 456, 6], ANKLE: P3 = [96, 64, -12], TOE: P3 = [100, 20, 82];
 export const WAIST: P3 = [0, 985, -12], CHEST: P3 = [0, 1130, -18], NECK: P3 = [0, 1345, -26], HEAD: P3 = [0, 1448, -10], COLLAR: P3 = [26, 1300, 0], PELVIS: P3 = [0, 848, -2];
@@ -24,12 +24,12 @@ export const SIDE = 12, LEFT = 5, RIGHT = LEFT + SIDE, DRAPE = RIGHT + SIDE, WAY
 export const enum Mid { pelvis, waist, chest, neck, head }
 export const enum Limb { collar, upper, fore, twist, hand, finger, tip, thumb, thigh, shin, foot, toe }
 export const JOINTS: P3[] = [PELVIS, WAIST, CHEST, NECK, HEAD];
-const limb: P3[] = [COLLAR, SHOULDER, down(UPPER), down(410), down(UPPER + FORE), down(UPPER + FORE + KNUCKLE, 1), down(UPPER + FORE + SECOND, -3), down(UPPER + FORE + 34, -9, 34), HIP, KNEE, ANKLE, TOE];
+const limb: P3[] = [COLLAR, SHOULDER, down(UPPER), down(410), down(UPPER + FORE), down(UPPER + FORE + KNUCKLE, 1), down(UPPER + FORE + SECOND, -3), down(UPPER + FORE + 34 * HAND, -9 * HAND, 34 * HAND), HIP, KNEE, ANKLE, TOE];
 for (const side of [-1, 1]) for (const j of limb) JOINTS.push([j[0] * side, j[1], j[2]]);
 /** Skirts hang from the hips in eight directions, from the front round to the side, and give again at the knee. */
 export const wayAt = (i: number) => i * Math.PI * 2 / WAYS;
 for (const y of [HIP[1], KNEE[1]]) for (let i = 0; i < WAYS; i++) JOINTS.push([clamp(Math.sin(wayAt(i)) * 1.3, -1, 1) * HIP[0], y, y === HIP[1] ? HIP[2] : KNEE[2]]);
-JOINTS.push([0, 1600, -158], [0, 1455, -245]);
+JOINTS.push([0, 1628, -178], [0, 1478, -270]);
 export const REST = JOINTS.map(j => new THREE.Vector3(j[0], j[1], j[2]).multiplyScalar(.001));
 
 export type Cloth = 'skin' | 'fitted' | 'leg' | 'drape' | 'shoe' | 'head' | 'hair' | 'tail' | 'pack';
@@ -46,7 +46,7 @@ function leg(x: number, y: number, z: number, w: number, shoe: boolean) {
 }
 function arm(x: number, y: number, z: number, w: number) {
   const base = x < 0 ? LEFT : RIGHT, p = Math.abs(x) - SHOULDER[0], q = y - SHOULDER[1], t = p * ALONG[0] + q * ALONG[1], v = z - SHOULDER[2], h = t - UPPER - FORE;
-  const fore = ramp(UPPER - 46, UPPER + 46, t), twist = ramp(372, 452, t), hand = ramp(-22, 20, h), thumb = hand * ramp(33, 41, v) * ramp(14, 48, h), finger = (hand - thumb) * ramp(KNUCKLE - 11, KNUCKLE + 9, h), tip = finger * ramp(SECOND - 8, SECOND + 8, h);
+  const fore = ramp(UPPER - 46, UPPER + 46, t), twist = ramp(372, 452, t), hand = ramp(-22, 20, h), thumb = hand * ramp(33 * HAND, 41 * HAND, v) * ramp(14, 48 * HAND, h), finger = (hand - thumb) * ramp(KNUCKLE - 11, KNUCKLE + 9, h), tip = finger * ramp(SECOND - 8, SECOND + 8, h);
   give(base + Limb.upper, w * (1 - fore)); give(base + Limb.fore, w * fore * (1 - twist)); give(base + Limb.twist, w * (fore * twist - hand)); give(base + Limb.hand, w * (hand - thumb - finger)); give(base + Limb.thumb, w * thumb); give(base + Limb.finger, w * (finger - tip)); give(base + Limb.tip, w * tip);
 }
 /** Writes four bones and their shares (out of 255) for one point. */
