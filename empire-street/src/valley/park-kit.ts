@@ -218,7 +218,7 @@ export function rowboat(b: Builder, c: number, stowed = true) {
   for (let i = 0; i < p.count; i++) { const l = p.getY(i) / 1.45, k = 1 - Math.pow(Math.abs(l), 2.6) * (l > 0 ? 0.98 : 0.55), x = p.getX(i), z = p.getZ(i); p.setXYZ(i, z * k, -x * 0.68 * (0.55 + 0.45 * k) + 0.3 + 0.16 * l * l, l * 1.45); }
   hull.computeVertexNormals(); b.custom(hull.clone(), c, 0, 0, 0); const inner = hull.toNonIndexed(); inner.scale(0.93, 0.93, 0.95);
   const q = inner.getAttribute('position'); for (let i = 0; i < q.count; i += 3) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i); q.setXYZ(i, q.getX(i + 1), q.getY(i + 1), q.getZ(i + 1)); q.setXYZ(i + 1, x, y, z); } inner.computeVertexNormals(); b.custom(inner, PALE, 0, 0.03, 0);
-  b.box(0.82, 0.03, 2.0, WOOD, 0, 0.02, -0.08); for (const z of [-0.95, -0.05, 0.72]) b.box(z > 0.5 ? 0.86 : 1.08, 0.05, 0.26, PALE, 0, 0.24, z);
+  b.box(0.82, 0.03, 2.0, WOOD, 0, 0.02, -0.08); for (const z of [-1.02, 0.1, 0.78]) b.box(z > 0.5 ? 0.86 : 1.08, 0.05, 0.26, PALE, 0, 0.24, z);
   if (stowed) for (const s of [-1, 1]) { b.box(0.05, 0.05, 2.0, DARK, s * 0.72, 0.36, 0.15, { ry: s * 0.12, rx: 0.02 }); b.box(0.16, 0.03, 0.42, WHITE, s * 0.6, 0.35, -0.95, { ry: s * 0.12 }); }
 }
 export function reeds(b: Builder, seed: number) {

@@ -18,7 +18,7 @@ export function rowing(t: number, out: Spot) {
 }
 const ease = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** A pair of oars: `pull` from 0 at the catch to 1 at the finish, `yaw` the blade from the bow to the stern, `dip` how far it points down. */
-export const OARLOCK = { x: 0.62, y: 0.42, z: -0.32 }, GRIP = 0.38;
+export const OARLOCK = { x: 0.62, y: 0.42, z: -0.17 }, GRIP = 0.38;
 export function oars(t: number, out: { pull: number; yaw: number; dip: number }) {
   const n = t * 0.27, u = n - Math.floor(n); out.pull = ease(0.02, 0.44, u) - ease(0.52, 0.99, u);
   out.yaw = -0.52 + 0.95 * out.pull; out.dip = 0.05 + 0.17 * (ease(-0.04, 0.05, u) - ease(0.42, 0.50, u) + ease(0.96, 1.05, u)); return out;

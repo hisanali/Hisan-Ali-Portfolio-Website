@@ -192,7 +192,7 @@ const D = {
   /** The reel in two fists, overhand; winding, then letting out. */
   kite: { both: true, nod: () => -.36, lean: () => -.05, hand(h, other, t) { const a = t * 2.1 + (other ? Math.PI : 0), wind = up(cycle(t, 10), .1, .2, .6, .72); lay(h, S([.080, .24 + .035 * Math.sin(a) * wind, .33 + .035 * Math.cos(a) * wind], [0, -.45, .89], [-1, 0, 0]), round(11)); }, props: [held('mid', 'reel', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
   /** Hands on the ropes of a swing, the trunk going with them. `k` is the angle the ropes hang at. */
-  ropes: { both: true, spot: [.21, .36, .10], lean: (_, k) => .62 * k, nod: (_, k) => -.40 * k, hand(h, _, _t, k) { lay(h, S([.21, .36, .10], [0, 0, 0], [0, 0, 0], [.9, -.8, -.1]), round(10)); bar(h, [0, Math.cos(k), Math.sin(k)], [1, 0, -.15]); } },
+  ropes: { both: true, spot: [.21, .70, .10], lean: (_, k) => .62 * k, nod: (_, k) => -.40 * k, hand(h, _, _t, k) { lay(h, S([.21, .70, .10], [0, 0, 0], [0, 0, 0], [.55, -1, -.35]), round(10)); bar(h, [0, Math.cos(k), Math.sin(k)], [1, 0, -.15]); } },
   /** Pulling a pair of oars: a long reach over the knees, the back opens, the hands come in to the ribs. `k` is how far through the pull. */
   row: { both: true, gaze: .1, spot: [.29, .10, .28], lean: (_, k) => .44 - .60 * k, nod: (_, k) => -.28 + .36 * k, hand(h, _, _t, k) { const a = -.52 + .95 * k; lay(h, S([.29, .10, .28], [0, 0, 0], [0, 0, 0], [.9, -.45, -.55]), round(20)); bar(h, [-Math.cos(a), .16, -Math.sin(a)], [0, 1, -.25]); } },
   /** Both hands on a bar in front: a seesaw, a trolley, a pushchair. */
@@ -279,6 +279,8 @@ const D = {
   aid: { spot: [0, -.075, .46], both: true, gaze: .9, lean: () => .50, nod: () => .10, hand(h, other, t) { const k = Math.max(0, Math.sin(t * 5.5)); lay(h, S([other ? .012 : -.004, (other ? -.075 : -.060) - .035 * k, .46], [-.55, -.45, .60], [-.55, .20, .70], [.9, -.2, 0]), other ? FLAT : CUPPED); } },
   /** Bumping a volleyball: straight arms, one hand in the other. `k` is how far through the hit they are. */
   bump: { both: true, lean: () => .16, hand(h, other, _t, k) { const u = up(k, 0, .45, .6, 1); lay(h, S([other ? .010 : -.002, -.02 + .26 * u, .46 + .06 * u], [-.30, -.55 + .55 * u, .80], [-.35, .75, .35], [.4, -1, 0]), other ? .5 : round(24)); } },
+  /** Waiting for the ball: arms out in front, palms to each other. */
+  ready: { both: true, lean: () => .13, nod: () => -.10, hand(h, other, t) { lay(h, S([.15, .25 + .012 * Math.sin(t * 5 + (other ? 1 : 0)), .37], [-.10, .25, .97], [-.30, .95, -.20], [.8, -.9, -.3]), REST); } },
   /** Setting it: fingertips over the forehead. */
   set: { both: true, nod: () => -.36, hand(h, _, _t, k) { const u = up(k, 0, .4, .6, 1); lay(h, S([.10, .80 + .16 * u, .20 + .04 * u], [-.25, .92, .20], [-.80, -.10, -.50], [.9, -.6, .3]), [.12, .30, .10, .28, .16, .34, 88, -24, 62]); } },
   /** An open hand, waving from the elbow. */

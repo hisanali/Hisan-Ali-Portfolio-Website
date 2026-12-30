@@ -76,12 +76,12 @@ export class Folk {
       }
       if (p.doing === 'swing') {
         const a = swingAngle(t, p.index ?? 0), r = SWING_LONG - 0.02, k = p.look.scale;
-        chars.draw(p.x - Math.sin(a) * r * Math.sin(p.ry), p.y - Math.cos(a) * r, p.z - Math.sin(a) * r * Math.cos(p.ry), p.ry, p.look, { ...pose, sitting: true, seat: 0, lap: true, deed: 'ropes', deedK: a, deedAt: [0.21, 0.46 * k * Math.cos(a), 0.46 * k * Math.sin(a) + 0.02] });
+        chars.draw(p.x - Math.sin(a) * r * Math.sin(p.ry), p.y - Math.cos(a) * r, p.z - Math.sin(a) * r * Math.cos(p.ry), p.ry, p.look, { ...pose, sitting: true, seat: 0, lap: true, deed: 'ropes', deedK: a, deedAt: [0.21, 0.80 * k * Math.cos(a), 0.80 * k * Math.sin(a) + 0.02] });
         continue;
       }
       if (p.doing === 'seesaw') {
         const side = p.index ? -1 : 1, a = seesawTilt(t) * side;
-        chars.draw(p.x + Math.sin(p.ry) * side * SEESAW_LONG, p.y + 0.12 + Math.sin(a) * SEESAW_LONG, p.z + Math.cos(p.ry) * side * SEESAW_LONG, p.ry + (side > 0 ? Math.PI : 0), p.look, { ...pose, sitting: true, seat: 0, lap: true, deed: 'handle', deedAt: [0.13, 0.46 * Math.cos(a) - 0.36 * Math.sin(a) - 0.12, 0.36 * Math.cos(a) + 0.46 * Math.sin(a)] });
+        chars.draw(p.x + Math.sin(p.ry) * side * SEESAW_LONG, p.y + 0.12 + Math.sin(a) * SEESAW_LONG, p.z + Math.cos(p.ry) * side * SEESAW_LONG, p.ry + (side > 0 ? Math.PI : 0), p.look, { ...pose, sitting: true, seat: 0, lap: true, deed: 'handle', deedAt: [0.13, 0.44 * Math.cos(a) - 0.36 * Math.sin(a) - 0.12, 0.36 * Math.cos(a) + 0.44 * Math.sin(a) + SEESAW_LONG * (1 - Math.cos(a))] });
         continue;
       }
       if (p.doing === 'slide') {
@@ -91,7 +91,7 @@ export class Folk {
       }
       if (p.doing === 'row' || p.doing === 'ride') {
         // The rower faces the stern, and the guest there looks where they are going.
-        rowing(t, at); const row = p.doing === 'row', v = row ? -0.05 : -0.92, o = oars(t, this.pull), c = GRIP * Math.cos(o.dip);
+        rowing(t, at); const row = p.doing === 'row', v = row ? 0.1 : -1.0, o = oars(t, this.pull), c = GRIP * Math.cos(o.dip);
         chars.draw(at.x + Math.sin(at.ry) * v, at.y + 0.05, at.z + Math.cos(at.ry) * v, at.ry + (row ? Math.PI : 0), p.look, { ...pose, sitting: true, seat: 0.24, ...(row ? { deed: 'row', deedK: o.pull, deedAt: [OARLOCK.x - c * Math.cos(o.yaw), OARLOCK.y - 0.05 + GRIP * Math.sin(o.dip), v - OARLOCK.z - c * Math.sin(o.yaw)], lookAround: 0 } : { deed: turnOf(LOOKING, t, p.beat) }) });
         continue;
       }
@@ -103,7 +103,7 @@ export class Folk {
       }
       if (p.doing === 'volley') {
         volleyAt(t, this.ball); const k = p.index ?? 0, due = this.ball.to === k ? this.ball.u : 0, just = this.ball.from === k ? 1 - this.ball.u : 0, up = Math.max(0, due - 0.8) / 0.2, down = Math.max(0, just - 0.8) / 0.2, side = Math.sin(t * 0.9 + k * 2) * 0.25, low = due ? this.ball.low : this.ball.was, near = due > 0.62 || just > 0.8;
-        chars.draw(p.x + side, p.y + (low ? 0 : 0.12) * Math.max(up, down), p.z, Math.atan2(this.ball.x - VOLLEY[k][0], this.ball.z - VOLLEY[k][1]), p.look, { ...pose, stride: 0.2, phase: t * 6 + k, deed: near ? low ? 'bump' : 'set' : undefined, deedK: due ? 0.5 * up : 1 - 0.5 * down, lookAt: this.ball, lookAround: 0 });
+        chars.draw(p.x + side, p.y + (low ? 0 : 0.12) * Math.max(up, down), p.z, Math.atan2(this.ball.x - VOLLEY[k][0], this.ball.z - VOLLEY[k][1]), p.look, { ...pose, stride: 0.2, phase: t * 6 + k, deed: near ? low ? 'bump' : 'set' : 'ready', deedK: due ? 0.5 * up : 1 - 0.5 * down, lookAt: this.ball, lookAround: 0 });
         continue;
       }
       if (p.doing === 'stroll') {
