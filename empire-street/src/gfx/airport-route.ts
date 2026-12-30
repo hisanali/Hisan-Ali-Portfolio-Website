@@ -211,6 +211,15 @@ export function airfieldWindsock() {
 }
 
 /** The concrete, equipment bays and floodlights beside the stand. */
+let lanes: { x: number; z: number }[] | undefined;
+/** Is this spot of the airfield (in the terminal's own frame) under asphalt or concrete? `by` widens every edge. */
+export function onTarmac(x: number, z: number, west: number, east: number, by = 0) {
+  const X = SKYLINE.lotX, slab = (cx: number, cz: number, w: number, d: number) => Math.abs(x - cx) < w / 2 + by && Math.abs(z - cz) < d / 2 + by;
+  if (slab(X + 13, -27.2, 82, 26) || slab(X - 47, -24, 38, 12) || slab(X - 32.5, -41, 9, 34) || slab((west + east) / 2, SKYLINE.runwayZ, east - west, SKYLINE.runwayWidth) || slab(X + SKYLINE.standX, SKYLINE.standZ + 1.9, 42, 20)) return true;
+  lanes ??= [outLane, inLane].flatMap(lane => Array.from({ length: 100 }, (_, i) => { lane.getPointAt(i / 99, pos); return { x: X + SKYLINE.standX + pos.x, z: SKYLINE.standZ + pos.z }; }));
+  return lanes.some(p => Math.hypot(p.x - x, p.z - z) < 4.3 + by);
+}
+
 export function apron(b: Builder, lamps: NightBuilder) {
   const cx = SKYLINE.lotX + SKYLINE.standX,
     cz = SKYLINE.standZ;

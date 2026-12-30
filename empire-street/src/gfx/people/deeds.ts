@@ -148,6 +148,8 @@ const D = {
   }, props: [held('other', 'noodleBox', noodleBox), held('main', 'chopsticks', sticks)] },
 
   // ------------------------------------------------------------------------------------------------------ things to read
+  /** A traveller's passport: read, a look up at the face, then handed back on the open palm. */
+  passport: { gaze: 1, nod: t => .34 - .40 * up(cycle(t, 7), .42, .48, .92, .98), hand(h, _, t) { const u = cycle(t, 7), k = up(u, .60, .70, .84, .95); lay(h, S([.060, .27 + .003 * Math.sin(t * 1.4), .31], [-.86, .28, .44], [.10, .72, .69]), busy(0, [.34, .82, .30, .78, .40, .88, 88, -33, 26], 0, 0, 0, 0)); toward(h, S([.115, .235, .475], [-.34, .10, .93], [.90, .20, .30], [.8, -1, -.2]), k); }, props: [held('main', 'passport', phone)] },
   /** The phone lies on the fingers; only the thumb moves. */
   phone: { gaze: 1, nod: () => .33, hand(h, _, t) { const u = cycle(t, 2.7), k = up(u, .10, .34, .50, .82); lay(h, S([.050, .29, .29], [-.86, .30, .42], [.10, .70, .70]), busy(0, [.34, .82, .30, .78, .40, .88, 84, -33, 26], 0, 0, 0, 0)); live[0][6] = 80 + 17 * k; live[0][8] = 22 + 16 * k; }, props: [held('main', 'phone', phone)] },
   /** On the phone: held at the ear, elbow out, a word now and then. */
@@ -311,6 +313,8 @@ const D = {
   /** Hands folded behind the back. */
   behind: { both: true, lean: () => -.02, hand(h, other) { lay(h, S([other ? .045 : .015, other ? .035 : .005, other ? -.155 : -.185], [-.76, -.60, -.12], [-.58, .78, -.05], [.9, -.4, -.7]), other ? .45 : round(26)); } },
   /** Two lit wands, both arms together: come ahead. */
+  /** The two wands on the way, hanging from closed fists and swinging a little with the steps. */
+  wands: { both: true, hand(h, other, t) { lay(h, S([.226, -.158 + .004 * Math.sin(t * 1.3), .026 + .012 * Math.sin(t * 1.1 + (other ? 2 : 0))], [.04, -1, .10], [.02, .10, 1], [.8, .1, -.6]), round(12)); }, props: [held('both', 'wand', fix([1, 0, 0], [0, -Math.sin(.62), Math.cos(.62)], [PALM - .015, 0, .02]))] },
   marshal: { both: true, hand(h, _, t) { const k = .5 - .5 * Math.cos(t * 2.6); lay(h, S([.36 - .10 * k, .52 + .34 * k, .20 - .06 * k], [0, 0, 0], [0, 0, 0], [.9, -.8, .1]), round(12)); bar(h, [.25 - .45 * k, 1, .35 - .55 * k], [.2, .5, -1], .62); }, props: [held('both', 'wand', fix([1, 0, 0], [0, -Math.sin(.62), Math.cos(.62)], [PALM - .015, 0, .02]))] },
   /** A signal flag held up, then lowered. */
   signal: { hand(h, _, t) { const k = up(cycle(t, 7), .08, .20, .60, .74); lay(h, S([.24, .02, .22], [-.10, -.40, .90], [.05, .88, .45]), round(9)); toward(h, S([.30, .84, .14], [-.05, .60, .78], [.05, .80, -.55], [.9, -.6, .1]), k); }, props: [held('main', 'flag', flag)] },

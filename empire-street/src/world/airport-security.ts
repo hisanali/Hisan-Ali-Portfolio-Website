@@ -28,10 +28,8 @@ export class AirportSecurity {
   private interiorSigns = new Map<Signal, THREE.Object3D>();
   private signal = new THREE.MeshBasicMaterial({ color: 0xafd5df });
   private tray: THREE.Mesh;
-  private pass: THREE.Mesh;
   private inspector: Look;
   private beltOfficer: Look;
-  private palm = new THREE.Vector3();
   private pose: Pose = { sitting: false, carrying: false, phase: 0, hop: 0, stride: 0 };
   private entries = new Map<Player, number>();
   private wasScanning = false;
@@ -101,13 +99,8 @@ export class AirportSecurity {
       this.interiorSigns.set(state, sign);
       this.group.add(sign);
     }
-    const card = new Builder();
-    card.box(0.17, 0.02, 0.105, offWhite, 0, 0, 0, { r: 0.01 });
-    card.box(0.04, 0.004, 0.094, brass, -0.048, 0.021, 0);
-    this.pass = card.mesh();
-    this.group.add(this.pass);
     this.group.add(b.mesh(), lens.mesh(this.signal, false));
-    this.tray.visible = this.pass.visible = false;
+    this.tray.visible = false;
   }
 
   private observe(p: Player) {
@@ -152,7 +145,6 @@ export class AirportSecurity {
     }
     this.tray.visible = next !== 'Ready';
     this.tray.position.set(-1.65, 0.77, 1.0 - 2.02 * this.bagTravel);
-    this.pass.visible = scanning;
     return clearedPlayer;
   }
 
@@ -163,7 +155,7 @@ export class AirportSecurity {
       sn = Math.sin(a.yaw);
     const scan = this.state === 'Checking';
     pose.phase = t * 3.4;
-    pose.gesture = scan ? 'inspect' : undefined;
+    pose.deed = scan ? 'passport' : this.state === 'Cleared' ? undefined : 'behind';
     pose.wave = this.state === 'Cleared' ? -1 : undefined;
     // The inspector stands beside the reader, facing the visitor instead of obstructing the arch.
     chars.draw(
@@ -173,16 +165,10 @@ export class AirportSecurity {
       a.yaw - 2.42,
       this.inspector,
       pose,
-      this.palm,
     );
-    if (this.pass.visible) {
-      const dx = this.palm.x - a.x,
-        dz = this.palm.z - a.z;
-      this.pass.position.set(dx * cs - dz * sn, this.palm.y + 0.015, dx * sn + dz * cs);
-      this.pass.rotation.set(0.35, -2.42, 0.15);
-    }
     pose.wave = undefined;
-    pose.gesture = scan ? 'inspect' : undefined;
+    // At the belt: a hand on the controls while a bag goes through.
+    pose.deed = scan ? 'till' : t % 31 < 14 ? 'behind' : undefined;
     pose.phase = t * 3.4 + 1.45;
     chars.draw(
       a.x - 2.44 * cs + sn * 0.58,

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { AIRLINER, SKYLINE, fleet, securityFootprints, skylineFlight } from '../config/airfield';
 import { ApronService } from '../gfx/airport-apron';
 import { airfieldBuildings } from '../gfx/airport-architecture';
-import { airfieldWindsock, apron, locateAirliner, runwayMarkings, taxiways, type PlaneFrame } from '../gfx/airport-route';
+import { airfieldWindsock, apron, locateAirliner, onTarmac, runwayMarkings, taxiways, type PlaneFrame } from '../gfx/airport-route';
 import { DepartureBoard, terraceModel, terminalFitout } from '../gfx/airport-terminal';
 import { Builder, MAT, shade } from '../gfx/builder';
 import type { CharacterRenderer } from '../gfx/characters';
@@ -136,6 +136,8 @@ export class Airport {
     }, site, layer);
   }
 
+  /** No grass grows here: the apron, the taxiways and the runway. */
+  tarmac(x: number, z: number) { const p = this.lot.place.toLocal({ x, z }); return onTarmac(p.x, p.z, RUNWAY.x0, RUNWAY.x1, 0.12); }
   /** Apron, taxiways, runway, tower and hangar: everything that stays put. */
   private lay(yard: THREE.Group) {
     const b = new Builder(), glow = new Builder(), night = new NightBuilder(), { runwayZ: rz, runwayWidth: rw } = SKYLINE, { x0, x1 } = RUNWAY, mid = (x0 + x1) / 2;

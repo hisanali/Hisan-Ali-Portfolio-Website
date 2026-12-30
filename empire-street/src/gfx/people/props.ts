@@ -8,7 +8,7 @@ import type { Builder } from '../builder';
  */
 export const PROPS = ['cup', 'boba', 'mug', 'phone', 'wateringCan', 'waterFall', 'spatula', 'brush', 'palette', 'handSpade', 'mic', 'reel', 'book', 'bookLeaf', 'newspaper', 'clipboard', 'pen', 'wand', 'cone', 'apple',
   'slice', 'croissant', 'donut', 'popcorn', 'driver', 'peel', 'plane', 'chopsticks', 'fork', 'rake', 'hoe', 'knife', 'pan', 'pitcher', 'cloths', 'guitarBody', 'rod', 'spanner', 'towelRoll', 'barbell', 'oar', 'tongs', 'camera', 'halfBurger',
-  'noodleBox', 'roundTray', 'toastStick', 'glasses', 'flag', 'sponge', 'swab', 'nozzle', 'weight'] as const;
+  'noodleBox', 'roundTray', 'toastStick', 'glasses', 'flag', 'sponge', 'swab', 'nozzle', 'weight', 'passport'] as const;
 export type PropName = typeof PROPS[number];
 const names = new Set<string>(PROPS);
 export const isProp = (name: string): name is PropName => names.has(name);
@@ -68,6 +68,13 @@ export function prop(name: PropName, b: Builder) {
       b.lathe([[.0345, .034], [.001, .034]], 0x6b4029, 0, 0, 0, { seg: 18 });
       b.lathe([[.0398, .020], [.0412, .021], [.0414, .032], [.0402, .033]], 0x5f9ea0, 0, 0, 0, { seg: 18 });
       wire(b, [[.039, .032, 0], [.060, .030, 0], [.067, .003, 0], [.058, -.024, 0], [.037, -.030, 0]], .0055, 0xf2e6cf);
+      break;
+    case 'passport':
+      // Open at the picture page: a dark red cover, cream pages, a small portrait and the lines beside it.
+      for (const e of [-1, 1]) { b.box(.128, .092, .0035, 0x8c3b40, 0, e * .047 - .046, .001, { rx: -e * .16, r: .002 }); b.box(.120, .086, .0030, 0xf6ecd6, 0, e * .046 - .043, .0040, { rx: -e * .16, r: .002 }); }
+      b.box(.034, .044, .0010, 0x9fc3cc, -.036, -.066, .0088, { rx: .16 }); b.sphere(.0095, 0xe0a987, -.036, -.041, .0092, { sz: .25, seg: 10, rings: 6 }); b.sphere(.0145, 0x5d6d8f, -.036, -.064, .0100, { sz: .16, sy: .6, seg: 10, rings: 6 });
+      for (let i = 0; i < 4; i++) b.box(i % 2 ? .040 : .056, .0036, .0008, 0xa79a86, i % 2 ? .012 : .020, -.032 - i * .010, .0094 - i * .0014, { rx: .16 });
+      b.cyl(.017, .017, .0008, 0xc96f5a, .022, .046, .0092, { rx: Math.PI / 2 - .16, seg: 16 }); b.box(.050, .0036, .0008, 0xb8ab97, -.030, .056, .0104, { rx: -.16 }); b.box(.040, .0036, .0008, 0xb8ab97, -.034, .040, .0082, { rx: -.16 });
       break;
     case 'phone':
       b.box(.082, .168, .0105, 0x33343d, 0, -.084, 0, { r: .009 }); b.box(.074, .156, .0012, 0xcfe9f5, 0, -.078, .0052);
