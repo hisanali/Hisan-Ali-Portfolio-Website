@@ -24,8 +24,8 @@ export class Roam {
   }
   /** p: the player; pv: how fast they come. */
   update(dt, p, pv, cam, on) {
-    const h = this.h; if (!h) return; const cd = Math.hypot(cam.x - h.pos.x, cam.z - h.pos.z), home = this.what === 'home', see = on && country(cam.x, cam.z) && cd < (home ? 75 : 190); h.group.visible = see; if (!see) { this.d = 1e9; if (home && this.came) this.stall(h); return; }
-    h.lod(cd > (h.k ? 15 : 17) ? 1 : 0); const dx = p.x - h.pos.x, dz = p.z - h.pos.z, d = this.d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - h.yaw);
+    const h = this.h; if (!h) return; const cd = Math.hypot(cam.x - h.pos.x, cam.z - h.pos.z), home = this.what === 'home', see = on && (this.ridden || country(cam.x, cam.z) && cd < (home ? 75 : 190)); h.group.visible = see; if (!see) { this.d = 1e9; if (home && this.came) this.stall(h); return; }
+    h.lod(cd > (h.k ? 15 : 17) ? 1 : 0); if (this.rider) { this.d = this.ridden ? 1e9 : Math.hypot(p.x - h.pos.x, p.z - h.pos.z); this.rider.idle(dt, p, pv, cd); return; } const dx = p.x - h.pos.x, dz = p.z - h.pos.z, d = this.d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - h.yaw);
     if (home) { // it hears one in the yard, comes up to the door, and has a look
       const H = this.home; if (d < 8) this.came = true; const left = H.x - h.pos.x; h.want = this.came && left > 0.012 ? Math.min(0.42, Math.sqrt(left * 1.6)) : 0; h.lookTo = d < 7 && Math.abs(a) < 1.9 ? { yaw: clamp(a, -0.95, 0.95), pitch: d < 2.4 ? 0.20 : 0.04 } : null; h.update(dt, H.ground); for (const l of h.legs) l.landed = false; return;
     }
@@ -47,17 +47,17 @@ export class Roam {
   }
   /** Keep a person of radius r out of it. */
   push(p, r) {
-    const h = this.h; if (!h?.group.visible) return; const dx = p.x - h.pos.x, dz = p.z - h.pos.z; if (dx * dx + dz * dz > NEAR2) return; const s = Math.sin(h.yaw), c = Math.cos(h.yaw), n = h.look.yaw;
+    const h = this.h; if (!h?.group.visible || this.ridden) return; const dx = p.x - h.pos.x, dz = p.z - h.pos.z; if (dx * dx + dz * dz > NEAR2) return; const s = Math.sin(h.yaw), c = Math.cos(h.yaw), n = h.look.yaw;
     for (const [k, q] of BODY) { const b = k > 0.8 ? n * (k - 0.8) * 1.1 : 0, f = 0.8 * (k > 0.8) + (k > 0.8 ? k - 0.8 : k) * Math.cos(b), g = k > 0.8 ? (k - 0.8) * Math.sin(b) : 0, x = p.x - h.pos.x - s * f - c * g, z = p.z - h.pos.z - c * f + s * g, d = Math.hypot(x, z), m = q + r; if (d < m) { const w = d > 1e-4 ? (m - d) / d : 0; p.x += x * w; p.z += z * w; this.met = true; } }
   }
   /** How near its flank is behind the player, so the eye can go up and look over its back. */
   veil(x, z, dx, dz, max) {
-    const h = this.h; if (!h?.group.visible || this.d > 5) return null; const s = Math.sin(h.yaw), c = Math.cos(h.yaw);
+    const h = this.h; if (!h?.group.visible || this.ridden || this.d > 5) return null; const s = Math.sin(h.yaw), c = Math.cos(h.yaw);
     for (let t = 0.1; t < max; t += 0.1) for (const [k, q] of BODY) if (k < 1.1 && Math.hypot(x + dx * t - h.pos.x - s * k, z + dz * t - h.pos.z - c * k) < q + 0.12) return { d: t, y: h.pos.y + (k > 0.8 ? 2.1 : 1.72) }; return null;
   }
   /** And if it walks into the eye, the eye goes up over it, no quicker than it comes. */
   lift(C, dt) {
-    const h = this.h; if (!h?.group.visible || this.d > 7) { this.up = 0; return; } const s = Math.sin(h.yaw), c = Math.cos(h.yaw); let m = 9; for (const [k, q] of BODY) m = Math.min(m, Math.hypot(C.x - h.pos.x - s * k, C.z - h.pos.z - c * k) - q);
+    const h = this.h; if (!h?.group.visible || this.ridden || this.d > 7) { this.up = 0; return; } const s = Math.sin(h.yaw), c = Math.cos(h.yaw); let m = 9; for (const [k, q] of BODY) m = Math.min(m, Math.hypot(C.x - h.pos.x - s * k, C.z - h.pos.z - c * k) - q);
     const y = h.pos.y + 1.92 - 1.2 * clamp(m / 0.35, 0, 1); const to = m < 0.35 && C.y < y && C.y > h.pos.y + 0.7 ? y - C.y : 0; this.up = to > this.up ? Math.min(to, this.up + dt * 5) : Math.max(to, this.up - dt * 2); C.y += this.up;
   }
   /** The boom stops short of it. */
@@ -65,7 +65,7 @@ export class Roam {
     const to = this.reach(x, y, z, dx, dy, dz, max); this.len = to < this.len ? Math.max(to, Math.min(this.len, max) - dt * 9) : to; return Math.min(max, this.len); // not all at once: it is a beast that has walked by, not a wall
   }
   reach(x, y, z, dx, dy, dz, max) {
-    const h = this.h; if (!h?.group.visible || this.d > 7) return max; const s = Math.sin(h.yaw), c = Math.cos(h.yaw);
+    const h = this.h; if (!h?.group.visible || this.ridden || this.d > 7) return max; const s = Math.sin(h.yaw), c = Math.cos(h.yaw);
     if (y + dy * max - h.pos.y > 2.05) return max; // it already looks down over the back of it
     for (let t = 0.3; t < max; t += 0.08) { const Y = y + dy * t - h.pos.y; if (Y > 2.3 || Y < 0.6) continue; for (const [k, q] of BODY) if (Y < (k > 0.8 ? 2.3 : 1.86) && Math.hypot(x + dx * t - h.pos.x - s * k, z + dz * t - h.pos.z - c * k) < q + 0.16) return Math.max(0.3, t - 0.1); } return max;
   }
