@@ -34,7 +34,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
   both(d.x, y, d.z, 0, b => { K.apron(b, d.hw, d.hd, deep); K.markings(b); });
   // A step along the edge stops wheels, and people too.
   both(d.x, y, front - 0.3, 0, b => b.box(d.hw * 2 - 0.4, 0.2, 0.26, 0x8a6444, 0, 0, 0, { r: 0.04 })); solids.add(solid(d.x, front - 0.2, d.hw, 0.16));
-  for (let x = WHARF.x - WHARF.hw + 3; x < WHARF.x + WHARF.hw; x += 8.3) { put('bollard', x, front - 0.95, 0, 0.3, 0.3, b => K.bollard(b), { y }); both(x + 4, y, front, 0, b => K.fender(b)); }
+  for (let x = WHARF.x - WHARF.hw + 3; x < WHARF.x + WHARF.hw; x += 8.3) { put('bollard', x, front - 0.95, 0, 0.3, 0.3, b => K.bollard(b), { y }); if (x + 4 < WHARF.x + WHARF.hw - 1.5) both(x + 4, y, front, 0, b => K.fender(b)); }
   // The side walls fall away towards the water, so they are railed from where the drop begins.
   for (const s of [-1, 1]) { let v = d.hd; while (v > -d.hd && y - terrain.landHeight(d.x + s * (d.hw + 0.7), d.z + v) > 0.45) v -= 0.5; rail(d, s > 0 ? 'right' : 'left', s > 0 ? -d.hd + 0.4 : v, s > 0 ? -v : d.hd - 0.4, 0x3f7a78); }
   both(CRANE.x, y, CRANE.z, 0, (b, lit) => K.crane(b, lit)); for (const u of [-1, 1]) for (const v of [-1, 1]) solids.add(solid(CRANE.x + u * CRANE.halfX, CRANE.z + v * CRANE.halfZ, 0.5, 1.15));

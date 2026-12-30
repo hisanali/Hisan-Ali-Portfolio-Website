@@ -212,7 +212,7 @@ function sign(b: Builder) {
   for (const s of [-1, 1]) { const z = s * 0.052; b.box(0.095, 0.52, 0.02, WHITE, -0.12 * s, 2.37, z); b.torus(0.115, 0.047, WHITE, -0.02 * s, 2.72, z, { seg: 20, rings: 6, sz: 0.25 }); }
 }
 function ticket(b: Builder, lit: Builder) {
-  b.box(0.42, 1.24, 0.32, 0x3f6b6a, 0, 0, 0, { r: 0.04 }); b.box(0.54, 0.07, 0.5, WOOD, 0, 1.34, 0.02, { rx: 0.16, r: 0.02 }); b.box(0.3, 0.3, 0.02, WHITE, 0, 0.82, 0.165); lit.box(0.22, 0.12, 0.012, 0xffe0a0, 0, 0.96, 0.18); b.box(0.16, 0.05, 0.04, IRON, 0, 0.62, 0.17);
+  b.box(0.42, 1.24, 0.32, 0x3f6b6a, 0, 0, 0, { r: 0.04 }); b.box(0.54, 0.07, 0.5, WOOD, 0, 1.255, 0.02, { rx: 0.16, r: 0.02 }); b.box(0.3, 0.3, 0.02, WHITE, 0, 0.82, 0.165); lit.box(0.22, 0.12, 0.012, 0xffe0a0, 0, 0.96, 0.18); b.box(0.16, 0.05, 0.04, IRON, 0, 0.62, 0.17);
 }
 /** The low edge along the front: brick with a coping, a clipped hedge, or posts and rope in the marram. */
 function front(b: Builder, l: number, style: CarPark['style'], seed: number) {

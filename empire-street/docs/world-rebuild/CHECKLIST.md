@@ -578,6 +578,19 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.64: animated-movie people, and nothing in the air
+
+- [x] New people (`tools/people`, `src/gfx/people`): original designs, baked into one file of about 590 kB
+- [x] Clothes checked for the body showing through: 29 outfits, 32 poses, 8 views, near, middle and far (`scripts/fittest.mjs`); a few points of about 4 mm are allowed
+- [x] 84 hand actions and 55 things to hold (`deeds.ts`, `props.ts`), with their own grips
+- [x] Shop staff at their own machines, goods in their real size, a way of eating for every dish
+- [x] Arrow driving in Settings; the wheel and pedals stay the default
+- [x] Every shop searched for pieces that touch nothing standing on the ground, inside, outside, upstairs and on the roof (`npm run test:float`); the whole city searched the same way
+- [x] Scenery beside hill paths stands on the ground as it is now, not as it was before the path was cut
+SUITES
+- [ ] Known, also in 0.63: the streets round the bridge and the market can snarl up for minutes now and then
+- [ ] Not tried on a real phone
+
 ## Version 0.63: new vehicles with real wheels
 
 - [x] Wheels are marked where they are built, not guessed; all 20 kinds of vehicle checked at full lock by `npm run test:wheels`

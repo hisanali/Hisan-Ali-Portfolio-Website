@@ -76,7 +76,7 @@ export function uplands(t: Town, statics: Builder, glow: Builder): Uplands {
 
   // Cloud Hut looks south over its tables and the road.
   { const s = solid(HUT.x, HUT.z, HUT.hw - 0.2, HUT.hd - 0.2, 0, true), y = land(HUT.x, HUT.z); if (solids.hits(s, 0)) missed.push('Cloud Hut'); solids.add(s); flock.add('cloudhut', HUT.x, y + 0.02, HUT.z, 0); smoke.push({ x: HUT.x - 1.7, y: y + 4.95, z: HUT.z - 0.7 });
-    signs.add('high', 0, HUT.x + 1.05, y + 2.42, HUT.z + 2.62, 0, 1.9, 0.36, true); both(HUT.x + 1.05, y + 2.24, HUT.z + 2.56, 0, b => { b.box(2.1, 0.44, 0.06, 0x4e3a2e, 0, 0, 0, { r: 0.02 }); for (const s of [-0.8, 0.8]) { b.box(0.06, 0.7, 0.06, 0x3a2c22, s, -0.32, -0.06); b.box(0.05, 0.05, 0.5, 0x3a2c22, s, 0.3, -0.3); } });
+    signs.add('high', 0, HUT.x + 1.05, y + 2.88, HUT.z + 2.66, 0, 1.9, 0.36, true); both(HUT.x + 1.05, y + 2.66, HUT.z + 2.6, 0, b => { b.box(2.1, 0.44, 0.06, 0x4e3a2e, 0, 0, 0, { r: 0.02 }); for (const s of [-0.8, 0.8]) { b.box(0.06, 0.7, 0.06, 0x3a2c22, s, -0.32, -0.06); b.box(0.05, 0.05, 0.5, 0x3a2c22, s, 0.3, -0.3); } });
     night.fixture(HUT.x - 0.85, y + 1.6, HUT.z + 2.7, 0.5, 0xffc87a, 5.5, 1); who(HUT.x - 0.85, HUT.z + 3.5, Math.PI, 'browse', { from: 0.02, deed: 'mug' }); who(HUT.x + 0.1, HUT.z + 3.9, Math.PI - 0.3, 'talk', { from: 0.3 }); }
   for (const [i, [x, z]] of ([[-54.2, -300.2], [-57.6, -301.8], [-54.6, -303.6]] as const).entries()) table('hut table', x, z, 0.4 + i, 3, [0xb8584a, 0x5f8a80, 0xe0a848][i], i !== 1, i === 1 ? 1 : 2);
   put('hut menu', HUT.x - 4.1, HUT.z + 2.9, 0.4, 0.34, 0.3, b => F.aBoard(b, 0x5f8a80), { must: false }); put('hut wood', HUT.x + 4.2, HUT.z - 0.4, Math.PI / 2, 1.3, 0.4, b => K.woodpile(b, 1), { must: false });
