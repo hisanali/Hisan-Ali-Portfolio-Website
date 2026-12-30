@@ -27,7 +27,7 @@ Then open http://localhost:8917/signal-flight/. To try it on a phone on the same
 | | Keyboard | Touch |
 |---|---|---|
 | Classic lift | Space, W or up arrow | Tap anywhere |
-| Arcade climb, dive, turn | W, S, A, D (or arrows) | Left stick |
+| Arcade climb, dive, turn | W, S, A, D (or arrows) | Left stick: slide down to climb, up to dive |
 | Arcade boost, brake | Hold Shift, hold Space | Boost, Brake buttons |
 | Expert pitch, roll, yaw | W S, A D, Q E | Stick: roll and pitch |
 | Expert throttle up, down | Shift, Space | Boost, Brake buttons |

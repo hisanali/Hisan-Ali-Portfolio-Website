@@ -17,5 +17,5 @@ export const createInput = (root, on) => {
   root.querySelector('#b-cam').addEventListener('click', () => on('camera'));
   const view = root.querySelector('#view'); view.addEventListener('pointerdown', () => { held.lift = true; latch = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => view.addEventListener(n, () => { held.lift = false; }));
   const k = (...c) => (c.some((x) => keys.has(x)) ? 1 : 0), curve = (v) => Math.sign(v) * Math.abs(v) ** 1.4;
-  return {read: () => { const tapped = latch; latch = false; return {turn: k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + curve(stick.x), climb: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - curve(stick.y), yaw: k('KeyE') - k('KeyQ'), boost: !!k('ShiftLeft', 'ShiftRight') || held.boost, brake: !!k('Space') || held.brake, lift: tapped || !!k('Space', 'KeyW', 'ArrowUp') || held.lift, back: !!k('KeyV')}; }};
+  return {read: () => { const tapped = latch; latch = false; return {turn: k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + curve(stick.x), climb: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + curve(stick.y), yaw: k('KeyE') - k('KeyQ'), boost: !!k('ShiftLeft', 'ShiftRight') || held.boost, brake: !!k('Space') || held.brake, lift: tapped || !!k('Space', 'KeyW', 'ArrowUp') || held.lift, back: !!k('KeyV')}; }};
 };
