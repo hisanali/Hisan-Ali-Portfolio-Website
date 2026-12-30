@@ -185,7 +185,7 @@ const SEAT_PAD = 0.085, SOLE = 0.04, SEATED = 0.325;
 type PartName =
   | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'sleeveU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
-  | 'umbrella' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
+  | 'umbrella' | 'broom' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
 
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   ...cuts.map(name=>({name,per:1,shadow:true})),
@@ -195,7 +195,7 @@ const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   ...kitParts.map(name=>({name,per:2,shadow:true})),
   ...woodlandParts.map(name=>({name,per:2,shadow:true})),
   ...(['coat','wrap','boot','pinafore','pleats'] as const).map(name=>({name,per:name==='boot'?2:1,shadow:true})),
-  { name:'umbrella',per:1,shadow:true },
+  { name:'umbrella',per:1,shadow:true }, { name:'broom',per:1,shadow:true },
   { name: 'bicycle', per: 1, shadow: true }, { name: 'bikeLamp', per: 2, shadow: false }, { name: 'bikeFork', per: 1, shadow: false }, { name:'bikePedal',per:2,shadow:false }, { name: 'bikeCrank', per: 1, shadow: false }, { name: 'bikeWheel', per: 2, shadow: false },
   { name: 'pup', per: 1, shadow: true }, { name: 'paw', per: 5, shadow: false }, { name: 'lead', per: 1, shadow: false },
   { name: 'dumbbell', per: 2, shadow: false },
@@ -264,10 +264,20 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
     case 'coat':case 'wrap':case 'boot':case 'pleats':return tailoring(name);
     case 'bicycle': bicycleFrame(b); break;
     case 'umbrella':
-      b.cyl(.015,.015,1.32,0x363943,.24,.74,.24,{seg:6});
-      b.cyl(.36,.81,.19,0xffffff,0,1.76,0,{seg:10});
-      b.cyl(.04,.36,.075,0xfff8e9,0,1.95,0,{seg:10});
-      b.cyl(.016,.04,.09,0x3d454d,0,2.02,0,{seg:6});
+      // Measured from the hand, along the pole: eight panels with an inside of their own, a wooden grip and a hook.
+      b.cyl(.0085,.0085,1.14,0x3a3f4a,0,.03,0,{seg:6});
+      b.lathe([[.012,1.212],[.20,1.186],[.41,1.106],[.57,1.006],[.665,.905],[.655,.901],[.56,.992],[.40,1.092],[.19,1.172],[.010,1.198]],0xffffff,0,0,0,{seg:8});
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;b.sphere(.013,0x3a3f4a,.665*Math.sin(a),.903,.665*Math.cos(a),{seg:5,rings:3});}
+      b.cyl(.004,.011,.075,0x3a3f4a,0,1.205,0,{seg:6});
+      b.cyl(.0155,.0175,.19,0x9a6238,0,-.115,0,{seg:8});
+      for(let i=0;i<5;i++){const a=i*.62+.31;b.cyl(.0165,.0165,.034,0x9a6238,0,-.132-.036*Math.sin(a),.036-.036*Math.cos(a),{seg:7,rx:Math.PI/2-a+Math.PI/2});}
+      break;
+    case 'broom':
+      // Measured from the tip of the bristles, along the handle.
+      b.cyl(.0135,.0135,1.17,0xc08a52,0,.22,0,{seg:7});
+      b.cyl(.017,.034,.10,0x8a4f3a,0,.17,0,{seg:8});
+      b.box(.075,.16,.29,0xd9ac5c,0,.02,0,{r:.022});
+      b.box(.083,.022,.27,0x8a4f3a,0,.135,0,{r:.009});
       break;
     case 'bikeLamp':
       b.sphere(1, W, 0, 0, 0, { seg: 12, rings: 8 });
@@ -356,7 +366,9 @@ function partGeometry(name: PartName): THREE.BufferGeometry {
       b.box(0.32, 0.085, 0.19, 0xe6e8df, 0, 0.37, 0.085, {r: 0.035});
       break;
     case 'cloth':
-      b.box(0.17, 0.055, 0.17, 0x75d6cd, 0, -0.262, 0.02, { r: 0.016 });
+      // Folded once and lying flat under the palm of the right-hand side.
+      b.box(0.022, 0.2, 0.165, 0x75d6cd, -0.05, -0.335, 0.02, { r: 0.01 });
+      b.box(0.018, 0.155, 0.15, 0x9be6de, -0.036, -0.325, 0.012, { r: 0.008 });
       break;
     case 'bag':
       for(const side of [-1,1]){
@@ -557,7 +569,39 @@ function xform(out: THREE.Matrix4, parent: THREE.Matrix4, px: number, py: number
   return out.multiplyMatrices(parent, local);
 }
 
-export const burgerHold={height:.96,front:.31};
+/** Where the lowest thing somebody of size 1 carries rests on their hands: how high, and how far ahead. */
+const BURGER={up:1.0,front:.33},ON_TRAY={up:.93,front:.43},ON_PALMS={up:.93,front:.38},ON_LAP={up:.68,front:.46},NOTHING={up:0,front:0},BASKET=.535,IN_BASKET={up:BASKET+.20,front:.40};
+export function heldAt(by:{sitting?:boolean;mealTray?:boolean;groceryBasket?:boolean},kind?:string):{up:number;front:number}{
+  return by.groceryBasket?IN_BASKET:by.sitting?ON_LAP:by.mealTray?ON_TRAY:kind==='burger'?BURGER:ON_PALMS;
+}
+/** Both hands on it: the grip beside the middle of the thing and above where it rests, which way the fingers and the thumb point, and how far the hand closes. */
+type Hold={at:readonly[number,number,number];along:readonly[number,number,number];thumb:readonly[number,number,number];fist:number};
+const HOLDS={
+  burger:{at:[.082,.012,.0],along:[-.42,-.10,.90],thumb:[.62,.72,.30],fist:.30},
+  tray:{at:[.235,-.074,-.15],along:[-.10,.03,.99],thumb:[.98,.16,.10],fist:0},
+  goods:{at:[.105,-.006,-.02],along:[-.30,.06,.95],thumb:[.90,.32,.28],fist:.08},
+  basket:{at:[.118,-.20+.413,0],along:[-.05,-.62,.78],thumb:[-1,0,0],fist:.92},
+  umbrella:{at:[.205,1.03,.27],along:[-.62,-.05,.78],thumb:[-.150,1.12,-.225],fist:.95},
+} as const satisfies Record<string,Hold>;
+/** Work that moves: the cloth over a table, the broom over the pavement. Filled in as the arms are posed. */
+const WORK={at:[0,0,0] as [number,number,number],along:[0,0,1] as [number,number,number],thumb:[0,1,0] as [number,number,number],fist:0};
+/** The broom from its bristles to the end of its handle, now, for somebody of size 1. */
+const broomTip=new THREE.Vector3(),broomEnd=new THREE.Vector3();
+function wipe(t:number){
+  WORK.at[0]=.105+.165*Math.cos(t*4);WORK.at[1]=.822;WORK.at[2]=.47+.07*Math.sin(t*4);WORK.along[0]=-.30;WORK.along[1]=-.10;WORK.along[2]=.95;WORK.thumb[0]=-.95;WORK.thumb[1]=0;WORK.thumb[2]=-.30;WORK.fist=.06;return WORK;
+}
+function broomNow(t:number){
+  // A long stroke to one side, and back through the air.
+  const u=t*.62%1,stroke=u<.58?-Math.cos(Math.PI*u/.58):Math.cos(Math.PI*(u-.58)/.42),back=u<.58?0:Math.sin(Math.PI*(u-.58)/.42);
+  broomTip.set(.10-.27*stroke,.004+.055*back,.62-.05*stroke*stroke);broomEnd.set(-.115+.05*stroke,1.36,.175);
+}
+function sweepHold(side:number){
+  const k=side<0?.875:.60;fingers.subVectors(broomEnd,broomTip).normalize();
+  WORK.at[0]=side*(broomTip.x+(broomEnd.x-broomTip.x)*k);WORK.at[1]=broomTip.y+(broomEnd.y-broomTip.y)*k;WORK.at[2]=broomTip.z+(broomEnd.z-broomTip.z)*k;
+  WORK.along[0]=-.55;WORK.along[1]=0;WORK.along[2]=.83;WORK.thumb[0]=side*fingers.x;WORK.thumb[1]=fingers.y;WORK.thumb[2]=fingers.z;WORK.fist=.92;return WORK;
+}
+/** An arm stretched out to put something down or to take it from a shelf. */
+const STRETCH={at:[.105,1.27,.57],along:[-.15,.05,.99],thumb:[.55,.80,.05]} as const,fingers=new THREE.Vector3(),thumbs=new THREE.Vector3(),sideways=new THREE.Vector3();
 const palm=new THREE.Matrix4(),shoulder=new THREE.Vector3(),wrist=new THREE.Vector3();
 const bend=new THREE.Vector3(),axis=new THREE.Vector3(),pole=new THREE.Vector3();
 const along=new THREE.Vector3(),crookAt=new THREE.Vector3(),acrossAt=new THREE.Vector3(),basis=new THREE.Matrix4();
@@ -710,6 +754,8 @@ export interface Pose {
   link?: number;
   dog?: boolean;
   wiping?: boolean;
+  /** Sweeping the ground in front of them with a broom. */
+  sweeping?: boolean;
   curling?: boolean;
   gesture?: 'strum' | 'clap' | 'pour' | 'watch' | 'marshal' | 'inspect';
   sitting: boolean;
@@ -887,7 +933,7 @@ export class CharacterRenderer {
     const run=pose.jogging?JOG:pose.run??0;
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
-    const freeHands=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
+    const freeHands=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.umbrella&&!pose.picnicBag&&!pose.curling&&!pose.wave&&!pose.dog&&!pose.reach&&!pose.paperParcel&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
     const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
     const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
@@ -945,19 +991,25 @@ export class CharacterRenderer {
       root.compose(p.set(x, y + HIP*sc, z), q.setFromEuler(e.set(pitch, ry, .07*sw*st, 'YXZ')), s.set(sc,sc,sc));
       xform(root, root, 0, -HIP, 0, 0, 0, 0);
     }
-    if(pose.umbrella)this.add('umbrella',look.shirt,root);
     if (cycling) {
       this.drawBike(x,y,z,ry,sc,pose);
       xform(root, root, 0, SADDLE_LIFT, -0.055, 0, 0, 0);
     }
     if (pose.gymTowel) this.add('gymTowel', 0xffffff, body);
     if (pose.groceryBasket) {
-      xform(joint, root, 0, 0.54 - drop, 0.46, 0, 0, 0);
+      xform(joint, root, 0, BASKET - drop, IN_BASKET.front, 0, 0, 0);
       this.add('groceryBasket', 0xffffff, joint);
     }
     if (pose.mealTray) {
-      xform(joint, root, 0, (sitting ? (TRAY_TABLE_Y - y) / sc : 0.74) - drop, sitting ? 0.68 / sc : 0.46, 0, 0, 0);
+      xform(joint, root, 0, (sitting ? (TRAY_TABLE_Y - y) / sc : ON_TRAY.up) - drop, sitting ? 0.68 / sc : ON_TRAY.front, 0, 0, 0);
       this.add('mealTray', 0xffffff, joint);
+    }
+
+    if(pose.sweeping){
+      broomNow(clockNow()+m.seed*9);
+      const sn=Math.sin(ry),cs=Math.cos(ry),place=(o:THREE.Vector3,v:THREE.Vector3)=>o.set(x+(v.x*cs+v.z*sn)*sc,y+v.y*sc,z+(v.z*cs-v.x*sn)*sc);
+      place(footSpot,broomTip);behind.subVectors(place(reachAt,broomEnd),footSpot).normalize();sideways.set(cs,0,-sn);sideways.addScaledVector(behind,-behind.dot(sideways)).normalize();
+      this.add('broom',0xffffff,basis.makeBasis(sideways,behind,along.crossVectors(sideways,behind)).scale(s.setScalar(sc)).setPosition(footSpot));
     }
 
     // ---- hips and chest: they lean into the walk, and the shoulders turn against the legs ----
@@ -1012,13 +1064,14 @@ export class CharacterRenderer {
         rig.leg(side,joint,lower,THIGH,solid,floor+lift*sc,THIGH);
         continue;
       }
-      let thigh: number, spread=0;
+      let thigh: number, spread=0, long=THIGH;
       let knee: number;
       if (cycling) {
         const phase = pose.pedal! + (side > 0 ? Math.PI : 0);
+        long = .372;
         const down = HIP + SADDLE_LIFT - (.391 - Math.sin(phase) * 0.10);
         const forward = .077 + Math.cos(phase) * 0.10;
-        const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * THIGH)));
+        const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * long)));
         thigh = -Math.atan2(forward, down) - bend;
         knee = 2 * bend;
       } else if (pose.water) {
@@ -1086,12 +1139,12 @@ export class CharacterRenderer {
       }
       xform(joint, root, cycling?side*.12:side*HIP_X*(kit?.655:.83), HIP+rise, 0, thigh, freeHands&&!pose.sitIn?side*.15*still:spread, freeHands?side*.039*still:0);
       thighAt.copy(joint);
-      xform(lower, joint, 0, -THIGH, 0, knee, 0, 0);
+      xform(lower, joint, 0, -long, 0, knee, 0, 0);
       if((cycling||!sitting) && !pose.water && !pose.sitIn){
-        xform(joint,lower,0,-THIGH,0,-thigh-knee,0,0);
-        xform(lower,joint,0,THIGH,0,0,0,0);
+        xform(joint,lower,0,-long,0,-thigh-knee,0,0);
+        xform(lower,joint,0,long,0,0,0,0);
       }
-      rig.leg(side,thighAt,lower,THIGH,solid,-99,THIGH);
+      rig.leg(side,thighAt,lower,long,solid,-99,long);
     }
 
     const grip=kit&&freeHands?THREE.MathUtils.smoothstep(pose.strapGrip??1-run,0,1):0;
@@ -1101,10 +1154,10 @@ export class CharacterRenderer {
       let elbow: number;
       let splay: number;
       const driving=pose.carSeat==='driver';
-      const burger=pose.carrying&&pose.heldItem==='burger'&&!sitting&&!pose.groceryBasket&&!pose.mealTray;
       const grab=!cycling&&!driving?pose.grip?.find(g=>g.side===side&&g.k>.01):undefined;
       const lift=(m.shrug*.12+.02*m.breath-m.slump*.05)*(sitting?.6:1);
-      if(cycling||driving||burger||grab){
+      const load:Hold|undefined=pose.umbrella&&side>0?HOLDS.umbrella:sitting||cycling?undefined:pose.sweeping?sweepHold(side):pose.wiping&&side>0?wipe(pose.phase):pose.groceryBasket?HOLDS.basket:pose.mealTray?HOLDS.tray:!pose.carrying?undefined:pose.heldItem==='burger'?HOLDS.burger:HOLDS.goods;
+      if(cycling||driving||load||grab){
         shoulder.set(side*SHOULDER.x,SHOULDER.y,SHOULDER.z).applyMatrix4(body);
         let tip=.35;
         if(cycling){
@@ -1122,22 +1175,27 @@ export class CharacterRenderer {
           if(far>most)wrist.sub(shoulder).multiplyScalar(most/far).add(shoulder);
           palm.compose(wrist,q.setFromEuler(e.set((grab.tilt??-1.35)*grab.k,ry+(grab.yaw??0),0,'YXZ')),s.setScalar(sc));xform(palm,palm,0,-.035,.024,0,0,0);
         }else{
-          // Both palms under a burger, fingers forward.
-          palm.compose(p.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),s.setScalar(sc));
-          xform(palm,palm,side*.068/sc,burgerHold.height,burgerHold.front,-1.02,side*.45,0);
-          wrist.set(0,.06,0).applyMatrix4(palm);
+          // Both hands on what is carried, or on their way to a shelf; a basket needs only one of them for that.
+          const l=load!,apart=l===WORK||l===HOLDS.umbrella,on=apart?NOTHING:heldAt(pose,pose.heldItem),k=apart||pose.groceryBasket&&side<0?0:reach*(side>0?1:.78),sn=Math.sin(ry),cs=Math.cos(ry);
+          const low=l===HOLDS.umbrella?(sitting?HIP-STAND:0)+drop:0;
+          const turned=(o:THREE.Vector3,v:readonly[number,number,number],w:readonly[number,number,number],up:number,ahead:number)=>{const a=side*(v[0]+(w[0]-v[0])*k),b=v[1]+up+(w[1]-v[1]-up)*k,c=v[2]+ahead+(w[2]-v[2]-ahead)*k;return o.set(a*cs+c*sn,b,c*cs-a*sn);};
+          turned(wrist,l.at,STRETCH.at,on.up+low,on.front).multiplyScalar(sc).add(p.set(x,y,z));
+          turned(fingers,l.along,STRETCH.along,0,0).normalize().negate();turned(thumbs,l.thumb,STRETCH.thumb,0,0);
+          sideways.crossVectors(fingers,thumbs).normalize();thumbs.crossVectors(sideways,fingers);
+          palm.makeBasis(sideways,fingers,thumbs).setPosition(wrist);
+          if(l===HOLDS.umbrella)this.add('umbrella',look.shirt,basis.makeBasis(sideways,thumbs,behind.copy(fingers).negate()).scale(s.setScalar(sc)).setPosition(wrist));
+          wrist.addScaledVector(fingers,.06*sc);
         }
         reachGrip(side,sc,grab?.elbow);
         steady(m,side,true);
-        const fist=grab?.3+.55*grab.k:burger?.35:.88;
-        rig.clasp(side,joint,lower,palm,burger&&!grab?0:tip,fist,lift);
+        const fist=grab?.3+.55*grab.k:load?load.fist:.88;
+        rig.clasp(side,joint,lower,palm,load&&!grab?0:tip,fist,lift);
         glide(m,side,fist,lift);
+        if(load===WORK&&pose.wiping){rig.handFrame(side,lower,sc,-.211,.014);this.add('cloth',0xffffff,lower);}
         const out=side>0?rightHand:leftHand;if(out)rig.palm(side,out);
         continue;
       }
-      if(pose.umbrella && side===1){
-        upper=-.19; elbow=-1.48; splay=.05;
-      } else if (pose.wave) {
+      if (pose.wave) {
         const raised = side === pose.wave;
         upper = raised ? -2.20 + .045 * sw : -.13;
         elbow = raised ? -.83 - .14 * cw : -.27;
@@ -1248,12 +1306,6 @@ export class CharacterRenderer {
         elbow += (-.16 - elbow)*hold;
         splay += (side*.51 - splay)*hold;
       }
-      if (pose.wiping && side > 0) {
-        const sweep = Math.sin(pose.phase * 4);
-        upper = -1.05 - 0.28 * sweep;
-        elbow = -0.44 + 0.23 * sweep;
-        splay = -0.24 + 0.42 * Math.cos(pose.phase * 4);
-      }
       if(freeHands&&gait){
         const swing=side*Math.cos(phase-.32-.13*run)*st*m.pace,late=side*Math.cos(phase-.75-.13*run)*st*m.pace;
         upper=.055+.24*run*st+swing*(.40+.38*run)-.06*m.slump;
@@ -1293,12 +1345,10 @@ export class CharacterRenderer {
           else if(m.habit==='note'&&side>0)rest(side,.075,.430,.270,h,.5,-1,-.1);
         }
       }
-      let fist=kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wiping?.15:pose.wave?.05:m.curl+.35*run;
+      let fist=kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wave?.05:m.curl+.35*run;
       steady(m,side);
       // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
       let palmTurn = -side * 0.46 * reach;
-      if (pose.wiping && side > 0) palmTurn = 1.08;
-      else if (pose.mealTray && !sitting) palmTurn = -side * 1.20;
       if(held<1)rig.swing(side,joint,lower,-palmTurn,fist,lift);
       if(held>.001){
         wrist.set(0,-.211,.014).applyMatrix4(lower);if(held<1)wrist.lerp(rig.palm(side,reachAt),1-held);
@@ -1357,7 +1407,6 @@ export class CharacterRenderer {
         this.add('picnicPastry',0xffffff,joint);
       }
       if (pose.paperParcel && side > 0) this.add('paperParcel', 0xffffff, lower);
-      if (pose.wiping && side > 0) this.add('cloth', 0xffffff, lower);
     }
     rig.skirt(swayX*1.6+.03*st*sw,trailZ*1.3);
     rig.tail(swayX,trailZ);

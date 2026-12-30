@@ -10,7 +10,7 @@ import { crafted, finished } from '../gfx/builder';
 import { COACH_SEATS, HOUSE_SEATS, restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
 import type { ItemKind } from '../config/types';
-import { burgerHold, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
+import { heldAt, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { handBurgerScale, ITEM_HEIGHT, type ItemPool } from '../gfx/items';
 import type { Bubbles } from '../gfx/labels';
@@ -551,7 +551,7 @@ export class ValleyRoom implements Room {
       if (!kind || !Object.prototype.hasOwnProperty.call(ITEM_HEIGHT, kind)) return;
       let item = this.held.get(id); if (!item) this.held.set(id, item = { kind, slot: items.alloc(kind) });
       const table = pose.mealTray && pose.sitting, burger = kind === 'burger' && !pose.sitting && !pose.mealTray && !pose.groceryBasket;
-      const front = table ? 0.68 : look.scale * (burger ? burgerHold.front : 0.46), up = table ? TRAY_TABLE_Y : look.scale * (pose.sitting ? 0.68 : burger ? burgerHold.height : 0.74);
+      const on = heldAt(pose, kind), front = table ? 0.68 : look.scale * on.front, up = table ? TRAY_TABLE_Y : look.scale * on.up;
       items.set(kind, item.slot, x + Math.sin(rot) * front, y + up, z + Math.cos(rot) * front, rot, burger ? handBurgerScale : 1);
     });
     for (const c of scene.cars) {

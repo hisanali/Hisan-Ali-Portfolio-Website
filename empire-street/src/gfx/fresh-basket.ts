@@ -30,8 +30,9 @@ export function marketBasket(b: Builder, handles: boolean) {
     b.box(0.59, 0.034, 0.032, rim, 0, 0.218, side * 0.18);
     b.box(0.031, 0.034, 0.36, rim, side * 0.28, 0.218, 0);
     if (handles) {
-      for (const x of [-0.205, 0.205]) b.box(0.024, 0.18, 0.024, charcoal, x, 0.235, side * 0.12, { rx: -side * 0.54 });
-      b.box(0.432, 0.028, 0.032, charcoal, 0, 0.4, side * 0.074);
+      // Both handles swung up until they meet, the way they lie in the hands.
+      for (const x of [-0.205, 0.205]) b.box(0.024, 0.225, 0.024, charcoal, x, 0.218, side * 0.087, { rx: -side * 0.74 });
+      b.box(0.432, 0.026, 0.026, charcoal, 0, 0.4, side * 0.014, { r: 0.009 });
     }
   }
 }

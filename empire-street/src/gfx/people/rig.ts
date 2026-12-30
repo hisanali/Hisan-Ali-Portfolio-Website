@@ -172,7 +172,7 @@ export const rig = {
   palm(side: number, o: THREE.Vector3) { const s = side < 0 ? 0 : 1, b = (s ? RIGHT : LEFT) + Limb.hand; at(a1, b); more(a1, turnBy(a2, b, armLay[s].d, 1), GRIP[0] * this.size); more(a1, turnBy(a2, b, [OUT[0] * side, OUT[1], 0], 1), GRIP[1] * this.size); return o.set(a1[0], a1[1], a1[2]); },
   /** A frame that hangs along the forearm the way things in the hand expect: the hand's middle at `y`, `z`. */
   handFrame(side: number, m: THREE.Matrix4, scale: number, y: number, z: number) {
-    const s = side < 0 ? 0 : 1, b = (s ? RIGHT : LEFT) + Limb.hand; turnBy(a1, b, armLay[s].d, -1); turnBy(a2, b, AHEAD, 1); cross(a3, a1, a2); this.palm(side, palmAt); const e = m.elements;
+    const s = side < 0 ? 0 : 1, b = (s ? RIGHT : LEFT) + Limb.hand; this.palm(side, palmAt); turnBy(a1, b, armLay[s].d, -1); turnBy(a2, b, AHEAD, 1); cross(a3, a1, a2); const e = m.elements;
     for (let i = 0; i < 3; i++) { e[i] = a3[i] * scale; e[4 + i] = a1[i] * scale; e[8 + i] = a2[i] * scale; } e[3] = e[7] = e[11] = 0; e[15] = 1; e[12] = palmAt.x - (a1[0] * y + a2[0] * z) * scale; e[13] = palmAt.y - (a1[1] * y + a2[1] * z) * scale; e[14] = palmAt.z - (a1[2] * y + a2[2] * z) * scale; return m;
   },
   /** Skirts and coat tails: in front they lie on the leg that is further forward, behind on the one further back. */
