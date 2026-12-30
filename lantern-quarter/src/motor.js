@@ -10,7 +10,7 @@ const _c = new THREE.Color(), shade = (h, k) => _c.set(h).multiplyScalar(k).getH
 /** Wheel size, from axle to axle, and half the gauge. The car is measured from the ground under its back axle: left, up, ahead. */
 export const RW = 0.385, BASE = 2.02, GAUGE = 0.62;
 /** Things a hand or a foot goes to. */
-export const ON = { hook: [0.560, 1.235, 1.372], floor: 0.634, slope: 0.345, bend: 0.735, seat: 1.096, sit: [0.24, 0.30], back: 0.02, front: 0.505, board: 0.352, wheel: [0.24, 1.425, 0.755], tilt: 0.49, rim: 0.188, crank: [0, 0.470, 2.315], throw: 0.165, grip: 0.125, arm: [0.515, 1.392, -0.035], guard: [-0.615, 0.826, 2.235] };
+export const ON = { hook: [0.560, 1.235, 1.372], floor: 0.634, slope: 0.345, bend: 0.735, seat: 1.096, sit: [0.24, 0.30], back: 0.02, front: 0.505, board: 0.352, wheel: [0.24, 1.425, 0.755], tilt: 0.49, rim: 0.188, crank: [0, 0.470, 2.315], throw: 0.165, grip: 0.125, gear: 2.3, arm: [0.515, 1.392, -0.035], guard: [-0.615, 0.826, 2.235] };
 const RED = 0x5e1b16, BLACK = 0x17171a, CREAM = 0xc9b98e, BRASS = 0xc09a50, IRON = 0x2f2c2a, WORN = 0x6d6963, HIDE = 0x3a2a20, RUBBER = 0x8d877c, OAK = 0x7a5c3a;
 
 /** An upright outline with round shoulders, walked from the foot of its left side over the top to the foot of its right. */
@@ -201,7 +201,7 @@ export class Car {
     // the inner wheel turns a little more than the outer
     const k = tan(this.st) / BASE, ang = [1, -1].map(e => atan(k * BASE / (1 - e * k * 0.541))); this.stubs.forEach((g, i) => g.matrix.makeRotationY(ang[i]).setPosition((i ? -1 : 1) * 0.541, RW, BASE)); { const q = ang[0], x = 0.541 - 0.036 * cos(q) - 0.13 * sin(q) - 0.505, z = 0.036 * sin(q) - 0.13 * cos(q); this.tie.matrix.makeTranslation(x, RW - 0.017, BASE + z); }
     this.wheels.forEach(I => { WH.forEach(([e, f], i) => { mA.makeRotationX(this.spin[i]); if (e < 0) mA.multiply(mB.makeRotationY(PI)); if (f) mB.makeRotationY(ang[e > 0 ? 0 : 1]).setPosition(e * 0.541, RW, BASE).multiply(mC.makeTranslation(e * (GAUGE - 0.541), 0, 0)); else mB.makeTranslation(e * GAUGE, RW, 0); I.setMatrixAt(i, mB.multiply(mA)); }); I.instanceMatrix.needsUpdate = true; });
-    this.helm.matrix.makeTranslation(...ON.wheel).multiply(mA.makeRotationX(-ON.tilt)).multiply(mB.makeRotationY(this.st * 3.2)); this.crank.matrix.makeRotationZ(this.angle).setPosition(ON.crank[0], ON.crank[1], ON.crank[2] - (this.home ?? 0) * 0.0);
+    this.helm.matrix.makeTranslation(...ON.wheel).multiply(mA.makeRotationX(-ON.tilt)).multiply(mB.makeRotationY(this.st * ON.gear)); this.crank.matrix.makeRotationZ(this.angle).setPosition(ON.crank[0], ON.crank[1], ON.crank[2] - (this.home ?? 0) * 0.0);
     const gut = this.lit * (1 + 0.035 * sin(this.t * 11.3) * sin(this.t * 6.1) + 0.03 * (this.run ? sin(p) : 0)); this.lens.emissiveIntensity = gut * 3.4; this.ruby.emissiveIntensity = gut * 1.5; this.glow = gut; this.group.updateMatrixWorld(true);
   }
 }
