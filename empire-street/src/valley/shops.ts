@@ -1,6 +1,7 @@
 // The businesses in the valley: the same shops, prices, staff and progress as on the original
 // street, each on its own plot. Keeps a test save of its own and never touches the live game's.
 
+import { rollingOf } from './rolling';
 import * as THREE from 'three';
 import { BUSINESSES } from '../config/businesses';
 import { ECON } from '../config/economy';
@@ -438,6 +439,7 @@ export class Shops extends Empire implements HudHost {
   }
   /** Between the character renderer's begin and end. */
   draw(dt: number) {
+    if (!this.guest) for (const m of this.vehicles) if (m.parent?.name !== 'traffic') rollingOf(m).follow();
     for (const c of this.around.riders()) this.around.chars.draw(c.x - Math.sin(c.rot) * 0.2, c.y + 0.49, c.z - Math.cos(c.rot) * 0.2, c.rot, c.rider!, RIDING);
     const people = () => { for (const s of this.sites) if (this.away(s, this.player.x, this.player.z) < 90 || (!this.visiting && this.room?.friends.some(f => this.away(s, f.x, f.z) < 90))) s.draw(dt); };
     if (this.room) this.room.drawShops(this.around.chars, this.bubbles, dt, people); else people();

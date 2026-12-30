@@ -84,11 +84,18 @@ function made(color: number | null, how: Care, o?: PartOpts): Kind {
   const said = BODY[color]; if (said) return said; const k = guess(color); return k === 'iron' ? 'rubber' : k === 'steel' ? 'steel' : 'lacquer';
 }
 
+/** One wheel inside a finished shape: where it stands, its radius, and which part of the index is its own. */
+export interface WheelPart { x: number; z: number; r: number; from: number; to: number }
+
 export class Builder {
   private parts: THREE.BufferGeometry[] = [];
+  private turning: { x: number; z: number; r: number; from: number; to: number }[] = [];
   private stack: THREE.Matrix4[] = [];
   private cur = new THREE.Matrix4();
   private readonly care: Care = care;
+
+  /** Whatever `make` adds is one wheel, standing on the ground at (x, z): it is remembered, so that it can turn on its own hub. */
+  wheel(x: number, z: number, r: number, make: () => void): this { const from = this.parts.length; make(); this.turning.push({ x, z, r, from, to: this.parts.length }); return this; }
 
   /** Push a local frame: subsequent parts are placed relative to it. */
   push(x: number, y: number, z: number, ry = 0, s = 1): this {
@@ -208,6 +215,10 @@ export class Builder {
   geometry(): THREE.BufferGeometry {
     if (this.parts.length === 0) return new THREE.BufferGeometry();
     const merged = mergeGeometries(this.parts, false)!;
+    if (this.turning.length) {
+      const at = [0]; for (const p of this.parts) at.push(at[at.length - 1] + p.index!.count);
+      merged.userData.wheels = this.turning.map(w => ({ ...w, from: at[w.from], to: at[w.to] } as WheelPart)); this.turning = [];
+    }
     for (const p of this.parts) p.dispose();
     this.parts = [];
     return merged;

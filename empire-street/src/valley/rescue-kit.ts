@@ -37,7 +37,7 @@ export function fireEngine(): THREE.Mesh {
   for (const s of [-1, 1]) { b.box(0.14, 0.32, 0.05, 0xe5484d, s * 0.92, 0.72, -2.94, { r: 0.02 }); b.box(0.14, 0.13, 0.05, 0xffb347, s * 0.92, 1.08, -2.94, { r: 0.02 }); b.torus(0.2, 0.075, 0xd8c79c, s * 0.62, 1.6, -2.95, { seg: 14, rings: 6 }); }
   runningGear(b, RED, 1.15, 0.45, [-1.72, 1.86], true); grille(b, 2.94, 1.2, 1.0, 0.62, true); headlamps(b, 0.78, 0.98, 2.93, 0.19);
   b.box(2.2, 0.17, 0.2, 0xe0d9c6, 0, 0.42, 2.95, { r: 0.07 }); b.lathe([[0.19, 0], [0.16, 0.06], [0.11, 0.2], [0.05, 0.25], [0.01, 0.27]], BRASS, 0.92, 1.36, 2.98, { seg: 14 }); b.box(0.05, 0.05, 0.24, IRON, 0.92, 1.64, 2.88);
-  const m = new THREE.Mesh(b.geometry(), MAT.solid); m.castShadow = true; const s = carGroundShadow(); s.scale.set(1.3, 1, 1.62); m.add(s); return m;
+  const m = new THREE.Mesh(b.geometry(), MAT.solid); m.castShadow = true; const s = carGroundShadow(); s.scale.set(1.3, 1, 1.62); m.add(s); m.userData.lampKind = 'engine'; return m;
 }
 
 /** Cream over teal, with a chequered band along the doors. */

@@ -82,24 +82,26 @@ function wheels(b: Builder, hw: number, axles: number[], r: number | number[], w
     const R = typeof r === 'number' ? r : r[i];
     for (const s of [-1, 1]) {
       const X = s * (hw - wide / 2), O = s * hw, bar = (len: number, w: number, a: number, c: number, x: number) => b.box(0.022, len, w, c, x, R - len / 2, z, { rx: a });
-      b.cyl(R, R, wide - 0.04, INK, X, R - (wide - 0.04) / 2, z, { rz: Math.PI / 2, seg: 22 }); b.cyl(R * 0.94, R * 0.94, wide, 0x2c2e35, X, R - wide / 2, z, { rz: Math.PI / 2, seg: 22 });
-      if (kind === 'cap') {
-        b.torus(R * 0.72, 0.03, 0xf5e4bc, O, R, z, { ry: Math.PI / 2, seg: 22, rings: 5 }); b.cyl(R * 0.6, R * 0.6, 0.03, paint, O, R - 0.015, z, { rz: Math.PI / 2, seg: 18 });
-        b.sphere(R * 0.4, CHROME, s * (hw + 0.012), R, z, { sx: 0.3, seg: 12, rings: 7 });
-      } else if (kind === 'alloy') {
-        b.cyl(R * 0.7, R * 0.7, 0.02, 0x15171b, O, R - 0.01, z, { rz: Math.PI / 2, seg: 20 }); b.torus(R * 0.7, 0.022, 0xc9ced1, s * (hw + 0.006), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 });
-        for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; b.box(0.026, R * 0.64, 0.055, 0xc9ced1, s * (hw + 0.014), R - R * 0.32 + Math.cos(a) * R * 0.34, z + Math.sin(a) * R * 0.34, { rx: a }); }
-        b.cyl(R * 0.17, R * 0.17, 0.035, paint, s * (hw + 0.022), R - 0.0175, z, { rz: Math.PI / 2, seg: 12 });
-      } else if (kind === 'wire') {
-        b.torus(R * 0.74, 0.028, paint, s * (hw - 0.004), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 }); b.cyl(R * 0.7, R * 0.7, 0.012, 0x3a3230, s * (hw - 0.03), R - 0.006, z, { rz: Math.PI / 2, seg: 20 });
-        for (let k = 0; k < 6; k++) bar(R * 1.42, 0.018, k / 6 * Math.PI, CREAM, s * (hw - 0.012 + (k % 2) * 0.006));
-        b.sphere(R * 0.24, CHROME, s * (hw + 0.005), R, z, { sx: 0.45, seg: 12, rings: 7 });
-      } else {
-        b.cyl(R * 0.58, R * 0.58, 0.03, paint, O, R - 0.015, z, { rz: Math.PI / 2, seg: 18 }); b.torus(R * 0.57, 0.026, shade(paint, -0.2), s * (hw + 0.008), R, z, { ry: Math.PI / 2, seg: 20, rings: 5 });
-        for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; b.sphere(R * 0.085, INK, s * (hw + 0.012), R + Math.cos(a) * R * 0.36, z + Math.sin(a) * R * 0.36, { sx: 0.4, seg: 8, rings: 5 }); }
-        b.cyl(R * 0.17, R * 0.2, 0.06, 0x8a8f94, s * (hw + 0.03), R - 0.03, z, { rz: Math.PI / 2, seg: 12 });
-        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; b.box(wide - 0.02, 0.035, 0.07, INK, X, R - 0.0175 + Math.cos(a) * R, z + Math.sin(a) * R, { rx: a }); }
-      }
+      b.wheel(X, z, R, () => {
+        b.cyl(R, R, wide - 0.04, INK, X, R - (wide - 0.04) / 2, z, { rz: Math.PI / 2, seg: 22 }); b.cyl(R * 0.94, R * 0.94, wide, 0x2c2e35, X, R - wide / 2, z, { rz: Math.PI / 2, seg: 22 });
+        if (kind === 'cap') {
+          b.torus(R * 0.72, 0.03, 0xf5e4bc, O, R, z, { ry: Math.PI / 2, seg: 22, rings: 5 }); b.cyl(R * 0.6, R * 0.6, 0.03, paint, O, R - 0.015, z, { rz: Math.PI / 2, seg: 18 });
+          b.sphere(R * 0.4, CHROME, s * (hw + 0.012), R, z, { sx: 0.3, seg: 12, rings: 7 });
+        } else if (kind === 'alloy') {
+          b.cyl(R * 0.7, R * 0.7, 0.02, 0x15171b, O, R - 0.01, z, { rz: Math.PI / 2, seg: 20 }); b.torus(R * 0.7, 0.022, 0xc9ced1, s * (hw + 0.006), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 });
+          for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; b.box(0.026, R * 0.64, 0.055, 0xc9ced1, s * (hw + 0.014), R - R * 0.32 + Math.cos(a) * R * 0.34, z + Math.sin(a) * R * 0.34, { rx: a }); }
+          b.cyl(R * 0.17, R * 0.17, 0.035, paint, s * (hw + 0.022), R - 0.0175, z, { rz: Math.PI / 2, seg: 12 });
+        } else if (kind === 'wire') {
+          b.torus(R * 0.74, 0.028, paint, s * (hw - 0.004), R, z, { ry: Math.PI / 2, seg: 24, rings: 5 }); b.cyl(R * 0.7, R * 0.7, 0.012, 0x3a3230, s * (hw - 0.03), R - 0.006, z, { rz: Math.PI / 2, seg: 20 });
+          for (let k = 0; k < 6; k++) bar(R * 1.42, 0.018, k / 6 * Math.PI, CREAM, s * (hw - 0.012 + (k % 2) * 0.006));
+          b.sphere(R * 0.24, CHROME, s * (hw + 0.005), R, z, { sx: 0.45, seg: 12, rings: 7 });
+        } else {
+          b.cyl(R * 0.58, R * 0.58, 0.03, paint, O, R - 0.015, z, { rz: Math.PI / 2, seg: 18 }); b.torus(R * 0.57, 0.026, shade(paint, -0.2), s * (hw + 0.008), R, z, { ry: Math.PI / 2, seg: 20, rings: 5 });
+          for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; b.sphere(R * 0.085, INK, s * (hw + 0.012), R + Math.cos(a) * R * 0.36, z + Math.sin(a) * R * 0.36, { sx: 0.4, seg: 8, rings: 5 }); }
+          b.cyl(R * 0.17, R * 0.2, 0.06, 0x8a8f94, s * (hw + 0.03), R - 0.03, z, { rz: Math.PI / 2, seg: 12 });
+          for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; b.box(wide - 0.02, 0.035, 0.07, INK, X, R - 0.0175 + Math.cos(a) * R, z + Math.sin(a) * R, { rx: a }); }
+        }
+      });
     }
   });
 }

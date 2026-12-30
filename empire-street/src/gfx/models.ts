@@ -1095,14 +1095,14 @@ function coachwork(b:Builder,paint:number,separateWheels:boolean){
       for(const [radius,tube,x,tint] of [[.389,.048,.921,dark],[.469,.096,.862,paint],[.382,.013,.968,nickel]]){
         b.custom(new THREE.TorusGeometry(radius,tube,6,16,Math.PI),tint,side*x,.335,z,{ry:side*Math.PI/2});
       }
-      if(!separateWheels){
+      if(!separateWheels)b.wheel(side*.824,z,.335,()=>{
         b.cyl(.335,.335,.222,ink,side*.824,.224,z,{rz:Math.PI/2,seg:24});
         b.torus(.233,.035,0xf5e4bc,side*.936,.335,z,{ry:Math.PI/2,seg:22,rings:5});
         b.cyl(.205,.205,.025,dark,side*.944,.3225,z,{rz:Math.PI/2,seg:20});
         b.torus(.178,.014,nickel,side*.963,.335,z,{ry:Math.PI/2,seg:18,rings:4});
         b.sphere(.135,nickel,side*.965,.335,z,{sx:.32,seg:12,rings:8});
         b.sphere(.051,paint,side*1.005,.335,z,{sx:.23,seg:10});
-      }
+      });
     }
     // Piping, split doors and enamel mirror shells.
     b.box(.11,.071,1.36,dark,side*.891,.311,0,{r:.035});
@@ -1200,6 +1200,7 @@ export function carGeometry(color: number, open = false, separateWheels = false)
   const cabin = carCabin(color, rear, roofRear, roofFront, height);
   if (body.getAttribute('aPart')) mark(cabin, [1, 1, 1], 'box', 'lacquer');
   const geometry = mergeGeometries([body, cabin])!;
+  geometry.userData.wheels = body.userData.wheels;
   body.dispose(); cabin.dispose();
   carCache.set(key, geometry);
   return geometry;
@@ -1212,10 +1213,11 @@ export function scooterMesh(color: number): THREE.Mesh {
   let g = scooterCache.get(color);
   if (!g) {
     const b = new Builder();
-    for (const z of [-0.62, 0.66]) {
-      b.cyl(0.24, 0.24, 0.14, 0x24262e, 0, 0.24, z, { rz: Math.PI / 2, seg: 12 });
-      b.cyl(0.1, 0.1, 0.16, 0xc9ced6, 0, 0.24, z, { rz: Math.PI / 2, seg: 8 });
-    }
+    for (const z of [-0.62, 0.66]) b.wheel(0, z, 0.24, () => {
+      b.cyl(0.24, 0.24, 0.14, 0x24262e, 0, 0.17, z, { rz: Math.PI / 2, seg: 20 });
+      b.cyl(0.1, 0.1, 0.16, 0xc9ced6, 0, 0.16, z, { rz: Math.PI / 2, seg: 12 });
+      for (let k = 0; k < 3; k++) b.box(0.165, 0.27, 0.03, 0xc9ced6, 0, 0.105, z, { rx: k / 3 * Math.PI });
+    });
     b.box(0.36, 0.12, 1.1, color, 0, 0.28, 0, { r: 0.05 });
     b.box(0.36, 0.34, 0.5, color, 0, 0.3, -0.38, { r: 0.08 });
     b.box(0.4, 0.6, 0.12, color, 0, 0.34, 0.52, { r: 0.05, rx: -0.2 });
@@ -1231,7 +1233,7 @@ export function scooterMesh(color: number): THREE.Mesh {
     scooterCache.set(color, g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
-  m.castShadow = true;
+  m.castShadow = true; m.userData.lampKind = 'scooter';
   return m;
 }
 

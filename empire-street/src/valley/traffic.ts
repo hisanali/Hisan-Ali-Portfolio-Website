@@ -2,7 +2,7 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
-import { Rolling } from './rolling';
+import { rollingOf, type Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
 import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
@@ -954,7 +954,7 @@ export class Traffic {
   private wear(car: Car) {
     if (car.mesh) return;
     const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
-    mesh.rotation.order = 'YXZ'; car.rolling = new Rolling(mesh, 'front'); mesh.add(lamps);
+    mesh.add(lamps);
   }
 
   private worn = -1; private swinging = new Set<Solid>();
@@ -965,13 +965,17 @@ export class Traffic {
     if (!car.mesh) return;
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
-    if (car.rolling) { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn((car.v - (car.rev ?? 0)) * dt, car.steer); if (d < 40) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
+    if (!car.rolling) {
+      if (!car.mesh.userData.style && car.kind !== 'car' && car.kind !== 'taxi') car.mesh.userData.lampKind ??= car.kind;
+      car.mesh.rotation.order = 'YXZ'; car.rolling = rollingOf(car.mesh);
+    }
+    { const dt = time - (car.shownAt ?? time); car.shownAt = time; if (dt > 0 && dt < 0.5) { car.rolling.turn((car.v - (car.rev ?? 0)) * dt, car.steer); if (d < 40 && !car.role && !car.extra) car.rolling.spring(dt, car.v, car.rot); } if (d < 40) car.rolling.tip(); }
     car.mesh.visible = d < this.view;
     // One that has driven up under the camera is left out, or its roof would fill the picture.
     const q = this.eye;
     if (q && d < 14 && car !== this.mine) { const b = car.box, dx = q.x - b.x, dz = q.z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + 0.7 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.7 && q.y < car.y + (car.kind === 'truck' || car.kind === 'bus' ? 4.6 : 3)) car.mesh.visible = false; }
     if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
-    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0);
+    setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0, car.blink < 0 ? -1 : 1);
   }
 
   /** Beyond the distance where cars are drawn in full, a plain shape in the right colour keeps the far roads alive. */
