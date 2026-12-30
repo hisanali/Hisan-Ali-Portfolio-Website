@@ -1,8 +1,7 @@
 // The sign painter: every shop board in the game is drawn here, in open fonts that travel with it so a board looks the same on every device.
-import { open } from './unpack.js';
 import { goods, what } from './goods.js';
 let ready; /** the ten fonts, fetched once; without them the device's own lettering is used */
-export const lettering = () => ready ||= open('assets/signs.bin').then(p => Promise.all(p.head.map(([n, l]) => new FontFace(n, p.raw(l).buffer).load().then(f => document.fonts.add(f))))).catch(() => 0);
+export const lettering = () => ready ||= new Promise(done => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.onload = done; l.onerror = done; l.href = new URL('assets/signs.css', document.baseURI).href; document.head.append(l); }).then(() => Promise.all([...document.fonts].map(f => f.load()))).catch(() => 0);
 const AR = { L: 'sL', R: 'sR', C: 'sC', K: 'sK', G: 'sG', E: 'sE' }, LA = { A: 'sA', O: 'sO', P: 'sP', C: 'sD' }, BIG = { sL: 1.08, sR: .92, sC: .86, sK: .74, sG: .9, sE: .9, sA: .96, sO: .9, sP: .82, sD: .84 };
 export const parse = l => l.split('\n').map(x => { const [ar, en, trade, bg, fg, two, look, sar, sen, f = '--'] = x.split('|'); return { ar, en, trade, bg, fg, two, look: +look, sar, sen, a: AR[f[0]], l: LA[f[1]] }; });
 export const lum = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };

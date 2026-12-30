@@ -43,7 +43,7 @@ Microsoft and Foursquare open data. src/mabela/data.js is the extract used here,
 under the same Open Database License.
 Bella Bathwares and Water Studio: names and marks belong to their owner. Every other shop name in Al Ma'bela is invented.
 
-Shop boards (assets/signs.bin): letters from Lalezar, Aref Ruqaa, Cairo, Noto Kufi Arabic, Changa, El Messiri, Anton, Oswald and Pacifico,
+Shop boards (assets/signs.css): letters from Lalezar, Aref Ruqaa, Cairo, Noto Kufi Arabic, Changa, El Messiri, Anton, Oswald and Pacifico,
 SIL Open Font License 1.1 (https://openfontlicense.org).
 Changes: cut down to the letters the boards use and packed into one file by tools/fonts.py; that file stays under the same licence.
 The boards, pictures and window cards are drawn by the game itself. Shop names are invented and their phone numbers are one digit short on purpose.
