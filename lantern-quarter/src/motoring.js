@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand, tool } from './hands.js';
 import { heightAt } from './layout.js';
-import { GARAGE, HOME, STABLE, country } from './land.js';
+import { GARAGE, HOME, STABLE, country, driveway } from './land.js';
 import { BASE, Car, ON } from './motor.js';
 import { Ride, Track, legs } from './ride.js';
 import { Beam, Exhaust } from './exhaust.js';
@@ -148,15 +148,21 @@ export class Motoring {
   run(to, D) {
     const C = this.car, h = 0.5, most = this.most(C.v), v = max(2, C.v); let x = C.pos.x, z = C.pos.z, y = C.yaw, st = C.st; for (let l = h; l <= D; l += h) { const want = clamp(wrap(to - y) * 1.25, -most, most), lim = 1.25 * h / v; st += clamp(want - st, -lim, lim); y += tan(st) / BASE * h; const s = sin(y), k = cos(y); x += s * h; z += k * h; for (const [f, o, r] of FEEL) { const g = this.shutAt(x + s * f + k * o, z + k * f - s * o, r); if (g) { this.why = g; return l - h; } } } return D;
   }
-  most(v) { return min(0.58, atan(BASE * 2.6 / max(0.5, v * v))); }
+  most(v) { return min(0.68, atan(BASE * 2.6 / max(0.5, v * v))); }
   /** The heading to steer for: the one that is asked, or the nearest to it by which the car gets through. */
   along(to) {
-    const v = this.car.v, D = min(15, 3.4 + v * 0.5 + v * v / 5); if (this.lead !== undefined && --this.wait > 0 && abs(wrap(to - this.ask)) < 0.05) return wrap(to + this.lead); this.wait = 5; this.ask = to; let best = 1e9; const got = this.lead || 0; this.lead = 0; for (const e of [0, 0.18, -0.18, 0.36, -0.36, 0.56, -0.56, 0.78, -0.78, 1.02, -1.02, 1.3, -1.3]) { const f = this.run(to + e, D), c = (1 - f / D) * 5 + abs(e) * 0.8 + (e && e * got < 0 ? 0.25 : 0); if (c < best) { best = c; this.lead = e; this.free = f; this.block2 = f < D ? this.why : 0; } if (!e && f >= D) break; } return wrap(to + this.lead);
+    const v = this.car.v, D = min(15, 3.4 + v * 0.5 + v * v / 5); if (this.rut && this.run(to, 1.5) >= 1.5) { this.lead = undefined; this.block2 = 0; this.free = 9; return to; } if (this.lead !== undefined && --this.wait > 0 && abs(wrap(to - this.ask)) < 0.05) return wrap(to + this.lead); this.wait = 5; this.ask = to; let best = 1e9; const got = this.lead || 0; this.lead = 0; for (const e of [0, 0.18, -0.18, 0.36, -0.36, 0.56, -0.56, 0.78, -0.78, 1.02, -1.02, 1.3, -1.3]) { const f = this.run(to + e, D), c = (1 - f / D) * 5 + abs(e) * 0.8 + (e && e * got < 0 ? 0.25 : 0); if (c < best) { best = c; this.lead = e; this.free = f; this.block2 = f < D ? this.why : 0; } if (!e && f >= D) break; } return wrap(to + this.lead);
+  }
+  /** Between garage and gate she keeps to her own ruts, if that is anything like the way he wants to go. */
+  ruts(to) {
+    const { x, z } = this.car.pos; this.rut = 0; if (z > -4.6 || x < -108) return to; const f = sin(this.car.yaw), g = cos(this.car.yaw); for (const d of z < -10 || x > -103 ? (g < -0.2 || f > 0.5 ? [-1, 1] : [1, -1]) : (f > 0 ? [-1, 1] : [1, -1])) { const p = driveway(x, z, d, 2.6), far = driveway(x, z, d, 7); if (p.off > 1.7 || p.left > 0.01) continue; const h = atan2(p.x - x, p.z - z); if (abs(wrap(h - this.car.yaw)) < 1.2 && (abs(wrap(to - h)) < 0.75 || abs(wrap(to - atan2(far.x - x, far.z - z))) < 0.75)) { this.rut = z > -14 ? 2.6 : z < -19 ? 2.8 : 4; return h; } } return to;
   }
   steer(dt, m, mag, cam) {
     const C = this.car, s = sin(cam.yaw), k = cos(cam.yaw), wx = -m.y * s - m.x * k, wz = -m.y * k + m.x * s; this.pushed = mag > 0.12; let want = 0, st = C.st * (C.v ? 0.9 : 1), back = false;
-    if (this.pushed) { const raw = atan2(wx, wz), er0 = wrap(raw - C.yaw); back = abs(er0) > 2.15; if (back) { this.held = (this.held || 0) + dt; if (C.v < 0.05 && (this.held > 0.35 || C.v < 0)) { want = m.run ? -1.9 : -1.2; st = clamp(wrap(er0 - PI) * 1.1, -0.55, 0.55); } } else { this.held = 0; const er = wrap(this.along(raw) - C.yaw), most = this.most(C.v); st = clamp(er * 1.25, -most, most); want = (m.run ? 8.6 : 3.4) * min(1, 0.45 + mag * 0.55); want *= clamp(1 - C.pitch * -1.4, 0.55, 1.15); if (abs(er) > 0.25) want = min(want, lerp(4.2, 1.7, smooth(abs(er), 0.25, 1.1))); } } else this.held = 0;
-    const fs = sin(C.yaw), fc = cos(C.yaw); let hit = 0; if (this.pushed && !back) { if (this.block2) { want = min(want, sqrt(max(0, this.free - 0.25) * 4.4)); if (this.free < 0.6) hit = this.block2; } } else this.lead = undefined; if (back && this.shutAt(C.pos.x - fs * 1.05, C.pos.z - fc * 1.05, 0.62)) want = 0;
+    if (this.pushed) { const raw = atan2(wx, wz), er0 = wrap(raw - C.yaw); back = abs(er0) > 2.15; if (back) { this.held = (this.held || 0) + dt; if (C.v < 0.05 && (this.held > 0.35 || C.v < 0)) { want = m.run ? -1.9 : -1.2; st = clamp(wrap(er0 - PI) * 1.1, -0.55, 0.55); } } else { this.held = 0; const er = wrap(this.along(this.ruts(raw)) - C.yaw), most = this.most(C.v); st = clamp(er * 1.25, -most, most); want = (m.run ? 8.6 : 3.4) * min(1, 0.45 + mag * 0.55); want *= clamp(1 - C.pitch * -1.4, 0.55, 1.15); if (this.rut) want = min(want, this.rut); if (abs(er) > 0.25) want = min(want, lerp(4.2, 1.7, smooth(abs(er), 0.25, 1.1))); } } else this.held = 0;
+    const fs = sin(C.yaw), fc = cos(C.yaw); let hit = 0; if (this.pushed && !back) { if (this.block2) { want = min(want, sqrt(max(0, this.free - 0.25) * 4.4)); if (this.free < 0.6) hit = this.block2; } } else this.lead = undefined; const wall = () => this.shutAt(C.pos.x - fs * 1.05, C.pos.z - fc * 1.05, 0.62); if (back && wall()) want = 0;
+    // no room to finish the turn: he backs off with the wheel hard over and has another go at it, as anyone would
+    if (!this.pushed || back) this.shunt = this.goes = 0; else { const er = wrap(atan2(wx, wz) - C.yaw); if (this.shunt > 0) { this.shunt -= dt; if (wall()) this.shunt = 0; else { want = -1.25; st = -Math.sign(er) * 0.62; hit = 0; } } else if (hit && abs(C.v) < 0.12 && abs(er) > 0.35 && (this.goes || 0) < 4) { this.shunt = 1.7; this.goes = (this.goes || 0) + 1; this.lead = undefined; } else if (C.v > 2.2) this.goes = 0; }
     if (hit && this.pushed && !back && C.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('The motor car would frighten the horses in there', 'Leave it outside') : hit === 2 ? this.note('The motor car cannot go in among the houses', 'Get down, or drive out by the gate') : this.note('There is no way through here', 'Pull back, and keep pulling, to back up'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt); this.wantV = want; this.wantS = st;
   }
   /** Wheels, body and lamps are kept out of whatever is solid: shifted, and turned by the push. */

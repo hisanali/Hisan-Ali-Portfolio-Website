@@ -15,7 +15,7 @@ const BODY = [[0, 0.70, 0.27], [0, -0.70, 0.27], [-0.72, 0.30, 0.38], [-0.72, -0
 
 export class Drive extends Ride {
   constructor(roam, hero, scene, mats, sound, note) {
-    const cart = new Cart(scene, mats); super(roam, hero, scene, mats, sound, note, { name: 'grey', cart, tack: new Harness(roam.h, mats), home: { x: STAND.x + sin(STAND.yaw) * AHEAD, z: STAND.z + cos(STAND.yaw) * AHEAD, yaw: STAND.yaw }, root: [POST.x + sin(0.92) * 0.079, POST.y - 0.062, POST.z + cos(0.92) * 0.079], took2: [0, 0], rh: [new V(), new V()], w: 0 });
+    const cart = new Cart(scene, mats); super(roam, hero, scene, mats, sound, note, { name: 'grey', cart, tack: new Harness(roam.h, mats), home: { x: STAND.x + sin(STAND.yaw) * AHEAD, z: STAND.z + cos(STAND.yaw) * AHEAD, yaw: STAND.yaw }, root: [POST.x + sin(POST.yaw) * 0.079, POST.y - 0.062, POST.z + cos(POST.yaw) * 0.079], took2: [0, 0], rh: [new V(), new V()], w: 0 });
   }
   get base() { return this.byCart ? this.cart : this.h; }
   tie() { const C = this.cart; C.place(STAND.x, STAND.z, STAND.yaw); super.tie(); C.update(1 / 60, this.h.y); this.w = 0; this.took2[0] = this.took2[1] = 0; this.byCart = false; }

@@ -86,7 +86,7 @@ const HUBS = [FORK, [INN.x, INN.z], [MILL.x, MILL.z]];
 /** The rail in the yard, and where the bay stands at it: its head to the west, its left side to the stable. */
 export const RAIL = { x: -103.95, z0: 16.0, z1: 18.7, y: 1.06 }, TIED = { x: -101.62, z: 17.35, yaw: -Math.PI / 2 };
 /** Where the cart waits, the grey already between its shafts: the middle of the axle; and the post the grey is tied to. */
-export const STAND = { x: -97.90, z: -10.60, yaw: -1.25 }, POST = { x: -102.40, z: -10.46, y: 1.20 };
+export const STAND = { x: -97.70, z: -16.00, yaw: 0.15 }, POST = { x: -98.33, z: -11.54, y: 1.20, yaw: 2.32 };
 export const STABLE = { x0: -105.1, x1: -98.1, z0: 21.4, z1: 31.4 };
 export const inStable = (x, z, r = 0) => x > STABLE.x0 - r && x < STABLE.x1 + r && z > STABLE.z0 - r && z < STABLE.z1 + r;
 /** Its walls, as lamplight meets them: open only where the big doors stand back. */
@@ -98,6 +98,12 @@ export const garageWall = (x, z) => { const S = GARAGE; if (x < S.x0 - 0.75 || x
 /** How the wheels have worn their way from its doors to the gate: how far one is from the middle of the track. */
 const TRACK = Array.from({ length: 25 }, (_, i) => { const t = i / 24, a = 1 - t, P = [[-100.65, -22.6], [-100.35, -12.0], [-100.55, -7.85], [-106.0, -7.85]]; return [0, 1].map(k => a * a * a * P[0][k] + 3 * a * a * t * P[1][k] + 3 * a * t * t * P[2][k] + t * t * t * P[3][k]); });
 /** A place along the track, and so far to the side of it. */
+/** The way between her place in the garage and the road: how far (x, z) is off it, and the point l metres further on, out (1) or home (-1). */
+const DRIVE = [[-100.65, -27.35], [-100.65, -11.6], ...Array.from({ length: 9 }, (_, i) => { const a = (i + 1) / 9 * Math.PI / 2; return [-104.40 + 3.75 * Math.cos(a), -11.60 + 3.75 * Math.sin(a)]; }), [-112, -7.85]];
+export const driveway = (x, z, dir, l) => {
+  let best = 1e9, at = 0, k = 0; DRIVE.forEach((b, i) => { if (!i) return; const a = DRIVE[i - 1], ux = b[0] - a[0], uz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz))), d = Math.hypot(x - a[0] - ux * t, z - a[1] - uz * t); if (d < best) { best = d; at = i; k = t; } });
+  let p = [0, 1].map(j => DRIVE[at - 1][j] + (DRIVE[at][j] - DRIVE[at - 1][j]) * k), i = dir > 0 ? at : at - 1; while (l > 0 && DRIVE[i]) { const q = DRIVE[i], e = Math.hypot(q[0] - p[0], q[1] - p[1]); if (e >= l) { p = [p[0] + (q[0] - p[0]) * l / e, p[1] + (q[1] - p[1]) * l / e]; l = 0; break; } p = q; l -= e; i += dir; } return { off: best, x: p[0], z: p[1], left: l };
+};
 export const trackAt = (v, o) => { const f = Math.min(23.999, Math.max(0, v * 24)), i = f | 0, t = f - i, a = TRACK[i], b = TRACK[i + 1], d = k => { const p = TRACK[Math.max(0, k - 1)], q = TRACK[Math.min(24, k + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }, m = d(i), n = d(i + 1), ux = m[0] + (n[0] - m[0]) * t, uz = m[1] + (n[1] - m[1]) * t; return [a[0] + (b[0] - a[0]) * t - uz * o, a[1] + (b[1] - a[1]) * t + ux * o]; };
 export const track = (x, z) => { let d = 9; if (z > -4 || z < -23.6 || x < -108) return d; for (let i = 0; i < 24; i++) { const a = TRACK[i], b = TRACK[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz))); d = Math.min(d, Math.hypot(x - a[0] - ux * k, z - a[1] - uz * k)); } return d; };
 /** The top of the ground one stands on, road and all: one answer for every place, so roads that meet lie in one surface. */
