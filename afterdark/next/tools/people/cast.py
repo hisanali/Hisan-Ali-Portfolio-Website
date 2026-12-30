@@ -7,7 +7,8 @@ sys.path.insert(0,'..'); from hero2pack import zz16,planar
 R=os.environ['ROCKETBOX']+'/Assets/Avatars/*/'; OUT='out/people/'; os.makedirs(OUT,exist_ok=True)
 MAIN=['Pelvis','Spine','Spine1','Spine2','Neck','Head','LClavicle','LUpperArm','LForearm','LHand','RClavicle','RUpperArm','RForearm','RHand','LThigh','LCalf','LFoot','LToe0','RThigh','RCalf','RFoot','RToe0']
 FING=[f'{s}Finger{i}{j}' for s in 'LR' for i in range(5) for j in ('','1','2')]; ALL=MAIN+FING; BIND={} # every body keeps its own skeleton: a woman's arm hangs and folds 8 cm from a man's
-import omani as Om
+import omani as Om, folds as Fo
+S=512; RW=8; FOLDS=[0,21,7,5,14,15,28,29,6,8]; RISE={}; SPAN=.0022 # squares of the atlas that have worked or folded cloth in them, and the steepest rise per texel that is kept
 S=512; RW=8; A=Image.new('RGBA',(S*4,S*RW),(0,0,0,0)); D={}; used={}
 def don(n):
     if n not in D: D[n]=dict(np.load(f'don/{n}.npz'))
@@ -63,10 +64,10 @@ def eyes(im): # softer whites, brown eyes
     a=np.asarray(im).astype(float).copy(); h=a.shape[0]; r,g,b=a[...,0],a[...,1],a[...,2]; l=(r+g+b)/3; m=(np.maximum(np.maximum(r,g),b)-np.minimum(np.minimum(r,g),b)); w=(l>150)&(m<40); a[...,:3]=np.where(w[...,None],a[...,:3]*[.74,.70,.66],a[...,:3]); bl=b>r+12; q=l[...,None]*np.array([.95,.62,.42]); a[...,:3]=np.where(bl[...,None],q,a[...,:3]); return Image.fromarray(np.clip(a,0,255).astype('uint8'))
 used[13]=used[14]=used[15]=used[28]=used[29]=used[30]=1
 for i in range(8): A.paste(Om.kumma(i),(1024+i%4*256,1536+i//4*256)); A.paste(Om.massar(i),(i%4*256,7*S+i//4*256))
-A.paste(Om.trims(),(1024,7*S))
+A.paste(Om.trims(),(1024,7*S)); A.paste(Om.silver(),(1536,7*S)); used[31]=1
 grids=lambda w: [[w*(i%4)/(S*4),-w*(i//4)/(S*RW)] for i in range(8)]
 TRIMS=[[0,-64*i/(S*RW)] for i in range(8)]
-A.paste(tex('Female_Adult_06','opacity').resize((512,128),Image.LANCZOS),(512,1536)); A.paste(tex('Female_Adult_09','opacity').resize((384,384),Image.LANCZOS),(512,1664)); 
+fr=np.asarray(tex('Female_Adult_06','opacity').resize((512,128),Image.LANCZOS)).astype(float).copy(); fr[...,:3]=np.clip(fr[...,:3]*np.array([1,1,1])*(243/fr[...,:3][fr[...,3]>120].mean()),0,252); A.paste(Image.fromarray(fr.astype('uint8')),(512,1536)); A.paste(tex('Female_Adult_09','opacity').resize((384,384),Image.LANCZOS),(512,1664)); 
 f06=(0,0,512,128); f09=(0,128,384,384)
 def body(n,k,f=white,part='body',fx=None): slot(n,part,k,fx=fx); o=dye(take(n,[part]),n,part,f); o['uv']=place(o['uv'],k); return curl(o)
 def even(im,g=.8): # take the painted shadow of the missing headscarf off the white cloth
@@ -168,18 +169,30 @@ def height(n,ax=1): # how high on the body each texel of its picture lies (or ho
         if abs(np.linalg.det(M))<1e-9 or (hi<=lo).any(): continue
         x,y=np.meshgrid(np.arange(lo[0],hi[0]),np.arange(lo[1],hi[1])); q=np.linalg.inv(M)@(np.stack([x+.5,y+.5],-1).reshape(-1,2)-p[0]).T; ok=(q.min(0)>-.25)&(q.sum(0)<1.25); Y=d['P'][t][:,ax]; H[y.ravel()[ok],x.ravel()[ok]]=Y[0]+q[0,ok]*(Y[1]-Y[0])+q[1,ok]*(Y[2]-Y[0])
     return H
-def linen(n,y=1.10): # one even white cloth, folds kept, for the shirt and for the skirt that is sewn to it; the folds fade out at the join
+def hang(n,k,seed,**o): # the folds of one garment, kept for its square of the atlas
+    pr=o.pop('pr',None); d=take(n,[o.pop('part','body')]); h=Fo.Hang(d,d['uv'],d['tri'],S,seed,**o); RISE[k]=h.slope(); q=h.shade(); return q*pr(h.P) if pr else q
+def linen(n,k,seed): # one even cotton, not quite white, in which only the folds and the thread show
     def f(im):
-        from scipy import ndimage as ni
-        a=np.asarray(im).astype(float).copy(); c=a[...,:3]; l=c.mean(2); m=(c.min(2)>95)&(c.max(2)-c.min(2)<46); w=m.astype(float); lo=ni.gaussian_filter(l*w,11)/(ni.gaussian_filter(w,11)+1e-3); k=np.clip(l/np.maximum(lo,40),.74,1.1); q=np.clip((np.abs(height(n)-y)-.012)/.09,0,1); k=1+(k-1)*q*q*(3-2*q); H,X,Z=(height(n,i) for i in(1,0,2)); k=np.where((np.abs(X)<.034)&(Z>0)&(H>1.22)&(H<1.56),1+(ni.gaussian_filter(k,14)-1)*.8,k); a[...,:3]=np.where(m[...,None],np.clip(k[...,None]*[216,214,209],0,240),c); return Image.fromarray(a.astype('uint8'))
+        a=np.asarray(im).astype(float).copy(); c=a[...,:3]; m=(c.min(2)>95)&(c.max(2)-c.min(2)<46); q=hang(n,k,seed,neck=1.52,foot=.09); r=np.random.RandomState(seed); q=q*(1+r.normal(0,.010,(S,S))); a[...,:3]=np.where(m[...,None],np.clip(q[...,None]*[218,214,206],0,240),c); return Image.fromarray(a.astype('uint8'))
     return f
+def draped(n,k,seed,g=1.,then=None,**o):
+    def f(im):
+        im=then(im) if then else im; a=np.asarray(im).astype(float).copy(); q=hang(n,k,seed,**o)**g; a[...,:3]=np.clip(a[...,:3]*q[...,None],0,255); return Image.fromarray(a.astype('uint8'))
+    return f
+def loose(o): # sleeves cut straight and wide, open at the wrist; the skirt falls in a few slow waves
+    ss=Fo.ss; P=o['P']; c=o['cloth']>.5; n=P.copy()
+    for s in 'LR':
+        A,E,W=[BIND['m'][s+b][:3,3] for b in('UpperArm','Forearm','Hand')]; D=np.zeros(len(P)); ids=[ALL.index(s+b) for b in('UpperArm','Forearm','Hand')]
+        for k in range(4): D+=o['W'][:,k]*np.isin(o['J'][:,k],ids)
+        a1=(E-A)/np.linalg.norm(E-A); L=np.linalg.norm(W-E); a2=(W-E)/L; t2=(P-E)@a2; lo=t2>0; q=np.where(lo[:,None],E+a2*t2[:,None],A+a1*((P-A)@a1)[:,None]); u=np.clip(np.where(lo,1+t2/L,((P-A)@a1)/np.linalg.norm(E-A)),0,2); k=(.05*ss(.3,1,u)+.20*ss(.9,1.75,u))*ss(.6,.95,D)*c; n+=(P-q)*k[:,None]; n[:,1]-=.012*k/.25*(D>.6)*c # it hangs, so the slack is below the arm
+    y=P[:,1]; th=np.arctan2(P[:,0],P[:,2]); f=ss(1.05,.25,y) if False else 1-ss(.25,1.05,y); w=(.0065*np.sin(5*th+.6)+.0055*np.sin(8*th+2.1)+.004*np.sin(13*th+.4))*f*c*(y<1.06); r=np.hypot(P[:,0],P[:,2])+1e-6; n[:,0]+=P[:,0]/r*w; n[:,2]+=P[:,2]/r*w; o['P']=n
 def grey(im): # the jacket's own pink out of its cloth, so no thread of it shows beside a dyed one
     a=np.asarray(im).astype(float).copy(); y,x=np.mgrid[0:S,0:S]/S; m=(a[...,0]>a[...,2]+8)&(y>.215)&(a[...,0]>70)&~((y>.51)&((x<.29)|(x>.71))); a[...,:3]=np.where(m[...,None],(a[...,:3]@[.2126,.7152,.0722])[...,None],a[...,:3]); return Image.fromarray(a.astype('uint8'))
 def headP(n,k,sel=None,scarf=None,ops=None):
     slot(n,'head',k); o=take(n,['head'],sel); c=skinOf(o,n,'head'); o['cloth']=np.where(scarf(c,o),1.,0.) if scarf else np.zeros(len(c)); o['skin']=1-o['cloth']
     mk=marks(n); cc=c[(np.abs(o['P'][:,0])>.012)&(np.abs(o['P'][:,0])<.055)&(o['P'][:,2]>.03)&(o['P'][:,1]>mk['y'][2]-.05)&(o['P'][:,1]<mk['y'][2]-.016)&(c[:,0]>c[:,2]+16)&(c[:,0]>60)]; t=lin(np.median(cc,0)); L=lin(c)@[.2126,.7152,.0722]; m=o['cloth']>0
     q=o['uv'].copy(); o['uv']=place(o['uv'],k); o=curl(o); ps=[o]
-    if ops: e=op(n,*ops); e['skin']=np.zeros(len(e['P'])); ps.append(e)
+    if ops: e=op(n,*ops); e['skin']=np.zeros(len(e['P'])); e['cloth']=np.ones(len(e['P']))*(n=='Female_Adult_06'); ps.append(e)
     return join(ps),dict(tone=[round(float(x),4) for x in t],lum=round(float(L[m].mean()),4) if m.any() else 1)
 def plain(o,lum=1.): o=dict(o); o['skin']=np.zeros(len(o['P'])); o['cloth']=np.zeros(len(o['P'])); return o,dict(tone=[.4,.25,.17],lum=lum)
 OPS={'Female_Adult_06':(13,(0,0,512,128)),'Female_Adult_09':(13,(0,128,384,384)),'Female_Adult_05':(27,(0,0,384,384))}
@@ -203,9 +216,9 @@ def cap17(d,t): u=d['uv'][t].mean(1); v=1-u[:,1]; return ~(((v<.28)&(u[:,0]<.31)
 cream=lambda c,o:(c.min(1)>95)
 shirt=lambda c,o:((c.max(1)>105)|((c.max(1)>60)&(o['P'][:,1]>1.42)))&(c[:,2]>=c[:,0]-8)
 polo=lambda c,o:(o['P'][:,1]>.93)&(c.max(1)-c.min(1)<45)&~((o['uv'][:,1]>.57)&(np.abs(o['uv'][:,0]-.5)>.2)) # the last part: the trousers' corner of the picture
-slot('Male_Adult_21','body',0,fx=linen('Male_Adult_21')); slot('Male_Adult_15','body',21,fx=linen('Male_Adult_15')); R0=sandals(*robeP()); Om.collarless(R0[0]); R0[1]['lum']=.67
+slot('Female_Adult_10','body',5,fx=draped('Female_Adult_10',5,41,1.6,neck=1.45,foot=.09,skirt=1.25,waist=1.15)); slot('Male_Adult_21','body',0,fx=linen('Male_Adult_21',0,3)); slot('Male_Adult_15','body',21,fx=linen('Male_Adult_15',21,3)); slot('Female_Adult_10','head',6,fx=draped('Female_Adult_10',6,71,1.5,part='head',kind='shawl')); slot('Female_Adult_06','head',8,fx=draped('Female_Adult_06',8,83,1.1,part='head',kind='shawl',pr=Om.lihaf)); R0=sandals(*robeP()); loose(R0[0]); Om.collarless(R0[0]); R0[1]['lum']=.67
 BODY=[('robe',1)+(tidy(R0[0]),R0[1]),('kameez',1)+(lambda o,i:(o,dict(i,lum=.67)))(*bodyP('Male_Adult_15',21,cream)),('shirt',1)+bodyP('Male_Adult_08',22,shirt),('polo',1)+bodyP('Male_Adult_14',9,polo),
- ('abaya',0)+bodyP('Female_Adult_10',5,noc),('dress',0)+bodyP('Female_Adult_06',7,lambda c,o:(o['P'][:,1]>.085)|((c.max(1)>62)&(c.max(1)<118)&(o['P'][:,1]>.03))),('cardigan',0)+bodyP('Female_Adult_09',11,noc),('jacket',0)+bodyP('Female_Adult_05',24,lambda c,o:(c[:,0]>85)&(c[:,0]>c[:,2]-6)&(o['P'][:,1]>.8),grey)]
+ ('abaya',0)+bodyP('Female_Adult_10',5,noc),('dress',0)+bodyP('Female_Adult_06',7,lambda c,o:(o['P'][:,1]>.085)|((c.max(1)>62)&(c.max(1)<118)&(o['P'][:,1]>.03)),draped('Female_Adult_06',7,57,1.2,neck=1.45,foot=.34,skirt=1.2,waist=1.15,pr=Om.printed)),('cardigan',0)+bodyP('Female_Adult_09',11,noc),('jacket',0)+bodyP('Female_Adult_05',24,lambda c,o:(c[:,0]>85)&(c[:,0]>c[:,2]-6)&(o['P'][:,1]>.8),grey)]
 HEAD=[('bearded',1)+headP('Male_Adult_15',2,lambda d,t:~isCap(d,t)),('dark',1)+headP('Male_Adult_12',3),('young',1)+headP('Business_Male_05',4),('bald',1)+headP('Male_Adult_14',10),
  ('grey',1)+headP('Male_Adult_05',16),('goatee',1)+headP('Male_Adult_17',17,cap17),('stubble',1)+headP('Male_Adult_04',18),('tan',1)+headP('Male_Adult_07',19),('slim',1)+headP('Male_Adult_10',20),('old',1)+headP('Male_Adult_03',23),
  ('hood',0)+headP('Female_Adult_10',6),('scarf',0)+headP('Female_Adult_06',8,None,lambda c,o:(c.max(1)>150)&(c.max(1)-c.min(1)<26),(lambda d,t:d['P'][t].mean(1)[:,1]<1.45,)),('bun',0)+headP('Female_Adult_09',12,None,None,(None,)),('bob',0)+headP('Female_Adult_05',25,None,None,(None,))]
@@ -227,8 +240,8 @@ def roomy(o,slim=.35,share=.05):
         if a<.1 and b>.8: # a trouser leg
             s='L' if P[m,0].mean()>0 else 'R'; A,B,F=[BIND['f'][s+k][:3,3] for k in('Thigh','Calf','Foot')]; u=np.clip((A[1]-y)/(A[1]-B[1]),0,1)[:,None]; v=np.clip((B[1]-y)/(B[1]-F[1]),0,1)[:,None]; ax=A+(B-A)*u+(F-B)*v
             k=slim*ss(.40,.50,y)*(1-ss(.80,.89,y)); q=ax+(P-ax)*(1-k)[:,None]; q[:,1]=y; P[m]=q[m]
-        elif .3<a<.42 and b>.8: # the shirt and its lining
-            side=ss(-share,share,P[:,0]); T=np.zeros_like(D); c=(1-ss(.36,.58,y))*(.95-.35*ss(-.08,.04,P[:,2])) # a bent knee lifts the hem behind and lets it drop in front
+        elif .2<a<.42 and b>.8: # the shirt and its lining
+            side=ss(-share,share,P[:,0]); T=np.zeros_like(D); c=(1-ss(.30,.56,y))*(.95-.35*ss(-.08,.04,P[:,2])) # a bent knee lifts the hem behind and lets it drop in front
             for s,h in(('L',side),('R',1-side)): T[:,ALL.index(s+'Thigh')]=h*(1-c); T[:,ALL.index(s+'Calf')]=h*c
             if (o['N'][m][:,[0,2]]*P[m][:,[0,2]]).sum()<0: gone|=m # its lining is not needed: the cloth is drawn from both sides
             k=((1-ss(.80,.93,y))*m)[:,None]; D=D*(1-k)+T*k
@@ -236,13 +249,23 @@ def roomy(o,slim=.35,share=.05):
     for x in o:
         if isinstance(o[x],np.ndarray) and x not in('tri','rest','par') and len(o[x])==len(P): o[x]=o[x][v]
     o['tri']=inv.reshape(-1,3); return o
+def longer(o,k=1.17): # her dress comes down past the middle of the shin
+    from scipy.sparse.csgraph import connected_components as cc; from scipy.sparse import coo_matrix
+    P=o['P']; w=np.unique(np.c_[np.round(P,4),np.round(o['uv'],4)],axis=0,return_inverse=True)[1].ravel(); t=w[o['tri']]; n=w.max()+1; lab=cc(coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(n,n)),directed=False)[1][w]
+    for i in range(lab.max()+1):
+        m=lab==i; a,b=P[m,1].min(),P[m,1].max()
+        if .3<a<.42 and b>.8: y=P[m,1]; P[m,1]=np.where(y<.95,.95-(.95-y)*k,y)
+    return o
 def dressed(b):
-    name,male,o,inf=b; o=roomy(o) if name=='dress' else o; C=Om.Cloth(o)
-    if name=='robe': t=Om.furakha(C,grid,-.026,1.5035); t['silk']=1; o=sew(o,[Om.neckband(C,grid),Om.slit(C,grid,1.5045,1.315),t]+[Om.cuff(C,grid,*a) for a in arms('m')])
+    name,male,o,inf=b
+    if name=='dress': y=o['P'][:,1]; m=(o['cloth']>.5)&(np.hypot(o['P'][:,0]*.9,o['P'][:,2])<9); o=longer(o)
+    o=roomy(o) if name=='dress' else o; C=Om.Cloth(o)
+    if name=='robe': t=Om.furakha(C,grid,-.026,1.5035); t['silk']=1; o=sew(o,[Om.neckband(C,grid),Om.slit(C,grid,1.5045,1.372),t]+[Om.cuff(C,grid,*a) for a in arms('m')])
     elif name=='abaya': o=sew(o,[Om.cuff(C,grid,*a,wide=.040) for a in arms('f')])
     elif name=='dress': o=sew(o,[Om.cuff(C,grid,*a,wide=.045) for a in arms('f')]+[Om.hem(C,grid,.050)]+[Om.cuff(C,grid,BIND['f'][s+'Calf'][:3,3],BIND['f'][s+'Foot'][:3,3],wide=.035,drop=.006) for s in 'LR'])
     return name,male,o,dict(inf,kinds=TRIMS) if 'trim' in o else inf
-BODY=[dressed(b) for b in BODY]; [i.update(kinds=grids(256)) for *_,i in CAPS]
+KH=Om.khanjar(Om.Cloth(BODY[0][2]),grid,join); CAPS.append(('khanjar',1)+plain(cells(KH,1536,7*S,512,512)))
+BODY=[dressed(b) for b in BODY]; [i.update(kinds=grids(256)) for *_,i in CAPS[:2]]
 # ---- other faces for the two covered heads: the painted face of another avatar laid over the same features
 def faces(n,k,srcs,at):
     import types
@@ -263,10 +286,27 @@ def faces(n,k,srcs,at):
         out.append(dict(du=round((26%4*S+ox-X0)/(S*4),6),dv=round(-(26//4*S+oy-Y0)/(S*RW),6),tone=[round(float(x),4) for x in lin(np.median(cx,0))])); print('face',n,s,W_,H_,ox,oy)
     return I,out
 VAR={'hood':('Female_Adult_10',6,['Business_Female_01','Female_Adult_11'],[(0,0),(0,256)]),'scarf':('Female_Adult_06',8,['Female_Adult_05','Business_Female_01'],[(216,0),(216,256)])}
+def worked(i): # thread stands up from the ground it is sewn on; a wound cloth lies in pleats
+    from scipy import ndimage as ni
+    x0,y0=i%4*S,i//4*S; g=np.asarray(A.crop((x0,y0,x0+S,y0+S)).convert('L'),float)
+    if i in(14,15): h=ni.gaussian_filter(np.clip((205-g)/90,0,1),.8)*.00055
+    else:
+        v=(S-1-np.arange(S))%256/256; u=np.arange(S)%256/256; U,V=np.meshgrid(u,v); r=np.random.RandomState(i); h=0
+        for f,a in((9,1.),(14,.6),(5,.8)): h=h+a*(1-np.abs(np.sin(np.pi*(V*f+.35*np.sin(U*3.1+f)+.12*np.sin(U*9+f*2)+r.uniform()))))**1.6
+        h=h*.0010; q=np.clip(.80+.24*(h/.0010)/1.3,.78,1.06); b=np.asarray(A.crop((x0,y0,x0+S,y0+S)).convert('RGB'),float); A.paste(Image.fromarray(np.clip(b*q[...,None],0,240).astype('uint8')).convert('RGBA'),(x0,y0))
+    gx=np.zeros((S,S)); gy=gx.copy(); gx[:,1:-1]=(h[:,2:]-h[:,:-2])/2; gy[1:-1]=-(h[2:]-h[:-2])/2
+    for c in(0,255,256,511): gx[:,c]=0; gy[c]=0
+    return np.stack([gx,gy],-1)
+for i in(14,15,28,29): RISE[i]=worked(i)
+N=np.zeros((S*3,S*4,3),'uint8')+128
+for q,i in enumerate(FOLDS): g=RISE[i]; print('rise',i,np.abs(g).max().round(5),np.percentile(np.abs(g),99).round(5)); N[q//4*S:q//4*S+S,q%4*S:q%4*S+S,:2]=np.clip(np.round(128+g/SPAN*127),1,255)
+N=Image.fromarray(N); N.save(OUT+'folds.png')
+def rows(im): x=np.asarray(im); return Image.fromarray(np.concatenate([x[...,0],x[...,1]],0)) # the two directions one above the other as plain grey: colour would be stored at half the sharpness
+rows(N).save(OUT+'folds.webp',quality=82,method=6); rows(N.resize((1024,768),Image.LANCZOS)).save(OUT+'folds-1024.webp',quality=80,method=6)
 CAST=[]
 for g,L in(('body',BODY),('head',HEAD),('cap',CAPS)):
     for name,male,o,inf in L:
-        o['face']=o['trim'].copy() if 'trim' in o else np.ones(len(o['P'])) if g=='cap' else np.zeros(len(o['P'])); e=dict(kind=g,**inf)
+        o['face']=o['trim'].copy() if 'trim' in o else np.ones(len(o['P'])) if g=='cap' and name!='khanjar' else np.zeros(len(o['P'])); e=dict(kind=g,**inf)
         if name in VAR:
             v=VAR[name]; I,out=faces(*v); m=take(v[0],['head']); assert len(I)<=len(o['P']); o['face'][:len(I)]=I; e['alt']=out
         CAST.append((name,[o],male,e))

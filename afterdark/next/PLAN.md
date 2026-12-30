@@ -337,6 +337,20 @@ Why the dress looked wrong: the long robe was a Gulf one (stand-up shirt collar,
 - [ ] The player still wears their own clothes, not a dishdasha. Nobody wears the khanjar, bisht or carries a cane yet.
 - [ ] Patterns shimmer or blur into plain colour from across a street, as on a real cloth but sooner.
 
+## Omani dress again, twenty-first round (30 December 2026)
+
+The owner: "Still omani dresses in game are not perfect and real". No map change, no outside generator: every fold, thread and pattern is computed by `tools/people/omani.py` and `folds.py`.
+
+- [x] Dishdasha: real folds (pulls at the armpit, creases at the elbow, bunching at the cuff, falls in the skirt), wider sleeves, a close round neckline, a narrow short slit, a smaller tassel, trims mostly white on white, cotton that is not pure white.
+- [x] Kumma lower and softer with stitching in relief; massar lower, tighter and pleated. Every dishdasha in the old quarter now comes with one of them.
+- [x] A silver khanjar on its belt for some elders, moving with the body when they walk and sit.
+- [x] Women: the dress falls to mid shin over narrow trousers, with printed sprigs, a worked border, front and cuffs, in stronger colours; the head cloth has its own folds, print and a fringe in its own colour. Abaya: folds in the sleeves and skirt.
+- [x] Mended on the way: the thread at a neck was chosen as if no robe were white; bright trims were too common.
+- [x] Looked at standing, walking, strolling, sitting, talking, on the phone, at work and in the lane, on both quality levels.
+- [x] Checks: 51 rule tests, six layouts, rooms, tills, whole trip, touch, page security.
+- [x] Measured on a software renderer, old against new: old quarter 231 / 231 ms (high), 169 / 167 ms (touch); start-up to control 3.4-3.6 s for both. Added download after control: about 350 KB (desktop) or 120 KB (touch).
+- [ ] Outstanding: no bisht or cane; abaya head cloth is still flat in front; the player does not wear Omani dress; not seen on a real phone or graphics card.
+
 ## Actual drives (24 December 2026)
 
 - Every road both ways: 35 roads, 20.9 km, 99.9% of 1,422 lane marks reached, no knocks. All of Sultan Road was covered.
