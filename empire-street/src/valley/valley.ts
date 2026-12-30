@@ -24,7 +24,7 @@ import { Player } from '../world/actors';
 import { TASTE } from '../world/handwork';
 import { BOUNDS, DISTRICTS, SPAWN } from './plan';
 import { Network, riverAt } from './network';
-import { ROSES, pondAt } from './parkland';
+import { ROSES, pondAt, rosesAt } from './parkland';
 import { Terrain, coastZ } from './terrain';
 import { deckAt } from './parkland';
 import { LODGE } from '../config/home-city';
@@ -146,7 +146,7 @@ export class Valley {
     this.scenery.flock.detail = phone ? 0.86 : 1;
     this.adrift = new Adrift(this.terrain, this.scenery.solids, this.scenery.shops.flatMap(l => { const f = flues.get(l.h); return f ? [{ x: l.o.x + f.x * l.o.c + f.z * l.o.s, y: l.y + f.y, z: l.o.z - f.x * l.o.s + f.z * l.o.c }] : []; }), phone ? { leaves: 26, flues: 12, flies: 22, beams: 10 } : { leaves: 54, flues: 26, flies: 40, beams: 20 });
     scene.add(this.adrift.group);
-    this.grass = new Grass(this.terrain, this.scenery.solids, this.scenery.flock, (x, z) => this.scenery.lawn(x, z), (x, z) => !!this.airport?.tarmac(x, z), phone); scene.add(this.grass.mesh);
+    this.grass = new Grass(this.terrain, this.scenery.solids, this.scenery.flock, (x, z) => this.scenery.lawn(x, z), (x, z) => rosesAt(x, z) < 0.25 || !!this.airport?.tarmac(x, z), phone); scene.add(this.grass.mesh);
     this.vault = new Vault(this.terrain, this.scenery.solids, (x, z) => [...this.cars, ...this.shops.solidsNear(x, z)]);
     this.traffic = new Traffic(this.net, this.terrain, params.has('quiet') ? 0 : 46, this.save);
     if (phone) this.traffic.view = 95;

@@ -136,7 +136,7 @@ export function park(t: Town, free: (x: number, z: number, r: number, gap?: numb
     clutter.put(ax, land(ax, az), az, g, b => K.roseArch(b, i)); for (const s of [-1, 1]) { const q = local({ x: ax, z: az }, g, s * 0.98, 0); solids.add(solid(q.x, q.z, 0.12, 0.4, g)); }
     for (const s of [-1, 1]) if (!bench('rose bench', ROSES.x + Math.sin(a + s * 0.17) * 7.62, ROSES.z + Math.cos(a + s * 0.17) * 7.62, a + s * 0.17 + Math.PI, (i + s) % 3 === 0)) missed.push('rose bench ' + i);
   }
-  who(ROSES.x + 1.9, ROSES.z + 0.6, -1.4, 'tend'); who(ROSES.x + 0.9, ROSES.z + 2.05, 0.75, 'water');
+  who(ROSES.x + 2.02, ROSES.z - 1.47, 2.25, 'tend', { deed: 'prune', at: [0.02, 0.84, 0.62] }); who(ROSES.x + 0.9, ROSES.z + 2.05, 0.75, 'water');
 
   // ---- the playground ------------------------------------------------------------------------------
   drape.lay(sandAt, SAND.x - 7, SAND.z - 6, SAND.x + 7, SAND.z + 6, [0xe6cb94, 0xd8b87d]);

@@ -79,7 +79,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     block(o, 0, -K.TIMBER.hd + 0.1, K.TIMBER.hw, 0.1); t.lots.push(solid(o.x, o.z, K.TIMBER.hw, K.TIMBER.hd, o.ry));
     [[-6.2, -2.3, 3.6, 8, 0], [-6.2, -0.7, 3.6, 5, 1], [-2, -2.3, 3.6, 10, 2], [2.2, -2.3, 3.6, 6, 1], [6.3, -2.3, 3.4, 9, 0], [6.3, -0.7, 3.4, 4, 2]].forEach(([u, v, l, n, seed]) => { const p = local(o, o.ry, u, v); both(p.x, g + 0.02, p.z, o.ry, b => K.boards(b, l, n, seed)); block(o, u, v, l / 2, 0.66, false); });
     for (const u of [-5.6, 0, 5.6]) { const p = local(o, o.ry, u, 1.2); night.fixture(p.x, g + 3.6, p.z, 0.3, 0xffd592, 6, 0.9); }
-    put('sawhorse', ...at(o, 0.4, 1.6), o.ry + 0.2, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 0.5, 0.98), o.ry, 'tend', { deed: 'plane', at: [0.03, 0.93, 0.56] }); who(...at(o, -3.4, 1.9), o.ry + 0.6, 'browse');
+    put('sawhorse', ...at(o, 0.4, 1.6), o.ry + 0.2, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 0.5, 1.13), o.ry, 'tend', { deed: 'plane', at: [0.03, 0.92, 0.47] }); who(...at(o, -3.4, 1.9), o.ry + 0.6, 'browse', { deed: 'behind' });
     put('logs', 251.8, 144.2, 0.05, 3.2, 1.4, b => K.logs(b, 5.8, 4)); put('logs', 246.4, 125.4, -0.12, 2.8, 1.1, b => K.logs(b, 5, 3)); put('boards', 253.4, 126.2, 0.04, 1.8, 0.7, b => K.boards(b, 3.4, 6, 4));
     // The yard's own arch over the way in.
     const gate = { x: 241.6, z: 131.2, ry: -Math.PI / 2 + 0.12 }, gy = land(gate.x, gate.z);

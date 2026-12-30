@@ -101,7 +101,7 @@ const brush = pen(.55, .62, 7, .012), bristles = tipOf(brush, 0, 0, .078), palet
 const nip: P = [PALM - .030, -.072, .046];
 const driver = pen(.55, .62, 7, .012), driverTip = tipOf(driver, 0, 0, .078), donut = fix([0, 0, -1], [0, 1, 0], [PALM - .024, 0, .040]), glaze = tipOf(donut, -.046, 0, 0), popcorn = stand(.041, .008, .010), planer = stand(.0140);
 const can = tool(.0085), tongs = point(.009, -.012, .010), jaws = tipOf(tongs, 0, -.004, .245), spatula = point(.010, -.030, .010), blade = tipOf(spatula, 0, .008, .250), pan = tool(.0105, 0, .55);
-const spade = tool(.0122, .004, .42), scoop = tipOf(spade, 0, -.004, .240), spanner = tool(.0085, .010, .38), jaw = tipOf(spanner, 0, 0, .118), mallet = tool(.0112, .012, .30), knock = tipOf(mallet, 0, -.054, .215), knife = point(.0100, -.020, .010), edge = tipOf(knife, 0, -.022, .150);
+const spade = tool(.0122, .004, .42), scoop = tipOf(spade, 0, -.004, .240), spanner = tool(.0085, .010, .38), jaw = tipOf(spanner, 0, 0, .118), mallet = tool(.0112, .012, .30), knock = tipOf(mallet, 0, -.054, .215), secateurs = tool(.0125, .008, .20), snip = tipOf(secateurs, 0, -.002, .098), knife = point(.0100, -.020, .010), edge = tipOf(knife, 0, -.022, .150);
 const mic = stand(.0148), micTop = tipOf(mic, -.010, .104, 0), weight = tool(.0155), wand = tool(.0150, 0, .62), pitcher = stand(.0060, -.004), stick = tool(.0060, 0, .50), flag = stand(.0090), nozzle = tool(.0150, 0, .30), swab = flat(.022, -.010, 0);
 const fingerTip: P = [-.012, -.108, .026], touch = pinched(.62, .62, 8);
 
@@ -223,6 +223,12 @@ const D = {
   /** Digging in sand or soil: push in, lever up, tip out beside. */
   dig: { gaze: .9, nod: () => .26, hand(h, _, t) { const u = cycle(t, 2.5), lift = up(u, .30, .48, .66, .90), side = up(u, .44, .60, .70, .95), p = .95 - 1.05 * ease(.10, .46, u) + 1.05 * ease(.72, .98, u); lay(h, S([0, 0, 0], [0, 0, 0], [0, 0, 0], [.8, -.7, -.3]), round(10)); bar(h, [-.12, -Math.sin(p), Math.cos(p)], [0, Math.cos(p), Math.sin(p)], .42); roll(h, -.9 * side); aim(h, .08 + .13 * side, -.10 + .17 * lift, .42 - .05 * lift, scoop); }, props: [held('main', 'handSpade', spade)] },
   /** Picking and tidying plants with the fingertips of both hands. */
+  /** Roses: one hand holds the stem, the other closes the secateurs round it, then on to the next. */
+  prune: { spot: [.02, .02, .46], both: true, gaze: .9, nod: () => .26, lean: () => .10, hand(h, other, t) {
+    const u = cycle(t, 3.6), x = .02 + .11 * Math.sin(Math.floor(t / 3.6) * 2.4 + ease(0, .22, u)), y = .02 + .035 * Math.sin(Math.floor(t / 3.6) * 1.7);
+    if (other) { lay(h, S([0, 0, 0], [-.30, -.60, .74], [-.62, .50, .20], [.8, -.7, -.3]), pinch(.7, .7, 7)); aim(h, x, y + .075 + .05 * up(u, .62, .76, .84, .98), .47, touch); return; }
+    lay(h, S([0, 0, 0], [0, 0, 0], [0, 0, 0], [.85, -.6, -.3]), round(17 - 6 * up(u, .34, .46, .50, .62))); bar(h, [-.45, .06, .89], [0, 1, .1], .30); aim(h, x + .004, y, .465, snip);
+  }, props: [held('main', 'secateurs', secateurs)] },
   tend: { both: true, gaze: .9, lean: () => .20, nod: () => .28, hand(h, other, t) { const u = cycle(t + (other ? 1.3 : 0), 2.6), k = up(u, .10, .34, .52, .84); lay(h, S([0, 0, 0], [-.30, -.72, .62], [-.62, .30, .50]), mix(other ? 1 : 0, CUPPED, pinch(.62, .62, 8), ease(.22, .40, u))); aim(h, .09 + .05 * Math.sin(t * .5 + (other ? 2 : 0)), .06 - .10 * k, .46 + .04 * Math.sin(t * .37), touch); } },
   /** Hanging washing: both hands at the line, a peg pressed on here and there. */
   hang: { spot: [.17, .925, .31], both: true, nod: () => -.34, hand(h, other, t) { const u = cycle(t + (other ? 1.7 : 0), 3.4), k = up(u, .30, .45, .60, .80); lay(h, S([0, 0, 0], [-.18, .90, .40], [-.78, -.10, -.30], [.9, -.5, .1]), pinch(.50, .62 + .10 * k, 5)); aim(h, .185 - .045 * k, .925 + .016 * k, .31, touch); }, props: [held('mid', 'cloths', same([1, 0, 0], [0, 1, 0], [0, .040, .012]))] },

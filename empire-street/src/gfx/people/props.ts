@@ -7,7 +7,7 @@ import type { Builder } from '../builder';
  * flat ones (a phone, a book) stand along y and show their face to +z.
  */
 export const PROPS = ['cup', 'boba', 'mug', 'phone', 'wateringCan', 'waterFall', 'spatula', 'brush', 'palette', 'handSpade', 'mic', 'reel', 'book', 'bookLeaf', 'newspaper', 'clipboard', 'pen', 'wand', 'cone', 'apple',
-  'slice', 'croissant', 'donut', 'popcorn', 'driver', 'peel', 'plane', 'chopsticks', 'fork', 'rake', 'hoe', 'knife', 'pan', 'pitcher', 'cloths', 'guitarBody', 'rod', 'spanner', 'mallet', 'towelRoll', 'barbell', 'oar', 'tongs', 'camera', 'halfBurger',
+  'slice', 'croissant', 'donut', 'popcorn', 'driver', 'peel', 'plane', 'chopsticks', 'fork', 'rake', 'hoe', 'knife', 'pan', 'pitcher', 'cloths', 'guitarBody', 'rod', 'spanner', 'mallet', 'secateurs', 'towelRoll', 'barbell', 'oar', 'tongs', 'camera', 'halfBurger',
   'noodleBox', 'roundTray', 'toastStick', 'glasses', 'flag', 'sponge', 'swab', 'nozzle', 'weight', 'passport'] as const;
 export type PropName = typeof PROPS[number];
 const names = new Set<string>(PROPS);
@@ -201,6 +201,7 @@ export function prop(name: PropName, b: Builder) {
       bar(b, [0, 0, -.200], [0, 0, .075], .0135, 0xc49a6c, .0130, 9); bar(b, [0, 0, .075], [0, 0, .100], .0120, DARK, .0100, 9); bar(b, [0, 0, .100], [0, 0, 1.900], .0085, 0x5f3f33, .0022, 7); b.cyl(.026, .026, .034, 0x59616a, 0, -.050, .020, { rz: Math.PI / 2, seg: 14 }); bar(b, [.017, -.033, .020], [.040, -.033, .020], .004, STEEL); b.sphere(.009, 0xefe6d2, .046, -.033, .020, { seg: 8 });
       for (const z of [.42, .86, 1.28, 1.62, 1.88]) b.torus(.0085, .0014, STEEL, 0, -.011, z, { seg: 10 }); break;
     case 'mallet': b.cyl(.0112, .0098, .27, 0xb98a55, 0, -.135, .085, { rx: Math.PI / 2, seg: 10 }); b.cyl(.037, .037, .108, 0x9a6a3c, 0, -.054, .215, { seg: 16 }); for (const y of [-.054, .048]) b.cyl(.0385, .0385, .006, 0x7d532d, 0, y, .215, { seg: 16 }); break;
+    case 'secateurs': b.box(.012, .012, .108, 0xb8402f, 0, -.020, -.008, { r: .005, rx: .10 }); b.box(.012, .012, .108, 0xb8402f, 0, .006, -.008, { r: .005, rx: -.10 }); b.cyl(.008, .008, .014, STEEL, 0, -.007, .040, { rz: Math.PI / 2, seg: 10 }); b.box(.004, .019, .062, STEEL, .002, -.004, .074, { r: .002, rx: -.14 }); b.box(.004, .012, .054, STEEL, -.002, -.016, .070, { r: .002, rx: .20 }); break;
     case 'spanner': b.box(.016, .006, .150, STEEL, 0, -.003, .015, { r: .002 }); b.torus(.016, .0055, STEEL, 0, 0, .104, { rx: Math.PI / 2, seg: 12 }); b.torus(.013, .0050, STEEL, 0, 0, -.070, { rx: Math.PI / 2, seg: 12 }); break;
     case 'towelRoll': b.cyl(.040, .040, .150, 0xf4f1ea, 0, -.075, 0, { rz: Math.PI / 2, seg: 14 }); break;
     case 'barbell': bar(b, [-.72, 0, 0], [.72, 0, 0], .0125, STEEL, .0125, 10); for (const s of [-1, 1]) { b.cyl(.150, .150, .034, 0x3a3c44, s * .560, -.017, 0, { rz: Math.PI / 2, seg: 24 }); b.cyl(.116, .116, .026, 0xd2604f, s * .600, -.013, 0, { rz: Math.PI / 2, seg: 24 }); b.cyl(.022, .022, .030, STEEL, s * .632, -.015, 0, { rz: Math.PI / 2, seg: 12 }); } break;
