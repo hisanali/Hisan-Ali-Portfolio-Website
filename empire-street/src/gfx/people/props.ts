@@ -10,6 +10,8 @@ export const PROPS = ['cup', 'boba', 'mug', 'phone', 'wateringCan', 'waterFall',
   'slice', 'croissant', 'chopsticks', 'fork', 'rake', 'hoe', 'knife', 'pan', 'pitcher', 'cloths', 'guitarBody', 'rod', 'spanner', 'towelRoll', 'barbell', 'oar', 'tongs', 'camera', 'halfBurger',
   'noodleBox', 'roundTray', 'toastStick', 'glasses', 'flag', 'sponge', 'swab', 'nozzle', 'weight'] as const;
 export type PropName = typeof PROPS[number];
+const names = new Set<string>(PROPS);
+export const isProp = (name: string): name is PropName => names.has(name);
 
 const at = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), place = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
 type P = readonly [number, number, number];

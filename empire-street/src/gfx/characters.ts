@@ -5,7 +5,9 @@ import {fleshMaterial} from './face';
 import {FLEX,supple,suppleShadow} from './flex';
 import {breathe as beginMinds,feel,senses,settleFoot,time as clockNow,pace as tick,picture,type Mind,type Feeling} from './mood';
 import {JOG, kitGait} from '../world/kit-motion';
-import {ANKLE,BUILD,LEG,rig} from './people/rig';
+import {ANKLE,BUILD,LEG,rig,round,type Grip} from './people/rig';
+import {act,BAR,DEEDS,HANDHOLD,LEASH,seatedDeed,WHEEL,type Deed,type DeedName,type Held} from './people/deeds';
+import {isProp,prop,PROPS,type PropName} from './people/props';
 import {Crowd,type Mood as Mien} from './people/crowd';
 import {fetchPeople,makePieces,peopleReady} from './people/pack';
 import {dress,type Outfit} from './people/wardrobe';
@@ -183,12 +185,15 @@ const SIT_DROP = 0.36 + 0.085 - 0.1 - HIP;
 const SEAT_PAD = 0.085, SOLE = 0.04, SEATED = 0.325;
 
 type PartName =
-  | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'sleeveU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
+  | PropName | Cut | 'pinnedHair' | 'courierJacket' | 'castHead' | KitPart | WoodlandPart | 'coat'|'wrap'|'boot'|'pinafore'|'pleats' | 'pup' | 'paw' | 'lead' | WardrobePart | 'torso' | 'hips' | 'head' | 'hazelHead' | 'umberHead' | 'sleepingHead' | 'grasp' | 'supportL' | 'supportR' | 'forearm' | 'armU' | 'sleeveU' | 'armL' | 'hand' | 'legU' | 'legL' | 'shoe'
   | 'scalp' | 'fringe' | 'bob' | 'tail' | 'bun' | 'curls' | 'quiff'
   | 'umbrella' | 'broom' | 'sunhat' | 'swimcap' | 'cap' | 'chef' | 'tie' | 'front' | 'apron' | 'skirt' | 'bag' | 'mealTray' | 'groceryBasket' | 'cloth' | 'paperParcel' | 'picnicBag' | 'picnicPastry' | 'gymTowel' | 'dumbbell' | 'bicycle' | 'bikeLamp' | 'bikeFork' | 'bikeWheel' | 'bikePedal' | 'bikeCrank';
 
+/** Held things big enough to be seen from across the street and to throw a shadow. */
+const LARGE=new Set<PropName>(['guitarBody','rake','hoe','rod','oar','barbell','cloths','newspaper','roundTray','wand','flag','wateringCan']);
 const PARTS: { name: PartName; per: number; shadow: boolean }[] = [
   ...cuts.map(name=>({name,per:1,shadow:true})),
+  ...PROPS.map(name=>({name,per:name==='wand'||name==='weight'?2:1,shadow:LARGE.has(name)})),
   {name:'pinnedHair',per:1,shadow:true},
   {name:'courierJacket',per:1,shadow:true},
   {name:'castHead',per:1,shadow:true},
@@ -244,6 +249,7 @@ const cutByFace = ['quiff','coils','copperWave','silverSweep','pageBob','halo','
 function partGeometry(name: PartName): THREE.BufferGeometry {
   const b = new Builder();
   if(isCut(name))return cutMesh(name);
+  if(isProp(name)){prop(name,b);return b.geometry();}
   if(name==='pinnedHair')return pinnedHair();
   if(name==='pinafore')return baker();
   if(name==='courierJacket'){
@@ -575,16 +581,17 @@ export function heldAt(by:{sitting?:boolean;mealTray?:boolean;groceryBasket?:boo
   return by.groceryBasket?IN_BASKET:by.sitting?ON_LAP:by.mealTray?ON_TRAY:kind==='burger'?BURGER:ON_PALMS;
 }
 /** Both hands on it: the grip beside the middle of the thing and above where it rests, which way the fingers and the thumb point, and how far the hand closes. */
-type Hold={at:readonly[number,number,number];along:readonly[number,number,number];thumb:readonly[number,number,number];fist:number};
+type Hold={at:readonly[number,number,number];along:readonly[number,number,number];thumb:readonly[number,number,number];fist:number|Grip};
 const HOLDS={
   burger:{at:[.082,.012,.0],along:[-.42,-.10,.90],thumb:[.62,.72,.30],fist:.30},
   tray:{at:[.235,-.074,-.15],along:[-.10,.03,.99],thumb:[.98,.16,.10],fist:0},
   goods:{at:[.105,-.006,-.02],along:[-.30,.06,.95],thumb:[.90,.32,.28],fist:.08},
-  basket:{at:[.118,-.20+.413,0],along:[-.05,-.62,.78],thumb:[-1,0,0],fist:.92},
+  basket:{at:[.118,-.20+.413,0],along:[-.05,-.62,.78],thumb:[-1,0,0],fist:round(12)},
   umbrella:{at:[.205,1.03,.27],along:[-.62,-.05,.78],thumb:[-.150,1.12,-.225],fist:.95},
 } as const satisfies Record<string,Hold>;
 /** Work that moves: the cloth over a table, the broom over the pavement. Filled in as the arms are posed. */
-const WORK={at:[0,0,0] as [number,number,number],along:[0,0,1] as [number,number,number],thumb:[0,1,0] as [number,number,number],fist:0};
+const BROOM=round(12);
+const WORK={at:[0,0,0] as [number,number,number],along:[0,0,1] as [number,number,number],thumb:[0,1,0] as [number,number,number],fist:0 as number|Grip};
 /** The broom from its bristles to the end of its handle, now, for somebody of size 1. */
 const broomTip=new THREE.Vector3(),broomEnd=new THREE.Vector3();
 function wipe(t:number){
@@ -598,7 +605,7 @@ function broomNow(t:number){
 function sweepHold(side:number){
   const k=side<0?.875:.60;fingers.subVectors(broomEnd,broomTip).normalize();
   WORK.at[0]=side*(broomTip.x+(broomEnd.x-broomTip.x)*k);WORK.at[1]=broomTip.y+(broomEnd.y-broomTip.y)*k;WORK.at[2]=broomTip.z+(broomEnd.z-broomTip.z)*k;
-  WORK.along[0]=-.55;WORK.along[1]=0;WORK.along[2]=.83;WORK.thumb[0]=side*fingers.x;WORK.thumb[1]=fingers.y;WORK.thumb[2]=fingers.z;WORK.fist=.92;return WORK;
+  WORK.along[0]=-.55;WORK.along[1]=0;WORK.along[2]=.83;WORK.thumb[0]=side*fingers.x;WORK.thumb[1]=fingers.y;WORK.thumb[2]=fingers.z;WORK.fist=BROOM;return WORK;
 }
 /** An arm stretched out to put something down or to take it from a shelf. */
 const STRETCH={at:[.105,1.27,.57],along:[-.15,.05,.99],thumb:[.55,.80,.05]} as const,fingers=new THREE.Vector3(),thumbs=new THREE.Vector3(),sideways=new THREE.Vector3();
@@ -681,7 +688,18 @@ const flat=(o:Triple,a:THREE.Vector3)=>{o[0]=a.x;o[1]=a.y;o[2]=a.z;return o;};
 interface Travel { seen:number;age:number;rate:number;at:THREE.Vector3;off:THREE.Vector3;out:THREE.Vector3 }
 const travels=new WeakMap<Mind,Travel[]>(),wristAt=new THREE.Vector3(),chestAt=new THREE.Vector3(),chestQ=new THREE.Quaternion();
 /** A hand that is suddenly wanted somewhere else - on a wheel, at a tray, back at its side - goes there from where it was. */
-function glide(m:Mind,side:number,fist:number,shrug:number){
+/** How far what they do bends the trunk and the head, and where it draws the eyes: it comes and goes as gently as a person would do it. */
+interface Posture{lean:number;nod:number;turn:number;jaw:number;down:number}
+const postures=new WeakMap<Mind,Posture>(),EASY:Posture={lean:0,nod:0,turn:0,jaw:0,down:0};
+function posture(m:Mind,deed:Deed|undefined,t:number,atOnce:boolean){
+  let o=postures.get(m);if(!o){if(!deed)return EASY;postures.set(m,o={...EASY});}
+  const k=atOnce?1:1-Math.exp(-7*tick());
+  o.lean+=((deed?.lean?.(t)??0)-o.lean)*k;o.nod+=((deed?.nod?.(t)??0)-o.nod)*k;o.turn+=((deed?.turn?.(t)??0)-o.turn)*k;o.down+=((deed?.gaze??0)-o.down)*k;o.jaw=deed?.jaw?.(t)??o.jaw*(1-k);
+  return o;
+}
+/** What the older ways of asking for a gesture mean. */
+const GESTURES:Partial<Record<NonNullable<Pose['gesture']>,DeedName>>={clap:'clap',inspect:'note',pour:'froth',watch:'shade',marshal:'marshal'};
+function glide(m:Mind,side:number,fist:number|Grip,shrug:number){
   let pair=travels.get(m);if(!pair)travels.set(m,pair=[0,1].map(()=>({seen:-9,age:9,rate:0,at:new THREE.Vector3(),off:new THREE.Vector3(),out:new THREE.Vector3()})));
   const a=pair[side<0?0:1],f=picture(),dt=tick();if(a.seen===f)return;
   rig.wrist(side,wristAt);rig.chest(chestAt,chestQ);wristAt.sub(chestAt).applyQuaternion(unbody.copy(chestQ).invert()).divideScalar(rig.size);
@@ -704,6 +722,9 @@ function ride(height:number,sway:number,feet:{x:number;z:number;tread:number;pit
   }
   return h;
 }
+const gift=new THREE.Matrix4(),NONE:readonly Held[]=[],PICNIC:readonly DeedName[]=['croissant','apple','slice','sip'];
+/** Something about a person that never changes, from 0 to 1. */
+const fate=(look:Look)=>{const v=look.shirt*.00071+look.hair*.0019+look.scale*91.7+look.pants*.00037;return v-Math.floor(v);};
 const mien:Mien={lid:0,jaw:0,smile:0,brow:0,gazeX:0,gazeY:0};
 /** Where a hand goes that has nothing better to do, measured from the hips: right, up and forward, and which way the elbow points. */
 interface Rest { x:number;y:number;z:number;k:number;ex:number;ey:number;ez:number }
@@ -728,6 +749,8 @@ export interface Pose {
   /** Hands holding something at a point in the world, by side: a door handle, the edge of a door. */
   grip?:{side:number;x:number;y:number;z:number;k:number;/** How the fist lies, when it is not round something upright. */tilt?:number;yaw?:number;/** Which way the elbow points, seen from the body, when it does not hang down. */elbow?:[number,number,number]}[];
   umbrella?:boolean;
+  /** What their hands are doing, and for some deeds how far through it they are, from 0 to 1. */
+  deed?:DeedName;deedK?:number;
   run?:number;
   bagSwing?:number;
   turnLean?:number;
@@ -933,13 +956,19 @@ export class CharacterRenderer {
     const run=pose.jogging?JOG:pose.run??0;
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
-    const easy=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!rightHand&&!leftHand;
+    // What the hands do: what somebody asks of them, what a gesture means, or what a person sitting down has brought along.
+    const spoken=!!pose.talk||!!pose.listen,idleHands=!pose.water&&!pose.lying&&!pose.carSeat&&!pose.riding&&!pose.passenger&&pose.pedal===undefined&&!pose.carrying&&!pose.heldItem&&!pose.mealTray&&!pose.groceryBasket&&!pose.sweeping&&!pose.wiping&&!pose.link&&!pose.embrace&&pose.row===undefined&&!pose.grip?.length&&!pose.sitIn;
+    let deedName=idleHands?pose.deed??(rightHand||leftHand?undefined:pose.wave?'wave':pose.gesture?GESTURES[pose.gesture]:pose.curling&&pose.sitting?'curl':pose.picnicSnack?PICNIC[Math.floor(fate(look)*997)%PICNIC.length]:pose.sitting&&!pose.settled&&!pose.lap&&!pose.recline&&!pose.reach&&!spoken&&!pose.groundSit?seatedDeed(fate(look)):undefined):undefined;
+    if(deedName&&DEEDS[deedName].both&&(pose.umbrella||pose.dog||pose.picnicBag||pose.paperParcel))deedName=undefined;
+    const deed:Deed|undefined=deedName&&DEEDS[deedName];
+    const easy=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.embrace&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
     // Somebody with an umbrella, a parcel or a lead in one hand still swings the other: `spare` is that side.
-    const right=!!(pose.umbrella||pose.dog||pose.paperParcel),left=!!pose.picnicBag,freeHands=easy&&!right&&!left,spare=!easy||right===left?0:right?-1:1;
+    const right=!!(pose.umbrella||pose.dog||pose.paperParcel),left=!!pose.picnicBag,freeHands=easy&&!right&&!left,waving=pose.wave&&pose.wave<0||pose.umbrella?-1:1;
     const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
     const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
       idle:freeHands&&pose.stride<.05&&!pose.jogging,still:portrait,far});
+    const main=!deed?0:deed.main??(deedName==='wave'?waving:pose.umbrella||pose.dog||pose.paperParcel?-1:m.seed>.88?1:-1),spare=deed?deed.both?0:-main:!easy||right===left?0:right?-1:1,when=clockNow()+m.seed*40;
     // Feet shuffle round when somebody turns where they stand.
     const steps=seated||pose.water?0:m.shuffle;
     const st = seated?pose.stride:Math.max(m.stride,steps);
@@ -1018,7 +1047,8 @@ export class CharacterRenderer {
     const reach = pose.reach ?? 0;
     m.bent+=((pose.wiping?1:0)-m.bent)*(portrait?1:1-Math.exp(-6*tick()));
     const upright = pose.sitIn ? .2*Math.sin(Math.PI*pose.sitIn.k)-.098*pose.sitIn.k+.3*Math.sin(Math.PI*(pose.sitIn.over??0)) : cycling ? .19 : riding ? 0.4 : pose.carSeat ? -.098 : pose.recline ? -.72 : sitting ? 0.06 : st * (pose.carrying ? -.05 : .035+.065*run) + reach * 0.24 + (m.push*.07+m.slump*.055)*(gait?1:0) + (m.habit==='stretch'?-.10*m.habitK:0);
-    const lean = upright+(.34-upright)*m.bent;
+    const bearing=posture(m,deed,when,portrait);
+    const lean = upright+(.34-upright)*m.bent+bearing.lean;
     const twist = sitting || pose.carrying ? 0 : gait?gait.swing*(.16+.06*run)*m.pace-.14*still*m.rest:-sw * 0.075 * st;
     const feet = gait ? [gait.foot(-1,liftL),gait.foot(1,liftR)] : undefined, in_ = pose.sitIn?.k ?? 0;
     // The simple figure's hips, and how high a person's ride on legs that are longer.
@@ -1037,8 +1067,9 @@ export class CharacterRenderer {
     if (pose.water) { glance = .16 * sw + m.yaw*.3; nod = pose.water === 'swim' ? -.70*st : -.1; }
     else if (riding) { glance = m.yaw*.55; nod = -0.3; }
     else if (pose.carSeat) { glance = m.yaw*.7; nod = .1+m.down*.6; }
-    else if (sitting) nod = .05 + m.down + (pose.gesture||pose.settled||pose.lap||pose.recline ? 0 : Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.12);
+    else if (sitting) nod = .05 + m.down + (deed||pose.gesture||pose.settled||pose.lap||pose.recline ? 0 : Math.max(0, Math.sin(pose.phase * 0.7 + own)) * 0.12);
     if(m.habit==='note'&&freeHands)nod+=.30*m.habitK*still;
+    nod+=bearing.nod;glance=glance*(1-.8*bearing.down)+bearing.turn;
     if(m.habit==='stretch')nod-=.22*m.habitK;
     xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + .003 * breathe * still - .012*Math.max(0,m.slump), .022*Math.max(0,m.slump), nod, glance - twist * 0.7, m.tilt+(gait?.05*still*m.rest*(freeHands?1:.5)-roll*.66:0));
     if(pose.lying)m.lid=1;
@@ -1159,6 +1190,21 @@ export class CharacterRenderer {
       const grab=!cycling&&!driving?pose.grip?.find(g=>g.side===side&&g.k>.01):undefined;
       const lift=(m.shrug*.12+.02*m.breath-m.slump*.05)*(sitting?.6:1);
       const load:Hold|undefined=pose.umbrella&&side>0?HOLDS.umbrella:sitting||cycling?undefined:pose.sweeping?sweepHold(side):pose.wiping&&side>0?wipe(pose.phase):pose.groceryBasket?HOLDS.basket:pose.mealTray?HOLDS.tray:!pose.carrying?undefined:pose.heldItem==='burger'?HOLDS.burger:HOLDS.goods;
+      if(deed&&(deed.both||side===main)){
+        // The hand goes where its work wants it, turned the way it wants it, and the arm follows.
+        deed.hand(act,side!==main,when,pose.deedK??0);const from=deed.ground?root:body;
+        fingers.set(-side*act.along[0],-act.along[1],-act.along[2]).transformDirection(from);thumbs.set(side*act.thumb[0],act.thumb[1],act.thumb[2]).transformDirection(from);
+        sideways.crossVectors(fingers,thumbs).normalize();thumbs.crossVectors(sideways,fingers);
+        along.copy(sideways).multiplyScalar(side*act.tip[0]*sc).addScaledVector(fingers,act.tip[1]*sc).addScaledVector(thumbs,act.tip[2]*sc);
+        wrist.set(side*act.at[0],act.at[1],act.at[2]).applyMatrix4(from);if(act.aimed)wrist.sub(along);
+        if(act.near>0){rig.face(reachAt,side*act.face[0],act.face[1],act.face[2]);wrist.lerp(reachAt.sub(along),act.near);}
+        palm.makeBasis(sideways,fingers,thumbs).setPosition(wrist);fkPole.set(side*act.elbow[0],act.elbow[1],act.elbow[2]).transformDirection(body);
+        rig.grasp(side,palm,flat(elbowAt,fkPole),act.fist,lift);steady(m,side,true);joint.copy(body);glide(m,side,act.fist,lift);
+        rig.handFrame(side,lower,sc,0,0);
+        for(const h of deed.props??NONE)if((h.on==='both'||h.on===(side===main?'main':'other'))&&(!far||LARGE.has(h.part)))this.give(h,lower,main,side,when,ry);
+        const out=side>0?rightHand:leftHand;if(out)rig.palm(side,out);
+        continue;
+      }
       if(cycling||driving||load||grab){
         shoulder.set(side*SHOULDER.x,SHOULDER.y,SHOULDER.z).applyMatrix4(body);
         let tip=.35;
@@ -1190,7 +1236,7 @@ export class CharacterRenderer {
         }
         reachGrip(side,sc,grab?.elbow);
         steady(m,side,true);
-        const fist=grab?.3+.55*grab.k:load?load.fist:.88;
+        const fist:number|Grip=grab?.3+.55*grab.k:load?load.fist:driving?WHEEL:BAR;
         rig.clasp(side,joint,lower,palm,load&&!grab?0:tip,fist,lift);
         glide(m,side,fist,lift);
         if(load===WORK&&pose.wiping){rig.handFrame(side,lower,sc,-.211,.014);this.add('cloth',0xffffff,lower);}
@@ -1230,7 +1276,7 @@ export class CharacterRenderer {
         upper = -1.72;
         elbow = -0.2;
         splay = side * 0.04;
-      } else if (pose.lap) {
+      } else if (pose.lap || deed&&sitting&&!pose.groundSit) {
         upper = -.59; elbow = -.85; splay = -side*.18;
       } else if (pose.gesture === 'inspect') {
         upper = side > 0 ? -1.12 - 0.2 * sw : -0.62;
@@ -1331,10 +1377,10 @@ export class CharacterRenderer {
       xform(lower, joint, 0, -UPPER, 0, elbow, 0, 0);
       // Hands that are free to go somewhere: to a hip or a chin, or drawing shapes in the air while their owner speaks.
       const idle=rests[side<0?0:1];idle.k=0;
-      if(!far&&!portrait&&(freeHands||(sitting||pose.groundSit)&&!(pose.groundSit&&pose.reach)&&!pose.carSeat&&!riding&&!pose.passenger&&!pose.gesture&&!pose.lap&&!pose.curling&&!pose.mealTray&&!rightHand&&!leftHand&&!pose.recline)&&(!kit||side>0||pose.groundSit||pose.settled||m.habit==='stretch')){
+      if(!far&&!portrait&&(freeHands||(sitting||pose.groundSit)&&!(pose.groundSit&&pose.reach)&&!pose.carSeat&&!riding&&!pose.passenger&&!pose.gesture&&!pose.lap&&!pose.curling&&!pose.mealTray&&!rightHand&&!leftHand&&!pose.recline&&(!deed||!!pose.groundSit))&&(!kit||side>0||pose.groundSit||pose.settled||m.habit==='stretch')){
         const h=m.habitK*(sitting||pose.groundSit?0:still),t=clockNow(),o=m.seed*40;
         if(pose.groundSit&&pose.picnicSnack&&side>0){const bite=THREE.MathUtils.smoothstep(Math.sin(t*.62+o),.35,.85);rest(side,.15-.115*bite,.12+.40*bite,.25-.07*bite,1,1,-.55,-.2);}
-        else if(pose.groundSit)rest(side,.19+.008*Math.sin(t*.7+o),.075,.25,1,1,-.25,-.55);
+        else if(pose.groundSit&&!deed||pose.groundSit&&side!==main)rest(side,.19+.008*Math.sin(t*.7+o),.075,.25,1,1,-.25,-.55);
         else if(pose.settled)rest(side,.105+.01*Math.sin(t*.5+o+side),.105,.27+.05*(side>0?m.seed-.5:.5-m.seed),1,1,-.2,-.55);
         if(m.talking>.06){
           const beat=t*2.3+o,amount=.5+.5*Math.sin(t*.55+o+side*1.3);
@@ -1349,14 +1395,15 @@ export class CharacterRenderer {
           else if(m.habit==='note'&&side>0)rest(side,.075,.430,.270,h,.5,-1,-.1);
         }
       }
+      const grown:Grip|undefined=pose.dog&&side>0?LEASH:pose.picnicBag&&side<0?LEASH:pose.link&&side*pose.link>0?HANDHOLD:undefined;
       let fist=kit&&side>0&&freeHands?.62:pose.carrying||pose.mealTray?.25:pose.wave?.05:m.curl+.35*run;
       steady(m,side);
       // Turn the forearms under a carried tray and turn the wiping palm onto the cloth.
       let palmTurn = -side * 0.46 * reach;
-      if(held<1)rig.swing(side,joint,lower,-palmTurn,fist,lift);
+      if(held<1)rig.swing(side,joint,lower,-palmTurn,grown??fist,lift);
       if(held>.001){
         wrist.set(0,-.211,.014).applyMatrix4(lower);if(held<1)wrist.lerp(rig.palm(side,reachAt),1-held);
-        rig.hold(side,joint,lower,flat(gripAt,wrist),-palmTurn,fist,lift);
+        rig.hold(side,joint,lower,flat(gripAt,wrist),-palmTurn,grown??fist,lift);
       }
       if(side<0&&grip>.01&&idle.k<=.01){
         // Kit's hand on the strap of the bag, where it lies on the chest.
@@ -1372,7 +1419,7 @@ export class CharacterRenderer {
         along.set(side*.05,0,.07).transformDirection(body).multiplyScalar((.07+.5*Math.max(0,idle.y-.4))*Math.sin(Math.PI*h)*sc);
         rig.bring(side,joint,flat(gripAt,reachAt),flat(elbowAt,fkPole),h,flat(overAt,along),fist,lift);
       }
-      glide(m,side,fist,lift);
+      glide(m,side,grown??fist,lift);
       // Whatever is in the hand goes where the hand really is.
       rig.handFrame(side,lower,sc,-.211,.014);
       if(kit&&freeHands&&side>0)
@@ -1400,27 +1447,50 @@ export class CharacterRenderer {
         this.add('lead', 0x613839, joint);
       }
       const out=side>0?rightHand:leftHand;if(out)rig.palm(side,out);
-      if (pose.curling && sitting) this.add('dumbbell', 0xffffff, lower);
+      if (pose.curling && sitting && !deed) this.add('dumbbell', 0xffffff, lower);
       if (pose.picnicBag && side < 0) {
         p.set(0,-.21,.02).applyMatrix4(lower);
         joint.compose(p,q.setFromEuler(e.set(.08*sw*st,ry,0,'YXZ')),s.setScalar(sc));
         this.add('picnicBag',0xffffff,joint);
       }
-      if (pose.picnicSnack && side > 0) {
+      if (pose.picnicSnack && !deed && side > 0) {
         xform(joint,lower,0,-.235,.015,.9,0,.16);
         this.add('picnicPastry',0xffffff,joint);
       }
       if (pose.paperParcel && side > 0) this.add('paperParcel', 0xffffff, lower);
+    }
+    if(deed?.props&&main)for(const h of deed.props){
+      if(h.on==='main'||h.on==='other'||h.on==='both'||far&&!LARGE.has(h.part))continue;
+      if(h.on==='body')lower.copy(body);
+      else{
+        rig.palm(main,wrist);rig.palm(-main,reachAt);
+        if(h.on==='mid')lower.copy(body).setPosition(p.addVectors(wrist,reachAt).multiplyScalar(.5));
+        else{
+          // Something long through both fists: ahead is from the other hand to this one, and it lies the way the body stands.
+          thumbs.subVectors(wrist,reachAt).normalize();sideways.setFromMatrixColumn(body,0).normalize();fingers.crossVectors(thumbs,sideways).normalize();sideways.crossVectors(fingers,thumbs);
+          lower.makeBasis(sideways,fingers,thumbs).scale(s.setScalar(sc)).setPosition(wrist);
+        }
+      }
+      this.give(h,lower,main,main,when,ry);
     }
     rig.skirt(swayX*1.6+.03*st*sw,trailZ*1.3);
     rig.tail(swayX,trailZ);
     this.wear(outfit,pose.water?outfit.swim:outfit.parts,!!outfit.pack&&!pose.water&&!pose.carSeat&&!perched&&!pose.recline,portrait?0:distance<7?0:distance<17?1:2,m);
   }
 
+  /** Puts something into a hand, or between two. */
+  private give(h:Held,at:THREE.Matrix4,main:number,side:number,t:number,ry:number){
+    if(h.show&&!h.show(t))return;
+    gift.multiplyMatrices(at,h.fix[side>0?1:0]);
+    if(h.upright){const g=gift.elements,size=Math.hypot(g[0],g[1],g[2]);gift.compose(p.setFromMatrixPosition(gift),q.setFromEuler(e.set(0,ry,0)),s.setScalar(size));}
+    h.move?.(gift,t,main);this.add(h.part,0xffffff,gift);
+  }
+
   /** Puts whoever the skeleton is standing as into the picture. */
   private wear(outfit:Outfit,parts:string[],pack:boolean,level:number,m:Mind){
     if(!this.crowd.ready)return;
-    mien.lid=m.lid;mien.jaw=m.jaw;mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=m.eyeY;
+    const bearing=postures.get(m)??EASY;
+    mien.lid=Math.min(1,m.lid+.20*bearing.down);mien.jaw=Math.min(1,m.jaw+bearing.jaw);mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up;mien.gazeX=m.eyeX;mien.gazeY=Math.max(-1,m.eyeY-.7*bearing.down);
     this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
   }
 

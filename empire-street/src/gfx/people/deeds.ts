@@ -15,8 +15,8 @@ type P = readonly [number, number, number];
 export interface Act { at: V; along: V; thumb: V; elbow: V; tip: V; face: V; near: number; aimed: boolean; fist: Grip | number }
 export const act: Act = { at: [0, 0, 0], along: [0, 0, 1], thumb: [0, 1, 0], elbow: [.6, -1, -.3], tip: [0, 0, 0], face: [0, 0, 0], near: 0, aimed: false, fist: 0 };
 
-/** Something in a hand, between the hands, on the body or on the ground; for a person who does it with the hand on the -x side, and with the other. */
-export interface Held { part: PropName; on: 'main' | 'other' | 'both' | 'mid' | 'body'; fix: readonly [THREE.Matrix4, THREE.Matrix4]; upright?: boolean; show?(t: number): boolean; move?(m: THREE.Matrix4, t: number, main: number): void }
+/** Something in a hand, in each, between the two, through both like a shaft (ahead is from the other hand to this one), or on the body; for a person who does it with the hand on the -x side, and with the other. */
+export interface Held { part: PropName; on: 'main' | 'other' | 'both' | 'mid' | 'shaft' | 'body'; fix: readonly [THREE.Matrix4, THREE.Matrix4]; upright?: boolean; show?(t: number): boolean; move?(m: THREE.Matrix4, t: number, main: number): void }
 export interface Deed {
   /** Both hands are busy. Otherwise the other one hangs, swings or rests as it likes. */
   both?: boolean;
@@ -183,10 +183,10 @@ const D = {
   hang: { both: true, nod: () => -.34, hand(h, other, t) { const u = cycle(t + (other ? 1.7 : 0), 3.4), k = up(u, .30, .45, .60, .80); lay(h, S([0, 0, 0], [-.18, .90, .40], [-.78, -.10, -.30], [.9, -.5, .1]), pinch(.50, .62 + .10 * k, 5)); aim(h, .185 - .045 * k, .925 + .016 * k, .31, touch); }, props: [held('mid', 'cloths', same([1, 0, 0], [0, 1, 0], [0, .040, .012]))] },
 
   // --------------------------------------------------------------------------------------------- long tools and handles
-  rake: { both: true, ground: true, gaze: .6, lean: () => .16, nod: () => .20, hand(h, other, t) { longTool(h, other, t, 3.0); }, props: [held('mid', 'rake', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
-  hoe: { both: true, ground: true, gaze: .7, lean: () => .22, nod: () => .22, hand(h, other, t) { longTool(h, other, t, 2.2); }, props: [held('mid', 'hoe', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
+  rake: { both: true, ground: true, gaze: .6, lean: () => .16, nod: () => .20, hand(h, other, t) { longTool(h, other, t, 3.0); }, props: [held('shaft', 'rake', same([1, 0, 0], [0, 0, -1], [0, 0, .80]))] },
+  hoe: { both: true, ground: true, gaze: .7, lean: () => .22, nod: () => .22, hand(h, other, t) { longTool(h, other, t, 2.2); }, props: [held('shaft', 'hoe', same([1, 0, 0], [0, 0, -1], [0, 0, .80]))] },
   /** Fists on the rod, one ahead of the other; now and then a slow pull. */
-  fish: { both: true, gaze: .1, hand(h, other, t) { const pull = .045 * up(cycle(t, 9), .60, .68, .74, .90), z = other ? .19 : .33; lay(h, S([.004, .055 + .57 * z / .82 + pull, z - pull * .5], [0, 0, 0], [0, 0, 0], [.8, -.9, -.3]), round(12)); bar(h, [-.02, .57, .82], other ? [.55, .60, -.42] : [.62, .55, -.38], .30); } },
+  fish: { both: true, gaze: .1, hand(h, other, t) { const pull = .045 * up(cycle(t, 9), .60, .68, .74, .90), z = other ? .19 : .33; lay(h, S([.004, .055 + .57 * z / .82 + pull, z - pull * .5], [0, 0, 0], [0, 0, 0], [.8, -.9, -.3]), round(12)); bar(h, [-.02, .57, .82], other ? [.55, .60, -.42] : [.62, .55, -.38], .30); }, props: [held('shaft', 'rod', same([1, 0, 0], [0, 1, 0], [0, 0, -.02]))] },
   /** The reel in two fists, overhand; winding, then letting out. */
   kite: { both: true, nod: () => -.36, lean: () => -.05, hand(h, other, t) { const a = t * 2.1 + (other ? Math.PI : 0), wind = up(cycle(t, 10), .1, .2, .6, .72); lay(h, S([.080, .24 + .035 * Math.sin(a) * wind, .33 + .035 * Math.cos(a) * wind], [0, -.45, .89], [-1, 0, 0]), round(11)); }, props: [held('mid', 'reel', same([1, 0, 0], [0, 1, 0], [0, 0, 0]))] },
   /** Hands on the ropes of a swing. */
