@@ -10,7 +10,7 @@ ES modules need a web server. From the repository root:
 python3 -m http.server 8123
 ```
 
-Then open http://localhost:8123/afterdark/next/.
+Then open http://localhost:8123/afterdark/next/. Al Ma'bela opens directly at http://localhost:8123/afterdark/next/mabela.html, or from the Places button.
 
 ## Controls
 

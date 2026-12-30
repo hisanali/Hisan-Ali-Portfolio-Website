@@ -381,9 +381,20 @@ The freeze is commit `529cfb23`. `git log -- afterdark/next` gives the latest.
 
 Phone, directions, money and jobs. Missions, properties, customisation, more vehicles. Private two-player. None of these is started, except the small set of things already in the save (money, food, fuel, clothes, time, weather, place).
 
-## Proposed direction: real Oman
+## Real Oman: Al Ma'bela, block 1
 
-The proposal for building the real Muscat block by block, starting at Bella Bathwares in Ma'bela, is in [docs/oman-master-plan.md](docs/oman-master-plan.md). It is waiting for approval; the freeze above still holds for the Muttrah map.
+Approved and built as a second place; the Muttrah map stays frozen and unchanged. The plan is in [docs/oman-master-plan.md](docs/oman-master-plan.md), and [docs/mabela-checklist.md](docs/mabela-checklist.md) says building by building what is known and what is a guess.
+
+- [x] 600 x 600 m on the real streets and 207 real building outlines, turned to follow Halban Street.
+- [x] Bella Bathwares Mabellah outside from photographs; a showroom to walk into (inside approximate).
+- [x] Hotel apartments, mosque, shop rows, workshops with open bays, sheds, homes with yards, planted roundabout.
+- [x] Traffic and people on the real junctions: two minutes at three corners with no contact.
+- [x] Places button: drive between Muttrah and Al Ma'bela. It takes 50 minutes of game time and 7 litres, and the save carries across both ways.
+- [x] Fixed for both places: the picture was black until the first light effect had loaded.
+- [ ] 201 of 207 buildings have approximate fronts, because no photographs of them were found.
+- [ ] Not measured on a real phone or graphics card.
+
+Loading, software drawing, compressed, one run at each of two sizes: Ma'bela can be played after 3.8 and 4.6 s with 0.9 MB; Muttrah 4.8 and 5.4 s with 1.0 MB; Lantern Quarter 19.0 and 18.2 s with 7.1 MB. Without a graphics card the last details arrive after about two minutes in Ma'bela and longer in Muttrah, the same as the version before; frames there take about 0.4 s, so 60 frames a second is still unproven.
 
 ## Future extensions: ideas only
 
