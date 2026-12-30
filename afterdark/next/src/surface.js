@@ -21,18 +21,18 @@ export function relief(g) {
 }
 const TILT = `vec3 tilt(vec2 k, vec2 u, vec3 N){ vec3 a=dFdx(-vViewPosition), b=dFdy(-vViewPosition), p=cross(b,N), q=cross(N,a); vec2 s=dFdx(u), t=dFdy(u); vec3 T=p*s.x+q*t.x, B=p*s.y+q*t.y; float d=max(dot(T,T),dot(B,B)); return d>0.?normalize(N+(T*k.x+B*k.y)*inversesqrt(d)*faceDirectionK):N; }`.replace('*faceDirectionK', '');
 // how strongly each surface shows it: [gravel, how often it repeats, plaster, how often, broad unevenness of the whole wall]
-const RISE = { wall: [.10, 1.3, .42, .37, .20], stone: [.26, 1.3, .36, .5, .15], road: [.85, 1.15, 0, 1, .12], pave: [.42, 1.05, .16, .6, .10], sand: [.35, .9, 0, 1, 0] };
+export const RISE = { wall: [.10, 1.3, .42, .37, .20], stone: [.26, 1.3, .36, .5, .15], road: [.85, 1.15, 0, 1, .12], pave: [.42, 1.05, .16, .6, .10], sand: [.35, .9, 0, 1, 0] };
 /** small things of paint, plastic and metal: handled, dusty on top, never quite the same shine all over. Measured on the thing itself, so it moves with it */
 export function thing(s, dt, metal) {
   s.uniforms.dt = dt; s.uniforms.rl = RELIEF; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO, vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vON=normal;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO, vON; uniform sampler2D dt; float tR=0.;').replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 a=abs(vON); vec2 q=a.y>.6?vO.xz:a.x>a.z?vO.zy:vO.xy; vec4 t1=texture2D(dt,q*.31+vO.y*.05), t2=texture2D(dt,q*1.7+.3); float up=smoothstep(.55,.95,vON.y), low=1.-smoothstep(0.,.45,vO.y);
     diffuseColor.rgb*=(.93+.14*t1.r)*(.965+.07*t2.b); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.39,.30),up*(.05+.15*t1.r*t2.r)); ${metal ? 'float sc=smoothstep(.62,.9,texture2D(dt,vec2(q.x*.8+q.y*.7,(q.y-q.x)*9.)).b); tR=(t1.r-.5)*.26+(t2.r-.5)*.16+up*.12+sc*.10;' : 'tR=(t1.r-.5)*.16+up*.06+(t2.b-.5)*.05;'} }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+tR,.05,1.);');
 }
-const F = {
+export const F = {
   // plaster and stone: uneven colour, hairline cracks, splashed dirt at the foot, weed where the sea reaches
   wall: 5, stone: 5, road: 4.5, pave: 3.2, sand: 6, rock: 1,
 };
-const CODE = {
+export const CODE = {
   wall: `float up=abs(vN2.y), foot=smoothstep(.35+.8*n1,0.,vW.y)*step(-.25,vW.y)*(1.-smoothstep(.5,.8,up)); diffuseColor.rgb*=(.84+.30*n1)*(.92+.16*n2)*(.94+.12*gr); diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.53,.45),foot*(.35+.45*n2)); diffuseColor.rgb*=1.-.42*texture2D(dt,m*.19).g*smoothstep(.5,.75,n1);`,
   road: `float a2=texture2D(dt,m*2.3).b, fade=smoothstep(26.,4.,length(vViewPosition)); diffuseColor.rgb*=(.80+.36*n1)*(.90+.20*n2)*mix(1.,.62+.72*mix(gr,a2,.45),.35+.65*fade); diffuseColor.rgb*=1.-.5*texture2D(dt,m*.13+.37).g*smoothstep(.45,.7,n1); roughSwing=(gr-.5)*.25-.10*smoothstep(.6,.8,n1); { float sd=abs(vW.z-300.), du=step(sd,7.02)*step(abs(vW.x),702.)*step(vW.y,-.05)*smoothstep(4.9+1.9*n1,7.1,sd)*smoothstep(.25,.7,texture2D(dt,vec2(vW.x*.031,sd*.09)).r*.7+gr*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.385,.295)*(.8+.4*gr),du*.72); }`,
   pave: `{ vec2 sb=vMapUv*8.; float rw=floor(-sb.y), cl=floor(sb.x-.5*mod(rw,2.)); vec2 h=RH(vec2(cl,rw)), h2=RH(vec2(floor(cl/3.+h.x*.0),floor(rw/2.))+41.); float near=1.-smoothstep(.35,1.1,max(fwidth(sb.x),fwidth(sb.y))); vec3 tn=vec3(.84+.30*h.x); tn*=mix(vec3(1.),mix(vec3(1.08,.98,.86),vec3(.90,.95,1.02),h.y),.55); if(h.y>.955) tn=vec3(1.22,1.24,1.26); else if(h.y<.035) tn=vec3(.60,.58,.56); else if(h2.x>.965) tn*=vec3(.80,.84,.88); diffuseColor.rgb*=mix(vec3(1.),tn,near); } diffuseColor.rgb*=(.80+.36*n1)*(.90+.20*n2)*(.90+.20*gr); float gum=smoothstep(.90,.96,texture2D(dt,m*.31+.7).b)*smoothstep(.55,.75,n1); diffuseColor.rgb*=1.-.35*gum; roughSwing=(n2-.5)*.22;`,
