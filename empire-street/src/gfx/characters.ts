@@ -173,7 +173,7 @@ const SHOULDER_Y = 0.354;
 const UPPER = 0.22;
 const HEAD_Y = 0.71;
 /** Where a person's shoulders are from the middle of the hips, and how high their hips are when they stand (at scale 1, in metres). */
-const SHOULDER = {x:.163, y:.473, z:-.011}, STAND = .892;
+const SHOULDER = {x:.163, y:.473, z:-.011}, STAND = .903;
 /** Chairs are 0.36 high and seated customers stand on a 0.1 step: this puts their hips on the seat. */
 export const TRAY_TABLE_Y = 0.836;
 /** How high the hips are of somebody sitting cross-legged on a rug. */
@@ -652,10 +652,10 @@ function glide(m:Mind,side:number,fist:number,shrug:number){
 }
 /** How high the hips ride over the feet: as high as both legs reach, and never on a leg that is quite straight. */
 function ride(height:number,sway:number,feet:{x:number;z:number;tread:number;pitch:number;hip:number}[]){
-  let h=ANKLE+(height-SOLE)*LEG/.754;
+  let h=ANKLE+(height-SOLE)*LEG/.754*1.0135;
   for(let i=0;i<2;i++){
     const f=feet[i],solid=ANKLE-SOLE,dx=f.x-sway-(i?.094:-.094),dz=f.z+solid*Math.sin(f.pitch)-f.hip*.4;
-    const top=f.tread+solid*Math.cos(f.pitch)+Math.sqrt(Math.max(.2,(LEG*.988)**2-dx*dx-dz*dz)),near=Math.max(0,.03-Math.abs(h-top))/.03;
+    const top=f.tread+solid*Math.cos(f.pitch)+Math.sqrt(Math.max(.2,(LEG*.9965)**2-dx*dx-dz*dz)),near=Math.max(0,.03-Math.abs(h-top))/.03;
     h=Math.min(h,top)-near*near*.0075;
   }
   return h;
@@ -989,7 +989,7 @@ export class CharacterRenderer {
     xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + .003 * breathe * still - .012*Math.max(0,m.slump), .022*Math.max(0,m.slump), nod, glance - twist * 0.7, m.tilt+(gait?.05*still*m.rest*(freeHands?1:.5)-roll*.66:0));
     if(pose.lying)m.lid=1;
     const outfit=dress(look),size=BUILD*sc;
-    rig.trunk(size,rootAt.set(x,y,z),hipSpot.setFromMatrixPosition(hips),hips,body,headM,far);
+    rig.trunk(size,rootAt.set(x,y,z),hipSpot.setFromMatrixPosition(hips),hips,body,headM,far,outfit.broad);
     if(pose.lying){
       for(let side=-1;side<=1;side+=2){
         xform(joint,root,side*.09,HIP,0,0,0,0);xform(lower,joint,0,-THIGH,0,0,0,0);rig.leg(side,joint,lower,.60,0,-99,THIGH);

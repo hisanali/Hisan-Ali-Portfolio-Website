@@ -70,14 +70,14 @@ const toWay = Array.from({ length: WAYS }, (_, i) => step(Mid.pelvis, DRAPE + i)
 const GRIP: V = [.080, -.026, .004];
 const setTurn = (b: number, m: THREE.Matrix4, near: number, x = v(), y = v(), z = v()) => { axis(y, m, 1); axis(z, m, 2); square(z, z, y); cross(x, y, z); turn(b, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2], near); };
 
-const a0 = v(), a1 = v(), a2 = v(), a3 = v(), a4 = v(), a5 = v(), a6 = v(), hip = v(), knee = v(), foot = v(), dir = v(), low = v(), pole = v(), fr = v(), hand = v(), thumb = v(), back = v(), lastAlong = v(), lastThumb = v();
+const a0 = v(), a1 = v(), a2 = v(), a3 = v(), a4 = v(), a5 = v(), a6 = v(), hip = v(), knee = v(), foot = v(), dir = v(), low = v(), pole = v(), fr = v(), hand = v(), thumb = v(), back = v(), lastAlong = v(), lastThumb = v(), wide = v();
 /** One person's skeleton, worked out afresh for every picture. */
 export const rig = {
   /** Metres per metre of the skeleton for whoever is being drawn. */
-  size: 1, root: v(), far: false,
+  size: 1, root: v(), far: false, broad: 1,
   /** `hips` and `body` say how the hips and the chest are turned, `skull` the head; `at` is the middle of the hips. */
-  trunk(size: number, root: THREE.Vector3, at: THREE.Vector3, hips: THREE.Matrix4, body: THREE.Matrix4, skull: THREE.Matrix4, far: boolean) {
-    this.size = size; this.far = far; const U = size; this.root[0] = root.x; this.root[1] = root.y; this.root[2] = root.z;
+  trunk(size: number, root: THREE.Vector3, at: THREE.Vector3, hips: THREE.Matrix4, body: THREE.Matrix4, skull: THREE.Matrix4, far: boolean, broad = 1) {
+    this.size = size; this.far = far; this.broad = broad; const U = size; this.root[0] = root.x; this.root[1] = root.y; this.root[2] = root.z;
     setTurn(Mid.chest, body, Mid.chest); setTurn(Mid.neck, hips, Mid.chest); setTurn(Mid.head, skull, Mid.chest);
     blend(Mid.pelvis, Mid.neck, Mid.chest, .22); blend(Mid.waist, Mid.neck, Mid.chest, .62); place(Mid.pelvis, [at.x, at.y, at.z]);
     hang(Mid.waist, Mid.pelvis, toWaist, U); hang(Mid.chest, Mid.waist, toChest, U); hang(Mid.neck, Mid.chest, toNeck, U); blend(Mid.neck, Mid.chest, Mid.head, .46); hang(Mid.head, Mid.neck, toHead, U);
@@ -100,11 +100,13 @@ export const rig = {
     if (pitch > .04 && h < .09 * U) bend = clamp(pitch - Math.asin(clamp(h / (.062 * U), 0, 1)), 0, 1.0);
     if (bend > .01) { const k = Math.cos(bend), n = Math.sin(bend), y = axis(a2, shoe, 1); square(y, y, z); put(a3, z, k); more(a3, y, n); put(a4, y, k); more(a4, z, -n); aim(b + Limb.toe, trunkLay, a4, a3, b + Limb.foot); } else copyTurn(b + Limb.toe, b + Limb.foot);
   },
+  /** From the collar to the shoulder of somebody this broad. */
+  across(s: number) { const a = toShoulder[s]; wide[0] = a[0] * this.broad; wide[1] = a[1]; wide[2] = a[2]; return wide; },
   /** Lifts the collar bone a little with a raised arm and hangs the shoulder from it. */
   collar(side: number, toward: V, shrug: number) {
     const s = side < 0 ? 0 : 1, b = s ? RIGHT : LEFT, U = this.size; hang(b, Mid.chest, toCollar[s], U); const down = turnBy(a0, Mid.chest, UP, -1), fore = turnBy(a1, Mid.chest, AHEAD, 1), c = dot(down, toward), up = clamp(.30 * (Math.acos(clamp(c, -1, 1)) - .75), 0, .52) + shrug, ahead = clamp(.20 * dot(fore, toward), -.05, .20);
     // Up about the line running forward, then forward about the line running up.
-    put(a2, UP); turnBy(a3, Mid.chest, [side, 0, 0], 1); put(a4, a3, Math.cos(up)); more(a4, down, -Math.sin(up)); unit(a4); more(a4, fore, ahead); unit(a4); if (!square(a5, fore, a4)) put(a5, fore); aim(b, side < 0 ? collarLay[0] : collarLay[1], a4, a5, Mid.chest); hang(b + Limb.upper, b, toShoulder[s], U);
+    put(a2, UP); turnBy(a3, Mid.chest, [side, 0, 0], 1); put(a4, a3, Math.cos(up)); more(a4, down, -Math.sin(up)); unit(a4); more(a4, fore, ahead); unit(a4); if (!square(a5, fore, a4)) put(a5, fore); aim(b, side < 0 ? collarLay[0] : collarLay[1], a4, a5, Mid.chest); hang(b + Limb.upper, b, this.across(s), U);
   },
   /** An arm that swings freely: the same angles as the simple figure's, on arms of a person's length. */
   swing(side: number, upper: THREE.Matrix4, lower: THREE.Matrix4, palmTurn: number, fist: number, shrug = 0) {
@@ -131,7 +133,7 @@ export const rig = {
   /** Finds the elbow for a wrist at `foot`, bending toward `pole`. With a longer `c` the forearm and the hand count as one. */
   solve(side: number, s: number, b: number, shrug: number, c: number) {
     const U = this.size;
-    hang(b, Mid.chest, toCollar[s], U); copyTurn(b, Mid.chest); hang(b + Limb.upper, b, toShoulder[s], U); at(hip, b + Limb.upper); sub(dir, foot, hip); unit(dir); this.collar(side, dir, shrug); at(hip, b + Limb.upper);
+    hang(b, Mid.chest, toCollar[s], U); copyTurn(b, Mid.chest); hang(b + Limb.upper, b, this.across(s), U); at(hip, b + Limb.upper); sub(dir, foot, hip); unit(dir); this.collar(side, dir, shrug); at(hip, b + Limb.upper);
     const a = upperLong * U, most = (a + c) * .995; sub(dir, foot, hip); let d = len(dir) || 1e-6; if (d > most) { put(foot, hip); more(foot, dir, most / d); d = most; } const least = Math.abs(a - c) + .09 * U; unit(dir); if (d < least) { put(foot, hip); more(foot, dir, least); d = least; }
     if (!square(pole, pole, dir)) square(pole, [side * .5, -1, -.3], dir); const m = (d * d + a * a - c * c) / (2 * d), off = Math.sqrt(Math.max(0, a * a - m * m)); put(knee, hip); more(knee, dir, m); more(knee, pole, off); sub(dir, knee, hip); unit(dir); sub(low, foot, knee); unit(low);
   },

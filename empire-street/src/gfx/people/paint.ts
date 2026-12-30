@@ -19,6 +19,8 @@ void carry(int row, float size, inout vec3 p, inout vec3 n) {
   float l = 1. / length(q); q *= l; d *= l; vec3 s = p * size;
   p = s + 2. * cross(q.xyz, cross(q.xyz, s) + q.w * s) + 2. * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz)); n = n + 2. * cross(q.xyz, cross(q.xyz, n) + q.w * n);
 }
+/** How much fuller than flat the pattern's chest is (m). Everything worn over it goes back with it. */
+float swell(vec2 q) { float ax = abs(q.x); return .036 * smoothstep(1.055, 1.165, q.y) * smoothstep(1.318, 1.17, q.y) * (.35 + .65 * smoothstep(0., .09, ax)) * (1. - smoothstep(.118, .165, ax)); }
 /** What this person's own build, sleeves, hat and coat do to a point before it moves. In metres, standing at rest. */
 void fit(int row, inout vec3 p, vec3 n) {
   vec4 shape = told(row, ${SHAPE}), wear = told(row, ${SHAPE + 2});
@@ -26,6 +28,7 @@ void fit(int row, inout vec3 p, vec3 n) {
   float belly = exp(-pow((p.y - 1.03) / .15, 2.)) * smoothstep(.27, .15, abs(p.x));
   p += n * shape.y * (.30 + .95 * belly) * (aMark.x < .5 ? .35 : 1.);
   p += n * aMark.z * wear.w;
+  if (p.z > 0. && p.y > 1.05 && p.y < 1.32) { float k = mix(.16, .76, shape.x) * smoothstep(0., .055, p.z), h = swell(p.xy); n.xy += k * n.z / .004 * vec2(swell(p.xy + vec2(.004, 0.)) - h, swell(p.xy + vec2(0., .004)) - h); n = normalize(n); p.z -= h * k; }
 #endif
 #ifdef LIMB
   if (p.y > .69) { vec2 along = vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)}), o = vec2(abs(p.x) - .152, p.y - 1.29); float t = dot(o, along), k = mix(.5, 1., smoothstep(wear.x - .040, wear.x - .010, t)); vec2 line = along * t + vec2(.152, 1.29); vec3 mid = vec3(line.x * sign(p.x), line.y, -.012); p = mix(mid, p, k); }
@@ -54,7 +57,6 @@ void feel(int row, inout vec3 p, inout vec3 n) {
     // Nobody has quite the same jaw, cheeks, nose or chin.
     float jaw = smoothstep(-.035, -.075, f.y) * smoothstep(-.125, -.10, f.y), cheek = exp(-pow((f.y + .034) / .022, 2.)), front = smoothstep(.03, .07, f.z), nose = front * smoothstep(.021, .009, abs(f.x)) * smoothstep(-.056, -.044, f.y) * smoothstep(.004, -.018, f.y);
     p.x *= 1. + .075 * own.x * jaw + .035 * own.y * cheek; p.z += .0042 * own.z * nose; p.x *= 1. + .13 * own.w * nose; p.y -= .005 * own.y * smoothstep(-.078, -.105, f.y) * step(-.13, f.y);
-    p.y -= mood.x * .0;
   }
   if (zone != 1.) {
     float s = f.x < 0. ? -1. : 1., turn = aMove.x * shape.z; vec3 c = vec3(s * .0314, 1.488, .076), o = p - c; float a = cos(turn), b = sin(turn); if (turn != 0.) { p.y = c.y + o.y * a - o.z * b; p.z = c.z + o.y * b + o.z * a; n.yz = vec2(n.y * a - n.z * b, n.y * b + n.z * a); }
@@ -109,7 +111,7 @@ const FACE = /* glsl */`
     float lip = smoothstep(-low - .9, -low + 1.1, y) * (1. - smoothstep(up - 1.1, up + .9, y)) * smoothstep(25.5, 22., ax) * step(50., f.z); vec3 rose = bare * mix(vec3(.80, .46, .44), vec3(.86, .63, .60), man) * (y > 0. ? .86 : 1.) * (.94 + .10 * sin(f.x * 3.1 + sin(f.x * 1.3) * 2.)); diffuseColor.rgb = mix(diffuseColor.rgb, rose, lip * mix(.92, .62, man)); fRough = mix(fRough, .34, lip);
     float seam = 1. - smoothstep(.25, .95 + mm * .5, abs(y)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(bare * vec3(.30, .13, .12), vec3(.045, .012, .010), clamp(shape.w * 3., 0., 1.)), seam * smoothstep(26., 23., ax) * step(50., f.z) * (.80 + .2 * shape.w));
     // ---- brows: short hairs lying outward ----
-    float b = (ax - 12.5) / 38., arch = 14.6 + 6.4 * smoothstep(0., .70, b) - 5.6 * smoothstep(.62, 1.06, b) + own.y * 1.2, half_ = mix(mix(2.5, 3.5, man), .9, smoothstep(.35, 1.05, b)) * (.85 + .5 * own.x), v = (f.y - arch) / half_, edge = smoothstep(-.03, .10, b) * (1. - smoothstep(.93, 1.04, b)) * (1. - smoothstep(.55, 1.15, abs(v)));
+    float b = (ax - 12.5) / 38., arch = 17.6 + 3.4 * smoothstep(0., .70, b) - 5.2 * smoothstep(.60, 1.06, b) + own.y * 1.2, half_ = mix(mix(2.5, 3.5, man), .9, smoothstep(.35, 1.05, b)) * (.85 + .5 * own.x), v = (f.y - arch) / half_, edge = smoothstep(-.03, .10, b) * (1. - smoothstep(.93, 1.04, b)) * (1. - smoothstep(.55, 1.15, abs(v)));
     float strands = .5 + .5 * sin((f.y * .72 - ax * mix(-.35, .75, smoothstep(0., .8, b))) * 4.2 + fine.b * 6.); strands = mix(strands, .55, smoothstep(.25, .8, mm)); diffuseColor.rgb = mix(diffuseColor.rgb, hairs * mix(.55, .8, smoothstep(.0, .12, hairs.g)), edge * front * (.42 + .52 * strands)); 
     // ---- the line of the lashes ----
     float w = clamp((ax - 31.4) / 16., -1.02, 1.02), c = max(0., 1. - w * w), lidUp = 7.3 * pow(c, .58) * (1. - .05 * w) + w * 1.5, lidLow = -6. * pow(c, .72) * (1. + .18 * w) + w * 1.5, rim = step(abs(ax - 31.4), 17.) * step(40., f.z); float upper = rim * (1. - smoothstep(.5, 1.9, abs(f.y - lidUp - .5))), lower = rim * (1. - smoothstep(.2, 1.1, abs(f.y - lidLow + .3)));
@@ -159,7 +161,7 @@ export function peopleMaterial(kind: Kind, table: { value: THREE.Texture | null 
   m.onBeforeCompile = (shader, renderer) => {
     ink?.onBeforeCompile(shader, renderer); Object.assign(shader.uniforms, lampSpill, { uPeople: table });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${READ}${FEEL}${PASS_VERTEX}`).replace('#include <beginnormal_vertex>', PLACE).replace('#include <begin_vertex>', `vec3 transformed = set; vec4 tint = told(who, ${TINT} + int(aMark.x));
-  vWorldAt = (modelMatrix * vec4(set, 1.)).xyz; vRest = rest; vTint = tint; vWho = who; vZone = aMark.w; vLook = vec3(0., aMark.y, told(who, ${SHAPE + 3}).y * 7.); if (uNightSpill > 0.) vLook.x = uNightSpill * texture2D(uSpill, (base.xz - uBounds.xy) * uBounds.zw).r; vLit = max(0., aLit.w);`)
+  vWorldAt = (modelMatrix * vec4(set, 1.)).xyz; vRest = rest; vTint = tint; vWho = who; vZone = aMark.w; vLook = vec3(0., aMark.y / 255., told(who, ${SHAPE + 3}).y * 7.); if (uNightSpill > 0.) vLook.x = uNightSpill * texture2D(uSpill, (base.xz - uBounds.xy) * uBounds.zw).r; vLit = max(0., aLit.w);`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nif (aRow < 0.) gl_Position = vec4(2., 2., 2., 1.);');
     shader.vertexShader = shader.vertexShader.replace('flat out float vZone;', 'flat out float vZone; varying float vLit;');
     const paint = kind === 'face' ? FACE : kind === 'limb' ? LIMB : kind === 'hair' ? HAIR : CLOTH;
