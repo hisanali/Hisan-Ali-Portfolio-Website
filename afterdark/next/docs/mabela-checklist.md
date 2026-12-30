@@ -16,12 +16,15 @@
 
 | Item | State |
 |---|---|
-| Height, panel layout, red block, window positions | measured from photographs, about 3.5 cm to a unit |
+| Height, panel layout, red block, window positions | measured from the photograph on Bella's own site (2494 px wide). The camera position was solved from the true map outline; a car of known size shows the picture is not stretched. Roof edge 12.4 m (first read as 13.45 m) |
+| Stair tower on the roof | measured from the same photograph: 1.15 m deep, 3.3 m long, top 15.5 m |
+| White building with merlons behind | its two rooftop rooms are placed from the photograph, top about 21.6 m. Its number of floors and the rest of it are **approximate**: the sky in the photograph was replaced, so what stands beside it cannot be told |
 | WATER STUDIO, tap, Bella and flag, product pills | drawn by us from photographs |
 | White piers, light strips by the door, downlights, red window reveals | from photographs |
-| Side street front | partly seen, the rest approximate |
+| Side street front | from the photograph, except what the parked cars hide |
 | Back | approximate |
-| Forecourt paving, kerb and parked cars | from photographs. The cars are our own models, so makes do not match |
+| Forecourt paving, kerb and parked cars | from photographs. Kinds, colours and order follow the photograph; they are our own models, so makes do not match. The paving may reach further towards the street than ours |
+| Blue number plates, green matting, lit sign in the window | from the photograph. The lit sign cannot be read there, so ours has bars in place of words |
 | Showroom inside | **approximate**: no photograph of the inside was found |
 
 ## Names

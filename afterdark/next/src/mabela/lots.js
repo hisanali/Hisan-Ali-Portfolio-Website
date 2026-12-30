@@ -19,4 +19,4 @@ export const BELLA = { id: 'bella', name: 'Bella Mabellah', kind: 'mart', x0: -9
     { k: 'wcs', x: 14.4, z: 4.9, r: N }, { k: 'wcs', x: 14.4, z: 6.0, r: 0, v: 1 }, { k: 'taps', x: 14.4, z: 9.0, r: N }, { k: 'taps', x: 14.4, z: 9.66, r: 0, v: 1 },
     { k: 'reception', x: 7.6, z: 11.2, r: N }, { k: 'taps', x: 4.6, z: 5.0, r: N, v: 2 }, { k: 'tiles', x: 4.6, z: 5.9, r: 0, v: 1 }, { k: 'sofa', x: 1.0, z: 9.2, r: E }, { k: 'coffee', x: 2.5, z: 9.2, r: E }, { k: 'arm', x: 2.4, z: 11.2, r: N }, { k: 'plant', x: .5, z: 7.6 }, { k: 'wcs', x: 1.9, z: 13.9, r: N, v: 2 }],
   spots: [{ do: 'sit', x: 1.0, z: 8.75, yaw: E, label: 'Sit down', h: .47 }, { do: 'sit', x: 1.0, z: 9.65, yaw: E, label: 'Sit down', h: .47 }] };
-room(BELLA); ring([[-10, 4.7], [10, 4.7], [10, 10.4], [-10, 10.5]], 13.4); ring([[-10, -10.4], [10, -10.4], [10, 4.8], [-10, 4.8]], 13.4, undefined, 4.6);
+room(BELLA); ring([[-10, 4.7], [10, 4.7], [10, 10.4], [-10, 10.5]], 12.4); ring([[-10, -10.4], [10, -10.4], [10, 4.8], [-10, 4.8]], 12.4, undefined, 4.6);
