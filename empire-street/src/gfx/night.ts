@@ -367,6 +367,10 @@ export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'engine' | 'scooter
   limousine: { hx: 0.46, y: 1.02, front: 1.68, tx: 0.78, ty: 0.72, back: -1.82, beam: 3 },
   camper: { hx: 0.62, y: 0.66, front: 2.05, tx: 0.7, ty: 0.74, back: -2.0, beam: 3.2 },
   buggy: { hx: 0.42, y: 0.82, front: 1.5, tx: 0.5, ty: 0.72, back: -1.36, beam: 3 },
+  baron: { hx: 0.62, y: 0.9, front: 1.9, tx: 0.76, ty: 0.805, back: -1.86, beam: 3.6 },
+  fellrunner: { hx: 0.68, y: 0.945, front: 1.9, tx: 0.76, ty: 0.985, back: -1.88, beam: 3.6 },
+  grandee: { hx: 0.77, y: 1.04, front: 2.18, tx: 0.84, ty: 1.0, back: -2.2, beam: 3.8 },
+  solenne: { hx: 0.63, y: 0.64, front: 2.1, tx: 0.6, ty: 0.72, back: -2.17, beam: 3.8 },
 };
 
 const lampCache = new Map<string, THREE.Group>();

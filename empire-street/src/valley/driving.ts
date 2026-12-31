@@ -17,7 +17,7 @@ import type { VehicleKind } from '../online/home-car';
 import { openDoor, type OpenDoor } from '../gfx/car-doors';
 import { fleetMesh } from '../gfx/city-fleet';
 import { flatbedMesh } from '../gfx/models';
-import { CAR_STYLES, styleMesh, type CarStyle } from '../gfx/car-styles';
+import { CAR_STYLES, paintFor, styleMesh, type CarStyle } from '../gfx/car-styles';
 import { ambulance, fireEngine, patrolCar } from './rescue-kit';
 import { VEHICLES, type DriveKind, type VehicleSpec } from './vehicles';
 
@@ -29,7 +29,7 @@ const GRIP = 15, SOFT = 0.72;
 const KERB_ROOM = 0.16;
 const CAB = 0xf2c230;
 const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'engine', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
-  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy' } as const;
+  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'baron', fellrunner: 'fellrunner', grandee: 'grandee', solenne: 'solenne' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
@@ -56,7 +56,7 @@ export class PlayerCar {
     if (this.door && (open <= 0 || side !== this.doorSide)) { this.door.shut(); this.door = undefined; }
     this.ajar = Math.max(0, open);
     if (open <= 0 || !this.spec.door) return;
-    this.doorSide = side; this.door ??= crafted('body', () => openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : this.paint)); this.door?.set(open);
+    this.doorSide = side; this.door ??= crafted('body', () => openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : paintFor(this.kind, this.paint))); this.door?.set(open);
   }
 
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {

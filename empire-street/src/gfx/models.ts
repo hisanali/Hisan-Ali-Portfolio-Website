@@ -8,7 +8,7 @@ import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
 import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
 import { Builder, MAT, crafting, shade } from './builder';
-import { mark } from './finish';
+import { KIND, mark } from './finish';
 export { tree, floweringTree, palm } from './trees';
 
 // Procedural low-poly props. Every function draws into a Builder at the local origin;
@@ -1154,7 +1154,12 @@ export function carGeometry(color: number, open = false, separateWheels = false)
   }
   const body = b.geometry();
   const cabin = carCabin(color, rear, roofRear, roofFront, height);
-  if (body.getAttribute('aPart')) mark(cabin, [1, 1, 1], 'box', 'lacquer');
+  if (body.getAttribute('aPart')) {
+    mark(cabin, [1, 1, 1], 'box', 'coat');
+    // The panes are the dark parts of it.
+    const at = cabin.getAttribute('aPart'), ink = cabin.getAttribute('color'), dark = new THREE.Color(0x30424e), light = new THREE.Color(0x66818a);
+    for (let i = 0; i < at.count; i++) if ([dark, light].some(c => Math.abs(ink.getX(i) - c.r) + Math.abs(ink.getY(i) - c.g) + Math.abs(ink.getZ(i) - c.b) < 0.01)) at.setW(i, at.getW(i) - KIND.coat + KIND.window);
+  }
   const geometry = mergeGeometries([body, cabin])!;
   geometry.userData.wheels = body.userData.wheels;
   body.dispose(); cabin.dispose();
