@@ -149,6 +149,20 @@ The land now runs about 245 m further south, to x = -546: 75 more building outli
 | Total Tools | nothing | name and place are real, the front is **approximate** |
 | All other buildings here | nothing | true outline and place; look and height are **approximate**, most without a name |
 
+## The third stretch: from Brilliant Homes to the south-west (`src/mabela/row9.js`, `src/mabela/brilliant.js`)
+
+47 more building outlines and 32 more near road pieces from the open map. Each front below was put beside customers' photographs twice, by day; a few also by night. The pictures show fronts only: sides, backs, most depths and every size read off a picture are **approximate**. Makers' marks are plain discs or tiles, lettering is our own.
+
+| Place | Taken from the photographs | Approximate or left out |
+|---|---|---|
+| Brilliant Homes | white fascia with a dark top edge, blue lettering, columns of makers' names, black and sand-coloured steps, artificial lawn and hedge, paired windows above, brown interlock | makers' marks; how the paving is laid further out |
+| Brilliant Homes, inside | **you can walk in and sit down** | plan of the room and most of its goods |
+| Noor Al Haramain, Ghizlaan Al Dakhliya, the ceramics and kitchen shops, Sahra | leaning boards, orange edge, lamps, black columns, glass, grey interlock with red bands | goods inside |
+| Lava, Shmukh, Al Kidha, curtains, AKG | dark band with giant white letters, coloured light sticks, pale-green ledge and columns, tiles and tins outside, patchwork of samples on the ground | goods inside, small print |
+| The grocery, Singh's spare parts, Formula and Alfurqani, Albusaidi Automotives | boards, gate, upper deck and red stair, wheel wall, lift and jeep, yard wall and planters | plate and phone numbers left out |
+| Arsalan's row, Fekra's row, the wheel shops, GM, North America Trading, Kafoor | boards, window bays, ribbed sheets, pink gate, marked parking bays, flags, star mosaics, slab on props | goods inside, small print |
+| Royal Windows, Segtools, King Tools and the other unnamed buildings here | no picture of the front (Segtools: inside only) | outline and place are real; look and height are **approximate** |
+
 ## Names
 
 Bella's marks belong to their owner and are used as the owner asked. Since 30 December 2026 the neighbours carry their real business names, because the owner asked for only real things and then confirmed they stay on the public preview. They are written in our own plain lettering, with no copied logos, no phone numbers and no photographs. `NAMED` in `src/mabela/real.js` turns them all off. The mosque is drawn without a name. Homes have no names or personal details.
