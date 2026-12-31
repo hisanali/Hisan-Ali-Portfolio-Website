@@ -79,7 +79,7 @@ export class Together {
     else if (hug && distance > .2) this.yaw = angleLerp(this.yaw, Math.atan2(-dz,dx), 1-Math.exp(-dt*12));
     const cos = Math.cos(this.yaw), sin = Math.sin(this.yaw), close = this.half-(hug ? .012*this.mean*ease(this.age,this.coming+.3,this.coming+1)*(1+.4*Math.sin(this.time*1.9)) : 0);
     // Each stands a little to the right of the other, so that the heads lie side by side.
-    const aside = hug ? .078*this.mean*(1-Math.min(1,Math.abs(a.look.scale-b.look.scale)/this.mean*3)) : 0;
+    const aside = hug ? .118*this.mean*(1-Math.min(1,Math.abs(a.look.scale-b.look.scale)/this.mean*3)) : 0;
     for (const s of this.sides) {
       const {p,side} = s, x = (a.x+b.x)/2-side*close*cos-side*aside*sin, z = (a.z+b.z)/2+side*close*sin-side*aside*cos;
       const ax = p.x+(x-p.x)*near, az = p.z+(z-p.z)*near, gx = ax-s.x-(p.x-s.px), gz = az-s.z-(p.z-s.pz), gone = Math.hypot(gx,gz);
@@ -107,7 +107,7 @@ export class Together {
         const hand = n ? 1 : -1, up = tall > .13 || tall > -.13 && !n, h = s.hug.hands[n];
         // A pat or two on the back; the other hand strokes slowly.
         const pat = up ? .030*held*Math.max(0,Math.sin(t*8.6+s.side))*THREE.MathUtils.smoothstep(Math.sin(t*1.55+s.side),.1,.5) : 0, stroke = up ? 0 : .022*held*Math.sin(t*1.7+s.side);
-        const y = (up ? 1.235 : 1.045)+stroke, x = -hand*(up ? .045 : .03), z = -.165-pat+(y-.90)*.14;
+        const y = (up ? 1.235 : 1.045)+stroke, x = -hand*(up ? .045 : .03), z = -.140-pat+(y-.90)*.14;
         h.at[0] = o.x+(x*cos+z*sin)*big; h.at[1] = o.p.y+y*big; h.at[2] = o.z+(z*cos-x*sin)*big;
         // Seen from the one who is held: the fingers lie across the back, the palm on it.
         const way = (v: Three, a: number, b: number, c: number) => { v[0] = a*cos+c*sin; v[1] = b; v[2] = c*cos-a*sin; };

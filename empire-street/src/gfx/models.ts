@@ -971,9 +971,7 @@ export function backdropBuilding(b: Builder, w: number, h: number, d: number, co
 
 export const CAR_COLORS = [0xe56857, 0x5689b6, 0xf4b840, 0x548b76, 0xf5ede0, 0x997bbc, 0x3a9b9e, 0x56677b];
 const carCache = new Map<number, THREE.BufferGeometry>();
-type CarPoint = [number, number, number];
 
-/** The glass and painted pillars share panel edges. The sloped windscreens stay readable from above. */
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
 // Rounded body panels share the existing axles, cabin and lamp locations.

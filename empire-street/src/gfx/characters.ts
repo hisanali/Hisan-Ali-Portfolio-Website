@@ -1135,7 +1135,7 @@ export class CharacterRenderer {
     if(m.habit==='stretch')nod-=.22*m.habitK;
     // Cheek to cheek, each head to its own right; a smaller person lays it on the other's chest.
     const cuddle=pose.hug?pose.hug.k:0,chesty=pose.hug?THREE.MathUtils.smoothstep(-pose.hug.taller,.10,.24):0;
-    if(cuddle){glance+=((chesty?1.05*chesty:-.20)-glance)*cuddle;nod+=(.02+.12*(1-chesty)-nod-lean*.6)*cuddle;}
+    if(cuddle){glance+=((chesty?1.05*chesty:.16)-glance)*cuddle;nod+=(.02+.12*(1-chesty)-nod-lean*.6)*cuddle;}
     xform(headM, body, 0, HEAD_Y - (kit?.044:.022) + .003 * breathe * still - .012*Math.max(0,m.slump), .022*Math.max(0,m.slump), nod, glance - twist * 0.7, m.tilt*(1-cuddle)+.20*cuddle*(1-chesty)+(gait?.05*still*m.rest*(freeHands?1:.5)-roll*.66:0));
     if(pose.lying)m.lid=1;
     if(cuddle>.5)m.lid=Math.max(m.lid,THREE.MathUtils.smoothstep(cuddle,.6,1));
