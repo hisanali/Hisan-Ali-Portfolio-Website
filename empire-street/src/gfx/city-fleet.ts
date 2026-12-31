@@ -2,7 +2,7 @@ import { crown, rod } from './car-styles';
 import { BOARDS, cityBus, litSaloon } from './heavy';
 import { apartmentLights } from './night';
 import * as THREE from 'three';
-import { Builder, MAT } from './builder';
+import { Builder, MAT, crafting } from './builder';
 import { CAB_PAINT, carMesh, truckMesh, vanMesh } from './models';
 import { pickupMesh } from './furniture-pickup';
 import { signMesh } from './labels';
@@ -32,12 +32,22 @@ function pane(c:Spot[]){
   g.setAttribute('position',new THREE.Float32BufferAttribute(c.flat(),3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(c.flatMap(()=>[n.x,n.y,n.z]),3)); g.setAttribute('color',new THREE.Float32BufferAttribute(c.flatMap(()=>[.7,.85,.88]),3));
   g.setIndex([0,1,2,0,2,3,2,1,0,3,2,0]); return g;
 }
+/** The city's taxi: the street saloon in cab yellow, a checkered band along its flanks and a lit sign on the roof. */
+function cab():THREE.Mesh {
+  const taxi=carMesh(CAB_PAINT), b=new Builder(), trim=0x202933;
+  for(const side of [-1,1]) for(let i=0;i<22;i++) for(let j=0;j<2;j++) if((i+j)%2) b.box(.007,.045,.075,0x15171b,side*.9005,.6+j*.045,-.87+i*.075,{k:'lacquer'});
+  b.box(.52,.022,.17,trim,0,1.348,-.28,{r:.01}); b.box(.46,.135,.125,0xffeeae,0,1.366,-.28,{r:.03,k:'plain'});
+  taxi.add(b.mesh(MAT.solid,true));
+  for(const side of [-1,1]){ const sign=signMesh('TAXI','#ffefac','#302924',.4,.115); sign.position.set(0,1.434,-.28+side*.0645); sign.rotation.y=side<0?Math.PI:0; taxi.add(sign); }
+  return taxi;
+}
 export function fleetMesh(kind:VehicleKind,color:number):THREE.Mesh {
   if(kind==='bus') return minibus(color);
   if(kind==='pickup') return pickupMesh(color);
   if(kind==='van') return vanMesh(color);
   if(kind==='truck') return truckMesh(color);
   if(kind!=='taxi') return carMesh(color,true);
+  if(crafting()) return cab();
   const taxi=carMesh(CAB_PAINT,true), b=new Builder(),trim=0x202933,CHROME=0xd8d1be;
   // One frame runs up from the windscreen, along the roof and down to the boot on either side, so the driver
   // and the fare can still be seen through the glass between.

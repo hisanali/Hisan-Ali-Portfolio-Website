@@ -13,7 +13,7 @@ import type { Errand, Traffic } from './traffic';
 const WALK = 52;
 
 /** Half the length and width of what comes to a business. */
-export const HALF: Record<string, [number, number]> = { car: [1.86, 0.95], taxi: [1.86, 0.95], van: [2.35, 1], pickup: [2.2, 0.98], scooter: [0.95, 0.4], truck: [3, 1.1] };
+export const HALF: Record<string, [number, number]> = { car: [2.1, 0.95], taxi: [2.1, 0.95], van: [2.35, 1], pickup: [2.2, 0.98], scooter: [0.95, 0.4], truck: [3, 1.1] };
 
 /** Points along the middle of a pavement, from (edge, s) onwards, keeping to the same side round each corner. */
 export function pavement(net: Network, edge: Edge, side: 1 | -1, s: number, dir: 1 | -1, metres: number) {

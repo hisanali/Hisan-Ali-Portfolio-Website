@@ -795,7 +795,11 @@ let bentShadow:THREE.Material|undefined;
 
 export interface Pose {
   /** Part way into or out of a seat: 0 on their feet, 1 sitting. The leg nearer the way in goes first, on `side`. */
-  sitIn?:{k:number;side:number;over?:number};
+  sitIn?:{k:number;side:number;over?:number;lean?:number};
+  /** The rucksack is off the shoulders. */
+  bagOff?:boolean;
+  /** Opening a door or climbing in: nothing is held. */
+  handsBusy?:boolean;
   /** Hands holding something at a point in the world, by side: a door handle, the edge of a door. */
   grip?:{side:number;x:number;y:number;z:number;k:number;/** How the fist lies, when it is not round something upright. */tilt?:number;yaw?:number;/** Which way the elbow points, seen from the body, when it does not hang down. */elbow?:[number,number,number]}[];
   umbrella?:boolean;
@@ -1018,11 +1022,11 @@ export class CharacterRenderer {
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
     // What the hands do: what somebody asks of them, what a gesture means, or what a person sitting down has brought along.
-    const spoken=!!pose.talk||!!pose.listen,idleHands=!pose.water&&!pose.lying&&!pose.carSeat&&!pose.riding&&!pose.passenger&&pose.pedal===undefined&&!pose.carrying&&!pose.heldItem&&!pose.mealTray&&!pose.groceryBasket&&!pose.sweeping&&!pose.wiping&&!pose.hug&&pose.row===undefined&&!pose.grip?.length&&!pose.sitIn;
+    const spoken=!!pose.talk||!!pose.listen,idleHands=!pose.water&&!pose.lying&&!pose.carSeat&&!pose.riding&&!pose.passenger&&pose.pedal===undefined&&!pose.carrying&&!pose.heldItem&&!pose.mealTray&&!pose.groceryBasket&&!pose.sweeping&&!pose.wiping&&!pose.hug&&pose.row===undefined&&!pose.grip?.length&&!pose.sitIn&&!pose.handsBusy;
     let deedName=idleHands?pose.deed??(pose.link?pose.link>0?'lead':'join':rightHand||leftHand?undefined:pose.wave?'wave':pose.gesture?GESTURES[pose.gesture]:pose.curling&&pose.sitting?'curl':pose.picnicSnack?PICNIC[Math.floor(fate(look)*997)%PICNIC.length]:pose.sitting&&pose.recline&&!pose.lap&&!pose.reach&&!spoken?lyingBack(fate(look)):pose.sitting&&!pose.settled&&!pose.lap&&!pose.recline&&!pose.reach&&!spoken&&!pose.groundSit?seatedDeed(fate(look)):undefined):undefined;
     if(deedName&&DEEDS[deedName].both&&(pose.umbrella||pose.dog||pose.picnicBag||pose.paperParcel))deedName=undefined;
     const deed:Deed|undefined=deedName&&DEEDS[deedName];
-    const easy=!seated&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.hug&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
+    const easy=!seated&&!pose.handsBusy&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.hug&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
     // Somebody with an umbrella, a parcel or a lead in one hand still swings the other: `spare` is that side.
     const right=!!(pose.umbrella||pose.dog||pose.paperParcel),left=!!pose.picnicBag,freeHands=easy&&!right&&!left,waving=pose.wave&&pose.wave<0||pose.umbrella?-1:1;
     const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
@@ -1123,7 +1127,7 @@ export class CharacterRenderer {
     const feet = gait ? [gait.foot(-1,liftL),gait.foot(1,liftR)] : undefined, in_ = pose.sitIn?.k ?? 0;
     // The simple figure's hips, and how high a person's ride on legs that are longer.
     const rise=gait?gait.height-HIP:pose.sitIn?.21*(1-in_):0, tall=feet?ride(gait!.height,gait!.sway,feet):HIP+(pose.sitIn?(STAND-HIP)*(1-in_):0);
-    const roll=gait?(pose.turnLean??THREE.MathUtils.clamp(-m.turning*st*(.016+.03*run),-.14,.14))+gait.sway*.95-.098*still*m.rest*(pose.hug?1-pose.hug.k:1)+(pose.hug?.sway??0):0;
+    const roll=gait?(pose.turnLean??THREE.MathUtils.clamp(-m.turning*st*(.016+.03*run),-.14,.14))+gait.sway*.95-.098*still*m.rest*(pose.hug?1-pose.hug.k:1)+(pose.hug?.sway??0):-.42*(pose.sitIn?.lean??0);
     xform(body,root,gait?.sway??0,tall,0,lean,twist,roll);
     xform(ghost,root,gait?.sway??0,HIP+rise,0,lean,twist,roll);
     xform(hips,root,gait?.sway??0,tall,0,0,gait?-.42*Math.asin(THREE.MathUtils.clamp(gait.foot(1).hip/.0655,-.9,.9)):twist*-.35,gait?-gait.sway*1.2:0);
@@ -1558,7 +1562,7 @@ export class CharacterRenderer {
     }
     rig.skirt(swayX*1.6+.03*st*sw,trailZ*1.3);
     rig.tail(swayX,trailZ);
-    this.wear(outfit,pose.water?outfit.swim:pose.unseen?offHead(outfit.parts):outfit.parts,!!outfit.pack&&!pose.water&&!pose.carSeat&&!perched&&!pose.recline,portrait?0:distance<7?0:distance<17?1:2,m);
+    this.wear(outfit,pose.water?outfit.swim:pose.unseen?offHead(outfit.parts):outfit.parts,!!outfit.pack&&!pose.bagOff&&!pose.water&&!pose.carSeat&&!perched&&!pose.recline,portrait?0:distance<7?0:distance<17?1:2,m);
   }
 
   /** Puts something into a hand, or between two. */

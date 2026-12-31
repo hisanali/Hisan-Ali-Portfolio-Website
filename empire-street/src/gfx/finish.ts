@@ -149,13 +149,12 @@ vec4 lastLook(vec3 p, vec3 r, float reach) {
 vec3 bodyLook(vec3 at, vec3 n, vec3 v, vec3 f0, float dim) {
   float nv = max(dot(n, v), 0.); vec3 r = reflect(-v, n), look = skyLook(r, .02);
   // The road right beside a car is darker than the country beyond it.
-  look *= mix(.34, 1., smoothstep(-.22, .01, r.y));
+  look *= mix(.13, .5, smoothstep(-.45, -.02, r.y)) + .5 * smoothstep(-.05, .02, r.y);
   // And the sky is brightest just over the roofs, which is the light line along every polished flank.
-  float band = (r.y - .24) * 9.; look += (uLookRim * .7 + uLookGlow * .12 * uLookSun.w) * exp(-band * band);
-  vec4 seen = lastLook(at + n * .06, r, 16.); look = mix(look, seen.rgb, seen.a * .85);
+  float band = (r.y - .26) * 7.; look += (uLookRim * 1.15 + uLookGlow * .16 * uLookSun.w) * exp(-band * band);
   // The sun as a small hard star.
   look += uLookGlow * uLookSun.w * (pow(max(0., dot(r, uLookSun.xyz)), 1400.) * 9. + pow(max(0., dot(r, uLookSun.xyz)), 90.) * .35);
-  return look * (f0 + (max(vec3(.94), f0) - f0) * pow(1. - nv, 4.2)) * dim;
+  return look * (f0 + (max(vec3(.62), f0) - f0) * pow(1. - nv, 4.8)) * dim;
 }
 /** Microfacet highlight, without the light's colour. */
 vec3 shine(vec3 n, vec3 v, vec3 l, vec3 f0, float rough) {
@@ -218,11 +217,12 @@ void craft(inout vec3 col) {
   else if (kind < 11.5) { fRough = .05; fCoat = 1.; }
   else if (kind < 12.5) { col *= .86 + .24 * cloud.r; col = mix(col, col * 1.3, worn * .5); fRough = .42 + .2 * tooth.r; fHeight += (tooth.g * .0007 + cloud.r * .003) * (1. - smoothstep(.002, .01, px)); }
   else if (kind > 13.5 && kind < 14.5) { // a car's paint: deep colour under clear lacquer, on panels that all swell a little
-    col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.12) * (.90 + .05 * cloud.r); fRough = .34; fCoat = 2.; fHeight -= .045 * dot(p, p);
+    col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.28) * .74; fRough = .34; fCoat = 2.; fHeight -= .012 * dot(p, p);
   } else if (kind > 17.5) { // red or amber glass, moulded in fine ribs
     col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.2) * (.92 + .16 * smoothstep(-.5, .5, sin(p.y * 420.)) * fine); fRough = .08; fCoat = 4.;
-  } else if (kind > 16.5) { // a headlamp: ribbed glass over a bright bowl
-    col = mix(vec3(.46, .50, .54), col, .3) * (.72 + .28 * smoothstep(-.4, .4, sin(p.x * 260.)) * fine); fRough = .06; fCoat = 4.;
+  } else if (kind > 16.5) { // a headlamp: clear glass over a deep dark housing whose curved floor catches the light
+    float lit = smoothstep(.62, .8, dot(col, vec3(.3, .6, .1))), floorLight = smoothstep(h.y * .25, -h.y * .95, p.y);
+    col = mix(vec3(.035, .04, .05) + vec3(.34, .37, .41) * floorLight * floorLight * (.8 + .2 * smoothstep(-.4, .4, sin(p.x * 200.)) * fine), col, lit); fRough = .06; fCoat = 4.;
   } else if (kind > 15.5) { col *= .3; fRough = .05; fCoat = 4.; fHeight -= .10 * dot(p, p) * smoothstep(.2, .45, h.x); } // a window: a dark cabin behind bent glass
   else if (kind > 14.5) { { float pale = dot(col, vec3(.3, .6, .1)); col = mix(col, vec3(.80, .81, .82), .75 * smoothstep(.06, .32, pale)); } fMetal = 1.; fRough = .10; fCoat = 3.; }
   else { col *= .88 + .24 * tooth.g * (.4 + .6 * fine) + .04; fRough = .36; }
@@ -251,7 +251,9 @@ const GATHER = /* glsl */`
   vec3 back = gives(nv, fF0, fRough); outgoingLight += reflectedLight.directSpecular;
   // A surface facing down or into a corner sees less of all this.
   float open = .55 + .45 * smoothstep(-.9, .3, wn.y);
-  if (fCoat > 1.5 && inside < .5) outgoingLight += bodyLook(vWorldAt, wn, wv, fCoat > 3.5 ? vec3(.16) : fCoat > 2.5 ? fF0 * .95 : vec3(.10), open);
+  // Light hardly reaches the tucked-in lower half of a car, so its paint is deeper there.
+  if (fCoat > 1.5 && fCoat < 2.5) outgoingLight *= mix(.66, 1., smoothstep(-.6, .5, wn.y));
+  if (fCoat > 1.5 && inside < .5) outgoingLight += bodyLook(vWorldAt, wn, wv, fCoat > 3.5 ? vec3(.07) : fCoat > 2.5 ? fF0 * .95 : vec3(.062) + fAlbedo * .1, open);
   else outgoingLight += look * back * open * SHARE; if (fCoat > .5 && (fCoat < 1.5 || inside >= .5)) outgoingLight += (inside < .5 ? skyLook(wr, .02) : roomLook(q, wr, .03)) * gives(nv, vec3(.045), .05) * .9;
   if (inside > .001) for (int i = 0; i < ${LAMPS}; i++) { vec4 lamp = uLamp[i]; if (lamp.w <= 0.) continue; vec3 l = lamp.xyz - vWorldAt; float d2 = dot(l, l), k = clamp(1. - d2 / 30., 0., 1.); if (k <= 0.) continue; l *= inversesqrt(d2 + 1e-4);
     vec3 c = uLampColor * (lamp.w * k * k / (d2 * .55 + 1.7) * inside); outgoingLight += c * (max(dot(wn, l) * .85 + .15, 0.) * fAlbedo + shine(wn, wv, l, fF0, max(.16, fRough)) * 1.4); }
@@ -268,6 +270,7 @@ export function surround(shader: Shader) { around.uNap.value ??= nap(); Object.a
  * the low sun lie on top. `warm` is how much the lit room behind it colours it (0..1).
  */
 export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
+  const tint = key === 'car' ? .5 : 0; // Car glass is smoked a little, and curved, so it holds more of the sky.
   mat.customProgramCacheKey = () => 'glazed-' + key;
   mat.onBeforeCompile = (shader) => {
     surround(shader); shader.uniforms.uPaneWarm = warm;
@@ -278,11 +281,11 @@ export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
         vec3 see = normalize(vPaneAt - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); if (dot(n, see) > 0.) n = -n;
         // Drawn glass is never quite flat.
         vec4 roll = texture2D(uNap, vPaneAt.xy * .21 + vPaneAt.zx * .17); n = normalize(n + (roll.r - .5) * vec3(.05, .03, -.05));
-        float nv = max(dot(n, -see), 0.), back = min(1., .06 + 1.5 * pow(1. - nv, 4.)); vec3 r = reflect(see, n), look = skyLook(r, .03);
+        float nv = max(dot(n, -see), 0.), back = min(1., ${tint ? '.13' : '.06'} + 1.5 * pow(1. - nv, ${tint ? '3.2' : '4.'})); vec3 r = reflect(see, n), look = skyLook(r, .03);
         vec4 seen = lastLook(vPaneAt + n * .05, r, 14.); look = mix(look, seen.rgb, seen.a);
         look += uLookGlow * uLookSun.w * pow(max(0., dot(r, uLookSun.xyz)), 900.) * 3.;
         back *= 1. - .75 * roomed(roomLocal(cameraPosition));
-        float dust = .035 + .03 * smoothstep(.4, .9, roll.r) * (1. - uPaneWarm), a = min(.92, back + dust + .07 * uPaneWarm);
+        float dust = .035 + .03 * smoothstep(.4, .9, roll.r) * (1. - uPaneWarm), a = min(.92, back + dust + ${tint.toFixed(2)} + .07 * uPaneWarm);
         outgoingLight = (look * back + outgoingLight * dust + vec3(1., .66, .3) * .07 * uPaneWarm) / a; diffuseColor.a = a;
       }
       #include <opaque_fragment>`);
@@ -298,7 +301,7 @@ export function finish(shader: Shader, colour: string, head: string, bump: strin
     .replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LIGHT}`)
     .replace('#include <color_fragment>', `#include <color_fragment>\n${colour}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bump}`)
-    .replace('#include <lights_lambert_fragment>', `fF0 = mix(vec3(.04), diffuseColor.rgb, fMetal); diffuseColor.rgb *= 1. - fMetal * .72; fAlbedo = diffuseColor.rgb;\n#include <lights_lambert_fragment>`)
+    .replace('#include <lights_lambert_fragment>', `fF0 = mix(vec3(.04), diffuseColor.rgb, fMetal); if (fCoat > 1.5 && fCoat < 2.5) fF0 = diffuseColor.rgb * .07 + .004; diffuseColor.rgb *= 1. - fMetal * .72; fAlbedo = diffuseColor.rgb;\n#include <lights_lambert_fragment>`)
     .replace('#include <envmap_fragment>', `#include <envmap_fragment>\n${GATHER.replace('SHARE', share)}`);
 }
 const WORLD = `vWorldAt = (modelMatrix *

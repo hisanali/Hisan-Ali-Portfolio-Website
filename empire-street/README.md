@@ -816,3 +816,26 @@ The insides of the cars, build 189.
 - An opened door shows its lining, lock and sill, and people step past it onto the seat.
 - Buses, the fire engine and the scooters keep their earlier cabs.
 - `node scripts/drivetest.mjs inside` tests the inside view by touch and by keyboard. The code is in `src/gfx/car-cabin.ts` and `src/gfx/car-interior.ts`.
+
+## Version 0.71
+
+Cars that look and behave more like real ones, build 190.
+
+- **Bodies:** pressed lines along the flanks, tinted glass, slimmer headlamps with a deep bowl, crisper number plates, true wheel and tyre sizes and a contact shadow under every tyre. Paint keeps its own colour in the sun instead of washing out to white.
+- **Grandee, Halcyon, Larkspur and Fellrunner** are redrawn most: new grilles, lamps, sills and proportions.
+- **Insides:** every car, taxi, pickup, van and lorry in the city has a cabin that shows through the glass, with a driver when it is close by. `src/gfx/car-glance.ts` builds them a little at a time. Buses, the fire engine and the scooters have none.
+- **Front wheels** steer on traffic, on friends' cars and on visitors' cars (`src/valley/rolling.ts`).
+- **At the wheel:** the steering wheel stands on a real column, and doors carry their own window, frame and lining. Getting in passes nothing through the bodywork.
+- **Tablets** get a larger steering wheel and pedals.
+- Doors on a slope have stone steps under them.
+- `node scripts/drivetest.mjs others` tests other people's cars.
+
+## Version 0.72
+
+The big SUV (Grandee) built again the way a real one is, build 191.
+
+- The body is pressed panel by panel from a script (`tools/cars/`, run with Blender's Python): doors, bonnet, wings and tailgate are separate sheets with folded edges and dark gaps, and the glass is set in.
+- It has a mesh grille, a column of light blocks at the front, tall tail lamps, multi-spoke wheels, roof rails and running boards. The badge and details are our own.
+- `python bake.py grandee ../../src/gfx/cars/grandee.bin` writes both versions of the car: about 95,000 triangles for the one you drive on a computer, 41,000 for traffic and for phones. The file is 226 KB.
+- `src/gfx/cars/pack.ts` reads it while the city loads. If it can't be fetched, the 0.71 shape is drawn instead.
+- The other cars are unchanged.

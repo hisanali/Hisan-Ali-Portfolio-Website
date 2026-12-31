@@ -2,6 +2,7 @@
 // get on and off, and walk away along the pavement. The player can ride on the top deck of a bus, or take a
 // taxi to anywhere on the map.
 
+import type { Glance } from '../gfx/car-glance';
 import * as THREE from 'three';
 import { crafted, finished } from '../gfx/builder';
 import type { Builder } from '../gfx/builder';
@@ -117,7 +118,7 @@ export class Transit {
       const car = this.put('bus', k, mesh, l.color, 2.75), b: Bus = { car, line, next: i, open: 0, stood: 0, riders: SEATS.map((_, j) => j && (j * 3 + n) % 5 < 2 ? this.someone() : undefined) };
       this.buses.push(b); this.head(b, i);
     } });
-    for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(finished(crafted('body', () => fleetMesh('taxi', 0))), 'car'), 0xf2c230, 1.86), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
+    for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(finished(crafted('body', () => fleetMesh('taxi', 0))), 'car'), 0xf2c230, 2.1), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
   }
   private someone(): Look { return { ...randomLook(), bag: 0 }; }
   private dress(mesh: THREE.Mesh, kind: 'bus' | 'car') { mesh.rotation.order = 'YXZ'; mesh.add(vehicleLamps(kind, 0.02, mesh)); return mesh; }
@@ -254,13 +255,13 @@ export class Transit {
       this.slot = o.bus.riders[0] ? o.bus.riders.findIndex(r => !r) : 0; if (this.slot < 0) { this.slot = 0; o.bus.riders[0] = undefined; }
       p.restAt({ id: 'bus', group: 'bus', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z, seat: COACH_SEATS.bus } as RestSpot);
       this.say(`Bus ${BUS_LINES[o.bus.line].no}, ${BUS_LINES[o.bus.line].name}. Next stop ${this.stopOf(o.bus, o.bus.next + 1).name}`, 4);
-    } else { p.carSeat = 'guest'; p.carRoom = undefined; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
+    } else { p.carSeat = 'guest'; p.carRoom = (o.taxi!.car.mesh?.userData.glance as Glance | undefined)?.seats; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
     this.seat(); this.relocated(p.x, p.z); if (o.taxi) this.choose?.(); return true;
   }
   /** Step down on to the pavement. */
   private alight() {
     const p = this.player, { x, z } = this.out(); this.trip = undefined; this.aboard = undefined; this.wants = false;
-    if (p.restSpot) p.restAt(undefined); p.carSeat = undefined; p.seatIndex = 0; p.seatPitch = p.seatSlope = 0;
+    if (p.restSpot) p.restAt(undefined); p.carSeat = undefined; p.carRoom = undefined; p.seatIndex = 0; p.seatPitch = p.seatSlope = 0;
     const q = this.bump(x, z); p.x = q.x; p.z = q.z; p.y = this.ground(q.x, q.z); p.vx = p.vz = 0; this.relocated(p.x, p.z);
   }
   private out(): Spot {

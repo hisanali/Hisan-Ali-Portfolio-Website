@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { Builder, shade } from '../gfx/builder';
-import { BEAM, IRON, OAK, Skin, backyard, dormer, downpipe, festoon, hangingSign, ivy, mural, oriel, parapet, texture, wallLantern, type Trade } from './details';
+import { BEAM, IRON, OAK, Skin, backyard, endWall, terrace, terracesOf, dormer, downpipe, festoon, hangingSign, ivy, mural, oriel, parapet, texture, wallLantern, type Trade } from './details';
 import { boards, chalet } from './chalet';
 
 export type Roof = 'gable' | 'cross' | 'hip' | 'mansard' | 'flat' | 'saw' | 'step' | 'dutch' | 'terrace';
@@ -134,6 +134,8 @@ export function doorway(h: House) {
 
 /** Where the smoke leaves each house that has a chimney. */
 export const flues = new Map<House, THREE.Vector3>();
+/** Where along the back wall the door is. */
+export const backDoorX = (h: House) => { const bays = bayCount(h); return -h.w / 2 + 0.3 + ((h.style === 'home' ? Math.floor(bays / 2) : doorway(h).bay) + 0.5) * (h.w - 0.6) / bays; };
 export function house(b: Builder, night: Builder, h: House) {
   if (h.style === 'alp') return chalet(b, night, h);
   let n = h.seed * 9301 + 49297;
@@ -235,7 +237,7 @@ export function house(b: Builder, night: Builder, h: House) {
   }
   for (const s of [-1, 1]) {
     // Each end wall has a history of its own: a painted sign, a climber, a side door or just windows.
-    const tale = Math.floor(rand() * 5), painted = tale === 0 && h.floors > 1 && h.ground !== 'home', side = s * (h.w / 2 + 0.05), turn = s * Math.PI / 2;
+    const tale = (rand(), endWall(h, s)), painted = tale === 0 && h.floors > 1 && h.ground !== 'home', side = s * (h.w / 2 + 0.05), turn = s * Math.PI / 2;
     downpipe(b, s * (h.w / 2 + 0.1), h.d / 2 - 0.55, top);
     if (painted) mural(b, side - s * 0.02, g + 0.25, -h.d * 0.05, turn, h.d * 0.62, Math.min(3.4, (h.floors - 1) * STOREY - 0.7), h.seed + (s > 0 ? 1 : 0), h);
     if (tale === 1) ivy(b, s * h.w / 2, -h.d * 0.2, turn, h.d * 0.55, top * 0.82, rand);
@@ -249,7 +251,7 @@ export function house(b: Builder, night: Builder, h: House) {
     }
     }
   }
-  backyard(b, night, h, g);
+  backyard(b, night, h, g); for (const t of terracesOf(h, backDoorX(h))) terrace(b, h, t);
   for (let f = 0; f < h.floors; f++) for (let i = 0; i < bays; i++) {
     if (f === 0 && i === (h.style === 'home' ? Math.floor(bays / 2) : doorAt)) { backDoor(b, night, at(i), -face, h, rand() < 0.6); continue; }
     if (f && h.balconies && i % 2 === 0) { balcony(b, night, at(i), g + (f - 1) * STOREY + 0.02, -face, h, rand(), Math.PI); continue; }

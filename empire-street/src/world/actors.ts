@@ -85,7 +85,11 @@ export class Actor {
   waterPose?: WaterPose;
   seatIndex=0;
   /** Getting in or out of a vehicle, or astride a scooter. */
-  sitIn?:{k:number;side:number;/** Moving over to the next seat, 0..1. */over?:number};
+  sitIn?:{k:number;side:number;/** Moving over to the next seat, 0..1. */over?:number;/** Leaning out to one side for the door. */lean?:number};
+  /** Both hands are wanted for a door, and whatever was in them is put away. */
+  handsBusy=false;
+  /** The rucksack has been taken off. */
+  bagOff=false;
   grip?:{side:number;x:number;y:number;z:number;k:number}[];
   astride=false;
   /** The hand being waved. */
@@ -226,7 +230,7 @@ export class Actor {
   }
 
   /** Walking or standing with both hands free for what is carried. */
-  private get free() { return this.stack.real && this.stack.count > 0 && !this.sitting && !this.lying && !this.cycling && !this.passenger && !this.carSeat && !this.groceryBasket && !this.umbrella && !this.waterPose; }
+  private get free() { return !this.handsBusy && this.stack.real && this.stack.count > 0 && !this.sitting && !this.lying && !this.cycling && !this.passenger && !this.carSeat && !this.groceryBasket && !this.umbrella && !this.waterPose; }
   /** Several small things go on a serving tray. */
   get onTray() { return this.free && this.stack.way === 'tray' && (this.mealTray || this.stack.count > 1); }
 
@@ -280,7 +284,7 @@ export class Actor {
       pose.water = this.waterPose;
       pose.carSeat = this.astride ? undefined : this.carSeat;
       pose.riding = this.astride && !!this.carSeat || undefined;
-      pose.sitIn = this.sitIn; pose.grip = this.grip;
+      pose.sitIn = this.sitIn; pose.bagOff = this.bagOff; pose.handsBusy = this.handsBusy || undefined; pose.grip = this.grip;
       pose.unseen=this.unseen&&!!this.carSeat; pose.carSlot=this.seatIndex; pose.carRoom=this.carSeat||this.sitIn?this.carRoom:undefined;
       pose.carSlope=this.seatSlope;
       pose.carPitch=this.seatPitch;
@@ -302,7 +306,7 @@ export class Actor {
       pose.bagSwing=this.bagSwing;
       pose.turnLean=this.turnLean;
       pose.strapGrip=this.strapGrip;
-      pose.carrying = !this.carSeat && (this.groceryBasket || this.stack.count > 0);
+      pose.carrying = !this.carSeat && !this.handsBusy && (this.groceryBasket || this.stack.count > 0);
       pose.reach = this.reachTime > 0 && this.reachTime < 0.5 ? Math.sin(this.reachTime * Math.PI * 2) : undefined;
       // One small thing is in one hand, several stand on a tray, and bags hang from their handles.
       const alone = this.free && !this.mealTray ? this.stack.alone : undefined, bags = this.free && alone === undefined && this.stack.way === 'bags';
@@ -313,7 +317,7 @@ export class Actor {
       }
       if (this.stack.real) {
         held = layOf(pose);
-        pose.goods = chars.recording && this.stack.count && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot ? this.stack.items.slice(0, Math.min(12, this.stack.count - (this.deed ? this.inHand : 0))).map(i => i.kind) : undefined;
+        pose.goods = chars.recording && !this.handsBusy && this.stack.count && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot ? this.stack.items.slice(0, Math.min(12, this.stack.count - (this.deed ? this.inHand : 0))).map(i => i.kind) : undefined;
       }
       if (this.kiteLanding && Date.now() >= this.kiteLanding.until) this.kiteLanding = undefined;
       const holdingReel = !!(this.kite || this.kiteLanding);
@@ -321,7 +325,7 @@ export class Actor {
         pose.reach = 0.78 + 0.07 * Math.sin(this.phase);
         this.kiteHand ??= new THREE.Vector3();
       }
-      pose.heldItem = this.stack.real ? undefined : chars.recording || this.stack.items[0]?.kind==="burger" ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
+      pose.heldItem = this.stack.real || this.handsBusy ? undefined : chars.recording || this.stack.items[0]?.kind==="burger" ? this.stack.items[this.groceryBasket ? this.stack.count - 1 : 0]?.kind : undefined;
       pose.sitting = this.sitting && !this.lying;
       pose.seat = pose.sitting && !atPicnic ? this.seatHigh : undefined;
       pose.recline = pose.seat !== undefined && !!this.restSpot?.recline || undefined;

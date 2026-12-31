@@ -102,7 +102,14 @@ li[data-voice] > bdi::after { margin-left: 6px; vertical-align: -2px; } [data-vo
 .vl-arrows div svg, .vl-pedals.as-arrows svg { display: block; width: 56px; height: 56px; fill: currentColor; stroke: none; margin: auto; } .vl .vl-arrows div button.down { background: var(--lamp); color: var(--night); transform: translateY(5px); box-shadow: 0 1px 0 rgba(20, 16, 38, .75); }
 .vl .vl-pedals.as-arrows button { align-content: center; padding: 0; height: 94px; } .vl .vl-pedals.as-arrows .vl-gas { height: 124px; } .vl-pedals.as-arrows i { display: none; } .vl-pedals.as-arrows span { margin-top: 2px; }
 .vl.helmed :is(.vl-brake, .vl-horn, .vl-stick) { display: none; } .vl.helmed .vl-speed { right: 92px; bottom: 102px; width: 82px; }
-.vl.helmed .vl-modes { bottom: calc(var(--edge) + 142px + var(--safe-b)); }
+.vl.helmed .vl-modes, .vl.helmed:has(.vl-pad:not([hidden])) .vl-modes { bottom: calc(var(--edge) + 142px + var(--safe-b)); }
+/* A tablet is held at the sides by whole hands: everything for driving is as large to the thumb there as on a phone. */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
+  .vl-helm { --size: min(clamp(236px, 32vmin, 330px), 100vw - 340px); left: calc(30px + var(--safe-l)); bottom: calc(30px + var(--safe-b)); } .vl-helm i svg { width: 42px; height: 42px; }
+  .vl-pedals { gap: 16px; } .vl .vl-pedals button, .vl .vl-pedals.as-arrows button { width: 122px; height: 140px; font-size: 17px; border-radius: 22px 22px 30px 30px; padding-bottom: 14px; } .vl .vl-pedals .vl-gas, .vl .vl-pedals.as-arrows .vl-gas { height: 184px; }
+  .vl-pedals i { left: 19px; right: 19px; top: 19px; bottom: 46px; } .vl .vl-arrows div button { width: min(138px, (100vw - 340px) / 2); height: 138px; } .vl .vl-arrows .vl-toot { width: 70px; height: 70px; } .vl-arrows div svg, .vl-pedals.as-arrows svg { width: 80px; height: 80px; }
+  .vl.helmed .vl-speed { right: 138px; bottom: 152px; width: 122px; font-size: 18px; line-height: 32px; } .vl.helmed:has(.vl-pad) .vl-modes, .vl.helmed:has(.vl-pad:not([hidden])) .vl-modes { bottom: calc(var(--edge) + 204px + var(--safe-b)); }
+}
 /* Where the left thumb goes. Dragging works anywhere; this only shows it. */
 .vl-stick { display: none; position: absolute; left: calc(26px + var(--safe-l)); bottom: calc(24px + var(--safe-b)); width: 104px; height: 104px; border-radius: 50%; border: 2px solid rgba(253, 243, 220, .42); background: radial-gradient(circle, rgba(253, 243, 220, .5) 0 22px, rgba(18, 24, 56, .16) 23px); transition: opacity .25s; }
 @media (pointer: coarse) { .vl-stick { display: block; } body:has(.joy-base.on) .vl-stick { opacity: 0; } }

@@ -2,6 +2,8 @@
 // from the walls until it meets a road, water, a neighbour or a steep bank, and only then is fenced,
 // planted and furnished. The first thing each garden keeps clear is the way from the gate to the door.
 
+import { underParked } from '../gfx/car-shadow';
+import * as THREE from 'three';
 import type { NightBuilder } from '../gfx/night';
 import type { Network } from './network';
 import type { Terrain } from './terrain';
@@ -13,7 +15,7 @@ import { CAR_KINDS, FEATURES, FENCES, PATHS, type Feature, type FeatureKind, typ
 
 export interface Homestead { road: string; o: Solid; h: House; x: number; y: number; z: number; ry: number; back: number }
 /** What was laid out round one house, in its own metres: used by the map, and to check every gate can be walked through. */
-export interface Garden { road: string; o: Solid; y: number; h2: number; u0: number; u1: number; v0: number; v1: number; gate?: { x: number; z: number; ix: number; iz: number }; drive?: Solid; garage?: Solid; car?: Solid; /** Which of the parked cars it is, and the way it faces. */ parked?: number; facing?: number; round: boolean; things: FeatureKind[]; deck: boolean }
+export interface Garden { road: string; o: Solid; y: number; h2: number; u0: number; u1: number; v0: number; v1: number; gate?: { x: number; z: number; ix: number; iz: number }; drive?: Solid; garage?: Solid; car?: Solid; /** Which of the parked cars it is, and the way it faces. */ parked?: number; facing?: number; /** The dark on the drive beneath it, and how to take that away. */ under?: THREE.Matrix4; unshade?: () => void; round: boolean; things: FeatureKind[]; deck: boolean }
 interface World { net: Network; terrain: Terrain; solids: Solids; flock: Flock; night: NightBuilder; places: Place[]; open(x: number, z: number): boolean }
 
 interface Manner { front: FenceKind[]; side: FenceKind[]; path: PathKind[]; drive: PathKind[]; gate: GateKind[]; yard: FeatureKind[]; depth: number }
@@ -139,7 +141,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
         // Nose in or nose out, as people do.
         const v = driveEnd + 2.5 + rand() * (v1 - driveEnd - 4.7), c = at(mid, v), away = rand() < 0.5 ? 0 : Math.PI, f = (a: number) => land(at(mid, v + a).x, at(mid, v + a).z), e = (a: number) => land(at(mid + a, v).x, at(mid + a, v).z);
         const pitch = (f(1.4) - f(-1.4)) / 2.8, roll = (e(0.8) - e(-0.8)) / 1.6, dir = away ? -1 : 1, s = solid(c.x, c.z, 0.95, 2.05, ry);
-        const k = Math.floor(rand() * CAR_KINDS); flock.lay('parked' + k, c.x, (f(1.4) + f(-1.4)) / 2 + 0.05, c.z, ry + away, 1, 1, roll * dir, pitch * dir); solids.add(s); g.car = s; g.parked = k; g.facing = ry + away;
+        const k = Math.floor(rand() * CAR_KINDS); flock.lay('parked' + k, c.x, (f(1.4) + f(-1.4)) / 2 + 0.05, c.z, ry + away, 1, 1, roll * dir, pitch * dir); solids.add(s); g.car = s; g.parked = k; g.facing = ry + away; g.under = flock.placed('parked' + k).clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.02, 0));
       }
     }
 
@@ -205,5 +207,9 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
     if (chat) { const [a, b] = chat; w.places.push({ x: a.x, y: land(a.x, a.z), z: a.z, ry: ry + Math.PI, doing: 'talk' }, { x: b.x, y: land(b.x, b.z), z: b.z, ry, doing: 'talk' }); }
     else if (rand() < 0.4 && v1 - hv > 2.4) { const p = [1.7, 2.1, 1.3].map(d => at(door + (door > 0 ? -d : d), hv + 1.3)).find(free); if (p) w.places.push({ x: p.x, y: land(p.x, p.z), z: p.z, ry: ry + Math.PI, doing: 'water' }); }
   }
-  return { gardens: out, plots };
+  const stood = out.filter(g => g.under), dark = stood.length ? underParked(stood.map(g => g.under!)) : undefined;
+  stood.forEach((g, i) => { g.unshade = () => { dark!.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); dark!.instanceMatrix.needsUpdate = true; }; });
+  // Next door's tree may have been planted since: whoever waters there takes a step aside.
+  for (const p of w.places) if (p.doing === 'water') { let i = 0; while (i++ < 3 && solids.push(p, 0.42)); p.y = land(p.x, p.z); }
+  return { gardens: out, plots, dark };
 }

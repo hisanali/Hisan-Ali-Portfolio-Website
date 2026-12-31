@@ -65,7 +65,7 @@ export class PlayerCar {
 
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
-    this.mesh = finished(unfurnished(() => crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint))));
+    this.mesh = finished(unfurnished(() => crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint, !matchMedia('(pointer: coarse)').matches) : fleetMesh(kind as VehicleKind, paint))));
     if (!SHELLS.has(kind)) this.cabin = fitOut(this.mesh, kind, this.spec);
     if (this.cabin) { const P = this.cabin.plan; this.seats = { side: P.side, hip: P.hip, front: P.z, rear: P.rows[0] ?? P.z, scale: P.scale, floor: P.open ? undefined : P.floor, wheel: P.wheel }; }
     this.mesh.rotation.order = 'YXZ'; this.rolling = new Rolling(this.mesh, kind !== 'scooter');
@@ -99,6 +99,19 @@ export class PlayerCar {
   }
 
   private rolling: Rolling;
+  /** Where the front wheels point, and the steering wheel with them. */
+  private point = 0;
+  private aim(wheel: number) { this.point = wheel; this.wheel.rotation.z = -wheel * (this.cabin ? 3.4 : 1.4); }
+
+  /** Somebody else is driving: go where they say it is, with the wheels rolling and steering the way it goes. */
+  carry(x: number, z: number, rot: number, dt: number) {
+    const s = Math.sin(this.rot), c = Math.cos(this.rot), dx = x - this.x, dz = z - this.z, far = dx * s + dz * c, bend = wrap(rot - this.rot), jump = Math.hypot(dx, dz) > 3;
+    if (jump || dt <= 0) { this.put(x, z, rot); return; }
+    this.x = x; this.z = z; this.rot = wrap(rot); this.speed += (far / dt - this.speed) * Math.min(1, dt * 12);
+    if (Math.abs(far) > 0.002) this.aim(this.point + (THREE.MathUtils.clamp(Math.atan(2 * this.spec.axle * bend / far), -0.6, 0.6) - this.point) * Math.min(1, Math.abs(far) * 2.5));
+    this.rolling.turn(far, this.point); this.rolling.spring(dt, this.speed, this.rot); this.cabin?.show(this.speed, true);
+    this.stand(dt); this.show();
+  }
   /** Rest the four wheels on the road. */
   stand(dt: number) {
     const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.wheel(this.x + s * v + c * u, this.z + c * v - s * u, s, c);
@@ -159,9 +172,10 @@ export class PlayerCar {
       for (let i = 0; i < n; i++) { this.step(this.rot + turn, distance / n, others); if (Math.sign(this.speed) !== way) break; }
     } else this.settle(others);
     const curve = Math.abs(distance) > 0.001 ? wrap(this.rot - startRot) / distance : 0;
-    const wheel = keyboard || feet ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.34, 0.34);
-    this.wheel.rotation.z = -wheel * (this.cabin ? 4.2 : 1.85); this.cabin?.show(this.speed, true);
-    this.rolling.turn(this.speed * dt, wheel); this.rolling.spring(dt, this.speed, this.rot);
+    // Hard over at a crawl, as a real car's wheels go, and only a little at speed.
+    const lock = THREE.MathUtils.clamp(Math.atan(2 * spec.axle * agile / Math.max(0.6, Math.abs(this.speed))), 0.2, 0.6), over = Math.abs(this.speed) < 0.6 ? 0.6 : lock;
+    const wanted = keyboard || feet ? -this.steering * over : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.6, 0.6); this.aim(this.point + (wanted - this.point) * (1 - Math.exp(-dt * 14)));
+    this.cabin?.show(this.speed, true); this.rolling.turn(this.speed * dt, this.point); this.rolling.spring(dt, this.speed, this.rot);
     this.stand(dt);
     this.show();
   }
@@ -180,7 +194,8 @@ export class PlayerCar {
       x += out.x * d; z += out.z * d; nx += out.x; nz += out.z;
     }
     // Wedged between two things: leave the body where it was rather than squeeze it through one of them.
-    if (this.pressed(x, z, rot, others) > Math.max(0.1, was)) { this.bump(Math.abs(this.speed)); this.speed *= -0.12; return; }
+    if (this.pressed(x, z, rot, others) > Math.max(0.1, was)) { this.bump(Math.abs(this.speed)); this.speed *= -0.12; this.wedged += 1 / 60; if (this.wedged > 0.3) this.work(far, others, was); return; }
+    if (far) this.wedged = Math.max(0, this.wedged - 1 / 180);
     const hx = Math.sin(rot), hz = Math.cos(rot);
     if (!this.dry(from, x, z, rot)) {
       // The water's edge, a parapet or a drop: go along it if there is a way.
@@ -207,7 +222,17 @@ export class PlayerCar {
     if (square > 0.75) this.speed = Math.abs(this.speed) > 2.5 ? this.speed * -0.14 : 0;
     else { this.speed *= 1 - square * 0.22; this.nudge(-Math.sign(side) * Math.sign(far) * Math.min(0.03, 0.05 * square)); }
   }
-  private held = 0;
+  private held = 0; private wedged = 0;
+  /** Caught between two things: shuffle out by whichever small move leaves it freest, never deeper into either. */
+  private work(far: number, others: Solid[], was: number) {
+    const go = Math.sign(far) * 0.03; let best: { x: number; z: number; rot: number } | undefined, least = Math.max(0.1, was) + 1e-3;
+    for (const on of [go, 0]) for (const aside of [0, 0.03, -0.03]) for (const turn of [0, 0.015, -0.015, 0.04, -0.04]) {
+      if (!on && !aside && !turn) continue;
+      const rot = wrap(this.rot + turn), s = Math.sin(rot), c = Math.cos(rot), x = this.x + s * on + c * aside, z = this.z + c * on - s * aside, deep = this.pressed(x, z, rot, others) + (on ? 0 : 0.02);
+      if (deep < least && this.dry(this, x, z, rot)) { least = deep; best = { x, z, rot }; }
+    }
+    if (best) { this.x = best.x; this.z = best.z; this.rot = best.rot; }
+  }
   private nudge(turn: number) { const to = wrap(this.rot + turn); if (this.dry(this, this.x, this.z, to)) this.rot = to; }
   /** Something has come up against the car while it stood still: give way to it. */
   private settle(others: Solid[]) {

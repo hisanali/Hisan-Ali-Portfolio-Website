@@ -229,6 +229,8 @@ export class Flock {
     const m = new THREE.Matrix4().set(c * long, 0, s, x, px * long, tall, pz, y, -s * long, 0, c, z, 0, 0, 0, 1);
     this.kinds.get(name)!.items.push({ x, y, z, m, tint: tint === undefined ? undefined : new THREE.Color(tint) });
   }
+  /** Where the last of these was put. */
+  placed(name: string) { const l = this.kinds.get(name)!.items; return l[l.length - 1].m; }
   /** Take away the one that stands here. */
   remove(name: string, x: number, z: number) {
     const g = this.kinds.get(name), i = g ? g.items.findIndex(o => Math.hypot(o.x - x, o.z - z) < 0.05) : -1; if (i < 0) return;
