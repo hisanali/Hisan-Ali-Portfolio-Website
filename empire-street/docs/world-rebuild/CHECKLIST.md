@@ -749,4 +749,4 @@ The first figure for turning back was taken part of the way through the work, af
 - The steps to a car door are 1.55 to 2.1 m/s and the legs follow the distance covered.
 - Passed: people (feet on the ground hardly move), valley walk, land, town, shops, home and air, drive doors, sides, knocks, others and friends, the online room suite, the interface suite, home play, build.
 - The old street's chase-walk suite asks for WebKit, which is not installed here; the same steps pass in Chromium on 0.72 and 0.73 with longer waits for loading.
-- Not tried on a real phone. Not published yet.
+- Published on 31 December 2026 as version 0.73, build 192 (`3b605e0b6`), at the owner's request. All 45 live game files match the build, and the live game measures the same walk and run speeds. Not tried on a real phone.
