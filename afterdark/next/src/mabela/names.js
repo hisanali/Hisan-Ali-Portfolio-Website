@@ -74,7 +74,7 @@ export const NAMES = `شقق سهول المعبيلة الفندقية|Suhool A
 |TILAL AL SAQSOUK TRADING|store|#55585a|#eae6dc|#eae6dc|8|||CO|n|tilal
 أضواء ومواد البناء|DYNAMIC|light|#121316|#ffffff|#ffffff|8|||CC|Eh|dynamic
 مطابخ|DOOR|kitchen|#1b1e22|#ffffff|#8fd0ea|8|||LA|eh|matabikh
-مقاولات البناء وتأجير المعدات|CLOUDS TRADING|build|#ece8de|#a8242c|#2f5fa0|8|||RA|e|clouds
+أدوات البناء|TOTAL|store|#ece9e0|#1d7a5c|#1d7a5c|8|||CA|s|total
 المملكة للمعدات|Mamlkah Hardware|build|#2a2b2d|#f2b417|#f2b417|8|||GA|s|mamlkah
 العاصمة للرخام|CAPITAL MARBEL|stone|#241f1c|#fbf6ea|#fbf6ea|8|||RA|hf|capital
 الرجل الحجري  المواد البناء|STONEMAN BUILDING MATERIALS|build|#3b3837|#ecebe6|#e8742a|8||MARBLE;GRANITE;PORCELAIN;DIAMOND TOOLS|LO|epR|stoneman
@@ -87,6 +87,7 @@ export const NAMES = `شقق سهول المعبيلة الفندقية|Suhool A
 الخدمات السيارات   قطع الغيار|AUTO SERVICE   SPARE PARTS|parts|#33363b|#f1f0ec|#f1f0ec|8|||GO||arauto
 لفحص و برمجة المركبات||garage|#6c7680|#f0bd2c|#f0bd2c|8|المركز الأمريكي لصيانة وبرمجة السيارات||GO||amer
 مخبز افغاني|BAKERY|bakery|#2c2624|#ff4436|#ff4436|8|||RA|hf|bakery
+زجاج سيارات|AUTO GLASS|glass|#1c1a19|#f2c21a|#f3f1ea|8|||RP|e|autoglass
 |SHAM CAR SERVICE|garage|#56595c|#efece2|#efece2|8|||CO|n|sham
 كراج الزرافي||garage|#d8d2c2|#3a3f46|#3a3f46|8|||RO|n|zarafi
 الاتفاق العالمية|AL ITIFAQ INTERNATIONAL|tyres|#e08a1e|#1d1d1f|#1d1d1f|8|||RA|n|itifaq

@@ -11,9 +11,9 @@
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
-| Buildings seen in part | 7 | visitors' public photographs, looked at only | the next shops along Halban Street, see below. What was seen is matched, the rest is approximate. Six are among the 207 outlines, Jazeera Paints is an added one |
+| Buildings seen in part | 17 | visitors' public photographs, looked at only | the next shops along Halban Street and the road down to the roundabout, see below. What was seen is matched, the rest is approximate. Thirteen are among the 207 outlines, four are added ones |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
-| All other buildings | 193 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 186 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -70,6 +70,23 @@
 | Pattern, Batra, Al Sawafi, Zerah | map pin only, front not seen | real name and place; board and front **approximate** |
 | The board left of Pearl and Coral, and the units between | could not be read or not seen | left blank or shut |
 | Backs, most side walls, insides | not seen | **approximate** |
+
+### From the mosque down to the roundabout (`src/mabela/row3.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| Mamlkah Hardware | front in a visitor's photograph | black board between the tool maker's blue and white boards, yellow piers, grey steps, trolleys and bags outside, tall glazed bays above. The tool maker's name is in plain letters and the picture on its panel is ours |
+| Dynamic, the kitchen shop, the Sanad office | photograph taken at night | order, boards, wording, dark panels, lamps, turf, blue light round the office window. Upstairs windows **approximate** |
+| Afghan bakery and auto glass | photograph taken at night | red letters in a green light, yellow menu, gas bottles; the tall black board next door |
+| Butcher (Tilal Samad Al Shan) | photograph of 2020 | white wall, red and green board, white door, turf, pipes |
+| Al Amri repairs and the fish shop | photograph | both boards, the picture of heaped fish (drawn by us), brown wooden bay, louvres, old machines outside |
+| Ghazal car seats | photograph, right part cut off | ribbed board under an orange rail, seat pictures (drawn by us), open door, sewing bench, steel frame next door |
+| Electronics repairs | photograph taken at night | board, tube light, white front, tiled steps, street plate. The wall's daylight colour is **approximate** |
+| Dr Volt | photograph | leaning board with its red line, open bay, car with the bonnet up, barred windows |
+| UltraTech | photograph | grey board over three openings, round mark, yellow stripe. Four car makers' badges are left out |
+| Al Itifaq tyres | photograph taken under the canopy | yellow columns with wheels, tyre stacks, canopy. Its outside board was not in the photograph, so that is **approximate** |
+| Nut shop, steel workshop | map pin only | real name and place, front **approximate** |
+| Everything else on these ten buildings | not seen | shut, with no name, and **approximate** |
 
 Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
 

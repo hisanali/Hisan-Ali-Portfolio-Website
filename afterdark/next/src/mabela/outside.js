@@ -60,7 +60,7 @@ const DRAW = {
   alrahi(b, q, r) { steps(b, q.x0, q.x1, q.d, .42, 2, 'dark', 0x2c2a2a, r); }
 };
 /** broken machines waiting to be mended */
-function junk(b, list, r) { for (const [k, x, z, a, c] of list) sub(b, place(x, 0, z, a), () => {
+export function junk(b, list, r) { for (const [k, x, z, a, c] of list) sub(b, place(x, 0, z, a), () => {
   if (k === 0) { b.box('plain', -.33, .33, .05, 1.72, -.32, .32, c, 'b'); b.box('dark', -.33, .33, 1.17, 1.19, -.325, -.32, 0x1d1f21, 's'); for (const y of [.8, 1.25]) b.box('metal', .22, .26, y, y + .3, -.36, -.32, 0xa9adaf, ''); b.box('plain', -.36, .36, 0, .05, -.3, .3, 0x26282a); stick(b, K.rust, -.33, .33, .05, .8, -.323); if (c < 0x888888) { b.box('plain', -.2, .16, 1.72, 2.0, -.2, .18, 0x2c2a2b, 'b'); b.box('dark', -.17, .06, 1.76, 1.96, -.205, -.2, 0x55595c, 's'); } }
   else if (k === 1) { b.box('plain', -.3, .3, .04, .86, -.29, .29, c, 'b'); b.geo('metal', new THREE.TorusGeometry(.17, .028, 8, 24), 0xa5a9ab, place(0, .42, -.295)); b.geo('dark', new THREE.CircleGeometry(.16, 20).rotateY(PI), 0x2a2f33, place(0, .42, -.293)); b.box('plain', -.27, .27, .72, .83, -.295, -.29, shade(c, .78), 's'); b.cyl('metal', .18, .76, -.3, .028, .028, .03, 10, 0x8b8f91); stick(b, K.rust, -.3, .3, .04, .5, -.294); }
   else if (k === 2) { b.box('plain', -.3, .3, .04, .84, -.28, .28, c, 'b'); b.box('dark', -.25, .25, .16, .58, -.286, -.28, 0x23262a, 's'); b.box('metal', -.24, .24, .62, .64, -.32, -.29, 0xa9adaf); for (let i = 0; i < 4; i++) b.cyl('dark', (i & 1 ? .14 : -.14), .84, (i & 2 ? .12 : -.12), .08, .08, .025, 14, 0x2b2b2b); }
