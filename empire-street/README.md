@@ -829,3 +829,13 @@ Cars that look and behave more like real ones, build 190.
 - **Tablets** get a larger steering wheel and pedals.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
+
+## Version 0.72
+
+The big SUV (Grandee) built again the way a real one is, build 191.
+
+- The body is pressed panel by panel from a script (`tools/cars/`, run with Blender's Python): doors, bonnet, wings and tailgate are separate sheets with folded edges and dark gaps, and the glass is set in.
+- It has a mesh grille, a column of light blocks at the front, tall tail lamps, multi-spoke wheels, roof rails and running boards. The badge and details are our own.
+- `python bake.py grandee ../../src/gfx/cars/grandee.bin` writes both versions of the car: about 95,000 triangles for the one you drive on a computer, 41,000 for traffic and for phones. The file is 226 KB.
+- `src/gfx/cars/pack.ts` reads it while the city loads. If it can't be fetched, the 0.71 shape is drawn instead.
+- The other cars are unchanged.

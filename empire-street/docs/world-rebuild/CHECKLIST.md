@@ -732,3 +732,11 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Larger wheel and pedals on tablets, clear of the other buttons
 - [ ] A real phone or tablet: speed and look are only measured in a desktop browser
 - [ ] Buses, fire engine and scooters have no cabin
+
+## 0.72: the Grandee, pressed panel by panel
+
+- Seen in the real game: day, night, black, blue, red and white, door open, driver's view, back seats, phone landscape, and with the car's file blocked (falls back to the 0.71 shape).
+- All 16 parts of `drivetest` pass, online ones included. The production build passes.
+- In traffic it has 41,393 triangles, against 31,000 to 36,000 for the other styles measured, and it is quicker to build.
+- Not tested on a real phone or iPad.
+- `valleytest carparks` still fails on the same three car-and-wall touches as 0.71. `traffic` failed once (vans and a truck touching while turning) and passed on a second run; 0.71 passed its one run.
