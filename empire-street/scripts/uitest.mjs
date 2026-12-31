@@ -195,13 +195,15 @@ const moved = (from, to, dir) => (to.x - from.x) * dir[0] + (to.z - from.z) * di
 const fmt = (from, to) => `moved ${(to.x - from.x).toFixed(2)}, ${(to.z - from.z).toFixed(2)}`;
 /** Back to the middle of the pavement before each short walk: it is only two metres deep, between the shop front and the kerb. */
 const home = async () => { await dp.evaluate(() => { const g = window.__es; g.player.x = 6; g.player.z = 1.4; }); await dp.waitForTimeout(250); return state(dp); };
+// Held until the steps have been taken, not for a set time: a machine without a graphics card plays the street slower than a clock.
+const walk = async (key, from) => { await dp.keyboard.down(key); await dp.waitForFunction(({ x, z }) => { const p = window.__es.player; return Math.hypot(p.x - x, p.z - z) > 0.5; }, from, { timeout: 8000 }).catch(() => {}); await dp.keyboard.up(key); };
 a = await home();
-await dp.keyboard.down('w'); await dp.waitForTimeout(300); await dp.keyboard.up('w');
+await walk('w', a);
 await dp.waitForTimeout(250);
 b = await state(dp);
 check('W walks into the screen on desktop', moved(a, b, into) > 0.4 && Math.abs(moved(a, b, across)) < 0.25, fmt(a, b));
 b = await home();
-await dp.keyboard.down('ArrowRight'); await dp.waitForTimeout(300); await dp.keyboard.up('ArrowRight');
+await walk('ArrowRight', b);
 await dp.waitForTimeout(250);
 c = await state(dp);
 check('arrow keys walk to the right on desktop', moved(b, c, across) > 0.4 && Math.abs(moved(b, c, into)) < 0.25, fmt(b, c));

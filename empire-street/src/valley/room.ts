@@ -570,8 +570,11 @@ export class ValleyRoom implements Room {
     for (const [n, m] of this.mates) {
       const a = m.actor, me = n === this.myNumber, head = a.waterPose || a.sitting || a.carSeat ? 1.6 : 2;
       point.set(a.together?.x ?? a.x, a.y + head, a.together?.z ?? a.z).project(stage.camera);
-      m.tag.hidden = hush || !!a.aboard || !onScreen() || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
-      if (m.reply) m.reply.hidden = !canReply(m.reaction) || friendDistance(player, a) > FRIEND_REACH;
+      // A friend at the player's elbow may be just out of the picture: what they are waiting to have answered still shows, on their side.
+      const asks = !!m.reply && canReply(m.reaction) && friendDistance(player, a) <= FRIEND_REACH, seen = onScreen();
+      m.tag.hidden = hush || !!a.aboard || !(seen || asks) || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
+      if (m.reply) m.reply.hidden = !asks;
+      if (asks) { const back = point.z > 1 ? -1 : 1; point.x = Math.max(-0.6, Math.min(0.6, point.x * back)); point.y = seen ? Math.min(0.1, point.y) : 0; }
       const x = (point.x + 1) * w / 2, y = (1 - point.y) * h / 2 - (me ? 0 : 28);
       m.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (me) this.picker?.position(x, y);
     }
