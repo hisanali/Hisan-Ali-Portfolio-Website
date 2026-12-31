@@ -16,12 +16,12 @@ function tray(b: Builder, f: Skin, u0: number, u1: number, y0: number, y1: numbe
 }
 /** A window in a rubber frame, with painted metal left between it and the next. */
 function pane(b: Builder, g: CarCabin, z0: number, z1: number, lo = 0.1, hi = 0.86, soft = 0.07) {
-  panel(b, g.skin, g.z(z0), g.z(z1), flat(lo - 0.03), flat(hi + 0.03), 0.005, GLOSS, { k: 'coat', nu: 5, nv: 3, soft, range: K }); panel(b, g.skin, g.z(z0) + 0.007, g.z(z1) - 0.007, flat(lo), flat(hi), 0.0115, 0x2f414c, { to: 0x86a3af, nu: 4, nv: 3, soft, range: K });
+  panel(b, g.skin, g.z(z0), g.z(z1), flat(lo - 0.03), flat(hi + 0.03), 0.005, GLOSS, { k: 'coat', nu: 5, nv: 3, soft, range: K }); panel(b, g.skin, g.z(z0) + 0.007, g.z(z1) - 0.007, flat(lo), flat(hi), 0.019, 0x2f414c, { to: 0x86a3af, nu: 4, nv: 3, soft, range: K });
 }
 /** The windscreen, and the window at the back when it has one. */
 function screens(b: Builder, g: CarCabin, post = 0.06, hi = 0.88, back: [number, number] | null = [0.14, 0.86]) {
-  const u = g.nose(g.c.wb - post); panel(b, g.skin, 0, u, flat(0.02), flat(hi + 0.045), 0.005, GLOSS, { k: 'coat', nu: 6, nv: 3, soft: 0.04, range: K }); panel(b, g.skin, 0, u - 0.01, flat(0.07), flat(hi), 0.0115, 0x40555f, { to: 0x9ab6c0, nu: 6, nv: 3, soft: 0.05, range: K });
-  if (back) { const t = g.tail(g.c.wb - post - 0.05); panel(b, g.skin, t, 1, flat(back[0] - 0.04), flat(back[1] + 0.04), 0.005, GLOSS, { k: 'coat', nu: 6, nv: 3, soft: 0.05, range: K }); panel(b, g.skin, t + 0.01, 1, flat(back[0]), flat(back[1]), 0.0115, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, soft: 0.06, range: K }); }
+  const u = g.nose(g.c.wb - post); panel(b, g.skin, 0, u, flat(0.02), flat(hi + 0.045), 0.005, GLOSS, { k: 'coat', nu: 6, nv: 3, soft: 0.04, range: K }); panel(b, g.skin, 0, u - 0.01, flat(0.07), flat(hi), 0.019, 0x40555f, { to: 0x9ab6c0, nu: 6, nv: 3, soft: 0.05, range: K });
+  if (back) { const t = g.tail(g.c.wb - post - 0.05); panel(b, g.skin, t, 1, flat(back[0] - 0.04), flat(back[1] + 0.04), 0.005, GLOSS, { k: 'coat', nu: 6, nv: 3, soft: 0.05, range: K }); panel(b, g.skin, t + 0.01, 1, flat(back[0]), flat(back[1]), 0.019, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, soft: 0.06, range: K }); }
 }
 /** The edges of a door behind another, with its foot cut short by the wheel. */
 const rearDoor = (b: Builder, car: CarBody, z0: number, z1: number, low: number, y: number, c: number, rise = 0.34) => {

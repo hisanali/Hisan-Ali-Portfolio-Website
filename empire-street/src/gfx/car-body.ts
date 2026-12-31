@@ -91,15 +91,25 @@ export function panel(b: Builder, f: Skin, u0: number, u1: number, lo: (t: numbe
   for (const t of ts) {
     const d = Math.min(head ? 1 : t, tail ? 1 : 1 - t), k = soft && d < soft ? 1 - Math.sqrt(1 - (1 - d / soft) ** 2) : 0, a = lo(t), c = hi(t), cut = (c - a) * 0.36 * k, u = u0 + (u1 - u0) * t;
     const v0 = a + cut, v1 = c - cut, at = f.rows ? [v0, ...heights(f, u).map(v => Math.min(v1, Math.max(v0, v))), v1] : null;
-    for (let j = -1; j <= rowsIn; j++) {
-      const i = THREE.MathUtils.clamp(j, 0, rowsIn - 1), v = at ? at[i] : v0 + (v1 - v0) * i / nv, w = (v - v0) / (v1 - v0 || 1); on(f, u, v, p); lie(f, u, v, range[0], range[1], n); p.addScaledVector(n, j < 0 || j > rowsIn - 1 ? out - deep : out); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z);
+    for (let j = 0; j < rowsIn; j++) {
+      const v = at ? at[j] : v0 + (v1 - v0) * j / nv, w = (v - v0) / (v1 - v0 || 1); on(f, u, v, p); lie(f, u, v, range[0], range[1], n); p.addScaledVector(n, out); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z);
       g.col?.push(lowC.r + (highC.r - lowC.r) * w, lowC.g + (highC.g - lowC.g) * w, lowC.b + (highC.b - lowC.b) * w);
     }
   }
-  weave(g, rowsIn + 2, ts.length, 0);
-  // The two ends.
-  const rows = rowsIn + 2, last = (ts.length - 1) * rows;
-  for (const [at, e] of [[0, 1], [last, 0]]) if (!(at === 0 ? head : tail)) { const s = g.pos.length / 3; for (const back of [0, 1]) for (let j = 1; j <= rowsIn; j++) { const i = at + j, x = g.nor[i * 3], y = g.nor[i * 3 + 1], z = g.nor[i * 3 + 2]; g.pos.push(g.pos[i * 3] - x * deep * back, g.pos[i * 3 + 1] - y * deep * back, g.pos[i * 3 + 2] - z * deep * back); g.nor.push(x, y, z); g.col?.push(g.col[i * 3], g.col[i * 3 + 1], g.col[i * 3 + 2]); } for (let j = 0; j < rowsIn - 1; j++) { const q = [s + j, s + j + 1, s + j + rowsIn + 1, s + j + rowsIn]; if (e) g.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else g.idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); } }
+  weave(g, rowsIn, ts.length, 0);
+  // The rim, all the way round: a wall that faces the way it is turned and not the way the panel does, so that shadows and reflections fall on it cleanly.
+  const cols = ts.length, V = (i: number, l: number[], to: THREE.Vector3) => to.set(l[i * 3], l[i * 3 + 1], l[i * 3 + 2]), q = new THREE.Vector3(), m = new THREE.Vector3(), step = (c: number) => c * rowsIn;
+  const wall = (ids: number[], inner: number[], flip: boolean) => {
+    const s = g.pos.length / 3;
+    ids.forEach((i, k) => {
+      V(ids[Math.min(ids.length - 1, k + 1)], g.pos, q).sub(V(ids[Math.max(0, k - 1)], g.pos, p)); V(i, g.nor, n); m.crossVectors(q, n); if (m.lengthSq() < 1e-12) m.copy(n); else m.normalize(); V(i, g.pos, p); V(inner[k], g.pos, q).sub(p); if (m.dot(q) > 0) m.negate();
+      for (const back of [0, deep]) { g.pos.push(p.x - n.x * back, p.y - n.y * back, p.z - n.z * back); g.nor.push(m.x, m.y, m.z); g.col?.push(g.col[i * 3], g.col[i * 3 + 1], g.col[i * 3 + 2]); }
+    });
+    for (let k = 0; k < ids.length - 1; k++) { const x = s + k * 2; if (V(ids[k], g.pos, p).distanceToSquared(V(ids[k + 1], g.pos, q)) < 1e-10) continue; if (flip) g.idx.push(x, x + 3, x + 2, x, x + 1, x + 3); else g.idx.push(x, x + 2, x + 3, x, x + 3, x + 1); }
+  };
+  const up = Array.from({ length: cols }, (_, c) => c), row = Array.from({ length: rowsIn }, (_, j) => j);
+  wall(up.map(c => step(c)), up.map(c => step(c) + rowsIn - 1), true); wall(up.map(c => step(c) + rowsIn - 1), up.map(step), false);
+  if (!head) wall(row, row.map(j => step(1) + j), false); if (!tail) wall(row.map(j => step(cols - 1) + j), row.map(j => step(cols - 2) + j), true);
   b.custom(seal(g, !o.one, o.one === -1), o.to === undefined ? color : null, 0, 0, 0, o.k ? { k: o.k } : undefined);
 }
 /** A line drawn on a skin: a gap when it is dark and flat (`h` near 0), a moulding when it is raised. */
@@ -219,7 +229,7 @@ export class CarCabin {
   roofZ(z: number) { return this.high.z(z); }
   /** `open` leaves the top off, and lines the side from that height upwards on its inner face. */
   press(roof = this.paint, open?: { from: number; color: number }) {
-    const { b, paint } = this, us: number[] = []; for (let i = 0; i <= 11; i++) us.push(A * i / 11); for (let i = 1; i < 20; i++) us.push(A + (Z - A) * i / 20); for (let i = 0; i <= 11; i++) us.push(Z + (1 - Z) * i / 11);
+    const { b, paint } = this, us: number[] = []; for (let i = 0; i <= 15; i++) us.push(A * i / 15); for (let i = 1; i < 20; i++) us.push(A + (Z - A) * i / 20); for (let i = 0; i <= 15; i++) us.push(Z + (1 - Z) * i / 15);
     const p = new THREE.Vector3(), n = new THREE.Vector3(), g = grid(), t = grid(), r = this.c.round ?? 0.07, tall = this.c.y - this.waist(0, (this.c.foot[0] + this.c.foot[1]) / 2), k0 = 1 - r / tall, ks = [0, k0 * 0.167, k0 * 0.333, k0 * 0.5, k0 * 0.667, k0 * 0.833, k0, ...[1, 2, 3, 4].map(i => k0 + (1 - k0) * Math.sin(i / 4 * Math.PI / 2))];
     this.skin.us = us; this.skin.rows = () => ks; this.lid.us = us; this.lid.rows = () => [0, 0.25, 0.5, 0.75, 1]; const top = grid();
     for (const [h, list] of [[g, ks.slice(0, 7)], [top, ks.slice(6)]] as const) { for (const u of us) for (const k of list) { this.skin(u, k, p); lie(this.skin, u, k, 0, 1, n); h.pos.push(p.x, p.y, p.z); h.nor.push(n.x, n.y, n.z); } weave(h, list.length, us.length, 0); }
@@ -303,8 +313,8 @@ export interface Panes {
 export function glaze(b: Builder, g: CarCabin, o: Panes) {
   const lo = o.lo ?? 0.07, hi = o.hi ?? 0.85, frame = o.frame ?? GLOSS, post = o.post ?? 0.055, R: P2 = [0, 1];
   const uf = g.nose(g.c.wb - post), ur = g.tail(g.c.wb - post);
-  panel(b, g.skin, 0, uf, flat(0.02), flat(0.94), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, 0, uf - 0.012, flat(0.07), flat(0.895), 0.0115, 0x455c67, { to: 0x9ab6c0, nu: 6, nv: 3, range: R });
-  if (o.back !== false) { const l = o.backLo ?? 0.09; panel(b, g.skin, ur, 1, flat(l - 0.05), flat(0.92), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, ur + 0.012, 1, flat(l), flat(0.87), 0.0115, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, range: R }); }
+  panel(b, g.skin, 0, uf, flat(0.02), flat(0.94), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, 0, uf - 0.012, flat(0.07), flat(0.895), 0.02, 0x455c67, { to: 0x9ab6c0, nu: 6, nv: 3, range: R });
+  if (o.back !== false) { const l = o.backLo ?? 0.09; panel(b, g.skin, ur, 1, flat(l - 0.05), flat(0.92), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, ur + 0.012, 1, flat(l), flat(0.87), 0.02, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, range: R }); }
   const w = o.side, first = w[0], last = w[w.length - 1], a = g.z(o.band?.[0] ?? first.z[0]) - 0.006, c = g.z(o.band?.[1] ?? last.z[1]) + 0.006, H = last.hi ?? [hi, hi], L = last.lo ?? [lo, lo], at = (g.z(last.z[0]) - a) / (c - a), up = (t: number) => t < at ? hi + 0.035 : hi + 0.035 + (H[1] - H[0]) * (t - at) / (1 - at), dn = (t: number) => t < at ? lo - 0.035 : lo - 0.035 + (L[1] - L[0]) * (t - at) / (1 - at);
   panel(b, g.skin, a, c, dn, up, 0.0105, frame, { ...SHOW, nu: 8, fine: 20, range: R });
   for (const p of w) { const h = p.hi ?? [hi, hi], l = p.lo ?? [lo, lo]; panel(b, g.skin, g.z(p.z[0]) + 0.004, g.z(p.z[1]) - 0.004, ramp(l[0], l[1]), ramp(h[0], h[1]), 0.017, 0x30424e, { to: 0x7593a0, nu: 4, nv: 3, soft: 0.1, fine: 6, range: R }); }

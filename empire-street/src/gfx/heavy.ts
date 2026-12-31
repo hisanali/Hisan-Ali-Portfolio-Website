@@ -14,7 +14,7 @@ type V3 = [number, number, number];
 /** Clear or shaded glass in a polished surround, flush with the metal. */
 function glass(b: Builder, f: Skin, a: number, c: number, k0: number, k1: number, o: { one?: true | -1; range?: P2; soft?: number; low?: number; high?: number } = {}) {
   const { one, range = K, soft = 0.08, low = 0x2c3c46, high = 0x7f9ba7 } = o;
-  panel(b, f, a, c, flat(k0), flat(k1), 0.012, low, { to: high, nu: 5, nv: 3, soft, range, one });
+  panel(b, f, a, c, flat(k0), flat(k1), 0.02, low, { to: high, nu: 5, nv: 3, soft, range, one });
 }
 const black = (b: Builder, f: Skin, a: number, c: number, k0: number, k1: number, range = K, one?: true | -1, soft = 0) => panel(b, f, a, c, flat(k0), flat(k1), 0.005, GLOSS, { ...COAT, nu: 8, nv: 3, soft, range, one });
 
@@ -45,7 +45,7 @@ function arms(b: Builder, x: number, y: number, z: number, c: number) {
 }
 /** Blades parked along the foot of the screen, lying on the glass. */
 function wipers(b: Builder, f: Skin, a: number, c: number, k0: number, k1: number) {
-  line(b, f, [[a, k0], [(a + c) / 2, (k0 + k1) / 2], [c, k1]], 0.022, 0.03, INK, { range: K }); line(b, f, [[a + 0.01, k0 + 0.035], [(a + c) / 2, (k0 + k1) / 2 + 0.025]], 0.012, 0.02, INK, { range: K });
+  line(b, f, [[a, k0], [(a + c) / 2, (k0 + k1) / 2], [c, k1]], 0.022, 0.036, INK, { range: K }); line(b, f, [[a + 0.01, k0 + 0.035], [(a + c) / 2, (k0 + k1) / 2 + 0.025]], 0.012, 0.027, INK, { range: K });
 }
 const slats = (b: Builder, f: Skin, u: number, y0: number, y1: number, n: number, color: number, wide = 0.018) => { for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * (i + 0.5) / n; line(b, f, [[0, y], [u, y]], wide, 0.016, color, { range: R, step: 0.12 }); } };
 
@@ -186,9 +186,9 @@ export function windscreen(b: Builder) {
 /** After dark: the lit saloon in every lower window, the seats and a few heads against it. */
 export function litSaloon(b: Builder, town = false) {
   const g = town ? TOWN : OPEN, top = town ? 0.735 : 0.485, low = town ? 0.6 : 1, z = (v: number) => g.z(v), glow = { to: 0xffdc9a, nu: 5, nv: 3, soft: 0.06, range: K }; let n = 0;
-  for (const s of [1, -1] as const) { const one = s === 1 ? true as const : -1 as const; for (const [a, d] of PANES[s]) { panel(b, g.skin, z(d - 0.02), z(a + 0.02), flat(0.065), flat(top), 0.015, 0xc99a5c, { ...glow, one }); for (let k = a + 0.28; k < d - 0.1 && d < 2; k += 0.62) { panel(b, g.skin, z(k + 0.15), z(k - 0.15), flat(0.07), flat(0.25 * low + (town ? 0.12 : 0)), 0.019, 0x6d4a33, { nu: 3, soft: 0.3, range: K, one }); if (n++ % 2) panel(b, g.skin, z(k + 0.09), z(k - 0.09), flat(town ? 0.29 : 0.27), flat(town ? 0.41 : 0.4), 0.019, 0x6d4a33, { nu: 4, nv: 3, soft: 0.5, range: K, one }); } } }
-  for (const [a, d] of [[0.955, 0.4], [0.36, -0.195]]) panel(b, g.skin, z(a - 0.02), z(d + 0.02), flat(0.035), flat(top), 0.015, 0xc99a5c, { ...glow, one: true });
-  panel(b, g.skin, g.tail(0.9), 1, flat(0.12), flat(top), 0.015, 0xc99a5c, glow);
+  for (const s of [1, -1] as const) { const one = s === 1 ? true as const : -1 as const; for (const [a, d] of PANES[s]) { panel(b, g.skin, z(d - 0.02), z(a + 0.02), flat(0.065), flat(top), 0.0235, 0xc99a5c, { ...glow, one }); for (let k = a + 0.28; k < d - 0.1 && d < 2; k += 0.62) { panel(b, g.skin, z(k + 0.15), z(k - 0.15), flat(0.07), flat(0.25 * low + (town ? 0.12 : 0)), 0.0275, 0x6d4a33, { nu: 3, soft: 0.3, range: K, one }); if (n++ % 2) panel(b, g.skin, z(k + 0.09), z(k - 0.09), flat(town ? 0.29 : 0.27), flat(town ? 0.41 : 0.4), 0.0275, 0x6d4a33, { nu: 4, nv: 3, soft: 0.5, range: K, one }); } } }
+  for (const [a, d] of [[0.955, 0.4], [0.36, -0.195]]) panel(b, g.skin, z(a - 0.02), z(d + 0.02), flat(0.035), flat(top), 0.0235, 0xc99a5c, { ...glow, one: true });
+  panel(b, g.skin, g.tail(0.9), 1, flat(0.12), flat(top), 0.0235, 0xc99a5c, glow);
 }
 
 /** A rescue pump: a crew cab and a body of shuttered lockers in one, with its ladders along the roof. Faces +z, 6 m long. */
