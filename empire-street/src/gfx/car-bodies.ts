@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { cabin as cabinSize } from './car-seats';
 import { Builder, LAMP, shade } from './builder';
+import type { MARQUES } from './car-marques';
 import type { CarStyle } from './car-styles';
 import { CarBody, CarCabin, GLOSS, door, eye, gaps, glaze, line, panel, roadWheels, stripe, tag, wingMirrors, type P2, type Shape } from './car-body';
 
@@ -14,10 +15,10 @@ export function rod(b: Builder, p: [number, number, number], q: [number, number,
   const u = new THREE.Vector3(...p), d = new THREE.Vector3(...q).sub(u), l = d.length(), g = new THREE.CylinderGeometry(r, r, l, 8, 1); g.deleteAttribute('uv'); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); u.addScaledVector(d, l / 2); b.custom(g, color, u.x, u.y, u.z);
 }
 /** A dark or bright opening across the nose or the tail, `x` wide each way. */
-const mouth = (b: Builder, car: CarBody, x: number, y0: number, y1: number, color = GLOSS, out = 0.006, end: 1 | -1 = 1, soft = 0.14) => end > 0 ? panel(b, car.skin, 0, car.nose(x), flat(y0), flat(y1), out, color, { k: color === CHROME ? 'chrome' : 'coat', nv: 3, soft, range: R }) : panel(b, car.skin, car.tail(x), 1, flat(y0), flat(y1), out, color, { k: color === CHROME ? 'chrome' : 'coat', nv: 3, soft, range: R });
-const strip = (b: Builder, car: CarBody, x: number, y: number, wide: number, h: number, color: number, end: 1 | -1 = 1) => line(b, car.skin, end > 0 ? [[0, y], [car.nose(x), y]] : [[car.tail(x), y], [1, y]], wide, h, color, { range: R, step: 0.12 });
+export const mouth = (b: Builder, car: CarBody, x: number, y0: number, y1: number, color = GLOSS, out = 0.006, end: 1 | -1 = 1, soft = 0.14) => end > 0 ? panel(b, car.skin, 0, car.nose(x), flat(y0), flat(y1), out, color, { k: color === CHROME ? 'chrome' : 'coat', nv: 3, soft, range: R }) : panel(b, car.skin, car.tail(x), 1, flat(y0), flat(y1), out, color, { k: color === CHROME ? 'chrome' : 'coat', nv: 3, soft, range: R });
+export const strip = (b: Builder, car: CarBody, x: number, y: number, wide: number, h: number, color: number, end: 1 | -1 = 1) => line(b, car.skin, end > 0 ? [[0, y], [car.nose(x), y]] : [[car.tail(x), y], [1, y]], wide, h, color, { range: R, step: 0.12 });
 /** A bright frame round a mouth. */
-const frame = (b: Builder, car: CarBody, x: number, y0: number, y1: number, wide: number, h: number, color = CHROME) => { const u = car.nose(x), c = 0.05; line(b, car.skin, [[0, y0], [car.nose(x - c), y0], [u, y0 + c], [u, y1 - c], [car.nose(x - c), y1], [0, y1]], wide, h, color, { range: R, step: 0.08 }); };
+export const frame = (b: Builder, car: CarBody, x: number, y0: number, y1: number, wide: number, h: number, color = CHROME) => { const u = car.nose(x), c = 0.05; line(b, car.skin, [[0, y0], [car.nose(x - c), y0], [u, y0 + c], [u, y1 - c], [car.nose(x - c), y1], [0, y1]], wide, h, color, { range: R, step: 0.08 }); };
 /** Headlamps or tail lamps wrapped round the corner, from `x` out on the end to `z` on the flank: a dark surround let into the wing, and in it the bowl or the red glass, and the indicator. */
 export function lamps(b: Builder, car: CarBody, x: number, z: number, y0: P2, y1: P2, end: 1 | -1, soft = 0.16, amber = true) {
   const a = end > 0 ? car.nose(x) : car.z(z), c = end > 0 ? car.z(z) : car.tail(x), q = (t: number) => end > 0 ? t : 1 - t;
@@ -35,27 +36,27 @@ export function lids(b: Builder, car: CarBody, front: number, back: number, v = 
   if (boot !== undefined) line(b, car.lid, [[car.z(boot), v], [car.tail(car.o.plan.hw * 0.78), v]], 0.009, 0.003, CUT, L);
 }
 /** Dark mouldings round the arches of cars that leave the road. */
-function cladding(b: Builder, car: CarBody, color: number, wide: number, h: number) {
+export function cladding(b: Builder, car: CarBody, color: number, wide: number, h: number) {
   const { axles, arch, r, sill, square } = car.o, a = arch + wide / 2 - 0.012, sq = square ? 0.62 : 1;
   for (const z of axles) { const pts: P2[] = [[z + a, sill + 0.01]]; for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI, c = Math.cos(t), s = Math.sin(t); const y = r + (a + (square ? -0.02 : 0)) * s ** sq; if (y > sill + 0.02) pts.push([z + a * Math.sign(c) * Math.abs(c) ** sq, y]); } pts.push([z - a, sill + 0.01]); line(b, car.skin, pts.map(([q, y]) => [car.z(q), y] as P2), wide, h, color, { range: R }); }
 }
 /** A strip along a flank from `z0` (front) to `z1`. */
-const flank = (b: Builder, car: CarBody, y: number, z0: number, z1: number, wide: number, h: number, color: number, y1 = y) => line(b, car.skin, [[car.z(z0), y], [car.z((z0 + z1) / 2), (y + y1) / 2], [car.z(z1), y1]], wide, h, color, { range: R });
+export const flank = (b: Builder, car: CarBody, y: number, z0: number, z1: number, wide: number, h: number, color: number, y1 = y) => line(b, car.skin, [[car.z(z0), y], [car.z((z0 + z1) / 2), (y + y1) / 2], [car.z(z1), y1]], wide, h, color, { range: R });
 /** A chrome or painted bumper that follows the car round its corners. */
-const girdle = (b: Builder, car: CarBody, y: number, back: number, wide: number, h: number, color: number, end: 1 | -1 = 1) => { const u = car.z(back); line(b, car.skin, end > 0 ? [[0, y], [u * 0.5, y], [u, y]] : [[u, y], [(1 + u) / 2, y], [1, y]], wide, h, color, { range: R, step: 0.1 }); };
+export const girdle = (b: Builder, car: CarBody, y: number, back: number, wide: number, h: number, color: number, end: 1 | -1 = 1) => { const u = car.z(back); line(b, car.skin, end > 0 ? [[0, y], [u * 0.5, y], [u, y]] : [[u, y], [(1 + u) / 2, y], [1, y]], wide, h, color, { range: R, step: 0.1 }); };
 /** A spare wheel hung on a tailgate. */
-function spare(b: Builder, x: number, y: number, z: number, r: number, face: number, cover?: number) {
+export function spare(b: Builder, x: number, y: number, z: number, r: number, face: number, cover?: number) {
   b.cyl(r, r, 0.18, INK, x, y - 0.09, z, { rx: -Math.PI / 2, seg: 28 }); b.torus(r - 0.03, 0.035, INK, x, y, z - 0.085, { seg: 28, rings: 6 });
   if (cover !== undefined) { b.cyl(r + 0.012, r + 0.012, 0.1, CHROME, x, y - 0.05, z - 0.06, { rx: -Math.PI / 2, seg: 32 }); b.cyl(r - 0.05, r - 0.02, 0.03, cover, x, y - 0.015, z - 0.122, { rx: -Math.PI / 2, seg: 32 }); }
   else { b.cyl(r * 0.62, r * 0.62, 0.02, face, x, y - 0.01, z - 0.09, { rx: -Math.PI / 2, seg: 24 }); b.cyl(r * 0.2, r * 0.24, 0.05, IRON, x, y - 0.025, z - 0.11, { rx: -Math.PI / 2, seg: 14 }); }
 }
 /** Rails and bars along a roof. */
-function rack(b: Builder, x: number, y: number, zs: number[], color: number, r = 0.016) { const a = zs[0], c = zs[zs.length - 1]; for (const s of [-1, 1]) { rod(b, [s * x, y, a - 0.06], [s * x, y, c + 0.06], r, color); for (const z of [a, c]) b.box(0.05, 0.17, 0.08, color, s * x, y - 0.165, z, { r: 0.018 }); } for (const z of zs) b.box(x * 2, 0.022, 0.05, color, 0, y - 0.011, z, { r: 0.01 }); }
+export function rack(b: Builder, x: number, y: number, zs: number[], color: number, r = 0.016) { const a = zs[0], c = zs[zs.length - 1]; for (const s of [-1, 1]) { rod(b, [s * x, y, a - 0.06], [s * x, y, c + 0.06], r, color); for (const z of [a, c]) b.box(0.05, 0.17, 0.08, color, s * x, y - 0.165, z, { r: 0.018 }); } for (const z of zs) b.box(x * 2, 0.022, 0.05, color, 0, y - 0.011, z, { r: 0.01 }); }
 
 /** The upright side, nose and tail of the square ones. */
 const SLAB: Pick<Shape, 'side' | 'nose' | 'tail'> = { side: [[0.4, 0.03], [0.55, 0.008], [0.8, 0.0], [1.02, 0.004], [1.15, 0.015]], nose: [[0.4, 0.05], [0.52, 0.0], [0.8, 0.0], [1.02, 0.012]], tail: [[0.4, 0.05], [0.52, 0.0], [0.9, 0.0], [1.15, 0.01]] };
 
-export const BODIES: Record<CarStyle, (b: Builder, c: number) => void> = {
+export const BODIES: Record<Exclude<CarStyle, keyof typeof MARQUES>, (b: Builder, c: number) => void> = {
   /** Short, tall and round, with a cream lid and wide-open eyes. */
   bubble(b, c) {
     const car = new CarBody(b, c, { plan: { hw: 0.83, front: 1.54, rear: -1.54, lf: 0.8, lr: 0.74, nf: 2.5, nr: 2.6 }, sill: 0.24, top: [[1.54, 0.6], [1.35, 0.69], [1.05, 0.79], [0.7, 0.86], [0, 0.88], [-0.8, 0.88], [-1.2, 0.84], [-1.54, 0.74]],
@@ -175,64 +176,6 @@ export const BODIES: Record<CarStyle, (b: Builder, c: number) => void> = {
     // The engine, out in the open.
     b.box(0.46, 0.16, 0.34, 0x6d747b, 0, 0.88, -1.2, { r: 0.04 }); for (let i = 0; i < 4; i++) b.box(0.54, 0.014, 0.28, 0xa9afb4, 0, 0.905 + i * 0.032, -1.2, { r: 0.005 }); b.cyl(0.12, 0.12, 0.08, CHROME, 0, 1.03, -1.2, { seg: 20 });
     b.box(1.36, 0.1, 0.18, INK, 0, 0.8, 0.57, { r: 0.04 }); b.box(0.06, 0.07, 0.36, INK, -cabinSize.side, 0.95, 0.44, { rx: 0.7, r: 0.02 }); lids(b, car, 1.4, 0.72, 0.16); flank(b, car, 0.6, 0.62, -0.6, 0.05, 0.004, cage); wingMirrors(b, 0.68, 1.02, 0.6, INK, 0.7, INK);
-  },
-
-  /** A box, and proud of it: every edge straight, every hinge on show. */
-  baron(b, c) {
-    const car = new CarBody(b, c, { plan: { hw: 0.885, front: 1.9, rear: -1.84, lf: 0.13, lr: 0.1, nf: 2.8, nr: 3 }, sill: 0.48, top: [[1.9, 1.075], [1.7, 1.09], [0.7, 1.13], [-1.84, 1.14]], ...SLAB, round: 0.035, crown: [[1.9, 0.012], [1.6, 0.045], [0.7, 0.045], [-1.84, 0]], axles: [-1.16, 1.17], r: 0.43, arch: 0.475, flare: 0.03 });
-    car.press(); const g = new CarCabin(b, c, { foot: [0.68, -1.815], roof: [0.44, -1.77], wb: 0.855, wr: 0.775, y: 1.9, round: 0.045, crown: 0.02, bow: [0.1, 0.09], corner: 3, bulge: 0.008, fall: [0.008, 0.008] }, (x, z) => car.over(x, z)); g.press();
-    glaze(b, g, { side: [{ z: [0.58, -0.32] }, { z: [-0.4, -0.96] }, { z: [-1.05, -1.7] }], trim: null, lo: 0.08, hi: 0.86, backLo: 0.12 });
-    roadWheels(b, 0.945, [-1.16, 1.17], 0.43, 0.28, 'arms', 0xb8bec2, c); cladding(b, car, c, 0.075, 0.075);
-    for (const [p, q] of [[1.86, 1.68], [0.62, -0.6], [-1.68, -1.8]]) { flank(b, car, 0.79, p, q, 0.075, 0.022, INK); flank(b, car, 0.79, p, q, 0.02, 0.03, CHROME); } flank(b, car, 0.5, 0.6, -0.6, 0.05, 0.03, INK);
-    for (const s of [-1, 1]) {
-      b.box(0.14, 0.05, 1.1, INK, s * 0.92, 0.42, 0.0, { r: 0.02 }); b.box(0.09, 0.01, 1.0, 0x8a8f94, s * 0.93, 0.468, 0.0, { r: 0.004 }); for (const x of [0.86]) b.cyl(0.04, 0.04, 0.16, CHROME, s * x, 0.24, -0.62, { rz: Math.PI / 2, seg: 14 });
-      // A lamp sat on each wing, as flat as a shelf.
-      b.box(0.12, 0.035, 0.19, INK, s * 0.735, 1.085, 1.66, { r: 0.016 }); b.box(0.1, 0.05, 0.155, AMBER, s * 0.735, 1.1, 1.66, { r: 0.024 });
-      for (const z of [0.585, -0.34]) for (const y of [0.66, 1.0]) b.cyl(0.017, 0.017, 0.08, c, s * 0.893, y - 0.04 + 0.04, z, { seg: 10 });
-    }
-    // A face of broad bars between two round eyes, and a bumper you could sit on.
-    mouth(b, car, 0.4, 0.71, 0.995); frame(b, car, 0.41, 0.7, 1.005, 0.026, 0.022); for (let i = 0; i < 3; i++) strip(b, car, 0.385, 0.775 + i * 0.075, 0.026, 0.02, 0xb8bec2); b.fin([[-0.06, 0], [0, -0.075], [0.06, 0], [0, 0.075]], 0.02, CHROME, 0, 0.852, 1.925); b.torus(0.085, 0.01, CHROME, 0, 0.852, 1.928, { seg: 24, rings: 6 });
-    eye(b, car.skin, car.nose(0.62), 0.86, 0.12, R); b.torus(0.135, 0.012, LIGHT, 0.62, 0.86, 1.902, { seg: 28, rings: 6 }); b.torus(0.135, 0.012, LIGHT, -0.62, 0.86, 1.902, { seg: 28, rings: 6 });
-    b.box(1.82, 0.2, 0.2, c, 0, 0.44, 1.9, { r: 0.05 }); b.box(0.96, 0.1, 0.03, GLOSS, 0, 0.48, 1.995, { r: 0.014, k: 'coat' }); b.box(1.0, 0.035, 0.05, 0xb8bec2, 0, 0.435, 1.985, { r: 0.014 }); for (const s of [-1, 1]) b.box(0.22, 0.04, 0.03, LIGHT, s * 0.68, 0.55, 1.992, { r: 0.014 });
-    b.box(1.8, 0.18, 0.15, c, 0, 0.45, -1.84, { r: 0.045 }); for (const s of [-1, 1]) { b.box(0.17, 0.19, 0.03, RUBY, s * 0.755, 0.7, -1.845, { r: 0.022, k: 'coat' }); b.box(0.13, 0.04, 0.02, GLOW, s * 0.755, 0.8, -1.862, { r: 0.012, k: 'coat' }); b.box(0.13, 0.03, 0.02, AMBER, s * 0.755, 0.735, -1.862, { r: 0.01 }); }
-    tag(b, 0.6, -1.86); spare(b, 0.08, 1.03, -1.93, 0.37, CHROME, c); b.box(0.3, 0.022, 0.03, GLOW, 0, 1.855, -1.785, { r: 0.008, k: 'coat' });
-    door(b, car, 0.58, -0.36, 0.57, { y: 0.95 }); gaps(b, car, [[[-0.4, 1.12], [-0.4, 0.62], [-0.62, 0.57]], [[-1.02, 1.12], [-1.02, 0.96]]]); { const a = car.z(-0.53), e = car.z(-0.73); line(b, car.skin, [[a, 0.955], [e, 0.955]], 0.026, 0.026, CHROME, { range: R }); } lids(b, car, 1.84, 0.72, 0.2); wingMirrors(b, 0.86, 1.29, 0.55, c, 1.1);
-  },
-
-  /** Square shoulders with the corners rubbed off, a pale lid and everything needed for a month away. */
-  fellrunner(b, c) {
-    const pale = 0xf0ede4;
-    const car = new CarBody(b, c, { plan: { hw: 0.915, front: 1.93, rear: -1.9, lf: 0.36, lr: 0.24, nf: 3.2, nr: 3.4 }, sill: 0.48, top: [[1.93, 1.0], [1.7, 1.07], [1.2, 1.12], [0.6, 1.14], [-1.9, 1.16]], side: [[0.4, 0.04], [0.55, 0.008], [0.8, 0], [1.05, 0.008], [1.16, 0.02]], nose: [[0.4, 0.05], [0.55, 0], [0.8, 0], [1.0, 0.03]], tail: [[0.4, 0.05], [0.55, 0], [0.9, 0], [1.16, 0.015]], round: 0.075, crown: [[1.93, 0], [1.5, 0.04], [0.7, 0.045], [-1.9, 0]], axles: [-1.17, 1.19], r: 0.44, arch: 0.495, square: true, haunch: 0.01 });
-    car.press(); const g = new CarCabin(b, c, { foot: [0.8, -1.86], roof: [0.36, -1.76], wb: 0.85, wr: 0.76, y: 1.79, round: 0.07, crown: 0.03, bow: [0.24, 0.2], corner: 3.4, bulge: 0.02, fall: [0.025, 0.02] }, (x, z) => car.over(x, z)); g.press(pale);
-    glaze(b, g, { side: [{ z: [0.68, -0.32] }, { z: [-0.39, -0.98] }, { z: [-1.42, -1.74] }], band: [0.68, -1.05], trim: null, lo: 0.09, hi: 0.86 }); panel(b, g.skin, g.z(-1.38), g.z(-1.78), flat(0.05), flat(0.9), 0.004, GLOSS, { k: 'coat', range: [0, 1], nv: 3 });
-    roadWheels(b, 0.965, [-1.17, 1.19], 0.44, 0.27, 'split', 0xe4e0d6, c); cladding(b, car, IRON, 0.07, 0.045); flank(b, car, 0.53, 0.58, -0.6, 0.09, 0.04, IRON);
-    // Eyes with a heavy brow, and a plain mouth between them.
-    mouth(b, car, 0.84, 0.77, 0.955, GLOSS, 0.006, 1, 0.08); eye(b, car.skin, car.nose(0.62), 0.865, 0.082, R); for (const y of [0.825, 0.905]) { const u = car.nose(0.46); panel(b, car.skin, car.nose(0.44), car.nose(0.49), flat(y - 0.024), flat(y + 0.024), 0.014, LIGHT, { nu: 2, range: R }); void u; } for (const y of [0.83, 0.895]) strip(b, car, 0.36, y, 0.022, 0.016, c);
-    girdle(b, car, 0.57, 1.72, 0.17, 0.06, IRON); mouth(b, car, 0.4, 0.44, 0.5, 0x8a8f94, 0.03); for (const s of [-1, 1]) b.box(0.05, 0.05, 0.09, 0xc2503a, s * 0.42, 0.46, 1.99, { r: 0.018 }); girdle(b, car, 0.57, -1.74, 0.17, 0.05, IRON, -1);
-    for (const [y, k] of [[1.0, GLOW], [0.885, GLOW], [0.77, AMBER]]) panel(b, car.skin, car.tail(0.83), car.tail(0.72), flat(y - 0.043), flat(y + 0.043), 0.012, k, { ...SHINE, nu: 3, soft: 0.3 });
-    // A chest on one side and a ladder on the other.
-    b.box(0.11, 0.34, 0.36, IRON, -0.875, 1.24, -1.2, { r: 0.035 }); b.box(0.02, 0.035, 0.12, CHROME, -0.935, 1.41, -1.2, { r: 0.008 }); for (const z of [-1.32, -1.1]) rod(b, [0.915, 1.13, z], [0.83, 1.84, z], 0.015, IRON); for (let i = 0; i < 4; i++) rod(b, [0.905 - i * 0.02, 1.22 + i * 0.165, -1.32], [0.905 - i * 0.02, 1.22 + i * 0.165, -1.1], 0.012, IRON);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.box(0.24, 0.012, 0.026, IRON, s * 0.5, 1.118 + i * 0.006, 1.36 - i * 0.055, { r: 0.005, rx: 0.08 });
-    rack(b, 0.62, 1.88, [-1.6, -1.15, -0.7, -0.25, 0.15], IRON); b.box(0.62, 0.24, 0.5, 0x6f5a3e, -0.24, 1.893, -1.2, { r: 0.04 }); for (const x of [-0.42, -0.06]) b.box(0.05, 0.25, 0.51, 0xc99a5e, x, 1.891, -1.2, { r: 0.02 }); b.cyl(0.12, 0.12, 0.9, 0xc2703a, 0.0, 1.565, -0.68, { rz: Math.PI / 2, seg: 16 }); b.box(0.24, 0.28, 0.13, 0x55694a, 0.4, 1.893, -1.2, { r: 0.03 });
-    tag(b, 0.72, -1.93); spare(b, 0.12, 1.08, -1.99, 0.37, pale); door(b, car, 0.63, -0.34, 0.6, { y: 0.98, c: INK }); gaps(b, car, [[[-0.38, 1.13], [-0.38, 0.64], [-0.6, 0.6]], [[-1.04, 1.13], [-1.04, 1.0]]]); { line(b, car.skin, [[car.z(-0.52), 0.985], [car.z(-0.72), 0.985]], 0.026, 0.026, INK, { range: R }); } lids(b, car, 1.8, 0.82, 0.13); wingMirrors(b, 0.87, 1.28, 0.62, INK, 1.1);
-  },
-
-  /** A great deal of car, with a great deal of brightwork at the front of it. */
-  grandee(b, c) {
-    const car = new CarBody(b, c, { plan: { hw: 0.985, front: 2.28, rear: -2.26, lf: 0.46, lr: 0.3, nf: 3.2, nr: 3.6, tf: 0.03 }, sill: 0.4, top: [[2.28, 1.06], [2.0, 1.12], [1.5, 1.165], [0.9, 1.19], [-2.26, 1.21]], side: [[0.35, 0.05], [0.48, 0.01], [0.62, 0.018], [0.9, 0], [1.0, 0.008], [1.21, 0.035]], nose: [[0.35, 0.07], [0.46, 0], [0.8, 0], [0.98, 0.01], [1.1, 0.05]], tail: [[0.35, 0.07], [0.5, 0], [0.9, 0], [1.21, 0.02]], round: 0.075, crown: [[2.28, 0], [1.8, 0.05], [0.9, 0.055], [-2.26, 0]], axles: [-1.4, 1.42], r: 0.44, arch: 0.485, flare: 0.016, haunch: 0.012 });
-    car.press(); const g = new CarCabin(b, c, { foot: [1.1, -2.2], roof: [0.46, -1.94], wb: 0.885, wr: 0.735, y: 1.87, round: 0.09, crown: 0.03, bow: [0.34, 0.24], corner: 3.6, bulge: 0.03, fall: [0.05, 0.045] }, (x, z) => car.over(x, z)); g.press();
-    glaze(b, g, { side: [{ z: [0.92, -0.27] }, { z: [-0.33, -1.16] }, { z: [-1.23, -2.02] }], hi: 0.86 }); roadWheels(b, 0.965, [-1.4, 1.42], 0.44, 0.27, 'turbine', 0xc9ced1, c);
-    // The shield: bright all round, with a lattice of fine bars inside.
-    const top = 1.0, u = (y: number) => car.nose(0.52 - 0.16 * Math.max(0, (0.72 - y) / 0.24)); panel(b, car.skin, 0, car.nose(0.52), t => 0.5 + 0.2 * Math.max(0, (t - 0.68) / 0.32), flat(top), 0.006, GLOSS, { k: 'coat', nu: 10, nv: 3, range: R }); line(b, car.skin, [[0, 0.49], [u(0.49), 0.49], [car.nose(0.53), 0.72], [car.nose(0.53), 0.985], [car.nose(0.5), 1.01], [0, 1.01]], 0.032, 0.026, CHROME, { range: R, step: 0.08 });
-    for (let i = 0; i < 7; i++) { const y = 0.555 + i * 0.064; line(b, car.skin, [[0, y], [u(y) * 0.95, y]], 0.013, 0.014, CHROME, { range: R, step: 0.12 }); } for (let i = 0; i < 6; i++) { const x = 0.045 + i * 0.09; line(b, car.skin, [[car.nose(x), x > 0.4 ? 0.66 : 0.53], [car.nose(x), 0.98]], 0.008, 0.01, 0x8a8f94, { range: R }); }
-    b.box(0.2, 0.075, 0.03, CHROME, 0, 0.76, 2.295, { r: 0.03 }); b.box(0.155, 0.045, 0.03, c, 0, 0.775, 2.303, { r: 0.018, k: 'coat' });
-    // Slim lamps over tall ones like candles down the corners, and taller ones at the back.
-    const h = lamps(b, car, 0.57, 1.98, [0.9, 0.93], [0.985, 1.02], 1, 0.12); h.bar(0.7, 0.02); h.eye(0.25, 0.36, 0.026); h.eye(0.42, 0.36, 0.026); { const a = car.nose(0.78), e = car.nose(0.885); panel(b, car.skin, a, e, flat(0.5), flat(0.86), 0.006, GLOSS, { ...SHINE, nu: 3, nv: 3, soft: 0.2 }); line(b, car.skin, [[(a + e) / 2, 0.52], [(a + e) / 2, 0.84]], 0.024, 0.014, LIGHT, { range: R }); }
-    { const a = car.z(-2.16), e = car.tail(0.8); panel(b, car.skin, a, e, flat(0.62), flat(1.17), 0.008, RUBY, { ...SHINE, nu: 4, nv: 4, soft: 0.2 }); line(b, car.skin, [[(a + e) / 2, 0.65], [(a + e) / 2, 1.14]], 0.03, 0.014, GLOW, SHINE); }
-    mouth(b, car, 0.62, 0.41, 0.465, 0xb8bec2, 0.012); flank(b, car, 0.5, 0.86, -0.86, 0.026, 0.014, CHROME); strip(b, car, 0.72, 0.86, 0.03, 0.014, CHROME, -1); mouth(b, car, 0.7, 0.41, 0.5, GLOSS, 0.006, -1); for (const s of [-1, 1]) { b.box(0.2, 0.07, 0.07, CHROME, s * 0.56, 0.4, -2.25, { r: 0.028 }); b.box(0.14, 0.04, 1.75, INK, s * 0.93, 0.35, 0.01, { r: 0.018 }); b.box(0.1, 0.01, 1.6, 0x8a8f94, s * 0.94, 0.388, 0.01, { r: 0.004 }); }
-    panel(b, car.skin, car.z(0.93), car.z(0.76), flat(0.86), flat(0.99), 0.004, GLOSS, { ...SHINE, soft: 0.2 }); for (let i = 0; i < 3; i++) flank(b, car, 0.89 + i * 0.035, 0.92, 0.775, 0.014, 0.012, CHROME); for (const s of [-1, 1]) { rod(b, [s * 0.65, 1.905, 0.16], [s * 0.65, 1.905, -1.7], 0.016, CHROME); for (const z of [0.16, -0.78, -1.7]) b.box(0.035, 0.12, 0.12, CHROME, s * 0.65, 1.8, z, { r: 0.015 }); }
-    b.box(1.24, 0.03, 0.2, c, 0, 1.79, -1.99, { r: 0.014, rx: -0.1 }); b.box(0.36, 0.016, 0.02, GLOW, 0, 1.788, -2.09, { r: 0.006, k: 'coat' }); tag(b, 0.73, -2.275);
-    door(b, car, 0.71, -0.29, 0.47, { y: 1.02 }); door(b, car, -0.31, -1.2, 0.47, { y: 1.025 }); lids(b, car, 2.12, 1.12, 0.12); wingMirrors(b, 0.9, 1.34, 0.86, c, 1.15);
   },
 
   /** Low, long and hushed: one line from the lamps to the tail. */

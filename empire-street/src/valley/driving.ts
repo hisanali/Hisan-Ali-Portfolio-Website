@@ -29,7 +29,7 @@ const GRIP = 15, SOFT = 0.72;
 const KERB_ROOM = 0.16;
 const CAB = 0xf2c230;
 const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'engine', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
-  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'baron', fellrunner: 'fellrunner', grandee: 'grandee', solenne: 'solenne' } as const;
+  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'baron', fellrunner: 'fellrunner', grandee: 'grandee', solenne: 'solenne', drover: 'drover', falchion: 'falchion', halcyon: 'halcyon', larkspur: 'larkspur' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
