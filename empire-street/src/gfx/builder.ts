@@ -236,6 +236,9 @@ export class Builder {
 
   get empty(): boolean { return this.parts.length === 0; }
 
+  /** The glasshouse of a car, for whoever fits out its inside. */
+  cabin?: unknown;
+
   geometry(): THREE.BufferGeometry {
     if (this.parts.length === 0) return new THREE.BufferGeometry();
     settle(this.parts);
@@ -245,6 +248,7 @@ export class Builder {
       merged.userData.wheels = this.turning.map(w => ({ ...w, from: at[w.from], to: at[w.to] } as WheelPart)); this.turning = [];
       merged.userData.lamps = lampsOf(this.parts, this.hues);
     }
+    if (this.cabin) { merged.userData.cabin = this.cabin; this.cabin = undefined; }
     for (const p of this.parts) p.dispose();
     this.parts = []; this.hues = [];
     return merged;
