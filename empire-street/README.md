@@ -830,6 +830,14 @@ Cars that look and behave more like real ones, build 190.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
 
+## Version 0.73
+
+Walking is a walk again. Everybody in the new city strolls at about 1.55 m a second, whoever they chose
+to be, taking about 114 steps a minute. Before, Kit went at 2 m a second and every other character at
+4.3 m a second, on running legs. Run (the button, or Shift) is still a run, at 4.8 m a second. Faster
+shoes mostly help the run. The few steps to a car door are walked too, with the legs following the ground.
+The original street keeps its own speeds.
+
 ## Version 0.72
 
 The big SUV (Grandee) built again the way a real one is, build 191.
