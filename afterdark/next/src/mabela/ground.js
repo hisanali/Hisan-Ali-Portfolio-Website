@@ -1,6 +1,10 @@
 // The ground of Al Ma'bela as numbers, shared by feet, tyres, traffic, the camera and the scenery. The land here is flat gravel plain; what stands on it does not follow the axes, so walls are rings of points.
 import { ROADS, OUTLINES } from './data.js';
-export const LIMIT = { x0: -776, x1: 338, z0: -338, z1: 338 };
+export const LIMIT = { x0: -776, x1: 338, z0: -338, z1: 466 };
+/** the land reaches further inland only along Road 10: a strip from the west edge to INNER.x, past INNER.z */
+export const INNER = { x: -560, z: 338 };
+/** inside the walkable land by at least m */
+export const inland = (x, z, m = 0) => x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
 // the harbour's stairs and terraces, which this place does not have
 const NO = 9000; export const STAIR = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1, n: 1, run: 1, rise: 0 }, TERRACE = { ...STAIR, y: 0 }, RAMP = STAIR, CURB = { z0: NO, z1: NO, y: 0 }, STREET = { x0: LIMIT.x0, x1: LIMIT.x1 }, FRONT = NO, BEACH = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1 }, BEACHES = [BEACH, BEACH], LAND = [], KIOSK = [NO, NO], BEACHED = [];
 export const BAYS = [], CROSS = [], BENCHES = [], LAMPS = [], PALMS = [];
@@ -23,7 +27,9 @@ export const wall = (a, b, t = .2, h = 2, owner) => { const l = Math.hypot(b[0] 
 export function release(owner) { const s = owned.get(owner); if (!s) return; for (const c of grid.values()) for (const k of ['flat', 'box', 'post', 'ring']) if (c[k].some(o => s.has(o))) c[k] = c[k].filter(o => !s.has(o)); owned.delete(owner); }
 export const MOVING = new Set();
 export const pairs = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i], f[i + 1]]); return p; };
-export const WAYS = ROADS.map(([k, f], id) => ({ id, k, w: HALF[k], p: pairs(f) }));
+/** ways the photograph shows as driven gravel with no tarmac on them */
+const BARE = new Set([264, 267, 271, 272]);
+export const WAYS = ROADS.map(([k, f], id) => ({ id, k, w: HALF[k], p: pairs(f), bare: BARE.has(id) }));
 for (const w of WAYS) for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], m = 30; put('way', { a, b, w: w.w, k: w.k, id: w.id }, Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m); }
 export const toSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / q)) : 0; return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; };
 /** the nearest tarmac within about 30 m: how far its edge is (below nought: on it), and which street */
@@ -55,7 +61,7 @@ export const within = inRing;
 function out(p, x, z, r) { let bd = 1e9, bx = 0, bz = 0, nx = 0, nz = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i], [d, t] = toSeg(x, z, a, b); if (d < bd) { bd = d; bx = a[0] + (b[0] - a[0]) * t; bz = a[1] + (b[1] - a[1]) * t; nx = b[1] - a[1]; nz = a[0] - b[0]; } } const c = inRing(p, x, z); if (!c && bd >= r) return null; let dx = x - bx, dz = z - bz, l = Math.hypot(dx, dz); if (l < 1e-4) { l = Math.hypot(nx, nz) || 1; dx = nx; dz = nz; if (inRing(p, bx + dx / l * .02, bz + dz / l * .02)) { dx = -dx; dz = -dz; } } else if (c) { dx = -dx; dz = -dz; } return [bx + dx / l * r, bz + dz / l * r]; }
 /** push a circle out of everything solid */
 export function collide(x, z, r = .27, self, y = 0) {
-  x = Math.min(LIMIT.x1 - r, Math.max(LIMIT.x0 + r, x)); z = Math.min(LIMIT.z1 - r, Math.max(LIMIT.z0 + r, z));
+  x = Math.min(LIMIT.x1 - r, Math.max(LIMIT.x0 + r, x)); z = Math.min(LIMIT.z1 - r, Math.max(LIMIT.z0 + r, z)); if (x > INNER.x - r && z > INNER.z - r) { if (x - INNER.x < z - INNER.z) x = INNER.x - r; else z = INNER.z - r; }
   for (let k = 0; k < 2; k++) { const c = at(x, z);
     for (const b of c.box) { if (b.y > y + 1.9) continue; const nx = Math.min(b.x1, Math.max(b.x0, x)), nz = Math.min(b.z1, Math.max(b.z0, z)), dx = x - nx, dz = z - nz, d = dx * dx + dz * dz; if (d >= r * r) continue; if (d > 1e-9) { const l = Math.sqrt(d); x = nx + dx / l * r; z = nz + dz / l * r; } else { const e = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z], m = Math.min(...e); if (m === e[0]) x = b.x0 - r; else if (m === e[1]) x = b.x1 + r; else if (m === e[2]) z = b.z0 - r; else z = b.z1 + r; } }
     for (const o of c.ring) { if (o.y > y + 1.9) continue; const q = out(o.p, x, z, r); if (q) [x, z] = q; }

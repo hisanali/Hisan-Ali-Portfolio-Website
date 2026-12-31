@@ -1,6 +1,6 @@
 // Traffic and footpaths over the real streets: the map's lines are joined where they meet, then every stretch between two corners becomes a road.
 import { Net } from '../net.js';
-import { WAYS, LIMIT, near, collide, toSeg } from './ground.js';
+import { WAYS, inland, near, collide, toSeg } from './ground.js';
 export const SIGNALS = [];
 const hyp = Math.hypot, len = p => p.slice(1).reduce((s, q, i) => s + hyp(q[0] - p[i][0], q[1] - p[i][1]), 0);
 /** the roundabout by its real corners, driven anticlockwise; every arm splits round an island */
@@ -30,7 +30,7 @@ export function city() {
   for (const r of n.roads) r.small = 1; // a twelve-metre bus cannot get round these corners without its tail crossing the other lane
   n.build(); walks(n, E); return n;
 }
-const M = 6, inBlock = (x, z) => x > LIMIT.x0 + M && x < LIMIT.x1 - M && z > LIMIT.z0 + M && z < LIMIT.z1 - M;
+const M = 6, inBlock = (x, z) => inland(x, z, M);
 const free = (x, z) => { if (!inBlock(x, z) || near(x, z).d < .5) return 0; const [a, b] = collide(x, z, .5); return hyp(a - x, b - z) < .02; };
 const open = (a, b) => { const l = hyp(a.x - b.x, a.z - b.z), k = Math.ceil(l / .8); for (let i = 1; i < k; i++) if (!free(a.x + (b.x - a.x) * i / k, a.z + (b.z - a.z) * i / k)) return 0; return 1; };
 /** there are hardly any pavements here: people walk the gravel edge and the shop forecourts, and cross where they please near a corner */
