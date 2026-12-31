@@ -39,9 +39,14 @@ const STUCK = {
   galax(g, w, h) { g.fillStyle = '#0a0b0d'; g.fillRect(0, 0, w, h); line(g, '___Galax', 'sO', w * .72, h * .5, w * .5, h * .56, W1); }
 };
 /** a painted sheet and the tools that use it: its two materials, flat print, raised letters, and a whole board */
+const pause = ms => new Promise(f => setTimeout(f, ms));
+/** once the player can move (or after half a minute, whatever happens) */
+const started = async () => { await lettering(); for (let i = 0; i < 300 && !(globalThis.__p1?.stat.control > 0); i++) await pause(100); };
+/** rows paint their lettering one after another, a few boards at a time, so opening the place does not wait for them */
+let turn = Promise.resolve();
 export function kit(S, GROUND, LETTERS, STUCK, name) {
   const sheet = tier => { let G; const k = tier ? 1 : .5; const t = canvas(2048 * k, g => { G = g; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 2048, 1024); g.globalAlpha = .5; for (const n in GROUND) { g.fillStyle = GROUND[n]; g.fillRect(...S[n]); } g.globalAlpha = 1; }, true, false, 1024 * k);
-    t.anisotropy = 8; t.done = lettering().then(() => { G.setTransform(k, 0, 0, k, 0, 0); for (const [n, f] of Object.entries({ ...(NAMED ? LETTERS : {}), ...STUCK })) { const [x, y, w, h] = S[n]; G.save(); G.beginPath(); G.rect(x, y, w, h); G.clip(); G.translate(x, y); f(G, w, h); G.restore(); } t.needsUpdate = true; }); return t; };
+    t.anisotropy = 8; t.done = turn = turn.then(started).then(async () => { G.setTransform(k, 0, 0, k, 0, 0); let i = 0; for (const [n, f] of Object.entries({ ...(NAMED ? LETTERS : {}), ...STUCK })) { if (++i % 6 === 0) await pause(12); const [x, y, w, h] = S[n]; G.save(); G.beginPath(); G.rect(x, y, w, h); G.clip(); G.translate(x, y); f(G, w, h); G.restore(); } t.needsUpdate = true; }); return t; };
   const print = printer(S, 2048, 1024), up = name + 'up', raised = (b, n, xl, xr, y0, y1, z, off = .04) => { if (!NAMED) return; for (let i = 0; i < 5; i++) print(b, up + '+', n, xl, xr, y0, y1, z - off * i / 5, i < 2 ? 0x242424 : 0x5c5a58); print(b, up, n, xl, xr, y0, y1, z - off); };
   /** a board standing out from the wall with its lettering on the front */
   const sign = (b, n, x0, x1, y0, y1, d, c, far, o = {}) => { b.box(far ? 'wall' : 'board', x0, x1, y0, y1, -d, 0, c, o.wrap ? '' : 's'); const i = o.in || 0, a = x1 - i, e = x0 + i; far ? print(b, name, n, a, e, y0 + .02, y1 - .02, -d - .015) : raised(b, n, a, e, y0 + .02, y1 - .02, -d - .004, o.off); };

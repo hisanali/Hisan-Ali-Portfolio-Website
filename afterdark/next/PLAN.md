@@ -391,7 +391,7 @@ Approved and built as a second place; the Muttrah map stays frozen and unchanged
 - [x] Traffic and people on the real junctions: two minutes at three corners with no contact.
 - [x] Places button: drive between Muttrah and Al Ma'bela. It takes 50 minutes of game time and 7 litres, and the save carries across both ways.
 - [x] Fixed for both places: the picture was black until the first light effect had loaded.
-- [ ] 184 of 207 buildings have approximate fronts, because no photographs of them were found. Fifteen more are matched only where they were seen.
+- [ ] 181 of 207 buildings have approximate fronts, because no photographs of them were found. Eighteen more are matched only where they were seen.
 - [ ] Not measured on a real phone or graphics card.
 
 Loading, software drawing, compressed, one run at each of two sizes: Ma'bela can be played after 3.8 and 4.6 s with 0.9 MB; Muttrah 4.8 and 5.4 s with 1.0 MB; Lantern Quarter 19.0 and 18.2 s with 7.1 MB. Without a graphics card the last details arrive after about two minutes in Ma'bela and longer in Muttrah, the same as the version before; frames there take about 0.4 s, so 60 frames a second is still unproven.
@@ -434,6 +434,8 @@ No map change. Every name here is invented except Bella Bathwares and Water Stud
 - [x] Next shops along the street rebuilt from photographs: Al Rokn, Glass Solutions, Golden Lights, Pearl and Coral, Jazeera Paints, Sanad and the marble shop, and the block beyond Al Rokn.
 - [x] The road from the mosque down to the roundabout: ten more buildings rebuilt from photographs (Mamlkah, Dynamic and its neighbours, the bakery, the butcher, the fish shop, Ghazal, the electronics repairer, Dr Volt, UltraTech, Al Itifaq). Parts nobody photographed stay shut and unnamed.
 - [x] Beyond the roundabout: Iron Dune, the used-parts yard, Abu Muhannad Spare Parts, Irfan and the gear shop rebuilt from photographs. Workshops are lit inside after dark.
+- [x] Capital Marble, AFAQ, Murjan and NAMAL rebuilt from public photographs (`src/mabela/row5.js`); neighbours without a picture are named and marked approximate
+- [x] Measured for that row, headless on a software renderer: ready to move in 5.09 s against 5.10 s before (open line, two and two runs) and 6.11 s against 6.08 s (4G), 1,271 KB against 1,247 KB; one frame at Capital Marble 355 to 360 ms against 342 to 359 ms. Shop lettering in this and three earlier rows is now painted after the player can move; before that change the new row cost about half a second. Not measured on a real phone or graphics card
 - [x] Measured after these shops: Ma'bela opens in 5.0 s (5.7 s on slow 4G), 1.2 MB; 392 ms a frame in software drawing against 416 before at the same spot, two runs each. 64 logic tests, six screen sizes, rooms, tills and trip pass.
 - [ ] Pattern, Batra, Al Sawafi and Zerah: name and place are real, fronts not seen. The board beside Pearl and Coral could not be read and stays blank.
 - [ ] One board between Al Omda and City Lock could not be read, so it stays blank.

@@ -11,9 +11,9 @@
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
-| Buildings seen in part | 20 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Fifteen are among the 207 outlines, five are added ones |
+| Buildings seen in part | 23 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Eighteen are among the 207 outlines, five are added ones |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
-| All other buildings | 184 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 181 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -96,6 +96,17 @@
 | Used-parts yard beside it | same photograph, and one of the yard | black board, tin shed with gaps in the roof, stripped pickup and cars, doors and engines. The yard's monogram is replaced by a plain wheel of our own; car makers' badges are left out; a red wreck on the shed roof is **left out** |
 | Abu Muhannad Spare Parts (Redline) | photograph taken at night | black board, torn film on its right part, three openings with a lift bay, parts racks and tyres. Lit car-part makers' plates are left out. Daylight colours **approximate** |
 | Irfan and the gear shop | photograph | navy double board, two dark workshops with a lathe and gearboxes, shut shop beside. The neighbour's board (repair of motor vehicles) is only partly in the picture |
+
+### Capital Marble, AFAQ, Murjan and NAMAL (`src/mabela/row5.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| Capital Marble | photograph (2024) | the building's cut corner, added to our outline by eye; pale panels, blue windows in wide grey surrounds, taupe stone courses, black board between two gilt shelves with "MARBEL" spelled and its last letter lit as in the picture, sample wall, inlaid squares, black tables, slabs outside |
+| Its two side walls | only the first metres | tall glazed bay, small high window and lattice panels seen; the rest **approximate** |
+| AFAQ kitchens | photograph (2023) | champagne band, letters in two languages, three glazed bays, yellow-edged piers, red prayer lettering, mixers, tray racks, pots. The makers' badges are plain colour chips of ours; a person's name and telephone are left out |
+| Murjan Materials | photograph (2026) | black board, grey stone piers, white panel, concrete trough, showers. The wave is our own drawing; partners' logos and web addresses are left out |
+| NAMAL | photograph (2024) | cream board in indigo, two glazed bays, turf mats, gridded windows. The glass mostly shows reflections, so the inside is **approximate** |
+| Vetomax, Al Bdr, Stoneman, Elite, Tilal, Al Sharq | map pin, or a corner of a picture | name on a plain board, front shut, **approximate** |
 
 Widths come from the outline or the picture; heights are judged by eye. The insides are matched where the picture shows them and guessed where it does not.
 

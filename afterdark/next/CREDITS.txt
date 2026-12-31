@@ -41,9 +41,11 @@ Microsoft's open building footprints, as published by the Overture Maps Foundati
 https://www.openstreetmap.org/copyright). The kinds of shops nearby come from Overture's places, which draw on Meta,
 Microsoft and Foursquare open data. src/mabela/data.js is the extract used here, made by tools/real/plan.py, and is offered
 under the same Open Database License.
-Bella Bathwares and Water Studio: names and marks belong to their owner. Every other shop name in Al Ma'bela is invented.
+Bella Bathwares and Water Studio: names and marks belong to their owner. The neighbouring shops' names are their owners' too, set here in our own plain lettering without their
+logos; a few shops nobody could name have invented ones.
 
-Shop boards (assets/signs.css): letters from Lalezar, Aref Ruqaa, Cairo, Noto Kufi Arabic, Changa, El Messiri, Anton, Oswald and Pacifico,
+Shop boards (assets/signs.css): letters from Lalezar, Aref Ruqaa, Cairo, Noto Kufi Arabic, Changa, El Messiri, Anton, Oswald, Pacifico, Archivo Black,
+Roboto Slab and Montserrat,
 SIL Open Font License 1.1 (https://openfontlicense.org).
 Changes: cut down to the letters the boards use and packed into one file by tools/fonts.py; that file stays under the same licence.
 The boards, pictures and window cards are drawn by the game itself. Shop names are invented and their phone numbers are one digit short on purpose.
@@ -57,6 +59,9 @@ Copyright 2015 The El Messiri Project Authors (https://github.com/Gue3bara/El-Me
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
 Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+Copyright 2018 The Roboto Slab Project Authors (https://github.com/googlefonts/robotoslab)
+Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
