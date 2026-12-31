@@ -158,7 +158,7 @@ const tmp = new V3();
 const torch = () => pl.pos.x < -99 || pl.y < 1 && pl.pos.x < -95.4 ? 0.42 + 0.58 * wild : 0;
 function movePlayer(dt) {
   const m = g.talk || g.pick || g.mode !== 'play' ? { x: 0, y: 0, run: false } : input.move(), mag = Math.min(1, Math.hypot(m.x, m.y));
-  const on = ferry.ride(dt, pl, { ...m, mag }, cam) ?? ride?.step(dt, pl, m, mag, cam), lead = on ? null : ride?.drive(dt, pl) ?? dark.letter.drive(dt, pl) ?? wardrobe.drive(dt, pl) ?? doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
+  const on = ferry.ride(dt, pl, { ...m, mag }, cam) ?? ride?.step(dt, pl, m, mag, cam), lead = on ? null : ride?.drive(dt, pl) ?? dark.letter.drive(dt, pl) ?? wardrobe.drive(dt, pl) ?? saltgate.drive(pl) ?? doors.drive(dt, pl, { ...m, mag }, cam.yaw); if (lead) pl.lead = 1;
   const top = (m.run ? 5.0 : 2.35) * (1 - 0.32 * doors.k * (m.run ? 1.35 : 0.6)), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); // camera looks along (s, c)
   const wx = lead ? lead.vx : (-m.y * s - m.x * c) * top, wz = lead ? lead.vz : (-m.y * c + m.x * s) * top, k = 1 - Math.exp(-(mag > 0.05 || lead ? 9 : 12) * dt); pl.vel.x += (wx - pl.vel.x) * k; pl.vel.z += (wz - pl.vel.z) * k;
   if (mag > 0.05 && !lead) { tmp.set(pl.vel.x, 0, pl.vel.z); doors.funnel(pl.pos, tmp); drift.set(tmp.x - pl.vel.x, 0, tmp.z - pl.vel.z); } else drift.set(0, 0, 0);

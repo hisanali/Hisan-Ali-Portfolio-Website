@@ -46,7 +46,7 @@ export class Saltgate {
     // hands behind the back, waiting
     let oz = 99; const near = () => { const y = H.you; if (!y) return; const d = y.z - oz; oz = y.z; return Math.abs(y.x) < 5.5 && y.z < 57.5 && (y.z > 53.8 || y.z > 44 && d > 0.15); }; // somebody walking up to the gate, not somebody only standing in the street
     while (!near()) yield wait(0.3, r.chance(0.06) ? { look: r.pick([null, [1.5, 1.5, 4], [-1.5, 1.5, 4], [0.3, 1.6, 5]]) } : {});
-    // the bar
+    me.room = true; me.lim = 99; // the bar
     const X0 = BAR.x - 1.12; p.speak = true; H.go(S, X0, Z + BAR.z - 0.46, 0, 1.45); yield* H.gone(S, { look: null }); p.speak = false;
     const f = () => { const u = Math.min(1, me.up / 0.9); return [0, 0.30 + 0.62 * u, 0.95 - 0.55 * u]; }, on = (d, s) => () => { const g = local(me.grip(d)), c = Math.cos(me.up), n = Math.sin(me.up); return hand([g[0], g[1] + 0.004, g[2] - BAR.d / 2 - 0.004], f(), s > 0 ? [c, -n, 0] : [-c, n, 0], 0.95, 0.040); }, see = () => new THREE.Vector3(...me.grip(1.1));
     yield { d: 0.65, R: on(1.36, 1), L: on(0.90, -1), ramp: 0.6, look: see, lean: 0.06 };
@@ -55,7 +55,7 @@ export class Saltgate {
     yield { d: 0.35, R: null, L: null, lean: 0 }; H.go(S, 0, Z - 0.52, 0, 1.2); yield* H.gone(S, { look: null }); while (me.up < BAR.over - 0.02) yield wait(0.05);
     const R = 2.17, foot = 0.50, palm = s => () => { const c = Math.cos(me.a), n = Math.sin(me.a), x = -s * (HX - R * c), z = Z + R * n; return hand(local([x + s * n * 0.018, 1.33, z - c * 0.018]), [-s * 0.10, 0.97, 0.10], [s * c, 0.05, n], 0.10, 0.004); }; // s: 1 the right hand, on the left leaf
     yield { d: 0.6, R: palm(1), L: palm(-1), ramp: 0.55, look: null, lean: 0.16 }; let v = 0, z = p.pos.z; p.solid = false; me.at('creak', 0.55, 0.34);
-    yield { d: 2.1, R: palm(1), L: palm(-1), ramp: 0.01, lean: 0.24, look: null, run: (t, dt) => { v += (0.86 - v) * (1 - Math.exp(-1.9 * dt)); z = Math.min(z + v * dt, Z - foot + R * Math.sin(0.66)); p.pos.z = z; p.mesh.position.z = z; p.v = v; S.v = v; me.a = Math.max(me.a, Math.asin(Math.min(0.99, Math.max(0, (z + foot - Z) / R)))); me.w = v / (R * Math.cos(me.a)); }, end: () => { p.v = 0; me.free = true; me.open = true; } };
+    yield { d: 2.1, R: palm(1), L: palm(-1), ramp: 0.01, lean: 0.24, look: null, run: (t, dt) => { v += (0.86 - v) * (1 - Math.exp(-1.9 * dt)); z = Math.min(z + v * dt, Z - foot + R * Math.sin(0.58)); p.pos.z = z; p.mesh.position.z = z; p.v = v; S.v = v; me.a = Math.max(me.a, Math.asin(Math.min(0.99, Math.max(0, (z + foot - Z) / R)))); me.w = v / (R * Math.cos(me.a)); }, end: () => { p.v = 0; me.free = true; me.open = true; } }; me.room = false;
     yield { d: 0.45, R: null, L: null, lean: 0 }; p.solid = true;
     H.go(S, -1.45, Z + 0.75, -PI / 2, 1.0); yield* H.gone(S); H.go(S, -1.5, 55.4, PI, 1.0); yield* H.gone(S, { look: null }); H.go(S, ...POST, 1.0); yield* H.gone(S); yield { d: 0.35, nod: 0.16 }; yield { d: 0.4, nod: 0 };
     for (;;) yield wait(r.range(3, 7), { look: r.pick([null, null, [1.5, 1.5, 4], [-1.5, 1.5, 4], [0.4, 1.5, 5]]) });
@@ -67,7 +67,12 @@ export class Saltgate {
     const wide = this.a > 0.60; if (wide === this.shut.body) { this.shut.body = this.shut.cam = !wide; for (const c of this.sides) c.body = wide; }
     this.pose();
   }
+  /** Whoever stands where he has to work takes a step or two back, and waits there till the way is open. */
+  drive(pl) {
+    const p = pl.pos; if (!this.room || p.z > 57.3 || Math.abs(p.x) > 4) { this.back = null; return null; } if (!this.back && p.z > 55.62 && Math.abs(p.x) < 2.6) this.back = [Math.max(0.75, p.x), 55.35]; if (!this.back) return null;
+    const x = this.back[0] - p.x, z = this.back[1] - p.z, d = Math.hypot(x, z); if (d < 0.10) { this.back = null; return null; } const v = Math.min(1.25, 0.25 + d * 2.2); return { vx: x / d * v, vz: z / d * v, yaw: 0 };
+  }
   /** A leaf still on its way is walked round, not through. */
-  push(p, r) { if (this.a <= 0 || this.a >= WIDE) return; for (const { s } of this.leaves) { const c = Math.cos(this.a), n = Math.sin(this.a), x = p.x + s * HX, z = p.z - Z, t = Math.max(0, Math.min(W, s * x * c + z * n)), dx = x - s * t * c, dz = z - t * n, d = Math.hypot(dx, dz); if (d < r + 0.05 && d > 1e-5) { p.x += dx * (r + 0.05 - d) / d; p.z += dz * (r + 0.05 - d) / d; } } }
+  push(p, r) { if (this.room && p.z > 55.5 && p.z < 57.3 && Math.abs(p.x) < 4) { this.lim = Math.max(55.5, Math.min(this.lim, p.z)); p.z = Math.min(p.z, this.lim); } if (this.a <= 0 || this.a >= WIDE) return; for (const { s } of this.leaves) { const c = Math.cos(this.a), n = Math.sin(this.a), x = p.x + s * HX, z = p.z - Z, t = Math.max(0, Math.min(W, s * x * c + z * n)), dx = x - s * t * c, dz = z - t * n, d = Math.hypot(dx, dz); if (d < r + 0.05 && d > 1e-5) { p.x += dx * (r + 0.05 - d) / d; p.z += dz * (r + 0.05 - d) / d; } } }
 }
 const POST = [-3.35, 55.35, PI - 0.25];
