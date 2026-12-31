@@ -6,7 +6,7 @@ import { Builder, LAMP, shade } from './builder';
 import { CarBody, CarCabin, GLOSS, line, panel, roadWheels, tag, type P2, type Skin } from './car-body';
 import { lamps, rod } from './car-bodies';
 
-const CHROME = 0xd8d1be, INK = 0x23252b, IRON = 0x2b2e33, CREAM = 0xf6ecd6, STEEL = 0x8b9398, ALLOY = 0xc3c8cb, TAN = 0x99563c, CUT = 0x0c0d10;
+const CHROME = 0xd8d1be, INK = 0x23252b, IRON = 0x2b2e33, CREAM = 0xf6ecd6, ALLOY = 0xc3c8cb, TAN = 0x99563c, CUT = 0x0c0d10;
 const R: P2 = [0.3, 9], K: P2 = [0, 1], HALF = Math.PI / 2, flat = (v: number) => () => v;
 const COAT = { k: 'coat' as const };
 type V3 = [number, number, number];

@@ -677,3 +677,8 @@ Your house in the city is a new building. The house on the original street stays
 - In a room, lips move for whoever is speaking, and friends look at them.
 - Footsteps sound like what is under them, for you and for people close by. You are out of breath after a long sprint.
 - Near people have everything; from 26 m off the small movements are worked out less often or left out.
+
+## Real vehicles (built, version 0.69)
+
+- The lorry, flatbed, buses and fire engine have new bodies, and the lamps of every vehicle are part of its body.
+- Three cars are redrawn and four are new: Drover, Falchion, Halcyon and Larkspur. All are original designs under their own names.

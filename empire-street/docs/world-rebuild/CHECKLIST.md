@@ -703,3 +703,12 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Hand in hand: the hands stay joined and the two walk in step.
 - [ ] Not tried on a real phone. The lorry, buses and fire engine keep their 0.63 bodies.
 - Hug: both hands lie flat on the back. The tucked blouse has a whole neck edge behind, the bib's strap runs round the neck on the cloth, and its ties lie on the waist (`bibTucked`).
+
+## 0.69: real vehicles, real lamps
+
+- [x] The lorry, flatbed, city bus, open tour bus and fire engine are built anew (`src/gfx/heavy.ts`).
+- [x] Every vehicle's lamps are part of its body. Headlamps, tail lamps, brake lamps and indicators light the very lenses it was built with (`LAMP` in `src/gfx/builder.ts`).
+- [x] Baron, Fellrunner and Grandee are redrawn to the lengths, heights and stances of real cars of their kind (`src/gfx/car-marques.ts`).
+- [x] Four new cars of our own design: Drover (open-air 4×4), Falchion (rear-engined sports car), Halcyon (seven seats) and Larkspur (family crossover).
+- [x] Cabins are pressed from finer facets, so no metal shows through a window.
+- [ ] Not tried on a real phone.

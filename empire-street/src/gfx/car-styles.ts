@@ -33,7 +33,7 @@ const BOOK: Partial<Record<CarStyle, number[]>> = {
 };
 export const paintFor = (kind: string, color: number) => { const book = BOOK[kind as CarStyle]; return !book || book.includes(color) ? color : book[((color >> 4) + (color >> 11) + (color >> 18)) % book.length]; };
 
-const CHROME = 0xd8d1be, INK = 0x23252b, CREAM = 0xf6e7c6, WOOD = 0xa8703f, ASH = 0xe2bd83, AMBER = 0xe78a34, RED = 0xbb3031, LIGHT = 0xffebbb, LEATHER = 0x99563c;
+const CHROME = 0xd8d1be, INK = 0x23252b, CREAM = 0xf6e7c6, RED = 0xbb3031, LIGHT = 0xffebbb;
 export type P2 = [number, number];
 interface Hull { sill: number; axles?: number[]; r?: number; arch?: number; curve?: boolean; bevel?: number; grow?: number; nose?: number; shoulder?: number }
 

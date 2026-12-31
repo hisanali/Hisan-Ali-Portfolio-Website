@@ -150,7 +150,7 @@ export const BODIES: Record<Exclude<CarStyle, keyof typeof MARQUES>, (b: Builder
     const t = lamps(b, car, 0.74, -1.84, [0.62, 0.62], [0.88, 0.88], -1, 0.2); t.bar(0.7, 0.05); t.bar(0.28, 0.03); girdle(b, car, 0.34, 1.68, 0.12, 0.05, CREAM); girdle(b, car, 0.34, -1.7, 0.12, 0.05, CREAM, -1); tag(b, 0.56, -1.97);
     for (let i = 0; i < 5; i++) gaps(b, car, [[[-1.42, 0.82 + i * 0.034], [-1.72, 0.82 + i * 0.034]]], CUT, 0.013);
     // Gingham curtains, half drawn.
-    for (const [z, k] of [[0.46, 0xd9705a], [-0.2, 0xe58a72], [-0.5, 0xd9705a], [-0.9, 0xe58a72], [-1.18, 0xd9705a], [-1.54, 0xe58a72]]) panel(b, g.skin, g.z(z + 0.05), g.z(z - 0.05), flat(0.13), flat(0.71), 0.022, k, { k: 'plain', nu: 4, nv: 4, range: [0, 1] });
+    for (const [z, k] of [[0.46, 0xd9705a], [-0.2, 0xe58a72], [-0.5, 0xd9705a], [-0.9, 0xe58a72], [-1.18, 0xd9705a], [-1.54, 0xe58a72]]) panel(b, g.skin, g.z(z + 0.05), g.z(z - 0.05), flat(0.13), flat(0.71), 0.034, k, { k: 'plain', nu: 4, nv: 4, range: [0, 1] });
     door(b, car, 1.53, 0.62, 0.35, { y: 0.9 }); gaps(b, car, [[[0.5, 1.0], [0.5, 0.36], [-0.56, 0.36], [-0.56, 1.0]], [[-0.56, 0.93], [-1.7, 0.93]]]); wingMirrors(b, 0.86, 1.3, 1.52, CREAM, 1.1, CHROME);
     rack(b, 0.54, 1.925, [-1.1, -0.25, 0.6], CHROME); b.sphere(1, 0xf0b35a, 0.2, 1.99, -0.2, { sx: 0.27, sy: 0.045, sz: 1.35, seg: 20, rings: 8 }); b.box(0.035, 0.02, 2.3, 0x3a8f98, 0.2, 2.023, -0.2, { r: 0.008 }); b.fin([[0, 0], [0.18, 0], [0.02, 0.16]], 0.025, 0x3a8f98, 0.2, 2.01, -1.3, { ry: Math.PI / 2 }); b.box(0.5, 0.16, 0.7, 0x4f7f86, -0.3, 1.937, -0.4, { r: 0.06 });
   },
