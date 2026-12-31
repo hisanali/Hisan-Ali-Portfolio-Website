@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { Person, randomLook, APRON } from './person.js';
-import { heightAt, resolve, rng, zoneOf } from './layout.js';
+import { heightAt, isOpen, resolve, rng, zoneOf } from './layout.js';
 import { BENCHES, TABLES } from './places.js';
 import { Trades } from './trades.js';
 import { Habits } from './habits.js';
@@ -69,7 +69,7 @@ export class Crowd {
         avoid(player.x, player.z, 1.9, 1.7); if (near.length > 1) slow *= 0.6;
         const l = Math.hypot(ax, az) || 1, sp = p.walk * slow, k = 1 - Math.exp(-5 * dt); p.vx += (ax / l * sp - p.vx) * k; p.vz += (az / l * sp - p.vz) * k;
         const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt;
-        if (!(p.errand && d < 0.9) && resolve(q, 0.27)) { /* slide along */ } for (const o of near) this.shoulder(q, o.pos, ox, oz); this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
+        resolve(q, p.errand && d < 0.9 ? 0.12 : 0.27); /* slide along; up at a counter they may stand close */ for (const o of near) this.shoulder(q, o.pos, ox, oz); this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
         if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6 && !p.errand) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
@@ -82,7 +82,7 @@ export class Crowd {
   /** Two people never share the same ground: whoever is walking gives way sideways, and stands if there is no room. */
   shoulder(q, o, ox, oz) {
     const R = 0.52, dx = q.x - o.x, dz = q.z - o.z, e = Math.hypot(dx, dz); if (e >= R) return; const ux = e > 1e-3 ? dx / e : 1, uz = e > 1e-3 ? dz / e : 0, g = Math.min(R - e, 0.03); q.x += ux * g; q.z += uz * g; resolve(q, 0.27);
-    if (Math.hypot(q.x - o.x, q.z - o.z) < Math.min(R, Math.hypot(ox - o.x, oz - o.z)) - 1e-4) { q.x = ox; q.z = oz; }
+    if (Math.hypot(q.x - o.x, q.z - o.z) < Math.min(R, Math.hypot(ox - o.x, oz - o.z)) - 1e-4 || !isOpen(q.x, q.z) || resolve({ x: q.x, z: q.z }, 0.22)) { q.x = ox; q.z = oz; }
   }
   apart(q, player, ox, oz, y) {
     if (Math.abs(player.y - y) > 1.2) return; const R = 0.58, e = Math.hypot(q.x - player.x, q.z - player.z); if (e >= R) return; const was = Math.hypot(ox - player.x, oz - player.z), ux = e > 1e-3 ? (q.x - player.x) / e : 1, uz = e > 1e-3 ? (q.z - player.z) / e : 0, g = Math.min(R - e, 0.05); q.x += ux * g; q.z += uz * g; resolve(q, 0.27);
