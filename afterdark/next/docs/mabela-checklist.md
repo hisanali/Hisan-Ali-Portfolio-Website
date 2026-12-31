@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Streets, junctions, roundabout | all in the block | OpenStreetMap and TomTom through Overture Maps | true position. Widths, kerbs and markings approximate |
 | Building outlines | 207 | OpenStreetMap and Microsoft through Overture Maps | true position and shape. A few overlap the tarmac slightly |
-| Buildings matched to photographs | 2 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it |
+| Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
@@ -45,6 +45,19 @@
 | Shops beside the mosque | outline from the open map; two names from an older 2019 note | hand bakery and butcher; a third pin has no name, so that unit stays blank and shut |
 | Hotel, west and north sides | the same two photographs | barred windows, grey lattice panels, stair tower, glazed corner room, green word on the roof |
 
+### Shop row across the road from Bella (`src/mabela/row.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| Stainless steel, Core Lighting, tiles and marble, East Royal | visitors' public photographs, looked at only | board colours, wording, layout and order, piers, glass, handles, racks and slabs outside. Heights judged against the doors, so **approximate** |
+| Aksu, Al Omda Ceramic | the same kind of photographs | boards on both sides of the corner, curtained glass with tape crosses, stepped cream wall, slit windows, tiles stood outside |
+| Shop between Al Omda and City Lock | its board could not be read | blank board; brown lattice in the window |
+| City Lock | photograph | black panels, two boards, upstairs display window, white shop inside, four granite steps |
+| Alley wall beyond Aksu's corner, roof and backs | only the first few metres seen | **approximate** |
+| Inside the other shops | seen only through the glass, or not at all | **approximate** |
+
+Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
+
 ## Names
 
 Bella's marks belong to their owner and are used as the owner asked. Since 30 December 2026 the neighbours carry their real business names, because the owner asked for only real things and then confirmed they stay on the public preview. They are written in our own plain lettering, with no copied logos, no phone numbers and no photographs. `NAMED` in `src/mabela/real.js` turns them all off. The mosque is drawn without a name. Homes have no names or personal details.
@@ -56,7 +69,7 @@ Street-level photographs of each front. Google Street View does pass Bella's cor
 1. Bella inside: entrance, display walls, counter, stairs, upstairs.
 2. Bella's back and north walls.
 3. Bella's own street, both sides, from the roundabout road to 150 m past Bella.
-4. The shop row west of Bella, and the entrance side of the mosque.
+4. The board between Al Omda and City Lock, the alley beside Aksu, and the entrance side of the mosque.
 5. The workshop street.
 
 Wide, straight-on daylight photographs from a phone are enough. We look at them and draw everything ourselves.

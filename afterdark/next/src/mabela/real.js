@@ -3,7 +3,7 @@
 // building, the way the wall looks, then [position along the wall in block metres, board, bays, { f frame, p pier colour, k kind of opening, up board height, over a second board upstairs, clad }]
 /** one switch: set to false and every neighbour's panel goes blank, Bella's and the hotel's stay */
 export const NAMED = true;
-const T = `300 z+|1 steel|6 core|11 tiles|16 doors p=1b1b1d;300 x-|-45 palace;301 z+|42 citylock 1 over=1,p=17181c|32 omda|26 aksu 1 over=1
+const T = `300 z+|1 steel|6 core|11 tiles|16 royal;300 x-|-45 palace;301 z+|42 citylock|32 omda|26 aksu
 6 z+|-24 marble|-18 sanad 2|-10 zerah;6 x-|-66 falak|-51 barka 1 f=b02a2a;6 x+|-76 tailor;9 x+|-73 dar;9 z-|17 altarzah;9 x-|-72 ocare;8 z+|51 pattern|59 glass|67 batra;11 z+|75 bassit|87 rokn 2
 2 z-|30 golden 1 k=half;4 z-|38 mawaleh 2|48 sawafi;4 z+|42 vivid;4 x+|1 zameel;1 z+|-2 laundry;302 z+|37 shine|45 pristine;303 x-|29 pak;304 z-|65 fozan;305 z-|89 jazeera 2 p=3a2a22
 306 z-|55 asadi|73 acc|90 umair;307 z+|85 used;17 *|108 dosari;15 z-|130 jannat;15 z+|121 alrahi 2|132 buildcore;314 x-|66 shari 2;317 x+|21.6 handbread|27.2 lahmeh;7 x+|42 nuts|51 ghazal 1 p=e2761c;7 z+|-50 fajar;311 z-|-20 ls|-8 noh 1 k=bay

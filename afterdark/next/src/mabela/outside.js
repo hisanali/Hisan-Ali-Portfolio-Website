@@ -58,7 +58,7 @@ const DRAW = {
   rokn(b, q, r) { const { x0, x1, d, m } = q, h = .48, c = 0xbdb09a, S = 0xaeb3b5; for (const [a, e] of [[x0, m - 1.35], [m + 1.35, x1]]) { b.box('stone', a, e, 0, h, -1.55, 0, c, 'bs'); b.box('stone', a, e, h - .04, h + .004, -1.58, 0, shade(c, 1.1), 'bs'); const p = [[a, -1.5], [e, -1.5]]; sub(b, place(0, h, 0), () => { poles(b, p, 1.2, .95, .02, S); for (const y of [.35, .64, .95]) rod(b, 'metal', [a, y, -1.5], [e, y, -1.5], y > .9 ? .024 : .013, S, 8); }); stick(b, K.drift, a, e, 0, .4, -1.585); } b.box('stone', m - 1.35, m + 1.35, 0, h, -1.55, 0, c, 'bs'); sub(b, place(0, 0, -1.55), () => steps(b, m - 1.35, m + 1.35, d - 1.55, h - .12, 2, 'stone', shade(c, 1.05), r)); for (const s of [-1.3, 1.3]) { rod(b, 'metal', [m + s, 1.43, -1.5], [m + s, 1.0, -d + .1], .024, S, 8); rod(b, 'metal', [m + s, 0, -d + .1], [m + s, 1.0, -d + .1], .02, S, 8); } },
   // Glass Solutions: white marble steps between two raked steel rails, a pot of agave each side
   glass(b, q, r) { const { x0, x1, d } = q; steps(b, x0, x1, d, .45, 3, 'tile', 0xe4e1da, r); for (const x of [x0 + .45, x1 - .45]) { for (const z of [-.12, -d + .1]) rod(b, 'metal', [x, z > -.5 ? .45 : .05, z], [x, z > -.5 ? 1.35 : .98, z], .024, 0xc6cacc, 10); for (const k of [0, .2, .4, .6]) rod(b, 'metal', [x, 1.33 - k, -.12], [x, .95 - k, -d + .1], k ? .013 : .024, 0xc6cacc, 8); } for (const [x, s] of [[x0 - .1, 3], [x1 + .1, 6]]) potted(b, x, -d - .25, s, 0); },
-  citylock(b, q, r) { steps(b, q.x0, q.x1, q.d, .42, 3, 'stone', 0xa87a62, r); },
+  citylock(b, q, r) { steps(b, q.x0, q.x1, q.d, .42, 4, 'stone', 0xb08a78, r); },
   alrahi(b, q, r) { steps(b, q.x0, q.x1, q.d, .42, 2, 'dark', 0x2c2a2a, r); }
 };
 /** broken machines waiting to be mended */

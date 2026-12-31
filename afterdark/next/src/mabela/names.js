@@ -6,7 +6,7 @@ export const NAMES = `شقق سهول المعبيلة الفندقية|Suhool A
 أبواب ونوافذ • استانلس استيل|WINDOWS DOORS • STAINLESS STEEL|glass|#4d3a2e|#d9d3c6|#d9d3c6|8|ألواح الزجاج||CO|r|steel
 كور للإنارة|CORE LIGHTING|light|#2c2f36|#f2f0ea|#e8b34a|8|||CC|Eh|core
 البلاط الرخام و المواد الصحية|TILES MARBLE & SANITARY MATERIALS|tiles|#5c1a1e|#f1ece2|#e79a3c|8|||RP|re|tiles
-بيع أبواب نوافذ|Doors & Windows|doors|#1b1b1d|#f4c61d|#f3f1ea|8||UPVC;WPVC;Kitchens;Shutters|LA|ep|doors
+إيست رويال|EAST ROYAL|doors|#1a1b1d|#e4d0a0|#d2343a|8||DOORS & WINDOWS|LA||royal
 قصر زجاجي|GLASS PALACE|glass|#33363a|#22a865|#22a865|8||PVC DOOR;Modern kitchen;SHOWER PARTITION;MIRROR LED|GA|srp|palace
 |ZERAH KITCHEN|kitchen|#4a4c4f|#ece8de|#ece8de|8|||CO|n|zerah
 طباعة الرقمية|Digital Printing|print|#f2b01c|#ffffff|#ffffff|8||LASER   CNC   PRINT|RC|e|tailor

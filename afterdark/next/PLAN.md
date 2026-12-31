@@ -391,7 +391,7 @@ Approved and built as a second place; the Muttrah map stays frozen and unchanged
 - [x] Traffic and people on the real junctions: two minutes at three corners with no contact.
 - [x] Places button: drive between Muttrah and Al Ma'bela. It takes 50 minutes of game time and 7 litres, and the save carries across both ways.
 - [x] Fixed for both places: the picture was black until the first light effect had loaded.
-- [ ] 201 of 207 buildings have approximate fronts, because no photographs of them were found.
+- [ ] 199 of 207 buildings have approximate fronts, because no photographs of them were found.
 - [ ] Not measured on a real phone or graphics card.
 
 Loading, software drawing, compressed, one run at each of two sizes: Ma'bela can be played after 3.8 and 4.6 s with 0.9 MB; Muttrah 4.8 and 5.4 s with 1.0 MB; Lantern Quarter 19.0 and 18.2 s with 7.1 MB. Without a graphics card the last details arrive after about two minutes in Ma'bela and longer in Muttrah, the same as the version before; frames there take about 0.4 s, so 60 frames a second is still unproven.
@@ -430,6 +430,8 @@ No map change. Every name here is invented except Bella Bathwares and Water Stud
 - [x] Bella's grey side, grey front, stair tower and roof room rebuilt from two photographs: true panel seams, deep white-framed windows, vent, roller shutter, side entrance, turrets. Back and north walls still approximate.
 - [x] The hotel's west and north sides follow the same photographs. The shop row beside the mosque added.
 - [x] Measured after the mosque: Ma'bela opens in 4.27 s (5.05 s on slow 4G), 1.2 MB; 358 ms a frame in software drawing, no graphics card (386 before). 64 logic tests, six screen sizes, rooms, tills and trip pass.
+- [x] Shop row across the road from Bella rebuilt from photographs: steel, Core Lighting, tiles, East Royal, Aksu, Al Omda, City Lock, with raised letters, goods outside and City Lock's fitted shop.
+- [ ] One board between Al Omda and City Lock could not be read, so it stays blank.
 - [ ] Mosque entrance side (north) and east side: no photograph yet, approximate.
 
 ## Future extensions: ideas only

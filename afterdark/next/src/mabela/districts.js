@@ -12,6 +12,7 @@ import { POSTS, TREES, SKIPS, HEAPS } from './map.js';
 import { RING } from './net-plan.js';
 import { mass, raise, yard, design } from './houses.js';
 import { outside } from './outside.js';
+import { row, ownWall, isRow } from './row.js';
 import { mosque, mosqueFar } from './mosque.js';
 import { hotel, hotelFar, hotelWash, HOTEL_GLOW, KITCHEN_GLOW } from './special.js';
 
@@ -49,14 +50,14 @@ function* detail(W, c, tier, g) {
   for (const [x, z, dx, dz, l, w, k] of c.paint) ribbon(b, 'paint', x, z, dx, dz, l, w, .014, [k, k, k * .97].reduce((s, v) => s << 8 | Math.round(v * 238), 0)); for (const h of c.humps || []) hump(b, h); c.posts.forEach((p, i) => post(b, p, i + Math.abs(p[0] | 0))); c.skips.forEach((s, i) => skip(b, s, i + Math.abs(s[1] | 0))); for (const h of c.heaps) heap(b, h); if (Math.abs(c.x - RING.x) < CELL / 2 && Math.abs(c.z - RING.z) < CELL / 2) isle(b); wear(b, c); yield; yield* flush();
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
-  for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else { yield* raise(b, L); outside(b, L); } b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
+  for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else { yield* raise(b, L, ownWall); if (isRow(L)) { row(b, L); yield; } outside(b, L); } b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
 }
 export { detail, cells };
 
 /** every building as plain walls and windows in one mesh, a square's share of which is switched off while its full version stands */
 export function* skyline(W) {
   const f = new Build(), spans = new Map(), order = [...cells.values()].filter(c => c.plots.length), count = () => Object.fromEntries(Object.entries(f.b).map(([k, B]) => [k, B.i.length])); f.bin('wall'); f.bin('pane'); let n = 0;
-  for (const c of order) { const a = count(); for (const L of c.plots) { if (L.kind === 'mosque') mosqueFar(f); else if (L.kind === 'hotel') hotelFar(f, L); else mass(f, L); f.at(null); if (++n % 12 === 0) yield; } const e = count(); spans.set(c.k, Object.fromEntries(Object.keys(e).map(k => [k, [a[k] || 0, e[k]]]))); }
+  for (const c of order) { const a = count(); for (const L of c.plots) { if (L.kind === 'mosque') mosqueFar(f); else if (L.kind === 'hotel') hotelFar(f, L); else { mass(f, L, ownWall); if (isRow(L)) row(f, L, true); } f.at(null); if (++n % 12 === 0) yield; } const e = count(); spans.set(c.k, Object.fromEntries(Object.keys(e).map(k => [k, [a[k] || 0, e[k]]]))); }
   const keys = Object.keys(f.b), made = f.done(W.town, W.m, { cast: false }), mesh = {}; keys.forEach(k => { const m = made.find(o => o.material === W.m[k]); if (m) { mesh[k] = m; m.frustumCulled = false; } }); W.skyline = { spans, mesh, full: Object.fromEntries(Object.entries(mesh).map(([k, o]) => [k, o.geometry.index.array.slice()])) }; yield;
 }
 const TONES = [0xe9e0cf, 0xf1ece2, 0xdccfb8, 0xe4d6bd, 0xcfc3b0, 0xf4f1ea, 0xd9cab0, 0xc9b594];

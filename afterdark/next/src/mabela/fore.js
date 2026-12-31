@@ -3,7 +3,7 @@ import { byId } from './plan.js';
 import { wallOf } from './real.js';
 import { wall, ring, post } from './ground.js';
 /** key: building, wall, a place along it, then the shop from x0 to x1 along that wall and how far out it reaches */
-const T = { darbar: [70, 'x+', 133, .3, 11.55, 4.3], mezza: [70, 'x+', 146, 13.6, 20.9, 4.9], gala: [52, 'x-', 108, 13.4, 21.9, 4.6], syrian: [26, 'z-', 148, 12.3, 17.4, 3.9], hassan: [40, 'z+', 167, .3, 4.4, 3.2], rokn: [11, 'z+', 87, 4.3, 13.1, 2.5], glass: [8, 'z+', 59, 5.2, 10.1, 1.3], citylock: [301, 'z+', 42, .3, 4.75, 1.0], alrahi: [15, 'z+', 121, 8.4, 16.55, 1.0], usedac: [55, 'z+', -152, 16.4, 20.6, 4.2] };
+const T = { darbar: [70, 'x+', 133, .3, 11.55, 4.3], mezza: [70, 'x+', 146, 13.6, 20.9, 4.9], gala: [52, 'x-', 108, 13.4, 21.9, 4.6], syrian: [26, 'z-', 148, 12.3, 17.4, 3.9], hassan: [40, 'z+', 167, .3, 4.4, 3.2], rokn: [11, 'z+', 87, 4.3, 13.1, 2.5], glass: [8, 'z+', 59, 5.2, 10.1, 1.3], citylock: [301, 'z+', 42, .1, 6.1, 1.5], omda: [301, 'z+', 32, 6.4, 16.9, 1.5], steel: [300, 'z+', 1, 15.2, 20.9, 1.6], tiles: [300, 'z+', 11, 4.7, 10.5, 1.3], alrahi: [15, 'z+', 121, 8.4, 16.55, 1.0], usedac: [55, 'z+', -152, 16.4, 20.6, 4.2] };
 export const FORE = {};
 for (const [key, [id, dir, at, x0, x1, d]] of Object.entries(T)) { const L = byId.get(id), e = wallOf(L, dir, at), n = e.n, u = [-n[1], n[0]], s = (e.b[0] - e.a[0]) * u[0] + (e.b[1] - e.a[1]) * u[1] > 0 ? e.a : e.b, w = (x, z) => [s[0] + u[0] * x - n[0] * z, s[1] + u[1] * x - n[1] * z]; FORE[key] = { key, id, e, x0, x1, d, m: (x0 + x1) / 2, w }; }
 /** is a point on some shop's terrace or steps? */
@@ -17,6 +17,8 @@ export const TABLES = {}; const sit = (k, list) => { TABLES[k] = list; for (cons
   q = FORE.syrian; m = q.m; block(q, m - 1.9, m + 1.9, -1.15, 0, .45); rail(q, [[q.x0, -q.d], [m - .2, -q.d]], .8); rail(q, [[m + 1.4, -q.d], [q.x1, -q.d]], .8); sit('syrian', [[m - 1.5, -2.8, .3, 2], [q.x1 - .8, -2.3, 1.4, 2]]);
   q = FORE.rokn; m = q.m; block(q, m - 1.35, m + 1.35, -q.d, 0, .48); for (const s of [-1, 1]) block(q, ...(s < 0 ? [q.x0, m - 1.35] : [m + 1.35, q.x1]), -1.55, 0, 1.4);
   q = FORE.glass; block(q, q.x0, q.x1, -q.d, 0, .45); for (const x of [q.x0 - .1, q.x1 + .1]) post(...q.w(x, -q.d - .25), .3);
+  q = FORE.steel; block(q, 15.25, 17.0, -1.45, -.5, 1.8); block(q, 19.05, 20.85, -1.45, -.5, 1.8); q = FORE.tiles; block(q, 9.92, 10.55, -.9, 0, 1.5); block(q, 4.7, 6.2, -1.0, 0, .7);
+  q = FORE.omda; for (const [a, e, d, h] of [[14.6, 16.9, 1.45, 1.1], [11.2, 13.2, .95, .8], [9.6, 11.3, 1.15, .9], [6.6, 8.0, .7, 1.2]]) block(q, a, e, -d, 0, h);
   for (const k of ['citylock', 'alrahi']) { q = FORE[k]; block(q, q.x0, q.x1, -q.d, 0, .42); } }
 /** Hassan's old machines and the used coolers, [kind, x, z, turn]: 0 tall fridge, 1 washer, 2 cooker, 3 office chair, 4 a stack of outdoor units */
 export const JUNK = { hassan: [[0, 3.75, -1.7, .2, 0x63676a], [0, .95, -1.55, -.35, 0xe3e2dc], [1, 3.95, -.75, .05, 0xdfddd4], [1, 4.3, -1.35, .25, 0xc9c6bb], [1, .8, -.7, -.1, 0xe6e4dc], [2, 1.55, -.9, .12, 0xd8d6ce], [3, 1.9, -2.4, .5, 0x2a2c30], [3, .9, -2.85, -.4, 0x202225]], usedac: [] };
