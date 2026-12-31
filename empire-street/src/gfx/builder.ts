@@ -80,10 +80,12 @@ export function finished<T extends THREE.Object3D>(o: T): T {
 }
 export const isSolid = (m: unknown) => m === solid || m === MAT.craft;
 /** On a car: bright trim, tyres and the few things that are not paint. */
-const BODY: Record<number, Kind> = { 0xd8d1be: 'steel', 0x23252b: 'rubber', 0xa8703f: 'wood', 0xe2bd83: 'wood', 0x99563c: 'leather', 0xffebbb: 'glass', 0xf6e7c6: 'leather' };
+const BODY: Record<number, Kind> = { 0xd8d1be: 'chrome', 0x23252b: 'rubber', 0xa8703f: 'wood', 0xe2bd83: 'wood', 0x99563c: 'leather', 0xffebbb: 'lens', 0xf6e7c6: 'leather' };
+/** Colours that are paint on a vehicle, however much they look like bare metal. */
+export const painted = new Set<number>();
 function made(color: number | null, how: Care, o?: PartOpts): Kind {
-  if (o?.k) return o.k; if (color === null) return how === 'body' ? 'glass' : 'plain'; if (how === 'room') return guess(color);
-  const said = BODY[color]; if (said) return said; const k = guess(color); return k === 'iron' ? 'rubber' : k === 'steel' ? 'steel' : 'lacquer';
+  if (o?.k) return o.k; if (color === null) return how === 'body' ? 'window' : 'plain'; if (how === 'room') return guess(color);
+  if (painted.has(color)) return 'coat'; const said = BODY[color]; if (said) return said; const k = guess(color); return k === 'iron' ? 'rubber' : k === 'steel' ? 'chrome' : 'coat';
 }
 
 /** One wheel inside a finished shape: where it stands, its radius, and which part of the index is its own. */

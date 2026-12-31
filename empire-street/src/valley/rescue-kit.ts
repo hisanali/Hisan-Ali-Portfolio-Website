@@ -43,8 +43,8 @@ export function fireEngine(): THREE.Mesh {
 /** Cream over teal, with a chequered band along the doors. */
 export function patrolCar(): THREE.Mesh {
   const m = carMesh(0x2f6f73), b = new Builder();
-  for (const s of [-1, 1]) for (let i = 0; i < 10; i++) for (let k = 0; k < 2; k++) if ((i + k) % 2) b.box(0.02, 0.09, 0.17, CREAM, s * 0.925, 0.66 + k * 0.09, -0.78 + i * 0.17);
-  b.box(0.92, 0.07, 0.24, IRON, 0, 1.5, -0.12, { r: 0.03 }); m.add(b.mesh()); return m;
+  for (const s of [-1, 1]) for (let i = 0; i < 10; i++) for (let k = 0; k < 2; k++) if ((i + k) % 2) b.box(0.012, 0.07, 0.125, CREAM, s * 0.899, 0.55 + k * 0.07, -0.63 + i * 0.125);
+  b.box(0.86, 0.05, 0.2, IRON, 0, 1.345, -0.2, { r: 0.02 }); m.add(b.mesh()); return m;
 }
 
 export interface Beacons { group: THREE.Group; set(on: boolean, time: number, night: number): void }

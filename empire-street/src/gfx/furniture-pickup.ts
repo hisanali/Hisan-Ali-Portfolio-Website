@@ -46,7 +46,7 @@ const pieces = new Map<FurniturePiece, THREE.BufferGeometry>();
 let scissors: THREE.BufferGeometry | undefined;
 let trolleyBody: THREE.BufferGeometry | undefined,
   liftBed: THREE.BufferGeometry | undefined,
-  tailgate: THREE.BufferGeometry | undefined;
+  tailgates = new Map<number, THREE.BufferGeometry>();
 function piece(kind: FurniturePiece) {
   let geo = pieces.get(kind);
   if (!geo) {
@@ -71,14 +71,15 @@ export function pickupMesh(color: number) {
   const shadow = carGroundShadow();
   shadow.scale.set(1.04, 1, 1.19);
   body.add(shadow);
+  let tailgate = tailgates.get(color);
   if (!tailgate) {
     const b = new Builder();
-    b.box(1.6, 0.32, 0.08, 0x4d575a, 0, 0, 0);
-    b.box(0.29, 0.048, 0.085, 0x9ca6a7, 0, 0.2, 0);
-    tailgate = b.geometry();
+    b.box(1.5, 0.25, 0.125, color, 0, 0, 0, { r: 0.03 });
+    b.box(1.44, 0.016, 0.06, 0x2b2e33, 0, 0.246, 0, { r: 0.006 });
+    tailgate = b.geometry(); tailgates.set(color, tailgate);
   }
   const gate = new THREE.Mesh(tailgate, MAT.solid);
-  gate.position.set(0, 0.92, -2.2);
+  gate.position.set(0, 0.935, -2.166);
   gate.name = 'pickup-tailgate';
   body.add(gate);
   return body;

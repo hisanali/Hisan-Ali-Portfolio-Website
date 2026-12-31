@@ -100,7 +100,7 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
   const bounds = new THREE.Box3();
   carve(mesh);
   // Doors belong to one side; the windscreen and the roof reach right across and stay.
-  for (const m of parts) { m.geometry.computeBoundingBox(); bounds.copy(m.geometry.boundingBox!).applyMatrix4(m.matrix); if (bounds.max.x * bounds.min.x > 0 || spec.open && m.material === MAT.glass && bounds.max.z - bounds.min.z > 1.5 || !spec.open) carve(m); }
+  for (const m of parts) { m.geometry.computeBoundingBox(); bounds.copy(m.geometry.boundingBox!).applyMatrix4(m.matrix); if (isSolid(m.material) || bounds.max.x * bounds.min.x > 0 || spec.open && m.material === MAT.glass && bounds.max.z - bounds.min.z > 1.5 || !spec.open) carve(m); }
 
   // ---- the inside of the door ---------------------------------------------------------------------
   const belt = d.belt, deep = skin - d.x;

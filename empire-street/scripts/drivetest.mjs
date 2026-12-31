@@ -60,7 +60,7 @@ const parts = {
   async sides() {
     const { page, close } = await open('&quiet');
     const r = await page.evaluate(() => {
-      const v = __valley, P = v.player, kinds = ['car', 'saloon', 'pickup', 'van', 'truck', 'engine', 'ambulance', 'bubble', 'estate', 'coupe', 'offroad', 'limousine', 'camper', 'buggy'], out = [], home = v.car, spot = { x: home.x, z: home.z, rot: home.rot };
+      const v = __valley, P = v.player, kinds = ['car', 'saloon', 'pickup', 'van', 'truck', 'engine', 'ambulance', 'bubble', 'estate', 'coupe', 'offroad', 'limousine', 'camper', 'buggy', 'baron', 'fellrunner', 'grandee', 'solenne'], out = [], home = v.car, spot = { x: home.x, z: home.z, rot: home.rot };
       const Car = home.constructor, local = c => (P.x - c.x) * Math.cos(c.rot) - (P.z - c.z) * Math.sin(c.rot);
       for (const kind of kinds) {
         const c = kind === 'car' ? home : new Car(v.net, v.terrain, v.scenery.solids, 0xc8553d, kind); if (c !== home) { home.put(spot.x + 60, spot.z + 60, 0); v.borrowed.push(c); v.stage.scene.add(c.mesh); }

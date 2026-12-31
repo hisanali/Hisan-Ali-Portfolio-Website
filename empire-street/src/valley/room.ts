@@ -474,6 +474,8 @@ export class ValleyRoom implements Room {
   }
   /** People the player would rather not hear from. Kept on this device, and never told to anybody. */
   muted(m: Mate) { return !!m.info.tag && mutes().includes(m.info.tag); }
+  /** Where a friend who holds this person's hand is taking them. */
+  led(p: Player, dt: number) { for (const g of this.gestures) if (g.a === p || g.b === p) return g.leading(p, dt); return undefined; }
   protected part(...actors: Player[]) { this.gestures = this.gestures.filter(g => { if (!actors.includes(g.a) && !actors.includes(g.b)) return true; g.clear(); return false; }); }
   protected showReaction(number: number, id: Reaction, ms = REACTION_MS) {
     const m = this.mates.get(number); if (!m || this.muted(m)) return;

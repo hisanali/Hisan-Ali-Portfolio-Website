@@ -21,57 +21,7 @@ const tails = (b: Builder, x: number, y: number, z: number, h = 0.3) => { for (c
 /** Big square mirrors on arms, for drivers who cannot see behind them. */
 const wings = (b: Builder, x: number, y: number, z: number) => { for (const s of [-1, 1]) { for (const u of [0.05, 0.3]) rod(b, [s * (x - 0.06), y + u, z - 0.06], [s * (x + 0.1), y + u, z + 0.04], 0.014, INK); b.box(0.13, 0.36, 0.08, INK, s * (x + 0.12), y, z + 0.05, { r: 0.035 }); b.box(0.1, 0.3, 0.012, 0xa9c3cc, s * (x + 0.12), y + 0.03, z + 0.006, { r: 0.005 }); } };
 
-/** A round-shouldered pickup with a varnished rail round its bed. */
-export function pickupBody(b: Builder, c: number) {
-  const dark = shade(c, -0.32), nose: P2[] = [[2.19, 0.5], [2.23, 0.72], [2.17, 0.94], [1.95, 1.03], [1.3, 1.08], [-0.13, 1.08], [-0.13, 0.5]];
-  hull(b, nose, 0.88, c, { sill: 0.36, axles: [1.43], r: 0.39, arch: 0.47, bevel: 0.09, shoulder: 0.05 });
-  hull(b, [[-0.1, 0.5], [-0.1, 0.9], [-2.2, 0.9], [-2.23, 0.5]], 0.88, c, { sill: 0.36, axles: [-1.38], r: 0.39, arch: 0.47, bevel: 0.06 });
-  b.box(1.5, 0.18, 4.1, INK, 0, 0.3, 0);
-  house(b, c, { y0: 1.06, y1: 1.69, z0: -0.1, z1: 1.36, r0: -0.02, r1: 0.92, wb: 0.84, wr: 0.74, roof: CREAM, crown: 0.13, sides: [[0.07, 0.68], [0.73, 0.94]] });
-  wheels(b, 0.94, [-1.38, 1.43], 0.39, 0.23, 'cap', c); lips(b, 0.89, [-1.38, 1.43], 0.39, c);
-  // The bonnet swells between the wings, with a bright strip down the middle.
-  b.sphere(1, c, 0, 1.02, 1.66, { sx: 0.6, sy: 0.13, sz: 0.62, seg: 24, rings: 10 }); b.box(0.03, 0.03, 0.9, CHROME, 0, 1.13, 1.62, { r: 0.012 });
-  grill(b, 0.98, 0.34, 0.6, 2.2, 11); round(b, 0.68, 0.94, 2.2, 0.12); for (const s of [-1, 1]) b.sphere(0.05, AMBER, s * 0.79, 0.72, 2.19, { sz: 0.6, seg: 10 });
-  bumper(b, 1.84, 0.38, 2.29); bumper(b, 1.84, 0.38, -2.3); plate(b, 0.6, -2.25);
-  seams(b, 0.884, 0.46, 1.04, [0.0, 1.0], dark); handles(b, 0.89, 0.92, [0.14]); mirrors(b, 0.84, 1.22, 1.02, c);
-  for (const s of [-1, 1]) {
-    b.box(0.022, 0.028, 1.5, CHROME, s * 0.888, 0.82, 0.42, { r: 0.01 }); b.box(0.2, 0.05, 1.7, INK, s * 0.92, 0.36, 0.02, { r: 0.022 }); b.box(0.16, 0.014, 1.6, CHROME, s * 0.93, 0.408, 0.02, { r: 0.006 });
-    // The bed: painted sides, a rolled edge and two rails on turned posts.
-    b.box(0.1, 0.36, 2.06, c, s * 0.83, 0.88, -1.15, { r: 0.03 }); b.box(0.14, 0.055, 2.1, dark, s * 0.83, 1.225, -1.15, { r: 0.026 });
-    for (const z of [-2.06, -1.42, -0.78, -0.2]) b.box(0.06, 0.38, 0.06, shade(OAK, -0.25), s * 0.83, 1.24, z, { r: 0.012 });
-    for (const y of [1.33, 1.5]) b.box(0.045, 0.1, 2.02, OAK, s * 0.83, y, -1.13, { r: 0.016 });
-  }
-  b.box(1.6, 0.045, 2.08, 0x41484b, 0, 0.885, -1.14); for (let i = 0; i < 6; i++) b.box(0.16, 0.022, 2.04, i % 2 ? 0x96683f : 0xa2744a, -0.6 + i * 0.24, 0.925, -1.14, { r: 0.006 });
-  b.box(1.66, 0.36, 0.07, c, 0, 0.88, -0.14, { r: 0.02 }); for (const s of [-1, 1]) b.box(0.05, 0.05, 0.03, CHROME, s * 0.62, 1.1, -2.2);
-  tails(b, 0.82, 1.0, -2.22, 0.3);
-}
-
-/** A tall van, all one curve from the bumper to the roof. The ambulance is the same van in its own colours. */
-export function vanBody(b: Builder, c: number, medical = false) {
-  const dark = shade(c, -0.32), top: P2[] = [[2.04, 0.42], [2.1, 0.62], [2.07, 0.8], [1.9, 0.98], [1.62, 1.09], [-2.08, 1.09], [-2.12, 0.42]];
-  hull(b, top, 0.92, c, { sill: 0.3, axles: [-1.5, 1.4], r: 0.36, arch: 0.44, bevel: 0.1, nose: 0.05 }); b.box(1.5, 0.16, 3.7, INK, 0, 0.24, 0);
-  house(b, CREAM, { y0: 1.07, y1: 1.93, z0: -2.07, z1: 1.72, r0: -2.02, r1: 1.1, wb: 0.89, wr: 0.83, roof: CREAM, crown: 0.13, sides: [[0.725, 0.945]], screens: [[0.06, 0.94]] });
-  wheels(b, 0.95, [-1.5, 1.4], 0.36, 0.21, 'cap', CREAM); lips(b, 0.925, [-1.5, 1.4], 0.36, c);
-  grill(b, 0.8, 0.24, 0.56, 2.075, 9); round(b, 0.6, 0.62, 2.07, 0.13); for (const s of [-1, 1]) b.box(0.05, 0.12, 0.05, AMBER, s * 0.82, 0.62, 2.02, { r: 0.02 });
-  bumper(b, 1.74, 0.32, 2.13, medical ? CREAM : CHROME); bumper(b, 1.74, 0.32, -2.15, medical ? CREAM : CHROME); plate(b, 0.5, -2.13);
-  seams(b, 0.925, 0.42, 1.06, [0.6, 1.58], dark); handles(b, 0.93, 0.95, [0.74]); mirrors(b, 0.88, 1.3, 1.5, INK);
-  for (const s of [-1, 1]) {
-    const tilt = s * 0.07; b.box(0.024, 0.032, 3.7, CHROME, s * 0.922, 1.06, -0.2, { r: 0.01 }); rod(b, [s * 0.05, 1.14, 1.71], [s * 0.42, 1.36, 1.56], 0.011, INK);
-    // A sliding door on its rail behind the driver's.
-    seams(b, 0.925, 0.42, 1.06, [-0.52], dark); b.box(0.02, 0.035, 1.5, shade(CREAM, -0.3), s * 0.872, 1.33, -1.2, { r: 0.008 });
-    if (medical) {
-      b.box(0.02, 0.16, 3.66, 0xf7bd43, s * 0.922, 0.8, -0.22); for (let i = 0; i < 9; i++) b.fin([[-0.1, 0], [0.04, 0], [0.12, 0.16], [-0.02, 0.16]], 0.012, c, s * 0.934, 0.8, -1.9 + i * 0.4, { ry: HALF });
-      b.cyl(0.27, 0.27, 0.03, 0x0d6675, s * 0.875, 1.485, -0.95, { rz: HALF + tilt, seg: 26 }); for (let k = 0; k < 3; k++) b.box(0.02, 0.4, 0.09, CREAM, s * 0.892, 1.3, -0.95, { rx: k * Math.PI / 3 });
-    } else {
-      // Two swept stripes and the maker's roundel.
-      b.fin([[-2.0, 0.0], [-0.35, 0.0], [-0.1, 0.17], [-2.0, 0.17]], 0.014, c, s * 0.876, 1.4, 0, { ry: -HALF, rz: 0 }); b.fin([[-2.0, 0.0], [-0.0, 0.0], [0.1, 0.07], [-2.0, 0.07]], 0.014, AMBER, s * 0.864, 1.62, 0, { ry: -HALF });
-      b.cyl(0.25, 0.25, 0.04, CREAM, s * 0.876, 1.47, -1.2, { rz: HALF + tilt, seg: 26 }); b.torus(0.23, 0.022, c, s * 0.9, 1.49, -1.2, { ry: HALF, seg: 26, rings: 6 }); b.fin([[-0.1, 0], [0.1, 0], [0.1, 0.1], [0, 0.19], [-0.1, 0.1]], 0.02, c, s * 0.902, 1.4, -1.2, { ry: HALF });
-    }
-  }
-  b.box(0.016, 1.42, 0.02, dark, 0, 0.44, -2.125); for (const s of [-1, 1]) b.box(0.05, 0.16, 0.05, CHROME, s * 0.1, 0.92, -2.13, { r: 0.015 }); tails(b, 0.78, 0.82, -2.12, 0.36); b.box(0.4, 0.04, 0.05, RED, 0, 1.93, -2.02, { r: 0.015 });
-  if (medical) { b.box(1.3, 0.07, 0.34, INK, 0, 2.03, 0.55, { r: 0.03 }); for (const a of [0, HALF]) b.box(0.2, 0.025, 0.72, 0x137790, 0, 2.06, -0.8, { ry: a }); }
-  else { for (const z of [-1.5, -0.6, 0.3]) { b.box(1.4, 0.035, 0.05, STEEL, 0, 2.09, z, { r: 0.012 }); for (const s of [-1, 1]) b.box(0.04, 0.16, 0.05, STEEL, s * 0.66, 1.94, z); } for (const s of [-1, 1]) b.box(0.035, 0.05, 2.1, OAK, s * 0.24, 2.12, -0.6, { r: 0.012 }); for (let i = 0; i < 6; i++) b.box(0.46, 0.03, 0.035, OAK, 0, 2.13, -1.5 + i * 0.36); }
-}
+export { pickupBody, vanBody } from './car-bodies';
 
 const REAR = [-2.79, -1.89], FRONT = 2.55;
 /** The lorry's cab, chassis and wheels. The bed behind it starts at z = 1.4. */

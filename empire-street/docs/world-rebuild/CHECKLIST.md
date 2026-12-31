@@ -692,3 +692,14 @@ The first figure for turning back was taken part of the way through the work, af
 
 - A friend standing right beside the player can be just outside the picture. The button to join their wave, heart, hug or held hands used to vanish then; it now stays on screen, on their side (`ValleyRoom.draw` in `src/valley/room.ts`).
 - `uitest` holds a walking key until the steps are taken, instead of for a set time. Measured in game time, walking is 2.0 m/s and sprinting 4.8 m/s.
+
+## Version 0.68
+
+- [x] Every car, the pickup, van, ambulance, taxi and patrol car has a new body: smooth pressed panels, flush glass, wheels inside their arches, shaped lamps, bumpers and mirrors, visible door gaps. The code is in `src/gfx/car-body.ts` and `src/gfx/car-bodies.ts`.
+- [x] Car paint reflects the sky and street.
+- [x] Four new cars of our own design: Baron, Fellrunner, Grandee and Solenne.
+- [x] Doors, seats and lamps are lined up with the new bodies.
+- [x] Hug: cheek to cheek, faces no longer pass through each other, arms round the back.
+- [x] Hand in hand: the hands stay joined and the two walk in step.
+- [ ] Not tried on a real phone. The lorry, buses and fire engine keep their 0.63 bodies.
+- Hug: both hands lie flat on the back. The tucked blouse has a whole neck edge behind, the bib's strap runs round the neck on the cloth, and its ties lie on the waist (`bibTucked`).

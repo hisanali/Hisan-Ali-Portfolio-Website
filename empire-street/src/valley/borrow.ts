@@ -22,7 +22,7 @@ import { Actor } from '../world/actors';
 import type { ItemPool } from '../gfx/items';
 
 export const NAMES: Record<DriveKind, string> = { car: 'car', saloon: 'car', taxi: 'taxi', pickup: 'pickup', van: 'van', truck: 'lorry', bus: 'bus', scooter: 'scooter', engine: 'fire engine', ambulance: 'ambulance', patrol: 'patrol car', flatbed: 'lorry',
-  bubble: 'bubble car', estate: 'estate car', coupe: 'sports car', offroad: '4×4', limousine: 'limousine', camper: 'camper', buggy: 'buggy' };
+  bubble: 'bubble car', estate: 'estate car', coupe: 'sports car', offroad: '4×4', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'Baron 4×4', fellrunner: 'Fellrunner 4×4', grandee: 'Grandee', solenne: 'Solenne' };
 export interface Ride {
   key: object; kind: DriveKind; paint: number; x: number; y: number; z: number; rot: number; v: number;
   /** The very vehicle, when it may have something aboard. */
