@@ -190,7 +190,12 @@ export class CarBody {
     b.custom(seal(lip), shade(paint, -0.25), 0, 0, 0); b.custom(seal(well), 0x0c0d10, 0, 0, 0, { k: 'plain' });
     const hem = grid(), drop = o.skirt ?? 0.06; for (const c of cols) { this.skin(c.u, o.sill, p); lie(this.skin, c.u, o.sill, o.sill, 9, n); const hole = c.a !== undefined; for (const [y, i] of [[-drop, 0.05], [0.004, 0.012]]) { hem.pos.push(p.x - n.x * i, o.sill + (hole ? 0.004 : y), p.z - n.z * i); hem.nor.push(n.x, n.y, n.z); } }
     weave(hem, 2, cols.length, 0); b.custom(seal(hem), under, 0, 0, 0);
-    const [f, r] = [o.axles[1], o.axles[0]], w = o.plan.hw; b.box(2 * w - 0.16, 0.1, f - r - 2 * o.arch, DARK, 0, o.sill - drop + 0.01, (f + r) / 2); b.box(2 * (w - deep) + 0.02, 0.14, o.plan.front - o.plan.rear - 0.34, DARK, 0, o.sill - drop + 0.02, (o.plan.front + o.plan.rear) / 2);
+// The floor keeps inside the skin wherever the plan narrows, so no corner of it shows below the bumpers.
+    const [f, r] = [o.axles[1], o.axles[0]], far = (z: number) => this.skin(this.z(z), o.sill, p).x, end = (u: number) => this.skin(u, o.sill, p).z, mid = Math.min(far(f - o.arch - 0.02), far(r + o.arch + 0.02), o.plan.hw) - 0.075;
+    // Under each foot of an arch the skirt turns in and closes against the floor.
+    for (const [a, e] of [[f, -1], [r, 1]]) { const z = a + e * (o.arch + 0.004); b.box(2 * (far(z) - 0.03), drop + 0.004, 0.05, under, 0, o.sill - drop, z + e * 0.025); }
+    b.box(2 * mid, 0.1, f - r - 2 * o.arch - 0.03, DARK, 0, o.sill - drop + 0.012, (f + r) / 2);
+    const wf = Math.min(o.plan.hw - deep, 0.5), z1 = end(this.nose(wf)) - 0.1, z0 = end(this.tail(wf)) + 0.1; b.box(2 * wf, 0.14, z1 - z0, DARK, 0, o.sill - drop + 0.02, (z0 + z1) / 2);
   }
 }
 
@@ -298,6 +303,13 @@ export function glaze(b: Builder, g: CarCabin, o: Panes) {
   for (const p of w) { const h = p.hi ?? [hi, hi], l = p.lo ?? [lo, lo]; panel(b, g.skin, g.z(p.z[0]) + 0.004, g.z(p.z[1]) - 0.004, ramp(l[0], l[1]), ramp(h[0], h[1]), 0.0115, 0x30424e, { to: 0x7593a0, nu: 4, nv: 3, soft: 0.1, range: R }); }
   if (o.trim !== null) { const T = o.trim ?? CHROME, n = 8, up1: P2[] = [], dn1: P2[] = []; for (let i = 0; i <= n; i++) { const t = i / n, u = a + (c - a) * t; up1.push([u, up(t) + 0.004]); dn1.push([u, dn(t) - 0.004]); } line(b, g.skin, up1, 0.016, 0.013, T, { range: R }); line(b, g.skin, dn1, 0.02, 0.014, T, { range: R }); line(b, g.skin, [dn1[n], up1[n]], 0.016, 0.013, T, { range: R }); }
 }
+/** A stripe of paint along the car between two distances from the middle, following every facet of the lid it lies on. */
+export function stripe(b: Builder, f: Skin, from: number, to: number, x0: number, x1: number, color: number) {
+  const g = grid(), p = new THREE.Vector3(), rim = new THREE.Vector3(), us = [from, ...f.us!.filter(u => u > from + 1e-4 && u < to - 1e-4), to], across = [0, 1, 2, 3, 4];
+  for (const u of us) { on(f, u, 0, rim); for (const k of across) { on(f, u, THREE.MathUtils.clamp(1 - (x1 + (x0 - x1) * k / 4) / Math.max(x1, rim.x), 0, 1), p); g.pos.push(p.x, p.y + 0.007, p.z); g.nor.push(0, 1, 0); } }
+  const n = us.length; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 15 + 6, c = Math.min(n - 1, i + 1) * 15 + 6, dy = g.pos[c + 1] - g.pos[a + 1], dz = g.pos[c + 2] - g.pos[a + 2], l = Math.hypot(dy, dz) || 1; for (const k of across) { g.nor[(i * 5 + k) * 3 + 1] = Math.abs(dz) / l; g.nor[(i * 5 + k) * 3 + 2] = -dy * Math.sign(dz) / l; } }
+  weave(g, across.length, n, 0); b.custom(seal(g), color, 0, 0, 0);
+}
 /** The gaps round doors on a flank: each a list of [z, y]. */
 export function gaps(b: Builder, car: CarBody, lines: P2[][], color = 0x0c0d10, wide = 0.009) { for (const l of lines) line(b, car.skin, l.map(([z, y]) => [car.z(z), y] as P2), wide, 0.0032, color, { k: 'plain', range: [car.o.sill, 9] }); }
 /** A door: its two edges and its foot, and optionally its handle. `z0` is the front. */
@@ -321,5 +333,5 @@ export function tag(b: Builder, y: number, z: number, lean = 0) { const e = Math
 /** A clear lens with a bright heart in a dark cup, set into a panel at a place on the skin. */
 export function eye(b: Builder, f: Skin, u: number, v: number, r: number, range: P2, color = WHITE, ring: number | null = CHROME) {
   const p = f(u, v, new THREE.Vector3()), n = lie(f, u, v, range[0], range[1], new THREE.Vector3()); n.y *= 0.3; n.x *= 0.5; n.normalize(); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));
-  for (const s of [-1, 1]) { const q = p.clone().addScaledVector(n, 0.004), ry = e.y * s, rx = e.x, rz = e.z * s; if (ring !== null) b.torus(r, r * 0.11, ring, s * q.x, q.y, q.z, { rx, ry, rz, seg: 18, rings: 5 }); if (r > 0.055 && color === WHITE) { b.sphere(r * 0.97, CHROME, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.16, seg: 18, rings: 6 }); const w = q.clone().addScaledVector(n, r * 0.1); b.sphere(r * 0.6, color, s * w.x, w.y, w.z, { rx, ry, rz, sz: 0.36, seg: 14, rings: 6 }); } else b.sphere(r * 0.96, color, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.34, seg: 12, rings: 6 }); }
+  for (const s of [-1, 1]) { const q = p.clone().addScaledVector(n, 0.004), ry = e.y * s, rx = e.x, rz = e.z * s; if (ring !== null) b.torus(r, r * 0.11, ring, s * q.x, q.y, q.z, { rx, ry, rz, seg: 18, rings: 5 }); if (r > 0.055 && color === WHITE) { b.sphere(r * 0.97, CHROME, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.16, seg: 18, rings: 6 }); const w = q.clone().addScaledVector(n, r * 0.1); b.sphere(r * 0.6, color, s * w.x, w.y, w.z, { rx, ry, rz, sz: 0.36, seg: 14, rings: 6 }); } else b.sphere(r * 0.96, color, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.34, seg: 18, rings: 6 }); }
 }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { cabin as cabinSize } from './car-seats';
 import { Builder, shade } from './builder';
 import type { CarStyle } from './car-styles';
-import { CarBody, CarCabin, GLOSS, door, eye, gaps, glaze, line, panel, roadWheels, tag, wingMirrors, type P2, type Shape } from './car-body';
+import { CarBody, CarCabin, GLOSS, door, eye, gaps, glaze, line, panel, roadWheels, stripe, tag, wingMirrors, type P2, type Shape } from './car-body';
 
 const CHROME = 0xd8d1be, INK = 0x23252b, CREAM = 0xf6e7c6, WOOD = 0xa8703f, ASH = 0xe2bd83, AMBER = 0xe78a34, LIGHT = 0xffebbb, LEATHER = 0x99563c, RUBY = 0x8e1c20, GLOW = 0xd8383a, IRON = 0x2b2e33;
 const R: P2 = [0.15, 9], CUT = 0x0c0d10, flat = (v: number) => () => v, ramp = (a: number, b: number) => (t: number) => a + (b - a) * t, SHINE = { k: 'coat' as const, range: R };
@@ -93,9 +93,7 @@ export const BODIES: Record<CarStyle, (b: Builder, c: number) => void> = {
     car.press(); const g = new CarCabin(b, c, { foot: [0.8, -1.68], roof: [0.1, -0.68], wb: 0.76, wr: 0.54, y: 1.23, round: 0.09, crown: 0.03, bow: [0.44, 0.5], corner: 2.7, fall: [0.05, 0.05] }, (x, z) => car.over(x, z)); g.press();
     glaze(b, g, { side: [{ z: [0.52, -0.42] }, { z: [-0.48, -1.16], hi: [0.83, 0.42] }], trim: null, hi: 0.8 });
     // Stripes over the bonnet, the roof and the boot.
-    const stripe = (f: (u: number, v: number, o: THREE.Vector3) => THREE.Vector3, zs: number[], edge: (z: number) => number) => { for (const x of [0.13]) line(b, f, zs.map(z => [z, 1 - x / edge(z)] as P2), 0.15, 0.004, pale, { range: [0, 1], step: 0.1 }); };
-    const wide = (f: (u: number, v: number, o: THREE.Vector3) => THREE.Vector3) => { const p = new THREE.Vector3(); return (u: number) => Math.max(0.14, f(u, 0, p).x); };
-    stripe(car.lid, [car.nose(0.3), car.nose(0.6), car.z(1.4), car.z(1.1), car.z(0.86)], wide(car.lid)); stripe(g.lid, [g.nose(0.3), g.z(0.2), g.z(-0.3), g.z(-0.9), g.tail(0.35)], wide(g.lid));
+    stripe(b, car.lid, car.nose(0.24), car.z(0.8), 0.055, 0.205, pale); stripe(b, g.lid, g.nose(0.22), g.tail(0.22), 0.055, 0.205, pale);
     roadWheels(b, 0.905, [-1.2, 1.24], 0.335, 0.25, 'arms', 0xc9ced1, c);
     const h = lamps(b, car, 0.52, 1.44, [0.44, 0.53], [0.5, 0.625], 1, 0.3); h.eye(0.35, 0.5, 0.04, CHROME); h.bar(0.82, 0.014);
     mouth(b, car, 0.42, 0.29, 0.43, GLOSS, 0.006, 1, 0.3); frame(b, car, 0.43, 0.285, 0.435, 0.016, 0.014); for (const y of [0.33, 0.36, 0.39]) strip(b, car, 0.36, y, 0.008, 0.008, 0x8a8f94); panel(b, car.skin, car.nose(0.58), car.nose(0.78), flat(0.26), flat(0.36), 0.005, GLOSS, { ...SHINE, soft: 0.3, nu: 6 });
