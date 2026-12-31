@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 
 /** Middles of the planks in the wood sheet, in metres: a board up to 16 cm wide laid there shows no seam. */
 export const CLEAN = [0.105, 0.305, 0.505, 0.705, 0.90, 1.105, 1.31, 1.51, 1.71];
-export const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, blade: 1, paddy: 1, soil: 2, earth: 4, bush: 1, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, enamel: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1, bark: 1.2, drystone: 2.4, frond: 1, leather: 1, still: 1, flame: 1 };
+export const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, blade: 1, paddy: 1, soil: 2, earth: 4, bush: 1, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, enamel: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1, bark: 1.2, drystone: 2.4, frond: 1, leather: 1, hide: 1, still: 1, flame: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
