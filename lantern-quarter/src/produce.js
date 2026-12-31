@@ -27,6 +27,11 @@ const TAU = Math.PI * 2;
 
 let made = null;
 export const produce = () => made ??= grow();
+/** One bloom of the cut flowers, in its own colour, to be held in the hand. */
+export function petalsOf(c, s) {
+  const l = [], dark = new THREE.Color(c).multiply(new THREE.Color(0x9a8a78)).getHex(); for (const [n, len, wide, rise, tw] of [[7, 0.44, 0.27, 0.35, 0], [5, 0.3, 0.22, 0.95, 0.4]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + tw, k = 0.92 + 0.08 * Math.sin(i * 2.7), g = shape(new THREE.PlaneGeometry(1, 1, 2, 3), (x, y) => { const v = y + 0.5, r = len * k * v, w = wide * Math.sin(Math.min(1, v * 0.86 + 0.14) * Math.PI * 0.80) * x; return [r * Math.cos(rise * (1 - v * 0.6)), r * Math.sin(rise * (1 - v * 0.6)) + Math.abs(x) * 0.09 * v, w]; }); paint(g, (x, y, z) => [dark, c, Math.hypot(x, z) / len * 1.5]); l.push(g.rotateY(a)); }
+  l.push(paint(new THREE.SphereGeometry(0.075, 8, 6), () => [0xc8a040, 0xc8a040, 0])); return join(l).scale(s, s, s);
+}
 function grow() {
   const leafRing = (n, r, h, w, y0, a, b, tilt = 0.5) => { // blades standing round a centre
     const out = []; for (let i = 0; i < n; i++) { const t = i / n * TAU + (i % 2) * 0.3, g = new THREE.PlaneGeometry(w, h, 2, 3); g.translate(0, h / 2, 0); shape(g, (x, y, z) => { const v = y / h; return [x * (1 - v * v * 0.55) , y - v * v * h * 0.22 * tilt * 2, z + v * v * h * tilt + Math.abs(x) * 0.35]; }); paint(g, (x, y) => [a, b, y / h]); g.translate(0, y0, r); g.rotateY(t); out.push(g); } return out;

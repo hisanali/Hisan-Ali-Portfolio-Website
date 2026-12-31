@@ -1,19 +1,20 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
 import { rng, BRIDGE, CANAL, DOWN, DROWNED, downIn, LODGE, SHOPS, UNDER, WALK, fromShop, vault } from './layout.js';
 import { CLEARING, CROSS, FIELDS, FORK, GARAGE, HOME, INN, MERE, MILL, SPAN, STABLE, STAND, TIED, ground, road, streamX, wood } from './land.js';
+import { COFFEE, FLOWERS } from './squarefolk.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
-const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse Market', 22, 50.6], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, -5, 1], ['Boatshed', -83.2, -20.6, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Stable', -100.6, 27.5, 1], ['Horse', -101.6, 13.2], ['Cart', -98.2, -13.4], ['Motor', -100.7, -20.4], ['House', -100.7, -18.2], ['The Night Road', -101.6, -37.8, 1], ['Ferry', -53, -9], ['Drowned Quarter', -56, -29, 1]];
+const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse', 22, 38.9], ['Market', 22, 51.9], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, 4.4, 1], ['Boatshed', -83.2, -21.8, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Stable', -100.6, 27.5, 1], ['Horse', -101.6, 13.2], ['Cart', -99.6, -12.6], ['Motor House', -98.6, -32.2], ['The Night Road', -109.2, -8, 1], ['Ferry', -53, -9], ['Saltgate', 0, 52.2], ['Clock Square', 0.4, 63.3], ['Toll Street', -22.4, 76], ['Drowned Quarter', -56, -29, 1]];
 /** The river is drawn narrower than it is, so the far bank fits on the sheet. */
-const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -78, X1 = 39;
+const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -85, X1 = 42.5, Z0 = -47, Z1 = 94;
 const under = r => r.own && r.x0 > 30.9 && r.z0 > 41, UP = WALK.filter(r => !under(r)); // what lies under the city, and what does not
-export const MAP_W = X1 - X0;
+export const MAP_W = X1 - X0, MAP_H = Z1 - Z0;
 /** s = pixels per metre; o: { player:[x,z,yaw], goal:[x,z], kept:Set, route:[[x,z]..] } */
 export function drawMap(cv, s, o = {}) {
   if (o.player && o.player[0] < -106 && (o.player[1] > -80 || o.player[0] < -147)) return drawLand(cv, s, o);
   if (o.player && o.player[1] < -80) return drawLow(cv, s, o);
   if (o.player && downIn(o.player[0], o.player[1]) && o.player[1] > 44.6) return drawDown(cv, s, o);
-  const Z0 = -47, Z1 = 58.5, W = (X1 - X0) * s, H = (Z1 - Z0) * s, dpr = o.dpr || 1; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const W = (X1 - X0) * s, H = (Z1 - Z0) * s, dpr = o.dpr || 1; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const X = x => (fold(x) - X0) * s, Z = z => (z - Z0) * s, box = (x0, z0, x1, z1) => g.fillRect(X(x0), Z(z0), X(x1) - X(x0), (z1 - z0) * s);
   g.fillStyle = '#1b2b2a'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f5663'; box(-88, Z0, -30, Z1); box(CANAL.x0 - 0.1, CANAL.z0, CANAL.x1, CANAL.z1);
   g.strokeStyle = '#5d8790'; g.lineWidth = 1; for (let z = Z0 + 2; z < Z1; z += 3.2) { g.beginPath(); for (let x = -87; x <= -31; x += 0.5) g.lineTo(X(x), Z(z + Math.sin(fold(x) * 1.3 + z) * 0.3)); g.stroke(); }
@@ -30,12 +31,16 @@ export function drawMap(cv, s, o = {}) {
   const ring = (r, a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w * s; g.beginPath(); g.arc(X(GARDEN.x), Z(GARDEN.z), r * s, a, b); g.stroke(); }; ring(3.65, 0.38, 2.76, '#5c7a45', 1.8); ring(3.65, 3.52, 5.9, '#5c7a45', 1.8);
   const dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Z(z), r * s, 0, 7); g.fill(); }; dot(GARDEN.x, GARDEN.z, 1.5, '#4d7f8c'); dot(-27.2, 36, 2.2, '#5c7a45'); dot(-16.2, 34.6, 1.5, '#6d8a4c'); dot(-14.7, 27.4, 1.2, '#6d8a4c'); for (const [x, z] of LAMPS) dot(x, z, 0.35, '#7a3a1c'); for (const [x, z] of BENCHES) dot(x, z, 0.4, '#7a6547');
   for (const x of [18.5, 25.5]) for (const z of [41.5, 46, 50.5]) dot(x, z, 0.35, '#5a4a30'); g.strokeStyle = '#7a3a1c'; g.lineWidth = s * 0.35; g.beginPath(); g.moveTo(X(SCALE.x - 2.2), Z(SCALE.z)); g.lineTo(X(SCALE.x + 2.2), Z(SCALE.z)); g.stroke(); dot(SCALE.x, SCALE.z, 0.8, '#7a3a1c');
+  { // beyond the south gate: its two leaves, the great lamp, the clock on its tower, coffee and flowers
+    g.strokeStyle = '#4a2c18'; g.lineWidth = Math.max(2.5, s * 0.7); for (const e of [-1, 1]) { g.beginPath(); g.moveTo(X(e * 2.9), Z(56)); g.lineTo(X(e * 0.25), Z(56)); g.stroke(); }
+    dot(0, 76, 1.7, '#8f8164'); dot(0, 76, 0.8, '#ffc845'); dot(COFFEE.x + 3.4, COFFEE.z + 1.8, 0.9, '#7a3a1c'); dot(FLOWERS.x, FLOWERS.z, 0.9, '#a6485a');
+    const [x, z] = [9.5, 85.5]; g.fillStyle = '#6e5a44'; box(x - 3.1, z - 3.1, x + 3.1, z + 3.1); dot(x, z, 2.3, '#f0e2c6'); g.strokeStyle = '#20180c'; g.lineWidth = Math.max(1.4, s * 0.3); g.beginPath(); g.moveTo(X(x), Z(z - 1.6)); g.lineTo(X(x), Z(z)); g.lineTo(X(x + 1.1), Z(z + 0.6)); g.stroke(); }
   // a small lit doorway for every shop that can be walked into
   for (const q of [...SHOPS, LODGE, [-88, -2.75], [-88, 0.3], [31, 42.5], [-100.5, 21.6], [-494.4, -10]]) { const [x, z] = q.id ? fromShop(q, q.door + q.dw / 2, 0) : q, k = Math.max(2.3, s * 0.55), ax = !q.id || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
   { // the old station, under the city: dashed, like anything one cannot see from the street
-    const D = DOWN; g.save(); g.setLineDash([5, 4]); g.strokeStyle = '#d9a860'; g.lineWidth = 1.5; g.strokeRect(X(31.5), Z(41.5), 2.5 * s, 13 * s); g.beginPath(); g.moveTo(X(X1), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z0)); g.lineTo(X(D.x0), Z1 * s - Z0 * s); g.stroke(); g.setLineDash([]); g.translate(X(36.3), Z(41.2)); g.rotate(-Math.PI / 2); const f = Math.max(11, s * 1.75) * 0.92; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd27a'; g.fillText('Downmarket', 0, 0); g.restore(); }
+    const D = DOWN; g.save(); g.setLineDash([5, 4]); g.strokeStyle = '#d9a860'; g.lineWidth = 1.5; g.strokeRect(X(31.5), Z(41.5), 2.5 * s, 13 * s); g.beginPath(); g.moveTo(X(X1), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z1)); g.lineTo(X(X1), Z(D.z1)); g.stroke(); g.setLineDash([]); g.translate(X(36.3), Z(41.2)); g.rotate(-Math.PI / 2); const f = Math.max(11, s * 1.75) * 0.92; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd27a'; g.fillText('Downmarket', 0, 0); g.restore(); }
   if (o.route) { g.strokeStyle = '#a63f26'; g.lineWidth = Math.max(2, s * 0.35); g.setLineDash([s, s * 0.7]); g.beginPath(); for (const [x, z] of o.route) g.lineTo(X(x), Z(z)); g.stroke(); g.setLineDash([]); }
-  const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; for (const [t, x, z, v] of NAMES) { g.save(); g.translate(X(x), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = /Heron|Ferry|Drowned/.test(t) ? '#2f5663' : /Night/.test(t) ? '#35432f' : t === 'Far Bank' ? '#8f8164' : '#cdbb95'; g.fillStyle = /Heron|Ferry|Drowned|Night/.test(t) ? '#f0e2c6' : '#20180c'; const m = Math.min(1, W / 4.1 / g.measureText(t).width * 1.35); g.scale(m, m); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
+  const f = Math.max(11, s * 1.75); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; for (const [t, x, z, v] of NAMES) { g.save(); g.translate(X(x), Z(z)); if (v) g.rotate(-Math.PI / 2); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = /Heron|Ferry|Drowned/.test(t) ? '#2f5663' : /Night|Motor/.test(t) ? '#1b2b2a' : t === 'Far Bank' ? '#8f8164' : '#cdbb95'; g.fillStyle = /Heron|Ferry|Drowned|Night|Motor/.test(t) ? '#f0e2c6' : '#20180c'; const m = Math.min(1, W / 4.1 / g.measureText(t).width * 1.35); g.scale(m, m); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
   shoe(g, X(TIED.x), Z(TIED.z), Math.max(5, s * 1.1)); wheel(g, X(STAND.x), Z(STAND.z), Math.max(5, s * 1.0)); motor(g, X(HOME.x), Z(HOME.z + 1.2), Math.max(6, s * 1.25));
   if (o.goal) { const [x, z] = o.goal; g.save(); g.translate(X(x), Z(z)); g.rotate(Math.PI / 4); g.fillStyle = '#a63f26'; g.strokeStyle = '#f0e2c6'; g.lineWidth = 2; const k = Math.max(5, s); g.fillRect(-k, -k, 2 * k, 2 * k); g.strokeRect(-k, -k, 2 * k, 2 * k); g.restore(); }
   if (o.player) { const [x, z, a] = o.player, k = Math.max(7, s * 1.5); g.save(); g.translate(X(x), Z(z)); g.rotate(Math.PI - a); g.beginPath(); g.moveTo(0, -k * 1.25); g.lineTo(k * 0.85, k); g.lineTo(0, k * 0.5); g.lineTo(-k * 0.85, k); g.closePath(); g.fillStyle = '#0f1a1a'; g.strokeStyle = '#f0e2c6'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore(); }
@@ -51,7 +56,7 @@ function shoe(g, x, y, r) { for (const [c, w] of [['#17120a', 0.62], ['#ffc845',
 const LOWN = [['The Sunken Stairs', -68, -93.5], ['Low Water Street', -67.2, -110, 1], ['Candle Corner', -70.5, -133.4], ['Chapel Lane', -87, -133.75], ['Undertow Steps', -69, -146.6], ['The Drowned Chapel', -106.5, -127.2], ['Bell Tower', -115.8, -145.6], ['Dead Man’s Walk', -124.5, -136.6], ['The Sexton’s House', -133.4, -133.2], ['Ferry', -58.6, -96]], DEEPN = [['The Undermarket', -59.75, -150, 1], ['The Listening Well', -59.75, -168.4]];
 /** The old station on a sheet of its own: the stair, the gallery, two platforms, and the water between them. */
 function drawDown(cv, s, o) {
-  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, k = Math.min(W / 46, H / 34), CX = 50, CZ = 53.5; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const W = (X1 - X0) * s, H = MAP_H * s, dpr = o.dpr || 1, k = Math.min(W / 46, H / 34), CX = 50, CZ = 53.5; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const X = x => W / 2 + (x - CX) * k, Z = z => H / 2 + (z - CZ) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k), R = WALK.filter(r => under(r)), D = DOWN;
   g.fillStyle = '#152423'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a4b58'; box(D.x0 - 3.5, D.c0, D.x1 + 3.5, D.c1); g.strokeStyle = '#44697a'; g.lineWidth = 1; for (let z = D.c0 + 0.8; z < D.c1; z += 1.1) { g.beginPath(); for (let x = D.x0 - 3.4; x <= D.x1 + 3.5; x += 0.5) g.lineTo(X(x), Z(z + Math.sin(x * 1.1 + z * 3) * 0.16)); g.stroke(); }
   g.lineJoin = 'round'; g.strokeStyle = '#0a1211'; g.lineWidth = k * 0.5; for (const r of R) g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); for (const r of R) { g.fillStyle = /plank/.test(r.id) ? '#8f8164' : /stair|flight/.test(r.id) ? '#c9b98f' : /gal/.test(r.id) ? '#8a7a58' : '#a8834f'; box(r.x0, r.z0, r.x1, r.z1); }
@@ -61,7 +66,7 @@ function drawDown(cv, s, o) {
 }
 /** The country behind the Far Bank: road, stream, wood and hill, all out of the plan the ground itself is made from. */
 function drawLand(cv, s, o) {
-  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, k = Math.min(W / 436, H / 262), CX = -293, CZ = 6; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const W = (X1 - X0) * s, H = MAP_H * s, dpr = o.dpr || 1, k = Math.min(W / 436, H / 262), CX = -293, CZ = 6; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const X = x => W / 2 + (x - CX) * k, Z = z => H / 2 + (z - CZ) * k, line = (P, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [x, z] of P) g.lineTo(X(x), Z(z)); g.stroke(); };
   g.fillStyle = '#26382f'; g.fillRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; const top = CZ - H / 2 / k, end = CZ + H / 2 / k;
   g.strokeStyle = 'rgba(190,205,170,.20)'; g.lineWidth = 1; g.beginPath(); // the lie of the land, a line for every two metres it rises
@@ -82,7 +87,7 @@ function drawLand(cv, s, o) {
   const [x, z, a] = o.player, q = Math.max(7, s * 1.5); g.save(); g.translate(Math.max(q, Math.min(W - q, X(x))), Math.max(q, Math.min(H - q, Z(z)))); g.rotate(Math.PI - a); g.beginPath(); g.moveTo(0, -q * 1.25); g.lineTo(q * 0.85, q); g.lineTo(0, q * 0.5); g.lineTo(-q * 0.85, q); g.closePath(); g.fillStyle = '#ffc845'; g.strokeStyle = '#17120a'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
 }
 function drawLow(cv, s, o) {
-  const W = (X1 - X0) * s, H = 105.5 * s, dpr = o.dpr || 1, deep = vault(o.player[0], o.player[1]), k = Math.min(W / (deep ? 50 : 88), H / (deep ? 46 : 72)), CX = deep ? -72 : -97, CZ = deep ? -150 : -117; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const W = (X1 - X0) * s, H = MAP_H * s, dpr = o.dpr || 1, deep = vault(o.player[0], o.player[1]), k = Math.min(W / (deep ? 50 : 88), H / (deep ? 46 : 72)), CX = deep ? -72 : -97, CZ = deep ? -150 : -117; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const X = x => W / 2 + (x - CX) * k, Z = z => H / 2 + (z - CZ) * k, box = (a, b, c, d) => g.fillRect(X(a), Z(b), (c - a) * k, (d - b) * k);
   g.fillStyle = '#152423'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a4b58'; g.fillRect(0, 0, W, H);
   g.strokeStyle = '#44697a'; g.lineWidth = 1; for (let z = -158; z < -76; z += 2.6) { g.beginPath(); for (let x = -58.2; x < -44; x += 0.5) g.lineTo(X(x), Z(z + Math.sin(x * 1.1 + z) * 0.25)); g.stroke(); }
