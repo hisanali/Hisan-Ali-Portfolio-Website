@@ -99,6 +99,8 @@ export const NAMES = `شقق سهول المعبيلة الفندقية|Suhool A
 أبو مهند لقطع الغيار|ABU MUHANNAD FOR SPARE PARTS|parts|#1d1d20|#f29a2c|#f3f1ec|8|بيع قطع الغيار الجديدة|SALE OF NEW SPARE PARTS|GP|eh|redline
 |GM PERFORMANCE|garage|#3d4147|#eeece5|#eeece5|8|||CA|n|gm
 |IRON DUNE|garage|#2b2e33|#efeeea|#cf2f3a|8||4X4.OFFROAD.ADVENTURE|CA||iron
+اللمسة الجميلة للخزائن والمطابخ|BEAUTIFUL TOUCH FOR DRESSING ROOM & KITCHENS|kitchen|#a9a8b0|#f0141c|#f0141c|8|||GO||touch
+بيع و تركيب الزجاج ومنتجات الديكور|INSTALLATION OF GLASS  DECOR & STAINLESS STEEL|glass|#121019|#f6d21c|#fbfbf8|8|||RP||khalid
 قطع غيار مستعملة|USED PARTS|parts|#17191d|#e9f0f4|#e9f0f4|8|||RA||mopar
 مشاريع الرفاعي|AL REFAI|garage|#4a4d50|#ece8dd|#ece8dd|8|||RO|n|refai
 خراطة المعادن|GRINDING OF METAL|steel|#1d2550|#f2c417|#f3f1ea|8|عرفان الدولية||RP|et|irfan

@@ -11,9 +11,9 @@
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
-| Buildings seen in part | 25 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Twenty are among the 207 outlines, five are added ones |
+| Buildings seen in part | 27 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Twenty-one are among the 207 outlines, six are added ones |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
-| All other buildings | 179 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 178 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -119,6 +119,15 @@ Widths come from the outline or the picture; heights are judged by eye. The insi
 | American Centre | photograph (2025) of the right-hand bay | blue-grey board in yellow Arabic, weathered strip in orange, loose white strip, flood lamps, stone-faced upper floor, white car nose-in, dark workshop. The car maker's badge is left out. The second bay, the board's full length and the other upper windows are **approximate** |
 | Shops left of it, gate between | a corner of a picture, or nothing | shut and unnamed, **approximate** |
 | Al Awami | photographs (July 2025), front and one inside wall | light-grey box front, dark letters with a pale edge, three white signs, frameless doors with wavy pulls, two sample boards, sinks on black, sample doors, spring tap. The screw is our own drawing in place of its mark; a partner's mark is left out. The second bay and the rest of the inside are **approximate** |
+
+### Beautiful Touch and Khalid Al Sawafi (`src/mabela/row7.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| Beautiful Touch, kitchens and dressing rooms | photograph after dark (December 2025) | silver boards under a maroon edge, red letters in Arabic and English with the one dead letter, six small red boards, light strips round the opening, black frames, grey pier with its number plate, show kitchen, wardrobe, desk and palm inside, three chairs, drain cover and black cable outside. The writing on the six small boards could not be read, so they carry a plain stroke |
+| Its neighbours and the rest of that wall | the edge of the same picture | silver boards left blank, shut fronts; an arched window and a pierced screen upstairs were seen, their repeats are **approximate** |
+| Khalid Al Sawafi, glass and steel | photograph after dark (November 2026) | black board in yellow and white, block parapet, cut-steel piers, frameless glass, white room with lit arch mirrors, turf slope with two steps you can walk up, stone stair, glass railings, lanterns, flowers and show counter. The open map has no outline here: the place is its map pin, the size is read off the picture, both **approximate** |
+| The house beside it | the edge of the same picture | side wall with its moulding and latticed windows; the rest is **approximate** |
 
 Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
 
