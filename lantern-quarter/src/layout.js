@@ -10,6 +10,10 @@ export const WALK = [
   { id: 'laneN',  x0: 16,  z0: -6,   x1: 36,  z1: -1.5 },  // Needle Lane, three legs
   { id: 'laneE',  x0: 31.5, z0: -6,  x1: 36,  z1: 30 },
   { id: 'laneS',  x0: 6,   z0: 25.5, x1: 36,  z1: 30 },
+  // out through the Saltgate: the way under it, Clock Square, and the street that runs down to the river
+  { id: 'saltway', x0: -2.5, z0: 56,  x1: 2.5, z1: 60, own: true },
+  { id: 'square', x0: -15,  z0: 60,   x1: 16,  z1: 92, own: true },
+  { id: 'toll',   x0: -29.5, z0: 71.5, x1: -15, z1: 80.5, own: true },
   // the ferry: a stage at the quay, another across the river, and the wharf it serves
   { id: 'fquay',  x0: -35,  z0: -6,   x1: -30, z1: -4, own: true },
   { id: 'fstage', x0: -78,  z0: -2,   x1: -72, z1: 0,  own: true },
@@ -185,7 +189,7 @@ export const TERRACE_Y = 3;
 export const STEPS = 18;
 
 /** Three districts that cannot see into each other except through their gateways. */
-export function zoneOf(x, z) { return downIn(x, z) ? 'down' : country(x, z) ? 'bank' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
+export function zoneOf(x, z) { return downIn(x, z) ? 'down' : country(x, z) ? 'bank' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : z > 56 ? 'square' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
   if (country(x, z)) return landName(x, z);
@@ -193,6 +197,7 @@ export function placeName(x, z) {
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
   if (x < -88.05 && z > -1.1 && z < 2.9) return 'The Lodging Stair'; if (x < -88.05 && z > -7 && z < -1) return 'The Dry Anchor'; if (x < -77.9 && z < -15.2) return 'Hallow & Sons’ Shed'; if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (downIn(x, z)) return x < 34.5 ? 'The Iron Stair' : 'The Downmarket';
+  if (z > 56 && x > -30 && x < 16.5) return z < 60.2 ? 'The Saltgate' : x < -15 ? 'Toll Street' : 'Clock Square';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
   if (z > 31 && x > 6) return 'Cooper’s Cut';
@@ -277,7 +282,7 @@ export function floorAt(x, z) {
 }
 
 // ---- walk grid ------------------------------------------------------------
-export const CELL = 0.5, GX0 = -144, GZ0 = -180, GW = 432, GH = 496;
+export const CELL = 0.5, GX0 = -144, GZ0 = -180, GW = 432, GH = 560;
 export const open = new Uint8Array(GW * GH);
 for (const r of WALK) {
   for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
