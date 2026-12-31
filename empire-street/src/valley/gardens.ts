@@ -49,7 +49,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
 
     if (h.balconies) for (let f = 1; f < h.floors; f++) for (const i of h.balconies) if (rand() < 0.3) {
       const bays = Math.max(2, Math.round((h.w - 0.6) / 2.05)), p = at(-h.w / 2 + 0.3 + (i + 0.5) * (h.w - 0.6) / bays, hv + 0.62);
-      w.places.push({ x: p.x, y: y + GROUND + (f - 1) * STOREY + 0.02, z: p.z, ry: ry + (rand() - 0.5) * 0.7, doing: 'stand', raised: true });
+      w.places.push({ x: p.x, y: y + GROUND + (f - 1) * STOREY + 0.02, z: p.z, ry: ry + (rand() - 0.5) * 0.3, doing: 'stand', raised: true, deed: 'rail', at: [0.18, 0.90, 0.38] });
     }
 
     // ---- how much ground there is -----------------------------------------------------------------
@@ -182,7 +182,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
         for (const [x, z, p, r] of f.solid && !f.deck ? f.solid : [[0, 0, f.hw - 0.05, f.hd - 0.05]]) { const e = to(x, z); solids.add(solid(e.x, e.z, p, r, face)); }
         if (f.light) { const e = to(f.light[0], f.light[2]); night.fixture(e.x, base + f.light[1], e.z, 0.35, 0xffc885, 4.4, 0.7); }
         // Someone is usually out here, though never everybody at once.
-        for (const r of f.roles ?? []) if (rand() < 0.62) { const e = to(r.u, r.v); w.places.push({ x: e.x, y: base + (r.y ?? 0), z: e.z, ry: face + r.ry, doing: r.doing, seat: r.seat, recline: r.recline, raised: true }); }
+        for (const r of f.roles ?? []) if (rand() < 0.62) { const e = to(r.u, r.v); w.places.push({ x: e.x, y: base + (r.y ?? 0), z: e.z, ry: face + r.ry, doing: r.doing, seat: r.seat, recline: r.recline, deed: r.deed, at: r.at, raised: true }); }
         keep(u, v, a, b); g.things.push(name); placed = true;
       }
     }

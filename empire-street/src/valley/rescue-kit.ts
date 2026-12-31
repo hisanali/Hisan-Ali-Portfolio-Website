@@ -102,7 +102,7 @@ export function station(b: B, lit: B, bays: number[], face: number, back: number
   // Inside: lockers and helmets along the back wall, a workbench, hoses hung up, a pole for the crew.
   for (let i = 0; i < 9; i++) { const x = x0 + 1.1 + i * 1.32; b.box(1.1, 1.9, 0.34, [0x7c9a92, 0x86a39a][i % 2], x, 0, back + 0.52); b.box(0.04, 1.7, 0.02, IRON, x, 0.1, back + 0.7); b.sphere(0.16, i % 3 ? RED : BRASS, x - 0.25, 1.98, back + 0.55, { seg: 9, rings: 6, sy: 0.8 }); b.box(0.3, 0.62, 0.12, 0x3a4048, x + 0.2, 1.2, back + 0.74, { r: 0.04 }); b.box(0.31, 0.06, 0.125, 0xe6d27a, x + 0.2, 1.4, back + 0.742); }
   for (const z of [-5.2, -7.4]) { b.torus(0.34, 0.09, 0xd8c79c, x0 + 0.46, 1.9, z, { ry: HALF, seg: 16, rings: 6 }); b.torus(0.34, 0.09, 0xc9b27e, x0 + 0.46, 1.1, z + 0.7, { ry: HALF, seg: 16, rings: 6 }); }
-  for (const x of bays) { b.box(1.2, 0.08, 0.3, IRON, x, 3.5, zm); lit.box(1.1, 0.06, 0.24, 0xffe7b4, x, 3.44, zm); }
+  for (const x of bays) { for (const u of [-0.45, 0.45]) b.box(0.03, 0.4, 0.03, IRON, x + u, 3.55, zm); b.box(1.2, 0.08, 0.3, IRON, x, 3.5, zm); lit.box(1.1, 0.06, 0.24, 0xffe7b4, x, 3.44, zm); }
   // The crew room: a gable towards the street, with a bay window, a green door and window boxes.
   const c0 = x1, c1 = 9.4, cm = (c0 + c1) / 2, cw = c1 - c0, cf = face + 0.5, cd = cf - back, cz = (cf + back) / 2, eaves = 5.4, peak = 7.6;
   b.box(cw, eaves + 0.3, cd, CREAM, cm, -0.3, cz); b.box(cw + 0.1, 0.9, cd + 0.1, BRICK, cm, -0.3, cz); b.box(cw + 0.18, 0.12, cd + 0.18, STONE, cm, 0.58, cz, { r: 0.03 });
@@ -125,8 +125,8 @@ export function station(b: B, lit: B, bays: number[], face: number, back: number
   b.box(2.5, th, 2.5, BRICK, tx, -0.3, tz); for (const [y, o] of [[4.6, 0.14], [th - 0.5, 0.26]]) b.box(2.5 + o, 0.2, 2.5 + o, STONE, tx, y, tz, { r: 0.04 });
   for (const s of [-1, 1]) for (const [ry, x, z] of [[0, tx, tz + 1.26], [-HALF, tx - 1.26, tz], [Math.PI, tx, tz - 1.26]] as const) if (s > 0) { b.push(x, 0, z, ry); lit.push(x, 0, z, ry); b.box(0.62, 2.5, 0.07, STONE, 0, 5.4, 0); b.box(0.44, 2.3, 0.09, GLASS, 0, 5.5, 0); lit.box(0.4, 2.2, 0.1, WARM, 0, 5.55, 0); for (let k = 1; k < 4; k++) b.box(0.44, 0.05, 0.12, CREAM, 0, 5.5 + k * 0.57, 0); b.pop(); lit.pop(); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.24, 1.35, 0.24, CREAM, tx + sx * 1.05, th - 0.32, tz + sz * 1.05); b.box(2.2, 0.14, 2.2, OAK, tx, th - 0.36, tz);
-  b.lathe([[0.44, 0], [0.38, 0.08], [0.26, 0.46], [0.14, 0.6], [0.02, 0.64]], BRASS, tx, th + 0.1, tz, { seg: 16 }); b.box(2.0, 0.1, 0.12, OAK, tx, th + 0.78, tz);
-  b.lathe([[1.98, 0], [1.9, 0.14], [0.2, 1.7], [0.02, 1.8]], RED, tx, th + 0.98, tz, { seg: 4, ry: Math.PI / 4 }); b.sphere(0.12, BRASS, tx, th + 2.84, tz, { seg: 9, rings: 6 }); b.cyl(0.03, 0.03, 1.0, IRON, tx, th + 2.8, tz, { seg: 5 });
+  b.lathe([[0.44, 0], [0.38, 0.08], [0.26, 0.46], [0.14, 0.6], [0.02, 0.64]], BRASS, tx, th + 0.1, tz, { seg: 16 }); b.box(2.0, 0.1, 0.12, OAK, tx, th + 0.71, tz); for (const s of [-1, 1]) b.box(0.12, 0.12, 2.1, OAK, tx + s * 1.0, th + 0.7, tz);
+  b.box(2.72, 0.07, 2.72, OAK, tx, th + 0.96, tz); b.lathe([[1.98, 0], [1.9, 0.14], [0.2, 1.7], [0.02, 1.8]], RED, tx, th + 0.98, tz, { seg: 4, ry: Math.PI / 4 }); b.sphere(0.12, BRASS, tx, th + 2.84, tz, { seg: 9, rings: 6 }); b.cyl(0.03, 0.03, 1.0, IRON, tx, th + 2.8, tz, { seg: 5 });
   // Hoses looped over the tower's side.
   for (let i = 0; i < 3; i++) b.box(0.12, 3.3 - i * 0.35, 0.07, [0xd8c79c, 0xc9b27e, 0xb85a42][i], tx - 0.4 + i * 0.4, 1.1 + i * 0.35 + 4.0 - 4.0, tz + 1.3 + 0.0);
 }

@@ -597,6 +597,16 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## Animated-movie people, and nothing in the air (built, version 0.64)
+
+- Everybody is modelled again as an original animated-movie character: a large head, big lively eyes with lids and brows, a soft face, shaped hair and real hands with fingers.
+- Clothes are made round the body that wears them: dresses, coats, aprons, hoods and uniforms in twenty-nine outfits, each checked for skin showing through in every kind of pose.
+- Every action has its own grip and motion. A burger is held in both hands, a dumpling between chopsticks, a pizza slice by its crust, a cup by its handle; there are eighty-four hand actions with fifty-five things to hold.
+- Shop staff work at the machine that belongs to the job, with the right movement. Goods have their size in life, guests eat each dish its own way, and upper floors have guests of their own.
+- Children walk hand in hand with a parent, and passengers hold on.
+- Settings has a second way to drive: arrow buttons. The steering wheel stays the default.
+- Nothing hangs in the air: rails, signs, lamps, plants, roof ornaments, tools and hillside scenery all meet what carries them. `npm run test:float` keeps it so in every shop.
+
 ## New vehicles with real wheels (built, version 0.63)
 
 - Every wheel turns on its own hub. Before, the game guessed which parts were wheels, so on some cars the wheels sat at window height, turned bodywork with them, or swung into the car when steering.

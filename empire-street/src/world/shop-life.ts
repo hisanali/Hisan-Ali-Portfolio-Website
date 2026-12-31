@@ -1,11 +1,22 @@
 import {storefront} from '../gfx/shop-architecture';
 import * as THREE from 'three';
 import {Builder,MAT,disposeObject} from '../gfx/builder';
-import type {CharacterRenderer,Look,Pose} from '../gfx/characters';
+import {randomLook,type CharacterRenderer,type Look,type Pose} from '../gfx/characters';
+import type {DeedName} from '../gfx/people/deeds';
 import type {Game} from '../core/game';
 import type {Site} from './site';
 import {diningDepth,seatGap,levels,middle,type Building} from './shop-building';
 
+/** What people do on the floors where nobody sits, by the kind of room. */
+const UPSTAIRS:Partial<Record<string,readonly DeedName[]>>={
+  market:['browse','show'],boutique:['browse','show'],showroom:['tap','browse'],fitness:['curl'],arcade:['play'],workshop:['polish','note'],storage:['note','browse'],
+};
+
+/** What guests on the upper floors have in their hands, by what the shop below sells. Elsewhere they choose for themselves. */
+const FARE:Partial<Record<string,readonly DeedName[]>>={
+  burger:['burger','sip','burger','phone'],noodles:['noodles','mug','noodles'],pizza:['slice','sip','slice','phone'],bakery:['croissant','mug','donut'],
+  coffee:['mug','book','sip','news'],boba:['boba','boba','phone'],icecream:['cone','cone','phone'],cinema:['popcorn','boba','popcorn'],hotel:['book','mug','news'],airport:['news','phone','sip','book'],
+};
 /** Independent of cutaway meshes, so both sides of the doorway stay open during a crossing. */
 export class ShopDoor {
   group=new THREE.Group();
@@ -124,25 +135,30 @@ export class ShopVisitor {
     this.pose.phase=t*8;
     this.pose.stride=moving ? .84 : 0;
   }
+  /** The people up there stay the same people for as long as the floor stands. */
+  private company:Look[]=[];
+  private guest(i:number){return this.company[i]??=randomLook();}
   diners(chars:CharacterRenderer,time:number){
-    const room=this.b.upper;
+    const room=this.b.upper,fare=FARE[this.b.site.def.id];
     if(this.b.guests){
-      this.b.guests.forEach((g,i)=>chars.draw(g.x,levels[1],this.b.front+this.b.dir*g.depth,g.rot,
-        {...this.look,shirt:[0x238b87,0xf3ad55,0xb4584f,0x5d7044][i%4],skin:i%3?this.look.skin:0x8a5638,hairStyle:i%3},{phase:time*3+i,stride:0,sitting:true,seat:g.seat,carrying:false,hop:0}));
+      this.b.guests.forEach((g,i)=>chars.draw(g.x,levels[1],this.b.front+this.b.dir*g.depth,g.rot,this.guest(i),
+        {phase:time*3+i,stride:0,sitting:true,seat:g.seat,carrying:false,hop:0,deed:fare?.[i%fare.length]}));
       return;
     }
-    for(const x of this.b.tables){
-      if(Math.abs(x)<4)continue;
-      const side=Math.sign(x);
-      const look={...this.look,shirt:side<0?0x238b87:0xf3ad55,hairStyle:side<0?1:2};
+    this.b.tables.forEach((x,i)=>{
+      if(Math.abs(x)<4)return;
+      const look=this.guest(i);
       // Guests sit where there are seats: facing their table, or the screen at the back of a
-      // row. Anywhere else they stand browsing the far end of the fitting.
+      // row. Anywhere else they stand at the far end of the fitting, busy with what it is for.
       if(room.seats)chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+seatGap),
         (room.seats==='row'?-1:1)*this.b.dir>0?Math.PI:0,look,
-        {phase:time*3+x,stride:0,sitting:true,carrying:false,hop:0});
-      else chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+room.hz+.46),
-        this.b.dir>0?Math.PI:0,look,{phase:time*1.6+x,stride:0,sitting:false,carrying:false,hop:0});
-    }
+        {phase:time*3+x,stride:0,sitting:true,carrying:false,hop:0,deed:fare?.[i%fare.length]});
+      else{
+        const does=UPSTAIRS[room.kind]??['browse'];
+        chars.draw(this.b.center+x,levels[1],this.b.front+this.b.dir*(diningDepth+room.hz+.46),
+          this.b.dir>0?Math.PI:0,look,{phase:time*1.6+x,stride:0,sitting:false,carrying:false,hop:0,deed:does[i%does.length]});
+      }
+    });
   }
   draw(chars:CharacterRenderer){
     chars.draw(this.x,this.y,this.z,this.rot,this.look,this.pose);

@@ -17,7 +17,7 @@ interface Gull { hx: number; hz: number; x: number; z: number; y: number; ry: nu
 export class Sealife {
   readonly group = new THREE.Group();
   private o = new THREE.Object3D(); private sets = new Map<string, { mesh: THREE.InstancedMesh; range: number }>(); private n = new Map<string, number>();
-  private x = 0; private z = 0; private ball = { x: 0, y: 0, z: 0, from: 0, to: 0, u: 0 };
+  private x = 0; private z = 0; private ball = { x: 0, y: 0, z: 0, from: 0, to: 0, u: 0, low: false, was: false };
   private gulls: Gull[]; private crabs: { x: number; z: number; hide: number }[]; private buoys: { x: number; z: number }[] = []; private moored: { name: string; x: number; z: number; ry: number }[];
   private beam: THREE.Mesh; private flames: THREE.Mesh[] = []; private ring: THREE.Mesh;
 

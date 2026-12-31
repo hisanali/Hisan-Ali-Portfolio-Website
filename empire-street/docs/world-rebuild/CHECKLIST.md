@@ -578,6 +578,25 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.64: animated-movie people, and nothing in the air
+
+- [x] New people (`tools/people`, `src/gfx/people`): original designs, baked into one file of about 590 kB
+- [x] Clothes checked for the body showing through: 29 outfits, 32 poses, 8 views, near, middle and far (`scripts/fittest.mjs`); a few points of about 4 mm are allowed
+- [x] 84 hand actions and 55 things to hold (`deeds.ts`, `props.ts`), with their own grips
+- [x] Shop staff at their own machines, goods in their real size, a way of eating for every dish
+- [x] Arrow driving in Settings; the wheel and pedals stay the default
+- [x] Every shop searched for pieces that touch nothing standing on the ground, inside, outside, upstairs and on the roof (`npm run test:float`); the whole city searched the same way
+- [x] Scenery beside hill paths stands on the ground as it is now, not as it was before the path was cut
+Suites on the final state of 0.64:
+
+- Pass: float (every shop, 0 pieces in the air), fit near, people, seats (outdoors, both halves of the shops, home), hand, shake (even, uneven, slow), ride, valley town. Passed earlier on 0.64 and not touched since: city, play, wheel, stairs, carslide, motors, market, marina, panel, drive, vehicles, rescue, map, save, and the valley parts floors, rail, port, home, gardens, park, air, airport and screen.
+- Fail, and fail the same in published 0.63: valley falls (nine steep gully banks for a bicycle) and valley coast (the bench at the end of the pontoon).
+- Known to be out of date from before: shoplife, crossing, night, shopstairs, some ui, beach, save and home checks of the old street.
+- Not run here (need WebKit): overhead, atlas, homeplay, streetaccess, skylife, sandtrack, chasewalk. Nothing has been seen on a real phone.
+- Last repairs: a new grip starts from the speed the hand already has, elbows swing round the arm instead of flipping, necks reach down inside every collar, aprons clear the walking hand, the foam rests on the car wash tower, and the hotel's key-card printer has a tray under the finished card.
+- [ ] Known, also in 0.63: the streets round the bridge and the market can snarl up for minutes now and then
+- [ ] Not tried on a real phone
+
 ## Version 0.63: new vehicles with real wheels
 
 - [x] Wheels are marked where they are built, not guessed; all 20 kinds of vehicle checked at full lock by `npm run test:wheels`

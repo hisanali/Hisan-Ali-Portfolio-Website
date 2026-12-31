@@ -11,7 +11,7 @@ import type { Moving } from './park';
 import { POND, ROSES, bankAt, pondAt } from './parkland';
 import { riverAt } from './network';
 import type { Terrain } from './terrain';
-import { kiteAt, playtime, rowing, seesawTilt, stroke, swingAngle, type Spot } from './motion';
+import { kiteAt, playtime, rowing, seesawTilt, swingAngle, type Spot, oars, OARLOCK } from './motion';
 
 const TAU = Math.PI * 2;
 interface Floater { home: { x: number; z: number; level: number }; r: number; a: number; pace: number; swan: boolean; tint: number }
@@ -60,20 +60,21 @@ export class Wildlife {
   }
   private x = 0; private z = 0;
 
+  private oar = { pull: 0, yaw: 0, dip: 0 };
   update(t: number, dt: number, x: number, z: number, evening: number, wet: boolean) {
     this.x = x; this.z = z; this.n.clear();
     const games = playtime(evening, wet), { moving: m } = this;
     for (const [i, b] of m.boats.entries()) this.put('boat' + i, b.x, b.y + 0.02 * Math.sin(t * 1.1 + i * 2), b.z, 0.012 * Math.sin(t * 0.9 + i), b.ry + 0.03 * Math.sin(t * 0.4 + i), 0.03 * Math.sin(t * 1.3 + i));
     if (games) {
-      const b = rowing(t, this.boat), k = stroke(t);
+      const b = rowing(t, this.boat), o = oars(t, this.oar), c = Math.cos(b.ry), q = Math.sin(b.ry);
       if (this.put('rowed', b.x, b.y, b.z, 0, b.ry, 0.02 * Math.sin(t * 1.7)))
-        for (const s of [-1, 1]) this.put('oar', b.x + 0.62 * s * Math.cos(b.ry), b.y + 0.42, b.z - 0.62 * s * Math.sin(b.ry), 0, b.ry + (s < 0 ? Math.PI : 0) + s * (0.62 * (1 - k) - 0.35), -(0.13 + 0.1 * Math.cos(t * 1.7)));
+        for (const s of [-1, 1]) this.put('oar', b.x + OARLOCK.x * s * c + OARLOCK.z * q, b.y + OARLOCK.y, b.z - OARLOCK.x * s * q + OARLOCK.z * c, 0, b.ry + (s < 0 ? Math.PI : 0) + s * o.yaw, -o.dip);
     }
     for (const [i, w] of m.swings.entries()) this.put('swing', w.x, w.y, w.z, games || this.taken === i ? swingAngle(t, i) : 0.02 * Math.sin(t + i), w.ry);
     if (m.seesaw) this.put('seesaw', m.seesaw.x, m.seesaw.y, m.seesaw.z, games ? -seesawTilt(t) : -0.19, m.seesaw.ry);
     this.line.visible = false;
     if (m.kite && games) {
-      const c = Math.cos(-0.7), s = Math.sin(-0.7), hand = { x: m.kite.x + 0.3 * s, y: m.kite.y + 0.72, z: m.kite.z + 0.3 * c }, p = kiteAt(t, hand, this.tip);
+      const c = Math.cos(-0.7), s = Math.sin(-0.7), hand = { x: m.kite.x + 0.24 * s, y: m.kite.y + 0.78, z: m.kite.z + 0.24 * c }, p = kiteAt(t, hand, this.tip);
       if (this.put('kite', p.x, p.y, p.z, -0.5, Math.atan2(hand.x - p.x, hand.z - p.z), 0.25 * Math.sin(t * 0.8), 1.25)) {
         const v = new THREE.Vector3(p.x - hand.x, p.y - 0.2 - hand.y, p.z - hand.z), l = v.length();
         this.line.visible = true; this.line.position.set(hand.x, hand.y, hand.z); this.line.scale.set(1, l, 1); this.line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.divideScalar(l));

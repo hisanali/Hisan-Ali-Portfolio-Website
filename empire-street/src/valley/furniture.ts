@@ -121,7 +121,7 @@ export function clockTower(b: Builder, lit: Builder) {
 }
 export function well(b: Builder) {
   b.cyl(1.05, 1.12, 0.78, 0xb5a78f, 0, 0, 0, { seg: 14 }); b.cyl(1.16, 1.16, 0.12, 0xcdbfa4, 0, 0.76, 0, { seg: 14 }); b.cyl(0.86, 0.86, 0.02, 0x4c8290, 0, 0.88, 0, { seg: 14 });
-  for (const s of [-1, 1]) b.box(0.13, 1.7, 0.13, DARK, s * 0.94, 0.84, 0); b.cyl(0.07, 0.07, 1.8, WOOD, 0, 2, 0, { rz: Math.PI / 2, seg: 7 });
+  for (const s of [-1, 1]) b.box(0.13, 2.16, 0.13, DARK, s * 0.94, 0.84, 0); b.cyl(0.07, 0.07, 1.8, WOOD, 0, 2 - 0.9, 0, { rz: Math.PI / 2, seg: 7 });
   b.sphere(0.13, IRON, 0, 1.32, 0, { seg: 7, rings: 5 }); b.box(0.02, 0.66, 0.02, 0xd9c49a, 0, 1.4, 0);
   for (const s of [-1, 1]) b.box(2.5, 0.1, 1.05, 0xb8653f, 0, 2.68, s * 0.42, { rx: s * 0.62, r: 0.02 }); b.box(2.55, 0.1, 0.14, DARK, 0, 3, 0);
 }
@@ -139,7 +139,7 @@ export function pergola(b: Builder, lit: Builder, w: number, d: number) {
   for (const s of [-1, 1]) b.box(w + 0.9, 0.18, 0.12, DARK, 0, 2.6, s * d / 2);
   const n = Math.round(w / 0.55); for (let i = 0; i <= n; i++) b.box(0.07, 0.13, d + 0.9, WOOD, -w / 2 + i * w / n, 2.78, 0);
   for (let i = 0; i < n * 2; i++) { const x = (Math.sin(i * 7.3) * 0.5) * (w + 0.5), z = Math.sin(i * 3.1 + 1) * 0.5 * (d + 0.5); b.sphere(0.3 + 0.12 * Math.sin(i * 5), LEAF[i % 3], x, 2.96, z, { seg: 6, rings: 4, sy: 0.55 }); if (i % 2) b.sphere(0.11, 0xb58ac4, x + 0.1, 2.68 - 0.06 * (i % 3), z, { seg: 5, rings: 4, sy: 1.7 }); }
-  for (const s of [-1, 1]) festoon(b, lit, -w / 2, 2.52, s * d * 0.25, w / 2, 2.52, s * d * 0.25, 0.22, 0.7);
+  for (const s of [-1, 1]) festoon(b, lit, -w / 2, 2.76, s * d * 0.25, w / 2, 2.76, s * d * 0.25, 0.22, 0.7);
 }
 export function kiosk(b: Builder, lit: Builder) {
   b.cyl(1.2, 1.26, 0.2, 0x9c8f80, 0, 0, 0, { seg: 8, ry: Math.PI / 8 }); b.cyl(1.1, 1.1, 2.3, 0x3f6b62, 0, 0.2, 0, { seg: 8, ry: Math.PI / 8 }); b.cyl(1.5, 1.18, 0.16, CREAM, 0, 2.46, 0, { seg: 8, ry: Math.PI / 8 });
@@ -162,9 +162,9 @@ const CLOTH = [0xf0e6d2, 0x86a7b0, 0xd98a72, 0xe3c06c, 0xa9b78f];
 /** Shirts and sheets drying on a line between two houses. */
 export function washing(b: Builder, l: number, seed: number) {
   const n = Math.max(3, Math.floor(l / 0.85));
-  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, sag = 0.28 * 4 * u * (1 - u), x = (u - 0.5) * l; b.box(l / n + 0.02, 0.018, 0.018, 0xe9dcc2, x, -sag, 0);
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, sag = 0.28 * 4 * u * (1 - u), x = (u - 0.5) * l, fall = Math.atan2(0.28 * 4 * (1 - 2 * u) / n, l / n); b.box(l / n / Math.cos(fall) + 0.02, 0.018, 0.018, 0xe9dcc2, x, -sag, 0, { rz: -fall });
     const k = (i * 3 + seed) % 5, c = CLOTH[k]; if ((i + seed) % 6 === 5) continue;
-    if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.74, 0, { rx: 0.06 }); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.53, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.18, 0, { r: 0.02 }); } }
+    if (k % 2) b.box(0.62, 0.72, 0.025, c, x, -sag - 0.71, 0); else { b.box(0.36, 0.5, 0.05, c, x, -sag - 0.5, 0, { r: 0.02 }); b.box(0.7, 0.16, 0.05, c, x, -sag - 0.15, 0, { r: 0.02 }); } }
 }
 /** Lets the wind at the washing: each corner of cloth moves the more, the further it hangs below the line at `top`. */
 export function loosen(g: THREE.BufferGeometry, top: number) {

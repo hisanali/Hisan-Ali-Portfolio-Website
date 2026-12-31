@@ -52,7 +52,7 @@ export function crane(b: B, lit: B) {
   // The winch house at the back, and a stair up one leg.
   b.box(2.5, 1.7, 2.7, CREAM, 0, boom + 0.58, -6.9, { r: 0.08 }); b.box(2.8, 0.16, 3.0, SLATE, 0, boom + 2.28, -6.9, { r: 0.05 }); b.box(1.1, 0.6, 2.72, PANE, 0, boom + 1.3, -6.9); lit.box(1.0, 0.5, 2.75, WARM, 0, boom + 1.35, -6.9);
   for (let i = 0; i < 22; i++) b.box(0.52, 0.045, 0.05, CREAM, hx + 0.5, 0.9 + i * 0.4, -hz); for (const s of [-1, 1]) b.box(0.05, 9, 0.05, CREAM, hx + 0.5 + s * 0.26, 0.8, -hz);
-  for (const z of [-3, 6, 14]) { b.box(0.3, 0.14, 0.3, IRON, 1.7, boom - 0.14, z); lit.box(0.26, 0.06, 0.26, 0xfff0c4, 1.7, boom - 0.2, z); }
+  for (const z of [-3, 6, 14]) { b.box(0.8, 0.06, 0.08, IRON, 1.45, boom - 0.03, z); b.box(0.3, 0.14, 0.3, IRON, 1.7, boom - 0.14, z); lit.box(0.26, 0.06, 0.26, 0xfff0c4, 1.7, boom - 0.2, z); }
 }
 /** The driver's cab rides with the trolley. y = 0 is the underside of the boom. */
 export function trolley(b: B, lit: B) {
@@ -88,7 +88,7 @@ export function ship(b: B, lit: B, sea: number) {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) { b.cyl(0.27, 0.27, 0.08, IRON, h - 3.4 + i * 1.7, top + 0.83, s * 3.71, { rx: Math.PI / 2, seg: 12 }); b.cyl(0.21, 0.21, 0.1, PANE, h - 3.4 + i * 1.7, top + 0.88, s * 3.71, { rx: Math.PI / 2, seg: 12 }); lit.cyl(0.19, 0.19, 0.12, WARM, h - 3.4 + i * 1.7, top + 0.89, s * 3.71, { rx: Math.PI / 2, seg: 12 }); }
     for (let i = 0; i < 4; i++) { b.box(0.78, 0.72, 0.08, PANE, h - 3.0 + i * 1.6, top + 2.72, s * 3.2, { r: 0.03 }); lit.box(0.7, 0.64, 0.1, WARM, h - 3.0 + i * 1.6, top + 2.76, s * 3.2); }
-    b.box(1.5, 0.55, 0.06, RUST, h + 3.4, top + 4.85, s * 3.3, { r: 0.02 }); b.box(0.06, 0.8, 0.06, IRON, h - 1.6, top + 4.2, s * 4.5); b.box(2.2, 0.06, 0.06, CREAM, h - 1.6, top + 5.0, s * 4.5);
+    b.box(1.5, 0.55, 0.06, RUST, h + 3.4, top + 4.85, s * 3.12, { r: 0.02 }); b.box(0.06, 0.8, 0.06, IRON, h - 1.6, top + 4.2, s * 4.5); b.box(2.2, 0.06, 0.06, CREAM, h - 1.6, top + 5.0, s * 4.5);
     b.capsule(0.5, 1.9, 0xe28a3c, h + 1.9, top + 4.75, s * 2.6, { rz: Math.PI / 2 }); for (const x of [-0.9, 0.9]) b.box(0.08, 1.2, 0.08, CREAM, h + 1.9 + x, top + 4.17, s * 3.0);
   }
   for (let i = 0; i < 5; i++) { b.box(0.08, 0.86, 0.86, PANE, h - 3.62, top + 4.88, -1.95 + i * 0.98, { r: 0.02 }); lit.box(0.1, 0.78, 0.78, WARM, h - 3.62, top + 4.92, -1.95 + i * 0.98); }
@@ -152,7 +152,7 @@ export function store(b: B, lit: B) {
     // Loading doors one above another, and the beam that lifts goods to them.
     doors(b, x, 0.96, f, 1.9, 2.4, [TEAL, 0x3f6048, TEAL][g + 1]); doors(b, x, 4.3, f, 1.6, 2.1, [0x3f6048, TEAL, 0x3f6048][g + 1]); b.box(1.9, 0.12, 0.6, OAK, x, 4.16, f + 0.3);
     b.box(0.2, 0.26, 2.3, OAK, x, 8.25, f + 0.7); b.box(0.16, 0.16, 1.4, OAK, x, 7.62, f + 0.45, { rx: -0.65 }); b.cyl(0.19, 0.19, 0.14, IRON, x, 7.92, f + 1.6, { rz: Math.PI / 2, seg: 10 }); b.cyl(0.018, 0.018, [3.1, 2.1, 3.6][g + 1], 0xc2a878, x, 7.98 - [3.1, 2.1, 3.6][g + 1], f + 1.6, { seg: 4 });
-    if (g) b.torus(0.09, 0.025, IRON, x, 7.9 - [3.1, 2.1, 3.6][g + 1], f + 1.6, { seg: 8, rings: 4 }); else { b.box(0.7, 0.55, 0.6, 0xc89c68, x, 5.2, f + 1.6, { r: 0.03, ry: 0.3 }); b.box(0.72, 0.08, 0.62, OAK, x, 5.42, f + 1.6, { ry: 0.3 }); }
+    if (g) b.torus(0.09, 0.025, IRON, x, 7.9 - [3.1, 2.1, 3.6][g + 1], f + 1.6, { seg: 8, rings: 4 }); else { b.box(0.7, 0.55, 0.6, 0xc89c68, x, 5.3, f + 1.6, { r: 0.03, ry: 0.3 }); b.box(0.72, 0.08, 0.62, OAK, x, 5.56, f + 1.6, { ry: 0.3 }); }
     for (const s of [-1, 1]) { arched(b, lit, x + s * 2.75, 1.5, f, 1.0, 1.25); arched(b, lit, x + s * 2.75, 4.75, f, 1.0, 1.25); }
     b.cyl(0.42, 0.42, 0.1, STONE, x, 8.55, f + 0.01, { rx: Math.PI / 2, seg: 18 }); b.cyl(0.3, 0.3, 0.14, PANE, x, 8.67, f + 0.01, { rx: Math.PI / 2, seg: 18 }); lit.cyl(0.26, 0.26, 0.16, WARM, x, 8.71, f + 0.01, { rx: Math.PI / 2, seg: 16 });
   }
@@ -178,7 +178,7 @@ export function timberShed(b: B, lit: B) {
     for (let i = 0; i < 22; i++) b.box(0.07, 0.07, l, shade(0x9d5a44, -0.12), -hw - 0.3 + i * (hw * 2 + 0.6) / 21, (eaves + ridge) / 2 + 0.17, s * (hd + 0.5) / 2, { rx: s * a });
   }
   b.box(hw * 2 + 1, 0.14, 0.44, 0x7d4636, 0, ridge + 0.1, 0, { r: 0.05 }); for (let i = 0; i < 28; i++) b.box(0.57, 2.5, 0.06, shade(OAK, [0.08, -0.04, 0.02, -0.1][i % 4]), -hw + 0.4 + i * (hw * 2 - 0.8) / 27, 0, -hd + 0.06);
-  for (let i = 0; i < 3; i++) { b.box(0.3, 0.1, 0.3, IRON, -5.6 + i * 5.6, eaves - 0.36, 1.2); lit.box(0.26, 0.08, 0.26, 0xffe2a4, -5.6 + i * 5.6, eaves - 0.42, 1.2); }
+  for (let i = 0; i < 3; i++) { b.cyl(0.018, 0.018, 0.34 + (1 - 1.2 / (hd + 0.5)) * (ridge - eaves), IRON, -5.6 + i * 5.6, eaves - 0.28, 1.2, { seg: 5 }); b.box(0.3, 0.1, 0.3, IRON, -5.6 + i * 5.6, eaves - 0.36, 1.2); lit.box(0.26, 0.08, 0.26, 0xffe2a4, -5.6 + i * 5.6, eaves - 0.42, 1.2); }
 }
 /** Sawn boards on bearers, with thin sticks between the courses. */
 export function boards(b: B, l: number, courses: number, seed: number) {
@@ -216,8 +216,8 @@ export function joinery(b: B, lit: B) {
   b.box(1.3, 1.9, 0.5, 0x6f8a78, 3.0, 0.42, -2.9); for (let k = 0; k < 3; k++) b.box(1.14, 0.5, 0.1, 0x3b3128, 3.0, 0.6 + k * 0.58, -2.68); b.box(1.42, 0.08, 0.58, PINE, 3.0, 2.32, -2.88);
   for (let i = 0; i < 6; i++) b.box(0.2, 2.3 + 0.16 * (i % 3), 0.05, shade(PINE, i % 2 ? -0.08 : 0.04), -3.5 + i * 0.24, 0.42, -3.3 + 0.03 * (i % 2), { rx: -0.13 });
   for (let i = 0; i < 9; i++) b.torus(0.07 + 0.02 * (i % 3), 0.016, 0xf0d29c, -0.9 + 0.37 * i % 2.1, 0.46, -0.4 + 0.29 * i % 1.1, { rx: 1.2, rz: i, seg: 7 });
-  b.cone(0.34, 0.28, TEAL, 0, 2.7, -1.0, { seg: 10 }); lit.sphere(0.14, 0xffe2a4, 0, 2.68, -1.0, { seg: 8 });
-  b.cyl(0.2, 0.24, 2.6, IRON, -hw + 1.2, h, -hd + 1.1, { seg: 9 }); b.cone(0.4, 0.3, IRON, -hw + 1.2, h + 2.75, -hd + 1.1, { seg: 9 });
+  b.cyl(0.02, 0.02, 0.5, IRON, 0, 2.95, -1.0, { seg: 5 }); b.cone(0.34, 0.28, TEAL, 0, 2.7, -1.0, { seg: 10 }); lit.sphere(0.14, 0xffe2a4, 0, 2.68, -1.0, { seg: 8 });
+  b.cyl(0.2, 0.24, 2.6, IRON, -hw + 1.2, h, -hd + 1.1, { seg: 9 }); b.cone(0.4, 0.3, IRON, -hw + 1.2, h + 2.57, -hd + 1.1, { seg: 9 });
 }
 export const COOPER = { hw: 4.4, hd: 3.5 };
 /** The cooperage: steep tiles, a fat forge chimney and a half-door. */

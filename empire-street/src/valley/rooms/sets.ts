@@ -135,7 +135,7 @@ export const SETS: Record<SetKind, SetDef> = {
   } },
   bikes: { hw: 0.9, hd: 0.6, seats: [], draw(p) {
     const { b, st } = p; b.box(1.74, 0.02, 1.16, 0x43413c, 0, 0.003, 0, { r: 0.008 });
-    for (const x of [-0.45, 0.45]) { b.push(x, 0.02, 0); for (const z of [-0.36, 0.38]) b.box(0.46, 0.05, 0.08, IRON, 0, 0, z); b.box(0.07, 0.07, 0.74, st.paint, 0, 0.09, 0); b.cyl(0.25, 0.25, 0.06, st.accent, 0, 0.35, 0.24, { rz: Math.PI / 2, seg: 16 }); b.cyl(0.08, 0.08, 0.075, IRON, 0, 0.35, 0.24, { rz: Math.PI / 2, seg: 10 }); b.box(0.06, 0.74, 0.06, st.paint, 0, 0.1, -0.24, { rx: -0.1 }); b.box(0.17, 0.07, 0.27, 0x5b3a28, 0, 0.84, -0.27, { r: 0.03 }); b.box(0.06, 0.8, 0.06, st.paint, 0, 0.3, 0.36, { rx: 0.1 }); b.cyl(0.018, 0.018, 0.4, IRON, 0, 0.92, 0.38, { rz: Math.PI / 2, seg: 6 }); b.pop(); }
+    for (const x of [-0.45, 0.45]) { b.push(x, 0.02, 0); for (const z of [-0.36, 0.38]) b.box(0.46, 0.05, 0.08, IRON, 0, 0, z); b.box(0.07, 0.12, 0.8, st.paint, 0, 0.04, 0); b.cyl(0.25, 0.25, 0.06, st.accent, 0, 0.35, 0.24, { rz: Math.PI / 2, seg: 16 }); b.cyl(0.08, 0.08, 0.075, IRON, 0, 0.35, 0.24, { rz: Math.PI / 2, seg: 10 }); b.box(0.06, 0.74, 0.06, st.paint, 0, 0.1, -0.24, { rx: -0.1 }); b.box(0.17, 0.07, 0.27, 0x5b3a28, 0, 0.84, -0.27, { r: 0.03 }); b.box(0.06, 0.8, 0.06, st.paint, 0, 0.3, 0.36, { rx: 0.1 }); b.cyl(0.018, 0.018, 0.4, IRON, 0, 0.92, 0.38, { rz: Math.PI / 2, seg: 6 }); b.pop(); }
   } },
   piano: { hw: 0.96, hd: 0.72, seats: [{ x: 0, z: -0.5, rot: 0, out: [0, -1.04], high: 0.48 }], draw(p) {
     const { b, st, r } = p; b.box(1.5, 0.98, 0.42, st.beam, 0, 0.04, 0.4, { r: 0.015 }); b.box(1.58, 0.05, 0.5, st.wood, 0, 1.02, 0.4, { r: 0.015 }); b.box(1.44, 0.12, 0.28, st.beam, 0, 0.58, 0.08); b.box(1.3, 0.02, 0.2, 0xf6efdf, 0, 0.7, 0.06);
@@ -144,11 +144,11 @@ export const SETS: Record<SetKind, SetDef> = {
   } },
   plants: { hw: 0.9, hd: 0.52, seats: [], draw(p) {
     const { b, st, r } = p; b.box(1.7, 0.42, 0.84, st.wood, 0, 0, 0, { r: 0.02 }); b.box(1.78, 0.05, 0.92, st.beam, 0, 0.4, 0, { r: 0.015 }); b.box(1.54, 0.02, 0.68, 0x5a4030, 0, 0.45, 0);
-    for (let i = 0; i < 9; i++) { const x = -0.64 + (i % 5) * 0.32, z = i > 4 ? 0.17 : -0.15; b.sphere(0.2, GREENS[i % 4], x + (i > 4 ? 0.16 : 0), 0.62, z, { sy: 1.2, seg: 7, rings: 5 }); if (i % 2) for (let j = 0; j < 3; j++) b.sphere(0.045, [st.accent, 0xf4e7d3, 0xe58a8a][j], x + (r() - 0.5) * 0.22, 0.83 + r() * 0.05, z + (r() - 0.5) * 0.2, { seg: 6, rings: 4 }); }
+    for (let i = 0; i < 9; i++) { const x = -0.64 + (i % 5) * 0.32, z = i > 4 ? 0.17 : -0.15; b.sphere(0.2, GREENS[i % 4], x + (i > 4 ? 0.16 : 0), 0.62, z, { sy: 1.2, seg: 7, rings: 5 }); if (i % 2) for (let j = 0; j < 3; j++) b.sphere(0.045, [st.accent, 0xf4e7d3, 0xe58a8a][j], x + (r() - 0.5) * 0.18, 0.8 + r() * 0.03, z + (r() - 0.5) * 0.16, { seg: 6, rings: 4 }); }
   } },
   engine: { hw: 0.86, hd: 0.56, seats: [], draw(p) {
     const { b, st, r } = p; chest(b, 1.5, 0.42, 0.86, st, st.wood);
-    b.box(0.72, 0.42, 0.44, 0x67767a, 0, 0.46, 0, { r: 0.03 }); for (let i = 0; i < 4; i++) b.cyl(0.065, 0.065, 0.13, BRASS, -0.27 + i * 0.18, 0.87, 0, { seg: 10 }); b.cyl(0.15, 0.15, 0.07, IRON, 0.4, 0.66, 0, { rz: Math.PI / 2, seg: 14 }); b.box(0.6, 0.06, 0.16, st.accent, 0, 0.88, -0.15, { r: 0.015 }); b.torus(0.2, 0.035, 0x37352f, -0.56, 0.52, 0.16, { rx: Math.PI / 2, seg: 14 });
+    b.box(0.72, 0.5, 0.44, 0x67767a, 0, 0.38, 0, { r: 0.03 }); for (let i = 0; i < 4; i++) b.cyl(0.065, 0.065, 0.13, BRASS, -0.27 + i * 0.18, 0.87, 0, { seg: 10 }); b.cyl(0.15, 0.15, 0.07, IRON, 0.4, 0.66, 0, { rz: Math.PI / 2, seg: 14 }); b.box(0.6, 0.06, 0.16, st.accent, 0, 0.88, -0.15, { r: 0.015 }); b.torus(0.2, 0.035, 0x37352f, -0.56, 0.455, 0.16, { rx: Math.PI / 2, seg: 14 });
     for (let i = 0; i < 2; i++) item(b, p.items[i % p.items.length], 0.58, 0.42, -0.2 + i * 0.4, 0.62, r() * 6);
   } },
   gate: { hw: 1, hd: 0.66, seats: [-0.6, 0, 0.6].map(x => ({ x, z: 0.12, rot: 0, out: [x, 0.98] as [number, number], high: 0.49 })), draw(p) {

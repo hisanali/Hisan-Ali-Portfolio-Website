@@ -141,6 +141,8 @@ export class Upstairs extends ShopFloors {
     return Array.from({ length: b.count }, (_, i) => ({ x0: b.x(i) - X - GAP * b.scale, x1: b.x(i) - X + GAP * b.scale, z0: -b.landing, z1: -b.foot }));
   }
   draw(chars: CharacterRenderer) {
+    // Seen from overhead the house is cut open above the player's own floor, tables and all: nobody stays sitting up there in the open air.
+    if (!this.storey && !this.lot.cutaway?.shows(levels[1] + 1.2)) return;
     const { place, floor } = this.lot;
     const placed = Object.create(chars) as CharacterRenderer;
     placed.draw = (x, y, z, ry, look, pose) => { const p = place.toWorld({ x, z }); chars.draw(p.x, floor + y, p.z, ry + place.turn, look, pose); };

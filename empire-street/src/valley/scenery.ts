@@ -396,15 +396,15 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
     if (water < 9 && water > 0.8) want += 0.12;
     const hit = net.query(x, z);
     if (roll < want && (!hit || hit.d > 2.1) && water > 1.2 && terrain.depth(x, z) < -0.1 && wild(x, z, 0.9) && free(x, z, 1.3, 2.1)) {
-      const y = terrain.landHeight(x, z), grade = Math.hypot(terrain.landHeight(x + 1.5, z) - y, terrain.landHeight(x, z + 1.5) - y) / 1.5;
-      if (grade > 1.15) { if (rand() < 0.5) flock.add('rock', x, y - 0.1, z, rand() * 6, 0.8 + rand() * 1.5); continue; }
+      const y = terrain.landHeight(x, z), foot = terrain.ground(x, z), grade = Math.hypot(terrain.landHeight(x + 1.5, z) - y, terrain.landHeight(x, z + 1.5) - y) / 1.5;
+      if (grade > 1.15) { if (rand() < 0.5) flock.add('rock', x, foot - 0.1, z, rand() * 6, 0.8 + rand() * 1.5); continue; }
       const cold = smooth(12, 40, y) * 0.8 + 0.12 * forest, scale = (forest > 0.5 ? 1.05 : 0.95) + rand() * 0.62;
       const name = rand() < cold ? 'spruce' + Math.floor(rand() * 3) : inPark(x, z) && rand() < 0.16 ? 'blossom' : 'oak' + Math.floor(rand() * 4);
       const k = 0.88 + rand() * 0.22;
-      flock.add(name, x, y - 0.12, z, rand() * 6.3, scale, new THREE.Color(k * (0.98 + rand() * 0.12), k, k * 0.94).getHex(), scale * (0.94 + rand() * 0.22));
+      flock.add(name, x, foot - 0.12, z, rand() * 6.3, scale, new THREE.Color(k * (0.98 + rand() * 0.12), k, k * 0.94).getHex(), scale * (0.94 + rand() * 0.22));
       solids.add(solid(x, z, 0.17 * scale, 0.17 * scale));
     } else if ((!hit || hit.d > 0.7) && water > 0.7 && !beach && terrain.depth(x, z) < -0.05 && wild(x, z, 0.3) && free(x, z, 0.5, 0.7)) {
-      const q = rand(), y = terrain.landHeight(x, z);
+      const q = rand(), y = terrain.ground(x, z);
       if (q < 0.2) flock.add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
       else if (q < 0.62) flock.add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
       else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) flock.add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
@@ -414,7 +414,7 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
   // The airfield keeps its grass short, but flowers have the strip along the fence, and groves climb the hill behind it.
   const field = shuffle('airfield');
   for (let z = -160; z < 176; z += 2.6) {
-    const y = (x: number, at: number) => terrain.landHeight(x, at);
+    const y = (x: number, at: number) => terrain.ground(x, at);
     if (z > -82 && z < 160 && field() < 0.72) { const x = 322.2 + field() * 1.5; flock.add('drift-garden', x, y(x, z), z, field() * 6, 0.7 + field() * 0.5); }
     for (let k = 0; k < 2; k++) {
       const x = 326 + field() * 5, at = z + field() * 2.6, q = field();

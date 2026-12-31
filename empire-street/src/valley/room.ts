@@ -2,7 +2,7 @@
 // everyone sees them; each player walks, cycles, drives and rides by themselves. The room server is the
 // one Maple Street uses, and a room belongs to the city it was opened in.
 
-import type { Feeling } from '../gfx/mood';
+import { mindOf, type Feeling } from '../gfx/mood';
 import { portraitUrl } from '../online/looks';
 import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { crafted, finished } from '../gfx/builder';
 import { COACH_SEATS, HOUSE_SEATS, restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
 import type { ItemKind } from '../config/types';
-import { burgerHold, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
+import { heldAt, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
-import { handBurgerScale, ITEM_HEIGHT, type ItemPool } from '../gfx/items';
+import { CarryStack, layOf, type ItemPool } from '../gfx/items';
 import type { Bubbles } from '../gfx/labels';
 import { styleFor, styleMesh } from '../gfx/car-styles';
 import { rollingOf } from './rolling';
@@ -89,7 +89,7 @@ export class ValleyRoom implements Room {
   protected gestures: Together[] = []; protected pairs = new Map<HTMLElement, [number, number]>(); protected picker?: ReactionPicker;
   protected scene?: StreetScene; protected sceneAt = 0; protected blend = 0;
   protected looks = new WeakMap<Look, number>(); protected nextLook = 1;
-  protected shown = new Map<number, SceneCharacter>(); protected held = new Map<number, { kind: ItemKind; slot: number }>(); protected wheels = new Map<number, THREE.Mesh>();
+  protected shown = new Map<number, SceneCharacter>(); protected held = new Map<number, CarryStack>(); protected wheels = new Map<number, THREE.Mesh>();
   protected panel!: HTMLDialogElement; protected roster!: HTMLUListElement; protected status!: HTMLElement; protected chip!: HTMLButtonElement;
 
   constructor(protected entry: Entry) { this.host = entry.welcome.host || entry.welcome.map === 'meet'; this.code = entry.code; this.myNumber = entry.welcome.number; }
@@ -522,7 +522,7 @@ export class ValleyRoom implements Room {
       if (was && Math.hypot(x - was[0], z - was[2]) < 4) { const { phase, stride, hop, reach } = was[5]; this.shown.set(id, [was[0], was[1], was[2], was[3], look, { ...pose, phase, stride, hop, reach }]); }
       else this.shown.set(id, [x, y, z, rot, look, { ...pose }]);
     });
-    for (const [id, h] of this.held) if (this.shown.get(id)?.[5].heldItem !== h.kind) { items.release(h.kind, h.slot); this.held.delete(id); }
+    for (const [id, h] of this.held) if (!this.shown.get(id)?.[5].goods?.length) { h.match([], 0, 0, 0); this.held.delete(id); }
     const hot = new Set(scene.kitchens ?? []); for (const s of shops.sites) s.applyKitchenScene(hot);
     shops.site('carwash')?.applyWashScene(scene.cars); shops.site('petrol')?.applyPumpScene(scene.cars);
     const here = new Set(scene.cars.map(c => c.id));
@@ -545,14 +545,16 @@ export class ValleyRoom implements Room {
       c[3] = angleLerp(c[3], to[3], k);
       pose.phase += (to[5].phase - pose.phase) * k; pose.stride += (to[5].stride - pose.stride) * k; pose.hop += (to[5].hop - pose.hop) * k;
       if (pose.reach || to[5].reach) pose.reach = (pose.reach ?? 0) + ((to[5].reach ?? 0) - (pose.reach ?? 0)) * k;
-      chars.draw(...c);
-      const [x, y, z, rot, look] = c, kind = pose.heldItem;
+      const [x, y, z, rot, look] = c, goods = pose.goods, lay = layOf(pose); let load: CarryStack | undefined;
+      if (goods?.length) { load = this.held.get(id); if (!load) this.held.set(id, load = new CarryStack(items)); load.match(goods, x, y + look.scale, z); }
+      const main = (mindOf(look)?.seed ?? 0) > .88 ? 1 : -1, hands = load && (lay === 'hand' || lay === 'bags') ? load.hands : undefined;
+      chars.draw(x, y, z, rot, look, pose, hands?.[main > 0 ? 0 : 1], hands?.[main > 0 ? 1 : 0]);
       if (pose.forklift) { const s = shops.site('warehouse'); if (s) { const { place } = s.lot as Lot, q = place.toLocal({ x, z }); s.drawRoomForklift(pose.forklift, pose.forkItem, pose.forkCount ?? 0, q.x, q.z, rot - place.turn, dt); } }
-      if (!kind || !Object.prototype.hasOwnProperty.call(ITEM_HEIGHT, kind)) return;
-      let item = this.held.get(id); if (!item) this.held.set(id, item = { kind, slot: items.alloc(kind) });
-      const table = pose.mealTray && pose.sitting, burger = kind === 'burger' && !pose.sitting && !pose.mealTray && !pose.groceryBasket;
-      const front = table ? 0.68 : look.scale * (burger ? burgerHold.front : 0.46), up = table ? TRAY_TABLE_Y : look.scale * (pose.sitting ? 0.68 : burger ? burgerHold.height : 0.74);
-      items.set(kind, item.slot, x + Math.sin(rot) * front, y + up, z + Math.cos(rot) * front, rot, burger ? handBurgerScale : 1);
+      if (!load) return;
+      const table = pose.mealTray && pose.sitting, on = heldAt(pose), front = table ? 0.68 : look.scale * on.front, up = table ? TRAY_TABLE_Y : look.scale * on.up;
+      const px = x + Math.sin(rot) * front, py = y + up, pz = z + Math.cos(rot) * front;
+      if (lay === 'tray') load.hands[0].set(px, py, pz);
+      load.update(dt, px, py, pz, rot, true, !!pose.groceryBasket, 0, lay);
     });
     for (const c of scene.cars) {
       const mesh = this.wheels.get(c.id)!, p = mesh.position, far = Math.hypot(c.x - p.x, c.z - p.z), f = far > 9 ? 1 : Math.min(k, 15 * dt / Math.max(far, 0.01));

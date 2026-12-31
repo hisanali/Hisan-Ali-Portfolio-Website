@@ -82,7 +82,7 @@ export class Hilllife {
       const want = Math.atan2(dx, dz); b.ry += Math.atan2(Math.sin(want - b.ry), Math.cos(want - b.ry)) * Math.min(1, step * (b.fled ? 12 : 4));
     }
     b.stride += moved; b.look += ((d < SHY[h.kind] * 2.2 ? 1 : 0) - b.look) * Math.min(1, step * 6);
-    const y = this.terrain.landHeight(b.x, b.z), sx = Math.sin(b.ry), sz = Math.cos(b.ry), tilt = -Math.atan((this.terrain.landHeight(b.x + sx * 0.5, b.z + sz * 0.5) - this.terrain.landHeight(b.x - sx * 0.5, b.z - sz * 0.5)));
+    const y = this.terrain.ground(b.x, b.z), sx = Math.sin(b.ry), sz = Math.cos(b.ry), tilt = -Math.atan((this.terrain.ground(b.x + sx * 0.5, b.z + sz * 0.5) - this.terrain.ground(b.x - sx * 0.5, b.z - sz * 0.5)));
     // The head goes down to graze, and comes up when it walks or hears somebody.
     const down = !going && b.look < 0.4 && Math.sin(t * 0.45 + i * 1.9) > -0.35 ? 1 : 0;
     if (h.kind === 'rabbit') this.put('rabbit', b.x, y + Math.abs(Math.sin(b.stride * 4.5)) * (going ? 0.16 : 0), b.z, tilt, b.ry, 0, 1.15);

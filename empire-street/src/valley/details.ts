@@ -185,6 +185,6 @@ export function festoon(b: Builder, night: Builder | undefined, ax: number, ay: 
   for (let i = 0; i < n; i++) {
     const p = at(i / n), q = at((i + 1) / n), rise = Math.atan2(q[1] - p[1], l / n);
     b.box(l / n / Math.cos(rise) + 0.01, 0.022, 0.022, 0x3a3f3e, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, { ry, rz: rise });
-    if (i) { b.sphere(0.075, 0xf4dfae, p[0], p[1] - 0.12, p[2], { seg: 6, rings: 4 }); night?.sphere(0.085, [0xffd68e, 0xffc873, 0xffe0a8][i % 3], p[0], p[1] - 0.12, p[2], { seg: 6, rings: 4 }); }
+    if (i) { b.cyl(0.02, 0.03, 0.06, 0x3a3f3e, p[0], p[1] - 0.065, p[2], { seg: 6 }); b.sphere(0.075, 0xf4dfae, p[0], p[1] - 0.12, p[2], { seg: 6, rings: 4 }); night?.sphere(0.085, [0xffd68e, 0xffc873, 0xffe0a8][i % 3], p[0], p[1] - 0.12, p[2], { seg: 6, rings: 4 }); }
   }
 }

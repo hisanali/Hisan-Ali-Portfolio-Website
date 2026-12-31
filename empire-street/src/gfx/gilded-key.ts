@@ -138,6 +138,10 @@ export function concierge(b: Builder, tier: number) {
   b.box(0.48, 0.17, 0.34, ink, -0.51, 0.968, 0.045, { r: 0.034 });
   b.box(0.35, 0.06, 0.08, 0x76665c, -0.51, 1.119, 0.153, { r: 0.013 });
   b.box(0.25, 0.02, 0.027, 0x322c32, -0.51, 1.136, 0.199);
+  // The tray a finished card slides out onto, held up by a bracket on the printer's front.
+  b.box(0.27, 0.014, 0.25, ink, -0.51, 1.128, 0.31, { r: 0.004 });
+  for (const s of [-1, 1]) b.box(0.012, 0.028, 0.25, ink, -0.51 + s * 0.132, 1.137, 0.31, { r: 0.004 });
+  b.box(0.05, 0.1, 0.05, ink, -0.51, 1.075, 0.225, { r: 0.006 });
   for (let i = 0; i <= tier; i++) b.box(0.035, 0.018, 0.021, brass, -0.68 + i * 0.055, 1.073, 0.224);
 }
 

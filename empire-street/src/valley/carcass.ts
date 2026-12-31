@@ -271,6 +271,17 @@ export class Carcass {
     const n = geo.attributes.normal;
     for (let i = 0; i < n.count; i++) if (mark.getZ(i) > 1.5) n.setXYZ(i, n.getX(i) * 2, n.getY(i) * 2, n.getZ(i) * 2);
     this.words.push(geo);
+    if (o.hold && !o.ry) {
+      const { back, foot } = o.hold, iron = 0x3a3f3e, legs = Math.max(2, Math.round(width / 1.6));
+      if (back) for (const k of [0.24, 0.72]) this.b.box(width, 0.035, 0.03, iron, x, y + o.high * k, z - 0.02);
+      if (foot) this.b.box(width, 0.05, 0.1, iron, x, y - 0.045, z + 0.05);
+      for (let i = 0; i < legs; i++) {
+        const u = x + ((i + 0.5) / legs - 0.5) * width;
+        if (back) this.b.box(0.035, 0.035, back, iron, u, y + o.high * 0.5, z - 0.02 - back / 2);
+        if (back) this.b.box(0.035, o.high * 0.52, 0.03, iron, u, y + o.high * 0.24, z - 0.02);
+        if (foot) this.b.box(0.04, foot, 0.04, iron, u, y - 0.03 - foot, z + 0.05);
+      }
+    }
     return width;
   }
   /** The name on the front wall, `x` from the middle. */
