@@ -4,15 +4,17 @@ import { CODE, F, RISE } from '../surface.js';
 import { WAYS } from './ground.js';
 import { PADS } from './map.js';
 
-const SIZE = 700, HALF = SIZE / 2;
+// the sheet's corner, how far it reaches along the street and how deep
+const X0 = -560, Z0 = -350, WIDE = 910, SIZE = 700;
 /** red: metres in from the edge of the tarmac (-3 to 6). green: how far inside a paved piece. blue: which paving */
-export function survey(n) {
-  const k = n / SIZE, D = new Float32Array(n * n).fill(-3), P = new Float32Array(n * n), T = new Uint8Array(n * n), px = v => Math.max(0, Math.min(n - 1, Math.floor((v + HALF) * k))), at = i => (i + .5) / k - HALF;
+export const across = n => Math.round(n * WIDE / SIZE);
+export function survey(h) {
+  const n = across(h), N = n * h, k = h / SIZE, kx = n / WIDE, D = new Float32Array(N).fill(-3), P = new Float32Array(N), T = new Uint8Array(N), px = v => Math.max(0, Math.min(n - 1, Math.floor((v - X0) * kx))), pz = v => Math.max(0, Math.min(h - 1, Math.floor((v - Z0) * k))), at = i => (i + .5) / kx + X0, az_ = j => (j + .5) / k + Z0;
   for (const w of WAYS) for (let s = 1; s < w.p.length; s++) { const [ax, az] = w.p[s - 1], [bx, bz] = w.p[s], dx = bx - ax, dz = bz - az, q = dx * dx + dz * dz || 1, m = w.w + 3;
-    for (let j = px(Math.min(az, bz) - m), J = px(Math.max(az, bz) + m); j <= J; j++) for (let i = px(Math.min(ax, bx) - m), I = px(Math.max(ax, bx) + m), z = at(j); i <= I; i++) { const x = at(i), t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / q)), ex = x - ax - dx * t, ez = z - az - dz * t, d = w.w - Math.sqrt(ex * ex + ez * ez), o = j * n + i; if (d > D[o]) D[o] = d; } }
+    for (let j = pz(Math.min(az, bz) - m), J = pz(Math.max(az, bz) + m); j <= J; j++) for (let i = px(Math.min(ax, bx) - m), I = px(Math.max(ax, bx) + m), z = az_(j); i <= I; i++) { const x = at(i), t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / q)), ex = x - ax - dx * t, ez = z - az - dz * t, d = w.w - Math.sqrt(ex * ex + ez * ez), o = j * n + i; if (d > D[o]) D[o] = d; } }
   for (const { p, tone } of PADS) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, a = 0; p.forEach(([x, z], i) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); const [u, v] = p[(i + 1) % p.length]; a += x * v - u * z; }); const E = p.map(([x, z], i) => { const [u, v] = p[(i + 1) % p.length], l = Math.hypot(u - x, v - z) || 1, s = Math.sign(a) || 1; return [x, z, -(v - z) / l * s, (u - x) / l * s]; }), c = Math.round(tone * 255);
-    for (let j = px(z0 - 1), J = px(z1 + 1); j <= J; j++) for (let i = px(x0 - 1), I = px(x1 + 1); i <= I; i++) { const x = at(i), z = at(j); let d = 9; for (const [ex, ez, nx, nz] of E) d = Math.min(d, (x - ex) * nx + (z - ez) * nz); const g = Math.max(0, Math.min(1, .5 + d / 2)), o = j * n + i; if (g > P[o]) { P[o] = g; T[o] = c; } } }
-  const o = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { o[i * 4] = Math.max(0, Math.min(255, (D[i] + 3) / 9 * 255)); o[i * 4 + 1] = P[i] * 255; o[i * 4 + 2] = T[i]; o[i * 4 + 3] = 255; } for (let i = 0; i < n; i++) for (const q of [i, (n - 1) * n + i, i * n, i * n + n - 1]) o[q * 4] = o[q * 4 + 1] = 0; return o;
+    for (let j = pz(z0 - 1), J = pz(z1 + 1); j <= J; j++) for (let i = px(x0 - 1), I = px(x1 + 1); i <= I; i++) { const x = at(i), z = az_(j); let d = 9; for (const [ex, ez, nx, nz] of E) d = Math.min(d, (x - ex) * nx + (z - ez) * nz); const g = Math.max(0, Math.min(1, .5 + d / 2)), o = j * n + i; if (g > P[o]) { P[o] = g; T[o] = c; } } }
+  const o = new Uint8Array(N * 4); for (let i = 0; i < N; i++) { o[i * 4] = Math.max(0, Math.min(255, (D[i] + 3) / 9 * 255)); o[i * 4 + 1] = P[i] * 255; o[i * 4 + 2] = T[i]; o[i * 4 + 3] = 255; } const zero = q => { o[q * 4] = o[q * 4 + 1] = 0; }; for (let i = 0; i < n; i++) { zero(i); zero((h - 1) * n + i); } for (let j = 0; j < h; j++) { zero(j * n); zero(j * n + n - 1); } return o;
 }
 // younger, cleaner render than the old quarter's: keep the foot dust, calm the stains
 CODE.wall = CODE.wall.replace('(.84+.30*n1)', '(.93+.13*n1)').replace('.42*texture2D', '.20*texture2D'); CODE.stone = CODE.stone.replace('(.84+.30*n1)', '(.92+.15*n1)').replace('.42*texture2D', '.22*texture2D');
@@ -20,7 +22,7 @@ RISE.wall = [.10, 1.3, .09, .37, .14]; CODE.wall = CODE.wall.replace('(.92+.16*n
 F.desert = 6; RISE.desert = [.62, 1.1, 0, 1, .1];
 const STONES = CODE.sand.slice(CODE.sand.indexOf('if(ds<38.)'), CODE.sand.indexOf('diffuseColor.rgb*=mix(vec3(1.),t,land)'));
 CODE.desert = `
-  vec2 mu=(vW.xz+${HALF}.)/${SIZE}.; vec4 mk=texture2D(mask,mu); { ivec2 mz=textureSize(mask,0); mk.b=texelFetch(mask,clamp(ivec2(mu*vec2(mz)),ivec2(0),mz-1),0).b; } /* the kind of paving is a code: never blended between two pieces */ float ds=length(vViewPosition), fw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));
+  vec2 mu=(vW.xz-vec2(${X0}.,${Z0}.))/vec2(${WIDE}.,${SIZE}.); vec4 mk=texture2D(mask,mu); { ivec2 mz=textureSize(mask,0); mk.b=texelFetch(mask,clamp(ivec2(mu*vec2(mz)),ivec2(0),mz-1),0).b; } /* the kind of paving is a code: never blended between two pieces */ float ds=length(vViewPosition), fw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));
   float b1=texture2D(dt,vW.xz*.0071+.13).r, b2=texture2D(dt,vW.zx*.029).r, b3=texture2D(dt,vW.xz*.127).r, a2=texture2D(dt,m*2.3).b, crk=texture2D(dt,m*.13+.37).g, near1=smoothstep(30.,4.,ds);
   float ed=mk.r*9.-3., pad=smoothstep(.5-max(.03,fw*.5),.5+max(.03,fw*.5),mk.g), way=ed+(b3-.5)*.9*(1.-pad)+(gr-.5)*.22*(1.-pad), tar=smoothstep(-.03-fw,.03+fw,way);
   // open ground: pale gravel plain, packed darker where it is driven and walked on, sand blown thin over it
@@ -37,7 +39,7 @@ CODE.desert = `
     float lie=smoothstep(1.7*b2+.35,-.1,way)*(1.-.55*pad)+.34*smoothstep(.55,.8,b2*.6+b3*.4)*(1.-.7*min(1.,trk)); c=mix(c,dust,clamp(lie,0.,1.)*.85); land=mix(land,c,tar); roughSwing=mix(roughSwing,(gr-.5)*.25-.14*trk-.08*smoothstep(.6,.8,n1),tar); }
   diffuseColor.rgb=land;`;
 export function terrain(W, tier) {
-  const n = tier ? 2048 : 1024, t = new THREE.DataTexture(survey(n), n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier ? 8 : 4; t.needsUpdate = true;
+  const n = tier ? 2048 : 1024, t = new THREE.DataTexture(survey(n), across(n), n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier ? 8 : 4; t.needsUpdate = true;
   const m = W.m.ground = W.M({ map: W.m.sand.map, roughness: 1 }, { wet: 1, d: 'desert', noCast: 1 }), was = m.onBeforeCompile, mask = { value: t }; m.onBeforeCompile = s => { was.call(m, s); s.uniforms.mask = mask; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D mask;'); }; m.customProgramCacheKey = () => 'desert' + tier;
   const g = new THREE.PlaneGeometry(4800, 4800, 48, 48).rotateX(-Math.PI / 2), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), -P.getZ(i)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(P.count * 3).fill(255), 3, true));
   const o = W.land = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; W.scene.add(o); return o;

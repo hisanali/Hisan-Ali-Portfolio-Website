@@ -7,7 +7,7 @@
 | Part | Count | Source | State |
 |---|---|---|---|
 | Streets, junctions, roundabout | all in the block | OpenStreetMap and TomTom through Overture Maps | true position. Widths, kerbs and markings approximate |
-| Building outlines | 207 | OpenStreetMap and Microsoft through Overture Maps | true position and shape. A few overlap the tarmac slightly |
+| Building outlines, first block | 207 | OpenStreetMap and Microsoft through Overture Maps | true position and shape. A few overlap the tarmac slightly |
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
@@ -130,6 +130,24 @@ Widths come from the outline or the picture; heights are judged by eye. The insi
 | The house beside it | the edge of the same picture | side wall with its moulding and latticed windows; the rest is **approximate** |
 
 Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
+
+## The second stretch: south along Halban Street (`src/mabela/row8.js`)
+
+The land now runs about 245 m further south, to x = -546: 75 more building outlines and 39 more road pieces from the open map. Everything here was compared side by side with customers' photographs, by day and by night. The pictures are of the fronts only; sides, backs and most depths are **approximate**.
+
+| Place | Seen in photographs | Approximate or left out |
+|---|---|---|
+| Abu Myra United | July 2022: royal-blue fascia and columns, white and blue lettering, white window frames, small shaded windows above, cream shutter, counter and stools | no outline on the open map: place from the pin, size from the photograph. Paint makers' badges left out, their names in plain letters |
+| Row beside it: Protail, Kingdom Doors, the fire and safety shop, Flooring Studio | 2026: boards, stone piers, tied curtains, tiles on racks, printed banner, slate board with four lamps, half-drawn blinds, wooden floor, mirrors, balloon arch | no outline on the open map; the order is seen, the shutters between are filled in. One white board with red writing could not be read and stays unreadable |
+| Flooring Studio, inside | **you can walk in**: floor, mirrors, doors and arch are in the picture | desk, table, plank wall and the room's depth are our own |
+| Al Maha petrol station | May 2021, at night: white canopy with a red corner and red lettering, round lamps, red discs, pumps, Diesel board, barred windows, car-accessories shop, Pump N Shop | no outline on the open map; four islands and the canopy's size are ours, the oryx emblem is left out. Cars can be filled here |
+| Acme Muscat | 2019: long board on rusty posts, red-brown awning, cream wall, dark frames | what is inside, blocks and sacks |
+| Nokhetha Tea and the barber | 2020: cream front, both boards, menu and haircut posters, mesh chairs | flats above partly seen; interiors our own |
+| Ibn Saqer Performance | 2026, at night: dark ribbed shed, black board, red letters, open door, white inside with tyres and boxes | no outline on the open map |
+| Kingdom Home | 2022, inside only: black ceiling with yellow grid, yellow shelves, flags, yellow stools | the front was **not seen**; board is ours |
+| Novin store gate | cream slatted shutter in a cream wall | the rest of the yard |
+| Total Tools | nothing | name and place are real, the front is **approximate** |
+| All other buildings here | nothing | true outline and place; look and height are **approximate**, most without a name |
 
 ## Names
 

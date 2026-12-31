@@ -1,6 +1,6 @@
 // The ground of Al Ma'bela as numbers, shared by feet, tyres, traffic, the camera and the scenery. The land here is flat gravel plain; what stands on it does not follow the axes, so walls are rings of points.
 import { ROADS, OUTLINES } from './data.js';
-export const LIMIT = { x0: -338, x1: 338, z0: -338, z1: 338 };
+export const LIMIT = { x0: -546, x1: 338, z0: -338, z1: 338 };
 // the harbour's stairs and terraces, which this place does not have
 const NO = 9000; export const STAIR = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1, n: 1, run: 1, rise: 0 }, TERRACE = { ...STAIR, y: 0 }, RAMP = STAIR, CURB = { z0: NO, z1: NO, y: 0 }, STREET = { x0: LIMIT.x0, x1: LIMIT.x1 }, FRONT = NO, BEACH = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1 }, BEACHES = [BEACH, BEACH], LAND = [], KIOSK = [NO, NO], BEACHED = [];
 export const BAYS = [], CROSS = [], BENCHES = [], LAMPS = [], PALMS = [];
