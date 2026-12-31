@@ -8,7 +8,7 @@ import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
 import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
-import { Builder, MAT, crafting, shade } from './builder';
+import { Builder, MAT, crafting, isBare, shade } from './builder';
 import { KIND, mark } from './finish';
 export { tree, floweringTree, palm } from './trees';
 
@@ -980,7 +980,7 @@ const carCache = new Map<number, THREE.BufferGeometry>();
 export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
   // A car made with a finish and a plain one are two shapes.
-  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0);
+  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0) + (isBare() ? 0x8000000 : 0);
   const hit = carCache.get(key);
   if (hit) return hit;
   const b = new Builder();
@@ -989,7 +989,7 @@ export function carGeometry(color: number, open = false, separateWheels = false)
   const hatch = index === 0 || index === 5 || index === 6;
   if (open) openBody(b, color, !separateWheels, color === CAB_PAINT); else townBody(b, color, wagon ? 'wagon' : hatch ? 'hatch' : 'saloon');
   const trim = 0x343c42;
-  if (open) {
+  if (open && !isBare()) {
     // Two rows of leather seats inside a low beltline leave both players visible from above.
     b.box(.095,.22,1.79,trim,0,.54,-.31,{r:.028});
     for(const side of [-1,1]){

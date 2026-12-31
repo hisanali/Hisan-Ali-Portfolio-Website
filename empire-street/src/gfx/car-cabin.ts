@@ -40,7 +40,7 @@ export function planCabin(kind: DriveKind, spec: VehicleSpec, g?: CarCabin): Cab
   const front = foot(g.nose(wide)).z - 0.05, back = VAN.has(kind) ? Math.max(foot(g.tail(wide)).z + 0.05, c.z0) : foot(g.tail(wide)).z + 0.05;
   // Tall people in a low car sit deep, with their legs out in front.
   const hip = Math.max(floor + 0.15, Math.min(c.seat + 0.12, roof - 0.96)), scale = THREE.MathUtils.clamp((roof - hip) / 1.13, 0.6, 1), s = scale / easy.scale;
-  const z = spec.seat.z, dash = foot(g.nose(-spec.seat.x)).y + 0.045, y = Math.max(hip + 0.285 * s, dash - 0.13), wz = z + 0.375 * s;
+  const z = spec.seat.z, dash = foot(g.nose(-spec.seat.x)).y + 0.045, y = Math.max(hip + 0.285 * s, dash - 0.09), wz = z + 0.375 * s;
   const rows: number[] = []; for (let r = z - 0.8; !VAN.has(kind) && r - 0.24 > back && rows.length < (kind === 'camper' ? 2 : 1); r -= 0.82) rows.push(r);
   return { kind, open: false, side: -spec.seat.x, hip, z, scale, cushion: hip - 0.1 * scale, floor, wide, front, back, dash, face: Math.min(front - 0.08, wz + 0.17), roof, wheel: { radius: 0.165 * THREE.MathUtils.clamp(scale + 0.12, 0.8, 1), y, z: wz, tilt: -0.37 }, rows };
 }
@@ -72,16 +72,19 @@ function without(poly: Row[], at: number, planes: Hole['planes']): Row[][] | nul
 }
 /** Cut every hole out of a shape. Points keep their places in the lists, so whatever refers to them still finds them; new ones follow after. */
 function pierce(geo: THREE.BufferGeometry, order: number[], test: (tri: number, at: THREE.Vector3[]) => 'keep' | 'drop' | 'cut', holes: Hole[]) {
-  const sheet = new Sheet(geo), pos = geo.attributes.position, fresh: Row[] = [], index: number[] = [], base = pos.count, moved = new Map<number, number>(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], lo = new THREE.Vector3(), hi = new THREE.Vector3();
+  const sheet = new Sheet(geo), pos = geo.attributes.position, xyz = pos.array, fresh: Row[] = [], index: number[] = [], base = pos.count, moved = new Map<number, number>(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], lo = new THREE.Vector3(), hi = new THREE.Vector3();
+  // The holes along the length of the car, a hand's breadth at a time, so that a facet is only asked about those beside it.
+  const SPAN = 0.08, from0 = Math.min(...holes.map(h => h.lo.z)), bin = (z: number) => Math.floor((z - from0) / SPAN), near: Hole[][] = []; for (const h of holes) for (let k = bin(h.lo.z); k <= bin(h.hi.z); k++) (near[k] ??= []).push(h);
+  const asked = new Map<Hole, number>();
   for (let i = 0; i < order.length; i += 3) {
-    moved.set(i, index.length); v.forEach((q, k) => q.fromBufferAttribute(pos, order[i + k])); const what = test(i, v); if (what === 'drop') continue;
+    moved.set(i, index.length); for (let k = 0; k < 3; k++) { const o = order[i + k] * 3; v[k].set(xyz[o], xyz[o + 1], xyz[o + 2]); } const what = test(i, v); if (what === 'drop') continue;
     const whole = () => index.push(order[i], order[i + 1], order[i + 2]); if (what === 'keep') { whole(); continue; }
     lo.copy(v[0]).min(v[1]).min(v[2]); hi.copy(v[0]).max(v[1]).max(v[2]); let parts: Row[][] | undefined;
-    for (const h of holes) {
-      if (hi.x < h.lo.x || lo.x > h.hi.x || hi.y < h.lo.y || lo.y > h.hi.y || hi.z < h.lo.z || lo.z > h.hi.z) continue;
+    around: for (let k = Math.max(0, bin(lo.z)), end = Math.min(near.length - 1, bin(hi.z)); k <= end; k++) for (const h of near[k] ?? []) {
+      if (hi.x < h.lo.x || lo.x > h.hi.x || hi.y < h.lo.y || lo.y > h.hi.y || hi.z < h.lo.z || lo.z > h.hi.z || asked.get(h) === i) continue; asked.set(h, i);
       const was = parts ?? [[sheet.row(order[i]), sheet.row(order[i + 1]), sheet.row(order[i + 2])]]; let hit = false; const now: Row[][] = [];
       for (const q of was) { const left = without(q, sheet.at, h.planes); if (left) { hit = true; now.push(...left); } else now.push(q); }
-      if (hit) parts = now; if (parts && !parts.length) break;
+      if (hit) parts = now; if (parts && !parts.length) break around;
     }
     if (!parts) { whole(); continue; }
     for (const q of parts) { const f = base + fresh.length; fresh.push(...q); for (let k = 2; k < q.length; k++) index.push(f, f + k - 1, f + k); }
@@ -89,7 +92,7 @@ function pierce(geo: THREE.BufferGeometry, order: number[], test: (tri: number, 
   moved.set(order.length, index.length);
   const out = new THREE.BufferGeometry(); let from = 0;
   sheet.names.forEach((n, j) => {
-    const a = sheet.attrs[j], size = sheet.sizes[j], w = new Float32Array((base + fresh.length) * size); for (let i = 0; i < base; i++) for (let c = 0; c < size; c++) w[i * size + c] = a.getComponent(i, c);
+    const a = sheet.attrs[j], size = sheet.sizes[j], w = new Float32Array((base + fresh.length) * size); if (a.array instanceof Float32Array) w.set(a.array.subarray(0, base * size)); else for (let i = 0; i < base; i++) for (let c = 0; c < size; c++) w[i * size + c] = a.getComponent(i, c);
     fresh.forEach((r, i) => { for (let c = 0; c < size; c++) w[(base + i) * size + c] = r[from + c]; }); out.setAttribute(n, new THREE.BufferAttribute(w, size)); from += size;
   });
   out.setIndex(index); return { geo: out, moved };

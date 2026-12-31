@@ -254,7 +254,7 @@ export class Transit {
       this.slot = o.bus.riders[0] ? o.bus.riders.findIndex(r => !r) : 0; if (this.slot < 0) { this.slot = 0; o.bus.riders[0] = undefined; }
       p.restAt({ id: 'bus', group: 'bus', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z, seat: COACH_SEATS.bus } as RestSpot);
       this.say(`Bus ${BUS_LINES[o.bus.line].no}, ${BUS_LINES[o.bus.line].name}. Next stop ${this.stopOf(o.bus, o.bus.next + 1).name}`, 4);
-    } else { p.carSeat = 'guest'; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
+    } else { p.carSeat = 'guest'; p.carRoom = undefined; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
     this.seat(); this.relocated(p.x, p.z); if (o.taxi) this.choose?.(); return true;
   }
   /** Step down on to the pavement. */

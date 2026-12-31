@@ -1,3 +1,4 @@
+import type { Seats } from '../gfx/car-seats';
 import { mindOf, type Feeling } from '../gfx/mood';
 import type { DeedName } from '../gfx/people/deeds';
 import {kitStep} from './kit-motion';
@@ -97,6 +98,10 @@ export class Actor {
   wheelAngle=0;
   seatForward=0;
   carSeat?: 'driver' | 'guest';
+  /** The seats of the car they are in, when its windows can be seen through. */
+  carRoom?: Seats;
+  /** Seen through their own eyes: everything but the head. */
+  unseen = false;
   restSpot?: RestSpot;
   /** In a seat on a holiday flight: out of sight until the aircraft lands. */
   aboard = false;
@@ -262,7 +267,7 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     let held: Lay = 'pile'; const main = (mindOf(this.look)?.seed ?? 0) > .88 ? 1 : -1;
     // Closed fleet cabs have opaque glazing. Keep both occupants inside.
-    if (visible && !this.aboard && !(this.carSeat && this.seatForward > 0)) {
+    if (visible && !this.aboard && !(this.carSeat && this.seatForward > 0 && !this.carRoom)) {
       const atPicnic = this.restSpot?.kind === 'picnic';
       if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
       pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : this.wave;
@@ -276,7 +281,7 @@ export class Actor {
       pose.carSeat = this.astride ? undefined : this.carSeat;
       pose.riding = this.astride && !!this.carSeat || undefined;
       pose.sitIn = this.sitIn; pose.grip = this.grip;
-      pose.carSlot=this.seatIndex;
+      pose.unseen=this.unseen&&!!this.carSeat; pose.carSlot=this.seatIndex; pose.carRoom=this.carSeat||this.sitIn?this.carRoom:undefined;
       pose.carSlope=this.seatSlope;
       pose.carPitch=this.seatPitch;
       pose.wheelAngle=this.wheelAngle;

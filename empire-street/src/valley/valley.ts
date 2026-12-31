@@ -285,6 +285,11 @@ export class Valley {
   private get spot() { return this.room?.exit() ?? this.airport?.holiday.exit() ?? this.railway?.exit() ?? this.transit?.exit() ?? this.player; }
   get whereabouts(): { x: number; z: number } { return this.spot; }
   /** The car this player is driving. */
+  /** Where the player's own eyes are while they sit in a car with windows to look out of. */
+  private get seatView() {
+    const p = this.player, c = this.boarding || !p.carSeat ? undefined : this.room?.riding ? this.room.carriage : this.atWheel, s = c?.seats; if (!c || !s) return undefined;
+    return { mesh: c.mesh, x: (p.seatIndex % 2 ? 1 : -1) * s.side, y: Math.min(Math.max(s.hip + 0.62 * s.scale, (c.cabin?.plan.dash ?? 0) + 0.25), (c.cabin?.plan.roof ?? 9) - 0.13), z: (p.seatIndex >= 2 ? s.rear : s.front) - 0.02 };
+  }
   get atWheel() { return this.player.carSeat && !this.carried ? this.car : undefined; }
   /** What this player is travelling in, for the friends who can't see them. */
   get trip() { const t = this.transit?.aboard; return this.airport?.holiday.away ? 'plane' : this.railway?.riding ? 'train' : t?.bus ? 'bus' : t?.taxi ? 'taxi' : undefined; }
@@ -766,7 +771,7 @@ export class Valley {
     const lantern = this.lanterns ??= this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
-    else if (stage.chase) { stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
+    else if (stage.chase) { stage.seat = this.seatView; stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
@@ -780,7 +785,7 @@ export class Valley {
     shops.drawBefore(dt);
     this.sense(wet);
     chars.begin(stage.camera, dt);
-    p.draw(chars, dt);
+    p.unseen = stage.chase && stage.seated; p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);

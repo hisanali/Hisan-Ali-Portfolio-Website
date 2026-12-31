@@ -1,4 +1,5 @@
 import {ridgeSlope} from '../config/ridge';
+import { offHead } from './people/pack';
 import {pinnedHair,baker,cuts,cutMesh,type Cut} from './atelier';
 import {castMaterial,castHead,castLoaded,express,facial,faceIndex,castLook} from './market-cast';
 import {fleshMaterial} from './face';
@@ -16,7 +17,7 @@ import {woodland,woodlandParts,type WoodlandPart} from './woodland';
 import {tailoring,drape,limb} from './tailoring';
 import {puppetFinish,puppetHead} from './puppet';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {cabin,seatZ,steeringWheel as rim} from './car-seats';
+import {openSeats,type Seats} from './car-seats';
 import { picnicBag } from './beach-picnic';
 import { itemGeometry } from './items';
 import { HANDLE, AXLES, aimBicycleLight, bicycleLens, FRONT_LAMP, REAR_LAMP, bicycleCrank, bicycleFork, bicycleFrame, bicycleWheel, SADDLE_LIFT, STEER_Z, WHEEL_HEIGHT } from './bicycle';
@@ -848,6 +849,10 @@ export interface Pose {
   water?: 'jump' | 'swim' | 'climb';
   carSeat?: 'driver' | 'guest';
   carSlot?:number;
+  /** The seats of the car they are in, where it is not one of the open ones. */
+  carRoom?:Seats;
+  /** Without the head: the view is from where it would be. */
+  unseen?:boolean;
   carSlope?:number;
   /** Nose-up angle on a hilly map; `carSlope` is then the roll. */
   carPitch?: number;
@@ -1007,7 +1012,8 @@ export class CharacterRenderer {
       leftHand?.set(x, y + .75 * look.scale, z);
       return;
     }
-    const sc = pose.carSeat ? Math.min(look.scale,cabin.scale) : look.scale;
+    const cabin=pose.carRoom??openSeats,rim=cabin.wheel;
+    const sc = pose.carSeat ? Math.min(look.scale,cabin.scale) : pose.sitIn&&pose.carRoom ? THREE.MathUtils.lerp(look.scale,Math.min(look.scale,cabin.scale),pose.sitIn.k) : look.scale;
     const run=pose.jogging?JOG:pose.run??0;
     const kit=!!look.kit,portrait=this.capacity<=4;
     const seated=pose.sitting||pose.pedal!==undefined||!!pose.riding||!!pose.passenger||!!pose.carSeat;
@@ -1061,7 +1067,7 @@ export class CharacterRenderer {
       // Transform seats in the same order as the car, including the ridge incline.
       const slot=pose.carSlot??0;
       root.compose(p.set(x,y,z),q.setFromEuler(pose.carPitch===undefined?carEuler.set(0,ry,pose.carSlope??0):hillEuler.set(-pose.carPitch,ry,pose.carSlope??0)),s.set(1,1,1));
-      xform(root,root,slot%2?cabin.side:-cabin.side,cabin.hip-HIP*sc,seatZ(slot),0,0,0);
+      xform(root,root,slot%2?cabin.side:-cabin.side,cabin.hip-HIP*sc,slot>=2?cabin.rear:cabin.front,0,0,0);
       root.scale(s.set(sc,sc,sc));
     } else if (pose.lying) root.compose(p.set(x, y + 0.10, z - 1.57 + sc * (HIP + HEAD_Y)), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), s.set(sc, sc, sc));
     else root.compose(p.set(x, y + (drop + sink + pose.hop * 0.25) * sc, z), q.setFromEuler(e.set(0, ry, pose.passenger ? pose.bank ?? 0 : 0)), s.set(sc, sc * (1 - pose.hop * 0.12), sc));
@@ -1228,6 +1234,11 @@ export class CharacterRenderer {
       } else if (sitting) {
         thigh = -1.5;
         knee = 1.42 + Math.sin(pose.phase * 0.5 + own + side) * 0.12;
+        if(pose.carSeat&&cabin.floor!==undefined){
+          // Low cars: knees up a little and the feet stretched out in front, down on the carpet.
+          const deep=(cabin.hip-cabin.floor)/sc-SOLE,up=THREE.MathUtils.clamp((THIGH-deep)*1.5,0,.34);
+          thigh=-1.5-up; knee=1.5+up-Math.acos(THREE.MathUtils.clamp(deep/THIGH+Math.sin(up),.3,.99))+(pose.carSeat==='driver'?0:Math.sin(pose.phase*.5+own+side)*.04);
+        }
       } else {
         // The left leg leads while the cycle is in its first half, the right in the second.
         // Keep the support ankle on the ground while the other foot swings.
@@ -1296,7 +1307,7 @@ export class CharacterRenderer {
           xform(palm,palm,side*HANDLE.x,0,HANDLE.z-STEER_Z-HANDLE.length/2,0,0,0);
           wrist.set(0,.024,-.038).applyMatrix4(palm);
         }else if(driving){
-          xform(palm,root,0,HIP+(rim.y-cabin.hip)/sc,(rim.z-seatZ(0))/sc,rim.tilt,0,pose.wheelAngle??0);
+          xform(palm,root,0,HIP+(rim.y-cabin.hip)/sc,(rim.z-cabin.front)/sc,rim.tilt,0,pose.wheelAngle??0);
           xform(palm,palm,side*rim.radius/sc,0,0,-Math.PI/2,0,0);
           wrist.set(0,.035,-.024).applyMatrix4(palm);
         }else if(grab){
@@ -1547,7 +1558,7 @@ export class CharacterRenderer {
     }
     rig.skirt(swayX*1.6+.03*st*sw,trailZ*1.3);
     rig.tail(swayX,trailZ);
-    this.wear(outfit,pose.water?outfit.swim:outfit.parts,!!outfit.pack&&!pose.water&&!pose.carSeat&&!perched&&!pose.recline,portrait?0:distance<7?0:distance<17?1:2,m);
+    this.wear(outfit,pose.water?outfit.swim:pose.unseen?offHead(outfit.parts):outfit.parts,!!outfit.pack&&!pose.water&&!pose.carSeat&&!perched&&!pose.recline,portrait?0:distance<7?0:distance<17?1:2,m);
   }
 
   /** Puts something into a hand, or between two. */

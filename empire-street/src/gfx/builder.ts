@@ -72,6 +72,10 @@ type Care = '' | 'room' | 'body';
 let care: Care = '';
 /** Everything built inside `make` remembers what it is made of. */
 export function crafted<T>(how: Care, make: () => T): T { const was = care; care = how; try { return make(); } finally { care = was; } }
+let bare = false;
+/** An open car made inside `make` comes without seats, dashboard and wheel: it is about to be fitted out properly. */
+export function unfurnished<T>(make: () => T): T { const was = bare; bare = true; try { return make(); } finally { bare = was; } }
+export const isBare = () => bare;
 /** Whether what is being made now gets a finish. */
 export const crafting = () => !!care;
 /** Give things put together from ready shapes the finish their parts were made for. */

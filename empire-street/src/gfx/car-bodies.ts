@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { cabin as cabinSize } from './car-seats';
-import { Builder, LAMP, shade } from './builder';
+import { Builder, LAMP, isBare, shade } from './builder';
 import type { MARQUES } from './car-marques';
 import type { CarStyle } from './car-styles';
 import { CarBody, CarCabin, GLOSS, door, eye, gaps, glaze, line, panel, roadWheels, stripe, tag, wingMirrors, type P2, type Shape } from './car-body';
@@ -163,7 +163,7 @@ export const BODIES: Record<Exclude<CarStyle, keyof typeof MARQUES>, (b: Builder
     car.press(); roadWheels(b, 0.93, [-1.12, 1.14], [0.4, 0.38], 0.3, 'steel', cage); cladding(b, car, shade(c, -0.12), 0.05, 0.03);
     for (const s of [-1, 1]) {
       const x = s * cabinSize.side, z = cabinSize.front;
-      b.box(0.56, 0.2, 0.54, LEATHER, x, cabinSize.cushion - 0.2, z, { r: 0.07 }); b.box(0.45, 0.045, 0.45, 0xd49b69, x, cabinSize.cushion - 0.044, z + 0.018, { r: 0.021 }); b.box(0.54, 0.62, 0.13, LEATHER, x, 0.66, z - 0.23, { rx: -0.13, r: 0.06 }); b.box(0.42, 0.4, 0.05, 0xd49b69, x, 0.76, z - 0.166, { rx: -0.13, r: 0.02 });
+      if (!isBare()) { b.box(0.56, 0.2, 0.54, LEATHER, x, cabinSize.cushion - 0.2, z, { r: 0.07 }); b.box(0.45, 0.045, 0.45, 0xd49b69, x, cabinSize.cushion - 0.044, z + 0.018, { r: 0.021 }); b.box(0.54, 0.62, 0.13, LEATHER, x, 0.66, z - 0.23, { rx: -0.13, r: 0.06 }); b.box(0.42, 0.4, 0.05, 0xd49b69, x, 0.76, z - 0.166, { rx: -0.13, r: 0.02 }); }
       // The cage: two hoops, tied front to back.
       rod(b, [s * 0.7, 0.84, -0.7], [s * 0.6, 1.78, -0.56], 0.032, cage); rod(b, [s * 0.68, 0.84, 0.66], [s * 0.6, 1.7, 0.36], 0.028, cage); rod(b, [s * 0.6, 1.78, -0.56], [s * 0.6, 1.7, 0.36], 0.028, cage); rod(b, [s * 0.6, 1.76, -0.56], [s * 0.5, 0.88, -1.3], 0.028, cage); b.sphere(0.032, cage, s * 0.6, 1.78, -0.56, { seg: 10 }); b.sphere(0.028, cage, s * 0.6, 1.7, 0.36, { seg: 10 });
       b.cyl(0.1, 0.1, 0.05, INK, s * 0.34, 1.71, 0.39, { rx: Math.PI / 2, seg: 16 }); b.sphere(0.088, 0xffd37a, s * 0.34, 1.735, 0.418, { sz: 0.35, seg: 14 }); b.cyl(0.045, 0.05, 0.36, CHROME, s * 0.28, 0.3, -1.56, { rx: Math.PI / 2 - 0.35, seg: 14 });
@@ -175,7 +175,7 @@ export const BODIES: Record<Exclude<CarStyle, keyof typeof MARQUES>, (b: Builder
     rod(b, [-0.5, 0.44, 1.72], [0.5, 0.44, 1.72], 0.03, cage); rod(b, [-0.46, 0.6, 1.7], [0.46, 0.6, 1.7], 0.024, cage); for (const s of [-1, 1]) { rod(b, [s * 0.5, 0.44, 1.72], [s * 0.46, 0.6, 1.7], 0.026, cage); rod(b, [s * 0.5, 0.44, 1.72], [s * 0.44, 0.46, 1.4], 0.026, cage); }
     // The engine, out in the open.
     b.box(0.46, 0.16, 0.34, 0x6d747b, 0, 0.88, -1.2, { r: 0.04 }); for (let i = 0; i < 4; i++) b.box(0.54, 0.014, 0.28, 0xa9afb4, 0, 0.905 + i * 0.032, -1.2, { r: 0.005 }); b.cyl(0.12, 0.12, 0.08, CHROME, 0, 1.03, -1.2, { seg: 20 });
-    b.box(1.36, 0.1, 0.18, INK, 0, 0.8, 0.57, { r: 0.04 }); b.box(0.06, 0.07, 0.36, INK, -cabinSize.side, 0.95, 0.44, { rx: 0.7, r: 0.02 }); lids(b, car, 1.4, 0.72, 0.16); flank(b, car, 0.6, 0.62, -0.6, 0.05, 0.004, cage); wingMirrors(b, 0.68, 1.02, 0.6, INK, 0.7, INK);
+    if (!isBare()) { b.box(1.36, 0.1, 0.18, INK, 0, 0.8, 0.57, { r: 0.04 }); b.box(0.06, 0.07, 0.36, INK, -cabinSize.side, 0.95, 0.44, { rx: 0.7, r: 0.02 }); } lids(b, car, 1.4, 0.72, 0.16); flank(b, car, 0.6, 0.62, -0.6, 0.05, 0.004, cage); wingMirrors(b, 0.68, 1.02, 0.6, INK, 0.7, INK);
   },
 
   /** Low, long and hushed: one line from the lamps to the tail. */
