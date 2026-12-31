@@ -381,8 +381,14 @@ export class Player extends Actor {
 
   capacity(level: number) { return playerCarry(level); }
 
-  /** How fast somebody on foot goes with the stick all the way over. */
-  footPace(speedLevel: number, sprint = false) { const walking=playerSpeed(speedLevel); return this.look.kit ? (sprint?4.8:2.02)*(walking/playerSpeed(0)) : walking*(sprint?1.65:1); }
+  /** In the new city everybody walks at a person's real pace, whoever they chose to be, and runs when asked to. */
+  strolls = false;
+  /** How fast somebody on foot goes with the stick all the way over. Faster shoes make a runner quicker, and a walker only a little. */
+  footPace(speedLevel: number, sprint = false) {
+    const walking=playerSpeed(speedLevel),quicker=walking/playerSpeed(0);
+    if(this.strolls)return sprint?4.8*quicker:Math.min(1.75,1.55+.45*(quicker-1));
+    return this.look.kit ? (sprint?4.8:2.02)*quicker : walking*(sprint?1.65:1);
+  }
 
   move(dt: number, input: Pick<Input,'x'|'y'|'sprinting'>&Partial<Input>, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = [], riding = false, bikeScale = 1) {
     this.cycling = !this.passenger && this.bikeSelected && riding;
@@ -434,7 +440,7 @@ export class Player extends Actor {
     // Keep idle breathing separate from the rapid leg cycle.
     const phase=this.phase;
     this.animate(dt,motion,Math.min(4.2,max));
-    if(this.look.kit||this.look.portrait!==undefined){
+    if(this.look.kit||this.strolls||this.look.portrait!==undefined){
       const speed=travelled/Math.max(dt,.0001);
       this.runBlend=THREE.MathUtils.damp(this.runBlend,THREE.MathUtils.smoothstep(speed,2.15,4.55),14,dt);
       this.strapGrip=THREE.MathUtils.damp(this.strapGrip,motion>.3?0:1,motion>.3?3:2.4,dt);

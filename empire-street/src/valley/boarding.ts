@@ -20,7 +20,7 @@ export interface BoardingSounds { doorOpen(): void; doorShut(heavy: boolean): vo
 export class Boarding {
   /** The tests' short cut: straight into the seat. */
   static quick = false;
-  private path: { x: number; z: number }[] = []; private walked = 0; private pace = 2.7;
+  private path: { x: number; z: number }[] = []; private walked = 0; private pace = 1.8;
   private t: number; private rung = false; private v = new THREE.Vector3(); private from = 0; done = false;
   private end: { x: number; z: number };
   /** The rucksack, on its way from the back to the floor beside the seat. */ private bag?: THREE.Mesh; private spot2 = new THREE.Vector3();
@@ -38,8 +38,8 @@ export class Boarding {
     if (out) { who.carSeat = undefined; who.astride = false; who.seatPitch = undefined; who.seatSlope = 0; this.pose(); }
     else {
       this.path = Boarding.round(car, who, side); let d = 0, a: { x: number; z: number } = who; for (const q of this.path) { d += Math.hypot(q.x - a.x, q.z - a.z); a = q; }
-      // Nobody wants to wait: the longer way round is taken at a jog.
-      this.pace = THREE.MathUtils.clamp(d / 1.1, 2.4, 5.4);
+      // A walk to the door, a little brisker the long way round.
+      this.pace = THREE.MathUtils.clamp(d / 1.4, 1.55, 2.1);
     }
   }
   private get hops() { return !this.car.spec.door; }
@@ -70,14 +70,14 @@ export class Boarding {
     if (this.done) return false;
     if (this.hold > 0 && this.path.length) { this.hold -= dt; who.animate(dt, 0, 1); return true; }
     if (this.path.length) {
-      let left = this.pace * dt;
+      const fromX = who.x, fromZ = who.z; let left = this.pace * dt;
       while (left > 0 && this.path.length) {
         const q = this.path[0], d = Math.hypot(q.x - who.x, q.z - who.z);
         if (d > 0.01) { const want = Math.atan2(q.x - who.x, q.z - who.z); who.rot += wrap(want - who.rot) * (1 - Math.exp(-dt * 14)); }
         if (d <= left) { who.x = q.x; who.z = q.z; left -= d; this.path.shift(); } else { who.x += (q.x - who.x) / d * left; who.z += (q.z - who.z) / d * left; left = 0; }
       }
-      this.walked += dt; who.y = this.ground(who.x, who.z); who.runBlend = THREE.MathUtils.damp(who.runBlend, ease(this.pace, 2.6, 5), 10, dt);
-      who.animate(dt, 1, this.pace); if (!this.path.length) this.from = who.rot;
+      this.walked += dt; who.y = this.ground(who.x, who.z);
+      who.animateTravel(dt, 1, Math.hypot(who.x - fromX, who.z - fromZ)); if (!this.path.length) this.from = who.rot;
       return true;
     }
     who.animate(dt, 0, 1); who.runBlend = THREE.MathUtils.damp(who.runBlend, 0, 14, dt);
