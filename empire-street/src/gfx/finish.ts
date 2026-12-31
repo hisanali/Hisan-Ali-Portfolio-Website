@@ -222,9 +222,9 @@ void craft(inout vec3 col) {
   } else if (kind > 17.5) { // red or amber glass, moulded in fine ribs
     col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.2) * (.92 + .16 * smoothstep(-.5, .5, sin(p.y * 420.)) * fine); fRough = .08; fCoat = 4.;
   } else if (kind > 16.5) { // a headlamp: ribbed glass over a bright bowl
-    col = mix(vec3(.74, .77, .80), col, .55) * (.86 + .14 * smoothstep(-.4, .4, sin(p.x * 260.)) * fine); fRough = .06; fCoat = 4.;
-  } else if (kind > 15.5) { col *= .22; fRough = .05; fCoat = 4.; fHeight -= .10 * dot(p, p); } // a window: a dark cabin behind bent glass
-  else if (kind > 14.5) { col = mix(col, vec3(.80, .81, .82), .75); fMetal = 1.; fRough = .10; fCoat = 3.; }
+    col = mix(vec3(.46, .50, .54), col, .3) * (.72 + .28 * smoothstep(-.4, .4, sin(p.x * 260.)) * fine); fRough = .06; fCoat = 4.;
+  } else if (kind > 15.5) { col *= .3; fRough = .05; fCoat = 4.; fHeight -= .10 * dot(p, p) * smoothstep(.2, .45, h.x); } // a window: a dark cabin behind bent glass
+  else if (kind > 14.5) { { float pale = dot(col, vec3(.3, .6, .1)); col = mix(col, vec3(.80, .81, .82), .75 * smoothstep(.06, .32, pale)); } fMetal = 1.; fRough = .10; fCoat = 3.; }
   else { col *= .88 + .24 * tooth.g * (.4 + .6 * fine) + .04; fRough = .36; }
   // Ends and undersides stay a touch darker, where dust and hands leave them.
 }

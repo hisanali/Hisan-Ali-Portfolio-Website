@@ -682,3 +682,4 @@ Your house in the city is a new building. The house on the original street stays
 
 - The lorry, flatbed, buses and fire engine have new bodies, and the lamps of every vehicle are part of its body.
 - Three cars are redrawn and four are new: Drover, Falchion, Halcyon and Larkspur. All are original designs under their own names.
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.

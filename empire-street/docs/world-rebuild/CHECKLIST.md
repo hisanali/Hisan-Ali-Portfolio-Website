@@ -712,3 +712,4 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Four new cars of our own design: Drover (open-air 4×4), Falchion (rear-engined sports car), Halcyon (seven seats) and Larkspur (family crossover).
 - [x] Cabins are pressed from finer facets, so no metal shows through a window.
 - [ ] Not tried on a real phone.
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
