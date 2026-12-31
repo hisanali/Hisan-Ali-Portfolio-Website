@@ -11,9 +11,9 @@
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
-| Buildings seen in part | 23 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Eighteen are among the 207 outlines, five are added ones |
+| Buildings seen in part | 25 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Twenty are among the 207 outlines, five are added ones |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
-| All other buildings | 181 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 179 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -109,6 +109,16 @@
 | Vetomax, Al Bdr, Stoneman, Elite, Tilal, Al Sharq | map pin, or a corner of a picture | name on a plain board, front shut, **approximate** |
 
 Widths come from the outline or the picture; heights are judged by eye. The insides are matched where the picture shows them and guessed where it does not.
+
+### AR Auto Service, American Centre and Al Awami (`src/mabela/row6.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| AR Auto Service | photograph (January 2020, may have changed since) | charcoal board, parts counter behind a shutter a quarter down, open workshop with red lift, stair and drum table, third shutter closed, banded piers, wood-look step, paved ramp you can walk up, two rusty hatches. Car and parts makers' badges are plain colour chips; the AR sweep is our own drawing |
+| Al Arkan, next door | the edge of the same picture | name strip, grey board, green panel, green-tinted glass. The oil maker's name and posters are left out; its far side and inside are **approximate** |
+| American Centre | photograph (2025) of the right-hand bay | blue-grey board in yellow Arabic, weathered strip in orange, loose white strip, flood lamps, stone-faced upper floor, white car nose-in, dark workshop. The car maker's badge is left out. The second bay, the board's full length and the other upper windows are **approximate** |
+| Shops left of it, gate between | a corner of a picture, or nothing | shut and unnamed, **approximate** |
+| Al Awami | photographs (July 2025), front and one inside wall | light-grey box front, dark letters with a pale edge, three white signs, frameless doors with wavy pulls, two sample boards, sinks on black, sample doors, spring tap. The screw is our own drawing in place of its mark; a partner's mark is left out. The second bay and the rest of the inside are **approximate** |
 
 Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
 
