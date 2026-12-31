@@ -151,11 +151,11 @@ const parts = {
       for (const c of all()) seen[c.style ?? 'saloon'] = (seen[c.style ?? 'saloon'] ?? 0) + 1;
       const drives = new Set(v.borrow.w.gardens.filter(g => g.car && g.parked !== undefined).map(g => g.parked)).size;
       for (const style of Object.keys(seen).filter(k => k !== 'saloon')) for (const c of T.parked.filter(c => c.style === style)) {
-        const parts = m => { let n = 0; m.traverse(o => { if (o === m || /wheel/.test(o.parent?.name + o.parent?.parent?.name)) n += o.geometry?.index?.count ?? 0; }); return n; }, body = parts(c.mesh); let label;
+        const parts = m => { let n = 0; m.traverse(o => { if (/wheel/.test(o.parent?.name + o.parent?.parent?.name)) n += o.geometry?.index?.count ?? 0; }); return n; }, body = parts(c.mesh); let label;
         for (const [u, w] of [[-2.05, 0.6], [2.05, 0.6], [0, 2.9], [0, -2.9]]) { beside(c, u, w); step(0.05); if (v.ride?.key === c) { label = v.handyLabel; break; } } if (!label) continue;
         v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
         const w = v.atWheel; if (!w) continue;
-        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) === body, top: w.spec.top });
+        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) === body && !!w.cabin, top: w.spec.top });
         v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60); w.mesh.removeFromParent(); v.borrowed.splice(v.borrowed.indexOf(w), 1); break;
       }
       return { seen, drives, rode };
@@ -163,6 +163,23 @@ const parts = {
     check(Object.keys(r.seen).length >= 6, `cars on the road and in the car parks come in ${Object.keys(r.seen).length} shapes: ${Object.entries(r.seen).map(e => e.join(' ')).join(', ')}`);
     check(r.drives >= 5, `${r.drives} different cars stand on people's drives`);
     check(r.rode.length >= 3 && r.rode.every(q => q.kind === q.style && q.paint && q.body && /^Drive /.test(q.label)), `what one gets into is the very car that stood there: ${r.rode.map(q => q.label).join(', ')}`);
+    await close();
+  },
+  /** The View button by finger: from behind, from one's own seat, from above; and the seat is left with the car. */
+  async inside() {
+    const { page, close, down, up, go, mid, at, clash } = await atTheWheel(844, 390, 'wheel');
+    const see = async () => { await go(0.6); return page.evaluate(() => { const v = __valley, s = v.stage, c = v.car, e = c.mesh.worldToLocal(s.camera.position.clone()), p = c.cabin.plan;
+      v.draw(1 / 60, 16); return { inside: s.inside, chase: s.chase, unseen: !!v.player.unseen, off: Math.hypot(e.x, e.z), roof: p.roof - e.y, dash: e.y - p.dash }; }); };
+    const press = async () => { await down(1, await mid('.vl-view')); await up(1); await page.waitForTimeout(150); return see(); };
+    const behind = await see(), over = await clash(['.vl-view', '.vl-car', '.vl-gas', '.vl-stop', '.vl-speed', '.vl-helm', '.vl-mini', '.vl-menu', '.goal']), seat = await press(), again = await press();
+    check(!behind.inside && behind.chase && behind.off > 3 && over.n > 6 && !over.hits.length && !over.off.length, `${at}: driving starts from behind the car, and the button for the inside is clear of the rest ${over.hits} ${over.off}`);
+    check(seat.inside && seat.unseen && seat.off < 1.2 && seat.roof > 0.05 && seat.dash > 0.1, `one tap sits in the driver's seat, ${seat.dash.toFixed(2)} m above the dashboard and ${seat.roof.toFixed(2)} m under the roof`);
+    check(!again.inside && !again.unseen && again.chase && again.off > 3, 'another looks from outside again');
+    await page.keyboard.press('c'); const key = await see(); await page.keyboard.press('c'); const above = await see(); await page.keyboard.press('c'); const round = await see();
+    check(key.inside && !above.inside && !above.chase && round.chase && !round.inside, 'and C goes from behind to inside to above and round again');
+    await press(); await page.evaluate(() => { __valley.car.speed = 0; __valley.useVehicle(); }); await go(6);
+    const out = await page.evaluate(() => { __valley.draw(1 / 60, 16); return { seat: !!__valley.stage.seat, unseen: !!__valley.player.unseen, far: __valley.stage.camera.position.distanceTo(__valley.player.pos ?? { x: __valley.player.x, y: __valley.player.y, z: __valley.player.z }) }; });
+    check(!out.seat && !out.unseen, 'getting out leaves the seat, and the driver is seen whole again');
     await close();
   },
   /** Every vehicle in a car park or at the station, from a few steps behind it or in front of it. */

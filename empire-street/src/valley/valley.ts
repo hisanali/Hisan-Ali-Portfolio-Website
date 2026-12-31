@@ -123,7 +123,7 @@ export class Valley {
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
-  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
+  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private viewButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
   private notices!: Notices; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
@@ -476,7 +476,7 @@ export class Valley {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
-      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
+      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-view" hidden>${ICON.camera}<span>Inside</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
       <div class="vl-pad" hidden><div class="vl-speed"><output><span></span></output></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
       <section class="vl-order" hidden aria-label="Order"><header><h2></h2><button type="button" aria-label="Close">✕</button></header><p>Everything is on the house.</p><div class="vl-goods"></div></section>
       <div class="vl-toast" role="status"></div>`;
@@ -491,8 +491,11 @@ export class Valley {
     this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
     this.input.bindTapTarget(this.bikeButton, () => this.toggleBike());
     this.input.bindTapTarget(this.carButton, () => this.useVehicle(true));
+    this.viewButton = $('.vl-view'); this.input.bindTapTarget(this.viewButton, () => this.lookInside());
     $('.vl-guide button').onclick = () => { this.guide.clear(); this.banner.hidden = true; };
   }
+  /** Out of the driver's own eyes, or back to the view from outside. */
+  private lookInside() { const s = this.stage; if (!s.chase) { this.shops.setView('chase'); s.inside = true; } else s.inside = !s.inside; }
   // ---- the shared city: help yourself ---------------------------------------------------------------
   private runButton!: HTMLButtonElement; private snackButton!: HTMLButtonElement; private orders!: HTMLElement; private till: ReturnType<Shops['counter']>; private moved = 0;
   /** What the shop has, to pick from. */
@@ -894,6 +897,7 @@ export class Valley {
     const till = this.till = this.shops.counter(), item = p.stack.items[p.stack.count - 1];
     if (till) { set(this.carButton.querySelector('span')!, 'Order'); this.carButton.hidden = false; } else this.orders.hidden = true;
     this.runButton.hidden = !!p.carSeat || p.cycling || p.bikeSelected || up || this.carried || !!this.boarding || !!this.waiting || this.seats.sitting;
+    const inside = this.stage.chase && this.stage.inside; this.viewButton.hidden = !this.stage.seat || !!this.boarding; set(this.viewButton.querySelector('span')!, inside ? 'Outside' : 'Inside');
     this.carButton.dataset.do = till ? 'order' : seat ? 'seat' : 'drive';
     this.carButton.classList.toggle('ready', !!till || seat || !!p.carSeat || !!this.handy || !!this.rack || !!this.room?.offer());
     this.snackButton.hidden = !this.shops.visiting || !item || !!p.carSeat || p.cycling; if (item) set(this.snackButton.querySelector('span')!, food.has(item.kind) ? 'Enjoy' : 'Put away');
