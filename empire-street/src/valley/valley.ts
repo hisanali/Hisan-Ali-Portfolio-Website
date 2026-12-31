@@ -710,7 +710,12 @@ export class Valley {
       input.walkingWithKeys = input.keyboardTravel && !riding;
       if (was && !input.keyboardTravel && !input.x && !input.y && !riding) p.vx = p.vz = 0;
       const before = p.y - this.step;
-      p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
+      const quick = this.shops.save.playerUp.playerSpeed ?? 0, led = !riding && !input.x && !input.y ? this.room?.led(p, dt) : undefined;
+      if (led) {
+        // Hand in hand with a friend who walks on: the feet go along by themselves.
+        const v = Math.hypot(led.x, led.z), sprinting = v > p.footPace(quick) * 1.12, max = Math.max(v, p.footPace(quick, sprinting));
+        p.move(dt, { x: led.x / max, y: -led.z / max, sprinting }, quick, [], 0);
+      } else p.move(dt, input, quick, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
       const y = riding ? this.terrain.cycle(p.x, p.z, p.rot).y : this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
       // A kerb or a step is taken with the legs: the body eases over it instead of jumping.
       // On a bicycle the wheels have already made a ramp of it, unless one of them swings out over a bank.

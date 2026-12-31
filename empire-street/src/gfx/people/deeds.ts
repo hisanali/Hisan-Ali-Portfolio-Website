@@ -49,6 +49,8 @@ function toward(h: Act, s: Spot, k: number) { for (let i = 0; i < 3; i++) { h.at
 function lips(h: Act, s: Spot, k: number, tip: P) { for (let i = 0; i < 3; i++) { h.along[i] += (s.along[i] - h.along[i]) * k; h.thumb[i] += (s.thumb[i] - h.thumb[i]) * k; h.elbow[i] += (s.elbow[i] - h.elbow[i]) * k; h.face[i] = s.at[i]; h.tip[i] = tip[i]; } h.near = k; }
 function aim(h: Act, x: number, y: number, z: number, tip: P) { h.at[0] = x; h.at[1] = y; h.at[2] = z; for (let i = 0; i < 3; i++) h.tip[i] = tip[i]; h.aimed = true; }
 function move(h: Act, x: number, y: number, z: number) { h.at[0] += x; h.at[1] += y; h.at[2] += z; }
+/** A hanging hand carried forward with the whole arm, by an angle. */
+function swung(h: Act, a: number) { const c = Math.cos(a), n = Math.sin(a); for (const v of [h.along, h.thumb]) { const y = v[1], z = v[2]; v[1] = y * c + z * n; v[2] = z * c - y * n; } }
 /** Turns the hand about the direction of its fingers, the thumb going up and over. */
 function roll(h: Act, a: number) { const [x, y, z] = h.along, l = Math.hypot(x, y, z) || 1, ax = x / l, ay = y / l, az = z / l, [p, q, r] = h.thumb, c = Math.cos(a), s = Math.sin(a), d = (ax * p + ay * q + az * r) * (1 - c); h.thumb[0] = p * c + (ay * r - az * q) * s + ax * d; h.thumb[1] = q * c + (az * p - ax * r) * s + ay * d; h.thumb[2] = r * c + (ax * q - ay * p) * s + az * d; }
 /** A closed hand on a bar that runs along `dir`, its fingers coming from the side of `over`. The bar may lie aslant in the hand by `skew`. */
@@ -325,8 +327,8 @@ const D = {
   behind: { both: true, lean: () => -.02, hand(h, other) { lay(h, S([other ? .045 : .015, other ? .035 : .005, other ? -.155 : -.185], [-.76, -.60, -.12], [-.58, .78, -.05], [.9, -.4, -.7]), other ? .45 : round(26)); } },
   /** Two lit wands, both arms together: come ahead. */
   /** Hand in hand. One palm faces back and the other forward, crossing over each other between the two people. */
-  lead: { spot: [.30, -.135, .02], hand(h, _, t) { lay(h, S([.30, -.135, .038 + .010 * Math.sin(t * 1.7)], [.42, -.90, .04], [-.90, -.42, .10], [.9, .2, -.6]), HANDHOLD); } },
-  join: { spot: [.30, -.135, .02], hand(h, _, t) { lay(h, S([.30, -.135, .002 + .010 * Math.sin(t * 1.7)], [.42, -.90, .04], [.90, .42, .10], [.9, .2, -.6]), HANDHOLD); } },
+  lead: { spot: [.30, -.135, .02], hand(h, _, _t, k) { lay(h, S([.30, -.135, .038], [.42, -.90, .04], [-.90, -.42, .10], [.35, -.1, -1]), HANDHOLD); swung(h, k); } },
+  join: { spot: [.30, -.135, .02], hand(h, _, _t, k) { lay(h, S([.30, -.135, .002], [.42, -.90, .04], [.90, .42, .10], [.35, -.1, -1]), HANDHOLD); swung(h, k); } },
   /** A child's hand up in a grown-up's. */
   led: { spot: [.36, -.02, .02], nod: () => -.05, hand(h, _, t) { lay(h, S([.36, -.02, .002 + .012 * Math.sin(t * 1.7)], [.50, .86, .06], [-.86, .50, .10], [.6, -.8, -.4]), round(22)); } },
   /** The two wands on the way, hanging from closed fists and swinging a little with the steps. */
