@@ -14,6 +14,10 @@ export const WALK = [
   { id: 'saltway', x0: -2.5, z0: 56,  x1: 2.5, z1: 60, own: true },
   { id: 'square', x0: -15,  z0: 60,   x1: 16,  z1: 92, own: true },
   { id: 'toll',   x0: -29.5, z0: 71.5, x1: -15, z1: 80.5, own: true },
+  // the Long Bridge, the corners in its walls where one may stand out of the way, and the open place at its foot
+  { id: 'long',   x0: -88, z0: 71.5, x1: -29.5, z1: 80.5, own: true },
+  ...[-76.5, -65, -53, -41.5].flatMap((x, i) => { const a = Math.round((x - 1) * 2) / 2; return [{ id: 'nookN' + i, x0: a, z0: 70.5, x1: a + 2, z1: 71.5, own: true }, { id: 'nookS' + i, x0: a, z0: 80.5, x1: a + 2, z1: 81.5, own: true }]; }),
+  { id: 'foot',   x0: -95, z0: 69.5, x1: -88, z1: 82.5, own: true },
   // the ferry: a stage at the quay, another across the river, and the wharf it serves
   { id: 'fquay',  x0: -35,  z0: -6,   x1: -30, z1: -4, own: true },
   { id: 'fstage', x0: -78,  z0: -2,   x1: -72, z1: 0,  own: true },
@@ -180,7 +184,7 @@ export const LODGE = { key: 'lodge', id: 'lodge', name: 'Your Room', short: 'you
 export const HALL = { key: 'lantern', id: 'lantern', name: 'The Last Lantern', short: 'the inn', ox: -494.4, oz: -3.4, nx: 1, nz: 0, y: 5.23, w: 13.2, x0: 0.42, x1: 12.78, D: 6.98, door: 6.06, dw: 1.06 };
 export const GATE = { key: 'gate', id: 'gate', name: 'The Iron Stair', short: 'the old station', ox: 31, oz: 41.5, nx: -1, nz: 0, y: 0, w: 2.5, x0: 0, x1: 2.5, D: 3, door: 0.5, dw: 0.95 };
 /** How far one is out on the gallery under the moon, 0 to 1: it grows on the way up the stair. */
-export const moonlit = (x, z) => country(x, z) ? 1 : x < LOFT.foot && x > -98 && z > -1.4 && z < 8.4 ? x < -94.2 ? 1 : z > 2.7 ? 1 : z > 1.24 ? Math.min(1, (LOFT.foot - x) / 3.6) : 0 : 0;
+export const moonlit = (x, z) => country(x, z) ? 1 : x < -30 && z > 60 ? Math.min(1, Math.max(0, (-40 - x) / 44)) : x < LOFT.foot && x > -98 && z > -1.4 && z < 8.4 ? x < -94.2 ? 1 : z > 2.7 ? 1 : z > 1.24 ? Math.min(1, (LOFT.foot - x) / 3.6) : 0 : 0;
 /** Fields behind the houses of the Far Bank: nobody walks there, but the eye goes out over them. */
 export const FARM = { x: -95.5, z0: -58, z1: 66 };
 export const CANAL = { x0: -30, z0: 14.5, x1: -16, z1: 19.5 };
@@ -189,12 +193,17 @@ export const TERRACE_Y = 3;
 export const STEPS = 18;
 
 /** Three districts that cannot see into each other except through their gateways. */
+/** The Long Bridge, from Toll Street to the far bank: where it stands, the middles of its piers, half their width, and how far their points reach out. */
+export const LONG = { x0: -88, x1: -30, mid: -59, z: 76, span: 58, half: 4.5, rise: 2.4, piers: [-76.5, -65, -53, -41.5], pier: 1.3, nib: 0.75, nose: 2.3 };
+/** The height of the road on it: easy at both ends, highest over the middle arch. */
+export function longY(x) { const d = Math.min(x - LONG.x0, LONG.x1 - x), k = 4, m = LONG.span / 2 - k / 2; return d <= 0 ? 0 : LONG.rise * Math.sin(Math.PI / 2 * Math.min(1, (d < k ? d * d / (2 * k) : d - k / 2) / m)); }
 export function zoneOf(x, z) { return downIn(x, z) ? 'down' : country(x, z) ? 'bank' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : z > 56 ? 'square' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
   if (country(x, z)) return landName(x, z);
   if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
+  if (x < -30 && z > 60) return x < -88 ? 'Bridge Foot' : 'The Long Bridge';
   if (x < -88.05 && z > -1.1 && z < 2.9) return 'The Lodging Stair'; if (x < -88.05 && z > -7 && z < -1) return 'The Dry Anchor'; if (x < -77.9 && z < -15.2) return 'Hallow & Sons’ Shed'; if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (downIn(x, z)) return x < 34.5 ? 'The Iron Stair' : 'The Downmarket';
   if (z > 56 && x > -30 && x < 16.5) return z < 60.2 ? 'The Saltgate' : x < -15 ? 'Toll Street' : 'Clock Square';
@@ -241,6 +250,7 @@ function loft(x, z) {
 /** Over the river: both stages with their ramps, the wharf, and otherwise the water. */
 function west(x, z) {
   if (country(x, z)) return landY(x, z);
+  if (z > 60) return x <= -88 ? 0 : Math.abs(z - LONG.z) < LONG.half + (LONG.piers.some(p => Math.abs(x - p) < 1.3) ? 2.4 : 0.3) ? longY(x) : lerp(0, -0.62, Math.min(-30 - x, x + 88) / 3.5);
   if (z < -62) return drowned(x, z);
   if (x > -35.02 && z > -6.02 && z < -3.98) return lerp(0, -0.30, (-30.05 - x) / 1.55);
   if (x <= -78) return x < -88 ? loft(x, z) : 0;
@@ -250,7 +260,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;
@@ -295,7 +305,7 @@ function outdoors(x, z) {
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water and open fields are not walkable but does not block light
-export function isWater(x, z) { return country(x, z) || (x > 37 && x < 68.5 && z > DOWN.c0 && z < DOWN.c1) || (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 68 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function isWater(x, z) { return country(x, z) || (x > 37 && x < 68.5 && z > DOWN.c0 && z < DOWN.c1) || (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 130 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
 export function blocksLight(x, z) { return x > 31 && z > 41 || x < -97 && (stableWall(x, z) || garageWall(x, z)) || dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------

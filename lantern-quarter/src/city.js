@@ -13,6 +13,7 @@ import { buildBank, tieUp } from './bank.js';
 import { HOUSE } from './windows.js';
 import { buildDrowned } from './drowned.js';
 import { buildDownmarket } from './downmarket.js';
+import { buildLong } from './bridge.js';
 import { buildSquare } from './square.js';
 import { Rig } from './rig.js';
 import { buildPlaces, leafAtlas, turf } from './places.js';
@@ -204,7 +205,7 @@ export function buildCity(scene, T) {
     function door(x, glazed) {
       if (glazed) { // shop doors: panel below, a real pane above
         const c = new THREE.Color(S.paint).multiplyScalar(1.15); holes.push({ x, w: 0.95, y: 0, h: 2.2 }); K.box('wood', x, 0, -0.22, 0.95, 0.95, 0.055, c, { ao: 0.45 }); K.box('wood', x, 2.08, -0.22, 0.95, 0.12, 0.055, c); for (const X of [x, x + 0.83]) K.box('wood', X, 0.95, -0.22, 0.12, 1.13, 0.055, c); K.box('wood', x + 0.12, 1.66, -0.215, 0.71, 0.03, 0.045, c); K.box('wood', x + 0.14, 0.2, -0.165, 0.67, 0.6, 0.02, c);
-        panes.push({ frame: K.m.clone(), x: x + 0.12, y: 0.95, z: -0.19, w: 0.71, h: 1.13 }); K.lathe('metal', x + 0.88, 1.02, -0.13, [[0.001, -0.03], [0.026, -0.018], [0.03, 0], [0.026, 0.018], [0.001, 0.03]], 10, 0xb08a4a); K.box('stone', x - 0.1, 0, 0, 1.15, 0.12, 0.35, 0x8a8276); K.box('wood', x - 0.1, 2.2, 0, 1.15, 0.14, 0.1, S.wood, { swap: true }); return;
+        if (!quiet) panes.push({ frame: K.m.clone(), x: x + 0.12, y: 0.95, z: -0.19, w: 0.71, h: 1.13 }); K.lathe('metal', x + 0.88, 1.02, -0.13, [[0.001, -0.03], [0.026, -0.018], [0.03, 0], [0.026, 0.018], [0.001, 0.03]], 10, 0xb08a4a); K.box('stone', x - 0.1, 0, 0, 1.15, 0.12, 0.35, 0x8a8276); K.box('wood', x - 0.1, 2.2, 0, 1.15, 0.14, 0.1, S.wood, { swap: true }); return;
       }
       holes.push({ x, w: 0.95, y: 0, h: 2.2 }); K.box('wood', x, 0, -0.22, 0.95, 2.2, 0.06, S.paint, { ao: 0.45 });
       for (const [a, b] of [[0.2, 0.75], [1.15, 0.85]]) K.box('wood', x + 0.12, a, -0.16, 0.71, b, 0.025, S.paint);
@@ -281,7 +282,7 @@ export function buildCity(scene, T) {
     const cx = r.range(0.5, w - 0.9), cz = -r.range(2.2, 4.5), ch = r.range(2.2, 3.6);
     K.box('brick', cx, top, cz, 0.62, ch, 0.62, 0x9c8478); K.box('brick', cx - 0.06, top + ch, cz - 0.06, 0.74, 0.14, 0.74, 0x8a7468);
     for (const q of [0.16, 0.46]) K.cyl('plain', cx + q, top + ch + 0.1, cz + 0.31, 0.09, 0.4, 7, 0x8a4a34, 0.07);
-    if (r.chance(0.4)) smoke.push({ p: K.world(cx + 0.3, top + ch + 0.6, cz + 0.3), k: 1 });
+    if (r.chance(0.4) && !quiet) smoke.push({ p: K.world(cx + 0.3, top + ch + 0.6, cz + 0.3), k: 1 });
     if (r.chance(0.3)) { const tx = r.range(0.8, w - 0.8); for (const [a, b] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) K.tube('wood', [[tx + a, top - 0.05, -2 + b], [tx + a * 0.8, top + 2.55, -2 + b * 0.8]], 0.05, 4, 0x4a3a2e); for (const q of [-0.5, 0, 0.5]) K.box('wood', tx - 0.8, top + 2.5, -2.06 + q, 1.6, 0.11, 0.12, 0x4a3a2e, { swap: true }); for (const y of [0.35, 1.05]) K.lathe('metal', tx, top + 2.6 + y, -2, [[0.74, 0], [0.762, 0], [0.762, 0.05], [0.74, 0.05]], 12, 0x35302c); K.cyl('wood', tx, top + 2.6, -2, 0.75, 1.5, 12, 0x7a6450); K.lathe('iron', tx, top + 4.1, -2, [[0.74, -0.02], [0.85, -0.04], [0.02, 0.55]], 12, 0x8a7a6c); }
     // ---- pipes, cables, blade signs
     for (let n = r.int(1, 3); n--;) { const px = r.pick([0.09, w - 0.09, r.range(0.2, w - 0.2)]); if (Math.min(px, w - px) >= 0.12) continue; K.tube('metal', [[px, GH + 0.05, jet + 0.08], [px, top - 0.4, jet + 0.08], ...(rt < 0.45 ? [[px, top - 0.16, jet + ov + 0.03]] : [[px, top - 0.05, jet + 0.08], [px, top + 0.03, jet - 0.04]])], 0.05, 6, 0x4a3c32); for (let y = GH + 0.6; y < top - 0.5; y += 1.4) K.box('metal', px - 0.07, y, jet - 0.005, 0.14, 0.04, 0.1, 0x35302c); }
@@ -556,7 +557,7 @@ export function buildCity(scene, T) {
   const Q = -29.85, stake = (x, z) => { K.frame(x, -2.4, z); K.lathe('wood', 0, 0, 0, [[0.13, 0, 0.3], [0.125, 1.7, 0.35], [0.12, 1.85, 0.8], [0.115, 2.75], [0.06, 2.86], [0.001, 2.87]], 9, 0x6a5844); K.lathe('metal', 0, 2.35, 0, [[0.112, 0], [0.126, 0], [0.126, 0.05], [0.112, 0.05]], 9, 0x2a2622); return [x, -0.12, z]; };
   boat(-31.55, -10.3, 0.05, 6.5, 0x2c5450, 0xa8884c, true, 1, [[Q, 0.50, -8.5], [Q, 0.50, -13]]); boat(-31.3, -1.1, -0.04, 4.7, 0x6e3022, 0xb8a888, false, 1, [[Q, 0.50, 0.5], [Q, 0.50, -4]]); boat(-31.75, 5.8, 0.10, 6, 0x4a4636, 0x7a3a26, true, 1, [[Q, 0.50, 5], [Q, 0.50, 2.75]], { z: 3.3 }); boat(-46, -21, 1.2, 7, 0x33485c, 0xb09a6a, true, 1, [stake(-42.0, -19.0), stake(-50.2, -23.2)]); boat(-53, 16, 0.5, 7, 0x5a3c2e, 0x8a9484, true, 1, [stake(-50.6, 20.4), stake(-55.6, 11.9)]);
   const waterMat = makeWater(); // finely divided only where the swell can be seen
-  const wgeo = (() => { const X = [-150, -92], Z = [-140, -60, -40]; for (let x = -88.2; x < -30.1; x += 0.6) X.push(x); X.push(-30); for (let z = -30; z <= 22; z += 0.6) Z.push(z); Z.push(40, 120); const g = new THREE.PlaneGeometry(1, 1, X.length - 1, Z.length - 1), p = g.attributes.position; for (let j = 0, n = 0; j < Z.length; j++) for (let i = 0; i < X.length; i++, n++) p.setXYZ(n, X[i], -Z[j], 0); g.computeBoundingSphere(); return g; })();
+  const wgeo = (() => { const X = [-150, -92], Z = [-140, -60, -40]; for (let x = -88.2; x < -30.1; x += 0.6) X.push(x); X.push(-30); for (let z = -30; z <= 22; z += 0.6) Z.push(z); for (let z = 23.3; z < 60; z += 1.3) Z.push(z); for (let z = 60; z < 93; z += 0.75) Z.push(z); for (let z = 93, d = 1; z < 330; z += d, d *= 1.16) Z.push(z); const g = new THREE.PlaneGeometry(1, 1, X.length - 1, Z.length - 1), p = g.attributes.position; for (let j = 0, n = 0; j < Z.length; j++) for (let i = 0; i < X.length; i++, n++) p.setXYZ(n, X[i], -Z[j], 0); g.computeBoundingSphere(); return g; })();
   const water = new THREE.Mesh(wgeo, waterMat); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.75, 0); water.receiveShadow = true; scene.add(water);
   // far shore silhouettes with lights
   const paneG = new THREE.PlaneGeometry(1, 1), farlit = new Instances(paneG, glow), townlit = new Instances(paneG, glow), qh = rng(77113), stood = [];
@@ -582,9 +583,14 @@ export function buildCity(scene, T) {
   for (let L = 0; L < 2; L++) for (let i = 0; i < 40; i++) { // two ranks of roofs, stepped back
     const th = -1.62 + i * 0.081 + r() * 0.012, R = (L ? 112 : 86) + r() * 9, h = r.range(3, 8) * (L ? 1.7 : 1) * (r.chance(0.15) ? 1.6 : 1), w = Math.min(r.range(5, 10), R * 0.081 - 0.9), yaw = Math.PI / 2 + th; let X = -20 - Math.cos(th) * R, Z = -4 + Math.sin(th) * R; if (X < -62) X = Math.min(X, L ? -112 : -98); else Z = Math.sign(Z) * Math.max(Math.abs(Z), 86); // behind the near houses of the far bank, and beyond the bends of the river
     const t = r(), rise = t < 0.55 ? r.range(1.2, 3) : t < 0.68 ? 2 : t < 0.8 ? r.range(5, 9) * 0.28 : r.range(1, 3); for (let q = 0; q < 6; q++) if (r.chance(0.6)) { r(); r(); r(); }
-    if (stood.some(([x, z, v]) => Math.hypot(x - X, z - Z) < (v + w) / 2 + 0.3) || X > -34 && X < 28 && Z > 40 && Z < 104) continue; stood.push([X, Z, w]); K.tag = X < -62 ? 'skyline' : 0; K.frame(X, -0.1, Z, yaw); townhouse(w, h, t < 0.35 ? 'hip' : t < 0.55 ? 'gable' : t < 0.68 && !L ? 'dome' : t < 0.8 ? 'works' : 'flat', rise, !L, L ? 0.16 : 0.24, yaw);
+    if (stood.some(([x, z, v]) => Math.hypot(x - X, z - Z) < (v + w) / 2 + 0.3) || X > -34 && X < 28 && Z > 40 && Z < 104 || X > -100 && X <= -20 && Z > 40) continue; // the square stands there now, and the river runs on past the bridge
+    stood.push([X, Z, w]); K.tag = X < -62 ? 'skyline' : 0; K.frame(X, -0.1, Z, yaw); townhouse(w, h, t < 0.35 ? 'hip' : t < 0.55 ? 'gable' : t < 0.68 && !L ? 'dome' : t < 0.8 ? 'works' : 'flat', rise, !L, L ? 0.16 : 0.24, yaw);
   }
-  K.tag = 0;
+  K.tag = 0; { let z = 95.4; for (const [w, h, k, rise] of [[8.6, 8.9, 'hip', 2.4], [10.2, 6.1, 'gable', 2.8], [7.4, 11.7, 'flat', 0], [9.0, 8.9, 'gable', 2.6], [8.0, 6.1, 'hip', 2.2], [9.6, 8.9, 'works', 2]]) { K.frame(-24.9, 0, z + w / 2, W); townhouse(w, h, k, rise, true, 0.4, W); z += w + 0.35; }
+    // and where the river turns away: the far side of the bend, and the banks down to it, small and dim in the haze
+    K.box('stone', -110, -2.4, 236, 160, 2.45, 14, 0x6e675a, { skip: 'btlr' }); K.quad('sett', [-110, 0.05, 250], [50, 0.05, 250], [50, 0.05, 236], [-110, 0.05, 236], [0, 0, 40, 3.5], 0x8c8a84);
+    const kinds = ['hip', 'gable', 'works', 'gable', 'flat', 'hip', 'gable', 'dome'], row = (x, z, dx, dz, n, yaw, m) => { for (let i = 0, s = 0; i < n; i++) { const k = kinds[(i * 3 + m) % 8], w = 7 + (i * 37 + m * 11) % 5, h = [6.1, 8.9, 6.1, 11.7, 8.9][(i * 2 + m) % 5]; K.frame(x + dx * (s + w / 2), 0, z + dz * (s + w / 2), yaw); townhouse(w, h, k, 2.1 + (i * 7 + m) % 4 * 0.3, false, 0.28, yaw); s += w + (i % 3 === 1 ? 2.2 : 0.35); } };
+    row(-100, 243, 1, 0, 13, Math.PI, 1); row(-93.2, 122, 0, 1, 10, E, 4); row(-24.9, 154, 0, 1, 7, W, 2); } // the quay below the bridge
 
   // ---------------------------------------------------------------- overhead: wires, strings, lanterns
   K.frame(0, 0, 0);
@@ -667,12 +673,12 @@ export function buildCity(scene, T) {
   // ---------------------------------------------------------------- the west and east loops, laid out from their own draws
   r = rng(70707); d2 = rng(5150);
   const places = buildPlaces({ K, cord, scene, mats, plots, PASS, rng, get r() { return r; }, get d2() { return d2; }, lamp, lantern, bulb, glass, band, building, stall, place, box, barrel, sacks, post, plants, railing, wallLamp, board, banner, solid, camBox, put, crop1, strung, slate, laundry, string, pave, boat, awning, smoke, vendors, browsers, water, E, W });
-  r = rng(31337); d2 = rng(2718); const bank = buildBank({ building, plots, rear: places.rear, pave, post, K, rng, lantern, glass, smoke, solid, camBox, barrel, box, sacks, scene, mats, T }); delete places.rear; /* builders are let go, with the raw geometry they hold */
+  r = rng(31337); d2 = rng(2718); const bank = buildBank({ building, hush: v => quiet = v, plots, rear: places.rear, pave, post, K, rng, lantern, glass, smoke, solid, camBox, barrel, box, sacks, scene, mats, T }); delete places.rear; /* builders are let go, with the raw geometry they hold */
   // her sisters and her neighbours over there: the ferry herself, two boats at the wharf and one turned up on trestles for tarring
   boat(-36.22, -5, 0, 6.6, 0x24363c, 0xb89a54, false, 1, [[-34.78, -0.02, -4.14], [-34.88, 0.44, -6.11]], { B: 2.0, F: 0.46, D: 0.28, ferry: true, wall: -35, seed: 907 });
   boat(-76.65, -8.0, 0.03, 5.2, 0x4e4a3a, 0x8a5a34, false, -1, [[-78.45, 0.3, -5.2], [-78.45, 0.3, -10.4]], { wall: -77.86, edge: [-77.86, 0.18], seed: 911 }); boat(-76.7, 5.0, Math.PI - 0.04, 4.9, 0x5e2e24, 0xa89878, false, 1, [[-78.45, 0.3, 3.0], [-78.45, 0.3, 7.2]], { wall: -77.86, edge: [-77.86, 0.18], seed: 914 });
   for (const o of fleet) { const quay = o.ties?.[0][0] === Q; if (quay) o.edge = [-30.35, 0.08]; if (o.edge) for (const [x, y, z] of o.ties) { K.frame(0, 0, 0); const r = quay ? 0.088 : 0.099; tieUp(K, x, y - 0.030, z, r - 0.012, 0x9a8866); } } // each line is hitched round its bollard
-  r = rng(60611); const drowned = buildDrowned({ K, scene, pave, solid, glass, barrel, waterMat }, bank.kit); const down = buildDownmarket({ K, scene, q: rng(71177), ...drowned.tools }); delete bank.kit; r = rng(86028); d2 = rng(4799); const square = buildSquare({ K, scene, building, pave, arch, lantern, wallLamp, solid, camBox, glass, rng, stall, awning, board, bulb, vendors, browsers, pail, bucketful }); K.tag = 0;
+  r = rng(60611); const drowned = buildDrowned({ K, scene, pave, solid, glass, barrel, waterMat }, bank.kit); const down = buildDownmarket({ K, scene, q: rng(71177), ...drowned.tools }); const yard = bank.kit; delete bank.kit; r = rng(86028); d2 = rng(4799); const square = buildSquare({ K, scene, building, pave, arch, lantern, wallLamp, solid, camBox, glass, rng, stall, awning, board, bulb, vendors, browsers, pail, bucketful }); const long = buildLong({ K, lantern, solid, glass }, yard); K.tag = 0;
   for (const k in bank.mats) if (mats[k]) throw new Error('two materials called ' + k);
   const statics = K.build(scene, { ...mats, ...bank.mats }, ['cloth', 'leaf', 'blade', 'bush', 'frond']).flatMap(m => ['farm', 'bank', 'bankfine', 'face'].includes(m.userData.tag) ? chop(m, m.userData.tag === 'farm' ? 30 : 36) : [m]); bank.far.list = statics.filter(m => m.userData.tag === 'inn' || m.userData.tag === 'innfine' || m.userData.tag === 'innroom'); for (const m of bank.far.list) { m.userData.range = m.userData.tag === 'innfine' ? 60 : m.userData.tag === 'innroom' ? 34 : 420; m.visible = false; } bank.far.mats = { ...mats, ...bank.mats }; townlit.build(scene); bank.farm.skyline = [farlit.build(scene), ...statics.filter(m => m.userData.tag === 'skyline')]; /* the roofs that close the view from the quarter: from the gallery one looks past them, to the fields */ bank.farm.list.push(...statics.filter(m => m.userData.tag === 'farm')); for (const m of statics) if (m.name === 'roof') { m.castShadow = false; m.renderOrder = 4; }
   mats.window.name = 'window';
