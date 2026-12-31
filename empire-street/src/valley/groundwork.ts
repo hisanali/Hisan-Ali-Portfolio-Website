@@ -4,6 +4,7 @@
 
 import type * as THREE from 'three';
 import { sewParts } from '../gfx/characters';
+import { fetchPressed, pressedReady } from '../gfx/cars/pack';
 import { Ground } from './ground';
 import { Network } from './network';
 import { Paving } from './paving';
@@ -14,11 +15,14 @@ import { buildWater } from './water';
 export interface Groundwork { net: Network; terrain: Terrain; land: THREE.Object3D[]; scenery: Scenery }
 
 function* build(): Generator<void, Groundwork> {
+  void fetchPressed().catch(() => { /* asked for again below */ });
   const net = new Network(); yield;
   const terrain = new Terrain(net, true); yield* terrain.bake();
   const paving = new Paving(net, terrain, true); yield* paving.build(); terrain.paving = paving;
   const ground = new Ground(net, terrain, true); yield* ground.build();
   const land = [ground.group, buildWater(terrain)]; yield;
+  // The parked cars are among what stands there.
+  let gone = false; fetchPressed().catch(() => { gone = true; }); while (!pressedReady() && !gone) yield;
   const scenery = yield* raiseScenery(net, terrain, Math.min(innerWidth, innerHeight) < 600);
   yield* sewParts();
   return { net, terrain, land, scenery };

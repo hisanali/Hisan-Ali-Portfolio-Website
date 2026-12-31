@@ -23,7 +23,7 @@ export const styleAt = (n: number): CarStyle | undefined => ROW[((n % ROW.length
 /** What a shop's customer drives, told from the paint alone, so that everyone in a room sees the same car. */
 export const styleFor = (color: number) => styleAt((color >> 3) + (color >> 12));
 
-const SHAPES: Record<CarStyle, (b: Builder, c: number) => void> = { ...BODIES, ...MARQUES };
+const SHAPES: Record<CarStyle, (b: Builder, c: number, near?: boolean) => void> = { ...BODIES, ...MARQUES };
 /** The grand ones only come in the colours that suit them; any other paint is matched to the nearest order book. */
 const BOOK: Partial<Record<CarStyle, number[]>> = {
   baron: [0x1b1d21, 0x3f4a3c, 0xe9e6dd, 0x5a6268, 0x6d1f26], fellrunner: [0x6f7a5c, 0xb9a27c, 0x4d6470, 0xa8552f, 0xe4e0d4],
@@ -148,18 +148,19 @@ export function rod(b: Builder, a: [number, number, number], c: [number, number,
 
 const cache = new Map<string, THREE.BufferGeometry>();
 /** `parked` brings its own steering wheel; one that is driven is given a wheel that turns. */
-export function styleGeometry(style: CarStyle, paint: number, parked = false): THREE.BufferGeometry {
+export function styleGeometry(style: CarStyle, paint: number, parked = false, near = false): THREE.BufferGeometry {
   const color = paintFor(style, paint); painted.add(color);
-  const key = style + color + parked + (isBare() ? 'bare' : '') + (crafting() ? 'c' : ''); let g = cache.get(key);
-  if (!g) { const make = () => { const b = new Builder(); SHAPES[style](b, color); return b; }, b = parked ? crafted('body', make) : make(); if (parked && style === 'buggy') b.custom(new THREE.TorusGeometry(rim.radius, 0.021, 8, 24), INK, -cabinSize.side, rim.y, rim.z, { rx: rim.tilt }); g = b.geometry(); cache.set(key, parked ? shorthand(g) : g); }
+  const key = style + color + parked + near + (isBare() ? 'bare' : '') + (crafting() ? 'c' : ''); let g = cache.get(key);
+  if (!g) { const make = () => { const b = new Builder(); SHAPES[style](b, color, near); return b; }, b = parked ? crafted('body', make) : make(); if (parked && style === 'buggy') b.custom(new THREE.TorusGeometry(rim.radius, 0.021, 8, 24), INK, -cabinSize.side, rim.y, rim.z, { rx: rim.tilt }); g = b.geometry(); cache.set(key, parked ? shorthand(g) : g); }
   return g;
 }
 /** Foot of the windscreen as [y, z], and how far it leans, for the wipers. */
-const SCREENS: Record<CarStyle, [number, number, number]> = { bubble: [0.95, 0.83, -0.8], estate: [0.96, 0.91, -0.85], coupe: [0.86, 0.72, -0.98], offroad: [1.17, 0.69, -0.42], limousine: [1.1, 0.71, -0.46], camper: [1.12, 1.87, -0.53], buggy: [0.92, 0.64, -0.35], baron: [1.24, 0.75, -0.25], fellrunner: [1.25, 0.86, -0.5], grandee: [1.3, 1.1, -0.65], solenne: [0.93, 0.95, -1.05],
+const SCREENS: Record<CarStyle, [number, number, number]> = { bubble: [0.95, 0.83, -0.8], estate: [0.96, 0.91, -0.85], coupe: [0.86, 0.72, -0.98], offroad: [1.17, 0.69, -0.42], limousine: [1.1, 0.71, -0.46], camper: [1.12, 1.87, -0.53], buggy: [0.92, 0.64, -0.35], baron: [1.24, 0.75, -0.25], fellrunner: [1.25, 0.86, -0.5], grandee: [1.29, 1.3, -0.95], solenne: [0.93, 0.95, -1.05],
   drover: [1.27, 0.75, -0.32], falchion: [0.86, 0.88, -1.03], halcyon: [1.2, 1.06, -0.83], larkspur: [1.11, 0.98, -0.95] };
 const SCREEN = new THREE.BoxGeometry(1.18, 0.72, 0.02);
-export function styleMesh(style: CarStyle, color: number): THREE.Mesh {
-  const m = new THREE.Mesh(styleGeometry(style, color), MAT.solid); m.receiveShadow = true; m.userData.style = style; m.userData.screen = SCREENS[style]; m.add(carGroundShadow());
+/** `near` is for the one car you sit in or stand beside, on a machine that can draw every part of it. */
+export function styleMesh(style: CarStyle, color: number, near = false): THREE.Mesh {
+  const m = new THREE.Mesh(styleGeometry(style, color, false, near), MAT.solid); m.receiveShadow = true; m.userData.style = style; m.userData.screen = SCREENS[style]; m.add(carGroundShadow());
   if (style === 'buggy') { m.userData.openCar = true; const s = new THREE.Mesh(SCREEN, MAT.glass); s.position.set(0, 1.29, 0.505); s.rotation.x = -0.355; m.add(s); }
   return m;
 }

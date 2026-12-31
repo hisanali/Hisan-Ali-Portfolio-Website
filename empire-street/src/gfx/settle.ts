@@ -56,7 +56,8 @@ function sides(g: THREE.BufferGeometry, part: number) {
 
 export function settle(parts: THREE.BufferGeometry[]) {
   if (parts.length < 2) return;
-  let faces = parts.map(sides);
+  // A car that was drawn with every gap in its place is left as it is.
+  let faces = parts.map((p, i) => p.userData.still ? [] : sides(p, i));
   // Parts that only touched can overlap by a hair once one of them has moved, so look again.
   let moved: Set<number> | undefined;
   for (let round = 0; round < 3; round++) { moved = ease(parts, faces, moved); if (!moved.size) return; faces = faces.map((f, i) => moved!.has(i) ? sides(parts[i], i) : f); for (const f of faces.flat()) f.out = 0; }
