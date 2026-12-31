@@ -740,3 +740,4 @@ The first figure for turning back was taken part of the way through the work, af
 - In traffic it has 41,393 triangles, against 31,000 to 36,000 for the other styles measured, and it is quicker to build.
 - Not tested on a real phone or iPad.
 - `valleytest carparks` still fails on the same three car-and-wall touches as 0.71. `traffic` failed once (vans and a truck touching while turning) and passed on a second run; 0.71 passed its one run.
+- Published on 31 December 2026 as version 0.72, build 191 (`994fc8dfe`), at the owner's request. All 45 live game files match the build, and the new SUV loads on the live site at phone size.
