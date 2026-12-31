@@ -355,9 +355,9 @@ export interface LampLayout {
 export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'engine' | 'scooter' | 'pickup' | CarStyle, LampLayout> = {
   engine: { hx: 0.78, y: 0.98, front: 2.96, tx: 0.92, ty: 0.86, back: -2.96, beam: 4 },
   bus: { hx: 0.74, y: 0.78, front: 2.73, tx: 0.84, ty: 0.88, back: -2.7, beam: 4, ax: 0.84, ay: 0.73 },
-  car: { hx: 0.58, y: 0.56, front: 1.88, tx: 0.58, ty: 0.58, back: -1.88, beam: 3.2 },
-  pickup: { hx: 0.68, y: 0.94, front: 2.28, tx: 0.82, ty: 1.05, back: -2.26, beam: 3.4, ax: 0.82, ay: 0.92 },
-  van: { hx: 0.6, y: 0.62, front: 2.15, tx: 0.78, ty: 0.88, back: -2.16, beam: 3.4, ax: 0.78, ay: 0.72 },
+  car: { hx: 0.58, y: 0.625, front: 1.77, tx: 0.6, ty: 0.71, back: -1.8, beam: 3.2 },
+  pickup: { hx: 0.7, y: 0.85, front: 2.1, tx: 0.83, ty: 0.94, back: -2.2, beam: 3.4, ax: 0.83, ay: 0.74 },
+  van: { hx: 0.68, y: 0.73, front: 2.0, tx: 0.87, ty: 0.9, back: -2.13, beam: 3.4, ax: 0.87, ay: 0.69 },
   truck: { hx: 0.78, y: 1.0, front: 3.29, tx: 0.92, ty: 0.9, back: -3.4, beam: 4, ax: 0.92, ay: 0.79 },
   scooter: { hx: 0, y: 1.08, front: 0.62, tx: 0, ty: 0.605, back: -1.005, beam: 2.2 },
   bubble: { hx: 0.53, y: 0.585, front: 1.4, tx: 0.56, ty: 0.56, back: -1.42, beam: 3 },
