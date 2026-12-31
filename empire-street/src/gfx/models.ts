@@ -8,7 +8,7 @@ import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
 import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
-import { Builder, MAT, crafting, shade } from './builder';
+import { Builder, MAT, crafting, isBare, shade } from './builder';
 import { KIND, mark } from './finish';
 export { tree, floweringTree, palm } from './trees';
 
@@ -266,12 +266,12 @@ const truckCache = new Map<number, THREE.BufferGeometry>();
 
 /** Articulated lorry: a cab and a long box trailer. Faces +z. */
 export function truckMesh(color: number): THREE.Mesh {
-  let g = truckCache.get(color);
+  let g = truckCache.get(color+(crafting()?0x4000000:0));
   if (!g) {
     const b = new Builder();
     truckBody(b, color);
     g = b.geometry();
-    truckCache.set(color, g);
+    truckCache.set(color+(crafting()?0x4000000:0), g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true;
@@ -980,7 +980,7 @@ const carCache = new Map<number, THREE.BufferGeometry>();
 export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
   // A car made with a finish and a plain one are two shapes.
-  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0);
+  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0) + (isBare() ? 0x8000000 : 0);
   const hit = carCache.get(key);
   if (hit) return hit;
   const b = new Builder();
@@ -989,7 +989,7 @@ export function carGeometry(color: number, open = false, separateWheels = false)
   const hatch = index === 0 || index === 5 || index === 6;
   if (open) openBody(b, color, !separateWheels, color === CAB_PAINT); else townBody(b, color, wagon ? 'wagon' : hatch ? 'hatch' : 'saloon');
   const trim = 0x343c42;
-  if (open) {
+  if (open && !isBare()) {
     // Two rows of leather seats inside a low beltline leave both players visible from above.
     b.box(.095,.22,1.79,trim,0,.54,-.31,{r:.028});
     for(const side of [-1,1]){
@@ -1020,12 +1020,12 @@ const scooterCache = new Map<number, THREE.BufferGeometry>();
 
 /** Delivery scooter with a pizza box on the back; the rider is a character drawn on top. Faces +z. */
 export function scooterMesh(color: number): THREE.Mesh {
-  let g = scooterCache.get(color);
+  let g = scooterCache.get(color+(crafting()?0x4000000:0));
   if (!g) {
     const b = new Builder();
     scooterBody(b, color);
     g = b.geometry();
-    scooterCache.set(color, g);
+    scooterCache.set(color+(crafting()?0x4000000:0), g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true; m.userData.lampKind = 'scooter';
@@ -1297,7 +1297,7 @@ const vanCache = new Map<number, THREE.BufferGeometry>();
 
 /** Box van for furniture deliveries. Faces +z. */
 export function vanMesh(color: number, medical=false): THREE.Mesh {
-  const key=medical?color+0x1000000:color;
+  const key=(medical?color+0x1000000:color)+(crafting()?0x4000000:0);
   let g = vanCache.get(key);
   if (!g) {
     const b = new Builder();

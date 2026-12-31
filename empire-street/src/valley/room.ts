@@ -269,6 +269,9 @@ export class ValleyRoom implements Room {
   /** The car somebody is at the wheel of. */
   protected carOf(number: number) { return number === this.myNumber ? this.valley.atWheel : this.mates.get(number)?.cars.find(c => c.driving); }
 
+  /** The car this player is a passenger in. */
+  get carriage() { return this.riding ? this.carOf(this.riding) : undefined; }
+
   // ---- riding along ------------------------------------------------------------------------------
   /** Somebody who is on a bicycle, with room on the rack behind them. */
   protected cyclist(number: number) { const a = number === this.myNumber ? this.valley.player : this.mates.get(number)?.actor; return a?.cycling && !a.passenger ? a : undefined; }

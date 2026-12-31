@@ -214,6 +214,7 @@ export class CarBody {
 export class CarCabin {
   private low: Outline; private high: Outline; private yf: (z: number) => number;
   constructor(readonly b: Builder, readonly paint: number, readonly c: Cabin, readonly waist: (x: number, z: number) => number) {
+    b.cabin ??= this;
     const [bf, br] = c.bow ?? [0.3, 0.26], n = c.corner ?? 3.6;
     this.low = new Outline({ hw: c.wb, front: c.foot[0], rear: c.foot[1], lf: bf, lr: br, nf: n, nr: n }); this.high = new Outline({ hw: c.wr, front: c.roof[0], rear: c.roof[1], lf: bf * 0.72, lr: br * 0.8, nf: n, nr: n });
     const m = (c.roof[0] + c.roof[1]) / 2, [a, r] = c.fall ?? [0.035, 0.05]; this.yf = z => c.y - (z > m ? a * ((z - m) / (c.roof[0] - m)) ** 2 : r * ((z - m) / (c.roof[1] - m)) ** 2);

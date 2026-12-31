@@ -6,6 +6,9 @@ const SKIRTS = new Set(['skirt', 'longSkirt', 'parka', 'overcoat', 'chef', 'bib'
 const SKIN = new Set(['head', 'arm', 'leg']), SHOES = new Set(['sneaker', 'boot']), LEGS = new Set(['trousers', 'shorts', 'swim']);
 export const HAIRS = ['short', 'bob', 'ponytail', 'bun', 'curly', 'quiff', 'plaits'] as const;
 const kindOf = (name: string): Cloth => SKIN.has(name) ? 'skin' : ONHEAD.has(name) ? 'head' : (HAIRS as readonly string[]).includes(name) ? 'hair' : SHOES.has(name) ? 'shoe' : LEGS.has(name) ? 'leg' : SKIRTS.has(name) ? 'drape' : name === 'backpack' ? 'pack' : 'fitted';
+/** What somebody looking out of their own eyes sees of themselves: neither head and hair nor what is worn on them. */
+export const offHead = (parts: readonly string[]) => { let own = below.get(parts); if (!own) below.set(parts, own = parts.filter(p => { const k = kindOf(p); return p !== 'head' && p !== 'scarf' && k !== 'head' && k !== 'hair' && k !== 'tail'; })); return own; };
+const below = new WeakMap<readonly string[], string[]>();
 
 /** Which of a person's colours each of the six materials of a piece takes. */
 export const COLOURS = 20;

@@ -713,3 +713,11 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Cabins are pressed from finer facets, so no metal shows through a window.
 - [ ] Not tried on a real phone.
 - Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
+
+## 0.70: car interiors
+
+- [x] Cabin, dashboard, seats, wheel, pedals and door linings in every driven car, taxi, pickup, van and lorry
+- [x] View from the driver's seat, with a button for touch and C for the keyboard
+- [x] Every model looked at from inside, day or night; doors and stepping in looked at on six
+- [ ] A real phone: a driven car has more to draw than before (about 56,000 to 74,000 triangles), and that is not measured on one
+- [ ] Buses, fire engine and scooters keep their earlier cabs

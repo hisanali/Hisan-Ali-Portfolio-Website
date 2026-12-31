@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import type { VehicleSpec } from '../valley/vehicles';
 import { Builder, MAT, isSolid } from './builder';
+import { CAR_GLASS } from './car-cabin';
+import type { Cabin } from './car-interior';
 
 type Cut = { inside?: THREE.BufferGeometry; outside: THREE.BufferGeometry };
 /** Shapes kept for the next time the same vehicle opens. */
@@ -53,6 +55,8 @@ function cut(geo: THREE.BufferGeometry, box: THREE.Box3, place: THREE.Matrix4): 
   return { inside: make(inn), outside: make(out) };
 }
 
+/** Parts of a fitted cabin that no door takes with it. */
+const FITTINGS = new Set(['cabin', 'card', 'steering', 'dials', 'needle']);
 const DARK = 0x23262b, RUBBER = 0x15181c, CHROME = 0xc9ced1, CLOTH = 0x9a7650, LEATHER = 0x5d4531;
 
 export interface OpenDoor {
@@ -65,7 +69,7 @@ export interface OpenDoor {
 }
 
 /** Cut a door in the vehicle, on `side`. */
-export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, paint: number): OpenDoor | undefined {
+export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, paint: number, fitted?: Cabin): OpenDoor | undefined {
   const d = spec.door; if (!d) return undefined;
   const wide = d.leaves ?? 1, body = mesh.geometry, hidden: THREE.Object3D[] = [], added: THREE.Object3D[] = [], far = spec.hw + 0.35;
   const long = (d.z1 - d.z0) / wide, skin = spec.hw - d.skin, hinge = skin - 0.02;
@@ -90,13 +94,13 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
     if (m === mesh) { mesh.geometry = left; return; }
     const rest = new THREE.Mesh(left, m.material); rest.castShadow = m.castShadow; rest.receiveShadow = m.receiveShadow; rest.renderOrder = m.renderOrder; mesh.add(rest); added.push(rest); m.visible = false; hidden.push(m);
   };
-  if (!spec.open && !d.cab.roof) {
+  if (!fitted && !spec.open && !d.cab.roof) {
     // Closed cabs are solid shapes: hollow this one out.
     const c = d.cab, key = 'cab'; let byKey = cuts.get(mesh.geometry); if (!byKey) cuts.set(mesh.geometry, byKey = new Map());
     let room = byKey.get(key); if (room === undefined) byKey.set(key, room = cut(mesh.geometry, new THREE.Box3(new THREE.Vector3(-d.x - 0.01, c.y0, c.z0), new THREE.Vector3(d.x + 0.01, c.y1, c.z1)), new THREE.Matrix4()));
     if (room) mesh.geometry = room.outside;
   }
-  const parts = mesh.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.visible && (isSolid(o.material) || o.material === MAT.glass));
+  const parts = mesh.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.visible && !FITTINGS.has(o.name) && (isSolid(o.material) || o.material === MAT.glass || o.material === CAR_GLASS));
   const bounds = new THREE.Box3();
   carve(mesh);
   // Doors belong to one side; the windscreen and the roof reach right across and stay.
@@ -112,6 +116,7 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
     if (!d.tall) b.box(deep - 0.035, 0.022, w - 0.02, paint, side * (d.x + deep / 2), belt - 0.024, mid, { r: 0.008 });
     b.box(0.045, 0.085, 0.026, CHROME, side * (d.x + deep / 2), d.y0 + (belt - d.y0) * 0.55, latch + inward * 0.004); b.box(0.02, 0.04, 0.03, DARK, side * (d.x + deep / 2), d.y0 + (belt - d.y0) * 0.55 + 0.022, latch + inward * 0.002);
     // The lining: a padded card, a stitched panel, an armrest that is also the pull, the lever and the winder.
+    if (!fitted) {
     const card = spec.open ? CLOTH : 0x4a4f57, trim = spec.open ? LEATHER : DARK, tall = belt - d.y0;
     b.box(0.045, tall - 0.03, w - 0.03, card, X, d.y0 + 0.015, mid, { r: 0.018 });
     b.box(0.03, tall * 0.4, w - 0.14, trim, X - side * 0.028, d.y0 + tall * 0.1, mid, { r: 0.012 });
@@ -126,8 +131,9 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
       const top = d.y1 - 0.05;
       b.box(0.03, top - belt - 0.06, w - 0.12, 0x9fc4cf, X, belt + 0.02, mid); for (const z of [l.z0 + 0.03, l.z1 - 0.03]) b.box(0.05, top - belt, 0.05, DARK, X, belt - 0.01, z, { r: 0.012 }); b.box(0.05, 0.05, w - 0.02, DARK, X, top - 0.03, mid, { r: 0.012 }); b.box(0.055, 0.035, w - 0.02, RUBBER, X, belt - 0.018, mid, { r: 0.01 });
     }
+    }
     // Hinges.
-    for (const y of [0.18, 0.72]) b.cyl(0.02, 0.02, 0.09, 0x6d747b, side * (hinge - 0.045), d.y0 + tall * y, (l.front ? l.z1 : l.z0) - inward * 0.012, { seg: 10 });
+    for (const y of [0.18, 0.72]) b.cyl(0.02, 0.02, 0.09, 0x6d747b, side * (hinge - 0.045), d.y0 + (belt - d.y0) * y, (l.front ? l.z1 : l.z0) - inward * 0.012, { seg: 10 });
     const m = b.mesh(); m.position.copy(l.pivot.position).negate(); l.pivot.add(m);
   });
 
@@ -137,9 +143,9 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
     for (const [z, k] of [[d.z0, -1], [d.z1, 1]]) { b.box(deep - 0.01, tall, 0.016, paintDark, side * (d.x + deep / 2), d.y0, z + k * 0.008); b.box(0.022, tall, 0.022, RUBBER, side * (d.x + 0.012), d.y0, z + k * 0.004); }
     b.box(deep - 0.01, 0.018, w, paintDark, side * (d.x + deep / 2), d.y0 - 0.02, mid); b.box(deep * 0.55, 0.012, w * 0.86, CHROME, side * (d.x + deep * 0.5), d.y0 - 0.006, mid, { r: 0.005 });
     b.box(0.035, 0.06, 0.03, CHROME, side * (d.x + deep / 2), d.y0 + (belt - d.y0) * 0.55, d.z0 - 0.002);
-    if (!spec.open) cab(b, spec);
+    if (!spec.open && !fitted) cab(b, spec);
     const m = b.mesh(); m.castShadow = false; mesh.add(m); added.push(m);
-    if (!spec.open) {
+    if (!spec.open && !fitted) {
       const c = d.cab, x = d.x + 0.02, g = new THREE.BoxGeometry(2 * x, c.y1 - c.y0, c.z1 - c.z0), room = new THREE.Mesh(g, INSIDE); room.position.set(0, (c.y0 + c.y1) / 2, (c.z0 + c.z1) / 2);
       if (c.roof) {
         // A tapering upper half under the pillars.
@@ -150,6 +156,8 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
     }
   }
 
+  // The lining of a fitted door goes out with it.
+  const lining = fitted?.cards.find(c => c.side === side)?.mesh; if (lining) { lining.position.copy(leaves[0].pivot.position).negate(); leaves[0].pivot.add(lining); }
   const first = leaves[0], tall = belt - d.y0;
   const onLeaf = (x: number, y: number, z: number, out: THREE.Vector3) => { first.pivot.updateMatrix(); return out.set(x, y, z).sub(first.pivot.position).applyEuler(first.pivot.rotation).add(first.pivot.position); };
   return {
@@ -157,6 +165,7 @@ export function openDoor(mesh: THREE.Mesh, spec: VehicleSpec, side: 1 | -1, pain
     handle: out => onLeaf(side * (skin + 0.03), d.y0 + tall * 0.72, first.z0 + 0.1, out),
     pull: out => onLeaf(side * (d.x - 0.05), d.y0 + tall * 0.68, first.z0 + 0.22, out),
     shut() {
+      if (lining) { lining.position.set(0, 0, 0); mesh.add(lining); }
       mesh.geometry = body; for (const o of hidden) o.visible = true;
       for (const o of added) { o.removeFromParent(); o.traverse(q => { const m = q as THREE.Mesh; if (m.geometry && !kept.has(m.geometry)) m.geometry.dispose(); }); }
     },

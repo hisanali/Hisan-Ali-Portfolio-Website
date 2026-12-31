@@ -123,7 +123,7 @@ export class Valley {
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
-  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
+  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private viewButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
   private notices!: Notices; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
@@ -285,6 +285,11 @@ export class Valley {
   private get spot() { return this.room?.exit() ?? this.airport?.holiday.exit() ?? this.railway?.exit() ?? this.transit?.exit() ?? this.player; }
   get whereabouts(): { x: number; z: number } { return this.spot; }
   /** The car this player is driving. */
+  /** Where the player's own eyes are while they sit in a car with windows to look out of. */
+  private get seatView() {
+    const p = this.player, c = this.boarding || !p.carSeat ? undefined : this.room?.riding ? this.room.carriage : this.atWheel, s = c?.seats; if (!c || !s) return undefined;
+    return { mesh: c.mesh, x: (p.seatIndex % 2 ? 1 : -1) * s.side, y: Math.min(Math.max(s.hip + 0.62 * s.scale, (c.cabin?.plan.dash ?? 0) + 0.25), (c.cabin?.plan.roof ?? 9) - 0.13), z: (p.seatIndex >= 2 ? s.rear : s.front) - 0.02 };
+  }
   get atWheel() { return this.player.carSeat && !this.carried ? this.car : undefined; }
   /** What this player is travelling in, for the friends who can't see them. */
   get trip() { const t = this.transit?.aboard; return this.airport?.holiday.away ? 'plane' : this.railway?.riding ? 'train' : t?.bus ? 'bus' : t?.taxi ? 'taxi' : undefined; }
@@ -471,7 +476,7 @@ export class Valley {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
-      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
+      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-view" hidden>${ICON.camera}<span>Inside</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
       <div class="vl-pad" hidden><div class="vl-speed"><output><span></span></output></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
       <section class="vl-order" hidden aria-label="Order"><header><h2></h2><button type="button" aria-label="Close">✕</button></header><p>Everything is on the house.</p><div class="vl-goods"></div></section>
       <div class="vl-toast" role="status"></div>`;
@@ -486,8 +491,11 @@ export class Valley {
     this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
     this.input.bindTapTarget(this.bikeButton, () => this.toggleBike());
     this.input.bindTapTarget(this.carButton, () => this.useVehicle(true));
+    this.viewButton = $('.vl-view'); this.input.bindTapTarget(this.viewButton, () => this.lookInside());
     $('.vl-guide button').onclick = () => { this.guide.clear(); this.banner.hidden = true; };
   }
+  /** Out of the driver's own eyes, or back to the view from outside. */
+  private lookInside() { const s = this.stage; if (!s.chase) { this.shops.setView('chase'); s.inside = true; } else s.inside = !s.inside; }
   // ---- the shared city: help yourself ---------------------------------------------------------------
   private runButton!: HTMLButtonElement; private snackButton!: HTMLButtonElement; private orders!: HTMLElement; private till: ReturnType<Shops['counter']>; private moved = 0;
   /** What the shop has, to pick from. */
@@ -766,7 +774,7 @@ export class Valley {
     const lantern = this.lanterns ??= this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
-    else if (stage.chase) { stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
+    else if (stage.chase) { stage.seat = this.seatView; stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
@@ -780,7 +788,7 @@ export class Valley {
     shops.drawBefore(dt);
     this.sense(wet);
     chars.begin(stage.camera, dt);
-    p.draw(chars, dt);
+    p.unseen = stage.chase && stage.seated; p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
@@ -889,6 +897,7 @@ export class Valley {
     const till = this.till = this.shops.counter(), item = p.stack.items[p.stack.count - 1];
     if (till) { set(this.carButton.querySelector('span')!, 'Order'); this.carButton.hidden = false; } else this.orders.hidden = true;
     this.runButton.hidden = !!p.carSeat || p.cycling || p.bikeSelected || up || this.carried || !!this.boarding || !!this.waiting || this.seats.sitting;
+    const inside = this.stage.chase && this.stage.inside; this.viewButton.hidden = !this.stage.seat || !!this.boarding; set(this.viewButton.querySelector('span')!, inside ? 'Outside' : 'Inside');
     this.carButton.dataset.do = till ? 'order' : seat ? 'seat' : 'drive';
     this.carButton.classList.toggle('ready', !!till || seat || !!p.carSeat || !!this.handy || !!this.rack || !!this.room?.offer());
     this.snackButton.hidden = !this.shops.visiting || !item || !!p.carSeat || p.cycling; if (item) set(this.snackButton.querySelector('span')!, food.has(item.kind) ? 'Enjoy' : 'Put away');
