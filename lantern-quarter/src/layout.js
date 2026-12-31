@@ -162,6 +162,7 @@ for (const s of SHOPS) s.box = shopRect(s, s.x0, -s.D, s.x1, 0);
 /** The shop whose floor (doorway included) this point is on, if any. */
 export function indoors(X, Z) {
   if (X > 31 && Z > 40) return X < 34 && Z > 41.5 && Z < 44.05 ? GATE : null;
+  if (X < -400) return X > -501.4 && X < -494.4 && Z > -16.2 && Z < -3.8 && (X < -494.8 || Z < -9.46 && Z > -10.52) ? HALL : null;
   if (X < -90.85 && X > LOFT.back && Z > 2.9 && Z < 8.4) return LODGE;
   for (let i = 0; i < SHOPS.length; i++) { const s = SHOPS[i], b = s.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (z >= 0 || z < -s.D) continue; if (z < -FRONT ? x > s.x0 && x < s.x1 : x > s.door && x < s.door + s.dw) return s; }
   return null;
@@ -172,6 +173,7 @@ export const LOFT = { x: -88, z: 8.4, w: 9.8, d: 7.4, hw: 5.6, y: 2.90, n: 17, g
 /** The room's door, in the same terms as a shop's; its front is the back of the house, looking west. */
 export const LODGE = { key: 'lodge', id: 'lodge', name: 'Your Room', short: 'your room', ox: LOFT.back, oz: -1.4, nx: -1, nz: 0, y: LOFT.y, w: LOFT.w, x0: 4.34, x1: 9.66, D: 4.5, door: 7.93, dw: 0.95 };
 /** The door of the iron stair, in the same terms: it faces west, into the weighhouse. */
+export const HALL = { key: 'lantern', id: 'lantern', name: 'The Last Lantern', short: 'the inn', ox: -494.4, oz: -3.4, nx: 1, nz: 0, y: 5.23, w: 13.2, x0: 0.42, x1: 12.78, D: 6.98, door: 6.06, dw: 1.06 };
 export const GATE = { key: 'gate', id: 'gate', name: 'The Iron Stair', short: 'the old station', ox: 31, oz: 41.5, nx: -1, nz: 0, y: 0, w: 2.5, x0: 0, x1: 2.5, D: 3, door: 0.5, dw: 0.95 };
 /** How far one is out on the gallery under the moon, 0 to 1: it grows on the way up the stair. */
 export const moonlit = (x, z) => country(x, z) ? 1 : x < LOFT.foot && x > -98 && z > -1.4 && z < 8.4 ? x < -94.2 ? 1 : z > 2.7 ? 1 : z > 1.24 ? Math.min(1, (LOFT.foot - x) / 3.6) : 0 : 0;
@@ -243,7 +245,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => country(x, z) ? !!aloft(x, z) : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;

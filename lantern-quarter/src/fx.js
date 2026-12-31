@@ -10,7 +10,7 @@ export const roomAt = (x, z) => INDOORS.findIndex(r => x > r[0] && x < r[2] && z
 /** Soft halo in the damp air around every lamp. */
 export function makeHalos(scene, all = lamps) {
   const L = all.filter(l => l.halo > 0), g = quadGeo(), p = [], c = [], w = [];
-  for (const l of L) { w.push(all.length > 1 && l.y < 6 ? roomAt(l.x, l.z) : -1); p.push(l.x, l.y, l.z, 0.75 * l.halo + 0.25); const k = Math.min(1.3, l.power) * 0.16; c.push(l.c.r * k, l.c.g * k, l.c.b * k); }
+  for (const l of L) { w.push(all.length > 1 && l.y < (l.x < -400 ? 8.1 : 6) ? roomAt(l.x, l.z) : -1); p.push(l.x, l.y, l.z, 0.75 * l.halo + 0.25); const k = Math.min(1.3, l.power) * 0.16; c.push(l.c.r * k, l.c.g * k, l.c.b * k); }
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(p), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(c), 3)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array(w), 1)); g.instanceCount = L.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uHere: HERE, uTime: U.uTime, uLamp: U.uLamp, uFog: U.uFog, uPull: { value: L.length === 1 ? L[0].pull ?? 1 : 1 } },
     vertexShader: `uniform float uPull, uHere; attribute float iR; attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC; uniform float uTime,uLamp,uFog;

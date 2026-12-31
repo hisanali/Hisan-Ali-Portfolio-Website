@@ -5,7 +5,7 @@ import { MERE, country, streamX } from './land.js';
 // Every sound but the few in eerie.js is a recording (src/samples.js, credits in README.md), placed where it happens. Nothing plays before a user gesture.
 const R = Math.random, near = (x, z, a, b, r) => Math.max(0, 1 - Math.hypot(x - a, z - b) / r), pick = l => l[R() * l.length | 0];
 const smooth01 = v => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
-const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas', 'tavern', 'lodge']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
+const HEARTH = new Set(['bakery', 'bakery2', 'kettle', 'noodles', 'noodles2', 'tea', 'teas', 'tavern', 'lodge', 'lantern']), CLOCKS = new Set(['post', 'clocks', 'clocks2']);
 const STALLS = ['knock', 'slide', 'coin', 'coins', 'page', 'cup', 'knock'], ORGAN = [0, 4, 7, 9, 7, 4, 2, 5, 9, 11, 9, 5, 4, 7, 12, 11, 7, 4, 2, 5, 7, 4, 2, null, 0, 4, 7, 12, 9, 7, 5, 9, 5, 4, 2, null, 0, null, null];
 const DULL = new Set(['motor', 'chug', 'gale', 'groan', 'breath', 'moan', 'owl']); // nothing in these above ten thousand
 const ROOST = [-115.75, -139.25]; // up among the bell frame

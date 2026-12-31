@@ -13,17 +13,17 @@ const PITCH = { post: 1, lamps: 0.72 }, BELLS = new Set(['post', 'bakery', 'phys
 const stance = s => ({ hinge: -1, out: [s.door + 0.56, 0.30, 0.0], in: [s.door + 1.16, -0.86, -0.12], face: [0.0, 0.10], through: s.door + 0.61, bell: BELLS.has(s.id), pitch: PITCH[s.key] ?? 0.76 + ((s.key.charCodeAt(1) * 3 + s.key.length) % 7) * 0.05 });
 
 /** A door meant to keep people out: planks, straps and studs, and a hatch to be looked at through. */
-function planked(box, w, h, t, P) {
+function planked(box, w, h, t, P, shut) {
   const I = 0x2c2c2d, n = 6, b = w / n, y0 = 1.54, y1 = 1.70, xa = b * 2, xb = b * 4, tone = [0, 0x050302, -0x030201, 0x030201, -0x050302, 0x020100];
-  for (let i = 0; i < n; i++) { const x = i * b + (i ? 0.0015 : 0), e = b - (i && i < n - 1 ? 0.003 : 0.0015), cut = i === 2 || i === 3, c = P + tone[i], g = { o: 3 + CLEAN[(i * 4 + 1) % 9] }; if (cut) { box('wood', x, 0, -t / 2, e, y0, t * 0.62, c, g); box('wood', x, y1, -t / 2, e, h - y1, t * 0.62, c, g); } else box('wood', x, 0, -t / 2, e, h, t * 0.62, c, g);
+  for (let i = 0; i < n; i++) { const x = i * b + (i ? 0.0015 : 0), e = b - (i && i < n - 1 ? 0.003 : 0.0015), cut = !shut && (i === 2 || i === 3), c = P + tone[i], g = { o: 3 + CLEAN[(i * 4 + 1) % 9] }; if (cut) { box('wood', x, 0, -t / 2, e, y0, t * 0.62, c, g); box('wood', x, y1, -t / 2, e, h - y1, t * 0.62, c, g); } else box('wood', x, 0, -t / 2, e, h, t * 0.62, c, g);
     if (i) for (const [a, d] of i === 3 ? [[0, y0], [y1, h - y1]] : [[0, h]]) box('plain', x - 0.006, a, -t / 2 + 0.0008, 0.012, d, t * 0.62 - 0.0016, 0x0b0908); } // the tongue in each joint: no light through it
   for (const [y, d] of [[0.16, 0.17], [0.98, 0.17], [1.86, 0.17]]) box('wood', 0.03, y, t * 0.12, w - 0.06, d, t * 0.38, P - 0x030201, { swap: true, o: 3 + CLEAN[Math.round(y * 5) % 9] }); // the ledges, on the street side, under the straps
   for (const y of [0.245, 1.945]) { box('metal', 0, y - 0.03, t / 2, w * 0.86, 0.06, 0.006, I); box('metal', 0, y - 0.03, -t / 2 - 0.006, w * 0.6, 0.06, 0.006, I); for (let i = 0; i < 6; i++) box('metal', b * (i + 0.5) * 0.86 - 0.009, y - 0.009, t / 2 + 0.006, 0.018, 0.018, 0.006, 0x3a3937); }
   for (let i = 0; i < n; i++) for (const y of [1.02, 1.11]) box('metal', b * (i + 0.5) - 0.007, y - 0.007, t / 2, 0.014, 0.014, 0.004, 0x3a3937);
-  // the hatch: an iron slide in two runners behind a hole cut through the middle planks
+  if (!shut) { // the hatch: an iron slide in two runners behind a hole cut through the middle planks
   for (const y of [y0 - 0.028, y1 + 0.010]) box('metal', b * 0.4, y, -t / 2 - 0.010, xb - b * 0.4 + 0.02, 0.018, 0.010, I);
   for (const [x, y, a, d] of [[xa - 0.028, y0 - 0.028, xb - xa + 0.056, 0.028], [xa - 0.028, y1, xb - xa + 0.056, 0.028], [xa - 0.028, y0, 0.028, y1 - y0], [xb, y0, 0.028, y1 - y0]]) box('metal', x, y, t * 0.12, a, d, 0.008, I); // a plate round the hole
-  box('metal', w - 0.10, 0.86, t / 2, 0.07, 0.25, 0.006, I); box('metal', w - 0.10, 0.86, -t / 2 - 0.006, 0.07, 0.25, 0.006, I);
+  } box('metal', w - 0.10, 0.86, t / 2, 0.07, 0.25, 0.006, I); box('metal', w - 0.10, 0.86, -t / 2 - 0.006, 0.07, 0.25, 0.006, I);
 }
 /** The iron slide of the hatch, on its own runners: `open` 0 to 1 draws it towards the hinges; `knob` is where a finger and thumb take it. */
 function slide(leaf, city, w, t, n) { const b = w / 6, y0 = 1.54, y1 = 1.70, xa = b * 2, xb = b * 4, k = new Kit(), g = new THREE.Group(), I = 0x2c2c2d, box = (x, y, z, a, h, d, c) => k.box('metal', n > 0 ? x : -x - a, y, z, a, h, d, c, { fine: 0.1, o: 0.3 }); k.tag = 0;
@@ -35,13 +35,13 @@ function hang(scene, room, city) {
   { const k = new Kit(), z = PIVOT + t / 2 + 0.004; k.tag = 0; for (const x of [s.door, s.door + s.dw - 0.028]) k.box('wood', x, SILL, z, 0.028, 2.2 - SILL, 0.022, W); k.box('wood', s.door, 2.2 - 0.034, z, s.dw, 0.034, 0.022, W, { swap: true }); k.build(g, city.mats); } // the bead the leaf shuts against
   // the leaf, laid out from the hinge edge; z 0 is the pin, the street side is +z
   const box = (m, x, y, z, a, b, d, c, o) => K.box(m, n > 0 ? x : -x - a, y, z, a, b, d, c, m === 'metal' ? { fine: 0.1, o: 0.3, ...o } : { clean: true, o: 3.105, ...o }), st = 0.115, z0 = -t / 2;
-  if (room.solid) planked(box, w, h, t, P); else {
+  if (room.solid) planked(box, w, h, t, P, room.plain); else {
   box('wood', 0, 0, z0, st, h, t, P); box('wood', w - st, 0, z0, st, h, t, P); for (const [y, b] of [[0, 0.2], [0.83, 0.12], [1.62, 0.045], [h - 0.12, 0.12]]) box('wood', st, y, z0, w - st * 2, b, t, P, { swap: true });
   box('wood', st, 0.2, -0.012, w - st * 2, 0.63, 0.024, P); for (const z of [0.012, -0.022]) box('wood', st + 0.06, 0.27, z, w - st * 2 - 0.12, 0.49, 0.01, P); // raised panel
   for (const z of [t / 2, -t / 2 - 0.006]) { box('metal', st * 0.6, 0.03, z, w - st * 1.2, 0.13, 0.006, 0x8a6a34); box('metal', w - 0.09, 0.86, z, 0.05, 0.25, 0.006, BRASS); } // kick plate and lock plate
   }
   for (const y of [0.24, 1.86]) K.cyl('metal', 0, y, 0, 0.011, 0.1, 8, 0x8a7444);
-  K.build(leaf, city.mats); const hatch = room.solid ? slide(leaf, city, w, t, n) : null;
+  K.build(leaf, city.mats); const hatch = room.solid && !room.plain ? slide(leaf, city, w, t, n) : null;
   // glass: the same as the window beside it, so it mirrors the same street
   if (!room.solid) {
   const pane = new Kit(); pane.tag = 0; const x0 = n > 0 ? st : -w + st, gw = w - st * 2; for (const [y, b] of [[0.95, 0.67], [1.665, h - 0.12 - 1.665]]) pane.quad('plain', [x0, y, 0], [x0 + gw, y, 0], [x0 + gw, y + b, 0], [x0, y + b, 0], [0, 0, gw, b]);
@@ -58,7 +58,7 @@ function hang(scene, room, city) {
 }
 
 export class Doors {
-  constructor(scene, city, sound) { this.list = [...city.shops.list.filter(r => r.walk), city.bank.loft, city.down.gate].map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
+  constructor(scene, city, sound) { this.list = [...city.shops.list.filter(r => r.walk), city.bank.loft, city.bank.far.room, city.down.gate].map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
   reset() { this.job = null; this.show = this.pass = 0; this.hand.k = this.hand.lean = this.hand.twist = this.hand.nod = 0; this.k = 0; this.shop = null; this.squeeze = 0; for (const d of this.list) { d.a = d.v = d.lever = d.clear = d.ba = d.bv = 0; d.held = false; d.state = 'shut'; this.pose(d); } }
   yaw(d, dx, dz) { const a = fromShop(d.s, 0, 0), b = fromShop(d.s, dx, dz); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
   /** Distance from a point in the shop's frame to the leaf at angle `a`, and the nearest point on it. */

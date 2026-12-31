@@ -119,7 +119,7 @@ export async function bakeVolume(v, rooms = []) {
       }
       if (n) { r /= n; g /= n; b /= n; x /= n; y /= n; z /= n; s /= n; } else s = v.down ? 0.035 : v.cellar && j < 9 ? 0.05 : j > 13 ? 0.9 : 0.5;
     }
-    const m = Math.max((r + g + b) / 3, 1e-4), p = c * 4, enc = v => Math.min(255, Math.sqrt(Math.max(0, v) / IRR_SCALE) * 255);
+    const m = Math.max((r + g + b) / 3, 1e-4), p = c * 4, own = v.hue ? Math.min(1, IRR_SCALE / Math.max(r, g, b, 1e-4)) : 1 /* firelight keeps its colour right up to the fire */, enc = v => Math.min(255, Math.sqrt(Math.max(0, v * own) / IRR_SCALE) * 255);
     A[p] = enc(r); A[p + 1] = enc(g); A[p + 2] = enc(b); A[p + 3] = Math.min(1, s) * 255;
     B[p] = (x / m * 0.5 + 0.5) * 255; B[p + 1] = (y / m * 0.5 + 0.5) * 255; B[p + 2] = (z / m * 0.5 + 0.5) * 255; B[p + 3] = 255;
   } };
