@@ -11,8 +11,9 @@
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
+| Buildings seen in part | 7 | visitors' public photographs, looked at only | the next shops along Halban Street, see below. What was seen is matched, the rest is approximate. Six are among the 207 outlines, Jazeera Paints is an added one |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
-| All other buildings | 199 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 193 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -55,6 +56,20 @@
 | City Lock | photograph | black panels, two boards, upstairs display window, white shop inside, four granite steps |
 | Alley wall beyond Aksu's corner, roof and backs | only the first few metres seen | **approximate** |
 | Inside the other shops | seen only through the glass, or not at all | **approximate** |
+
+### Next shops along Halban Street (`src/mabela/row2.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| Al Rokn Al Khames | front in a visitor's photograph | one long slate board across the whole front, lattice strips, columned entry, grey steps and rails, cream walls. Building Bassit's separate sign is gone: the photograph shows Al Rokn right across |
+| Glass Solutions | photograph | blue box, white block letters, white Arabic panel, pale steps, pots, door sample |
+| Galaxy Golden Lights, Pearl and Coral | photographs | boards, wording, floodlights, stone piers, tiles laid on turf, sample racks, lit steps |
+| Jazeera Paints | photograph | white lit letters on a black board that turns the corner, reddish-brown walls |
+| Sanad centre and the marble shop beside it | photograph, partly behind cars | boards, colour panes, downlights, dark panels |
+| Six-storey block beyond Al Rokn | in the background of the same photographs | height, colour and white barred windows; its shops are **approximate** |
+| Pattern, Batra, Al Sawafi, Zerah | map pin only, front not seen | real name and place; board and front **approximate** |
+| The board left of Pearl and Coral, and the units between | could not be read or not seen | left blank or shut |
+| Backs, most side walls, insides | not seen | **approximate** |
 
 Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
 

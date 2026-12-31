@@ -23,7 +23,6 @@ export const NAMES = `شقق سهول المعبيلة الفندقية|Suhool A
 باترن سراميك|pattern ceramic|tiles|#3a3b3d|#ece9e2|#ece9e2|8|||CC|n|pattern
 حلول الزجاج|GLASS SOLUTIONS|glass|#1d3f9c|#ffffff|#ffffff|8|||GA|E|glass
 |BATRA.STONES|stone|#54514c|#ece8dd|#ece8dd|8|||CO|n|batra
-بسيط للرخام فرع ٢|BASSIT MARBLE|stone|#403d3a|#e6d9bd|#e6d9bd|8|||RP|n|bassit
 الركن الخامس|AL-ROKN AL-KHAMES|glass|#3f4248|#e58a2e|#e58a2e|8|نوافذ  أبواب  سلالم  مطابخ  خزائن ملابس|WINDOWS DOORS HANDRAILS KITCHENS WARDROBES|GA|s|rokn
 اللؤلؤ و المرجان|MARBLE GRANITE CERAMIC TILES|stone|#121513|#34d23c|#eef3ee|8|للرخام • الجرانيت • السيراميك • البلاط||RO|e|mawaleh
 مجرة الأنوار الذهبية للرخام و الجرانيت|MARBLE, GRANITE, QUARTZ, STONES|stone|#1d1c1c|#f3c12a|#ffffff|8|||RA|e|golden

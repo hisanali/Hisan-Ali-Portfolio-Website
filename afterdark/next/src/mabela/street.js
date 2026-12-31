@@ -9,10 +9,11 @@ import { signSheet } from './signs.js';
 import { terrain } from './ground-draw.js';
 import { materials, outside } from './bella.js';
 import { rowMaterials } from './row.js';
+import { nextMaterials } from './row2.js';
 import { showroom } from './showroom.js';
 import { skyline } from './districts.js';
 
-export function core(W) { W.scene.add(W.town = new THREE.Group()); materials(W); rowMaterials(W); facings(W); terrain(W, W.tier); if (W.seaMesh) W.seaMesh.visible = false; }
+export function core(W) { W.scene.add(W.town = new THREE.Group()); materials(W); rowMaterials(W); nextMaterials(W); facings(W); terrain(W, W.tier); if (W.seaMesh) W.seaMesh.visible = false; }
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return (s - Math.floor(s)) * Math.PI * 2; };
 /** gradient noise, about -.7 to .7 */
 const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, g = (a, b) => { const h = hash(i + a, j + b); return Math.cos(h) * (u - a) + Math.sin(h) * (v - b); }, s = u * u * u * (u * (u * 6 - 15) + 10), t = v * v * v * (v * (v * 6 - 15) + 10); return (g(0, 0) * (1 - s) + g(1, 0) * s) * (1 - t) + (g(0, 1) * (1 - s) + g(1, 1) * s) * t; };
