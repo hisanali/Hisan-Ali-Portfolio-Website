@@ -799,3 +799,9 @@ manifest and service worker in `public/` make it installable and playable offlin
 over HTTPS.
 
 See [ROADMAP.md](./ROADMAP.md) for what is built and what comes next.
+
+## Version 0.69
+
+- New bodies for the lorry, flatbed, both buses and the fire engine (`src/gfx/heavy.ts`).
+- Every vehicle's lamps are part of its body and light up themselves.
+- Baron, Fellrunner and Grandee are redrawn, and Drover, Falchion, Halcyon and Larkspur are new (`src/gfx/car-marques.ts`).
