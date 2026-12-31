@@ -10,6 +10,7 @@ const TONE = { grey: .1, red: .3, mix: .5, concrete: .7, dirt: .9 }, hyp = Math.
 export const PADS = [
   { p: [[10.6, -20.2], [10.6, -10.3], [-10.3, -10.3], [-10.3, 10.6], [-18.9, 10.6], [-18.6, -14], [-16.6, -18.6], [-13.6, -20.1]].reverse(), tone: .1, bella: 1 },
   { p: [[10.6, -20.2], [10.6, -10.3], [-19, -10.3], [-18.6, -14], [-16.4, -18.4], [-13.4, -20.1]], tone: .1 }, { p: [[-10.3, -10.6], [-10.3, 10.6], [-18.9, 10.6], [-18.7, -10.6]], tone: .1 },
+  { p: [[.1, 0], [24.35, 0], [24.35, -13], [.1, -13]].map(([u, v]) => [-41.8 + u * .999 + v * .036, 202.4 - u * .036 + v * .999]), tone: .1 }, // Iron Dune's brick forecourt
   ...COURTS.map(({ e, d, mat }) => ({ p: [e.a, e.b, [e.b[0] + e.n[0] * d, e.b[1] + e.n[1] * d], [e.a[0] + e.n[0] * d, e.a[1] + e.n[1] * d]], tone: TONE[mat] })),
   ...YARDS.map(y => ({ p: [[y.x0, y.z0], [y.x1, y.z0], [y.x1, y.z1], [y.x0, y.z1]], tone: [.1, .3, .5, .7][y.id * 7 % 4] }))].slice(1);
 const inside = (x, z, m = 0) => REAL.some(L => hyp(L.x - x, L.z - z) < L.r + m && (within(L.p, x, z) || m && L.p.some((a, i) => toSeg(x, z, a, L.p[(i + 1) % L.p.length])[0] < m))) || YARDS.some(y => x > y.x0 - m && x < y.x1 + m && z > y.z0 - m && z < y.z1 + m), court = (x, z) => COURTS.some(({ e, d }) => { const u = (x - e.a[0]) * (e.b[0] - e.a[0]) / e.len + (z - e.a[1]) * (e.b[1] - e.a[1]) / e.len, v = (x - e.a[0]) * e.n[0] + (z - e.a[1]) * e.n[1]; return u > -1 && u < e.len + 1 && v > 0 && v < d + .6; }) || x > -20 && x < 12 && z > -21 && z < 12;

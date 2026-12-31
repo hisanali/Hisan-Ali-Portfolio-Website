@@ -11,9 +11,9 @@
 | Buildings matched to photographs | 4 | the owner's own photographs, open listings | Bella Bathwares; the hotel apartments behind it; the two shop buildings across the road from Bella |
 | Real shops on their own front | 102 | shops' map pins, and customers' public photographs where a front was seen; looked at only | name, trade and place are real. The bay is the nearest to the pin |
 | Buildings added from those pins | 15 | shops' map pins | the open map lacks them, so outline and height are approximate |
-| Buildings seen in part | 17 | visitors' public photographs, looked at only | the next shops along Halban Street and the road down to the roundabout, see below. What was seen is matched, the rest is approximate. Thirteen are among the 207 outlines, four are added ones |
+| Buildings seen in part | 20 | visitors' public photographs, looked at only | the next shops along Halban Street and the road past the roundabout, see below. What was seen is matched, the rest is approximate. Fifteen are among the 207 outlines, five are added ones |
 | Buildings known from the map or listings only | 2 | open listings | kind is known, front approximate: the tower behind Bella; the mosque's north and east sides |
-| All other buildings | 186 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
+| All other buildings | 184 | none found | **approximate**: position and outline true; height, front, colour and use are our guess |
 
 ## Bella Bathwares
 
@@ -87,6 +87,17 @@
 | Al Itifaq tyres | photograph taken under the canopy | yellow columns with wheels, tyre stacks, canopy. Its outside board was not in the photograph, so that is **approximate** |
 | Nut shop, steel workshop | map pin only | real name and place, front **approximate** |
 | Everything else on these ten buildings | not seen | shut, with no name, and **approximate** |
+
+### Beyond the roundabout (`src/mabela/row4.js`)
+
+| Part | Evidence | What is built |
+|---|---|---|
+| Iron Dune | photograph by day | dark panel front, cut letters, four small plates, glazed showroom, three bays with red lifts, grey block paving. The mark is redrawn by us |
+| Used-parts yard beside it | same photograph, and one of the yard | black board, tin shed with gaps in the roof, stripped pickup and cars, doors and engines. The yard's monogram is replaced by a plain wheel of our own; car makers' badges are left out; a red wreck on the shed roof is **left out** |
+| Abu Muhannad Spare Parts (Redline) | photograph taken at night | black board, torn film on its right part, three openings with a lift bay, parts racks and tyres. Lit car-part makers' plates are left out. Daylight colours **approximate** |
+| Irfan and the gear shop | photograph | navy double board, two dark workshops with a lathe and gearboxes, shut shop beside. The neighbour's board (repair of motor vehicles) is only partly in the picture |
+
+Widths come from the outline or the picture; heights are judged by eye. The insides are matched where the picture shows them and guessed where it does not.
 
 Left out on purpose: phone numbers, tiny print, copied logos (the key and house on City Lock are our own simple drawing).
 

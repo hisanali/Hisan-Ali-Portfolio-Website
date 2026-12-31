@@ -20,7 +20,7 @@ RISE.wall = [.10, 1.3, .09, .37, .14]; CODE.wall = CODE.wall.replace('(.92+.16*n
 F.desert = 6; RISE.desert = [.62, 1.1, 0, 1, .1];
 const STONES = CODE.sand.slice(CODE.sand.indexOf('if(ds<38.)'), CODE.sand.indexOf('diffuseColor.rgb*=mix(vec3(1.),t,land)'));
 CODE.desert = `
-  vec4 mk=texture2D(mask,(vW.xz+${HALF}.)/${SIZE}.); float ds=length(vViewPosition), fw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));
+  vec2 mu=(vW.xz+${HALF}.)/${SIZE}.; vec4 mk=texture2D(mask,mu); { ivec2 mz=textureSize(mask,0); mk.b=texelFetch(mask,clamp(ivec2(mu*vec2(mz)),ivec2(0),mz-1),0).b; } /* the kind of paving is a code: never blended between two pieces */ float ds=length(vViewPosition), fw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));
   float b1=texture2D(dt,vW.xz*.0071+.13).r, b2=texture2D(dt,vW.zx*.029).r, b3=texture2D(dt,vW.xz*.127).r, a2=texture2D(dt,m*2.3).b, crk=texture2D(dt,m*.13+.37).g, near1=smoothstep(30.,4.,ds);
   float ed=mk.r*9.-3., pad=smoothstep(.5-max(.03,fw*.5),.5+max(.03,fw*.5),mk.g), way=ed+(b3-.5)*.9*(1.-pad)+(gr-.5)*.22*(1.-pad), tar=smoothstep(-.03-fw,.03+fw,way);
   // open ground: pale gravel plain, packed darker where it is driven and walked on, sand blown thin over it
