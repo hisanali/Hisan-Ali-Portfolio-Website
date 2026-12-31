@@ -106,7 +106,7 @@
 | AFAQ kitchens | photograph (2023) | champagne band, letters in two languages, three glazed bays, yellow-edged piers, red prayer lettering, mixers, tray racks, pots. The makers' badges are plain colour chips of ours; a person's name and telephone are left out |
 | Murjan Materials | photograph (2026) | black board, grey stone piers, white panel, concrete trough, showers. The wave is our own drawing; partners' logos and web addresses are left out |
 | NAMAL | photograph (2024) | cream board in indigo, two glazed bays, turf mats, gridded windows. The glass mostly shows reflections, so the inside is **approximate** |
-| Vetomax, Al Bdr, Stoneman, Elite, Tilal, Al Sharq | map pin, or a corner of a picture | name on a plain board, front shut, **approximate** |
+| Vetomax, Elite, Tilal, Al Sharq | map pin, or a corner of a picture | name on a plain board, front shut, **approximate** |
 
 Widths come from the outline or the picture; heights are judged by eye. The insides are matched where the picture shows them and guessed where it does not.
 
@@ -162,6 +162,24 @@ The land now runs about 245 m further south, to x = -546: 75 more building outli
 | The grocery, Singh's spare parts, Formula and Alfurqani, Albusaidi Automotives | boards, gate, upper deck and red stair, wheel wall, lift and jeep, yard wall and planters | plate and phone numbers left out |
 | Arsalan's row, Fekra's row, the wheel shops, GM, North America Trading, Kafoor | boards, window bays, ribbed sheets, pink gate, marked parking bays, flags, star mosaics, slab on props | goods inside, small print |
 | Royal Windows, Segtools, King Tools and the other unnamed buildings here | no picture of the front (Segtools: inside only) | outline and place are real; look and height are **approximate** |
+
+## Fronts corrected against their photographs (`near.js`, `near2.js`, `near3.js`)
+
+From here on the work is on outsides only: building, windows, boards, forecourt. No new rooms are built.
+
+| Place | Taken from the photographs | Approximate or left out |
+| --- | --- | --- |
+| Stoneman, building materials (`near3.js`) | photograph (April 2025): one dark board from the alley corner, white and orange lettering, four red signs, three lit panels of tool pictures, wall of cutting discs, tins, green drum, door and stair, stone step, pallets, blocks and slabs, bright blue windows over the board | tool pictures are our own; upper windows beyond the picture |
+| Al Bdr Ceramics | same photograph, partly cut off | the right half of its glass; the shop after it (Vetomax) has a name only |
+| Butcher (Tilal Samad Al Shan) | photograph (2020): tall board, shutter box, white frame in three panels, poster strip, yellow paper, pipes, cartons, turf, round tower with battlements behind | the rest of the wall |
+| Jazeera Paints | photograph at night: letters nearly the full board, wider opening | the angled wing of the board; wall colour by day |
+| Sanad centre | photograph at night: larger letters, board leaning forward | the government service mark is left out |
+| Al Awami | larger lettering and three signs across the bay | screw is our own drawing; partner's mark left out |
+| Used-parts yard beside Iron Dune | photograph (August 2025): red slanted mark in place of the wheel we had wrongly drawn | mark simplified |
+| Glass Palace, Dar, Al Zameel, printers, 4X4, Bin Umair, used furniture (`near.js`); Madina, Solar Systems, key cutters, Hassan, Al Masry, Al Bahri, Darbar, Mezza, car electricians, Bani Gala, Sport Car (`near2.js`) | each front from its own photograph | sides not in the picture follow the building's style |
+| Shop glass by day, everywhere in Al Ma'bela | reads dark and reflecting in sunlight, bright after dark | |
+
+Still without a usable outside photograph, so approximate: laundry, Al Refai, Sham, Al Zarafi, Splash, Auto Shine, Pristine, Pak, Al Fozan, Racing, Al Tarzah, nut shop, Bahja, Hudhud, Jannat, Afzal, Pan Gulf, Vivid, O Care, Tilal, Buildcore, Al Rahi. Stanley is not placed.
 
 ## Names
 

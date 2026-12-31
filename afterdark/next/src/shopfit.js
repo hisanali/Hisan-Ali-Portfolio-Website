@@ -8,7 +8,7 @@ import { sheet } from './linen.js';
 import { dummy, books } from './outer.js';
 import { TRADE, flipped } from './trades.js';
 import { OPEN } from './surface.js';
-import { DAY, LIT } from './world.js';
+import { DAY, LIT, HUSH } from './world.js';
 
 const TAU = Math.PI * 2, V2 = (x, y) => new THREE.Vector2(x, y); let H = 2.9; // ceiling of the room being fitted
 const KIND = { plain: 0, dark: 0, leaf: 3, spray: 3, wood: 1, metal: 2, fabric: 3, tile: 4, plaster: 5, stone: 5, sand: 5, glow: 6, neon: 6, mirror: 7, plank: 8, glass: 9, wet: 10 };
@@ -248,7 +248,7 @@ const VERT = `attribute vec3 tint; attribute float kind; varying vec3 P, N, C, E
 #include <fog_pars_vertex>
 void main(){ P=position; N=normal; C=tint*tint; K=kind; vec4 w=modelMatrix*vec4(position,1.); E=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`, FRAG = `varying vec3 P, N, C, E; varying float K; uniform vec3 box, tone; uniform float day, lit; uniform vec4 sh[8]; uniform vec2 lx, lz; uniform sampler2D gr;
+}`, FRAG = `varying vec3 P, N, C, E; varying float K; uniform vec3 box, tone; uniform float day, lit, hush; uniform vec4 sh[8]; uniform vec2 lx, lz; uniform sampler2D gr;
 #include <common>
 #include <fog_pars_fragment>
 vec4 tx(vec2 p){ return texture2D(gr,p); } float line(float v){ float f=fwidth(v), d=.5-abs(fract(v)-.5); return (1.-smoothstep(.008,.008+f,d))*min(1.,.012/f+.15); }
@@ -265,6 +265,7 @@ void main(){ int k=int(K+.5); vec3 n=normalize(N), c=C, V=normalize(E-P), a=abs(
   vec3 o=c*(L*on*1.08+vec3(.13)*on*tone+sky)*ao+S*gloss*on*.55;
   if(k==7) o=around(P,reflect(-V,n))*.86; else if(k==2||k==9||k==10){ float f=pow(1.-max(0.,dot(V,n)),4.); vec3 R=around(P,reflect(-V,n)); o=k==2?mix(o*.4,R*c*1.5,.72):o*.75+R*(.16+.6*f); } else if((k==4||k==8)&&n.y>.5){ float f=.03+.55*pow(1.-max(0.,dot(V,n)),5.); o+=around(P,reflect(-V,n))*f*.6; }
   gl_FragColor=vec4(o,1.); }
+  gl_FragColor.rgb*=mix(1.,mix(hush,1.,lit),smoothstep(.1,-.3,E.z));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -272,7 +273,7 @@ void main(){ int k=int(K+.5); vec3 n=normalize(N), c=C, V=normalize(E-P), a=abs(
 export class Shops {
   constructor(W, tier) {
     this.W = W; this.max = tier ? 6 : 3; this.r = tier ? 27 : 17; this.t = 0; this.job = null; this.slots = [];
-    for (let i = 0; i < this.max; i++) { const shades = Array.from({ length: 8 }, () => new THREE.Vector4()), u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), box: { value: new THREE.Vector3(4, H, 4) }, tone: { value: new THREE.Color() }, day: DAY, lit: LIT, sh: { value: shades }, lx: { value: new THREE.Vector2(.27, .73) }, lz: { value: new THREE.Vector2(.3, .74) }, gr: W.dt }; const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, fog: true }); const a = new THREE.Mesh(new THREE.BufferGeometry(), m), g = new THREE.Mesh(new THREE.BufferGeometry(), W.m.glass); for (const o of [a, g]) { o.matrixAutoUpdate = false; o.visible = false; W.scene.add(o); } g.renderOrder = 2; this.slots.push({ i, shades, u, a, g, k: 0, s: null, lx: [.27, .73], lz: [.3, .74] }); }
+    for (let i = 0; i < this.max; i++) { const shades = Array.from({ length: 8 }, () => new THREE.Vector4()), u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), box: { value: new THREE.Vector3(4, H, 4) }, tone: { value: new THREE.Color() }, day: DAY, lit: LIT, hush: HUSH, sh: { value: shades }, lx: { value: new THREE.Vector2(.27, .73) }, lz: { value: new THREE.Vector2(.3, .74) }, gr: W.dt }; const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, fog: true }); const a = new THREE.Mesh(new THREE.BufferGeometry(), m), g = new THREE.Mesh(new THREE.BufferGeometry(), W.m.front || W.m.glass); for (const o of [a, g]) { o.matrixAutoUpdate = false; o.visible = false; W.scene.add(o); } g.renderOrder = 2; this.slots.push({ i, shades, u, a, g, k: 0, s: null, lx: [.27, .73], lz: [.3, .74] }); }
   }
   /** get the shader ready before it is first needed */
   async warm(lens, camera) { const a = this.slots[0].a, g = a.geometry; if (this.slots[0].s) return; const q = new Build(); q.box('plain', 0, 1, 0, 1, 0, 1, 0xffffff); const o = new THREE.Mesh(new THREE.BoxGeometry(), a.material); const n = o.geometry.attributes.position.count; o.geometry.setAttribute('tint', new THREE.BufferAttribute(new Uint8Array(n * 3), 3, true)); o.geometry.setAttribute('kind', new THREE.BufferAttribute(new Uint8Array(n), 1)); await lens.ready(o, camera, this.W.scene); o.geometry.dispose(); void g; }

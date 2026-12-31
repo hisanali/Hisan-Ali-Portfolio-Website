@@ -120,9 +120,6 @@ function bakery(b, L, q, far) { const len = q.len, r = rng(310), C = 0xb3aa99, l
   plate(b, 17.0, 1.9, 0); b.box('plain', 21.25, 21.4, 1.5, 1.7, -.05, 0, 0x8b8a84, 's'); ac(b, 11.7, 4.3, r); for (let i = 0; i < 3; i++) sub(b, place(12.0 - i * .1, 0, -.35 - i * .05, .1), () => b.box('tile', -.6, .3, .05, .9, 0, .02, 0x3c5450, '')); drift(b, len); stick(b, K.drift, 6, 10, 0, .5, -.006); }
 
 /* ---- 12: the butcher in a low white wall ---- */
-function meat(b, L, q, far) { const len = q.len, C = 0xf5f2ea, r = rng(12); wall(b, L, len, [cut(12.75, 15.45, 0, 2.62), cut(2.4, 5.6, 0, 2.7), { x0: 8.2, x1: 9.4, y0: 1.7, y1: 2.6, nx: 2, f: 0xe9e9e4 }, { x0: 18.0, x1: 18.7, y0: 1.9, y1: 2.6, nx: 1, f: 0xe9e9e4 }], C, far); sign(b, 'meat', 12.25, 15.95, 3.15, 4.5, .24, 0xf1f0ea, far); glass(b, 12.75, 15.45, 2.62, 'meat', { n: 3, dw: .85, door: 14.1, c: 0xeceae4, look: 6, far }); unseen(b, 2.4, 5.6, 2.7, 1, 0xd9d6cc, far, r); if (far) return;
-  rolled(b, 12.75, 15.45, 2.62, 3.0); for (const y of [.95, 2.05]) b.box('plain', 12.75, 15.45, y, y + .06, -.05, -.01, 0xeceae4, 's'); b.box('plain', 12.25, 15.95, 4.5, 4.56, -.26, 0, 0x2c8a48, ''); for (const [x, c] of [[16.35, 0x4f8f5c], [16.5, 0xdcdad2], [12.0, 0xdcdad2]]) rod(b, 'plain', [x, .05, -.05], [x, 5.1, -.05], .03, c, 8); plate(b, 12.4, 1.8, 0); turf(b, 12.4, 15.8, -2.1, -.04, r); ac(b, 10.4, 3.4, r); ac(b, 6.4, 3.3, r); lay(b, K.drift, 7, .014, -.5, 4.6, .7, 0); for (const x of [1, 7, 16.8]) stick(b, K.drift, x, x + 3, 0, .5, -.006); }
-
 /* ---- 14: washing machines on the corner, fish beside it, a brown wooden bay above ---- */
 const BR = 0x6a3f2c;
 /** a brown wooden bay on brackets: a net of slats over shadow */
@@ -185,7 +182,7 @@ function tyre(b, L, q, far) { const len = q.len, r = rng(55), C = 0xd9d2c0, Y = 
 const TYRES = [[5.6, -1.7, 5, 0], [6.5, -1.5, 3, 0], [7.4, -1.25, 3, 0], [.95, -1.0, 5, 1], [.55, -1.75, 4, 1], [1.35, -1.75, 6, 0], [2.0, -1.4, 3, 0]];
 
 /** walls drawn here; any other falls to row2.js, row.js or houses.js */
-const E = e => e.n[0] > .9, WE = e => e.n[0] < -.9, SO = e => e.n[1] > .9, NO = e => e.n[1] < -.9, HERE = { 308: [mamlkah, E], 21: [dynamic, E], 310: [bakery, E], 12: [meat, SO], 14: [fish, NO], 7: [seatmaker, E], 311: [repair, NO], 29: [volt, WE], 23: [ultra, SO], 55: [tyre, SO] };
+const E = e => e.n[0] > .9, WE = e => e.n[0] < -.9, SO = e => e.n[1] > .9, NO = e => e.n[1] < -.9, HERE = { 308: [mamlkah, E], 21: [dynamic, E], 310: [bakery, E], 14: [fish, NO], 7: [seatmaker, E], 311: [repair, NO], 29: [volt, WE], 23: [ultra, SO], 55: [tyre, SO] };
 export const ownWall = (L, q) => HERE[L.id] ? HERE[L.id][1](q.e) : own2(L, q);
 export const isRow = L => !!HERE[L.id] || isRow2(L);
 export function row(b, L, far = false) { const h = HERE[L.id]; if (!h) return row2(b, L, far); for (const q of design(L).E) if (h[1](q.e)) { b.at(q.M); h[0](b, L, q, far); b.at(null); } }
