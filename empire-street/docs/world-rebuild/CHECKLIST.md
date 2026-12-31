@@ -687,3 +687,8 @@ The first figure for turning back was taken part of the way through the work, af
 ## Version 0.66
 
 - The campfire on the start screen is photographed again with the people the game draws now: Explorer toasting a marshmallow, Baker with cocoa, Courier playing the guitar, each with the grip the game uses for it. Camp, van and evening are unchanged. `node scripts/title-photo.mjs <folder>` takes it again.
+
+## Version 0.67
+
+- A friend standing right beside the player can be just outside the picture. The button to join their wave, heart, hug or held hands used to vanish then; it now stays on screen, on their side (`ValleyRoom.draw` in `src/valley/room.ts`).
+- `uitest` holds a walking key until the steps are taken, instead of for a set time. Measured in game time, walking is 2.0 m/s and sprinting 4.8 m/s.
