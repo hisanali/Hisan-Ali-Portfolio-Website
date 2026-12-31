@@ -163,6 +163,25 @@ The land now runs about 245 m further south, to x = -546: 75 more building outli
 | Arsalan's row, Fekra's row, the wheel shops, GM, North America Trading, Kafoor | boards, window bays, ribbed sheets, pink gate, marked parking bays, flags, star mosaics, slab on props | goods inside, small print |
 | Royal Windows, Segtools, King Tools and the other unnamed buildings here | no picture of the front (Segtools: inside only) | outline and place are real; look and height are **approximate** |
 
+## The fourth stretch: both sides of Road 10 (`src/mabela/row10.js`)
+
+Outsides only. The roads and 52 more building outlines are real map data, but the open map has no outline for any of the shop buildings below: each stands at its map pins, and its length, depth and height are judged from the photographs.
+
+| Shop | From its photograph | Approximate or left out |
+|---|---|---|
+| Ola Ceramic (June 2019) | dark panelled band right across with its red, grey and orange lettering, four bays of frameless glass, pale-green columns and lip, white panel bands, plain panelled end, tile boxes, two red extinguishers | building depth; paving out to the road |
+| Al Mouj (May 2026, at night) | wood-slat board over five bays in yellow and green, lamps on arms, thin green lights up the columns, coloured light sticks, raised tan pavement, dark interlock, green rack, cartons | wording of the small boards upstairs; the bicycle |
+| Al Urooj (October 2020) | white bulb-edged board, tile mark, black strip, two bays of three panes, kitchens behind the glass, stone sill, green mat | the white "Center" board beside it in 2020 is shown as the later dark tile board |
+| Opple with Zumordat Nizwa (June 2026) | blue board with five line pictures, white strip above, Rainy Village and Dreams on the band upstairs, the two dark tile boards to its right | full wording of the tile boards, part hidden in the picture |
+| Dreams (July 2019) | black board in red, white and yellow, two wide bays, counters and kitchens | whether that board still hangs under the 2026 sign |
+| Gemstech (April 2023, at night) | dark fascia round the corner, lit lettering, gem mark, blue and red edges round the glass, machines, green mat | upper floors in daylight; two makers' boxes left out; the Road 10 side |
+| Wolf Modern (October 2022) | leaning grey fascia with its orange panel, second band, dark cut-out word, shutters, grey and orange piers, coloured poster, green light box | upper floor; the far right end |
+| Sharah Al Mabelah (June 2025) | bronze frame, black piers hung with wood and tile samples, step, ramp, bags, patchwork of tiles outside | its board, never photographed |
+| Al Mansoor (October 2023) | dark tiled frame, green panels up one side, white strip, racks of dark tiles, turf | its name board; the building round it |
+| UZ Store, and "Tiles, Marble & Sanitary Items" | the pin, and UZ from inside only | **approximate** fronts |
+
+Shops with no picture (New Kitchen, Albaselt, Excel, Gulf Bukhari) are not named. The closed fronts between the named shops, and the homes west of the road, are plain and approximate.
+
 ## Fronts corrected against their photographs (`near.js`, `near2.js`, `near3.js`)
 
 From here on the work is on outsides only: building, windows, boards, forecourt. No new rooms are built.

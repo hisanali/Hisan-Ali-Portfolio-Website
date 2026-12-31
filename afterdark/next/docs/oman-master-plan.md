@@ -1,6 +1,6 @@
 # Afterdark: real Oman master plan
 
-Status: approved and under way. Built so far: the first block of Ma'bela and two stretches south of it along Halban Street, as far as the shops past Brilliant Homes. It replaces the earlier idea of adding invented places around the Muttrah map.
+Status: approved and under way. Built so far: the first block of Ma'bela and two stretches south of it along Halban Street, as far as the shops past Brilliant Homes, and both sides of Road 10. It replaces the earlier idea of adding invented places around the Muttrah map.
 
 ## The idea
 

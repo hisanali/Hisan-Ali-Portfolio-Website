@@ -5,7 +5,7 @@ import { WAYS } from './ground.js';
 import { PADS } from './map.js';
 
 // the sheet's corner, how far it reaches along the street and how deep
-const X0 = -712, Z0 = -350, WIDE = 1062, SIZE = 700;
+const X0 = -790, Z0 = -350, WIDE = 1140, SIZE = 700;
 /** red: metres in from the edge of the tarmac (-3 to 6). green: how far inside a paved piece. blue: which paving */
 export const across = n => Math.round(n * WIDE / SIZE);
 export function survey(h) {

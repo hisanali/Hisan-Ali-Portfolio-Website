@@ -12,7 +12,7 @@ import { POSTS, TREES, SKIPS, HEAPS } from './map.js';
 import { RING } from './net-plan.js';
 import { mass, raise, yard, design } from './houses.js';
 import { outside } from './outside.js';
-import { row, ownWall, isRow, FRONT_GLOW } from './near3.js';
+import { row, ownWall, isRow, FRONT_GLOW } from './row10.js';
 import { mosque, mosqueFar } from './mosque.js';
 import { hotel, hotelFar, hotelWash, HOTEL_GLOW, KITCHEN_GLOW } from './special.js';
 
@@ -25,7 +25,7 @@ const span = L => L.box ||= [Math.min(...L.p.map(q => q[0])), Math.max(...L.p.ma
 /** white lines: [x, z, along x, z, length, width, how worn]; broken wherever another street crosses */
 { const cross = (w, x, z, dx, dz, m) => WAYS.some(o => o !== w && Math.abs(o.p[0][0] - x) < 900 && o.p.some((p, i) => { if (!i) return 0; const a = o.p[i - 1], l = hyp(p[0] - a[0], p[1] - a[1]) || 1; return Math.abs((p[0] - a[0]) / l * dx + (p[1] - a[1]) / l * dz) < .9 && toSeg(x, z, a, p)[0] < o.w + m; }));
   for (const w of WAYS) { if (w.k !== 't' && w.k !== 'r') continue; const big = w.k === 't', lines = big ? [[0, 3, 9], [-w.w + .35, 0, 3], [w.w - .35, 0, 3]] : [[0, 1.6, 7.5]]; let s0 = 0; const r = rng(w.id * 31 + 5), faint = r() < .55; if (!big && faint) continue;
-    for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .2) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (const [o, dash, step] of lines) { const len = dash || step; for (let s = dash ? (step - s0 % step) % step : 0; s < l - .3; s += step) { const m = Math.min(l, s + len), c = (s + m) / 2, x = a[0] + dx * c - dz * o, z = a[1] + dz * c + dx * o; if (x < -703 || x > 345 || Math.abs(z) > 345 || cross(w, x, z, dx, dz, dash ? 1 : 1.5) || hyp(x - RING.x, z - RING.z) < 24) continue; if (o && near(x - dz * Math.sign(o) * .9, z + dx * Math.sign(o) * .9).d < -.05) continue; cell(x, z).paint.push([x, z, dx, dz, m - s, big ? .13 : .1, r.r(.62, .95) * (big ? 1 : .8)]); } } s0 += l; } } }
+    for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .2) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (const [o, dash, step] of lines) { const len = dash || step; for (let s = dash ? (step - s0 % step) % step : 0; s < l - .3; s += step) { const m = Math.min(l, s + len), c = (s + m) / 2, x = a[0] + dx * c - dz * o, z = a[1] + dz * c + dx * o; if (x < -785 || x > 345 || Math.abs(z) > 345 || cross(w, x, z, dx, dz, dash ? 1 : 1.5) || hyp(x - RING.x, z - RING.z) < 24) continue; if (o && near(x - dz * Math.sign(o) * .9, z + dx * Math.sign(o) * .9).d < -.05) continue; cell(x, z).paint.push([x, z, dx, dz, m - s, big ? .13 : .1, r.r(.62, .95) * (big ? 1 : .8)]); } } s0 += l; } } }
 /** speed humps where homes line the street, and give-way bars at the main road */
 const HUMPS = []; { const r = rng(88); for (const w of WAYS) if (w.k === 'r') for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 55 || r() > .42) continue; const t = r.r(.35, .65), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (x > -692 && x < 330 && Math.abs(z) < 330 && HUMPS.every(h => hyp(h[0] - x, h[1] - z) > 60)) { HUMPS.push([x, z, (b[0] - a[0]) / l, (b[1] - a[1]) / l]); (cell(x, z).humps ||= []).push(HUMPS.at(-1)); } } }
 
