@@ -29,7 +29,7 @@ const GRIP = 15, SOFT = 0.72;
 const KERB_ROOM = 0.16;
 const CAB = 0xf2c230;
 const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'engine', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
-  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'baron', fellrunner: 'fellrunner', grandee: 'grandee', solenne: 'solenne' } as const;
+  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'baron', fellrunner: 'fellrunner', grandee: 'grandee', solenne: 'solenne', drover: 'drover', falchion: 'falchion', halcyon: 'halcyon', larkspur: 'larkspur' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
@@ -63,7 +63,7 @@ export class PlayerCar {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
     this.mesh = finished(crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint)));
     this.mesh.rotation.order = 'YXZ'; this.rolling = new Rolling(this.mesh, kind !== 'scooter');
-    this.mesh.add(vehicleLamps(LAMPS[kind])); if (LAMPS[kind] !== 'car' && !this.mesh.userData.style) this.mesh.userData.lampKind = LAMPS[kind];
+    this.mesh.add(vehicleLamps(LAMPS[kind], 0.02, this.mesh)); if (LAMPS[kind] !== 'car' && !this.mesh.userData.style) this.mesh.userData.lampKind = LAMPS[kind];
     const b = new Builder();
     b.box(0.319, 0.033, 0.028, 0x252833, 0, -0.016, 0, { r: 0.009 });
     b.box(0.041, 0.155, 0.027, 0x252833, 0, -0.155, 0, { r: 0.01 });

@@ -185,7 +185,7 @@ export type FeatureKind = keyof typeof FEATURES;
 
 /** The cars that stand on people's drives. */
 export const CAR_PAINTS: { paint: number; style?: CarStyle }[] = [{ paint: 0xb24d3e, style: 'bubble' }, { paint: 0x7f9a8c, style: 'estate' }, { paint: 0xe0a13c, style: 'buggy' }, { paint: 0x4c6687 }, { paint: 0x5f7a4c, style: 'offroad' }, { paint: 0x4f8f97, style: 'camper' }, { paint: 0x6b3b46, style: 'limousine' }, { paint: 0xc4573f, style: 'coupe' },
-  { paint: 0x1b1d21, style: 'baron' }, { paint: 0x6f7a5c, style: 'fellrunner' }, { paint: 0xf0ede6, style: 'grandee' }, { paint: 0xb4bac0, style: 'solenne' }];
+  { paint: 0x1b1d21, style: 'baron' }, { paint: 0x6f7a5c, style: 'fellrunner' }, { paint: 0xf0ede6, style: 'grandee' }, { paint: 0xb4bac0, style: 'solenne' }, { paint: 0x8a2b22, style: 'drover' }, { paint: 0xd9b13b, style: 'falchion' }, { paint: 0xeeebe4, style: 'halcyon' }, { paint: 0x8c1a22, style: 'larkspur' }];
 const garage = (b: Builder, lit: Builder, k: number) => {
   const wall = [0xdcc7a0, 0xa85f48, 0x9db0a5][k], doorC = [0x3f6b62, WHITE, 0x8a4a3c][k], roof = [0x8a4a3c, 0x5f6a63, 0x6d5a4d][k], w = 3.1, d = 5.2;
   b.box(w, 4.7, d, wall, 0, -2.4, 0, { r: 0.02 });

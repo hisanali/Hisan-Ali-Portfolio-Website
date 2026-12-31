@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { Kind } from './finish';
-import { Builder, shade } from './builder';
+import { Builder, LAMP, shade } from './builder';
 
 export type P2 = [number, number];
 /** A place on the skin of the car's +x side: `u` runs from the nose to the tail, `v` upwards. */
@@ -65,7 +65,8 @@ function lie(f: Skin, u: number, v: number, lo: number, hi: number, out: THREE.V
 interface Grid { pos: number[]; nor: number[]; col?: number[]; idx: number[] }
 const grid = (): Grid => ({ pos: [], nor: [], idx: [] });
 /** Both sides of the car at once: what is made for +x is mirrored to −x. */
-function seal(g: Grid, both = true): THREE.BufferGeometry {
+function seal(g: Grid, both = true, right = false): THREE.BufferGeometry {
+  if (right) { for (let i = 0; i < g.pos.length; i += 3) { g.pos[i] *= -1; g.nor[i] *= -1; } for (let i = 0; i < g.idx.length; i += 3) { const t = g.idx[i + 1]; g.idx[i + 1] = g.idx[i + 2]; g.idx[i + 2] = t; } }
   const n = g.pos.length / 3, m = g.idx.length; const { pos, nor, col, idx } = g;
   if (both) { for (let i = 0; i < n; i++) { pos.push(-pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); nor.push(-nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); if (col) col.push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); } for (let i = 0; i < m; i += 3) idx.push(idx[i] + n, idx[i + 2] + n, idx[i + 1] + n); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); if (col) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); return geo;
@@ -79,27 +80,37 @@ function weave(g: Grid, rows: number, cols: number, from: number) {
   }
 }
 
-export interface Finish { k?: Kind; /** A second colour, reached at the top. */ to?: number; one?: boolean }
+export interface Finish { k?: Kind; /** A second colour, reached at the top. */ to?: number; /** Only on the left side of the car (+x), or with -1 only on the right. */ one?: boolean | -1 }
 /** A panel on a skin, from `u0` to `u1`, between two lines: its rim is turned in, so there is no gap behind it. */
-export function panel(b: Builder, f: Skin, u0: number, u1: number, lo: (t: number) => number, hi: (t: number) => number, out: number, color: number, o: Finish & { nu?: number; nv?: number; soft?: number; deep?: number; range?: P2 } = {}) {
+export function panel(b: Builder, f: Skin, u0: number, u1: number, lo: (t: number) => number, hi: (t: number) => number, out: number, color: number, o: Finish & { nu?: number; nv?: number; soft?: number; deep?: number; range?: P2; /** Extra steps along it, for a curved outline. */ fine?: number } = {}) {
   const nu = o.nu ?? 6, nv = o.nv ?? 2, soft = o.soft ?? 0, deep = o.deep ?? 0.02, range = o.range ?? [0, 9], g = grid(), p = new THREE.Vector3(), n = new THREE.Vector3();
   const ts = f.us ? [0, 1] : Array.from({ length: nu + 1 }, (_, i) => i / nu); // On the centre line the two halves run into each other: only the outer end is rounded.
-  const head = u0 < 1e-4, tail = u1 > 1 - 1e-4; if (soft) for (const q of [0.12, 0.4, 1]) { if (!head) ts.push(q * soft); if (!tail) ts.push(1 - q * soft); } for (const u of f.us ?? []) { const t = (u - u0) / (u1 - u0); if (t > 0.004 && t < 0.996) ts.push(t); } ts.sort((a, c) => a - c);
+  const head = u0 < 1e-4, tail = u1 > 1 - 1e-4; if (soft) for (const q of [0.12, 0.4, 1]) { if (!head) ts.push(q * soft); if (!tail) ts.push(1 - q * soft); } for (const u of f.us ?? []) { const t = (u - u0) / (u1 - u0); if (t > 0.004 && t < 0.996) ts.push(t); } for (let i = 1; i < (o.fine ?? 0); i++) ts.push((1 - Math.cos(i / o.fine! * Math.PI)) / 2); ts.sort((a, c) => a - c);
   const grid0 = f.rows?.(u0).length ?? 0, rowsIn = grid0 ? grid0 + 2 : nv + 1;
   const lowC = new THREE.Color(color), highC = new THREE.Color(o.to ?? color); if (o.to !== undefined) g.col = [];
   for (const t of ts) {
     const d = Math.min(head ? 1 : t, tail ? 1 : 1 - t), k = soft && d < soft ? 1 - Math.sqrt(1 - (1 - d / soft) ** 2) : 0, a = lo(t), c = hi(t), cut = (c - a) * 0.36 * k, u = u0 + (u1 - u0) * t;
     const v0 = a + cut, v1 = c - cut, at = f.rows ? [v0, ...heights(f, u).map(v => Math.min(v1, Math.max(v0, v))), v1] : null;
-    for (let j = -1; j <= rowsIn; j++) {
-      const i = THREE.MathUtils.clamp(j, 0, rowsIn - 1), v = at ? at[i] : v0 + (v1 - v0) * i / nv, w = (v - v0) / (v1 - v0 || 1); on(f, u, v, p); lie(f, u, v, range[0], range[1], n); p.addScaledVector(n, j < 0 || j > rowsIn - 1 ? out - deep : out); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z);
+    for (let j = 0; j < rowsIn; j++) {
+      const v = at ? at[j] : v0 + (v1 - v0) * j / nv, w = (v - v0) / (v1 - v0 || 1); on(f, u, v, p); lie(f, u, v, range[0], range[1], n); p.addScaledVector(n, out); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z);
       g.col?.push(lowC.r + (highC.r - lowC.r) * w, lowC.g + (highC.g - lowC.g) * w, lowC.b + (highC.b - lowC.b) * w);
     }
   }
-  weave(g, rowsIn + 2, ts.length, 0);
-  // The two ends.
-  const rows = rowsIn + 2, last = (ts.length - 1) * rows;
-  for (const [at, e] of [[0, 1], [last, 0]]) if (!(at === 0 ? head : tail)) { const s = g.pos.length / 3; for (const back of [0, 1]) for (let j = 1; j <= rowsIn; j++) { const i = at + j, x = g.nor[i * 3], y = g.nor[i * 3 + 1], z = g.nor[i * 3 + 2]; g.pos.push(g.pos[i * 3] - x * deep * back, g.pos[i * 3 + 1] - y * deep * back, g.pos[i * 3 + 2] - z * deep * back); g.nor.push(x, y, z); g.col?.push(g.col[i * 3], g.col[i * 3 + 1], g.col[i * 3 + 2]); } for (let j = 0; j < rowsIn - 1; j++) { const q = [s + j, s + j + 1, s + j + rowsIn + 1, s + j + rowsIn]; if (e) g.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else g.idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); } }
-  b.custom(seal(g, !o.one), o.to === undefined ? color : null, 0, 0, 0, o.k ? { k: o.k } : undefined);
+  weave(g, rowsIn, ts.length, 0);
+  // The rim, all the way round: a wall that faces the way it is turned and not the way the panel does, so that shadows and reflections fall on it cleanly.
+  const cols = ts.length, V = (i: number, l: number[], to: THREE.Vector3) => to.set(l[i * 3], l[i * 3 + 1], l[i * 3 + 2]), q = new THREE.Vector3(), m = new THREE.Vector3(), step = (c: number) => c * rowsIn;
+  const wall = (ids: number[], inner: number[], flip: boolean) => {
+    const s = g.pos.length / 3;
+    ids.forEach((i, k) => {
+      V(ids[Math.min(ids.length - 1, k + 1)], g.pos, q).sub(V(ids[Math.max(0, k - 1)], g.pos, p)); V(i, g.nor, n); m.crossVectors(q, n); if (m.lengthSq() < 1e-12) m.copy(n); else m.normalize(); V(i, g.pos, p); V(inner[k], g.pos, q).sub(p); if (m.dot(q) > 0) m.negate();
+      for (const back of [0, deep]) { g.pos.push(p.x - n.x * back, p.y - n.y * back, p.z - n.z * back); g.nor.push(m.x, m.y, m.z); g.col?.push(g.col[i * 3], g.col[i * 3 + 1], g.col[i * 3 + 2]); }
+    });
+    for (let k = 0; k < ids.length - 1; k++) { const x = s + k * 2; if (V(ids[k], g.pos, p).distanceToSquared(V(ids[k + 1], g.pos, q)) < 1e-10) continue; if (flip) g.idx.push(x, x + 3, x + 2, x, x + 1, x + 3); else g.idx.push(x, x + 2, x + 3, x, x + 3, x + 1); }
+  };
+  const up = Array.from({ length: cols }, (_, c) => c), row = Array.from({ length: rowsIn }, (_, j) => j);
+  wall(up.map(c => step(c)), up.map(c => step(c) + rowsIn - 1), true); wall(up.map(c => step(c) + rowsIn - 1), up.map(step), false);
+  if (!head) wall(row, row.map(j => step(1) + j), false); if (!tail) wall(row.map(j => step(cols - 1) + j), row.map(j => step(cols - 2) + j), true);
+  b.custom(seal(g, !o.one, o.one === -1), o.to === undefined ? color : null, 0, 0, 0, o.k ? { k: o.k } : undefined);
 }
 /** A line drawn on a skin: a gap when it is dark and flat (`h` near 0), a moulding when it is raised. */
 export function line(b: Builder, f: Skin, pts: P2[], wide: number, h: number, color: number, o: Finish & { step?: number; range?: P2 } = {}) {
@@ -119,7 +130,7 @@ export interface Shape {
   side: P2[]; nose: P2[]; tail: P2[];
   /** The rounding between flank and top, and how much the middle of the bonnet and the boot stand above their edges. */
   round: number; crown: P2[];
-  axles: P2; r: number; /** Radius of the arches, and how far their edges swell. */ arch: number; flare?: number; haunch?: number; /** Square-cut arches for the country. */ square?: boolean;
+  axles: number[]; r: number; /** Radius of the arches, and how far their edges swell. */ arch: number; flare?: number; haunch?: number; /** Square-cut arches for the country. */ square?: boolean;
   skirt?: number;
   /** Cut open for people to sit in: from `z[0]` back to `z[1]`, `x` wide each way, down to `floor`. */ tub?: { z: P2; x: number; floor: number; color: number };
 }
@@ -191,10 +202,10 @@ export class CarBody {
     const hem = grid(), drop = o.skirt ?? 0.06; for (const c of cols) { this.skin(c.u, o.sill, p); lie(this.skin, c.u, o.sill, o.sill, 9, n); const hole = c.a !== undefined; for (const [y, i] of [[-drop, 0.05], [0.004, 0.012]]) { hem.pos.push(p.x - n.x * i, o.sill + (hole ? 0.004 : y), p.z - n.z * i); hem.nor.push(n.x, n.y, n.z); } }
     weave(hem, 2, cols.length, 0); b.custom(seal(hem), under, 0, 0, 0);
 // The floor keeps inside the skin wherever the plan narrows, so no corner of it shows below the bumpers.
-    const [f, r] = [o.axles[1], o.axles[0]], far = (z: number) => this.skin(this.z(z), o.sill, p).x, end = (u: number) => this.skin(u, o.sill, p).z, mid = Math.min(far(f - o.arch - 0.02), far(r + o.arch + 0.02), o.plan.hw) - 0.075;
+    const [f, r] = [o.axles[o.axles.length - 1], o.axles[0]], far = (z: number) => this.skin(this.z(z), o.sill, p).x, end = (u: number) => this.skin(u, o.sill, p).z, mid = Math.min(far(f - o.arch - 0.02), far(r + o.arch + 0.02), o.plan.hw) - 0.075;
     // Under each foot of an arch the skirt turns in and closes against the floor.
     for (const [a, e] of [[f, -1], [r, 1]]) { const z = a + e * (o.arch + 0.004); b.box(2 * (far(z) - 0.03), drop + 0.004, 0.05, under, 0, o.sill - drop, z + e * 0.025); }
-    b.box(2 * mid, 0.1, f - r - 2 * o.arch - 0.03, DARK, 0, o.sill - drop + 0.012, (f + r) / 2);
+    if (f > r) b.box(2 * mid, 0.1, f - r - 2 * o.arch - 0.03, DARK, 0, o.sill - drop + 0.012, (f + r) / 2);
     const wf = Math.min(o.plan.hw - deep, 0.5), z1 = end(this.nose(wf)) - 0.1, z0 = end(this.tail(wf)) + 0.1; b.box(2 * wf, 0.14, z1 - z0, DARK, 0, o.sill - drop + 0.02, (z0 + z1) / 2);
   }
 }
@@ -216,12 +227,18 @@ export class CarCabin {
   z(z: number) { return this.low.z(z); } nose(x: number) { return this.low.nose(x); } tail(x: number) { return this.low.tail(x); }
   /** Where along the glass the edge of the roof is `z`. */
   roofZ(z: number) { return this.high.z(z); }
-  press(roof = this.paint) {
-    const { b, paint } = this, us: number[] = []; for (let i = 0; i <= 11; i++) us.push(A * i / 11); for (let i = 1; i < 9; i++) us.push(A + (Z - A) * i / 9); for (let i = 0; i <= 11; i++) us.push(Z + (1 - Z) * i / 11);
-    const p = new THREE.Vector3(), n = new THREE.Vector3(), g = grid(), t = grid(), r = this.c.round ?? 0.07, tall = this.c.y - this.waist(0, (this.c.foot[0] + this.c.foot[1]) / 2), k0 = 1 - r / tall, ks = [0, k0 * 0.33, k0 * 0.67, k0, ...[1, 2, 3, 4].map(i => k0 + (1 - k0) * Math.sin(i / 4 * Math.PI / 2))];
+  /** `open` leaves the top off, and lines the side from that height upwards on its inner face. */
+  press(roof = this.paint, open?: { from: number; color: number }) {
+    const { b, paint } = this, us: number[] = []; for (let i = 0; i <= 15; i++) us.push(A * i / 15); for (let i = 1; i < 20; i++) us.push(A + (Z - A) * i / 20); for (let i = 0; i <= 15; i++) us.push(Z + (1 - Z) * i / 15);
+    const p = new THREE.Vector3(), n = new THREE.Vector3(), g = grid(), t = grid(), r = this.c.round ?? 0.07, tall = this.c.y - this.waist(0, (this.c.foot[0] + this.c.foot[1]) / 2), k0 = 1 - r / tall, ks = [0, k0 * 0.167, k0 * 0.333, k0 * 0.5, k0 * 0.667, k0 * 0.833, k0, ...[1, 2, 3, 4].map(i => k0 + (1 - k0) * Math.sin(i / 4 * Math.PI / 2))];
     this.skin.us = us; this.skin.rows = () => ks; this.lid.us = us; this.lid.rows = () => [0, 0.25, 0.5, 0.75, 1]; const top = grid();
-    for (const [h, list] of [[g, ks.slice(0, 4)], [top, ks.slice(3)]] as const) { for (const u of us) for (const k of list) { this.skin(u, k, p); lie(this.skin, u, k, 0, 1, n); h.pos.push(p.x, p.y, p.z); h.nor.push(n.x, n.y, n.z); } weave(h, list.length, us.length, 0); }
+    for (const [h, list] of [[g, ks.slice(0, 7)], [top, ks.slice(6)]] as const) { for (const u of us) for (const k of list) { this.skin(u, k, p); lie(this.skin, u, k, 0, 1, n); h.pos.push(p.x, p.y, p.z); h.nor.push(n.x, n.y, n.z); } weave(h, list.length, us.length, 0); }
     b.custom(seal(g), paint, 0, 0, 0); b.custom(seal(top), roof, 0, 0, 0);
+    if (open) {
+      const c = grid(), rim = grid(); for (const u of us) { [open.from, 1].forEach((k, j) => { this.skin(u, k, p); lie(this.skin, u, Math.min(k, 0.9), 0, 1, n); if (!j) rim.pos.push(p.x, p.y, p.z); p.addScaledVector(n, -0.05); c.pos.push(p.x, p.y, p.z); c.nor.push(-n.x, -n.y, -n.z); }); }
+      rim.pos.length = 0; for (const u of us) { this.skin(u, 1, p); lie(this.skin, u, 0.9, 0, 1, n); n.y = 0; rim.pos.push(p.x + n.x * 0.008, p.y, p.z + n.z * 0.008, p.x - n.x * 0.06, p.y, p.z - n.z * 0.06); rim.nor.push(0, 1, 0, 0, 1, 0); }
+      weave(c, 2, us.length, 0); for (let i = 0; i < c.idx.length; i += 3) { const s = c.idx[i + 1]; c.idx[i + 1] = c.idx[i + 2]; c.idx[i + 2] = s; } weave(rim, 2, us.length, 0); b.custom(seal(c), open.color, 0, 0, 0); b.custom(seal(rim), shade(paint, -0.3), 0, 0, 0); return;
+    }
     const Q = 4; for (const u of us) { const w = THREE.MathUtils.clamp(u, 0.006, 0.994); for (let j = 0; j <= Q; j++) { this.lid(u, j / Q, p); if (j) lie(this.lid, w, Math.min(0.95, j / Q), 0, 1, n); else n.set(0, 1, 0); if (n.y < 0.2) n.set(0, 1, 0); t.pos.push(p.x, p.y, p.z); t.nor.push(n.x, n.y, n.z); } }
     weave(t, Q + 1, us.length, 0); b.custom(seal(t), roof, 0, 0, 0);
   }
@@ -251,10 +268,13 @@ export type Rim = 'split' | 'fan' | 'arms' | 'steel' | 'cap' | 'wire' | 'turbine
 /** Four road wheels with round-shouldered tyres; their faces stand at `face` from the middle of the car. */
 export function roadWheels(b: Builder, face: number, axles: number[], rs: number | number[], wide: number, rim: Rim, tone = 0xc9ced1, paint = 0x15171b) {
   axles.forEach((z, i) => {
-    const R = typeof rs === 'number' ? rs : rs[i], low = rim === 'steel' || rim === 'cap' || rim === 'wire', K = R * (low ? 0.64 : 0.725), seg = 24;
+    const R = typeof rs === 'number' ? rs : rs[i], low = rim === 'steel' || rim === 'cap' || rim === 'wire', K = R * (low ? 0.64 : 0.735), seg = 36, L = R - K;
     for (const s of [-1, 1]) b.wheel(s * (face - wide / 2), z, R, () => {
       const put = (g: Grid, c: number, k?: Kind) => { const geo = seal(g, false); if (s < 0) { const p = geo.attributes.position, n = geo.attributes.normal; for (let j = 0; j < p.count; j++) { p.setX(j, -p.getX(j)); n.setX(j, -n.getX(j)); } const x = geo.index!; for (let j = 0; j < x.count; j += 3) { const q = x.getX(j + 1); x.setX(j + 1, x.getX(j + 2)); x.setX(j + 2, q); } } b.custom(geo, c, s * face, R, z, k ? { k } : undefined); };
-      put(turned([[K, -0.02], [K + 0.012, -0.004], [K + (R - K) * 0.45, 0.004], [K + (R - K) * 0.78, -0.004], [R - 0.008, -0.026], [R, -0.052], [R, 0.05 - wide], [R - 0.02, 0.012 - wide], [K, -wide]], seg), DARK, 'rubber');
+      // The tyre: a bead that grips the rim, a bulging wall with a raised ring round it, a shoulder, and a tread with three grooves.
+      put(turned([[K, -0.02], [K + 0.008, -0.006], [K + L * 0.16, -0.001], [K + L * 0.2, -0.006], [K + L * 0.45, 0.003], [K + L * 0.62, 0.002], [K + L * 0.64, 0.006], [K + L * 0.7, 0.005], [K + L * 0.72, 0], [K + L * 0.88, -0.012], [R - 0.004, -0.03], [R, -0.046]], seg), 0x24262a, 'rubber');
+      const mid = -wide / 2, half = wide / 2 - 0.046, tread: P2[] = [[R, -0.046]]; for (const w of [0.5, 0, -0.5]) tread.push([R, mid + half * w + 0.008], [R - 0.011, mid + half * w + 0.006], [R - 0.011, mid + half * w - 0.006], [R, mid + half * w - 0.008]); tread.push([R, 0.046 - wide], [R - 0.02, 0.012 - wide], [K, -wide]); put(turned(tread, seg), DARK, 'rubber');
+      put(turned([[K, 0.03 - wide], [K * 0.3, 0.012 - wide], [0, 0.012 - wide]], seg), 0x15171b, 'plain');
       const back = -0.1, spoke = (a: number, r0: number, r1: number, w0: number, w1: number, d0: number, d1: number, c: number, thick = 0.03, skew = 0) => {
         const g = grid(), co = Math.cos(a), si = Math.sin(a), q = (r: number, w: number, d: number): [number, number, number] => [d, r * co - w * si, r * si + w * co], st = [0, 0.5, 1].map(t => ({ r: r0 + (r1 - r0) * t, w: w0 + (w1 - w0) * t, d: d0 + (d1 - d0) * t + 0.012 * 4 * t * (1 - t), o: skew * t }));
         const strip = (rows: [number, number, number][][], n: [number, number, number]) => { const f = g.pos.length / 3; for (const r of rows) for (const v of r) { g.pos.push(...v); g.nor.push(...n); } weave(g, 2, rows.length, f); };
@@ -271,7 +291,8 @@ export function roadWheels(b: Builder, face: number, axles: number[], rs: number
         put(turned([[0, 0.02], [K * 0.2, 0.016], [K * 0.26, -0.004], [K * 0.27, -0.03]], 18), DARK); for (let k = 0; k < 5; k++) { const a = k / 5 * ring + 0.3, x = turned([[0, 0.01], [K * 0.035, 0.008], [K * 0.045, -0.01]], 6); for (let j = 0; j < x.pos.length; j += 3) { x.pos[j] -= 0.026; x.pos[j + 1] += Math.cos(a) * K * 0.42; x.pos[j + 2] += Math.sin(a) * K * 0.42; } put(x, 0xd8d1be, 'chrome'); }
       } else {
         put(turned([[0, back], [K * 0.94, back]], seg), 0x0c0d10, 'plain'); put(turned([[K * 0.93, back], [K * 0.95, -0.03], [K * 0.96, -0.014]], seg), shade(tone, -0.45), 'chrome'); put(turned([[K * 0.955, -0.016], [K * 0.99, -0.002], [K * 1.02, -0.004], [K * 1.03, -0.022]], seg), tone, 'chrome');
-        put(turned([[K * 0.2, back + 0.012], [K * 0.66, back + 0.012]], 24), 0x7d8388, 'steel');
+        put(turned([[K * 0.2, back + 0.012], [K * 0.66, back + 0.012]], 30), 0x9a9fa3, 'steel'); // A brake disc, and the caliper that grips it at the back.
+        { const g = grid(), a0 = Math.PI * 0.4, rows = 7; for (let i = 0; i < rows; i++) { const a = a0 + i / (rows - 1) * 0.6, c = Math.cos(a), q = -Math.sin(a); for (const [r, d] of [[K * 0.56, back + 0.014], [K * 0.58, back + 0.035], [K * 0.76, back + 0.035], [K * 0.78, back + 0.014]]) { g.pos.push(d, r * c, r * q); g.nor.push(1, 0, 0); } } weave(g, 4, rows, 0); put(g, rim === 'fan' || rim === 'arms' ? 0x8a2427 : 0x3a3d42, 'paint'); }
         if (rim === 'split') for (let k = 0; k < 5; k++) for (const e of [-1, 1]) spoke(k / 5 * ring + e * 0.12, K * 0.12, K * 0.97, 0.013, 0.012, -0.03, -0.016, tone, 0.035, e * 0.03);
         if (rim === 'fan') for (let k = 0; k < 10; k++) for (const e of [-1, 1]) spoke(k / 10 * ring, K * 0.14, K * 0.97, 0.009, 0.007, -0.034, -0.014, e > 0 ? tone : shade(tone, -0.12), 0.03, e * 0.026);
         if (rim === 'arms') for (let k = 0; k < 5; k++) spoke(k / 5 * ring, K * 0.1, K * 0.97, 0.028, 0.045, -0.026, -0.014, tone, 0.045);
@@ -284,7 +305,7 @@ export function roadWheels(b: Builder, face: number, axles: number[], rs: number
 }
 
 /** Black that is sprayed and polished, for lamp housings, pillars and grilles. */
-const GLOSS = 0x111318, CHROME = 0xd8d1be, WHITE = 0xffebbb, SHOW: Finish = { k: 'coat' };
+const GLOSS = 0x111318, CHROME = 0xd8d1be, WHITE = LAMP.head, SHOW: Finish = { k: 'coat' };
 export { GLOSS };
 const flat = (v: number) => () => v, ramp = (a: number, b: number) => (t: number) => a + (b - a) * t;
 export interface Panes {
@@ -292,16 +313,31 @@ export interface Panes {
   side: { z: P2; hi?: P2; lo?: P2 }[]; /** The dark band they stand in, if it is longer than they are. */ band?: P2;
   lo?: number; hi?: number; trim?: number | null; /** How far the screens keep from the pillars. */ post?: number; back?: boolean; frame?: number; backLo?: number;
 }
+const SEAT = 0x0b0c0e, REST = SEAT, DASH = 0x07080a;
+/** What shows through the screens, as dark shapes in a dim cabin: two seats with their headrests, the wheel in front of the driver, and the mirror. */
+export function aboard(b: Builder, g: CarCabin, out: number, hi: number, back: P2 | null = null) {
+  const R: P2 = [0, 1], put = (u0: number, u1: number, v0: number, v1: number, c: number, soft = 0.3, one?: true | -1) => panel(b, g.skin, u0, u1, flat(v0), flat(v1), out, c, { k: 'window', nu: 6, nv: 4, soft, deep: 0.001, range: R, one }), h = (t: number) => 0.07 + (hi - 0.07) * t;
+  const m = Math.min(0.37, g.c.wr * 0.5); put(g.nose(m - 0.17), g.nose(m + 0.17), h(0.06), h(0.56), SEAT, 0.3); put(g.nose(m - 0.095), g.nose(m + 0.095), h(0.53), h(0.74), REST, 0.3);
+  put(0, g.nose(g.c.wb - 0.16), h(0.0), h(0.13), DASH, 0.12); put(0, g.nose(0.1), h(0.86), h(0.965), DASH, 0.2);
+  const ring: P2[] = []; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; ring.push([g.nose(m + Math.cos(a) * 0.15), h(0.1 + Math.sin(a) * 0.27)]); } line(b, g.skin, ring, 0.02, out + 0.004, DASH, { k: 'window', range: R, one: true });
+  if (back) { const v = (t: number) => back[0] + (back[1] - back[0]) * t; put(g.tail(m + 0.2), g.tail(m - 0.2), v(0.04), v(0.42), SEAT, 0.2); put(g.tail(m + 0.1), g.tail(m - 0.1), v(0.39), v(0.6), REST, 0.3); }
+}
+/** One seat from the side, near the back edge of its window. */
+export function seated(b: Builder, g: CarCabin, z0: number, z1: number, lo: number, hi: number, out: number) {
+  const l = z0 - z1; if (l < 0.5) return; const z = z1 + Math.min(0.3, l * 0.34), h = (t: number) => lo + (hi - lo) * t, R: P2 = [0, 1];
+  panel(b, g.skin, g.z(z + 0.12), g.z(z - 0.1), flat(h(0.03)), flat(h(0.54)), out, SEAT, { k: 'window', nu: 5, nv: 4, soft: 0.3, deep: 0.001, range: R }); panel(b, g.skin, g.z(z + 0.06), g.z(z - 0.085), flat(h(0.5)), flat(h(0.74)), out + 0.002, REST, { k: 'window', nu: 5, nv: 3, soft: 0.34, deep: 0.001, range: R });
+}
 /** Glass all round, flush with its frames. */
 export function glaze(b: Builder, g: CarCabin, o: Panes) {
   const lo = o.lo ?? 0.07, hi = o.hi ?? 0.85, frame = o.frame ?? GLOSS, post = o.post ?? 0.055, R: P2 = [0, 1];
   const uf = g.nose(g.c.wb - post), ur = g.tail(g.c.wb - post);
-  panel(b, g.skin, 0, uf, flat(0.02), flat(0.94), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, 0, uf - 0.012, flat(0.07), flat(0.895), 0.0115, 0x455c67, { to: 0x9ab6c0, nu: 6, nv: 3, range: R });
-  if (o.back !== false) { const l = o.backLo ?? 0.09; panel(b, g.skin, ur, 1, flat(l - 0.05), flat(0.92), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, ur + 0.012, 1, flat(l), flat(0.87), 0.0115, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, range: R }); }
+  panel(b, g.skin, 0, uf, flat(0.02), flat(0.94), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, 0, uf - 0.012, flat(0.07), flat(0.895), 0.02, 0x455c67, { to: 0x9ab6c0, nu: 6, nv: 3, range: R });
+  aboard(b, g, 0.0265, 0.895, o.back !== false ? [o.backLo ?? 0.09, 0.87] : null);
+  if (o.back !== false) { const l = o.backLo ?? 0.09; panel(b, g.skin, ur, 1, flat(l - 0.05), flat(0.92), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, ur + 0.012, 1, flat(l), flat(0.87), 0.02, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, range: R }); }
   const w = o.side, first = w[0], last = w[w.length - 1], a = g.z(o.band?.[0] ?? first.z[0]) - 0.006, c = g.z(o.band?.[1] ?? last.z[1]) + 0.006, H = last.hi ?? [hi, hi], L = last.lo ?? [lo, lo], at = (g.z(last.z[0]) - a) / (c - a), up = (t: number) => t < at ? hi + 0.035 : hi + 0.035 + (H[1] - H[0]) * (t - at) / (1 - at), dn = (t: number) => t < at ? lo - 0.035 : lo - 0.035 + (L[1] - L[0]) * (t - at) / (1 - at);
-  panel(b, g.skin, a, c, dn, up, 0.005, frame, { ...SHOW, nu: 8, nv: 3, range: R });
-  for (const p of w) { const h = p.hi ?? [hi, hi], l = p.lo ?? [lo, lo]; panel(b, g.skin, g.z(p.z[0]) + 0.004, g.z(p.z[1]) - 0.004, ramp(l[0], l[1]), ramp(h[0], h[1]), 0.0115, 0x30424e, { to: 0x7593a0, nu: 4, nv: 3, soft: 0.1, range: R }); }
-  if (o.trim !== null) { const T = o.trim ?? CHROME, n = 8, up1: P2[] = [], dn1: P2[] = []; for (let i = 0; i <= n; i++) { const t = i / n, u = a + (c - a) * t; up1.push([u, up(t) + 0.004]); dn1.push([u, dn(t) - 0.004]); } line(b, g.skin, up1, 0.016, 0.013, T, { range: R }); line(b, g.skin, dn1, 0.02, 0.014, T, { range: R }); line(b, g.skin, [dn1[n], up1[n]], 0.016, 0.013, T, { range: R }); }
+  panel(b, g.skin, a, c, dn, up, 0.0105, frame, { ...SHOW, nu: 8, fine: 20, range: R });
+  for (const p of w) { const h = p.hi ?? [hi, hi], l = p.lo ?? [lo, lo]; panel(b, g.skin, g.z(p.z[0]) + 0.004, g.z(p.z[1]) - 0.004, ramp(l[0], l[1]), ramp(h[0], h[1]), 0.017, 0x30424e, { to: 0x7593a0, nu: 4, nv: 3, soft: 0.1, fine: 6, range: R }); seated(b, g, p.z[0], p.z[1], Math.max(...l), Math.min(...h), 0.0235); }
+  if (o.trim !== null) { const T = o.trim ?? CHROME, n = 8, up1: P2[] = [], dn1: P2[] = []; for (let i = 0; i <= n; i++) { const t = i / n, u = a + (c - a) * t; up1.push([u, up(t) + 0.004]); dn1.push([u, dn(t) - 0.004]); } line(b, g.skin, up1, 0.016, 0.0185, T, { range: R }); line(b, g.skin, dn1, 0.02, 0.0185, T, { range: R }); line(b, g.skin, [dn1[n], up1[n]], 0.016, 0.0185, T, { range: R }); }
 }
 /** A stripe of paint along the car between two distances from the middle, following every facet of the lid it lies on. */
 export function stripe(b: Builder, f: Skin, from: number, to: number, x0: number, x1: number, color: number) {
@@ -321,11 +357,11 @@ export function door(b: Builder, car: CarBody, z0: number, z1: number, low: numb
 }
 /** Shaped door mirrors on a short foot, their glass looking back. */
 export function wingMirrors(b: Builder, x: number, y: number, z: number, c: number, size = 1, foot = GLOSS) {
-  const make = (r: number, back: number) => { const g = new THREE.SphereGeometry(r, 16, 10); g.deleteAttribute('uv'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let X = p.getX(i) / r, Y = p.getY(i) / r, Z = p.getZ(i) / r; const q = (v: number, n: number) => Math.sign(v) * Math.abs(v) ** n; X = q(X, 0.72); Y = q(Y, 0.72); Z = Z < 0 ? Math.max(Z, -0.16) : Z * (0.75 - 0.2 * X); p.setXYZ(i, X * 0.115 * size, Y * 0.072 * size * (1 - 0.12 * X), Z * 0.1 * size + back); } g.computeVertexNormals(); return g; };
+  const make = (r: number, back: number) => { const g = new THREE.SphereGeometry(r, 16, 10); g.deleteAttribute('uv'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let X = p.getX(i) / r, Y = p.getY(i) / r, Z = p.getZ(i) / r; const q = (v: number, n: number) => Math.sign(v) * Math.abs(v) ** n; X = q(X, 0.72); Y = q(Y, 0.72); Z = Z < 0 ? Math.max(Z, -0.16) : Z * (0.75 - 0.2 * X); p.setXYZ(i, X * 0.106 * size, Y * 0.06 * size * (1 - 0.2 * X), Z * 0.105 * size + back); } g.computeVertexNormals(); return g; };
   for (const s of [-1, 1]) {
     const g = make(1, 0); if (s < 0) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, -p.getX(i)); const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const t = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, t); } g.computeVertexNormals(); }
-    b.custom(g, c, s * (x + 0.12 * size), y, z); b.box(0.19 * size, 0.105 * size, 0.008, 0xbad5db, s * (x + 0.12 * size), y - 0.0525 * size, z - 0.019 * size, { r: 0.003, k: 'chrome' });
-    b.box(0.13 * size, 0.028, 0.07 * size, foot, s * (x + 0.01), y - 0.085 * size, z + 0.01, { r: 0.012, rz: s * 0.25, k: 'coat' });
+    b.custom(g, c, s * (x + 0.12 * size), y, z); b.box(0.176 * size, 0.088 * size, 0.008, 0xbad5db, s * (x + 0.12 * size), y - 0.044 * size, z - 0.019 * size, { r: 0.003, k: 'chrome' });
+    b.box(0.13 * size, 0.028, 0.07 * size, foot, s * (x + 0.01), y - 0.076 * size, z + 0.01, { r: 0.012, rz: s * 0.25, k: 'coat' });
   }
 }
 /** Number plate in a shallow frame. */
@@ -333,5 +369,5 @@ export function tag(b: Builder, y: number, z: number, lean = 0) { const e = Math
 /** A clear lens with a bright heart in a dark cup, set into a panel at a place on the skin. */
 export function eye(b: Builder, f: Skin, u: number, v: number, r: number, range: P2, color = WHITE, ring: number | null = CHROME) {
   const p = f(u, v, new THREE.Vector3()), n = lie(f, u, v, range[0], range[1], new THREE.Vector3()); n.y *= 0.3; n.x *= 0.5; n.normalize(); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));
-  for (const s of [-1, 1]) { const q = p.clone().addScaledVector(n, 0.004), ry = e.y * s, rx = e.x, rz = e.z * s; if (ring !== null) b.torus(r, r * 0.11, ring, s * q.x, q.y, q.z, { rx, ry, rz, seg: 18, rings: 5 }); if (r > 0.055 && color === WHITE) { b.sphere(r * 0.97, CHROME, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.16, seg: 18, rings: 6 }); const w = q.clone().addScaledVector(n, r * 0.1); b.sphere(r * 0.6, color, s * w.x, w.y, w.z, { rx, ry, rz, sz: 0.36, seg: 14, rings: 6 }); } else b.sphere(r * 0.96, color, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.34, seg: 18, rings: 6 }); }
+  for (const s of [-1, 1]) { const q = p.clone().addScaledVector(n, 0.004), ry = e.y * s, rx = e.x, rz = e.z * s; if (ring !== null) b.torus(r, r * 0.11, ring, s * q.x, q.y, q.z, { rx, ry, rz, seg: 18, rings: 5 }); if (r > 0.055 && color === WHITE) { b.sphere(r * 0.97, LAMP.bowl, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.16, seg: 18, rings: 6 }); const w = q.clone().addScaledVector(n, r * 0.1); b.sphere(r * 0.6, color, s * w.x, w.y, w.z, { rx, ry, rz, sz: 0.36, seg: 14, rings: 6 }); } else b.sphere(r * 0.96, color, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.34, seg: 18, rings: 6 }); }
 }

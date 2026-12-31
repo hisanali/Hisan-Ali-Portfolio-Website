@@ -531,7 +531,7 @@ export class ValleyRoom implements Room {
     for (const [id, mesh] of this.wheels) if (!here.has(id)) { mesh.removeFromParent(); this.wheels.delete(id); }
     for (const c of scene.cars) if (!this.wheels.has(c.id)) {
       const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
-      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
+      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025, mesh)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
       mesh.position.set(c.x, valley.terrain.ground(c.x, c.z), c.z); mesh.rotation.y = c.rot;
       valley.stage.scene.add(mesh); shops.mind(mesh); this.wheels.set(c.id, mesh);
     }

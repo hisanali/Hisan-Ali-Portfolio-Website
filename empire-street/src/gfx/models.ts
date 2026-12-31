@@ -1,4 +1,5 @@
-import { flatbedBody, scooterBody, truckBody, vanBody } from './work-vehicles';
+import { flatbedBody, truckBody } from './heavy';
+import { scooterBody, vanBody } from './work-vehicles';
 import { openBody, townBody } from './car-bodies';
 import {cabin as cabinSize,seatZ,steeringWheel as rim} from './car-seats';
 import * as THREE from 'three';

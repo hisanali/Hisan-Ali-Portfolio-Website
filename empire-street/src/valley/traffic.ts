@@ -454,7 +454,7 @@ export class Traffic {
   readonly parked: Car[] = [];
   park(car: Car) { this.parked.push(car); this.wear(car); this.group.add(car.mesh!); }
   /** Draw a vehicle that brought its own body along, lamps and all. */
-  wearing(car: Car) { const m = car.mesh!; if (!m.userData.lamps) { m.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind); m.add(m.userData.lamps as THREE.Group); } this.group.add(m); }
+  wearing(car: Car) { const m = car.mesh!; if (!m.userData.lamps) { m.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind, 0.02, m); m.add(m.userData.lamps as THREE.Group); } this.group.add(m); }
   unpark(car: Car) { const i = this.parked.indexOf(car); if (i >= 0) this.parked.splice(i, 1); }
   /** Stand a parked or parking car somewhere. */
   pose(car: Car, x: number, z: number, rot: number, dt: number) {
@@ -963,7 +963,7 @@ export class Traffic {
 
   private wear(car: Car) {
     if (car.mesh) return;
-    const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
+    const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind), 0.02, mesh);
     mesh.add(lamps);
   }
 
