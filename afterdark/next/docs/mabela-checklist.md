@@ -24,6 +24,10 @@
 | WATER STUDIO, tap, Bella and flag, product pills | drawn by us from photographs |
 | White piers, light strips by the door, downlights, red window reveals | from photographs |
 | Side street front | from the photograph, except what the parked cars hide |
+| Grey cladding, front and side | panel seams, uneven row heights and colour measured from two photographs (Bella's own site, and one taken from the mosque) |
+| Small side windows, vent, roller shutter, side entrance | positions and kind from the photographs; what stands behind the glass is **approximate** |
+| White roof room with two round battlemented turrets | position and height worked out from the same two photographs; the far side of it is **approximate** |
+| Back wall and north wall | **approximate**, no photograph found |
 | Back | approximate |
 | Forecourt paving, kerb and parked cars | from photographs. Kinds, colours and order follow the photograph; they are our own models, so makes do not match. The paving may reach further towards the street than ours |
 | Blue number plates, green matting, lit sign in the window | from the photograph. The lit sign cannot be read there, so ours has bars in place of words |
@@ -50,7 +54,7 @@ Bella's marks belong to their owner and are used as the owner asked. Since 30 De
 Street-level photographs of each front. Google Street View does pass Bella's corner, but Google refuses its street pictures to our browser, and its terms do not allow copying them. Open street photographs (Mapillary) exist only along Halban Street, about 500 m west. Most useful first:
 
 1. Bella inside: entrance, display walls, counter, stairs, upstairs.
-2. Bella's side and back.
+2. Bella's back and north walls.
 3. Bella's own street, both sides, from the roundabout road to 150 m past Bella.
 4. The shop row west of Bella, and the entrance side of the mosque.
 5. The workshop street.
