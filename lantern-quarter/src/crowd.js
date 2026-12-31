@@ -50,7 +50,7 @@ export class Crowd {
   route(p, from, to) { p.from = from; p.to = to; const n = NODES[to], k = n[2] * 0.75; p.tx = n[0] + this.r.range(-k, k); p.tz = n[1] + this.r.range(-k, k); }
   setCount(n) { this.walkers.forEach((p, i) => { p.off = i >= n; p.mesh.visible = !p.off; }); }
   update(dt, player, cam, zone = { hall: true, garden: true }, view) {
-    const cz = zoneOf(cam.x, cam.z); this.frame++; const q = { x: 0, z: 0 };
+    const cz = zoneOf(cam.x, cam.z), near = []; this.frame++; const q = { x: 0, z: 0 };
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (p.off) continue;
       const cd = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z), pd = Math.hypot(p.pos.x - player.x, p.pos.z - player.z); p.mesh.visible = p.porch ? this.porch && cd < 16 : !!p.down !== !!this.low ? false : p.deep ? this.deep && cd < 34 : this.deep === 2 ? false : p.shop ? p.shop.g.visible && cd < 30 : cd < (p.sight ?? 58); if (p.mesh.visible) { const pz = zoneOf(p.pos.x, p.pos.z); if (pz !== cz && !p.porch && cd > 16 && !(zone[pz] && cz === 'main') && !(pz === 'main' && cz === 'bank') && !(pz === 'main' && cz === 'square' && zone.square && Math.abs(p.pos.x) < 7)) p.mesh.visible = false; } if (cd < 0.42 && cam.y < p.mesh.position.y + 1.95) p.mesh.visible = false; /* never look out from inside somebody */ p.lod(cd); p.shadow(cd < 22);
@@ -64,12 +64,12 @@ export class Crowd {
         else if (d < 0.7) { const o = ADJ[p.to].filter(n => n !== p.from); this.route(p, p.to, o.length ? this.r.pick(o) : p.from); if (this.r.chance(0.10)) p.pause = this.r.range(1.5, 5); }
         if (p.pause > 0) p.pause -= dt;
         dx /= d || 1; dz /= d || 1; let ax = dx, az = dz, slow = p.pause > 0 ? 0 : 1; if (E) slow = Math.min(1, 0.25 + d * 0.8);
-        const avoid = (x, z, R, w) => { const ex = p.pos.x - x, ez = p.pos.z - z, e = Math.hypot(ex, ez); if (e > R || e < 1e-4) return; const f = (1 - e / R) * w, ahead = -(ex * dx + ez * dz) / e; ax += ex / e * f * 0.6; az += ez / e * f * 0.6; if (ahead > 0.2) { const s = (dx * ez - dz * ex) >= 0 ? 1 : -1; ax += -dz * s * f; az += dx * s * f; if (e < 0.75) slow *= 0.55; } };
-        for (const o of this.list) if (o !== p && !o.off && Math.abs(o.pos.x - p.pos.x) < 1.6 && Math.abs(o.pos.z - p.pos.z) < 1.6 && !(E && d < 1.3)) avoid(o.pos.x, o.pos.z, 1.5, 1.0);
-        avoid(player.x, player.z, 1.9, 1.7);
+        near.length = 0; const avoid = (x, z, R, w) => { const ex = p.pos.x - x, ez = p.pos.z - z, e = Math.hypot(ex, ez); if (e > R || e < 1e-4) return; const f = (1 - e / R) * w, ahead = -(ex * dx + ez * dz) / e; ax += ex / e * f * 0.6; az += ez / e * f * 0.6; if (ahead > 0.2) { const s = (dx * ez - dz * ex) >= 0 ? 1 : -1; ax += -dz * s * f; az += dx * s * f; if (e < 0.75) slow *= 0.55; } };
+        for (const o of this.list) if (o !== p && !o.off && Math.abs(o.pos.x - p.pos.x) < 1.6 && Math.abs(o.pos.z - p.pos.z) < 1.6 && !(E && d < 1.3)) { avoid(o.pos.x, o.pos.z, 1.5, 1.0); if (Math.abs(o.pos.y - p.pos.y) < 1.2 && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 0.70) near.push(o); }
+        avoid(player.x, player.z, 1.9, 1.7); if (near.length > 1) slow *= 0.6;
         const l = Math.hypot(ax, az) || 1, sp = p.walk * slow, k = 1 - Math.exp(-5 * dt); p.vx += (ax / l * sp - p.vx) * k; p.vz += (az / l * sp - p.vz) * k;
         const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt;
-        if (!(p.errand && d < 0.9) && resolve(q, 0.27)) { /* slide along */ } this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
+        if (!(p.errand && d < 0.9) && resolve(q, 0.27)) { /* slide along */ } for (const o of near) this.shoulder(q, o.pos, ox, oz); this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
         if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6 && !p.errand) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
@@ -79,6 +79,11 @@ export class Crowd {
     this.trades.update(dt, cam, player); this.habits.update(dt, player);
   }
   /** Nobody walks into the player: at arm's length they go round, and where there is no way round they wait. */
+  /** Two people never share the same ground: whoever is walking gives way sideways, and stands if there is no room. */
+  shoulder(q, o, ox, oz) {
+    const R = 0.52, dx = q.x - o.x, dz = q.z - o.z, e = Math.hypot(dx, dz); if (e >= R) return; const ux = e > 1e-3 ? dx / e : 1, uz = e > 1e-3 ? dz / e : 0, g = Math.min(R - e, 0.03); q.x += ux * g; q.z += uz * g; resolve(q, 0.27);
+    if (Math.hypot(q.x - o.x, q.z - o.z) < Math.min(R, Math.hypot(ox - o.x, oz - o.z)) - 1e-4) { q.x = ox; q.z = oz; }
+  }
   apart(q, player, ox, oz, y) {
     if (Math.abs(player.y - y) > 1.2) return; const R = 0.58, e = Math.hypot(q.x - player.x, q.z - player.z); if (e >= R) return; const was = Math.hypot(ox - player.x, oz - player.z), ux = e > 1e-3 ? (q.x - player.x) / e : 1, uz = e > 1e-3 ? (q.z - player.z) / e : 0, g = Math.min(R - e, 0.05); q.x += ux * g; q.z += uz * g; resolve(q, 0.27);
     if (Math.hypot(q.x - player.x, q.z - player.z) < Math.min(R, was) - 1e-4) { q.x = ox; q.z = oz; }
