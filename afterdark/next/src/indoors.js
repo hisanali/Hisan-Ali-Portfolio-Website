@@ -15,7 +15,7 @@ const FINISH = {
   none: '',
 };
 let U, was = '';
-const fill = l => l.forEach((r, i) => { U.iB.value[i].set(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); U.iD.value[i].set(r.h, ...grid(r), { home: 0, old: 0, cafe: 1 }[r.kind] ?? 2); });
+const fill = l => l.forEach((r, i) => { U.iB.value[i].set(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); U.iD.value[i].set(r.h + (r.y || 0), ...grid(r), r.back ? 3 : { home: 0, old: 0, cafe: 1 }[r.kind] ?? 2); });
 /** the shader knows four rooms at a time: the four nearest to `p` */
 export function rooms(p) { if (!U) return; const l = (p.x < -150 ? [...ROOMS, ...OLD] : ROOMS).map(r => [Math.hypot((r.x0 + r.x1) / 2 - p.x, (r.z0 + r.z1) / 2 - p.z), r]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]), k = l.map(r => r.id).sort().join(); if (k !== was) { was = k; fill(l); } }
 /** the same material, lit as a room */
@@ -35,7 +35,7 @@ export function inside(m, kind, dt) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if(iK.w>-.5){ vec3 N=inverseTransformDirection(normal,viewMatrix); vec2 q=iW.xz-iA.xy, uv=.5-.5*cos(6.2832*q/iA.zw*iK.yz), e=iA.zw-q; float H=iK.x, h=iW.y/H, up=max(N.y,0.), dn=max(-N.y,0.), sd=1.-abs(N.y), p=uv.x*uv.y, sc=mix(uv.x,uv.y,N.x*N.x/(N.x*N.x+N.z*N.z+1e-4));
           float lamp=up*(.40+.42*p)+dn*(.40+.12*p)+sd*(.34+.44*sc*exp(-pow((h-.60)/.34,2.)));
-          float sun=day*(exp(-max(q.y,0.)*.30)*(.16+.62*max(-N.z,0.)+.30*up+.16*sd)+.07);
+          float bk=step(2.5,iK.w), sun=day*(exp(-max(mix(q.y,e.y,bk),0.)*.30)*(.16+.62*max(mix(-N.z,N.z,bk),0.)+.30*up+.16*sd)+.07);
           float ao=(1.-.42*exp(-max(q.x,0.)/.20)*(1.-abs(N.x)))*(1.-.42*exp(-max(e.x,0.)/.20)*(1.-abs(N.x)))*(1.-.42*exp(-max(e.y,0.)/.20)*(1.-abs(N.z)))*(1.-.42*exp(-max(iW.y,0.)/.16)*(1.-abs(N.y)))*(1.-.30*exp(-max(H-iW.y,0.)/.22)*(1.-abs(N.y)));
           vec3 tint=iK.w<.5?vec3(1.,.80,.58):iK.w<1.5?vec3(1.,.77,.52):vec3(.95,.98,1.); float on=iK.w<.5?mix(.42,.92,lit):iK.w<1.5?mix(.62,.95,lit):.92;
           reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*.12+diffuseColor.rgb*(tint*lamp*on+vec3(.92,.97,1.)*sun)*ao; reflectedLight.indirectSpecular*=.45*ao; reflectedLight.directDiffuse*=mix(.55,.04,smoothstep(7.,11.,length(vViewPosition))); }`);

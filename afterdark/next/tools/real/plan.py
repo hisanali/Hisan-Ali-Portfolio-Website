@@ -13,7 +13,7 @@ U, V = (math.sin(A), -math.cos(A)), (math.cos(A), math.sin(A))  # north-ish and 
 def turn(e, s): return (e * U[0] + s * U[1], e * V[0] + s * V[1])
 def loc(lon, lat): return turn((lon - LO) * KX, -(lat - LA) * KZ)
 old = [(b['i'], turn(b['cx'], b['cz'])) for b in json.load(open(src + '/block.json'))['b']]
-near, more, far = [], [], []
+near, more, third, far = [], [], [], []
 for r in pickle.load(open(src + '/building.pkl', 'rb')):
     g = wkb.loads(r['geometry'])
     if g.geom_type != 'Polygon': g = max(g.geoms, key=lambda q: q.area)
@@ -29,6 +29,10 @@ for r in pickle.load(open(src + '/building.pkl', 'rb')):
         q = list(P.exterior.coords)[:-1]
         if P.exterior.is_ccw: q = q[::-1]
         more.append([c, q])
+    elif -700 < c.x <= -548 and abs(c.y) < 335:  # the third, up to the row on Road 10
+        q = list(P.exterior.coords)[:-1]
+        if P.exterior.is_ccw: q = q[::-1]
+        third.append([c, q])
     elif abs(c.x) < 1150 and abs(c.y) < 1150:
         m = P.minimum_rotated_rectangle; m = list(m.exterior.coords); a = math.hypot(m[1][0] - m[0][0], m[1][1] - m[0][1]); b = math.hypot(m[2][0] - m[1][0], m[2][1] - m[1][1])
         far.append([round(c.x), round(c.y), round(a, 1), round(b, 1), round(math.degrees(-math.atan2(m[1][1] - m[0][1], m[1][0] - m[0][0]))) % 90 if a >= b else (round(math.degrees(-math.atan2(m[1][1] - m[0][1], m[1][0] - m[0][0]))) % 180), round(math.sqrt(P.area / (a * b)), 2)])
@@ -38,9 +42,10 @@ for (i, oc), c, P, q in sorted(near, key=lambda n: math.hypot(n[1].x, n[1].y)):
     used.add(i); B.append([i, [round(v, 1) for p in q for v in p]])
 # numbers from 400 up, nearest first, so that the first block keeps its own
 for i, (c, q) in enumerate(sorted(more, key=lambda n: math.hypot(n[0].x, n[0].y))): B.append([400 + i, [round(v, 1) for p in q for v in p]])
+for i, (c, q) in enumerate(sorted(third, key=lambda n: math.hypot(n[0].x, n[0].y))): B.append([600 + i, [round(v, 1) for p in q for v in p]])
 # ---- roads: cut to the block, split where another one joins half-way
 W = {'secondary': 's', 'tertiary': 't', 'residential': 'r', 'service': 'v', 'track': 'k', 'unclassified': 'r', 'living_street': 'r'}
-seg = []; R = 620
+seg = []; R = 760
 for r in pickle.load(open(src + '/segment.pkl', 'rb')):
     if r.get('class') not in W: continue
     L = LineString([loc(*c[:2]) for c in wkb.loads(r['geometry']).coords])
@@ -58,8 +63,9 @@ def clip(q):
     """keep whole pieces that start or end inside"""
     return any(abs(x) < 345 and abs(z) < 345 for x, z in q)
 def south(q): return not clip(q) and any(-555 < x < -330 and abs(z) < 345 for x, z in q)
-near_r = [[k, [round(v, 1) for p in q for v in p]] for f in (clip, south) for k, q in cut if f(q)]
-far_r = [[k, [round(v) for p in LineString(q).simplify(2).coords for v in p]] for k, q in cut if not clip(q) and not south(q)]
+def on(q): return not clip(q) and not south(q) and any(-712 < x <= -555 and abs(z) < 345 for x, z in q)
+near_r = [[k, [round(v, 1) for p in q for v in p]] for f in (clip, south, on) for k, q in cut if f(q)]
+far_r = [[k, [round(v) for p in LineString(q).simplify(2).coords for v in p]] for k, q in cut if not clip(q) and not south(q) and not on(q)]
 js = lambda v: json.dumps(v, separators=(',', ':'))
 open(out, 'w').write('// Made by tools/real/plan.py from real map data; do not edit by hand.\n// Building outlines and roads: Overture Maps, OpenStreetMap contributors (ODbL), Microsoft building outlines.\n'
   f'export const OUTLINES={js(B)};\nexport const ROADS={js(near_r)};\nexport const FAR={js(far)};\nexport const FARROADS={js(far_r)};\n')

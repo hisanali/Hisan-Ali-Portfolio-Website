@@ -8,7 +8,7 @@ export const place = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new
 const QUAD = [[0, 0], [1, 0], [1, 1], [0, 1]];
 /** bars, frames and wires thinner than your little finger go in meshes of their own, and only those near the eye are drawn */
 /* '~' on a material's name: drawn close to; '+': a little further, for spindles, slats and the like */
-const SMALL = m => m.endsWith('~') || m.endsWith('+'), FINE = new Set(), BALL = new THREE.Sphere(); const thin = (a, b, c) => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) < .056, BOLD = { setts: 1, neon: 1, glow: 1, pane: 1, win: 1, paint: 1, pave: 1, road: 1, sand: 1, glass: 1 };
+const SMALL = m => m.endsWith('~') || m.endsWith('+'), FINE = new Set(), BALL = new THREE.Sphere(); const thin = (a, b, c) => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) < .056, BOLD = { setts: 1, neon: 1, glow: 1, pane: 1, win: 1, paint: 1, pave: 1, road: 1, sand: 1, glass: 1, tint: 1 };
 export const far = (o, d) => { o.userData.reach = d; FINE.add(o); };
 export const trim = (eye, reach, shade = 0) => { for (const o of FINE) { if (!o.parent) { FINE.delete(o); continue; } const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); BALL.copy(g.boundingSphere); if (o.parent.matrixWorld) BALL.applyMatrix4(o.matrixWorld); const d = BALL.center.distanceTo(eye) - BALL.radius; o.visible = d < (o.userData.reach || reach); if (shade && (o.userData.cs ??= o.castShadow)) o.castShadow = d < shade; } };
 export class Build {

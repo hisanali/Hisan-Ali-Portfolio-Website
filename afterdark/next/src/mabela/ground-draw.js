@@ -5,7 +5,7 @@ import { WAYS } from './ground.js';
 import { PADS } from './map.js';
 
 // the sheet's corner, how far it reaches along the street and how deep
-const X0 = -560, Z0 = -350, WIDE = 910, SIZE = 700;
+const X0 = -712, Z0 = -350, WIDE = 1062, SIZE = 700;
 /** red: metres in from the edge of the tarmac (-3 to 6). green: how far inside a paved piece. blue: which paving */
 export const across = n => Math.round(n * WIDE / SIZE);
 export function survey(h) {
@@ -30,8 +30,8 @@ CODE.desert = `
   if(max(tar,pad)<.99){ ${STONES} }
   vec3 land=diffuseColor.rgb*t*(.86+.26*n1)*(.88+.24*gr), dust=vec3(.40,.335,.255)*(.8+.4*gr);
   // paving: small interlocking blocks, a sand joint round each, tyre-dark where cars stand
-  { float dirt=step(.8,mk.b), conc=step(.6,mk.b)*(1.-dirt), red=step(.2,mk.b)*step(mk.b,.4), mx=step(.4,mk.b)*step(mk.b,.6); vec2 sb=vW.xz/vec2(.2,.1); float rw=floor(sb.y), cl=floor(sb.x-.5*mod(rw,2.)); vec2 f=abs(fract(vec2(sb.x-.5*mod(rw,2.),sb.y))-.5), h=RH(vec2(cl,rw)); float cls=1.-smoothstep(.10,.5,max(fwidth(sb.x),fwidth(sb.y))), jn=max(smoothstep(.455,.49,f.x),smoothstep(.41,.48,f.y))*cls;
-    vec3 grey=vec3(.300,.285,.262), rd=vec3(.285,.140,.100), c=mix(grey,rd,max(red,mx*max(step(abs(fract(vW.x/4.8)-.5),.042),step(abs(fract(vW.z/4.8)-.5),.042)))); c*=mix(1.,.80+.42*h.x,cls); c*=mix(vec3(1.),vec3(1.05,.99,.90),h.y*cls); c=mix(c,dust*.72,jn*.75);
+  { float dirt=step(.8,mk.b), conc=step(.6,mk.b)*(1.-dirt), red=step(.2,mk.b)*step(mk.b,.4), mx=step(.4,mk.b)*step(mk.b,.6), brn=step(.335,mk.b)*step(mk.b,.4), hx=step(.145,mk.b)*step(mk.b,.2); vec2 sb=vW.xz/vec2(.2,.1); if(brn>.5){ vec2 tz=abs(fract(vW.zx*vec2(10.,10.))-.5)-.25; sb=vW.xz/vec2(.225,.1125)+vec2(tz.x*.34,tz.y*.62); } float rw=floor(sb.y), cl=floor(sb.x-.5*mod(rw,2.)); vec2 f=abs(fract(vec2(sb.x-.5*mod(rw,2.),sb.y))-.5), h=RH(vec2(cl,rw)); float cls=1.-smoothstep(.10,.5,max(fwidth(sb.x),fwidth(sb.y))), jn=max(smoothstep(.455,.49,f.x),smoothstep(.41,.48,f.y))*cls; if(hx>.5){ vec2 hp=vW.xz/.24, hs=vec2(1.,1.7320508), ha=mod(hp,hs)-hs*.5, hb=mod(hp-hs*.5,hs)-hs*.5, hg=dot(ha,ha)<dot(hb,hb)?ha:hb; h=RH(floor((hp-hg)*2.+.5)); vec2 q=abs(hg); jn=smoothstep(.455,.49,max(q.x,dot(q,vec2(.5,.8660254))))*cls; }
+    vec3 grey=vec3(.300,.285,.262), rd=mix(vec3(.285,.140,.100),vec3(.350,.262,.208),brn), c=mix(mix(grey,vec3(.46,.44,.40),hx),rd,max(red,mx*max(step(abs(fract(vW.x/4.8)-.5),.042),step(abs(fract(vW.z/4.8)-.5),.042)))); c*=mix(1.,.80+.42*h.x,cls); c*=mix(vec3(1.),vec3(1.05,.99,.90),h.y*cls); c=mix(c,dust*.72,jn*.75);
     vec2 sl=vW.xz/2.6; vec2 sf=abs(fract(sl)-.5); vec3 cc=vec3(.41,.385,.345)*(.90+.18*RH(floor(sl)).x)*(1.-.5*smoothstep(.494,.499,max(sf.x,sf.y))*near1); c=mix(c,cc,conc); c=mix(c,vec3(.205,.165,.125)*(.7+.6*b3)*(.8+.4*gr),dirt);
     c*=(.78+.40*n1)*(.88+.22*n2)*(.92+.16*gr); c*=1.-.40*smoothstep(.52,.78,texture2D(dt,vW.xz*.083+.21).r)*(.5+.5*b3); c=mix(c,dust,smoothstep(.55,.85,b2*.6+b3*.45)*.42); c*=1.-.35*smoothstep(.90,.96,texture2D(dt,m*.31+.7).b); land=mix(land,c,pad); roughSwing=mix(0.,(n2-.5)*.2-.12,pad); }
   // tarmac: sun-bleached and polished in the wheel tracks, patched, cracked, sand lying along both edges

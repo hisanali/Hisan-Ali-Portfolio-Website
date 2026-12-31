@@ -2,7 +2,7 @@
 import { PLOTS, COURTS, YARDS, masjid } from './plan.js';
 import { rng } from '../build-rng.js';
 import { collide, near } from './ground.js';
-import { BELLA, STUDIO } from './lots.js';
+import { BELLA, STUDIO, BRILLIANT } from './lots.js';
 import { keeper } from './trades.js';
 export { city, SIGNALS } from './net-plan.js';
 const PI = Math.PI, free = (x, z, r = .5) => near(x, z).d > .6 && collide(x, z, r).every((v, i) => Math.abs(v - [x, z][i]) < .03);
@@ -11,6 +11,7 @@ export function gather(people, shops = []) {
   // Bella: open 8:30 to 13:30 and 16:00 to 21:30
   for (const [from, to] of [[8.5, 13.5], [16, 21.5]]) { const o = { always: 1, from, to, room: 'bella' }; people.scene(...at(7.6, 12.1), [{ yaw: PI, act: 'stand', male: 1, body: 'polo' }], o); people.scene(...at(12.0, 7.6), [{ yaw: 1.2, act: 'stand', male: 1, body: 'polo' }], { ...o, chance: .9 }); people.scene(...at(17.0, 5.4), [{ yaw: 1.4, act: 'talk' }, { dx: .1, dz: 1.1, yaw: 2.2, act: 'talk' }], { ...o, chance: .8 }); people.scene(...at(9.0, 5.4), [{ yaw: -1.2, act: 'call' }], { ...o, chance: .5 }); }
   // the Flooring Studio's one salesperson behind the desk, now and then somebody choosing; two attendants at Al Maha's pumps
+  for (const [from, to] of [[8.5, 13.2], [16, 22]]) { const o = { always: 1, from, to, room: 'brilliant' }, s = (x, z) => [BRILLIANT.x0 + x, BRILLIANT.z0 + z]; people.scene(...s(12.6, 3.3), [{ yaw: 0, act: 'stand', male: 1, body: 'shirt' }], o); people.scene(...s(4.4, 6.6), [{ yaw: 3.0, act: 'talk', male: 1, body: 'polo' }, { dx: 1.0, dz: .2, yaw: -2.7, act: 'stand', male: 1, body: 'robe' }], { ...o, chance: .8 }); }
   for (const [from, to] of [[8.5, 13.5], [16, 21.5]]) { const o = { always: 1, from, to, room: 'studio' }, s = (x, z) => [STUDIO.x0 + x, STUDIO.z0 + z]; people.scene(...s(7.6, 8.45), [{ yaw: PI, act: 'stand', male: 1, body: 'polo' }], o); people.scene(...s(1.5, 5.6), [{ yaw: -1.5, act: 'talk' }, { dx: .25, dz: .95, yaw: -2, act: 'stand' }], { ...o, chance: .75 }); }
   for (const [x, z, a] of [[-346, -61, 1.2], [-353.6, -61.4, -1]]) people.scene(x, z, [{ yaw: a, act: 'stand', male: 1, body: 'shirt' }], { chance: .95, from: 0, to: 24 });
   talk(-4.9, -12.0, 2, { chance: .55, from: 9, to: 22 });
