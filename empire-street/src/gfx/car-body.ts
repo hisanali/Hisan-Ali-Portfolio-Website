@@ -137,7 +137,7 @@ export interface Shape {
 export interface Cabin {
   /** The foot of the glass, front and back, and the edges of the roof above it. */
   foot: P2; roof: P2; wb: number; wr: number; y: number; /** How the roof falls towards its ends. */ fall?: P2; round?: number; crown?: number; bulge?: number;
-  /** How round the screen, the rear window are seen from above. */ bow?: P2; corner?: number; sink?: number;
+  /** How round the screen, the rear window are seen from above. */ bow?: P2; corner?: number; /** The posts between the doors stand straight up instead of leaning with the ends of the car. */ upright?: boolean; sink?: number;
 }
 const DARK = 0x23252b;
 /** Where the rows of the flank lie between the sill and the rounding of the shoulder: a close pair on either side of each pressed line. */

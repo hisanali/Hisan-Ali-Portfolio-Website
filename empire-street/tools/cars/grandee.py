@@ -35,7 +35,7 @@ def build():
     arch = lambda z, r=AR: disc(Z(z), WY + 0.006, r); wheels = unary_union([arch(FA), arch(RA)])
     top = lambda a, b, over=0.03, n=40: [(s, float(B.rim(s, over)[0])) for s in np.linspace(a, b, n)]
     # Points along the fold of each wheel arch, so that it is drawn crisply.
-    folds = np.concatenate([np.array([(Z(z) + r * np.cos(a), WY + r * np.sin(a)) for a in np.linspace(-0.1, np.pi + 0.1, 44)]) for z in (FA, RA) for r in (FLARE - 0.034, FLARE - 0.017, FLARE)])
+    folds = np.concatenate([np.array([(Z(z) + r * np.cos(a), WY + r * np.sin(a)) for a in np.linspace(-0.1, np.pi + 0.1, 44 if metal.COARSE[0] < 2 else 24)]) for z in (FA, RA) for r in ((FLARE - 0.034, FLARE - 0.017, FLARE) if metal.COARSE[0] < 2 else (FLARE - 0.032, FLARE + 0.002, FLARE + 0.055))])
     def press(M, shape, mat, skin=B, folded=False, **k):
         for o, h in loops(shape):
             if folded: d = np.min([dist(l, folds) for l in [o] + h], axis=0); k['extra'] = folds[inside(o, folds) & (d > 0.014)]

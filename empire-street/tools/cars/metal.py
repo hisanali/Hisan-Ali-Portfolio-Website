@@ -90,7 +90,7 @@ def panel(M, skin, outline, mat, holes=(), step=(0.07, 0.05), off=0.0, lip=0.005
     ys = np.linspace(lo[1], hi[1], max(2, int((hi[1] - lo[1]) / step[1])) + 1)[1:-1]; rows = np.array(rows, float); rows = rows[(rows > lo[1]) & (rows < hi[1])]
     if len(rows): ys = np.sort(np.concatenate([[y for y in ys if np.min(np.abs(rows - y)) > step[1] * 0.3], rows]))
     g = np.array([(x, y) for x in xs for y in ys]).reshape(-1, 2)
-    if extra is not None and len(extra): g = np.concatenate([g[np.min(np.linalg.norm(g[:, None] - extra[None], axis=2), axis=1) > 0.022 * COARSE[0]], extra[::int(COARSE[0])]]) if len(g) else extra
+    if extra is not None and len(extra): g = np.concatenate([g[np.min(np.linalg.norm(g[:, None] - extra[None], axis=2), axis=1) > 0.022 * COARSE[0]], extra]) if len(g) else extra
     if len(g): ok = inside(rings[0], g) & (dist(rings[0], g) > step[1] * 0.3)
     if len(g):
         for r in rings[1:]: ok &= ~inside(r, g) & (dist(r, g) > step[1] * 0.3)
