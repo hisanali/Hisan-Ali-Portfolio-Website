@@ -11,7 +11,7 @@ import { closeCollar, Gear } from './gear.js';
 import { CAP, crowned, evened, HEADS, hung, LOOKS, unhat } from './looks.js';
 import { bareUnder, scarf, tuckNeck } from './lining.js';
 import { capLine, cutCloth, drape, farScarf, fitBelt, hatFor, keepNeck, layCoat, lineCuffs, longHair, over, refine, scarfEnds, settleCap, setUnder, sewPockets, sewYoke, takeInSleeves, tuckIn, tunic, turnButtons, under, underHat } from './tailor.js';
-import { evenShade, pressCrown, dropStraps, layStraps, setSleeves } from './fit.js';
+import { evenShade, liftBrim, pressCrown, dropStraps, layStraps, setSleeves } from './fit.js';
 import { skirted, apronOver, SKIRTED, WOOLS } from './skirt.js';
 import { gansey } from './gansey.js';
 import { hood } from './hood.js';
@@ -98,7 +98,7 @@ export async function loadPeople(step) {
     rig.leg = rig.rp[rig.at.Pelvis].y; rig.sole = ['LToe0', 'RToe0'].map(k => rig.restW[rig.at[k]].elements[13]); lib[s] = rig;
     cutCloth(w.coat0.geometry, w.coat0.material.map); turnButtons(w.coat0.geometry);
     { const c = s === 'm' ? [0.074, 0.52] : [0.086, 0.42]; closeCollar(w.coat0.geometry, rig, ...c); closeCollar(w.coat1.geometry, rig, ...c); }
-    pressCrown(w.hat.geometry); dropStraps(w.coat0.geometry); dropStraps(w.coat1.geometry); sewYoke(w.coat0.geometry); layCoat(w.coat0.geometry); fitBelt(w.coat0.geometry, s === 'f' ? 0.8 : 1); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
+    pressCrown(w.hat.geometry); liftBrim(w.hat.geometry); dropStraps(w.coat0.geometry); dropStraps(w.coat1.geometry); sewYoke(w.coat0.geometry); layCoat(w.coat0.geometry); fitBelt(w.coat0.geometry, s === 'f' ? 0.8 : 1); setSleeves(w.coat0.geometry); setSleeves(w.coat1.geometry);
     settleCap(w.cap.geometry); if (s === 'f') { takeInSleeves(w.coat0.geometry, rig); takeInSleeves(w.coat1.geometry, rig); }
     evenShade(w.coat0.geometry); evenShade(w.coat1.geometry); sewPockets(w.coat0.geometry, rig.core); sewPockets(w.coat1.geometry, rig.core); rig.coat = readCloth(w.coat0.geometry, rig.core, 24, 7, null, 0.07); readCloth(w.coat1.geometry, rig.core, 24, 7, rig.coat); rig.apron = readCloth(w.apron.geometry, rig.core, 9, 6, null, -0.055);
   }

@@ -46,6 +46,12 @@ export function layStraps(g) {
   for (const k in g.attributes) { const a = g.attributes[k], z = a.itemSize, o = new THREE.BufferAttribute(new a.array.constructor((base + B.length) * z), z, a.normalized); o.array.set(a.array); B.forEach((b, i) => { for (let e = 0; e < z; e++) o.setComponent(base + i, e, b[k] ? b[k][e] : b.X.reduce((s, [j, w]) => s + a.getComponent(j, e) * w, 0)); }); g.setAttribute(k, o); }
   g.setIndex(keep); return g;
 }
+/** The brim was made drooping over the eyes: turned up in front as a brim is, it leaves the face free. */
+export function liftBrim(g, lift = 0.036) {
+  plain(g); const P = g.attributes.position, N = g.attributes.normal, { box } = pieces(g); let band = null; for (const b of box.values()) if (b.y0 > 1.6 && b.x1 - b.x0 > 0.15 && (!band || b.y1 - b.y0 < band.y1 - band.y0)) band = b; if (!band) return;
+  const cz = (band.z0 + band.z1) / 2, a = (band.x1 - band.x0) / 2, b = (band.z1 - band.z0) / 2, h = (x, z) => { const u = x / a, w = z / b, r = Math.hypot(u, w); return r < 1 ? 0 : lift * smooth(r, 1, 1.7) * smooth(w / r, 0, 0.85); }, e = 0.002;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i) - cz, k = h(x, z); if (!k) continue; const hx = (h(x + e, z) - h(x - e, z)) / (2 * e), hz = (h(x, z + e) - h(x, z - e)) / (2 * e), y = N.getY(i), n = [N.getX(i) - hx * y, y, N.getZ(i) - hz * y], l = Math.hypot(...n) || 1; P.setY(i, P.getY(i) + k); N.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); }
+}
 /** A felt crown pressed down the middle, in place of a cone of long triangles that met at a point. */
 export function pressCrown(g) {
   plain(g);
