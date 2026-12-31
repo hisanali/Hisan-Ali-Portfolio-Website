@@ -199,6 +199,8 @@ export abstract class HudCore<G extends HudHost> {
     const camera = hud.querySelector<HTMLButtonElement>('[data-camera]')!;
     const toggleCamera = () => {
       const g = this.game;
+      // In a car: from behind, then from one's own seat, then from above.
+      if (g.stage.chase && g.stage.seat && !g.stage.inside) { g.stage.inside = true; return; }
       if (!g.stage.chase) overhead = g.save.settings.view;
       g.setView(g.stage.chase ? overhead : 'chase');
       camera.setAttribute('aria-pressed', String(g.stage.chase));

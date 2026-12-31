@@ -2,15 +2,18 @@
 import * as THREE from 'three';
 import { TAIL, TIE, bind, type Cloth } from './frame';
 
-const SKIRTS = new Set(['skirt', 'longSkirt', 'parka', 'overcoat', 'chef', 'bib', 'waistApron', 'blouse']), ONHEAD = new Set(['cap', 'beanie', 'swimcap', 'chefHat', 'sunhat', 'beret', 'glasses', 'shades']);
+const SKIRTS = new Set(['skirt', 'longSkirt', 'parka', 'overcoat', 'chef', 'bib', 'bibTucked', 'waistApron', 'blouse']), ONHEAD = new Set(['cap', 'beanie', 'swimcap', 'chefHat', 'sunhat', 'beret', 'glasses', 'shades']);
 const SKIN = new Set(['head', 'arm', 'leg']), SHOES = new Set(['sneaker', 'boot']), LEGS = new Set(['trousers', 'shorts', 'swim']);
 export const HAIRS = ['short', 'bob', 'ponytail', 'bun', 'curly', 'quiff', 'plaits'] as const;
 const kindOf = (name: string): Cloth => SKIN.has(name) ? 'skin' : ONHEAD.has(name) ? 'head' : (HAIRS as readonly string[]).includes(name) ? 'hair' : SHOES.has(name) ? 'shoe' : LEGS.has(name) ? 'leg' : SKIRTS.has(name) ? 'drape' : name === 'backpack' ? 'pack' : 'fitted';
+/** What somebody looking out of their own eyes sees of themselves: neither head and hair nor what is worn on them. */
+export const offHead = (parts: readonly string[]) => { let own = below.get(parts); if (!own) below.set(parts, own = parts.filter(p => { const k = kindOf(p); return p !== 'head' && p !== 'scarf' && k !== 'head' && k !== 'hair' && k !== 'tail'; })); return own; };
+const below = new WeakMap<readonly string[], string[]>();
 
 /** Which of a person's colours each of the six materials of a piece takes. */
 export const COLOURS = 20;
 const TINTS: Record<string, number[]> = { head: [0, 0, 1, 0, 0, 0], arm: [0, 0, 0, 0, 0, 0], leg: [0, 0, 0, 0, 0, 0], hair: [1, 1, 1, 1, 1, 1], top: [2, 3, 4, 0, 18, 19], legs: [5, 6, 7, 0, 18, 19], shoe: [8, 9, 10, 0, 18, 19], hat: [11, 12, 12, 0, 18, 19], pack: [13, 14, 14, 0, 18, 19], apron: [15, 16, 16, 0, 18, 19], extra: [17, 17, 17, 0, 18, 19], glass: [18, 19, 19, 0, 18, 19] };
-const place: Record<string, string> = { head: 'head', arm: 'arm', leg: 'leg', trousers: 'legs', shorts: 'legs', skirt: 'legs', longSkirt: 'legs', sneaker: 'shoe', boot: 'shoe', backpack: 'pack', bib: 'apron', waistApron: 'apron', vest: 'apron', scarf: 'extra', tie: 'extra', glasses: 'glass', shades: 'glass' };
+const place: Record<string, string> = { head: 'head', arm: 'arm', leg: 'leg', trousers: 'legs', shorts: 'legs', skirt: 'legs', longSkirt: 'legs', sneaker: 'shoe', boot: 'shoe', backpack: 'pack', bib: 'apron', bibTucked: 'apron', waistApron: 'apron', vest: 'apron', scarf: 'extra', tie: 'extra', glasses: 'glass', shades: 'glass' };
 const tints = (name: string) => TINTS[place[name] ?? (kindOf(name) === 'hair' ? 'hair' : ONHEAD.has(name) ? 'hat' : 'top')];
 
 interface Sheet { n: number; tri: Uint32Array; w: number; cols: Int16Array[] }

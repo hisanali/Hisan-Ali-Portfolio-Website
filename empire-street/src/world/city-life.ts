@@ -35,14 +35,14 @@ class Resident{
   private point=new THREE.Vector3();
   private tangent=new THREE.Vector3();
   car:THREE.Mesh;
-  lamps=vehicleLamps('car');
+  lamps!:THREE.Group;
   delay=0;
   previous?:number;
   look={...PLAYER_LOOK,bag:0,scale:.91};
   constructor(private home:number,private offset:number,scene:THREE.Scene,street:Street){
     this.look.shirt=offset?0xc96447:0x4299af;
     this.car=carMesh(offset?0x477994:0xbf6748,true);
-    this.car.add(this.lamps);
+    this.lamps=vehicleLamps('car',.02,this.car);this.car.add(this.lamps);
     this.car.visible=false;
     scene.add(this.car);
     street.trackRoadVehicle(this.car);

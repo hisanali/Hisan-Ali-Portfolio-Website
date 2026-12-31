@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { Builder, MAT, crafted, finished } from '../gfx/builder';
-import { OPEN_BOARDS, litSaloon, openDeckBus, windscreen } from '../gfx/coachwork';
+import { OPEN_BOARDS, litSaloon, openDeckBus, windscreen } from '../gfx/heavy';
 import { signMesh } from '../gfx/labels';
 import { apartmentLights } from '../gfx/night';
 import { carGroundShadow } from '../gfx/car-shadow';

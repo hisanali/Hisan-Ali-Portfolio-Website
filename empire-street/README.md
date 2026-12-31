@@ -799,3 +799,20 @@ manifest and service worker in `public/` make it installable and playable offlin
 over HTTPS.
 
 See [ROADMAP.md](./ROADMAP.md) for what is built and what comes next.
+
+## Version 0.69
+
+- New bodies for the lorry, flatbed, both buses and the fire engine (`src/gfx/heavy.ts`).
+- Every vehicle's lamps are part of its body and light up themselves.
+- Baron, Fellrunner and Grandee are redrawn, and Drover, Falchion, Halcyon and Larkspur are new (`src/gfx/car-marques.ts`).
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
+
+## Version 0.70
+
+The insides of the cars, build 189.
+
+- Every car, taxi, pickup, van and lorry a player drives has a fitted cabin behind real openings: a dashboard with dials, vents, a radio or a lit screen, a steering wheel on its column, pedals, a gear lever, stitched seats with head restraints and belts, door linings with handles and speakers, a mirror and a roof lining. Older models have round cream dials and a wireless; newer ones have a screen.
+- **Inside** / **Outside**, beside *Get out*, looks out of the driver's own eyes. On a keyboard C goes from behind to inside to above.
+- An opened door shows its lining, lock and sill, and people step past it onto the seat.
+- Buses, the fire engine and the scooters keep their earlier cabs.
+- `node scripts/drivetest.mjs inside` tests the inside view by touch and by keyboard. The code is in `src/gfx/car-cabin.ts` and `src/gfx/car-interior.ts`.

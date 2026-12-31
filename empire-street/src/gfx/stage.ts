@@ -325,7 +325,7 @@ export class Stage {
   }
 
   setView(view: CameraView) {
-    this.chase = view === 'chase';
+    this.chase = view === 'chase'; this.inside = false;
     this.streetYaw = view === 'right' ? VIEW_YAW : view === 'left' ? -VIEW_YAW : 0;
     this.resize();
   }
@@ -419,7 +419,9 @@ export class Stage {
     const mix=THREE.MathUtils.smoothstep(this.kitBlend,0,1);
     const fov=THREE.MathUtils.lerp((cam.aspect < 1 ? 65 : driving ? 56 : 62) + framing*6,cam.aspect<1?54:46,mix);
     if (this.land) this.vista = THREE.MathUtils.smoothstep(y, 18, 50);
-    if (first || cam.fov !== fov || Math.abs(this.vista - this.vistaSet) > .02) {
+    const inside = this.inside && driving && !!this.seat;
+    if (inside) { if (!this.wasInside) { cam.fov = 0; this.orbitX = this.orbitY = 0; } }
+    else if (first || this.wasInside || cam.fov !== fov || Math.abs(this.vista - this.vistaSet) > .02) {
       this.vistaSet = this.vista;
       cam.fov = fov;
       cam.near = .14;
@@ -428,6 +430,7 @@ export class Stage {
       this.clearNear=31; this.clearFar=63;
       this.trafficViewRadius = 72;
     }
+    this.wasInside = inside;
     // Walking direction must never steer the camera. A fixed screen basis
     // keeps a held diagonal straight even as the character turns to face it.
     const tracking=driving || p.cycling || p.passenger;
@@ -517,8 +520,22 @@ export class Stage {
     const look=THREE.MathUtils.lerp(lead,1.9+4.1*over,near), eye=THREE.MathUtils.lerp(target,1.05+.45*over,near);
     this.pitch=Math.atan2(cam.position.y-this.focusY-eye,distance+look);
     cam.lookAt(this.focus.x-sx*look,this.focusY+eye,this.focus.z-sz*look);
+    if (inside) this.sitInside();
     this.placeSun();
     this.fall(dt);
+  }
+
+  /** Whether the player would rather look out from their own seat, and the seat they are in, if its car has a room to look out of. */
+  inside = false; private wasInside = false;
+  seat?: { mesh: THREE.Object3D; x: number; y: number; z: number };
+  get seated() { return this.wasInside; }
+  private readonly gaze = new THREE.Vector3();
+  private sitInside() {
+    const cam = this.camera, { mesh, x, y, z } = this.seat!, fov = cam.aspect < 1 ? 80 : 68;
+    if (cam.fov !== fov) { cam.fov = fov; cam.near = .09; cam.far = this.land ? 620 + 640 * this.vista : 125; cam.updateProjectionMatrix(); }
+    const a = THREE.MathUtils.clamp(this.orbitX, -2.3, 2.3), b = THREE.MathUtils.clamp(-.21 - this.orbitY * .22, -.7, .35);
+    mesh.updateMatrixWorld(); cam.position.set(x, y, z).applyMatrix4(mesh.matrixWorld);
+    cam.lookAt(this.gaze.set(x + Math.sin(a) * Math.cos(b), y + Math.sin(b), z + Math.cos(a) * Math.cos(b)).applyMatrix4(mesh.matrixWorld));
   }
 
   /** How high the point the camera looks at is: the floor the player is standing on. */

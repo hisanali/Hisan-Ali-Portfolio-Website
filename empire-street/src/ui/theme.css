@@ -31,10 +31,10 @@ body.game-active .journey-privacy .jp-open { display: none; }
   display: block; padding: 0; text-align: left; background: var(--night); color: var(--cream); overflow: hidden; font-weight: 600;
 }
 .t-scene {
-  content: ''; position: absolute; inset: -2.5%; background: url('/title/camp.webp') 100% 62% / cover no-repeat; animation: t-drift 46s ease-in-out infinite alternate;
+  content: ''; position: absolute; inset: -2.5%; background: url('/title/friends.webp') 100% 62% / cover no-repeat; animation: t-drift 46s ease-in-out infinite alternate;
 }
 /* The firelight, breathing over the same spot of the picture. */
-.t-scene::before { content: ''; position: absolute; inset: 0; background: url('/title/camp-glow.webp') 100% 62% / cover no-repeat; animation: t-fire 3.4s ease-in-out infinite; }
+.t-scene::before { content: ''; position: absolute; inset: 0; background: url('/title/friends-glow.webp') 100% 62% / cover no-repeat; animation: t-fire 3.4s ease-in-out infinite; }
 .t-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15, 20, 48, .74), rgba(15, 20, 48, .46) 34%, transparent 56%); }
 @keyframes t-fire { 0%, 100% { opacity: .5; } 18% { opacity: .95; } 31% { opacity: .62; } 47% { opacity: 1; } 63% { opacity: .48; } 81% { opacity: .85; } }
 @keyframes t-drift { from { transform: scale(1) translate(-.8%, .6%); } to { transform: scale(1.035) translate(.8%, -.6%); } }
@@ -177,10 +177,10 @@ body:has(#boot.going) .journey-privacy .jp-open[aria-expanded="false"] { display
 #boot { transition: opacity .6s; }
 
 @media (max-aspect-ratio: 9/5) {
-  .t-scene { background: url('/title/camp-mid.webp') 100% 62% / cover no-repeat; } .t-scene::before { background-image: url('/title/camp-mid-glow.webp'); }
+  .t-scene { background: url('/title/friends-mid.webp') 100% 62% / cover no-repeat; } .t-scene::before { background-image: url('/title/friends-mid-glow.webp'); }
 }
 @media (max-aspect-ratio: 1/1) {
-  .t-scene { background: url('/title/camp-tall.webp') 50% 0 / cover no-repeat; }
+  .t-scene { background: url('/title/friends-tall.webp') 50% 0 / cover no-repeat; }
   .t-scene::before { display: none; }
   .t-scene::after { background: linear-gradient(180deg, rgba(15, 20, 48, .5), transparent 28%, transparent 56%, rgba(15, 20, 48, .42) 70%, rgba(15, 20, 48, .3) 84%, rgba(15, 20, 48, .7)); }
   .t-col { text-shadow: 0 1px 5px rgba(12, 14, 34, .9); }

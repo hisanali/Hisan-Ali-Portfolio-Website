@@ -29,7 +29,7 @@ const sourceMissing = await readFile(path.join(projectRoot, '404-desk.html'), 'u
 await writeFile(path.join(projectRoot, '404.html'), applyDeskShell(sourceMissing, '/404'), 'utf8');
 
 // Build these Arabic pages from their English sources before applying the shared shell.
-for (const route of ['services', 'blog/local-seo-muscat-businesses']) {
+for (const route of ['services', 'freelance-digital-marketer-oman', 'blog/local-seo-muscat-businesses']) {
   const directory = path.join(projectRoot, 'ar', route);
   const html = execFileSync('python3', [path.join(scriptsDirectory, 'render-arabic-interiors.py'), '--page', route], { encoding: 'utf8' });
   await mkdir(directory, { recursive: true });

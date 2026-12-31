@@ -22,7 +22,7 @@ function take(geo: THREE.BufferGeometry, apart: boolean | 'front') {
     while (at < m.to) w.list.push(ix.getX(at++));
   }
   while (at < ix.count) body.push(ix.getX(at++));
-  const taken: Taken = { body: part(geo, body), wheels: own.map(w => ({ x: w.x, z: w.z, r: w.r, geo: part(geo, w.list) })) }; ways.set(apart, taken); return taken;
+  const taken: Taken = { body: part(geo, body), wheels: own.map(w => ({ x: w.x, z: w.z, r: w.r, geo: part(geo, w.list) })) }; taken.body.userData.lamps = geo.userData.lamps; ways.set(apart, taken); return taken;
 }
 
 export class Rolling {

@@ -120,7 +120,7 @@ export class Transit {
     for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(finished(crafted('body', () => fleetMesh('taxi', 0))), 'car'), 0xf2c230, 1.86), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
   }
   private someone(): Look { return { ...randomLook(), bag: 0 }; }
-  private dress(mesh: THREE.Mesh, kind: 'bus' | 'car') { mesh.rotation.order = 'YXZ'; mesh.add(vehicleLamps(kind)); return mesh; }
+  private dress(mesh: THREE.Mesh, kind: 'bus' | 'car') { mesh.rotation.order = 'YXZ'; mesh.add(vehicleLamps(kind, 0.02, mesh)); return mesh; }
   private put(kind: 'bus' | 'taxi', k: Kerb, mesh: THREE.Mesh, color: number, half: number) {
     const f = this.net.frame(k.edge, k.s - k.dir * 5, -k.dir * k.edge.spec.lane); this.traffic.clear(f.x, f.z, 13);
     const car = this.traffic.make(kind, color, k.edge, k.dir, k.s - k.dir * 5, half); car.role = kind; car.mesh = mesh;
@@ -254,7 +254,7 @@ export class Transit {
       this.slot = o.bus.riders[0] ? o.bus.riders.findIndex(r => !r) : 0; if (this.slot < 0) { this.slot = 0; o.bus.riders[0] = undefined; }
       p.restAt({ id: 'bus', group: 'bus', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z, seat: COACH_SEATS.bus } as RestSpot);
       this.say(`Bus ${BUS_LINES[o.bus.line].no}, ${BUS_LINES[o.bus.line].name}. Next stop ${this.stopOf(o.bus, o.bus.next + 1).name}`, 4);
-    } else { p.carSeat = 'guest'; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
+    } else { p.carSeat = 'guest'; p.carRoom = undefined; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
     this.seat(); this.relocated(p.x, p.z); if (o.taxi) this.choose?.(); return true;
   }
   /** Step down on to the pavement. */

@@ -1106,7 +1106,7 @@ export class OnlineRoom {
       let mesh = this.cars.get(car.id);
       if (!mesh) {
         mesh = car.pickup ? pickupMesh(car.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
-        mesh.add(vehicleLamps(car.pickup ? 'pickup' : car.kind, 0.025));
+        mesh.add(vehicleLamps(car.pickup ? 'pickup' : car.kind, 0.025, mesh));
         this.game.stage.scene.add(mesh);
         this.game.street.trackRoadVehicle(mesh);
         this.cars.set(car.id, mesh);

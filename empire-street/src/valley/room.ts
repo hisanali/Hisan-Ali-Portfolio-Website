@@ -269,6 +269,9 @@ export class ValleyRoom implements Room {
   /** The car somebody is at the wheel of. */
   protected carOf(number: number) { return number === this.myNumber ? this.valley.atWheel : this.mates.get(number)?.cars.find(c => c.driving); }
 
+  /** The car this player is a passenger in. */
+  get carriage() { return this.riding ? this.carOf(this.riding) : undefined; }
+
   // ---- riding along ------------------------------------------------------------------------------
   /** Somebody who is on a bicycle, with room on the rack behind them. */
   protected cyclist(number: number) { const a = number === this.myNumber ? this.valley.player : this.mates.get(number)?.actor; return a?.cycling && !a.passenger ? a : undefined; }
@@ -474,6 +477,8 @@ export class ValleyRoom implements Room {
   }
   /** People the player would rather not hear from. Kept on this device, and never told to anybody. */
   muted(m: Mate) { return !!m.info.tag && mutes().includes(m.info.tag); }
+  /** Where a friend who holds this person's hand is taking them. */
+  led(p: Player, dt: number) { for (const g of this.gestures) if (g.a === p || g.b === p) return g.leading(p, dt); return undefined; }
   protected part(...actors: Player[]) { this.gestures = this.gestures.filter(g => { if (!actors.includes(g.a) && !actors.includes(g.b)) return true; g.clear(); return false; }); }
   protected showReaction(number: number, id: Reaction, ms = REACTION_MS) {
     const m = this.mates.get(number); if (!m || this.muted(m)) return;
@@ -529,7 +534,7 @@ export class ValleyRoom implements Room {
     for (const [id, mesh] of this.wheels) if (!here.has(id)) { mesh.removeFromParent(); this.wheels.delete(id); }
     for (const c of scene.cars) if (!this.wheels.has(c.id)) {
       const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
-      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
+      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025, mesh)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
       mesh.position.set(c.x, valley.terrain.ground(c.x, c.z), c.z); mesh.rotation.y = c.rot;
       valley.stage.scene.add(mesh); shops.mind(mesh); this.wheels.set(c.id, mesh);
     }
@@ -570,8 +575,11 @@ export class ValleyRoom implements Room {
     for (const [n, m] of this.mates) {
       const a = m.actor, me = n === this.myNumber, head = a.waterPose || a.sitting || a.carSeat ? 1.6 : 2;
       point.set(a.together?.x ?? a.x, a.y + head, a.together?.z ?? a.z).project(stage.camera);
-      m.tag.hidden = hush || !!a.aboard || !onScreen() || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
-      if (m.reply) m.reply.hidden = !canReply(m.reaction) || friendDistance(player, a) > FRIEND_REACH;
+      // A friend at the player's elbow may be just out of the picture: what they are waiting to have answered still shows, on their side.
+      const asks = !!m.reply && canReply(m.reaction) && friendDistance(player, a) <= FRIEND_REACH, seen = onScreen();
+      m.tag.hidden = hush || !!a.aboard || !(seen || asks) || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
+      if (m.reply) m.reply.hidden = !asks;
+      if (asks) { const back = point.z > 1 ? -1 : 1; point.x = Math.max(-0.6, Math.min(0.6, point.x * back)); point.y = seen ? Math.min(0.1, point.y) : 0; }
       const x = (point.x + 1) * w / 2, y = (1 - point.y) * h / 2 - (me ? 0 : 28);
       m.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (me) this.picker?.position(x, y);
     }

@@ -25,7 +25,7 @@ def local_link(value):
     if url.path == '/contact/' and 'from' in query:
         source = urlsplit(query['from'])
         native_guide = routes.get(source.path)
-        if not (source.scheme or source.netloc) and native_guide and native_guide.startswith('/ar/blog/'):
+        if not (source.scheme or source.netloc) and native_guide and native_guide.startswith(('/ar/blog/', '/ar/freelance-digital-marketer-oman/')):
             query['from'] = urlunsplit(source._replace(path=native_guide))
     twin = routes[url.path]
     if not twin:
@@ -128,7 +128,7 @@ def render_native_page(route):
 if sys.argv[1:]:
     if sys.argv[1:] == ['--services']:
         route = 'services'
-    elif len(sys.argv) == 3 and sys.argv[1] == '--page' and sys.argv[2] in ('services', 'blog/local-seo-muscat-businesses'):
+    elif len(sys.argv) == 3 and sys.argv[1] == '--page' and sys.argv[2] in ('services', 'freelance-digital-marketer-oman', 'blog/local-seo-muscat-businesses'):
         route = sys.argv[2]
     else:
         sys.exit('Usage: render-arabic-interiors.py [--services | --page {services,blog/local-seo-muscat-businesses}]')

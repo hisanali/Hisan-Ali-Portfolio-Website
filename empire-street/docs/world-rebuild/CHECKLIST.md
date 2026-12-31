@@ -683,3 +683,41 @@ The first figure for turning back was taken part of the way through the work, af
 - Choosing a character shows the people the game really draws: portraits are taken from the models by `tools/people/portraits.mjs`.
 - Six people to choose from instead of fourteen. Every look keeps its number for saves and rooms, and somebody already playing as another keeps them.
 - In Settings all six show at once; the riders on the loading bus use the same portraits.
+
+## Version 0.66
+
+- The campfire on the start screen is photographed again with the people the game draws now: Explorer toasting a marshmallow, Baker with cocoa, Courier playing the guitar, each with the grip the game uses for it. Camp, van and evening are unchanged. `node scripts/title-photo.mjs <folder>` takes it again.
+
+## Version 0.67
+
+- A friend standing right beside the player can be just outside the picture. The button to join their wave, heart, hug or held hands used to vanish then; it now stays on screen, on their side (`ValleyRoom.draw` in `src/valley/room.ts`).
+- `uitest` holds a walking key until the steps are taken, instead of for a set time. Measured in game time, walking is 2.0 m/s and sprinting 4.8 m/s.
+
+## Version 0.68
+
+- [x] Every car, the pickup, van, ambulance, taxi and patrol car has a new body: smooth pressed panels, flush glass, wheels inside their arches, shaped lamps, bumpers and mirrors, visible door gaps. The code is in `src/gfx/car-body.ts` and `src/gfx/car-bodies.ts`.
+- [x] Car paint reflects the sky and street.
+- [x] Four new cars of our own design: Baron, Fellrunner, Grandee and Solenne.
+- [x] Doors, seats and lamps are lined up with the new bodies.
+- [x] Hug: cheek to cheek, faces no longer pass through each other, arms round the back.
+- [x] Hand in hand: the hands stay joined and the two walk in step.
+- [ ] Not tried on a real phone. The lorry, buses and fire engine keep their 0.63 bodies.
+- Hug: both hands lie flat on the back. The tucked blouse has a whole neck edge behind, the bib's strap runs round the neck on the cloth, and its ties lie on the waist (`bibTucked`).
+
+## 0.69: real vehicles, real lamps
+
+- [x] The lorry, flatbed, city bus, open tour bus and fire engine are built anew (`src/gfx/heavy.ts`).
+- [x] Every vehicle's lamps are part of its body. Headlamps, tail lamps, brake lamps and indicators light the very lenses it was built with (`LAMP` in `src/gfx/builder.ts`).
+- [x] Baron, Fellrunner and Grandee are redrawn to the lengths, heights and stances of real cars of their kind (`src/gfx/car-marques.ts`).
+- [x] Four new cars of our own design: Drover (open-air 4×4), Falchion (rear-engined sports car), Halcyon (seven seats) and Larkspur (family crossover).
+- [x] Cabins are pressed from finer facets, so no metal shows through a window.
+- [ ] Not tried on a real phone.
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
+
+## 0.70: car interiors
+
+- [x] Cabin, dashboard, seats, wheel, pedals and door linings in every driven car, taxi, pickup, van and lorry
+- [x] View from the driver's seat, with a button for touch and C for the keyboard
+- [x] Every model looked at from inside, day or night; doors and stepping in looked at on six
+- [ ] A real phone: a driven car has more to draw than before (about 56,000 to 74,000 triangles), and that is not measured on one
+- [ ] Buses, fire engine and scooters keep their earlier cabs

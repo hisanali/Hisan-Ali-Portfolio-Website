@@ -1,6 +1,8 @@
+import type { Seats } from '../gfx/car-seats';
 import { mindOf, type Feeling } from '../gfx/mood';
 import type { DeedName } from '../gfx/people/deeds';
 import {kitStep} from './kit-motion';
+import type { Paired } from './together';
 import {inFlat} from '../config/east';
 import { restExit, type RestSpot } from '../config/rest';
 import type { BorrowedKite } from '../config/kites';
@@ -42,7 +44,7 @@ type StandingPose = { x: number; y: number; z: number; rot: number; stride: numb
 export class Actor {
   umbrella=false;
   cabin?: {x:number;y:number;z:number};
-  together?: {x:number;z:number;rot:number;side:number;kind:'hug'|'hands';k:number};
+  together?: Paired;
   x = 0;
   z = 0;
   y = 0;
@@ -96,6 +98,10 @@ export class Actor {
   wheelAngle=0;
   seatForward=0;
   carSeat?: 'driver' | 'guest';
+  /** The seats of the car they are in, when its windows can be seen through. */
+  carRoom?: Seats;
+  /** Seen through their own eyes: everything but the head. */
+  unseen = false;
   restSpot?: RestSpot;
   /** In a seat on a holiday flight: out of sight until the aircraft lands. */
   aboard = false;
@@ -261,7 +267,7 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     let held: Lay = 'pile'; const main = (mindOf(this.look)?.seed ?? 0) > .88 ? 1 : -1;
     // Closed fleet cabs have opaque glazing. Keep both occupants inside.
-    if (visible && !this.aboard && !(this.carSeat && this.seatForward > 0)) {
+    if (visible && !this.aboard && !(this.carSeat && this.seatForward > 0 && !this.carRoom)) {
       const atPicnic = this.restSpot?.kind === 'picnic';
       if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
       pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : this.wave;
@@ -275,7 +281,7 @@ export class Actor {
       pose.carSeat = this.astride ? undefined : this.carSeat;
       pose.riding = this.astride && !!this.carSeat || undefined;
       pose.sitIn = this.sitIn; pose.grip = this.grip;
-      pose.carSlot=this.seatIndex;
+      pose.unseen=this.unseen&&!!this.carSeat; pose.carSlot=this.seatIndex; pose.carRoom=this.carSeat||this.sitIn?this.carRoom:undefined;
       pose.carSlope=this.seatSlope;
       pose.carPitch=this.seatPitch;
       pose.wheelAngle=this.wheelAngle;
@@ -325,8 +331,11 @@ export class Actor {
       pose.row = this.boatExit ? this.rowPull : undefined;
       pose.rowSide = this.boatSide;
       pose.hop = this.hop;
-      pose.embrace = this.together?.kind === 'hug' ? this.together.k : 0;
-      pose.link = this.together?.kind === 'hands' ? this.together.k*this.together.side : 0;
+      const t = this.together;
+      pose.hug = t?.hug && t.k > .001 ? t.hug : undefined;
+      pose.link = t?.kind === 'hands' && t.k > .001 ? t.side : 0;
+      if (pose.link) { pose.deedAt = t!.meet; pose.deedK = t!.swing; }
+      if (t) { pose.stride = Math.max(this.stride, t.stride); pose.phase = this.phase + t.step; if (t.k > .3) pose.mood ??= 'happiness'; }
 
       const swing = this.sitting ? seatedInGarden(this.x,this.z)?.swing : undefined;
       const angle = swing === undefined ? 0 : swingAngle(swing);
@@ -368,7 +377,10 @@ export class Player extends Actor {
 
   capacity(level: number) { return playerCarry(level); }
 
-  move(dt: number, input: Input, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = [], riding = false, bikeScale = 1) {
+  /** How fast somebody on foot goes with the stick all the way over. */
+  footPace(speedLevel: number, sprint = false) { const walking=playerSpeed(speedLevel); return this.look.kit ? (sprint?4.8:2.02)*(walking/playerSpeed(0)) : walking*(sprint?1.65:1); }
+
+  move(dt: number, input: Pick<Input,'x'|'y'|'sprinting'>&Partial<Input>, speedLevel: number, obstacles: AABB[], yaw = 0, roadVehicles: AABB[] = [], riding = false, bikeScale = 1) {
     this.cycling = !this.passenger && this.bikeSelected && riding;
     if (!this.cycling) {
       this.bikeTurn=0;
@@ -378,7 +390,7 @@ export class Player extends Actor {
     if (this.passenger) return;
     const walking=playerSpeed(speedLevel);
     const sprint=!this.cycling && input.sprinting;
-    const footSpeed=this.look.kit ? (sprint?4.8:2.02)*(walking/playerSpeed(0)) : walking*(sprint?1.65:1);
+    const footSpeed=this.footPace(speedLevel,sprint);
     const max=this.cycling ? Math.min(16,walking*2.8)*bikeScale : footSpeed;
     if(this.cycling)this.runBlend=0;
     // "Up" on the stick walks into the screen whichever way the camera is turned.
@@ -387,7 +399,7 @@ export class Player extends Actor {
     const tx = (input.x * cos - input.y * sin) * max;
     const tz = (-input.x * sin - input.y * cos) * max;
     if (this.cycling) {
-      this.ride(dt, tx, tz, max, obstacles, roadVehicles, input);
+      this.ride(dt, tx, tz, max, obstacles, roadVehicles, input as Input);
       return;
     }
     // Snappy acceleration, slightly softer stop: feels responsive under a thumb.

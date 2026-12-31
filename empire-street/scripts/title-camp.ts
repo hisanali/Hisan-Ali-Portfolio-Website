@@ -63,8 +63,8 @@ export function camp({ fire: [fx, fz], turn, ground, scene, warm = 1 }: Camp) {
   for (const [seed, w, h, x, z, k] of [[5, 0.98, 1.3, 0.02, -0.24, 0.95], [3, 0.92, 1.12, 0, -0.02, 0.92], [11, 0.74, 0.74, -0.05, 0.17, 0.85], [19, 0.6, 0.46, 0.06, 0.28, 0.8]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: flames(seed), transparent: true, opacity: k, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set(x, h / 2 + 0.05, z); m.renderOrder = 4; home.add(m); }
   halo(0, 0.55, 0.1, 3.1, 0xff7a26, 0.5 * warm); halo(0, 0.4, 0.12, 1.4, 0xffc060, 0.42 * warm);
   for (let i = 0; i < 30; i++) { const h = r() ** 0.8 * 2.7, s = halo((r() - 0.5) * (0.4 + h * 0.5), 0.75 + h, (r() - 0.5) * 0.5, 0.035 + r() * 0.04, 0xffb050, 1 - h * 0.2); s.renderOrder = 5; }
-  const heart = new THREE.PointLight(0xff9048, 12.5 * warm, 13, 1.7); heart.position.set(0, 0.95, 0.12); home.add(heart);
-  const face = new THREE.PointLight(0xffc08a, 5 * warm, 7, 1.6); face.position.set(0, 1.2, 1.25); home.add(face);
+  const heart = new THREE.PointLight(0xff8a44, 7.5 * warm, 13, 1.7); heart.position.set(0, 0.95, 0.12); home.add(heart);
+  const face = new THREE.PointLight(0xffc08a, 4 * warm, 7, 1.6); face.position.set(0, 1.2, 1.25); home.add(face);
 
   // Two ridge tents with a lantern alight inside.
   const tent = (x: number, z: number, ry: number, base: string, glow: string, seed: number, w = 2.5, h = 1.78, d = 2.9) => {
@@ -121,28 +121,11 @@ export function camp({ fire: [fx, fz], turn, ground, scene, warm = 1 }: Camp) {
   // Lights strung from tent to van to tent.
   for (const [from, to, sag] of [[[-4.076, 1.83, -3.856], [-1.22, 2.04, -0.64], 0.3], [[1.82, 2.04, -0.64], [3.726, 1.95, -2.156], 0.22], [[-1.22, 2.04, -0.64], [1.82, 2.04, -0.64], 0.14]] as [number[], number[], number][]) { const wire: THREE.Vector3[] = [], n = 24; for (let i = 0; i <= n; i++) { const t = i / n; wire.push(new THREE.Vector3(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - Math.sin(t * Math.PI) * sag, from[2] + (to[2] - from[2]) * t)); }
     home.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({ color: 0x2b2230 }))); home.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 60, 0.0065, 6), new THREE.MeshLambertMaterial({ color: 0x2b2230 }))); for (let i = 2; i < n; i += 4) { const p = wire[i]; b.cyl(0.014, 0.014, 0.035, 0x2b2230, p.x, p.y - 0.035, p.z, { seg: 10 }); lit.sphere(0.034, 0xffe2a0, p.x, p.y - 0.062, p.z, { sy: 1.25, seg: 14 }); halo(p.x, p.y - 0.05, p.z, 0.36, 0xffb755, 0.6); } }
-  const porch = new THREE.PointLight(0xffc37a, 3.5, 4.5, 1.6); porch.position.set(0.2, 1.7, -1); home.add(porch);
+  const porch = new THREE.PointLight(0xffc37a, 1.3, 4.5, 1.6); porch.position.set(0.2, 1.7, -1); home.add(porch);
   home.add(b.mesh()); home.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), false));
 
-  // Where hands go, in each friend's own frame: x to their left as they look out, z ahead of them.
-  const HANDS = [[{ side: 1, x: 0.04, y: 0.74, z: 0.38, tilt: 0.12, yaw: 0 }, { side: -1, x: 0.04, y: 0.762, z: 0.2, tilt: 0.12, yaw: 0 }], [{ side: 1, x: 0.1, y: 0.84, z: 0.3 }, { side: -1, x: -0.12, y: 0.68, z: 0.31 }], [{ side: 1, x: 0.36, y: 0.8, z: 0.34, tilt: -0.3, yaw: Math.PI / 2 }, { side: -1, x: -0.05, y: 0.67, z: 0.36, tilt: 0.5, yaw: 0.9, elbow: [-1, 0.5, 0.75] as [number, number, number] }]];
-  const sitters = seats.map((s, i) => { const [wx, wz] = world(s.x, s.z), rot = s.ry + turn; return { x: wx, z: wz, y: base - 0.02, rot, grip: HANDS[i].map(h => ({ ...h, k: 1, x: wx + h.x * Math.cos(rot) + h.z * Math.sin(rot), y: base + h.y, z: wz - h.x * Math.sin(rot) + h.z * Math.cos(rot) })) }; });
-  /** Everything held is fixed to the fist that was really drawn, so nothing can float beside a hand. */
-  const equip = (fists: THREE.InstancedMesh) => {
-    home.updateMatrixWorld(); const back = home.matrixWorld.clone().invert(), m = new THREE.Matrix4();
-    const fist = (i: number, h: number) => { const want = new THREE.Vector3(sitters[i].grip[h].x, sitters[i].grip[h].y, sitters[i].grip[h].z), p = new THREE.Vector3(); let best = 1e9; const out = new THREE.Matrix4(); for (let n = 0; n < fists.count; n++) { fists.getMatrixAt(n, m); const d = p.setFromMatrixPosition(m).distanceTo(want); if (d < best) { best = d; out.copy(m); } } out.premultiply(back); const x = new THREE.Vector3(), yy = new THREE.Vector3(), z = new THREE.Vector3(); out.extractBasis(x, yy, z); return { at: new THREE.Vector3().setFromMatrixPosition(out), axis: z.normalize(), off: best }; };
-    const wood = new THREE.MeshLambertMaterial({ color: 0x7a5232 }), up = new THREE.Vector3(0, 1, 0), put = (g: THREE.BufferGeometry, mat: THREE.Material, p: THREE.Vector3, q: THREE.Quaternion) => { const o = new THREE.Mesh(g, mat); o.position.copy(p); o.quaternion.copy(q); o.castShadow = true; home.add(o); return o; };
-    const a = fist(0, 0), qa = new THREE.Quaternion().setFromUnitVectors(up, a.axis), tip = a.at.clone().addScaledVector(a.axis, 0.94);
-    put(new THREE.CylinderGeometry(0.008, 0.014, 1.26, 8), wood, a.at.clone().addScaledVector(a.axis, 0.35), qa); put(new THREE.CapsuleGeometry(0.038, 0.035, 6, 16), new THREE.MeshLambertMaterial({ color: 0xfff3e2, emissive: 0x6a4028 }), tip, qa);
-    // The mug hangs from the fist by its handle.
-    const cup = fist(1, 0), k = new Builder(), away = new THREE.Vector3(-0.075, 0, 0.02); k.cyl(0.056, 0.05, 0.12, 0xe9e2d2, 0, -0.06, 0, { seg: 20 }); k.cyl(0.05, 0.05, 0.006, 0x5a3420, 0, 0.052, 0, { seg: 20 }); k.torus(0.055, 0.006, 0x2f6f8f, 0, 0.058, 0, { rx: Math.PI / 2 }); const mug = k.mesh(); mug.position.copy(cup.at).add(away); home.add(mug); const grip = new Builder(); grip.torus(0.036, 0.009, 0xe9e2d2, 0, 0, 0); const ear = grip.mesh(); ear.position.copy(cup.at).addScaledVector(away, 0.3); home.add(ear);
-    for (let i = 0; i < 4; i++) halo(mug.position.x + Math.sin(i * 1.7) * 0.02, mug.position.y + 0.1 + i * 0.06, mug.position.z, 0.1 + i * 0.03, 0xfff0dc, 0.16 - i * 0.03);
-    // A toasted marshmallow on a short stick in the other hand.
-    const twig = fist(1, 1); if (twig.axis.y < 0) twig.axis.negate(); const qt = new THREE.Quaternion().setFromUnitVectors(up, twig.axis); put(new THREE.CylinderGeometry(0.007, 0.009, 0.36, 10), wood, twig.at.clone().addScaledVector(twig.axis, 0.02), qt); const toast = put(new THREE.CapsuleGeometry(0.036, 0.034, 8, 20), new THREE.MeshLambertMaterial({ color: 0xf6d9ae, emissive: 0x3a2010 }), twig.at.clone().addScaledVector(twig.axis, 0.17), qt); toast.scale.y = 1.05;
-    // The strumming hand is in front of the strings, over the sound hole; the neck runs through the other.
-    const neck = fist(2, 0), strum = fist(2, 1), S = 0.8, GAP = 0.052 + 0.044 * S - 0.0635 * S + 0.02, box = guitar(), rot = seats[2].ry, toward = new THREE.Vector3(Math.sin(rot), 0.16, Math.cos(rot)).normalize(), span = neck.at.clone().sub(strum.at), zz = toward.clone().addScaledVector(span.clone().normalize(), -toward.dot(span.clone().normalize())).normalize(), along = span.clone().addScaledVector(zz, GAP).normalize(); zz.addScaledVector(along, -zz.dot(along)).normalize();
-    box.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, new THREE.Vector3().crossVectors(zz, along).normalize(), zz)); box.scale.setScalar(S); box.position.copy(strum.at).addScaledVector(along, 0.03 * S).addScaledVector(zz, -(GAP + 0.044 * S)); home.add(box);
-    return [a.off, fist(0, 1).off, cup.off, twig.off, neck.off, strum.off];
-  };
-  return { base, sitters, equip, eye: (x: number, up: number, z: number) => { const [wx, wz] = world(x, z); return new THREE.Vector3(wx, base + up, wz); } };
+  // What each friend is doing, how high they sit and how they feel about it.
+  const DOING = [{ deed: 'toast', seat: 0.405, face: { smile: 1, yaw: -0.25, eyeX: -0.2, eyeY: 0 } }, { deed: 'mug', seat: 0.4, face: { smile: 1, yaw: 0.25, eyeX: 0.3, eyeY: 0 } }, { deed: 'strum', seat: 0.405, face: { smile: 1, yaw: -0.1, eyeX: -0.3, eyeY: 0 } }] as const;
+  const sitters = seats.map((s, i) => { const [wx, wz] = world(s.x, s.z); return { x: wx, z: wz, y: base, rot: s.ry + turn, ...DOING[i] }; });
+  return { base, sitters, eye: (x: number, up: number, z: number) => { const [wx, wz] = world(x, z); return new THREE.Vector3(wx, base + up, wz); } };
 }

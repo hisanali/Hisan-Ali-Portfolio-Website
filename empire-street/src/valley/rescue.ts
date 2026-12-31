@@ -47,7 +47,7 @@ export class Rescue {
     const kit: [Unit['kind'], string, () => THREE.Mesh, number, { x: number; y: number; z: number; w: number }[], [number, number], Look[]][] = [
       ['truck', 'Fire engine', fireEngine, 3, [{ x: 0, y: 2.7, z: 1.9, w: 1.7 }, { x: 0, y: 2.0, z: -2.78, w: 1.7 }], [0x3b8cff, 0x3b8cff], [0, 3].map(n => staffLook({ shirt: 0x34404a, pants: 0x34404a, hat: 'cap', hatColor: 0xc8452f }, n + 1))],
       ['van', 'Ambulance', ambulance, 2.35, [{ x: 0, y: 2.14, z: 0.21, w: 1.4 }, { x: 0, y: 2.055, z: -1.64, w: 1.5 }], [0x3b8cff, 0xff4a38], [2, 5].map(n => staffLook({ shirt: 0x2f7f7a, pants: 0x2b4a4e, hat: 'none' }, n))],
-      ['car', 'Patrol car', patrolCar, 1.86, [{ x: 0, y: 1.57, z: -0.12, w: 0.86 }], [0x3b8cff, 0x3b8cff], [4].map(n => staffLook({ shirt: 0x33506e, pants: 0x28323f, hat: 'cap', hatColor: 0x28384c }, n))],
+      ['car', 'Patrol car', patrolCar, 1.86, [{ x: 0, y: 1.392, z: -0.2, w: 0.8 }], [0x3b8cff, 0x3b8cff], [4].map(n => staffLook({ shirt: 0x33506e, pants: 0x28323f, hat: 'cap', hatColor: 0x28384c }, n))],
     ];
     this.units = kit.map(([kind, name, make, length, spots, colors, crew], bay) => {
       const car = traffic.make(kind, [0xb8402f, 0xf0e6d4, 0x2f6f73][bay], plot.edge!, plot.dir, plot.gateOut(bay), length), lamps = beacons(spots, colors, this.still);
