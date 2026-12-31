@@ -331,7 +331,9 @@ export function buildCity(scene, T) {
     K.box('stone', 3.4, 5.6, -4, 5.2, 3.4, 4, 0xb0a494); K.box('stone', -0.1, 9, -4.1, w + 0.2, 0.5, 4.4, 0x9a9082);
     for (let i = 0; i < 8; i++) K.box('stone', 0.2 + i * 1.55, 9.5, -0.4, 0.8, 0.8, 0.6, 0xa89c8c);
     arch(6, 3.0, 2.6, 0.5, 19, 0.1, -1.2, true); for (const x of [2.9, 8.6]) K.box('stone', x, 0, -0.05, 0.5, 3.0, 0.15, 0xc0b4a2, { ao: 0.6 });
-    wallLamp(2.6, 3.4, 0.02, 1.5); wallLamp(9.4, 3.4, 0.02, 1.5); for (const x of [0.6, 11.4]) wallLamp(x, 5.4, 0.02, 0.9); K.tube('metal', [[6, 5.65, -0.5], [6, 4.62, -0.5]], 0.012, 5, 0x111111); lantern(6, 4.2, -0.5, 0.34, AMBER, 1.6, 1.2); nb++; /* the name over the gate is painted with the other place names, see places.js */
+    for (const x of [3.4, 8.42]) K.box('stone', x, 0, -1.32, 0.18, 5.6, 0.14, 0xa89c8c, { ao: 0.6 }); K.box('stone', 3.4, 5.43, -1.32, 5.2, 0.17, 0.14, 0xa89c8c); // the stop the leaves shut against
+    K.push(6, 0, -4, Math.PI); arch(0, 3.0, 2.6, 0.44, 19, 0.28, 0, true); for (const x of [-3.06, 2.6]) { K.box('stone', x, 0, 0, 0.46, 3.0, 0.24, 0xc0b4a2, { ao: 0.6, skip: 'k' }); K.box('stone', x - 0.04, 2.86, 0, 0.54, 0.14, 0.31, 0xb8ac98, { skip: 'k' }); } K.pop(); arch(6, 3.0, 2.6, 0.3, 19, -3.86, -4, true); // and the arch on the side towards the square, with its inner face
+    wallLamp(2.6, 3.4, 0.02, 1.5); wallLamp(9.4, 3.4, 0.02, 1.5); for (const x of [0.6, 11.4]) wallLamp(x, 5.4, 0.02, 0.9); for (const s of [-1, 1]) { K.push(6 + s * 2.6, 2.75, -0.62, -s * Math.PI / 2); wallLamp(0, 0, 0.0, 1.1); K.pop(); } K.tube('metal', [[6, 5.65, -0.5], [6, 4.62, -0.5]], 0.012, 5, 0x111111); lantern(6, 4.2, -0.5, 0.34, AMBER, 1.6, 1.2); nb++; /* the name over the gate is painted with the other place names, see places.js */
   }
   // ---------------------------------------------------------------- background massing
   const back = (x, z, w, d, h, y = 0) => {

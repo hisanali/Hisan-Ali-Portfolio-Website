@@ -24,7 +24,7 @@ export function buildSquare(h) {
   row(-15, 92, -15, 80.5, 4, [1, 1.1], [3, 4]); row(-15, 71.5, -15, 60, 4, [1.1, 1], [4, 3]);
   row(-29.5, 71.5, -19, 71.5, 7, [1, 1.1], [3, 4]); row(-19, 80.5, -29.5, 80.5, 7, [1, 1], [4, 3]);
   // ---- the ground: setts, with a ring of pale flags laid round the middle and a flagged way across from the gate
-  pave(-15, 60, 16, 92, 0); pave(-29.5, 71.5, -15, 80.5, 0); pave(-2.6, 56, 2.6, 60, 0);
+  pave(-15, 60, 16, 92, 0); pave(-29.5, 71.5, -15, 80.5, 0); { const t = K.tag; K.tag = 0; pave(-2.6, 56, 2.6, 60, 0); K.tag = t; } // the floor under the arch belongs to the street as well
   K.frame(0, 0, 76); const slab = (x, z, w, d, i) => K.box('stone', x, -0.05, z, w, 0.062, d, [0xa49a8a, 0x988e80, 0xaca292][i % 3], { skip: 'd', o: (i * 0.37) % 1 });
   for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI, b = (i + 1) / 40 * 2 * PI - 0.012, c = new THREE.Color([0xa49a8a, 0x988e80, 0xaca292, 0x9e9486][i * 3 % 4]).getHex(), P = (t, r) => [Math.sin(t) * r, 0.012, Math.cos(t) * r]; K.quad('stone', P(a, 5.2), P(b, 5.2), P(b, 4.3), P(a, 4.3), [0, 0, 0.28, 0.3], c); }
   // ---- the great lamp in the middle, on three round steps
