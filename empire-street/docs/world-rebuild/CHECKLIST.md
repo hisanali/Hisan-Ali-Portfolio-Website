@@ -683,3 +683,7 @@ The first figure for turning back was taken part of the way through the work, af
 - Choosing a character shows the people the game really draws: portraits are taken from the models by `tools/people/portraits.mjs`.
 - Six people to choose from instead of fourteen. Every look keeps its number for saves and rooms, and somebody already playing as another keeps them.
 - In Settings all six show at once; the riders on the loading bus use the same portraits.
+
+## Version 0.66
+
+- The campfire on the start screen is photographed again with the people the game draws now: Explorer toasting a marshmallow, Baker with cocoa, Courier playing the guitar, each with the grip the game uses for it. Camp, van and evening are unchanged. `node scripts/title-photo.mjs <folder>` takes it again.
