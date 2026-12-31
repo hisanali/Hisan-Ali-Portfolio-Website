@@ -266,12 +266,12 @@ const truckCache = new Map<number, THREE.BufferGeometry>();
 
 /** Articulated lorry: a cab and a long box trailer. Faces +z. */
 export function truckMesh(color: number): THREE.Mesh {
-  let g = truckCache.get(color);
+  let g = truckCache.get(color+(crafting()?0x4000000:0));
   if (!g) {
     const b = new Builder();
     truckBody(b, color);
     g = b.geometry();
-    truckCache.set(color, g);
+    truckCache.set(color+(crafting()?0x4000000:0), g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true;
@@ -1020,12 +1020,12 @@ const scooterCache = new Map<number, THREE.BufferGeometry>();
 
 /** Delivery scooter with a pizza box on the back; the rider is a character drawn on top. Faces +z. */
 export function scooterMesh(color: number): THREE.Mesh {
-  let g = scooterCache.get(color);
+  let g = scooterCache.get(color+(crafting()?0x4000000:0));
   if (!g) {
     const b = new Builder();
     scooterBody(b, color);
     g = b.geometry();
-    scooterCache.set(color, g);
+    scooterCache.set(color+(crafting()?0x4000000:0), g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true; m.userData.lampKind = 'scooter';
@@ -1297,7 +1297,7 @@ const vanCache = new Map<number, THREE.BufferGeometry>();
 
 /** Box van for furniture deliveries. Faces +z. */
 export function vanMesh(color: number, medical=false): THREE.Mesh {
-  const key=medical?color+0x1000000:color;
+  const key=(medical?color+0x1000000:color)+(crafting()?0x4000000:0);
   let g = vanCache.get(key);
   if (!g) {
     const b = new Builder();

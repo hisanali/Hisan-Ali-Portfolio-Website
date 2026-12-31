@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Builder, MAT, crafted, isBare, painted, shade } from './builder';
+import { Builder, MAT, crafted, crafting, isBare, painted, shade } from './builder';
 import { shorthand } from './finish';
 import { cabin as cabinSize, steeringWheel as rim } from './car-seats';
 import { carGroundShadow } from './car-shadow';
@@ -150,7 +150,7 @@ const cache = new Map<string, THREE.BufferGeometry>();
 /** `parked` brings its own steering wheel; one that is driven is given a wheel that turns. */
 export function styleGeometry(style: CarStyle, paint: number, parked = false): THREE.BufferGeometry {
   const color = paintFor(style, paint); painted.add(color);
-  const key = style + color + parked + (isBare() ? 'bare' : ''); let g = cache.get(key);
+  const key = style + color + parked + (isBare() ? 'bare' : '') + (crafting() ? 'c' : ''); let g = cache.get(key);
   if (!g) { const make = () => { const b = new Builder(); SHAPES[style](b, color); return b; }, b = parked ? crafted('body', make) : make(); if (parked && style === 'buggy') b.custom(new THREE.TorusGeometry(rim.radius, 0.021, 8, 24), INK, -cabinSize.side, rim.y, rim.z, { rx: rim.tilt }); g = b.geometry(); cache.set(key, parked ? shorthand(g) : g); }
   return g;
 }
