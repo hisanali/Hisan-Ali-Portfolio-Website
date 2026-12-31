@@ -185,10 +185,10 @@ export function windscreen(b: Builder) {
 }
 /** After dark: the lit saloon in every lower window, the seats and a few heads against it. */
 export function litSaloon(b: Builder, town = false) {
-  const g = town ? TOWN : OPEN, top = town ? 0.735 : 0.485, low = town ? 0.6 : 1, z = (v: number) => g.z(v), glow = { to: 0xffdc9a, nu: 5, nv: 3, soft: 0.06, range: K }; let n = 0;
-  for (const s of [1, -1] as const) { const one = s === 1 ? true as const : -1 as const; for (const [a, d] of PANES[s]) { panel(b, g.skin, z(d - 0.02), z(a + 0.02), flat(0.065), flat(top), 0.0235, 0xc99a5c, { ...glow, one }); for (let k = a + 0.28; k < d - 0.1 && d < 2; k += 0.62) { panel(b, g.skin, z(k + 0.15), z(k - 0.15), flat(0.07), flat(0.25 * low + (town ? 0.12 : 0)), 0.0275, 0x6d4a33, { nu: 3, soft: 0.3, range: K, one }); if (n++ % 2) panel(b, g.skin, z(k + 0.09), z(k - 0.09), flat(town ? 0.29 : 0.27), flat(town ? 0.41 : 0.4), 0.0275, 0x6d4a33, { nu: 4, nv: 3, soft: 0.5, range: K, one }); } } }
-  for (const [a, d] of [[0.955, 0.4], [0.36, -0.195]]) panel(b, g.skin, z(a - 0.02), z(d + 0.02), flat(0.035), flat(top), 0.0235, 0xc99a5c, { ...glow, one: true });
-  panel(b, g.skin, g.tail(0.9), 1, flat(0.12), flat(top), 0.0235, 0xc99a5c, glow);
+  const g = town ? TOWN : OPEN, top = town ? 0.735 : 0.485, low = town ? 0.6 : 1, z = (v: number) => g.z(v), glow = { to: 0xffdc9a, nu: 8, nv: 8, soft: 0.06, deep: 0.03, range: K }; let n = 0;
+  for (const s of [1, -1] as const) { const one = s === 1 ? true as const : -1 as const; for (const [a, d] of PANES[s]) { panel(b, g.skin, z(d - 0.02), z(a + 0.02), flat(0.065), flat(top), 0.032, 0xc99a5c, { ...glow, one }); for (let k = a + 0.28; k < d - 0.1 && d < 2; k += 0.62) { panel(b, g.skin, z(k + 0.15), z(k - 0.15), flat(0.07), flat(0.25 * low + (town ? 0.12 : 0)), 0.037, 0x6d4a33, { nu: 3, soft: 0.3, range: K, one }); if (n++ % 2) panel(b, g.skin, z(k + 0.09), z(k - 0.09), flat(town ? 0.29 : 0.27), flat(town ? 0.41 : 0.4), 0.037, 0x6d4a33, { nu: 4, nv: 3, soft: 0.5, range: K, one }); } } }
+  for (const [a, d] of [[0.955, 0.4], [0.36, -0.195]]) panel(b, g.skin, z(a - 0.02), z(d + 0.02), flat(0.035), flat(top), 0.032, 0xc99a5c, { ...glow, one: true });
+  panel(b, g.skin, g.tail(0.9), 1, flat(0.12), flat(top), 0.032, 0xc99a5c, { ...glow, nu: 15 });
 }
 
 /** A rescue pump: a crew cab and a body of shuttered lockers in one, with its ladders along the roof. Faces +z, 6 m long. */
