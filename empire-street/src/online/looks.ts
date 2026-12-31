@@ -16,8 +16,15 @@ export interface Profile {
 }
 
 /** One per look, in the order the room sends them. */
-export const LOOK_NAMES = [...Object.values(OUTFITS).flatMap(o => [o.name + ' · M', o.name + ' · F']), 'Server', 'Chef', 'Manager', 'Cleaner', 'Kit', 'Neighbour'];
-// Presentation order is independent of the saved and network character IDs.
-export const DEFAULT_CHARACTER=12; // Kit
-export const cityCharacters=[DEFAULT_CHARACTER,13,8,9,10,11];
-export const portraitUrl=(slot:number)=>import.meta.env.BASE_URL+'portraits/'+slot+'.webp';
+export const LOOK_NAMES = ['Courier', 'Courier', 'Explorer', 'Explorer', 'Baker', 'Baker', 'City coat', 'City coat', 'Server', 'Chef', 'Manager', 'Ranger', 'Kit', 'Neighbour'];
+// Saved games and rooms know people by these numbers, so every look stays; only a few are offered.
+export const DEFAULT_CHARACTER = 12; // Kit
+export const OFFERED = [DEFAULT_CHARACTER, 1, 2, 5, 7, 13];
+/** The people to choose from, always six. Somebody who already plays as another keeps them, in the place of the one most like them. */
+export const choices = (now: number) => {
+  if (OFFERED.includes(now) || !LOOK_NAMES[now]) return OFFERED;
+  const twin = OFFERED.findIndex(i => LOOK_NAMES[i] === LOOK_NAMES[now]);
+  return OFFERED.map((i, at) => at === (twin < 0 ? OFFERED.length - 1 : twin) ? now : i);
+};
+/** Taken from the game's own people by tools/people/portraits.mjs. */
+export const portraitUrl = (slot: number) => import.meta.env.BASE_URL + 'faces/' + slot + '.webp';
