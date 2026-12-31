@@ -10,7 +10,7 @@ import { CarBody, CarCabin, GLOSS, door, eye, gaps, glaze, line, panel, roadWhee
 
 const CHROME = 0xd8d1be, INK = 0x23252b, CREAM = 0xf6e7c6, WOOD = 0xa8703f, ASH = 0xe2bd83, OCHRE = 0xe78a34, AMBER = LAMP.turn, LIGHT = LAMP.head, BOWL = LAMP.bowl, BACK = LAMP.back, LEATHER = 0x99563c, RUBY = LAMP.stop, GLOW = LAMP.tail, IRON = 0x2b2e33;
 const R: P2 = [0.15, 9], CUT = 0x0c0d10, flat = (v: number) => () => v, ramp = (a: number, b: number) => (t: number) => a + (b - a) * t, SHINE = { k: 'coat' as const, range: R };
-function rod(b: Builder, p: [number, number, number], q: [number, number, number], r: number, color: number) {
+export function rod(b: Builder, p: [number, number, number], q: [number, number, number], r: number, color: number) {
   const u = new THREE.Vector3(...p), d = new THREE.Vector3(...q).sub(u), l = d.length(), g = new THREE.CylinderGeometry(r, r, l, 8, 1); g.deleteAttribute('uv'); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); u.addScaledVector(d, l / 2); b.custom(g, color, u.x, u.y, u.z);
 }
 /** A dark or bright opening across the nose or the tail, `x` wide each way. */
@@ -19,7 +19,7 @@ const strip = (b: Builder, car: CarBody, x: number, y: number, wide: number, h: 
 /** A bright frame round a mouth. */
 const frame = (b: Builder, car: CarBody, x: number, y0: number, y1: number, wide: number, h: number, color = CHROME) => { const u = car.nose(x), c = 0.05; line(b, car.skin, [[0, y0], [car.nose(x - c), y0], [u, y0 + c], [u, y1 - c], [car.nose(x - c), y1], [0, y1]], wide, h, color, { range: R, step: 0.08 }); };
 /** Headlamps or tail lamps wrapped round the corner, from `x` out on the end to `z` on the flank: a dark surround let into the wing, and in it the bowl or the red glass, and the indicator. */
-function lamps(b: Builder, car: CarBody, x: number, z: number, y0: P2, y1: P2, end: 1 | -1, soft = 0.16, amber = true) {
+export function lamps(b: Builder, car: CarBody, x: number, z: number, y0: P2, y1: P2, end: 1 | -1, soft = 0.16, amber = true) {
   const a = end > 0 ? car.nose(x) : car.z(z), c = end > 0 ? car.z(z) : car.tail(x), q = (t: number) => end > 0 ? t : 1 - t;
   const low = (t: number) => y0[0] + (y0[1] - y0[0]) * q(t), high = (t: number) => y1[0] + (y1[1] - y1[0]) * q(t), at = (t: number, k: number) => low(t) + (high(t) - low(t)) * k;
   const cell = (t0: number, t1: number, k0: number, k1: number, color: number, out = 0.01, round = soft) => panel(b, car.skin, a + (c - a) * t0, a + (c - a) * t1, t => at(t0 + (t1 - t0) * t, k0), t => at(t0 + (t1 - t0) * t, k1), out, color, { ...SHINE, nu: 6, nv: 3, soft: round, deep: 0.014 });
@@ -30,7 +30,7 @@ function lamps(b: Builder, car: CarBody, x: number, z: number, y0: P2, y1: P2, e
   return { bar, cell, eye: (t: number, k: number, r: number, ring: number | null = CHROME) => { const g = lit[0] + (lit[1] - lit[0]) * Math.min(0.9, t * 1.25); eye(b, car.skin, a + (c - a) * g, at(g, k), r, R, LIGHT, ring); } };
 }
 /** The gaps round the bonnet, and round a boot lid if `boot` says where its front edge is. */
-function lids(b: Builder, car: CarBody, front: number, back: number, v = 0.13, boot?: number) {
+export function lids(b: Builder, car: CarBody, front: number, back: number, v = 0.13, boot?: number) {
   const L = { k: 'plain' as const, range: [0, 1] as P2 }; line(b, car.lid, [[car.z(front), v], [car.z((front + back) / 2), v * 0.9], [car.z(back), v]], 0.009, 0.003, CUT, L);
   if (boot !== undefined) line(b, car.lid, [[car.z(boot), v], [car.tail(car.o.plan.hw * 0.78), v]], 0.009, 0.003, CUT, L);
 }

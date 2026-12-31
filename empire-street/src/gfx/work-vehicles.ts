@@ -23,47 +23,6 @@ const wings = (b: Builder, x: number, y: number, z: number) => { for (const s of
 
 export { pickupBody, vanBody } from './car-bodies';
 
-const REAR = [-2.79, -1.89], FRONT = 2.55;
-/** The lorry's cab, chassis and wheels. The bed behind it starts at z = 1.4. */
-function tractor(b: Builder, c: number, roofLight: boolean) {
-  const dark = shade(c, -0.32), top: P2[] = [[3.2, 0.62], [3.25, 0.9], [3.24, 1.2], [3.16, 1.4], [1.56, 1.4], [1.56, 0.62]];
-  hull(b, top, 1.08, c, { sill: 0.48, axles: [FRONT], r: 0.42, arch: 0.52, bevel: 0.12 });
-  house(b, c, { y0: 1.38, y1: 2.32, z0: 1.58, z1: 3.18, r0: 1.62, r1: 2.92, wb: 1.06, wr: 0.97, roof: CREAM, crown: 0.17, sides: [[0.14, 0.7], [0.75, 0.94]], screens: [[0.05, 0.49], [0.51, 0.95]] });
-  wheels(b, 1.16, [REAR[0], REAR[1], FRONT], 0.42, 0.28, 'cap', CREAM); lips(b, 1.09, [FRONT], 0.44, c);
-  grill(b, 1.06, 0.5, 0.64, 3.215, 11); round(b, 0.78, 1.0, 3.21, 0.15); for (const s of [-1, 1]) b.box(0.07, 0.14, 0.05, AMBER, s * 0.99, 0.94, 3.18, { r: 0.022 });
-  b.box(2.2, 0.17, 0.2, CHROME, 0, 0.42, 3.24, { r: 0.07 }); b.box(0.44, 0.12, 0.03, CREAM, 0, 0.445, 3.35, { r: 0.01 });
-  seams(b, 1.084, 0.66, 1.36, [1.84, 2.94], dark); handles(b, 1.09, 1.2, [2.0]); wings(b, 1.06, 1.56, 2.94);
-  for (const s of [-1, 1]) {
-    b.box(0.024, 0.034, 1.5, CHROME, s * 1.088, 1.33, 2.34, { r: 0.01 }); b.box(0.22, 0.05, 0.5, STEEL, s * 1.02, 0.42, 1.76, { r: 0.02 }); rod(b, [s * 0.08, 1.45, 3.17], [s * 0.55, 1.7, 3.09], 0.013, INK);
-    // Tank and lockers between the axles, then mudguards over the pair at the back.
-    b.cyl(0.24, 0.24, 1.1, STEEL, s * 0.9, 0.52 - 0.55, 0.62, { rx: HALF, seg: 20 }); for (const z of [0.3, 0.94]) b.torus(0.245, 0.015, CHROME, s * 0.9, 0.52, z, { seg: 20, rings: 5 }); b.box(0.36, 0.38, 0.8, dark, s * 0.96, 0.34, -0.72, { r: 0.05 });
-    if (roofLight) { b.box(0.3, 0.05, 1.9, INK, s * 1.0, 0.885, -2.34, { r: 0.022 }); for (const [z, a] of [[-1.38, 0.6], [-3.3, -0.6]]) b.box(0.3, 0.05, 0.3, INK, s * 1.0, 0.8, z, { rx: a, r: 0.02 }); }
-    b.box(0.28, 0.34, 0.03, INK, s * 1.0, 0.2, -3.36);
-  }
-  b.box(0.9, 0.18, 6.0, INK, 0, 0.52, -0.3); b.box(2.24, 0.15, 0.16, INK, 0, 0.46, -3.38, { r: 0.04 }); tails(b, 0.92, 0.86, -3.36, 0.24); plate(b, 0.62, -3.38);
-  if (roofLight) for (let i = -2; i <= 2; i++) b.sphere(0.05, 0xffa648, i * 0.32, 2.4, 2.86, { sz: 1.3, seg: 10 });
-  b.cyl(0.055, 0.055, 1.7, CHROME, -0.98, 0.95, 1.5, { seg: 14 });
-}
-/** A rounded box on the lorry, ribbed like a drum, with a sweep of colour along it. */
-export function truckBody(b: Builder, c: number) {
-  tractor(b, c, true); b.box(2.32, 2.24, 4.76, CREAM, 0, 0.88, -0.98, { r: 0.13 }); b.box(2.2, 0.12, 4.7, INK, 0, 0.78, -0.98, { r: 0.03 });
-  // The deflector that carries the wind from the cab over the box.
-  hull(b, [[2.76, 2.44], [2.5, 2.62], [2.1, 2.88], [1.7, 2.98], [1.6, 2.98], [1.6, 2.42]], 0.86, c, { sill: 2.4, bevel: 0.1 });
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 12; i++) b.box(0.024, 1.98, 0.035, shade(CREAM, -0.14), s * 1.165, 1.01, -3.1 + i * 0.386, { r: 0.008 });
-    b.fin([[-3.28, 0], [0.1, 0], [1.3, 0.72], [-3.28, 0.72]], 0.02, c, s * 1.18, 1.14, 0, { ry: -HALF }); b.fin([[-3.28, 0], [1.02, 0], [1.24, 0.13], [-3.28, 0.13]], 0.02, AMBER, s * 1.18, 1.98, 0, { ry: -HALF });
-    b.cyl(0.5, 0.5, 0.03, CREAM, s * 1.196, 1.655, -1.5, { rz: HALF, seg: 32 }); b.torus(0.45, 0.032, c, s * 1.212, 1.67, -1.5, { ry: HALF, seg: 32, rings: 6 }); for (let k = 0; k < 4; k++) b.box(0.024, 0.56, 0.085, k % 2 ? AMBER : c, s * 1.214, 1.39, -1.5, { rx: k * Math.PI / 4 });
-    for (const y of [0.93, 3.02]) b.box(0.06, 0.07, 4.66, STEEL, s * 1.15, y, -0.98, { r: 0.025 });
-    // Barn doors with their long bolts.
-    b.box(1.02, 1.94, 0.04, 0xdfd5bf, s * 0.53, 1.03, -3.36, { r: 0.02 }); b.cyl(0.02, 0.02, 1.96, STEEL, s * 0.2, 1.02, -3.4, { seg: 8 }); b.cyl(0.02, 0.02, 1.96, STEEL, s * 0.78, 1.02, -3.4, { seg: 8 }); b.box(0.2, 0.05, 0.05, STEEL, s * 0.3, 1.5, -3.41, { r: 0.015 }); for (const y of [1.2, 1.95, 2.7]) b.box(0.15, 0.07, 0.05, STEEL, s * 1.02, y, -3.38, { r: 0.015 });
-  }
-}
-/** The same lorry with an open bed at y = 0.86, for a container. */
-export function flatbedBody(b: Builder, c: number) {
-  tractor(b, c, false); b.box(2.24, 0.14, 4.95, 0x30333d, 0, 0.6, -0.95, { r: 0.04 }); for (let i = 0; i < 9; i++) b.box(0.222, 0.1, 4.9, i % 2 ? 0x7a6048 : 0x6e5642, -0.94 + i * 0.235, 0.76, -0.95, { r: 0.01 });
-  for (const s of [-1, 1]) { b.box(0.08, 0.2, 4.95, c, s * 1.12, 0.63, -0.95, { r: 0.03 }); for (const z of [-3.2, 1.36]) b.box(0.2, 0.12, 0.2, 0xe0b45a, s * 0.98, 0.8, z, { r: 0.02 }); }
-}
-
 /** A classic city scooter: a curved shield, round cowls over the engine, a stitched saddle and the delivery box on its rack. */
 export function scooterBody(b: Builder, c: number) {
   const dark = shade(c, -0.3), cream = 0xf8efdc, tan = 0x9a5b38, R = 0.24;

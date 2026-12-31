@@ -1,5 +1,6 @@
 import { crown, rod } from './car-styles';
-import { BOARDS, cityBus } from './coachwork';
+import { BOARDS, cityBus, litSaloon } from './heavy';
+import { apartmentLights } from './night';
 import * as THREE from 'three';
 import { Builder, MAT } from './builder';
 import { CAB_PAINT, carMesh, truckMesh, vanMesh } from './models';
@@ -8,6 +9,7 @@ import { signMesh } from './labels';
 import { carGroundShadow } from './car-shadow';
 import type { VehicleKind } from '../online/home-car';
 
+let inside:THREE.BufferGeometry|undefined;
 function minibus(color:number) {
   const b=new Builder(); cityBus(b,color);
   const bus=b.mesh(MAT.solid,true);
@@ -18,7 +20,8 @@ function minibus(color:number) {
   const rear=signMesh('01  CITY LOOP','#182c3d','#ffcf67',1.0,.17);
   rear.position.set(0,BOARDS.rear.y,BOARDS.rear.z);
   rear.rotation.set(-BOARDS.rear.lean,Math.PI,0);
-  bus.add(route,rear,shadow);
+  if(!inside) { const l=new Builder(); litSaloon(l,true); inside=l.geometry(); }
+  bus.add(route,rear,shadow,new THREE.Mesh(inside,apartmentLights[0]));
   return bus;
 }
 
