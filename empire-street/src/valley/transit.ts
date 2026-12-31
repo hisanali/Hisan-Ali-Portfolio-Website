@@ -20,6 +20,7 @@ import { solid, type Solid } from './solids';
 import { VEHICLES } from './vehicles';
 import type { Town } from './town';
 import type { Car, Goal, Halt, Traffic } from './traffic';
+import { RIDING, WAITING, WAITING_SEATED, turnOf } from './folk';
 
 interface Spot { x: number; z: number }
 /** How high the bench of a shelter is. */
@@ -360,7 +361,7 @@ export class Transit {
     const walker = (w: Walker, i: number, k?: Kerb) => {
       if (w.state === 'leave' && w.pause > 0) return;
       const slot = k?.slots[w.slot], still = w.state === 'wait' || (w.state === 'board' && w.pause > 0);
-      if (still && slot) { chars.draw(slot.x, slot.y ?? this.ground(slot.x, slot.z), slot.z, slot.ry + (slot.sit ? 0 : 0.35 * Math.sin(time * 0.21 + i * 2)), w.look, pose(time * 1.5 + i * 3, { sitting: slot.sit, seat: slot.sit ? SHELTER_SEAT : undefined, umbrella: wet && !slot.sit })); return; }
+      if (still && slot) { chars.draw(slot.x, slot.y ?? this.ground(slot.x, slot.z), slot.z, slot.ry + (slot.sit ? 0 : 0.35 * Math.sin(time * 0.21 + i * 2)), w.look, pose(time * 1.5 + i * 3, { sitting: slot.sit, seat: slot.sit ? SHELTER_SEAT : undefined, umbrella: wet && !slot.sit, deed: turnOf(slot.sit ? WAITING_SEATED : WAITING, time, i * 3.7) })); return; }
       let left = w.run;
       for (let n = 1; n < w.path.length; n++) { const a = w.path[n - 1], b = w.path[n], l = Math.hypot(b.x - a.x, b.z - a.z); if (left <= l || n === w.path.length - 1) { const u = l ? Math.min(1, left / l) : 1, x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u; chars.draw(x, this.ground(x, z), z, Math.atan2(b.x - a.x, b.z - a.z), w.look, pose(w.run * 4.4, { stride: 1, lookAround: 0, umbrella: wet })); return; } left -= l; }
     };
@@ -368,7 +369,7 @@ export class Transit {
     this.loose.forEach((w, i) => walker(w, i));
     for (const b of this.buses) {
       const c = b.car; if (Math.hypot(c.x - p.x, c.z - p.z) > 85) continue;
-      b.riders.forEach((r, i) => { if (!r || (this.aboard?.bus === b && i === this.slot)) return; const [u, v] = SEATS[i], q = this.top(c, u, v); chars.draw(q.x, q.y + 0.012, q.z, c.rot, r, pose(time * 1.4 + i * 2, { sitting: true, seat: 0.4, lookAround: 0.7 * Math.sin(time * 0.31 + i * 1.7), umbrella: wet && i % 2 === 0 })); });
+      b.riders.forEach((r, i) => { if (!r || (this.aboard?.bus === b && i === this.slot)) return; const [u, v] = SEATS[i], q = this.top(c, u, v); chars.draw(q.x, q.y + 0.012, q.z, c.rot, r, pose(time * 1.4 + i * 2, { sitting: true, seat: 0.4, lookAround: 0.7 * Math.sin(time * 0.31 + i * 1.7), umbrella: wet && i % 2 === 0, deed: turnOf(RIDING, time, i * 5.3) })); });
     }
   }
 }

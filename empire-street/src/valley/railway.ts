@@ -16,6 +16,7 @@ import * as K from './rail-kit';
 import { AHEAD, EDGE, FACE, HALF, LEG, RAIL_DECKS, RAMP, WIDE, due, stationName, trainAt, type Train } from './rails';
 import { solid } from './solids';
 import type { Town } from './town';
+import { RIDING, WAITING, turnOf } from './folk';
 
 export interface Stations { perches: Perch[]; missed: string[] }
 /** The doorway of each station's building, on the platform, and where a member of staff stands. */
@@ -184,7 +185,7 @@ export class Railway {
     GUARD.forEach((g, i) => {
       if (Math.hypot(g.x - this.player.x, g.z - this.player.z) > 70) return;
       const wave = train.at === i && phase > LEG.dwell - 4 && phase < LEG.dwell + 1.5;
-      chars.draw(g.x, RAIL_DECKS[i * 2].y, g.z, wave ? -Math.PI / 2 - 0.7 : -Math.PI / 2 + 0.5 * Math.sin(time * 0.13 + i * 2), this.guards[i], { ...this.pose(time * 1.5 + i), wave: wave ? 1 : 0 });
+      chars.draw(g.x, RAIL_DECKS[i * 2].y, g.z, wave ? -Math.PI / 2 - 0.7 : -Math.PI / 2 + 0.5 * Math.sin(time * 0.13 + i * 2), this.guards[i], { ...this.pose(time * 1.5 + i), deed: wave ? 'signal' : 'behind' });
     });
     // Three people come out of the station before each train and get on; three get off and walk in.
     const walk = (t: Traveller, way: { x: number; z: number }[], u: number, y: number) => {
@@ -201,7 +202,7 @@ export class Railway {
         const dz = rest + a * (i % 2 ? 2.3 : -2.3), wait = { x: r.x + EDGE + 1.5 + 0.55 * (i % 3), z: dz + (i - 1) * 0.75 }, sill = { x: r.x + EDGE - 0.2, z: dz }, coach = { x: r.x + 0.3, z: dz };
         const out = [inside, step, wait], from = -17 + i * 2.2, l = length(out) / 1.35, on = 10 + i * 1.7;
         if (clock < from) return; if (clock < from + l) { walk(t, out, clock - from, y); return; }
-        if (clock < on) { chars.draw(wait.x, y, wait.z, -Math.PI / 2 + 0.3 * (i - 1), t.look, this.pose(time * 1.5 + i * 2)); return; }
+        if (clock < on) { chars.draw(wait.x, y, wait.z, -Math.PI / 2 + 0.3 * (i - 1), t.look, { ...this.pose(time * 1.5 + i * 2), deed: turnOf(WAITING, time, i * 4.1) }); return; }
         walk(t, [wait, { x: sill.x + 0.6, z: dz }, sill, coach], clock - on, y);
       });
       crowd.coming.forEach((t, i) => { const dz = rest + a * (i % 2 ? 2.3 : -2.3); walk(t, [{ x: r.x + 0.3, z: dz }, { x: r.x + EDGE + 0.9, z: dz }, { x: step.x - 0.3 * i, z: step.z + 0.3 * (i - 1) }, inside], clock - 2.2 - i * 1.5, y); });
@@ -209,7 +210,7 @@ export class Railway {
     // Company in the open coach, all the way.
     if (!train.under && Math.hypot(RAILS[train.at].x - this.player.x, train.z - this.player.z) < 80) {
       const r = RAILS[train.at], a = AHEAD[train.at], crowd = this.folk[((Math.floor((trip + (phase > LEG.dwell / 2 ? 1 : 0)) / 2) % 6) + 6) % 6];
-      crowd.riders.forEach((look, i) => { const [u, f] = K.BENCHES[[1, 2, 3][i]], z = train.z + a * (K.OPEN + u); if (z < FACE[train.at] - 1) return; chars.draw(r.x + a * [0.5, -0.4, 0.45][i], railY(r, z) + K.RAIL_TOP + K.FLOOR - 0.03, z, a * f > 0 ? 0 : Math.PI, look, { ...this.pose(time * 1.6 + i * 2), sitting: true, seat: COACH_SEATS.train, wave: i === 1 && train.speed > 1 ? 0.8 : 0 }); });
+      crowd.riders.forEach((look, i) => { const [u, f] = K.BENCHES[[1, 2, 3][i]], z = train.z + a * (K.OPEN + u); if (z < FACE[train.at] - 1) return; chars.draw(r.x + a * [0.5, -0.4, 0.45][i], railY(r, z) + K.RAIL_TOP + K.FLOOR - 0.03, z, a * f > 0 ? 0 : Math.PI, look, { ...this.pose(time * 1.6 + i * 2), deed: turnOf(RIDING, time, i * 5.9), sitting: true, seat: COACH_SEATS.train, wave: i === 1 && train.speed > 1 ? 0.8 : 0 }); });
     }
   }
 }

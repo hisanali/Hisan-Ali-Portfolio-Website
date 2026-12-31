@@ -24,6 +24,8 @@ export interface Lettering {
   /** Letters stand one under another. */
   down?: boolean;
   gap?: number;
+  /** What carries letters that stand clear of the wall: bars at their backs held off it by `back`, or a bar under their feet on legs `foot` long. */
+  hold?: { back?: number; foot?: number };
 }
 
 /** The words, centred on x with their feet at y 0 and their backs at z 0. */

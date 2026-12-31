@@ -210,7 +210,7 @@ void craft(inout vec3 col) {
 }
 vec3 fF0 = vec3(.04); vec3 fAlbedo = vec3(0.);
 `;
-const BUMP = /* glsl */`
+export const BUMP = /* glsl */`
 { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1), hx = dFdx(fHeight), hy = dFdy(fHeight);
   vec3 g = sign(det) * (hx * r1 + hy * r2); float cap = abs(det) * .9 + 1e-12; g *= min(1., cap / (length(g) + 1e-12)); normal = normalize(abs(det) * normal - g); }
 `;
@@ -269,7 +269,7 @@ export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
 }
 
 /** `share` is how much of its surroundings shows in it. */
-function finish(shader: Shader, colour: string, head: string, bump: string, share: string) {
+export function finish(shader: Shader, colour: string, head: string, bump: string, share: string) {
   around.uNap.value ??= nap();
   Object.assign(shader.uniforms, around);
   shader.fragmentShader = shader.fragmentShader

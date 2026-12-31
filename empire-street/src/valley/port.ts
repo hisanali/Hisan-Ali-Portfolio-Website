@@ -20,6 +20,7 @@ import { solid, type Solid, type Solids } from './solids';
 import type { Town } from './town';
 import type { Traffic } from './traffic';
 import { BAY, BOX, COOPER_AT, CRANE, GATE_IN, GATE_OUT, JOINERY_AT, PAD_Z, PORT_DECKS, ROWS_Z, SHIP, STORE_AT, TIMBER_AT, WHARF, YARD_IN, YARD_OUT } from './wharf';
+import { DECK, turnOf } from './folk';
 
 export interface Harbour { perches: Perch[]; missed: string[] }
 
@@ -33,7 +34,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
   both(d.x, y, d.z, 0, b => { K.apron(b, d.hw, d.hd, deep); K.markings(b); });
   // A step along the edge stops wheels, and people too.
   both(d.x, y, front - 0.3, 0, b => b.box(d.hw * 2 - 0.4, 0.2, 0.26, 0x8a6444, 0, 0, 0, { r: 0.04 })); solids.add(solid(d.x, front - 0.2, d.hw, 0.16));
-  for (let x = WHARF.x - WHARF.hw + 3; x < WHARF.x + WHARF.hw; x += 8.3) { put('bollard', x, front - 0.95, 0, 0.3, 0.3, b => K.bollard(b), { y }); both(x + 4, y, front, 0, b => K.fender(b)); }
+  for (let x = WHARF.x - WHARF.hw + 3; x < WHARF.x + WHARF.hw; x += 8.3) { put('bollard', x, front - 0.95, 0, 0.3, 0.3, b => K.bollard(b), { y }); if (x + 4 < WHARF.x + WHARF.hw - 1.5) both(x + 4, y, front, 0, b => K.fender(b)); }
   // The side walls fall away towards the water, so they are railed from where the drop begins.
   for (const s of [-1, 1]) { let v = d.hd; while (v > -d.hd && y - terrain.landHeight(d.x + s * (d.hw + 0.7), d.z + v) > 0.45) v -= 0.5; rail(d, s > 0 ? 'right' : 'left', s > 0 ? -d.hd + 0.4 : v, s > 0 ? -v : d.hd - 0.4, 0x3f7a78); }
   both(CRANE.x, y, CRANE.z, 0, (b, lit) => K.crane(b, lit)); for (const u of [-1, 1]) for (const v of [-1, 1]) solids.add(solid(CRANE.x + u * CRANE.halfX, CRANE.z + v * CRANE.halfZ, 0.5, 1.15));
@@ -50,7 +51,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     put('tubs', o.x - 0.9, o.z + 1.75, 0, 0.6, 0.2, b => F.planterBox(b, 1.2, 3), { y }); bench('office bench', o.x + 3.1, o.z + 0.4, 0, true); put('clock', o.x - 3.2, o.z + 0.9, 0, 0.3, 0.3, F.streetClock, { y }); who(o.x + 0.7, o.z + 2.2, 0.2, 'stand'); }
   // At the quiet end, a table and seats that look out to sea past the crane.
   bench('quay seat', 246, front - 2, 0, false); bench('quay seat', 256.5, front - 2, 0, true); table('mess table', 262.8, 191, 0.4, 4, 0x3f7a78, true, 2);
-  who(243.2, 180.9, 0.5, 'talk'); who(243.7, 182, 3.5, 'talk'); who(231.9, 182.4, 1.1, 'tend'); who(213.6, 191.6, 0.4, 'gaze'); who(266, 191.8, 0.2, 'gaze');
+  who(243.2, 180.9, 0.5, 'talk'); who(243.7, 182, 3.5, 'talk'); who(231.9, 182.4, 1.1, 'tend', { deed: 'note' }); who(213.6, 191.6, 0.4, 'gaze'); who(266, 191.8, 0.2, 'gaze');
 
   // Where a yard road meets Cargo Road the kerb is lowered and laid with setts.
   for (const [key, last] of [['wharf-in', false], ['wharf-out', true], ['store-yard', false], ['store-yard', true], ['timber-yard', false]] as const) {
@@ -78,7 +79,7 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     block(o, 0, -K.TIMBER.hd + 0.1, K.TIMBER.hw, 0.1); t.lots.push(solid(o.x, o.z, K.TIMBER.hw, K.TIMBER.hd, o.ry));
     [[-6.2, -2.3, 3.6, 8, 0], [-6.2, -0.7, 3.6, 5, 1], [-2, -2.3, 3.6, 10, 2], [2.2, -2.3, 3.6, 6, 1], [6.3, -2.3, 3.4, 9, 0], [6.3, -0.7, 3.4, 4, 2]].forEach(([u, v, l, n, seed]) => { const p = local(o, o.ry, u, v); both(p.x, g + 0.02, p.z, o.ry, b => K.boards(b, l, n, seed)); block(o, u, v, l / 2, 0.66, false); });
     for (const u of [-5.6, 0, 5.6]) { const p = local(o, o.ry, u, 1.2); night.fixture(p.x, g + 3.6, p.z, 0.3, 0xffd592, 6, 0.9); }
-    put('sawhorse', ...at(o, 0.4, 1.6), o.ry + 0.2, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 0.5, 0.7), o.ry, 'tend'); who(...at(o, -3.4, 1.9), o.ry + 0.6, 'browse');
+    put('sawhorse', ...at(o, 0.4, 1.6), o.ry + 0.2, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 0.5, 1.13), o.ry, 'tend', { deed: 'plane', at: [0.03, 0.92, 0.47] }); who(...at(o, -3.4, 1.9), o.ry + 0.6, 'browse', { deed: 'behind' });
     put('logs', 251.8, 144.2, 0.05, 3.2, 1.4, b => K.logs(b, 5.8, 4)); put('logs', 246.4, 125.4, -0.12, 2.8, 1.1, b => K.logs(b, 5, 3)); put('boards', 253.4, 126.2, 0.04, 1.8, 0.7, b => K.boards(b, 3.4, 6, 4));
     // The yard's own arch over the way in.
     const gate = { x: 241.6, z: 131.2, ry: -Math.PI / 2 + 0.12 }, gy = land(gate.x, gate.z);
@@ -91,14 +92,14 @@ export function harbour(t: Town, statics: Builder, glow: Builder): Harbour {
     const o = JOINERY_AT, g = Math.max(land(o.x - 6, o.z), land(o.x + 6, o.z), land(o.x, o.z - 4)) - 0.28; both(o.x, g, o.z, o.ry, (b, lit) => K.joinery(b, lit)); block(o, 0, 0, K.JOINERY.hw, K.JOINERY.hd); t.lots.push(solid(o.x, o.z, K.JOINERY.hw, K.JOINERY.hd, o.ry));
     const s = local(o, o.ry, 0, K.JOINERY.hd + 0.3); both(s.x, g + 3.0, s.z, o.ry, b => { b.box(4.8, 0.72, 0.08, 0x3f5a50, 0, 0.18, -0.12, { r: 0.03 }); }); { const p = local(o, o.ry, 0, K.JOINERY.hd + 0.235); signs.add('works', 2, p.x, g + 3.54, p.z, o.ry, 4.5, 0.56, true); }
     const l = local(o, o.ry, 0, K.JOINERY.hd - 1); night.fixture(l.x, g + 2.6, l.z, 0.4, 0xffc070, 6.5, 1);
-    put('sawhorse', ...at(o, 3.2, K.JOINERY.hd + 1.2), o.ry, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 3.3, K.JOINERY.hd + 2), o.ry + Math.PI, 'tend'); put('boards', ...at(o, -4.6, K.JOINERY.hd + 1), o.ry, 1.7, 0.66, b => K.boards(b, 3.2, 4, 1)); who(...at(o, -1.1, K.JOINERY.hd + 1.4), o.ry + 0.4, 'stand');
+    put('sawhorse', ...at(o, 3.2, K.JOINERY.hd + 1.2), o.ry, 1.2, 0.36, b => K.sawhorse(b)); who(...at(o, 3.3, K.JOINERY.hd + 1.86), o.ry + Math.PI, 'tend', { deed: 'polish', at: [0.10, 0.91, 0.66] }); put('boards', ...at(o, -4.6, K.JOINERY.hd + 1), o.ry, 1.7, 0.66, b => K.boards(b, 3.2, 4, 1)); who(...at(o, -1.1, K.JOINERY.hd + 1.4), o.ry + 0.4, 'stand');
     put('new chairs', ...at(o, 6.2, K.JOINERY.hd + 0.8), o.ry, 0.82, 0.3, F.seat, { must: false });
   }
   {
     const o = COOPER_AT, g = Math.max(land(o.x - 4, o.z + 3), land(o.x + 4, o.z + 3), land(o.x, o.z)) - 0.1; both(o.x, g, o.z, o.ry, (b, lit) => K.cooperage(b, lit)); block(o, 0, 0, K.COOPER.hw, K.COOPER.hd); t.lots.push(solid(o.x, o.z, K.COOPER.hw, K.COOPER.hd, o.ry));
     both(o.x - 2.5, g + 1.3, o.z + K.COOPER.hd + 0.09, 0, b => { b.box(2.4, 0.5, 0.07, 0x5a3d2c, 0, 0, 0, { r: 0.03 }); }); signs.add('works', 4, o.x - 2.5, g + 1.55, o.z + K.COOPER.hd + 0.14, 0, 2.3, 0.29, true);
     night.fixture(o.x - 0.2, g + 1.9, o.z + K.COOPER.hd + 0.4, 0.4, 0xffae5c, 5.5, 1);
-    put('coopering', o.x - 3.2, o.z + K.COOPER.hd + 1.5, 0.3, 0.95, 0.5, b => K.coopering(b)); who(o.x - 3.2, o.z + K.COOPER.hd + 2.4, Math.PI + 0.2, 'tend'); put('casks', o.x + 5.7, o.z + 1.2, 0, 0.8, 1.35, b => K.casks(b));
+    put('coopering', o.x - 3.2, o.z + K.COOPER.hd + 1.5, 0.3, 0.95, 0.5, b => K.coopering(b)); who(o.x - 3.2, o.z + K.COOPER.hd + 2.28, Math.PI + 0.08, 'tend', { deed: 'hammer', at: [0.02, 0.99, 0.50] }); put('casks', o.x + 5.7, o.z + 1.2, 0, 0.8, 1.35, b => K.casks(b));
     [[2.2, 1.0], [3.4, 0.85]].forEach(([u, v]) => put('barrel', o.x + u, o.z + K.COOPER.hd + v, 0, 0.32, 0.32, b => K.barrel(b, 0, 0, 0))); bench('yard bench', o.x + 5.4, o.z + K.COOPER.hd + 1.4, 0, false);
     // Lights strung between the two shops over the passage.
     const a = { x: o.x + 1, y: g + 3, z: o.z + K.COOPER.hd }, c = { x: o.x + 1.6, y: land(o.x, 122.6) + 3.4, z: JOINERY_AT.z - K.JOINERY.hd }; festoon(statics, glow, a.x, a.y, a.z, c.x, c.y, c.z); night.fixture((a.x + c.x) / 2, (a.y + c.y) / 2 - 0.5, (a.z + c.z) / 2, 0.3, 0xffcf8c, 6, 0.7);
@@ -247,9 +248,9 @@ export class Port {
     if (Math.hypot(this.player.x - CRANE.x, this.player.z - CRANE.z) > 80) return;
     // The signaller watches the load and waves it down.
     const s = this.job ? this.job.step < 4 ? this.job.from : this.job.to : undefined, low = !!s && (s === 'lorry' || s === 'pad') && (this.job!.step === 2 || this.job!.step === 6), x = CRANE.x + 6.2, z = 188.4;
-    chars.draw(x, WHARF.y, z, Math.atan2(CRANE.x - x, this.z - z), this.signaller, { phase: time * 1.2, stride: 0, carrying: false, sitting: false, hop: 0, wave: low, lookAround: !low } as never);
+    chars.draw(x, WHARF.y, z, Math.atan2(CRANE.x - x, this.z - z), this.signaller, { phase: time * 1.2, stride: 0, carrying: false, sitting: false, hop: 0, deed: low ? 'marshal' : 'lookout' });
     // Two of the crew look down from the ship's rail.
-    this.hands.forEach((look, i) => chars.draw(SHIP.x + 11.2 + i * 0.9, SHIP.deck + 0.06, SHIP.z - 3.72, Math.PI + 0.3 * Math.sin(time * 0.3 + i * 2), look, { phase: time * 0.9 + i, stride: 0, carrying: false, sitting: false, hop: 0, lookAround: true } as never));
+    this.hands.forEach((look, i) => chars.draw(SHIP.x + 11.2 + i * 0.9, SHIP.deck + 0.06, SHIP.z - 3.72, Math.PI + 0.3 * Math.sin(time * 0.3 + i * 2), look, { phase: time * 0.9 + i, stride: 0, carrying: false, sitting: false, hop: 0, lookAround: .4 * Math.sin(time * .33 + i * 2), deed: turnOf(DECK, time, i * 6.1) }));
   }
 }
 const SHELLS = new Map<number, THREE.BufferGeometry>(), ROPE = K.rope(), STEEL = new THREE.MeshLambertMaterial({ color: 0x4a4f50 });

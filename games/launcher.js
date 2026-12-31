@@ -220,6 +220,7 @@
   const params = new URLSearchParams(location.search);
   const requested = location.hash.slice(1).replace(/^game-/, '');
   if (requested === 'flight') { location.replace('/signal-flight/'); return; } // Signal Flight now has its own page
+  if (requested === 'stack') { location.replace('/stack-drop/'); return; } // Stack Drop too
   const invited = params.has('play') || params.has('tic');
   if (selected && (invited || (requested && selected.dataset.game === requested))) open(selected);
   refresh();

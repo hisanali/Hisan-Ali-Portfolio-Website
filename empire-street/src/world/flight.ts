@@ -456,7 +456,7 @@ export class HolidayFlight {
       chars.draw(x-17.9+i*2.85,.78-.36*guest.scale,z+7.5,Math.PI+(i?1:-1)*.32,guest,
         {...idle,sitting:true,phase:t*2+i,picnicSnack:true});
     }
-    chars.draw(x+7,.09,z+2.36,0,this.guests[5],{...idle,gesture:'inspect'});
+    chars.draw(x+7,.09,z+2.36,0,this.guests[5],{...idle,deed:t%26<13?'photo':'lookout'});
   }
 
   phase: Phase = 'none';

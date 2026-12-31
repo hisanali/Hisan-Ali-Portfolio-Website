@@ -16,6 +16,7 @@ import { HALL, ambulance, beacons, fireEngine, flagpole, hydrant, keepClear, pat
 import { overlap, solid, type Solid } from './solids';
 import type { Town } from './town';
 import type { Car, Goal, Traffic } from './traffic';
+import { HELPING, turnOf } from './folk';
 
 type P = { x: number; z: number };
 interface Call { edge: Edge; dir: 1 | -1; s: number; text: string; caller: Look; there: boolean; done: number; ry: number; at: P; door: P }
@@ -187,7 +188,7 @@ export class Rescue {
       for (const [i, look] of u.crew.entries()) {
         const side = i ? 0.42 : -0.42, goal = { x: c.at.x + back.x * 1.15 + back.z * side, z: c.at.z + back.z * 1.15 - back.x * side }, from = { x: c.door.x - back.x * i * 0.7, z: c.door.z - back.z * i * 0.7 };
         const x = from.x + (goal.x - from.x) * k, z = from.z + (goal.z - from.z) * k, way = Math.atan2(goal.x - from.x, goal.z - from.z) + (home > 0 ? Math.PI : 0), ry = move ? way : c.ry + Math.PI + side * 0.35;
-        chars.draw(x, this.ground(x, z), z, ry, look, { ...idle, phase: move ? time * 8 + i * 2 : time * 1.7 + i, stride: move ? 0.8 : 0, reach: !move && !i ? 0.5 + 0.3 * Math.sin(time * 2) : undefined });
+        chars.draw(x, this.ground(x, z), z, ry, look, { ...idle, phase: move ? time * 8 + i * 2 : time * 1.7 + i, stride: move ? 0.8 : 0, deed: move ? undefined : i ? 'note' : turnOf(HELPING, time, 2, 5) });
       }
     }
   }

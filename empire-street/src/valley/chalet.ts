@@ -47,7 +47,7 @@ export function chalet(b: Builder, night: Builder, h: House) {
   // The back has a kitchen window and boards, and firewood under the eaves on the sunny side.
   for (let i = 0; i < bays; i += 2) for (let f = 0; f < h.floors; f++) windowPane(b, night, at(i), f ? GROUND + (f - 1) * STOREY + 0.95 : 1.05, -(f ? deep / 2 : h.d / 2) - 0.02, 0.84, 1.05, h, rand(), { ry: Math.PI });
   const pile = h.seed % 2 ? 1 : -1, logs = Math.min(3.2, h.d - 2.4);
-  for (let r = 0; r < 5; r++) for (let k = 0; k < Math.floor(logs / 0.25); k++) b.cyl(0.115, 0.115, 0.44, [0xb98a5b, 0xa67a4f, 0xc79a69][(k * 3 + r) % 3], pile * (h.w / 2 + 0.38), 0.12 + r * 0.22, -h.d * 0.28 + k * 0.25 + (r % 2) * 0.12, { rz: Math.PI / 2, seg: 6 });
+  for (let r = 0; r < 5; r++) for (let k = 0; k < Math.floor(logs / 0.25); k++) b.cyl(0.115, 0.115, 0.44, [0xb98a5b, 0xa67a4f, 0xc79a69][(k * 3 + r) % 3], pile * (h.w / 2 + 0.38), 0.115 - 0.22 + r * 0.2, -h.d * 0.28 + k * 0.25 + (r % 2) * 0.12, { rz: Math.PI / 2, seg: 6 });
 
   // Wide eaves, a carved board on the front gable and stones to hold the shingles down.
   gable(b, wide, deep + 1.7, top - 0.02, rise, 0.95, h.roofColor, wood, false, 0, 0.5);

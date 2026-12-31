@@ -210,7 +210,7 @@ export class Shops extends Empire implements HudHost {
   setView(view: CameraView) { this.save.settings.view = view; this.stage.setView(view); this.stage.setZoom(this.stage.zoom, true); this.stage.snapTo(this.player.x, this.player.z); this.around.viewChanged(view, this.stage.zoom); }
   setZoom(zoom: number) { this.stage.setZoom(zoom); this.save.settings.zoom = this.stage.zoom; this.around.viewChanged(this.save.settings.view, this.stage.zoom); }
   setQuality(quality: 'auto' | 'low' | 'high') { this.save.settings.quality = quality; this.stage.setQuality(quality); this.persist(); }
-  setDrive(drive: 'wheel' | 'stick') { this.save.settings.drive = drive; this.persist(); }
+  setDrive(drive: SaveData['settings']['drive']) { this.save.settings.drive = drive; this.persist(); }
   setTravelSpeed(key: 'bikeSpeed' | 'vehicleSpeed', value: number) { if (value === 60 || value === 80 || value === 100) { this.save.settings[key] = value; this.persist(); } }
 
   // ---- shops -------------------------------------------------------------------------------------

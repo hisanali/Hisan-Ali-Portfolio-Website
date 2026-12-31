@@ -73,6 +73,7 @@ export function pot(b: Builder, clay: number, r: Rand) {
 export function trail(b: Builder, x: number, y: number, z: number, r: Rand, long = 0.6) {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const a = i * 1.57 + 0.4;
+    if (!j) b.cyl(0.007, 0.005, long * 0.8, 0x5d7440, x + Math.sin(a) * 0.112, y - long * 0.78, z + Math.cos(a) * 0.08, { seg: 4 });
     b.sphere(0.075 - j * 0.009, GREENS[(i + j) % 4], x + Math.sin(a) * (0.1 + j * 0.012), y - j * long / 4 * (0.6 + r() * 0.5), z + Math.cos(a) * 0.08, { seg: 5, rings: 3 });
   }
   b.sphere(0.15, GREENS[0], x, y + 0.08, z, { sy: 0.7, seg: 7, rings: 4 });
@@ -118,6 +119,7 @@ export function piece(b: Builder, kind: Piece, st: RoomStyle, r: Rand) {
     case 'sacks': for (const [x, z, h] of [[-0.26, 0.3, 0.5], [0.24, 0.27, 0.58], [0.02, 0.42, 0.36]] as const) { b.sphere(0.25, 0xc9a873, x, h * 0.45, z, { sy: h * 2, sz: 0.8, seg: 8, rings: 6 }); b.cyl(0.15, 0.18, 0.09, 0xb8955f, x, h * 0.84, z, { seg: 8 }); b.sphere(0.13, st.goods[0] === 'loaves' ? CREAM : 0x5a3522, x, h * 0.89, z, { sy: 0.5, seg: 7, rings: 4 }); } break;
     case 'crate': for (const [x, y, z] of [[-0.24, 0, 0.27], [0.25, 0, 0.29], [0.02, 0.36, 0.26]] as const) {
       b.box(0.44, 0.05, 0.4, wood, x, y, z); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { b.box(0.46, 0.12, 0.025, i ? wood : shade(wood, -0.05), x, y + 0.03 + i * 0.15, z + s * 0.2); b.box(0.025, 0.12, 0.38, wood, x + s * 0.22, y + 0.03 + i * 0.15, z); }
+      b.box(0.42, 0.19, 0.37, 0xb79a61, x, y + 0.05, z, { r: 0.02 });
       for (let i = 0; i < 6; i++) b.sphere(0.075, i % 3 ? accent : GREENS[1], x + (i % 3 - 1) * 0.13, y + 0.29, z + (i > 2 ? 0.08 : -0.08), { seg: 6, rings: 4 });
     } break;
     case 'bench': b.box(1.4, 0.07, 0.42, wood, 0, 0.4, 0.27, { r: 0.015 }); b.box(1.34, 0.08, 0.36, paint, 0, 0.47, 0.28, { r: 0.03 }); for (const s of [-1, 1]) { b.box(0.08, 0.4, 0.38, beam, s * 0.6, 0, 0.27); b.box(0.36, 0.28, 0.12, s > 0 ? accent : CREAM, s * 0.42, 0.55, 0.14, { rx: -0.2, r: 0.04 }); } b.box(1.4, 0.36, 0.05, wood, 0, 0.56, 0.06); break;

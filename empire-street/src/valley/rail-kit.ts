@@ -120,7 +120,7 @@ export function openCoach(b: B) {
 }
 /** Its roof, which is taken off for a player who looks down from above. */
 export function openRoof(b: B, lit: B) {
-  curvedRoof(b, 7.5, 2.84, 0.62, 0xe6d8b6); for (const z of [-1.9, 1.9]) { b.cyl(0.012, 0.012, 0.22, IRON, 0, 2.52, z, { seg: 4 }); b.cone(0.13, 0.12, RED, 0, 2.42, z, { seg: 10 }); lit.sphere(0.07, 0xffdf9c, 0, 2.4, z, { seg: 8, rings: 6 }); }
+  curvedRoof(b, 7.5, 2.84, 0.62, 0xe6d8b6); for (const z of [-1.9, 1.9]) { b.cyl(0.012, 0.012, 0.34, IRON, 0, 2.52, z, { seg: 4 }); b.cone(0.13, 0.12, RED, 0, 2.42, z, { seg: 10 }); lit.sphere(0.07, 0xffdf9c, 0, 2.4, z, { seg: 8, rings: 6 }); }
 }
 
 /** The track, in world coordinates: stones, sleepers and two rails that follow the height of the bed. */
@@ -242,7 +242,7 @@ export function halt(b: B, lit: B) {
   for (let i = 0; i < 11; i++) for (let k = 0; k < 7; k++) { const x = -hw - 0.2 + (i + 0.5) * (2 * hw + 0.4) / 11, c = shade(0x8a5a45, 0.13 * Math.sin(i * 3.1 + k * 1.7)); if (k < 4) b.box(0.69, 0.07, 0.62, c, x, top + 1.2 - k * 0.335, -0.22 - k * 0.5, { rx: -0.58 }); if (k < 4) b.box(0.69, 0.07, 0.62, c, x, top + 1.2 - k * 0.335, 0.22 + k * 0.5, { rx: 0.58 }); else b.box(0.69, 0.07, 0.62, c, x, top + 0.02 - (k - 4) * 0.15, hd + 0.4 + (k - 4) * 0.55, { rx: 0.27 }); }
   b.box(2 * hw + 0.5, 0.12, 0.22, DARK, 0, top + 1.3, 0, { r: 0.03 });
   b.box(0.6, 2.0, 0.6, STONE, -2.3, top + 0.3, -0.7, { r: 0.04 }); b.box(0.74, 0.14, 0.74, shade(STONE, -0.12), -2.3, top + 2.3, -0.7, { r: 0.03 }); b.cyl(0.12, 0.15, 0.34, BRICK, -2.3, top + 2.44, -0.7, { seg: 8 });
-  for (const s of [-1, 1]) { b.cyl(0.012, 0.012, 0.3, IRON, s * 1.5, 1.98, hd + 1.1, { seg: 4 }); b.box(0.18, 0.24, 0.18, IRON, s * 1.5, 1.74, hd + 1.1, { r: 0.02 }); lit.box(0.15, 0.17, 0.2, 0xffd592, s * 1.5, 1.77, hd + 1.1); }
+  for (const s of [-1, 1]) { b.cyl(0.012, 0.012, 0.58, IRON, s * 1.5, 1.97, hd + 1.1, { seg: 4 }); b.box(0.18, 0.24, 0.18, IRON, s * 1.5, 1.74, hd + 1.1, { r: 0.02 }); lit.box(0.15, 0.17, 0.2, 0xffd592, s * 1.5, 1.77, hd + 1.1); }
 }
 /** Milk churns, and a two-wheeled luggage barrow. */
 export function churns(b: B) { for (const [x, z] of [[0, 0], [0.42, 0.12], [0.18, 0.44]]) b.lathe([[0.17, 0], [0.18, 0.4], [0.11, 0.52], [0.11, 0.58], [0.14, 0.6], [0.13, 0.66], [0.01, 0.68]], 0xb9bcb4, x, 0, z, { seg: 12 }); }

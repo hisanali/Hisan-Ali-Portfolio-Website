@@ -6,7 +6,7 @@ export type Prefs = Partial<SaveData['settings']> & { /** Fill the screen and tu
 const KEY = 'empire-street-prefs';
 const CHOICES: Record<string, readonly unknown[]> = {
   music: [true, false], sfx: [true, false], haptics: [true, false], wide: [true, false],
-  quality: ['auto', 'low', 'high'], view: ['chase', 'right', 'left', 'straight'], bikeSpeed: [60, 80, 100], vehicleSpeed: [60, 80, 100], drive: ['wheel', 'stick'],
+  quality: ['auto', 'low', 'high'], view: ['chase', 'right', 'left', 'straight'], bikeSpeed: [60, 80, 100], vehicleSpeed: [60, 80, 100], drive: ['wheel', 'arrows', 'stick'],
 };
 let held: Prefs | undefined;
 

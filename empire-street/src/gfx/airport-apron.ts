@@ -90,10 +90,8 @@ export class ApronService {
   private carts = [trailerModel(false), trailerModel(true)];
   readonly loader = new THREE.Group();
   private bags: THREE.Mesh[] = [];
-  private batons: THREE.Mesh[] = [];
-  private hands = [new THREE.Vector3(), new THREE.Vector3()];
-  private marshaller = staffLook({ shirt: 0xf3ad42, pants: 0x354f60, hat: 'cap', hatColor: 0xead05c }, 8);
-  private driver = staffLook({ shirt: 0xb8cb66, pants: 0x31444b, hat: 'cap', hatColor: 0x51646a }, 12);
+  private marshaller = { ...staffLook({ shirt: 0xf3ad42, pants: 0x354f60, hat: 'cap', hatColor: 0xead05c }, 8), attire: 'utility' as const, apron: 0 };
+  private driver = { ...staffLook({ shirt: 0xb8cb66, pants: 0x31444b, hat: 'cap', hatColor: 0x51646a }, 12), attire: 'utility' as const, apron: 0 };
   private spotter = {
     ...PLAYER_LOOK,
     shirt: 0xb17b56,
@@ -135,14 +133,6 @@ export class ApronService {
     }
     this.loader.add(b.mesh());
     this.loader.rotation.y = Math.PI / 2;
-    for (let i = 0; i < 2; i++) {
-      const p = new Builder();
-      p.cyl(0.032, 0.029, 0.15, dark, 0, 0, 0, { seg: 7 });
-      p.cyl(0.042, 0.034, 0.29, 0xff9350, 0, 0.125, 0, { seg: 8 });
-      const wand = p.mesh();
-      this.group.add(wand);
-      this.batons.push(wand);
-    }
     this.group.add(this.tug, ...this.carts, this.loader);
   }
   update(t: number) {
@@ -175,21 +165,11 @@ export class ApronService {
     pose.stride = walking ? 0.72 : 0;
     pose.sitting = false;
     pose.wave = undefined;
-    pose.gesture = signalling ? 'marshal' : undefined;
+    pose.gesture = undefined;
+    pose.deed = signalling ? 'marshal' : 'wands';
     const facing = walking ? (t < 30 ? 2.12 : -1.02) : signalling ? -2.7 : Math.PI;
-    chars.draw(x, -0.1, z, facing, this.marshaller, pose, this.hands[0], this.hands[1]);
-    for (let i = 0; i < 2; i++) {
-      const wand = this.batons[i],
-        hand = this.hands[i],
-        sign = i === 0 ? 1 : -1;
-      wand.position.set(hand.x - SKYLINE.lotX, hand.y, hand.z);
-      wand.rotation.set(
-        signalling ? 0.35 : 0.14,
-        facing,
-        sign * (signalling ? 0.46 + 0.22 * Math.sin(pose.phase) : 2.77),
-        'YXZ',
-      );
-    }
+    chars.draw(x, -0.1, z, facing, this.marshaller, pose);
+    pose.deed = undefined;
     const ry = this.tug.rotation.y;
     pose.gesture = undefined;
     pose.sitting = true;

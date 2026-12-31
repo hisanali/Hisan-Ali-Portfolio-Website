@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { waterClock } from '../gfx/open-water';
 import { lightStreetSurfaces } from '../gfx/night';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
-import { deckAt } from './parkland';
+import { deckAt, sandAt } from './parkland';
 import type { Flock } from './flock';
 import { sight } from './flock';
 import { landColour } from './ground';
@@ -76,7 +76,7 @@ export class Grass {
   private laid = new Map<number, { x: number; z: number; r: number }[]>();
   private at = { x: NaN, z: NaN };
 
-  constructor(private terrain: Terrain, private solids: Solids, flock: Flock, private lawn: (x: number, z: number) => boolean, phone: boolean) {
+  constructor(private terrain: Terrain, private solids: Solids, flock: Flock, private lawn: (x: number, z: number) => boolean, private hard: (x: number, z: number) => boolean, phone: boolean) {
     this.across = phone ? 11 : 15; this.each = phone ? 64 : 72; this.range.value = (this.across - 1) / 2 * PATCH;
     const n = this.across ** 2, geo = new THREE.InstancedBufferGeometry(), { pos, idx } = tuft();
     this.slots = Array.from({ length: n }, () => ({ x: NaN, z: NaN }));
@@ -98,7 +98,7 @@ export class Grass {
   /** How tall the grass may stand here; nothing on roads, paving, plots, decks, sand, scree, snow or water. */
   height(x: number, z: number) {
     const { terrain: t } = this, hit = t.net.query(x, z);
-    if (hit && (hit.span ? hit.d < 1 : hit.d < 0.12) || z > coastZ(x) - 27 || deckAt(x, z, 0.3) || t.lots.distance(x, z) < 0.12 || t.paving?.covers(x, z, 0.15)) return 0;
+    if (hit && (hit.span ? hit.d < 1 : hit.d < 0.12) || z > coastZ(x) - 27 || deckAt(x, z, 0.3) || t.lots.distance(x, z) < 0.12 || t.paving?.covers(x, z, 0.15) || sandAt(x, z) < 0.15 || this.hard(x, z)) return 0;
     const y = t.ground(x, z); if (y > 64 || t.water(x, z) > -0.12) return 0;
     for (const o of this.laid.get(Math.floor(x / PATCH) * 4096 + Math.floor(z / PATCH)) ?? []) if (Math.hypot(o.x - x, o.z - z) < o.r) return 0;
     if (this.solids.push({ x, z }, 0.02)) return 0;

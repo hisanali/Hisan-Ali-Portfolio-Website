@@ -83,11 +83,12 @@ const burger: Design = c => {
   });
   // The burger everybody gives directions by.
   const bx = W * 0.3, bz = -2.6, base = open ? y + 0.72 : y + 1.0;
+  if (open) { b.cyl(0.62, 0.8, 0.68, steel, bx, y + 0.06, bz, { seg: 18 }); b.cyl(1.02, 1.1, 0.1, 0x8d9793, bx, y + 0.06, bz, { seg: 18 }); }
   b.cyl(0.42, 0.6, 0.6, steel, bx, base, bz, { seg: 14 });
   b.push(bx, base + 0.55, bz, 0.3);
   b.cyl(1.5, 1.36, 0.42, 0xd9954f, 0, 0, 0, { seg: 24 }); b.cyl(1.64, 1.64, 0.14, 0x7fa04a, 0, 0.42, 0, { seg: 11 });
   b.cyl(1.58, 1.58, 0.34, 0x6d3f2a, 0, 0.55, 0, { seg: 24 }); b.box(2.5, 0.09, 2.5, 0xf2b63c, 0, 0.88, 0, { ry: 0.5, r: 0.03 });
-  b.cyl(1.5, 1.5, 0.16, 0xcf4a35, 0, 0.96, 0, { seg: 18 }); b.dome(1.62, 0xdf9c55, 0, 1.12, 0, Math.PI / 2, { sy: 0.72 });
+  b.cyl(1.5, 1.5, 0.16, 0xcf4a35, 0, 0.96, 0, { seg: 18 }); b.cyl(1.6, 1.6, 0.03, 0xe9c08a, 0, 1.1, 0, { seg: 12 }); b.dome(1.62, 0xdf9c55, 0, 1.12, 0, Math.PI / 2, { sy: 0.72 });
   for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.25 + (i % 7) * 0.19; b.sphere(0.06, 0xfbeccb, Math.cos(a) * r, 1.12 + 1.17 * Math.sqrt(1 - (r / 1.62) ** 2), Math.sin(a) * r, { seg: 5, rings: 3, sy: 0.6 }); }
   b.pop();
   // The fin on the corner, with the name standing one letter under another.
@@ -149,7 +150,7 @@ const pizza: Design = c => {
     for (const e of [a + 0.1, z - 0.1]) b.box(0.08, 0.08, 1.2, wood, u(e), 2.35, 0.5, { rx: -0.72 });
     for (let i = 0, n = Math.round((z - a) * 4); i < n; i++) { const x = u(a + (z - a) * c.rand()), d = 0.15 + c.rand() * 1.1; b.sphere(0.2 + c.rand() * 0.12, [0x6d9a48, 0x55803c, 0x86ab55][i % 3], x, 3.02 + c.rand() * 0.1, d, { seg: 6, rings: 4, sy: 0.55 }); if (i % 5 === 0) b.cone(0.1, 0.3, 0x6b4069, x, 2.7, d, { rx: Math.PI, seg: 6 }); }
   });
-  c.title(c.def.theme.sign, CEILING + 0.1, { high: 0.46, wide: W * 0.72, color: 0xa8392b, side: 0x6e2a1e, face: 'serif' });
+  c.title(c.def.theme.sign, CEILING + 0.1, { high: 0.46, wide: W * 0.72, color: 0xa8392b, side: 0x6e2a1e, face: 'serif', out: 0.06, hold: { back: 0.08 } });
   // Italian colours on a pole.
   b.box(0.05, 0.05, 1.5, wood, -0.1, y - 1.1, FRONT + 0.7, { rx: -0.5 }); for (let i = 0; i < 3; i++) b.box(0.03, 0.8, 0.3, [green, 0xf5ecd8, 0xc5422f][i], -0.1, y - 1.55 + i * 0.16, FRONT + 0.55 + i * 0.3);
 };
@@ -203,7 +204,7 @@ function upturned(c: Carcass, y: number, w: number, d: number, rise: number, eav
   });
 }
 function paperLantern(c: Carcass, x: number, y: number, z: number, r = 0.26, color = 0xd8402f) {
-  c.b.cyl(0.012, 0.012, 0.3, 0x3a3f3e, x, y + r * 0.8, z, { seg: 4 }); c.b.sphere(r, color, x, y, z, { seg: 10, rings: 7, sy: 0.84 });
+  c.b.cyl(0.012, 0.012, CEILING - 0.01 - y - r * 0.8, 0x3a3f3e, x, y + r * 0.8, z, { seg: 4 }); c.b.cyl(0.07, 0.09, 0.05, 0x3a3f3e, x, y + r * 0.8, z, { seg: 8 }); c.b.sphere(r, color, x, y, z, { seg: 10, rings: 7, sy: 0.84 });
   for (const s of [-1, 1]) c.b.cyl(r * 0.45, r * 0.45, 0.06, 0xd9a94c, x, y + s * r * 0.8 - 0.03, z, { seg: 8 });
   c.lit.sphere(r * 1.03, 0xff8a55, x, y, z, { seg: 10, rings: 7, sy: 0.84 }); c.b.cyl(0.02, 0.05, 0.24, 0xd9a94c, x, y - r - 0.16, z, { seg: 5 });
 }
@@ -273,15 +274,16 @@ const boba: Design = c => {
   });
   // A cup of tea as big as a bandstand, straw and all.
   const cy = open ? y + 0.72 : y + 1.7, cx = open ? W * 0.82 : W / 2, cz = open ? -1.3 : (FRONT - c.D - OUT) / 2, k = open ? 0.62 : 1;
+  if (open) b.cyl(0.74, 0.82, 0.68, 0xd9b48a, cx, y + 0.06, cz, { seg: 20 });
   b.push(cx, cy, cz, 0.2, k);
   b.cyl(1.35, 0.98, 2.5, 0xe9c79c, 0, 0, 0, { seg: 24 }); b.cyl(1.36, 1.28, 0.62, white, 0, 1.94, 0, { seg: 24 }); b.cyl(1.46, 1.46, 0.16, pinkish, 0, 2.5, 0, { seg: 24 });
   b.dome(1.36, 0xf7efe3, 0, 2.62, 0, Math.PI / 2, { sy: 0.5 }); b.cyl(0.15, 0.15, 2.4, 0xd8567a, 0.4, 2.5, 0, { rz: -0.22, seg: 10 });
   for (let i = 0; i < 26; i++) { const a = i * 0.93, h = 0.12 + (i % 4) * 0.24; b.sphere(0.13, 0x3f2720, Math.cos(a) * (1.0 + h * 0.15), h, Math.sin(a) * (1.0 + h * 0.15), { seg: 7, rings: 5 }); }
   b.pop();
-  c.on('front', () => { b.box(W * 0.8, 0.6, 0.14, white, 0, 2.8, 0.86, { r: 0.06 }); for (const s of [-1, 1]) b.box(0.05, 0.3, 0.05, 0x4a4f4d, s * W * 0.34, 3.36, 0.86); });
+  c.on('front', () => { b.box(W * 0.8, 0.6, 0.14, white, 0, 2.8, 0.86, { r: 0.06 }); for (const s of [-1, 1]) { b.box(0.05, 0.3, 0.05, 0x4a4f4d, s * W * 0.34, 3.36, 0.86); b.box(0.05, 0.05, 0.84, 0x4a4f4d, s * W * 0.34, 3.14, 0.42); } });
   c.title(c.def.theme.sign, 2.93, { high: 0.38, wide: W * 0.72, color: 0xc65a72, side: 0x8a3a50, out: 0.94 });
   // Scalloped trim along the eave.
-  c.on('front', () => { for (let i = 0; i < 22; i++) if (open || i < 3 || i > 18) b.cyl(0.2, 0.2, 0.05, i % 2 ? white : pinkish, -W / 2 - 0.4 + (i + 0.5) * (W + 0.8) / 22, CEILING - 0.2, open ? 0.16 : 0.78, { rx: Math.PI / 2, seg: 10 }); });
+  c.on('front', () => { for (let i = 0; i < 22; i++) if (open || i < 3 || i > 18) b.cyl(0.2, 0.2, 0.05, i % 2 ? white : pinkish, -W / 2 - 0.4 + (i + 0.5) * (W + 0.8) / 22, CEILING - 0.2, open ? 0.03 : 0.78, { rx: Math.PI / 2, seg: 10 }); });
 };
 
 const supermarket: Design = c => {
@@ -307,7 +309,7 @@ const supermarket: Design = c => {
   });
   c.on('front', u => { for (const s of [0, c.door[0] - 0.4, c.door[1] + 0.4, W]) b.box(0.62, y - 0.1, 0.18, stone, u(s), 0, 0.06); });
   awning(c, 0.4, c.door[0] - 0.4, 2.98, 0x3f8a5c, 0xf4ead0); awning(c, c.door[1] + 0.4, W - 0.4, 2.98, 0x3f8a5c, 0xf4ead0);
-  c.title(c.def.theme.sign, 3.06, { high: 0.5, wide: W * 0.6, color: 0xfaf0d6, side: iron, out: 0.17 });
+  c.title(c.def.theme.sign, 3.06, { high: 0.5, wide: W * 0.6, color: 0xfaf0d6, side: iron, out: 0.17, hold: { back: 0.18 } });
   if (open) necks(c, [W * 0.25, W * 0.5, W * 0.75], 4.0);
   // Crates left by the side door.
   for (let i = 0; i < 3; i++) b.box(0.8, 0.42, 0.6, 0xa9764a, W + OUT + 0.55, (i > 1 ? 0.42 : 0), -D * 0.8 + (i % 2) * 0.75, { ry: 0.1 * i, r: 0.02 });
@@ -332,9 +334,10 @@ const icecream: Design = c => {
     for (const x of [0.05, W - 0.05]) { b.cyl(0.07, 0.09, 2.7, 0xfffaf0, u(x), 0.1, 1.22, { seg: 8 }); for (const s of [-1, 1]) b.box(0.05, 0.6, 0.05, 0xfffaf0, u(x) + s * 0.2, 2.24, 1.22, { rz: -s * 0.75 }); }
     for (let i = 0; i < 26; i++) b.cyl(0.15, 0.15, 0.04, i % 2 ? pink : 0xfffaf0, -W / 2 - 0.6 + (i + 0.5) * (W + 1.2) / 26, 2.74, 1.4, { rx: Math.PI / 2, seg: 8 });
   });
-  c.title(c.def.theme.sign, 3.08, { high: 0.46, wide: W * 0.84, color: pink, side: 0xc25f70, out: 1.2 });
+  c.title(c.def.theme.sign, 3.08, { high: 0.46, wide: W * 0.84, color: pink, side: 0xc25f70, out: 1.2, hold: { foot: 0.22 } });
   // Two scoops and a cone, leaning a little.
   const gx = W - 0.6, gy = open ? y + 0.4 : y + 0.5, gz = -1.4;
+  b.cyl(0.62, 0.7, 0.12, 0xf3ead8, gx, gy - 0.34, gz, { seg: 18 }); b.lathe([[0, 0], [0.4, 0], [0.24, 0.3], [0.24, 0.52], [0.36, 0.86], [0.33, 0.88], [0, 0.88]], 0xf3ead8, gx, gy - 0.24, gz, { seg: 18 });
   b.push(gx, gy, gz, 0.4, 0.9); b.cone(0.85, 2.3, sand, 0, 0, 0, { rx: Math.PI, seg: 16 }); for (let i = 0; i < 4; i++) { const h = 0.7 + i * 0.42; b.torus(0.85 * h / 2.3, 0.035, 0xcf9f5f, 0, h, 0, { rx: Math.PI / 2 }); }
   b.sphere(0.98, pink, 0, 2.7, 0, { seg: 18, rings: 12 }); b.sphere(0.8, 0xfdf6e3, 0.1, 3.75, 0, { seg: 18, rings: 12 }); b.sphere(0.2, 0xc5332f, 0.14, 4.6, 0, { seg: 10, rings: 8 }); b.box(0.18, 1.3, 0.18, 0x9a6b46, -0.45, 3.9, 0.1, { rz: 0.4 }); b.pop();
   for (let i = 0; i < 6; i++) { b.box(0.1, 0.9, 0.04, 0xfffaf0, -OUT - 0.9, 0, -D + i * 0.5, { r: 0.02 }); } b.box(0.05, 0.08, 2.9, 0xfffaf0, -OUT - 0.9, 0.55, -D + 1.25);
@@ -360,12 +363,13 @@ const carwash: Design = c => {
   const fin = y + 4.4; b.box(0.4, fin, 2.2, navy, W + OUT - 0.1, 0, -1.6, { r: 0.1 }); b.box(0.5, 0.14, 2.3, coral, W + OUT - 0.1, fin, -1.6, { r: 0.05 });
   for (const s of [-1, 1]) {
     c.name('WASH', W + OUT - 0.1 + s * 0.21, fin - 1.25, -1.6, { high: 0.86, wide: 9, color: 0xfdf6e3, side: 0x9fd4dd, down: true, ry: s * Math.PI / 2 });
-    for (let i = 0; i < 5; i++) { const r = 0.16 + (i * 7 % 5) * 0.05; b.sphere(r, 0xcfeef2, W + OUT - 0.1 + s * 0.24, fin + 0.45 + i * 0.36, -1.6 + Math.sin(i * 2.2) * 0.55, { seg: 9, rings: 6 }); }
+    // A heap of foam on the cap, every bubble resting on the ones below it.
+    for (const [y, z, r] of [[0.12, -0.42, 0.26], [0.16, 0.02, 0.33], [0.1, 0.44, 0.24], [0.5, -0.2, 0.27], [0.46, 0.24, 0.23], [0.82, 0.02, 0.21], [1.05, -0.08, 0.12]]) b.sphere(r, 0xcfeef2, W + OUT - 0.1 + s * 0.06 * Math.sin(z * 9), fin + 0.3 + y, -1.6 + z, { seg: 10, rings: 7 });
   }
   c.on('front', () => b.box(W + 0.7, 0.5, 0.14, navy, 0, 2.95, 0.08, { r: 0.06 }));
   c.title(c.def.theme.sign, 3.03, { high: 0.34, wide: W * 0.88, color: 0xfdf6e3, side: 0x8fd0da, out: 0.16 });
   // Rainwater kept in a tank on the back wall.
-  b.cyl(0.9, 0.9, 2.2, 0x7fa9a6, W * 0.3, 0.3, -D - OUT - 1.05, { seg: 18 }); b.cone(1, 0.4, 0x5d8582, W * 0.3, 2.7, -D - OUT - 1.05, { seg: 18 });
+  b.cyl(0.9, 0.9, 2.2, 0x7fa9a6, W * 0.3, 0.3, -D - OUT - 1.05, { seg: 18 }); b.cone(1, 0.4, 0x5d8582, W * 0.3, 2.48, -D - OUT - 1.05, { seg: 18 });
 };
 
 const petrol: Design = c => {
@@ -417,7 +421,7 @@ const fashion: Design = c => {
   awning(c, 0.3, c.door[0] - 0.3, 2.78, blush, 0xf6e6d8, 0.95); awning(c, c.door[1] + 0.3, W - 0.3, 2.78, blush, 0xf6e6d8, 0.95);
   c.title(c.def.theme.sign, 2.98, { high: 0.34, wide: W * 0.7, color: 0xf3d38c, side: 0x9a7332, face: 'serif', gap: 14 });
   // A needle and its thread, as tall as a person.
-  const nx = W + 0.25; b.box(0.05, 0.05, 1.2, 0x2c3331, nx, 6.4, FRONT + 0.6); b.cyl(0.06, 0.015, 1.9, 0xd7dcdb, nx, 4.4, FRONT + 1.1, { seg: 8 }); b.torus(0.12, 0.035, 0xd7dcdb, nx, 6.4, FRONT + 1.1, { sy: 1.5, ry: Math.PI / 2 }); b.cyl(0.2, 0.2, 0.42, 0xb84f5c, nx, 5.6, FRONT + 0.62, { seg: 12 }); for (const h of [5.54, 6.0]) b.cyl(0.26, 0.26, 0.07, 0xb98a58, nx, h, FRONT + 0.62, { seg: 12 });
+  const nx = W + 0.25; b.cyl(0.02, 0.02, 0.42, 0x2c3331, nx, 6.0, FRONT + 0.62, { seg: 6 }); b.box(0.05, 0.05, 1.2, 0x2c3331, nx, 6.4, FRONT + 0.6); b.cyl(0.06, 0.015, 1.9, 0xd7dcdb, nx, 4.4, FRONT + 1.1, { seg: 8 }); b.torus(0.12, 0.035, 0xd7dcdb, nx, 6.4, FRONT + 1.1, { sy: 1.5, ry: Math.PI / 2 }); b.cyl(0.2, 0.2, 0.42, 0xb84f5c, nx, 5.6, FRONT + 0.62, { seg: 12 }); for (const h of [5.54, 6.0]) b.cyl(0.26, 0.26, 0.07, 0xb98a58, nx, h, FRONT + 0.62, { seg: 12 });
   if (open) ivy(b, -OUT - 0.02, -D * 0.5, -Math.PI / 2, 4, 4, c.rand);
 };
 
@@ -443,7 +447,7 @@ const electronics: Design = c => {
   const px = W + 0.1; b.box(0.3, 5.6, 0.9, steel, px, 2.9, FRONT + 0.5, { r: 0.05 });
   const bolt: [number, number][] = [[0.1, 0], [0.75, 1.35], [0.3, 1.35], [0.62, 2.5], [-0.42, 0.98], [0.06, 0.98], [-0.2, 0]];
   for (const s of [-1, 1]) { b.fin(bolt.slice().reverse(), 0.12, 0xf7cf4c, px + s * 0.2, 5.4, FRONT + 0.4, { ry: Math.PI / 2 }); c.lit.fin(bolt.slice().reverse(), 0.02, 0xffdf6e, px + s * 0.275, 5.4, FRONT + 0.4, { ry: Math.PI / 2 }); }
-  b.box(0.12, 2.6, 0.12, 0x8c9ba1, W * 0.12, y + 0.4, -D * 0.8); b.dome(0.9, pale, W * 0.12, y + 2.7, -D * 0.8, Math.PI / 2.4, { rx: 1.9 });
+  b.cyl(0.34, 0.4, 0.1, 0x8c9ba1, W * 0.12, y + 0.06, -D * 0.8, { seg: 12 }); b.box(0.12, 2.96, 0.12, 0x8c9ba1, W * 0.12, y + 0.06, -D * 0.8); b.dome(0.9, pale, W * 0.12, y + 2.7, -D * 0.8, Math.PI / 2.4, { rx: 1.9 });
 };
 
 const cinema: Design = c => {
@@ -463,7 +467,7 @@ const cinema: Design = c => {
     }
     b.box(W * steps[1], 2.7, 0.3, navy, 0, y - 0.1, -0.12); b.box(W * steps[2], 2.2, 0.3, cream, 0, y + 0.9, -0.24);
     const star: [number, number][] = Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.5 : 1.2; return [Math.cos(a) * r, Math.sin(a) * r] as [number, number]; });
-    b.fin(star, 0.3, 0xf7cf5c, 0, y + 4.6, 0.12); c.lit.fin(star, 0.02, 0xffe08a, 0, y + 4.6, 0.29);
+    b.fin(star, 0.3, 0xf7cf5c, 0, y + 4.49, 0.12); c.lit.fin(star, 0.02, 0xffe08a, 0, y + 4.49, 0.29);
   });
   // The marquee: names of films in lights over the queue.
   c.on('front', () => {
@@ -527,7 +531,7 @@ const furniture: Design = c => {
   c.on('front', () => { b.box(W * 0.62, 0.62, 0.1, oak, 0, 2.9, 0.07, { r: 0.04, rz: 0.006 }); });
   c.title(c.def.theme.sign, 3.0, { high: 0.42, wide: W * 0.56, color: 0xf9e7bd, side: 0x5a3a26, face: 'serif', out: 0.13 });
   // Sliding doors on the side, a stone flue, and boards drying against the wall.
-  c.on('east', () => { b.box(5.4, 0.1, 0.1, 0x35494a, 0, 3.08, 0.12); });
+  c.on('east', () => { b.box(5.4, 0.1, 0.1, 0x35494a, 0, 3.08, 0.12); for (const u of [-2.4, -0.8, 0.8, 2.4]) b.box(0.07, 0.07, 0.16, 0x35494a, u, 3.095, 0.05); });
   chimney(c, -OUT - 0.5, -D * 0.72, 0, y + 3.4, 1.2, stone, 1);
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - (j > 2 ? 1 : 0); i++) b.box(3.2, 0.14, 0.24, [0xc9955c, 0xb98048, 0xd8a86c][(i + j) % 3], W * 0.3, 0.05 + j * 0.2, -D - OUT - 0.5 - i * 0.28);
   if (open) necks(c, [W * 0.3, W * 0.7], 3.9);
@@ -553,7 +557,7 @@ const hotel: Design = c => {
   for (const s of [-1, 1]) {
     const x = s < 0 ? -0.1 : W + 0.1, z = -0.6;
     b.cyl(1.5, 1.5, top - CEILING + 0.4, cream, x, CEILING - 0.4, z, { seg: 20 }); b.cone(1.5, 0.7, white, x, CEILING - 0.98, z, { seg: 20, rx: Math.PI }); b.cyl(1.66, 1.6, 0.24, white, x, top, z, { seg: 20 }); b.cyl(1.58, 1.58, 0.16, white, x, CEILING - 0.12, z, { seg: 20 });
-    b.dome(1.5, copper, x, top + 0.22, z, Math.PI / 2, { sy: 1.15 }); b.cyl(0.28, 0.34, 0.5, white, x, top + 1.85, z, { seg: 10 }); b.cone(0.36, 0.6, copper, x, top + 2.62, z, { seg: 10 }); b.sphere(0.13, gold, x, top + 3.1, z, { seg: 8, rings: 6 });
+    b.dome(1.5, copper, x, top + 0.22, z, Math.PI / 2, { sy: 1.15 }); b.cyl(0.28, 0.34, 0.5, white, x, top + 1.85, z, { seg: 10 }); b.cone(0.36, 0.6, copper, x, top + 2.33, z, { seg: 10 }); b.sphere(0.13, gold, x, top + 2.98, z, { seg: 8, rings: 6 });
     for (let i = 0; i < 4; i++) { const a = (s < 0 ? -0.95 : -0.15) + i * 0.38, px = x + Math.sin(a) * 1.48, pz = z + Math.cos(a) * 1.48; b.box(0.44, 1.9, 0.1, 0x5e7f86, px, CEILING + 0.75, pz, { ry: a }); c.lit.box(0.4, 1.8, 0.02, 0xffc67c, px + Math.sin(a) * 0.06, CEILING + 0.8, pz + Math.cos(a) * 0.06, { ry: a }); b.box(0.56, 0.12, 0.2, white, px, CEILING + 2.68, pz, { ry: a }); }
   }
   // Iron balconies, one to a window.
@@ -561,7 +565,7 @@ const hotel: Design = c => {
   const mid = (c.door[0] + c.door[1]) / 2;
   c.on('front', u => { const x = u(mid); b.box(4, 0.16, 1.7, gold, x, 2.98, 0.85, { r: 0.05 }); b.box(3.8, 0.3, 1.5, 0x2f4d6b, x, 3.12, 0.8, { r: 0.05 }); for (const s of [-1, 1]) { b.cyl(0.06, 0.06, 2.98, gold, x + s * 1.85, 0, 1.5, { seg: 8 }); } for (let i = 0; i < 6; i++) c.lit.cyl(0.07, 0.07, 0.03, 0xffdf9c, x - 1.6 + i * 0.64, 2.94, 1.1, { seg: 8 }); });
   c.title(c.def.theme.sign, 3.06, { high: 0.44, wide: 6, color: 0xb98427, side: 0x7a5418, face: 'serif', x: mid - W / 2 > 0 ? -W * 0.22 : W * 0.22, gap: 10 });
-  c.name('HOTEL', W / 2, open ? y + 0.86 : y + 4.95, open ? FRONT + 0.02 : -0.95, { high: 1.1, wide: 7, color: 0xf6d27c, side: 0x9a7332, face: 'serif', gap: 16 });
+  c.name('HOTEL', W / 2, open ? y + 0.86 : y + 4.95, open ? FRONT + 0.02 : -0.95, { high: 1.1, wide: 7, color: 0xf6d27c, side: 0x9a7332, face: 'serif', gap: 16, hold: { foot: 0.16 } });
 };
 
 const factory: Design = c => {
@@ -611,7 +615,7 @@ const warehouse: Design = c => {
   // Water tank on legs, and what came in this morning.
   const tx = W * 0.82, tz = -D - OUT - 1.6;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.16, 5.6, 0.16, oak, tx + sx * 0.8, 0, tz + sz * 0.8); for (const h of [1.6, 3.6]) b.box(1.9, 0.12, 1.9, oak, tx, h, tz);
-  b.cyl(1.35, 1.35, 2.3, c.skin(0xa9764a, Skin.Boards), tx, 5.6, tz, { seg: 18 }); for (const h of [6, 7.2]) b.cyl(1.4, 1.4, 0.1, 0x35494a, tx, h, tz, { seg: 18 }); b.cone(1.6, 1, c.pal.roofColor, tx, 8.4, tz, { seg: 18 });
+  b.cyl(1.35, 1.35, 2.3, c.skin(0xa9764a, Skin.Boards), tx, 5.6, tz, { seg: 18 }); for (const h of [6, 7.2]) b.cyl(1.4, 1.4, 0.1, 0x35494a, tx, h, tz, { seg: 18 }); b.cone(1.6, 1, c.pal.roofColor, tx, 7.88, tz, { seg: 18 });
   for (let i = 0; i < 5; i++) b.box(0.95, 0.8, 0.95, [0xb98048, 0xa9764a, 0xc9955c][i % 3], W * 0.2 + (i % 3) * 1.05, i > 2 ? 0.8 : 0, -D - OUT - 0.8, { ry: 0.06 * i, r: 0.02 });
 };
 
@@ -705,9 +709,9 @@ const airport: Design = c => {
   // The short name stands on a rail along the eaves, clear of the curve of the roof.
   c.on('front', () => {
     for (const y of [CEILING + 0.42, CEILING + 0.92]) b.box(5.2, 0.07, 0.07, teal, -W * 0.33, y, 0.86);
-    for (let i = 0; i < 5; i++) b.box(0.08, 0.9, 0.08, teal, -W * 0.33 + (i - 2) * 1.2, CEILING + 0.1, 0.82);
+    for (let i = 0; i < 5; i++) b.box(0.08, 1.1, 0.08, teal, -W * 0.33 + (i - 2) * 1.2, CEILING + 0.1, 0.82);
   });
-  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.93 });
+  c.title(c.def.theme.sign.split(' ')[0], CEILING + 0.5, { high: 0.7, wide: 6, color: 0xfbe6b0, side: teal, x: -W * 0.33, out: 0.93, hold: { foot: 0.9 } });
 };
 
 const DESIGNS: Record<string, Design> = { airport, burger, coffee, pizza, bakery, noodles, arcade, boba, supermarket, icecream, carwash, petrol, fashion, electronics, cinema, gym, furniture, hotel, factory, warehouse, mall };
@@ -730,6 +734,6 @@ export function buildExterior(def: BusinessDef, wide: number, deep: number, leve
   const c = new Carcass(def, wide, deep, level, owned, pal, wells);
   if (!SMOOTH.has(def.id)) c.skin(roofColor, Skin.Tiles);
   design(c);
-  if (def.id === 'pizza' || def.id === 'boba') festoon(c.b, c.lit, -0.3, 3.3, FRONT + 1.3, wide + 0.3, 3.3, FRONT + 1.3, 0.22, 0.6);
+  if (def.id === 'pizza' || def.id === 'boba') { festoon(c.b, c.lit, 0.04, 3.3, FRONT + 1.3, wide - 0.04, 3.3, FRONT + 1.3, 0.22, 0.6); for (const x of [0.04, wide - 0.04]) c.b.box(0.04, 0.04, 1.34, 0x3a3f3e, x, 3.28, FRONT + 0.65); }
   return c.finish();
 }
