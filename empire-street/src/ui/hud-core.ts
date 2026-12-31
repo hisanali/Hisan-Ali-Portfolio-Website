@@ -1,7 +1,7 @@
 // Everything the interface shows whichever world it is laid over: cash, level, goals, upgrades, staff,
 // missions, the list of businesses and the settings.
 
-import {cast,cityCharacters,portraitUrl} from '../online/avatar';
+import {cast,choices,LOOK_NAMES,portraitUrl} from '../online/avatar';
 import {cameraSample} from './atlas-art';
 import { floorUpgrade, floorUpgradeEffect, floorUpgradeFor } from '../world/shop-floors';
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
@@ -745,14 +745,10 @@ export abstract class HudCore<G extends HudHost> {
     this.root.querySelector('[data-camera]')?.setAttribute('aria-pressed',String(g.stage.chase));
     const navScroll = this.sheetBody.querySelector('.sheet-jumps')?.scrollLeft ?? 0;
     this.sheetBody.innerHTML = html;
-    const choices=this.sheetBody.querySelector<HTMLElement>('[data-characters]');
-    if(choices){
-      const current=g.player.look;
-      choices.innerHTML=[...cityCharacters,7,6,5,4,3,2,1,0].map(i=>{
-        const {label,look}=cast[i];
-        const selected=look.kit?!!current.kit:!current.kit&&look.portrait===current.portrait&&look.shirt===current.shirt;
-        return `<button data-act="character" data-id="${i}" aria-pressed="${selected}"><img src="${portraitUrl(i)}" alt="">${label}</button>`;
-      }).join('');
+    const people=this.sheetBody.querySelector<HTMLElement>('[data-characters]');
+    if(people){
+      const current=g.player.look,mine=cast.findIndex(({look})=>look.kit?!!current.kit:!current.kit&&look.portrait===current.portrait&&look.shirt===current.shirt);
+      people.innerHTML=choices(mine).map(i=>`<button data-act="character" data-id="${i}" aria-pressed="${i===mine}"><img src="${portraitUrl(i)}" alt="">${LOOK_NAMES[i]}</button>`).join('');
     }
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
     if (this.open === 'map') { this.chart(); this.sheetTitle.after(this.mapClock); }

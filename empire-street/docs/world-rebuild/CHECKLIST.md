@@ -677,3 +677,9 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Speed compared with 0.57 by software drawing: city on a phone screen about 407 ms against 396 ms a frame, on a desktop screen about 595 ms against 579 ms (within the spread between runs); the original beach 133 ms in both, after thinning the townspeople's shapes
 - [x] Saving, voice, riding, driving, picnics, private rooms, seats, stairs and cameras behave as in 0.57
 - [ ] Tests that fail in 0.57 too: one of 362 knocks holds a car, "food is passed" in the friends test, four checks of the old beach test, "a slow account" in the save test, and `griptest`, `crossingtest`, `railwaytest`, `shoplifetest`, `travelspeedtest`
+
+## Version 0.65
+
+- Choosing a character shows the people the game really draws: portraits are taken from the models by `tools/people/portraits.mjs`.
+- Six people to choose from instead of fourteen. Every look keeps its number for saves and rooms, and somebody already playing as another keeps them.
+- In Settings all six show at once; the riders on the loading bus use the same portraits.

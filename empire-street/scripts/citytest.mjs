@@ -12,7 +12,7 @@ const browser = await launch(), other = only.length && !only.some(o => o === 'pe
 let failed = 0; const errors = [];
 const check = (ok, text, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}${!ok && more !== '' ? ' — ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); };
 const until = async (page, fn, arg, ms = 12_000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
-async function person(name, { size = [844, 390], touch = true, query = '?world=valley&meet&quickdoors', look = 9, saves = {}, before } = {}) {
+async function person(name, { size = [844, 390], touch = true, query = '?world=valley&meet&quickdoors', look = 7, saves = {}, before } = {}) {
   const context = await (turn++ % 2 ? other : browser).newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: touch, isMobile: touch });
   await context.addInitScript(saves => { for (const [k, v] of Object.entries(saves)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); sessionStorage.setItem('es-turned', '1'); if (!localStorage.getItem('empire-street-prefs')) localStorage.setItem('empire-street-prefs', '{"wide":false}'); }, saves);
   const page = await context.newPage(); page.on('pageerror', e => errors.push(`${name}: ${e.message}`)); page.setDefaultTimeout(25_000);
@@ -107,7 +107,7 @@ const parts = {
   },
   /** Two people: what each sees of the other. */
   async people() {
-    const [a, b] = await Promise.all([person('Noor', { look: 9 }), person('Tomas', { size: [1280, 720], touch: false, look: 11 })]);
+    const [a, b] = await Promise.all([person('Noor', { look: 7 }), person('Tomas', { size: [1280, 720], touch: false, look: 13 })]);
     const mate = page => page.evaluate(() => window.__valley.room.mates.size ?? window.__valley.room.mates.length ?? 0);
     check(await until(a, () => /^\d+\/20$/.test(document.querySelector('.online-chip').textContent.trim())), 'the corner says how many are here', await a.locator('.online-chip').textContent());
     check(await until(a, () => [...document.querySelectorAll('.vl-friend')].some(e => e.textContent.includes('Tomas'))) && await until(b, () => [...document.querySelectorAll('.vl-friend')].some(e => e.textContent.includes('Noor'))), 'each has the other’s name', await mate(a));
@@ -139,7 +139,7 @@ const parts = {
   },
   /** Vehicles that stand about can be driven by whoever comes along, while others look on. */
   async drive() {
-    const [a, b] = await Promise.all([person('Aisha'), person('Bruno', { size: [1280, 720], touch: false, look: 11 })]);
+    const [a, b] = await Promise.all([person('Aisha'), person('Bruno', { size: [1280, 720], touch: false, look: 13 })]);
     const beside = kind => a.evaluate(kind => { const v = window.__valley, p = v.player, all = [...v.traffic.parked, ...v.traffic.cars].filter(c => Math.abs(c.v ?? 0) < 0.3);
       for (const c of kind ? all.filter(c => c.role === kind) : all.filter(c => c.off && !c.role)) { const s = Math.sin(c.rot), k = Math.cos(c.rot); p.x = c.x - k * 1.7 + s * 0.3; p.z = c.z + s * 1.7 + k * 0.3; v.settle(); v.time += 0.001; if (v.ride) return [c.x, c.z]; } return null; }, kind);
     const spot = await beside(); check(!!spot, 'in the public city there is a parked car to take', spot);
