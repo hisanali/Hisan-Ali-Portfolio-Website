@@ -182,6 +182,24 @@ Outsides only. The roads and 52 more building outlines are real map data, but th
 
 Shops with no picture (New Kitchen, Albaselt, Excel, Gulf Bukhari) are not named. The closed fronts between the named shops, and the homes west of the road, are plain and approximate.
 
+## The fifth stretch: Road 10 inland to the big junction (`src/mabela/row11.js`, `inland.js`)
+
+Outsides only. One public drone photograph (on Gulf College's own page) shows the whole stretch. Its camera was worked out against the real map, so floors, windows, boards, tanks, trees and lorries could be measured in it, to about half a metre on the two nearest blocks and several metres further off. The same view was then drawn from the same camera and put beside it.
+
+| Place | From the photograph | Still approximate |
+|---|---|---|
+| Long white three-storey block | height, two rows of windows with softened corners, dark red cloth, colours and sizes of the ground-floor boards, tanks, stair box, planted bed, yellow bollards | the first windows from the lane (out of frame); what the boards say, left plain; the shopfronts below |
+| The block marked GYM | outline with the stair block and teal panel, set-back top floor, big panes, boards, red strip, low end | small lettering, left as plain strips |
+| Watchman's hut | size and place, curved front | door and window |
+| Al Falah Restaurant, Lulu Tyres, Twin Turbo Grill | boards' colours and places | the names come from map pins, set on the nearest board; the lettering is our own |
+| Corner past the junction, four-storey and two-storey blocks, white stair-tower building | heights, window rows, boards by colour, open workshop, trees | shopfronts, walls out of view |
+| Eighty-five-metre block across the road | thirteen bays, cream third, teal front, some forty tanks | seen from across the road only |
+| Gulf College | outline, floors, sign block, gatehouse, wall, palms | its courtyards are not cut out; the crest is not copied |
+| Lorries, buses and cars on the gravel | place, kind and colour that day | makes and markings |
+| Shrooq Al Shadi (December 2025, street level) | sign on two posts, pink boards on pallets, tanks, blue sheets, crate, leaning panel | Arabic line partly hidden in the photograph; the neighbour's sign left blank |
+
+The low sheds between, and the blocks across the far road, have true outlines but no usable photographs: plain and unnamed.
+
 ## Fronts corrected against their photographs (`near.js`, `near2.js`, `near3.js`)
 
 From here on the work is on outsides only: building, windows, boards, forecourt. No new rooms are built.
