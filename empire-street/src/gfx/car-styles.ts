@@ -27,9 +27,9 @@ const SHAPES: Record<CarStyle, (b: Builder, c: number) => void> = { ...BODIES, .
 /** The grand ones only come in the colours that suit them; any other paint is matched to the nearest order book. */
 const BOOK: Partial<Record<CarStyle, number[]>> = {
   baron: [0x1b1d21, 0x3f4a3c, 0xe9e6dd, 0x5a6268, 0x6d1f26], fellrunner: [0x6f7a5c, 0xb9a27c, 0x4d6470, 0xa8552f, 0xe4e0d4],
-  grandee: [0x15171b, 0xf0ede6, 0x4a1a22, 0x24364d, 0x8b8f92], solenne: [0xb4bac0, 0x14161a, 0x1f3350, 0xf1efea, 0x3c4a44],
+  grandee: [0x15171b, 0xf2f5f8, 0x4a1a22, 0x24364d, 0x8b8f92], solenne: [0xb4bac0, 0x14161a, 0x1f3350, 0xf2f5f7, 0x3c4a44],
   drover: [0x8a2b22, 0xd9a441, 0x4c5b3f, 0x2e4a63, 0xe6e3da], falchion: [0xd9b13b, 0xb8bec4, 0x8f1d1f, 0x1c4d6b, 0x15171b],
-  halcyon: [0x6b4a33, 0xeeebe4, 0x22262c, 0x47606b, 0x8d9296], larkspur: [0x8c1a22, 0x24364d, 0x6f767c, 0xf1efea, 0x3e4b45],
+  halcyon: [0x6b4a33, 0xf0f3f6, 0x22262c, 0x47606b, 0x8d9296], larkspur: [0x8c1a22, 0x24364d, 0x6f767c, 0xf2f5f7, 0x3e4b45],
 };
 export const paintFor = (kind: string, color: number) => { const book = BOOK[kind as CarStyle]; return !book || book.includes(color) ? color : book[((color >> 4) + (color >> 11) + (color >> 18)) % book.length]; };
 

@@ -721,3 +721,14 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Every model looked at from inside, day or night; doors and stepping in looked at on six
 - [ ] A real phone: a driven car has more to draw than before (about 56,000 to 74,000 triangles), and that is not measured on one
 - [ ] Buses, fire engine and scooters keep their earlier cabs
+
+## 0.71: cars closer to real ones
+
+- [x] Four named cars redrawn, looked at from the front, side and back, day and night
+- [x] Every other model looked at again after the paint changed
+- [x] Cabins in all traffic, parked, visitors' and friends' cars; drivers in those close by
+- [x] Front wheels steer on traffic and on friends' cars (two browsers in one test room)
+- [x] The port's lorry no longer stops the cabins from being built
+- [x] Larger wheel and pedals on tablets, clear of the other buttons
+- [ ] A real phone or tablet: speed and look are only measured in a desktop browser
+- [ ] Buses, fire engine and scooters have no cabin

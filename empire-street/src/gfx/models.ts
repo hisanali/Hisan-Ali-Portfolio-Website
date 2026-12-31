@@ -1005,7 +1005,7 @@ export function carGeometry(color: number, open = false, separateWheels = false)
     }
     b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
     b.custom(new THREE.TorusGeometry(rim.radius,.021,8,24),trim,-cabinSize.side,rim.y,rim.z,{rx:rim.tilt});
-    b.box(.066,.075,.33,trim,-cabinSize.side,.981,.449,{rx:.70,r:.02});
+    b.cyl(.036,.03,.24,trim,-cabinSize.side,rim.y-.12*Math.sin(rim.tilt)-.12,rim.z+.12*Math.cos(rim.tilt),{rx:Math.PI/2+rim.tilt,seg:12});
     b.cyl(.057,.057,.054,trim,-cabinSize.side,rim.y-.027,rim.z,{rx:Math.PI/2+rim.tilt,seg:16});
     const geometry = b.geometry();
     carCache.set(key, geometry);

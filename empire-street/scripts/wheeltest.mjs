@@ -14,9 +14,9 @@ const rows = await page.evaluate(async () => {
     const raw = make(), marks = raw.geometry.userData.wheels ?? [], m = B.finished(B.crafted('body', () => raw)); m.geometry.computeBoundingBox(); const box = m.geometry.boundingBox.clone(), tris = m.geometry.index.count;
     if (!m.userData.style && !plain.includes(name)) m.userData.lampKind ??= lamp[name] ?? name;
     const roll = R.rollingOf(m); roll.turn(0.7, 0.6); m.updateMatrixWorld(true);
-    let reach = 0, side = 0, moved = 0; const hubs = roll.axles.flatMap(a => a.hubs ?? []).length;
+    let reach = 0, side = 0, moved = 0; const hubs = roll.axles.flatMap(a => a.hub ?? []).length;
     m.getObjectByName('wheels')?.traverse(o => {
-      if (!o.isMesh) return; const g = o.geometry, ix = g.index, P = g.attributes.position; moved += ix.count;
+      if (!o.isMesh || o.name === 'under-car') return; const g = o.geometry, ix = g.index, P = g.attributes.position; moved += ix.count;
       for (let i = 0; i < ix.count; i++) {
         const v = o.position.clone().set(P.getX(ix.getX(i)), P.getY(ix.getX(i)), P.getZ(ix.getX(i))).applyMatrix4(o.matrixWorld); let best = Infinity, w0;
         for (const w of marks) { const d = Math.hypot(v.x - w.x, v.y - w.r, v.z - w.z); if (d < best) { best = d; w0 = w; } }

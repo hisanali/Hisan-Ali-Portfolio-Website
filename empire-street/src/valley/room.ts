@@ -6,7 +6,7 @@ import { mindOf, type Feeling } from '../gfx/mood';
 import { portraitUrl } from '../online/looks';
 import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
-import { crafted, finished } from '../gfx/builder';
+import { crafted, finished, unfurnished } from '../gfx/builder';
 import { COACH_SEATS, HOUSE_SEATS, restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
 import type { ItemKind } from '../config/types';
@@ -16,6 +16,7 @@ import { CarryStack, layOf, type ItemPool } from '../gfx/items';
 import type { Bubbles } from '../gfx/labels';
 import { styleFor, styleMesh } from '../gfx/car-styles';
 import { rollingOf } from './rolling';
+import { ownKind } from './traffic';
 import { CAR_COLORS, carMesh, scooterMesh, truckMesh, vanMesh } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Input } from '../core/input';
@@ -335,7 +336,7 @@ export class ValleyRoom implements Room {
       g.ax = a.x; g.az = a.z; g.ar = a.rot; a.cycling = !!t.cycling;
       a.updateBrakeLight(dt, m.info.braking === true);
       const car = m.cars.find(c => c.driving), moved = Math.hypot(a.x - x, a.z - z);
-      if (car) { car.put(a.x, a.z, a.rot); car.braking = m.info.braking === true; car.seat(a); }
+      if (car) { car.carry(a.x, a.z, a.rot, dt); car.braking = m.info.braking === true; car.seat(a); }
       if (a.cycling && moved < 3) a.rollBicycle(dt, (a.x - x) * Math.sin(a.rot) + (a.z - z) * Math.cos(a.rot), a.rot - rot, t.stride > 0.08 ? 1 : 0);
       if (a.cycling || a.carSeat || a.restSpot) a.animate(dt, a.restSpot ? 0 : t.stride, 4); else a.animateTravel(dt, t.stride, moved);
     }
@@ -533,8 +534,8 @@ export class ValleyRoom implements Room {
     const here = new Set(scene.cars.map(c => c.id));
     for (const [id, mesh] of this.wheels) if (!here.has(id)) { mesh.removeFromParent(); this.wheels.delete(id); }
     for (const c of scene.cars) if (!this.wheels.has(c.id)) {
-      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
-      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025, mesh)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
+      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? unfurnished(() => styleMesh(style, c.color)) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
+      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025, mesh)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup, style }; if (c.kind !== 'scooter') valley.traffic.fit(mesh, ownKind(mesh.userData.vehicle));
       mesh.position.set(c.x, valley.terrain.ground(c.x, c.z), c.z); mesh.rotation.y = c.rot;
       valley.stage.scene.add(mesh); shops.mind(mesh); this.wheels.set(c.id, mesh);
     }
@@ -563,7 +564,7 @@ export class ValleyRoom implements Room {
     });
     for (const c of scene.cars) {
       const mesh = this.wheels.get(c.id)!, p = mesh.position, far = Math.hypot(c.x - p.x, c.z - p.z), f = far > 9 ? 1 : Math.min(k, 15 * dt / Math.max(far, 0.01));
-      p.x += (c.x - p.x) * f; p.z += (c.z - p.z) * f; p.y = valley.terrain.ground(p.x, p.z); mesh.rotation.y = angleLerp(mesh.rotation.y, c.rot, f); rollingOf(mesh).follow();
+      p.x += (c.x - p.x) * f; p.z += (c.z - p.z) * f; p.y = valley.terrain.ground(p.x, p.z); mesh.rotation.y = angleLerp(mesh.rotation.y, c.rot, f); { const r = rollingOf(mesh); r.follow(); if (c.kind !== 'scooter') valley.traffic.inside.ride(mesh, Math.hypot(p.x - valley.player.x, p.z - valley.player.z), r.aim, true); }
       if (c.pickup) showPickup(mesh, c.cargo ?? [], c.loading && { kind: c.loading.kind, progress: Math.min(1, c.loading.progress + Math.min(0.25, (performance.now() - this.sceneAt) / 1000) / LOAD_SECONDS) });
       if (c.kind === 'car') setCarSignals(mesh, !!c.indicator, c.brakes ?? 0);
     }

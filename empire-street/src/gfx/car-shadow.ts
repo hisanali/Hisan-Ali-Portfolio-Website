@@ -58,3 +58,42 @@ export function carGroundShadow() {
   shadow.renderOrder = -1;
   return shadow;
 }
+
+// ---- the city -------------------------------------------------------------------------------------
+
+/** The dark under any vehicle on any ground: closest to black between the wheels and round each tyre, gone a hand's width outside the body. */
+const under = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+  vertexShader: /* glsl */`
+    attribute vec4 aCar; varying vec4 vCar; varying vec2 vOn; varying float vFar;
+    void main() {
+      vCar = aCar; vOn = position.xz; vec4 at = vec4(position, 1.);
+      #ifdef USE_INSTANCING
+        at = instanceMatrix * at;
+      #endif
+      // Drawn where the road is, so that it meets the tyres, but a little nearer along the line of sight, so that no bump in the road hides it.
+      at = modelViewMatrix * at; vFar = -at.z; at.xyz *= .972; gl_Position = projectionMatrix * at;
+    }`,
+  fragmentShader: /* glsl */`
+    varying vec4 vCar; varying vec2 vOn; varying float vFar;
+    void main() {
+      vec2 q = abs(vOn) - vCar.xy + vec2(.3); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .3;
+      float body = 1. - smoothstep(-.3, .36, d); vec2 w = vec2(abs(vOn.x) - vCar.x + .12, min(abs(vOn.y - vCar.z), abs(vOn.y - vCar.w)));
+      float tyre = 1. - smoothstep(.45, 1.6, length(w / vec2(.21, .28))), a = max(.8 * body, .9 * tyre) * (1. - smoothstep(70., 110., vFar));
+      if (a < .01) discard; gl_FragColor = vec4(.012, .014, .02, a);
+      #include <colorspace_fragment>
+    }`,
+});
+const planes = new Map<string, THREE.BufferGeometry>();
+/** Half width, half length and where the axles are. */
+export function underGeometry(hw: number, hd: number, front: number, rear: number) {
+  const key = [hw, hd, front, rear].map(v => v.toFixed(2)).join(); let g = planes.get(key); if (g) return g;
+  g = new THREE.PlaneGeometry(2 * hw + 0.8, 2 * hd + 0.8).rotateX(-Math.PI / 2); g.setAttribute('aCar', new THREE.Float32BufferAttribute(Array.from({ length: 4 }, () => [hw, hd, front, rear]).flat(), 4)); planes.set(key, g); return g;
+}
+export function underCar(hw: number, hd: number, front: number, rear: number) {
+  const m = new THREE.Mesh(underGeometry(hw, hd, front, rear), under); m.name = 'under-car'; m.renderOrder = -1; m.position.y = -0.01; m.castShadow = false; return m;
+}
+/** The same under cars that never move. */
+export function underParked(at: THREE.Matrix4[]) {
+  const m = new THREE.InstancedMesh(underGeometry(0.9, 2.1, 1.32, -1.3), under, at.length); m.name = 'under-parked'; m.renderOrder = -1; at.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); return m;
+}

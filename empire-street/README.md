@@ -816,3 +816,16 @@ The insides of the cars, build 189.
 - An opened door shows its lining, lock and sill, and people step past it onto the seat.
 - Buses, the fire engine and the scooters keep their earlier cabs.
 - `node scripts/drivetest.mjs inside` tests the inside view by touch and by keyboard. The code is in `src/gfx/car-cabin.ts` and `src/gfx/car-interior.ts`.
+
+## Version 0.71
+
+Cars that look and behave more like real ones, build 190.
+
+- **Bodies:** pressed lines along the flanks, tinted glass, slimmer headlamps with a deep bowl, crisper number plates, true wheel and tyre sizes and a contact shadow under every tyre. Paint keeps its own colour in the sun instead of washing out to white.
+- **Grandee, Halcyon, Larkspur and Fellrunner** are redrawn most: new grilles, lamps, sills and proportions.
+- **Insides:** every car, taxi, pickup, van and lorry in the city has a cabin that shows through the glass, with a driver when it is close by. `src/gfx/car-glance.ts` builds them a little at a time. Buses, the fire engine and the scooters have none.
+- **Front wheels** steer on traffic, on friends' cars and on visitors' cars (`src/valley/rolling.ts`).
+- **At the wheel:** the steering wheel stands on a real column, and doors carry their own window, frame and lining. Getting in passes nothing through the bodywork.
+- **Tablets** get a larger steering wheel and pedals.
+- Doors on a slope have stone steps under them.
+- `node scripts/drivetest.mjs others` tests other people's cars.

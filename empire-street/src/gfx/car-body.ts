@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { Kind } from './finish';
-import { Builder, LAMP, shade } from './builder';
+import { painted, Builder, LAMP, shade } from './builder';
 
 export type P2 = [number, number];
 /** A place on the skin of the car's +x side: `u` runs from the nose to the tail, `v` upwards. */
@@ -131,7 +131,7 @@ export interface Shape {
   /** The rounding between flank and top, and how much the middle of the bonnet and the boot stand above their edges. */
   round: number; crown: P2[];
   axles: number[]; r: number; /** Radius of the arches, and how far their edges swell. */ arch: number; flare?: number; haunch?: number; /** Square-cut arches for the country. */ square?: boolean;
-  skirt?: number;
+  skirt?: number; /** How sharply the shoulder line and the line over the sill are pressed into the flanks, 1 unless said. */ crease?: number;
   /** Cut open for people to sit in: from `z[0]` back to `z[1]`, `x` wide each way, down to `floor`. */ tub?: { z: P2; x: number; floor: number; color: number };
 }
 export interface Cabin {
@@ -140,24 +140,30 @@ export interface Cabin {
   /** How round the screen, the rear window are seen from above. */ bow?: P2; corner?: number; sink?: number;
 }
 const DARK = 0x23252b;
+/** Where the rows of the flank lie between the sill and the rounding of the shoulder: a close pair on either side of each pressed line. */
+const FOLDS = [0, 0.15, 0.19, 0.42, 0.66, 0.79, 0.83, 1];
+/** How far the pressed lines draw the flank in: over the shoulder line it leans to the sky, under it it hollows, and at the sill it tucks away. */
+const fold = (t: number) => Math.max(0, t - 0.81) * 0.095 + (t < 0.81 && t > 0.17 ? 0.01 * Math.sin((0.81 - t) / 0.64 * Math.PI) : 0) + Math.max(0, 0.17 - t) * 0.12;
 
 export class CarBody {
   readonly line: Outline; private topAt: (z: number) => number; private crownAt: (z: number) => number; private sideAt: (y: number) => number; private noseAt: (y: number) => number; private tailAt: (y: number) => number;
   constructor(readonly b: Builder, readonly paint: number, readonly o: Shape) {
+    if (paint !== DARK) painted.add(paint); // Black is a paint too, not a tyre.
     this.line = new Outline(o.plan); this.topAt = flow(o.top); this.crownAt = flow(o.crown); this.sideAt = flow(o.side); this.noseAt = flow(o.nose); this.tailAt = flow(o.tail);
   }
   /** Height of the shoulder at `z`, and of the bonnet, the boot or the waist at (x, z). */
   shoulder(z: number) { return this.topAt(z); }
-  over(x: number, z: number) { const e = Math.min(1, Math.abs(x) / (this.o.plan.hw - this.o.round)); return this.topAt(z) + this.crownAt(z) * (1 - e * e) ** 2; }
+  over(x: number, z: number) { const e = Math.min(1, Math.abs(x) / (this.o.plan.hw - this.o.round)); return this.topAt(z) + this.crownAt(z) * (1 - e * e) ** 1.35; }
   /** The flanks, the nose and the tail: `v` is the height. */
   skin: Skin = (u, y, out) => {
     const { o } = this, [x, z] = this.line.point(u), [nx, nz] = this.line.facing(u), w = nz * nz, yt = this.topAt(z);
     let into = this.sideAt(y) * (1 - w) + (nz > 0 ? this.noseAt(y) : this.tailAt(y)) * w; const d = (y - (yt - o.round)) / o.round; if (d > 0) into += o.round * (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, d) ** 2)));
     for (const a of o.axles) { const e = Math.max(0, Math.hypot(z - a, y - o.r) - o.arch); into -= (1 - w) * ((o.flare ?? 0) * Math.exp(-((e / 0.045) ** 2)) + (o.haunch ?? 0) * Math.exp(-((e / 0.24) ** 2))); }
+    into += fold((y - o.sill) / (yt - o.round - o.sill)) * (1 - w) * (o.crease ?? (o.square ? 0.6 : 1));
     return out.set(Math.max(0, x - nx * into), y, z - nz * into);
   };
   /** Bonnet, boot and the shelf round the cabin: `v` runs from the shoulder to the middle. */
-  lid: Skin = (u, q, out) => { const z = this.line.point(u)[1]; this.skin(u, this.topAt(z), out); const x = out.x; out.x = x * (1 - q); out.y += this.crownAt(out.z) * (1 - (1 - q) ** 2) ** 2; return out; };
+  lid: Skin = (u, q, out) => { const z = this.line.point(u)[1]; this.skin(u, this.topAt(z), out); const x = out.x; out.x = x * (1 - q); out.y += this.crownAt(out.z) * (1 - (1 - q) ** 2) ** 1.35; return out; };
   /** `u` where the flank passes `z`, or `x` on the nose and the tail. */
   z(z: number) { return this.line.z(z); } nose(x: number) { return this.line.nose(x); } tail(x: number) { return this.line.tail(x); }
 
@@ -171,11 +177,11 @@ export class CarBody {
     for (let i = 1; i < cols.length; i++) if (Math.abs(cols[i].u - cols[i - 1].u) < 1e-6) { const front = arcs.some(([a]) => Math.abs(cols[i].u - a) < 1e-6), outer = cols[i].a === undefined ? cols[i] : cols[i - 1], inner = outer === cols[i] ? cols[i - 1] : cols[i]; cols[i - 1] = front ? outer : inner; cols[i] = front ? inner : outer; }
     const M = 7, R = 3, rows = M + R + 1; const us = [...new Set(cols.map(c => c.u))];
     this.skin.us = us; const arch = (u: number) => { const z = this.line.point(u)[1], k = arcs.findIndex(([a, c]) => u > a + 1e-6 && u < c - 1e-6); if (k < 0) return o.sill; const s = Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(z - o.axles[k]) / o.arch) ** (o.square ? 2 / 0.62 : 2))) ** (o.square ? 0.62 : 1); return Math.max(o.sill, o.r + (o.arch + (o.square ? -0.02 : 0)) * s); };
-    this.skin.rows = u => { const yt = this.topAt(this.line.point(u)[1]), y0 = yt - o.round, low = arch(u); return Array.from({ length: rows }, (_, j) => j <= M ? o.sill + (y0 - o.sill) * j / M : y0 + o.round * Math.sin((j - M) / R * Math.PI / 2)).map(y => Math.max(low, y)); };
+    this.skin.rows = u => { const yt = this.topAt(this.line.point(u)[1]), y0 = yt - o.round, low = arch(u); return Array.from({ length: rows }, (_, j) => j <= M ? o.sill + (y0 - o.sill) * FOLDS[j] : y0 + o.round * Math.sin((j - M) / R * Math.PI / 2)).map(y => Math.max(low, y)); };
     this.lid.us = us; this.lid.rows = () => [0, 0.25, 0.5, 0.75, 1];
     for (const c of cols) {
       const yt = this.topAt(this.line.point(c.u)[1]), y0 = yt - o.round;
-      for (let j = 0; j < rows; j++) { const y = Math.max(c.low, j <= M ? o.sill + (y0 - o.sill) * j / M : y0 + o.round * Math.sin((j - M) / R * Math.PI / 2)); this.skin(c.u, y, p); lie(this.skin, c.u, y, o.sill, yt, n); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z); }
+      for (let j = 0; j < rows; j++) { const y = Math.max(c.low, j <= M ? o.sill + (y0 - o.sill) * FOLDS[j] : y0 + o.round * Math.sin((j - M) / R * Math.PI / 2)); this.skin(c.u, y, p); lie(this.skin, c.u, y, o.sill, yt, n); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z); }
     }
     weave(g, rows, cols.length, 0);
     const Q = 4, from = g.pos.length / 3, tub = o.tub;
@@ -224,7 +230,7 @@ export class CarCabin {
     const { c } = this, a = this.low.point(u), h = this.high.point(u), [nx, nz] = this.high.facing(u), r = c.round ?? 0.07, y1 = this.yf(h[1] - nz * r * 0.5), y0 = this.foot(u), y = y0 + (y1 - y0) * k, d = (y - y1 + r) / r;
     const into = (d > 0 ? r * (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, d) ** 2))) : 0) - (c.bulge ?? 0.035) * 4 * k * (1 - k) - r * 0.5 * k; return out.set(Math.max(0, a[0] + (h[0] - a[0]) * k - nx * into), y, a[1] + (h[1] - a[1]) * k - nz * into);
   };
-  lid: Skin = (u, q, out) => { this.skin(u, 1, out); const x = out.x; out.x = x * (1 - q); out.y += (this.c.crown ?? 0.05) * (1 - (1 - q) ** 2) ** 2 * (1 - Math.min(1, Math.abs((2 * out.z - this.c.roof[0] - this.c.roof[1]) / (this.c.roof[0] - this.c.roof[1]))) ** 2) ** 1.5; return out; };
+  lid: Skin = (u, q, out) => { this.skin(u, 1, out); const x = out.x; out.x = x * (1 - q); out.y += (this.c.crown ?? 0.05) * (1 - (1 - q) ** 2) ** 1.2 * (1 - Math.min(1, Math.abs((2 * out.z - this.c.roof[0] - this.c.roof[1]) / (this.c.roof[0] - this.c.roof[1]))) ** 2) ** 1.5; return out; };
   z(z: number) { return this.low.z(z); } nose(x: number) { return this.low.nose(x); } tail(x: number) { return this.low.tail(x); }
   /** Where along the glass the edge of the roof is `z`. */
   roofZ(z: number) { return this.high.z(z); }
@@ -269,7 +275,7 @@ export type Rim = 'split' | 'fan' | 'arms' | 'steel' | 'cap' | 'wire' | 'turbine
 /** Four road wheels with round-shouldered tyres; their faces stand at `face` from the middle of the car. */
 export function roadWheels(b: Builder, face: number, axles: number[], rs: number | number[], wide: number, rim: Rim, tone = 0xc9ced1, paint = 0x15171b) {
   axles.forEach((z, i) => {
-    const R = typeof rs === 'number' ? rs : rs[i], low = rim === 'steel' || rim === 'cap' || rim === 'wire', K = R * (low ? 0.64 : 0.735), seg = 36, L = R - K;
+    const R = typeof rs === 'number' ? rs : rs[i], low = rim === 'steel' || rim === 'cap' || rim === 'wire', K = R * (low ? 0.64 : 0.69), seg = 36, L = R - K;
     for (const s of [-1, 1]) b.wheel(s * (face - wide / 2), z, R, () => {
       const put = (g: Grid, c: number, k?: Kind) => { const geo = seal(g, false); if (s < 0) { const p = geo.attributes.position, n = geo.attributes.normal; for (let j = 0; j < p.count; j++) { p.setX(j, -p.getX(j)); n.setX(j, -n.getX(j)); } const x = geo.index!; for (let j = 0; j < x.count; j += 3) { const q = x.getX(j + 1); x.setX(j + 1, x.getX(j + 2)); x.setX(j + 2, q); } } b.custom(geo, c, s * face, R, z, k ? { k } : undefined); };
       // The tyre: a bead that grips the rim, a bulging wall with a raised ring round it, a shoulder, and a tread with three grooves.
@@ -337,7 +343,7 @@ export function glaze(b: Builder, g: CarCabin, o: Panes) {
   if (o.back !== false) { const l = o.backLo ?? 0.09; panel(b, g.skin, ur, 1, flat(l - 0.05), flat(0.92), 0.005, frame, { ...SHOW, nu: 6, nv: 3, range: R }); panel(b, g.skin, ur + 0.012, 1, flat(l), flat(0.87), 0.02, 0x394c56, { to: 0x718c97, nu: 6, nv: 3, range: R }); }
   const w = o.side, first = w[0], last = w[w.length - 1], a = g.z(o.band?.[0] ?? first.z[0]) - 0.006, c = g.z(o.band?.[1] ?? last.z[1]) + 0.006, H = last.hi ?? [hi, hi], L = last.lo ?? [lo, lo], at = (g.z(last.z[0]) - a) / (c - a), up = (t: number) => t < at ? hi + 0.035 : hi + 0.035 + (H[1] - H[0]) * (t - at) / (1 - at), dn = (t: number) => t < at ? lo - 0.035 : lo - 0.035 + (L[1] - L[0]) * (t - at) / (1 - at);
   panel(b, g.skin, a, c, dn, up, 0.0105, frame, { ...SHOW, nu: 8, fine: 20, range: R });
-  for (const p of w) { const h = p.hi ?? [hi, hi], l = p.lo ?? [lo, lo]; panel(b, g.skin, g.z(p.z[0]) + 0.004, g.z(p.z[1]) - 0.004, ramp(l[0], l[1]), ramp(h[0], h[1]), 0.017, 0x30424e, { to: 0x7593a0, nu: 4, nv: 3, soft: 0.1, fine: 6, range: R }); seated(b, g, p.z[0], p.z[1], Math.max(...l), Math.min(...h), 0.0235); }
+  for (const p of w) { const h = p.hi ?? [hi, hi], l = p.lo ?? [lo, lo]; panel(b, g.skin, g.z(p.z[0]) + 0.004, g.z(p.z[1]) - 0.004, ramp(l[0], l[1]), ramp(h[0], h[1]), 0.017, 0x30424e, { to: 0x7593a0, nu: 4, nv: 3, soft: 0.045, fine: 6, range: R }); seated(b, g, p.z[0], p.z[1], Math.max(...l), Math.min(...h), 0.0235); }
   if (o.trim !== null) { const T = o.trim ?? CHROME, n = 8, up1: P2[] = [], dn1: P2[] = []; for (let i = 0; i <= n; i++) { const t = i / n, u = a + (c - a) * t; up1.push([u, up(t) + 0.004]); dn1.push([u, dn(t) - 0.004]); } line(b, g.skin, up1, 0.016, 0.0185, T, { range: R }); line(b, g.skin, dn1, 0.02, 0.0185, T, { range: R }); line(b, g.skin, [dn1[n], up1[n]], 0.016, 0.0185, T, { range: R }); }
 }
 /** A stripe of paint along the car between two distances from the middle, following every facet of the lid it lies on. */
@@ -366,7 +372,7 @@ export function wingMirrors(b: Builder, x: number, y: number, z: number, c: numb
   }
 }
 /** Number plate in a shallow frame. */
-export function tag(b: Builder, y: number, z: number, lean = 0) { const e = Math.sign(z); b.box(0.46, 0.125, 0.02, 0x15171b, 0, y - 0.0625, z, { r: 0.008, rx: lean }); b.box(0.43, 0.098, 0.012, 0xfff1cf, 0, y - 0.049, z + e * 0.008, { r: 0.005, rx: lean, k: 'plain' }); for (const x of [-0.165, -0.115, -0.045, 0.005, 0.055, 0.125, 0.175]) b.box(0.032, 0.056, 0.006, 0x2b2e36, x, y - 0.028, z + e * 0.013, { rx: lean, k: 'plain' }); }
+export function tag(b: Builder, y: number, z: number, lean = 0) { const e = Math.sign(z); b.box(0.46, 0.125, 0.02, 0x15171b, 0, y - 0.0625, z, { r: 0.008, rx: lean }); b.box(0.43, 0.098, 0.012, 0xf3f4f1, 0, y - 0.049, z + e * 0.008, { r: 0.005, rx: lean, k: 'plain' }); for (const x of [-0.165, -0.115, -0.045, 0.005, 0.055, 0.125, 0.175]) b.box(0.032, 0.056, 0.006, 0x2b2e36, x, y - 0.028, z + e * 0.013, { rx: lean, k: 'plain' }); }
 /** A clear lens with a bright heart in a dark cup, set into a panel at a place on the skin. */
 export function eye(b: Builder, f: Skin, u: number, v: number, r: number, range: P2, color = WHITE, ring: number | null = CHROME) {
   const p = f(u, v, new THREE.Vector3()), n = lie(f, u, v, range[0], range[1], new THREE.Vector3()); n.y *= 0.3; n.x *= 0.5; n.normalize(); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));

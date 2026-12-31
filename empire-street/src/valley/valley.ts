@@ -109,6 +109,7 @@ export class Valley {
   /** What is thinned out between the lens and the player; the picture tools switch it off. */
   readonly sight = sight;
   readonly stage: Stage; readonly input: Input; readonly net: Network; readonly terrain: Terrain;
+  private readonly phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic;
   /** The car the player drives, out of all the cars they own. */
   car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
@@ -142,7 +143,7 @@ export class Valley {
     scene.add(...work.land, this.scenery.group);
     this.car = new PlayerCar(this.net, this.terrain, this.scenery.solids, this.room?.paint);
     this.fleet.push(this.car); scene.add(this.car.mesh);
-    const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const phone = this.phone;
     this.scenery.flock.detail = phone ? 0.86 : 1;
     this.adrift = new Adrift(this.terrain, this.scenery.solids, this.scenery.shops.flatMap(l => { const f = flues.get(l.h); return f ? [{ x: l.o.x + f.x * l.o.c + f.z * l.o.s, y: l.y + f.y, z: l.o.z - f.x * l.o.s + f.z * l.o.c }] : []; }), phone ? { leaves: 26, flues: 12, flies: 22, beams: 10 } : { leaves: 54, flues: 26, flies: 40, beams: 20 });
     scene.add(this.adrift.group);
@@ -197,7 +198,7 @@ export class Valley {
       vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); for (const c of this.about) if (Math.hypot(c.x - x, c.z - z) < r) out.push(c.box); return out; },
       cars: () => this.about.map(c => c.box), claims: this.traffic.claims,
       ground: (x, z) => this.terrain.ground(x, z),
-      riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
+      traffic: this.traffic, riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
       viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
       leaving: () => this.persist(), whereabouts: () => this.whereabouts,
     }, this.terrain.lots, floats, params, this.room);
@@ -801,7 +802,7 @@ export class Valley {
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);
     this.adrift.update(this.time, dt, p, this.air, { hour: this.save.clock * 24, night: stage.night, wet, outside: !holiday.away && !shops.within && !shops.home.inside(), winter: this.winter, sun: this.sun, camera: stage.camera });
     this.listen(wet);
-    shops.draw(dt);
+    shops.draw(dt); this.traffic.inside.step(this.time < 1 ? 60 : 3, m => Math.hypot(m.position.x - p.x, m.position.z - p.z)); this.traffic.inside.draw(chars, this.phone ? 3 : 6, this.phone ? 17 : 26);
     chars.end();
     shops.drawAfter(dt);
     this.items.flush();

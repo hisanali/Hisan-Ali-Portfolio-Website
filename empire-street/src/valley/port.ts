@@ -3,7 +3,7 @@
 // aboard, and what it takes away was there to be taken.
 
 import * as THREE from 'three';
-import { Builder, MAT, shade } from '../gfx/builder';
+import { Builder, MAT, crafted, finished, shade, unfurnished } from '../gfx/builder';
 import { randomLook, staffLook, type CharacterRenderer, type Look } from '../gfx/characters';
 import { flatbedMesh } from '../gfx/models';
 import { nightLens } from '../gfx/night';
@@ -114,6 +114,9 @@ type Slot = 'lorry' | 'pad' | `${0 | 1 | 2}${0 | 1}`;
 const ABOARD = [0, 1, 2].flatMap(r => [0, 1].map(k => `${r}${k}` as Slot)), HATCH = SHIP.deck + 0.47, HIGH = 9.95, LIFT = 1.9, RUN = 2.5;
 interface Lorry { mesh: THREE.Mesh; way: 'coming' | 'in' | 'load' | 'out' | 'merge' | 'pull'; brings: boolean; done: boolean; s: number; v: number; at: number; line: THREE.CatmullRomCurve3; long: number; x: number; z: number; rot: number; stuck: number }
 
+/** A lorry of the port's own, made as well as any other on the road. */
+const lorryMesh = (color: number) => finished(crafted('body', () => unfurnished(() => flatbedMesh(color))));
+
 const LORRIES = [0x3f7a78, 0xb95a40, 0xd19a45];
 export class Port {
   readonly group = new THREE.Group();
@@ -127,7 +130,7 @@ export class Port {
   private pad: Solid = solid(CRANE.x, PAD_Z, BOX.l / 2, BOX.w / 2, 0, true);
   constructor(private player: Player, private net: Network, private traffic: Traffic, private merge: Merge, private ground: (x: number, z: number) => number, private solids: Solids,
     private yard: { mind(m: THREE.Mesh): void; blocked(m: THREE.Mesh, x: number, z: number, rot: number): boolean }) {
-    for (const color of LORRIES) flatbedMesh(color);
+    for (const color of LORRIES) lorryMesh(color);
     this.group.name = 'port';
     const part = (parent: THREE.Object3D, f: (b: Builder, lit: Builder) => void) => { const b = new Builder(), lit = new Builder(); f(b, lit); const m = b.mesh(MAT.solid, true); parent.add(m); if (!lit.empty) { const g = new THREE.Mesh(lit.geometry(), nightLens); g.renderOrder = 2; parent.add(g); } return m; };
     part(this.vessel, (b, lit) => { K.ship(b, lit, SEA_LEVEL); [225.1, 230.5, 235.9].forEach((x, i) => { b.push(x - SHIP.x, 0, 0); K.cargo(b, i, HATCH - SEA_LEVEL); b.pop(); }); });
@@ -187,7 +190,7 @@ export class Port {
 
   /** Ask for a lorry. It sets out where nobody is looking and drives here by the ordinary roads. */
   private send() {
-    const e = this.net.edge('cargo')!, brings = ABOARD.filter(s => this.slots.has(s)).length < 3 || (this.turn && !!this.room()), mesh = flatbedMesh(LORRIES[this.loads % 3]);
+    const e = this.net.edge('cargo')!, brings = ABOARD.filter(s => this.slots.has(s)).length < 3 || (this.turn && !!this.room()), mesh = lorryMesh(LORRIES[this.loads % 3]);
     mesh.userData.vehicle = { kind: 'truck', flat: true, color: LORRIES[this.loads % 3] };
     const l = this.lorry = { mesh, way: 'coming', brings, done: false, s: 0, v: 0, at: 0, x: 0, z: 0, rot: 0, stuck: 0 } as unknown as Lorry;
     if (brings) this.put('lorry', this.box(this.loads * 2 + 1));

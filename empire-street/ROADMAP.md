@@ -687,3 +687,7 @@ Your house in the city is a new building. The house on the original street stays
 ## Car interiors (built, version 0.70)
 
 Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the driver's seat, and lined doors. Buses and the fire engine could follow.
+
+## Cars closer to real ones (built, version 0.71)
+
+Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
