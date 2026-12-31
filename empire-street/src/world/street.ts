@@ -373,7 +373,7 @@ export class Street {
     for (let i = 0; i < 4; i++) {
       const mesh = i===1?this.ambulance.mesh:M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
-      mesh.add(vehicleLamps(i===1?'van':'car', 0.01));
+      mesh.add(vehicleLamps(i===1?'van':'car', 0.01, mesh));
       const x = -30 + i * 42;
       const t = { mesh, x, velocity:0, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
       this.roadVehicles.push(t.bounds);

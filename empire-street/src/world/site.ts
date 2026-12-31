@@ -2195,7 +2195,7 @@ export class Site {
       // The city has every shape of car; Maple Street keeps the one it always had.
       const style = kind === 'car' && !pickup && this.lot?.access ? styleFor(color) : undefined;
       const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : style ? styleMesh(style, color) : M.carMesh(color);
-      mesh.add(vehicleLamps(pickup ? 'pickup' : style ?? kind, 0.025));
+      mesh.add(vehicleLamps(pickup ? 'pickup' : style ?? kind, 0.025, mesh));
       if (!this.lot?.access) this.ctx.trackRoadVehicle(mesh);
       mesh.userData.vehicle = { kind, color, pickup: pickup || undefined, style };
       const car = new Car(s, mesh);

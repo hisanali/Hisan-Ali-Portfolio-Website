@@ -80,7 +80,7 @@ function ploughMesh(): THREE.Mesh {
     lamp.position.set(x, 2.68, 1.95);
     m.add(lamp);
   }
-  m.add(vehicleLamps('truck', 0.13));
+  m.add(vehicleLamps('truck', 0.13, m));
   return m;
 }
 

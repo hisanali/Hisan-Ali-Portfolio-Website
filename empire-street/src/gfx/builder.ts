@@ -84,8 +84,27 @@ const BODY: Record<number, Kind> = { 0xd8d1be: 'chrome', 0x23252b: 'rubber', 0xa
 /** Colours that are paint on a vehicle, however much they look like bare metal. */
 export const painted = new Set<number>();
 function made(color: number | null, how: Care, o?: PartOpts): Kind {
-  if (o?.k) return o.k; if (color === null) return how === 'body' ? 'window' : 'plain'; if (how === 'room') return guess(color);
+  if (color !== null && how === 'body' && GLASS[color]) return GLASS[color]; if (o?.k) return o.k; if (color === null) return how === 'body' ? 'window' : 'plain'; if (how === 'room') return guess(color);
   if (painted.has(color)) return 'coat'; const said = BODY[color]; if (said) return said; const k = guess(color); return k === 'iron' ? 'rubber' : k === 'steel' ? 'chrome' : 'coat';
+}
+
+/** The glass of a vehicle's lamps, each colour kept for one job, so that whatever lights up is the lamp itself: see `lampsOf`. */
+export const LAMP = { head: 0xffebbb, bowl: 0xc2beb2, tail: 0xd8383a, stop: 0x8e1c20, turn: 0xf0902c, back: 0xf4f2ea };
+const GLASS: Record<number, Kind> = { [LAMP.bowl]: 'lens', [LAMP.back]: 'lens', [LAMP.tail]: 'lamp', [LAMP.stop]: 'lamp', [LAMP.turn]: 'lamp' };
+/** Which triangles of a vehicle are lit by its headlamps, tail lamps, brakes and indicators, and where the light comes from. */
+export interface Lamps { head: number[]; tail: number[]; stop: number[]; left: number[]; right: number[]; front: [number, number, number] | null; rear: [number, number, number] | null }
+function lampsOf(parts: THREE.BufferGeometry[], hues: (number | null)[]): Lamps {
+  const l: Lamps = { head: [], tail: [], stop: [], left: [], right: [], front: null, rear: null }, sum = { front: [0, 0, 0, 0], rear: [0, 0, 0, 0] }; let base = 0;
+  parts.forEach((p, k) => {
+    const hue = hues[k], pos = p.getAttribute('position'), ix = p.index!, first = base; base += pos.count;
+    const to = hue === LAMP.head || hue === LAMP.bowl ? [l.head] : hue === LAMP.tail ? [l.tail, l.stop] : hue === LAMP.stop ? [l.stop] : hue === LAMP.turn ? [] : null; if (!to) return;
+    for (let i = 0; i < ix.count; i += 3) {
+      const v = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)], at = (q: 'getX' | 'getY' | 'getZ') => (pos[q](v[0]) + pos[q](v[1]) + pos[q](v[2])) / 3, x = at('getX'), y = at('getY'), z = at('getZ');
+      for (const t of hue === LAMP.turn ? [x > 0 ? l.left : l.right] : to) t.push(first + v[0], first + v[1], first + v[2]);
+      const s = hue === LAMP.head && z > 0.4 ? sum.front : hue === LAMP.tail && z < -0.4 ? sum.rear : null; if (s && y < 1.6) { s[0] += Math.abs(x); s[1] += y; s[2] += z; s[3]++; }
+    }
+  });
+  for (const e of ['front', 'rear'] as const) { const s = sum[e]; if (s[3]) l[e] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; } return l;
 }
 
 /** One wheel inside a finished shape: where it stands, its radius, and which part of the index is its own. */
@@ -93,6 +112,7 @@ export interface WheelPart { x: number; z: number; r: number; from: number; to: 
 
 export class Builder {
   private parts: THREE.BufferGeometry[] = [];
+  private hues: (number | null)[] = [];
   private turning: { x: number; z: number; r: number; from: number; to: number }[] = [];
   private stack: THREE.Matrix4[] = [];
   private cur = new THREE.Matrix4();
@@ -138,7 +158,7 @@ export class Builder {
       }
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     }
-    this.parts.push(g);
+    this.parts.push(g); this.hues.push(color);
     return this;
   }
 
@@ -223,9 +243,10 @@ export class Builder {
     if (this.turning.length) {
       const at = [0]; for (const p of this.parts) at.push(at[at.length - 1] + p.index!.count);
       merged.userData.wheels = this.turning.map(w => ({ ...w, from: at[w.from], to: at[w.to] } as WheelPart)); this.turning = [];
+      merged.userData.lamps = lampsOf(this.parts, this.hues);
     }
     for (const p of this.parts) p.dispose();
-    this.parts = [];
+    this.parts = []; this.hues = [];
     return merged;
   }
 

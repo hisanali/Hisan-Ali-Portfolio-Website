@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { Kind } from './finish';
-import { Builder, shade } from './builder';
+import { Builder, LAMP, shade } from './builder';
 
 export type P2 = [number, number];
 /** A place on the skin of the car's +x side: `u` runs from the nose to the tail, `v` upwards. */
@@ -284,7 +284,7 @@ export function roadWheels(b: Builder, face: number, axles: number[], rs: number
 }
 
 /** Black that is sprayed and polished, for lamp housings, pillars and grilles. */
-const GLOSS = 0x111318, CHROME = 0xd8d1be, WHITE = 0xffebbb, SHOW: Finish = { k: 'coat' };
+const GLOSS = 0x111318, CHROME = 0xd8d1be, WHITE = LAMP.head, SHOW: Finish = { k: 'coat' };
 export { GLOSS };
 const flat = (v: number) => () => v, ramp = (a: number, b: number) => (t: number) => a + (b - a) * t;
 export interface Panes {
@@ -333,5 +333,5 @@ export function tag(b: Builder, y: number, z: number, lean = 0) { const e = Math
 /** A clear lens with a bright heart in a dark cup, set into a panel at a place on the skin. */
 export function eye(b: Builder, f: Skin, u: number, v: number, r: number, range: P2, color = WHITE, ring: number | null = CHROME) {
   const p = f(u, v, new THREE.Vector3()), n = lie(f, u, v, range[0], range[1], new THREE.Vector3()); n.y *= 0.3; n.x *= 0.5; n.normalize(); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));
-  for (const s of [-1, 1]) { const q = p.clone().addScaledVector(n, 0.004), ry = e.y * s, rx = e.x, rz = e.z * s; if (ring !== null) b.torus(r, r * 0.11, ring, s * q.x, q.y, q.z, { rx, ry, rz, seg: 18, rings: 5 }); if (r > 0.055 && color === WHITE) { b.sphere(r * 0.97, CHROME, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.16, seg: 18, rings: 6 }); const w = q.clone().addScaledVector(n, r * 0.1); b.sphere(r * 0.6, color, s * w.x, w.y, w.z, { rx, ry, rz, sz: 0.36, seg: 14, rings: 6 }); } else b.sphere(r * 0.96, color, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.34, seg: 18, rings: 6 }); }
+  for (const s of [-1, 1]) { const q = p.clone().addScaledVector(n, 0.004), ry = e.y * s, rx = e.x, rz = e.z * s; if (ring !== null) b.torus(r, r * 0.11, ring, s * q.x, q.y, q.z, { rx, ry, rz, seg: 18, rings: 5 }); if (r > 0.055 && color === WHITE) { b.sphere(r * 0.97, LAMP.bowl, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.16, seg: 18, rings: 6 }); const w = q.clone().addScaledVector(n, r * 0.1); b.sphere(r * 0.6, color, s * w.x, w.y, w.z, { rx, ry, rz, sz: 0.36, seg: 14, rings: 6 }); } else b.sphere(r * 0.96, color, s * q.x, q.y, q.z, { rx, ry, rz, sz: 0.34, seg: 18, rings: 6 }); }
 }

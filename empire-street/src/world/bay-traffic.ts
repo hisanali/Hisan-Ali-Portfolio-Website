@@ -31,7 +31,7 @@ export function bayTraffic(scene:THREE.Scene,street:Street,blocked:(mesh:THREE.M
   const cars=Array.from({length:8},(_,i)=>{
     const route=lanes[i%2],length=route.getLength(),u=(i+.3)/8;
     const mesh=carMesh(CAR_COLORS[i%CAR_COLORS.length]);
-    mesh.add(vehicleLamps('car',.01));
+    mesh.add(vehicleLamps('car',.01,mesh));
     route.getPointAt(u,mesh.position);
     const v=route.getTangentAt(u);
     mesh.rotation.y=Math.atan2(v.x,v.z);

@@ -119,7 +119,7 @@ export function northHighway(scene:THREE.Scene,street:Street,blocked:Blocked,wet
         const mesh=carMesh(CAR_COLORS[(i+(r>3?3:0))%CAR_COLORS.length]);
         mesh.name=residential?'Southside traffic':'North Highway traffic';
         mesh.position.set(p.x,-.12,p.z);mesh.rotation.y=p.rot;
-        mesh.add(vehicleLamps('car',.01));
+        mesh.add(vehicleLamps('car',.01,mesh));
         scene.add(mesh);street.trackRoadVehicle(mesh);
         return {mesh,d,speed:0};
       });

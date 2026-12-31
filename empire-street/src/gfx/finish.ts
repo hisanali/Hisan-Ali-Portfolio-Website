@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 
-export const KIND = { plain: 0, wood: 1, paint: 2, lacquer: 3, steel: 4, iron: 5, brass: 6, cloth: 7, glaze: 8, rubber: 9, leaf: 10, glass: 11, leather: 12, stone: 13, coat: 14, chrome: 15, window: 16, lens: 17 } as const;
+export const KIND = { plain: 0, wood: 1, paint: 2, lacquer: 3, steel: 4, iron: 5, brass: 6, cloth: 7, glaze: 8, rubber: 9, leaf: 10, glass: 11, leather: 12, stone: 13, coat: 14, chrome: 15, window: 16, lens: 17, lamp: 18 } as const;
 export type Kind = keyof typeof KIND;
 
 const c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
@@ -219,8 +219,10 @@ void craft(inout vec3 col) {
   else if (kind < 12.5) { col *= .86 + .24 * cloud.r; col = mix(col, col * 1.3, worn * .5); fRough = .42 + .2 * tooth.r; fHeight += (tooth.g * .0007 + cloud.r * .003) * (1. - smoothstep(.002, .01, px)); }
   else if (kind > 13.5 && kind < 14.5) { // a car's paint: deep colour under clear lacquer, on panels that all swell a little
     col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.12) * (.90 + .05 * cloud.r); fRough = .34; fCoat = 2.; fHeight -= .045 * dot(p, p);
+  } else if (kind > 17.5) { // red or amber glass, moulded in fine ribs
+    col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.2) * (.92 + .16 * smoothstep(-.5, .5, sin(p.y * 420.)) * fine); fRough = .08; fCoat = 4.;
   } else if (kind > 16.5) { // a headlamp: ribbed glass over a bright bowl
-    col = mix(vec3(.62, .65, .67), col, .35) * (.86 + .14 * smoothstep(-.4, .4, sin(p.x * 260.)) * fine); fRough = .06; fCoat = 4.;
+    col = mix(vec3(.74, .77, .80), col, .55) * (.86 + .14 * smoothstep(-.4, .4, sin(p.x * 260.)) * fine); fRough = .06; fCoat = 4.;
   } else if (kind > 15.5) { col *= .22; fRough = .05; fCoat = 4.; fHeight -= .10 * dot(p, p); } // a window: a dark cabin behind bent glass
   else if (kind > 14.5) { col = mix(col, vec3(.80, .81, .82), .75); fMetal = 1.; fRough = .10; fCoat = 3.; }
   else { col *= .88 + .24 * tooth.g * (.4 + .6 * fine) + .04; fRough = .36; }
@@ -348,7 +350,7 @@ export class Lamplight {
 }
 
 /** How long a normal is on each part of a car that is drawn together with many others, where there is no room for more: see `flockMaterial`. */
-const SAID: Partial<Record<Kind, number>> = { coat: 1.15, chrome: 1.25, window: 1.35, lens: 1.45 };
+const SAID: Partial<Record<Kind, number>> = { coat: 1.15, chrome: 1.25, window: 1.35, lens: 1.45, lamp: 1.15 };
 /** A car made with a finish, for standing about: each part keeps what it is made of in the length of its normals. */
 export function shorthand(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const at = g.getAttribute('aPart'), nor = g.getAttribute('normal'); if (!at) return g;
