@@ -96,9 +96,9 @@ export const AXIS = [0, 0.9063, 0.4226];
 /** The lowest the neck hole may go at a place round the neck: deep in front, only just below the nape behind. */
 export const floorAt = (a, deep = 64, nape = 13) => -mix(deep, nape, step(1.45, 2.5, a));
 /** The edge of the neck hole on the cloth: straight out from the neck along the hole's floor, then up its side. */
-export function neckline(f, wide, n, from = 0, to = Math.PI, deep, nape = true) {
+export function neckline(f, wide, n, from = 0, to = Math.PI, deep, nape = true, low = 13) {
   const w = typeof wide === 'function' ? wide : () => wide, line = Array.from({ length: n + 1 }, (_, i) => {
-    const a = mix(from, to, i / n), r = w(a), h0 = floorAt(a, deep), on = s => s < r ? unround(h0, s, a) : unround(h0 + s - r, r, a); let lo = 0, hi = 0; while (hi < r + 200) { const p = on(hi); if (f(p[0], p[1], p[2], p[0]) > 0) break; lo = hi; hi += 4; }
+    const a = mix(from, to, i / n), r = w(a), h0 = floorAt(a, deep, low), on = s => s < r ? unround(h0, s, a) : unround(h0 + s - r, r, a); let lo = 0, hi = 0; while (hi < r + 200) { const p = on(hi); if (f(p[0], p[1], p[2], p[0]) > 0) break; lo = hi; hi += 4; }
     for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, p = on(m); if (f(p[0], p[1], p[2], p[0]) > 0) hi = m; else lo = m; }
     const s = (lo + hi) / 2, at = on(s), out = unit([Math.sin(a), -0.4226 * Math.cos(a), 0.9063 * Math.cos(a)]); if (a < 1e-6 || a > Math.PI - 1e-6) { at[0] = 0; out[0] = 0; } return { at, out, up: AXIS, h: s < r ? h0 : h0 + s - r, r: Math.min(s, r), a };
   });
@@ -108,7 +108,7 @@ export function neckline(f, wide, n, from = 0, to = Math.PI, deep, nape = true) 
 }
 const S = [0, 0, 0];
 /** The hole for the neck. */
-export const neckHole = (wide, deep) => (ax, y, z) => { round(ax, y, z, S); return Math.min((typeof wide === 'function' ? wide(S[2]) : wide) - S[1], S[0] - floorAt(S[2], deep)); };
+export const neckHole = (wide, deep, low = 13) => (ax, y, z) => { round(ax, y, z, S); return Math.min((typeof wide === 'function' ? wide(S[2]) : wide) - S[1], S[0] - floorAt(S[2], deep, low)); };
 /** A ribbed band standing in the neck hole. */
 export const crewBand = (f, wide, tall = 13, thick = 4.5, lean = 0.32) => { const line = neckline(f, wide, 18); return band(line, [[4, -8], [thick * 0.9 + 1, 0], [thick * 0.8 - tall * lean * 0.5, tall * 0.55], [-tall * lean + thick * 0.4, tall], [-tall * lean - thick * 0.3, tall], [-tall * lean * 0.6 - thick * 0.6, tall * 0.5], [-thick * 0.7, -8]], { ends: true }); };
 /** A stand with two leaves folded over it, open at the throat. */

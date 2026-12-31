@@ -702,3 +702,4 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Hug: cheek to cheek, faces no longer pass through each other, arms round the back.
 - [x] Hand in hand: the hands stay joined and the two walk in step.
 - [ ] Not tried on a real phone. The lorry, buses and fire engine keep their 0.63 bodies.
+- Hug: both hands lie flat on the back. The tucked blouse has a whole neck edge behind, the bib's strap runs round the neck on the cloth, and its ties lie on the waist (`bibTucked`).

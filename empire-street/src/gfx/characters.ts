@@ -595,6 +595,8 @@ const HOLDS={
 } as const satisfies Record<string,Hold>;
 /** Work that moves: the cloth over a table, the broom over the pavement. Filled in as the arms are posed. */
 const BROOM=round(12);
+/** A flat hand laid on a back, the thumb beside the fingers. */
+const LAID:Grip=[.10,.20,.07,.17,.13,.22,98,-14,68];
 const WORK={at:[0,0,0] as [number,number,number],along:[0,0,1] as [number,number,number],thumb:[0,1,0] as [number,number,number],fist:0 as number|Grip};
 /** The broom from its bristles to the end of its handle, now, for somebody of size 1. */
 const broomTip=new THREE.Vector3(),broomEnd=new THREE.Vector3();
@@ -1265,7 +1267,7 @@ export class CharacterRenderer {
         thumbs.set(0,open,1-open).transformDirection(body).lerp(reachAt.set(h.thumb[0],h.thumb[1],h.thumb[2]).normalize(),wrap);
         sideways.crossVectors(fingers,thumbs).normalize();thumbs.crossVectors(sideways,fingers);palm.makeBasis(sideways,fingers,thumbs).setPosition(wrist);
         fkPole.set(side*.8,-.35,-.45).transformDirection(body).lerp(reachAt.set(h.elbow[0],h.elbow[1],h.elbow[2]).normalize(),wrap);
-        const fist=.22-.12*wrap;rig.grasp(side,palm,flat(elbowAt,fkPole),fist,lift+.05*wrap);steady(m,side,true);joint.copy(body);glide(m,side,fist,lift+.05*wrap);
+        const fist=wrap>.35?LAID:.12;rig.grasp(side,palm,flat(elbowAt,fkPole),fist,lift+.05*wrap);steady(m,side,true);joint.copy(body);glide(m,side,fist,lift+.05*wrap);
         const out=side>0?rightHand:leftHand;if(out)rig.palm(side,out);
         continue;
       }

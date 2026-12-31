@@ -107,11 +107,11 @@ export class Together {
         const hand = n ? 1 : -1, up = tall > .13 || tall > -.13 && !n, h = s.hug.hands[n];
         // A pat or two on the back; the other hand strokes slowly.
         const pat = up ? .030*held*Math.max(0,Math.sin(t*8.6+s.side))*THREE.MathUtils.smoothstep(Math.sin(t*1.55+s.side),.1,.5) : 0, stroke = up ? 0 : .022*held*Math.sin(t*1.7+s.side);
-        const y = (up ? 1.235 : 1.045)+stroke, x = -hand*(up ? .045 : .03), z = -.140-pat+(y-.90)*.14;
+        const y = (up ? 1.235 : 1.045)+stroke, x = -hand*(up ? .045 : .03), z = (up ? -.140 : -.150)-pat+(y-.90)*.14;
         h.at[0] = o.x+(x*cos+z*sin)*big; h.at[1] = o.p.y+y*big; h.at[2] = o.z+(z*cos-x*sin)*big;
         // Seen from the one who is held: the fingers lie across the back, the palm on it.
         const way = (v: Three, a: number, b: number, c: number) => { v[0] = a*cos+c*sin; v[1] = b; v[2] = c*cos-a*sin; };
-        way(h.along,hand,up ? -.42 : .22,.10); way(h.thumb,hand*(up ? .42 : -.22),1,0); way(h.elbow,-hand*(up ? .75 : .85),up ? .35 : -.45,up ? .1 : .2);
+        way(h.along,hand,up ? -.42 : .22,up ? .02 : -.08); way(h.thumb,hand*(up ? .42 : -.22),1,0); way(h.elbow,-hand*(up ? .75 : .85),up ? .35 : -.45,up ? .1 : .2);
       }
     }
   }

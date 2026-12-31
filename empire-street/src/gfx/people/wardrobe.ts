@@ -64,7 +64,7 @@ function choose(look: Look, key: number): Outfit {
   else if (look.sleeves) top = rnd() < .6 ? 'shirt' : 'knit';
   else top = man < .5 && rnd() < .55 ? 'blouse' : 'tee';
   if (top === 'overshirt') { const r = rnd(); cloth = kit ? Stuff.canvas : r < .4 ? Stuff.denim : r < .7 ? Stuff.canvas : Stuff.tweed; }
-  if (look.apron && !over) over = cut === 'cashier' || cut === 'cook' ? 'waistApron' : 'bib';
+  if (look.apron && !over) over = cut === 'cashier' || cut === 'cook' ? 'waistApron' : top === 'blouse' ? 'bibTucked' : 'bib';
   const legs = look.skirt ? rnd() < .5 ? 'skirt' : 'longSkirt' : look.shorts ? 'shorts' : 'trousers', booted = kit || !!look.woodland || !!costume, shoe = booted ? 'boot' : 'sneaker', hat = HATS[look.hat] ?? '', hair = look.woodland && style === 1 ? 'plaits' : HAIR[style];
   const r = rnd(), eyes = kit || hat === 'chefHat' ? '' : r < .17 ? 'glasses' : r < .22 && !look.woodland ? 'shades' : '', pack = look.bag || kit ? 'backpack' : '';
   const bare = legs !== 'trousers', parts = ['head', 'arm', top, legs, shoe]; if (bare) parts.push('leg'); if (hat !== 'swimcap') parts.push(hair); if (hat) parts.push(hat); if (over) parts.push(over); if (scarf) parts.push('scarf'); if (tie) parts.push('tie'); if (eyes) parts.push(eyes);
