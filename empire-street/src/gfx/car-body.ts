@@ -83,11 +83,12 @@ export interface Finish { k?: Kind; /** A second colour, reached at the top. */ 
 /** A panel on a skin, from `u0` to `u1`, between two lines: its rim is turned in, so there is no gap behind it. */
 export function panel(b: Builder, f: Skin, u0: number, u1: number, lo: (t: number) => number, hi: (t: number) => number, out: number, color: number, o: Finish & { nu?: number; nv?: number; soft?: number; deep?: number; range?: P2 } = {}) {
   const nu = o.nu ?? 6, nv = o.nv ?? 2, soft = o.soft ?? 0, deep = o.deep ?? 0.02, range = o.range ?? [0, 9], g = grid(), p = new THREE.Vector3(), n = new THREE.Vector3();
-  const ts = f.us ? [0, 1] : Array.from({ length: nu + 1 }, (_, i) => i / nu); if (soft) for (const q of [0.12, 0.4]) ts.push(q * soft, 1 - q * soft); ts.push(...(soft ? [soft, 1 - soft] : [])); for (const u of f.us ?? []) { const t = (u - u0) / (u1 - u0); if (t > 0.004 && t < 0.996) ts.push(t); } ts.sort((a, c) => a - c);
+  const ts = f.us ? [0, 1] : Array.from({ length: nu + 1 }, (_, i) => i / nu); // On the centre line the two halves run into each other: only the outer end is rounded.
+  const head = u0 < 1e-4, tail = u1 > 1 - 1e-4; if (soft) for (const q of [0.12, 0.4, 1]) { if (!head) ts.push(q * soft); if (!tail) ts.push(1 - q * soft); } for (const u of f.us ?? []) { const t = (u - u0) / (u1 - u0); if (t > 0.004 && t < 0.996) ts.push(t); } ts.sort((a, c) => a - c);
   const grid0 = f.rows?.(u0).length ?? 0, rowsIn = grid0 ? grid0 + 2 : nv + 1;
   const lowC = new THREE.Color(color), highC = new THREE.Color(o.to ?? color); if (o.to !== undefined) g.col = [];
   for (const t of ts) {
-    const d = Math.min(t, 1 - t), k = soft && d < soft ? 1 - Math.sqrt(1 - (1 - d / soft) ** 2) : 0, a = lo(t), c = hi(t), cut = (c - a) * 0.36 * k, u = u0 + (u1 - u0) * t;
+    const d = Math.min(head ? 1 : t, tail ? 1 : 1 - t), k = soft && d < soft ? 1 - Math.sqrt(1 - (1 - d / soft) ** 2) : 0, a = lo(t), c = hi(t), cut = (c - a) * 0.36 * k, u = u0 + (u1 - u0) * t;
     const v0 = a + cut, v1 = c - cut, at = f.rows ? [v0, ...heights(f, u).map(v => Math.min(v1, Math.max(v0, v))), v1] : null;
     for (let j = -1; j <= rowsIn; j++) {
       const i = THREE.MathUtils.clamp(j, 0, rowsIn - 1), v = at ? at[i] : v0 + (v1 - v0) * i / nv, w = (v - v0) / (v1 - v0 || 1); on(f, u, v, p); lie(f, u, v, range[0], range[1], n); p.addScaledVector(n, j < 0 || j > rowsIn - 1 ? out - deep : out); g.pos.push(p.x, p.y, p.z); g.nor.push(n.x, n.y, n.z);
@@ -97,7 +98,7 @@ export function panel(b: Builder, f: Skin, u0: number, u1: number, lo: (t: numbe
   weave(g, rowsIn + 2, ts.length, 0);
   // The two ends.
   const rows = rowsIn + 2, last = (ts.length - 1) * rows;
-  for (const [at, e] of [[0, 1], [last, 0]]) if (!(at === 0 && u0 < 1e-4 || at !== 0 && u1 > 1 - 1e-4)) { const s = g.pos.length / 3; for (const back of [0, 1]) for (let j = 1; j <= rowsIn; j++) { const i = at + j, x = g.nor[i * 3], y = g.nor[i * 3 + 1], z = g.nor[i * 3 + 2]; g.pos.push(g.pos[i * 3] - x * deep * back, g.pos[i * 3 + 1] - y * deep * back, g.pos[i * 3 + 2] - z * deep * back); g.nor.push(x, y, z); g.col?.push(g.col[i * 3], g.col[i * 3 + 1], g.col[i * 3 + 2]); } for (let j = 0; j < rowsIn - 1; j++) { const q = [s + j, s + j + 1, s + j + rowsIn + 1, s + j + rowsIn]; if (e) g.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else g.idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); } }
+  for (const [at, e] of [[0, 1], [last, 0]]) if (!(at === 0 ? head : tail)) { const s = g.pos.length / 3; for (const back of [0, 1]) for (let j = 1; j <= rowsIn; j++) { const i = at + j, x = g.nor[i * 3], y = g.nor[i * 3 + 1], z = g.nor[i * 3 + 2]; g.pos.push(g.pos[i * 3] - x * deep * back, g.pos[i * 3 + 1] - y * deep * back, g.pos[i * 3 + 2] - z * deep * back); g.nor.push(x, y, z); g.col?.push(g.col[i * 3], g.col[i * 3 + 1], g.col[i * 3 + 2]); } for (let j = 0; j < rowsIn - 1; j++) { const q = [s + j, s + j + 1, s + j + rowsIn + 1, s + j + rowsIn]; if (e) g.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else g.idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); } }
   b.custom(seal(g, !o.one), o.to === undefined ? color : null, 0, 0, 0, o.k ? { k: o.k } : undefined);
 }
 /** A line drawn on a skin: a gap when it is dark and flat (`h` near 0), a moulding when it is raised. */

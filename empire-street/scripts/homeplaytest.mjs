@@ -1,9 +1,9 @@
 // Exercise swimming, both car seats, parking and walking directions on two independent mobile clients.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const { webkit, devices } = createRequire(import.meta.url)('playwright');
+const playwright = createRequire(import.meta.url)('playwright'), { devices } = playwright, engine = process.env.ES_BROWSER || 'webkit';
 const url = process.env.ES_URL || 'http://localhost:5183/';
-const browser = await webkit.launch();
+const browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
 const errors = [];
 const context = async (opts) => {
   const ctx = await browser.newContext({ ...opts, ...devices['iPhone 13'], deviceScaleFactor: 1 });
@@ -23,9 +23,10 @@ const open = async (ctx) => {
   await p.locator('.boot-online').click();
   return p;
 };
-const outfit = async (p, name, gender, look) => {
+const outfit = async (p, name, look) => {
   await p.locator('[name=name]').fill(name);
-  await p.locator(`input[name=look][value="${['courier', 'varsity', 'bistro', 'midnight'].indexOf(look) * 2 + (gender === 'female' ? 1 : 0)}"]`).check({ force: true });
+  // Only the looks on offer at the start can be picked.
+  await p.locator(`input[name=look][value="${look}"]`).check({ force: true });
 };
 const enter = async (p, code) => {
   if (code) {
@@ -67,11 +68,11 @@ try {
   const hostContext = await context({}),
     guestContext = await context({});
   const host = await open(hostContext);
-  await outfit(host, 'Alex', 'male', 'courier');
+  await outfit(host, 'Alex', 12);
   await enter(host);
   const code = await host.evaluate(() => window.__es.room.code);
   let guest = await open(guestContext);
-  await outfit(guest, 'Maya', 'female', 'midnight');
+  await outfit(guest, 'Maya', 5);
   await enter(guest, code);
   await Promise.all([place(host,-149.45,-.65),place(guest,-148.55,-.65)]);
   for (const page of [host,guest]) await wait(page,()=>window.__es.player.y===8);
