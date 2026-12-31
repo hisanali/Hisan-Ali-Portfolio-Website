@@ -145,7 +145,7 @@ export function rideKeep(p, r) {
 /** What keeps one on the road at a point of its edge. */
 export function hem(x, z) {
   if (x > -106) return 'yard'; if (Math.hypot(x - SPAN.x, z - SPAN.z) < SPAN.half + 2.3) return 'bridge'; if (x > -243) return z < -8 ? 'rail' : 'ditch';
-  if (Math.hypot(x - INN.x, z - INN.z) < INN.r + 2.5) return x < INN.front + 1.4 && Math.abs(z + 10) < 6.6 ? 'inn' : 'pale'; if (Math.hypot(x - MILL.x, z - MILL.z) < MILL.r + 2) return Math.hypot(x - MILL.tx, z - MILL.tz) < MILL.tr + 1.4 ? 'mill' : 'wall';
+  if (Math.hypot(x - INN.x, z - INN.z) < INN.r + 2.5) return x < INN.front + 1.4 && Math.abs(z + 10) < 6.6 ? 'inn' : x < -492.45 && z < -16 ? 'gate' : 'pale'; if (Math.hypot(x - MILL.x, z - MILL.z) < MILL.r + 2) return Math.hypot(x - MILL.tx, z - MILL.tz) < MILL.tr + 1.4 ? 'mill' : 'wall';
   if (wood(x, z) > 0.22) return 'thicket'; if (z < 40 && x < -462) return 'hedge'; return x > -276 ? 'rail' : 'wall';
 }
 export function landName(x, z) {
