@@ -86,7 +86,7 @@ function bassinet() {
   return join(l);
 }
 function bedding() {
-  const l = [], H = CR.L / 2, y = 0.43; l.push(grid(20, 14, (u, v) => { const s = v * 2 - 1, x = mix(-H + 0.02, H - 0.02, u); return [x, y + 0.02 * (1 - s * s) - 0.05 * Math.pow(Math.abs(s), 8), s * 0.145]; }, 0xd8d0bc)); // the mattress
+  const l = [], H = CR.L / 2, y = 0.43; l.push(grid(20, 14, (u, v) => { const s = v * 2 - 1, x = mix(-H + 0.043, H - 0.043, u); return [x, y + 0.02 * (1 - s * s) - 0.05 * Math.pow(Math.abs(s), 8), s * 0.145]; }, 0xd8d0bc)); // the mattress
   l.push(grid(12, 14, (u, v) => { const x = (u - 0.5), z = (v - 0.5), e = Math.pow(Math.max(0, (1 - (2 * x) ** 6) * (1 - (2 * z) ** 6)), 0.5); return [-H + 0.155 + x * 0.20, y + 0.012 + 0.040 * e - 0.022 * Math.exp(-((x / 0.3) ** 2) - ((z / 0.28) ** 2)), z * 0.27]; }, 0xece4d2)); // a pillow with a dent in it
   const C = [0xb0685c, 0xd8c8a4, 0x7a948c, 0xc8a060, 0x8a6a7c]; l.push(grid(46, 40, (u, v) => { const s = v * 2 - 1, x = mix(-H + 0.245, H - 0.03, u), body = Math.exp(-((s / 0.42) ** 2)) * (0.082 - 0.030 * u) * (0.9 + 0.12 * Math.sin(u * 7)) * sm(0, 0.10, u + 0.03), side = Math.abs(s) > 0.84 ? (Math.abs(s) - 0.84) / 0.16 : 0; return [x + 0.006 * Math.sin(v * 21), y + 0.030 + body + 0.003 * Math.sin(u * 31 + v * 17) - 0.030 * side * side, s * 0.158]; }, (u, v) => { const i = Math.floor(u * 7), j = Math.floor(v * 6), p = u * 7 % 1, q = v * 6 % 1; return u < 0.05 ? 0xe4dcc8 : p < 0.05 || q < 0.06 ? 0x5a4a44 : C[(i * 2 + j * 3 + (i * j) % 3) % 5]; }));
   return join(l);
