@@ -1,0 +1,23 @@
+// Raised lettering cut as real shapes, so a sign is the same on every phone and throws a real shadow. The outlines are drawn by hand after the boards on the building.
+import * as THREE from 'three';
+const G = {
+  B: [78, 'M0 0L46 0Q74 0 74 28Q74 46 60 52Q72 58 72 74Q72 100 46 100L0 100Z', 'M26 18L42 18Q49 18 49 30Q49 42 42 42L26 42Z', 'M26 60L40 60Q47 60 47 71Q47 82 40 82L26 82Z'],
+  e: [73, 'M34 -1Q0 -1 0 36Q0 75 36 75Q69 75 69 38L69 30L24 30Q25 17 38 17Q50 17 62 22L65 6Q50 -1 34 -1Z', 'M24 44L46 44Q46 59 35 59Q25 59 24 44Z'],
+  l: [30, 'M0 0L25 0L25 104L0 104Z'], a: [68, 'M22 -1Q0 -1 0 21Q0 44 34 44L42 44Q42 57 28 57Q17 57 7 52L4 69Q18 75 34 75Q67 75 67 45L67 0L45 0L44 9Q36 -1 22 -1Z', 'M42 32L36 32Q24 32 24 23Q24 15 32 15Q42 15 42 27Z'],
+  W: [92, 'M0 100L21 100L28 44L38 84L53 84L62 44L70 100L91 100L77 0L57 0L45.5 46L34 0L14 0Z'], A: [66, 'M0 0L24 100L46 100L70 0L49 0L45 18L25 18L21 0Z', 'M29 35L41 35L35 66Z'], T: [58, 'M0 100L62 100L60 80L42 80L42 0L20 0L20 80L2 80Z'],
+  E: [57, 'M0 0L0 100L50 100L48 81L21 81L21 61L44 61L44 42L21 42L21 19L51 19L53 0Z'], R: [66, 'M0 0L0 100L34 100Q62 100 62 70Q62 50 46 43L66 -2L43 0L28 38L21 38L21 0Z', 'M21 56L30 56Q40 57 40 69Q40 82 30 82L21 82Z'],
+  S: [62, 'M2 6Q16 -2 30 -2Q58 0 58 30Q58 48 38 58Q24 65 24 73Q25 82 36 82Q44 82 54 77L56 96Q46 102 34 102Q4 101 3 72Q3 52 24 42Q37 36 37 28Q36 18 25 18Q14 18 3 26Z'], U: [67, 'M0 100L21 100L21 32Q21 18 31 18Q41 18 41 32L41 100L62 100L62 32Q62 -2 31 -2Q0 -2 0 32Z'],
+  D: [68, 'M0 0L0 100L26 100Q64 98 64 50Q64 2 26 0Z', 'M21 20L27 20Q43 22 43 50Q43 78 27 80L21 80Z'], I: [27, 'M0 0L22 0L22 100L0 100Z'], O: [70, 'M34 -2Q0 -2 0 50Q0 102 34 102Q68 102 68 50Q68 -2 34 -2Z', 'M34 18Q47 18 47 50Q47 82 34 82Q21 82 21 50Q21 18 34 18Z'], ' ': [24] };
+/** a tap with its drop, and the three leaning tiles of the Bella mark */
+export const MARK = { tap: ['M8 92Q30 100 58 100L100 100L100 0L74 0Q66 0 66 10Q66 32 48 32L22 36Q8 36 2 24Q-4 36 4 50Q22 58 46 58L60 58L60 74Q60 80 50 80L24 80Q10 82 8 92Z'], drop: ['M14 26Q0 8 0 -4Q0 -18 14 -18Q28 -18 28 -4Q28 8 14 26Z'], tl: ['M0 54L22 54L22 100L0 100Z'], tr: ['M27 54L52 54L52 104L27 104Z'], br: ['M27 0L52 0L52 49L27 49Z'] };
+const path = (s, o) => { const n = s.match(/[A-Z]|-?[\d.]+/g); for (let i = 0; i < n.length;) { const c = n[i++], v = () => +n[i++]; if (c === 'M') o.moveTo(v(), v()); else if (c === 'L') o.lineTo(v(), v()); else if (c === 'Q') o.quadraticCurveTo(v(), v(), v(), v()); } return o; };
+const cut = d => { const s = path(d[0], new THREE.Shape()); for (const h of d.slice(1)) s.holes.push(path(h, new THREE.Path())); return s; }, KEPT = new Map();
+/** outlines [outer, holes…] standing on a wall that faces -z: `x` is the reader's left edge (the +x side), `s` metres per unit */
+export function solid(b, d, x, y, z, s, depth, face, fm, sm, sc, { sx = 1, skew = 0, tilt = 0 } = {}) {
+  const key = d[0]; let q = KEPT.get(key); if (!q) { const S = cut(d), g = new THREE.ShapeGeometry(S, 7), e = S.extractPoints(7); KEPT.set(key, q = { P: g.attributes.position, I: g.index, L: [e.shape, ...e.holes] }); }
+  const at = (u, v) => [x - (u + v * skew) * s * sx, y + v * s + (u * sx) * s * tilt], g = new THREE.BufferGeometry(), n = q.P.count, p = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const [a, c] = at(q.P.getX(i), q.P.getY(i)); p.set([a, c, z - depth], i * 3); N[i * 3 + 2] = -1; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(q.I); b.geo(fm, g, face);
+  for (const l of q.L) { let A = 0; l.forEach((v, i) => { const w = l[(i + 1) % l.length]; A += v.x * w.y - w.x * v.y; }); const hole = l !== q.L[0], out = A > 0 === hole; for (let i = 0; i < l.length; i++) { const v = l[i], w = l[(i + 1) % l.length]; if (Math.hypot(v.x - w.x, v.y - w.y) < .01) continue; const [a, c] = at(v.x, v.y), [e, f] = at(w.x, w.y); if (out) b.quad(sm, [a, c, z - depth], [e, f, z - depth], [e, f, z], [a, c, z], sc); else b.quad(sm, [e, f, z - depth], [a, c, z - depth], [a, c, z], [e, f, z], sc); } }
+}
+/** a word; returns its length in metres */
+export function word(b, t, x, y, z, h, depth, face, fm, sm, sc, o = {}) { let u = 0; const s = h / 100; for (const c of t) { const [w, ...d] = G[c]; if (d.length) solid(b, d, x - u * s * (o.sx || 1), y + (o.tilt || 0) * u * s * (o.sx || 1), z, s, depth, face, fm, sm, sc, o); u += w; } return u * s * (o.sx || 1); }
+export const long = (t, h, sx = 1) => [...t].reduce((a, c) => a + G[c][0], 0) * h / 100 * sx;

@@ -1,0 +1,14 @@
+// Al Ma'bela: where you begin, where the car stands, and how the sun lies over streets that do not run north and south.
+import { ROOMS } from './lots.js';
+// The optional Halban start faces the open path between the two staircase displays.
+// The default and the player's home car remain at Bella.
+export const HALBAN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('start') === 'halban';
+export const START = HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = .05;
+export const inside = P => ROOMS.some(r => P.x > r.x0 - .2 && P.x < r.x1 + .2 && P.z > r.z0 - .3 && P.z < r.z1);
+export const sea = () => 0;
+// the main street points 21.35 degrees east of north; east and south as they lie in the game's own axes
+const E = [.364, .9314], S = [-.9314, .364];
+export const compass = (e, s) => [e * E[0] + s * S[0], e * E[1] + s * S[1]];
+export const sunward = v => { const [x, z] = compass(v.x, v.z); v.x = x; v.z = z; return v; };
+/** said when the tank runs low */
+export const PUMP = 'Fuel is low. You can fill up on the drive to Muttrah.';

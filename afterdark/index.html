@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.png">
   <link rel="modulepreload" href="/evermile/vendor/three.module.js">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Afterdark","url":"https://hisanali.com/afterdark/","description":"Drive through a coastal city and its back roads, take taxi and delivery jobs, race against the clock and upgrade cars. Play Afterdark in your browser.","genre":["Driving","Open world"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"author":{"@type":"Person","name":"Hisan Ali","url":"https://hisanali.com/about/"},"image":"https://hisanali.com/games/thumbs/afterdark.webp"}</script>
 <script src="/desk/arabic-reader.js?v=2" defer></script><script id="desk-recent">try{var k='desk-recent',e={"u":"/afterdark/","t":"Afterdark","k":"Game"},r=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x&&x.u!==e.u});r.unshift(e);localStorage.setItem(k,JSON.stringify(r.slice(0,8)))}catch(_){}</script></head>
 <body data-mode="boot"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNT5FCX5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) --><canvas id="scene" aria-label="Afterdark driving game"></canvas>
@@ -60,7 +60,10 @@
     <div class="field"><span>Time</span><div class="seg" id="seg-tod"></div></div><div class="field"><span>Weather</span><div class="seg" id="seg-weather"></div></div>
     <div class="field"><span>Paint</span><div class="seg" id="seg-paint"></div></div>
     <div class="field"><span>Graphics</span><div class="seg" id="seg-gfx"></div></div>
-    <button class="primary" id="play" type="button"><span>Drive</span><span aria-hidden="true">→</span></button>
+    <div class="ad-launch">
+      <a class="ad-oman" href="next/mabela.html">Play Oman <span aria-hidden="true">↗</span></a>
+      <button class="primary" id="play" type="button"><span>Drive</span><span aria-hidden="true">→</span></button>
+    </div>
     <button class="secondary" id="open-garage" type="button">Garage · <b id="menu-cash">0 cr</b></button>
     <p class="keys"><b>W / ↑</b> throttle · <b>S / ↓</b> brake · press again to reverse · <b>A D</b> steer · <b>Space</b> handbrake · <b>X</b> sport mode (Escalade) · <b>C</b> camera · <b>M</b> map · <b>O</b> photo · <b>drag</b> look around · <b>wheel</b> zoom · <b>R</b> reset · <b>H</b> horn · <b>Q E</b> indicators · <b>L</b> police lights and siren · hit someone and the police chase you · <b>T</b> skip time · <b>F</b> frame rate · <b>P</b> pause<br>Best run: <b id="best">0</b></p>
   </div>
@@ -108,10 +111,12 @@
   var msg = document.getElementById('load-msg'), bar = document.querySelector('.ld-bar'); msg.textContent = 'Choose graphics quality'; if (bar) bar.style.visibility = 'hidden'; window.__adPicking = true;
   var box = document.createElement('div'); box.id = 'gfx-pick';
   box.innerHTML = (failed ? '<p class="gp-warn">The game did not finish loading last time. A lighter setting is selected.</p>' : '') + Q.map(function (q) {
-    return '<button data-q="' + q[0] + '"' + (q[0] === pick ? ' class="on"' : '') + '><b>' + q[1] + (q[0] === rec ? ' <i>Recommended</i>' : '') + '</b><span>' + q[2] + '</span></button>'; }).join('') + '<button class="gp-go">Start</button>';
+    return '<button data-q="' + q[0] + '"' + (q[0] === pick ? ' class="on"' : '') + '><b>' + q[1] + (q[0] === rec ? ' <i>Recommended</i>' : '') + '</b><span>' + q[2] + '</span></button>'; }).join('') + '<div class="ad-launch"><a class="ad-oman" href="next/mabela.html">Play Oman <span aria-hidden="true">↗</span></a><button class="gp-go">Classic</button></div>';
   document.getElementById('loading').appendChild(box);
+  function omanQuality() { box.querySelector('.ad-oman').href = 'next/mabela.html' + (pick === 'low' ? '?q=low' : ''); }
+  omanQuality();
   box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.q) { pick = b.dataset.q; [].forEach.call(box.querySelectorAll('[data-q]'), function (x) { x.classList.toggle('on', x === b); }); return; }
+    if (b.dataset.q) { pick = b.dataset.q; omanQuality(); [].forEach.call(box.querySelectorAll('[data-q]'), function (x) { x.classList.toggle('on', x === b); }); return; }
     set('afterdark:gfx', pick); set('afterdark:booting', null); box.remove(); if (bar) bar.style.visibility = ''; msg.textContent = 'Starting the engine'; window.__adPicking = false; go(); });
 })();
 </script>
