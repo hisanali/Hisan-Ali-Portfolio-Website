@@ -777,3 +777,12 @@ Left as it is:
 - [ ] 38 of 215 outdoor seats and 16 stands have no walking route for residents, within the test's limit
 - [ ] Not tried on a real phone or tablet
 
+- Published on 1 January 2027 as version 0.74, build 193 (`648c29f07`), at the owner's request. All 45 live game files match the build, and in the live game the view moves at most 0.38 m from frame to frame on the way into the burger shop.
+
+## Version 0.75: Patty Palace as the flagship, and the tablet's steering wheel
+
+- [x] Patty Palace has an exterior of its own: cream stone, a tall glass hall over the door, a lit crest and canopy, display cases at the sides and a crown on the roof. Looked at by day and night, desktop and phone size, early game and fully upgraded.
+- [x] Bin, breaker cabinet and the Downtown signpost moved off its way in; other districts' signposts also keep 4.5 m from a shop where they can.
+- [x] Steering wheel 205 px on an 1180 x 820 tablet (was 262); 90 px of thumb turns it fully to either side on three screens (`drive wheel`).
+- [x] Suites: lens, float, flicker, sharp, stairs, city (shops, people, drive), drive inside, wheel, arrows and buttons, valley plan, walk, shops, floors 1of3, screen, spawn, drive, traffic, transit, rescue.
+- Remaining: `valley life` fails now and then on a car at a crossing, in 0.74 as well (1 run in 6 there). Not tried on a real iPad.

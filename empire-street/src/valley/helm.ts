@@ -5,6 +5,8 @@ import type { Pedals } from '../core/input';
 export type Hands = 'wheel' | 'arrows';
 /** How far the wheel goes round to either side. */
 const LOCK = 1.5;
+/** How far a thumb travels for all of that, on any screen: about as far as it reaches without the hand moving. */
+const REACH = 85;
 const ARROW = (turn: number) => `<svg viewBox="0 0 48 48" aria-hidden="true" style="transform:rotate(${turn}deg)"><path d="M24 7 41 27H31v14H17V27H7z"/></svg>`;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -12,7 +14,7 @@ export class Helm {
   readonly state: Pedals = { steer: 0, gas: false, brake: false };
   private wheel = document.createElement('div'); private rim: HTMLElement; private pedals = document.createElement('div');
   private brakeName: HTMLElement; private feet = new Map<number, 'gas' | 'brake'>();
-  private hand?: { id: number; angle: number; x: number; y: number; at: number; hub: boolean; far: number };
+  private hand?: { id: number; angle: number; x: number; y: number; at: number; hub: boolean; far: number; last: number };
   private angle = 0; private drawn = NaN; private shown?: Hands;
   private arrows = document.createElement('div'); private turns = new Map<number, -1 | 1>();
 
@@ -34,13 +36,13 @@ export class Helm {
     const about = (e: PointerEvent) => { const r = wheel.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return { x, y, far: Math.hypot(x, y) / (r.width / 2), size: r.width / 2 }; };
     wheel.addEventListener('pointerdown', e => {
       e.preventDefault(); if (this.hand) return; wheel.setPointerCapture(e.pointerId);
-      const p = about(e); this.hand = { id: e.pointerId, angle: Math.atan2(p.y, p.x), x: e.clientX, y: e.clientY, at: performance.now(), hub: p.far < 0.42, far: 0 };
+      const p = about(e); this.hand = { id: e.pointerId, angle: Math.atan2(p.y, p.x), x: e.clientX, y: e.clientY, at: performance.now(), hub: p.far < 0.42, far: 0, last: e.clientX };
     });
     wheel.addEventListener('pointermove', e => {
       const h = this.hand; if (h?.id !== e.pointerId) return;
       const p = about(e), to = Math.atan2(p.y, p.x); h.far = Math.max(h.far, Math.hypot(e.clientX - h.x, e.clientY - h.y));
       // Round the rim it turns with the thumb. Across the middle, where there is nothing to hold, sideways is enough.
-      this.angle += p.far > 0.42 && !h.hub ? wrap(to - h.angle) : e.movementX / p.size * 1.5;
+      this.angle += p.far > 0.42 && !h.hub ? wrap(to - h.angle) * Math.max(1, p.size * 0.86 * LOCK / REACH) : (e.clientX - h.last) / REACH * LOCK; h.last = e.clientX;
       this.angle = Math.max(-LOCK, Math.min(LOCK, this.angle)); h.angle = to; if (p.far > 0.6) h.hub = false;
     });
     for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) wheel.addEventListener(kind, e => {

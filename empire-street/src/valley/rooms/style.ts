@@ -54,9 +54,11 @@ function clearWay(def: BusinessDef): Partial<BusinessDef> {
     staff: def.staff.map(s => ({ ...s, home: homes?.[s.id] ?? postOf(s, stations, taken), unlock: s.unlock && pads?.[s.id] ? { ...s.unlock, pad: pads[s.id] } : s.unlock })),
   };
 }
+/** The bin and the breaker cabinet stand at the corners of the flagship, clear of its way in. */
+const KERBSIDE: Record<string, { bin: number; meter: number }> = { burger: { bin: 0.35, meter: 16 } };
 export function cityDef(def: BusinessDef): BusinessDef {
   let d = wide.get(def.id);
-  if (!d) wide.set(def.id, d = { ...def, shell: { ...def.shell, w: def.shell.w + BAY }, ...clearWay(def) });
+  if (!d) wide.set(def.id, d = { ...def, shell: { ...def.shell, w: def.shell.w + BAY, ...KERBSIDE[def.id] }, ...clearWay(def) });
   return d;
 }
 

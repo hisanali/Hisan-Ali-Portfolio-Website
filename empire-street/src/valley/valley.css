@@ -105,7 +105,7 @@ li[data-voice] > bdi::after { margin-left: 6px; vertical-align: -2px; } [data-vo
 .vl.helmed .vl-modes, .vl.helmed:has(.vl-pad:not([hidden])) .vl-modes { bottom: calc(var(--edge) + 142px + var(--safe-b)); }
 /* A tablet is held at the sides by whole hands: everything for driving is as large to the thumb there as on a phone. */
 @media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
-  .vl-helm { --size: min(clamp(236px, 32vmin, 330px), 100vw - 340px); left: calc(30px + var(--safe-l)); bottom: calc(30px + var(--safe-b)); } .vl-helm i svg { width: 42px; height: 42px; }
+  .vl-helm { --size: min(clamp(190px, 25vmin, 216px), 100vw - 340px); left: calc(30px + var(--safe-l)); bottom: calc(30px + var(--safe-b)); } .vl-helm i svg { width: 34px; height: 34px; }
   .vl-pedals { gap: 16px; } .vl .vl-pedals button, .vl .vl-pedals.as-arrows button { width: 122px; height: 140px; font-size: 17px; border-radius: 22px 22px 30px 30px; padding-bottom: 14px; } .vl .vl-pedals .vl-gas, .vl .vl-pedals.as-arrows .vl-gas { height: 184px; }
   .vl-pedals i { left: 19px; right: 19px; top: 19px; bottom: 46px; } .vl .vl-arrows div button { width: min(138px, (100vw - 340px) / 2); height: 138px; } .vl .vl-arrows .vl-toot { width: 70px; height: 70px; } .vl-arrows div svg, .vl-pedals.as-arrows svg { width: 80px; height: 80px; }
   .vl.helmed .vl-speed { right: 138px; bottom: 152px; width: 122px; font-size: 18px; line-height: 32px; } .vl.helmed:has(.vl-pad) .vl-modes, .vl.helmed:has(.vl-pad:not([hidden])) .vl-modes { bottom: calc(var(--edge) + 204px + var(--safe-b)); }

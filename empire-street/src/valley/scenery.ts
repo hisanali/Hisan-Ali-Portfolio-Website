@@ -438,13 +438,15 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
 
   // ---- signposts at each district ----------------------------------------------------------------
   for (const d of DISTRICTS) {
-    const near = net.nearest(d.x, d.z, true), e = near.edge, side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
+    const near = net.nearest(d.x, d.z, true), e = near.edge, kerb: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
     // Not across a way in, nor before a shop's front: a little farther along the road if need be.
-    const s = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
+    const place = (clear: number, side: number) => [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
       if (q < e.t0 + 5 || q > e.t1 - 5) return false;
       const a = net.frame(e, q, side * (e.hw + 0.35)), b = net.frame(e, q, side * (e.hw + 1.9));
-      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < 2.2);
-    }) ?? first;
+      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < clear);
+    });
+    const other = (kerb > 0 ? e.left : e.right) - e.hw > 1.2 ? -kerb as 1 | -1 : kerb, tries = [[4.5, kerb], [4.5, other], [2.2, kerb]] as const;
+    const found = tries.find(([c, k]) => place(c, k) !== undefined), side = found?.[1] ?? kerb, s = found ? place(found[0], side)! : first;
     if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
     const p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);
     // One post at the kerb with the board overhead, so the pavement stays clear.
