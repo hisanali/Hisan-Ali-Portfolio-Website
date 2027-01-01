@@ -4,7 +4,28 @@ import { kit, cut, wall, spots } from './row2.js';
 import { fill } from './lettering.js';
 import { show, side } from './near.js';
 
+// The parallel service street has its own shop sequence, read looking west.
+const rearRows={
+  1770:'neon goldenLegend openBay heaters solarKit',
+  1606:'openBay fire fire fire four four',
+  1627:'motor',
+  1609:'paints newParts khan wiring - - - - - - - - - -'
+};
 const signs = {
+  neon:['3D SIGN BOARD','لوحات النيون','534e49','f8d393','signs'],
+  goldenLegend:['GOLDEN LEGEND','الأسطورة الذهبية','173e36','ffe064','cars'],
+  heaters:['HEATERS','سخانات صناعية','b12e23','ffcf61','glass'],
+  solarKit:['معدات الطاقة الشمسية','','056a49','ffdc71','glass'],
+  fire:['INTEGRATED SOLUTIONS','الحلول المتكاملة','ebe6de','225496','glass'],
+  four:['4X4 STORE','بيع زينة واكسسوارات المركبات','19191f','ed455c','cars'],
+  motor:['ELECTRICAL REPAIRS OF MOTOR VEHICLES','إصلاح كهرباء المركبات','273c87','ef7063','cars'],
+  paints:['WHOLESALE OF PAINTS','البيع بالجملة للطلاء وملحقاته','18191a','fffdf6','glass'],
+  newParts:['SPARE PARTS (NEW)','قطع غيار جديدة','282421','ffbf3c','cars'],
+  khan:['KHAN TRADING • SPARE PARTS','قطع غيار','e2dcd0','722838','cars'],
+  wiring:['إصلاح محركات السيارات وكهرباء المركبات','','242324','ffc443','cars'],
+  brands:['GMC   •   MOPAR','CHEVROLET   GM','eee8dd','213e80','cars'],
+  darkOil:['OIL CHANGE','تغيير زيوت','272634','78bd5b','cars'],
+  darkAuto:['CAR ACCESSORIES','زينة واكسسوارات المركبات','26272c','f6ac46','cars'],
   makanGate:['AL MAKAN DOORS & WINDOWS','المكان للأبواب والنوافذ','864e32','ffedc3','furn'],
   marbleStair:['MARBLE STAIR','','333232','eee0b7'],
   cargo:['ZMC EXPRESS CARGO','','1f3858','ffffff','signs'],
@@ -96,7 +117,7 @@ const layout = {
   1712:'- - - - -',1716:'panorama',1717:'makan landmark',1719:'royal',
   1720:'glass supply ship decor',1721:'dot',1722:'spa spa tools shihab shihab',
   1603:'marble light light future',1604:'- restaurant -',
-  1605:'accessories granite steel floor accessories',1606:'wash oil accessories clean battery oil',
+  1605:'accessories floor steel granite darkAuto',1606:'darkOil battery clean darkAuto oil wash',
   1607:'factory store',1609:'accessories oil marble sanad sanad tea dream dream lucky',
   1611:'accessories - polish polish accessories oil marble',
   1612:'sanad - - laundry upholstery',1613:'hotel marble - rock',
@@ -113,10 +134,10 @@ const subtitles={
   kam:['Retail Of Building Materials','تجارة مواد البناء'],alma:['SUPERMARKET','سوبرماركت']};
 for(const [i,key] of Object.keys(signs).entries()){
   const [en,ar,bg,fg]=signs[key];
-  atlas[key]=[i%6*340,Math.floor(i/6)*73,334,69];
+  atlas[key]=[i%6*340,Math.floor(i/6)*60,334,56];
   bases[key]='#'+bg;
   art[key]=(g,w,h)=>{
-    g.scale(334/402,69/80);
+    g.scale(334/402,56/80);
     const c='#'+fg;
     if(!ar){fill(g,en,key==='royal'?'sO':/[ء-ي]/.test(en)?'sG':'sA',201,40,378,54,c);return;}
     if(wide.has(key)||key==='alma'){
@@ -144,8 +165,8 @@ const colours=[0xece7dc,0xeee9de,0xe0d2bc,0xd6c5ad,0xebe2d1];
 const plaster=L=>L.id===1623?0xf3e2c2:colours[L.id%5];
 const levels=L=>Array.from({length:L.floors-1},(_,i)=>5.48+i*3.4);
 const backing=(b,L,q,far)=>side(plaster(L),{up:levels(L)})(b,L,q,far);
-const frontage=(b,L,q,far)=>{
-  const n=q.len, slots=(L.id===1720&&q.e.n[0]<-.9?'marble - -':layout[L.id]).split(' ').reverse(), unit=n/slots.length, cuts=[], runs=[];
+const frontage=(b,L,q,far,row=layout[L.id])=>{
+  const n=q.len, slots=(L.id===1720&&q.e.n[0]<-.9?'marble - -':row).split(' ').reverse(), unit=n/slots.length, cuts=[], runs=[];
   const stone=L.id===1623, wallColour=plaster(L);
   for(let i=0;i<slots.length;){
     const key=slots[i], start=i++;
@@ -167,8 +188,8 @@ const frontage=(b,L,q,far)=>{
   }
   wall(b,L,n,cuts,wallColour,far);
   for(const {x,t,key,j} of runs){
-    const trade=signs[key]?.[4]||'slabs';
-    const blank=key==='-'||L.id===1604;
+    const trade=signs[key]?.[4]||(key==='openBay'?'glass':'slabs');
+    const blank=['-','newParts','wiring'].includes(key)||L.id===1604;
     if(L.id===1712){
       b.face('wall',x,t,0,3.12,0,0xe2dbc9);
       b.face('dark',x,t,.96,2.37,-.03,0x44413a);
@@ -179,6 +200,19 @@ const frontage=(b,L,q,far)=>{
       if(!far)for(let y=.1;y<3.12;y+=.16)b.face('metal',x,t,y,y+.016,-.038,0x999890);
     }else{
       show(b,x,t,3.12,far,{n:4,at:1,two:true,in:trade});
+      if(!far&&key==='khan')for(const a of [x,t-(t-x)/4]){
+        print(b,'halbanNorth','brands',a+(t-x)/4-.04,a+.04,.33,2.64,-.09);
+      }
+      if(!far&&key==='fire'){
+        b.box('board',x+.04,t-.04,.17,2.92,-.08,0,0xe3ddcd,'s');
+        for(let k=0;k<4;k++){
+          const u=x+(k+.5)*(t-x)/4;
+          b.box('board',u-.18,u+.18,.84,1.8,-.11,-.08,0xbb3629,'s');
+          b.box('metal',u-.05,u+.05,1.8,1.97,-.12,-.08,0x514941,'s');
+          b.box('metal',u-.19,u+.09,1.95,2,-.12,-.08,0x302d29,'s');
+          b.box('board',u-.14,u+.14,1.19,1.47,-.13,-.11,0xf2e4cf,'s');
+        }
+      }
       if(!far&&key==='rocky'&&j%2===0)print(b,'halbanNorth','wheels',t-.12,x+.12,1.88,2.94,-.1);
       if(!far&&trade==='slabs'&&j===0&&t-x>3.6){
         for(let k=0;k<3;k++)b.box('stone',x+.06+k*.29,x+.7+k*.29,0,1.02-k*.14,-.27-k*.08,-.19-k*.08,[0xc9b492,0x777574,0xe7e3d6][k],'s');
@@ -188,7 +222,7 @@ const frontage=(b,L,q,far)=>{
   for(let i=0;i<slots.length;){
     const key=slots[i],start=i++;
     while(i<slots.length&&slots[i]===key)i++;
-    if(key==='-')continue;
+    if(key==='-'||key==='openBay')continue;
     let a=start*unit+.02,e=i*unit-.02;
     const small=key==='restaurant';
     if(small){const mid=(a+e)/2;a=mid-1.6;e=mid+1.6;}
@@ -287,8 +321,16 @@ function scaffold(b,L,q,far){
   }
   for(let y=2.12;y<L.h;y+=1.62)b.box('metal',0,n,y,y+.045,-.43,-.39,0x706453,'s');
 }
-export const northWalls={};
+function rearFront(b,L,q,far){
+  frontage(b,L,q,far,rearRows[L.id]);
+  if(far)return;
+  for(let i=0;i<3;i++)b.box('stone',0,q.len,i*.08,(i+1)*.08,-1.25+i*.34,0,0x928b80,'s');
+}
+export const northWalls={
+  1770:(b,L,q,far)=>(q.e.n[1]>.9?rearFront:backing)(b,L,q,far)
+};
 for(const id of Object.keys(layout))northWalls[id]=(b,L,q,far)=>{
+  if(rearRows[L.id]&&q.e.n[1]>.9)return rearFront(b,L,q,far);
   const front=L.z<0?q.e.n[1]>.9:q.e.n[1]<-.9;
   if(L.id===1731&&q.e.n[0]<-.9){
     backing(b,L,q,far);

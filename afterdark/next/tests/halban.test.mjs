@@ -172,3 +172,14 @@ test('Bella approach towers, Mabela Gate and Ansar Gallery are part of the playa
   }
   for(const [x,z] of [[215,-15],[219,-15],[418,1],[497,5],[575,35]])assert.deepEqual(collide(x,z,1),[x,z]);
 });
+
+test('Halban to the workshops and back toward Masairah stays paved and clear',async()=>{
+  const {surface,inland}=await import('../src/mabela/ground.js');
+  function check(x,z){
+    assert.ok(inland(x,z,1.2));
+    assert.equal(surface(x,z),'road');
+    assert.deepEqual(collide(x,z,1.2),[x,z]);
+  }
+  for(let z=-2;z<=68;z+=.5)check(1174.5,z);
+  for(let x=1050;x<=1250;x+=.5)check(x,68);
+});

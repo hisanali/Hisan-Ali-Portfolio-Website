@@ -336,3 +336,9 @@ Use `?start=shops` to begin at the grocery row with the SUV facing north. The st
 - [Halban Street looking east](https://www.google.com/maps/@23.6587557,58.097208,3a,90y,111h,93t/data=!3m4!1e1!3m2!1sHujJNJajaXkFxYqG4hcCSQ!2e0) shows Professional Kitchen with a white main sign, gold return and air conditioners down the lane.
 - [Masairah listing location](https://www.google.com/maps/search/?api=1&query=23.6585714,58.0976798) informed the bilingual trading board and fish window graphics. The exact bay, graphics and upper windows are approximate.
 - [Crossing](https://www.google.com/maps/@23.65881,58.09725,20z) separates the parking approach from the road continuing east. Sky Trading's listing photo shows the kitchen and accessories signs, so no separate street sign was inferred for that pin.
+
+### Workshop service street
+- [3D Sign Board to solar equipment](https://www.google.com/maps/@23.6589298,58.0981327,3a,90y,291h,93t/data=!3m4!1e1!3m2!1slHFHTzIh7h3UwMoQ-7D59Q!2e0) includes a glass bay without a fascia.
+- [Integrated Solutions and 4x4 Store](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.65918,58.09824&heading=291) informed the red extinguisher graphics and dark fascia.
+- [Khan Trading](https://www.google.com/maps/@23.6593989,58.0983388,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sufGCI5OunNgqvKNNczxjWw!2e0) has brand decals between two shutters.
+- [Halban front](https://www.google.com/maps/@23.6594464,58.0975006,3a,90y,111h,93t/data=!3m4!1e1!3m2!1sIGHpTjFahBgA1AGeXZyjDQ!2e0) shows six service signs. Restaurant pins on [Maps](https://www.google.com/maps/@23.65927,58.09779,20z) lack corresponding verified street signs. Road widths, connector surface, tenant boundaries and graphics are estimates.
