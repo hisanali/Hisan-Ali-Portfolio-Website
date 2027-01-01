@@ -36,6 +36,8 @@ export interface Car {
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
   /** Seconds it may still take to creep out of a jam nobody else can undo. */
   creep?: number;
+  /** How often it has tried that since it last got moving. */
+  tries?: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
   /** Out round something: how far ahead it will be back in its own lane. */
   out?: number;
@@ -215,7 +217,7 @@ export class Traffic {
     this.tended = 0.5; if (this.away.length) this.comeBack();
     const extra = this.cars.filter(c => c.extra).length, regular = this.cars.length - extra - this.cars.filter(c => c.role).length, want = Math.max(this.regulars * 0.45, this.regulars - Math.max(0, extra - 4));
     // Somebody hopelessly stuck, with nobody looking, starts again from another street.
-    const lost = this.cars.find(c => !c.extra && !c.role && !c.turn && !c.errand && c.waited > 45 && this.hidden(c.x, c.z));
+    const lost = this.cars.find(c => !c.extra && !c.role && !c.errand && c.waited > (c.turn ? 70 : 45) && this.hidden(c.x, c.z));
     if (lost) { this.drop(lost); this.resting.push(lost); return; }
     if (regular > want + 1) {
       const own = this.cars.filter(c => !c.extra && !c.role && !c.turn && !c.errand && this.hidden(c.x, c.z)), c = own.find(c => c.v > 0.5) ?? own[0];
@@ -541,8 +543,10 @@ export class Traffic {
     // Round a breakdown two queues can end up nose to nose with no room for anybody to give way. When whoever is at the
     // front has stood for longer than any queue takes, it edges by the others, one at a time, until it is clear of them.
     if (!this.cars.some(c => c.creep)) {
-      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
-      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && c.waited > (a?.waited ?? 0) ? c : a, undefined); if (first) first.creep = 25;
+      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && c.waited < 150 && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
+      // Whoever has tried already lets the next one have a go, or one that cannot get out would keep them all there.
+      const rank = (c: Car) => c.waited - 60 * (c.tries ?? 0);
+      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && (!a || rank(c) > rank(a)) ? c : a, undefined); if (first) { first.creep = 25; first.tries = (first.tries ?? 0) + 1; }
     }
     // A stretch of road kept for one that is itself shut in keeps nobody else waiting.
     const going = (c: Claim) => c.moving && (c.idle ?? 0) < 7;
@@ -670,7 +674,7 @@ export class Traffic {
       if (car.creep) {
         // At least a few seconds of it, and then for as long as it is still beside somebody.
         car.creep = Math.max(0, car.creep - dt); if (car.creep < 20 && !this.cars.some(o => o !== car && overlap(o.box, car.box, 0.35))) car.creep = 0;
-        limit = 1.8; kept.length = round.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
+        limit = 1.8; kept.length = round.length = 0; if ((car.tries ?? 0) > 1) stones.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
       }
       for (let d = car.length + 0.4; d < see && !blocked; d += 1.1) {
         const p = this.spot(car, d, probe);
@@ -718,7 +722,7 @@ export class Traffic {
       const before = car.v;
       car.v = limit < car.v ? Math.max(limit, car.v - (nudge ? 14 : 8.5) * dt) : Math.min(limit, car.v + 2.1 * dt);
       if (car.v < 0.03 && limit < 0.05) car.v = 0;
-      car.waited = car.v < 0.12 ? car.waited + dt : 0;
+      car.waited = car.v < 0.12 ? car.waited + dt : 0; if (car.tries && !car.creep && car.v > 1) car.tries = 0;
       if (car.siren) car.held = car.v < 0.3 ? Math.min(9, (car.held ?? 0) + dt) : Math.max(0, (car.held ?? 0) - car.v * dt * 0.5); else car.held = undefined;
       const step = (before + car.v) / 2 * dt - (car.rev ?? 0) * dt;
       car.moved = step;

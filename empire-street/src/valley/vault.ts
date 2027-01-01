@@ -66,7 +66,9 @@ export class Vault {
     if (!to) return;
     // A bicycle comes down on both its wheels.
     const ty = p.cycling ? this.terrain.cycle(to.x, to.z, p.rot).y : to.y;
-    this.hop = { x: p.x, y: p.y, z: p.z, tx: to.x, ty, tz: to.z, t: 0, long: 0.34 + 0.13 * to.long + 0.06 * Math.max(0, p.y - ty), high: to.top + 0.05 };
+    // The higher it goes the longer it takes, or a hop up a bank is a shot from a gun.
+    const high = to.top + 0.05, lift = Math.max(0.28, high - (p.y + ty) / 2);
+    this.hop = { x: p.x, y: p.y, z: p.z, tx: to.x, ty, tz: to.z, t: 0, long: Math.max(0.34 + 0.13 * to.long + 0.06 * Math.max(0, p.y - ty), Math.sqrt(lift * 0.55)), high };
   }
 
   /** Carries the player over. True while they are in the air. */

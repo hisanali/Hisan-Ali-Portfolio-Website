@@ -18,7 +18,7 @@ const found = await page.evaluate(() => {
     const e = o.matrixWorld.elements; if (Math.hypot(e[4], e[5], e[6]) < 0.05) return; // rolled up out of sight
     const path = []; for (let q = o; q && q !== scene && path.length < 4; q = q.parent) path.push(q.name || q.type); if (path.join().includes('ground')) return;
     if (o.isInstancedMesh) { if (known.has(o.geometry.uuid)) return; known.add(o.geometry.uuid); }
-    const key = o.isInstancedMesh ? o.uuid : o.parent.uuid; if (!groups.has(key)) groups.set(key, { name: path.join('<'), list: [] }); groups.get(key).list.push(o);
+    const key = o.isInstancedMesh || o.parent.name === 'traffic' ? o.uuid : o.parent.uuid; /* every vehicle on the road by itself */ if (!groups.has(key)) groups.set(key, { name: path.join('<'), list: [] }); groups.get(key).list.push(o);
   });
   /** The area two triangles share, both wound the same way. */
   const shared = (P, Q) => {
