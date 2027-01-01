@@ -837,7 +837,9 @@ a doorway instead of jumping, bicycles ride over slopes and kerbs without steps,
 parking bays, cars, taxis and tow trucks that wedge each other in free themselves, nobody is moved to
 another place while you look, tables at the quay café leave the way open, lamps and trim on the lorry,
 buses and fire engine no longer flicker, pickets and posts reach the ground, and no top is so near the
-skin colour that it looks like none. On the original street the factory lorries can leave their dock
+skin colour that it looks like none. Sofas upstairs can be sat on from in front of their table, a queue
+behind somebody standing in the road waits instead of pushing through itself, and lorries and buses keep
+clear of others in their turns. On the original street the factory lorries can leave their dock
 again, two pairs of overlapping walls are gone, and snow reaches the shoreline.
 
 ## Version 0.73
