@@ -38,7 +38,8 @@ const watchToasts = () => page.evaluate(() => {
     for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && /toast/.test(n.className)) window.__toasts.push(n.textContent);
   }).observe(document.body, { childList: true, subtree: true });
 });
-const seenToast = (re) => page.evaluate((src) => window.__toasts.some((t) => new RegExp(src, 'i').test(t)), re.source);
+// A note may wait its turn behind others.
+const seenToast = (re) => page.waitForFunction((src) => window.__toasts.some((t) => new RegExp(src, 'i').test(t)), re.source, { timeout: 30_000, polling: 200 }).then(() => true, () => false);
 
 // ---- 1. the district is closed on a new game --------------------------------
 await page.goto(new URL('?world=street', url).href);
