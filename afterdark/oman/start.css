@@ -20,6 +20,7 @@ nav button:hover,.close:hover,.choices button:hover{background:#213341}
 #title{align-self:center;margin:3vh 0 4vh;max-width:min(36vw,53vh,490px)}
 .arabic{color:#ffe2b4;font-size:clamp(24px,4.6vh,40px);font-weight:700;justify-content:flex-end;gap:16px;line-height:1.45;margin:0 0 2vh 7%;text-shadow:0 2px 12px #12182088}
 .arabic:after,.arabic:before{content:"";width:12%;height:2px;background:var(--sand)}
+h1 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h1 img{display:block;width:100%;filter:drop-shadow(0 6px 20px #08112245)}
 #play{width:fit-content;padding:0 clamp(18px,2.2vw,34px);gap:clamp(20px,4vw,76px);height:clamp(54px,7.3vh,70px);margin:4.6vh 0 0 2%;background:var(--sand);font-size:clamp(18px,1.55vw,24px);font-weight:750;letter-spacing:-.025em;color:#191914;border-radius:10px;box-shadow:0 8px 28px #0a0e162b;transition:background .2s,transform .2s}
 #play svg{width:26px;height:26px}
