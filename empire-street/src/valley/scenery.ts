@@ -410,9 +410,11 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
       solids.add(solid(x, z, 0.17 * scale, 0.17 * scale));
     } else if ((!hit || hit.d > 0.7) && water > 0.7 && !beach && terrain.depth(x, z) < -0.05 && wild(x, z, 0.3) && free(x, z, 0.5, 0.7)) {
       const q = rand(), y = terrain.ground(x, z);
-      if (q < 0.2) flock.add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
-      else if (q < 0.62) flock.add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
-      else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) flock.add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
+      // Nothing takes root over the shallow end of the railway tunnel: it would hang from the vault.
+      const vault = Math.abs(x + 284) < 3.4 && z < -42 && z > -97, add: typeof flock.add = (...a) => { if (!vault) flock.add(...a); };
+      if (q < 0.2) add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
+      else if (q < 0.62) add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
+      else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
     }
   }
 

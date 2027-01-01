@@ -221,7 +221,7 @@ body.flight-riding .airport-view, body.airport-watching .airport-view { bottom: 
 @media (max-width: 760px) and (min-height: 501px) { body:not(.flight-riding):not(.airport-watching) .airport-view { bottom: calc(174px + var(--safe-b)); } }
 body.airport-watching .vl > *, body.flight-riding .vl > * { visibility: hidden; }
 /* Inside the railway tunnel. */
-.vl-veil { position: fixed; inset: 0; background: radial-gradient(circle at 50% 46%, #221c18 0, #0d0b0a 62%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.vl-veil { position: fixed; inset: 0; background: radial-gradient(circle at 42% 38%, #b9afa3 0, transparent 46%), radial-gradient(circle at 66% 62%, #a79c90 0, transparent 50%), #857b71; opacity: 0; pointer-events: none; }
 /* A sheet, the menu or the talk on a small screen has the picture to itself. */
 .sheet, .backdrop, .modal { z-index: 8; }
 @media (max-width: 960px) { body:has(.sheet.on) .vl > *, body:has(.sheet.on) .hud.in-valley { visibility: hidden; } }

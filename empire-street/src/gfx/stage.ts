@@ -491,7 +491,7 @@ export class Stage {
     const portrait=import.meta.env.DEV&&this.castCloseup;
     const distance=THREE.MathUtils.lerp(flat,portrait?(cam.aspect<1?1.55:1.22):2.8,mix);
     const onDeck=this.land?0:THREE.MathUtils.smoothstep(-z,212,219)*(1-THREE.MathUtils.smoothstep(Math.abs(x+426),9,14));
-    const grade=!tracking||this.manualLook?0:this.land?THREE.MathUtils.clamp((this.land(x+sx*3,z+sz*3)-this.land(x-sx*3,z-sz*3))/6,-.3,.3)
+    const grade=!tracking||this.manualLook?0:this.tunnel?0:this.land?THREE.MathUtils.clamp((this.land(x+sx*3,z+sz*3)-this.land(x-sx*3,z-sz*3))/6,-.3,.3)
       :z< -44&&x< -210?Math.tan(ridgeSlope(x,z))*sx:0;
     this.passPitch=THREE.MathUtils.damp(this.passPitch,grade,6,dt);
     const height=THREE.MathUtils.lerp(lift,portrait?1.49:1.32,mix)+onDeck*.85+distance*this.passPitch*.72;
@@ -516,7 +516,8 @@ export class Stage {
     }
     cam.position.set(this.focus.x+sx*distance,up,this.focus.z+sz*distance);
     // On a hillside, ride over the bank behind instead of looking through it.
-    if(this.land)cam.position.y=Math.max(cam.position.y,this.land(cam.position.x,cam.position.z)+.75);
+    if(this.tunnel){const t=this.tunnel;cam.position.x=THREE.MathUtils.clamp(cam.position.x,t.x-t.wide,t.x+t.wide);cam.position.y=Math.min(cam.position.y,t.top);}
+    else if(this.land)cam.position.y=Math.max(cam.position.y,this.land(cam.position.x,cam.position.z)+.75);
     const look=THREE.MathUtils.lerp(lead,1.9+4.1*over,near), eye=THREE.MathUtils.lerp(target,1.05+.45*over,near);
     this.pitch=Math.atan2(cam.position.y-this.focusY-eye,distance+look);
     cam.lookAt(this.focus.x-sx*look,this.focusY+eye,this.focus.z-sz*look);
@@ -551,6 +552,8 @@ export class Stage {
   /** The same, near enough for a raindrop: it is asked about hundreds of them in every frame. */
   landing?: (x: number, z: number) => number;
   land?: (x: number, z: number) => number;
+  /** Inside a railway tunnel: how deep, the nearest lamp, and the room there is for the lens. */
+  tunnel?: { deep: number; lamp: number; x: number; wide: number; top: number };
   /** 0..1: how much further one sees from high ground. */
   vista = 0;
   private vistaSet = 0;
@@ -826,6 +829,11 @@ export class Stage {
       // By lamplight in the evening, not by the blue of the night sky.
       this.hemi.intensity *= 1 + k * (.42 + .62 * day);
       this.hemi.color.lerp(cA.set(0xfff6ea).lerp(cB.set(0xffd9ae), 1 - day), .9 * k); this.hemi.groundColor.lerp(cB.set(0xeadcc8), (.75 + .1 * day) * k);
+    }
+    if (this.tunnel) {
+      // No sun in here: the light of the lamps, rising and falling as they pass.
+      const k = this.tunnel.deep; this.sun.intensity *= 1 - k; this.hemi.intensity += ((.62 + .5 * this.tunnel.lamp) - this.hemi.intensity) * k;
+      this.hemi.color.lerp(cA.set(0xffc27e), .8 * k); this.hemi.groundColor.lerp(cB.set(0x6e4a34), .8 * k);
     }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }
