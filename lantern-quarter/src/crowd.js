@@ -69,7 +69,7 @@ export class Crowd {
         for (const o of this.list) if (o !== p && !o.off && Math.abs(o.pos.x - p.pos.x) < 1.6 && Math.abs(o.pos.z - p.pos.z) < 1.6 && !(E && d < 1.3)) { avoid(o.pos.x, o.pos.z, 1.5, 1.0); if (Math.abs(o.pos.y - p.pos.y) < 1.2 && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 0.70) near.push(o); }
         avoid(player.x, player.z, 1.9, 1.7); wary(p.pos.x, p.pos.z, (x, z, R) => avoid(x, z, R, 2.0)); if (near.length > 1) slow *= 0.6;
         const l = Math.hypot(ax, az) || 1, sp = p.walk * slow, k = 1 - Math.exp(-5 * dt); p.vx += (ax / l * sp - p.vx) * k; p.vz += (az / l * sp - p.vz) * k;
-        const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt; aside(q, dt);
+        const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt; aside(q, dt, ox, oz);
         resolve(q, p.errand && d < 0.9 ? 0.12 : 0.27); /* slide along; up at a counter they may stand close */ for (const o of near) this.shoulder(q, o.pos, ox, oz); this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
         if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6 && !p.errand) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
         p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }

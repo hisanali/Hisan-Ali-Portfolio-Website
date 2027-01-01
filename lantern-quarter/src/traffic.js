@@ -30,7 +30,7 @@ export function report(key, on, x, z, yaw, back, nose, half, v) {
   let t = traffic.list.find(t => t.key === key); if (!on || country(x, z) && x < -112) { if (t) traffic.list.splice(traffic.list.indexOf(t), 1); return; }
   if (!t) traffic.list.push(t = { key }); Object.assign(t, { x, z, s: sin(yaw), c: cos(yaw), back, nose, half, v });
 }
-/** A turning cart sweeps sideways: whoever it comes up against steps out from its side, at a walk. */
-export function aside(q, dt) { for (const t of traffic.list) { const dx = q.x - t.x, dz = q.z - t.z, l = dx * t.s + dz * t.c, e = dx * t.c - dz * t.s, d = t.half + 0.30 - abs(e); if (d <= 0 || l < t.back - 0.3 || l > t.nose + 0.3) continue; const m = min(d, 2.0 * dt) * (e < 0 ? -1 : 1); q.x += t.c * m; q.z -= t.s * m; } }
+/** A turning cart sweeps sideways: whoever it comes up against steps out from its side, at a walk, and takes no step further in from where it stood (ox, oz). */
+export function aside(q, dt, ox = q.x, oz = q.z) { for (const t of traffic.list) { const dx = q.x - t.x, dz = q.z - t.z, l = dx * t.s + dz * t.c, e = dx * t.c - dz * t.s, d = t.half + 0.30 - abs(e); if (d <= 0 || l < t.back - 0.3 || l > t.nose + 0.3) continue; const was = (ox - t.x) * t.c - (oz - t.z) * t.s, side = was < 0 ? -1 : 1, m = (max(0, was * side - e * side) + min(d, 2.4 * dt)) * side; q.x += t.c * m; q.z -= t.s * m; } }
 /** For somebody on foot: call f with the nearest point of each one's side and how much room to give it. */
 export function wary(x, z, f) { for (const t of traffic.list) { const dx = x - t.x, dz = z - t.z, run = max(0, t.v) * 1.6, l = min(t.nose + run, max(t.back, dx * t.s + dz * t.c)), px = t.x + t.s * l, pz = t.z + t.c * l; if (hypot(x - px, z - pz) < t.half + 1.5) f(px, pz, t.half + 1.5); } }
