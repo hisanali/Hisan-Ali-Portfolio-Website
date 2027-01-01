@@ -82,7 +82,7 @@ const QUIFF = 5;
 
 function pick<T>(arr: readonly T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
-export function randomLook(): Look {
+function anyLook(): Look {
   const look: Look = {
     skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS), pants: pick(PANTS),
     hat: 'none', hatColor: 0xffffff, scale: 0.94 + Math.random() * 0.12,
@@ -123,6 +123,14 @@ export function randomLook(): Look {
     look.shirt = pick([0x647e95, 0x708569, 0xae7959]);
     look.bag = pick([0xb57e47, 0x9e5f42, 0xd2a266]);
   }
+  return look;
+}
+
+/** Tops for anyone whose own would have been the colour of their skin: from a few steps away that looks like no top at all. */
+const CLEAR_OF_SKIN = [0x5a857c, 0x647e95, 0x9585a6];
+const nearSkin = (shirt: number, skin: number) => Math.hypot(...[16, 8, 0].map(k => (shirt >> k & 255) - (skin >> k & 255))) < 60;
+export function randomLook(): Look {
+  const look = anyLook(); if (nearSkin(look.shirt, look.skin)) { const same = look.skirt === look.shirt; look.shirt = pick(CLEAR_OF_SKIN); if (same) look.skirt = look.shirt; }
   return look;
 }
 

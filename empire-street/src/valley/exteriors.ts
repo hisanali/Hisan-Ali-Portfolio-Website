@@ -340,7 +340,7 @@ const icecream: Design = c => {
   b.cyl(0.62, 0.7, 0.12, 0xf3ead8, gx, gy - 0.34, gz, { seg: 18 }); b.lathe([[0, 0], [0.4, 0], [0.24, 0.3], [0.24, 0.52], [0.36, 0.86], [0.33, 0.88], [0, 0.88]], 0xf3ead8, gx, gy - 0.24, gz, { seg: 18 });
   b.push(gx, gy, gz, 0.4, 0.9); b.cone(0.85, 2.3, sand, 0, 0, 0, { rx: Math.PI, seg: 16 }); for (let i = 0; i < 4; i++) { const h = 0.7 + i * 0.42; b.torus(0.85 * h / 2.3, 0.035, 0xcf9f5f, 0, h, 0, { rx: Math.PI / 2 }); }
   b.sphere(0.98, pink, 0, 2.7, 0, { seg: 18, rings: 12 }); b.sphere(0.8, 0xfdf6e3, 0.1, 3.75, 0, { seg: 18, rings: 12 }); b.sphere(0.2, 0xc5332f, 0.14, 4.6, 0, { seg: 10, rings: 8 }); b.box(0.18, 1.3, 0.18, 0x9a6b46, -0.45, 3.9, 0.1, { rz: 0.4 }); b.pop();
-  for (let i = 0; i < 6; i++) { b.box(0.1, 0.9, 0.04, 0xfffaf0, -OUT - 0.9, 0, -D + i * 0.5, { r: 0.02 }); } b.box(0.05, 0.08, 2.9, 0xfffaf0, -OUT - 0.9, 0.55, -D + 1.25);
+  for (let i = 0; i < 6; i++) { b.box(0.1, 1.9, 0.04, 0xfffaf0, -OUT - 0.9, -1, -D + i * 0.5, { r: 0.02 }); } b.box(0.05, 0.08, 2.9, 0xfffaf0, -OUT - 0.9, 0.55, -D + 1.25);
 };
 
 /** Buildings cars go through: walls are left to the wash or the pumps, and a roof on columns covers the lanes. */
@@ -533,6 +533,8 @@ const furniture: Design = c => {
   // Sliding doors on the side, a stone flue, and boards drying against the wall.
   c.on('east', () => { b.box(5.4, 0.1, 0.1, 0x35494a, 0, 3.08, 0.12); for (const u of [-2.4, -0.8, 0.8, 2.4]) b.box(0.07, 0.07, 0.16, 0x35494a, u, 3.095, 0.05); });
   chimney(c, -OUT - 0.5, -D * 0.72, 0, y + 3.4, 1.2, stone, 1);
+  // Battens between the layers, and under the lowest, let the air through the pile.
+  for (let j = 0; j < 4; j++) for (const x of [-1.2, 0, 1.2]) b.box(0.08, j ? 0.08 : 0.86, j > 2 ? 0.8 : 1.08, 0x9a6b46, W * 0.3 + x, j ? j * 0.2 - 0.02 : -0.8, -D - OUT - 0.5 - (j > 2 ? 0.28 : 0.42));
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - (j > 2 ? 1 : 0); i++) b.box(3.2, 0.14, 0.24, [0xc9955c, 0xb98048, 0xd8a86c][(i + j) % 3], W * 0.3, 0.05 + j * 0.2, -D - OUT - 0.5 - i * 0.28);
   if (open) necks(c, [W * 0.3, W * 0.7], 3.9);
 };

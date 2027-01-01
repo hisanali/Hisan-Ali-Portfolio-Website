@@ -404,7 +404,7 @@ export abstract class HudCore<G extends HudHost> {
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
       case 'upperFloors': return floorUpgradeEffect(scope, level);
-      case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
+      case 'playerSpeed': { const gain = (l: number) => `+${Math.round((playerSpeed(l) / playerSpeed(0) - 1) * 100)}%`; return `Faster on foot ${gain(level)} → ${gain(level + 1)}`; }
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
       case 'prodSpeed': return `Speed ${pct(1 / u.prodTime(level))} → ${pct(1 / u.prodTime(level + 1))}`;

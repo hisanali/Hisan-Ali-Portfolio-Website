@@ -16,11 +16,11 @@ function glass(b: Builder, f: Skin, a: number, c: number, k0: number, k1: number
   const { one, range = K, soft = 0.08, low = 0x2c3c46, high = 0x7f9ba7 } = o;
   panel(b, f, a, c, flat(k0), flat(k1), 0.02, low, { to: high, nu: 5, nv: 3, soft, range, one });
 }
-const black = (b: Builder, f: Skin, a: number, c: number, k0: number, k1: number, range = K, one?: true | -1, soft = 0) => panel(b, f, a, c, flat(k0), flat(k1), 0.005, GLOSS, { ...COAT, nu: 8, nv: 3, soft, range, one });
+const black = (b: Builder, f: Skin, a: number, c: number, k0: number, k1: number, range = K, one?: true | -1, soft = 0) => panel(b, f, a, c, flat(k0), flat(k1), 0.011, GLOSS, { ...COAT, nu: 14, nv: 5, soft, range, one });
 
 /** Tail lamps one above the other in a dark surround: brake and tail, indicator, and white for going backwards. */
 function tower(b: Builder, f: Skin, a: number, c: number, y0: number, y1: number) {
-  panel(b, f, a, c, flat(y0), flat(y1), 0.006, GLOSS, { ...COAT, nu: 3, nv: 3, soft: 0.12, range: R }); const w = c - a, h = y1 - y0;
+  panel(b, f, a, c, flat(y0), flat(y1), 0.009, GLOSS, { ...COAT, nu: 6, nv: 3, soft: 0.12, range: R }); const w = c - a, h = y1 - y0;
   for (const [k0, k1, color] of [[0.70, 0.95, LAMP.stop], [0.49, 0.67, LAMP.tail], [0.27, 0.46, LAMP.turn], [0.05, 0.24, LAMP.back]]) panel(b, f, a + w * 0.14, c - w * 0.14, flat(y0 + h * k0), flat(y0 + h * k1), 0.014, color, { nu: 3, nv: 3, soft: 0.16, range: R });
 }
 /** The same, lying in the bumper of a lorry. */
@@ -138,8 +138,8 @@ function bus(b: Builder, car: CarBody, g: CarCabin, c: number, k0: number, k1: n
   for (const [a, d] of [[0.955, 0.4], [0.36, -0.195]]) { glass(b, car.skin, car.z(a), car.z(d), 0.46, BELT - 0.02, { one: true, range: R, soft: 0.04 }); glass(b, g.skin, z(a), z(d), 0.02, k1, { one: true, soft: 0.04 }); }
   for (const q of [0.45, 0.31]) line(b, car.skin, [[car.z(q), 0.62], [car.z(q), 1.03]], 0.022, 0.034, CHROME, { range: R, one: true }); line(b, car.skin, [[car.z(0.38), 0.4], [car.z(0.38), BELT - 0.006]], 0.02, 0.01, INK, { range: R, one: true }); line(b, g.skin, [[z(0.38), 0.01], [z(0.38), kb]], 0.02, 0.012, INK, { range: K, one: true });
   // Bumpers, a slim mouth under the screen, and lamps let into the corners.
-  panel(b, car.skin, 0, car.z(2.2), flat(0.3), flat(0.45), 0.008, IRON, { nu: 8, range: R }); panel(b, car.skin, car.z(-2.2), 1, flat(0.3), flat(0.45), 0.008, IRON, { nu: 8, range: R });
-  panel(b, car.skin, 0, car.nose(0.5), flat(0.5), flat(0.62), 0.006, GLOSS, { ...L, nu: 6, nv: 3, soft: 0.12, range: R }); slats(b, car.skin, car.nose(0.46), 0.51, 0.61, 3, 0x5a6066, 0.014);
+  panel(b, car.skin, 0, car.z(2.2), flat(0.3), flat(0.45), 0.014, IRON, { nu: 20, range: R }); panel(b, car.skin, car.z(-2.2), 1, flat(0.3), flat(0.45), 0.014, IRON, { nu: 20, range: R });
+  panel(b, car.skin, 0, car.nose(0.5), flat(0.5), flat(0.62), 0.012, GLOSS, { ...L, nu: 14, nv: 3, soft: 0.12, range: R }); slats(b, car.skin, car.nose(0.46), 0.51, 0.61, 3, 0x5a6066, 0.02);
   const h = lamps(b, car, 0.54, 2.32, [0.56, 0.6], [0.77, 0.82], 1, 0.14); h.bar(0.88, 0.022); h.eye(0.24, 0.45, 0.066); h.eye(0.5, 0.45, 0.056);
   const m = car.skin(0, 0.86, new THREE.Vector3()); b.torus(0.075, 0.012, CHROME, 0, 0.86, m.z + 0.008, { seg: 28, rings: 8 }); b.cyl(0.066, 0.066, 0.02, dark, 0, 0.86, m.z - 0.002, { rx: HALF, seg: 28 }); b.cyl(0.03, 0.03, 0.03, CHROME, 0, 0.86, m.z - 0.004, { rx: HALF, seg: 20 }); tag(b, 0.43, m.z + 0.02);
   // The tail: the engine's flap with its louvres, and the lamps in tall banks at the corners.
@@ -203,11 +203,11 @@ export function engineBody(b: Builder, c: number) {
   // A bright band and chequers down the whole side.
   for (const [a, d] of [[2.6, 2.42], [1.3, -1.16], [-2.28, -2.9]]) { panel(b, car.skin, car.z(a), car.z(d), flat(0.62), flat(0.72), 0.004, GOLD, { ...COAT, nu: 6, range: R }); panel(b, car.skin, car.z(a), car.z(d), flat(0.74), flat(0.78), 0.004, white, { ...COAT, nu: 6, range: R }); }
   // The body behind the cab, with roller shutters over the lockers.
-  const y1 = 2.2, z0 = -2.9, z1 = 0.66, w = 1.1, X = w - 0.004; b.box(2 * w, y1 - W + 0.02, z1 - z0, c, 0, W - 0.02, (z0 + z1) / 2, { r: 0.03, k: 'coat' }); b.box(2 * w + 0.02, 0.05, z1 - z0 + 0.02, ALLOY, 0, y1 - 0.03, (z0 + z1) / 2, { r: 0.018, k: 'chrome' });
+  const y1 = 2.2, z0 = -2.9, z1 = 0.66, w = 1.1, X = w + 0.009; b.box(2 * w, y1 - W + 0.02, z1 - z0, c, 0, W - 0.02, (z0 + z1) / 2, { r: 0.03, k: 'coat' }); b.box(2 * w + 0.02, 0.05, z1 - z0 + 0.02, ALLOY, 0, y1 - 0.03, (z0 + z1) / 2, { r: 0.018, k: 'chrome' });
   for (const s of [-1, 1]) {
     for (const [a, d, y] of [[0.58, -0.4, 0.84], [-0.48, -1.12, 0.84], [-1.2, -2.24, 1.1], [-2.32, -2.82, 0.84]]) {
       const l = a - d, zc = (a + d) / 2, h = 2.1 - y; b.box(0.03, h + 0.05, l + 0.03, ALLOY, s * X, y - 0.025, zc, { r: 0.012, k: 'chrome' }); b.box(0.036, h, l - 0.04, 0x9aa1a5, s * X, y, zc, { r: 0.01 }); const n = Math.round(h / 0.062); for (let i = 0; i < n; i++) b.box(0.05, h / n - 0.014, l - 0.05, 0xccd1d3, s * X, y + h * i / n + 0.007, zc, { r: 0.012, k: 'chrome' });
-      b.box(0.03, 0.035, l * 0.5, INK, s * (w + 0.022), y + 0.05, zc, { r: 0.012 });
+      b.box(0.03, 0.035, l * 0.5, INK, s * (w + 0.035), y + 0.05, zc, { r: 0.012 });
     }
     b.box(0.06, 0.02, 0.9, INK, s * 1.06, 0.4, 0.9, { r: 0.008 }); for (const zz of [0.3, -1.05, -2.6]) panel(b, car.skin, car.z(zz + 0.05), car.z(zz - 0.05), flat(0.5), flat(0.535), 0.01, LAMP.turn, { nu: 2, soft: 0.2, range: R, one: s === 1 ? true : -1 });
   }

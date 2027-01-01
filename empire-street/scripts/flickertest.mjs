@@ -107,6 +107,9 @@ const r = await page.evaluate(() => {
         const ar = Math.abs(area2(poly)); if (ar < 0.0004) continue;
         const at = [(A.a.x + A.b.x + A.c.x) / 3, (A.a.y + A.b.y + A.c.y) / 3, (A.a.z + A.b.z + A.c.z) / 3];
         const who = (o) => { const s = []; for (let p = o; p && s.length < 3; p = p.parent) s.push(p.name || p.type); return s.join('<') + (o.isInstancedMesh ? ' (instanced)' : ''); };
+        // Cars passing on the highway are instanced and always far off, and their trim lies a hair off the paint;
+        // how cars really look up close is measured from pictures in cityflickertest.
+        if (/traffic/.test(A.o.name) && A.o === B.o) continue;
         hits.push({ at: at.map((t) => +t.toFixed(2)), n: [A.n.x, A.n.y, A.n.z].map((t) => +t.toFixed(2)), area: ar, a: who(A.o), b: who(B.o), same: A.o === B.o });
       }
     }

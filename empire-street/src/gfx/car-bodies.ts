@@ -23,10 +23,10 @@ export const frame = (b: Builder, car: CarBody, x: number, y0: number, y1: numbe
 export function lamps(b: Builder, car: CarBody, x: number, z: number, y0: P2, y1: P2, end: 1 | -1, soft = 0.16, amber = true) {
   const a = end > 0 ? car.nose(x) : car.z(z), c = end > 0 ? car.z(z) : car.tail(x), q = (t: number) => end > 0 ? t : 1 - t;
   const low = (t: number) => y0[0] + (y0[1] - y0[0]) * q(t), high = (t: number) => y1[0] + (y1[1] - y1[0]) * q(t), at = (t: number, k: number) => low(t) + (high(t) - low(t)) * k;
-  const cell = (t0: number, t1: number, k0: number, k1: number, color: number, out = 0.01, round = soft) => panel(b, car.skin, a + (c - a) * t0, a + (c - a) * t1, t => at(t0 + (t1 - t0) * t, k0), t => at(t0 + (t1 - t0) * t, k1), out, color, { ...SHINE, nu: 6, nv: 3, soft: round, deep: 0.014 });
-  panel(b, car.skin, a, c, low, high, 0.005, GLOSS, { ...SHINE, nu: 9, nv: 3, soft });
+  const cell = (t0: number, t1: number, k0: number, k1: number, color: number, out = 0.014, round = soft) => panel(b, car.skin, a + (c - a) * t0, a + (c - a) * t1, t => at(t0 + (t1 - t0) * t, k0), t => at(t0 + (t1 - t0) * t, k1), out, color, { ...SHINE, nu: 9, nv: 3, soft: round, deep: 0.014 });
+  panel(b, car.skin, a, c, low, high, 0.009, GLOSS, { ...SHINE, nu: 18, nv: 3, soft });
   const lit: P2 = end > 0 ? [0.05, amber ? 0.85 : 0.95] : [0.05, amber ? 0.68 : 0.95]; cell(lit[0], lit[1], 0.13, 0.87, end > 0 ? BOWL : RUBY);
-  if (amber) { if (end > 0) cell(0.875, 0.955, 0.16, 0.84, AMBER, 0.01, 0.12); else { cell(0.71, 0.83, 0.13, 0.87, AMBER, 0.01, 0.12); cell(0.855, 0.95, 0.13, 0.87, BACK, 0.01, 0.2); } }
+  if (amber) { if (end > 0) cell(0.875, 0.955, 0.16, 0.84, AMBER, 0.014, 0.12); else { cell(0.71, 0.83, 0.13, 0.87, AMBER, 0.014, 0.12); cell(0.855, 0.95, 0.13, 0.87, BACK, 0.014, 0.2); } }
   const bar = (k: number, w: number) => line(b, car.skin, [0.03, 0.27, 0.5, 0.73, 0.97].map(t => { const g = lit[0] + (lit[1] - lit[0]) * t; return [a + (c - a) * g, at(g, 0.13 + 0.74 * k)] as P2; }), w, 0.016, end > 0 ? LIGHT : GLOW, { range: R });
   return { bar, cell, eye: (t: number, k: number, r: number, ring: number | null = CHROME) => { const g = lit[0] + (lit[1] - lit[0]) * Math.min(0.9, t * 1.25); eye(b, car.skin, a + (c - a) * g, at(g, k), r, R, LIGHT, ring); } };
 }

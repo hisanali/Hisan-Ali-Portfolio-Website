@@ -206,7 +206,7 @@ export class Life {
     if (to === r.at) { r.left = stay; return; }
     r.from0 = r.at!; r.go = to; r.at = undefined; r.left = stay; r.run = 0; r.sit = 0; r.way = undefined;
     r.far = Math.max(1, Math.hypot(to.x - r.from0.x, to.z - r.from0.z) * 1.3 + 3);
-    if (r.d < SLEEP) { if (!this.lead(r)) this.arrive(r); else r.v = 0.3; }
+    if (r.d < SLEEP) { if (this.lead(r)) r.v = 0.3; else { r.at = r.from0; r.left = Math.min(stay, 6); } } // no way there on foot: nobody vanishes from one place and stands in another while somebody looks
   }
   private arrive(r: Resident) { r.at = r.go; r.way = undefined; r.run = 0; r.sit = 0; r.mate = undefined; r.chat = 0; r.x = r.at.x; r.z = r.at.z; if (r.at.kind !== 'seat') { const p = r.at.line[r.at.line.length - 1]; r.x = p.x; r.z = p.z; } }
   /** Where somebody is, roughly when nobody is near. */

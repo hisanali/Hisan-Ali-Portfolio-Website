@@ -114,7 +114,8 @@ export class Upstairs extends ShopFloors {
     if (!this.site || !b || this.flight >= 0) return;
     const q = this.lot.place.toLocal(p); let best = 1.3, found: Seat | undefined;
     for (const s of b.seats[this.level]) {
-      const d = Math.hypot(s.x - q.x, s.z - q.z); if (d >= best) continue;
+      // From beside it, or from where one stands up again: a sofa has its table in front.
+      const d = Math.min(Math.hypot(s.x - q.x, s.z - q.z), Math.hypot(s.out[0] - q.x, s.out[1] - q.z) + 0.7); if (d >= best) continue;
       const w = this.lot.place.toWorld(s); if (this.game.room?.friends.some(f => f.sitting && Math.hypot(f.x - w.x, f.z - w.z) < 0.35)) continue;
       best = d; found = s;
     }

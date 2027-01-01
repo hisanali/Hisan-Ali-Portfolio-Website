@@ -129,9 +129,9 @@ await goTo(10, -7);
 const lighting = await page.evaluate(() => {
   const g = window.__es;
   const shop = g.sites[0].shell.group;
-  const sign = shop.getObjectByName('sign-backlight');
+  const name = shop.getObjectByName('raised-shop-name'), sign = shop.getObjectByName('night-tube');
   const bulb = shop.getObjectByName('shop-fixtures')?.children.find(o => o.isPoints);
-  if (!sign || !bulb) throw Error('Missing sign backlight or shop fixtures');
+  if (!name || !sign || !bulb) throw Error('Missing sign backlight or shop fixtures');
   const at = clock => {
     g.save.clock = clock;
     g.render(1 / 60, 16);

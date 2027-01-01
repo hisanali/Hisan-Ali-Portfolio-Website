@@ -182,7 +182,7 @@ export function buildShell(def: BusinessDef, expanded: boolean, owned: boolean, 
   const finish = owned ? storefrontPalette(def.id, t) : undefined;
   const runs: WallRun[] = [];
   // Stand proud of the structural face, behind window frames and sill projections.
-  const facing = 0.014;
+  const facing = 0.02;
   function coping(x: number, y: number, z: number, w: number, d: number, height: number) {
     if (finish) storefrontCoping(b, x, y, z, w, d, finish);
     else b.box(w, height, d, t.wallTrim, x, y, z);

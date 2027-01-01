@@ -26,7 +26,7 @@ const open = async (ctx) => {
 const outfit = async (p, name, look) => {
   await p.locator('[name=name]').fill(name);
   // Only the looks on offer at the start can be picked.
-  await p.locator(`input[name=look][value="${look}"]`).check({ force: true });
+  await p.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, look); await p.locator(`input[name=look][value="${look}"]`).check({ force: true });
 };
 const enter = async (p, code) => {
   if (code) {

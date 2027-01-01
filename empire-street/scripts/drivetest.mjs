@@ -157,7 +157,7 @@ const parts = {
         for (const [u, w] of [[-2.05, 0.6], [2.05, 0.6], [0, 2.9], [0, -2.9]]) { beside(c, u, w); step(0.05); if (v.ride?.key === c) { label = v.handyLabel; break; } } if (!label) continue;
         v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
         const w = v.atWheel; if (!w) continue;
-        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) === body && !!w.cabin, top: w.spec.top });
+        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) >= body && !!w.cabin /* a modelled car shows its full wheels once one drives it */, top: w.spec.top });
         v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60); w.mesh.removeFromParent(); v.borrowed.splice(v.borrowed.indexOf(w), 1); break;
       }
       return { seen, drives, rode };

@@ -830,6 +830,18 @@ Cars that look and behave more like real ones, build 190.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
 
+## Version 0.74
+
+A check of the whole game, with the faults found put right. In the new city: the view turns smoothly in
+a doorway instead of jumping, bicycles ride over slopes and kerbs without steps, long cars fit their
+parking bays, cars, taxis and tow trucks that wedge each other in free themselves, nobody is moved to
+another place while you look, tables at the quay café leave the way open, lamps and trim on the lorry,
+buses and fire engine no longer flicker, pickets and posts reach the ground, and no top is so near the
+skin colour that it looks like none. Sofas upstairs can be sat on from in front of their table, a queue
+behind somebody standing in the road waits instead of pushing through itself, and lorries and buses keep
+clear of others in their turns. On the original street the factory lorries can leave their dock
+again, two pairs of overlapping walls are gone, and snow reaches the shoreline.
+
 ## Version 0.73
 
 Walking is a walk again. Everybody in the new city strolls at about 1.55 m a second, whoever they chose

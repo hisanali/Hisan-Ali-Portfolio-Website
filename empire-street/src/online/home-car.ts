@@ -25,7 +25,7 @@ export const fleet = {
   palaceCab: [12,'taxi'], plazaCar: [18.2,'car'], coffeeCar: [36.8,'car'], marketVan: [55.4,'van'],
   gardenBus:[74,'bus'], creamCar:[92.6,'car'], washCar:[105,'car'], fuelPickup:[111.2,'pickup'],
   cabEast:[123.6,'taxi'], cityCar:[148.4,'car'], cinemaBus:[179.4,'bus'], downtownCab:[210.4,'taxi'],
-  shoreCab:[278.6,'taxi'], hotelBus:[322,'bus'], cargoTruck:[377.8,'truck'], airportBus:[446,'bus'],
+  shoreCab:[278.6,'taxi'], hotelBus:[322,'bus'], cargoTruck:[346.8,'truck'], airportBus:[446,'bus'],
   gardenVisitor:[70,'car'], bakeryVisitor:[67.8,'car'],
   rivaDemo:[motors[0].x,'car'],veloDemo:[motors[1].x,'car'],
   rivaGT:[motors[0].homeX,'car'],veloRS:[motors[1].homeX,'car'],

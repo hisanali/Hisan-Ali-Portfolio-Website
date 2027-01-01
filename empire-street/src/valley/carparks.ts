@@ -46,8 +46,9 @@ export class CarParks {
       const bays: Bay[] = park.bays.map((_, index) => ({ index, rest: 0 })), yard = { park, bays };
       const full = (i: number) => i < bays.length && (i * 2 + n) % 3 !== 1;
       for (const [i, b] of bays.entries()) if (full(i)) {
-        const e = park.edge!, long = (i + n) % 5 === 4 && !full(i + 1), car = traffic.make(long ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, long ? 2.2 : 1.86), p = park.place.toWorld({ x: park.bays[i], z: park.deep });
+        const e = park.edge!, long = (i + n) % 5 === 4 && !full(i + 1), car = traffic.make(long ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, long ? 2.2 : 1.86);
         if (!long) traffic.restyle(car);
+        const p = park.place.toWorld({ x: park.bays[i], z: park.stand(car.length) });
         car.off = true; car.v = 0; b.car = car; b.owner = randomLook(); b.rest = 14 + Math.random() * 90; traffic.park(car); traffic.pose(car, p.x, p.z, park.place.turn + Math.PI, 0);
       }
       return yard;
@@ -75,7 +76,7 @@ export class CarParks {
       key: park.id, edge: park.edge!, dir: park.dir, gate: () => park.gateIn, kind: 'car',
       ready: () => { const at = this.free(y, car), ok = !y.mover && !this.afoot(y) && at.length > 0 && this.open(y); for (const b of y.bays) if (b.due === car) b.due = undefined; if (ok) at[Math.floor(at.length / 2)].due = car; return ok; },
       arrive: () => {
-        const b = y.bays.find(o => o.due === car)!, track = new Track([...park.way.in.slice(0, -1), ...park.into(b.index)].map(p => park.place.toWorld(p))), a = track.point(0);
+        const b = y.bays.find(o => o.due === car)!, track = new Track([...park.way.in.slice(0, -1), ...park.into(b.index, car.length)].map(p => park.place.toWorld(p))), a = track.point(0);
         b.due = undefined; b.car = car; b.owner = randomLook(); car.off = false; car.goal = undefined; car.shift = 0;
         this.traffic.park(car); y.mover = { bay: b, car, way: 'in', track, s: 0, v: car.v, stop: track.long, stuck: 0, off: { x: car.x - a.x, z: car.z - a.z } };
       },
@@ -101,7 +102,7 @@ export class CarParks {
   private inside(y: Yard, w: NonNullable<Bay['walk']>) { return y.park.distance(w.track.point(w.run).x, w.track.point(w.run).z) < -0.4; }
 
   private leave(y: Yard, b: Bay) {
-    const { park } = y, line = park.into(b.index).reverse(), end = line[line.length - 1]; line.push({ x: end.x - 0.4, z: end.z });
+    const { park } = y, line = park.into(b.index, b.car!.length).reverse(), end = line[line.length - 1]; line.push({ x: end.x - 0.4, z: end.z });
     const track = new Track(line.map(p => park.place.toWorld(p))), car = b.car!;
     car.off = false; y.mover = { bay: b, car, way: 'back', track, s: 0, v: 0, stop: track.long, stuck: 0, off: { x: 0, z: 0 } };
   }

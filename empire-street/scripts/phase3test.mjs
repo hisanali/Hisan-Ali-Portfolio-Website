@@ -222,7 +222,7 @@ await page.waitForTimeout(350);
 await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => [...document.querySelectorAll('.district .row .row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')));
-const shops = map.filter((n) => n !== 'Beach entrance');
+const shops = map.filter((n) => n !== 'Beach entrance' && n !== 'Picnic for two');
 check('world map lists the businesses of the first street, the far side tagged "across the road"',
   ['Patty Palace', 'Bean Scene', 'Crust & Co.', 'Golden Crumb', 'Lucky Noodle across the road', 'Pixel Arcade across the road', 'Pearl Tea across the road'].every((n, i) => shops[i]?.startsWith(n))
   && shops.length === 21, JSON.stringify(map));

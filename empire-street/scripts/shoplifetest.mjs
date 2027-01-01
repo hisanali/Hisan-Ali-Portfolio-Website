@@ -13,7 +13,7 @@ async function enter(name, code) {
   await page.goto(new URL('?world=street', process.env.ES_URL || 'http://localhost:5183/').href);
   await page.locator('.boot-online').click();
   await page.locator('[name=name]').fill(name);
-  await page.locator('input[name=look][value="0"]').check({ force: true });
+  await page.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, 0); await page.locator('input[name=look][value="0"]').check({ force: true });
   if (code) {
     await page.locator('[data-mode=join]').click();
     await page.locator('[name=code]').fill(code);

@@ -331,7 +331,7 @@ export class Transit {
   }
   /** Something that has been held up far too long, with nobody looking, is put back on the road a little farther on. */
   private unstick(c: Car) {
-    const h = c.halt; if (!h || c.halted || c.waited < 50 || c.turn || (this.aboard && (this.aboard.bus ?? this.aboard.taxi)!.car === c) || !this.traffic.hidden(c.x, c.z)) return;
+    const h = c.halt; if (!h || c.halted || c.waited < (c.turn ? 75 : 50) || (this.aboard && (this.aboard.bus ?? this.aboard.taxi)!.car === c) || !this.traffic.hidden(c.x, c.z)) return;
     const s = h.at - h.dir * 6, f = this.net.frame(h.edge, s, -h.dir * h.edge.spec.lane); if (!this.traffic.hidden(f.x, f.z)) return;
     const { goal, halt } = c; this.traffic.drop(c); this.traffic.clear(f.x, f.z, 12); this.traffic.enter(c, h.edge, h.dir, s, f.x, f.z, Math.atan2(f.tx * h.dir, f.tz * h.dir), 2); c.goal = goal; c.halt = halt;
   }

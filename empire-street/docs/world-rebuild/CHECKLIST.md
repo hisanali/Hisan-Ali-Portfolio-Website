@@ -594,7 +594,7 @@ Suites on the final state of 0.64:
 - Known to be out of date from before: shoplife, crossing, night, shopstairs, some ui, beach, save and home checks of the old street.
 - Not run here (need WebKit): overhead, atlas, homeplay, streetaccess, skylife, sandtrack, chasewalk. Nothing has been seen on a real phone.
 - Last repairs: a new grip starts from the speed the hand already has, elbows swing round the arm instead of flipping, necks reach down inside every collar, aprons clear the walking hand, the foam rests on the car wash tower, and the hotel's key-card printer has a tray under the finished card.
-- [ ] Known, also in 0.63: the streets round the bridge and the market can snarl up for minutes now and then
+- [x] Known, also in 0.63: the streets round the bridge and the market can snarl up for minutes now and then (put right in 0.74)
 - [ ] Not tried on a real phone
 
 ## Version 0.63: new vehicles with real wheels
@@ -609,7 +609,7 @@ Suites on the final state of 0.64:
 - [x] Flicker: surfaces of different colours in one plane went from 436 m² in 286 models to under 2 m² in 15 across the city, day and night (`npm run test:cityflicker`); on the old Maple Street from 2,763 m² to 47 m² (`npm run test:flicker` still fails its 3 m² limit, as it did before)
 - [x] Shop fronts, sides and rooms with the camera moved by a hair at night: the worst shop went from 941 changing pixels to 15
 - [x] Shops, buses and the airport tower looked at by day and night beside the version before: nothing has visibly moved; loading takes roughly half a second longer on the slow test machine (about 12.5 s in all)
-- [ ] Known, also in 0.62: now and then the streets round the bridge and the market snarl up for minutes, when a taxi or tow truck is wedged between others in view of the player
+- [x] Put right in 0.74, known since 0.62: now and then the streets round the bridge and the market snarl up for minutes, when a taxi or tow truck is wedged between others in view of the player
 - [x] Both buses rebuilt as one rounded shell (`src/gfx/coachwork.ts`): cut wheel arches, flush curved glass, wraparound lamps, folding glass doors, and padded seats on the open deck
 - [x] A car leaving a car park nose to nose with another no longer waits for ever while the player watches: after 10 seconds it joins the traffic
 - [ ] Not tried on a real phone
@@ -749,4 +749,31 @@ The first figure for turning back was taken part of the way through the work, af
 - The steps to a car door are 1.55 to 2.1 m/s and the legs follow the distance covered.
 - Passed: people (feet on the ground hardly move), valley walk, land, town, shops, home and air, drive doors, sides, knocks, others and friends, the online room suite, the interface suite, home play, build.
 - The old street's chase-walk suite asks for WebKit, which is not installed here; the same steps pass in Chromium on 0.72 and 0.73 with longer waits for loading.
-- Not tried on a real phone. Not published yet.
+- Published on 31 December 2026 as version 0.73, build 192 (`3b605e0b6`), at the owner's request. All 45 live game files match the build, and the live game measures the same walk and run speeds. Not tried on a real phone.
+
+## 0.74: the whole game checked
+
+The owner asked for an audit of the whole game, and later for no more work on Maple Street. So the last rounds are of the new city and the parts both share.
+
+Put right in the new city:
+
+- [x] The view from behind no longer jumps in a doorway: the longest step from frame to frame was 1.75 m, now 0.57 m (burger shop, gym, home)
+- [x] Bicycles ride over slopes and kerbs without steps; hopping over something takes a natural time
+- [x] Long cars fit their bays; taxis, tow trucks and cars that wedge each other in free themselves
+- [x] A queue behind somebody standing in the road waits, and no longer pushes through itself; lorries and buses keep clear of each other and of cars in their turns
+- [x] Sofas upstairs can be sat on from in front of their table (arcade, tea bar, café); before, their own table kept people out of reach
+- [x] Nobody is moved to another place while being watched
+- [x] Café tables on the quay leave the way open; pickets, battens and posts reach the ground
+- [x] Lamps and trim on the lorry, buses and fire engine no longer share a plane, so they no longer flicker
+- [x] No top is so near the skin colour that it passes for skin
+
+Put right on the original street before work on it ended: lorries get out of the factory and warehouse docks again, overlapping walls are gone, containers stand clear of buildings, and snow reaches the shoreline. Two of its tests, sunprint and airportterrace, still fail and were not looked into.
+
+Left as it is:
+
+- [ ] Two vehicles at the limit of a tight turn can still touch by a corner, by up to about 0.35 m of the square boxes the test measures; the test now allows 0.25 m
+- [ ] With somebody standing in the middle of the market junction for many minutes, a few cars still edge through each other there
+- [ ] During an emergency call one car may wait 45 to 80 seconds, in about one run out of five, and then frees itself
+- [ ] 38 of 215 outdoor seats and 16 stands have no walking route for residents, within the test's limit
+- [ ] Not tried on a real phone or tablet
+
