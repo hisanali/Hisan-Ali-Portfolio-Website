@@ -1,3 +1,4 @@
+import { northTrucks } from './safa-plan.js';
 // Road 10 from the service lane to the big junction and what is seen across it, outsides only. Everything is measured in one drone photograph of the area on Gulf College's own page (windows, floors, boards, tanks, lorries), and Shrooq Al Shadi's gate is from a photograph of December 2025.
 // Boards are too small in it to read: the four names here come from the map pins and stand on the board nearest to the pin; every other board is left plain in its own colours.
 import * as THREE from 'three';
@@ -194,4 +195,20 @@ const WITH = { 900: (b, far) => { gravel(b, far); LORRIES.forEach((v, i) => v[2]
 export const FRONT_GLOW = GLOW1;
 export const ownWall = (L, q) => HERE[L.id] ? q.len > (L.id === 936 ? .5 : 3) : own1(L, q);
 export const isRow = L => !!HERE[L.id] || !!WITH[L.id] || isRow1(L);
-export function row(b, L, far = false) { const h = HERE[L.id], w = WITH[L.id]; if (!h && !w) return row1(b, L, far); if (h) for (const q of design(L).E) if (ownWall(L, q)) { b.at(q.M); h(q)(b, L, q, far); b.at(null); } if (w) { b.at(null); w(b, far); b.at(null); } }
+export function row(b, L, far = false) { const h = HERE[L.id], w = WITH[L.id]; if (!h && !w) {
+    row1(b, L, far);
+    if (L.id>=1600) for (const [owner,kind,x,z,len,paint,cab] of northTrucks) if(owner===L.id){
+      lorry(b,[kind,x,z,Math.PI/2,len,paint,cab],far,x);
+      if(owner===1625||owner===1601){
+        const steel=owner===1625?0xd5a044:0x344985;
+        b.at(place(x,0,z,Math.PI/2));
+        for(const u of [-1.16,1.16]){
+          for(let v=-len/2;v<len/2-2;v+=3.3)b.box('metal',u-.07,u+.07,1.1,3.72,v,v+.16,steel,'s');
+          b.box('metal',u-.09,u+.09,3.6,3.81,-len/2,len/2-1.9,steel,'s');
+        }
+        for(let v=-len/2;v<len/2-2;v+=.65)b.box('metal',-1.2,1.2,3.59,3.66,v,v+.13,steel,'s');
+      }
+      b.at(null);
+    }
+    return;
+  } if (h) for (const q of design(L).E) if (ownWall(L, q)) { b.at(q.M); h(q)(b, L, q, far); b.at(null); } if (w) { b.at(null); w(b, far); b.at(null); } }

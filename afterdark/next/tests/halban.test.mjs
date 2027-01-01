@@ -143,3 +143,17 @@ test('Halban continues past Umarjaan to Al Safa with both lanes clear', async ()
   for(const [x,z] of [[313,-13],[317,-13],[1090,-10],[1426,11]])assert.deepEqual(collide(x,z,1.2),[x,z]);
   assert.ok(solid(1090,1,-22) && solid(1426,1,27));
 });
+
+test('Halban showroom groups and construction yards remain solid while the side lanes stay open', async () => {
+  const { northTrucks } = await import('../src/mabela/safa-plan.js');
+  const { near } = await import('../src/mabela/ground.js');
+  for (const [x,z] of [[420,-37],[443,-35],[494,-40],[648,-31],[692,-30],[781,-29],[935,-28],[974,-25],[1207,15],[1335,20],[435,13]]) {
+    assert.ok(solid(x,1,z), 'Missing frontage at '+[x,z]);
+  }
+  for(const [owner,,x,z,len] of northTrucks){
+    assert.ok(byId.has(owner));
+    assert.ok(solid(x,1,z));
+    for(const dx of [-len/2,0,len/2])assert.ok(near(x+dx,z).d>1.2, 'Truck over road at '+x);
+  }
+  for(const [x,z] of [[365,-10],[479,-34],[626,-29],[712,-35],[1073,10],[1398,10]])assert.deepEqual(collide(x,z,1),[x,z]);
+});

@@ -1,8 +1,7 @@
 // What each real outline in the block is. The place, the footprint and the streets are the real ones; `sure` says how the kind and height are known:
 // 2 from photographs of that very building, 1 from the map and open listings, 0 approximate (no photograph we may look at was found yet).
-import { FAR } from './data.js';
-import { northLots, promoted } from './safa-plan.js';
-import { OUTLINES, pairs, near, toSeg, ring, wall, post, WAYS, within } from './ground.js';
+import { northLots, northTrucks } from './safa-plan.js';
+import { box, OUTLINES, pairs, near, toSeg, ring, wall, post, WAYS, within } from './ground.js';
 import { rng } from '../build-rng.js';
 const PI = Math.PI, T = {}; const set = (kind, o, ...ids) => { for (const i of ids) T[i] = { kind, ...o }; };
 set('bella', { h: 12.41, sure: 2 }, 0); set('mosque', { h: 8.5, sure: 2 }, 5); set('hotel', { floors: 10, h: 34.4, sure: 2 }, 3);
@@ -85,18 +84,10 @@ Object.assign(CUT, {
   916: [-681.65,488.8,-681.5,492.15,-686.4,492.6,-686.2,498.2,-675.4,497.8,-675.7,488.5],
   1019: [-612.9,642.5,-608.1,642.3,-608.55,631.4,-613.4,631.6]
 });
-for (const [id,a,b,c,d,floors] of northLots) {
+for (const [id,a,b,c,d,floors,h] of northLots) {
   MORE.push([id,R4(a,b,c,d)]);
-  set(floors===1?'row':'mixed',{floors,...(id===1601?{h:13,bare:1}:id===1600?{h:6.8,bare:1}:{})},id);
+  set(floors===1?'row':'mixed',{floors,h:id===1601?13:id===1600?6.8:h,bare:1},id);
 }
-FAR.forEach(([x,z,l,w,deg],i)=>{
-  if (!promoted(x,z) || x>=1028) return;
-  if (x===465) w=17;
-  if (x===573 && z===-75) l=21;
-  const a=deg*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
-  MORE.push([2000+i,[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([u,v])=>[x+(c*u*l-s*v*w)/2,z+(s*u*l+c*v*w)/2])]);
-  set('row',{floors:1},2000+i);
-});
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -141,3 +132,14 @@ export const COURTS = [];
 // open yards that do not touch a street: Arsalan's big car park, AWS's forecourt and the sign works' yard
 for (const [id, n, d, mat] of [[1, 0, 9.4, 'brown'], [26, 1, 21.4, 'brown'], [320, 1, 21.75, 'brown'], [307, -1, 2.45, 'grey'], [616, -1, 20.5, 'brown'], [710, 1, 12, 'hex'], [629, 1, 8, 'brown'], [703, 0, 2.4, 'brown'], [469, 0, 9.5, 'grey'], [300, 0, 4.8, 'mix'], [6, 0, 4.8, 'grey'], [26, -1, 4.8, 'mix'], [724, 1, 5.2, 'grey'], [724, 0, 5.2, 'grey'], [726, 0, 5.4, 'grey'], [720, 0, 6.4, 'grey'], [721, 0, 5.6, 'grey']]) { const L = byId.get(id), e = L.edges.filter(e => n ? e.n[1] * n > .9 : e.n[0] < -.9).sort((a, b) => b.len - a.len)[0]; if (!COURTS.some(c => c.e === e)) COURTS.push({ L, e, d, mat }); }
 export { WAYS };
+
+// Paved strips only on the public fronts. Retain gravel in the truck yards.
+for (const [id] of northLots) {
+  if (id>=1730 || [1704,1706,1707,1713,1714,1715,1718,1723,1725,1726,1620,1621].includes(id)) continue;
+  const L=byId.get(id);
+  for(const e of L.edges) if(e.n[1]*Math.sign(L.z)<-.9 && e.cls==='t' && e.rd>2.5) {
+    COURTS.push({L,e,d:Math.min(e.rd-.5,10),mat:id===1601?'mix':id===1719?'brown':'grey'});
+  }
+}
+
+for(const [,,x,z,len] of northTrucks) box(x-len/2,x+len/2,z-1.2,z+1.2,3.1);
