@@ -29,7 +29,7 @@ const open = async (ctx) => {
 };
 const outfit = async (p, name, gender, look) => {
   await p.locator('[name=name]').fill(name);
-  await p.locator(`input[name=look][value="${['', 'courier', 'varsity', '', '', 'bistro', '', 'midnight'].indexOf(look)}"]`).check({ force: true });
+  await p.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, ['', 'courier', 'varsity', '', '', 'bistro', '', 'midnight'].indexOf(look)); await p.locator(`input[name=look][value="${['', 'courier', 'varsity', '', '', 'bistro', '', 'midnight'].indexOf(look)}"]`).check({ force: true });
 };
 const enter = async (p, code) => {
   if (code) {

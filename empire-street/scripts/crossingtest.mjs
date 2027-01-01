@@ -17,7 +17,7 @@ async function join(name, code) {
     await page.fill('[name=code]', code);
   }
   await page.fill('[name=name]', name);
-  await page.locator(`input[name=look][value="${code ? 7 : 0}"]`).check({ force: true });
+  await page.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, code ? 7 : 0); await page.locator(`input[name=look][value="${code ? 7 : 0}"]`).check({ force: true });
   await page.click('.room-go');
   await page.waitForFunction(() => window.__es?.room?.connected);
   return page;

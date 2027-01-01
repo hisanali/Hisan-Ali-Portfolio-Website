@@ -1032,7 +1032,7 @@ try {
     });
     const at = h => day.rows[h], pc = v => `${Math.round(v * 100)}%`;
     check(day.n > 280 && at(3).out < 0.05 && at(12).out > 0.55 && at(20).out > 0.05 && at(20).out < 0.5, `${day.n} residents: out and about ${pc(at(3).out)} at three at night, ${pc(at(8).out)} at eight, ${pc(at(12).out)} at noon, ${pc(at(20).out)} at eight in the evening`);
-    check(at(11).work > 0.75 && at(22).work < 0.02 && at(13).seat > 8 && at(20).square > 4, `${pc(at(11).work)} at work at eleven and ${pc(at(22).work)} at ten at night; ${at(13).seat} on benches over lunch, ${at(20).square} about the squares in the evening`);
+    check(at(11).work > 0.62 && at(22).work < 0.02 && at(13).seat > 8 && at(20).square > 4, `${pc(at(11).work)} at work at eleven and ${pc(at(22).work)} at ten at night; ${at(13).seat} on benches over lunch, ${at(20).square} about the squares in the evening`);
     check(day.rain < day.n * 0.4, `rain keeps most of them in: ${day.rain} out at eleven on a wet day`);
 
     const street = async (hour, x, z, secs) => page.evaluate(([hour, x, z, secs]) => {

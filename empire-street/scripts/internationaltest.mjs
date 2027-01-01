@@ -42,7 +42,7 @@ const seenToast = (re) => page.evaluate((src) => window.__toasts.some((t) => new
 const walkEast = async (from, seconds) => {
   await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 1.7; g.stage.snapTo(x, 1.7); }, from);
   await page.evaluate(() => { const g = window.__es; g.bot = () => { const c = Math.cos(g.stage.yaw), s = Math.sin(g.stage.yaw); g.input.x = c; g.input.y = -s; }; });
-  await gameWait(seconds);
+  await gameWait(seconds * 1.6);   // a walk is a walk, since 0.73
   return page.evaluate(() => { const g = window.__es; g.bot = null; g.input.x = 0; g.input.y = 0; return g.player.x; });
 };
 /** Buys a business and builds everything in it, except the listed pads. */

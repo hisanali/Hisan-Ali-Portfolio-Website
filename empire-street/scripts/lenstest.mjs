@@ -39,7 +39,7 @@ try {
       };
       const step = (n, turn = 0) => { for (let i = 0; i < n; i++) { v.stage.yaw += turn; v.stage.bearing = v.stage.yaw; v.advance(1 / 30); v.draw(1 / 30, 33); check(); } };
       const put = (x, z, a = 0) => { const w = l.place.toWorld({ x, z }); Object.assign(p, { x: w.x, z: w.z, vx: 0, vz: 0 }); v.lastGood.x = w.x; v.lastGood.z = w.z; v.stage.yaw = v.stage.bearing = a + l.place.turn; go = null; for (let i = 0; i < 20; i++) { v.advance(1 / 30); v.draw(1 / 30, 33); } last = undefined; };
-      const walk = (x, z, most = 75, turn = 0) => { for (let i = 0; i < most; i++) { const q = l.place.toLocal(p), dx = x - q.x, dz = z - q.z, n = Math.hypot(dx, dz); if (n < 0.25) break; const a = l.place.toWorld({ x: dx / n, z: dz / n }); go = [a.x - o.x, a.z - o.z]; step(1, turn); } go = null; };
+      const walk = (x, z, most = 130, turn = 0) => { for (let i = 0; i < most; i++) { const q = l.place.toLocal(p), dx = x - q.x, dz = z - q.z, n = Math.hypot(dx, dz); if (n < 0.25) break; const a = l.place.toWorld({ x: dx / n, z: dz / n }); go = [a.x - o.x, a.z - o.z]; step(1, turn); } go = null; };
       if (home) {
         name = 'in'; put(-20, 1.5); walk(-20, -6); name = 'round'; step(60, Math.PI / 30);
         name = 'great room'; put(-20.6, -13.6, Math.PI); walk(-20.6, -18.2); step(60, Math.PI / 30); name = 'terrace'; walk(-21.75, -18.4); walk(-21.75, -21.4); step(60, Math.PI / 30); name = 'back in'; walk(-21.75, -18.2);

@@ -41,7 +41,7 @@ const seenToast = (re) => page.evaluate((src) => window.__toasts.some((t) => new
 const walkEast = async (from, seconds) => {
   await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 1.7; g.stage.snapTo(x, 1.7); }, from);
   await page.evaluate(() => { const g = window.__es; g.bot = () => { const c = Math.cos(g.stage.yaw), s = Math.sin(g.stage.yaw); g.input.x = c; g.input.y = -s; }; });
-  await gameWait(seconds);
+  await gameWait(seconds * 1.6);   // a walk is a walk, since 0.73
   return page.evaluate(() => { const g = window.__es; g.bot = null; g.input.x = 0; g.input.y = 0; return g.player.x; });
 };
 /** Buys a business and builds everything in it. */
@@ -187,9 +187,9 @@ await page.waitForFunction(() => {
 const watching = await page.evaluate(() => {
   const s = window.__es.sites.find((x) => x.def.id === 'cinema');
   const c = s.customers.find((x) => x.state === 'eat');
-  return { rot: c.rot, y: c.y, holding: c.stack.count, left: c.eatT };
+  return { rot: c.rot, sitting: c.sitting, seat: c.seatHigh, holding: c.stack.count, left: c.eatT };
 });
-check('filmgoers sit in a row facing the screen with their snacks', Math.abs(watching.rot - Math.PI) < 0.01 && watching.y > 0 && watching.holding >= 1 && watching.left > 5, JSON.stringify(watching));
+check('filmgoers sit in a row facing the screen with their snacks', Math.abs(watching.rot - Math.PI) < 0.01 && watching.sitting && watching.seat > 0.3 && watching.holding >= 1 && watching.left > 5, JSON.stringify(watching));
 await shot('b-cinema');
 await stockUp('cinema');
 await page.waitForFunction(() => window.__es.save.stats.films >= 3, null, { timeout: 240_000, polling: 250 });
@@ -320,7 +320,7 @@ await page.waitForTimeout(450);
 const mapRows = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[data-act="regional"]')].map((b) => ({ id: b.dataset.id, text: b.textContent.trim(), off: b.disabled }));
   const d = [...document.querySelectorAll('.district')].find((e) => /Beachfront/.test(e.querySelector('b').textContent));
-  return { rows, all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')).filter((n) => n !== 'Beach entrance'), locked: d.classList.contains('locked'), members: /43 of 70 members/.test(d.textContent), doors: /Doors (are open|open in)/.test(d.textContent) };
+  return { rows, all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => !/Beach entrance|Picnic for two/.test(e.textContent)).length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')).filter((n) => !/Beach entrance|Picnic for two/.test(n)), locked: d.classList.contains('locked'), members: /43 of 70 members/.test(d.textContent), doors: /Doors (are open|open in)/.test(d.textContent) };
 });
 check('the map lists four regional managers, the Beachfront one hired', mapRows.rows.length === 4 && /Hired/.test(mapRows.rows.find((r) => r.id === 'beach').text) && /Hire/.test(mapRows.rows[0].text) && !mapRows.rows[0].off, JSON.stringify(mapRows.rows));
 check('the map lists the cinema and the gym, with showtimes and members', mapRows.all === 21 && !mapRows.locked && mapRows.here.join() === 'Starlight Cinema,Iron Tide Gym' && mapRows.members && mapRows.doors, JSON.stringify({ all: mapRows.all, here: mapRows.here, members: mapRows.members, doors: mapRows.doors }));

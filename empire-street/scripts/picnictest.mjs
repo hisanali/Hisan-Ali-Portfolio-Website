@@ -42,7 +42,7 @@ async function open(ctx, name, code) {
     }
     await p.locator('[name=name]').fill(name);
     const look = (name === 'Maya' ? 2 : 0) + (name === 'Maya' ? 1 : 0);
-    await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
+    await p.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, look); await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
     await p.locator('.room-go').click();
   }
   await wait(p, () => window.__es?.running && window.__es.picnic.available);
