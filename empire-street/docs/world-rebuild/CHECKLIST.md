@@ -777,3 +777,4 @@ Left as it is:
 - [ ] 38 of 215 outdoor seats and 16 stands have no walking route for residents, within the test's limit
 - [ ] Not tried on a real phone or tablet
 
+- Published on 1 January 2027 as version 0.74, build 193 (`648c29f07`), at the owner's request. All 45 live game files match the build, and in the live game the view moves at most 0.38 m from frame to frame on the way into the burger shop.
