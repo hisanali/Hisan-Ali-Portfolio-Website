@@ -1,0 +1,7 @@
+// Rooms seen from the street carry their own lamplight: whatever is drawn inside `indoors` goes to materials that also glow a little in their own colours once the lamps are on, so a lit shop reads as lit without a real light in each.
+const TO = { wall: 'inwall', plain: 'in', board: 'in', fabric: 'in', wood: 'in', metal: 'in', tile: 'infloor', pave: 'infloor' }, DIM = { wall: 'dimwall', plain: 'dim', board: 'dim', fabric: 'dim', wood: 'dim', metal: 'dim', tile: 'dim', pave: 'dim' };
+export function indoors(b, f, how) { const T = how === 'dim' ? DIM : TO, own = Object.getPrototypeOf(b).bin, had = Object.hasOwn(b, 'bin'), was = b.bin; b.bin = m => { const k = m.slice(-1), s = k === '~' || k === '+' ? k : '', n = s ? m.slice(0, -1) : m; return own.call(b, (T[n] || n) + s); }; f(); if (had) b.bin = was; else delete b.bin; }
+export function indoorMaterials(W) {
+  const made = (id, o) => { const m = W.M({ roughness: .75, envMapIntensity: .5, emissive: 0xfff1dc, emissiveIntensity: 0, side: 2, ...o }, { noCast: 1 }), was = m.onBeforeCompile; m.onBeforeCompile = s => { was.call(m, s); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=diffuseColor.rgb;'); }; m.customProgramCacheKey = () => 'indoors' + (o.map ? 1 : 0); return W.m[id] = m; };
+  const { wall, tile } = W.m; W.lamplit = [[made('in', {}), .52], [made('inwall', { map: wall.map }), .52], [made('infloor', { map: tile.map, roughness: .4 }), .36], [made('dim', {}), .24], [made('dimwall', { map: wall.map }), .24]];
+}

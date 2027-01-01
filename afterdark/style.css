@@ -176,3 +176,15 @@ body.underwater::after{content:'';position:fixed;inset:0;pointer-events:none;z-i
 
 #map-tp{background:linear-gradient(90deg,#2ec4a6,#3fa8ff);color:#04121a;font-weight:800;border:0}
 #map-tp:disabled{opacity:.4}
+
+/* The Oman build opens without booting the original city or touching its garage. */
+.ad-launch{display:grid;grid-template-columns:1.1fr 1fr;gap:10px}
+.ad-oman{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;background:linear-gradient(110deg,#72fff2,#84caff);color:#051321;font-size:16px;font-weight:800;text-decoration:none;border-radius:999px}
+.ad-oman:hover{filter:brightness(1.1)}
+.ad-oman:focus-visible{outline:3px solid white;outline-offset:3px}
+#gfx-pick .ad-launch{margin-top:6px}
+#gfx-pick .ad-oman{border-radius:12px}
+#gfx-pick .gp-go,#menu .ad-launch .primary{margin:0;background:#20202d;color:#f1f4ff;border:1px solid #ffffff38;letter-spacing:0;text-transform:none;box-shadow:none;padding:12px 16px;align-items:center}
+#gfx-pick .gp-go:hover,#menu .ad-launch .primary:hover{background:#343448}
+#loading:has(#gfx-pick){overflow:auto;place-content:safe center;padding:12px;touch-action:pan-y}
+@media(max-height:550px){#loading:has(#gfx-pick){gap:6px}#gfx-pick{gap:4px}#gfx-pick button[data-q]{padding:5px 10px;display:flex;gap:9px;align-items:center}#gfx-pick button b{white-space:nowrap}}
