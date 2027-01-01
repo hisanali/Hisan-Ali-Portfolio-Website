@@ -8,7 +8,15 @@ import { rng } from '../build-rng.js';
 export const PLOTS = [], ROADS = [], SHADES = [], ROCKS = [], SIGNPOSTS = [], ALLEYS = [], PIERS = [], GROUND = [{ mat: 'sand', x0: -860, x1: 345, z0: -345, z1: 854 }];
 const TONE = { grey: .1, hex: .18, red: .3, brown: .37, mix: .5, concrete: .7, dirt: .9 }, hyp = Math.hypot;
 /** paved pieces for the ground sheet: corners and which paving */
+// Interlocking paving follows the internal shop access lanes at Mabela Gate.
+const gatePads = [
+  [375,412,4,11],[423,445,3,10],[461,485,7.7,12],
+  [499,534,7,14],[546,571,10,17],[582,607,13,17],
+  [630,647,13,23],[694,718,12,17],[719,751,-25,-18],
+  [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
+];
 export const PADS = [
+  ...gatePads.map(([a,b,c,d])=>({p:[[a,c],[b,c],[b,d],[a,d]],tone:TONE.grey})),
   { p: [[10.6, -20.2], [10.6, -10.3], [-10.3, -10.3], [-10.3, 10.6], [-18.9, 10.6], [-18.6, -14], [-16.6, -18.6], [-13.6, -20.1]].reverse(), tone: .1, bella: 1 },
   { p: [[10.6, -20.2], [10.6, -10.3], [-19, -10.3], [-18.6, -14], [-16.4, -18.4], [-13.4, -20.1]], tone: .1 }, { p: [[-10.3, -10.6], [-10.3, 10.6], [-18.9, 10.6], [-18.7, -10.6]], tone: .1 },
   { p: [[.1, 0], [24.35, 0], [24.35, -13], [.1, -13]].map(([u, v]) => [-41.8 + u * .999 + v * .036, 202.4 - u * .036 + v * .999]), tone: .1 }, // Iron Dune's brick forecourt

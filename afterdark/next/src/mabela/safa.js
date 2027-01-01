@@ -17,7 +17,7 @@ const letters={
     fill(g,'Λ','sA',w/2,52,78,94,'#28668d');
   },
   dept:duo('Supermarket & Department Store','سوبر ماركت و متجر متعدد الأقسام',maroon),
-  pharmacy:duo('SAFA PHARMACY','صيدلية صفا','#274d93','#cf5d31'),
+  pharmacy:duo('DELTA PHARMACY','صيدلية دلتا','#274d93','#cf5d31'),
   travel:duo('AL ASAM TRAVEL','العاصم للسفر','#fffcf2'),
   entry(g){fill(g,'مدخل','sG',210,42,344,69,maroon);fill(g,'ENTRANCE','sA',210,127,360,58,maroon);},
   name:duo('UMARJAAN','عمر جان',red,green),

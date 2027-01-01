@@ -35,6 +35,13 @@ export const KERB = [], YARDCARS = [];
 
 // Nose-in parking with a break for the central mall entrance.
 for (const [x,z,yaw,types] of [
+  [379,6,.02,['pickup','sedan']],
+  [441,6,.1,['sedan']],
+  [525,9,.06,['suv','sedan']],
+  [549,13,3.1,['sedan','wagon']],
+  [601,13.4,.09,['pickup']],
+  [633,18,-.05,['hatch','van']],
+  [698,12,.08,['suv','sedan']],
   [1407,18,.02,['pickup','sedan','suv','sedan']],
   [1433,18,3.16,['suv','sedan','pickup','sedan','suv']],
   [1084,6,.08,['sedan','suv','sedan']],

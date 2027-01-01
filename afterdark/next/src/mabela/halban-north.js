@@ -5,6 +5,28 @@ import { fill } from './lettering.js';
 import { show, side } from './near.js';
 
 const signs = {
+  makanGate:['AL MAKAN DOORS & WINDOWS','المكان للأبواب والنوافذ','864e32','ffedc3','furn'],
+  marbleStair:['MARBLE STAIR','','333232','eee0b7'],
+  cargo:['ZMC EXPRESS CARGO','','1f3858','ffffff','signs'],
+  inspection:['فحص السيارات','','32383e','ffefc9','cars'],
+  lulu:['LuLu Exchange','لولو للصرافة','215194','ffffff','signs'],
+  irfan:['IRFAN AUTO DETAILING','','222630','eeeeec','cars'],
+  legend:['مركز الأسطورة لزينة السيارات','','252934','eaca79','cars'],
+  mazmoun:['MAZMOUN TIRE & WHEEL','المضمون الأول للإطارات','12272c','ffe03e','cars'],
+  sadween:['SADWEEN','سادوين','535358','4489f0','cars'],
+  horizon:['ALJAZEERA HORIZON','آفاق الجزيرة','233953','f3f1dc','cars'],
+  saWash:['SA CAR WASH & POLISH','','233137','f7f8fc','cars'],
+  luxury:['LUXURYO-WASH','','1b273b','eeeeea','cars'],
+  gallery:['ANSAR GALLERY','أنصار جاليري','eae8e1','b52486','furn'],
+  city:['مركز المدينة للسيراميك','','26292f','faf5da'],
+  adore:['ADORE INTERIORS','','38383a','d0ae79','furn'],
+  silver:['SILVER STRUCTURE INTERNATIONAL','','303743','eeeef5'],
+  computer:['النقطة العمياء لفحص وبرمجة السيارات','','212a33','efefef','cars'],
+  azzi:['AUTO AZZI LLC','','22252c','f8f4e8','cars'],
+  cafe9:['G9 CAFE','','211f1c','f2d6a3','cafe'],
+  home:['MAMLKAH HOME','','292726','d7b983','furn'],
+  chicken:['JUST DELICIOUS FRIED CHICKEN','','8e2722','faf8ee','cafe'],
+  openNow:['OPEN NOW','مفتوح الآن','b72d3d','ffffff'],
   doors:['DOORS & WINDOWS','الأبواب والنوافذ','222326','fff9eb','glass'],
   prestige:['PRESTIGE KITCHEN & CUPBOARDS','المهيبة للمطابخ والخزائن','333437','efac58','furn'],
   sale:['SALE OF DOORS','بيع الأبواب','232022','e2a244','furn'],
@@ -65,7 +87,11 @@ const signs = {
   site:['MABELAH GATE','بوابة المعبيلة','f0e9d5','ab4035'],
 };
 const layout = {
-  1700:'doors',1701:'sale best natural store',1702:'prestige',1703:'jaz',1705:'kam',
+  1730:'- - cargo',1731:'marbleStair makanGate makanGate',1732:'inspection -',
+  1733:'legend - irfan lulu',1734:'- mazmoun mazmoun',1739:'horizon sadween sadween',
+  1735:'saWash -',1768:'- luxury',1761:'adore city',1762:'silver',1763:'computer',
+  1764:'azzi',1765:'cafe9',1766:'home',1767:'chicken',
+  1701:'sale best natural store',1702:'prestige',1703:'jaz',1705:'kam',
   1708:'gulf',1709:'blue alma alma amal',1710:'shelf reem rovelo -',1711:'rocky',
   1712:'- - - - -',1716:'panorama',1717:'makan landmark',1719:'royal',
   1720:'glass supply ship decor',1721:'dot',1722:'spa spa tools shihab shihab',
@@ -78,23 +104,27 @@ const layout = {
   1623:'top',1624:'factory -',1627:'plus'
 };
 const atlas={}, bases={}, art={};
-const wide=new Set(['gulf','jaz','kam','rocky','panorama','top']);
-const subtitles={rocky:['SALE TYRES & ACCESSORIES','بيع الإطارات ولوازمها'],
+const wide=new Set(['sadween','mazmoun','gulf','jaz','kam','rocky','panorama','top']);
+const subtitles={
+  sadween:['CAR ACCESSORIES & UPHOLSTERY','زينة وتنجيد السيارات'],
+  mazmoun:['WHEEL ALIGNMENT & BRAKE REPAIR','إصلاح ميزان ومحاور وفرامل'],
+  rocky:['SALE TYRES & ACCESSORIES','بيع الإطارات ولوازمها'],
   panorama:['CERAMICS, BUILDING MATERIALS, SANITARY WARE, SWIMMING POOL SUPPLIES','سيراميك، مواد بناء، أدوات صحية، مستلزمات مسابح'],
   kam:['Retail Of Building Materials','تجارة مواد البناء'],alma:['SUPERMARKET','سوبرماركت']};
 for(const [i,key] of Object.keys(signs).entries()){
   const [en,ar,bg,fg]=signs[key];
-  atlas[key]=[i%5*408,Math.floor(i/5)*84,402,80];
+  atlas[key]=[i%6*340,Math.floor(i/6)*73,334,69];
   bases[key]='#'+bg;
   art[key]=(g,w,h)=>{
+    g.scale(334/402,69/80);
     const c='#'+fg;
-    if(!ar){fill(g,en,key==='royal'?'sO':'sA',201,40,378,54,c);return;}
+    if(!ar){fill(g,en,key==='royal'?'sO':/[ء-ي]/.test(en)?'sG':'sA',201,40,378,54,c);return;}
     if(wide.has(key)||key==='alma'){
       const sub=subtitles[key];
       fill(g,en,'sA',100,sub?26:40,186,sub?36:48,c);
       fill(g,ar,'sG',302,sub?26:40,186,sub?38:48,c);
       if(sub){
-        const ink=key==='alma'?'#ffcf50':key==='kam'?'#263b81':c;
+        const ink=key==='sadween'||key==='mazmoun'?'#fffdf5':key==='alma'?'#ffcf50':key==='kam'?'#263b81':c;
         fill(g,sub[0],'sA',100,62,185,21,ink);
         fill(g,sub[1],'sG',302,62,185,21,ink);
       }
@@ -172,6 +202,28 @@ const frontage=(b,L,q,far)=>{
     }
   }
   if(far)return;
+  if([1731,1733,1734,1739].includes(L.id)){
+    const base=L.id===1731?0x865338:L.id===1733?0x275994:L.id===1734?0x193834:0x50525a;
+    for(const {x,t,key} of runs){
+      for(const u of [x-.19,t+.19])b.box('board',u-.17,u+.17,0,3.12,-.21,0,base,'s');
+      if(key==='mazmoun'||key==='sadween'){
+        // Rim display behind each shop window.
+        for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+          const u=x+.41+i*.66,y=.47+.7*j;
+          b.box('metal',u-.33,u+.33,y-.345,y+.345,.17,.24,0x131b22,'s');
+          for(let h=0;h<12;h++){
+            const a=h*Math.PI/6,dx=.23*Math.sin(a),dy=.23*Math.cos(a);
+            b.box('metal',u+dx-.053,u+dx+.053,y+dy-.055,y+dy+.055,.11,.16,0xb6c0c9,'s');
+          }
+          b.box('metal',u-.075,u+.075,y-.075,y+.075,.1,.16,0xe3e3df,'s');
+        }
+      }
+    }
+    if(L.id===1739)for(let i=0;i<34;i++){
+      const x=.35+i*.72,y=5.19-.43*Math.sin(i*Math.PI/33);
+      b.box('glow',x,x+.061,y,y+.072,-.53,-.47,0xffdda0,'s');
+    }
+  }
   if(L.id===1708||L.id===1711||L.id===1716||L.id===1717){
     const trim=L.id===1708?0x28282a:L.id===1711?0x253156:0xe5dccc;
     for(const {x,t} of runs){
@@ -238,7 +290,33 @@ function scaffold(b,L,q,far){
 export const northWalls={};
 for(const id of Object.keys(layout))northWalls[id]=(b,L,q,far)=>{
   const front=L.z<0?q.e.n[1]>.9:q.e.n[1]<-.9;
+  if(L.id===1731&&q.e.n[0]<-.9){
+    backing(b,L,q,far);
+    sign(b,'makanGate',q.len-12,q.len,3.08,4.68,.48,0x70462e,far);
+    return;
+  }
   (front || (L.id===1720 && q.e.n[0]<-.9) ? frontage : backing)(b,L,q,far);
 };
 northWalls[1707]=scaffold;
-for(const id of [1730,1731,1732,1733,1734,1735,1737,1738,1739,1740])northWalls[id]=works;
+for(const id of [1737,1738,1740])northWalls[id]=works;
+
+
+// Ansar's two glazed levels and the red end panel are visible in its
+// Maps listing. The lettering within individual panes is not legible.
+northWalls[1760]=(b,L,q,far)=>{
+  if(q.e.n[1]<.9)return backing(b,L,q,far);
+  const windows=[];
+  for(const [a,e] of [[.55,10.7],[11.5,16.8],[17.6,26.8]]){
+    windows.push(cut(a,e,0,3.38),{x0:a,x1:e,y0:4.96,y1:8.06,nx:Math.round((e-a)/1.65),ny:1,f:0x38434a});
+    show(b,a,e,3.38,far,{in:'furn',n:6,at:2,two:true});
+  }
+  wall(b,L,q.len,windows,0x858c8f,far);
+  sign(b,'gallery',4,24,8.11,9.73,.39,0xeeeae5,far);
+  b.box('board',27.3,q.len,0,9.75,-.3,0,0xa6313e,'s');
+  sign(b,'openNow',27.4,31.9,2.75,4.66,.36,0xaa3442,far);
+  for(const x of [2.3,19.4]){
+    b.box('board',x,x+5.72,3.58,4.6,-.35,0,0x7aa331,'s');
+    print(b,'halbanNorthup','gallery',x+5.66,x+.06,3.68,4.51,-.37);
+  }
+  if(!far)spots(b,[3,7,12,15,20,25],3.34,-.32);
+};

@@ -50,7 +50,8 @@ const cen = p => { let a = 0, x = 0, z = 0; for (let i = 0; i < p.length; i++) {
 /** every building: outline, middle, kind, height, and for each wall its outward side, the street it looks at, and whether a neighbour stands close */
 /** outlines the open map draws twice, one inside another; and 1014, where the photograph shows open gravel */
 // Hut 935 is wholly inside the long shed (929).
-const TWICE = new Set([625, 640, 643, 935, 1014]);
+// Superseded by the truck apron and the service cabinet in front of Nama Majan.
+const TWICE = new Set([62, 82, 85, 625, 640, 643, 935, 1014]);
 // Keep survey data intact. These small game clearances compensate for assumed
 // road widths and overlapping roof outlines. They are not survey corrections.
 // Translate whole fronts with fitted shop bays to keep the glazing aligned.
@@ -84,6 +85,14 @@ Object.assign(CUT, {
   916: [-681.65,488.8,-681.5,492.15,-686.4,492.6,-686.2,498.2,-675.4,497.8,-675.7,488.5],
   1019: [-612.9,642.5,-608.1,642.3,-608.55,631.4,-613.4,631.6]
 });
+// The two commercial towers face the truck apron. Split their lower
+// rear wings so that they do not inherit the street-facing roof heights.
+CUT[78]=R4(222,245.6,-74,-49);
+CUT[109]=R4(248,269,-74,-48);
+CUT[75]=R4(240,246,-37,-33);
+set('mixed',{floors:9,h:31.2,bare:1},78,109,97);
+set('mixed',{floors:3,h:11.8,bare:1},72);
+set('hut',{floors:1,h:2.92,bare:1},75);
 for (const [id,a,b,c,d,floors,h] of northLots) {
   MORE.push([id,R4(a,b,c,d)]);
   set(floors===1?'row':'mixed',{floors,h:id===1601?13:id===1600?6.8:h,bare:1},id);

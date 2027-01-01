@@ -157,3 +157,18 @@ test('Halban showroom groups and construction yards remain solid while the side 
   }
   for(const [x,z] of [[365,-10],[479,-34],[626,-29],[712,-35],[1073,10],[1398,10]])assert.deepEqual(collide(x,z,1),[x,z]);
 });
+
+test('Bella approach towers, Mabela Gate and Ansar Gallery are part of the playable street', async () => {
+  const { apronWalls } = await import('../src/mabela/halban-apron.js');
+  const { northWalls } = await import('../src/mabela/halban-north.js');
+  for(const id of [72,78,97,109]){
+    assert.equal(typeof apronWalls[id],'function');
+    assert.equal(byId.get(id).floors,id===72?3:9);
+  }
+  for(const id of [1731,1733,1734,1739,1760,1761]){
+    const lot=byId.get(id);
+    assert.ok(solid(lot.x,1,lot.z));
+    assert.equal(typeof northWalls[id],'function');
+  }
+  for(const [x,z] of [[215,-15],[219,-15],[418,1],[497,5],[575,35]])assert.deepEqual(collide(x,z,1),[x,z]);
+});
