@@ -171,21 +171,25 @@ await a.evaluate(() => document.querySelector('.sheet-close').click());
 await a.waitForTimeout(350);
 const walk = async (page, key, ms) => {
   const s0 = await state(page);
-  await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key);
+  // By the game's own clock, so that a slow machine walks just as far.
+  const t0 = await page.evaluate(() => window.__es.save.stats.playTime);
+  await page.keyboard.down(key);
+  await page.waitForFunction(([t, s]) => window.__es.save.stats.playTime - t >= s, [t0, ms / 1000], { timeout: 60_000, polling: 30 });
+  await page.keyboard.up(key);
   await page.waitForTimeout(200);
   const s1 = await state(page);
   return { dx: s1.x - s0.x, dz: s1.z - s0.z };
 };
 await a.evaluate(() => { window.__es.travel('burger'); });
 await a.waitForTimeout(300);
-const up = await walk(a, 'w', 600);
+const up = await walk(a, 'w', 900);
 check('W walks into the screen in the angled view', up.dz < -0.8 && Math.abs(Math.atan2(up.dx, -up.dz) - (-before.yaw)) < 0.2, `moved ${up.dx.toFixed(2)}, ${up.dz.toFixed(2)}`);
 const entered = await state(a);
 check('walking forward from map arrival enters Patty Palace', entered.z < 0 && Math.abs(entered.x-8)<1, JSON.stringify({x:entered.x,z:entered.z}));
 // Measure horizontal input on clear pavement, away from the doorway jamb.
 await a.evaluate(() => { const g=window.__es; g.travel('burger'); g.player.z=2.1; });
 await a.waitForTimeout(300);
-const right = await walk(a, 'd', 500);
+const right = await walk(a, 'd', 700);
 check('D walks to the right of the screen', right.dx > 0.5 && Math.abs(right.dx * up.dx + right.dz * up.dz) < 0.25 * Math.hypot(right.dx, right.dz) * Math.hypot(up.dx, up.dz), `moved ${right.dx.toFixed(2)}, ${right.dz.toFixed(2)}`);
 await a.click('[data-open="settings"]');
 await a.waitForSelector('.sheet.on [data-act="view"]');
@@ -203,7 +207,7 @@ await a.waitForTimeout(350);
 if (shotDir) await a.screenshot({ path: `${shotDir}/classic.png` });
 await a.evaluate(() => { const g = window.__es; g.player.x = 7; g.player.z = 2.6; });
 await a.waitForTimeout(300);
-const north = await walk(a, 'w', 600);
+const north = await walk(a, 'w', 900);
 check('W walks straight north in the straight view', north.dz < -0.8 && Math.abs(north.dx) < 0.1, `moved ${north.dx.toFixed(2)}, ${north.dz.toFixed(2)}`);
 await a.evaluate(() => window.__es.persist());
 await boot(a);

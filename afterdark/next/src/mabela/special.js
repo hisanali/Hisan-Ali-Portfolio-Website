@@ -1,16 +1,16 @@
 // The hotel. Al Bayrahaa, with the second roof sign facing the Bella forecourt; its back, as seen from beside the mosque, too. The mosque is in mosque.js.
+import { hotelShops } from './bella-rear.js';
 import * as THREE from 'three';
 import { place } from '../build.js';
 import { rng } from '../build-rng.js';
 import { arch } from '../facade.js';
 import { ac, pipe } from '../fittings.js';
 import { frame, pierced, win, shade, roof, design } from './houses.js';
-import { board, byTrade } from './signs.js';
 import { roofSign } from './bella.js';
 import { LAMP } from '../glow.js';
 const PI = Math.PI;
 /** The hotel, after two photographs of its front (2020 and 2026): ten storeys, cream, with grey lattice screens running down it, small grey-framed windows with a plain shutter panel beside them, a glazed lobby under four grey sun sails, and letters standing on the roof. The other elevations are described below. */
-const HC = 0xe2dac9, FR = 0x8f8b84, SHUT = 0xc9c0ad, LATT = 0xdedcd6, G0 = 4.6, FL = 3.2, fy = k => G0 + (k - 1) * FL, GROUND = [[-9.5, -5.45], [-4.95, -3.5], [-3.1, 3.1], [3.5, 9.5]];
+const HC = 0xe2dac9, FR = 0x8f8b84, SHUT = 0xc9c0ad, LATT = 0xdedcd6, G0 = 4.6, FL = 3.2, fy = k => G0 + (k - 1) * FL, GROUND = [[-9.65, -6.65], [-6.35, -3.45], [-3.1, 3.1], [3.5, 9.5]];
 /** [middle, width, bottom, top, modules across] of each screen, metres from the middle of the front */
 const SCREENS = [-1, 1].flatMap(s => [[s * 7.7, 1.75, fy(2) - .35, fy(9) + 2.75, 1], [s * 5.2, 1.75, 4.35, fy(5) + 2.85, 1], [s * 5.2, 1.75, fy(8) - .1, fy(8) + 2.35, 1]]).concat([[0, 4.0, fy(3) - .4, fy(7) + 2.3, 2]]);
 function windows(e) { const c = e.len / 2, W = [], S = [], add = (x, k, w = 1.25) => W.push({ x0: c + x - w / 2, x1: c + x + w / 2, y0: fy(k) + .9, y1: fy(k) + 2.25, d: .14, n: (x * 9 + k * 13 | 0) & 63, lit: (k * 5 + (x + 12 | 0) * 3) % 3 === 0 }), shut = (x, k) => S.push([c + x - .38, c + x + .38, fy(k) + .9, fy(k) + 2.25]);
@@ -67,7 +67,7 @@ export function hotel(b, L) { const r = rng(9), H = L.h, Q = design(L); Q.col = 
     b.box('stone', -.07, e.len + .07, H, H + .12, -.12, .2, FR, ''); b.quad('wall', [0, H - 1.1, .16], [e.len, H - 1.1, .16], [e.len, H, .16], [0, H, .16], HC);
     if (e.front) { for (const s of SCREENS) screen(b, c, s); for (const s of [-1, 1]) { const m = c + s * 1.75; b.box('stone', m - 1.5, m + 1.5, fy(9) + .08, fy(9) + .24, -.72, 0, FR, 's'); b.box('stone', m - 1.36, m + 1.36, fy(9) - .3, fy(9) + .08, -.58, 0, shade(FR, 1.12), 's'); for (const k of [-1.1, 1.1]) b.box('stone', m + k - .1, m + k + .1, fy(9) - .7, fy(9) - .3, -.36, 0, FR, 's'); }
       for (const h of low) { b.pane(h.x0, h.x1, .06, h.y1, .29, 3, h.x0 * 9 & 63); const n = h.door ? 4 : Math.round((h.x1 - h.x0) / 2); for (let i = 0; i <= n; i++) { const x = h.x0 + (h.x1 - h.x0) * i / n; b.box('metal', x - .025, x + .025, 0, h.y1, .2, .29, 0x57524b, 's'); } if (h.door) b.box('metal', h.x0, h.x1, 2.35, 2.42, .2, .29, 0x57524b, 's'); }
-      board(b, byTrade('hotel')[0], c, 3.0, -.02, 3.9, .74, 0x8d8371); sails(b, e.len); b.box('fabric', c - 1, c + 1, .02, .04, -4.6, -.1, 0x4f7a3a, 'b'); b.box('glow', c - 2.6, c + 2.6, 3.17, 3.2, -.2, -.1, 0xffdca0, 't');
+      hotelShops(b); sails(b, e.len); b.box('fabric', c - 1, c + 1, .02, .04, -4.6, -.1, 0x4f7a3a, 'b'); b.box('glow', c - 2.6, c + 2.6, 3.17, 3.2, -.2, -.1, 0xffdca0, 't');
       for (const s of [-1, 1]) { const x = c + s * 1.35; for (let z = -4.4; z < -.4; z += .22) b.box('plain', x - .02, x + .02, .06, .86, z, z + .09, 0xf4f3ef, 'b'); for (const y of [.25, .66]) b.box('plain', x - .035, x + .035, y, y + .06, -4.45, -.3, 0xf4f3ef, ''); b.box('wall', x + s * .5 - .3, x + s * .5 + .3, 0, .55, -1.2, -.4, 0xd7d2c6, 'b'); b.geo('fabric', new THREE.IcosahedronGeometry(.46, 2).scale(.8, .9, 1), 0x3d6b34, place(x + s * .5, .95, -.8)); }
       roofSign(b, c, H + .75, .5); for (const y of [H + .7, H + 1.82]) b.box('metal', .8, e.len - .8, y - .03, y + .03, .55, .6, 0x55585c); for (let x = 1; x < e.len; x += 2.25) { b.box('metal', x - .03, x + .03, H - .2, H + 2.7, .6, .66, 0x55585c); b.box('metal', x - .02, x + .02, H, H + .06, -.7, .1, 0x55585c); b.box('glow', x - .1, x + .1, H + .02, H + .1, -.78, -.66, 0xfff0cc, ''); } }
     else if (e.gap > 1.5) for (let k = 1; k <= 9; k++) for (const x of [-5.4, 5.0]) if (r() < .55) ac(b, c + x, fy(k) + .5, r); pipe(b, .22, 0, H - 1, shade(HC, .9)); b.edge = null; }

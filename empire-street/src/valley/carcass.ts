@@ -193,10 +193,10 @@ export class Carcass {
   }
 
   /** The walls of one storey above the ground floor, with rows of windows. Returns its top. */
-  storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes>> = {}) {
+  storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes | Panes[]>> = {}) {
     const color = (s: Side) => s === 'front' ? walls.front : s === 'back' ? walls.back ?? walls.sides ?? walls.front : walls.sides ?? walls.front;
     // A wall nobody gave a surface to is plastered.
-    for (const s of ['front', 'back', 'west', 'east'] as const) { const c = color(s); if (!this.skins.some(k => k[0] === c)) this.skins.push([c, Skin.Lime]); this.wall(s, y, y + tall, c); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
+    for (const s of ['front', 'back', 'west', 'east'] as const) { const c = color(s); if (!this.skins.some(k => k[0] === c)) this.skins.push([c, Skin.Lime]); this.wall(s, y, y + tall, c); for (const r of [rows[s] ?? []].flat()) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
     return y + tall;
   }
   row(side: Side, y: number, p: Panes) {

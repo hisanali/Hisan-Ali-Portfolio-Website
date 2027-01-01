@@ -161,8 +161,27 @@ export function* outside(b) {
   }
   // the eye over the corner, and wires where they leave the wall
   b.at(null); b.box('plain', -10.36, -10.26, 2.72, 2.82, -10.72, -10.5, 0xe9e9e6); b.cyl('dark', -10.31, 2.72, -10.76, .035, .035, .05, 10, 0x111111);
-  // north and back walls are plain render: a few small windows, plant and pipes
-  const B = frame([10, -10.4], [10, 10.4], [1, 0]), C = frame([-10, 10.45], [10, 10.45], [0, 1]); for (const [M, L] of [[B, 20.8], [C, 20]]) { b.at(M); const hs = []; for (const y of [1.6, 5.6, 9.4]) for (let x = 3; x < L - 2; x += 4.6) if (r() < .6) hs.push({ x0: x, x1: x + .9, y0: y, y1: y + 1.0, d: .16, f: 0x3a3c3e, n: r() * 64 | 0 }); pierced(b, 0, L, 0, T + .06, hs, 'wall', 0xd8d5cd); for (const h of hs) win(b, h, r); for (let i = 0; i < 5; i++) ac(b, 1.6 + i * 3.9, 4.0 + (i % 2) * 3.9, r); pipe(b, .4, 0, T, 0xd0cdc5); pipe(b, L - 1.1, 0, T, 0xd0cdc5); }
+  // The window banks and vertical piers at the service alley mouth are
+  // visible from the cross street. Inner plant positions are estimated.
+  const B = frame([10, -10.4], [10, 10.4], [1, 0]), C = frame([-10, 10.45], [10, 10.45], [0, 1]);
+  for (const [M,L] of [[B,20.8],[C,20]]) {
+    b.at(M);
+    const hs = [];
+    for(const y of [1.6,5.6,9.4]) for(let x=3;x<L-2;x+=4.6){
+      if(M===C && x>10) continue;
+      if(r()<.6)hs.push({x0:x,x1:x+.9,y0:y,y1:y+1,d:.16,f:0x3a3c3e,n:r()*64|0});
+    }
+    if(M===C)for(const x of [10.49,13.69,16.89]){
+      hs.push({x0:x,x1:x+2.56,y0:4.42,y1:7.06,d:.18,f:0xdcded8,n:3,nx:3});
+      hs.push({x0:x,x1:x+2.56,y0:9.06,y1:10.56,d:.18,f:0xf0eee7,n:2,nx:4,ny:2});
+      b.box('render',x-.46,x-.17,0,T+.06,-.16,.02,0xb6b6b0,'s');
+      b.box('render',x-.16,x+2.68,8.25,8.71,-.06,.01,0xbcbdb8,'s');
+    }
+    pierced(b,0,L,0,T+.06,hs,'wall',0xd8d5cd);
+    for(const h of hs)win(b,h,r);
+    for(let i=0;i<(M===B?5:3);i++)ac(b,1.6+i*3.9,4+(i%2)*3.9,r);
+    for(const x of [.4,L-.4])pipe(b,x,0,T,0xd0cdc5);
+  }
   b.at(null); b.flat('stone', -9.9, 9.95, -10.3, 10.4, T - .9, 0xb9b4a8); for (const [x0, x1, z0, z1] of [[-9.7, -9.68, -10.1, 10.2], [-9.7, 9.8, -10.12, -10.1]]) b.box('wall', x0, x1, T - .9, T, z0, z1, 0xc9c6be, 'tb'); b.box('wall', -10, 10, T - .9, T + .06, 10.25, 10.44, 0xd8d5cd, 'bs'); b.box('wall', 9.8, 9.99, T - .9, T + .06, -10.2, 10.4, 0xd8d5cd, 'be');
   for (let i = 0; i < 6; i++) b.at(place(2 + (i % 3) * 2.4, T - .9, 1 + (i / 3 | 0) * 2.6)), b.box('metal', -.5, .5, 0, .15, -.4, .4, 0x6b6d6e), b.box('plain', -.55, .55, .15, 1.05, -.42, .42, 0xdcdbd5), b.cyl('dark', 0, 1.05, 0, .36, .36, .02, 18, 0x2a2b2c); for (const [x, z] of [[7.6, 7.4], [7.6, 4.8]]) b.at(place(x, T - .9, z)), b.cyl('plain', 0, .5, 0, .75, .75, 1.5, 18, 0xeceae4), b.cyl('plain', 0, 2.0, 0, .75, .2, .22, 18, 0xeceae4), b.box('metal', -.6, .6, 0, .5, -.6, .6, 0x77797a);
   // the stair tower standing up through the roof on the side street

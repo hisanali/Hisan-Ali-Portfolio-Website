@@ -36,6 +36,8 @@ export interface Car {
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
   /** Seconds it may still take to creep out of a jam nobody else can undo. */
   creep?: number;
+  /** How often it has tried that since it last got moving. */
+  tries?: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
   /** Out round something: how far ahead it will be back in its own lane. */
   out?: number;
@@ -215,7 +217,7 @@ export class Traffic {
     this.tended = 0.5; if (this.away.length) this.comeBack();
     const extra = this.cars.filter(c => c.extra).length, regular = this.cars.length - extra - this.cars.filter(c => c.role).length, want = Math.max(this.regulars * 0.45, this.regulars - Math.max(0, extra - 4));
     // Somebody hopelessly stuck, with nobody looking, starts again from another street.
-    const lost = this.cars.find(c => !c.extra && !c.role && !c.turn && !c.errand && c.waited > 45 && this.hidden(c.x, c.z));
+    const lost = this.cars.find(c => !c.extra && !c.role && !c.errand && c.waited > (c.turn ? 70 : 45) && this.hidden(c.x, c.z));
     if (lost) { this.drop(lost); this.resting.push(lost); return; }
     if (regular > want + 1) {
       const own = this.cars.filter(c => !c.extra && !c.role && !c.turn && !c.errand && this.hidden(c.x, c.z)), c = own.find(c => c.v > 0.5) ?? own[0];
@@ -541,8 +543,13 @@ export class Traffic {
     // Round a breakdown two queues can end up nose to nose with no room for anybody to give way. When whoever is at the
     // front has stood for longer than any queue takes, it edges by the others, one at a time, until it is clear of them.
     if (!this.cars.some(c => c.creep)) {
-      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
-      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && c.waited > (a?.waited ?? 0) ? c : a, undefined); if (first) first.creep = 25;
+      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && c.waited < 150 && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
+      // A queue behind somebody standing in the road is only waiting for them to step aside: nobody in it pushes through the rest.
+      const held = this.cars.filter(c => c.by === 'person' && c.waited > 8);
+      const patient = (c: Car) => { if (!held.length) return false; let o: unknown = c; for (let n = 0; n < 40 && o; n++) { const by: unknown = (o as Car).by; if (by === 'person') return true; if (!by || typeof by !== 'object') break; o = by; } return held.some(h => Math.hypot(h.x - c.x, h.z - c.z) < 70); };
+      // Whoever has tried already lets the next one have a go, or one that cannot get out would keep them all there.
+      const rank = (c: Car) => c.waited - 60 * (c.tries ?? 0);
+      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && (!a || rank(c) > rank(a)) && !patient(c) ? c : a, undefined); if (first) { first.creep = 25; first.tries = (first.tries ?? 0) + 1; }
     }
     // A stretch of road kept for one that is itself shut in keeps nobody else waiting.
     const going = (c: Claim) => c.moving && (c.idle ?? 0) < 7;
@@ -670,7 +677,9 @@ export class Traffic {
       if (car.creep) {
         // At least a few seconds of it, and then for as long as it is still beside somebody.
         car.creep = Math.max(0, car.creep - dt); if (car.creep < 20 && !this.cars.some(o => o !== car && overlap(o.box, car.box, 0.35))) car.creep = 0;
-        limit = 1.8; kept.length = round.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
+        // It edges past those across its way or coming towards it, never through the back of a queue it stands in.
+        const s0 = Math.sin(car.rot), c0 = Math.cos(car.rot), ahead = round.filter(o => { const x = o.x - car.x, z = o.z - car.z; return Math.cos(o.rot - car.rot) > 0.8 && x * s0 + z * c0 > car.length + o.length - 0.4 && Math.abs(x * c0 - z * s0) < 1.5 && !overlap(o.box, car.box, 0); });
+        limit = 1.8; kept.length = round.length = 0; round.push(...ahead); if ((car.tries ?? 0) > 1) stones.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
       }
       for (let d = car.length + 0.4; d < see && !blocked; d += 1.1) {
         const p = this.spot(car, d, probe);
@@ -718,7 +727,7 @@ export class Traffic {
       const before = car.v;
       car.v = limit < car.v ? Math.max(limit, car.v - (nudge ? 14 : 8.5) * dt) : Math.min(limit, car.v + 2.1 * dt);
       if (car.v < 0.03 && limit < 0.05) car.v = 0;
-      car.waited = car.v < 0.12 ? car.waited + dt : 0;
+      car.waited = car.v < 0.12 ? car.waited + dt : 0; if (car.tries && !car.creep && car.v > 1) car.tries = 0;
       if (car.siren) car.held = car.v < 0.3 ? Math.min(9, (car.held ?? 0) + dt) : Math.max(0, (car.held ?? 0) - car.v * dt * 0.5); else car.held = undefined;
       const step = (before + car.v) / 2 * dt - (car.rev ?? 0) * dt;
       car.moved = step;
@@ -965,9 +974,9 @@ export class Traffic {
     // Their centres pass well apart, but what about the corners?
     const sweep = (t: Turn, hw: number, hd: number) => { const r: Solid[] = [], l = t.line, n = l.length / 2; for (let i = 0; i < n; i++) { const j = Math.min(n - 2, i) * 2; r.push(solid(l[i * 2], l[i * 2 + 1], hw, hd, Math.atan2(l[j + 2] - l[j], l[j + 3] - l[j + 1]))); } return r; };
     const touch = (p: Solid[], q: Solid[]) => p.some(m => q.some(n => overlap(m, n, 0)));
-    const small = sweep(a, 0.95, 2.2), other = sweep(b, 0.95, 2.2);
+    const small = sweep(a, 0.95, 2.2), other = sweep(b, 0.95, 2.2), long = sweep(a, 1.18, 3.2), others = sweep(b, 1.18, 3.2);
     if (touch(small, other)) return 2;
-    return touch(sweep(a, 1.1, 2.95), other) || touch(small, sweep(b, 1.1, 2.95)) ? 1 : 0;
+    return touch(long, other) || touch(small, others) ? 1 : 0;
   }
 
   /** The insides of all the cars about. */

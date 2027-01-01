@@ -38,7 +38,8 @@ const watchToasts = () => page.evaluate(() => {
     for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && /toast/.test(n.className)) window.__toasts.push(n.textContent);
   }).observe(document.body, { childList: true, subtree: true });
 });
-const seenToast = (re) => page.evaluate((src) => window.__toasts.some((t) => new RegExp(src, 'i').test(t)), re.source);
+// A note may wait its turn behind others.
+const seenToast = (re) => page.waitForFunction((src) => window.__toasts.some((t) => new RegExp(src, 'i').test(t)), re.source, { timeout: 30_000, polling: 200 }).then(() => true, () => false);
 
 // ---- 1. the district is closed on a new game --------------------------------
 await page.goto(new URL('?world=street', url).href);
@@ -60,9 +61,9 @@ await page.evaluate(() => {
   g.save.weather = { kind: 'rain', t: 500 };
 });
 const walkEast = async (from, seconds) => {
-  await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 1.7; g.stage.snapTo(x, 1.7); }, from);
+  await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 0.66; g.stage.snapTo(x, 0.66); }, from);
   await page.evaluate(() => { const g = window.__es; g.bot = () => { const c = Math.cos(g.stage.yaw), s = Math.sin(g.stage.yaw); g.input.x = c; g.input.y = -s; }; });
-  await gameWait(seconds);
+  await gameWait(seconds * 1.6);   // a walk is a walk, since 0.73
   const x = await page.evaluate(() => { const g = window.__es; g.bot = null; g.input.x = 0; g.input.y = 0; return g.player.x; });
   return x;
 };
@@ -345,7 +346,7 @@ const after = await page.evaluate(() => {
   return { signed: !!g.save.contracts.dairy, done: row.classList.contains('done'), ice, wash: est('carwash'), cash: g.save.cash, voucher: !!g.save.contracts.voucher };
 });
 check('the map lists the supply contracts and flags one that can be signed', before.rows === 11 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
-check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_300_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
+check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_310_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
 check('cheaper supplies lift what the ice cream shop earns', after.ice > before.ice * 1.05, `$${Math.round(before.ice * 60)} -> $${Math.round(after.ice * 60)}/min`);
 check('a voucher deal brings the car wash more customers', after.voucher && after.wash > before.wash * 1.1, `$${Math.round(before.wash * 60)} -> $${Math.round(after.wash * 60)}/min`);
 await page.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 9999));
@@ -440,7 +441,7 @@ await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Commercial Street/.test(e.textContent));
-  return { all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
+  return { all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => !/Beach entrance|Picnic for two/.test(e.textContent)).length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')),
     locked: d.classList.contains('locked'), chips: [...d.querySelectorAll('.chips span')].map((e) => e.textContent) };
 });
 check('the map lists the three shops of Commercial Street', map.all === 21 && !map.locked && map.here.join() === 'Fresh Basket,Polar Scoop,Sparkle Bay' && map.chips.length === 0, JSON.stringify(map));

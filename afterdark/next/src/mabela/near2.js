@@ -1,6 +1,11 @@
+import { apronWalls, apronMaterials } from './halban-apron.js';
+import { northWalls, northMaterials } from './halban-north.js';
+import { mall, restaurant, kitchens, kitchenReturn, fishShop, fishSide, safaMaterials } from './safa.js';
+import { wraps, wrapsMaterials } from './wraps.js';
 // The rest of the photographed shops that still had standard fronts: Madina, Solar Systems and the Syrian grill round one tall block; the key cutters, Hassan and the car-accessories shop on another; Al Masry, Al Bahri, Pakistan Darbar and Mezza, the car electricians, Bani Gala and Sport Car.
 // Outsides only, each from its customers' photographs; lettering is ours, phone and registration numbers left out. Unphotographed parts carry on in the building's own style.
 import { junctionMaterials, roknSide, paintRow, madinaRow, parts, partsSide, captain, utility } from './junction.js';
+import { rearMaterials, backStreet, backCorner } from './bella-rear.js';
 import * as THREE from 'three';
 import { place } from '../build.js';
 import { rng } from '../build-rng.js';
@@ -52,7 +57,7 @@ const STUCK = {
   green(g, w, h) { g.fillStyle = '#1b7a42'; g.fillRect(0, 0, w, h); fill(g, 'مطعم باكستاني', 'sL', w * .5, h * .34, w * .78, h * .4, W1); fill(g, 'PAKISTANI KITCHEN', 'sA', w * .5, h * .76, w * .76, h * .18, W1); }
 };
 const { materials, print, raised } = kit(S, GROUND, LETTERS, STUCK, 'nigh');
-export const nighMaterials = W => { materials(W); dull(W, 'nigh'); junctionMaterials(W); };
+export const nighMaterials = W => { materials(W); dull(W, 'nigh'); junctionMaterials(W); rearMaterials(W); wrapsMaterials(W); safaMaterials(W); northMaterials(W); apronMaterials(W); };
 const put = (b, n, a, e, p, q, z, far, off = .06) => far ? print(b, 'nigh', n, a, e, p, q, z - .015) : raised(b, n, a, e, p, q, z - .004, off);
 const paper = (b, n, a, e, p, q, z) => print(b, 'nighdull', n, a, e, p, q, z);
 
@@ -178,6 +183,13 @@ export const FRONT_GLOW = [...GLOW1, [109.4, 1.8, -55, 6.5, .5], [132, 1.6, -75.
 const zm = e => e.n[1] < -.9, zp = e => e.n[1] > .9, xp = e => e.n[0] > .9, xm = e => e.n[0] < -.9, f3 = [5.6, 8.9], f2 = [5.6];
 const pick = (...L) => (b, l, q, far) => (L.find(([t]) => t(q.e, q)) ?? L[L.length - 1])[1](b, l, q, far), any = () => true;
 const HERE = {
+  ...northWalls, ...apronWalls,
+  1600: pick([zp, restaurant], [any, side(0xe1dbcc)]),
+  1601: pick([zm, mall], [any, side(0xede4d1)]),
+  1602: pick([zm, kitchens], [xm, kitchenReturn], [any, side(0xeeeae0, { up: [5.14,8.45] })]),
+  1620: pick([zm, fishShop], [xm, fishSide], [any, side(0xdecdb1,{up:[5,8.2,11.4]})]),
+  302: pick([zp, wraps], [any, side(0xeeeae0, { up: [5.1] })]),
+  1: pick([zp, backStreet], [xm, backCorner], [any, side(0xe9e5d9, { up: [5.35], door: 0 })]),
   11: [roknSide, xp], 15: [(b, L, q, far) => madinaRow(b, L, q, far, put), zm],
   307: pick([zm, paintRow], [any, side(0xebe8dc)]),
   27: pick([xm, utility], [any, side(0xd4c5ab)]),

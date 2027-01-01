@@ -16,10 +16,54 @@ export const COUNTERS = [], RESTS = [], SHOPS = {}, BOARDS = [], seller = () => 
 /** outside Bella, kinds and colours in the order they stand in the corner photograph: nose-in along both glass fronts, the way to the door left free */
 const WHT = [.86, .87, .87], SIL = [.62, .64, .66], NAVY = [.075, .085, .115], INK = [.028, .030, .034], STEEL = [.27, .34, .44];
 export const PARKED = [[9.0, -14.6, .02, 'pickup', INK], [6.1, -14.4, -.03, 'suv', WHT], [3.9 + .05, -20 + 5.5, .02, 'sedan', NAVY], [-7.3, -14.6, .05, 'sedan', INK], [-10.4, -15.0, .34, 'suv', WHT], [-14.3, -9.2, PI / 2 - .05, 'sedan', WHT], [-14.2, -6.2, PI / 2 + .02, 'sedan', STEEL], [-14.4, -3.2, PI / 2 - .02, 'sedan', WHT], [-14.3, -.4, PI / 2 + .04, 'suv', WHT], [-14.2, 5.4, PI / 2, 'sedan', SIL], [-14.4, 8.3, PI / 2 + .03, 'sedan', WHT],
+  // Service street, clear of the restaurant landing and the hotel drive.
+  [-6.55,37.34,PI/2+.075,'suv',WHT],
+  [2.9,37.41,PI, 'sedan', INK], [6.1,37.42,PI+.08, 'sedan', SIL],
+  [-14.5,16.3,PI/2+.13,'sedan', WHT], [-14.5,20,PI/2,'sedan',SIL],
   // the four nose-in under the hotel's sun sails
   [15.9, 37.7, PI + .05, 'suv', WHT], [19.1, 37.9, PI - .04, 'suv', INK], [28.3, 37.7, PI + .06, 'suv', SIL], [31.4, 37.8, PI + .22, 'sedan', [.05, .25, .33]]];
 export const KERB = [], YARDCARS = [];
 { const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(k => hyp(k[0] - x, k[1] - z) > (Math.abs(Math.sin(k[2] - a)) > .35 ? 4.7 : 2.45)); };
-  for (const { L, e, d } of COURTS) { const r = rng(L.seed + Math.round(e.len * 9)), work = L.kind === 'work' || L.kind === 'yard', full = work ? .34 : L.x > -140 && L.x < 160 && Math.abs(L.z) < 130 ? .56 : .38, in_ = Math.atan2(-e.n[0], -e.n[1]), pitch = 2.75; if (d < 4.4) { if (d > 2.4 && e.rd > 2.9) for (let u = 3 + r() * 3; u < e.len - 3; u += r.r(5.8, 11)) { if (r() > full) continue; const v = e.rd - 1.35, x = e.a[0] + (e.b[0] - e.a[0]) * u / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * u / e.len + e.n[1] * v, a = in_ + PI / 2 + (r() < .3 ? PI : 0) + r.r(-.03, .03); if (fits(x, z, a)) { cars.push([x, z, a]); KERB.push([x, z, a, r.pick(['sedan', 'suv', 'hatch', 'sedan', 'pickup'])]); } } continue; }
+  for (const { L, e, d } of COURTS) { if (L.id>=1600 && L.id<1700) continue; const r = rng(L.seed + Math.round(e.len * 9)), work = L.kind === 'work' || L.kind === 'yard', full = work ? .34 : L.x > -140 && L.x < 160 && Math.abs(L.z) < 130 ? .56 : .38, in_ = Math.atan2(-e.n[0], -e.n[1]), pitch = 2.75; if (d < 4.4) { if (d > 2.4 && e.rd > 2.9) for (let u = 3 + r() * 3; u < e.len - 3; u += r.r(5.8, 11)) { if (r() > full) continue; const v = e.rd - 1.35, x = e.a[0] + (e.b[0] - e.a[0]) * u / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * u / e.len + e.n[1] * v, a = in_ + PI / 2 + (r() < .3 ? PI : 0) + r.r(-.03, .03); if (fits(x, z, a)) { cars.push([x, z, a]); KERB.push([x, z, a, r.pick(['sedan', 'suv', 'hatch', 'sedan', 'pickup'])]); } } continue; }
     for (let u = 1.7; u < e.len - 1.2; u += pitch) { if (r() > full) continue; const v = Math.max(3.7, Math.min(d - 2.5, 4.1)) + r.r(-.3, .35), w = u + r.r(-.16, .16), a = in_ + (r() < .16 ? PI : 0) + r.r(-.06, .06), x = e.a[0] + (e.b[0] - e.a[0]) * w / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * w / e.len + e.n[1] * v; if (!fits(x, z, a)) continue; cars.push([x, z, a]); YARDCARS.push([x, z, a, r.pick(work ? ['pickup', 'pickup', 'sedan', 'van', 'suv', 'hatch', 'wagon'] : ['suv', 'sedan', 'sedan', 'suv', 'hatch', 'pickup', 'sedan', 'wagon'])]); } }
+  // Keep the brick apron outside World Point and Tempered Glass clear.
+  for (let i = YARDCARS.length - 1; i >= 0; i--) {
+    const [x,z] = YARDCARS[i];
+    if (x > 42.6 && x < 48.7 && z > 23.4 && z < 30) YARDCARS.splice(i,1);
+  }
   YARDCARS.push(...WRECKS, ...NOSEIN, ...STANDING); }
+
+// Nose-in parking with a break for the central mall entrance.
+for (const [x,z,yaw,types] of [
+  [379,6,.02,['pickup','sedan']],
+  [441,6,.1,['sedan']],
+  [525,9,.06,['suv','sedan']],
+  [549,13,3.1,['sedan','wagon']],
+  [601,13.4,.09,['pickup']],
+  [633,18,-.05,['hatch','van']],
+  [698,12,.08,['suv','sedan']],
+  [1407,18,.02,['pickup','sedan','suv','sedan']],
+  [1433,18,3.16,['suv','sedan','pickup','sedan','suv']],
+  [1084,6,.08,['sedan','suv','sedan']],
+  [1099,6,-.18,['pickup','wagon']],
+  [1034,-16,3.08,['van']], [1064,-17,3.1,['sedan']],
+  [1156,6,.04,['sedan','pickup','suv']],
+  [1261,11,-.02,['pickup','sedan']],
+  [1198,7,.06,['sedan','hatch']],
+  [1217,7.5,.05,['van','suv']],
+  [1280,11,.05,['sedan','pickup']],
+  [1315,11,.03,['pickup','suv']],
+  [1330,11,.02,['sedan','wagon']],
+  [1110,-14,3.09,['suv','sedan','sedan']],
+  [1284,-9,3.16,['van','pickup']],
+  [1307,-9,3.18,['sedan','suv']],
+  [562,-35,1.47,['van']],
+  [732,3,1.57,['pickup']],
+  [796,4,1.56,['van']],
+  [911,5,1.55,['suv']],
+  [1354,-28,3.2,['sedan','suv','pickup','hatch']],
+  [1371,-29,3.12,['suv','sedan','suv','sedan','pickup']],
+  [1355,-40,.03,['sedan','pickup','suv','sedan']],
+  [1371,-40,.07,['suv','sedan','sedan','pickup','suv']],
+  [1407,-25,3.1,['suv','hatch','sedan','suv']]
+]) types.forEach((type,i)=>YARDCARS.push([x+i*3.12,z,yaw+i*.012,type,[WHT,SIL,INK,WHT,STEEL][i]]));

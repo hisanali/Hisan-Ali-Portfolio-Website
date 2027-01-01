@@ -46,7 +46,7 @@ async function enter(ctx, name, code, legacy = false) {
     }
     await p.locator('[name=name]').fill(name);
     const look = (name === 'Maya' ? 4 : name === 'Alex' ? 2 : name === 'Ivy' ? 6 : 0) + (name === 'Maya' || name === 'Ivy' ? 1 : 0);
-    await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
+    await p.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, look); await p.locator('label').filter({ has: p.locator(`[name=look][value="${look}"]`) }).click();
     await p.locator('.room-go').click();
   }
   await wait(

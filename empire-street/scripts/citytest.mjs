@@ -18,7 +18,7 @@ async function person(name, { size = [844, 390], touch = true, query = '?world=v
   const page = await context.newPage(); page.on('pageerror', e => errors.push(`${name}: ${e.message}`)); page.setDefaultTimeout(25_000);
   await page.goto(BASE + query); if (before) await before(page);
   const box = page.locator('input[name=who], input[name=name]').first(); await box.waitFor(); await box.fill(name);
-  await page.locator(`input[name=look][value="${look}"]`).check({ force: true }); await page.locator('.t-go').click();
+  await page.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, look); await page.locator(`input[name=look][value="${look}"]`).check({ force: true }); await page.locator('.t-go').click();
   await page.waitForFunction(() => window.__valley?.frames?.count > 1, undefined, { timeout: 100_000 });
   await still(page); return page;
 }

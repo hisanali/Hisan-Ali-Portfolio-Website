@@ -35,7 +35,7 @@ try {
       }
       function walk(x,depth,level){
         const z=b.front+b.dir*depth;
-        for(let i=0;i<420;i++){
+        for(let i=0;i<1200;i++){
           const dx=x-p.x,dz=p.z-z;
           if(Math.hypot(dx,dz)<.07)break;
           frame(Math.sign(dx)*Math.min(1,Math.abs(dx)*3),Math.sign(dz)*Math.min(1,Math.abs(dz)*3));

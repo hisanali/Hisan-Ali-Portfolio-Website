@@ -265,11 +265,13 @@ export class CarPark extends Plot {
     return [this.way.in, this.way.out].map(w => { const m = [1.2, this.setback + 2.6, this.setback + 4.2, this.setback + 5.4].map(z => this.mouth(w, z)); return [Math.min(...m.map(q => q[0])), Math.max(...m.map(q => q[1]))]; });
   }
   /** Into a bay from the aisle: a quarter turn, then straight on. */
-  into(bay: number) {
+  into(bay: number, half = 2.1) {
     const x = this.bays[bay], out: { x: number; z: number }[] = [];
     for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; out.push({ x: x - SWING + Math.sin(a) * SWING, z: AISLE - SWING + Math.cos(a) * SWING }); }
-    out.push({ x, z: this.deep }); return out;
+    out.push({ x, z: this.stand(half) }); return out;
   }
+  /** How far into a bay a car of this half length goes: a long one stops short of the wall. */
+  stand(half: number) { return this.deep + Math.max(0, half - 2.1); }
   /** On the tarmac, or crossing the pavement to it: where the player's car may leave the road. */
   drives(x: number, z: number) {
     const p = this.place.toLocal({ x, z }); if (p.z > this.setback + 6 || p.z < this.rect.z0 + 0.2 || p.x < this.rect.x0 - 6 || p.x > this.rect.x1 + 6) return false;

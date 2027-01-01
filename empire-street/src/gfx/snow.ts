@@ -101,7 +101,7 @@ export class Snow {
     if (seaFrom) {
       const i0 = Math.max(0, Math.floor((seaFrom.x0 - X0) / STEP));
       const i1 = Math.min(N - 1, Math.ceil((seaFrom.x1 - X0) / STEP));
-      for (let i = i0; i <= i1; i++) this.shelter[i * 4 + 3] = Math.max(1, enc(seaFrom.z, -40, 0.25));
+      for (let i = i0; i <= i1; i++) this.shelter[i * 4 + 3] = Math.max(1, enc(seaFrom.z, -100, 0.5)); // a coarser scale: the beach is wide
     }
     this.shelterTex.needsUpdate = true;
   }
@@ -187,7 +187,7 @@ float snowNoise(vec2 p) {
     if (w.z < zFront && w.z > zBack && w.y < top) lie = 0.0;
     vec4 far = texture2D(uShelter, vec2(u, 0.75));
     if (far.b > 0.0 && w.z < far.r * 255.0 * 0.25 + ${FAR_FROM.toFixed(1)} && w.z > far.g * 255.0 * 0.25 + ${FAR_FROM.toFixed(1)} && w.y < far.b * 255.0 * 0.1) lie = 0.0;
-    if (sh.a > 0.5 / 255.0 && w.z < sh.a * 255.0 * 0.25 - 40.0) lie = 0.0;
+    if (sh.a > 0.5 / 255.0 && w.z < sh.a * 255.0 * 0.5 - 100.0) lie = 0.0;
     float wet = 0.0;
     if (w.y < 0.06 && lie > 0.0) {
       vec4 cl = texture2D(uClear, vec2(u, 0.5));

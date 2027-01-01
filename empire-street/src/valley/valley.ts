@@ -531,7 +531,7 @@ export class Valley {
   /** Directions that keep up with somebody as they move about. */
   follow(f: Friend) { this.guide.to(f.actor.x, f.actor.z, f.name, () => this.friends.find(f.id)?.actor); this.showMap(false); this.say(`Guiding you to ${f.name}`); }
   /** How fast the player gets about at the moment, for the times on the map. */
-  private get pace() { const p = this.player, walk = playerSpeed(this.shops.save.playerUp.playerSpeed ?? 0); return p.carSeat || this.transit.aboard?.taxi ? 7 * this.shops.save.settings.vehicleSpeed / 100 : p.bikeSelected ? Math.min(16, walk * 2.8) * this.shops.save.settings.bikeSpeed / 100 * 0.85 : walk * (p.look.kit ? 0.8 : 1); }
+  private get pace() { const p = this.player, quick = this.shops.save.playerUp.playerSpeed ?? 0, walk = playerSpeed(quick); return p.carSeat || this.transit.aboard?.taxi ? 7 * this.shops.save.settings.vehicleSpeed / 100 : p.bikeSelected ? Math.min(16, walk * 2.8) * this.shops.save.settings.bikeSpeed / 100 * 0.85 : p.footPace(quick); }
   /** What the map says about a spot, and what happens when the player wants to go there. */
   private choice(x: number, z: number, name: string, note: string, color?: string, go = () => this.go(x, z, name)): Choice {
     const me = this.spot, taxi = !!this.transit.aboard?.taxi, wheels = taxi || !!this.player.carSeat, way = this.net.route(me.x, me.z, x, z, wheels), far = way && way.line.length >= 6 ? way.length : undefined;
@@ -728,7 +728,9 @@ export class Valley {
       const y = riding ? this.terrain.cycle(p.x, p.z, p.rot).y : this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
       // A kerb or a step is taken with the legs: the body eases over it instead of jumping.
       // On a bicycle the wheels have already made a ramp of it, unless one of them swings out over a bank.
-      if (Math.abs(rise) > (riding ? 0.1 + 0.9 * moved : 0.06 + 0.35 * moved)) this.step -= rise;
+      // On wheels only what is steeper than they can follow is smoothed away, or a steep hill is ridden in the air.
+      const keep = riding ? 0.1 + 0.9 * moved : 0.06 + 0.35 * moved;
+      if (Math.abs(rise) > keep) this.step -= riding ? rise - Math.sign(rise) * keep : rise;
       this.step = THREE.MathUtils.clamp(this.step * Math.exp(-dt * 14), -0.5, 0.5);
       p.y = y + this.step;
       // Where the player means to go: a bicycle held up by a fence has no speed left to tell it by.
@@ -940,6 +942,8 @@ export class Valley {
     this.draw(1 / 60, 16);
     this.last = performance.now();
     const frame = (now: number) => {
+      // Asked for first: a fault in one picture must never stop the ones after it.
+      this.frameId = requestAnimationFrame(frame);
       const ms = Math.max(0, now - this.last); this.last = now;
       let total = 0; for (const v of this.intervals) total += v;
       const sample = Math.min(0.1, total / 8 * 2.5, ms / 1000);
@@ -949,7 +953,6 @@ export class Valley {
       if (this.map.open && this.room && now > this.mapAt) { this.mapAt = now + 500; this.map.markers = this.markers(); this.map.draw(); }
       if (this.room || !this.map.open && !turning()) { const n = Math.max(1, Math.ceil(elapsed * 30 - 1e-6)); for (let i = 0; i < n; i++) this.advance(elapsed / n); this.draw(real, ms); }
       this.frames.count++; this.frames.ms += ms;
-      this.frameId = requestAnimationFrame(frame);
     };
     this.frameId = requestAnimationFrame(frame);
   }

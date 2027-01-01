@@ -294,3 +294,61 @@ Wide, straight-on daylight photographs from a phone are enough. We look at them 
 ## Other Bella showrooms
 
 Each is built with its own area, from its own photographs. Exterior photographs collected so far: Sohar, Nizwa, Ibri, Sur, Salalah, Al Ain, Sharjah, Doha and two not yet identified. Only Mabellah is built.
+
+## Bella service street and the Al Bayrahaa entrance
+
+Use `mabela.html?start=rear` for the cross-street arrival. The following July 2024 views supersede the earlier assumptions about the laundry, restaurant and shop positions.
+
+* [Across the service road](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6495749,58.0938393&pano=lJg8pvHyialWvqCG7mEY0g&heading=291&pitch=8&fov=100) shows the stepped two-storey block. The green restaurant board returns around the corner. The pink laundry and faded barber sign share the elevation. The barber's full name is unclear.
+* [Cross street](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6493953,58.0935891&pano=th2ZzNUncfOEJXZ_KqpLwQ&heading=30&pitch=8&fov=100) shows the doors and windows shop, a raised stairwell, restaurant terrace, lights and shade trees. Plot 303 was an assumed freestanding restaurant on the terrace. The game now keeps the terrace open and places the restaurant on plot 1.
+* [Hotel](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6497462,58.0939225&pano=agG0nzO2xnlC3UyWL7TjYw&heading=259&pitch=8&fov=44) shows Al Afia Traditional Medicine Center and Vivid Foot & Head Spa under the same canopies. Vivid was formerly assigned to the wrong block.
+
+Artwork, posters, displays, equipment, finish colours and dimensions are approximations. Windows and plant deeper in the passage are inferred. The 2024 views do not establish current tenancy.
+
+## Pristine Wraps
+[Hotel end](https://www.google.com/maps/@23.6498349,58.0939618,3a,90y,291h,96t/data=!3m4!1e1!3m2!1s5zM12oYUcevv1-R4CsIhxw!2e0) and [glass shop end](https://www.google.com/maps/@23.649935,58.094,3a,90y,291h,96t/data=!3m4!1e1!3m2!1s0XA1jySTw2caUrS6O7Tm-w!2e0) in July 2024. Plot 302 has two garage bays, World Point and Tempered Glass. Dimensions, interiors, vinyl artwork and minor lettering are estimates. Check with ?start=wraps.
+
+## Halban north to Al Safa Mall
+- Use ?start=route for a parked SUV facing north. Umarjaan is on the left, Al Safa Mall on the right. Direct starts are ?start=umarjan and ?start=safa.
+- [Umarjaan block](https://www.google.com/maps/@23.6587557,58.097208,3a,90y,20h,96t/data=!3m4!1e1!3m2!1sHujJNJajaXkFxYqG4hcCSQ!2e0) shows TOP opposite Professional Kitchen. The later [Mabela restaurant listing](https://www.google.com/maps/search/Umarjaan+Bannu+Beef+Pulao+Al+Mabela+branch+Oman) supplies the two-tier restaurant fascia. Exact bay and setback uncertain.
+- [Al Safa Mall](https://www.google.com/maps/@23.6613901,58.0984701,3a,90y,111h,96t/data=!3m4!1e1!3m2!1sSDlH0OrbEOJFwSt9-rROyg!2e0) faces the through road with a central entrance. This is separate from the hypermarket on 7729 Way.
+- Existing distant road geometry through x=953, then interpolated. Cross streets, intermediate lots, parking, dimensions, tenant details and interiors are provisional. No imported photographs.
+
+### Halban shop survey from the doors junction to Al Safa
+
+The sight lines below are visual references only. Footprint checks used the project's December 2026 Overture building release and tools/real/plan.py local frame. Bounds are simplified, with estimated infill where the mapped data is incomplete. July 2024 imagery predates the Umarjaan listing. The ordering in halban-north.js reads left to right on screen, opposite the wall-local axis. Recheck after changing any face orientation.
+
+- [Jazirat Albalat](https://www.google.com/maps/@23.6523647,58.0943451,3a,90y,111h,93t/data=!3m4!1e1!3m2!1s7movgtIMn9N-0Js0l9XH5A!2e0) and [Al Kamyani](https://www.google.com/maps/@23.6526277,58.0944764,3a,90y,291h,93t/data=!3m4!1e1!3m2!1s8OT666Z8OSukjkHSM4HT-Q!2e0). Keep the open side street.
+- [Alma and Al Reem](https://www.google.com/maps/@23.653526,58.0948954,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sX_Walgsw3ZH0Nz4o77BmlQ!2e0), [Rocky Planets](https://www.google.com/maps/@23.6538813,58.0950145,3a,90y,291h,93t/data=!3m4!1e1!3m2!1si-3qonljWnE61i1ej4-Rfg!2e0) and [opposite construction](https://www.google.com/maps/@23.6541272,58.0951289,3a,90y,111h,93t/data=!3m4!1e1!3m2!1smByZwPHq2V6_v8y1ztk-6A!2e0). Recheck progress of the steel sheds and scaffolded tower.
+- [Panorama](https://www.google.com/maps/@23.6551554,58.0955853,3a,90y,291h,93t/data=!3m4!1e1!3m2!1ssZf4yYT32hiAJ13cCce_nw!2e0), [Landmark and Al Makan](https://www.google.com/maps/@23.6555092,58.0957482,3a,90y,291h,93t/data=!3m4!1e1!3m2!1skF9iYM5tylFB0W4Kb5cU5g!2e0), [fencing and trucks](https://www.google.com/maps/@23.655682,58.095813,3a,90y,111h,93t/data=!3m4!1e1!3m2!1s3N4AB3LbKar-LNVbA2LCHw!2e0). Preserve the gravel yard.
+- [Building materials](https://www.google.com/maps/@23.6575674,58.0966604,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sLouAdvVsIGJY9HIAD3Ljdw!2e0) and [Golden Tools](https://www.google.com/maps/@23.6579015,58.096816,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sC0xIyAOxdAt2vNK9_79bkw!2e0). Small decals and unclear lettering are approximate.
+- [Car care bays](https://www.google.com/maps/@23.6595387,58.0975544,3a,90y,111h,93t/data=!3m4!1e1!3m2!1suieiGt7OjDHCSCYCY9tgYw!2e0), [Dream Kitchen](https://www.google.com/maps/@23.6597998,58.0976741,3a,90y,111h,93t/data=!3m4!1e1!3m2!1ssnGgRjys_fcDrMNRxzscRw!2e0), [Top Stone](https://www.google.com/maps/@23.6607046,58.0980974,3a,90y,111h,93t/data=!3m4!1e1!3m2!1sSo134mQKBOoF6i_7d7cHMA!2e0), [mall parking](https://www.google.com/maps/@23.661476,58.0985762,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sZribMiCR3EO-byUrgIAOBw!2e0). Parking positions, upper floors and shop interiors are illustrative.
+
+### Bella approach and newer Mabela Gate listings
+
+Use `?start=shops` to begin at the grocery row with the SUV facing north. The street imagery and listing photos represent different dates. Filming positions, facade widths and floor counts were estimated visually. No source photos are embedded.
+
+- [Western towers](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6517221,58.0940588&heading=291&pitch=4) and [eastern shops](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6517915,58.094106&heading=111&pitch=4) in July 2024. The small structures in front were represented as standalone shops in the previous build. One field cabinet and a fenced job site remain.
+- [Al Makan Doors and Windows](https://www.google.com/maps/search/?api=1&query=Al+Makan+Doors+23.6532129%2C58.0950601), [LuLu Exchange](https://www.google.com/maps/search/?api=1&query=LuLu+Exchange+Mabelah+Gate), [Mazmoun](https://www.google.com/maps/search/?api=1&query=Mazmoun+Tire+Mabela), [Sadween](https://www.google.com/maps/search/?api=1&query=Sadween+Trading+LLC+Mabela) and [Ansar Gallery](https://www.google.com/maps/search/?api=1&query=Ansar+Gallery+Mabela) have listing photos showing finished storefronts where Street View showed construction or gravel. Business pin positions do not establish precise bay widths. Other nearby signs with names only are illustrative.
+- [Royal Marble area](https://www.google.com/maps/@23.65694,58.09636,19z) and [Delta Pharmacy](https://www.google.com/maps/search/?api=1&query=Delta+Pharmacy+Safa+Mall+Mabella). Validate occupancy, rear-facing signs and service lanes locally before treating these as a survey.
+
+### Umarjaan east lane
+- [Halban Street looking east](https://www.google.com/maps/@23.6587557,58.097208,3a,90y,111h,93t/data=!3m4!1e1!3m2!1sHujJNJajaXkFxYqG4hcCSQ!2e0) shows Professional Kitchen with a white main sign, gold return and air conditioners down the lane.
+- [Masairah listing location](https://www.google.com/maps/search/?api=1&query=23.6585714,58.0976798) informed the bilingual trading board and fish window graphics. The exact bay, graphics and upper windows are approximate.
+- [Crossing](https://www.google.com/maps/@23.65881,58.09725,20z) separates the parking approach from the road continuing east. Sky Trading's listing photo shows the kitchen and accessories signs, so no separate street sign was inferred for that pin.
+
+### Workshop service street
+- [3D Sign Board to solar equipment](https://www.google.com/maps/@23.6589298,58.0981327,3a,90y,291h,93t/data=!3m4!1e1!3m2!1slHFHTzIh7h3UwMoQ-7D59Q!2e0) includes a glass bay without a fascia.
+- [Integrated Solutions and 4x4 Store](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.65918,58.09824&heading=291) informed the red extinguisher graphics and dark fascia.
+- [Khan Trading](https://www.google.com/maps/@23.6593989,58.0983388,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sufGCI5OunNgqvKNNczxjWw!2e0) has brand decals between two shutters.
+- [Halban front](https://www.google.com/maps/@23.6594464,58.0975006,3a,90y,111h,93t/data=!3m4!1e1!3m2!1sIGHpTjFahBgA1AGeXZyjDQ!2e0) shows six service signs. Restaurant pins on [Maps](https://www.google.com/maps/@23.65927,58.09779,20z) lack corresponding verified street signs. Road widths, connector surface, tenant boundaries and graphics are estimates.
+
+### East workshop frontage
+- [Noor Doors, TEU and SUR](https://www.google.com/maps/@23.6589298,58.0981327,3a,90y,111h,94t/data=!3m4!1e1!3m2!1slHFHTzIh7h3UwMoQ-7D59Q!2e0) and [Future Lights and used parts](https://www.google.com/maps/@23.6591927,58.0982399,3a,90y,111h,94t/data=!3m4!1e1!3m2!1sZjzdWnst3HfuNFx_nA76hg!2e0) establish the sequence from the truck yard.
+- [Warehouse gate](https://www.google.com/maps/@23.6593989,58.0983388,3a,90y,111h,94t/data=!3m4!1e1!3m2!1sufGCI5OunNgqvKNNczxjWw!2e0) shows Seam Tyre. The [Shaji Paints listing](https://www.google.com/maps/search/?api=1&query=Shaji+Paints+Oman+Branch+Mabelah) shows another board above the left wall. Both are represented, though simultaneous tenancy is uncertain.
+- [Quick Service Centre](https://www.google.com/maps/@23.659557,58.0984118,3a,90y,111h,94t/data=!3m4!1e1!3m2!1sSTursFxiIY6Qj9oOzl6VZA!2e0) has a black fascia below cream apartments. Dimensions, signs and product panels are approximations.
+
+### Alhelou junction
+- [Kapci and auto electrician](https://www.google.com/maps/@23.659557,58.0984118,3a,90y,291h,95t/data=!3m4!1e1!3m2!1sSTursFxiIY6Qj9oOzl6VZA!2e0) precede [Alhelou](https://www.google.com/maps/@23.6597482,58.0985029,3a,90y,291h,95t/data=!3m4!1e1!3m2!1sNEk16Bhi2mf_lXTb6PhFsg!2e0).
+- [Epics Garage](https://www.google.com/maps/@23.6599331,58.0985797,3a,90y,291h,95t/data=!3m4!1e1!3m2!1s1OuIBieR8FStCwiup9vAtQ!2e0) sits between sign making and polishing. [Opposite row](https://www.google.com/maps/@23.6600946,58.0986376,3a,90y,111h,95t/data=!3m4!1e1!3m2!1sGl8X2zp-TXBbYiyWDuONzQ!2e0) has workshops below apartments.
+- [Street plan](https://www.google.com/maps/@23.65982,58.0985,19z) informed the staggered turns. East arm stops at the current map boundary. Dimensions, signage and shop divisions are estimates.

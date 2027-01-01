@@ -34,7 +34,7 @@ const TREAD = 0.55, UNDER = 0.4;
 /** And above the boards at the top of the stairs, when it looks down them. */
 const BOARDS = 1;
 /** To each side by this angle, and how much further than there it may stand here. */
-const FEEL = [1, 2, 3, 4, 5, 6, 7, 8].map(n => [n * 0.09, n * 0.42]);
+const FEEL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(n => [n * 0.06, n * 0.24]);
 const ease = (v: number) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
 
 export class Lens {

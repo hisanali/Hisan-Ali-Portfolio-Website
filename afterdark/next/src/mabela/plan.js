@@ -1,17 +1,18 @@
 // What each real outline in the block is. The place, the footprint and the streets are the real ones; `sure` says how the kind and height are known:
 // 2 from photographs of that very building, 1 from the map and open listings, 0 approximate (no photograph we may look at was found yet).
-import { OUTLINES, pairs, near, toSeg, ring, wall, post, WAYS, within } from './ground.js';
+import { northLots, northTrucks } from './safa-plan.js';
+import { box, OUTLINES, pairs, near, toSeg, ring, wall, post, WAYS, within } from './ground.js';
 import { rng } from '../build-rng.js';
 const PI = Math.PI, T = {}; const set = (kind, o, ...ids) => { for (const i of ids) T[i] = { kind, ...o }; };
 set('bella', { h: 12.41, sure: 2 }, 0); set('mosque', { h: 8.5, sure: 2 }, 5); set('hotel', { floors: 10, h: 34.4, sure: 2 }, 3);
 // along the main street and round Bella: shops below, flats or offices above
-set('mixed', { floors: 5, h: 18.6, crest: 1, sure: 1 }, 1); set('mixed', { floors: 2, sure: 2 }, 2); set('mixed', { floors: 3, h: 12.05, sure: 2 }, 4); set('mixed', { floors: 2 }, 15, 9); set('mixed', { floors: 3, sure: 2 }, 8); set('mixed', { floors: 3 }, 72); set('mixed', { floors: 2 }, 11, 97, 48); set('mixed', { floors: 3 }, 6, 26, 78); set('mixed', { floors: 2 }, 109, 34, 35); set('mixed', { floors: 2, sure: 1 }, 44); set('row', { floors: 1, sure: 1 }, 7); set('row', { floors: 1, h: 5.62, sure: 1 }, 101); set('row', { floors: 1, h: 6.3, sure: 1 }, 38); set('mixed', { floors: 3 }, 40); set('mixed', { floors: 3, sure: 1 }, 14); set('row', { floors: 1, h: 5.4, sure: 1 }, 12); set('mixed', { floors: 2, sure: 1 }, 21, 29, 55); set('mixed', { floors: 2 }, 31, 41, 23, 64, 52, 30);
+set('mixed', { floors: 2, h: 8.65, bare: 1, sure: 2 }, 1); set('mixed', { floors: 2, sure: 2 }, 2); set('mixed', { floors: 3, h: 12.05, sure: 2 }, 4); set('mixed', { floors: 2 }, 15, 9); set('mixed', { floors: 3, sure: 2 }, 8); set('mixed', { floors: 3 }, 72); set('mixed', { floors: 2 }, 11, 97, 48); set('mixed', { floors: 3 }, 6, 26, 78); set('mixed', { floors: 2 }, 109, 34, 35); set('mixed', { floors: 2, sure: 1 }, 44); set('row', { floors: 1, sure: 1 }, 7); set('row', { floors: 1, h: 5.62, sure: 1 }, 101); set('row', { floors: 1, h: 6.3, sure: 1 }, 38); set('mixed', { floors: 3 }, 40); set('mixed', { floors: 3, sure: 1 }, 14); set('row', { floors: 1, h: 5.4, sure: 1 }, 12); set('mixed', { floors: 2, sure: 1 }, 21, 29, 55); set('mixed', { floors: 2 }, 31, 41, 23, 64, 52, 30);
 set('row', { floors: 1 }, 54, 131, 149, 156, 145, 70, 104); set('row', { floors: 1, sure: 1 }, 88); set('row', { floors: 2 }, 46, 16);
 // the workshops west of the second cross street, and the big sheds south of the roundabout
 set('work', { floors: 1 }, 56, 76, 81, 113, 133, 140, 143, 208, 203, 150, 220, 235, 239, 84); set('shed', { h: 8.2 }, 115, 139, 221); set('yard', { floors: 1 }, 60, 66, 77, 110, 96, 100, 123, 126, 141, 207, 61, 83, 231, 218);
 set('twin', { floors: 2 }, 65, 98, 43, 63, 108, 130, 213);
 // Real buildings the open map does not have, traced from the lie of the shops: opposite Bella, the City Lock block, the wing on the hotel's north side, the low restaurant behind Bella; then low rows where real shops are pinned but no outline exists (approximate).
-const R4 = (x0, x1, z0, z1) => [x0, z0, x1, z0, x1, z1, x0, z1], MORE = [[1053, [-819, 494.6, -838.2, 495, -837.9, 507.5, -864.7, 508, -864.6, 512.7, -870.3, 512.8, -870.2, 518.3, -819, 517.3]], [1050, R4(-682, -664, 597, 616.1)], [1051, R4(-716.3, -711.8, 579.7, 615.8)], [1052, R4(-663.9, -657.2, 587.2, 615.6)], [300, R4(-1.6, 19.1, -62.6, -39.4)], [301, [22.8, -86.3, 41, -86.3, 41, -81.3, 44.5, -81.3, 45.6, -41.8, 22.8, -41.1]], [302, R4(33.9, 48.7, 13.5, 23.4)], [303, R4(-18.5, -11.1, 24.5, 33.9)],
+const R4 = (x0, x1, z0, z1) => [x0, z0, x1, z0, x1, z1, x0, z1], MORE = [[1053, [-819, 494.6, -838.2, 495, -837.9, 507.5, -864.7, 508, -864.6, 512.7, -870.3, 512.8, -870.2, 518.3, -819, 517.3]], [1050, R4(-682, -664, 597, 616.1)], [1051, R4(-716.3, -711.8, 579.7, 615.8)], [1052, R4(-663.9, -657.2, 587.2, 615.6)], [300, R4(-1.6, 19.1, -62.6, -39.4)], [301, [22.8, -86.3, 41, -86.3, 41, -81.3, 44.5, -81.3, 45.6, -41.8, 22.8, -41.1]], [302, R4(33.9, 48.7, 13.5, 23.4)],
   // Open ground opposite Bassit. The paint shop is in the row beyond the car park.
   [320, R4(135.1, 153, -73.1, -51.8)], [321, R4(134.9, 152.8, -92.9, -73.55)], [306, R4(48, 97.5, 54, 66)], [307, R4(74, 96, 15, 33)], [308, R4(-149.5, -127, -10, 7)], [310, R4(-149, -127.5, 40, 66)], [311, R4(-26, -4, 101, 116)], [312, R4(-25, -9.6, 124, 146.5)], [313, R4(120, 168, 198, 212)], [314, R4(-16, 4, 56, 78)], [316, R4(-64, -45, 196.5, 211)], [317, R4(-45.4, -38.7, 16, 32.5)], [318, R4(-207.5, -199, -55.6, -50.3)], [319, R4(-212.6, -196, -72, -55.65)],
   // the second stretch, south along Halban Street, from the pins and photographs: the blue paint shop, the row of building showrooms beside it, the petrol station's shop, a tuner's shed on the back lane, a walled store with a roller gate
@@ -25,7 +26,7 @@ const R4 = (x0, x1, z0, z1) => [x0, z0, x1, z0, x1, z1, x0, z1], MORE = [[1053, 
   // past the shops: the long cream wall with low rooms behind the glass fronts, and a tan shed beside the grey block
   [1150, R4(-690, -660.8, 767, 773)], // and the low wing by the road of the building with arched windows: the open map draws it longer and further in than the photograph shows
   [1152, R4(-803.7, -791.8, 595, 613.5)], [1151, R4(-656.4, -645.4, 808, 823.6)]];
-set('row', { floors: 1, h: 6, sure: 1, bays: 4 }, 300); set('row', { floors: 1, sure: 1, bays: 3 }, 317); set('mixed', { floors: 2, sure: 1, bays: 5 }, 301); set('row', { floors: 1, sure: 1 }, 302, 303); set('row', { floors: 1 }, 306, 312, 314, 17); set('row', { floors: 1, sure: 1 }, 310, 311); set('mixed', { floors: 3 }, 70); set('mixed', { floors: 3, sure: 1 }, 308); set('work', { floors: 1 }, 313, 316); set('work', { floors: 1, sure: 1 }, 23); set('row', { floors: 1, sure: 1 }, 11); set('mixed', { floors: 2, h: 8.6, sure: 1 }, 320); set('mixed', { floors: 6, h: 22.2, sure: 1 }, 26); set('mixed', { floors: 3, sure: 1 }, 8); set('row', { floors: 1, h: 5.6, sure: 1 }, 6);
+set('row', { floors: 1, h: 6, sure: 1, bays: 4 }, 300); set('row', { floors: 1, sure: 1, bays: 3 }, 317); set('mixed', { floors: 2, sure: 1, bays: 5 }, 301); set('mixed', { floors: 2, h: 7.7, sure: 1, bays: 4 }, 302); set('row', { floors: 1 }, 306, 312, 314, 17); set('row', { floors: 1, sure: 1 }, 310, 311); set('mixed', { floors: 3 }, 70); set('mixed', { floors: 3, sure: 1 }, 308); set('work', { floors: 1 }, 313, 316); set('work', { floors: 1, sure: 1 }, 23); set('row', { floors: 1, sure: 1 }, 11); set('mixed', { floors: 2, h: 8.6, sure: 1 }, 320); set('mixed', { floors: 6, h: 22.2, sure: 1 }, 26); set('mixed', { floors: 3, sure: 1 }, 8); set('row', { floors: 1, h: 5.6, sure: 1 }, 6);
 // read off photographs of these very fronts: Capital Marble's corner is cut off at an angle under two upper floors, and the building-material shops stand under a floor of flats
 set('mixed', { floors: 3, h: 12.5, sure: 1 }, 34); set('work', { floors: 2, h: 10.2, sure: 1 }, 56); set('row', { floors: 1, h: 5.35, sure: 1 }, 318); set('mixed', { floors: 2, h: 7.4 }, 319); const CUT = { 1006: [-877.9, 608.4, -878, 604.1, -885.4, 604.1, -885.2, 620.9, -800, 620.3, -800, 613.5, -803.7, 613.5, -803.7, 601.3, -807.5, 601.3, -807.5, 608.4], 1127: [-924.9, 857.7, -912.9, 857.5, -912.6, 881.3, -924.4, 881.6], 1102: [-738.8, 814.6, -745.4, 814.6, -745.4, 821, -738.8, 821], 1120: [-863.6, 827.5, -921.8, 827.5, -921.6, 855, -864, 855], 915: [-799.3, 515.8, -800.5, 466, -885.2, 467.7, -884.2, 512.7, -873.4, 512.5, -874.1, 480.4, -819, 479.2, -819, 517.3, -811.1, 517.1, -811.1, 516], 1003: [-710.5, 612.7, -685.4, 612.2, -686, 584, -711.6, 584.5], 1007: [-682.4, 583.1, -667, 582.8, -667, 594, -682.3, 594], 1009: [-868, 570.2, -881, 570.4, -880.4, 585.2, -867.6, 584.9], 1011: [-865, 603.5, -866.2, 600.7, -869, 599.5, -871.8, 600.7, -873, 603.5, -871.8, 606.3, -869, 607.5, -866.2, 606.3], 1015: [-630.1, 616.5, -609, 616.3, -609.6, 577.6, -625.6, 578, -625, 604.9, -630.3, 605], 902: [-694.8, 374.5, -708.5, 375.1, -707.2, 406, -693.6, 405.8, -693.4, 400.5, -682.1, 400, -682.5, 377.5, -694.6, 378], 910: [-708.4, 462, -708.9, 500.2, -699.1, 500.4, -698.7, 472.3, -689, 472.4, -689, 462.4], 929: [-637.4, 509.5, -685.8, 509.6, -685.8, 530.7, -659.2, 529.7, -651.6, 536.1, -649.4, 554.9, -623.8, 552.8, -623.9, 530.1, -637.3, 530.2], 34: [-152, 8, -153.3, -9.9, -171.71, -8.64, -176.34, -3.31, -175.4, 9.7], 800: [-716, -29.6, -711.6, -29.6, -711.6, -25.4, -716, -25.4], 830: [-810, 16.2, -802.4, 16.2, -802.4, 24, -810, 24], 600: [-546.3, -15.4, -587.0, -14.4, -586, 20.4, -575.6, 20, -576.5, -1.5, -556, -2.2, -554.9, 26.7, -542, 26.2, -543, 0, -545.7, 0], 632: [-688.3, 96.1, -688.2, 113.4, -664, 113.4, -664, 96.1], 602: [-544.7, -109.8, -565, -109.8, -565, -88.6, -586.9, -88.6, -586.9, -64.7, -544.7, -64.7] };
 // south along Halban Street. Photographs show the fronts of 500-503, 411 and 437 and the inside of 447; the heights of the other blocks are estimates
@@ -49,7 +50,8 @@ const cen = p => { let a = 0, x = 0, z = 0; for (let i = 0; i < p.length; i++) {
 /** every building: outline, middle, kind, height, and for each wall its outward side, the street it looks at, and whether a neighbour stands close */
 /** outlines the open map draws twice, one inside another; and 1014, where the photograph shows open gravel */
 // Hut 935 is wholly inside the long shed (929).
-const TWICE = new Set([625, 640, 643, 935, 1014]);
+// Superseded by the truck apron and the service cabinet in front of Nama Majan.
+const TWICE = new Set([62, 82, 85, 625, 640, 643, 935, 1014]);
 // Keep survey data intact. These small game clearances compensate for assumed
 // road widths and overlapping roof outlines. They are not survey corrections.
 // Translate whole fronts with fitted shop bays to keep the glazing aligned.
@@ -83,6 +85,18 @@ Object.assign(CUT, {
   916: [-681.65,488.8,-681.5,492.15,-686.4,492.6,-686.2,498.2,-675.4,497.8,-675.7,488.5],
   1019: [-612.9,642.5,-608.1,642.3,-608.55,631.4,-613.4,631.6]
 });
+// The two commercial towers face the truck apron. Split their lower
+// rear wings so that they do not inherit the street-facing roof heights.
+CUT[78]=R4(222,245.6,-74,-49);
+CUT[109]=R4(248,269,-74,-48);
+CUT[75]=R4(240,246,-37,-33);
+set('mixed',{floors:9,h:31.2,bare:1},78,109,97);
+set('mixed',{floors:3,h:11.8,bare:1},72);
+set('hut',{floors:1,h:2.92,bare:1},75);
+for (const [id,a,b,c,d,floors,h] of northLots) {
+  MORE.push([id,R4(a,b,c,d)]);
+  set(floors===1?'row':'mixed',{floors,h:id===1601?13:id===1600?6.8:h,bare:1},id);
+}
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -123,7 +137,18 @@ export const YARDS = [];
 }
 /** paved forecourts where cars stand nose-in: a rectangle in front of a wall, out to the tarmac */
 export const COURTS = [];
-{ const no = new Set(['villa', 'twin', 'hut', 'mosque', 'bella', 'shed']); for (const L of PLOTS) { if (no.has(L.kind) || L.id >= 900) continue; /* inland it is all gravel up to the walls */ const r = rng(L.seed + 11); for (const e of L.edges) { if ((L.id === 26 || L.id === 320) && e.n[1] > .9 || (L.id === 15 || L.id === 307) && e.n[1] < -.9) continue; if (!e.cls || e.len < 7 || e.rd < 3.5 || e.rd > 22) continue; if (L.id === 34 || L.id === 56 && e.n[0] > .9) ; else if (!e.front && !(e.cls === 't' || r() < .4)) continue; COURTS.push({ L, e, d: Math.min(e.rd - .3, 13), mat: L.id === 720 || L.id === 721 || L.id === 724 || L.id === 726 ? 'grey' : L.id === 722 || L.id === 723 ? 'mix' : L.id === 616 ? 'brown' : L.id === 300 && e.n[0] < -.9 ? 'mix' : L.id === 710 ? 'hex' : L.id === 706 ? 'concrete' : L.id === 300 || L.id === 301 ? 'red' : L.id === 101 || L.id === 38 || L.id === 44 || L.id === 34 || L.id === 35 || L.id === 56 && e.n[0] > .9 ? 'grey' : L.id === 318 || L.id === 319 ? 'red' : L.id === 501 || L.id === 502 ? 'concrete' : L.id === 602 || L.id === 616 || L.id === 709 || L.id === 704 || L.id === 710 ? 'grey' : L.id === 40 || L.id === 46 || L.id === 26 ? 'red' : L.id === 6 || L.id === 306 ? 'grey' : L.id === 500 || L.id === 407 || L.id === 700 || L.id === 600 ? 'mix' : L.kind === 'work' || L.kind === 'yard' ? r.pick(['concrete', 'dirt', 'concrete']) : r.pick(['grey', 'red', 'grey', 'mix', 'concrete']) }); } } }
+{ const no = new Set(['villa', 'twin', 'hut', 'mosque', 'bella', 'shed']); for (const L of PLOTS) { if (no.has(L.kind) || L.id >= 900) continue; /* inland it is all gravel up to the walls */ const r = rng(L.seed + 11); for (const e of L.edges) { if (L.id === 1 && e.n[0] < -.9) continue; if ((L.id === 26 || L.id === 320) && e.n[1] > .9 || (L.id === 15 || L.id === 307) && e.n[1] < -.9) continue; if (!e.cls || e.len < 7 || e.rd < 3.5 || e.rd > 22) continue; if (L.id === 34 || L.id === 56 && e.n[0] > .9) ; else if (!e.front && !(e.cls === 't' || r() < .4)) continue; COURTS.push({ L, e, d: Math.min(e.rd - .3, 13), mat: L.id === 720 || L.id === 721 || L.id === 724 || L.id === 726 ? 'grey' : L.id === 722 || L.id === 723 ? 'mix' : L.id === 616 ? 'brown' : L.id === 300 && e.n[0] < -.9 ? 'mix' : L.id === 710 ? 'hex' : L.id === 706 ? 'concrete' : L.id === 300 || L.id === 301 ? 'red' : L.id === 101 || L.id === 38 || L.id === 44 || L.id === 34 || L.id === 35 || L.id === 56 && e.n[0] > .9 ? 'grey' : L.id === 318 || L.id === 319 ? 'red' : L.id === 501 || L.id === 502 ? 'concrete' : L.id === 602 || L.id === 616 || L.id === 709 || L.id === 704 || L.id === 710 ? 'grey' : L.id === 40 || L.id === 46 || L.id === 26 ? 'red' : L.id === 6 || L.id === 306 ? 'grey' : L.id === 500 || L.id === 407 || L.id === 700 || L.id === 600 ? 'mix' : L.kind === 'work' || L.kind === 'yard' ? r.pick(['concrete', 'dirt', 'concrete']) : r.pick(['grey', 'red', 'grey', 'mix', 'concrete']) }); } } }
 // open yards that do not touch a street: Arsalan's big car park, AWS's forecourt and the sign works' yard
-for (const [id, n, d, mat] of [[26, 1, 21.4, 'brown'], [320, 1, 21.75, 'brown'], [307, -1, 2.45, 'grey'], [616, -1, 20.5, 'brown'], [710, 1, 12, 'hex'], [629, 1, 8, 'brown'], [703, 0, 2.4, 'brown'], [469, 0, 9.5, 'grey'], [300, 0, 4.8, 'mix'], [6, 0, 4.8, 'grey'], [26, -1, 4.8, 'mix'], [724, 1, 5.2, 'grey'], [724, 0, 5.2, 'grey'], [726, 0, 5.4, 'grey'], [720, 0, 6.4, 'grey'], [721, 0, 5.6, 'grey']]) { const L = byId.get(id), e = L.edges.filter(e => n ? e.n[1] * n > .9 : e.n[0] < -.9).sort((a, b) => b.len - a.len)[0]; if (!COURTS.some(c => c.e === e)) COURTS.push({ L, e, d, mat }); }
+for (const [id, n, d, mat] of [[1, 0, 9.4, 'brown'], [26, 1, 21.4, 'brown'], [320, 1, 21.75, 'brown'], [307, -1, 2.45, 'grey'], [616, -1, 20.5, 'brown'], [710, 1, 12, 'hex'], [629, 1, 8, 'brown'], [703, 0, 2.4, 'brown'], [469, 0, 9.5, 'grey'], [300, 0, 4.8, 'mix'], [6, 0, 4.8, 'grey'], [26, -1, 4.8, 'mix'], [724, 1, 5.2, 'grey'], [724, 0, 5.2, 'grey'], [726, 0, 5.4, 'grey'], [720, 0, 6.4, 'grey'], [721, 0, 5.6, 'grey']]) { const L = byId.get(id), e = L.edges.filter(e => n ? e.n[1] * n > .9 : e.n[0] < -.9).sort((a, b) => b.len - a.len)[0]; if (!COURTS.some(c => c.e === e)) COURTS.push({ L, e, d, mat }); }
 export { WAYS };
+
+// Paved strips only on the public fronts. Retain gravel in the truck yards.
+for (const [id] of northLots) {
+  if (id>=1730 || [1704,1706,1707,1713,1714,1715,1718,1723,1725,1726,1620,1621].includes(id)) continue;
+  const L=byId.get(id);
+  for(const e of L.edges) if(e.n[1]*Math.sign(L.z)<-.9 && e.cls==='t' && e.rd>2.5) {
+    COURTS.push({L,e,d:Math.min(e.rd-.5,10),mat:id===1601?'mix':id===1719?'brown':'grey'});
+  }
+}
+
+for(const [,,x,z,len] of northTrucks) box(x-len/2,x+len/2,z-1.2,z+1.2,3.1);
