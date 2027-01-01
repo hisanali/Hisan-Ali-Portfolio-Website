@@ -49,9 +49,9 @@ test('stairs, stone racks and doors are solid, with a clear path to the showroom
 });
 
 test('fronts switch between close and distant geometry with complete sign panels', () => {
-  // The corner has a return, Glass Solutions has a double-sided blade, and
+  // The corner has a return, Bassit signs the alley, Glass Solutions has a blade, and
   // Darabzin uses this sheet alongside its neighbours on the original sheet.
-  for (const [id, distant, near] of [[2, 6, 8], [4, 4, 4], [8, 3, 5], [301, 1, 1]]) {
+  for (const [id, distant, near] of [[2, 6, 8], [4, 4, 4], [8, 4, 6], [301, 1, 1]]) {
     for (const far of [false, true]) {
       const builder = new Build();
       row(builder, byId.get(id), far);
@@ -60,6 +60,43 @@ test('fronts switch between close and distant geometry with complete sign panels
       assert.ok(signs.u.every(uv => uv > 0 && uv < 1));
       for (const bin of Object.values(builder.b)) {
         assert.ok(bin.p.every(Number.isFinite) && bin.n.every(Number.isFinite), 'bad vertex on ' + id);
+        assert.ok(bin.i.every(i => i >= 0 && i * 3 < bin.p.length));
+      }
+    }
+  }
+});
+
+test('the junction is a west turn with open ground on the east and clear access to Jazeera', async () => {
+  const { WAYS, COURTS } = await import('../src/mabela/plan.js');
+  const paths = WAYS.filter(w => w.p.some(([x, z]) => x === 102.1 && z === -23.9));
+  assert.deepEqual(paths.map(w => w.k).sort(), ['r','t','t']);
+  assert.ok(paths.find(w => w.k === 'r').p.some(([, z]) => z < -100));
+  assert.equal(byId.has(304) || byId.has(305), false);
+  for (const [id, floors] of [[15,7],[26,6],[320,2],[27,1],[307,1]]) assert.equal(byId.get(id).floors, floors);
+  for (const id of [26,320]) assert.ok(COURTS.some(c => c.L.id === id && c.mat === 'brown' && c.d > 20));
+  for (const [x, z] of [[97.8,-35.4],[68.29,2.04],[84.47,-12.81],[92,-4],[78,12]]) {
+    assert.deepEqual(collide(x,z,.32), [x,z]);
+    assert.equal(solid(x,1.2,z), false);
+  }
+  for (const [k, x, z] of [['madina',4,-2],['nooraei',4.1,-1],['roknSteps',13,-1.2],['windscreens',6,-.8],['bassit',22,-.45]]) {
+    const [a, b] = FORE[k].w(x, z);
+    assert.ok(onFront(a, b) && solid(a,.4,b), k);
+  }
+});
+
+test('junction signs and their distant versions include each shop and the window vinyl', async () => {
+  const { row: draw } = await import('../src/mabela/near2.js');
+  for (const [id, boards, decals] of [[11,1,0],[15,3,0],[26,2,2],[307,1,0],[320,2,2]]) {
+    for (const far of [false, true]) {
+      const b = new Build();
+      draw(b, byId.get(id), far);
+      const ink = b.b[far ? 'junction' : 'junctionup'];
+      assert.equal(ink.p.length / 12, boards + (far ? decals : 0), 'panel count on ' + id);
+      assert.ok(ink.u.every(v => v >= 0 && v <= 1));
+      if (!far && id === 15) assert.equal(b.b.nighup.p.length / 12, 1, 'Madina');
+      if (!far && decals) assert.equal(b.b.junction.p.length / 12, decals);
+      for (const bin of Object.values(b.b)) {
+        assert.ok(bin.p.every(Number.isFinite) && bin.n.every(Number.isFinite));
         assert.ok(bin.i.every(i => i >= 0 && i * 3 < bin.p.length));
       }
     }

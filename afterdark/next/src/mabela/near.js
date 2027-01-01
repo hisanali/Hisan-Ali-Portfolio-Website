@@ -178,7 +178,7 @@ export const FRONT_GLOW = [...GLOW9, [-4, 1.6, -42.5, 6, .45], [-4, 1.6, -47.8, 
 /* ---- which wall is whose ---- */
 const zm = e => e.n[1] < -.9, zp = e => e.n[1] > .9, xp = e => e.n[0] > .9, xm = e => e.n[0] < -.9;
 const pick = (...L) => (b, l, q, far) => (L.find(([t]) => t(q.e, l)) ?? L[L.length - 1])[1](b, l, q, far), any = () => true;
-const HERE = { 300: pick([xm, palace], [any, side(0xd9ccb2)]), 6: pick([xm, printers], [any, side(0xb9b7b1)]), 9: [pick([any, dar]), xp], 4: [pick([any, zameel]), xp], 306: pick([zm, press], [any, side(0xcdc7ba)]), 307: pick([zp, used], [any, side(0xe0dccf)]) };
+const HERE = { 300: pick([xm, palace], [any, side(0xd9ccb2)]), 6: pick([xm, printers], [any, side(0xb9b7b1)]), 9: [pick([any, dar]), xp], 4: [pick([any, zameel]), xp], 306: pick([zm, press], [any, side(0xcdc7ba)]), 307: [used, zp] };
 const mine = (L, q) => { const h = HERE[L.id]; return !!h && q.len > (Array.isArray(h) ? 4 : 1.6) && (!Array.isArray(h) || h[1](q.e)) && !own9(L, q); };
 export const ownWall = (L, q) => mine(L, q) || own9(L, q);
 export const isRow = L => !!HERE[L.id] || isRow9(L);

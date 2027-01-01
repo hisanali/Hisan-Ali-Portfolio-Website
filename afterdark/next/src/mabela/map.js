@@ -33,6 +33,12 @@ export const TREES = []; { let r = rng(4021); const far = (x, z, d) => TREES.eve
   r = rng(4022); planted(YARDS.filter(y => y.id >= 400 && y.id < 600)); for (let i = 0, n = TREES.length + 44; i < 500 && TREES.length < n; i++) { const x = r.r(W0, SOUTH), z = r.r(-330, 330); if (open(x, z, 3.4, ZONES[1]) && Math.sin(x * .021 + 1) + Math.sin(z * .017 + x * .008) > .3) add(x, z, r.r(4, 15)); }
   r = rng(4023); planted(YARDS.filter(y => y.id >= 600 && y.id < 800)); for (let i = 0, n = TREES.length + 40; i < 500 && TREES.length < n; i++) { const x = r.r(W2, W0), z = r.r(-330, 330); if (open(x, z, 3.4, ZONES[2]) && Math.sin(x * .021 + 1) + Math.sin(z * .017 + x * .008) > .1) add(x, z, r.r(4, 15)); }
   r = rng(4024); planted(YARDS.filter(y => y.id >= 800 && y.id < 900)); for (let i = 0, n = TREES.length + 16; i < 400 && TREES.length < n; i++) { const x = r.r(W3, W2), z = r.r(-330, 330); if (open(x, z, 3.4, ZONES[3])) add(x, z, r.r(5, 15)); } }
+// Keep the surveyed gravel forecourt clear. Filter after placement so
+// the same random sequence still lays out all other neighbourhoods.
+for (let i = TREES.length - 1; i >= 0; i--) {
+  const [x, z] = TREES[i];
+  if (x > 56 && x < 137 && z > -17.8 && z < 14) TREES.splice(i, 1);
+}
 TREES.push(...SHADE);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */

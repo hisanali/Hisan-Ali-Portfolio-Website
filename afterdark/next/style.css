@@ -49,3 +49,18 @@ kbd{font:600 12px/1 ui-sans-serif,system-ui,sans-serif;display:inline-block;padd
 .saying #hint{opacity:0!important;transition:opacity .2s}.touch #hint{top:calc(104px + env(safe-area-inset-top))}.paper #hint,.paper #say{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){.touch.drive #cartools{top:calc(14px + env(safe-area-inset-top));left:calc(112px + env(safe-area-inset-left))}}
 @media (max-width:520px){#tools{display:grid;grid-template-columns:1fr 1fr}.touch.drive #speed{top:calc(106px + env(safe-area-inset-top))}.touch.drive #cartools{top:calc(166px + env(safe-area-inset-top))}#say,.touch #hint{top:calc(112px + env(safe-area-inset-top))}}
+/* Darb Oman. Keep the centre of the view clear on touch screens. */
+#top{gap:6px;pointer-events:none}
+#top a{display:grid;justify-items:center;gap:4px;width:fit-content;text-decoration:none;pointer-events:auto;border-radius:10px;background:#0a1726c9;padding:8px 11px;border:1px solid #ffffff42;box-shadow:0 3px 14px #09122024}
+#top a span{font-size:10px;line-height:1.25;text-transform:uppercase;letter-spacing:.1em}
+#top a:hover{border-color:#ffb258;text-decoration:none}
+#hud{font-size:13px;font-weight:600;width:fit-content;padding:6px 9px;border-radius:8px;background:#08131d97;text-shadow:none}
+#tools button,#pace,#hint,#cartools button,#b-act,#b-item,#b-sprint,#sheet,#stats{background-color:#0b1926d9;border:1px solid #fff3;color:#fff8ed;box-shadow:0 2px 12px #0a142222}
+#tools button,#pace button,#sheet button{font-weight:600}
+#tools button:hover,#tools [aria-expanded=true],#sheet button:hover{background-color:#1f3241;border-color:#ffb258}
+#tools #b-place,#b-act,#pace button[aria-pressed=true],#b-sprint[aria-pressed=true]{color:#1d1812;background:#ffb258}
+#tools #b-place:hover,#b-act:hover{background:#ffc888}
+#sheet{background:#0b1926f7;border-radius:18px}
+#sheet button{border:1px solid #ffffff17;border-radius:10px}
+#sheet h3,#sheet .side{color:#ffbc73}
+@media(max-height:520px),(max-width:540px){#top a{padding:5px 7px}#top img{width:66px;height:auto}#top a span{font-size:9px}#hud{font-size:12px;padding:4px 6px}#tools button{padding:0 9px}}

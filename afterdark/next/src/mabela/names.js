@@ -22,26 +22,30 @@ export const NAMES = `البيرحاء للشقق الفندقية|Al Bayrahaa H
 العمدة للسيراميك|AL OMDA CERAMIC|tiles|#34302e|#d9a93e|#d9a93e|8|||GA||omda
 باترن سراميك|pattern ceramic|tiles|#3a3b3d|#ece9e2|#ece9e2|8|||CC|n|pattern
 حلول الزجاج|GLASS SOLUTIONS|glass|#1d3f9c|#ffffff|#ffffff|8|||GA|E|glass
-|BATRA.STONES|stone|#54514c|#ece8dd|#ece8dd|8|||CO|n|batra
+الرخام والجرانيت|BASSIT INTL|stone|#151516|#ffffff|#f5f5f5|8||MARBLE – GRANITE|GA|e|bassit
 الركن الخامس|AL-ROKN AL-KHAMES|glass|#3f4248|#e58a2e|#e58a2e|8|نوافذ  أبواب  سلالم  مطابخ  خزائن ملابس|WINDOWS DOORS HANDRAILS KITCHENS WARDROBES|GA|s|rokn
 اللؤلؤ و المرجان|MARBLE GRANITE CERAMIC TILES|stone|#121513|#34d23c|#eef3ee|8|للرخام • الجرانيت • السيراميك • البلاط||RO|e|mawaleh
 مجرة الأنوار الذهبية للرخام و الجرانيت|MARBLE, GRANITE, QUARTZ, STONES|stone|#1d1c1c|#f3c12a|#ffffff|8|||RA|e|golden
 تركيب الألواح الزجاجية|INSTALLATION OF GLASS MIRROS|glass|#101114|#ffffff|#e3af4a|8|الصوافي للأعمال والخدمات ش ش و||CO|e|sawafi
 |Vivid Spa|barber|#d9cfc8|#5a3a4c|#5a3a4c|8|||CC|n|vivid
 مطعم ومقهى الزميل للمأكولات العربية والتركية|AL ZAMEEL RESTAURANT & COFFEE SHOP ARABIC & TURKISH FOOD|grill|#4a2f1d|#f2c43a|#f2c43a|8|||RO||zameel
-|AL FOZAN DOORS & WINDOWS|doors|#4a3a30|#efe9de|#efe9de|8|||CO|n|fozan
 مطعم باكستاني|RESTAURANT|grill|#efece3|#b8272b|#b8272b|8|||RA|n|pak
 |LAUNDRY SHOP|laundry|#dfe6ea|#24527f|#24527f|8|||CO|n|laundry
 |AUTO SHINE|polish|#26282b|#f0913a|#f0913a|8|||CC|h|shine
 |PRISTINE WRAPS|polish|#2b2d31|#e9e9e6|#e9e9e6|8|||CC|n|pristine
 مطبعة|Printing|print|#4c1f1b|#ffb52a|#ffb52a|8|أسدي والعميري للاستثمار|ASADI & ALOMAIRI INVESTMENT LLC|RP|sh|asadi
-دهانات الجزيرة||paint|#1e1f21|#f4fbf6|#f4fbf6|8|||RO|h|jazeera
+دهانات الجزيرة|Jazeera Paints|paint|#faf9f7|#1d2226|#1d2226|8|||GA|e|jazeera
 بيع الاثاث والاجهزة المستعملة|SALE OF FURNITURE & DEVICES|furniture|#73777a|#a8332f|#eceae4|8|||RA|e|used
 تركيب لوحات|MAKING SIGNBOARD|sign|#77797b|#ece9e4|#e6c92c|8|وتجميع النيون||RA|e|umair
 تركيب واصلاح زينة واكسسوارات المركبات|4X4   REPAIRING OF MOTOR VEHICLE ACCESSORIES|carparts|#262523|#efb257|#efb257|8|||RA||acc
 شركة الدوسري للإستثمار||office|#2e2a27|#e8d3a0|#e8d3a0|8|||KO|n|dosari
 |BUILDCORE|office|#1b2f9c|#ffffff|#ffffff|8|||CC|n|buildcore
-|JANNAT KITCHEN|kitchen|#e8e3d8|#6a2f2a|#6a2f2a|8|||CO|n|jannat
+الرخام و الجرانيت|MARBLE & GRANITE|stone|#1a1b1d|#f5f4ee|#f5f4ee|8|||GA|e|granite
+جوهرة الياقوت|CERAMIC & NATURAL STONE & MARBLE|stone|#d6d6d5|#25272b|#25272b|8|للرخام والحجر الطبيعي والسيراميك||GA|e|jewel
+الجرانيت والرخام|GRANITE & MARBLES|stone|#18191c|#f5f4ee|#f5f4ee|8|||GA|e|marbles
+بيع قطع الغيار الجديدة للمركبات|SALE OF NEW SPARE PARTS OF VEHICLES|carparts|#202124|#f2cf35|#f2cf35|8|||GA|e|spare
+نورائي لمواد البناء|NOORAEI BUILDING MATERIALS|build|#dededb|#b92026|#123489|8|||GA|e|nooraei
+قبطان|CAPTAIN AUTO PARTS|carparts|#f7f6ef|#141414|#141414|8||NEW SPARE PARTS & AUTO GLASS|GA|e|captain
 الراهي محمصة|alrahi ROASTERY|coffee|#1c1a19|#e4d62e|#f3f0e8|8|||RC|es|alrahi
 |SHARI HYPERMARKET|food|#f2c51c|#1c1c1c|#1c1c1c|8|||CA|n|shari
 مكسرات و حلويات||spices|#6b3f22|#f4e3b8|#f4e3b8|8|||RO|n|nuts
@@ -52,8 +56,6 @@ export const NAMES = `البيرحاء للشقق الفندقية|Al Bayrahaa H
 إصلاح و صيانة الغسالات والثلاجات والمكيفات||coolfix|#2e3036|#ecebe6|#ecebe6|8|||RA||amri
 بيع الأسماك والمأكولات البحرية|SALE OF FISH & SEAFOOD|fish|#eef0ef|#274a8c|#274a8c|8|||RA||fish
 مدينة سيراميك|MADINA CERAMIC|tiles|#e9e7e0|#1f7a3f|#8a2338|8|رغداء الحارثية للتجارة|CERAMIC, BLOCK GRANITE & INTERLOCK|GA|eb|madina
-|PAN GULF PROJECT MANAGEMENT|office|#dcdad4|#33485e|#33485e|8|||CO|n|pangulf
-|AL AFZAL SERVICES PROJECTS|office|#44484c|#e9e6de|#e9e6de|8|||CO|n|afzal
 الطاقة الشمسية|SOLAR SYSTEMS|electric|#1f7d3c|#f2dc2a|#f2dc2a|8|||RA||solar
 مقهى مشاوي سورية||grill|#2a2622|#ffd66a|#ffd66a|8|||RO|h|syrian
 المحترفون للمفاتيح||lock|#201c1a|#ffb62e|#ffb62e|8|||GO|h|keys

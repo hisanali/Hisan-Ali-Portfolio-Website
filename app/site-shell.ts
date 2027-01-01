@@ -130,7 +130,7 @@ ${readingControl}
           <a class="hd-lab" href="/growth-diagnostic/" style="--c:#dfff63"><span class="hd-lab-img"><img src="/hd-thumb-diagnostic.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-pulse"/></svg></span></span><span class="hd-lab-body"><b>Growth Diagnostic</b><small>3-min marketing check-up</small></span></a>
           <a class="hd-lab" href="/tools/" style="--c:#9dd4ff"><span class="hd-lab-img"><img src="/hd-thumb-tools.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-tools"/></svg></span></span><span class="hd-lab-body"><b>Browser Tools</b><small>Private, free utilities</small></span></a>
           <a class="hd-lab" href="/games/" style="--c:#f5b9e2"><span class="hd-lab-img"><img src="/hd-thumb-games.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-game"/></svg></span></span><span class="hd-lab-body"><b>Game Center</b><small>13 quick browser games</small></span></a>
-          <a class="hd-lab" href="/afterdark/" style="--c:#ffb48c"><span class="hd-lab-img"><img src="/hd-thumb-afterdark.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-car"/></svg></span></span><span class="hd-lab-body"><b>Afterdark</b><small>Open-world 3D drive</small></span></a>
+          <a class="hd-lab" href="/afterdark/" style="--c:#ffb48c"><span class="hd-lab-img"><img src="/afterdark/oman/mabela.webp" alt="" width="560" height="350" loading="lazy" decoding="async"><span class="hd-ico"><svg class="hd-i"><use href="#hd-car"/></svg></span></span><span class="hd-lab-body"><b>Darb Oman</b><small>Open-world 3D drive</small></span></a>
         </div>
         <div class="hd-popular">
           <p class="hd-group-title">Popular</p>
@@ -173,7 +173,7 @@ ${readingControl}
             <a href="/growth-diagnostic/" style="--c:#dfff63">Growth Diagnostic</a>
             <a href="/tools/" style="--c:#9dd4ff">Browser Tools</a>
             <a href="/games/" style="--c:#f5b9e2">Game Center</a>
-            <a href="/afterdark/" style="--c:#ffb48c" translate="no">Afterdark</a>
+            <a href="/afterdark/" style="--c:#ffb48c" translate="no">Darb Oman</a>
           </div></div>
         </li>
         <li class="hd-row" style="--i:4"><a class="hd-row-link" href="/about/"><span class="hd-row-num" aria-hidden="true">05</span><span class="hd-row-copy"><b>About</b><small>Who I am</small></span><img class="hd-row-thumb" src="/hd-m-about-editorial.webp" alt="" width="480" height="400" loading="lazy" decoding="async"></a></li>
@@ -221,7 +221,7 @@ export const sharedFooter = `<footer class="ua-footer" data-ua-footer>
     </nav>
     <nav class="ua-footer-group" aria-label="Useful tools">
       <h2>Lab</h2>
-      <a href="/growth-diagnostic/">Growth Diagnostic</a><a href="/tools/">Browser tools</a><a href="/games/">Game Center</a><a href="/afterdark/">Afterdark</a><a href="/tools/painting-drawing/">Painting Studio</a><a href="/tools/pdf-merger/">PDF Merger</a><a href="/tools/utm-builder/">UTM Builder</a>
+      <a href="/growth-diagnostic/">Growth Diagnostic</a><a href="/tools/">Browser tools</a><a href="/games/">Game Center</a><a href="/afterdark/">Darb Oman</a><a href="/tools/painting-drawing/">Painting Studio</a><a href="/tools/pdf-merger/">PDF Merger</a><a href="/tools/utm-builder/">UTM Builder</a>
     </nav>
     <div class="ua-footer-group ua-footer-social">
       <h2>Connect</h2>

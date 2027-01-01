@@ -29,7 +29,7 @@ type Quick = {
 /* 3D games that open on their own page */
 export const bigGames: Big[] = [
   { href: '/over-oman/', name: 'Over Oman', kind: 'Flight simulator', text: 'Fly a jet over the fjords of Musandam and the peaks of Jebel Shams, mapped from satellite imagery.', group: 'drive', img: '/games/thumbs/over-oman.webp?v=print4', w: 1000, h: 750, tags: ['Flying', 'Real map'], tone: '#f2bd72' },
-  { href: '/afterdark/', name: 'Afterdark', kind: 'Driving · Open world', text: 'Race the clock or take a midnight drive along the coast.', group: 'drive', img: '/games/thumbs/afterdark-wide.webp?v=print4', w: 1200, h: 675, tags: ['Open world', 'Day and night', 'Garage'], tone: '#35e8ff' },
+  { href: '/afterdark/', name: 'Darb Oman', kind: 'Driving · Open world', text: 'Walk and drive along Halban Street and the Muttrah waterfront.', group: 'drive', img: '/afterdark/oman/mabela.webp', w: 1200, h: 675, tags: ['Open world', 'Day and night', 'Oman'], tone: '#ffb258' },
   { href: '/evermile/', name: 'Evermile', kind: 'Driving · Endless', text: 'Take the scenic route. An endless drive through open hills, changing seasons and times of day, in a coupe you can restyle.', group: 'drive', img: '/games/thumbs/sm/evermile.webp?v=print4', w: 560, h: 420, tags: ['Endless', 'Seasons'], tone: '#e0843a' },
   { href: '/deskride/', name: 'Deskride', kind: 'Driving · RC cars', text: 'Drive a palm-sized RC across a desk: over a keyboard, up a stack of books, down to the floor and out on to the balcony. Six RCs to choose and customise, and eight coned trails.', group: 'drive', img: '/games/thumbs/sm/deskride.webp', w: 560, h: 420, tags: ['Six RCs', 'Eight trails', 'Garage'], tone: '#f0560c' },
   { href: '/duneglider/', name: 'Dune Glider', kind: 'Flying · Golden hour', text: 'Soar a hang glider over desert dunes. Dive for speed, climb the ridges, fly eighteen pylon gates and find the oasis.', group: 'drive', img: '/games/thumbs/sm/duneglider.webp?v=print4', w: 560, h: 420, tags: ['Flying', 'Air race'], tone: '#ffb347' },
@@ -93,7 +93,7 @@ function quickCard(game: Quick) {
    3D games link to their own page; quick games open in the player through data-open-game. */
 const consoleKeys = ['/over-oman/', '/lantern-quarter/', '/afterdark/', '/football/', 'snake', '/empire-street/', '/chess/', '/stack-drop/', '/evermile/', '/reefdive/', '/signal-flight/', '/penalty/', 'pong'];
 const consoleImg: Record<string, [string, number, number]> = {
-  '/afterdark/': ['/games/thumbs/sm/afterdark-wide.webp?v=print4', 720, 405],
+  '/afterdark/': ['/afterdark/oman/mabela.webp', 720, 405],
   '/lantern-quarter/': ['/games/thumbs/sm/lantern-quarter.webp', 560, 420],
   '/stack-drop/': ['/games/thumbs/sm/stack-drop.webp', 560, 420],
 };

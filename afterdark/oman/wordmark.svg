@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 411 178" fill-rule="evenodd" aria-label="Darb Oman">
+ <defs>
+  <path id="a" d="M0 82 33 0h34l32 82H70l-4-13H32l-5 13Zm39-33h20L49 19Z"/>
+  <path id="d" d="M0 0h53q33 0 33 32v18q0 32-33 32H0Zm27 22v38h22q10 0 10-11V33q0-11-10-11Z"/>
+  <path id="r" d="M0 0h60q25 0 25 24v6q0 18-16 23l21 29H59L42 56H27v26H0Zm27 21v16h24q7 0 7-7v-2q0-7-7-7Z"/>
+  <path id="b" d="M0 0h60q24 0 24 20v4q0 12-11 16 14 4 14 17v5q0 20-24 20H0Zm27 19v13h24q7 0 7-6t-7-7Zm0 30v14h26q7 0 7-7t-7-7Z"/>
+ </defs>
+ <g transform="translate(32 2) skewX(-10)" fill="#fff8e9">
+  <use href="#d"/><use href="#a" x="87"/><use href="#r" x="191"/><use href="#b" x="284"/>
+  <g transform="translate(0 91)" fill="#ffb258">
+   <path d="M0 30Q0 0 33 0h23q33 0 33 30v22q0 30-33 30H33Q0 82 0 52Zm27 1v20q0 9 10 9h15q10 0 10-9V31q0-9-10-9H37q-10 0-10 9Z"/>
+   <path d="M95 82V0h35l17 40 16-40h35v82h-25V38l-17 44h-19l-17-44v44Z"/>
+   <use href="#a" x="200"/>
+   <path d="M304 82V0h26l36 45V0h25v82h-26l-36-45v45Z"/>
+  </g>
+ </g>
+</svg>

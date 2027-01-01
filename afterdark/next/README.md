@@ -1,6 +1,6 @@
-# Afterdark Oman
+# Darb Oman · درب عُمان
 
-Use **Play Oman** from the Afterdark menu to start at Bella in Al Ma'bela. The Places menu connects it with Muttrah. Both share one Oman save, separate from the original driving game and garage. Direct links are [Bella](https://hisanali.com/afterdark/next/mabela.html), [Halban Street](https://hisanali.com/afterdark/next/mabela.html?start=halban) and [Muttrah](https://hisanali.com/afterdark/next/).
+Choose Al Ma’bela, Halban Street, the [junction](https://hisanali.com/afterdark/next/mabela?start=junction) or Muttrah at [the start screen](https://hisanali.com/afterdark/). Places connects the two districts. Both share one Oman save, separate from the [original driving game and garage](https://hisanali.com/afterdark/classic). See [the junction field notes](docs/halban-junction.md).
 
 ## Local preview
 
