@@ -692,6 +692,11 @@ Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the 
 
 Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
 
+## The whole game checked (built, version 0.74)
+
+- Every test of the new city run, the faults found put right, and the tests brought up to today's looks and pace
+- The original street is left as it is from here on, at the owner's request
+
 ## A walk that is a walk (built, version 0.73)
 
 - One calm walking pace for every character in the new city, with walking legs; Run is a clear step up
