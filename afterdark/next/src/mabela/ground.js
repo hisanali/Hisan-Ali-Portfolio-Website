@@ -1,6 +1,6 @@
 // The ground of Al Ma'bela as numbers, shared by feet, tyres, traffic, the camera and the scenery. The land here is flat gravel plain; what stands on it does not follow the axes, so walls are rings of points.
 import { ROADS, OUTLINES } from './data.js';
-export const LIMIT = { x0: -776, x1: 338, z0: -338, z1: 466 };
+export const LIMIT = { x0: -776, x1: 338, z0: -338, z1: 650 };
 /** the land reaches further inland only along Road 10: a strip from the west edge to INNER.x, past INNER.z */
 export const INNER = { x: -560, z: 338 };
 /** inside the walkable land by at least m */
@@ -28,7 +28,7 @@ export function release(owner) { const s = owned.get(owner); if (!s) return; for
 export const MOVING = new Set();
 export const pairs = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i], f[i + 1]]); return p; };
 /** ways the photograph shows as driven gravel with no tarmac on them */
-const BARE = new Set([264, 267, 271, 272]);
+const BARE = new Set([264, 267, 271, 272, 273, 277, 278, 279, 280, 281, 284, 285, 295, 296, 297]);
 export const WAYS = ROADS.map(([k, f], id) => ({ id, k, w: HALF[k], p: pairs(f), bare: BARE.has(id) }));
 for (const w of WAYS) for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], m = 30; put('way', { a, b, w: w.w, k: w.k, id: w.id }, Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m); }
 export const toSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / q)) : 0; return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; };

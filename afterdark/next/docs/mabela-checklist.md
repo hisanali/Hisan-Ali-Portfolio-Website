@@ -200,6 +200,24 @@ Outsides only. One public drone photograph (on Gulf College's own page) shows th
 
 The low sheds between, and the blocks across the far road, have true outlines but no usable photographs: plain and unnamed.
 
+## The sixth stretch: across the big junction (`src/mabela/row12.js`, `inland.js`)
+
+Outsides only, and from one source: the same public drone photograph, two to four hundred metres away. Each part was drawn from the same camera and put beside it. Places are the open map's; heights, windows and colours are the photograph's, to about half a metre on the near buildings and a metre or more behind the long shed. No board on this stretch can be read, so all are left plain in their own colours, and nothing is named.
+
+| Place | From the photograph | Still approximate |
+|---|---|---|
+| Grey steel warehouse | height, low roof, blue edge, eight high windows, vents, both outside stairs, end wall | the wall towards Road 10 |
+| Yard behind it | tan wall, low rooms, row of tanks, pale flat roof, round orange kiosk | what the rooms are |
+| White building with flat arched windows | both wings, thirteen bays, stair towers, tanks, open bays, orange board at the road end | its whole road side: no photograph shows it, so it repeats the arched windows |
+| Used-car field and yellow board | extent, density, main colours | car shapes are simple, out of walking reach; the board carries plain marks |
+| Long tan shed and its lean-to | roof, windows, small blue board, dark opening, mesh-sided shelter, tan wall, cabins, gate | the tan wall stands about four metres further back than it reads, to clear the mapped lane |
+| White two-storey block, the taller one with galleries, the three-storey one behind | window rows, galleries, twin pipes, stair towers, tanks | ground floors |
+| Glass-fronted shops with the long teal board, then the maroon board over a white awning | order, lengths and heights of boards, columns, roof rooms, the covered red car and turquoise box | the glass and what is behind it |
+| Sheds and the cream row past the edge of the walkable ground | shape and colour | detail; the map there is several metres off the photograph |
+| Trees, poles, lorries and cars | place and kind that day | some moved a few metres to stay off the lanes |
+
+The flats before the warehouse were corrected at the same time: their rear part is low, not full height, and the brown stair tower stands nearer the road.
+
 ## Fronts corrected against their photographs (`near.js`, `near2.js`, `near3.js`)
 
 From here on the work is on outsides only: building, windows, boards, forecourt. No new rooms are built.

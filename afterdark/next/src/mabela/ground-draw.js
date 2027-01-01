@@ -5,7 +5,7 @@ import { WAYS } from './ground.js';
 import { PADS } from './map.js';
 
 // the sheet's corner, how far it reaches along the street and how deep
-const X0 = -790, Z0 = -350, WIDE = 1140, SIZE = 820;
+const X0 = -790, Z0 = -350, WIDE = 1140, SIZE = 1010;
 /** what is left of the real streets past the inland end of the sheet: laid as plain strips, as the far roads are */
 export const BEYOND = () => WAYS.filter(w => !w.bare && w.p.some(q => q[1] > Z0 + SIZE)).map(w => { const e = Z0 + SIZE - 1, l = []; w.p.forEach((q, i) => { const o = w.p[i - 1]; if (o && (o[1] > e) !== (q[1] > e)) { const u = (e - o[1]) / (q[1] - o[1]); l.push(o[0] + (q[0] - o[0]) * u, e); } if (q[1] > e) l.push(...q); }); return [w.k, l]; });
 /** red: metres in from the edge of the tarmac (-3 to 6). green: how far inside a paved piece. blue: which paving */
@@ -41,7 +41,7 @@ CODE.desert = `
     float lie=smoothstep(1.7*b2+.35,-.1,way)*(1.-.55*pad)+.34*smoothstep(.55,.8,b2*.6+b3*.4)*(1.-.7*min(1.,trk)); c=mix(c,dust,clamp(lie,0.,1.)*.85); land=mix(land,c,tar); roughSwing=mix(roughSwing,(gr-.5)*.25-.14*trk-.08*smoothstep(.6,.8,n1),tar); }
   diffuseColor.rgb=land;`;
 export function terrain(W, tier) {
-  const n = tier ? 2400 : 1200, t = new THREE.DataTexture(survey(n), across(n), n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier ? 8 : 4; t.needsUpdate = true;
+  const n = tier ? 2800 : 1400, t = new THREE.DataTexture(survey(n), across(n), n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier ? 8 : 4; t.needsUpdate = true;
   const m = W.m.ground = W.M({ map: W.m.sand.map, roughness: 1 }, { wet: 1, d: 'desert', noCast: 1 }), was = m.onBeforeCompile, mask = { value: t }; m.onBeforeCompile = s => { was.call(m, s); s.uniforms.mask = mask; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D mask;'); }; m.customProgramCacheKey = () => 'desert' + tier;
   const g = new THREE.PlaneGeometry(4800, 4800, 48, 48).rotateX(-Math.PI / 2), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), -P.getZ(i)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(P.count * 3).fill(255), 3, true));
   const o = W.land = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; W.scene.add(o); return o;
