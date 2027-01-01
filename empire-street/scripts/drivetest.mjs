@@ -106,6 +106,8 @@ const parts = {
         for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) hits.push(a + b); }
         const off = box.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(b => b[0]); return { on: on('.vl-helm') && on('.vl-gas') && on('.vl-stop'), old: on('.vl-brake') || on('.vl-stick') || on('.vl-horn'), hits, off }; });
       check(seen.on && !seen.old && !seen.hits.length && !seen.off.length, `${at}: wheel and pedals are there without asking, nothing overlaps ${seen.hits} ${seen.off}`);
+      const big = await page.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), box = ['.vl-helm', '.vl-gas', '.vl-stop', '.vl-speed', '.vl-view', '.vl-car'].map(r), hits = box.some((a, i) => box.some((b, j) => i < j && a?.width && b?.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); return { wheel: box[0].width, gas: box[1].width, hits }; });
+      check(!big.hits && big.wheel >= (width > 1000 ? 236 : 110) && big.gas >= (width > 1000 ? 110 : 60), `${at}: the wheel is ${big.wheel.toFixed(0)} px across and the accelerator ${big.gas.toFixed(0)}, clear of the other buttons`);
       const w = await mid('.vl-helm'), gas = await mid('.vl-gas'), stop = await mid('.vl-stop'), rim = a => ({ x: w.x + Math.sin(a) * w.r * 0.85, y: w.y - Math.cos(a) * w.r * 0.85 });
       await down(1, gas); const a = await go(1.6); check(a.v > 6, `${at}: the accelerator goes (${a.v.toFixed(1)} m/s)`);
       await down(2, rim(-0.6)); for (const t of [-0.2, 0.2, 0.6]) await move(2, rim(t)); const b = await go(0.7); check(turned(a.rot, b.rot) < -0.15 && b.v > 5, `${at}: both thumbs at once, right goes right (${turned(a.rot, b.rot).toFixed(2)})`);
@@ -215,7 +217,7 @@ const parts = {
         let y0 = P.y, d0, g0 = 0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
         for (let k = 0; k < 200; k++) {
           step(1 / 60); const gone = Math.hypot(P.x - x, P.z - z), d = P.y - y0; ride.metres += gone;
-          /* A hop over a fence is meant. */ const hop = v.vault.active, landed = P.hopped && !hop; P.hopped = hop; if (hop || landed) d0 = undefined; else if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
+          /* A hop over a fence is meant. */ const hop = v.vault.active, landed = P.hopped && !hop; P.hopped = hop; if (hop || landed) d0 = undefined; else if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Slowed by a wall on a slope, it climbs less in a frame too: that is no jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0 * Math.min(1, gone / g0)) > ride.jolt) { ride.jolt = Math.abs(d - d0 * Math.min(1, gone / g0)); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
           g0 = gone; y0 = P.y; x = P.x; z = P.z;
         }
       }
@@ -315,10 +317,25 @@ const parts = {
       check(!bad.length, `${name}: brake, horn, speed and Get out each have their own place${bad.length ? ': ' + bad.join(', ') : ''}`); await close();
     }
   },
+  /** Everybody else's cars: something inside them, somebody at the wheel, and front wheels that point where they are going. */
+  async others() {
+    const { page, close } = await open('');
+    const r = await page.evaluate(async () => {
+      const AIM = m => m.getObjectByName('wheels')?.children.find(h => h.position.z > 0.3 && h.children.length)?.rotation.y ?? 0, v = __valley, T = v.traffic, P = v.player, out = { cars: 0, open: 0, driver: 0, near: 0, bends: 0, turned: 0, straight: 0 };
+      const cars = () => T.cars.filter(c => c.mesh && !['bus', 'scooter'].includes(c.kind) && !['engine'].includes(c.style)); for (let k = 0; k < 6000 && T.inside.busy; k++) T.inside.step(4, () => 0);
+      for (const c of cars()) { out.cars++; if (c.mesh.userData.glance) out.open++; }
+      for (const c of cars().filter(c => !c.off && c.kind !== 'truck').slice(0, 6)) { P.x = c.x + 5; P.z = c.z + 5; v.advance(1 / 60); v.draw(1 / 60, 16); out.near++; if (c.mesh.userData.glance?.near) out.driver++; }
+      const most = new Map(); for (let i = 0; i < 1500; i++) { v.advance(1 / 60); if (i % 5 === 0) { v.draw(1 / 12, 83); for (const c of cars()) if (c.v > 1 && c.mesh.visible && Math.abs(c.steer ?? 0) > 0.15 && Math.hypot(c.x - P.x, c.z - P.z) < 90) most.set(c.id, Math.max(most.get(c.id) ?? 0, Math.abs(AIM(c.mesh) - c.steer))); } }
+      out.bends = most.size; out.turned = [...most.values()].filter(a => a < 0.12).length; return out;
+    });
+    check(r.cars > 10 && r.open === r.cars, `every car in the traffic has an inside (${r.open} of ${r.cars})`);
+    check(r.near > 3 && r.driver === r.near, `and somebody at the wheel (${r.driver} of ${r.near})`);
+    check(r.bends > 2 && r.turned >= r.bends * 0.8, `front wheels turn into the corners (${r.turned} of ${r.bends} cars)`); await close();
+  },
   async friends() {
     const bs = await Promise.all([launch(), launch()]);
     const enter = async (b, name, query) => {
-      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
+      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message + ' ' + String(e.stack).split('\n')[1])); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
       await page.locator('.room-go').waitFor({ timeout: 60_000 }); await page.locator('[name=name]').fill(name); await page.locator('.room-go').click(); await page.waitForFunction(() => window.__valley?.room?.connected && window.__valley.frames.count > 1, undefined, { timeout: 60_000 });
       await page.evaluate(() => { __valley.stage.render = () => {}; }); return page;
     };
@@ -330,6 +347,12 @@ const parts = {
     await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).catch(() => {}); await b.waitForTimeout(900);
     const over = await b.evaluate(() => { clearInterval(eye); return { n: over.length, most: Math.max(0, ...over), at: __valley.room.cars.some(c => c.driving) }; });
     check(over.n > 2 && over.most > 0.6 && over.at, `a friend sees somebody move across to the wheel (${over.n} looks, ${(over.most * 100).toFixed(0)}% of the way)`);
+    // Round a bend, with the friend watching the front wheels.
+    await b.evaluate(async () => { const AIM = m => m.getObjectByName('wheels')?.children.find(h => h.position.z > 0.3 && h.children.length)?.rotation.y ?? 0; window.aims = []; window.eye = setInterval(() => { const c = __valley.room.cars.find(c => c.driving); if (c?.mesh) aims.push([AIM(c.mesh), (() => { const m = c.mesh.getObjectByName('cabin'); return m && m.visible && c.mesh.visible ? m.geometry.attributes.position.count : 0; })()]); }, 30); });
+    await a.keyboard.down('w'); await a.keyboard.down('d'); await a.waitForTimeout(3500); await a.keyboard.up('d'); await a.keyboard.up('w');
+    await a.waitForFunction(() => { const c = window.__valley.atWheel; return !c || Math.abs(c.speed) < 0.05; }, undefined, { timeout: 30_000 }).catch(() => {});
+    const aims = await b.evaluate(() => { clearInterval(eye); return { n: aims.length, most: Math.max(0, ...aims.map(a => Math.abs(a[0]))), cabin: Math.max(0, ...aims.map(a => a[1])) }; });
+    check(aims.n > 5 && aims.most > 0.12 && aims.cabin > 1000, `the friend sees the front wheels turn (${aims.most.toFixed(2)} rad) and the inside of the car (${aims.cabin} points of it)`);
     await a.evaluate(() => __valley.useVehicle()); await a.waitForFunction(() => !window.__valley.boarding && !window.__valley.player.carSeat, undefined, { timeout: 40_000 }).catch(() => {});
     const got = await a.evaluate(async () => { const v = __valley, P = v.player, c = v.rescue.units.map(u => u.car).find(c => v.borrow.kindOf(c) === 'ambulance'), s = Math.sin(c.rot), k = Math.cos(c.rot); P.x = c.x + s * 3; P.z = c.z + k * 3; v.settle(); await new Promise(r => setTimeout(r, 600)); v.useVehicle(); return 'ambulance'; });
     const wheel = await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).then(() => true, () => false);
@@ -358,19 +381,21 @@ const parts = {
       }
       let i = 0; for (const o of sol.all) { if (!o.low || ++i % 15) continue; const nx = o.s, nz = o.c;
         if (![-2, -1.4, -0.8, 0.8, 1.2].every(d => { const x = o.x + nx * (o.hd * Math.sign(d) + d), z = o.z + nz * (o.hd * Math.sign(d) + d); return !sol.push({ x, z }, 0.45) && t.water(x, z) < -0.1 && t.lots.distance(x, z) > 0.3 && Math.abs(G(x, z) - G(o.x, o.z)) < 1.2; })) continue;
-        for (const k of [0, 1]) { put(o.x - nx * (o.hd + 2), o.z - nz * (o.hd + 2), nx, nz, !!k); out.fences[k]++; for (let j = 0; j < 120; j++) { push(nx, nz); const y = P.y; v.advance(1 / 60); out.jolt = Math.max(out.jolt, Math.abs(P.y - y)); if ((P.x - o.x) * nx + (P.z - o.z) * nz > o.hd + 0.3 && !v.vault.active) { out.over[k]++; break; } } } }
+        // Nobody rides straight up a steep bank, so a fence along the top of one is for walkers only.
+        const bank = [2.1, 1.7, 1.3, 0.9, 0.5].some(d => G(o.x - nx * (d - 0.7), o.z - nz * (d - 0.7)) - G(o.x - nx * d, o.z - nz * d) > 0.55 * 0.7);
+        for (const k of bank ? [0] : [0, 1]) { put(o.x - nx * (o.hd + 2), o.z - nz * (o.hd + 2), nx, nz, !!k); out.fences[k]++; for (let j = 0; j < 180; j++) { push(nx, nz); const y = P.y; v.advance(1 / 60); out.jolt = Math.max(out.jolt, Math.abs(P.y - y)); if ((P.x - o.x) * nx + (P.z - o.z) * nz > o.hd + 0.3 && !v.vault.active) { out.over[k]++; break; } } } }
       return out;
     });
     check(r.still[0] <= r.n[0] * 0.06 && r.still[1] <= r.n[1] * 0.12, `nothing unseen stops you on the way down (${r.still[0]} of ${r.n[0]} on foot, ${r.still[1]} of ${r.n[1]} riding, at houses and trees)`);
     check(r.drop < 0.6, `and the ground never breaks away (most ${r.drop.toFixed(2)} m in a step)`);
-    check(r.fences[0] > 20 && r.over[0] >= r.fences[0] * 0.95 && r.over[1] >= r.fences[1] * 0.9, `a low fence is hopped over (${r.over[0]} of ${r.fences[0]} on foot, ${r.over[1]} of ${r.fences[1]} riding)`);
+    check(r.fences[0] > 20 && r.fences[1] > 9 && r.over[0] >= r.fences[0] * 0.95 && r.over[1] >= r.fences[1] * 0.9, `a low fence is hopped over (${r.over[0]} of ${r.fences[0]} on foot, ${r.over[1]} of ${r.fences[1]} riding)`);
     check(r.jolt < 0.25, `in one smooth arc (${r.jolt.toFixed(2)} m at most in a frame)`); await close();
   },
   // On the back of a friend's bicycle: offered, seen from both sides, carried along, and off again.
   async pillion() {
     const bs = await Promise.all([launch(), launch()]);
     const enter = async (b, name, query) => {
-      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
+      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message + ' ' + String(e.stack).split('\n')[1])); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
       await page.locator('.room-go').waitFor({ timeout: 60_000 }); await page.locator('[name=name]').fill(name); await page.locator('.room-go').click(); await page.waitForFunction(() => window.__valley?.room?.connected && window.__valley.frames.count > 1, undefined, { timeout: 60_000 });
       await page.evaluate(() => { const r = __valley.stage.render; __valley.stage.render = () => {}; window.picture = () => r.call(__valley.stage); }); return page;
     };

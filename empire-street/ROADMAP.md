@@ -687,3 +687,16 @@ Your house in the city is a new building. The house on the original street stays
 ## Car interiors (built, version 0.70)
 
 Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the driver's seat, and lined doors. Buses and the fire engine could follow.
+
+## Cars closer to real ones (built, version 0.71)
+
+Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
+
+## A walk that is a walk (built, version 0.73)
+
+- One calm walking pace for every character in the new city, with walking legs; Run is a clear step up
+- The walk to a car door follows the ground too
+
+## A big SUV built like a real one (built, version 0.72)
+
+The Grandee is pressed panel by panel in Blender and packed into one small file. If the owner likes it, the other cars follow the same way, one at a time.

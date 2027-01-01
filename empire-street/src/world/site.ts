@@ -32,7 +32,7 @@ import type {
 } from '../config/types';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
-import { Builder, crafted, disposeObject, MAT } from '../gfx/builder';
+import { Builder, crafted, disposeObject, finished, MAT, unfurnished } from '../gfx/builder';
 import { sweepGlass } from '../gfx/wipers';
 import { lightWorkSurface, NightBuilder, registerWorkLamp, setCarSignals, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
@@ -2194,7 +2194,8 @@ export class Site {
       const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
       // The city has every shape of car; Maple Street keeps the one it always had.
       const style = kind === 'car' && !pickup && this.lot?.access ? styleFor(color) : undefined;
-      const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : style ? styleMesh(style, color) : M.carMesh(color);
+      const shape = () => pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : style ? styleMesh(style, color) : M.carMesh(color);
+      const mesh = this.lot?.access ? finished(crafted('body', () => style === 'buggy' ? shape() : unfurnished(shape))) : shape();
       mesh.add(vehicleLamps(pickup ? 'pickup' : style ?? kind, 0.025, mesh));
       if (!this.lot?.access) this.ctx.trackRoadVehicle(mesh);
       mesh.userData.vehicle = { kind, color, pickup: pickup || undefined, style };

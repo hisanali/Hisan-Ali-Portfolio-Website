@@ -25,8 +25,8 @@ export function lamps(b: Builder, car: CarBody, x: number, z: number, y0: P2, y1
   const low = (t: number) => y0[0] + (y0[1] - y0[0]) * q(t), high = (t: number) => y1[0] + (y1[1] - y1[0]) * q(t), at = (t: number, k: number) => low(t) + (high(t) - low(t)) * k;
   const cell = (t0: number, t1: number, k0: number, k1: number, color: number, out = 0.01, round = soft) => panel(b, car.skin, a + (c - a) * t0, a + (c - a) * t1, t => at(t0 + (t1 - t0) * t, k0), t => at(t0 + (t1 - t0) * t, k1), out, color, { ...SHINE, nu: 6, nv: 3, soft: round, deep: 0.014 });
   panel(b, car.skin, a, c, low, high, 0.005, GLOSS, { ...SHINE, nu: 9, nv: 3, soft });
-  const lit: P2 = end > 0 ? [0.05, amber ? 0.68 : 0.95] : [0.05, amber ? 0.68 : 0.95]; cell(lit[0], lit[1], 0.13, 0.87, end > 0 ? BOWL : RUBY);
-  if (amber) { if (end > 0) cell(0.71, 0.945, 0.17, 0.83, AMBER, 0.01, 0.3); else { cell(0.71, 0.83, 0.13, 0.87, AMBER, 0.01, 0.12); cell(0.855, 0.95, 0.13, 0.87, BACK, 0.01, 0.2); } }
+  const lit: P2 = end > 0 ? [0.05, amber ? 0.85 : 0.95] : [0.05, amber ? 0.68 : 0.95]; cell(lit[0], lit[1], 0.13, 0.87, end > 0 ? BOWL : RUBY);
+  if (amber) { if (end > 0) cell(0.875, 0.955, 0.16, 0.84, AMBER, 0.01, 0.12); else { cell(0.71, 0.83, 0.13, 0.87, AMBER, 0.01, 0.12); cell(0.855, 0.95, 0.13, 0.87, BACK, 0.01, 0.2); } }
   const bar = (k: number, w: number) => line(b, car.skin, [0.03, 0.27, 0.5, 0.73, 0.97].map(t => { const g = lit[0] + (lit[1] - lit[0]) * t; return [a + (c - a) * g, at(g, 0.13 + 0.74 * k)] as P2; }), w, 0.016, end > 0 ? LIGHT : GLOW, { range: R });
   return { bar, cell, eye: (t: number, k: number, r: number, ring: number | null = CHROME) => { const g = lit[0] + (lit[1] - lit[0]) * Math.min(0.9, t * 1.25); eye(b, car.skin, a + (c - a) * g, at(g, k), r, R, LIGHT, ring); } };
 }
@@ -209,25 +209,25 @@ export const BODIES: Record<Exclude<CarStyle, keyof typeof MARQUES>, (b: Builder
   },
 };
 
-const TOWN_AXLES: P2 = [-1.17, 1.14];
+const TOWN_AXLES: P2 = [-1.3, 1.34];
 /** What every town car is below the glass. `tail` says how high it stands at the back. */
 function townHull(b: Builder, c: number, tail: number, tub?: Shape['tub']) {
   const car = new CarBody(b, c, {
-    plan: { hw: 0.9, front: 1.88, rear: -1.86, lf: 0.66, lr: 0.56, nf: 2.8, nr: 3.2, tf: 0.03, tr: 0.03 }, sill: 0.24,
-    top: [[1.88, 0.63], [1.66, 0.71], [1.3, 0.79], [0.85, 0.85], [0.4, 0.87], [-0.6, 0.88], [-1.2, 0.89], [-1.62, 0.88 + tail * 0.6], [-1.86, 0.83 + tail]],
+    plan: { hw: 0.9, front: 2.12, rear: -2.1, lf: 0.6, lr: 0.5, nf: 2.8, nr: 3.2, tf: 0.03, tr: 0.03 }, sill: 0.24,
+    top: [[2.12, 0.64], [1.92, 0.73], [1.5, 0.805], [0.95, 0.855], [0.4, 0.87], [-0.6, 0.88], [-1.4, 0.9], [-1.86, 0.9 + tail * 0.6], [-2.1, 0.85 + tail]],
     side: [[0.2, 0.05], [0.31, 0.016], [0.42, 0.022], [0.55, 0.006], [0.68, 0], [0.72, 0.01], [0.95, 0.05]], nose: [[0.2, 0.1], [0.3, 0.02], [0.42, 0], [0.56, 0.02], [0.7, 0.08]], tail: [[0.2, 0.09], [0.34, 0.015], [0.48, 0], [0.62, 0.02], [0.84, 0.05]],
-    round: 0.075, crown: [[1.88, 0], [1.45, 0.045], [0.9, 0.06], [-1.2, 0.045], [-1.86, 0]], axles: TOWN_AXLES, r: 0.335, arch: 0.373, flare: 0.014, haunch: 0.016, tub,
+    round: 0.075, crown: [[2.12, 0], [1.7, 0.045], [1.0, 0.06], [-1.4, 0.045], [-2.1, 0]], axles: TOWN_AXLES, r: 0.335, arch: 0.373, flare: 0.014, haunch: 0.016, tub,
   });
   car.press(); return car;
 }
 /** The face, the back and the trim they share. */
 function townTrim(b: Builder, car: CarBody, c: number, tail: number) {
   mouth(b, car, 0.36, 0.5, 0.625); for (let i = 0; i < 4; i++) strip(b, car, 0.34, 0.525 + i * 0.026, 0.009, 0.011, CHROME); frame(b, car, 0.37, 0.49, 0.637, 0.016, 0.014);
-  const h = lamps(b, car, 0.47, 1.5, [0.51, 0.585], [0.63, 0.7], 1); h.bar(0.14, 0.014); h.eye(0.24, 0.55, 0.043); h.eye(0.5, 0.55, 0.034);
+  const h = lamps(b, car, 0.47, 1.74, [0.51, 0.585], [0.63, 0.7], 1); h.bar(0.14, 0.014); h.eye(0.24, 0.55, 0.043); h.eye(0.5, 0.55, 0.034);
   mouth(b, car, 0.56, 0.275, 0.37); strip(b, car, 0.72, 0.425, 0.02, 0.014, CHROME);
-  const y = 0.64 + tail * 0.5, t = lamps(b, car, 0.42, -1.58, [y, y + 0.005], [y + 0.125, y + 0.14], -1); t.bar(0.72, 0.018); t.bar(0.28, 0.014);
-  mouth(b, car, 0.62, 0.25, 0.34, GLOSS, 0.006, -1); strip(b, car, 0.74, 0.44, 0.02, 0.014, CHROME, -1); tag(b, 0.5, -1.875); for (const s of [-1, 1]) b.cyl(0.036, 0.036, 0.1, CHROME, s * 0.5, 0.235, -1.83, { rx: Math.PI / 2, seg: 14 });
-  flank(b, car, 0.3, 0.7, -0.74, 0.03, 0.012, shade(c, -0.45)); lids(b, car, 1.5, 0.84, 0.14);
+  const y = 0.64 + tail * 0.5, t = lamps(b, car, 0.42, -1.82, [y, y + 0.005], [y + 0.125, y + 0.14], -1); t.bar(0.72, 0.018); t.bar(0.28, 0.014);
+  mouth(b, car, 0.62, 0.25, 0.34, GLOSS, 0.006, -1); strip(b, car, 0.74, 0.44, 0.02, 0.014, CHROME, -1); tag(b, 0.56, -2.115); for (const s of [-1, 1]) b.cyl(0.036, 0.036, 0.1, CHROME, s * 0.5, 0.235, -2.05, { rx: Math.PI / 2, seg: 14 });
+  flank(b, car, 0.3, 0.7, -0.74, 0.03, 0.012, shade(c, -0.45)); lids(b, car, 1.74, 0.9, 0.14);
 }
 /** The cars in the street: a saloon with a boot, a wagon with a long roof, and a hatch with a short tail. */
 export function townBody(b: Builder, c: number, shape: 'saloon' | 'wagon' | 'hatch') {
@@ -236,7 +236,7 @@ export function townBody(b: Builder, c: number, shape: 'saloon' | 'wagon' | 'hat
   glaze(b, g, { side: L === 'saloon' ? [{ z: [0.7, -0.33] }, { z: [-0.39, -1.02], hi: [0.88, 0.7] }] : L === 'wagon' ? [{ z: [0.7, -0.33] }, { z: [-0.39, -1.0] }, { z: [-1.06, -1.5], hi: [0.88, 0.8] }] : [{ z: [0.7, -0.33] }, { z: [-0.39, -1.18], hi: [0.88, 0.62] }] });
   roadWheels(b, 0.876, TOWN_AXLES, 0.335, 0.22, L === 'saloon' ? 'turbine' : L === 'wagon' ? 'fan' : 'split', 0xc9ced1, c); townTrim(b, car, c, tail);
   door(b, car, 0.58, -0.36, 0.3, { y: 0.74, c }); door(b, car, -0.36, L === 'saloon' ? -0.86 : -0.86, 0.3, { y: 0.745, c });
-  if (L === 'saloon') line(b, car.lid, [[car.z(-1.42), 0.16], [car.tail(0.66), 0.13]], 0.009, 0.003, CUT, { k: 'plain', range: [0, 1] });
+  if (L === 'saloon') line(b, car.lid, [[car.z(-1.56), 0.16], [car.tail(0.66), 0.13]], 0.009, 0.003, CUT, { k: 'plain', range: [0, 1] });
   if (L === 'wagon') rack(b, 0.5, 1.45, [-0.1, -1.2], CHROME, 0.013);
   wingMirrors(b, 0.77, 0.97, 0.58, c);
 }

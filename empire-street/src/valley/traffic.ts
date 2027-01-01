@@ -2,14 +2,15 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
-import { rollingOf, type Rolling } from './rolling';
+import { recast, rollingOf, type Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
 import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
-import { VEHICLES } from './vehicles';
+import { VEHICLES, type DriveKind } from './vehicles';
+import { Glances } from '../gfx/car-glance';
 import type { Look } from '../gfx/characters';
 import type { VehicleKind } from '../online/home-car';
-import { Builder, MAT, crafted, finished } from '../gfx/builder';
+import { Builder, MAT, crafted, finished, unfurnished } from '../gfx/builder';
 import { CAR_COLORS } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Arm, Edge, Junction, Network } from './network';
@@ -18,6 +19,14 @@ import { overlap, solid, type Solid } from './solids';
 
 /** A turn from the end of one lane to the start of the next. */
 interface Turn { line: number[]; length: number; junction: Junction; from: Arm; to: Arm; bend: number }
+/** What a car is to somebody who would drive it. */
+function kindOf(car: Car): DriveKind {
+  const own = car.mesh!.userData.vehicle as { kind: string; pickup?: boolean; flat?: boolean; style?: CarStyle } | undefined, name = car.mesh!.name;
+  if (name === 'Fire engine') return 'engine'; if (name === 'Ambulance') return 'ambulance'; if (name === 'Patrol car') return 'patrol';
+  return own ? ownKind(own) : car.style ?? car.kind;
+}
+/** A shop's customer: every car without a shape of its own is the closed saloon. */
+export const ownKind = (v: { kind: string; pickup?: boolean; flat?: boolean; style?: CarStyle }): DriveKind => v.pickup ? 'pickup' : v.flat ? 'flatbed' : v.kind === 'car' ? v.style ?? 'saloon' : v.kind as DriveKind;
 export interface Car {
   /** Which shape of car a 'car' is; without one it is the saloon. */
   style?: CarStyle;
@@ -102,7 +111,7 @@ export interface Claim {
 /** Somebody in the road. Who is `walking` across will be gone in a moment, so nobody drives round them. */
 export interface Obstacle { x: number; z: number; r: number; walking?: boolean }
 
-const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3, scooter: 0.95 };
+const LONG: Record<string, number> = { car: 2.1, taxi: 2.1, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3, scooter: 0.95 };
 
 
 /** How far away a car on the road can still be made out. */
@@ -439,7 +448,7 @@ export class Traffic {
   }
   /** Give a car the next of the city's shapes, with room round it to match. */
   private shapes = 0;
-  restyle(car: Car) { car.style = styleAt(this.shapes++); car.length = car.style ? Math.max(1.86, VEHICLES[car.style].hd) : 1.86; car.box = solid(car.x, car.z, 0.95, car.length, car.rot); return car; }
+  restyle(car: Car) { car.style = styleAt(this.shapes++); car.length = car.style ? Math.max(1.86, VEHICLES[car.style].hd) : 2.1; car.box = solid(car.x, car.z, 0.95, car.length, car.rot); return car; }
   private made = 1000;
   make(kind: Car['kind'], color: number, edge: Edge, dir: 1 | -1, s: number, length: number): Car {
     const p = this.net.frame(edge, s, -dir * edge.spec.lane);
@@ -627,7 +636,7 @@ export class Traffic {
         const to = car.turn.to, room = car.turn.length - car.t + (to.atStart ? w.s - to.edge.t0 : to.edge.t1 - w.s) - car.length - 2.1; if (room > -0.5 && room < 16) stopFor(room);
       }
       // One out of the same lane, just ahead round the corner, is followed even when it is going another way.
-      if (car.turn && !car.siren) for (const o of this.cars) if (o !== car && o.turn && o.turn !== car.turn && o.turn.from === car.turn.from && o.t > car.t && Math.hypot(o.x - car.x, o.z - car.z) < 5.4) stopFor(o.t - car.t - o.length - car.length - 0.7);
+      if (car.turn && !car.siren) for (const o of this.cars) if (o !== car && o.turn && o.turn !== car.turn && o.turn.from === car.turn.from && o.t > car.t && Math.hypot(o.x - car.x, o.z - car.z) < Math.max(5.4, o.length + car.length + 1.6)) stopFor(o.t - car.t - o.length - car.length - 0.7);
       // Follow the car in front, wait for people, and never drive into something parked in the lane.
       const see = Math.min(17, 5 + car.v * 1.7);
       const kept: Solid[] = []; if (car === this.flagged) limit = 0;
@@ -961,9 +970,17 @@ export class Traffic {
     return touch(sweep(a, 1.1, 2.95), other) || touch(small, sweep(b, 1.1, 2.95)) ? 1 : 0;
   }
 
+  /** The insides of all the cars about. */
+  readonly inside = new Glances(VEHICLES);
+  /** Open a car up, so that its cabin and whoever drives it can be seen. Before its wheels are taken off. */
+  fit(mesh: THREE.Mesh, kind: DriveKind) {
+    if (mesh.userData.asked) return; mesh.userData.asked = true;
+    this.inside.want(mesh, kind, (g, body) => { mesh.userData.glance = g; if (body) recast(mesh, body); });
+  }
+
   private wear(car: Car) {
     if (car.mesh) return;
-    const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind), 0.02, mesh);
+    const mesh = car.mesh = finished(crafted('body', () => car.style && car.style !== 'buggy' ? unfurnished(() => styleMesh(car.style!, car.color)) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind), 0.02, mesh);
     mesh.add(lamps);
   }
 
@@ -976,6 +993,7 @@ export class Traffic {
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
     if (!car.rolling) {
+      if (car.kind !== 'scooter') this.fit(car.mesh, kindOf(car));
       if (!car.mesh.userData.style && car.kind !== 'car' && car.kind !== 'taxi') car.mesh.userData.lampKind ??= car.kind;
       car.mesh.rotation.order = 'YXZ'; car.rolling = rollingOf(car.mesh);
     }
@@ -984,6 +1002,7 @@ export class Traffic {
     // One that has driven up under the camera is left out, or its roof would fill the picture.
     const q = this.eye;
     if (q && d < 14 && car !== this.mine) { const b = car.box, dx = q.x - b.x, dz = q.z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + 0.7 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.7 && q.y < car.y + (car.kind === 'truck' || car.kind === 'bus' ? 4.6 : 3)) car.mesh.visible = false; }
+    this.inside.ride(car.mesh, d, car.steer ?? 0, !car.off, (car.pitch ?? 0) + car.rolling.pitch, car.rolling.roll);
     if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
     setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0, car.blink < 0 ? -1 : 1);
   }

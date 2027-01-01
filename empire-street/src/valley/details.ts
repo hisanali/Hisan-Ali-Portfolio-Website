@@ -125,12 +125,39 @@ export function yardOf(h: House): Yard | undefined {
   if (h.ground === 'home' || h.style === 'flat' || h.floors < 2 || h.w < 6.2 || kind === 2) return undefined;
   return kind ? { x: -h.w * 0.22, z: -h.d / 2 - 0.86, hw: h.w * 0.25, hd: 0.8 } : { x: 0.1, z: -h.d / 2 - 0.58, hw: h.w / 2 - 0.35, hd: 0.5 };
 }
+/** Stone ground in front of a door that may stand over falling land, with steps down from it. Where the land is level
+ * it is a row of flags with everything else under the earth. The wall is at z 0 of its own frame, and out is +z. */
+export interface Terrace { x: number; z: number; ry: number; x0: number; x1: number; deep: number; /** The steps: where they begin, which way they go, how far, and how far out from the wall. */ from: number; dir: 1 | -1; n: number; out: number }
+const TREAD = 0.27, RISE = 0.2, FLIGHT = 0.86, FLAGS = 0.05;
+/** Whether an end wall has a door in it, or something else. */
+export const endWall = (h: House, s: number) => Math.floor(Math.abs(Math.sin(h.seed * 12.9898 + s * 4.1414) * 43758.5453) % 5);
+export function terracesOf(h: House, doorX: number): Terrace[] {
+  const out: Terrace[] = [], W = h.w / 2, y = yardOf(h), back = { x: 0, z: -h.d / 2, ry: Math.PI }, most = Math.ceil(h.footing / RISE), steps = (room: number) => Math.max(2, Math.min(most, Math.floor(room / TREAD)));
+  // Seen from behind, x runs the other way.
+  if (y && h.seed % 3 === 0) out.push({ ...back, x0: -W + 0.1, x1: W - 0.1, deep: 1.16, from: W - 0.1, dir: -1, n: steps(h.w - 1.2), out: 1.16 });
+  else if (y) { const edge = -(y.x + y.hw); out.push({ ...back, x0: -W + 0.1, x1: edge, deep: 1.16, from: -W + 0.1, dir: 1, n: steps(edge + W - 1.1), out: 1.16 }); }
+  else { const x = -doorX, dir = x > 0 ? -1 : 1; out.push({ ...back, x0: x - 0.8, x1: x + 0.8, deep: 1, from: x + dir * 0.8, dir, n: steps(W - dir * x - 0.8), out: 0 }); }
+  for (const s of [-1, 1]) if (endWall(h, s) === 2) { const turn = s * Math.PI / 2; out.push({ x: s * h.w / 2, z: h.d * 0.12, ry: turn, x0: -0.8, x1: 0.8, deep: 1, from: s * 0.8, dir: s as 1 | -1, n: steps(h.d * 0.62 - 0.8), out: 0 }); }
+  return out;
+}
+/** The ground it covers, in its own frame. */
+export function terraceReach(t: Terrace) {
+  const end = t.from + t.dir * (t.out ? 0.9 + t.n * TREAD : t.n * TREAD), x0 = Math.min(t.x0, end), x1 = Math.max(t.x1, end), deep = t.out ? t.out + FLIGHT : t.deep; return { x: (x0 + x1) / 2, z: deep / 2, hw: (x1 - x0) / 2, hd: deep / 2 };
+}
+export function terrace(b: Builder, h: House, t: Terrace) {
+  const stone = h.brick ? 0x9c8f80 : 0xa59a88, F = h.footing; b.push(t.x, 0, t.z, t.ry);
+  const slab = (x0: number, x1: number, z0: number, z1: number, top: number, tone: number) => { b.box(x1 - x0, F + top - 0.06, z1 - z0, shade(stone, tone), (x0 + x1) / 2, -F, (z0 + z1) / 2); b.box(x1 - x0 + 0.05, 0.06, z1 - z0 + 0.05, shade(stone, tone + 0.12), (x0 + x1) / 2, top - 0.06, (z0 + z1) / 2, { r: 0.015 }); };
+  slab(t.x0, t.x1, 0, t.deep, FLAGS, -0.06); let x = t.from; const z0 = t.out || 0.06, z1 = z0 + FLIGHT;
+  if (t.out) { slab(Math.min(x, x + t.dir * 0.9), Math.max(x, x + t.dir * 0.9), z0, z1, FLAGS - 0.004, -0.06); x += t.dir * 0.9; }
+  for (let i = 1; i <= t.n; i++, x += t.dir * TREAD) slab(Math.min(x, x + t.dir * TREAD), Math.max(x, x + t.dir * TREAD), z0, z1, FLAGS - i * RISE, i % 2 ? -0.03 : -0.08);
+  b.pop();
+}
 export function backyard(b: Builder, night: Builder, h: House, ground: number) {
   const y = yardOf(h);
   if (!y) return;
   if (h.seed % 3) {
     const w = y.hw * 2, z = -h.d / 2;
-    b.box(w, 2.02, 1.5, shade(h.wall, -0.14), y.x, -0.4, z - 0.76, { r: 0.03 });
+    b.box(w, 1.62 + h.footing, 1.5, shade(h.wall, -0.14), y.x, -h.footing, z - 0.76, { r: 0.03 });
     b.box(w + 0.26, 0.12, 1.84, h.roofColor, y.x, 1.72, z - 0.8, { rx: -0.2, r: 0.03 });
     b.box(0.86, 1.5, 0.07, WOOD, y.x - w * 0.22, 0, z - 1.53, { r: 0.02 }); b.box(0.5, 0.36, 0.05, 0x5e7f86, y.x + w * 0.24, 0.85, z - 1.52);
     night.box(0.42, 0.3, 0.02, 0xffc070, y.x + w * 0.24, 0.88, z - 1.555);

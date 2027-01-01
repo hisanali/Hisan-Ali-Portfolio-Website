@@ -4,6 +4,6 @@
 export interface Seats { side: number; hip: number; front: number; rear: number; scale: number; /** The carpet, where legs have to be fitted in above it. */ floor?: number; wheel: { radius: number; y: number; z: number; tilt: number } }
 export const cabin = { side:.39, front:-.035, rear:-.85, cushion:.72, hip:.83, scale:1.04 };
 export const seatZ=(slot:number)=>slot>=2?cabin.rear:cabin.front;
-export const steeringWheel={radius:.163,y:1.115,z:.333,tilt:-.37};
+export const steeringWheel={radius:.16,y:1.13,z:.345,tilt:.52};
 /** The open cars, which every other car is measured against. */
 export const openSeats:Seats={...cabin,wheel:steeringWheel};

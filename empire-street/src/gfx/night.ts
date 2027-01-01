@@ -355,7 +355,7 @@ export interface LampLayout {
 export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'engine' | 'scooter' | 'pickup' | CarStyle, LampLayout> = {
   engine: { hx: 0.78, y: 0.98, front: 2.96, tx: 0.92, ty: 0.86, back: -2.96, beam: 4 },
   bus: { hx: 0.74, y: 0.78, front: 2.73, tx: 0.84, ty: 0.88, back: -2.7, beam: 4, ax: 0.84, ay: 0.73 },
-  car: { hx: 0.58, y: 0.625, front: 1.77, tx: 0.6, ty: 0.71, back: -1.8, beam: 3.2 },
+  car: { hx: 0.58, y: 0.635, front: 2.01, tx: 0.6, ty: 0.71, back: -2.04, beam: 3.2 },
   pickup: { hx: 0.7, y: 0.85, front: 2.1, tx: 0.83, ty: 0.94, back: -2.2, beam: 3.4, ax: 0.83, ay: 0.74 },
   van: { hx: 0.68, y: 0.73, front: 2.0, tx: 0.87, ty: 0.9, back: -2.13, beam: 3.4, ax: 0.87, ay: 0.69 },
   truck: { hx: 0.78, y: 1.0, front: 3.29, tx: 0.92, ty: 0.9, back: -3.4, beam: 4, ax: 0.92, ay: 0.79 },
@@ -369,7 +369,7 @@ export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'engine' | 'scooter
   buggy: { hx: 0.52, y: 0.665, front: 1.5, tx: 0.66, ty: 0.72, back: -1.4, beam: 3 },
   baron: { hx: 0.62, y: 0.86, front: 2.1, tx: 0.755, ty: 0.82, back: -2.02, beam: 3.6 },
   fellrunner: { hx: 0.62, y: 0.865, front: 2.1, tx: 0.775, ty: 0.94, back: -2.06, beam: 3.6 },
-  grandee: { hx: 0.72, y: 0.95, front: 2.4, tx: 0.89, ty: 0.9, back: -2.4, beam: 3.8 },
+  grandee: { hx: 0.8, y: 0.8, front: 2.4, tx: 0.88, ty: 1.0, back: -2.5, beam: 3.8 },
   drover: { hx: 0.565, y: 0.91, front: 1.98, tx: 0.7, ty: 1.0, back: -2.0, beam: 3.4 },
   falchion: { hx: 0.665, y: 0.625, front: 1.95, tx: 0.7, ty: 0.64, back: -2.16, beam: 3.8 },
   halcyon: { hx: 0.75, y: 0.93, front: 2.25, tx: 0.75, ty: 0.9, back: -2.28, beam: 3.8 },

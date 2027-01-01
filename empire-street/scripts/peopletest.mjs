@@ -47,7 +47,7 @@ try {
     step(900); out.frames = frames; out.blinked = shut.size; out.together = together; out.jump = +jump.toFixed(3); out.eyes = eyes.size; out.known = last.size; each = () => {};
 
     // ---- a horn, and getting over it ----
-    const calm = here(); M.alarm(p.x, p.z, 1); step(12); const after = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = calm.length; out.startled = after;
+    const calm = here().filter(([, s]) => Math.hypot(s.x - p.x, s.z - p.z) < 13); M.alarm(p.x, p.z, 1); step(12); const after = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = calm.length; out.startled = after;
     step(240); out.still = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length;
 
     // ---- people with time on their hands, and the rest of the steps ----

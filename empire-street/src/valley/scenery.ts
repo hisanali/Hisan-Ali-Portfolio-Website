@@ -18,11 +18,11 @@ import { Terrain, coastZ, noise, smooth } from './terrain';
 import { leaved, sprigged } from './foliage';
 import { Flock } from './flock';
 import { Solids, solid, type Solid } from './solids';
-import { house, houseGeometry, type House, type Roof } from './buildings';
+import { backDoorX, house, houseGeometry, type House, type Roof } from './buildings';
 import { houseFar } from './buildings-far';
 import { buildBridge } from './bridges';
 import { CORNERS, cornerNear } from './corner';
-import { yardOf } from './details';
+import { terraceReach, terracesOf, yardOf } from './details';
 import { Clutter, loosen, washing } from './furniture';
 import type { Place } from './folk';
 import { plazaAt } from './paving';
@@ -229,6 +229,11 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
     solids.add(o); lots.push(o); houses++; built.push({ o, y, ry, h, kind: i });
     const yard = yardOf(h);
     if (yard) solids.add(solid(x + yard.x * o.c + yard.z * o.s, z - yard.x * o.s + yard.z * o.c, yard.hw, yard.hd, ry));
+    // Steps down from the doors at the back and the sides, wherever the land falls away and they come out of it.
+    if (h.style !== 'alp') for (const t of terracesOf(h, backDoorX(h))) {
+      const r = terraceReach(t), c = Math.cos(t.ry), s = Math.sin(t.ry), at = (a: number, q: number) => { const lx = t.x + a * c + q * s, lz = t.z - a * s + q * c; return [x + lx * o.c + lz * o.s, z - lx * o.s + lz * o.c] as const; };
+      const [px, pz] = at(r.x, r.z); if (Math.min(...[-1, 1].map(k => terrain.ground(...at(r.x + k * r.hw * 0.8, r.z * 2)))) < y - 0.45) solids.add(solid(px, pz, r.hw, r.hd, ry + t.ry));
+    }
     flock.add('house' + i, x, y, z, ry, 1, new THREE.Color(warm, warm * (0.97 + rand() * 0.05), warm * (0.94 + rand() * 0.09)).getHex());
   };
   // The businesses' own plots, and the pavement in front of their doors and gates, are kept clear.
@@ -288,10 +293,10 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
   }
 
   // Everyone's own ground, once all the houses are standing.
-  const { gardens: yards, plots } = gardens({ net, terrain, solids, flock, night, places, open: (x, z) => {
+  const { gardens: yards, plots, dark } = gardens({ net, terrain, solids, flock, night, places, open: (x, z) => {
     const hit = net.query(x, z);
     return !(hit && hit.d < 0.18) && riverAt(x, z).d > 1.6 && z < coastZ(x) - 13 && !onPad(x, z, 6) && !inPark(x, z) && !inWorks(x, z) && !inPlaza(x, z, 0.4) && x > BOUNDS.x0 + 4 && x < BOUNDS.x1 - 4;
-  } }, homes, shuffle);
+  } }, homes, shuffle); if (dark) group.add(dark);
 
   yield;
   const benches: Perch[] = [], lawns = (x: number, z: number) => pondAt(x, z) < 1 || rosesAt(x, z) < 0.6 || sandAt(x, z) < 0.6 || !!deckAt(x, z, 1);

@@ -721,3 +721,32 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Every model looked at from inside, day or night; doors and stepping in looked at on six
 - [ ] A real phone: a driven car has more to draw than before (about 56,000 to 74,000 triangles), and that is not measured on one
 - [ ] Buses, fire engine and scooters keep their earlier cabs
+
+## 0.71: cars closer to real ones
+
+- [x] Four named cars redrawn, looked at from the front, side and back, day and night
+- [x] Every other model looked at again after the paint changed
+- [x] Cabins in all traffic, parked, visitors' and friends' cars; drivers in those close by
+- [x] Front wheels steer on traffic and on friends' cars (two browsers in one test room)
+- [x] The port's lorry no longer stops the cabins from being built
+- [x] Larger wheel and pedals on tablets, clear of the other buttons
+- [ ] A real phone or tablet: speed and look are only measured in a desktop browser
+- [ ] Buses, fire engine and scooters have no cabin
+
+## 0.72: the Grandee, pressed panel by panel
+
+- Seen in the real game: day, night, black, blue, red and white, door open, driver's view, back seats, phone landscape, and with the car's file blocked (falls back to the 0.71 shape).
+- All 16 parts of `drivetest` pass, online ones included. The production build passes.
+- In traffic it has 41,393 triangles, against 31,000 to 36,000 for the other styles measured, and it is quicker to build.
+- Not tested on a real phone or iPad.
+- `valleytest carparks` still fails on the same three car-and-wall touches as 0.71. `traffic` failed once (vans and a truck touching while turning) and passed on a second run; 0.71 passed its one run.
+- Published on 31 December 2026 as version 0.72, build 191 (`994fc8dfe`), at the owner's request. All 45 live game files match the build, and the new SUV loads on the live site at phone size.
+
+## 0.73: a walk that is a walk
+
+- Measured in the new city before: Kit 2.02 m/s at 149 steps a minute; characters with a picked face 4.3 m/s on full running legs, 183 steps a minute.
+- Now every character: walk 1.55 m/s, 114 steps a minute, walking legs; Run 4.8 m/s, 201 steps a minute. With the fastest shoes: 1.71 and 6.49 m/s.
+- The steps to a car door are 1.55 to 2.1 m/s and the legs follow the distance covered.
+- Passed: people (feet on the ground hardly move), valley walk, land, town, shops, home and air, drive doors, sides, knocks, others and friends, the online room suite, the interface suite, home play, build.
+- The old street's chase-walk suite asks for WebKit, which is not installed here; the same steps pass in Chromium on 0.72 and 0.73 with longer waits for loading.
+- Not tried on a real phone. Not published yet.
