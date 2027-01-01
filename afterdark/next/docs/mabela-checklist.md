@@ -304,3 +304,6 @@ Use `mabela.html?start=rear` for the cross-street arrival. The following July 20
 * [Hotel](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6497462,58.0939225&pano=agG0nzO2xnlC3UyWL7TjYw&heading=259&pitch=8&fov=44) shows Al Afia Traditional Medicine Center and Vivid Foot & Head Spa under the same canopies. Vivid was formerly assigned to the wrong block.
 
 Artwork, posters, displays, equipment, finish colours and dimensions are approximations. Windows and plant deeper in the passage are inferred. The 2024 views do not establish current tenancy.
+
+## Pristine Wraps
+[Hotel end](https://www.google.com/maps/@23.6498349,58.0939618,3a,90y,291h,96t/data=!3m4!1e1!3m2!1s5zM12oYUcevv1-R4CsIhxw!2e0) and [glass shop end](https://www.google.com/maps/@23.649935,58.094,3a,90y,291h,96t/data=!3m4!1e1!3m2!1s0XA1jySTw2caUrS6O7Tm-w!2e0) in July 2024. Plot 302 has two garage bays, World Point and Tempered Glass. Dimensions, interiors, vinyl artwork and minor lettering are estimates. Check with ?start=wraps.

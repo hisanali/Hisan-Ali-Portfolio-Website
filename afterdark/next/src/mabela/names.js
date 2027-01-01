@@ -34,8 +34,9 @@ export const NAMES = `البيرحاء للشقق الفندقية|Al Bayrahaa H
 حلاقة|BARBER|barber|#18191c|#333335|#333335|8||MODERN PROJECTS|GA|e|rearBarber
 كي الملابس|LAUNDRY|laundry|#eeeae9|#be888c|#be888c|8|||GA|e|laundry
 للأبواب والنوافذ والمطابخ|DOORS & WINDOWS & KITCHEN|doors|#a6a5a3|#e09026|#ffffff|8|||GA|e|doorsBella
-|AUTO SHINE|polish|#26282b|#f0913a|#f0913a|8|||CC|h|shine
-|PRISTINE WRAPS|polish|#2b2d31|#e9e9e6|#e9e9e6|8|||CC|n|pristine
+محل حلاقة|BARBER SHOP|barber|#a42931|#ffffff|#ffffff|8||WORLD POINT|GA|e|worldPoint
+|TEMPERED GLASS|glass|#19191c|#ff5040|#ff5040|8|||CC|n|tempered
+|PRISTINE WRAPS CO|polish|#ccaf7a|#ae2330|#ae2330|8|||CC|n|pristine
 مطبعة|Printing|print|#4c1f1b|#ffb52a|#ffb52a|8|أسدي والعميري للاستثمار|ASADI & ALOMAIRI INVESTMENT LLC|RP|sh|asadi
 دهانات الجزيرة|Jazeera Paints|paint|#faf9f7|#1d2226|#1d2226|8|||GA|e|jazeera
 بيع الاثاث والاجهزة المستعملة|SALE OF FURNITURE & DEVICES|furniture|#73777a|#a8332f|#eceae4|8|||RA|e|used

@@ -118,3 +118,10 @@ test('Bella back street has one two-storey corner and a walkable restaurant terr
   assert.deepEqual(collide(-19.58,22.42,.31),[-19.58,22.42]);
   assert.ok(solid(-19,1,31.6));
 });
+
+test('Pristine Wraps shares a two-storey row with the barber and glass shop', async () => {
+  const { REAL } = await import('../src/mabela/real.js');
+  assert.equal(byId.get(302).floors, 2);
+  assert.deepEqual(REAL.find(q => q.id === 302).shops.map(s => s.key).sort(), ['pristine','tempered','worldPoint']);
+  assert.deepEqual(collide(41,33,.31),[41,33]);
+});

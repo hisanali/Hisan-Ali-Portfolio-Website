@@ -5,7 +5,7 @@
 export const NAMED = true;
 const T = `300 z+|1 steel|6 core|11 tiles|16 royal;300 x-|-45 palace;301 z+|42 citylock|36.75 darabzin|32 omda|26 aksu
 6 z+|-24 marble|-18 sanad 2|-10 zerah;6 x-|-76 tailor|-66 falak|-51 barka;9 x+|-73 dar;9 z-|17 altarzah;9 x-|-72 ocare;8 z+|51 pattern|59 glass|67 bassit;11 z+|83.6 rokn 2
-2 z-|15.9 natural|19.2 golden 1 k=half|22.6 mawaleh|25.9 ceramic|29.3 decor|32.6 sawafi;4 z-|38.9 sama 2|45.6 interlock 2|52.3 topkapi 2;3 z+|15.4 afia|18.8 vivid;4 x+|1 zameel;1 z+|3 laundry|7 rearBarber;302 z+|37 shine|45 pristine;1 x-|29 pak|16 doorsBella;307 z-|77 jazeera
+2 z-|15.9 natural|19.2 golden 1 k=half|22.6 mawaleh|25.9 ceramic|29.3 decor|32.6 sawafi;4 z-|38.9 sama 2|45.6 interlock 2|52.3 topkapi 2;3 z+|15.4 afia|18.8 vivid;4 x+|1 zameel;1 z+|3 laundry|7 rearBarber;302 z+|38.7 pristine 2|44.3 worldPoint|47.3 tempered;1 x-|29 pak|16 doorsBella;307 z-|77 jazeera
 306 z-|55 asadi|62.5 acc|90 umair;307 z+|85 used;17 *|108 dosari;15 z-|116 madina|120 granite|125 jewel 2|131 marbles;15 z+|121 alrahi 2|132 buildcore;314 x-|66 shari 2;317 x+|21.6 handbread|27.2 lahmeh;7 x+|42 nuts|51 ghazal 1 p=e2761c;7 z+|-50 fajar;311 z-|-20 ls|-8 noh 1 k=bay
 12 z+|-74 meat 1;14 z-|-62 amri|-56 fish;26 z+|118 spare 2|130 nooraei 2;320 z+|144 captain 2;26 z-|131 solar 1 p=1f7d3c;321 z-|148 syrian;40 z-|163 keys;40 z+|158 hassan|164.6 crystal 1 k=half;46 z+|135 hudhud;30 *|68 masry
 16 z-|35 nizar|22 bahja;16 z+|28 bahri;312 z+|-14 racing;70 x+|143 darbar 2 p=c9cbcb|132 mezza;313 z-|145 maalam 1 k=bay|139 sawda 1 k=roller;44 z+|-160.7 kitchen 2 p=d9b23a|-173 tilal
