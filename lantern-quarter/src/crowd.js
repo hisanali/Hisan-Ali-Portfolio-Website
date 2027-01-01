@@ -24,7 +24,7 @@ const ADJ = {}; for (const [a, b] of EDGES) { (ADJ[a] ||= []).push(b); (ADJ[b] |
 export class Crowd {
   constructor(scene, city, count) {
     this.r = rng(77); this.scene = scene; this.list = []; const r = this.r;
-    const add = (o, x, z, yaw) => { const p = new Person(o); p.pos = new THREE.Vector3(x, heightAt(x, z), z); p.yaw = yaw; p.mesh.position.copy(p.pos); p.mesh.rotation.y = yaw; scene.add(p.mesh); this.list.push(p); p.pose(0.016, 0); return p; };
+    const add = (o, x, z, yaw) => { const p = new Person(o); p.pos = new THREE.Vector3(x, heightAt(x, z, o.y), z); p.yaw = yaw; p.mesh.position.copy(p.pos); p.mesh.rotation.y = yaw; scene.add(p.mesh); this.list.push(p); p.pose(0.016, 0); return p; };
     this.add = add;
     // stallholders face their customers
     city.vendors.forEach((v, i) => { const b = city.browsers[i], yaw = Math.atan2(b.x - v.p.x, b.z - v.p.z), s = v.seller = add({ ...randomLook(r, APRON), coat: 0, apron: r.pick([0x9a8a70, 0x5a4a3a, 0x4a5650, 0x6e3a2c, 0x3e4650]), act: r.chance(0.6) ? 'work' : 'talk' }, v.p.x, v.p.z, yaw); s.fixed = true;
@@ -72,7 +72,7 @@ export class Crowd {
         const ox = p.pos.x, oz = p.pos.z; q.x = ox + p.vx * dt; q.z = oz + p.vz * dt; aside(q, dt, ox, oz);
         resolve(q, p.errand && d < 0.9 ? 0.12 : 0.27); /* slide along; up at a counter they may stand close */ for (const o of near) this.shoulder(q, o.pos, ox, oz); this.apart(q, player, ox, oz, p.pos.y); p.pos.x = q.x; p.pos.z = q.z; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-4);
         if (p.pause <= 0 && v < 0.25) { if ((p.stuck += dt) > 1.6 && !p.errand) { p.stuck = 0; this.route(p, p.to, p.from); } } else p.stuck = Math.max(0, p.stuck - dt);
-        p.pos.y = heightAt(p.pos.x, p.pos.z); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
+        p.pos.y = heightAt(p.pos.x, p.pos.z, p.pos.y); let tr = 0; if (v > 0.2) { const w = wrap(Math.atan2(p.vx, p.vz) - p.yaw); tr = w * (1 - Math.exp(-7 * dt)); p.yaw += tr; }
         p.v = v; p.tr = tr / Math.max(dt, 1e-4); p.mesh.position.set(p.pos.x, p.mesh.position.y + (p.pos.y - p.mesh.position.y) * (1 - Math.exp(-14 * dt)), p.pos.z); p.mesh.rotation.y = p.yaw;
       }
       if (!p.mesh.visible && !(p.job && cd < 16)) { p.met = false; continue; } /* a customer goes on with what they are doing even while the view is too close to show them */ p.acc = (p.acc || 0) + dt; const e = view?.matrixWorld.elements; p.back = !!e && cd > 7 && (p.pos.x - cam.x) * e[8] + (p.pos.z - cam.z) * e[10] > 0.22 * cd * Math.hypot(e[8], e[10]); /* well behind the eye */ const every = cd > 32 || p.back && !p.job ? 4 : cd > 18 ? 2 : 1; if ((this.frame + i) % every && p.met) continue; if (!p.met) p.speed = p.v || 0; p.met = true; /* nobody comes into view holding an old pose */ p.pose(p.acc, p.v || 0, p.tr || 0); p.acc = 0; if ((p.walk || p.job && p.v > 0.3) && p.stepped && pd < 12) this.heard?.(p.pos.x, p.pos.z);

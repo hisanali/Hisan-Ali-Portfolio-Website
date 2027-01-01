@@ -129,9 +129,9 @@ export const SHOPS = [
   shop('post', 'post', 'Marrow’s Post Room', 'Marrow’s', -6, 44.8, 1, 0, 4.297, 0.85, [2.4, 1.6], 'back'),
   shop('lamps', 'lamps', 'Ilya’s Lampworks', 'Ilya’s', 36, 10.8, -1, 0, 5.228, 1.15, [2.65, 2.3], 'side'),
   // Tallow Row
-  shop('clocks', 'clocks', 'Clocks Mended', 'the clock-mender’s', -6, 56, 1, 0, 5.84, 0.5, [2.1, 3.2], 'side'),
+  shop('clocks', 'clocks', 'Clocks Mended', 'the clock-mender’s', -6, 56, 1, 0, 5.84, 0.5, [2.1, 3.2], 'side', { up: { name: 'Over the Clock Shop', short: 'the clock-mender’s rooms', y: 3.47, jet: 0.5, n: 17, go: 0.22, foot: 1.27 } }),
   shop('paper', 'stamps', 'Paper & Ink', 'Paper & Ink', -6, 50.16, 1, 0, 5.36, 0.55, [2.15, 2.75], 'back', { sign: 4 }),
-  shop('cobbler', 'cobbler', 'E. Pell, Cobbler', 'Pell’s', -6, 40.503, 1, 0, 6.933, 2.2, [3.75, 2.75], 'back'),
+  shop('cobbler', 'cobbler', 'E. Pell, Cobbler', 'Pell’s', -6, 40.503, 1, 0, 6.933, 2.2, [3.75, 2.75], 'back', { up: { name: 'Over the Cobbler’s', short: 'Pell’s room', y: 3.413, jet: 0, n: 17, go: 0.245, foot: 1.27 } }),
   shop('bakery', 'bakery', 'The Bakery', 'the bakery', -6, 33.57, 1, 0, 4.426, 1.15, [2.62, 1.55], 'back'),
   shop('tailor', 'tailor', 'Vesper Tailors', 'Vesper Tailors', -6, 29.145, 1, 0, 5.06, 0.5, [2.05, 2.7], 'open'),
   shop('noodles', 'noodles', 'Noodles Till Late', 'the noodle bar', 6, 10, -1, 0, 4.806, 0.72, [2.25, 2.2], 'side', { x0: 0.6, D: 3.5 }),
@@ -179,8 +179,29 @@ export const fromShop = (s, x, z) => [s.ox + s.nz * x + s.nx * z, s.oz - s.nx * 
 /** Bounds of a stretch of a shop's own floor, in the street's frame: [x0, z0, x1, z1]. */
 export const shopRect = (s, x0, z0, x1, z1) => { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };
 for (const s of SHOPS) s.box = shopRect(s, s.x0, -s.D, s.x1, 0);
+/** Shops with somebody living overhead. The stair goes up behind the shop's back wall, between two walls of its own, from a doorway at the
+ *  near end to one at the far end of the room above: `foot` is the first riser, `n` risers of `go` each; `y` the boards upstairs, `jet` how far
+ *  that storey leans out over the street. Everything between BAY.z0 and BAY.z1 has one height only; over the shop itself there are two. */
+export const BAY = { z: -4.8, z0: -4.95, z1: -6.02, lo: [0.24, 1.19], h: 2.1, H: 2.5 };
+export const UPS = SHOPS.filter(s => s.up);
+for (const s of UPS) { const u = s.up, top = u.foot + (u.n - 1) * u.go; Object.assign(u, { key: s.key + '-up', id: 'up', shop: s, up: true, top, hi: [top + 0.03, Math.min(top + 0.98, s.x1 - 0.06)], z: u.jet - 0.24, x0: s.x0, x1: s.x1, w: s.w, ox: s.ox, oz: s.oz, nx: s.nx, nz: s.nz, rise: (u.y - SILL) / u.n }); u.box = shopRect(s, s.x0, BAY.z1, s.x1, Math.max(0, u.z)); }
+/** Is someone standing at height y in the rooms above this shop, and not in the shop? */
+const over = (s, y) => y !== undefined && y > s.y + 2.2;
+/** The boards or stairs of an upstairs at this point, or null. `real` gives the treads themselves and not the slope through them. */
+function storey(X, Z, y, real) {
+  for (let i = 0; i < UPS.length; i++) { const s = UPS[i], u = s.up, b = u.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (x < s.x0 || x > s.x1) continue;
+    if (z >= BAY.z) { if (!over(s, y) || z > u.z) return null; return [u.y, u, true]; } if (z < BAY.z1) return null;
+    if (x < u.foot - u.go / 2) return [s.y + SILL, u, false]; if (x > u.top + u.go / 2) return [u.y, u, true];
+    const k = real ? x < u.foot ? 0 : Math.min(u.n, Math.floor((x - u.foot) / u.go) + 1) : (x - u.foot + u.go / 2) / u.go; return [s.y + SILL + u.rise * k, u, x > u.foot + 2]; }
+  return null;
+}
+/** The upstairs, or its stair, that this point is on. */
+export const upstairs = (X, Z, y) => X < -5 && X > -13 ? storey(X, Z, y)?.[1] ?? null : null;
+/** On such a stair: which way it climbs, and how steeply. */
+export const upFlight = (X, Z) => { for (const s of UPS) { const [x, z] = toShop(s, X, Z); if (z < BAY.z0 + 0.1 && z > BAY.z1 - 0.1 && x > s.x0 && x < s.x1) return { s, x, u: s.up, a: Math.atan(s.up.rise / s.up.go) }; } return null; };
 /** The shop whose floor (doorway included) this point is on, if any. */
-export function indoors(X, Z) {
+export function indoors(X, Z, y) {
+  if (X < -5 && X > -13) { const u = storey(X, Z, y); if (u) return u[1]; }
   if (X > 31 && Z > 40) return X < 34 && Z > 41.5 && Z < 44.05 ? GATE : null;
   if (X < -400) return X > -501.4 && X < -494.4 && Z > -16.2 && Z < -3.8 && (X < -494.8 || Z < -9.46 && Z > -10.52) ? HALL : null;
   if (X < -90.85 && X > LOFT.back && Z > 2.9 && Z < 8.4) return LODGE;
@@ -227,8 +248,8 @@ function harbour(x, z, real) {
   return x < BASIN.x1 && z > BASIN.z0 ? -0.62 : 0;
 }
 export function zoneOf(x, z) { return downIn(x, z) ? 'down' : country(x, z) ? 'bank' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : z > 56 ? 'square' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
-export function placeName(x, z) {
-  const shop = indoors(x, z); if (shop) return shop.name;
+export function placeName(x, z, y) {
+  const shop = indoors(x, z, y); if (shop) return shop.name;
   if (country(x, z)) return landName(x, z);
   if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
@@ -291,7 +312,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => booth(x, z) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z, y) => booth(x, z) || x < -5 && x > -13 && upstairs(x, z, y) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;
@@ -303,7 +324,8 @@ function down(x, z) {
 }
 /** On either flight: which way it falls and how steeply, for the camera. */
 export const downFlight = (x, z) => x > 31.9 && x < 33.6 && z > 43.6 && z < 53.2 ? 1 : x > 36.6 && x < 43.6 && z > 50.9 && z < 52.55 ? 2 : 0;
-export function heightAt(x, z) {
+export function heightAt(x, z, y) {
+  if (x < -5 && x > -13) { const u = storey(x, z, y); if (u) return u[0]; }
   if (x > 31 && downIn(x, z)) return down(x, z);
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   if (z > 92) return harbour(x, z);
@@ -314,7 +336,8 @@ export function heightAt(x, z) {
 }
 
 /** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
-export function floorAt(x, z) {
+export function floorAt(x, z, y) {
+  if (x < -5 && x > -13) { const u = storey(x, z, y, true); if (u) return u[0]; }
   if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
   if (x < -61.9 && x > -68 && z < -137.9 && z > -139.6) return -Math.min(UNDER.n, Math.max(0, Math.floor((x - UNDER.x0) / UNDER.go) + 1)) * -UNDER.y / UNDER.n;
   if (x > 31.9) { const f = downFlight(x, z); if (f === 1 && z > 44.05) return SILL + (DOWN.gal - SILL) * Math.min(DOWN.an, Math.max(0, Math.floor((z - DOWN.az) / DOWN.ago) + 1)) / DOWN.an; if (f === 2) return DOWN.gal + (DOWN.y - DOWN.gal) * Math.min(DOWN.bn, Math.max(0, Math.floor((x - DOWN.bx) / DOWN.bgo) + 1)) / DOWN.bn; }
@@ -342,6 +365,7 @@ export function isWater(x, z) { return country(x, z) || (x > 37 && x < 68.5 && z
 export function blocksLight(x, z) { return x > 31 && z > 41 || x < -97 && (stableWall(x, z) || garageWall(x, z)) || dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------
+// lv: 1 stops only who is downstairs, 2 only who is over their heads, either side of ym
 // {x0,z0,x1,z1,y0,y1, body: stops people, cam: stops the camera, npc: stops everyone but the player, pc: stops only the player}
 export const colliders = [];
 const HASH = 4, hash = new Map();
@@ -360,13 +384,19 @@ export function addCollider(c) {
 /** Add a collider given in a shop's own frame. */
 export function shopCollider(s, x0, z0, x1, z1, o) { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return addCollider({ x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]), ...o }); }
 /** The whole grid cells a shop is carved out of. */
-function plot(s) { const a = fromShop(s, s.x0, -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
+function plot(s) { const a = fromShop(s, s.x0, s.up ? BAY.z1 : -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
 const minus = (r, q) => q[0] >= r[2] - 1e-6 || q[2] <= r[0] + 1e-6 || q[1] >= r[3] - 1e-6 || q[3] <= r[1] + 1e-6 ? [r] : [[r[0], r[1], q[0], r[3]], [q[2], r[1], r[2], r[3]], [Math.max(r[0], q[0]), r[1], Math.min(r[2], q[2]), q[1]], [Math.max(r[0], q[0]), q[3], Math.min(r[2], q[2]), r[3]]].filter(p => p[2] - p[0] > 1e-4 && p[3] - p[1] > 1e-4);
 for (const s of SHOPS) { // and the exact walls that stand in the carved cells, less any neighbour's floor and the street
   const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw, y = s.y;
-  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
-  shopCollider(s, s.x0, -FRONT, s.door, 0); shopCollider(s, e, -FRONT, s.x1, 0);
-  shopCollider(s, s.door, -FRONT, e, 0, { y0: y + 2.2, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: y + 3.06, body: false }); if (y) shopCollider(s, s.x0, -s.D, s.x1, 0, { y1: y - 0.2, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
+  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, s.up ? BAY.z1 : -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
+  const u = s.up, low = u ? { y1: u.y, lv: 1, ym: y + 2.2 } : {}, high = u && { y0: u.y - 0.3, lv: 2, ym: y + 2.2 };
+  shopCollider(s, s.x0, -FRONT, s.door, 0, low); shopCollider(s, e, -FRONT, s.x1, 0, low);
+  shopCollider(s, s.door, -FRONT, e, 0, { y0: y + 2.2, ...u && { y1: u.y }, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: y + 3.06, ...u && { y1: u.y }, body: false });
+  if (u) { // the wall towards the stair with a doorway below and one above, the front of the room upstairs, and its ceiling
+    const W = (a, b, o) => b - a > 0.01 && shopCollider(s, a, BAY.z0, b, BAY.z, o), [a, b] = BAY.lo, [c, d] = u.hi;
+    W(s.x0, a); W(a, b, { ...high, y0: y + BAY.h }); W(b, c); W(c, d, low); W(c, d, { y0: u.y + BAY.h, body: false }); W(d, s.x1); W(a, b, { y0: y + BAY.h, y1: u.y, body: false });
+    shopCollider(s, s.x0, u.z, s.x1, u.jet, high); shopCollider(s, s.x0, BAY.z1, s.x1, u.jet, { y0: u.y + BAY.H, body: false }); if (u.z > 0) shopCollider(s, s.x0, 0, s.x1, u.z, { y0: u.y - 0.4, y1: u.y, body: false }); if (u.z < 0) shopCollider(s, s.x0, u.jet, s.x1, 0, { y0: u.y, body: false });
+  } if (y) shopCollider(s, s.x0, -s.D, s.x1, 0, { y1: y - 0.2, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
 }
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
 {
@@ -400,7 +430,7 @@ export function resolve(p, r, player = false) {
   for (let it = 0; it < 3; it++) {
     let moved = false;
     for (const c of gather(p.x - r, p.z - r, p.x + r, p.z + r)) {
-      if (!c.body || (player ? c.npc : c.pc)) continue;
+      if (!c.body || (player ? c.npc : c.pc) || c.lv && (c.lv === 2) !== (p.y > c.ym)) continue;
       const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1));
       let dx = p.x - nx, dz = p.z - nz;
       const d2 = dx * dx + dz * dz;
@@ -445,7 +475,7 @@ export function castCamera(ox, oy, oz, dx, dy, dz, max, pad) {
   // stairs and terrace floor
   for (let i = 1; i <= 12; i++) {
     const t = best * i / 12;
-    if (oy + dy * t < heightAt(ox + dx * t, oz + dz * t) + pad) { best = best * (i - 1) / 12; break; }
+    if (oy + dy * t < heightAt(ox + dx * t, oz + dz * t, oy - 1.5) + pad) { best = best * (i - 1) / 12; break; }
   }
   return best;
 }

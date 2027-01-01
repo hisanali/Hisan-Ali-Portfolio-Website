@@ -103,6 +103,7 @@ export const GOODS = {
 export function produceGoods(G, crop) {
   const lay = (k, s, c, rot) => (K, x, y, z) => K.geo('plain', crop[k], x, y, z, s, c, rot);
   G.loaves = (K, q) => ({ w: 0.42, h: 0.16, d: 0.26, go() { K.rbox('wood', 0, 0, 0, 0.4, 0.014, 0.25, 0.004, 0x9a7650); const c = q.pick([0xffffff, 0xe0b888, 0xc89868]); for (let i = 0; i < 4; i++) K.geo('plain', crop.loaf, -0.14 + i * 0.094, 0.05, 0, q.range(0.056, 0.064), c, [0, Math.PI / 2 + q.range(-0.1, 0.1), 0]); if (q.chance(0.6)) for (let i = 0; i < 3; i++) K.geo('plain', crop.loaf, -0.09 + i * 0.094, 0.112, 0, q.range(0.052, 0.06), c, [0, Math.PI / 2 + q.range(-0.2, 0.2), 0]); } });
+  G.oneloaf = K => ({ w: 0.2, h: 0.09, d: 0.1, go() { K.geo('plain', crop.loaf, 0, 0.0265, 0, 0.0585, 0xf0d4b0); } });
   G.rounds = (K, q) => ({ w: 0.36, h: 0.2, d: 0.26, go() { for (let i = 0; i < 5; i++) K.geo('plain', crop.loaf, [-0.09, 0.09, 0, -0.05, 0.05][i], [0.05, 0.05, 0.05, 0.13, 0.13][i], [0.05, 0.05, -0.07, 0, -0.01][i], [0.05, 0.1, 0.098], q.pick([0xe8c090, 0xd0a070]), [0, q() * 6, 0]); } });
   /* fish are laid head to tail across a tray of ice, each leaning on the next */
   const LAID = [['mackerel', 9, 0.052, 0.3], ['bream', 6, 0.08, 0.27], ['sardine', 15, 0.034, 0.17], ['plaice', 4, 0.13, 0.29], ['squid', 6, 0.085, 0.25], ['salmon', 3, 0, 0.56]];

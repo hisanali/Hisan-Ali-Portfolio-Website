@@ -9,6 +9,8 @@ const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, ease = t => t 
 
 /** How one stands to work a door, in the shop's frame. Every leaf hangs on the left as seen from the street and opens inwards, so
  *  the lever comes to the right hand from both sides: pushed on the way in, pulled on the way out. */
+/** Somebody on the floor above has nothing to do with the street door under them. */
+const high = (d, y, up = 2.6) => y !== undefined && y - (d.s.y || 0) > up;
 const PITCH = { post: 1, lamps: 0.72 }, BELLS = new Set(['post', 'bakery', 'physic', 'tea', 'candles', 'curio', 'maps', 'books', 'seed', 'stamps', 'quilts', 'umbrellas', 'clocks']);
 const stance = s => ({ hinge: -1, out: [s.door + 0.56, 0.30, 0.0], in: [s.door + 1.16, -0.86, -0.12], face: [0.0, 0.10], through: s.door + 0.61, bell: BELLS.has(s.id), pitch: PITCH[s.key] ?? 0.76 + ((s.key.charCodeAt(1) * 3 + s.key.length) % 7) * 0.05 });
 
@@ -64,24 +66,24 @@ export class Doors {
   /** Distance from a point in the shop's frame to the leaf at angle `a`, and the nearest point on it. */
   gap(d, x, z, a) { const cx = d.n * Math.cos(a), cz = -Math.sin(a), px = x - d.hx, pz = z - PIVOT, t = clamp(px * cx + pz * cz, 0, d.w); this.nx = px - cx * t; this.nz = pz - cz * t; return Math.hypot(this.nx, this.nz); }
   /** Keep a body out of the leaf. */
-  push(p, r) { for (const d of this.list) { const [x, z] = toShop(d.s, p.x, p.z); if (Math.abs(x - d.hx) > 1.6 || Math.abs(z - PIVOT) > 1.6) continue; const R = r + 0.025, g = this.gap(d, x, z, d.a); if (g >= R || g < 1e-5) continue; const k = (R - g) / g, q = fromShop(d.s, x + this.nx * k, z + this.nz * k); p.x = q[0]; p.z = q[1]; } }
+  push(p, r) { for (const d of this.list) { if (high(d, p.y)) continue; const [x, z] = toShop(d.s, p.x, p.z); if (Math.abs(x - d.hx) > 1.6 || Math.abs(z - PIVOT) > 1.6) continue; const R = r + 0.025, g = this.gap(d, x, z, d.a); if (g >= R || g < 1e-5) continue; const k = (R - g) / g, q = fromShop(d.s, x + this.nx * k, z + this.nz * k); p.x = q[0]; p.z = q[1]; } }
   /** The leaf also stops the camera. */
-  cast(ox, oz, dx, dz, max, pad) {
-    for (const d of this.list) { const [x, z] = toShop(d.s, ox, oz), [ex, ez] = toShop(d.s, ox + dx, oz + dz); if (Math.abs(x - d.hx) > 5 || Math.abs(z - PIVOT) > 5) continue; const ux = ex - x, uz = ez - z, cx = d.n * Math.cos(d.a), cz = -Math.sin(d.a), D = ux * cz - uz * cx; if (Math.abs(D) < 1e-6) continue; const px = d.hx - x, pz = PIVOT - z, t = (px * cz - pz * cx) / D, s = (px * uz - pz * ux) / D, slack = pad / Math.max(0.25, Math.abs(D) / (Math.hypot(ux, uz) || 1)); if (t > 0 && t - slack < max && s > -0.08 && s < d.w + 0.08) max = Math.max(0.05, t - slack); } return max;
+  cast(ox, oy, oz, dx, dz, max, pad) {
+    for (const d of this.list) { if (high(d, oy, 3.6)) continue; const [x, z] = toShop(d.s, ox, oz), [ex, ez] = toShop(d.s, ox + dx, oz + dz); if (Math.abs(x - d.hx) > 5 || Math.abs(z - PIVOT) > 5) continue; const ux = ex - x, uz = ez - z, cx = d.n * Math.cos(d.a), cz = -Math.sin(d.a), D = ux * cz - uz * cx; if (Math.abs(D) < 1e-6) continue; const px = d.hx - x, pz = PIVOT - z, t = (px * cz - pz * cx) / D, s = (px * uz - pz * ux) / D, slack = pad / Math.max(0.25, Math.abs(D) / (Math.hypot(ux, uz) || 1)); if (t > 0 && t - slack < max && s > -0.08 && s < d.w + 0.08) max = Math.max(0.05, t - slack); } return max;
   }
   /** What E does here, if a door is to hand. */
   near(p, yaw) {
-    if (this.job) return null; for (const d of this.list) { if (d.a > 0.45 && d.state !== 'closing') continue; const [x, z] = toShop(d.s, p.x, p.z), mid = d.s.door + d.s.dw / 2, out = z > PIVOT; if (Math.abs(x - mid) > (out ? 0.95 : 1.15) || (out ? z > 1.25 : z < -1.75)) continue;
+    if (this.job) return null; for (const d of this.list) { if (d.a > 0.45 && d.state !== 'closing' || high(d, p.y)) continue; const [x, z] = toShop(d.s, p.x, p.z), mid = d.s.door + d.s.dw / 2, out = z > PIVOT; if (Math.abs(x - mid) > (out ? 0.95 : 1.15) || (out ? z > 1.25 : z < -1.75)) continue;
       const to = this.yaw(d, mid - x, PIVOT - z); if (Math.cos(yaw - to) < -0.2) continue; this.act ??= { verb: 'Open', text: () => `${this.act.out ? 'Go into' : 'Leave'} ${this.act.d.s.short}`, use: () => this.use(this.act.d, this.act.out) }; this.act.d = d; this.act.out = out; this.act.dist = Math.hypot(x - mid, z - PIVOT); return this.act; }
     return null;
   }
   /** How close somebody is to going through a doorway: the camera draws in before it has to. */
-  brink(p, deep = 0.2) { let k = 0; for (const d of this.list) { const [x, z] = toShop(d.s, p.x, p.z); if (z > PIVOT - deep) k = Math.max(k, Math.min(1, d.a / 0.5) * clamp(1.6 - Math.hypot(x - d.s.door - d.s.dw / 2, z) , 0, 1)); } return k; }
+  brink(p, deep = 0.2, up = 2.6) { let k = 0; for (const d of this.list) { if (high(d, p.y, up)) continue; const [x, z] = toShop(d.s, p.x, p.z); if (z > PIVOT - deep) k = Math.max(k, Math.min(1, d.a / 0.5) * clamp(1.6 - Math.hypot(x - d.s.door - d.s.dw / 2, z) , 0, 1)); } return k; }
   /** Walking at an open doorway a little off centre carries one through it instead of into the jamb. */
-  funnel(p, v) { if (this.job) return; for (const d of this.list) { if (d.a < 0.6) continue; const [x, z] = toShop(d.s, p.x, p.z), o = fromShop(d.s, 0, 0), t = toShop(d.s, o[0] + v.x, o[1] + v.z), off = d.how.through - x, to = (PIVOT + 0.15 - z) > 0 ? 1 : -1; if (Math.abs(off) > 0.95 || Math.abs(z - PIVOT) > 1.2 || t[1] * to < 0.3 || Math.abs(t[0]) > Math.abs(t[1]) * 1.3) continue;
+  funnel(p, v) { if (this.job) return; for (const d of this.list) { if (d.a < 0.6 || high(d, p.y)) continue; const [x, z] = toShop(d.s, p.x, p.z), o = fromShop(d.s, 0, 0), t = toShop(d.s, o[0] + v.x, o[1] + v.z), off = d.how.through - x, to = (PIVOT + 0.15 - z) > 0 ? 1 : -1; if (Math.abs(off) > 0.95 || Math.abs(z - PIVOT) > 1.2 || t[1] * to < 0.3 || Math.abs(t[0]) > Math.abs(t[1]) * 1.3) continue;
     const s = clamp(off * 5, -1.5, 1.5) * Math.min(1, Math.abs(t[1]) / 1.5), a = fromShop(d.s, s, 0); v.x += a[0] - o[0]; v.z += a[1] - o[1]; } }
   /** The heading square through an open doorway, for a body walking through it. */
-  line(m) { const p = m.pos; for (const d of this.list) { if (d.a < 0.6) continue; const [x, z] = toShop(d.s, p.x, p.z); if (Math.abs(x - d.how.through) > 0.5 || Math.abs(z - PIVOT) > 1.5) continue; const o = fromShop(d.s, 0, 0), t = toShop(d.s, o[0] + m.vel.x, o[1] + m.vel.z); if (Math.abs(t[1]) > Math.abs(t[0])) return this.yaw(d, 0, Math.sign(t[1])); } return null; }
+  line(m) { const p = m.pos; for (const d of this.list) { if (d.a < 0.6 || high(d, p.y)) continue; const [x, z] = toShop(d.s, p.x, p.z); if (Math.abs(x - d.how.through) > 0.5 || Math.abs(z - PIVOT) > 1.5) continue; const o = fromShop(d.s, 0, 0), t = toShop(d.s, o[0] + m.vel.x, o[1] + m.vel.z); if (Math.abs(t[1]) > Math.abs(t[0])) return this.yaw(d, 0, Math.sign(t[1])); } return null; }
   use(d, out) { this.job = { d, out, at: out ? d.how.out : d.how.in, phase: 'walk', t: 0, away: 0 }; }
   /** Steers the player through the few steps a door takes. Returns null when they have the reins. */
   drive(dt, pl, m, yaw) {
@@ -106,12 +108,12 @@ export class Doors {
   trim(d, cam) { const [x, z] = toShop(d.s, cam.x, cam.z), far = Math.hypot(x - d.hx, z), fine = far < 13; d.leaf.visible = d.room.inside || z > PIVOT - 0.1; d.spin.visible = d.bolt.visible = fine; if (d.bell) d.bell.parent.visible = fine && (d.room.inside || z > 0); if (d.soft !== fine) { d.soft = fine; d.leaf.traverse(m => { if (m.isMesh && m.name !== 'pane') m.castShadow = fine; }); } }
   let(j) { j.d.held = false; if (j.d.state === 'opening') j.d.state = 'open'; this.job = null; }
   update(dt, pl, crowd, cam) {
-    const inside = indoors(pl.pos.x, pl.pos.z); this.shop = inside; this.k = damp(this.k, inside ? 1 : 0, 2.6, dt); this.open = 0; this.squeeze = damp(this.squeeze, 0, this.list.some(d => d.state === 'closing') ? 0.4 : 2.4, dt);
-    for (const d of this.list) { const [x, z] = toShop(d.s, pl.pos.x, pl.pos.z), near = Math.abs(x - d.hx) < 9; this.trim(d, cam); if (!(near && Math.abs(z) < 12) && d.state === 'shut') continue; this.move(d, dt, x, z, crowd, cam); if (inside === d.s || (Math.abs(x - d.hx) < 3 && Math.abs(z) < 3)) this.open = Math.max(this.open, Math.min(1, d.a / 1.2)); }
+    const inside = indoors(pl.pos.x, pl.pos.z, pl.pos.y); this.shop = inside; this.k = damp(this.k, inside ? 1 : 0, 2.6, dt); this.open = 0; this.squeeze = damp(this.squeeze, 0, this.list.some(d => d.state === 'closing') ? 0.4 : 2.4, dt);
+    for (const d of this.list) { const [x, z0] = toShop(d.s, pl.pos.x, pl.pos.z), z = high(d, pl.pos.y) ? 7 : z0, near = Math.abs(x - d.hx) < 9; this.trim(d, cam); if (!(near && Math.abs(z) < 12) && d.state === 'shut') continue; this.move(d, dt, x, z, crowd, cam); if (inside === d.s || (Math.abs(x - d.hx) < 3 && Math.abs(z) < 3)) this.open = Math.max(this.open, Math.min(1, d.a / 1.2)); }
     this.fingers(dt, pl);
   }
   move(d, dt, x, z, crowd, cam) {
-    const S = this.sound, was = d.a, bodies = [[x, z, 0.26]]; for (const p of crowd.list) { if (p.off || !p.pos) continue; const q = toShop(d.s, p.pos.x, p.pos.z); if (Math.abs(q[0] - d.hx) < 2 && q[1] > -2 && q[1] < 1) bodies.push([q[0], q[1], 0.25]); }
+    const S = this.sound, was = d.a, bodies = [[x, z, 0.26]]; for (const p of crowd.list) { if (p.off || !p.pos || high(d, p.pos.y)) continue; const q = toShop(d.s, p.pos.x, p.pos.z); if (Math.abs(q[0] - d.hx) < 2 && q[1] > -2 && q[1] < 1) bodies.push([q[0], q[1], 0.25]); }
     if (!d.held) d.lever = damp(d.lever, d.state === 'closing' && d.a < 0.05 && d.a > 0.004 ? 0.35 : 0, 14, dt);
     if (d.state === 'opening' || d.state === 'open') { if (d.held) d.v = damp(d.v, Math.min(1.6, 0.62 + d.a * 3.2), 6, dt); else d.v = d.a < 0.5 ? damp(d.v, 0, 1.2, dt) : Math.min(damp(d.v, 0, 0.35, dt), (WIDE - d.a) * 2.8); } // slow to start: it is an oak door
     else if (d.state === 'closing') d.v = damp(d.v, -clamp(0.10 + d.a * 0.62, 0.12, 0.8), 2.4, dt); else d.v = 0;
