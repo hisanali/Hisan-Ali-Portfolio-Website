@@ -1,9 +1,12 @@
 // The Long Bridge: five stone arches from Toll Street over to the far bank, and the open place at its foot.
 import { LONG, longY, rng } from './layout.js';
+import { buildBooths } from './bridgeshops.js';
 
 const AMBER = 0xffb36c, shade = (c, k) => ((Math.min(255, (c >> 16) * k) | 0) << 16) | ((Math.min(255, (c >> 8 & 255) * k) | 0) << 8) | (Math.min(255, (c & 255) * k) | 0);
 const PI = Math.PI, E = PI / 2, IRON = 0x24242a, DARK = 0x857b6c, TRIM = 0xb0a48f, S = LONG.span / 2, OUT = 4.9, FOOT = -2.6;
 const PIERS = LONG.piers.map(x => x - LONG.mid), P = LONG.pier, top = x => longY(LONG.mid + x), WET = 0x4a5038;
+
+const SHOP = PIERS.slice(1, 3), HALF = 2.72, shop = p => SHOP.includes(p); // the two in the middle carry shops, and have no wall of their own
 
 export function buildLong({ K, lantern, solid, glass }, bank) {
   const q = rng(4177), pick = a => a[(q() * a.length) | 0], tint = (c, a = 0.86, b = 0.24) => shade(c, a + b * q());
@@ -24,6 +27,8 @@ export function buildLong({ K, lantern, solid, glass }, bank) {
   };
   /** The outline of one side, stepping out round every pier, in pieces as long as a stone. */
   const line = (z, piece, r = 0) => { const pts = [[-S, z]], go = (x, Z) => { const [a, b] = pts[pts.length - 1], l = Math.hypot(x - a, Z - b), n = Math.max(1, Math.round(l / piece)); for (let i = 1; i <= n; i++) pts.push([a + (x - a) * i / n, b + (Z - b) * i / n]); }; for (const p of PIERS) { go(p - P + r, z); go(p - P + r, z + LONG.nib); go(p, z + LONG.nose); go(p + P - r, z + LONG.nib); go(p + P - r, z); } go(S, z); return pts; };
+  /** The same line cut where the shops stand. */
+  const cuts = (z, piece) => { const go = (x0, x1) => { const n = Math.max(1, Math.round((x1 - x0) / piece)), l = []; for (let i = 0; i <= n; i++) l.push([x0 + (x1 - x0) * i / n, z]); return l; }; const all = line(z, piece), A = all.filter(p => p[0] < SHOP[0] - P - 1.6), a = A[A.length - 1][0], B = all.filter(p => p[0] > SHOP[1] + P + 1.6), b = B[0][0]; return [[...A, ...go(a, SHOP[0] - HALF).slice(1)], go(SHOP[0] + HALF, SHOP[1] - HALF), [...go(SHOP[1] + HALF, b).slice(0, -1), ...B]]; };
 
   for (const yaw of [0, PI]) { // both sides are the same bridge, turned about
     K.frame(LONG.mid, 0, LONG.z, yaw);
@@ -37,15 +42,20 @@ export function buildLong({ K, lantern, solid, glass }, bank) {
       const skin = (A, B, c, ao = 1) => { let L = 0; for (let i = 0; i < 4; i++) { const l = Math.hypot(A[i + 1][0] - A[i][0], A[i + 1][2] - A[i][2]); K.quad('stone', A[i], A[i + 1], B[i + 1], B[i], [L / 3, A[i][1] / 3, (L + l) / 3, B[i][1] / 3], c, ao); L += l; } };
       skin(ring(0.28, FOOT), ring(0.28, -0.78), WET, 0.6); skin(ring(0.28, -0.78), ring(0.28, -0.62), 0x565a42); skin(ring(0.28, -0.62), ring(0.24, -0.36), 0x8c8272); skin(ring(0.24, -0.36), ring(0, -0.22), 0xa09482); skin(ring(0, -0.22), ring(0), 0x968b7b, 0.86); }
     // a string course under the parapet, the parapet itself in two courses, and its coping
-    const outer = line(OUT, 1.18); along(outer, [[0, -0.2, 0.7], [0.13, -0.10, 0.85], [0.13, 0.02], [0.0, 0.07]], () => tint(TRIM));
-    const mid = line(OUT - 0.2, 0.84), mid2 = line(OUT - 0.2, 1.06); along(mid, [[0.2, 0.0, 0.92], [0.2, 0.45]], () => tint(0xa2968a)); along(mid2, [[0.196, 0.45], [0.196, 0.88]], () => tint(0xa79b88));
+    for (const l of cuts(OUT, 1.18)) along(l, [[0, -0.2, 0.7], [0.13, -0.10, 0.85], [0.13, 0.02], [0.0, 0.07]], () => tint(TRIM));
+    for (const [mid, mid2, cap] of [0, 1, 2].map(i => [cuts(OUT - 0.2, 0.84)[i], cuts(OUT - 0.2, 1.06)[i], cuts(OUT - 0.2, 1.4)[i]])) { along(mid, [[0.2, 0.0, 0.92], [0.2, 0.45]], () => tint(0xa2968a)); along(mid2, [[0.196, 0.45], [0.196, 0.88]], () => tint(0xa79b88));
     along(mid, [[-0.196, 0.45], [-0.2, 0.0]], () => tint(0x9c907f)); along(mid2, [[-0.196, 0.88], [-0.196, 0.45]], () => tint(0xa39784));
-    along(line(OUT - 0.2, 1.4), [[-0.196, 0.86, 0.6], [-0.27, 0.875, 0.7], [-0.27, 0.985], [-0.22, 1.02], [0.22, 1.02], [0.27, 0.985], [0.27, 0.875, 0.7], [0.196, 0.86, 0.6]].reverse(), () => tint(TRIM, 0.9, 0.2));
+    along(cap, [[-0.196, 0.86, 0.6], [-0.27, 0.875, 0.7], [-0.27, 0.985], [-0.22, 1.02], [0.22, 1.02], [0.27, 0.985], [0.27, 0.875, 0.7], [0.196, 0.86, 0.6]].reverse(), () => tint(TRIM, 0.9, 0.2)); }
+    // a dressed stone closes each end of the wall where a shop stands in it
+    for (const p of SHOP) for (const s of [-1, 1]) { const xa = p + s * 2.72, xb = p + s * 3.06, x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), y0 = top(p + s * 2.9), z0 = OUT - 0.50, z1 = OUT + 0.10;
+      const block = (l, a, b, c, d, y, Y, bev, col) => { const A = [[a, d], [b, d], [b, c], [a, c]], B = [[a + bev, d - bev], [b - bev, d - bev], [b - bev, c + bev], [a + bev, c + bev]]; for (let i = 0; i < 4; i++) { const n = (i + 1) % 4, w = i & 1 ? d - c : b - a; K.quad('stone', [A[i][0], y, A[i][1]], [A[n][0], y, A[n][1]], [A[n][0], Y - bev, A[n][1]], [A[i][0], Y - bev, A[i][1]], cell(w, Y - y), col, l ? 1 : 0.86); K.quad('stone', [A[i][0], Y - bev, A[i][1]], [A[n][0], Y - bev, A[n][1]], [B[n][0], Y, B[n][1]], [B[i][0], Y, B[i][1]], cell(w, 0.03), col); } K.quad('stone', ...B.map(v => [v[0], Y, v[1]]), cell(b - a, d - c), col); if (l) K.quad('stone', ...[A[3], A[2], A[1], A[0]].map(v => [v[0], y, v[1]]), cell(b - a, d - c), col, 0.6); };
+      const c = tint(0xa2968a, 0.94, 0.1); block(0, x0, x1, z0, z1, y0 - 0.22, y0 + 0.45, 0.004, c); block(0, x0, x1, z0, z1, y0 + 0.446, y0 + 0.93, 0.004, tint(0xa79b88, 0.94, 0.1)); block(1, x0 - 0.035, x1 + 0.035, z0 - 0.035, z1 + 0.035, y0 + 0.926, y0 + 1.075, 0.022, tint(TRIM, 0.94, 0.1)); }
     // iron crosses where the tie-rods come through, and spouts that carry the rain off the road
-    for (const s of spans) for (const x of [s.a + 0.55, s.b - 0.55]) if (top(x) > 1.0) { K.push(x, top(x) - 0.62, OUT + 0.02, 0, 0, PI / 4); K.box('metal', -0.26, -0.03, 0, 0.52, 0.06, 0.03, IRON, { skip: 'd' }); K.box('metal', -0.03, -0.26, 0.004, 0.06, 0.52, 0.03, IRON, { skip: 'd' }); K.pop(); K.push(x, top(x) - 0.62, OUT + 0.05, 0, E); K.lathe('metal', 0, 0, 0, [[0.05, 0], [0.05, 0.03], [0.03, 0.045], [0.001, 0.045]], 8, IRON); K.pop(); }
-    for (const p of PIERS) for (const o of [-P - 0.62, P + 0.62]) { const x = p + o; K.push(x, top(x) - 0.27, OUT); K.box('stone', -0.11, -0.10, -0.1, 0.22, 0.06, 0.52, 0x8c8272, { skip: 'd' }); for (const e of [-0.11, 0.05]) K.box('stone', e, -0.04, -0.1, 0.06, 0.09, 0.52, 0x978c7b, { skip: 'db' }); K.pop(); }
+    for (const s of spans) for (const x of [s.a + 0.55, s.b - 0.55]) if (top(x) > 1.0 && !SHOP.some(p => Math.abs(p - x) < HALF)) { K.push(x, top(x) - 0.62, OUT + 0.02, 0, 0, PI / 4); K.box('metal', -0.26, -0.03, 0, 0.52, 0.06, 0.03, IRON, { skip: 'd' }); K.box('metal', -0.03, -0.26, 0.004, 0.06, 0.52, 0.03, IRON, { skip: 'd' }); K.pop(); K.push(x, top(x) - 0.62, OUT + 0.05, 0, E); K.lathe('metal', 0, 0, 0, [[0.05, 0], [0.05, 0.03], [0.03, 0.045], [0.001, 0.045]], 8, IRON); K.pop(); }
+    for (const p of PIERS) if (!shop(p)) for (const o of [-P - 0.62, P + 0.62]) { const x = p + o; K.push(x, top(x) - 0.27, OUT); K.box('stone', -0.11, -0.10, -0.1, 0.22, 0.06, 0.52, 0x8c8272, { skip: 'd' }); for (const e of [-0.11, 0.05]) K.box('stone', e, -0.04, -0.1, 0.06, 0.09, 0.52, 0x978c7b, { skip: 'db' }); K.pop(); }
     for (const p of PIERS) { // a ring to lie at, on the shoulder of every pier, and a lamp on its point
       K.push(p + P, -0.05, OUT + 0.22, E); K.tube('metal', [[0, 0.02, -0.02], [0, 0.02, 0.05]], 0.016, 7, IRON); K.tube('metal', Array.from({ length: 13 }, (_, i) => { const a = i / 12 * PI * 2; return [Math.sin(a) * 0.09, -0.07 + Math.cos(a) * 0.09, 0.045]; }), 0.012, 6, IRON); K.pop();
+      if (shop(p)) continue;
       lampAt(p, top(p) + 1.02, OUT - 0.2 + LONG.nose - 0.18, 1);
       K.push(p, top(p), OUT + LONG.nib - 0.02); for (const x of [-0.70, 0.44]) K.quad('stone', [x + 0.26, -0.06, 0.02], [x, -0.06, 0.02], [x, 0.38, 0.02], [x + 0.26, 0.38, 0.02], cell(0.26, 0.4), 0x9a8f7e, 0.7), K.quad('stone', [x + 0.26, -0.06, 0.5], [x + 0.26, -0.06, 0.02], [x + 0.26, 0.38, 0.02], [x + 0.26, 0.38, 0.5], cell(0.4, 0.4), 0x857b6c, 0.6), K.quad('stone', [x, -0.06, 0.02], [x, -0.06, 0.5], [x, 0.38, 0.5], [x, 0.38, 0.02], cell(0.4, 0.4), 0x857b6c, 0.6); K.box('stone', -0.98, 0.38, -0.06, 1.96, 0.085, 0.62, TRIM, { skip: 'r' }); K.pop(); } // a seat in the corner of the wall
     // the four corners: square pillars with a lamp on each, where the parapet stops
@@ -61,8 +71,8 @@ export function buildLong({ K, lantern, solid, glass }, bank) {
   K.sheet('sett', 87, 4, (u, v) => { const x = -S + 2 * S * u; return [x, top(x), 3.30 - 6.60 * v]; }, 0xb4b6b6, null, 2 * S, 6.6);
   for (const s of [-1, 1]) { K.sheet('plain', 87, 1, (u, v) => { const x = -S + 2 * S * u; return [x, top(x) + 0.0015, s * 3.36 + 0.09 - 0.18 * v]; }, 0x6f6759, null, 2 * S, 0.18);
     for (const [z0, z1] of [[3.45, 4.01], [4.01, 4.72]]) for (let x = -S; x < S - 0.01;) { const w = Math.min(S - x, S - x < 1.2 ? 9 : 0.62 + q() * 0.5), a = s > 0 ? z1 : -z0, b = s > 0 ? z0 : -z1, g = 0.005; K.quad('stone', [x + g, top(x) + 0.002, a - g], [x + w - g, top(x + w) + 0.002, a - g], [x + w - g, top(x + w) + 0.002, b + g], [x + g, top(x) + 0.002, b + g], cell(w, a - b), tint(0xa79c8b, 0.82, 0.26)); x += w; }
-    K.sheet('plain', 87, 1, (u, v) => { const x = -S + 2 * S * u; return [x, top(x) - 0.004, s * 4.09 + 0.66 - 1.32 * v]; }, 0x4c463c, null, 2 * S, 1.3); }
-  for (const p of PIERS) for (const s of [-1, 1]) { K.push(p, 0, 0, s > 0 ? 0 : PI); const f = (x, z) => [x, top(p + s * x) + 0.001, z], c = 0x978c7b, z0 = OUT - 0.25, z1 = OUT + LONG.nib, z2 = OUT + LONG.nose; for (const [a, b] of [[-P, 0], [0, P]]) { K.quad('stone', f(a + 0.004, z1), f(b - 0.004, z1), f(b - 0.004, z0), f(a + 0.004, z0), cell(), tint(c)); } K.quad('stone', f(-P, z1 + 0.005), f(-0.003, z2), f(-0.003, z1 + 0.005), f(-0.003, z1 + 0.005), cell(), tint(c)); K.quad('stone', f(0.003, z1 + 0.005), f(0.003, z2), f(P, z1 + 0.005), f(P, z1 + 0.005), cell(), tint(c)); K.pop(); }
+    K.sheet('plain', 87, 1, (u, v) => { const x = -S + 2 * S * u; return [x, top(x) - 0.004, s * 4.065 + 0.635 - 1.27 * v]; }, 0x4c463c, null, 2 * S, 1.3); }
+  for (const p of PIERS) if (!shop(p)) for (const s of [-1, 1]) { K.push(p, 0, 0, s > 0 ? 0 : PI); const f = (x, z) => [x, top(p + s * x) + 0.001, z], c = 0x978c7b, z0 = OUT - 0.25, z1 = OUT + LONG.nib, z2 = OUT + LONG.nose; for (const [a, b] of [[-P, 0], [0, P]]) { K.quad('stone', f(a + 0.004, z1), f(b - 0.004, z1), f(b - 0.004, z0), f(a + 0.004, z0), cell(), tint(c)); } K.quad('stone', f(-P, z1 + 0.005), f(-0.003, z2), f(-0.003, z1 + 0.005), f(-0.003, z1 + 0.005), cell(), tint(c)); K.quad('stone', f(0.003, z1 + 0.005), f(0.003, z2), f(P, z1 + 0.005), f(P, z1 + 0.005), cell(), tint(c)); K.pop(); }
   // ---------------------------------------------------------------- Bridge Foot: the houses along the wharf stand back here on either side of the road
   K.tag = 'bank'; for (const [z, w, f, D, lamp, chimney] of [[63.3, 5.2, 2, 6.6, 0, true], [69.0, 5.6, 3, 7.0, 3.7, true], [88.7, 5.6, 2, 7.0, 3.7, true], [93.6, 4.8, 3, 6.6, 0, false], [99.8, 5.6, 2, 7.0, 0, true], [105.0, 4.6, 2, 6.5, 0, true], [111.4, 5.8, 3, 7.0, 0, true], [116.2, 4.7, 1, 6.6, 0, false]]) bank.house(-88.3, z, E, w, f, { D, lamp, chimney });
   // their gables, to the road: small-paned windows in wooden cases
@@ -77,6 +87,7 @@ export function buildLong({ K, lantern, solid, glass }, bank) {
     for (let f = 0; f < 3; f++) for (const [i, x] of [0.95, 3.03, 5.1].entries()) { if (f === 0 && i === 1 || f === 2 && (z > 70) === (i === 2)) continue; const y = [1.25, 4.35, 7.15][f], h = f === 2 ? 1.15 : 1.4, W = 0.95, c = [0x54604c, 0x5a4636][z > 70 | 0]; K.box('stone', x - 0.13, y - 0.02, -0.05, 0.13, h + 0.04, 0.12, TRIM, { skip: 'd', o: 0.03 }); K.box('stone', x + W, y - 0.02, -0.05, 0.13, h + 0.04, 0.12, TRIM, { skip: 'd', o: 0.03 }); K.box('stone', x - 0.2, y + h, -0.05, W + 0.4, 0.2, 0.14, TRIM, { skip: 'd', o: 0.017 }); K.box('stone', x - 0.22, y - 0.12, -0.05, W + 0.44, 0.12, 0.22, TRIM, { skip: 'd', o: 0.017 }); glass(x, y, W, h, 0.012, q.chance(0.5)); for (const X of [x, x + W - 0.05, x + W / 2 - 0.018]) K.box('wood', X, y, 0.014, X > x + 0.1 && X < x + 0.8 ? 0.036 : 0.05, h, 0.035, c, { skip: 'd' }); for (const Y of [y, y + h * 0.5, y + h - 0.05]) K.box('wood', x, Y, 0.014, W, 0.05, 0.03, c, { skip: 'd', swap: true }); }
     K.tube('metal', [[w - 0.62, 9.0, 0.10], [w - 0.62, 0.35, 0.10], [w - 0.56, 0.16, 0.22]], 0.045, 8, IRON); for (let y = 1.1; y < 9; y += 2.4) K.box('metal', w - 0.69, y, 0, 0.14, 0.05, 0.11, IRON); }
   K.frame(0, 0, 0); K.box('brick', -28.9, 0, 87.4, 0.5, 3.3, 0.9, 0x7a675c, { skip: 'b' }); K.box('stone', -28.98, 3.3, 87.4, 0.66, 0.1, 0.9, TRIM);
+  const booths = buildBooths({ K, lantern, solid }, bank);
   K.tag = 0; K.quad('sett', [-27.4, -0.004, 238], [40, -0.004, 238], [40, -0.004, 96], [-27.4, -0.004, 96], [0, 0, 16.8, 35.5], 0x8c8a84); // the ground beyond the square
   K.tag = 0;
 }

@@ -16,7 +16,7 @@ export const WALK = [
   { id: 'toll',   x0: -29.5, z0: 71.5, x1: -15, z1: 80.5, own: true },
   // the Long Bridge, the corners in its walls where one may stand out of the way, and the open place at its foot
   { id: 'long',   x0: -88, z0: 71.5, x1: -29.5, z1: 80.5, own: true },
-  ...[-76.5, -65, -53, -41.5].flatMap((x, i) => { const a = Math.round((x - 1) * 2) / 2; return [{ id: 'nookN' + i, x0: a, z0: 70.5, x1: a + 2, z1: 71.5, own: true }, { id: 'nookS' + i, x0: a, z0: 80.5, x1: a + 2, z1: 81.5, own: true }]; }),
+  ...[-76.5, -65, -53, -41.5].flatMap((x, i) => { const a = Math.round((x - 1) * 2) / 2; return i % 3 ? [{ id: 'boothN' + i, x0: x - 2.5, z0: 67.5, x1: x + 2.5, z1: 71.5, own: true }, { id: 'boothS' + i, x0: x - 2.5, z0: 80.5, x1: x + 2.5, z1: 84.5, own: true }] : [{ id: 'nookN' + i, x0: a, z0: 70.5, x1: a + 2, z1: 71.5, own: true }, { id: 'nookS' + i, x0: a, z0: 80.5, x1: a + 2, z1: 81.5, own: true }]; }),
   { id: 'foot',   x0: -95, z0: 69.5, x1: -88, z1: 82.5, own: true },
   // the ferry: a stage at the quay, another across the river, and the wharf it serves
   { id: 'fquay',  x0: -35,  z0: -6,   x1: -30, z1: -4, own: true },
@@ -194,6 +194,9 @@ export const STEPS = 18;
 
 /** Three districts that cannot see into each other except through their gateways. */
 /** The Long Bridge, from Toll Street to the far bank: where it stands, the middles of its piers, half their width, and how far their points reach out. */
+/** The four small shops hung over the river on the two middle piers: where, which side (1: south), and the name. */
+export const BOOTHS = [{ id: 'toffee', x: -53, s: 1, name: 'The Toffee Pan' }, { id: 'toys', x: -53, s: -1, name: 'Small Wonders' }, { id: 'spy', x: -65, s: 1, name: 'The Long Glass' }, { id: 'bells', x: -65, s: -1, name: 'Bell & Clapper' }];
+export const booth = (x, z, m = 0) => x < -50 && x > -68 && z > 60 && Math.abs(z - 76) > 4.72 - m ? BOOTHS.find(b => Math.abs(x - b.x) < 2.62 && (z - 76) * b.s > 0 && (z - 76) * b.s < 8.4) : undefined;
 export const LONG = { x0: -88, x1: -30, mid: -59, z: 76, span: 58, half: 4.5, rise: 2.4, piers: [-76.5, -65, -53, -41.5], pier: 1.3, nib: 0.75, nose: 2.3 };
 /** The height of the road on it: easy at both ends, highest over the middle arch. */
 export function longY(x) { const d = Math.min(x - LONG.x0, LONG.x1 - x), k = 4, m = LONG.span / 2 - k / 2; return d <= 0 ? 0 : LONG.rise * Math.sin(Math.PI / 2 * Math.min(1, (d < k ? d * d / (2 * k) : d - k / 2) / m)); }
@@ -203,7 +206,7 @@ export function placeName(x, z) {
   if (country(x, z)) return landName(x, z);
   if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
-  if (x < -30 && z > 60) return x < -88 ? 'Bridge Foot' : 'The Long Bridge';
+  { const b = booth(x, z); if (b) return b.name; } if (x < -30 && z > 60) return x < -88 ? 'Bridge Foot' : 'The Long Bridge';
   if (x < -88.05 && z > -1.1 && z < 2.9) return 'The Lodging Stair'; if (x < -88.05 && z > -7 && z < -1) return 'The Dry Anchor'; if (x < -77.9 && z < -15.2) return 'Hallow & Sons’ Shed'; if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (downIn(x, z)) return x < 34.5 ? 'The Iron Stair' : 'The Downmarket';
   if (z > 56 && x > -30 && x < 16.5) return z < 60.2 ? 'The Saltgate' : x < -15 ? 'Toll Street' : 'Clock Square';
@@ -250,6 +253,7 @@ function loft(x, z) {
 /** Over the river: both stages with their ramps, the wharf, and otherwise the water. */
 function west(x, z) {
   if (country(x, z)) return landY(x, z);
+  { const b = booth(x, z); if (b) return longY(b.x); }
   if (z > 60) return x <= -88 ? 0 : Math.abs(z - LONG.z) < LONG.half + (LONG.piers.some(p => Math.abs(x - p) < 1.3) ? 2.4 : 0.3) ? longY(x) : lerp(0, -0.62, Math.min(-30 - x, x + 88) / 3.5);
   if (z < -62) return drowned(x, z);
   if (x > -35.02 && z > -6.02 && z < -3.98) return lerp(0, -0.30, (-30.05 - x) / 1.55);
@@ -260,7 +264,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => booth(x, z) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;

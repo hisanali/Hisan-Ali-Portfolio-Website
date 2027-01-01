@@ -29,10 +29,10 @@ export function turf() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-const BOARDS = ['DYER’S ARCH', 'HALFMOON GARDEN', 'COOPER’S CUT', 'WEIGHHOUSE MARKET', 'THE ROPEWALK', 'HERON BRIDGE', 'TOWPATH', 'WISH LANTERNS', 'SALTGATE', 'BELL STAIR'];
-/** Painted wayfinding boards, 2 x 5, each 512 x 96. */
+const BOARDS = ['DYER’S ARCH', 'HALFMOON GARDEN', 'COOPER’S CUT', 'WEIGHHOUSE MARKET', 'THE ROPEWALK', 'HERON BRIDGE', 'TOWPATH', 'WISH LANTERNS', 'SALTGATE', 'BELL STAIR', 'TOFFEE APPLES', 'TOYS', 'SPYGLASSES', 'BELLS'];
+/** Painted wayfinding boards, and the names of the shops on the Long Bridge, 2 x 7, each 512 x 96. */
 function boards() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 480; const g = c.getContext('2d'), r = rng(414);
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 672; const g = c.getContext('2d'), r = rng(414);
   BOARDS.forEach((t, i) => { const x = (i & 1) * 512, y = (i >> 1) * 96; g.save(); g.beginPath(); g.rect(x, y, 512, 96); g.clip(); g.fillStyle = '#17302e'; g.fillRect(x, y, 512, 96); g.strokeStyle = '#c9a45a'; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 496, 80); g.fillStyle = '#ecd6a4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 46px "Palatino Linotype",Palatino,Georgia,serif'; g.fillText(t, x + 256, y + 51, 440);
     for (let k = 0; k < 90; k++) { g.fillStyle = r.pick(['#4a3a2a55', '#0a0c0c44', '#6a553a66']); g.fillRect(x + r() * 512, y + (r() < 0.6 ? r() * 18 : r() * 96), 2 + r() * r() * 40, 1 + r() * 4); } g.restore(); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -42,7 +42,7 @@ export function buildPlaces(c) {
   const { K, scene, mats, plots, PASS, lamp, lantern, bulb, glass, band, building, stall, place, box, barrel, sacks, post, railing, wallLamp, board, solid, camBox, string, pave, boat, smoke, water, E, W } = c, PI = Math.PI, TAU = PI * 2;
   const q = rng(3301), A = 0xffb36c, G = 0xffcd94, IRON = 0x2f3d3a, col = new THREE.Color();
   const bt = boards(); mats.name = patch(new THREE.MeshStandardMaterial({ map: bt, vertexColors: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.12 }));
-  const nameBoard = (i, x, y, z, w) => { const h = w * 96 / 512, u = (i & 1) / 2, v = 1 - ((i >> 1) + 1) / 5; K.quad('name', [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [u, v, u + 0.5, v + 0.2]); K.box('wood', x - 0.04, y - 0.04, z - 0.07, w + 0.08, h + 0.08, 0.06, 0x3a2a20, { swap: true }); };
+  const nameBoard = (i, x, y, z, w) => { const h = w * 96 / 512, u = (i & 1) / 2, v = 1 - ((i >> 1) + 1) / 7; K.quad('name', [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [u, v, u + 0.5, v + 1 / 7]); K.box('wood', x - 0.04, y - 0.04, z - 0.07, w + 0.08, h + 0.08, 0.06, 0x3a2a20, { swap: true }); };
   const own = id => WALK.find(w => w.id === id);
   /** Card from the leaf atlas standing on (x,y,z); normals lean away from the heart of the plant for soft shading. */
   const card = (cell, x, y, z, w, h, yaw, pitch, tint, wind = [0, 1], n = null) => {
