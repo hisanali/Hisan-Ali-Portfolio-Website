@@ -155,7 +155,7 @@ test('Halban showroom groups and construction yards remain solid while the side 
     assert.ok(solid(x,1,z));
     for(const dx of [-len/2,0,len/2])assert.ok(near(x+dx,z).d>1.2, 'Truck over road at '+x);
   }
-  for(const [x,z] of [[365,-10],[479,-34],[626,-29],[712,-35],[1073,10],[1398,10]])assert.deepEqual(collide(x,z,1),[x,z]);
+  for(const [x,z] of [[365,-10],[479,-34],[626,-29],[712,-35],[1051,33],[1074,26],[1073,10],[1398,10]])assert.deepEqual(collide(x,z,1),[x,z]);
 });
 
 test('Bella approach towers, Mabela Gate and Ansar Gallery are part of the playable street', async () => {

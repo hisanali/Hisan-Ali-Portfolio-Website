@@ -3,7 +3,7 @@ import { show } from './near.js';
 import { fill } from './lettering.js';
 
 const maroon='#722839', green='#80df32', red='#ff3620', cream=0xeae5da;
-const boxes={mall:[0,0,2040,106],dept:[0,112,2040,94],food:[0,215,1610,186],
+const boxes={fish:[1170,710,870,118],catch:[1510,398,250,182],gold:[1770,398,270,182],mall:[0,0,2040,106],dept:[0,112,2040,94],food:[0,215,1610,186],
   name:[0,410,1500,176],entry:[1620,214,420,170],pharmacy:[0,600,970,96],
   travel:[980,600,910,96],family:[0,710,480,110],events:[500,710,660,110],
   kitchen:[0,840,1320,166],access:[1330,840,710,166]};
@@ -28,10 +28,34 @@ const letters={
   },
   family(g){fill(g,'للعوائل','sG',240,54,460,96,'#56752f');},
   events(g){fill(g,'نأخذ طلبات المناسبات','sG',330,54,628,80,'#56752f');},
-  kitchen:duo('PROFESSIONAL KITCHEN','المحترف للمطابخ','#ffcc64'),
+  kitchen(g){
+    fill(g,'PK','sA',134,87,230,119,'#db997e');
+    fill(g,'المحترف للمطابخ','sG',785,41,990,73,'#f7f2e3');
+    fill(g,'PROFESSIONAL KITCHEN','sA',785,122,1020,64,'#f7f2e3');
+  },
+  gold(g){
+    fill(g,'المحترف للمطابخ','sG',135,46,256,81,'#ffca57');
+    fill(g,'PROFESSIONAL KITCHEN','sA',135,137,258,71,'#ffca57');
+  },
+  fish(g){
+    fill(g,'تجارة الأسماك و غيرها من المأكولات البحرية و منتجاتها','sG',435,28,846,48,'#78282b');
+    fill(g,'RETAIL OF FISH & OTHER SEA FOODS & PRODUCTS THEREOF','sA',435,75,848,40,'#202d59');
+    fill(g,'EXPORT & IMPORT OFFICE','sA',328,105,215,16,'#242937');
+    fill(g,'مكتب التصدير و الاستيراد','sG',564,104,206,18,'#242937');
+  },
   access:duo('CAR ACCESSORIES','زينة السيارات','#fff6df')
 };
-const {materials,sign,print}=kit(boxes,{mall:'#ccb796',dept:'#eeeae4',name:'#1c1716',food:'#131114',entry:'#e3d2bb',kitchen:'#18181b',access:'#252629'},letters,{},'safa');
+const {materials,sign,print}=kit(boxes,{mall:'#ccb796',dept:'#eeeae4',name:'#1c1716',food:'#131114',entry:'#e3d2bb',fish:'#eee9dc',gold:'#171615',kitchen:'#18181b',access:'#252629'},letters,{catch(g){
+  const sea=g.createLinearGradient(0,0,0,182);
+  sea.addColorStop(0,'#74b5cc');sea.addColorStop(1,'#13324e');g.fillStyle=sea;g.fillRect(0,0,250,182);
+  for(const [x,y,k] of [[85,60,.76],[154,120,1]]){
+    g.save();g.translate(x,y);g.rotate(-.26);g.scale(k,k);
+    g.fillStyle='#adc5c6';g.beginPath();g.moveTo(43,0);g.lineTo(86,-29);g.lineTo(76,0);g.lineTo(86,29);g.fill();
+    g.beginPath();g.ellipse(0,0,61,23,0,0,7);g.fill();
+    g.fillStyle='#315371';g.beginPath();g.ellipse(0,-7,57,15,0,Math.PI,2*Math.PI);g.fill();
+    g.fillStyle='#101d2b';g.beginPath();g.arc(-42,-3,4,0,7);g.fill();g.restore();
+  }
+}},'safa');
 export function safaMaterials(W){
   materials(W);
   W.lamplit.push([W.m.safa,.76],[W.m.safaup,1.05]);
@@ -83,4 +107,45 @@ export function kitchens(b,L,q,far){
   wall(b,L,q.len,cuts,cream,far);
   sign(b,'kitchen',0,15,3,4.48,.3,0x161616,far);
   sign(b,'access',15,25,3,4.48,.3,0x242526,far);
+}
+
+// The gold fascia turns into the parking lane. The street face uses white PK lettering.
+export function kitchenReturn(b,L,q,far){
+  const holes=[cut(2,4.9,0,2.7),cut(6,9,0,2.7)];
+  for(const x of [2,6,10,14,18])for(const y of [5.14,8.45])
+    holes.push({x0:x-.83,x1:x+.83,y0:y,y1:y+1.6,nx:3,ny:1,f:cream});
+  wall(b,L,q.len,holes,cream,far);
+  for(const x of [2,6])show(b,x,x+2.9,2.7,far,{n:3,in:'furn'});
+  sign(b,'gold',10,21.31,3,4.48,.3,0x161616,far);
+  if(far)return;
+  for(let x=9.3;x<10;x+=.14)b.box('metal',x,x+.065,0,10,-.14,0,0xede8dd,'s');
+  for(const x of [1,3,5,7]){
+    b.box('metal',x,x+.91,3,3.68,-.43,0,0xbebbb0,'s');
+    for(let y=3.1;y<3.61;y+=.07)b.box('metal',x+.12,x+.8,y,y+.031,-.45,-.43,0x656767,'s');
+  }
+}
+const sand=0xdecdb1;
+export function fishShop(b,L,q,far){
+  const holes=[];
+  for(const y of [5,8.2,11.4])for(const x of [2,6,10,15])
+    holes.push({x0:x-.65,x1:x+.65,y0:y,y1:y+1.7,nx:2,ny:1,f:sand});
+  for(const x of [1,5,10,14]){
+    holes.push(cut(x,x+3.6,0,3));
+    show(b,x,x+3.6,3,far,{n:3,at:1,in:'cafe'});
+    if(!far&&x>9)for(const a of [x,x+2.4])for(const h of [.24,1.38])
+      print(b,'safa','catch',a+1.15,a+.05,h,h+1.08,-.08);
+  }
+  wall(b,L,q.len,holes,sand,far);
+  sign(b,'fish',9.6,17.92,3,4.3,.24,0xece4d5,far);
+  if(!far)spots(b,[10.5,13.7,17],4.4,-.65);
+}
+export function fishSide(b,L,q,far){
+  const holes=[cut(8.5,10.5,0,2.7)];
+  for(const y of [5,8.2,11.4]){
+    holes.push({x0:9,x1:10,y0:y,y1:y+1.8,nx:1,ny:1,f:sand});
+    for(const x of [5,13])b.box('render',x,x+1.25,y,y+2,-.065,0,0xc9b797,'s');
+  }
+  wall(b,L,q.len,holes,sand,far);
+  show(b,8.5,10.5,2.7,far,{n:2,in:'glass'});
+  for(const x of [8,11])b.box('render',x,x+.26,0,L.h,-.25,0,0xeadcc4,'s');
 }
