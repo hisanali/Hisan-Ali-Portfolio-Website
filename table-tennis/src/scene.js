@@ -43,8 +43,8 @@ export class Hall {
   constructor(canvas, files, { phone = false, still = false } = {}) {
     this.still = still
     const r = this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 0.84; r.info.autoReset = true
-    this.cap = phone ? 1.5 : 2; this.scale = 1
+    r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.06; r.info.autoReset = true
+    this.cap = 2; this.scale = 1
     this.scene = new THREE.Scene(); this.scene.background = lin(0.02, 0.03, 0.03)
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.03, 40); this.lookAt = new THREE.Vector3()
     this.eye = { p: [0, -3.35, 1.95], t: [0, 0.55, 0.86], f: 42 }; this.sway = 0; this.view = null
@@ -114,7 +114,17 @@ export class Hall {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(22, 9), m); q.position.set(-4.6, 2.5, 0); q.rotation.y = Math.PI / 2; q.geometry.translate(0, 0, 0); this.scene.add(q)
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(22, 9), m); q.position.set(-4.6, 2.5, 0); q.rotation.y = Math.PI / 2; this.scene.add(q)
+    // sunlight hanging in the air between each window and its patch on the floor
+    const pos = [], uv = [], k = Math.cos(58 * Math.PI / 180) / Math.sin(58 * Math.PI / 180), dx = k * Math.cos(25 * Math.PI / 180), dy = k * Math.sin(25 * Math.PI / 180)
+    for (const y of [-4.8, -2.4, 0, 2.4, 4.8]) for (const s of [-0.45, -0.15, 0.15, 0.45]) { // four thin sheets across each window
+      const a = [-3.45, y + s, 4.15], b = [-3.45, y + s, 1.15], e = p => [p[0] + dx * p[2], p[1] + dy * p[2], 0], c = e(b), d = e(a)
+      const v = [a, b, c, d].map(p => at(p).toArray()), t = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...v[i]); uv.push(...t[i]) }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    this.shafts = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+      vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+      fragmentShader: 'varying vec2 u; void main(){ float e = smoothstep( 0., .25, u.x ) * smoothstep( 1., .75, u.x ) * ( 1. - u.y * .75 ); gl_FragColor = vec4( vec3( 1., .86, .66 ) * e * .03, 1. ); }' })); this.shafts.renderOrder = 4; this.scene.add(this.shafts)
   }
 
   ballsInit() {
@@ -132,13 +142,15 @@ export class Hall {
       fragmentShader: 'varying vec2 u; varying float a; void main(){ float d = clamp( 1. - dot( u, u ), 0., 1. ); gl_FragColor = vec4( vec3( 1. - a * d * d * ( 3. - 2. * d ) ), 1. ); }',
     }), 16); this.shade.setColorAt(0, new THREE.Color()); this.shade.frustumCulled = false; this.scene.add(this.shade)
     this.tail = new THREE.InstancedMesh(new THREE.SphereGeometry(R * 0.8, 12, 8), new THREE.MeshBasicMaterial({ color: lin(1.6, 1.25, 0.45), transparent: true, opacity: 0.4, depthWrite: false }), 16); this.tail.frustumCulled = false; this.tail.count = 0; this.scene.add(this.tail)
+    const cone = new THREE.CylinderGeometry(R * 0.96, R * 0.35, 1, 20, 1, true), a = new Float32Array(cone.attributes.position.count * 4).fill(1); for (let i = 0; i < a.length / 4; i++) a[i * 4 + 3] = cone.attributes.position.getY(i) + 0.5
+    cone.setAttribute('color', new THREE.BufferAttribute(a, 4)); this.streak = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: lin(0.62, 0.62, 0.6), vertexColors: true, transparent: true, depthWrite: false })); this.streak.frustumCulled = false; this.scene.add(this.streak)
   }
 
   padInit(files, tex) {
     const g = s => ({ normalMap: tex(files.grain, false, [1 / s, 1 / s]), normalScale: new THREE.Vector2(0.4, 0.4) }), std = (c, r, o) => new THREE.MeshStandardMaterial({ color: lin(...c), roughness: r, ...o })
     const [ox, oy, sx, sy] = files.meta.hand, skin = (i, s) => { const t = tex(i, s); t.repeat.set(1 / sx, 1 / sy); t.offset.set(-ox / sx, -oy / sy); return t }
     const M = {
-      red: std([0.42, 0.012, 0.016], 0.42, g(0.02)), blk: std([0.02, 0.02, 0.023], 0.42, g(0.02)), sponge: std([0.75, 0.42, 0.09], 0.9), ply1: std([0.62, 0.43, 0.24], 0.55), ply2: std([0.36, 0.21, 0.1], 0.55),
+      red: std([0.46, 0.014, 0.018], 0.34, g(0.016)), blk: std([0.02, 0.02, 0.023], 0.32, g(0.016)), sponge: std([0.75, 0.42, 0.09], 0.9), ply1: std([0.62, 0.43, 0.24], 0.55), ply2: std([0.36, 0.21, 0.1], 0.55),
       grip: std([0.72, 0.45, 0.23], 0.48, { map: tex(files.wood, true, [1 / 0.05, 1 / 0.2]) }), hand: std([1.12, 1.05, 1.02], 0.58, { map: skin(files.hand, true), normalMap: skin(files.handN, false), transparent: true }),
     }
     M.hand.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying float vFade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = color.r;')
@@ -159,7 +171,7 @@ export class Hall {
     this.pad.matrix.makeBasis(x.multiplyScalar(side), y, z).setPosition(c); this.pad.matrixWorldNeedsUpdate = true
   }
 
-  setBalls(list, f, trail) {
+  setBalls(list, f, trail, live, pad) {
     let i = 0, s = 0; const shade = (x, y, z, h, a) => { const w = 0.05 + h * 0.34; O.position.set(x, y, z); O.quaternion.identity(); O.scale.set(w, 1, w); O.updateMatrix(); this.shade.setMatrixAt(s, O.matrix); this.shade.setColorAt(s++, C.setRGB(a, a, a)) }
     for (const b of list) {
       if (i >= 14) break
@@ -168,6 +180,13 @@ export class Hall {
       const over = (h, top) => { const x = p[0] + h * 0.22; return top ? Math.abs(x) < TABLE.halfW - 0.01 && Math.abs(p[1]) < TABLE.halfL - 0.01 : true }
       const ht = p[2] - TABLE.top - R, hf = p[2] - R
       if (ht > -0.01 && over(ht, true)) shade(p[0] + ht * 0.22, TABLE.top + 0.0006, -p[1], ht, 0.62 / (1 + ht * 5)); else if (hf < 1.6) shade(p[0] + hf * 0.22, 0.0015, -p[1], hf, 0.6 / (1 + hf * 5))
+    }
+    if (pad) { const over = pad.y > -TABLE.halfL - 0.05 && Math.abs(pad.x) < TABLE.halfW, h = pad.z - (over ? TABLE.top : 0); O.position.set(pad.x + h * 0.15, over ? TABLE.top + 0.0006 : 0.0015, -pad.y); O.quaternion.identity(); O.scale.set(0.2 + h * 0.3, 1, 0.12 + h * 0.3); O.updateMatrix(); this.shade.setMatrixAt(s, O.matrix); const a = 0.34 / (1 + h * 1.6); this.shade.setColorAt(s++, C.setRGB(a, a, a)) }
+    // the eye, like a camera, sees a fast ball as a short streak
+    const sp = live && !live.still ? Math.hypot(...live.v) : 0; this.streak.visible = sp > 2.5 && !trail
+    if (this.streak.visible) {
+      const len = Math.min(0.2, sp / 75), p = live.p.map((v, k) => live.prev[k] + (v - live.prev[k]) * f); at(live.v, V1).divideScalar(sp); at(p, this.streak.position).addScaledVector(V1, -len / 2)
+      this.streak.quaternion.setFromUnitVectors(UP, V1); this.streak.scale.set(1, len, 1); this.streak.material.opacity = Math.min(0.5, sp * 0.045)
     }
     this.balls.count = i; this.balls.instanceMatrix.needsUpdate = true; this.shade.count = s; this.shade.instanceMatrix.needsUpdate = true; this.shade.instanceColor.needsUpdate = true
     let k = 0; if (trail) for (const p of trail) { at(p, O.position); O.quaternion.identity(); O.scale.setScalar((k + 1) / trail.length); O.updateMatrix(); this.tail.setMatrixAt(k++, O.matrix) }
@@ -190,7 +209,7 @@ export class Hall {
     this.net.update(dt); this.gl.render(this.scene, this.cam)
   }
 }
-const O = new THREE.Object3D(), C = new THREE.Color(), [V1, V2, V3, V4, V5, V6] = Array.from({ length: 6 }, () => new THREE.Vector3())
+const UP = new THREE.Vector3(0, 1, 0), O = new THREE.Object3D(), C = new THREE.Color(), [V1, V2, V3, V4, V5, V6] = Array.from({ length: 6 }, () => new THREE.Vector3())
 
 function paint(m, color, rough) {
   m.onBeforeCompile = s => {
@@ -212,7 +231,7 @@ class Net {
     this.mesh.geometry.translate(0, TABLE.top + 0.002 + H / 2, 0); this.mesh.renderOrder = 1; scene.add(this.mesh)
     const s = new THREE.Shape(), a = 0.0024, z = NET.band; s.moveTo(-a, 0); s.lineTo(-a, z - a); s.absarc(0, z - a, a, Math.PI, 0, true); s.lineTo(a, 0)
     const g = new THREE.ExtrudeGeometry(s, { depth: W + 0.012, steps: 60, bevelEnabled: false, curveSegments: 5 }); g.translate(0, TABLE.top + NET.h - z, -W / 2 - 0.006); g.rotateY(Math.PI / 2)
-    this.band = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: lin(0.92, 0.91, 0.87), roughness: 0.88, envMapIntensity: light * 2 })); scene.add(this.band)
+    this.band = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: lin(0.92, 0.91, 0.87), roughness: 0.88, envMapIntensity: light * 2, emissive: lin(0.16, 0.16, 0.15) })); scene.add(this.band)
     this.parts = [this.mesh, this.band].map(m => ({ m, base: m.geometry.attributes.position.array.slice() })); this.hits = []; this.calm = true
     for (const m of [this.mesh, this.band]) m.frustumCulled = false
   }

@@ -3,9 +3,9 @@ import { R, SURF, strike, flight, TABLE } from './physics.js'
 
 export const HELP = {
   // reach: share of the gap closed for you, up to max metres. size: contact size against the real blade. aim: share of the angle corrected.
-  casual: { reach: 1, max: 0.42, size: 1.8, aim: 1, minTime: 0.75, zone: [-1.12, -1.95] },
-  professional: { reach: 0.33, max: 0.2, size: 1.25, aim: 0.5, minTime: 0.45, zone: [-1.25, -1.85] },
-  simulation: { reach: 0, max: 0, size: 1, aim: 0, minTime: 0, zone: [-1.3, -1.8] },
+  casual: { reach: 1, max: 0.42, size: 1.8, aim: 1, minTime: 0.75, zone: [-1.12, -2.0], early: 0.24, block: -1.74 },
+  professional: { reach: 0.33, max: 0.2, size: 1.25, aim: 0.5, minTime: 0.45, zone: [-1.25, -1.88], early: 0.13, block: -1.66 },
+  simulation: { reach: 0, max: 0, size: 1, aim: 0, minTime: 0, zone: [-1.3, -1.8], early: 0.1, block: -1.6 },
 }
 export const BLADE = 0.076
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x))

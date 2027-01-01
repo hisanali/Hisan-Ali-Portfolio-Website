@@ -33,7 +33,8 @@ function onGame(n, e) {
     if (e.name === 'paddle' && phone) navigator.vibrate?.(8)
   } else if (n === 'result') {
     const s = e.shot; score(); if (e.good && game.streak > store.get('best', 0)) store.set('best', game.streak)
-    say(T[e.why], set.facts && s ? `${num(Math.round(s.speed * 3.6))} ${T.kmh} · ${T['k' + s.kind]} · ${num(Math.round(s.spin))} ${T.turns}` : '', e.good)
+    const coach = !set.facts && game.fed <= 12 && s && !s.swung && e.good ? T[phone ? 'coachTouch' : 'coachMouse'] : ''
+    say(T[e.why], coach || (set.facts && s ? `${num(Math.round(s.speed * 3.6))} ${T.kmh} · ${T['k' + s.kind]} · ${num(Math.round(s.spin))} ${T.turns}` : ''), e.good)
   }
 }
 
@@ -63,13 +64,17 @@ views = [
 function showView() { const [k, v] = views[vi]; $('#lookName').textContent = T[k]; hall.view = v; padBall = k === 'vBall' ? { p: [0.12, -0.62, TABLE.top + R], prev: [0.12, -0.62, TABLE.top + R], q: [0.02, 0, 0.12, 0.99], still: true } : null; if (still) hall.jump = true }
 
 // Lowers sharpness first when frames run slow; play itself always runs at the same rate.
-const pace = { n: 0, sum: 0, hold: 0 }
+const pace = { list: [], wait: 90, hold: 0, before: 0, capped: false }
 function adapt(dt) {
-  if (dt > 0.2 || mode === 'look') return
-  pace.sum += dt; if (++pace.n < 45) return
-  const ms = pace.sum / pace.n * 1000; pace.n = pace.sum = 0; const old = hall.scale
-  if (ms > 21 && hall.scale > 0.5) { hall.scale = Math.max(0.5, hall.scale - 0.12); pace.hold = 14 } else if (ms < 17.4 && hall.scale < 1 && --pace.hold < 0) { hall.scale = Math.min(1, hall.scale + 0.06); pace.hold = 14 }
-  if (old !== hall.scale) resize()
+  if (dt > 0.2 || mode === 'look' || pace.wait-- > 0) return
+  pace.list.push(dt * 1000); if (pace.list.length < 60) return
+  const ms = pace.list.sort((a, b) => a - b)[30], old = hall.scale; pace.list.length = 0
+  if (pace.before) { // did the last drop help? If not, the device is holding the rate itself (low power mode), so give the sharpness back
+    if (ms > pace.before * 0.9) { hall.scale = pace.from; pace.capped = true }
+    pace.before = 0
+  } else if (ms > 21 && hall.scale > 0.6 && !pace.capped) { pace.before = ms; pace.from = old; hall.scale = Math.max(0.6, old - 0.16); pace.hold = 12 }
+  else if (ms < 17.4 && hall.scale < 1 && --pace.hold < 0) { hall.scale = Math.min(1, old + 0.08); pace.hold = 12 }
+  if (old !== hall.scale) { resize(); pace.wait = 20 }
 }
 function resize() { hall.resize(innerWidth, innerHeight) }
 
@@ -87,7 +92,7 @@ function frame(now) {
   if (mode === 'look' && views[vi][0] === 'vPaddle') hall.setPaddle([-0.1, -2, 1.1], -0.62, -0.55, set.hand === 'left', dt)
   else hall.setPaddle([p.x, p.y, p.z], p.pitch, p.yaw, set.hand === 'left', dt)
   hall.pad.visible = mode !== 'look' || views[vi][0] === 'vPaddle' || views[vi][0] === 'vHall'
-  hall.setBalls(padBall ? [...game.balls, padBall] : game.balls, f, set.trail ? tail : null); hall.render(dt, p.x); adapt(dt)
+  hall.setBalls(padBall ? [...game.balls, padBall] : game.balls, f, set.trail ? tail : null, mode === 'play' ? game.live : null, mode === 'play' ? p : null); hall.render(dt, p.x); adapt(dt)
 }
 
 async function boot() {

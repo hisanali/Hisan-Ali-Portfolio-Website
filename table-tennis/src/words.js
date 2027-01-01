@@ -8,7 +8,7 @@ export const WORDS = {
     in: 'Good return', edge: 'Edge, still good', clip: 'Off the net, still good', net: 'Into the net', long: 'Too long', wide: 'Wide', short: 'Hit your own side first', missed: 'Missed',
     kmh: 'km/h', turns: 'turns a second', kflat: 'flat', ktop: 'topspin', kback: 'backspin', kside: 'sidespin',
     tipMouse: 'Move the mouse to place the paddle. Flick up through the ball for topspin, down for backspin.', tipTouch: 'Drag in the lower half to place the paddle. Swipe up through the ball to hit it.', tipKeys: 'Keyboard: arrows move. A topspin, S push, D backspin. Esc pauses.',
-    vHall: 'The hall', vTable: 'Table corner', vNet: 'Net and clamp', vPaddle: 'Paddle and grip', vBall: 'Ball', vFloor: 'Floor', vMachine: 'Machine',
+    coachTouch: 'Now swipe up through the ball', coachMouse: 'Now flick up through the ball', vHall: 'The hall', vTable: 'Table corner', vNet: 'Net and clamp', vPaddle: 'Paddle and grip', vBall: 'Ball', vFloor: 'Floor', vMachine: 'Machine',
     no3d: 'This browser cannot show 3D graphics. Try the latest Chrome, Safari, Edge or Firefox, and check that hardware acceleration is on.', failed: 'The hall did not finish loading. Check your connection and try again.', retry: 'Try again', turn: 'The picture stopped. Reload to continue.', pause: 'Pause', next: 'Next', prev: 'Previous',
   },
   ar: {
@@ -20,7 +20,7 @@ export const WORDS = {
     in: 'إعادة جيدة', edge: 'لمست الحافة، وهي صحيحة', clip: 'لمست الشبكة، وهي صحيحة', net: 'في الشبكة', long: 'أطول من الطاولة', wide: 'خارج الجانب', short: 'لمست جهتك أولًا', missed: 'لم تلمسها',
     kmh: 'كم/س', turns: 'دورة في الثانية', kflat: 'مستقيمة', ktop: 'دوران أمامي', kback: 'دوران خلفي', kside: 'دوران جانبي',
     tipMouse: 'حرّك الفأرة لتضع المضرب. حرّكها بسرعة إلى أعلى عبر الكرة لدوران أمامي، وإلى أسفل لدوران خلفي.', tipTouch: 'اسحب في النصف السفلي لتضع المضرب، ومرّر إصبعك إلى أعلى عبر الكرة لتضربها.', tipKeys: 'لوحة المفاتيح: الأسهم للحركة. A دوران أمامي، S دفع، D دوران خلفي. Esc للإيقاف.',
-    vHall: 'القاعة', vTable: 'زاوية الطاولة', vNet: 'الشبكة والمشبك', vPaddle: 'المضرب والقبضة', vBall: 'الكرة', vFloor: 'الأرضية', vMachine: 'الآلة',
+    coachTouch: 'والآن مرّر إصبعك إلى أعلى عبر الكرة', coachMouse: 'والآن حرّك الفأرة بسرعة إلى أعلى عبر الكرة', vHall: 'القاعة', vTable: 'زاوية الطاولة', vNet: 'الشبكة والمشبك', vPaddle: 'المضرب والقبضة', vBall: 'الكرة', vFloor: 'الأرضية', vMachine: 'الآلة',
     no3d: 'هذا المتصفح لا يعرض الرسوم ثلاثية الأبعاد. جرّب أحدث إصدار من Chrome أو Safari أو Edge أو Firefox، وتأكد من تشغيل تسريع العتاد.', failed: 'لم يكتمل تحميل القاعة. تحقق من الاتصال ثم حاول مرة أخرى.', retry: 'حاول مرة أخرى', turn: 'توقفت الصورة. أعد التحميل للمتابعة.', pause: 'إيقاف مؤقت', next: 'التالي', prev: 'السابق',
   },
 }

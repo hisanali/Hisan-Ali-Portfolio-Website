@@ -13,8 +13,7 @@ async function open(b, o = {}, settings) {
 const aim = (p, touch) => p.evaluate(touch => {
   const { game: g, hall: h } = __tt, q = g.pred; if (g.state !== 'incoming' || !q) return { state: g.state, fed: g.fed }
   const w = innerWidth, H = innerHeight, left = q.at - g.t
-  if (touch) return { left, x: (q.x / 2.5 + 0.5) * w, y: H * 0.5 + (1 - (q.z - 0.68) / 0.86) * H * 0.46, fed: g.fed }
-  const v = h.lookAt.clone().set(q.x, q.z, 1.6).project(h.cam); return { left, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * H, fed: g.fed }
+  const v = h.lookAt.clone().set(q.x, q.z, 1.6).project(h.cam); return { left, x: touch ? w / 2 + v.x / 2 * w / 1.14 : (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * H + (touch ? Math.min(104, H * 0.22) : 0), fed: g.fed }
 }, touch)
 ;(async () => {
   const b = await chromium.launch({ args }), jobs = {

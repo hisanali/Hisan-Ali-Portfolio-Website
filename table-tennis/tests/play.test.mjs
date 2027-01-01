@@ -39,3 +39,17 @@ test('every contact starts on the ball, never beside it', () => {
   const g = new FreeHit({}, (n, e) => { if (n === 'hit' && e.name === 'paddle') assert.ok(Math.abs(g.help.x + g.hand.x - e.p[0]) < 0.2) }); g.start()
   for (let i = 0; i < 240 * 40; i++) { g.point(0.1, 1.05, 0, 0); g.tick() } assert.ok(g.fed > 8)
 })
+test('early and late swings still count as swings on Casual', () => {
+  for (const timing of [-0.16, 0.05]) { // seconds from the ideal moment
+    const game = new FreeHit({ help: 'casual' }, () => {}, () => 0.5); game.start(); let swung = 0, n = 0, z = 1, seen = null
+    for (let i = 0; i < 240 * 60; i++) {
+      const q = game.pred, left = q && game.bounced ? q.at - game.t + timing : 9, on = left < 0.04 && left > -0.06
+      z = on ? z + 2.5 * DT : 1; game.point(q ? q.x : 0, z, 0, on ? 2.5 : 0); game.tick()
+      if (game.last && game.last !== seen) { seen = game.last; n++; if (seen.swung) swung++ }
+    }
+    console.log('swing offset', timing, swung, 'of', n); assert.ok(n > 10 && swung / n > 0.9)
+  }
+})
+test('sliding sideways to reach the ball is not taken for a stroke', () => {
+  const game = new FreeHit({ help: 'casual' }); game.point(0, 1, 1.8, 0.2); assert.equal(game.peak.s, 0); game.point(0, 1, 0.3, 1.8); assert.ok(game.peak.s > 1)
+})

@@ -32,9 +32,9 @@ export class Input {
   // screen position to the hitting plane
   place(px, py, touch) {
     const b = this.el.getBoundingClientRect(), w = b.width, h = b.height, s = this.opts.speed()
-    if (touch) { // the lower part of the screen covers the whole reach, and the paddle shows above the thumb
-      const x = ((px - b.left) / w - 0.5) * 2.5 * s, z = REACH.z0 + (1 - (py - b.top - h * 0.5) / (h * 0.46)) * 0.86
-      return [x, z]
+    if (touch) {
+      // the paddle stays straight above the thumb, a little faster than it so the sides are easy to reach
+      py -= Math.min(104, h * 0.22); px = b.left + w / 2 + (px - b.left - w / 2) * 1.14
     }
     this.m.set(((px - b.left) / w * 2 - 1) * s, 1 - (py - b.top) / h * 2); this.ray.setFromCamera(this.m, this.hall.cam)
     if (!this.ray.ray.intersectPlane(this.plane, this.v)) return null
@@ -44,7 +44,9 @@ export class Input {
   move(px, py, t, touch) {
     const q = this.place(px, py, touch); if (!q) return
     const L = this.log; L.push([t, q[0], q[1]]); while (L.length > 2 && t - L[0][0] > 45) L.shift()
-    const a = L[0], dt = (t - a[0]) / 1000, vx = dt > 0.004 ? (q[0] - a[1]) / dt : 0, vz = dt > 0.004 ? (q[1] - a[2]) / dt : 0
+    const a = L[0], dt = (t - a[0]) / 1000; let vx = dt > 0.004 ? (q[0] - a[1]) / dt : 0, vz = dt > 0.004 ? (q[1] - a[2]) / dt : 0
+    // a thumb covers more court for the same effort than a mouse, so its speed counts for less
+    const g = touch ? 0.62 : 1; vx *= g; vz *= g
     this.k.x = q[0]; this.k.z = q[1]; this.seen = performance.now(); this.moving = true; this.game.point(q[0], q[1], vx, vz)
   }
   rest() { this.log.length = 0; this.moving = false; const h = this.game.hand; h.ux = h.uz = 0 }

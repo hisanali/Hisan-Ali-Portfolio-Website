@@ -28,7 +28,9 @@ export class FreeHit {
   point(x, z, ux, uz) {
     const h = this.hand; h.x = clamp(x, -REACH.x, REACH.x); h.z = clamp(z, REACH.z0, REACH.z1); h.ux = ux; h.uz = uz
     const k = h.soft ? 0.3 : 1, s = Math.hypot(ux, uz) * k
-    if (s >= this.peak.s || this.t - this.peak.t > 0.1) this.peak = { s, ux: ux * k, uz: uz * k, t: this.t }
+    // moving sideways to reach the ball is not a stroke; a brush up, down, or a hard swipe across is
+    if (Math.abs(uz) < Math.abs(ux) * 0.5 && s < 2.6) return
+    if (s >= this.peak.s || this.t - this.peak.t > HELP[this.set.help].early) this.peak = { s, ux: ux * k, uz: uz * k, t: this.t }
   }
   // keyboard strokes: remembered briefly, so a slightly early press still counts
   stroke(kind) { this.queued = { ux: clamp(-this.hand.x * 0.6, -0.6, 0.6), uz: { top: 2.6, back: -1.7, push: 0.2 }[kind], t: this.t } }
@@ -58,7 +60,7 @@ export class FreeHit {
   finish(why, good) {
     if (this.state === 'wait' || this.state === 'idle') return
     if (good) { this.good++; this.streak++; this.best = Math.max(this.best, this.streak) } else this.streak = 0
-    this.state = 'wait'; this.next = this.t + (good ? 1.15 : 1.45); this.pred = null
+    this.state = 'wait'; this.next = this.t + (good ? 0.8 : 1.15); this.pred = null
     this.on('result', { why, good, shot: this.last })
   }
 
@@ -68,6 +70,7 @@ export class FreeHit {
     if (this.state === 'wait' && this.t >= this.next - 0.55 && !this.wound) { this.wound = true; this.on('windup') }
     if (this.state === 'wait' && this.t >= this.next) { this.wound = false; this.launch() }
 
+    if (this.state === 'incoming' && this.pred && this.bounced === 1 && live.p[1] < PLANE + 0.06) { this.pred.x = live.p[0]; this.pred.z = live.p[2] } // stay with a ball that comes deep
     // help with reaching: closes part of the gap as the ball arrives, then lets go
     let hx = 0, hz = 0
     if (this.state === 'incoming' && this.pred) {
@@ -77,8 +80,12 @@ export class FreeHit {
     }
     const ease = 1 - Math.exp(-DT * (this.state === 'incoming' ? 40 : 11))
     this.help.x += (hx - this.help.x) * ease; this.help.z += (hz - this.help.z) * ease
-    const since = this.t - pad.hitAt, through = since < 0.45 ? Math.sin(Math.min(1, since / 0.45) * Math.PI) : 0
-    pad.x = hand.x + this.help.x; pad.z = hand.z + this.help.z; pad.y = PLANE + (pad.reach || 0) * Math.max(0, 1 - since / 0.4) + through * 0.2
+    const since = this.t - pad.hitAt, k = Math.min(1, since / 0.5), through = since < 0.5 ? Math.sin(Math.sqrt(k) * Math.PI) * (1 - k * 0.35) : 0, pow = Math.min(1, Math.hypot(pad.ux, pad.uz) / 4)
+    pad.x = hand.x + this.help.x; pad.z = hand.z + this.help.z + through * clamp(pad.uz, -2, 3) * 0.035
+    // the hand gives a little when the ball comes deep, and drives through it after a hit
+    const back = this.state === 'incoming' && this.bounced === 1 && live.p[1] < PLANE + 0.1 ? Math.max(H.block, live.p[1] - 0.03) - PLANE : 0
+    this.give = (this.give || 0) + (Math.min(0, back) - (this.give || 0)) * (1 - Math.exp(-DT * 60))
+    pad.y = PLANE + this.give + (pad.reach || 0) * Math.max(0, 1 - since / 0.4) + through * (0.1 + 0.24 * pow)
     this.trail.push(pad.x, pad.z); if (this.trail.length > 48) this.trail.splice(0, 2)
     if (since > 0.12) { // follow the hand's own angle between hits
       const sw = swing(hand.ux, hand.uz), e = 1 - Math.exp(-DT * 14)
@@ -111,16 +118,17 @@ export class FreeHit {
     if (b.v[1] >= 0 || y > H.zone[0]) return
     const size = BLADE * H.size + R * 0.5, d = this.gap(b)
     const key = this.queued && this.t - this.queued.t < 0.4 ? this.queued : null
-    const pk = this.peak, fresh = this.t - pk.t < 0.1 && pk.s > 0.7, slowing = Math.hypot(this.hand.ux, this.hand.uz) < pk.s * 0.92 || this.t - pk.t > 0.03
-    const swingNow = fresh && slowing, block = y <= PLANE + 0.06
+    const pk = this.peak, age = this.t - pk.t, fresh = age < H.early && pk.s > 0.7, slowing = Math.hypot(this.hand.ux, this.hand.uz) < pk.s * 0.92 || this.t - pk.t > 0.03
+    const swingNow = fresh && slowing && (age < 0.1 || y <= PLANE + 0.15), block = y <= H.block
     if (d <= size && (swingNow || block)) {
-      const u = key || (fresh ? pk : { ux: this.hand.ux * (this.hand.soft ? 0.3 : 1), uz: this.hand.uz * (this.hand.soft ? 0.3 : 1) })
+      const u = key || (fresh ? pk : { ux: this.hand.ux * 0.3, uz: this.hand.uz * 0.3 })
       const off = set01(d / size) * (this.set.help === 'casual' ? 0.35 : 1), inSpeed = Math.hypot(...b.v)
       const c = play(b, u.ux, u.uz, off, this.set.help)
       b.v = [...c.v]; b.w = [...c.w]; this.queued = null
       Object.assign(this.pad, { hitAt: this.t, pitch: c.pitch, yaw: c.yaw, reach: y - PLANE, ux: u.ux, uz: u.uz })
       this.help.x += b.p[0] - this.pad.x; this.help.z += b.p[2] - this.pad.z
-      this.last = { t: this.t, speed: Math.hypot(...b.v), spin: Math.hypot(...b.w) / TAU, kind: kindOf(b), off, inSpeed }
+      this.give = 0; this.peak = { s: 0, ux: 0, uz: 0, t: -9 }
+      this.last = { swung: !!key || fresh, t: this.t, speed: Math.hypot(...b.v), spin: Math.hypot(...b.w) / TAU, kind: kindOf(b), off, inSpeed }
       this.state = 'returned'; this.cleared = false; this.clip = false; this.pred = null
       this.on('hit', { name: 'paddle', speed: c.speed, p: b.p, b, off }); this.on('return', this.last)
     } else if (y < H.zone[1] - 0.1) this.finish('missed', false)
