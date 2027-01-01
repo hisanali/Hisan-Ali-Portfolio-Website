@@ -692,6 +692,10 @@ Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the 
 
 Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
 
+## Patty Palace as the flagship (built, version 0.75)
+
+A new front, sides and roof for the first shop, by day and by night.
+
 ## The whole game checked (built, version 0.74)
 
 - Every test of the new city run, the faults found put right, and the tests brought up to today's looks and pace
