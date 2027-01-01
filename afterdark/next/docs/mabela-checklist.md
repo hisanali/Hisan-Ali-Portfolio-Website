@@ -307,3 +307,9 @@ Artwork, posters, displays, equipment, finish colours and dimensions are approxi
 
 ## Pristine Wraps
 [Hotel end](https://www.google.com/maps/@23.6498349,58.0939618,3a,90y,291h,96t/data=!3m4!1e1!3m2!1s5zM12oYUcevv1-R4CsIhxw!2e0) and [glass shop end](https://www.google.com/maps/@23.649935,58.094,3a,90y,291h,96t/data=!3m4!1e1!3m2!1s0XA1jySTw2caUrS6O7Tm-w!2e0) in July 2024. Plot 302 has two garage bays, World Point and Tempered Glass. Dimensions, interiors, vinyl artwork and minor lettering are estimates. Check with ?start=wraps.
+
+## Halban north to Al Safa Mall
+- Use ?start=route for a parked SUV facing north. Umarjaan is on the left, Al Safa Mall on the right. Direct starts are ?start=umarjan and ?start=safa.
+- [Umarjaan block](https://www.google.com/maps/@23.6587557,58.097208,3a,90y,20h,96t/data=!3m4!1e1!3m2!1sHujJNJajaXkFxYqG4hcCSQ!2e0) shows TOP opposite Professional Kitchen. The later [Mabela restaurant listing](https://www.google.com/maps/search/Umarjaan+Bannu+Beef+Pulao+Al+Mabela+branch+Oman) supplies the two-tier restaurant fascia. Exact bay and setback uncertain.
+- [Al Safa Mall](https://www.google.com/maps/@23.6613901,58.0984701,3a,90y,111h,96t/data=!3m4!1e1!3m2!1sSDlH0OrbEOJFwSt9-rROyg!2e0) faces the through road with a central entrance. This is separate from the hypermarket on 7729 Way.
+- Existing distant road geometry through x=953, then interpolated. Cross streets, intermediate lots, parking, dimensions, tenant details and interiors are provisional. No imported photographs.

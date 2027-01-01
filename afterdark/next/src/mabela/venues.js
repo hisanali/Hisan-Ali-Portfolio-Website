@@ -32,3 +32,15 @@ export const KERB = [], YARDCARS = [];
     if (x > 42.6 && x < 48.7 && z > 23.4 && z < 30) YARDCARS.splice(i,1);
   }
   YARDCARS.push(...WRECKS, ...NOSEIN, ...STANDING); }
+
+// Nose-in parking with a break for the central mall entrance.
+for (const [x,z,yaw,types] of [
+  [1407,18,.02,['pickup','sedan','suv','sedan']],
+  [1433,18,3.16,['suv','sedan','pickup','sedan','suv']],
+  [1084,6,.08,['sedan','suv','sedan']],
+  [1099,6,-.18,['pickup','wagon']],
+  [1050,-20,3.08,['van','sedan']],
+  [1156,9,.04,['sedan','pickup','suv']],
+  [1273,11,-.02,['pickup','sedan']],
+  [1376,-6,3.2,['sedan','suv']]
+]) types.forEach((type,i)=>YARDCARS.push([x+i*3.12,z,yaw+i*.012,type,[WHT,SIL,INK,WHT,STEEL][i]]));

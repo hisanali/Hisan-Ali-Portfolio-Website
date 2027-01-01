@@ -1,10 +1,11 @@
 // The ground of Al Ma'bela as numbers, shared by feet, tyres, traffic, the camera and the scenery. The land here is flat gravel plain; what stands on it does not follow the axes, so walls are rings of points.
+import { northWays } from './safa-plan.js';
 import { ROADS, OUTLINES } from './data.js';
-export const LIMIT = { x0: -776, x1: 338, z0: -338, z1: 840 };
+export const LIMIT = { x0: -776, x1: 1500, z0: -338, z1: 840 };
 /** the land reaches further inland only along Road 10: a strip from the west edge to INNER.x, past INNER.z */
 export const INNER = { x: -560, z: 338 };
 /** inside the walkable land by at least m */
-export const inland = (x, z, m = 0) => x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
+export const inland = (x, z, m = 0) => (x < 338 - m || Math.abs(z) < 74 - m) && x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
 // the harbour's stairs and terraces, which this place does not have
 const NO = 9000; export const STAIR = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1, n: 1, run: 1, rise: 0 }, TERRACE = { ...STAIR, y: 0 }, RAMP = STAIR, CURB = { z0: NO, z1: NO, y: 0 }, STREET = { x0: LIMIT.x0, x1: LIMIT.x1 }, FRONT = NO, BEACH = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1 }, BEACHES = [BEACH, BEACH], LAND = [], KIOSK = [NO, NO], BEACHED = [];
 export const BAYS = [], CROSS = [], BENCHES = [], LAMPS = [], PALMS = [];
@@ -32,7 +33,7 @@ const BARE = new Set([264, 267, 271, 272, 273, 277, 278, 279, 280, 281, 284, 285
 // Two narrow service lanes flank Al Awami. The default 5.4 m road
 // would leave less than the width of the building between them.
 const laneWidth = { 117: 2, 118: 2 };
-export const WAYS = ROADS.map(([k, f], id) => ({ id, k, w: laneWidth[id] ?? HALF[k], p: pairs(f), bare: BARE.has(id) }));
+export const WAYS = [...ROADS,...northWays].map(([k, f], id) => ({ id, k, w: laneWidth[id] ?? HALF[k], p: pairs(f), bare: BARE.has(id) }));
 for (const w of WAYS) for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], m = 30; put('way', { a, b, w: w.w, k: w.k, id: w.id }, Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m); }
 export const toSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / q)) : 0; return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; };
 /** the nearest tarmac within about 30 m: how far its edge is (below nought: on it), and which street */
@@ -64,6 +65,9 @@ export const within = inRing;
 function out(p, x, z, r) { let bd = 1e9, bx = 0, bz = 0, nx = 0, nz = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i], [d, t] = toSeg(x, z, a, b); if (d < bd) { bd = d; bx = a[0] + (b[0] - a[0]) * t; bz = a[1] + (b[1] - a[1]) * t; nx = b[1] - a[1]; nz = a[0] - b[0]; } } const c = inRing(p, x, z); if (!c && bd >= r) return null; let dx = x - bx, dz = z - bz, l = Math.hypot(dx, dz); if (l < 1e-4) { l = Math.hypot(nx, nz) || 1; dx = nx; dz = nz; if (inRing(p, bx + dx / l * .02, bz + dz / l * .02)) { dx = -dx; dz = -dz; } } else if (c) { dx = -dx; dz = -dz; } return [bx + dx / l * r, bz + dz / l * r]; }
 /** push a circle out of everything solid */
 export function collide(x, z, r = .27, self, y = 0) {
+  if (x > 338-r && Math.abs(z) > 74-r) {
+    if (x-338 < Math.abs(z)-74) x=338-r; else z=Math.sign(z)*(74-r);
+  }
   x = Math.min(LIMIT.x1 - r, Math.max(LIMIT.x0 + r, x)); z = Math.min(LIMIT.z1 - r, Math.max(LIMIT.z0 + r, z)); if (x > INNER.x - r && z > INNER.z - r) { if (x - INNER.x < z - INNER.z) x = INNER.x - r; else z = INNER.z - r; }
   for (let k = 0; k < 2; k++) { const c = at(x, z);
     for (const b of c.box) { if (b.y > y + 1.9) continue; const nx = Math.min(b.x1, Math.max(b.x0, x)), nz = Math.min(b.z1, Math.max(b.z0, z)), dx = x - nx, dz = z - nz, d = dx * dx + dz * dz; if (d >= r * r) continue; if (d > 1e-9) { const l = Math.sqrt(d); x = nx + dx / l * r; z = nz + dz / l * r; } else { const e = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z], m = Math.min(...e); if (m === e[0]) x = b.x0 - r; else if (m === e[1]) x = b.x1 + r; else if (m === e[2]) z = b.z0 - r; else z = b.z1 + r; } }

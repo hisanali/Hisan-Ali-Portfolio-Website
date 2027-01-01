@@ -125,3 +125,21 @@ test('Pristine Wraps shares a two-storey row with the barber and glass shop', as
   assert.deepEqual(REAL.find(q => q.id === 302).shops.map(s => s.key).sort(), ['pristine','tempered','worldPoint']);
   assert.deepEqual(collide(41,33,.31),[41,33]);
 });
+
+test('Halban continues past Umarjaan to Al Safa with both lanes clear', async () => {
+  const { northRoad } = await import('../src/mabela/safa-plan.js');
+  const { surface, inland } = await import('../src/mabela/ground.js');
+  const p = [298.5,-21.1,...northRoad];
+  for(let i=2;i<p.length;i+=2){
+    for(let x=p[i-2];x<Math.min(1480,p[i]);x+=.75){
+      const centre=p[i-1]+(x-p[i-2])*(p[i+1]-p[i-1])/(p[i]-p[i-2]);
+      for(const z of [centre-2.5,centre+2.5]){
+        assert.ok(inland(x,z,1));
+        assert.equal(surface(x,z),'road');
+        assert.deepEqual(collide(x,z,1.1),[x,z]);
+      }
+    }
+  }
+  for(const [x,z] of [[313,-13],[317,-13],[1090,-10],[1426,11]])assert.deepEqual(collide(x,z,1.2),[x,z]);
+  assert.ok(solid(1090,1,-22) && solid(1426,1,27));
+});

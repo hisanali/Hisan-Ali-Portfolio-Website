@@ -1,5 +1,7 @@
 // What each real outline in the block is. The place, the footprint and the streets are the real ones; `sure` says how the kind and height are known:
 // 2 from photographs of that very building, 1 from the map and open listings, 0 approximate (no photograph we may look at was found yet).
+import { FAR } from './data.js';
+import { northLots, promoted } from './safa-plan.js';
 import { OUTLINES, pairs, near, toSeg, ring, wall, post, WAYS, within } from './ground.js';
 import { rng } from '../build-rng.js';
 const PI = Math.PI, T = {}; const set = (kind, o, ...ids) => { for (const i of ids) T[i] = { kind, ...o }; };
@@ -82,6 +84,18 @@ Object.assign(CUT, {
   914: [-582.7,337.8,-583.1,332.4,-590.9,333,-590.6,338.3],
   916: [-681.65,488.8,-681.5,492.15,-686.4,492.6,-686.2,498.2,-675.4,497.8,-675.7,488.5],
   1019: [-612.9,642.5,-608.1,642.3,-608.55,631.4,-613.4,631.6]
+});
+for (const [id,a,b,c,d,floors] of northLots) {
+  MORE.push([id,R4(a,b,c,d)]);
+  set(floors===1?'row':'mixed',{floors,...(id===1601?{h:13,bare:1}:id===1600?{h:6.8,bare:1}:{})},id);
+}
+FAR.forEach(([x,z,l,w,deg],i)=>{
+  if (!promoted(x,z) || x>=1028) return;
+  if (x===465) w=17;
+  if (x===573 && z===-75) l=21;
+  const a=deg*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+  MORE.push([2000+i,[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([u,v])=>[x+(c*u*l-s*v*w)/2,z+(s*u*l+c*v*w)/2])]);
+  set('row',{floors:1},2000+i);
 });
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
