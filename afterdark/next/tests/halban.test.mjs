@@ -197,3 +197,16 @@ test('east workshop doors can be approached from the service lane',async()=>{
   assert.equal(inland(1100,79),false);
   assert.equal(inland(1182,-79),false);
 });
+
+test('both turns by the Alhelou and Epics row are paved and clear',async()=>{
+  const {inland,surface}=await import('../src/mabela/ground.js');
+  for(const [x,a,b] of [[1227,68,108],[1275,1,68]]){
+    for(let z=a;z<=b;z+=.5){
+      assert.ok(inland(x,z,1.2));
+      assert.equal(surface(x,z),'road');
+      assert.deepEqual(collide(x,z,1.2),[x,z]);
+    }
+  }
+  assert.equal(collide(1215.2,96,.5)[1],96);
+  assert.equal(collide(1238.8,96,.5)[1],96);
+});

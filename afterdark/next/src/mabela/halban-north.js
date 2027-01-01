@@ -9,9 +9,23 @@ const rearRows={
   1770:'neon goldenLegend openBay heaters solarKit',
   1606:'openBay fire fire fire four four',
   1627:'motor',
-  1609:'paints newParts khan wiring - - - - - - - - - -'
+  1609:'paints newParts khan wiring - kapci kapci electrician electrician alhelou alhelou alhelou alhelou alhelou'
 };
 const signs = {
+  kapci:['KAPCI PAINTS TRADING EST.','كابسي لتجارة الأصباغ','e3dfd5','334772'],
+  electrician:['AUTO ELECTRICIAN','كهربائي السيارات','d5d3cb','773336'],
+  alhelou:['ALHELOU','الحلو','d1cdc1','19398d','cars'],
+  signage:['Sign Board Making','تركيب لوحات','282627','e44e3c','signs'],
+  epics:['EPICS GARAGE','كهربائي سيارات وقطع غيار','1d1d24','fafafa'],
+  blackPolish:['CAR POLISHING','تنظيف وتلميع السيارات','202025','ffbf41'],
+  usedParts:['USED AUTO SPARE PARTS','بيع قطع الغيار المستعملة','e3dfd6','6d3833'],
+  acRepair:['AUTO ELECTRICIAN & CAR A/C','إصلاح كهرباء السيارات','252327','f6ba50'],
+  hubs:['ELECTRICAL REPAIR HUBS','كهربائي وإصلاح محاور','282625','fffbe4'],
+  bearings:['REPAIR & MAINTENANCE OF BEARINGS','إصلاح وصيانة المحامل','f1ecdf','ad531a'],
+  spareBlack:['AUTO SPARE PARTS','قطع الغيار','222224','ffbe48'],
+  autoBlack:['AUTO ELECTRICIAN','كهربائي السيارات','222224','ffbe48'],
+  axle:['بيع قطع الغيار المستعملة','إصلاح محاور وفرامل السيارات','202126','ffbe48'],
+  clutch:['BRAKE & CLUTCH REPAIR','إصلاح وصيانة الفرامل','222126','f5a73b'],
   noor:['الأبواب الأوتوماتيكية','','928e85','ffd253'],
   noorGlass:['Noor doors','','e3ded3','82352a'],
   teu:['TEU FORKLIFT','المبيعات','dedad4','99283c'],
@@ -121,6 +135,8 @@ const signs = {
   site:['MABELAH GATE','بوابة المعبيلة','f0e9d5','ab4035'],
 };
 const layout = {
+  1726:'signage epics epics blackPolish usedParts acRepair darkOil',
+  1776:'clutch clutch brakes usedParts - - axle axle autoBlack spareBlack bearings hubs',
   1730:'- - cargo',1731:'marbleStair makanGate makanGate',1732:'inspection -',
   1733:'legend - irfan lulu',1734:'- mazmoun mazmoun',1739:'horizon sadween sadween',
   1735:'saWash -',1768:'- luxury',1761:'adore city',1762:'silver',1763:'computer',
@@ -147,11 +163,26 @@ const subtitles={
   kam:['Retail Of Building Materials','تجارة مواد البناء'],alma:['SUPERMARKET','سوبرماركت']};
 for(const [i,key] of Object.keys(signs).entries()){
   const [en,ar,bg,fg]=signs[key];
-  atlas[key]=[i%6*340,Math.floor(i/6)*56,334,52];
+  atlas[key]=[i%7*292,Math.floor(i/7)*56,286,52];
   bases[key]='#'+bg;
   art[key]=(g,w,h)=>{
     g.scale(w/402,h/80);
     const c='#'+fg;
+    if(key==='alhelou'){
+      fill(g,en,'sA',89,29,161,41,c);
+      fill(g,ar,'sG',317,27,150,42,c);
+      fill(g,'AUTO ELECTRICIAN       ENTERPRISE GLOBAL UNITED L.L.C       AUTO SPARE PARTS','sA',201,65,388,17,'#253968');
+      g.strokeStyle='#737573';g.lineWidth=3;g.beginPath();g.arc(202,28,22,0,Math.PI*2);
+      for(let i=0;i<3;i++){const a=i*2*Math.PI/3;g.moveTo(202,28);g.lineTo(202+21*Math.sin(a),28-21*Math.cos(a));}
+      g.stroke();return;
+    }
+    if(key==='epics'){
+      fill(g,'AUTO ELECTRICIAN','sA',68,41,122,25,'#f13c34');
+      fill(g,'AUTO SPARE PARTS','sA',334,41,122,25,'#f13c34');
+      fill(g,'EPICS','sA',201,29,101,24,c);
+      fill(g,'GARAGE','sA',201,53,84,15,c);
+      g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.moveTo(139,14);g.lineTo(201,4);g.lineTo(263,14);g.lineTo(251,60);g.lineTo(201,77);g.lineTo(151,60);g.closePath();g.stroke();return;
+    }
     if(!ar){fill(g,en,key==='royal'?'sO':/[ء-ي]/.test(en)?'sG':'sA',201,40,378,54,c);return;}
     if(wide.has(key)||key==='alma'){
       const sub=subtitles[key];
@@ -202,7 +233,8 @@ const frontage=(b,L,q,far,row=layout[L.id])=>{
   wall(b,L,n,cuts,wallColour,far);
   for(const {x,t,key,j} of runs){
     const trade=signs[key]?.[4]||(key==='openBay'?'glass':'slabs');
-    const blank=['-','newParts','wiring'].includes(key)||L.id===1604;
+    const blank=['-','newParts','wiring','kapci','electrician'].includes(key)||L.id===1604
+      ||L.id===1776||(L.id===1726&&key!=='signage')||(key==='alhelou'&&j===2);
     if(L.id===1712){
       b.face('wall',x,t,0,3.12,0,0xe2dbc9);
       b.face('dark',x,t,.96,2.37,-.03,0x44413a);
@@ -240,9 +272,25 @@ const frontage=(b,L,q,far,row=layout[L.id])=>{
     const small=key==='restaurant';
     if(small){const mid=(a+e)/2;a=mid-1.6;e=mid+1.6;}
     if(stone){a+=5;e-=5;}
-    const top=stone?6.87:key==='royal'?6.5:small?4.12:Math.min(L.h-.15,4.55+(start%3)*.16);
+    const top=key==='alhelou'?5.84:key==='epics'?5.49:stone?6.87:key==='royal'?6.5:small?4.12:Math.min(L.h-.15,4.55+(start%3)*.16);
     sign(b,key,a,e,stone?5.94:3.12,top,.39,parseInt(signs[key][2],16),far,{off:.027});
     if(far)continue;
+    if(key==='epics'||key==='alhelou'){
+      const trim=key==='epics'?0x535059:0xc3c3bf;
+      for(const x of [a+.04,e-.29])b.box('board',x,x+.25,0,3.12,-.24,0,trim,'s');
+      b.box('metal',a,e,top,top+.075,-.46,0,key==='epics'?0xbd2926:0x8a8981,'s');
+      if(key==='alhelou')for(let x=a+.4;x<a+6;x+=1.35){
+        for(let y=.44;y<2.9;y+=.51){
+          b.box('metal',x,x+1.21,y,y+.11,.12,.27,0xe6e1d3,'s');
+          b.box('metal',x,x+.1,y,y+.24,.12,.27,0xd9d6cb,'s');
+        }
+      }
+    }
+    if(key==='signage')for(let k=0;k<3;k++)for(let j=0;j<4;j++){
+      const u=a+.36+k*.69,y=.38+j*.56;
+      b.box('board',u,u+.64,y,y+.49,-.1,0,[0x285e93,0xc94431,0xdba731,0x3f7757][(k+j)%4],'s');
+      b.face('metal',u+.07,u+.56,y+.2,y+.26,-.105,0xffffff);
+    }
     for(let p=a+1;p<e;p+=3.7){
       b.box('metal',p-.13,p+.13,top,top+.11,-.53,-.14,0x333435,'s');
       spots(b,[p],3.11,-.26);
@@ -343,6 +391,14 @@ export const northWalls={
   1770:(b,L,q,far)=>(q.e.n[1]>.9?rearFront:backing)(b,L,q,far)
 };
 for(const id of Object.keys(layout))northWalls[id]=(b,L,q,far)=>{
+  if(L.id===1609&&q.e.n[0]>.9){
+    backing(b,L,q,far);
+    sign(b,'alhelou',q.len-7,q.len,3.12,5.84,.39,0xd1cdc1,far);
+    return;
+  }
+  if(L.id===1726&&q.e.n[1]>.9)return frontage(b,L,q,far);
+  if(L.id===1726)return backing(b,L,q,far);
+  if(L.id===1776&&q.e.n[0]<-.9)return frontage(b,L,q,far,'hubs brakes acRepair - - - -');
   if(rearRows[L.id]&&q.e.n[1]>.9)return rearFront(b,L,q,far);
   const front=L.z<0?q.e.n[1]>.9:q.e.n[1]<-.9;
   if(L.id===1731&&q.e.n[0]<-.9){
