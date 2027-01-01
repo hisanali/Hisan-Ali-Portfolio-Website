@@ -4,6 +4,7 @@ import { makeHalos } from './fx.js';
 import { Instances, Kit } from './geo.js';
 import { HULL, makeTimber, U, WATER_Y, waveAt } from './gfx.js';
 import { rng } from './layout.js';
+import { cask, fishBasket, lyingSack, netHeap, wetFish } from './cargo.js';
 
 /** The ferry's own shapes, shared with ferry.js: heights of the boarding step, and where the oar lies in its crutch. */
 export const DECK = { seat: 0.445, bench: 1.452,  sole: 0.16, step: 0.32, side: 0.49, x0: 0.34, x1: 0.68, x2: 1.10, z0: 0.12, z1: 0.88 }, PIVOT = new THREE.Vector3(-0.985, 0.875, -1.86), OAR = 4.2;
@@ -64,7 +65,7 @@ function build(o, mats, lantern) {
   }
   if (o.up) { K.build(body, { ...mats }, ['cloth']); for (const m of body.children) m.castShadow = m.receiveShadow = true; o.tris = K.tris; const [x, y, z, yaw, pitch] = o.up; g.rotation.order = 'YXZ'; g.position.set(x, y, z); g.rotation.set(pitch, yaw, PI); return g; } // hauled out: a bare shell, keel to the sky
   // ---- sole boards, thwarts with knees, stern bench
-  const fer = o.ferry, sole = fer ? 0.16 : 0.045, seat = fer ? 0.43 : o.F * 0.62, wide = fer ? 6 : 3; for (let i = -wide; i <= wide; i++) { const x = i * 0.135, z0 = -L * 0.40, z1 = L * 0.33; let a = z0, b = z1; const fit = z => inside(o, clamp(z / (L / 2), -0.98, 0.98), sole) > Math.abs(x) + 0.066; while (a < 0 && !fit(a)) a += 0.05; while (b > 0 && !fit(b)) b -= 0.05; if (b - a < 0.4) continue; for (const [p, r] of [[a, a + (b - a) * 0.52], [a + (b - a) * 0.52 + 0.008, b]]) K.box('timber', x - 0.061, sole - 0.02, p, 0.122, 0.02, r - p, tim(), { skip: 'b', o: q() }); }
+  const fer = o.ferry || !!o.trade, sole = fer ? 0.16 : 0.045, seat = fer ? 0.43 : o.F * 0.62, wide = fer ? 6 : 3; for (let i = -wide; i <= wide; i++) { const x = i * 0.135, z0 = -L * 0.40, z1 = L * 0.33; let a = z0, b = z1; const fit = z => inside(o, clamp(z / (L / 2), -0.98, 0.98), sole) > Math.abs(x) + 0.066; while (a < 0 && !fit(a)) a += 0.05; while (b > 0 && !fit(b)) b -= 0.05; if (b - a < 0.4) continue; for (const [p, r] of [[a, a + (b - a) * 0.52], [a + (b - a) * 0.52 + 0.008, b]]) K.box('timber', x - 0.061, sole - 0.02, p, 0.122, 0.02, r - p, tim(), { skip: 'b', o: q() }); }
   K.sheet('plain', 4, 24, (u, v) => { const t = -0.965 + 1.95 * v; return [(1 - 2 * u) * (inside(o, t, sole - 0.024) + 0.004), sole - 0.024, t * L / 2]; }, 0x090706, null, 1, 1); /* the dark of the bilge under the boards */
   const seats = fer ? [-0.44, 0.44] : big ? [-0.52, -0.04, 0.4] : [-0.42, 0.24]; for (const t of seats) { const z = t * L / 2, w = inside(o, t, seat) - 0.004, n = 3, c = tim(); for (let i = 0; i < n; i++) K.rbox('timber', 0, seat, z + (i - 1) * 0.092, w * 2, 0.03, 0.086, 0.006, shade(c, q.range(0.88, 1.1))); spar('timber', [[0, sole, z], [0, seat, z]], 0.05, 0.06, shade(c, 0.7), [0, 0, 1]);
     for (const s of [1, -1]) for (const e of [-0.12, 0.12]) spar('timber', [[s * (w - 0.17), seat + 0.042, z + e], [s * (w - 0.05), seat + 0.055, z + e], [s * (inside(o, t, sheer(o, t) - 0.03) - 0.012), sheer(o, t) - 0.035, z + e]], 0.028, 0.03, shade(c, 0.8), [0, 0, 1]); }
@@ -85,7 +86,7 @@ function build(o, mats, lantern) {
   for (const t of big ? [-0.55, -0.05, 0.42] : [-0.4, 0.3]) { const s = o.side || 1, p = hull(o, t, 1), top = p[1], x = s * (hull(o, t, 0.8)[0] + 0.095), z = t * L / 2; K.tube('rope', [[s * (p[0] - 0.05), top + 0.036, z], [s * (p[0] + 0.03), top + 0.034, z], [x, top - 0.06, z], [x, top - 0.12, z]], 0.008, 5, ROPE); K.lathe('rope', x, top - 0.44, z, [[0.012, -0.03], [0.035, 0], [0.058, 0.05], [0.062, 0.16], [0.056, 0.27], [0.03, 0.32], [0.014, 0.35]].map(([r, y], i) => [r, y, i & 1 ? 0.72 : 1]), 10, shade(ROPE, 0.72)); }
   // bailer and cargo
   { const z = fer ? -1.72 : -0.24 * L / 2 - 0.42, x = fer ? 0.52 : 0.24; K.lathe('timber', x, sole, z, [[0.07, 0], [0.095, 0.17], [0.088, 0.17], [0.066, 0.02], [0.001, 0.02]], 12, 0x8a7458); for (const y of [0.03, 0.13]) K.lathe('metal', x, sole + y, z, [[0.078 + y * 0.14, 0], [0.079 + y * 0.14, 0.016]], 12, IRON); K.tube('rope', Array.from({ length: 7 }, (_, i) => { const a = PI * i / 6; return [x + Math.cos(a) * 0.09, sole + 0.165 + Math.sin(a) * 0.05, z + Math.sin(a) * 0.07]; }), 0.006, 4, ROPE); }
-  if (fer) fittings();
+  if (fer) fittings(); if (o.trade === 'casks') casks(); if (o.trade === 'nets') nets();
   if (big && !fer) { const z = 0.18 * L / 2; for (const [x, w, h, d, c] of [[-0.22, 0.42, 0.27, 0.34, 0x8a6a48], [0.26, 0.36, 0.22, 0.42, 0x6e5a44]]) { for (let i = 0; i < 3; i++) for (const e of [-1, 1]) { K.box('timber', x - w / 2, sole + i * h / 3, z + e * d / 2 - 0.008, w, h / 3 - 0.008, 0.016, shade(c, q.range(0.8, 1.1)), { swap: true }); K.box('timber', x + e * w / 2 - 0.008, sole + i * h / 3, z - d / 2, 0.016, h / 3 - 0.008, d, shade(c, q.range(0.8, 1.1))); } K.box('timber', x - w / 2 + 0.01, sole + 0.005, z - d / 2 + 0.01, w - 0.02, h * 0.72, d - 0.02, 0x241a12); K.sheet('cloth', 8, 6, (u, v) => [x - w / 2 + 0.02 + u * (w - 0.04), sole + h * 0.74 + 0.05 * Math.sin(u * 3.1) * Math.sin(v * 3.1) + 0.012 * Math.sin(u * 17 + v * 11), z + d / 2 - 0.02 - v * (d - 0.04)], 0x8f8468, null, 0.5, 0.5); }
     // mast stepped through the forward thwart, yard, furled sail
     const mz = -L * 0.02 - 0.0, mh = o.mast; K.lathe('timber', 0, sole, mz, [[0.066, 0], [0.062, 0.6], [0.05, mh * 0.6], [0.03, mh]], 10, 0x7e654a); K.lathe('metal', 0, seat + 0.03, mz, [[0.070, 0], [0.072, 0.045]], 10, IRON); K.push(0, mh * 0.64, mz + 0.075, 0, 0.42); K.tube('timber', [[0, 0, -1.95], [0, 0, -0.8], [0, 0, 1], [0, 0, 2.35]], 0.036, 7, 0x7a6048);
@@ -97,18 +98,28 @@ function build(o, mats, lantern) {
     for (const a of [0.55, PI / 2, PI - 0.55]) K.tube('timber', Array.from({ length: 13 }, (_, i) => { const z = z0 + (z1 - z0) * i / 12, u = (z - z0 + 0.05) / (z1 - z0 + 0.1); return arch(z / (L / 2), a, 0.979 - 0.022 * Math.sin(u * 3 * PI) ** 2 * Math.sin(a)); }), 0.011, 6, 0x7a6646); // lashed under the hoops, following the cloth
     K.sheet('cloth', 24, 22, (u, v) => { const t = (z0 - 0.05 + (z1 - z0 + 0.1) * u) / (L / 2), a = 0.20 + (PI - 0.40) * v, sag = 1 + 0.006 - 0.022 * Math.sin(u * 3 * PI) ** 2 * Math.sin(a), p = arch(t, a, sag); p[1] += 0.006 * Math.sin(u * 41 + v * 9); return p; }, (u, v) => shade(o.cloth[(v * 9 | 0) & 1], 0.82 + 0.2 * Math.sin(v * PI) - 0.14 * noise(Math.round(u * 24), Math.round(v * 22))), null, 2, 2);
   }
-  /** What makes a hull a ferry: a step and a wide rail to board by, a crutch for the long oar, and the oar itself, which moves. */
+  /** Casks stood on their ends against the after thwart, and sacks of meal laid crosswise before them. */
+  function casks() {
+    for (const [x, z, s, c] of [[-0.545, -1.03, 1, 0xb08a60], [0.005, -1.05, 1.02, 0x9c7650], [0.555, -1.02, 0.98, 0xba966c], [-0.285, -0.52, 1.0, 0xa07e5c], [0.29, -0.53, 1.02, 0xb28860]]) cask(K, x, sole, z, s, q() * 6, q, c);
+    const lay = (y, list) => list.forEach(([x, z, a], i) => lyingSack(K, x, sole + y, z, a, i * 3 + y * 40 + 1, 0.006)); lay(0, [[-0.41, 0.10, 0.04], [0.42, 0.09, -0.05], [-0.42, 0.53, -0.03], [0.41, 0.54, 0.06], [-0.40, 0.97, 0.05], [0.41, 0.96, -0.04]]); lay(0.178, [[-0.34, 0.30, 0.12], [0.40, 0.33, -0.08], [0.02, 0.76, 0.05]]);
+  }
+  /** The catch aft in four baskets, the net forward with its corks, and the boathook along the thwarts. */
+  function nets() {
+    for (const [x, z, k] of [[-0.34, -1.00, 'mackerel'], [0.33, -0.98, 'bream'], [-0.32, -0.36, 'bream'], [0.35, -0.34, 'mackerel']]) fishBasket(K, x, sole, z, 0.265, 0.30, q() * 6, q, k);
+    netHeap(K, 0, sole, 0.66, 0.60, 0.44, 0x4c5242, q); const y = seat + 0.032 + 0.018, x = 0.70; K.tube('timber', [[x - 0.03, y, -1.66], [x - 0.02, y, -0.6], [x - 0.06, y, 0.5], [x - 0.10, y, 1.72]], 0.017, 9, 0x9a7e58); K.tube('metal', [[x - 0.10, y, 1.66], [x - 0.103, y, 1.80], [x - 0.104, y, 1.92]], 0.010, 7, IRON); K.tube('metal', [[x - 0.103, y, 1.78], [x - 0.075, y + 0.012, 1.84], [x - 0.050, y + 0.016, 1.81], [x - 0.046, y + 0.016, 1.77]], 0.008, 6, IRON);
+  }
+  /** What makes a hull one to be sculled: a crutch for the long oar, and the oar itself, which moves. The ferry has a step and a wide rail to board by as well. */
   function fittings() {
-    const D = DECK, z0 = D.z0, z1 = D.z1, w = z1 - z0, n = 4; for (let i = 0; i < 3; i++) K.box('timber', D.x1 + 0.004 + i * 0.14, D.side - 0.032, z0 - 0.05, 0.134, 0.032, w + 0.10, tim(), { o: q() });
+    const D = DECK, z0 = D.z0, z1 = D.z1, w = z1 - z0, n = 4; if (o.ferry) { for (let i = 0; i < 3; i++) K.box('timber', D.x1 + 0.004 + i * 0.14, D.side - 0.032, z0 - 0.05, 0.134, 0.032, w + 0.10, tim(), { o: q() });
     for (const z of [z0 + 0.04, z1 - 0.10]) { K.box('timber', D.x1 + 0.01, sole, z, 0.05, D.side - 0.032 - sole, 0.06, tim()); K.box('timber', D.x1 + 0.01, D.side - 0.09, z, 0.36, 0.058, 0.06, tim(), { swap: true }); }
     for (let i = 0; i < 2; i++) K.box('timber', D.x0 + i * 0.172, D.step - 0.03, z0, 0.166, 0.03, w, tim(), { o: q() }); for (const z of [z0 + 0.03, z1 - 0.06]) K.box('timber', D.x0 + 0.02, sole, z, 0.30, D.step - 0.03 - sole, 0.03, tim(), { swap: true });
-    for (let i = 0; i < n; i++) K.box('timber', D.x0 + 0.02, sole + 0.004, z0 + 0.06 + i * (w - 0.12) / n, 0.018, D.step - 0.04 - sole, (w - 0.12) / n - 0.006, tim());
+    for (let i = 0; i < n; i++) K.box('timber', D.x0 + 0.02, sole + 0.004, z0 + 0.06 + i * (w - 0.12) / n, 0.018, D.step - 0.04 - sole, (w - 0.12) / n - 0.006, tim()); }
     const P = PIVOT, t = P.z / (L / 2), gx = -hull(o, t, 1)[0], gy = sheer(o, t); spar('timber', [[gx + 0.10, sole + 0.02, P.z], [gx + 0.03, gy - 0.04, P.z], [gx - 0.03, gy + 0.10, P.z], [P.x, P.y - 0.045, P.z]], 0.075, i => 0.13 - i * 0.012, 0x6a5038, [0, 0, 1]);
     for (const s of [-1, 1]) spar('timber', [[P.x, P.y - 0.06, P.z + s * 0.035], [P.x, P.y - 0.02, P.z + s * 0.062], [P.x - 0.01, P.y + 0.06, P.z + s * 0.066]], 0.05, i => 0.05 - i * 0.008, 0x5e4630, [1, 0, 0]);
     K.tube('rope', Array.from({ length: 29 }, (_, i) => { const a = i / 28 * PI * 6; return [P.x + 0.004 + Math.cos(a) * 0.045, P.y - 0.13 + i * 0.0016, P.z + Math.sin(a) * 0.075]; }), 0.008, 5, ROPE);
     const main = K; K = new Kit(); K.tag = 0; oar(0, 0, 0, 0, 0, OAR, 0, 0.325); o.oar = new THREE.Group(); K.build(o.oar, mats); for (const m of o.oar.children) m.castShadow = true; body.add(o.oar); K = main;
   }
-  /** The ferry's own light: a brass lantern under an iron crook right up in the bow, low enough that nobody aboard looks into it or through it. */
+  /** Her own light: a brass lantern under an iron crook right up in the bow, low enough that nobody aboard looks into it or through it. */
   function stemLight() {
     const zc = 2.98, zl = 2.86, zd = 0.70 * L / 2, foot = sheer(o, (zd + Math.round((zc - zd) / 0.095) * 0.095) / (L / 2)) - 0.076, top = foot + 0.52, k = new Kit(); k.tag = 0;
     const bow = [[0, foot, zc], [0, foot + 0.2, zc], [0, top - 0.03, zc]]; for (let i = 1; i <= 8; i++) { const a = PI * i / 8; bow.push([0, top - 0.03 + Math.sin(a) * 0.06, zc - 0.06 + Math.cos(a) * 0.06]); } bow.push([0, top - 0.045, zl + 0.001], [0, top - 0.056, zl + 0.006], [0, top - 0.060, zl + 0.018], [0, top - 0.052, zl + 0.028]); k.tube('metal', bow, 0.0075, 8, IRON);
@@ -148,11 +159,11 @@ const STEP = 1 / 60;
 export class Boats {
   /** list: { x, z, yaw, L, B, paint, trim, canopy, mast, seed, side, lights, ties:[[x,y,z],[x,y,z]], wall? } */
   constructor(scene, mats, list, lantern, T) {
-    const own = { ...mats, hull: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true, side: THREE.DoubleSide }), true), timber: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true }), false), rope: makeRope(mats) };
+    const own = { ...mats, hull: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true, side: THREE.DoubleSide }), true), timber: makeTimber(new THREE.MeshStandardMaterial({ ...T.wood, vertexColors: true }), false), rope: makeRope(mats), sea: wetFish() };
     this.dry = list.filter(o => o.up).map(o => { const g = build(o, own, lantern); scene.add(g); return g; }); list = list.filter(o => !o.up);
     this.list = list.map((o, i) => { const g = build(o, own, lantern); g.position.set(o.x, WATER_Y, o.z); g.rotation.order = 'YXZ'; scene.add(g); return Object.assign(o, { g, i, y: 0, pitch: 0, roll: 0, dx: 0, dz: 0, dw: 0, vy: 0, vp: 0, vr: 0, vx: 0, vz: 0, vw: 0, work: 0.3, zc: 0, off: Math.random() * 0 + i * 1.7, len: null }); });
-    this.rope = own.rope; this.lines = new Lines(scene, own.rope, list.length * 2); this.halo = makeHalos(scene, [{ x: 0, y: 0, z: 0, halo: 0.45, power: 1, c: new THREE.Color(1, 0.55, 0.22) }]); this.t = 0; this.a = new V3(); this.b = new V3(); this.m = new THREE.Matrix4(); this.tris = this.list.reduce((s, b) => s + b.tris, 0);
-    for (const o of this.list) { this.place(o); o.len = o.ties.map((t, i) => this.end(o, i, this.a).distanceTo(this.b.set(...t)) * 1.035 + 0.05); } // made fast with a hand's breadth of slack
+    this.rope = own.rope; this.lines = new Lines(scene, own.rope, list.length * 2); this.lit = this.list.filter(o => o.flame); this.halos = this.lit.map(() => makeHalos(scene, [{ x: 0, y: 0, z: 0, halo: 0.45, power: 1, c: new THREE.Color(1, 0.55, 0.22) }])); this.t = 0; this.a = new V3(); this.b = new V3(); this.m = new THREE.Matrix4(); this.tris = this.list.reduce((s, b) => s + b.tris, 0);
+    for (const o of this.list) { this.place(o); if (!o.trade) o.len = o.ties.map((t, i) => this.end(o, i, this.a).distanceTo(this.b.set(...t)) * 1.035 + 0.05); } // made fast with a hand's breadth of slack
     for (let i = 0; i < 360; i++) this.step(-6 + i * STEP); this.draw();
   }
   end(o, i, v) { return v.set(...o.cleats[i]).setY(o.cleats[i][1] + 0.05).applyMatrix4(o.g.matrixWorld); }
@@ -176,8 +187,8 @@ export class Boats {
   update(dt, cam) { this.acc = Math.min(0.1, (this.acc || 0) + dt); let n = 0; while (this.acc >= STEP - 1e-6) { this.acc -= STEP; this.step(U.uTime.value - this.acc); n++; } this.draw(cam); }
   draw() {
     const H = HULL.uHull.value, S = HULL.uHullS.value;
-    for (const o of this.list) { this.place(o); for (const l of o.swing) l.h.rotation.set(l.b - o.pitch, 0, l.a - o.roll); const y = o.yaw + o.dw; H[o.i].set(o.x + o.dx, o.z + o.dz, Math.sin(y), Math.cos(y)); S[o.i].set(o.L / 2, o.B / 2, 0.10 + o.work * 0.34, o.off); if (!o.ferry) for (let i = 0; i < 2; i++) this.lines.set(o.i * 2 + i, this.end(o, i, this.a), this.b.set(...o.ties[i]), o.show?.[i] ?? o.len?.[i] ?? 0, 0.013, o.edge); }
-    this.lines.done(); const f = this.list.find(o => o.flame); if (f) { const t = U.uTime.value, k = 1 + 0.03 * Math.sin(t * 4.1) * Math.sin(t * 1.7), l = f.swing[0].h, h = this.halo.geometry.attributes.iP; l.updateMatrixWorld(); this.a.copy(f.flame).applyMatrix4(l.matrixWorld); U.uBoat.value.set(this.a.x, this.a.y, this.a.z, (0.42 + 0.50 * U.uNight.value) * k); h.setXYZW(0, this.a.x, this.a.y, this.a.z, 0.55); h.needsUpdate = true; } // what the lantern in the bow lights, and the glow round it
+    for (const o of this.list) { this.place(o); for (const l of o.swing) l.h.rotation.set(l.b - o.pitch, 0, l.a - o.roll); const y = o.yaw + o.dw; H[o.i].set(o.x + o.dx, o.z + o.dz, Math.sin(y), Math.cos(y)); S[o.i].set(o.L / 2, o.B / 2, 0.10 + o.work * 0.34, o.off); if (!o.ferry && !o.trade) for (let i = 0; i < 2; i++) this.lines.set(o.i * 2 + i, this.end(o, i, this.a), this.b.set(...o.ties[i]), o.show?.[i] ?? o.len?.[i] ?? 0, 0.013, o.edge); }
+    this.lines.done(); this.lit.forEach((f, i) => { const t = U.uTime.value, k = 1 + 0.03 * Math.sin(t * 4.1) * Math.sin(t * 1.7), l = f.swing[0].h, h = this.halos[i].geometry.attributes.iP; this.halos[i].visible = f.g.visible; l.updateMatrixWorld(); this.a.copy(f.flame).applyMatrix4(l.matrixWorld); U.uBoat.value[i].set(this.a.x, this.a.y, this.a.z, f.g.visible ? (0.42 + 0.50 * U.uNight.value) * k : 0); h.setXYZW(0, this.a.x, this.a.y, this.a.z, 0.55); h.needsUpdate = true; }); // what the lantern in the bow lights, and the glow round it
   }
 }
 /** Laid rope: the strands spiral in the shading, not the mesh. */

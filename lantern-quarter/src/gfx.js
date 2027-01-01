@@ -13,14 +13,14 @@ export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
   uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, uMoon: { value: 0 }, uWild: { value: 0 }, /* uWild: 1 in the depth of Hollow Wood */ /* uMoon: 1 out on the gallery behind the Far Bank, on a clear night; uDeep: 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
-  uBoat: { value: new THREE.Vector4() }, // the ferry's own lantern, which goes where she goes: where, and how bright
+  uBoat: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) }, // the lanterns in the bows of the ferry and the two working boats, which go where they go: where, and how bright
   uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3(0, 0, 1) }, // the lamps of the motor car: from where, how bright, and which way
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
 };
-export const WATER_Y = -0.75, HULLS = 10;
+export const WATER_Y = -0.75, HULLS = 12;
 // Four crossing swells: [direction x, z, wavelength, height, phase]. The water mesh, its shading and the boats all read these.
 const SWELL = [[-0.82, 0.57, 7.3, 0.020, 0], [-0.31, 0.95, 4.7, 0.014, 1.7], [-0.97, -0.24, 2.9, 0.008, 4.1], [0.44, 0.90, 1.9, 0.0045, 2.6]].map(([x, z, l, a, f]) => { const k = 6.28318 / l, n = Math.hypot(x, z); return { x: x / n * k, z: z / n * k, a, w: Math.sqrt(9.81 * k) * 0.72, f }; });
 const calm = x => { const t = Math.min(1, Math.max(0, (x + 34) / 5)); return 1 - 0.5 * t * t * (3 - 2 * t); }; // the basin and canal lie quieter than the river
@@ -181,7 +181,7 @@ export function patch(mat, opt = {}) {
         #endif
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat, uBeam; uniform vec3 uBeamD;\n${opt.pars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat[3], uBeam; uniform vec3 uBeamD;\n${opt.pars || ''}`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -200,7 +200,7 @@ export function patch(mat, opt = {}) {
         float ao = mix(0.10,1.0,A.a);
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
-        if (uBoat.w > 0.0) { vec3 cv = uBoat.xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/6.5,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uBoat.w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
+        for (int i = 0; i < 3; i++) if (uBoat[i].w > 0.0) { vec3 cv = uBoat[i].xyz-vWP; float cd = length(cv); if (cd > 6.5) continue; float cf = 1.0-cd/6.5; cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uBoat[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         if (uNight > 0.5 || uWild > 0.0) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
         if (uBeam.w > 0.0) { vec3 cv = uBeam.xyz-vWP; float cd = length(cv); cv /= max(cd,1e-3); float ca = dot(-cv,uBeamD); if (ca > 0.80 && cd < 34.0) { float cf = 1.0-cd/34.0, cs = 0.14*smoothstep(0.80,0.95,ca)+0.86*smoothstep(0.925,0.990,ca); reflectedLight.directDiffuse += vec3(1.0,0.80,0.52)*uBeam.w*34.0*cs*cf*cf/(3.2+0.085*cd*cd)*sqrt(clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0))*material.diffuseContribution; } }
         ${opt.lit || ''}
