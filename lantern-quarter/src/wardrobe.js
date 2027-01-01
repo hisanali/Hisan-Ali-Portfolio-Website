@@ -10,7 +10,7 @@ const NECK = 0.052, STAND = 9.03, HATZ = -1.56, REACH = 8.92; // how far under t
 const IN = [[8.55, -2.70], [8.475, -3.55], [8.68, -4.0], [9.07, -4.03]], a = new V(), b = new V(), c = new V(), q = new Q(), q2 = new Q(), M = new THREE.Matrix4(), N = new THREE.Matrix4();
 
 /** A wooden hanger with a wire hook, and the trousers of the suit folded over its bar. */
-function hanger(neck, { wood, metal, cloth }, trousers) {
+export function hanger(neck, { wood, metal, cloth }, trousers) {
   const G = new THREE.Group(), add = (g, m, col) => { const C = new THREE.Color(col), n = g.attributes.position.count, k = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.toArray(k, i * 3); g.setAttribute('color', new THREE.BufferAttribute(k, 3)); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; G.add(o); }, curve = (p, r, n, m, col) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(v => new V(...v))), n, r, 10), m, col), y = neck - 0.035;
   curve([[0, y, 0], [0, -0.060, 0], [0.002, -0.034, 0], [0.016, -0.018, 0], [0.022, 0.001, 0], [0.014, 0.018, 0], [-0.003, 0.022, 0], [-0.017, 0.013, 0], [-0.021, -0.002, 0]], 0.0017, 40, metal, 0x8a8a86); add(new THREE.SphereGeometry(0.0026, 8, 6).translate(-0.021, -0.002, 0), metal, 0x8a8a86);
   curve([[-0.185, y - 0.085, 0.004], [-0.12, y - 0.045, 0], [-0.05, y - 0.012, 0], [0, y, 0], [0.05, y - 0.012, 0], [0.12, y - 0.045, 0], [0.185, y - 0.085, 0.004]], 0.009, 36, wood, 0x8a6a48); curve([[-0.172, y - 0.080, 0.002], [-0.168, y - 0.115, 0], [0, y - 0.118, 0], [0.168, y - 0.115, 0], [0.172, y - 0.080, 0.002]], 0.0055, 40, wood, 0x7c5e40);

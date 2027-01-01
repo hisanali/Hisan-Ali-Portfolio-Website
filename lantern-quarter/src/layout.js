@@ -130,10 +130,10 @@ export const SHOPS = [
   shop('lamps', 'lamps', 'Ilya’s Lampworks', 'Ilya’s', 36, 10.8, -1, 0, 5.228, 1.15, [2.65, 2.3], 'side'),
   // Tallow Row
   shop('clocks', 'clocks', 'Clocks Mended', 'the clock-mender’s', -6, 56, 1, 0, 5.84, 0.5, [2.1, 3.2], 'side', { up: { name: 'Over the Clock Shop', short: 'the clock-mender’s rooms', y: 3.47, jet: 0.5, n: 17, go: 0.22, foot: 1.27 } }),
-  shop('paper', 'stamps', 'Paper & Ink', 'Paper & Ink', -6, 50.16, 1, 0, 5.36, 0.55, [2.15, 2.75], 'back', { sign: 4 }),
+  shop('paper', 'stamps', 'Paper & Ink', 'Paper & Ink', -6, 50.16, 1, 0, 5.36, 0.55, [2.15, 2.75], 'back', { sign: 4, up: { name: 'Over Paper & Ink', short: 'the painter’s room', y: 3.615, jet: 0, n: 18, go: 0.285, foot: 1.27, turns: true } }),
   shop('cobbler', 'cobbler', 'E. Pell, Cobbler', 'Pell’s', -6, 40.503, 1, 0, 6.933, 2.2, [3.75, 2.75], 'back', { up: { name: 'Over the Cobbler’s', short: 'Pell’s room', y: 3.413, jet: 0, n: 17, go: 0.245, foot: 1.27 } }),
-  shop('bakery', 'bakery', 'The Bakery', 'the bakery', -6, 33.57, 1, 0, 4.426, 1.15, [2.62, 1.55], 'back'),
-  shop('tailor', 'tailor', 'Vesper Tailors', 'Vesper Tailors', -6, 29.145, 1, 0, 5.06, 0.5, [2.05, 2.7], 'open'),
+  shop('bakery', 'bakery', 'The Bakery', 'the bakery', -6, 33.57, 1, 0, 4.426, 1.15, [2.62, 1.55], 'back', { up: { name: 'Over the Bakery', short: 'the baker’s rooms', y: 3.543, jet: 0.5, n: 18, go: 0.255, foot: 1.27, turns: true } }),
+  shop('tailor', 'tailor', 'Vesper Tailors', 'Vesper Tailors', -6, 29.145, 1, 0, 5.06, 0.5, [2.05, 2.7], 'open', { up: { name: 'Over Vesper Tailors', short: 'the pressing room', y: 3.636, jet: 0, n: 18, go: 0.28, foot: 1.27, turns: true } }),
   shop('noodles', 'noodles', 'Noodles Till Late', 'the noodle bar', 6, 10, -1, 0, 4.806, 0.72, [2.25, 2.2], 'side', { x0: 0.6, D: 3.5 }),
   shop('maps', 'maps', 'Second-hand Maps', 'the map shop', 6, 14.806, -1, 0, 5.407, 3.74, [0.5, 2.8], 'open'),
   shop('physic', 'physic', 'Tinctures', 'the physic shop', 6, 20.213, -1, 0, 5.287, 3.1, [0.45, 2.25], 'back', { x1: 4.6 }),
@@ -181,16 +181,19 @@ export const shopRect = (s, x0, z0, x1, z1) => { const a = fromShop(s, x0, z0), 
 for (const s of SHOPS) s.box = shopRect(s, s.x0, -s.D, s.x1, 0);
 /** Shops with somebody living overhead. The stair goes up behind the shop's back wall, between two walls of its own, from a doorway at the
  *  near end to one at the far end of the room above: `foot` is the first riser, `n` risers of `go` each; `y` the boards upstairs, `jet` how far
- *  that storey leans out over the street. Everything between BAY.z0 and BAY.z1 has one height only; over the shop itself there are two. */
-export const BAY = { z: -4.8, z0: -4.95, z1: -6.02, lo: [0.24, 1.19], h: 2.1, H: 2.5 };
+ *  that storey leans out over the street. Everything between BAY.z0 and BAY.z1 has one height only; over the shop itself there are two.
+ *  Where the house is too narrow for that the stair `turns`: half the risers go up along the back of the house to a landing at `top`, height
+ *  `mid`, and the other half come back along zm to end over the hall they started from, so the door above stands over the door below. */
+export const BAY = { z: -4.8, z0: -4.95, z1: -6.02, lo: [0.24, 1.19], h: 2.1, H: 2.5, zm: -5.845, z2: -6.74 };
 export const UPS = SHOPS.filter(s => s.up);
-for (const s of UPS) { const u = s.up, top = u.foot + (u.n - 1) * u.go; Object.assign(u, { key: s.key + '-up', id: 'up', shop: s, up: true, top, hi: [top + 0.03, Math.min(top + 0.98, s.x1 - 0.06)], z: u.jet - 0.24, x0: s.x0, x1: s.x1, w: s.w, ox: s.ox, oz: s.oz, nx: s.nx, nz: s.nz, rise: (u.y - SILL) / u.n }); u.box = shopRect(s, s.x0, BAY.z1, s.x1, Math.max(0, u.z)); }
+for (const s of UPS) { const u = s.up, top = u.foot + ((u.turns ? u.n / 2 : u.n) - 1) * u.go; Object.assign(u, { z1: u.turns ? BAY.z2 : BAY.z1, mid: SILL + (u.y - SILL) / 2, key: s.key + '-up', id: 'up', shop: s, up: true, top, hi: u.turns ? BAY.lo : [top + 0.03, Math.min(top + 0.98, s.x1 - 0.06)], z: u.jet - 0.24, x0: s.x0, x1: s.x1, w: s.w, ox: s.ox, oz: s.oz, nx: s.nx, nz: s.nz, rise: (u.y - SILL) / u.n }); u.box = shopRect(s, s.x0, u.z1, s.x1, Math.max(0, u.z)); }
 /** Is someone standing at height y in the rooms above this shop, and not in the shop? */
 const over = (s, y) => y !== undefined && y > s.y + 2.2;
 /** The boards or stairs of an upstairs at this point, or null. `real` gives the treads themselves and not the slope through them. */
 function storey(X, Z, y, real) {
   for (let i = 0; i < UPS.length; i++) { const s = UPS[i], u = s.up, b = u.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (x < s.x0 || x > s.x1) continue;
-    if (z >= BAY.z) { if (!over(s, y) || z > u.z) return null; return [u.y, u, true]; } if (z < BAY.z1) return null;
+    if (z >= BAY.z) { if (!over(s, y) || z > u.z) return null; return [u.y, u, true]; } if (z < u.z1) return null;
+    if (u.turns) { const back = z < BAY.zm, N = u.n / 2; if (x < u.foot - (real ? 0 : u.go / 2)) return over(s, y) ? [u.y, u, true] : [s.y + SILL, u, false]; if (x > u.top + (real ? 0 : u.go / 2)) return [u.mid, u, true]; const t = back ? x - u.foot : u.top - x, k = real ? Math.min(N, Math.floor(t / u.go) + 1) : t / u.go + 0.5; return [(back ? s.y + SILL : u.mid) + u.rise * k, u, !back]; }
     if (x < u.foot - u.go / 2) return [s.y + SILL, u, false]; if (x > u.top + u.go / 2) return [u.y, u, true];
     const k = real ? x < u.foot ? 0 : Math.min(u.n, Math.floor((x - u.foot) / u.go) + 1) : (x - u.foot + u.go / 2) / u.go; return [s.y + SILL + u.rise * k, u, x > u.foot + 2]; }
   return null;
@@ -198,7 +201,7 @@ function storey(X, Z, y, real) {
 /** The upstairs, or its stair, that this point is on. */
 export const upstairs = (X, Z, y) => X < -5 && X > -13 ? storey(X, Z, y)?.[1] ?? null : null;
 /** On such a stair: which way it climbs, and how steeply. */
-export const upFlight = (X, Z) => { for (const s of UPS) { const [x, z] = toShop(s, X, Z); if (z < BAY.z0 + 0.1 && z > BAY.z1 - 0.1 && x > s.x0 && x < s.x1) return { s, x, u: s.up, a: Math.atan(s.up.rise / s.up.go) }; } return null; };
+export const upFlight = (X, Z, y = 0) => { for (const s of UPS) { const [x, z] = toShop(s, X, Z), u = s.up; if (z < BAY.z0 + 0.1 && z > u.z1 - 0.1 && x > s.x0 && x < s.x1) { const back = z < BAY.zm; if (u.turns && x < u.foot && back === over(s, y)) return null; return { s, x, u, a: Math.atan(u.rise / u.go) * (u.turns && !back ? -1 : 1) }; } } return null; };
 /** The shop whose floor (doorway included) this point is on, if any. */
 export function indoors(X, Z, y) {
   if (X < -5 && X > -13) { const u = storey(X, Z, y); if (u) return u[1]; }
@@ -384,18 +387,22 @@ export function addCollider(c) {
 /** Add a collider given in a shop's own frame. */
 export function shopCollider(s, x0, z0, x1, z1, o) { const a = fromShop(s, x0, z0), b = fromShop(s, x1, z1); return addCollider({ x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]), ...o }); }
 /** The whole grid cells a shop is carved out of. */
-function plot(s) { const a = fromShop(s, s.x0, s.up ? BAY.z1 : -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
+function plot(s) { const a = fromShop(s, s.x0, s.up ? s.up.z1 : -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
 const minus = (r, q) => q[0] >= r[2] - 1e-6 || q[2] <= r[0] + 1e-6 || q[1] >= r[3] - 1e-6 || q[3] <= r[1] + 1e-6 ? [r] : [[r[0], r[1], q[0], r[3]], [q[2], r[1], r[2], r[3]], [Math.max(r[0], q[0]), r[1], Math.min(r[2], q[2]), q[1]], [Math.max(r[0], q[0]), q[3], Math.min(r[2], q[2]), r[3]]].filter(p => p[2] - p[0] > 1e-4 && p[3] - p[1] > 1e-4);
 for (const s of SHOPS) { // and the exact walls that stand in the carved cells, less any neighbour's floor and the street
   const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw, y = s.y;
-  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, s.up ? BAY.z1 : -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
+  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, s.up ? s.up.z1 : -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
   const u = s.up, low = u ? { y1: u.y, lv: 1, ym: y + 2.2 } : {}, high = u && { y0: u.y - 0.3, lv: 2, ym: y + 2.2 };
   shopCollider(s, s.x0, -FRONT, s.door, 0, low); shopCollider(s, e, -FRONT, s.x1, 0, low);
   shopCollider(s, s.door, -FRONT, e, 0, { y0: y + 2.2, ...u && { y1: u.y }, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: y + 3.06, ...u && { y1: u.y }, body: false });
   if (u) { // the wall towards the stair with a doorway below and one above, the front of the room upstairs, and its ceiling
     const W = (a, b, o) => b - a > 0.01 && shopCollider(s, a, BAY.z0, b, BAY.z, o), [a, b] = BAY.lo, [c, d] = u.hi;
-    W(s.x0, a); W(a, b, { ...high, y0: y + BAY.h }); W(b, c); W(c, d, low); W(c, d, { y0: u.y + BAY.h, body: false }); W(d, s.x1); W(a, b, { y0: y + BAY.h, y1: u.y, body: false });
-    shopCollider(s, s.x0, u.z, s.x1, u.jet, high); shopCollider(s, s.x0, BAY.z1, s.x1, u.jet, { y0: u.y + BAY.H, body: false }); if (u.z > 0) shopCollider(s, s.x0, 0, s.x1, u.z, { y0: u.y - 0.4, y1: u.y, body: false }); if (u.z < 0) shopCollider(s, s.x0, u.jet, s.x1, 0, { y0: u.y, body: false });
+    if (u.turns) { // one door over the other; the stairs are solid down to the ground, and a balustrade keeps the two flights apart
+      W(s.x0, a); W(b, s.x1); W(a, b, { y0: u.y + BAY.h, body: false }); const P = (x0, z0, x1, z1, o) => shopCollider(s, x0, z0, x1, z1, o), eye = { body: false }, m = BAY.zm;
+      P(u.foot - 0.05, m - 0.045, u.top + 0.06, m + 0.045, { cam: false }); P(u.foot, m, u.foot + 0.12, BAY.z0, { ...low, cam: false }); P(u.foot - 0.05, u.z1, u.foot + 0.03, m, { ...high, cam: false }); P(s.x0, u.z1, u.foot, BAY.z0, { y0: u.y - 0.24, y1: u.y, ...eye }); P(u.top, u.z1, s.x1, BAY.z0, { y1: u.mid, ...eye });
+      for (let i = 0; i < u.n / 2 - 1; i++) { const p = u.foot + i * u.go, r = u.top - i * u.go; P(p, u.z1, p + u.go, m, { y1: y + SILL + u.rise * (i + 1), ...eye }); P(r - u.go, m, r, BAY.z0, { y1: u.mid + u.rise * (i + 1), ...eye }); }
+    } else { W(s.x0, a); W(a, b, { ...high, y0: y + BAY.h }); W(b, c); W(c, d, low); W(c, d, { y0: u.y + BAY.h, body: false }); W(d, s.x1); } W(a, b, { y0: y + BAY.h, y1: u.y, body: false });
+    shopCollider(s, s.x0, u.z, s.x1, u.jet, high); shopCollider(s, s.x0, u.z1, s.x1, u.jet, { y0: u.y + BAY.H, body: false }); if (u.z > 0) shopCollider(s, s.x0, 0, s.x1, u.z, { y0: u.y - 0.4, y1: u.y, body: false }); if (u.z < 0) shopCollider(s, s.x0, u.jet, s.x1, 0, { y0: u.y, body: false });
   } if (y) shopCollider(s, s.x0, -s.D, s.x1, 0, { y1: y - 0.2, body: false }); shopCollider(s, s.door, -FRONT, e, 0, { npc: true, cam: false });
 }
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.

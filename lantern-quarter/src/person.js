@@ -242,6 +242,8 @@ export function garment(id) {
   if (l.body === 'courier') { const [coat, tie] = lib.hung ??= [hung(unhat(c.coat.geometry, R).coat, R, true), hung(lined('courier', c.body.geometry, c.coat.geometry, R)[0], R, true, 0.011)]; add(coat, dyed(c.coat.material, l.dye, l.dye, true)); add(tie, dyed(R.wardrobe.coat0.material, l.scarf, l.scarf, true)); }
   else add(hung(lib.who[id].lod0.geometry, R, false, 0, id === 'wool' ? -0.692 : -9), dyed(lib.who[id].lod0.material)); return G;
 }
+/** The same long coat, newly made, in any cloth. */
+export function newCoat(dye) { const R = lib.m, c = lib.courier, [coat] = lib.hung ??= [hung(unhat(c.coat.geometry, R).coat, R, true), hung(lined('courier', c.body.geometry, c.coat.geometry, R)[0], R, true, 0.011)], m = dyed(c.coat.material, dye, dye, true); m.side = THREE.DoubleSide; const o = new THREE.Mesh(coat, m); o.castShadow = o.receiveShadow = true; return o; }
 /** The two hats, each about the middle of its own head, and the place on the rim where he takes hold of it. */
 export function hats() {
   const R = lib.m, h = unhat(lib.courier.coat.geometry, R).hat, body = lib.who.jacket.lod0, cap = hatFor('jacket', 'cap', R.wardrobe.cap.geometry, cut(body, false, 'cap', R), R), of = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
