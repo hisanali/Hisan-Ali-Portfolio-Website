@@ -204,7 +204,7 @@ function trace(b, occ, lamps) {
   const n = b.p.length / 3, out = new Uint8Array(n * 4), shell = b.layer === 'shell', J = shell ? [[-0.09, 0], [0.09, 0.05], [0.02, -0.09], [0, 0.09]] : [[0, 0]];
   for (let i = 0; i < n; i++) {
     const nx = b.n[i * 3], ny = b.n[i * 3 + 1], nz = b.n[i * 3 + 2], x = b.p[i * 3] + nx * 0.012, y = b.p[i * 3 + 1] + ny * 0.012, z = b.p[i * 3 + 2] + nz * 0.012;
-    for (let l = 0; l < 2; l++) { const L = lamps[l]; let v = 0; if (nx * (L[0] - x) + ny * (L[1] - y) + nz * (L[2] - z) > -0.12) for (const [jx, jz] of J) {
+    for (let l = 0; l < lamps.length; l++) { const L = lamps[l]; let v = 0; if (nx * (L[0] - x) + ny * (L[1] - y) + nz * (L[2] - z) > -0.12) for (const [jx, jz] of J) {
         const dx = L[0] + jx - x, dy = L[1] - 0.02 - y, dz = L[2] + jz - z; let hit = false;
         for (const o of occ) { let t0 = 0, t1 = 0.93, a, c; 
           if (x > o[0] - 0.004 && x < o[3] + 0.004 && y > o[1] - 0.004 && y < o[4] + 0.004 && z > o[2] - 0.004 && z < o[5] + 0.004) continue;
@@ -212,7 +212,7 @@ function trace(b, occ, lamps) {
           a = (o[0] - x) / dx; c = (o[3] - x) / dx; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) continue;
           a = (o[2] - z) / dz; c = (o[5] - z) / dz; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 <= t1) { hit = true; break; } }
         if (!hit) v++; }
-      out[i * 4 + l] = v / J.length * 255; }
+      out[i * 4 + (l < 2 ? l : 3)] = v / J.length * 255; }
     let up = 1; for (const o of occ) if (x > o[0] - 0.01 && x < o[3] + 0.01 && z > o[2] - 0.01 && z < o[5] + 0.04 && o[1] > y + 0.02 && o[1] < y + 0.5) up = Math.min(up, 0.35 + (o[1] - y) * 1.3); // under a shelf or tabletop
     out[i * 4 + 2] = up * 255;
   }
@@ -220,10 +220,24 @@ function trace(b, occ, lamps) {
 }
 
 export const ROOM_LIGHT = /* glsl */`
-uniform vec4 uRA, uRB; uniform vec3 uRC; uniform vec4 uRD, uHL, uHB; // hand lamp and the shadow under its bearer, in the room's frame
+uniform vec4 uRA, uRB; uniform vec3 uRC; uniform vec4 uRD, uHL, uHB;
+#ifdef TRI
+uniform vec4 uRE; float gThird; // a third lamp, for a stairwell
+#endif
+// hand lamp and the shadow under its bearer, in the room's frame
 vec3 roomLight(vec3 p, vec3 N, vec3 E, vec3 alb, float rough, float metal, vec2 vis, float ao, float wrap){
   vec3 dif = vec3(0.0), spe = vec3(0.0); float a2 = max(rough*rough*rough*rough, 0.002);
-  for (int i=0;i<2;i++){ vec4 l = i==0?uRA:uRB; vec3 L = l.xyz-p; float d2 = dot(L,L); L *= inversesqrt(d2); float nl = clamp((dot(N,L)+wrap)/(1.0+wrap),0.0,1.0), v = (i==0?vis.x:vis.y);
+
+#ifdef TRI
+  for (int i=0;i<3;i++){ vec4 l = i==0?uRA:i==1?uRB:uRE;
+#else
+  for (int i=0;i<2;i++){ vec4 l = i==0?uRA:uRB;
+#endif
+  vec3 L = l.xyz-p; float d2 = dot(L,L); L *= inversesqrt(d2); float nl = clamp((dot(N,L)+wrap)/(1.0+wrap),0.0,1.0), v = (i==0?vis.x:vis.y);
+#ifdef TRI
+  if (i==2) v = gThird;
+#endif
+
     float e = l.w*v/(d2+0.30); e *= mix(1.0, 0.5, smoothstep(0.1,0.75,-L.y)); dif += nl*e; vec3 h = normalize(L+E); float nh = max(dot(N,h),0.0), q = nh*nh*(a2-1.0)+1.0; vec3 F = mix(vec3(0.04+0.6*pow(1.0-clamp(dot(E,h),0.0,1.0),5.0)), alb, metal); spe += F*min(a2/(3.14*q*q),18.0)*nl*e*0.30; }
   float fl = smoothstep(0.0,0.5,p.y), sd = smoothstep(0.0,0.45,min(p.x-0.1, uRD.x-0.1-p.x)), bk = smoothstep(0.0,0.4,p.z+uRD.z);
   float box = (N.y>0.6?1.0:mix(0.5,1.0,fl))*(abs(N.x)>0.6?1.0:mix(0.62,1.0,sd))*(N.z>0.6&&p.z<-uRD.z+0.1?1.0:mix(0.75,1.0,bk));
@@ -236,20 +250,24 @@ export const PORTAL = 'if (uRD.w<0.5) { float pz = uCam.z/(uCam.z-vL.z); float p
 /** Where the player and their lamp are, for the rooms they can stand in. */
 export const G_HERO = { on: false, lamp: new V3(), foot: new V3() };
 export function makeShops(scene, T, list, glassPanes) {
-  const mats = {}, uni = { uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() }, uHL: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard', 'uNight', 'uFog', 'uMoon'].map(k => [k, U[k]]));
-  for (const k of new Set(Object.values(FINISH).map(f => f[0]))) mats[k] = new THREE.ShaderMaterial({
+  const mats = {}, tri = {}, uni = { uRE: { value: new THREE.Vector4() }, uRA: { value: new THREE.Vector4() }, uRB: { value: new THREE.Vector4() }, uRC: { value: new THREE.Color() }, uRD: { value: new THREE.Vector4() }, uCam: { value: new V3() }, uHL: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() } }, vol = Object.fromEntries(['uVolIrr', 'uVolDir', 'uVolMin', 'uVolInv', 'uLamp', 'uTime', 'uGard', 'uNight', 'uFog', 'uMoon'].map(k => [k, U[k]]));
+  for (const set of [mats, tri]) for (const k of new Set(Object.values(FINISH).map(f => f[0]))) set[k] = new THREE.ShaderMaterial({ defines: set === tri ? { TRI: '' } : {},
     vertexColors: true, side: k === 'cloth' || k === 'sea' ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, uniforms: { ...vol, ...uni, map: { value: k === 'sea' ? catchMap() : T[k].map || T[k] } },
-    vertexShader: `attribute vec3 aF; attribute vec4 aV; varying vec3 vL, vWP, vN, vC, vF; varying vec3 vV; varying vec2 vT; void main(){ vL=position; vN=normal; vC=color; vF=aF; vV=aV.xyz; vT=uv; vec4 w=modelMatrix*vec4(position,1.0); vWP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${VOL_GLSL}${ROOM_LIGHT} uniform sampler2D map; uniform vec3 uCam; varying vec3 vL, vWP, vN, vC, vF; varying vec3 vV; varying vec2 vT;
-      void main(){ ${PORTAL} vec3 N=normalize(vN); ${k === 'cloth' || k === 'sea' ? 'if(!gl_FrontFacing) N=-N;' : ''} vec3 E=normalize(uCam-vL), a=${k === 'plain' ? 'mix(texture2D(map,vT,6.0).rgb,texture2D(map,vT).rgb,vF.x>0.94?0.38:1.0)' : 'texture2D(map,vT).rgb'}*vC*${k === 'goods' ? '1.0' : k === 'plain' ? '1.25' : '1.1'}; vec3 c=roomLight(vL,N,E,a,vF.x,vF.y,vV.xy,vV.z,0.06); if (uHL.w>0.0) { vec3 h=uHL.xyz-vL; float d2=dot(h,h), n=max(dot(N,h)*inversesqrt(d2),0.0); c+=a*vec3(1.0,0.62,0.32)*n*uHL.w/(d2+0.25); if (N.y>0.6) { vec2 b=vL.xz-uHB.xy; c*=1.0-uHB.z*exp(-dot(b,b)*7.0)*smoothstep(0.16,0.02,abs(vL.y-uHB.w)); } } c+=vC*vF.z*7.0; gl_FragColor=vec4(applyAir(c,vWP),1.0); }`,
+    vertexShader: `attribute vec3 aF; attribute vec4 aV; varying vec3 vL, vWP, vN, vC, vF; varying vec4 vV; varying vec2 vT; void main(){ vL=position; vN=normal; vC=color; vF=aF; vV=aV; vT=uv; vec4 w=modelMatrix*vec4(position,1.0); vWP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${VOL_GLSL}${ROOM_LIGHT} uniform sampler2D map; uniform vec3 uCam; varying vec3 vL, vWP, vN, vC, vF; varying vec4 vV; varying vec2 vT;
+      void main(){ ${PORTAL}
+#ifdef TRI
+      gThird = vV.w;
+#endif
+ vec3 N=normalize(vN); ${k === 'cloth' || k === 'sea' ? 'if(!gl_FrontFacing) N=-N;' : ''} vec3 E=normalize(uCam-vL), a=${k === 'plain' ? 'mix(texture2D(map,vT,6.0).rgb,texture2D(map,vT).rgb,vF.x>0.94?0.38:1.0)' : 'texture2D(map,vT).rgb'}*vC*${k === 'goods' ? '1.0' : k === 'plain' ? '1.25' : '1.1'}; vec3 c=roomLight(vL,N,E,a,vF.x,vF.y,vV.xy,vV.z,0.06); if (uHL.w>0.0) { vec3 h=uHL.xyz-vL; float d2=dot(h,h), n=max(dot(N,h)*inversesqrt(d2),0.0); c+=a*vec3(1.0,0.62,0.32)*n*uHL.w/(d2+0.25); if (N.y>0.6) { vec2 b=vL.xz-uHB.xy; c*=1.0-uHB.z*exp(-dot(b,b)*7.0)*smoothstep(0.16,0.02,abs(vL.y-uHB.w)); } } c+=vC*vF.z*7.0; gl_FragColor=vec4(applyAir(c,vWP),1.0); }`,
   });
   const inv = new THREE.Matrix4(), shops = [];
   for (const s of list) {
     const g = new THREE.Group(), stock = new THREE.Group(), K = s.K; g.matrixAutoUpdate = false; g.matrix.copy(s.frame); g.matrixWorldNeedsUpdate = true; g.add(stock); const back = s.frame.clone().invert(), local = new V3(); s.uni = uni; let tris = 0;
     for (const b of K.b.values()) {
       tidy(b); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); o.setAttribute('normal', new THREE.Int8BufferAttribute(b.n.map(v => Math.round(v * 127)), 3, true)); o.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); o.setAttribute('color', new THREE.Uint8BufferAttribute(b.c.map(v => Math.min(1, v) * 255), 3, true)); o.setAttribute('aF', new THREE.Uint8BufferAttribute(b.f.map(v => v * 255), 3, true)); o.setAttribute('aV', new THREE.Uint8BufferAttribute(trace(b, K.occ, s.lamps), 4, true));
-      o.setIndex(b.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1)); const m = new THREE.Mesh(o, mats[b.mat]); m.name = 'room'; tris += b.i.length / 3;
-      m.onBeforeRender = (r, sc, cam) => { uni.uRA.value.fromArray(s.lamps[0]); uni.uRB.value.fromArray(s.lamps[1]); uni.uRC.value.copy(s.light); uni.uRD.value.set(s.w, s.GH, s.D, s.inside ? 1 : 0); if ((s.walk || s.up) && G_HERO.on) { uni.uHL.value.set(...local.copy(G_HERO.lamp).applyMatrix4(back), 0.22); local.copy(G_HERO.foot).applyMatrix4(back); uni.uHB.value.set(local.x, local.z, 0.55, s.up ? local.y : 0); } else uni.uHL.value.w = 0; uni.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(back); m.material.uniformsNeedUpdate = true; };
+      o.setIndex(b.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1)); const m = new THREE.Mesh(o, (s.lamps.length > 2 ? tri : mats)[b.mat]); m.name = 'room'; tris += b.i.length / 3;
+      m.onBeforeRender = (r, sc, cam) => { uni.uRA.value.fromArray(s.lamps[0]); uni.uRB.value.fromArray(s.lamps[1]); if (s.lamps[2]) uni.uRE.value.fromArray(s.lamps[2]); uni.uRC.value.copy(s.light); uni.uRD.value.set(s.w, s.GH, s.D, s.inside ? 1 : 0); if ((s.walk || s.up || s.tall) && G_HERO.on) { uni.uHL.value.set(...local.copy(G_HERO.lamp).applyMatrix4(back), 0.22); local.copy(G_HERO.foot).applyMatrix4(back); uni.uHB.value.set(local.x, local.z, 0.55, s.up || s.tall ? local.y : 0); } else uni.uHL.value.w = 0; uni.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(back); m.material.uniformsNeedUpdate = true; };
       (b.layer === 'stock' ? stock : g).add(m);
     }
     scene.add(g); K.b.clear(); K.occ.length = 0; const c = new V3(s.w / 2, 1.4, 0).applyMatrix4(s.frame), n = new V3(0, 0, 1).transformDirection(s.frame); shops.push(Object.assign(s, { g, stock, c, n, back, local, tris, near: 0, K: null }));
@@ -258,7 +276,7 @@ export function makeShops(scene, T, list, glassPanes) {
   const sets = shops.filter(s => s.walk?.up).map(s => [s, ...shops.filter(o => o.up?.shop === s.walk)]), homes = cam => { for (const [s, stair, room] of sets) { const w = s.walk, [x, z] = toShop(w, cam.x, cam.z), y = cam.y - w.y, on = x > w.x0 - 0.05 && x < w.x1 + 0.05 && y > -0.6 && y < w.up.y + BAY.H + 0.1, high = y > w.up.y - 0.06, in3 = on && z < BAY.z + 0.02 && z > w.up.z1, in1 = on && !high && z >= BAY.z + 0.02 && z < 0.15, in2 = on && high && z >= BAY.z + 0.02 && z < w.up.z + 0.1; for (const o of [s, stair, room]) o.within = in1 || in2 || in3; s.close = in1 || in3; room.close = in2 || in3; } };
   return { list: shops, tris: shops.reduce((a, s) => a + s.tris, 0),
     /** Rooms behind the viewer's side of a wall, or far off, cost nothing. */
-    update(cam, far = 46, detail = 24) { homes(cam); for (const s of shops) { const dx = cam.x - s.c.x, dz = cam.z - s.c.z, f = dx * s.n.x + dz * s.n.z, d = Math.hypot(dx, dz); s.d = d; const L = s.walk && toShop(s.walk, cam.x, cam.z); s.inside = !!(s.up || s.walk?.up) && s.within || !!L && L[1] < 0.15 && L[1] > -s.D && L[0] > s.walk.x0 - 0.05 && L[0] < s.walk.x1 + 0.05 && Math.abs(cam.y - s.walk.y - 1.6) < 2.2; s.g.visible = s.inside && s.close !== false || !s.within && f > 0.05 && d < far && f / d > 0.04 && Math.abs(cam.y - s.c.y) < 14 && (s.up?.part !== 'stair' || d < detail); s.stock.visible = d < detail; } } };
+    update(cam, far = 46, detail = 24) { homes(cam); this.nine?.(cam, far, detail); for (const s of shops) { if (s.tall) continue; const dx = cam.x - s.c.x, dz = cam.z - s.c.z, f = dx * s.n.x + dz * s.n.z, d = Math.hypot(dx, dz); s.d = d; const L = s.walk && toShop(s.walk, cam.x, cam.z); s.inside = !!(s.up || s.walk?.up) && s.within || !!L && L[1] < 0.15 && L[1] > -s.D && L[0] > s.walk.x0 - 0.05 && L[0] < s.walk.x1 + 0.05 && Math.abs(cam.y - s.walk.y - 1.6) < 2.2; s.g.visible = s.inside && s.close !== false || !s.within && f > 0.05 && d < far && f / d > 0.04 && Math.abs(cam.y - s.c.y) < 14 && (s.up?.part !== 'stair' || d < detail); s.stock.visible = d < detail; } } };
 }
 
 // ---------------------------------------------------------------- window glass: reflections of the actual street
