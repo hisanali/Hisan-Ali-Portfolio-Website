@@ -64,3 +64,11 @@ kbd{font:600 12px/1 ui-sans-serif,system-ui,sans-serif;display:inline-block;padd
 #sheet button{border:1px solid #ffffff17;border-radius:10px}
 #sheet h3,#sheet .side{color:#ffbc73}
 @media(max-height:520px),(max-width:540px){#top a{padding:5px 7px}#top img{width:66px;height:auto}#top a span{font-size:9px}#hud{font-size:12px;padding:4px 6px}#tools button{padding:0 9px}}
+/* Leave the day, balance and energy visible while the touch hint is up.
+   On a narrow screen the Figures panel must clear both rows of controls. */
+#stats:not([hidden])~#hint{visibility:hidden}
+@media(max-width:600px){
+  #say,.touch #hint,#stats{top:calc(148px + env(safe-area-inset-top))}
+  #stats{z-index:2;max-height:calc(100dvh - 164px - env(safe-area-inset-top));overflow:auto}
+  .touch.drive #say{top:calc(214px + env(safe-area-inset-top))}
+}
