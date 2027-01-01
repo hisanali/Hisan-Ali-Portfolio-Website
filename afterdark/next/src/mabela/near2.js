@@ -1,5 +1,6 @@
 // The rest of the photographed shops that still had standard fronts: Madina, Solar Systems and the Syrian grill round one tall block; the key cutters, Hassan and the car-accessories shop on another; Al Masry, Al Bahri, Pakistan Darbar and Mezza, the car electricians, Bani Gala and Sport Car.
 // Outsides only, each from its customers' photographs; lettering is ours, phone and registration numbers left out. Unphotographed parts carry on in the building's own style.
+import { junctionMaterials, roknSide, paintRow, madinaRow, parts, partsSide, captain, utility } from './junction.js';
 import * as THREE from 'three';
 import { place } from '../build.js';
 import { rng } from '../build-rng.js';
@@ -51,7 +52,7 @@ const STUCK = {
   green(g, w, h) { g.fillStyle = '#1b7a42'; g.fillRect(0, 0, w, h); fill(g, 'مطعم باكستاني', 'sL', w * .5, h * .34, w * .78, h * .4, W1); fill(g, 'PAKISTANI KITCHEN', 'sA', w * .5, h * .76, w * .76, h * .18, W1); }
 };
 const { materials, print, raised } = kit(S, GROUND, LETTERS, STUCK, 'nigh');
-export const nighMaterials = W => { materials(W); dull(W, 'nigh'); };
+export const nighMaterials = W => { materials(W); dull(W, 'nigh'); junctionMaterials(W); };
 const put = (b, n, a, e, p, q, z, far, off = .06) => far ? print(b, 'nigh', n, a, e, p, q, z - .015) : raised(b, n, a, e, p, q, z - .004, off);
 const paper = (b, n, a, e, p, q, z) => print(b, 'nighdull', n, a, e, p, q, z);
 
@@ -72,14 +73,8 @@ const DULL = [0x8a7f72, 0x6f675c, 0xa09482, 0x5c564d, 0x94897a];
 /** solid rolled boxes over a shutter that is up */
 const up = (b, x0, x1, y, c = 0xa8a69e) => { b.box('metal', x0 - .08, x1 + .08, y, y + .42, -.34, 0, c, ''); roller(b, x0, x1, y - .45, y, -.06, c); };
 
-/* ---- 26: Madina on the west, Solar Systems and the Syrian grill behind ---- */
+/* ---- 26 and 321: Solar Systems and the Syrian grill behind the parts shops ---- */
 const C26 = 0xe2d8c4, U26 = [6.0, 9.4, 12.8, 16.2, 19.3];
-function madina(b, L, q, far) {
-  const n = q.len, r = rng(261), W = []; for (const y of U26) for (const x of [3.6, 8.6, 13.4, 18.4]) W.push(win(x, 1.75, y, 2.1, { nx: 3, f: 0xd9d6cc })); wall(b, L, n, [cut(1.5, 5.7, 0, 3.6), cut(7.4, 11.6, 0, 3.4), cut(12.6, 16.4, 0, 3.4), cut(17.4, 21, 0, 3.4), ...W], C26, far); tilt(b, 3.75, .07, () => { slabBoard(b, .9, 6.3, 3.75, 5.75, .55, 0xe9ebed, far, ''); put(b, 'mad', 6.24, .96, 3.78, 5.72, -.55, far, .05); });
-  show(b, 1.5, 5.7, 3.6, far, { n: 3, at: 1, in: 'slabs' }); for (const [a, e, k, i] of [[7.4, 11.6, 0, 0], [12.6, 16.4, 1, 1], [17.4, 21, 1, 2]]) unseen(b, a, e, 3.4, k, [0xe4e3dc, 0xb9b5a8, 0xc9c0ae][i], far, r); if (far) return;
-  b.box('board', 1.1, 6.1, 3.6, 3.76, -.6, 0, 0x8f9294, ''); spots(b, [2, 3.6, 5.2], 3.6, -.35); for (const y of U26) for (const x of [3.6, 8.6, 13.4, 18.4]) { surround(b, x, 1.75, y, 2.1, 0xc9b48a, .12, .1); for (const k of [-.55, 0, .55]) b.box('metal~', x + k - .012, x + k + .012, y, y + 2.1, -.03, -.01, 0x9a968c, ''); }
-  for (const [a, e] of [[1.2, 1.5], [5.7, 6.0]]) b.box('render', a, e, 0, 3.6, -.1, 0, 0xefeae0, 's'); plate(b, 1.05, 1.7, -.06); step(b, 1.2, 6.0); for (const x of [6.7, 11, 16.1]) ac(b, x, r.pick([6.2, 9.6]), r); pipe(b, .35, 0, 21, 0xd2c8b2); drift(b, n); stick(b, K.drift, 7, 10.6, 0, .5, -.006);
-}
 const step = (b, x0, x1, h = .14, d = .5, c = 0xcfc8ba) => b.box('stone', x0, x1, 0, h, -d, 0, c, 'b');
 function solar(b, L, q, far) {
   const n = q.len, r = rng(262), W = []; for (const y of U26) for (const x of [3, 7.4, 11.6, 15.6, 20.6]) W.push(win(x, 1.3, y, 1.4, { f: 0xf1f1ec })); wall(b, L, n, [cut(17.55, 21.25, .28, 3.5), cut(13.2, 16.6, .28, 3.1), cut(8.6, 12, .28, 3.1), cut(2, 7, .28, 3.1), ...W], 0xe9e4d8, far); const G = 0x1f8a48; for (const [a, e] of [[17.0, 17.55], [21.25, 21.8]]) b.box(far ? 'wall' : 'board', a, e, .1, 3.75, -.18, 0, G, ''); b.box(far ? 'wall' : 'board', 16.98, 21.82, 3.5, 3.75, -.5, 0, G, ''); tilt(b, 3.75, .06, () => { slabBoard(b, 16.9, 21.9, 3.75, 5.75, .55, G, far, ''); put(b, 'sol', 21.75, 17.05, 3.82, 5.7, -.55, far, .08); });
@@ -183,7 +178,12 @@ export const FRONT_GLOW = [...GLOW1, [109.4, 1.8, -55, 6.5, .5], [132, 1.6, -75.
 const zm = e => e.n[1] < -.9, zp = e => e.n[1] > .9, xp = e => e.n[0] > .9, xm = e => e.n[0] < -.9, f3 = [5.6, 8.9], f2 = [5.6];
 const pick = (...L) => (b, l, q, far) => (L.find(([t]) => t(q.e, q)) ?? L[L.length - 1])[1](b, l, q, far), any = () => true;
 const HERE = {
-  26: pick([(e, q) => xm(e) && q.len > 20, madina], [(e, q) => zm(e) && q.len > 20, solar], [zm, syrian], [any, side(C26, { up: U26, f: 0xd9d6cc, w: 1.4, h: 1.5 })]),
+  11: [roknSide, xp], 15: [(b, L, q, far) => madinaRow(b, L, q, far, put), zm],
+  307: pick([zm, paintRow], [any, side(0xebe8dc)]),
+  27: pick([xm, utility], [any, side(0xd4c5ab)]),
+  320: pick([zp, captain], [any, side(0xe4e1d8)]),
+  321: pick([zm, syrian], [any, side(C26, { up: U26 })]),
+  26: pick([xm, partsSide], [zp, parts], [zm, solar], [any, side(C26, { up: U26, f: 0xd9d6cc, w: 1.4, h: 1.5 })]),
   40: pick([zm, keys], [zp, hassan], [any, side(C40, { up: [2.2, 5.6, 8.9], f: 0xe9e8e2 })]), 30: pick([xm, masry], [any, side(0xd9bf9e, { up: [1.6, 5.4], f: 0xf1f1ec })]), 16: [bahri, zp], 70: pick([xp, eating], [any, side(0xe9e2d4, { up: [2, 5.4, 8.8], f: 0xf1f1ec, bay: 4.4 })]),
   313: pick([zm, sparks], [any, side(0xe6dabb)]), 52: pick([xm, gala], [any, side(0xd3c6ac, { up: [1.9, 5.5], f: 0xb9b5a8 })]), 88: pick([zm, sport], [any, side(0xc6bba8)])
 };

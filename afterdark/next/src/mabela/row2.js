@@ -1,4 +1,4 @@
-// The next shops along Halban Street, both sides: Al Rokn's long low showroom, the pale block with Glass Solutions, Golden and Pearl & Coral with their tiles out on the turf, the paint shop on its corner, and the Sanad office.
+// The next shops along Halban Street, both sides: Al Rokn's long low showroom, the pale block with Glass Solutions, Golden and Pearl & Coral with their tiles out on the turf, and the Sanad office.
 // Each named front was drawn afresh from visitors' photographs of it. Widths come from the map outline, heights are judged against doors. Fronts nobody photographed carry no name: a shutter, a blank board.
 import * as THREE from 'three';
 import { place } from '../build.js';
@@ -20,14 +20,14 @@ const S = {
   rkL: [0, 0, 930, 202], rkC: [936, 0, 258, 202], rkR: [1200, 0, 842, 202],
   glass: [0, 210, 510, 195], pearl: [516, 210, 418, 200], golden: [942, 210, 442, 200],
   sanad: [1390, 210, 450, 200], open: [1848, 210, 194, 78], galax: [1848, 296, 190, 55],
-  showroom: [1848, 358, 194, 48], jaz: [0, 418, 760, 150], marble: [768, 418, 334, 150],
+  showroom: [1848, 358, 194, 48], naturalStone: [0, 418, 760, 150], marble: [768, 418, 334, 150],
   zerah: [1110, 418, 350, 150], sawafi: [1468, 418, 572, 150],
   natural: [0, 578, 426, 180], ceramic: [434, 578, 426, 180], decor: [868, 578, 426, 180],
   sama: [1302, 578, 736, 180], interlock: [0, 766, 708, 155], topkapi: [716, 766, 710, 155],
-  pattern: [1434, 766, 606, 122], batra: [1434, 896, 606, 120], sticker: [0, 930, 412, 86],
+  pattern: [1434, 766, 606, 122], bassit: [1434, 896, 606, 120], sticker: [0, 930, 412, 86],
   blade: [420, 930, 318, 86], darabzin: [746, 930, 680, 90]
 };
-const SLATE = '#363a40', GROUND = { rkL: SLATE, rkC: SLATE, rkR: SLATE, pattern: '#3a3b3d', batra: '#54514c', glass: '#2146a6', pearl: '#0e110f', golden: '#241a1b', sanad: '#e9e7df', jaz: '#17181b', marble: '#23283a', zerah: '#37383b', sawafi: '#101114',
+const SLATE = '#363a40', GROUND = { rkL: SLATE, rkC: SLATE, rkR: SLATE, pattern: '#3a3b3d', bassit: '#171719', glass: '#2146a6', pearl: '#0e110f', golden: '#241a1b', sanad: '#e9e7df', naturalStone: '#171719', marble: '#23283a', zerah: '#37383b', sawafi: '#101114',
   natural: '#e3ded0', ceramic: '#161919', decor: '#d8d8d4', sama: '#eae9e4',
   interlock: '#d2d3cf', topkapi: '#393a3e', blade: '#2146a6', darabzin: '#35373b' };
 const W1 = '#eef0f2', OR = '#e8862a', YE = '#f2bf22', GR = '#35cf45', two = (g, w, h, a, e, c) => { line(g, a, 'sK', w * .74, h * .5, w * .44, h * .6, c); line(g, e, 'sO', w * .27, h * .5, w * .46, h * .52, c); };
@@ -44,9 +44,17 @@ const LETTERS = {
   sanad(g, w, h) { fill(g, 'مركز سند للخدمات', 'sG', w * .625, h * .24, w * .68, h * .27, '#1f2426'); fill(g, 'Sanad Services Center', 'sO', w * .625, h * .52, w * .68, h * .19, '#1f2426'); for (const [t, f, x, l] of [['ANWAR AL AGNIHA TRAD.', 'sO', .345, .33], ['انوار الاجنحة للتجارة', 'sK', .78, .31]]) { g.fillStyle = W1; g.fillRect(w * (x - l / 2), h * .71, w * l, h * .115); line(g, t, f, w * x, h * .768, w * l * .92, h * .085, '#24262b'); }
     // slanted panes of colour, simply laid out
     for (const [x, y, l, s, c] of [[.03, .12, .3, 1, '#8c7da8'], [.03, .42, .34, -1, '#6f86ad'], [.085, .1, .3, -1, '#d9b8a4'], [.085, .4, .3, 1, '#c79a8c'], [.14, .13, .2, 1, '#e8d94a'], [.13, .6, .16, -1, '#e8d94a']]) { g.fillStyle = c; g.beginPath(); const k = w * .05, d = w * .035 * s; g.moveTo(w * x, h * y); g.lineTo(w * x + k, h * y); g.lineTo(w * x + k + d, h * (y + l)); g.lineTo(w * x + d, h * (y + l)); g.fill(); } },
-  jaz(g, w, h) { fill(g, 'دهانات الجزيرة', 'sG', w * .5, h * .5, w * .98, h * .94, '#f6fffa'); },
+  naturalStone(g, w, h) { fill(g, 'NATURAL STONE', 'sA', w * .5, h * .52, w * .88, h * .46, '#f2f1ef'); g.fillStyle = '#ce3133'; g.fillRect(0, h * .93, w, h * .07); },
   marble(g, w, h) { g.fillStyle = '#c3202c'; g.beginPath(); g.roundRect(w * .2, h * .06, w * .6, h * .22, h * .1); g.fill(); line(g, 'سيراميك  CERAMIC', 'sG', w * .5, h * .17, w * .54, h * .15, W1); line(g, 'رخام', 'sG', w * .5, h * .46, w * .6, h * .32, W1); line(g, 'MARBLE', 'sA', w * .5, h * .8, w * .74, h * .28, W1); },
-  pattern(g, w, h) { two(g, w, h, 'باترن سراميك', 'pattern ceramic', '#ece9e2'); }, batra(g, w, h) { line(g, 'BATRA.STONES', 'sO', w / 2, h / 2, w * .8, h * .56, '#ece8dd', { sp: .05 }); }, zerah(g, w, h) {
+  pattern(g, w, h) { two(g, w, h, 'باترن سراميك', 'pattern ceramic', '#ece9e2'); }, bassit(g, w, h) {
+    fill(g, 'BASSIT INTL', 'sA', w * .15, h * .13, w * .24, h * .12, '#ec5253');
+    for (const [x, ar, en] of [[.23,'الجرانيت','GRANITE'], [.77,'الرخام','MARBLE']]) {
+      fill(g, ar, 'sG', w * x, h * .42, w * .34, h * .31, '#fcfcfa');
+      fill(g, en, 'sA', w * x, h * .79, w * .34, h * .21, '#fcfcfa');
+    }
+    g.fillStyle = '#d92d31'; g.beginPath(); g.ellipse(w / 2, h * .55, w * .073, h * .31, 0, 0, Math.PI * 2); g.fill();
+    fill(g, 'B', 'sA', w * .5, h * .55, w * .08, h * .4, '#fff');
+  }, zerah(g, w, h) {
     const white = '#f4f2eb', green = '#95cf34';
     fill(g, 'زيرا', 'sG', w * .76, h * .47, w * .21, h * .31, green);
     fill(g, 'للمطابخ', 'sG', w * .38, h * .47, w * .46, h * .28, white);
@@ -230,12 +238,20 @@ function patternWindow(b, r) {
   for (const x of [15.53, 15.84, 16.15]) slab(b, x, 2.28, .67, 1.67, .07, r.pick(STONES), -.65);
 }
 
-function eight(b, L, q, far) { const len = q.len, H = L.h, r = rng(8), front = q.e.n[1] > .9, U = front ? glassWindows() : pairs([2.6, 6.6, 11.0, 15.4, 20.0], H); const lad = [[5.75, 9.65, .45, 3.15], [.75, 4.95, 0, 3.0], [15.2, 21.4, 0, 3.0], [11.2, 14.3, 0, 3.0]]; wall(b, L, len, front ? [...lad.map(h => cut(...h)), ...U] : U, PALE, far); course(b, 0, len, 7.75, far); course(b, 0, len, H - .62, far); if (!front) { if (!far) for (const x of [4.6, 13.2]) ac(b, x, 3.1, r); return; }
+function eight(b, L, q, far) { const len = q.len, H = L.h, r = rng(8), front = q.e.n[1] > .9, U = front ? glassWindows() : pairs([2.6, 6.6, 11.0, 15.4, 20.0], H); const lad = [[5.75, 9.65, .45, 3.15], [.75, 4.95, 0, 3.0], [15.2, 21.4, 0, 3.0], [11.2, 14.3, 0, 3.0]]; wall(b, L, len, front ? [...lad.map(h => cut(...h)), ...U] : U, PALE, far); course(b, 0, len, 7.75, far); course(b, 0, len, H - .62, far); if (!front) {
+    sign(b, 'naturalStone', len - 6.6, len - .12, 3.05, 4.6, .23, 0x171719, far);
+    if (!far) {
+      for (const x of [4.6, 13.2]) ac(b, x, 3.1, r);
+      turf(b, len - 6.6, len - .1, -1.45, -.01, r, .02, 0x355a35);
+      rows(b, len - 6.45, len - .35, -.43, 1.5, 4, r);
+    }
+    return;
+  }
   if (far) for (const [x0, x1, y0] of lad) b.box('wall', x0, x1, 0, y0, -.04, 0, PALE, 's');
   glassTrim(b, len, far);
   // Glass Solutions: the blue box, four lamps under it, white piers with the number plates
   sign(b, 'glass', 5.15, 10.25, 3.2, 5.2, .75, 0x2146a6, far, { off: .09 }); sub(b, place(0, .45, 0), () => glass(b, 5.75, 9.65, 2.7, 'glass', { n: 4, dw: .85, door: 7.7, c: 0x3a3d40, look: 9, far })); for (const [a, c] of [[5.25, 5.75], [9.65, 10.15]]) b.box(far ? 'wall' : 'render', a, c, 0, 3.2, -.3, 0, 0xe9e8e3, 's');
-  sign(b, 'batra', .55, 5.05, 3.05, 4.1, .25, 0x54514c, far); glass(b, .75, 4.95, 3.0, 'batra', { n: 4, dw: .7, look: 18, far }); sign(b, 'pattern', 15.0, 21.6, 3.05, 4.55, .25, 0x3a3b3d, far, { in: .02 }); far ? glass(b, 15.2, 21.4, 3.0, 'pattern', { look: 27, far }) : patternWindow(b, r); unseen(b, 11.2, 14.3, 3.0, 1, 0x9a9b98, far, r); if (far) return;
+  sign(b, 'bassit', .55, 5.05, 3.05, 4.6, .25, 0x171719, far); glass(b, .75, 4.95, 3.0, 'bassit', { n: 4, dw: .7, look: 18, far }); sign(b, 'pattern', 15.0, 21.6, 3.05, 4.55, .25, 0x3a3b3d, far, { in: .02 }); far ? glass(b, 15.2, 21.4, 3.0, 'pattern', { look: 27, far }) : patternWindow(b, r); unseen(b, 11.2, 14.3, 3.0, 1, 0x9a9b98, far, r); if (far) return;
   spots(b, [5.75, 7.05, 8.35, 9.65], 3.2, -.4); plate(b, 5.5, 1.9, -.3); plate(b, 9.9, 1.9, -.3); b.box('plain~', 5.5, 9.9, 5.06, 5.1, -.765, -.75, 0xd6dcec, 's'); ac(b, 8.96, 5.84, r); ac(b, 14.25, 8.96, r);
   // a brown door with its glass, on a black stand, to show the timber finish
   sub(b, place(10.75, 0, -1.25, .35), () => { b.box('wood', -.42, .42, .5, 2.15, -.035, .035, 0x7a3f22, ''); b.box('tile', -.27, .27, .68, 1.98, -.042, .042, 0x33434a, ''); for (const [a, c, p, q] of [[-.31, -.26, .64, 2.02], [.26, .31, .64, 2.02], [-.31, .31, 1.97, 2.02], [-.31, .31, .64, .69]]) b.box('wood', a, c, p, q, -.055, .055, 0x8f4f2c, ''); for (const x of [-.3, .3]) { rod(b, 'metal', [x, .5, 0], [x, 0, -.36], .025, 0x191a1c); rod(b, 'metal', [x, .5, 0], [x, 0, .36], .025, 0x191a1c); } b.box('metal', -.36, .36, .46, .51, -.04, .04, 0x191a1c, ''); });
@@ -504,12 +520,6 @@ function glassShowroom(b, a, e, r) {
   print(b, 'nextup', 'showroom', e - .18, a + .18, 2.48, 2.786, -.052);
 }
 
-/* ---- 305: the paint shop, brown-red walls, its black board folded round the corner ---- */
-const TERRA = 0x8a6b62;
-function paint(b, L, q, far) { const len = q.len, front = q.e.n[1] < -.9, r = rng(305), M = 0x9c7b71, bd = far ? 'wall' : 'board', y0 = 3.42, y1 = 4.86, o = .5, k = 0x17181b, U = { ny: 4, mould: M, f: 0x47403c, d: .18 };
-  if (front) { wall(b, L, len, [cut(1.9, 5.7, .3, 3.2), { x0: 2.7, x1: 6.5, y0: 5.55, y1: 7.35, nx: 8, ...U }], TERRA, far); sub(b, place(0, .3, 0), () => glass(b, 1.9, 5.7, 2.9, 'jazeera', { n: 3, dw: 1.2, door: 3.7, look: 7, c: 0xb9a678, far })); b.box(bd, -.02, len + o, y0, y1, -o, 0, k, ''); far ? print(b, 'next', 'jaz', len - .5, .15, y0 + .12, y1 - .12, -o - .015) : raised(b, 'jaz', len - .5, .15, y0 + .12, y1 - .12, -o - .004, .09); if (far) return; steps(b, 1.4, 6.5, .95, .3, 2, 'stone', 0xa59a8d, r); b.box('render', 1.78, 5.82, 3.2, 3.3, -.06, 0, M, 's'); plate(b, 1.4, 1.9, 0); for (const x of [.6, 8.9]) { rod(b, 'metal', [x, y1, -.4], [x, y1 + .25, -.62], .014, 0x2a2b2c); b.geo('plain', new THREE.BoxGeometry(.28, .2, .1).rotateX(.6), 0x1c1d1f, place(x, y1 + .28, -.66)); } }
-  else { wall(b, L, len, [cut(1.2, 3.9, .3, 3.2), { x0: 1.3, x1: 3.9, y0: 5.55, y1: 7.35, nx: 6, ...U }, ...[7.6, 11.4, 15.2, 18.6].map(x => ({ x0: x - .6, x1: x + .6, y0: 5.7, y1: 7.2, nx: 2, d: .16, mould: M, f: 0x47403c }))], TERRA, far); b.box(bd, 0, 4.6, y0, y1, -o, 0, k, ''); if (far) b.pane(1.2, 3.9, .3, 3.2, -.03, 2, 7, 4); else { b.pane(1.2, 3.9, .3, 3.2, -.012, 2, 7, 4); for (const x of [1.2, 2.52, 3.84]) b.box('metal', x, x + .06, .3, 3.2, -.05, 0, 0xb9a678, 's'); for (const y of [.3, 3.14]) b.box('metal', 1.2, 3.9, y, y + .06, -.05, 0, 0xb9a678, 's'); ac(b, 9.4, 5.9, r); ac(b, 13.2, 3.0, r); for (let x = 1; x < len - 4; x += 4) stick(b, K.drift, x, x + 3.6, 0, .5, -.006); } } }
-
 /* ---- 6: Sanad between the marble shop and the two bays of Zerah Kitchen ---- */
 function sanad(b, L, q, far) { const len = q.len, H = L.h, C = 0xb9b7b1, r = rng(6), lad = [[14.3, 18.6, .15, 3.0], [9.1, 13.2, .15, 3.0], [.6, 4.6, 0, 3.0], [4.96, 8.45, 0, 3.0]], U = (H < 7 ? [] : [1.9, 5.2, 8.5, 11.8, 15.1, 17.9]).flatMap((x, i) => [[5.7, 7.2], [9.0, 10.5]].map(([p, e], j) => ({ x0: x - .6, x1: x + .6, y0: p, y1: e, d: .2, nx: 2, lit: (i + j * 2) % 5 === 1 }))); wall(b, L, len, [...lad.map(h => cut(...h)), ...U], C, far); const bd = far ? 'wall' : 'board';
   sign(b, 'marble', 14.0, 18.85, 3.1, 5.25, .4, 0x23283a, far); sub(b, place(0, 3.1, -.35).multiply(new THREE.Matrix4().makeRotationX(-.13)).multiply(place(0, -3.1, .35)), () => sign(b, 'sanad', 8.75, 13.7, 3.1, 5.42, .7, 0xe9e7df, far, { off: .09 })); sign(b, 'zerah', .14, 8.72, 3, 5.41, .36, 0x37383b, far);
@@ -529,7 +539,7 @@ function sanad(b, L, q, far) { const len = q.len, H = L.h, C = 0xb9b7b1, r = rng
   for (let x = 9.35, i = 0; x < 13; x += .3, i++) { if (x > 10.5 && x < 11.85) continue; const h = [.34, .5, .28, .44][i % 4], y = .85; b.quad('plain+', [x + .14, y, -.03], [x, y - h, -.03], [x - .14, y, -.03], [x, y + h, -.03], 0xc9d0cf); } rows(b, 17.2, 18.6, -.55, .8, 7, r); slab(b, 14.0, -.45, .7, 1.4, .13, 0xe4e0d8, .1); slab(b, 13.9, -.55, .65, 1.2, .15, 0x4a504d, .1); if (H > 7) { ac(b, 6.9, 6.0, r); ac(b, 13.4, 9.2, r); } for (let x = 0; x < len - 3; x += 4) lay(b, K.drift, x + 2, .014, -.6, 3.6, .7, 0); }
 
 /** walls drawn here or in row.js and not by houses.js */
-const HERE = { 11: [(b, L, q, far) => rokn(b, L, q.len, far), e => e.n[1] > .9], 8: [eight, e => e.n[1] > .9 || e.n[0] > .9], 2: [strip, e => e.n[1] < -.9], 4: [strip, e => e.n[1] < -.9], 305: [paint, e => e.n[1] < -.9 || e.n[0] > .9], 6: [sanad, e => e.n[1] > .9] };
+const HERE = { 11: [(b, L, q, far) => rokn(b, L, q.len, far), e => e.n[1] > .9], 8: [eight, e => e.n[1] > .9 || e.n[0] > .9], 2: [strip, e => e.n[1] < -.9], 4: [strip, e => e.n[1] < -.9], 6: [sanad, e => e.n[1] > .9] };
 export const ownWall = (L, q) => HERE[L.id] ? q.len > 9 && HERE[L.id][1](q.e) : own(L, q);
 export const isRow = L => !!HERE[L.id] || L.id === 300 || L.id === 301;
 export function row(b, L, far = false) { for (const q of design(L).E) if (ownWall(L, q)) { b.at(q.M); HERE[L.id] ? HERE[L.id][0](b, L, q, far) : draw(b, L, q, far, sign); b.at(null); } }

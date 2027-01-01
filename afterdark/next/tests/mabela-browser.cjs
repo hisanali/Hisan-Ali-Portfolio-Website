@@ -22,6 +22,14 @@ async function check(browser, width, height, touch, halban) {
       return [a.mover.x, a.mover.z];
     });
     assert.equal(await p.locator('#stick').isVisible(), touch);
+    if (touch) {
+      const overlaps = (a,b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+      const box = id => p.locator('#' + id).boundingBox();
+      assert.equal(overlaps(await box('hint'), await box('hud')), false, 'movement hint obscures player status');
+      await p.locator('#b-stats').tap();
+      assert.equal(overlaps(await box('stats'), await box('tools')), false, 'figures obscure controls');
+      await p.locator('#b-stats').tap();
+    }
     const screen = await p.context().newCDPSession(p);
     const finger = (type, y) => screen.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: width * .21, y }] : [] });
     if (touch) {
