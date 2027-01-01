@@ -79,3 +79,10 @@ dd{color:var(--sand);font-weight:700}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+/* Retain the camera composition when arriving from the Arabic portfolio. */
+html[lang=ar] main{direction:ltr}
+html[lang=ar] #destination,html[lang=ar] .places span{letter-spacing:0}
+html[lang=ar] #destination,html[lang=ar] #location span{direction:rtl}
+html[lang=ar] .places span{right:8%;left:auto}
+html[lang=ar] .choices button{text-align:right}
+html[lang=ar] .close{float:left}
