@@ -342,3 +342,8 @@ Use `?start=shops` to begin at the grocery row with the SUV facing north. The st
 - [Integrated Solutions and 4x4 Store](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.65918,58.09824&heading=291) informed the red extinguisher graphics and dark fascia.
 - [Khan Trading](https://www.google.com/maps/@23.6593989,58.0983388,3a,90y,291h,93t/data=!3m4!1e1!3m2!1sufGCI5OunNgqvKNNczxjWw!2e0) has brand decals between two shutters.
 - [Halban front](https://www.google.com/maps/@23.6594464,58.0975006,3a,90y,111h,93t/data=!3m4!1e1!3m2!1sIGHpTjFahBgA1AGeXZyjDQ!2e0) shows six service signs. Restaurant pins on [Maps](https://www.google.com/maps/@23.65927,58.09779,20z) lack corresponding verified street signs. Road widths, connector surface, tenant boundaries and graphics are estimates.
+
+### East workshop frontage
+- [Noor Doors, TEU and SUR](https://www.google.com/maps/@23.6589298,58.0981327,3a,90y,111h,94t/data=!3m4!1e1!3m2!1slHFHTzIh7h3UwMoQ-7D59Q!2e0) and [Future Lights and used parts](https://www.google.com/maps/@23.6591927,58.0982399,3a,90y,111h,94t/data=!3m4!1e1!3m2!1sZjzdWnst3HfuNFx_nA76hg!2e0) establish the sequence from the truck yard.
+- [Warehouse gate](https://www.google.com/maps/@23.6593989,58.0983388,3a,90y,111h,94t/data=!3m4!1e1!3m2!1sufGCI5OunNgqvKNNczxjWw!2e0) shows Seam Tyre. The [Shaji Paints listing](https://www.google.com/maps/search/?api=1&query=Shaji+Paints+Oman+Branch+Mabelah) shows another board above the left wall. Both are represented, though simultaneous tenancy is uncertain.
+- [Quick Service Centre](https://www.google.com/maps/@23.659557,58.0984118,3a,90y,111h,94t/data=!3m4!1e1!3m2!1sSTursFxiIY6Qj9oOzl6VZA!2e0) has a black fascia below cream apartments. Dimensions, signs and product panels are approximations.

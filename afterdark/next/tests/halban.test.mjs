@@ -183,3 +183,17 @@ test('Halban to the workshops and back toward Masairah stays paved and clear',as
   for(let z=-2;z<=68;z+=.5)check(1174.5,z);
   for(let x=1050;x<=1250;x+=.5)check(x,68);
 });
+
+test('east workshop doors can be approached from the service lane',async()=>{
+  const {inland}=await import('../src/mabela/ground.js');
+  for(const [id,x] of [[1771,1132],[1772,1156],[1773,1182],[1774,1205]]){
+    assert.ok(byId.has(id));
+    for(let z=68;z<=79;z+=.5){
+      assert.ok(inland(x,z,.32));
+      assert.deepEqual(collide(x,z,.32),[x,z]);
+    }
+    assert.notDeepEqual(collide(x,82.1,.32),[x,82.1]);
+  }
+  assert.equal(inland(1100,79),false);
+  assert.equal(inland(1182,-79),false);
+});

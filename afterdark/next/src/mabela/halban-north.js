@@ -12,6 +12,19 @@ const rearRows={
   1609:'paints newParts khan wiring - - - - - - - - - -'
 };
 const signs = {
+  noor:['الأبواب الأوتوماتيكية','','928e85','ffd253'],
+  noorGlass:['Noor doors','','e3ded3','82352a'],
+  teu:['TEU FORKLIFT','المبيعات','dedad4','99283c'],
+  surMach:['SUR','صور','312e29','fff4da'],
+  heavy:['Service & Maintenance','الخدمة والصيانة','65605a','f9f4e6'],
+  brakes:['إصلاح محاور و فرامل السيارات','','272526','ffffff'],
+  futureLight:['FUTURE LIGHTS','أضواء المستقبل','eee9df','ae4838'],
+  dent:['DENTING PAINTING AND MECHANIC REPAIR','سمكرة وصبغ وإصلاح ميكانيك المركبات','353438','ffffff'],
+  usedSale:['SALE OF USED PARTS','بيع قطع الغيار المستعملة','353438','fa5857'],
+  washBlack:['CAR WASH & POLISH','تنظيف وتلميع السيارات','353438','ffffff'],
+  shaji:['SHAJI AUTO PAINTS TRAD.','شاجي لتجارة أصباغ السيارات','e7e5db','253045'],
+  seam:['SEAM TYRE','إطارات سيام','efede7','b92327'],
+  quickService:['QUICK SERVICE CENTRE','مركز الخدمة السريعة','191e28','fffef4','cars'],
   neon:['3D SIGN BOARD','لوحات النيون','534e49','f8d393','signs'],
   goldenLegend:['GOLDEN LEGEND','الأسطورة الذهبية','173e36','ffe064','cars'],
   heaters:['HEATERS','سخانات صناعية','b12e23','ffcf61','glass'],
@@ -125,7 +138,7 @@ const layout = {
   1623:'top',1624:'factory -',1627:'plus'
 };
 const atlas={}, bases={}, art={};
-const wide=new Set(['sadween','mazmoun','gulf','jaz','kam','rocky','panorama','top']);
+const wide=new Set(['surMach','seam','shaji','quickService','sadween','mazmoun','gulf','jaz','kam','rocky','panorama','top']);
 const subtitles={
   sadween:['CAR ACCESSORIES & UPHOLSTERY','زينة وتنجيد السيارات'],
   mazmoun:['WHEEL ALIGNMENT & BRAKE REPAIR','إصلاح ميزان ومحاور وفرامل'],
@@ -134,10 +147,10 @@ const subtitles={
   kam:['Retail Of Building Materials','تجارة مواد البناء'],alma:['SUPERMARKET','سوبرماركت']};
 for(const [i,key] of Object.keys(signs).entries()){
   const [en,ar,bg,fg]=signs[key];
-  atlas[key]=[i%6*340,Math.floor(i/6)*60,334,56];
+  atlas[key]=[i%6*340,Math.floor(i/6)*56,334,52];
   bases[key]='#'+bg;
   art[key]=(g,w,h)=>{
-    g.scale(334/402,56/80);
+    g.scale(w/402,h/80);
     const c='#'+fg;
     if(!ar){fill(g,en,key==='royal'?'sO':/[ء-ي]/.test(en)?'sG':'sA',201,40,378,54,c);return;}
     if(wide.has(key)||key==='alma'){
@@ -362,3 +375,79 @@ northWalls[1760]=(b,L,q,far)=>{
   }
   if(!far)spots(b,[3,7,12,15,20,25],3.34,-.32);
 };
+
+// East side of the service road. Local x starts at the north end.
+function workshopEast(b,L,q,far){
+  if(q.e.n[1]>-.9)return backing(b,L,q,far);
+  const n=q.len, charcoal=0x303036;
+  const board=(key,a,e,y,h,d=.36)=>sign(b,key,a,e,y,y+h,d,parseInt(signs[key][2],16),far);
+  if(L.id===1774){
+    frontage(b,L,q,far,'quickService quickService quickService');
+    return;
+  }
+  if(L.id===1773){
+    wall(b,L,n,[],0xe9e6da,far);
+    b.box('metal',0,n,3.3,6.45,-.06,0,0xd7d9d2,'s');
+    b.box('metal',12,19,0,3.78,-.18,0,0x777f84,'s');
+    for(const x of [12,15.5,19])b.box('metal',x-.06,x+.06,0,3.83,-.23,0,0x323843,'s');
+    for(let y=.15;y<3.9;y+=.61)b.box('metal',12,19,y,y+.06,-.24,0,0x404751,'s');
+    board('shaji',17.6,25,4.42,1.25);
+    board('seam',.05,12,3.05,1.35);
+    if(far)return;
+    for(let x=.1;x<n;x+=.28)b.box('metal',x,x+.023,3.3,6.45,-.092,-.06,0xadafa8,'s');
+    for(let x=12;x<19;x+=.13)b.box('metal',x,x+.025,.05,2.35,-.26,-.22,0x404751,'s');
+    for(const x of [4,10,22,24]){
+      b.box('metal',x,x+1.07,2.15,2.92,-.48,0,0xc9c8ba,'s');
+      for(let y=2.24;y<2.87;y+=.068)b.box('metal',x+.11,x+.95,y,y+.026,-.51,-.48,0x615f59,'s');
+    }
+    return;
+  }
+  const machinery=L.id===1771;
+  const bays=machinery?['noor','noor','teu','surMach','surMach','heavy']:['brakes','futureLight','washBlack','usedSale','dent'];
+  const w=n/bays.length;
+  wall(b,L,n,bays.map((_,i)=>cut(i*w+.14,(i+1)*w-.14,0,3.25)),0xe9dfcd,far);
+  bays.forEach((key,i)=>{
+    const a=i*w,e=a+w;
+    if(['heavy','brakes','teu','noor'].includes(key)){
+      b.box('metal',a+.12,e-.12,0,3.25,-.05,.01,0xd6d2c7,'s');
+      if(key==='noor'){
+        b.box('metal',a+w/2-.03,a+w/2+.03,0,3.25,-.1,0,0x666663,'s');
+        print(b,'halbanNorth','noorGlass',e-.72,a+.72,1.63,2.2,-.13);
+      }else if(!far)for(let y=.12;y<3.25;y+=.12)b.face('metal',a+.13,e-.13,y,y+.022,-.065,0x8e897e);
+    }else show(b,a+.14,e-.14,3.25,far,{n:4,at:1,two:true,in:'cars'});
+    if(!machinery&&i>=2){
+      b.box('board',a,e,3.25,5.81,-.21,0,charcoal,'s');
+      b.face('dark',a+.07,e-.07,3.3,4.74,-.23,0x272731);
+      if(!far)for(let y=4.8;y<5.8;y+=.16)b.box('metal',a,e,y,y+.086,-.32,-.21,0x171719,'s');
+    }else{
+      b.box('board',a+.13,e-.13,3.28,5.35,-.07,0,0xe1ded6,'s');
+      if(!far&&key==='noor'){
+        for(let k=0;k<10;k++){
+          const x=a+.22+k*.36;
+          b.box('metal',x,x+.3,3.38,5.23,-.11,0,k%2?0x78848a:0xa9b1af,'s');
+          b.face('dark',x+.04,x+.25,4.87,5.18,-.13,0x36424a);
+        }
+      }else if(!far&&key==='teu'){
+        b.box('board',a+.9,a+2.9,3.85,4.48,-.11,0,0xb43731,'s');
+        for(const x of [a+1.06,a+2.44])b.face('dark',x,x+.41,3.56,4,-.14,0x27252b);
+        for(const x of [a+.94,a+1.98,a+3])b.face('metal',x,x+.12,3.96,5.04,-.12,0x2c3138);
+        b.face('metal',a+.9,a+2.1,5,5.1,-.12,0x2c3138);
+        b.face('metal',a+3,a+3.83,3.89,3.98,-.12,0x2c3138);
+      }else if(!far&&key==='futureLight'){
+        for(let k=0;k<6;k++)for(let j=0;j<3;j++){
+          const x=a+.32+k*.63,y=3.54+j*.54;
+          b.face('metal',x,x+.52,y,y+.29,-.12,0x354664);
+          b.face('board',x+.06,x+.43,y+.06,y+.18,-.13,k%2?0xb84b37:0xa4bdcc);
+        }
+      }
+      else if(!far)for(let j=0;j<4;j++){
+        const x=a+.35+j*w*.22;
+        b.box('metal',x,x+.68,3.56,5.07,-.11,0,0x87959d,'s');
+        for(let k=0;k<3;k++)b.face('dark',x+.08,x+.6,3.67+k*.47,3.98+k*.47,-.13,0x384453);
+      }
+    }
+    if(bays[i-1]!==key)board(key,a,bays[i+1]===key?e+w:e,5.53,1.45);
+    if(!far)spots(b,[(a+e)/2],3.24,-.44);
+  });
+}
+for(const id of [1771,1772,1773,1774])northWalls[id]=workshopEast;
