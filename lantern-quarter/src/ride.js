@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand } from './hands.js';
 import { heightAt, resolve } from './layout.js';
+import { abroad, backs, clearWay, narrow, report, rideable, stood } from './traffic.js';
 import { GARAGE, RAIL, STABLE, TIED, country, rideKeep } from './land.js';
 import { Cord, HOOK, SEAT, Strip, Tack } from './tack.js';
 import { Kit } from './geo.js';
@@ -43,6 +44,7 @@ export const flat = (k, at, o, f, curl = 0.12) => { a.set(...o).normalize(); b.s
 const NONE = [];
 export const legs = hero => { const R = hero.rig, A = R.at, P = n => new V().setFromMatrixPosition(R.restW[A[n]]), rq = n => new Q().setFromRotationMatrix(R.restW[A[n]]); return LEG.map(n => { const [H, K, F, T] = n.map(P); return { n, l1: H.distanceTo(K), l2: K.distanceTo(F), d1: K.clone().sub(H).normalize(), d2: F.clone().sub(K).normalize(), q1: rq(n[0]), q2: rq(n[1]), q3: rq(n[2]), ball: T.clone().sub(F), toe: T.y }; }); };
 
+const h_ = o => !!o.h?.group.visible;
 export class Ride {
   constructor(roam, hero, scene, mats, sound, note, o = {}) {
     this.name = 'bay'; this.home = TIED; this.root = [RAIL.x + 0.052, RAIL.y - 0.03, TIED.z + 0.02]; Object.assign(this, o); this.o = roam; this.h = roam.h; this.hero = hero; this.sound = sound; this.note = note; this.tack ??= new Tack(this.h, mats); this.lead = new Lead(scene, mats, this.root); this.state = 'tied'; this.calm = false; this.k = 0; this.t = 0; this.act = null; this.F = new M4(); this.Fq = new Q(); this.G = new M4(); this.Gq = new Q(); this.hold = [null, null]; this.runT = 0; this.wasV = 0; this.feet = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.shut = 0; this.told = false; this.fork = 0; this.rise = 0; this.up = 0; this.hook = { p: new V(), k: 0, yaw: 0 };
@@ -209,17 +211,17 @@ export class Ride {
   }
   /** The rope, wherever its other end is; and the horse led home once nobody is there to see. */
   tail(dt, cam) {
-    const C = cam.position, near = hypot(C.x - this.root[0], C.z - this.root[2]) < 45 && country(C.x, C.z); this.lead.group.visible = near; if (near) this.rope(dt); if (this.state !== 'left' || this.walk) return;
-    const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < 14 || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(this.home.x, this.home.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
+    const C = cam.position, near = hypot(C.x - this.root[0], C.z - this.root[2]) < 45 && country(C.x, C.z); report('bay', h_(this), this.h.pos.x, this.h.pos.z, this.h.yaw, -1.0, 1.5, 0.35, this.on ? this.h.v : 0); this.lead.group.visible = near; if (near) this.rope(dt); if (this.state !== 'left' || this.walk) return;
+    const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < (country(x, z) ? 14 : 45) || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(this.home.x, this.home.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
   }
   rope(dt) { if (this.held && this.act) { a.copy(this.act.R.at); this.lead.update(dt, a); } else { const w = this.tied ? this.tack.bit(1, a).add(b.set(0, -0.012, 0)) : null; this.lead.update(dt, w); } }
   shape() { const B = this.barrel ||= [0, 1, 2, 3, 4, 5].map(() => ({ a: new V(), b: new V(), r: 0.3 })), at = (i, x, y, z, X2, Y2, Z2, r) => { B[i].a.set(x, y, z).applyMatrix4(this.F); B[i].b.set(X2, Y2, Z2).applyMatrix4(this.F); B[i].r = r; }; at(0, 0, 1.175, 0.42, 0, 1.18, -0.30, 0.335); const up = 0.032 * clamp((this.h.v - 1.5) / 6, 0, 1); /* the back rounds as it runs */ at(1, 0, 1.18 + up * 0.6, -0.28, 0, 1.20 + up, -0.85, 0.345); at(2, 0, 1.50, 0.18, 0, 1.52, -0.20, 0.105); at(3, 0.13, 1.585, -0.215, -0.13, 1.585, -0.215, 0.074); /* its two hips */ for (const q of [1, -1]) at(q > 0 ? 4 : 5, q * 0.10, 1.375, -0.25, q * 0.10, 1.375, -0.66, 0.17); }
 
   // ---------------------------------------------------------------- riding
-  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5 || x > GARAGE.x0 - 0.5 && z < GARAGE.z1 + 0.5) return 3; return 0; }
+  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!rideable(x, z, -98.3)) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5 || x > GARAGE.x0 - 0.5 && z < GARAGE.z1 + 0.5) return 3; return 0; }
   /** Ridden at a slant into a hedge or a fence it turns along it, as any horse would; ridden straight at one, it stops. */
   along(to) {
-    const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) if (this.shutAt(h.pos.x + s * f, h.pos.z + k * f)) return false; return true; };
+    const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) { const X = h.pos.x + s * f, Z = h.pos.z + k * f; if (this.shutAt(X, Z) || stood(X, Z, 0.5)) return false; } return true; };
     if (abs(wrap(to - h.yaw)) > 1.6 || open(to)) { this.lean2 = 0; return to; } const w = this.lean2 || (wrap(h.yaw - to) < 0 ? -1 : 1); for (let i = 1; i < 12; i++) for (const q of [w, -w]) if (open(to + q * i * 0.12)) { this.lean2 = q; return to + q * i * 0.12; } return h.v < 0.6 ? h.yaw : to;
   }
   steer(dt, m, mag, cam) {
@@ -227,12 +229,12 @@ export class Ride {
     if (this.pushed) { const er = wrap(this.along(atan2(wx, wz)) - h.yaw), v = h.v, lim = lerp(lerp(0.95, 0.85, smooth(v, 0, 2)), 0.42, smooth(v, 3, 9)); back = abs(er) > 2.15 && (v > 0.5 || this.was2); this.was2 = back && v > 0.12;
       if (back) this.runT = 0; else { this.runT = m.run ? this.runT + dt : max(0, this.runT - dt * 3); want = m.run ? min(9.6, 3.4 + max(0, this.runT - 1.6) * 1.9) : 1.75 * min(1, 0.55 + mag * 0.45); if (abs(er) > 0.9) want = min(want, abs(er) > 1.6 ? 0.55 : 1.6); turn = clamp(er * 1.9, -lim, lim); } } else this.runT = 0;
     // it stops of its own accord before whatever it cannot get through
-    const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note(`The ${this.name} will not go in among the houses`, 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
+    const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (!back) want = min(want, sqrt(clearWay(h.pos.x, h.pos.z, h.yaw, 1.7, 0.42, 9, h.y) * 4.6)); if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note(`The ${this.name} will not go in among the houses`, 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
     h.want = want; h.turn = damp(h.turn, turn, 4, dt); this.pull = damp(this.pull || 0, back || !this.pushed && h.v > 0.5 ? 1 : 0, 6, dt);
   }
   /** Kept out of walls, trees and hedges all along its length: pushed aside, and turned by the push. */
   clear() {
-    const h = this.h; for (let it = 0; it < 2; it++) { const s = sin(h.yaw), k = cos(h.yaw); let px = 0, pz = 0, tq = 0; for (const [f, r] of BODY) { a.set(h.pos.x + s * f, h.pos.y, h.pos.z + k * f); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); if (b.x > -98.0) b.x = -98.0; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; if (abs(dx) > abs(px)) px = dx; if (abs(dz) > abs(pz)) pz = dz; tq += f * (dx * k - dz * s) / (f * f + 0.6); }
+    const h = this.h; for (let it = 0; it < 2; it++) { const s = sin(h.yaw), k = cos(h.yaw); let px = 0, pz = 0, tq = 0; for (const [f, r] of BODY) { a.set(h.pos.x + s * f, h.pos.y, h.pos.z + k * f); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); if (b.x > -98.0 && backs(b.x, b.z)) b.x = -98.0; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; if (abs(dx) > abs(px)) px = dx; if (abs(dz) > abs(pz)) pz = dz; tq += f * (dx * k - dz * s) / (f * f + 0.6); }
       if (!px && !pz) break; h.pos.x += px * 0.8; h.pos.z += pz * 0.8; h.yaw += clamp(tq, -0.03, 0.03); const ahead = px * s + pz * k; if (ahead < -0.004) h.v = min(h.v, max(0.2, h.v * 0.9)); }
   }
   /** The rider goes with it: sits to the walk, rises to the trot, stands a little over the gallop. */

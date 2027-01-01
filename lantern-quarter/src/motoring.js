@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand, tool } from './hands.js';
 import { heightAt } from './layout.js';
+import { abroad, backs, clearWay, narrow, report, rideable, stood } from './traffic.js';
 import { GARAGE, HOME, STABLE, country, driveway } from './land.js';
 import { BASE, Car, ON } from './motor.js';
 import { Ride, Track, legs } from './ride.js';
@@ -11,8 +12,8 @@ const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4, { clamp, damp
 const Y = new V(0, 1, 0), ONE = new V(1, 1, 1), a = new V(), b = new V(), c = new V(), d = new V(), q = new Q(), q1 = new Q();
 const STEP = [1.04, 0.92], FRONT = [-0.09, 3.02], TOP = 3.45, CRANK = 3.65, SIT = 1.137, OUT = 1.12; // where one stands to climb in, and to turn the handle; how long each takes; how high the hips are, seated
 /** What is hard: along from the back axle, how far out, and how round. */
-const BODY = [[-0.42, 0.44, 0.32], [-0.42, -0.44, 0.32], [0.20, 0.46, 0.31], [0.20, -0.46, 0.31], [0.80, 0.46, 0.31], [0.80, -0.46, 0.31], [1.40, 0.46, 0.31], [1.40, -0.46, 0.31], [2.02, 0.46, 0.31], [2.02, -0.46, 0.31], [2.12, 0, 0.36]];
-const FEEL = [[2.16, 0.42, 0.40], [2.16, -0.42, 0.40], [1.05, 0.46, 0.36], [1.05, -0.46, 0.36], [-0.15, 0.46, 0.36], [-0.15, -0.46, 0.36]]; // the corners a driver keeps in mind
+const BODY = [[-0.42, 0.44, 0.32], [-0.42, -0.44, 0.32], [0.20, 0.46, 0.31], [0.20, -0.46, 0.31], [0.80, 0.46, 0.31], [0.80, -0.46, 0.31], [1.40, 0.46, 0.31], [1.40, -0.46, 0.31], [2.02, 0.46, 0.31], [2.02, -0.46, 0.31], [2.12, 0, 0.36], [2.30, 0.55, 0.19], [2.30, -0.55, 0.19]];
+const FEEL = [[2.20, 0.44, 0.40], [2.20, -0.44, 0.40], [1.05, 0.46, 0.36], [1.05, -0.46, 0.36], [-0.15, 0.46, 0.36], [-0.15, -0.46, 0.36]]; // the corners a driver keeps in mind
 const RIM0 = [0.62, PI - 0.62]; // where on the wheel the hands like to be: left, right
 
 export class Motoring {
@@ -138,16 +139,16 @@ export class Motoring {
   }
   /** Lamps, smoke and sound wherever it is; and taken home when nobody is there to see. */
   tail(dt, cam, pl) {
-    const C = this.car, p = cam.position, r = hypot(p.x - C.pos.x, p.z - C.pos.z); C.group.visible = this.on || r < 150 && (p.z > -70 || country(p.x, p.z)) && p.x < -40; this.idle(dt, pl); this.beam.set(C, cam); this.smoke.update(dt, cam); this.sound?.motor?.(dt, C.pos.x, C.pos.z, C.run, C.rev, abs(C.v), C.jolt); if (this.state !== 'left' || this.walk || this.alive) return;
-    const w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - p.x, dz = z - p.z, l = hypot(dx, dz); return l < 16 || l < far && (dx * w.x + dz * w.z) / l > 0.3; }; if (!C.group.visible || !seen(C.pos.x, C.pos.z, 160) && !seen(HOME.x, HOME.z, country(p.x, p.z) ? 160 : 14)) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.home(); } } else this.gone = 0;
+    const C = this.car, p = cam.position, r = hypot(p.x - C.pos.x, p.z - C.pos.z); C.group.visible = this.on || r < 150 && (p.z > -70 || country(p.x, p.z)) && (p.x < -40 || abroad(p.x, p.z)); this.idle(dt, pl); report('car', C.group.visible, C.pos.x, C.pos.z, C.yaw, -0.9, 3.0, 0.80, this.on ? C.v : 0); this.beam.set(C, cam); this.smoke.update(dt, cam); this.sound?.motor?.(dt, C.pos.x, C.pos.z, C.run, C.rev, abs(C.v), C.jolt); if (this.state !== 'left' || this.walk || this.alive) return;
+    const w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - p.x, dz = z - p.z, l = hypot(dx, dz); return l < (country(x, z) ? 16 : 45) || l < far && (dx * w.x + dz * w.z) / l > 0.3; }; if (!C.group.visible || !seen(C.pos.x, C.pos.z, 160) && !seen(HOME.x, HOME.z, country(p.x, p.z) ? 160 : 14)) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.home(); } } else this.gone = 0;
   }
 
   // ---------------------------------------------------------------- driving
   roll(dt) { const C = this.car, to = this.wantV || 0, v = C.v, up = to > v ? lerp(1.7, 0.75, clamp(v / 8, 0, 1)) : v > 0 ? (this.pushed && to > 0.5 ? 1.6 : 3.4) : 2; C.v += clamp(to - v, -up * dt, up * dt); if (abs(C.v) < 0.03 && !to) C.v = 0; const lim = 1.25 * dt; C.st += clamp((this.wantS || 0) - C.st, -lim, lim); this.w = C.v * tan(C.st) / BASE; C.yaw += this.w * dt; C.pos.x += sin(C.yaw) * C.v * dt; C.pos.z += cos(C.yaw) * C.v * dt; }
-  shutAt(x, z, r = 0.8) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, r); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > (z > -8.5 ? -98.7 : -97.2)) return 2; if (x > STABLE.x0 - 1 && x < STABLE.x1 + 1 && z > STABLE.z0 - 1.2 && z < STABLE.z1 + 1) return 3; return 0; }
+  shutAt(x, z, r = 0.8) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, r); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!rideable(x, z, z > -8.5 ? -98.7 : -97.2)) return 2; if (narrow(x, z)) return 3; if (x > STABLE.x0 - 1 && x < STABLE.x1 + 1 && z > STABLE.z0 - 1.2 && z < STABLE.z1 + 1) return 3; return 0; }
   /** Drives it on in the mind, towards a heading, for D metres: how far it gets with every wheel and corner clear, and what stops it. */
   run(to, D) {
-    const C = this.car, h = 0.5, most = this.most(C.v), v = max(2, C.v); let x = C.pos.x, z = C.pos.z, y = C.yaw, st = C.st; for (let l = h; l <= D; l += h) { const want = clamp(wrap(to - y) * 1.25, -most, most), lim = 1.25 * h / v; st += clamp(want - st, -lim, lim); y += tan(st) / BASE * h; const s = sin(y), k = cos(y); x += s * h; z += k * h; for (const [f, o, r] of FEEL) { const g = this.shutAt(x + s * f + k * o, z + k * f - s * o, r); if (g) { this.why = g; return l - h; } } } return D;
+    const C = this.car, h = 0.5, most = this.most(C.v), v = max(2, C.v); let x = C.pos.x, z = C.pos.z, y = C.yaw, st = C.st; for (let l = h; l <= D; l += h) { const want = clamp(wrap(to - y) * 1.25, -most, most), lim = 1.25 * h / v; st += clamp(want - st, -lim, lim); y += tan(st) / BASE * h; const s = sin(y), k = cos(y); x += s * h; z += k * h; for (const [f, o, r] of FEEL) { const X = x + s * f + k * o, Z = z + k * f - s * o, g = this.shutAt(X, Z, r) || (stood(X, Z, r) ? 4 : 0); if (g) { this.why = g; return l - h; } } } return D;
   }
   most(v) { return min(0.68, atan(BASE * 2.6 / max(0.5, v * v))); }
   /** The heading to steer for: the one that is asked, or the nearest to it by which the car gets through. */
@@ -162,6 +163,7 @@ export class Motoring {
     const C = this.car, s = sin(cam.yaw), k = cos(cam.yaw), wx = -m.y * s - m.x * k, wz = -m.y * k + m.x * s; this.pushed = mag > 0.12; let want = 0, st = C.st * (C.v ? 0.9 : 1), back = false;
     if (this.pushed) { const raw = atan2(wx, wz), er0 = wrap(raw - C.yaw); back = abs(er0) > 2.15; if (back) { this.held = (this.held || 0) + dt; if (C.v < 0.05 && (this.held > 0.35 || C.v < 0)) { want = m.run ? -1.9 : -1.2; st = clamp(wrap(er0 - PI) * 1.1, -0.55, 0.55); } } else { this.held = 0; const er = wrap(this.along(this.ruts(raw)) - C.yaw), most = this.most(C.v); st = clamp(er * 1.25, -most, most); want = (m.run ? 8.6 : 3.4) * min(1, 0.45 + mag * 0.55); want *= clamp(1 - C.pitch * -1.4, 0.55, 1.15); if (this.rut) want = min(want, this.rut); if (abs(er) > 0.25) want = min(want, lerp(4.2, 1.7, smooth(abs(er), 0.25, 1.1))); } } else this.held = 0;
     const fs = sin(C.yaw), fc = cos(C.yaw); let hit = 0; if (this.pushed && !back) { if (this.block2) { want = min(want, sqrt(max(0, this.free - 0.25) * 4.4)); if (this.free < 0.6) hit = this.block2; } } else this.lead = undefined; const wall = () => this.shutAt(C.pos.x - fs * 1.05, C.pos.z - fc * 1.05, 0.62); if (back && wall()) want = 0;
+    if (!back) want = min(want, sqrt(clearWay(C.pos.x, C.pos.z, C.yaw, 3.05, 0.78, 14, C.y) * 4.4));
     // no room to finish the turn: he backs off with the wheel hard over and has another go at it, as anyone would
     if (!this.pushed || back) this.shunt = this.goes = 0; else { const er = wrap(atan2(wx, wz) - C.yaw); if (this.shunt > 0) { this.shunt -= dt; if (wall()) this.shunt = 0; else { want = -1.25; st = -Math.sign(er) * 0.62; hit = 0; } } else if (hit && abs(C.v) < 0.12 && abs(er) > 0.35 && (this.goes || 0) < 4) { this.shunt = 1.7; this.goes = (this.goes || 0) + 1; this.lead = undefined; } else if (C.v > 2.2) this.goes = 0; }
     if (hit && this.pushed && !back && C.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('The motor car would frighten the horses in there', 'Leave it outside') : hit === 2 ? this.note('The motor car cannot go in among the houses', 'Get down, or drive out by the gate') : this.note('There is no way through here', 'Pull back, and keep pulling, to back up'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt); this.wantV = want; this.wantS = st;
@@ -169,7 +171,7 @@ export class Motoring {
   /** Wheels, body and lamps are kept out of whatever is solid: shifted, and turned by the push. */
   clear() {
     const C = this.car; for (let it = 0; it < 4; it++) {
-      const s = sin(C.yaw), k = cos(C.yaw); let px = 0, pz = 0, tq = 0; for (const [f, o, r] of BODY) { a.set(C.pos.x + s * f + k * o, 0, C.pos.z + k * f - s * o); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); const lim = (b.z > -8.5 ? -98.2 : -96.2) - r; if (b.x > lim) b.x = lim; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; const lat = dx * k - dz * s, fw = dx * s + dz * k, u = f / 1.6; tq += lat * u / (1 + u * u) / 1.6 - fw * o * 0.3; const j = 1 / (1 + u * u), X = s * fw + k * lat * j, Z = k * fw - s * lat * j; if (abs(X) > abs(px)) px = X; if (abs(Z) > abs(pz)) pz = Z; }
+      const s = sin(C.yaw), k = cos(C.yaw); let px = 0, pz = 0, tq = 0; for (const [f, o, r] of BODY) { a.set(C.pos.x + s * f + k * o, 0, C.pos.z + k * f - s * o); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); const lim = (b.z > -8.5 ? -98.2 : -96.2) - r; if (b.x > lim && backs(b.x, b.z)) b.x = lim; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; const lat = dx * k - dz * s, fw = dx * s + dz * k, u = f / 1.6; tq += lat * u / (1 + u * u) / 1.6 - fw * o * 0.3; const j = 1 / (1 + u * u), X = s * fw + k * lat * j, Z = k * fw - s * lat * j; if (abs(X) > abs(px)) px = X; if (abs(Z) > abs(pz)) pz = Z; }
       if (!px && !pz && !tq) break; C.pos.x += clamp(px * 0.8, -0.05, 0.05); C.pos.z += clamp(pz * 0.8, -0.05, 0.05); C.yaw += clamp(tq, -0.012, 0.012); if (it === 0 && (px * s + pz * k) * C.v < -0.004) C.v *= 0.80;
     }
     const d = this.deep(), P = this.fit ??= { x: 1e9, z: 0, yaw: 0, d: 0 }; if (d > 0.03 && d >= P.d - 1e-4 && hypot(P.x - C.pos.x, P.z - C.pos.z) < 0.35) { C.pos.x = P.x; C.pos.z = P.z; C.yaw = P.yaw; C.v = 0; } else { P.x = C.pos.x; P.z = C.pos.z; P.yaw = C.yaw; P.d = d; }

@@ -17,7 +17,7 @@ export const WALK = [
   // the Long Bridge, the corners in its walls where one may stand out of the way, and the open place at its foot
   { id: 'long',   x0: -88, z0: 71.5, x1: -29.5, z1: 80.5, own: true },
   ...[-76.5, -65, -53, -41.5].flatMap((x, i) => { const a = Math.round((x - 1) * 2) / 2; return i % 3 ? [{ id: 'boothN' + i, x0: x - 2.5, z0: 67.5, x1: x + 2.5, z1: 71.5, own: true }, { id: 'boothS' + i, x0: x - 2.5, z0: 80.5, x1: x + 2.5, z1: 84.5, own: true }] : [{ id: 'nookN' + i, x0: a, z0: 70.5, x1: a + 2, z1: 71.5, own: true }, { id: 'nookS' + i, x0: a, z0: 80.5, x1: a + 2, z1: 81.5, own: true }]; }),
-  { id: 'foot',   x0: -95, z0: 69.5, x1: -88, z1: 82.5, own: true },
+  { id: 'foot',   x0: -95.5, z0: 69.5, x1: -88, z1: 82.5, own: true },
   // the ferry: a stage at the quay, another across the river, and the wharf it serves
   { id: 'fquay',  x0: -35,  z0: -6,   x1: -30, z1: -4, own: true },
   { id: 'fstage', x0: -78,  z0: -2,   x1: -72, z1: 0,  own: true },

@@ -7,7 +7,7 @@ import { Instances, Kit } from './geo.js';
 import { field, surface as relief } from './textures.js';
 import { arched, LEAN, step, way } from './hollow.js';
 import { buildHouse, pump } from './inn.js';
-import { arch, BED, beyond, camber, CLEARING, CROSS, ease, FORK, ground, HALF, heights, hem, INN, lumps, MERE, MILL, MOUND, NX, NZ, road, roadAt, SPAN, STREAM, streamX, surface, wood, X0, Z0 } from './land.js';
+import { arch, BED, beyond, camber, CLEARING, CROSS, ease, FORK, ground, HALF, heights, hem, INN, lumps, MERE, MILL, MOUND, NX, NZ, road, roadAt, SPAN, STREAM, streamX, surface, TEE, tee, wood, X0, Z0 } from './land.js';
 
 const PI = Math.PI, TAU = PI * 2, E = PI / 2, _c = new THREE.Color(), _d = new THREE.Color();
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, shade = (c, k) => _c.set(c).multiplyScalar(k).getHex(), blend = (a, b, t) => _c.set(a).lerp(_d.set(b), clamp(t)).getHex();
@@ -71,6 +71,7 @@ export function tone(x, z) {
   { const d = Math.abs(x - streamX(z)); if (d < 6 && x < -246) { const k = ease(3.8, 2.2, d + 0.7 * n); c = blend(c, 0x54493a, k); t = 1 - k; } } { const d = Math.hypot((x - MERE.x) * 0.82, z - MERE.z); if (d < MERE.r + 6) { const k = ease(MERE.r + 3, MERE.r, d + 2 * n); c = blend(c, 0x54493a, k); t = Math.min(t, 1 - k); } }
   let hub = 0; if (x < -270) for (const h of HUBS) hub = Math.max(hub, ease(h[2] + 1.2, h[2] - 1.6, Math.hypot(x - h[0] - h[3], z - h[1] - h[4]) + 0.8 * n));
   let bare = 0, wet = 0; if (r && r.d < 3.4) { const a = Math.abs(r.e), near = x < -270 ? HUBS.reduce((k, h) => Math.max(k, ease(9, 3, Math.hypot(x - h[0], z - h[1]))), 0) : 0; bare = ease(HALF + 0.35, HALF - 0.35, a + 0.22 * n + 0.10 * m); const g = 0.78 + 0.05 * Math.sin(r.s * 0.21); wet = Math.exp(-(((a - g) / 0.16) ** 2)) * (1 - near); const crown = ease(0.42, 0.12, a + 0.14 * m - 0.10 * n) * (1 - near) * (w > 0.3 ? 0.55 : 0.85); bare *= 1 - crown; if (arch(x, z)) bare = 1; }
+  if (x < -119 && x > -137 && z < 2 && z > -12) { const t = tee(x, z); if (t < 1e8) bare = Math.max(bare, ease(0.55, -0.35, t + 0.35 * n)); else if (z < 0) bare = Math.max(bare, ease(7.5, 4, Math.abs(x - TEE.x)) * ease(2.2, 1.6, r.d + 0.2 * n)); }
   if (x < -490 && x > -497 && z < -15) { const u = clamp(((x + 493.1) * -2.5 + (z + 17.5) * -2.1) / 10.66), d = Math.hypot(x + 493.1 + 2.5 * u, z + 17.5 + 2.1 * u); hub = Math.max(hub, ease(1.75, 0.95, d + 0.35 * n + 0.15 * m)); } // in at the stable doors
   bare = Math.max(bare, hub); if (bare > 0) { c = blend(c, shade(blend(0x8a7a62, 0x76664e, 0.5 + 0.5 * m), 1 - 0.34 * wet), bare); t *= 1 - bare; }
   { const d = Math.hypot(x - CLEARING.x, z - CLEARING.z); if (d < 9) { const m0 = Math.hypot(x - MOUND.x, z - MOUND.z), k = ease(8.0, 6.0, d + 0.9 * n); if (k > 0) { c = blend(c, blend(0x8e7a5e, 0x6c5c48, 0.5 + 0.5 * m), k); c = blend(c, 0x46403a, ease(5.4, 2.4, m0 + 0.8 * n + 0.5 * m) * 0.85); t *= 1 - k; } } } // trodden bare, and black with dust round the mound
@@ -92,16 +93,18 @@ const lay = (scene, g, mat, tag) => { const m = new THREE.Mesh(g, mat); m.receiv
 const ACROSS = [-3.4, -3.0, -2.6, -2.3, -2.05, -1.8, -1.5, -1.2, -1.02, -0.90, -0.78, -0.66, -0.52, -0.28, 0, 0.28, 0.52, 0.66, 0.78, 0.90, 1.02, 1.2, 1.5, 1.8, 2.05, 2.3, 2.6, 3.0, 3.4];
 const DISCS = [[...FORK, 9.5], [INN.x, INN.z, 14.5], [MILL.x, MILL.z, 16], [CLEARING.x, CLEARING.z, 6.0]], inDisc = (x, z, m) => x < -270 && DISCS.some(d => Math.hypot(x - d[0], z - d[1]) < d[2] - m);
 /** The road from step a to step b of the plan, ruts and all, in lengths of some forty metres. Where roads meet there is one round piece of ground instead. */
-export function roadway(scene, mat, a, b) {
+export function roadway(scene, mat, a, b, across = ACROSS) { const ACROSS = across;
   const out = [], run = (a, b) => { for (let i = a; i < b; i += 40) piece(i, Math.min(b, i + 40)); }, piece = (a, b) => out.push(lay(scene, soil(ACROSS.length - 1, b - a, (i, j) => { const p = road[a + j], k = i === 0 || i === ACROSS.length - 1, e = Math.hypot(p.x - SPAN.x, p.z - SPAN.z) < 9.4 ? clamp(ACROSS[i], -2.42, 2.42) : ACROSS[i]; return [p.x - p.tz * e, p.z + p.tx * e, undefined, k ? -0.35 : 0, 1]; }, surface, 0.10), mat, 'land'));
   for (let i = a, s = -1; i <= b; i++) { const p = road[i], o = i === b || i === road.length - 1 || road[i + 1].L !== p.L || inDisc(p.x, p.z, 0.7); if (!o && s < 0) s = i; if (o && s >= 0) { if (i > s) run(s, i); s = -1; } } return out;
 }
+/** A piece of the same ground over a rectangle, where two roads run together. */
+export const groundPiece = (scene, mat, x0, z0, x1, z1, step) => { const nu = Math.round((x1 - x0) / step), nv = Math.round((z1 - z0) / step); return lay(scene, soil(nu, nv, (i, j) => [x0 + (x1 - x0) * i / nu, z0 + (z1 - z0) * j / nv], surface, 0.10), mat, 'land'); };
 /** A tuft of n blades standing about its root. */
 export const tuft = (n, seed = 5) => { const P = [], N = [], C = [], A = [], I = [], r = rng(seed); for (let i = 0; i < n; i++) { const a = r() * TAU, l = 0.55 + 0.45 * r(), o = 0.25 + 0.5 * r(), w = 0.013, cx = Math.cos(a), cz = Math.sin(a), s = P.length / 3; for (const [t, k] of [[0, 1], [0.55, 0.8], [1, 0.06]]) for (const e of [-1, 1]) { if (t === 1 && e > 0) continue; P.push(cx * (0.05 + o * t * t * 0.8) - cz * w * k * e, l * t * (1 - 0.18 * o * t), cz * (0.05 + o * t * t * 0.8) + cx * w * k * e); N.push(cx * 0.4, 0.85, cz * 0.4); const g = 0.24 + 0.40 * t; C.push(g, g, g); A.push(t * t); } I.push(s, s + 1, s + 2, s + 1, s + 3, s + 2, s + 2, s + 3, s + 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(P.length / 3 * 2).fill(0), 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aWind', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); return g; };
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Grass on the crown between the ruts and along both edges of the road. */
 export function verge(scene, mats, a, b, list) {
-  const g = new Instances(tuft(11, 9), mats.blade), r = rng(3300 + a); for (let i = a; i < b; i++) { const p = road[i]; if (Math.hypot(p.x - SPAN.x, p.z - SPAN.z) < 10 || inDisc(p.x, p.z, 2.5)) continue; const w = wood(p.x, p.z); for (let k = 0; k < 17; k++) { const mid = k < 7, e = mid ? r.range(-0.34, 0.34) : (r() < 0.5 ? -1 : 1) * r.range(1.42, 2.5), t = r(), x = p.x - p.tz * e + p.tx * t, z = p.z + p.tx * e + p.tz * t; if (r() < w * 0.75 || lumps(x * 0.9, z * 0.9) < (mid ? -0.35 : -0.7)) continue; const h = mid ? r.range(0.05, 0.13) : r.range(0.08, 0.20) + 0.13 * ease(1.7, 2.4, Math.abs(e)); g.add(v3(x, surface(x, z) - 0.015, z), h * 1.25, h, h * 1.25, shade(r.pick([0x5a6442, 0x686a48, 0x525e3e]), r.range(0.45, 0.85)), r() * TAU); } }
+  const g = new Instances(tuft(11, 9), mats.blade), r = rng(3300 + a); for (let i = a; i < b; i++) { const p = road[i]; if (Math.hypot(p.x - SPAN.x, p.z - SPAN.z) < 10 || inDisc(p.x, p.z, 2.5)) continue; const w = wood(p.x, p.z); for (let k = 0; k < 17; k++) { const mid = k < 7, e = mid ? r.range(-0.34, 0.34) : (r() < 0.5 ? -1 : 1) * r.range(1.42, 2.5), t = r(), x = p.x - p.tz * e + p.tx * t, z = p.z + p.tx * e + p.tz * t; if (x < -120 && x > -136 && (z > -9.2 && z < 1.6 || mid && z < 1.6)) continue; if (r() < w * 0.75 || lumps(x * 0.9, z * 0.9) < (mid ? -0.35 : -0.7)) continue; const h = mid ? r.range(0.05, 0.13) : r.range(0.08, 0.20) + 0.13 * ease(1.7, 2.4, Math.abs(e)); g.add(v3(x, surface(x, z) - 0.015, z), h * 1.25, h, h * 1.25, shade(r.pick([0x5a6442, 0x686a48, 0x525e3e]), r.range(0.45, 0.85)), r() * TAU); } }
   const m = g.buildCells(scene, 40, true); for (const i of m) { i.castShadow = false; i.userData.range = 75; } list.push(...m); return m;
 }
 
@@ -137,9 +140,12 @@ function bridge(K) {
 
 // ---------------------------------------------------------------- what keeps one on the road
 /** The edges of everything one can walk on, as lines of points, cut wherever what stands there changes. */
-function edges(off) {
+/** Where the new road to the bridge begins in the list of steps: farm.js draws that one, the rest is drawn here. */
+const MAIN = road.findIndex(p => p.L.id === 'toll');
+export function edges(off, pick = () => true) {
   const out = [], push = P => { let c = null; for (const p of P) { const t = p && beyond(p[0], p[1]) > off - 0.12 ? hem(p[0], p[1]) : null; if (!t) { c = null; continue; } if (!c || c.t !== t) { const l = c?.P.at(-1); c = { t, P: l ? [l] : [] }; out.push(c); } c.P.push(p); } };
-  const L = new Set(road.map(p => p.L)); for (const l of L) for (const s of [-1, 1]) { const P = []; for (let i = l.a; i < l.b; i++) { const p = road[i], e = s * (p.w + off); P.push(p.x < -106.5 ? [p.x - p.tz * e, p.z + p.tx * e, -p.tz * s, p.tx * s] : null); } push(P); }
+  const L = new Set(road.map(p => p.L)); for (const l of L) if (pick(l)) for (const s of [-1, 1]) { const P = []; for (let i = l.a; i < l.b; i++) { const p = road[i], e = s * (p.w + off); P.push(p.x < -106.5 ? [p.x - p.tz * e, p.z + p.tx * e, -p.tz * s, p.tx * s] : null); } push(P); }
+  if (!pick(road[0].L)) return out.filter(o => o.P.length > 1);
   for (const [x, z, r] of [[INN.x, INN.z, INN.r], [MILL.x, MILL.z, MILL.r], [FORK[0] - 1.5, FORK[1] - 1, 6.2]]) { const n = Math.round(TAU * r), P = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU; P.push([x + Math.cos(a) * (r + off), z + Math.sin(a) * (r + off), Math.cos(a), Math.sin(a)]); } push(P); }
   for (const o of out) if (o.t === 'rail') for (const last of [false, true]) { // a rail that comes to the bridge ends in its pier
     const P = o.P, end = () => P[last ? P.length - 1 : 0], A = q => (q[0] - SPAN.x) * SPAN.dx + (q[1] - SPAN.z) * SPAN.dz, e0 = end(); if (Math.abs(A(e0)) > 11.5) continue;
@@ -152,7 +158,7 @@ function edges(off) {
 }
 /** Any line of points made into a way of asking for the place s metres along it. */
 const along = P => { const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const f = s => { let i = 1; while (i < P.length - 1 && S[i] < s) i++; const t = clamp((s - S[i - 1]) / (S[i] - S[i - 1] || 1)), a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { x: mix(a[0], b[0], t), z: mix(a[1], b[1], t), tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, ox: mix(a[2], b[2], t), oz: mix(a[3], b[3], t) }; }; f.L = S.at(-1); return f; };
-function rails(K, P, q) {
+export function rails(K, P, q) {
   const f = along(P), n = Math.max(1, Math.round(f.L / 2.15)), s = f.L / n, G = []; for (let i = 0; i <= n; i++) { const p = f(i * s), y = ground(p.x, p.z); G.push([p.x, y, p.z]); K.push(p.x, y - 0.3, p.z, Math.atan2(-p.tz, p.tx), q.range(-0.03, 0.03), q.range(-0.03, 0.03)); K.rbox('wood', 0, 0, 0, 0.11, 1.42 + 0.06 * q(), 0.10, 0.012, shade(0x7a6e5e, q.range(0.8, 1.05)), 0.6, q() + 0.1); K.pop(); }
   for (let i = 0; i < n; i++) for (const h of [0.40, 0.70, 0.98]) { const a = G[i], b = G[i + 1], p = f((i + 0.5) * s), d = q.range(-0.03, 0.03), o = -0.065, ex = (b[0] - a[0]) / s * 0.06, ez = (b[2] - a[2]) / s * 0.06, O = [p.ox * o, p.oz * o]; K.loft('wood', [[a[0] + O[0] - ex, a[1] + h + d, a[2] + O[1] - ez], [(a[0] + b[0]) / 2 + O[0] * 1.06, (a[1] + b[1]) / 2 + h - 0.012, (a[2] + b[2]) / 2 + O[1] * 1.06], [b[0] + O[0] + ex, b[1] + h - d, b[2] + O[1] + ez]], [[0.018, 0.045], [0.017, 0.042], [0.018, 0.045]], 8, shade(0x8a7e6a, q.range(0.8, 1.06))); }
 }
@@ -334,13 +340,13 @@ function mill(K, group, mats) {
 export class Country {
   constructor(scene, mats, wind, renderer, camera) { this.scene = scene; this.mats = mats; this.wind = wind; this.r = renderer; this.cam = camera; this.group = new THREE.Group(); this.group.visible = false; this.group.matrixAutoUpdate = false; scene.add(this.group); this.list = []; this.inn = []; this.on = false; this.done = false; this.gen = null; this.wild = 0; }
   *build() {
-    const g = this.group, mats = this.mats, L = this.list, K = new Kit(), q = rng(2024); yield* terrain(g, mats.land, L); L.push(...roadway(g, mats.land, 144, road.length - 1)); yield;
+    const g = this.group, mats = this.mats, L = this.list, K = new Kit(), q = rng(2024); yield* terrain(g, mats.land, L); L.push(...roadway(g, mats.land, 144, MAIN)); yield;
     K.tag = 'water'; water(K); K.tag = 'bridge'; bridge(K); yield; const cope = new THREE.BufferGeometry(); { const k = new Kit(); k.tag = 0; k.frame(0, 0, 0); k.sheet('drystone', 10, 7, (u, v) => { const a = -u * TAU, c = v * PI, e = (t, p) => Math.sign(t) * Math.abs(t) ** p; return [e(Math.cos(a), 0.45) * e(Math.sin(c), 0.4) * 0.5, 0.42 + e(Math.cos(c), 0.5) * 0.5 + 0.04 * Math.sin(a * 3), e(Math.sin(a), 0.6) * e(Math.sin(c), 0.5) * 0.5]; }, 0xffffff, null, 0.8, 0.5, 0.2, 0.1); cope.copy(k.build(new THREE.Group(), mats)[0].geometry); }
     const copes = new Instances(cope, mats.drystone), tufts = new Instances(tuft(12, 21), mats.blade); const B = { rail: rails, pale: pales, gate: fieldGate, wall: (k, P, r) => drywall(k, P, r, copes, tufts), hedge: hedging }; this.hems = {}; let n = 0;
-    for (const e of edges(0.32)) { this.hems[e.t] = (this.hems[e.t] || 0) + 1; if (!B[e.t]) continue; for (let i = 0; i < e.P.length - 1; i += 36) { const P = e.P.slice(i, i + 37); if (P.length < 2) break; K.tag = 'e' + n++; K.frame(0, 0, 0); B[e.t](K, P, q); } yield; }
+    for (const e of edges(0.32, l => l.id !== 'toll')) { this.hems[e.t] = (this.hems[e.t] || 0) + 1; if (!B[e.t]) continue; for (let i = 0; i < e.P.length - 1; i += 36) { const P = e.P.slice(i, i + 37); if (P.length < 2) break; K.tag = 'e' + n++; K.frame(0, 0, 0); B[e.t](K, P, q); } yield; }
     for (const m of [...copes.buildCells(g, 40, true), ...tufts.buildCells(g, 40, false)]) { m.userData.range = m.material === mats.blade ? 60 : 130; L.push(m); } yield;
     K.frame(0, 0, 0); fallen(K); K.tag = 'post'; signpost(K, this.legs()); K.tag = 'mill'; this.spin = mill(K, g, mats); yield; const far = { e: 190, w: 80, p: 240 }; for (const m of K.build(g, mats, this.wind)) { m.userData.range = m.name === 'bush' ? 120 : far[String(m.userData.tag)[0]] || 0; if (m.name === 'paddy') m.castShadow = false; if (m.userData.tag === 'mill') m.userData.range = 0; L.push(m); } yield;
-    this.verge = verge(g, mats, 146, road.length, L); yield; undergrowth(g, mats, L); yield; this.grove = new Grove(g, mats); yield; this.carpet = carpet(g, mats);
+    this.verge = verge(g, mats, 146, MAIN, L); yield; undergrowth(g, mats, L); yield; this.grove = new Grove(g, mats); yield; this.carpet = carpet(g, mats);
     for (const m of L) { if (!m.boundingSphere) { m.geometry.computeBoundingSphere(); } const s = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere; m.userData.c = s.center; m.userData.r = s.radius; m.updateMatrixWorld?.(); } this.r.compileAsync?.(g, this.cam, this.scene);
   }
   legs() { const f = (id, end) => { const L = road.find(p => p.L.id === id).L, i = end ? L.b - 9 : L.a + 8, p = road[Math.max(0, Math.min(road.length - 1, i))]; return Math.atan2(p.z - FORK[1] + 1, p.x - FORK[0] + 1.5); }; return [{ a: f('wood', false), row: 1 }, { a: f('lane', true), row: 2 }, { a: f('farm', true), row: 3 }]; }

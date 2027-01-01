@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 import { Horse, loadHorse } from './horse.js';
 import { heightAt } from './layout.js';
 import { country } from './land.js';
+import { abroad } from './traffic.js';
 import { AISLE, AT, BOX, bedding } from './stable.js';
 
 const { clamp, damp } = THREE.MathUtils, wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), Z = -6.95, W = -176, E = -114; // it keeps to the level stretch, between the gate and the first bend, and to its own side, so that there is room to go by
@@ -24,7 +25,7 @@ export class Roam {
   }
   /** p: the player; pv: how fast they come. */
   update(dt, p, pv, cam, on) {
-    const h = this.h; if (!h) return; const cd = Math.hypot(cam.x - h.pos.x, cam.z - h.pos.z), home = this.what === 'home', see = on && (this.ridden || country(cam.x, cam.z) && cd < (home ? 75 : 190)); h.group.visible = see; if (!see) { this.d = 1e9; if (home && this.came) this.stall(h); return; }
+    const h = this.h; if (!h) return; const cd = Math.hypot(cam.x - h.pos.x, cam.z - h.pos.z), home = this.what === 'home', see = on && (this.ridden || abroad(cam.x, cam.z) && cd < (home ? 75 : 190)); h.group.visible = see; if (!see) { this.d = 1e9; if (home && this.came) this.stall(h); return; }
     h.lod(cd > (h.k ? 15 : 17) ? 1 : 0); if (this.rider) { this.d = this.ridden ? 1e9 : Math.hypot(p.x - h.pos.x, p.z - h.pos.z); this.rider.idle(dt, p, pv, cd); return; } const dx = p.x - h.pos.x, dz = p.z - h.pos.z, d = this.d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - h.yaw);
     if (home) { // it hears one in the yard, comes up to the door, and has a look
       const H = this.home; if (d < 8) this.came = true; const left = H.x - h.pos.x; h.want = this.came && left > 0.012 ? Math.min(0.42, Math.sqrt(left * 1.6)) : 0; h.lookTo = d < 7 && Math.abs(a) < 1.9 ? { yaw: clamp(a, -0.95, 0.95), pitch: d < 2.4 ? 0.20 : 0.04 } : null; h.update(dt, H.ground); for (const l of h.legs) l.landed = false; return;

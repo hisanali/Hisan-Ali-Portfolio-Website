@@ -18,8 +18,8 @@ export function bridgeFolk(crowd) {
   const keep = (id, o, f) => { const [x, z, way] = STAND[id], w = spot(id, x, z), p = add(o, w[0], w[1], turned(id, way)); const S = H.give(p, s => f(H, s)); S.A.edge = { z: id === 'toffee' ? 0.33 : 0.36, y: COUNTER }; return p; };
   const T = keep('toffee', look('june', { apron: 0xb8ac94 }), dipping), P = keep('toys', look('emil', { apron: 0x5a5a4a, hat: 'cap' }), painting), G = keep('spy', look('hugo', {}), watching), B = keep('bells', look('bram', { apron: 0x5a3e28 }), ringing);
   const c = spot('toffee', 1.72, 3.98), C = add({ ...randomLook(r, ['nadia']), act: 'browse' }, c[0], c[1], 0.08); T.buyer = C;
-  crowd.lay({ la: [-35.5, 78.6, 0.8], lb: [-47, 78.0, 0.9], lc: [-59, 74.2, 0.9], ld: [-71, 77.6, 0.9], le: [-83, 74.4, 0.9], lf: [-92.6, 75.6, 1.5] }, [['kh', 'la'], ['la', 'lb'], ['lb', 'lc'], ['lc', 'ld'], ['ld', 'le'], ['le', 'lf']]);
-  const walk = [['la', 'lb', -38, 78.2], ['ld', 'lc', -67, 76.4], ['lf', 'le', -89, 75.2]].map(([m, n, x, z]) => { const p = crowd.add(randomLook(r), x, z, 0); Object.assign(p, { solid: true, walk: r.range(0.95, 1.25), vx: 0, vz: 0, pause: 0, stuck: 0 }); crowd.route(p, m, n); return p; });
+  crowd.lay({ la: [-35.5, 79.3, 0.5], lb: [-47, 79.3, 0.5], lc: [-59, 79.1, 0.5], ld: [-71, 79.3, 0.5], le: [-83, 79.3, 0.5], lf: [-92.4, 79.6, 0.9] }, [['kh', 'la'], ['la', 'lb'], ['lb', 'lc'], ['lc', 'ld'], ['ld', 'le'], ['le', 'lf']]);
+  const walk = [['la', 'lb', -38, 79.2], ['ld', 'lc', -67, 79.1], ['lf', 'le', -89, 79.3]].map(([m, n, x, z]) => { const p = crowd.add(randomLook(r), x, z, 0); Object.assign(p, { solid: true, walk: r.range(0.95, 1.25), vx: 0, vz: 0, pause: 0, stuck: 0 }); crowd.route(p, m, n); return p; });
   return crowd.bridge = { T, P, G, B, C, walk };
 }
 const show = (o, on) => { o.gone = !on; o.visible = on; };

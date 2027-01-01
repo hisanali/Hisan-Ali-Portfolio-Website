@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand } from './hands.js';
 import { heightAt, resolve } from './layout.js';
+import { abroad, backs, clearWay, narrow, report, rideable, stood } from './traffic.js';
 import { GARAGE, POST, STABLE, STAND, country } from './land.js';
 import { Harness } from './harness.js';
 import { AHEAD, Cart, ON } from './cart.js';
@@ -106,26 +107,27 @@ export class Drive extends Ride {
   }
   /** How high the coat lies over the knees at a place: what is left of the reins rests on it. */
   lap(l, p) { const x = l.x, low = l.sit.m.elements[13] + l.sit.top + 0.05; let s = 0, y = 0; for (let i = l.D.cols * 3; i < l.n * 3; i += 3) { if (x[i + 1] < low) continue; const d = (x[i] - p.x) ** 2 + (x[i + 2] - p.z) ** 2; if (d > 0.01) continue; const w = Math.exp(-d / 0.0007); s += w; y += w * x[i + 1]; } return s > 0.02 ? y / s + 0.024 /* two layers where it buttons */ : -1e3; }
-  tail(dt, cam) { this.cart.group.visible = this.h.group.visible; super.tail(dt, cam); }
+  tail(dt, cam) { this.cart.group.visible = this.h.group.visible; super.tail(dt, cam); const C = this.cart; report('cart', C.group.visible, C.pos.x, C.pos.z, C.yaw, -1.3, AHEAD + 1.5, 0.85, this.on ? C.v : 0); }
   landed(pl) { super.landed(pl); this.byCart = false; }
 
   // ---------------------------------------------------------------- driving
-  shutAt(x, z, r = 0.95) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, r); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > (z > -8.5 ? -98.7 : -97.2)) return 2; if (x > STABLE.x0 - 1 && x < STABLE.x1 + 1 && z > STABLE.z0 - 1.2 && z < STABLE.z1 + 1 || x > GARAGE.x0 - 1 && z < GARAGE.z1 + 1) return 3; return 0; }
+  shutAt(x, z, r = 0.95) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, r); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!rideable(x, z, z > -8.5 ? -98.7 : -97.2)) return 2; if (narrow(x, z)) return 3; if (x > STABLE.x0 - 1 && x < STABLE.x1 + 1 && z > STABLE.z0 - 1.2 && z < STABLE.z1 + 1 || x > GARAGE.x0 - 1 && z < GARAGE.z1 + 1) return 3; return 0; }
   along(to) {
-    const C = this.cart, far = AHEAD + 2.2 + C.v * C.v / 4, open = y => { const s = sin(y), k = cos(y); for (let f = 1.6; f < far; f += 0.6) if (this.shutAt(C.pos.x + s * f, C.pos.z + k * f, f < AHEAD ? 0.7 : 0.95)) return false; return true; };
+    const C = this.cart, far = AHEAD + 2.2 + C.v * C.v / 4, open = y => { const s = sin(y), k = cos(y); for (let f = 1.6; f < far; f += 0.6) { const X = C.pos.x + s * f, Z = C.pos.z + k * f; if (this.shutAt(X, Z, f < AHEAD ? 0.7 : 0.95) || stood(X, Z, 0.95)) return false; } return true; };
     if (abs(wrap(to - C.yaw)) > 1.3 || open(to)) { this.lean2 = 0; return to; } const w = this.lean2 || (wrap(C.yaw - to) < 0 ? -1 : 1); for (let i = 1; i < 11; i++) for (const q of [w, -w]) if (open(to + q * i * 0.10)) { this.lean2 = q; return to + q * i * 0.10; } return C.v < 0.5 ? C.yaw : to;
   }
   steer(dt, m, mag, cam) {
     const C = this.cart, s = sin(cam.yaw), k = cos(cam.yaw), wx = -m.y * s - m.x * k, wz = -m.y * k + m.x * s; this.pushed = mag > 0.12; let want = 0, w = 0, back = false;
     if (this.pushed) { const raw = atan2(wx, wz), er0 = wrap(raw - C.yaw); back = abs(er0) > 2.2; if (back) { this.held = (this.held || 0) + dt; if (C.v < 0.05 && this.held > 0.45) { want = -0.55; w = clamp(-wrap(er0 - PI) * 0.8, -0.16, 0.16); } } else { this.held = 0; const er = wrap(this.along(raw) - C.yaw), lim = lerp(0.44, 0.30, smooth(C.v, 1.0, 3)); want = m.run ? 3.3 : 1.5 * min(1, 0.55 + mag * 0.45); if (abs(er) > 0.35) want = min(want, abs(er) > 1.1 ? 0.45 : 1.15); w = clamp(er * 1.5, -lim, lim); } } else this.held = 0;
     const fs = sin(C.yaw), fc = cos(C.yaw), nose = AHEAD + 1.75; let hit = 0; if (!back) for (let f = nose; f < nose + C.v * C.v / 4 + 1.1; f += 0.35) { const g = this.shutAt(C.pos.x + fs * f, C.pos.z + fc * f, 0.45); if (g) { hit = g; want = min(want, sqrt(max(0, f - nose - 0.1) * 3.2)); break; } } else if (this.shutAt(C.pos.x - fs * 1.3, C.pos.z - fc * 1.3, 0.7)) want = 0;
+    if (!back) want = min(want, sqrt(clearWay(C.pos.x, C.pos.z, C.yaw, AHEAD + 1.7, 0.80, 7, C.y) * 3.2));
     if (hit && this.pushed && !back && C.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('The cart does not fit in there', 'Get down first') : this.note('The cart cannot go in among the houses', 'Get down, or drive out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
     this.wantV = want; if (hit && C.v < 0.1 && abs(w) < 0.02) w = 0; this.w = damp(this.w, w, 3, dt); if (abs(this.w) < 0.004 && !w) this.w = 0; this.pull = damp(this.pull || 0, back || !this.pushed && C.v > 0.4 ? 1 : 0, 6, dt);
   }
   /** Wheels, bed, shafts and horse are kept out of whatever is solid: shifted, and turned by the push. */
   clear() {
     const C = this.cart; for (let it = 0; it < 5; it++) {
-      const s = sin(C.yaw), k = cos(C.yaw); let px = 0, pz = 0, tq = 0; for (const [f, o, r] of BODY) { a.set(C.pos.x + s * f + k * o, 0, C.pos.z + k * f - s * o); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); const lim = (b.z > -8.5 ? -98.5 : -96.2) - r; if (b.x > lim) b.x = lim; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; const lat = dx * k - dz * s, fw = dx * s + dz * k, u = f / 2.4; tq += lat * u / (1 + u * u) / 2.4 - fw * o * 0.3; const j = 1 / (1 + u * u), X = s * fw + k * lat * j, Z = k * fw - s * lat * j; if (abs(X) > abs(px)) px = X; if (abs(Z) > abs(pz)) pz = Z; }
+      const s = sin(C.yaw), k = cos(C.yaw); let px = 0, pz = 0, tq = 0; for (const [f, o, r] of BODY) { a.set(C.pos.x + s * f + k * o, 0, C.pos.z + k * f - s * o); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); const lim = (b.z > -8.5 ? -98.5 : -96.2) - r; if (b.x > lim && backs(b.x, b.z)) b.x = lim; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; const lat = dx * k - dz * s, fw = dx * s + dz * k, u = f / 2.4; tq += lat * u / (1 + u * u) / 2.4 - fw * o * 0.3; const j = 1 / (1 + u * u), X = s * fw + k * lat * j, Z = k * fw - s * lat * j; if (abs(X) > abs(px)) px = X; if (abs(Z) > abs(pz)) pz = Z; }
       if (!px && !pz && !tq) break; C.pos.x += clamp(px * 0.8, -0.04, 0.04); C.pos.z += clamp(pz * 0.8, -0.04, 0.04); C.yaw += clamp(tq, -0.012, 0.012); if (it === 0 && px * s * C.v + pz * k * C.v < -0.004) C.v *= 0.86;
     }
     // jammed with both ends against something: it stands, as far as it had come

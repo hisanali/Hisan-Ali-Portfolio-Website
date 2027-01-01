@@ -38,7 +38,13 @@ const LINES = [
   { id: 'wood', w: 3.0, P: [FORK, [-306, -46], [-328, -69], [-352, -90], [-384, -103], [-420, -103], [-456, -86], [-478, -56], [-486, -30], [-485, -12]] },
   { id: 'rise', w: 2.9, P: [[-485, -12], [-483, 8], [-477, 32], [-467, 58], [-449, 82], [-428, 97], [-407, 104]] },
   { id: 'lane', w: 2.9, P: [[-407, 104], [-392, 92], [-383, 72], [-371, 52], [-350, 35], [-329, 14], [-309, -9], FORK] },
+  { id: 'toll', w: 2.3, P: [[-128, -7.85], [-128, 6], [-128, 20], [-128, 36], [-128, 48], [-128, 57.5], [-126.63, 64.89], [-122.73, 70.73], [-116.89, 74.63], [-110, 76], [-102.6, 76]] }, // over the fields from the Night Road to the Long Bridge
 ];
+/** The corner where the new road leaves the old one: how far a point lies outside it, its two inner corners rounded for wheels. */
+export const TEE = { x: -128, z: -7.85, r: 5.2, a: 2.3, b: 1.98 };
+export const tee = (x, z, n) => { const X = Math.abs(x - TEE.x) - TEE.a, Z = z - TEE.z - TEE.b, R = TEE.r; if (X < 0 || Z < 0 || X > R || Z > R) return 1e9; const l = Math.hypot(X - R, Z - R) || 1e-6; if (n) { n[0] = (R - X) / l * Math.sign(x - TEE.x); n[1] = (R - Z) / l; } return R - l; };
+/** The same opening as a place to walk and drive in: how far past its edge a point is, below nothing inside it. */
+const mouth = (x, z, n) => { const X = Math.abs(x - TEE.x) - TEE.a, h = z - TEE.z, Z = h - TEE.b, R = TEE.r; if (X > R || Z > R || h < -TEE.b) return 1e9; const l = Math.hypot(X - R, Z - R) || 1e-6, d = R - l, e = -TEE.b - h; if (n) { if (e > d) { n[0] = 0; n[1] = -1; } else { n[0] = (R - X) / l * (Math.sign(x - TEE.x) || 1); n[1] = (R - Z) / l; } } return Math.max(d, e); };
 export const road = []; // every step: x, z, unit vector along, height, half-width one can walk, which line, metres from its start
 for (const L of LINES) {
   const at = i => L.P[clamp(i, 0, L.P.length - 1)]; L.a = road.length; let s = 0, px = L.P[0][0], pz = L.P[0][1];
@@ -71,14 +77,14 @@ const plot = (x, z, y) => { const d = Math.min(Math.hypot(x - INN.x, z - INN.z) 
 const LX = Math.ceil(NX / 4) + 1, LZ = Math.ceil(NZ / 4) + 1, lift = new Float32Array(LX * LZ * 2), high = road.filter((p, i) => i % 4 === 0 && (p.L.id === 'rise' || p.L.id === 'lane'));
 for (let j = 0; j < LZ; j++) for (let i = 0; i < LX; i++) { const x = X0 + i * 4, z = Z0 + j * 4; let a = 0, b = 0, m = 1e9; if (x < -270 && x > -560 && z > -70 && z < 180) for (const p of high) { const d2 = (p.x - x) ** 2 + (p.z - z) ** 2, w = 1 / (30 + d2) ** 1.6; a += w * p.y; b += w; if (d2 < m) m = d2; } lift[(j * LX + i) * 2] = b ? a / b : 0; lift[(j * LX + i) * 2 + 1] = b ? (1 - ease(3, 50, Math.sqrt(m))) * ease(-272, -292, x) * ease(-70, -46, z) : 0; }
 const lifted = (x, z, y) => { const a = (x - X0) / 4, b = (z - Z0) / 4, i = a | 0, j = b | 0, u = a - i, v = b - j, k = (j * LX + i) * 2, f = o => mix(mix(lift[k + o], lift[k + 2 + o], u), mix(lift[k + LX * 2 + o], lift[k + LX * 2 + 2 + o], u), v), w = f(1); return w > 0.001 ? mix(y, Math.max(y - 1, f(0)), w * ease(18, 60, Math.hypot(x - MERE.x, z - MERE.z))) : y; };
-for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i, z = Z0 + j, k = j * NX + i; let y = plot(x, z, lifted(x, z, raw(x, z))); const c = near[k]; if (c >= 0) { const r = roadAt(x, z), w = x > -240 ? 0.4 : 4 + 7.5 * ease(0.6, 5, Math.abs(r.y - y)); if (r) y = mix(r.y - 0.03, y, ease(HALF + 0.35, HALF + 0.35 + w, r.d)); if (x < -246 && Math.abs(z - SPAN.z) < 26) { const b = raw(x, z); y = mix(Math.min(y, b), y, ease(2.5, 6.4, 0.9 * Math.abs(x - streamX(z)) + 0.35 * lumps(x * 0.6, z * 0.6))); } if (arch(x, z)) y = Math.min(y, raw(x, z)); } H[k] = y; }
+for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i, z = Z0 + j, k = j * NX + i; let y = plot(x, z, lifted(x, z, raw(x, z))); const c = near[k]; if (c >= 0 && road[c].L.id === 'toll') H[k] = mix(-0.03, y, ease(2.85, 4.3, roadAt(x, z).d)); else if (c >= 0) { const r = roadAt(x, z), w = x > -240 ? 0.4 : 4 + 7.5 * ease(0.6, 5, Math.abs(r.y - y)); if (r) y = mix(r.y - 0.03, y, ease(HALF + 0.35, HALF + 0.35 + w, r.d)); if (x < -246 && Math.abs(z - SPAN.z) < 26) { const b = raw(x, z); y = mix(Math.min(y, b), y, ease(2.5, 6.4, 0.9 * Math.abs(x - streamX(z)) + 0.35 * lumps(x * 0.6, z * 0.6))); } if (arch(x, z)) y = Math.min(y, raw(x, z)); H[k] = y; } else H[k] = y; }
 /** The ground itself, without the road that lies on it. */
 export function ground(x, z) { const a = clamp(x - X0, 0, NX - 1.001), b = clamp(z - Z0, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i; return mix(mix(H[k], H[k + 1], u), mix(H[k + NX], H[k + NX + 1], u), v); }
 export const heights = H;
 
 // ---------------------------------------------------------------- where one is
 /** Out of the city by its back doors: the yard behind the Far Bank, and everything west of it. */
-export const country = (x, z) => x < -95.4 && (x < -147 || z > -60 && z < 70);
+export const country = (x, z) => x < -95.4 && (x < -147 || z > -60 && z < 92);
 /** Up on the gallery or on its stair, over the heads of the yard. */
 export const aloft = (x, z) => x > -97.66 && x < -95.2 && z > -1.26 && z < 8.4 ? 1 : x > STAIR.x0 - 0.12 && x < -95.2 && z <= -1.26 && z > STAIR.z - STAIR.n * STAIR.go ? 2 : 0;
 const HUBS = [FORK, [INN.x, INN.z], [MILL.x, MILL.z]];
@@ -111,9 +117,9 @@ export const trackAt = (v, o) => { const f = Math.min(23.999, Math.max(0, v * 24
 export const track = (x, z) => { let d = 9; if (z > -4 || z < -23.6 || x < -108) return d; for (let i = 0; i < 24; i++) { const a = TRACK[i], b = TRACK[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz))); d = Math.min(d, Math.hypot(x - a[0] - ux * k, z - a[1] - uz * k)); } return d; };
 /** The top of the ground one stands on, road and all: one answer for every place, so roads that meet lie in one surface. */
 export function surface(x, z) {
-  const r = roadAt(x, z), g = x > -106 ? 0 : ground(x, z); if (!r || r.d > 3 || x > -102.5) return g;
-  let k = r.p.L.id === 'farm' ? ease(0, 3, r.s) : 1; if (x < -270) for (const h of HUBS) k *= ease(4.5, 10, Math.hypot(x - h[0], z - h[1]));
-  return mix(r.y + camber(r.e, r.s) * k, g, ease(HALF + 0.2, 3, r.d));
+  const r = roadAt(x, z); let g = x > -106 ? 0 : ground(x, z); if (x < -119 && x > -137 && z > -8 && z < 1) { const t = tee(x, z); if (t < 1.8) g = mix(0.004 * lumps(x * 1.7, z * 1.7), g, ease(0.60, 1.75, t)); } if (!r || r.d > 3 || x > -102.5) return g;
+  const L = r.p.L.id; let k = L === 'farm' ? ease(0, 3, r.s) : L === 'toll' ? ease(3, 9, r.s) * ease(0, 4, r.p.L.len - r.s) : 1; if (L === 'farm' && x < -119 && x > -137) k *= ease(3.5, 9, Math.abs(x - TEE.x)); if (x < -270) for (const h of HUBS) k *= ease(4.5, 10, Math.hypot(x - h[0], z - h[1]));
+  return mix(r.y + camber(r.e, r.s) * k + (L === 'toll' ? 0.085 * ease(HALF - 0.12, HALF + 0.35, r.d) : 0), g, ease(HALF + 0.2, 3, r.d));
 }
 export function landY(x, z, tread) {
   const u = aloft(x, z); if (u === 1) return STAIR.top; if (u) { const k = (STAIR.z - z) / STAIR.go; return Math.max(0, STAIR.top * (1 - (tread ? Math.floor(k) + 1 : k + 0.5) / STAIR.n)); }
@@ -123,14 +129,18 @@ export function landY(x, z, tread) {
 const BURN = [...road].filter(p => p.L.id === 'wood').reduce((a, b) => Math.abs(b.s - 128) < Math.abs(a.s - 128) ? b : a), spot = (a, b) => [BURN.x - BURN.tz * 8.6 + BURN.tx * a - BURN.tz * b, BURN.z + BURN.tx * 8.6 + BURN.tz * a + BURN.tx * b], put = (a, b, o) => { const [x, z] = spot(a, b); return { x, z, ...o }; }, BYAW = Math.atan2(BURN.tz, -BURN.tx); // BYAW: looking from there to the road
 export const CLEARING = put(0, 0, { r: 7.5 }), MOUND = put(-0.2, 1.7, { r: 2.35, h: 1.62, leaks: [BYAW + 0.42, BYAW - 0.36, BYAW - 1.10], ladder: BYAW + 1.25 }), HUT = put(4.75, 2.6, { yaw: BYAW + 0.62, r: 1.60 }), HEAP = put(-3.7, -1.9, { r: 0.92, h: 0.46, stand: spot(-2.28, -2.525) }), PILE = put(-5.5, 1.9, { yaw: BYAW + 1.05 }), BLOCK = put(-5.6, -1.2), STAKE = put(-1.2, -2.35), HEARTH = put(2.7, -2.9, { seat: [...spot(3.55, -3.75), 0.75] });
 export const CROSS = (() => { const p = road.filter(p => p.L.id === 'wood').reduce((a, b) => Math.abs(b.s - 111) < Math.abs(a.s - 111) ? b : a), e = -2.85; return { x: p.x - p.tz * e, z: p.z + p.tx * e, yaw: Math.atan2(-p.tz, p.tx) + 0.55, r: 0.85 }; })();
+/** The path behind the houses from the yard to the bridge, for feet and hooves; and the open place where it, the road and the bridge meet. */
+export const LANE = { x0: -102.2, x1: -98.7, gate: 44 }, PLACE = { x0: -104.4, z0: 69.7, x1: -95.4, z1: 82.3 };
 /** Everything one can walk on besides the roads: [x0, z0, x1, z1] or a round [x, z, radius]. */
-export const FIELDS = [[-104.8, -29.6, -95.4, 43.6], [INN.x, INN.z, INN.r], [ROOMS.x0 - 0.3, ROOMS.z0 - 0.3, INN.front + 0.6, ROOMS.z1 + 0.3], [MILL.x, MILL.z, MILL.r], [FORK[0] - 1.5, FORK[1] - 1, 6.2], [CLEARING.x, CLEARING.z, CLEARING.r]];
+export const FIELDS = [[-104.8, -29.6, -95.4, 43.6], [INN.x, INN.z, INN.r], [ROOMS.x0 - 0.3, ROOMS.z0 - 0.3, INN.front + 0.6, ROOMS.z1 + 0.3], [MILL.x, MILL.z, MILL.r], [FORK[0] - 1.5, FORK[1] - 1, 6.2], [CLEARING.x, CLEARING.z, CLEARING.r], [LANE.x0, 42.9, LANE.x1, 74], [PLACE.x0, PLACE.z0, PLACE.x1, PLACE.z1]];
 /** Things standing in the way: [x, z, radius]. */
 export const POSTS = [[MILL.tx, MILL.tz, MILL.tr], [MOUND.x, MOUND.z, MOUND.r - 0.02], [HUT.x, HUT.z, HUT.r], [HEAP.x, HEAP.z, HEAP.r - 0.15], [HEARTH.x, HEARTH.z, 0.52], [HEARTH.seat[0], HEARTH.seat[1], 0.42], [BLOCK.x, BLOCK.z, 0.30], [STAKE.x, STAKE.z, 0.10], ...[-0.75, 0, 0.75].map(k => [PILE.x + Math.cos(PILE.yaw) * k, PILE.z - Math.sin(PILE.yaw) * k, 0.55]), [CROSS.x, CROSS.z, 0.72]];
+const _n = [0, 0];
 /** How far a point lies outside all one can walk on; less than nought within it. */
 export function beyond(x, z, n = null) {
   let d = 1e9; for (const a of FIELDS) { if (a.length === 3) { const dx = x - a[0], dz = z - a[1], l = Math.hypot(dx, dz) || 1e-6; if (l - a[2] < d) { d = l - a[2]; if (n) { n[0] = dx / l; n[1] = dz / l; } } }
     else { const dx = Math.max(a[0] - x, x - a[2]), dz = Math.max(a[1] - z, z - a[3]); if (dx > 0 && dz > 0) { const l = Math.hypot(dx, dz); if (l < d) { d = l; if (n) { n[0] = Math.sign(x - (a[0] + a[2]) / 2) * dx / l; n[1] = Math.sign(z - (a[1] + a[3]) / 2) * dz / l; } } } else if (Math.max(dx, dz) < d) { d = Math.max(dx, dz); if (n) { if (dx > dz) { n[0] = x > (a[0] + a[2]) / 2 ? 1 : -1; n[1] = 0; } else { n[0] = 0; n[1] = z > (a[1] + a[3]) / 2 ? 1 : -1; } } } } }
+  if (x < -119 && x > -137 && z < 0) { const t = mouth(x, z, _n); if (t < d) { d = t; if (n) { n[0] = _n[0]; n[1] = _n[1]; } } }
   const r = roadAt(x, z); if (r) { const v = r.d - r.w; if (v < d) { d = v; if (n) { const p = r.p, q = r.e >= 0 ? 1 : -1; if (r.d > 1e-4 && (r.i <= p.L.a + 1e-4 || r.i >= p.L.b - 1 - 1e-4)) { n[0] = -r.tz * q; n[1] = r.tx * q; } else { n[0] = -r.tz * q; n[1] = r.tx * q; } } } }
   return d;
 }
@@ -147,13 +157,13 @@ export function rideKeep(p, r) {
 }
 /** What keeps one on the road at a point of its edge. */
 export function hem(x, z) {
-  if (x > -106) return 'yard'; if (Math.hypot(x - SPAN.x, z - SPAN.z) < SPAN.half + 2.3) return 'bridge'; if (x > -243) return z < -8 ? 'rail' : 'ditch';
+  if (x > -106) return 'yard'; if (Math.hypot(x - SPAN.x, z - SPAN.z) < SPAN.half + 2.3) return 'bridge'; if (z > -5.8 && x > -137 && roadAt(x, z)?.p.L.id === 'toll' || z > 20 && x > -130) return 'rail'; if (x > -243) return z < -8 ? 'rail' : 'ditch';
   if (Math.hypot(x - INN.x, z - INN.z) < INN.r + 2.5) return x < INN.front + 1.4 && Math.abs(z + 10) < 6.6 ? 'inn' : x < -492.45 && z < -16 ? 'gate' : 'pale'; if (Math.hypot(x - MILL.x, z - MILL.z) < MILL.r + 2) return Math.hypot(x - MILL.tx, z - MILL.tz) < MILL.tr + 1.4 ? 'mill' : 'wall';
   if (wood(x, z) > 0.22) return 'thicket'; if (z < 40 && x < -462) return 'hedge'; return x > -276 ? 'rail' : 'wall';
 }
 export function landName(x, z) {
   if (inStable(x, z)) return 'The Stable'; if (inGarage(x, z)) return 'The Motor House';
-  const u = aloft(x, z); if (u) return u === 1 ? 'The Moonlit Gallery' : 'The Yard Stair'; if (x > -106) return 'Behind the Houses'; const h = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
+  const u = aloft(x, z); if (u) return u === 1 ? 'The Moonlit Gallery' : 'The Yard Stair'; if (x > -106) return z > 68 ? 'Bridge Foot' : z > 45 ? 'The Back Way' : 'Behind the Houses'; if (z > -5 && x > -134) return 'The Toll Road'; const h = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
   if (h(SPAN, 10)) return 'Willow Bridge'; if (h(INN, 17)) return 'The Last Lantern'; if (h(MILL, 18)) return 'Gallows Hill Mill'; if (Math.hypot(x - FORK[0], z - FORK[1]) < 9) return 'The Parting'; if (x > -196 && x < -174) return 'Lantern Farm'; if (x > -262) return 'The Night Road';
   if (h(CLEARING, 7.6)) return 'The Charcoal Burner’s Clearing'; if (h(CROSS, 5)) return 'The Wayfarer’s Cross'; if (wood(x, z) > 0.4) return 'Hollow Wood'; const r = roadAt(x, z); return r?.p.L.id === 'lane' ? 'Mill Lane' : r?.p.L.id === 'rise' ? 'The Hill Road' : 'The Night Road';
 }
