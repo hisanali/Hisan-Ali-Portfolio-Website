@@ -7,6 +7,7 @@ import { DISPLAYS } from './halban.js';
 const PI = Math.PI;
 /** key: building, wall, a place along it, then the shop from x0 to x1 along that wall and how far out it reaches */
 const T = { ola: [720, 'x-', 10, .2, 19.9, 2], long: [721, 'x-', 60, .1, 70.3, 1.6], shar: [722, 'x-', 48, 18, 25, 1.5], mans: [726, 'x-', 128, 17.6, 22.3, 2.1], lava: [700, 'z-', -624, 32.6, 51, 3.7], akg: [700, 'z-', -624, 22.8, 30, 5.6], singh: [705, 'x+', 11, .8, 8.6, 6.4], formula: [706, 'x+', 63, .5, 14.8, 5.4], alb: [703, 'x-', 8, 9.6, 14.9, 1.9], aws: [710, 'z+', -576, .7, 6.4, 6], gm: [629, 'z+', -604, 8.6, 16.8, 7.8], kaf: [711, 'z-', -604, 0, 8, 3.6], bril: [602, 'z+', -560, 4.6, 25.5, 4.6], maha: [502, 'z+', -345, 2.6, 21.4, 20], acme: [411, 'z-', -395, 8.2, 32.4, 1.9], tea: [437, 'z-', -454, 2.6, 18.6, 1.7], pro: [501, 'z-', -371, 44.2, 50.2, 2.4], safe: [501, 'z-', -386, 29.2, 34.8, .8], arauto: [38, 'x-', 59, 4.9, 17.1, 5.6], arkan: [38, 'x-', 68, 0, 4.6, 1.2], amer: [38, 'x-', 48, 20.1, 24.4, 5.6], awami: [101, 'z+', -251, 2, 7.9, 1.2], darbar: [70, 'x+', 143, 9.65, 20.9, 4.3], mezza: [70, 'x+', 132, .3, 7.6, 4.9], gala: [52, 'x-', 108, 13.4, 21.9, 4.6], syrian: [321, 'z-', 148, 12.3, 17.4, 3.9], hassan: [40, 'z+', 158, 9.2, 13.3, 3.2], rokn: [11, 'z+', 87, .3, 21.5, 2.75], natural: [2, 'z-', 16, 0, 3.35, 1.14],
+  terrace: [1, 'x-', 29, 0, 10.8, 8.35],
   bassit: [8, 'x+', -42, 18.49, 25.05, 1.47], roknSteps: [11, 'x+', -49, 4.62, 18.83, 2.32],
   madina: [15, 'z-', 116, 0, 18.9, 2.6], nooraei: [26, 'z+', 130, 0, 11.2, 1.51],
   partsPosts: [26, 'x-', -60, 0, 21.9, 1.63], windscreens: [27, 'x-', -36, 5.28, 9.02, 1.25],
@@ -26,6 +27,14 @@ export const TABLES = {}; const sit = (k, list) => { TABLES[k] = list; for (cons
   q = FORE.gala; m = q.m; rail(q, [[q.x0, -2.2], [q.x0, -q.d], [m - 1.15, -q.d]]); rail(q, [[m + 1.15, -q.d], [q.x1, -q.d], [q.x1, -2.2]]); sit('gala', [[m - 2.6, -2.6, .1, 3], [m + 2.7, -2.9, 1.5, 3]]);
   q = FORE.syrian; m = q.m; block(q, m - 1.9, m + 1.9, -1.15, 0, .45); rail(q, [[q.x0, -q.d], [m - .2, -q.d]], .8); rail(q, [[m + 1.4, -q.d], [q.x1, -q.d]], .8); sit('syrian', [[m - 1.5, -2.8, .3, 2], [q.x1 - .8, -2.3, 1.4, 2]]);
   q = FORE.rokn; m = q.m; block(q, 7.6, 12.8, -q.d, 0, .82); block(q, q.x0, 7.6, -1.38, 0, 1.6); block(q, 12.8, q.x1, -1.38, 0, 1.6);
+  // Two risers from the cross street, with a clear centre aisle.
+  const patio = FORE.terrace;
+  patch({x0:-19.1,x1:-10.9,z0:24.45,z1:33.98,y:.36,kind:'pave'});
+  patch({x0:-19.44,x1:-19.1,z0:29,z1:30.8,y:.18,kind:'pave'});
+  for(const [a,e] of [[.12,3.3],[5.1,9.65]])block(patio,a,e,-8.2,-7.95,1.04);
+  for(const x of [.14,9.42])block(patio,x,x+.2,-8.1,-.26,.88);
+  for(const z of [-3.2,-6.15])block(patio,5.8,8.2,z-.42,z+.42,1.13);
+  block(FORE.terrace, 9.69, 10.72, -2.07, -.5, 1.44);
   for (let i = 1; i < 7; i++) post(...FORE.partsPosts.w(i * 3.12, -1.52), .065);
   for (const [key, displays] of Object.entries(DISPLAYS)) {
     for (const dims of displays) block(FORE[key], ...dims);

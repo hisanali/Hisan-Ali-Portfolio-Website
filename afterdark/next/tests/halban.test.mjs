@@ -102,3 +102,19 @@ test('junction signs and their distant versions include each shop and the window
     }
   }
 });
+
+test('Bella back street has one two-storey corner and a walkable restaurant terrace', async () => {
+  const { height } = await import('../src/mabela/ground.js');
+  const { REAL } = await import('../src/mabela/real.js');
+  assert.equal(byId.get(1).floors, 2);
+  assert.equal(byId.has(303), false);
+  const names = id => REAL.filter(q => q.id === id).flatMap(q => q.shops.map(s => s.key)).sort();
+  assert.deepEqual(names(1), ['doorsBella','laundry','pak','rearBarber']);
+  assert.deepEqual(names(3), ['afia','vivid']);
+  for (const [x,y] of [[-19.58,0],[-19.27,.18],[-19,.36],[-13,.36]]) {
+    assert.equal(height(x,29.85),y);
+    assert.deepEqual(collide(x,29.85,.31),[x,29.85]);
+  }
+  assert.deepEqual(collide(-19.58,22.42,.31),[-19.58,22.42]);
+  assert.ok(solid(-19,1,31.6));
+});

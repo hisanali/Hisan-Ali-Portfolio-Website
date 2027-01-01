@@ -23,6 +23,11 @@ export const open = (x, z, m = 1, [x0, x1, z0 = -336, z1 = 336] = ZONES[0]) => !
 const along = (w, step, from, f) => { let s = from; for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); for (; s < l; s += step) { const u = s / l, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; f(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, n, [n[1], -n[0]]); } s -= l; } };
 /** tall street lights: [x, z, towards the road x, z, height, arm] */
 export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 334], [W0, SOUTH], [W2, W0], [W3, W2], [W3, -562, 334, 462], [W3, -562, 462, 646], [W3, -562, 646, 836]]) for (const w of WAYS) { if (w.k !== 't' && w.k !== 'r') continue; const big = w.k === 't', side = w.id % 2 ? 1 : -1; along(w, big ? 36 : 47, big ? 12 : 17, (x, z, n) => { for (const s of [side, -side]) { const X = x + n[0] * s * (w.w + 1.1), Z = z + n[1] * s * (w.w + 1.1); if (X < x0 || X > x1 || Z < z0 || Z > z1 || near(X, Z).d < .7 || inside(X, Z, .5) || POSTS.some(p => hyp(p[0] - X, p[1] - Z) < 20)) continue; if (X > -34 && X < 14 && Z < 12 && Z > -42) continue; if (X > -126 && X < -78 && Z > -30 && Z < -12) continue; POSTS.push([X, Z, -n[0] * s, -n[1] * s, big ? 9.5 : 7.5, big ? 1.9 : 1.2]); break; } }); }
+// The corner restaurant has trees along the terrace and a clear parking apron.
+for (let i=POSTS.length-1;i>=0;i--) {
+  const [x,z] = POSTS[i];
+  if (x>-11 && x<9 && z>34 && z<39) POSTS.splice(i,1);
+}
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
 export const TREES = []; { let r = rng(4021); const far = (x, z, d) => TREES.every(t => hyp(t[0] - x, t[1] - z) > d) && POSTS.every(t => hyp(t[0] - x, t[1] - z) > 2.2), add = (x, z, d = 3) => { if (far(x, z, d) && near(x, z).d > .5 && !REAL.some(L => within(L.p, x, z)) && !REAL.some(L => hyp(L.x - x, L.z - z) < L.r + 1.4 && L.p.some((a, i) => toSeg(x, z, a, L.p[(i + 1) % L.p.length])[0] < 1.25))) TREES.push([x, z]); };
@@ -39,7 +44,7 @@ for (let i = TREES.length - 1; i >= 0; i--) {
   const [x, z] = TREES[i];
   if (x > 56 && x < 137 && z > -17.8 && z < 14) TREES.splice(i, 1);
 }
-TREES.push(...SHADE);
+TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }

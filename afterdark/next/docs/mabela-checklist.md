@@ -294,3 +294,13 @@ Wide, straight-on daylight photographs from a phone are enough. We look at them 
 ## Other Bella showrooms
 
 Each is built with its own area, from its own photographs. Exterior photographs collected so far: Sohar, Nizwa, Ibri, Sur, Salalah, Al Ain, Sharjah, Doha and two not yet identified. Only Mabellah is built.
+
+## Bella service street and the Al Bayrahaa entrance
+
+Use `mabela.html?start=rear` for the cross-street arrival. The following July 2024 views supersede the earlier assumptions about the laundry, restaurant and shop positions.
+
+* [Across the service road](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6495749,58.0938393&pano=lJg8pvHyialWvqCG7mEY0g&heading=291&pitch=8&fov=100) shows the stepped two-storey block. The green restaurant board returns around the corner. The pink laundry and faded barber sign share the elevation. The barber's full name is unclear.
+* [Cross street](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6493953,58.0935891&pano=th2ZzNUncfOEJXZ_KqpLwQ&heading=30&pitch=8&fov=100) shows the doors and windows shop, a raised stairwell, restaurant terrace, lights and shade trees. Plot 303 was an assumed freestanding restaurant on the terrace. The game now keeps the terrace open and places the restaurant on plot 1.
+* [Hotel](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=23.6497462,58.0939225&pano=agG0nzO2xnlC3UyWL7TjYw&heading=259&pitch=8&fov=44) shows Al Afia Traditional Medicine Center and Vivid Foot & Head Spa under the same canopies. Vivid was formerly assigned to the wrong block.
+
+Artwork, posters, displays, equipment, finish colours and dimensions are approximations. Windows and plant deeper in the passage are inferred. The 2024 views do not establish current tenancy.

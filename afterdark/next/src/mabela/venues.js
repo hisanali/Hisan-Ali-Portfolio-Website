@@ -16,6 +16,10 @@ export const COUNTERS = [], RESTS = [], SHOPS = {}, BOARDS = [], seller = () => 
 /** outside Bella, kinds and colours in the order they stand in the corner photograph: nose-in along both glass fronts, the way to the door left free */
 const WHT = [.86, .87, .87], SIL = [.62, .64, .66], NAVY = [.075, .085, .115], INK = [.028, .030, .034], STEEL = [.27, .34, .44];
 export const PARKED = [[9.0, -14.6, .02, 'pickup', INK], [6.1, -14.4, -.03, 'suv', WHT], [3.9 + .05, -20 + 5.5, .02, 'sedan', NAVY], [-7.3, -14.6, .05, 'sedan', INK], [-10.4, -15.0, .34, 'suv', WHT], [-14.3, -9.2, PI / 2 - .05, 'sedan', WHT], [-14.2, -6.2, PI / 2 + .02, 'sedan', STEEL], [-14.4, -3.2, PI / 2 - .02, 'sedan', WHT], [-14.3, -.4, PI / 2 + .04, 'suv', WHT], [-14.2, 5.4, PI / 2, 'sedan', SIL], [-14.4, 8.3, PI / 2 + .03, 'sedan', WHT],
+  // Service street, clear of the restaurant landing and the hotel drive.
+  [-6.55,37.34,PI/2+.075,'suv',WHT],
+  [2.9,37.41,PI, 'sedan', INK], [6.1,37.42,PI+.08, 'sedan', SIL],
+  [-14.5,16.3,PI/2+.13,'sedan', WHT], [-14.5,20,PI/2,'sedan',SIL],
   // the four nose-in under the hotel's sun sails
   [15.9, 37.7, PI + .05, 'suv', WHT], [19.1, 37.9, PI - .04, 'suv', INK], [28.3, 37.7, PI + .06, 'suv', SIL], [31.4, 37.8, PI + .22, 'sedan', [.05, .25, .33]]];
 export const KERB = [], YARDCARS = [];

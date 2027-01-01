@@ -27,10 +27,13 @@ export const NAMES = `البيرحاء للشقق الفندقية|Al Bayrahaa H
 اللؤلؤ و المرجان|MARBLE GRANITE CERAMIC TILES|stone|#121513|#34d23c|#eef3ee|8|للرخام • الجرانيت • السيراميك • البلاط||RO|e|mawaleh
 مجرة الأنوار الذهبية للرخام و الجرانيت|MARBLE, GRANITE, QUARTZ, STONES|stone|#1d1c1c|#f3c12a|#ffffff|8|||RA|e|golden
 تركيب الألواح الزجاجية|INSTALLATION OF GLASS MIRROS|glass|#101114|#ffffff|#e3af4a|8|الصوافي للأعمال والخدمات ش ش و||CO|e|sawafi
-|Vivid Spa|barber|#d9cfc8|#5a3a4c|#5a3a4c|8|||CC|n|vivid
+سبا حيوي للقدم و الرأس|VIVID FOOT & HEAD SPA|barber|#161519|#ffffff|#df3964|8|||CC|n|vivid
 مطعم ومقهى الزميل للمأكولات العربية والتركية|AL ZAMEEL RESTAURANT & COFFEE SHOP ARABIC & TURKISH FOOD|grill|#4a2f1d|#f2c43a|#f2c43a|8|||RO||zameel
-مطعم باكستاني|RESTAURANT|grill|#efece3|#b8272b|#b8272b|8|||RA|n|pak
-|LAUNDRY SHOP|laundry|#dfe6ea|#24527f|#24527f|8|||CO|n|laundry
+مطعم|Restaurant|grill|#d5d4cf|#31956f|#31956f|8|||RA|n|pak
+مركز العافية للطب التقليدي|AL AFIA TRADITIONAL MEDICINE CENTER|office|#f6f3e7|#275237|#275237|8|||GA|e|afia
+حلاقة|BARBER|barber|#18191c|#333335|#333335|8||MODERN PROJECTS|GA|e|rearBarber
+كي الملابس|LAUNDRY|laundry|#eeeae9|#be888c|#be888c|8|||GA|e|laundry
+للأبواب والنوافذ والمطابخ|DOORS & WINDOWS & KITCHEN|doors|#a6a5a3|#e09026|#ffffff|8|||GA|e|doorsBella
 |AUTO SHINE|polish|#26282b|#f0913a|#f0913a|8|||CC|h|shine
 |PRISTINE WRAPS|polish|#2b2d31|#e9e9e6|#e9e9e6|8|||CC|n|pristine
 مطبعة|Printing|print|#4c1f1b|#ffb52a|#ffb52a|8|أسدي والعميري للاستثمار|ASADI & ALOMAIRI INVESTMENT LLC|RP|sh|asadi

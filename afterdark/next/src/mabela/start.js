@@ -3,9 +3,9 @@ import { ROOMS } from './lots.js';
 // The optional Halban start faces the open path between the two staircase displays.
 // The default and the player's home car remain at Bella.
 const entrance = typeof location !== 'undefined' && new URLSearchParams(location.search).get('start');
-export const HALBAN = entrance === 'halban', JUNCTION = entrance === 'junction';
+export const HALBAN = entrance === 'halban', JUNCTION = entrance === 'junction', REAR = entrance === 'rear';
 // Off the carriageway, between the Al Rokn landing and the side road.
-export const START = JUNCTION ? [97.8, -35.4, 2.5] : HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = .05;
+export const START = REAR ? [-19.58, 22.42, 1.14] : JUNCTION ? [97.8, -35.4, 2.5] : HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = .05;
 export const inside = P => ROOMS.some(r => P.x > r.x0 - .2 && P.x < r.x1 + .2 && P.z > r.z0 - .3 && P.z < r.z1);
 export const sea = () => 0;
 // the main street points 21.35 degrees east of north; east and south as they lie in the game's own axes
