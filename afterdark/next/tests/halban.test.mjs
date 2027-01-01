@@ -210,3 +210,13 @@ test('both turns by the Alhelou and Epics row are paved and clear',async()=>{
   assert.equal(collide(1215.2,96,.5)[1],96);
   assert.equal(collide(1238.8,96,.5)[1],96);
 });
+
+test('the cross street continues past the former boundary to the next junction',async()=>{
+  const {inland,surface}=await import('../src/mabela/ground.js');
+  for(let z=87;z<=199;z+=.5)for(const x of [1226,1227,1228]){
+    assert.ok(inland(x,z,1.1));
+    assert.equal(surface(x,z),'road');
+    assert.deepEqual(collide(x,z,1.1),[x,z]);
+  }
+  assert.equal(inland(1227,202),false);
+});

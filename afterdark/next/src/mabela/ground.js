@@ -7,7 +7,7 @@ export const INNER = { x: -560, z: 338 };
 // Forecourt opposite the workshop lane, up to the warehouse walls.
 const eastApron = (x,m) => x>1112+m && x<1296-m;
 // Cross street beside Quick Service Centre, bounded by the two corner blocks.
-const eastLimit = (x,m) => x>=1215+m && x<=1239-m ? 110 : 83;
+const eastLimit = (x,m) => x>=1215+m && x<=1239-m ? 201 : 83;
 /** inside the walkable land by at least m */
 export const inland = (x, z, m = 0) => (x < 338 - m || Math.abs(z) < 74 - m || (eastApron(x,m) && z > 0 && z < eastLimit(x,m) - m)) && x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
 // the harbour's stairs and terraces, which this place does not have
