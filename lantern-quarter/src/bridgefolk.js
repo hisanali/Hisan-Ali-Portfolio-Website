@@ -10,12 +10,12 @@ import { randomLook } from './person.js';
 const PI = Math.PI, TAU = PI * 2, V = THREE.Vector3, Q = THREE.Quaternion, a = new V(), b = new V(), q = new Q(), UP = new V(0, 1, 0), wait = (d, o) => ({ d, ...o }), mix = (x, y, t) => x + (y - x) * t, clamp = (v, l, h) => Math.max(l, Math.min(h, v)), BRASS = 0x8a6528;
 const COUNTER = 0.90, made = {}, once = (k, f) => made[k] ??= f();
 /** Where each keeper stands on the plan of their own shop, and which way they look: 1 to the river, -1 to the road. */
-export const STAND = { toffee: [1.86, 5.53, -1], toys: [-1.85, 5.55, -1], spy: [-0.45, 7.43, 1], bells: [-1.00, 7.83, -1] };
+export const STAND = { toffee: [1.86, 5.50, -1], toys: [-1.85, 5.55, -1], spy: [-0.45, 7.43, 1], bells: [-1.00, 7.83, -1] };
 const spot = (id, x, z) => { const o = BOOTHS.find(v => v.id === id); return [o.x + o.s * x, LONG.z + o.s * z]; }, turned = (id, way) => (BOOTHS.find(v => v.id === id).s * way > 0 ? 0 : PI);
 
 export function bridgeFolk(crowd) {
   const H = crowd.habits, r = rng(9127), look = (as, o) => ({ ...randomLook(r, [as]), coat: 0, hat: undefined, act: 'listen', ...o }), add = (o, x, z, yaw) => { const p = crowd.add(o, x, z, yaw); p.fixed = p.solid = true; return p; };
-  const keep = (id, o, f) => { const [x, z, way] = STAND[id], w = spot(id, x, z), p = add(o, w[0], w[1], turned(id, way)); const S = H.give(p, s => f(H, s)); S.A.edge = { z: 0.36, y: COUNTER }; return p; };
+  const keep = (id, o, f) => { const [x, z, way] = STAND[id], w = spot(id, x, z), p = add(o, w[0], w[1], turned(id, way)); const S = H.give(p, s => f(H, s)); S.A.edge = { z: id === 'toffee' ? 0.33 : 0.36, y: COUNTER }; return p; };
   const T = keep('toffee', look('june', { apron: 0xb8ac94 }), dipping), P = keep('toys', look('emil', { apron: 0x5a5a4a, hat: 'cap' }), painting), G = keep('spy', look('hugo', {}), watching), B = keep('bells', look('bram', { apron: 0x5a3e28 }), ringing);
   const c = spot('toffee', 1.72, 3.98), C = add({ ...randomLook(r, ['nadia']), act: 'browse' }, c[0], c[1], 0.08); T.buyer = C;
   crowd.lay({ la: [-35.5, 78.6, 0.8], lb: [-47, 78.0, 0.9], lc: [-59, 74.2, 0.9], ld: [-71, 77.6, 0.9], le: [-83, 74.4, 0.9], lf: [-92.6, 75.6, 1.5] }, [['kh', 'la'], ['la', 'lb'], ['lb', 'lc'], ['lc', 'ld'], ['ld', 'le'], ['le', 'lf']]);
@@ -39,15 +39,15 @@ const FORM = [[0.001, 0.003], [0.024, 0], [0.034, 0.016], [0.037, 0.034], [0.032
 const apple = i => { const g = new THREE.Group(), c = [[0xb03a24, 0xc8a040], [0xa82c20, 0xa8a040], [0xb84828, 0xb8a848]][i % 3]; g.add(mesh(once('apple' + i % 3, () => join([lathe(FORM, 24, (u, v) => [c[0], c[1], 0.25 + 0.25 * Math.sin(v * TAU * 2 + i) * Math.sin(u * 5)]), rod([[0, 0.045, 0], [0.001, 0.12, 0.001], [0, STICK, 0]], 0.0034, 0xc8a878, 8, 6)])), 'glaze', true)); const t = mesh(once('coat', () => join([lathe(FORM.map(([x, y]) => [x * 1.05 + (y > 0.05 ? 0 : 0.0006), (y - 0.031) * 1.05]), 28, 0x7a2408), lathe([[0.001, -0.0345], [0.026, -0.0345], [0.029, -0.032], [0.025, -0.029]], 20, 0x8a2c0a)])), 'wet', true); t.position.y = 0.031; t.scale.setScalar(0.93); g.add(t); g.coat = k => t.scale.setScalar(mix(0.93, 1, k)); return g; };
 /** Each apple is taken by its stick, rolled in the pan, held over it until the last of the drip is off, and stood on the tray to set. */
 function* dipping(H, S) {
-  const A = S.A, r = S.r, p = S.p, TOP = COUNTER + 0.0125, N = 9, raw = i => [-0.345 - 0.083 * (i % 3), TOP, 0.442 + 0.082 * ((i / 3) | 0)], set = i => [0.362 - 0.083 * (i % 3), TOP + 0.001, 0.600 - 0.082 * ((i / 3) | 0)], PAN = [-0.10, 1.046, 0.53], all = Array.from({ length: N }, (_, i) => H.thing(S, apple(i))), spin = Array.from({ length: N }, () => r.range(0, 6));
+  const A = S.A, r = S.r, p = S.p, TOP = COUNTER + 0.0125, N = 9, raw = i => [-0.345 - 0.083 * (i % 3), TOP, 0.412 + 0.082 * ((i / 3) | 0)], set = i => [0.362 - 0.083 * (i % 3), TOP + 0.001, 0.570 - 0.082 * ((i / 3) | 0)], PAN = [-0.10, 1.046, 0.50], all = Array.from({ length: N }, (_, i) => H.thing(S, apple(i))), spin = Array.from({ length: N }, () => r.range(0, 6));
   const back = () => all.forEach((o, i) => { o.coat(0); H.lay(S, o, raw(i), rot(0, spin[i], 0)); show(o, true); }); back();
   const drip = H.thing(S, mesh(rod([[0, 0, 0], [0, -0.5, 0], [0, -1, 0]], u => 0.0022 - 0.0014 * u, 0x8a3410, 8, 6), 'wet')); show(drip, false);
-  const EAR = [0.195, 1.083, 0.265], HL = (o = 0) => hand([EAR[0] + 0.01, EAR[1] + o, EAR[2]], [-0.72, -0.16, 0.67], [0.60, 0.42, 0.68], 0.74, 0.010), at = (v, y = GRIP) => nip([v[0], v[1] + y, v[2]]); let i = 0;
+  const EAR = [0.195, 1.083, 0.235], HL = (o = 0) => hand([EAR[0] + 0.01, EAR[1] + o, EAR[2]], [-0.72, -0.16, 0.67], [0.60, 0.42, 0.68], 0.74, 0.010), at = (v, y = GRIP) => nip([v[0], v[1] + y, v[2]]); let i = 0;
   yield { d: 0.8, L: HL(0.03), look: PAN, lean: 0.05 }; yield { d: 0.3, L: HL(), arc: 0 };
   for (;;) {
     if (i < N) {
       const o = all[i], R0 = raw(i), E = set(i), yw = spin[i], up = rot(0, yw, 0);
-      yield { d: 0.8, R: nip([R0[0] + 0.015, R0[1] + GRIP + 0.045, R0[2] - 0.03], 0.28), look: R0, lean: 0.13 + (R0[2] - 0.445) * 0.75, twist: 0.06 + 1.1 * (R0[2] - 0.445) + 1.3 * (-0.345 - R0[0]) }; yield { d: 0.28, R: at(R0), arc: 0 }; mount(A, 'R', o, at(R0), R0, up); H.noise(S, 'tick', 0.03, 1.5);
+      yield { d: 1.0, R: nip([R0[0] + 0.05, R0[1] + GRIP + 0.035, R0[2] - 0.065], 0.28), look: R0, lean: 0.15 + (R0[2] - 0.415) * 0.85, twist: 0.06 + 1.1 * (R0[2] - 0.415) + 1.3 * (-0.345 - R0[0]) }; yield { d: 0.28, R: at(R0), arc: 0 }; mount(A, 'R', o, at(R0), R0, up); H.noise(S, 'tick', 0.03, 1.5);
       yield { d: 0.4, R: A.bring('R', [R0[0], R0[1] + 0.11, R0[2] - 0.02], up), arc: 0 };
       // over the rim, leant, and rolled round in it by the fingers
       const lean = 0.62, held = A.R.held, q0 = held.q.clone(), p0 = held.p.clone(), roll = k => { q.setFromAxisAngle(UP, k); held.q.copy(q0).multiply(q); }, dip = (h, w = 0) => A_bring(A, held, q0, p0, [PAN[0] - 0.035 + 0.022 * Math.cos(w), PAN[1] + h, PAN[2] - 0.004 + 0.022 * Math.sin(w)], new Q().setFromAxisAngle(a.set(0, 0, 1), lean).multiply(up));
@@ -57,7 +57,7 @@ function* dipping(H, S) {
       const still = n * 3.2, over = dip(0.085); drip.scale.set(1, 0.0001, 1); show(drip, true); A.after = () => { if (drip.gone) return; a.set(0, -0.004, 0).applyQuaternion(o.quaternion).add(o.position); a.y -= 0.002; drip.position.copy(a); }; const len = u => { drip.scale.set(1, Math.max(1e-4, 0.075 * Math.sin(Math.min(1, u * 1.1) * PI)), 1); };
       yield { d: 0.7, R: over, arc: 0, run: (t, dt, u) => { len(u * 0.5); roll(still + t * 1.5); } }; yield { d: 1.3, R: over, ramp: 0.1, run: (t, dt, u) => { len(0.5 + u * 0.5); roll(still + 1.05 + t * 1.5); } }; show(drip, false); const end = still + 3.0;
       // stood on its head in the tray, to set
-      const face = rot(0, yw + end, 0), put = h => { const h0 = A_bring(A, held, q0, p0, [E[0], E[1] + h, E[2]], up); return h0; }; yield { d: 0.95, R: put(0.10), look: E, twist: 0.62, lean: 0.19 + (E[2] - 0.45) * 0.7 }; yield { d: 0.45, R: put(0), arc: 0 }; A.drop('R'); H.lay(S, o, E, face); H.noise(S, 'tick', 0.04, 0.9);
+      const face = rot(0, yw + end, 0), put = h => { const h0 = A_bring(A, held, q0, p0, [E[0], E[1] + h, E[2]], up); return h0; }; yield { d: 0.95, R: put(0.10), look: E, twist: 0.62, lean: 0.22 + (E[2] - 0.42) * 0.7 }; yield { d: 0.45, R: put(0), arc: 0 }; A.drop('R'); H.lay(S, o, E, face); H.noise(S, 'tick', 0.04, 0.9);
       yield { d: 0.3, arc: 0, R: nip([E[0] - 0.05, E[1] + GRIP + 0.035, E[2] - 0.05], 0.28) }; i++;
       if (i % 3 === 0) { yield { d: 0.6, R: hand([-0.24, COUNTER + 0.022, 0.42], [0.35, -0.05, 0.93], [0.93, 0.04, -0.35], 0.22, 0), twist: 0 }; yield* breather(H, S, {}); }
       continue;
