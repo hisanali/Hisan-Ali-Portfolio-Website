@@ -15,9 +15,9 @@ export const narrow = (x, z) => x > -104 && x < -88 && z > 44.6 && z < 69.5;
 export const abroad = (x, z) => country(x, z) || z > 56 && x < 18;
 /** Metres clear in front of a nose, as far as `far`, before somebody on foot. */
 export function clearWay(x, z, yaw, nose, half, far, y = 0) {
-  let best = far; if (country(x, z) && x < -112 || !traffic.folk) return best; const s = sin(yaw), c = cos(yaw);
+  let best = far; if (country(x, z) && x < -112 || !traffic.folk) return 1e9; const s = sin(yaw), c = cos(yaw);
   for (const p of traffic.folk.list) { if (p.off || p.down || abs(p.pos.y - y) > 1.6) continue; const dx = p.pos.x - x, dz = p.pos.z - z, a = dx * s + dz * c - nose, e = abs(dx * c - dz * s); if (a > -0.6 && a < best + 0.35 && e < half + 0.32 + 0.05 * max(0, a)) best = max(0, a - 0.35); }
-  return best;
+  return best < far ? best : 1e9; // an empty road holds nobody back
 }
 const round = { x: 1e9, z: 1e9, n: 0, list: [] };
 /** Is somebody standing at this spot? One goes round those who stand; those who walk get out of the way themselves. */
