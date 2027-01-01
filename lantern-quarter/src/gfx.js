@@ -41,7 +41,7 @@ const IRR_SCALE = 7;
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
  *  A lamp marked `deep` burns under the houses and lights only what is dug out there (2: it hangs at the door and does both).
  *  The river city and the Drowned Quarter each have their own; `useVolume` says which one the eye is in. */
-export const CITY = { o: new THREE.Vector3(-106, -1, -52), cs: 0.75, csy: 0.8, nx: 192, ny: 20, nz: 196 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true }, STATION = { o: new THREE.Vector3(30, -12.5, 40.5), cs: 0.5, csy: 0.5, nx: 84, ny: 32, nz: 52, down: true };
+export const CITY = { o: new THREE.Vector3(-106, -1, -52), cs: 0.75, csy: 0.8, nx: 192, ny: 20, nz: 250 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true }, STATION = { o: new THREE.Vector3(30, -12.5, 40.5), cs: 0.5, csy: 0.5, nx: 84, ny: 32, nz: 52, down: true };
 export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.value = v.irr; U.uVolDir.value = v.dir; U.uVolMin.value.copy(v.o); U.uVolInv.value.set(1 / (v.nx * v.cs), 1 / (v.ny * v.csy), 1 / (v.nz * v.cs)); }
 /** Lamps with a `level` can be lit and put out: this turns one up or down and works the change into the volume that holds it. */
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }

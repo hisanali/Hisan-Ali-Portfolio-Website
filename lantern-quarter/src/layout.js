@@ -1,6 +1,12 @@
 // District plan: x = east, z = south, metres. Everything else (collision, facades,
 // light occlusion, crowd routes) derives from these rectangles.
 import { country, landY, landKeep, landName, aloft, stableWall, garageWall } from './land.js';
+/** The ship lying in the basin, her bow to the south. Her deck: how wide and how high it is at any place along her. */
+export const SHIP = { x: -25.5, mid: 113.75, len: 12.75, q1: 107, f0: 120, go: 0.28, n: 6, s0: 1.7, s1: 2.7, up: 1.15, fore: 1.05, g0: 110.5, g1: 112, foot: -18.5, name: 'The Amber Tern' };
+export function shipHalf(z) { const t = Math.max(-1, Math.min(1, (z - 113.75) / 12.75)); return t > 0 ? 3.8 * Math.pow(1 - t * t * t, 0.7) : 3.8 * (1 - 0.3 * Math.pow(-t, 2.4)); }
+export const shipDeck = z => { const t = (z - 113.75) / 12.75; return 1.15 + 0.45 * t * t; };
+/** The harbour's water: the basin, between the houses north and south of it. */
+export const BASIN = { x0: -30, x1: -21, z0: 99, z1: 138 };
 export const WALK = [
   { id: 'row',    x0: -6,  z0: 10,   x1: 6,   z1: 56 },    // Tallow Row, the market street
   { id: 'court',  x0: -16, z0: -18,  x1: 16,  z1: 10 },    // Lamp Court
@@ -14,6 +20,12 @@ export const WALK = [
   { id: 'saltway', x0: -2.5, z0: 56,  x1: 2.5, z1: 60, own: true },
   { id: 'square', x0: -15,  z0: 60,   x1: 16,  z1: 92, own: true },
   { id: 'toll',   x0: -29.5, z0: 71.5, x1: -15, z1: 80.5, own: true },
+  // the Old Harbour: an archway out of the square, the quay, the long quay beside the basin, and the ship with her gangway
+  { id: 'shiparch', x0: -2, z0: 92, x1: 2, z1: 99, own: true },
+  { id: 'quay2',  x0: -21, z0: 99, x1: 24, z1: 113, own: true },
+  { id: 'longquay', x0: -21, z0: 113, x1: -8, z1: 130, own: true },
+  { id: 'gangway', x0: -22, z0: 110.5, x1: -18.5, z1: 112, own: true },
+  ...Array.from({ length: 48 }, (_, i) => { const z = 101.5 + i * 0.5, w = Math.floor((Math.min(shipHalf(z), shipHalf(z + 0.5)) - 0.22) * 2) / 2; return { id: 'ship', x0: -25.5 - w, z0: z, x1: -25.5 + w, z1: z + 0.5, own: true }; }),
   // the Long Bridge, the corners in its walls where one may stand out of the way, and the open place at its foot
   { id: 'long',   x0: -88, z0: 71.5, x1: -29.5, z1: 80.5, own: true },
   ...[-76.5, -65, -53, -41.5].flatMap((x, i) => { const a = Math.round((x - 1) * 2) / 2; return i % 3 ? [{ id: 'boothN' + i, x0: x - 2.5, z0: 67.5, x1: x + 2.5, z1: 71.5, own: true }, { id: 'boothS' + i, x0: x - 2.5, z0: 80.5, x1: x + 2.5, z1: 84.5, own: true }] : [{ id: 'nookN' + i, x0: a, z0: 70.5, x1: a + 2, z1: 71.5, own: true }, { id: 'nookS' + i, x0: a, z0: 80.5, x1: a + 2, z1: 81.5, own: true }]; }),
@@ -200,6 +212,20 @@ export const booth = (x, z, m = 0) => x < -50 && x > -68 && z > 60 && Math.abs(z
 export const LONG = { x0: -88, x1: -30, mid: -59, z: 76, span: 58, half: 4.5, rise: 2.4, piers: [-76.5, -65, -53, -41.5], pier: 1.3, nib: 0.75, nose: 2.3 };
 /** The height of the road on it: easy at both ends, highest over the middle arch. */
 export function longY(x) { const d = Math.min(x - LONG.x0, LONG.x1 - x), k = 4, m = LONG.span / 2 - k / 2; return d <= 0 ? 0 : LONG.rise * Math.sin(Math.PI / 2 * Math.min(1, (d < k ? d * d / (2 * k) : d - k / 2) / m)); }
+export const inHarbour = (x, z) => z > 92 && x > -30 && x < 24.1;
+export const onShip = (x, z) => z > 101 && z < 126.5 && Math.abs(x - SHIP.x) < shipHalf(z) + 0.05;
+const onGang = (x, z) => x < SHIP.foot + 0.05 && x > -22.05 && z > SHIP.g0 - 0.02 && z < SHIP.g1 + 0.02;
+/** Heights of the harbour: the quay, the gangway, and the three decks with the steps between them. real: each tread by itself, as a sole meets it. */
+function harbour(x, z, real) {
+  const S = SHIP; if (onShip(x, z)) {
+    const u = Math.abs(x - S.x), y = shipDeck(z), up = shipDeck(S.q1) + S.up, fo = shipDeck(S.f0) + S.fore, in_ = u > S.s0 - 0.06 && u < S.s1 + 0.06, h = S.go / 2;
+    if (in_ && z > S.q1 - h && z < S.q1 + S.go * (S.n - 0.5)) { const k = (z - S.q1) / S.go, lo = shipDeck(S.q1 + S.go * 5); return real ? up - (up - lo) * Math.min(S.n, Math.max(0, Math.floor(k) + 1)) / S.n : lerp(up, lo, (k + 0.5) / S.n); }
+    if (in_ && z < S.f0 + h && z > S.f0 - S.go * (S.n - 0.5)) { const k = (S.f0 - z) / S.go, lo = shipDeck(S.f0 - S.go * 5); return real ? fo - (fo - lo) * Math.min(S.n, Math.max(0, Math.floor(k) + 1)) / S.n : lerp(fo, lo, (k + 0.5) / S.n); }
+    return z < S.q1 ? y + S.up : z > S.f0 ? y + S.fore : y;
+  }
+  if (onGang(x, z)) return lerp(0.03, shipDeck(111.25) + 0.05, (S.foot - x) / 3.2);
+  return x < BASIN.x1 && z > BASIN.z0 ? -0.62 : 0;
+}
 export function zoneOf(x, z) { return downIn(x, z) ? 'down' : country(x, z) ? 'bank' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : z > 56 ? 'square' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z) {
   const shop = indoors(x, z); if (shop) return shop.name;
@@ -209,6 +235,7 @@ export function placeName(x, z) {
   { const b = booth(x, z); if (b) return b.name; } if (x < -30 && z > 60) return x < -88 ? 'Bridge Foot' : 'The Long Bridge';
   if (x < -88.05 && z > -1.1 && z < 2.9) return 'The Lodging Stair'; if (x < -88.05 && z > -7 && z < -1) return 'The Dry Anchor'; if (x < -77.9 && z < -15.2) return 'Hallow & Sons’ Shed'; if (x < -77.9) return 'Far Bank Wharf'; if (x < -71.9) return 'Far Bank Landing'; if (x < -35) return 'On the River'; if (x < -30) return 'Ferry Stairs';
   if (downIn(x, z)) return x < 34.5 ? 'The Iron Stair' : 'The Downmarket';
+  if (inHarbour(x, z)) return onShip(x, z) ? SHIP.name : 'The Old Harbour';
   if (z > 56 && x > -30 && x < 16.5) return z < 60.2 ? 'The Saltgate' : x < -15 ? 'Toll Street' : 'Clock Square';
   if (x >= 13 && z >= 37) return 'Weighhouse Market';
   if (z > 30 && x > 15.5) return 'The Ropewalk';
@@ -264,7 +291,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z) => booth(x, z) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z) => booth(x, z) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;
@@ -279,6 +306,7 @@ export const downFlight = (x, z) => x > 31.9 && x < 33.6 && z > 43.6 && z < 53.2
 export function heightAt(x, z) {
   if (x > 31 && downIn(x, z)) return down(x, z);
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
+  if (z > 92) return harbour(x, z);
   const shop = indoors(x, z); if (shop) return shop.y + SILL;
   if (z >= -18) { const d = Math.abs(z - BRIDGE.z) / BRIDGE.half; return d < 1 && x >= BRIDGE.x0 - 0.01 && x <= BRIDGE.x1 + 0.01 ? BRIDGE.rise * 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
   if (z <= -26) return TERRACE_Y;
@@ -292,11 +320,12 @@ export function floorAt(x, z) {
   if (x > 31.9) { const f = downFlight(x, z); if (f === 1 && z > 44.05) return SILL + (DOWN.gal - SILL) * Math.min(DOWN.an, Math.max(0, Math.floor((z - DOWN.az) / DOWN.ago) + 1)) / DOWN.an; if (f === 2) return DOWN.gal + (DOWN.y - DOWN.gal) * Math.min(DOWN.bn, Math.max(0, Math.floor((x - DOWN.bx) / DOWN.bgo) + 1)) / DOWN.bn; }
   if (country(x, z)) return landY(x, z, true);
   if (x < LOFT.foot && x > -95.26 && z > 1.24 && z < 2.75) return Math.min(LOFT.n, Math.floor((LOFT.foot - x) / LOFT.go) + 1) * LOFT.y / LOFT.n;
+  if (z > 92 && x > -30) return harbour(x, z, true);
   return heightAt(x, z);
 }
 
 // ---- walk grid ------------------------------------------------------------
-export const CELL = 0.5, GX0 = -144, GZ0 = -180, GW = 432, GH = 560;
+export const CELL = 0.5, GX0 = -144, GZ0 = -180, GW = 432, GH = 640;
 export const open = new Uint8Array(GW * GH);
 for (const r of WALK) {
   for (let z = r.z0; z < r.z1; z += CELL) for (let x = r.x0; x < r.x1; x += CELL)
@@ -309,7 +338,7 @@ function outdoors(x, z) {
   return i >= 0 && j >= 0 && i < GW && j < GH && open[j * GW + i] === 1;
 }
 // open water and open fields are not walkable but does not block light
-export function isWater(x, z) { return country(x, z) || (x > 37 && x < 68.5 && z > DOWN.c0 && z < DOWN.c1) || (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x < -30 && x > -88 && z > -60 && z < 130 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
+export function isWater(x, z) { return country(x, z) || (x > 37 && x < 68.5 && z > DOWN.c0 && z < DOWN.c1) || (x < FARM.x && z > FARM.z0 && z < FARM.z1) || (x < -30 && z <= -60 && z > -180 && !DROWNED.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) || (x > BASIN.x0 - 0.01 && x < BASIN.x1 && z > BASIN.z0 && z < BASIN.z1) || (x < -30 && x > -88 && z > -60 && z < 140 && !(x < -78.5 && z < -15 && z > -27.5)) || (x < CANAL.x1 && x > CANAL.x0 && z > CANAL.z0 && z < CANAL.z1); }
 export function blocksLight(x, z) { return x > 31 && z > 41 || x < -97 && (stableWall(x, z) || garageWall(x, z)) || dug(x, z) || !outdoors(x, z) && !isWater(x, z); }
 
 // ---- colliders ------------------------------------------------------------

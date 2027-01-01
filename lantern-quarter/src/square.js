@@ -23,7 +23,8 @@ export function buildSquare(h) {
   // ---- houses all round, and down both sides of the street to the river. Left to right as seen from the open.
   const row = (ax, az, bx, bz, D, widths, floors) => { const L = Math.hypot(bx - ax, bz - az), rx = (bx - ax) / L, rz = (bz - az) / L, yaw = Math.atan2(-rz, rx), sum = widths.reduce((a, b) => a + b, 0); let x = 0; widths.forEach((v, i) => { const w = v / sum * L; K.frame(ax + rx * x, 0, az + rz * x, yaw); building(w, floors[i], 'court', yaw, { D, noShop: true }); K.box('brick', 0.012, 0, 0.012 - D, w - 0.024, 3.7, D - 0.024, 0x9a8478, { skip: 'fb', ao: 0.6 }); x += w; }); };
   row(-15, 60, -6, 60, 3.6, [1, 1], [3, 4]); row(6, 60, 16, 60, 3.6, [1, 1.1], [4, 3]);
-  row(16, 60, 16, 92, 7, [5, 6, 5.4, 5, 5.6, 5], [3, 4, 3, 4, 3, 4]); row(16, 92, -15, 92, 7, [5, 5.6, 5, 5.4, 5, 5], [4, 3, 4, 3, 4, 3]);
+  row(16, 60, 16, 92, 7, [5, 6, 5.4, 5, 5.6, 5], [3, 4, 3, 4, 3, 4]); h.past(973); // the draws of the row that stood along the south side
+  h.fresh(86101, () => { row(16, 92, 3.5, 92, 3.5, [6.4, 6.1], [3, 4]); K.frame(3.5, 0, 92, PI); building(7, 3, 'court', PI, { pass: [1.5, 5.5], D: 3.5, noShop: true }); row(-3.5, 92, -15, 92, 3.5, [5.8, 5.7], [4, 3]); }); // the way to the harbour goes through between them
   row(-15, 92, -15, 80.5, 4, [1, 1.1], [3, 4]); row(-15, 71.5, -15, 60, 4, [1.1, 1], [4, 3]);
   row(-29.5, 71.5, -19, 71.5, 7, [1, 1.1], [3, 4]); row(-19, 80.5, -29.5, 80.5, 7, [1, 1], [4, 3]);
   // ---- the ground: setts, with a ring of pale flags laid round the middle and a flagged way across from the gate
@@ -38,7 +39,7 @@ export function buildSquare(h) {
   // ---- lamp posts along the open side and down the street
   const lampPost = (x, z) => { K.frame(x, 0, z); K.lathe('stone', 0, 0, 0, [[0.27, 0], [0.27, 0.2], [0.21, 0.26], [0.001, 0.26]], 8, DARK); K.lathe('metal', 0, 0.25, 0, [[0.14, 0], [0.13, 0.10], [0.075, 0.28], [0.06, 0.9], [0.085, 0.95], [0.085, 1.0], [0.05, 1.06], [0.042, 2.9], [0.07, 2.94], [0.07, 3.0], [0.03, 3.06], [0.028, 3.12]], 12, IRON); lantern(0, 3.60, 0, 0.20, AMBER, 1.15, 1.2); K.lathe('metal', 0, 3.86, 0, [[0.10, -0.02], [0.05, 0.08], [0.018, 0.12], [0.001, 0.2]], 10, IRON); for (const s of [-1, 1]) K.tube('metal', [[s * 0.03, 3.30, 0], [s * 0.21, 3.42, 0], [s * 0.225, 3.62, 0], [s * 0.09, 3.87, 0]], 0.011, 6, IRON); solid(-0.2, -0.2, 0.4, 0.4, 3.4); };
   for (const [x, z] of [[-12.4, 63.2], [12.8, 63.2], [-12.6, 70.6], [-12.6, 81.6], [13.2, 74.5], [-4.5, 89.2], [-21.8, 79.6], [-21.8, 72.4], [-25.8, 79.6], [-25.8, 72.4]]) lampPost(x, z);
-  K.frame(-29.98, 0, 76); K.box('stone', 0, -3.4, -17, 0.5, 3.4, 34, 0x8c8272, { skip: 'r' }); for (let y = -0.62; y > -1.2; y -= 0.5) K.box('stone', -0.05, y, -17, 0.06, 0.1, 34, 0x7a7264); K.box('stone', -0.08, -0.22, -17, 0.6, 0.23, 34, DARK);
+  K.frame(-29.98, 0, 76); K.box('stone', 0, -3.4, -17, 0.5, 3.4, 40, 0x8c8272, { skip: 'r' }); for (let y = -0.62; y > -1.2; y -= 0.5) K.box('stone', -0.05, y, -17, 0.06, 0.1, 40, 0x7a7264); K.box('stone', -0.08, -0.22, -17, 0.6, 0.23, 40, DARK);
   // ---- the clock tower
   const T = TOWER, H = T.half; K.frame(T.x, 0, T.z);
   K.box('stone', -H - 0.35, 0, -H - 0.35, 2 * H + 0.7, 0.55, 2 * H + 0.7, DARK, { ao: 0.5 }); K.box('stone', -H - 0.22, 0.55, -H - 0.22, 2 * H + 0.44, 0.22, 2 * H + 0.44, TRIM); K.box('stone', -H, 0.77, -H, 2 * H, 17.4, 2 * H, PALE, { ao: 0.75, skip: 'b' }); K.box('stone', -H - 0.45, 18.17, -H - 0.45, 2 * H + 0.9, 0.35, 2 * H + 0.9, TRIM); K.box('stone', -H - 0.25, 17.9, -H - 0.25, 2 * H + 0.5, 0.27, 2 * H + 0.5, DARK);
