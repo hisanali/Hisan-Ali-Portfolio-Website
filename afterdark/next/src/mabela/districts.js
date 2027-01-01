@@ -13,7 +13,7 @@ import { POSTS, TREES, SKIPS, HEAPS } from './map.js';
 import { RING } from './net-plan.js';
 import { mass, raise, yard, design } from './houses.js';
 import { outside } from './outside.js';
-import { row, ownWall, isRow, FRONT_GLOW } from './row12.js';
+import { row, ownWall, isRow, FRONT_GLOW } from './row13.js';
 import { mosque, mosqueFar } from './mosque.js';
 import { hotel, hotelFar, hotelWash, HOTEL_GLOW, KITCHEN_GLOW } from './special.js';
 

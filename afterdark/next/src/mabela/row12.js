@@ -11,19 +11,19 @@ import { drift, carton } from './row3.js';
 import { plain } from './row8.js';
 import { FRONT_GLOW as GLOW1, ownWall as own1, isRow as isRow1, row as row1, tank, arch, groove, board, shops, lorry, bd, rd } from './row11.js';
 import { LORRIES2, CABINS, WALLS2, POLES2 } from './inland.js';
-const PI = Math.PI, WHITE = 0xebeeef, STEEL = 0xc3cccf, TAN = 0xbfa98d, world = b => b.at(place(0, 0, 0, 0)), mt = far => far ? 'wall' : 'metal', pl = far => far ? 'wall' : 'plain';
+const PI = Math.PI, WHITE = 0xebeeef, STEEL = 0xc3cccf, TAN = 0xbfa98d; export const world = b => b.at(place(0, 0, 0, 0)), mt = far => far ? 'wall' : 'metal', pl = far => far ? 'wall' : 'plain';
 
 /** steel sheet on a frame: a flat face with its standing ribs */
-const steel = (b, n, y0, y1, c, far, z = 0) => { b.face(far ? 'wall' : 'plain', 0, n, y0, y1, z, c); if (!far) for (let x = .5; x < n; x += 1) b.box('plain~', x - .035, x + .035, y0, y1, z - .03, z, shade(c, .93), 'tbn'); };
+export const steel = (b, n, y0, y1, c, far, z = 0) => { b.face(far ? 'wall' : 'plain', 0, n, y0, y1, z, c); if (!far) for (let x = .5; x < n; x += 1) b.box('plain~', x - .035, x + .035, y0, y1, z - .03, z, shade(c, .93), 'tbn'); };
 /** a flat arched window: a wide opening with its upper corners rounded, glass above and a brown panel below */
 function seg(b, x, y, w, h, far, lit, low = .55) {
   const u = w / 2, k = .42, y1 = y + h; if (far) { b.face('dark', x - u, x + u, y, y1, -.03, 0x454b4e); if (low) b.face('wall', x - u, x + u, y, y + low, -.04, 0x8f7a68); return; }
   b.box('render', x - u - .1, x + u + .1, y - .1, y, -.08, 0, 0xdfe1e0, 's'); const s = new THREE.Shape([[-u, 0], [u, 0], [u, h - k], [u * .8, h - k * .42], [u * .42, h - k * .08], [0, h], [-u * .42, h - k * .08], [-u * .8, h - k * .42], [-u, h - k]].map(p => new THREE.Vector2(...p))); b.geo('dark', new THREE.ShapeGeometry(s).rotateY(PI), 0x33393c, place(x, y, -.012)); b.pane(x - u + .05, x + u - .05, y + low, y1 - k, -.02, lit ? 1 : 0, x * 7 | 0); if (low) b.box('plain', x - u, x + u, y, y + low, -.03, 0, 0x8f7a68, 's');
   for (const d of [-u / 3, u / 3]) b.box('metal', x + d - .02, x + d + .02, y, y1 - .14, -.045, -.012, 0xb9bcb9, 's'); b.box('metal', x - u, x + u, y + low - .03, y + low + .03, -.045, -.012, 0xb9bcb9, 's');
 }
-const winds = (b, l, y, w, h, far, r, c = 0x6b7276) => { for (const x of l) { if (!far) b.box('render', x - w / 2 - .08, x + w / 2 + .08, y - .08, y, -.07, 0, 0xe2e3e0, 's'); b.pane(x - w / 2, x + w / 2, y, y + h, -.02, r() < .12 ? 1 : 0, x * 5 | 0); if (!far) { b.box('metal', x - .02, x + .02, y, y + h, -.045, -.02, c, 's'); b.box('metal', x - w / 2, x + w / 2, y + h - .05, y + h, -.045, -.02, c, 's'); } } };
+export const winds = (b, l, y, w, h, far, r, c = 0x6b7276) => { for (const x of l) { if (!far) b.box('render', x - w / 2 - .08, x + w / 2 + .08, y - .08, y, -.07, 0, 0xe2e3e0, 's'); b.pane(x - w / 2, x + w / 2, y, y + h, -.02, r() < .12 ? 1 : 0, x * 5 | 0); if (!far) { b.box('metal', x - .02, x + .02, y, y + h, -.045, -.02, c, 's'); b.box('metal', x - w / 2, x + w / 2, y + h - .05, y + h, -.045, -.02, c, 's'); } } };
 /** the white box of a stair on a roof, in the wall's own measure */
-const room = (b, x0, x1, y0, y1, z0, z1, c, far) => { b.box(rd(far), x0, x1, y0, y1, z0, z1, c, 'b'); b.box(rd(far), x0 - .08, x1 + .08, y1, y1 + .12, z0 - .08, z1 + .08, shade(c, .96), ''); };
+export const room = (b, x0, x1, y0, y1, z0, z1, c, far) => { b.box(rd(far), x0, x1, y0, y1, z0, z1, c, 'b'); b.box(rd(far), x0 - .08, x1 + .08, y1, y1 + .12, z0 - .08, z1 + .08, shade(c, .96), ''); };
 
 /* ---- 1005: the warehouse. Its roof is one low gable along the building; the front shows a blue edge under the eave, eight high windows, small vents and two outside stairs ---- */
 const WIN5 = [6.5, 13, 20.3, 27.5, 34.5, 41.5, 48, 54.2], RIDGE = 2.5, MID = 541, rise = z => 12.4 + RIDGE * (1 - Math.abs(z - MID) / 18.6);
@@ -60,20 +60,22 @@ function canopy9(b, L, q, far) { const n = q.len, H = L.h; b.box(mt(far), -.3, n
 /* ---- 1006: the white building with flat arched windows, an L of three floors with its stair towers standing out ---- */
 function arches(b, L, q, far) {
   const n = q.len, e = q.e, r = rng(1006 + n | 0), R = s => n - s, H = L.h, c = e.n[0] < -.9 ? 0xd3d8da : 0xedeeec, z = e.n[1] < -.9;
-  const bays = z && n > 50 ? [[31.4, 34.8], [35.3, 38.6]] : []; wall(b, L, n, bays.map(([a, e]) => cut(R(e), R(a), 0, 3.5)), c, far); for (const [a, e] of bays) b.face('dark', R(e) - (far ? 0 : 1.6), R(a) + (far ? 0 : 1.6), 0, 3.5, far ? -.03 : .9, 0x2c2826); if (!far) for (const [a, e] of bays) b.box('render', R(e), R(a), 3.45, 3.5, 0, .9, 0xd9d9d5, 's');
+  const bays = z && n > 50 ? [[45, 48.5], [49.5, 52.8]] : []; wall(b, L, n, bays.map(([a, e]) => cut(R(e), R(a), 0, 3.5)), c, far); for (const [a, e] of bays) b.face('dark', R(e) - (far ? 0 : 1.6), R(a) + (far ? 0 : 1.6), 0, 3.5, far ? -.03 : .9, 0x2c2826); if (!far) for (const [a, e] of bays) b.box('render', R(e), R(a), 3.45, 3.5, 0, .9, 0xd9d9d5, 's');
   if (n > 50 && z) {
-    for (const y of [8, 4.7]) { for (const s of [2.2, 7.6, 12]) seg(b, R(s), y, 1.95, 1.5, far, r() < .15); for (const s of [24, 27.9, 31.8, 35.7, 39.6, 43.5, 47.4, 51.2]) seg(b, R(s), y, 1.85, 1.5, far, r() < .15); seg(b, R(14.7), y, .8, 1.3, far, 0); seg(b, R(21.3), y, 1.1, 1.5, far, 0); winds(b, [R(54)], y, .7, 1.1, far, r); }
-    room(b, R(20.2), R(15.7), 0, 15.9, -2.4, 3, 0xf1f2f0, far); for (const y of [13.2, 10.1, 7]) { b.pane(R(16.5) - .3, R(16.5) + .3, y, y + 1.5, -2.43, y === 10.1 ? 1 : 0, y | 0); if (!far) b.box('metal', R(16.5) - .02, R(16.5) + .02, y, y + 1.5, -2.46, -2.43, 0x3f8f9b, 's'); }
-    b.box(pl(far), R(15.4), R(12.9), 4, 5.1, -1.4, 0, 0xe4e6e3, ''); if (!far) { ac(b, R(13.8), 7, r); for (const s of [22.8, 38, 53]) ac(b, R(s), 3.9, r); for (const s of [1, 10, 23, 42, 46]) pipe(b, R(s), 0, H - .7, 0xe0e1de); }
-    for (const [s, d, k] of [[3, 1.6, .6], [5.2, 2, .6], [7, 1.5, .55], [9.8, 2.2, .7], [12.4, 1.6, .6], [24, 1.6, .5], [27.5, 2.4, .6], [32, 1.8, .66], [35.4, 2, .8], [44, 1.6, .6], [47.2, 2, .7], [50, 1.5, .55], [52, 2.2, .6]]) tank(b, R(s), H - .6, d, k, 1.2, 0xeef0ed, far);
-    if (!far) for (const [s, k] of [[22.4, .6], [25.6, 1], [30, .8], [41.5, .7]]) { b.cyl('metal', R(s), H - .6, 1, .03, .03, 1.2, 6, 0x8b8d8e); b.geo('plain', new THREE.SphereGeometry(.55 * k, 14, 5, 0, 6.3, 0, 1.05).rotateX(-2.1), 0xb9bcba, place(R(s), H + .7, 1)); }
-  } else if (z && n < 9) { // the stair tower at the far corner
+    for (const y of [8, 4.7]) { for (const s of [6.8, 13.2, 18.8]) seg(b, R(s), y, 1.95, 1.5, far, r() < .15); for (const s of [33.9, 38.3, 42.5, 46.8, 51.3, 55.6, 59.9, 64.2]) seg(b, R(s), y, 1.85, 1.5, far, r() < .15); seg(b, R(22.3), y, .8, 1.3, far, 0); seg(b, R(31.1), y, 1.1, 1.5, far, 0); winds(b, [R(68)], y, .7, 1.1, far, r); }
+    room(b, R(30), R(24), 0, 15.9, -2.4, 3, 0xf1f2f0, far); for (const y of [13.2, 10.1, 7]) { b.pane(R(25.4) - .3, R(25.4) + .3, y, y + 1.5, -2.43, y === 10.1 ? 1 : 0, y | 0); if (!far) b.box('metal', R(25.4) - .02, R(25.4) + .02, y, y + 1.5, -2.46, -2.43, 0x3f8f9b, 's'); }
+    b.box(pl(far), R(24), R(20.2), 2.6, 3.7, -1.4, 0, 0xe4e6e3, ''); if (!far) { ac(b, R(21.4), 7, r); for (const s of [32.4, 53.4, 66.4]) ac(b, R(s), 3.9, r); for (const s of [1, 16, 36, 40.6, 57.8]) pipe(b, R(s), 0, H - .7, 0xe0e1de); }
+    for (const [s, d, k] of [[4.6, 1.6, .6], [8.4, 2, .6], [12, 1.5, .55], [16.8, 2.2, .7], [21, 1.6, .6], [34, 1.6, .5], [37.5, 2.4, .6], [43, 1.8, .66], [46.4, 2, .8], [55.6, 1.6, .6], [59.2, 2, .7], [62.4, 1.5, .55], [64.6, 2.2, .6]]) tank(b, R(s), H - .6, d, k, 1.2, 0xeef0ed, far);
+    if (!far) for (const [s, k] of [[32.4, .6], [35.8, 1], [40.4, .8], [53, .7]]) { b.cyl('metal', R(s), H - .6, 1, .03, .03, 1.2, 6, 0x8b8d8e); b.geo('plain', new THREE.SphereGeometry(.55 * k, 14, 5, 0, 6.3, 0, 1.05).rotateX(-2.1), 0xb9bcba, place(R(s), H + .7, 1)); }
+  } else if (z && n < 9 && n > 5) { // the stair tower at the far corner
     b.box(rd(far), 0, n, H - .1, 15.2, 0, 7, 0xf1f2f0, 'b'); for (const y of [11.6, 8.2, 4.9]) { b.pane(R(1.2) - .45, R(1.2) + .45, y, y + 1.3, -.03, y === 8.2 ? 1 : 0, y | 0); if (!far) b.box('metal', R(1.2) - .02, R(1.2) + .02, y, y + 1.3, -.06, -.03, 0x3f8f9b, 's'); } if (!far) { b.box('plain', R(6), R(4.6), 0, 2.1, -.05, 0, 0x8a4a34, 's'); ac(b, R(3), 7.4, r); }
-  } else if (z && n > 15) { // the end by the road: a low white front with an orange board, a tower at its other end
-    seg(b, 3.5, 8.2, 1.9, 1.5, far, 0); b.box(rd(far), 6.4, n + .1, 0, 10, -3, 0, 0xf0f1ef, 'b'); b.box(rd(far), 6.3, n + .2, 10, 10.9, -3.1, -2.9, 0xf4f5f3, ''); b.box(bd(far), n - 2.4, n - .2, 8.3, 10, -3.14, -3.02, 0xd9622a, ''); b.box(bd(far), n - 2.1, n - .5, 9, 9.3, -3.16, -3.14, 0xf2dccb, 's'); b.face('dark', 8, 12, 0, 2.7, -3.03, 0x2a2f31); for (const x of [13.6, 15.6]) b.pane(x, x + 1.2, 1, 2.3, -3.03, 0, x | 0);
-  } else if (e.n[0] < -.9) for (const y of [8, 4.7]) for (let x = n > 20 ? 3 : 4.2; x < n - 2; x += n > 20 ? 4.6 : 7) seg(b, x, y, 1.6, 1.5, far, r() < .15); else if (n > 9) { for (const y of [8, 4.7]) for (let x = 2.6; x < n - 1.6; x += 4.4) seg(b, x, y, 1.8, 1.5, far, r() < .15); if (!far) for (let x = 5; x < n; x += 13) pipe(b, x, 0, H - .7, 0xe0e1de); }
-  if (e.n[1] < -.9 && n > 3 && n < 7) { room(b, 0, n, 0, 15, -.3, 5.6, 0xf1f2f0, far); arch(b, n / 2, 9.4, .9, 2.1, 0xe2e4e3, far, 0); }
+  } else if (e.n[0] < -.9) for (const y of [8, 4.7]) for (let x = n > 20 ? 3 : 1.3; x < n - .8; x += n > 20 ? 4.6 : 2.2) seg(b, x, y, n > 20 ? 1.6 : 1.3, 1.5, far, r() < .15); else if (n > 9) { for (const y of [8, 4.7]) for (let x = 2.6; x < n - 1.6; x += 4.4) seg(b, x, y, 1.8, 1.5, far, r() < .15); if (!far) for (let x = 5; x < n; x += 13) pipe(b, x, 0, H - .7, 0xe0e1de); }
   if (!far) drift(b, n);
+}
+/** 1152: its low wing by the road: a plain white end with an orange board at the corner, and a stair tower with one tall arched window */
+function wing6(b, L, q, far) {
+  const n = q.len, e = q.e, R = s => n - s, H = L.h; wall(b, L, n, [], e.n[0] < -.9 ? 0xd3d8da : 0xf0f1ef, far); if (!(e.n[1] < -.9)) { if (e.n[0] > .9) for (const x of [3.4, 7.4, 11.4, 15.4]) seg(b, x, 4.7, 1.6, 1.5, far, 0); return; }
+  room(b, 0, 2.7, 0, 12.1, -.06, 6.3, 0xf1f2f0, far); b.box('dark', .95, 1.75, 7.2, 9.1, -.1, -.06, 0x3d474b, 's'); b.geo('dark', new THREE.CircleGeometry(.4, 10, 0, 3.1416).rotateY(3.1416), 0x3d474b, place(1.35, 9.1, -.1)); if (!far) { b.box('render', .8, 1.9, 7.08, 7.2, -.16, -.06, 0xe2e4e3, ''); b.box('metal', 1.33, 1.37, 7.2, 9.45, -.13, -.1, 0xd9dbd8, 's'); } b.box(bd(far), R(2.5), R(.3), H - 1.9, H - .2, -.12, 0, 0xd9622a, ''); b.box(bd(far), R(2.2), R(.6), H - 1.2, H - .9, -.14, -.12, 0xf2dccb, 's'); tank(b, R(3.6), H - .5, 3, .6, 1.2, 0xeef0ed, far); tank(b, R(5.4), H - .5, 4, .55, 1.1, 0xeef0ed, far); if (!far) { pipe(b, R(6), 0, H - .5, 0xe0e1de); drift(b, n); }
 }
 /** 1011: the round-fronted kiosk before it: an orange band, dark glass in frames, a cream rim */
 function kiosk(b, far) {
@@ -81,16 +83,13 @@ function kiosk(b, far) {
 }
 
 /** a car seen from afar: body, glass, roof and the dark of its wheels */
-function far_car(b, x, z, a, c, k) { b.at(place(x, 0, z, a)); const h = k ? 1.75 : 1.42; b.box('wall', -.88, .88, .3, .92, -2.2, 2.2, c, 'b'); b.box('dark', -.76, .76, .92, h - .08, k ? -1.9 : -1.5, .95, 0x23292c, 'b'); b.box('wall', -.72, .72, h - .08, h, k ? -1.85 : -1.3, .6, c, ''); b.box('dark', -.89, .89, .02, .42, 1.05, 1.7, 0x17191a, 'tb'); b.box('dark', -.89, .89, .02, .42, -1.7, -1.05, 0x17191a, 'tb'); b.at(null); }
-const PAINTS = [0xeceeed, 0xf1f2f0, 0xe4e6e5, 0xdfe2e2, 0x2a2d30, 0x1d2022, 0x8f9496, 0xb9bdbe, 0x2a3a40, 0x3a4650, 0xeceeed, 0x7e2a2a, 0xc9cccc];
-/** the packed field of used cars beyond, the scrap under and behind the pale roof, the yellow board over the way in, and what is parked past the building */
+export function far_car(b, x, z, a, c, k) { b.at(place(x, 0, z, a)); const h = k ? 1.75 : 1.42; b.box('wall', -.88, .88, .3, .92, -2.2, 2.2, c, 'b'); b.box('dark', -.76, .76, .92, h - .08, k ? -1.9 : -1.5, .95, 0x23292c, 'b'); b.box('wall', -.72, .72, h - .08, h, k ? -1.85 : -1.3, .6, c, ''); b.box('dark', -.89, .89, .02, .42, 1.05, 1.7, 0x17191a, 'tb'); b.box('dark', -.89, .89, .02, .42, -1.7, -1.05, 0x17191a, 'tb'); b.at(null); }
+export const PAINTS = [0xeceeed, 0xf1f2f0, 0xe4e6e5, 0xdfe2e2, 0x2a2d30, 0x1d2022, 0x8f9496, 0xb9bdbe, 0x2a3a40, 0x3a4650, 0xeceeed, 0x7e2a2a, 0xc9cccc];
+/** the packed field of used cars beyond, the scrap under and behind the pale roof and the yellow board over the way in */
 function field(b, far) {
   const r = rng(1106); for (let z = 551; z < 634; z += 5.7) for (let x = -930 + Math.max(0, z - 590) * .34; x < -893; x += 2.55) { if (r() < .24 || x > -899 && z > 604 && z < 622) continue; far_car(b, x + r.r(-.3, .3), z + r.r(-.7, .7), r.r(-.12, .12) + (r() < .5 ? PI : 0) + .05, r.pick(PAINTS), r() < .36); }
-  for (const [x, z, a, c, k] of [[-797, 700, 1.3, 0xf0f1ef, 1], [-800.6, 695.4, 1.5, 0xeceeed, 1], [-813.8, 695.6, 1.5, 0xe6e8e7, 1], [-838, 699, 1.2, 0x2a2d30, 0], [-852, 705, 1.4, 0xb9bdbe, 0], [-856, 701.6, 1.5, 0x1d2022, 0], [-868, 704, 1.3, 0x2a2d30, 0], [-875, 681, .3, 0xeceeed, 0], [-872, 674, .4, 0x8f9496, 1]]) far_car(b, x, z, a, c, k);
-  world(b); b.box('wall', -819.2, -816.8, .5, 2.4, 700.8, 709, 0xe0a22c, ''); rod(b, 'wall', [-818, 2.6, 702], [-818, 4.4, 712.6], .34, 0xe0a22c, 5); // a yellow crane lorry
   for (let z = 586.6; z < 601; z += 2.3) for (let x = -890; x < -874; x += 4.7) { if (x > -878.6 && z > 594) continue; far_car(b, x + r.r(-.6, .6), z + r.r(-.3, .3), PI / 2 + r.r(-.3, .3), r.pick([0x5f6468, 0x3a4044, 0xa9adae, 0x6a4a40, 0xe2e4e2, 0x2a2d30, 0x8f9496]), r() < .3); }
   world(b); for (const [x, z] of [[-887.6, 621.4], [-894.2, 625.6]]) b.cyl('wall', x, 0, z, .12, .12, 3.3, 6, 0x6d7274); b.at(new THREE.Matrix4().makeBasis(new THREE.Vector3(-.845, 0, .535), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-.535, 0, -.845)).setPosition(-890.9, 0, 623.5)); b.box('wall', -3.9, 3.9, 3.1, 5.2, -.1, .1, 0xe3a51c, ''); for (const [u, v, y, h] of [[-3.1, 3.1, 4.35, .36], [-2.9, 2.5, 3.7, .2], [-1.8, 1.6, 3.35, .14]]) for (let x = u, i = 0; x < v; x += .62 + (i++ % 3) * .16) b.box('wall', x, x + .46, y, y + h, .1, .13, 0x2c2a24, ''); b.at(null);
-  world(b); for (let x = -880; x < -820; x += 3.4) b.box('wall', x - .09, x + .09, 0, 2.1, 716, 716.2, 0xc9c4b8, 'b'); for (const y of [.5, 1.2, 1.9]) b.box('wall', -880, -820, y, y + .03, 716.08, 716.12, 0xa9a59c, ''); // the fenced plot behind
 }
 
 /* ---- 1003 with its lean-to 1051: the long tan shed under a low curved roof ---- */
@@ -134,11 +133,10 @@ function maroon(b, L, q, far) {
   for (const s of [20, 23.3]) b.cyl(pl(far), R(s), 0, -1.1, .12, .12, 4.3, far ? 5 : 12, 0xe4e6e3); for (const [s, d, w, h, c] of [[5, 3, 2.6, 1.1, 0xe6e4dd], [9, 4.4, 3, 1.8, 0xcfc6b6], [12.5, 2.6, 1.4, 1, 0xf0f0ec], [15.5, 4, 2.4, 1.3, 0xe2ddd2], [19, 5, 3.4, .9, 0xf2f2ee]]) b.box(rd(far), R(s) - w / 2, R(s) + w / 2, H - .5, H + h, d, d + 2.2, c, 'b'); for (const s of [7, 10.9, 17.4]) tank(b, R(s), H - .5, 6.4, .5, 1, 0xf0f1ee, far); if (!far) drift(b, n);
 }
 /** a soft shape: a rectangle below drawn in to a smaller one above; each is [half width, back, front, height] */
-const hump = (b, m, [w, a, e, y], [W, A, E, Y], c) => { const p = [[-w, y, a], [w, y, a], [w, y, e], [-w, y, e]], q = [[-W, Y, A], [W, Y, A], [W, Y, E], [-W, Y, E]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; b.quad(m, p[j], p[i], q[i], q[j], shade(c, i % 2 ? .94 : 1)); } b.quad(m, q[0], q[3], q[2], q[1], c); };
-/** the car under a red cover and the turquoise box at the far end of them; the dark advertising board on the roof of the white shed beyond */
+export const hump = (b, m, [w, a, e, y], [W, A, E, Y], c) => { const p = [[-w, y, a], [w, y, a], [w, y, e], [-w, y, e]], q = [[-W, Y, A], [W, Y, A], [W, Y, E], [-W, Y, E]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; b.quad(m, p[j], p[i], q[i], q[j], shade(c, i % 2 ? .94 : 1)); } b.quad(m, q[0], q[3], q[2], q[1], c); };
+/** the car under a red cover and the turquoise box at the far end of them */
 function loose(b, far) {
-  b.at(place(-728.6, 0, 648, 1.5)); hump(b, far ? 'wall' : 'fabric', [.97, -2.3, 2.3, .06], [.9, -2.15, 2.1, .9], 0xb32a38); hump(b, far ? 'wall' : 'fabric', [.9, -1.75, 1.3, .9], [.62, -1.05, .5, 1.42], 0xab2634); b.at(place(-728, 0, 657.4, .1)); b.box(pl(far), -.72, .72, .12, 2.2, -.7, .7, 0x3f94a0, 'b'); b.box(pl(far), -.78, .78, 2.2, 2.3, -.76, .76, 0xd9dedc, ''); if (!far) { b.box('plain', -.8, .8, 0, .12, -.78, .78, 0x8a8f8e, 'b'); for (const x of [-.72, 0, .72]) for (const z of [-.72, .72]) b.box('plain', x - .03, x + .03, .12, 2.2, z - .03, z + .03, 0x2f7680, 'tb'); for (const x of [-.74, .74]) { b.box('plain', x - .02, x + .02, .25, 2.05, -.42, .42, 0x35818c, ''); b.box('metal', x - .05, x + .05, 1, 1.14, .28, .33, 0xc9ccca, ''); } } world(b);
-  for (const [x, z] of [[-733.2, 678.4], [-738.2, 677.7]]) b.cyl(mt(far), x, 0, z, .17, .17, 7.2, far ? 5 : 10, 0x6b7072); b.box(mt(far), -739.4, -732.4, 7, 10.8, 678.4, 678.7, 0x274f58, ''); b.box(mt(far), -739.5, -732.3, 6.95, 7.1, 678.35, 678.75, 0x8b9294, ''); b.box(mt(far), -739.5, -732.3, 10.75, 10.9, 678.35, 678.75, 0x8b9294, '');
+  b.at(place(-718.6, 0, 660.7, 1.5)); hump(b, far ? 'wall' : 'fabric', [.97, -2.3, 2.3, .06], [.9, -2.15, 2.1, .9], 0xb32a38); hump(b, far ? 'wall' : 'fabric', [.9, -1.75, 1.3, .9], [.62, -1.05, .5, 1.42], 0xab2634); b.at(place(-718.3, 0, 666.8, .1)); b.box(pl(far), -.72, .72, .12, 2.2, -.7, .7, 0x3f94a0, 'b'); b.box(pl(far), -.78, .78, 2.2, 2.3, -.76, .76, 0xd9dedc, ''); if (!far) { b.box('plain', -.8, .8, 0, .12, -.78, .78, 0x8a8f8e, 'b'); for (const x of [-.72, 0, .72]) for (const z of [-.72, .72]) b.box('plain', x - .03, x + .03, .12, 2.2, z - .03, z + .03, 0x2f7680, 'tb'); for (const x of [-.74, .74]) { b.box('plain', x - .02, x + .02, .25, 2.05, -.42, .42, 0x35818c, ''); b.box('metal', x - .05, x + .05, 1, 1.14, .28, .33, 0xc9ccca, ''); } } world(b);
 }
 
 /* ---- further back ---- */
@@ -149,14 +147,8 @@ function white15(b, L, q, far) {
 function court(b, far) { world(b); for (const [a, e, p, q] of [[-874, -819.2, 479.6, 495], [-874, -838, 495, 508]]) b.box('wall', a, e, 5.2, 5.3, p, q, 0x9d9d98, ''); b.box('wall', -838, -821, 7, 7.25, 498, 515, 0xf0f0ec, ''); b.box('wall', -836, -823, 4.2, 7, 500, 513, 0xdeded8, 'tb'); for (const [x, z] of [[-846, 503], [-852, 499], [-861, 504]]) tank(b, x, 5.3, z, .6, 1.2, 0xf0f1ee, far); }
 /** 1023: white, two floors, a long row of square windows over a brown wall */
 function white23(b, L, q, far) { const n = q.len, r = rng(1023 + n | 0); wall(b, L, n, [], 0xeceeed, far); for (let x = 1.6; x < n - 1; x += 2.3) winds(b, [x], 4.6, 1, 1.05, far, r); b.box(rd(far), 0, n, 0, 2.8, -.05, 0, 0x8f705a, 's'); for (let x = 3; x < n - 2; x += 5.4) b.face('dark', x - 1.2, x + 1.2, 0, 2.4, -.07, 0x2b2826); }
-/** 1014: a cream end wall, a long dark-fronted row turned to the road, a white block of two floors over its far half */
-function cream14(b, L, q, far) {
-  const n = q.len, e = q.e, r = rng(1014 + n | 0), R = s => n - s; if (e.n[0] < -.9) { const O = []; for (let i = 0; i < 5; i++) O.push([R(4.2 + i * 4.2), R(.5 + i * 4.2), 3]); shops(b, L, n, O.map(([a, e, y]) => cut(a, e, 0, y)), O, 0x4c6a6e, far, r); board(b, .2, R(.2), 3.15, 4.5, .4, 0x274f58, far, 0x47757d); room(b, R(20), R(11.6), 0, 7.9, 1.2, 9, 0xeff0ee, far); for (const s of [13.4, 17.6]) b.pane(R(s) - .5, R(s) + .5, 5.6, 6.9, 1.17, 0, s | 0); }
-  else { wall(b, L, n, [], 0xe9ddc9, far); if (e.n[1] < -.9) { b.box(rd(far), 0, n * .52, 0, 3.6, -.05, 0, 0x49666b, 's'); b.box(rd(far), n * .52, n, 0, .6, -.06, 0, 0xb5906e, 's'); } } if (!far) drift(b, n);
-}
-
-const back = (c, up = 0) => plain(c, up);
-const HERE = { 1005: shed5, 1006: arches, 1003: shed3, 1051: lean, 1007: white7, 1050: gallery, 1008: teal8, 1010: maroon, 1012: back(0xe0ddd4), 1015: white15, 1021: back(0xc2ae94), 1053: back(0xd9d9d4), 1023: white23, 1014: cream14, 1009: canopy9, 1002: shelter, 1011: () => {} };
+export const back = (c, up = 0) => plain(c, up);
+const HERE = { 1005: shed5, 1006: arches, 1152: wing6, 1003: shed3, 1051: lean, 1007: white7, 1050: gallery, 1008: teal8, 1010: maroon, 1012: back(0xe0ddd4), 1015: white15, 1021: back(0xc2ae94), 1053: back(0xd9d9d4), 1023: white23, 1009: canopy9, 1002: shelter, 1011: () => {} };
 /** drawn along with a building because it stands by it */
 const WITH = { 1005: (b, far) => { roof5(b, far); yard5(b, far); }, 1006: field, 1011: kiosk, 1003: (b, far) => { roof3(b, far); before(b, far); }, 1010: loose, 1053: court };
 export const FRONT_GLOW = GLOW1;

@@ -13,7 +13,7 @@ U, V = (math.sin(A), -math.cos(A)), (math.cos(A), math.sin(A))  # north-ish and 
 def turn(e, s): return (e * U[0] + s * U[1], e * V[0] + s * V[1])
 def loc(lon, lat): return turn((lon - LO) * KX, -(lat - LA) * KZ)
 old = [(b['i'], turn(b['cx'], b['cz'])) for b in json.load(open(src + '/block.json'))['b']]
-near, more, third, tenth, inland, across, far = [], [], [], [], [], [], []
+near, more, third, tenth, inland, across, seven, far = [], [], [], [], [], [], [], []
 for r in pickle.load(open(src + '/building.pkl', 'rb')):
     g = wkb.loads(r['geometry'])
     if g.geom_type != 'Polygon': g = max(g.geoms, key=lambda q: q.area)
@@ -45,6 +45,10 @@ for r in pickle.load(open(src + '/building.pkl', 'rb')):
         q = list(P.exterior.coords)[:-1]
         if P.exterior.is_ccw: q = q[::-1]
         across.append([c, q])
+    elif 712 <= c.y < 912 and -930 < c.x < -600:  # the seventh: on along Road 10 to the next cross road
+        q = list(P.exterior.coords)[:-1]
+        if P.exterior.is_ccw: q = q[::-1]
+        seven.append([c, q])
     elif abs(c.x) < 1150 and abs(c.y) < 1150:
         m = P.minimum_rotated_rectangle; m = list(m.exterior.coords); a = math.hypot(m[1][0] - m[0][0], m[1][1] - m[0][1]); b = math.hypot(m[2][0] - m[1][0], m[2][1] - m[1][1])
         far.append([round(c.x), round(c.y), round(a, 1), round(b, 1), round(math.degrees(-math.atan2(m[1][1] - m[0][1], m[1][0] - m[0][0]))) % 90 if a >= b else (round(math.degrees(-math.atan2(m[1][1] - m[0][1], m[1][0] - m[0][0]))) % 180), round(math.sqrt(P.area / (a * b)), 2)])
@@ -58,6 +62,7 @@ for i, (c, q) in enumerate(sorted(third, key=lambda n: math.hypot(n[0].x, n[0].y
 for i, (c, q) in enumerate(sorted(tenth, key=lambda n: math.hypot(n[0].x, n[0].y))): B.append([800 + i, [round(v, 1) for p in q for v in p]])
 for i, (c, q) in enumerate(sorted(inland, key=lambda n: math.hypot(n[0].x + 760, n[0].y - 335))): B.append([900 + i, [round(v, 1) for p in q for v in p]])
 for i, (c, q) in enumerate(sorted(across, key=lambda n: math.hypot(n[0].x + 760, n[0].y - 560))): B.append([1000 + i, [round(v, 1) for p in q for v in p]])
+for i, (c, q) in enumerate(sorted(seven, key=lambda n: math.hypot(n[0].x + 760, n[0].y - 712))): B.append([1100 + i, [round(v, 1) for p in q for v in p]])
 # ---- roads: cut to the block, split where another one joins half-way
 W = {'secondary': 's', 'tertiary': 't', 'residential': 'r', 'service': 'v', 'track': 'k', 'unclassified': 'r', 'living_street': 'r'}
 seg = []; late = []; R = 760
@@ -82,8 +87,9 @@ def on(q): return not clip(q) and not south(q) and any(-712 < x <= -555 and abs(
 def ten(q): return not clip(q) and not south(q) and not on(q) and any(-790 < x <= -712 and abs(z) < 345 for x, z in q)
 def inl(q): return not (clip(q) or south(q) or on(q) or ten(q)) and any(-905 < x < -545 and 345 <= z < 560 for x, z in q)
 def acr(q): return not (clip(q) or south(q) or on(q) or ten(q) or inl(q)) and any(-905 < x < -560 and 560 <= z < 700 for x, z in q)
-near_r = [[k, [round(v, 1) for p in q for v in p]] for f in (clip, south, on, ten, inl, acr) for k, q in cut if f(q)]
-far_r = [[k, [round(v) for p in LineString(q).simplify(2).coords for v in p]] for k, q in cut if not clip(q) and not south(q) and not on(q) and not ten(q) and not inl(q) and not acr(q)]
+def sev(q): return not (clip(q) or south(q) or on(q) or ten(q) or inl(q) or acr(q)) and any(-930 < x < -560 and 700 <= z < 905 for x, z in q)
+near_r = [[k, [round(v, 1) for p in q for v in p]] for f in (clip, south, on, ten, inl, acr, sev) for k, q in cut if f(q)]
+far_r = [[k, [round(v) for p in LineString(q).simplify(2).coords for v in p]] for k, q in cut if not clip(q) and not south(q) and not on(q) and not ten(q) and not inl(q) and not acr(q) and not sev(q)]
 js = lambda v: json.dumps(v, separators=(',', ':'))
 open(out, 'w').write('// Made by tools/real/plan.py from real map data; do not edit by hand.\n// Building outlines and roads: Overture Maps, OpenStreetMap contributors (ODbL), Microsoft building outlines.\n'
   f'export const OUTLINES={js(B)};\nexport const ROADS={js(near_r)};\nexport const FAR={js(far)};\nexport const FARROADS={js(far_r)};\n')

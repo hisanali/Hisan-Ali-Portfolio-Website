@@ -213,10 +213,28 @@ Outsides only, and from one source: the same public drone photograph, two to fou
 | Long tan shed and its lean-to | roof, windows, small blue board, dark opening, mesh-sided shelter, tan wall, cabins, gate | the tan wall stands about four metres further back than it reads, to clear the mapped lane |
 | White two-storey block, the taller one with galleries, the three-storey one behind | window rows, galleries, twin pipes, stair towers, tanks | ground floors |
 | Glass-fronted shops with the long teal board, then the maroon board over a white awning | order, lengths and heights of boards, columns, roof rooms, the covered red car and turquoise box | the glass and what is behind it |
-| Sheds and the cream row past the edge of the walkable ground | shape and colour | detail; the map there is several metres off the photograph |
+| The cream row, hoarding, fence and cars past the long shed | replaced: they had been put in the wrong place, see the seventh stretch | |
 | Trees, poles, lorries and cars | place and kind that day | some moved a few metres to stay off the lanes |
 
 The flats before the warehouse were corrected at the same time: their rear part is low, not full height, and the brown stair tower stands nearer the road.
+
+## The seventh stretch: Road 10 to the second cross road (`src/mabela/row13.js`, `inland.js`)
+
+Outsides only, from the same drone photograph, now five to eight hundred metres away, so this is the least detailed source used so far. The camera position worked out for the sixth stretch was about three per cent short at this distance. It was worked out again, and what it had put in the wrong place (the cream row, its roof board, a fence and some parked cars) was moved or taken out. No board here can be read for certain, so none is named.
+
+| Place | From the photograph | Still approximate |
+|---|---|---|
+| Cream shop with the roof board | place, length, teal board, glass bays, roof board, tree and young trees, orange box | what the boards say; glass detail |
+| White two-storey block and the low dark glass fronts | heights, small windows, two doors, awning frame | bays of the glass |
+| Grey and white block of flats, three floors | panels, window groups, shop row, teal board, pinkish roof strip | its back; which shops are open |
+| Block with the grid of tall openings | seven bays, pointed white fins, blue sign | the ground floor inside the bays |
+| Two-storey block after it, and the tan one | height, colour, dark glass, orange-brown sign | most windows |
+| Long grey yard, cream walled house, shops across the road, glass shed, white block, teal container | place, size, colours, order of fronts and boards | details: all out of walking reach |
+| Hut by the lane | place and size | its walls are plain; no side of it can be made out |
+| White building with arched windows | windows, stair towers and the low wing by the road placed again | its road side |
+| Cars, lorries, poles | place and kind that day | some moved to stay off the lanes |
+
+Buildings beyond the edge of the ground are plain outlines.
 
 ## Fronts corrected against their photographs (`near.js`, `near2.js`, `near3.js`)
 
