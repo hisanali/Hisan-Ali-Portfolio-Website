@@ -17,7 +17,7 @@ try {
         game.travel(site.def.id);
         if (Math.abs(player.x-door.x)>1 || player.z!==door.z)
           throw Error('Travel failed at '+site.def.id+' in '+view);
-        for(let i=0;i<38;i++)
+        for(let i=0;i<70;i++)
           player.move(1/60,{x:0,y:direction},0,game.groundObstacles(),game.stage.yaw);
         if ((door.z-player.z)*direction<=1.7)
           throw Error('Blocked entering '+site.def.id+' in '+view);

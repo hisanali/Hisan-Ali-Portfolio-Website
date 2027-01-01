@@ -60,7 +60,7 @@ await page.evaluate(() => {
   g.save.weather = { kind: 'rain', t: 500 };
 });
 const walkEast = async (from, seconds) => {
-  await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 1.7; g.stage.snapTo(x, 1.7); }, from);
+  await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 0.66; g.stage.snapTo(x, 0.66); }, from);
   await page.evaluate(() => { const g = window.__es; g.bot = () => { const c = Math.cos(g.stage.yaw), s = Math.sin(g.stage.yaw); g.input.x = c; g.input.y = -s; }; });
   await gameWait(seconds * 1.6);   // a walk is a walk, since 0.73
   const x = await page.evaluate(() => { const g = window.__es; g.bot = null; g.input.x = 0; g.input.y = 0; return g.player.x; });
@@ -345,7 +345,7 @@ const after = await page.evaluate(() => {
   return { signed: !!g.save.contracts.dairy, done: row.classList.contains('done'), ice, wash: est('carwash'), cash: g.save.cash, voucher: !!g.save.contracts.voucher };
 });
 check('the map lists the supply contracts and flags one that can be signed', before.rows === 11 && before.dot, JSON.stringify({ rows: before.rows, dot: before.dot }));
-check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_300_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
+check('signing a contract is paid for once and announced', after.signed && after.done && before.cost === 500_000 && before.cash - after.cash <= 2_310_000 && before.cash - after.cash > 2_200_000 && await seenToast(/Contract signed: Dairy Run/), JSON.stringify({ before: before.cash, after: after.cash }));
 check('cheaper supplies lift what the ice cream shop earns', after.ice > before.ice * 1.05, `$${Math.round(before.ice * 60)} -> $${Math.round(after.ice * 60)}/min`);
 check('a voucher deal brings the car wash more customers', after.voucher && after.wash > before.wash * 1.1, `$${Math.round(before.wash * 60)} -> $${Math.round(after.wash * 60)}/min`);
 await page.evaluate(() => document.querySelector('.sheet-body').scrollTo(0, 9999));

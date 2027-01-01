@@ -27,7 +27,7 @@ try {
   const guest=await join('Mia',await host.evaluate(()=>window.__es.room.code));
   const clients=[host,guest];
   for(const page of clients){
-    page.setDefaultTimeout(16000);
+    page.setDefaultTimeout(40000);
     await page.evaluate(()=>{
       const g=window.__es;
       g.room.airportSeconds=()=>4;

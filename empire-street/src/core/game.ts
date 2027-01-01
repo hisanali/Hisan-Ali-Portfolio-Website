@@ -820,9 +820,10 @@ export class Game extends Empire {
   private trafficEntry = (x: number, side: number) => this.street.trafficEntry(x,side,this.player.x,this.room?.friends);
   private trafficInView = (x: number) => this.trafficEntry(x,1) !== x;
 
-  private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning = false) => {
+  private vehicleBlocked = (mesh: THREE.Mesh, x: number, z: number, rot: number, spawning = false, slim = 0) => {
     const next = meshBody(mesh,x,z,rot);
     const from = spawning ? undefined : meshBody(mesh,mesh.position.x,mesh.position.z,mesh.rotation.y);
+    next.width -= slim; if (from) from.width -= slim;
     return this.street.blocksVehicle(next,from,mesh) || this.homeCars.blocksVehicle(next,from,undefined,mesh);
   };
 

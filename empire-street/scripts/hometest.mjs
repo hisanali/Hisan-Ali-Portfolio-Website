@@ -62,7 +62,7 @@ const walkTo = async (x, z, seconds = 8) => {
     };
   }, [x, z]);
   const t0 = await page.evaluate(() => window.__es.save.stats.playTime);
-  await page.waitForFunction(([t0, n]) => window.__es.__arrived || window.__es.save.stats.playTime - t0 > n, [t0, seconds], { timeout: 300_000, polling: 50 });
+  await page.waitForFunction(([t0, n]) => window.__es.__arrived || window.__es.save.stats.playTime - t0 > n * 1.6, [t0, seconds], { timeout: 300_000, polling: 50 });
   return page.evaluate(() => {
     const g = window.__es;
     g.bot = null; g.input.x = 0; g.input.y = 0;

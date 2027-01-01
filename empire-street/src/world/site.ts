@@ -66,7 +66,7 @@ export interface Ctx {
   friends?: () => Player[];
   streetObstacles: AABB[];
   trafficEntry(x: number, side: number): number;
-  vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean): boolean;
+  vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean, slim?: number): boolean;
   trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
   /** Nobody runs a business here: visitors take nothing from the shelves and earn nothing. */
@@ -370,6 +370,9 @@ class Car {
   dead = false;
   /** Waiting at the edge of a lot for a gap in the traffic. */
   merging = false;
+  /** On its way out of the bay by the kerb, and how long it has waited for a gap or for somebody beside it. */
+  pulled = false;
+  stuck = 0;
   /** Where it stood when it was let out onto the road, how long it has been stuck on the way, and whether it is backing up again. */
   from?: { x: number; z: number; rot: number };
   stall = 0;
@@ -3267,6 +3270,10 @@ export class Site {
       // Along a loading yard, let whoever is turning in off the road come past before setting off across their way.
       if (access && car.state === 'exit' && s.def.kind === 'delivery' && !car.merging && car.z < 4.8
         && this.cars.some(o => o !== car && o.state === 'drive' && o.z > 5.6 && o.x > car.x - 6 && o.x < car.x + 8)) after = true;
+      // Half out of the bay with somebody beside it who waits for it too: back in, and out again once they have gone.
+      if (!access && car.pulled && car.from) {
+        if (!car.backing && car.stuck > 4 && car.z < 6.2) { car.backing = true; car.stuck = 0; }
+      }
       // follow route
       let target = 0;
       if (after) car.v = 0;
@@ -3274,7 +3281,7 @@ export class Site {
         const { from } = car, dx = from.x - car.x, dz = from.z - car.z, d = Math.hypot(dx, dz), step = Math.min(d, 1.3 * dt), k = d > 1e-6 ? step / d : 1;
         const x = car.x + dx * k, z = car.z + dz * k, rot = car.rot + Math.atan2(Math.sin(from.rot - car.rot), Math.cos(from.rot - car.rot)) * k;
         // Looking the other way, so that what counts is whatever is behind it.
-        if (d < 0.02) { car.x = from.x; car.z = from.z; car.rot = from.rot; car.backing = false; car.from = undefined; car.v = 0; car.route = []; }
+        if (d < 0.02) { car.x = from.x; car.z = from.z; car.rot = from.rot; car.backing = false; car.from = undefined; car.v = 0; car.route = []; if (!access) { car.pulled = false; this.setCarRoute(car, this.exitRoute(car)); } }
         else if (this.ctx.vehicleBlocked(car.mesh, x, z, rot + Math.PI)) { car.v = 0; if ((car.held += dt) > 8) { car.held = 0; car.backing = false; } }
         else { car.x = x; car.z = z; car.rot = rot; car.v = 0; car.held = 0; }
       }
@@ -3304,15 +3311,23 @@ export class Site {
             }
           }
         }
+        // A delivery leaves the kerb only when nobody is beside it or coming up behind in the lane. Those who stand still there wait for it, so after a while it goes.
+        if (!access && car.state === 'exit' && s.def.kind === 'delivery' && !car.pulled) {
+          let clear = car.z > 5 || car.stuck > 5;
+          if (!clear) { clear = true; for (let x = car.x - 11; x <= car.x + 8 && clear; x += 3.8) clear = !this.ctx.vehicleBlocked(car.mesh, x, ROAD.eastbound, Math.PI / 2, true, 0.25); }
+          if (clear) { car.pulled = true; car.stuck = 0; car.from = { x: car.x, z: car.z, rot: car.rot }; } else { target = car.v = 0; car.stuck += dt; }
+        }
         const stepLen = car.v * dt;
         const snap = d <= stepLen || (target>0 && d<=.12);
         const fraction = snap ? 1 : stepLen/Math.max(d,1e-8);
         const diff = Math.atan2(Math.sin(Math.atan2(dx,dz)-car.rot),Math.cos(Math.atan2(dx,dz)-car.rot));
         const nextRot = snap || stepLen===0 ? car.rot : car.rot + diff * Math.min(1,dt*5);
         const clearance = Math.min(1,(stepLen+(car.v<.1?.68:.34))/Math.max(d,1e-8));
-        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*clearance,car.z+dz*clearance,nextRot) ||
-            this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot)) {
-          target = car.v = 0;
+        // Two that have waited side by side for long squeeze past each other, mirrors in.
+        const slim = !access && car.stuck > 9 ? 0.35 : 0;
+        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*clearance,car.z+dz*clearance,nextRot,false,slim) ||
+            this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot,false,slim)) {
+          target = car.v = 0; car.stuck += dt;
         } else if (snap) {
           car.x = tx;
           car.z = tz;
@@ -3334,6 +3349,7 @@ export class Site {
           car.x += (dx / d) * stepLen;
           car.z += (dz / d) * stepLen;
           car.rot = nextRot;
+          if (car.v > 1) car.stuck = Math.max(0, car.stuck - dt * 3);
         }
       }
       // Retire a returning visitor on the straight once outside every camera.
