@@ -65,11 +65,12 @@ function paving(x: number, z: number) {
 
 const uniforms = { uWet: air.wet, uAirSky: air.sky, ...AIR_UNIFORMS };
 
-function material() {
+/** `laid` is a floor somebody built rather than the ground itself: no cellar is dug through it. Under a roof it stays dry. */
+function material(laid?: 'open' | 'dry') {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  mat.customProgramCacheKey = () => 'valley-ground';
+  mat.customProgramCacheKey = () => 'valley-ground' + (laid ? '-laid' : '');
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, STIR, hollow); surround(shader);
+    Object.assign(shader.uniforms, uniforms, STIR, hollow, laid === 'dry' ? { uWet: { value: 0 }, uSnowLie: { value: 0 } } : undefined); surround(shader);
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN; varying vec3 vLane; varying vec4 vRoad;\n';
     shader.vertexShader = 'attribute vec3 lane; attribute vec4 road;\n' + vary + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vSnowW = transformed; vSnowN = objectNormal; vLane = lane; vRoad = road;`);
@@ -79,7 +80,7 @@ function material() {
         return mix(mix(gHash(i), gHash(i+vec2(1,0)), f.x), mix(gHash(i+vec2(0,1)), gHash(i+vec2(1,1)), f.x), f.y); }
       float band(float d, float w, float aa) { return 1. - smoothstep(w - aa, w + aa, abs(d)); }
       ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (hollowed(vSnowW)) discard;
+      ${laid ? '' : 'if (hollowed(vSnowW)) discard;'}
       {
         int surf = int(vRoad.x + .5);
         vec2 p = vLane.xy, w = vSnowW.xz;
@@ -194,7 +195,13 @@ function material() {
   };
   return mat;
 }
-export const groundMaterial = material();
+export const groundMaterial = material(), floorMaterial = material('open'), cellarMaterial = material('dry');
+/** Says what a built floor is made of, for the two materials above. */
+export function paved(g: THREE.BufferGeometry, surf: Surf) {
+  const p = g.getAttribute('position'), lane = new Float32Array(p.count * 3), road = new Float32Array(p.count * 4).fill(99);
+  for (let i = 0; i < p.count; i++) { lane[i * 3] = p.getX(i); lane[i * 3 + 1] = p.getZ(i); road[i * 4] = surf; }
+  g.setAttribute('lane', new THREE.BufferAttribute(lane, 3)); g.setAttribute('road', new THREE.BufferAttribute(road, 4)); return g;
+}
 
 /** How far down a bank its rows of points lie. */
 const FALLS = [0, 0.3, 0.65, 1];

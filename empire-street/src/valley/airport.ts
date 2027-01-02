@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { AIRLINER, SKYLINE, fleet, securityFootprints, skylineFlight } from '../config/airfield';
 import { ApronService } from '../gfx/airport-apron';
+import { controlTower } from './terminal';
 import { airfieldBuildings } from '../gfx/airport-architecture';
 import { airfieldWindsock, apron, locateAirliner, onTarmac, runwayMarkings, taxiways, type PlaneFrame } from '../gfx/airport-route';
 import { DepartureBoard, terraceModel, terminalFitout } from '../gfx/airport-terminal';
@@ -157,11 +158,11 @@ export class Airport {
       b.cyl(0.1, 0.1, 0.12, 0xfdfdf8, x, -0.12, z, { seg: 6 }); glow.sphere(0.085, 0xfff0cd, x, 0.055, z, { seg: 6 });
       night.halo(x, 0.09, z, 0.56, 0xffefd6, 0.77); night.pool(x, z, 0.67, 0xf3deb5, { y: -0.085, strength: 0.13 });
     }
-    airfieldBuildings(yard as unknown as THREE.Scene, b, glow, TOWER.x, TOWER.z);
-    night.halo(TOWER.x, 21.7, TOWER.z, 1.4, 0xff5a4a, 1);
+    airfieldBuildings(yard as unknown as THREE.Scene, b, glow, TOWER.x, TOWER.z, false); const top = controlTower(b, glow, TOWER.x, TOWER.z);
+    night.halo(top.x, top.y, top.z, 1.4, 0xff5a4a, 1);
     b.addSpatialMeshes(yard, 40); yard.add(glow.mesh(MAT.glow, false), night.build());
     const lamp = new Builder(); lamp.sphere(0.2, 0xff5a4a, 0, 0, 0, { seg: 8 });
-    const beacon = lamp.mesh(MAT.glow, false); beacon.position.set(TOWER.x, 21.7, TOWER.z); yard.add(beacon);
+    const beacon = lamp.mesh(MAT.glow, false); beacon.position.set(top.x, top.y, top.z); yard.add(beacon);
     return beacon;
   }
 

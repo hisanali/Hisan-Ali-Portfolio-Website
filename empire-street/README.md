@@ -830,6 +830,15 @@ Cars that look and behave more like real ones, build 190.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
 
+## Version 0.77
+
+The airport of the new city has a new outside and a car park that works.
+
+- **Terminal:** a glass hall two storeys high under one long roof that rises over the doors and reaches across the pavement on branching steel trees, with boards and lamps on its underside, standing letters, a canopy with Departures and Arrivals signs, planters and lit bollards. With the roof garden open, the front of the roof stays as a shelter (`src/valley/terminal.ts`).
+- **Control tower:** taller and slimmer, in the same file. The original street keeps its own.
+- **Skyline Parking:** ramps lead to a floor underground and a deck on the roof, both with marked bays and cars to take. A glass lift goes between them and the street (`src/valley/garage.ts`, plan in `garage-plan.ts`). Player and car stay on their floor when the game is opened again.
+- `node scripts/valleytest.mjs garage` tests the car park.
+
 ## Version 0.76
 
 The railway tunnel has an inside. Passengers used to see a black sheet; now the train runs through a brick vault with stone ribs, lanterns on the walls, track, ballast and daylight at the far mouth. The train, the player and the other passengers stay in view all the way. `src/valley/bore.ts` builds it. The lamplight is worked out once per corner, and it is only drawn for somebody on the train, so it costs a phone less than the meadow outside. The two stations are far apart on the map: the line joins them in the middle of the tunnel, behind about a second of the engine's steam.

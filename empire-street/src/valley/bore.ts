@@ -5,12 +5,13 @@ import * as THREE from 'three';
 import { Builder, MAT, shade } from '../gfx/builder';
 import { railY, type RailPlan } from './plan';
 import * as K from './rail-kit';
+import { G } from './garage-plan';
 
 /** Half the width inside, where the vault springs from, and the metres from one lamp to the next. */
 const R = 2.3, SPRING = 2.35, LAMPS = 6, SIDES = 18;
-/** The hollow cut through the ground while somebody rides: the middle of the track, the tunnel's face, the top, and whether it is open. */
+/** The pit under the airport car park, and the hollow cut through the ground while somebody rides: the middle of the track, the tunnel's face, the top, and whether it is open. */
 export const hollow = { uBore: { value: new THREE.Vector4(0, 0, 0, 0) } };
-export const HOLLOW_GLSL = 'uniform vec4 uBore; bool hollowed(vec3 p) { return uBore.w > .5 && abs(p.x - uBore.x) < 2.55 && p.z < uBore.y - .2 && p.z > uBore.y - 130. && p.y < uBore.z; }\n';
+export const HOLLOW_GLSL = `uniform vec4 uBore; bool hollowed(vec3 p) { if (p.x > ${G.x0 + 0.2} && p.x < ${G.x1 - 0.2} && p.z > ${(G.z0 + 0.2).toFixed(1)} && p.z < ${G.z1 - 0.9}) return true; return uBore.w > .5 && abs(p.x - uBore.x) < 2.55 && p.z < uBore.y - .2 && p.z > uBore.y - 130. && p.y < uBore.z; }\n`;
 
 const warm = new THREE.Color(0xffb765);
 

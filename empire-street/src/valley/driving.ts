@@ -1,6 +1,7 @@
 // The player's own car on the road graph. The pedals and steering match the original street; what
 // is new is that the car goes anywhere there is dry ground, slides along what it meets, and leans with the slope.
 
+import { inGarage, level } from './garage-plan';
 import { Rolling } from './rolling';
 import * as THREE from 'three';
 import type { Input } from '../core/input';
@@ -79,7 +80,7 @@ export class PlayerCar {
   }
 
   /** The player's own drive, and the car parks. */
-  private offRoad(x: number, z: number) { const { home, parks } = this.terrain.lots; return home.drives(x, z) || parks.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 8 && p.drives(x, z)); }
+  private offRoad(x: number, z: number) { const { home, parks } = this.terrain.lots; return inGarage(x, z) || home.drives(x, z) || parks.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 8 && p.drives(x, z)); }
 
   /** Does the whole car fit on the carriageway here, clear of everything solid? */
   fits(x: number, z: number, rot: number, others: Solid[]) {
@@ -92,8 +93,8 @@ export class PlayerCar {
     return !this.solids.hits(body) && !others.some(o => overlap(body, o));
   }
 
-  put(x: number, z: number, rot: number) {
-    this.x = x; this.z = z; this.rot = wrap(rot); this.speed = this.steering = 0;
+  put(x: number, z: number, rot: number, y = NaN) {
+    this.y = y; this.x = x; this.z = z; this.rot = wrap(rot); this.speed = this.steering = 0;
     this.stand(0);
     this.show();
   }
@@ -104,21 +105,23 @@ export class PlayerCar {
   private aim(wheel: number) { this.point = wheel; this.wheel.rotation.z = -wheel * (this.cabin ? 3.4 : 1.4); }
 
   /** Somebody else is driving: go where they say it is, with the wheels rolling and steering the way it goes. */
-  carry(x: number, z: number, rot: number, dt: number) {
+  carry(x: number, z: number, rot: number, dt: number, y = this.y) {
+    if (Math.abs(y - this.y) > 2 && inGarage(x, z)) this.y = y;
     const s = Math.sin(this.rot), c = Math.cos(this.rot), dx = x - this.x, dz = z - this.z, far = dx * s + dz * c, bend = wrap(rot - this.rot), jump = Math.hypot(dx, dz) > 3;
-    if (jump || dt <= 0) { this.put(x, z, rot); return; }
+    if (jump || dt <= 0) { this.put(x, z, rot, y); return; }
     this.x = x; this.z = z; this.rot = wrap(rot); this.speed += (far / dt - this.speed) * Math.min(1, dt * 12);
     if (Math.abs(far) > 0.002) this.aim(this.point + (THREE.MathUtils.clamp(Math.atan(2 * this.spec.axle * bend / far), -0.6, 0.6) - this.point) * Math.min(1, Math.abs(far) * 2.5));
     this.rolling.turn(far, this.point); this.rolling.spring(dt, this.speed, this.rot); this.cabin?.show(this.speed, true);
     this.stand(dt); this.show();
   }
   /** Rest the four wheels on the road. */
-  stand(dt: number) {
+  stand(dt: number) { const was = level.y; level.y = this.y; this.settleWheels(dt); level.y = was; }
+  private settleWheels(dt: number) {
     const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.wheel(this.x + s * v + c * u, this.z + c * v - s * u, s, c);
     const a = g(-0.7, this.spec.axle), b = g(0.7, this.spec.axle), d = g(-0.7, -this.spec.axle), e = g(0.7, -this.spec.axle);
     const k = dt ? 1 - Math.exp(-dt * 26) : 1, mid = (a + b + d + e) / 4;
     // The springs smooth the ride, but never enough to leave the wheels in the air.
-    this.y = THREE.MathUtils.clamp(this.y + (mid - this.y) * k, mid - 0.05, mid + 0.05);
+    this.y = Number.isNaN(this.y) ? mid : THREE.MathUtils.clamp(this.y + (mid - this.y) * k, mid - 0.05, mid + 0.05);
     this.pitch += (Math.atan2((a + b - d - e) / 2, 2 * this.spec.axle) - this.pitch) * k;
     // Seen from behind, +x of the body is its left side.
     this.roll += (THREE.MathUtils.clamp(Math.atan2((b + e - a - d) / 2, 1.4), -0.3, 0.3) - this.roll) * k;
@@ -289,7 +292,7 @@ export class PlayerCar {
   /** Tarmac, paving or a drive, rather than grass and sand. */
   private paved(x: number, z: number) {
     const hit = this.net.query(x, z);
-    return !!hit && hit.d <= 0.2 || this.offRoad(x, z) || this.terrain.lots.plots.some(l => l.distance(x, z) < 0);
+    return !!hit && hit.d <= 0.2 || this.offRoad(x, z) || inGarage(x, z, 8) && z > 0 && x < 226 || this.terrain.lots.plots.some(l => l.distance(x, z) < 0);
   }
 
   /** In a closed car the driver is out of sight behind the glass, which `seatForward` tells the drawing. */

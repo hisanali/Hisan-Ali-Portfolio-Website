@@ -553,7 +553,7 @@ export class Stage {
   landing?: (x: number, z: number) => number;
   land?: (x: number, z: number) => number;
   /** Inside a railway tunnel: how deep, the nearest lamp, and the room there is for the lens. */
-  tunnel?: { deep: number; lamp: number; x: number; wide: number; top: number };
+  tunnel?: { deep: number; lamp: number; x: number; wide: number; top: number; /** White strip lights rather than oil lamps. */ white?: boolean };
   /** 0..1: how much further one sees from high ground. */
   vista = 0;
   private vistaSet = 0;
@@ -833,7 +833,7 @@ export class Stage {
     if (this.tunnel) {
       // No sun in here: the light of the lamps, rising and falling as they pass.
       const k = this.tunnel.deep; this.sun.intensity *= 1 - k; this.hemi.intensity += ((.62 + .5 * this.tunnel.lamp) - this.hemi.intensity) * k;
-      this.hemi.color.lerp(cA.set(0xffc27e), .8 * k); this.hemi.groundColor.lerp(cB.set(0x6e4a34), .8 * k);
+      this.hemi.color.lerp(cA.set(this.tunnel.white ? 0xfff6e8 : 0xffc27e), .8 * k); this.hemi.groundColor.lerp(cB.set(this.tunnel.white ? 0xa9a59c : 0x6e4a34), .8 * k);
     }
     this.renderer.toneMappingExposure = 1.02 + this.night * .06;
   }

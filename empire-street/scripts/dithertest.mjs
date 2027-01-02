@@ -22,7 +22,8 @@ const r = await page.evaluate(() => {
         let k = kept.get(r); if (!k) { kept.set(r, k = { rot: r.rot, x: r.x, z: r.z, way: 0, edge: r.rot, at: -99, stop: -99, v: r.v }); continue; }
         out.seconds += dt;
         const d = Math.atan2(Math.sin(r.rot - k.rot), Math.cos(r.rot - k.rot)), gone = Math.hypot(r.x - k.x, r.z - k.z);
-        if (gone > .12) { out.jumps++; out.who.push(['jump', r.trade, r.at?.kind, f, +gone.toFixed(2)]); }
+        // Somebody sitting down is counted at the bench at once, and drawn lowering onto it from in front.
+        if (gone > .12 && !(r.at?.kind === 'seat' && r.sit < .1)) { out.jumps++; out.who.push(['jump', r.trade, r.at?.kind, f, +gone.toFixed(2)]); }
         // A turn that comes straight back.
         k.sum = (k.sum ?? 0) + d; const way = Math.sign(d);
         if (Math.abs(d) > .004 && way !== k.way) { if (Math.abs(k.sum - d) > .09 && f - k.at < 30 && k.way) { out.turns++; out.who.push(['turn', r.trade, r.at?.kind ?? (r.mate ? 'chat' : 'walk'), f, +(k.sum - d).toFixed(2), +r.want.toFixed(1), +r.stuck.toFixed(1)]); } k.way = way; k.sum = d; k.at = f; }
