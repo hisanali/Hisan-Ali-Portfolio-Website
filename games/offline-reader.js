@@ -47,22 +47,30 @@
       if (!file) return;
       // Multiple map tiles normally share one part. Share the read as well, with a small bound.
       const { hash, at, size, type } = file;
-      if (!bodies.has(hash)) {
-        if (bodies.size >= 6) bodies.delete(bodies.keys().next().value);
-        bodies.set(hash, cache.match('/__play/' + hash).then(response => response?.blob()));
-      }
-      const part = await bodies.get(hash);
-      if (!part) return;
-      const body = part.slice(at, at + size, type);
       const headers = { 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' };
       const range = request.headers.get('Range')?.match(/^bytes=(\d*)-(\d*)$/);
+      // Large standalone models are already whole files. Stream them without retaining a copy.
+      if (!at && !range) {
+        const saved = await cache.match('/__play/' + hash);
+        return saved && new Response(saved.body, { headers });
+      }
+      // A slice of a cache-backed Blob can become unreadable during a WebKit navigation.
+      // Read packed files as bytes and give each response its own bounded view instead.
+      if (!bodies.has(hash)) {
+        if (bodies.size >= 6) bodies.delete(bodies.keys().next().value);
+        bodies.set(hash, cache.match('/__play/' + hash).then(response => response?.arrayBuffer()));
+      }
+      const part = await bodies.get(hash);
+      if (!at) bodies.delete(hash);
+      if (!part) return;
+      const body = new Uint8Array(part, at, size);
       if (!range) return new Response(body, { headers });
       const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
       const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
       if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
       headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + size;
       headers['Content-Length'] = String(end - start + 1);
-      return new Response(body.slice(start, end + 1), { status: 206, headers });
+      return new Response(body.subarray(start, end + 1), { status: 206, headers });
     } catch (_) { index = null; } // Storage may be unavailable. The normal online path still works.
   };
 })();

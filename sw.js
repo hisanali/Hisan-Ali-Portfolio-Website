@@ -13,7 +13,7 @@
    To switch the offline app off in production, replace this file with one that calls
    self.registration.unregister() and deletes the caches; browsers check it on every visit. */
 
-importScripts('/games/offline-reader.js');
+importScripts('/games/offline-reader.js?v=2');
 const GAME = /^\/(?:afterdark|over-oman|evermile|deskride|duneglider|reefdive|signal-flight|lantern-quarter|empire-street|stack-drop|football|table-tennis|penalty|chess|ludo)(?:\/|$)|^\/games\/(?:snake-wild|snake3d\.|arcade3d\.)/;
 const SHARED = /^\/(?:games\/|desk\/|templates\/(?:lib|people)\/|favicon\.png)/;
 const PAGES = 'desk-pages-v1';

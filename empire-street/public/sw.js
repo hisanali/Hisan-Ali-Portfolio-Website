@@ -2,7 +2,7 @@
 // and hashed build assets are served cache-first.
 // When hosted with Hisan Play, honour games saved from the library before this worker took control.
 if (self.location.pathname === '/empire-street/sw.js') {
-  try { importScripts('/games/offline-reader.js'); } catch { /* standalone build */ }
+  try { importScripts('/games/offline-reader.js?v=2'); } catch { /* standalone build */ }
   self.addEventListener('message', event => {
     if (event.data?.type === 'play-empire' && self.playDownload) event.ports[0]?.postMessage('ready');
   });

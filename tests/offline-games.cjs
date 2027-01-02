@@ -7,7 +7,7 @@ const browser = process.env.WEBKIT ? webkit : chromium;
 
 (async () => {
   const b = await browser.launch();
-  const ctx = await b.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(12000);
   const errors = [];
@@ -32,6 +32,21 @@ const browser = process.env.WEBKIT ? webkit : chromium;
     const essential = page.getByRole('button', { name: 'Essential only' });
     if (await essential.isVisible()) await essential.click();
     await save('tic');
+    // Check a cold navigation with only the shared files. WebKit must be able to read
+    // the packed HTML page and its subresources even if the previous page is gone.
+    await page.evaluate(async () => {
+      for (const key of await caches.keys()) if (key.startsWith('desk-')) await caches.delete(key);
+    });
+    await page.goto('about:blank');
+    await ctx.setOffline(true);
+    const first = await go('?app=1#downloads');
+    assert.equal(first.fromServiceWorker(), true);
+    await page.tap('.dl-launch');
+    await page.locator('.tic-cell').first().tap();
+    await page.waitForSelector('.tic-cell.is-o');
+    await page.tap('[data-player-close]');
+    await ctx.setOffline(false);
+    await go();
     await save('memory');
     await save('pong');
     await save('gravity');
@@ -96,6 +111,8 @@ const browser = process.env.WEBKIT ? webkit : chromium;
       await caches.delete('desk-files-v1');
     });
     await ctx.setOffline(true);
+    // Empire Street asks players on touch devices to turn to landscape.
+    await page.setViewportSize({ width: 844, height: 390 });
     const empire = await page.goto(base + '/empire-street/', { waitUntil: 'domcontentloaded' });
     assert.equal(empire.fromServiceWorker(), true);
     assert.equal(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL), base + '/empire-street/sw.js');
