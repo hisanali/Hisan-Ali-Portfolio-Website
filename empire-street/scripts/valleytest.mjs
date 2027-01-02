@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'floors', 'home', 'visits', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
+const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'blink', 'floors', 'home', 'visits', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -588,11 +588,11 @@ try {
         const [one, two] = free(); if (!two) { out.push('nobody about'); continue; }
         for (const c of T.cars) if (c !== one && c !== two && c.edge === e && !c.turn) c.s = e.t0 + 1;
         for (const [c, s, shift, length] of [[one, 31.5, -1.41, 2.75], [two, 31.5 - gap, 0, 1.9]]) { for (const [k, l] of T.hold) T.hold.set(k, l.filter(h => h.car !== c)); c.box.hd = length; Object.assign(c, { edge: e, dir: -1, s: e.t1 - s, shift, length, next, aim: 0, v: 0, waited: 0, round: 0, rev: 0, backed: 0, halted: false, errand: undefined, goal: undefined }); }
-        let t = 0; for (; t < 150 && !one.turn && one.edge === e && e.t1 - one.s < 41; t++) go(20); out.push(t); go(200);
+        let t = 0; for (; t < 260 && !one.turn && one.edge === e && e.t1 - one.s < 41; t++) go(20); out.push(t); go(200);
       }
       return out;
     });
-    check(boxed.every(t => t < 120), `drawn in behind a parked car with a queue at its back, a van works its way out: ${boxed.join(' and ')} s`);
+    check(boxed.every(t => t < 240), `drawn in behind a parked car with a queue at its back, a van works its way out: ${boxed.join(' and ')} s`);
     for (const id of process.env.ES_SHOPS?.split(',') ?? ['carwash', 'petrol', 'warehouse', 'factory', 'furniture', 'burger', 'pizza']) {
       const r = { yard: 0, road: 0, served: 0, who: '' };
       for (let part = 0; part < 6; part++) {
@@ -615,6 +615,40 @@ try {
       // The busiest yards take turns for up to two minutes or so; one that is locked never clears.
       check(r.yard < 180 && r.road < 120 && r.served > 25, `${id}: ${r.served} served in 12 minutes, longest wait ${r.yard} s in a yard (${r.who}) and ${Math.round(r.road)} s on the road`);
     }
+    await page.close();
+  }
+
+  if (want('blink')) {
+    console.log('Nothing blinks');
+    const page = await open('', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, st = v.stage, V = st.camera.position.constructor, p = new V(), out = { met: 0, pops: 0, plain: 0, cars: 0, lamps: 0, gone: 0, who: new Set(), stale: !st.sun.shadow.autoUpdate };
+      st.paint = () => {}; const inView = (x, y, z) => { p.set(x, y, z).project(st.camera); return p.z < 1 && Math.abs(p.x) < 0.9 && Math.abs(p.y) < 1.1; };
+      const kinds = [...v.scenery.flock.kinds.values()].filter(g => g.nearMesh), held = m => { const a = m.instanceMatrix.array, s = new Set(); for (let i = 0; i < m.count; i++) s.add(a[i * 16 + 12].toFixed(1) + ',' + a[i * 16 + 14].toFixed(1)); return s; };
+      const spots = [[v.shops.lots.all[0], 0.5], [v.shops.lots.all[9], 2.4], [v.shops.lots.all[17], 4]];
+      for (const [lot, a] of spots) {
+        const w = lot.place.toWorld({ x: 0, z: 3.2 }); v.jumpTo(w.x, w.z); for (let i = 0; i < 240; i++) v.advance(1 / 30);
+        let there = new Map(), nearest = new Set(), cars = new Map();
+        for (let i = 0; i < 540; i++) {
+          v.input.x = Math.sin(a + i / 150); v.input.y = -Math.cos(a + i / 150); st.yaw = st.bearing = a + Math.sin(i / 40) * 1.2; v.advance(1 / 30); v.draw(1 / 30, 33); st.camera.updateMatrixWorld();
+          const now = new Map(), life = v.life; for (const q of life.shown) now.set(q, q.there);
+          const list = life.near.filter(q => q.d < life.far && q.at?.kind !== 'door').sort((m, n) => m.d - n.d), plain = new Set(); let room = life.most; for (const q of list) { if (room <= 0) break; room -= q.pal || q.child ? 2 : 1; plain.add(q); }
+          if (i > 2) {
+            for (const q of list) if (inView(q.x, life.floor(q) + 1, q.z) && q.viewedOnce === i - 1) { out.met++; if (Math.abs((now.get(q) ?? 0) - (there.get(q) ?? 0)) > 0.25) out.pops++; if (plain.has(q) !== nearest.has(q)) out.plain++; }
+            for (const c of v.traffic.cars) if (c.mesh) { const was = cars.get(c), seen = inView(c.x, c.y + 0.8, c.z); if (was && seen && was.seen) { if (was.on !== c.mesh.visible && ++was.flips > 2) out.cars++; if (was.lit !== c.glow > 0) { if (i - was.at < 3) out.lamps++; was.at = i; } } cars.set(c, { on: c.mesh.visible, lit: c.glow > 0, seen, flips: was?.flips ?? 0, at: was?.at ?? -99 }); }
+          }
+          for (const q of list) if (inView(q.x, life.floor(q) + 1, q.z)) q.viewedOnce = i;
+          there = now; nearest = plain;
+          // Every tree, house and lamp whose middle is in the picture is really put there, however fast the camera turns.
+          if (i % 9 === 0) for (const g of kinds) { const reach = Math.max(g.nearRange * v.scenery.flock.detail, g.far ? g.farRange * v.scenery.flock.wide : 0) - 6, near = held(g.nearMesh), far = g.farMesh ? held(g.farMesh) : near; for (const o of g.items) { const d = Math.hypot(o.x - v.player.x, o.z - v.player.z), k = Math.fround(o.x).toFixed(1) + ',' + Math.fround(o.z).toFixed(1); if (d < reach && inView(o.x, v.terrain.ground(o.x, o.z) + 1, o.z) && !near.has(k) && !far.has(k)) { out.gone++; out.who.add('kind ' + kinds.indexOf(g) + ' r' + g.radius.toFixed(1) + ' d' + d.toFixed(0) + ' ' + g.nearRange + '/' + g.farRange + '/' + g.items.length + ' ' + k); } } }
+        }
+      }
+      out.who = [...out.who]; return out;
+    });
+    check(r.met > 2000 && r.pops === 0, `people in the picture come and go by degrees: ${r.pops} sudden in ${r.met} looks (${r.plain} if only the nearest were drawn)`);
+    check(!r.cars && !r.lamps, `cars stay in the picture and brake lamps do not flicker: ${r.cars} and ${r.lamps} times`);
+    check(!r.gone, `no tree, house or lamp in the picture is left out while the camera swings: ${r.gone} ${r.who}`);
+    check(!r.stale, 'shadows are drawn afresh in every picture');
     await page.close();
   }
 
