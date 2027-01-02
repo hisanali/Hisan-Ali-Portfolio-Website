@@ -1,0 +1,26 @@
+export const WORDS = {
+  en: {
+    title: 'Table Tennis', hall: 'Training Hall', loading: 'Opening the hall', lede: 'A machine feeds you the ball. Send it back.', play: 'Start hitting', more: 'More games', look: 'Look closely',
+    returned: 'Returned', row: 'In a row', paused: 'Paused', go: 'Keep playing', again: 'Start again', done: 'Back',
+    help: 'Help', casual: 'Casual', professional: 'Professional', simulation: 'Simulation', helpC: 'Your paddle slides to the ball and your shots aim for the table.', helpP: 'Some help with reach and angle.', helpS: 'No help. Your hand decides everything.',
+    pace: 'Ball speed', easy: 'Easy', medium: 'Medium', fast: 'Fast', spin: 'Spin', none: 'None', top: 'Topspin', back: 'Backspin', side: 'Sidespin', mixed: 'Mixed',
+    hand: 'Playing hand', right: 'Right', left: 'Left', speed: 'Movement speed', sound: 'Sound', trail: 'Ball trail', facts: 'Show speed and spin', lang: 'Language',
+    in: 'Good return', edge: 'Edge, still good', clip: 'Off the net, still good', net: 'Into the net', long: 'Too long', wide: 'Wide', short: 'Hit your own side first', missed: 'Missed',
+    kmh: 'km/h', turns: 'turns a second', kflat: 'flat', ktop: 'topspin', kback: 'backspin', kside: 'sidespin',
+    tipMouse: 'Move the mouse to place the paddle. Flick up through the ball for topspin, down for backspin.', tipTouch: 'Drag in the lower half to place the paddle. Swipe up through the ball to hit it.', tipKeys: 'Keyboard: arrows move. A topspin, S push, D backspin. Esc pauses.',
+    coachTouch: 'Now swipe up through the ball', coachMouse: 'Now flick up through the ball', vHall: 'The hall', vTable: 'Table corner', vNet: 'Net and clamp', vPaddle: 'Paddle and grip', vBall: 'Ball', vFloor: 'Floor', vMachine: 'Machine',
+    no3d: 'This browser cannot show 3D graphics. Try the latest Chrome, Safari, Edge or Firefox, and check that hardware acceleration is on.', failed: 'The hall did not finish loading. Check your connection and try again.', retry: 'Try again', turn: 'The picture stopped. Reload to continue.', pause: 'Pause', next: 'Next', prev: 'Previous',
+  },
+  ar: {
+    title: 'تنس الطاولة', hall: 'قاعة التدريب', loading: 'نفتح القاعة', lede: 'آلة ترسل لك الكرة، وعليك أن تعيدها.', more: 'ألعاب أخرى', play: 'ابدأ اللعب', look: 'نظرة قريبة',
+    returned: 'كرات أعدتها', row: 'على التوالي', paused: 'إيقاف مؤقت', go: 'تابع اللعب', again: 'ابدأ من جديد', done: 'رجوع',
+    help: 'المساعدة', casual: 'سهل', professional: 'محترف', simulation: 'محاكاة', helpC: 'ينزلق مضربك نحو الكرة وتتجه ضرباتك إلى الطاولة.', helpP: 'بعض المساعدة في الوصول والزاوية.', helpS: 'بلا مساعدة. يدك تقرر كل شيء.',
+    pace: 'سرعة الكرة', easy: 'هادئة', medium: 'متوسطة', fast: 'سريعة', spin: 'الدوران', none: 'بدون', top: 'أمامي', back: 'خلفي', side: 'جانبي', mixed: 'متنوع',
+    hand: 'يد اللعب', right: 'اليمنى', left: 'اليسرى', speed: 'سرعة الحركة', sound: 'الصوت', trail: 'أثر الكرة', facts: 'إظهار السرعة والدوران', lang: 'اللغة',
+    in: 'إعادة جيدة', edge: 'لمست الحافة، وهي صحيحة', clip: 'لمست الشبكة، وهي صحيحة', net: 'في الشبكة', long: 'أطول من الطاولة', wide: 'خارج الجانب', short: 'لمست جهتك أولًا', missed: 'لم تلمسها',
+    kmh: 'كم/س', turns: 'دورة في الثانية', kflat: 'مستقيمة', ktop: 'دوران أمامي', kback: 'دوران خلفي', kside: 'دوران جانبي',
+    tipMouse: 'حرّك الفأرة لتضع المضرب. حرّكها بسرعة إلى أعلى عبر الكرة لدوران أمامي، وإلى أسفل لدوران خلفي.', tipTouch: 'اسحب في النصف السفلي لتضع المضرب، ومرّر إصبعك إلى أعلى عبر الكرة لتضربها.', tipKeys: 'لوحة المفاتيح: الأسهم للحركة. A دوران أمامي، S دفع، D دوران خلفي. Esc للإيقاف.',
+    coachTouch: 'والآن مرّر إصبعك إلى أعلى عبر الكرة', coachMouse: 'والآن حرّك الفأرة بسرعة إلى أعلى عبر الكرة', vHall: 'القاعة', vTable: 'زاوية الطاولة', vNet: 'الشبكة والمشبك', vPaddle: 'المضرب والقبضة', vBall: 'الكرة', vFloor: 'الأرضية', vMachine: 'الآلة',
+    no3d: 'هذا المتصفح لا يعرض الرسوم ثلاثية الأبعاد. جرّب أحدث إصدار من Chrome أو Safari أو Edge أو Firefox، وتأكد من تشغيل تسريع العتاد.', failed: 'لم يكتمل تحميل القاعة. تحقق من الاتصال ثم حاول مرة أخرى.', retry: 'حاول مرة أخرى', turn: 'توقفت الصورة. أعد التحميل للمتابعة.', pause: 'إيقاف مؤقت', next: 'التالي', prev: 'السابق',
+  },
+}

@@ -132,6 +132,7 @@ html[data-theme="dark"] .p-tags i.is-live, html[data-theme="dark"] .p-q-foot i.i
 .p-big.is-lead .p-go { padding: 10px 14px; color: #0d1122; background: var(--sun); box-shadow: 0 3px 0 #b98700; font-size: 14px; }
 
 .p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (min-width: 1101px) { .p-grid:not(.p-worlds):has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .p-worlds .p-big-img { aspect-ratio: 16 / 10; }
 
 /* one featured game: the picture beside the words */

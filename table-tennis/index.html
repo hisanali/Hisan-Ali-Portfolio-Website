@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<!-- The body tags are left out and the closing head tag is in capitals on purpose: the site build looks for them to add its header and footer, and this game fills the screen. -->
+<head><!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PNT5FCX5');</script><!-- End Google Tag Manager --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0c1a1d">
+<title>Table Tennis | Free 3D Ping Pong Practice Game</title>
+<meta name="claude:search" content="A realistic 3D table tennis practice game set in a sunlit training hall. A machine feeds the ball and the player returns it with mouse, swipe or keyboard. English and Arabic.">
+<meta name="description" content="Play realistic 3D table tennis in a sunlit training hall. A machine feeds the ball; return it with a mouse, a swipe or the keyboard. Free, in English and Arabic.">
+<link rel="canonical" href="https://hisanali.com/table-tennis/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Table Tennis | Free 3D Ping Pong Practice Game">
+<meta property="og:description" content="Play realistic 3D table tennis in a sunlit training hall. A machine feeds the ball; return it with a mouse, a swipe or the keyboard. Free, in English and Arabic.">
+<meta property="og:url" content="https://hisanali.com/table-tennis/">
+<meta property="og:image" content="https://hisanali.com/games/thumbs/table-tennis.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2a2e'/%3E%3Ccircle cx='14' cy='13' r='9' fill='%23b3202a'/%3E%3Cpath d='m19 20 6 7' stroke='%23d9a066' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='25' cy='9' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</HEAD>
+<canvas id="view" tabindex="0" data-l="hall"></canvas>
+
+<div id="hud">
+  <div class="score"><span data-w="returned"></span><b><span id="good">0</span><i>/</i><span id="fed">0</span></b><span class="sub"><span data-w="row"></span> <b id="row">0</b></span></div>
+  <button id="pause" data-l="pause"><i></i></button>
+  <div id="say" role="status" aria-live="polite"><b id="sayA"></b><span id="sayB"></span></div>
+</div>
+
+<section id="load"><p data-w="loading"></p><div class="track"><div id="bar"></div></div></section>
+<section id="fail"><p id="why"></p><button id="retry" class="main" data-w="retry"></button></section>
+
+<section id="title">
+  <div><h1 data-w="title">Table Tennis</h1><p class="lede" data-w="lede">A machine feeds you the ball. Send it back.</p>
+  <div class="row"><button id="play" class="main" data-w="play"></button><button class="look" data-w="look"></button><a class="more" href="/games/" data-w="more"></a></div>
+  <p class="tip" id="tip"></p><p class="tip keys" data-w="tipKeys"></p></div>
+</section>
+
+<section id="menu" role="dialog" data-l="paused"><div class="card">
+  <h2 data-w="paused"></h2>
+  <div class="row"><button id="go" class="main" data-w="go"></button><button id="again" data-w="again"></button><button class="look" data-w="look"></button></div>
+  <fieldset data-set="help"><legend data-w="help"></legend><label><input type="radio" name="help" value="casual"><span data-w="casual"></span></label><label><input type="radio" name="help" value="professional"><span data-w="professional"></span></label><label><input type="radio" name="help" value="simulation"><span data-w="simulation"></span></label></fieldset>
+  <p id="helpText" class="tip"></p>
+  <fieldset data-set="pace"><legend data-w="pace"></legend><label><input type="radio" name="pace" value="easy"><span data-w="easy"></span></label><label><input type="radio" name="pace" value="medium"><span data-w="medium"></span></label><label><input type="radio" name="pace" value="fast"><span data-w="fast"></span></label></fieldset>
+  <fieldset data-set="spin"><legend data-w="spin"></legend><label><input type="radio" name="spin" value="none"><span data-w="none"></span></label><label><input type="radio" name="spin" value="top"><span data-w="top"></span></label><label><input type="radio" name="spin" value="back"><span data-w="back"></span></label><label><input type="radio" name="spin" value="side"><span data-w="side"></span></label><label><input type="radio" name="spin" value="mixed"><span data-w="mixed"></span></label></fieldset>
+  <fieldset data-set="hand"><legend data-w="hand"></legend><label><input type="radio" name="hand" value="right"><span data-w="right"></span></label><label><input type="radio" name="hand" value="left"><span data-w="left"></span></label></fieldset>
+  <fieldset data-set="lang"><legend data-w="lang"></legend><label><input type="radio" name="lang" value="en"><span lang="en">English</span></label><label><input type="radio" name="lang" value="ar"><span lang="ar">العربية</span></label></fieldset>
+  <label class="line" data-set="speed"><span data-w="speed"></span><input type="range" min="0.6" max="1.6" step="0.1"></label>
+  <label class="line" data-set="sound"><span data-w="sound"></span><input type="checkbox"></label>
+  <label class="line" data-set="trail"><span data-w="trail"></span><input type="checkbox"></label>
+  <label class="line" data-set="facts"><span data-w="facts"></span><input type="checkbox"></label>
+</div></section>
+
+<div id="lookBar"><button id="lookPrev" data-l="prev"><i></i></button><b id="lookName" aria-live="polite"></b><button id="lookNext" data-l="next"><i></i></button><button id="lookDone" data-w="done"></button></div>
+<script type="module" src="build/main.js"></script>
