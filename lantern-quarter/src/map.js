@@ -1,5 +1,5 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
-import { rng, BRIDGE, CANAL, DOWN, DROWNED, downIn, LODGE, SHOPS, UNDER, WALK, fromShop, HOUSE, vault } from './layout.js';
+import { rng, BRIDGE, CANAL, DOWN, DROWNED, downIn, LODGE, SHOPS, UNDER, WALK, fromShop, HOUSE, WICK, vault } from './layout.js';
 import { CLEARING, CROSS, FIELDS, LANE, PLACE, FORK, GARAGE, HOME, INN, MERE, MILL, SPAN, STABLE, STAND, TIED, ground, road, streamX, wood } from './land.js';
 import { COFFEE, FLOWERS } from './squarefolk.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
@@ -37,7 +37,7 @@ export function drawMap(cv, s, o = {}) {
     dot(0, 76, 1.7, '#8f8164'); dot(0, 76, 0.8, '#ffc845'); dot(COFFEE.x + 3.4, COFFEE.z + 1.8, 0.9, '#7a3a1c'); dot(FLOWERS.x, FLOWERS.z, 0.9, '#a6485a');
     const [x, z] = [9.5, 85.5]; g.fillStyle = '#6e5a44'; box(x - 3.1, z - 3.1, x + 3.1, z + 3.1); dot(x, z, 2.3, '#f0e2c6'); g.strokeStyle = '#20180c'; g.lineWidth = Math.max(1.4, s * 0.3); g.beginPath(); g.moveTo(X(x), Z(z - 1.6)); g.lineTo(X(x), Z(z)); g.lineTo(X(x + 1.1), Z(z + 0.6)); g.stroke(); }
   // a small lit doorway for every shop that can be walked into
-  for (const q of [...SHOPS, HOUSE, LODGE, [-88, -2.75], [-88, 0.3], [31, 42.5], [-100.5, 21.6], [-494.4, -10]]) { const [x, z] = q.id ? fromShop(q, q.door + q.dw / 2, 0) : q, k = Math.max(2.3, s * 0.55), ax = !q.id || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
+  for (const q of [...SHOPS, HOUSE, WICK, LODGE, [-88, -2.75], [-88, 0.3], [31, 42.5], [-100.5, 21.6], [-494.4, -10]]) { const [x, z] = q.id ? fromShop(q, q.door + q.dw / 2, 0) : q, k = Math.max(2.3, s * 0.55), ax = !q.id || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
   { // the old station, under the city: dashed, like anything one cannot see from the street
     const D = DOWN; g.save(); g.setLineDash([5, 4]); g.strokeStyle = '#d9a860'; g.lineWidth = 1.5; g.strokeRect(X(31.5), Z(41.5), 2.5 * s, 13 * s); g.beginPath(); g.moveTo(X(X1), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z1)); g.lineTo(X(X1), Z(D.z1)); g.stroke(); g.setLineDash([]); g.translate(X(36.3), Z(41.2)); g.rotate(-Math.PI / 2); const f = Math.max(11, s * 1.75) * 0.92; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd27a'; g.fillText('Downmarket', 0, 0); g.restore(); }
   if (o.route) { g.strokeStyle = '#a63f26'; g.lineWidth = Math.max(2, s * 0.35); g.setLineDash([s, s * 0.7]); g.beginPath(); for (const [x, z] of o.route) g.lineTo(X(x), Z(z)); g.stroke(); g.setLineDash([]); }

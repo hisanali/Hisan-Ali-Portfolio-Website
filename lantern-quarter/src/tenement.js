@@ -6,13 +6,16 @@ import { Room } from './shops.js';
 import { boards, casing, ceiling, chair, curtains, flight, hung, leaf, lining, newel, pillow, put, range, rug, shelf, spindle, table, wall } from './upstairs.js';
 
 const PI = Math.PI, E = PI / 2, IRON = 0x2a2826, shade = (c, k) => new THREE.Color(c).multiplyScalar(k), q01 = i => (i * 0.618) % 1, mix = (a, b, t) => a + (b - a) * t;
-const { Y, st: ST, x0: X0, x1: X1, z0: Z0, z1: Z1, zm: M, zw: ZW, hall: HALL } = HOUSE, FOOT = 3.78, SLAB = 0.28, TOP = Y[2] + HOUSE.H, WOOD = 0xa4b09a, POST = shade(WOOD, 1.12), WALLC = 0x9ca4a6, DADO = 0xa4b09a, LIGHT = 0xffb870, CUT = [4.8, 7.25], RAIL = 0x7a5636;
+const SLAB = 0.28, LIGHT = 0xffb870, CUT = [4.8, 7.25], RAIL = 0x7a5636;
+/** The house being built: everything below is drawn to its measures, and in its colours, until `use` is called for another. */
+let Y, ST, X0, X1, Z0, Z1, M, ZW, HALL, FOOT, LAST, TOP, WOOD, POST, WALLC, DADO, DOORS;
+export function use(H, wood = 0xa4b09a, wall = 0x9ca4a6) { ({ Y, st: ST, x0: X0, x1: X1, z0: Z0, z1: Z1, zm: M, zw: ZW, hall: HALL, foot: FOOT } = H); LAST = Y.length - 1; TOP = Y[LAST] + H.H; WOOD = DADO = wood; POST = shade(wood, 1.12); WALLC = wall; DOORS = H.homes.map(h => ({ h, x: h.b - h.door - h.dw, w: h.dw })); }
+use(HOUSE);
 /** The lamps of the stairwell, and which three each storey is lit by. */
 const LAMP = { hall: [1.16, 2.50, -4.55, 1.5], half1: [X1 - 0.34, 3.46, M, 1.7], one: [2.02, Y[1] + 1.98, -5.55, 1.7], half2: [X1 - 0.34, 6.72, M, 1.7], two: [2.02, Y[2] + 1.98, -5.55, 1.8] }, BY = [['hall', 'half1', 'one'], ['one', 'half2', 'half1'], ['two', 'half2', 'one']];
-const DOORS = HOMES.map(h => ({ h, x: h.b - h.door - h.dw, w: h.dw }));
 
 /** A lamp in a brass cage, hung from y1 or held out from the end wall. */
-function cage(K, [x, y, z], y1) {
+export function cage(K, [x, y, z], y1) {
   if (y1) { K.lathe('wood', x, y1 - 0.02, z, [[0.001, 0], [0.05, 0], [0.055, 0.02]], 16, 0x4a3424); K.tube('metal', [[x, y1 - 0.01, z], [x, y + 0.25, z]], 0.005, 5, IRON); }
   else { K.rbox('metal', X1 - 0.008, y + 0.22, z, 0.016, 0.20, 0.07, 0.005, IRON); K.tube('metal', [[X1 - 0.004, y + 0.30, z], [X1 - 0.14, y + 0.40, z], [x + 0.03, y + 0.40, z], [x, y + 0.36, z], [x, y + 0.24, z]], 0.010, 7, IRON); }
   K.lathe('brass', x, y, z, [[0.001, -0.10], [0.058, -0.098], [0.062, -0.085], [0.050, -0.075], [0.012, -0.070]], 16, 0x8a6c34); for (let i = 0; i < 4; i++) { const a = i * E + 0.785, c = Math.cos(a), s = Math.sin(a); K.tube('brass', [[x + c * 0.055, y - 0.085, z + s * 0.055], [x + c * 0.075, y + 0.02, z + s * 0.075], [x + c * 0.050, y + 0.14, z + s * 0.050]], 0.004, 5, 0x8a6c34); }
@@ -24,7 +27,7 @@ function string(K, z, n, x0, y0, u, a, lo, hi) {
   const s = u.rise / u.go * n, c = Math.cos(Math.atan(u.rise / u.go)), T = 0.022, L = (hi - lo) / Math.abs(s) / c, h = 0.205 - a, at = (t, k, e) => { const y = lo + k * (hi - lo); return [x0 + (y - y0 - (a + t * h) / c) / s, y, z + n * e]; };
   K.sheet('wood', 3, 22, (i, j) => at(1 - i, j, T), WOOD, null, h, L); K.sheet('wood', 1, 22, (i, j) => at(0, j, T - i * T), WOOD, null, T, L); K.sheet('wood', 1, 22, (i, j) => at(1, j, i * T), WOOD, null, T, L);
 }
-function climb(K, u, q, open) {
+export function climb(K, u, q, open) {
   const fw = M - 0.045 - Z1, zb = Z1 + fw / 2, zf = Z0 - fw / 2, A = Math.atan2(u.rise, u.go), len = Math.hypot(u.top - u.foot, u.rise * (u.N - 1)), d = Z0 - Z1, tone = 0x6a3a30;
   const front = x => u.mid + u.rise * ((u.top - x) / u.go + 1), back = x => u.y0 + u.rise * ((x - u.foot) / u.go + 1), sY = open ? -0.34 : -0.03, sH = 0.205 - sY;
   K.push(0, u.mid, 0); boards(K, u.top + 0.016, X1, Z1, Z0, q, 0xb0a48e); K.pop(); K.shade(u.top, u.mid - 0.05, Z1, X1 - u.top, 0.05, d);
@@ -47,22 +50,22 @@ function climb(K, u, q, open) {
   return { front, back };
 }
 /** What is seen of a storey of the stair from under it: plaster on the slope, closed up against the landings at either end. */
-function soffit(K, u, side) {
+export function soffit(K, u, side) {
   const s = u.rise / u.go, l = u.N * u.go, c = Math.hypot(1, s), back = side === 'back', o = back ? [u.foot, u.y0 - SLAB, Z1] : [u.foot - u.go, u.y1 - SLAB, M];
   K.panel('plaster', o, [1 / c, (back ? s : -s) / c, 0], [0, 0, 1], l * c, back ? M - Z1 : Z0 - M, 0xa89c86, 0.3);
 }
 /** Skirting, boarding and rail where a landing has wall, the upper edge of the landing, its boards and its ceiling. */
-function landing(K, lv, q) {
-  const y = Y[lv], H = (lv === 2 ? TOP : Y[2] - SLAB) - y, W = FOOT - X0, d = Z0 - Z1; K.push(0, y, 0); boards(K, X0, FOOT - 0.016, Z1, Z0, q, 0xb0a48e); K.shade(X0, -SLAB, Z1, W, SLAB - 0.01, d);
+export function landing(K, lv, q) {
+  const y = Y[lv], H = (lv === LAST ? TOP : Y[lv + 1] - SLAB) - y, W = FOOT - X0, d = Z0 - Z1; K.push(0, y, 0); boards(K, X0, FOOT - 0.016, Z1, Z0, q, 0xb0a48e); K.shade(X0, -SLAB, Z1, W, SLAB - 0.01, d);
   const holes = DOORS.filter(o => o.h.lv === lv).map(o => ({ x: FOOT - o.x - o.w, y: 0, w: o.w, h: 2.2 })); K.push(FOOT, 0, Z0, PI); wall(K, W, H, holes, WALLC, DADO, 1.02); for (const o of holes) casing(K, o, WOOD); K.pop(); K.push(X0, 0, Z1); wall(K, W, H, [], WALLC, DADO, 1.02); K.pop(); K.push(X0, 0, Z0, E); wall(K, d, H, [], WALLC, DADO, 1.02); K.pop();
   for (const o of DOORS) if (o.h.lv === lv) lining(K, o.x, o.x + o.w, 0, 2.2, o.h.shut ? ZW : -4.66, Z0, WOOD); K.pop();
-  if (lv < 2) { K.panel('plaster', [X0, y + H, Z1], [1, 0, 0], [0, 0, 1], W, d, 0xa89c86, 0.4); for (let z = Z1 + 0.34; z < Z0 - 0.1; z += 0.62) K.block('wood', X0, y + H - 0.10, z, W - 0.03, 0.10, 0.09, shade(WOOD, 0.8), { skip: 't', swap: true }); }
+  if (lv < LAST) { K.panel('plaster', [X0, y + H, Z1], [1, 0, 0], [0, 0, 1], W, d, 0xa89c86, 0.4); for (let z = Z1 + 0.34; z < Z0 - 0.1; z += 0.62) K.block('wood', X0, y + H - 0.10, z, W - 0.03, 0.10, 0.09, shade(WOOD, 0.8), { skip: 't', swap: true }); }
   if (lv) { K.box('wood', FOOT - 0.03, y - SLAB - 0.03, Z1, 0.034, SLAB + 0.03, M - Z1, WOOD, { swap: true }); K.rbox('wood', FOOT - 0.012, y - 0.033, (Z1 + M) / 2, 0.06, 0.034, M - Z1, 0.010, 0x86694a); }
   return H;
 }
 /** The plain walls round the open side of the stair, from a up to b, and the slips that close the landings' wall ends. */
-function shaft(K, a, b) { const w = X1 - FOOT, h = b - a, d = Z0 - Z1; K.panel('plaster', [FOOT, a, Z1], [1, 0, 0], [0, 1, 0], w, h, WALLC, 0.3); K.panel('plaster', [X1, a, Z1], [0, 0, 1], [0, 1, 0], d, h, WALLC, 0.3); K.panel('plaster', [X1, a, Z0], [-1, 0, 0], [0, 1, 0], w, h, WALLC, 0.3); }
-const slips = (K, a, b) => { for (const z of [Z1, Z0 - 0.026]) K.box('wood', FOOT - 0.05, a, z, 0.085, b - a, 0.026, WOOD); };
+export function shaft(K, a, b) { const w = X1 - FOOT, h = b - a, d = Z0 - Z1; K.panel('plaster', [FOOT, a, Z1], [1, 0, 0], [0, 1, 0], w, h, WALLC, 0.3); K.panel('plaster', [X1, a, Z1], [0, 0, 1], [0, 1, 0], d, h, WALLC, 0.3); K.panel('plaster', [X1, a, Z0], [-1, 0, 0], [0, 1, 0], w, h, WALLC, 0.3); }
+export const slips = (K, a, b) => { for (const z of [Z1, Z0 - 0.026]) K.box('wood', FOOT - 0.05, a, z, 0.085, b - a, 0.026, WOOD); };
 /** A pram-wheeled barrow of nothing much would be in the way; what stands in the passage is what people use every day. */
 function bike(K, x, z, yaw) { K.push(x, 0, z, yaw, 0, 0); const R = 0.33, ring = (cx, r, t, c, m) => { const P = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * PI * 2; P.push([cx + Math.cos(a) * r, R + 0.012 + Math.sin(a) * r, 0]); } K.tube(m, P, t, 7, c); };
   for (const cx of [-0.52, 0.53]) { ring(cx, R - 0.006, 0.0175, 0x1c1a19, 'cloth'); ring(cx, R - 0.027, 0.0075, 0x8f8a80, 'metal'); K.push(cx, R + 0.012, -0.045, 0, E); K.lathe('metal', 0, 0, 0, [[0.001, 0], [0.008, 0.002], [0.010, 0.030], [0.018, 0.032], [0.018, 0.058], [0.010, 0.060], [0.008, 0.088], [0.001, 0.090]], 10, 0x6a665e); K.pop(); for (let i = 0; i < 20; i++) { const a = i / 20 * PI * 2, b = a + (i % 2 ? 1.1 : -1.1), s = i % 4 < 2 ? 0.014 : -0.014; K.tube('metal', [[cx + Math.cos(b) * 0.017, R + 0.012 + Math.sin(b) * 0.017, s], [cx + Math.cos(a) * (R - 0.030), R + 0.012 + Math.sin(a) * (R - 0.030), 0]], 0.0011, 3, 0x8f8a80); } }
@@ -73,7 +76,7 @@ function bike(K, x, z, yaw) { K.push(x, 0, z, yaw, 0, 0); const R = 0.33, ring =
   for (const s of [-1, 1]) { K.tube('metal', [[-0.08, 0.28, s * 0.070], [-0.08 + s * 0.12, 0.28 - s * 0.11, s * 0.078]], 0.0075, 7, 0x8f8a80); K.rbox('wood', -0.08 + s * 0.12, 0.28 - s * 0.11 - 0.012, s * 0.125, 0.065, 0.024, 0.085, 0.005, 0x1c1a19); } for (const y of [0.084, -0.084]) K.tube('metal', [[-0.08, 0.28 + y, 0.046], [-0.52, hy + y * 0.42, 0.046]], 0.0038, 5, 0x3a3632);
   { const P = []; for (let i = 0; i <= 12; i++) { const a = mix(0.1, 2.5, i / 12); P.push([-0.52 + Math.cos(a) * (R + 0.032), hy + Math.sin(a) * (R + 0.032), 0]); } K.sheet('metal', 12, 4, (a, b) => { const i = a * 12, p0 = P[Math.floor(i)] || P[12], e = (b - 0.5) * 0.056; return [p0[0], p0[1] - Math.abs(e) * 0.2, e]; }, p); K.sheet('metal', 12, 4, (a, b) => { const p0 = P[Math.round(a * 12)], e = (0.5 - b) * 0.056; return [p0[0], p0[1] - Math.abs(e) * 0.2 - 0.001, e]; }, p); } K.pop(); K.shade(x - 0.05, 0.2, z - 0.8, 0.10, 0.55, 1.6); }
 /** Somebody's boots, side by side. */
-function boots(K, x, z, yaw, c, y = 0) { K.push(x, y, z, yaw); for (const s of [-1, 1]) { K.push(s * 0.062, 0, s * 0.012, s * 0.06); K.loft('leather', [[0, 0.030, -0.105], [0, 0.036, -0.060], [0, 0.040, 0.02], [0, 0.036, 0.09], [0, 0.030, 0.145], [0, 0.026, 0.168]], [[0.026, 0.026], [0.036, 0.032], [0.036, 0.036], [0.044, 0.032], [0.036, 0.024], [0.010, 0.012]], 14, c); K.loft('leather', [[0, 0.045, -0.060], [0, 0.10, -0.062], [0, 0.17, -0.070], [0, 0.235, -0.072], [0, 0.236, -0.072]], [[0.036, 0.046], [0.038, 0.048], [0.045, 0.056], [0.050, 0.060], [0.044, 0.054]], 14, c); K.lathe('plain', 0, 0.232, -0.072, [[0.001, 0], [0.044, 0.001]], 14, 0x120d0a); K.rbox('leather', 0, 0, -0.085, 0.066, 0.020, 0.065, 0.006, 0x1c1512); K.rbox('leather', 0, 0.002, 0.075, 0.080, 0.010, 0.170, 0.004, 0x1c1512); for (let i = 0; i < 4; i++) K.tube('cloth', [[-0.022, 0.085 + i * 0.03, -0.012 - i * 0.006], [0, 0.090 + i * 0.03, -0.006 - i * 0.006], [0.022, 0.085 + i * 0.03, -0.012 - i * 0.006]], 0.0022, 4, 0x1c1512); K.pop(); } K.pop(); }
+export function boots(K, x, z, yaw, c, y = 0) { K.push(x, y, z, yaw); for (const s of [-1, 1]) { K.push(s * 0.062, 0, s * 0.012, s * 0.06); K.loft('leather', [[0, 0.030, -0.105], [0, 0.036, -0.060], [0, 0.040, 0.02], [0, 0.036, 0.09], [0, 0.030, 0.145], [0, 0.026, 0.168]], [[0.026, 0.026], [0.036, 0.032], [0.036, 0.036], [0.044, 0.032], [0.036, 0.024], [0.010, 0.012]], 14, c); K.loft('leather', [[0, 0.045, -0.060], [0, 0.10, -0.062], [0, 0.17, -0.070], [0, 0.235, -0.072], [0, 0.236, -0.072]], [[0.036, 0.046], [0.038, 0.048], [0.045, 0.056], [0.050, 0.060], [0.044, 0.054]], 14, c); K.lathe('plain', 0, 0.232, -0.072, [[0.001, 0], [0.044, 0.001]], 14, 0x120d0a); K.rbox('leather', 0, 0, -0.085, 0.066, 0.020, 0.065, 0.006, 0x1c1512); K.rbox('leather', 0, 0.002, 0.075, 0.080, 0.010, 0.170, 0.004, 0x1c1512); for (let i = 0; i < 4; i++) K.tube('cloth', [[-0.022, 0.085 + i * 0.03, -0.012 - i * 0.006], [0, 0.090 + i * 0.03, -0.006 - i * 0.006], [0.022, 0.085 + i * 0.03, -0.012 - i * 0.006]], 0.0022, 4, 0x1c1512); K.pop(); } K.pop(); }
 
 function well(part, q) {
   const K = new Room(), y0 = part ? Y[part] : 0; K.push(0, -y0, 0); const u = ST[part];
@@ -106,13 +109,13 @@ function well(part, q) {
 }
 
 /** Floor, walls, ceiling, windows and door of a home; its own terms: x 0 at its left end seen from the court, z 0 the front wall, the landing at -4.88. */
-function shell(K, h, wins, q, { paper, wood, tone, cloth, dado = 0.9 }) {
+export function shell(K, h, wins, q, { paper, wood, tone, cloth, dado = 0.9 }) {
   const W = h.b - h.a, D = HOUSE.z - ZW, H = HOUSE.H, W1 = wins.map(o => ({ ...o, x: o.x - h.a })), x = W - h.door - h.dw, door = { x, y: 0, w: h.dw, h: 2.2 }; boards(K, 0, W, -D, 0, q, tone); ceiling(K, 0, W, 0, D, H, wood);
   K.push(0, 0, -D); wall(K, W, H, [door], paper, wood, dado); casing(K, door, wood); K.pop(); K.push(0, 0, HOUSE.z * -1); lining(K, x, x + h.dw, 0, 2.2, ZW, -4.66, wood); K.pop(); const F = W1.map(o => ({ ...o, x: W - o.x - o.w })); K.push(W, 0, 0, PI); wall(K, W, H, F, paper, wood, dado); for (const o of F) casing(K, o, wood, true); K.pop(); K.push(0, 0, 0, E); wall(K, D, H, [], paper, wood, dado); K.pop(); K.push(W, 0, -D, -E); wall(K, D, H, [], paper, wood, dado); K.pop();
   for (const o of W1) { curtains(K, o, cloth, H); K.box('wood', o.x, o.y - 0.004, 0, o.w, 0.006, 0.215, shade(wood, 1.1), { swap: true }); } return { W, D, H, wins: W1 };
 }
 /** A bed along z: head at z0, w wide, its left side at x; a patchwork over it. */
-function bed(K, x, z0, w, l, q, wood, C, foot = 0.62) {
+export function bed(K, x, z0, w, l, q, wood, C, foot = 0.62) {
   const z1 = z0 + l, m = x + w / 2; for (const X of [x + 0.03, x + w - 0.03]) for (const [z, t] of [[z0 + 0.03, 1.02], [z1 - 0.03, foot]]) { K.rbox('wood', X, 0, z, 0.06, t, 0.06, 0.008, wood); K.lathe('wood', X, t - 0.004, z, [[0.022, 0], [0.018, 0.010], [0.034, 0.032], [0.030, 0.056], [0.001, 0.068]], 14, wood); } for (const [z, t] of [[z0 + 0.012, 0.92], [z1 - 0.036, foot - 0.08]]) { K.box('wood', x + 0.06, 0.24, z, w - 0.12, t - 0.24, 0.024, shade(wood, 0.94), { swap: true }); K.rbox('wood', m, t - 0.01, z + 0.012, w - 0.10, 0.045, 0.045, 0.012, shade(wood, 1.1)); } for (const X of [x + 0.015, x + w - 0.045]) K.box('wood', X, 0.22, z0 + 0.06, 0.03, 0.13, l - 0.12, shade(wood, 0.9), { swap: false });
   const T = 0.50, N = 9, Q = 13, top = (a, b) => T + 0.045 * Math.pow(Math.sin(PI * a), 0.5) + 0.006 * Math.sin(a * 19 + b * 31) + 0.005 * Math.sin(b * 43), L = l - 0.42, drop = 0.24, P = w + 2 * drop; K.rbox('cloth', m, 0.30, (z0 + z1) / 2, w - 0.07, 0.19, l - 0.11, 0.05, 0xc8bea6);
   K.sheet('cloth', 64, 60, (a, b) => { const s = (a - 0.5) * P, e = w / 2 + 0.008, k = Math.abs(s) - e, z = z1 - 0.075 - b * L; return k <= 0 ? [m + s, top(s / e / 2 + 0.5, b), z] : [m + Math.sign(s) * (e + 0.014 * Math.min(1, k * 20) + 0.012 * Math.sin(b * 26 + (s > 0 ? 1 : 0)) * k / drop), T - 0.002 - k + 0.006, z]; }, (a, b) => { const i = Math.floor(a * N * 1.6), j = Math.floor(b * Q), u = a * N * 1.6 % 1, v = b * Q % 1; return b > 0.94 ? 0xd8cdb4 : u < 0.05 || v < 0.06 ? 0x3a3230 : C[(i * 5 + j * 3 + (i * j) % 4) % C.length]; }, null, P, L);
@@ -124,12 +127,12 @@ function line(K, a, b, sag) { const P = [], at = t => [mix(a[0], b[0], t), mix(a
 function washed(K, at, t0, t1, h, c, s = 1) { const a = at(t0), b = at(t1), l = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = -(b[2] - a[2]) / l, nz = (b[0] - a[0]) / l; for (const k of [1, -1]) K.sheet('cloth', 22, 16, (u, v) => { const g = k > 0 ? u : 1 - u, p = at(mix(t0, t1, g)), y = Math.max(0, v - 0.06) / 0.94, e = (v < 0.06 ? 0.0055 * Math.sin(v / 0.06 * E) : 0.0055 + 0.010 * y + 0.016 * y * Math.sin(g * 15 + s * 3) + 0.006 * Math.sin(g * 33 + s)) * k; return [p[0] + nx * e, p[1] + (v < 0.06 ? 0.0055 * Math.cos(v / 0.06 * E) : 0.0) - y * h * (k > 0 ? 1 : 0.9), p[2] + nz * e]; }, c, null, l, h); for (const t of [t0 + (t1 - t0) * 0.12, t1 - (t1 - t0) * 0.12]) { const p = at(t); for (const e of [-1, 1]) K.rbox('wood', p[0] + nx * 0.0105 * e, p[1] - 0.040, p[2] + nz * 0.0105 * e, 0.011, 0.072, 0.008, 0.002, 0xb89a68); } }
 
 /** An oilskin on its peg: hung by the loop inside the collar, so the shoulders fall and everything below them hangs in folds, sleeves and all. */
-function slicker(K, x, y, z, c) {
+export function slicker(K, x, y, z, c) {
   K.push(x, y, z); K.rbox('wood', 0.008, -0.05, 0, 0.016, 0.10, 0.07, 0.004, 0x6e4c30); K.tube('brass', [[0.012, 0, 0], [0.055, -0.004, 0], [0.075, 0.022, 0]], 0.0065, 8, 0x8a6c34); const S = [[0, 0.040, 0.046], [0.02, 0.046, 0.066], [0.05, 0.052, 0.108], [0.09, 0.056, 0.142], [0.14, 0.058, 0.152], [0.26, 0.059, 0.146], [0.45, 0.062, 0.146], [0.70, 0.070, 0.160], [0.96, 0.078, 0.178]], at = d => { let i = 1; while (i < S.length - 1 && S[i][0] < d) i++; const p = S[i - 1], n = S[i], t = (d - p[0]) / (n[0] - p[0]); return [mix(p[1], n[1], t), mix(p[2], n[2], t)]; };
   const ring = (a, d) => { const t = (a - 0.5) * 2 * PI, [dx, dz] = at(d), k = Math.min(1, d / 0.5), f = 1 + k * (0.075 * Math.sin(t * 5 + 0.6) + 0.045 * Math.sin(t * 9 + 2)), flap = Math.exp(-(((t - 0.10) / 0.05) ** 2)) * 0.006; return [0.006 + dx + dx * f * Math.cos(t) * (Math.cos(t) < 0 ? 0.85 : 1) + flap, -0.018 - d - 0.012 * Math.sin(t * 3) * k, -dz * f * Math.sin(t)]; };
-  K.sheet('cloth', 72, 40, (a, b) => ring(a, b * 0.96), (a, b) => b > 0.975 ? shade(c, 0.72) : a > 0.512 && a < 0.520 ? shade(c, 0.5) : c, null, 0.9, 0.96); K.sheet('cloth', 72, 6, (a, b) => { const p = ring(1 - a, 0.96 - b * 0.10); return [0.076 + (p[0] - 0.076) * (0.975 - b * 0.1), p[1], p[2] * (0.975 - b * 0.1)]; }, shade(c, 0.35), null, 0.9, 0.1);
-  K.sheet('cloth', 40, 8, (a, b) => { const t = (a - 0.5) * 5.4, r = 0.044 + 0.010 * Math.sin(b * E) + 0.026 * b * b, h = -0.004 + 0.016 * Math.sin(Math.min(1, b * 3) * PI) - b * 0.062 - 0.010 * Math.cos(t) * b; return [0.042 + r * 0.85 * Math.cos(t), h, -r * 1.1 * Math.sin(t)]; }, shade(c, 0.9), null, 0.4, 0.08); K.sheet('cloth', 40, 4, (a, b) => { const t = (0.5 - a) * 5.4, r = 0.044 - 0.008 * b; return [0.042 + r * 0.85 * Math.cos(t), -0.004 - 0.05 * b, -r * 1.1 * Math.sin(t)]; }, shade(c, 0.45), null, 0.4, 0.05);
-  for (const s of [-1, 1]) { const P = [[0.060, -0.062, s * 0.104], [0.063, -0.085, s * 0.126], [0.068, -0.130, s * 0.146], [0.074, -0.20, s * 0.158], [0.080, -0.32, s * 0.168], [0.088, -0.46, s * 0.172], [0.098, -0.60, s * 0.170], [0.104, -0.70, s * 0.166], [0.104, -0.704, s * 0.166]]; K.loft('cloth', P, [[0.010, 0.012], [0.032, 0.030], [0.044, 0.040], [0.047, 0.046], [0.046, 0.048], [0.042, 0.043], [0.041, 0.041], [0.043, 0.042], [0.036, 0.035]], 18, c); K.loft('cloth', [[0.1005, -0.650, s * 0.168], [0.1042, -0.706, s * 0.166]], [[0.0455, 0.0445], [0.0460, 0.0450]], 18, shade(c, 0.86)); }
+  K.sheet('cloth', 72, 40, (a, b) => ring(1 - a, b * 0.96), (a, b) => b > 0.975 ? shade(c, 0.72) : a > 0.480 && a < 0.488 ? shade(c, 0.5) : c, null, 0.9, 0.96); K.sheet('cloth', 72, 6, (a, b) => { const p = ring(1 - a, 0.96 - b * 0.10); return [0.076 + (p[0] - 0.076) * (0.975 - b * 0.1), p[1], p[2] * (0.975 - b * 0.1)]; }, shade(c, 0.35), null, 0.9, 0.1);
+  K.sheet('cloth', 64, 10, (a, b) => { const A = 0.03 + a * 0.94, k = Math.max(0, (b - 0.3) / 0.7), e = Math.min(1, b / 0.3), d = -0.012 * Math.sin(e * E) + k * (0.066 + 0.026 * Math.exp(-((Math.min(A, 1 - A) / 0.07) ** 2))), p = ring(1.5 - A, Math.max(0, d)), t = (1 - A) * 2 * PI, o = 0.008 * e + 0.005 * k; return [Math.max(0.003, p[0] + Math.cos(t) * o), p[1] + Math.max(0, -d), p[2] - Math.sin(t) * o]; }, (a, b) => b > 0.93 ? shade(c, 0.74) : shade(c, 0.93), null, 0.5, 0.09); /* the collar, turned down over the shoulders to its two points */ K.sheet('cloth', 40, 4, (a, b) => { const t = (a - 0.5) * 6.2832, r = 0.044 - 0.008 * b; return [0.042 + r * 0.85 * Math.cos(t), -0.004 - 0.05 * b, -r * 1.1 * Math.sin(t)]; }, shade(c, 0.45), null, 0.4, 0.05);
+  for (const s of [-1, 1]) { const P = [[0.046, -0.074, s * 0.086], [0.054, -0.108, s * 0.114], [0.064, -0.150, s * 0.138], [0.073, -0.21, s * 0.155], [0.080, -0.32, s * 0.168], [0.088, -0.46, s * 0.172], [0.098, -0.60, s * 0.170], [0.104, -0.70, s * 0.166], [0.104, -0.704, s * 0.166]]; K.loft('cloth', P, [[0.008, 0.010], [0.026, 0.026], [0.040, 0.038], [0.047, 0.046], [0.046, 0.048], [0.042, 0.043], [0.041, 0.041], [0.043, 0.042], [0.036, 0.035]], 18, c); K.loft('cloth', [[0.1005, -0.650, s * 0.168], [0.1042, -0.706, s * 0.166]], [[0.0455, 0.0445], [0.0460, 0.0450]], 18, shade(c, 0.86)); }
   for (const d of [0.20, 0.34, 0.48, 0.62]) { const p = ring(0.534, d); K.push(p[0] - 0.001, p[1], p[2], E); K.lathe('brass', 0, 0, 0.0, [[0.001, 0], [0.010, 0.001], [0.011, 0.004], [0.001, 0.006]], 12, 0x8a7440); K.pop(); } K.pop();
 }
 
@@ -188,6 +191,7 @@ function nursery(K, h, wins, q) {
 
 /** Everything inside the house. t: the house as it was built (its front windows by floor). */
 export function tenement(t) {
+  use(HOUSE);
   const out = [], q = rng(7901), wells = [0, 1, 2].map(i => well(i, q)), at = y => t.frame.clone().multiply(new THREE.Matrix4().makeTranslation(0, y, 0)), all = []; wells.forEach((w, i) => { for (const o of w.K.occ) all.push([i, o]); });
   wells.forEach((w, i) => { const y = i ? Y[i] : 0; w.K.occ = all.map(([j, o]) => { const d = (j ? Y[j] : 0) - y; return [o[0], o[1] + d, o[2], o[3], o[4] + d, o[5]]; }); w.K.occ.push([HALL, 0 - y, Z0 + 0.01, X1, TOP + 0.3 - y, ZW - 0.01]); out.push({ id: 'stair', K: w.K, w: HOUSE.w, solid: [], GH: i < 2 ? Y[i + 1] - SLAB - y : HOUSE.H, lamps: BY[i].map(n => { const [a, b, c, s] = LAMP[n]; return [a, b - y, c, s]; }), light: new THREE.Color(LIGHT), staff: [], D: -Z1, tall: { part: 'well', i, y }, frame: at(y), steam: null }); });
   const MAKE = { sailor, wash: washer, cradle: nursery }; for (const h of HOMES) { if (h.shut) continue; const K = new Room(), W = h.b - h.a, wins = t.wins[h.lv - 1].filter(o => o.x + o.w / 2 > h.a && o.x + o.w / 2 < h.b), o = MAKE[h.key](K, h, wins, rng(7911 + h.lv * 10 + (h.a > 1))); o.extra?.(); out.push({ id: 'home', K, w: W, solid: o.solid, GH: HOUSE.H, lamps: o.lamps, light: new THREE.Color(o.light), staff: [], D: HOUSE.z - ZW, tall: { part: h.key, home: h, y: Y[h.lv] }, frame: t.frame.clone().multiply(new THREE.Matrix4().makeTranslation(h.a, Y[h.lv], HOUSE.z)), steam: null, puff: o.steam }); }
@@ -200,7 +204,7 @@ export function houseDoors(t, rooms) {
 }
 /** Which parts of the house are looked at: the stairwell from inside it or through an open door, a home from inside it, through its own open door, or through its windows. */
 export function houseView(rooms, doors) {
-  const wells = rooms.filter(r => r.tall?.part === 'well'), homes = rooms.filter(r => r.tall?.home), street = doors[0], H = HOUSE;
+  const wells = rooms.filter(r => r.tall?.part === 'well'), homes = rooms.filter(r => r.tall?.home), street = doors[0], H = HOUSE, { Y, zw: ZW, z0: Z0 } = H, TOP = Y[2] + H.H;
   return (cam, far, detail) => {
     const x = cam.z - H.oz, z = H.ox - cam.x, y = cam.y, d = Math.hypot(cam.x - 18, cam.z - 1.5), box = z < (y > 3.4 ? H.z + 0.02 : 0) && z > H.z1 - 0.1 && x > H.x0 - 0.1 && x < H.x1 + 0.1 && y > -0.5 && y < TOP + 0.1, lowIn = box && y < Y[1] - 0.2 && z < 0.02 && z > H.z0, stair = box && z <= ZW - 0.03 && z > H.z1 - 0.1, inWell = stair || lowIn && x < H.hall + 0.1; let see = inWell;
     for (const r of homes) { const h = r.tall.home, o = doors.find(q => q.flat === r), inH = box && y > r.tall.y - 0.1 && y < r.tall.y + H.H + 0.2 && x > h.a - 0.06 && x < h.b + 0.06 && z > ZW - 0.04 && z < H.z + 0.02, open = (o.a || 0) > 0.002; if (inH && open) see = true; r.inside = inH || stair; const f = z - H.z; r.g.visible = inH || stair && open && Math.abs(y - r.tall.y - 1.5) < 3.2 || !box && f > 0.05 && d < far && f / d > 0.04 && Math.abs(y - r.tall.y - 1.4) < 14; r.stock.visible = inH || stair || d < detail; o.inside = inH; o.shown = inH || stair; r.d = d; r.within = inH; }

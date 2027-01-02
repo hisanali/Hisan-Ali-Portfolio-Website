@@ -60,6 +60,7 @@ The city, its shops and goods, textures and lettering are generated at load. The
 | `src/shops.js`, `src/stock.js`, `src/produce.js`, `src/windows.js` | Furnished shop rooms and their goods, stall produce, rooms behind upper windows |
 | `src/upstairs.js`, `src/upfolk.js`, `src/lofts.js` | The stairs and rooms over five Tallow Row shops, the people at home there, and what they are at: painting, draughts, ironing |
 | `src/tenement.js`, `src/housefolk.js` | Number nine, Lamp Court: the passage, the shared stairs and landings, three homes with doors that open, and the people who live in them |
+| `src/lanternhouse.js`, `src/lanternfolk.js` | The lantern-maker's house, Lamp Court: kitchen, lantern room, bedroom, the door out on to the roof, and the family |
 | `src/gfx.js`, `src/fx.js`, `src/textures.js` | Baked light, wet paving, sky, bloom and grade; steam and particles; surfaces and signs |
 | `src/doors.js` | Shop doors: the courier's reach and grip, the latch, the swing on its hinge, closing |
 | `src/boats.js`, `src/gear.js` | Planked boats, their motion on the swell and their mooring lines; the courier's lantern, case and straps |
