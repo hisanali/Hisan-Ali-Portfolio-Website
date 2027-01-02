@@ -159,8 +159,8 @@ export const SHOPS = [
   // Needle Lane
   shop('rope2', 'rope', 'Lane Rope & Sailcloth', 'the lane ropemaker’s', 36, -6, -1, 0, 4.226, 2.57, [0.45, 1.75], 'back'),
   shop('curio2', 'curio', 'Brass & Bone, Needle Lane', 'Brass & Bone', 36, 2.449, -1, 0, 4.371, 2.72, [0.45, 1.9], 'back'),
-  shop('wicks', 'lamps', 'Oil & Wicks', 'Oil & Wicks', 36, 6.821, -1, 0, 3.979, 0.35, [1.9, 1.75], 'back', { sign: 10 }),
-  shop('rooms', 'rooms', 'Rooms by the Week', 'the lodging house', 36, 21.593, -1, 0, 3.895, 0.35, [1.88, 1.7], 'back'),
+  shop('wicks', 'lamps', 'Oil & Wicks', 'Oil & Wicks', 36, 6.821, -1, 0, 3.979, 0.35, [1.9, 1.75], 'back', { sign: 10, up: { name: 'The Puppet-Maker’s, over Oil & Wicks', short: 'the puppet-maker’s room', y: 3.4924, jet: 0.55, n: 18, go: 0.225, foot: 1.27, turns: true } }),
+  shop('rooms', 'rooms', 'Rooms by the Week', 'the lodging house', 36, 21.593, -1, 0, 3.895, 0.35, [1.88, 1.7], 'back', { up: { name: 'A Room by the Week', short: 'the lodgers’ room', y: 3.4602, jet: 0.4, n: 18, go: 0.215, foot: 1.27, turns: true } }),
   shop('bakery2', 'bakery', 'Needle Lane Bakery', 'the lane bakery', 31.5, 20.958, 1, 0, 4.684, 3.02, [0.45, 2.15], 'side'),
   shop('seed', 'seed', 'Seed & Grain', 'the seed merchant’s', 31.5, 7.553, 1, 0, 5.155, 0.4, [1.95, 2.85], 'side'),
   shop('clocks2', 'clocks', 'Clocks Mended, Needle Lane', 'the lane clock-mender’s', 31.5, 2.398, 1, 0, 3.898, 0.3, [1.82, 1.3], 'back', { x1: 3.22 }),
@@ -189,6 +189,8 @@ export const UPS = SHOPS.filter(s => s.up);
 for (const s of UPS) { const u = s.up, top = u.foot + ((u.turns ? u.n / 2 : u.n) - 1) * u.go; Object.assign(u, { z1: u.turns ? BAY.z2 : BAY.z1, mid: SILL + (u.y - SILL) / 2, key: s.key + '-up', id: 'up', shop: s, up: true, top, hi: u.turns ? BAY.lo : [top + 0.03, Math.min(top + 0.98, s.x1 - 0.06)], z: u.jet - 0.24, x0: s.x0, x1: s.x1, w: s.w, ox: s.ox, oz: s.oz, nx: s.nx, nz: s.nz, rise: (u.y - SILL) / u.n }); u.box = shopRect(s, s.x0, u.z1, s.x1, Math.max(0, u.z)); }
 /** Is someone standing at height y in the rooms above this shop, and not in the shop? */
 const over = (s, y) => y !== undefined && y > s.y + 2.2;
+/** Is this on the strip of Tallow Row, or of Needle Lane, that has rooms above the shops? Cheap enough to ask for every step. */
+export const row = x => x < -5 && x > -13 || x > 35.6 && x < 42.8;
 /** The boards or stairs of an upstairs at this point, or null. `real` gives the treads themselves and not the slope through them. */
 function storey(X, Z, y, real) {
   for (let i = 0; i < UPS.length; i++) { const s = UPS[i], u = s.up, b = u.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (x < s.x0 || x > s.x1) continue;
@@ -225,13 +227,13 @@ function houseAt(X, Z, y = 0, real = false) {
   const h = best ?? low; return [h, H, h > 0.1];
 }
 /** The upstairs, or its stair, that this point is on. */
-export const upstairs = (X, Z, y) => houseNear(X, Z) ? (y > 1.2 || toShop(houseNear(X, Z), X, Z)[1] < -4.9) && houseAt(X, Z, y)?.[2] ? houseNear(X, Z) : null : X < -5 && X > -13 ? storey(X, Z, y)?.[1] ?? null : null;
+export const upstairs = (X, Z, y) => houseNear(X, Z) ? (y > 1.2 || toShop(houseNear(X, Z), X, Z)[1] < -4.9) && houseAt(X, Z, y)?.[2] ? houseNear(X, Z) : null : row(X) ? storey(X, Z, y)?.[1] ?? null : null;
 /** On such a stair: which way it climbs, and how steeply. */
 export const upFlight = (X, Z, y = 0) => { const H = houseNear(X, Z); if (H) { const [x, z] = toShop(H, X, Z); if (z > H.z0 + 0.1 || z < H.z1 - 0.1 || x < H.x0 || x > H.x1) return null; const back = z < H.zm, j = H.Y.findLastIndex((v, i) => !i || y > v - 0.6), u = H.st[x < H.foot ? back ? j : j - 1 : H.st.findLastIndex((u, i) => !i || y > (back ? H.st[i - 1].mid + u.y0 : u.y0 + u.mid) / 2)]; return u ? { s: H, x, u, a: Math.atan(u.rise / u.go) * (back ? 1 : -1) } : null; }
   for (const s of UPS) { const [x, z] = toShop(s, X, Z), u = s.up; if (z < BAY.z0 + 0.1 && z > u.z1 - 0.1 && x > s.x0 && x < s.x1) { const back = z < BAY.zm; if (u.turns && x < u.foot && back === over(s, y)) return null; return { s, x, u, a: Math.atan(u.rise / u.go) * (u.turns && !back ? -1 : 1) }; } } return null; };
 /** The shop whose floor (doorway included) this point is on, if any. */
 export function indoors(X, Z, y) {
-  if (X < -5 && X > -13) { const u = storey(X, Z, y); if (u) return u[1]; } else if (houseNear(X, Z)) { const u = houseAt(X, Z, y); if (u) return u[1].open ? null : u[1]; }
+  if (row(X)) { const u = storey(X, Z, y); if (u) return u[1]; } if (houseNear(X, Z)) { const u = houseAt(X, Z, y); if (u) return u[1].open ? null : u[1]; }
   if (X > 31 && Z > 40) return X < 34 && Z > 41.5 && Z < 44.05 ? GATE : null;
   if (X < -400) return X > -501.4 && X < -494.4 && Z > -16.2 && Z < -3.8 && (X < -494.8 || Z < -9.46 && Z > -10.52) ? HALL : null;
   if (X < -90.85 && X > LOFT.back && Z > 2.9 && Z < 8.4) return LODGE;
@@ -342,7 +344,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z, y) => booth(x, z) || (x < -5 && x > -13 || houseNear(x, z)) && upstairs(x, z, y) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z, y) => booth(x, z) || (row(x) || houseNear(x, z)) && upstairs(x, z, y) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;
@@ -355,7 +357,7 @@ function down(x, z) {
 /** On either flight: which way it falls and how steeply, for the camera. */
 export const downFlight = (x, z) => x > 31.9 && x < 33.6 && z > 43.6 && z < 53.2 ? 1 : x > 36.6 && x < 43.6 && z > 50.9 && z < 52.55 ? 2 : 0;
 export function heightAt(x, z, y) {
-  if (x < -5 && x > -13) { const u = storey(x, z, y); if (u) return u[0]; } else if (houseNear(x, z)) { const u = houseAt(x, z, y); if (u) return u[0]; }
+  if (row(x)) { const u = storey(x, z, y); if (u) return u[0]; } if (houseNear(x, z)) { const u = houseAt(x, z, y); if (u) return u[0]; }
   if (x > 31 && downIn(x, z)) return down(x, z);
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   if (z > 92) return harbour(x, z);
@@ -367,7 +369,7 @@ export function heightAt(x, z, y) {
 
 /** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
 export function floorAt(x, z, y) {
-  if (x < -5 && x > -13) { const u = storey(x, z, y, true); if (u) return u[0]; } else if (houseNear(x, z)) { const u = houseAt(x, z, y, true); if (u) return u[0]; }
+  if (row(x)) { const u = storey(x, z, y, true); if (u) return u[0]; } if (houseNear(x, z)) { const u = houseAt(x, z, y, true); if (u) return u[0]; }
   if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
   if (x < -61.9 && x > -68 && z < -137.9 && z > -139.6) return -Math.min(UNDER.n, Math.max(0, Math.floor((x - UNDER.x0) / UNDER.go) + 1)) * -UNDER.y / UNDER.n;
   if (x > 31.9) { const f = downFlight(x, z); if (f === 1 && z > 44.05) return SILL + (DOWN.gal - SILL) * Math.min(DOWN.an, Math.max(0, Math.floor((z - DOWN.az) / DOWN.ago) + 1)) / DOWN.an; if (f === 2) return DOWN.gal + (DOWN.y - DOWN.gal) * Math.min(DOWN.bn, Math.max(0, Math.floor((x - DOWN.bx) / DOWN.bgo) + 1)) / DOWN.bn; }

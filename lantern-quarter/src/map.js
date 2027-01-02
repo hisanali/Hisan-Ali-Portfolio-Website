@@ -6,7 +6,7 @@ import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
 const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse', 22, 38.9], ['Market', 22, 51.9], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, 4.4, 1], ['Boatshed', -83.2, -21.8, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Stable', -100.6, 27.5, 1], ['Horse', -101.6, 13.2], ['Cart', -99.6, -12.6], ['Motor House', -98.6, -32.2], ['The Night Road', -109.2, -8, 1], ['The Toll Road', -109.2, 65, 1], ['Ferry', -53, -9], ['Saltgate', 0, 52.2], ['Clock Square', 0.4, 63.3], ['The Old Harbour', 4, 106], ['The Amber Tern', -25.5, 113.5, 1], ['Toll Street', -22.4, 76], ['Drowned Quarter', -56, -29, 1], ['The Long Bridge', -56, 69.3], ['Bridge Foot', -92, 84.6]];
 /** The river is drawn narrower than it is, so the far bank fits on the sheet. */
-const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -85, X1 = 42.5, Z0 = -47, Z1 = 139;
+const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -85, X1 = 43.2, Z0 = -47, Z1 = 139;
 const under = r => r.own && r.x0 > 30.9 && r.z0 > 41, UP = WALK.filter(r => !under(r)); // what lies under the city, and what does not
 export const MAP_W = X1 - X0, MAP_H = Z1 - Z0;
 /** s = pixels per metre; o: { player:[x,z,yaw], goal:[x,z], kept:Set, route:[[x,z]..] } */

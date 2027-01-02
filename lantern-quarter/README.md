@@ -58,6 +58,7 @@ The city, its shops and goods, textures and lettering are generated at load. The
 | `src/layout.js` | District plan, collision, camera ray, building frontages. Change the plan here |
 | `src/city.js`, `src/places.js`, `src/geo.js` | The first district; the canal, garden and market; the geometry kit they share |
 | `src/shops.js`, `src/stock.js`, `src/produce.js`, `src/windows.js` | Furnished shop rooms and their goods, stall produce, rooms behind upper windows |
+| `src/lanerooms.js`, `src/lanefolk.js`, `src/marionette.js` | The two rooms one can climb to on Needle Lane: the puppet-maker’s over Oil & Wicks, with a jointed figure that really hangs on its threads, and the lodgers’ over Rooms by the Week, with a concertina and a game of patience |
 | `src/upstairs.js`, `src/upfolk.js`, `src/lofts.js` | The stairs and rooms over five Tallow Row shops, the people at home there, and what they are at: painting, draughts, ironing |
 | `src/tenement.js`, `src/housefolk.js` | Number nine, Lamp Court: the passage, the shared stairs and landings, three homes with doors that open, and the people who live in them |
 | `src/lanternhouse.js`, `src/lanternfolk.js` | The lantern-maker's house, Lamp Court: kitchen, lantern room, bedroom, the door out on to the roof, and the family |
