@@ -167,7 +167,7 @@ export class Valley {
     this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z) || this.life.sits(x, z) || !!this.room?.sits(x, z));
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }
     p.openGround = true; p.x = this.save.x; p.z = this.save.z; p.y = this.save.y ?? NaN; p.rot = this.save.rot; p.bikeSelected = this.save.bike;
-    p.y = this.terrain.ground(p.x, p.z);
+    level.y = p.y; p.y = this.terrain.ground(p.x, p.z);
     this.lastGood = { x: p.x, z: p.z };
     this.sea = new SeaSwim(p, this.terrain, this.scenery.solids, t => this.say(t));
     p.constrain = () => this.constrain();
@@ -701,7 +701,7 @@ export class Valley {
   advance(dt: number) {
     const { player: p, stage, input, car } = this;
     if (this.room && !this.room.connected && !this.room.city) return;
-    this.time += dt; this.savouring(dt); level.y = p.carSeat && !this.carried ? car.y : p.y;
+    this.time += dt; this.savouring(dt); level.y = p.carSeat && !this.carried ? car.y : p.y; if (!this.airport.away) this.garage.step(dt, p);
     const drive = this.shops.save.settings.drive, hands = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && drive !== 'stick' ? drive : undefined, helm = !!hands;
     if (this.helm.show(hands)) try { const told = `empire-street-${hands}`; if (!localStorage.getItem(told)) { localStorage.setItem(told, '1'); this.say(hands === 'arrows' ? 'Left and right steer, the green arrow goes. Hold the red one to back up' : 'Turn the wheel, hold the green pedal to go. Hold the brake to back up. Settings has arrows too'); } } catch { /* told next time, then */ }
     this.helm.step(dt, car.speed); input.pedals = helm ? this.helm.state : undefined; stage.trailing = helm;
@@ -781,7 +781,7 @@ export class Valley {
     const { stage, player: p, chars, shops } = this, sky = this.weather ?? shops.weather, wet = sky === 'rain' || sky === 'drizzle' || sky === 'squall';
     // In the tunnel everybody looks along the train, whatever view they chose: from above there is only the hill.
     const below = this.airport.away || this.carried && !this.room?.riding ? undefined : this.garage.view(p, stage.camera.position);
-    stage.tunnel = this.railway.tunnel ?? below; this.garage.update(dt, p, stage.night, this.airport.away ? undefined : stage.camera.position);
+    stage.tunnel = this.railway.tunnel ?? below; this.garage.show(p, stage.night, this.airport.away ? undefined : stage.camera.position);
     if (stage.tunnel && !stage.chase) { this.trailing = true; stage.chase = true; stage.snapTo(p.x, p.z); } else if (this.trailing && !stage.tunnel) { this.trailing = false; shops.setView(this.save.view); }
     stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setShelter(this.airport.away ? undefined : this.roofed(), dt); stage.setTime(this.save.clock);
     waterWeather(this.time, stage.scene, wet);

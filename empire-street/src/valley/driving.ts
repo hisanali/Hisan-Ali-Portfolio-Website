@@ -80,7 +80,7 @@ export class PlayerCar {
   }
 
   /** The player's own drive, and the car parks. */
-  private offRoad(x: number, z: number) { const { home, parks } = this.terrain.lots; return home.drives(x, z) || parks.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 8 && p.drives(x, z)); }
+  private offRoad(x: number, z: number) { const { home, parks } = this.terrain.lots; return inGarage(x, z) || home.drives(x, z) || parks.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 8 && p.drives(x, z)); }
 
   /** Does the whole car fit on the carriageway here, clear of everything solid? */
   fits(x: number, z: number, rot: number, others: Solid[]) {
@@ -292,7 +292,7 @@ export class PlayerCar {
   /** Tarmac, paving or a drive, rather than grass and sand. */
   private paved(x: number, z: number) {
     const hit = this.net.query(x, z);
-    return !!hit && hit.d <= 0.2 || this.offRoad(x, z) || this.terrain.lots.plots.some(l => l.distance(x, z) < 0);
+    return !!hit && hit.d <= 0.2 || this.offRoad(x, z) || inGarage(x, z, 8) && z > 0 && x < 226 || this.terrain.lots.plots.some(l => l.distance(x, z) < 0);
   }
 
   /** In a closed car the driver is out of sight behind the glass, which `seatForward` tells the drawing. */

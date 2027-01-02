@@ -194,7 +194,8 @@ export class Garage {
   /** The two places the lift can take somebody from here. */
   choices(p: { x: number; z: number }) { if (!inLift(p.x, p.z) || this.moving) return undefined; const at = Garage.floors.findIndex(y => Math.abs(y - cab.y) < 0.5); return [2, 1, 0].filter(i => i !== at).map(i => ({ label: Garage.names[i], go: () => { this.goal = Garage.floors[i]; } })); }
 
-  update(dt: number, p: { x: number; y: number; z: number; carSeat?: unknown }, night: number, eye?: { x: number; z: number }) {
+  /** The lift and its doors. */
+  step(dt: number, p: { x: number; y: number; z: number; carSeat?: unknown }) {
     const gap = Math.hypot(p.x - LIFT.x, p.z - LIFT.z), within = inLift(p.x, p.z), at = Garage.floors.findIndex(y => Math.abs(y - p.y) < 1.2);
     // It comes for whoever walks up to it, and waits with its doors open.
     if (!within && !p.carSeat && gap < 6.5 && at >= 0 && !this.moving) this.goal = Garage.floors[at];
@@ -206,6 +207,9 @@ export class Garage {
       d.solid.open = d.open > 0.75; const u = d.open * d.open * (3 - 2 * d.open) * (LIFT.door - 0.06); for (const l of d.leaves) l.position.x = l.userData.x + l.userData.s * u;
     }
     this.lift.position.y = cab.y;
+  }
+  /** What is drawn, for somebody at `p` who looks from `eye`. */
+  show(p: { x: number; y: number; z: number }, night: number, eye?: { x: number; z: number }) {
     const here = eye ?? p, far = Math.hypot(here.x - 223.7, here.z - 8), low = p.y < G.street - 0.05 && inGarage(p.x, p.z);
     this.cellar.visible = low || far < 75; this.plug.visible = !this.cellar.visible; this.group.visible = Math.hypot(here.x - 230, here.z) < 900;
     for (const o of this.nightly) o.visible = night > 0.25;
