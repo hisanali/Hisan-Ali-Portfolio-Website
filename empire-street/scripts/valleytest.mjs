@@ -771,7 +771,7 @@ try {
           walk(lot, p.door, p.face - 0.9, 9, 0.16, true); sim(0.1);
           if (!V.inside || V.now.plan !== p) { out.stuck.push(`${p.n} at ${here().z.toFixed(1)} of ${p.face.toFixed(1)}`); v.advance = step; return; }
           const room = V.now.room; out.lines[room.line] = 1; if (!room.seats.length || room.solid.length < 6) out.bare.push(p.n);
-          if (filmed && !v.bikeButton.hidden) out.buttons.push(p.n);
+          if (filmed) { v.uiAt = 0; v.draw(1 / 30, 33); if (!v.bikeButton.hidden) out.buttons.push(p.n); } // the buttons are looked at six times a second of real time, and this walk is quicker
           walk(lot, p.door, p.face - 1.35, 3, 0.16, true); // as far in as the door needs to shut, in every house
           const far = here(); let shut = false; for (let i = 0; i < 60 && !shut; i++) { v.advance(1 / 30); shut = V.swing === 0; } if (!V.inside) out.leftIn.push(p.n);
           // Each seat is tried from where it was left free, by walking no further than a step.
