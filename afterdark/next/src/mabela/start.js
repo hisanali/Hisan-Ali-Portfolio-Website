@@ -5,7 +5,7 @@ import { ROOMS } from './lots.js';
 const entrance = typeof location !== 'undefined' && new URLSearchParams(location.search).get('start');
 import { itineraries } from './drives.js';
 const chosen=typeof location!=='undefined'&&new URLSearchParams(location.search).get('via');
-const via=Object.hasOwn(itineraries,chosen)?chosen:'main';
+const via=Object.hasOwn(itineraries,chosen)?chosen:'west';
 const returning=entrance==='delivery'&&via==='back';
 export const HALBAN = entrance === 'halban', JUNCTION = entrance === 'junction', REAR = ['warehouse','delivery','yard','cross','garage','workshops','safa','umarjan','route','shops'].includes(entrance) || entrance === 'rear' || entrance === 'wraps';
 // Off the carriageway, between the Al Rokn landing and the side road.

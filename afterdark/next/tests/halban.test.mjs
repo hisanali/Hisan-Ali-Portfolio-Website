@@ -295,7 +295,8 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
     const front=sides.filter(s=>s.front);
     assert.equal(front.length,1);
     const [{gate,door,len}]=front;
-    assert.ok(gate[0]>0&&gate[1]<door[0]&&door[1]<len);
+    const [first,last]=[2229,2311].includes(L.id)?[door,gate]:[gate,door];
+    assert.ok(0<first[0]&&first[0]<first[1]&&first[1]<last[0]&&last[0]<last[1]&&last[1]<len);
     assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
   }
   for(const [x,z] of [[-1440,700],[-1590,780],[-866,303]]){

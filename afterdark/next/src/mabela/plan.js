@@ -190,6 +190,11 @@ for(const [key,f] of Object.entries(compounds)){
   front.front=1;
   front.gate=[offset,offset+3.9];
   front.door=[offset+5.7,offset+6.85];
+  // Street-facing double gate on the right, walk-in gate left of centre.
+  if(L.id===2229 || L.id===2311){
+    front.gate=[front.len-5.45,front.len-.75];
+    front.door=[front.len*.31,front.len*.31+1.16];
+  }
   const h=1.75+(L.id%5)*.09;
   ring(p,h);
   residentialYards.push({L,id:L.id,h,sides,open:false});

@@ -22,6 +22,10 @@ export const PARKED = [[9.0, -14.6, .02, 'pickup', INK], [6.1, -14.4, -.03, 'suv
   [-14.5,16.3,PI/2+.13,'sedan', WHT], [-14.5,20,PI/2,'sedan',SIL],
   // the four nose-in under the hotel's sun sails
   [15.9, 37.7, PI + .05, 'suv', WHT], [19.1, 37.9, PI - .04, 'suv', INK], [28.3, 37.7, PI + .06, 'suv', SIL], [31.4, 37.8, PI + .22, 'sedan', [.05, .25, .33]]];
+// Forecourts on the western approach, clear of the gate openings.
+PARKED.push([-1071,-21,-2.22,'sedan',SIL],[-1049,-39,-2.37,'sedan',INK],
+  [-1046,-42,-2.35,'pickup',WHT],[-1298,197,-2.45,'sedan',INK],
+  [-1305,203,.94,'sedan',WHT]);
 export const KERB = [], YARDCARS = [];
 { const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(k => hyp(k[0] - x, k[1] - z) > (Math.abs(Math.sin(k[2] - a)) > .35 ? 4.7 : 2.45)); };
   for (const { L, e, d } of COURTS) { if (L.id>=1600 && L.id<1700) continue; const r = rng(L.seed + Math.round(e.len * 9)), work = L.kind === 'work' || L.kind === 'yard', full = L.id>=1900 ? (L.kind==='shed'?.085:.18) : work ? .34 : L.x > -140 && L.x < 160 && Math.abs(L.z) < 130 ? .56 : .38, in_ = Math.atan2(-e.n[0], -e.n[1]), pitch = 2.75; if (d < 4.4) { if (d > 2.4 && e.rd > 2.9) for (let u = 3 + r() * 3; u < e.len - 3; u += r.r(5.8, 11)) { if (r() > full) continue; const v = e.rd - 1.35, x = e.a[0] + (e.b[0] - e.a[0]) * u / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * u / e.len + e.n[1] * v, a = in_ + PI / 2 + (r() < .3 ? PI : 0) + r.r(-.03, .03); if (fits(x, z, a)) { cars.push([x, z, a]); KERB.push([x, z, a, r.pick(['sedan', 'suv', 'hatch', 'sedan', 'pickup'])]); } } continue; }
