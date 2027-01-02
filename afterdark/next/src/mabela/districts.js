@@ -2,6 +2,7 @@ import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from 
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
 import * as THREE from 'three';
+import { streetSheet } from './delivery-fronts.js';
 import { Build, fuse, place } from '../build.js';
 import { rng } from '../build-rng.js';
 import { D, lay } from '../decals.js';
@@ -97,6 +98,19 @@ function* detail(W, c, tier, g) {
     for(let i=0;i<8;i++)ribbon(b,'paint',-149.7-i*2.77,-18.55+i*.16,.066,.998,4.7,.065,.048,0xe2dcd0);
   }
   if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
+  if(c.plots.some(l=>l.id===502)){
+    // Approximate forecourt position, clear of the fuel access lane.
+    b.at(null);
+    b.box('wall',-360.7,-357.3,0,3.55,-60,-56,0xedece6);
+    b.box('metal',-357.32,-357.24,.32,2.52,-58.6,-57.4,0xbab4a7);
+    for(let i=0;i<2;i++)b.box('stone',-357.3,-356.95+i*.32,0,.32-i*.16,-58.8,-57.2,0xaaa8a2);
+    for(let i=0;i<4;i++){
+      const angle=Math.PI+i*Math.PI/2,r=i%2?2:1.7,depth=i%2?1.7:2;
+      b.at(place(-359-Math.sin(angle)*depth,0,-58-Math.cos(angle)*depth,angle));
+      streetSheet.sign(b,'nbo',-r,r,2.65,3.49,.09,0x142958,false);
+    }
+    b.at(null);
+  }
   if(c.plots.some(l=>l.id===3224)){b.at(null);truckCourt(b);}
   if(c.plots.some(l=>l.id===3058)){b.at(null);container(b);}
   if(c.plots.some(l=>l.id===2099)){b.at(null);playCorner(b);}

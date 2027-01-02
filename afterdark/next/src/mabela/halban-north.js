@@ -1073,3 +1073,79 @@ for(const id of [806,826,2306,3042,3058,3059])northWalls[id]=[(b,L,q,far)=>{
     }
   }
 },e=>e.n[1]>.5&&e.n[0]>-.1&&e.len>(id===3058||id===3059?5:9)];
+
+// July 2024 Street View, west side of Halban just beyond Al Maha.
+for(const id of [407,424,429])northWalls[id]=(b,L,q,far)=>{
+  const w=q.len,choice=id===424,white=0xeeeae0,blue=0x15488c;
+  wall(b,L,w,[],choice?0xe2cfb3:white,far);
+  const panel=(x,y,width,h,c,d=.07)=>b.face('plain',x-width/2,x+width/2,y,y+h,-d,c);
+  if(q.e.n[1]<.95){
+    if(id===429&&q.e.n[0]>.95)for(let i=0;i<4;i++)panel(w/2+i*.55-.82,2.5,.23,.74,0x34383c);
+    return;
+  }
+  if(id===429){
+    const m=w/2;
+    panel(m,.84,1.97,2.32,0x494c50);
+    for(let i=-2;i<=2;i++)panel(m+i*.33,1.25,.09,1.68,0x17191b,.09);
+    panel(m-1.4,2.3,.5,.31,white,.1);
+    panel(m-1.4,1.95,.36,.2,0x252525,.1);
+    for(let i=0;i<5;i++){
+      const y=.84-i*.168,z=-.63-i*.27;
+      b.box('stone',m-1.13,m+1.13,0,y,z,0,0xaaa69e);
+      for(const x of [m-1.06,m+1.06]){
+        b.box('metal',x,x+.04,y,y+.86,z,z+.04,0x212425);
+        b.box('metal',x,x+.04,y+.82,y+.86,z,i?z+.28:0,0x212425);
+      }
+    }
+    return;
+  }
+  const board=(key,a,e,y,t,c)=>{
+    streetSheet.sign(b,key,a,e,y,t,.36,c,far);
+    b.at(q.M);
+  };
+  const n=choice?4:5;
+  for(let i=0;i<n;i++){
+    const a=i*w/n,e=(i+1)*w/n,m=(a+e)/2;
+    panel(m,.22,e-a-.23,3.13,0x34414a,.04);
+    if(!far)for(let j=0;j<4;j++){
+      const x=a+(j+.5)*(e-a)/4;
+      panel(x,.28,(e-a)/4-.12,1.78,[0x807c71,0x47515a,0x525c60,0x998d79][j],.05);
+      panel(x,2.84,.48,.035,0xebeee5,.05);
+    }
+    b.face('glass',a+.12,e-.12,.24,3.35,-.06,0x81949e);
+    b.box('metal',a,a+.19,0,3.45,-.21,0,choice?blue:white);
+    for(let j=1;j<=3;j++)panel(a+(e-a)*j/4,.24,.055,3.1,white,.11);
+    panel(m,2.62,e-a-.24,.08,white,.12);
+    if(!far){
+      panel(m,1.25,e-a-.32,.064,0xdddcd7,.13);
+      for(const x of [m-.1,m+.1])panel(x,.94,.03,.58,0xd6d5cc,.15);
+      if(choice&&(i===0||i===3))for(let j=0;j<5;j++){
+        const x=m-1.65+j*.61;
+        b.box('stone',x,x+.58,.14,1.47-j*.06,-.82,-.63,[0xb3aca2,white,0x7f7971,0xc9bda8,0x515155][j]);
+      }
+    }
+    if(choice){
+      panel(m,4.75,3.22,5.97,0xc4a785);
+      for(let j=0;j<20;j++)panel(m,10.7+j*.066,3.22*Math.sqrt(1-(j/20)**1.4),.07,0xc4a785);
+      for(const y of [5.17,8.54])for(const x of [m-.67,m+.67]){
+        panel(x,y,1.24,2.1,white,.1);
+        for(let j=0;j<2;j++)for(let k=0;k<3;k++)panel(x-.28+j*.56,y+.1+k*.65,.49,.57,0x536371,.13);
+      }
+      if(i)for(const y of [5.17,8.54])panel(a,y,.54,2.14,0x736e67);
+    }else{
+      panel(m,3.35,e-a,1.24,[0x152846,white,0xc7c6be,0x99202a,white][i]);
+      if(i===0||i===3)board(i?'barberWest':'paversWest',a+.02,e-.02,3.35,4.59,i?0x99202a:0x122b51);
+    }
+  }
+  if(choice){
+    board('choice',0,w,3.33,4.73,blue);
+    for(let j=0;j<4;j++)b.box('stone',w*.32,w*.68,0,.34-j*.085,-.44-j*.29,0,0xb4aca2);
+  }else{
+    for(const x of [w*.18,w*.5,w*.82]){
+      panel(x,5.15,4.58,2.91,0x525e67);
+      b.face('glass',x-2.17,x+2.17,5.27,7.94,-.12,0x747f86);
+      for(let i=-1;i<=1;i++)panel(x+i*1.08,5.26,.045,2.7,0x474c52,.16);
+    }
+    board('allied',.18,w*.62,8.13,9.54,0x202126);
+  }
+};

@@ -108,6 +108,9 @@ for(const [id,f,kind,floors,h] of [...deliveryLots,...blocks].filter(([id])=>!re
 set('twin',{floors:2,h:8.35},845);
 set('villa',{floors:1,h:4.6},806);
 set('twin',{floors:1,h:4.65},2306);
+set('mixed',{floors:2,h:9.6},407);
+set('mixed',{floors:3,h:12.7},424);
+set('row',{floors:1,h:3.85},429);
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }

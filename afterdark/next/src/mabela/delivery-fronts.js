@@ -75,6 +75,11 @@ for(const [id,shops] of Object.entries(layouts)){
 
 // Street View sequence. Each list reads left to right from across the road.
 const strip={
+  choice:['BEST CHOICE CERAMICS','الاختيار الأفضل للسيراميك','164d9c','ffdc56'],
+  allied:['ALLIED HOMZ','الايد هومز','202126','ecebe7'],
+  nbo:['NBO','الصراف الآلي  ATM','142958','ffffff'],
+  barberWest:['BARBER SHOP','صالون حلاقة','99202a','ffffff'],
+  paversWest:['SALE OF INTERLOCKS','بيع الإنترلوك','122b51','ffffff'],
   abuZaki:['ABU ZAKI TRADING','أبو زكي للتجارة','ebe9e0','202f83'],
   rakCeramics:['RAK CERAMICS','سيراميك رأس الخيمة','242631','f1f1ef'],
   saleKitchen:['20%    Big Discount    70%','تنزيلات','e5bf61','992f25'],
@@ -102,9 +107,14 @@ const strip={
 };
 const coords={},colors={},graphics={};
 for(const [i,[key,[en,ar,bg,ink]]] of Object.entries(strip).entries()){
-  coords[key]=[i%3*682,Math.floor(i/3)*113,678,109];
+  coords[key]=[i%3*682,Math.floor(i/3)*90,678,86];
   colors[key]='#'+bg;
   graphics[key]=(g,w,h)=>{
+    if(['choice','allied','nbo'].includes(key)){
+      fill(g,en,'sA',w*.25,h*.5,w*.46,h*.61,'#'+ink);
+      fill(g,ar,'sG',w*.75,h*.5,w*.46,h*.62,'#'+ink);
+      return;
+    }
     if(key==='rakCeramics'||key==='abuZaki'){
       const rak=key==='rakCeramics',color='#'+ink;
       fill(g,en,'sA',w*.266,h*.5,w*(rak?.34:.4),h*(rak?.29:.49),color);

@@ -379,3 +379,14 @@ test('cars leave the Arkan side lane and warehouse parking spaces clear',async()
   for(const [x,z] of cars)assert.ok(near(x,z).d>2.4);
   assert.ok(!YARDCARS.some(([x,z])=>Math.abs(x+1526.7)<4.4&&Math.abs(z-708)<1.85));
 });
+
+test('Al Maha frontage keeps the fuel lane open and models the raised utility entry',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  assert.deepEqual([407,424,429].map(id=>byId.get(id).floors),[2,3,1]);
+  assert.ok(solid(-359,1.5,-58));
+  assert.ok(solid(-440,.4,-44));
+  for(let x=-360.7;x<=-357.3;x+=.25){
+    assert.ok(near(x,-56).d>2);
+    assert.equal(solid(x,1.5,-49),false);
+  }
+});
