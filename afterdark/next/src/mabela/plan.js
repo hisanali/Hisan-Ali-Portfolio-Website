@@ -113,6 +113,10 @@ set('mixed',{floors:3,h:12.7},424);
 set('row',{floors:1,h:3.85},429);
 set('row',{floors:1,h:3.65},609);
 set('mixed',{floors:3,h:12.6},612);
+// July 2024 white showroom. Estimated depth leaves rear building 619 intact.
+MORE.push([699,R4(-632,-612.2,-86,-67)]);
+set('row',{floors:1,h:6.45},699);
+set('mixed',{floors:5,h:17.9},622);
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }

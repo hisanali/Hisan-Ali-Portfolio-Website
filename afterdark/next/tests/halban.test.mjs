@@ -398,3 +398,10 @@ test('Brilliant Homes utility steps stop short of the carriageway',async()=>{
   assert.ok(near(-590,-46.54).d>1);
   assert.equal(solid(-590,1,-39),false);
 });
+
+test('three-bay showroom leaves the rear lane and front parking clear',()=>{
+  assert.equal(byId.get(699).floors,1);
+  assert.equal(byId.get(622).floors,5);
+  assert.ok(solid(-622,1.5,-75));
+  for(const z of [-87,-63,-55])assert.equal(solid(-622,1.5,z),false);
+});

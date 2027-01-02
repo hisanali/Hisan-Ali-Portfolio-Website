@@ -161,6 +161,10 @@ vinyl.medallion=(g,w,h)=>{
 };
 // Additional Halban boards occupy the free strip to the right of the decals.
 const halbanBoards={
+  windows622:['DOORS & WINDOWS','أبواب ونوافذ','eee8df','263879'],
+  mirror622:['GLASS & MIRROR','الزجاج والمرايا','453730','efc988'],
+  marble622:['MARBLE & GRANITE','رخام وجرانيت','6d3926','fff4de'],
+  barber622:['BARBER SHOP','محل حلاقة','262322','ffffff'],
   kareem:['KAREEM DOORS','أبواب كريم','982e29','ffffff'],
   supplies:['SALE OF BUILDING MATERIALS','بيع مواد البناء','2c2024','f3dfbc'],
   ceramicWest:['SALE OF CERAMICS','بيع السيراميك','422821','ffc766'],
@@ -171,7 +175,7 @@ const halbanBoards={
   blockWest:['CERAMICS & BUILDING MATERIALS','سيراميك ومواد البناء','302e2d','ffdc80']
 };
 Object.entries(halbanBoards).forEach(([key,[en,ar,bg,ink]],i)=>{
-  coords[key]=[436+i%4*402,906+Math.floor(i/4)*58,398,54];
+  coords[key]=[436+i%4*402,906+Math.floor(i/4)*39,398,36];
   colors[key]='#'+bg;
   graphics[key]=(g,w,h)=>{
     if(key==='kareem')return fill(g,en,'sA',w*.5,h*.5,w*.94,h*.8,'#'+ink);

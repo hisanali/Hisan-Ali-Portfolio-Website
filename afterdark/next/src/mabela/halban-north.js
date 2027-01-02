@@ -1193,3 +1193,68 @@ northWalls[612]=(b,L,q,far)=>{
     b.box('stone',a,a+.32,0,3.16,-.38,0,0x9c8071);
   }
 };
+
+// West of Lava Ceramics. The blank fascia above the three bays is intentional.
+northWalls[699]=(b,L,q,far)=>{
+  wall(b,L,q.len,[],0xf3f1ed,far);
+  if(q.e.n[1]<.94)return;
+  for(let i=0;i<3;i++){
+    const a=i*q.len/3+.27,e=(i+1)*q.len/3-.27;
+    b.face('plain',a,e,.22,4.31,-.055,0x202326);
+    for(let j=0;j<6;j++){
+      const x=a+.09+j*(e-a-.14)/6,r=x+(e-a-.14)/6-.055;
+      b.face('plain',x,r,.32,2.8,-.08,j===2||j===3?0x485456:0x657171);
+      b.face('glass',x,r,.32,2.8,-.1,0x97a7ac);
+      for(let k=0;k<3;k++)b.face('plain',x,r,2.88+k*.45,3.27+k*.45,-.08,0x424749);
+    }
+    if(!far)for(const d of [-.11,.11]){
+      const x=(a+e)/2+d;
+      b.box('metal',x,x+.026,1,1.92,-.18,-.11,0xbdb9ac);
+    }
+  }
+  b.box('stone',0,q.len,0,.19,-.69,0,0xafa99f);
+};
+
+northWalls[622]=(b,L,q,far)=>{
+  const w=q.len;
+  wall(b,L,w,[],0xe5d3b2,far);
+  if(q.e.n[1]<.95||w<12)return;
+  const face=(x,y,r,h,d,c)=>b.face('plain',x-r,x+r,y,y+h,-d,c);
+  for(const [x,y] of [[.08,7.2],[.5,10.48],[.92,7.2]]){
+    const r=x===.5?1.91:1.27;
+    b.box('wall',x*w-r,x*w+r,y,y+6.5,-.22,0,0x88634c);
+    face(x*w,y,r+.08,.17,.26,0x664531);
+  }
+  for(let i=0;i<4;i++){
+    const y=5.17+i*3.24;
+    for(const f of [.08,.22,.43,.57,.78,.92]){
+      const x=f*w;
+      face(x,y,.72,1.56,.25,0x674f40);
+      face(x,y+.09,.63,1.38,.27,0x485057);
+      if(!far)for(let j=1;j<5;j++){
+        face(x-.63+j*.252,y+.09,.018,1.38,.29,0xece5d9);
+        face(x,y+.09+j*.276,.63,.032,.29,0xece5d9);
+      }
+    }
+    for(const x of [.32*w,.68*w]){
+      face(x,y-.47,.55,2.13,.09,0x332d29);
+      for(let j=0;j<10;j++)face(x,y+1.65+j*.038,.55*Math.sqrt(1-(j/10)**2),.043,.09,0x332d29);
+    }
+  }
+  for(const [a,e,key,col] of [[0,.16,'barber622',0x262322],[.16,.33,'mirror622',0x453730],[.33,.66,'windows622',0xeee8df],[.66,.84,null,0xe9e7dd],[.84,1,'marble622',0x6d3926]]){
+    const l=w*a,r=w*e;
+    if(key){streetSheet.sign(b,key,l,r,3.2,4.59,.44,col,far);b.at(q.M);}
+    else b.box('metal',l,r,3.2,4.59,-.44,0,col);
+    face((l+r)/2,.13,(r-l)/2-.1,3.07,.08,0x343739);
+    for(let x=l+.19;x<r-.24;x+=.97){
+      const end=Math.min(x+.92,r-.12);
+      b.face('glass',x,end,.16,3.1,-.15,0xa5b5be);
+      b.box('metal',x,x+.045,.12,3.16,-.2,0,0xbab7af);
+    }
+    if(!far){
+      const x=l+.25;
+      b.box('metal',x,x+.86,4.7,5.28,-.48,0,0xc7c3b7);
+      face(x+.33,4.78,.22,.41,.49,0x434442);
+    }
+  }
+};

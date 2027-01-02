@@ -241,6 +241,15 @@ function grocery(b, L, q, far) {
   ledge(b, 0, n, Y, far, 0xb9c4bd, 0xa3b0a8); const bd = (a, e, c) => slabBoard(b, a, e, B, T, .3, c, far, 's'); bd(20.75, 29.75, 0x3b3e43); put(b, 'mats', 29.6, 20.9, B + .12, T - .1, -.3, far, .05); bd(14, 20.35, 0x3b3e43); put(b, 'groc', 20.1, 14.25, B + .05, T - .04, -.3, far, .06); bd(7.15, 13.6, 0x2b2e33); put(b, 'gran', 13.4, 7.4, B + .1, T - .1, -.3, far, .05); bd(.3, 6.75, 0x1f4fa6); put(b, 'kit', 6.55, .5, B + .12, T - .1, -.3, far, .05);
   b.box(far ? 'wall' : 'wood', 20.35, 20.75, B, T, -.3, 0, 0xa8743a, 's'); for (const [x, no] of [[29.5, 0], [20.35, 1], [13.6, 1], [6.8, 0], [.2, 1]]) post(b, x, .45, 0, Y, 0x9fb3aa, far, .24, no);
   clear(b, 21, 29.4, Y, 5, far, { at: 1, two: 1 }); clear(b, 14.2, 20.2, Y, 5, far, { at: 2, two: 1 }); clear(b, 7.4, 13.4, Y, 4, far, { at: 1 }); clear(b, .7, 6.6, Y, 4, far, { at: 2 }); if (far) return;
+  // Sample racks outside the marble bay, clear of the centre entrance.
+  for(const a of [7.58,11.88]){
+    b.box('metal',a,a+1.33,.02,.18,-1.38,-.62,0x45423c);
+    for(let j=0;j<4;j++){
+      const z=-1.34+j*.17,x=a+.04+j*.09;
+      b.box('stone',x,x+.97,.18,1.04+j*.16,z,z+.062,
+        [0xd2c2a9,0x888786,0xeeeae0,0xc7c6be][j]);
+    }
+  }
   strips(b, [29.6, 20.55, 13.75, 7, .35], T + .1, 11.0, [0x3a6aff, 0x3a6aff, 0x46e08a, 0x46e08a, 0x3a8aff], far); for (const x of [18.8, 17.2, 15.6]) { rod(b, 'metal', [x, T, -.1], [x, T + .5, -.45], .018, 0xb9a58a, 6); rod(b, 'metal', [x, T + .5, -.45], [x, T + .3, -.75], .018, 0xb9a58a, 6); b.geo('metal', new THREE.ConeGeometry(.12, .14, 14, 1, true), 0xb9a58a, place(x, T + .25, -.76)); } floods(b, [25.2, 15.4], Y - .3, .55, far);
   // dark banners hanging in the upper windows
   for (const [a, e] of [[25.6, 28.8], [21.4, 24.6], [14.6, 19.8], [7.8, 13]]) { b.box('fabric', a, e, 5.95, 7.8, -.03, -.015, 0x1e2024, 's'); b.box('fabric~', a + .3, e - .3, 6.9, 7.15, -.034, -.03, 0x4a4d52, 's'); b.box('fabric~', a + .3, (a + e) / 2, 6.35, 6.5, -.034, -.03, 0x6a4030, 's'); }
