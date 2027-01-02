@@ -1058,7 +1058,11 @@ for(const id of [3804,3272])northWalls[id]=(b,L,q,far)=>{
     b.face('glass',a,e,.1,t,-.07,0x9da9af);
     for(let x=a;x<=e;x+=(e-a)/3)b.box('metal',x,x+.04,.1,t,-.13,0,0x2d3136);
     const mid=(a+e)/2;
-    if(!far&&rak&&i!==1)streetSheet.print(b,'westShopup','medallion',mid+.78,mid-.78,1.52,3.08,-.19);
+    if(rak){
+      for(let y=3.31;y<t;y+=1.68)b.box('metal',a,e,y,y+.041,-.12,-.075,0x242932);
+      for(let j=1;j<4;j++)b.face('plain',a+(e-a)*j/4-.009,a+(e-a)*j/4+.009,t,L.h,-.021,0x989590);
+    }
+    if(!far&&rak&&i===2)streetSheet.print(b,'westShopup','medallion',mid+.78,mid-.78,1.52,3.08,-.19);
     if(!far&&!rak&&i===2)streetSheet.print(b,'westShopup','offer20',mid+.34,mid-.34,1.51,2.45,-.17);
     if(i===1&&rak){
       b.box('metal',mid-1.52,mid+1.52,3.26,3.35,-.23,0,0x22272b);
@@ -1662,3 +1666,40 @@ for(const id of [2330,2280])northWalls[id]=[(b,L,q,far)=>{
   }
   for(const x of [.24,w-.24])b.box('wall',x-.16,x+.16,0,4.81,-.25,0,c);
 },e=>e.n.every(v=>v>.5)&&e.len>9];
+
+// July 2024 opposite Brilliant Homes. Two sections of the same open concrete frame.
+for(const id of [3256,3673])northWalls[id]=(b,L,q,far)=>{
+  const w=q.len,n=Math.round(w/4.4),road=q.e.n[1]<-.95;
+  b.face('plain',0,w,0,L.h,0,0x443b33);
+  for(const y of [0,3.93,7.97])b.box('render',0,w,y,y+.49,-.48,0,0xb6ab97);
+  for(let i=0;i<=n;i++){
+    const x=.17+(w-.34)*i/n;
+    b.box('render',x-.17,x+.17,0,8.43,-.5,0,0xb6ab97);
+    if(i===n)continue;
+    if(!far)for(const u of [.74,1.63,2.68]){
+      b.box('wood',x+u,x+u+.063,.42,7.98,-.19,0,0x946d4c);
+    }
+    if(i%2===0){
+      b.box('stone',x,x+w/n,8.45,9.08,-.39,0,0x908b7f);
+      if(!far)for(let k=0;k<3;k++)b.box('metal',x+k*.11,x+k*.11+.025,8.43,9.55,-.31,-.28,0x684a34);
+    }
+    if(i===1)for(let j=0;j<5;j++)
+      b.box('stone',x+.42,x+2.32,4.42+j*.22,4.62+j*.22,-.36,0,0x958e81);
+  }
+  if(!road)return;
+  const count=Math.ceil(w/1.14);
+  for(let j=0;j<count;j++){
+    const x=j*w/count,end=(j+1)*w/count,h=2.29+.055*Math.sin(j*5);
+    b.box('metal',x,end-.019,0,h,-1.64,-1.56,j%3?0xe0dace:0xc8c3b9);
+    if(!far)for(let u=x+.12;u<end;u+=.2)b.box('metal',u,u+.022,0,h,-1.66,-1.64,0xb3ac9c);
+    if(j%3===0)b.box('wood',x,x+.07,0,2.4,-1.73,-1.64,0x79583d);
+  }
+  if(id===3673){
+    b.box('board',3,9,.48,2.52,-1.8,-1.69,0xe6c677);
+    // Schematic elevation on the project board. Small print is unreadable.
+    b.face('plain',3.24,5.54,.75,2.23,-1.81,0xabc0c9);
+    b.face('plain',3.38,5.39,.75,1.89,-1.82,0xe6ded0);
+    for(const y of [.83,1.39])for(let j=0;j<4;j++)
+      b.face('plain',3.49+j*.47,3.79+j*.47,y,y+.37,-1.83,0x596369);
+  }
+};

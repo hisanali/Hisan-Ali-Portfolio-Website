@@ -56,6 +56,15 @@ const LETTERS = {
     fill(g, 'B', 'sA', w * .5, h * .55, w * .08, h * .4, '#fff');
   }, zerah(g, w, h) {
     const white = '#f4f2eb', green = '#95cf34';
+    g.save();
+    g.translate(.5*w,.16*h);
+    g.scale(h*.13,h*.13);
+    for(let i=0;i<4;i++){
+      g.fillStyle=i%2?white:green;
+      g.beginPath(); g.moveTo(-1,-1); g.lineTo(.85,-1); g.lineTo(-.12,-.12); g.fill();
+      g.rotate(Math.PI/2);
+    }
+    g.restore();
     fill(g, 'زيرا', 'sG', w * .76, h * .47, w * .21, h * .31, green);
     fill(g, 'للمطابخ', 'sG', w * .38, h * .47, w * .46, h * .28, white);
     fill(g, 'ZERAH', 'sO', w * .29, h * .795, w * .345, h * .19, green);

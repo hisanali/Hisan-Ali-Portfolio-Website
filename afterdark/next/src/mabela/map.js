@@ -170,3 +170,7 @@ box(-284.11,-283.06,-43.28,-41.87,.88);
 // Shade supports at the recessed drive before the bend.
 for(const u of [1.5,9.407])for(const d of [.55,5.8])
   post(-967.1+.99933*u+.03667*d,-74.7-.03667*u+.99933*d,.065);
+
+// Hoarding along the unfinished units opposite Brilliant Homes.
+for(const [a,e,z] of [[-537.4,-520.5,-19.4],[-520,-497,-19.6]])
+  box(a,e,z-.09,z+.09,2.32);

@@ -558,3 +558,11 @@ test('compound boundaries stay outside paved lanes and do not cross nearby homes
     }
   }
 });
+
+test('the two construction fences block entry but leave the forecourt clear', async () => {
+  await import('../src/mabela/map.js');
+  for(const [x,z] of [[-525,-19.4],[-503,-19.6]]){
+    assert.ok(solid(x,1.2,z));
+    assert.equal(solid(x,1.2,z-2),false);
+  }
+});
