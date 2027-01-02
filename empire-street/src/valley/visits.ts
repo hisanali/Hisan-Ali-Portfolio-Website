@@ -89,7 +89,7 @@ export class Visits {
       const off = Math.abs(u - p.door); if (w < 0 || off > p.half + 0.35 || w > p.foot + 0.9) continue;
       if (w < p.face + 0.45) { if (off < p.half + 0.06 || w > p.face) return p.y + STEP; continue; }
       if (off > 0.68) continue;
-      const a = p.face + 0.45, b = hd + 0.95, down = w < b ? STEP - 0.28 * (w - a) / (b - a) : -0.16 - 0.532 * (w - b); return Math.max(this.terrain.open(x, z), p.y + down);
+      const a = p.face + 0.45, b = hd + 0.95, down = w < b ? STEP - 0.28 * (w - a) / (b - a) : -0.16 - 0.532 * (w - b); const land = this.terrain.open(x, z), up = p.y + down - land; return up > 0 ? land + up * Math.min(1, Math.max(0, (p.foot + 0.9 - w) / 0.9)) : land; // the last of it runs out level with the path
     }
     return undefined;
   }

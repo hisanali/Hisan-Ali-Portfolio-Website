@@ -237,7 +237,7 @@ export class Terrain {
   }
 
   /** May somebody on foot or on a bicycle move from one spot to the next? */
-  canStep(x0: number, z0: number, x: number, z: number, riding = false) {
+  canStep(x0: number, z0: number, x: number, z: number, riding = false, /** Planning a way over the land itself, whatever steps stand on it. */ bare = false) {
     if (x < BOUNDS.x0 || x > BOUNDS.x1 || z < BOUNDS.z0 || z > BOUNDS.z1) return false;
     const hit = this.net.query(x, z);
     // (Dry land that merely has a bridge for its nearest road is open ground like any other.)
@@ -249,11 +249,12 @@ export class Terrain {
     }
     // Nobody walks off a ledge: they are turned along it instead.
     const run = Math.hypot(x - x0, z - z0);
+    const at = (x: number, z: number, hit?: Hit) => bare ? this.open(x, z, hit) : this.ground(x, z, hit);
     // Looked at a hand's breadth at a time, so that a bicycle at speed does not leap one between two frames.
     // A bandstand, a terrace or a flight of stairs has a floor of its own, with a step up to it.
     const stage = deckAt(x, z) || deckAt(x0, z0) ? 0.85 : 0, down = stage || LEDGE, up = stage || 0.45;
-    for (let i = 1, n = Math.max(1, Math.min(4, Math.ceil(run / 0.12))), y = this.ground(x0, z0); i <= n; i++) {
-      const next = i === n ? this.ground(x, z, hit) : this.ground(x0 + (x - x0) * i / n, z0 + (z - z0) * i / n);
+    for (let i = 1, n = Math.max(1, Math.min(4, Math.ceil(run / 0.12))), y = at(x0, z0); i <= n; i++) {
+      const next = i === n ? at(x, z, hit) : at(x0 + (x - x0) * i / n, z0 + (z - z0) * i / n);
       if (y - next > down + 0.95 * run / n || next - y > up + 1.15 * run / n) return false;
       y = next;
     }
