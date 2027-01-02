@@ -89,6 +89,15 @@ export function mall(b,L,q,far){
   const sand=0xd3b991;
   for(const y of [4.5,7.88])b.box('board',0,45,y,y+(y<5?.59:.16),-.32,0,sand,'s');
   for(const x of [0,44.6])b.box('board',x,x+.4,0,12,-.27,0,sand,'s');
+  for(let i=0;i<3;i++){
+    const x=19.2+i*3.06;
+    b.box('metal',x,x+.13,0,3.2,-.23,0,0x313944,'s');
+  }
+  for(const x of [4,13,22,31,40]){
+    b.box('metal',x-.04,x+.04,7.25,7.34,-.71,0,0x414244,'s');
+    b.box('metal',x-.23,x+.23,7.18,7.31,-.84,-.55,0x414244,'s');
+    b.face('glow',x-.19,x+.19,7.19,7.26,-.85,0xffefd8);
+  }
   label(b,'pharmacy',17,34,5.96,6.78,-.08);
   label(b,'travel',6,20,5.21,5.92,-.08);
   if(far)return;
@@ -148,4 +157,23 @@ export function fishSide(b,L,q,far){
   wall(b,L,q.len,holes,sand,far);
   show(b,8.5,10.5,2.7,far,{n:2,in:'glass'});
   for(const x of [8,11])b.box('render',x,x+.26,0,L.h,-.25,0,0xeadcc4,'s');
+}
+
+// South wall facing the side lane between the mall and Golden Stone.
+export function mallSide(b,L,q,far){
+  const n=q.len;
+  wall(b,L,n,[cut(n-8,n-.5,0,3.82)],0xeee3cd,far);
+  show(b,n-8,n-.5,3.82,far,{n:6,in:'signs',bars:0x394451});
+  b.box('board',0,n,12.24,13.03,-.21,0,0xcdb693,'s');
+  b.box('board',n-8.6,n,3.82,8.45,-.15,0,0xc6c4bc,'s');
+  sign(b,'mall',8,32,10.14,11.38,.24,0xeae0c9,far);
+  b.box('metal',17,23,0,9.5,-.26,0,0xafa998,'s');
+  b.box('metal',17.45,22.55,0,7.65,-.31,-.26,0xe1dccd,'s');
+  if(far)return;
+  for(let y=.2;y<7.65;y+=.19)b.face('metal',17.45,22.55,y,y+.018,-.32,0xa8a89f);
+  for(let x=2;x<n;x+=5){
+    b.box('metal',x,x+.1,5.8,5.91,-.67,0,0x535049,'s');
+    b.box('metal',x-.16,x+.26,5.7,5.87,-.77,-.48,0x454748,'s');
+    spots(b,[x],5.68,-.65);
+  }
 }

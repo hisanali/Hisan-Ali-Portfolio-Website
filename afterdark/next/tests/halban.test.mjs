@@ -218,5 +218,16 @@ test('the cross street continues past the former boundary to the next junction',
     assert.equal(surface(x,z),'road');
     assert.deepEqual(collide(x,z,1.1),[x,z]);
   }
-  assert.equal(inland(1227,202),false);
+  assert.equal(inland(1227,213),false);
+});
+
+test('the new road at the Garage Berlin junction is clear in both directions',async()=>{
+  const {surface,inland}=await import('../src/mabela/ground.js');
+  for(let x=1180;x<=1278;x+=.5){
+    assert.ok(inland(x,198,1.2));
+    assert.equal(surface(x,198),'road');
+    assert.deepEqual(collide(x,198,1.2),[x,198]);
+  }
+  for(const [x,z] of [[-41,46],[-41,63],[1121,-15],[1227,143],[1398,36],[1426,18]])
+    assert.deepEqual(collide(x,z,.3),[x,z]);
 });

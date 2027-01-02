@@ -1,6 +1,6 @@
 import { apronWalls, apronMaterials } from './halban-apron.js';
 import { northWalls, northMaterials } from './halban-north.js';
-import { mall, restaurant, kitchens, kitchenReturn, fishShop, fishSide, safaMaterials } from './safa.js';
+import { mall, mallSide, restaurant, kitchens, kitchenReturn, fishShop, fishSide, safaMaterials } from './safa.js';
 import { wraps, wrapsMaterials } from './wraps.js';
 // The rest of the photographed shops that still had standard fronts: Madina, Solar Systems and the Syrian grill round one tall block; the key cutters, Hassan and the car-accessories shop on another; Al Masry, Al Bahri, Pakistan Darbar and Mezza, the car electricians, Bani Gala and Sport Car.
 // Outsides only, each from its customers' photographs; lettering is ours, phone and registration numbers left out. Unphotographed parts carry on in the building's own style.
@@ -185,7 +185,7 @@ const pick = (...L) => (b, l, q, far) => (L.find(([t]) => t(q.e, q)) ?? L[L.leng
 const HERE = {
   ...northWalls, ...apronWalls,
   1600: pick([zp, restaurant], [any, side(0xe1dbcc)]),
-  1601: pick([zm, mall], [any, side(0xede4d1)]),
+  1601: pick([zm, mall], [xm, mallSide], [any, side(0xede4d1)]),
   1602: pick([zm, kitchens], [xm, kitchenReturn], [any, side(0xeeeae0, { up: [5.14,8.45] })]),
   1620: pick([zm, fishShop], [xm, fishSide], [any, side(0xdecdb1,{up:[5,8.2,11.4]})]),
   302: pick([zp, wraps], [any, side(0xeeeae0, { up: [5.1] })]),

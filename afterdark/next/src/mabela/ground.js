@@ -7,9 +7,10 @@ export const INNER = { x: -560, z: 338 };
 // Forecourt opposite the workshop lane, up to the warehouse walls.
 const eastApron = (x,m) => x>1112+m && x<1296-m;
 // Cross street beside Quick Service Centre, bounded by the two corner blocks.
+const crossing = (x,z,m) => x>1178+m && x<1280-m && z>189+m && z<212-m;
 const eastLimit = (x,m) => x>=1215+m && x<=1239-m ? 201 : 83;
 /** inside the walkable land by at least m */
-export const inland = (x, z, m = 0) => (x < 338 - m || Math.abs(z) < 74 - m || (eastApron(x,m) && z > 0 && z < eastLimit(x,m) - m)) && x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
+export const inland = (x, z, m = 0) => (x < 338 - m || Math.abs(z) < 74 - m || crossing(x,z,m) || (eastApron(x,m) && z > 0 && z < eastLimit(x,m) - m)) && x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
 // the harbour's stairs and terraces, which this place does not have
 const NO = 9000; export const STAIR = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1, n: 1, run: 1, rise: 0 }, TERRACE = { ...STAIR, y: 0 }, RAMP = STAIR, CURB = { z0: NO, z1: NO, y: 0 }, STREET = { x0: LIMIT.x0, x1: LIMIT.x1 }, FRONT = NO, BEACH = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1 }, BEACHES = [BEACH, BEACH], LAND = [], KIOSK = [NO, NO], BEACHED = [];
 export const BAYS = [], CROSS = [], BENCHES = [], LAMPS = [], PALMS = [];
@@ -69,7 +70,11 @@ export const within = inRing;
 function out(p, x, z, r) { let bd = 1e9, bx = 0, bz = 0, nx = 0, nz = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i], [d, t] = toSeg(x, z, a, b); if (d < bd) { bd = d; bx = a[0] + (b[0] - a[0]) * t; bz = a[1] + (b[1] - a[1]) * t; nx = b[1] - a[1]; nz = a[0] - b[0]; } } const c = inRing(p, x, z); if (!c && bd >= r) return null; let dx = x - bx, dz = z - bz, l = Math.hypot(dx, dz); if (l < 1e-4) { l = Math.hypot(nx, nz) || 1; dx = nx; dz = nz; if (inRing(p, bx + dx / l * .02, bz + dz / l * .02)) { dx = -dx; dz = -dz; } } else if (c) { dx = -dx; dz = -dz; } return [bx + dx / l * r, bz + dz / l * r]; }
 /** push a circle out of everything solid */
 export function collide(x, z, r = .27, self, y = 0) {
-  if (eastApron(x,r) && z>0) {
+  if(x>1178-r && x<1280+r && z>189-r){
+    x=Math.max(1178+r,Math.min(1280-r,x));
+    if(x<1215+r || x>1239-r)z=Math.max(189+r,z);
+    z=Math.min(212-r,z);
+  }else if (eastApron(x,r) && z>0) {
     // Slide along either curb instead of snapping back to the service road.
     if(z>83-r && x>=1215-r && x<=1239+r){
       if(x<1215+r && 1215-x<z-83)x=1215+r;

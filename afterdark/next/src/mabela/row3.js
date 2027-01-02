@@ -1,5 +1,6 @@
 // The road from the mosque down to the roundabout, both sides: the hardware dealer on the corner, Dynamic's lights between a kitchen shop and the Sanad office, the Afghan bakery, the butcher, the fish shop under its brown wooden bay, the seat maker, the electronics repairer, two garages and the tyre shop.
 // Each named front was drawn afresh from visitors' photographs of it, in open letters; makers' badges and telephone numbers are left out. Widths come from the map outline, heights are judged against doors. Fronts nobody photographed carry no name.
+import { yardFront } from './halban-north.js';
 import * as THREE from 'three';
 import { place } from '../build.js';
 import { rng } from '../build-rng.js';
@@ -139,7 +140,25 @@ const AMRI = [[1, 1.05, -.85, .1, 0xe3e2dc], [1, .4, -.95, -.25, 0xcfcdc4], [0, 
 /** a car seat taken out of its car, foam showing where the cover is off */
 const seat3 = (b, x, z, a, c) => sub(b, place(x, 0, z, a), () => { const R = (w, h, d) => new THREE.BoxGeometry(w, h, d, 3, 3, 2), puff = g => { const p = g.attributes.position; g.computeBoundingBox(); const { max: m } = g.boundingBox; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / m.x, v = p.getY(i) / m.y, w = p.getZ(i) / m.z, k = 1 - .1 * (Math.abs(u) > .9 ? 1 : 0) - .06 * (Math.abs(v) > .9 ? 1 : 0); p.setXYZ(i, p.getX(i) * (Math.abs(v) > .9 ? k : 1), p.getY(i) * (Math.abs(u) > .9 ? k : 1), p.getZ(i) * (Math.abs(u) > .9 || Math.abs(v) > .9 ? .72 : 1) + 0 * w); } g.computeVertexNormals(); return g; }; b.box('metal', -.2, .2, .02, .1, -.2, .2, 0x2c2d30, ''); b.geo('fabric', puff(R(.52, .19, .54)), c, place(0, .22, 0)); b.geo('fabric', puff(R(.5, .64, .17)).rotateX(.2), c, place(0, .62, .28)); b.geo('fabric', puff(R(.28, .18, .11)).rotateX(.14), c, place(0, 1.06, .35)); for (const u of [-.07, .07]) rod(b, 'metal', [u, .9, .33], [u, 1.02, .35], .008, 0xc4c8ca, 5); for (const u of [-.13, .13]) b.box('plain~', u - .004, u + .004, .316, .32, -.22, .2, shade(c, .6), 'b'); });
 function seatmaker(b, L, q, far) { const len = q.len, r = rng(7), C = 0xcfc3aa, m = far ? 'wall' : 'board', x0 = 9.5, x1 = 15.55, un = [[5.95, 9.0, 2, 0x6f7476], [18.1, 21.7, 1, 0xa7a296], [22.6, 26.5, 1, 0x8b8f8f], [27.6, 31.0, 0, 0], [32.0, 35.4, 1, 0xb5ad9b], [36.4, 39.5, 2, 0x7a7466]];
-  wall(b, L, len, [cut(10.2, 14.75, 0, 2.95), cut(1.4, 5.3, 0, 2.9), ...un.map(([a, e]) => cut(a, e, 0, 2.95))], C, far); b.box(m, x0, x1, 3.05, 6.45, -.35, 0, 0x3b3f41, ''); b.box(m, x0 - .06, x1 + .1, 6.42, 6.72, -.5, .1, 0xf0961c, ''); far ? print(b, 'way', 'ghaz', x1 - .08, x0 + .08, 3.12, 6.4, -.365) : raised(b, 'ghaz', x1 - .08, x0 + .08, 3.12, 6.4, -.362, .05); sign(b, 'nuts', 1.2, 5.5, 2.95, 3.67, .2, 0x6b3f22, far); glass(b, 1.4, 5.3, 2.9, 'nuts', { n: 4, dw: .8, look: 41, far }); for (const [a, e, k, c] of un) unseen(b, a, e, 2.95, k, c, far, r); b.box(far ? 'wall' : 'render', 14.75, 15.5, 0, 3.05, -.12, 0, 0xc6c1b4, 's'); for (const y of [1.98, 2.3]) b.box(far ? 'wall' : 'plain', 14.75, 15.5, y, y + .2, -.125, -.12, 0xf0a21c, 's');
+  wall(b, L, len, [cut(10.2, 14.75, 0, 2.95), cut(1.4, 5.3, 0, 2.9), ...un.map(([a, e]) => cut(a, e, 0, 2.95))], C, far); b.box(m, x0, x1, 3.05, 6.45, -.35, 0, 0x3b3f41, ''); b.box(m, x0 - .06, x1 + .1, 6.42, 6.72, -.5, .1, 0xf0961c, ''); far ? print(b, 'way', 'ghaz', x1 - .08, x0 + .08, 3.12, 6.4, -.365) : raised(b, 'ghaz', x1 - .08, x0 + .08, 3.12, 6.4, -.362, .05); sign(b, 'nuts', 1.2, 5.5, 2.95, 3.67, .2, 0x6b3f22, far); glass(b, 1.4, 5.3, 2.9, 'nuts', { n: 4, dw: .8, look: 41, far }); for (const [a, e, k, c] of un) {
+    if(a===5.95||a===27.6)glass(b,a,e,2.95,'nuts',{n:3,dw:.82,look:41,far});
+    else if(a===18.1||a===22.6){
+      if(far)b.face('dark',a,e,0,2.95,-.02,0x505456);
+      else{
+        den(b,a,e,2.95,4.4,0x868d87);
+        for(const x of [a+.2,e-.24]){
+          b.box('metal',x,x+.06,0,2.73,1.3,1.4,0x335783,'s');
+          b.box('glow',x,x+.07,2.65,2.7,.2,3.85,0xfff8ed,'s');
+        }
+        for(let y=.35;y<2.6;y+=.42)b.face('metal',a,e,y,y+.02,4.34,0x707579);
+        for(const x of [a+.8,e-.87])b.box('metal',x,x+.09,.012,.035,-.4,4,0x48494a,'s');
+        b.cyl('plain',a+.35,0,.52,.22,.24,.69,12,0x245984);
+        rod(b,'metal',[e-.2,2.6,.1],[e-.35,.8,.25],.024,0x243244,6);
+      }
+      b.box('metal',a,e,2.73,2.95,-.11,0,0xe6e3d8,'s');
+    }else unseen(b,a,e,2.95,k,c,far,r);
+  }
+  yardFront(b,far); b.box(far ? 'wall' : 'render', 14.75, 15.5, 0, 3.05, -.12, 0, 0xc6c1b4, 's'); for (const y of [1.98, 2.3]) b.box(far ? 'wall' : 'plain', 14.75, 15.5, y, y + .2, -.125, -.12, 0xf0a21c, 's');
   for (const [n, a, e] of [['seats', 14.65, 13.2], ['seats2', 11.75, 10.3]]) print(b, 'waydull', n, a, e, .12, 2.55, -.02); if (far) { b.face('dark', 11.8, 13.15, 0, 2.55, -.02, 0x2a2826); return; }
   for (let x = x0 + .34; x < x1; x += .34) b.box('plain', x - .012, x + .012, 3.05, 6.42, -.356, -.35, 0x2c2f31, 'stb'); rolled(b, 10.2, 14.75, 2.66, 3.04); for (const x of [10.2, 11.72, 13.12, 14.66]) b.box('plain', x, x + .09, 0, 2.66, -.08, 0, 0xe7e5df, 's'); for (const y of [.02, 2.55]) for (const [a, e] of [[10.2, 11.8], [13.12, 14.75], ...(y > 1 ? [[11.8, 13.12]] : [])]) b.box('plain', a, e, y, y + .1, -.08, 0, 0xe7e5df, 's');
   // through the open door: the bench, two machines, cones of thread, hides on the wall

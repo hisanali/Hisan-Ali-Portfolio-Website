@@ -12,6 +12,16 @@ const rearRows={
   1609:'paints newParts khan wiring - kapci kapci electrician electrician alhelou alhelou alhelou alhelou alhelou'
 };
 const signs = {
+  yardBarber:['BARBER SHOP','محل حلاقة','edeae0','195232','glass'],
+  yardWash:['CAR WASH & POLISHING','غسيل وتلميع السيارات','e5e3df','bd3828','cars'],
+  yardFood:['RESTAURANT','مطعم','f4f3ec','18663d','cafe'],
+  groceryCorner:['GROCERY','بقالة','222324','ffc44a','signs'],
+  upholsteryEast:['تنجيد السيارات','','222325','f7ac37','cars'],
+  motorsEast:['AUTO ELECTRICIAN','إصلاح كهرباء السيارات','e8e3d8','72382f','cars'],
+  wellStone:['أحجار الوليد','','291f1c','ffd04c'],
+  marbleTiles:['MARBLES, GRANITES & TILES','الرخام والجرانيت والسيراميك','201e1a','fff1df'],
+  stoneSide:['FUTURE','حجارة المستقبل','f6f1e8','282328'],
+
   turnWheel:['WHEELS REPAIRING – TURNING','إطارات وإصلاح العجلات المعدنية','575455','f5c460'],
   gearbox:['إصلاح المحاور والتروس','','242327','ffbe48'],
   glassRepair:['إصلاح زجاج السيارات','','d99938','493b39'],
@@ -152,6 +162,9 @@ const signs = {
   site:['MABELAH GATE','بوابة المعبيلة','f0e9d5','ab4035'],
 };
 const layout = {
+  1782:'brakes groceryCorner upholsteryEast - autoBlack -',
+  1783:'spareBlack bearings axle axle motorsEast motorsEast',
+
   1726:'signage epics epics blackPolish usedParts acRepair darkOil',
   1776:'clutch clutch brakes usedParts - - axle axle autoBlack spareBlack bearings hubs',
   1730:'- - cargo',1731:'marbleStair makanGate makanGate',1732:'inspection -',
@@ -162,12 +175,12 @@ const layout = {
   1708:'gulf',1709:'blue alma alma amal',1710:'shelf reem rovelo -',1711:'rocky',
   1712:'- - - - -',1716:'panorama',1717:'makan landmark',1719:'royal',
   1720:'glass supply ship decor',1721:'dot',1722:'spa spa tools shihab shihab',
-  1603:'marble light light future',1604:'- restaurant -',
+  1603:'marbleTiles light light future',1604:'- restaurant -',
   1605:'accessories floor steel granite darkAuto',1606:'darkOil battery clean darkAuto oil wash',
   1607:'factory store',1609:'accessories oil marble sanad sanad tea dream dream lucky',
   1611:'accessories - polish polish accessories oil marble',
   1612:'sanad - - laundry upholstery',1613:'hotel marble - rock',
-  1614:'marble decor -',1625:'- - board',1615:'golden - - -',1622:'- mayar decoration marble',
+  1614:'marble decor -',1625:'- - board',1615:'- - marble decor wellStone golden golden',1622:'- mayar decoration marble',
   1623:'top',1624:'factory -',1627:'plus'
 };
 const atlas={}, bases={}, art={};
@@ -180,7 +193,7 @@ const subtitles={
   kam:['Retail Of Building Materials','تجارة مواد البناء'],alma:['SUPERMARKET','سوبرماركت']};
 for(const [i,key] of Object.keys(signs).entries()){
   const [en,ar,bg,fg]=signs[key];
-  atlas[key]=[i%7*292,Math.floor(i/7)*51,286,47];
+  atlas[key]=[i%8*256,Math.floor(i/8)*54,251,50];
   bases[key]='#'+bg;
   art[key]=(g,w,h)=>{
     g.scale(w/402,h/80);
@@ -299,6 +312,14 @@ const frontage=(b,L,q,far,row=layout[L.id])=>{
       b.box('metal',mid-.99,mid-.62,top+.22,top+.63,-.46,-.39,0xeeb741,'s');
       for(const u of [.2,.45])b.box('metal',mid+u,mid+u+.11,top+.19,top+.4,-.46,-.39,0xeeb741,'s');
     }
+    if(key==='alhelou'){
+      for(let x=a+1;x<e;x+=2.4)b.box('metal',x,x+.025,3.13,top,-.392,-.389,0x88877f,'s');
+      for(const x of [a+.4,e-.4]){
+        b.box('metal',x-.035,x+.035,0,5.5,-1.33,-1.26,0x635d55,'s');
+        b.box('board',x+.04,x+.68,2.44,5.46,-1.34,-1.29,0xeee9dd,'s');
+        for(let i=0;i<5;i++)b.face('board',x+.16,x+.56,2.83+i*.46,3.12+i*.46,-1.36,0xb84743);
+      }
+    }
     if(key==='epics'||key==='alhelou'){
       const trim=key==='epics'?0x535059:0xc3c3bf;
       for(const x of [a+.04,e-.29])b.box('board',x,x+.25,0,3.12,-.24,0,trim,'s');
@@ -359,6 +380,30 @@ const frontage=(b,L,q,far,row=layout[L.id])=>{
       for(const p of [x-2.22,x+2.22])b.box('stone',p-.18,p+.18,0,5,-.4,0,0xf1dfbe,'s');
     }
   }
+  if(L.id===1603){
+    for(let i=0;i<5;i++)b.box('stone',0,n,i*.105,(i+1)*.105,-2.4+i*.38,0,0xb7ab9c,'s');
+    for(const x of [.2,n-.2]){
+      for(let i=0;i<5;i++){
+        const z=-2.29+i*.39,y=.1+i*.105;
+        b.box('metal',x-.035,x+.035,y,y+.78,z,z+.07,0x283333,'s');
+        b.box('metal',x-.055,x+.055,y+.74,y+.81,z-.14,z+.28,0x283333,'s');
+      }
+    }
+    for(const x of [7.55,8,22.35,28.85]){
+      b.box('metal',x-.36,x+.36,2.47,3.05,-.48,0,0xd8d4c4,'s');
+      for(let y=2.56;y<3;y+=.063)b.face('metal',x-.27,x+.27,y,y+.036,-.49,0x535352);
+    }
+  }
+  if(L.id===1615){
+    for(const x of [0,n-3.8])for(let y=4.95;y<L.h-.4;y+=1.29)
+      b.box('board',x,x+3.8,y,y+.63,-.12,0,0x8c7665,'s');
+    for(const x of [1.5,3.9,6.1]){
+      for(let k=0;k<5;k++){
+        const w=[.63,.42,.24,.48,.19][k];
+        b.box('stone',x-w,x+w,k*.34,(k+1)*.34,-2-w,-2+w,0xe1c9ac,'s');
+      }
+    }
+  }
   if(L.id===1603||L.id===1613)for(const y of levels(L)){
     for(const x of [n*.25,n*.75]){
       b.box('render',x-1.52,x+1.52,y-.78,y-.58,-1.06,0,wallColour,'s');
@@ -415,6 +460,11 @@ export const northWalls={
   1770:(b,L,q,far)=>(q.e.n[1]>.9?rearFront:backing)(b,L,q,far)
 };
 for(const id of Object.keys(layout))northWalls[id]=(b,L,q,far)=>{
+  if(L.id===1603&&q.e.n[0]>.9){
+    backing(b,L,q,far);
+    sign(b,'stoneSide',q.len-6,q.len,3.12,4.66,.38,0xf6f1e8,far);
+    return;
+  }
   if(L.id===1609&&q.e.n[0]>.9){
     backing(b,L,q,far);
     sign(b,'alhelou',q.len-7,q.len,3.12,5.84,.39,0xd1cdc1,far);
@@ -547,8 +597,23 @@ for(const id of [1777,1778,1779,1780])northWalls[id]=(b,L,q,far)=>{
   if((id===1777?-1:1)*q.e.n[0]<.9)return backing(b,L,q,far);
   frontage(b,L,q,far,crossRows[id]);
   if(id===1777){
+    // Dark steel support frame under the independent projecting garage board.
+    for(const x of [q.len+.18,q.len+3.71]){
+      b.box('metal',x,x+.065,0,3.54,-.56,-.49,0x212822,'s');
+      for(let i=0;i<12;i++){
+        const z=-.54+i*.04;
+        b.box('metal',x,x+.065,2.46+i*.08,2.58+i*.08,z,z+.065,0x303832,'s');
+      }
+    }
+    if(!far)for(let i=0;i<11;i++){
+      const x=(i+.5)*q.len/11;
+      for(const y of [5.48,8.88,12.28]){
+        if(y+1.75>L.h)continue;
+        b.box('render',x-.95,x+.95,y-.14,y,-.32,0,0xfff9ee,'s');
+      }
+    }
     sign(b,'berlin',q.len+.05,q.len+3.95,3.47,4.95,.62,0x19191c,far);
-    b.box('metal',q.len+3.7,q.len+3.79,0,3.5,-.45,-.36,0x414345,'s');
+
   }
 };
 northWalls[1781]=(b,L,q,far)=>{
@@ -560,3 +625,20 @@ northWalls[1781]=(b,L,q,far)=>{
   sign(b,'shajiYard',.6,q.len-.6,2.31,3.19,.15,0xeee8dd,far);
   for(const x of [.65,q.len-.7])b.box('metal',x,x+.05,2.13,2.4,-.07,0,0x373d42,'s');
 };
+
+// The barber and car wash share plot 7 with the seat maker.
+export function yardFront(b,far){
+  const shops=[['yardBarber',5.66,9.41],['yardWash',17.84,26.86],['yardFood',27.14,32]];
+  for(const [key,a,e] of shops)sign(b,key,a,e,3.06,5.92,.34,parseInt(signs[key][2],16),far);
+  if(far)return;
+  const green=0x175837;
+  b.box('board',6.02,7.63,.15,2.64,-.12,-.05,green,'s');
+  for(let i=0;i<2;i++)for(let j=0;j<3;j++){
+    const x=6.43+i*.76,y=.61+j*.73;
+    b.face('board',x-.34,x+.34,y-.32,y+.32,-.13,[0xc6d7b5,0x8ba9c3,0xd19a85][(i+j)%3]);
+    b.face('board',x-.17,x+.17,y-.17,y+.17,-.14,0xc48362);
+    b.face('board',x-.21,x+.21,y+.08,y+.24,-.15,0x382722);
+  }
+  for(const x of [27.45,29.4,31.35])b.box('metal',x,x+.055,0,.98,-2.18,-2.12,0x3e3934,'s');
+  for(const y of [.18,.93])b.box('metal',27.45,31.4,y,y+.055,-2.18,-2.12,0x3e3934,'s');
+}
