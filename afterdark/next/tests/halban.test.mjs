@@ -463,3 +463,13 @@ test('garden forecourt stays open and surveyed gravel banks are placed once',asy
   for(const [x,z] of [[-1220,110],[-1225,115]])assert.equal(solid(x,1,z),false);
   for(const seed of [1215,1216,1217,1218])assert.equal(HEAPS.filter(h=>h[4]===seed).length,1);
 });
+
+test('twin villa approach keeps the gravel access and side road clear',async()=>{
+  const {HEAPS,SKIPS}=await import('../src/mabela/map.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const banks=HEAPS.filter(h=>[1311,1312,1313].includes(h[4]));
+  assert.equal(banks.length,3);
+  for(const [x,z,r] of banks)assert.ok(near(x,z).d>r);
+  assert.ok(SKIPS.some(([x,z,,,style])=>style==='rust'&&near(x,z).d>1));
+  for(const [x,z] of [[-1278,161],[-1271,168],[-1264,175]])assert.equal(solid(x,1,z),false);
+});

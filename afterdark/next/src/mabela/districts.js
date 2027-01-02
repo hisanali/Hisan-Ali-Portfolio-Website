@@ -1,4 +1,4 @@
-import {gardenCourt,bendDetails,roseShades,roseBush} from './bend.js';
+import {twinDrive,gardenCourt,bendDetails,roseShades,roseBush} from './bend.js';
 import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
@@ -69,6 +69,17 @@ function hump(b, [x, z, dx, dz, W=3.45]) { if(x===-292.5||x===-980.1){
 function post(b, [x, z, dx, dz, h, arm], n) { b.at(place(x, 0, z, Math.atan2(dx, dz))); const c = n % 7 === 3 ? 0x8f9695 : 0xa9afae; b.box('stone', -.28, .28, 0, .09, -.28, .28, 0xa79f90, 'b'); b.cyl('metal', 0, .09, 0, .16, .16, .03, 12, c); b.cyl('metal', 0, .1, 0, .095, .05, h - .3, 12, c); b.box('metal', -.05, .05, .7, 1.05, .07, .1, 0x7f8685); for (const [u, v] of [[.12, .12], [-.12, .12], [.12, -.12], [-.12, -.12]]) b.cyl('metal', u, .1, v, .014, .014, .06, 6, 0x6d6c68); let p = [0, h - .3], N = 6; for (let i = 1; i <= N; i++) { const t = i / N, q = [arm * t, h - .3 + .3 * Math.sin(t * PI / 2)], l = hyp(q[0] - p[0], q[1] - p[1]), g = new THREE.CylinderGeometry(.035, .035, l + .01, 8).rotateX(Math.atan2(q[0] - p[0], q[1] - p[1])); b.geo('metal', g, c, place(0, (p[1] + q[1]) / 2, (p[0] + q[0]) / 2)); p = q; } b.box('metal', -.13, .13, h - .05, h + .05, arm - .15, arm + .5, 0x8a9190); b.box('glow', -.1, .1, h - .062, h - .05, arm - .02, arm + .42, 0xffffff, 't'); if (n % 5 === 2) { b.box('plain', -.17, .17, 2.1, 2.55, .085, .1, [0x1d4f86, 0xd8d3c6, 0x9a2f27][n % 3]); b.box('plain', -.13, .13, 2.15, 2.5, .1, .104, 0xf1eee4); } b.at(null); }
 /** the municipality's wheeled skip: dented green steel, black lid ajar, bags beside it */
 function skip(b, [x, z, a, n,style], s) {
+  if(style==='rust'){
+    b.at(place(x,0,z,a));
+    b.box('metal',-.72,.72,.08,1.39,-.51,.51,0x9f623f);
+    for(const s of [-1,1]){
+      b.box('metal',s*.66-.05,s*.66+.05,.02,1.51,-.57,.57,0x795133);
+      b.box('metal',-.59,.59,.89,1.25,s*.52-.02,s*.52+.02,0x704633);
+      b.box('metal',-.39,.39,1.05,1.18,s*.55-.01,s*.55+.01,0x392f26);
+    }
+    for(let i=0;i<7;i++)b.box('metal',-.73,.73,1.39+i*.055,1.45+i*.055,-.52+i*.055,.52-i*.055,0x805638);
+    b.at(null);return;
+  }
   if(style==='rubble'){b.at(place(x,0,z,a));rubbleSkip(b);b.at(null);return;}
  const r = rng(s * 13 + 3); for (let i = 0; i < n; i++) { const c = style?(style==="grey"?0x898773:0x292c2b):r.pick([0x3f6b4a, 0x37614a, 0x4a7350, 0x60705f]), X = n > 1 ? (i - .5) * 1.62 : 0; b.at(place(x, 0, z, a).multiply(place(X, 0, 0, r.r(-.08, .08)))); const P = (u, y, v) => { const k = .82 + .18 * (y - .2) / .9; return [u * .68 * k, y, v * .5 * k]; }, A = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let j = 0; j < 4; j++) { const [p, q] = [A[j], A[(j + 1) % 4]]; b.quad('metal', P(q[0], .2, q[1]), P(p[0], .2, p[1]), P(p[0], 1.1, p[1]), P(q[0], 1.1, q[1]), c); } for (let u = -.5; u < .6; u += .25) for (const v of [-.49, .47]) b.box('metal', u - .02, u + .02, .24, 1.06, v - .02, v + .02, c, 'tb'); if(style){
     for(const side of [-1,1]){
@@ -105,6 +116,7 @@ function* detail(W, c, tier, g) {
   if(c.plots.some(l=>l.id===2273))roseShades(b);
   if(c.plots.some(l=>l.id===2225))roseBush(b);
   if(c.plots.some(l=>l.id===2347))gardenCourt(b);
+  if(c.plots.some(l=>l.id===2298))twinDrive(b);
   if(c.plots.some(l=>l.id===800))vergeSigns(b);
   if(c.plots.some(l=>l.id===447)){
     b.at(null);

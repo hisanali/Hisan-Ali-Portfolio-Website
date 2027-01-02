@@ -105,7 +105,7 @@ post(-1236,139,.86,"pallet");
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
-SKIPS.push(...binSites,[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full']);
+SKIPS.push(...binSites,[-1257,207,.76,1,'rust'],[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full']);
 box(-717.7,-716.15,-30.94,-29.82,2.06);
 box(-722.18,-721.82,-34.13,-31.87,.105);
 for(const z of [-33.71,-32.29])post(-722,z,.055,'poles');
@@ -132,7 +132,7 @@ SKIPS.push([-54.2,-47.1,0,1,'rubble']);
 /** heaps of sand, gravel and broken block left on the empty plots, with a spread each */
 export const HEAPS = []; for (const [seed, x0, x1, n, zone, z0 = -325, z1 = 325] of [[910, -325, 325, 46, ZONES[0]], [911, W0 + 5, SOUTH, 64, ZONES[1]], [912, W2 + 5, W0, 80, ZONES[2]], [913, W3 + 5, W2, 92, ZONES[3]], [914, -680, -564, 98, ZONES[4], 340, 460], [915, -770, -566, 104, ZONES[5], 470, 645], [916, -770, -566, 112, ZONES[6], 655, 834]]) { const r = rng(seed); for (let i = 0; i < 500 && HEAPS.length < n; i++) { const x = r.r(x0, x1), z = r.r(z0, z1); if (open(x, z, 3.5, zone) && HEAPS.every(h => hyp(h[0] - x, h[1] - z) > 14) && !(x > -112 && x < -78 && z > -94 && z < -50) && TREES.every(t => hyp(t[0] - x, t[1] - z) > 3)) HEAPS.push([x, z, r.r(.8, 2.3), r() * 3 | 0, r() * 1e5 | 0]); }}
 // Fixed gravel banks belong outside the zone loop.
-HEAPS.push([-1195,169,6.2,1,1215],[-1202,174,4,1,1217],[-1208,179,3.6,1,1218],[-1215,176,3.5,1,1216],[-1183,150,2.6,0,1201],[-1185,154,1.6,1,1202],[-1410,304,1.3,2,1203],[-768,-25,2.4,0,1204]);
+HEAPS.push([-1222,189,3.4,1,1311],[-1227,185,2.5,2,1312],[-1234,203,2.2,2,1313],[-1195,169,6.2,1,1215],[-1202,174,4,1,1217],[-1208,179,3.6,1,1218],[-1215,176,3.5,1,1216],[-1183,150,2.6,0,1201],[-1185,154,1.6,1,1202],[-1410,304,1.3,2,1203],[-768,-25,2.4,0,1204]);
 HEAPS.push([-781,-16,3.8,1,782],[-788,-12,2.8,1,785],[-797,-17,3.25,1,787],
   [-816,-19,1.45,1,788],[-864,-29,1.75,0,861],[-868,-27,2.1,1,863]);
 for (const [x, z, s] of HEAPS) post(x, z, s * .75, 'heaps');

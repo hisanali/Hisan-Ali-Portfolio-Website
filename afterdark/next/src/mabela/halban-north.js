@@ -1520,3 +1520,35 @@ for(const id of [2355,2347,2402])northWalls[id]=[(b,L,q,far)=>{
     }
   }
 },e=>e.n.every(v=>v>.48)&&e.len>8];
+
+// Twin square balconies and adjoining stone-trimmed residence.
+for(const id of [2298,2220])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,pair=id===2298,cream=0xefe6d4,trim=pair?0xd4d0c8:0xc6b296;
+  wall(b,L,w,[],pair?cream:0xe1c9a4,far);
+  b.box('stone',0,w,7.96,8.18,-.22,0,trim);
+  for(const x of pair?[w*.21,w*.79]:[w*.18,w*.5,w*.82]){
+    const r=pair?2.08:2.4;
+    for(const y of [1,4.73]){
+      b.box('stone',x-1.26,x+1.26,y-.13,y+2.09,-.13,0,trim);
+      b.box('plain',x-1.1,x+1.1,y,y+1.98,-.17,0,0x53616a);
+      for(const a of [-.55,0,.55])b.box('metal',x+a-.03,x+a+.03,y,y+2,-.2,0,cream);
+    }
+    if(!pair)for(let i=0;i<19;i++)for(const s of [-1,1])
+      b.box('stone',x+s*1.65-.38,x+s*1.65+.38,4+i*.2,4.19+i*.2,-.23,0,[0xaf9275,0xbfa98e,0xd2bfa6][(i+s+1)%3]);
+    if(!pair&&x!==w*.18)continue;
+    if(pair){
+      b.box('wall',x-r+.59,x+r-.59,4.5,7.51,-.14,0,0xb9a787);
+      b.box('plain',x-.85,x+.85,4.54,6.66,-.25,-.14,0x656663);
+      b.box('metal',x-.035,x+.035,4.54,6.66,-.28,-.25,cream);
+      const side=x<w/2?1:-1;
+      for(let i=0;i<11;i++){
+        const u=x+side*(r-.32);
+        b.box('metal',u-.15,u+.15,4.94+i*.19,5.01+i*.19,-1.53,-1.5,0x766956);
+      }
+    }
+    for(const y of [3.95,7.5])b.box('wall',x-r,x+r,y,y+.57,-1.52,0,trim);
+    for(const u of [x-r,x+r-.61])b.box('wall',u,u+.61,4,7.7,-1.5,0,trim);
+    b.box('metal',x-r,x+r,5.38,5.46,-1.47,-1.4,0x373433);
+    if(!far)for(let u=x-r+.63;u<x+r-.6;u+=.16)b.box('metal',u,u+.026,4.5,5.4,-1.45,-1.41,0x353439);
+  }
+},e=>e.n.every(v=>v>.5)&&e.len>12];

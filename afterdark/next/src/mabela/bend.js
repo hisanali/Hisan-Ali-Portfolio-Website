@@ -4,6 +4,16 @@ import * as THREE from "three";
 
 const iron=0x494947, ivory=0xd7cfba;
 const shades=[[-1000,-18,.91,2.12],[-1013,-8,.87,2.12],[-1047.5,-40.5,Math.PI/4,3.8],[-1086,-16,.77,2.1],[-1090,4,.77,2.1]];
+const twinShades=[[-1283,184,.72,3.1],[-1251,154,.84,3.8]];
+export function twinDrive(b){
+  canopies(b,twinShades);
+  for(const [x,z,a,r] of twinShades){
+    b.at(place(x,0,z,a));
+    b.flat('pave',-r-1,r+1,-4,11,.034,0xc2ae92);
+    for(const u of [-r-1,r+1])b.box('stone',u-.09,u+.09,0,.13,-4,11,ivory);
+  }
+  b.at(null);
+}
 const garden=[[-1233,124,.77,2.6]];
 export function gardenCourt(b){
   canopies(b,garden);
@@ -20,7 +30,7 @@ export function gardenCourt(b){
   b.at(null);
 }
 const rose=[[-1158,56,.89,2.7],[-1165,67,.89,2.9]];
-export const shadeFeet=[...shades,...rose,...garden].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
+export const shadeFeet=[...shades,...rose,...garden,...twinShades].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
   [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
 
 export function roseShades(b){canopies(b,rose);b.at(null)}

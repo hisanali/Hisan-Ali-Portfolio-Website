@@ -136,6 +136,9 @@ CUT[2273]=[-1187.7,67.9,-1183.6,72.5,-1166.2,61.6,-1172.9,54.9];
 set('twin',{floors:1,h:4.7},2355);
 CUT[2347]=[-1240.6,102.8,-1248.2,109.6,-1236.6,123,-1228.9,115.9];
 CUT[2402]=[-1245,116.8,-1256,126.5,-1243,139.7,-1232.3,130];
+// Paired balcony villa and the shaded forecourt next to the stone house.
+CUT[2298]=[-1287.6,170.4,-1301.6,152.8,-1307.2,157.3,-1304.9,160,-1310.3,164.4,-1296.9,181.3];
+CUT[2220]=[-1266,157,-1248.6,141.6,-1257,131.8,-1261.6,135.6,-1264.7,132,-1277.9,143.2];
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -225,7 +228,7 @@ for(const [key,f] of Object.entries(compounds)){
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
   const roadSide=[2228,2248,2365].includes(L.id)?sides.find(s=>s.n.every(v=>v<-.5)&&s.len>11):[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
-    : [2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
+    : [2298,2220,2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
     : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
@@ -245,6 +248,7 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2306){front.gate=[1.1,5.35];front.door=[9.2,10.4];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2298){front.gate=[.5,4.35];front.door=[front.len/2-1.55,front.len/2-.4];}
   if(L.id===2355){front.gate=[.8,5.6];front.door=[front.len-2.6,front.len-1.4];}
   if(L.id===2225){
     const second=sides.find(s=>s!==front&&s.len>16&&s.n.every(v=>v<-.5));
