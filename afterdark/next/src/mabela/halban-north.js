@@ -1258,3 +1258,34 @@ northWalls[622]=(b,L,q,far)=>{
     }
   }
 };
+
+northWalls[800]=(b,L,q,far)=>{
+  const w=q.len;
+  wall(b,L,w,[],0xefece1,far);
+  if(q.e.n[1]<-.95||q.e.n[0]<-.95){
+    for(const m of w>6?[1.85,w-1.85]:[1.05]){
+      for(let i=-1;i<=1;i++)b.face('plain',m+i*.37,m+i*.37+.105,1.66,2.61,-.045,0x46433b);
+    }
+    if(w>6){
+      b.face('plain',w-.93,w-.63,1.53,1.7,-.05,0x444e70);
+      for(let i=0;i<32;i++)b.face('plain',i*w/32,(i+1)*w/32,0,.12+.18*Math.sin(i*.19)**2,-.05,0xbfb7a3);
+    }else b.box('metal',2.35,3.86,.25,2.55,-.09,0,0x373634);
+  }
+};
+
+northWalls[801]=(b,L,q,far)=>{
+  const w=q.len,c=0xf2efe9,m=w*.43;
+  wall(b,L,w,[],c,far);
+  b.box('render',-.05,w+.05,L.h-.21,L.h,-.23,0,0xc8c3b9);
+  if(q.e.n[1]<.95)return;
+  b.box('render',m-1.28,m+1.28,L.h-.9,L.h+2.89,-.22,2.4,c);
+  b.box('stone',m-1.43,m+1.43,L.h+2.87,L.h+3.04,-.35,2.5,0xc7c3b9);
+  for(const [x,y,r,h] of [[m,6.95,.51,2.83],[m,3.64,.55,1.89],[w*.7,4.28,.92,1.83]]){
+    b.box('render',x-r-.13,x+r+.13,y-.11,y+h+.11,-.32,0,0xd3cdc2);
+    b.face('plain',x-r,x+r,y,y+h,-.34,0x667e75);
+    for(const u of [-.35,.35])b.face('plain',x+r*u,x+r*u+.045,y,y+h,-.36,c);
+    b.face('plain',x-r,x+r,y+h*.64,y+h*.64+.05,-.36,c);
+  }
+  b.box('metal',m-2.8,m-2.73,.1,6.9,-.14,0,0x89847a);
+  b.box('metal',m-2.42,m-1.83,5.64,6.1,-.14,0,0x434440);
+};

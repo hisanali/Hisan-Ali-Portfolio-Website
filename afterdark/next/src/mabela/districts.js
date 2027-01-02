@@ -2,6 +2,7 @@ import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from 
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
 import * as THREE from 'three';
+import { vergeSigns } from './row8.js';
 import { streetSheet } from './delivery-fronts.js';
 import { Build, fuse, place } from '../build.js';
 import { rng } from '../build-rng.js';
@@ -98,6 +99,7 @@ function* detail(W, c, tier, g) {
     for(let i=0;i<8;i++)ribbon(b,'paint',-149.7-i*2.77,-18.55+i*.16,.066,.998,4.7,.065,.048,0xe2dcd0);
   }
   if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
+  if(c.plots.some(l=>l.id===800))vergeSigns(b);
   if(c.plots.some(l=>l.id===447)){
     b.at(null);
     for(const x of [-510.8,-495.4])for(let z=-62;z<-44;z+=2.75)

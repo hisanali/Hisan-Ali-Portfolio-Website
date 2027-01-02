@@ -405,3 +405,12 @@ test('three-bay showroom leaves the rear lane and front parking clear',()=>{
   assert.ok(solid(-622,1.5,-75));
   for(const z of [-87,-63,-55])assert.equal(solid(-622,1.5,z),false);
 });
+
+test('utility frontage and Al Maha marker leave the road clear',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  const plot=byId.get(800);
+  assert.ok(Math.abs(plot.area-7.2*4.2)<.01);
+  assert.ok(solid(-717,1,-30.4));
+  assert.ok(near(-722,-34.24).d>2);
+  assert.equal(solid(-722,1,-39),false);
+});

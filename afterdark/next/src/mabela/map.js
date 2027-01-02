@@ -77,7 +77,8 @@ for (let i = TREES.length - 1; i >= 0; i--) {
 }
 for(let i=TREES.length-1;i>=0;i--){
   const [x,z]=TREES[i];
-  if(Math.hypot(x+628.66,z+63.21)<.5)TREES.splice(i,1);
+  if(Math.hypot(x+705.16,z+53.2)<.5)TREES.splice(i,1);
+  else if(Math.hypot(x+628.66,z+63.21)<.5)TREES.splice(i,1);
   else if(x>-610&&x<-600&&z>-51&&z<-47)TREES.splice(i,1);
   else if(x>-740&&x<-719&&z>-70&&z<-64)TREES.splice(i,1);
 }
@@ -91,6 +92,10 @@ for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
 SKIPS.push(...binSites,[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full'],[-1010,-62,.1,1,'grey']);
+box(-717.7,-716.15,-30.94,-29.82,2.06);
+box(-722.22,-721.78,-34.24,-31.76,.18);
+for(const z of [-33.83,-32.17])post(-722,z,.055,'poles');
+post(-749,-53,.045,'poles');
 box(-591.9,-588.6,-47.7,-46.54,.38);
 box(-360.7,-357.3,-60,-56,3.55);
 box(-441,-438.7,-44.6,-42.65,.84);

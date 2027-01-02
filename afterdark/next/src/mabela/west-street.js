@@ -7,7 +7,7 @@ export const separators=Array.from({length:25},(_,i)=>[-1514.8-i*.032,633+i*1.36
 export const binSites=[
   [-851,-39.6,.15,1,'black'],[-946,-40.8,-.21,1,'black'],
   [-1045,-21,.78,1,'full'],[-1280,233,-2.3,1,'black'],
-  [-1488,416,-2.1,1,'full'],[-707,-27,0,1,'grey']
+  [-1488,416,-2.1,1,'full']
 ];
 export function shadesAndSign(b){
   const black=0x29292a,yellow=0xe2b253;

@@ -16,9 +16,16 @@ import { STUDIO } from './lots.js';
 const PI = Math.PI, W1 = '#f7f7f3', CRIM = '#a3203a';
 
 /* ---- the painted sheet: each part [x, y, w, h] on 2048 by 1024 ---- */
-const S = { abu: [0, 0, 1400, 145], pro: [1410, 0, 638, 122], drs: [0, 150, 900, 118], fire: [910, 150, 590, 118], ban: [1510, 130, 538, 112], flo: [0, 275, 1000, 137], rd: [1010, 275, 480, 100], acme: [0, 420, 1400, 92], maha: [1500, 250, 548, 112], diesel: [1500, 370, 200, 130], acc: [1710, 370, 338, 130], pump: [0, 520, 700, 90], tea: [710, 520, 560, 112], barb: [1280, 520, 440, 90], menu: [1730, 510, 160, 230], hair: [1900, 510, 148, 230], ibn: [0, 640, 1200, 130], king: [0, 780, 700, 80], kingAr: [1440, 780, 590, 80], tot: [710, 780, 500, 80], open: [1220, 640, 240, 130], isl: [1220, 780, 200, 130] };
-const GROUND = { abu: '#1d3192', pro: '#1c4247', drs: '#ecebe6', fire: '#ecebe6', flo: '#2b3a4a', acme: '#e2e2dc', maha: '#f4f4f1', acc: '#101112', pump: '#e9ecee', tea: '#e9e0c8', barb: '#0d0e10', ibn: '#0b0b0d', king: '#e4a330', kingAr: '#e4a330', tot: '#d9d8d2' };
+const S = { ahead:[0,870,240,150], abu: [0, 0, 1400, 145], pro: [1410, 0, 638, 122], drs: [0, 150, 900, 118], fire: [910, 150, 590, 118], ban: [1510, 130, 538, 112], flo: [0, 275, 1000, 137], rd: [1010, 275, 480, 100], acme: [0, 420, 1400, 92], maha: [1500, 250, 548, 112], diesel: [1500, 370, 200, 130], acc: [1710, 370, 338, 130], pump: [0, 520, 700, 90], tea: [710, 520, 560, 112], barb: [1280, 520, 440, 90], menu: [1730, 510, 160, 230], hair: [1900, 510, 148, 230], ibn: [0, 640, 1200, 130], king: [0, 780, 700, 80], kingAr: [1440, 780, 590, 80], tot: [710, 780, 500, 80], open: [1220, 640, 240, 130], isl: [1220, 780, 200, 130] };
+const GROUND = { ahead:'#b82824', abu: '#1d3192', pro: '#1c4247', drs: '#ecebe6', fire: '#ecebe6', flo: '#2b3a4a', acme: '#e2e2dc', maha: '#f4f4f1', acc: '#101112', pump: '#e9ecee', tea: '#e9e0c8', barb: '#0d0e10', ibn: '#0b0b0d', king: '#e4a330', kingAr: '#e4a330', tot: '#d9d8d2' };
 const LETTERS = {
+  ahead(g,w,h){
+    g.fillStyle='#f5f1e9';g.fillRect(0,h*.61,w,h*.39);
+    line(g,'المها','sG',w*.5,h*.18,w*.76,h*.24,'#fff');
+    line(g,'Al Maha','sA',w*.5,h*.45,w*.82,h*.22,'#fff');
+    line(g,'٥٠٠ متر','sG',w*.48,h*.71,w*.72,h*.16,'#ac221e');
+    line(g,'500 m','sA',w*.48,h*.89,w*.72,h*.16,'#ac221e');
+  },
   abu(g, w, h) { wide(g, 'ابو ميرا المتحدة ش.م.م', 'sL', w * .36, h * .27, w * .42, h * .46, W1, 1.25); wide(g, 'ABU MYRA UNITED LLC', 'sA', w * .36, h * .63, w * .44, h * .3, W1, 1.2); line(g, 'Paints, Building Materials, Electrical, Furniture, Accessories, Glass Fittings, Industrial Equipment', 'sO', w * .36, h * .88, w * .56, h * .13, W1); line(g, 'Sadolin', 'sD', w * .77, h * .5, w * .15, h * .42, W1); line(g, 'Dulux', 'sD', w * .925, h * .5, w * .1, h * .42, W1); },
   pro(g, w, h) { line(g, 'برو تايل', 'sG', w * .5, h * .34, w * .7, h * .56, W1); line(g, 'سيراميك', 'sK', w * .5, h * .78, w * .4, h * .34, W1); },
   drs(g, w, h) { line(g, 'DOORS', 'sA', w * .19, h * .54, w * .3, h * .62, CRIM); line(g, 'الأبواب', 'sG', w * .81, h * .52, w * .28, h * .78, CRIM); const X = w * .5; g.strokeStyle = '#b88a35'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - 46, h * .5); g.lineTo(X - 46, h * .2); g.lineTo(X - 22, h * .36); g.lineTo(X, h * .1); g.lineTo(X + 22, h * .36); g.lineTo(X + 46, h * .2); g.lineTo(X + 46, h * .5); g.closePath(); g.stroke(); line(g, 'kingdom doors', 'sD', X, h * .67, w * .2, h * .2, '#b88a35'); line(g, 'trading', 'sO', X, h * .86, w * .1, h * .12, '#8f7a4a'); for (const x of [.012, .888]) { g.fillStyle = '#17392c'; g.fillRect(w * x, h * .05, w * .1, h * .16); } },
@@ -253,3 +260,23 @@ const HERE = { 500: split(zm, abu, plain(0xe8e6e1, 5.95)), 501: split(zm, showro
 export const ownWall = (L, q) => HERE[L.id] ? q.len > 4 && HERE[L.id][1](q.e) : own7(L, q);
 export const isRow = L => !!HERE[L.id] || isRow7(L);
 export function row(b, L, far = false) { const h = HERE[L.id]; if (!h) return row7(b, L, far); for (const q of design(L).E) if (ownWall(L, q)) { b.at(q.M); h[0](b, L, q, far); b.at(null); } }
+
+// Side road south of the grocery block. Approximate positions from July 2024.
+export function vergeSigns(b){
+  b.at(place(-722,0,-33,Math.PI/2));
+  b.box('stone',-1.24,1.24,0,.18,-.22,.22,0x908b81);
+  for(const x of [-.83,.83])b.box('metal',x-.045,x+.045,.18,4.37,0,.09,0xb5b5b0);
+  b.box('metal',-1.2,1.2,1.63,4.4,-.12,0,0xb82824);
+  put(b,'ahead',1.2,-1.2,1.63,4.4,-.12,false);
+  b.box('metal',-1.2,1.2,1.63,4.4,0,.014,0x989b99);
+  for(const y of [1.83,2.91,4.19])b.box('metal',-1.2,1.2,y,y+.04,.015,.08,0x777b7c);
+  b.at(null);
+  b.box('metal',-717.7,-716.15,.07,1.68,-30.94,-29.82,0xc7bd9d);
+  b.box('metal',-717.64,-716.21,1.68,2.06,-30.87,-29.91,0xafa886);
+  b.box('metal',-717.48,-716.37,1.73,1.9,-30.9,-30.86,0x35352f);
+  b.box('metal',-717.58,-716.27,.32,.43,-30.96,-30.94,0x77994f);
+  // Small way marker. The number is illegible.
+  for(let i=0;i<8;i++)b.box('metal',-749.04,-748.96,i*.21,i*.21+.21,-53.04,-52.96,i%2?0x27292a:0xe9e7de);
+  b.box('metal',-749.6,-748.4,1.46,1.96,-53.05,-52.96,0xe2e2cb);
+  b.box('metal',-749.57,-748.43,1.49,1.93,-52.96,-52.94,0x246040);
+}
