@@ -38,7 +38,9 @@ export const lamps = [], PAPER = new THREE.Color(0xffe2c0); // lamplight leans t
 export function addLamp(x, y, z, color = 0xffa050, power = 1, radius = 8, halo = 1) {
   const l = { x, y, z, c: new THREE.Color(color).lerp(PAPER, (color >> 8 & 255) < 0x98 ? 0.06 : 0.24) /* fire keeps its red; oil and gas burn paler */, power, radius, halo }; lamps.push(l); return l;
 }
-const IRR_SCALE = 7;
+const IRR_SCALE = 7, HOMELY = new THREE.Color(1.0, 0.75, 0.59), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+/** The light of a lamp as it is within four walls: the eye settles to it, so it reads as warm and not as orange. A fire keeps more of its own colour. */
+const homely = L => { const fire = L.c.g < 0.36 * L.c.r, c = L.c.clone().lerp(HOMELY, fire ? 0.35 : 0.62); return c.multiplyScalar(lum(L.c) / lum(c)); };
 /** What keeps lamplight off things though it is no wall: awnings (a corner, two edges, and how much comes through the cloth) and the counters of stalls (a box). */
 const SHADES = [];
 export const shadeSheet = (o, u, v, through = 0.16) => { const n = new THREE.Vector3().crossVectors(u, v); SHADES.push({ o, n, uu: new THREE.Vector3().crossVectors(v, n).divideScalar(n.lengthSq()), vv: new THREE.Vector3().crossVectors(n, u).divideScalar(n.lengthSq()), c: o.clone().addScaledVector(u, 0.5).addScaledVector(v, 0.5), r: (u.length() + v.length()) / 2, through }); };
@@ -76,7 +78,7 @@ export async function bakeVolume(v, rooms = []) {
     if (v.down ? !L.down : L.down && (L.down < 2 || v.cellar)) continue; /* the station's lamps are its own, but for the one at its door */
     const shut = L.down ? (x, z) => !downOpen(x, z) : L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocked; if (L.deep && !v.cellar) continue;
     const near = v === CITY ? SHADES.filter(s => s.c.distanceTo(L) < L.radius + s.r) : [];
-    const R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;
+    const hc = v.home && homely(L), R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;
     const i0 = Math.max(0, Math.floor((L.x - R - o.x) / cs)), i1 = Math.min(nx - 1, Math.ceil((L.x + R - o.x) / cs));
     const j0 = Math.max(0, Math.floor((L.y - R - o.y) / csy)), j1 = Math.min(ny - 1, Math.ceil((L.y + R - o.y) / csy));
     const k0 = Math.max(0, Math.floor((L.z - R - o.z) / cs)), k1 = Math.min(nz - 1, Math.ceil((L.z + R - o.z) / cs));
@@ -84,13 +86,13 @@ export async function bakeVolume(v, rooms = []) {
       const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, h2 = (x - L.x) ** 2 + (z - L.z) ** 2;
       if (h2 > R * R) continue;
       const roof = L.y > 8;
-      if (!roof && (shut(x, z) || !vis(L.x, L.z, x, z, shut))) continue;
+      const C = hc && v.home(x, z) ? hc : L.c; if (!roof && (shut(x, z) || !vis(L.x, L.z, x, z, shut))) continue;
       for (let j = j0; j <= j1; j++) {
         const y = o.y + (j + 0.5) * csy, d2 = h2 + (y - L.y) ** 2; if (d2 > R * R || (L.deep !== 2 && under(x, y, z) !== !!L.deep)) continue;
         const q = d2 / (R * R), w = 1 - q * q /* true to the inverse square till close to the end of its reach */, e = L.power * w * w * 3.4 / (d2 + 0.55) * (near.length ? past(near, L, x, y, z) : 1), d = Math.sqrt(d2) + 1e-3, p = ((k * ny + j) * nx + i) * 3;
         const s = (L.c.r + L.c.g + L.c.b) / 3 * e / d;
-        if (mine) { mine.push(p, L.c.r * e, L.c.g * e, L.c.b * e, (L.x - x) * s, (L.y - y) * s, (L.z - z) * s); if (!at) continue; }
-        irr[p] += L.c.r * e * at; irr[p + 1] += L.c.g * e * at; irr[p + 2] += L.c.b * e * at;
+        if (mine) { mine.push(p, C.r * e, C.g * e, C.b * e, (L.x - x) * s, (L.y - y) * s, (L.z - z) * s); if (!at) continue; }
+        irr[p] += C.r * e * at; irr[p + 1] += C.g * e * at; irr[p + 2] += C.b * e * at;
         dir[p] += (L.x - x) * s * at; dir[p + 1] += (L.y - y) * s * at; dir[p + 2] += (L.z - z) * s * at;
       }
     }
