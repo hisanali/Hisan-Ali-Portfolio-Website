@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { HOMES, HOUSE, rng } from './layout.js';
 import { Room } from './shops.js';
-import { boards, casing, ceiling, chair, curtains, flight, hung, leaf, lining, newel, pillow, put, range, rug, shelf, spindle, table, wall } from './upstairs.js';
+import { boards, casing, ceiling, chair, crest, curtains, flight, hung, leaf, lining, newel, pillow, put, range, rug, shelf, spindle, table, wall } from './upstairs.js';
 
 const PI = Math.PI, E = PI / 2, IRON = 0x2a2826, shade = (c, k) => new THREE.Color(c).multiplyScalar(k), q01 = i => (i * 0.618) % 1, mix = (a, b, t) => a + (b - a) * t;
 const SLAB = 0.28, LIGHT = 0xffb870, CUT = [4.8, 7.25], RAIL = 0x7a5636;
@@ -42,7 +42,7 @@ export function climb(K, u, q, open) {
   K.push(u.top, u.mid, M, 0, 0, -A); K.box('wood', -len + 0.02, -0.10, -0.040, len - 0.04, 0.300, 0.080, WOOD, { swap: true }); K.rbox('wood', -len / 2, 0.198, 0, len - 0.05, 0.026, 0.104, 0.008, POST); K.pop();
   const cap = 0.224 / Math.cos(A) - u.rise, R = 0.90; for (let x = b - 0.10; x > a + 0.04; x -= 0.115) spindle(K, x, M, front(x) + cap - 0.004, front(x) + R - 0.012, POST);
   K.tube('wood', [[u.top, front(u.top) + R + 0.01, M], [(u.top + u.foot) / 2, front((u.top + u.foot) / 2) + R + 0.01, M], [u.foot, front(u.foot) + R + 0.01, M]], 0.028, 14, RAIL); newel(K, u.top, M, u.mid - (open ? 0.34 : 0), front(u.top) + R + 0.13, POST); newel(K, u.foot, M, u.i ? u.y0 : 0, u.y1 + R + 0.14, POST);
-  { const z = Z1 + 0.085, e = 0.88, x0 = u.foot - 0.10, x1 = u.top + 0.16, P = [[x0, back(x0) + e, Z1 + 0.004], [x0, back(x0) + e, z - 0.03], [x0 + 0.03, back(x0 + 0.03) + e, z]]; for (let x = x0 + 0.2; x < u.top - 0.1; x += 0.25) P.push([x, back(x) + e, z]); P.push([u.top - 0.03, back(u.top - 0.03) + e, z], [x1 - 0.03, u.mid + e + 0.03, z], [x1, u.mid + e + 0.03, z - 0.03], [x1, u.mid + e + 0.03, Z1 + 0.004]); K.tube('wood', P, 0.022, 12, RAIL);
+  { const z = Z1 + 0.085, e = 0.88, x0 = u.foot - 0.10, x1 = u.top + 0.22, P = [[x0, back(x0) + e, Z1 + 0.004], [x0, back(x0) + e, z - 0.03], [x0 + 0.03, back(x0 + 0.03) + e, z]]; for (let x = x0 + 0.2; x < u.top - 0.20; x += 0.25) P.push([x, back(x) + e, z]); P.push(...crest(x => back(x) + e, u.top, u.mid + e, z, x1, Z1 + 0.004)); K.tube('wood', P, 0.022, 12, RAIL);
     for (const f of [0.10, 0.5, 0.90]) { const x = u.foot + f * (u.top - u.foot), y = back(x) + e; K.tube('brass', [[x, y - 0.10, Z1 + 0.002], [x, y - 0.095, z - 0.015], [x, y - 0.022, z]], 0.007, 7, 0xa8843a); K.push(x, y - 0.10, Z1, 0, E); K.lathe('brass', 0, 0, 0, [[0.030, 0], [0.030, 0.004], [0.010, 0.010]], 14, 0xa8843a); K.pop(); } }
   for (const [x, z, w2, dd] of [[xa, Z1, X1 - xa, 0.0235], [X1 - 0.022, Z1, 0.022, d], [xb, Z0 - 0.0235, X1 - xb, 0.0235]]) K.box('wood', x, u.mid, z, w2, 0.15, dd, WOOD, { swap: true });
   for (const [x, z, w2, dd] of [[xa - 0.010, Z1, X1 - xa + 0.010, 0.030], [xb - 0.010, Z0 - 0.030, X1 - xb + 0.010, 0.030]]) K.box('wood', x, u.mid + 0.149, z, w2, 0.022, dd, shade(WOOD, 1.15), { swap: true }); K.push(X1, u.mid + 0.149, Z1, -E); K.box('wood', 0, 0, 0, d, 0.022, 0.030, shade(WOOD, 1.15), { swap: true }); K.pop();

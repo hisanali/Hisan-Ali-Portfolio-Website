@@ -93,8 +93,8 @@ export const WALK = [
   { id: 'mside',  x0: 37,    z0: 52.5,   x1: 43.5,  z1: 54.5,   own: true },
   { id: 'mnorth', x0: 43.5,  z0: 50.5,   x1: 68.5,  z1: 54.5,   own: true },
   { id: 'msouth', x0: 37,    z0: 60.5,   x1: 68.5,  z1: 64.5,   own: true },
-  { id: 'mplank1', x0: 46.5, z0: 54.5,   x1: 48,    z1: 60.5,   own: true },
-  { id: 'mplank2', x0: 60,   z0: 54.5,   x1: 61.5,  z1: 60.5,   own: true },
+  { id: 'mplank1', x0: 46.6, z0: 54.5,   x1: 47.9,  z1: 60.5,   own: true },
+  { id: 'mplank2', x0: 60.1, z0: 54.5,   x1: 61.4,  z1: 60.5,   own: true },
 ];
 /** The houses of the Drowned Quarter, as solid blocks: [x0, z0, x1, z1]. Between them and the walks there is only water. */
 export const DROWNED = [[-79, -130, -72, -84], [-72, -89, -64, -84], [-66, -137, -59, -103], [-99, -132, -75, -125], [-99, -142.5, -75, -135.5], [-75, -148, -70, -137], [-68, -148, -59, -137],

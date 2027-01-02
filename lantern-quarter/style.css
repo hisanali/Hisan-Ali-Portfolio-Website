@@ -87,3 +87,4 @@ body>.journey-privacy .jp-panel[hidden]{display:none}
 body[data-mode=play]>.journey-privacy,body[data-mode=fin]>.journey-privacy{top:calc(var(--t) + 52px)}
 body[data-mode=play]>.journey-privacy .jp-open,body[data-mode=fin]>.journey-privacy .jp-open,body[data-mode=load]>.journey-privacy .jp-open{display:none}
 @media (max-width:700px){body[data-mode=play]>.journey-privacy,body[data-mode=fin]>.journey-privacy{top:calc(var(--t) + 108px)}}
+@media (max-height:380px){body[data-mode=pause]>.journey-privacy{display:none}} /* on a very low screen it would lie on top of the buttons; it is back as soon as one plays on */
