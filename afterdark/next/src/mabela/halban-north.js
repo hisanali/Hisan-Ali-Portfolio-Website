@@ -1,6 +1,8 @@
+import { deliveryWalls, deliveryMaterials } from './delivery-fronts.js';
 // Halban north, July 2024. Signs listed left to right as seen from the street. Local wall x runs right to left.
 // The few short generic labels describe visible trades. No invented contacts.
 import { kit, cut, wall, spots } from './row2.js';
+import { word, solid, MARK } from './letters.js';
 import { fill } from './lettering.js';
 import { show, side } from './near.js';
 
@@ -206,10 +208,10 @@ for(const [i,key] of Object.keys(signs).entries()){
     const c='#'+fg;
     if(key==='depotEn'||key==='depotAr'){
       const arabic=key==='depotAr';
-      fill(g,en,arabic?'sG':'sA',201,26,234,43,c);
+      if(arabic)fill(g,en,'sG',218,26,215,40,c);
       fill(g,ar,arabic?'sG':'sA',201,62,301,22,c);
       g.fillStyle=c;
-      for(let i=0;i<3;i++)g.fillRect((arabic?40:303)+(i%2)*24,7+20*(i>>1),20,17);
+      if(arabic)for(let i=0;i<3;i++)g.fillRect(48+(i%2)*24,7+19*(i>>1),20,16);
       return;
     }
     if(key==='alhelou'){
@@ -245,7 +247,7 @@ for(const [i,key] of Object.keys(signs).entries()){
 }
 const {materials,sign,print}=kit(atlas,bases,art,{},'halbanNorth');
 export function northMaterials(W){
-  materials(W);
+  materials(W);deliveryMaterials(W);
   W.lamplit.push([W.m.halbanNorth,.64],[W.m.halbanNorthup,.78]);
 }
 
@@ -470,7 +472,7 @@ function rearFront(b,L,q,far){
   if(far)return;
   for(let i=0;i<3;i++)b.box('stone',0,q.len,i*.08,(i+1)*.08,-1.25+i*.34,0,0x928b80,'s');
 }
-export const northWalls={
+export const northWalls={ ...deliveryWalls,
   1770:(b,L,q,far)=>(q.e.n[1]>.9?rearFront:backing)(b,L,q,far)
 };
 for(const id of Object.keys(layout))northWalls[id]=(b,L,q,far)=>{
@@ -671,6 +673,9 @@ northWalls[2000]=(b,L,q,far)=>{
   sign(b,'depotAr',m-6,m+.5,4.03,6.53,.48,0x165d71,far);
   b.at(q.M);
   sign(b,'depotEn',m+5,m+11.5,3.86,6.26,.48,0x165d71,far);
+  word(b,'Bella',m+10.39,4.96,-.57,1.00,.08,0xffffff,'letter','plain',0xb4c6cc,{sx:1.15,skew:.2});
+  for(const mark of [MARK.tl,MARK.tr,MARK.br])
+    solid(b,mark,m+6.95,5.29,-.57,.011,.08,0xffffff,'letter','plain',0xb4c6cc,{skew:.26});
   if(far)return;
   for(let x=.1;x<w;x+=.22)b.box('metal',x,x+.034,2.55,L.h,-.066,0,0xb8b9b5,'s');
   for(let y=.13;y<2.53;y+=.19)b.box('metal',a,c,y,y+.025,-.68,-.64,0x392924,'s');

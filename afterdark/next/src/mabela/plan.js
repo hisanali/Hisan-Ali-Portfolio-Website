@@ -101,7 +101,7 @@ import { blocks } from './links.js';
 import { deliveryLots } from './warehouse-data.js';
 for(const [id,f,kind,floors,h] of [...deliveryLots,...blocks]){
   MORE.push([id,f]);
-  set(kind,{floors,h,bare:1},id);
+  set(kind,{floors,h,bare:kind==='mixed'?0:1},id);
 }
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
@@ -158,3 +158,18 @@ for (const [id] of northLots) {
 }
 
 for(const [,,x,z,len] of northTrucks) box(x-len/2,x+len/2,z-1.2,z+1.2,3.1);
+
+// Short aprons between a mapped front and its road. Keep the shoulder exposed.
+for(const L of PLOTS){
+  if(L.id<1900||L.id===2000||L.kind==='hut')continue;
+  for(const e of L.edges){
+    const storefront=[2615,2056,2087].includes(L.id)&&e.n[1]>.95&&e.len>20;
+    if(storefront&&e.gap>7){
+      COURTS.push({L,e,d:Math.min(e.rd-1.2,10),mat:L.id===2056?'concrete':'mix'});
+      continue;
+    }
+    if(!e.cls||e.len<6||e.rd<3||e.gap<e.rd||e.rd>24)continue;
+    if(!e.front&&L.kind!=='mixed')continue;
+    COURTS.push({L,e,d:Math.min(e.rd-1.2,L.kind==='shed'?10:7),mat:L.kind==='shed'?'concrete':L.id%2?'grey':'mix'});
+  }
+}

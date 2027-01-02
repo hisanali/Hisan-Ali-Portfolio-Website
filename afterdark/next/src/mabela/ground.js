@@ -116,3 +116,8 @@ for(const [x,z,u,v] of mappedBumps){
     return across>3.45?0:.075*Math.max(0,Math.min(1,(1.5-along)/.8));
   }});
 }
+
+// OSM way 327200940 traces the circulating lane, ~30 m radius.
+// Leave the road and its inner shoulder clear of the raised kerb.
+export const EMAAR={x:-780.4,z:1118.3,r:23.5};
+post(EMAAR.x,EMAAR.z,EMAAR.r);

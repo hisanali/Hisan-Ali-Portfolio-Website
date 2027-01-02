@@ -12,7 +12,7 @@ const WHT = [1.3, 1.31, 1.3], INK = [.028, .030, .034], SIL = [.50, .52, .54], N
 /** cars left on the gravel before the shops: [x, z, heading, kind, paint] */
 /** trees standing among the sheds, and one before the shops on the cross road */
 export const SHADE = [[-671.1, 458.8], [-673.2, 500], [-634.4, 524.3], [-656.6, 535.6], [-769.6, 548], [-769.9, 565.9], [-779, 566.9], [-701.5, 570.9], [-717.6, 692.9]];
-export const STANDING = [[-719.4, 345.2, .1, 'sedan', WHT], [-717, 369.6, 1.45, 'sedan', WHT], [-716.4, 391, .16, 'sedan', WHT], [-728.4, 384.6, .2, 'sedan', INK],
+export const STANDING = [[-1540.5,924.8,-1.58,'sedan',WHT], [-719.4, 345.2, .1, 'sedan', WHT], [-717, 369.6, 1.45, 'sedan', WHT], [-716.4, 391, .16, 'sedan', WHT], [-728.4, 384.6, .2, 'sedan', INK],
   [-722.4, 450.4, 1.5, 'suv', WHT], [-722.6, 456.2, 1.7, 'sedan', WHT], [-725.4, 459.8, 1.5, 'suv', INK], [-733.4, 458.6, 1.62, 'sedan', WHT], [-739, 462.4, 1.5, 'sedan', NAVY], [-744.6, 459, 1.55, 'suv', WHT], [-739.4, 451.6, 1.4, 'pickup', WHT], [-711, 449.6, 1.5, 'sedan', WHT], [-683, 452.6, 1.62, 'sedan', WHT], [-731.6, 465.2, 1.7, 'suv', SIL],
   [-707, 557.4, 1.55, 'sedan', WHT], [-713.4, 557, 1.5, 'sedan', SIL], [-720.4, 517.6, .1, 'sedan', WHT], [-729.4, 518.4, 1.5, 'suv', WHT], [-730.4, 527, 1.6, 'sedan', INK], [-723.6, 538, 1.4, 'sedan', WHT], [-722.8, 533, 1.5, 'pickup', WHT], [-719.6, 505, .1, 'sedan', WHT], [-738.6, 488.4, 1.5, 'sedan', WHT], [-726.6, 488.6, 1.6, 'suv', INK], [-735, 476, 1.5, 'sedan', SIL], [-738.4, 501, 1.55, 'sedan', WHT], [-733, 503.6, 1.6, 'sedan', NAVY],
   [-738.4, 611.6, 1.15, 'sedan', [.16, .22, .26]], [-733.6, 626.6, 1.3, 'sedan', INK],

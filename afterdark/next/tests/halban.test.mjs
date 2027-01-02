@@ -270,3 +270,17 @@ test('every guided alternative stays paved and clear through each turn',async()=
     assert.equal(height(x+2*u,z+2*v),0);
   }
 });
+
+test('warehouse paving, shop fronts and roundabout follow the mapped layout',async()=>{
+  const {PADS}=await import('../src/mabela/map.js');
+  const {within,EMAAR}=await import('../src/mabela/ground.js');
+  const {deliveryWalls}=await import('../src/mabela/delivery-fronts.js');
+  assert.ok(PADS.some(({p})=>within(p,-1536,922)));
+  for(const id of Object.keys(deliveryWalls)){
+    const lot=byId.get(Number(id));
+    assert.ok(lot.edges.some(e=>e.n[1]>.95&&e.len>=20));
+  }
+  const {x,z,r}=EMAAR;
+  const [a,b]=collide(x+r-1,z,1);
+  assert.ok(Math.hypot(a-x,b-z)>=r+.99);
+});
