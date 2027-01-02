@@ -142,7 +142,10 @@ export function indexSurvey(){
     for(let i=1;i<p.length;i++)wall(p[i-1],p[i],.2,k==='fence'?1.68:2.05);
   }
   let id=WAYS.length;
-  for(const [w,p,k] of survey5.roads){
+  for(const [kind,x,z] of survey5.utility?.items||[])post(x,z,kind==='block'?.65:.065);
+  for(const [x,z] of survey5.utility?.towers||[])for(const a of [-3,3])for(const c of [-3,3])post(x+a,z+c,.48);
+  for(const [w,p,k,material] of survey5.roads){
+    if(material==='unpaved'||(!material&&k==='track'))BARE.add(id);
     for(let i=1;i<p.length;i++){
       const a=p[i-1],b=p[i],pad=w+6;
       put('way',{a,b,w,k,id},Math.min(a[0],b[0])-pad,Math.max(a[0],b[0])+pad,

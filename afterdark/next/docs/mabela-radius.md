@@ -32,8 +32,11 @@ python3 tools/real/surroundings.py "$R"
 node tools/real/safe-starts.mjs "$R/samples.json"
 python3 tools/real/sightlines.py "$R/samples.json"
 python3 tools/real/elevations.py "$R"
+python3 tools/real/roadside.py "$R"
 node build.mjs mabela
 node --test tests/*.test.mjs
 ```
 
 The extract is stored in assets/mabela-5km.json and attributed in CREDITS.txt. Routes and building indices are specific to this extract. The collision and spawn tests do not verify the appearance of shops or prove that the road network is fully connected.
+
+The outer map shows dirt tracks in tan when zoomed in. OpenStreetMap surface tags matched 264 unpaved and 1,461 paved road segments. Untagged tracks default to dirt. Tower and barrier locations and speed limits come from mapped features. Dimensions, wire sag, stones, wheel tracks, wear and paint are illustrative. These details have not been checked against individual panoramas.

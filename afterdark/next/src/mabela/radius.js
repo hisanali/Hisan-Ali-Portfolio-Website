@@ -1,3 +1,4 @@
+import {loose,roadKey,roadMaterial,shoulder,tower,wire,roadsideItem} from './roadside.js';
 import {field} from '../../assets/mabela-fronts.js';
 // Optional map survey. Exact plan geometry where available, approximate elevations.
 // Static cells around the viewer share the main game's materials and weather.
@@ -9,15 +10,20 @@ const cell=x=>Math.floor(x/pitch);
 const key=(x,z)=>x*1024+z;
 const stucco=[0xe6d6bb,0xcab294,0xd5c7b1,0xe9e3d8,0xdac298,0xede2c8,0xc7beb1];
 
-function street(b,[w,[x,z],[X,Z],k]){
+function street(b,[w,[x,z],[X,Z],k,material,offset]){
   const l=Math.hypot(X-x,Z-z);
   b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
-  const y=.023+w*.002;
-  b.flat('road',-w*.45,l+w*.45,-w,w,y,k==='track'?0xd5b28c:0xf7f5ed);
+  if(l<.01)return;
+  const earth=loose(k,material),y=earth?.007:.023+w*.002;
+  const a=-w*.45,e=l+w*.45;
+  b.flat(roadKey(w,earth),a,e,-w,w,y,earth?0xd8d2cb:0xffffff,
+    [[a+offset,-w],[e+offset,-w],[e+offset,w],[a+offset,w]]);
+  if(w<4.5)shoulder(b,x,z,X,Z,w);
+  if(earth)return;
   // Unstriped road past the Honda service frontage.
   if(w<4||((z+Z)/2>1116&&(z+Z)/2<1133&&(x+X)/2>1400&&(x+X)/2<1512))return;
   for(const d of [-w+.28,w-.28])b.flat('paint',0,l,d-.06,d+.06,y+.009,0xe4d8ae);
-  for(let j=1;j<l-1;j+=9)b.flat('paint',j,Math.min(l,j+3),-.055,.055,y+.01,0xece6d5);
+  for(let j=1-offset%9;j<l;j+=9)if(j+3>0)b.flat('paint',Math.max(0,j),Math.min(l,j+3),-.055,.055,y+.01,0xece6d5);
 }
 
 // The lettering is newly typeset. Public listings give names, not logo artwork.
@@ -491,7 +497,7 @@ export class SurveyStream{
     this.active=new Map();
     const tile=(x,z)=>{
       const a=cell(x),c=cell(z),id=key(a,c);
-      if(!this.tiles.has(id))this.tiles.set(id,{id,x:(a+.5)*pitch,z:(c+.5)*pitch,roads:[],lots:[],outdoor:[]});
+      if(!this.tiles.has(id))this.tiles.set(id,{id,x:(a+.5)*pitch,z:(c+.5)*pitch,roads:[],lots:[],outdoor:[],utilities:[]});
       return this.tiles.get(id);
     };
     lettering(W);
@@ -502,10 +508,26 @@ export class SurveyStream{
       lot[3]=i;
       tile(...p[0]).lots.push(lot);
     });
-    for(const [w,p,k] of survey5.roads)for(let j=1;j<p.length;j++){
+    const {towers=[],spans=[],items=[]}=survey5.utility||{};
+    for(const p of towers)tile(...p).utilities.push([tower,p]);
+    for(const item of items)tile(item[1],item[2]).utilities.push([roadsideItem,item]);
+    for(const [a,c] of spans){
+      const dx=c[0]-a[0],dz=c[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/80);
+      for(let i=0;i<n;i++){
+        const f=(i+.5)/n;
+        tile(a[0]+dx*f,a[1]+dz*f).utilities.push([wire,[a,c,i/n,(i+1)/n]]);
+      }
+    }
+    for(const [w,p,k,material] of survey5.roads){
+      roadMaterial(W,w,loose(k,material));
+      let offset=0;
+      for(let j=1;j<p.length;j++){
       const [x,z]=p[j-1],[X,Z]=p[j],n=Math.ceil(Math.hypot(X-x,Z-z)/80);
       const pt=t=>[x+(X-x)*t/n,z+(Z-z)*t/n];
-      for(let i=0;i<n;i++)tile(...pt(i+.5)).roads.push([w,pt(i),pt(i+1),k]);
+      const length=Math.hypot(X-x,Z-z);
+      for(let i=0;i<n;i++)tile(...pt(i+.5)).roads.push([w,pt(i),pt(i+1),k,material,offset+length*i/n]);
+      offset+=length;
+      }
     }
     for(const [k,p] of survey5.outdoors){
       if(surfaces[k])tile(...p[0]).outdoor.push([k,p]);
@@ -538,6 +560,7 @@ export class SurveyStream{
       for(let x=1448;x<1475;x+=2.86)b.flat('paint',x,x+.064,2556,2560.9,.049,0xe4dcc2);
     }
     for(const road of t.roads)street(b,road);
+    for(const [make,args] of t.utilities)make(b,args);
     for(const item of t.outdoor)outdoor(b,item);
     for(const lot of t.lots)block(b,lot);
     b.done(g,this.world.m);

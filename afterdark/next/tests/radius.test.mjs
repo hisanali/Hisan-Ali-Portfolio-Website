@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 overlay('mabela');
 const d=globalThis.mabelaSurvey=JSON.parse(readFileSync(new URL('../assets/mabela-5km.json',import.meta.url)));
-const {collide,near,solid,indexSurvey,mappedBumps,height}=await import('../src/mabela/ground.js');
+const {surface,collide,near,solid,indexSurvey,mappedBumps,height}=await import('../src/mabela/ground.js');
 await import('../src/mabela/map.js');
 indexSurvey();
 test('all survey listings start on a clear road with space for the car and player',()=>{
@@ -93,5 +93,19 @@ test('shared workshop runs fit their walls, do not overlap and aim inside each u
     const key=j+':'+k,spans=used.get(key)||[];
     assert.ok(spans.every(([l,r])=>end<=l||start>=r));
     spans.push([start,end]);used.set(key,spans);
+  }
+});
+
+test('mapped dirt and asphalt give different driving surfaces',()=>{
+  assert.equal(surface(71.5,400.15),'earth');
+  assert.equal(surface(-537.9,-4876.05),'road'); // paved side road at the junction
+  assert.equal(surface(-615.1,-4744.3),'road');
+});
+test('mapped concrete barriers stop movement',()=>{
+  const blocks=d.utility.items.filter(([kind])=>kind==='block');
+  assert.ok(blocks.length);
+  for(const [,x,z] of blocks){
+    const [a,b]=collide(x+.1,z,.27);
+    assert.ok(Math.hypot(a-x,b-z)>.8);
   }
 });
