@@ -28,7 +28,7 @@ interface Door { home: boolean; shop: boolean; y: number; face: number; x: numbe
 interface Spot { kind: 'door' | 'seat' | 'stand'; x: number; z: number; ry: number; y?: number; seat?: number; door?: Door; line: { x: number; z: number }[]; reach?: Reach | null; watch?: boolean; shop?: Door }
 interface Errand { to: Spot; stay: number }
 export interface Resident {
-  id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look; /** Out together: a friend, or somebody whose hand they hold; and how far that one has dropped behind, where there is no room for two. */ pal?: Look; fond?: boolean; file?: number; paired?: number;
+  id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look; /** Out together: a friend, or somebody whose hand they hold; and how far that one has dropped behind, where there is no room for two. */ pal?: Look; fond?: boolean; file?: number; paired?: number; /** Where the other one was, and their own footsteps: on a bend one of two has further to go. */ mark?: { x: number; z: number; phase: number; v: number };
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
   x: number; z: number; rot: number; spin: number; settle: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; /** How often they have met the player, and when they were last bumped into. */ met?: number; sore?: number; d: number; foot?: number;
@@ -138,6 +138,17 @@ export class Life {
   /** A resident is sitting here. */
   sits(x: number, z: number) { return this.near.some(p => p.at?.kind === 'seat' && Math.hypot(p.at.x - x, p.at.z - z) < 0.45); }
 
+  /** A place to stand that is nobody else's: the next one along when somebody has it. */
+  private apart(r: Resident, s: Spot): Spot {
+    const room = (x: number, z: number) => !this.people.some(p => p !== r && [p.go, p.at].some(q => { if (!q || q.kind === 'door') return false; const e = q.line[q.line.length - 1]; return Math.hypot(e.x - x, e.z - z) < 0.75; }));
+    if (room(s.x, s.z)) return s;
+    for (const [side, back] of [[0.85, 0], [-0.85, 0], [0.5, -0.8], [-0.5, -0.8], [1.7, 0], [-1.7, 0]]) {
+      const x = s.x + Math.cos(s.ry) * side + Math.sin(s.ry) * back, z = s.z - Math.sin(s.ry) * side + Math.cos(s.ry) * back;
+      if (room(x, z) && this.stand(x, z, false)) return { ...s, x, z, line: [{ x, z }], reach: undefined };
+    }
+    return s;
+  }
+
   /** What somebody does next, by the hour. */
   private next(r: Resident): Errand {
     const { rand, hour: h } = this, at = r.at!, home = { to: r.home, stay: 5 + 9 * rand() }, out = h >= r.from && h < r.till || h + 24 < r.till;
@@ -209,6 +220,7 @@ export class Life {
   private begin(r: Resident, { to, stay }: Errand) {
     // Two do not share a seat: they stop beside it for the view.
     if (r.pal && to.kind === 'seat') to = this.beside(to);
+    if (to.kind === 'stand' && to !== r.at) to = this.apart(r, to);
     if (to === r.at) { r.left = stay; return; }
     r.from0 = r.at!; r.go = to; r.at = undefined; r.left = stay; r.run = 0; r.sit = 0; r.way = undefined;
     r.far = Math.max(1, Math.hypot(to.x - r.from0.x, to.z - r.from0.z) * 1.3 + 3);
@@ -431,12 +443,14 @@ export class Life {
   /** Whoever is out with them: at their side where there is room for two, and behind them where there is not. */
   private company(chars: CharacterRenderer, r: Resident, pose: Pose, y: number) {
     const t = this.time, b = this.flank(r), bx = b.x, bz = b.z, want = this.narrow(r) || (this.walks.open(bx, bz, 0.24) && (this.net.query(bx, bz, true)?.kerb ?? 1) > 0.05 && Math.abs(this.terrain.ground(bx, bz) - this.terrain.ground(r.x, r.z)) < 0.25 || r.way?.crossing(r.run, 0.4) ? 0 : 1);
-    const most = Math.max(0, t - (r.paired ?? t)) * 1.1; r.file = r.paired === undefined || t - r.paired > 1 ? want : r.file! + Math.max(-most, Math.min(most, want - r.file!)); r.paired = t;
+    const dt = Math.max(0.001, t - (r.paired ?? t - 0.016)), most = dt * 1.1; r.file = r.paired === undefined || t - r.paired > 1 ? want : r.file! + Math.max(-most, Math.min(most, want - r.file!)); r.paired = t;
     const u = r.file * r.file * (3 - 2 * r.file), q = this.after(r, 0.78), x = bx + (q.x - bx) * u, z = bz + (q.z - bz) * u, turn = r.rot + Math.atan2(Math.sin(q.turn - r.rot), Math.cos(q.turn - r.rot)) * u, two = r.mate || r.flee !== undefined ? 0 : this.along(r);
     this.eyes2.x = r.x; this.eyes2.z = r.z; this.eyes2.y = y + 1.35 * r.look.scale;
-    const held = two > 1;
+    const held = two > 1, m = r.mark ??= { x, z, phase: r.phase + 0.35, v: 0 }, gone = Math.hypot(x - m.x, z - m.z);
+    if (gone < 1) { m.phase += gone * Math.PI / (kitStep(0) * r.pal!.scale) + dt * (1 - Math.min(1, gone / dt)); m.v += (gone / dt - m.v) * Math.min(1, dt * 8); } else m.v = r.v;
+    m.x = x; m.z = z;
     chars.draw(x, r.file < 0.3 ? y : this.floor(r, x, z), z, turn, r.pal!, {
-      phase: r.phase + 0.35, stride: pose.stride, carrying: false, sitting: false, hop: pose.hop, lookAround: 0.25 * Math.sin(t * 0.4 + r.id * 2), umbrella: this.wet,
+      phase: m.phase, stride: r.hop > 0 ? pose.stride : m.v < 0.08 ? 0 : Math.min(1, m.v / (r.pace * 0.7)), carrying: false, sitting: false, hop: pose.hop, lookAround: 0.25 * Math.sin(t * 0.4 + r.id * 2), umbrella: this.wet,
       link: held ? 1 : undefined, deed: held ? 'lead' : !r.v && !pose.talk && !pose.listen && !this.wet ? turnOf(LOOKING, t, r.id * 2.3 + 4) : undefined, deedAt: held ? [0.33, 0.77, 0.04] : undefined, deedK: pose.deedK,
       talk: two && pose.listen ? 1 : undefined, listen: two && pose.talk || r.mate ? true : undefined, lookAt: r.mate ? this.eyes : two && (pose.talk || pose.listen) && Math.sin(t * 1.1 + r.id * 3) > -0.4 ? this.eyes2 : undefined, mood: r.flee !== undefined ? 'fear' : 'happiness', moodK: 0.5,
     });

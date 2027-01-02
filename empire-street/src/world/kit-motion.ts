@@ -25,8 +25,12 @@ const smooth=(keys:number[][],from:number[],to:number[],t:number,c:number)=>{
   return (2*u3-3*u2+1)*a[c]+(u3-2*u2+u)*h*slope(i)+(3*u2-2*u3)*b[c]+(u3-u2)*h*slope(i+1);
 };
 
-/** `rest` is the side a standing person puts their weight on, from -1 to 1. */
-export function kitGait(phase:number,stride:number,run:number,rest=1){
+/**
+ * `rest` is the side a standing person puts their weight on, from -1 to 1. `curve` is how far they turn for every metre they go:
+ * the steps lie along that bend, so that a foot on the ground stays put while the body comes round over it. `slant` is how far they
+ * drift to the side for every metre: somebody making way steps across, and is not pushed across.
+ */
+export function kitGait(phase:number,stride:number,run:number,rest=1,curve=0,slant=0){
   const t=phase/tau;
   // Walking, one foot is always down and for a moment both are. Running, neither is for a while.
   const contact=kitContact(run);
@@ -58,13 +62,14 @@ export function kitGait(phase:number,stride:number,run:number,rest=1){
     const flight=Math.max(0,(u-contact)/air);
     const way=u<contact?planted(u):[1,2,3].map(c=>(run<1?smooth(WALK,from,to,flight,c)*(1-run):0)+(run>0?smooth(RUN,from,to,flight,c)*run:0));
     const pitch=way[2]*stride;
-    const z=way[0]*stride+side*.065*idle;
+    const ahead=(way[0]*stride+side*.065*idle)/(slant?Math.hypot(1,slant):1),turned=curve*ahead,wide=side*(.0655+.046*idle-.029*stride*run);
+    const z=curve?Math.sin(turned)/curve-wide*Math.sin(turned):ahead;
     const y=.04+(way[1]-.04)*stride+raise;
     const hip=side*reach*swing/Math.max(.001,stride||1);
     // Fold the knee before the heel strikes rather than lengthening the bones.
     // A wide, uneven stance at rest narrows into a single line in a run.
     // Solve each leg in the plane through its hip and ankle.
-    const x=side*(.0655+.046*idle-.029*stride*run);
+    const x=(curve?(1-Math.cos(turned))/curve+wide*Math.cos(turned):wide)+slant*ahead;
     const dx=x-(side*.0655+sway);
     const maxDown=Math.sqrt(.751**2-(z-hip)**2-dx*dx);
     // Ease into full extension during recovery to avoid a knee lock.
@@ -74,7 +79,7 @@ export function kitGait(phase:number,stride:number,run:number,rest=1){
     const plane=Math.hypot(down,dx);
     const bend=Math.acos(Math.min(1,Math.hypot(plane,z-hip)/.754));
     return {thigh:-Math.atan2(z-hip,plane)-bend,knee:2*bend,pitch,extension:.377,
-      hip,down:u<contact,tilt:Math.atan2(dx,down),x,z,y:height-down,/** Where the ankle belongs, whether or not these short legs get there. */tread:y,yaw:side*(idle*.10+.05)};
+      hip,down:u<contact,tilt:Math.atan2(dx,down),x,z,y:height-down,/** Where the ankle belongs, whether or not these short legs get there. */tread:y,yaw:side*(idle*.10+.05)+turned};
   };
   return {height,sway,swing,weight,foot};
 }

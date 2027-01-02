@@ -1,8 +1,9 @@
-import type { Pose } from '../gfx/characters';
+import type { Look, Pose } from '../gfx/characters';
+import { kitStep } from '../world/kit-motion';
 
 /** How close two people get to each other, middle to middle, and to somebody on a seat. */
 const ROOM = 0.64, SEATED = 0.5, MOST = 1, LOOK = 1.5, BRUSH = 0.5, CELL = 2.5;
-interface Body { x: number; y: number; z: number; /** Where their own errand puts them, without the step aside. */ bx: number; bz: number; ox: number; oz: number; ry: number; walking: boolean; fixed: boolean; seated: boolean; seen: number; side: number; stepped: number; id: number; led?: Body; guest?: boolean; /** Seconds left of having been brushed past, and whom by. */ nudge?: number }
+interface Body { x: number; y: number; z: number; /** Where their own errand puts them, without the step aside. */ bx: number; bz: number; ox: number; oz: number; ry: number; walking: boolean; fixed: boolean; seated: boolean; seen: number; side: number; stepped: number; id: number; led?: Body; guest?: boolean; /** Seconds left of having been brushed past, and whom by. */ nudge?: number; /** Steps taken more or fewer than their errand counts. */ beat: number }
 type At = { x: number; y: number; z: number };
 
 /**
@@ -37,10 +38,10 @@ export class Elbow {
     // A child goes wherever the hand it holds goes.
     if (pose.link === 1 && this.led) {
       // Just taken: from where they were themselves, in a step or two, and not at a bound.
-      const l = this.led, was = this.bodies.get(look); let x = l.ox, z = l.oz;
-      if (was && was.seen >= this.frame - 1 && Math.hypot(at.x - was.bx, at.z - was.bz) < 1.2) { const dx = x - was.ox, dz = z - was.oz, d = Math.hypot(dx, dz), most = 2 * this.dt; if (d > most) { x = was.ox + dx * most / d; z = was.oz + dz * most / d; } }
+      const l = this.led, old = this.bodies.get(look), was = old && old.seen >= this.frame - 1 ? { ox: old.ox, oz: old.oz, bx: old.bx, bz: old.bz } : undefined; let x = l.ox, z = l.oz;
+      if (was && Math.hypot(at.x - was.bx, at.z - was.bz) < 1.2) { const dx = x - was.ox, dz = z - was.oz, d = Math.hypot(dx, dz), most = 2 * this.dt; if (d > most) { x = was.ox + dx * most / d; z = was.oz + dz * most / d; } }
       this.shift(at, x, z); this.note(look, at, ry, pose, x, z, true).led = l;
-      return l.stepped > 0.15 && !pose.stride ? { ...pose, stride: 0.4 } : pose; }
+      return pose.stride > 0.12 ? this.pace(this.bodies.get(look)!, pose, look, was) : l.stepped > 0.15 && !pose.stride ? { ...pose, stride: 0.4 } : pose; }
     const seated = !!(pose.sitting || pose.groundSit), aboard = !!(pose.carSeat || pose.riding || pose.passenger || pose.pedal !== undefined || pose.water || pose.lying);
     if (aboard) return pose;
     // Hands on something in its own place: these do not move.
@@ -80,6 +81,8 @@ export class Elbow {
       if (l > 0.02 && !this.free(at, gx, gz)) {
         // A wall there: the other side, or as much as there is.
         if (walking && this.free(at, -gx, -gz) && Math.hypot(ox, oz) < 0.1) { const r = ROOM / Math.max(l, 0.01); gx *= -Math.min(1, r); gz *= -Math.min(1, r); }
+        // Standing, whichever way is open.
+        else if (!walking && [0.8, -0.8, 1.6, -1.6, 2.4, -2.4].some(a => { const u = gx * Math.cos(a) + gz * Math.sin(a), w = gz * Math.cos(a) - gx * Math.sin(a), k = Math.max(1, 0.3 / l); if (!this.free(at, u * k, w * k)) return false; gx = u * k; gz = w * k; return true; })) { /* there */ }
         else if (this.free(at, gx * 0.5, gz * 0.5)) { gx *= 0.5; gz *= 0.5; }
         // No room on either side, in a doorway or an aisle: wait a step behind.
         else if (walking && hold && this.free(at, -s * 0.5, -c * 0.5)) { gx = -s * 0.5; gz = -c * 0.5; } else gx = gz = 0;
@@ -87,8 +90,9 @@ export class Elbow {
     }
     // Aside briskly, back again at leisure.
     let nx = gx, nz = gz;
-    if (!fresh) { const dx = gx - ox, dz = gz - oz, d = Math.hypot(dx, dz), back = Math.hypot(gx, gz) < Math.hypot(ox, oz), most = (fixed ? 2 : back ? 0.45 : walking ? 1.15 : 0.7) * this.dt, k = d > most ? most / d : 1; nx = ox + dx * k; nz = oz + dz * k; if (d < 0.015) { nx = ox; nz = oz; } }
+    if (!fresh) { const dx = gx - ox, dz = gz - oz, d = Math.hypot(dx, dz), back = Math.hypot(gx, gz) < Math.hypot(ox, oz), most = (fixed ? 2 : back ? 0.45 : walking ? 1.15 : 0.7) * this.dt, k = d > most ? most / d : 1; nx = ox + dx * k; nz = oz + dz * k; if (d < 0.004) { nx = ox; nz = oz; } }
     if (seated || this.steady) nx = nz = 0;
+    const was = fresh ? undefined : { ox, oz, bx: b!.bx, bz: b!.bz };
     const gone = Math.hypot(nx - ox, nz - oz) / Math.max(0.001, this.dt), moved = fresh ? 0 : gone;
     this.shift(at, nx, nz); b = this.note(look, at, ry, pose, nx, nz, fixed, seated); b.led = undefined; b.walking = walking; b.stepped += (moved - b.stepped) * 0.25;
     b.guest = this.steady; if (pose.link === -1) this.led = b;
@@ -96,7 +100,16 @@ export class Elbow {
     if (b.nudge && !this.steady) { const start = b.nudge > 1.5; pose = { ...pose, lookAt: this.passer, mood: start ? 'surprise' : 'happiness', moodK: start ? 0.8 : 0.6 * Math.min(1, b.nudge) }; }
     // The feet go with it: a shuffle, and not a slide.
     if (!walking && b.stepped > 0.12) return { ...pose, stride: Math.min(0.5, b.stepped), phase: pose.phase + this.frame * this.dt * 5 };
-    return pose;
+    return walking ? this.pace(b, pose, look, was) : pose;
+  }
+  /** As many steps as the body goes, when it holds back or catches up as well. */
+  private pace(b: Body, pose: Pose, look: object, was?: { ox: number; oz: number; bx: number; bz: number }): Pose {
+    if (was) {
+      // Counted along the way they really go, askew as well.
+      const mx = b.bx - was.bx, mz = b.bz - was.bz, far = Math.hypot(mx, mz), on = Math.hypot(mx + b.ox - was.ox, mz + b.oz - was.oz) - far;
+      b.beat += Math.min(on, 0.1) * Math.PI / (kitStep(pose.run ?? 0) * (look as Look).scale);
+    }
+    return b.beat ? { ...pose, phase: pose.phase + b.beat } : pose;
   }
   /** The player brushes past people as well, and not through them: a soft shoulder, never a wall. Returns how far to shift, or nothing. */
   brush(x: number, y: number, z: number, vx: number, vz: number): { x: number; z: number } | undefined {
@@ -114,7 +127,7 @@ export class Elbow {
   private free(at: At, x: number, z: number) { return this.clear(at.x, at.z, at.x + x, at.z + z, at.y); }
   private shift(at: At, x: number, z: number) { if (!x && !z) return; at.y += this.rise(at.x, at.z, at.x + x, at.z + z, at.y); at.x += x; at.z += z; }
   private note(look: object, at: At, ry: number, pose: Pose, ox: number, oz: number, fixed: boolean, seated = false) {
-    let b = this.bodies.get(look); if (!b) this.bodies.set(look, b = { x: 0, y: 0, z: 0, bx: 0, bz: 0, ox: 0, oz: 0, ry: 0, walking: false, fixed, seated, seen: 0, side: 0, stepped: 0, id: this.ids++ });
+    let b = this.bodies.get(look); if (!b) this.bodies.set(look, b = { x: 0, y: 0, z: 0, bx: 0, bz: 0, ox: 0, oz: 0, ry: 0, walking: false, fixed, seated, seen: 0, side: 0, stepped: 0, id: this.ids++, beat: 0 });
     b.x = at.x; b.y = at.y; b.z = at.z; b.ox = ox; b.oz = oz; b.bx = at.x - ox; b.bz = at.z - oz; b.ry = ry; b.fixed = fixed; b.seated = seated; b.walking = pose.stride > 0.12; b.seen = this.frame;
     return b;
   }
