@@ -368,3 +368,7 @@ Use `?start=shops` to begin at the grocery row with the SUV facing north. The st
 
 Open mabela.html?start=delivery to begin behind the showroom SUV. Check the prompts at Way 7753, Al Emaar and Road 14. Use ?start=warehouse to inspect the gate directly.
 The destination is Bella's [warehouse QR](https://maps.app.goo.gl/23SaCvmAFXHbcGSi8). The driving line uses OSRM, snapped to the street by the pin. The building and road layer uses Overture 2026-12-16.0. KFC (1900) is estimated inside the service lanes. Bank Muscat (2084), Al Marwa (2024) and Al Warith Mosque (2036) use OSM ways 386744002, 550378331 and 550378330 respectively. Their elevations are illustrative. The Bella frontage uses the company's archived warehouse photo. Other elevations, building uses and markings need field review. No tagged traffic calming found within 8 m of the driving line in the January 2 OSM check. This does not establish an absence of real humps.
+
+### Alternate warehouse drives
+
+The delivery picker restarts the drive. The via parameter supports main, west, central, industrial, rear and back. Check both departure points and the Way 7749 junction. OSRM lines use intermediate waypoints, with coincident alternatives collapsed. Overture road and building geometries are clipped to the playable area, with 18 existing distant proxies promoted near Way 7749. Widths, heights and speed bump profiles are estimates. OSM way 271062225 is tagged asphalt. Traffic calming nodes 8644525869–72 are on the western approach and its side road, outside the original Al Emaar drive.

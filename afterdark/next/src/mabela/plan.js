@@ -97,8 +97,9 @@ for (const [id,a,b,c,d,floors,h] of northLots) {
   MORE.push([id,R4(a,b,c,d)]);
   set(floors===1?'row':'mixed',{floors,h:id===1601?13:id===1600?6.8:h,bare:1},id);
 }
+import { blocks } from './links.js';
 import { deliveryLots } from './warehouse-data.js';
-for(const [id,f,kind,floors,h] of deliveryLots){
+for(const [id,f,kind,floors,h] of [...deliveryLots,...blocks]){
   MORE.push([id,f]);
   set(kind,{floors,h,bare:1},id);
 }

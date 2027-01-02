@@ -250,3 +250,23 @@ test('Bella showroom to Road 14 stays on continuous playable asphalt',async()=>{
   assert.ok(distance>2750&&distance<2820);
   assert.ok(byId.get(2000).edges.some(e=>e.n[0]>.9&&e.len>12));
 });
+
+test('every guided alternative stays paved and clear through each turn',async()=>{
+  const {itineraries}=await import('../src/mabela/drives.js');
+  const {surface,inland,height,mappedBumps}=await import('../src/mabela/ground.js');
+  for(const [name,[,line,cues]] of Object.entries(itineraries)){
+    for(const [index] of cues)assert.ok(index>0&&index<line.length-1);
+    for(let i=1;i<line.length;i++){
+      const [a,b]=line[i-1],[c,d]=line[i],n=Math.ceil(Math.hypot(c-a,d-b));
+      assert.ok(n>0);
+      for(let j=0;j<=n;j++){
+        const x=a+(c-a)*j/n,z=b+(d-b)*j/n,[u,v]=collide(x,z,1.1);
+        assert.ok(inland(x,z,1.1)&&surface(x,z)==='road'&&Math.hypot(x-u,z-v)<.01, name+' '+x+','+z);
+      }
+    }
+  }
+  for(const [x,z,u,v] of mappedBumps){
+    assert.equal(height(x,z),.075);
+    assert.equal(height(x+2*u,z+2*v),0);
+  }
+});

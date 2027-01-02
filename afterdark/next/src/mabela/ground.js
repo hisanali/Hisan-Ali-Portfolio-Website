@@ -1,10 +1,11 @@
 // The ground of Al Ma'bela as numbers, shared by feet, tyres, traffic, the camera and the scenery. The land here is flat gravel plain; what stands on it does not follow the axes, so walls are rings of points.
 import { northWays } from './safa-plan.js';
 import { ROADS, OUTLINES } from './data.js';
+import { links } from './links.js';
 import { deliveryWays } from './warehouse-data.js';
 export const LIMIT = { x0: -1640, x1: 1500, z0: -338, z1: 1250 };
-// Western extensions only follow Way 7753, Al Emaar and the warehouse access.
-const steps = [[-776,-100],[-862,825]];
+// Southern edge of the industrial road survey.
+const steps = [[-776,-175]];
 /** the land reaches further inland only along Road 10: a strip from the west edge to INNER.x, past INNER.z */
 export const INNER = { x: -560, z: 338 };
 // Forecourt opposite the workshop lane, up to the warehouse walls.
@@ -13,7 +14,7 @@ const eastApron = (x,m) => x>1112+m && x<1296-m;
 const crossing = (x,z,m) => x>1178+m && x<1280-m && z>189+m && z<212-m;
 const eastLimit = (x,m) => x>=1215+m && x<=1239-m ? 201 : 83;
 /** inside the walkable land by at least m */
-export const inland = (x, z, m = 0) => (x< -1410-m || z>995+m || x> -862+m) && steps.every(([a,b])=>x>a+m||z>b+m) && (x < 338 - m || Math.abs(z) < 74 - m || crossing(x,z,m) || (eastApron(x,m) && z > 0 && z < eastLimit(x,m) - m)) && x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : INNER.z) - m;
+export const inland = (x, z, m = 0) => steps.every(([a,b])=>x>a+m||z>b+m) && (x < 338 - m || Math.abs(z) < 74 - m || crossing(x,z,m) || (eastApron(x,m) && z > 0 && z < eastLimit(x,m) - m)) && x > LIMIT.x0 + m && x < LIMIT.x1 - m && z > LIMIT.z0 + m && z < (x < INNER.x - m ? LIMIT.z1 : x < -260-m ? 498 : INNER.z) - m;
 // the harbour's stairs and terraces, which this place does not have
 const NO = 9000; export const STAIR = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1, n: 1, run: 1, rise: 0 }, TERRACE = { ...STAIR, y: 0 }, RAMP = STAIR, CURB = { z0: NO, z1: NO, y: 0 }, STREET = { x0: LIMIT.x0, x1: LIMIT.x1 }, FRONT = NO, BEACH = { x0: NO, x1: NO + 1, z0: NO, z1: NO + 1 }, BEACHES = [BEACH, BEACH], LAND = [], KIOSK = [NO, NO], BEACHED = [];
 export const BAYS = [], CROSS = [], BENCHES = [], LAMPS = [], PALMS = [];
@@ -37,11 +38,11 @@ export function release(owner) { const s = owned.get(owner); if (!s) return; for
 export const MOVING = new Set();
 export const pairs = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i], f[i + 1]]); return p; };
 /** ways the photograph shows as driven gravel with no tarmac on them */
-const BARE = new Set([264, 267, 271, 272, 273, 277, 278, 279, 280, 281, 284, 285, 295, 296, 297, 300, 301, 302, 303, 304, 305, 306, 307, 312, 313, 314, 316, 317]);
+const BARE = new Set([264, 267, 271, 272, 273, 277, 278, 279, 280, 281, 284, 285, 295, 300, 301, 302, 303, 304, 305, 306, 307, 312, 313, 314, 316, 317]);
 // Two narrow service lanes flank Al Awami. The default 5.4 m road
 // would leave less than the width of the building between them.
 const laneWidth = { 117: 2, 118: 2 };
-export const WAYS = [...ROADS,...northWays,...deliveryWays].map(([k, f, width], id) => ({ id, k, w: width ?? laneWidth[id] ?? HALF[k], p: pairs(f), bare: BARE.has(id) }));
+export const WAYS = [...ROADS,...northWays,...deliveryWays,...links, ['v',[-317.1,451.4,-403.7,449.5,-502.4,447.4,-569.5,444.4],5.4]].map(([k, f, width], id) => ({ id, k, w: width ?? laneWidth[id] ?? HALF[k], p: pairs(f), bare: BARE.has(id) }));
 for (const w of WAYS) for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], m = 30; put('way', { a, b, w: w.w, k: w.k, id: w.id }, Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m); }
 export const toSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / q)) : 0; return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; };
 /** the nearest tarmac within about 30 m: how far its edge is (below nought: on it), and which street */
@@ -88,12 +89,8 @@ export function collide(x, z, r = .27, self, y = 0) {
   else if (x > 338-r && Math.abs(z) > 74-r) {
     if (x-338 < Math.abs(z)-74) x=338-r; else z=Math.sign(z)*(74-r);
   }
-  if(x>=-1410-r && x<=-862+r && z<995+r){
-    const side=x< -1136?-1410-r:-862+r;
-    if(Math.abs(x-side)<995+r-z)x=side;else z=995+r;
-  }
   for(const [a,b] of steps) if(x<a+r && z<b+r){ if(a-x<b-z)x=a+r;else z=b+r; }
-  x = Math.min(LIMIT.x1 - r, Math.max(LIMIT.x0 + r, x)); z = Math.min(LIMIT.z1 - r, Math.max(LIMIT.z0 + r, z)); if (x > INNER.x - r && z > INNER.z - r) { if (x - INNER.x < z - INNER.z) x = INNER.x - r; else z = INNER.z - r; }
+  x = Math.min(LIMIT.x1 - r, Math.max(LIMIT.x0 + r, x)); z = Math.min(LIMIT.z1 - r, Math.max(LIMIT.z0 + r, z)); for(const [a,b] of [[INNER.x,498],[-260,INNER.z]]) if(x>a-r&&z>b-r){if(x-a<z-b)x=a-r;else z=b-r;}
   for (let k = 0; k < 2; k++) { const c = at(x, z);
     for (const b of c.box) { if (b.y > y + 1.9) continue; const nx = Math.min(b.x1, Math.max(b.x0, x)), nz = Math.min(b.z1, Math.max(b.z0, z)), dx = x - nx, dz = z - nz, d = dx * dx + dz * dz; if (d >= r * r) continue; if (d > 1e-9) { const l = Math.sqrt(d); x = nx + dx / l * r; z = nz + dz / l * r; } else { const e = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z], m = Math.min(...e); if (m === e[0]) x = b.x0 - r; else if (m === e[1]) x = b.x1 + r; else if (m === e[2]) z = b.z0 - r; else z = b.z1 + r; } }
     for (const o of c.ring) { if (o.y > y + 1.9) continue; const q = out(o.p, x, z, r); if (q) [x, z] = q; }
@@ -107,3 +104,15 @@ export function push(m, x, z, r) {
 }
 export function solid(x, y, z) { const c = at(x, z); for (const b of c.box) if (y < b.h && y > b.y - .1 && x > b.x0 - .12 && x < b.x1 + .12 && z > b.z0 - .12 && z < b.z1 + .12) return true; for (const o of c.ring) if (y < o.h && y > o.y - .1 && inRing(o.p, x, z)) return true; return y < height(x, z) + .14; }
 export { OUTLINES };
+
+// OSM traffic_calming=bump nodes 8644525869–72. Profile estimated in metres.
+export const mappedBumps = [
+  [-1180.7,114.7,-.72,.694],[-980.1,-49.1,-1,-.024],
+  [-1050.3,-93.1,-.692,-.722],[-1094.8,-139.6,-.692,-.722]
+].map(([x,z,u,v])=>[x,z,u/Math.hypot(u,v),v/Math.hypot(u,v)]);
+for(const [x,z,u,v] of mappedBumps){
+  patch({x0:x-4,x1:x+4,z0:z-4,z1:z+4,road:true,f:(a,b)=>{
+    const along=Math.abs((a-x)*u+(b-z)*v),across=Math.abs((b-z)*u-(a-x)*v);
+    return across>3.45?0:.075*Math.max(0,Math.min(1,(1.5-along)/.8));
+  }});
+}

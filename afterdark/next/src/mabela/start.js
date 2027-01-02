@@ -3,9 +3,13 @@ import { ROOMS } from './lots.js';
 // The optional Halban start faces the open path between the two staircase displays.
 // The default and the player's home car remain at Bella.
 const entrance = typeof location !== 'undefined' && new URLSearchParams(location.search).get('start');
+import { itineraries } from './drives.js';
+const chosen=typeof location!=='undefined'&&new URLSearchParams(location.search).get('via');
+const via=Object.hasOwn(itineraries,chosen)?chosen:'main';
+const returning=entrance==='delivery'&&via==='back';
 export const HALBAN = entrance === 'halban', JUNCTION = entrance === 'junction', REAR = ['warehouse','delivery','yard','cross','garage','workshops','safa','umarjan','route','shops'].includes(entrance) || entrance === 'rear' || entrance === 'wraps';
 // Off the carriageway, between the Al Rokn landing and the side road.
-export const START = entrance === 'warehouse' ? [-1510,922,-Math.PI/2] : entrance === 'delivery' ? [-3,-16,-Math.PI/2] : entrance === 'yard' ? [-28,59,-Math.PI/2] : entrance === 'cross' ? [1227,87,0] : entrance === 'garage' ? [1203,68,1.57] : entrance === 'workshops' ? [1106,68,1.57] : entrance === 'shops' ? [215,-15,1.56] : entrance === 'safa' ? [1426,11,0] : entrance === 'umarjan' ? [1090,-10,Math.PI] : entrance === 'route' ? [313,-13,1.55] : entrance === 'wraps' ? [41, 33, Math.PI] : REAR ? [-19.58, 22.42, 1.14] : JUNCTION ? [97.8, -35.4, 2.5] : HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = entrance === 'delivery' ? [-6,-16,-Math.PI/2] : entrance === 'shops' ? [219,-15,1.56] : entrance === 'route' ? [317,-13,1.55] : [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = .05;
+export const START = returning ? [-1526,920,0] : entrance === 'warehouse' ? [-1510,922,-Math.PI/2] : entrance === 'delivery' ? [-3,-16,-Math.PI/2] : entrance === 'yard' ? [-28,59,-Math.PI/2] : entrance === 'cross' ? [1227,87,0] : entrance === 'garage' ? [1203,68,1.57] : entrance === 'workshops' ? [1106,68,1.57] : entrance === 'shops' ? [215,-15,1.56] : entrance === 'safa' ? [1426,11,0] : entrance === 'umarjan' ? [1090,-10,Math.PI] : entrance === 'route' ? [313,-13,1.55] : entrance === 'wraps' ? [41, 33, Math.PI] : REAR ? [-19.58, 22.42, 1.14] : JUNCTION ? [97.8, -35.4, 2.5] : HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = returning ? [-1526,923,0] : entrance === 'delivery' ? [-6,-16,-Math.PI/2] : entrance === 'shops' ? [219,-15,1.56] : entrance === 'route' ? [317,-13,1.55] : [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = .05;
 export const inside = P => ROOMS.some(r => P.x > r.x0 - .2 && P.x < r.x1 + .2 && P.z > r.z0 - .3 && P.z < r.z1);
 export const sea = () => 0;
 // the main street points 21.35 degrees east of north; east and south as they lie in the game's own axes
@@ -16,7 +20,7 @@ export const sunward = v => { const [x, z] = compass(v.x, v.z); v.x = x; v.z = z
 export const PUMP = 'Fuel is low. You can fill up on the drive to Muttrah.';
 
 // Optional showroom-to-depot drive. Keep the regular free-roam HUD unchanged.
-import { deliveryRoute } from './warehouse-data.js';
+
 export function warehouseGuide(){
   if(entrance!=='delivery')return;
   const el=document.createElement('div');
@@ -25,7 +29,25 @@ export function warehouseGuide(){
   place();
   window.addEventListener('resize',place);
   document.body.append(el);
-  const turns=new Map([[3,'↰  Way 7753'],[10,'↱  Al Emaar St'],[20,'↱  Road 14'],[22,'Bella Warehouse']]);
+  const picker=document.createElement('select'),instruction=document.createElement('span');
+  picker.setAttribute('aria-label','Choose a drive and restart');
+  picker.style.cssText='background:#103330;color:#a9e4ce;font:inherit;border:none;max-width:42vw;cursor:pointer';
+  for(const [id,[title,line]] of Object.entries(itineraries)){
+    const km=line.slice(1).reduce((d,[x,z],i)=>d+Math.hypot(x-line[i][0],z-line[i][1]),0)/1000;
+    picker.add(new Option(title+' · '+km.toFixed(2)+' km',id,false,id===via));
+  }
+  picker.onchange=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('via',picker.value);
+    location.assign(url);
+  };
+  picker.style.pointerEvents='auto';
+  for(const type of ['pointerdown','touchstart','keydown'])picker.addEventListener(type,e=>e.stopPropagation());
+  el.style.cssText+=';display:grid;justify-items:center;gap:4px;line-height:1.25';
+  el.append(picker,instruction);
+  const [,deliveryRoute,cues]=itineraries[via];
+  const destination=returning?'Bella showroom':'Bella Warehouse';
+  const turns=new Map([...cues,[deliveryRoute.length-1,destination]]);
   let total=0;
   const legs=deliveryRoute.slice(1).map(([u,v],i)=>{
     const [a,b]=deliveryRoute[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);
@@ -40,7 +62,7 @@ export function warehouseGuide(){
       if(d<best){best=d;s=end-(1-t)*len;}
     }
     const next=legs.find(l=>l.turn&&l.end>s+2);
-    const label=best>36?'Return to route · '+Math.round(best)+' m':s>total-16?'Bella Warehouse · On your right':next.turn+'   ·   '+Math.round(next.end-s)+' m';
-    if(el.textContent!==label)el.textContent=label;
+    const label=best>36?'Return to route · '+Math.round(best)+' m':s>total-16?destination+' · On your right':next.turn+'   ·   '+Math.round(next.end-s)+' m';
+    if(instruction.textContent!==label)instruction.textContent=label;
   };
 }
