@@ -278,7 +278,11 @@ test('warehouse paving, shop fronts and roundabout follow the mapped layout',asy
   assert.ok(PADS.some(({p})=>within(p,-1536,922)));
   for(const id of Object.keys(deliveryWalls)){
     const lot=byId.get(Number(id));
-    assert.ok(lot.edges.some(e=>e.n[1]>.95&&e.len>=20));
+    const dir={3273:[0,1,16],56:[0,-1,23],76:[0,-1,23],133:[0,-1,50],3900:[-1,0,27]}[id];
+    const [nx,nz,width]=dir||[0,1,20];
+    const face=lot.edges.find(e=>e.n[0]*nx+e.n[1]*nz>.95&&e.len>=width);
+    assert.ok(face,'missing street elevation '+id);
+    if(dir)assert.ok(deliveryWalls[id][1](face),'wrong elevation selected '+id);
   }
   const {x,z,r}=EMAAR;
   const [a,b]=collide(x+r-1,z,1);
@@ -295,10 +299,212 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
     const front=sides.filter(s=>s.front);
     assert.equal(front.length,1);
     const [{gate,door,len}]=front;
-    assert.ok(gate[0]>0&&gate[1]<door[0]&&door[1]<len);
+    const [first,last]=[2099,2224,2229,2311,2306].includes(L.id)?[door,gate]:[gate,door];
+    assert.ok(0<first[0]&&first[0]<first[1]&&first[1]<last[0]&&last[0]<last[1]&&last[1]<len);
     assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
   }
   for(const [x,z] of [[-1440,700],[-1590,780],[-866,303]]){
     assert.ok(PLOTS.some(l=>within(l.p,x,z)),`missing building ${x},${z}`);
   }
+});
+
+test('western street furniture stays off the carriageway and the car clears the observed humps',async()=>{
+  const {Drive}=await import('../src/drive.js');
+  const {near,mappedBumps}=await import('../src/mabela/ground.js');
+  const {binSites,warning,separators,arkanWarnings}=await import('../src/mabela/west-street.js');
+  for(const [x,z] of [...binSites,warning,...separators,...arkanWarnings])assert.ok(near(x,z).d>.45,`roadside clearance ${x},${z}`);
+  for(const where of [-292.5,-411,-1510.38]){
+    const [x,z,u,v]=mappedBumps.find(([a])=>a===where);
+    const d=new Drive();
+    d.reset(x-7*u,z-7*v,Math.atan2(u,v));
+    d.u=8;
+    let lift=0,pitch=0;
+    for(let i=0;i<120;i++){
+      d.update(1/60,{gas:0,brake:0,hand:false,steer:0});
+      lift=Math.max(lift,d.y);
+      pitch=Math.max(pitch,Math.abs(d.pitch));
+    }
+    assert.ok(lift>.025&&lift<.15&&pitch>.01);
+    assert.ok((d.x-x)*u+(d.z-z)*v>5);
+  }
+});
+
+test('west route keeps open plots clear and the Road 14 arcade recessed',()=>{
+  for(const id of [725,3282,3283,3286,3287,2001,2003,2004,2005,2006,2007,2008,2009,2501,2517,3677])
+    assert.equal(byId.has(id),false,'extra building '+id);
+  assert.ok(byId.get(3212).x < -1539);
+  assert.ok(byId.has(3701));
+  for(let x=-1506;x<-1485;x++)assert.equal(solid(x,1,922),false,'truck court '+x);
+  assert.ok(solid(-1489.8,1,808.06));
+  assert.equal(solid(-1489.8,1,810),false);
+});
+
+test('unfinished building opposite the hardware corner keeps its fence off the lane',()=>{
+  const site=byId.get(3270);
+  assert.equal(site.floors,7);
+  assert.ok(solid(-130,1,-34.5));
+  assert.equal(solid(-130,1,-29),false);
+});
+
+test('Arkan gravel lot stays open between the showroom and the return wing',()=>{
+  assert.ok(!byId.has(318)&&!byId.has(319));
+  assert.ok(byId.has(3912));
+  for(let z=-45;z>=-72;z--)assert.equal(solid(-203,1,z),false);
+  for(const [x,z] of [[-206.5,-36.6],[-195.5,-22.2]])assert.notDeepEqual(collide(x+.1,z,.35),[x+.1,z]);
+});
+
+test('showroom display stands and U rails stop pedestrians but leave an entrance',()=>{
+  for(const [x,z] of [[-171.1,-10.5],[-163.3,-11],[-284.9,-39.6],[-283.6,-42.6]])
+    assert.ok(solid(x,.4,z));
+  assert.equal(solid(-289.94,.4,-39.6),false);
+});
+
+test('residential entrances face the delivery road and the container matches its new footprint',async()=>{
+  const {YARDS,residentialYards}=await import('../src/mabela/plan.js');
+  for(const id of [806,826,2306,3042,3058,3059]){
+    const yard=[...YARDS,...residentialYards].find(y=>y.id===id);
+    const side=yard.sides.find(s=>s.gate);
+    assert.ok(side.n[1]>.5&&side.n[0]>-.1,id);
+    assert.ok(side.gate[1]<side.len&&side.door[1]<side.len);
+  }
+  assert.ok(solid(-1123,1,39));
+  assert.equal(solid(-1134,1,48),false);
+});
+
+test('cars leave the Arkan side lane and warehouse parking spaces clear',async()=>{
+  const {PARKED}=await import('../src/mabela/venues.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const cars=PARKED.filter(([x,z])=>x>-210&&x<-178&&z<-43&&z>-75);
+  assert.equal(cars.length,3);
+  for(const [x,z] of cars)assert.ok(near(x,z).d>2.4);
+  assert.ok(!YARDCARS.some(([x,z])=>Math.abs(x+1526.7)<4.4&&Math.abs(z-708)<1.85));
+});
+
+test('Al Maha frontage keeps the fuel lane open and models the raised utility entry',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  assert.deepEqual([407,424,429].map(id=>byId.get(id).floors),[2,3,1]);
+  assert.ok(solid(-359,1.5,-58));
+  assert.ok(solid(-440,.4,-44));
+  for(let x=-360.7;x<=-357.3;x+=.25){
+    assert.ok(near(x,-56).d>2);
+    assert.equal(solid(x,1.5,-49),false);
+  }
+});
+
+test('Brilliant Homes utility steps stop short of the carriageway',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  assert.equal(byId.get(612).floors,3);
+  assert.ok(solid(-590,.1,-47));
+  assert.ok(near(-590,-46.54).d>1);
+  assert.equal(solid(-590,1,-39),false);
+});
+
+test('three-bay showroom leaves the rear lane and front parking clear',()=>{
+  assert.equal(byId.get(699).floors,1);
+  assert.equal(byId.get(622).floors,5);
+  assert.ok(solid(-622,1.5,-75));
+  for(const z of [-87,-63,-55])assert.equal(solid(-622,1.5,z),false);
+});
+
+test('utility frontage and Al Maha marker leave the road clear',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  const plot=byId.get(800);
+  assert.ok(Math.abs(plot.area-7.2*4.2)<.01);
+  assert.ok(solid(-717,1,-30.4));
+  assert.ok(near(-722,-34.24).d>2);
+  assert.equal(solid(-722,1,-39),false);
+});
+
+test('palm court entrances face the road with open space between walls and houses',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  for(const id of [2099,3614,2381,3615]){
+    const side=residentialYards.find(y=>y.id===id).sides.find(s=>s.front);
+    assert.ok(side.n[1]<-.95);
+    assert.ok(Math.min(...byId.get(id).p.map(p=>p[1]))-side.a[1]>7);
+  }
+  assert.ok(!byId.has(2396));
+  const {infill}=await import("../src/mabela/housing.js");
+  for(const [id] of infill)assert.ok(byId.has(id),String(id));
+});
+
+test('bend parking is open beneath the shades, clear of the road and solid at the posts',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  const {shadeFeet}=await import('../src/mabela/bend.js');
+  for(const [x,z] of shadeFeet){
+    assert.ok(near(x,z).d>1);
+    const [cx,cz]=collide(x,z,.27,undefined,.8);
+    assert.ok(Math.hypot(cx-x,cz-z)>.27);
+  }
+  for(const [x,z] of [[-1000,-18],[-1013,-8],[-1047.5,-40.5]])assert.equal(solid(x,1,z),false);
+  assert.ok(solid(-1010,1,-62));
+  assert.ok(solid(-1003.5,.4,-69));
+  for(const id of [2263,3090])assert.ok(byId.get(id).front.n[1]>.6);
+});
+
+test('date court has open parking and the container palms follow the road',async()=>{
+  const {containerPalms}=await import('../src/mabela/west-street.js');
+  const {near}=await import('../src/mabela/ground.js');
+  for(const id of [2471,2478,2421,2428])assert.ok(!byId.has(id));
+  for(const [x,z] of containerPalms)assert.ok(near(x,z).d>10);
+  for(const [x,z] of [[-1086,-16],[-1090,4]])assert.equal(solid(x,1,z),false);
+});
+
+test('villa row has a solid garage, clear shade bays and separate compound entrances',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  assert.equal(byId.get(2223).floors,1);
+  assert.ok(solid(-1162,1,46));
+  for(const [x,z] of [[-1158,56],[-1165,67]])assert.equal(solid(x,1,z),false);
+  assert.equal(residentialYards.find(y=>y.id===2225).sides.filter(s=>s.gate).length,2);
+});
+
+test('garden forecourt stays open and surveyed gravel banks are placed once',async()=>{
+  const {HEAPS}=await import('../src/mabela/map.js');
+  for(const id of [2449,2458])assert.ok(!byId.has(id));
+  for(const [x,z] of [[-1220,110],[-1225,115]])assert.equal(solid(x,1,z),false);
+  for(const seed of [1215,1216,1217,1218])assert.equal(HEAPS.filter(h=>h[4]===seed).length,1);
+});
+
+test('twin villa approach keeps the gravel access and side road clear',async()=>{
+  const {HEAPS,SKIPS}=await import('../src/mabela/map.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const banks=HEAPS.filter(h=>[1311,1312,1313].includes(h[4]));
+  assert.equal(banks.length,3);
+  for(const [x,z,r] of banks)assert.ok(near(x,z).d>r);
+  assert.ok(SKIPS.some(([x,z,,,style])=>style==='rust'&&near(x,z).d>1));
+  for(const [x,z] of [[-1278,161],[-1271,168],[-1264,175]])assert.equal(solid(x,1,z),false);
+});
+
+test('double porch has a continuous front and the truck leaves the gravel lane clear',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const side=residentialYards.find(y=>y.id===2306).sides.find(s=>s.front);
+  assert.ok(side.len>27&&side.gate[0]>side.len-6);
+  for(const i of [-4,0,4]){
+    const x=-1309+i*Math.SQRT1_2,z=211-i*Math.SQRT1_2;
+    assert.ok(solid(x,1,z)&&near(x,z).d>1.2);
+  }
+  assert.equal(solid(-1339,1,236),false);
+});
+
+test('long carport leaves its parking bay and gravel access clear',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const front=residentialYards.find(y=>y.id===2224).sides.find(s=>s.front);
+  assert.ok(front.len>40&&front.n.every(v=>v>.5));
+  for(const [x,z] of [[-1375,279],[-1380,283],[-1369,262]]){
+    assert.deepEqual(collide(x,z,.5),[x,z]);
+    assert.ok(near(x,z).d>1);
+  }
+});
+
+test('low villas flank an open gravel lot and a clear paved driveway',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  assert.ok(!byId.has(2433));
+  for(const id of [2280,2330]){
+    assert.equal(byId.get(id).floors,1);
+    const front=residentialYards.find(y=>y.id===id).sides.find(s=>s.front);
+    assert.ok(front.n.every(v=>v>.5));
+  }
+  for(const [x,z] of [[-1413,297],[-1429,311],[-1428,315]])
+    assert.deepEqual(collide(x,z,.8),[x,z]);
 });

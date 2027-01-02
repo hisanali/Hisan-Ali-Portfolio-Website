@@ -2,6 +2,7 @@
 // Each vertex says which surface it belongs to; the shader lays the asphalt, setts, slabs, planks
 // and paint. Because markings are part of the surface there is nothing to flicker against it.
 
+import { AJAR_GROUND, ajar } from './ajar';
 import { HOLLOW_GLSL, hollow } from './bore';
 import * as THREE from 'three';
 import { LOOKS, surround } from '../gfx/finish';
@@ -70,17 +71,17 @@ function material(laid?: 'open' | 'dry') {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.customProgramCacheKey = () => 'valley-ground' + (laid ? '-laid' : '');
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, STIR, hollow, laid === 'dry' ? { uWet: { value: 0 }, uSnowLie: { value: 0 } } : undefined); surround(shader);
+    Object.assign(shader.uniforms, uniforms, STIR, hollow, ajar, laid === 'dry' ? { uWet: { value: 0 }, uSnowLie: { value: 0 } } : undefined); surround(shader);
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN; varying vec3 vLane; varying vec4 vRoad;\n';
     shader.vertexShader = 'attribute vec3 lane; attribute vec4 road;\n' + vary + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vSnowW = transformed; vSnowN = objectNormal; vLane = lane; vRoad = road;`);
-    shader.fragmentShader = vary + HOLLOW_GLSL + AIR_PARS + STIR_GLSL + `uniform float uWet; uniform vec3 uAirSky; float shiny = 0., pool = 0.;
+    shader.fragmentShader = vary + HOLLOW_GLSL + AJAR_GROUND + AIR_PARS + STIR_GLSL + `uniform float uWet; uniform vec3 uAirSky; float shiny = 0., pool = 0.;
       float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(gHash(i), gHash(i+vec2(1,0)), f.x), mix(gHash(i+vec2(0,1)), gHash(i+vec2(1,1)), f.x), f.y); }
       float band(float d, float w, float aa) { return 1. - smoothstep(w - aa, w + aa, abs(d)); }
       ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      ${laid ? '' : 'if (hollowed(vSnowW)) discard;'}
+      ${laid ? "if (underRoof(vSnowW)) discard;" : "if (hollowed(vSnowW) || underRoof(vSnowW)) discard;"}
       {
         int surf = int(vRoad.x + .5);
         vec2 p = vLane.xy, w = vSnowW.xz;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
+const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'floors', 'home', 'visits', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -708,6 +708,45 @@ try {
     await page.close();
   }
 
+  if (want('visits')) {
+    console.log('Calling on the neighbours');
+    const half = async k => {
+      const page = await open(); await page.evaluate(steer);
+      const r = await page.evaluate(k => {
+        const v = __valley, V = v.visits, P = v.player, out = { total: V.count, seen: 0, shut: [], stuck: [], leftIn: [], jolts: [], lens: [], seats: [], bare: [], buttons: [], lines: {} };
+        V.plans.forEach((p, i) => {
+          if (i % 2 !== k) return; out.seen++;
+          const lot = { place: p.place, floor: p.y }, a = p.place.toWorld({ x: p.door, z: p.foot + 0.8 }), here = () => p.place.toLocal(P); put(a.x, a.z); P.y = v.terrain.ground(a.x, a.z); sim(0.4);
+          let y = P.y, jolt = 0, in_ = 0; const step = v.advance; v.advance = dt => { step.call(v, dt); jolt = Math.max(jolt, Math.abs(P.y - y)); y = P.y; };
+          const filmed = i % 14 < 2, lens = () => { if (!filmed) return; v.draw(1 / 30, 33); const c = v.stage.camera.position, q = p.place.toLocal(c), s = p.shape; if (q.z < s.z1 && (q.x < s.x0 || q.x > s.x1 || q.z < s.z0 || c.y > p.y + 0.12 + s.high || c.y < p.y + 0.12)) out.lens.push(`${p.n}: ${q.x.toFixed(2)},${(c.y - p.y).toFixed(2)},${q.z.toFixed(2)}`); };
+          if (filmed) { v.draw(0.3, 33); for (let n = 0; n < 12; n++) v.draw(0.1, 33); const plain = v.advance; let n = 0; v.advance = dt => { plain.call(v, dt); if (n++ % 2) v.draw(1 / 15, 33); if (V.inside && V.now.plan === p && here().z < p.face - 0.5) in_ += dt; if (in_ > 0.5 && n % 2) lens(); }; }
+          walk(lot, p.door, p.face - 0.9, 9, 0.16, true); sim(0.1);
+          if (!V.inside || V.now.plan !== p) { out.stuck.push(`${p.n} at ${here().z.toFixed(1)} of ${p.face.toFixed(1)}`); v.advance = step; return; }
+          const room = V.now.room; out.lines[room.line] = 1; if (!room.seats.length || room.solid.length < 6) out.bare.push(p.n);
+          if (filmed && !v.bikeButton.hidden) out.buttons.push(p.n);
+          walk(lot, p.door, p.face - 1.35, 3, 0.16, true); // as far in as the door needs to shut, in every house
+          const far = here(); let shut = false; for (let i = 0; i < 60 && !shut; i++) { v.advance(1 / 30); shut = V.swing === 0; } if (!V.inside) out.leftIn.push(p.n);
+          // Each seat is tried from where it was left free, by walking no further than a step.
+          const q = V.now.perches[0]; v.advance = step; if (q) { put(q.x + Math.sin(q.ry) * 0.5, q.z + Math.cos(q.ry) * 0.5); sim(0.1); if (!v.seats.sit()) out.seats.push(p.n); else { sim(1); v.seats.stand(); sim(0.3); if (!V.inside) out.seats.push(`${p.n} stood outside`); } }
+          const b = p.place.toWorld(far); put(b.x, b.z); sim(0.2); y = P.y; v.advance = dt => { step.call(v, dt); jolt = Math.max(jolt, Math.abs(P.y - y)); y = P.y; };
+          walk(lot, p.door, p.foot + 0.7, 9, 0.2, true); sim(0.2); v.advance = step; if (V.inside || here().z < p.foot + 0.3) out.shut.push(`${p.n} at ${here().z.toFixed(1)}`); if (jolt > 0.14) out.jolts.push(`${p.n}: ${jolt.toFixed(2)}`);
+        });
+        out.hint = !!v.shops.save.flags['@doorHint']; out.lines = Object.keys(out.lines); return out;
+      }, k); await page.close(); return r;
+    };
+    const two = await Promise.all([0, 1].map(half)), all = k => two.flatMap(r => r[k]), few = k => `${all(k).length} ${all(k).slice(0, 8)}`;
+    check(two[0].total >= 105 && two[0].seen + two[1].seen === two[0].total, `${two[0].total} neighbours' houses can be entered`);
+    check(!all('stuck').length, `every one is walked into from its garden ${few('stuck')}`);
+    check(!all('leftIn').length, `nobody is pushed out when the door shuts ${few('leftIn')}`);
+    check(!all('shut').length, `every one is walked out of again ${few('shut')}`);
+    check(!all('jolts').length, `steps and doorsteps are even ${few('jolts')}`);
+    check(!all('lens').length, `the lens stays in the room ${few('lens')}`);
+    check(!all('seats').length, `seats can be sat on and left ${few('seats')}`);
+    check(!all('bare').length, `every one is furnished ${few('bare')}`);
+    check(!all('buttons').length, `no cycling is offered indoors ${few('buttons')}`);
+    check(new Set(all('lines')).size === 10, `ten kinds of household live in them: ${new Set(all('lines')).size}`);
+    check(two.every(r => r.hint), 'the first open door says it may be used');
+  }
   if (want('gardens')) {
     console.log('Homes and gardens');
     const page = await open(); await page.evaluate(steer);

@@ -9,8 +9,8 @@ back:[[-1517.0,922.1],[-1518.8,984.2],[-1519.6,997.5],[-1524.2,1103.4],[-1483.0,
 
 import { deliveryRoute } from './warehouse-data.js';
 export const itineraries = {
+  west: ['Main · Gulf College',drives.west,[[9,'↰ Gulf College'],[17,'↰ Road 14']]],
   main: ['Al Emaar',deliveryRoute,[[3,'↰ Way 7753'],[10,'↱ Al Emaar St'],[20,'↱ Road 14']]],
-  west: ['Western road',drives.west,[[9,'↰ Western road'],[17,'↰ Road 14']]],
   central: ['Central link',drives.central,[[8,'↰ Way 7753'],[12,'↱ Central link'],[16,'↰ Road 14']]],
   industrial: ['Industrial',drives.industrial,[[8,'↰ Way 7753'],[12,'↱ Central link'],[13,'↰ Industrial road'],[18,'↱ Al Emaar St'],[27,'↱ Road 14']]],
   rear: ['Way 7749',drives.rear,[[4,'↰ Side street'],[10,'↱ Roundabout exit'],[16,'↰ Turn left'],[17,'↱ Way 7749'],[20,'↰ Way 7753'],[29,'↱ Al Emaar St'],[49,'↱ Road 14']]],

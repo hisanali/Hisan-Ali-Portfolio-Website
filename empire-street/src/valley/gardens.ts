@@ -112,7 +112,7 @@ export function gardens(w: World, homes: Homestead[], seed: (key: string) => () 
     // Steps down from the door where the house stands above its garden.
     for (let top = y - 0.16; top > land(at(door, tread + 0.15).x, at(door, tread + 0.15).z) + 0.07 && tread < v1 - 0.4; top -= 0.165, tread += 0.31) { const p = at(door, tread + 0.16); flock.lay('tread', p.x, top, p.z, ry - Math.PI / 2, 1, 1); }
     // The bottom step is left open where the front garden is short, so there is always standing room inside the gate.
-    const foot = Math.min(tread, v1 - 1.2); if (tread > hv + 0.9 && foot > hv + 0.3) solids.add(solid(at(door, (hv + foot) / 2).x, at(door, (hv + foot) / 2).z, 0.62, (foot - hv) / 2, ry));
+    const foot = Math.min(tread, v1 - 1.2); home.o.porch = { end: tread, step: tread > hv + 0.9 && foot > hv + 0.3 ? solids.add(solid(at(door, (hv + foot) / 2).x, at(door, (hv + foot) / 2).z, 0.62, (foot - hv) / 2, ry)) : undefined };
     const way = pick(m.path), gate = at(door, v1);
     if (v1 - tread > 0.5) surface(way, [door, tread], [door, v1 + 0.25]);
     keep(door, (tread + v1) / 2, 0.75, (v1 - hv) / 2);

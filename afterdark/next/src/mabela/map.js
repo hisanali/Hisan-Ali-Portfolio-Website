@@ -1,7 +1,10 @@
+import {containerPalms} from './west-street.js';
+import {shadeFeet} from "./bend.js";
+import {arkanWarnings,binSites,warning,separators} from './west-street.js';
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
 import { COURTS, YARDS, BEDS, STOP, masjid, PLOTS as REAL } from './plan.js';
 import { SHADE } from './inland.js';
-import { WAYS, near, within, toSeg, post, box, LAMPS, collide } from './ground.js';
+import { WAYS, near, within, toSeg, post, box, ring, LAMPS, collide } from './ground.js';
 import { RING } from './net-plan.js';
 import { rng } from '../build-rng.js';
 /** the other town's plots and streets are kept as boxes along the axes; here the real outlines are in plan.js */
@@ -16,6 +19,23 @@ const gatePads = [
   [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
 ];
 export const PADS = [
+  {p:[[-1012,3],[-1023,13],[-1040,-5],[-1029,-15]],tone:TONE.grey},
+  {p:[[-1042,17],[-1057,30],[-1067,19],[-1052,6]],tone:TONE.mix},
+  {p:[[-1098,-18],[-1088,-27],[-1076,-14],[-1086,-5]],tone:TONE.grey},
+  {p:[[-632,-67],[-612,-67],[-612,-47],[-632,-47]],tone:TONE.grey},
+  {p:[[-611,-67],[-591,-67],[-591,-54.5],[-596,-54.5],[-596,-44],[-611,-44]],tone:TONE.grey},
+  {p:[[-511,-65],[-490,-65],[-490,-44],[-511,-44]],tone:TONE.grey},
+  {p:[[-391,-63],[-372,-64],[-372,-45],[-391,-45]],tone:TONE.grey},
+  {p:[[-437,-64],[-419,-64],[-419,-47],[-434,-47],[-434,-52],[-437,-52]],tone:TONE.grey},
+  {p:[[-222,-77],[-217,-77],[-217,-42],[-222,-42]],tone:TONE.grey},
+  {p:[[-1510,807],[-1490,807],[-1490,888],[-1510,887]],tone:TONE.grey},
+  {p:[[-1539,889],[-1521,889],[-1522,944],[-1542,944]],tone:TONE.grey},
+  {p:[[-1464,377],[-1478,364],[-1497,382],[-1484,396]],tone:TONE.grey},
+  {p:[[-738,-35],[-705,-35],[-705,0],[-738,0]],tone:TONE.mix},
+  {p:[[-844,-65],[-802,-67],[-802,-55],[-844,-54]],tone:TONE.grey},
+  {p:[[-847,-22],[-838,-22],[-838,-34],[-847,-34]],tone:TONE.grey},
+  {p:[[-329,-10],[-277,-11],[-277,-24],[-329,-24]],tone:TONE.grey},
+  {p:[[-1504,633],[-1490,633],[-1490,662],[-1505,662]],tone:TONE.concrete},
   // Interlock forecourt in the Bella warehouse archive.
   {p:[[-1546,900],[-1528,899],[-1526,943],[-1544,944]],tone:TONE.mix},
   ...gatePads.map(([a,b,c,d])=>({p:[[a,c],[b,c],[b,d],[a,d]],tone:TONE.grey})),
@@ -36,7 +56,15 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
-  if (x>-11 && x<9 && z>34 && z<39) POSTS.splice(i,1);
+  if(Math.hypot(x+1406.67,z-323.96)<.5||Math.hypot(x+1440.5,z-356.59)<.5||Math.hypot(x+1372.83,z-291.34)<.4||Math.hypot(x+1323.91,z-243.13)<.4||Math.hypot(x+1211.9,z-152)<.4||Math.hypot(x+1143.33,z-72.97)<.4){POSTS.splice(i,1);continue;}
+  if(Math.hypot(x+1058.3,z+8.96)<.4||Math.hypot(x+1092.26,z-23.53)<.4){POSTS.splice(i,1);continue;}
+  if(Math.hypot(x+1007.22,z+54.94)<.3||Math.hypot(x+1024.33,z+41.44)<.3){POSTS.splice(i,1);continue;}
+  if(Math.hypot(x+602.31,z+46.04)<.5 || Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
+  if ((Math.abs(x+1109.58)<.2&&Math.abs(z-40.26)<.2)||
+      (Math.abs(x+736.11)<.2&&Math.abs(z+49.66)<.2)||
+      (Math.abs(x+975.93)<.2&&Math.abs(z+53.71)<.2)||
+      (Math.abs(x+787.98)<.2&&Math.abs(z+49.21)<.2)||
+      (x>-155&&x<-152&&z>-23&&z<-20)|| (x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
 }
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
@@ -52,14 +80,88 @@ export const TREES = []; { let r = rng(4021); const far = (x, z, d) => TREES.eve
 // the same random sequence still lays out all other neighbourhoods.
 for (let i = TREES.length - 1; i >= 0; i--) {
   const [x, z] = TREES[i];
-  if (x > 56 && x < 137 && z > -17.8 && z < 14) TREES.splice(i, 1);
+  if (x < -485 && x > -512 && z < -50 && z > -64) TREES.splice(i, 1);
+  else if (x > 56 && x < 137 && z > -17.8 && z < 14) TREES.splice(i, 1);
 }
+for(let i=TREES.length-1;i>=0;i--){
+  const [x,z]=TREES[i];
+  if(Math.hypot(x+705.16,z+53.2)<.5)TREES.splice(i,1);
+  else if(Math.hypot(x+628.66,z+63.21)<.5)TREES.splice(i,1);
+  else if(x>-610&&x<-600&&z>-51&&z<-47)TREES.splice(i,1);
+  else if(x>-740&&x<-719&&z>-70&&z<-64)TREES.splice(i,1);
+}
+// Short date palms along the gravel court and three separate planters by the container.
+TREES.push([-1057.61,33],[-1062.52,37],[-1066.67,32],[-1068.97,39],[-1073.76,35],
+  [-1063.7,44],[-1059.7,39],...containerPalms);
+TREES.push([-747,-61],[-972.6,-64],[-1330.87,231],[-800,-66]);
+TREES.push([-149.9,-17.5],[-149.1,-12.8]);
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
+// Western side lane and the planted strip behind the compound wall.
+TREES.push([-1095,47],[-1098,53],[-1103,58],[-1107,62],[-1089,50],[-1196,101],[-1217.61,116],[-1226,123],[-1221.97,128],[-1224.88,130],[-1233,137]);
+TREES.push([-982.96,-64],[-989.84,-66],[-992.6,-34],[-975.68,-28],[-1004.92,-22],[-888.91,-34],[-912.97,-34],[-833.91,-27],[-846,-30],[-855,-30],[-822,-62],[-838.7,-57],[-841.7,-57],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
+TREES.push([-1383.94,291],[-1365.88,276],[-1307.91,316]);
+TREES.push([-1157.46,68],[-1161.7,73]);
+// Side-on cargo truck. Keep the diagonal body clear of the access lane.
+ring([[-1.13,-4.78],[1.13,-4.78],[1.13,4.74],[-1.13,4.74]].map(([u,v])=>[-1309+(v-u)*Math.SQRT1_2,211-(v+u)*Math.SQRT1_2]),3.2,'truck');
+post(-1364,276,.54,"cabinet");
+post(-1221,131,.53,"cabinet");
+post(-1236,139,.86,"pallet");
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
+SKIPS.push(...binSites,[-1257,207,.76,1,'rust'],[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full']);
+box(-717.7,-716.15,-30.94,-29.82,2.06);
+box(-722.18,-721.82,-34.13,-31.87,.105);
+for(const z of [-33.71,-32.29])post(-722,z,.055,'poles');
+post(-749,-53,.045,'poles');
+box(-591.9,-588.6,-47.7,-46.54,.38);
+box(-360.7,-357.3,-60,-56,3.55);
+box(-441,-438.7,-44.6,-42.65,.84);
+box(-1483.6,-1483.1,888,948,3.4);
+for(const z of [911,932])box(-1505,-1493,z-1.24,z+1.24,1.35);
+ring([[-1117.94,42.45],[-1119.69,44.15],[-1128.06,35.55],[-1126.31,33.85]],2.61);
+for(const [x,z] of [warning,...arkanWarnings,...separators])post(x,z,.052);
+box(-56,-52.4,-48,-46.2,1.18);
+for(const [x,z] of [[-775,-24],[-807,-22],[-882,-62]])box(x-.84,x+.84,z-.55,z+.55,.75);
+for(const [x,z] of shadeFeet)post(x,z,.045,"poles");
+box(-1010.8,-1009.2,-62.58,-61.42,1.82);
+box(-1006.7,-1000.3,-70.1,-67.9,.67);
+for(const z of [-33,-25])box(-989.5,-979.5,z-.04,z+.04,.71);
+for(const x of [-989.5,-979.5])box(x-.04,x+.04,-33,-25,.71);
+box(-844.1,-802.5,-67.5,-65.9,1.8);
+for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);
+
 for (const [x, z, a, n] of SKIPS) { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = n > 1 ? 1.55 : .75; box(x - w * c - .45 * s, x + w * c + .45 * s, z - w * s - .45 * c, z + w * s + .45 * c, 1.25, 'skips'); }
+SKIPS.push([-54.2,-47.1,0,1,'rubble']);
 /** heaps of sand, gravel and broken block left on the empty plots, with a spread each */
-export const HEAPS = []; for (const [seed, x0, x1, n, zone, z0 = -325, z1 = 325] of [[910, -325, 325, 46, ZONES[0]], [911, W0 + 5, SOUTH, 64, ZONES[1]], [912, W2 + 5, W0, 80, ZONES[2]], [913, W3 + 5, W2, 92, ZONES[3]], [914, -680, -564, 98, ZONES[4], 340, 460], [915, -770, -566, 104, ZONES[5], 470, 645], [916, -770, -566, 112, ZONES[6], 655, 834]]) { const r = rng(seed); for (let i = 0; i < 500 && HEAPS.length < n; i++) { const x = r.r(x0, x1), z = r.r(z0, z1); if (open(x, z, 3.5, zone) && HEAPS.every(h => hyp(h[0] - x, h[1] - z) > 14) && !(x > -112 && x < -78 && z > -94 && z < -50) && TREES.every(t => hyp(t[0] - x, t[1] - z) > 3)) HEAPS.push([x, z, r.r(.8, 2.3), r() * 3 | 0, r() * 1e5 | 0]); } for (const [x, z, s] of HEAPS) post(x, z, s * .75, 'heaps'); }
+export const HEAPS = []; for (const [seed, x0, x1, n, zone, z0 = -325, z1 = 325] of [[910, -325, 325, 46, ZONES[0]], [911, W0 + 5, SOUTH, 64, ZONES[1]], [912, W2 + 5, W0, 80, ZONES[2]], [913, W3 + 5, W2, 92, ZONES[3]], [914, -680, -564, 98, ZONES[4], 340, 460], [915, -770, -566, 104, ZONES[5], 470, 645], [916, -770, -566, 112, ZONES[6], 655, 834]]) { const r = rng(seed); for (let i = 0; i < 500 && HEAPS.length < n; i++) { const x = r.r(x0, x1), z = r.r(z0, z1); if (open(x, z, 3.5, zone) && HEAPS.every(h => hyp(h[0] - x, h[1] - z) > 14) && !(x > -112 && x < -78 && z > -94 && z < -50) && TREES.every(t => hyp(t[0] - x, t[1] - z) > 3)) HEAPS.push([x, z, r.r(.8, 2.3), r() * 3 | 0, r() * 1e5 | 0]); }}
+// Fixed gravel banks belong outside the zone loop.
+HEAPS.push([-1222,189,3.4,1,1311],[-1227,185,2.5,2,1312],[-1234,203,2.2,2,1313],[-1195,169,6.2,1,1215],[-1202,174,4,1,1217],[-1208,179,3.6,1,1218],[-1215,176,3.5,1,1216],[-1183,150,2.6,0,1201],[-1185,154,1.6,1,1202],[-1420,313,1.3,2,1203],[-768,-25,2.4,0,1204]);
+HEAPS.push([-781,-16,3.8,1,782],[-788,-12,2.8,1,785],[-797,-17,3.25,1,787],
+  [-816,-19,1.45,1,788],[-864,-29,1.75,0,861],[-868,-27,2.1,1,863]);
+for (const [x, z, s] of HEAPS) post(x, z, s * .75, 'heaps');
 /** homes keep a car on the drive */
 export const YARD = []; for (const y of YARDS) { const r = rng(y.L.seed + 3), f = y.sides.find(s => s.front), m = (f.gate[0] + f.gate[1]) / 2, at = v => [f.a[0] + (f.b[0] - f.a[0]) * m / f.len + f.n[0] * v, f.a[1] + (f.b[1] - f.a[1]) * m / f.len + f.n[1] * v]; if (r() < .72) { const [x, z] = at(2.9); if (near(x + f.n[0] * 2.3, z + f.n[1] * 2.3).d > .1 && TREES.every(t => hyp(t[0] - x, t[1] - z) > 2.2) && !SKIPS.some(k => hyp(k[0] - x, k[1] - z) < 3.4) && collide(x, z, .9).every((v, i) => Math.abs(v - [x, z][i]) < .01)) YARD.push([x, z, Math.atan2(-f.n[0], -f.n[1]) + (r() < .3 ? Math.PI : 0) + r.r(-.05, .05), y.L.seed]); } }
+
+import { arcades } from './arcade.js';
+for(const [id,{start,end,bays}] of Object.entries(arcades)){
+  for(let i=0;i<=bays;i++){
+    const z=start+(end-start)*i/bays;
+    box(-1490,-1489.56,Math.max(start,z-.12),Math.min(end,z+.12),3.5);
+  }
+  if(id==='3224')box(-1490,-1489.94,end-(end-start)/2,end,3.5);
+}
+box(-147,-109.6,-34.61,-34.41,2.26); // temporary site fence
+
+// Abu Zaki safety rails and tile sample stands outside Al Bdoor.
+for(let i=0;i<9;i++){
+  if(i===4)continue;
+  const x=-284.2-.7-i*1.26;
+  box(x-.36,x+.36,-39.66,-39.54,.67);
+}
+box(-171.64,-170.6,-10.85,-10.1,1.42);
+box(-163.84,-162.8,-11.38,-10.63,1.42);
+box(-284.11,-283.06,-43.28,-41.87,.88);
+// Shade supports at the recessed drive before the bend.
+for(const u of [1.5,9.407])for(const d of [.55,5.8])
+  post(-967.1+.99933*u+.03667*d,-74.7-.03667*u+.99933*d,.065);

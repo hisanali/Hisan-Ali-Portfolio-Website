@@ -1,5 +1,10 @@
+import {gravelCourt,longCanopy,villaTruck,twinDrive,gardenCourt,bendDetails,roseShades,roseBush} from './bend.js';
+import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
+import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
 import * as THREE from 'three';
+import { vergeSigns } from './row8.js';
+import { streetSheet } from './delivery-fronts.js';
 import { Build, fuse, place } from '../build.js';
 import { rng } from '../build-rng.js';
 import { D, lay } from '../decals.js';
@@ -27,13 +32,17 @@ const span = L => L.box ||= [Math.min(...L.p.map(q => q[0])), Math.max(...L.p.ma
 /** white lines: [x, z, along x, z, length, width, how worn]; broken wherever another street crosses */
 { const cross = (w, x, z, dx, dz, m) => WAYS.some(o => o !== w && Math.abs(o.p[0][0] - x) < 900 && o.p.some((p, i) => { if (!i) return 0; const a = o.p[i - 1], l = hyp(p[0] - a[0], p[1] - a[1]) || 1; return Math.abs((p[0] - a[0]) / l * dx + (p[1] - a[1]) / l * dz) < .9 && toSeg(x, z, a, p)[0] < o.w + m; }));
   for (const w of WAYS) { if (w.k !== 't' && w.k !== 'r' && w.w < 3.6) continue; const big = w.k === 't' || w.w >= 5.4, lines = big ? [[0, 3, 9], [-w.w + .35, 0, 3], [w.w - .35, 0, 3]] : [[0, 1.6, 7.5]]; let s0 = 0; const r = rng(w.id * 31 + 5), faint = r() < .55; if (!big && faint) continue;
-    for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .2) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (const [o, dash, step] of lines) { const len = dash || step; for (let s = dash ? (step - s0 % step) % step : 0; s < l - .3; s += step) { const m = Math.min(l, s + len), c = (s + m) / 2, x = a[0] + dx * c - dz * o, z = a[1] + dz * c + dx * o; if (x < -1640 || x > 1500 || z < -345 || z > (x < -556 ? 1250 : x < -260 ? 498 : 345) || cross(w, x, z, dx, dz, dash ? 1 : 1.5) || hyp(x - RING.x, z - RING.z) < 24) continue; if (o && near(x - dz * Math.sign(o) * .9, z + dx * Math.sign(o) * .9).d < -.05) continue; cell(x, z).paint.push([x, z, dx, dz, m - s, big ? .13 : .1, r.r(.62, .95) * (big ? 1 : .8)]); } } s0 += l; } } }
+    for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .2) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (const [o, dash, step] of lines) { const len = dash || step; for (let s = dash ? (step - s0 % step) % step : 0; s < l - .3; s += step) { const m = Math.min(l, s + len), c = (s + m) / 2, x = a[0] + dx * c - dz * o, z = a[1] + dz * c + dx * o; if (x < -1640 || x > 1500 || z < -345 || z > (x < -556 ? 1250 : x < -260 ? 498 : 345) || cross(w, x, z, dx, dz, dash ? 1 : 1.5) || hyp(x - RING.x, z - RING.z) < 24) continue; if (o && near(x - dz * Math.sign(o) * .9, z + dx * Math.sign(o) * .9).d < -.05) continue; const intensity=r.r(.62,.95)*(big?1:.8);
+      // Worn centre marks and no solid shoulder stripes past Arkan and Abu Zaki.
+      const shops=x<-145&&x>-321&&Math.abs(z-(-24.3+.025*x))<6.4&&Math.abs(dx)>.98;
+      if(shops&&(o||Math.abs(x+292.5)<3.2))continue;
+      cell(x,z).paint.push([x,z,dx,dz,m-s,big?.13:.1,shops?intensity*.65:intensity]); } } s0 += l; } } }
 /** speed humps where homes line the street, and give-way bars at the main road */
 import { within } from './ground.js';
 import { byId } from './plan.js';
 import { infill } from './housing.js';
 import { deliveryLots, deliveryRoute } from './warehouse-data.js';
-// No mapped traffic calming on the surveyed driving line. Suppress procedural bumps here.
+// Keep only mapped and observed humps along delivery routes.
 import { drives } from './drives.js';
 const guided=[deliveryRoute,...Object.values(drives)];
 const onDelivery=(x,z)=>guided.some(line=>line.some((p,i)=>i&&toSeg(x,z,line[i-1],p)[0]<8));
@@ -41,11 +50,46 @@ for(const h of mappedBumps)(cell(h[0],h[1]).humps ||= []).push(h);
 const HUMPS = []; { const r = rng(88); for (const w of WAYS) if (w.k === 'r') for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 55 || r() > .42) continue; const t = r.r(.35, .65), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (!onDelivery(x,z) && x > -692 && x < 330 && Math.abs(z) < 330 && HUMPS.every(h => hyp(h[0] - x, h[1] - z) > 60)) { HUMPS.push([x, z, (b[0] - a[0]) / l, (b[1] - a[1]) / l]); (cell(x, z).humps ||= []).push(HUMPS.at(-1)); } } }
 
 const ribbon = (b, m, x, z, dx, dz, l, w, y, c) => { const p = dx * l / 2, q = dz * l / 2, u = -dz * w / 2, v = dx * w / 2; b.quad(m, [x - p + u, y, z - q + v], [x + p + u, y, z + q + v], [x + p - u, y, z + q - v], [x - p - u, y, z - q - v], c); };
-function hump(b, [x, z, dx, dz]) { const W = 3.45, N = 9; for (const [o, h0, e, h1] of [[-1.5, .006, -.7, .075], [-.7, .075, .7, .075], [.7, .075, 1.5, .006]]) for (let i = 0; i < N; i++) { const u0 = -W + 2 * W * i / N, u1 = u0 + 2 * W / N, P = (s, u, y) => [x + dx * s - dz * u, y, z + dz * s + dx * u]; b.quad('stone', P(o, u1, h0), P(e, u1, h1), P(e, u0, h1), P(o, u0, h0), i % 2 ? 0xcfa43c : 0x4a4844); } }
+function hump(b, [x, z, dx, dz, W=3.45]) { if(x===-292.5||x===-980.1){
+    // Clip each faded diagonal stripe to the width of the asphalt.
+    for(const [a,h,c,k] of [[-1.5,.006,-.7,.075],[-.7,.075,.7,.075],[.7,.075,1.5,.006]]){
+      const p=(s,v,y)=>[x+dx*s-dz*v,y,z+dz*s+dx*v];
+      b.quad('stone',p(a,W,h),p(c,W,k),p(c,-W,k),p(a,-W,h),0x69655e);
+      const edge=(s,u,y)=>p(s,Math.max(-W,Math.min(W,u+s*(x===-980.1?.14:.68))),y+.003);
+      for(let u=-W-1.1;u<W+1.1;u+=.72){
+        const slope=x===-980.1?.14:.68;
+        if(u+.31+c*slope<=-W||u+a*slope>=W)continue;
+        b.quad('paint',edge(a,u+.31,h),edge(c,u+.31,k),edge(c,u,k),edge(a,u,h),x===-980.1?0xb49a61:0xc6a356);
+      }
+    }
+    return;
+  }
+  const N = W>4?13:9; for (const [o, h0, e, h1] of [[-1.5, .006, -.7, .075], [-.7, .075, .7, .075], [.7, .075, 1.5, .006]]) for (let i = 0; i < N; i++) { const u0 = -W + 2 * W * i / N, u1 = u0 + 2 * W / N, P = (s, u, y) => [x + dx * s - dz * u, y, z + dz * s + dx * u]; b.quad('stone', P(o, u1, h0), P(e, u1, h1), P(e, u0, h1), P(o, u0, h0), i % 2 ? (W>4?0xb89853:z===667?0x948360:0xcfa43c) : 0x4a4844); } }
 /** a galvanised street light with a thin tapering pole, hand hole, bracket and flat lantern */
 function post(b, [x, z, dx, dz, h, arm], n) { b.at(place(x, 0, z, Math.atan2(dx, dz))); const c = n % 7 === 3 ? 0x8f9695 : 0xa9afae; b.box('stone', -.28, .28, 0, .09, -.28, .28, 0xa79f90, 'b'); b.cyl('metal', 0, .09, 0, .16, .16, .03, 12, c); b.cyl('metal', 0, .1, 0, .095, .05, h - .3, 12, c); b.box('metal', -.05, .05, .7, 1.05, .07, .1, 0x7f8685); for (const [u, v] of [[.12, .12], [-.12, .12], [.12, -.12], [-.12, -.12]]) b.cyl('metal', u, .1, v, .014, .014, .06, 6, 0x6d6c68); let p = [0, h - .3], N = 6; for (let i = 1; i <= N; i++) { const t = i / N, q = [arm * t, h - .3 + .3 * Math.sin(t * PI / 2)], l = hyp(q[0] - p[0], q[1] - p[1]), g = new THREE.CylinderGeometry(.035, .035, l + .01, 8).rotateX(Math.atan2(q[0] - p[0], q[1] - p[1])); b.geo('metal', g, c, place(0, (p[1] + q[1]) / 2, (p[0] + q[0]) / 2)); p = q; } b.box('metal', -.13, .13, h - .05, h + .05, arm - .15, arm + .5, 0x8a9190); b.box('glow', -.1, .1, h - .062, h - .05, arm - .02, arm + .42, 0xffffff, 't'); if (n % 5 === 2) { b.box('plain', -.17, .17, 2.1, 2.55, .085, .1, [0x1d4f86, 0xd8d3c6, 0x9a2f27][n % 3]); b.box('plain', -.13, .13, 2.15, 2.5, .1, .104, 0xf1eee4); } b.at(null); }
 /** the municipality's wheeled skip: dented green steel, black lid ajar, bags beside it */
-function skip(b, [x, z, a, n], s) { const r = rng(s * 13 + 3); for (let i = 0; i < n; i++) { const c = r.pick([0x3f6b4a, 0x37614a, 0x4a7350, 0x60705f]), X = n > 1 ? (i - .5) * 1.62 : 0; b.at(place(x, 0, z, a).multiply(place(X, 0, 0, r.r(-.08, .08)))); const P = (u, y, v) => { const k = .82 + .18 * (y - .2) / .9; return [u * .68 * k, y, v * .5 * k]; }, A = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let j = 0; j < 4; j++) { const [p, q] = [A[j], A[(j + 1) % 4]]; b.quad('metal', P(q[0], .2, q[1]), P(p[0], .2, p[1]), P(p[0], 1.1, p[1]), P(q[0], 1.1, q[1]), c); } for (let u = -.5; u < .6; u += .25) for (const v of [-.49, .47]) b.box('metal', u - .02, u + .02, .24, 1.06, v - .02, v + .02, c, 'tb'); b.box('metal', -.72, .72, 1.06, 1.12, -.54, .54, c, ''); for (const e of [-1, 1]) { b.cyl('metal', e * .8, .84, 0, .035, .035, .06, 8, 0x8a8c88); b.box('metal', e * .74 - .06, e * .74 + .06, .8, .9, -.03, .03, 0x787a76); } const open = r() < .55; b.quad('dark', [-.7, 1.13, .52], [.7, 1.13, .52], [.7, open ? 1.75 : 1.24, open ? .72 : -.52], [-.7, open ? 1.75 : 1.24, open ? .72 : -.52], 0x2c2e2e); b.quad('dark', [.7, 1.12, .53], [-.7, 1.12, .53], [-.7, open ? 1.74 : 1.23, open ? .73 : -.51], [.7, open ? 1.74 : 1.23, open ? .73 : -.51], 0x242626); if (open) b.box('dark', -.62, .62, .9, 1.02, -.45, .45, 0x1b1a18, 'bnsew'); for (const u of [-.5, .5]) for (const v of [-.36, .36]) b.geo('dark', new THREE.CylinderGeometry(.1, .1, .06, 12).rotateZ(PI / 2), 0x3a3a38, place(u, .1, v)); }
+function skip(b, [x, z, a, n,style], s) {
+  if(style==='rust'){
+    b.at(place(x,0,z,a));
+    b.box('metal',-.72,.72,.08,1.39,-.51,.51,0x9f623f);
+    for(const s of [-1,1]){
+      b.box('metal',s*.66-.05,s*.66+.05,.02,1.51,-.57,.57,0x795133);
+      b.box('metal',-.59,.59,.89,1.25,s*.52-.02,s*.52+.02,0x704633);
+      b.box('metal',-.39,.39,1.05,1.18,s*.55-.01,s*.55+.01,0x392f26);
+    }
+    for(let i=0;i<7;i++)b.box('metal',-.73,.73,1.39+i*.055,1.45+i*.055,-.52+i*.055,.52-i*.055,0x805638);
+    b.at(null);return;
+  }
+  if(style==='rubble'){b.at(place(x,0,z,a));rubbleSkip(b);b.at(null);return;}
+ const r = rng(s * 13 + 3); for (let i = 0; i < n; i++) { const c = style?(style==="grey"?0x898773:0x292c2b):r.pick([0x3f6b4a, 0x37614a, 0x4a7350, 0x60705f]), X = n > 1 ? (i - .5) * 1.62 : 0; b.at(place(x, 0, z, a).multiply(place(X, 0, 0, r.r(-.08, .08)))); const P = (u, y, v) => { const k = .82 + .18 * (y - .2) / .9; return [u * .68 * k, y, v * .5 * k]; }, A = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let j = 0; j < 4; j++) { const [p, q] = [A[j], A[(j + 1) % 4]]; b.quad('metal', P(q[0], .2, q[1]), P(p[0], .2, p[1]), P(p[0], 1.1, p[1]), P(q[0], 1.1, q[1]), c); } for (let u = -.5; u < .6; u += .25) for (const v of [-.49, .47]) b.box('metal', u - .02, u + .02, .24, 1.06, v - .02, v + .02, c, 'tb'); if(style){
+    for(const side of [-1,1]){
+      const z=side*.509;
+      b.box('metal',-.22,.22,.58,.84,z-.01,z+.01,0xb7b9ae);
+      b.box('metal',-.204,.204,.594,.826,z-.013,z+.013,0x313639);
+      for(let i=-2;i<=2;i++)b.box('plain',i*.056-.011,i*.056+.012,.658,.764,z-.016,z+.016,0xadafa6);
+    }
+  }
+  b.box('metal', -.72, .72, 1.06, 1.12, -.54, .54, c, ''); for (const e of [-1, 1]) { b.cyl('metal', e * .8, .84, 0, .035, .035, .06, 8, 0x8a8c88); b.box('metal', e * .74 - .06, e * .74 + .06, .8, .9, -.03, .03, 0x787a76); } const open = style==="full"||r() < .55; b.quad('dark', [-.7, 1.13, .52], [.7, 1.13, .52], [.7, open ? 1.75 : 1.24, open ? .72 : -.52], [-.7, open ? 1.75 : 1.24, open ? .72 : -.52], 0x2c2e2e); b.quad('dark', [.7, 1.12, .53], [-.7, 1.12, .53], [-.7, open ? 1.74 : 1.23, open ? .73 : -.51], [.7, open ? 1.74 : 1.23, open ? .73 : -.51], 0x242626); if (open) b.box('dark', -.62, .62, .9, 1.02, -.45, .45, 0x1b1a18, 'bnsew'); for (const u of [-.5, .5]) for (const v of [-.36, .36]) b.geo('dark', new THREE.CylinderGeometry(.1, .1, .06, 12).rotateZ(PI / 2), 0x3a3a38, place(u, .1, v)); }
   b.at(place(x, 0, z, a)); for (let i = 0; i < 1 + r() * 4; i++) { const g = new THREE.SphereGeometry(r.r(.17, .3), 9, 7), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const q = 1 + .16 * Math.sin(P.getX(k) * 31 + i) * Math.cos(P.getZ(k) * 27); P.setXYZ(k, P.getX(k) * q, Math.max(-.12, P.getY(k)) * .85 * q, P.getZ(k) * q); } g.computeVertexNormals(); b.geo('plain', g, r.pick([0x23262a, 0xe9e7e0, 0x2f5f96, 0x24272b]), place(r.r(-1, 1) * (n + .5), .13, r() < .6 ? -.85 : .8, r() * 6)); } for (let i = 0; i < 3; i++) if (r() < .6) { const u = r.r(-1.8, 1.8), v = -.9; b.at(place(x, 0, z, a).multiply(place(u, 0, v, r() * 6))); b.box('stone', -.24, .24, 0, r.r(.12, .34), -.17, .17, 0xb08a5c, 'b'); } b.at(null); lay(b, D.spill, x, .012, z, 2.6 + n, 2.4, a); }
 /** builders' leavings: a slumped cone of sand or gravel, or broken block and tile */
 function heap(b, [x, z, s, k, seed]) { const r = rng(seed); if (k < 2) { const g = new THREE.CylinderGeometry(0, s, s * .55, 22, 7), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const X = P.getX(i), y = P.getY(i) + s * .275, Z = P.getZ(i), a = Math.atan2(Z, X), t = y / (s * .55), q = 1 + .2 * Math.sin(a * 3 + seed) + .1 * Math.sin(a * 7 + y * 9), f = t > .8 ? 1 - (t - .8) * 1.1 : 1; P.setXYZ(i, X * q, y * f - .02, Z * q * (1.15)); } g.computeVertexNormals(); b.geo('sand', g, k ? 0xb5ada0 : 0xe2c190, place(x, 0, z, r() * 6)); if (k) for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = s * r.r(.5, 1.5); const q = new THREE.IcosahedronGeometry(r.r(.03, .09), 0); b.geo('stone', q, 0x9d958a, place(x + Math.cos(a) * d, .03, z + Math.sin(a) * d, r() * 6)); } return; }
@@ -62,6 +106,42 @@ function* detail(W, c, tier, g) {
   for (const [x, z, dx, dz, l, w, k] of c.paint) ribbon(b, 'paint', x, z, dx, dz, l, w, .014, [k, k, k * .97].reduce((s, v) => s << 8 | Math.round(v * 238), 0)); for (const h of c.humps || []) hump(b, h); c.posts.forEach((p, i) => post(b, p, i + Math.abs(p[0] | 0))); c.skips.forEach((s, i) => skip(b, s, i + Math.abs(s[1] | 0))); for (const h of c.heaps) heap(b, h); if (Math.abs(c.x - RING.x) < CELL / 2 && Math.abs(c.z - RING.z) < CELL / 2) isle(b); if(c===emaarCell)isle(b,EMAAR,EMAAR.r); wear(b, c); yield; yield* flush();
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
+  if(c.plots.some(l=>l.id===3213)){ b.at(null); roadParking(b); shadesAndSign(b); }
+  if(c.plots.some(l=>l.id===34)){
+    b.at(null);
+    for(let i=0;i<8;i++)ribbon(b,'paint',-149.7-i*2.77,-18.55+i*.16,.066,.998,4.7,.065,.048,0xe2dcd0);
+  }
+  if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
+  if(c.plots.some(l=>l.id===2268))bendDetails(b);
+  if(c.plots.some(l=>l.id===2273))roseShades(b);
+  if(c.plots.some(l=>l.id===2225))roseBush(b);
+  if(c.plots.some(l=>l.id===2347))gardenCourt(b);
+  if(c.plots.some(l=>l.id===2298))twinDrive(b);
+  if(c.plots.some(l=>l.id===2306))villaTruck(b);
+  if(c.plots.some(l=>l.id===2224))longCanopy(b);
+  if(c.plots.some(l=>l.id===2330))gravelCourt(b);
+  if(c.plots.some(l=>l.id===800))vergeSigns(b);
+  if(c.plots.some(l=>l.id===447)){
+    b.at(null);
+    for(const x of [-510.8,-495.4])for(let z=-62;z<-44;z+=2.75)
+      b.box("plain",x,x+5.1,.045,.055,z,z+.095,0xd3bc78);
+  }
+  if(c.plots.some(l=>l.id===502)){
+    // Approximate forecourt position, clear of the fuel access lane.
+    b.at(null);
+    b.box('wall',-360.7,-357.3,0,3.55,-60,-56,0xedece6);
+    b.box('metal',-357.32,-357.24,.32,2.52,-58.6,-57.4,0xbab4a7);
+    for(let i=0;i<2;i++)b.box('stone',-357.3,-356.95+i*.32,0,.32-i*.16,-58.8,-57.2,0xaaa8a2);
+    for(let i=0;i<4;i++){
+      const angle=Math.PI+i*Math.PI/2,r=i%2?2:1.7,depth=i%2?1.7:2;
+      b.at(place(-359-Math.sin(angle)*depth,0,-58-Math.cos(angle)*depth,angle));
+      streetSheet.sign(b,'nbo',-r,r,2.65,3.49,.09,0x142958,false);
+    }
+    b.at(null);
+  }
+  if(c.plots.some(l=>l.id===3224)){b.at(null);truckCourt(b);}
+  if(c.plots.some(l=>l.id===3058)){b.at(null);container(b);}
+  if(c.plots.some(l=>l.id===2099)){b.at(null);playCorner(b);}
   for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else { yield* raise(b, L, ownWall); if (isRow(L)) { row(b, L); yield; } outside(b, L); } b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
 }
 export { detail, cells };

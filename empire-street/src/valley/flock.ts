@@ -7,6 +7,7 @@ import { LOOKS, surround } from '../gfx/finish';
 import { lightStreetSurfaces, nightLens } from '../gfx/night';
 import { waterClock } from '../gfx/open-water';
 import { LEAF_GLSL, LEAF_LIT, LEAF_TILT, leafTile } from './foliage';
+import { AJAR_CUT, AJAR_IS, AJAR_PARS, AJAR_VERT, ajar } from './ajar';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
 
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
@@ -64,9 +65,9 @@ function flockMaterial(sway: number) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, alphaToCoverage: true });
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
+    Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS, ...(sway > 0 ? {} : ajar) });
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? 'varying vec4 vLeaf;\n' : 'varying vec4 vSkin;\n');
-    shader.vertexShader = vary + BAND_PARS + 'uniform float uBreeze, uGust; uniform vec3 uWho;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader = vary + (sway > 0 ? '' : AJAR_VERT) + BAND_PARS + 'uniform float uBreeze, uGust; uniform vec3 uWho;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         ${sway > 0 ? `{
           vec3 root = instanceMatrix[3].xyz;
@@ -78,10 +79,10 @@ function flockMaterial(sway: number) {
       #else${sway > 0 ? '' : FLUTTER('(modelMatrix * vec4(position, 1.)).xz')}
         vSnowW = (modelMatrix * vec4(transformed, 1.)).xyz;${BAND('vSnowW.xz')}
       #endif
-      vSnowN = normalize(objectNormal);${sway > 0 ? ' vLeaf' : ' vSkin'} = vec4(position, length(normal));`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
-    shader.fragmentShader = vary + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight; varying float vIn, vOut;
+      vSnowN = normalize(objectNormal);${sway > 0 ? ' vLeaf' : ' vSkin'} = vec4(position, length(normal));${sway > 0 ? '' : AJAR_IS}`).replace('#include <project_vertex>', '#include <project_vertex>' + BEHIND);
+    shader.fragmentShader = vary + (sway > 0 ? '' : AJAR_PARS) + AIR_PARS + `uniform vec3 uEye, uWho; uniform float uSight; varying float vIn, vOut;
       ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-${MELT}${SIGHT_CUT}`);
+${sway > 0 ? '' : AJAR_CUT('vSnowW')}${MELT}${SIGHT_CUT}`);
     fadeOut(mat, shader, sway > 0 ? 'sightLeft * melt * leafLeft' : 'sightLeft * melt');
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
       float kHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -179,17 +180,19 @@ export const wallMaterial = flockMaterial(0), leafMaterial = flockMaterial(1);
 
 /** No two rooms are lit alike: some burn low, some are cooler, and none is even from corner to corner. */
 nightLens.onBeforeCompile = (shader) => {
-  shader.vertexShader = 'varying vec3 vRoomAt;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  Object.assign(shader.uniforms, ajar);
+  shader.vertexShader = 'varying vec3 vRoomAt;\n' + AJAR_VERT + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     { vec4 at = vec4(transformed, 1.);
     #ifdef USE_INSTANCING
       at = instanceMatrix * at;
     #endif
-    vRoomAt = (modelMatrix * at).xyz; }`);
-  shader.fragmentShader = `varying vec3 vRoomAt;
+    vRoomAt = (modelMatrix * at).xyz; }${AJAR_IS}`);
+  shader.fragmentShader = AJAR_PARS + `varying vec3 vRoomAt;
     float roomHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
     float roomNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.);
       return mix(mix(mix(roomHash(i), roomHash(i + e.yxx), f.x), mix(roomHash(i + e.xyx), roomHash(i + e.yyx), f.x), f.y), mix(mix(roomHash(i + e.xxy), roomHash(i + e.yxy), f.x), mix(roomHash(i + e.xyy), roomHash(i + e.yyy), f.x), f.y), f.z); }
     ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    ${AJAR_CUT('vRoomAt')}
     { float whose = roomNoise(vRoomAt * vec3(.42, .3, .42)), within = roomNoise(vRoomAt * 1.7 + 9.);
       diffuseColor.rgb *= mix(.5, 1.12, smoothstep(.22, .72, whose)) * (.72 + .5 * within); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.86, 1.02, 1.32), smoothstep(.62, .8, roomNoise(vRoomAt * .31 + 40.))); }`);
 };

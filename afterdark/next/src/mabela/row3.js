@@ -201,7 +201,30 @@ function tyre(b, L, q, far) { const len = q.len, r = rng(55), C = 0xd9d2c0, Y = 
 const TYRES = [[5.6, -1.7, 5, 0], [6.5, -1.5, 3, 0], [7.4, -1.25, 3, 0], [.95, -1.0, 5, 1], [.55, -1.75, 4, 1], [1.35, -1.75, 6, 0], [2.0, -1.4, 3, 0]];
 
 /** walls drawn here; any other falls to row2.js, row.js or houses.js */
-const E = e => e.n[0] > .9, WE = e => e.n[0] < -.9, SO = e => e.n[1] > .9, NO = e => e.n[1] < -.9, HERE = { 308: [mamlkah, E], 21: [dynamic, E], 310: [bakery, E], 14: [fish, NO], 7: [seatmaker, E], 311: [repair, NO], 29: [volt, WE], 23: [ultra, SO], 55: [tyre, SO] };
+const E = e => e.n[0] > .9, WE = e => e.n[0] < -.9, SO = e => e.n[1] > .9, NO = e => e.n[1] < -.9, HERE = { 308: [hardwareCorner, e=>E(e)||NO(e)], 21: [dynamic, E], 310: [bakery, E], 14: [fish, NO], 7: [seatmaker, E], 311: [repair, NO], 29: [volt, WE], 23: [ultra, SO], 55: [tyre, SO] };
 export const ownWall = (L, q) => HERE[L.id] ? HERE[L.id][1](q.e) : own2(L, q);
 export const isRow = L => !!HERE[L.id] || isRow2(L);
 export function row(b, L, far = false) { const h = HERE[L.id]; if (!h) return row2(b, L, far); for (const q of design(L).E) if (h[1](q.e)) { b.at(q.M); h[0](b, L, q, far); b.at(null); } }
+
+function hardwareCorner(b,L,q,far){
+  if(E(q.e))return mamlkah(b,L,q,far);
+  const w=q.len,c=0xeee3c7;
+  wall(b,L,w,[],c,far);
+  for(const x of [2,6,10,16,20]){
+    b.pane(x-1,x+1,8.89,10.75,-.06,0,4);
+    b.box('metal',x-.04,x+.04,8.89,10.75,-.12,0,0xf7f6ed);
+  }
+  for(const [a,e] of [[.15,11.9],[14,w-.15]]){
+    for(const [y,t] of [[.2,3.65],[5.2,8.1]]){
+      b.face('plain',a,e,y,t,-.06,y<1?0x434744:0x858982);
+      b.face('glass',a,e,y,t,-.07,0x95a5aa);
+      for(let x=a;x<e;x+=2)b.box('metal',x,x+.06,y,t,-.13,0,0xd4d1c5);
+    }
+    for(const x of [a,e-.32])b.box('wall',x,x+.32,0,3.7,-.32,0,0xe3a820);
+    b.box('board',a,e,3.62,5.2,-.44,0,0x16181c);
+    for(const [key,l,r] of [['mamE',.04,.35],['mamA',.37,.65],['mamM',.7,.92]])
+      sign(b,key,a+l*(e-a),a+r*(e-a),3.78,5.05,.46,0x16181c,far);
+  }
+  b.box('wall',11.94,13.96,0,13.65,-.4,0,c);
+  for(const y of [.1,5.65,10.65])b.pane(12.36,13.54,y,y+1.93,-.45,0,3);
+}

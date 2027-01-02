@@ -1,3 +1,4 @@
+import {streetSheet} from './delivery-fronts.js';
 // Fronts done again after being put beside their photographs: Stoneman, Al Bdr and the shop at the end of the Capital Marble block, and the meat shop.
 // Outsides only; lettering is ours, phone and registration numbers left out.
 import * as THREE from 'three';
@@ -46,14 +47,11 @@ export const noonMaterials = W => { materials(W); dull(W, 'noon'); };
 const put = (b, n, a, e, p, q, z, far, off = .06) => far ? print(b, 'noon', n, a, e, p, q, z - .015) : raised(b, n, a, e, p, q, z - .004, off);
 const paper = (b, n, a, e, p, q, z) => print(b, 'noondull', n, a, e, p, q, z);
 
-/* ---- 34, front: Stoneman from the alley's corner, Al Bdr, and one more ---- */
+/* ---- 34, front: Al Sommur Land and Al Bdoor Ceramics ---- */
 function stone(b, L, q, far) {
   const len = q.len, r = rng(341), F = .18, Y = 3.0, X = len, bd = far ? 'wall' : 'board', B1 = 5.72;
   const bays = [[13.25, 16.75], [10.75, 12.25], [8.95, 10.0], [4.75, 8.05], [.95, 3.6]], lit = [[16.9, 18.0, 'tools1'], [12.35, 13.1, 'tools2'], [10.08, 10.68, 'tools3']];
-  const W = [6.0, 9.25].flatMap((y, i) => [[14.1, 1.05], [10.6, .9], [6.6, .9], [3.0, .9]].map(([x, w], j) => ({ x0: x - w, x1: x + w, y0: y, y1: y + 1.75, nx: 2, d: .2, f: 0x2f5f9a, lit: (i * 5 + j * 3) % 8 === 2 })));
-  wall(b, L, len, [...bays.map(([a, e]) => cut(a, e, F, Y)), ...W], PALE, far); courses(b, len, G0, bays.map(([a, e]) => [a, e, 0, Y]), 0x9b958d, far); upper(b, len, L.h, W, far); for (const [x, y] of [[17.3, 9.3], [8.75, 9.3], [4.8, 6.2]]) jali(b, x, y, y + 1.3, .55, SUR, far);
-  // three boards side by side, the first as wide as its shop and nearly as tall as the glass
-  b.box(bd, 8.6, X + .04, Y + .06, B1, -.42, 0, 0x2f2c30, 's'); put(b, 'stone', X - .06, 8.68, Y + .1, B1 - .04, -.42, far, .08); b.box(bd, 4.25, 8.56, Y + .1, 5.5, -.3, 0, 0x1b1c1f, 's'); put(b, 'badr', 8.5, 4.31, Y + .14, 5.46, -.3, far, .06); for (const [a, e, p, s] of [[4.25, 8.56, Y + .1, Y + .3], [4.25, 8.56, 5.3, 5.5], [4.25, 4.45, Y + .3, 5.3], [8.36, 8.56, Y + .3, 5.3]]) b.box(bd, a, e, p, s, -.36, -.3, 0xa9a6a0, 's'); b.box(bd, .6, 4.2, Y + .1, 5.2, -.2, 0, 0x3a3d42, 's'); put(b, 'veto', 4.0, 1.1, Y + .25, 5.05, -.2, far, .05);
+  ceramicFront(b,L,q,far,bays);
   if (far) { for (const [a, e] of bays) b.pane(a, e, .3, Y, -.03, 2, 7, 5); for (const [a, e] of lit) b.box('neon', a, e, .3, Y - .15, -.1, 0, 0xe9eef0, 's'); return; }
   b.box('stone', -.02, X + .3, 0, F, -1.15, 0, 0x8b8882, 'b'); b.box('stone', -.02, X + .34, F - .03, F, -1.2, -1.15, 0xa19d96, 'b'); for (let x = .9; x < X; x += 1.2) b.box('plain~', x - .004, x + .004, 0, F, -1.202, -1.2, 0x6e6b66, 'stb');
   sub(b, place(0, F, 0), () => {
@@ -100,3 +98,33 @@ const mine = (L, q) => { const h = HERE[L.id]; return !!h && h[1](q.e) && q.len 
 export const ownWall = (L, q) => mine(L, q) || own1(L, q);
 export const isRow = L => !!HERE[L.id] || isRow1(L);
 export function row(b, L, far = false) { if (isRow1(L)) row1(b, L, far); if (HERE[L.id]) for (const q of design(L).E) if (mine(L, q)) { b.at(q.M); HERE[L.id][0](b, L, q, far); b.at(null); } }
+
+// July 2024 street-facing elevation. The return around the cut corner is separate.
+function ceramicFront(b,L,q,far,bays){
+  const w=q.len,m=w/2,c=0xeeeae2,blue=0x254dba;
+  wall(b,L,w,bays.map(([a,e])=>cut(a,e,.18,3)),c,far);
+  for(const [a,e,key] of [[0,m,'bdoor'],[m,w,'sommur']]){
+    streetSheet.sign(b,key,a+.09,e-.09,3.27,5.21,.36,0x171619,far);
+    b.at(q.M);
+    if(!far&&key==='bdoor'){
+      for(const [x,n] of [[1.55,25],[3.03,40],[5.49,25],[7.36,40]])
+        streetSheet.print(b,'westShopup','offer'+n,x+.39,x-.39,1.33,2.61,-.16);
+      // Paired stone sample racks, clear of both entrances.
+      for(const x of [.65,8.48]){
+        b.box('metal',x-.51,x+.51,.03,.17,-2.12,-1.4,0x484647);
+        for(let j=0;j<4;j++){
+          const z=-2.1+j*.17;
+          b.box('stone',x-.43,x+.43,.17,.83+j*.14,z,z+.075,[0xbeb7a4,0x59575a,0xe9dfd0,0x817568][j]);
+        }
+      }
+    }
+  }
+  for(const x of [1,w-2])for(const y of [6,9.1])jali(b,x+.5,y,y+1.65,1,0xa39889,far);
+  for(const x of [m-4.8,m+3.15])b.box('render',x,x+1.65,5.34,10.83,-.18,0,blue);
+  b.box('render',m-3.15,m+3.15,9.27,10.83,-.18,0,blue);
+  b.box('render',m-.82,m+.82,6,7.65,-.19,0,blue);
+  if(!far){
+    for(let x=.45;x<w;x+=1.55)b.face('plain',x,x+.016,5.35,L.h,-.21,0x8c8a84);
+    for(let y=5.36;y<L.h;y+=1.55)b.face('plain',0,w,y,y+.018,-.21,0x8c8a84);
+  }
+}

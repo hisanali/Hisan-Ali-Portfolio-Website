@@ -22,13 +22,49 @@ export const PARKED = [[9.0, -14.6, .02, 'pickup', INK], [6.1, -14.4, -.03, 'suv
   [-14.5,16.3,PI/2+.13,'sedan', WHT], [-14.5,20,PI/2,'sedan',SIL],
   // the four nose-in under the hotel's sun sails
   [15.9, 37.7, PI + .05, 'suv', WHT], [19.1, 37.9, PI - .04, 'suv', INK], [28.3, 37.7, PI + .06, 'suv', SIL], [31.4, 37.8, PI + .22, 'sedan', [.05, .25, .33]]];
+// Forecourts on the western approach, clear of the gate openings.
+PARKED.push([-1526.7,674,.5*PI,"sedan",WHT],[-1526.7,677,.5*PI,"sedan",INK],[-1526.7,680,.5*PI,"suv",WHT],[-1526.7,702,.5*PI,"sedan",WHT],[-1526.7,705,.5*PI,"sedan",[.28,.03,.04]],[-1526.7,708,.5*PI,"sedan",NAVY]);
+PARKED.push([-1525,636,PI/2,'sedan',WHT],[-1525,639,PI/2,'suv',INK],[-1525,645,PI/2,'sedan',SIL],[-1525,648,PI/2,'suv',INK],[-1525,655,PI/2,'sedan',NAVY],[-1525,661,PI/2,'suv',WHT],
+  [-1494,642,-PI/2,'sedan',SIL],[-1494,646,-PI/2,'suv',INK],
+  [-837,-62,3.06,'sedan',WHT],[-826,-62,3.12,'sedan',[.45,.025,.015]],[-811,-62,2.8,'suv',INK],[-803,-62,2.9,'sedan',SIL]);
+PARKED.push([-1151,118,.68,'suv',INK],[-1175,88,-.8,'sedan',WHT],[-1178,85,-.8,'sedan',SIL],
+  [-1411,304,.72,'sedan',WHT],[-1415,307,.72,'sedan',WHT],[-1442,337,.74,'hatch',SIL],[-1439,334,.74,'suv',INK]);
+PARKED.push([-1071,-21,-2.22,'sedan',SIL],[-1049,-39,-2.37,'sedan',INK],
+  [-1046,-42,-2.35,'pickup',WHT],[-1298,197,-2.45,'sedan',INK],
+  [-1305,203,.94,'sedan',WHT]);
+PARKED.push([-1497,881,-Math.PI/2,"pickup",[.88,.51,.04]],[-1497,871,-Math.PI/2,"sedan",SIL],[-1533,906,-Math.PI/2,"suv",[.84,.45,.04]],[-1534,913,-Math.PI/2,"sedan",WHT]);
+PARKED.push([-191.5,-52,1.54,'sedan',WHT],[-191.5,-55.3,1.55,'suv',INK],[-191.5,-59,1.56,'sedan',SIL]);
+// Parking row beneath the palms, facing the ceramic shops.
+PARKED.push([-153.85,-18.24,.06,'sedan',WHT],[-159.39,-17.91,.05,'sedan',[.36,.045,.037]],[-162.16,-17.77,.06,'sedan',INK]);
+PARKED.push([-960,-71,.045,"sedan",[.32,.04,.035]],[-976,-63,1.45,"sedan",SIL],
+  [-1332,226,.67,"sedan",WHT],[-1334.5,228,.67,"sedan",[.29,.03,.036]],[-1130.8,39.5,.66,"sedan",INK]);
+PARKED.push([-431,-58,.06,'sedan',WHT],[-422,-58,-.08,'suv',INK],[-375,-58,.04,'suv',WHT]);
+PARKED.push([-919,-32,.8,'sedan',[.45,.032,.028]],[-856,-34,.92,'sedan',SIL]);
+PARKED.push([-1000,-18,.91,'suv',SIL],[-1013,-8,.87,'sedan',INK]);
+PARKED.push([-1086,-16,.77,'suv',WHT],[-1090,4,.77,'suv',NAVY],[-1031,5,.77,'sedan',INK]);
+PARKED.push([-1158,56,.89,'suv',WHT],[-1165,67,.89,'sedan',WHT]);
+PARKED.push([-1199,102,.95,'sedan',WHT],[-1202,104,.95,'pickup',WHT],
+  [-1205,106,.95,'hatch',STEEL],[-1208,108,.95,'sedan',SIL],[-1223,119,.76,'sedan',SIL]);
+PARKED.push([-1252,155,.84,'sedan',WHT],[-1250,153,.84,'suv',SIL],[-1294,193,.74,'suv',INK],[-1291,190,.74,'sedan',WHT]);
+PARKED.push([-1380,283,.686,'sedan',WHT],[-1361,260,.78,'sedan',SIL],
+  [-1358,257,.78,'sedan',WHT],[-1355,254,.78,'sedan',INK],[-1352,251,.78,'sedan',[.33,.04,.03]]);
 export const KERB = [], YARDCARS = [];
-{ const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(k => hyp(k[0] - x, k[1] - z) > (Math.abs(Math.sin(k[2] - a)) > .35 ? 4.7 : 2.45)); };
+{ const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(([X,Z,A])=>{
+    const dx=X-x,dz=Z-z;
+    if(dx*dx+dz*dz>30)return true;
+    // Project both parked footprints onto the axes of each vehicle.
+    const u=Math.abs(Math.sin(A-a)),v=Math.abs(Math.cos(A-a));
+    return [a,A].some(t=>Math.abs(dx*Math.cos(t)-dz*Math.sin(t))>1.02*(1+v)+2.32*u ||
+      Math.abs(dx*Math.sin(t)+dz*Math.cos(t))>2.32*(1+v)+1.02*u);
+  }); };
   for (const { L, e, d } of COURTS) { if (L.id>=1600 && L.id<1700) continue; const r = rng(L.seed + Math.round(e.len * 9)), work = L.kind === 'work' || L.kind === 'yard', full = L.id>=1900 ? (L.kind==='shed'?.085:.18) : work ? .34 : L.x > -140 && L.x < 160 && Math.abs(L.z) < 130 ? .56 : .38, in_ = Math.atan2(-e.n[0], -e.n[1]), pitch = 2.75; if (d < 4.4) { if (d > 2.4 && e.rd > 2.9) for (let u = 3 + r() * 3; u < e.len - 3; u += r.r(5.8, 11)) { if (r() > full) continue; const v = e.rd - 1.35, x = e.a[0] + (e.b[0] - e.a[0]) * u / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * u / e.len + e.n[1] * v, a = in_ + PI / 2 + (r() < .3 ? PI : 0) + r.r(-.03, .03); if (fits(x, z, a)) { cars.push([x, z, a]); KERB.push([x, z, a, r.pick(['sedan', 'suv', 'hatch', 'sedan', 'pickup'])]); } } continue; }
     for (let u = 1.7; u < e.len - 1.2; u += pitch) { if (r() > full) continue; const v = Math.max(3.7, Math.min(d - 2.5, 4.1)) + r.r(-.3, .35), w = u + r.r(-.16, .16), a = in_ + (r() < .16 ? PI : 0) + r.r(-.06, .06), x = e.a[0] + (e.b[0] - e.a[0]) * w / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * w / e.len + e.n[1] * v; if (!fits(x, z, a)) continue; cars.push([x, z, a]); YARDCARS.push([x, z, a, r.pick(work ? ['pickup', 'pickup', 'sedan', 'van', 'suv', 'hatch', 'wagon'] : ['suv', 'sedan', 'sedan', 'suv', 'hatch', 'pickup', 'sedan', 'wagon'])]); } }
   // Keep the brick apron outside World Point and Tempered Glass clear.
   for (let i = YARDCARS.length - 1; i >= 0; i--) {
     const [x,z] = YARDCARS[i];
+    if(x>-170&&x<-151&&z>-16&&z<-10){YARDCARS.splice(i,1);continue;}
+    // Leave space for the cafe tables and the stone display racks.
+    if (x > -319 && x < -308 && z > -16 && z < -8) { YARDCARS.splice(i,1); continue; }
     if (x > 42.6 && x < 48.7 && z > 23.4 && z < 30) YARDCARS.splice(i,1);
   }
   YARDCARS.push(...WRECKS, ...NOSEIN, ...STANDING); }

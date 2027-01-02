@@ -13,6 +13,7 @@ import { railing } from './park-kit';
 import { placer } from './placer';
 import { RAILS, railY } from './plan';
 import * as K from './rail-kit';
+import { BILLOWS, Steam, plume, type Firing } from './steam';
 import { Bore, hollow } from './bore';
 import { AHEAD, EDGE, FACE, HALF, LEG, RAIL_DECKS, RAMP, WIDE, due, seam, stationName, trainAt, type Train } from './rails';
 import { solid } from './solids';
@@ -76,7 +77,7 @@ export function stations(t: Town, statics: Builder, glow: Builder): Stations {
   return { perches, missed };
 }
 
-const TAU = Math.PI * 2, PUFFS = 22, GAP = 0.34;
+const TAU = Math.PI * 2;
 interface Traveller { look: Look; line: number; from: { x: number; z: number }; door: number }
 
 export class Railway {
@@ -84,7 +85,7 @@ export class Railway {
   /** The player has a seat in the open coach. */
   riding = false;
   private t = 0; private cars: { g: THREE.Group; off: number; doors: THREE.Group[] }[] = []; private axles: THREE.Object3D[] = []; private rods!: THREE.Object3D; private arms: THREE.Object3D[] = [];
-  private puffs: THREE.InstancedMesh; private then: Train = trainAt(0); private m = new THREE.Matrix4(); private rolled = 0; private last = 0;
+  private steam = new Steam(BILLOWS); private then: Train = trainAt(0); private rolled = 0; private last = 0;
   private roof!: THREE.Object3D; private folk: { going: Traveller[]; coming: Traveller[]; riders: Look[] }[] = []; private guards: Look[];
   private told = -1; private under = false; private bores: Bore[]; private deep = 0;
   readonly veil = document.createElement('div');
@@ -101,7 +102,7 @@ export class Railway {
     const db = new Builder(), dl = new Builder(); K.door(db, dl); const leaf = db.geometry(), pane = dl.geometry();
     for (const x of [-1, 1]) for (const z of [-2.3, 2.3]) { const g = new THREE.Group(), a = new THREE.Mesh(leaf, MAT.solid), c = new THREE.Mesh(pane, nightLens); c.renderOrder = 2; g.add(a, c); g.position.set(x * 1.1, 0, z); s.g.add(g); s.doors.push(g); }
     for (const r of RAILS) { const b = new Builder(); K.signalArm(b); const a = b.mesh(MAT.solid, false); a.position.set(r.x + 2.1, railY(r, r.platform[0] - 3) + 3.75, r.platform[0] - 3); this.arms.push(a); this.group.add(a); }
-    this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshLambertMaterial({ color: 0xf3eee2 }), PUFFS); this.puffs.frustumCulled = false; this.group.add(this.puffs);
+    this.group.add(this.steam.mesh);
     this.guards = [0, 1].map(i => ({ ...staffLook({ shirt: i ? 0x4f7a6b : 0x2f4f6f, pants: 0x2b2f3a, hat: 'cap', hatColor: i ? 0x3f6b4c : 0x26364a }, i * 3 + 1), apron: 0 }));
     for (let k = 0; k < 6; k++) { const crowd = (n: number, line: number): Traveller[] => Array.from({ length: n }, (_, i) => ({ look: { ...randomLook(), bag: 0 }, line, from: { x: RAILS[line].x + EDGE + 1.3 + 0.7 * (i % 2), z: 0 }, door: i })); this.folk.push({ going: crowd(3, k % 2), coming: crowd(3, k % 2), riders: Array.from({ length: 3 }, () => ({ ...randomLook(), bag: 0 })) }); }
     this.bores = RAILS.map((r, i) => new Bore(r, FACE[i], i ? 62 : 108)); for (const b of this.bores) this.group.add(b.group);
@@ -161,7 +162,8 @@ export class Railway {
     return { near: under ? this.riding ? 0.7 : 0 : Math.max(0, 1 - d / 95), speed, whistle: (phase > LEG.dwell - 1.4 && phase < LEG.dwell - 0.6) || (phase > HALF - LEG.in + 1 && phase < HALF - LEG.in + 1.8) };
   }
   private chimney(tr: Train, out: { x: number; y: number; z: number }) { const r = RAILS[tr.at], z = tr.z + AHEAD[tr.at] * (K.ENGINE + 2.6); out.x = r.x; out.z = z; out.y = railY(r, z) + K.RAIL_TOP + 2.95; return !tr.under && z > FACE[tr.at] + 1; }
-  draw(chars: CharacterRenderer, time: number, behind: boolean, night = 0) {
+  private fire: Firing = { x: 0, y: 0, z: 0, speed: 0, along: 0, pull: 0, open: false };
+  draw(chars: CharacterRenderer, time: number, behind: boolean, night = 0, light?: { eye: THREE.Vector3; sun: THREE.Vector3; glow: THREE.Color; cover: number }) {
     const { train } = this, r = RAILS[train.at], a = AHEAD[train.at], p = this.player, face = FACE[train.at];
     for (const c of this.cars) {
       const z = train.z + a * c.off, y0 = railY(r, z - 2.4), y1 = railY(r, z + 2.4);
@@ -174,15 +176,12 @@ export class Railway {
     const spin = this.rolled / K.WHEEL; for (const x of this.axles) x.rotation.x = spin;
     this.rods.position.set(0, K.WHEEL + 0.2 * Math.cos(spin), 0.2 * Math.sin(spin));
     this.arms.forEach((arm, i) => { const go = train.at === i && !train.under ? Math.max(0, Math.min(1, train.phase < HALF - LEG.in ? (train.phase - LEG.dwell + 5) / 0.8 : (HALF - 3 - train.phase) / 0.8)) : 0; arm.rotation.z = 0.7 * go; });
-    // Cotton-wool smoke: each puff belongs to a moment, and drifts from where the chimney was then.
-    const q = { x: 0, y: 0, z: 0 }, first = Math.floor(this.t / GAP); let n = 0;
-    if (Math.abs(p.x - r.x) < 220) for (let i = 0; i < PUFFS; i++) {
-      const born = (first - i) * GAP, age = (this.t - born) / (PUFFS * GAP); trainAt(born, this.then);
-      if (this.then.at !== train.at || !this.chimney(this.then, q) || (this.then.speed < 0.2 && (first - i) % 3)) continue;
-      const w = first - i, k = (0.5 + 1.5 * Math.sqrt(age)) * (this.then.speed < 0.2 ? 0.55 : 0.85) * Math.min(1, (1 - age) * 3);
-      this.m.makeScale(k * 1.12, k, k * 1.05); this.m.setPosition(q.x + 0.25 * Math.sin(w * 2.4) * age + 2.2 * age * age, q.y + 3.6 * Math.sqrt(age) * (0.8 + 0.2 * Math.sin(w * 1.7)), q.z + 0.3 * Math.cos(w * 3.1) * age); this.puffs.setMatrixAt(n++, this.m);
-    }
-    this.puffs.count = n; this.puffs.visible = n > 0; this.puffs.instanceMatrix.needsUpdate = true;
+    this.steam.begin();
+    if (Math.abs(p.x - r.x) < 220) plume(this.steam, this.t, born => {
+      const tr = trainAt(born, this.then), f = this.fire; f.open = tr.at === train.at && this.chimney(tr, f); f.speed = tr.speed; f.along = tr.z;
+      f.pull = tr.phase > LEG.dwell - 1 && tr.phase < HALF - LEG.in ? Math.max(0, Math.min(1, tr.phase - LEG.dwell + 1)) * Math.max(0.25, 1 - Math.max(0, tr.phase - LEG.dwell) / 9) : 0; return f;
+    }, { x: 0.95, y: -2.5, z: a * 0.2 }, TAU * K.WHEEL / 2);
+    if (light) this.steam.end(light.eye, light.sun, light.glow, night, light.cover);
     if (Math.hypot(p.x - r.x, p.z - train.z) < 80 || RAILS.some(o => Math.hypot(p.x - o.x, p.z) < 70)) this.people(chars, time);
     hollow.uBore.value.w = 0; this.bores.forEach((b, i) => b.open(this.riding && i === train.at, p.z, night));
     // A cloud of the engine's own steam rolls over the coach where the line joins the other side.

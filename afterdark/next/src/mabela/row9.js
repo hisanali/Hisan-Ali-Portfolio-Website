@@ -1,5 +1,6 @@
 // The third stretch, from Brilliant Homes to the next side road, drawn from customers' photographs: Brilliant Homes (late 2026) and Noor Al Haramain's corner, Ghizlaan and the Sahra ceramics shop, Lava, Shmukh Majan, Al Kidha and AKG along the pale-green block, the groceries row at night, Formula, Alfurqani, Singh, Albusaidi's yard, Arsalan's marble halls, Fekra, Farhan, AWS, Mounting United, Drainex, GM's sign works and North America's long shed.
 // Letters are our own open type and no maker's mark or emblem is copied: a plain disc or tile stands in its place. Numbers and print nobody could read are left out. The open map has no outlines for 700 to 711: places come from the map pins and pictures of the ground, sizes from the photographs.
+import { streetSheet } from './delivery-fronts.js';
 import { fill } from './lettering.js';
 import * as THREE from 'three';
 import { place } from '../build.js';
@@ -127,6 +128,10 @@ function brilliant(b, L, q, far) {
   // the tall white fascia, dark along its top edge, standing out from the wall
   slabBoard(b, 4.9, 25.2, Y, T, .75, WH, far); b.box(far ? 'wall' : 'board', 4.86, 25.24, T, T + .12, -.79, 0, NV, 's'); put(b, 'bri', 24.9, 5.2, Y + .06, T - .04, -.75, far, .09);
   if (!far) { for (let i = 1; i < 13; i++) { const x = 4.9 + 20.3 * i / 13; b.box('dark~', x - .008, x + .008, Y, T, -.753, -.749, 0x4a4f5a, 'stb'); } spots(b, [23.6, 21, 18.4, 16, 13.4, 10.8, 8.4, 6.4], Y, -.4); }
+  for(const [a,e,key] of [[25.5, 30.4, 'supplies'], [30.45, 37.3, 'kareem'], [37.35, 42, 'ceramicWest']]){
+    streetSheet.sign(b,key,a,e,3.5,5.16,.48,key==="kareem"?0xa4322e:0x393533,far);
+    b.at(q.M);
+  }
   unseen(b, .5, 4.2, 3.4, 1, 0xd8d0bd, far, r); [[26.2, 31], [31.6, 36.4], [37, 41.6]].forEach(([a, e], i) => unseen(b, a, e, 3.4, i === 1 ? 0 : 1, 0xd9d2c2, far, r));
   const cols = [[4.9, 5.42], [9.85, 10.45], [14.6, 15.2], [19.4, 20.0], [24.68, 25.2]]; for (const [a, e] of cols) b.box(far ? 'wall' : 'board', a, e, 0, Y, -.5, .02, WH, 's');
   if (far) { b.face('dark', x0, x1, FL, Y, -.03, 0x3d4447); b.face('wall', x0, x1, 0, FL, -.03, 0x2a2b2d); return; }
@@ -155,7 +160,7 @@ const corner = (b, L, q, far) => (q.e.n[1] > .9 ? brilliant : q.e.n[0] > .9 ? no
 
 /* ---- 600: Ghizlaan and the ceramics shop beside it ---- */
 function ghizlaan(b, L, q, far) {
-  const r = rng(600), BL = 0x1c58d4, G = 0x4a525e, Y = 3.05, W = [cut(.9, 6.9, 0, Y), cut(8.1, 14, 0, Y), cut(15.6, 20.6, 0, Y), cut(21.8, 26.2, 0, Y), cut(27.2, 31.6, 0, Y), cut(32.6, 38, 0, Y)], m = far ? 'wall' : 'board'; wall(b, L, q.len, W, 0xc98b52, far); for (const [a, e] of [[7.4, 8.1], [14, 15.6], [20.6, 21.2]]) b.box(far ? 'wall' : 'render', a, e, 0, Y, -.03, 0, 0xe4ddd2, 's'); if (!far) for (const x of [8.1, 13.95, 15.6, 20.55]) b.box('metal', x, x + .05, 0, Y, -.04, .03, 0x2b2d30, 's'); 
+  const r = rng(600), BL = 0x1c58d4, G = 0x4a525e, Y = 3.05, W = [cut(.9, 6.9, 0, Y), cut(8.1, 14, 0, Y), cut(15.6, 20.6, 0, Y), cut(21.8, 26.2, 0, Y), cut(27.2, 31.6, 0, Y), cut(32.6, 38, 0, Y)], m = far ? 'wall' : 'board'; wall(b, L, q.len, W, 0xe7dfcd, far); for (const [a, e] of [[7.4, 8.1], [14, 15.6], [20.6, 21.2]]) b.box(far ? 'wall' : 'render', a, e, 0, Y, -.03, 0, 0xe4ddd2, 's'); if (!far) for (const x of [8.1, 13.95, 15.6, 20.55]) b.box('metal', x, x + .05, 0, Y, -.04, .03, 0x2b2d30, 's');
   // every board on this side leans out over the pavement, wider at the bottom, with a lip along the top and lamps let into its underside
   const leaning = (a, e, c, t, o, body) => { const y = Y, i = .3; b.quad(m, [e + .16, y, -o], [a - .16, y, -o], [a, t, -i], [e, t, -i], c); b.quad(m, [a - .16, y, 0], [a - .16, y, -o], [e + .16, y, -o], [e + .16, y, 0], shade(c, .92)); b.box(m, a - .03, e + .03, t, t + .16, -i - .08, 0, c, 's'); for (const [x, u, s] of [[a, a - .16, 0], [e, e + .16, 1]]) for (const k of [0, 1]) { const Q = [[u, y, 0], [u, y, -o], [x, t, -i], [x, t, 0]]; if (s ^ k) Q.reverse(); b.quad(m, ...Q, shade(c, .8)); } const l = Math.hypot(t - y, o - i); sub(b, new THREE.Matrix4().makeTranslation(0, y, -o).multiply(new THREE.Matrix4().makeRotationX(Math.atan2(o - i, t - y))), () => body(l)); if (!far) spots(b, [a + 1.2, (a + e) / 2, e - 1.2], y, -.55); };
   leaning(7.55, 14.2, BL, 5.1, 1.05, l => { put(b, 'ghiz', 14.2, 7.55, .1, l - .03, -.004, far, .05); if (!far) b.box('dark~', 10.87, 10.88, 0, l, -.003, 0, 0x16388a, 's'); });
@@ -165,7 +170,31 @@ function ghizlaan(b, L, q, far) {
   // three bays between dark tiled columns, the middle one half filled with dark mosaic
   if (far) b.face('dark', .9, 6.9, 0, Y, -.03, 0x9aa09f); else for (const [a, e, n, at] of [[4.95, 6.9, 1, null], [2.95, 4.5, 1, null], [.9, 2.5, 2, 0]]) { clear(b, a, e, Y, n, far, { at }); for (const x of [a, e]) b.box('metal', x - .03, x + .03, 0, Y, -.05, .02, 0x1b1c1f, 's'); }
   for (const x of [.5, 2.5, 4.5, 6.9]) { b.box(far ? 'wall' : 'tile', x, x + .45, 0, Y, -.18, .02, 0x2c2d30, 's'); if (!far) for (let y = .6; y < Y; y += .6) b.box('dark~', x, x + .45, y - .005, y + .005, -.184, -.18, 0x17181a, 'stb'); }
-  clear(b, 8.1, 14, Y, 4, far, { at: 1, two: 1 }); clear(b, 15.6, 20.6, Y, 4, far, { at: 2 }); [[21.8, 26.2], [27.2, 31.6], [32.6, 38]].forEach(([a, e], i) => unseen(b, a, e, Y, i === 1 ? 0 : 1, 0xcfc4aa, far, r)); if (far) return;
+  for(const [a,e,key] of [[21.45, 26.55, 'coffeeEast'], [26.7, 32, 'glassEast'], [32.15, 38.6, 'polishEast']]){
+    streetSheet.sign(b,key,a,e,3.1,5.04,.48,0x393533,far);
+    b.at(q.M);
+  }
+  for(const x of [21.8,27.2,32.6]){
+    b.box('wall',x,x+4.4,0,Y,3.4,3.5,0xb5ac9a);
+    for(const side of [x,x+4.4])b.box('wall',side,side+.05,0,Y,0,3.5,0xdad5cb);
+    b.box('stone',x+.2,x+3.1,0,.95,1.45,2.1,0x726960);
+    b.box('stone',x+.14,x+3.16,.95,1,1.4,2.15,0xe4ded0);
+  }
+  if(!far){
+    b.box('plain',21.4,26.55,.015,.055,-3.2,0,0x547443);
+    for(const x of [22.6,25.1]){
+      b.box('metal',x-.035,x+.035,.05,.79,-1.86,-1.79,0x3c3836);
+      b.box('plain',x-.39,x+.39,.79,.84,-2.2,-1.44,0xeee8da);
+      for(const d of [-1,1]){
+        const c=x+d*.77;
+        b.box('plain',c-.22,c+.22,.46,.52,-2.05,-1.59,0xedeae1);
+        b.box('plain',c+d*.2-.03,c+d*.2+.03,.52,.99,-2.05,-1.59,0xedeae1);
+        for(const u of [-.18,.18])for(const z of [-2,-1.66])
+          b.box('metal',c+u,c+u+.04,.05,.46,z,z+.04,0xebe6db);
+      }
+    }
+  }
+  clear(b, 8.1, 14, Y, 4, far, { at: 1, two: 1 }); clear(b, 15.6, 20.6, Y, 4, far, { at: 2 }); [[21.8,26.2],[27.2,31.6],[32.6,38]].forEach(([a,e])=>clear(b,a,e,Y,4,far,{at:1})); if (far) return;
   for (let x = 2.98; x < 4.48; x += .1) for (let y = .08; y < .98; y += .1) b.box('tile~', x, x + .095, y, y + .095, -.035, -.025, r.pick([0x24303a, 0x35505c, 0x1d2226, 0x4a5a5e, 0x2a3a3a]), 's'); spots(b, [6, 4.8, 3.6, 2.4, 1.2], Y, -.2); for (const x of [5.9, 1.7]) b.box('neon', x - .5, x + .5, Y - .05, Y - .02, -.26, -.22, 0xffffff, '');
   indoors(b, () => {
     fit(b, .5, 7.1, 3.0, 6, 0xf6f6f4, 0xe9e9e6); panels(b, .6, 7, 2.98, 2.4, 4, 2); tileWall(b, .6, 7, 5.9, 3, r, STONES); for (let i = 0; i < 3; i++) pan(b, 5.2 + i * .62, .7 + (i % 2) * .8, i === 1 ? 0x2b2d30 : 0xfbfbf8); b.box('metal', 6.75, 6.8, .1, 2.4, .5, 3, 0xe9e9e6, ''); for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) b.box('metal', 6.66, 6.74, .7 + j * .42, .82 + j * .42, .6 + i * .34, .68 + i * .34, i % 3 ? 0xdfe2e4 : 0xc9a254, ''); b.cyl('metal', 5.5, 0, 2.9, .015, .015, 2.2, 8, 0xdfe2e4); b.cyl('metal', 5.5, 2.12, 2.75, .12, .12, .02, 16, 0xdfe2e4); for (let i = 0; i < 4; i++) bowl(b, 1.2 + i * 1.1, 3.4, r.pick([0x8a6440, 0x5a4030, 0xe9e6df])); for (let i = 0; i < 9; i++) b.box('metal', 3 + i * .17, 3.04 + i * .17, 1.2, 2.5, 1.7, 1.72, i % 2 ? 0x2a2c2e : 0x9a9d9f, '');
@@ -212,6 +241,15 @@ function grocery(b, L, q, far) {
   ledge(b, 0, n, Y, far, 0xb9c4bd, 0xa3b0a8); const bd = (a, e, c) => slabBoard(b, a, e, B, T, .3, c, far, 's'); bd(20.75, 29.75, 0x3b3e43); put(b, 'mats', 29.6, 20.9, B + .12, T - .1, -.3, far, .05); bd(14, 20.35, 0x3b3e43); put(b, 'groc', 20.1, 14.25, B + .05, T - .04, -.3, far, .06); bd(7.15, 13.6, 0x2b2e33); put(b, 'gran', 13.4, 7.4, B + .1, T - .1, -.3, far, .05); bd(.3, 6.75, 0x1f4fa6); put(b, 'kit', 6.55, .5, B + .12, T - .1, -.3, far, .05);
   b.box(far ? 'wall' : 'wood', 20.35, 20.75, B, T, -.3, 0, 0xa8743a, 's'); for (const [x, no] of [[29.5, 0], [20.35, 1], [13.6, 1], [6.8, 0], [.2, 1]]) post(b, x, .45, 0, Y, 0x9fb3aa, far, .24, no);
   clear(b, 21, 29.4, Y, 5, far, { at: 1, two: 1 }); clear(b, 14.2, 20.2, Y, 5, far, { at: 2, two: 1 }); clear(b, 7.4, 13.4, Y, 4, far, { at: 1 }); clear(b, .7, 6.6, Y, 4, far, { at: 2 }); if (far) return;
+  // Sample racks outside the marble bay, clear of the centre entrance.
+  for(const a of [7.58,11.88]){
+    b.box('metal',a,a+1.33,.02,.18,-1.38,-.62,0x45423c);
+    for(let j=0;j<4;j++){
+      const z=-1.34+j*.17,x=a+.04+j*.09;
+      b.box('stone',x,x+.97,.18,1.04+j*.16,z,z+.062,
+        [0xd2c2a9,0x888786,0xeeeae0,0xc7c6be][j]);
+    }
+  }
   strips(b, [29.6, 20.55, 13.75, 7, .35], T + .1, 11.0, [0x3a6aff, 0x3a6aff, 0x46e08a, 0x46e08a, 0x3a8aff], far); for (const x of [18.8, 17.2, 15.6]) { rod(b, 'metal', [x, T, -.1], [x, T + .5, -.45], .018, 0xb9a58a, 6); rod(b, 'metal', [x, T + .5, -.45], [x, T + .3, -.75], .018, 0xb9a58a, 6); b.geo('metal', new THREE.ConeGeometry(.12, .14, 14, 1, true), 0xb9a58a, place(x, T + .25, -.76)); } floods(b, [25.2, 15.4], Y - .3, .55, far);
   // dark banners hanging in the upper windows
   for (const [a, e] of [[25.6, 28.8], [21.4, 24.6], [14.6, 19.8], [7.8, 13]]) { b.box('fabric', a, e, 5.95, 7.8, -.03, -.015, 0x1e2024, 's'); b.box('fabric~', a + .3, e - .3, 6.9, 7.15, -.034, -.03, 0x4a4d52, 's'); b.box('fabric~', a + .3, (a + e) / 2, 6.35, 6.5, -.034, -.03, 0x6a4030, 's'); }

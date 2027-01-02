@@ -1,3 +1,4 @@
+import { villas, villa, frontage } from './villas.js';
 // The buildings of the block, each on its real outline. `design` decides once what is in every wall; `raise` builds it in full close by, `mass` is the same building from afar, so the two agree window for window.
 import * as THREE from 'three';
 import { place } from '../build.js';
@@ -98,6 +99,7 @@ export function design(L) {
   if (L.D) return L.D; const r = rng(L.seed + 1), shops = ['mixed', 'row'].includes(L.kind), home = ['villa', 'twin'].includes(L.kind), work = ['work', 'yard'].includes(L.kind);
   const Q = L.D = { col: home ? r.pick([0xf4f1e9, 0xefe6d5, 0xe8dac2, 0xf6f4ee, 0xe6d3bd, 0xdccbb0, 0xeadfd2, 0xd8d4ca]) : r.pick(WALLS), acc: r.pick(ACCENT), trim: 0, fr: r.pick(FRAME), look: home ? r.pick(['arch', 'frames', 'plain', 'frames']) : r.pick(LOOK), par: L.kind === 'hut' ? .3 : Math.min(1.25, Math.max(.55, L.h - L.fh - (L.floors - 1) * ST)), crown: home ? r.pick([1, 1, 2, 0, 3]) : L.crest ? 1 : r.pick([0, 0, 0, 2, 1]), dado: r() < .3 ? shade(0xb8a78c, r.r(.8, 1.1)) : 0, ww: r.r(1.15, 1.75), wh: r.r(1.25, 1.65), bay: r.r(3.0, 4.3), canopy: shops && r() < .45 ? r.r(1.0, 1.7) : 0, E: [] };
   if (L.id === 1) { Q.col = 0xf6f5f1; Q.look = 'plain'; } const must = realWalls(L); if (!home) Q.col = SEEN[L.id] ?? shade(Q.col, r.r(.84, .98)); Q.trim = shade(Q.col, r.pick([.86, 1.06, .8])); if (L.id === 70) { Q.look = 'frames'; Q.trim = 0xb0694a; } if ([300, 301, 11, 8, 2, 4, 305, 6].includes(L.id)) { Q.look = 'plain'; Q.crown = 0; Q.dado = 0; } if (L.id === 26) { Q.look = 'plain'; Q.acc = 0xb48a66; Q.crown = 0; Q.dado = 0; Q.fr = 0xf0eee8; Q.trim = 0xb48a66; Q.ww = 1.15; Q.wh = 1.5; Q.bay = 3.1; } let stair = 0;
+  if(villas.has(L.id)) Q.col=villas.get(L.id);
   for (const e of L.edges) { const q = { e, len: e.len, M: frame(e.a, e.b, e.n), holes: [], f: [] }, len = e.len, open = e.gap > 3.2, street = !!(e.front || e.cls && e.rd < 24 || must.has(e)), H = L.h; Q.E.push(q); q.street = street; if (len < 1.6 || e.gap < 1.1) { q.blind = 1; continue; } const add = (x0, x1, y0, y1, k, o = {}) => { const h = { x0, x1, y0, y1, k, d: .16, ...o }; q.holes.push(h); return h; };
     let upFrom = 1;
     // These fitted facades have six equal openings. Keep the register aligned
@@ -124,7 +126,7 @@ for (const L of PLOTS) if (!['bella', 'mosque', 'hotel'].includes(L.kind)) desig
 const sheet = (L, y, b, m, col) => { const s = new THREE.Shape(L.p.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(s).rotateX(-PI / 2).translate(0, y, 0); b.geo(m, g, col); };
 const CLAD = 0xbfc4c4, clad = L => [0xbfc4c4, 0xc9c5b6, 0x9fb0b8][L.seed % 3];
 /** the building as seen from the next street and beyond */
-export function mass(b, L, own) { const Q = design(L), H = L.h, shed = L.kind === 'shed', col = shed ? clad(L) : Q.col; for (const q of Q.E) { if (own?.(L, q)) continue; b.at(q.M); b.face('wall', 0, q.len, 0, H, 0, col); for (const h of q.holes) { const z = -.03; if (['roller', 'bay', 'door'].includes(h.k)) b.face('wall', h.x0, h.x1, h.y0, h.y1, z, h.k === 'bay' ? 0x3a3734 : h.k === 'door' ? 0x5a4430 : h.c); else b.pane(h.x0, h.x1, h.y0, h.y1, z, h.k === 'shop' && h.S >= 0 ? 2 : h.lit ? 1 : 0, h.n ?? 5, h.k === 'shop' && h.S >= 0 ? SELL[BOARDS[h.S].trade] ?? 4 : 0); if (h.panel) signOn(b, h, L, 1); } if (q.entry && L.floors > 1) b.face('wall', q.entry[0], q.entry[1], 2.6, H - .1, -.02, Q.acc); if (Q.canopy && q.street && q.holes.some(h => h.k === 'shop')) b.box('wall', 0, q.len, L.fh - .2, L.fh, -Q.canopy, 0, Q.trim, 's'); } b.at(null); sheet(L, H - Q.par, b, 'wall', 0xc9c1b2); }
+export function mass(b, L, own) { const Q = design(L), H = L.h, shed = L.kind === 'shed', col = shed ? clad(L) : Q.col; for (const q of Q.E) { if (own?.(L, q)) continue; b.at(q.M); if(villas.has(L.id)&&q.e===L.front){ villa(b,L.id,q.len,H); continue; } b.face('wall', 0, q.len, 0, H, 0, col); for (const h of q.holes) { const z = -.03; if (['roller', 'bay', 'door'].includes(h.k)) b.face('wall', h.x0, h.x1, h.y0, h.y1, z, h.k === 'bay' ? 0x3a3734 : h.k === 'door' ? 0x5a4430 : h.c); else b.pane(h.x0, h.x1, h.y0, h.y1, z, h.k === 'shop' && h.S >= 0 ? 2 : h.lit ? 1 : 0, h.n ?? 5, h.k === 'shop' && h.S >= 0 ? SELL[BOARDS[h.S].trade] ?? 4 : 0); if (h.panel) signOn(b, h, L, 1); } if (q.entry && L.floors > 1) b.face('wall', q.entry[0], q.entry[1], 2.6, H - .1, -.02, Q.acc); if (Q.canopy && q.street && q.holes.some(h => h.k === 'shop')) b.box('wall', 0, q.len, L.fh - .2, L.fh, -Q.canopy, 0, Q.trim, 's'); } b.at(null); sheet(L, H - Q.par, b, 'wall', 0xc9c1b2); }
 /** the deep metal panel over a front, lettered from edge to edge; a blank one where the shop is not known. Returns where its lamps go */
 function signOn(b, h, L, far) { const [p, q, y1, c] = h.panel, y0 = h.sy ?? h.y1 + .05, face = (a, e, u, v, z) => { const w = signUV(h.S); b.quad('sign', [e, u, z], [a, u, z], [a, v, z], [e, v, z], 0xffffff, w); }; b.box(far ? 'wall' : 'board', p, q, y0, y1, -.2, 0, shade(c, .9), ''); if (h.S >= 0 && NAMED) face(p + .015, q - .015, y0 + .015, y1 - .015, far ? -.215 : -.204); else if (!far) { for (let x = p + 1.2; x < q - .4; x += 1.2) b.box('plain', x - .006, x + .006, y0, y1, -.203, -.2, shade(c, .5), 'stbew'); stick(b, K.rust, p, q, y0, y1, -.206); }
   if (h.over) { const u0 = L.fh + .95, u1 = Math.min(L.h - .1, u0 + ST - .5), k = L.h - .1; b.box(far ? 'wall' : 'board', p, q, y1, k, -.16, 0, c, ''); b.pane(p + .5, q - .5, u0, u0 + 1.2, -.166, 0, 9); void u1; if (!far) for (let i = 0; i <= 3; i++) { const x = p + .5 + (q - p - 1) * i / 3; b.box('plain', x - .02, x + .02, u0, u0 + 1.2, -.2, -.166, 0x1c1d20, 's'); } if (NAMED) face(p + .3, q - .3, u0 + 1.4, k - .12, -.165); }
@@ -140,7 +142,7 @@ function crown(b, len, H, Q, k) { const c = Q.trim; b.box('stone', -.04, len + .
 /** everything of one building, close by */
 export function* raise(b, L, own) {
   const Q = design(L), r = rng(L.seed + 40), H = L.h, shed = L.kind === 'shed', home = ['villa', 'twin'].includes(L.kind), wm = shed ? 'plain' : 'wall', col = shed ? clad(L) : Q.col;
-  for (const q of Q.E) { if (own?.(L, q)) continue; const { len, holes } = q; b.at(q.M); b.edge = len; pierced(b, 0, len, 0, H, holes, wm, col); b.quad('wall', [0, H - Q.par, .18], [len, H - Q.par, .18], [len, H, .18], [0, H, .18], shade(col, .94)); if (!shed) crown(b, len, H, Q, q.blind ? 0 : Q.crown); else { b.box('plain', -.03, len + .03, H - .05, H + .1, -.08, .2, 0x8a8f90, ''); for (let x = .25; x < len; x += .5) if (!holes.some(h => x > h.x0 - .1 && x < h.x1 + .1)) b.box('plain', x - .045, x + .045, .9, H - .05, -.035, 0, shade(col, .93), 'stb'); b.box('wall', 0, len, 0, .9, -.04, 0, 0xb9b2a4, 'sb'); }
+  for (const q of Q.E) { if (own?.(L, q)) continue; const { len, holes } = q; b.at(q.M); if(villas.has(L.id)&&q.e===L.front){ villa(b,L.id,len,H); continue; } b.edge = len; pierced(b, 0, len, 0, H, holes, wm, col); b.quad('wall', [0, H - Q.par, .18], [len, H - Q.par, .18], [len, H, .18], [0, H, .18], shade(col, .94)); if (!shed) crown(b, len, H, Q, q.blind ? 0 : Q.crown); else { b.box('plain', -.03, len + .03, H - .05, H + .1, -.08, .2, 0x8a8f90, ''); for (let x = .25; x < len; x += .5) if (!holes.some(h => x > h.x0 - .1 && x < h.x1 + .1)) b.box('plain', x - .045, x + .045, .9, H - .05, -.035, 0, shade(col, .93), 'stb'); b.box('wall', 0, len, 0, .9, -.04, 0, 0xb9b2a4, 'sb'); }
     if (q.blind) { b.edge = null; continue; } const S = q.street; if (S && L.kind !== 'shed' && holes.some(h => h.k === 'shop' || h.k === 'bay')) { const M = new THREE.Matrix4().copy(q.M), P = new THREE.Vector3(), inn = x => { P.set(x, 0, 5.2).applyMatrix4(M); return within(L.p, P.x, P.z); }; let x0 = .3, x1 = len - .3; while (x0 < x1 && !inn(x0)) x0 += .3; while (x1 > x0 && !inn(x1)) x1 -= .3; if (x1 - x0 > 1) b.face('stone', x0, x1, 0, H - Q.par - .1, 4.75, 0x4a4642); }
     if (Q.dado && !home && !shed && !S) b.box('stone', 0, len, 0, .7, -.025, 0, Q.dado, 'sb'); if (home) b.box('stone', 0, len, 0, .45, -.03, 0, shade(Q.trim, .8), 'sb');
     if (L.floors > 1 && Q.look !== 'panel') for (let f = 1; f < L.floors; f++) { const y = L.fh + (f - 1) * ST; if (home) b.box('stone', 0, len, y - .12, y + .04, -.05, 0, Q.trim, 's'); else if (f > 1 || !S) b.box('plain', 0, len, y - .012, y + .012, -.004, 0, shade(col, .7), 'stbew'); }
@@ -167,11 +169,125 @@ export function roof(b, L, Q, r) { if (L.bare) return; const y = L.h - Q.par, ok
   const n = L.kind === 'shed' ? 0 : L.kind === 'hut' ? +(r() < .5) : 1 + r() * (L.area > 250 ? 4 : 2) | 0; for (let i = 0; i < n; i++) put(1.0, () => { const R = r.r(.45, .7), h = r.r(.95, 1.5), c = r.pick([0xe9e6df, 0xf0eee8, 0x9fb4bd, 0xd9d2c2, 0x3d4042]); for (const s of [-.4, .4]) b.box('metal', s * R - .04, s * R + .04, 0, .5, -.4, .4, 0x77787a); b.cyl('plain', 0, .5, 0, R, R, h, 14, c); for (const k of [.3, .6, .9]) b.cyl('plain', 0, .5 + h * k, 0, R + .015, R + .015, .04, 14, c); b.cyl('plain', 0, .5 + h, 0, R, .16, .2, 14, c); b.cyl('plain', 0, .7 + h, 0, .2, .2, .05, 12, shade(c, .8)); });
   if (r() < .6 && L.kind !== 'shed') put(.7, () => { b.cyl('metal', 0, 0, 0, .03, .025, 1.0, 6, 0x8b8d8e); b.geo('plain', new THREE.SphereGeometry(r.r(.36, .62), 14, 5, 0, 6.3, 0, 1.05).rotateX(-2.1).rotateY(r.r(-.5, .5)), 0xd9d9d4, place(0, 1.15, 0)); }); for (let i = 0, k = L.area > 140 && L.kind !== 'shed' ? r() * 6 | 0 : 0; i < k; i++) put(.75, () => { b.box('metal', -.4, .4, .08, .12, -.3, .3, 0x77787a); sub(b, place(0, .1, .2, 0), () => ac(b, 0, 0, null)); }); b.at(null); }
 /** the wall round a home: coping, gates, lamps, what grows over it */
-export function yard(b, Y) { const L = Y.L, Q = design(L), r = rng(L.seed + 60), H = Y.h, c = r() < .75 ? Q.col : r.pick([0xd9cbb2, 0xe9e4da, 0xc9b594]), gc = r.pick([0x3a3634, 0x5a3b26, 0x2f4638, 0x6d5a3f, 0x26282b, 0x8a7a5a]), kind = r() * 3 | 0; if (Y.id === 67) return;
+export function yard(b, Y) { const L = Y.L, Q = design(L), r = rng(L.seed + 60), H = Y.h, c = L.id===2330?0xf1e9db:L.id===2280?0xd9c8ac:L.id===2224?0xe7d9bb:L.id===3701?0xf4efe4:L.id===2306?0xf0ece5:L.id===2311?0xe9c99b:L.id===2298?0xeee6d5:L.id===2220?0xe4d2b8:L.id===2355?0xcab598:L.id===2347?0xeeeade:L.id===2261?0xf5eee1:L.id===2225?0xe9d7bf:L.id===2273?0xe1b39f:L.id===2223?0xb6aa95:L.id===2228?0xe9d6b6:L.id===2381?0xe3c9aa:L.id===3615?0xf5f2ea:L.id===3614?0x918b80:[2099,826,801].includes(L.id)?0xf2efea:r() < .75 ? Q.col : r.pick([0xd9cbb2, 0xe9e4da, 0xc9b594]), gc = r.pick([0x3a3634, 0x5a3b26, 0x2f4638, 0x6d5a3f, 0x26282b, 0x8a7a5a]), kind = r() * 3 | 0; if (Y.id === 67) return;
   for (const s of Y.sides) { b.at(frame(s.a, s.b, s.n)); const len = s.len, flip = Math.abs((b.M.elements[12] - s.a[0]) + (b.M.elements[14] - s.a[1])) > .02, U = u => flip ? len - u : u, cuts = s.gate ? [s.gate, s.door].map(([p, q]) => [Math.min(U(p), U(q)), Math.max(U(p), U(q))]).sort((a, e) => a[0] - e[0]) : []; let x = 0; const run = (a, e) => { if (e - a < .05) return; b.box('wall', a, e, 0, H, -.1, .1, c, 'b'); b.box('stone', a - .02, e + .02, H, H + .08, -.15, .15, Q.trim, 'b'); if (kind === 1) for (let q = a + .5; q < e - .4; q += 1.4) b.box('wall', q - .3, q + .3, H + .08, H + .32, -.06, .06, c, 'b'); if (kind === 2) for (let q = a + 1.2; q < e - 1; q += 2.6) b.box('stone', q - .8, q + .8, H - .7, H - .3, -.115, -.1, shade(c, .84), 's'); if (r() < .5) stick(b, K.spall, a + .3, a + 1.6, .1, 1.1, -.104); };
+    if(L.id===2224&&s.gate){
+      cuts.push([1.3,4.8],[len-20,len-18.7]);
+      cuts.sort((a,b)=>a[0]-b[0]);
+    }
+    if(L.id===2298&&s.gate){
+      cuts.push(...cuts.map(([a,e])=>[len-e,len-a]));
+      cuts.sort((a,b)=>a[0]-b[0]);
+    }
     for (const [a, e] of cuts) { run(x, a); x = e; } run(x, len); if (!s.gate) continue; const [ga, ge] = [Math.min(U(s.gate[0]), U(s.gate[1])), Math.max(U(s.gate[0]), U(s.gate[1]))], [da, de] = [Math.min(U(s.door[0]), U(s.door[1])), Math.max(U(s.door[0]), U(s.door[1]))], h = Math.min(H, 2.35), leaf = (a, e, z) => { b.box('metal', a, e, .06, h, z, z + .05, gc, ''); const n = Math.max(2, Math.round((e - a) / .55)); for (let i = 0; i < n; i++) { const X = a + (e - a) * (i + .5) / n, w = (e - a) / n * .36; if (kind === 0) { b.box('metal', X - w, X + w, .3, h - .25, z - .025, z, shade(gc, 1.35), 's'); b.box('metal', X - w * .5, X + w * .5, h * .42, h * .6, z - .045, z - .025, 0xb9974f, 's'); } else if (kind === 1) { for (let y = .35; y < h - .3; y += .3) b.box('metal', X - w * 1.2, X + w * 1.2, y, y + .17, z - .02, z, shade(gc, 1.25), 's'); } else b.geo('metal', new THREE.TorusGeometry(w * .8, .018, 5, 14), 0xb9974f, place(X, h * .55, z - .02)); } b.box('metal', a, e, h - .08, h, z - .03, z, shade(gc, 1.2), 's'); };
-    if (Y.open) leaf(ge - .1, ge + (ge - ga) * .95, .16); else leaf(ga, ge, -.02); leaf(da, de, -.02); for (const X of [ga - .2, ge + .2, da - .18, de + .18]) { b.box('wall', X - .2, X + .2, 0, H + .28, -.2, .2, c, 'b'); b.box('stone', X - .25, X + .25, H + .28, H + .38, -.25, .25, Q.trim, 'b'); } for (const X of [ga - .2, ge + .2]) { b.cyl('metal', X, H + .38, 0, .07, .05, .06, 8, 0x3a3836); b.geo('glow', new THREE.SphereGeometry(.13, 12, 9), 0xffffff, place(X, H + .55, 0)); } b.box('stone', ga - .4, ge + .4, 0, .02, -1.6, .1, 0xc9bda6, 'b');
-    if (r() < .4) { const a = r() < .5 ? .2 : len - 3.4, C = r.pick([0xd0307c, 0xe05a9a, 0xe8772e, 0xf2ece6]); for (let i = 0; i < 90; i++) { const X = a + r() * 3.1, q = Math.sin((X - a) / 3.1 * PI); spray(b, X, H + .15 + r.r(-.95, .45) * q, r.r(-.42, .3), r.r(.16, .3), r() * TAU, r.r(-1, .4), r() * 6, r() < .55 ? C : r.pick([0x55713c, 0x6a8446, 0x48632f])); } } if (r() < .5) { b.box('plain', de + .5, de + .95, 1.2, 1.7, -.2, -.1, 0xd8d6cf, 's'); b.box('plain', de + .56, de + .89, 1.3, 1.6, -.206, -.2, 0x9fa2a0, 's'); } }
+    if(L.id===2224){
+      streetGate(b,L.id,len,H,cuts);
+      for(const [a,e] of cuts)for(const u of [a,e])b.box('stone',u-.12,u+.12,0,H+.18,-.23,.23,c);
+      continue;
+    }
+    if(L.id===2298){
+      for(const [a,e] of cuts){
+        b.box('metal',a,e,.02,H,-.15,.04,0x262425);
+        for(let i=0;i<4;i++)b.box('metal',a+.12,e-.12,.26+i*.43,.54+i*.43,-.18,-.15,0xcba970);
+        if(e-a>2)b.box('metal',(a+e)/2-.06,(a+e)/2+.06,0,H,-.2,-.16,0x252322);
+        for(const x of [a,e])b.box('stone',x-.09,x+.09,0,H+.15,-.18,.18,c);
+      }
+      continue;
+    }
+    if([2330,2280,2355,2347,2225,2223,2273,2228,2381,3615,2099,3614,806,826,2306,3042,3058,3059].includes(L.id)) streetGate(b,L.id,len,H,cuts); else if(villas.has(L.id)) frontage(b,L.id,len,H,cuts); else if (Y.open) leaf(ge - .1, ge + (ge - ga) * .95, .16); else leaf(ga, ge, -.02); if(!villas.has(L.id)&&![2330,2280,2355,2347,2225,2223,2273,2228,2381,3615,2099,3614,806,826,2306,3042,3058,3059].includes(L.id)) leaf(da, de, -.02); for (const X of [ga - .2, ge + .2, da - .18, de + .18]) { b.box('wall', X - .2, X + .2, 0, H + .28, -.2, .2, c, 'b'); b.box('stone', X - .25, X + .25, H + .28, H + .38, -.25, .25, Q.trim, 'b'); } for (const X of [ga - .2, ge + .2]) { b.cyl('metal', X, H + .38, 0, .07, .05, .06, 8, 0x3a3836); b.geo('glow', new THREE.SphereGeometry(.13, 12, 9), 0xffffff, place(X, H + .55, 0)); } b.box('stone', ga - .4, ge + .4, 0, .02, -1.6, .1, 0xc9bda6, 'b');
+    if ([2330,2280,3701,2311,2306,3614,3615,2099,826,2381].includes(L.id)) continue; if (r() < .4) { const a = r() < .5 ? .2 : len - 3.4, C = r.pick([0xd0307c, 0xe05a9a, 0xe8772e, 0xf2ece6]); for (let i = 0; i < 90; i++) { const X = a + r() * 3.1, q = Math.sin((X - a) / 3.1 * PI); spray(b, X, H + .15 + r.r(-.95, .45) * q, r.r(-.42, .3), r.r(.16, .3), r() * TAU, r.r(-1, .4), r() * 6, r() < .55 ? C : r.pick([0x55713c, 0x6a8446, 0x48632f])); } } if (r() < .5) { b.box('plain', de + .5, de + .95, 1.2, 1.7, -.2, -.1, 0xd8d6cf, 's'); b.box('plain', de + .56, de + .89, 1.3, 1.6, -.206, -.2, 0x9fa2a0, 's'); } }
   // a cloth or sheet roof over the drive
-  if (r() < .42) { const f = Y.sides.find(s => s.gate); b.at(frame(f.a, f.b, f.n)); const m = (f.gate[0] + f.gate[1]) / 2, flip = Math.abs((b.M.elements[12] - f.a[0]) + (b.M.elements[14] - f.a[1])) > .02, X = flip ? f.len - m : m, C = r.pick([0xe9e4d6, 0xb9a98a, 0x35618c, 0x8c8f90]); for (const [u, v] of [[-1.8, .3], [1.8, .3], [-1.8, 3.4], [1.8, 3.4]]) b.cyl('metal', X + u, 0, v, .05, .05, 2.75, 8, 0xe4e2dc); const P = (u, v) => [X + u, 2.75 + .3 * Math.sin((v - .1) / 3.5 * PI), v]; for (let i = 0; i < 6; i++) { const a = .1 + i * 3.5 / 6, e = .1 + (i + 1) * 3.5 / 6; b.quad('fabric', P(-1.95, e), P(1.95, e), P(1.95, a), P(-1.95, a), C); } } b.at(null); }
+  if (r() < .42 && ![2330,2280,2224,3701,2311,2099,3614,3615,2381,2206,2407,806,826,2306,3042,3058,3059].includes(L.id)) { const f = Y.sides.find(s => s.gate); b.at(frame(f.a, f.b, f.n)); const m = (f.gate[0] + f.gate[1]) / 2, flip = Math.abs((b.M.elements[12] - f.a[0]) + (b.M.elements[14] - f.a[1])) > .02, X = flip ? f.len - m : m, C = r.pick([0xe9e4d6, 0xb9a98a, 0x35618c, 0x8c8f90]); for (const [u, v] of [[-1.8, .3], [1.8, .3], [-1.8, 3.4], [1.8, 3.4]]) b.cyl('metal', X + u, 0, v, .05, .05, 2.75, 8, 0xe4e2dc); const P = (u, v) => [X + u, 2.75 + .3 * Math.sin((v - .1) / 3.5 * PI), v]; for (let i = 0; i < 6; i++) { const a = .1 + i * 3.5 / 6, e = .1 + (i + 1) * 3.5 / 6; b.quad('fabric', P(-1.95, e), P(1.95, e), P(1.95, a), P(-1.95, a), C); } } b.at(null); }
 void CLAD;
+
+// Road-facing metalwork in the residential stretch.
+function streetGate(b,id,w,h,cuts){
+  if(id===2228){
+    for(const [a,e] of cuts){
+      b.box('metal',a,e,.01,h,-.23,0,0x463632);
+      const m=(a+e)/2;
+      for(let j=0;j<32;j++){
+        const x=a+j*(e-a)/32,t=h+.45*Math.sqrt(1-((j-16)/16)**2);
+        b.box('metal',x,x+(e-a)/32,h-.03,t,-.22,0,0x463632);
+        b.box('metal',x,x+(e-a)/32,t,t+.05,-.24,0,0xc49854);
+      }
+      for(let x=a+.14;x<e-.08;x+=.24)for(let y=.27;y<h;y+=.37)
+        b.quad('plain',[x+.06,y,-.25],[x,y-.09,-.25],[x-.06,y,-.25],[x,y+.09,-.25],0xcaa465);
+      b.box('metal',m-.026,m+.026,0,h+.43,-.26,-.22,0xb39267);
+    }
+    return;
+  }
+  if(id===3615){
+    // Two white rolling shutters flank the central pedestrian entrance.
+    for(const x of [.56,w-4.36]){
+      b.box('wall',x-.29,x+4.09,0,3,-.31,0,0xfaf7ec);
+      b.box('metal',x,x+3.8,0,2.54,-.36,-.31,0xd1d0c8);
+      for(let y=.12;y<2.54;y+=.19)b.box('metal',x,x+3.8,y,y+.022,-.38,-.36,0xb1b1a9);
+    }
+    b.box('metal',w/2-1,w/2+1,0,2.54,-.3,0,0xdeddd8);
+    for(let j=-3;j<=3;j++)b.box('metal',w/2+j*.45,w/2+j*.45+.08,0,2.52,-.39,-.3,0x757b7e);
+    b.box('metal',w/2-2,w/2+2,2.5,2.63,-1.13,.1,0xa29d91);
+    b.flat('pave',0,w,-6,0,.034,0xd5cdbd);
+    return;
+  }
+  if(id===2381){
+    for(const [a,e] of cuts){
+      b.box('metal',a,e,0,h,-.2,0,0x2a2722);
+      for(let i=0;i<20;i++){
+        const x=a+(e-a)*i/20,t=h+.48*Math.sqrt(1-((i-10)/10)**2);
+        b.box('metal',x,x+(e-a)/20,h-.04,t,-.21,0,0x292623);
+        b.box('metal',x,x+(e-a)/20,t-.05,t,-.24,-.21,0xb09868);
+      }
+      b.box('metal',(a+e)/2-.03,(a+e)/2+.03,0,h+.4,-.23,-.2,0xb09868);
+    }
+    return;
+  }
+  if(id===2099||id===3614){
+    for(const [a,e] of cuts){
+      const raw=id===3614,m=(a+e)/2;
+      b.box('metal',a,e,0,h,-.15,0,raw?0xb79562:0x888881);
+      if(raw){
+        for(let x=a+.48;x<e;x+=.52)b.box('wood',x,x+.023,0,h,-.17,-.15,0x755636);
+        b.box('wood',a,e,h*.5,h*.5+.045,-.19,-.16,0x755636);
+      }else{
+        for(let x=a+.03;x<e;x+=.096)b.box('metal',x,x+.023,0,h,-.17,-.15,0xe5e2dc);
+        if(e-a>2)for(let j=0;j<40;j++){
+          const x=a+(e-a)*j/40,y=h*(.51+.35*Math.sqrt(1-((x-m)/(m-a))**2));
+          for(const t of [y,h-y])b.box('metal',x,x+(e-a)/40,t,t+.07,-.2,-.17,0xf4ebd6);
+        }
+      }
+    }
+    return;
+  }
+  const ornate=id===2330||id===2224||id===2355||id===2347||(id===2225&&w<20)||[3058,2223,2273].includes(id), light=id===806||id===2306||id===3042;
+  for(const [a,e] of cuts){
+    b.box('metal',a,e,.04,h,-.17,-.12,light?0xe4e1d7:0x343033);
+    if(ornate){
+      for(let x=a+.09;x<e;x+=.17)for(let y=.19;y<h-.1;y+=.23)
+        b.quad('metal',[x+.08,y,-.2],[x,y-.11,-.2],[x-.08,y,-.2],[x,y+.11,-.2],0xd4ab63);
+    }else for(let y=.15;y<h;y+=.22)
+      b.box('metal',a+.08,e-.08,y,y+.095,-.19,-.17,light?0xc6c3ba:0xb1a174);
+    if(e-a>2)b.box('metal',(a+e)/2-.04,(a+e)/2+.04,.04,h,-.21,-.17,0x68605b);
+  }
+  if(id===826){
+    for(const d of [-1,1])for(let j=0;j<24;j++){
+      const x=w/2+d*(1.1+j*.26),t=h+.84-Math.min(1.47,j*.16);
+      b.box('stone',x,x+.27,t-.4,t,-.27,-.12,0x965e46);
+      b.box('stone',x,x+.27,t,t+.075,-.29,-.12,0xe8ddca);
+    }
+  }
+  if(id===2306)for(let i=0;i<6;i++){
+    const x=w*i/6;
+    for(let j=0;j<10;j++){
+      const a=x+j*w/60,t=h+.34*Math.pow((j-4.5)/4.5,2);
+      b.box('wall',a,a+w/60,h,t+.04,-.12,.12,0xece7df);
+      b.box('metal',a,a+w/60,t+.04,t+.09,-.14,.14,0x585655);
+    }
+  }
+  if(id===3042){
+    b.flat('pave',0,w,-13,0,.034,0xc9b7a0);
+    for(const x of [1.5,w-1.5])for(const z of [-5.8,-.55])b.cyl('metal',x,0,z,.065,.065,2.75,8,0xf2e8d6);
+    b.box('fabric',1.3,w-1.3,2.73,2.85,-6,-.3,0xe2c494);
+  }
+  if(id===3058)b.flat('pave',0,w,-9,0,.031,0xcfb8a6);
+}

@@ -1,5 +1,6 @@
 // West along the main street: Capital Marble on its cut corner, AFAQ's kitchen hall, and the two building-material shops round the block, Murjan and NAMAL.
 // Each was drawn afresh from visitors' photographs, in open letters. The makers' badges in AFAQ's windows, Murjan's own drawn mark, telephone and registration numbers are left out or replaced by something plain of ours. Neighbours with no photograph keep only their name on a plain board. Widths come from the map outline, heights are judged against doors.
+import {streetSheet} from './delivery-fronts.js';
 import * as THREE from 'three';
 import { place } from '../build.js';
 import { rng } from '../build-rng.js';
@@ -107,7 +108,23 @@ function afaq(b, L, q, far) {
   const len = q.len, H = L.h, r = rng(44), C = 0xe2dbcd, B = [[1.35, 4.95], [5.5, 8.7], [9.25, 11.65]], x0 = .5, x1 = 12.25, y0 = 3.3, y1 = 5.95, Y = 3.2, Z = -.5, m = far ? 'wall' : 'board', T = [15.6, 20.6], U = [12.95, 14.85], W = [...tall([1.9, 4.4, 6.9, 9.4, 11.4], 6.35, 7.55, { w: 1.02, nx: 2, d: .12, f: 0xb9bdb9 }), ...tall([14.1, 17.0, 20.0], 5.65, 7.25, { w: .66, nx: 2, d: .18, f: 0xeceae4 })];
   wall(b, L, len, [...B.map(([a, e]) => cut(a, e, 0, Y)), cut(...T, 0, 2.95), cut(...U, 0, 2.6), ...W], C, far); blue(b, W.slice(0, 5), 0x7c9a92, far); b.box(m, x0, x1, y0, y1, Z, .02, 0xd6cbb7, '');
   const f = (n, a, e, p, t, o) => far ? print(b, 'west', n, a, e, p, t, Z - .015) : raised(b, n, a, e, p, t, Z - .004, o); f('afr', 7.75, .75, 4.1, 5.9, .16); f('afq', 12.1, 7.85, 4.02, 5.42, .14); f('afe', 12.1, 7.95, 3.5, 3.86, .05); f('afs', 7.7, .8, 3.4, 4.02, .07);
-  plainly(b, 'tilal', ...T, 2.95, 0, 0x55585a, far, r); unseen(b, ...U, 2.6, 1, 0x6d6a64, far, r); if (far) { for (const [a, e] of B) b.pane(a, e, .1, Y, -.03, 2, 7, 3); return; }
+  streetSheet.sign(b,'upvc',12.25,len-.16,3.3,5.95,.5,0xa6292a,far);
+  b.at(q.M);
+  for(const [a,e] of [T,U]){
+    b.face('plain',a,e,.04,3.28,.01,0x383735);
+    plates(b,a,e,3.28,[(a+e)/2],[]);
+  }
+  for(const [a,e] of [[.3,10.35],[11.9,len-.3]]){
+    b.face('plain',a,e,5.97,7.92,-.34,0x535956);
+    b.face('glass',a,e,5.97,7.92,-.36,0xc5c9ca);
+    for(let x=a;x<e;x+=1.78)b.box('metal',x,x+.045,5.97,7.92,-.41,-.36,C);
+  }
+  b.box('render',0,len,7.92,H,-.43,0,C);
+  if(!far)for(let i=0;i<6;i++){
+    const x=17.5+i*.57;
+    b.box('stone',x,x+.54,0,.85+.14*(i%3),-2.15,-1.78,i%2?0xcbb79d:0x999083);
+  }
+  if (far) { for (const [a, e] of B) b.pane(a, e, .1, Y, -.03, 2, 7, 3); return; }
   for (let x = x0 + 1.47; x < x1 - .3; x += 1.47) b.box('plain', x - .006, x + .006, y0, y1, Z - .003, Z, 0x968b76, 'stb'); b.box('plain', x0, x1, 4.62, 4.634, Z - .003, Z, 0x968b76, 'stbew'); for (const x of [2.1, 6.4, 10.2]) stick(b, K.rust, x, x + 1.3, 5.0, y1, Z - .006);
   // piers edged in yellow, a white strip of plain colour chips down each
   for (const [a, e, k] of [[.72, 1.35, .62], [4.95, 5.5, .5], [8.7, 9.25, .5], [11.65, 12.2, .5]]) { b.box('render', a, e, 0, y0, -.2, 0, 0xd9d2c2, 's'); const c = (a + e) / 2, w = k / 2 - .06; print(b, 'westdull', 'chips', c + w, c - w, .32, 3.02, -.21); for (const x of [a, e - .05]) b.box('plain', x, x + .05, .06, 3.1, -.235, -.2, 0xd6a91f, 's'); b.box('plain', a, e, 3.05, 3.1, -.235, -.2, 0xd6a91f, 's'); }
