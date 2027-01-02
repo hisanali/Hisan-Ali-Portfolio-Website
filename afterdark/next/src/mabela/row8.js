@@ -16,15 +16,32 @@ import { STUDIO } from './lots.js';
 const PI = Math.PI, W1 = '#f7f7f3', CRIM = '#a3203a';
 
 /* ---- the painted sheet: each part [x, y, w, h] on 2048 by 1024 ---- */
-const S = { ahead:[0,870,240,150], abu: [0, 0, 1400, 145], pro: [1410, 0, 638, 122], drs: [0, 150, 900, 118], fire: [910, 150, 590, 118], ban: [1510, 130, 538, 112], flo: [0, 275, 1000, 137], rd: [1010, 275, 480, 100], acme: [0, 420, 1400, 92], maha: [1500, 250, 548, 112], diesel: [1500, 370, 200, 130], acc: [1710, 370, 338, 130], pump: [0, 520, 700, 90], tea: [710, 520, 560, 112], barb: [1280, 520, 440, 90], menu: [1730, 510, 160, 230], hair: [1900, 510, 148, 230], ibn: [0, 640, 1200, 130], king: [0, 780, 700, 80], kingAr: [1440, 780, 590, 80], tot: [710, 780, 500, 80], open: [1220, 640, 240, 130], isl: [1220, 780, 200, 130] };
-const GROUND = { ahead:'#b82824', abu: '#1d3192', pro: '#1c4247', drs: '#ecebe6', fire: '#ecebe6', flo: '#2b3a4a', acme: '#e2e2dc', maha: '#f4f4f1', acc: '#101112', pump: '#e9ecee', tea: '#e9e0c8', barb: '#0d0e10', ibn: '#0b0b0d', king: '#e4a330', kingAr: '#e4a330', tot: '#d9d8d2' };
+const S = { crest:[0,870,250,140], brand500:[258,870,250,140], distance500:[516,870,250,140], abu: [0, 0, 1400, 145], pro: [1410, 0, 638, 122], drs: [0, 150, 900, 118], fire: [910, 150, 590, 118], ban: [1510, 130, 538, 112], flo: [0, 275, 1000, 137], rd: [1010, 275, 480, 100], acme: [0, 420, 1400, 92], maha: [1500, 250, 548, 112], diesel: [1500, 370, 200, 130], acc: [1710, 370, 338, 130], pump: [0, 520, 700, 90], tea: [710, 520, 560, 112], barb: [1280, 520, 440, 90], menu: [1730, 510, 160, 230], hair: [1900, 510, 148, 230], ibn: [0, 640, 1200, 130], king: [0, 780, 700, 80], kingAr: [1440, 780, 590, 80], tot: [710, 780, 500, 80], open: [1220, 640, 240, 130], isl: [1220, 780, 200, 130] };
+const GROUND = { abu: '#1d3192', pro: '#1c4247', drs: '#ecebe6', fire: '#ecebe6', flo: '#2b3a4a', acme: '#e2e2dc', maha: '#f4f4f1', acc: '#101112', pump: '#e9ecee', tea: '#e9e0c8', barb: '#0d0e10', ibn: '#0b0b0d', king: '#e4a330', kingAr: '#e4a330', tot: '#d9d8d2' };
 const LETTERS = {
-  ahead(g,w,h){
-    g.fillStyle='#f5f1e9';g.fillRect(0,h*.61,w,h*.39);
-    line(g,'المها','sG',w*.5,h*.18,w*.76,h*.24,'#fff');
-    line(g,'Al Maha','sA',w*.5,h*.45,w*.82,h*.22,'#fff');
-    line(g,'٥٠٠ متر','sG',w*.48,h*.71,w*.72,h*.16,'#ac221e');
-    line(g,'500 m','sA',w*.48,h*.89,w*.72,h*.16,'#ac221e');
+  crest(g,w,h){
+    g.fillStyle='#c6332d';g.fillRect(0,0,w,h);
+    // Leaping oryx, drawn at the same scale as the lower red panel.
+    g.fillStyle='#fff9ea';
+    g.fill(new Path2D('M62 137 L82 110 Q80 101 92 98 L130 87 L147 73 L153 65 L158 69 L168 76 L165 80 L156 77 L143 102 L159 100 L147 117 L143 116 L150 105 L133 111 L119 109 L93 116 L77 139 L72 139 L87 114 L67 139 Z'));
+    g.strokeStyle=g.fillStyle;g.lineWidth=2.6;
+    g.stroke(new Path2D('M155 71 Q140 54 101 36 M151 73 Q131 53 97 43 M91 99 L75 104 M119 107 L105 118 L94 135'));
+  },
+  brand500(g,w,h){
+    g.fillStyle='#c6332d';g.fillRect(0,0,w,h);
+    g.fillStyle='#fff9ea';g.fill(new Path2D('M62 0 L68 0 L50 21 Z M72 0 L77 0 L62 19 Z'));
+    line(g,'المها','sG',w*.59,39,133,49,'#fff9ef');
+    line(g,'al Maha','sD',w*.5,92,184,50,'#fff9ef');
+  },
+  distance500(g,w,h){
+    g.fillStyle='#f7f4ea';g.fillRect(0,0,w,h);
+    const red='#bb302c';
+    line(g,'٥٠٠ متر','sG',89,40,159,44,red);
+    line(g,'500m','sA',89,99,161,54,red);
+    g.fillStyle=red;g.fillRect(181,29,43,82);g.fillRect(175,110,55,7);
+    g.fillStyle='#faf6ed';g.fillRect(186,35,33,24);
+    g.lineWidth=4;g.strokeStyle=red;
+    g.stroke(new Path2D('M221 67 Q230 66 230 78 V91 Q238 102 238 88 V47 L228 36'));
   },
   abu(g, w, h) { wide(g, 'ابو ميرا المتحدة ش.م.م', 'sL', w * .36, h * .27, w * .42, h * .46, W1, 1.25); wide(g, 'ABU MYRA UNITED LLC', 'sA', w * .36, h * .63, w * .44, h * .3, W1, 1.2); line(g, 'Paints, Building Materials, Electrical, Furniture, Accessories, Glass Fittings, Industrial Equipment', 'sO', w * .36, h * .88, w * .56, h * .13, W1); line(g, 'Sadolin', 'sD', w * .77, h * .5, w * .15, h * .42, W1); line(g, 'Dulux', 'sD', w * .925, h * .5, w * .1, h * .42, W1); },
   pro(g, w, h) { line(g, 'برو تايل', 'sG', w * .5, h * .34, w * .7, h * .56, W1); line(g, 'سيراميك', 'sK', w * .5, h * .78, w * .4, h * .34, W1); },
@@ -264,12 +281,26 @@ export function row(b, L, far = false) { const h = HERE[L.id]; if (!h) return ro
 // Side road south of the grocery block. Approximate positions from July 2024.
 export function vergeSigns(b){
   b.at(place(-722,0,-33,Math.PI/2));
-  b.box('stone',-1.24,1.24,0,.18,-.22,.22,0x908b81);
-  for(const x of [-.83,.83])b.box('metal',x-.045,x+.045,.18,4.37,0,.09,0xb5b5b0);
-  b.box('metal',-1.2,1.2,1.63,4.4,-.12,0,0xb82824);
-  put(b,'ahead',1.2,-1.2,1.63,4.4,-.12,false);
-  b.box('metal',-1.2,1.2,1.63,4.4,0,.014,0x989b99);
-  for(const y of [1.83,2.91,4.19])b.box('metal',-1.2,1.2,y,y+.04,.015,.08,0x777b7c);
+  b.box('stone',-1.13,1.13,0,.105,-.18,.18,0x958b79);
+  for(const x of [-.71,.71]){
+    b.box('metal',x-.034,x+.034,.11,x<0?3.95:4.8,0,.07,0xd2d0c7);
+    b.box('metal',x-.145,x+.145,.105,.15,-.13,.13,0xc1bfb6);
+    for(const d of [-1,1])b.quad('metal',[x, .15,0],[x+d*.12,.15,0],[x+d*.035,.38,0],[x,.38,0],0xaaa99f);
+  }
+  // +x is the viewer's left. The crown falls towards the forecourt.
+  const top=u=>5.12-.24*u-.63*u*u;
+  for(let i=0;i<24;i++){
+    const u=i/24,v=(i+1)/24,a=1-2*u,e=1-2*v,y=top(u),t=top(v);
+    const uv=(k,h)=>[(2+246*k)/2048,1-(872+136*(5.12-h)/1.12)/1024];
+    b.quad('halbdull',[a,4,-.06],[e,4,-.06],[e,t,-.06],[a,y,-.06],0xffffff,
+      [uv(u,4),uv(v,4),uv(v,t),uv(u,y)]);
+    b.quad('metal',[e,1.76,0],[a,1.76,0],[a,y,0],[e,t,0],0x919595);
+    b.quad('metal',[a,y,0],[a,y,-.06],[e,t,-.06],[e,t,0],0xb12a27);
+  }
+  for(const x of [-1,1])b.box('metal',x-.008,x+.008,1.76,top((1-x)/2),-.06,0,0xb4b1aa);
+  dull(b,'brand500',1,-1,2.88,4,-.06);
+  dull(b,'distance500',1,-1,1.76,2.88,-.06);
+  for(const y of [1.95,2.88,3.94])b.box('metal',-1,1,y,y+.035,.002,.04,0x777b7c);
   b.at(null);
   b.box('metal',-717.7,-716.15,.07,1.68,-30.94,-29.82,0xc7bd9d);
   b.box('metal',-717.64,-716.21,1.68,2.06,-30.87,-29.91,0xafa886);
