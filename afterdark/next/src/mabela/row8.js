@@ -16,8 +16,8 @@ import { STUDIO } from './lots.js';
 const PI = Math.PI, W1 = '#f7f7f3', CRIM = '#a3203a';
 
 /* ---- the painted sheet: each part [x, y, w, h] on 2048 by 1024 ---- */
-const S = { abu: [0, 0, 1400, 145], pro: [1410, 0, 638, 122], drs: [0, 150, 900, 118], fire: [910, 150, 590, 118], ban: [1510, 130, 538, 112], flo: [0, 275, 1000, 137], rd: [1010, 275, 480, 100], acme: [0, 420, 1400, 92], maha: [1500, 250, 548, 112], diesel: [1500, 370, 200, 130], acc: [1710, 370, 338, 130], pump: [0, 520, 700, 90], tea: [710, 520, 560, 112], barb: [1280, 520, 440, 90], menu: [1730, 510, 160, 230], hair: [1900, 510, 148, 230], ibn: [0, 640, 1200, 130], king: [0, 780, 700, 80], tot: [710, 780, 500, 80], open: [1220, 640, 240, 130], isl: [1220, 780, 200, 130] };
-const GROUND = { abu: '#1d3192', pro: '#1c4247', drs: '#ecebe6', fire: '#ecebe6', flo: '#2b3a4a', acme: '#e2e2dc', maha: '#f4f4f1', acc: '#101112', pump: '#e9ecee', tea: '#e9e0c8', barb: '#0d0e10', ibn: '#0b0b0d', king: '#1b1c1f', tot: '#d9d8d2' };
+const S = { abu: [0, 0, 1400, 145], pro: [1410, 0, 638, 122], drs: [0, 150, 900, 118], fire: [910, 150, 590, 118], ban: [1510, 130, 538, 112], flo: [0, 275, 1000, 137], rd: [1010, 275, 480, 100], acme: [0, 420, 1400, 92], maha: [1500, 250, 548, 112], diesel: [1500, 370, 200, 130], acc: [1710, 370, 338, 130], pump: [0, 520, 700, 90], tea: [710, 520, 560, 112], barb: [1280, 520, 440, 90], menu: [1730, 510, 160, 230], hair: [1900, 510, 148, 230], ibn: [0, 640, 1200, 130], king: [0, 780, 700, 80], kingAr: [1440, 780, 590, 80], tot: [710, 780, 500, 80], open: [1220, 640, 240, 130], isl: [1220, 780, 200, 130] };
+const GROUND = { abu: '#1d3192', pro: '#1c4247', drs: '#ecebe6', fire: '#ecebe6', flo: '#2b3a4a', acme: '#e2e2dc', maha: '#f4f4f1', acc: '#101112', pump: '#e9ecee', tea: '#e9e0c8', barb: '#0d0e10', ibn: '#0b0b0d', king: '#e4a330', kingAr: '#e4a330', tot: '#d9d8d2' };
 const LETTERS = {
   abu(g, w, h) { wide(g, 'ابو ميرا المتحدة ش.م.م', 'sL', w * .36, h * .27, w * .42, h * .46, W1, 1.25); wide(g, 'ABU MYRA UNITED LLC', 'sA', w * .36, h * .63, w * .44, h * .3, W1, 1.2); line(g, 'Paints, Building Materials, Electrical, Furniture, Accessories, Glass Fittings, Industrial Equipment', 'sO', w * .36, h * .88, w * .56, h * .13, W1); line(g, 'Sadolin', 'sD', w * .77, h * .5, w * .15, h * .42, W1); line(g, 'Dulux', 'sD', w * .925, h * .5, w * .1, h * .42, W1); },
   pro(g, w, h) { line(g, 'برو تايل', 'sG', w * .5, h * .34, w * .7, h * .56, W1); line(g, 'سيراميك', 'sK', w * .5, h * .78, w * .4, h * .34, W1); },
@@ -31,7 +31,8 @@ const LETTERS = {
   tea(g, w, h) { line(g, 'شاي النواخذة', 'sL', w * .56, h * .42, w * .64, h * .7, '#9a6a22'); line(g, 'الاصيل', 'sK', w * .4, h * .84, w * .2, h * .26, '#9a6a22'); g.strokeStyle = '#8a5c1e'; g.lineWidth = 5; const x = w * .11, y = h * .5, R = h * .3; for (const r of [R, R * .4]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } for (let i = 0; i < 8; i++) { const a = i * PI / 4 + .2; g.beginPath(); g.moveTo(x + Math.cos(a) * R * .4, y + Math.sin(a) * R * .4); g.lineTo(x + Math.cos(a) * R * 1.35, y + Math.sin(a) * R * 1.35); g.stroke(); } },
   barb(g, w, h) { line(g, 'BARBER SHOP', 'sA', w * .36, h * .5, w * .62, h * .52, W1); line(g, 'للرجال', 'sG', w * .84, h * .48, w * .24, h * .66, W1); },
   ibn(g, w, h) { wide(g, 'IBN SAQER PERFORMANCE', 'sA', w * .5, h * .52, w * .97, h * .78, '#ff2a2e', 1.15); },
-  king(g, w, h) { line(g, 'KINGDOM HOME', 'sA', w * .5, h * .52, w * .86, h * .66, '#f0c21c', { sp: .05 }); },
+  king(g,w,h){line(g,'Mamlkah Home','sA',w*.5,h*.5,w*.95,h*.84,'#232126');},
+  kingAr(g,w,h){line(g,'مملكة هوم','sG',w*.5,h*.5,w*.94,h*.87,'#232126');},
   tot(g, w, h) { line(g, 'TOTAL TOOLS', 'sA', w * .5, h * .52, w * .8, h * .6, '#33413f', { sp: .05 }); }
 };
 const plateOf = (g, x, y, R, r) => { g.fillStyle = '#efece4'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); for (let i = 0; i < 9; i++) { g.fillStyle = r.pick(['#b5682c', '#d9a13f', '#6b3b1e', '#7d9a3c', '#c9402c', '#e3c37a']); g.beginPath(); g.arc(x + r.r(-.5, .5) * R, y + r.r(-.5, .5) * R, R * r.r(.16, .34), 0, 7); g.fill(); } };
@@ -212,7 +213,29 @@ function tuner(b, L, q, far) {
 /* ---- 504: the store's gate; 447: Kingdom Home; 431: Total Tools ---- */
 function gate(b, L, q, far) { const C = 0xe3dac4; wall(b, L, q.len, [cut(5, 10.4, 0, 3.6)], C, far); if (far) { b.face('wall', 5, 10.4, 0, 3.6, -.03, 0xd6ccb4); return; } roller(b, 5, 10.4, 0, 3.6, .12, 0xdfd6c0); rolled(b, 5, 10.4, 3.6, 3.95); b.box('render', 0, q.len, 3.98, 4.1, -.08, 0, shade(C, 1.03), 's'); stick(b, K.rust, 5.1, .5, -.012, .3, 1, 0xa08060); drift(b, q.len); }
 function kingdom(b, L, q, far) {
-  const n = q.len, r = rng(447), W = [cut(3, 17.6, 0, 3.3)]; for (const y of [5.4, 8.8]) for (let i = 0; i < 5; i++) W.push({ x0: 1.4 + i * 4, x1: 2.9 + i * 4, y0: y, y1: y + 1.4, d: .16, nx: 2, f: 0xd8d6cf, lit: (i + y | 0) % 4 === 0 }); wall(b, L, n, W, 0xd6cdbb, far); slabBoard(b, 2.7, 17.9, 3.3, 4.6, .24, 0x1b1c1f, far); put(b, 'king', 16, 4.6, 3.4, 4.5, -.24, far); glaze(b, 3, 17.6, 3.3, 9, 0x2a2c2f, far, { gap: 4, rail: 2.5 }); if (far) return;
+  // July 2024, facing west. Keep the existing shop interior and its entrance.
+  const n=q.len,r=rng(447),gold=0xe4a330,ink=0x212027,t=L.h-.04;
+  wall(b,L,n,[cut(3,17.6,0,3.3)],gold,far);
+  glaze(b,3,17.6,3.3,9,0x2a2c2f,far,{gap:4,rail:2.5});
+  slabBoard(b,0,n,3.3,t,.24,gold,far);
+  b.box('metal',n*.33,n*.67,3.3,t,-.32,-.24,ink);
+  for(const [a,e,key] of [[0,n*.33,'kingAr'],[n*.67,n,'king']]){
+    put(b,key,e-.1,a+.1,t-2,t-.27,-.25,far);
+    b.box('metal',a+.51,e-.51,5.85,t-2.49,-.35,-.24,ink);
+    for(let i=0;i<3;i++){
+      const x=a+.83+i*(e-a-1.5)/3;
+      b.face('plain',x,x+(e-a-1.8)/3,6.04,t-3.34,-.37,[0x69737b,0x93918a,0x55575b][i]);
+      b.face('plain',x-.13,x+1.34,4.05,4.68,-.29,ink);
+    }
+  }
+  // Simple geometric lettering, with a light roof accent.
+  for(let i=0;i<48;i++){
+    const x=(i-24)/24,u=n/2+x*2.57,y=6.12+Math.abs(x)*2.08;
+    b.face('plain',u,u+.115,y,y+.86,-.36,gold);
+    b.face('plain',u,u+.115,10.15-Math.abs(x)*1.58,10.65-Math.abs(x)*1.58,-.36,0xece8d9);
+  }
+  for(const x of [n/2-2.57,n/2+2.1])b.face('plain',x,x+.55,5.1,8.42,-.37,gold);
+  if(far)return;
   // black open ceiling with a yellow grid, white floor, yellow and black shelving, a string of flags, a white table with yellow stools
   indoors(b, () => { const D = 10; den(b, 2.8, 17.8, 3.25, D, 0xecebe6); b.box('dark', 2.8, 17.8, 3.2, 3.22, 0, D, 0x141518, 't'); for (let x = 4.2; x < 17.8; x += 2.2) b.box('plain', x - .03, x + .03, 3.12, 3.18, 0, D, 0xf0c21c, ''); for (let z = 1.2; z < D; z += 2.2) b.box('plain', 2.8, 17.8, 3.12, 3.18, z - .03, z + .03, 0xf0c21c, ''); panels(b, 2.8, 17.8, 3.14, D, 4, 3); b.flat('tile', 2.8, 17.8, 0, D, .02, 0xeceae5);
     const G = [0xd8d8d4, 0x2f3236, 0x2b62b8, 0xc4242b, 0xb9b3a4, 0xe0a820]; for (const z of [3.0, 5.2, 7.4]) for (const [a, e] of [[4, 9], [11.4, 16.6]]) stock(b, a, e, z, 1.7, G, r, { frame: 0x1b1c1f, shelf: 0xf0c21c, d: .42 }); stock(b, 3, 17.6, D - .5, 2.7, G, r, { frame: 0x1b1c1f, shelf: 0xf0c21c }); for (let i = 0; i < 28; i++) { const x = 3.2 + i * .52, y = 2.95 - Math.sin(i % 7 / 7 * PI) * .16; b.box('fabric', x, x + .3, y - .2, y - .133, 1.6, 1.604, 0xf1f1ee, ''); b.box('fabric', x, x + .3, y - .133, y - .066, 1.6, 1.604, 0xc8202a, ''); b.box('fabric', x, x + .3, y - .2 - .066, y - .2, 1.6, 1.604, 0x2f7d46, ''); b.box('fabric', x + .22, x + .3, y - .266, y - .066, 1.598, 1.606, 0xc8202a, ''); }

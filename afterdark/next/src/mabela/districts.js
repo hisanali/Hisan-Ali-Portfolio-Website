@@ -98,6 +98,11 @@ function* detail(W, c, tier, g) {
     for(let i=0;i<8;i++)ribbon(b,'paint',-149.7-i*2.77,-18.55+i*.16,.066,.998,4.7,.065,.048,0xe2dcd0);
   }
   if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
+  if(c.plots.some(l=>l.id===447)){
+    b.at(null);
+    for(const x of [-510.8,-495.4])for(let z=-62;z<-44;z+=2.75)
+      b.box("plain",x,x+5.1,.045,.055,z,z+.095,0xd3bc78);
+  }
   if(c.plots.some(l=>l.id===502)){
     // Approximate forecourt position, clear of the fuel access lane.
     b.at(null);
