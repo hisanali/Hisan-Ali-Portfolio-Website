@@ -83,8 +83,8 @@ export class Garage {
     // Out in front: the island between the two lanes, and the planters.
     add(220.95, 221.45, 14, 18.6, undefined, undefined, false); for (const [a, b] of Garage.beds) add(a, b, 15.2, 16.3, undefined, undefined, false);
   }
-  static readonly pillars = [7.25, 1.45, -4.35].flatMap((z, i) => [[231.95, z], [239.15, [5.45, -0.35, -6.15][i]]] as [number, number][]);
-  static readonly lamps: [number, number][] = [[231.9, 1.45], [239.3, -0.35], [226.6, -23.1], [221.6, -9.3]];
+  static readonly pillars = [7.25, 1.45, -4.35].flatMap((z, i) => [[230.35, z], [240.75, [5.45, -0.35, -6.15][i]]] as [number, number][]);
+  static readonly lamps: [number, number][] = [[230.35, 1.45], [240.75, -0.35], [226.6, -23.1], [221.6, -9.3]];
   static readonly beds: [number, number][] = [[227, 231.5], [233.5, 238]];
 
   // ---- above the ground ----------------------------------------------------------------------------
