@@ -859,3 +859,40 @@ for(const id of [2225,2261])northWalls[id]=[(b,L,q,far)=>{
     if(rose&&middle)for(const a of [x-1.86,x+1.53])b.box('wall',a,a+.33,0,7.98,-.53,0,0xfce9d4);
   }
 },e=>e.n[0]<-.5&&e.n[1]<-.5&&e.len>16];
+
+import {villaRow} from './west-street.js';
+northWalls[845]=[(b,L,q)=>villaRow(b,q.len),e=>e.n[1]>.95&&e.len>36];
+
+// Distinct residential elevations beside the palm court, looking ESE.
+for(const id of [3614,2396,3615])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,m=w/2,raw=id===3614,cream=id===2396;
+  const col=raw?0xbab4a7:cream?0xf3deba:0xfcfaf3;
+  wall(b,L,w,[],col,far);
+  const trim=raw?0x504b43:cream?0xc7a278:0xc4b095;
+  const slab=(a,e,y,t,d,c)=>b.box('wall',a,e,y,t,-d,0,c);
+  for(const x of [w*.24,w*.76]){
+    const half=w*.19;
+    slab(x-half,x+half,3.47,8.31,.45,col);
+    slab(x-half-.1,x+half+.1,8.21,8.38,.65,trim);
+    slab(x-half-.08,x+half+.08,3.48,3.64,.68,trim);
+    for(const y of [1,4.49]){
+      const a=x-half*.72,e=x+half*.72,t=y+(raw?2.57:1.81);
+      b.pane(a,e,y,t,-.49,0,5);
+      for(let i=0;i<=4;i++){
+        const u=a+i*(e-a)/4;
+        slab(u-.032,u+.032,y,t,.53,0xece9dc);
+      }
+      if(!raw)slab(a,e,t-.47,t-.42,.54,0xf2efe4);
+    }
+  }
+  slab(m-.86,m+.86,0,2.72,.17,0x433c36);
+  if(cream)for(let i=-1;i<=1;i++){
+    const a=m+i*.86;
+    b.pane(a-.32,a+.32,4.55,6.44,-.04,0,3);
+    slab(a-.37,a+.37,6.61,6.79,.29,trim);
+  }
+  if(raw){
+    slab(m-1.18,m+1.18,4.02,6.7,.13,0x2d2b28);
+    for(let i=0;i<5;i++)slab(m-1.12+i*.45,m-.69+i*.45,.12,2.47,.26,0xb59367);
+  }
+},e=>e.n[1]<-.94&&e.len>10];

@@ -1,3 +1,4 @@
+import {binSites,warning,separators} from './west-street.js';
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
 import { COURTS, YARDS, BEDS, STOP, masjid, PLOTS as REAL } from './plan.js';
 import { SHADE } from './inland.js';
@@ -16,6 +17,10 @@ const gatePads = [
   [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
 ];
 export const PADS = [
+  {p:[[-844,-65],[-802,-67],[-802,-55],[-844,-54]],tone:TONE.grey},
+  {p:[[-857,-22],[-839,-22],[-839,-36],[-857,-36]],tone:TONE.mix},
+  {p:[[-329,-10],[-277,-11],[-277,-24],[-329,-24]],tone:TONE.grey},
+  {p:[[-1504,633],[-1490,633],[-1490,662],[-1505,662]],tone:TONE.concrete},
   // Interlock forecourt in the Bella warehouse archive.
   {p:[[-1546,900],[-1528,899],[-1526,943],[-1544,944]],tone:TONE.mix},
   ...gatePads.map(([a,b,c,d])=>({p:[[a,c],[b,c],[b,d],[a,d]],tone:TONE.grey})),
@@ -36,7 +41,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
-  if (x>-11 && x<9 && z>34 && z<39) POSTS.splice(i,1);
+  if ((x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
 }
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
@@ -56,12 +61,18 @@ for (let i = TREES.length - 1; i >= 0; i--) {
 }
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
-TREES.push([-1184,81],[-1187,78],[-1541,690],[-1539,701]);
+TREES.push([-845,-29],[-851,-29],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
-SKIPS.push([-1052,-27,.84,1],[-1280,233,-2.3,1],[-707,-27,0,1]);
+SKIPS.push(...binSites);
+for(const [x,z] of [warning,...separators])post(x,z,.052);
+box(-56,-52.4,-48,-46.2,1.18);
+box(-844.1,-802.5,-67.5,-65.9,1.8);
+for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);
+
 for (const [x, z, a, n] of SKIPS) { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = n > 1 ? 1.55 : .75; box(x - w * c - .45 * s, x + w * c + .45 * s, z - w * s - .45 * c, z + w * s + .45 * c, 1.25, 'skips'); }
+SKIPS.push([-54.2,-47.1,0,1,'rubble']);
 /** heaps of sand, gravel and broken block left on the empty plots, with a spread each */
 export const HEAPS = []; for (const [seed, x0, x1, n, zone, z0 = -325, z1 = 325] of [[910, -325, 325, 46, ZONES[0]], [911, W0 + 5, SOUTH, 64, ZONES[1]], [912, W2 + 5, W0, 80, ZONES[2]], [913, W3 + 5, W2, 92, ZONES[3]], [914, -680, -564, 98, ZONES[4], 340, 460], [915, -770, -566, 104, ZONES[5], 470, 645], [916, -770, -566, 112, ZONES[6], 655, 834]]) { const r = rng(seed); for (let i = 0; i < 500 && HEAPS.length < n; i++) { const x = r.r(x0, x1), z = r.r(z0, z1); if (open(x, z, 3.5, zone) && HEAPS.every(h => hyp(h[0] - x, h[1] - z) > 14) && !(x > -112 && x < -78 && z > -94 && z < -50) && TREES.every(t => hyp(t[0] - x, t[1] - z) > 3)) HEAPS.push([x, z, r.r(.8, 2.3), r() * 3 | 0, r() * 1e5 | 0]); } HEAPS.push([-1183,150,2.6,0,1201],[-1185,154,1.6,1,1202],[-1410,304,1.3,2,1203],[-768,-25,2.4,0,1204]);
 for (const [x, z, s] of HEAPS) post(x, z, s * .75, 'heaps'); }

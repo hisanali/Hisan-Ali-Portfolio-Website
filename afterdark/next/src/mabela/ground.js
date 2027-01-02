@@ -108,12 +108,15 @@ export { OUTLINES };
 // OSM traffic_calming=bump nodes 8644525869–72. Profile estimated in metres.
 export const mappedBumps = [
   [-1180.7,114.7,-.72,.694],[-980.1,-49.1,-1,-.024],
-  [-1050.3,-93.1,-.692,-.722],[-1094.8,-139.6,-.692,-.722]
-].map(([x,z,u,v])=>[x,z,u/Math.hypot(u,v),v/Math.hypot(u,v)]);
-for(const [x,z,u,v] of mappedBumps){
-  patch({x0:x-4,x1:x+4,z0:z-4,z1:z+4,road:true,f:(a,b)=>{
+  [-1050.3,-93.1,-.692,-.722],[-1094.8,-139.6,-.692,-.722],
+  // Street View at 23.6462496,58.0915405 and 23.6348702,58.0940171.
+  [-411,-34.6,-1,-.025,5.2],[-1510.38,667,-.026,1,3.45]
+].map(([x,z,u,v,w=3.45])=>[x,z,u/Math.hypot(u,v),v/Math.hypot(u,v),w]);
+for(const [x,z,u,v,w] of mappedBumps){
+  const r=Math.ceil(Math.hypot(w,1.5));
+  patch({x0:x-r,x1:x+r,z0:z-r,z1:z+r,road:true,f:(a,b)=>{
     const along=Math.abs((a-x)*u+(b-z)*v),across=Math.abs((b-z)*u-(a-x)*v);
-    return across>3.45?0:.075*Math.max(0,Math.min(1,(1.5-along)/.8));
+    return across>w?0:.075*Math.max(0,Math.min(1,(1.5-along)/.8));
   }});
 }
 

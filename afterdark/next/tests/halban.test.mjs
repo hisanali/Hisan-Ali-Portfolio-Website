@@ -278,7 +278,11 @@ test('warehouse paving, shop fronts and roundabout follow the mapped layout',asy
   assert.ok(PADS.some(({p})=>within(p,-1536,922)));
   for(const id of Object.keys(deliveryWalls)){
     const lot=byId.get(Number(id));
-    assert.ok(lot.edges.some(e=>e.n[1]>.95&&e.len>=20));
+    const dir={3273:[0,1,16],56:[0,-1,23],76:[0,-1,23],133:[0,-1,50],3900:[-1,0,27]}[id];
+    const [nx,nz,width]=dir||[0,1,20];
+    const face=lot.edges.find(e=>e.n[0]*nx+e.n[1]*nz>.95&&e.len>=width);
+    assert.ok(face,'missing street elevation '+id);
+    if(dir)assert.ok(deliveryWalls[id][1](face),'wrong elevation selected '+id);
   }
   const {x,z,r}=EMAAR;
   const [a,b]=collide(x+r-1,z,1);
@@ -301,5 +305,26 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
   }
   for(const [x,z] of [[-1440,700],[-1590,780],[-866,303]]){
     assert.ok(PLOTS.some(l=>within(l.p,x,z)),`missing building ${x},${z}`);
+  }
+});
+
+test('western street furniture stays off the carriageway and the car clears both observed humps',async()=>{
+  const {Drive}=await import('../src/drive.js');
+  const {near,mappedBumps}=await import('../src/mabela/ground.js');
+  const {binSites,warning,separators}=await import('../src/mabela/west-street.js');
+  for(const [x,z] of [...binSites,warning,...separators])assert.ok(near(x,z).d>.45,`roadside clearance ${x},${z}`);
+  for(const where of [-411,-1510.38]){
+    const [x,z,u,v]=mappedBumps.find(([a])=>a===where);
+    const d=new Drive();
+    d.reset(x-7*u,z-7*v,Math.atan2(u,v));
+    d.u=8;
+    let lift=0,pitch=0;
+    for(let i=0;i<120;i++){
+      d.update(1/60,{gas:0,brake:0,hand:false,steer:0});
+      lift=Math.max(lift,d.y);
+      pitch=Math.max(pitch,Math.abs(d.pitch));
+    }
+    assert.ok(lift>.025&&lift<.15&&pitch>.01);
+    assert.ok((d.x-x)*u+(d.z-z)*v>5);
   }
 });

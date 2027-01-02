@@ -25,6 +25,7 @@ for(const [i,[key,[en,ar,c]]] of Object.entries(register).entries()){
 const sheet=kit(boxes,bg,art,{},'deliverySigns',.5);
 export function deliveryMaterials(W){
   sheet.materials(W);
+  streetSheet.materials(W);
   W.lamplit.push([W.m.deliverySigns,.52],[W.m.deliverySignsup,.68]);
 }
 
@@ -70,4 +71,90 @@ for(const [id,shops] of Object.entries(layouts)){
       b.box('metal',x-.1,x+3.1,3.48,3.72,-.31,0,0x686861,'s');
     }
   };
+}
+
+// Street View sequence. Each list reads left to right from across the road.
+const strip={
+  arkan:['ARKAN DOORS','أركان للأبواب','8d2924','fff4eb'],
+  kitchens:['KITCHENS','للمطابخ','343438','e4b94b'],
+  marbleSale:['CERAMICS & MARBLE','السيراميك والرخام','302e32','ecc880'],
+  sas:['SAS DOORS','أبواب ساس','af2925','ffffff'],
+  tile:['TILES & MARBLE','بلاط ورخام','eeece4','32714b'],
+  prime:['PRIME','برايم','d4d3cf','733932'],
+  material:['BUILDING MATERIALS','مواد البناء','edeae0','794931'],
+  asya:['ASYA UPVC','أبواب ونوافذ','b2322a','fff5f1'],
+  sanitary:['SANITARY, DOORS & WINDOWS','الأدوات الصحية والأبواب والنوافذ','342f2a','f6c261'],
+  ceramic:['SALE OF CERAMICS & BUILDING MATERIALS','بيع السيراميك ومواد البناء','2e2826','ffffff'],
+  trade:['SALE OF BUILDING MATERIAL','بيع مواد البناء','1d355b','f1aa47'],
+  kerb:['SALE OF TILES, INTERLOCK & KERBSTONE','بيع البلاط والانترلوك والحجر','222120','eac165'],
+  stones:['MARBLE, GRANITE & STONES','الرخام والجرانيت والأحجار','222324','e3bb7b'],
+  coffee:['COFFEE SHOP','مقهى','282525','f6ba5b'],
+  interlock:['SALE OF INTERLOCKS','بيع الانترلوك','c35c2b','ffeed7'],
+  modern:['MA','MA','e9e6dc','272622'],
+  cheetah:['CHEETAH CAR','شيتا','383834','98d65e'],
+  repair:['VEHICLE REPAIR & PAINTING','إصلاح وصباغة المركبات','19325a','f4c066']
+};
+const coords={},colors={},graphics={};
+for(const [i,[key,[en,ar,bg,ink]]] of Object.entries(strip).entries()){
+  coords[key]=[i%3*682,Math.floor(i/3)*170,678,166];
+  colors[key]='#'+bg;
+  graphics[key]=(g,w,h)=>{
+    if(key==='modern'){fill(g,en,'sA',w*.5,h*.52,w*.7,h*.72,'#'+ink);return;}
+    fill(g,ar,'sG',w*.5,h*.26,w*.92,h*.41,'#'+ink);
+    fill(g,en,'sA',w*.5,h*.75,w*.94,h*.38,'#'+(key==='kitchens'?'d14133':ink));
+  };
+}
+const streetSheet=kit(coords,colors,graphics,{},'westShop');
+for(const [id,dir,names] of [
+  [3273,1,['marbleSale','kitchens','arkan']],
+  [56,-1,['sas','tile','prime','material']],
+  [76,-1,['asya','sanitary','ceramic']],
+  [133,-1,['trade','kerb','stones','marbleSale',null,'coffee','interlock','modern']],
+  [3900,0,['cheetah','cheetah','cheetah','cheetah','cheetah']]
+]){
+  deliveryWalls[id]=[(b,L,q,far)=>{
+    const w=q.len,garage=id===3900,step=w/names.length,openings=[];
+    for(let i=0;i<names.length;i++){
+      const a=i*step;
+      openings.push(cut(a+.21,a+step-.21,0,3.28));
+      if(L.h>7)openings.push(cut(a+step*.27,a+step*.73,5.94,7.27));
+    }
+    wall(b,L,w,openings,garage?0xe4c99f:0xf0ece4,far);
+    for(let i=0;i<names.length;i++){
+      const key=names[names.length-1-i],a=i*step,e=a+step;
+      if(!key||key==='trade'||(garage&&i!==2)){
+        b.face('metal',a+.19,e-.19,0,3.31,-.04,0xb6a387);
+        if(!far)for(let y=.05;y<3.3;y+=.11)b.face('dark',a+.19,e-.19,y,y+.014,-.047,0x776852);
+      }else if(garage)b.face('dark',a+.2,e-.2,0,3.28,-.032,0x252627);
+      else show(b,a+.22,e-.22,3.28,far,{n:4});
+      if(L.h>7)b.pane(a+step*.27,a+step*.73,5.94,7.27,-.055,0,i+2);
+      if(key&&(!garage||i%2===0)){
+        streetSheet.sign(b,key,a+.02,e-.02,3.36,5.32,.37,parseInt(strip[key][2],16),far);
+        b.at(q.M);
+      }else if(garage)b.box('board',a,e,3.36,5.32,-.37,0,0x383834);
+      if(key==='coffee'){
+        b.flat('pave',a,e,-4.4,0,.056,0x577036);
+        for(const x of [a+1.38,e-1.38]){
+          b.cyl('metal',x,.04,-2.3,.08,.08,.74,9,0x242523);
+          b.cyl('wood',x,.78,-2.3,.47,.47,.06,14,0xa68158);
+          for(const side of [-1,1]){
+            const t=x+side*.77;
+            b.box('wood',t-.21,t+.21,.47,.54,-2.52,-2.08,0x986439);
+            for(const z of [-2.49,-2.13])for(const dx of [-.17,.17])
+              b.box('metal',t+dx-.02,t+dx+.02,.04,side*dx>0?.94:.48,z-.02,z+.02,0x282728);
+            b.box('wood',t+side*.17-.03,t+side*.17+.03,.75,.93,-2.5,-2.1,0x9d7045);
+          }
+        }
+      }
+      if(!far&&['stones','marbleSale','tile','kerb','ceramic'].includes(key))
+        for(let j=0;j<5;j++){
+          const x=a+.36+j*.47;
+          b.box('stone',x,x+.43,.01,.6+(j%3)*.21,-1.2-j*.08,-1.06-j*.08,[0x94877b,0xcdbfae,0x535155,0xe4dfdc,0xa9927b][j]);
+        }
+    }
+    if(garage){
+      for(const x of [1,w-1])b.box('wall',x-.25,x+.25,0,9.45,-.26,0,0xd7bb95);
+      streetSheet.sign(b,'repair',.08,5.5,2.73,4.03,1.07,0x19325a,far);
+    }
+  },e=>dir?e.n[1]*dir>.94&&e.len>14:e.n[0]<-.94&&e.len>24];
 }

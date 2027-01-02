@@ -104,6 +104,8 @@ for(const [id,f,kind,floors,h] of [...deliveryLots,...blocks].filter(([id])=>!re
   MORE.push([id,f]);
   set(kind,{floors,h,bare:kind==='mixed'||kind==='twin'?0:1},id);
 }
+// Residential block at the end of the showroom strip. Main elevation has three houses.
+set('twin',{floors:2,h:8.35},845);
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -133,7 +135,7 @@ export const BEDS = [[-6.4, 15.6, 4.6, 2.6], [-6.9, 21.2, 4.2, 2.3], [-7.0, 26.4
 export const STOP = [-88.6, -17.7]; post(...STOP, .06);
 /** boundary walls of the homes: a ring set out from the house towards its streets and halfway to its neighbours, with a car gate and a door gate */
 export const YARDS = [];
-{ const homes = PLOTS.filter(L => L.kind === 'villa' || (L.kind === 'twin' && L.id<1900)), take = homes.map(L => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of L.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { L, x0, x1, z0, z1 }; });
+{ const homes = PLOTS.filter(L => L.kind === 'villa' || (L.kind === 'twin' && L.id<1900&&L.id!==845)), take = homes.map(L => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of L.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { L, x0, x1, z0, z1 }; });
   const clear = (q, side) => { let g = 3.2; const o = { x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 }; for (; g > .5; g -= .3) { const s = { ...o }; s[side] += side.endsWith('0') ? -g : g; let ok = 1; for (let i = 0; i <= 8 && ok; i++) { const u = i / 8, x = side[0] === 'x' ? s[side] : s.x0 + (s.x1 - s.x0) * u, z = side[0] === 'z' ? s[side] : s.z0 + (s.z1 - s.z0) * u; if (near(x, z).d < 1.6) ok = 0; for (const n of q.L.near) if (ok && (within(n.p, x, z) || n.p.some((a, k) => toSeg(x, z, a, n.p[(k + 1) % n.p.length])[0] < 1.1))) ok = 0; } if (ok) return g; } return .35; };
   for (const q of take) { const g = {}; for (const s of ['x0', 'x1', 'z0', 'z1']) g[s] = clear(q, s); const Y = { L: q.L, id: q.L.id, x0: q.x0 - g.x0, x1: q.x1 + g.x1, z0: q.z0 - g.z0, z1: q.z1 + g.z1 }; YARDS.push(Y); }
   // a wall between two yards is one wall: pull back whichever overlaps

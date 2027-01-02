@@ -1,0 +1,107 @@
+import * as THREE from "three";
+import {place} from "../build.js";
+// Approximate placements from opposing July 2024 street panoramas.
+// The warning faces west, towards traffic approaching the gate.
+export const warning=[-1514.6,635.5];
+export const separators=Array.from({length:25},(_,i)=>[-1514.8-i*.032,633+i*1.36]);
+export const binSites=[
+  [-851,-39.6,.15,1,'black'],[-946,-40.8,-.21,1,'black'],
+  [-1045,-21,.78,1,'full'],[-1280,233,-2.3,1,'black'],
+  [-1488,416,-2.1,1,'full'],[-707,-27,0,1,'grey']
+];
+export function shadesAndSign(b){
+  const black=0x29292a,yellow=0xe2b253;
+  for(const [x,z] of separators){
+    for(let i=0;i<6;i++) b.cyl('metal',x,i*.135,z,.029,.029,.135,7,i%2?black:yellow);
+  }
+  const [x,z]=warning;
+  for(let i=0;i<6;i++)b.cyl('metal',x,i*.35,z,.041,.041,.35,9,i%2?black:0xfdfbef);
+  const triangle=(w,d,c)=>b.quad('plain',[x+w,2.33-w*.56,z+d],[x-w,2.33-w*.56,z+d],
+    [x-.005,2.33+w*1.12,z+d],[x+.005,2.33+w*1.12,z+d],c);
+  triangle(.62,0,0xc02d27);triangle(.48,-.012,0xfbf8ef);
+  for(let i=-12;i<=12;i++){
+    const u=i*.024;
+    b.face('plain',x+u-.013,x+u+.013,2.13,2.17+.15*Math.exp(-60*u*u),z-.023,black);
+  }
+  b.flat('pave',-1529,-1515,628,672,.028,0xa49680);
+  b.box('metal',-1528.7,-1521.7,2.88,3.07,630,671,0xdad4c2);
+  for(let t=630;t<671;t+=.24)b.box('metal',-1521.84,-1521.62,2.56,3.09,t,t+.16,0xd9d4c8);
+  for(let t=630;t<=671;t+=4.1){
+    b.box('metal',-1528.3,-1528.17,0,2.93,t,t+.1,black);
+    b.box('metal',-1528.3,-1521.76,2.75,2.89,t,t+.1,black);
+  }
+}
+// Tapered builders' skip on the gravel opposite the mosque.
+export function rubbleSkip(b){
+  const c=0xb4976d;
+  for(const s of [-1,1]){
+    const z=s*.88;
+    b.box('metal',-1.79,1.79,1.09,1.18,z-.06,z+.06,c);
+    b.box('metal',-1.22,1.22,.06,1.12,z-.04,z+.04,0xa88b65);
+    for(let j=0;j<16;j++){
+      const w=1.2+j*.037;
+      b.box('metal',-w,w,.08+j*.064,.15+j*.064,z-.049,z+.049,c);
+      b.box('metal',s*w-.05,s*w+.05,.08+j*.064,.15+j*.064,-.88,.88,c);
+    }
+    for(const a of [-.96,.96])b.box('metal',a-.06,a+.06,.22,1.11,z-.09,z+.09,0x876346);
+  }
+  b.box('dark',-1.23,1.23,.04,.52,-.85,.85,0x605548);
+  for(let i=0;i<16;i++){
+    const x=Math.sin(33*i),z=Math.cos(27*i)*.54;
+    b.box('stone',x-.23,x+.23,.5,.8+.36*Math.sin(i*5)**2,z-.17,z+.17,[0xe3ded5,0x8e7867,0xaca597][i%3]);
+  }
+}
+
+// Three different homes sharing one mapped footprint. Frame runs right to left.
+export function villaRow(b,w){
+  const box=(a,e,y,t,d,c)=>b.box('wall',a,e,y,t,-d,.01,c);
+  for(const [a,e,col,accent] of [[0,14,0xeee5d7,0xaa7761],[14,26,0xf6f4ef,0xb5aea4],[26,w,0xefe6d6,0xc2ad89]]){
+    const m=(a+e)/2,top=a===14?7.7:8.59;
+    box(a,e,0,top,.1,col);
+    box(a,e,top-.16,top,.27,accent);
+    box(m-1.8,m+1.8,top,top+.68,.14,col);
+    for(const x of [a+2.54,e-2.54]){
+      box(x-2.26,x+2.26,3.59,top-.22,.38,accent);
+      box(x-1.94,x+1.94,3.89,top-.56,.43,col);
+      for(const y of [1.12,4.79]){
+        b.pane(x-1.27,x+1.27,y,y+1.73,-.46,0,3);
+        for(let i=-2;i<=2;i++)box(x+i*.625-.035,x+i*.625+.035,y,y+1.74,.5,0xfef9f1);
+        box(x-1.42,x+1.42,y-.11,y,.58,accent);
+      }
+      if(a===26){
+        box(x-2.4,x+2.4,3.71,3.95,1.49,col);
+        for(let u=x-2.2;u<x+2.25;u+=.18)b.box('metal',u,u+.025,3.95,4.97,-1.46,-1.42,0x2f3332);
+        b.box('metal',x-2.24,x+2.3,4.94,5,-1.5,-1.4,0x2b2728);
+        for(const u of [x-2.39,x+2.1])box(u,u+.28,0,top,1.46,col);
+        box(x-2.4,x+2.4,top-.42,top,1.47,col);
+      }
+    }
+    box(m-1.06,m+1.06,0,2.68,.32,0x50372b);
+    if(a===0)for(let i=-1;i<=1;i++)box(m+i*.43-.08,m+i*.43+.08,5.1,6.92,.35,accent);
+    if(a===26)for(let i=-1;i<=1;i++)b.pane(m+i*1.02-.41,m+i*1.02+.41,4.74,6.55,-.35,0,4);
+    b.box('wall',a,e,0,1.65,-4.89,-4.63,col);
+    b.box('stone',a,e,1.65,1.74,-4.95,-4.6,accent);
+    for(const [l,r] of [[a+.64,a+4.8],[m-.63,m+.63]]){
+      b.box('metal',l,r,0,1.92,-5.04,-4.91,0x322c29);
+      for(let y=.12;y<1.9;y+=.26)b.box('metal',l+.09,r-.09,y,y+.17,-5.07,-5.04,a===0?accent:0xd0b784);
+    }
+    b.flat('pave',a,e,-13,-4.8,.034,0xd5cbbb);
+  }
+}
+
+export function playCorner(b){
+  // Red slide and swings just inside the two palms.
+  const beam=(x,y,z,w,h,d,angle,c)=>b.geo('plain',new THREE.BoxGeometry(w,h,d).rotateX(angle),c,place(x,y,z));
+  for(const x of [-851.6,-848.8])for(const side of [-1,1])beam(x,1,-28+side*.48,.07,2.22,.07,side*.45,0x444039);
+  b.box('metal',-851.7,-848.7,1.97,2.06,-28.05,-27.96,0x3e4039);
+  for(const x of [-851,-849.6]){
+    for(const u of [-.2,.2])b.cyl('metal',x+u,.46,-28,.011,.011,1.55,6,0x48433b);
+    b.box('plain',x-.25,x+.25,.43,.48,-28.14,-27.86,0x343433);
+  }
+  beam(-852.38,.7,-28,.7,.09,2.5,.55,0xdc443a);
+  for(const dx of [-.33,.33]){
+    beam(-852.38+dx,.79,-28,.07,.19,2.5,.55,0xef5540);
+    b.cyl('metal',-852.38+dx,0,-26.97,.039,.039,1.54,8,0x596464);
+  }
+  for(let y=.24;y<1.3;y+=.25)b.box('metal',-852.7,-852.05,y,y+.05,-27.03,-26.92,0x505c58);
+}

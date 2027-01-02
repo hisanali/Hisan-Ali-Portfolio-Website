@@ -24,6 +24,9 @@ export const PARKED = [[9.0, -14.6, .02, 'pickup', INK], [6.1, -14.4, -.03, 'suv
   [15.9, 37.7, PI + .05, 'suv', WHT], [19.1, 37.9, PI - .04, 'suv', INK], [28.3, 37.7, PI + .06, 'suv', SIL], [31.4, 37.8, PI + .22, 'sedan', [.05, .25, .33]]];
 // Forecourts on the western approach, clear of the gate openings.
 PARKED.push([-1526.7,674,.5*PI,"sedan",WHT],[-1526.7,677,.5*PI,"sedan",INK],[-1526.7,680,.5*PI,"suv",WHT],[-1526.7,702,.5*PI,"sedan",WHT],[-1526.7,705,.5*PI,"sedan",[.28,.03,.04]],[-1526.7,708,.5*PI,"sedan",NAVY]);
+PARKED.push([-1525,636,PI/2,'sedan',WHT],[-1525,639,PI/2,'suv',INK],[-1525,645,PI/2,'sedan',SIL],[-1525,648,PI/2,'suv',INK],[-1525,655,PI/2,'sedan',NAVY],[-1525,661,PI/2,'suv',WHT],
+  [-1494,642,-PI/2,'sedan',SIL],[-1494,646,-PI/2,'suv',INK],
+  [-837,-62,3.06,'sedan',WHT],[-826,-62,3.12,'sedan',[.45,.025,.015]],[-811,-62,2.8,'suv',INK],[-803,-62,2.9,'sedan',SIL]);
 PARKED.push([-1151,118,.68,'suv',INK],[-1175,88,-.8,'sedan',WHT],[-1178,85,-.8,'sedan',SIL],
   [-1312,199,-2.35,'pickup',WHT],[-1414,306,-2.4,'sedan',WHT],[-1418,308,-2.35,'sedan',SIL]);
 PARKED.push([-1071,-21,-2.22,'sedan',SIL],[-1049,-39,-2.37,'sedan',INK],
@@ -36,6 +39,8 @@ export const KERB = [], YARDCARS = [];
   // Keep the brick apron outside World Point and Tempered Glass clear.
   for (let i = YARDCARS.length - 1; i >= 0; i--) {
     const [x,z] = YARDCARS[i];
+    // Leave space for the cafe tables and the stone display racks.
+    if (x > -319 && x < -308 && z > -16 && z < -8) { YARDCARS.splice(i,1); continue; }
     if (x > 42.6 && x < 48.7 && z > 23.4 && z < 30) YARDCARS.splice(i,1);
   }
   YARDCARS.push(...WRECKS, ...NOSEIN, ...STANDING); }
