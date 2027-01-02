@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
 const url = process.argv[2] || 'http://localhost:8123/table-tennis/'
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
 async function open(b, o = {}, settings) {
-  const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }), p = await c.newPage(); p.errs = []
+  const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }), p = await c.newPage(); p.errs = []; await c.route('**/gtm.js*', r => r.fulfill({ body: '' })) // the site's own analytics tag is not part of this test
   p.on('pageerror', e => p.errs.push(e.message)); p.on('requestfailed', r => p.errs.push(r.url())); p.on('response', r => { if (r.status() >= 400) p.errs.push(r.status() + ' ' + r.url()) })
   await p.addInitScript(s => { localStorage.setItem('games.keep', 'x'); if (s) localStorage.setItem('tt.settings', JSON.stringify(s)) }, settings)
   await p.goto(url); await p.waitForFunction(() => document.body.dataset.mode === 'title', null, { timeout: 60000 }); return p

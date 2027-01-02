@@ -14,7 +14,7 @@ const BOT = miss => `(() => { const n = {}; setInterval(() => {}, 1e6); const g0
 ;(async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] })
   const c = await b.newContext({ viewport: { width: 420, height: 760 }, deviceScaleFactor: 1, hasTouch: true }); const errs = []
-  await c.route('**/evermile/vendor/realtime-client.js', r => r.fulfill({ contentType: 'text/javascript', body: LIB })); await c.route('**/*googletagmanager*/**', r => r.abort()); await c.route('**/api/multiplayer/config', r => r.fulfill({ json: { url: 'x', publishableKey: 'y' } }))
+  await c.route('**/evermile/vendor/realtime-client.js', r => r.fulfill({ contentType: 'text/javascript', body: LIB })); await c.route('**/gtm.js*', r => r.fulfill({ body: '' })); await c.route('**/api/multiplayer/config', r => r.fulfill({ json: { url: 'x', publishableKey: 'y' } }))
   const open = async u => { const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errs.push(m.text())); await p.goto(u); await p.waitForFunction(() => ['title', 'lobby'].includes(document.body.dataset.mode), null, { timeout: 90000 }); return p }
   const shot = async (p, n) => pics && p.screenshot({ path: `${pics}/f_${n}.png` }), mode = p => p.evaluate(() => document.body.dataset.mode)
   const A = await open(url); await A.click('.friend'); await shot(A, 'start'); await A.click('#create'); await A.waitForFunction(() => document.querySelector('#lobbyState').textContent.startsWith('Waiting')); await shot(A, 'wait')
