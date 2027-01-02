@@ -946,11 +946,21 @@ export class CharacterRenderer {
   }
 
   recording: Parameters<CharacterRenderer['draw']>[] | null = null;
+  /** Lets somebody step aside for the others before they are drawn. */
+  elbows:((at:{x:number;y:number;z:number},ry:number,look:Look,pose:Pose)=>Pose)|null=null;
+  /** How far whoever was drawn last stepped aside, forwards and to the side: what they carry goes along. */
+  readonly aside={on:0,off:0};
+  private spot={x:0,y:0,z:0};
   private frustum = new THREE.Frustum();
   private viewProjection = new THREE.Matrix4();
   // Includes the head, carried pose and the short shadow a person can cast into the view.
   private bounds = new THREE.Sphere(new THREE.Vector3(), 3.5);
   private cull = false;
+  private ranges = new WeakMap<Look, number>();
+  /** How much there is of whoever is drawn next, for those who come and go at the edge of the count. */
+  there = 1;
+  /** Is somebody here in the picture? */
+  sees(x: number, y: number, z: number) { this.bounds.radius = 3.5; this.bounds.center.set(x, y + 1, z); return !this.cull || this.frustum.intersectsSphere(this.bounds); }
 
   private blinkTime=0;
   private eye=new THREE.Vector3();
@@ -969,6 +979,7 @@ export class CharacterRenderer {
   }
 
   private add(name: PartName, color: number, m: THREE.Matrix4, brakeGlow = 0, bendBy = 0, joinAt = 0, across = 1) {
+    if (this.there < .5) return;
     const mesh = this.meshes.get(name) ?? this.createBatch(name);
     const i = mesh.count;
     if (i >= mesh.instanceMatrix.count) return;
@@ -1016,6 +1027,7 @@ export class CharacterRenderer {
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3, leftHand?: THREE.Vector3) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
+    if(this.elbows){const at=this.spot;at.x=x;at.y=y;at.z=z;pose=this.elbows(at,ry,look,pose);const dx=at.x-x,dz=at.z-z,s=Math.sin(ry),c=Math.cos(ry);this.aside.on=dx*s+dz*c;this.aside.off=dx*c-dz*s;x=at.x;y=at.y;z=at.z;}
     this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
     this.bounds.center.set(x, y + 1, z);
     if (this.cull && !this.frustum.intersectsSphere(this.bounds)) {
@@ -1037,7 +1049,9 @@ export class CharacterRenderer {
     const easy=!seated&&!pose.handsBusy&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.hug&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
     // Somebody with an umbrella, a parcel or a lead in one hand still swings the other: `spare` is that side.
     const right=!!(pose.umbrella||pose.dog||pose.paperParcel),left=!!pose.picnicBag,freeHands=easy&&!right&&!left,waving=pose.wave&&pose.wave<0||pose.umbrella?-1:1;
-    const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
+    // Someone who keeps about the same distance does not change from one shape to the other and back.
+    const way=this.cull?this.eye.distanceTo(this.bounds.center):0,kept=this.ranges.get(look),distance=!this.cull?0:kept===undefined||Math.abs(kept-way)>6?way:Math.max(way-.8,Math.min(way+.8,kept)),far=distance>26;
+    if(this.cull)this.ranges.set(look,distance);
     const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
       idle:freeHands&&pose.stride<.05&&!pose.jogging,still:portrait,far});
@@ -1058,7 +1072,9 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
-    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(phase,st,run,m.rest):undefined;
+    // The feet follow a bend or a sidestep only as far as the walk has got under way, or they would jump at the first step.
+    const under=THREE.MathUtils.smoothstep(st,.3,.85)*THREE.MathUtils.smoothstep(m.speed,.5,1.3);
+    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(phase,st,run,m.rest,THREE.MathUtils.clamp(m.bend/Math.max(.8,m.speed)*sc,-1.5,1.5)*under,m.slant*under):undefined;
     // On a slope or a kerb each foot finds its own ground, and the hips come down with the lower one.
     let liftL=0,liftR=0,sink=0,grade=0;
     if(gait&&!portrait&&worldTilt.ground&&distance<18&&pose.hop<.02){
@@ -1586,7 +1602,7 @@ export class CharacterRenderer {
     if(!this.crowd.ready)return;
     const bearing=postures.get(m)??EASY;
     mien.lid=Math.min(1,m.lid+.20*bearing.down);mien.jaw=Math.min(1,m.jaw+bearing.jaw);mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up+.45*bearing.down;mien.gazeX=m.eyeX;mien.gazeY=Math.max(-1,m.eyeY-.7*bearing.down);
-    this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
+    this.crowd.there=this.there;this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
   }
 
   end() {

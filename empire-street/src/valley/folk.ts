@@ -2,6 +2,7 @@
 // near the player only, and more of them come out as the lamps are lit.
 
 import * as THREE from 'three';
+import { roster, type Listed } from './roster';
 import { Builder } from '../gfx/builder';
 import { randomLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import type { DeedName } from '../gfx/people/deeds';
@@ -27,7 +28,7 @@ export interface Place { x: number; y: number; z: number; ry: number; doing: Doi
   reach?: number;
   /** How keen they are to be out: 0 always, 1 only on the busiest evening. Left out, it is dealt round. */
   from?: number }
-interface Person extends Place { look: Look; from: number; beat: number; mate?: Person }
+interface Person extends Place, Listed { look: Look; from: number; beat: number; mate?: Person }
 const DAYTIME = new Set<Doing>(['picnic', 'paint', 'fish', 'row', 'ride', 'swing', 'seesaw', 'dig', 'slide', 'kite', 'sun', 'volley', 'bathe', 'float']);
 const NEAR = 72, ROD = 1.90;
 /** What somebody does with a while to look at the view, and what a gardener or a net mender does with an hour. */
@@ -53,7 +54,7 @@ export class Folk {
   private ball = { x: 0, y: 0, z: 0, from: 0, to: 0, u: 0, low: false, was: false }; private spot = { x: 0, y: 0, z: 0, ry: 0, sit: false, walk: false }; private pose3 = new THREE.Object3D();
 
   /** `evening` runs from 0 by day to 1 at night; rain sends most people home. */
-  private shown: Person[] = [];
+  private drawn = 0; private shown: Person[] = [];
   /** Is somebody already in this seat? */
   at(x: number, z: number) { return this.shown.some(p => Math.hypot(p.x - x, p.z - z) < 0.45); }
   draw(chars: CharacterRenderer, t: number, x: number, z: number, evening: number, wet: boolean, sitting = false) {
@@ -62,8 +63,9 @@ export class Folk {
     let fishing = 0;
     this.near.length = 0;
     for (const p of this.people) { const d = Math.hypot(p.x - x, p.z - z); if (d < NEAR && p.from < share && !(sitting && d < 0.5) && (games || !(p.child || DAYTIME.has(p.doing)))) this.near.push({ p, d }); }
-    this.near.sort((a, b) => a.d - b.d);
-    for (const { p } of this.near.slice(0, this.most)) {
+    roster(this.near, o => o.p, o => o.d, this.most, () => 1, o => chars.sees(o.p.x, o.p.y, o.p.z), NEAR, Math.max(0, Math.min(0.1, t - this.drawn))); this.drawn = t;
+    for (const { p } of this.near) {
+      chars.there = p.there!;
       this.shown.push(p);
       const slow = t * 1.6 + p.beat, pose: Pose = { phase: slow, stride: 0, carrying: false, sitting: p.doing === 'sit', hop: 0, lookAround: 0.35 * Math.sin(t * 0.37 + p.beat * 2) };
       let ry = p.ry;
@@ -148,6 +150,7 @@ export class Folk {
       const x1 = first.x + (first.x - last.x) * k, y1 = first.y + (first.y - last.y) * k, z1 = first.z + (first.z - last.z) * k;
       o.rotation.set(0, 0, 0); o.position.set(x1, water, z1); o.scale.set(1, 1, 1); o.updateMatrix(); this.floats!.setMatrixAt(fishing, o.matrix); o.scale.set(1, Math.max(0.05, y1 - water), 1); o.updateMatrix(); this.lines.setMatrixAt(fishing++, o.matrix);
     }
+    chars.there = 1;
     for (const m of [this.lines, this.floats]) if (m) { m.count = fishing; m.visible = fishing > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }

@@ -6,6 +6,7 @@
 
 import { move, senses } from '../gfx/mood';
 import * as THREE from 'three';
+import { roster, type Listed } from './roster';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { turnBody } from '../world/actors';
 import { JOG, kitStep } from '../world/kit-motion';
@@ -27,8 +28,8 @@ interface Door { home: boolean; shop: boolean; y: number; face: number; x: numbe
 /** Somewhere to be: indoors, on a seat, or standing about. */
 interface Spot { kind: 'door' | 'seat' | 'stand'; x: number; z: number; ry: number; y?: number; seat?: number; door?: Door; line: { x: number; z: number }[]; reach?: Reach | null; watch?: boolean; shop?: Door }
 interface Errand { to: Spot; stay: number }
-export interface Resident {
-  id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look;
+export interface Resident extends Listed {
+  id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look; /** Out together: a friend, or somebody whose hand they hold; and how far that one has dropped behind, where there is no room for two. */ pal?: Look; fond?: boolean; file?: number; paired?: number; /** Where the other one was, and their own footsteps: on a bend one of two has further to go. */ mark?: { x: number; z: number; phase: number; v: number };
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
   x: number; z: number; rot: number; spin: number; settle: number; aside: number; want: number; v: number; phase: number; wait: number; stuck: number; back?: boolean; sit: number; hop: number; /** Which way they are getting out of a car's way. */ flee?: number; wave: number; greeted: boolean; chat: number; mate?: Resident; think: number; parcel: boolean; /** How often they have met the player, and when they were last bumped into. */ met?: number; sore?: number; d: number; foot?: number;
@@ -120,6 +121,10 @@ export class Life {
       add(trade === 'worker' && !work ? 'shopper' : trade, home, work);
       if (i % 3 === 2) add(i % 2 ? 'shopper' : 'owl', home); else if (i % 4 === 1) add('parent', home);
     }
+    // Nearly half of those out for pleasure are out in company.
+    for (const r of this.people) if (r.trade === 'owl' ? r.id % 5 < 3 : r.trade === 'shopper' ? r.id % 5 < 2 : r.trade === 'elder' && !r.dog) {
+      r.pal = { ...randomLook(), bag: 0 }; r.pal.scale = r.look.scale * (0.96 + 0.08 * (r.id * 0.618 % 1)); r.fond = r.trade === 'elder' || r.id % 2 === 0; if (r.trade === 'elder') r.pal.hair = [0xd8d3c8, 0x9aa0a8, 0xe4dfd4][r.id % 3]; r.pace *= 0.94;
+    }
   }
 
   // ---- everybody's day -----------------------------------------------------------------------------
@@ -130,9 +135,20 @@ export class Life {
     return best;
   }
   /** Is somebody there, or on the way there? */
-  private held(s: Spot) { return this.people.some(p => p.go === s || p.at === s) || (s.kind === 'seat' && this.taken(s.x, s.z)); }
+  private held(s: Spot) { return this.people.some(p => p.go === s || p.at === s || (s.kind !== 'door' && [p.go, p.at].some(q => q && q.kind !== 'door' && Math.abs(q.x - s.x) < 0.8 && Math.abs(q.z - s.z) < 0.8))) || (s.kind === 'seat' && this.taken(s.x, s.z)); }
   /** A resident is sitting here. */
   sits(x: number, z: number) { return this.near.some(p => p.at?.kind === 'seat' && Math.hypot(p.at.x - x, p.at.z - z) < 0.45); }
+
+  /** A place to stand that is nobody else's: the next one along when somebody has it. */
+  private apart(r: Resident, s: Spot): Spot {
+    const room = (x: number, z: number) => !this.people.some(p => p !== r && [p.go, p.at].some(q => { if (!q || q.kind === 'door') return false; const e = q.line[q.line.length - 1]; return Math.hypot(e.x - x, e.z - z) < 0.75; }));
+    if (room(s.x, s.z)) return s;
+    for (const [side, back] of [[0.85, 0], [-0.85, 0], [0.5, -0.8], [-0.5, -0.8], [1.7, 0], [-1.7, 0]]) {
+      const x = s.x + Math.cos(s.ry) * side + Math.sin(s.ry) * back, z = s.z - Math.sin(s.ry) * side + Math.cos(s.ry) * back;
+      if (room(x, z) && this.stand(x, z, false)) return { ...s, x, z, line: [{ x, z }], reach: undefined };
+    }
+    return s;
+  }
 
   /** What somebody does next, by the hour. */
   private next(r: Resident): Errand {
@@ -203,6 +219,9 @@ export class Life {
   }
   private q = { x: 0, z: 0, tx: 1, tz: 0 };
   private begin(r: Resident, { to, stay }: Errand) {
+    // Two do not share a seat: they stop beside it for the view.
+    if (r.pal && to.kind === 'seat') to = this.beside(to);
+    if (to.kind === 'stand' && to !== r.at) to = this.apart(r, to);
     if (to === r.at) { r.left = stay; return; }
     r.from0 = r.at!; r.go = to; r.at = undefined; r.left = stay; r.run = 0; r.sit = 0; r.way = undefined;
     r.far = Math.max(1, Math.hypot(to.x - r.from0.x, to.z - r.from0.z) * 1.3 + 3);
@@ -404,27 +423,58 @@ export class Life {
   ajar?: (x: number, z: number) => boolean;
   private o3 = new THREE.Object3D(); private tint = new THREE.Color();
   /** How high the ground is for somebody on their way to a door: up its steps, and over the sill. */
-  private floor(r: Resident) {
-    const y = this.terrain.ground(r.x, r.z), way = r.way; if (!way) return y;
+  private floor(r: Resident, x = r.x, z = r.z) {
+    const y = this.terrain.ground(x, z), way = r.way; if (!way) return y;
     const d = way.length - r.run < 7 ? r.go.door : r.run < 7 ? r.from0!.door : undefined; if (!d) return y;
-    const v = (r.x - d.x) * Math.sin(d.ry) + (r.z - d.z) * Math.cos(d.ry), top = d.y + 0.12, foot = Math.max(0.85, d.foot); if (v > foot) return y;
+    const v = (x - d.x) * Math.sin(d.ry) + (z - d.z) * Math.cos(d.ry), top = d.y + 0.12, foot = Math.max(0.85, d.foot); if (v > foot) return y;
     return v < 0.4 ? top : Math.max(y, top + (y - top) * (v - 0.4) / (foot - 0.4));
   }
-  private shown: Resident[] = []; private eyes = { x: 0, y: 0, z: 0 };
+  /** In somebody's own footsteps, `far` behind them: round the corner by a door as well, and from further inside when they have only just set out. */
+  private after(r: Resident, far: number) {
+    const q = this.trail; if (!r.way) { q.x = r.x - Math.sin(r.rot) * far; q.z = r.z - Math.cos(r.rot) * far; q.turn = r.rot; return q; }
+    const back = r.run - far, w = this.q; r.way.at(Math.max(0, back), r.keep, w); const more = Math.min(0, back), aside = r.aside * Math.min(1, Math.max(0, Math.min(back, r.way.length - back) / 1.6));
+    q.x = w.x + w.tx * more - w.tz * aside; q.z = w.z + w.tz * more + w.tx * aside; q.turn = Math.atan2(w.tx, w.tz); return q;
+  }
+  private trail = { x: 0, z: 0, turn: 0 };
+  /** How much of a doorway they are in, from 0 to 1: one at a time there. */
+  private narrow(r: Resident) { return r.way ? Math.min(1, Math.max(0, r.go.door ? 1 - (r.way.length - r.run - 1.7) / 1.1 : 0, r.from0!.door ? 1 - (r.run - 2.3) / 1.1 : 0)) : 0; }
+  private flank(r: Resident) { const q = this.trail; q.x = r.x - Math.cos(r.rot) * 0.67; q.z = r.z + Math.sin(r.rot) * 0.67; q.turn = r.rot; return q; }
+  /** Side by side: 1, hand in hand: 2, one behind the other: 0. */
+  private along(r: Resident) { return (r.file ?? 0) > 0.3 ? 0 : r.fond && !this.wet && r.v > 0.3 ? 2 : 1; }
+  /** Whoever is out with them: at their side where there is room for two, and behind them where there is not. */
+  private company(chars: CharacterRenderer, r: Resident, pose: Pose, y: number) {
+    const t = this.time, b = this.flank(r), bx = b.x, bz = b.z, want = this.narrow(r) || (this.walks.open(bx, bz, 0.24) && (this.net.query(bx, bz, true)?.kerb ?? 1) > 0.05 && Math.abs(this.terrain.ground(bx, bz) - this.terrain.ground(r.x, r.z)) < 0.25 || r.way?.crossing(r.run, 0.4) ? 0 : 1);
+    const dt = Math.max(0.001, t - (r.paired ?? t - 0.016)), most = dt * 1.1; r.file = r.paired === undefined || t - r.paired > 1 ? want : r.file! + Math.max(-most, Math.min(most, want - r.file!)); r.paired = t;
+    const u = r.file * r.file * (3 - 2 * r.file), q = this.after(r, 0.78), x = bx + (q.x - bx) * u, z = bz + (q.z - bz) * u, turn = r.rot + Math.atan2(Math.sin(q.turn - r.rot), Math.cos(q.turn - r.rot)) * u, two = r.mate || r.flee !== undefined ? 0 : this.along(r);
+    this.eyes2.x = r.x; this.eyes2.z = r.z; this.eyes2.y = y + 1.35 * r.look.scale;
+    const held = two > 1, m = r.mark ??= { x, z, phase: r.phase + 0.35, v: 0 }, gone = Math.hypot(x - m.x, z - m.z);
+    if (gone < 1) { m.phase += gone * Math.PI / (kitStep(0) * r.pal!.scale) + dt * (1 - Math.min(1, gone / dt)); m.v += (gone / dt - m.v) * Math.min(1, dt * 8); } else m.v = r.v;
+    m.x = x; m.z = z;
+    chars.draw(x, r.file < 0.3 ? y : this.floor(r, x, z), z, turn, r.pal!, {
+      phase: m.phase, stride: r.hop > 0 ? pose.stride : m.v < 0.08 ? 0 : Math.min(1, m.v / (r.pace * 0.7)), carrying: false, sitting: false, hop: pose.hop, lookAround: 0.25 * Math.sin(t * 0.4 + r.id * 2), umbrella: this.wet,
+      link: held ? 1 : undefined, deed: held ? 'lead' : !r.v && !pose.talk && !pose.listen && !this.wet ? turnOf(LOOKING, t, r.id * 2.3 + 4) : undefined, deedAt: held ? [0.33, 0.77, 0.04] : undefined, deedK: pose.deedK,
+      talk: two && pose.listen ? 1 : undefined, listen: two && pose.talk || r.mate ? true : undefined, lookAt: r.mate ? this.eyes : two && (pose.talk || pose.listen) && Math.sin(t * 1.1 + r.id * 3) > -0.4 ? this.eyes2 : undefined, mood: r.flee !== undefined ? 'fear' : 'happiness', moodK: 0.5,
+    });
+  }
+  private eyes2 = { x: 0, y: 0, z: 0 };
+  private drawn = 0; private shown: Resident[] = []; private eyes = { x: 0, y: 0, z: 0 };
   /** A footfall of somebody close by. */
   heel?: (x: number, z: number, run: number) => void;
   /** How many are in the picture at the moment. */
   get about() { return this.shown.length; }
   draw(chars: CharacterRenderer, night: number) {
     const { shown } = this, t = this.time; shown.length = 0;
-    for (const r of this.near) if (r.d < this.far) shown.push(r);
-    shown.sort((a, b) => a.d - b.d); if (shown.length > this.most) shown.length = this.most;
+    for (const r of this.near) if (r.d < this.far && r.at?.kind !== 'door') shown.push(r);
+    roster(shown, r => r, r => r.d, this.most, r => r.pal || r.child ? 2 : 1, r => chars.sees(r.x, this.floor(r), r.z), this.far, Math.max(0, Math.min(0.1, t - this.drawn))); this.drawn = t;
     let open = 0;
     for (const r of shown) {
+      chars.there = r.there!;
       const s = r.at, moving = Math.min(1, r.v / (r.pace * 0.7)), y = s?.kind === 'seat' ? 0 : this.floor(r), run = r.trade === 'jogger';
       const pose: Pose = { phase: r.phase, stride: r.hop > 0 ? 1 : s && !r.v ? 0 : moving, carrying: false, sitting: false, hop: 0.22 * Math.sin(Math.PI * r.hop), lookAround: moving > 0.5 ? 0.06 * Math.sin(t * 0.4 + r.id) : 0.3 * Math.sin(t * 0.45 + r.id), umbrella: this.wet && s?.kind !== 'seat' && !run && !r.dog, dog: r.dog && s?.kind !== 'seat' || undefined, jogging: run && moving > 0.4 || undefined, wave: r.wave > 0 ? Math.min(1, r.wave * 2) : undefined };
       if (r.trade === 'shopper' && r.parcel && s?.kind !== 'seat' && !this.wet) { if (r.id % 2) pose.groceryBasket = true; else pose.paperParcel = true; }
-      if (r.child) { pose.link = -1; pose.deed = 'lead'; pose.deedAt = [0.29, 0.75, 0.05]; }
+      // A doorway is for one at a time: there the little one lets go and comes along behind.
+      const single = r.child ? this.narrow(r) : 0;
+      if (r.child && single < 0.3) { pose.link = -1; pose.deed = 'lead'; pose.deedAt = [0.29, 0.75, 0.05]; }
       let { x, z } = r;
       if (s?.kind === 'seat') {
         const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true; else if (u > 0.98 && r.id % 5 < 3) pose.deed = seatedDeed((r.id * 0.618034) % 1); else pose.settled = true;
@@ -447,12 +497,25 @@ export class Life {
       if (r.flee !== undefined) { pose.mood = 'fear'; pose.deed = undefined; }
       else if (r.wave > 0) { pose.deed = undefined; pose.lookAt = senses.at; pose.lookAround = 0; pose.mood = 'happiness'; }
       else if (r.wait > 4) { pose.mood = 'boredom'; pose.moodK = 0.7; }
+      const two = r.pal && !r.mate && r.flee === undefined ? this.along(r) : 0;
+      if (two) {
+        // One of them tells something while the other listens; in between they just walk.
+        const turn = Math.sin(t * 0.4 + r.id * 1.9); pose.deed = undefined; pose.paperParcel = pose.groceryBasket = undefined;
+        if (r.wave <= 0 && Math.abs(turn) > 0.25) { this.flank(r); this.eyes.x = this.trail.x; this.eyes.z = this.trail.z; this.eyes.y = y + 1.35 * r.pal!.scale; if (Math.sin(t * 1.3 + r.id) > -0.3) pose.lookAt = this.eyes; if (turn > 0) pose.talk = 1; else pose.listen = true; pose.mood = 'happiness'; pose.moodK = 0.5; }
+        if (two > 1) { pose.link = -1; pose.deed = 'join'; pose.deedAt = [0.33, 0.77, 0.04]; pose.deedK = 0.16 * Math.sin(r.phase); pose.umbrella = false; }
+      }
+      // One umbrella for two, and the other one has it, between them.
+      if (r.pal) pose.umbrella = false;
       chars.draw(x, y, z, r.rot, r.look, pose);
       if (r.child) {
         // The little one walks at their right hand, with quicker steps.
-        const cx = x - Math.cos(r.rot) * 0.56, cz = z + Math.sin(r.rot) * 0.56;
-        chars.draw(cx, y, cz, r.rot, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: 1, deed: 'led', deedAt: [0.27, 0.75, 0.05], groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false, talk: undefined, listen: undefined, lookAt: r.mate ? this.eyes : this.up(x, y + 1.35 * r.look.scale, z, t + r.id), mood: r.mate ? 'boredom' : 'curiosity' });
+        const u = single * single * (3 - 2 * single), hand = single < 0.3; let cx = x - Math.cos(r.rot) * 0.56, cz = z + Math.sin(r.rot) * 0.56, turn = r.rot;
+        if (u > 0) {
+          const q = this.after(r, 0.66); cx += (q.x - cx) * u; cz += (q.z - cz) * u; turn += Math.atan2(Math.sin(q.turn - turn), Math.cos(q.turn - turn)) * u;
+        }
+        chars.draw(cx, hand ? y : this.floor(r, cx, cz), cz, turn, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: hand ? 1 : undefined, deed: hand ? 'led' : undefined, deedAt: hand ? [0.27, 0.75, 0.05] : undefined, groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false, talk: undefined, listen: undefined, lookAt: r.mate ? this.eyes : this.up(x, y + 1.35 * r.look.scale, z, t + r.id), mood: r.mate ? 'boredom' : 'curiosity' });
       }
+      if (r.pal) this.company(chars, r, pose, y);
       const d = r.way && (r.way.length - r.run < 2.2 ? r.go.door : r.run < 1.7 ? r.from0!.door : undefined);
       if (d && open < DOORS && !this.ajar?.(d.x, d.z)) {
         // The door swings in: a slice of the hall grows from the side the hinges are on.
@@ -461,6 +524,7 @@ export class Life {
         this.leaves.setMatrixAt(open, o.matrix); this.leaves.setColorAt(open++, this.tint.setRGB(0.24 + 0.72 * night, 0.17 + 0.46 * night, 0.11 + 0.2 * night));
       }
     }
+    chars.there = 1;
     this.leaves.count = open; this.leaves.visible = open > 0; if (open) { this.leaves.instanceMatrix.needsUpdate = true; this.leaves.instanceColor!.needsUpdate = true; }
   }
 }

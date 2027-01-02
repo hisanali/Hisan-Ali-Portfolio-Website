@@ -2457,7 +2457,7 @@ export class Site {
       const c = this.customers[i];
       // Someone who has already gone (boarded a plane, say) is cleared before anything looks at them.
       if (c.dead) { c.stack.clear(); this.customers.splice(i, 1); continue; }
-      c.step(dt);
+      if (this.lot && !c.arrived && this.behind(c)) { const pace = c.speed; c.speed *= 0.3; c.step(dt); c.speed = pace; } else c.step(dt);
       if (c.moodT > 0) { c.moodT -= dt; if (c.moodT <= 0) c.mood = ''; }
       switch (c.state) {
         case 'come':
@@ -3860,6 +3860,19 @@ export class Site {
     if (c.stack.count) return;
     if (c.state === 'browse') c.deed = 'browse';
     else if (c.state === 'queue') { const t = turnNow(QUEUEING, c.look, 17); if (t) c.deed = t.deed; }
+  }
+
+  /** Somebody is walking close in front, the same way or across: this one lets them go first. */
+  private behind(c: Customer) {
+    const s = Math.sin(c.rot), k = Math.cos(c.rot);
+    for (const o of this.customers) {
+      if (o === c || o.arrived) continue;
+      const dx = o.x - c.x, dz = o.z - c.z, d = dx * dx + dz * dz; if (d > 0.72) continue;
+      const on = dx * s + dz * k, along = Math.sin(o.rot) * s + Math.cos(o.rot) * k; if (along < -0.3) continue;
+      // Level with each other: the one who came in later waits, so that it is never both.
+      if (Math.abs(on) < 0.12 || along < 0.5 ? this.customers.indexOf(o) < this.customers.indexOf(c) : on > 0) return true;
+    }
+    return false;
   }
 
   draw(dt: number) {

@@ -11,7 +11,7 @@ import { CAR_COLORS, carMesh } from '../gfx/models';
 import { cabin, steeringWheel as rim, type Seats } from '../gfx/car-seats';
 import { SHELLS } from '../gfx/car-cabin';
 import { fitOut, type Cabin } from '../gfx/car-interior';
-import { setCarSignals, vehicleLamps } from '../gfx/night';
+import { brakeLamp, setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Network } from './network';
 import type { Terrain } from './terrain';
 import { BOUNDS } from './plan';
@@ -53,7 +53,7 @@ export class PlayerCar {
   private reversing = false;
   /** How long the brake has been held since the car stood still. */
   private still = 0;
-  braking = false;
+  braking = false; private press = 0; private glow = 0;
 
   /** The door that is open just now. */
   door?: OpenDoor; ajar = 0; doorSide: 1 | -1 = -1;
@@ -165,7 +165,7 @@ export class PlayerCar {
     const slowing = this.speed * target < 0 || Math.abs(target) < v;
     // Off both pedals the car rolls on and slows gently.
     const rolling = !!feet && !brake && !back && !feet.gas;
-    this.braking = brake || (slowing && v > 0.2 && !rolling);
+    this.braking = brake || (slowing && v > 0.2 && !rolling); [this.press, this.glow] = brakeLamp(this.braking, this.press, this.glow, dt);
     const change = dt * (brake ? 20 : rolling ? 3.2 : slowing ? 11 : spec.pull * (1 - 0.55 * Math.min(1, v / spec.top)));
     this.speed += THREE.MathUtils.clamp(target - this.speed, -change, change);
     const startRot = this.rot, distance = this.speed * dt;
@@ -311,10 +311,10 @@ export class PlayerCar {
       const x = this.x + c * u + s * v, z = this.z - s * u + c * v;
       if (free(x, z)) { p.x = x; p.z = z; break; }
     }
-    this.speed = 0; this.driving = false; this.braking = false;
+    this.speed = 0; this.driving = false; this.braking = false; this.press = this.glow = 0;
     p.y = this.terrain.ground(p.x, p.z);
   }
-  signals() { setCarSignals(this.mesh, false, this.driving && this.braking ? 1 : 0); if (!this.driving) this.cabin?.show(0, false); }
+  signals() { setCarSignals(this.mesh, false, this.driving && this.glow > 0 ? 1 : 0); if (!this.driving) this.cabin?.show(0, false); }
 
   /** The nearest kerbside space with room for the car, facing the way traffic runs. */
   space(x: number, z: number, others: Solid[]) {

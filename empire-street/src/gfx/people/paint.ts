@@ -108,14 +108,15 @@ void feel(int row, inout vec3 p, inout vec3 n) {
 #endif
 `;
 /** What is worn beneath something else is left out where nobody can ever see it, so that it can't look out of a fold: trousers above the hem of a shirt (but not where an open coat shows them), a shirt under a vest, the inside of trousers where they turn over at the hip, and arms well inside their sleeves. */
+const THIN = 'if (vThere < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vThere) discard; ';
 export const hidden = (kind: Kind) => kind === 'cloth' ? 'if (vRest.y > vCover.x && vRest.y < vCover.y && abs(vRest.x) < .27 || vCover.z > .5 && !gl_FrontFacing && vRest.y > .66) discard;' : kind === 'limb' ? `if (vRest.y > .69 && dot(vec2(abs(vRest.x) - .152, vRest.y - 1.29), vec2(${ALONG[0].toFixed(5)}, ${ALONG[1].toFixed(5)})) < vCover.x) discard;` : '';
 const PASS_VERTEX = /* glsl */`
-uniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; varying vec3 vWorldAt, vRest; varying vec4 vTint; varying vec3 vLook; flat out int vWho; flat out float vZone; flat out vec3 vCover;
+uniform sampler2D uSpill; uniform vec4 uBounds; uniform float uNightSpill; varying vec3 vWorldAt, vRest; varying vec4 vTint; varying vec3 vLook; flat out float vThere; flat out int vWho; flat out float vZone; flat out vec3 vCover;
 `;
 const HEAD = /* glsl */`
 /** A smooth step down from one to nothing between a and the smaller b. */
 float fall(float a, float b, float x) { return 1. - smoothstep(b, a, x); }
-uniform highp sampler2D uPeople; varying vec3 vWorldAt, vRest; varying vec4 vTint; varying vec3 vLook; flat in int vWho; flat in float vZone; flat in vec3 vCover;
+uniform highp sampler2D uPeople; varying vec3 vWorldAt, vRest; varying vec4 vTint; varying vec3 vLook; flat in float vThere; flat in int vWho; flat in float vZone; flat in vec3 vCover;
 float fRough = .85, fMetal = 0., fSheen = 0., fCoat = 0., fHeight = 0., fSkin = 0.; vec3 fF0 = vec3(.04), fAlbedo = vec3(0.);
 vec4 told(int x) { return texelFetch(uPeople, ivec2(x, vWho), 0); }
 /** How high the hair begins, going round the head from the forehead: the same line it was shaped with (tools/people/hair.mjs). */
@@ -221,10 +222,10 @@ export function peopleMaterial(kind: Kind, table: { value: THREE.Texture | null 
   m.onBeforeCompile = (shader, renderer) => {
     ink?.onBeforeCompile(shader, renderer); Object.assign(shader.uniforms, lampSpill, { uPeople: table });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${READ}${FEEL}${PASS_VERTEX}`).replace('#include <beginnormal_vertex>', PLACE).replace('#include <begin_vertex>', `vec3 transformed = set; vec4 tint = told(who, ${TINT} + int(aMark.x));
-  vWorldAt = (modelMatrix * vec4(set, 1.)).xyz; vRest = rest; vTint = tint; vWho = who; vZone = aMark.w; vCover = covered(who); vLook = vec3(0., aMark.y / 255., told(who, ${SHAPE + 3}).y * 7.); if (uNightSpill > 0.) vLook.x = uNightSpill * texture2D(uSpill, (base.xz - uBounds.xy) * uBounds.zw).r; vLit = max(0., aLit.w);`)
+  vWorldAt = (modelMatrix * vec4(set, 1.)).xyz; vRest = rest; vTint = tint; vWho = who; vThere = told(who, ${SHAPE + 7}).x; vZone = aMark.w; vCover = covered(who); vLook = vec3(0., aMark.y / 255., told(who, ${SHAPE + 3}).y * 7.); if (uNightSpill > 0.) vLook.x = uNightSpill * texture2D(uSpill, (base.xz - uBounds.xy) * uBounds.zw).r; vLit = max(0., aLit.w);`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nif (aRow < 0.) gl_Position = vec4(2., 2., 2., 1.); else { float apart = under(who, rest) * (1. + .05 * length(mvPosition.xyz));\n#ifdef FACE\n apart = min(apart, .008 + .055 * max(0., dot(vNormal, normalize(-mvPosition.xyz))));\n#endif\n if (apart > 0.) { vec4 off = projectionMatrix * vec4(mvPosition.xyz * (1. + apart / length(mvPosition.xyz)), 1.); gl_Position.z = off.z / off.w * gl_Position.w; } }');
     shader.vertexShader = shader.vertexShader.replace('flat out float vZone; flat out vec3 vCover;', 'flat out float vZone; flat out vec3 vCover; varying float vLit;');
-    const paint = hidden(kind) + (kind === 'face' ? FACE : kind === 'limb' ? LIMB : kind === 'hair' ? HAIR : CLOTH);
+    const paint = THIN + hidden(kind) + (kind === 'face' ? FACE : kind === 'limb' ? LIMB : kind === 'hair' ? HAIR : CLOTH);
     if (ink) { shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uNap;\n${HEAD} varying float vLit; float fGlint = 0.;`).replace('#include <color_fragment>', `diffuseColor.rgb = vTint.rgb; ${paint} diffuseColor.rgb *= .45 + .55 * vLit;`); return; }
     finish(shader, `diffuseColor.rgb = vTint.rgb; ${paint} diffuseColor.rgb *= mix(vec3(.34, .30, .30), vec3(1.), vLit);`, `${HEAD} varying float vLit; float fGlint = 0.;`, BUMP, 'mix(.35, 1., vLit)');
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `${GLOW}\n#include <opaque_fragment>`);

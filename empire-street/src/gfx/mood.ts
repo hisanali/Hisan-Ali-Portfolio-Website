@@ -54,7 +54,7 @@ export const HABITS = ['none', 'chin', 'hip', 'neck', 'clasp', 'stretch', 'cuff'
 export type Habit = typeof HABITS[number];
 
 export interface Mind {
-  seed: number; seen: number; x: number; z: number; ry: number; speed: number; push: number; turning: number;
+  seed: number; seen: number; x: number; z: number; ry: number; speed: number; push: number; turning: number; /** The same, without the ease of a lean: what the feet go by. */ bend: number; /** How far they go to the side of where they face, for every metre ahead. */ slant: number;
   v: Float32Array; feel: Feeling; force: number; until: number; next: number;
   gaze: number; gazeDown: number; toYaw: number; toDown: number; headYaw: number; headDown: number; look: number; whom: number;
   blink: number; blinks: number; habit: Habit; habitK: number; habitAt: number; habitEnd: number;
@@ -96,7 +96,7 @@ export function speaker(x: number, z: number, quiet: (look: Look) => boolean) {
 
 function meet(look: Look): Mind {
   const seed = hash(look.skin * .00013 + look.shirt * .00071 + look.hair * .0019 + look.scale * 91.7 + (look.pants + (look.shoes ?? 0)) * .00037 + (look.hairStyle ?? 0));
-  const m: Mind = { seed, seen: -9, x: NaN, z: 0, ry: 0, speed: 0, push: 0, turning: 0, v: Float32Array.from(SHAPES.calm), feel: 'calm', force: 0, until: 0, next: now + 2 + seed * 14,
+  const m: Mind = { seed, seen: -9, x: NaN, z: 0, ry: 0, speed: 0, push: 0, turning: 0, bend: 0, slant: 0, v: Float32Array.from(SHAPES.calm), feel: 'calm', force: 0, until: 0, next: now + 2 + seed * 14,
     gaze: 0, gazeDown: 0, toYaw: 0, toDown: 0, headYaw: 0, headDown: 0, look: 0, whom: 0, blink: now + seed * 4, blinks: 0, habit: 'none', habitK: 0, habitAt: now + 3 + seed * 11, habitEnd: 0,
     met: -99, bored: 0, phase: 0, shuffle: 0, warm: 0, tire: 0, heard: -9, rest: 1, left: 0, right: 0, talking: 0, nod: 0,
     eyeX: 0, eyeY: 0, lid: 0, smile: 0, jaw: 0, up: 0, inner: 0, pucker: 0, slump: 0, shrug: 0, breath: 0, tilt: 0, down: 0, curl: .3, pace: 1, yaw: 0, stride: 0, start: 0, bent: 0 };
@@ -130,14 +130,16 @@ export function feel(look: Look, x: number, y: number, z: number, ry: number, cu
   if (cue.far && m.seen === frame - 1 && (frame + Math.floor(m.seed * 97)) % 3) { m.seen = frame; m.x = x; m.z = z; m.ry = ry; m.stride = cue.stride; coming.push({ x, y: y + 1.35 * look.scale, z, look, talking: !!cue.talk }); return m; }
   const fresh = frame - m.seen > 30 || Number.isNaN(m.x) || Math.hypot(x - m.x, z - m.z) > 3; m.seen = frame;
   coming.push({ x, y: y + 1.35 * look.scale, z, look, talking: !!cue.talk });
-  if (cue.still) { m.v.set(SHAPES.calm); m.eyeX = .05; m.eyeY = 0; m.lid = 0; m.smile = .4; m.jaw = m.up = m.inner = m.pucker = m.slump = m.shrug = m.breath = m.tilt = m.down = m.yaw = m.push = m.turning = m.shuffle = m.habitK = 0; m.pace = m.rest = 1; m.curl = .34; m.stride = cue.stride; return m; }
+  if (cue.still) { m.v.set(SHAPES.calm); m.eyeX = .05; m.eyeY = 0; m.lid = 0; m.smile = .4; m.jaw = m.up = m.inner = m.pucker = m.slump = m.shrug = m.breath = m.tilt = m.down = m.yaw = m.push = m.turning = m.bend = m.slant = m.shuffle = m.habitK = 0; m.pace = m.rest = 1; m.curl = .34; m.stride = cue.stride; return m; }
   const s = m.seed, tick = Math.max(step, .001), going = cue.stride;
   // ---- the body's own momentum ----
-  if (fresh) { m.x = x; m.z = z; m.ry = ry; m.speed = m.push = m.turning = 0; m.stride = going; m.headYaw = m.headDown = m.gaze = 0; }
+  if (fresh) { m.x = x; m.z = z; m.ry = ry; m.speed = m.push = m.turning = m.bend = m.slant = 0; m.stride = going; m.headYaw = m.headDown = m.gaze = 0; }
   if (step > 0) {
     const v = Math.min(9, Math.hypot(x - m.x, z - m.z) / tick), was = m.speed; m.speed = ease(m.speed, v, 9);
     m.push = ease(m.push, clamp((m.speed - was) / tick * .16, -1, 1), 7);
-    m.turning = ease(m.turning, clamp(turn(ry - m.ry) / tick, -6, 6), 8);
+    const bend = clamp(turn(ry - m.ry) / tick, -6, 6); m.turning = ease(m.turning, bend, 8); m.bend += clamp(ease(m.bend, bend, 26) - m.bend, -16 * tick, 16 * tick); // A foot is never thrown across by a sudden turn.
+    const dx = x - m.x, dz = z - m.z, s = Math.sin(ry), c = Math.cos(ry), on = (dx * s + dz * c) / tick, off = (dx * c - dz * s) / tick;
+    m.slant += clamp(ease(m.slant, v > .3 && v < 8 ? clamp(off / Math.max(.5, on), -.9, .9) : 0, 22) - m.slant, -3 * tick, 3 * tick);
     m.x = x; m.z = z; m.ry = ry;
     // Legs do not start or stop within one picture, whatever the one who moves them says.
     m.stride += clamp(going - m.stride, -7 * step, 7 * step);
@@ -156,7 +158,8 @@ export function feel(look: Look, x: number, y: number, z: number, ry: number, cu
     m.toYaw = turn(Math.atan2(a.x - x, a.z - z) - ry); m.toDown = 0; m.look = now + 1.2 + s; m.whom = 1;
   }
   // ---- what is felt ----
-  if (cue.mood) { m.feel = cue.mood; m.force = cue.moodK ?? 1; m.until = now + .4; }
+  const startled = (m.feel === 'surprise' || m.feel === 'fear') && now < m.until;
+  if (cue.mood && !startled) { m.feel = cue.mood; m.force = cue.moodK ?? 1; m.until = now + .4; }
   else if (cue.hop > .15) move(look, 'excitement', .9, 1.4);
   else if (cue.wave && now > m.until - .5) move(look, 'happiness', .85, 1.6);
   else if (now > m.next && now > m.until) {

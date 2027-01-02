@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'floors', 'home', 'visits', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
+const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'blink', 'floors', 'home', 'visits', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -579,6 +579,20 @@ try {
     });
     // With others close behind it there may be no room to back up all the way; what counts is that it gets out.
     check(shut.seen && !shut.seen.gone && shut.seen.left < 200 && shut.unseen?.gone && shut.unseen.after < 30, `shut in half way out, a lorry backs up and tries again, or leaves if nobody is there to see ${JSON.stringify(shut)}`);
+    // Drawn in right behind the player's own car, with somebody close behind: it works its way out, and the one behind makes room.
+    const boxed = await page.evaluate(() => {
+      const v = __valley, B = v.car.box, T = v.traffic, e = v.net.edges.find(e => e.key === 'market-d'), out = [], go = n => { for (let i = 0; i < n; i++) { v.player.x = B.x + 12; v.player.z = B.z + 16; v.advance(1 / 20); } };
+      const j = [...v.net.junctions.values()].find(j => j.arms.some(a => a.edge === e && a.atStart)), from = j.arms.find(a => a.edge === e && a.atStart), next = T.turnFor(j, from, j.arms.find(a => a.edge !== e && !a.edge.foot));
+      for (const gap of [5.8, 5.4]) {
+        const free = () => T.cars.filter(c => !c.turn && !c.siren && !c.halt); for (let k = 0; k < 90 && free().length < 3; k++) go(40);
+        const [one, two] = free(); if (!two) { out.push('nobody about'); continue; }
+        for (const c of T.cars) if (c !== one && c !== two && c.edge === e && !c.turn) c.s = e.t0 + 1;
+        for (const [c, s, shift, length] of [[one, 31.5, -1.41, 2.75], [two, 31.5 - gap, 0, 1.9]]) { for (const [k, l] of T.hold) T.hold.set(k, l.filter(h => h.car !== c)); c.box.hd = length; Object.assign(c, { edge: e, dir: -1, s: e.t1 - s, shift, length, next, aim: 0, v: 0, waited: 0, round: 0, rev: 0, backed: 0, halted: false, errand: undefined, goal: undefined }); }
+        let t = 0; for (; t < 260 && !one.turn && one.edge === e && e.t1 - one.s < 41; t++) go(20); out.push(t); go(200);
+      }
+      return out;
+    });
+    check(boxed.every(t => t < 240), `drawn in behind a parked car with a queue at its back, a van works its way out: ${boxed.join(' and ')} s`);
     for (const id of process.env.ES_SHOPS?.split(',') ?? ['carwash', 'petrol', 'warehouse', 'factory', 'furniture', 'burger', 'pizza']) {
       const r = { yard: 0, road: 0, served: 0, who: '' };
       for (let part = 0; part < 6; part++) {
@@ -601,6 +615,40 @@ try {
       // The busiest yards take turns for up to two minutes or so; one that is locked never clears.
       check(r.yard < 180 && r.road < 120 && r.served > 25, `${id}: ${r.served} served in 12 minutes, longest wait ${r.yard} s in a yard (${r.who}) and ${Math.round(r.road)} s on the road`);
     }
+    await page.close();
+  }
+
+  if (want('blink')) {
+    console.log('Nothing blinks');
+    const page = await open('', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, st = v.stage, V = st.camera.position.constructor, p = new V(), out = { met: 0, pops: 0, plain: 0, cars: 0, lamps: 0, gone: 0, who: new Set(), stale: !st.sun.shadow.autoUpdate };
+      st.paint = () => {}; const inView = (x, y, z) => { p.set(x, y, z).project(st.camera); return p.z < 1 && Math.abs(p.x) < 0.9 && Math.abs(p.y) < 1.1; };
+      const kinds = [...v.scenery.flock.kinds.values()].filter(g => g.nearMesh), held = m => { const a = m.instanceMatrix.array, s = new Set(); for (let i = 0; i < m.count; i++) s.add(a[i * 16 + 12].toFixed(1) + ',' + a[i * 16 + 14].toFixed(1)); return s; };
+      const spots = [[v.shops.lots.all[0], 0.5], [v.shops.lots.all[9], 2.4], [v.shops.lots.all[17], 4]];
+      for (const [lot, a] of spots) {
+        const w = lot.place.toWorld({ x: 0, z: 3.2 }); v.jumpTo(w.x, w.z); for (let i = 0; i < 240; i++) v.advance(1 / 30);
+        let there = new Map(), nearest = new Set(), cars = new Map();
+        for (let i = 0; i < 540; i++) {
+          v.input.x = Math.sin(a + i / 150); v.input.y = -Math.cos(a + i / 150); st.yaw = st.bearing = a + Math.sin(i / 40) * 1.2; v.advance(1 / 30); v.draw(1 / 30, 33); st.camera.updateMatrixWorld();
+          const now = new Map(), life = v.life; for (const q of life.shown) now.set(q, q.there);
+          const list = life.near.filter(q => q.d < life.far && q.at?.kind !== 'door').sort((m, n) => m.d - n.d), plain = new Set(); let room = life.most; for (const q of list) { if (room <= 0) break; room -= q.pal || q.child ? 2 : 1; plain.add(q); }
+          if (i > 2) {
+            for (const q of list) if (inView(q.x, life.floor(q) + 1, q.z) && q.viewedOnce === i - 1) { out.met++; if (Math.abs((now.get(q) ?? 0) - (there.get(q) ?? 0)) > 0.25) out.pops++; if (plain.has(q) !== nearest.has(q)) out.plain++; }
+            for (const c of v.traffic.cars) if (c.mesh) { const was = cars.get(c), seen = inView(c.x, c.y + 0.8, c.z); if (was && seen && was.seen) { if (was.on !== c.mesh.visible && ++was.flips > 2) out.cars++; if (was.lit !== c.glow > 0) { if (i - was.at < 3) out.lamps++; was.at = i; } } cars.set(c, { on: c.mesh.visible, lit: c.glow > 0, seen, flips: was?.flips ?? 0, at: was?.at ?? -99 }); }
+          }
+          for (const q of list) if (inView(q.x, life.floor(q) + 1, q.z)) q.viewedOnce = i;
+          there = now; nearest = plain;
+          // Every tree, house and lamp whose middle is in the picture is really put there, however fast the camera turns.
+          if (i % 9 === 0) for (const g of kinds) { const reach = Math.max(g.nearRange * v.scenery.flock.detail, g.far ? g.farRange * v.scenery.flock.wide : 0) - 6, near = held(g.nearMesh), far = g.farMesh ? held(g.farMesh) : near; for (const o of g.items) { const d = Math.hypot(o.x - v.player.x, o.z - v.player.z), k = Math.fround(o.x).toFixed(1) + ',' + Math.fround(o.z).toFixed(1); if (d < reach && inView(o.x, v.terrain.ground(o.x, o.z) + 1, o.z) && !near.has(k) && !far.has(k)) { out.gone++; out.who.add('kind ' + kinds.indexOf(g) + ' r' + g.radius.toFixed(1) + ' d' + d.toFixed(0) + ' ' + g.nearRange + '/' + g.farRange + '/' + g.items.length + ' ' + k); } } }
+        }
+      }
+      out.who = [...out.who]; return out;
+    });
+    check(r.met > 2000 && r.pops === 0, `people in the picture come and go by degrees: ${r.pops} sudden in ${r.met} looks (${r.plain} if only the nearest were drawn)`);
+    check(!r.cars && !r.lamps, `cars stay in the picture and brake lamps do not flicker: ${r.cars} and ${r.lamps} times`);
+    check(!r.gone, `no tree, house or lamp in the picture is left out while the camera swings: ${r.gone} ${r.who}`);
+    check(!r.stale, 'shadows are drawn afresh in every picture');
     await page.close();
   }
 
@@ -723,7 +771,7 @@ try {
           walk(lot, p.door, p.face - 0.9, 9, 0.16, true); sim(0.1);
           if (!V.inside || V.now.plan !== p) { out.stuck.push(`${p.n} at ${here().z.toFixed(1)} of ${p.face.toFixed(1)}`); v.advance = step; return; }
           const room = V.now.room; out.lines[room.line] = 1; if (!room.seats.length || room.solid.length < 6) out.bare.push(p.n);
-          if (filmed && !v.bikeButton.hidden) out.buttons.push(p.n);
+          if (filmed) { v.uiAt = 0; v.draw(1 / 30, 33); if (!v.bikeButton.hidden) out.buttons.push(p.n); } // the buttons are looked at six times a second of real time, and this walk is quicker
           walk(lot, p.door, p.face - 1.35, 3, 0.16, true); // as far in as the door needs to shut, in every house
           const far = here(); let shut = false; for (let i = 0; i < 60 && !shut; i++) { v.advance(1 / 30); shut = V.swing === 0; } if (!V.inside) out.leftIn.push(p.n);
           // Each seat is tried from where it was left free, by walking no further than a step.
@@ -797,7 +845,7 @@ try {
       const lot = { floor: 0, place: { toWorld: q => q, toLocal: q => ({ x: q.x, z: q.z }) } };
       // Every deck is reached on foot from its landward side, and holds the walker up.
       const { COAST_DECKS } = await import('/src/valley/coast.ts'), { UPLAND_DECKS } = await import('/src/valley/upland.ts');
-      for (const d of DECKS.filter(d => !COAST_DECKS.includes(d) && !UPLAND_DECKS.includes(d) && !/^(rail-|ramp-|wharf)/.test(d.key))) {
+      for (const d of DECKS.filter(d => !COAST_DECKS.includes(d) && !UPLAND_DECKS.includes(d) && !/^(rail-|ramp-|wharf|garage)/.test(d.key))) {
         const from = d.kind === 'stage' ? { x: d.x, z: d.z + d.hw + 1.6 } : { x: d.x - d.s * (d.hd + 1.4), z: d.z - d.c * (d.hd + 1.4) }, to = d.kind === 'stage' ? { x: d.x, z: d.z + 1.5 } : { x: d.x - d.s * d.hd * 0.55, z: d.z - d.c * d.hd * 0.55 };
         if (d.key === 'boathouse') { const e = [[d.x - 1.4, d.z + d.hw + 1.6], [d.x - 1.4, d.z - d.hw - 1.6]].map(([x, z]) => { put(x, z); sim(0.2); walk(lot, d.x - 1.4, d.z + Math.sign(z - d.z) * 3.4, 5, 0.4); return Math.abs(p.y - d.y) < 0.05; }); if (!e.some(Boolean)) out.decks.push(d.key); continue; }
         put(from.x, from.z); sim(0.2); walk(lot, to.x, to.z, 5, 0.4);

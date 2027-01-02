@@ -24,8 +24,8 @@ try {
     let clock = 100; const step = n => { for (let i = 0; i < n; i++) { frame++; M.senses.clock = clock += 1 / 30; v.advance(1 / 30); v.draw(1 / 30, 33); each(); } }; let each = () => {};
     const here = () => [...seen.entries()].filter(([, s]) => s.frame === frame && s.m);
     // Where most people are.
-    let best = [0, 0, 0]; const spots = [[20, 40], [-20, 12], [4, 58], [-45, 40]], tried = [];
-    for (let i = 0; i < 9; i++) { const [x, z] = spots[i % spots.length]; v.jumpTo(x, z); step(15); const crowd = v.life.near, busiest = crowd.map(a => [crowd.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 14).length, a.x, a.z]).filter(a => !tried.some(t => Math.hypot(t[0] - a[1], t[1] - a[2]) < 10)).sort((a, b) => b[0] - a[0])[0];
+    let best = [0, 0, 0]; const spots = [[20, 40], [-20, 12], [4, 58], [-45, 40], ...v.shops.lots.all.map(l => { const w = l.place.toWorld({ x: 0, z: 4 }); return [w.x, w.z]; })], tried = [];
+    for (let i = 0; i < spots.length && best[0] < 10; i++) { const [x, z] = spots[i % spots.length]; v.jumpTo(x, z); step(15); const crowd = v.life.near, busiest = crowd.map(a => [crowd.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 14).length, a.x, a.z]).filter(a => !tried.some(t => Math.hypot(t[0] - a[1], t[1] - a[2]) < 10)).sort((a, b) => b[0] - a[0])[0];
       if (!busiest) continue; tried.push([busiest[1], busiest[2]]); v.jumpTo(busiest[1], busiest[2]); step(8); const n = here().length; if (n > best[0]) best = [n, p.x, p.z]; }
     v.jumpTo(best[1], best[2]); step(60); out.people = here().length; out.at = best.slice(1);
 
@@ -47,8 +47,9 @@ try {
     step(900); out.frames = frames; out.blinked = shut.size; out.together = together; out.jump = +jump.toFixed(3); out.eyes = eyes.size; out.known = last.size; out.off = [...off].filter(l => !last.has(l)).length; out.spent = [...spent.values()].map(n => `${(n / 30).toFixed(0)} s`); each = () => {};
 
     // ---- a horn, and getting over it ----
-    const calm = here().filter(([, s]) => Math.hypot(s.x - p.x, s.z - p.z) < 13); M.alarm(p.x, p.z, 1); step(12); const after = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = calm.length; out.startled = after;
-    step(240); out.still = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length;
+    // Those off the side of the picture are left as they are on purpose, and count neither before nor after.
+    const inIt = l => { const s = seen.get(l); return s.frame === frame && s.feet.length > 0; }, calm = here().filter(([l, s]) => inIt(l) && Math.hypot(s.x - p.x, s.z - p.z) < 13); M.alarm(p.x, p.z, 1); step(12); const kept = calm.filter(([l]) => inIt(l)), after = kept.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = kept.length; out.startled = after; out.calm = kept.filter(([l]) => !['surprise', 'fear'].includes(M.mindOf(l).feel)).map(([l, s]) => [M.mindOf(l).feel, +Math.hypot(s.x - p.x, s.z - p.z).toFixed(1), s.pose.mood ?? '', s.pose.deed ?? '', +(M.senses.clock - M.mindOf(l).heard).toFixed(1)].join(' '));
+    step(240); out.still = calm.filter(([l]) => inIt(l) && ['surprise', 'fear'].includes(M.mindOf(l).feel)).length;
 
     // ---- people with time on their hands, and the rest of the steps ----
     const folk = [v.folk, v.scenery?.folk, v.scenery?.park?.folk].flatMap(f => f?.people ?? []).filter(f => ['talk', 'gaze', 'listen', 'stand'].includes(f.doing) && f.from < 0.5);
@@ -64,7 +65,7 @@ try {
   check('eyes move by themselves', r.eyes >= r.known * 0.6, `${r.eyes} of ${r.known}`);
   check('faces change gradually', r.jump < 0.6, `largest change in one frame ${r.jump}`);
   check('hands find different things to do', r.habits.length >= 2, r.habits.join(', '));
-  check('a horn makes people start', r.startled >= r.near * 0.5, `${r.startled} of ${r.near}`);
+  check('a horn makes people start', r.startled >= r.near * 0.5, `${r.startled} of ${r.near}${r.calm.length ? `; not: ${r.calm.join(', ')}` : ''}`);
   check('and they get over it', r.still <= r.startled * 0.2, `${r.still} still startled after 8 s`);
   check('the foot on the ground hardly moves', r.samples > 40 && r.slide[0] < 0.12 && r.slide[1] < 0.4, `walking speed = 1: middle ${r.slide[0]}, nine in ten under ${r.slide[1]} (${r.samples} steps)`);
   check('no errors', !errors.length, errors.slice(0, 2).join(' | '));

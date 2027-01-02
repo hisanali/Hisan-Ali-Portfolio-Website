@@ -271,7 +271,8 @@ export class Actor {
   draw(chars: CharacterRenderer, dt: number, visible = true) {
     let held: Lay = 'pile'; const main = (mindOf(this.look)?.seed ?? 0) > .88 ? 1 : -1;
     // Closed fleet cabs have opaque glazing. Keep both occupants inside.
-    if (visible && !this.aboard && !(this.carSeat && this.seatForward > 0 && !this.carRoom)) {
+    const drawn = visible && !this.aboard && !(this.carSeat && this.seatForward > 0 && !this.carRoom);
+    if (drawn) {
       const atPicnic = this.restSpot?.kind === 'picnic';
       if (this.restSpot?.kind === 'portrait') this.phase += dt * 2.1;
       pose.wave = this.restSpot?.kind === 'portrait' ? -Math.sign(this.restSpot.rot) : this.wave;
@@ -353,6 +354,7 @@ export class Actor {
       );
     }
     this.stackBase(tmp);
+    if (drawn && chars.elbows) { const { on, off } = chars.aside, a = this.rot; tmp.x += on * Math.sin(a) + off * Math.cos(a); tmp.z += on * Math.cos(a) - off * Math.sin(a); }
     if (held === 'tray') this.stack.hands[0].copy(tmp);
     this.stack.update(dt, tmp.x, tmp.y, tmp.z, this.rot, visible && !this.aboard && !this.trainExit && !this.boatExit && !this.carSeat && !this.waterPose && !this.restSpot, this.groceryBasket, this.deed ? this.inHand : 0, held);
   }
