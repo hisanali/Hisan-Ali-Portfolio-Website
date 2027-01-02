@@ -390,3 +390,11 @@ test('Al Maha frontage keeps the fuel lane open and models the raised utility en
     assert.equal(solid(x,1.5,-49),false);
   }
 });
+
+test('Brilliant Homes utility steps stop short of the carriageway',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  assert.equal(byId.get(612).floors,3);
+  assert.ok(solid(-590,.1,-47));
+  assert.ok(near(-590,-46.54).d>1);
+  assert.equal(solid(-590,1,-39),false);
+});

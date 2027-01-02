@@ -17,6 +17,7 @@ const gatePads = [
   [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
 ];
 export const PADS = [
+  {p:[[-611,-67],[-591,-67],[-591,-54.5],[-596,-54.5],[-596,-44],[-611,-44]],tone:TONE.grey},
   {p:[[-511,-65],[-490,-65],[-490,-44],[-511,-44]],tone:TONE.grey},
   {p:[[-391,-63],[-372,-64],[-372,-45],[-391,-45]],tone:TONE.grey},
   {p:[[-437,-64],[-419,-64],[-419,-47],[-434,-47],[-434,-52],[-437,-52]],tone:TONE.grey},
@@ -49,7 +50,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
-  if(Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
+  if(Math.hypot(x+602.31,z+46.04)<.5 || Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
   if ((Math.abs(x+1109.58)<.2&&Math.abs(z-40.26)<.2)||
       (Math.abs(x+736.11)<.2&&Math.abs(z+49.66)<.2)||
       (Math.abs(x+975.93)<.2&&Math.abs(z+53.71)<.2)||
@@ -75,7 +76,8 @@ for (let i = TREES.length - 1; i >= 0; i--) {
 }
 for(let i=TREES.length-1;i>=0;i--){
   const [x,z]=TREES[i];
-  if(x>-740&&x<-719&&z>-70&&z<-64)TREES.splice(i,1);
+  if(x>-610&&x<-600&&z>-51&&z<-47)TREES.splice(i,1);
+  else if(x>-740&&x<-719&&z>-70&&z<-64)TREES.splice(i,1);
 }
 TREES.push([-747,-61],[-1120,36],[-972.6,-64],[-1330.87,231],[-800,-66]);
 TREES.push([-149.9,-17.5],[-149.1,-12.8]);
@@ -87,6 +89,7 @@ for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
 SKIPS.push(...binSites,[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full'],[-1010,-62,.1,1,'grey']);
+box(-591.9,-588.6,-47.7,-46.54,.38);
 box(-360.7,-357.3,-60,-56,3.55);
 box(-441,-438.7,-44.6,-42.65,.84);
 box(-1483.6,-1483.1,888,948,3.4);

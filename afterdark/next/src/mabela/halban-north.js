@@ -1149,3 +1149,47 @@ for(const id of [407,424,429])northWalls[id]=(b,L,q,far)=>{
     board('allied',.18,w*.62,8.13,9.54,0x202126);
   }
 };
+
+// July 2024, west side beyond Brilliant Homes.
+northWalls[609]=(b,L,q,far)=>{
+  const w=q.len,m=w/2;
+  wall(b,L,w,[],0xdccca8,far);
+  if(q.e.n[1]<.95&&q.e.n[0]>-.95)return;
+  const front=q.e.n[1]>.95;
+  for(let i=-1;i<=1;i++){
+    const x=(front?2.22:m)+i*.36;
+    b.face('plain',x,x+.12,i?1.42:1.17,i?2.6:2.84,-.06,0x61573e);
+  }
+  if(!front)return;
+  for(const x of [m-1.08,m+.02]){
+    b.box('metal',x,x+1.06,.38,2.72,-.09,0,0x434048);
+    for(let i=0;i<6;i++)b.face('plain',x+.31+i*.073,x+.35+i*.073,.84,2.21,-.11,0x090b0e);
+  }
+  b.face('plain',m-1.64,m-1.26,2.05,2.61,-.11,0xf1eee6);
+  for(let i=0;i<3;i++)b.box('stone',m-1.65,m+1.65,0,.38-.125*i,-.56-i*.32,0,0xcabda4);
+};
+
+northWalls[612]=(b,L,q,far)=>{
+  const w=q.len;
+  wall(b,L,w,[],0xd9c49f,far);
+  if(q.e.n[1]<.95)return;
+  for(const x of [.12,.29,.44,.56,.71,.88]){
+    const m=w*x;
+    b.face('plain',m-.78,m+.78,8.85,10.52,-.04,0xece3ce);
+    for(let j=0;j<3;j++)for(let k=0;k<3;k++){
+      const a=m-.66+j*.46,y=8.96+k*.51;
+      b.face('plain',a,a+.4,y,y+.45,-.07,0x535958);
+    }
+  }
+  for(const a of [1,w-4])b.face('plain',a,a+3,5.12,7.42,-.08,0x656263);
+  for(const [a,e,key] of [[0,4.2,'blockWest'],[4.25,8.71,'ceramicWest'],[8.76,w,'kitchenWest']]){
+    streetSheet.sign(b,key,a,e,3.13,5.06,.47,key==="kitchenWest"?0xa03d36:0x4c3732,far);
+    b.at(q.M);
+    b.face('plain',a,e,.1,3.15,-.05,0x34383b);
+    for(let x=a+.15;x<e-.2;x+=1.35){
+      b.box('metal',x,x+.07,0,3.14,-.16,0,0xaaa9a0);
+      b.face('glass',x+.07,Math.min(x+1.35,e),.12,3.1,-.09,0x99aaaf);
+    }
+    b.box('stone',a,a+.32,0,3.16,-.38,0,0x9c8071);
+  }
+};

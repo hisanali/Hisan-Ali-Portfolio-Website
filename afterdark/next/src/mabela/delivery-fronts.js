@@ -159,6 +159,26 @@ vinyl.medallion=(g,w,h)=>{
   fill(g,'تنزيلات','sG',58,43,73,23,'#fff4db');
   fill(g,'SALE','sA',58,73,65,19,'#fff4db');
 };
+// Additional Halban boards occupy the free strip to the right of the decals.
+const halbanBoards={
+  kareem:['KAREEM DOORS','أبواب كريم','982e29','ffffff'],
+  supplies:['SALE OF BUILDING MATERIALS','بيع مواد البناء','2c2024','f3dfbc'],
+  ceramicWest:['SALE OF CERAMICS','بيع السيراميك','422821','ffc766'],
+  kitchenWest:['DOORS • WINDOWS • KITCHEN & BUILDING MATERIALS','الأبواب والنوافذ والمطابخ ومواد البناء','923830','fff8e9'],
+  coffeeEast:['COFFEE SHOP','مقهى','403c32','ffffff'],
+  glassEast:['GLASS & STAINLESS STEEL','زجاج وستيل','363839','ffffff'],
+  polishEast:['CAR CLEANING & POLISHING','تنظيف وتلميع السيارات','211f20','ffd56c'],
+  blockWest:['CERAMICS & BUILDING MATERIALS','سيراميك ومواد البناء','302e2d','ffdc80']
+};
+Object.entries(halbanBoards).forEach(([key,[en,ar,bg,ink]],i)=>{
+  coords[key]=[436+i%4*402,906+Math.floor(i/4)*58,398,54];
+  colors[key]='#'+bg;
+  graphics[key]=(g,w,h)=>{
+    if(key==='kareem')return fill(g,en,'sA',w*.5,h*.5,w*.94,h*.8,'#'+ink);
+    fill(g,ar,'sG',w*.5,h*.25,w*.93,h*.44,'#'+ink);
+    fill(g,en,'sA',w*.5,h*.74,w*.95,h*.41,'#'+ink);
+  };
+});
 export const streetSheet=kit(coords,colors,graphics,vinyl,'westShop');
 for(const [id,dir,names] of [
   [3273,1,['marbleSale','kitchens','arkan']],
