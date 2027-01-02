@@ -38,5 +38,22 @@ html.mabela.halban{background-image:url(assets/halban-l.webp)}
 <div id="sheet" role="dialog" aria-labelledby="sheet-t" hidden></div>
 <div id="veil" aria-live="polite"></div>
 <p id="fail" hidden>Darb Oman could not start. Reload the page, or try a browser with WebGL 2 turned on.</p>
-<script type="module" src="mabela.js"></script>
+<script type="module">
+if (new URLSearchParams(location.search).get('radius') === '5') {
+  try {
+    const response = await fetch('./assets/mabela-5km.json');
+    if (!response.ok) throw Error('Missing 5 km map');
+    globalThis.mabelaSurvey = await response.json();
+    const atlas = document.createElement('a');
+    atlas.textContent='5 km map';
+    atlas.href='./radius.html';
+    atlas.style.cssText='background:#103330e8;color:white;padding:7px 11px;font:600 13px system-ui';
+    document.querySelector('#top').append(atlas);
+  } catch (error) {
+    document.querySelector('#fail').hidden=false;
+    throw error;
+  }
+}
+await import('./mabela.js');
+</script>
 </html>

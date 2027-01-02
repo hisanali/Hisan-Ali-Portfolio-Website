@@ -1,7 +1,7 @@
 # Fetches one box of the real map (Overture, open data). Run: python fetch.py <theme> <type> <out.pkl>. Needs pyarrow, requests.
 import io,re,json,sys,requests,pyarrow.parquet as pq,shapely,pickle
 from concurrent.futures import ThreadPoolExecutor
-B='https://overturemaps-us-west-2.s3.amazonaws.com/';R='release/2026-12-16.0/';BB=(58.085,23.635,58.150,23.690)
+B='https://overturemaps-us-west-2.s3.amazonaws.com/';R='release/2026-12-16.0/';BB=(58.043,23.604,58.144,23.696) if '--radius' in sys.argv else (58.085,23.635,58.150,23.690)
 def ls(p):
     o=[];t=None
     while True:

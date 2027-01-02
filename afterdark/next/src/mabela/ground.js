@@ -3,6 +3,7 @@ import { northWays } from './safa-plan.js';
 import { ROADS, OUTLINES } from './data.js';
 import { links } from './links.js';
 import { deliveryWays } from './warehouse-data.js';
+export const survey5 = globalThis.mabelaSurvey;
 export const LIMIT = { x0: -1640, x1: 1500, z0: -338, z1: 1250 };
 // Southern edge of the industrial road survey.
 const steps = [[-776,-175]];
@@ -74,6 +75,10 @@ export const within = inRing;
 function out(p, x, z, r) { let bd = 1e9, bx = 0, bz = 0, nx = 0, nz = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i], [d, t] = toSeg(x, z, a, b); if (d < bd) { bd = d; bx = a[0] + (b[0] - a[0]) * t; bz = a[1] + (b[1] - a[1]) * t; nx = b[1] - a[1]; nz = a[0] - b[0]; } } const c = inRing(p, x, z); if (!c && bd >= r) return null; let dx = x - bx, dz = z - bz, l = Math.hypot(dx, dz); if (l < 1e-4) { l = Math.hypot(nx, nz) || 1; dx = nx; dz = nz; if (inRing(p, bx + dx / l * .02, bz + dz / l * .02)) { dx = -dx; dz = -dz; } } else if (c) { dx = -dx; dz = -dz; } return [bx + dx / l * r, bz + dz / l * r]; }
 /** push a circle out of everything solid */
 export function collide(x, z, r = .27, self, y = 0) {
+  if(survey5){
+    const d=Math.hypot(x,z);
+    if(d>5000-r){x*=(5000-r)/d;z*=(5000-r)/d;}
+  }else{
   if(x>1178-r && x<1280+r && z>189-r){
     x=Math.max(1178+r,Math.min(1280-r,x));
     if(x<1215+r || x>1239-r)z=Math.max(189+r,z);
@@ -91,6 +96,7 @@ export function collide(x, z, r = .27, self, y = 0) {
   }
   for(const [a,b] of steps) if(x<a+r && z<b+r){ if(a-x<b-z)x=a+r;else z=b+r; }
   x = Math.min(LIMIT.x1 - r, Math.max(LIMIT.x0 + r, x)); z = Math.min(LIMIT.z1 - r, Math.max(LIMIT.z0 + r, z)); for(const [a,b] of [[INNER.x,498],[-260,INNER.z]]) if(x>a-r&&z>b-r){if(x-a<z-b)x=a-r;else z=b-r;}
+  }
   for (let k = 0; k < 2; k++) { const c = at(x, z);
     for (const b of c.box) { if (b.y > y + 1.9) continue; const nx = Math.min(b.x1, Math.max(b.x0, x)), nz = Math.min(b.z1, Math.max(b.z0, z)), dx = x - nx, dz = z - nz, d = dx * dx + dz * dz; if (d >= r * r) continue; if (d > 1e-9) { const l = Math.sqrt(d); x = nx + dx / l * r; z = nz + dz / l * r; } else { const e = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z], m = Math.min(...e); if (m === e[0]) x = b.x0 - r; else if (m === e[1]) x = b.x1 + r; else if (m === e[2]) z = b.z0 - r; else z = b.z1 + r; } }
     for (const o of c.ring) { if (o.y > y + 1.9) continue; const q = out(o.p, x, z, r); if (q) [x, z] = q; }
@@ -113,6 +119,9 @@ export const mappedBumps = [
   // Street View at 23.6462496,58.0915405 and 23.6348702,58.0940171.
   [-411,-34.6,-1,-.025,5.2],[-1510.38,667,-.026,1,3.45]
 ].map(([x,z,u,v,w=3.45])=>[x,z,u/Math.hypot(u,v),v/Math.hypot(u,v),w]);
+for(const [key,x,z,u,v,w] of survey5?.features||[]){
+  if(key==='hump'&&!mappedBumps.some(([a,b])=>Math.hypot(a-x,b-z)<12))mappedBumps.push([x,z,u,v,w]);
+}
 for(const [x,z,u,v,w] of mappedBumps){
   const r=Math.ceil(Math.hypot(w,1.5));
   patch({x0:x-r,x1:x+r,z0:z-r,z1:z+r,road:true,f:(a,b)=>{
@@ -125,3 +134,23 @@ for(const [x,z,u,v,w] of mappedBumps){
 // Leave the road and its inner shoulder clear of the raised kerb.
 export const EMAAR={x:-780.4,z:1118.3,r:23.5};
 post(EMAAR.x,EMAAR.z,EMAAR.r);
+
+// Keep survey roads separate from the authored traffic network.
+export function indexSurvey(){
+  for(const [h,p] of survey5.buildings)ring(p,h||4.1);
+  for(const [k,p] of survey5.outdoors)if(['gate','wall','fence'].includes(k)){
+    for(let i=1;i<p.length;i++)wall(p[i-1],p[i],.2,k==='fence'?1.68:2.05);
+  }
+  let id=WAYS.length;
+  for(const [kind,x,z] of survey5.utility?.items||[])post(x,z,kind==='block'?.65:.065);
+  for(const [x,z] of survey5.utility?.towers||[])for(const a of [-3,3])for(const c of [-3,3])post(x+a,z+c,.48);
+  for(const [w,p,k,material] of survey5.roads){
+    if(material==='unpaved'||(!material&&k==='track'))BARE.add(id);
+    for(let i=1;i<p.length;i++){
+      const a=p[i-1],b=p[i],pad=w+6;
+      put('way',{a,b,w,k,id},Math.min(a[0],b[0])-pad,Math.max(a[0],b[0])+pad,
+        Math.min(a[1],b[1])-pad,Math.max(a[1],b[1])+pad);
+    }
+    id++;
+  }
+}

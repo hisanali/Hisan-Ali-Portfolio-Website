@@ -1,3 +1,4 @@
+import {survey5} from './ground.js';
 // The land of Al Ma'bela in one sheet. A map of distances, worked out from the real streets and forecourts, tells every spot whether it is tarmac, paving, oil-dark yard or bare gravel, so edges stay sharp from any height.
 import * as THREE from 'three';
 import { CODE, F, RISE } from '../surface.js';
@@ -24,7 +25,7 @@ RISE.wall = [.10, 1.3, .09, .37, .14]; CODE.wall = CODE.wall.replace('(.92+.16*n
 F.desert = 6; RISE.desert = [.62, 1.1, 0, 1, .1];
 const STONES = CODE.sand.slice(CODE.sand.indexOf('if(ds<38.)'), CODE.sand.indexOf('diffuseColor.rgb*=mix(vec3(1.),t,land)'));
 CODE.desert = `
-  vec2 mu=(vW.xz-vec2(${X0}.,${Z0}.))/vec2(${WIDE}.,${SIZE}.); vec4 mk=texture2D(mask,mu); { ivec2 mz=textureSize(mask,0); mk.b=texelFetch(mask,clamp(ivec2(mu*vec2(mz)),ivec2(0),mz-1),0).b; } /* the kind of paving is a code: never blended between two pieces */ float ds=length(vViewPosition), fw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));
+  vec2 mu=(vW.xz-vec2(${X0}.,${Z0}.))/vec2(${WIDE}.,${SIZE}.); vec4 mk=texture2D(mask,mu); { ivec2 mz=textureSize(mask,0); mk.b=texelFetch(mask,clamp(ivec2(mu*vec2(mz)),ivec2(0),mz-1),0).b; } /* the kind of paving is a code: never blended between two pieces */ if(any(lessThan(mu,vec2(0.)))||any(greaterThan(mu,vec2(1.)))) mk=vec4(0.); float ds=length(vViewPosition), fw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));
   float b1=texture2D(dt,vW.xz*.0071+.13).r, b2=texture2D(dt,vW.zx*.029).r, b3=texture2D(dt,vW.xz*.127).r, a2=texture2D(dt,m*2.3).b, crk=texture2D(dt,m*.13+.37).g, near1=smoothstep(30.,4.,ds);
   float ed=mk.r*9.-3., pad=smoothstep(.5-max(.03,fw*.5),.5+max(.03,fw*.5),mk.g), way=ed+(b3-.5)*.9*(1.-pad)+(gr-.5)*.22*(1.-pad), tar=smoothstep(-.03-fw,.03+fw,way);
   // open ground: pale gravel plain, packed darker where it is driven and walked on, sand blown thin over it
@@ -43,6 +44,6 @@ CODE.desert = `
 export function terrain(W, tier) {
   const n = tier ? 2112 : 1600, t = new THREE.DataTexture(survey(n), across(n), n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier ? 8 : 4; t.needsUpdate = true;
   const m = W.m.ground = W.M({ map: W.m.sand.map, roughness: 1 }, { wet: 1, d: 'desert', noCast: 1 }), was = m.onBeforeCompile, mask = { value: t }; m.onBeforeCompile = s => { was.call(m, s); s.uniforms.mask = mask; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D mask;'); }; m.customProgramCacheKey = () => 'desert' + tier;
-  const g = new THREE.PlaneGeometry(4800, 4800, 48, 48).rotateX(-Math.PI / 2), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), -P.getZ(i)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(P.count * 3).fill(255), 3, true));
+  const g = new THREE.PlaneGeometry(survey5?10600:4800, survey5?10600:4800, 48, 48).rotateX(-Math.PI / 2), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), -P.getZ(i)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(P.count * 3).fill(255), 3, true));
   const o = W.land = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; W.scene.add(o); return o;
 }

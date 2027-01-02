@@ -1,5 +1,6 @@
 // The third stretch, from Brilliant Homes to the next side road, drawn from customers' photographs: Brilliant Homes (late 2026) and Noor Al Haramain's corner, Ghizlaan and the Sahra ceramics shop, Lava, Shmukh Majan, Al Kidha and AKG along the pale-green block, the groceries row at night, Formula, Alfurqani, Singh, Albusaidi's yard, Arsalan's marble halls, Fekra, Farhan, AWS, Mounting United, Drainex, GM's sign works and North America's long shed.
 // Letters are our own open type and no maker's mark or emblem is copied: a plain disc or tile stands in its place. Numbers and print nobody could read are left out. The open map has no outlines for 700 to 711: places come from the map pins and pictures of the ground, sizes from the photographs.
+import { show } from './near.js';
 import { streetSheet } from './delivery-fronts.js';
 import { fill } from './lettering.js';
 import * as THREE from 'three';
@@ -121,18 +122,28 @@ const poster = (b, x, y, z = -.07, w = .85, h = 1.2) => flatSign(b, 'pst', x + w
 /* ---- 602: Brilliant Homes, and the flats over it ---- */
 const BX = v => -544.7 - v, [DR, DL] = [BX(BRILLIANT.doors[0][1]), BX(BRILLIANT.doors[0][0])], FL = STEPS.h, SA = BX(STEPS.x1), SB = BX(STEPS.x0);
 function brilliant(b, L, q, far) {
-  const n = q.len, C = 0xe4d3b4, WH = 0xe6e8ee, NV = 0x24356e, Y = 3.72, T = 5.9, x0 = 5.42, x1 = 24.68, W = [cut(x0, x1, 0, Y), cut(.5, 4.2, 0, 3.4), cut(26.2, 31, 0, 3.4), cut(31.6, 36.4, 0, 3.4), cut(37, 41.6, 0, 3.4)], r = rng(602);
+  // Local x increases to the viewer's left. Keep the photographed main entrance.
+  const bays = [[25.5,29.15,'supplies',0x2c2024,'glass'],[29.22,32.4,'barberWest',0x99202a,'signs'],
+    [32.46,36,'ceramicWest',0x422821,'slabs'],[36.06,42,'kareem',0x982e29,'furn']];
+  const n = q.len, C = 0xe4d3b4, WH = 0xe6e8ee, NV = 0x24356e, Y = 3.72, T = 5.9, x0 = 5.42, x1 = 24.68, W = [cut(x0, x1, 0, Y), cut(.5, 4.2, 0, 3.4), ...bays.map(([a,e])=>cut(a+.15,e-.15,0,3.4))], r = rng(602);
   // tall windows in pairs, in pale brown frames
   for (const y of [6.55, 9.5, 12.4]) for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const m = 3.4 + i * 5.9 + s * 1.12; if (m > n - 1) continue; W.push({ x0: m - .82, x1: m + .82, y0: y, y1: y + 2.1, d: .24, nx: 2, f: 0x9b7f5e, lit: (i * 7 + s + y * 3 | 0) % 6 === 1 }); }
   wall(b, L, n, W, C, far); if (!far) for (const y of [6.55, 9.5, 12.4]) for (let i = 0; i < 7; i++) { const m = 3.4 + i * 5.9; b.box('render', m - 2.15, m + 2.15, y - .16, y, -.12, 0, 0xcdb592, 's'); b.box('render', m - .28, m + .28, y, y + 2.1, -.05, 0, 0xd2b88f, 's'); }
   // the tall white fascia, dark along its top edge, standing out from the wall
   slabBoard(b, 4.9, 25.2, Y, T, .75, WH, far); b.box(far ? 'wall' : 'board', 4.86, 25.24, T, T + .12, -.79, 0, NV, 's'); put(b, 'bri', 24.9, 5.2, Y + .06, T - .04, -.75, far, .09);
   if (!far) { for (let i = 1; i < 13; i++) { const x = 4.9 + 20.3 * i / 13; b.box('dark~', x - .008, x + .008, Y, T, -.753, -.749, 0x4a4f5a, 'stb'); } spots(b, [23.6, 21, 18.4, 16, 13.4, 10.8, 8.4, 6.4], Y, -.4); }
-  for(const [a,e,key] of [[25.5, 30.4, 'supplies'], [30.45, 37.3, 'kareem'], [37.35, 42, 'ceramicWest']]){
-    streetSheet.sign(b,key,a,e,3.5,5.16,.48,key==="kareem"?0xa4322e:0x393533,far);
+  for(const [a,e,key,color,inside] of bays){
+    streetSheet.sign(b,key,a,e,3.5,5.16,.48,color,far);
     b.at(q.M);
+    show(b,a+.15,e-.15,3.4,far,{n:4,in:inside,deep:2.1});
+    if(!far && key==='barberWest'){
+      for(const x of [a+.12,e-.25]){
+        b.box('board',x,x+.13,0,3.5,-.21,0,color);
+        for(let k=0;k<8;k++)b.face('plain',x,x+.13,.17+k*.41,.31+k*.41,-.215,k%2?0xffffff:0x315484);
+      }
+    }
   }
-  unseen(b, .5, 4.2, 3.4, 1, 0xd8d0bd, far, r); [[26.2, 31], [31.6, 36.4], [37, 41.6]].forEach(([a, e], i) => unseen(b, a, e, 3.4, i === 1 ? 0 : 1, 0xd9d2c2, far, r));
+  unseen(b, .5, 4.2, 3.4, 1, 0xd8d0bd, far, r);
   const cols = [[4.9, 5.42], [9.85, 10.45], [14.6, 15.2], [19.4, 20.0], [24.68, 25.2]]; for (const [a, e] of cols) b.box(far ? 'wall' : 'board', a, e, 0, Y, -.5, .02, WH, 's');
   if (far) { b.face('dark', x0, x1, FL, Y, -.03, 0x3d4447); b.face('wall', x0, x1, 0, FL, -.03, 0x2a2b2d); return; }
   // seven makers' names down each column as thick blocks, dark, white and blue in turn, left without their marks

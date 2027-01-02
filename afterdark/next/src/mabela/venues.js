@@ -1,6 +1,6 @@
 // Cars standing nose-in on the forecourts, and the few things a visitor can do outdoors.
 import { COURTS, PLOTS } from './plan.js';
-import { near, collide, post, within } from './ground.js';
+import { survey5, near, collide, post, within } from './ground.js';
 import { onFront, WRECKS, NOSEIN } from './fore.js';
 import { STANDING } from './inland.js';
 import { TREES, POSTS, SKIPS } from './map.js';
@@ -103,3 +103,45 @@ for (const [x,z,yaw,types] of [
   [1371,-40,.07,['suv','sedan','sedan','pickup','suv']],
   [1407,-25,3.1,['suv','hatch','sedan','suv']]
 ]) types.forEach((type,i)=>YARDCARS.push([x+i*3.12,z,yaw+i*.012,type,[WHT,SIL,INK,WHT,STEEL][i]]));
+
+// Forecourt in front of Sadaf and New World, June 2024. Gaps for both entrances.
+if(survey5)for(const i of [0,1,3,4,5,8]){
+  YARDCARS.push([1449.43+i*2.86,2558.36-i*.05,Math.PI+.02,i===4?'suv':'sedan',[WHT,SIL,INK,WHT,STEEL,SIL][i%6]]);
+}
+
+// June 2024 dealership forecourts. Leave the service lanes and pedestrian starts open.
+if(survey5){
+  for(const [i,z] of [1013,1016,1019,1025,1028,1031].entries())
+    YARDCARS.push([1530.6+.055*(z-1010),z,-Math.PI/2-.055,i===1||i===4?'suv':'sedan',[WHT,INK,SIL,WHT,STEEL,WHT][i]]);
+  for(const [i,x] of [1451,1454,1464,1467,1471,1477,1480].entries())
+    YARDCARS.push([x,1110-(x-1460)*.052,Math.PI+.052,i===2?'suv':'sedan',[SIL,WHT,WHT,SIL,INK,WHT,STEEL][i]]);
+}
+
+// Forecourt occupancy approximated from the photographed parking rows.
+// Along-wall offsets leave gaps for the entrances. Check the actual collision map
+// before adding vehicles so lane and player access survive survey revisions.
+if(survey5){
+  const offsets={
+    80:[2,5.3,8.4,12.1,16,23],44:[12,21],222:[3,8,21,25,30],
+    39:[2,5,16,20],165:[3,7,14],167:[44,48,55],500:[17],
+    456:[10,17,23,37],457:[21,24,31,39],415:[31,47],511:[1.8,21],
+    88:[21,35,46],206:[35,40],207:[22],109:[20,25,34,39],
+    356:[30],355:[14,18,24],119:[5,28],385:[30,42],
+    371:[5,9,27,34],87:[20],350:[31,39,45],192:[11,26,30],
+    57:[33,45,52],27:[20,30,42]
+  };
+  for(const [id,j,k] of survey5.labels){
+    if(!offsets[id])continue;
+    const p=survey5.buildings[j][1],[a,b]=p[k],[c,d]=p[(k+1)%p.length];
+    const length=hyp(c-a,d-b),dx=(c-a)/length,dz=(d-b)/length;
+    for(const [n,t] of offsets[id].entries()){
+      const x=a+t*dx+5.4*dz,z=b+t*dz-5.4*dx;
+      if(hyp(x-HOME[0],z-HOME[1])<6||YARDCARS.some(([u,v])=>hyp(x-u,z-v)<2.95))continue;
+      if([-1.65,0,1.65].some(r=>{
+        const X=x+r*dz,Z=z-r*dx,[u,v]=collide(X,Z,1.13);
+        return near(X,Z).d<1.15||hyp(u-X,v-Z)>.001;
+      }))continue;
+      YARDCARS.push([x,z,Math.atan2(-dz,dx)+(n%4===2?PI:0),n%4===1?'suv':'sedan',[WHT,SIL,INK,STEEL,WHT,NAVY][n]]);
+    }
+  }
+}

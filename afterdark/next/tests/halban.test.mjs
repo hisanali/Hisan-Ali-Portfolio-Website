@@ -299,7 +299,7 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
     const front=sides.filter(s=>s.front);
     assert.equal(front.length,1);
     const [{gate,door,len}]=front;
-    const [first,last]=[2099,2224,2229,2311,2306].includes(L.id)?[door,gate]:[gate,door];
+    const [first,last]=[2099,2224,2229,2311,2306,2407].includes(L.id)?[door,gate]:[gate,door];
     assert.ok(0<first[0]&&first[0]<first[1]&&first[1]<last[0]&&last[0]<last[1]&&last[1]<len);
     assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
   }
@@ -507,4 +507,62 @@ test('low villas flank an open gravel lot and a clear paved driveway',async()=>{
   }
   for(const [x,z] of [[-1413,297],[-1429,311],[-1428,315]])
     assert.deepEqual(collide(x,z,.8),[x,z]);
+});
+
+test('paired villa gates sit at opposite ends and both shade bays stay usable',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  for(const id of [2206,2407]){
+    const front=residentialYards.find(y=>y.id===id).sides.find(s=>s.front);
+    assert.equal(front.gate[0]<front.door[0],id===2206);
+    const [x,z]=byId.get(id).p[0];
+    const a=x+(8.39*7.5-8.79*3.4)/Math.hypot(8.79,8.39);
+    const b=z+(8.79*7.5+8.39*3.4)/Math.hypot(8.79,8.39);
+    assert.deepEqual(collide(a,b,.85),[a,b]);
+  }
+});
+
+test('compound boundaries stay outside paved lanes and do not cross nearby homes',async()=>{
+  const {YARDS,residentialYards,PLOTS}=await import('../src/mabela/plan.js');
+  const {near,within}=await import('../src/mabela/ground.js');
+  const {drives}=await import('../src/mabela/drives.js');
+  const {toSeg}=await import('../src/mabela/ground.js');
+  const all=[...YARDS,...residentialYards];
+  const route=drives.west;
+  const onRoute=p=>route.some((b,i)=>i&&toSeg(...p,route[i-1],b)[0]<50);
+  const nearby=all.filter(y=>y.sides.some(s=>onRoute(s.a)));
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  function crosses(a,b,p){
+    return p.some((c,j)=>{
+      const d=p[(j+1)%p.length];
+      return cross(a,b,c)*cross(a,b,d)<-1e-7&&cross(c,d,a)*cross(c,d,b)<-1e-7;
+    });
+  }
+  for(const y of all)for(const {a,b,len} of y.sides){
+    for(let i=0,n=Math.ceil(len*2);i<=n;i++){
+      const t=i/n;
+      assert.ok(near(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,'',true).d>=0,'road at '+y.id);
+    }
+  }
+  for(const l of PLOTS.filter(l=>l.p.some(onRoute))){
+    for(const [i,a] of l.p.entries())
+      assert.ok(!crosses(a,l.p[(i+1)%l.p.length],l.p),'self-intersection '+l.id);
+  }
+  for(const y of nearby){
+    const perimeter=y.sides.map(s=>s.a);
+    for(const p of y.L.p)assert.ok(within(perimeter,...p),'outside '+y.id);
+    for(const {a,b} of y.sides){
+      for(const l of PLOTS)if(Math.abs(l.x-a[0])<100&&Math.abs(l.z-a[1])<100)
+        assert.ok(!crosses(a,b,l.p),'wall '+y.id+' crosses house '+l.id);
+      for(const other of nearby)if(y.id<other.id)
+        assert.ok(!crosses(a,b,other.sides.map(s=>s.a)),'walls '+y.id+' and '+other.id);
+    }
+  }
+});
+
+test('the two construction fences block entry but leave the forecourt clear', async () => {
+  await import('../src/mabela/map.js');
+  for(const [x,z] of [[-525,-19.4],[-503,-19.6]]){
+    assert.ok(solid(x,1.2,z));
+    assert.equal(solid(x,1.2,z-2),false);
+  }
 });
