@@ -946,6 +946,11 @@ export class CharacterRenderer {
   }
 
   recording: Parameters<CharacterRenderer['draw']>[] | null = null;
+  /** Lets somebody step aside for the others before they are drawn. */
+  elbows:((at:{x:number;y:number;z:number},ry:number,look:Look,pose:Pose)=>Pose)|null=null;
+  /** How far whoever was drawn last stepped aside, forwards and to the side: what they carry goes along. */
+  readonly aside={on:0,off:0};
+  private spot={x:0,y:0,z:0};
   private frustum = new THREE.Frustum();
   private viewProjection = new THREE.Matrix4();
   // Includes the head, carried pose and the short shadow a person can cast into the view.
@@ -1016,6 +1021,7 @@ export class CharacterRenderer {
 
   draw(x: number, y: number, z: number, ry: number, look: Look, pose: Pose, rightHand?: THREE.Vector3, leftHand?: THREE.Vector3) {
     this.recording?.push([x, y, z, ry, look, {...pose}]);
+    if(this.elbows){const at=this.spot;at.x=x;at.y=y;at.z=z;pose=this.elbows(at,ry,look,pose);const dx=at.x-x,dz=at.z-z,s=Math.sin(ry),c=Math.cos(ry);this.aside.on=dx*s+dz*c;this.aside.off=dx*c-dz*s;x=at.x;y=at.y;z=at.z;}
     this.bounds.radius = pose.pedal === undefined ? 3.5 : 5.5;
     this.bounds.center.set(x, y + 1, z);
     if (this.cull && !this.frustum.intersectsSphere(this.bounds)) {

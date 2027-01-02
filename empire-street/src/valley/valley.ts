@@ -54,6 +54,7 @@ import { Looks } from './looks';
 import { CEILING } from './carcass';
 import { levels } from '../world/shop-building';
 import { Lens } from './lens';
+import { Elbow } from './elbow';
 import { overlap, pushOut, solid, type Solid } from './solids';
 import { Boarding } from './boarding';
 import { Borrow, NAMES, REACH, type Ride } from './borrow';
@@ -159,7 +160,7 @@ export class Valley {
     scene.add(this.guide.arrows);
     this.items = new ItemPool(scene, true);
     this.chars = new CharacterRenderer(scene);
-    this.chars.prepare();
+    this.chars.prepare(); this.chars.elbows = (at, ry, look, pose) => this.elbow.step(at, ry, look, pose);
     this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 18 : 32);
     this.wildlife = new Wildlife(this.scenery.park.moving, this.terrain); scene.add(this.wildlife.group);
     this.sealife = new Sealife(this.scenery.coast, this.terrain); scene.add(this.sealife.group);
@@ -679,11 +680,20 @@ export class Valley {
     for (const o of this.shops.solidsNear(q.x, q.z)) hit = pushOut(q, 0.38, o) || hit;
     return hit;
   }
+  /** People step aside for each other, where there is floor to step on and nothing in the way. */
+  readonly elbow = new Elbow((x, z, x1, z1, y) => {
+    const deep = (px: number, pz: number) => { const q = { x: px, z: pz }; this.scenery.solids.push(q, 0.24); for (const o of this.cars) pushOut(q, 0.24, o); for (const o of this.shops.solidsNear(px, pz)) pushOut(q, 0.24, o); return Math.hypot(q.x - px, q.z - pz); };
+    const d = deep(x1, z1); if (d > 0.02 && d > deep(x, z) + 0.01) return false;
+    return Math.abs(y - this.terrain.ground(x, z)) > 0.3 || Math.abs(this.terrain.ground(x1, z1) - this.terrain.ground(x, z)) < 0.3;
+  }, (x, z, x1, z1, y) => { const g = this.terrain.ground(x, z); return Math.abs(y - g) > 0.06 ? 0 : this.terrain.ground(x1, z1) - g; });
   private constrain() {
     const p = this.player, from = this.lastGood;
     // Upstairs the rooms keep people off their own furniture.
     if (this.airport?.holiday.away || this.carried || this.shops?.above || this.shops?.home.busy || this.sea?.active || this.boarding || this.waiting) return;
     if (Math.hypot(p.x - from.x, p.z - from.z) > 3) { from.x = p.x; from.z = p.z; return; }
+    // Past people, with a soft shoulder, and not through them.
+    const goX = p.x - from.x, goZ = p.z - from.z, by = Math.hypot(goX, goZ) > 0.004 && !p.cycling && !p.together ? this.elbow.brush(p.x, p.y, p.z, goX, goZ) : undefined;
+    if (by) { p.x += by.x; p.z += by.z; }
     const wantX = p.x - from.x, wantZ = p.z - from.z;
     // Whether something still overlaps this spot by more than a graze.
     const pinned = (at: { x: number; z: number }) => { const q = { x: at.x, z: at.z }; return this.touching(q) && Math.hypot(q.x - at.x, q.z - at.z) > 0.02; };
@@ -813,15 +823,15 @@ export class Valley {
     beginBicycleLights();
     shops.drawBefore(dt);
     this.sense(wet);
-    chars.begin(stage.camera, dt);
-    p.unseen = stage.chase && stage.seated; p.draw(chars, dt);
+    chars.begin(stage.camera, dt); this.elbow.begin(dt);
+    this.elbow.steady = true; p.unseen = stage.chase && stage.seated; p.draw(chars, dt); this.elbow.steady = false;
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.folk.draw(chars, this.time, p.x, p.z, stage.night, wet, this.seats.sitting);
     if (!holiday.away) { this.life.draw(chars, stage.night); this.visits.draw(chars, this.time, p); }
     for (const f of this.friends.list) f.unseen = !!shops.within && !!f.actor.shopExit !== !!p.shopExit && Math.abs(f.actor.y - p.y) > 2;
-    this.friends.wheel = !!this.input.pedals; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
+    this.friends.wheel = !!this.input.pedals; this.elbow.steady = true; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away); this.elbow.steady = false;
     this.airport.draw(this.time);
     if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase, stage.night, { eye: stage.camera.position, sun: stage.look.sunDir, glow: stage.sunColor, cover: stage.look.cover }); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);

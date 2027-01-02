@@ -130,7 +130,7 @@ export class Life {
     return best;
   }
   /** Is somebody there, or on the way there? */
-  private held(s: Spot) { return this.people.some(p => p.go === s || p.at === s) || (s.kind === 'seat' && this.taken(s.x, s.z)); }
+  private held(s: Spot) { return this.people.some(p => p.go === s || p.at === s || (s.kind !== 'door' && [p.go, p.at].some(q => q && q.kind !== 'door' && Math.abs(q.x - s.x) < 0.8 && Math.abs(q.z - s.z) < 0.8))) || (s.kind === 'seat' && this.taken(s.x, s.z)); }
   /** A resident is sitting here. */
   sits(x: number, z: number) { return this.near.some(p => p.at?.kind === 'seat' && Math.hypot(p.at.x - x, p.at.z - z) < 0.45); }
 
@@ -404,10 +404,10 @@ export class Life {
   ajar?: (x: number, z: number) => boolean;
   private o3 = new THREE.Object3D(); private tint = new THREE.Color();
   /** How high the ground is for somebody on their way to a door: up its steps, and over the sill. */
-  private floor(r: Resident) {
-    const y = this.terrain.ground(r.x, r.z), way = r.way; if (!way) return y;
+  private floor(r: Resident, x = r.x, z = r.z) {
+    const y = this.terrain.ground(x, z), way = r.way; if (!way) return y;
     const d = way.length - r.run < 7 ? r.go.door : r.run < 7 ? r.from0!.door : undefined; if (!d) return y;
-    const v = (r.x - d.x) * Math.sin(d.ry) + (r.z - d.z) * Math.cos(d.ry), top = d.y + 0.12, foot = Math.max(0.85, d.foot); if (v > foot) return y;
+    const v = (x - d.x) * Math.sin(d.ry) + (z - d.z) * Math.cos(d.ry), top = d.y + 0.12, foot = Math.max(0.85, d.foot); if (v > foot) return y;
     return v < 0.4 ? top : Math.max(y, top + (y - top) * (v - 0.4) / (foot - 0.4));
   }
   private shown: Resident[] = []; private eyes = { x: 0, y: 0, z: 0 };
@@ -417,14 +417,16 @@ export class Life {
   get about() { return this.shown.length; }
   draw(chars: CharacterRenderer, night: number) {
     const { shown } = this, t = this.time; shown.length = 0;
-    for (const r of this.near) if (r.d < this.far) shown.push(r);
+    for (const r of this.near) if (r.d < this.far && r.at?.kind !== 'door') shown.push(r);
     shown.sort((a, b) => a.d - b.d); if (shown.length > this.most) shown.length = this.most;
     let open = 0;
     for (const r of shown) {
       const s = r.at, moving = Math.min(1, r.v / (r.pace * 0.7)), y = s?.kind === 'seat' ? 0 : this.floor(r), run = r.trade === 'jogger';
       const pose: Pose = { phase: r.phase, stride: r.hop > 0 ? 1 : s && !r.v ? 0 : moving, carrying: false, sitting: false, hop: 0.22 * Math.sin(Math.PI * r.hop), lookAround: moving > 0.5 ? 0.06 * Math.sin(t * 0.4 + r.id) : 0.3 * Math.sin(t * 0.45 + r.id), umbrella: this.wet && s?.kind !== 'seat' && !run && !r.dog, dog: r.dog && s?.kind !== 'seat' || undefined, jogging: run && moving > 0.4 || undefined, wave: r.wave > 0 ? Math.min(1, r.wave * 2) : undefined };
       if (r.trade === 'shopper' && r.parcel && s?.kind !== 'seat' && !this.wet) { if (r.id % 2) pose.groceryBasket = true; else pose.paperParcel = true; }
-      if (r.child) { pose.link = -1; pose.deed = 'lead'; pose.deedAt = [0.29, 0.75, 0.05]; }
+      // A doorway is for one at a time: there the little one lets go and comes along behind.
+      const file = r.child && r.way ? Math.max(r.go.door ? 1 - (r.way.length - r.run - 1.7) / 1.1 : 0, r.from0!.door ? 1 - (r.run - 2.3) / 1.1 : 0) : 0, single = Math.min(1, Math.max(0, file));
+      if (r.child && single < 0.3) { pose.link = -1; pose.deed = 'lead'; pose.deedAt = [0.29, 0.75, 0.05]; }
       let { x, z } = r;
       if (s?.kind === 'seat') {
         const p = s.line[0], u = r.sit, k = u * u * (3 - 2 * u); x = p.x + (s.x - p.x) * k; z = p.z + (s.z - p.z) * k; pose.sitting = u > 0.35; pose.seat = s.seat; if (r.trade === 'worker') pose.picnicSnack = true; else if (u > 0.98 && r.id % 5 < 3) pose.deed = seatedDeed((r.id * 0.618034) % 1); else pose.settled = true;
@@ -450,8 +452,13 @@ export class Life {
       chars.draw(x, y, z, r.rot, r.look, pose);
       if (r.child) {
         // The little one walks at their right hand, with quicker steps.
-        const cx = x - Math.cos(r.rot) * 0.56, cz = z + Math.sin(r.rot) * 0.56;
-        chars.draw(cx, y, cz, r.rot, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: 1, deed: 'led', deedAt: [0.27, 0.75, 0.05], groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false, talk: undefined, listen: undefined, lookAt: r.mate ? this.eyes : this.up(x, y + 1.35 * r.look.scale, z, t + r.id), mood: r.mate ? 'boredom' : 'curiosity' });
+        const u = single * single * (3 - 2 * single), hand = single < 0.3; let cx = x - Math.cos(r.rot) * 0.56, cz = z + Math.sin(r.rot) * 0.56, turn = r.rot;
+        if (u > 0) {
+          // In the grown-up's own footsteps, round the corner by the door as well, from further inside when they have only just set out.
+          const back = r.run - 0.66, q = this.q; r.way!.at(Math.max(0, back), r.keep, q); const more = Math.min(0, back);
+          cx += (q.x + q.tx * more - cx) * u; cz += (q.z + q.tz * more - cz) * u; turn += Math.atan2(Math.sin(Math.atan2(q.tx, q.tz) - turn), Math.cos(Math.atan2(q.tx, q.tz) - turn)) * u;
+        }
+        chars.draw(cx, hand ? y : this.floor(r, cx, cz), cz, turn, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: hand ? 1 : undefined, deed: hand ? 'led' : undefined, deedAt: hand ? [0.27, 0.75, 0.05] : undefined, groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false, talk: undefined, listen: undefined, lookAt: r.mate ? this.eyes : this.up(x, y + 1.35 * r.look.scale, z, t + r.id), mood: r.mate ? 'boredom' : 'curiosity' });
       }
       const d = r.way && (r.way.length - r.run < 2.2 ? r.go.door : r.run < 1.7 ? r.from0!.door : undefined);
       if (d && open < DOORS && !this.ajar?.(d.x, d.z)) {
