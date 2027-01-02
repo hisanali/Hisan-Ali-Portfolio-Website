@@ -113,6 +113,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:hands` | Follow every hand in town for a minute and name what its owner was doing when it jumped (dev server must be running) |
 | `npm run test:gait` | Check the walk, jog and run: planted feet stay put, knees fold and never snap, a walk never leaves the ground |
 | `npm run test:people` | Measure the people of the running city: blinking, eyes, faces, idle hands, starting at a horn, and planted feet (dev server must be running) |
+| `npm run test:crowd` | Watch 14 busy places of the new city: nobody inside anybody else, no step aside into a wall, no jitter (dev server must be running) |
 | `npm run test:stairs` | Walk every shop from the door up the stairs to the roof and back down, and measure the room on the way (dev server must be running) |
 | `npm run test:flight` | Check holiday flights: the prompt at the gate, paying the fare and boarding, the take-off and landing, the passport stamp and first-visit bonus, walking on the island and its shoreline, flying home, the map from the island, and reopening a game closed on holiday (dev server must be running) |
 | `npm run test:float` | Check that nothing hangs in the air: every piece of every shop, inside, outside, upstairs and on the roof, touches something that stands on the ground. `1/2` and `2/2` run it in halves |
@@ -829,6 +830,16 @@ Cars that look and behave more like real ones, build 190.
 - **Tablets** get a larger steering wheel and pedals.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
+
+## Version 0.79
+
+- **Nobody walks through anybody else.** Residents, shoppers, passengers, park visitors and staff step aside for each other, wait behind
+  somebody in front, and make room when they stand about. The player slips past people with a soft shoulder, seated ones included, and
+  whoever gets brushed looks up at you (`src/valley/elbow.ts`).
+- **Out in company:** friends and couples walk side by side, talk, and hold hands. They go one behind the other through a door, and share
+  one umbrella in the rain. Children let go at a doorway and follow in the grown-up's footsteps (`src/valley/life.ts`).
+- **Trees open up** round the player when a crown comes between you and the view from behind.
+- `npm run test:crowd` watches 14 busy places and measures how long anybody overlaps anybody.
 
 ## Version 0.78
 

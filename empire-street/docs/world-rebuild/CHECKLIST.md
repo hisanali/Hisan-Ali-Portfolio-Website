@@ -837,3 +837,11 @@ Asked for: "THE TRAIN SMOKE NEED TO BE REALISTIC, AND PLAYER NEED MORE HOUSES, H
 - Known and the same in 0.77: 6 of 284 front doors have no way to them for the residents (`valley life`).
 
 - [x] **0.78 live.** Merged to `main` as `ac49ed5d0`, Cloudflare production run `53267412018` succeeded, and all 45 files on hisanali.com match the tested build. Houses were entered on the live site by day and night.
+
+## Version 0.79: people who notice each other
+
+- [x] Cause: each group of people (residents, shoppers, passengers, park visitors, staff) knew nothing of the others. Two could stand in the same place for 2.4 s.
+- [x] One rule for everybody drawn (`src/valley/elbow.ts`), the player's own shoulder, and a look from whoever was brushed.
+- [x] Children no longer pass through the wall beside a door: they let go and follow in the grown-up's footsteps.
+- [x] Pairs side by side, hand in hand, talking; single file where it is narrow; one umbrella for two.
+- [x] Leaves open round the player in the view from behind.
