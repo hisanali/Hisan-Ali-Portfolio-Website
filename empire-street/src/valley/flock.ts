@@ -275,12 +275,14 @@ export class Flock {
     this.at.set(x, z, yaw, camera.fov);
     // Looking steeply down, the frame reaches round the player rather than away from the lens.
     const steep = Math.min(1, Math.max(0, -e[9] === 0 ? 0 : (Math.abs(e[9]) - 0.35) * 3));
-    const spread = Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect) + 0.2 + steep * 0.5;
+    const spread = Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect) + 0.36 + steep * 0.5;
     for (const g of this.kinds.values()) {
       if (!g.nearMesh) continue;
       const near = g.nearRange * this.detail, far = g.far ? g.farRange * this.reach : 0, r = g.radius + 5, last = Math.max(near, far), over = melt(near), end = melt(last);
       if (far > near) { // First the plain shape comes in behind, then the rich one goes: something whole is always there.
         g.nearBand!(0, 0, near - over / 2, near); g.farBand!(near - over, near - over / 2, last - end, last); } else g.nearBand!(0, 0, near - end, near);
+      // How near something must be to throw its shadow where the shadows are drawn: the larger, the further off.
+      const cast = g.shadow === false ? 12 : 20 + g.radius * 2;
       let n = 0, f = 0, l = 0;
       for (const item of g.items) {
         const dx = item.x - x, dz = item.z - z, d = Math.hypot(item.x - focusX, item.z - focusZ);
@@ -289,7 +291,7 @@ export class Flock {
         const along = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
         const seen = along > -r && across < Math.max(0, along) * spread + r;
         // Things just outside the frame still throw shadows into it.
-        if (!seen && d > 24) continue;
+        if (!seen && d > cast) continue;
         if (d < near + 3) { g.nearMesh.setMatrixAt(n, item.m); if (item.tint) g.nearMesh.setColorAt(n, item.tint); n++; }
         if (g.farMesh && d > near - over - 3) { g.farMesh.setMatrixAt(f, item.m); if (item.tint) g.farMesh.setColorAt(f, item.tint); f++; }
         if (g.litMesh && seen && d < last) {

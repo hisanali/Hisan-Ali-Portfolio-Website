@@ -579,6 +579,20 @@ try {
     });
     // With others close behind it there may be no room to back up all the way; what counts is that it gets out.
     check(shut.seen && !shut.seen.gone && shut.seen.left < 200 && shut.unseen?.gone && shut.unseen.after < 30, `shut in half way out, a lorry backs up and tries again, or leaves if nobody is there to see ${JSON.stringify(shut)}`);
+    // Drawn in right behind the player's own car, with somebody close behind: it works its way out, and the one behind makes room.
+    const boxed = await page.evaluate(() => {
+      const v = __valley, B = v.car.box, T = v.traffic, e = v.net.edges.find(e => e.key === 'market-d'), out = [], go = n => { for (let i = 0; i < n; i++) { v.player.x = B.x + 12; v.player.z = B.z + 16; v.advance(1 / 20); } };
+      const j = [...v.net.junctions.values()].find(j => j.arms.some(a => a.edge === e && a.atStart)), from = j.arms.find(a => a.edge === e && a.atStart), next = T.turnFor(j, from, j.arms.find(a => a.edge !== e && !a.edge.foot));
+      for (const gap of [5.8, 5.4]) {
+        const free = () => T.cars.filter(c => !c.turn && !c.siren && !c.halt); for (let k = 0; k < 90 && free().length < 3; k++) go(40);
+        const [one, two] = free(); if (!two) { out.push('nobody about'); continue; }
+        for (const c of T.cars) if (c !== one && c !== two && c.edge === e && !c.turn) c.s = e.t0 + 1;
+        for (const [c, s, shift, length] of [[one, 31.5, -1.41, 2.75], [two, 31.5 - gap, 0, 1.9]]) { for (const [k, l] of T.hold) T.hold.set(k, l.filter(h => h.car !== c)); c.box.hd = length; Object.assign(c, { edge: e, dir: -1, s: e.t1 - s, shift, length, next, aim: 0, v: 0, waited: 0, round: 0, rev: 0, backed: 0, halted: false, errand: undefined, goal: undefined }); }
+        let t = 0; for (; t < 150 && !one.turn && one.edge === e && e.t1 - one.s < 41; t++) go(20); out.push(t); go(200);
+      }
+      return out;
+    });
+    check(boxed.every(t => t < 120), `drawn in behind a parked car with a queue at its back, a van works its way out: ${boxed.join(' and ')} s`);
     for (const id of process.env.ES_SHOPS?.split(',') ?? ['carwash', 'petrol', 'warehouse', 'factory', 'furniture', 'burger', 'pizza']) {
       const r = { yard: 0, road: 0, served: 0, who: '' };
       for (let part = 0; part < 6; part++) {

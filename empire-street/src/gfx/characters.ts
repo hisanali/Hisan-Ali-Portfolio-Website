@@ -956,6 +956,11 @@ export class CharacterRenderer {
   // Includes the head, carried pose and the short shadow a person can cast into the view.
   private bounds = new THREE.Sphere(new THREE.Vector3(), 3.5);
   private cull = false;
+  private ranges = new WeakMap<Look, number>();
+  /** How much there is of whoever is drawn next, for those who come and go at the edge of the count. */
+  there = 1;
+  /** Is somebody here in the picture? */
+  sees(x: number, y: number, z: number) { this.bounds.radius = 3.5; this.bounds.center.set(x, y + 1, z); return !this.cull || this.frustum.intersectsSphere(this.bounds); }
 
   private blinkTime=0;
   private eye=new THREE.Vector3();
@@ -974,6 +979,7 @@ export class CharacterRenderer {
   }
 
   private add(name: PartName, color: number, m: THREE.Matrix4, brakeGlow = 0, bendBy = 0, joinAt = 0, across = 1) {
+    if (this.there < .5) return;
     const mesh = this.meshes.get(name) ?? this.createBatch(name);
     const i = mesh.count;
     if (i >= mesh.instanceMatrix.count) return;
@@ -1043,7 +1049,9 @@ export class CharacterRenderer {
     const easy=!seated&&!pose.handsBusy&&!pose.water&&!pose.lying&&!pose.carrying&&!pose.mealTray&&!pose.groceryBasket&&!pose.wiping&&!pose.sweeping&&!pose.gesture&&!pose.curling&&!pose.wave&&!pose.reach&&!pose.heldItem&&!pose.hug&&!pose.link&&!pose.picnicSnack&&!deed&&!rightHand&&!leftHand;
     // Somebody with an umbrella, a parcel or a lead in one hand still swings the other: `spare` is that side.
     const right=!!(pose.umbrella||pose.dog||pose.paperParcel),left=!!pose.picnicBag,freeHands=easy&&!right&&!left,waving=pose.wave&&pose.wave<0||pose.umbrella?-1:1;
-    const distance=this.cull?this.eye.distanceTo(this.bounds.center):0,far=distance>26;
+    // Someone who keeps about the same distance does not change from one shape to the other and back.
+    const way=this.cull?this.eye.distanceTo(this.bounds.center):0,kept=this.ranges.get(look),distance=!this.cull?0:kept===undefined||Math.abs(kept-way)>6?way:Math.max(way-.8,Math.min(way+.8,kept)),far=distance>26;
+    if(this.cull)this.ranges.set(look,distance);
     const m=feel(look,x,y,z,pose.carSeat?0:ry,{mood:pose.mood??(pose.wiping||pose.gesture==='inspect'||pose.gesture==='pour'?'concentration':pose.gesture==='strum'||pose.gesture==='clap'?'happiness':pose.water==='jump'?'excitement':undefined),
       moodK:pose.moodK??(pose.mood?1:.6),talk:pose.talk,listen:pose.listen,lookAt:pose.lookAt,stride:pose.stride,run,hop:pose.hop,wave:pose.wave,sitting:seated,lying:pose.lying,phase:pose.phase,umbrella:pose.umbrella,
       idle:freeHands&&pose.stride<.05&&!pose.jogging,still:portrait,far});
@@ -1592,7 +1600,7 @@ export class CharacterRenderer {
     if(!this.crowd.ready)return;
     const bearing=postures.get(m)??EASY;
     mien.lid=Math.min(1,m.lid+.20*bearing.down);mien.jaw=Math.min(1,m.jaw+bearing.jaw);mien.smile=Math.min(1.1,m.smile+.24);mien.brow=m.up+.45*bearing.down;mien.gazeX=m.eyeX;mien.gazeY=Math.max(-1,m.eyeY-.7*bearing.down);
-    this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
+    this.crowd.there=this.there;this.crowd.add(outfit,parts,pack,level,outfit.bulk,mien);
   }
 
   end() {

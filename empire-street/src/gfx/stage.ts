@@ -120,7 +120,6 @@ export class Stage {
   private late = 0;
   private steady30 = 0;
   private ratioTimer = 0;
-  private shadowAge = Infinity;
   private cameraMoving = false;
   /**
    * Seconds before the resolution may go back up. Every drop makes the next wait longer, so a
@@ -276,7 +275,6 @@ export class Stage {
     this.camera.near = Math.min(4, dist * 0.1);
     this.camera.far = 120 + dist;
     this.camera.updateProjectionMatrix();
-    this.shadowAge = Infinity;
     // The haze starts behind what is in view, and shadows cover everything on screen.
     const fog = this.scene.fog as THREE.Fog;
     fog.near = this.clearNear = dist + 20 + 24 * shop;
@@ -396,7 +394,6 @@ export class Stage {
     this.behind = false;
     this.focus.set(x,0,z);
     this.lastStreetX=NaN;
-    this.shadowAge = Infinity;
   }
 
   followBehind(p: import('../world/actors').Player, dt: number, walls: import('../world/nav').AABB[], _cars: import('../world/home-cars').HomeCars) {
@@ -890,18 +887,9 @@ export class Stage {
     const paced30=this.steady30>=18 && this.frameAvg<36;
     this.ratioTimer += dt;
     this.raiseHold -= dt;
-    // Under load, reuse the last shadow map between updates. Movement and input still run every frame.
-    const shadow = this.sun.shadow;
-    this.shadowAge += frameMs;
-    // Resume full-rate shadows only after the renderer has sustained enough headroom.
-    // Otherwise every cheap frame around the threshold can trigger another expensive one.
-    if (this.quality !== 'auto') shadow.autoUpdate = true;
-    else if(paced30 || this.frameAvg < 17.5) shadow.autoUpdate=true;
-    else if (this.frameAvg > 21) shadow.autoUpdate = false;
-    if (shadow.autoUpdate || this.shadowAge >= 1000 / 15 || !shadow.map) {
-      shadow.needsUpdate = true;
-      this.shadowAge = 0;
-    }
+    // The shadow map is drawn afresh in every frame. Reusing an old one under load left cars and people a step
+    // ahead of their own shadows, which then ran across them and off again many times a second.
+    this.sun.shadow.autoUpdate = true;
     if (this.ratioTimer > 1.5 && this.quality === 'auto') {
       this.ratioTimer = 0;
       let next = this.ratio;
@@ -968,7 +956,6 @@ export class Stage {
     this.eased = 0;
     this.raiseHold = 0;
     this.ratio = this.maxRatio;
-    this.shadowAge = Infinity;
     this.frameAvg = 16;
     this.recent.fill(16);
     this.late = 0;

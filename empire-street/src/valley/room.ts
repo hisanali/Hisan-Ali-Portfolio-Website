@@ -572,7 +572,7 @@ export class ValleyRoom implements Room {
   /** Reactions over people's heads, and friends' lamps. */
   draw(hush: boolean) {
     const { stage, player } = this.valley, w = stage.width, h = stage.height, onScreen = () => point.z > 0 && point.z < 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1;
-    for (const c of this.cars) { c.signals(); c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < CAR_SEEN; }
+    for (const c of this.cars) { c.signals(); c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < CAR_SEEN + (c.mesh.visible ? 8 : 0); }
     for (const [n, m] of this.mates) {
       const a = m.actor, me = n === this.myNumber, head = a.waterPose || a.sitting || a.carSeat ? 1.6 : 2;
       point.set(a.together?.x ?? a.x, a.y + head, a.together?.z ?? a.z).project(stage.camera);

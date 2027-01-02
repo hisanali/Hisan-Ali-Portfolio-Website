@@ -6,6 +6,7 @@
 
 import { move, senses } from '../gfx/mood';
 import * as THREE from 'three';
+import { roster, type Listed } from './roster';
 import { randomLook, staffLook, type CharacterRenderer, type Look, type Pose } from '../gfx/characters';
 import { turnBody } from '../world/actors';
 import { JOG, kitStep } from '../world/kit-motion';
@@ -27,7 +28,7 @@ interface Door { home: boolean; shop: boolean; y: number; face: number; x: numbe
 /** Somewhere to be: indoors, on a seat, or standing about. */
 interface Spot { kind: 'door' | 'seat' | 'stand'; x: number; z: number; ry: number; y?: number; seat?: number; door?: Door; line: { x: number; z: number }[]; reach?: Reach | null; watch?: boolean; shop?: Door }
 interface Errand { to: Spot; stay: number }
-export interface Resident {
+export interface Resident extends Listed {
   id: number; trade: Trade; look: Look; pace: number; keep: number; brave: number; dog: boolean; child?: Look; /** Out together: a friend, or somebody whose hand they hold; and how far that one has dropped behind, where there is no room for two. */ pal?: Look; fond?: boolean; file?: number; paired?: number; /** Where the other one was, and their own footsteps: on a bend one of two has further to go. */ mark?: { x: number; z: number; phase: number; v: number };
   home: Spot; work?: Spot; from: number; till: number; left: number; day: number; stops: number;
   at?: Spot; from0?: Spot; talked?: Resident; halt?: boolean; go: Spot; run: number; far: number; way?: Way;
@@ -456,7 +457,7 @@ export class Life {
     });
   }
   private eyes2 = { x: 0, y: 0, z: 0 };
-  private shown: Resident[] = []; private eyes = { x: 0, y: 0, z: 0 };
+  private drawn = 0; private shown: Resident[] = []; private eyes = { x: 0, y: 0, z: 0 };
   /** A footfall of somebody close by. */
   heel?: (x: number, z: number, run: number) => void;
   /** How many are in the picture at the moment. */
@@ -464,9 +465,10 @@ export class Life {
   draw(chars: CharacterRenderer, night: number) {
     const { shown } = this, t = this.time; shown.length = 0;
     for (const r of this.near) if (r.d < this.far && r.at?.kind !== 'door') shown.push(r);
-    shown.sort((a, b) => a.d - b.d); let n = 0, room = this.most; while (n < shown.length && room > 0) { room -= shown[n].pal || shown[n].child ? 2 : 1; n++; } shown.length = n;
+    roster(shown, r => r, r => r.d, this.most, r => r.pal || r.child ? 2 : 1, r => chars.sees(r.x, this.floor(r), r.z), this.far, Math.max(0, Math.min(0.1, t - this.drawn))); this.drawn = t;
     let open = 0;
     for (const r of shown) {
+      chars.there = r.there!;
       const s = r.at, moving = Math.min(1, r.v / (r.pace * 0.7)), y = s?.kind === 'seat' ? 0 : this.floor(r), run = r.trade === 'jogger';
       const pose: Pose = { phase: r.phase, stride: r.hop > 0 ? 1 : s && !r.v ? 0 : moving, carrying: false, sitting: false, hop: 0.22 * Math.sin(Math.PI * r.hop), lookAround: moving > 0.5 ? 0.06 * Math.sin(t * 0.4 + r.id) : 0.3 * Math.sin(t * 0.45 + r.id), umbrella: this.wet && s?.kind !== 'seat' && !run && !r.dog, dog: r.dog && s?.kind !== 'seat' || undefined, jogging: run && moving > 0.4 || undefined, wave: r.wave > 0 ? Math.min(1, r.wave * 2) : undefined };
       if (r.trade === 'shopper' && r.parcel && s?.kind !== 'seat' && !this.wet) { if (r.id % 2) pose.groceryBasket = true; else pose.paperParcel = true; }
@@ -522,6 +524,7 @@ export class Life {
         this.leaves.setMatrixAt(open, o.matrix); this.leaves.setColorAt(open++, this.tint.setRGB(0.24 + 0.72 * night, 0.17 + 0.46 * night, 0.11 + 0.2 * night));
       }
     }
+    chars.there = 1;
     this.leaves.count = open; this.leaves.visible = open > 0; if (open) { this.leaves.instanceMatrix.needsUpdate = true; this.leaves.instanceColor!.needsUpdate = true; }
   }
 }

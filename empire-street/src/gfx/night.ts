@@ -444,6 +444,11 @@ function styleLenses(style: keyof typeof LAMPS) {
 const over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, shown = new WeakMap<THREE.Mesh, { turn: THREE.Mesh; stop: THREE.Mesh }>();
 const amberGlass = new THREE.MeshBasicMaterial({ color: 0xffae22, ...over }), brakeGlass = brakeLevels.map(m => new THREE.MeshBasicMaterial({ color: m.color, ...over }));
 /** `side` is the one that blinks: 1 for the left, -1 for the right. */
+/** Brake lamps answer a foot, not every touch of the sums: a tenth of a second to come on, and lit for half a second at least. */
+export function brakeLamp(down: boolean, press: number, glow: number, dt: number): [press: number, glow: number] {
+  press = down ? press + dt : 0;
+  return [press, press > 0.1 ? 0.5 : Math.max(0, glow - dt)];
+}
 export function setCarSignals(car: THREE.Mesh, blink: boolean, braking: number, side = 1) {
   const lit = litOf(car);
   if (lit) {
