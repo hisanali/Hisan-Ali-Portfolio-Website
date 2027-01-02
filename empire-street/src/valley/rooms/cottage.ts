@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import type { ItemKind } from '../../config/types';
 import { Builder, MAT, shade } from '../../gfx/builder';
 import type { DeedName } from '../../gfx/people/deeds';
-import { BRASS, CREAM, IRON, PAPER, REACH, dice, goods, lantern, pendant, picture, piece, pot, shelf, trail, type Rand } from './props';
-import { SETS, chest, item, lamp, type Props, type SetKind } from './sets';
+import { BRASS, CREAM, IRON, PAPER, REACH, dice, goods, lantern, picture, piece, pot, shelf, trail, type Rand } from './props';
+import { SETS, chest, item, lamp, rug, type Props, type SetKind } from './sets';
 import type { Goods, Piece, RoomStyle } from './style';
 import { floor, walls, type Side } from './surfaces';
 
@@ -22,7 +22,7 @@ export interface Shape {
   /** More than one storey: a door leads to the stairs. */
   more: boolean;
 }
-export interface Box { x0: number; x1: number; z0: number; z1: number }
+export interface Box { x0: number; x1: number; z0: number; z1: number; /** Too tall to look over. */ tall?: boolean }
 export interface Rest { x: number; z: number; ry: number; out: [number, number]; high: number; label: string }
 export interface Cottage {
   group: THREE.Group;
@@ -33,7 +33,9 @@ export interface Cottage {
   line: string; lamps: { x: number; y: number; z: number; k: number }[]; wall: number; floor: number;
 }
 type Edge = 'front' | 'back' | 'west' | 'east';
-type Draw = (p: Props) => void;
+/** `hang` is for what is fixed to the wall behind: it goes out of sight together with that wall. */
+type Hung = Props & { hang?: Builder };
+type Draw = (p: Hung) => void;
 /** Something to find a place for. `back` stands it against a wall, facing in; 'front' turns it to the wall, like a desk; 'free' stands in the open. */
 interface Thing { hw: number; hd: number; stand: 'back' | 'front' | 'free'; /** Too tall for under a window. */ tall?: boolean; zone?: 'front' | 'back'; draw: Draw; seats?: Rest[]; /** Where somebody stands to use it, in its own metres. */ by?: { x: number; z: number; ry: number; seat?: number }; keep?: [number, number]; flat?: boolean }
 
@@ -57,7 +59,7 @@ const cello = (st: RoomStyle): Thing => ({ hw: 0.62, hd: 0.34, stand: 'back', ta
 } });
 /** A wall of clocks, all but one telling the same time. */
 const clocks = (st: RoomStyle): Thing => ({ hw: 1.0, hd: 0.27, stand: 'back', tall: true, draw(p) {
-  const { b, r } = p; for (const s of [-1, 1]) { b.push(s * 0.66, 0, -0.27, 0); piece(b, 'clock', s > 0 ? st : { ...st, wood: shade(st.wood, -0.14) }, r); b.pop(); }
+  const { b: under, hang: b = under, r } = p; for (const s of [-1, 1]) { under.push(s * 0.66, 0, -0.27, 0); piece(under, 'clock', s > 0 ? st : { ...st, wood: shade(st.wood, -0.14) }, r); under.pop(); }
   for (let i = 0; i < 3; i++) { const y = 0.95 + i * 0.36, q = 0.15 - (i % 2) * 0.03; b.cyl(q, q, 0.05, [st.accent, st.wood, st.paint][i], 0, y, -0.25, { rx: Math.PI / 2, seg: 16 }); b.cyl(q - 0.03, q - 0.03, 0.012, CREAM, 0, y, -0.222, { rx: Math.PI / 2, seg: 16 }); b.box(0.012, q * 0.7, 0.008, IRON, 0, y, -0.212); b.box(0.012, q * 0.5, 0.008, IRON, 0.03, y, -0.211, { rz: -1.2 }); }
 } });
 /** A model ship under full sail on a sea chest. */
@@ -67,9 +69,9 @@ const ship = (st: RoomStyle): Thing => ({ hw: 0.72, hd: 0.3, stand: 'back', draw
 } });
 /** Maps, a globe and the luggage of a long journey. */
 const luggage = (st: RoomStyle): Thing => ({ hw: 0.9, hd: 0.3, stand: 'back', tall: true, draw(p) {
-  const { b, r } = p; b.push(-0.38, 0, -0.3, 0); piece(b, 'trunk', st, r); b.pop();
+  const { b, r, hang = b } = p; b.push(-0.38, 0, -0.3, 0); piece(b, 'trunk', st, r); b.pop();
   b.cyl(0.16, 0.2, 0.05, st.beam, 0.52, 0, 0, { seg: 10 }); b.cyl(0.03, 0.04, 0.62, st.wood, 0.52, 0.04, 0, { seg: 8 }); b.sphere(0.24, 0x5f95a0, 0.52, 0.9, 0, { seg: 16, rings: 12 }); for (let i = 0; i < 6; i++) b.sphere(0.1, i % 2 ? 0xa9b36a : 0xd9b878, 0.52 + Math.sin(i * 2.1) * 0.152, 0.9 + Math.sin(i * 1.3) * 0.1, Math.cos(i * 2.1) * 0.152, { seg: 6, rings: 5, sy: 0.8 }); b.torus(0.265, 0.012, BRASS, 0.52, 0.9, 0, { rz: 0.4, seg: 20 });
-  b.box(1.1, 0.72, 0.02, PAPER, -0.3, 1.32, -0.285); b.box(1.14, 0.04, 0.04, st.beam, -0.3, 2.02, -0.28); b.box(1.14, 0.04, 0.04, st.beam, -0.3, 1.3, -0.28); for (let i = 0; i < 5; i++) b.cyl(0.1 + 0.05 * r(), 0.12, 0.006, [0x9db27a, 0xd2b27a, 0xb9c49a][i % 3], -0.7 + i * 0.2, 1.6 + 0.2 * r(), -0.272, { rx: Math.PI / 2, seg: 7 });
+  hang.box(1.1, 0.72, 0.02, PAPER, -0.3, 1.32, -0.285); hang.box(1.14, 0.04, 0.04, st.beam, -0.3, 2.02, -0.28); hang.box(1.14, 0.04, 0.04, st.beam, -0.3, 1.3, -0.28); for (let i = 0; i < 5; i++) hang.cyl(0.1 + 0.05 * r(), 0.12, 0.006, [0x9db27a, 0xd2b27a, 0xb9c49a][i % 3], -0.7 + i * 0.2, 1.6 + 0.2 * r(), -0.272, { rx: Math.PI / 2, seg: 7 });
 } });
 
 const HOUSEHOLDS: Household[] = [
@@ -95,16 +97,16 @@ const styleOf = (who: Household, r: Rand): RoomStyle => {
 };
 
 /** An open fire in a stone chimney breast with a beam over it. */
-const hearth = (st: RoomStyle, high: number): Thing => ({ hw: 0.86, hd: 0.3, stand: 'back', tall: true, draw({ b, glow, r }) {
+const hearth = (st: RoomStyle, high: number): Thing => ({ hw: 0.86, hd: 0.3, stand: 'back', tall: true, draw({ b, glow, r, hang = b }) {
   const stone = [0xb3a68f, 0xa3967f, 0xc2b69d]; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.box(0.36, 0.265, 0.5, stone[(i + (s > 0 ? 1 : 0)) % 3], s * 0.6, i * 0.265, -0.04, { r: 0.025, k: 'stone' });
-  b.box(1.56, high - 1.06, 0.44, st.plaster, 0, 1.06, -0.08); b.box(1.72, 0.15, 0.6, st.beam, 0, 1.02, 0, { r: 0.02 }); b.box(0.86, 1.04, 0.05, 0x2a211c, 0, 0, -0.26); b.box(1.5, 0.05, 0.6, stone[1], 0, 0, 0.0, { r: 0.015, k: 'stone' });
+  hang.box(1.56, high - 1.06, 0.44, st.plaster, 0, 1.06, -0.08); b.box(1.72, 0.15, 0.6, st.beam, 0, 1.02, 0, { r: 0.02 }); b.box(0.86, 1.04, 0.05, 0x2a211c, 0, 0, -0.26); b.box(1.5, 0.05, 0.6, stone[1], 0, 0, 0.0, { r: 0.015, k: 'stone' });
   for (let i = 0; i < 3; i++) b.cyl(0.05, 0.05, 0.52, 0x5b3c27, i * 0.02, -0.14 + (i === 2 ? 0.09 : 0), -0.1 + (i % 2) * 0.13, { rz: -Math.PI / 2, seg: 7 }); for (const s of [-1, 1]) b.box(0.03, 0.22, 0.3, IRON, s * 0.2, 0.04, -0.04);
   for (let i = 0; i < 5; i++) glow.cone(0.07 - 0.006 * i, 0.2 + 0.09 * ((i * 2) % 3), i % 2 ? 0xffb347 : 0xff8a2e, -0.18 + i * 0.09, 0.15, -0.06 + 0.03 * (i % 2), { seg: 7 });
-  picture(b, 0.62, 0.5, 0, 1.34, 0.14, st, r); for (const s of [-1, 1]) { b.cyl(0.03, 0.04, 0.05, BRASS, s * 0.6, 1.17, 0.1, { seg: 8 }); b.cyl(0.018, 0.018, 0.16, CREAM, s * 0.6, 1.22, 0.1, { seg: 7 }); } item(b, 'souvenir', 0.38, 1.17, 0.12, 0.6);
+  picture(hang, 0.62, 0.5, 0, 1.34, 0.14, st, r); for (const s of [-1, 1]) { b.cyl(0.03, 0.04, 0.05, BRASS, s * 0.6, 1.17, 0.1, { seg: 8 }); b.cyl(0.018, 0.018, 0.16, CREAM, s * 0.6, 1.22, 0.1, { seg: 7 }); } item(b, 'souvenir', 0.38, 1.17, 0.12, 0.6);
   b.cyl(0.13, 0.11, 0.26, 0xa88352, 0.66, 0.05, 0.22, { seg: 10 }); for (let i = 0; i < 3; i++) b.cyl(0.032, 0.032, 0.4, 0x6b4a31, 0.62 + i * 0.04, 0.08, 0.2 + (i % 2) * 0.04, { seg: 6, rz: (i - 1) * 0.14 });
 } });
 /** A kitchen along a wall: worktop, sink, range with a hood, and crockery over it. */
-const kitchen = (st: RoomStyle, long: number, high: number): Thing => ({ hw: long / 2, hd: 0.33, stand: 'back', tall: true, zone: 'back', draw({ b, glow, r, items, meal }) {
+const kitchen = (st: RoomStyle, long: number, high: number): Thing => ({ hw: long / 2, hd: 0.33, stand: 'back', tall: true, zone: 'back', draw({ b, glow, r, items, meal, hang = b }) {
   const c = st.paint, n = Math.max(1, Math.round((long - 0.66) / 0.56)), w = (long - 0.66) / n, x0 = -long / 2, hob = long / 2 - 0.33;
   b.box(long - 0.68, 0.08, 0.5, shade(c, -0.4), -0.33, 0, -0.03);
   for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w; b.box(w - 0.012, 0.76, 0.56, c, x, 0.08, -0.03, { r: 0.01 }); b.box(w - 0.1, i % 3 === 1 ? 0.2 : 0.62, 0.02, shade(c, 0.1), x, i % 3 === 1 ? 0.58 : 0.15, 0.255, { r: 0.006 }); if (i % 3 === 1) b.box(w - 0.1, 0.38, 0.02, shade(c, 0.1), x, 0.15, 0.255, { r: 0.006 }); b.sphere(0.02, BRASS, x + w * 0.3, 0.68, 0.275, { seg: 6, rings: 4 }); }
@@ -112,8 +114,8 @@ const kitchen = (st: RoomStyle, long: number, high: number): Thing => ({ hw: lon
   const sink = x0 + Math.min(w * 1.5, (long - 0.66) / 2); b.box(0.5, 0.012, 0.4, 0xdcd8cc, sink, 0.888, 0.02, { r: 0.01 }); b.box(0.42, 0.006, 0.32, 0x8c9491, sink, 0.9, 0.02); b.cyl(0.014, 0.014, 0.24, BRASS, sink, 0.89, -0.2, { seg: 7 }); b.cyl(0.012, 0.012, 0.16, BRASS, sink, 1.05, -0.13, { rx: Math.PI / 2, seg: 7 });
   // The range, with a pan on it and a copper hood.
   b.box(0.62, 0.86, 0.6, 0x3b4143, hob, 0.02, -0.02, { r: 0.015 }); b.box(0.64, 0.035, 0.62, 0x55595a, hob, 0.88, -0.02); b.box(0.46, 0.36, 0.02, 0x23272a, hob, 0.24, 0.285); glow.box(0.32, 0.14, 0.008, 0xff9b45, hob, 0.34, 0.298); b.cyl(0.012, 0.012, 0.46, BRASS, hob, 0.43, 0.31, { rz: -Math.PI / 2, seg: 6 });
-  b.cyl(0.13, 0.12, 0.13, 0xb26b42, hob + 0.12, 0.915, 0.06, { seg: 12 }); b.cyl(0.1, 0.1, 0.04, IRON, hob - 0.15, 0.915, -0.06, { seg: 12 }); b.cyl(0.2, 0.34, 0.24, 0xb8754a, hob, 1.72, -0.06, { seg: 4, ry: Math.PI / 4 }); b.box(0.2, Math.max(0.05, high - 2.0), 0.2, 0xb8754a, hob, 1.94, -0.2);
-  for (let i = 0; i < 2; i++) { b.box(long - 0.95, 0.04, 0.22, st.wood, -0.38, 1.38 + i * 0.38, -0.21); goods(b, i ? st.goods[1] : 'plates', long - 1.1, 1.42 + i * 0.38, -0.2, st, r, 0.3); }
+  b.cyl(0.13, 0.12, 0.13, 0xb26b42, hob + 0.12, 0.915, 0.06, { seg: 12 }); b.cyl(0.1, 0.1, 0.04, IRON, hob - 0.15, 0.915, -0.06, { seg: 12 }); hang.cyl(0.2, 0.34, 0.24, 0xb8754a, hob, 1.72, -0.06, { seg: 4, ry: Math.PI / 4 }); hang.box(0.2, Math.max(0.05, high - 2.0), 0.2, 0xb8754a, hob, 1.94, -0.2);
+  for (let i = 0; i < 2; i++) { hang.box(long - 0.95, 0.04, 0.22, st.wood, -0.38, 1.38 + i * 0.38, -0.21); goods(hang, i ? st.goods[1] : 'plates', long - 1.1, 1.42 + i * 0.38, -0.2, st, r, 0.3); }
   item(b, items[0], x0 + 0.24, 0.89, 0.06, 0.7, 0.4); item(b, meal, sink + 0.5 < hob - 0.4 ? sink + 0.46 : x0 + 0.5, 0.89, 0.08, 0.6);
 }, by: { x: long / 2 - 0.5, z: 0.74, ry: Math.PI }, keep: [long / 2, 0.62] });
 /** A made bed with a quilt, its head against the wall. */
@@ -123,12 +125,17 @@ const bed = (st: RoomStyle): Thing => ({ hw: 1.02, hd: 1.06, stand: 'back', zone
   b.box(0.4, 0.5, 0.38, st.wood, 0.79, 0, -0.83, { r: 0.015 }); b.sphere(0.02, BRASS, 0.79, 0.34, -0.63, { seg: 6, rings: 4 }); lamp(p, 0.79, 0.5, -0.83);
 } });
 /** The door to the stairs: shut, with coats beside it. */
-const stairDoor = (st: RoomStyle): Thing => ({ hw: 0.72, hd: 0.07, stand: 'back', tall: true, flat: true, keep: [0.5, 0.5], draw({ b }) {
+const stairDoor = (st: RoomStyle): Thing => ({ hw: 0.72, hd: 0.07, stand: 'back', tall: true, flat: true, keep: [0.5, 0.5], draw({ b: under, hang: b = under }) {
   b.box(1.02, 2.14, 0.1, st.beam, -0.16, 0, -0.03, { r: 0.02 }); b.box(0.84, 2.02, 0.06, shade(st.paint, 0.06), -0.16, 0.02, 0.03, { r: 0.015 }); for (const y of [0.18, 1.06]) for (const s of [-1, 1]) b.box(0.3, y < 1 ? 0.72 : 0.78, 0.015, shade(st.paint, -0.1), -0.16 + s * 0.19, y, 0.062, { r: 0.006 }); b.sphere(0.035, BRASS, 0.18, 1.0, 0.1, { seg: 8, rings: 6 });
   b.box(0.3, 0.06, 0.03, st.wood, 0.56, 1.62, -0.05); for (const [s, c] of [[-1, 0x4f6a72], [1, st.accent]] as const) { b.cyl(0.05, 0.13, 0.72, c, 0.56 + s * 0.08, 0.88, 0.03, { sz: 0.6, seg: 8 }); b.sphere(0.06, c, 0.56 + s * 0.08, 1.6, 0.03, { seg: 7, rings: 5 }); }
 } });
 const ofPiece = (k: Piece): Thing => ({ hw: REACH[k][0], hd: REACH[k][1] / 2, stand: 'back', tall: k === 'cabinet' || k === 'dresser' || k === 'mirror' || k === 'clock' || k === 'ladder', draw(p) { p.b.push(0, 0, -REACH[k][1] / 2, 0); piece(p.b, k, p.st, p.r); p.b.pop(); }, ...(k === 'armchair' ? { seats: [{ x: 0, z: 0.0, ry: 0, out: [0, 0.82] as [number, number], high: 0.43, label: 'Sit by yourself a while' }] } : {}) });
 
+/** A low table on a rug, for the middle of a room. */
+const low = (st: RoomStyle): Thing => ({ hw: 0.52, hd: 0.34, stand: 'free', zone: 'front', draw(p) {
+  const { b } = p; b.push(0, 0, 0, 0); rug(b, 2.1, 1.5, st); b.pop(); b.box(1.0, 0.06, 0.62, st.wood, 0, 0.38, 0, { r: 0.02 }); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(0.06, 0.38, 0.06, st.beam, x * 0.42, 0, z * 0.24); b.box(0.86, 0.03, 0.48, st.wood, 0, 0.14, 0);
+  b.box(0.26, 0.035, 0.19, st.accent, -0.26, 0.44, 0.06, { ry: 0.3 }); b.box(0.22, 0.03, 0.17, st.paint, -0.25, 0.475, 0.06, { ry: 0.1 }); item(b, p.meal, 0.22, 0.44, -0.02, 0.6, 0.5);
+} });
 const TURN: Record<Edge, number> = { back: 0, west: Math.PI / 2, east: -Math.PI / 2, front: Math.PI };
 const hit = (a: Box, b: Box, gap: number) => a.x0 < b.x1 + gap && a.x1 > b.x0 - gap && a.z0 < b.z1 + gap && a.z1 > b.z0 - gap;
 /** How much room somebody walking needs to each side. */
@@ -180,9 +187,9 @@ export function* cottage(s: Shape, seed: number): Generator<void, Cottage> {
       const stood = by && hosts ? { x0: by[0] - 0.22, x1: by[0] + 0.22, z0: by[1] - 0.22, z1: by[1] + 0.22 } : undefined; if (stood && solids.some(o => hit(o, stood, 0.02))) continue;
       if (stood) solids.push(stood);
       if (!t.flat && !open(box, outs)) { if (stood) solids.pop(); continue; }
-      if (!t.flat) solids.push(box); if (front) keep.push(front); if (stood) keep.push(stood);
+      if (!t.flat) solids.push(t.tall ? { ...box, tall: true } : box); if (front) keep.push(front); if (stood) keep.push(stood);
       if (q.e) used[q.e].push(q.e === 'back' || q.e === 'front' ? [box.x0, box.x1] : [box.z0, box.z1]);
-      for (const B of [b, glow]) B.push(q.x, 0, q.z, q.ry); t.draw(props); for (const B of [b, glow]) B.pop();
+      const on = [b, glow, ...(q.e ? [trims[q.e]] : [])]; for (const B of on) B.push(q.x, 0, q.z, q.ry); t.draw({ ...props, hang: q.e && trims[q.e] }); for (const B of on) B.pop();
       (t.seats ?? []).forEach((p, i) => { if (hosts && t.by?.seat && !i) return; const [x, z] = to(p.x, p.z); seats.push({ x, z, ry: p.ry + q.ry, out: outs[i], high: p.high, label: p.label }); });
       if (hosts && t.by) { const [x, z] = to(t.by.x, t.by.z); host = { x, z, ry: t.by.ry + q.ry, seat: t.by.seat, deed: who.deed }; }
       return q;
@@ -199,8 +206,10 @@ export function* cottage(s: Shape, seed: number): Generator<void, Cottage> {
   place(set('sofa', 'Sit by the fire', 'back', 'front')) ?? place(ofPiece('armchair')); yield;
   if (!s.more) place(bed(st)); yield;
   const dine = set('table', 'Sit at the table', 'free', 'back'); place(dine) ?? place({ ...dine, zone: 'front' }) ?? place({ ...set('table', 'Sit at the table', 'back') }); yield;
+  place(low(st)); yield;
+  if (W > 10) { const two = set('booth', 'Sit in the window seat', 'free', 'front'); place({ ...dine, zone: 'front' }) ?? place(two); place({ ...low(st), zone: 'back' }); place(dine); place(set('sofa', 'Sit down with the others', 'back', 'back')); yield; }
   if (W > 8) { place(set('sofa', 'Sit down with the others', 'back')); yield; }
-  for (let i = 0, n = Math.min(7, Math.round(W * D / 8)); i < n; i++) { place(ofPiece(who.pieces[i % who.pieces.length])); if (i % 2) yield; }
+  for (let i = 0, n = Math.min(11, Math.round(W * D / 6.5)); i < n; i++) { place(ofPiece(who.pieces[i % who.pieces.length])); if (i % 2) yield; }
   // Nobody found their own corner: then they stand where there is room, with a cup of tea.
   if (!host) for (const [x, z] of [[x0 + 0.5, part + 0.6], [x1 - 0.5, part + 0.6], [x0 + 0.5, z1 - 0.6], [x1 - 0.5, z1 - 0.6], [x0 + 0.6, part - 0.6], [x1 - 0.6, part - 0.6], [(x0 + x1) / 2, part - 0.7]]) {
     const o = { x0: x - 0.22, x1: x + 0.22, z0: z - 0.22, z1: z + 0.22 }; if (Math.abs(x - s.door) < 0.9 && z > part || solids.some(q => hit(q, o, 0.04)) || !open(o)) continue;
@@ -247,12 +256,13 @@ export function* cottage(s: Shape, seed: number): Generator<void, Cottage> {
   });
   // The thickness of the wall round the door and the windows, and a board to step over.
   const deep = s.face - z1;
-  for (const h of holes) { const w = h.b - h.a, m = (h.a + h.b) / 2, d = deep + (h.lo ? 0.03 : 0.02), z = z1 + d / 2, tone = h.lo ? CREAM : st.wood; for (const e of [-1, 1]) b.box(0.04, h.hi - h.lo + 0.04, d, tone, m + e * (w / 2 + 0.016), h.lo - 0.02, z); b.box(w + 0.08, 0.04, d, tone, m, h.hi - 0.004, z); if (h.lo) b.box(w + 0.08, 0.04, d, tone, m, h.lo - 0.036, z); }
+  for (const h of holes) { const w = h.b - h.a, m = (h.a + h.b) / 2, d = deep + (h.lo ? 0.03 : 0.02), z = z1 + d / 2, tone = h.lo ? CREAM : st.wood, B = h.lo ? trims.front : b; for (const e of [-1, 1]) B.box(0.04, h.hi - h.lo + 0.04, d, tone, m + e * (w / 2 + 0.016), h.lo - 0.02, z); B.box(w + 0.08, 0.04, d, tone, m, h.hi - 0.004, z); if (h.lo) B.box(w + 0.08, 0.04, d, tone, m, h.lo - 0.036, z); }
   b.box(s.half * 2 + 0.02, 0.05, deep + 0.1, st.beam, s.door, -0.046, z1 + deep / 2);
   b.box(1.1, 0.014, 0.66, shade(st.accent, -0.2), s.door, 0.001, z1 - 0.5, { r: 0.005 }); b.box(0.96, 0.018, 0.52, shade(st.paint, 0.2), s.door, 0.001, z1 - 0.5, { r: 0.005 });
   // Ceiling, beams and a lamp over each of the two rooms.
   for (let z = z0 + 0.9; z < z1 - 0.3; z += 1.15) lid.box(W, 0.13, 0.14, st.beam, (x0 + x1) / 2, high - 0.13, z);
-  for (const z of [(part + z1) / 2, (part + z0) / 2]) { const x = s.door, y = high - 0.66; pendant(lid, x, z, high, y, st.accent); bulbs.sphere(0.06, 0xffe2a8, x, y, z, { seg: 8, rings: 6 }); lamps.push({ x, y, z, k: 1 }); }
+  for (const z of [(part + z1) / 2, (part + z0) / 2]) { // A glass bowl close under the beams, to one side of the way in, so nothing hangs in front of the view.
+    const mid = (x0 + x1) / 2, x = Math.abs(mid - s.door) > 1 ? mid : s.door + (s.door > mid ? -1.1 : 1.1), y = high - 0.3; lid.cyl(0.02, 0.02, 0.16, BRASS, x, high - 0.16, z, { seg: 8 }); lid.cyl(0.1, 0.19, 0.05, BRASS, x, high - 0.2, z, { seg: 18 }); bulbs.cyl(0.18, 0.1, 0.09, 0xffe2a8, x, high - 0.29, z, { seg: 18 }); lamps.push({ x, y, z, k: 1 }); }
   if (r() < 0.6) { const x = s.door > 0 ? x0 + 0.5 : x1 - 0.5; lid.cyl(0.006, 0.006, 0.4, IRON, x, high - 0.4, z1 - 0.5, { seg: 4 }); trail(lid, x, high - 0.45, z1 - 0.5, r, 0.5); }
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: shade(st.plaster, 0.1), roughness: 0.95, emissive: shade(st.plaster, -0.1), emissiveIntensity: 0.12 })); sky.rotation.x = Math.PI / 2; sky.position.set((x0 + x1) / 2, high, (z0 + z1) / 2);
   yield;

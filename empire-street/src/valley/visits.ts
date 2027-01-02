@@ -63,6 +63,8 @@ export class Visits {
   /** Is this the front door that stands open? */
   holds(x: number, z: number) { const p = this.now?.plan; if (!p || !this.ajar) return false; const q = this.out(p, p.door, p.face); return Math.hypot(q.x - x, q.z - z) < 1; }
   get look() { return this.within?.lit; }
+  /** The lit room behind an open door, for somebody passing by. */
+  get glimpse() { const m = this.now; if (!m || this.swing < 0.05 || this.within) return undefined; const p = m.plan; return { key: m, x: p.o.x, z: p.o.z, ry: p.ry, hw: p.shape.x1, hd: p.shape.z1, floor: p.y + STEP, high: p.shape.high, look: m.lit, toWorld: (q: { x: number; z: number }) => p.place.toWorld(q) }; }
   get dry() { const p = this.within?.plan; if (!p) return undefined; const { x0, x1, z0, z1 } = p.shape, c = p.place.toWorld({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 }); return { x: c.x, z: c.z, ry: p.ry, hw: (x1 - x0) / 2, hd: (z1 - z0) / 2, floor: p.y + STEP, high: p.shape.high }; }
   covers = (x: number, z: number) => { const p = this.within?.plan; if (!p) return false; const q = this.local(p, x, z); return Math.abs(q.u) < p.h.w / 2 && Math.abs(q.w) < p.h.d / 2; };
   toWorld = (q: { x: number; z: number }) => this.within!.plan.place.toWorld(q);
@@ -167,7 +169,7 @@ export class Visits {
     const was = Math.random, seeded = dice(p.n * 131 + 17); let look: Look; try { Math.random = seeded; look = { ...randomLook(), bag: 0 } as Look; } finally { Math.random = was; }
     return {
       plan: p, room, leaf, walls, look, shut: near({ x0: a, x1: b, z0: Z - 0.1, z1: Z }), open: near({ x0: a - 0.02, x1: a + 0.06, z0: Z - p.half * 2, z1: Z }),
-      hollow: { place: p.place, floor: p.y + STEP, room: { x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1 }, hull: { x0: -X, x1: X, z0: -Z, z1: Z }, doors: [{ along: 'x', face: Z, back: s.z1, a, b, top: 2.1 }], storeys: [[0, s.high]] },
+      hollow: { place: p.place, floor: p.y + STEP, room: { x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1 }, hull: { x0: -X, x1: X, z0: -Z, z1: Z }, doors: [{ along: 'x', face: Z, back: s.z1, a, b, top: 2.1 }], storeys: [[0, s.high]], inner: [room.solid.filter(o => o.tall)] },
       lit: { lamps: room.lamps, wall: room.wall, floor: room.floor },
       perches: room.seats.map(q => { const at = this.out(p, q.x, q.z), o = this.out(p, ...q.out); return { x: at.x, y: p.y + STEP, z: at.z, ry: q.ry + p.ry, label: q.label, kind: 'terrace' as const, seat: q.high, outX: o.x, outZ: o.z }; }),
     };

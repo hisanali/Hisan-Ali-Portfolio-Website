@@ -394,7 +394,7 @@ export class Valley {
   /** Anything on wheels within reach that is not the player's own. */
   get ride() {
     const p = this.player; if (this.rideAt === this.time) return this.rideNow;
-    this.rideAt = this.time; const r = this.free && !p.carSeat && !p.cycling ? this.borrow.at(p) : undefined;
+    this.rideAt = this.time; const r = this.free && !p.carSeat && !p.cycling && !this.visits.inside ? this.borrow.at(p) : undefined;
     if (r && r.v < 0.4 && r.key !== this.borrow.hailed && (r.gap ?? 0) > REACH && !this.stroll(r)) return this.rideNow = undefined;
     // At the kerb side of a bus or a taxi that is taking people, one gets in the back.
     return this.rideNow = r && r.v < 0.4 && this.transit.spot() && !Borrow.atWheel(r, p) ? undefined : r;
@@ -454,7 +454,7 @@ export class Valley {
   }
   /** The bicycle being ridden, when it came from a stand. */
   private lent?: ParkedBike;
-  get rack() { const p = this.player; return this.free && !p.carSeat && !p.cycling && !p.bikeSelected && !this.airport.away ? this.scenery.bikes.near(p) : undefined; }
+  get rack() { const p = this.player; return this.free && !p.carSeat && !p.cycling && !p.bikeSelected && !this.airport.away && !this.visits.inside ? this.scenery.bikes.near(p) : undefined; }
   private takeBike(b: ParkedBike) { const p = this.player; this.scenery.bikes.take(b); this.lent = b; p.x = b.x; p.z = b.z; p.rot = b.ry; for (let i = 0; i < 4 && this.touching(p); i++); p.y = this.terrain.ground(p.x, p.z); p.bikeSelected = true; p.vx = p.vz = 0; this.settle(); this.audio.bell(); }
   private dropBike() { const b = this.lent, p = this.player; this.lent = undefined; if (b) this.scenery.bikes.leave(b, p.x + Math.cos(p.rot) * 0.55, this.terrain.ground(p.x + Math.cos(p.rot) * 0.55, p.z - Math.sin(p.rot) * 0.55), p.z - Math.sin(p.rot) * 0.55, p.rot); }
   /** The two house cars come with the garage. Each is one the player can drive, and stays where it is left. */
@@ -613,13 +613,13 @@ export class Valley {
     if (this.transit.riding) return this.say('No bicycles on board');
     if (this.seats.sitting) this.seats.stand();
     if (this.sea.active) return this.say('No cycling in the sea');
-    if (this.shops.above || this.shops.home.busy) return this.say('No cycling in here');
+    if (this.shops.above || this.shops.home.busy || this.visits.inside) return this.say('No cycling in here');
     if (this.boarding || this.waiting) return;
     if (p.bikeSelected) this.dropBike(); p.bikeSelected = !p.bikeSelected; p.vx = p.vz = 0; if (!p.bikeSelected) p.cycling = false;
   }
   /** The closest of the player's cars, if it is within a few steps. */
   get nearCar() {
-    const p = this.player; let best: PlayerCar | undefined, near = 3.6;
+    const p = this.player; let best: PlayerCar | undefined, near = this.visits?.inside ? 0 : 3.6; if (!near) return undefined;
     for (const c of this.owned) { const d = Math.hypot(p.x - c.x, p.z - c.z) - Math.max(0, c.spec.hd - 1.86); if (d < near && Math.abs(p.y - c.y) < 1.5) { near = d; best = c; } }
     return best;
   }
@@ -658,6 +658,7 @@ export class Valley {
     }
     const near = this.nearCar;
     if (near) return this.getIn(near);
+    if (this.visits.inside) { if (!fetch) this.say('The car is waiting outside'); return; }
     const { ride, rack } = this;
     if (ride && ride.v < 0.4) return this.takeRide(ride);
     if (rack) return this.takeBike(rack);
@@ -851,7 +852,7 @@ export class Valley {
     if ((this.stroke += dt) > 0.34 && (this.sea.active || this.terrain.water(p.x, p.z) > 0.03 && Math.hypot(p.vx, p.vz) > 0.4 && p.y < this.terrain.landHeight(p.x, p.z) + 0.6)) { this.stroke = 0; stir(p.x, p.z, this.sea.active ? 0.9 : 0.55); }
     waterClock.wind.value = air.wind.value; stage.shafts = this.air.shafts;
     const up = shops.above, high = home.inside() ? p.y - home.plot.floor > LODGE.storey * 0.6 : (up?.storey ?? 0) === 1;
-    (this.looks ??= new Looks(stage)).update(dt, call && dry === call ? { key: this.visits.within, ...call, look: this.visits.look, toWorld: this.visits.toWorld } : dry && ((up?.storey ?? 0) < 2 || home.inside()) ? { key: within ?? home, ...dry, floor: within ? within.place!.floor + (high ? levels[1] : 0) : home.plot.floor + (high ? LODGE.storey : 0.05), high: within ? CEILING : (high ? 0 : LODGE.storey) + LODGE.upperWall + LODGE.rise, look: within ? high ? up!.glow : within.look : home.look(high ? 1 : 0), toWorld: q => (within ? within.place! : home.plot.place).toWorld(q) } : undefined, p);
+    (this.looks ??= new Looks(stage)).update(dt, call && dry === call ? { key: this.visits.within, ...call, look: this.visits.look, toWorld: this.visits.toWorld } : dry && ((up?.storey ?? 0) < 2 || home.inside()) ? { key: within ?? home, ...dry, floor: within ? within.place!.floor + (high ? levels[1] : 0) : home.plot.floor + (high ? LODGE.storey : 0.05), high: within ? CEILING : (high ? 0 : LODGE.storey) + LODGE.upperWall + LODGE.rise, look: within ? high ? up!.glow : within.look : home.look(high ? 1 : 0), toWorld: q => (within ? within.place! : home.plot.place).toWorld(q) } : this.visits.glimpse, p);
   }
   private looks?: Looks;
   /** The roof over the player's head, if there is one: whether a spot is under it too. */
@@ -919,7 +920,7 @@ export class Valley {
     this.bikeButton.setAttribute('aria-pressed', String(p.bikeSelected)); this.bikeButton.hidden = !!p.carSeat;
     set(this.bikeButton.querySelector('span')!, p.bikeSelected ? 'Walk' : 'Cycle');
     const above = this.shops.above, home = this.shops.home, rest = this.room?.riding ? { label: this.room.pillion ? 'Hop off' : 'Get out' } : this.sea.active ? this.sea.spot() : this.transit.riding ? this.transit.spot() : p.carSeat || this.boarding || this.waiting ? undefined : this.railway.spot() ?? home.spot() ?? (this.handy || this.rack || above ? undefined : (this.seats.sitting ? undefined : this.transit.spot()) ?? this.seats.spot() ?? this.sea.spot()), seat = !!p.restSpot || !!rest || (!!above && (p.sitting || !!above.diningSeat())), up = !!above || home.busy || seat;
-    this.bikeButton.hidden ||= up || this.airport.away || this.carried; this.bikeButton.hidden ||= !!this.boarding || !!this.waiting; this.carButton.hidden = up && !seat || this.airport.away || !!this.boarding || !!this.waiting || (p.cycling && !seat && !this.nearCar);
+    this.bikeButton.hidden ||= up || this.airport.away || this.carried; this.bikeButton.hidden ||= !!this.boarding || !!this.waiting || this.visits.inside; this.carButton.hidden = (up || this.visits.inside) && !seat || this.airport.away || !!this.boarding || !!this.waiting || (p.cycling && !seat && !this.nearCar);
     set(this.carButton.querySelector('span')!, this.carried ? rest?.label ?? '' : up ? p.restSpot || p.sitting ? p.restSpot?.kind === 'bed' ? 'Get up' : 'Stand up' : rest?.label ?? 'Sit down' : p.carSeat ? 'Get out' : this.handy ? this.handyLabel! : this.room?.offer() ? this.room.offer()!.actor.cycling ? 'Hop on the back' : 'Ride along' : this.rack ? 'Take bicycle' : this.handyLabel ?? 'Bring my car');
     const lift = inLift(p.x, p.z) && !p.carSeat && !this.carried;
     if (lift) { const to = this.garage.choices(p); this.carButton.hidden = this.bikeButton.hidden = !to; if (to) { set(this.carButton.querySelector('span')!, to[0].label); set(this.bikeButton.querySelector('span')!, to[1].label); } }

@@ -37,7 +37,7 @@ function grassMaterial(range: { value: number }) {
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   mat.customProgramCacheKey = () => 'valley-grass';
   mat.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uWho: sight.who, uRange: range, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...hollow, ...AIR_UNIFORMS });
+    Object.assign(shader.uniforms, { uWho: sight.who, uRange: range, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...hollow, ...ajar, ...AIR_UNIFORMS });
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN; varying vec4 vBlade; varying float vTint;\n';
     shader.vertexShader = vary + 'attribute vec4 aRoot, aTone; attribute vec3 aGrow; uniform vec3 uWho; uniform float uRange, uBreeze, uGust;\n' + GUST + shader.vertexShader
       // Lit like the ground it stands on.
