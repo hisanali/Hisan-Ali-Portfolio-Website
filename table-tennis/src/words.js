@@ -1,6 +1,6 @@
 export const WORDS = {
   en: {
-    title: 'Table Tennis', hall: 'Training Hall', loading: 'Opening the hall', lede: 'A machine feeds you the ball. Send it back.', play: 'Start hitting', look: 'Look closely',
+    title: 'Table Tennis', hall: 'Training Hall', loading: 'Opening the hall', lede: 'A machine feeds you the ball. Send it back.', play: 'Start hitting', more: 'More games', look: 'Look closely',
     returned: 'Returned', row: 'In a row', paused: 'Paused', go: 'Keep playing', again: 'Start again', done: 'Back',
     help: 'Help', casual: 'Casual', professional: 'Professional', simulation: 'Simulation', helpC: 'Your paddle slides to the ball and your shots aim for the table.', helpP: 'Some help with reach and angle.', helpS: 'No help. Your hand decides everything.',
     pace: 'Ball speed', easy: 'Easy', medium: 'Medium', fast: 'Fast', spin: 'Spin', none: 'None', top: 'Topspin', back: 'Backspin', side: 'Sidespin', mixed: 'Mixed',
@@ -12,7 +12,7 @@ export const WORDS = {
     no3d: 'This browser cannot show 3D graphics. Try the latest Chrome, Safari, Edge or Firefox, and check that hardware acceleration is on.', failed: 'The hall did not finish loading. Check your connection and try again.', retry: 'Try again', turn: 'The picture stopped. Reload to continue.', pause: 'Pause', next: 'Next', prev: 'Previous',
   },
   ar: {
-    title: 'تنس الطاولة', hall: 'قاعة التدريب', loading: 'نفتح القاعة', lede: 'آلة ترسل لك الكرة، وعليك أن تعيدها.', play: 'ابدأ اللعب', look: 'نظرة قريبة',
+    title: 'تنس الطاولة', hall: 'قاعة التدريب', loading: 'نفتح القاعة', lede: 'آلة ترسل لك الكرة، وعليك أن تعيدها.', more: 'ألعاب أخرى', play: 'ابدأ اللعب', look: 'نظرة قريبة',
     returned: 'كرات أعدتها', row: 'على التوالي', paused: 'إيقاف مؤقت', go: 'تابع اللعب', again: 'ابدأ من جديد', done: 'رجوع',
     help: 'المساعدة', casual: 'سهل', professional: 'محترف', simulation: 'محاكاة', helpC: 'ينزلق مضربك نحو الكرة وتتجه ضرباتك إلى الطاولة.', helpP: 'بعض المساعدة في الوصول والزاوية.', helpS: 'بلا مساعدة. يدك تقرر كل شيء.',
     pace: 'سرعة الكرة', easy: 'هادئة', medium: 'متوسطة', fast: 'سريعة', spin: 'الدوران', none: 'بدون', top: 'أمامي', back: 'خلفي', side: 'جانبي', mixed: 'متنوع',

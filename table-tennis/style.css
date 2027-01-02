@@ -34,3 +34,4 @@ body[data-mode=look] #lookBar{display:flex;inset:auto 0 calc(24px + env(safe-are
 @media(max-width:600px){.score{left:16px;transform:none;gap:10px;padding:8px 14px;font-size:14px}[dir=rtl] .score{left:auto;right:16px}.score>b{font-size:24px}.score>b span:last-child{font-size:17px}#say{bottom:calc(20px + env(safe-area-inset-bottom))}#lookBar b{min-width:0;flex:1}.card{padding:20px}}
 @media(max-height:480px){h1{font-size:38px}#title>div{gap:8px}.lede{font-size:16px}#title .tip{display:none}#say{left:20px;bottom:20px;transform:translateY(8px);padding:8px 14px}#say.on{transform:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#title .more{align-self:center;padding:12px 6px;color:var(--ink);pointer-events:auto;text-underline-offset:4px}

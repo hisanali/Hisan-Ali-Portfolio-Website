@@ -1,6 +1,6 @@
 # Table Tennis
 
-Realistic 3D table tennis, separate from Mini Pong. Phase 01: the Training Hall, the ball, your paddle and a feeding machine. Private until Hisan approves a release.
+Realistic 3D table tennis, separate from Mini Pong. Phase 01: the Training Hall, the ball, your paddle and a feeding machine. Live at https://hisanali.com/table-tennis/
 
 - `src/physics.js` ball flight and contact, 240 steps a second. `src/shots.js` paddle contact, aiming and help levels. `src/game.js` free hit practice. These three have no drawing code.
 - `src/scene.js` hall, net, balls, paddle. `src/input.js`, `src/sound.js`, `src/words.js` (English and Arabic), `src/main.js`.
