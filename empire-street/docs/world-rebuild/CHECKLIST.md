@@ -845,3 +845,13 @@ Asked for: "THE TRAIN SMOKE NEED TO BE REALISTIC, AND PLAYER NEED MORE HOUSES, H
 - [x] Children no longer pass through the wall beside a door: they let go and follow in the grown-up's footsteps.
 - [x] Pairs side by side, hand in hand, talking; single file where it is narrow; one umbrella for two.
 - [x] Leaves open round the player in the view from behind.
+
+Asked for: "push live and fix the flickerings .. a. lot of flickerings in game"
+
+- [x] Shadows: under load a phone reused an old shadow picture for several frames, so bodies moved through their own stale shadow. Now drawn every frame, at a fifth to a quarter of the shapes of a picture.
+- [x] People: a phone draws the nearest 18. The list was cut afresh every frame, so those around the 18th place blinked. They now keep their place and thin in and out.
+- [x] Brake lamps went on and off within 2 to 6 frames; indicators could be cut short; cars at 130 m, and friends' cars at 190 m, went on and off at the line.
+- [x] Shadows of houses just outside the frame were dropped while the camera turned; belts of far trees came and went at once when climbing.
+- [x] Checked and not a cause: surfaces fighting for the same depth (237 pixels of 4 million over 14 views), and standing still at night (13 pixels or fewer).
+- [x] `valley blink` is the lasting test. `valley jams` checks that a boxed-in van gets out.
+- [ ] Fine edges (railings, grass, stripes) still shimmer a little when moving on the lower picture settings.

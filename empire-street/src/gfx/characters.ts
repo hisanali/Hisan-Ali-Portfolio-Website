@@ -1072,7 +1072,9 @@ export class CharacterRenderer {
 
     // The body sinks a little at each end of a stride, when both feet are apart.
     // A loaded shopper keeps their upper body level with the tray or basket as they step.
-    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(phase,st,run,m.rest,st>.3&&m.speed>.4&&Math.abs(m.bend)>.02?THREE.MathUtils.clamp(m.bend/m.speed*sc,-1.5,1.5):0,st>.3?m.slant:0):undefined;
+    // The feet follow a bend or a sidestep only as far as the walk has got under way, or they would jump at the first step.
+    const under=THREE.MathUtils.smoothstep(st,.3,.85)*THREE.MathUtils.smoothstep(m.speed,.5,1.3);
+    const gait=!sitting&&!pose.sitIn&&!pose.water&&!pose.lying&&!pose.groundSit?kitGait(phase,st,run,m.rest,THREE.MathUtils.clamp(m.bend/Math.max(.8,m.speed)*sc,-1.5,1.5)*under,m.slant*under):undefined;
     // On a slope or a kerb each foot finds its own ground, and the hips come down with the lower one.
     let liftL=0,liftR=0,sink=0,grade=0;
     if(gait&&!portrait&&worldTilt.ground&&distance<18&&pose.hop<.02){

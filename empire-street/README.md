@@ -839,6 +839,11 @@ Cars that look and behave more like real ones, build 190.
 - **Out in company:** friends and couples walk side by side, talk, and hold hands. They go one behind the other through a door, and share
   one umbrella in the rain. Children let go at a doorway and follow in the grown-up's footsteps (`src/valley/life.ts`).
 - **Trees open up** round the player when a crown comes between you and the view from behind.
+- **A steady picture.** Shadows are drawn afresh in every picture on every phone; before, a busy phone kept an old shadow for several
+  pictures, and moving people and cars flickered in and out of it. People at the edge of the count thin in and out instead of blinking
+  (`src/valley/roster.ts`), cars at the edge of sight stay put, brake lamps and indicators stay lit for a proper time, houses just out of
+  view keep their shadows, and far trees come by degrees when you climb. `node scripts/valleytest.mjs blink` watches for all of it.
+- A van that stops too close behind a parked car backs out, and the queue behind it makes room.
 - `npm run test:crowd` watches 14 busy places and measures how long anybody overlaps anybody.
 
 ## Version 0.78

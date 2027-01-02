@@ -137,9 +137,9 @@ export function feel(look: Look, x: number, y: number, z: number, ry: number, cu
   if (step > 0) {
     const v = Math.min(9, Math.hypot(x - m.x, z - m.z) / tick), was = m.speed; m.speed = ease(m.speed, v, 9);
     m.push = ease(m.push, clamp((m.speed - was) / tick * .16, -1, 1), 7);
-    const bend = clamp(turn(ry - m.ry) / tick, -6, 6); m.turning = ease(m.turning, bend, 8); m.bend = ease(m.bend, bend, 26);
+    const bend = clamp(turn(ry - m.ry) / tick, -6, 6); m.turning = ease(m.turning, bend, 8); m.bend += clamp(ease(m.bend, bend, 26) - m.bend, -16 * tick, 16 * tick); // A foot is never thrown across by a sudden turn.
     const dx = x - m.x, dz = z - m.z, s = Math.sin(ry), c = Math.cos(ry), on = (dx * s + dz * c) / tick, off = (dx * c - dz * s) / tick;
-    m.slant = ease(m.slant, v > .3 && v < 8 ? clamp(off / Math.max(.5, on), -.9, .9) : 0, 22);
+    m.slant += clamp(ease(m.slant, v > .3 && v < 8 ? clamp(off / Math.max(.5, on), -.9, .9) : 0, 22) - m.slant, -3 * tick, 3 * tick);
     m.x = x; m.z = z; m.ry = ry;
     // Legs do not start or stop within one picture, whatever the one who moves them says.
     m.stride += clamp(going - m.stride, -7 * step, 7 * step);
@@ -158,7 +158,8 @@ export function feel(look: Look, x: number, y: number, z: number, ry: number, cu
     m.toYaw = turn(Math.atan2(a.x - x, a.z - z) - ry); m.toDown = 0; m.look = now + 1.2 + s; m.whom = 1;
   }
   // ---- what is felt ----
-  if (cue.mood) { m.feel = cue.mood; m.force = cue.moodK ?? 1; m.until = now + .4; }
+  const startled = (m.feel === 'surprise' || m.feel === 'fear') && now < m.until;
+  if (cue.mood && !startled) { m.feel = cue.mood; m.force = cue.moodK ?? 1; m.until = now + .4; }
   else if (cue.hop > .15) move(look, 'excitement', .9, 1.4);
   else if (cue.wave && now > m.until - .5) move(look, 'happiness', .85, 1.6);
   else if (now > m.next && now > m.until) {

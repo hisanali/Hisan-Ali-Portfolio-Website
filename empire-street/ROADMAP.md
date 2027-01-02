@@ -696,6 +696,7 @@ Redrawn bodies and paint, cabins and drivers in every car, front wheels that ste
 
 - Everybody drawn steps aside for everybody else, and the player brushes past instead of through.
 - Friends and couples out together, one umbrella between them, children in single file at a doorway.
+- A steady picture: no more flickering shadows, lamps, people or cars.
 - Next: a keepsake trail through the neighbours' houses with fireworks at the end, a photo button, and the six front doors residents cannot reach.
 
 ## Neighbours' houses and train smoke (built, version 0.78)
