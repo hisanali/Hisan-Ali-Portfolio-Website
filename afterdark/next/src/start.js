@@ -11,3 +11,4 @@ export const sea = P => clamp(1 - (P.z + 5) / 40, 0, 1);
 export const sunward = v => v;
 /** said when the tank runs low */
 export const PUMP = 'Fuel is low. The station is at the west end of the corniche.';
+export const warehouseGuide = () => null;

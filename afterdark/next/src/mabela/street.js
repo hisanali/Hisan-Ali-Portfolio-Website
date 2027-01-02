@@ -43,7 +43,7 @@ const LIVE = [];
 export function* dressing(W, tier) {
   W.m.sign.map = signSheet(W.tier); W.signs = W.m.sign.map.done; W.m.sign.emissiveMap = W.m.sign.map; W.m.sign.needsUpdate = true; yield; const b = new Build(); yield* outside(b); b.at(null); b.done(W.town, W.m, { cell: 200 }); yield; showroom(W, LIVE); yield; brilliant(W, LIVE); yield; W.marks(); yield* skyline(W);
   // the mountains stand to the south, which here is mostly down the main street towards -x
-  hills(W, -1650, 640, 1.2, 2700, 420, 118, tier ? 150 : 90, 20, 8.4, 0x978a80, .3); yield; hills(W, -1250, 1500, .55, 1500, 300, 62, tier ? 90 : 50, 14, 5.1, 0x9a8d80, .5); yield;
+  hills(W, -2350, 640, 1.2, 2700, 420, 118, tier ? 150 : 90, 20, 8.4, 0x978a80, .3); yield; hills(W, -1250, 1890, .55, 1500, 300, 62, tier ? 90 : 50, 14, 5.1, 0x9a8d80, .5); yield;
 }
 export function* goods() { yield; }
 export function animate(W, dt, people) {

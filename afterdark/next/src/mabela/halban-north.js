@@ -159,6 +159,10 @@ const signs = {
   board:['SIGN BOARDS','لوحات النيون','201f22','f28145','signs'],
   factory:['STONE FACTORY','','3e3833','f7edda'],
   wheels:['ALTENZO','GOODTRIP','224287','f5f5ff','cars'],
+  depotKfc:['KFC','كنتاكي','bb1729','ffffff'],
+  depotBank:['bank muscat','بنك مسقط','382938','ffffff'],
+  depotEn:['Bella','WAREHOUSE','186374','ffffff'],
+  depotAr:['بيلا','مستودع بضائع','186374','ffffff'],
   site:['MABELAH GATE','بوابة المعبيلة','f0e9d5','ab4035'],
 };
 const layout = {
@@ -198,6 +202,14 @@ for(const [i,key] of Object.keys(signs).entries()){
   art[key]=(g,w,h)=>{
     g.scale(w/402,h/80);
     const c='#'+fg;
+    if(key==='depotEn'||key==='depotAr'){
+      const arabic=key==='depotAr';
+      fill(g,en,arabic?'sG':'sA',201,26,234,43,c);
+      fill(g,ar,arabic?'sG':'sA',201,62,301,22,c);
+      g.fillStyle=c;
+      for(let i=0;i<3;i++)g.fillRect((arabic?40:303)+(i%2)*24,7+20*(i>>1),20,17);
+      return;
+    }
     if(key==='alhelou'){
       fill(g,en,'sA',89,29,161,41,c);
       fill(g,ar,'sG',317,27,150,42,c);
@@ -642,3 +654,35 @@ export function yardFront(b,far){
   for(const x of [27.45,29.4,31.35])b.box('metal',x,x+.055,0,.98,-2.18,-2.12,0x3e3934,'s');
   for(const y of [.18,.93])b.box('metal',27.45,31.4,y,y+.055,-2.18,-2.12,0x3e3934,'s');
 }
+
+// Bella archive, Warehouse frontage. Local x increases toward the English board.
+northWalls[2000]=(b,L,q,far)=>{
+  const w=q.len;
+  wall(b,L,w,[],0xd9d7cf,far);
+  if(q.e.n[0]<.9||w<12)return;
+  const m=w/2,a=m-8,c=m-.4;
+  for(const [l,r] of [[0,a],[c,w]]){
+    b.box('render',l,r,0,3.12,-.91,0,0xf4f0e9,'s');
+    b.box('stone',l,r,3.12,3.22,-.98,0,0xe2ded7,'s');
+  }
+  b.box('metal',a,c,0,2.52,-.65,0,0x604338,'s');
+  sign(b,'depotAr',m-6,m+.5,4.03,6.53,.48,0x165d71,far);
+  sign(b,'depotEn',m+5,m+11.5,3.86,6.26,.48,0x165d71,far);
+  if(far)return;
+  for(let x=.1;x<w;x+=.22)b.box('metal',x,x+.034,2.55,L.h,-.066,0,0xb8b9b5,'s');
+  for(let y=.13;y<2.53;y+=.19)b.box('metal',a,c,y,y+.025,-.68,-.64,0x392924,'s');
+  for(const x of [a,(a+c)/2,c])b.box('metal',x-.04,x+.04,0,2.55,-.71,-.63,0x47322b,'s');
+  b.box('metal',c+.53,c+1.7,.45,2.03,-1.08,-.9,0xbdbba8,'s');
+  for(let i=0;i<6;i++)b.box('metal',c+.7,c+1.48,1.42+i*.07,1.45+i*.07,-1.1,-1.08,0x696759,'s');
+  b.box('stone',0,w,.002,.027,-6,0,0xc9b69c,'s');
+};
+
+// Position from Overture Places. Building sizes estimated inside service lanes.
+for(const id of [1900,1901])northWalls[id]=(b,L,q,far)=>{
+  const bank=id===1901,w=q.len;
+  wall(b,L,w,[],bank?0xd6caba:0xf2eee4,far);
+  if(q.e.n[1]>-.9&&q.e.n[0]>-.9)return;
+  show(b,.52,w-.52,3.25,far);
+  sign(b,bank?'depotBank':'depotKfc',.12,w-.12,3.28,4.97,.34,bank?0x382938:0xbb1729,far);
+  if(!bank)for(const a of [0,w-.47])b.box('metal',a,a+.47,.06,5.74,-.4,0,0xa71922,'s');
+};

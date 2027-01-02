@@ -97,6 +97,11 @@ for (const [id,a,b,c,d,floors,h] of northLots) {
   MORE.push([id,R4(a,b,c,d)]);
   set(floors===1?'row':'mixed',{floors,h:id===1601?13:id===1600?6.8:h,bare:1},id);
 }
+import { deliveryLots } from './warehouse-data.js';
+for(const [id,f,kind,floors,h] of deliveryLots){
+  MORE.push([id,f]);
+  set(kind,{floors,h,bare:1},id);
+}
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }

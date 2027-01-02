@@ -5,7 +5,7 @@ import { WAYS } from './ground.js';
 import { PADS } from './map.js';
 
 // the sheet's corner, how far it reaches along the street and how deep
-const X0 = -790, Z0 = -350, WIDE = 2310, SIZE = 1200;
+const X0 = -1660, Z0 = -350, WIDE = 3180, SIZE = 1630;
 /** what is left of the real streets past the inland end of the sheet: laid as plain strips, as the far roads are */
 export const BEYOND = () => WAYS.filter(w => !w.bare && w.p.some(q => q[1] > Z0 + SIZE)).map(w => { const e = Z0 + SIZE - 1, l = []; w.p.forEach((q, i) => { const o = w.p[i - 1]; if (o && (o[1] > e) !== (q[1] > e)) { const u = (e - o[1]) / (q[1] - o[1]); l.push(o[0] + (q[0] - o[0]) * u, e); } if (q[1] > e) l.push(...q); }); return [w.k, l]; });
 /** red: metres in from the edge of the tarmac (-3 to 6). green: how far inside a paved piece. blue: which paving */

@@ -363,3 +363,8 @@ Use `?start=shops` to begin at the grocery row with the SUV facing north. The st
 - [Light Stone and Future](https://www.google.com/maps/@23.6591121,58.097364,3a,90y,291h,95t/data=!3m4!1e1!3m2!1sN5rlXJIy5ih5tPyfkxV0gg!2e0) show the long shared steps. The later restaurant reference still takes precedence over the old TOP sign.
 - [Beyond Garage Berlin](https://www.google.com/maps/@23.6593667,58.0996691,3a,90y,111h,95t/data=!3m4!1e1!3m2!1sQiA0cl_ysVdNMjr0Jr118g!2e0) shows the apartment workshops, gap, utility building and grocery corner. The cross road ends at the local boundaries. Widths and unreadable trade labels are approximate.
 - [Mall south wall and Golden Stone](https://www.google.com/maps/@23.661119,58.0982841,3a,90y,111h,95t/data=!3m4!1e1!3m2!1srDYKzXHUoxcu4okignKZpA!2e0) inform the loading door, corner glazing and striped facade. Smaller tenants remain uncertain.
+
+### Bella Warehouse drive
+
+Open mabela.html?start=delivery to begin behind the showroom SUV. Check the prompts at Way 7753, Al Emaar and Road 14. Use ?start=warehouse to inspect the gate directly.
+The destination is Bella's [warehouse QR](https://maps.app.goo.gl/23SaCvmAFXHbcGSi8). The driving line uses OSRM, snapped to the street by the pin. The building and road layer uses Overture 2026-12-16.0. The two POI footprints (1900 and 1901) are estimates inside service lanes. The Bella frontage uses the company's archived warehouse photo. Other elevations, building uses and markings need field review. No tagged traffic calming found within 8 m of the driving line in the January 2 OSM check. This does not establish an absence of real humps.

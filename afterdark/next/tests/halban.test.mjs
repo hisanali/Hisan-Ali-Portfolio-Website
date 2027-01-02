@@ -231,3 +231,22 @@ test('the new road at the Garage Berlin junction is clear in both directions',as
   for(const [x,z] of [[-41,46],[-41,63],[1121,-15],[1227,143],[1398,36],[1426,18]])
     assert.deepEqual(collide(x,z,.3),[x,z]);
 });
+
+test('Bella showroom to Road 14 stays on continuous playable asphalt',async()=>{
+  const {deliveryRoute:p}=await import('../src/mabela/warehouse-data.js');
+  const {surface,inland}=await import('../src/mabela/ground.js');
+  let distance=0;
+  for(let i=1;i<p.length;i++){
+    const [a,b]=p[i-1],[c,d]=p[i],len=Math.hypot(a-c,b-d);
+    distance+=len;
+    for(let j=0;j<=Math.ceil(len);j++){
+      const t=Math.min(1,j/len),x=a+(c-a)*t,z=b+(d-b)*t;
+      assert.ok(inland(x,z,1.1));
+      assert.equal(surface(x,z),'road');
+      const [u,v]=collide(x,z,1.1);
+      assert.ok(Math.hypot(x-u,z-v)<.01,`obstruction at ${x},${z}`);
+    }
+  }
+  assert.ok(distance>2750&&distance<2820);
+  assert.ok(byId.get(2000).edges.some(e=>e.n[0]>.9&&e.len>12));
+});
