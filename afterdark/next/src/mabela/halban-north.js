@@ -864,8 +864,8 @@ import {villaRow} from './west-street.js';
 northWalls[845]=[(b,L,q)=>villaRow(b,q.len),e=>e.n[1]>.95&&e.len>36];
 
 // Distinct residential elevations beside the palm court, looking ESE.
-for(const id of [3614,2396,3615])northWalls[id]=[(b,L,q,far)=>{
-  const w=q.len,m=w/2,raw=id===3614,cream=id===2396;
+for(const id of [3614,2381,3615])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,m=w/2,raw=id===3614,cream=id===2381;
   const col=raw?0xbab4a7:cream?0xf3deba:0xfcfaf3;
   wall(b,L,w,[],col,far);
   const trim=raw?0x504b43:cream?0xc7a278:0xc4b095;
@@ -886,6 +886,11 @@ for(const id of [3614,2396,3615])northWalls[id]=[(b,L,q,far)=>{
     }
   }
   slab(m-.86,m+.86,0,2.72,.17,0x433c36);
+  if(id===3615){
+    slab(m-.31,m+.31,0,8.57,.79,0xbdb9b0);
+    for(const x of [.43,w-.43])slab(x-.32,x+.32,3.48,8.17,.78,0x9e8872);
+    for(const x of [w*.24,w*.76])slab(x-2.46,x+2.46,5.68,5.76,.58,0xf1eee5);
+  }
   if(cream)for(let i=-1;i<=1;i++){
     const a=m+i*.86;
     b.pane(a-.32,a+.32,4.55,6.44,-.04,0,3);
@@ -1061,6 +1066,10 @@ for(const id of [806,826,2306,3042,3058,3059])northWalls[id]=[(b,L,q,far)=>{
     const trim=id===826?0x92684d:0x8d9093;
     for(const x of [w*.22,w*.78])band(x,w*.16,3.5,8.17,.36,trim);
     band(m,w*.11,4.38,7.15,.24,trim);
+    if(id===826){
+      for(const x of [w*.22,w*.78])band(x,w*.132,3.92,7.79,.38,c);
+      for(const u of [-.55,0,.55])band(m+u,.065,4.84,6.69,.31,0xe7cdaa);
+    }
   }
   for(const x of [w*.23,w*.77]){
     for(const y of L.floors===1?[1.22]:[1.22,4.8]){

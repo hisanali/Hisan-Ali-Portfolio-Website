@@ -119,6 +119,10 @@ MORE.push([699,R4(-632,-612.2,-86,-67)]);
 set('row',{floors:1,h:6.45},699);
 set('mixed',{floors:5,h:17.9},622);
 set('row',{floors:1,h:3.25,bare:true},800);
+// Keep the original boundary walls. The two houses sit behind their front courts.
+CUT[2099]=[-839.9,-12,-856.2,-12,-856,35.8,-835.9,35.8,-835.9,27.4,-826.3,27.4,-821.7,26.4,-821.7,9.8,-839.7,9.8];
+CUT[3615]=R4(-941.4,-929.6,-11,3.4);
+CUT[3614]=R4(-874.4,-861.6,-13,5.3);
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -204,7 +208,7 @@ for(const [key,f] of Object.entries(compounds)){
     return {a,b,len,n:[-dz/len,dx/len]};
   });
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
-  const roadSide=[3058,3059,2306,3042].includes(L.id)
+  const roadSide=[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
     : [2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
@@ -224,6 +228,10 @@ for(const [key,f] of Object.entries(compounds)){
     front.gate=[.52,3.7];front.door=[front.len-2,front.len-.9];
   }
   if(L.id===2306){front.gate=[1.1,5.35];front.door=[9.2,10.4];}
+  if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
+  if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2099){front.gate=[4.1,8.5];front.door=[2,3.1];}
+  if(L.id===3614){front.gate=[1.6,6.3];front.door=[7.1,8.3];}
   const h=1.75+(L.id%5)*.09;
   ring(p,h);
   residentialYards.push({L,id:L.id,h,sides,open:false});

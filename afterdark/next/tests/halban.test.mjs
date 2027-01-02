@@ -299,7 +299,7 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
     const front=sides.filter(s=>s.front);
     assert.equal(front.length,1);
     const [{gate,door,len}]=front;
-    const [first,last]=[2229,2311].includes(L.id)?[door,gate]:[gate,door];
+    const [first,last]=[2099,2229,2311].includes(L.id)?[door,gate]:[gate,door];
     assert.ok(0<first[0]&&first[0]<first[1]&&first[1]<last[0]&&last[0]<last[1]&&last[1]<len);
     assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
   }
@@ -413,4 +413,16 @@ test('utility frontage and Al Maha marker leave the road clear',async()=>{
   assert.ok(solid(-717,1,-30.4));
   assert.ok(near(-722,-34.24).d>2);
   assert.equal(solid(-722,1,-39),false);
+});
+
+test('palm court entrances face the road with open space between walls and houses',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  for(const id of [2099,3614,2381,3615]){
+    const side=residentialYards.find(y=>y.id===id).sides.find(s=>s.front);
+    assert.ok(side.n[1]<-.95);
+    assert.ok(Math.min(...byId.get(id).p.map(p=>p[1]))-side.a[1]>7);
+  }
+  assert.ok(!byId.has(2396));
+  const {infill}=await import("../src/mabela/housing.js");
+  for(const [id] of infill)assert.ok(byId.has(id),String(id));
 });

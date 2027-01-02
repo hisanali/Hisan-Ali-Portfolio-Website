@@ -55,8 +55,8 @@ export function rubbleSkip(b){
 // Three different homes sharing one mapped footprint. Frame runs right to left.
 export function villaRow(b,w){
   const box=(a,e,y,t,d,c)=>b.box('wall',a,e,y,t,-d,.01,c);
-  for(const [a,e,col,accent] of [[0,14,0xeee5d7,0xaa7761],[14,26,0xf6f4ef,0xb5aea4],[26,w,0xefe6d6,0xc2ad89]]){
-    const m=(a+e)/2,top=a===14?7.7:8.59;
+  for(const [a,e,col,accent] of [[0,19,0xf4f2eb,0xd4cfc7],[19,w,0xefe6d6,0xc2ad89]]){
+    const m=(a+e)/2,top=a===0?7.7:8.59;
     box(a,e,0,top,.1,col);
     box(a,e,top-.16,top,.27,accent);
     box(m-1.8,m+1.8,top,top+.68,.14,col);
@@ -68,7 +68,7 @@ export function villaRow(b,w){
         for(let i=-2;i<=2;i++)box(x+i*.625-.035,x+i*.625+.035,y,y+1.74,.5,0xfef9f1);
         box(x-1.42,x+1.42,y-.11,y,.58,accent);
       }
-      if(a===26){
+      if(a===19){
         box(x-2.4,x+2.4,3.71,3.95,1.49,col);
         for(let u=x-2.2;u<x+2.25;u+=.18)b.box('metal',u,u+.025,3.95,4.97,-1.46,-1.42,0x2f3332);
         b.box('metal',x-2.24,x+2.3,4.94,5,-1.5,-1.4,0x2b2728);
@@ -77,8 +77,12 @@ export function villaRow(b,w){
       }
     }
     box(m-1.06,m+1.06,0,2.68,.32,0x50372b);
-    if(a===0)for(let i=-1;i<=1;i++)box(m+i*.43-.08,m+i*.43+.08,5.1,6.92,.35,accent);
-    if(a===26)for(let i=-1;i<=1;i++)b.pane(m+i*1.02-.41,m+i*1.02+.41,4.74,6.55,-.35,0,4);
+    if(a===0){
+      box(m-2.8,m+2.8,3.5,7.45,.4,col);
+      for(const y of [4.18,6.62])box(m-2.45,m+2.45,y,y+.47,.45,0xab9e89);
+      b.pane(m-1.46,m+1.46,4.89,6.2,-.48,0,4);
+    }
+    if(a===19)for(let i=-1;i<=1;i++)b.pane(m+i*1.02-.41,m+i*1.02+.41,4.74,6.55,-.35,0,4);
     b.box('wall',a,e,0,1.65,-4.89,-4.63,col);
     b.box('stone',a,e,1.65,1.74,-4.95,-4.6,accent);
     for(const [l,r] of [[a+.64,a+4.8],[m-.63,m+.63]]){
@@ -90,6 +94,20 @@ export function villaRow(b,w){
 }
 
 export function playCorner(b){
+  // The play strip is separated from the driveway by a low kerb.
+  b.box('plain',-856,-846.6,0,.055,-31.6,-25.7,0x878958);
+  for(const x of [-856,-846.6])b.box('stone',x,x+.12,0,.16,-31.6,-25.7,0xbeb9ac);
+  for(const z of [-31.6,-25.7])b.box('stone',-856,-846.5,0,.16,z,z+.12,0xbeb9ac);
+  b.box('metal',-835.2,-834.53,0,1.21,-27.4,-27,0x999994);
+  // Short striped guards around the utility points on the gravel lots.
+  for(const [x,z] of [[-775,-24],[-807,-22],[-882,-62]]){
+    b.box('stone',x-.86,x+.86,0,.12,z-.57,z+.57,0xb7b2a6);
+    for(const s of [-1,1]){
+      for(const u of [-.73,.73])for(let i=0;i<4;i++)
+        b.cyl('metal',x+u,.12+i*.15,z+s*.45,.035,.035,.15,7,i%2?0xb33b31:0xeee9dd);
+      for(let i=0;i<5;i++)b.box('metal',x-.75+i*.3,x-.45+i*.3,.69,.76,z+s*.45-.035,z+s*.45+.035,i%2?0xeee9dd:0xb33b31);
+    }
+  }
   // Red slide and swings just inside the two palms.
   const beam=(x,y,z,w,h,d,angle,c)=>b.geo('plain',new THREE.BoxGeometry(w,h,d).rotateX(angle),c,place(x,y,z));
   for(const x of [-851.6,-848.8])for(const side of [-1,1])beam(x,1,-28+side*.48,.07,2.22,.07,side*.45,0x444039);

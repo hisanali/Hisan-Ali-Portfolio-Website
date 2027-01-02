@@ -169,17 +169,59 @@ export function roof(b, L, Q, r) { if (L.bare) return; const y = L.h - Q.par, ok
   const n = L.kind === 'shed' ? 0 : L.kind === 'hut' ? +(r() < .5) : 1 + r() * (L.area > 250 ? 4 : 2) | 0; for (let i = 0; i < n; i++) put(1.0, () => { const R = r.r(.45, .7), h = r.r(.95, 1.5), c = r.pick([0xe9e6df, 0xf0eee8, 0x9fb4bd, 0xd9d2c2, 0x3d4042]); for (const s of [-.4, .4]) b.box('metal', s * R - .04, s * R + .04, 0, .5, -.4, .4, 0x77787a); b.cyl('plain', 0, .5, 0, R, R, h, 14, c); for (const k of [.3, .6, .9]) b.cyl('plain', 0, .5 + h * k, 0, R + .015, R + .015, .04, 14, c); b.cyl('plain', 0, .5 + h, 0, R, .16, .2, 14, c); b.cyl('plain', 0, .7 + h, 0, .2, .2, .05, 12, shade(c, .8)); });
   if (r() < .6 && L.kind !== 'shed') put(.7, () => { b.cyl('metal', 0, 0, 0, .03, .025, 1.0, 6, 0x8b8d8e); b.geo('plain', new THREE.SphereGeometry(r.r(.36, .62), 14, 5, 0, 6.3, 0, 1.05).rotateX(-2.1).rotateY(r.r(-.5, .5)), 0xd9d9d4, place(0, 1.15, 0)); }); for (let i = 0, k = L.area > 140 && L.kind !== 'shed' ? r() * 6 | 0 : 0; i < k; i++) put(.75, () => { b.box('metal', -.4, .4, .08, .12, -.3, .3, 0x77787a); sub(b, place(0, .1, .2, 0), () => ac(b, 0, 0, null)); }); b.at(null); }
 /** the wall round a home: coping, gates, lamps, what grows over it */
-export function yard(b, Y) { const L = Y.L, Q = design(L), r = rng(L.seed + 60), H = Y.h, c = L.id===801?0xf2efea:r() < .75 ? Q.col : r.pick([0xd9cbb2, 0xe9e4da, 0xc9b594]), gc = r.pick([0x3a3634, 0x5a3b26, 0x2f4638, 0x6d5a3f, 0x26282b, 0x8a7a5a]), kind = r() * 3 | 0; if (Y.id === 67) return;
+export function yard(b, Y) { const L = Y.L, Q = design(L), r = rng(L.seed + 60), H = Y.h, c = L.id===2381?0xe3c9aa:L.id===3615?0xf5f2ea:L.id===3614?0x918b80:[2099,826,801].includes(L.id)?0xf2efea:r() < .75 ? Q.col : r.pick([0xd9cbb2, 0xe9e4da, 0xc9b594]), gc = r.pick([0x3a3634, 0x5a3b26, 0x2f4638, 0x6d5a3f, 0x26282b, 0x8a7a5a]), kind = r() * 3 | 0; if (Y.id === 67) return;
   for (const s of Y.sides) { b.at(frame(s.a, s.b, s.n)); const len = s.len, flip = Math.abs((b.M.elements[12] - s.a[0]) + (b.M.elements[14] - s.a[1])) > .02, U = u => flip ? len - u : u, cuts = s.gate ? [s.gate, s.door].map(([p, q]) => [Math.min(U(p), U(q)), Math.max(U(p), U(q))]).sort((a, e) => a[0] - e[0]) : []; let x = 0; const run = (a, e) => { if (e - a < .05) return; b.box('wall', a, e, 0, H, -.1, .1, c, 'b'); b.box('stone', a - .02, e + .02, H, H + .08, -.15, .15, Q.trim, 'b'); if (kind === 1) for (let q = a + .5; q < e - .4; q += 1.4) b.box('wall', q - .3, q + .3, H + .08, H + .32, -.06, .06, c, 'b'); if (kind === 2) for (let q = a + 1.2; q < e - 1; q += 2.6) b.box('stone', q - .8, q + .8, H - .7, H - .3, -.115, -.1, shade(c, .84), 's'); if (r() < .5) stick(b, K.spall, a + .3, a + 1.6, .1, 1.1, -.104); };
     for (const [a, e] of cuts) { run(x, a); x = e; } run(x, len); if (!s.gate) continue; const [ga, ge] = [Math.min(U(s.gate[0]), U(s.gate[1])), Math.max(U(s.gate[0]), U(s.gate[1]))], [da, de] = [Math.min(U(s.door[0]), U(s.door[1])), Math.max(U(s.door[0]), U(s.door[1]))], h = Math.min(H, 2.35), leaf = (a, e, z) => { b.box('metal', a, e, .06, h, z, z + .05, gc, ''); const n = Math.max(2, Math.round((e - a) / .55)); for (let i = 0; i < n; i++) { const X = a + (e - a) * (i + .5) / n, w = (e - a) / n * .36; if (kind === 0) { b.box('metal', X - w, X + w, .3, h - .25, z - .025, z, shade(gc, 1.35), 's'); b.box('metal', X - w * .5, X + w * .5, h * .42, h * .6, z - .045, z - .025, 0xb9974f, 's'); } else if (kind === 1) { for (let y = .35; y < h - .3; y += .3) b.box('metal', X - w * 1.2, X + w * 1.2, y, y + .17, z - .02, z, shade(gc, 1.25), 's'); } else b.geo('metal', new THREE.TorusGeometry(w * .8, .018, 5, 14), 0xb9974f, place(X, h * .55, z - .02)); } b.box('metal', a, e, h - .08, h, z - .03, z, shade(gc, 1.2), 's'); };
-    if([806,826,2306,3042,3058,3059].includes(L.id)) streetGate(b,L.id,len,H,cuts); else if(villas.has(L.id)) frontage(b,L.id,len,H,cuts); else if (Y.open) leaf(ge - .1, ge + (ge - ga) * .95, .16); else leaf(ga, ge, -.02); if(!villas.has(L.id)&&![806,826,2306,3042,3058,3059].includes(L.id)) leaf(da, de, -.02); for (const X of [ga - .2, ge + .2, da - .18, de + .18]) { b.box('wall', X - .2, X + .2, 0, H + .28, -.2, .2, c, 'b'); b.box('stone', X - .25, X + .25, H + .28, H + .38, -.25, .25, Q.trim, 'b'); } for (const X of [ga - .2, ge + .2]) { b.cyl('metal', X, H + .38, 0, .07, .05, .06, 8, 0x3a3836); b.geo('glow', new THREE.SphereGeometry(.13, 12, 9), 0xffffff, place(X, H + .55, 0)); } b.box('stone', ga - .4, ge + .4, 0, .02, -1.6, .1, 0xc9bda6, 'b');
-    if (r() < .4) { const a = r() < .5 ? .2 : len - 3.4, C = r.pick([0xd0307c, 0xe05a9a, 0xe8772e, 0xf2ece6]); for (let i = 0; i < 90; i++) { const X = a + r() * 3.1, q = Math.sin((X - a) / 3.1 * PI); spray(b, X, H + .15 + r.r(-.95, .45) * q, r.r(-.42, .3), r.r(.16, .3), r() * TAU, r.r(-1, .4), r() * 6, r() < .55 ? C : r.pick([0x55713c, 0x6a8446, 0x48632f])); } } if (r() < .5) { b.box('plain', de + .5, de + .95, 1.2, 1.7, -.2, -.1, 0xd8d6cf, 's'); b.box('plain', de + .56, de + .89, 1.3, 1.6, -.206, -.2, 0x9fa2a0, 's'); } }
+    if([2381,3615,2099,3614,806,826,2306,3042,3058,3059].includes(L.id)) streetGate(b,L.id,len,H,cuts); else if(villas.has(L.id)) frontage(b,L.id,len,H,cuts); else if (Y.open) leaf(ge - .1, ge + (ge - ga) * .95, .16); else leaf(ga, ge, -.02); if(!villas.has(L.id)&&![2381,3615,2099,3614,806,826,2306,3042,3058,3059].includes(L.id)) leaf(da, de, -.02); for (const X of [ga - .2, ge + .2, da - .18, de + .18]) { b.box('wall', X - .2, X + .2, 0, H + .28, -.2, .2, c, 'b'); b.box('stone', X - .25, X + .25, H + .28, H + .38, -.25, .25, Q.trim, 'b'); } for (const X of [ga - .2, ge + .2]) { b.cyl('metal', X, H + .38, 0, .07, .05, .06, 8, 0x3a3836); b.geo('glow', new THREE.SphereGeometry(.13, 12, 9), 0xffffff, place(X, H + .55, 0)); } b.box('stone', ga - .4, ge + .4, 0, .02, -1.6, .1, 0xc9bda6, 'b');
+    if ([3614,3615,2099,826,2381].includes(L.id)) continue; if (r() < .4) { const a = r() < .5 ? .2 : len - 3.4, C = r.pick([0xd0307c, 0xe05a9a, 0xe8772e, 0xf2ece6]); for (let i = 0; i < 90; i++) { const X = a + r() * 3.1, q = Math.sin((X - a) / 3.1 * PI); spray(b, X, H + .15 + r.r(-.95, .45) * q, r.r(-.42, .3), r.r(.16, .3), r() * TAU, r.r(-1, .4), r() * 6, r() < .55 ? C : r.pick([0x55713c, 0x6a8446, 0x48632f])); } } if (r() < .5) { b.box('plain', de + .5, de + .95, 1.2, 1.7, -.2, -.1, 0xd8d6cf, 's'); b.box('plain', de + .56, de + .89, 1.3, 1.6, -.206, -.2, 0x9fa2a0, 's'); } }
   // a cloth or sheet roof over the drive
-  if (r() < .42 && ![2206,2407,806,826,2306,3042,3058,3059].includes(L.id)) { const f = Y.sides.find(s => s.gate); b.at(frame(f.a, f.b, f.n)); const m = (f.gate[0] + f.gate[1]) / 2, flip = Math.abs((b.M.elements[12] - f.a[0]) + (b.M.elements[14] - f.a[1])) > .02, X = flip ? f.len - m : m, C = r.pick([0xe9e4d6, 0xb9a98a, 0x35618c, 0x8c8f90]); for (const [u, v] of [[-1.8, .3], [1.8, .3], [-1.8, 3.4], [1.8, 3.4]]) b.cyl('metal', X + u, 0, v, .05, .05, 2.75, 8, 0xe4e2dc); const P = (u, v) => [X + u, 2.75 + .3 * Math.sin((v - .1) / 3.5 * PI), v]; for (let i = 0; i < 6; i++) { const a = .1 + i * 3.5 / 6, e = .1 + (i + 1) * 3.5 / 6; b.quad('fabric', P(-1.95, e), P(1.95, e), P(1.95, a), P(-1.95, a), C); } } b.at(null); }
+  if (r() < .42 && ![2099,3614,3615,2381,2206,2407,806,826,2306,3042,3058,3059].includes(L.id)) { const f = Y.sides.find(s => s.gate); b.at(frame(f.a, f.b, f.n)); const m = (f.gate[0] + f.gate[1]) / 2, flip = Math.abs((b.M.elements[12] - f.a[0]) + (b.M.elements[14] - f.a[1])) > .02, X = flip ? f.len - m : m, C = r.pick([0xe9e4d6, 0xb9a98a, 0x35618c, 0x8c8f90]); for (const [u, v] of [[-1.8, .3], [1.8, .3], [-1.8, 3.4], [1.8, 3.4]]) b.cyl('metal', X + u, 0, v, .05, .05, 2.75, 8, 0xe4e2dc); const P = (u, v) => [X + u, 2.75 + .3 * Math.sin((v - .1) / 3.5 * PI), v]; for (let i = 0; i < 6; i++) { const a = .1 + i * 3.5 / 6, e = .1 + (i + 1) * 3.5 / 6; b.quad('fabric', P(-1.95, e), P(1.95, e), P(1.95, a), P(-1.95, a), C); } } b.at(null); }
 void CLAD;
 
 // Road-facing metalwork in the residential stretch.
 function streetGate(b,id,w,h,cuts){
+  if(id===3615){
+    // Two white rolling shutters flank the central pedestrian entrance.
+    for(const x of [.56,w-4.36]){
+      b.box('wall',x-.29,x+4.09,0,3,-.31,0,0xfaf7ec);
+      b.box('metal',x,x+3.8,0,2.54,-.36,-.31,0xd1d0c8);
+      for(let y=.12;y<2.54;y+=.19)b.box('metal',x,x+3.8,y,y+.022,-.38,-.36,0xb1b1a9);
+    }
+    b.box('metal',w/2-1,w/2+1,0,2.54,-.3,0,0xdeddd8);
+    for(let j=-3;j<=3;j++)b.box('metal',w/2+j*.45,w/2+j*.45+.08,0,2.52,-.39,-.3,0x757b7e);
+    b.box('metal',w/2-2,w/2+2,2.5,2.63,-1.13,.1,0xa29d91);
+    b.flat('pave',0,w,-6,0,.034,0xd5cdbd);
+    return;
+  }
+  if(id===2381){
+    for(const [a,e] of cuts){
+      b.box('metal',a,e,0,h,-.2,0,0x2a2722);
+      for(let i=0;i<20;i++){
+        const x=a+(e-a)*i/20,t=h+.48*Math.sqrt(1-((i-10)/10)**2);
+        b.box('metal',x,x+(e-a)/20,h-.04,t,-.21,0,0x292623);
+        b.box('metal',x,x+(e-a)/20,t-.05,t,-.24,-.21,0xb09868);
+      }
+      b.box('metal',(a+e)/2-.03,(a+e)/2+.03,0,h+.4,-.23,-.2,0xb09868);
+    }
+    return;
+  }
+  if(id===2099||id===3614){
+    for(const [a,e] of cuts){
+      const raw=id===3614,m=(a+e)/2;
+      b.box('metal',a,e,0,h,-.15,0,raw?0xb79562:0x888881);
+      if(raw){
+        for(let x=a+.48;x<e;x+=.52)b.box('wood',x,x+.023,0,h,-.17,-.15,0x755636);
+        b.box('wood',a,e,h*.5,h*.5+.045,-.19,-.16,0x755636);
+      }else{
+        for(let x=a+.03;x<e;x+=.096)b.box('metal',x,x+.023,0,h,-.17,-.15,0xe5e2dc);
+        if(e-a>2)for(let j=0;j<40;j++){
+          const x=a+(e-a)*j/40,y=h*(.51+.35*Math.sqrt(1-((x-m)/(m-a))**2));
+          for(const t of [y,h-y])b.box('metal',x,x+(e-a)/40,t,t+.07,-.2,-.17,0xf4ebd6);
+        }
+      }
+    }
+    return;
+  }
   const ornate=id===3058, light=id===806||id===2306||id===3042;
   for(const [a,e] of cuts){
     b.box('metal',a,e,.04,h,-.17,-.12,light?0xe4e1d7:0x343033);
@@ -189,6 +231,13 @@ function streetGate(b,id,w,h,cuts){
     }else for(let y=.15;y<h;y+=.22)
       b.box('metal',a+.08,e-.08,y,y+.095,-.19,-.17,light?0xc6c3ba:0xb1a174);
     if(e-a>2)b.box('metal',(a+e)/2-.04,(a+e)/2+.04,.04,h,-.21,-.17,0x68605b);
+  }
+  if(id===826){
+    for(const d of [-1,1])for(let j=0;j<24;j++){
+      const x=w/2+d*(1.1+j*.26),t=h+.84-Math.min(1.47,j*.16);
+      b.box('stone',x,x+.27,t-.4,t,-.27,-.12,0x965e46);
+      b.box('stone',x,x+.27,t,t+.075,-.29,-.12,0xe8ddca);
+    }
   }
   if(id===2306)for(let i=0;i<6;i++){
     const x=w*i/6;

@@ -28,7 +28,7 @@ export const PADS = [
   {p:[[-1464,377],[-1478,364],[-1497,382],[-1484,396]],tone:TONE.grey},
   {p:[[-738,-35],[-705,-35],[-705,0],[-738,0]],tone:TONE.mix},
   {p:[[-844,-65],[-802,-67],[-802,-55],[-844,-54]],tone:TONE.grey},
-  {p:[[-857,-22],[-839,-22],[-839,-36],[-857,-36]],tone:TONE.mix},
+  {p:[[-847,-22],[-838,-22],[-838,-34],[-847,-34]],tone:TONE.grey},
   {p:[[-329,-10],[-277,-11],[-277,-24],[-329,-24]],tone:TONE.grey},
   {p:[[-1504,633],[-1490,633],[-1490,662],[-1505,662]],tone:TONE.concrete},
   // Interlock forecourt in the Bella warehouse archive.
@@ -87,7 +87,7 @@ TREES.push([-149.9,-17.5],[-149.1,-12.8]);
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
 TREES.push([-1095,47],[-1098,53],[-1103,58],[-1107,62],[-1089,50],[-1199,112],[-1206,117],[-1211,121]);
-TREES.push([-845,-29],[-851,-29],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
+TREES.push([-888.91,-34],[-912.97,-34],[-833.91,-27],[-846,-30],[-855,-30],[-822,-62],[-838.7,-57],[-841.7,-57],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
@@ -104,6 +104,7 @@ for(const z of [911,932])box(-1505,-1493,z-1.24,z+1.24,1.35);
 ring([[-1117.94,42.45],[-1119.69,44.15],[-1128.06,35.55],[-1126.31,33.85]],2.61);
 for(const [x,z] of [warning,...arkanWarnings,...separators])post(x,z,.052);
 box(-56,-52.4,-48,-46.2,1.18);
+for(const [x,z] of [[-775,-24],[-807,-22],[-882,-62]])box(x-.84,x+.84,z-.55,z+.55,.75);
 box(-844.1,-802.5,-67.5,-65.9,1.8);
 for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);
 
@@ -111,6 +112,8 @@ for (const [x, z, a, n] of SKIPS) { const c = Math.abs(Math.cos(a)), s = Math.ab
 SKIPS.push([-54.2,-47.1,0,1,'rubble']);
 /** heaps of sand, gravel and broken block left on the empty plots, with a spread each */
 export const HEAPS = []; for (const [seed, x0, x1, n, zone, z0 = -325, z1 = 325] of [[910, -325, 325, 46, ZONES[0]], [911, W0 + 5, SOUTH, 64, ZONES[1]], [912, W2 + 5, W0, 80, ZONES[2]], [913, W3 + 5, W2, 92, ZONES[3]], [914, -680, -564, 98, ZONES[4], 340, 460], [915, -770, -566, 104, ZONES[5], 470, 645], [916, -770, -566, 112, ZONES[6], 655, 834]]) { const r = rng(seed); for (let i = 0; i < 500 && HEAPS.length < n; i++) { const x = r.r(x0, x1), z = r.r(z0, z1); if (open(x, z, 3.5, zone) && HEAPS.every(h => hyp(h[0] - x, h[1] - z) > 14) && !(x > -112 && x < -78 && z > -94 && z < -50) && TREES.every(t => hyp(t[0] - x, t[1] - z) > 3)) HEAPS.push([x, z, r.r(.8, 2.3), r() * 3 | 0, r() * 1e5 | 0]); } HEAPS.push([-1202,164,4.2,1,1215],[-1215,176,3.5,1,1216],[-1183,150,2.6,0,1201],[-1185,154,1.6,1,1202],[-1410,304,1.3,2,1203],[-768,-25,2.4,0,1204]);
+HEAPS.push([-781,-16,3.8,1,782],[-788,-12,2.8,1,785],[-797,-17,3.25,1,787],
+  [-816,-19,1.45,1,788],[-864,-29,1.75,0,861],[-868,-27,2.1,1,863]);
 for (const [x, z, s] of HEAPS) post(x, z, s * .75, 'heaps'); }
 /** homes keep a car on the drive */
 export const YARD = []; for (const y of YARDS) { const r = rng(y.L.seed + 3), f = y.sides.find(s => s.front), m = (f.gate[0] + f.gate[1]) / 2, at = v => [f.a[0] + (f.b[0] - f.a[0]) * m / f.len + f.n[0] * v, f.a[1] + (f.b[1] - f.a[1]) * m / f.len + f.n[1] * v]; if (r() < .72) { const [x, z] = at(2.9); if (near(x + f.n[0] * 2.3, z + f.n[1] * 2.3).d > .1 && TREES.every(t => hyp(t[0] - x, t[1] - z) > 2.2) && !SKIPS.some(k => hyp(k[0] - x, k[1] - z) < 3.4) && collide(x, z, .9).every((v, i) => Math.abs(v - [x, z][i]) < .01)) YARD.push([x, z, Math.atan2(-f.n[0], -f.n[1]) + (r() < .3 ? Math.PI : 0) + r.r(-.05, .05), y.L.seed]); } }
